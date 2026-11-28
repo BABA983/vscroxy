@@ -940,7 +940,6 @@ func (a *app) cookieUndoRow(c *ui.Context, t *ui.Theme) {
 		Padding(t.Space(uikit.SpaceS), t.Space(uikit.SpaceL)).Radius(uikit.RadiusInner).
 		Background(p.Window).Border(uikit.HairlineWidth, p.Border).Children(func() {
 		uikit.Caption(c, locales.DeletedCookiesForDomain(pending.domain)).Grow(1).MinWidth(0).SingleLine()
-		uikit.Meta(c, "·")
 		if uikit.LinkButton(c, locales.Undo()).Clicked() {
 			a.undoCookieDomain()
 		}
