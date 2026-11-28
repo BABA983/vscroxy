@@ -3,6 +3,8 @@ package postman_test
 import (
 	"encoding/hex"
 	"encoding/json/v2"
+	"os"
+	"path/filepath"
 	"reflect"
 	"slices"
 	"strings"
@@ -1396,6 +1398,38 @@ func TestPostmanCookieAndURLEncodingProfileRoundTrip(t *testing.T) {
 	s := got.Requests[0].Settings
 	if s.DisableCookies == nil || !*s.DisableCookies || s.DisableURLEncoding == nil || !*s.DisableURLEncoding {
 		t.Fatalf("round trip settings = %+v, want both switches on", s)
+	}
+}
+
+// A v2.1 form-data part has no place for its own content type, and one file
+// part may list several sources. The import keeps the text and the first file,
+// and reports every other value it dropped.
+func TestReadCollectionReportsFormDataDrops(t *testing.T) {
+	data, err := os.ReadFile(filepath.Join("testdata", "v2-formdata.postman_collection.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	got, err := postman.ReadCollection(data)
+	if err != nil {
+		t.Fatal(err)
+	}
+	wantWarnings := []string{
+		"Dropped 2 extra form-data files; imported the first file of each part",
+		"Dropped the content type of 2 form-data parts",
+	}
+	if !slices.Equal(got.Warnings, wantWarnings) {
+		t.Errorf("Warnings:\n got %q\nwant %q", got.Warnings, wantWarnings)
+	}
+	if len(got.Requests) != 1 {
+		t.Fatalf("requests: %+v", got.Requests)
+	}
+	wantForm := []request.Field{
+		{Name: "title", Value: "Quarterly report"},
+		{Name: "files", Value: "/home/me/a.csv", File: true},
+		{Name: "note", Value: "No content type here"},
+	}
+	if !slices.Equal(got.Requests[0].Form, wantForm) {
+		t.Errorf("Form:\n got %+v\nwant %+v", got.Requests[0].Form, wantForm)
 	}
 }
 
