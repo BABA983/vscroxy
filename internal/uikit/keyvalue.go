@@ -176,9 +176,10 @@ func gridCell(c *ui.Context, col KeyValueColumn, rule bool, border ui.Color, rea
 	if readOnly {
 		// A read-only cell starts at the row's top with the same vertical
 		// room a one-line control has, so its text can grow downward, and
-		// the same horizontal inset as the column's title and its editable
-		// cells, so text lines up under the title.
-		cell.Justify(ui.Start).Padding(c.Theme().Space(SpaceXS), c.Theme().Space(SpaceM))
+		// at the start of the row with the same horizontal inset as the
+		// column's title and its editable cells, so text lines up under
+		// the title instead of centering in its column.
+		cell.Justify(ui.Start).AlignItems(ui.Start).Padding(c.Theme().Space(SpaceXS), c.Theme().Space(SpaceM))
 	} else {
 		cell.Justify(ui.Center)
 	}
