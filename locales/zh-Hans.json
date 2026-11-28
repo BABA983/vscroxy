@@ -4859,5 +4859,6 @@
   "noCookiesYetHint": "发送请求，或在上面添加域名后再添加 Cookie。",
   "noMatchingDomains": "没有匹配的域名",
   "setCookieLine": "Set-Cookie 行",
-  "typeADomainName": "输入域名"
+  "typeADomainName": "输入域名",
+  "deletedCookiesForDomain": "已删除 {domain} 的 Cookie"
 }

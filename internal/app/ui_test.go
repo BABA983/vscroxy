@@ -3191,7 +3191,7 @@ func TestRequestTabsFillTheRowAndHideMoreWhenTheyFit(t *testing.T) {
 	g := NewGallery("editor-http-response")
 	d := g.a.requestDocument
 	d.composeTab = composeTabSettings
-	tt := ui.NewTester(g.View, 900, 800)
+	tt := ui.NewTester(g.View, 960, 800)
 	tt.Frame()
 	for _, label := range []string{"Params", "Headers", "Body", "Auth", "Scripts", "Settings", "Checks", "Examples", "Docs", "Cookies"} {
 		if _, ok := tt.Find("Request pane: " + label); !ok {

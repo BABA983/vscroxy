@@ -11,6 +11,7 @@ import (
 	"net/netip"
 	"net/url"
 	"os"
+	"reflect"
 	"slices"
 	"strings"
 	"sync"
@@ -229,6 +230,41 @@ func (s *cookieStore) putCookie(oldKey string, u *url.URL, c *http.Cookie) {
 		return
 	}
 	s.report(s.flushNow())
+}
+
+// restoreCookies applies one side of a cookie undo element. A key the other
+// side names is restored or removed only while it still holds the value it
+// had then; a key neither side names is later work and stays. Records are
+// installed whole, so an undo returns the exact expiry, flags and origin.
+func (s *cookieStore) restoreCookies(wanted, other map[string]storedCookie) error {
+	s.mu.Lock()
+	s.init()
+	for key, previous := range other {
+		if _, restored := wanted[key]; restored {
+			continue
+		}
+		if current, ok := s.items[key]; ok && reflect.DeepEqual(current, previous) {
+			delete(s.items, key)
+		}
+	}
+	for key, item := range wanted {
+		if previous, existed := other[key]; existed {
+			current, ok := s.items[key]
+			if !ok || !reflect.DeepEqual(current, previous) {
+				continue
+			}
+		} else if _, exists := s.items[key]; exists {
+			continue
+		}
+		s.items[key] = item
+	}
+	s.rebuildJarLocked()
+	err := s.changedLocked()
+	s.mu.Unlock()
+	if err != nil {
+		return err
+	}
+	return s.flushNow()
 }
 
 // clearDomain removes every cookie whose effective domain is domain, exact
@@ -624,6 +660,15 @@ type cookieManager struct {
 	draft         string
 	problem       string
 	confirm       bool
+	undo          *cookieUndo
+}
+
+// cookieUndo is a domain deletion the dialog can still take back. It lives
+// only while the dialog is open: closing the dialog or making another change
+// commits the deletion.
+type cookieUndo struct {
+	domain string
+	items  map[string]storedCookie
 }
 
 // cookieGroup is one domain card: its host and the cookies the jar holds for
@@ -728,6 +773,7 @@ func (a *app) addCookieDomain() {
 		m.domainProblem = locales.EnterAValidDomainName()
 		return
 	}
+	m.undo = nil
 	if !slices.Contains(m.domains, domain) {
 		m.domains = append(m.domains, domain)
 		slices.Sort(m.domains)
@@ -771,6 +817,7 @@ func (a *app) cancelCookieEdit() {
 func (a *app) deleteEditedCookie() {
 	m := &a.cookieUI
 	if m.editKey != "" {
+		m.undo = nil
 		a.requestCookies().remove(m.editKey)
 	}
 	a.cancelCookieEdit()
@@ -824,18 +871,50 @@ func (a *app) saveCookieDraft() {
 		m.problem = locales.CookieDomainWasRejectedFor()
 		return
 	}
+	m.undo = nil
 	a.requestCookies().putCookie(m.editKey, u, c)
 	a.cancelCookieEdit()
 }
 
+// cookieDomainSnapshot keeps the exact cookies under one domain for undo.
+func (a *app) cookieDomainSnapshot(domain string) map[string]storedCookie {
+	items := map[string]storedCookie{}
+	for _, item := range a.requestCookies().snapshot() {
+		if cookieDomain(item) == domain {
+			items[item.key] = item
+		}
+	}
+	return items
+}
+
 // deleteCookieDomain removes every cookie of one domain card, and the card
-// when the domain was only added for this dialog.
+// when the domain was only added for this dialog. Its records stay in the
+// dialog's one undo row until the reader takes them back or changes another
+// cookie; closing the dialog commits the deletion.
 func (a *app) deleteCookieDomain(domain string) {
-	a.requestCookies().clearDomain(domain)
+	items := a.cookieDomainSnapshot(domain)
 	m := &a.cookieUI
+	m.undo = nil
+	a.requestCookies().clearDomain(domain)
 	m.domains = slices.DeleteFunc(m.domains, func(d string) bool { return d == domain })
 	if m.editing && m.editDomain == domain {
 		a.cancelCookieEdit()
+	}
+	if len(items) > 0 {
+		m.undo = &cookieUndo{domain: domain, items: items}
+	}
+}
+
+// undoCookieDomain puts the exact records of the in-dialog deletion back.
+func (a *app) undoCookieDomain() {
+	m := &a.cookieUI
+	pending := m.undo
+	if pending == nil {
+		return
+	}
+	m.undo = nil
+	if err := a.requestCookies().restoreCookies(pending.items, map[string]storedCookie{}); err != nil {
+		a.fail(locales.Cookies2(), err)
 	}
 }
 
@@ -843,14 +922,35 @@ func (a *app) deleteCookieDomain(domain string) {
 func (a *app) clearCookieJar() {
 	a.requestCookies().clear()
 	m := &a.cookieUI
+	m.undo = nil
 	m.domains = nil
 	a.cancelCookieEdit()
+}
+
+// cookieUndoRow is the one deletion this dialog can still take back. It sits
+// at the top of the list, in place of the toast the screen behind it would
+// otherwise show.
+func (a *app) cookieUndoRow(c *ui.Context, t *ui.Theme) {
+	pending := a.cookieUI.undo
+	if pending == nil {
+		return
+	}
+	p := uikit.Colors(t)
+	ui.Row(c).FillWidth().Gap(t.Space(uikit.SpaceS)).AlignItems(ui.Center).
+		Padding(t.Space(uikit.SpaceS), t.Space(uikit.SpaceL)).Radius(uikit.RadiusInner).
+		Background(p.Window).Border(uikit.HairlineWidth, p.Border).Children(func() {
+		uikit.Caption(c, locales.DeletedCookiesForDomain(pending.domain)).Grow(1).MinWidth(0).SingleLine()
+		uikit.Meta(c, "·")
+		if uikit.LinkButton(c, locales.Undo()).Clicked() {
+			a.undoCookieDomain()
+		}
+	})
 }
 
 func (a *app) cookiesModal(c *ui.Context, t *ui.Theme) {
 	m := &a.cookieUI
 	if !m.open {
-		m.confirm = false
+		m.confirm, m.undo = false, nil
 		return
 	}
 	p := uikit.Colors(t)
@@ -919,6 +1019,7 @@ func (a *app) cookiesModal(c *ui.Context, t *ui.Theme) {
 					})
 				})
 			}
+			a.cookieUndoRow(c, t)
 			items := a.requestCookies().snapshot()
 			groups := visibleCookieGroups(a.cookieGroups(items), m.domainText)
 			if len(groups) == 0 {

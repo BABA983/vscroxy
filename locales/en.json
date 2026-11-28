@@ -9139,5 +9139,13 @@
   "noCookiesYetHint": "Send a request, or add a domain above and then a cookie to it.",
   "noMatchingDomains": "No matching domains",
   "setCookieLine": "Set-Cookie line",
-  "typeADomainName": "Type a domain name"
+  "typeADomainName": "Type a domain name",
+  "@deletedCookiesForDomain": {
+    "placeholders": {
+      "domain": {
+        "type": "String"
+      }
+    }
+  },
+  "deletedCookiesForDomain": "Deleted cookies for {domain}"
 }

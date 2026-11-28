@@ -369,6 +369,8 @@ func (a *app) requestPane(c *ui.Context, f flow) {
 			a.bodySideView(c, f, 1)
 		case composeTabRaw:
 			a.rawSide(c, f, 1)
+		case composeTabCookies:
+			a.cookieView(c, f.reqHeader, false, &a.inspect.reveal[1], func() { a.saveFlowCookies(f) }, width)
 		default:
 			a.headersSide(c, f, 1)
 		}
@@ -634,13 +636,21 @@ func (a *app) requestPaneHeader(c *ui.Context, t *ui.Theme, selected *int, d *re
 		a.collapsedRequestTabs(c, t, selected, all, baseExtra, tools.format)
 		return
 	}
-	// Cookies opens the manager from a link at the row's end rather than a
-	// tab, so the row reserves the link beside the tabs.
-	cookiesLink := paneTextWidth(c, locales.Cookies2(), uikit.TextMeta, 400) + 2*uikit.Scaled(uikit.ControlPaddingXSmall)
+	// The manager has its own entry at the row's end. Its words fit only
+	// when the whole row leaves room for them; otherwise the cookie icon
+	// keeps the action without repeating the Cookies tab's name.
+	manageLabel := locales.ManageCookies()
+	manageText := paneTextWidth(c, manageLabel, uikit.TextMeta, 400) + 2*uikit.Scaled(uikit.ControlPaddingXSmall)
+	manageWidth := float32(uikit.HeightRowAction)
+	allLabels, allCounts, allDots := paneLabelsAndCounts(all)
+	showManageText := paneRoomFor(c, width, "", false, allLabels, allCounts, allDots, 0).left >= manageText
+	if showManageText {
+		manageWidth = manageText
+	}
 	roomFor := func(views []paneView, menu float32) paneRoom {
 		labels, counts, dots := paneLabelsAndCounts(views)
 		room := paneRoomFor(c, width, "", false, labels, counts, dots, menu)
-		room.left -= cookiesLink
+		room.left -= manageWidth
 		return room
 	}
 	labels, counts, dots := paneLabelsAndCounts(all)
@@ -691,16 +701,24 @@ func (a *app) requestPaneHeader(c *ui.Context, t *ui.Theme, selected *int, d *re
 	shown := slices.IndexFunc(views, func(v paneView) bool { return v.view == before })
 	uikit.PaneHeader(c, func() {
 		// The tabs are the pane's name: a "Request" before them repeated
-		// what they say and took the room they need. Cookies opens the
-		// manager from a link at the row's end.
+		// what they say and took the room they need. The manager keeps its
+		// own entry at the row's end, apart from the Cookies view.
 		ui.Row(c).Grow(1).FillHeight().Gap(t.Space(uikit.SpaceM)).AlignItems(ui.Center).Children(func() {
 			uikit.TabStrip(c, func() {
 				uikit.CountedSubTabsWithDotsAndLink(c, &shown, locales.RequestPaneName(), labels, counts, dots, -1)
 			}).Grow(1).FillHeight().Label(locales.RequestPaneName()).OnClick(func() { a.inspect.focus = 1 })
-			cookies := uikit.LinkButton(c, locales.Cookies2()).Label(locales.RequestPaneName() + ": " + locales.Cookies2())
-			if cookies.Clicked() {
-				a.openCookies()
-				a.inspect.focus = 1
+			if showManageText {
+				manage := uikit.LinkButton(c, manageLabel).Label(manageLabel)
+				if manage.Clicked() {
+					a.openCookies()
+					a.inspect.focus = 1
+				}
+			} else {
+				manage := uikit.RowIconButton(c, manageLabel, manageLabel, cookieIcon)
+				if manage.Clicked() {
+					a.openCookies()
+					a.inspect.focus = 1
+				}
 			}
 		})
 	}, func() {
@@ -817,8 +835,9 @@ func paneCounts(views []paneView) []string {
 // the row tries to keep them: the parts of a document read or edited one at a
 // time, and the capture a draft came from.
 func (a *app) requestMoreViews(d *requestDocument, f flow) []paneView {
+	cookies := paneView{composeTabCookies, locales.Cookies2(), requestCookieCount(f.reqHeader), false}
 	if d == nil {
-		return []paneView{{composeTabRaw, locales.Raw(), "", false}}
+		return []paneView{{composeTabRaw, locales.Raw(), "", false}, cookies}
 	}
 	examples := ""
 	if n := len(d.examples); n > 0 {
@@ -836,7 +855,24 @@ func (a *app) requestMoreViews(d *requestDocument, f flow) []paneView {
 	if a.edited(f.id) {
 		more = append(more, paneView{composeTabOriginal, locales.OriginalTab(), "", false})
 	}
-	return more
+	return append(more, cookies)
+}
+
+// requestCookieCount is how many cookies the request's Cookie header carries,
+// as the request Cookies tab says. Invalid lines are left for the view to
+// report.
+func requestCookieCount(header http.Header) string {
+	n := 0
+	for _, line := range header.Values("Cookie") {
+		cookies, err := http.ParseCookie(line)
+		if err == nil {
+			n += len(cookies)
+		}
+	}
+	if n == 0 {
+		return ""
+	}
+	return strconv.Itoa(n)
 }
 
 // requestHeaderCount is how many headers the request sends, as its tab says.

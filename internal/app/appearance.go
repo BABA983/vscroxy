@@ -18,6 +18,7 @@ var (
 	captureIcon       = lucide.Activity()
 	requestIcon       = lucide.SquarePen()
 	plusIcon          = lucide.Plus()
+	cookieIcon        = lucide.Cookie()
 	sideLayoutIcon    = lucide.Columns2()
 	stackedLayoutIcon = lucide.Rows2()
 	detachIcon        = lucide.PanelRightOpen()

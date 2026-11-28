@@ -43283,3 +43283,15 @@ func TypeADomainName() string { return In(i18n.Locale()).TypeADomainName() }
 func (msgs Messages) TypeADomainName() string {
 	return Catalog.Format(msgs.locale, "typeADomainName", nil)
 }
+
+// DeletedCookiesForDomain says "Deleted cookies for {domain}"
+// in the language the app shows.
+func DeletedCookiesForDomain(domain string) string {
+	return In(i18n.Locale()).DeletedCookiesForDomain(domain)
+}
+
+// DeletedCookiesForDomain says "Deleted cookies for {domain}"
+// in the language of msgs.
+func (msgs Messages) DeletedCookiesForDomain(domain string) string {
+	return Catalog.Format(msgs.locale, "deletedCookiesForDomain", map[string]any{"domain": domain})
+}

@@ -396,8 +396,12 @@ func TestCookieManagerMasksValuesAndClearsByDomain(t *testing.T) {
 		t.Fatal("Cancel left the editor open")
 	}
 	cookieManagerClick(t, tt, "Clear all cookies for example.com")
-	if !tt.HasText("No cookies yet") {
-		t.Fatalf("clearing a domain left rows: %v", tt.Texts())
+	if len(a.requestCookies().snapshot()) != 0 || !tt.HasText("Deleted cookies for example.com") || !tt.HasText("No cookies yet") {
+		t.Fatalf("clearing a domain left cookies or no inline Undo: %v", tt.Texts())
+	}
+	cookieManagerClick(t, tt, "Undo")
+	if len(a.requestCookies().snapshot()) != 1 || !tt.HasText("session") || tt.HasText("Deleted cookies for example.com") {
+		t.Fatalf("the inline Undo did not restore the domain: %v", tt.Texts())
 	}
 }
 
@@ -582,8 +586,8 @@ func TestCookieManagerRejectsBadInput(t *testing.T) {
 	}
 }
 
-// The request row's Cookies link, the response Cookies tab's Manage link and
-// the palette command all open the manager.
+// The request row's Manage cookies entry, the response Cookies tab's Manage
+// link and the palette command all open the manager.
 func TestCookieManagerEntryPoints(t *testing.T) {
 	a := workspaceApp()
 	d := openCleanTab(a, "Set cookies", "https://api.example.com/cookies")
@@ -598,10 +602,11 @@ func TestCookieManagerEntryPoints(t *testing.T) {
 		t.Fatal("Manage cookies did not open the manager")
 	}
 	a.cookieUI.open = false
+	d.responseTab = resViewBody
 	tt.Frame()
-	cookieManagerClick(t, tt, locales.RequestPaneName()+": "+locales.Cookies2())
+	cookieManagerClick(t, tt, locales.ManageCookies())
 	if !a.cookieUI.open {
-		t.Fatal("the request row's Cookies link did not open the manager")
+		t.Fatal("the request row's Manage cookies entry did not open the manager")
 	}
 
 	entries := globalCommands().entries
@@ -640,5 +645,147 @@ func TestCookieHostNormalization(t *testing.T) {
 	}
 	if u := cookieHostURL("::1"); u.Host != "[::1]" {
 		t.Errorf("IPv6 origin host = %q, want [::1]", u.Host)
+	}
+}
+
+// The request pane's Cookies view reads a captured Cookie header as the same
+// table the response side uses. The row-end link is the manager, not this
+// view, and the view keeps its own Manage link.
+func TestRequestCookiesViewShowsCapturedCookieHeader(t *testing.T) {
+	a := workspaceApp()
+	a.flows[0].reqHeader["Cookie"] = []string{"sid=request-one; theme=paper"}
+	a.inspect.ready, a.inspect.tab[0], a.inspect.tab[1] = true, composeTabCookies, resViewBody
+	tt := ui.NewTester(a.view, 960, 800)
+	tt.SetLocale("en-US")
+	tt.Frame()
+	if !tt.HasText("2 cookies") || !tt.HasText("sid") || !tt.HasText("theme") {
+		t.Fatalf("the captured Cookie header did not render: %v", tt.Texts())
+	}
+	if tt.HasText("request-one") {
+		t.Fatal("request cookie values were visible before Reveal")
+	}
+	if _, ok := tt.AccessByRole(ui.RoleTab, "Request pane: Cookies"); !ok {
+		t.Fatalf("the Cookies view is not a tab at 960: %v", tt.Texts())
+	}
+	if _, ok := tt.Find("Request pane options"); ok {
+		t.Fatal("the request tab row needed More at 960")
+	}
+	if err := tt.Click("Reveal cookie values"); err != nil {
+		t.Fatal(err)
+	}
+	if !tt.HasText("request-one") {
+		t.Fatal("Reveal did not show the captured request cookie value")
+	}
+	for _, want := range []string{"Save cookies to jar", "Manage cookies"} {
+		if !tt.HasText(want) {
+			t.Fatalf("the request Cookies view lacks %q: %v", want, tt.Texts())
+		}
+	}
+
+	// A narrow request pane collapses the row into one select, whose menu
+	// still lists the Cookies view with its count.
+	a.workbench.sidePercent = 85
+	tt = ui.NewTester(a.view, 1280, 800)
+	tt.SetLocale("en-US")
+	tt.Frame()
+	if err := tt.Click("Request pane"); err != nil {
+		t.Fatal(err)
+	}
+	tt.Frame()
+	if !slices.Contains(tt.Menu(), "Cookies 2") {
+		t.Fatalf("the collapsed request menu lacks Cookies 2: %v", tt.Menu())
+	}
+}
+
+// Deleting a whole domain is one undo step, and its toast restores the exact
+// records, so the next send carries them again.
+func TestCookieDomainDeleteUndoRestoresNextSend(t *testing.T) {
+	a := cookieTestApp(t, filepath.Join(t.TempDir(), "cookies.json"), true)
+	proxy := requestProxy(t)
+	u, _ := url.Parse("https://127.0.0.1/")
+	expires := time.Now().Add(time.Hour).Truncate(time.Second)
+	a.requestCookies().SetCookies(u, []*http.Cookie{
+		{Name: "session", Value: "keep", Path: "/", Expires: expires, HttpOnly: true},
+		{Name: "theme", Value: "dark", Path: "/", Expires: expires},
+	})
+	a.openCookies()
+	tt := ui.NewTester(a.view, 1200, 800)
+	tt.SetLocale("en-US")
+	tt.Frame()
+	cookieManagerClick(t, tt, "Clear all cookies for 127.0.0.1")
+	if len(a.requestCookies().snapshot()) != 0 || !tt.HasText("Deleted cookies for 127.0.0.1") {
+		t.Fatalf("the domain delete left cookies or no inline Undo: %v", tt.Texts())
+	}
+	for _, notice := range a.notices {
+		if notice.text == locales.DeletedCookiesForDomain("127.0.0.1") {
+			t.Fatal("the domain delete also raised a global toast")
+		}
+	}
+	if got := nextSendCookieHeader(t, a, proxy, "/deleted"); got != "" {
+		t.Fatalf("the next send after the domain delete carried %q", got)
+	}
+	cookieManagerClick(t, tt, "Undo")
+	if len(a.requestCookies().snapshot()) != 2 {
+		t.Fatal("Undo did not restore the domain's cookies")
+	}
+	if !tt.HasText("2 cookies") || tt.HasText("Deleted cookies for 127.0.0.1") {
+		t.Fatalf("Undo did not restore the domain card: %v", tt.Texts())
+	}
+	got := nextSendCookieHeader(t, a, proxy, "/restored")
+	parsed, err := http.ParseCookie(got)
+	if err != nil {
+		t.Fatalf("restored Cookie header %q: %v", got, err)
+	}
+	values := map[string]string{}
+	for _, c := range parsed {
+		values[c.Name] = c.Value
+	}
+	if values["session"] != "keep" || values["theme"] != "dark" {
+		t.Fatalf("the next send after Undo carried %q", got)
+	}
+	for _, item := range a.requestCookies().snapshot() {
+		if item.cookie.Name == "session" && (!item.cookie.HttpOnly || !item.cookie.Expires.Equal(expires)) {
+			t.Fatalf("Undo lost the exact session record: %+v", item.cookie)
+		}
+	}
+}
+
+// A domain's inline Undo is only for the open dialog: another change or
+// closing the dialog commits the deletion.
+func TestCookieManagerInlineUndoClearsOnChangeAndClose(t *testing.T) {
+	a := cookieTestApp(t, filepath.Join(t.TempDir(), "cookies.json"), true)
+	expires := time.Now().Add(time.Hour)
+	for _, host := range []string{"https://127.0.0.1/", "https://localhost/"} {
+		u, _ := url.Parse(host)
+		a.requestCookies().SetCookies(u, []*http.Cookie{{Name: "keep", Value: host, Path: "/", Expires: expires}})
+	}
+	a.openCookies()
+	tt := ui.NewTester(a.view, 1200, 800)
+	tt.SetLocale("en-US")
+	tt.Frame()
+	cookieManagerClick(t, tt, "Clear all cookies for 127.0.0.1")
+	if !tt.HasText("Deleted cookies for 127.0.0.1") {
+		t.Fatalf("the domain delete has no inline Undo: %v", tt.Texts())
+	}
+
+	cookieManagerClick(t, tt, "Domain")
+	tt.Type("api.example.com")
+	cookieManagerClick(t, tt, "Add domain")
+	if tt.HasText("Deleted cookies for 127.0.0.1") || len(a.requestCookies().snapshot()) != 1 {
+		t.Fatalf("another change kept the inline Undo: %v", tt.Texts())
+	}
+
+	cookieManagerClick(t, tt, "Clear all cookies for localhost")
+	if !tt.HasText("Deleted cookies for localhost") {
+		t.Fatalf("the second domain delete has no inline Undo: %v", tt.Texts())
+	}
+	cookieManagerClick(t, tt, "Close")
+	if a.cookieUI.open || a.cookieUI.undo != nil {
+		t.Fatal("closing the dialog did not commit the deletion")
+	}
+	a.openCookies()
+	tt.Frame()
+	if tt.HasText("Deleted cookies for localhost") || len(a.requestCookies().snapshot()) != 0 {
+		t.Fatalf("reopening the dialog kept the committed delete: %v", tt.Texts())
 	}
 }
