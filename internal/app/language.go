@@ -104,6 +104,8 @@ func stateLabel(state string) string {
 func (a *app) watchLocale() {
 	mygo.App.OnLocaleChanged(func(string) {
 		mygo.App.SetMenu(a.menu())
+		// The tray's labels say themselves in the language the app shows.
+		a.syncTray(true)
 		if a.settingsWin != nil {
 			a.settingsWin.SetTitle(locales.Settings())
 			a.settingsWin.Invalidate()

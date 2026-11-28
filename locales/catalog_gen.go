@@ -41877,3 +41877,33 @@ func TrayQuit() string { return In(i18n.Locale()).TrayQuit() }
 func (msgs Messages) TrayQuit() string {
 	return Catalog.Format(msgs.locale, "trayQuit", nil)
 }
+
+// MenuBar says "Menu bar"
+// in the language the app shows.
+func MenuBar() string { return In(i18n.Locale()).MenuBar() }
+
+// MenuBar says "Menu bar"
+// in the language of msgs.
+func (msgs Messages) MenuBar() string {
+	return Catalog.Format(msgs.locale, "menuBar", nil)
+}
+
+// AnimateMenuBarCat says "Animate the menu bar cat"
+// in the language the app shows.
+func AnimateMenuBarCat() string { return In(i18n.Locale()).AnimateMenuBarCat() }
+
+// AnimateMenuBarCat says "Animate the menu bar cat"
+// in the language of msgs.
+func (msgs Messages) AnimateMenuBarCat() string {
+	return Catalog.Format(msgs.locale, "animateMenuBarCat", nil)
+}
+
+// AnimateMenuBarCatHint says "The cat's eyes and tail follow traffic and paused requests. Still images when off, or when the system asks for less m…"
+// in the language the app shows.
+func AnimateMenuBarCatHint() string { return In(i18n.Locale()).AnimateMenuBarCatHint() }
+
+// AnimateMenuBarCatHint says "The cat's eyes and tail follow traffic and paused requests. Still images when off, or when the system asks for less m…"
+// in the language of msgs.
+func (msgs Messages) AnimateMenuBarCatHint() string {
+	return Catalog.Format(msgs.locale, "animateMenuBarCatHint", nil)
+}

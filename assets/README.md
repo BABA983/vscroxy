@@ -53,6 +53,25 @@ xcrun actool assets/AppIcon.icon --compile /tmp/icon --platform macosx \
   --platform macOS --rendition Default --width 1024 --height 1024 --scale 1
 ```
 
+## The menu bar cat
+
+The menu bar icon is not a PNG. `internal/traycat/cat.svg` is its source: a
+Go template with the cat's body, its nine-joint tail, and the two eyes, drawn
+for the menu bar's 18 points within the 22 it has. `internal/traycat` fills
+the template for each frame and rasterizes it at 2x (42 by 38 pixels) through
+MyGo's SVG renderer, with the body in the platform's template ink. The app
+sets a frame with `Tray.SetIcon` at 12 fps only while the cat is reacting or
+its pupils are moving; the rest of the time the icon is a still frame and no
+timer runs. Windows and Linux show the still frames only, and Reduce Motion
+keeps them on macOS too.
+
+`scripts/tray-cat` draws the same frames for review, including the flick and
+pounce strips:
+
+```sh
+go run ./scripts/tray-cat -out /tmp/tray-cat
+```
+
 ## The small icon
 
 `icon-small.svg` cannot be wired into `AppIcon.icon`: the format has no slot

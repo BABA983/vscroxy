@@ -1,22 +1,15 @@
 package app
 
 import (
-	_ "embed"
 	"net"
 	"slices"
 
 	"github.com/baba983/vscroxy/internal/applog"
 	"github.com/baba983/vscroxy/internal/system"
+	"github.com/baba983/vscroxy/internal/traycat"
 	"github.com/baba983/vscroxy/locales"
 	"github.com/egoist/mygo"
 )
-
-// trayPNG is the menu bar icon: the app's cat as a template image, black on
-// transparent, which macOS tints for the bar it shows on. assets/icon-small.svg
-// is its source; the eyes are cut out so they read at 16 points.
-//
-//go:embed tray.png
-var trayPNG []byte
 
 // trayUI is the icon in the menu bar (macOS), the notification area (Windows)
 // or the AppIndicator (Linux), and the menu it shows. A platform without the
@@ -42,9 +35,10 @@ func (a *app) installTray() {
 	t.build = a.trayMenu
 	t.listen, t.lan = a.trayListen()
 	t.menu = t.build()
+	a.startTrayAnimation()
 	tray, err := mygo.NewTray(mygo.TrayOptions{
 		ID:             "vscroxy",
-		Icon:           trayPNG,
+		Icon:           a.trayIcon(traycat.Frame{Closed: true}),
 		IconIsTemplate: true,
 		ToolTip:        "vscroxy",
 		Menu:           t.menu,
@@ -54,6 +48,9 @@ func (a *app) installTray() {
 		return
 	}
 	t.tray = tray
+	// macOS tints a template anyway; Windows and Linux keep stills in ink
+	// that follows the bar.
+	tray.OnAppearanceChange(func() { a.tickTray(a.trayNow()) })
 	a.syncTray(false)
 }
 
@@ -153,7 +150,7 @@ func (a *app) syncTray(rebuild bool) {
 	if item := t.menu.ItemByID("tray.record"); item != nil {
 		item.SetChecked(running && !a.recordingPaused)
 		item.SetEnabled(running)
-		item.SetSubtitle(trayStopped(running))
+		item.SetSubtitle(trayStoppedHint(running))
 	}
 	if item := t.menu.ItemByID("tray.system-proxy"); item != nil {
 		checked, reason := a.traySystemProxy()
@@ -170,10 +167,11 @@ func (a *app) syncTray(rebuild bool) {
 		item.SetLabel(trayListenLabel(t.listen))
 		item.SetEnabled(t.listen != "")
 	}
+	a.updateTrayAnimation()
 }
 
-// trayStopped explains a switch that cannot be used while capture is stopped.
-func trayStopped(running bool) string {
+// trayStoppedHint explains a switch that cannot be used while capture is stopped.
+func trayStoppedHint(running bool) string {
 	if running {
 		return ""
 	}

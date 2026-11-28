@@ -4473,5 +4473,8 @@
   "trayRecordTraffic": "录制流量",
   "trayNotListening": "未在监听",
   "trayCopyAddress": "复制地址",
-  "trayQuit": "退出 vscroxy"
+  "trayQuit": "退出 vscroxy",
+  "menuBar": "菜单栏",
+  "animateMenuBarCat": "菜单栏猫咪动效",
+  "animateMenuBarCatHint": "猫咪的眼睛和尾巴会跟随流量和暂停的请求。关闭后，或系统要求减少动态效果时，只显示静态图像。"
 }

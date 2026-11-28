@@ -119,6 +119,12 @@ var settingsRegistry = []settingSpec{
 			set: func(a *app, v any) { a.setLanguage(v.(string)) }},
 	},
 	{
+		id: "general.animateTray", section: settingsGeneral,
+		title: locales.AnimateMenuBarCat, description: locales.AnimateMenuBarCatHint,
+		value: settingValue{get: func(a *app) any { return a.trayAnimation }, def: true,
+			set: func(a *app, v any) { a.setTrayAnimation(v.(bool)) }},
+	},
+	{
 		id: "general.attentionSignals", section: settingsGeneral,
 		title: locales.AttentionSignals, description: locales.AttentionSignalsHint,
 		// attentionMode always normalizes the saved empty value to "auto".

@@ -106,6 +106,9 @@ type settings struct {
 	// releases it again; off leaves the OS alone. It is this computer's
 	// state, never part of a shared configuration.
 	SystemProxyOn bool `json:"systemProxyOn,omitzero"`
+	// TrayAnimation animates the menu bar cat. Omitted is on; Reduce Motion
+	// and platforms that show still frames only still apply.
+	TrayAnimation *bool `json:"trayAnimation,omitzero"`
 	// VaultScripts lets request scripts use pm.vault.
 	VaultScripts bool `json:"vaultScripts,omitzero"`
 	// CookiePersistence keeps persistent cookies across launches in the
@@ -316,6 +319,7 @@ func sameSettings(x, y settings) bool {
 		slices.Equal(x.SystemProxyBypass, y.SystemProxyBypass) &&
 		x.SystemProxyBypassSet == y.SystemProxyBypassSet &&
 		x.SystemProxyOn == y.SystemProxyOn &&
+		sameRestoreChoice(x.TrayAnimation, y.TrayAnimation) &&
 		x.VaultScripts == y.VaultScripts &&
 		x.CookiePersistence == y.CookiePersistence &&
 		x.Guide == y.Guide &&

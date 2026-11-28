@@ -31,6 +31,7 @@ func settingsTestApp() *app {
 	a := workspaceApp()
 	a.updateCheck, a.guide = true, true
 	a.restoreLastSession = true // the defaults of a fresh settings file
+	a.trayAnimation = true
 	return a
 }
 

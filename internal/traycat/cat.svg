@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-60 -60 1220 1120" width="{{.Width}}" height="{{.Height}}">
+  <defs>
+    {{range .Eyes}}<clipPath id="eye-{{.ID}}"><ellipse cx="{{.CX}}" cy="{{.CY}}" rx="{{.RX}}" ry="{{.RY}}" transform="rotate({{.Rot}} {{.CX}} {{.CY}})"/></clipPath>{{end}}
+  </defs>
+  <g transform="{{.Body}}">
+    <path d="{{.Tail}}" fill="#000000"/>
+    <circle cx="{{.TipX}}" cy="{{.TipY}}" r="{{.TipR}}" fill="#000000"/>
+    <path d="M 8 1400 L 8 1032 C 14 900 34 770 66 650 C 80 597 82 530 94 494 C 100 482 112 482 124 488 C 190 520 252 566 306 616 C 400 578 520 562 617 581 C 664 528 716 474 772 444 C 786 436 798 440 804 454 C 826 496 842 540 853 584 C 880 640 915 700 931 760 C 975 850 1000 940 1010 1032 L 1010 1400 Z" fill="#000000" stroke="#000000" stroke-width="12" stroke-linejoin="round"/>
+    {{if .Closed}}<g fill="none" stroke="#FFFFFF" stroke-width="36" stroke-linecap="round"><path d="M 180 870 Q 322 930 470 836"/><path d="M 578 830 Q 706 878 846 784"/></g>{{else}}{{range .Eyes}}<ellipse cx="{{.CX}}" cy="{{.CY}}" rx="{{.RX}}" ry="{{.RY}}" transform="rotate({{.Rot}} {{.CX}} {{.CY}})" fill="#FFFFFF"/>{{end}}{{range .Eyes}}<g clip-path="url(#eye-{{.ID}})"><ellipse cx="{{.PX}}" cy="{{.PY}}" rx="{{.PRX}}" ry="{{.PRY}}" transform="rotate({{.PupilRot}} {{.PX}} {{.PY}})" fill="#000000"/><ellipse cx="{{.HX}}" cy="{{.HY}}" rx="{{.HRX}}" ry="{{.HRY}}" fill="#FFFFFF"/></g>{{end}}{{end}}
+  </g>
+</svg>

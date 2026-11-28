@@ -456,8 +456,11 @@ type app struct {
 	captureReadyOnce sync.Once
 	win              *mygo.Window
 	// tray is the menu bar icon and its menu; nil when the platform has no
-	// tray library.
-	tray trayUI
+	// tray library. anim draws its cat frames; trayAnimation is the live
+	// "Animate the menu bar cat" setting.
+	tray          trayUI
+	trayAnim      trayAnimator
+	trayAnimation bool
 	// titleWindow is the main window through a seam tests can count; the
 	// title and the edited flag are published only when they change.
 	titleWindow  titleWindow
@@ -937,6 +940,7 @@ func newApp() *app {
 		autoSelect:         true,
 		updateCheck:        true,
 		restoreLastSession: true,
+		trayAnimation:      true,
 		workbench:          desktopWorkbench{layout: "right"},
 		startup:            newStartupRunner(),
 	}
@@ -987,6 +991,7 @@ func newApp() *app {
 			a.saved, a.proxyPort, a.vault.scripts = saved, saved.ProxyPort, saved.VaultScripts
 			a.settingsReadable = true
 			a.restoreLastSession = saved.RestoreLastSession == nil || *saved.RestoreLastSession
+			a.trayAnimation = saved.TrayAnimation == nil || *saved.TrayAnimation
 			a.logLevel = saved.LogLevel
 			a.urlHistory.load(saved.URLHistory)
 			a.filterHistory.load(saved.FilterHistory)
@@ -1446,6 +1451,7 @@ func (a *app) startCapture() {
 		a.mu.Lock()
 		a.pending = append(a.pending, f)
 		a.mu.Unlock()
+		a.noteTrayTraffic()
 		a.win.Invalidate()
 	}
 }
@@ -1482,6 +1488,17 @@ func (a *app) queueBreakpoint(bp capture.Breakpoint) {
 	item.id = breakpointAttentionID(bp.ID)
 	if a.attention != nil {
 		a.attention.play(item)
+	}
+	if a.win != nil {
+		// The window may be hidden and drawing nothing; the cat still
+		// pounces. Its pose ends when this pause is answered or expires.
+		a.win.Update(a.updateTrayAnimation)
+		if done := bp.Done; done != nil {
+			go guarded(func() {
+				<-done
+				a.win.Update(a.updateTrayAnimation)
+			})
+		}
 	}
 	a.invalidate()
 }
@@ -1546,12 +1563,14 @@ func (a *app) resolveBreak(abort, original, drop bool) {
 		})
 		if !resumed {
 			a.bp, a.bpOpen = nil, false
+			a.updateTrayAnimation()
 			a.inform(locales.BreakpointExpiredTheExchangeIs())
 			return
 		}
 	}
 	a.bp = nil
 	a.bpOpen = false
+	a.updateTrayAnimation()
 	if drop {
 		a.inform(locales.BreakpointDropped(bp.Method, bp.URL))
 		return
@@ -2563,6 +2582,7 @@ func (a *app) breakpointModal(c *ui.Context, t *ui.Theme) {
 			a.attention.clear(breakpointAttentionID(a.bp.ID))
 		}
 		a.bp, a.bpOpen = nil, false
+		a.updateTrayAnimation()
 		return
 	default:
 	}
@@ -4265,6 +4285,8 @@ func Run() error {
 	defer a.socket.protobuf.stop()
 	mygo.App.OnQuit(a.jsonQuery.job.stop)
 	defer a.jsonQuery.job.stop()
+	mygo.App.OnQuit(a.stopTrayAnimation)
+	defer a.stopTrayAnimation()
 	defer func() {
 		if a.runner.cancel != nil {
 			a.runner.cancel()
@@ -4281,6 +4303,9 @@ func Run() error {
 		a.onMain(func() { a.openAttentionItem(target) })
 	})
 	a.watchLocale()
+	// Reduce Motion moves the cat to still images at once; the switch in
+	// Settings does the same.
+	mygo.Theme.OnUpdated(a.updateTrayAnimation)
 	// A run that is not a bundle has no icon of its own: the Dock (and the
 	// taskbar) read it from the binary instead. Setting it costs a native
 	// round trip and the first frame does not need it, so it belongs to the

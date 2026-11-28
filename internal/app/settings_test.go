@@ -114,6 +114,31 @@ func TestSystemProxyIntentIsNotPartOfConfigurationExportOrImport(t *testing.T) {
 	}
 }
 
+// TestTrayAnimationIsNotPartOfConfigurationExportOrImport keeps the menu bar
+// animation switch this computer's: a bundle must not turn it on or off.
+func TestTrayAnimationIsNotPartOfConfigurationExportOrImport(t *testing.T) {
+	a := workspaceApp()
+	a.trayAnimation = false
+	b, _ := a.exportConfig()
+	if b.Settings == nil || b.Settings.TrayAnimation != nil {
+		t.Fatal("configuration export carried the menu bar animation choice")
+	}
+	a.trayAnimation = true
+	if err := a.applySettings(settings{TrayAnimation: new(false)}); err != nil {
+		t.Fatal(err)
+	}
+	if !a.trayAnimation {
+		t.Fatal("configuration import turned the menu bar animation off")
+	}
+	a.trayAnimation = false
+	if err := a.applySettings(settings{TrayAnimation: new(true)}); err != nil {
+		t.Fatal(err)
+	}
+	if a.trayAnimation {
+		t.Fatal("configuration import turned the menu bar animation on")
+	}
+}
+
 func TestCertificatePassphrasesNeverReachSettingsOrExports(t *testing.T) {
 	settingsValue := settings{Certificates: certs.Settings{
 		Clients: []certs.Client{{ID: "one", Host: "api.example.com", Format: certs.FormatPKCS12, CertFile: "/tmp/client.p12"}},

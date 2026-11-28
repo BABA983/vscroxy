@@ -8717,5 +8717,8 @@
   "trayRecordTraffic": "Record traffic",
   "trayNotListening": "Not listening",
   "trayCopyAddress": "Copy address",
-  "trayQuit": "Quit vscroxy"
+  "trayQuit": "Quit vscroxy",
+  "menuBar": "Menu bar",
+  "animateMenuBarCat": "Animate the menu bar cat",
+  "animateMenuBarCatHint": "The cat's eyes and tail follow traffic and paused requests. Still images when off, or when the system asks for less motion."
 }

@@ -87,6 +87,7 @@ func (a *app) currentSettings() settings {
 		InspectorLayout:      a.workbench.layout,
 		SideTablePercent:     a.workbench.sidePercent,
 		RestoreLastSession:   new(a.restoreLastSession),
+		TrayAnimation:        new(a.trayAnimation),
 		LastSession:          a.lastSessionState(),
 		CaptureSplit:         a.workbench.captureSplit,
 		CaptureGroups:        slices.Clone(a.workbench.captureGroups),
@@ -156,6 +157,7 @@ func (a *app) exportConfig() (b configBundle, notes []string) {
 	// are this computer's: a bundle never carries those elsewhere.
 	s.KeyLogPath, s.ProjectDir, s.Guide, s.CookiePersistence, s.LocalControl = "", "", false, false, false
 	s.SystemProxyOn = false
+	s.TrayAnimation = nil
 	s.TrustedLinkHosts, s.URLHistory, s.FilterHistory = nil, nil, nil
 	s.TrustedProjects, s.UntrustedProjects = nil, nil
 	s.LogLevel = ""

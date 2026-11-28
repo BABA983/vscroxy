@@ -104,6 +104,16 @@ func (a *app) generalSettings(c *ui.Context, t *ui.Theme) {
 				})
 			}, locales.AttentionSignalsHint())
 		})
+		uikit.SettingsCard(c, locales.MenuBar(), func() {
+			a.settingRow(c, "general.animateTray", locales.AnimateMenuBarCat(), func() ui.Element {
+				on := a.trayAnimation
+				toggle := uikit.SettingsSwitch(c, &on, locales.AnimateMenuBarCat())
+				if toggle.Changed() {
+					a.setTrayAnimation(on)
+				}
+				return toggle
+			}, locales.AnimateMenuBarCatHint())
+		})
 		uikit.SettingsCard(c, locales.WorkspaceTrust(), func() {
 			trusted, untrusted := a.trustLists()
 			settingsCardRow(c, locales.WorkspaceTrust(), func() ui.Element {
