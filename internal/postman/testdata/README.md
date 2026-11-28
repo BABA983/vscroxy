@@ -1,8 +1,11 @@
-# Postman Collection v3 test data
+# Postman test data
 
 This directory holds the Postman Collection v3 fixtures and the research that
 defines what v3 is. The reader lives in `internal/postman/v3.go`; the schema
 types it decodes live in `internal/postman/v3_types.go`.
+`v2-formdata.postman_collection.json` is a small Collection v2.1 fixture for
+the form-data import report: one part's content type, and a file part that
+lists more than one source.
 
 ## Research (2026-11-08)
 

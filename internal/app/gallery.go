@@ -222,6 +222,43 @@ func (g *Gallery) setup(screen string) bool {
 		d.responseArrived()
 		a.inspect.ready = true
 		a.inspect.tab[1] = resViewBody
+	case "editor-http-tls-error", "editor-http-tls-error-narrow":
+		a.addDocument(savedRequest{Request: request.Request{
+			Name: "Health check", Collection: "Workspace/Local", Method: "GET", URL: "https://localhost:8443/health",
+		}}, "")
+		d := a.requestDocument
+		d.sendOutcome = "Network error"
+		d.composeResult = "upstream certificate for localhost:8443: x509: certificate signed by unknown authority"
+		d.sendFailure = &sendFailure{kind: sendErrorTLSUnknownAuthority, host: "localhost", raw: d.composeResult}
+	case "editor-http-checks", "editor-http-checks-failed":
+		a.addDocument(savedRequest{Request: request.Request{
+			Name: "List projects", Collection: "Workspace/API", Method: "GET", URL: "https://api.example.com/v1/projects",
+			Headers: "Accept: application/json",
+		}}, "")
+		d := a.requestDocument
+		d.response = &capture.Flow{Status: 200, Millis: 38, Bytes: 96,
+			ResponseHeader: http.Header{
+				"Content-Type": {"application/json"},
+				"X-Request-Id": {"req_73"},
+				"Set-Cookie":   {"session=abc123; Path=/; HttpOnly"},
+			},
+			ResponseBody: `{"projects":[{"id":73,"name":"Demo project","active":true}],"next":null}`}
+		d.sendOutcome = "Response received"
+		if screen == "editor-http-checks" {
+			d.composeTests = []request.TestResult{
+				{Name: "Status is 200", Pass: true},
+				{Name: "Lists a project", Pass: true},
+				{Name: "Page is empty", Pass: true},
+			}
+		} else {
+			d.composeTests = []request.TestResult{
+				{Name: "Status is 200", Pass: true},
+				{Name: "Lists a project", Pass: true},
+				{Name: "Next page is empty", Pass: false, Error: "expected null, got \"/projects?page=2\""},
+			}
+			d.responseTab = resViewTests
+		}
+		d.responseArrived()
 	case "editor-mqtt":
 		galleryMQTT(a)
 	case "editor-mqtt-connected":

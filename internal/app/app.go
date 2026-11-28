@@ -1681,8 +1681,13 @@ func (a *app) drain() {
 		d.composeWaiting = false
 		d.sendCancel, d.sendCancelling = nil, false
 		d.sendOutcome = result.outcome
+		d.sendFailure = newSendFailure(result.err, d.sent.URL)
 		d.composeResult = result.summary
 		d.composeTests = result.tests
+		if len(d.composeTests) == 0 && d.responseTab == resViewTests {
+			// The previous send's Checks page has nothing to show now.
+			d.responseTab = resViewBody
+		}
 		a.applySendProblems(result)
 		d.composeReplies = result.replies
 		d.composeExchanges = result.exchanges
@@ -1694,7 +1699,9 @@ func (a *app) drain() {
 		}
 		if result.outcome == "Cancelled" {
 			d.responseTab = resViewBody
-		} else if result.response == nil && len(result.console) > 0 {
+		} else if result.response == nil && result.err == nil && len(result.console) > 0 {
+			// A send that failed explains itself in the response pane; its
+			// Console is a click away, so output does not hide the failure.
 			d.responseTab = resViewConsole
 		}
 		d.experimentID = 0
@@ -5116,6 +5123,7 @@ func (a *app) sendComposed() {
 	// has nothing left to stand on.
 	d.comparing = false
 	d.sendOutcome, d.sendCancelling, d.sendDetails = "", false, false
+	d.sendFailure = nil
 	d.composeWaiting, d.composeResult = true, locales.Sending()
 	r, env, vars, srv, jar := d.draft(), a.activeEnv, a.activeVars(), a.srv, a.requestCookies()
 	// Characters that survive expansion get one non-blocking warning; the
@@ -5801,6 +5809,29 @@ func (a *app) decryptHost(host string) {
 		}
 		a.done(locales.InspectionEnabledFor(host))
 	}
+}
+
+// allowUntrustedHost adds one host to Settings → HTTPS → Allow untrusted
+// upstream certificates, the same list the settings page edits. The proxy
+// consults it for a decrypted host and the send's own client transport for a
+// tunneled one, so a send that failed on that host's certificate can be sent
+// again either way, without changing which hosts are decrypted.
+func (a *app) allowUntrustedHost(host string) bool {
+	host = cleanSendHost(host)
+	if host == "" {
+		return false
+	}
+	cfg := a.inspectionConfig()
+	if !slices.ContainsFunc(cfg.AllowUntrusted, func(pattern string) bool {
+		return strings.EqualFold(cleanSendHost(pattern), host)
+	}) {
+		cfg.AllowUntrusted = append(cfg.AllowUntrusted, host)
+	}
+	if !a.saveSSL(cfg) {
+		return false
+	}
+	a.done(locales.UntrustedCertificateAllowedFor(host))
+	return true
 }
 
 // undecryptHost takes the domain back out of the decryption list, the Undo

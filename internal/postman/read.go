@@ -114,7 +114,10 @@ type pmFormField struct {
 	Description jsontext.Value `json:"description"`
 	Type        string         `json:"type"`
 	Src         jsontext.Value `json:"src"`
-	Disabled    bool           `json:"disabled"`
+	// ContentType is a form-data part's own media type. The app's field model
+	// has nowhere to keep it, so the import reports it when it is set.
+	ContentType string `json:"contentType"`
+	Disabled    bool   `json:"disabled"`
 }
 
 type pmURL struct {
@@ -853,6 +856,9 @@ func (r *reader) body(out *request.Request, body *pmBody) {
 		out.BodyMode = "Multipart"
 		for _, f := range body.FormData {
 			field := request.Field{Name: f.Key, Value: text(f.Value), Description: describe(f.Description), Disabled: f.Disabled}
+			if strings.TrimSpace(f.ContentType) != "" {
+				r.warn.add("form content type", "", 1)
+			}
 			if f.Type == "file" {
 				field.File, field.Value = true, text(f.Src)
 				if f.Src.Kind() == '[' {
@@ -862,7 +868,7 @@ func (r *reader) body(out *request.Request, body *pmBody) {
 						field.Value = text(srcs[0])
 					}
 					if len(srcs) > 1 {
-						r.warn.add("form files", "", 1)
+						r.warn.add("form files", "", len(srcs)-1)
 					}
 				}
 			}

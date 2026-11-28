@@ -148,7 +148,9 @@ func (k warning) text(n int) string {
 	case "disabled variable":
 		return "Skipped " + count(n, "disabled variable", "disabled variables")
 	case "form files":
-		return count(n, "form file field lists", "form file fields list") + " several files; imported the first"
+		return "Dropped " + count(n, "extra form-data file", "extra form-data files") + "; imported the first file of each part"
+	case "form content type":
+		return "Dropped the content type of " + count(n, "form-data part", "form-data parts")
 	case "body":
 		return count(n, "request uses", "requests use") + " a " + k.detail + " body; imported without a body"
 	// An auth warning's detail is what was dropped, such as "hawk auth".

@@ -226,6 +226,9 @@ type fieldsOptions struct {
 	seen    *float32
 	// filters are the captured values a row's context menu offers, by name.
 	filters map[string][]string
+	// header turns on the Headers table's completion of standard names in the
+	// Key cell and of common values in the Value cell.
+	header bool
 }
 
 // fieldsKey is stable across languages: a localized noun labels the row, but
@@ -305,7 +308,11 @@ func (a *app) requestFieldsEditor(c *ui.Context, rows *[]request.Field, opts fie
 				r := &(*rows)[row]
 				ui.Row(c).FillWidth().FillHeight().AlignItems(ui.Center).Gap(t.Space(uikit.SpaceXS)).Children(func() {
 					keyName := fieldsKey(opts, noun, "key", row+1)
-					field := a.variableGridInput(c, keyName, &r.Name, locales.Key(), locales.KeyOfRow(noun, row+1), opts.collection, false, false).
+					var headers []headerCompletion
+					if opts.header {
+						headers = append(headers, headerCompletion{kind: completeHeaderName})
+					}
+					field := a.variableGridInput(c, keyName, &r.Name, locales.Key(), locales.KeyOfRow(noun, row+1), opts.collection, false, false, headers...).
 						Grow(1).MinWidth(0)
 					if opts.focus != nil {
 						field.Bind(opts.focus(keyName))
@@ -335,7 +342,11 @@ func (a *app) requestFieldsEditor(c *ui.Context, rows *[]request.Field, opts fie
 				masked := secret && !r.Revealed
 				ui.Row(c).FillWidth().FillHeight().AlignItems(ui.Center).Gap(t.Space(uikit.SpaceXS)).Children(func() {
 					valueKey := fieldsKey(opts, noun, "value", row+1)
-					value := a.variableGridInput(c, valueKey, &r.Value, locales.Value(), locales.ValueOfRow(noun, row+1), opts.collection, masked, false).
+					var headers []headerCompletion
+					if opts.header && strings.TrimSpace(r.Name) != "" {
+						headers = append(headers, headerCompletion{kind: completeHeaderValue, header: r.Name})
+					}
+					value := a.variableGridInput(c, valueKey, &r.Value, locales.Value(), locales.ValueOfRow(noun, row+1), opts.collection, masked, false, headers...).
 						Grow(1).MinWidth(0)
 					if opts.focus != nil {
 						value.Bind(opts.focus(valueKey))
@@ -590,7 +601,7 @@ func (a *app) headerEditor(c *ui.Context, d *requestDocument, t *ui.Theme) {
 		}
 		return
 	}
-	if a.requestFieldsEditor(c, &d.headerRows, fieldsOptions{secret: true, description: true, collection: d.composeCollection,
+	if a.requestFieldsEditor(c, &d.headerRows, fieldsOptions{secret: true, description: true, collection: d.composeCollection, header: true,
 		measure: &d.fieldTablePane, seen: &d.fieldTableWidth, headerEnd: func() {
 			if uikit.LinkButton(c, locales.BulkEdit()).Clicked() {
 				a.toggleHeaderBulk(d)

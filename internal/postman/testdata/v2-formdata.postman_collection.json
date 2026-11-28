@@ -1,0 +1,37 @@
+{
+  "info": {
+    "name": "Uploads",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Upload attachment",
+      "request": {
+        "method": "POST",
+        "url": "https://files.example.com/upload",
+        "body": {
+          "mode": "formdata",
+          "formdata": [
+            {
+              "key": "title",
+              "value": "Quarterly report",
+              "type": "text",
+              "contentType": "text/plain"
+            },
+            {
+              "key": "files",
+              "type": "file",
+              "src": ["/home/me/a.csv", "/home/me/b.csv", "/home/me/c.csv"],
+              "contentType": "text/csv"
+            },
+            {
+              "key": "note",
+              "value": "No content type here",
+              "type": "text"
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

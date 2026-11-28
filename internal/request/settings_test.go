@@ -28,6 +28,7 @@ import (
 	"time"
 
 	"github.com/baba983/vscroxy/internal/capture"
+	"github.com/baba983/vscroxy/internal/certs"
 	"github.com/baba983/vscroxy/internal/leakcheck"
 	"github.com/lqqyt2423/go-mitmproxy/proxy"
 )
@@ -379,6 +380,37 @@ func TestRequestCertificateVerification(t *testing.T) {
 				}
 			})
 		}
+	}
+}
+
+// The per-host allow list applies on both legs: a decrypted host is accepted
+// by the proxy, and a tunneled host by this send's own client. The host here is
+// not decrypted, so this proves the client leg. A request that explicitly asks
+// for verification still gets it, as a stricter choice than the allow list.
+func TestDefaultSendHonorsTheUntrustedHostAllowListOnATunnel(t *testing.T) {
+	upstream := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		fmt.Fprint(w, "local")
+	}))
+	defer upstream.Close()
+	systemRoots := false
+	srv := testProxy(t)
+	srv.SetCertificates(certs.Settings{TrustSystemRoots: &systemRoots})
+	srv.SetSSL(capture.SSLConfig{AllowUntrusted: []string{"127.0.0.1"}})
+	if srv.SSL().Decrypts("127.0.0.1") {
+		t.Fatal("the test host is decrypted, so it would not prove the tunnel path")
+	}
+	got := (Request{Method: "GET", URL: upstream.URL}).Execute(t.Context(), srv, Context{}, nil, nil)
+	if got.Err != nil || got.Response == nil || got.Response.Status != 200 || got.Response.ResponseBody != "local" {
+		t.Fatalf("default send with an allowed host = %+v, want 200", got)
+	}
+	verify := true
+	if policy, err := (Settings{VerifyTLS: &verify}).Transfer(); err != nil || policy.TLS != capture.TLSVerify {
+		t.Fatalf("explicit verification policy = %+v, %v", policy, err)
+	}
+	got = (Request{Method: "GET", URL: upstream.URL, Settings: Settings{VerifyTLS: &verify}}).
+		Execute(t.Context(), srv, Context{}, nil, nil)
+	if got.Err == nil {
+		t.Fatalf("an explicit verification request accepted the allowed host: %+v", got)
 	}
 }
 

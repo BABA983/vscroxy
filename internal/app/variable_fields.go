@@ -12,22 +12,60 @@ import (
 	"github.com/egoist/mygo/ui/editor"
 )
 
-// variableCompletion is the one {{ completion open in the window. Only the
-// focused field can own it, so one state serves every input.
+// completionKind is the list one open completion offers: the variables, a
+// header's name, or a value its name suggests.
+type completionKind int
+
+const (
+	completeVariable completionKind = iota
+	completeHeaderName
+	completeHeaderValue
+)
+
+// headerCompletion asks a field for header suggestions. header is the row's
+// own name for a value cell, and empty for a name cell.
+type headerCompletion struct {
+	kind   completionKind
+	header string
+}
+
+// variableCompletion is the one completion open in the window: a variable, a
+// header name or a header value. Only the focused field can own it, so one
+// state serves every input.
 type variableCompletion struct {
 	field     string
+	kind      completionKind
+	header    string // the row's header name for a value completion
 	open      bool
 	selected  int
-	start     int // byte offset of "{{"
+	start     int // byte offset of "{{" or of the header text
 	caret     int // byte offset after the typed prefix
 	dismissed string
+	// pending is an Enter or Tab choice: a key handler runs between frames,
+	// where its element is already gone, so the field applies the edit as it
+	// is built again.
+	pending *completionInsert
+}
+
+// completionInsert is the edit a chosen completion makes when the field is
+// next built.
+type completionInsert struct {
+	field        string
+	start, caret int
+	text         string
+}
+
+// completionItem is one row of the popup: the text it inserts and the quiet
+// fact shown after it, as a variable's scope or a header's explanation.
+type completionItem struct {
+	text, detail string
 }
 
 // variableInput is uikit.Input with {{}} highlighting, a hover preview and
 // completion. key names the field for the one open completion.
 func (a *app) variableInput(c *ui.Context, key string, value *string, label, collection string) ui.Element {
 	in := uikit.InputControl(c, value).Label(label)
-	a.attachVariables(c, in, key, value, label, collection, false)
+	a.attachVariables(c, in, key, value, label, collection, false, nil)
 	return uikit.FieldFace(c, in, in.Focused())
 }
 
@@ -35,14 +73,14 @@ func (a *app) variableInput(c *ui.Context, key string, value *string, label, col
 // hover preview masks every value, not only credential-like names.
 func (a *app) variablePasswordInput(c *ui.Context, key string, value *string, label, collection string) ui.Element {
 	in := uikit.InputControl(c, value).Label(label).Password()
-	a.attachVariables(c, in, key, value, label, collection, true)
+	a.attachVariables(c, in, key, value, label, collection, true, nil)
 	return uikit.FieldFace(c, in, in.Focused())
 }
 
 // variableTextArea is ui.TextArea with the same variable help.
 func (a *app) variableTextArea(c *ui.Context, key string, value *string, label, collection string) ui.Element {
 	in := uikit.TextArea(c, value).Label(label)
-	a.attachVariables(c, in, key, value, label, collection, false)
+	a.attachVariables(c, in, key, value, label, collection, false, nil)
 	return in
 }
 
@@ -50,27 +88,34 @@ func (a *app) variableTextArea(c *ui.Context, key string, value *string, label, 
 // private keys and similar credentials.
 func (a *app) variableSensitiveTextArea(c *ui.Context, key string, value *string, label, collection string) ui.Element {
 	in := uikit.TextArea(c, value).Label(label)
-	a.attachVariables(c, in, key, value, label, collection, true)
+	a.attachVariables(c, in, key, value, label, collection, true, nil)
 	return in
 }
 
 // variableGridInput is requestGridInput with the same variable help, for the
-// Params, Headers and form tables. mask hides every hover value.
-func (a *app) variableGridInput(c *ui.Context, key string, value *string, placeholder, label, collection string, mask, mono bool) ui.Element {
+// Params, Headers and form tables. mask hides every hover value. A header
+// cell passes its header completion as the last argument.
+func (a *app) variableGridInput(c *ui.Context, key string, value *string, placeholder, label, collection string, mask, mono bool, headers ...headerCompletion) ui.Element {
 	in := uikit.GridInput(c, value).Label(label).Placeholder(placeholder).MinWidth(0)
 	if mono {
 		in.Font(uikit.FontMono)
 	}
-	a.attachVariables(c, in, key, value, label, collection, mask)
+	var header *headerCompletion
+	if len(headers) > 0 {
+		header = &headers[0]
+	}
+	a.attachVariables(c, in, key, value, label, collection, mask, header)
 	return in
 }
 
 // attachVariables paints defined references in the accent color and undefined
 // ones in danger, then adds the hover preview and completion. It builds the
-// hint set once for the field.
-func (a *app) attachVariables(c *ui.Context, in ui.Element, key string, value *string, label, collection string, mask bool) {
+// hint set once for the field. header adds header suggestions to a table cell
+// that has no open {{token.
+func (a *app) attachVariables(c *ui.Context, in ui.Element, key string, value *string, label, collection string, mask bool, header *headerCompletion) {
 	handle := a.variableHandle(value)
 	in.Bind(handle)
+	a.applyPendingCompletion(in, key, value)
 	a.bindQuickFixShortcut(c, handle)
 	var set variableSet
 	if strings.Contains(*value, "{{") {
@@ -90,8 +135,8 @@ func (a *app) attachVariables(c *ui.Context, in ui.Element, key string, value *s
 	// their own offsets, beside the variable styling. Masking still applies:
 	// the tip names code points, never the value that contained them.
 	a.unicodeInputMarks(c, in, *value, mask)
-	a.syncVariableCompletion(in, key, value)
-	a.variablePopover(c, in, key, value, set, nil)
+	a.syncVariableCompletion(in, key, value, header)
+	a.variablePopover(c, in, key, value, set, nil, header)
 	a.trackInputQuickFix(a.requestDocument, quickFixFieldCode(key), value, in)
 	a.quickFixContextMenu(c, in, value)
 }
@@ -152,16 +197,22 @@ func variableCompletionToken(field string, start int) string {
 }
 
 // syncVariableCompletion reads the caret and opens or closes the completion
-// for this field. It also restores the caret after a completion inserted.
-func (a *app) syncVariableCompletion(in ui.Element, key string, value *string) {
+// for this field. An open {{token always offers variables; a header cell with
+// no such token offers header names or values instead.
+func (a *app) syncVariableCompletion(in ui.Element, key string, value *string, header *headerCompletion) {
 	if !in.Focused() {
 		// Views build more than once per frame; a pass without the focus must
-		// not close a completion the focused pass opened.
+		// not close a completion the focused pass opened. Leaving the field
+		// ends an Escape dismissal, so coming back can offer the list again.
+		if a.varsComplete.field == key {
+			a.varsComplete.dismissed = ""
+		}
 		return
 	}
 	caretRune, _ := in.TextSelection()
 	caret := runeToByte(*value, caretRune)
-	start, _, ok := openVariableToken(*value, caret)
+	kind := completeVariable
+	start, prefix, ok := openVariableToken(*value, caret)
 	if !ok {
 		if caret == 0 && strings.HasPrefix(*value, "{{") && a.varsComplete.field == key && a.varsComplete.open {
 			// A measurement pass can report the start of the text before the
@@ -169,45 +220,89 @@ func (a *app) syncVariableCompletion(in ui.Element, key string, value *string) {
 			// opened. Escape and outside presses still close it.
 			return
 		}
-		if a.varsComplete.field == key {
-			a.varsComplete.open, a.varsComplete.dismissed = false, ""
+		if header == nil {
+			a.closeCompletion(key)
+			return
 		}
-		return
+		kind = header.kind
+		start, prefix, ok = openHeaderToken(*value, caret)
+		if !ok || len(headerSuggestions(header, prefix)) == 0 {
+			a.closeCompletion(key)
+			return
+		}
 	}
-	// Escape dismisses the whole {{token session, not just the prefix typed
+	// Escape dismisses the whole completion session, not just the prefix typed
 	// when it was pressed: continuing to type must not bring the list back.
 	token := variableCompletionToken(key, start)
 	if a.varsComplete.dismissed == token {
 		return
 	}
-	if a.varsComplete.field != key || a.varsComplete.start != start || a.varsComplete.caret != caret {
+	row := ""
+	if header != nil {
+		row = header.header
+	}
+	if a.varsComplete.field != key || a.varsComplete.kind != kind || a.varsComplete.header != row ||
+		a.varsComplete.start != start || a.varsComplete.caret != caret {
 		a.varsComplete.selected = 0
 	}
-	a.varsComplete.field, a.varsComplete.start, a.varsComplete.caret = key, start, caret
+	a.varsComplete.field, a.varsComplete.kind, a.varsComplete.header = key, kind, row
+	a.varsComplete.start, a.varsComplete.caret = start, caret
 	a.varsComplete.open = true
 }
 
-// variablePopover shows the filtered variables below the field and handles
+// closeCompletion closes the completion this field owns, leaving another
+// field's in place.
+func (a *app) closeCompletion(key string) {
+	if a.varsComplete.field == key {
+		a.varsComplete.open, a.varsComplete.dismissed = false, ""
+	}
+}
+
+// openHeaderToken finds the text a header completion replaces: what was typed
+// before the caret, without leading spaces. A {{token anywhere in the cell
+// keeps the field on variables.
+func openHeaderToken(text string, caret int) (start int, prefix string, ok bool) {
+	if caret < 0 || caret > len(text) || strings.Contains(text, "{{") {
+		return 0, "", false
+	}
+	before := text[:caret]
+	start = len(before) - len(strings.TrimLeft(before, " \t"))
+	prefix = before[start:]
+	if prefix == "" || strings.ContainsAny(prefix, "\r\n") {
+		return 0, "", false
+	}
+	return start, prefix, true
+}
+
+// headerSuggestions is the list a header cell offers: names for its Key cell,
+// values the row's header name knows for its Value cell.
+func headerSuggestions(header *headerCompletion, prefix string) []string {
+	if header == nil {
+		return nil
+	}
+	if header.kind == completeHeaderValue {
+		return headerValueSuggestions(header.header, prefix, variableCompletionLimit)
+	}
+	return headerNameSuggestions(prefix, variableCompletionLimit)
+}
+
+// variablePopover shows the filtered completions below the field and handles
 // Up/Down/Enter/Tab/Escape while the field keeps the keyboard. next receives
 // the keys the completion does not own, so a field can also have history.
-func (a *app) variablePopover(c *ui.Context, anchor ui.Element, key string, value *string, set variableSet, next func(ui.TextKey) bool) {
+func (a *app) variablePopover(c *ui.Context, anchor ui.Element, key string, value *string, set variableSet, next func(ui.TextKey) bool, header *headerCompletion) {
 	anchor.OnTextKey(next)
 	if a.varsComplete.field != key || !a.varsComplete.open {
 		return
 	}
-	start, prefix, ok := openVariableToken(*value, a.varsComplete.caret)
-	if !ok || start != a.varsComplete.start {
-		return
-	}
-	items := rankVariableHints(prefix, set.list, variableCompletionLimit)
-	if len(items) == 0 {
+	items, ok := a.completionItems(value, set, header)
+	if !ok || len(items) == 0 {
 		return
 	}
 	if a.varsComplete.selected >= len(items) {
 		a.varsComplete.selected = len(items) - 1
 	}
 	t := c.Theme()
-	token := variableCompletionToken(key, start)
+	token := variableCompletionToken(key, a.varsComplete.start)
 	anchor.OnTextKey(func(k ui.TextKey) bool {
 		if !a.varsComplete.open || a.varsComplete.field != key {
 			return false
@@ -220,9 +315,8 @@ func (a *app) variablePopover(c *ui.Context, anchor ui.Element, key string, valu
 			a.varsComplete.selected = (a.varsComplete.selected + 1) % len(items)
 			return true
 		case ui.KeyEnter, ui.KeyTab:
-			if a.acceptVariableKey(anchor, k.Text(), items[a.varsComplete.selected].Name) {
-				return true
-			}
+			a.queueCompletion(k.Text(), items[a.varsComplete.selected].text)
+			return true
 		case ui.KeyEscape:
 			a.varsComplete.open, a.varsComplete.dismissed = false, token
 			return true
@@ -234,22 +328,24 @@ func (a *app) variablePopover(c *ui.Context, anchor ui.Element, key string, valu
 	panel := ui.PopoverBase(c, anchor, &a.varsComplete.open, func(panel ui.Element) {
 		uikit.PopoverPanel(c, panel).Width(320).Padding(t.Space(uikit.SpaceXS))
 		ui.Scroll(c).MaxHeight(300).Children(func() {
-			for i, hint := range items {
-				item := uikit.RowButton(c, locales.InsertVariable(hint.Name)).Gap(t.Space(uikit.SpaceXS)).AlignItems(ui.Center)
+			for i, item := range items {
+				row := uikit.RowButton(c, a.completionLabel(item)).Justify(ui.Start).Gap(t.Space(uikit.SpaceXS)).AlignItems(ui.Center)
 				fg, muted := t.Text, t.TextMuted
 				selected := i == a.varsComplete.selected
 				if selected {
 					fg, muted = uikit.Colors(t).PrimaryForeground, uikit.Colors(t).PrimaryForeground
-					item.Background(uikit.Colors(t).Primary)
-				} else if item.Hovered() {
-					item.Background(t.SurfaceHover)
+					row.Background(uikit.Colors(t).Primary)
+				} else if row.Hovered() {
+					row.Background(t.SurfaceHover)
 				}
-				item.Children(func() {
-					uikit.DataBody(c, hint.Name).TextColor(fg)
-					uikit.Meta(c, hint.source()).TextColor(muted).Grow(1).MinWidth(0).SingleLine().Ellipsis("…")
+				row.Children(func() {
+					uikit.DataBody(c, item.text).TextColor(fg)
+					if item.detail != "" {
+						uikit.Meta(c, item.detail).TextColor(muted).Grow(1).MinWidth(0).SingleLine().Ellipsis("…")
+					}
 				})
-				if item.Clicked() {
-					a.acceptVariableCompletion(anchor, value, hint.Name)
+				if row.Clicked() {
+					a.acceptCompletion(anchor, value, item.text)
 				}
 			}
 		})
@@ -257,6 +353,99 @@ func (a *app) variablePopover(c *ui.Context, anchor ui.Element, key string, valu
 	if panel.Dismissed() {
 		a.varsComplete.open, a.varsComplete.dismissed = false, token
 	}
+}
+
+// completionItems is what the open completion offers now: variables for an
+// open {{token, or header names or values for a header cell.
+func (a *app) completionItems(value *string, set variableSet, header *headerCompletion) ([]completionItem, bool) {
+	if a.varsComplete.kind == completeVariable {
+		start, prefix, ok := openVariableToken(*value, a.varsComplete.caret)
+		if !ok || start != a.varsComplete.start {
+			return nil, false
+		}
+		hints := rankVariableHints(prefix, set.list, variableCompletionLimit)
+		items := make([]completionItem, len(hints))
+		for i, hint := range hints {
+			items[i] = completionItem{text: hint.Name, detail: hint.source()}
+		}
+		return items, true
+	}
+	if a.varsComplete.caret < a.varsComplete.start || a.varsComplete.caret > len(*value) {
+		return nil, false
+	}
+	prefix := (*value)[a.varsComplete.start:a.varsComplete.caret]
+	names := headerSuggestions(header, prefix)
+	items := make([]completionItem, len(names))
+	for i, name := range names {
+		detail := ""
+		if a.varsComplete.kind == completeHeaderName {
+			detail = headerDoc(name)
+		}
+		items[i] = completionItem{text: name, detail: detail}
+	}
+	return items, true
+}
+
+// completionLabel is a completion row's accessible name: the variable action
+// keeps the word Insert, while a header row is named by its own value.
+func (a *app) completionLabel(item completionItem) string {
+	if a.varsComplete.kind == completeVariable {
+		return locales.InsertVariable(item.text)
+	}
+	return item.text
+}
+
+// acceptCompletion inserts a clicked row.
+func (a *app) acceptCompletion(field ui.Element, value *string, text string) {
+	if a.varsComplete.kind == completeVariable {
+		a.acceptVariableCompletion(field, value, text)
+		return
+	}
+	if !a.replaceCompletionPrefix(field, *value, text) {
+		return
+	}
+	a.varsComplete.open, a.varsComplete.dismissed = false, ""
+}
+
+// queueCompletion records the row chosen with Enter or Tab for the field's
+// next build, where the field's own element is valid again.
+func (a *app) queueCompletion(text, insert string) {
+	if a.varsComplete.kind == completeVariable {
+		insert = "{{" + insert
+		if !strings.HasPrefix(text[min(a.varsComplete.caret, len(text)):], "}}") {
+			insert += "}}"
+		}
+	}
+	a.varsComplete.pending = &completionInsert{field: a.varsComplete.field,
+		start: a.varsComplete.start, caret: a.varsComplete.caret, text: insert}
+	a.varsComplete.open = false
+}
+
+// applyPendingCompletion makes the queued edit on the field being built now.
+func (a *app) applyPendingCompletion(in ui.Element, key string, value *string) {
+	pending := a.varsComplete.pending
+	if pending == nil || pending.field != key {
+		return
+	}
+	a.varsComplete.pending = nil
+	start, caret := min(pending.start, len(*value)), min(pending.caret, len(*value))
+	if caret < start {
+		return
+	}
+	in.ReplaceText(utf8.RuneCountInString((*value)[:start]), utf8.RuneCountInString((*value)[:caret]), pending.text)
+}
+
+// replaceCompletionPrefix replaces the typed header text before the caret with
+// insert, as an edit of its own so Undo brings back the typed prefix.
+func (a *app) replaceCompletionPrefix(field ui.Element, text, insert string) bool {
+	caret, _ := field.TextSelection()
+	start := min(a.varsComplete.start, len(text))
+	startRune := utf8.RuneCountInString(text[:start])
+	if caret < startRune {
+		return false
+	}
+	field.ReplaceText(startRune, caret, insert)
+	return true
 }
 
 // acceptVariableCompletion replaces the open {{prefix with {{name}}, as an
@@ -267,16 +456,6 @@ func (a *app) acceptVariableCompletion(field ui.Element, value *string, name str
 		return
 	}
 	a.varsComplete.open, a.varsComplete.dismissed = false, ""
-}
-
-// acceptVariableKey does the same for a key, whose text is ahead of the bound
-// value; the caret is the last one the field reported.
-func (a *app) acceptVariableKey(field ui.Element, text, name string) bool {
-	if !a.replaceVariableToken(field, text, name) {
-		return false
-	}
-	a.varsComplete.open, a.varsComplete.dismissed = false, ""
-	return true
 }
 
 // replaceVariableToken replaces the unterminated {{prefix ending at the caret

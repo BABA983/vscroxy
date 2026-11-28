@@ -4070,8 +4070,15 @@ func TestConcurrentRequestTabsOwnTheirResponses(t *testing.T) {
 	tt.Type(`throw new Error("cannot send")`)
 	click("Send")
 	waitFor("cannot send")
-	if !tt.HasText("Pre-request script:") || !tt.HasText("cannot send") || tt.HasText("201 Created") {
+	if tt.HasText("201 Created") {
 		t.Fatal("a failed send hid its error behind an old response")
+	}
+	// The failure card names the script's own error; the Console keeps the
+	// stack for the full technical detail.
+	click("Open Console")
+	waitFor("Pre-request script:")
+	if !tt.HasText("cannot send") {
+		t.Fatal("the console lost the script's error")
 	}
 }
 

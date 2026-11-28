@@ -9774,11 +9774,11 @@ func (msgs Messages) AllowUntrustedUpstream() string {
 	return Catalog.Format(msgs.locale, "allowUntrustedUpstream", nil)
 }
 
-// AllowUntrustedUpstreamHint says "Decrypted hosts listed here are accepted even when their certificate does not verify. Use it for local development se…"
+// AllowUntrustedUpstreamHint says "Hosts listed here are accepted even when their certificate does not verify, whether the connection is decrypted or an…"
 // in the language the app shows.
 func AllowUntrustedUpstreamHint() string { return In(i18n.Locale()).AllowUntrustedUpstreamHint() }
 
-// AllowUntrustedUpstreamHint says "Decrypted hosts listed here are accepted even when their certificate does not verify. Use it for local development se…"
+// AllowUntrustedUpstreamHint says "Hosts listed here are accepted even when their certificate does not verify, whether the connection is decrypted or an…"
 // in the language of msgs.
 func (msgs Messages) AllowUntrustedUpstreamHint() string {
 	return Catalog.Format(msgs.locale, "allowUntrustedUpstreamHint", nil)
@@ -35810,11 +35810,11 @@ func (msgs Messages) UsesTheFirstEffectiveServer() string {
 	return Catalog.Format(msgs.locale, "usesTheFirstEffectiveServer", nil)
 }
 
-// UsesTheSystemRootsAnd says "Uses the system roots and this app’s CA."
+// UsesTheSystemRootsAnd says "Uses the system roots and this app’s CA. An explicit Verify TLS certificate still verifies a host on the Settings …"
 // in the language the app shows.
 func UsesTheSystemRootsAnd() string { return In(i18n.Locale()).UsesTheSystemRootsAnd() }
 
-// UsesTheSystemRootsAnd says "Uses the system roots and this app’s CA."
+// UsesTheSystemRootsAnd says "Uses the system roots and this app’s CA. An explicit Verify TLS certificate still verifies a host on the Settings …"
 // in the language of msgs.
 func (msgs Messages) UsesTheSystemRootsAnd() string {
 	return Catalog.Format(msgs.locale, "usesTheSystemRootsAnd", nil)
@@ -42502,4 +42502,128 @@ func ImportSkippedDroppedFiles(names string) string {
 // in the language of msgs.
 func (msgs Messages) ImportSkippedDroppedFiles(names string) string {
 	return Catalog.Format(msgs.locale, "importSkippedDroppedFiles", map[string]any{"names": names})
+}
+
+// SendErrorTLSUnknownAuthority says "The server's certificate is not trusted: no certificate authority vouches for it."
+// in the language the app shows.
+func SendErrorTLSUnknownAuthority() string { return In(i18n.Locale()).SendErrorTLSUnknownAuthority() }
+
+// SendErrorTLSUnknownAuthority says "The server's certificate is not trusted: no certificate authority vouches for it."
+// in the language of msgs.
+func (msgs Messages) SendErrorTLSUnknownAuthority() string {
+	return Catalog.Format(msgs.locale, "sendErrorTLSUnknownAuthority", nil)
+}
+
+// SendErrorTLSHostname says "The server's certificate is for a different host."
+// in the language the app shows.
+func SendErrorTLSHostname() string { return In(i18n.Locale()).SendErrorTLSHostname() }
+
+// SendErrorTLSHostname says "The server's certificate is for a different host."
+// in the language of msgs.
+func (msgs Messages) SendErrorTLSHostname() string {
+	return Catalog.Format(msgs.locale, "sendErrorTLSHostname", nil)
+}
+
+// SendErrorTLSExpired says "The server's certificate has expired."
+// in the language the app shows.
+func SendErrorTLSExpired() string { return In(i18n.Locale()).SendErrorTLSExpired() }
+
+// SendErrorTLSExpired says "The server's certificate has expired."
+// in the language of msgs.
+func (msgs Messages) SendErrorTLSExpired() string {
+	return Catalog.Format(msgs.locale, "sendErrorTLSExpired", nil)
+}
+
+// SendErrorTLS says "The server's certificate did not verify."
+// in the language the app shows.
+func SendErrorTLS() string { return In(i18n.Locale()).SendErrorTLS() }
+
+// SendErrorTLS says "The server's certificate did not verify."
+// in the language of msgs.
+func (msgs Messages) SendErrorTLS() string {
+	return Catalog.Format(msgs.locale, "sendErrorTLS", nil)
+}
+
+// SendErrorDNS says "The host name could not be resolved."
+// in the language the app shows.
+func SendErrorDNS() string { return In(i18n.Locale()).SendErrorDNS() }
+
+// SendErrorDNS says "The host name could not be resolved."
+// in the language of msgs.
+func (msgs Messages) SendErrorDNS() string {
+	return Catalog.Format(msgs.locale, "sendErrorDNS", nil)
+}
+
+// SendErrorRefused says "The server refused the connection."
+// in the language the app shows.
+func SendErrorRefused() string { return In(i18n.Locale()).SendErrorRefused() }
+
+// SendErrorRefused says "The server refused the connection."
+// in the language of msgs.
+func (msgs Messages) SendErrorRefused() string {
+	return Catalog.Format(msgs.locale, "sendErrorRefused", nil)
+}
+
+// SendErrorTimeout says "The request timed out before the server answered."
+// in the language the app shows.
+func SendErrorTimeout() string { return In(i18n.Locale()).SendErrorTimeout() }
+
+// SendErrorTimeout says "The request timed out before the server answered."
+// in the language of msgs.
+func (msgs Messages) SendErrorTimeout() string {
+	return Catalog.Format(msgs.locale, "sendErrorTimeout", nil)
+}
+
+// SendErrorOther says "The request failed before the server answered."
+// in the language the app shows.
+func SendErrorOther() string { return In(i18n.Locale()).SendErrorOther() }
+
+// SendErrorOther says "The request failed before the server answered."
+// in the language of msgs.
+func (msgs Messages) SendErrorOther() string {
+	return Catalog.Format(msgs.locale, "sendErrorOther", nil)
+}
+
+// AllowUntrustedCertificateFor says "Allow untrusted certificate for {host}"
+// in the language the app shows.
+func AllowUntrustedCertificateFor(host string) string {
+	return In(i18n.Locale()).AllowUntrustedCertificateFor(host)
+}
+
+// AllowUntrustedCertificateFor says "Allow untrusted certificate for {host}"
+// in the language of msgs.
+func (msgs Messages) AllowUntrustedCertificateFor(host string) string {
+	return Catalog.Format(msgs.locale, "allowUntrustedCertificateFor", map[string]any{"host": host})
+}
+
+// UntrustedCertificateAllowedFor says "Allowed the untrusted certificate for {host}"
+// in the language the app shows.
+func UntrustedCertificateAllowedFor(host string) string {
+	return In(i18n.Locale()).UntrustedCertificateAllowedFor(host)
+}
+
+// UntrustedCertificateAllowedFor says "Allowed the untrusted certificate for {host}"
+// in the language of msgs.
+func (msgs Messages) UntrustedCertificateAllowedFor(host string) string {
+	return Catalog.Format(msgs.locale, "untrustedCertificateAllowedFor", map[string]any{"host": host})
+}
+
+// OpenConsole says "Open Console"
+// in the language the app shows.
+func OpenConsole() string { return In(i18n.Locale()).OpenConsole() }
+
+// OpenConsole says "Open Console"
+// in the language of msgs.
+func (msgs Messages) OpenConsole() string {
+	return Catalog.Format(msgs.locale, "openConsole", nil)
+}
+
+// SendAgain says "Send again"
+// in the language the app shows.
+func SendAgain() string { return In(i18n.Locale()).SendAgain() }
+
+// SendAgain says "Send again"
+// in the language of msgs.
+func (msgs Messages) SendAgain() string {
+	return Catalog.Format(msgs.locale, "sendAgain", nil)
 }

@@ -153,8 +153,11 @@ type requestDocument struct {
 	sendCancel        context.CancelFunc
 	sendCancelling    bool
 	sendOutcome       string
-	sendDetails       bool
-	sentRun           string
+	// sendFailure is the last send's error, classified for the response
+	// pane's explanation and its certificate or Console actions.
+	sendFailure *sendFailure
+	sendDetails bool
+	sentRun     string
 	// bodyEditor is the raw request body's editor. bodyFor is the text it
 	// last held, so an import or a restored draft resets it while typing
 	// never does. The scripts use the same reader, each with its own state.
@@ -1104,10 +1107,10 @@ func (a *app) requestBar(c *ui.Context, t *ui.Theme, d *requestDocument, more fu
 				input.TextRanges(ui.TextRange{Start: mark.Start, End: mark.End, Color: color, Weight: 500})
 			}
 			a.variableTooltip(c, input, marks, false, set, d.composeCollection)
-			a.syncVariableCompletion(input, "URL", &d.composeURL)
+			a.syncVariableCompletion(input, "URL", &d.composeURL, nil)
 			a.variablePopover(c, input, "URL", &d.composeURL, set, func(k ui.TextKey) bool {
 				return a.urlHistory.textKey(k, caret)
-			})
+			}, nil)
 			spans := urlSpans(d.composeURL, t, marks)
 			hasVariables := len(marks) > 0
 			if !input.Focused() && d.composeURL != "" {
@@ -1715,9 +1718,18 @@ func (a *app) requestResponse(c *ui.Context, t *ui.Theme, d *requestDocument) {
 		// a send the header does, beside the status.
 		previewLimited := d.response != nil && d.response.ResponseBodySize > maxBodyView
 		sum.limited = previewLimited && !d.sentSet
+		sum.checks = checksLabel(d)
+		passed := 0
+		for _, check := range d.composeTests {
+			if check.Pass {
+				passed++
+			}
+		}
+		sum.checksPassed = len(d.composeTests) > 0 && passed == len(d.composeTests)
+		sum.checksFailed = slices.ContainsFunc(d.composeTests, func(check request.TestResult) bool { return !check.Pass && !check.Skipped })
 		tab := d.responseTab
 		a.responsePaneHeader(c, t, &d.responseTab, sum,
-			a.responseViews(&d.responseTab, d.response != nil, checksLabel(d),
+			a.responseViews(&d.responseTab, d.response != nil,
 				d.response != nil || len(d.composeReplies) > 0 || len(d.console) > 0),
 			paneTools{format: -1, width: width, draw: drawHistory, view: view, body: body,
 				overflow: func(items []action) []action { return append(leftOut, items...) }})
@@ -1782,7 +1794,7 @@ func (a *app) requestResponse(c *ui.Context, t *ui.Theme, d *requestDocument) {
 		if outcome == "Cancelled" && (d.response != nil || len(d.composeReplies) > 0 || d.responseTab == resViewConsole) {
 			ui.Column(c).Padding(t.Space(uikit.SpaceM), t.Space(uikit.SpaceL)).Gap(t.Space(uikit.SpaceM)).Children(func() { a.cancelledResult(c, t, d) })
 		} else if outcome == "Network error" && d.response != nil || outcome == request.StagePostResponseScript || outcome == "Timed out" && d.response != nil {
-			uikit.ErrorText(c, outcome+": "+detail).Padding(t.Space(uikit.SpaceM), t.Space(uikit.SpaceL)).Selectable()
+			a.sendFailureLine(c, t, d, outcome, detail)
 		}
 		if d.response == nil && len(d.composeReplies) == 0 && len(d.console) == 0 {
 			// Nothing has come back yet: the empty state says what to do, and
@@ -1804,6 +1816,96 @@ func (a *app) cancelledResult(c *ui.Context, t *ui.Theme, d *requestDocument) {
 	ui.Collapsible(c, "Technical details", &d.sendDetails, func() {
 		uikit.Meta(c, d.composeResult).Selectable().FillWidth()
 	})
+}
+
+// sendFailureOf is the classified error the response pane explains. A
+// retained experiment keeps only the error's text, so that is classified
+// again when the document has no typed failure of its own.
+func (a *app) sendFailureOf(d *requestDocument) *sendFailure {
+	if d.sendFailure != nil {
+		return d.sendFailure
+	}
+	if strings.TrimSpace(d.composeResult) == "" {
+		return nil
+	}
+	f := &sendFailure{kind: classifySendErrorText(d.composeResult), raw: d.composeResult}
+	if u, err := url.Parse(d.sent.URL); err == nil {
+		f.host = cleanSendHost(u.Hostname())
+	}
+	return f
+}
+
+// sendFailurePanel answers a send that never got a response: what could not be
+// reached, the certificate exception when that is the cause, and the Console
+// for the exchange in full.
+func (a *app) sendFailurePanel(c *ui.Context, t *ui.Theme, d *requestDocument) {
+	f := a.sendFailureOf(d)
+	if f == nil {
+		uikit.Body(c, d.sendOutcome).TextColor(t.Warning)
+		uikit.Body(c, d.composeResult).TextColor(t.Text).Selectable().FillWidth()
+		return
+	}
+	// A transport failure has no message of its own worth showing; the
+	// classifier's sentence does. A script or request setup failure names the
+	// cause, and the sentence would hide it.
+	transport := d.sendOutcome == "Network error" || d.sendOutcome == "Timed out"
+	text := f.sentence()
+	if !transport && strings.TrimSpace(d.composeResult) != "" {
+		text = d.composeResult
+	}
+	ui.Column(c).MaxWidth(560).FillWidth().Gap(t.Space(uikit.SpaceM)).Children(func() {
+		if !transport && d.sendOutcome != "" {
+			uikit.Body(c, d.sendOutcome).TextColor(t.Warning)
+		}
+		uikit.Tip(c, uikit.Callout(c, uikit.CalloutDanger, text, nil), f.raw).FillWidth()
+		allowed := f.tls() && f.host != "" && a.inspectionConfig().AllowsUntrusted(f.host)
+		ui.Row(c).Wrap().Gap(t.Space(uikit.SpaceM)).AlignItems(ui.Center).Children(func() {
+			switch {
+			case f.tls() && f.host != "" && !allowed:
+				if uikit.SecondaryButton(c, locales.AllowUntrustedCertificateFor(f.host)).Clicked() {
+					a.allowUntrustedHost(f.host)
+					c.Invalidate()
+				}
+			case f.tls() && f.host != "":
+				if uikit.PrimaryButton(c, locales.SendAgain()).Clicked() {
+					a.sendComposed()
+					c.Invalidate()
+				}
+			}
+			a.sendFailureActions(c, d, f)
+		})
+	})
+}
+
+// sendFailureLine is the same explanation where a response arrived but the
+// send still did not finish, as a failed post-response script does. The
+// response stays below it, so this is one line rather than a card.
+func (a *app) sendFailureLine(c *ui.Context, t *ui.Theme, d *requestDocument, outcome, detail string) {
+	f := a.sendFailureOf(d)
+	text, tip := cmp.Or(detail, outcome), strings.TrimSpace(outcome+": "+detail)
+	if f != nil && f.kind != sendErrorOther {
+		text = f.sentence()
+	}
+	if f != nil {
+		tip = f.raw
+	}
+	uikit.Tip(c, uikit.Callout(c, uikit.CalloutDanger, text, func() {
+		a.sendFailureActions(c, d, f)
+	}), tip).Padding(t.Space(uikit.SpaceM), t.Space(uikit.SpaceL)).FillWidth()
+}
+
+// sendFailureActions are the actions every failed send offers: the Console
+// that keeps the error and what its scripts printed, and the error itself on
+// the clipboard.
+func (a *app) sendFailureActions(c *ui.Context, d *requestDocument, f *sendFailure) {
+	if uikit.SecondaryButton(c, locales.OpenConsole()).Clicked() {
+		d.comparing = false
+		d.responseTab = resViewConsole
+		c.Invalidate()
+	}
+	if f != nil && uikit.RowIconButton(c, locales.CopyError(), locales.CopyError(), copyIcon).Clicked() {
+		c.Services().WriteClipboard(f.raw)
+	}
 }
 
 // responseProvenance says when the response arrived and whether the capture it
@@ -1836,9 +1938,7 @@ func (a *app) responseBody(c *ui.Context, t *ui.Theme, d *requestDocument) {
 				} else if d.sendOutcome == "Cancelled" {
 					a.cancelledResult(c, t, d)
 				} else if d.sendOutcome != "" {
-					uikit.Body(c, d.sendOutcome).TextColor(t.Warning)
-					uikit.Body(c, d.composeResult).TextColor(t.Text).Selectable().FillWidth()
-					uikit.Meta(c, locales.EditTheDraftAndSend())
+					a.sendFailurePanel(c, t, d)
 				} else {
 					// The response is empty because no send has run: offer
 					// the next steps a person actually takes from here.

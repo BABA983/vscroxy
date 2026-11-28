@@ -11,21 +11,21 @@ import (
 // data. The prefix names each tab for assistive technology, so a screen with
 // two tab rows of the same labels can name the one it means.
 func Tabs(c *ui.Context, selected *int, prefix string, labels ...string) ui.Element {
-	return tabs(c, selected, prefix, labels, nil, nil, -1, false)
+	return tabs(c, selected, prefix, labels, nil, nil, nil, -1, false)
 }
 
 // CountedTabs is Tabs with a quiet count after each label, as in "Headers 3".
 // A count is presentation, not part of the tab's accessible name; an empty
 // or zero count is left out.
 func CountedTabs(c *ui.Context, selected *int, prefix string, labels, counts []string) ui.Element {
-	return tabs(c, selected, prefix, labels, counts, nil, -1, false)
+	return tabs(c, selected, prefix, labels, counts, nil, nil, -1, false)
 }
 
 // CountedTabsWithDots is CountedTabs with a status dot after a label whose
 // view has content, as Postman marks Params and Scripts. A dot is a signal,
 // not a count, so a tab uses one or the other.
 func CountedTabsWithDots(c *ui.Context, selected *int, prefix string, labels, counts []string, dots []bool) ui.Element {
-	return tabs(c, selected, prefix, labels, counts, dots, -1, false)
+	return tabs(c, selected, prefix, labels, counts, dots, nil, -1, false)
 }
 
 // CountedTabsWithDotsAndLink is CountedTabsWithDots with one view left out of
@@ -33,7 +33,7 @@ func CountedTabsWithDots(c *ui.Context, selected *int, prefix string, labels, co
 // request tabs: the screen draws that view as a link and can still select it
 // by index. link is -1 for none.
 func CountedTabsWithDotsAndLink(c *ui.Context, selected *int, prefix string, labels, counts []string, dots []bool, link int) ui.Element {
-	return tabs(c, selected, prefix, labels, counts, dots, link, false)
+	return tabs(c, selected, prefix, labels, counts, dots, nil, link, false)
 }
 
 // SubTabs is a row of tabs inside what another tab row chose, or at the head
@@ -41,16 +41,23 @@ func CountedTabsWithDotsAndLink(c *ui.Context, selected *int, prefix string, lab
 // one is underlined in the primary ink. It has no chip, so a second level never
 // looks like the row that holds it.
 func SubTabs(c *ui.Context, selected *int, prefix string, labels ...string) ui.Element {
-	return tabs(c, selected, prefix, labels, nil, nil, -1, true)
+	return tabs(c, selected, prefix, labels, nil, nil, nil, -1, true)
 }
 
 // CountedSubTabsWithDotsAndLink is SubTabs with CountedTabsWithDotsAndLink's
 // quiet counts, status dots and one linked view: a pane whose tabs are its
 // name keeps the same words on the underlined row the response pane uses.
 func CountedSubTabsWithDotsAndLink(c *ui.Context, selected *int, prefix string, labels, counts []string, dots []bool, link int) ui.Element {
-	return tabs(c, selected, prefix, labels, counts, dots, link, true)
+	return tabs(c, selected, prefix, labels, counts, dots, nil, link, true)
 }
-func tabs(c *ui.Context, selected *int, prefix string, labels, counts []string, dots []bool, link int, sub bool) ui.Element {
+
+// CountedSubTabsWithCountColors is CountedSubTabsWithDotsAndLink's row with an
+// ink for each count, so a count that reports a state, as Checks does, carries
+// the state's color. An empty color keeps the muted count.
+func CountedSubTabsWithCountColors(c *ui.Context, selected *int, prefix string, labels, counts []string, inks []ui.Color) ui.Element {
+	return tabs(c, selected, prefix, labels, counts, nil, inks, -1, true)
+}
+func tabs(c *ui.Context, selected *int, prefix string, labels, counts []string, dots []bool, inks []ui.Color, link int, sub bool) ui.Element {
 	t, p := c.Theme(), Colors(c.Theme())
 	group := ui.TabsBase(c, selected, len(labels))
 	gap := t.Space(SpaceHair)
@@ -113,7 +120,11 @@ func tabs(c *ui.Context, selected *int, prefix string, labels, counts []string, 
 					ui.Box(c).Size(DotSize, DotSize).Radius(DotSize / 2).Background(t.Success).Shrink(0)
 				}
 				if i < len(counts) && counts[i] != "" && counts[i] != "0" {
-					Meta(c, counts[i]).FontFeatures("tnum").TextColor(t.TextMuted)
+					ink := t.TextMuted
+					if i < len(inks) && inks[i] != (ui.Color{}) {
+						ink = inks[i]
+					}
+					Meta(c, counts[i]).FontFeatures("tnum").TextColor(ink)
 				}
 				if chosen && sub {
 					// The rule spans the word, not the tab's hit area, so

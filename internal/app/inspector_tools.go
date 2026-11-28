@@ -170,6 +170,22 @@ func decodedImage(c *ui.Context, bitmap *ui.Bitmap, mediaType string) {
 	})
 }
 
+// parseResponseCookies reads every Set-Cookie line, keeping repeated names
+// and counting the lines that do not parse.
+func parseResponseCookies(headers http.Header) ([]*http.Cookie, int) {
+	var cookies []*http.Cookie
+	invalid := 0
+	for _, line := range headers.Values("Set-Cookie") {
+		cookie, err := http.ParseSetCookie(line)
+		if err != nil {
+			invalid++
+		} else {
+			cookies = append(cookies, cookie)
+		}
+	}
+	return cookies, invalid
+}
+
 // cookieView reads only this exchange's headers, not the live cookie jar.
 // Preserve repeated names and Set-Cookie lines; never split them on commas.
 func cookieView(c *ui.Context, headers http.Header, response bool, reveal *bool, save func()) {
@@ -177,14 +193,7 @@ func cookieView(c *ui.Context, headers http.Header, response bool, reveal *bool,
 	var cookies []*http.Cookie
 	invalid := 0
 	if response {
-		for _, line := range headers.Values("Set-Cookie") {
-			cookie, err := http.ParseSetCookie(line)
-			if err != nil {
-				invalid++
-			} else {
-				cookies = append(cookies, cookie)
-			}
-		}
+		cookies, invalid = parseResponseCookies(headers)
 	} else {
 		for _, line := range headers.Values("Cookie") {
 			parsed, err := http.ParseCookie(line)
