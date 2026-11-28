@@ -1107,10 +1107,10 @@ func (a *app) requestBar(c *ui.Context, t *ui.Theme, d *requestDocument, more fu
 				input.TextRanges(ui.TextRange{Start: mark.Start, End: mark.End, Color: color, Weight: 500})
 			}
 			a.variableTooltip(c, input, marks, false, set, d.composeCollection)
-			a.syncVariableCompletion(input, "URL", &d.composeURL)
+			a.syncVariableCompletion(input, "URL", &d.composeURL, nil)
 			a.variablePopover(c, input, "URL", &d.composeURL, set, func(k ui.TextKey) bool {
 				return a.urlHistory.textKey(k, caret)
-			})
+			}, nil)
 			spans := urlSpans(d.composeURL, t, marks)
 			hasVariables := len(marks) > 0
 			if !input.Focused() && d.composeURL != "" {

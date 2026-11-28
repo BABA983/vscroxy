@@ -1,6 +1,10 @@
 package app
 
-import "strings"
+import (
+	"maps"
+	"slices"
+	"strings"
+)
 
 // headerDocs explains the standard headers the Headers tab shows, so the pane
 // teaches what a header is for while it shows its value.
@@ -106,6 +110,56 @@ var headerDocs = map[string]string{
 // not know.
 func headerDoc(name string) string {
 	return headerDocs[strings.ToLower(strings.TrimSpace(name))]
+}
+
+// headerValues are the values the Headers table offers for the standard
+// headers whose value is easy to misspell. They are wire values, not app
+// strings, so they stay in their protocol's own spelling.
+var headerValues = map[string][]string{
+	"accept":          {"application/json", "text/html", "text/plain", "application/xml", "*/*"},
+	"accept-encoding": {"gzip", "deflate", "br", "zstd", "gzip, deflate, br, zstd"},
+	"authorization":   {"Bearer ", "Basic "},
+	"cache-control":   {"no-cache", "no-store", "max-age=0", "must-revalidate", "private", "public"},
+	"content-type": {"application/json", "application/x-www-form-urlencoded", "multipart/form-data",
+		"text/plain", "application/xml", "text/html", "application/octet-stream"},
+}
+
+// headerNameSuggestions ranks the standard header names for a typed prefix:
+// names that start with it first, then names that contain it, each group in
+// alphabetical order. An exact name closes the completion.
+func headerNameSuggestions(prefix string, limit int) []string {
+	return rankHeaderSuggestions(prefix, slices.Sorted(maps.Keys(headerDocs)), limit)
+}
+
+// headerValueSuggestions ranks the common values for the row's header name.
+func headerValueSuggestions(name, prefix string, limit int) []string {
+	return rankHeaderSuggestions(prefix, headerValues[strings.ToLower(strings.TrimSpace(name))], limit)
+}
+
+// rankHeaderSuggestions is the case-insensitive prefix-then-contains order the
+// header completion uses, with a candidate already typed counting as done.
+func rankHeaderSuggestions(prefix string, candidates []string, limit int) []string {
+	prefix = strings.ToLower(strings.TrimSpace(prefix))
+	if prefix == "" {
+		return nil
+	}
+	var starts, contains []string
+	for _, candidate := range candidates {
+		lower := strings.ToLower(candidate)
+		switch {
+		case lower == prefix:
+			return nil
+		case strings.HasPrefix(lower, prefix):
+			starts = append(starts, candidate)
+		case strings.Contains(lower, prefix):
+			contains = append(contains, candidate)
+		}
+	}
+	ranked := append(starts, contains...)
+	if len(ranked) > limit {
+		ranked = ranked[:limit]
+	}
+	return ranked
 }
 
 // statusDocs explains the status codes a proxy shows, so a 429 or a 304 is not
