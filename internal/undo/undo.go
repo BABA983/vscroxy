@@ -45,6 +45,10 @@ type Change struct {
 	verify    func() error
 	undo      func() error
 	redo      func() error
+	// drop releases what only a reachable element needs, as the spill files
+	// of a deleted capture. It runs when Clear drops the element, never
+	// while an undo or redo can still reach it.
+	drop func()
 }
 
 func (c *Change) Type() ElementType   { return c.kind }
@@ -61,6 +65,16 @@ func (c *Change) Verify() error {
 
 func (c *Change) Undo() error { return c.undo() }
 func (c *Change) Redo() error { return c.redo() }
+
+// SetDrop gives the element cleanup for what cannot outlive it, such as the
+// spill files of a deletion. Clear runs it when no stack reaches the element.
+func (c *Change) SetDrop(fn func()) *Change { c.drop = fn; return c }
+
+func (c *Change) Drop() {
+	if c.drop != nil {
+		c.drop()
+	}
+}
 
 // NewResource makes an element for one resource.
 func NewResource(resource, label, code string, verify, undo, redo func() error) *Change {
@@ -419,14 +433,48 @@ func (s *Service) group(top *entry, past bool) ([]*entry, error) {
 
 // Clear drops every undo and redo element of the named resources. Replacing a
 // capture session, for example, leaves old capture Undos with no target.
+// Elements no other stack reaches release what only they needed.
 func (s *Service) Clear(resources ...string) {
+	var dropped []*entry
 	if len(resources) == 0 {
+		for _, st := range s.stacks {
+			dropped = append(dropped, st.past...)
+			dropped = append(dropped, st.future...)
+		}
 		s.stacks = make(map[string]*stack)
-		return
+	} else {
+		for _, r := range resources {
+			if st := s.stacks[r]; st != nil {
+				dropped = append(dropped, st.past...)
+				dropped = append(dropped, st.future...)
+				delete(s.stacks, r)
+			}
+		}
 	}
-	for _, r := range resources {
-		delete(s.stacks, r)
+	s.dropUnreferenced(dropped)
+}
+
+// dropUnreferenced releases each element no stack reaches any more, once.
+func (s *Service) dropUnreferenced(entries []*entry) {
+	seen := make(map[uint64]bool, len(entries))
+	for _, e := range entries {
+		if seen[e.id] || s.referenced(e) {
+			continue
+		}
+		seen[e.id] = true
+		if d, ok := e.element.(interface{ Drop() }); ok {
+			d.Drop()
+		}
 	}
+}
+
+func (s *Service) referenced(want *entry) bool {
+	for _, st := range s.stacks {
+		if slices.Contains(st.past, want) || slices.Contains(st.future, want) {
+			return true
+		}
+	}
+	return false
 }
 
 // Past and Future expose the service's elements for menus and tests.

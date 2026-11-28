@@ -808,8 +808,8 @@ type app struct {
 	// document that was active before the prompts.
 	quitAfterDocuments bool
 	quitReturnTo       *requestDocument
-	requestResults  []requestResult
-	importReport    importReport
+	requestResults     []requestResult
+	importReport       importReport
 	// urlPaste is a cURL command pasted into the URL field, applied on the
 	// next build; urlPasteUndo is the accepted action, restored on the build
 	// after it. urlPasteSelection is the input's selection at paste time.
@@ -2731,32 +2731,23 @@ func (a *app) breakpointModal(c *ui.Context, t *ui.Theme) {
 }
 
 // clearCaptured runs only after confirmation. Pinned exchanges, including
-// their streaming messages, remain available for inspection.
+// their streaming messages, remain available for inspection. It takes the
+// same row path as Delete, so the clear is one undo step and its spills are
+// released with that step.
 func (a *app) clearCaptured() {
 	a.mu.Lock()
 	a.pending = nil
 	a.mu.Unlock()
-	// DeleteFunc compacts the backing array, so collect the removed IDs before
-	// it runs; iterating the slice afterwards would visit the survivors.
-	removed := make([]int, 0, len(a.flows))
+	var unpinned []flow
 	for _, f := range a.flows {
 		if !f.pinned {
-			removed = append(removed, f.id)
+			unpinned = append(unpinned, f)
 		}
 	}
-	a.flows = slices.DeleteFunc(a.flows, func(f flow) bool { return !f.pinned })
-	a.frames = pruneMessages(a.frames, a.flows)
-	a.chosen.Clear()
-	for _, id := range removed {
-		a.clearCompareSelection(compareTarget{kind: "flow", id: id})
+	if len(unpinned) == 0 {
+		return
 	}
-	a.totalBytes = 0
-	for _, f := range a.flows {
-		a.totalBytes += int64(f.bytes)
-	}
-	a.recount()
-	a.applyFilter()
-	a.done(locales.UnpinnedRequestsCleared())
+	a.deleteFlows(unpinned)
 }
 
 // goTo shows what a sidebar choice names: an investigation, an API
@@ -4292,6 +4283,8 @@ func Run() error {
 	defer a.jsonQuery.job.stop()
 	mygo.App.OnQuit(a.stopTrayAnimation)
 	defer a.stopTrayAnimation()
+	mygo.App.OnQuit(a.dropCaptureUndo)
+	defer a.dropCaptureUndo()
 	defer func() {
 		if a.runner.cancel != nil {
 			a.runner.cancel()

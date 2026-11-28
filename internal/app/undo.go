@@ -29,9 +29,20 @@ type undoRecord struct {
 	before      undoState
 	after       undoState
 	notice      func(redo bool)
+	// drop releases files only a reachable element needs; see
+	// undo.Change.SetDrop.
+	drop func()
 	// inverse actions replace the state snapshots for operations that must
 	// preserve later, unrelated work, such as moving or deleting rows.
 	undoAction, redoAction func() error
+}
+
+// dropCaptureUndo releases the files of capture operations that can no
+// longer be reached as the app ends.
+func (a *app) dropCaptureUndo() {
+	if a.undoService != nil {
+		a.undoService.Clear(undoCaptureResource)
+	}
 }
 
 func (a *app) undoHistory() *undo.Service {
@@ -117,10 +128,16 @@ func (a *app) recordUndo(r undoRecord) *undo.Handle {
 	}
 	// One operation over several resources is one workspace element. A
 	// single element means one write and one notice per undo or redo.
+	var element *undo.Change
 	if len(ids) > 1 {
-		return service.Push(undo.NewWorkspace(ids, r.label, r.code, verify, undoFn, redoFn), nil)
+		element = undo.NewWorkspace(ids, r.label, r.code, verify, undoFn, redoFn)
+	} else {
+		element = undo.NewResource(ids[0], r.label, r.code, verify, undoFn, redoFn)
 	}
-	return service.Push(undo.NewResource(ids[0], r.label, r.code, verify, undoFn, redoFn), nil)
+	if r.drop != nil {
+		element.SetDrop(r.drop)
+	}
+	return service.Push(element, nil)
 }
 
 func (a *app) withoutUndo(fn func()) {

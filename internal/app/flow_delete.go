@@ -82,6 +82,7 @@ func (a *app) deleteFlows(flows []flow) {
 		return
 	}
 	a.flows = kept
+	a.recountBytes()
 	for id := range ids {
 		a.chosen.Remove(id)
 	}
@@ -103,6 +104,7 @@ func (a *app) deleteFlows(flows []flow) {
 			a.flows = slices.Insert(a.flows, at, f)
 		}
 		a.recount()
+		a.recountBytes()
 		a.pickedID = removedFlows[0].id
 		a.applyFilter()
 		a.choosePicked()
@@ -119,6 +121,7 @@ func (a *app) deleteFlows(flows []flow) {
 			a.chosen.Remove(id)
 		}
 		a.recount()
+		a.recountBytes()
 		a.applyFilter()
 		if len(a.visible) > 0 {
 			a.pickedID = a.flows[a.visible[0]].id
@@ -127,12 +130,45 @@ func (a *app) deleteFlows(flows []flow) {
 		a.invalidate()
 		return nil
 	}
+	// The rows stay readable while this element is reachable, so their
+	// bodies and messages stay on disk. Clear (a replacement capture) or
+	// quitting releases them through the element's drop.
+	var files []string
+	for _, f := range removedFlows {
+		for _, file := range []string{f.reqFile, f.resFile} {
+			if file != "" {
+				files = append(files, file)
+			}
+		}
+	}
+	for _, id := range removedIDs {
+		for _, m := range a.frames[id] {
+			if m.file != "" {
+				files = append(files, m.file)
+			}
+		}
+	}
+	drop := func() {
+		a.discardCaptureFiles(files)
+		for _, id := range removedIDs {
+			delete(a.frames, id)
+		}
+	}
 	handle := a.recordUndo(undoRecord{
 		code: "capture.delete", label: label,
 		before: before, after: a.snapshotCaptureUndo(),
-		undoAction: undoRows, redoAction: redoRows,
+		undoAction: undoRows, redoAction: redoRows, drop: drop,
 	})
 	a.undoNotice(label, handle)
+}
+
+// recountBytes keeps the table's total with its rows after a deletion or
+// undo. The capture's own arrival path still adds each new flow's size.
+func (a *app) recountBytes() {
+	a.totalBytes = 0
+	for i := range a.flows {
+		a.totalBytes += int64(a.flows[i].bytes)
+	}
 }
 
 // deleteTargets is what Delete acts on: the whole chosen set when the row is

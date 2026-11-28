@@ -218,19 +218,6 @@ func (p *messagePanel) note(list, visible []messageView) string {
 	return locales.CountOfTotal(len(visible), note)
 }
 
-// pruneMessages forgets the messages of the flows the table no longer shows.
-func pruneMessages(frames map[int][]frame, flows []flow) map[int][]frame {
-	live := make(map[int]struct{}, len(flows))
-	for _, f := range flows {
-		live[f.id] = struct{}{}
-	}
-	maps.DeleteFunc(frames, func(id int, _ []frame) bool {
-		_, ok := live[id]
-		return !ok
-	})
-	return frames
-}
-
 // payload is the whole retained message: what the capture kept inline, or what
 // it wrote to the spill file when the message was longer than the preview.
 func (m messageView) payload() string {

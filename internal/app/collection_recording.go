@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"maps"
 	"net/url"
+	"os"
 	"slices"
 	"strings"
 	"time"
@@ -312,6 +313,11 @@ func (a *app) discardCaptureFiles(files []string) {
 	}
 	if a.srv != nil {
 		a.srv.Discard(discard)
+	} else {
+		// Tests and imported captures have no engine to own the files.
+		for _, file := range discard {
+			_ = os.Remove(file)
+		}
 	}
 }
 
