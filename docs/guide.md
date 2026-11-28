@@ -1595,11 +1595,14 @@ before Basic credentials are sent, and a broken chain fails the request.
 The same roots verify the target of a decrypted HTTPS connection. That check is
 separate from the upstream proxy's certificate: a corporate proxy can be
 trusted while its target is not, and vice versa. **Settings → HTTPS → Allow
-untrusted upstream certificates** is a per-host exception for decrypted
-traffic; it is not a way to trust an `https://` upstream. Undecrypted HTTPS is a
-blind tunnel — the client verifies that certificate, and vscroxy cannot inspect
-or re-verify it. Turning off a request's **Verify TLS certificate** never makes
-a decrypted upstream less verified.
+untrusted upstream certificates** is a per-host exception: it applies to a
+decrypted connection, where the proxy checks the target, and to an authored
+send from the editor, Runner or `vscroxy-cli run` through an encrypted tunnel,
+where the send's own client checks it. Undecrypted capture traffic stays a
+blind tunnel — that client verifies the certificate, and vscroxy cannot inspect
+or re-verify it. A request that explicitly turns on **Verify TLS certificate**
+still verifies an allowed host; turning it off accepts any certificate and
+never makes a decrypted upstream less verified.
 
 The vscroxy CA shown under **Settings → HTTPS** is different again: clients
 must trust it to allow inspection. A custom MITM signing CA under **Settings →
@@ -1640,8 +1643,8 @@ certificates are not supported.
 | --- | --- | --- |
 | **Upstream loading** or **Upstream error** chip, requests return 502 naming the PAC | The PAC file/URL could not be read or compiled; a URL fetch is direct and bounded | Make the URL reachable without the configured upstream, save a local copy instead, or correct the script. **Retry** in Settings and check the connection log's **Upstream** line. |
 | Proxy replies 407, or SOCKS5 fails with 502 | Missing or wrong credentials, or the wrong **Authentication** for that endpoint | Put the exact `scheme://host:port` in **Credentials**, choose **Basic** or **NTLM**, and re-enter the password. NTLM needs a username; Domain and Workstation are optional. Credentials in the proxy address are rejected when saving. Another candidate is never tried after an auth refusal. |
-| `https://` upstream fails during the TLS handshake | Its certificate does not chain to a trusted root | Keep **Trust system roots** on if the OS already trusts it, or add the corporate public PEM root under Settings → Certificates. A per-host decrypted-traffic exception does not apply here. |
-| Decrypted HTTPS fails with an upstream certificate error that points to **Allow untrusted upstream certificates** | The *target* certificate is not trusted, not the proxy's | Add its root under Certificates, or use the per-host exception for a local development server. Blind tunnels are unaffected. |
+| `https://` upstream fails during the TLS handshake | Its certificate does not chain to a trusted root | Keep **Trust system roots** on if the OS already trusts it, or add the corporate public PEM root under Settings → Certificates. A per-host exception does not apply to a captured client connection. |
+| Decrypted HTTPS fails with an upstream certificate error that points to **Allow untrusted upstream certificates** | The *target* certificate is not trusted, not the proxy's | Add its root under Certificates, or use the per-host exception for a local development server. Captured blind tunnels are unaffected; authored sends through a tunnel use the same exception. |
 | Only `Tunnel` / CONNECT rows, no plain requests | The host is not in the HTTPS decryption list, or is in **Never decrypt** | Add the domain or app rule under Settings → HTTPS and open a new connection. Trusting the vscroxy CA alone does not decrypt anything. |
 | A client reports an untrusted certificate | That client uses its own trust store, or the vscroxy CA is not trusted | Use **Install & Trust…** or the one-click client launcher; some browsers and Java/Node tools need their own CA configuration. See [System proxy and certificate](#system-proxy-and-certificate). |
 | SSO redirects loop, MFA fails, or a token never reaches the API | The IdP was sent through a proxy that rewrites it, or was decrypted against policy | Add the actual SSO/IdP hosts to upstream **Bypass**; if direct is not allowed, route them to the corporate proxy and add them to **Never decrypt**. Start a new sign-in after changing it. |
@@ -1681,10 +1684,13 @@ synthetic response.
 For a local development server with a self-signed certificate, list its host
 under **Settings → HTTPS → Allow untrusted upstream certificates** (one host
 per line; `*` and `?` wildcards work, and a host without a port matches every
-port). That exception applies only to decrypted connections for those hosts.
-A request's own certificate-verification setting can make the proxy stricter
-but never weaker: turning it off does not bypass the proxy's check. Tunnelled
-HTTPS is not affected, because the proxy never sees its certificates.
+port). That exception applies to decrypted connections for those hosts and to
+authored sends from the editor, Runner and `vscroxy-cli run` through an
+encrypted tunnel; a captured blind tunnel is not affected, because the proxy
+never sees its certificate. A request's own certificate-verification setting
+can make the proxy stricter but never weaker: turning it off does not bypass
+the proxy's check, and explicitly turning **Verify TLS certificate** on still
+verifies allowed hosts on both legs.
 
 For a locally attributed connection, **Enable HTTPS for <app>** inspects all
 hosts contacted by that exact executable on new connections. The **Apps**
@@ -2703,15 +2709,20 @@ therefore presents the destination's certificate, never the origin's.
 PEM roots (plus the running proxy's own CA where a connection goes through
 capture). Custom roots are additional trust for verified connections; they do
 not disable verification. The request Settings page's **Verify TLS certificate**
-switch is per request: off accepts any certificate only on a blind tunnel; a
-decrypted upstream is still verified by the proxy, and the per-domain allow
-list under **Settings → HTTPS** is the explicit exception. A client certificate
-is still presented either way.
+switch is per request: off accepts any certificate from this send's client
+(a decrypted upstream is still verified by the proxy), and an explicit on
+verifies even a host on the per-domain allow list under **Settings → HTTPS**.
+The allow list applies to a decrypted host and to an authored send through an
+encrypted tunnel; leaving the switch at its default lets it apply on whichever
+leg verifies the certificate. A client certificate is still presented either
+way.
 
-A host that is not decrypted is a blind tunnel: vscroxy cannot add a client
-certificate or verify the upstream for it, so the client program must do that
-itself. Captured WebSocket upstream TLS is verified like other decrypted
-traffic; custom roots apply, and the per-domain allow list is the exception.
+A captured host that is not decrypted is a blind tunnel: vscroxy cannot add a
+client certificate or re-verify the upstream for another client, so that
+client program must do that itself. An authored send through a tunnel uses the
+request's own certificate, roots and allow list above. Captured WebSocket
+upstream TLS is verified like other decrypted traffic; custom roots apply, and
+the per-domain allow list is the exception.
 
 The **MITM signing CA** section at the top of Settings → Certificates replaces
 the app-generated `vscroxy CA` with your own CA certificate and private key

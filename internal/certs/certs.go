@@ -499,18 +499,26 @@ func (s Settings) TLSConfig(address string, proxyCA []byte, insecure bool) (*tls
 }
 
 // TLSOptions narrow the protocol versions and TLS 1.0–1.2 cipher suites a
-// request's handshake may use. Empty slices keep Go's defaults.
+// request's handshake may use, and can exempt an address from verification
+// through the per-host allow list. Empty slices keep Go's defaults.
 type TLSOptions struct {
 	Versions     []uint16
 	CipherSuites []uint16
+	// AllowUntrusted reports an address whose server certificate may be
+	// accepted without verification, as Settings → HTTPS's per-host list
+	// says. It is asked for each request's own host, so a redirect decides
+	// again. Nil verifies every address.
+	AllowUntrusted func(address string) bool
 }
 
 // TLSConfigWithOptions is TLSConfig with a request's TLS negotiation choices.
 // A disabled version inside the enabled range is rejected by VerifyConnection
-// after the handshake, before HTTP is sent.
+// after the handshake, before HTTP is sent. An address the options exempt from
+// verification is accepted for this request's own host only.
 func (s Settings) TLSConfigWithOptions(address string, proxyCA []byte, insecure bool, opts TLSOptions) (*tls.Config, error) {
 	config := &tls.Config{MinVersion: tls.VersionTLS12}
-	if insecure {
+	allowed := !insecure && opts.AllowUntrusted != nil && opts.AllowUntrusted(address)
+	if insecure || allowed {
 		config.InsecureSkipVerify = true
 	} else {
 		roots, err := s.RootPool(proxyCA)

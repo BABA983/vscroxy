@@ -1957,8 +1957,10 @@ func originOf(u *url.URL) string {
 // upstream's certificate, and the replay client verifies a tunneled one.
 type TransferPolicy struct {
 	Redirects RedirectPolicy
-	// TLS is TLSDefault (the capture engine's inspection behavior), TLSVerify,
-	// or TLSInsecure. Authored requests default to TLSVerify.
+	// TLS is TLSDefault (the capture engine's inspection behavior, which the
+	// per-host allow list may relax on either leg), TLSVerify (verify even an
+	// allowed host), or TLSInsecure (accept any certificate). Authored
+	// requests default to TLSDefault.
 	TLS string
 	// HTTPVersion forces the upstream HTTP version for a replay: "1.1" or "2".
 	// Empty lets the proxy negotiate. NTLM sessions keep HTTP/1.1 because the
@@ -2147,14 +2149,21 @@ func (s *Server) ReplayWithPolicy(ctx context.Context, f Flow, jar http.CookieJa
 			return conn, err
 		},
 	}
+	// A tunneled upstream is verified by this client, not the proxy, so the
+	// per-host allow list is asked again for each request's own address. An
+	// explicit TLSVerify ignores the list; TLSInsecure already skips it.
+	tlsOptions := certs.TLSOptions{Versions: policy.TLSVersions, CipherSuites: policy.TLSCipherSuites}
+	if policy.TLS == TLSDefault {
+		ssl := s.SSL()
+		tlsOptions.AllowUntrusted = ssl.AllowsUntrusted
+	}
 	client := &http.Client{
 		Jar: jar,
 		// The transport builds TLS per request, so a redirect to another host
 		// presents that host's certificate, never the first host's. A tunneled
 		// upstream also sees the request's protocol and cipher choices here;
 		// an intercepted one gets them on CONNECT.
-		Transport: s.certificates().TransportWithOptions(base, s.CACertificate(), policy.TLS == TLSInsecure,
-			certs.TLSOptions{Versions: policy.TLSVersions, CipherSuites: policy.TLSCipherSuites}),
+		Transport: s.certificates().TransportWithOptions(base, s.CACertificate(), policy.TLS == TLSInsecure, tlsOptions),
 	}
 	client.CheckRedirect = policy.Redirects.Checker(req)
 	defer client.CloseIdleConnections()

@@ -9734,11 +9734,11 @@ func (msgs Messages) AllowUntrustedUpstream() string {
 	return Catalog.Format(msgs.locale, "allowUntrustedUpstream", nil)
 }
 
-// AllowUntrustedUpstreamHint says "Decrypted hosts listed here are accepted even when their certificate does not verify. Use it for local development se…"
+// AllowUntrustedUpstreamHint says "Hosts listed here are accepted even when their certificate does not verify, whether the connection is decrypted or an…"
 // in the language the app shows.
 func AllowUntrustedUpstreamHint() string { return In(i18n.Locale()).AllowUntrustedUpstreamHint() }
 
-// AllowUntrustedUpstreamHint says "Decrypted hosts listed here are accepted even when their certificate does not verify. Use it for local development se…"
+// AllowUntrustedUpstreamHint says "Hosts listed here are accepted even when their certificate does not verify, whether the connection is decrypted or an…"
 // in the language of msgs.
 func (msgs Messages) AllowUntrustedUpstreamHint() string {
 	return Catalog.Format(msgs.locale, "allowUntrustedUpstreamHint", nil)
@@ -35690,11 +35690,11 @@ func (msgs Messages) UsesTheFirstEffectiveServer() string {
 	return Catalog.Format(msgs.locale, "usesTheFirstEffectiveServer", nil)
 }
 
-// UsesTheSystemRootsAnd says "Uses the system roots and this app’s CA."
+// UsesTheSystemRootsAnd says "Uses the system roots and this app’s CA. An explicit Verify TLS certificate still verifies a host on the Settings …"
 // in the language the app shows.
 func UsesTheSystemRootsAnd() string { return In(i18n.Locale()).UsesTheSystemRootsAnd() }
 
-// UsesTheSystemRootsAnd says "Uses the system roots and this app’s CA."
+// UsesTheSystemRootsAnd says "Uses the system roots and this app’s CA. An explicit Verify TLS certificate still verifies a host on the Settings …"
 // in the language of msgs.
 func (msgs Messages) UsesTheSystemRootsAnd() string {
 	return Catalog.Format(msgs.locale, "usesTheSystemRootsAnd", nil)

@@ -28,7 +28,9 @@ type Settings struct {
 	// rules, applied only while following.
 	KeepMethod      bool `json:"keepMethod,omitempty"`
 	DropContentType bool `json:"dropContentType,omitempty"`
-	// VerifyTLS nil verifies; false accepts any certificate.
+	// VerifyTLS nil keeps the capture engine's default, which the per-host
+	// allow list may relax; true verifies even an allowed host; false accepts
+	// any certificate.
 	VerifyTLS *bool `json:"verifyTLS,omitempty"`
 	// HTTPVersion is "1.1" or "2"; empty negotiates. It applies to HTTP(S)
 	// sends through the capture proxy; protocol clients keep their own version.
@@ -272,11 +274,11 @@ func (s Settings) Unlimited() bool {
 }
 
 // Transfer is the policy a send uses: redirects, certificate handling and TLS
-// negotiation. Authored requests verify certificates unless they turn
-// verification off; capture replay asks for neither and keeps the engine's
-// inspection behavior.
+// negotiation. Authored requests leave verification at the capture engine's
+// default, which the per-host allow list may relax, unless the request asks
+// for verification or turns it off itself.
 func (s Settings) Transfer() (capture.TransferPolicy, error) {
-	p := capture.TransferPolicy{Redirects: capture.RedirectPolicy{}, TLS: capture.TLSVerify, HTTPVersion: s.HTTPVersion}
+	p := capture.TransferPolicy{Redirects: capture.RedirectPolicy{}, TLS: capture.TLSDefault, HTTPVersion: s.HTTPVersion}
 	switch {
 	case !s.Follows():
 		p.Redirects.Mode = capture.RedirectManual
@@ -288,8 +290,12 @@ func (s Settings) Transfer() (capture.TransferPolicy, error) {
 	if s.MaxRedirects != nil {
 		p.Redirects.Max = *s.MaxRedirects
 	}
-	if s.VerifyTLS != nil && !*s.VerifyTLS {
-		p.TLS = capture.TLSInsecure
+	if s.VerifyTLS != nil {
+		if *s.VerifyTLS {
+			p.TLS = capture.TLSVerify
+		} else {
+			p.TLS = capture.TLSInsecure
+		}
 	}
 	if s.FollowsOriginalMethod() {
 		p.Redirects.KeepMethod = true
