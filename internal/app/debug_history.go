@@ -150,7 +150,8 @@ func (a *app) debugDrafts(c *ui.Context) {
 func (a *app) debugWire(c *ui.Context, r experimentRecord) {
 	s := &a.experiments
 	if len(r.Wire) == 0 {
-		uikit.Meta(c, locales.NoWireEvidenceRetainedYet())
+		// A run without wire evidence shows its result and nothing about rule
+		// outcomes: the missing evidence is not a fact worth a line of its own.
 		return
 	}
 	options := make([]string, len(r.Wire))

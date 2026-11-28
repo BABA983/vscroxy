@@ -5450,42 +5450,62 @@ func (a *app) sslModal(c *ui.Context, t *ui.Theme) {
 				uikit.FormRowTip(c, locales.DecryptionDomains(), locales.DomainsAndSubdomains(), func() ui.Element {
 					return uikit.TextArea(c, &a.sslDraftHosts).Height(80).Radius(uikit.RadiusControl).FillWidth()
 				})
-				uikit.FormRow(c, locales.NeverDecrypt(), locales.NeverDecryptHint(), "", func() {
-					uikit.TextArea(c, &a.sslDraftExclude).Height(64).Radius(uikit.RadiusControl).FillWidth()
+				uikit.FormRow(c, locales.NeverDecrypt(), "", "", func() {
+					ui.Column(c).Gap(t.Space(uikit.SpaceS)).Children(func() {
+						uikit.TextArea(c, &a.sslDraftExclude).Height(64).Radius(uikit.RadiusControl).FillWidth()
+						ui.Row(c).Gap(t.Space(uikit.SpaceXS)).AlignItems(ui.Center).Wrap().Children(func() {
+							uikit.Hint(c, locales.NeverDecryptHintPrefix())
+							code := func(text string) {
+								uikit.Mono(c, text).FontSize(uikit.Scaled(uikit.TextMeta)).TextColor(t.Text).
+									Background(uikit.Colors(t).Muted).Padding(0, t.Space(uikit.SpaceXS)).Radius(uikit.RadiusInner)
+							}
+							code("*")
+							uikit.Hint(c, "/")
+							code("?")
+							uikit.Hint(c, locales.WildcardsWork())
+						})
+					})
 				})
 				uikit.FormRow(c, locales.AllowUntrustedUpstream(), locales.AllowUntrustedUpstreamHint(), "", func() {
 					uikit.TextArea(c, &a.sslDraftUntrusted).Height(64).Radius(uikit.RadiusControl).FillWidth()
 				})
 				uikit.SettingsCard(c, locales.LocalApps(), func() {
+					// The way in stays above the rows: a list tall enough to
+					// fill the dialog must not push it below the footer.
+					ui.Row(c).Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceL)).Children(func() {
+						if uikit.SecondaryButton(c, locales.AddAppEllipsis()).Clicked() {
+							a.chooseSSLApp()
+						}
+					})
 					if len(draft.Apps) == 0 {
 						uikit.Hint(c, locales.NoAppRulesEnabled())
-						return
-					}
-					remove := -1
-					listHeight := min(float32(180), float32(len(draft.Apps))*uikit.SettingsRowHeight+2)
-					ui.Column(c).Height(listHeight).Children(func() {
-						uikit.DataListIndexed(c, &a.sslList, len(draft.Apps), func(i int) {
-							app := draft.Apps[i]
-							// Rows divide from each other; the last one has no rule of
-							// its own, or it doubles the card's bottom edge.
-							rule := float32(1)
-							if i == len(draft.Apps)-1 {
-								rule = 0
-							}
-							ui.Row(c).Height(uikit.SettingsRowHeight).Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceL)).Gap(t.Space(uikit.SpaceL)).AlignItems(ui.Center).
-								BorderWidth(0, 0, rule, 0).BorderColor(t.Border).Children(func() {
-								ui.Column(c).Grow(1).MinWidth(0).Gap(0).Children(func() {
-									uikit.Body(c, app.Name).SingleLine()
-									uikit.Tip(c, uikit.Meta(c, app.Path).SingleLine(), app.Path)
-								})
-								if uikit.Tip(c, uikit.RowIconButton(c, locales.RemoveHttpsApp(app.Path), locales.RemoveHttpsApp(app.Path), closeIcon), app.Path).Clicked() {
-									remove = i
+					} else {
+						remove := -1
+						listHeight := min(float32(180), float32(len(draft.Apps))*uikit.SettingsRowHeight+2)
+						ui.Column(c).Height(listHeight).Children(func() {
+							uikit.DataListIndexed(c, &a.sslList, len(draft.Apps), func(i int) {
+								app := draft.Apps[i]
+								// Rows divide from each other; the last one has no rule of
+								// its own, or it doubles the card's bottom edge.
+								rule := float32(1)
+								if i == len(draft.Apps)-1 {
+									rule = 0
 								}
+								ui.Row(c).Height(uikit.SettingsRowHeight).Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceL)).Gap(t.Space(uikit.SpaceL)).AlignItems(ui.Center).
+									BorderWidth(0, 0, rule, 0).BorderColor(t.Border).Children(func() {
+									ui.Column(c).Grow(1).MinWidth(0).Gap(0).Children(func() {
+										uikit.Body(c, app.Name).SingleLine()
+										uikit.Tip(c, uikit.Meta(c, app.Path).SingleLine(), app.Path)
+									})
+									if uikit.Tip(c, uikit.RowIconButton(c, locales.RemoveHttpsApp(app.Path), locales.RemoveHttpsApp(app.Path), closeIcon), app.Path).Clicked() {
+										remove = i
+									}
+								})
 							})
 						})
-					})
-					if remove >= 0 {
-						draft.Apps = slices.Delete(draft.Apps, remove, remove+1)
+						if remove >= 0 {
+							draft.Apps = slices.Delete(draft.Apps, remove, remove+1)
+						}
 					}
 				})
 			})
@@ -5502,6 +5522,36 @@ func (a *app) sslModal(c *ui.Context, t *ui.Theme) {
 					}
 				}
 			})
+		})
+	})
+}
+
+// chooseSSLApp adds a local executable to the decryption draft. The path is
+// what the proxy sees opening a connection; the name is how the row reads.
+func (a *app) chooseSSLApp() {
+	if a.win == nil {
+		return
+	}
+	win := a.win
+	go guarded(func() {
+		paths, err := mygo.Dialog.Open(mygo.OpenDialogOptions{Title: locales.AddAppEllipsis()})
+		win.Update(func() {
+			if err != nil {
+				a.fail(locales.AddAppEllipsis(), err)
+				return
+			}
+			if a.sslDraft == nil || !a.sslOpen {
+				return
+			}
+			for _, path := range paths {
+				if path == "" || slices.ContainsFunc(a.sslDraft.Apps, func(app capture.SSLApp) bool { return app.Path == path }) {
+					continue
+				}
+				a.sslDraft.Apps = append(a.sslDraft.Apps, capture.SSLApp{Name: filepath.Base(path), Path: path})
+			}
+			sel := max(0, len(a.sslDraft.Apps)-1)
+			a.sslList.Selected = &sel
+			a.invalidate()
 		})
 	})
 }
@@ -5545,6 +5595,17 @@ func (a *app) decryptHost(host string) {
 	}
 	if a.saveSSL(cfg) {
 		a.done(locales.InspectionEnabledFor(host))
+	}
+}
+
+// undecryptHost takes the domain back out of the decryption list, the Undo
+// beside a tunnel already enabled. Connections already open keep their choice.
+func (a *app) undecryptHost(host string) {
+	host = strings.ToLower(strings.TrimSuffix(strings.Trim(hostOnly(host), "[]"), "."))
+	cfg := a.inspectionConfig()
+	cfg.Hosts = slices.DeleteFunc(cfg.Hosts, func(h string) bool { return strings.EqualFold(h, host) })
+	if a.saveSSL(cfg) {
+		a.done(locales.InspectionDisabledFor(host))
 	}
 }
 

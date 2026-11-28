@@ -352,7 +352,7 @@ var settingsRegistry = []settingSpec{
 	},
 	{
 		id: "capture.noCaching", section: settingsCapture,
-		title: locales.Caching, description: locales.StripCachingHeadersBothWays,
+		title: locales.DisableCaching, description: locales.StripCachingHeadersBothWays,
 		value: settingValue{get: func(a *app) any { return a.srv != nil && a.srv.NoCaching() }, def: false,
 			set: func(a *app, v any) {
 				if a.srv != nil {

@@ -208,11 +208,16 @@ func (a *app) openRecord(r experimentRecord) {
 	}
 }
 
-// resultText is a retained run's response as one read-only text: headers,
-// body, checks and WebSocket replies.
-func (r experimentRecord) resultText() string {
+// payloadText is a retained run's response as one read-only text: its headers
+// and body. The checks are rows of their own in the detail, not lines here.
+func (r experimentRecord) payloadText() string {
 	f := r.compared("")
-	text := f.resHeaders + "\n\n" + f.body(true)
+	return f.resHeaders + "\n\n" + f.body(true)
+}
+
+// resultText is payloadText plus the checks, for the compact history reader.
+func (r experimentRecord) resultText() string {
+	text := r.payloadText()
 	for _, check := range r.Tests {
 		text += fmt.Sprintf("\nCheck %t: %s", check.Pass, check.Name)
 		if check.Error != "" {
@@ -383,33 +388,39 @@ func (a *app) experimentsView(c *ui.Context, t *ui.Theme, inline bool) {
 				if r.Outcome != "" {
 					uikit.Meta(c, r.Outcome)
 				}
-				ui.Row(c).Gap(t.Space(uikit.SpaceXS)).Wrap().Children(func() {
-					if uikit.SecondaryButton(c, locales.OpenAsDraft()).Clicked() {
+				origin := slices.IndexFunc(a.documents, func(d *requestDocument) bool { return r.DraftKey != "" && d.debugKey == r.DraftKey })
+				ui.Row(c).Gap(t.Space(uikit.SpaceXS)).Wrap().AlignItems(ui.Center).Children(func() {
+					if uikit.PrimaryButton(c, locales.OpenAsDraft()).Clicked() {
 						a.openRecord(*r)
 						s.open = false
-					}
-					if uikit.SecondaryButton(c, locales.TraceSource()).Disabled(r.Source == nil).Clicked() {
-						a.openDebugHistory(r.Source)
-					}
-					origin := slices.IndexFunc(a.documents, func(d *requestDocument) bool { return r.DraftKey != "" && d.debugKey == r.DraftKey })
-					if uikit.Tip(c, uikit.SecondaryButton(c, locales.OriginDraft()).Label(locales.OpenOriginatingDraft()).Disabled(origin < 0), locales.ReturnToOriginalTab(r.Draft.Name)).Clicked() {
-						d := a.documents[origin]
-						a.activateDocument(d)
-						s.open = false
-						d.urlInput.Focus()
 					}
 					if uikit.SecondaryButton(c, locales.SetBaseline()).Clicked() {
 						s.log.Baseline, s.left = r.ID, r.ID
 						s.persist()
 					}
-					if uikit.SecondaryButton(c, locales.UseAsLeft()).Clicked() {
-						s.left = r.ID
-						s.comparison.diff = nil
-					}
-					if uikit.SecondaryButton(c, locales.CompareWithLeft()).Disabled(s.record(cmp.Or(s.left, s.log.Baseline)) == nil || cmp.Or(s.left, s.log.Baseline) == r.ID).Clicked() {
-						s.tab = 1
-						s.comparison.diff = nil
-					}
+					uikit.MoreMenu(c, locales.RunActions(), func(m *ui.Menu) {
+						var items []action
+						items = append(items,
+							do("run.trace", locales.TraceSource(), func() { a.openDebugHistory(r.Source) }).
+								when(r.Source != nil, locales.NoSource()).in("open"),
+							do("run.origin", locales.OpenOriginatingDraft(), func() {
+								d := a.documents[origin]
+								a.activateDocument(d)
+								s.open = false
+								d.urlInput.Focus()
+							}).when(origin >= 0, locales.OriginTabClosed()).in("open"),
+							do("run.left", locales.UseAsLeft(), func() {
+								s.left = r.ID
+								s.comparison.diff = nil
+							}).in("compare"),
+						)
+						other := s.record(cmp.Or(s.left, s.log.Baseline))
+						items = append(items, do("run.compare", locales.CompareWithLeft(), func() {
+							s.tab = 1
+							s.comparison.diff = nil
+						}).when(other != nil && cmp.Or(s.left, s.log.Baseline) != r.ID, locales.ChooseAnotherRunAsLeft()).in("compare"))
+						actionMenu(m, items)
+					})
 				})
 				ui.Row(c).Gap(t.Space(uikit.SpaceM)).Children(func() {
 					uikit.Input(c, &s.note).Label(locales.ExperimentNote()).Placeholder(locales.WhatDidThisAttemptTest()).Grow(1)
@@ -467,7 +478,16 @@ func (a *app) experimentsView(c *ui.Context, t *ui.Theme, inline bool) {
 					}
 				} else {
 					if s.reader == nil {
-						s.reader = &editor.State{Buffer: editor.NewBuffer(r.resultText()), ReadOnly: true, NoScrollPastEnd: true, SoftWrap: true, Label: locales.ExperimentResult()}
+						s.reader = &editor.State{Buffer: editor.NewBuffer(r.payloadText()), ReadOnly: true, NoScrollPastEnd: true, SoftWrap: true, Label: locales.ExperimentResult()}
+					}
+					if len(r.Tests) > 0 {
+						// The checks read as the runner's rows: a mark and the
+						// assertion, with a failure's reason beneath it.
+						ui.Scroll(c).Shrink(0).MaxHeight(160).Padding(t.Space(uikit.SpaceM), t.Space(uikit.SpaceL)).Gap(t.Space(uikit.SpaceS)).Children(func() {
+							for _, result := range r.Tests {
+								testResultRow(c, result, a.openTestDiff)
+							}
+						})
 					}
 					requestCodeEditor(c, s.reader)
 				}
