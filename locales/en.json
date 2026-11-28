@@ -8914,5 +8914,13 @@
     }
   },
   "deleteTarget": "Delete “{name}”",
-  "recentCommands": "Recent"
+  "recentCommands": "Recent",
+  "@importSkippedDroppedFiles": {
+    "placeholders": {
+      "names": {
+        "type": "String"
+      }
+    }
+  },
+  "importSkippedDroppedFiles": "Skipped dropped items that are not supported or could not be read: {names}"
 }

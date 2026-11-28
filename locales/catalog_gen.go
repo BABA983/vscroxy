@@ -42087,3 +42087,15 @@ func RecentCommands() string { return In(i18n.Locale()).RecentCommands() }
 func (msgs Messages) RecentCommands() string {
 	return Catalog.Format(msgs.locale, "recentCommands", nil)
 }
+
+// ImportSkippedDroppedFiles says "Skipped dropped items that are not supported or could not be read: {names}"
+// in the language the app shows.
+func ImportSkippedDroppedFiles(names string) string {
+	return In(i18n.Locale()).ImportSkippedDroppedFiles(names)
+}
+
+// ImportSkippedDroppedFiles says "Skipped dropped items that are not supported or could not be read: {names}"
+// in the language of msgs.
+func (msgs Messages) ImportSkippedDroppedFiles(names string) string {
+	return Catalog.Format(msgs.locale, "importSkippedDroppedFiles", map[string]any{"names": names})
+}

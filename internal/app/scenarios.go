@@ -40,13 +40,19 @@ func (a *app) scenarioNames() []string {
 
 // changeScenario saves the rules with change applied to those in name.
 func (a *app) changeScenario(name string, change func(r *capture.Rule) bool) bool {
+	return a.changeScenarioWithDrop(name, change, nil)
+}
+
+// changeScenarioWithDrop applies the scenario change and keeps cleanup with
+// the undo element, when the operation owns files that undo must restore.
+func (a *app) changeScenarioWithDrop(name string, change func(r *capture.Rule) bool, drop func()) bool {
 	var next []capture.Rule
 	for _, r := range a.rules {
 		if r.Scenario != name || change(&r) {
 			next = append(next, r)
 		}
 	}
-	if !a.applyRuleChanges(next) {
+	if !a.applyRuleChangesWithDrop(next, drop) {
 		a.fail(locales.Scenario(), errors.New(a.ruleUI.problem))
 		return false
 	}
@@ -77,20 +83,33 @@ func (a *app) renameScenario(old, name string) {
 	}
 }
 
-// deleteScenario removes its rules, and the mock files only they read.
+// deleteScenario removes its rules. The mock files only they read wait for
+// the undo element to be dropped: undoing the deletion must find them again.
 func (a *app) deleteScenario(name string) {
 	var gone []capture.Rule
-	if !a.changeScenario(name, func(r *capture.Rule) bool { gone = append(gone, *r); return false }) {
-		return
-	}
 	var stale []capture.Rule
-	for _, r := range gone {
+	for _, r := range a.rules {
+		if r.Scenario != name {
+			continue
+		}
+		gone = append(gone, r)
 		if r.Type == capture.RuleMapLocal && filepath.Dir(r.Target) == a.mocksDir() &&
-			!slices.ContainsFunc(a.rules, func(o capture.Rule) bool { return o.Target == r.Target }) {
+			!slices.ContainsFunc(a.rules, func(o capture.Rule) bool {
+				return o.Scenario != name && o.Target == r.Target
+			}) {
 			stale = append(stale, r)
 		}
 	}
-	removeMocks(stale)
+	dropped := false
+	drop := func() {
+		if !dropped {
+			dropped = true
+			removeMocks(stale)
+		}
+	}
+	if !a.changeScenarioWithDrop(name, func(*capture.Rule) bool { return false }, drop) {
+		return
+	}
 	a.done(locales.ScenarioDeleted(name, len(gone)))
 }
 

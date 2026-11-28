@@ -873,6 +873,8 @@ type app struct {
 	varsChoice        string
 	varsRows          []variableRow
 	varsProblem       string
+	varsDeleteOpen    bool
+	varsDeleteName    string
 	varsComplete      variableCompletion
 	// variableHandles gives every authoring field a persistent identity for
 	// the focus-scoped Cmd/Ctrl+. quick fix, keyed by its bound string.
@@ -4311,8 +4313,8 @@ func Run() error {
 	defer a.jsonQuery.job.stop()
 	mygo.App.OnQuit(a.stopTrayAnimation)
 	defer a.stopTrayAnimation()
-	mygo.App.OnQuit(a.dropCaptureUndo)
-	defer a.dropCaptureUndo()
+	mygo.App.OnQuit(a.dropUndo)
+	defer a.dropUndo()
 	defer func() {
 		if a.runner.cancel != nil {
 			a.runner.cancel()
@@ -4793,6 +4795,11 @@ func (a *app) varsModal(c *ui.Context, t *ui.Theme) {
 				uikit.ErrorText(c, a.varsProblem)
 			}
 			uikit.DialogFooter(c).Children(func() {
+				if !a.varsGlobals && a.varsChoice != "" && slices.ContainsFunc(a.envs, func(e environment) bool { return e.Name == a.varsChoice }) {
+					if uikit.SecondaryButton(c, locales.Delete2()).Clicked() {
+						a.varsDeleteName, a.varsDeleteOpen = a.varsChoice, true
+					}
+				}
 				if uikit.Tip(c, uikit.SecondaryButton(c, locales.ExportAsPostman()), locales.WritesTheInitialValuesShown()).Clicked() {
 					a.exportPostmanVariables()
 				}
@@ -4806,6 +4813,63 @@ func (a *app) varsModal(c *ui.Context, t *ui.Theme) {
 			})
 		})
 	})
+	if a.varsDeleteOpen {
+		result := uikit.ConfirmDialog(c, &a.varsDeleteOpen, uikit.ConfirmOptions{
+			Title:         locales.DeleteConfirm(locales.EnvironmentLabel(a.varsDeleteName)),
+			Message:       locales.DeleteCanBeUndone(locales.EnvironmentDotName(a.varsDeleteName)),
+			Severity:      uikit.SeverityDanger,
+			Primary:       locales.Delete(),
+			Cancel:        locales.Cancel(),
+			PrimaryDanger: true,
+		})
+		if result != uikit.ConfirmNone {
+			a.varsDeleteOpen = false
+		}
+		if result == uikit.ConfirmPrimary {
+			a.deleteEnvironment(a.varsDeleteName)
+		}
+	}
+}
+
+// deleteEnvironment removes one environment and its local values. The undo
+// entry restores the environment through the normal environment file.
+func (a *app) deleteEnvironment(name string) {
+	at := slices.IndexFunc(a.envs, func(e environment) bool { return e.Name == name })
+	if at < 0 {
+		return
+	}
+	before, err := a.snapshotUndoState()
+	if err != nil {
+		a.fail(locales.Variables(), err)
+		return
+	}
+	before.vars = true
+	envs := slices.Delete(slices.Clone(a.envs), at, at+1)
+	active := a.activeEnv
+	if active == name {
+		active = ""
+		if len(envs) > 0 {
+			active = envs[0].Name
+		}
+	}
+	f := a.localEnvs()
+	f.Active, f.Envs = active, envs
+	if err := a.saveEnvFile(f); err != nil {
+		a.fail(locales.Variables(), err)
+		return
+	}
+	a.envs, a.activeEnv = envs, active
+	if a.varsChoice == name {
+		a.editEnvironment(active)
+	}
+	after, err := a.snapshotUndoState()
+	if err != nil {
+		a.fail(locales.Variables(), err)
+		return
+	}
+	after.vars = true
+	handle := a.recordUndo(undoRecord{code: "vars.delete.env", label: locales.DeletedQuoted(name), before: before, after: after})
+	a.undoNotice(locales.DeletedQuoted(name), handle)
 }
 
 // saveVars keeps the edited environment or globals and puts an environment in
@@ -4842,15 +4906,17 @@ func (a *app) saveVars() {
 		return
 	}
 	envs := slices.Clone(a.envs)
-	found := false
-	for i, e := range envs {
-		if e.Name == name {
-			envs[i].Vars, envs[i].Current, envs[i].Credentials = initial, current, credentials
-			found = true
-			break
-		}
+	oldAt := slices.IndexFunc(envs, func(e environment) bool { return e.Name == a.varsChoice })
+	if name != a.varsChoice && slices.ContainsFunc(envs, func(e environment) bool { return e.Name == name }) {
+		a.varsProblem = locales.ThisEnvironmentExistsSelectIt()
+		return
 	}
-	if !found {
+	if oldAt >= 0 {
+		// Renaming an environment changes its name in place. It must not
+		// add a second environment and leave the old one behind.
+		envs[oldAt].Name = name
+		envs[oldAt].Vars, envs[oldAt].Current, envs[oldAt].Credentials = initial, current, credentials
+	} else {
 		envs = append(envs, environment{Name: name, Vars: initial, Current: current, Credentials: credentials})
 	}
 	f := a.localEnvs()
@@ -4860,6 +4926,7 @@ func (a *app) saveVars() {
 		return
 	}
 	a.envs, a.activeEnv = envs, name
+	a.varsChoice, a.varsName = name, name
 	a.varsOpen = false
 	a.inform(locales.VariablesCount(name, len(initial)))
 }

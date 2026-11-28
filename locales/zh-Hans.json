@@ -4734,5 +4734,13 @@
     }
   },
   "deleteTarget": "删除“{name}”",
-  "recentCommands": "最近"
+  "recentCommands": "最近",
+  "@importSkippedDroppedFiles": {
+    "placeholders": {
+      "names": {
+        "type": "String"
+      }
+    }
+  },
+  "importSkippedDroppedFiles": "已跳过不支持或无法读取的拖入项：{names}"
 }

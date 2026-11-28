@@ -37,11 +37,11 @@ type undoRecord struct {
 	undoAction, redoAction func() error
 }
 
-// dropCaptureUndo releases the files of capture operations that can no
-// longer be reached as the app ends.
-func (a *app) dropCaptureUndo() {
+// dropUndo releases the files of every undo element that can no longer be
+// reached as the app ends: capture spills and a deleted scenario's mocks.
+func (a *app) dropUndo() {
 	if a.undoService != nil {
-		a.undoService.Clear(undoCaptureResource)
+		a.undoService.Clear()
 	}
 }
 

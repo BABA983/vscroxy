@@ -121,36 +121,53 @@ func (a *app) applyCharlesSettings(result imports.CharlesSettings, source string
 	a.reportImport(locales.ImportedCharlesSettings(filepath.Base(source), len(result.Rules)), result.Warnings)
 }
 
-// importDropped routes a file or folder dropped on the window. Only the first
-// path is read; the import dialogs also take one file at a time.
+// importDropped imports every path dropped on the window, in the order the
+// desktop gave them. An unsupported or unreadable path is skipped and named
+// in one warning; it does not block the files after it.
 func (a *app) importDropped(paths []string) {
 	if len(paths) == 0 {
 		return
 	}
 	a.importProgress(locales.ImportCollectionTask(), func(ctx context.Context, report func(progressReport)) (func(), error) {
-		path := paths[0]
-		info, err := os.Lstat(path)
-		if err != nil {
+		return a.loadDroppedImports(ctx, report, paths)
+	})
+}
+
+// loadDroppedImports reads the files it can off the UI thread and returns the
+// merges that belong on it. Capture and HAR imports apply through their own
+// UI-thread handoff as each file is read.
+func (a *app) loadDroppedImports(ctx context.Context, report func(progressReport), paths []string) (func(), error) {
+	var applies []func()
+	var skipped []string
+	for i, path := range paths {
+		if err := ctx.Err(); err != nil {
 			return nil, err
 		}
+		report(progressReport{message: locales.ImportCollectionTask(), percentage: 10 + 80*(i+1)/len(paths)})
+		info, err := os.Lstat(path)
+		if err != nil {
+			skipped = append(skipped, filepath.Base(path))
+			continue
+		}
 		if info.Mode()&os.ModeSymlink != 0 {
-			a.warn(locales.ImportChooseARealFile())
-			return nil, nil
+			skipped = append(skipped, filepath.Base(path))
+			continue
 		}
 		switch droppedImportKind(path, info.IsDir()) {
 		case droppedHAR:
 			a.importHARPath(path)
 		case droppedData:
 			if info.Size() > 32<<20 {
-				a.warn(locales.ImportUrlTooLarge())
-				return nil, nil
+				skipped = append(skipped, filepath.Base(path))
+				continue
 			}
 			data, err := os.ReadFile(path)
 			if err != nil {
-				return nil, err
+				skipped = append(skipped, filepath.Base(path))
+				continue
 			}
-			report(progressReport{message: locales.ImportCollectionTask(), percentage: 70})
-			return func() { a.importData(data, path) }, nil
+			name := path
+			applies = append(applies, func() { a.importData(data, name) })
 		case droppedCapture:
 			a.importCaptureFile(path)
 		case droppedCaptureDir:
@@ -158,14 +175,22 @@ func (a *app) importDropped(paths []string) {
 		case droppedCollectionDir:
 			merge, err := a.loadCollectionDir(ctx, path)
 			if err != nil {
-				return nil, err
+				skipped = append(skipped, filepath.Base(path))
+				continue
 			}
-			return merge, nil
+			applies = append(applies, merge)
 		default:
-			a.warn(locales.ImportUnsupportedFileTypeDrop())
+			skipped = append(skipped, filepath.Base(path))
 		}
-		return nil, ctx.Err()
-	})
+	}
+	return func() {
+		for _, apply := range applies {
+			apply()
+		}
+		if len(skipped) > 0 {
+			a.warn(locales.ImportSkippedDroppedFiles(strings.Join(skipped, ", ")))
+		}
+	}, ctx.Err()
 }
 
 type droppedKind int

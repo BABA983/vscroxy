@@ -187,11 +187,17 @@ func (a *app) ruleFromFlow(f flow, kind capture.RuleType) {
 }
 
 func (a *app) applyRuleChanges(next []capture.Rule) bool {
+	return a.applyRuleChangesWithDrop(next, nil)
+}
+
+// applyRuleChangesWithDrop applies the rules and gives the undo element
+// cleanup for files that only the rules can still reach.
+func (a *app) applyRuleChangesWithDrop(next []capture.Rule, drop func()) bool {
 	if a.rulesPath == "" {
 		a.ruleUI.problem = locales.RulesStorageUnavailable()
 		return false
 	}
-	if err := a.writeRules(next); err != nil {
+	if err := a.writeRulesWithDrop(next, drop); err != nil {
 		a.ruleUI.problem = err.Error()
 		return false
 	}
