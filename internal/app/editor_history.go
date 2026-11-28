@@ -323,13 +323,26 @@ func (a *app) nextDocumentClose() {
 }
 
 // finishDocumentClose moves on after one prompt's draft was closed, saved or
-// discarded. Cancel ends the whole close, not just this tab.
+// discarded. Cancel ends the whole close, not just this tab. A quit that was
+// waiting for these answers starts once the last prompt is gone.
 func (a *app) finishDocumentClose() {
 	a.closingDocument = nil
 	a.nextDocumentClose()
+	if a.quitAfterDocuments && a.closingDocument == nil && len(a.closingQueue) == 0 {
+		a.quitAfterDocuments = false
+		a.quitReturnTo = nil
+		a.startQuit()
+	}
 }
 
 func (a *app) cancelDocumentCloses() {
+	if a.quitAfterDocuments {
+		a.quitAfterDocuments = false
+		if d := a.quitReturnTo; slices.Contains(a.documents, d) {
+			a.activateDocument(d)
+		}
+		a.quitReturnTo = nil
+	}
 	a.closingDocument, a.closingQueue, a.closingReturnTo = nil, nil, nil
 }
 
@@ -351,12 +364,16 @@ func (a *app) closeRequestModal(c *ui.Context) {
 		// Cancel ends the whole close, not just this tab.
 		a.cancelDocumentCloses()
 	case uikit.ConfirmSecondary:
-		a.closeDocument(d)
+		if !a.quitAfterDocuments {
+			a.closeDocument(d)
+		}
 		a.finishDocumentClose()
 	case uikit.ConfirmPrimary:
 		a.activateDocument(d)
 		if a.saveComposed() {
-			a.closeDocument(d)
+			if !a.quitAfterDocuments {
+				a.closeDocument(d)
+			}
 			a.finishDocumentClose()
 		}
 		// A failed save leaves the question up so the reader can retry or

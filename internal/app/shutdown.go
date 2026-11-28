@@ -2,6 +2,7 @@ package app
 
 import (
 	"errors"
+	"slices"
 	"sync"
 
 	"github.com/baba983/vscroxy/internal/applog"
@@ -93,6 +94,53 @@ func (a *app) requestQuit(e *mygo.QuitEvent) {
 		return
 	}
 	e.PreventDefault()
+	if a.lifecycle == nil || a.lifecycle.ShuttingDown() {
+		return
+	}
+	a.beginQuit()
+}
+
+// beginQuit runs the dirty-document prompts first, as closing a tab does.
+// The shutdown starts only after every prompt is answered; Cancel leaves the
+// documents and the active tab as they were.
+func (a *app) beginQuit() {
+	if a.quitAfterDocuments {
+		return
+	}
+	if a.closingDocument == nil && len(a.dirtyDocuments()) == 0 {
+		a.startQuit()
+		return
+	}
+	// The window may be hidden in the menu bar; the prompts belong in front.
+	a.showWindow()
+	a.quitAfterDocuments = true
+	a.quitReturnTo = a.requestDocument
+	if a.closingReturnTo == nil {
+		a.closingReturnTo = a.requestDocument
+	}
+	for _, d := range a.dirtyDocuments() {
+		if d == a.closingDocument || slices.Contains(a.closingQueue, d) {
+			continue
+		}
+		a.closingQueue = append(a.closingQueue, d)
+	}
+	if a.closingDocument == nil {
+		a.nextDocumentClose()
+	}
+}
+
+// dirtyDocuments are the open requests with unsaved edits, in tab order.
+func (a *app) dirtyDocuments() []*requestDocument {
+	var dirty []*requestDocument
+	for _, d := range a.documents {
+		if d != nil && d.dirty() {
+			dirty = append(dirty, d)
+		}
+	}
+	return dirty
+}
+
+func (a *app) startQuit() {
 	if a.lifecycle == nil || a.lifecycle.ShuttingDown() {
 		return
 	}

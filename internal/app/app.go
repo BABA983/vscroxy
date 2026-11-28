@@ -803,6 +803,11 @@ type app struct {
 	closingDocument *requestDocument
 	closingQueue    []*requestDocument
 	closingReturnTo *requestDocument
+	// quitAfterDocuments is set while Quit runs the dirty-document prompts;
+	// answering them then starts the shutdown, and cancelling restores the
+	// document that was active before the prompts.
+	quitAfterDocuments bool
+	quitReturnTo       *requestDocument
 	requestResults  []requestResult
 	importReport    importReport
 	// urlPaste is a cURL command pasted into the URL field, applied on the
