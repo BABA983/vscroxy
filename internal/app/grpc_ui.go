@@ -469,6 +469,7 @@ func (a *app) sendUnaryGRPC(d *requestDocument) {
 	d.composeTests, d.composeReplies, d.console, d.composeExchanges = nil, nil, nil, nil
 	a.clearSendProblemMarkers(d)
 	d.composeWaiting, d.composeResult, d.sendOutcome = true, locales.Sending(), ""
+	d.sendFailure = nil
 	r, env, vars, srv, jar := d.draft(), a.activeEnv, a.activeVars(), a.srv, a.requestCookies()
 	in := a.sendContext(r.Request)
 	d.sent, d.sentAt, d.sentSet = r, time.Now(), true

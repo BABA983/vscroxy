@@ -8975,5 +8975,31 @@
       }
     }
   },
-  "importSkippedDroppedFiles": "Skipped dropped items that are not supported or could not be read: {names}"
+  "importSkippedDroppedFiles": "Skipped dropped items that are not supported or could not be read: {names}",
+  "sendErrorTLSUnknownAuthority": "The server's certificate is not trusted: no certificate authority vouches for it.",
+  "sendErrorTLSHostname": "The server's certificate is for a different host.",
+  "sendErrorTLSExpired": "The server's certificate has expired.",
+  "sendErrorTLS": "The server's certificate did not verify.",
+  "sendErrorDNS": "The host name could not be resolved.",
+  "sendErrorRefused": "The server refused the connection.",
+  "sendErrorTimeout": "The request timed out before the server answered.",
+  "sendErrorOther": "The request failed before the server answered.",
+  "@allowUntrustedCertificateFor": {
+    "placeholders": {
+      "host": {
+        "type": "String"
+      }
+    }
+  },
+  "allowUntrustedCertificateFor": "Allow untrusted certificate for {host}",
+  "@untrustedCertificateAllowedFor": {
+    "placeholders": {
+      "host": {
+        "type": "String"
+      }
+    }
+  },
+  "untrustedCertificateAllowedFor": "Allowed the untrusted certificate for {host}",
+  "openConsole": "Open Console",
+  "sendAgain": "Send again"
 }

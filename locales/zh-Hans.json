@@ -4767,5 +4767,17 @@
       }
     }
   },
-  "importSkippedDroppedFiles": "已跳过不支持或无法读取的拖入项：{names}"
+  "importSkippedDroppedFiles": "已跳过不支持或无法读取的拖入项：{names}",
+  "sendErrorTLSUnknownAuthority": "服务器证书不受信任：没有证书颁发机构为它背书。",
+  "sendErrorTLSHostname": "服务器证书对应的主机名不匹配。",
+  "sendErrorTLSExpired": "服务器证书已过期。",
+  "sendErrorTLS": "服务器证书未通过验证。",
+  "sendErrorDNS": "无法解析该主机名。",
+  "sendErrorRefused": "服务器拒绝了连接。",
+  "sendErrorTimeout": "服务器尚未响应，请求已超时。",
+  "sendErrorOther": "服务器尚未响应，请求就失败了。",
+  "allowUntrustedCertificateFor": "允许 {host} 的不可信证书",
+  "untrustedCertificateAllowedFor": "已允许 {host} 的不可信证书",
+  "openConsole": "打开控制台",
+  "sendAgain": "重新发送"
 }
