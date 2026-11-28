@@ -2181,42 +2181,39 @@ func (s *Server) ReplayWithPolicy(ctx context.Context, f Flow, jar http.CookieJa
 		// to this send. The caller's own deadline or cancellation is the
 		// failure, though: a proxy error recorded meanwhile belongs to the
 		// canceled exchange, not to the reason the send stopped.
-		if !sendStopped(err) {
-			if failure, ok := s.proxyFailureSince(req.URL.Hostname(), started); ok {
-				return Flow{}, proxyResponseErrorFrom(req.URL.Host, failure)
-			}
-		}
-		return Flow{}, err
+		return Flow{}, s.replayFailure(ctx, req.URL.Host, started, err)
 	}
 	if policy.StrictHTTP {
 		if err := ValidateResponseHeader(resp.Header); err != nil {
 			resp.Body.Close()
-			return Flow{}, err
+			return Flow{}, sendEnd(ctx, err)
 		}
 	}
 	if token := s.proxyErrorToken(); token != "" && resp.Header.Get(proxy.HeaderProxyError) == token {
 		body, readErr := io.ReadAll(io.LimitReader(resp.Body, 8<<20))
 		resp.Body.Close()
 		if readErr != nil {
-			return Flow{}, readErr
+			return Flow{}, sendEnd(ctx, readErr)
 		}
-		if failure, ok := s.proxyFailureSince(req.URL.Hostname(), started); ok {
-			return Flow{}, proxyResponseErrorFrom(req.URL.Host, failure)
+		// The proxy may answer a canceled send before this client observes
+		// the cancellation; that gateway response is the stop.
+		if err := s.replayFailure(ctx, req.URL.Host, started, nil); err != nil {
+			return Flow{}, err
 		}
 		return Flow{}, proxyResponseError(req.URL.Host, resp, body)
 	}
 	if policy.HTTPVersion == "2" && resp.ProtoMajor != 2 {
 		resp.Body.Close()
-		return Flow{}, fmt.Errorf("HTTP/2 was required, but the server answered %s", resp.Proto)
+		return Flow{}, sendEnd(ctx, fmt.Errorf("HTTP/2 was required, but the server answered %s", resp.Proto))
 	}
 	defer resp.Body.Close()
 	preview, wireSize, decodedSize, binary, err := readReplayBody(resp.Body, contentEncoding(resp.Header))
 	if err != nil {
-		return Flow{}, err
+		return Flow{}, sendEnd(ctx, err)
 	}
 	if policy.StrictHTTP {
 		if err := ValidateResponseHeader(resp.Trailer); err != nil {
-			return Flow{}, err
+			return Flow{}, sendEnd(ctx, err)
 		}
 	}
 	return Flow{
