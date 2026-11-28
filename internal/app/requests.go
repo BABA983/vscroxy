@@ -1718,9 +1718,18 @@ func (a *app) requestResponse(c *ui.Context, t *ui.Theme, d *requestDocument) {
 		// a send the header does, beside the status.
 		previewLimited := d.response != nil && d.response.ResponseBodySize > maxBodyView
 		sum.limited = previewLimited && !d.sentSet
+		sum.checks = checksLabel(d)
+		passed := 0
+		for _, check := range d.composeTests {
+			if check.Pass {
+				passed++
+			}
+		}
+		sum.checksPassed = len(d.composeTests) > 0 && passed == len(d.composeTests)
+		sum.checksFailed = slices.ContainsFunc(d.composeTests, func(check request.TestResult) bool { return !check.Pass && !check.Skipped })
 		tab := d.responseTab
 		a.responsePaneHeader(c, t, &d.responseTab, sum,
-			a.responseViews(&d.responseTab, d.response != nil, checksLabel(d),
+			a.responseViews(&d.responseTab, d.response != nil,
 				d.response != nil || len(d.composeReplies) > 0 || len(d.console) > 0),
 			paneTools{format: -1, width: width, draw: drawHistory, view: view, body: body,
 				overflow: func(items []action) []action { return append(leftOut, items...) }})

@@ -382,7 +382,7 @@ func (a *app) responsePane(c *ui.Context, f flow) {
 	t := c.Theme()
 	width := a.paneWidthAt(c, &a.inspectorRespPane)
 	ui.Column(c).Fill().MinHeight(0).Background(t.Background).Clip().Bind(&a.inspectorRespPane).Children(func() {
-		more := a.responseViews(&a.inspect.tab[1], true, "", false)
+		more := a.responseViews(&a.inspect.tab[1], true, false)
 		tools := paneTools{format: -1, width: width}
 		if a.inspect.tab[1] == resViewBody {
 			more = append(more, a.bodyPaneActions(c, 0)...)
@@ -410,7 +410,8 @@ func (a *app) responsePane(c *ui.Context, f flow) {
 }
 
 // paneView is one view a pane can show: its constant, the label the row or
-// the More menu prints, and a quiet count after it.
+// the More menu prints, and a quiet count after it. A row may color a count
+// that reports a state, as Checks does.
 type paneView struct {
 	view  int
 	label string
@@ -816,6 +817,15 @@ func paneLabels(views []paneView) []string {
 	return labels
 }
 
+// paneCounts are a row's counts, for measuring the same tabs the row draws.
+func paneCounts(views []paneView) []string {
+	counts := make([]string, len(views))
+	for i, v := range views {
+		counts[i] = v.count
+	}
+	return counts
+}
+
 // requestMoreViews are the request views after the row's start, in the order
 // the row tries to keep them: the parts of a document read or edited one at a
 // time, and the capture a draft came from.
@@ -928,6 +938,13 @@ type responseSummary struct {
 	timing                  uikit.Timing
 	stream                  bool // the messages are a view of their own
 	limited                 bool // the body shown is a preview of a larger one
+	// headers and cookies are the counts their tabs report; checks is the
+	// passing count of a send that ran checks, and checksFailed and
+	// checksPassed choose the count's danger or success role.
+	headers, cookies string
+	checks           string
+	checksFailed     bool
+	checksPassed     bool
 }
 
 // responseSummaryOf reads a capture's result.
@@ -940,7 +957,29 @@ func responseSummaryOf(t *ui.Theme, f flow) responseSummary {
 		title = locales.Failed()
 	}
 	return responseSummary{title: title, status: f.status, duration: responseDuration(f.millis), detail: humanBytes(f.bytes),
-		timing: headlineTiming(t, f), stream: f.kind == "ws" || f.kind == "sse"}
+		timing: headlineTiming(t, f), stream: f.kind == "ws" || f.kind == "sse",
+		headers: responseHeaderCount(f.respHeader), cookies: responseCookieCount(f.respHeader)}
+}
+
+// responseHeaderCount is how many header lines the Headers tab prints.
+func responseHeaderCount(header http.Header) string {
+	n := 0
+	for _, values := range header {
+		n += len(values)
+	}
+	if n == 0 {
+		return ""
+	}
+	return strconv.Itoa(n)
+}
+
+// responseCookieCount is how many Set-Cookie lines the Cookies tab reads.
+func responseCookieCount(header http.Header) string {
+	cookies, _ := parseResponseCookies(header)
+	if len(cookies) == 0 {
+		return ""
+	}
+	return strconv.Itoa(len(cookies))
 }
 
 // responseDuration prints a response's time the way the bar reads it: whole
@@ -955,7 +994,8 @@ func responseDuration(millis int) string {
 // sentSummaryOf reads what the last send got back.
 func sentSummaryOf(t *ui.Theme, r *capture.Flow, outcome string) responseSummary {
 	sum := responseSummary{title: locales.NoResponse(), status: r.Status,
-		duration: responseDuration(r.Millis), detail: humanBytes(r.Bytes)}
+		duration: responseDuration(r.Millis), detail: humanBytes(r.Bytes),
+		headers: responseHeaderCount(r.ResponseHeader), cookies: responseCookieCount(r.ResponseHeader)}
 	if r.Status != 0 {
 		sum.title = strings.TrimSpace(strconv.Itoa(r.Status) + " " + http.StatusText(r.Status))
 	}
@@ -990,18 +1030,23 @@ func responseStatusInk(sum responseSummary, t *ui.Theme) ui.Color {
 // history action and the pane's ⋯. The body's own tools sit on a compact row
 // under it when the Body view is showing.
 func (a *app) responsePaneHeader(c *ui.Context, t *ui.Theme, selected *int, sum responseSummary, more []action, tools paneTools) {
-	views := []paneView{
-		{resViewBody, locales.Body(), "", false},
-		{resViewHeaders, locales.ResponseHeadersLabel(), "", false},
-		{resViewCookies, locales.Cookies2(), "", false},
-		{resViewTiming, locales.TimingTab(), "", false},
+	views := []paneView{{resViewBody, locales.Body(), "", false}}
+	if sum.checks != "" {
+		views = append(views, paneView{resViewTests, locales.Checks(), sum.checks, false})
 	}
+	views = append(views,
+		paneView{resViewHeaders, locales.ResponseHeadersLabel(), sum.headers, false},
+		paneView{resViewCookies, locales.Cookies2(), sum.cookies, false},
+		paneView{resViewTiming, locales.TimingTab(), "", false},
+	)
 	if sum.stream {
 		views = append(views, paneView{resViewMessages, locales.MessagesTab(), "", false})
 	}
 	if !slices.ContainsFunc(views, func(v paneView) bool { return v.view == *selected }) {
 		extras := []paneView{
 			{resViewRaw, locales.Raw(), "", false},
+			// A problem that names a failed check opens this view even when
+			// the send that produced it is no longer on screen.
 			{resViewTests, locales.Checks(), "", false},
 			{resViewConsole, locales.Console(), "", false},
 			{resViewContract, locales.Contract(), "", false},
@@ -1026,6 +1071,9 @@ func (a *app) responsePaneHeader(c *ui.Context, t *ui.Theme, selected *int, sum 
 		statusSlot = float32(uikit.WidthPicker + uikit.HeightControl)
 	}
 	if width > 0 {
+		// The tabs keep their room first; a count is a number, and numbers
+		// yield before a view does. A narrow pane keeps Checks' count longest
+		// because it reports a state, not only a size.
 		labels := paneLabels(views)
 		limit := width - 2*t.Space(uikit.SpaceL) - statusSlot - uikit.HeightControlSmall - 2*t.Space(uikit.SpaceM)
 		for len(views) > 1 && paneTabsWidth(c, labels, nil, nil, true) > limit {
@@ -1042,16 +1090,40 @@ func (a *app) responsePaneHeader(c *ui.Context, t *ui.Theme, selected *int, sum 
 			dropped := views[at]
 			views = slices.Delete(views, at, at+1)
 			labels = paneLabels(views)
-			more = append([]action{do("response.view", dropped.label, func() { *selected = dropped.view }).
+			more = append([]action{do("response.view", paneMenuLabel(dropped), func() { *selected = dropped.view }).
 				checked(checkbox(*selected == dropped.view)).in("views")}, more...)
 		}
 	}
 	shown := max(0, slices.IndexFunc(views, func(v paneView) bool { return v.view == before }))
 	labels := paneLabels(views)
-	room := paneRoomFor(c, width, sum.title, true, labels, nil, nil, paneMenuWidth)
+	counts := paneCounts(views)
+	limit := width - 2*t.Space(uikit.SpaceL) - statusSlot - uikit.HeightControlSmall - 2*t.Space(uikit.SpaceM)
+	if width > 0 && paneTabsWidth(c, labels, counts, nil, true) > limit {
+		for i, view := range views {
+			if view.view != resViewTests {
+				counts[i] = ""
+			}
+		}
+		if paneTabsWidth(c, labels, counts, nil, true) > limit {
+			counts = nil
+		}
+	}
+	inks := make([]ui.Color, len(views))
+	for i, view := range views {
+		if view.view != resViewTests {
+			continue
+		}
+		switch {
+		case sum.checksFailed:
+			inks[i] = t.Danger
+		case sum.checksPassed:
+			inks[i] = t.Success
+		}
+	}
+	room := paneRoomFor(c, width, sum.title, true, labels, counts, nil, paneMenuWidth)
 	uikit.PaneHeader(c, func() {
 		uikit.TabStrip(c, func() {
-			uikit.SubTabs(c, &shown, locales.ResponsePaneName(), labels...)
+			uikit.CountedSubTabsWithCountColors(c, &shown, locales.ResponsePaneName(), labels, counts, inks)
 		}).Grow(1).FillHeight().Label(locales.ResponsePaneName()).OnClick(func() { a.inspect.focus = 0 })
 	}, func() {
 		if sum.title != "" {
@@ -1130,7 +1202,8 @@ func (a *app) responsePaneHeader(c *ui.Context, t *ui.Theme, selected *int, sum 
 	}
 }
 
-// checksLabel is how many of a send's checks passed, as the More menu says it.
+// checksLabel is how many of a send's checks passed, as the Checks tab says
+// it.
 func checksLabel(d *requestDocument) string {
 	if len(d.composeTests) == 0 {
 		return ""
@@ -1144,16 +1217,14 @@ func checksLabel(d *requestDocument) string {
 	return fmt.Sprintf("%d/%d", passed, len(d.composeTests))
 }
 
-// responseViews are the response views the row keeps out, as menu actions.
-func (a *app) responseViews(selected *int, raw bool, checks string, console bool) []action {
+// responseViews are the response views the row does not start with, as menu
+// actions. Checks is not here: a send that ran checks draws it as a tab, and
+// one that ran none has no such view.
+func (a *app) responseViews(selected *int, raw bool, console bool) []action {
 	var items []action
 	if raw {
 		items = append(items, do("response.view", locales.Raw(), func() { *selected = resViewRaw }).
 			checked(checkbox(*selected == resViewRaw)).in("views"))
-	}
-	if checks != "" {
-		items = append(items, do("response.view", locales.Checks(), func() { *selected = resViewTests }).
-			checked(checkbox(*selected == resViewTests)).in("views"))
 	}
 	if console {
 		items = append(items, do("response.view", locales.Console(), func() { *selected = resViewConsole }).
