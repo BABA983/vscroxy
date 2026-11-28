@@ -9087,5 +9087,65 @@
   },
   "untrustedCertificateAllowedFor": "Allowed the untrusted certificate for {host}",
   "openConsole": "Open Console",
-  "sendAgain": "Send again"
+  "sendAgain": "Send again",
+  "addDomain": "Add domain",
+  "clearAll": "Clear all",
+  "clearAllCookiesMessage": "Every cookie in the request jar will be deleted. This cannot be undone.",
+  "clearAllCookiesQuestion": "Clear all cookies?",
+  "@cookieChipTip": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "value": {
+        "type": "String"
+      },
+      "path": {
+        "type": "String"
+      }
+    }
+  },
+  "cookieChipTip": "{name}={value} · Path {path}",
+  "@cookieCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "cookieCount": "{count, plural, one {# cookie} other {# cookies}}",
+  "cookieExpiresInThePast": "The Expires date has already passed. Delete the cookie instead.",
+  "cookieLineHint": "Format: name=value; Path=/; Domain=…; Expires=…; Secure; HttpOnly",
+  "editCookie": "Edit cookie",
+  "enterAValidDomainName": "Enter a valid domain name, such as api.example.com.",
+  "@invalidCookieLine": {
+    "placeholders": {
+      "problem": {
+        "type": "String"
+      }
+    }
+  },
+  "invalidCookieLine": "This Set-Cookie line is not valid: {problem}",
+  "manageCookies": "Manage cookies",
+  "@noDomainsMatch": {
+    "placeholders": {
+      "query": {
+        "type": "String"
+      }
+    }
+  },
+  "noDomainsMatch": "Nothing matches “{query}”. Clear the filter to see every domain.",
+  "noCookiesYet": "No cookies yet",
+  "noCookiesYetHint": "Send a request, or add a domain above and then a cookie to it.",
+  "noMatchingDomains": "No matching domains",
+  "setCookieLine": "Set-Cookie line",
+  "typeADomainName": "Type a domain name",
+  "@deletedCookiesForDomain": {
+    "placeholders": {
+      "domain": {
+        "type": "String"
+      }
+    }
+  },
+  "deletedCookiesForDomain": "Deleted cookies for {domain}"
 }

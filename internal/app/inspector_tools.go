@@ -210,10 +210,19 @@ func (a *app) cookieView(c *ui.Context, headers http.Header, response bool, reve
 		}
 	}
 	ui.Column(c).Fill().Children(func() {
-		// The count and both actions share one row, at the start and the end,
-		// as Postman puts them above its cookie table.
-		ui.Row(c).FillWidth().Padding(t.Space(uikit.SpaceM), t.Space(uikit.SpaceL)).Gap(t.Space(uikit.SpaceM)).AlignItems(ui.Center).Children(func() {
-			uikit.Meta(c, locales.CookiesCaptured(len(cookies))).Grow(1).MinWidth(0).SingleLine()
+		// The count and the actions share one row, at the start and the end,
+		// as Postman puts them above its cookie table. A request's Cookie
+		// header has no attributes, so its count stays short enough for the
+		// narrow request pane.
+		count := locales.CookiesCaptured(len(cookies))
+		if !response {
+			count = locales.CookieCount(len(cookies))
+		}
+		ui.Row(c).FillWidth().Wrap().Padding(t.Space(uikit.SpaceM), t.Space(uikit.SpaceL)).Gap(t.Space(uikit.SpaceM)).AlignItems(ui.Center).Children(func() {
+			uikit.Meta(c, count).Grow(1).MinWidth(0).SingleLine()
+			if uikit.LinkButton(c, locales.ManageCookies()).Clicked() {
+				a.openCookies()
+			}
 			if save != nil && len(cookies) > 0 {
 				if uikit.SecondaryButton(c, locales.SaveCookiesToJar()).Clicked() {
 					save()
@@ -243,11 +252,13 @@ func (a *app) cookieView(c *ui.Context, headers http.Header, response bool, reve
 		// the pane has room, ending with SameSite: a narrow split pane is
 		// still readable rather than a row cut off at the edge.
 		used := float32(100 + 80) // Name, Value's minimum
-		domain := used+80 <= width
+		// A request Cookie header has no Domain or Path attribute; the
+		// columns belong to Set-Cookie lines only.
+		domain := response && used+80 <= width
 		if domain {
 			used += 80
 		}
-		path := used+56 <= width
+		path := response && used+56 <= width
 		if path {
 			used += 56
 		}

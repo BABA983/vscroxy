@@ -43101,3 +43101,197 @@ func SendAgain() string { return In(i18n.Locale()).SendAgain() }
 func (msgs Messages) SendAgain() string {
 	return Catalog.Format(msgs.locale, "sendAgain", nil)
 }
+
+// AddDomain says "Add domain"
+// in the language the app shows.
+func AddDomain() string { return In(i18n.Locale()).AddDomain() }
+
+// AddDomain says "Add domain"
+// in the language of msgs.
+func (msgs Messages) AddDomain() string {
+	return Catalog.Format(msgs.locale, "addDomain", nil)
+}
+
+// ClearAll says "Clear all"
+// in the language the app shows.
+func ClearAll() string { return In(i18n.Locale()).ClearAll() }
+
+// ClearAll says "Clear all"
+// in the language of msgs.
+func (msgs Messages) ClearAll() string {
+	return Catalog.Format(msgs.locale, "clearAll", nil)
+}
+
+// ClearAllCookiesMessage says "Every cookie in the request jar will be deleted. This cannot be undone."
+// in the language the app shows.
+func ClearAllCookiesMessage() string { return In(i18n.Locale()).ClearAllCookiesMessage() }
+
+// ClearAllCookiesMessage says "Every cookie in the request jar will be deleted. This cannot be undone."
+// in the language of msgs.
+func (msgs Messages) ClearAllCookiesMessage() string {
+	return Catalog.Format(msgs.locale, "clearAllCookiesMessage", nil)
+}
+
+// ClearAllCookiesQuestion says "Clear all cookies?"
+// in the language the app shows.
+func ClearAllCookiesQuestion() string { return In(i18n.Locale()).ClearAllCookiesQuestion() }
+
+// ClearAllCookiesQuestion says "Clear all cookies?"
+// in the language of msgs.
+func (msgs Messages) ClearAllCookiesQuestion() string {
+	return Catalog.Format(msgs.locale, "clearAllCookiesQuestion", nil)
+}
+
+// CookieChipTip says "{name}={value} · Path {path}"
+// in the language the app shows.
+func CookieChipTip(name string, value string, path string) string {
+	return In(i18n.Locale()).CookieChipTip(name, value, path)
+}
+
+// CookieChipTip says "{name}={value} · Path {path}"
+// in the language of msgs.
+func (msgs Messages) CookieChipTip(name string, value string, path string) string {
+	return Catalog.Format(msgs.locale, "cookieChipTip", map[string]any{"name": name, "value": value, "path": path})
+}
+
+// CookieCount says "{count, plural, one {# cookie} other {# cookies}}"
+// in the language the app shows.
+func CookieCount(count int) string { return In(i18n.Locale()).CookieCount(count) }
+
+// CookieCount says "{count, plural, one {# cookie} other {# cookies}}"
+// in the language of msgs.
+func (msgs Messages) CookieCount(count int) string {
+	return Catalog.Format(msgs.locale, "cookieCount", map[string]any{"count": count})
+}
+
+// CookieExpiresInThePast says "The Expires date has already passed. Delete the cookie instead."
+// in the language the app shows.
+func CookieExpiresInThePast() string { return In(i18n.Locale()).CookieExpiresInThePast() }
+
+// CookieExpiresInThePast says "The Expires date has already passed. Delete the cookie instead."
+// in the language of msgs.
+func (msgs Messages) CookieExpiresInThePast() string {
+	return Catalog.Format(msgs.locale, "cookieExpiresInThePast", nil)
+}
+
+// CookieLineHint says "Format: name=value; Path=/; Domain=…; Expires=…; Secure; HttpOnly"
+// in the language the app shows.
+func CookieLineHint() string { return In(i18n.Locale()).CookieLineHint() }
+
+// CookieLineHint says "Format: name=value; Path=/; Domain=…; Expires=…; Secure; HttpOnly"
+// in the language of msgs.
+func (msgs Messages) CookieLineHint() string {
+	return Catalog.Format(msgs.locale, "cookieLineHint", nil)
+}
+
+// EditCookie says "Edit cookie"
+// in the language the app shows.
+func EditCookie() string { return In(i18n.Locale()).EditCookie() }
+
+// EditCookie says "Edit cookie"
+// in the language of msgs.
+func (msgs Messages) EditCookie() string {
+	return Catalog.Format(msgs.locale, "editCookie", nil)
+}
+
+// EnterAValidDomainName says "Enter a valid domain name, such as api.example.com."
+// in the language the app shows.
+func EnterAValidDomainName() string { return In(i18n.Locale()).EnterAValidDomainName() }
+
+// EnterAValidDomainName says "Enter a valid domain name, such as api.example.com."
+// in the language of msgs.
+func (msgs Messages) EnterAValidDomainName() string {
+	return Catalog.Format(msgs.locale, "enterAValidDomainName", nil)
+}
+
+// InvalidCookieLine says "This Set-Cookie line is not valid: {problem}"
+// in the language the app shows.
+func InvalidCookieLine(problem string) string { return In(i18n.Locale()).InvalidCookieLine(problem) }
+
+// InvalidCookieLine says "This Set-Cookie line is not valid: {problem}"
+// in the language of msgs.
+func (msgs Messages) InvalidCookieLine(problem string) string {
+	return Catalog.Format(msgs.locale, "invalidCookieLine", map[string]any{"problem": problem})
+}
+
+// ManageCookies says "Manage cookies"
+// in the language the app shows.
+func ManageCookies() string { return In(i18n.Locale()).ManageCookies() }
+
+// ManageCookies says "Manage cookies"
+// in the language of msgs.
+func (msgs Messages) ManageCookies() string {
+	return Catalog.Format(msgs.locale, "manageCookies", nil)
+}
+
+// NoDomainsMatch says "Nothing matches “{query}”. Clear the filter to see every domain."
+// in the language the app shows.
+func NoDomainsMatch(query string) string { return In(i18n.Locale()).NoDomainsMatch(query) }
+
+// NoDomainsMatch says "Nothing matches “{query}”. Clear the filter to see every domain."
+// in the language of msgs.
+func (msgs Messages) NoDomainsMatch(query string) string {
+	return Catalog.Format(msgs.locale, "noDomainsMatch", map[string]any{"query": query})
+}
+
+// NoCookiesYet says "No cookies yet"
+// in the language the app shows.
+func NoCookiesYet() string { return In(i18n.Locale()).NoCookiesYet() }
+
+// NoCookiesYet says "No cookies yet"
+// in the language of msgs.
+func (msgs Messages) NoCookiesYet() string {
+	return Catalog.Format(msgs.locale, "noCookiesYet", nil)
+}
+
+// NoCookiesYetHint says "Send a request, or add a domain above and then a cookie to it."
+// in the language the app shows.
+func NoCookiesYetHint() string { return In(i18n.Locale()).NoCookiesYetHint() }
+
+// NoCookiesYetHint says "Send a request, or add a domain above and then a cookie to it."
+// in the language of msgs.
+func (msgs Messages) NoCookiesYetHint() string {
+	return Catalog.Format(msgs.locale, "noCookiesYetHint", nil)
+}
+
+// NoMatchingDomains says "No matching domains"
+// in the language the app shows.
+func NoMatchingDomains() string { return In(i18n.Locale()).NoMatchingDomains() }
+
+// NoMatchingDomains says "No matching domains"
+// in the language of msgs.
+func (msgs Messages) NoMatchingDomains() string {
+	return Catalog.Format(msgs.locale, "noMatchingDomains", nil)
+}
+
+// SetCookieLine says "Set-Cookie line"
+// in the language the app shows.
+func SetCookieLine() string { return In(i18n.Locale()).SetCookieLine() }
+
+// SetCookieLine says "Set-Cookie line"
+// in the language of msgs.
+func (msgs Messages) SetCookieLine() string {
+	return Catalog.Format(msgs.locale, "setCookieLine", nil)
+}
+
+// TypeADomainName says "Type a domain name"
+// in the language the app shows.
+func TypeADomainName() string { return In(i18n.Locale()).TypeADomainName() }
+
+// TypeADomainName says "Type a domain name"
+// in the language of msgs.
+func (msgs Messages) TypeADomainName() string {
+	return Catalog.Format(msgs.locale, "typeADomainName", nil)
+}
+
+// DeletedCookiesForDomain says "Deleted cookies for {domain}"
+// in the language the app shows.
+func DeletedCookiesForDomain(domain string) string {
+	return In(i18n.Locale()).DeletedCookiesForDomain(domain)
+}
+
+// DeletedCookiesForDomain says "Deleted cookies for {domain}"
+// in the language of msgs.
+func (msgs Messages) DeletedCookiesForDomain(domain string) string {
+	return Catalog.Format(msgs.locale, "deletedCookiesForDomain", map[string]any{"domain": domain})
+}
