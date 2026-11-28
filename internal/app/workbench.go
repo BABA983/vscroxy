@@ -196,7 +196,7 @@ func (a *app) desktopContent(c *ui.Context) {
 					}
 					chrome(0)
 					percent, reset := &a.tablePercent, float32(44)
-					if a.bodyMode[0] == 5 {
+					if a.currentShowsProtobuf() {
 						if a.protobufTablePercent == 0 {
 							a.protobufTablePercent = 34
 						}

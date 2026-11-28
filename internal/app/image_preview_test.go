@@ -7,9 +7,12 @@ import (
 	"errors"
 	"hash/crc32"
 	"net/http"
+	"slices"
 	"strings"
 	"testing"
 
+	"github.com/baba983/vscroxy/internal/capture"
+	"github.com/baba983/vscroxy/locales"
 	"github.com/egoist/mygo/ui"
 )
 
@@ -51,6 +54,85 @@ func TestDecodePreviewImageChecksDeclaredSize(t *testing.T) {
 	tiny, err := decodePreviewImage(png)
 	if err != nil || tiny == nil {
 		t.Fatalf("valid 1×1 PNG: %v", err)
+	}
+}
+
+// TestImageResponseOpensInPreview covers the default for a decodable image:
+// Preview, not Hex, while Hex stays in the format menu.
+func TestImageResponseOpensInPreview(t *testing.T) {
+	png, err := base64.StdEncoding.DecodeString("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==")
+	if err != nil {
+		t.Fatal(err)
+	}
+	a := workspaceApp()
+	a.flows[0].resBody = string(png)
+	a.flows[0].resSize = len(png)
+	a.flows[0].respHeader = http.Header{"Content-Type": {"image/png"}}
+	openResponseBody(a)
+	f := a.flows[0]
+	if mode := a.autoBodyMode(f, 0, string(png)); mode != bodyModePreview {
+		t.Fatalf("image auto mode = %d, want Preview", mode)
+	}
+	tt := ui.NewTester(a.view, 1100, 800)
+	tt.Frame()
+	if a.imageBmp[0] == nil {
+		t.Fatalf("the image did not open in Preview: %q", a.imageErr[0])
+	}
+	modes := a.bodyModes(f, 0)
+	if !slices.Contains(modes, locales.Hex()) || !slices.Contains(modes, locales.Base64()) {
+		t.Fatalf("image modes do not offer Hex and Base64: %v", modes)
+	}
+}
+
+// TestEditorImageResponseOpensInPreview covers the editor's response pane for
+// a decodable image: Auto shows the picture, with Preview named in its format
+// switch.
+func TestEditorImageResponseOpensInPreview(t *testing.T) {
+	png, err := base64.StdEncoding.DecodeString("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==")
+	if err != nil {
+		t.Fatal(err)
+	}
+	a := snapshotApp()
+	a.addDocument(savedRequest{Method: "GET", URL: "https://api.example.com/logo"}, "")
+	d := a.requestDocument
+	d.response = &capture.Flow{Status: 200, ResponseHeader: http.Header{"Content-Type": {"image/png"}}, ResponseBody: string(png), ResponseBodySize: len(png)}
+	d.sendOutcome = "Response received"
+	d.responseArrived()
+	if !d.responseAutoPreview() {
+		t.Fatal("Auto does not preview the image response")
+	}
+	tt := ui.NewTester(a.view, 1100, 800)
+	tt.Frame()
+	if d.responseImageBmp == nil {
+		t.Fatalf("the image did not open in Preview: %q", d.responseImageErr)
+	}
+	if !tt.HasText(locales.Preview()) {
+		t.Fatalf("the format switch does not name Preview: %v", tt.Texts())
+	}
+}
+
+// TestEditorResponseOffersBase64 checks the request editor's format menu has
+// Base64 next to Hex, for a text body too, and that choosing it shows the
+// exact bytes encoded.
+func TestEditorResponseOffersBase64(t *testing.T) {
+	a := snapshotApp()
+	a.addDocument(savedRequest{Method: "GET", URL: "https://api.example.com/data"}, "")
+	d := a.requestDocument
+	body := `{"ok":true}`
+	d.response = &capture.Flow{Status: 200, ResponseHeader: http.Header{"Content-Type": {"application/json"}}, ResponseBody: body, ResponseBodySize: len(body)}
+	d.sendOutcome = "Response received"
+	d.responseArrived()
+	formats, _ := responseFormatsOf(d)
+	at := slices.Index(formats, "Base64")
+	if at < 0 {
+		t.Fatalf("response formats do not offer Base64: %v", formats)
+	}
+	d.responseView = at
+	tt := ui.NewTester(a.view, 1100, 800)
+	tt.Frame()
+	want := base64.StdEncoding.EncodeToString([]byte(body))
+	if !tt.HasText(want) {
+		t.Fatalf("Base64 view is missing %q: %v", want, tt.Texts())
 	}
 }
 

@@ -42,6 +42,8 @@ type captureInspectorState struct {
 	outline          outlineUI
 	jsonScroll       [2]ui.ListState
 	hexScroll        [2]ui.ListState
+	base64Scroll     [2]ui.ListState
+	bodyB64          [2]base64BodyCache
 	rawText          [2]string
 	rawEditor        [2]*editor.State
 	jsonTrees        [2]jsonTreeResult
@@ -84,6 +86,7 @@ func (s *captureInspectorState) take(a *app) {
 		jsonCrumbs: a.jsonCrumbs, activeJSONPath: a.activeJSONPath,
 		responseCrumbs: a.responseCrumbs, outline: a.outline,
 		jsonScroll: a.jsonScroll, hexScroll: a.hexScroll,
+		base64Scroll: a.base64Scroll, bodyB64: a.bodyB64,
 		rawText: a.rawText, rawEditor: a.rawEditor,
 		jsonTrees: a.jsonTrees, jsonExpanded: a.jsonExpanded,
 		jsonReader: a.jsonReader, protoFor: a.protoFor, protoOK: a.protoOK,
@@ -110,6 +113,7 @@ func (s captureInspectorState) put(a *app) {
 	a.jsonCrumbs, a.activeJSONPath = s.jsonCrumbs, s.activeJSONPath
 	a.responseCrumbs, a.outline = s.responseCrumbs, s.outline
 	a.jsonScroll, a.hexScroll = s.jsonScroll, s.hexScroll
+	a.base64Scroll, a.bodyB64 = s.base64Scroll, s.bodyB64
 	a.rawText, a.rawEditor = s.rawText, s.rawEditor
 	a.jsonTrees, a.jsonExpanded, a.jsonReader = s.jsonTrees, s.jsonExpanded, s.jsonReader
 	a.protoFor, a.protoOK, a.protoOwner = s.protoFor, s.protoOK, s.protoOwner
@@ -669,7 +673,7 @@ func (a *app) captureSplitView(c *ui.Context, available float32) {
 					view.tablePercent = 44
 				}
 				percent, reset := &view.tablePercent, float32(44)
-				if a.bodyMode[0] == 5 {
+				if a.currentShowsProtobuf() {
 					if view.protoPercent == 0 {
 						view.protoPercent = 34
 					}

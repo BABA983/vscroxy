@@ -448,6 +448,16 @@ func (msgs Messages) BasicUsernameHidden(user string) string {
 	return Catalog.Format(msgs.locale, "basicUsernameHidden", map[string]any{"user": user})
 }
 
+// Base64 says "Base64"
+// in the language the app shows.
+func Base64() string { return In(i18n.Locale()).Base64() }
+
+// Base64 says "Base64"
+// in the language of msgs.
+func (msgs Messages) Base64() string {
+	return Catalog.Format(msgs.locale, "base64", nil)
+}
+
 // BatchLimitExceeded says "This would send {count, number, ::group-off} requests; the batch limit is {limit, number, ::group-off}. Lower the rep…"
 // in the language the app shows.
 func BatchLimitExceeded(count int, limit int) string {
@@ -490,6 +500,18 @@ func (msgs Messages) BinaryBody() string {
 	return Catalog.Format(msgs.locale, "binaryBody", nil)
 }
 
+// BinaryBodyEncodingUndecoded says "The {encoding} body could not be decoded; showing the wire bytes."
+// in the language the app shows.
+func BinaryBodyEncodingUndecoded(encoding string) string {
+	return In(i18n.Locale()).BinaryBodyEncodingUndecoded(encoding)
+}
+
+// BinaryBodyEncodingUndecoded says "The {encoding} body could not be decoded; showing the wire bytes."
+// in the language of msgs.
+func (msgs Messages) BinaryBodyEncodingUndecoded(encoding string) string {
+	return Catalog.Format(msgs.locale, "binaryBodyEncodingUndecoded", map[string]any{"encoding": encoding})
+}
+
 // BinaryBodyFile says "Binary body file"
 // in the language the app shows.
 func BinaryBodyFile() string { return In(i18n.Locale()).BinaryBodyFile() }
@@ -508,6 +530,28 @@ func BinaryBodyFrom(file string) string { return In(i18n.Locale()).BinaryBodyFro
 // in the language of msgs.
 func (msgs Messages) BinaryBodyFrom(file string) string {
 	return Catalog.Format(msgs.locale, "binaryBodyFrom", map[string]any{"file": file})
+}
+
+// BinaryBodySummary says "Binary · {bytes, number, ::group-off} bytes · {contentType}"
+// in the language the app shows.
+func BinaryBodySummary(bytes int, contentType string) string {
+	return In(i18n.Locale()).BinaryBodySummary(bytes, contentType)
+}
+
+// BinaryBodySummary says "Binary · {bytes, number, ::group-off} bytes · {contentType}"
+// in the language of msgs.
+func (msgs Messages) BinaryBodySummary(bytes int, contentType string) string {
+	return Catalog.Format(msgs.locale, "binaryBodySummary", map[string]any{"bytes": bytes, "contentType": contentType})
+}
+
+// BinaryBodyUnknownContentType says "unknown content type"
+// in the language the app shows.
+func BinaryBodyUnknownContentType() string { return In(i18n.Locale()).BinaryBodyUnknownContentType() }
+
+// BinaryBodyUnknownContentType says "unknown content type"
+// in the language of msgs.
+func (msgs Messages) BinaryBodyUnknownContentType() string {
+	return Catalog.Format(msgs.locale, "binaryBodyUnknownContentType", nil)
 }
 
 // BinaryContentEditOutside says "Binary content; edit it outside vscroxy."

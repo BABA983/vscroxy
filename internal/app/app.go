@@ -413,6 +413,8 @@ type app struct {
 	bodyNotice     [2]string
 	jsonScroll     [2]ui.ListState
 	hexScroll      [2]ui.ListState
+	base64Scroll   [2]ui.ListState
+	bodyB64        [2]base64BodyCache
 	// The wire text and its reader are built once per exchange, not per frame.
 	rawText   [2]string
 	rawEditor [2]*editor.State
@@ -1824,6 +1826,7 @@ func (a *app) drain() {
 			resBody:     f.ResponseBody,
 			resFile:     f.ResponseBodyFile,
 			resSize:     f.ResponseBodySize,
+			resBinary:   f.ResponseBodyBinary,
 			resError:    f.ResponseBodyError,
 			reqHeader:   f.RequestHeader,
 			respHeader:  f.ResponseHeader,
@@ -2148,6 +2151,8 @@ func (a *app) syncDetail() {
 	a.bodyMode, a.bodyQuery = [2]int{}, [2]string{}
 	a.headerScroll, a.bodyText = [2]ui.ScrollState{}, [2]*editor.State{}
 	a.jsonScroll, a.hexScroll = [2]ui.ListState{}, [2]ui.ListState{}
+	a.base64Scroll = [2]ui.ListState{}
+	a.bodyB64 = [2]base64BodyCache{}
 	for side := range a.jsonReader {
 		if a.jsonReader[side].cancel != nil {
 			a.jsonReader[side].cancel()

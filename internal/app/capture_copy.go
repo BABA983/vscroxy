@@ -354,7 +354,7 @@ func (a *app) copyCaptureBody(c *ui.Context, f flow, response bool) {
 		}
 		return
 	}
-	if !utf8.ValidString(body) || strings.ContainsRune(body, 0) {
+	if !utf8.ValidString(body) || strings.ContainsRune(body, 0) || response && f.resBinary {
 		a.warn(locales.BinaryBytesCannotBeCopied())
 		return
 	}

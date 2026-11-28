@@ -3,6 +3,7 @@ package app
 import (
 	"cmp"
 	"context"
+	"encoding/base64"
 	"encoding/json/jsontext"
 	"errors"
 	"fmt"
@@ -14,6 +15,7 @@ import (
 	"time"
 	"unicode/utf8"
 
+	"github.com/baba983/vscroxy/internal/capture"
 	"github.com/baba983/vscroxy/internal/inspect"
 	"github.com/baba983/vscroxy/internal/jsonc"
 	"github.com/baba983/vscroxy/internal/uikit"
@@ -549,6 +551,17 @@ func hexRows(body, query string) []int {
 	return all
 }
 
+// The fixed choices at the start of bodyModes. Protobuf and the structured
+// formats follow them, so their indexes are looked up by name.
+const (
+	bodyModeAuto = iota
+	bodyModePretty
+	bodyModeJSON
+	bodyModeHex
+	bodyModeBase64
+	bodyModePreview
+)
+
 // bodyModes lists how this side's bytes can be read, and caches whether they
 // look like protobuf. The cache is per side, so two visible panes do not
 // rebuild each other's decision every frame.
@@ -568,7 +581,7 @@ func (a *app) bodyModes(f flow, side int) []string {
 			a.protoOK[side] = err == nil
 		}
 	}
-	modes := []string{locales.Auto(), locales.Pretty(), "JSON", locales.Hex(), locales.Preview()}
+	modes := []string{locales.Auto(), locales.Pretty(), "JSON", locales.Hex(), locales.Base64(), locales.Preview()}
 	if a.protoOK[side] {
 		modes = append(modes, "Protobuf")
 	}
@@ -643,7 +656,8 @@ func (a *app) protobufOwner(f flow) int {
 // reading its bytes as protobuf.
 func (a *app) capturedShowsProtobuf(f flow, side int) bool {
 	modes := a.bodyModes(f, side)
-	if len(modes) <= 5 || modes[5] != "Protobuf" {
+	protobuf := slices.Index(modes, "Protobuf")
+	if protobuf < 0 {
 		return false
 	}
 	mode := a.bodyMode[side]
@@ -654,7 +668,19 @@ func (a *app) capturedShowsProtobuf(f flow, side int) bool {
 		}
 		mode = a.autoBodyMode(f, side, body)
 	}
-	return mode == 5
+	return mode == protobuf
+}
+
+// currentShowsProtobuf reports whether the inspected response has Protobuf
+// chosen explicitly, for layouts that give that reader more room. Auto mode
+// keeps the request table's usual share.
+func (a *app) currentShowsProtobuf() bool {
+	f, ok := a.current()
+	if !ok {
+		return false
+	}
+	protobuf := slices.Index(a.bodyModes(f, 0), "Protobuf")
+	return protobuf >= 0 && a.bodyMode[0] == protobuf
 }
 
 // draftShowsProtobuf reports whether the editable request is reading its
@@ -713,21 +739,25 @@ func (a *app) protobufReadElsewhere(c *ui.Context, side int) bool {
 func (a *app) autoBodyMode(f flow, side int, body string) int {
 	ct := f.contentType(side == 0)
 	switch {
+	case f.encodedBody(side):
+		return bodyModeHex
 	case grpcContentType(ct) || strings.Contains(ct, "protobuf"):
-		return 5
+		return slices.Index(a.bodyModes(f, side), "Protobuf")
 	case strings.Contains(ct, "event-stream"):
 		if i := slices.Index(a.bodyModes(f, side), "Merged stream"); i >= 0 {
 			return i
 		}
-		return 1
-	case strings.HasPrefix(ct, "image/"), strings.Contains(ct, "html"):
-		return 4
+		return bodyModePretty
+	case strings.HasPrefix(ct, "image/") && !f.encodedBody(side):
+		return bodyModePreview
 	case inspect.BodyFormat(f.bodyContentType(side == 0)) != "":
 		return slices.Index(a.bodyModes(f, side), inspect.BodyFormat(f.bodyContentType(side == 0)))
-	case inspect.BinaryContentType(ct), !utf8.ValidString(body), strings.ContainsRune(body, 0):
-		return 3
+	case f.bodyBinary(side, body):
+		return bodyModeHex
+	case strings.Contains(ct, "html"):
+		return bodyModePreview
 	default:
-		return 1
+		return bodyModePretty
 	}
 }
 
@@ -773,9 +803,10 @@ func (a *app) bodySideView(c *ui.Context, f flow, side int) {
 		body = a.reqBody
 	}
 	// shown is a read-only display form. The captured bytes still flow to
-	// copy, save, replay and the hex view.
+	// copy, save, replay and the hex view. Bytes whose Content-Encoding could
+	// not be undone are not text: never guess a charset for them.
 	shown := body
-	if !utf8.ValidString(body) || strings.ContainsRune(body, 0) {
+	if !f.encodedBody(side) && (!utf8.ValidString(body) || strings.ContainsRune(body, 0)) {
 		if text, ok := a.displayText(f, side, body); ok {
 			shown = text
 		}
@@ -788,8 +819,23 @@ func (a *app) bodySideView(c *ui.Context, f flow, side int) {
 	if mode == 0 {
 		mode = a.autoBodyMode(f, side, shown)
 		if mode >= len(modes) {
-			mode = 1
+			mode = bodyModePretty
 		}
+	}
+	binary := f.bodyBinary(side, shown)
+	structuredMode := -1
+	if format := inspect.BodyFormat(f.bodyContentType(side == 0)); format != "" {
+		structuredMode = slices.Index(modes, format)
+	}
+	protobufMode := slices.Index(modes, "Protobuf")
+	encoded := f.encodedBody(side)
+	binarySafe := mode == bodyModeHex || mode == bodyModeBase64 ||
+		!encoded && (mode == bodyModePreview || mode == protobufMode || mode == structuredMode)
+	if binary && !binarySafe {
+		// A binary body has no JSON, pretty or rich-text form. Hex and
+		// Base64 show its bytes, and a dedicated inspector that reads its own
+		// format, such as MessagePack or protobuf, is still offered.
+		mode = bodyModeHex
 	}
 	key := fmt.Sprintf("%d:%d", f.id, side)
 	if key != a.protoFor[side] {
@@ -799,6 +845,9 @@ func (a *app) bodySideView(c *ui.Context, f flow, side int) {
 	if notice := strings.TrimSpace(a.bodyNotice[side]); notice != "" {
 		uikit.Tip(c, uikit.Caption(c, notice).TextColor(t.Warning).Background(t.Warning.Alpha(0.12)).
 			Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceL)).FillWidth(), notice)
+	}
+	if binary && (mode == bodyModeHex || mode == bodyModeBase64 || mode == bodyModePreview) {
+		a.binaryBodyLine(c, f, side, body)
 	}
 	if modes[mode] == inspect.BodyFormat(f.bodyContentType(side == 0)) {
 		a.structured[side].view(c, a, capturedInspectionBody(f, side), f.bodyContentType(side == 0), !a.bodyNoWrap[side])
@@ -812,7 +861,7 @@ func (a *app) bodySideView(c *ui.Context, f flow, side int) {
 		a.protobufReader(c, f, side)
 		return
 	}
-	if shown != body && mode != 3 {
+	if shown != body && mode != bodyModeHex && mode != bodyModeBase64 {
 		a.encodingLabel(c, side)
 	}
 	if body == "" {
@@ -825,16 +874,16 @@ func (a *app) bodySideView(c *ui.Context, f flow, side int) {
 		uikit.Hint(c, message).Padding(t.Space(uikit.SpaceXL))
 		return
 	}
-	if mode == 2 || mode == 3 {
+	if mode == bodyModeJSON || mode == bodyModeHex {
 		placeholder := locales.FilterJSONPaths()
-		if mode == 3 {
+		if mode == bodyModeHex {
 			placeholder = locales.FilterHexRows()
 		}
 		uikit.Tip(c, uikit.Input(c, &a.bodyQuery[side]).Label(locales.SearchBody()).Placeholder(placeholder), placeholder).
 			Height(uikit.HeightRow).Radius(uikit.RadiusControl).Margin(0, t.Space(uikit.SpaceL), t.Space(uikit.SpaceM)).FillWidth()
 	}
 	switch mode {
-	case 2:
+	case bodyModeJSON:
 		reader := a.jsonReaderFor(c, side, key, shown, f.contentType(side == 0))
 		if !reader.ready {
 			a.prettyBody(c, &a.jsonCrumbs[side], key, shown, side, reader)
@@ -846,9 +895,11 @@ func (a *app) bodySideView(c *ui.Context, f flow, side int) {
 			return
 		}
 		a.jsonBody(c, side)
-	case 3:
+	case bodyModeHex:
 		a.hexBody(c, body, side)
-	case 4:
+	case bodyModeBase64:
+		a.base64Body(c, side, body)
+	case bodyModePreview:
 		a.previewBody(c, f, shown, side)
 	default:
 		switch modes[mode] {
@@ -878,17 +929,16 @@ func (a *app) previewBody(c *ui.Context, f flow, body string, side int) {
 	default:
 		uikit.Hint(c, locales.NoPreviewFor(cmp.Or(ct, "this body"))).Padding(t.Space(uikit.SpaceXL))
 		if uikit.SecondaryButton(c, locales.ShowAsText()).Margin(0, t.Space(uikit.SpaceL)).Clicked() {
-			a.bodyMode[side] = 1
+			a.bodyMode[side] = bodyModePretty
 		}
 		if uikit.SecondaryButton(c, locales.ShowAsHex()).Margin(0, t.Space(uikit.SpaceL)).Clicked() {
-			a.bodyMode[side] = 3
+			a.bodyMode[side] = bodyModeHex
 		}
 	}
 }
 
 // imagePreview decodes the body once and shows it, scaled to the pane.
 func (a *app) imagePreview(c *ui.Context, key, body string, side int) {
-	t := c.Theme()
 	if a.imageFor[side] != key {
 		a.imageFor[side], a.imageErr[side], a.imageBmp[side] = key, "", nil
 		bmp, err := decodePreviewImage([]byte(body))
@@ -903,24 +953,36 @@ func (a *app) imagePreview(c *ui.Context, key, body string, side int) {
 			a.imageBmp[side] = bmp
 		}
 	}
-	if a.imageErr[side] != "" {
-		uikit.Hint(c, a.imageErr[side]).Padding(t.Space(uikit.SpaceXL))
-		if uikit.SecondaryButton(c, locales.ShowAsText()).Margin(0, t.Space(uikit.SpaceL)).Clicked() {
-			a.bodyMode[side] = 1
+	a.imagePreviewView(c, a.imageBmp[side], a.imageErr[side],
+		func() { a.bodyMode[side] = bodyModePretty },
+		func() { a.bodyMode[side] = bodyModeHex })
+}
+
+// imagePreviewView draws a decoded image at its natural size, centred, and
+// only as small as the pane needs; a body that did not decode says why and
+// offers the text and hex views.
+func (a *app) imagePreviewView(c *ui.Context, bmp *ui.Bitmap, problem string, onText, onHex func()) {
+	t := c.Theme()
+	if problem != "" {
+		uikit.Hint(c, problem).Padding(t.Space(uikit.SpaceXL))
+		if uikit.SecondaryButton(c, locales.ShowAsText()).Margin(0, t.Space(uikit.SpaceL)).Clicked() && onText != nil {
+			onText()
 		}
-		if uikit.SecondaryButton(c, locales.ShowAsHex()).Margin(0, t.Space(uikit.SpaceL)).Clicked() {
-			a.bodyMode[side] = 3
+		if uikit.SecondaryButton(c, locales.ShowAsHex()).Margin(0, t.Space(uikit.SpaceL)).Clicked() && onHex != nil {
+			onHex()
 		}
 		return
 	}
-	if a.imageBmp[side] == nil {
+	if bmp == nil {
 		return
 	}
-	w, h := a.imageBmp[side].Size()
-	ui.Scroll(c).Grow(1).MinHeight(0).Children(func() {
-		ui.Column(c).Padding(t.Space(uikit.SpaceXL)).Gap(t.Space(uikit.SpaceM)).Children(func() {
+	w, h := bmp.Size()
+	ui.Scroll(c).Grow(1).MinHeight(0).FillWidth().Children(func() {
+		ui.Column(c).MinHeightPercent(100).FillWidth().Justify(ui.Center).AlignItems(ui.Center).
+			Padding(t.Space(uikit.SpaceXL)).Gap(t.Space(uikit.SpaceM)).Children(func() {
 			uikit.Meta(c, fmt.Sprintf("%d × %d px", w, h)).FontFeatures("tnum")
-			ui.Image(c, a.imageBmp[side]).MaxWidthPercent(100)
+			// Natural size, scaled down only as far as the pane needs.
+			ui.Image(c, bmp).MaxWidthPercent(100).MaxHeightPercent(100).AspectRatio(float32(w) / float32(h))
 		})
 	})
 }
@@ -1208,5 +1270,78 @@ func (a *app) hexBody(c *ui.Context, body string, side int) {
 	ui.List(c, &a.hexScroll[side], len(rows), func(i int) {
 		uikit.DataMeta(c, hexLine(body, rows[i])).TextColor(t.Text).
 			Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceL)).SingleLine()
+	}).Grow(1)
+}
+
+// binaryBodyLine says what a binary body is before its hex view or image
+// preview: its size, its content type, and, for an undecoded response, the
+// encoding that was not undone. It also saves the exact bytes, which is what
+// the viewer is showing.
+func (a *app) binaryBodyLine(c *ui.Context, f flow, side int, body string) {
+	t := c.Theme()
+	size, contentType := len(body), f.bodyContentType(side == 0)
+	if side == 0 {
+		size = max(f.resSize, size)
+	} else {
+		size = max(f.reqSize, size)
+	}
+	ui.Row(c).AlignItems(ui.Center).Gap(t.Space(uikit.SpaceM)).
+		Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceL), t.Space(uikit.SpaceS)).Children(func() {
+		uikit.Meta(c, locales.BinaryBodySummary(size, cmp.Or(contentType, locales.BinaryBodyUnknownContentType()))).
+			TextColor(t.TextMuted).SingleLine().Shrink(1)
+		ui.Spacer(c)
+		if side == 0 && uikit.CompactButton(c, locales.SaveBody()).Clicked() {
+			a.saveResponseBody(capture.Flow{Status: f.status, ResponseBody: f.resBody,
+				ResponseBodyFile: f.resFile, ResponseBodySize: f.resSize, ResponseBodyError: f.resError})
+		}
+	})
+	if side == 0 && f.resBinary {
+		if encoding := f.respHeader.Get("Content-Encoding"); encoding != "" {
+			uikit.Hint(c, locales.BinaryBodyEncodingUndecoded(encoding)).
+				Padding(0, t.Space(uikit.SpaceL), t.Space(uikit.SpaceS))
+		}
+	}
+}
+
+// base64BodyCache keeps one body's Base64 text, which costs more to encode than
+// a frame costs to compare.
+type base64BodyCache struct {
+	body, text string
+}
+
+const base64LineWidth = 76
+
+// base64Text encodes body once and reuses it while the bytes are unchanged.
+func base64Text(c *base64BodyCache, body string) string {
+	if c.body != body {
+		c.body, c.text = body, base64.StdEncoding.EncodeToString([]byte(body))
+	}
+	return c.text
+}
+
+// base64Rows is how many fixed lines the encoded text takes.
+func base64Rows(text string) int { return (len(text) + base64LineWidth - 1) / base64LineWidth }
+
+// base64Line is row i of Base64 text wrapped at 76 columns, like a MIME body.
+func base64Line(text string, i int) string {
+	start := i * base64LineWidth
+	if start >= len(text) {
+		return ""
+	}
+	return text[start:min(start+base64LineWidth, len(text))]
+}
+
+// base64Body shows the exact bytes as Base64, wrapped into rows a list builds
+// only in view. It is available for text and binary bodies alike.
+func (a *app) base64Body(c *ui.Context, side int, body string) {
+	text := base64Text(&a.bodyB64[side], body)
+	rows := base64Rows(text)
+	if rows == 0 {
+		uikit.Hint(c, locales.EmptyBody()).Padding(c.Theme().Space(uikit.SpaceL))
+		return
+	}
+	ui.List(c, &a.base64Scroll[side], rows, func(i int) {
+		uikit.DataMeta(c, base64Line(text, i)).TextColor(c.Theme().Text).
+			Padding(c.Theme().Space(uikit.SpaceXS), c.Theme().Space(uikit.SpaceL)).SingleLine()
 	}).Grow(1)
 }

@@ -238,6 +238,7 @@ func (r experimentRecord) compared(ignore string) flow {
 		f.method, f.url, f.path, f.status, f.millis = reply.Method, reply.URL, reply.URL, reply.Status, reply.Millis
 		f.reqSize, f.reqError, f.reqHeaders = reply.RequestBodySize, reply.RequestBodyError, request.HeaderBlock(reply.RequestHeader)
 		f.resSize, f.resError, f.resHeaders = reply.ResponseBodySize, reply.ResponseBodyError, request.HeaderBlock(reply.ResponseHeader)
+		f.resBinary = reply.ResponseBodyBinary
 	} else {
 		f.reqSize, f.resSize = len(f.reqBody), len(f.resBody)
 	}
