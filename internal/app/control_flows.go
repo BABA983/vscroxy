@@ -235,14 +235,15 @@ func controlFlowText(f flow, maxBytes int) map[string]any {
 		size             int
 		problem          string
 		contentType      string
+		binary           bool
 	}{
-		{"request", f.reqBody, f.reqFile, f.reqSize, f.reqError, f.bodyContentType(false)},
-		{"response", f.resBody, f.resFile, f.resSize, f.resError, f.bodyContentType(true)},
+		{"request", f.reqBody, f.reqFile, f.reqSize, f.reqError, f.bodyContentType(false), false},
+		{"response", f.resBody, f.resFile, f.resSize, f.resError, f.bodyContentType(true), f.resBinary},
 	} {
 		data, total, truncated, incomplete := controlFlowBody(side.head, side.file, side.size, side.problem, maxBytes)
 		encoding := "base64"
 		body := base64.StdEncoding.EncodeToString(data)
-		if flowTextContentType(side.contentType) {
+		if !side.binary && flowTextContentType(side.contentType) {
 			if text, ok := flowTextBytes(data); ok {
 				encoding, body = "text", string(text)
 				if truncated {

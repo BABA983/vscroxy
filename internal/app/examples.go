@@ -39,7 +39,7 @@ func newExample(sent savedRequest, res *capture.Flow, names []request.Example) (
 	if len(body) > request.MaxExampleBody {
 		return request.Example{}, fmt.Errorf("examples keep bodies up to %s", humanBytes(request.MaxExampleBody))
 	}
-	if !utf8.ValidString(body) {
+	if !utf8.ValidString(body) || res.ResponseBodyBinary {
 		return request.Example{}, fmt.Errorf("examples keep text bodies; this one is binary")
 	}
 	// Capture keeps the decoded body under the wire headers.

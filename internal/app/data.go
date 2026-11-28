@@ -13,6 +13,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/baba983/vscroxy/internal/capture"
+	"github.com/baba983/vscroxy/internal/inspect"
 	"github.com/baba983/vscroxy/internal/request"
 )
 
@@ -43,6 +44,7 @@ type flow struct {
 	resBody     string
 	resFile     string
 	resSize     int
+	resBinary   bool // the body is still encoded; show it as binary
 	resError    string
 	reqHeader   http.Header
 	respHeader  http.Header
@@ -294,6 +296,24 @@ func (f flow) bodyPreview(response bool) (body, notice string) {
 func (f flow) contentType(response bool) string {
 	ct, _, _ := strings.Cut(f.bodyContentType(response), ";")
 	return strings.ToLower(strings.TrimSpace(ct))
+}
+
+// encodedBody reports whether a response's bytes are still encoded because
+// their Content-Encoding could not be undone. Those bytes are shown as binary,
+// never decoded as a legacy charset: they are not text at all.
+func (f flow) encodedBody(side int) bool { return side == 0 && f.resBinary }
+
+// bodyBinary reports whether one side's bytes are not text the viewer may
+// format as JSON, pretty or rich text: a binary content type, bytes that are
+// not valid UTF-8, NULs, or a response whose encoding stayed undecoded.
+func (f flow) bodyBinary(side int, body string) bool {
+	if f.encodedBody(side) {
+		return true
+	}
+	if inspect.BinaryContentType(f.bodyContentType(side == 0)) {
+		return true
+	}
+	return !utf8.ValidString(body) || strings.ContainsRune(body, 0)
 }
 
 // bodyContentType retains parameters such as a multipart boundary or charset.

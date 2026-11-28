@@ -222,10 +222,19 @@
       }
     }
   },
+  "base64": "Base64",
   "batchLimitExceeded": "This would send {count, number, ::group-off} requests; the batch limit is {limit, number, ::group-off}. Lower the repeat count or select fewer requests.",
   "bearerTokenHidden": "Bearer token (hidden)",
   "bidirectionalStream": "Bidirectional stream",
   "binaryBody": "Binary body",
+  "@binaryBodyEncodingUndecoded": {
+    "placeholders": {
+      "encoding": {
+        "type": "String"
+      }
+    }
+  },
+  "binaryBodyEncodingUndecoded": "The {encoding} body could not be decoded; showing the wire bytes.",
   "binaryBodyFile": "Binary body file",
   "@binaryBodyFrom": {
     "placeholders": {
@@ -235,6 +244,18 @@
     }
   },
   "binaryBodyFrom": "Binary body from {file}",
+  "@binaryBodySummary": {
+    "placeholders": {
+      "bytes": {
+        "type": "int"
+      },
+      "contentType": {
+        "type": "String"
+      }
+    }
+  },
+  "binaryBodySummary": "Binary · {bytes, number, ::group-off} bytes · {contentType}",
+  "binaryBodyUnknownContentType": "unknown content type",
   "binaryContentEditOutside": "Binary content; edit it outside vscroxy.",
   "@blockData": {
     "placeholders": {

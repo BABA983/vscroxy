@@ -1,6 +1,7 @@
 package app
 
 import (
+	"encoding/base64"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -8,7 +9,9 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/baba983/vscroxy/internal/capture"
 	"github.com/baba983/vscroxy/internal/uikit"
+	"github.com/baba983/vscroxy/locales"
 	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/editor"
 )
@@ -181,6 +184,119 @@ func TestBodyPreviewLimitAndWarnings(t *testing.T) {
 	body, notice := f.bodyPreview(true)
 	if body != `{"ok":true}` || !strings.Contains(notice, "transfer stopped") || f.body(true) != body+notice {
 		t.Fatal("capture warning was lost or mixed into the payload")
+	}
+}
+
+func TestBinaryBodyChoosesHex(t *testing.T) {
+	a := workspaceApp()
+	png := string([]byte{0x89, 'P', 'N', 'G', '\r', '\n', 0x1a, '\n', 0x00, 0xff})
+	cases := []struct {
+		name string
+		f    flow
+		body string
+		want int
+	}{
+		{"octet stream", flow{respHeader: http.Header{"Content-Type": {"application/octet-stream"}}}, "\x00\x01", 3},
+		{"invalid utf-8", flow{respHeader: http.Header{"Content-Type": {"text/plain"}}}, string([]byte{0xff, 0xfe}), 3},
+		{"NUL", flow{respHeader: http.Header{"Content-Type": {"text/plain"}}}, "a\x00b", 3},
+		{"undecoded response", flow{resBinary: true, respHeader: http.Header{"Content-Type": {"application/json"}}}, `{"looks":"like text"}`, 3},
+		{"JSON text", flow{respHeader: http.Header{"Content-Type": {"application/json"}}}, `{"ok":true}`, 1},
+		{"image preview", flow{respHeader: http.Header{"Content-Type": {"image/png"}}}, png, bodyModePreview},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			a.bodyModes(tc.f, 0)
+			if got := a.autoBodyMode(tc.f, 0, tc.body); got != tc.want {
+				t.Fatalf("auto mode = %d, want %d", got, tc.want)
+			}
+		})
+	}
+}
+
+// TestUndecodedResponseShowsHexNotJSON is the viewer's half of the fix: a
+// response whose encoding could not be undone is shown as binary even when its
+// bytes happen to be valid UTF-8 and JSON was the chosen format.
+func TestUndecodedResponseShowsHexNotJSON(t *testing.T) {
+	a := workspaceApp()
+	body := `{"looks":"like text"}`
+	a.flows[0].resBody = body
+	a.flows[0].resSize = len(body)
+	a.flows[0].resBinary = true
+	a.flows[0].respHeader = http.Header{
+		"Content-Type":     {"application/json"},
+		"Content-Encoding": {"br"},
+	}
+	a.detailFor = -1
+	a.applyFilter()
+	a.syncDetail()
+	openResponseBody(a)
+	a.bodyModes(a.flows[0], 0)
+	a.bodyMode[0] = 2 // JSON, which must not run on binary bytes
+	tt := ui.NewTester(a.view, 960, 700)
+	tt.Frame()
+	if !tt.HasText("00000000") {
+		t.Fatalf("the body is not a hex dump: %v", tt.Texts())
+	}
+	if want := locales.BinaryBodySummary(len(body), "application/json"); !tt.HasText(want) {
+		t.Fatalf("missing binary summary %q: %v", want, tt.Texts())
+	}
+	if !tt.HasText(locales.BinaryBodyEncodingUndecoded("br")) {
+		t.Fatalf("missing the undecoded encoding: %v", tt.Texts())
+	}
+}
+
+// TestUndecodedEditorResponseShowsHex covers the request editor's response
+// pane, the one in the bug report: an undecodable body is a hex dump with its
+// binary summary even when Pretty was the chosen format.
+func TestUndecodedEditorResponseShowsHex(t *testing.T) {
+	a := snapshotApp()
+	a.addDocument(savedRequest{Method: "GET", URL: "https://api.example.com/data"}, "")
+	d := a.requestDocument
+	body := `{"looks":"like text"}`
+	d.response = &capture.Flow{Status: 200, Bytes: 19,
+		ResponseHeader:     http.Header{"Content-Type": {"application/json"}, "Content-Encoding": {"br"}},
+		ResponseBody:       body,
+		ResponseBodySize:   len(body),
+		ResponseBodyBinary: true,
+	}
+	d.sendOutcome = "Response received"
+	d.responseArrived()
+	d.responseView = 4 // Pretty
+	tt := ui.NewTester(a.view, 1100, 800)
+	tt.Frame()
+	if !tt.HasText("00000000") {
+		t.Fatalf("the editor response is not a hex dump: %v", tt.Texts())
+	}
+	if want := locales.BinaryBodySummary(len(body), "application/json"); !tt.HasText(want) {
+		t.Fatalf("missing binary summary %q: %v", want, tt.Texts())
+	}
+	if !tt.HasText(locales.BinaryBodyEncodingUndecoded("br")) {
+		t.Fatalf("missing the undecoded encoding: %v", tt.Texts())
+	}
+}
+
+// TestForcedBase64ViewShowsExactBytes covers the format offered for every
+// body: Base64 is the exact captured bytes, even when they are binary.
+func TestForcedBase64ViewShowsExactBytes(t *testing.T) {
+	a := workspaceApp()
+	body := "hello\x00world\xff"
+	a.flows[0].resBody = body
+	a.flows[0].resSize = len(body)
+	a.flows[0].respHeader = http.Header{"Content-Type": {"application/octet-stream"}}
+	a.detailFor = -1
+	a.applyFilter()
+	a.syncDetail()
+	openResponseBody(a)
+	a.bodyModes(a.flows[0], 0)
+	a.bodyMode[0] = bodyModeBase64
+	tt := ui.NewTester(a.view, 960, 700)
+	tt.Frame()
+	want := base64.StdEncoding.EncodeToString([]byte(body))
+	if !tt.HasText(want) {
+		t.Fatalf("Base64 view is missing %q: %v", want, tt.Texts())
+	}
+	if want := locales.BinaryBodySummary(len(body), "application/octet-stream"); !tt.HasText(want) {
+		t.Fatalf("missing binary summary %q: %v", want, tt.Texts())
 	}
 }
 

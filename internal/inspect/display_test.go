@@ -25,6 +25,36 @@ func encoded(t *testing.T, enc encoding.Encoding, text string) []byte {
 	return b
 }
 
+// TestBinaryContentType pins the viewer's single binary classification: the
+// media types whose bytes are never text, while ordinary text, JSON and an
+// unlabelled body stay eligible for text and format views.
+func TestBinaryContentType(t *testing.T) {
+	for _, tc := range []struct {
+		contentType string
+		want        bool
+	}{
+		{"image/png", true},
+		{"image/svg+xml", true},
+		{"application/octet-stream", true},
+		{"application/x-protobuf", true},
+		{"application/grpc+proto", true},
+		{"application/protobuf; proto=Shop", true},
+		{"application/pdf", true},
+		{"application/msgpack", true},
+		{"application/zip", true},
+		{"application/json", false},
+		{"application/json; charset=utf-8", false},
+		{"text/plain", false},
+		{"text/html", false},
+		{"application/xml", false},
+		{"", false},
+	} {
+		if got := BinaryContentType(tc.contentType); got != tc.want {
+			t.Errorf("BinaryContentType(%q) = %v, want %v", tc.contentType, got, tc.want)
+		}
+	}
+}
+
 func TestDisplayText(t *testing.T) {
 	const chinese = "中文测试：你好，世界！"
 	shiftJIS := "こんにちは、世界"

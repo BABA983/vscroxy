@@ -276,7 +276,7 @@ func (a *app) capturedDocument(c *ui.Context, t *ui.Theme, f flow, d *requestDoc
 		a.responsePane(c, f)
 	}
 	percent, reset := &a.inspect.percent, float32(splitShare)
-	if a.bodyMode[0] == 5 && a.inspect.tab[0] != composeTabBody {
+	if a.currentShowsProtobuf() && a.inspect.tab[0] != composeTabBody {
 		// The request's headers need one table, not half the inspector; the
 		// decoded protobuf message needs the room.
 		if a.inspect.protobufPercent == 0 {

@@ -13,7 +13,6 @@ import (
 	"unicode/utf8"
 
 	"github.com/baba983/vscroxy/internal/capture"
-	"github.com/baba983/vscroxy/internal/inspect"
 	"github.com/baba983/vscroxy/internal/request"
 	"github.com/baba983/vscroxy/locales"
 	"github.com/egoist/mygo/ui"
@@ -297,7 +296,7 @@ func (a *app) splitInspector(c *ui.Context, f flow) {
 	request := func() { a.requestPane(c, f) }
 	response := func() { a.responsePane(c, f) }
 	percent, reset := &a.inspect.percent, float32(splitShare)
-	if a.bodyMode[0] == 5 && a.inspect.tab[0] != composeTabBody {
+	if a.currentShowsProtobuf() && a.inspect.tab[0] != composeTabBody {
 		if a.inspect.protobufPercent == 0 {
 			a.inspect.protobufPercent = 25
 		}
@@ -1278,7 +1277,7 @@ func (a *app) capturedResponseBodyTools(c *ui.Context, f flow) {
 	if a.bodyText[0] != nil {
 		tools.find = func() { a.bodyText[0].Run(editor.Find) }
 	}
-	if utf8.ValidString(body) && !strings.ContainsRune(body, 0) {
+	if !f.resBinary && utf8.ValidString(body) && !strings.ContainsRune(body, 0) {
 		tools.copy = func() { a.copyPaneBody(c, 0) }
 	}
 	if f.status != 0 {
@@ -1297,6 +1296,17 @@ func (a *app) responseViewMenu(c *ui.Context, d *requestDocument, compact bool) 
 	shown := formats[min(max(d.responseView, 0), len(formats)-1)]
 	if d.responseView == 0 {
 		shown = cmp.Or(detected, locales.Pretty())
+	}
+	if d.responseAutoPreview() {
+		shown = locales.Preview()
+	}
+	if d.responseBinary() && !d.responseStructured() && !d.responseAutoPreview() && d.responseView != 5 {
+		switch d.responseFormat() {
+		case "Auto", "Raw", "Pretty":
+			if hex := slices.Index(formats, "Hex"); hex >= 0 {
+				shown = formats[hex]
+			}
+		}
 	}
 	current := shown
 	if compact {
@@ -1320,14 +1330,13 @@ func (a *app) editorResponseBodyTools(c *ui.Context, d *requestDocument) {
 	}
 	if d.responseEditor != nil {
 		tools.find = func() { d.responseEditor.Run(editor.Find) }
-	} else if (d.responseView == 0 || d.responseView == 4) &&
-		inspect.BodyFormat(r.ResponseHeader.Get("Content-Type")) != "" && d.structured.job.result != nil {
+	} else if d.responseStructured() && d.structured.job.result != nil {
 		// Auto and the detected format read the body in the structured
 		// viewer, which is also a findable editor.
 		state := d.structured.job.result
 		tools.find = func() { state.Run(editor.Find) }
 	}
-	if utf8.ValidString(r.ResponseBody) && !strings.ContainsRune(r.ResponseBody, 0) {
+	if !d.responseBinary() && utf8.ValidString(r.ResponseBody) && !strings.ContainsRune(r.ResponseBody, 0) {
 		tools.copy = func() {
 			c.Services().WriteClipboard(r.ResponseBody)
 			a.done(locales.CopiedShownBodyReviewCredentials())
@@ -1428,6 +1437,8 @@ func bodyViewIcon(label string) *ui.SVG {
 		return lucide.Eye()
 	case strings.Contains(label, "Hex"):
 		return lucide.Binary()
+	case strings.Contains(label, "Base64"):
+		return lucide.FileDigit()
 	case strings.Contains(label, "Markdown"):
 		return lucide.FileText()
 	case strings.Contains(label, "JavaScript"), label == "CSS", strings.Contains(label, "GraphQL"):
@@ -1479,7 +1490,7 @@ func (a *app) copyPaneBody(c *ui.Context, side int) {
 		a.done(locales.CopiedShownBodyReviewCredentials())
 		return
 	}
-	if !utf8.ValidString(body) || strings.ContainsRune(body, 0) {
+	if f, ok := a.current(); ok && f.bodyBinary(side, body) || !utf8.ValidString(body) || strings.ContainsRune(body, 0) {
 		a.warn(locales.BinaryBytesCannotBeCopied())
 		return
 	}

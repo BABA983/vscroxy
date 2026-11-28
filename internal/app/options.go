@@ -15,7 +15,7 @@ import (
 // walk every value: each must have a message or be a known identifier.
 var (
 	bodyTypes       = []string{"None", "Raw", "URL encoded", "Multipart", "Binary", "GraphQL"}
-	responseFormats = []string{"Auto", "Raw", "Hex", "Pretty"}
+	responseFormats = []string{"Auto", "Raw", "Hex", "Base64", "Pretty", "Preview"}
 	directions      = []string{"All", "In", "Out", "Events"}
 )
 
@@ -57,6 +57,10 @@ func optionLabelFor(msgs locales.Messages, value string) string {
 		return msgs.Binary()
 	case "Auto":
 		return msgs.Auto()
+	case "Hex":
+		return msgs.Hex()
+	case "Base64":
+		return msgs.Base64()
 	case "Pretty":
 		return msgs.Pretty()
 	case "Authorization code (PKCE)":

@@ -4,6 +4,7 @@ import (
 	"cmp"
 	"context"
 	"encoding/json/jsontext"
+	"errors"
 	"fmt"
 	"maps"
 	"net/url"
@@ -13,6 +14,7 @@ import (
 	"strings"
 	"sync"
 	"time"
+	"unicode/utf8"
 	"uuid"
 
 	"github.com/baba983/vscroxy/internal/capture"
@@ -183,8 +185,17 @@ type requestDocument struct {
 	responseView   int
 	responseEditor *editor.State
 	responseList   ui.ListState
-	cookieReveal   bool
-	structured     structuredInspector
+	// responseB64 and responseBase64List keep the Base64 representation and
+	// its scroll while this response is shown; neither is saved.
+	responseB64        base64BodyCache
+	responseBase64List ui.ListState
+	// responseImageBody, responseImageBmp and responseImageErr cache the
+	// preview of an image response; none is saved.
+	responseImageBody string
+	responseImageBmp  *ui.Bitmap
+	responseImageErr  string
+	cookieReveal      bool
+	structured        structuredInspector
 	// sent is exactly what the last send carried, so the screen can say
 	// whether the draft on it is the one that produced the response.
 	sent            savedRequest
@@ -1992,8 +2003,17 @@ func (a *app) responseBody(c *ui.Context, t *ui.Theme, d *requestDocument) {
 		if d.response != nil {
 			body = d.response.ResponseBody
 		}
-		if r := d.response; r != nil && (d.responseView == 0 || d.responseView == 4) && inspect.BodyFormat(r.ResponseHeader.Get("Content-Type")) != "" {
+		if r := d.response; r != nil && d.responseBinary() && !d.responseStructured() && !d.responseAutoPreview() && d.responseView != 2 && d.responseView != 3 && d.responseView != 5 {
+			a.responseHex(c, d, body)
+			return
+		}
+		if d.responseStructured() {
+			r := d.response
 			d.structured.view(c, a, inspectionBody{r.ResponseBody, r.ResponseBodyFile, r.ResponseBodyError, r.ResponseBodySize}, r.ResponseHeader.Get("Content-Type"), !a.bodyNoWrap[0])
+			return
+		}
+		if d.responseView == 0 && d.responseAutoPreview() {
+			a.responsePreview(c, d, body)
 			return
 		}
 		if d.responseEditor != nil {
@@ -2011,6 +2031,10 @@ func (a *app) responseBody(c *ui.Context, t *ui.Theme, d *requestDocument) {
 			})
 		case 2:
 			a.responseHex(c, d, body)
+		case 3:
+			a.responseBase64(c, d, body)
+		case 5:
+			a.responsePreview(c, d, body)
 		default:
 			if d.responseEditor == nil {
 				value := jsontext.Value(body)
@@ -2166,7 +2190,7 @@ func (a *app) responseCompare(c *ui.Context, t *ui.Theme, d *requestDocument) {
 	r := d.response
 	right := flow{method: r.Method, path: r.URL, url: r.URL, status: r.Status, millis: r.Millis,
 		reqBody: r.RequestBody, reqSize: r.RequestBodySize, reqHeaders: request.HeaderBlock(r.RequestHeader),
-		resBody: r.ResponseBody, resSize: r.ResponseBodySize, resHeaders: request.HeaderBlock(r.ResponseHeader)}
+		resBody: r.ResponseBody, resSize: r.ResponseBodySize, resBinary: r.ResponseBodyBinary, resHeaders: request.HeaderBlock(r.ResponseHeader)}
 	if r.RequestBodySize > len(r.RequestBody) {
 		right.reqError = locales.PreviewLimitedTo8Mib2()
 	}
@@ -2186,8 +2210,106 @@ func (a *app) responseCookies(c *ui.Context, t *ui.Theme, d *requestDocument) {
 	cookieView(c, d.response.ResponseHeader, true, &d.cookieReveal, nil)
 }
 
-// responseHex renders a response body as a hex dump.
+// responseFormat names the response body's selected representation.
+func (d *requestDocument) responseFormat() string {
+	formats, _ := responseFormatsOf(d)
+	if d.responseView < 0 || d.responseView >= len(formats) {
+		return formats[0]
+	}
+	return formats[d.responseView]
+}
+
+// responseStructured reports whether the response is read by the structured
+// inspector: Auto with a detected format, or that format chosen explicitly.
+func (d *requestDocument) responseStructured() bool {
+	r := d.response
+	if r == nil {
+		return false
+	}
+	detected := inspect.BodyFormat(r.ResponseHeader.Get("Content-Type"))
+	if detected == "" {
+		return false
+	}
+	return d.responseView == 0 || d.responseFormat() == detected
+}
+
+// responseAutoPreview reports whether Auto shows an image response as its
+// picture: an image content type whose bytes were decoded and are present.
+func (d *requestDocument) responseAutoPreview() bool {
+	r := d.response
+	if r == nil || d.responseView != 0 || r.ResponseBodyBinary || r.ResponseBody == "" {
+		return false
+	}
+	return strings.HasPrefix(strings.ToLower(strings.TrimSpace(r.ResponseHeader.Get("Content-Type"))), "image/")
+}
+
+// responsePreview shows an image response as a picture, or says why this body
+// has no preview and offers the text and hex views.
+func (a *app) responsePreview(c *ui.Context, d *requestDocument, body string) {
+	r := d.response
+	if r == nil {
+		return
+	}
+	if d.responseBinary() {
+		a.responseBinaryHeader(c, d, body)
+	}
+	ct := r.ResponseHeader.Get("Content-Type")
+	if strings.HasPrefix(strings.ToLower(strings.TrimSpace(ct)), "image/") {
+		if d.responseImageBody != body {
+			d.responseImageBody, d.responseImageErr, d.responseImageBmp = body, "", nil
+			bmp, err := decodePreviewImage([]byte(body))
+			if err != nil {
+				var tooLarge imageTooLargeError
+				if errors.As(err, &tooLarge) {
+					d.responseImageErr = locales.ImagePreviewTooLarge(tooLarge.width, tooLarge.height, previewImagePixels>>20)
+				} else {
+					d.responseImageErr = locales.CannotDecodeImage(err.Error())
+				}
+			} else {
+				d.responseImageBmp = bmp
+			}
+		}
+		a.imagePreviewView(c, d.responseImageBmp, d.responseImageErr,
+			func() { d.responseView = responseFormatIndex("Pretty") },
+			func() { d.responseView = responseFormatIndex("Hex") })
+		return
+	}
+	uikit.Hint(c, locales.NoPreviewFor(cmp.Or(ct, "this body"))).Padding(c.Theme().Space(uikit.SpaceXL))
+	if uikit.SecondaryButton(c, locales.ShowAsText()).Margin(0, c.Theme().Space(uikit.SpaceL)).Clicked() {
+		d.responseView = responseFormatIndex("Pretty")
+	}
+	if uikit.SecondaryButton(c, locales.ShowAsHex()).Margin(0, c.Theme().Space(uikit.SpaceL)).Clicked() {
+		d.responseView = responseFormatIndex("Hex")
+	}
+}
+
+// responseFormatIndex is a response format's place in the menu, for the views
+// that switch to it.
+func responseFormatIndex(name string) int {
+	if at := slices.Index(responseFormats, name); at >= 0 {
+		return at
+	}
+	return 0
+}
+
+// responseBinary reports whether the last response's bytes are not text the
+// viewer may format: a binary content type, bytes that are not valid UTF-8,
+// NULs, or a response whose Content-Encoding could not be undone.
+func (d *requestDocument) responseBinary() bool {
+	r := d.response
+	if r == nil {
+		return false
+	}
+	return r.ResponseBodyBinary || inspect.BinaryContentType(r.ResponseHeader.Get("Content-Type")) ||
+		!utf8.ValidString(r.ResponseBody) || strings.ContainsRune(r.ResponseBody, 0)
+}
+
+// responseHex fills the response body with a hex dump, with the binary summary
+// above it so the reader knows what the bytes are and can save them.
 func (a *app) responseHex(c *ui.Context, d *requestDocument, body string) {
+	if r := d.response; r != nil && d.responseBinary() {
+		a.responseBinaryHeader(c, d, body)
+	}
 	rows := hexRows(body, "")
 	if len(rows) == 0 {
 		uikit.Hint(c, locales.EmptyBody()).Padding(c.Theme().Space(uikit.SpaceL))
@@ -2196,6 +2318,51 @@ func (a *app) responseHex(c *ui.Context, d *requestDocument, body string) {
 	ui.List(c, &d.responseList, len(rows), func(i int) {
 		uikit.DataMeta(c, hexLine(body, rows[i])).TextColor(c.Theme().Text).Padding(c.Theme().Space(uikit.SpaceXS), c.Theme().Space(uikit.SpaceL)).SingleLine()
 	}).Grow(1)
+}
+
+// responseBase64 fills the response body with its exact bytes as Base64,
+// available for text and binary bodies alike.
+func (a *app) responseBase64(c *ui.Context, d *requestDocument, body string) {
+	if r := d.response; r != nil && d.responseBinary() {
+		a.responseBinaryHeader(c, d, body)
+	}
+	text := base64Text(&d.responseB64, body)
+	rows := base64Rows(text)
+	if rows == 0 {
+		uikit.Hint(c, locales.EmptyBody()).Padding(c.Theme().Space(uikit.SpaceL))
+		return
+	}
+	ui.List(c, &d.responseBase64List, rows, func(i int) {
+		uikit.DataMeta(c, base64Line(text, i)).TextColor(c.Theme().Text).
+			Padding(c.Theme().Space(uikit.SpaceXS), c.Theme().Space(uikit.SpaceL)).SingleLine()
+	}).Grow(1)
+}
+
+// responseBinaryHeader names a binary response: its size and content type, the
+// encoding that was not undone when that is why, and the exact bytes' save
+// action.
+func (a *app) responseBinaryHeader(c *ui.Context, d *requestDocument, body string) {
+	r := d.response
+	if r == nil {
+		return
+	}
+	t := c.Theme()
+	size := max(r.ResponseBodySize, len(body))
+	contentType := cmp.Or(r.ResponseHeader.Get("Content-Type"), locales.BinaryBodyUnknownContentType())
+	ui.Row(c).AlignItems(ui.Center).Gap(t.Space(uikit.SpaceM)).
+		Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceL), t.Space(uikit.SpaceS)).Children(func() {
+		uikit.Meta(c, locales.BinaryBodySummary(size, contentType)).TextColor(t.TextMuted).SingleLine().Shrink(1)
+		ui.Spacer(c)
+		if uikit.CompactButton(c, locales.SaveBody()).Clicked() {
+			a.saveResponseBody(*r)
+		}
+	})
+	if r.ResponseBodyBinary {
+		if encoding := r.ResponseHeader.Get("Content-Encoding"); encoding != "" {
+			uikit.Hint(c, locales.BinaryBodyEncodingUndecoded(encoding)).
+				Padding(0, t.Space(uikit.SpaceL), t.Space(uikit.SpaceS))
+		}
+	}
 }
 
 // Only a run key links this send's final wire hop, never its URL or source ID.
