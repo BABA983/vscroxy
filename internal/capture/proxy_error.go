@@ -37,6 +37,9 @@ type ProxyResponseError struct {
 	// Certificate marks a failed upstream certificate check; Reason then
 	// names only the certificate's cause.
 	Certificate bool
+	// cause is the proxy's own error, when it had one. Unwrap keeps its
+	// identity, so a canceled or timed-out exchange stays recognizable.
+	cause error
 }
 
 func (e *ProxyResponseError) Error() string {
@@ -45,6 +48,9 @@ func (e *ProxyResponseError) Error() string {
 	}
 	return fmt.Sprintf("upstream request for %s failed: %s", e.Host, e.Reason)
 }
+
+// Unwrap is the proxy's error whose reason this type carries.
+func (e *ProxyResponseError) Unwrap() error { return e.cause }
 
 // classifyProxyError reads the typed error the proxy's dial or handshake
 // returned, before it is flattened into a gateway status.
@@ -95,6 +101,11 @@ func (s *Server) noteProxyFailure(f *proxy.Flow, err error) {
 	if err == nil || f == nil || f.Request == nil {
 		return
 	}
+	if contextStopped(err) {
+		// The client stopped this exchange. That is not a reason an upstream
+		// failed, and it must not become another send's cause for this host.
+		return
+	}
 	host := flowRequestHost(f.Request)
 	if host == "" {
 		return
@@ -135,17 +146,58 @@ func proxyResponseErrorFrom(host string, err error) *ProxyResponseError {
 		}
 		certificate = true
 	}
-	return &ProxyResponseError{Host: host, Kind: classifyProxyError(err), Reason: reason, Certificate: certificate}
+	return &ProxyResponseError{Host: host, Kind: classifyProxyError(err), Reason: reason, Certificate: certificate, cause: err}
+}
+
+// contextStopped reports an error that ended on a context, not at the
+// upstream: a caller's cancellation or a deadline.
+func contextStopped(err error) bool {
+	return errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded) || errors.Is(err, os.ErrDeadlineExceeded)
 }
 
 // sendStopped reports a send that ended because its own deadline passed or
 // its caller canceled it, rather than at the upstream.
 func sendStopped(err error) bool {
-	if errors.Is(err, context.DeadlineExceeded) || errors.Is(err, context.Canceled) || errors.Is(err, os.ErrDeadlineExceeded) {
+	if contextStopped(err) {
 		return true
 	}
 	networkErr, ok := errors.AsType[net.Error](err)
 	return ok && networkErr.Timeout()
+}
+
+// sendEnd is err, or the send's own cancellation or deadline once it has
+// ended. A response the proxy generated while the client was stopping says
+// the send stopped, not why an upstream failed.
+func sendEnd(ctx context.Context, err error) error {
+	if stop := ctx.Err(); stop != nil {
+		return stop
+	}
+	return err
+}
+
+// replayFailure is what a send reports for an exchange without a usable
+// response. Its own end wins over a proxy failure recorded while it stopped;
+// otherwise the proxy's typed cause replaces its bare gateway status. A proxy
+// failure that is itself a context cancellation is the send ending, not an
+// upstream result.
+func (s *Server) replayFailure(ctx context.Context, host string, since time.Time, clientErr error) error {
+	if stop := ctx.Err(); stop != nil {
+		return stop
+	}
+	if clientErr != nil && sendStopped(clientErr) {
+		return clientErr
+	}
+	failure, ok := s.proxyFailureSince(host, since)
+	if !ok {
+		return clientErr
+	}
+	if stop := ctx.Err(); stop != nil {
+		return stop
+	}
+	if contextStopped(failure) {
+		return failure
+	}
+	return proxyResponseErrorFrom(host, failure)
 }
 
 // flowRequestHost is the bare hostname a proxy flow targets.
