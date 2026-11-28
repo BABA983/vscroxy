@@ -80,7 +80,12 @@ func popoverFace(c *ui.Context, panel ui.Element) {
 func MenuPanel(c *ui.Context, panel ui.Element) ui.Element {
 	p := Colors(c.Theme())
 	overlayShown(c)
-	e := panel.Border(0, ui.Color{}).Radius(RadiusMenu).Background(p.Background)
+	// The panel itself is the scroll container, so a menu long enough to run
+	// past the window takes the kit's thin overlay thumb rather than the
+	// editor's square 14-point bar. Every drawn menu comes through here,
+	// submenus included, so this is the one place the bar is chosen.
+	e := panel.Border(0, ui.Color{}).Radius(RadiusMenu).Background(p.Background).
+		ScrollbarStyle(OverlayScrollbar(c.Theme()))
 	return ShadowMenu.Apply(e, c.Theme().Dark)
 }
 

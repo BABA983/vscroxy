@@ -96,6 +96,7 @@ func (g *Gallery) components() *Group {
 		{ID: "query-chip-options", Title: "Query chip options", Note: "Three ways to give the chips room at the field's start; the chosen one is the query chips plate", Height: 340, build: k.queryChipOptionsPlate},
 		{ID: "select-open", Title: "Open select", Note: "A select's popup open under its trigger, with the chosen option checked", Height: 400, Click: "Format", build: k.openSelectPlate},
 		{ID: "menu-select-open", Title: "Open menu select", Note: "A menu select's menu open under its trigger", Height: 400, Click: "Environment", build: k.openMenuSelectPlate},
+		{ID: "long-menu", Title: "Long menu", Note: "A menu taller than the window takes the 6-point overlay scroll bar, not the editor's 14-point block", Height: 400, Click: "Long menu", Hover: "Command 1", build: k.longMenuPlate},
 		{ID: "panes", Title: "Pane headers", Note: "A title, its tabs and what the pane reports", Height: 380, Hover: hoverPanes, Focus: focusPanes, Tip: true, build: k.panePlate},
 		{ID: "sidebar", Title: "Sidebar", Note: "Rows, headings, letters and the action row", Height: 600, Hover: hoverSidebar, build: k.sidebarPlate},
 		{ID: "activity", Title: "Activity strip", Note: "Rest and a brushed range; drag the plot to brush", Height: 300, Hover: hoverActivity, Focus: focusActivity, build: k.activityPlate},
@@ -380,6 +381,18 @@ func (k *components) menuPlate(c *ui.Context) {
 		labelled(uikit.Tip(c, uikit.SecondaryButton(c, "Hover for a tip"), "Copy as cURL · Ctrl+C").Width(180), hoverMenus)
 	})
 	caption(c, "A menu is a 6-point canvas panel on the three-layer shadow-popover; its rows are 28 points with 4-point corners and a 7% ink highlight. The shortcut is a Kbd, not plain muted text. Tooltips keep their inverse face and wait for the pointer.")
+}
+
+// longMenuPlate opens a menu taller than its plate. Its panel is MyGo's own
+// scroll container, as every drawn menu is, so the plate shows the bar the kit
+// chooses for menus: the thin overlay thumb, not the editor's square block.
+func (k *components) longMenuPlate(c *ui.Context) {
+	uikit.MoreMenu(c, "Long menu", func(m *ui.Menu) {
+		for i := 1; i <= 40; i++ {
+			m.Item(fmt.Sprintf("Command %d", i)).ID(fmt.Sprintf("command-%d", i))
+		}
+	})
+	caption(c, "A menu that outgrows the window scrolls its items under a 6-point overlay thumb: no square track at the panel's edge, and the panel's corners stay round.")
 }
 
 // menuRow is a drawn menu's row in the gallery: the real menus are MyGo's,
