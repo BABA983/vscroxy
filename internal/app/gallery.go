@@ -11,6 +11,7 @@ import (
 	"encoding/binary"
 	"fmt"
 	"net/http"
+	"net/url"
 	"os"
 	"path/filepath"
 	"strconv"
@@ -222,6 +223,21 @@ func (g *Gallery) setup(screen string) bool {
 		d.responseArrived()
 		a.inspect.ready = true
 		a.inspect.tab[1] = resViewBody
+	case "dialog-cookies":
+		galleryCookieManager(a)
+	case "dialog-cookies-edit":
+		galleryCookieManager(a)
+		for _, item := range a.requestCookies().snapshot() {
+			if item.cookie.Name == "session" {
+				a.startCookieEdit(item)
+				break
+			}
+		}
+	case "dialog-cookies-clear":
+		galleryCookieManager(a)
+		a.cookieUI.confirm = true
+	case "dialog-cookies-empty":
+		a.openCookies()
 	case "editor-http-cookies", "editor-http-cookies-revealed":
 		galleryCookies(a)
 		a.requestDocument.cookieReveal = screen == "editor-http-cookies-revealed"
@@ -1045,6 +1061,23 @@ func gallerySocketIO(a *app) {
 	a.composeWaiting, a.sendCancel = true, func() {}
 	u.selected = 2
 	u.list.Selected = &u.selected
+}
+
+// galleryCookieManager seeds the request jar the Cookies dialog lists, then
+// opens the dialog: two hosts with their own cookies, a domain cookie under
+// example.com, a session cookie and a path-scoped one.
+func galleryCookieManager(a *app) {
+	expires := time.Date(2030, 1, 2, 3, 4, 5, 0, time.UTC)
+	add := func(origin string, cookies ...*http.Cookie) {
+		u, _ := url.Parse(origin)
+		a.requestCookies().SetCookies(u, cookies)
+	}
+	add("https://api.example.com/",
+		&http.Cookie{Name: "session", Value: "gallery-session", Path: "/", HttpOnly: true},
+		&http.Cookie{Name: "theme", Value: "dark", Path: "/", Secure: true, Expires: expires})
+	add("https://api.example.com/", &http.Cookie{Name: "csrf", Value: "gallery-csrf", Domain: "example.com", Path: "/", Expires: expires})
+	add("https://cdn.example.com/", &http.Cookie{Name: "asset_token", Value: "gallery-asset", Path: "/assets", Expires: expires})
+	a.openCookies()
 }
 
 // galleryCookies is a response with three Set-Cookie lines: long values so a

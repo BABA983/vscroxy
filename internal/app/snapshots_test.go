@@ -53,6 +53,23 @@ func snapshotProfiles(a *app) {
 	a.profiles.rev++
 }
 
+// snapshotCookieManager seeds the jar the Cookies dialog lists: host-only
+// cookies on two hosts, a domain cookie under example.com, and a session
+// cookie, so both a persisted and an in-memory record show.
+func snapshotCookieManager(a *app) {
+	expires := time.Date(2030, 1, 2, 3, 4, 5, 0, time.UTC)
+	add := func(origin string, cookies ...*http.Cookie) {
+		u, _ := url.Parse(origin)
+		a.requestCookies().SetCookies(u, cookies)
+	}
+	add("https://api.example.com/",
+		&http.Cookie{Name: "session", Value: "fake-session", Path: "/", HttpOnly: true},
+		&http.Cookie{Name: "theme", Value: "dark", Path: "/", Secure: true, Expires: expires})
+	add("https://api.example.com/", &http.Cookie{Name: "csrf", Value: "fake-csrf", Domain: "example.com", Path: "/", Expires: expires})
+	add("https://cdn.example.com/", &http.Cookie{Name: "asset_token", Value: "fake-asset", Path: "/assets", Expires: expires})
+	a.openCookies()
+}
+
 // TestUISnapshots is opt-in: it renders the full theme/width/layout matrix
 // and writes files. TestSnapshotText checks the same scenes on every run.
 // Neither uses a listener, real traffic, user settings or system proxy.
@@ -1631,16 +1648,23 @@ func snapshotStates(t *testing.T) []snapshot {
 			a.vault.open, a.vault.loaded, a.vault.resetting = true, true, true
 			a.vault.problem = "Vault key unavailable; the original encrypted file has not been replaced."
 		}, want: "Delete all secrets and start over", short: true},
-		{name: "dialog-cookies", setup: func(a *app) {
-			u := url.URL{Scheme: "https", Host: "api.example.com", Path: "/"}
-			a.requestCookies().SetCookies(&u, []*http.Cookie{
-				{Name: "session", Value: "fake-session", Path: "/", HttpOnly: true},
-				{Name: "theme", Value: "dark", Domain: "example.com", Path: "/", Secure: true, Expires: time.Date(2030, 1, 2, 3, 4, 0, 0, time.UTC)},
-			})
+		{name: "dialog-cookies", setup: snapshotCookieManager, want: "Keep cookies after quitting", short: true},
+		{name: "dialog-cookies-edit", setup: func(a *app) {
+			snapshotCookieManager(a)
+			for _, item := range a.requestCookies().snapshot() {
+				if item.cookie.Name == "session" {
+					a.startCookieEdit(item)
+					break
+				}
+			}
+		}, want: "Set-Cookie line", short: true},
+		{name: "dialog-cookies-clear", setup: func(a *app) {
+			snapshotCookieManager(a)
+			a.cookieUI.confirm = true
+		}, want: "Every cookie in the request jar will be deleted.", short: true},
+		{name: "dialog-cookies-empty", setup: func(a *app) {
 			a.openCookies()
-			a.cookieUI.url, a.cookieUI.name, a.cookieUI.value = "https://api.example.com/", "demo", "fake-cookie"
-			a.cookieUI.path, a.cookieUI.secure, a.cookieUI.httpOnly = "/", true, true
-		}, want: "Keep cookies after quitting", short: true},
+		}, want: "No cookies yet", short: true},
 		{name: "commands-search", setup: func(a *app) {
 			a.workbench.openPalette()
 			a.workbench.query = "projects"
