@@ -2,6 +2,7 @@ package app
 
 import (
 	"cmp"
+	"context"
 	"encoding/base64"
 	"encoding/json/v2"
 	"errors"
@@ -108,8 +109,16 @@ type harTimings struct {
 // harFromFlows builds a HAR document from the HTTP flows. WebSocket and SSE
 // flows are left out: HAR has no place for their messages.
 func harFromFlows(flows []flow) harFile {
+	har, _ := harFromFlowsContext(context.Background(), flows)
+	return har
+}
+
+func harFromFlowsContext(ctx context.Context, flows []flow) (harFile, error) {
 	entries := make([]harEntry, 0, len(flows))
 	for _, f := range flows {
+		if err := ctx.Err(); err != nil {
+			return harFile{}, err
+		}
 		if f.kind != "" {
 			continue
 		}
@@ -122,6 +131,9 @@ func harFromFlows(flows []flow) harFile {
 		respHeaders := headerPairs(f.resHeaders, f.respHeader)
 		reqText := f.body(false)
 		respText := f.body(true)
+		if err := ctx.Err(); err != nil {
+			return harFile{}, err
+		}
 		reqSize, respSize := f.reqSize, f.resSize
 		if reqSize == 0 {
 			reqSize = len(reqText)
@@ -172,7 +184,7 @@ func harFromFlows(flows []flow) harFile {
 		Version: "1.2",
 		Creator: harCreator{Name: "vscroxy", Version: version.Number},
 		Entries: entries,
-	}}
+	}}, nil
 }
 
 // readHAR reads a HAR 1.2 file, so a capture another tool wrote can be
@@ -407,8 +419,16 @@ type sessionFrameData struct {
 }
 
 func sessionFrom(flows []flow, frames map[int][]frame) sessionFile {
+	file, _ := sessionFromContext(context.Background(), flows, frames)
+	return file
+}
+
+func sessionFromContext(ctx context.Context, flows []flow, frames map[int][]frame) (sessionFile, error) {
 	s := sessionFile{Version: 1, Flows: make([]sessionFlow, 0, len(flows))}
 	for _, f := range flows {
+		if err := ctx.Err(); err != nil {
+			return sessionFile{}, err
+		}
 		// Save payloads, not the UI's bounded preview or its display notices.
 		for _, side := range []struct {
 			body    *string
@@ -422,6 +442,9 @@ func sessionFrom(flows []flow, frames map[int][]frame) sessionFile {
 			if err != nil {
 				*side.problem = "read spilled body: " + err.Error()
 				continue
+			}
+			if err := ctx.Err(); err != nil {
+				return sessionFile{}, err
 			}
 			*side.body = string(data)
 		}
@@ -458,6 +481,9 @@ func sessionFrom(flows []flow, frames map[int][]frame) sessionFile {
 		s.Frames = make(map[int][]sessionFrameData, len(frames))
 		for id, list := range frames {
 			for _, fr := range list {
+				if err := ctx.Err(); err != nil {
+					return sessionFile{}, err
+				}
 				// The spill file holds what the message kept: read it now, so
 				// the session carries the payload rather than a path to a
 				// directory the capture removes when it closes.
@@ -479,7 +505,7 @@ func sessionFrom(flows []flow, frames map[int][]frame) sessionFile {
 			}
 		}
 	}
-	return s
+	return s, nil
 }
 
 func writeSession(path string, flows []flow, frames map[int][]frame) error {
@@ -579,18 +605,44 @@ func (a *app) snapshot() ([]flow, map[int][]frame) {
 	return flows, frames
 }
 
-func (a *app) exportHAR() {
+func (a *app) exportHAR() *progressRun {
 	flows, _ := a.snapshot()
-	a.reviewHAR(flows, "vscroxy.har")
+	return a.reviewHAR(flows, "vscroxy.har")
 }
 
-func (a *app) reviewHAR(flows []flow, name string) {
-	data, err := json.Marshal(harFromFlows(flows))
-	if err != nil {
-		a.fail(locales.Har(), err)
-		return
-	}
-	a.reviewExport(locales.ExportHar2(), name, data, nil)
+func (a *app) reviewHAR(flows []flow, name string) *progressRun {
+	var data []byte
+	return a.withProgress(progressOptions{
+		title:       locales.ExportHar2(),
+		location:    progressNotification,
+		cancellable: true,
+		finish: func() (string, error) {
+			if data == nil {
+				return "", errors.New("HAR was not built")
+			}
+			a.reviewExport(locales.ExportHar2(), name, data, nil)
+			return locales.ExportHar2(), nil
+		},
+	}, func(ctx context.Context, report func(progressReport)) (string, error) {
+		report(progressReport{message: locales.ExportHar2(), percentage: 10})
+		doc, err := harFromFlowsContext(ctx, flows)
+		if err != nil {
+			return "", err
+		}
+		if err := ctx.Err(); err != nil {
+			return "", err
+		}
+		report(progressReport{message: locales.ExportHar2(), percentage: 80})
+		built, err := json.Marshal(doc)
+		if err != nil {
+			return "", err
+		}
+		if err := ctx.Err(); err != nil {
+			return "", err
+		}
+		data = built
+		return "", nil
+	})
 }
 
 // importHAR adds the flows of a HAR file another tool wrote to the table, so a
@@ -635,7 +687,36 @@ func (a *app) addHARFlows(flows []flow) {
 	a.applyFilter()
 }
 
-func (a *app) saveSession() {
+func (a *app) saveSession() *progressRun {
+	flows, frames := a.snapshot()
+	var file sessionFile
+	return a.withProgress(progressOptions{
+		title:       locales.SaveSession2(),
+		location:    progressNotification,
+		cancellable: true,
+		finish: func() (string, error) {
+			file.Title, file.Created = locales.SavedCapture(), time.Now()
+			a.keepSession(file)
+			return locales.SavedSession(), nil
+		},
+	}, func(ctx context.Context, report func(progressReport)) (string, error) {
+		report(progressReport{message: locales.SaveSession2(), percentage: 10})
+		built, err := sessionFromContext(ctx, flows, frames)
+		if err != nil {
+			return "", err
+		}
+		if err := ctx.Err(); err != nil {
+			return "", err
+		}
+		report(progressReport{message: locales.SaveSession2(), percentage: 90})
+		file = built
+		return "", nil
+	})
+}
+
+// saveSessionNow is the synchronous form for the local automation endpoint,
+// whose command returns a key in the same call.
+func (a *app) saveSessionNow() {
 	flows, frames := a.snapshot()
 	file := sessionFrom(flows, frames)
 	file.Title, file.Created = locales.SavedCapture(), time.Now()

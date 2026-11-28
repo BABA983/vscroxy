@@ -148,7 +148,7 @@ func (a *app) controlCapture(command control.Command) (any, error) {
 		if err != nil || !p.Confirm {
 			return nil, errors.New("confirm:true is required")
 		}
-		a.saveSession()
+		a.saveSessionNow()
 		return map[string]string{"key": a.sessions.active}, nil
 	case "sessions.open":
 		p, err := controlParams[struct {

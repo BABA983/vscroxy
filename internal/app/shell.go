@@ -737,7 +737,7 @@ func (a *app) moreActions(c *ui.Context) []action {
 	session := []action{
 		pick(global, "collection.record"),
 		pick(global, "flow.replay").as(locales.ReplayChosen()),
-		do("capture.export-har", locales.ExportHar(), a.exportHAR).in("files"),
+		do("capture.export-har", locales.ExportHar(), func() { a.exportHAR() }).in("files"),
 		pick(global, "capture.export-chosen").as(locales.ExportChosenHar()).in("files"),
 		pick(global, "capture.export-csv").in("files"),
 		pick(global, "capture.export-chosen-csv").as(locales.ExportChosenCsv()).in("files"),
@@ -748,7 +748,7 @@ func (a *app) moreActions(c *ui.Context) []action {
 			a.inform(locales.ChosenCount(a.chosen.Len()))
 		}).in("files"),
 		do("capture.clear-choice", locales.ClearChoice(), a.chosen.Clear).in("files"),
-		do("session.save-as", locales.SaveSession(), a.saveSession).in("files"),
+		do("session.save-as", locales.SaveSession(), func() { a.saveSession() }).in("files"),
 		pick(global, "session.open").in("files"),
 		do("capture.import-har", locales.ImportHar(), a.importHAR).in("files"),
 		pick(global, "capture.import-session").in("import"),
