@@ -82,7 +82,14 @@ func (a *app) tabBar(c *ui.Context, t *ui.Theme) {
 // environment switcher does.
 func (a *app) environmentSelect(c *ui.Context, t *ui.Theme) {
 	if names := a.envNames(); len(names) > 0 {
+		before := a.activeEnv
 		env := ui.SelectBase(c.Key("active-environment"), &a.activeEnv)
+		if env.Trigger.Changed() {
+			if err := a.saveLocalEnvs(); err != nil {
+				a.activeEnv = before
+				a.fail(locales.Variables(), err)
+			}
+		}
 		trigger := uikit.Tip(c, env.Trigger.Label(locales.ActiveEnvironment()), locales.ActiveEnvironment())
 		trigger.MaxWidth(uikit.WidthWide).Height(uikit.HeightControlSmall).
 			Padding(0, t.Space(uikit.SpaceS), 0, t.Space(uikit.SpaceCompact)).Gap(t.Space(uikit.SpaceXS)).
@@ -102,6 +109,12 @@ func (a *app) environmentSelect(c *ui.Context, t *ui.Theme) {
 			for _, name := range names {
 				item := env.Item(name).Label(name).Height(uikit.HeightRow).Padding(0, t.Space(uikit.SpaceM)).
 					Gap(t.Space(uikit.SpaceM)).Radius(uikit.RadiusControl).AlignItems(ui.Center)
+				item.OnClick(func() {
+					if err := a.saveLocalEnvs(); err != nil {
+						a.activeEnv = before
+						a.fail(locales.Variables(), err)
+					}
+				})
 				if item.Highlighted() {
 					item.Background(t.SurfaceHover)
 				}
