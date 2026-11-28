@@ -2105,15 +2105,14 @@ func TestResponseDurationHoverSplitsItIntoPhases(t *testing.T) {
 	// them beside the tabs.
 	a.workbench.sidePercent = 40
 	tt := ui.NewTester(a.view, 1280, 800)
-	r, ok := tt.Find("Response result")
+	r, ok := tt.Find(locales.ResponseTimeValue("300 ms"))
 	if !ok {
-		t.Fatalf("no headline: %q", tt.Texts())
+		t.Fatalf("no duration in the status row: %q", tt.Texts())
 	}
 	if tt.HasText("Download") {
 		t.Fatal("the phases showed before hovering")
 	}
-	// The duration starts the headline's second line.
-	tt.Move(r.X+20, r.Y+r.H-14)
+	tt.Move(r.X+r.W/2, r.Y+r.H/2)
 	tt.Advance(time.Second)
 	// The lookup is part of the wait: listed apart, the phases add up to
 	// the server's time rather than counting it twice.
@@ -2136,19 +2135,26 @@ func TestResponseHeaderShowsTheExchangeWithoutInventingAStatus(t *testing.T) {
 		{"success", "200 OK", 200, ""},
 		{"http-error", "500 Internal Server Error", 500, ""},
 		{"no-response", "No response", 0, ""},
-		{"transport-error", "Failed", 502, "connection refused"},
+		{"transport-error", "", 502, "connection refused"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			a := snapshotApp()
 			a.flows[0].status, a.flows[0].conn.error = tc.status, tc.failure
 			a.flows[0].millis, a.flows[0].bytes = 1242, 1843
 			tt := ui.NewTester(a.view, 960, 800)
-			if _, ok := tt.Find("Response result"); !ok || !tt.HasText(tc.title) || !tt.HasText("1.24 s") || !tt.HasText(" · 1.8 KB") {
-				t.Fatalf("missing response header: %q", tt.Texts())
+			if tc.title != "" {
+				if _, ok := tt.Find("Response result"); !ok || !tt.HasText("1.24 s") || !tt.HasText("1.8 KB") {
+					t.Fatalf("missing response header: %q", tt.Texts())
+				}
+				if !tt.HasText(tc.title) {
+					t.Fatalf("missing response status %q: %q", tc.title, tt.Texts())
+				}
+			} else if _, ok := tt.Find("Response result"); ok {
+				t.Fatalf("a failed send kept a status row: %q", tt.Texts())
 			}
 			if tc.failure != "" {
 				if tt.HasText("502 Bad Gateway") {
-					t.Fatal("a transport failure was presented as an upstream HTTP response")
+					t.Fatal("a transport failure was presented as an upstream status")
 				}
 				if err := tt.Click("Explain"); err != nil {
 					t.Fatal(err)
@@ -2505,8 +2511,8 @@ func TestNarrowResponsePaneKeepsItsTabsAndNumbers(t *testing.T) {
 		t.Fatal(err)
 	}
 	tt.Frame()
-	if !tt.HasText("1.24 s · 1.8 KB") {
-		t.Fatalf("the pane's menu does not report the numbers: %q", tt.Texts())
+	if !tt.HasText("1.8 KB") {
+		t.Fatalf("the pane's menu does not report the hidden size: %q", tt.Texts())
 	}
 }
 
@@ -6372,7 +6378,7 @@ func TestRequestCompactControlsKeepTemplateEditingAndCounts(t *testing.T) {
 			a.composeTests = []request.TestResult{{Name: "Created", Pass: true}, {Name: "Active", Pass: false}}
 			a.responseArrived()
 			tt.Frame()
-			if _, ok := tt.Find("Response result"); !ok || !tt.HasText("201 Created") || !tt.HasText("47 ms") || !tt.HasText(" · 43 B") {
+			if _, ok := tt.Find("Response result"); !ok || !tt.HasText("201 Created") || !tt.HasText("47 ms") || !tt.HasText("43 B") {
 				t.Fatalf("sent response lost its status or metadata: %q", tt.Texts())
 			}
 			choosePaneView(t, tt, "Response pane", "Console")

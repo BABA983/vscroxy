@@ -284,7 +284,7 @@ func (a *app) inspectorWidth(c *ui.Context) float32 {
 // be too narrow to read a URL in, so they stack; below the list or filling
 // the window it is wide enough for the design's 5:6 split.
 func (a *app) sidesStacked(c *ui.Context) bool {
-	return a.inspectorWidth(c) < 760
+	return a.inspectorWidth(c) <= 760
 }
 
 // splitInspector puts the request beside the response, or above it in a
@@ -371,7 +371,7 @@ func (a *app) requestPane(c *ui.Context, f flow) {
 		case composeTabRaw:
 			a.rawSide(c, f, 1)
 		case composeTabCookies:
-			cookieView(c, f.reqHeader, false, &a.inspect.reveal[1], func() { a.saveFlowCookies(f) })
+			a.cookieView(c, f.reqHeader, false, &a.inspect.reveal[1], func() { a.saveFlowCookies(f) }, width)
 		default:
 			a.headersSide(c, f, 1)
 		}
@@ -398,7 +398,7 @@ func (a *app) responsePane(c *ui.Context, f flow) {
 		case resViewTiming:
 			a.timingView(c, f)
 		case resViewCookies:
-			cookieView(c, f.respHeader, true, &a.inspect.reveal[0], func() { a.saveFlowCookies(f) })
+			a.cookieView(c, f.respHeader, true, &a.inspect.reveal[0], func() { a.saveFlowCookies(f) }, width)
 		case resViewContract:
 			a.contractView(c, t, fmt.Sprintf("capture:%d:%s:%d", f.id, f.url, f.status), a.flowExchange(f))
 		case resViewMessages:
@@ -936,6 +936,8 @@ type responseSummary struct {
 	title, duration, detail string
 	status                  int
 	timing                  uikit.Timing
+	size                    uikit.SizeFacts
+	network                 uikit.NetworkFacts
 	stream                  bool // the messages are a view of their own
 	limited                 bool // the body shown is a preview of a larger one
 	// headers and cookies are the counts their tabs report; checks is the
@@ -954,23 +956,44 @@ func responseSummaryOf(t *ui.Theme, f flow) responseSummary {
 		title = strings.TrimSpace(strconv.Itoa(f.status) + " " + http.StatusText(f.status))
 	}
 	if f.conn.error != "" {
-		title = locales.Failed()
+		// The exchange failed at the transport, so any status here is the
+		// proxy's own error page, not the server's answer. The response pane
+		// explains the failure instead of leaving a status row where one
+		// would be.
+		title = ""
 	}
+	uncompressed := max(f.resSize, len(f.resBody))
 	return responseSummary{title: title, status: f.status, duration: responseDuration(f.millis), detail: humanBytes(f.bytes),
 		timing: headlineTiming(t, f), stream: f.kind == "ws" || f.kind == "sse",
+		size: uikit.SizeFacts{
+			ResponseHeaders: len(f.resHeaders), ResponseBody: f.bytes, ResponseUncompressed: uncompressed,
+			RequestHeaders: len(f.reqHeaders), RequestBody: f.wireSize(),
+		},
+		network: uikit.NetworkFacts{
+			Version: httpVersionLabel(cmp.Or(f.resProto, f.conn.proto)), Local: f.conn.proxy, Remote: f.conn.remote,
+			TLSProtocol: f.conn.tls, Cipher: f.conn.cipher,
+			CertCN: f.conn.certCN, Issuer: f.conn.issuer, ValidUntil: f.conn.certUntil,
+			Warning: certificateWarning(f.conn.log, f.conn.certCN, f.conn.issuer),
+		},
 		headers: responseHeaderCount(f.respHeader), cookies: responseCookieCount(f.respHeader)}
 }
 
-// responseHeaderCount is how many header lines the Headers tab prints.
-func responseHeaderCount(header http.Header) string {
+// headerLineCount is how many header lines a block carries: one per value,
+// which is the row count the Headers tab prints.
+func headerLineCount(header http.Header) int {
 	n := 0
 	for _, values := range header {
 		n += len(values)
 	}
-	if n == 0 {
-		return ""
+	return n
+}
+
+// responseHeaderCount is how many header lines the Headers tab prints.
+func responseHeaderCount(header http.Header) string {
+	if n := headerLineCount(header); n > 0 {
+		return strconv.Itoa(n)
 	}
-	return strconv.Itoa(n)
+	return ""
 }
 
 // responseCookieCount is how many Set-Cookie lines the Cookies tab reads.
@@ -1000,12 +1023,105 @@ func sentSummaryOf(t *ui.Theme, r *capture.Flow, outcome string) responseSummary
 		sum.title = strings.TrimSpace(strconv.Itoa(r.Status) + " " + http.StatusText(r.Status))
 	}
 	if outcome == "Network error" {
-		sum.title = locales.ProxyResponseNumbered(r.Status)
+		// The send failed before a response existed. Postman keeps the row
+		// clear and lets the error explanation speak; a status here would be
+		// an empty or stale one.
+		sum.title, sum.duration, sum.detail = "", "", ""
 	}
-	sum.timing = headlineTiming(t, flow{wait: r.Wait, download: r.Download, conn: conn{
+	requestBody := max(r.RequestBodyWireSize, r.RequestBodySize)
+	uncompressed := max(r.ResponseBodySize, len(r.ResponseBody))
+	sum.size = uikit.SizeFacts{
+		ResponseHeaders: len(r.ResponseHeaders), ResponseBody: r.Bytes, ResponseUncompressed: uncompressed,
+		RequestHeaders: len(r.RequestHeaders), RequestBody: requestBody,
+	}
+	sum.network = uikit.NetworkFacts{
+		Version: httpVersionLabel(cmp.Or(r.ResponseProto, r.Conn.Proto)), Local: r.Conn.Proxy, Remote: r.Conn.Remote,
+		TLSProtocol: r.Conn.TLS, Cipher: r.Conn.Cipher,
+		CertCN: r.Conn.CertCN, Issuer: r.Conn.Issuer, ValidUntil: r.Conn.CertUntil,
+		Warning: certificateWarning(r.Conn.Log, r.Conn.CertCN, r.Conn.Issuer),
+	}
+	sum.timing = headlineTiming(t, flow{wait: r.Wait, download: r.Download, timing: r.Timing, conn: conn{
 		resolved: r.Conn.Resolved, lookupMs: r.Conn.LookupMs, dnsFresh: r.Conn.DNSFresh, flows: r.Conn.Flows, tls: r.Conn.TLS,
 	}})
 	return sum
+}
+
+// httpVersionLabel prints a protocol the way a status row does: HTTP/2.0 is
+// HTTP/2, while HTTP/1.1 keeps its minor version.
+func httpVersionLabel(proto string) string {
+	switch proto = strings.TrimSpace(proto); proto {
+	case "HTTP/2.0":
+		return "HTTP/2"
+	case "HTTP/3.0":
+		return "HTTP/3"
+	default:
+		return proto
+	}
+}
+
+// certificateWarning is why a kept upstream certificate is not trusted. The
+// capture already records the verification outcome in its connection log, so
+// the status card reads that line rather than recording the same fact twice;
+// an issuer that names the certificate itself is a self-signed one.
+func certificateWarning(log, certCN, issuer string) string {
+	if !strings.Contains(log, "Upstream certificate verification: skipped") {
+		return ""
+	}
+	if certCN != "" && certCN == issuer {
+		return locales.SelfSignedCertificate()
+	}
+	return locales.CertificateNotTrustedAllowed()
+}
+
+// statusMeaning is the one sentence a status card says about a code. A code
+// with a meaning of its own takes it; the rest speak for their class.
+func statusMeaning(status int) string {
+	switch status {
+	case 200:
+		return locales.StatusMeaningOK()
+	case 201:
+		return locales.StatusMeaningCreated()
+	case 204:
+		return locales.StatusMeaningNoContent()
+	case 304:
+		return locales.StatusMeaningNotModified()
+	case 400:
+		return locales.StatusMeaningBadRequest()
+	case 401:
+		return locales.StatusMeaningUnauthorized()
+	case 403:
+		return locales.StatusMeaningForbidden()
+	case 404:
+		return locales.StatusMeaningNotFound()
+	case 409:
+		return locales.StatusMeaningConflict()
+	case 422:
+		return locales.StatusMeaningUnprocessable()
+	case 429:
+		return locales.StatusMeaningTooManyRequests()
+	case 500:
+		return locales.StatusMeaningInternalError()
+	case 502:
+		return locales.StatusMeaningBadGateway()
+	case 503:
+		return locales.StatusMeaningUnavailable()
+	case 504:
+		return locales.StatusMeaningGatewayTimeout()
+	}
+	switch {
+	case status >= 100 && status < 200:
+		return locales.StatusMeaningInformational()
+	case status >= 200 && status < 300:
+		return locales.StatusMeaningSuccess()
+	case status >= 300 && status < 400:
+		return locales.StatusMeaningRedirect()
+	case status >= 400 && status < 500:
+		return locales.StatusMeaningClientError()
+	case status >= 500 && status < 600:
+		return locales.StatusMeaningServerError()
+	default:
+		return locales.StatusMeaningOther()
+	}
 }
 
 // responseStatusInk colors a status by its class, as a response bar reads it:
@@ -1061,14 +1177,26 @@ func (a *app) responsePaneHeader(c *ui.Context, t *ui.Theme, selected *int, sum 
 		width = a.paneWidth(c)
 	}
 	compactView := width < 560
-	showDuration := width >= 440
-	showDetail := width >= 560
-	// The status keeps one fixed slot at the row's end. Tabs are fitted to the
-	// room left after it, never drawn underneath it. A slot with the duration
-	// and size beside the status is wider than the status alone.
-	statusSlot := float32(uikit.WidthPicker - 2*uikit.HeightControl - t.Space(uikit.SpaceM))
-	if showDuration {
-		statusSlot = float32(uikit.WidthPicker + uikit.HeightControl)
+	// Postman's status row: the status, the time, the size and a small network
+	// item, each with its own hover card. A narrow pane drops them from the
+	// end, so the status never loses its place and the tabs never run under
+	// it. The slot also keeps the row's gap to the ⋯.
+	hasStatus := sum.title != ""
+	showTime := hasStatus && width >= 420 && sum.duration != ""
+	showSize := hasStatus && width >= 520 && sum.detail != ""
+	showNetwork := hasStatus && width >= 620 && sum.network.HasAny()
+	statusSlot := float32(0)
+	if hasStatus {
+		statusSlot = float32(72 + t.Space(uikit.SpaceM))
+	}
+	if showTime {
+		statusSlot += 64
+	}
+	if showSize {
+		statusSlot += 76
+	}
+	if showNetwork {
+		statusSlot += 68
 	}
 	if width > 0 {
 		// The tabs keep their room first; a count is a number, and numbers
@@ -1120,7 +1248,7 @@ func (a *app) responsePaneHeader(c *ui.Context, t *ui.Theme, selected *int, sum 
 			inks[i] = t.Success
 		}
 	}
-	room := paneRoomFor(c, width, sum.title, true, labels, counts, nil, paneMenuWidth)
+	room := paneRoomFor(c, width, "", false, labels, counts, nil, paneMenuWidth+statusSlot)
 	uikit.PaneHeader(c, func() {
 		uikit.TabStrip(c, func() {
 			uikit.CountedSubTabsWithCountColors(c, &shown, locales.ResponsePaneName(), labels, counts, inks)
@@ -1128,36 +1256,38 @@ func (a *app) responsePaneHeader(c *ui.Context, t *ui.Theme, selected *int, sum 
 	}, func() {
 		if sum.title != "" {
 			// The status keeps one fixed slot at the row's end, as Postman's
-			// response bar does: a long phrase truncates there instead of
-			// pushing a tab out of the row. The duration follows the phrase in
-			// the same slot, so its dot never stands off by itself.
-			status := ui.Row(c).Width(statusSlot).Shrink(0).AlignItems(ui.Center)
-			statusTip := cmp.Or(statusDoc(sum.status), sum.title)
-			if !showDuration || !showDetail {
-				hidden := []string{}
-				if statusTip != sum.title {
-					hidden = append(hidden, sum.title)
-				}
-				if !showDuration && sum.duration != "" {
-					hidden = append(hidden, sum.duration)
-				}
-				if sum.detail != "" {
-					hidden = append(hidden, sum.detail)
-				}
-				if len(hidden) > 0 {
-					statusTip = strings.TrimSpace(statusTip) + " · " + strings.Join(hidden, " · ")
-				}
-			}
-			uikit.Tip(c, status, statusTip).Children(func() {
-				uikit.Caption(c, sum.title).TextColor(responseStatusInk(sum, t)).SingleLine().
+			// response bar does: the status, the time, the size and the network
+			// are one group, and each says more on hover. The slot includes
+			// the air before the pane's ⋯, so the status never touches it.
+			status := ui.Row(c).Width(statusSlot).Shrink(0).AlignItems(ui.Center).Justify(ui.End).
+				PaddingEnd(t.Space(uikit.SpaceM)).Gap(t.Space(uikit.SpaceXS)).Label(locales.ResponseResult())
+			status.Children(func() {
+				title := uikit.Caption(c, sum.title).TextColor(responseStatusInk(sum, t)).SingleLine().
 					Ellipsis("…").FontWeight(uikit.WeightMedium).FontFeatures("tnum").Shrink(1).MinWidth(0)
-				if showDuration && sum.duration != "" {
+				if sum.status != 0 {
+					title.Description(cmp.Or(statusDoc(sum.status), sum.title))
+					title = uikit.DetailTip(c, title, func(panel ui.Element) {
+						panel.Children(func() {
+							uikit.BodyStrong(c, sum.title).TextColor(t.Text)
+							uikit.Small(c, statusMeaning(sum.status)).TextColor(t.TextMuted)
+						})
+					})
+				}
+				sep := func() {
 					ui.Text(c, "·").TextColor(t.Border).Shrink(0)
-					detail := ""
-					if showDetail {
-						detail = sum.detail
-					}
-					uikit.ResponseMeta(c, sum.duration, detail, sum.timing).Shrink(0).MinWidth(0)
+				}
+				if showTime {
+					sep()
+					uikit.ResponseTime(c, sum.duration, sum.timing)
+				}
+				if showSize {
+					sep()
+					uikit.ResponseSize(c, sum.detail, sum.size)
+				}
+				if showNetwork {
+					sep()
+					label := cmp.Or(sum.network.Version, locales.Network())
+					uikit.ResponseNetwork(c, label, sum.network)
 				}
 			})
 		}
@@ -1170,8 +1300,17 @@ func (a *app) responsePaneHeader(c *ui.Context, t *ui.Theme, selected *int, sum 
 		}
 		items := more
 		var head []action
-		if !showDuration && sum.duration != "" {
-			head = append(head, note(strings.TrimSpace(sum.duration+" · "+sum.detail)))
+		// Whatever the row could not show, the menu reports, so a narrow
+		// pane still says how long the response took and how large it was.
+		var hidden []string
+		if !showTime && sum.duration != "" {
+			hidden = append(hidden, sum.duration)
+		}
+		if !showSize && sum.detail != "" {
+			hidden = append(hidden, sum.detail)
+		}
+		if len(hidden) > 0 {
+			head = append(head, note(strings.Join(hidden, " · ")))
 		}
 		if tools.overflow != nil {
 			head = tools.overflow(head)
@@ -1544,9 +1683,9 @@ func (a *app) headersSide(c *ui.Context, f flow, side int) {
 				})
 			}
 			if len(headers) > 0 {
-				count := locales.RequestHeadersCount(len(headers))
+				count := locales.RequestHeadersCount(headerLineCount(headers))
 				if side == 0 {
-					count = locales.ResponseHeadersCount(len(headers))
+					count = locales.ResponseHeadersCount(headerLineCount(headers))
 				}
 				uikit.Meta(c, count).FontFeatures("tnum")
 			}
@@ -1571,53 +1710,7 @@ func (a *app) headersSide(c *ui.Context, f flow, side int) {
 					})
 				}
 			}
-			type capturedHeader struct {
-				key, raw, value string
-				masked          bool
-			}
-			rows := make([]capturedHeader, 0, len(headers))
-			for _, key := range slices.Sorted(maps.Keys(headers)) {
-				rawValue := strings.Join(headers[key], "\n")
-				value := rawValue
-				masked := sensitiveHeader(key) && !a.inspect.reveal[side]
-				if masked {
-					value = locales.MaskedValue()
-				}
-				rows = append(rows, capturedHeader{key: key, raw: rawValue, value: value, masked: masked})
-			}
-			if len(rows) > 0 {
-				uikit.KeyValueTable(c, uikit.KeyValueTableOptions{
-					Key:      fmt.Sprintf("capture-headers-%d", side),
-					Caption:  locales.Headers(),
-					Rows:     len(rows),
-					NoScroll: true,
-					Columns: []uikit.KeyValueColumn{
-						{
-							Title: locales.Key(), Width: 124,
-							Cell: func(row int, _, _ ui.Element) {
-								r := rows[row]
-								ui.Row(c).FillWidth().Gap(t.Space(uikit.SpaceXS)).AlignItems(ui.Start).Children(func() {
-									key := uikit.Body(c, r.key).TextColor(t.Text).SingleLine().Shrink(1)
-									uikit.ContextMenu(c, uikit.Tip(c, key, strings.TrimSpace(r.key+"\n"+headerDoc(r.key))),
-										a.headerFilterMenu(c, r.key, headers[r.key]))
-									a.unicodeMarker(c, fmt.Sprintf("header-%d-key-%s", side, r.key), r.key, false)
-								})
-							},
-						},
-						{
-							Title: locales.Value(), Grow: 1, MinWidth: uikit.WidthNarrow,
-							Cell: func(row int, _, _ ui.Element) {
-								r := rows[row]
-								ui.Row(c).FillWidth().MinWidth(0).Gap(t.Space(uikit.SpaceXS)).AlignItems(ui.Start).Children(func() {
-									uikit.ContextMenu(c, uikit.Body(c, r.value).TextColor(t.Text).Grow(1).MinWidth(0).Selectable(),
-										a.headerFilterMenu(c, r.key, headers[r.key]))
-									a.unicodeMarker(c, fmt.Sprintf("header-%d-value-%s", side, r.key), r.raw, r.masked)
-								})
-							},
-						},
-					},
-				}).Padding(0, t.Space(uikit.SpaceL))
-			}
+			a.headerTable(c, headers, a.inspect.reveal[side], fmt.Sprintf("capture-%d", side), a.headerFilterMenu)
 			if len(trailers) > 0 {
 				uikit.Label(c, locales.Trailers()).Padding(t.Space(uikit.SpaceM), t.Space(uikit.SpaceL), t.Space(uikit.SpaceXS)).FillWidth()
 				for _, key := range slices.Sorted(maps.Keys(trailers)) {
@@ -1636,6 +1729,73 @@ func (a *app) headersSide(c *ui.Context, f flow, side int) {
 			}
 		})
 	})
+}
+
+// headerTable is the two-column grid Postman shows for headers: one row per
+// value, a muted Key and Value head, one-line cells that end in an ellipsis,
+// and the whole value on hover and on the clipboard. reveal unmasks the
+// credential headers; filter, when set, adds the capture's filtering menu to
+// each cell. The caller owns the scroll around it.
+func (a *app) headerTable(c *ui.Context, headers http.Header, reveal bool, prefix string, filter func(*ui.Context, string, []string) func(*ui.Menu)) {
+	t := c.Theme()
+	type capturedHeader struct {
+		key, raw, value string
+		masked          bool
+	}
+	rows := make([]capturedHeader, 0, len(headers))
+	for _, key := range slices.Sorted(maps.Keys(headers)) {
+		masked := sensitiveHeader(key) && !reveal
+		// One row per value, as Postman shows repeated Set-Cookie lines: a
+		// row stays one line high, and every value keeps its own rule and
+		// its own tip.
+		for _, rawValue := range headers[key] {
+			value := rawValue
+			if masked {
+				value = locales.MaskedValue()
+			}
+			rows = append(rows, capturedHeader{key: key, raw: rawValue, value: value, masked: masked})
+		}
+	}
+	if len(rows) == 0 {
+		return
+	}
+	uikit.KeyValueTable(c, uikit.KeyValueTableOptions{
+		Key:      prefix + "-headers",
+		Rows:     len(rows),
+		NoScroll: true,
+		Columns: []uikit.KeyValueColumn{
+			{
+				Title: locales.Key(), Width: 124,
+				Cell: func(row int, _, _ ui.Element) {
+					r := rows[row]
+					ui.Row(c).FillWidth().Gap(t.Space(uikit.SpaceXS)).AlignItems(ui.Start).Children(func() {
+						key := uikit.Body(c, r.key).TextColor(t.Text).SingleLine().Shrink(1)
+						key = uikit.Tip(c, key, strings.TrimSpace(r.key+"\n"+headerDoc(r.key)))
+						if filter != nil {
+							uikit.ContextMenu(c, key, filter(c, r.key, headers[r.key]))
+						}
+						a.unicodeMarker(c, fmt.Sprintf("%s-key-%s-%d", prefix, r.key, row+1), r.key, false)
+					})
+				},
+			},
+			{
+				Title: locales.Value(), Grow: 1, MinWidth: uikit.WidthNarrow,
+				Cell: func(row int, _, _ ui.Element) {
+					r := rows[row]
+					ui.Row(c).FillWidth().MinWidth(0).Gap(t.Space(uikit.SpaceXS)).AlignItems(ui.Start).Children(func() {
+						value := uikit.Body(c, r.value).TextColor(t.Text).SingleLine().Grow(1).MinWidth(0).Selectable()
+						if !r.masked {
+							value = uikit.Tip(c, value, r.raw)
+						}
+						if filter != nil {
+							uikit.ContextMenu(c, value, filter(c, r.key, headers[r.key]))
+						}
+						a.unicodeMarker(c, fmt.Sprintf("%s-value-%s-%d", prefix, r.key, row+1), r.raw, r.masked)
+					})
+				},
+			},
+		},
+	}).Padding(0, t.Space(uikit.SpaceL))
 }
 
 // paramsSide shows the query the request carried, which the URL keeps

@@ -670,49 +670,67 @@ func (a *app) secretValues(d *requestDocument) []string {
 }
 
 // rightSidebarInfo is what the app knows about the open request: its place,
-// its file, its last send and its identity.
+// its file, its last send and its identity. It is a panel like Variables and
+// Code, with the same inset and its own scroll, so its first line does not sit
+// on the column's edge.
 func (a *app) rightSidebarInfo(c *ui.Context, t *ui.Theme) {
 	d := a.requestDocument
 	if d == nil {
 		return
 	}
 	r := d.value()
-	uikit.BodyStrong(c, locales.Details())
-	ui.Column(c).FillWidth().Gap(t.Space(uikit.SpaceS)).Children(func() {
-		infoRow(c, locales.Name(), d.title(), false)
-		if r.Collection != "" {
-			infoRow(c, locales.Collection(), strings.ReplaceAll(r.Collection, "/", " / "), false)
-		}
-		if d.savedKey != "" {
-			file := path.Join(dirOf(r.Collection), escapeName(r.Name)+requestFileSuffix)
-			infoRowMiddle(c, locales.File(), file, file, true)
-		}
-		// The draft's target is what the URL resolves to before scripts can
-		// change it; the request panel's line above the editor used to say
-		// it, and the sidebar keeps it out of the editor's way.
-		target, tip := a.draftTarget(d)
-		infoRowMiddle(c, locales.Target(), target, tip, true)
-		if d.sentSet {
-			sent := d.sentAt.Local().Format("15:04:05")
-			if res := d.response; res != nil && res.Status != 0 {
-				sent += fmt.Sprintf(" · %d", res.Status)
-			}
-			if res := d.response; res != nil && res.Millis > 0 {
-				sent += " · " + (time.Duration(res.Millis) * time.Millisecond).Round(time.Millisecond).String()
-			}
-			infoRow(c, locales.LastSent(), sent, false)
-		}
-		if r.ID != "" {
-			ui.Row(c).FillWidth().Height(uikit.HeightRow).AlignItems(ui.Center).Children(func() {
-				uikit.Meta(c, locales.RequestId()).Width(infoLabelWidth).Shrink(0)
-				uikit.Tip(c, uikit.DataMeta(c, r.ID).Grow(1).MinWidth(0).SingleLine(), r.ID)
-				copy := uikit.RowIconButton(c, locales.Copy(), locales.Copy(), lucide.Copy())
-				if copy.Clicked() {
-					c.Services().WriteClipboard(r.ID)
-					a.done(locales.CopiedRequestId())
+	ui.Scroll(c).Grow(1).MinHeight(0).FillWidth().Padding(t.Space(uikit.SpaceS), t.Space(uikit.SpaceM)).Children(func() {
+		ui.Column(c).FillWidth().Gap(t.Space(uikit.SpaceM)).Children(func() {
+			uikit.BodyStrong(c, locales.Details())
+			ui.Column(c).FillWidth().Gap(t.Space(uikit.SpaceS)).Children(func() {
+				infoRow(c, locales.Name(), d.title(), false)
+				if r.Collection != "" {
+					infoRow(c, locales.Collection(), strings.ReplaceAll(r.Collection, "/", " / "), false)
+				}
+				if d.savedKey != "" {
+					file := path.Join(dirOf(r.Collection), escapeName(r.Name)+requestFileSuffix)
+					infoRowMiddle(c, locales.File(), file, file, true)
+				}
+				// The draft's target is what the URL resolves to before scripts can
+				// change it; the request panel's line above the editor used to say
+				// it, and the sidebar keeps it out of the editor's way.
+				target, tip := a.draftTarget(d)
+				infoRowMiddle(c, locales.Target(), target, tip, true)
+				if d.sentSet && d.sent.Method != "" {
+					sent := d.sentAt.Local().Format("15:04:05")
+					if res := d.response; res != nil && res.Status != 0 {
+						sent += fmt.Sprintf(" · %d", res.Status)
+					}
+					if res := d.response; res != nil && res.Millis > 0 {
+						sent += " · " + (time.Duration(res.Millis) * time.Millisecond).Round(time.Millisecond).String()
+					}
+					infoRow(c, locales.LastSent(), sent, false)
+				}
+				if r.ID != "" {
+					a.requestIDField(c, t, r.ID)
 				}
 			})
-		}
+		})
+	})
+}
+
+// requestIDField shows the request's identity in a read-only field box, as
+// Postman's Details shows its ID: the whole value selectable, and a copy
+// action at its end.
+func (a *app) requestIDField(c *ui.Context, t *ui.Theme, id string) {
+	ui.Column(c).FillWidth().Gap(t.Space(uikit.SpaceXS)).Children(func() {
+		uikit.Meta(c, locales.RequestId())
+		field := ui.Row(c).FillWidth().Height(uikit.HeightControl).AlignItems(ui.Center).
+			Padding(0, t.Space(uikit.SpaceS))
+		uikit.FieldFace(c, field, false)
+		field.Children(func() {
+			uikit.Tip(c, uikit.DataMeta(c, id).Selectable().Grow(1).MinWidth(0).SingleLine(), id)
+			copy := uikit.RowIconButton(c, locales.Copy(), locales.Copy(), lucide.Copy()).Shrink(0)
+			if copy.Clicked() {
+				c.Services().WriteClipboard(id)
+				a.done(locales.CopiedRequestId())
+			}
+		})
 	})
 }
 
@@ -727,9 +745,16 @@ func (a *app) draftTarget(d *requestDocument) (string, string) {
 	if r.Protocol == "MCP" && r.MCP.Transport == request.MCPTransportStdio {
 		target = locales.StdioProcess()
 		tip = locales.TargetBeforeScripts(target)
-	} else if u, err := url.Parse(request.ExpandVars(d.composeURL, in.Values(a.activeVars()))); err == nil && u.Hostname() != "" {
-		target = u.Scheme + "://" + u.Host // Do not reveal query tokens or userinfo.
-		tip = locales.TargetBeforeScripts(target)
+	} else {
+		expanded := request.ExpandVars(d.composeURL, in.Values(a.activeVars()))
+		// A target needs a real scheme and host. A name that is still written
+		// as {{name}} in either one is not the host the draft has: it is a
+		// draft that cannot be sent until the variable is defined, and the
+		// row says so instead of printing the braces as an address.
+		if u, err := url.Parse(expanded); err == nil && u.Scheme != "" && u.Hostname() != "" && !strings.Contains(u.Hostname(), "{{") {
+			target = u.Scheme + "://" + u.Host // Do not reveal query tokens or userinfo.
+			tip = locales.TargetBeforeScripts(target)
+		}
 	}
 	if r.Protocol != "" {
 		tip = locales.TargetAfterVariables(target)

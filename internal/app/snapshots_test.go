@@ -814,11 +814,11 @@ func snapshotStates(t *testing.T) []snapshot {
 			// which a pane too narrow for them moves into its menu.
 			a.workbench.sidePercent = 40
 		}, act: func(t *testing.T, tt *ui.Tester) {
-			r, ok := tt.Find("Response result")
+			r, ok := tt.Find(locales.ResponseTimeValue("300 ms"))
 			if !ok {
-				t.Fatal("headline missing")
+				t.Fatal("duration missing")
 			}
-			tt.Move(r.X+20, r.Y+r.H-14)
+			tt.Move(r.X+r.W/2, r.Y+r.H/2)
 			tt.Advance(time.Second)
 		}, want: "DNS lookup"},
 		{name: "capture-body-read", setup: func(a *app) {

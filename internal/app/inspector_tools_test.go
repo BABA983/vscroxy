@@ -71,6 +71,9 @@ func TestTimingWaterfallUsesOffsetsAndPreservesEvidence(t *testing.T) {
 
 func TestInspectorCookiesPreserveScopeAndMaskValues(t *testing.T) {
 	a := workspaceApp()
+	// The table needs the room of the focused inspector for every attribute
+	// column; a pane beside the list keeps the columns that fit.
+	a.workbench.focused = true
 	a.flows[0].respHeader["Set-Cookie"] = []string{"sid=top-secret; Path=/; Secure; HttpOnly; SameSite=None; Partitioned; Expires=Wed, 21 Oct 2037 07:28:00 GMT", "sid=other-secret; Path=/admin; Max-Age=0", "invalid"}
 	a.flows[0].reqHeader["Cookie"] = []string{"sid=request-one; sid=request-two"}
 	a.inspect.ready, a.inspect.tab[1] = true, resViewCookies
@@ -81,8 +84,21 @@ func TestInspectorCookiesPreserveScopeAndMaskValues(t *testing.T) {
 	if err := tt.Click("Reveal cookie values"); err != nil {
 		t.Fatal(err)
 	}
-	if !tt.HasText("sid = top-secret") || !tt.HasText("sid = other-secret") || !tt.HasText("SameSite None") || !tt.HasText("Domain \"\" · Path \"/admin\"") || !tt.HasText("Secure true · HttpOnly true · Partitioned true") {
-		t.Fatal("Set-Cookie attributes/duplicates were lost: ", tt.Texts())
+	// One row per Set-Cookie line, with the name and value in their own cells
+	// and the attributes in their own columns.
+	ids := 0
+	for _, text := range tt.Texts() {
+		if text == "sid" {
+			ids++
+		}
+	}
+	for _, want := range []string{"top-secret", "other-secret", "Path", "/admin", "HttpOnly", "Secure", "SameSite", "None", "true"} {
+		if !tt.HasText(want) {
+			t.Fatalf("Set-Cookie attribute %q was lost: %v", want, tt.Texts())
+		}
+	}
+	if ids < 2 {
+		t.Fatalf("the repeated cookie name was lost: %v", tt.Texts())
 	}
 	if err := tt.Click("Hide cookie values"); err != nil {
 		t.Fatal(err)
@@ -92,7 +108,7 @@ func TestInspectorCookiesPreserveScopeAndMaskValues(t *testing.T) {
 	if err := tt.Click("Reveal cookie values"); err != nil {
 		t.Fatal(err)
 	}
-	if !tt.HasText("sid = request-one") || !tt.HasText("sid = request-two") || tt.HasText("top-secret") {
+	if !tt.HasText("request-one") || !tt.HasText("request-two") || tt.HasText("top-secret") {
 		t.Fatal("request cookies borrowed response or jar state: ", tt.Texts())
 	}
 	a.picked = 1

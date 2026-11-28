@@ -4,8 +4,10 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"strconv"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/baba983/vscroxy/internal/inspect"
 	"github.com/baba983/vscroxy/internal/uikit"
@@ -188,7 +190,10 @@ func parseResponseCookies(headers http.Header) ([]*http.Cookie, int) {
 
 // cookieView reads only this exchange's headers, not the live cookie jar.
 // Preserve repeated names and Set-Cookie lines; never split them on commas.
-func cookieView(c *ui.Context, headers http.Header, response bool, reveal *bool, save func()) {
+// The cookies are a read-only table like Postman's: request cookies name and
+// value, response cookies their attributes too. Values stay masked until the
+// reader reveals them, as dots alone.
+func (a *app) cookieView(c *ui.Context, headers http.Header, response bool, reveal *bool, save func(), width float32) {
 	t := c.Theme()
 	var cookies []*http.Cookie
 	invalid := 0
@@ -205,19 +210,20 @@ func cookieView(c *ui.Context, headers http.Header, response bool, reveal *bool,
 		}
 	}
 	ui.Column(c).Fill().Children(func() {
-		ui.Row(c).Padding(t.Space(uikit.SpaceM), t.Space(uikit.SpaceL)).Children(func() {
-			uikit.Meta(c, locales.CookiesCaptured(len(cookies))).Grow(1)
-		})
-		ui.Row(c).Padding(0, t.Space(uikit.SpaceL)).Gap(t.Space(uikit.SpaceM)).AlignItems(ui.Center).Children(func() {
-			ui.Spacer(c)
-			if save != nil && len(cookies) > 0 && uikit.SecondaryButton(c, locales.SaveCookiesToJar()).Clicked() {
-				save()
+		// The count and both actions share one row, at the start and the end,
+		// as Postman puts them above its cookie table.
+		ui.Row(c).FillWidth().Padding(t.Space(uikit.SpaceM), t.Space(uikit.SpaceL)).Gap(t.Space(uikit.SpaceM)).AlignItems(ui.Center).Children(func() {
+			uikit.Meta(c, locales.CookiesCaptured(len(cookies))).Grow(1).MinWidth(0).SingleLine()
+			if save != nil && len(cookies) > 0 {
+				if uikit.SecondaryButton(c, locales.SaveCookiesToJar()).Clicked() {
+					save()
+				}
 			}
 			label := locales.RevealCookieValues()
 			if *reveal {
 				label = locales.HideCookieValues()
 			}
-			ui.Row(c).Disabled(len(cookies) == 0).Children(func() {
+			ui.Row(c).Shrink(0).Disabled(len(cookies) == 0).Children(func() {
 				if uikit.SecondaryButton(c, label).Clicked() {
 					*reveal = !*reveal
 				}
@@ -226,32 +232,140 @@ func cookieView(c *ui.Context, headers http.Header, response bool, reveal *bool,
 		if invalid > 0 {
 			uikit.Caption(c, locales.InvalidCookies(invalid)).TextColor(t.Warning).Padding(0, t.Space(uikit.SpaceL))
 		}
-		ui.Scroll(c).Grow(1).MinHeight(0).FillWidth().Children(func() {
-			if len(cookies) == 0 {
-				uikit.Hint(c, locales.NoCookiesRecordedOnThis()).Padding(t.Space(uikit.SpaceL))
-			}
-			for i, cookie := range cookies {
-				ui.Column(c.Key(i)).Padding(t.Space(uikit.SpaceM), t.Space(uikit.SpaceL)).Gap(t.Space(uikit.SpaceXS)).Children(func() {
-					value := locales.MaskedValue()
-					if *reveal {
-						value = cookie.Value
-					}
-					uikit.DataBody(c, cookie.Name+" = "+value).Selectable().FillWidth()
-					if response {
-						expires := "Session"
-						if !cookie.Expires.IsZero() {
-							expires = cookie.Expires.UTC().Format(time.RFC3339)
-						}
-						attrs := []string{fmt.Sprintf("Domain %q · Path %q", cookie.Domain, cookie.Path), fmt.Sprintf("Expires %s · Max-Age %d", expires, cookie.MaxAge), fmt.Sprintf("Secure %t · HttpOnly %t · Partitioned %t", cookie.Secure, cookie.HttpOnly, cookie.Partitioned)}
-						sameSite := map[http.SameSite]string{http.SameSiteDefaultMode: "Default", http.SameSiteLaxMode: "Lax", http.SameSiteStrictMode: "Strict", http.SameSiteNoneMode: "None"}[cookie.SameSite]
-						if sameSite != "" {
-							attrs = append(attrs, "SameSite "+sameSite)
-						}
-						uikit.Meta(c, strings.Join(attrs, "\n")).Selectable().FillWidth()
-					}
-				})
-				ui.Divider(c)
-			}
-		})
+		if len(cookies) == 0 {
+			uikit.Hint(c, locales.NoCookiesRecordedOnThis()).Padding(t.Space(uikit.SpaceL))
+			return
+		}
+		// The table scrolls under the pane's thin bar, which takes its own
+		// gutter; a column fits only inside what is left.
+		width = max(0, width-2*t.Space(uikit.SpaceL)-uikit.ScrollbarInset(t))
+		// Name and Value always fit. Postman's other columns join them as
+		// the pane has room, ending with SameSite: a narrow split pane is
+		// still readable rather than a row cut off at the edge.
+		used := float32(100 + 80) // Name, Value's minimum
+		domain := used+80 <= width
+		if domain {
+			used += 80
+		}
+		path := used+56 <= width
+		if path {
+			used += 56
+		}
+		expires := response && used+100 <= width
+		if expires {
+			used += 100
+		}
+		httpOnly := response && used+68 <= width
+		if httpOnly {
+			used += 68
+		}
+		secure := response && used+58 <= width
+		if secure {
+			used += 58
+		}
+		sameSite := response && used+74 <= width
+		columns := []uikit.KeyValueColumn{
+			{Title: locales.Name(), Width: 100, Cell: func(row int, _, _ ui.Element) {
+				cookie := cookies[row]
+				uikit.Tip(c, uikit.Body(c, cookie.Name).TextColor(t.Text).SingleLine().MinWidth(0).Selectable(), cookie.Name)
+			}},
+			{Title: locales.Value(), Grow: 1, MinWidth: 80, Cell: func(row int, _, _ ui.Element) {
+				cookie := cookies[row]
+				value := cookie.Value
+				if !*reveal {
+					value = cookieDots(cookie.Value)
+				}
+				ink := t.TextMuted
+				if *reveal {
+					ink = t.Text
+				}
+				text := uikit.Body(c, value).TextColor(ink).SingleLine().MinWidth(0).Selectable()
+				if *reveal && cookie.Value != "" {
+					uikit.Tip(c, text, cookie.Value)
+				}
+			}},
+		}
+		if domain {
+			columns = append(columns, uikit.KeyValueColumn{Title: locales.Domain(), Grow: 1, MinWidth: 80, Cell: func(row int, _, _ ui.Element) {
+				cookieCell(c, cookies[row].Domain)
+			}})
+		}
+		if path {
+			columns = append(columns, uikit.KeyValueColumn{Title: locales.Path(), Width: 56, Cell: func(row int, _, _ ui.Element) {
+				cookieCell(c, cookies[row].Path)
+			}})
+		}
+		if expires {
+			columns = append(columns, uikit.KeyValueColumn{Title: locales.CookieExpires(), Width: 100, Cell: func(row int, _, _ ui.Element) {
+				cookie := cookies[row]
+				if cookie.Expires.IsZero() {
+					cookieCell(c, locales.Session())
+					return
+				}
+				at := cookie.Expires.UTC().Format("2006-01-02 15:04")
+				uikit.Tip(c, uikit.Body(c, at).TextColor(t.Text).SingleLine().MinWidth(0).Selectable(), cookie.Expires.UTC().Format(time.RFC3339))
+			}})
+		}
+		if httpOnly {
+			columns = append(columns, uikit.KeyValueColumn{Title: locales.CookieHttpOnlyColumn(), Width: 68, Cell: func(row int, _, _ ui.Element) {
+				cookieFlag(c, cookies[row].HttpOnly)
+			}})
+		}
+		if secure {
+			columns = append(columns, uikit.KeyValueColumn{Title: locales.CookieSecureColumn(), Width: 58, Cell: func(row int, _, _ ui.Element) {
+				cookieFlag(c, cookies[row].Secure)
+			}})
+		}
+		if sameSite {
+			columns = append(columns, uikit.KeyValueColumn{Title: locales.CookieSameSite(), Width: 74, Cell: func(row int, _, _ ui.Element) {
+				cookieCell(c, cookieSameSite(cookies[row].SameSite))
+			}})
+		}
+		uikit.KeyValueTable(c, uikit.KeyValueTableOptions{
+			Key: "cookies-" + strconv.FormatBool(response), Rows: len(cookies),
+			Columns: columns,
+		}).Padding(0, t.Space(uikit.SpaceL))
 	})
+}
+
+// cookieDots is a masked cookie value in this table: bullets alone, as
+// Postman shows them, with no "masked" word to spend a column on. A long
+// value is cut to a readable run; the empty value stays empty.
+func cookieDots(value string) string {
+	n := utf8.RuneCountInString(value)
+	if n == 0 {
+		return ""
+	}
+	return strings.Repeat("•", min(max(n, 8), 32))
+}
+
+// cookieCell is one plain, selectable cell of the cookie table: an em dash
+// where the cookie has no value for it, and a tip with the whole text.
+func cookieCell(c *ui.Context, value string) {
+	if value == "" {
+		uikit.Meta(c, "—").Selectable()
+		return
+	}
+	uikit.Tip(c, uikit.Body(c, value).TextColor(c.Theme().Text).SingleLine().MinWidth(0).Selectable(), value)
+}
+
+// cookieFlag is a boolean cookie attribute as the table reads it: true or
+// false, exactly as Postman shows HttpOnly and Secure.
+func cookieFlag(c *ui.Context, on bool) {
+	uikit.Body(c, strconv.FormatBool(on)).TextColor(c.Theme().Text).Selectable()
+}
+
+// cookieSameSite is a cookie's SameSite attribute as a cell reads it. The
+// names are the protocol's own tokens, not interface copy.
+func cookieSameSite(sameSite http.SameSite) string {
+	switch sameSite {
+	case http.SameSiteLaxMode:
+		return "Lax"
+	case http.SameSiteStrictMode:
+		return "Strict"
+	case http.SameSiteNoneMode:
+		return "None"
+	default:
+		return "Default"
+	}
 }
