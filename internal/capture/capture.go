@@ -451,6 +451,11 @@ type Server struct {
 	sendMu     sync.RWMutex
 	sendClosed bool
 
+	// proxyFailures are the proxy's own last failure per host, so a tunneled
+	// send that only sees the gateway status can report the cause.
+	proxyFailureMu sync.Mutex
+	proxyFailures  map[string]proxyFailure
+
 	// dns answers the names mapped to an address and forwards the rest, so
 	// the proxy dials a mapping without changing the URL or Host header.
 	dns *dnsmap.Server
@@ -2031,16 +2036,17 @@ func (p TransferPolicy) validate() error {
 // would run against it.
 func proxyResponseError(host string, resp *http.Response, body []byte) error {
 	reason := strings.TrimSpace(strings.TrimPrefix(strings.TrimSpace(string(body)), "vscroxy:"))
+	certificate := false
 	if rest, ok := strings.CutPrefix(reason, "TLS upstream failed for "); ok {
 		if _, detail, found := strings.Cut(rest, ": "); found {
 			reason = detail
 		}
-		return fmt.Errorf("upstream certificate for %s: %s", host, reason)
+		certificate = true
 	}
 	if reason == "" {
 		reason = resp.Status
 	}
-	return fmt.Errorf("upstream request for %s failed: %s", host, reason)
+	return &ProxyResponseError{Host: host, Kind: ProxyErrorOther, Reason: reason, Certificate: certificate}
 }
 
 // proxyErrorToken is the exact marker this proxy puts on responses it
@@ -2155,6 +2161,17 @@ func (s *Server) ReplayWithPolicy(ctx context.Context, f Flow, jar http.CookieJa
 	started := time.Now()
 	resp, err := client.Do(req)
 	if err != nil {
+		// A failed CONNECT reaches the send as a bare gateway status, and a
+		// dropped exchange can lose the body. The proxy recorded the typed
+		// cause for this host before it answered, so use that when it belongs
+		// to this send. The caller's own deadline or cancellation is the
+		// failure, though: a proxy error recorded meanwhile belongs to the
+		// canceled exchange, not to the reason the send stopped.
+		if !sendStopped(err) {
+			if failure, ok := s.proxyFailureSince(req.URL.Hostname(), started); ok {
+				return Flow{}, proxyResponseErrorFrom(req.URL.Host, failure)
+			}
+		}
 		return Flow{}, err
 	}
 	if policy.StrictHTTP {
@@ -2168,6 +2185,9 @@ func (s *Server) ReplayWithPolicy(ctx context.Context, f Flow, jar http.CookieJa
 		resp.Body.Close()
 		if readErr != nil {
 			return Flow{}, readErr
+		}
+		if failure, ok := s.proxyFailureSince(req.URL.Hostname(), started); ok {
+			return Flow{}, proxyResponseErrorFrom(req.URL.Host, failure)
 		}
 		return Flow{}, proxyResponseError(req.URL.Host, resp, body)
 	}
@@ -3339,6 +3359,7 @@ func (s *Server) keepTrailers(f *proxy.Flow, side string, trailer http.Header) {
 // error the client got, with the reason in the body.
 func (s *Server) publishError(f *proxy.Flow, err error) {
 	f.Error = err
+	s.noteProxyFailure(f, err)
 	kind := "http"
 	if f.Request != nil && f.Request.Method == "CONNECT" {
 		kind = "connect"
