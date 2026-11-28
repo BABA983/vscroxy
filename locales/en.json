@@ -7685,23 +7685,23 @@
   "webSocketReplyWindowMs": "Reply window (ms)",
   "savedMessagesCount": "{count} saved",
   "@savedMessagesCount": {
-  "placeholders": {
-    "count": {
-      "type": "int"
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
     }
-  }
-},
+  },
   "sendSavedMessages": "Send saved",
   "saveSentMessages": "Save sent",
   "savedMessagesHelp": "The request's Body tab keeps these messages. Send saved sends them in order with the request's reply window; Save sent replaces them with what this session sent.",
   "savedTheSessionMessages": "Saved {count} messages to the request",
   "@savedTheSessionMessages": {
-  "placeholders": {
-    "count": {
-      "type": "int"
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
     }
-  }
-},
+  },
   "webSocketMessageOf": "WebSocket message {number}",
   "@webSocketMessageOf": {
     "placeholders": {
@@ -7726,12 +7726,12 @@
   "socketIOSavedMessagesHelp": "Emit saved sends this list in order on the connected session. Add current copies the event, arguments and attachments above; Save sent replaces the list with what this session emitted.",
   "socketIoArgumentsOf": "Socket.IO arguments {number}",
   "@socketIoArgumentsOf": {
-  "placeholders": {
-    "number": {
-      "type": "int"
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
     }
-  }
-},
+  },
   "whatCaptureChangesOnThe": "What capture changes on the way, and what the table shows.",
   "whatDidThisAttemptTest": "What did this attempt test?",
   "whatTheseRequestsAreFor": "What these requests are for",
@@ -7935,15 +7935,27 @@
   "unknown": "Unknown",
   "exportDiagnostics": "Export diagnostics…",
   "diagnosticsBundleSaved": "Diagnostics bundle saved as {file}",
-  "@diagnosticsBundleSaved": {"file": {"type": "String"}},
+  "@diagnosticsBundleSaved": {
+    "file": {
+      "type": "String"
+    }
+  },
   "quitUnexpectedly": "vscroxy quit unexpectedly last time",
   "crashReportSavedTo": "A crash report was saved to {path}",
-  "@crashReportSavedTo": {"path": {"type": "String"}},
+  "@crashReportSavedTo": {
+    "path": {
+      "type": "String"
+    }
+  },
   "updates": "Updates",
   "checkForUpdates": "Check for updates on launch",
   "checkForUpdatesHint": "Asks GitHub for the latest release number once per launch. vscroxy never downloads or installs an update.",
   "updateAvailable": "vscroxy {version} is available",
-  "@updateAvailable": {"version": {"type": "String"}},
+  "@updateAvailable": {
+    "version": {
+      "type": "String"
+    }
+  },
   "updateAvailableHint": "Download it from github.com/BABA983/vscroxy/releases.",
   "strikethrough": "Strikethrough",
   "markColor": "Mark color",
@@ -8087,12 +8099,30 @@
   "localHistoryEllipsis": "History…",
   "localHistoryHint": "Versions are kept for each file, newest first.",
   "savedAt": "Saved {time}",
-  "@daysAgo": {"placeholders": {"count": {"type": "int"}}},
+  "@daysAgo": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "daysAgo": "{count} days ago",
-  "@hoursAgo": {"placeholders": {"count": {"type": "int"}}},
+  "@hoursAgo": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "hoursAgo": "{count} hours ago",
   "justNow": "just now",
-  "@minutesAgo": {"placeholders": {"count": {"type": "int"}}},
+  "@minutesAgo": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "minutesAgo": "{count} min ago",
   "yesterday": "yesterday",
   "savedVersions": "Saved versions",
@@ -8159,7 +8189,13 @@
   "focusProblems": "Focus Problems",
   "nextProblem": "Next Problem",
   "previousProblem": "Previous Problem",
-  "@problemGroup": {"placeholders": {"name": {"type": "String"}}},
+  "@problemGroup": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "problemGroup": "Problem group: {name}",
   "problemError": "Error",
   "problemWarning": "Warning",
@@ -8335,33 +8371,57 @@
   "compareRawTip": "Headers and body as they were recorded",
   "@compareExchangeLine": {
     "placeholders": {
-      "side": {"type": "String"},
-      "label": {"type": "String"},
-      "method": {"type": "String"},
-      "url": {"type": "String"},
-      "status": {"type": "String"}
+      "side": {
+        "type": "String"
+      },
+      "label": {
+        "type": "String"
+      },
+      "method": {
+        "type": "String"
+      },
+      "url": {
+        "type": "String"
+      },
+      "status": {
+        "type": "String"
+      }
     }
   },
   "compareExchangeLine": "{side} · {label} · {method} {url} · {status}",
   "@compareBinaryBody": {
     "placeholders": {
-      "size": {"type": "String"},
-      "hash": {"type": "String"}
+      "size": {
+        "type": "String"
+      },
+      "hash": {
+        "type": "String"
+      }
     }
   },
   "compareBinaryBody": "Binary body · {size} · sha256 {hash}",
   "@compareLargeBody": {
     "placeholders": {
-      "size": {"type": "String"},
-      "hash": {"type": "String"}
+      "size": {
+        "type": "String"
+      },
+      "hash": {
+        "type": "String"
+      }
     }
   },
   "compareLargeBody": "Above the display limit · {size} · sha256 {hash}",
   "@compareBodyUnavailable": {
     "placeholders": {
-      "error": {"type": "String"},
-      "size": {"type": "String"},
-      "hash": {"type": "String"}
+      "error": {
+        "type": "String"
+      },
+      "size": {
+        "type": "String"
+      },
+      "hash": {
+        "type": "String"
+      }
     }
   },
   "compareBodyUnavailable": "Body unavailable: {error} · {size} · sha256 {hash}",
@@ -8374,7 +8434,9 @@
   "compareNeedTwoRows": "Choose exactly two exchanges to compare",
   "@compareSelectedFor": {
     "placeholders": {
-      "label": {"type": "String"}
+      "label": {
+        "type": "String"
+      }
     }
   },
   "compareSelectedFor": "Selected for compare: {label}",
@@ -8416,26 +8478,34 @@
   "settingsNoModified": "No settings have been changed",
   "@settingsSearchNoMatches": {
     "placeholders": {
-      "query": {"type": "String"}
+      "query": {
+        "type": "String"
+      }
     }
   },
   "settingsSearchNoMatches": "No settings match “{query}”",
   "settingsResetToDefault": "Reset to default",
   "@settingsSettingActions": {
     "placeholders": {
-      "name": {"type": "String"}
+      "name": {
+        "type": "String"
+      }
     }
   },
   "settingsSettingActions": "Setting actions: {name}",
   "@settingsSettingID": {
     "placeholders": {
-      "id": {"type": "String"}
+      "id": {
+        "type": "String"
+      }
     }
   },
   "settingsSettingID": "ID: {id}",
   "@settingsResetNotice": {
     "placeholders": {
-      "name": {"type": "String"}
+      "name": {
+        "type": "String"
+      }
     }
   },
   "settingsResetNotice": "{name} was reset to its default",
@@ -8490,7 +8560,11 @@
   "updateCheckFailed": "Could not check for updates",
   "reportIssue": "Report issue…",
   "reportIssueHint": "Opens GitHub in your browser",
-  "@whatsNew": {"version": {"type": "String"}},
+  "@whatsNew": {
+    "version": {
+      "type": "String"
+    }
+  },
   "whatsNew": "What's new in vscroxy {version}",
   "viewReleaseNotes": "View release notes",
   "redo": "Redo",
@@ -8500,20 +8574,26 @@
   "deleteCanBeUndone": "{detail} You can undo this.",
   "@progressDone": {
     "placeholders": {
-      "title": {"type": "String"}
+      "title": {
+        "type": "String"
+      }
     }
   },
   "progressDone": "{title} finished",
   "@progressCancelled": {
     "placeholders": {
-      "title": {"type": "String"}
+      "title": {
+        "type": "String"
+      }
     }
   },
   "progressCancelled": "Cancelled: {title}",
   "progressCancelling": "Cancelling…",
   "@progressPercent": {
     "placeholders": {
-      "percent": {"type": "int"}
+      "percent": {
+        "type": "int"
+      }
     }
   },
   "progressPercent": "{percent}%",
@@ -8530,15 +8610,35 @@
   "serverCertificatesHint": "Presented to clients instead of a leaf minted by vscroxy's CA when a decrypted host matches.",
   "noServerCertificates": "No server certificates configured",
   "addServerCertificate": "Add server certificate",
-  "serverCertificateSanHint": "The certificate's SAN must cover the configured host and its key must match. Files are read on every handshake."
-,
-  "@maskedResponseValue": {"placeholders": {"length": {"type": "int"}}},
+  "serverCertificateSanHint": "The certificate's SAN must cover the configured host and its key must match. Files are read on every handshake.",
+  "@maskedResponseValue": {
+    "placeholders": {
+      "length": {
+        "type": "int"
+      }
+    }
+  },
   "maskedResponseValue": "Matched value: •••••••• ({length} characters)",
   "responseReferenceSuggestions": "Response reference suggestions",
   "responseReferencePreviewHint": "Suggestions only — nothing changes until you apply. Existing scripts and variables are left alone.",
-  "@responseReferenceSourceLabel": {"placeholders": {"source": {"type": "int"}, "count": {"type": "int"}}},
+  "@responseReferenceSourceLabel": {
+    "placeholders": {
+      "source": {
+        "type": "int"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "responseReferenceSourceLabel": "Response #{source} → {count, plural, one {# reused value} other {# reused values}}",
-  "@responseReferenceExpression": {"placeholders": {"expression": {"type": "String"}}},
+  "@responseReferenceExpression": {
+    "placeholders": {
+      "expression": {
+        "type": "String"
+      }
+    }
+  },
   "responseReferenceExpression": "Replace with: {expression}",
   "noResponseReferencesFound": "No reusable response values found.",
   "previewResponseReference": "Preview response reference",
@@ -8549,8 +8649,12 @@
   "responseReferenceApplied": "Response references saved. No requests were sent.",
   "@mockReloadFailed": {
     "placeholders": {
-      "collection": {"type": "String"},
-      "error": {"type": "String"}
+      "collection": {
+        "type": "String"
+      },
+      "error": {
+        "type": "String"
+      }
     }
   },
   "mockReloadFailed": "Mock for “{collection}” kept the last working examples: {error}",
@@ -8580,12 +8684,36 @@
   "saveBodyToFile": "Save body to file…",
   "replaceBodyDialog": "Choose a replacement body file",
   "saveBodyDialog": "Save the paused body",
-  "@bodyOverEditorLimit": {"placeholders": {"size": {"type": "String"}, "limit": {"type": "int"}}},
+  "@bodyOverEditorLimit": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      },
+      "limit": {
+        "type": "int"
+      }
+    }
+  },
   "bodyOverEditorLimit": "{size} MiB body — above the {limit} MiB editor limit. Replace it from a file, or save it to edit externally.",
   "binaryBodyKept": "Binary or non-UTF-8 body: preserved byte for byte. Replace it from a file to change it.",
-  "@bodyFromFile": {"placeholders": {"name": {"type": "String"}, "size": {"type": "String"}}},
+  "@bodyFromFile": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "size": {
+        "type": "String"
+      }
+    }
+  },
   "bodyFromFile": "Replacement: {name} ({size} bytes). Sent as exact bytes, with Content-Length updated and Content-Encoding removed.",
-  "@bodySaved": {"placeholders": {"size": {"type": "String"}}},
+  "@bodySaved": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
   "bodySaved": "Body saved to file ({size} bytes)",
   "restoreLastSession": "Restore last session",
   "restoreLastSessionHint": "Reopen the capture table, loaded captures and detached inspectors on launch",
@@ -8598,7 +8726,16 @@
   "ntlmProxyHint": "NTLM uses NTLMv2. Kerberos/SSO sign-in and proxy client certificates are not supported.",
   "defaultValue": "Default",
   "noneSelected": "None selected",
-  "@descriptionOfRow": {"placeholders": {"noun": {"type": "String"}, "index": {"type": "int"}}},
+  "@descriptionOfRow": {
+    "placeholders": {
+      "noun": {
+        "type": "String"
+      },
+      "index": {
+        "type": "int"
+      }
+    }
+  },
   "descriptionOfRow": "{noun} description {index}",
   "followOriginalMethod": "Follow original method",
   "followOriginalMethodHint": "Keep the method and body when a 301, 302 or 303 redirects.",
@@ -8655,12 +8792,30 @@
   "copiedAgentSetup": "Copied the agent setup",
   "cursor": "Cursor",
   "downloadRelease": "Download a release",
-  "@lastUsedDays": {"placeholders": {"count": {"type": "int"}}},
+  "@lastUsedDays": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "lastUsedDays": "Last used {count} days ago",
-  "@lastUsedHours": {"placeholders": {"count": {"type": "int"}}},
+  "@lastUsedHours": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "lastUsedHours": "Last used {count} h ago",
   "lastUsedJustNow": "Last used just now",
-  "@lastUsedMinutes": {"placeholders": {"count": {"type": "int"}}},
+  "@lastUsedMinutes": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "lastUsedMinutes": "Last used {count} min ago",
   "learnMore": "Learn more",
   "mcpClient": "MCP client",
@@ -8720,5 +8875,8 @@
   "trayQuit": "Quit vscroxy",
   "menuBar": "Menu bar",
   "animateMenuBarCat": "Animate the menu bar cat",
-  "animateMenuBarCatHint": "The cat's eyes and tail follow traffic and paused requests. Still images when off, or when the system asks for less motion."
+  "animateMenuBarCatHint": "The cat's eyes and tail follow traffic and paused requests. Still images when off, or when the system asks for less motion.",
+  "retentionTrimmedTitle": "Older requests were removed",
+  "retentionTrimmedDetail": "The capture keeps the newest requests within its limits. Change the limits in Capture settings.",
+  "retentionSettingsAction": "Capture settings…"
 }

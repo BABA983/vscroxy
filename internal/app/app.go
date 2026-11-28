@@ -155,7 +155,11 @@ type app struct {
 	saveAfterRename bool
 	settingsOpen    bool
 	settingsTab     int
-	settingsQuery   string
+	// captureSettings opens Settings → Capture for a notice action; it is a
+	// field so the retention path does not make settingsRegistry's
+	// initialization cycle through openSettings.
+	openCaptureSettings func()
+	settingsQuery       string
 	// settingsGen changes when a setting is saved; settingsIndex caches the
 	// localized search rows until the language or this generation changes.
 	settingsGen          int
@@ -753,7 +757,9 @@ type app struct {
 	// bound what the table
 	// keeps, zero for the defaults.
 	flowLimit, memoryLimit, diskLimit int
-	historyLimit, historySizeMB       int
+	// retentionNoticed keeps the first trim notice to one per run.
+	retentionNoticed            bool
+	historyLimit, historySizeMB int
 
 	// requests are the saved requests, the Compose direction's kept half,
 	// and history what Compose sent.

@@ -41907,3 +41907,33 @@ func AnimateMenuBarCatHint() string { return In(i18n.Locale()).AnimateMenuBarCat
 func (msgs Messages) AnimateMenuBarCatHint() string {
 	return Catalog.Format(msgs.locale, "animateMenuBarCatHint", nil)
 }
+
+// RetentionTrimmedTitle says "Older requests were removed"
+// in the language the app shows.
+func RetentionTrimmedTitle() string { return In(i18n.Locale()).RetentionTrimmedTitle() }
+
+// RetentionTrimmedTitle says "Older requests were removed"
+// in the language of msgs.
+func (msgs Messages) RetentionTrimmedTitle() string {
+	return Catalog.Format(msgs.locale, "retentionTrimmedTitle", nil)
+}
+
+// RetentionTrimmedDetail says "The capture keeps the newest requests within its limits. Change the limits in Capture settings."
+// in the language the app shows.
+func RetentionTrimmedDetail() string { return In(i18n.Locale()).RetentionTrimmedDetail() }
+
+// RetentionTrimmedDetail says "The capture keeps the newest requests within its limits. Change the limits in Capture settings."
+// in the language of msgs.
+func (msgs Messages) RetentionTrimmedDetail() string {
+	return Catalog.Format(msgs.locale, "retentionTrimmedDetail", nil)
+}
+
+// RetentionSettingsAction says "Capture settings…"
+// in the language the app shows.
+func RetentionSettingsAction() string { return In(i18n.Locale()).RetentionSettingsAction() }
+
+// RetentionSettingsAction says "Capture settings…"
+// in the language of msgs.
+func (msgs Messages) RetentionSettingsAction() string {
+	return Catalog.Format(msgs.locale, "retentionSettingsAction", nil)
+}

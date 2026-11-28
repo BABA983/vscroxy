@@ -6,7 +6,11 @@ package app
 // requests go first; pinned ones stay. A request that goes takes its spill
 // files with it, so a capture left running fills neither memory nor the disk.
 
-import "cmp"
+import (
+	"cmp"
+
+	"github.com/baba983/vscroxy/locales"
+)
 
 const (
 	defaultFlowLimit   = 5000
@@ -73,6 +77,11 @@ func (a *app) retainedTotal() (memory, disk int64) {
 // that point into a.flows are remapped here, and callers holding others map
 // them the same way.
 func (a *app) trimFlows() (from, past int) {
+	defer func() {
+		if past > 0 {
+			a.noticeRetention()
+		}
+	}()
 	if a.tallyStale() {
 		a.recount()
 	}
@@ -127,4 +136,26 @@ func (a *app) trimFlows() (from, past int) {
 	a.listCounts()
 	a.discardCaptureFiles(files)
 	return from, past
+}
+
+// noticeRetention tells the reader once in this run that old rows left for
+// the capture limits, and offers the Capture settings that change them.
+func (a *app) noticeRetention() {
+	if a.retentionNoticed {
+		return
+	}
+	a.retentionNoticed = true
+	a.notify(notice{level: noticeInfo,
+		text: locales.RetentionTrimmedTitle(), detail: locales.RetentionTrimmedDetail(),
+		action: locales.RetentionSettingsAction(),
+		run: func() {
+			if a.openCaptureSettings != nil {
+				a.openCaptureSettings()
+				return
+			}
+			a.settingsOpen, a.settingsTab = true, int(settingsCapture)
+			a.settingsChoice = settingsCapture.id()
+			a.invalidate()
+		},
+	})
 }

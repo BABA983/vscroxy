@@ -3589,23 +3589,23 @@
   "webSocketReplyWindowMs": "回复等待（毫秒）",
   "savedMessagesCount": "已保存 {count} 条",
   "@savedMessagesCount": {
-  "placeholders": {
-    "count": {
-      "type": "int"
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
     }
-  }
-},
+  },
   "sendSavedMessages": "发送已保存",
   "saveSentMessages": "保存已发送",
   "savedMessagesHelp": "请求的 Body 标签页保存这些消息。“发送已保存”按请求的回复等待时间依次发送；“保存已发送”用本次会话发送的消息替换它们。",
   "savedTheSessionMessages": "已把 {count} 条消息保存到请求",
   "@savedTheSessionMessages": {
-  "placeholders": {
-    "count": {
-      "type": "int"
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
     }
-  }
-},
+  },
   "webSocketMessageOf": "WebSocket 消息 {number}",
   "@webSocketMessageOf": {
     "placeholders": {
@@ -3630,12 +3630,12 @@
   "socketIOSavedMessagesHelp": "“发送已保存”在当前连接上按顺序发送此列表。“添加当前”复制上方的事件、参数和附件；“保存已发送”用本次会话发送的内容替换列表。",
   "socketIoArgumentsOf": "Socket.IO 参数 {number}",
   "@socketIoArgumentsOf": {
-  "placeholders": {
-    "number": {
-      "type": "int"
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
     }
-  }
-},
+  },
   "whatCaptureChangesOnThe": "抓包在传输过程中会改动什么，以及表格显示什么。",
   "whatDidThisAttemptTest": "这次尝试测试了什么？",
   "whatTheseRequestsAreFor": "这些请求的用途",
@@ -3696,28 +3696,64 @@
   "gitInitializeRepository": "初始化仓库",
   "gitLoadingChanges": "正在读取更改…",
   "gitOnBranch": "当前分支 {branch}",
-  "@gitOnBranch": {"placeholders": {"branch": {"type": "String"}}},
+  "@gitOnBranch": {
+    "placeholders": {
+      "branch": {
+        "type": "String"
+      }
+    }
+  },
   "gitDetachedAt": "分离头指针 {commit}",
-  "@gitDetachedAt": {"placeholders": {"commit": {"type": "String"}}},
+  "@gitDetachedAt": {
+    "placeholders": {
+      "commit": {
+        "type": "String"
+      }
+    }
+  },
   "gitOnlyTheFirstChangesAreShown": "仅显示前 {count} 个更改。",
-  "@gitOnlyTheFirstChangesAreShown": {"placeholders": {"count": {"type": "int"}}},
+  "@gitOnlyTheFirstChangesAreShown": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "gitChangedFiles": "更改的文件",
   "gitSelectFile": "选择 {path} 以提交",
-  "@gitSelectFile": {"placeholders": {"path": {"type": "String"}}},
+  "@gitSelectFile": {
+    "placeholders": {
+      "path": {
+        "type": "String"
+      }
+    }
+  },
   "gitCommitMessage": "提交说明",
   "gitCommitMessageHint": "本次提交改了什么",
   "gitCommitSelected": "提交所选文件",
   "gitSelectAtLeastOneFile": "至少选择一个要提交的文件。",
   "gitEnterACommitMessage": "请输入提交说明。",
   "gitCommitted": "{count, plural, other {已提交 # 个文件。}}",
-  "@gitCommitted": {"placeholders": {"count": {"type": "int"}}},
+  "@gitCommitted": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "gitSelectAChangedFile": "选择一个更改的文件",
   "gitSelectAChangedFileHint": "差异会显示在这里。勾选文件即可提交。",
   "gitLoadingDiff": "正在读取差异…",
   "gitDiffIsCutAt1Mib": "差异在 1 MiB 处截断。",
   "gitDiff": "差异",
   "gitRenamedFrom": "重命名自 {path}",
-  "@gitRenamedFrom": {"placeholders": {"path": {"type": "String"}}},
+  "@gitRenamedFrom": {
+    "placeholders": {
+      "path": {
+        "type": "String"
+      }
+    }
+  },
   "gitNewFile": "新文件",
   "gitAdded": "新增",
   "gitCopied": "复制",
@@ -3731,23 +3767,53 @@
   "exportHttp": "导出 .http",
   "exportAsHttp": "导出为 .http…",
   "exportCollectionAsHttp": "将“{name}”导出为 .http…",
-  "@exportCollectionAsHttp": {"placeholders": {"name": {"type": "String"}}},
+  "@exportCollectionAsHttp": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "httpExportNoRequests": "导出 .http：没有可导出的 HTTP 请求",
   "savedAccessTokens": "已保存的访问令牌",
   "noSavedAccessTokens": "还没有已保存的访问令牌。在上方获取的令牌会密封保存在本机。",
   "tokenStoreProblem": "已保存的令牌：{problem}",
-  "@tokenStoreProblem": {"placeholders": {"problem": {"type": "String"}}},
+  "@tokenStoreProblem": {
+    "placeholders": {
+      "problem": {
+        "type": "String"
+      }
+    }
+  },
   "tokenReady": "可用",
   "tokenExpiresAt": "过期时间 {time}",
-  "@tokenExpiresAt": {"placeholders": {"time": {"type": "String"}}},
+  "@tokenExpiresAt": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
   "tokenExpired": "已过期",
   "tokenExpiredRefreshAvailable": "已过期 · 可刷新",
   "tokenRequestThroughProxy": "请先启动代理：令牌请求会经过代理发送。",
   "tokenRefreshed": "已刷新 {label} 的访问令牌。",
-  "@tokenRefreshed": {"placeholders": {"label": {"type": "String"}}},
+  "@tokenRefreshed": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
   "tokenDeleted": "已删除保存的访问令牌。",
   "tokenRefreshFailed": "刷新失败：{problem}",
-  "@tokenRefreshFailed": {"placeholders": {"problem": {"type": "String"}}},
+  "@tokenRefreshFailed": {
+    "placeholders": {
+      "problem": {
+        "type": "String"
+      }
+    }
+  },
   "aboutVscroxy": "关于 vscroxy",
   "dataFolder": "数据文件夹",
   "dataFolderHint": "设置、Cookie、抓包和日志都保存在这里。启动前使用 --user-data-dir 或 VSCROXY_HOME 可以更改位置。",
@@ -3762,15 +3828,27 @@
   "unknown": "未知",
   "exportDiagnostics": "导出诊断包…",
   "diagnosticsBundleSaved": "诊断包已保存为 {file}",
-  "@diagnosticsBundleSaved": {"file": {"type": "String"}},
+  "@diagnosticsBundleSaved": {
+    "file": {
+      "type": "String"
+    }
+  },
   "quitUnexpectedly": "vscroxy 上次意外退出",
   "crashReportSavedTo": "崩溃报告已保存到 {path}",
-  "@crashReportSavedTo": {"path": {"type": "String"}},
+  "@crashReportSavedTo": {
+    "path": {
+      "type": "String"
+    }
+  },
   "updates": "更新",
   "checkForUpdates": "启动时检查更新",
   "checkForUpdatesHint": "每次启动向 GitHub 询问最新版本号。vscroxy 不会下载或安装更新。",
   "updateAvailable": "vscroxy {version} 已发布",
-  "@updateAvailable": {"version": {"type": "String"}},
+  "@updateAvailable": {
+    "version": {
+      "type": "String"
+    }
+  },
   "updateAvailableHint": "请从 github.com/BABA983/vscroxy/releases 下载。",
   "strikethrough": "删除线",
   "markColor": "标记颜色",
@@ -3814,7 +3892,13 @@
   "imagePreviewTooLarge": "图片为 {width}×{height}；预览上限为 {megapixels} 百万像素。",
   "saveCookiesToJar": "保存 Cookie 到 jar",
   "cookiesSavedToJar": "已保存 {count} 个 Cookie 到请求 jar",
-  "@cookiesSavedToJar": {"placeholders":{"count":{"type":"int"}}},
+  "@cookiesSavedToJar": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "diffPool": "差异池",
   "chooseAtLeastTwoRowsWith": "按住 Ctrl/Cmd 单击选择至少两行",
   "exportUnifiedDiff": "导出 unified diff…",
@@ -3908,12 +3992,30 @@
   "localHistoryEllipsis": "历史…",
   "localHistoryHint": "按文件保留版本，最新的在前。",
   "savedAt": "保存于 {time}",
-  "@daysAgo": {"placeholders": {"count": {"type": "int"}}},
+  "@daysAgo": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "daysAgo": "{count} 天前",
-  "@hoursAgo": {"placeholders": {"count": {"type": "int"}}},
+  "@hoursAgo": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "hoursAgo": "{count} 小时前",
   "justNow": "刚刚",
-  "@minutesAgo": {"placeholders": {"count": {"type": "int"}}},
+  "@minutesAgo": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "minutesAgo": "{count} 分钟前",
   "yesterday": "昨天",
   "savedVersions": "已保存的版本",
@@ -3980,7 +4082,13 @@
   "focusProblems": "聚焦问题",
   "nextProblem": "下一个问题",
   "previousProblem": "上一个问题",
-  "@problemGroup": {"placeholders": {"name": {"type": "String"}}},
+  "@problemGroup": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "problemGroup": "问题组：{name}",
   "problemError": "错误",
   "problemWarning": "警告",
@@ -4156,33 +4264,57 @@
   "compareRawTip": "按记录时的顺序显示请求头和消息体",
   "@compareExchangeLine": {
     "placeholders": {
-      "side": {"type": "String"},
-      "label": {"type": "String"},
-      "method": {"type": "String"},
-      "url": {"type": "String"},
-      "status": {"type": "String"}
+      "side": {
+        "type": "String"
+      },
+      "label": {
+        "type": "String"
+      },
+      "method": {
+        "type": "String"
+      },
+      "url": {
+        "type": "String"
+      },
+      "status": {
+        "type": "String"
+      }
     }
   },
   "compareExchangeLine": "{side} · {label} · {method} {url} · 状态 {status}",
   "@compareBinaryBody": {
     "placeholders": {
-      "size": {"type": "String"},
-      "hash": {"type": "String"}
+      "size": {
+        "type": "String"
+      },
+      "hash": {
+        "type": "String"
+      }
     }
   },
   "compareBinaryBody": "二进制消息体 · {size} · sha256 {hash}",
   "@compareLargeBody": {
     "placeholders": {
-      "size": {"type": "String"},
-      "hash": {"type": "String"}
+      "size": {
+        "type": "String"
+      },
+      "hash": {
+        "type": "String"
+      }
     }
   },
   "compareLargeBody": "超出显示上限 · {size} · sha256 {hash}",
   "@compareBodyUnavailable": {
     "placeholders": {
-      "error": {"type": "String"},
-      "size": {"type": "String"},
-      "hash": {"type": "String"}
+      "error": {
+        "type": "String"
+      },
+      "size": {
+        "type": "String"
+      },
+      "hash": {
+        "type": "String"
+      }
     }
   },
   "compareBodyUnavailable": "消息体不可用：{error} · {size} · sha256 {hash}",
@@ -4195,7 +4327,9 @@
   "compareNeedTwoRows": "请选择正好两个请求进行比较",
   "@compareSelectedFor": {
     "placeholders": {
-      "label": {"type": "String"}
+      "label": {
+        "type": "String"
+      }
     }
   },
   "compareSelectedFor": "已选择比较：{label}",
@@ -4260,7 +4394,11 @@
   "updateCheckFailed": "无法检查更新",
   "reportIssue": "报告问题…",
   "reportIssueHint": "在浏览器中打开 GitHub",
-  "@whatsNew": {"version": {"type": "String"}},
+  "@whatsNew": {
+    "version": {
+      "type": "String"
+    }
+  },
   "whatsNew": "vscroxy {version} 的更新内容",
   "viewReleaseNotes": "查看版本说明",
   "redo": "重做",
@@ -4270,20 +4408,26 @@
   "deleteCanBeUndone": "{detail} 此操作可以撤销。",
   "@progressDone": {
     "placeholders": {
-      "title": {"type": "String"}
+      "title": {
+        "type": "String"
+      }
     }
   },
   "progressDone": "{title} 已完成",
   "@progressCancelled": {
     "placeholders": {
-      "title": {"type": "String"}
+      "title": {
+        "type": "String"
+      }
     }
   },
   "progressCancelled": "已取消：{title}",
   "progressCancelling": "正在取消…",
   "@progressPercent": {
     "placeholders": {
-      "percent": {"type": "int"}
+      "percent": {
+        "type": "int"
+      }
     }
   },
   "progressPercent": "进度 {percent}%",
@@ -4300,15 +4444,35 @@
   "serverCertificatesHint": "解密后的主机匹配时，用它替代 vscroxy CA 签发的叶子证书出示给客户端。",
   "noServerCertificates": "尚未配置服务器证书",
   "addServerCertificate": "添加服务器证书",
-  "serverCertificateSanHint": "证书的 SAN 必须覆盖配置的主机，密钥必须与证书匹配。每次握手都会重新读取文件。"
-,
-  "@maskedResponseValue": {"placeholders": {"length": {"type": "int"}}},
+  "serverCertificateSanHint": "证书的 SAN 必须覆盖配置的主机，密钥必须与证书匹配。每次握手都会重新读取文件。",
+  "@maskedResponseValue": {
+    "placeholders": {
+      "length": {
+        "type": "int"
+      }
+    }
+  },
   "maskedResponseValue": "匹配值：••••••••（{length} 个字符）",
   "responseReferenceSuggestions": "响应引用建议",
   "responseReferencePreviewHint": "仅为建议——应用前不会更改任何内容。现有脚本和变量保持不变。",
-  "@responseReferenceSourceLabel": {"placeholders": {"source": {"type": "int"}, "count": {"type": "int"}}},
+  "@responseReferenceSourceLabel": {
+    "placeholders": {
+      "source": {
+        "type": "int"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "responseReferenceSourceLabel": "响应 #{source} → {count, plural, other {# 处复用}}",
-  "@responseReferenceExpression": {"placeholders": {"expression": {"type": "String"}}},
+  "@responseReferenceExpression": {
+    "placeholders": {
+      "expression": {
+        "type": "String"
+      }
+    }
+  },
   "responseReferenceExpression": "替换为：{expression}",
   "noResponseReferencesFound": "未找到可复用的响应值。",
   "previewResponseReference": "预览响应引用",
@@ -4319,8 +4483,12 @@
   "responseReferenceApplied": "响应引用已保存。没有发送请求。",
   "@mockReloadFailed": {
     "placeholders": {
-      "collection": {"type": "String"},
-      "error": {"type": "String"}
+      "collection": {
+        "type": "String"
+      },
+      "error": {
+        "type": "String"
+      }
     }
   },
   "mockReloadFailed": "“{collection}” 的 Mock 保留了上次可用的示例：{error}",
@@ -4336,12 +4504,36 @@
   "saveBodyToFile": "将正文保存到文件…",
   "replaceBodyDialog": "选择替换正文的文件",
   "saveBodyDialog": "保存暂停的正文",
-  "@bodyOverEditorLimit": {"placeholders": {"size": {"type": "String"}, "limit": {"type": "int"}}},
+  "@bodyOverEditorLimit": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      },
+      "limit": {
+        "type": "int"
+      }
+    }
+  },
   "bodyOverEditorLimit": "{size} MiB 的正文——超过编辑器 {limit} MiB 的上限。可从文件替换，或保存后在外部编辑。",
   "binaryBodyKept": "二进制或非 UTF-8 正文：按字节原样保留。要修改请从文件替换。",
-  "@bodyFromFile": {"placeholders": {"name": {"type": "String"}, "size": {"type": "String"}}},
+  "@bodyFromFile": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "size": {
+        "type": "String"
+      }
+    }
+  },
   "bodyFromFile": "替换文件：{name}（{size} 字节）。按其字节原样发送，并更新 Content-Length、移除 Content-Encoding。",
-  "@bodySaved": {"placeholders": {"size": {"type": "String"}}},
+  "@bodySaved": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
   "bodySaved": "正文已保存到文件（{size} 字节）",
   "restoreLastSession": "恢复上次会话",
   "restoreLastSessionHint": "启动时重新打开抓包表格、已加载的会话和分离的检查器窗口",
@@ -4354,7 +4546,16 @@
   "ntlmProxyHint": "NTLM 使用 NTLMv2。不支持 Kerberos/SSO 登录，也不支持代理客户端证书。",
   "defaultValue": "默认",
   "noneSelected": "未选择",
-  "@descriptionOfRow": {"placeholders": {"noun": {"type": "String"}, "index": {"type": "int"}}},
+  "@descriptionOfRow": {
+    "placeholders": {
+      "noun": {
+        "type": "String"
+      },
+      "index": {
+        "type": "int"
+      }
+    }
+  },
   "descriptionOfRow": "{noun}描述 {index}",
   "followOriginalMethod": "重定向后保留原方法",
   "followOriginalMethodHint": "301、302 或 303 重定向后保留请求方法和正文。",
@@ -4411,12 +4612,30 @@
   "copiedAgentSetup": "已复制智能体配置",
   "cursor": "Cursor",
   "downloadRelease": "下载发布版",
-  "@lastUsedDays": {"placeholders": {"count": {"type": "int"}}},
+  "@lastUsedDays": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "lastUsedDays": "最近使用：{count} 天前",
-  "@lastUsedHours": {"placeholders": {"count": {"type": "int"}}},
+  "@lastUsedHours": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "lastUsedHours": "最近使用：{count} 小时前",
   "lastUsedJustNow": "最近使用：刚刚",
-  "@lastUsedMinutes": {"placeholders": {"count": {"type": "int"}}},
+  "@lastUsedMinutes": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "lastUsedMinutes": "最近使用：{count} 分钟前",
   "learnMore": "了解更多",
   "mcpClient": "MCP 客户端",
@@ -4476,5 +4695,8 @@
   "trayQuit": "退出 vscroxy",
   "menuBar": "菜单栏",
   "animateMenuBarCat": "菜单栏猫咪动效",
-  "animateMenuBarCatHint": "猫咪的眼睛和尾巴会跟随流量和暂停的请求。关闭后，或系统要求减少动态效果时，只显示静态图像。"
+  "animateMenuBarCatHint": "猫咪的眼睛和尾巴会跟随流量和暂停的请求。关闭后，或系统要求减少动态效果时，只显示静态图像。",
+  "retentionTrimmedTitle": "已移除较旧的请求",
+  "retentionTrimmedDetail": "抓包会按限制保留最新的请求。可在“抓包”设置中调整限制。",
+  "retentionSettingsAction": "抓包设置…"
 }
