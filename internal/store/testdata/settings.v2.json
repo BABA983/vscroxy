@@ -1,0 +1,7 @@
+{
+  "version": 2,
+  "appearance": "dark",
+  "proxyPort": 8899,
+  "systemProxyOn": false,
+  "trayAnimation": true
+}

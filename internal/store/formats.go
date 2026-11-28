@@ -1,5 +1,7 @@
 package store
 
+import "encoding/json/v2"
+
 // The app's file formats. Every file the app owns is one of these; a format
 // with no Steps yet is version 1. Compatibility work has started: changing a
 // persisted format gives it its own Current here (N+1, as MCPConsents does),
@@ -21,7 +23,21 @@ package store
 // link, removed on exit and reclaimed when stale) and proxy-recovery.json (a
 // proxy snapshot written by the recovery helper and removed after restore).
 var (
-	Settings           = &Format{Name: "settings"}
+	Settings = &Format{Name: "settings", Current: 2, Steps: []Step{
+		// Version 1 did not remember whether the user wanted the system
+		// proxy, and had no menu bar cat switch: it started off, as the zero
+		// value still does, and the cat animated, as it does by default.
+		func(data []byte) ([]byte, error) {
+			var doc map[string]any
+			if err := json.Unmarshal(data, &doc); err != nil {
+				return nil, err
+			}
+			doc["systemProxyOn"] = false
+			doc["trayAnimation"] = true
+			doc["version"] = 2
+			return json.Marshal(doc)
+		},
+	}}
 	Rules              = &Format{Name: "rules", Member: "rules"}
 	SSL                = &Format{Name: "ssl"}
 	Env                = &Format{Name: "environments"}

@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"reflect"
 	"strings"
 	"testing"
 
@@ -28,7 +29,7 @@ func testFormats(t *testing.T) map[string]struct {
 		member  string
 		version int
 	}{
-		"settings":            {Settings, "settings.json", "", 0},
+		"settings":            {Settings, "settings.json", "", 2},
 		"rules":               {Rules, "rules.json", "rules", 0},
 		"ssl":                 {SSL, "ssl.json", "", 0},
 		"env":                 {Env, "env.json", "", 0},
@@ -88,6 +89,38 @@ func TestUnversionedTestDataReadsAsVersionOne(t *testing.T) {
 				t.Fatalf("second read = %s, %v", again, err)
 			}
 		})
+	}
+}
+
+// TestSettingsMigrationAddsTheSystemProxyIntent reads the version 1 fixture
+// and checks the version 2 file it becomes: every value kept, the remembered
+// system proxy off, the menu bar cat animated, and nothing to do on a second
+// read.
+func TestSettingsMigrationAddsTheSystemProxyIntent(t *testing.T) {
+	old, err := os.ReadFile("testdata/settings.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	want, err := os.ReadFile("testdata/settings.v2.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	got, err := Settings.Read(old)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var have, expected map[string]any
+	if err := json.Unmarshal(got, &have); err != nil {
+		t.Fatalf("migrated settings are not a JSON object: %v\n%s", err, got)
+	}
+	if err := json.Unmarshal(want, &expected); err != nil {
+		t.Fatal(err)
+	}
+	if !reflect.DeepEqual(have, expected) {
+		t.Fatalf("migrated settings = %s, want %s", got, want)
+	}
+	if again, err := Settings.Read(got); err != nil || !bytes.Equal(again, got) {
+		t.Fatalf("second read = %s, %v", again, err)
 	}
 }
 
@@ -218,7 +251,7 @@ func TestWriteStampsVersionAndBacksUpOnlyChanges(t *testing.T) {
 	dir := t.TempDir()
 	backups := filepath.Join(dir, "backups")
 	path := filepath.Join(dir, "settings.json")
-	if err := os.WriteFile(path, []byte(`{"proxyPort":8899}`), 0o600); err != nil {
+	if err := os.WriteFile(path, []byte(fmt.Sprintf(`{"version":%d,"proxyPort":8899}`, currentVersion(Settings))), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	f := &File{Path: path, Format: Settings, BackupDir: backups}
@@ -229,7 +262,7 @@ func TestWriteStampsVersionAndBacksUpOnlyChanges(t *testing.T) {
 		t.Fatal(err)
 	}
 	got, _ := os.ReadFile(path)
-	if !bytes.Contains(got, []byte(`"version":1`)) {
+	if !bytes.Contains(got, []byte(fmt.Sprintf(`"version":%d`, currentVersion(Settings)))) {
 		t.Fatalf("write did not stamp the version: %s", got)
 	}
 	entries, _ := os.ReadDir(backups)
