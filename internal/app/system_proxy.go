@@ -62,6 +62,9 @@ type proxySetup struct {
 	// write as one that takes the proxy back over across launches.
 	resumePending bool
 	autoEnable    bool
+	// takeBackPending says the footer's Take back was pressed while a check
+	// or write held the OS; it runs once that operation finishes.
+	takeBackPending bool
 }
 
 // systemProxyTarget is the address applications are pointed at: the capture
@@ -71,6 +74,53 @@ func (a *app) systemProxyTarget() string {
 		return ""
 	}
 	return a.srv.Addr()
+}
+
+// systemProxyCheckEvery is how often this app looks again at a system proxy
+// it owns. The machine may change it outside the app: another app, a VPN, a
+// network switch.
+const systemProxyCheckEvery = 15 * time.Second
+
+// watchSystemProxy rechecks an owned system proxy every 15 seconds. A check
+// reads the OS off the UI thread and never overlaps another, so a slow
+// networksetup cannot pile up behind its own timer. Nothing is scheduled when
+// this app does not own the proxy, and the loop ends once quitting starts.
+func (a *app) watchSystemProxy() {
+	go guarded(func() {
+		ticker := time.NewTicker(systemProxyCheckEvery)
+		defer ticker.Stop()
+		for range ticker.C {
+			if a.quitting() {
+				return
+			}
+			if a.win == nil {
+				continue
+			}
+			a.win.Update(func() { a.monitorSystemProxy() })
+		}
+	})
+}
+
+// monitorSystemProxy is the focus and timer path: check only what this app
+// owns, and never start a second check or a check during a write.
+func (a *app) monitorSystemProxy() {
+	s := &a.systemProxy
+	if a.quitting() || !s.owned() || s.checking || s.applying {
+		return
+	}
+	a.checkSystemProxy(false)
+}
+
+// takeBackSystemProxy is the footer chip's action. A check or a write already
+// in flight owns the OS until it answers; the click is remembered and runs
+// then, so a click can never be silently dropped.
+func (a *app) takeBackSystemProxy() {
+	s := &a.systemProxy
+	if s.checking || s.applying {
+		s.takeBackPending = true
+		return
+	}
+	a.setSystemProxy(true)
 }
 
 // checkSystemProxy reads the machine's proxy configuration off the UI thread.
@@ -338,6 +388,10 @@ func (a *app) drainSystemProxy() {
 		a.syncTray(false)
 		if s.resumePending {
 			a.resumeSystemProxy()
+		}
+		if s.takeBackPending {
+			s.takeBackPending = false
+			a.setSystemProxy(true)
 		}
 	default:
 	}

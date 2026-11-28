@@ -505,6 +505,20 @@ type footerChip struct {
 // something, so the bar says what is on rather than what exists.
 func (a *app) footerChips(c *ui.Context) []footerChip {
 	var chips []footerChip
+	s := &a.systemProxy
+	// A proxy this app took over can be changed behind its back. The tray and
+	// this chip read the same verdict, so they never disagree; Take back
+	// re-applies the proxy this app owns.
+	if s.owned() && s.checked && !s.applying {
+		if checked, reason := a.traySystemProxy(); !checked {
+			if reason == "" {
+				reason = locales.PointsAtAnotherProxy()
+			}
+			chips = append(chips, footerChip{id: "system-proxy-changed", label: locales.SystemProxyChangedTakeBack(),
+				openLabel: locales.TakeBackSystemProxy(), tip: reason, icon: warningIcon, danger: true,
+				open: func() { a.takeBackSystemProxy() }})
+		}
+	}
 	scenario := capture.ActiveScenario(a.rules)
 	throttled := a.throttle.Name != "" && a.throttle.Name != "Off"
 	networkRules := a.activeNetworkRules()
@@ -692,7 +706,7 @@ func footerChipRow(c *ui.Context, t *ui.Theme, chip footerChip) {
 			PaddingStart(t.Space(uikit.SpaceS)).PaddingEnd(t.Space(uikit.SpaceHair)).FontSize(uikit.Scaled(uikit.TextSmall)).
 			Children(func() {
 				ui.Icon(c, chip.icon).Size(uikit.IconInline, uikit.IconInline)
-				uikit.Small(c, chip.label).MaxWidth(180).SingleLine()
+				uikit.Small(c, chip.label).MaxWidth(260).SingleLine()
 				if chip.panel != nil {
 					ui.Icon(c, chevronIcon).Size(uikit.IconInline, uikit.IconInline)
 				}

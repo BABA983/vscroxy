@@ -264,6 +264,62 @@ func TestProxySettingsDistinguishEveryOSState(t *testing.T) {
 	}
 }
 
+func TestSystemProxyTakeBackChipFollowsTheInjectedCheck(t *testing.T) {
+	fake := &fakeSystemProxy{check: system.ProxyCheck{Status: system.ProxyOff}}
+	a := proxyTestApp(t, fake)
+	// Not owned: the focus and timer path must not read the OS.
+	a.monitorSystemProxy()
+	if fake.reads != 0 {
+		t.Fatalf("an unowned proxy was checked %d times, want none", fake.reads)
+	}
+
+	s := &a.systemProxy
+	s.ownedTarget = a.srv.Addr()
+	s.ownedNow.Store(true)
+	s.checked = true
+	s.check = system.ProxyCheck{Status: system.ProxyMatches, Target: a.srv.Addr()}
+	tt := ui.NewTester(a.view, 1280, 800)
+	tt.Frame()
+	if tt.HasText(locales.SystemProxyChangedTakeBack()) {
+		t.Fatal("a matching owned proxy showed the take-back chip")
+	}
+
+	// The machine changes the proxy behind the app's back.
+	fake.check = system.ProxyCheck{Status: system.ProxyMismatch, Configs: []system.ProxyConfig{
+		manualProxy(t, "Wi-Fi", "10.0.0.2:8080"),
+	}}
+	a.monitorSystemProxy()
+	settleProxy(t, a, tt)
+	if !tt.HasText(locales.SystemProxyChangedTakeBack()) {
+		t.Fatalf("take-back chip missing after the check found %v: %q", s.check.Status, tt.Texts())
+	}
+	if _, reason := a.traySystemProxy(); reason == "" || chipTip(a) != reason {
+		t.Fatalf("chip tip %q does not match the tray's reason %q", chipTip(a), reason)
+	}
+
+	fake.check = system.ProxyCheck{Status: system.ProxyMatches, Target: a.srv.Addr()}
+	if err := tt.Click(locales.TakeBackSystemProxy()); err != nil {
+		t.Fatal(err)
+	}
+	settleProxy(t, a, tt)
+	if fake.writes != 1 || !fake.lastOn || fake.lastAddr != a.srv.Addr() {
+		t.Fatalf("writes = %d, on = %v, addr = %q; want one enable for %q", fake.writes, fake.lastOn, fake.lastAddr, a.srv.Addr())
+	}
+	if tt.HasText(locales.SystemProxyChangedTakeBack()) {
+		t.Fatalf("the chip stayed after a successful take-back: %q", tt.Texts())
+	}
+}
+
+// chipTip is the take-back chip's tooltip, the same reason the tray shows.
+func chipTip(a *app) string {
+	for _, chip := range a.footerChips(nil) {
+		if chip.id == "system-proxy-changed" {
+			return chip.tip
+		}
+	}
+	return ""
+}
+
 func TestEnableSystemProxyWritesThenVerifies(t *testing.T) {
 	fake := &fakeSystemProxy{
 		check: system.ProxyCheck{Status: system.ProxyOff, Configs: []system.ProxyConfig{{Scope: "Wi-Fi"}}},

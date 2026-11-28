@@ -476,6 +476,12 @@ func registerGlobalCommands() *commandRegistry {
 	r.add("compare.clear-selection", locales.ClearCompareSelection(), func(x *commandContext) {
 		x.a.compare.selected = compareTarget{}
 	}).when(func(x *commandContext) bool { return x.a.compare.selected.valid() }, "")
+	// The palette's host decryption toggle reads the flow in focus; a row
+	// menu and the sidebar build the same action for their own host.
+	r.add("https.decrypt-host", "", func(x *commandContext) { x.a.toggleDecryptHost(x.f.host) }).
+		named(func(x *commandContext) string { return x.a.decryptHostAction(x.f.host).label }).
+		when(func(x *commandContext) bool { return x.current && x.f.host != "" }, locales.SelectCapturedRequestsFirst()).
+		mark(func(x *commandContext) check { return x.a.decryptHostAction(x.f.host).check })
 	r.add("request.close", locales.CloseRequest(), func(x *commandContext) { x.a.closeActiveTab() }).
 		when(func(x *commandContext) bool { return x.tab && !x.d.composeWaiting }, locales.OpenARequestDraftWait()).keys(ui.Cmd, ui.KeyW)
 	r.add("request.close-others", locales.CloseOtherRequests(), func(x *commandContext) { x.a.closeOtherDocuments(x.d) }).

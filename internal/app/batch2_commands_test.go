@@ -86,15 +86,33 @@ func TestPinAndMarkActOnTheWholeSelection(t *testing.T) {
 
 	a.builds++
 	actions = a.actions(c)
-	pick(actions, "flow.mark").run()
-	if !a.markOpen || len(a.markIDs) != 2 {
-		t.Fatalf("mark dialog opened=%t ids=%v, want both selected flows", a.markOpen, a.markIDs)
+	pick(actions, "flow.mark-red").run()
+	for _, f := range a.flows {
+		if f.color != "Red" {
+			t.Fatalf("flow %d color = %q, want Red on the whole selection", f.id, f.color)
+		}
 	}
-	a.markColor, a.markNote, a.markStrike = "Red", "investigate", true
+	pick(actions, "flow.mark-strike").run()
+	for _, f := range a.flows {
+		if !f.strike {
+			t.Fatalf("flow %d was not struck with the selection", f.id)
+		}
+	}
+	pick(actions, "flow.mark-none").run()
+	for _, f := range a.flows {
+		if f.color != "" {
+			t.Fatalf("flow %d kept color %q after None", f.id, f.color)
+		}
+	}
+	pick(actions, "flow.mark-note").run()
+	if !a.markOpen || len(a.markIDs) != 2 {
+		t.Fatalf("note dialog opened=%t ids=%v, want both selected flows", a.markOpen, a.markIDs)
+	}
+	a.markNote = "investigate"
 	a.saveMark()
 	for _, f := range a.flows {
-		if f.color != "Red" || f.note != "investigate" || !f.strike {
-			t.Fatalf("flow %d mark = %q/%q/%t, want Red/investigate/struck", f.id, f.color, f.note, f.strike)
+		if f.note != "investigate" || !f.strike {
+			t.Fatalf("flow %d mark = note %q strike %t, want investigate/struck", f.id, f.note, f.strike)
 		}
 	}
 }

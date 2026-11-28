@@ -106,6 +106,16 @@ func (msgs Messages) ActsOrdinal(ordinal string) string {
 	return Catalog.Format(msgs.locale, "actsOrdinal", map[string]any{"ordinal": ordinal})
 }
 
+// AddNote says "Add note"
+// in the language the app shows.
+func AddNote() string { return In(i18n.Locale()).AddNote() }
+
+// AddNote says "Add note"
+// in the language of msgs.
+func (msgs Messages) AddNote() string {
+	return Catalog.Format(msgs.locale, "addNote", nil)
+}
+
 // AddReverseProxyItem says "Add reverse proxy"
 // in the language the app shows.
 func AddReverseProxyItem() string { return In(i18n.Locale()).AddReverseProxyItem() }
@@ -6330,6 +6340,16 @@ func (msgs Messages) ReplyAck() string {
 	return Catalog.Format(msgs.locale, "replyAck", nil)
 }
 
+// RequestHasNoBody says "The request has no body"
+// in the language the app shows.
+func RequestHasNoBody() string { return In(i18n.Locale()).RequestHasNoBody() }
+
+// RequestHasNoBody says "The request has no body"
+// in the language of msgs.
+func (msgs Messages) RequestHasNoBody() string {
+	return Catalog.Format(msgs.locale, "requestHasNoBody", nil)
+}
+
 // RequestHasNoEdits says "This request has no edits"
 // in the language the app shows.
 func RequestHasNoEdits() string { return In(i18n.Locale()).RequestHasNoEdits() }
@@ -6338,6 +6358,16 @@ func RequestHasNoEdits() string { return In(i18n.Locale()).RequestHasNoEdits() }
 // in the language of msgs.
 func (msgs Messages) RequestHasNoEdits() string {
 	return Catalog.Format(msgs.locale, "requestHasNoEdits", nil)
+}
+
+// RequestHasNoHeaders says "The request has no headers"
+// in the language the app shows.
+func RequestHasNoHeaders() string { return In(i18n.Locale()).RequestHasNoHeaders() }
+
+// RequestHasNoHeaders says "The request has no headers"
+// in the language of msgs.
+func (msgs Messages) RequestHasNoHeaders() string {
+	return Catalog.Format(msgs.locale, "requestHasNoHeaders", nil)
 }
 
 // RequestReused says "request #{number, number, ::group-off} · reused: {reused}"
@@ -6450,6 +6480,16 @@ func ResponseHasNoBody() string { return In(i18n.Locale()).ResponseHasNoBody() }
 // in the language of msgs.
 func (msgs Messages) ResponseHasNoBody() string {
 	return Catalog.Format(msgs.locale, "responseHasNoBody", nil)
+}
+
+// ResponseHasNoHeaders says "The response has no headers"
+// in the language the app shows.
+func ResponseHasNoHeaders() string { return In(i18n.Locale()).ResponseHasNoHeaders() }
+
+// ResponseHasNoHeaders says "The response has no headers"
+// in the language of msgs.
+func (msgs Messages) ResponseHasNoHeaders() string {
+	return Catalog.Format(msgs.locale, "responseHasNoHeaders", nil)
 }
 
 // ResponseHeadersFormat says "Response headers must use Name: Value, one per line"
@@ -11632,6 +11672,16 @@ func (msgs Messages) CatalogTab() string {
 	return Catalog.Format(msgs.locale, "catalogTab", nil)
 }
 
+// CellHasNoValue says "This cell has no value"
+// in the language the app shows.
+func CellHasNoValue() string { return In(i18n.Locale()).CellHasNoValue() }
+
+// CellHasNoValue says "This cell has no value"
+// in the language of msgs.
+func (msgs Messages) CellHasNoValue() string {
+	return Catalog.Format(msgs.locale, "cellHasNoValue", nil)
+}
+
 // Certificate says "Certificate"
 // in the language the app shows.
 func Certificate() string { return In(i18n.Locale()).Certificate() }
@@ -14414,6 +14464,16 @@ func (msgs Messages) CopiedCaFingerprint() string {
 	return Catalog.Format(msgs.locale, "copiedCaFingerprint", nil)
 }
 
+// CopiedCellValue says "Copied cell value"
+// in the language the app shows.
+func CopiedCellValue() string { return In(i18n.Locale()).CopiedCellValue() }
+
+// CopiedCellValue says "Copied cell value"
+// in the language of msgs.
+func (msgs Messages) CopiedCellValue() string {
+	return Catalog.Format(msgs.locale, "copiedCellValue", nil)
+}
+
 // CopiedClientSetup says "Copied {runtime} setup; review URL and CA path before running"
 // in the language the app shows.
 func CopiedClientSetup(runtime string) string { return In(i18n.Locale()).CopiedClientSetup(runtime) }
@@ -14520,6 +14580,26 @@ func (msgs Messages) CopiedRawMessageReviewCredentials() string {
 	return Catalog.Format(msgs.locale, "copiedRawMessageReviewCredentials", nil)
 }
 
+// CopiedRequestBody says "Copied request body"
+// in the language the app shows.
+func CopiedRequestBody() string { return In(i18n.Locale()).CopiedRequestBody() }
+
+// CopiedRequestBody says "Copied request body"
+// in the language of msgs.
+func (msgs Messages) CopiedRequestBody() string {
+	return Catalog.Format(msgs.locale, "copiedRequestBody", nil)
+}
+
+// CopiedRequestHeaders says "Copied request headers"
+// in the language the app shows.
+func CopiedRequestHeaders() string { return In(i18n.Locale()).CopiedRequestHeaders() }
+
+// CopiedRequestHeaders says "Copied request headers"
+// in the language of msgs.
+func (msgs Messages) CopiedRequestHeaders() string {
+	return Catalog.Format(msgs.locale, "copiedRequestHeaders", nil)
+}
+
 // CopiedResponseBody says "Copied response body"
 // in the language the app shows.
 func CopiedResponseBody() string { return In(i18n.Locale()).CopiedResponseBody() }
@@ -14528,6 +14608,16 @@ func CopiedResponseBody() string { return In(i18n.Locale()).CopiedResponseBody()
 // in the language of msgs.
 func (msgs Messages) CopiedResponseBody() string {
 	return Catalog.Format(msgs.locale, "copiedResponseBody", nil)
+}
+
+// CopiedResponseHeaders says "Copied response headers"
+// in the language the app shows.
+func CopiedResponseHeaders() string { return In(i18n.Locale()).CopiedResponseHeaders() }
+
+// CopiedResponseHeaders says "Copied response headers"
+// in the language of msgs.
+func (msgs Messages) CopiedResponseHeaders() string {
+	return Catalog.Format(msgs.locale, "copiedResponseHeaders", nil)
 }
 
 // CopiedShownBodyReviewCredentials says "Copied shown body; review credentials before sharing"
@@ -15706,6 +15796,16 @@ func DecryptHost(host string) string { return In(i18n.Locale()).DecryptHost(host
 // in the language of msgs.
 func (msgs Messages) DecryptHost(host string) string {
 	return Catalog.Format(msgs.locale, "decryptHost", map[string]any{"host": host})
+}
+
+// StopDecryptingHost says "Stop decrypting {host}"
+// in the language the app shows.
+func StopDecryptingHost(host string) string { return In(i18n.Locale()).StopDecryptingHost(host) }
+
+// StopDecryptingHost says "Stop decrypting {host}"
+// in the language of msgs.
+func (msgs Messages) StopDecryptingHost(host string) string {
+	return Catalog.Format(msgs.locale, "stopDecryptingHost", map[string]any{"host": host})
 }
 
 // Decryption says "Decryption"
@@ -22362,11 +22462,11 @@ func (msgs Messages) MappedToTarget(ip string) string {
 	return Catalog.Format(msgs.locale, "mappedToTarget", map[string]any{"ip": ip})
 }
 
-// Mark says "Mark…"
+// Mark says "Mark"
 // in the language the app shows.
 func Mark() string { return In(i18n.Locale()).Mark() }
 
-// Mark says "Mark…"
+// Mark says "Mark"
 // in the language of msgs.
 func (msgs Messages) Mark() string {
 	return Catalog.Format(msgs.locale, "mark", nil)
@@ -24664,6 +24764,26 @@ func Note() string { return In(i18n.Locale()).Note() }
 // in the language of msgs.
 func (msgs Messages) Note() string {
 	return Catalog.Format(msgs.locale, "note", nil)
+}
+
+// NoteEllipsis says "Note…"
+// in the language the app shows.
+func NoteEllipsis() string { return In(i18n.Locale()).NoteEllipsis() }
+
+// NoteEllipsis says "Note…"
+// in the language of msgs.
+func (msgs Messages) NoteEllipsis() string {
+	return Catalog.Format(msgs.locale, "noteEllipsis", nil)
+}
+
+// NoteHint says "The note appears in the URL cell and the detail header."
+// in the language the app shows.
+func NoteHint() string { return In(i18n.Locale()).NoteHint() }
+
+// NoteHint says "The note appears in the URL cell and the detail header."
+// in the language of msgs.
+func (msgs Messages) NoteHint() string {
+	return Catalog.Format(msgs.locale, "noteHint", nil)
 }
 
 // NoteContains says "Note contains"
@@ -42112,6 +42232,26 @@ func (msgs Messages) SystemProxyStartupFailed() string {
 	return Catalog.Format(msgs.locale, "systemProxyStartupFailed", nil)
 }
 
+// SystemProxyChangedTakeBack says "System proxy changed · Take back"
+// in the language the app shows.
+func SystemProxyChangedTakeBack() string { return In(i18n.Locale()).SystemProxyChangedTakeBack() }
+
+// SystemProxyChangedTakeBack says "System proxy changed · Take back"
+// in the language of msgs.
+func (msgs Messages) SystemProxyChangedTakeBack() string {
+	return Catalog.Format(msgs.locale, "systemProxyChangedTakeBack", nil)
+}
+
+// TakeBackSystemProxy says "Take back the system proxy"
+// in the language the app shows.
+func TakeBackSystemProxy() string { return In(i18n.Locale()).TakeBackSystemProxy() }
+
+// TakeBackSystemProxy says "Take back the system proxy"
+// in the language of msgs.
+func (msgs Messages) TakeBackSystemProxy() string {
+	return Catalog.Format(msgs.locale, "takeBackSystemProxy", nil)
+}
+
 // TrayShow says "Show vscroxy"
 // in the language the app shows.
 func TrayShow() string { return In(i18n.Locale()).TrayShow() }
@@ -42230,6 +42370,16 @@ func AdvancedReplay() string { return In(i18n.Locale()).AdvancedReplay() }
 // in the language of msgs.
 func (msgs Messages) AdvancedReplay() string {
 	return Catalog.Format(msgs.locale, "advancedReplay", nil)
+}
+
+// CopyCellValue says "Copy cell value"
+// in the language the app shows.
+func CopyCellValue() string { return In(i18n.Locale()).CopyCellValue() }
+
+// CopyCellValue says "Copy cell value"
+// in the language of msgs.
+func (msgs Messages) CopyCellValue() string {
+	return Catalog.Format(msgs.locale, "copyCellValue", nil)
 }
 
 // CopyResponseBody says "Copy response body"

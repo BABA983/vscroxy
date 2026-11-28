@@ -2,7 +2,9 @@ package app
 
 import (
 	"runtime"
+	"strings"
 
+	"github.com/baba983/vscroxy/internal/uikit"
 	"github.com/baba983/vscroxy/locales"
 	"github.com/egoist/mygo"
 )
@@ -69,6 +71,12 @@ func (a *app) menu() *mygo.Menu {
 	}
 	copyFormats = append(copyFormats, command("flow.copy-markdown", locales.MarkdownTable()), command("flow.copy-csv", "CSV"),
 		command("flow.copy-raw", locales.RawHttp()), command("flow.copy-har", locales.HarSanitized()), command("flow.copy-har-raw", locales.HarWithSensitiveData()))
+	var markItems []*mygo.MenuItem
+	for _, swatch := range uikit.MarkColors {
+		markItems = append(markItems, command("flow.mark-"+strings.ToLower(swatch.Name), optionLabel(swatch.Name)))
+	}
+	markItems = append(markItems, command("flow.mark-none", locales.None()), mygo.Separator(),
+		command("flow.mark-strike", locales.Strikethrough()), command("flow.mark-note", locales.NoteEllipsis()))
 	items = append(items, file, &mygo.MenuItem{Role: mygo.RoleEditMenu}, &mygo.MenuItem{Label: locales.Request(), Submenu: []*mygo.MenuItem{
 		command("flow.edit", locales.EditRequest()),
 		command("request.duplicate", locales.DuplicateAsNewRequest()),
@@ -80,7 +88,7 @@ func (a *app) menu() *mygo.Menu {
 		{Label: locales.CopyAs(), Submenu: copyFormats},
 		mygo.Separator(),
 		command("flow.pin", locales.PinToTheTop()),
-		command("flow.mark", locales.Mark()),
+		{Label: locales.Mark(), Submenu: markItems},
 		mygo.Separator(),
 		command("request.send", locales.SendRequest()),
 		command("request.compare-source", locales.CompareWithSource()),

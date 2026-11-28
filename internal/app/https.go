@@ -327,6 +327,15 @@ func (a *app) appInspectionActions(app capture.SSLApp) []action {
 		when(filepath.IsAbs(app.Path), locales.TheAppSExecutableIs()).checked(checkbox(enabled))}
 }
 
+// httpsDecryptionMenu is a flow's HTTPS decryption submenu: its host's rule,
+// the app that sent it, and the way to the rules.
+func httpsDecryptionMenu(a *app, f flow) []action {
+	items := []action{a.decryptHostAction(f.host)}
+	items = append(items, a.appInspectionActions(capture.SSLApp{Name: f.process, Path: f.processPath})...)
+	items = append(items, do("https.rules", locales.ViewHttpsRules(), func() { a.sslOpen = true }).in("rules"))
+	return []action{submenu(locales.HttpsDecryption(), items...).in("host")}
+}
+
 // connectPanel describes this historical tunnel separately from today's rules:
 // what happened, what is configured, and what to do next, in that order.
 func (a *app) connectPanel(c *ui.Context, f flow) {
@@ -402,13 +411,30 @@ func (a *app) connectPanel(c *ui.Context, f flow) {
 						// configuration step, not the fix for this failure.
 						record()
 					default:
-						if !domainEnabled {
-							if uikit.Tip(c, uikit.PrimaryButton(c, locales.DecryptHost(hostOnly(f.host))).Label(locales.DecryptHost(f.host)),
-								locales.ConfigurationForNewConnectionsA()).Clicked() {
-								a.decryptHost(f.host)
+						x := a.decryptHostAction(f.host)
+						var button ui.Element
+						if domainEnabled {
+							button = uikit.SecondaryButton(c, x.label)
+						} else {
+							button = uikit.PrimaryButton(c, x.label)
+						}
+						// The rule names a domain, but this tunnel is this
+						// host and port: name it in full, and follow the
+						// action's state, for assistive technology.
+						label := locales.DecryptHost(f.host)
+						if domainEnabled {
+							label = locales.StopDecryptingHost(f.host)
+						}
+						button.Label(label)
+						if uikit.Tip(c, button, locales.ConfigurationForNewConnectionsA()).Clicked() {
+							x.run()
+						}
+						// An open tunnel keeps the rules it was made with;
+						// only a new connection is decrypted.
+						if domainEnabled && a.srv != nil && a.srv.Running() {
+							if uikit.Tip(c, uikit.SecondaryButton(c, locales.DropOpenConnections()), locales.CloseTheClientsOpenConnections()).Clicked() {
+								a.dropConnections()
 							}
-						} else if uikit.SecondaryButton(c, locales.Undo()).Clicked() {
-							a.undecryptHost(f.host)
 						}
 						record()
 					}
