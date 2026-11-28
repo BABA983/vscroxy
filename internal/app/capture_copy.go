@@ -17,6 +17,7 @@ import (
 	"time"
 	"unicode/utf8"
 
+	"github.com/baba983/vscroxy/internal/request"
 	"github.com/baba983/vscroxy/locales"
 	"github.com/egoist/mygo/ui"
 )
@@ -328,6 +329,80 @@ func csvSafe(value string) string {
 		return "'" + value
 	}
 	return value
+}
+
+// captureHeaderText is the header block the row copies: the captured wire
+// order when the formatted block has it, otherwise the structured headers.
+func captureHeaderText(f flow, response bool) string {
+	formatted, structured := f.reqHeaders, f.reqHeader
+	if response {
+		formatted, structured = f.resHeaders, f.respHeader
+	}
+	return cmp.Or(strings.TrimSpace(formatted), request.HeaderBlock(structured))
+}
+
+// copyCaptureBody puts a body on the clipboard the way the Body tab shows it:
+// the captured or spilled bytes, bounded at the display limit with that limit
+// named, and never binary bytes in a text clipboard.
+func (a *app) copyCaptureBody(c *ui.Context, f flow, response bool) {
+	body := f.body(response)
+	if body == "" {
+		if response {
+			a.warn(locales.ResponseHasNoBody())
+		} else {
+			a.warn(locales.RequestHasNoBody())
+		}
+		return
+	}
+	if !utf8.ValidString(body) || strings.ContainsRune(body, 0) {
+		a.warn(locales.BinaryBytesCannotBeCopied())
+		return
+	}
+	c.Services().WriteClipboard(body)
+	if response {
+		a.done(locales.CopiedResponseBody())
+		return
+	}
+	a.done(locales.CopiedRequestBody())
+}
+
+func (a *app) copyCaptureHeaders(c *ui.Context, f flow, response bool) {
+	headers := captureHeaderText(f, response)
+	if headers == "" {
+		if response {
+			a.warn(locales.ResponseHasNoHeaders())
+		} else {
+			a.warn(locales.RequestHasNoHeaders())
+		}
+		return
+	}
+	c.Services().WriteClipboard(headers)
+	if response {
+		a.done(locales.CopiedResponseHeaders())
+		return
+	}
+	a.done(locales.CopiedRequestHeaders())
+}
+
+// captureCellText is the value of one visible table cell: the same value the
+// CSV and Markdown exports read, not its color, bar or icon.
+func (a *app) captureCellText(f flow, column string) (string, bool) {
+	for _, col := range a.captureColumns() {
+		if col.id == column {
+			return a.captureCellValue(f, col).value, true
+		}
+	}
+	return "", false
+}
+
+// copyCellAction copies the cell a row menu was opened on. The menu only
+// offers it when that cell is a table column with a value.
+func (a *app) copyCellAction(c *ui.Context, f flow, column string) action {
+	value, ok := a.captureCellText(f, column)
+	return do("flow.copy-cell", locales.CopyCellValue(), func() {
+		c.Services().WriteClipboard(value)
+		a.done(locales.CopiedCellValue())
+	}).when(ok && value != "", locales.CellHasNoValue())
 }
 
 // captureCopyActions adds the table-shaped formats to the existing Copy as

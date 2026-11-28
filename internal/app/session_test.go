@@ -534,13 +534,13 @@ func TestMarksRoundTripThroughASession(t *testing.T) {
 	}
 }
 
-func TestMarkDialogSavesStrikethrough(t *testing.T) {
+func TestMarkDialogSavesNote(t *testing.T) {
 	a := workspaceApp()
-	a.flows = []flow{{id: 7, url: "http://example.test/"}}
+	a.flows = []flow{{id: 7, url: "http://example.test/", color: "Red", strike: true}}
 	a.openMark(a.flows[0])
-	a.markColor, a.markStrike, a.markNote = "Red", true, "  broken "
+	a.markNote = "  broken "
 	a.saveMark()
-	if f := a.flows[0]; f.color != "Red" || !f.strike || f.note != "broken" {
-		t.Fatalf("saved mark: color %q strike %t note %q", f.color, f.strike, f.note)
+	if f := a.flows[0]; f.note != "broken" || f.color != "Red" || !f.strike {
+		t.Fatalf("saved note: color %q strike %t note %q", f.color, f.strike, f.note)
 	}
 }

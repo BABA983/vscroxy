@@ -656,16 +656,27 @@ func (a *app) requestActions(c *ui.Context, f flow, current bool) []action {
 			services.WriteClipboard(f.url)
 			a.done(locales.CopiedUrl())
 		}).when(current && !bulk && f.url != "", inspectOne()).keys(ui.Cmd|ui.Alt, ui.KeyU),
+		do("flow.copy-request-body", locales.RequestBody(), func() {
+			a.copyCaptureBody(c, f, false)
+		}).when(current && !bulk && (f.reqBody != "" || f.reqFile != "" || f.reqSize > 0), locales.RequestHasNoBody()),
+		do("flow.copy-request-headers", locales.RequestHeaders(), func() {
+			a.copyCaptureHeaders(c, f, false)
+		}).when(current && !bulk && captureHeaderText(f, false) != "", locales.RequestHasNoHeaders()),
 		do("flow.copy-response", locales.CopyResponseBody(), func() {
-			services.WriteClipboard(f.body(true))
-			a.done(locales.CopiedResponseBody())
-		}).when(current && !bulk && f.resBody != "", locales.ResponseHasNoBody()),
+			a.copyCaptureBody(c, f, true)
+		}).when(current && !bulk && (f.resBody != "" || f.resFile != "" || f.resSize > 0), locales.ResponseHasNoBody()),
+		do("flow.copy-response-headers", locales.ResponseHeaders(), func() {
+			a.copyCaptureHeaders(c, f, true)
+		}).when(current && !bulk && captureHeaderText(f, true) != "", locales.ResponseHasNoHeaders()),
 		do("flow.pin", pinLabel(selected), func() { a.togglePinFlows(selected) }).
 			when(current && len(selected) > 0, locales.SelectCapturedRequestsFirst()).in("keep").
 			keys(ui.Cmd|ui.Shift, ui.KeyP),
-		do("flow.mark", locales.Mark(), func() { a.openMarkFlows(selected) }).
-			when(current && len(selected) > 0, locales.SelectCapturedRequestsFirst()).in("keep"),
 	}
+	marks := a.markActions(selected)
+	for i := range marks {
+		marks[i] = marks[i].when(current && len(selected) > 0, locales.SelectCapturedRequestsFirst())
+	}
+	actions = append(actions, marks...)
 	for _, item := range a.requestCopyActions(c, f, draft) {
 		if item.id == "flow.copy-curl" {
 			item = item.keys(ui.Cmd|ui.Alt, ui.KeyC)

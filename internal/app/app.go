@@ -738,12 +738,11 @@ type app struct {
 	columnOpen       bool
 	columnDraft      customColumn
 
-	// mark edits what one or more flows are marked with: a color and a note.
-	markOpen   bool
-	markIDs    []int
-	markColor  string
-	markNote   string
-	markStrike bool
+	// mark edits the note one or more flows are marked with; the color and
+	// strikethrough are one-step menu actions.
+	markOpen bool
+	markIDs  []int
+	markNote string
 	// shortcutsOpen shows the registry's keybindings, grouped by category.
 	shortcutsOpen bool
 
@@ -2592,6 +2591,24 @@ func (a *app) panel(c *ui.Context, t *ui.Theme) {
 	})
 }
 
+// keyedDialogButton is a dialog button that names its key in a Kbd cap, the
+// way menus and command rows show shortcuts. MyGo gives the button its own
+// label for assistive technology.
+func keyedDialogButton(c *ui.Context, primary bool, label string, key shortcut) ui.Element {
+	var b ui.Element
+	if primary {
+		b = uikit.PrimaryButton(c, "")
+	} else {
+		b = uikit.SecondaryButton(c, "")
+	}
+	b = b.Label(label).KeyShortcuts(key.mods, key.key).Gap(c.Theme().Space(uikit.SpaceXS))
+	b.Children(func() {
+		ui.Text(c, label).SingleLine()
+		uikit.Kbd(c, key.keycap())
+	})
+	return b
+}
+
 // breakpointModal edits the request the proxy paused, and lets it continue.
 func (a *app) breakpointModal(c *ui.Context, t *ui.Theme) {
 	if a.bp == nil {
@@ -2608,6 +2625,7 @@ func (a *app) breakpointModal(c *ui.Context, t *ui.Theme) {
 	default:
 	}
 	message := a.bp.Phase == capture.PhaseMessage
+	applyKey, originalKey, dropKey := shortcut{ui.Cmd, ui.KeyEnter}, shortcut{ui.Cmd, ui.KeyPeriod}, shortcut{ui.Cmd, ui.KeyBackslash}
 	a.syncRaw()
 	if a.bpWait == "" {
 		a.bpWait = breakWaitLabel(a.waitSeconds())
@@ -2624,6 +2642,14 @@ func (a *app) breakpointModal(c *ui.Context, t *ui.Theme) {
 		title = locales.BreakpointWebSocketPaused()
 	}
 	if uikit.Modal(c, &a.bpOpen, title, func() {
+		// The dialog keeps the keyboard, so the window's Cmd/Ctrl+. capture
+		// toggle waits while this is open. These three keys belong to the
+		// pause; Cmd/Ctrl+Enter validates before it applies, as the button.
+		c.OnShortcut(applyKey.mods, applyKey.key, func() { a.resolveBreak(false, false, false) })
+		c.OnShortcut(originalKey.mods, originalKey.key, func() { a.resolveBreak(false, true, false) })
+		if !message {
+			c.OnShortcut(dropKey.mods, dropKey.key, func() { a.resolveBreak(false, false, true) })
+		}
 		uikit.DialogColumn(c, uikit.DialogLarge).Height(min(640, height-80)).Children(func() {
 			uikit.DialogTitle(c, title)
 			a.mu.Lock()
@@ -2729,13 +2755,13 @@ func (a *app) breakpointModal(c *ui.Context, t *ui.Theme) {
 				if uikit.SecondaryButton(c, abortLabel).Clicked() {
 					a.resolveBreak(true, false, false)
 				}
-				if !message && uikit.SecondaryButton(c, locales.DropConnection()).Clicked() {
+				if !message && keyedDialogButton(c, false, locales.DropConnection(), dropKey).Clicked() {
 					a.resolveBreak(false, false, true)
 				}
-				if uikit.SecondaryButton(c, locales.ContinueOriginal()).Clicked() {
+				if keyedDialogButton(c, false, locales.ContinueOriginal(), originalKey).Clicked() {
 					a.resolveBreak(false, true, false)
 				}
-				if uikit.PrimaryButton(c, locales.ApplyContinue()).Disabled(validation != "").Clicked() {
+				if keyedDialogButton(c, true, locales.ApplyContinue(), applyKey).Disabled(validation != "").Clicked() {
 					a.resolveBreak(false, false, false)
 				}
 			})
@@ -3193,6 +3219,7 @@ func (a *app) sourcesRows(c *ui.Context, t *ui.Theme) {
 func (a *app) hostRow(c *ui.Context, d domain) {
 	uikit.ContextMenu(c, uikit.SidebarItem(c, "host:"+d.name, globeIcon, d.name, a.sidebarChoice == "host:"+d.name, !a.windowBehind), func(m *ui.Menu) {
 		actionMenu(m, []action{
+			a.decryptHostAction(d.name),
 			do("collection.from-host", locales.CreateCollection(), func() { a.openCollectionWizard(a.collectionScope(d.name, "")) }).in("edit"),
 			do("collection.record-host", locales.RecordIntoCollection(), func() { a.openCollectionRecording("", d.name, "") }).in("edit"),
 			do("dns.map-host", locales.MapThisHost(), func() { a.openDNSRule(hostOnly(d.name), "") }).in("edit"),
@@ -3581,7 +3608,11 @@ func (a *app) table(c *ui.Context) {
 		if row < 0 || row >= len(rows) {
 			return
 		}
-		actionMenu(m, a.flowActions(c, a.flows[rows[row]]))
+		cell := ""
+		if col >= 0 && col < len(cols) {
+			cell = cols[col].ID
+		}
+		actionMenu(m, a.flowActionsForCell(c, a.flows[rows[row]], cell))
 	}
 	state.HeaderCell = func(cell ui.Element, col int) {
 		cell.DrawOver(func(p *ui.Painter, r ui.Rect) {
@@ -3935,11 +3966,35 @@ func highlightColor(name string) (ui.Color, bool) {
 	return ui.Color{}, false
 }
 
-// openMark fills the mark dialog from one flow.
+// markActions are the one-step marks for a selection: a color or None, a
+// strikethrough toggle, and the note dialog. Pin and these act on the whole
+// choice; each command is checked when every chosen row carries it.
+func (a *app) markActions(flows []flow) []action {
+	all := func(match func(flow) bool) bool {
+		return len(flows) > 0 && !slices.ContainsFunc(flows, func(f flow) bool { return !match(f) })
+	}
+	actions := make([]action, 0, len(uikit.MarkColors)+3)
+	for _, swatch := range uikit.MarkColors {
+		color := swatch.Name
+		actions = append(actions, do("flow.mark-"+strings.ToLower(color), optionLabel(color), func() { a.markFlows(flows, color) }).
+			checked(checkbox(all(func(f flow) bool { return f.color == color }))).in("mark-colors"))
+	}
+	actions = append(actions,
+		do("flow.mark-none", locales.None(), func() { a.markFlows(flows, "") }).
+			checked(checkbox(all(func(f flow) bool { return f.color == "" }))).in("mark-colors"),
+		do("flow.mark-strike", locales.Strikethrough(), func() { a.toggleStrikeFlows(flows) }).
+			checked(checkbox(all(func(f flow) bool { return f.strike }))).in("mark").
+			keys(ui.Cmd|ui.Shift, ui.KeyX),
+		do("flow.mark-note", locales.NoteEllipsis(), func() { a.openMarkFlows(flows) }).in("mark"),
+	)
+	return actions
+}
+
+// openMark fills the note dialog from one flow.
 func (a *app) openMark(f flow) { a.openMarkFlows([]flow{f}) }
 
-// openMarkFlows fills the mark dialog from the rows it will mark. The first
-// row supplies the starting color and note; Save applies them to every row.
+// openMarkFlows fills the note dialog from the rows it will annotate. The
+// first row supplies the starting note; Save applies it to every row.
 func (a *app) openMarkFlows(flows []flow) {
 	if len(flows) == 0 {
 		return
@@ -3948,33 +4003,20 @@ func (a *app) openMarkFlows(flows []flow) {
 	for _, f := range flows {
 		a.markIDs = append(a.markIDs, f.id)
 	}
-	first := flows[0]
-	a.markColor, a.markNote, a.markStrike = first.color, first.note, first.strike
+	a.markNote = flows[0].note
 	a.markOpen = true
 }
 
-// markModal marks a flow with a color and a note, the two things a person adds
-// to traffic while looking for the request that misbehaves.
+// markModal edits the note of the rows chosen when it opened.
 func (a *app) markModal(c *ui.Context, t *ui.Theme) {
 	if !a.markOpen {
 		return
 	}
-	uikit.Modal(c, &a.markOpen, locales.MarkTheRequest(), func() {
+	uikit.Modal(c, &a.markOpen, locales.AddNote(), func() {
 		uikit.DialogColumn(c, uikit.DialogSmall).Children(func() {
-			uikit.DialogTitle(c, locales.MarkTheRequest())
+			uikit.DialogTitle(c, locales.AddNote())
 			ui.Scroll(c).MinHeight(0).Gap(t.Space(uikit.SpaceL)).Padding(0, t.Space(uikit.SpaceXS)).Children(func() {
-				uikit.Meta(c, locales.AColorShowsInThe())
-				ui.Row(c).Gap(t.Space(uikit.SpaceM)).Wrap().AlignItems(ui.Center).Children(func() {
-					for _, color := range uikit.MarkColors {
-						selected := a.markColor == color.Name
-						uikit.Tip(c, uikit.SwatchButton(c, locales.MarkSwatch(color.Name), color.Color, selected), color.Name).
-							OnClick(func() { a.markColor = color.Name })
-					}
-					if uikit.SecondaryButton(c, locales.None()).Clicked() {
-						a.markColor = ""
-					}
-				})
-				uikit.Checkbox(c, &a.markStrike, locales.Strikethrough())
+				uikit.Meta(c, locales.NoteHint())
 				uikit.TextArea(c, &a.markNote).Height(90).Label(locales.Note()).Radius(uikit.RadiusControl)
 			})
 			uikit.DialogFooter(c).Children(func() {
@@ -3989,7 +4031,47 @@ func (a *app) markModal(c *ui.Context, t *ui.Theme) {
 	})
 }
 
-// saveMark writes the dialog's color and note onto every chosen flow.
+// markIDsOf is the rows a mark action applies to, by capture id.
+func markIDsOf(flows []flow) map[int]bool {
+	ids := make(map[int]bool, len(flows))
+	for _, f := range flows {
+		ids[f.id] = true
+	}
+	return ids
+}
+
+// markFlows sets one color on every row of the selection, as Pin sets the
+// pin: the whole choice, in one step.
+func (a *app) markFlows(flows []flow, color string) {
+	ids := markIDsOf(flows)
+	for i := range a.flows {
+		if ids[a.flows[i].id] {
+			a.flows[i].color = color
+		}
+	}
+	a.applyFilter()
+	a.invalidate()
+	a.done(locales.Marked())
+}
+
+// toggleStrikeFlows strikes the whole selection, or removes it when every row
+// already carries it.
+func (a *app) toggleStrikeFlows(flows []flow) {
+	if len(flows) == 0 {
+		return
+	}
+	strike := slices.ContainsFunc(flows, func(f flow) bool { return !f.strike })
+	ids := markIDsOf(flows)
+	for i := range a.flows {
+		if ids[a.flows[i].id] {
+			a.flows[i].strike = strike
+		}
+	}
+	a.invalidate()
+	a.done(locales.Marked())
+}
+
+// saveMark writes the dialog's note onto every chosen flow.
 func (a *app) saveMark() {
 	ids := make(map[int]bool, len(a.markIDs))
 	for _, id := range a.markIDs {
@@ -4000,20 +4082,14 @@ func (a *app) saveMark() {
 			continue
 		}
 		a.count(&a.flows[i], -1) // the note counts toward memory
-		a.flows[i].color = a.markColor
 		a.flows[i].note = strings.TrimSpace(a.markNote)
-		a.flows[i].strike = a.markStrike
 		a.count(&a.flows[i], 1)
 	}
 	a.markIDs = nil
 	a.markOpen = false
 	a.applyFilter()
 	a.invalidate()
-	a.done(locales.Marked(
-
-	// infoIcon marks a header the Headers tab can explain, or a connection detail
-	// worth opening.
-	))
+	a.done(locales.Marked())
 }
 
 var infoIcon = lucide.Info()
@@ -4400,6 +4476,9 @@ func Run() error {
 				if a.attention != nil {
 					a.attention.focusGained()
 				}
+				// The machine may have changed our proxy while the window
+				// was away.
+				a.monitorSystemProxy()
 			})
 		})
 		a.win.OnBlur(func() { a.win.Update(func() { a.windowBehind = true }) })
@@ -4428,6 +4507,7 @@ func Run() error {
 		mygo.App.SetMenu(a.menu())
 		markStartup(markMenuReady)
 		a.installTray()
+		a.watchSystemProxy()
 		a.syncNativeAppearance()
 		markStartup(markAppearanceSynced)
 		a.checkSystemProxy(true) // retry only a recorded, interrupted proxy session
@@ -4551,6 +4631,12 @@ func clientBadge(c *ui.Context, name string) {
 // traffic, then how this row is kept, then the tools that change future
 // traffic like it, as Proxyman's Tools submenu does.
 func (a *app) flowActions(c *ui.Context, f flow) []action {
+	return a.flowActionsForCell(c, f, "")
+}
+
+// flowActionsForCell is the row menu opened on one cell: Copy also offers that
+// cell's value. The row's actions are the same wherever it was clicked.
+func (a *app) flowActionsForCell(c *ui.Context, f flow, cell string) []action {
 	services := c.Services()
 	requests := a.requestActions(c, f, true)
 	target := flowTarget(f)
@@ -4580,7 +4666,15 @@ func (a *app) flowActions(c *ui.Context, f flow) []action {
 		pick(requests, "flow.copy-raw"), pick(requests, "flow.copy-har"), pick(requests, "flow.copy-har-raw"))
 	copyItems := []action{pick(requests, "flow.copy-url").as(locales.Url())}
 	copyItems = append(copyItems, copyAsMenu(formats).items...)
-	copyItems = append(copyItems, pick(requests, "flow.copy-response").as(locales.ResponseBody()))
+	copyItems = append(copyItems,
+		pick(requests, "flow.copy-request-body").as(locales.RequestBody()),
+		pick(requests, "flow.copy-request-headers").as(locales.RequestHeaders()),
+		pick(requests, "flow.copy-response").as(locales.ResponseBody()),
+		pick(requests, "flow.copy-response-headers").as(locales.ResponseHeaders()),
+	)
+	if cell != "" {
+		copyItems = append(copyItems, a.copyCellAction(c, f, cell))
+	}
 	// Sync the conditions on the next frame; changing visible rows while the
 	// table is building would invalidate its row indices.
 	filters := []action{
@@ -4608,11 +4702,8 @@ func (a *app) flowActions(c *ui.Context, f flow) []action {
 		tools = append(tools, do("flow.rule", label, func() { a.ruleFromFlow(f, kind) }).
 			when(f.url != "" && f.method != "CONNECT", locales.TunnelsHaveNoRequest()))
 	}
-	tools = append(tools,
-		do("flow.map-host", locales.MapThisHost(), func() { a.openDNSRule(hostOnly(f.host), f.process) }).in("host"),
-		submenu(locales.HttpsDecryption(), append(a.appInspectionActions(capture.SSLApp{Name: f.process, Path: f.processPath}),
-			do("https.rules", locales.ViewHttpsRules(), func() { a.sslOpen = true }))...).in("host"),
-	)
+	tools = append(tools, do("flow.map-host", locales.MapThisHost(), func() { a.openDNSRule(hostOnly(f.host), f.process) }).in("host"))
+	tools = append(tools, httpsDecryptionMenu(a, f)...)
 	var saveChosen, compareChosen action
 	if chosen := a.selectedFlows(); len(chosen) > 1 {
 		saveChosen = do("flow.save-chosen", locales.SaveRequestsEllipsis(len(chosen)), func() { a.openCollectionSave(chosen) }).in("save")
@@ -4625,7 +4716,7 @@ func (a *app) flowActions(c *ui.Context, f flow) []action {
 	return append(actions,
 		compareChosen,
 		pick(requests, "flow.pin"),
-		pick(requests, "flow.mark"),
+		markSubmenu(requests),
 		submenu(locales.FilterCaptures(), filters...).in("keep"),
 		do("flow.save-request", locales.SaveAsRequest(), func() { a.saveCapture(f) }).
 			when(f.kind != "connect" && f.method != "CONNECT", locales.TunnelsCannotBeSaved()).in("save"),
@@ -4638,6 +4729,17 @@ func (a *app) flowActions(c *ui.Context, f flow) []action {
 		submenu(locales.Tools(), tools...).in("copy"),
 		pick(requests, "flow.delete").as(locales.Delete()).in("danger"),
 	)
+}
+
+// markSubmenu groups a selection's one-step marks under Mark: the colors,
+// None, the strikethrough toggle and the note dialog.
+func markSubmenu(requests []action) action {
+	items := make([]action, 0, len(uikit.MarkColors)+3)
+	for _, swatch := range uikit.MarkColors {
+		items = append(items, pick(requests, "flow.mark-"+strings.ToLower(swatch.Name)))
+	}
+	items = append(items, pick(requests, "flow.mark-none"), pick(requests, "flow.mark-strike"), pick(requests, "flow.mark-note"))
+	return submenu(locales.Mark(), items...).in("keep")
 }
 
 // openCompose shows the request editor with an empty request.
@@ -5672,28 +5774,76 @@ func (a *app) saveSSL(cfg capture.SSLConfig) bool {
 	return true
 }
 
+// decryptHostName is the host a decryption rule names: lower case, without a
+// port, brackets or a trailing root dot.
+func decryptHostName(host string) string {
+	return strings.ToLower(strings.TrimSuffix(strings.Trim(hostOnly(host), "[]"), "."))
+}
+
 // decryptHost adds a domain to what the proxy decrypts, the button under a
-// tunnel.
+// tunnel. A host an exclusion kept out comes back in.
 func (a *app) decryptHost(host string) {
-	host = strings.ToLower(strings.TrimSuffix(strings.Trim(hostOnly(host), "[]"), "."))
+	host = decryptHostName(host)
+	if host == "" {
+		return
+	}
 	cfg := a.inspectionConfig()
-	if host != "" && !slices.Contains(cfg.Hosts, host) {
+	if !slices.Contains(cfg.Hosts, host) {
 		cfg.Hosts = append(cfg.Hosts, host)
 	}
+	cfg.Exclude = slices.DeleteFunc(cfg.Exclude, func(h string) bool { return strings.EqualFold(decryptHostName(h), host) })
 	if a.saveSSL(cfg) {
+		if a.srv != nil && a.srv.Running() {
+			// A tunnel already open keeps the choice it was made with.
+			a.notify(notice{level: noticeSuccess, text: locales.InspectionEnabledFor(host),
+				action: locales.DropOpenConnections(), run: a.dropConnections})
+			return
+		}
 		a.done(locales.InspectionEnabledFor(host))
 	}
 }
 
 // undecryptHost takes the domain back out of the decryption list, the Undo
 // beside a tunnel already enabled. Connections already open keep their choice.
+// While every domain is decrypted, an exclusion is what stops this one.
 func (a *app) undecryptHost(host string) {
-	host = strings.ToLower(strings.TrimSuffix(strings.Trim(hostOnly(host), "[]"), "."))
+	host = decryptHostName(host)
+	if host == "" {
+		return
+	}
 	cfg := a.inspectionConfig()
 	cfg.Hosts = slices.DeleteFunc(cfg.Hosts, func(h string) bool { return strings.EqualFold(h, host) })
+	if cfg.All && !cfg.Excluded(host) {
+		cfg.Exclude = append(cfg.Exclude, host)
+	}
 	if a.saveSSL(cfg) {
 		a.done(locales.InspectionDisabledFor(host))
 	}
+}
+
+// decryptHostAction toggles one host's rule, checked while the host is
+// decrypted. The row menu, the sidebar host menu, the palette command and the
+// tunnel panel all read the same label and state.
+func (a *app) decryptHostAction(host string) action {
+	name := decryptHostName(host)
+	on := name != "" && a.inspectionConfig().Decrypts(name)
+	label := locales.DecryptHost(name)
+	if on {
+		label = locales.StopDecryptingHost(name)
+	}
+	return do("https.decrypt-host", label, func() { a.toggleDecryptHost(name) }).
+		when(name != "", locales.SelectCapturedRequestsFirst()).checked(checkbox(on))
+}
+
+func (a *app) toggleDecryptHost(host string) {
+	if decryptHostName(host) == "" {
+		return
+	}
+	if a.inspectionConfig().Decrypts(host) {
+		a.undecryptHost(host)
+		return
+	}
+	a.decryptHost(host)
 }
 
 // settingsNow is the clock the write gap is measured on. Tests inject the same

@@ -453,7 +453,7 @@ traffic; the menu puts them in and keeps the choice. **Timing ▸** has
 (decoded)**, **Request size** (the request body as sent) and **Request size
 (decoded)**. **SSL** shows a lock for an encrypted exchange, with its TLS
 version, cipher and certificate on hover; **Status icon** is the status color
-on its own; **Comment** is the note from **Mark…**; **Debugging tools** shows a
+on its own; **Comment** is the note from **Note…**; **Debugging tools** shows a
 wrench when a rule, breakpoint, scenario or script acted, and what it did on
 hover. A phase the capture did not measure shows `—`: imported captures keep
 whatever their file carried.
@@ -610,12 +610,13 @@ chosen, **Save N requests to collection…** files them, in capture order and
 unsent, under a new or existing collection, optionally one folder per host;
 tunnels, WebSocket connections and incomplete or non-UTF-8 bodies are skipped
 and listed. **Copy** holds
-the URL, cURL and response body; then come **Open in browser**, **Filter
-captures**, **Pin** and **Mark…**. **Mark…** colors the row, adds a note and
-can strike through its path, so a request can be crossed out while its row
-stays for the record. Colors are Red, Orange, Yellow, Green, Blue and Purple;
-a saved session keeps the color, note and strikethrough. **Tools** creates a
-rule from the request
+the URL, cURL, request and response bodies, request and response headers, and
+the cell that was right-clicked; then come **Open in browser**, **Filter
+captures**, **Pin** and **Mark**. **Mark** applies a color or None to the whole
+choice in one step, toggles strikethrough, and **Note…** adds a note, so a
+request can be crossed out while its row stays for the record. Colors are Red,
+Orange, Yellow, Green, Blue and Purple; a saved session keeps the color, note
+and strikethrough. **Tools** creates a rule from the request
 (breakpoints, Mock this response, Map Remote, Block), maps its host in DNS or
 changes its HTTPS decryption. Investigation and regression actions come last.
 

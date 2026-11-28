@@ -35,6 +35,7 @@
       }
     }
   },
+  "addNote": "Add note",
   "addReverseProxyItem": "Add reverse proxy",
   "@addedUpdated": {
     "placeholders": {
@@ -2865,7 +2866,9 @@
       }
     }
   },
+  "requestHasNoBody": "The request has no body",
   "requestHasNoEdits": "This request has no edits",
+  "requestHasNoHeaders": "The request has no headers",
   "@requestReused": {
     "placeholders": {
       "number": {
@@ -2918,6 +2921,7 @@
   "responseEmptySendCheck": "Send and add a check",
   "responseEmptyCapture": "Pick a captured flow",
   "responseHasNoBody": "The response has no body",
+  "responseHasNoHeaders": "The response has no headers",
   "responseHeadersFormat": "Response headers must use Name: Value, one per line",
   "responseLimit": "Response limit",
   "responseStatusRange": "Response status must be a number between 200 and 599",
@@ -5034,6 +5038,7 @@
   "caseInsensitiveText": "case-insensitive text",
   "catalogSummary": "{tools} tools · {resources} resources · {templates} templates · {prompts} prompts",
   "catalogTab": "Catalog",
+  "cellHasNoValue": "This cell has no value",
   "certificate": "Certificate",
   "certificateFile": "Certificate file",
   "certificateFormat": "Certificate format",
@@ -5390,6 +5395,7 @@
   "cookiesKeptIn": "Cookies will be kept after quitting in {path}",
   "cookiesWillBeForgottenWhen": "Cookies will be forgotten when the app quits",
   "copiedCaFingerprint": "Copied CA fingerprint",
+  "copiedCellValue": "Copied cell value",
   "copiedClientSetup": "Copied {runtime} setup; review URL and CA path before running",
   "copiedCode": "Copied {language} code; review credentials before sharing",
   "copiedConnectionDiagnostics": "Copied connection diagnostics",
@@ -5400,7 +5406,10 @@
   "copiedTheNetworkSecurityConfig": "Copied the network security config snippet",
   "copiedMessage": "Copied {label} message · {size}",
   "copiedRawMessageReviewCredentials": "Copied raw message; review credentials before sharing",
+  "copiedRequestBody": "Copied request body",
+  "copiedRequestHeaders": "Copied request headers",
   "copiedResponseBody": "Copied response body",
+  "copiedResponseHeaders": "Copied response headers",
   "copiedShownBodyReviewCredentials": "Copied shown body; review credentials before sharing",
   "copiedTheRecordedError": "Copied the recorded error",
   "copiedUrl": "Copied URL",
@@ -5530,6 +5539,14 @@
     }
   },
   "decryptHost": "Decrypt {host}",
+  "@stopDecryptingHost": {
+    "placeholders": {
+      "host": {
+        "type": "String"
+      }
+    }
+  },
+  "stopDecryptingHost": "Stop decrypting {host}",
   "decryption": "Decryption",
   "decryptionDomains": "Decryption domains",
   "defaultCollection": "Default: Collection",
@@ -6276,7 +6293,7 @@
   "mappedRule": "→ {ip} · {profile} line {line}",
   "mappedTo": "Mapped by {profile} → {ip}",
   "mappedToTarget": "Mapped → {ip}",
-  "mark": "Mark…",
+  "mark": "Mark",
   "markTheRequest": "Mark the request",
   "markdownShownInTheCollection": "MARKDOWN · shown in the collection’s documentation view",
   "markdownTable": "Markdown table",
@@ -6529,6 +6546,8 @@
   "notSaved": "Not saved",
   "notSentYet": "Not sent yet",
   "note": "Note",
+  "noteEllipsis": "Note…",
+  "noteHint": "The note appears in the URL cell and the detail header.",
   "noteContains": "Note contains",
   "notesBaselineAndComparisonIn": "Notes, baseline and comparison in Runs",
   "nounHeader": "header",
@@ -8924,6 +8943,8 @@
   "agentPiSnippetHint": "Runs pi mcp add at user level; restart pi after. pi discovers skills in ~/.agents/skills.",
   "agentCodexTomlHint": "Or add this table to ~/.codex/config.toml:",
   "systemProxyStartupFailed": "Could not turn the system proxy on at launch",
+  "systemProxyChangedTakeBack": "System proxy changed · Take back",
+  "takeBackSystemProxy": "Take back the system proxy",
   "trayShow": "Show vscroxy",
   "trayRecordTraffic": "Record traffic",
   "trayNotListening": "Not listening",
@@ -8936,6 +8957,7 @@
   "retentionTrimmedDetail": "The capture keeps the newest requests within its limits. Change the limits in Capture settings.",
   "retentionSettingsAction": "Capture settings…",
   "advancedReplay": "Advanced replay…",
+  "copyCellValue": "Copy cell value",
   "copyResponseBody": "Copy response body",
   "keyboardShortcuts": "Keyboard Shortcuts",
   "keyboardShortcutsHint": "Commands with a shortcut, grouped by category.",

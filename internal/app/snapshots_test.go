@@ -1936,10 +1936,7 @@ func snapshotStates(t *testing.T) []snapshot {
 		{name: "dialog-clear", setup: func(a *app) { a.clearOpen = true }, want: "Clear captured requests?"},
 		{name: "dialog-clear-records", setup: func(a *app) { snapshotRuns(a); a.experiments.clearing = true }, want: "Clear runs?"},
 		{name: "dialog-mark", setup: func(a *app) { a.openMark(a.flows[0]); a.markNote = "Investigate cache response" }, want: "Note"},
-		{name: "dialog-mark-keyboard", setup: func(a *app) { a.openMark(a.flows[0]) }, act: func(t *testing.T, tt *ui.Tester) {
-			tt.Key(0, ui.KeyTab)
-			tt.Key(0, ui.KeySpace)
-		}, want: "Mark Orange", short: true},
+		{name: "dialog-mark-keyboard", setup: func(a *app) { a.openMark(a.flows[0]) }, want: "Add note", short: true},
 		{name: "dialog-mark-primary-hover", setup: func(a *app) { a.openMark(a.flows[0]) }, act: func(t *testing.T, tt *ui.Tester) {
 			box, ok := tt.Find("Save")
 			if !ok {
