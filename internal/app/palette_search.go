@@ -21,12 +21,14 @@ import (
 // label and detail respectively, in fuzzy's rune offsets. Detail matches are
 // only set for rows whose scored description is exactly this detail.
 type paletteEntry struct {
-	label         string
-	detail        string
-	meta          string // the shortcut of a command, or the kind of a result
-	enabled       bool
-	why           string
-	action        bool
+	label   string
+	detail  string
+	meta    string // the shortcut of a command, or the kind of a result
+	enabled bool
+	why     string
+	action  bool
+	// header is a category line, not a row the reader can choose or run.
+	header        bool
 	matches       []fuzzy.Match
 	detailMatches []fuzzy.Match
 	run           func()
@@ -217,6 +219,7 @@ type paletteCandidate struct {
 	isAction      bool
 	resource      bool
 	global        bool
+	header        bool
 	score         int
 	matches       []fuzzy.Match
 	detailMatches []fuzzy.Match
@@ -556,8 +559,8 @@ func sortPaletteCandidates(candidates []paletteCandidate, ranks map[string]int, 
 func (c paletteCandidate) entry(a *app) paletteEntry {
 	entry := paletteEntry{
 		label: c.label, detail: c.detail, meta: c.meta, why: c.why,
-		enabled: c.enabled, action: c.isAction, matches: c.matches,
-		detailMatches: c.detailMatches,
+		enabled: c.enabled, action: c.isAction, header: c.header,
+		matches: c.matches, detailMatches: c.detailMatches,
 	}
 	switch c.kind {
 	case paletteRunAction:
@@ -593,6 +596,42 @@ func (c paletteCandidate) entry(a *app) paletteEntry {
 		}
 	}
 	return entry
+}
+
+// paletteInitialSelection skips a category line at the top of the list. The
+// returned index is a command, or 0 for an empty list.
+func paletteInitialSelection(entries []paletteEntry, at int) int {
+	if len(entries) == 0 {
+		return 0
+	}
+	at = max(0, min(len(entries)-1, at))
+	if !entries[at].header {
+		return at
+	}
+	for i := at + 1; i < len(entries); i++ {
+		if !entries[i].header {
+			return i
+		}
+	}
+	for i := at - 1; i >= 0; i-- {
+		if !entries[i].header {
+			return i
+		}
+	}
+	return at
+}
+
+// paletteStep moves by step over category lines, stopping at the last command.
+func paletteStep(entries []paletteEntry, at, step int) int {
+	if len(entries) == 0 {
+		return 0
+	}
+	for next := at + step; next >= 0 && next < len(entries); next += step {
+		if !entries[next].header {
+			return next
+		}
+	}
+	return at
 }
 
 // paletteFinalize builds only the rows that fit. Resource rows are capped
@@ -732,8 +771,19 @@ func (a *app) paletteRankedResults(query string, actions []action) paletteSearch
 	}
 }
 
-func paletteEnabledCommands(actions []action, ranks map[string]int, query fuzzy.IPreparedQuery) []paletteCandidate {
-	var enabled []paletteCandidate
+// paletteSectionHeader is a category line in the empty palette. It is not a
+// command: the list skips it when moving the selection and never runs it.
+func paletteSectionHeader(label string) paletteCandidate {
+	return paletteCandidate{
+		label: label, header: true, score: 1, itemScore: &fuzzy.IItemScore{Score: 1},
+	}
+}
+
+// paletteHomeCommands is the empty query: the commands used most recently,
+// then every other command grouped under its category. Registration order is
+// kept inside a group, and a recent command is not repeated below.
+func paletteHomeCommands(actions []action, ranks map[string]int) []paletteCandidate {
+	enabled := make([]paletteCandidate, 0, len(actions))
 	for _, item := range actions {
 		if item.id == "app.palette" || !item.enabled || len(item.items) > 0 {
 			continue
@@ -744,8 +794,62 @@ func paletteEnabledCommands(actions []action, ranks map[string]int, query fuzzy.
 			itemScore: &fuzzy.IItemScore{Score: 1},
 		})
 	}
-	sortPaletteCandidates(enabled, ranks, query)
-	return enabled
+
+	recent := slices.DeleteFunc(slices.Clone(enabled), func(c paletteCandidate) bool {
+		_, ok := ranks[c.key]
+		return !ok
+	})
+	slices.SortStableFunc(recent, func(x, y paletteCandidate) int {
+		return cmp.Compare(ranks[x.key], ranks[y.key])
+	})
+	recentIDs := make(map[string]bool, len(recent))
+	for _, c := range recent {
+		recentIDs[c.key] = true
+	}
+
+	var out []paletteCandidate
+	if len(recent) > 0 {
+		out = append(out, paletteSectionHeader(locales.RecentCommands()))
+		out = append(out, recent...)
+	}
+	var categories []string
+	groups := make(map[string][]paletteCandidate)
+	for _, c := range enabled {
+		if recentIDs[c.key] {
+			continue
+		}
+		category := shortcutCategory(c.action.id)
+		if _, ok := groups[category]; !ok {
+			categories = append(categories, category)
+		}
+		groups[category] = append(groups[category], c)
+	}
+	slices.SortStableFunc(categories, func(x, y string) int {
+		if n := cmp.Compare(paletteCategoryRank(x), paletteCategoryRank(y)); n != 0 {
+			return n
+		}
+		return cmp.Compare(x, y)
+	})
+	for _, category := range categories {
+		out = append(out, paletteSectionHeader(category))
+		out = append(out, groups[category]...)
+	}
+	return out
+}
+
+// paletteCategoryRank puts the parts of the app a new user reaches for first
+// above the rest of the registry taxonomy.
+func paletteCategoryRank(category string) int {
+	switch category {
+	case locales.Capture():
+		return 0
+	case locales.Request():
+		return 1
+	case locales.View():
+		return 2
+	default:
+		return 3
+	}
 }
 
 // paletteRankedMixed is VS Code's unprefixed quick access: the commands that
@@ -753,11 +857,11 @@ func paletteEnabledCommands(actions []action, ranks map[string]int, query fuzzy.
 // ranked together. Unavailable commands stay last, to explain why.
 func (a *app) paletteRankedMixed(query string, actions []action) paletteSearch {
 	prepared := fuzzy.PrepareQuery(strings.TrimSpace(query))
-	cache := fuzzy.NewFuzzyScorerCache()
 	ranks := a.workbench.paletteHistoryRanks()
 	if prepared.Normalized == "" {
-		return a.paletteFinalize(paletteEnabledCommands(actions, ranks, prepared))
+		return a.paletteFinalize(paletteHomeCommands(actions, ranks))
 	}
+	cache := fuzzy.NewFuzzyScorerCache()
 
 	commands := paletteCommandCandidates(actions, true, prepared, cache)
 	sortPaletteCandidates(commands, ranks, prepared)
@@ -779,7 +883,7 @@ func (a *app) paletteRankedScoped(q paletteQuery, actions []action) paletteSearc
 	if q.scope == paletteCommandsOnly {
 		var commands []paletteCandidate
 		if prepared.Normalized == "" {
-			commands = paletteEnabledCommands(actions, ranks, prepared)
+			commands = paletteHomeCommands(actions, ranks)
 		} else {
 			commands = paletteCommandCandidates(actions, true, prepared, cache)
 			sortPaletteCandidates(commands, ranks, prepared)

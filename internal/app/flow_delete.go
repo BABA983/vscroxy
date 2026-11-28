@@ -17,6 +17,16 @@ func flowDeleteKey() ui.Key {
 	return ui.KeyDelete
 }
 
+// flowDeleteShortcut is the whole gesture, modifier included. The capture
+// table and the collection tree share it, so a selected row is deleted the
+// same way wherever it lives.
+func flowDeleteShortcut() shortcut {
+	if runtime.GOOS == "darwin" {
+		return shortcut{ui.Cmd, ui.KeyBackspace}
+	}
+	return shortcut{0, ui.KeyDelete}
+}
+
 // queueDeleteFlows defers a row deletion until the next view pass, after the
 // table that offered the action has finished building.
 func (a *app) queueDeleteFlows(flows []flow) {

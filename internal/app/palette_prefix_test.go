@@ -35,7 +35,7 @@ func TestQuickAccessPrefixesLimitScope(t *testing.T) {
 			t.Fatal(">layout found no commands")
 		}
 		for _, e := range result.entries {
-			if !e.action {
+			if !e.header && !e.action {
 				t.Fatalf(">layout included a library row: %+v", e)
 			}
 		}
@@ -49,7 +49,7 @@ func TestQuickAccessPrefixesLimitScope(t *testing.T) {
 			t.Fatal("a bare > listed no commands")
 		}
 		for _, e := range result.entries {
-			if !e.action {
+			if !e.header && !e.action {
 				t.Fatalf("bare > included a library row: %+v", e)
 			}
 		}
@@ -142,7 +142,8 @@ func TestQuickAccessPrefixKeepsFuzzyContract(t *testing.T) {
 		t.Fatalf("recent request did not lead the # scope: %v", got)
 	}
 	a.workbench.rememberPalette("command:view.layout-right")
-	if got := paletteLabels(a.paletteRankedResults(">", actions).entries); len(got) == 0 || got[0] != "Layout: Side by side" {
-		t.Fatalf("recent command did not lead the > scope: %v", got)
+	recent := a.paletteRankedResults(">", actions).entries
+	if len(recent) < 2 || recent[0].label != "Recent" || recent[0].header != true || recent[1].label != "Layout: Side by side" {
+		t.Fatalf("recent command did not lead the > scope: %v", paletteLabels(recent))
 	}
 }

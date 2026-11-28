@@ -15912,6 +15912,16 @@ func (msgs Messages) DeleteRequest() string {
 	return Catalog.Format(msgs.locale, "deleteRequest", nil)
 }
 
+// DeleteSelectedRequests says "Delete selected requests"
+// in the language the app shows.
+func DeleteSelectedRequests() string { return In(i18n.Locale()).DeleteSelectedRequests() }
+
+// DeleteSelectedRequests says "Delete selected requests"
+// in the language of msgs.
+func (msgs Messages) DeleteSelectedRequests() string {
+	return Catalog.Format(msgs.locale, "deleteSelectedRequests", nil)
+}
+
 // DeleteRule says "Delete rule…"
 // in the language the app shows.
 func DeleteRule() string { return In(i18n.Locale()).DeleteRule() }
@@ -32936,6 +32946,16 @@ func (msgs Messages) StartCapture() string {
 	return Catalog.Format(msgs.locale, "startCapture", nil)
 }
 
+// StartStopCapture says "Start/stop capture"
+// in the language the app shows.
+func StartStopCapture() string { return In(i18n.Locale()).StartStopCapture() }
+
+// StartStopCapture says "Start/stop capture"
+// in the language of msgs.
+func (msgs Messages) StartStopCapture() string {
+	return Catalog.Format(msgs.locale, "startStopCapture", nil)
+}
+
 // StopCapture says "Stop capture"
 // in the language the app shows.
 func StopCapture() string { return In(i18n.Locale()).StopCapture() }
@@ -38096,6 +38116,16 @@ func (msgs Messages) DetachInspector() string {
 	return Catalog.Format(msgs.locale, "detachInspector", nil)
 }
 
+// DetachDockInspector says "Detach/dock inspector"
+// in the language the app shows.
+func DetachDockInspector() string { return In(i18n.Locale()).DetachDockInspector() }
+
+// DetachDockInspector says "Detach/dock inspector"
+// in the language of msgs.
+func (msgs Messages) DetachDockInspector() string {
+	return Catalog.Format(msgs.locale, "detachDockInspector", nil)
+}
+
 // DetachInspectorHint says "Move the inspector into its own window"
 // in the language the app shows.
 func DetachInspectorHint() string { return In(i18n.Locale()).DetachInspectorHint() }
@@ -41936,4 +41966,124 @@ func RetentionSettingsAction() string { return In(i18n.Locale()).RetentionSettin
 // in the language of msgs.
 func (msgs Messages) RetentionSettingsAction() string {
 	return Catalog.Format(msgs.locale, "retentionSettingsAction", nil)
+}
+
+// AdvancedReplay says "Advanced replay…"
+// in the language the app shows.
+func AdvancedReplay() string { return In(i18n.Locale()).AdvancedReplay() }
+
+// AdvancedReplay says "Advanced replay…"
+// in the language of msgs.
+func (msgs Messages) AdvancedReplay() string {
+	return Catalog.Format(msgs.locale, "advancedReplay", nil)
+}
+
+// CopyResponseBody says "Copy response body"
+// in the language the app shows.
+func CopyResponseBody() string { return In(i18n.Locale()).CopyResponseBody() }
+
+// CopyResponseBody says "Copy response body"
+// in the language of msgs.
+func (msgs Messages) CopyResponseBody() string {
+	return Catalog.Format(msgs.locale, "copyResponseBody", nil)
+}
+
+// KeyboardShortcuts says "Keyboard Shortcuts"
+// in the language the app shows.
+func KeyboardShortcuts() string { return In(i18n.Locale()).KeyboardShortcuts() }
+
+// KeyboardShortcuts says "Keyboard Shortcuts"
+// in the language of msgs.
+func (msgs Messages) KeyboardShortcuts() string {
+	return Catalog.Format(msgs.locale, "keyboardShortcuts", nil)
+}
+
+// KeyboardShortcutsHint says "Commands with a shortcut, grouped by category."
+// in the language the app shows.
+func KeyboardShortcutsHint() string { return In(i18n.Locale()).KeyboardShortcutsHint() }
+
+// KeyboardShortcutsHint says "Commands with a shortcut, grouped by category."
+// in the language of msgs.
+func (msgs Messages) KeyboardShortcutsHint() string {
+	return Catalog.Format(msgs.locale, "keyboardShortcutsHint", nil)
+}
+
+// Navigation says "Navigation"
+// in the language the app shows.
+func Navigation() string { return In(i18n.Locale()).Navigation() }
+
+// Navigation says "Navigation"
+// in the language of msgs.
+func (msgs Messages) Navigation() string {
+	return Catalog.Format(msgs.locale, "navigation", nil)
+}
+
+// PinSelected says "Pin selected"
+// in the language the app shows.
+func PinSelected() string { return In(i18n.Locale()).PinSelected() }
+
+// PinSelected says "Pin selected"
+// in the language of msgs.
+func (msgs Messages) PinSelected() string {
+	return Catalog.Format(msgs.locale, "pinSelected", nil)
+}
+
+// PinUnpinSelected says "Pin/unpin selected"
+// in the language the app shows.
+func PinUnpinSelected() string { return In(i18n.Locale()).PinUnpinSelected() }
+
+// PinUnpinSelected says "Pin/unpin selected"
+// in the language of msgs.
+func (msgs Messages) PinUnpinSelected() string {
+	return Catalog.Format(msgs.locale, "pinUnpinSelected", nil)
+}
+
+// UnpinSelected says "Unpin selected"
+// in the language the app shows.
+func UnpinSelected() string { return In(i18n.Locale()).UnpinSelected() }
+
+// UnpinSelected says "Unpin selected"
+// in the language of msgs.
+func (msgs Messages) UnpinSelected() string {
+	return Catalog.Format(msgs.locale, "unpinSelected", nil)
+}
+
+// PinnedRequests says "Pinned {count, plural, one {# request} other {# requests}}"
+// in the language the app shows.
+func PinnedRequests(count int) string { return In(i18n.Locale()).PinnedRequests(count) }
+
+// PinnedRequests says "Pinned {count, plural, one {# request} other {# requests}}"
+// in the language of msgs.
+func (msgs Messages) PinnedRequests(count int) string {
+	return Catalog.Format(msgs.locale, "pinnedRequests", map[string]any{"count": count})
+}
+
+// UnpinnedRequests says "Unpinned {count, plural, one {# request} other {# requests}}"
+// in the language the app shows.
+func UnpinnedRequests(count int) string { return In(i18n.Locale()).UnpinnedRequests(count) }
+
+// UnpinnedRequests says "Unpinned {count, plural, one {# request} other {# requests}}"
+// in the language of msgs.
+func (msgs Messages) UnpinnedRequests(count int) string {
+	return Catalog.Format(msgs.locale, "unpinnedRequests", map[string]any{"count": count})
+}
+
+// DeleteTarget says "Delete “{name}”"
+// in the language the app shows.
+func DeleteTarget(name string) string { return In(i18n.Locale()).DeleteTarget(name) }
+
+// DeleteTarget says "Delete “{name}”"
+// in the language of msgs.
+func (msgs Messages) DeleteTarget(name string) string {
+	return Catalog.Format(msgs.locale, "deleteTarget", map[string]any{"name": name})
+}
+
+// RecentCommands says "Recent"
+// in the language the app shows.
+func RecentCommands() string { return In(i18n.Locale()).RecentCommands() }
+
+// RecentCommands says "Recent"
+// in the language of msgs.
+func (msgs Messages) RecentCommands() string {
+	return Catalog.Format(msgs.locale, "recentCommands", nil)
 }

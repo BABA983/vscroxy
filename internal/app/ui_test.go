@@ -5906,7 +5906,7 @@ func TestCommandPaletteKeyboardAndDisabledActions(t *testing.T) {
 	tt.Key(0, ui.KeyEscape)
 	tt.Key(ui.Cmd, ui.Key2)
 	tt.Key(ui.Cmd, ui.KeyK)
-	tt.Type("Replay selected")
+	tt.Type("Advanced replay")
 	tt.Key(0, ui.KeyEnter)
 	if !tt.HasText("Find command") || tt.HasText("Replay requests") {
 		t.Fatal("unavailable capture action executed in Requests workspace")
@@ -6073,20 +6073,22 @@ func TestReplayTargetsAndUnavailableActionsAreConsistentAcrossEntries(t *testing
 		t.Fatal(err)
 	}
 	tt.Key(ui.Shift, ui.KeyDown)
+	tt.Key(ui.Cmd, ui.KeyR)
+	if tt.HasText("Replay 2 requests") {
+		t.Fatal("Cmd+R opened the advanced dialog instead of replaying once")
+	}
 	open := func(entry string) {
 		t.Helper()
 		switch entry {
-		case "keyboard":
-			tt.Key(ui.Cmd, ui.KeyR)
 		case "palette":
 			tt.Key(ui.Cmd, ui.KeyK)
-			tt.Type("Replay selected")
+			tt.Type("Advanced replay")
 			tt.Key(0, ui.KeyEnter)
 		case "row":
 			if err := tt.RightClick("api.example.com/projects"); err != nil {
 				t.Fatal(err)
 			}
-			if err := chooseMenu(tt, "Replay"); err != nil {
+			if err := chooseMenu(tt, "Advanced replay…"); err != nil {
 				t.Fatal(err)
 			}
 		case "toolbar":
@@ -6099,7 +6101,7 @@ func TestReplayTargetsAndUnavailableActionsAreConsistentAcrossEntries(t *testing
 		}
 		tt.Key(0, ui.KeyEscape)
 	}
-	for _, entry := range []string{"keyboard", "palette", "row", "toolbar"} {
+	for _, entry := range []string{"palette", "row", "toolbar"} {
 		open(entry)
 	}
 	tt.Key(ui.Cmd|ui.Alt, ui.KeyEnter)
@@ -6113,7 +6115,7 @@ func TestReplayTargetsAndUnavailableActionsAreConsistentAcrossEntries(t *testing
 		t.Fatal("mixed tunnel selection silently replayed only the HTTP subset")
 	}
 	tt.Key(ui.Cmd, ui.KeyK)
-	tt.Type("Replay selected")
+	tt.Type("Advanced replay")
 	if !tt.HasText("Choose HTTP requests only; tunnels and streams cannot be replayed") {
 		t.Fatal("mixed selection did not explain why replay is unavailable")
 	}

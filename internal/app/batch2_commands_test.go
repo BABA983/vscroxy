@@ -1,0 +1,323 @@
+package app
+
+import (
+	"net/http"
+	"runtime"
+	"slices"
+	"strings"
+	"sync/atomic"
+	"testing"
+
+	"github.com/egoist/mygo/ui"
+)
+
+// TestCommandRegistryHasTheBatchKeys pins the command surface itself: menus,
+// the palette and the shortcut dispatcher all read these ids and keys.
+func TestCommandRegistryHasTheBatchKeys(t *testing.T) {
+	a, c := commandTestApp(t, commandTestState{name: "capturing", setup: func(t *testing.T, a *app) {
+		captureTestState(t, a, startedTestCapture(t))
+	}})
+	actions := a.actions(c)
+	want := map[string]shortcut{
+		"capture.clear":        {ui.Cmd | ui.Shift, ui.KeyK},
+		"capture.recording":    {ui.Cmd | ui.Shift, ui.KeyR},
+		"capture.break":        {ui.Cmd | ui.Shift, ui.KeyB},
+		"flow.copy-url":        {ui.Cmd | ui.Alt, ui.KeyU},
+		"flow.pin":             {ui.Cmd | ui.Shift, ui.KeyP},
+		"flow.replay":          {ui.Cmd, ui.KeyR},
+		"flow.replay-advanced": {ui.Cmd | ui.Alt, ui.KeyR},
+		"request.next-tab":     {ui.Cmd | ui.Shift, ui.KeyBracketRight},
+		"request.previous-tab": {ui.Cmd | ui.Shift, ui.KeyBracketLeft},
+	}
+	for id, key := range want {
+		x := pick(actions, id)
+		if x.id == "" {
+			t.Errorf("%s is not in the registry", id)
+			continue
+		}
+		if x.shortcut != key {
+			t.Errorf("%s shortcut = %+v, want %+v", id, x.shortcut, key)
+		}
+	}
+	for _, id := range []string{"flow.copy-response", "capture.export-har", "capture.import-har", "app.shortcuts"} {
+		if x := pick(actions, id); x.id == "" {
+			t.Errorf("%s is not in the registry", id)
+		}
+	}
+	del := flowDeleteShortcut()
+	if del.key != ui.KeyBackspace && del.key != ui.KeyDelete {
+		t.Errorf("tree delete key = %v, want Backspace or Delete", del.key)
+	}
+	if runtime.GOOS == "darwin" && del != (shortcut{ui.Cmd, ui.KeyBackspace}) {
+		t.Errorf("macOS delete shortcut = %+v, want Cmd+Backspace", del)
+	}
+}
+
+func TestPinAndMarkActOnTheWholeSelection(t *testing.T) {
+	a, c := commandTestApp(t, commandTestState{name: "capturing", setup: func(t *testing.T, a *app) {
+		captureTestState(t, a, startedTestCapture(t))
+		a.chosen.Add(a.flows[1].id)
+	}})
+	a.builds++
+	actions := a.actions(c)
+	if got := pick(actions, "flow.pin"); !got.enabled || got.label != "Pin selected" {
+		t.Fatalf("pin action = %q enabled=%t, want Pin selected", got.label, got.enabled)
+	}
+	if got := pick(actions, "flow.copy-url"); got.enabled {
+		t.Fatal("Copy URL should require one row, not a bulk selection")
+	}
+	pick(actions, "flow.pin").run()
+	for _, f := range a.flows {
+		if !f.pinned {
+			t.Fatalf("flow %d was not pinned with the selection", f.id)
+		}
+	}
+	a.builds++
+	actions = a.actions(c)
+	if got := pick(actions, "flow.pin"); got.label != "Unpin selected" {
+		t.Fatalf("pin action after pinning = %q, want Unpin selected", got.label)
+	}
+	pick(actions, "flow.pin").run()
+	for _, f := range a.flows {
+		if f.pinned {
+			t.Fatalf("flow %d stayed pinned after unpinning the selection", f.id)
+		}
+	}
+
+	a.builds++
+	actions = a.actions(c)
+	pick(actions, "flow.mark").run()
+	if !a.markOpen || len(a.markIDs) != 2 {
+		t.Fatalf("mark dialog opened=%t ids=%v, want both selected flows", a.markOpen, a.markIDs)
+	}
+	a.markColor, a.markNote, a.markStrike = "Red", "investigate", true
+	a.saveMark()
+	for _, f := range a.flows {
+		if f.color != "Red" || f.note != "investigate" || !f.strike {
+			t.Fatalf("flow %d mark = %q/%q/%t, want Red/investigate/struck", f.id, f.color, f.note, f.strike)
+		}
+	}
+}
+
+func TestSimpleReplaySkipsTheDialogAndAdvancedOpensIt(t *testing.T) {
+	a, c := commandTestApp(t, commandTestState{name: "capturing", setup: func(t *testing.T, a *app) {
+		captureTestState(t, a, startedTestCapture(t))
+	}})
+	a.srv = nil
+	a.builds++
+	actions := a.actions(c)
+	simple := pick(actions, "flow.replay")
+	if !simple.enabled || simple.shortcut != (shortcut{ui.Cmd, ui.KeyR}) {
+		t.Fatalf("simple replay = enabled=%t key=%+v", simple.enabled, simple.shortcut)
+	}
+	simple.run()
+	if a.replayUI.open {
+		t.Fatal("simple replay opened the advanced dialog")
+	}
+	advanced := pick(a.actions(c), "flow.replay-advanced")
+	advanced.run()
+	if !a.replayUI.open {
+		t.Fatal("advanced replay did not open its dialog")
+	}
+}
+
+func TestSimpleReplaySendsEachTargetOnce(t *testing.T) {
+	var hits atomic.Int32
+	a, flows := replayTestApp(t, func(w http.ResponseWriter, r *http.Request) {
+		hits.Add(1)
+		w.WriteHeader(http.StatusNoContent)
+	})
+	a.replayOnce(flows)
+	waitAppSignal(t, a, func() bool {
+		a.mu.Lock()
+		defer a.mu.Unlock()
+		return len(a.replayResults) == len(flows)
+	}, nil, func() string { return "simple replay did not record both sends" })
+	if got := hits.Load(); got != int32(len(flows)) {
+		t.Fatalf("upstream saw %d requests, want %d", got, len(flows))
+	}
+	if a.replayUI.open {
+		t.Fatal("simple replay opened the advanced dialog")
+	}
+}
+
+func TestKeyboardShortcutsListEveryKeyedCommand(t *testing.T) {
+	a, c := commandTestApp(t, commandTestState{name: "capturing", setup: func(t *testing.T, a *app) {
+		captureTestState(t, a, startedTestCapture(t))
+	}})
+	actions := a.actions(c)
+	sections := shortcutSections(actions)
+	if len(sections) < 3 {
+		t.Fatalf("shortcut sections = %d, want several categories", len(sections))
+	}
+	seen := make(map[string]bool)
+	groupFor := make(map[string]string)
+	byLabel := make(map[string]shortcutRow)
+	keyOwner := make(map[shortcut]string)
+	for _, section := range sections {
+		if section.title == "" {
+			t.Fatal("a shortcut section has no category")
+		}
+		rows := make(map[string]bool)
+		for _, row := range section.rows {
+			if len(row.ids) == 0 || row.label == "" || len(row.keys) == 0 {
+				t.Fatalf("incomplete shortcut row: %+v", row)
+			}
+			for _, id := range row.ids {
+				if rows[id] {
+					t.Fatalf("%s appears twice in %s", id, section.title)
+				}
+				rows[id] = true
+				if old, ok := groupFor[id]; ok {
+					t.Fatalf("%s is in both %s and %s", id, old, section.title)
+				}
+				groupFor[id] = section.title
+				seen[id] = true
+			}
+			for _, key := range row.keys {
+				if old, ok := keyOwner[key]; ok {
+					t.Fatalf("%v is listed by both %q and %q", key, old, row.label)
+				}
+				keyOwner[key] = row.label
+			}
+			byLabel[row.label] = row
+		}
+	}
+	for _, x := range actions {
+		if x.shortcut.key == 0 && x.altShortcut.key == 0 {
+			continue
+		}
+		if !seen[x.id] {
+			t.Errorf("%s has a key but is missing from Keyboard Shortcuts", x.id)
+		}
+	}
+	toggle := byLabel["Start/stop capture"]
+	if !slices.Contains(toggle.ids, "capture.start") || !slices.Contains(toggle.ids, "capture.stop") {
+		t.Fatalf("Start/stop capture row = %+v, want both capture commands", toggle)
+	}
+	if len(toggle.keys) != 1 || toggle.keys[0] != (shortcut{ui.Cmd, ui.KeyPeriod}) {
+		t.Fatalf("Start/stop capture keys = %+v, want Cmd+Period once", toggle.keys)
+	}
+	inspector := byLabel["Detach/dock inspector"]
+	if !slices.Contains(inspector.ids, "inspector.detach") || !slices.Contains(inspector.ids, "inspector.dock") {
+		t.Fatalf("Detach/dock inspector row = %+v, want both inspector commands", inspector)
+	}
+	if len(inspector.keys) != 1 || inspector.keys[0] != (shortcut{ui.Cmd | ui.Shift, ui.KeyI}) {
+		t.Fatalf("Detach/dock inspector keys = %+v, want Cmd+Shift+I once", inspector.keys)
+	}
+	del := byLabel["Delete selected requests"]
+	if !slices.Contains(del.ids, "flow.delete") || len(del.keys) != 1 || del.keys[0] != flowDeleteShortcut() {
+		t.Fatalf("Delete selected requests row = %+v, want flow.delete with its key", del)
+	}
+	for label := range byLabel {
+		if strings.Contains(label, "GET /projects") {
+			t.Fatalf("selection-dependent shortcut label %q", label)
+		}
+	}
+	pick(actions, "app.shortcuts").run()
+	if !a.shortcutsOpen {
+		t.Fatal("the Keyboard Shortcuts command did not open its view")
+	}
+}
+
+func TestCollectionTreeRowKeysActOnTheFocusedRow(t *testing.T) {
+	a := workspaceApp()
+	a.page = pageRequest
+	a.sidebarMode = sidebarCollections
+	a.showRequestWorkspace()
+	tt := ui.NewTester(a.view, 1280, 800)
+	tt.Frame()
+	if err := tt.Click("List projects"); err != nil {
+		t.Fatalf("focus the request row: %v", err)
+	}
+	tt.Frame()
+	tt.Frame()
+	if !tt.Focused("List projects") {
+		t.Fatal("the request row did not keep the keyboard after opening its preview")
+	}
+	del := flowDeleteShortcut()
+	tt.Key(del.mods, del.key)
+	tt.Frame()
+	if !a.deleting.open || a.deleting.key != a.requests[0].key() {
+		t.Fatalf("delete on the focused request row opened %+v", a.deleting)
+	}
+	a.deleting.open = false
+	tt.Frame()
+	if err := tt.Click("List projects"); err != nil {
+		t.Fatalf("focus the request row again: %v", err)
+	}
+	tt.Frame()
+	tt.Frame()
+	if !tt.Focused("List projects") {
+		t.Fatal("the request row lost the keyboard before F2")
+	}
+	tt.Key(0, ui.KeyF2)
+	tt.Frame()
+	tt.Frame()
+	if a.titleEdit.id == 0 {
+		t.Fatal("F2 on the focused request row did not start the inline rename")
+	}
+}
+
+// The empty palette lists recent commands first, then groups the rest by
+// category; a query keeps the fuzzy ranking.
+func TestEmptyPaletteListsRecentThenCategories(t *testing.T) {
+	a := paletteTestApp()
+	actions := []action{
+		{id: "capture.z", label: "Zulu", enabled: true},
+		{id: "capture.a", label: "Another", enabled: true},
+		{id: "capture.b", label: "Boom", enabled: true},
+		{id: "request.a", label: "Alpha", enabled: true},
+		{id: "view.m", label: "Mid", enabled: true},
+		{id: "collection.c", label: "Collect", enabled: true},
+		{id: "settings.s", label: "Set", enabled: true},
+	}
+	a.workbench.rememberPalette("command:capture.z")
+	got := paletteLabels(a.paletteRankedResults("", actions).entries)
+	want := []string{
+		"Recent", "Zulu",
+		"Capture", "Another", "Boom",
+		"Request", "Alpha",
+		"View", "Mid",
+		"Collection", "Collect",
+		"Settings", "Set",
+	}
+	if len(got) != len(want) {
+		t.Fatalf("empty palette rows = %v, want %v", got, want)
+	}
+	for i := range want {
+		if got[i] != want[i] {
+			t.Fatalf("empty palette rows = %v, want %v", got, want)
+		}
+	}
+	entries := a.paletteRankedResults("", actions).entries
+	if entries[0].header != true || entries[1].header {
+		t.Fatalf("empty palette headers = %v, want a Recent header then Zulu", entries)
+	}
+	if next := paletteInitialSelection(entries, 0); next != 1 {
+		t.Fatalf("initial palette selection = %d, want the first command", next)
+	}
+	if next := paletteStep(entries, 1, 1); next != 3 {
+		t.Fatalf("next palette selection = %d, want Another after the Capture header", next)
+	}
+	if got := paletteLabels(a.paletteRankedResults("zu", actions).entries); len(got) != 1 || got[0] != "Zulu" {
+		t.Fatalf("nonempty palette result = %v, want Zulu", got)
+	}
+}
+
+// A Delete in the palette says what it would remove, so an empty query is
+// not a row of anonymous destructive verbs.
+func TestPaletteDeleteNamesItsTarget(t *testing.T) {
+	a, c := commandTestApp(t, commandTestState{name: "capturing", setup: func(t *testing.T, a *app) {
+		captureTestState(t, a, startedTestCapture(t))
+	}})
+	if got := pick(a.actions(c), "flow.delete").label; got != "Delete “GET /projects”" {
+		t.Fatalf("captured delete label = %q", got)
+	}
+
+	a.addDocument(a.requests[0], a.requests[0].key())
+	a.builds++
+	if got := pick(a.actions(c), "request.delete").label; got != "Delete “List projects”" {
+		t.Fatalf("saved request delete label = %q", got)
+	}
+}

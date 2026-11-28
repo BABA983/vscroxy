@@ -23,6 +23,8 @@ const (
 	replayMaxRepeat      = 100
 	replayMaxConcurrency = 8
 	replayMaxIntervalMS  = 60_000
+	// replayOnceTimeout matches the advanced dialog's default per request.
+	replayOnceTimeout = 30 * time.Second
 )
 
 type replaySettings struct {
@@ -78,6 +80,30 @@ type replaySetup struct {
 	problem     string
 	cancel      context.CancelFunc
 	updates     chan replayOutcome
+}
+
+// replayOnce sends the selected HTTP exchanges once, with no dialog. Advanced
+// replay stays the place for repeats, concurrency, intervals and a summary.
+func (a *app) replayOnce(flows []flow) {
+	flows = slices.DeleteFunc(slices.Clone(flows), func(f flow) bool { return f.url == "" || f.kind != "" })
+	if len(flows) == 0 {
+		a.warn(locales.SelectAtLeastOneHttp())
+		return
+	}
+	if a.srv == nil || !a.srv.Running() {
+		a.warn(locales.CaptureIsNotRunning())
+		return
+	}
+	go guarded(func() {
+		for _, f := range flows {
+			ctx, cancel := context.WithTimeout(context.Background(), replayOnceTimeout)
+			_, err := a.replayFlow(ctx, f, true)
+			cancel()
+			if err != nil {
+				a.fail(locales.Replay(), err)
+			}
+		}
+	})
 }
 
 func (a *app) openReplay(flows []flow) {

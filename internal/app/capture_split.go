@@ -561,7 +561,7 @@ func (a *app) captureTableRegion(c *ui.Context) {
 						compare.run()
 					}
 				}
-				replay := pick(a.actions(c), "flow.replay")
+				replay := pick(a.actions(c), "flow.replay-advanced")
 				if uikit.PrimaryButton(c, locales.ReplaySelected()).Disabled(!replay.enabled).Clicked() {
 					replay.run()
 				}

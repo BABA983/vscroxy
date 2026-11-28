@@ -38,6 +38,8 @@ func (a *app) menu() *mygo.Menu {
 		command("collection.import-folder", locales.ImportCollectionFolder()),
 		command("capture.import-session", locales.ImportCaptureSession()),
 		command("capture.import-proxyman-folder", locales.ImportProxymanLogFolder()),
+		command("capture.import-har", locales.ImportHar()),
+		command("capture.export-har", locales.ExportHar()),
 		command("capture.stop", locales.StopCapture()),
 		command("capture.start", locales.StartCapture()),
 		mygo.Separator(),
@@ -70,10 +72,15 @@ func (a *app) menu() *mygo.Menu {
 	items = append(items, file, &mygo.MenuItem{Role: mygo.RoleEditMenu}, &mygo.MenuItem{Label: locales.Request(), Submenu: []*mygo.MenuItem{
 		command("flow.edit", locales.EditRequest()),
 		command("request.duplicate", locales.DuplicateAsNewRequest()),
-		command("flow.replay", locales.ReplaySelected()),
+		command("flow.replay", locales.Replay()),
+		command("flow.replay-advanced", locales.AdvancedReplay()),
+		command("flow.copy-url", locales.CopyUrl()),
 		command("flow.copy-curl", locales.CopyAsCurl()),
 		command("request.export-http", locales.ExportAsHttp()),
 		{Label: locales.CopyAs(), Submenu: copyFormats},
+		mygo.Separator(),
+		command("flow.pin", locales.PinToTheTop()),
+		command("flow.mark", locales.Mark()),
 		mygo.Separator(),
 		command("request.send", locales.SendRequest()),
 		command("request.compare-source", locales.CompareWithSource()),
@@ -105,6 +112,8 @@ func (a *app) menu() *mygo.Menu {
 		command("request.switch-mru-previous", locales.PreviousRecentlyUsedRequest()),
 		mygo.Separator(), {Role: mygo.RoleToggleFullScreen},
 	}}, &mygo.MenuItem{Label: locales.Help(), Submenu: []*mygo.MenuItem{
+		command("app.shortcuts", locales.KeyboardShortcuts()),
+		mygo.Separator(),
 		command("help.report-issue", locales.ReportIssue()),
 	}}, &mygo.MenuItem{Role: mygo.RoleWindowMenu})
 	menu := mygo.NewMenu(items)

@@ -578,7 +578,7 @@ func (a *app) captureActions(c *ui.Context) []action {
 	}
 	return append(actions,
 		do("capture.add-column", locales.AddColumn(), a.openColumn).in("columns"),
-		do("capture.clear", locales.ClearUnpinnedRequests2(), func() { a.clearOpen = true }).in("clear"),
+		pick(global, "capture.clear").in("clear"),
 		pick(global, "edit.undo"),
 	)
 }
@@ -588,13 +588,14 @@ func (a *app) captureActions(c *ui.Context) []action {
 func inspectOne() string { return locales.InspectOneHttpRequestBulk() }
 
 // Row menus and global commands share these target rules. Single-row actions
-// use the inspected/clicked request; a bulk replay always uses the whole choice.
+// use the inspected/clicked request; bulk actions use the same target set as
+// Delete: the whole choice when the row is part of it, otherwise just the row.
 func (a *app) requestActions(c *ui.Context, f flow, current bool) []action {
-	selected := []flow{f}
-	bulk := a.chosen.Len() > 1
-	if bulk {
-		selected = a.selectedFlows()
+	selected := a.deleteTargets(f)
+	if len(selected) == 0 {
+		selected = []flow{f}
 	}
+	bulk := len(selected) > 1
 	replayable := current && len(selected) > 0
 	for _, flow := range selected {
 		replayable = replayable && flow.kind == "" && flow.url != ""
@@ -605,6 +606,10 @@ func (a *app) requestActions(c *ui.Context, f flow, current bool) []action {
 		copyable = true
 		draft = d
 	}
+	var services ui.Services
+	if c != nil {
+		services = c.Services()
+	}
 	actions := []action{
 		do("collection.from-capture", locales.CreateCollection(), func() { a.openCollectionWizard(selected) }).
 			when(current && len(selected) > 0, locales.SelectCapturedRequestsFirst()),
@@ -612,8 +617,23 @@ func (a *app) requestActions(c *ui.Context, f flow, current bool) []action {
 			when(current && len(selected) > 1, locales.SelectASourceResponseAnd()),
 		do("flow.edit", locales.EditRequest(), func() { a.editCapture(f) }).
 			when(current && !bulk && f.kind == "", inspectOne()).keys(ui.Cmd|ui.Alt, ui.KeyEnter),
-		do("flow.replay", locales.ReplaySelected(), func() { a.openReplay(selected) }).
+		do("flow.replay", locales.Replay(), func() { a.replayOnce(selected) }).
 			when(replayable, locales.ChooseHttpRequestsOnlyTunnels()).keys(ui.Cmd, ui.KeyR),
+		do("flow.replay-advanced", locales.AdvancedReplay(), func() { a.openReplay(selected) }).
+			when(replayable, locales.ChooseHttpRequestsOnlyTunnels()).keys(ui.Cmd|ui.Alt, ui.KeyR),
+		do("flow.copy-url", locales.CopyUrl(), func() {
+			services.WriteClipboard(f.url)
+			a.done(locales.CopiedUrl())
+		}).when(current && !bulk && f.url != "", inspectOne()).keys(ui.Cmd|ui.Alt, ui.KeyU),
+		do("flow.copy-response", locales.CopyResponseBody(), func() {
+			services.WriteClipboard(f.body(true))
+			a.done(locales.CopiedResponseBody())
+		}).when(current && !bulk && f.resBody != "", locales.ResponseHasNoBody()),
+		do("flow.pin", pinLabel(selected), func() { a.togglePinFlows(selected) }).
+			when(current && len(selected) > 0, locales.SelectCapturedRequestsFirst()).in("keep").
+			keys(ui.Cmd|ui.Shift, ui.KeyP),
+		do("flow.mark", locales.Mark(), func() { a.openMarkFlows(selected) }).
+			when(current && len(selected) > 0, locales.SelectCapturedRequestsFirst()).in("keep"),
 	}
 	for _, item := range a.requestCopyActions(c, f, draft) {
 		if item.id == "flow.copy-curl" {
@@ -624,8 +644,13 @@ func (a *app) requestActions(c *ui.Context, f flow, current bool) []action {
 	for _, item := range a.captureCopyActions(c, selected) {
 		actions = append(actions, item.when(current && a.page.capture(), locales.InspectCapturedRequestsFirst()))
 	}
-	actions = append(actions, do("flow.delete", locales.Delete(), func() { a.queueDeleteFlows(selected) }).
-		when(current && len(selected) > 0, locales.SelectCapturedRequestsFirst()).in("danger").keys(ui.Cmd, flowDeleteKey()))
+	del := flowDeleteShortcut()
+	deleteLabel := locales.Delete()
+	if len(selected) == 1 {
+		deleteLabel = locales.DeleteTarget(cmp.Or(strings.TrimSpace(selected[0].method+" "+selected[0].path), selected[0].url))
+	}
+	actions = append(actions, do("flow.delete", deleteLabel, func() { a.queueDeleteFlows(selected) }).
+		when(current && len(selected) > 0, locales.SelectCapturedRequestsFirst()).in("danger").keys(del.mods, del.key))
 	return actions
 }
 
@@ -695,8 +720,9 @@ func (a *app) commandPalette(c *ui.Context) {
 			results := a.paletteRankedResults(w.query, a.actions(c))
 			matches := results.entries
 			more := results.more
+			w.command = paletteInitialSelection(matches, w.command)
 			run := func() {
-				if w.command >= 0 && w.command < len(matches) && matches[w.command].enabled {
+				if w.command >= 0 && w.command < len(matches) && !matches[w.command].header && matches[w.command].enabled {
 					w.paletteOpen = false
 					matches[w.command].run()
 				}
@@ -707,7 +733,7 @@ func (a *app) commandPalette(c *ui.Context) {
 					if key == ui.KeyUp {
 						step = -1
 					}
-					w.command = max(0, min(len(matches)-1, w.command+step))
+					w.command = paletteStep(matches, w.command, step)
 					w.commands.ScrollIntoView(w.command)
 				})
 			}
@@ -736,6 +762,12 @@ func (a *app) commandPalette(c *ui.Context) {
 				ui.Column(c).Padding(uikit.CommandPaletteRowInset).Gap(0).Children(func() {
 					list = ui.List(c, &w.commands, len(matches), func(i int) {
 						item := matches[i]
+						if item.header {
+							ui.Row(c).Height(uikit.CommandPaletteRow).Padding(0, t.Space(uikit.SpaceL)).AlignItems(ui.End).Children(func() {
+								uikit.Meta(c, item.label).SingleLine()
+							})
+							return
+						}
 						b := uikit.RowButton(c, item.label).Disabled(!item.enabled).
 							Height(uikit.CommandPaletteRow).Padding(0, t.Space(uikit.SpaceL))
 						if !item.enabled {

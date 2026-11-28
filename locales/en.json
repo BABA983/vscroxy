@@ -5546,6 +5546,7 @@
   "deleteKind": "Delete {kind}",
   "deleteNamed": "Delete {name}",
   "deleteRequest": "Delete request…",
+  "deleteSelectedRequests": "Delete selected requests",
   "deleteRule": "Delete rule…",
   "deleteRuleMessage": "New requests will no longer use this rule. Local response files are kept for reuse.",
   "deleteRuleTitle": "Delete rule?",
@@ -7364,6 +7365,7 @@
   "stackedLayout": "Stacked layout",
   "startAnEmulatorOrConnect": "Start an emulator or connect a device with USB debugging, then Refresh.",
   "startCapture": "Start capture",
+  "startStopCapture": "Start/stop capture",
   "stopCapture": "Stop capture",
   "startCaptureFirst": "Start capture first",
   "startCaptureFirstTheseActions": "Start capture first; these actions stay disabled until the proxy is listening.",
@@ -8063,6 +8065,7 @@
   "socketPath": "Unix socket or named pipe",
   "socketPathHint": "Send HTTP(S) directly to this local socket or named pipe, bypassing the capture proxy. The URL host is sent as the Host header.",
   "detachInspector": "Detach inspector",
+  "detachDockInspector": "Detach/dock inspector",
   "detachInspectorHint": "Move the inspector into its own window",
   "dockInspector": "Dock inspector",
   "dockInspectorHint": "Return the inspector to the main window",
@@ -8878,5 +8881,38 @@
   "animateMenuBarCatHint": "The cat's eyes and tail follow traffic and paused requests. Still images when off, or when the system asks for less motion.",
   "retentionTrimmedTitle": "Older requests were removed",
   "retentionTrimmedDetail": "The capture keeps the newest requests within its limits. Change the limits in Capture settings.",
-  "retentionSettingsAction": "Capture settings…"
+  "retentionSettingsAction": "Capture settings…",
+  "advancedReplay": "Advanced replay…",
+  "copyResponseBody": "Copy response body",
+  "keyboardShortcuts": "Keyboard Shortcuts",
+  "keyboardShortcutsHint": "Commands with a shortcut, grouped by category.",
+  "navigation": "Navigation",
+  "pinSelected": "Pin selected",
+  "pinUnpinSelected": "Pin/unpin selected",
+  "unpinSelected": "Unpin selected",
+  "@pinnedRequests": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "pinnedRequests": "Pinned {count, plural, one {# request} other {# requests}}",
+  "@unpinnedRequests": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "unpinnedRequests": "Unpinned {count, plural, one {# request} other {# requests}}",
+  "@deleteTarget": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "deleteTarget": "Delete “{name}”",
+  "recentCommands": "Recent"
 }

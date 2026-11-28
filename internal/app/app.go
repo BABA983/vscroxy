@@ -129,7 +129,12 @@ type app struct {
 	sidebarMode    int
 	sidebarFollows tabID
 	requestChoice  string
-	requestQuery   string
+	// treeFocus is a request row that should take the keyboard after a click
+	// opened its preview without moving focus. The pending bit waits one
+	// frame so the click's own focus handling has finished.
+	treeFocus        string
+	treeFocusPending bool
+	requestQuery     string
 	// folderRename is the collection or folder being renamed in place, with
 	// its draft name. A path that is empty means no row is editing.
 	folderRename folderRenameState
@@ -733,12 +738,14 @@ type app struct {
 	columnOpen       bool
 	columnDraft      customColumn
 
-	// mark edits what a flow is marked with: a color and a note.
+	// mark edits what one or more flows are marked with: a color and a note.
 	markOpen   bool
-	markID     int
+	markIDs    []int
 	markColor  string
 	markNote   string
 	markStrike bool
+	// shortcutsOpen shows the registry's keybindings, grouped by category.
+	shortcutsOpen bool
 
 	// ignoreApps does the same by app, for a browser's background traffic.
 	ignoreAppsPath string
@@ -2428,6 +2435,7 @@ func (a *app) view(c *ui.Context) {
 	a.codeModal(c, t)
 	a.vaultModal(c, t)
 	a.markModal(c, t)
+	a.shortcutsModal(c, t)
 	a.views.modals(c, t, a)
 	a.columnModal(c, t)
 	a.networkModal(c, t)
@@ -3903,12 +3911,21 @@ func highlightColor(name string) (ui.Color, bool) {
 	return ui.Color{}, false
 }
 
-// openMark fills the mark dialog from a flow.
-func (a *app) openMark(f flow) {
-	a.markID = f.id
-	a.markColor = f.color
-	a.markNote = f.note
-	a.markStrike = f.strike
+// openMark fills the mark dialog from one flow.
+func (a *app) openMark(f flow) { a.openMarkFlows([]flow{f}) }
+
+// openMarkFlows fills the mark dialog from the rows it will mark. The first
+// row supplies the starting color and note; Save applies them to every row.
+func (a *app) openMarkFlows(flows []flow) {
+	if len(flows) == 0 {
+		return
+	}
+	a.markIDs = make([]int, 0, len(flows))
+	for _, f := range flows {
+		a.markIDs = append(a.markIDs, f.id)
+	}
+	first := flows[0]
+	a.markColor, a.markNote, a.markStrike = first.color, first.note, first.strike
 	a.markOpen = true
 }
 
@@ -3948,18 +3965,23 @@ func (a *app) markModal(c *ui.Context, t *ui.Theme) {
 	})
 }
 
-// saveMark writes the dialog's color and note onto the flow.
+// saveMark writes the dialog's color and note onto every chosen flow.
 func (a *app) saveMark() {
-	for i := range a.flows {
-		if a.flows[i].id == a.markID {
-			a.count(&a.flows[i], -1) // the note counts toward memory
-			a.flows[i].color = a.markColor
-			a.flows[i].note = strings.TrimSpace(a.markNote)
-			a.flows[i].strike = a.markStrike
-			a.count(&a.flows[i], 1)
-			break
-		}
+	ids := make(map[int]bool, len(a.markIDs))
+	for _, id := range a.markIDs {
+		ids[id] = true
 	}
+	for i := range a.flows {
+		if !ids[a.flows[i].id] {
+			continue
+		}
+		a.count(&a.flows[i], -1) // the note counts toward memory
+		a.flows[i].color = a.markColor
+		a.flows[i].note = strings.TrimSpace(a.markNote)
+		a.flows[i].strike = a.markStrike
+		a.count(&a.flows[i], 1)
+	}
+	a.markIDs = nil
 	a.markOpen = false
 	a.applyFilter()
 	a.invalidate()
@@ -4511,6 +4533,7 @@ func (a *app) flowActions(c *ui.Context, f flow) []action {
 	held := a.compare.selected
 	actions := []action{
 		pick(requests, "flow.replay").as(locales.Replay()).in("open"),
+		pick(requests, "flow.replay-advanced").in("open"),
 		pick(requests, "flow.edit").in("open"),
 		do("compare.select", locales.SelectForCompare(), func() { a.selectForCompare(target) }).
 			when(target.valid(), locales.SelectCapturedRequestsFirst()).in("open"),
@@ -4531,15 +4554,9 @@ func (a *app) flowActions(c *ui.Context, f flow) []action {
 	}
 	formats = append(formats, pick(requests, "flow.copy-markdown"), pick(requests, "flow.copy-csv"),
 		pick(requests, "flow.copy-raw"), pick(requests, "flow.copy-har"), pick(requests, "flow.copy-har-raw"))
-	copyItems := []action{do("flow.copy-url", locales.Url(), func() {
-		services.WriteClipboard(f.url)
-		a.done(locales.CopiedUrl())
-	})}
+	copyItems := []action{pick(requests, "flow.copy-url").as(locales.Url())}
 	copyItems = append(copyItems, copyAsMenu(formats).items...)
-	copyItems = append(copyItems, do("flow.copy-response", locales.ResponseBody(), func() {
-		services.WriteClipboard(f.body(true))
-		a.done(locales.CopiedResponseBody())
-	}).when(f.resBody != "", locales.ResponseHasNoBody()))
+	copyItems = append(copyItems, pick(requests, "flow.copy-response").as(locales.ResponseBody()))
 	// Sync the conditions on the next frame; changing visible rows while the
 	// table is building would invalidate its row indices.
 	filters := []action{
@@ -4583,8 +4600,8 @@ func (a *app) flowActions(c *ui.Context, f flow) []action {
 	}
 	return append(actions,
 		compareChosen,
-		do("flow.pin", cmp.Or(pinLabel(f), locales.Pin()), func() { a.togglePin(f) }).in("keep"),
-		do("flow.mark", locales.Mark(), func() { a.openMark(f) }).in("keep"),
+		pick(requests, "flow.pin"),
+		pick(requests, "flow.mark"),
 		submenu(locales.FilterCaptures(), filters...).in("keep"),
 		do("flow.save-request", locales.SaveAsRequest(), func() { a.saveCapture(f) }).
 			when(f.kind != "connect" && f.method != "CONNECT", locales.TunnelsCannotBeSaved()).in("save"),
@@ -4595,8 +4612,7 @@ func (a *app) flowActions(c *ui.Context, f flow) []action {
 		pick(requests, "collection.from-capture").in("save"),
 		submenu(locales.Copy(), copyItems...).in("copy"),
 		submenu(locales.Tools(), tools...).in("copy"),
-		do("flow.delete", locales.Delete(), func() { a.queueDeleteFlows(a.deleteTargets(f)) }).
-			in("danger").keys(ui.Cmd, flowDeleteKey()),
+		pick(requests, "flow.delete").as(locales.Delete()).in("danger"),
 	)
 }
 
@@ -5634,32 +5650,68 @@ func (a *app) flushSettings() {
 	_ = a.persistSettings()
 }
 
-// pinLabel is what the row menu says about pinning a flow.
-func pinLabel(f flow) string {
-	if f.pinned {
-		return locales.Unpin()
+// pinLabel is what a command says about pinning one or more flows. A mixed
+// selection pins everything; only when every chosen row is already pinned
+// does the command unpin them.
+func pinLabel(flows []flow) string {
+	if len(flows) == 0 {
+		return locales.PinToTheTop()
 	}
-	return locales.PinToTheTop()
+	all := true
+	for _, f := range flows {
+		all = all && f.pinned
+	}
+	switch {
+	case len(flows) > 1 && all:
+		return locales.UnpinSelected()
+	case len(flows) > 1:
+		return locales.PinSelected()
+	case all:
+		return locales.Unpin()
+	default:
+		return locales.PinToTheTop()
+	}
 }
 
-// togglePin pins a flow to the top of the table, or unpins it. A pinned flow
-// stays when the table is cleared.
-func (a *app) togglePin(f flow) {
+// togglePin pins one flow to the top of the table, or unpins it.
+func (a *app) togglePin(f flow) { a.togglePinFlows([]flow{f}) }
+
+// togglePinFlows applies one pin state to the whole target set: if any row is
+// still unpinned they all pin; otherwise they all unpin. A pinned flow stays
+// when the table is cleared.
+func (a *app) togglePinFlows(flows []flow) {
+	if len(flows) == 0 {
+		return
+	}
+	pin := slices.ContainsFunc(flows, func(f flow) bool { return !f.pinned })
+	ids := make(map[int]bool, len(flows))
+	for _, f := range flows {
+		ids[f.id] = true
+	}
+	changed := 0
 	for i := range a.flows {
-		if a.flows[i].id != f.id {
+		if !ids[a.flows[i].id] || a.flows[i].pinned == pin {
 			continue
 		}
 		a.count(&a.flows[i], -1)
-		a.flows[i].pinned = !a.flows[i].pinned
+		a.flows[i].pinned = pin
 		a.count(&a.flows[i], 1)
-		if a.flows[i].pinned {
-			a.done(locales.PinnedFlow(f.method, f.path))
-		} else {
-			a.done(locales.UnpinnedFlow(f.method, f.path))
-		}
-		a.applyFilter()
+		changed++
+	}
+	if changed == 0 {
 		return
 	}
+	switch {
+	case len(flows) == 1 && pin:
+		a.done(locales.PinnedFlow(flows[0].method, flows[0].path))
+	case len(flows) == 1:
+		a.done(locales.UnpinnedFlow(flows[0].method, flows[0].path))
+	case pin:
+		a.done(locales.PinnedRequests(changed))
+	default:
+		a.done(locales.UnpinnedRequests(changed))
+	}
+	a.applyFilter()
 }
 
 // collectionShown returns the open state of a collection's section, making it

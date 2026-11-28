@@ -293,6 +293,7 @@ func registerGlobalCommands() *commandRegistry {
 
 	r.add("app.palette", locales.Commands(), func(x *commandContext) { x.a.workbench.openPalette() }).
 		keys(ui.Cmd, ui.KeyK)
+	r.add("app.shortcuts", locales.KeyboardShortcuts(), func(x *commandContext) { x.a.shortcutsOpen = true }).in("help")
 	r.add("json.copy-path", locales.JsonBreadcrumbCopyPath(), func(x *commandContext) { x.copyJSONPath() }).
 		when(func(x *commandContext) bool { return x.copyJSONPath != nil }, locales.JsonBreadcrumbNoPath())
 	r.add("workbench.trust.manage", locales.ManageWorkspaceTrust(), func(x *commandContext) { x.a.openWorkspaceTrust() }).
@@ -394,10 +395,13 @@ func registerGlobalCommands() *commandRegistry {
 	// focus; the commands own the keys so menus and the palette see one
 	// owner, and the precondition keeps them off everywhere else.
 	r.add("find.match-case", "", func(x *commandContext) { toggleFindCase(x.find) }).
+		named(func(*commandContext) string { return locales.FindMatchCase() }).
 		when(func(x *commandContext) bool { return x.find != nil }, "").keys(ui.Alt, ui.KeyC)
 	r.add("find.match-whole-word", "", func(x *commandContext) { toggleFindWord(x.find) }).
+		named(func(*commandContext) string { return locales.FindMatchWholeWord() }).
 		when(func(x *commandContext) bool { return x.find != nil }, "").keys(ui.Alt, ui.KeyW)
 	r.add("find.use-regexp", "", func(x *commandContext) { toggleFindRegexp(x.find) }).
+		named(func(*commandContext) string { return locales.FindUseRegexp() }).
 		when(func(x *commandContext) bool { return x.find != nil }, "").keys(ui.Alt, ui.KeyR)
 	r.add("view.primary", "", func(x *commandContext) {
 		if x.tab {
@@ -476,6 +480,18 @@ func registerGlobalCommands() *commandRegistry {
 		when(func(x *commandContext) bool { return x.tab && !x.d.composeWaiting }, locales.OpenARequestDraftWait()).keys(ui.Cmd, ui.KeyW)
 	r.add("request.close-others", locales.CloseOtherRequests(), func(x *commandContext) { x.a.closeOtherDocuments(x.d) }).
 		when(func(x *commandContext) bool { return x.tab && len(x.a.documents) > 1 }, "")
+	r.add("request.delete", "", func(x *commandContext) {
+		if x.d != nil && x.d.savedKey != "" {
+			x.a.confirmDeleteRequest(x.d.savedKey, x.d.title())
+		}
+	}).named(func(x *commandContext) string {
+		if x.d == nil {
+			return locales.Delete()
+		}
+		return locales.DeleteTarget(x.d.title())
+	}).when(func(x *commandContext) bool {
+		return x.editing && x.d != nil && x.d.savedKey != ""
+	}, locales.OpenARequestDraftFirst()).in("danger")
 	r.add("request.close-saved", locales.CloseSavedRequests(), func(x *commandContext) { x.a.closeSavedDocuments() }).
 		when(func(x *commandContext) bool {
 			return slices.ContainsFunc(x.a.tabsGroup().tabs(), func(e tabEntry) bool {
@@ -488,7 +504,8 @@ func registerGlobalCommands() *commandRegistry {
 	// The positional commands keep their order in menus and the palette;
 	// Ctrl/Cmd+Tab belongs to VS Code's MRU quick switch instead.
 	r.add("request.next-tab", locales.NextOpenRequest(), func(x *commandContext) { x.a.cycleDocument(1) }).
-		when(func(x *commandContext) bool { return len(x.a.documents) > 0 }, locales.OpenARequestFirst())
+		when(func(x *commandContext) bool { return len(x.a.documents) > 0 }, locales.OpenARequestFirst()).
+		keys(ui.Cmd|ui.Shift, ui.KeyBracketRight)
 	// The strip's searchable list: the same picker its ⌄ opens, from the
 	// keyboard as VS Code's Open Editor.
 	r.add("tabs.search", locales.SearchOpenTabs(), func(x *commandContext) {
@@ -499,11 +516,18 @@ func registerGlobalCommands() *commandRegistry {
 		return slices.ContainsFunc(x.a.tabsGroup().tabs(), func(e tabEntry) bool { return !e.fixed })
 	}, locales.OpenARequestFirst()).keys(ui.Cmd|ui.Shift, ui.KeyA)
 	r.add("request.previous-tab", locales.PreviousOpenRequest(), func(x *commandContext) { x.a.cycleDocument(-1) }).
-		when(func(x *commandContext) bool { return len(x.a.documents) > 0 }, locales.OpenARequestFirst())
+		when(func(x *commandContext) bool { return len(x.a.documents) > 0 }, locales.OpenARequestFirst()).
+		keys(ui.Cmd|ui.Shift, ui.KeyBracketLeft)
 	r.add("request.switch-mru-next", locales.NextRecentlyUsedRequest(), func(x *commandContext) { x.a.cycleDocumentMRU(1) }).
 		when(func(x *commandContext) bool { return len(x.a.documents) > 0 }, locales.OpenARequestFirst()).keys(ui.Ctrl, ui.KeyTab)
 	r.add("request.switch-mru-previous", locales.PreviousRecentlyUsedRequest(), func(x *commandContext) { x.a.cycleDocumentMRU(-1) }).
 		when(func(x *commandContext) bool { return len(x.a.documents) > 0 }, locales.OpenARequestFirst()).keys(ui.Ctrl|ui.Shift, ui.KeyTab)
+	r.add("capture.clear", locales.ClearUnpinnedRequests2(), func(x *commandContext) { x.a.clearOpen = true }).
+		when(func(x *commandContext) bool { return x.capturing }, locales.CaptureIsNotRunning()).
+		keys(ui.Cmd|ui.Shift, ui.KeyK).in("capture")
+	r.add("capture.export-har", locales.ExportHar(), func(x *commandContext) { x.a.exportHAR() }).
+		when(func(x *commandContext) bool { return len(x.a.flows) > 0 }, locales.NoVisibleRequestsToExport()).in("capture")
+	r.add("capture.import-har", locales.ImportHar(), func(x *commandContext) { x.a.importHAR() }).in("capture")
 	r.add("capture.export-chosen", locales.ExportSelectedHar(), func(x *commandContext) { x.a.exportChosen() }).
 		when(func(x *commandContext) bool { return x.capturing && x.a.chosen.Len() > 0 }, "")
 	r.add("capture.export-csv", locales.ExportCsv(), func(x *commandContext) { x.a.exportCSV() }).
@@ -570,7 +594,8 @@ func registerGlobalCommands() *commandRegistry {
 		x.a.breakOn = !x.a.breakOn
 		x.a.srv.SetBreak(x.a.breakOn)
 	}).named(func(x *commandContext) string { return x.breakLabel }).
-		when(func(x *commandContext) bool { return x.a.srv != nil }, "")
+		when(func(x *commandContext) bool { return x.a.srv != nil }, "").
+		keys(ui.Cmd|ui.Shift, ui.KeyB)
 	r.add("capture.stop", locales.StopCapture(), func(x *commandContext) { x.a.stopCapture() }).
 		when(func(x *commandContext) bool { return x.proxyReady }, locales.CaptureIsNotRunning()).keys(ui.Cmd, ui.KeyPeriod)
 	r.add("capture.start", locales.StartCapture(), func(x *commandContext) {
@@ -580,7 +605,8 @@ func registerGlobalCommands() *commandRegistry {
 	r.add("capture.recording", "", func(x *commandContext) {
 		x.a.setRecordingPaused(!x.a.recordingPaused)
 	}).named(func(x *commandContext) string { return x.recordingLabel }).
-		when(func(x *commandContext) bool { return x.proxyReady }, "")
+		when(func(x *commandContext) bool { return x.proxyReady }, "").
+		keys(ui.Cmd|ui.Shift, ui.KeyR)
 	r.add("collection.record", locales.RecordIntoCollection(), func(x *commandContext) {
 		x.a.openCollectionRecording("", "", "")
 	})

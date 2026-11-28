@@ -30,6 +30,15 @@ func treeRow(c *ui.Context, item ui.TreeItemParts, depth int) ui.Element {
 	return row
 }
 
+// treeRowShortcuts gives a focused collection-tree row the desktop's rename
+// and delete gestures. They are scoped to the row, so F2 still renames a
+// variable while the caret is in the editor and only acts on the tree when
+// the tree itself has the keyboard.
+func treeRowShortcuts(row ui.Element, rename, remove func()) ui.Element {
+	del := flowDeleteShortcut()
+	return row.OnShortcut(0, ui.KeyF2, rename).OnShortcut(del.mods, del.key, remove)
+}
+
 // methodCell is a request row's method, right-aligned in the tree's column: the
 // name that follows starts at the same place on every row, and the gap between
 // the two is the row's gap alone.
@@ -298,6 +307,7 @@ func (a *app) collectionTree(c *ui.Context) {
 					do("collection.delete", locales.DeletePathEllipsis(path), func() { a.confirmDeleteFolder(path) }).in("danger")))
 			}
 			parts := tree.Item(open)
+			treeRowShortcuts(parts.Row, func() { a.startFolderRename(path) }, func() { a.confirmDeleteFolder(path) })
 			row := uikit.ContextMenu(c, treeRow(c, parts, depth).Label(locales.CollectionPath(path)).
 				Drag(folderDrag), menu)
 			if row.Dragging() {
@@ -341,7 +351,24 @@ func (a *app) collectionTree(c *ui.Context) {
 			// The sidebar has one choice: a request only while it is shown.
 			chosen := a.page == pageRequest && a.requestChoice == r.key()
 			edited := slices.ContainsFunc(a.documents, func(d *requestDocument) bool { return d.savedKey == r.key() && d.dirty() })
-			base := treeRow(c, tree.Item(nil), depth).Label(r.Name).Selected(chosen).
+			item := tree.Item(nil)
+			treeRowShortcuts(item.Row, func() {
+				a.openSaved(r.key())
+				a.startRequestRename(a.requestDocument)
+			}, func() { a.confirmDeleteRequest(r.key(), r.Name) })
+			if a.treeFocus == r.key() {
+				if a.treeFocusPending {
+					a.treeFocusPending = false
+					c.AnimationFrame()
+				} else {
+					// The row already exists, so AutoFocus (new elements
+					// only) would do nothing. Give it the keyboard now, a
+					// frame after the preview's editor focus has run.
+					item.Row.Focus()
+					a.treeFocus = ""
+				}
+			}
+			base := treeRow(c, item, depth).Label(r.Name).Selected(chosen).
 				Drag(requestDrag)
 			if base.Dragging() {
 				base.Opacity(0.5)
@@ -362,8 +389,19 @@ func (a *app) collectionTree(c *ui.Context) {
 					a.previewSaved(r.key())
 				}
 			}
+			// The row keeps the keyboard after opening a preview: a click
+			// selects the tree item, and its F2/Delete gestures act on it
+			// rather than on the editor that preview opened. The focus is
+			// applied on the next tree build, after opening the tab has
+			// moved it to the editor.
 			row := uikit.ContextMenuOn(c, uikit.CardTipBeside(c, base, card).
-				OnClick(func() { a.previewSaved(r.key()) }), mark, menu)
+				OnClick(func() {
+					a.previewSaved(r.key())
+					// Opening an unopened saved request assigns its ID, so read
+					// the key back from the active choice rather than the row's
+					// pre-open copy.
+					a.treeFocus, a.treeFocusPending = a.requestChoice, true
+				}), mark, menu)
 			// A single click browses in the preview tab; a double click pins
 			// it, as opening the request from its menu does.
 			if row.DoubleClicked() {

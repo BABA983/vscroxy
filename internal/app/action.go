@@ -2,12 +2,12 @@ package app
 
 import (
 	"cmp"
-
-	"github.com/baba983/vscroxy/locales"
 	"runtime"
+	"strconv"
 	"strings"
 
 	"github.com/baba983/vscroxy/internal/uikit"
+	"github.com/baba983/vscroxy/locales"
 	"github.com/egoist/mygo/ui"
 )
 
@@ -325,18 +325,32 @@ func (s shortcut) accelerator() string {
 		return text + "Enter"
 	case s.key == ui.KeyTab:
 		return text + "Tab"
+	case s.key == ui.KeyBackspace:
+		return text + "Backspace"
+	case s.key == ui.KeyDelete:
+		return text + "Delete"
 	case s.key == ui.KeyComma:
 		return text + ","
 	case s.key == ui.KeyPeriod:
 		return text + "."
 	case s.key == ui.KeyBracketLeft:
 		return text + "["
+	case s.key == ui.KeyBracketRight:
+		return text + "]"
+	case s.key == ui.KeyBackslash:
+		return text + `\`
 	case s.key == ui.KeyLeft:
 		return text + "Left"
 	case s.key == ui.KeyRight:
 		return text + "Right"
+	case s.key == ui.KeyUp:
+		return text + "Up"
+	case s.key == ui.KeyDown:
+		return text + "Down"
 	case s.key == ui.KeyMinus:
 		return text + "-"
+	case s.key >= ui.KeyF1 && s.key <= ui.KeyF12:
+		return text + "F" + strconv.Itoa(int(s.key-ui.KeyF1)+1)
 	}
 	return ""
 }
@@ -348,7 +362,7 @@ func (s shortcut) String() string {
 	}
 	text := strings.ReplaceAll(s.accelerator(), "CmdOrCtrl", modifier)
 	// Native accelerators name the arrow keys; visible hints draw arrows.
-	return strings.NewReplacer("+Left", "+←", "+Right", "+→").Replace(text)
+	return strings.NewReplacer("+Left", "+←", "+Right", "+→", "+Up", "+↑", "+Down", "+↓").Replace(text)
 }
 
 // keycap spells the shortcut as a keycap: symbols on macOS, words elsewhere.

@@ -538,6 +538,9 @@ type requestTitleEdit struct {
 	id             int
 	name           string
 	focus, focused bool
+	// refocus repeats the focus one frame later: a tree-row shortcut can
+	// have a focus change queued behind the one that opens this input.
+	refocus bool
 }
 
 // startRequestRename turns the breadcrumb's request name into an input in
@@ -599,9 +602,17 @@ func (a *app) requestTitle(c *ui.Context, t *ui.Theme, d *requestDocument) {
 			Padding(0, t.Space(uikit.SpaceS)).
 			Radius(uikit.RadiusControl).FocusRing(false).
 			Background(t.Background).Border(uikit.HairlineWidth, t.Accent)
-		if a.titleEdit.focus {
-			input.AutoFocus()
-			a.titleEdit.focus = false
+		switch {
+		case a.titleEdit.focus:
+			// Focus, not AutoFocus: the title row reuses its controls, so
+			// AutoFocus (new elements only) can leave the rename unfocused
+			// and the next frame commits it.
+			input.Focus()
+			a.titleEdit.focus, a.titleEdit.refocus = false, true
+			c.AnimationFrame()
+		case a.titleEdit.refocus:
+			input.Focus()
+			a.titleEdit.refocus = false
 		}
 		input.HandleInput(func(ev ui.InputEvent) bool {
 			if ev.Kind == ui.InputKeyDown && ev.Key == ui.KeyEscape {
