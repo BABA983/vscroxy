@@ -3122,6 +3122,13 @@ func TestRequestBodyToolsLayout(t *testing.T) {
 			if bodyType.Bounds.X >= reader.Bounds.X {
 				t.Fatalf("body type is not left of the reader: %v, %v", bodyType.Bounds, reader.Bounds)
 			}
+			content, ok := tt.Access(locales.ContentType())
+			if !ok {
+				t.Fatal("the Raw body's format select is missing")
+			}
+			if content.Bounds.X <= bodyType.Bounds.X+bodyType.Bounds.W || content.Bounds.X >= reader.Bounds.X {
+				t.Fatalf("body format is not between type and view: type %v, format %v, view %v", bodyType.Bounds, content.Bounds, reader.Bounds)
+			}
 			if format.Bounds.X <= reader.Bounds.X+reader.Bounds.W+8 {
 				t.Fatalf("format is not at the row's right: reader %v, format %v", reader.Bounds, format.Bounds)
 			}
@@ -4673,6 +4680,37 @@ func TestHeaderRowKeyboardRevealAndCustomMethod(t *testing.T) {
 	tt.Frame()
 	if a.requestDocument.composeMethod != "PURGE" {
 		t.Fatalf("a typed method was reverted: %q", a.requestDocument.composeMethod)
+	}
+}
+
+// The method menu holds a field: a method the list lacks is typed there,
+// offered as Use “X”, and applied to the request.
+func TestMethodMenuTypesACustomMethod(t *testing.T) {
+	a := workspaceApp()
+	tt := ui.NewTester(a.view, 1200, 900)
+	a.openCompose()
+	d := a.requestDocument
+	tt.Frame()
+	method, ok := tt.Find(locales.Method())
+	if !ok {
+		t.Fatal("no method control")
+	}
+	if err := tt.Click(locales.Method()); err != nil {
+		t.Fatal(err)
+	}
+	// The field is the menu's first row, just under the method control.
+	tt.ClickAt(method.X+method.W/2+112, method.Y+method.H+30)
+	tt.Type("PURGE")
+	tt.Frame()
+	if !tt.HasText(locales.UseMethod("PURGE")) {
+		t.Fatalf("typed method was not offered: %v", tt.Texts())
+	}
+	if err := tt.Click(locales.UseMethod("PURGE")); err != nil {
+		t.Fatal(err)
+	}
+	tt.Frame()
+	if d.composeMethod != "PURGE" {
+		t.Fatalf("typed method became %q", d.composeMethod)
 	}
 }
 

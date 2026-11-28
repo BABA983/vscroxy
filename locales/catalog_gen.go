@@ -21364,6 +21364,16 @@ func (msgs Messages) Json() string {
 	return Catalog.Format(msgs.locale, "json", nil)
 }
 
+// Xml says "XML"
+// in the language the app shows.
+func Xml() string { return In(i18n.Locale()).Xml() }
+
+// Xml says "XML"
+// in the language of msgs.
+func (msgs Messages) Xml() string {
+	return Catalog.Format(msgs.locale, "xml", nil)
+}
+
 // JsonObjectVariablesSupportedBlank says "JSON object · '{{variables}}' supported · blank sends '{}'"
 // in the language the app shows.
 func JsonObjectVariablesSupportedBlank() string {

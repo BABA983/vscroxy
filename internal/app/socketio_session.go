@@ -27,7 +27,10 @@ type socketIOEvent struct {
 	seq                   int
 	at                    time.Time
 	direction, name, text string
-	size                  int
+	// note describes the payload above its editor: attachments, or a body
+	// cut by the preview cap. Copy takes text alone.
+	note string
+	size int
 }
 
 // The session is the only state workers mutate. Documents/editors stay on the
@@ -90,15 +93,19 @@ func (s *socketIOSession) stop() {
 func (s *socketIOSession) Dispose() { s.stop() }
 
 func (s *socketIOSession) append(direction, name, text string) {
+	s.appendNote(direction, name, text, "")
+}
+
+func (s *socketIOSession) appendNote(direction, name, text, note string) {
 	s.seq++
 	if len(s.events) == 200 {
 		s.events = slices.Delete(s.events, 0, 1)
 		s.evicted++
 	}
-	s.events = append(s.events, socketIOEvent{seq: s.seq, at: time.Now(), direction: direction, name: ssePreview(name), text: ssePreview(text), size: len(text)})
+	s.events = append(s.events, socketIOEvent{seq: s.seq, at: time.Now(), direction: direction, name: ssePreview(name), text: ssePreview(text), note: note, size: len(text)})
 }
 
-func socketIOMessageText(m request.SocketIOMessage) (string, string) {
+func socketIOMessageText(m request.SocketIOMessage) (string, string, string) {
 	name := m.Event
 	if m.IsACK {
 		name = "ACK"
@@ -110,10 +117,11 @@ func socketIOMessageText(m request.SocketIOMessage) (string, string) {
 	if text == "" {
 		text = string(m.Args)
 	}
+	var notes []string
 	for i, b := range m.Attachments {
-		text += locales.AttachmentBase64(i, len(b), base64.StdEncoding.EncodeToString(b))
+		notes = append(notes, locales.AttachmentBase64(i, len(b), base64.StdEncoding.EncodeToString(b)))
 	}
-	return name, text
+	return name, text, strings.Join(notes, " · ")
 }
 
 func openSocketIOSession(proxy string, ca []byte, certificates certs.Settings, jar http.CookieJar, input request.Request, scope request.Context, vars map[string]string, req *request.Prepared, cfg request.SocketIOConfig, notify func()) *socketIOSession {
@@ -136,12 +144,12 @@ func openSocketIOSession(proxy string, ca []byte, certificates certs.Settings, j
 				if err != nil {
 					break
 				}
-				name, text := socketIOMessageText(m)
+				name, text, note := socketIOMessageText(m)
 				s.mu.Lock()
 				if m.ACKID != nil && !m.IsACK {
 					s.owed[*m.ACKID] = true
 				}
-				s.append("In", name, text)
+				s.appendNote("In", name, text, note)
 				s.mu.Unlock()
 				s.changed()
 			}
@@ -192,9 +200,9 @@ func (s *socketIOSession) send(event, args string, attachments [][]byte, wantACK
 		} else {
 			m.ACKID, err = conn.Emit(event, m.Args, attachments, wantACK)
 		}
-		var name, text string
+		var name, text, note string
 		if err == nil {
-			name, text = socketIOMessageText(m)
+			name, text, note = socketIOMessageText(m)
 			if s.afterWrite != nil {
 				s.afterWrite(event)
 			}
@@ -212,7 +220,7 @@ func (s *socketIOSession) send(event, args string, attachments [][]byte, wantACK
 			} else {
 				s.sent = append(s.sent, doc)
 			}
-			s.append("Out", name, text)
+			s.appendNote("Out", name, text, note)
 		}
 		if !s.finished {
 			s.busy = false
@@ -257,14 +265,14 @@ func (s *socketIOSession) emitAll(messages []request.SocketIOMessageDoc) error {
 			break
 		}
 		message.ACKID = ack
-		name, text := socketIOMessageText(message)
+		name, text, note := socketIOMessageText(message)
 		if s.afterWrite != nil {
 			s.afterWrite(cfg.Event)
 		}
 		s.mu.Lock()
 		// Emit succeeded: record it even when the reader closed meanwhile.
 		// The close entry may precede this Out, but the Out must not vanish.
-		s.append("Out", name, text)
+		s.appendNote("Out", name, text, note)
 		s.sent = append(s.sent, doc)
 		s.mu.Unlock()
 		s.changed()

@@ -159,8 +159,11 @@ func tabStripOn(c *ui.Context, fill ui.Color, tabs func()) ui.Element {
 		if scroll.X > 0.5 {
 			EdgeFade(c, true, fill)
 		}
-		if scroll.X < scroll.MaxX-0.5 {
-			EdgeFade(c, false, fill)
-		}
+		// The trailing fade does not wait for the scroll state's next frame:
+		// TabStrip is built before the container has laid its content out for
+		// the first time, so MaxX is still zero on the frame that clips a
+		// tab. A fade over empty surface is invisible, so drawing it always
+		// is what makes the overflow read as more to scroll.
+		EdgeFade(c, false, fill)
 	})
 }

@@ -52,8 +52,11 @@ type requestDocument struct {
 	composeURL        string
 	// methodCustom shows the method as its own short field, after Custom… in
 	// its menu; methodFocus hands it the focus once, on the frame it appears.
-	methodCustom   bool
-	methodFocus    bool
+	methodCustom bool
+	methodFocus  bool
+	// methodTyped is the text typed in the method menu's custom field. It
+	// offers Use “X” until X is applied or the menu is reopened.
+	methodTyped    string
 	protocol       string
 	wsMessages     []request.WebSocketMessage
 	wsWait         float64 // milliseconds between a message and its replies
@@ -1012,6 +1015,30 @@ func protocolDefaultURL(protocol, current string) string {
 	}
 }
 
+// protocolConnectionState is where a live protocol document stands: the
+// session's own word, and whether it is connected. A document that has not
+// connected yet has no state and is not connected.
+func (a *app) protocolConnectionState(d *requestDocument) (string, bool) {
+	switch d.protocol {
+	case "MQTT":
+		if u := d.mqttUI; u != nil && u.session != nil {
+			state := u.session.snapshot().state
+			return stateLabel(state), state == "Connected"
+		}
+	case "Socket.IO":
+		if u := d.socketIOUI; u != nil && u.session != nil {
+			state := u.session.snapshot().state
+			return stateLabel(state), state == "Connected"
+		}
+	case "MCP":
+		if u := d.mcpUI; u != nil && u.session != nil {
+			s := u.session.snapshot()
+			return stateLabel(s.state), s.connected
+		}
+	}
+	return "", false
+}
+
 // requestBar is the method, URL and Send; more adds what follows Send. compact
 // draws it at the pane header's height for the request editor, whose crumb sits
 // directly above it; the capture inspector keeps its taller bar.
@@ -1072,13 +1099,22 @@ func (a *app) requestBar(c *ui.Context, t *ui.Theme, d *requestDocument, more fu
 			})
 			spans := urlSpans(d.composeURL, t, marks)
 			hasVariables := len(marks) > 0
-			if !input.Focused() && hasVariables {
+			if !input.Focused() && d.composeURL != "" {
 				// Paint chips only at rest. The same native input always owns
 				// selection, undo, clipboard and IME; editing shows styled text.
 				input.DrawOver(func(p *ui.Painter, r ui.Rect) {
 					p.Fill(r, t.Background, 0)
-					r.X, r.W = r.X+8, max(0, r.W-16)
+					r.X, r.W = r.X+t.Space(uikit.SpaceM), max(0, r.W-2*t.Space(uikit.SpaceM))
 					p.Clip(r, 0, func() {
+						if !hasVariables {
+							// The end of the path is the part that names the
+							// resource, so a long URL keeps its head and tail.
+							text := middleEllipsized(c, d.composeURL, r.W)
+							if _, h := p.MeasureText(0, ui.Span{Text: text, Font: uikit.FontMono, Size: uikit.TextBody}); h > 0 {
+								p.RichText(r.X, r.Y+(r.H-h)/2, 0, ui.Span{Text: text, Font: uikit.FontMono, Size: uikit.TextBody, Color: t.Text})
+							}
+							return
+						}
 						_, h := p.MeasureText(0, spans...)
 						p.RichText(r.X, r.Y+(r.H-h)/2, 0, spans...)
 					})
@@ -1090,28 +1126,47 @@ func (a *app) requestBar(c *ui.Context, t *ui.Theme, d *requestDocument, more fu
 			a.trackInputQuickFix(d, problemFieldURL, &d.composeURL, input)
 			a.quickFixContextMenu(c, input, &d.composeURL)
 		})
-		sendLabel := locales.Send()
-		if d.composeWaiting {
-			sendLabel = locales.Sending()
-		}
-		if d.protocol == "Socket.IO" || d.protocol == "MQTT" || d.protocol == "MCP" {
-			sendLabel = locales.Connect()
-			if d.composeWaiting {
-				sendLabel = locales.Active()
+		// A live protocol says whether it is connected beside the address,
+		// and leaves the primary action to the tab that does something with
+		// the connection: Publish, Emit event or Call tool. A disabled
+		// "Active" button only repeated the status and took that place.
+		if d.protocol != "" && d.composeWaiting {
+			state, connected := a.protocolConnectionState(d)
+			if state == "" {
+				state = stateLabel("Connecting")
 			}
-		}
-		// A capture's inspector beside the list keeps its width for the URL:
-		// a narrower Send, and while sending only Cancel in its place (the
-		// response says it is sending).
-		narrow := a.page.capture() && a.inspectorWidth(c) < 600
-		sendWidth, cancelWidth := float32(80), float32(96)
-		if narrow {
-			sendWidth, cancelWidth = 64, 76
-		}
-		if !narrow || !d.composeWaiting {
+			dot := t.TextMuted
+			if connected {
+				dot = t.Success
+			}
+			ui.Row(c).Shrink(0).Gap(t.Space(uikit.SpaceS)).AlignItems(ui.Center).Children(func() {
+				ui.Box(c).Size(7, 7).Radius(uikit.RadiusControl).Background(dot).Shrink(0)
+				uikit.Small(c, state).TextColor(t.TextMuted).SingleLine()
+			})
+		} else {
+			sendLabel := locales.Send()
+			if d.composeWaiting {
+				sendLabel = locales.Sending()
+			}
+			if d.protocol == "Socket.IO" || d.protocol == "MQTT" || d.protocol == "MCP" {
+				sendLabel = locales.Connect()
+			}
+			// A capture's inspector beside the list keeps its width for the URL:
+			// a narrower Send, and while sending only Cancel in its place (the
+			// response says it is sending).
+			narrow := a.page.capture() && a.inspectorWidth(c) < 600
+			sendWidth := float32(80)
+			if narrow {
+				sendWidth = 64
+			}
 			a.primaryActionButton(c, "request.send", sendLabel).Width(sendWidth).Shrink(0)
 		}
 		if d.composeWaiting {
+			narrow := a.page.capture() && a.inspectorWidth(c) < 600
+			cancelWidth := float32(96)
+			if narrow {
+				cancelWidth = 76
+			}
 			label := locales.Cancel()
 			if d.protocol == "Socket.IO" || d.protocol == "MQTT" || d.protocol == "MCP" {
 				label = locales.Disconnect()
@@ -1192,10 +1247,28 @@ func requestTargetButton(c *ui.Context, t *ui.Theme, name, tip, word string, ink
 }
 
 // requestMethodButton is the method's dropdown: the methods, the protocols
-// under them, and Custom… for a method the list lacks.
+// under them, and Custom… for a method the list lacks. The button also takes
+// typing: a letter starts the method field with that letter, and a method the
+// list does not hold offers "Use 'X'" beside it.
 func (a *app) requestMethodButton(c *ui.Context, t *ui.Theme, d *requestDocument) {
-	requestTargetButton(c, t, locales.Method(), locales.CommonMethods(), d.composeMethod,
+	b := requestTargetButton(c, t, locales.Method(), locales.CommonMethods(), d.composeMethod,
 		uikit.MethodColor(d.composeMethod, t), func(m *ui.Menu) {
+			// The menu holds a field as well as the list: typing a method
+			// Postman lacks offers Use “X”, and applies it without leaving
+			// the dropdown first.
+			m.Item(locales.Method()).Content(func(x ui.MenuItemContent) {
+				in := uikit.Input(x.Context, &d.methodTyped).Label(locales.Method()).
+					Height(uikit.HeightControl).Font(uikit.FontMono)
+				if in.Changed() {
+					d.methodTyped = strings.ToUpper(strings.TrimSpace(d.methodTyped))
+					x.Context.Invalidate()
+				}
+			})
+			if typed := strings.ToUpper(strings.TrimSpace(d.methodTyped)); typed != "" && !slices.Contains(requestMethods, typed) {
+				if m.Item(locales.UseMethod(typed)).Chosen() {
+					d.composeMethod, d.methodTyped = typed, ""
+				}
+			}
 			for _, method := range requestMethods {
 				if m.Item(method).Radio(d.composeMethod == method).Chosen() {
 					d.composeMethod = method
@@ -1214,11 +1287,31 @@ func (a *app) requestMethodButton(c *ui.Context, t *ui.Theme, d *requestDocument
 				d.methodCustom, d.methodFocus = true, true
 			}
 		})
+	b.ObserveInput(func(ev ui.InputEvent) {
+		if ev.Kind != ui.InputKeyDown || ev.Mods != 0 || ev.Repeat {
+			return
+		}
+		if r, ok := methodKeyRune(ev.Key); ok {
+			d.composeMethod, d.methodCustom, d.methodFocus = string(r), true, true
+		}
+	})
 }
 
-// requestMethodInput is the method's own short field, shown only after
-// Custom… is chosen: a method the menu lacks is typed, and Enter or leaving
-// the field puts the button back.
+// methodKeyRune is a US letter or digit pressed without a modifier, as the
+// method field's first character.
+func methodKeyRune(key ui.Key) (rune, bool) {
+	if key >= ui.KeyA && key <= ui.KeyZ {
+		return 'A' + rune(key-ui.KeyA), true
+	}
+	if key >= ui.Key0 && key <= ui.Key9 {
+		return '0' + rune(key-ui.Key0), true
+	}
+	return 0, false
+}
+
+// requestMethodInput is the method's own short field, shown after Custom… is
+// chosen or a letter is typed on the method button: a method the menu lacks is
+// typed, and Enter, leaving the field or "Use 'X'" puts the button back.
 func (a *app) requestMethodInput(c *ui.Context, t *ui.Theme, d *requestDocument) {
 	// Bare: the method's width follows its text, which the kit's fixed-width fields do not do.
 	in := ui.TextInputBase(c, &d.composeMethod).Width(requestMethodWidth(c)).Height(uikit.HeightRow).
@@ -1236,6 +1329,12 @@ func (a *app) requestMethodInput(c *ui.Context, t *ui.Theme, d *requestDocument)
 	if in.Submitted() {
 		d.methodCustom = false
 	}
+	if !slices.Contains(requestMethods, d.composeMethod) && d.composeMethod != "" {
+		if uikit.SecondaryButton(c, locales.UseMethod(d.composeMethod)).Clicked() {
+			d.methodCustom = false
+			d.urlInput.Focus()
+		}
+	}
 }
 
 // requestProtocolButton is the same button for a document that is not HTTP:
@@ -1249,6 +1348,42 @@ func (a *app) requestProtocolButton(c *ui.Context, t *ui.Theme, d *requestDocume
 		}
 	})
 	b.Disabled(d.composeWaiting || d.grpcUI != nil && d.grpcUI.loading != nil)
+}
+
+// middleEllipsized cuts text to width keeping both its head and its tail, so a
+// long URL still shows the host it starts with and the path it ends in. The
+// caller measures with the same face the field draws.
+func middleEllipsized(c *ui.Context, text string, width float32) string {
+	span := func(s string) ui.Span {
+		return ui.Span{Text: s, Font: uikit.FontMono, Size: uikit.TextBody}
+	}
+	measure := func(s string) float32 {
+		w, _ := c.MeasureText(0, span(s))
+		return w
+	}
+	if width <= 0 || measure(text) <= width {
+		return text
+	}
+	runes := []rune(text)
+	ellipsis := "…"
+	if measure(ellipsis) >= width {
+		return ellipsis
+	}
+	best := ellipsis
+	lo, hi := 0, len(runes)
+	for lo <= hi {
+		keep := (lo + hi) / 2
+		left := keep * 2 / 5
+		right := keep - left
+		candidate := string(runes[:left]) + ellipsis + string(runes[len(runes)-right:])
+		if measure(candidate) <= width {
+			best = candidate
+			lo = keep + 1
+		} else {
+			hi = keep - 1
+		}
+	}
+	return best
 }
 
 // urlSpans styles references, never expands them or reads their secret values.
@@ -1316,44 +1451,81 @@ func (a *app) requestEditor(c *ui.Context, t *ui.Theme, d *requestDocument, f fl
 	if *selected == composeTabOriginal && !a.edited(f.id) {
 		*selected = composeTabHeaders
 	}
-	// The body type is a row of radio buttons, as Postman has it. The reader
-	// and Format follow it on the same row when the pane has room; in a narrow
-	// pane the type keeps its own row above them.
+	// The body type is radios while they fit on one line, as Postman has it,
+	// and one select when they do not. The view select for Raw follows it on
+	// the same row, with Format at the row's end.
 	width := a.editorPaneWidthAt(c, &a.editorReqPane, draftPercent)
 	bodyTools := func() {
+		// The type row is radios while its choices fit on one line, as
+		// Postman shows them; a narrow pane takes one select instead of a
+		// wrapped second row.
+		formats := a.draftBodyFormats(d)
+		shown := formats[min(max(d.bodyRead, 0), len(formats)-1)]
+		radiosWidth := float32(0)
+		for i, kind := range bodyTypes {
+			if i > 0 {
+				radiosWidth += t.Space(uikit.SpaceS)
+			}
+			radiosWidth += uikit.IconInline + t.Space(uikit.SpaceS) + paneTextWidth(c, optionLabel(kind), uikit.TextSmall, 400)
+		}
+		// The row also holds Raw's view select and Format. Radios that fit
+		// but leave those two clipped are not a fit: the whole row must fit.
+		toolsWidth := t.Space(uikit.SpaceM) + paneTextWidth(c, locales.Format(), uikit.TextMeta, 400) +
+			uikit.IconInline + t.Space(uikit.SpaceXS) + 2*t.Space(uikit.SpaceM)
+		if d.bodyMode == "Raw" {
+			toolsWidth += 2*t.Space(uikit.SpaceM) + paneTextWidth(c, locales.ReadBodyAs()+": "+shown, uikit.TextBody, 400) + 2*t.Space(uikit.SpaceS)
+			toolsWidth += t.Space(uikit.SpaceM) + paneTextWidth(c, draftBodyFormat(d), uikit.TextBody, 400) + 2*t.Space(uikit.SpaceM)
+		}
+		radiosFit := width <= 0 || radiosWidth+toolsWidth <= width-2*t.Space(uikit.SpaceL)
 		typeRow := func() {
+			if !radiosFit {
+				// The trigger's own minimum is wider than the room the row
+				// has on a narrow pane; the menu still lists every mode in
+				// full, so only the resting width narrows.
+				width := uikit.WidthPicker - uikit.HeightControl - 2*uikit.HeightControlSmall - t.Space(uikit.SpaceM)
+				uikit.SelectLabels(c, &d.bodyMode, bodyTypes, optionLabel).Label(locales.RequestBodyType()).
+					Width(width).MinWidth(width).Shrink(0)
+				return
+			}
 			before := d.bodyMode
-			group := uikit.RadioGroup(c, func() {
+			uikit.RadioGroup(c, func() {
 				for _, kind := range bodyTypes {
 					uikit.CompactRadio(c, &d.bodyMode, kind, optionLabel(kind))
 				}
-			}).Row().Gap(t.Space(uikit.SpaceL)).Label(locales.RequestBodyType())
+			}).Row().Gap(t.Space(uikit.SpaceS)).Label(locales.RequestBodyType()).Shrink(0)
 			if d.bodyMode != before {
 				// The table below changes with the mode, and its column
 				// budget is read from the previous frame. Ask for that frame
 				// now instead of waiting for the pointer to move.
 				c.Invalidate()
 			}
-			if width < 560 {
-				group.FillWidth().Wrap()
-			} else {
-				group.Shrink(0)
-			}
 		}
 		// Reading the bytes is a view of the same draft: the formats a
 		// capture's readers used to offer, without leaving the Body tab.
-		formats := a.draftBodyFormats(d)
-		shown := formats[min(max(d.bodyRead, 0), len(formats)-1)]
-		reader := func() {
-			ui.Row(c).Disabled(d.bodyMode != "Raw").Children(func() {
-				uikit.Tip(c, uikit.ToolbarSelect(c, locales.ReadBodyAs()+": "+shown, func(m *ui.Menu) {
-					for i, name := range formats {
-						if m.Item(name).Checked(i == d.bodyRead).Chosen() {
-							d.bodyRead = i
-						}
+		bodyFormat := func() {
+			if d.bodyMode != "Raw" {
+				return
+			}
+			shown := draftBodyFormat(d)
+			uikit.Tip(c, uikit.ToolbarSelect(c, shown, func(m *ui.Menu) {
+				for _, name := range []string{locales.Json(), locales.Text(), locales.Xml()} {
+					if m.Item(name).Checked(shown == name).Chosen() {
+						a.setDraftBodyFormat(d, name)
 					}
-				}).Label(locales.ReadBodyAs()), locales.ReadBodyAsHelp())
-			})
+				}
+			}).Label(locales.ContentType()), locales.ContentType())
+		}
+		reader := func() {
+			if d.bodyMode != "Raw" {
+				return
+			}
+			uikit.Tip(c, uikit.ToolbarSelect(c, locales.ReadBodyAs()+": "+shown, func(m *ui.Menu) {
+				for i, name := range formats {
+					if m.Item(name).Checked(i == d.bodyRead).Chosen() {
+						d.bodyRead = i
+					}
+				}
+			}).Label(locales.ReadBodyAs()), locales.ReadBodyAsHelp())
 		}
 		text, seen := &d.composeBody, &d.bodyFor
 		formatLabel := locales.FormatBody()
@@ -1389,25 +1561,15 @@ func (a *app) requestEditor(c *ui.Context, t *ui.Theme, d *requestDocument, f fl
 				}
 			})
 		}
-		if width >= 700 {
-			ui.Row(c).FillWidth().Height(uikit.HeightControl).Gap(t.Space(uikit.SpaceM)).AlignItems(ui.Center).Children(func() {
-				typeRow()
-				if d.bodyMode != "None" {
-					reader()
-					ui.Spacer(c)
-					format()
-				}
-			})
-			return
-		}
-		ui.Column(c).FillWidth().Gap(t.Space(uikit.SpaceM)).Children(func() {
+		// Raw keeps its view select immediately after the type control, and
+		// Format closes the row: the same order Postman's Body row has.
+		ui.Row(c).FillWidth().Height(uikit.HeightControl).Gap(t.Space(uikit.SpaceM)).AlignItems(ui.Center).Children(func() {
 			typeRow()
 			if d.bodyMode != "None" {
-				ui.Row(c).FillWidth().Height(uikit.HeightControl).Gap(t.Space(uikit.SpaceM)).AlignItems(ui.Center).Children(func() {
-					reader()
-					ui.Spacer(c)
-					format()
-				})
+				bodyFormat()
+				reader()
+				ui.Spacer(c)
+				format()
 			}
 		})
 	}

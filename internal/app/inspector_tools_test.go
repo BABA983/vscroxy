@@ -14,6 +14,7 @@ import (
 
 	"github.com/baba983/vscroxy/internal/capture"
 	"github.com/baba983/vscroxy/internal/uikit"
+	"github.com/baba983/vscroxy/locales"
 	"github.com/egoist/mygo/ui"
 )
 
@@ -304,7 +305,7 @@ func TestBodyViewReadsTheDraftAsAFormOrProtobuf(t *testing.T) {
 			if !tt.HasText("Request body") {
 				t.Fatalf("the body did not open in the editor: %q", tt.Texts())
 			}
-			if err := tt.Click("Read as"); err != nil {
+			if err := tt.Click(locales.ReadBodyAs()); err != nil {
 				t.Fatal(err)
 			}
 			if err := chooseMenu(tt, tc.format); err != nil {
@@ -315,10 +316,10 @@ func TestBodyViewReadsTheDraftAsAFormOrProtobuf(t *testing.T) {
 				t.Fatalf("reading the draft as %s changed it or showed nothing: %q", tc.format, tt.Texts())
 			}
 			// Back to the editor: the bytes stay editable.
-			if err := tt.Click("Read as"); err != nil {
+			if err := tt.Click(locales.ReadBodyAs()); err != nil {
 				t.Fatal(err)
 			}
-			if err := chooseMenu(tt, "Edit"); err != nil {
+			if err := chooseMenu(tt, locales.EditBody()); err != nil {
 				t.Fatal(err)
 			}
 			tt.Frame()

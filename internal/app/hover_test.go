@@ -67,9 +67,8 @@ func TestChosenViewKeepsItsCloseAction(t *testing.T) {
 	}
 }
 
-// The request open in the editor keeps its actions visible in the collection
-// tree, so the row that says what is being edited also offers what can be done
-// with it.
+// The request open in the editor reserves its action slot in the collection
+// tree, so the ⋯ and the unsaved dot never cover the name.
 func TestOpenRequestKeepsItsActions(t *testing.T) {
 	a := workspaceApp()
 	a.page = pageRequest
@@ -77,14 +76,14 @@ func TestOpenRequestKeepsItsActions(t *testing.T) {
 	tt := ui.NewTester(a.view, 1440, 800)
 	tt.Frame()
 	// Put the keyboard focus in the search field: the chosen row is not the
-	// focused row, and its actions must still be there.
+	// focused row, and its actions must still have their room.
 	if err := tt.Click("Search collections"); err != nil {
 		t.Fatal(err)
 	}
 	tt.Frame()
-	face, bg := actionFace(t, tt, locales.RequestActionsPrefix("List projects"))
-	if face == bg {
-		t.Fatalf("the open request hides its actions: face %v is the row's %v", face, bg)
+	action, ok := tt.Find(locales.RequestActionsPrefix("List projects"))
+	if !ok || action.W == 0 || action.H == 0 {
+		t.Fatalf("the open request has no action slot: %v (found %t)", action, ok)
 	}
 }
 

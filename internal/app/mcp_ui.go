@@ -385,7 +385,7 @@ func (a *app) mcpToolsEditor(c *ui.Context, t *ui.Theme, d *requestDocument, u *
 	ui.Row(c).Gap(t.Space(uikit.SpaceM)).AlignItems(ui.Center).Children(func() {
 		uikit.Combobox(c, &d.mcpConfig.Tool, mcpToolNames(s.tools)).Label(locales.McpTool()).Placeholder(locales.ChooseATool()).
 			Grow(1).MinWidth(0).Disabled(d.composeWaiting)
-		a.actionButton(c, "request.mcp-call", locales.CallTool())
+		a.primaryActionButton(c, "request.mcp-call", locales.CallTool())
 	})
 	if tool == nil {
 		uikit.Hint(c, locales.ConnectAndRefreshTheCatalog())

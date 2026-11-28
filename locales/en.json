@@ -6164,6 +6164,7 @@
   "iosSimulatorsRunOnlyOn": "iOS simulators run only on macOS. This build cannot install the CA.",
   "iterations": "Iterations",
   "json": "JSON",
+  "xml": "XML",
   "jsonObjectVariablesSupportedBlank": "JSON object · '{{variables}}' supported · blank sends '{}'",
   "jsonResponseChecks": "JSON response checks",
   "jsonScalarFields": "JSON scalar fields",

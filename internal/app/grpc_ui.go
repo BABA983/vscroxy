@@ -436,9 +436,6 @@ func (a *app) grpcResponse(c *ui.Context, t *ui.Theme, d *requestDocument) {
 			key := fmt.Sprint(e.seq)
 			if g.readerKey != key {
 				text := e.text
-				if len(text) < e.size {
-					text += fmt.Sprintf("\n\nRetained %d of %d bytes", len(text), e.size)
-				}
 				g.readerKey = key
 				g.reader = &editor.State{Buffer: editor.NewBuffer(text), ReadOnly: true, NoScrollPastEnd: true, SoftWrap: true, Label: locales.GrpcMessagePayload()}
 			}
@@ -447,6 +444,12 @@ func (a *app) grpcResponse(c *ui.Context, t *ui.Theme, d *requestDocument) {
 					uikit.Meta(c, locales.ProtobufJSONDirection(e.direction)).Grow(1)
 					uikit.SecondaryButton(c, locales.CopyShownMessage()).OnClick(func() { c.Services().WriteClipboard(g.reader.Buffer.String()) })
 				})
+				if len(e.text) < e.size {
+					// The cap describes the payload above its editor; Copy and
+					// the editor keep only the bytes that arrived.
+					uikit.Meta(c, strings.TrimSpace(locales.RetainedOfBytes(len(e.text), e.size))).
+						Padding(0, t.Space(uikit.SpaceM)).SingleLine()
+				}
 				requestCodeEditor(c, g.reader)
 			})
 		}).Grow(1)

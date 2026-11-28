@@ -624,6 +624,18 @@ func (a *app) requestPaneHeader(c *ui.Context, t *ui.Theme, selected *int, d *re
 	if tools.format >= 0 {
 		formatWidth = a.paneFormatWidth(c, tools.format)
 	}
+	coreLabels, coreCounts, coreDots := paneLabelsAndCounts(requestPaneTabs(d, f))
+	// A row that cannot hold its first four views as whole words, or that is
+	// too narrow for a row of tabs to be useful, becomes one select naming the
+	// view on screen. The old partial More left the reader with some tabs and
+	// a menu whose contents moved with the pane's width; this replaces it at
+	// the narrow end instead of cutting the row into pieces.
+	narrow := width > 0 && width < uikit.WidthWide+uikit.WidthPicker-uikit.HeightControl &&
+		a.contentWidth(c) < 3*uikit.WidthWide+uikit.WidthField/2
+	if width > 0 && (narrow || paneRoomFor(c, width, "", false, coreLabels, coreCounts, coreDots, 0).left < 0) {
+		a.collapsedRequestTabs(c, t, selected, all, baseExtra, tools.format)
+		return
+	}
 	// Cookies is drawn as a link at the row's end, not as one of the tabs,
 	// so the row must reserve the link where the estimate would otherwise
 	// count a Cookies tab.
@@ -730,52 +742,69 @@ func settleView(selected *int, views []paneView, shown, before int) {
 	}
 }
 
-// protocolTabRow is the one row above a protocol editor: its tabs, with the
-// ones the pane has no room for in More, from the row's measured width, as the
-// request pane's row does. A tab is always a whole word, and the view on
-// screen stays where the reader put it.
+// protocolTabRow is the one row above a protocol editor: its tabs, in the
+// same underlined style as the HTTP request's. When the whole row does not
+// fit, it becomes one select naming the tab on screen, so no protocol's
+// tabs are cut into a partial More.
 func protocolTabRow(c *ui.Context, selected *int, prefix string, labels []string, width float32) {
 	t := c.Theme()
-	views := make([]paneView, len(labels))
-	for i, label := range labels {
-		views[i] = paneView{view: i, label: label}
-	}
-	kept := slices.Clone(views)
-	room := width - 2*t.Space(uikit.SpaceL)
-	if paneTabsWidth(c, paneLabels(kept), nil, nil, false) > room {
-		// More is needed: reserve its word and the gap before it, then drop
-		// whole tabs from the right until the rest fit.
-		room -= paneMoreWidth(c) + t.Space(uikit.SpaceM)
-		for len(kept) > 1 && paneTabsWidth(c, paneLabels(kept), nil, nil, false) > room {
-			at := -1
-			for i := len(kept) - 1; i >= 0; i-- {
-				if kept[i].view != *selected {
-					at = i
-					break
+	fit := width <= 0 || paneTabsWidth(c, labels, nil, nil, true)+2*t.Space(uikit.SpaceL) <= width
+	ui.Row(c).Height(uikit.HeightTabs).Padding(0, t.Space(uikit.SpaceL)).Gap(t.Space(uikit.SpaceM)).Children(func() {
+		if fit {
+			uikit.SubTabs(c, selected, prefix, labels...).Grow(1)
+			return
+		}
+		current := labels[max(0, min(*selected, len(labels)-1))]
+		uikit.ToolbarSelect(c, current, func(m *ui.Menu) {
+			for i, label := range labels {
+				if m.Item(label).Checked(i == *selected).Chosen() {
+					*selected = i
 				}
 			}
-			if at < 0 {
-				break
-			}
-			kept = slices.Delete(kept, at, at+1)
+		}).Label(prefix)
+	})
+}
+
+// paneMenuLabel is a view's label in a collapsed row's menu: its count and
+// its content dot travel with it, as the tab keeps them when the row fits.
+func paneMenuLabel(v paneView) string {
+	label := v.label
+	if v.count != "" {
+		label += " " + v.count
+	}
+	if v.dot {
+		label += " •"
+	}
+	return label
+}
+
+// collapsedRequestTabs is the request row when its tabs do not fit: one select
+// naming the view on screen, with every view, its count and its content marker
+// in the menu. It replaces the partial More that used to cut the row.
+func (a *app) collapsedRequestTabs(c *ui.Context, t *ui.Theme, selected *int, views []paneView, extra []action, format int) {
+	current := "Request"
+	for _, v := range views {
+		if v.view == *selected {
+			current = paneMenuLabel(v)
+			break
 		}
 	}
-	dropped := slices.DeleteFunc(slices.Clone(views), func(v paneView) bool { return slices.Contains(kept, v) })
-	shown := max(0, slices.IndexFunc(kept, func(v paneView) bool { return v.view == *selected }))
-	before := *selected
-	ui.Row(c).Height(uikit.HeightTabs).Padding(0, t.Space(uikit.SpaceL)).Gap(t.Space(uikit.SpaceM)).Children(func() {
-		uikit.Tabs(c, &shown, prefix, paneLabels(kept)...).Grow(1)
-		if len(dropped) > 0 {
-			uikit.TabMenu(c, locales.More(), prefix+": "+locales.More(), func(m *ui.Menu) {
-				for _, v := range dropped {
-					if m.Item(v.label).Chosen() {
-						*selected = v.view
-					}
+	ui.Row(c).Height(uikit.HeightTabs).Padding(0, t.Space(uikit.SpaceL)).Gap(t.Space(uikit.SpaceM)).AlignItems(ui.Center).Children(func() {
+		uikit.ToolbarSelect(c, current, func(m *ui.Menu) {
+			for _, v := range views {
+				if m.Item(paneMenuLabel(v)).Checked(v.view == *selected).Chosen() {
+					*selected = v.view
 				}
-			})
+			}
+		}).Label(locales.RequestPaneName())
+		ui.Spacer(c)
+		if format >= 0 {
+			a.bodyFormatMenu(c, t, format)
+		}
+		if len(extra) > 0 {
+			uikit.MoreMenu(c, locales.RequestPaneOptions(), func(m *ui.Menu) { actionMenu(m, extra) })
 		}
 	})
-	settleView(selected, kept, shown, before)
 }
 
 // paneLabels are a row's labels, for measuring it.

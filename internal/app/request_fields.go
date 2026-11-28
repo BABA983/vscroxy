@@ -1090,6 +1090,51 @@ func draftContentType(d *requestDocument) string {
 	return ""
 }
 
+// draftBodyFormat names the Raw body's content type as the editor's format
+// select shows it. A custom type reads as Text; choosing a format writes the
+// matching Content-Type header.
+func draftBodyFormat(d *requestDocument) string {
+	ct := draftContentType(d)
+	switch {
+	case strings.Contains(ct, "json"):
+		return locales.Json()
+	case strings.Contains(ct, "xml"):
+		return locales.Xml()
+	default:
+		return locales.Text()
+	}
+}
+
+// setDraftBodyFormat writes the Content-Type a Raw body format implies, in the
+// header table as well as the text the request sends.
+func (a *app) setDraftBodyFormat(d *requestDocument, format string) {
+	value := "text/plain"
+	switch format {
+	case locales.Json():
+		value = "application/json"
+	case locales.Xml():
+		value = "application/xml"
+	}
+	rows := d.headerRows
+	if rows == nil {
+		rows = parseHeaderRows(d.composeHeaders)
+	}
+	found := false
+	for i := range rows {
+		if strings.EqualFold(strings.TrimSpace(rows[i].Name), "Content-Type") {
+			rows[i].Name, rows[i].Value, rows[i].Disabled = "Content-Type", value, false
+			found = true
+			break
+		}
+	}
+	if !found {
+		rows = append(rows, request.Field{Name: "Content-Type", Value: value})
+	}
+	d.headerRows = rows
+	d.composeHeaders = headerRowsText(rows)
+	d.headerFor = d.composeHeaders
+}
+
 // looksProto reports whether a body is protobuf: its content type says so, or
 // its bytes decode as one.
 func looksProto(body, contentType string) bool {

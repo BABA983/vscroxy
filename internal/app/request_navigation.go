@@ -32,31 +32,50 @@ func treeRow(c *ui.Context, item ui.TreeItemParts, depth int) ui.Element {
 
 // methodCell is a request row's method, right-aligned in the tree's column: the
 // name that follows starts at the same place on every row, and the gap between
-// the two is the row's gap alone.
+// the two is the row's gap alone. A method longer than the column uses the
+// tree's short tag, as Postman's sidebar does.
 func methodCell(c *ui.Context, method string, slot float32) {
 	ui.Row(c).Width(slot).Shrink(0).Justify(ui.End).Children(func() {
-		uikit.MethodLabel(c, method).Height(16)
+		uikit.MethodLabel(c, treeMethodTag(method)).Height(16)
 	})
+}
+
+// treeMethodTag is the method as the sidebar's short column names it. The full
+// name stays in the row's tip and its accessible label.
+func treeMethodTag(method string) string {
+	switch method {
+	case "DELETE":
+		return "DEL"
+	case "OPTIONS":
+		return "OPT"
+	case "Socket.IO":
+		return "SIO"
+	case "WebSocket":
+		return "WS"
+	}
+	if runes := []rune(method); len(runes) > 6 {
+		return string(runes[:6])
+	}
+	return method
 }
 
 // methodAdvance is how wide one character of a method is at the meta size in
 // the monospace face, which advances every character the same.
 const methodAdvance = uikit.TextMeta * 0.68
 
-// treeMethodSlot is the width of the tree's method column: the widest method
-// it shows, so every request's name starts on one line and follows its method
-// by the row's own gap rather than by a column of slack.
+// treeMethodSlot is the width of the tree's method column: six characters at
+// most, so one long protocol name never pushes every request's name right.
 func (a *app) treeMethodSlot() float32 {
 	longest := 3 // GET, the shortest method there is
 	for _, r := range a.requests {
-		longest = max(longest, utf8.RuneCountInString(cmp.Or(r.Protocol, r.Method)))
+		longest = max(longest, utf8.RuneCountInString(treeMethodTag(cmp.Or(r.Protocol, r.Method))))
 	}
 	for _, d := range a.documents {
 		if d.savedKey == "" {
-			longest = max(longest, utf8.RuneCountInString(cmp.Or(d.protocol, d.composeMethod)))
+			longest = max(longest, utf8.RuneCountInString(treeMethodTag(cmp.Or(d.protocol, d.composeMethod))))
 		}
 	}
-	return float32(longest)*methodAdvance + 2
+	return float32(min(longest, 6))*methodAdvance + 2
 }
 
 // branchArrow is a branch row's disclosure: it says whether the row is open
@@ -382,11 +401,18 @@ func (a *app) collectionTree(c *ui.Context) {
 					if edited {
 						unsavedDot(c)
 					}
+					if chosen {
+						// The row being edited reserves the action slot in its
+						// flow: the name ends at an ellipsis before ⋯, and the
+						// unsaved dot never sits under the menu.
+						uikit.MoreMenu(c, locales.RequestActionsPrefix(r.Name), menu).Shrink(0)
+						return
+					}
 					action := uikit.MoreMenu(c, locales.RequestActionsPrefix(r.Name), menu).
 						Absolute().Right(uikit.RowActionInset).Top(uikit.RowActionInset).Background(uikit.Colors(c.Theme()).Window)
-					// The request being edited keeps its actions in sight; the others
-					// wait for the pointer or for focus to enter the row.
-					if !chosen && !base.Hovered() && !row.FocusWithin() {
+					// The other requests wait for the pointer or for focus to
+					// enter the row.
+					if !base.Hovered() && !row.FocusWithin() {
 						action.Opacity(0)
 					}
 				})

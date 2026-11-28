@@ -2055,6 +2055,7 @@
   "iosSimulatorsRunOnlyOn": "iOS 模拟器仅在 macOS 上运行。此版本无法安装 CA。",
   "iterations": "迭代次数",
   "json": "JSON",
+  "xml": "XML",
   "jsonObjectVariablesSupportedBlank": "JSON 对象 · 支持 '{{variables}}' · 留空发送 '{}'",
   "jsonResponseChecks": "JSON 响应检查项",
   "jsonScalarFields": "JSON 标量字段",

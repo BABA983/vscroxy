@@ -141,7 +141,7 @@ func (a *app) socketIOEditor(c *ui.Context, t *ui.Theme, d *requestDocument) {
 				ui.Row(c).Gap(t.Space(uikit.SpaceM)).AlignItems(ui.Center).Children(func() {
 					uikit.Input(c, &d.socketIOConfig.Event).Label(locales.SocketIoEventName()).Placeholder(locales.EventNameEGEcho()).Grow(1).MinWidth(0)
 					uikit.Checkbox(c, &d.socketIOConfig.WantACK, locales.RequestAck())
-					a.actionButton(c, "request.socketio-emit", locales.EmitEvent())
+					a.primaryActionButton(c, "request.socketio-emit", locales.EmitEvent())
 				})
 				if len(s.owed) > 0 {
 					ui.Row(c).Gap(t.Space(uikit.SpaceM)).AlignItems(ui.Center).Children(func() {
@@ -251,6 +251,11 @@ func (a *app) socketIOResponse(c *ui.Context, t *ui.Theme, d *requestDocument) {
 					services, text := c.Services(), e.text
 					uikit.SecondaryButton(c, locales.CopyShownMessage()).OnClick(func() { services.WriteClipboard(text) })
 				})
+				if e.note != "" {
+					// Attachments and other payload notes describe the message
+					// above its editor; Copy keeps only the payload.
+					uikit.Meta(c, e.note).Padding(0, t.Space(uikit.SpaceM)).SingleLine()
+				}
 				requestCodeEditor(c, u.reader)
 			})
 		}).Grow(1)
