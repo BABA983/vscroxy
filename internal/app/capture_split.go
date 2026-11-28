@@ -546,12 +546,11 @@ func (v *captureViews) reconcileSelection(a *app) {
 	}
 }
 
-// captureTableRegion is the same bulk-action bar, activity strip and table
-// the single view draws. It reads the app's mirrored fields, which belong to
-// the group being built at that moment.
+// captureTableRegion is the same bulk-action bar and table the single view
+// draws. It reads the app's mirrored fields, which belong to the group being
+// built at that moment.
 func (a *app) captureTableRegion(c *ui.Context) {
 	ui.Column(c).Fill().Children(func() {
-		a.activityStrip(c)
 		if a.chosen.Len() > 1 {
 			ui.Row(c).Height(uikit.HeightControl).Padding(0, c.Theme().Space(uikit.SpaceM)).Gap(c.Theme().Space(uikit.SpaceM)).AlignItems(ui.Center).Children(func() {
 				uikit.Caption(c, locales.SelectedCount(a.chosen.Len())).FontWeight(500).Grow(1)

@@ -61,25 +61,43 @@ func (a *app) sessionsView(c *ui.Context, t *ui.Theme) {
 			})
 			return
 		}
-		ui.Row(c).Height(uikit.HeightBar).Padding(0, t.Space(uikit.SpaceL)).Gap(t.Space(uikit.SpaceM)).AlignItems(ui.Center).Children(func() {
-			if uikit.Input(c, &item.data.Title).Label(locales.SessionTitle()).Grow(1).MinWidth(0).Changed() {
-				item.persist(a.invalidate)
+		ui.Row(c).Padding(t.Space(uikit.SpaceM), t.Space(uikit.SpaceL)).Gap(t.Space(uikit.SpaceL)).AlignItems(ui.End).Children(func() {
+			// Labels above the fields: the title and the notes read as two
+			// named fields, not as unlabelled boxes side by side.
+			label := func(text string) {
+				uikit.Meta(c, text).SingleLine()
 			}
-			uikit.Meta(c, locales.HistoricalReadOnlyPayloads())
-			if uikit.CompactButton(c, locales.Delete2()).Clicked() {
-				a.confirmDeleteSession(item)
-			}
-			if uikit.Tip(c, uikit.CompactButton(c, locales.ReproBundle()).Label(locales.ReproBundleTip()), locales.ReproBundleTip()).Clicked() {
-				a.exportReproBundle(item)
-			}
-			if uikit.CompactButton(c, locales.ExportSession()).Clicked() {
-				data, err := json.Marshal(item.data)
-				if err != nil {
-					s.problem = err.Error()
-				} else {
-					a.reviewExport(locales.ExportSession2(), "vscroxy-session.json", data, nil)
+			title := ui.Column(c).Grow(1).MinWidth(0).Gap(t.Space(uikit.SpaceXS))
+			title.Children(func() {
+				label(locales.Session())
+				if uikit.Input(c, &item.data.Title).Label(locales.SessionTitle()).Placeholder(locales.SessionTitle()).Changed() {
+					item.persist(a.invalidate)
 				}
-			}
+			})
+			notes := ui.Column(c).Grow(1).MinWidth(0).Gap(t.Space(uikit.SpaceXS))
+			notes.Children(func() {
+				label(locales.SessionNotes2())
+				if uikit.Input(c, &item.data.Notes).Label(locales.SessionNotes2()).Placeholder(locales.SessionNotes()).Changed() {
+					item.persist(a.invalidate)
+				}
+			})
+			ui.Row(c).Shrink(0).Gap(t.Space(uikit.SpaceS)).AlignItems(ui.Center).Children(func() {
+				uikit.Meta(c, locales.HistoricalReadOnlyPayloads())
+				if uikit.CompactButton(c, locales.Delete2()).Clicked() {
+					a.confirmDeleteSession(item)
+				}
+				if uikit.Tip(c, uikit.CompactButton(c, locales.ReproBundle()).Label(locales.ReproBundleTip()), locales.ReproBundleTip()).Clicked() {
+					a.exportReproBundle(item)
+				}
+				if uikit.CompactButton(c, locales.ExportSession()).Clicked() {
+					data, err := json.Marshal(item.data)
+					if err != nil {
+						s.problem = err.Error()
+					} else {
+						a.reviewExport(locales.ExportSession2(), "vscroxy-session.json", data, nil)
+					}
+				}
+			})
 		})
 		for _, problem := range []string{s.problem, item.saveErr} {
 			if problem != "" {
@@ -167,14 +185,14 @@ func (a *app) sessionDetail(c *ui.Context, t *ui.Theme, item *savedSession) {
 			s.comparison = captureAnalysis{}
 		}
 		if s.left != nil {
-			if uikit.PrimaryButton(c, locales.CompareWithLeft()).Clicked() {
+			if uikit.PrimaryButton(c, locales.CompareWithBase()).Clicked() {
 				s.comparing, s.comparison = true, captureAnalysis{}
 			}
-			if uikit.SecondaryButton(c, locales.UseAsLeft()).Clicked() {
+			if uikit.SecondaryButton(c, locales.SetAsComparisonBase()).Clicked() {
 				useAsLeft()
 			}
 		} else {
-			if uikit.PrimaryButton(c, locales.UseAsLeft()).Clicked() {
+			if uikit.PrimaryButton(c, locales.SetAsComparisonBase()).Clicked() {
 				useAsLeft()
 			}
 		}
@@ -197,25 +215,29 @@ func (a *app) sessionDetail(c *ui.Context, t *ui.Theme, item *savedSession) {
 		})
 	})
 	uikit.Tip(c, uikit.Meta(c, f.URL).Padding(0, t.Space(uikit.SpaceM)).SingleLine(), f.URL)
-	ui.Row(c).Padding(t.Space(uikit.SpaceM)).Gap(t.Space(uikit.SpaceM)).Children(func() {
-		if uikit.Input(c, &f.Note).Label(locales.SessionExchangeNote()).Placeholder(locales.AddANote()).Grow(1).Changed() {
-			item.persist(a.invalidate)
-		}
-		uikit.MenuSelect(c, cmp.Or(f.Color, "No color"), func(m *ui.Menu) {
-			for _, color := range []string{"No color", "Red", "Orange", "Yellow", "Green", "Blue", "Purple"} {
-				if m.Item(color).Chosen() {
-					f.Color = color
-					if color == "No color" {
-						f.Color = ""
-					}
-					item.persist(a.invalidate)
-				}
+	ui.Row(c).Padding(t.Space(uikit.SpaceM)).Gap(t.Space(uikit.SpaceM)).AlignItems(ui.End).Children(func() {
+		note := ui.Column(c).Grow(1).MinWidth(0).Gap(t.Space(uikit.SpaceXS))
+		note.Children(func() {
+			uikit.Meta(c, locales.SessionExchangeNote()).SingleLine()
+			if uikit.Input(c, &f.Note).Label(locales.SessionExchangeNote()).Placeholder(locales.AddANote()).Changed() {
+				item.persist(a.invalidate)
 			}
-		}).Label(locales.SessionColor()).Width(90)
+		})
+		color := ui.Column(c).Shrink(0).Gap(t.Space(uikit.SpaceXS))
+		color.Children(func() {
+			uikit.MenuSelect(c, cmp.Or(f.Color, "No color"), func(m *ui.Menu) {
+				for _, color := range []string{"No color", "Red", "Orange", "Yellow", "Green", "Blue", "Purple"} {
+					if m.Item(color).Chosen() {
+						f.Color = color
+						if color == "No color" {
+							f.Color = ""
+						}
+						item.persist(a.invalidate)
+					}
+				}
+			}).Label(locales.SessionColor()).Width(90)
+		})
 	})
-	if uikit.Input(c, &item.data.Notes).Label(locales.SessionNotes2()).Placeholder(locales.SessionNotes()).Margin(0, t.Space(uikit.SpaceM), t.Space(uikit.SpaceM)).Changed() {
-		item.persist(a.invalidate)
-	}
 	// The exchange is the outer choice, as a request's own tabs are: Tabs
 	// choose which side of the exchange is shown, and the sub-tabs inside it
 	// choose the part of that side.

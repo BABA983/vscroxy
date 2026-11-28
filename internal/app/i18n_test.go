@@ -47,7 +47,7 @@ func TestCatalogsMatch(t *testing.T) {
 		"cookieUrl": true, "eventLineKind": true, "eventLineSize": true, "grpcEventLine": true,
 		// Find's compact option marks are VS Code's glyphs in every language.
 		"findCaseMark": true, "findRegexpMark": true, "findWordMark": true, "preserveCaseBadge": true,
-		"git": true, "har": true, "https": true, "ios": true, "iterationName": true, "json": true,
+		"git": true, "har": true, "https": true, "ios": true, "iterationName": true, "json": true, "xml": true,
 		"kindPath": true, "kindWithSize": true, "millis": true, "mqttEventLine": true,
 		"mqttTopicExample": true, "mcpVersion": true, "multipart": true, "nonce": true,
 		"numberedName": true, "openapi": true, "pac": true, "pem": true, "pkcs12": true,
@@ -55,6 +55,8 @@ func TestCatalogsMatch(t *testing.T) {
 		"sseUrl": true, "ssl": true, "statusTimePath": true, "stdioCommand": true,
 		"timeKindSize": true, "timesCount": true, "tls": true, "token": true, "url": true,
 		"websocketUrl": true, "wireshark": true,
+		// Hostnames and protocol names stay as they are.
+		"testAHostApiExample": true, "qosLevel": true,
 		// Agent product names keep their spelling.
 		"claudeCode": true, "codex": true, "cursor": true, "pi": true,
 	}

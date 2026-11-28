@@ -12,6 +12,7 @@ import (
 	"testing"
 
 	"github.com/baba983/vscroxy/internal/capture"
+	"github.com/baba983/vscroxy/locales"
 	"github.com/egoist/mygo/ui"
 )
 
@@ -409,7 +410,7 @@ func TestProtobufInspectorLoadsSchemaAndSelectsMessages(t *testing.T) {
 	// The captured request reads in the document's Body view, read as
 	// protobuf; the reader follows the pane in focus.
 	click("Request pane: Body")
-	click("Read as")
+	click(locales.ReadBodyAs())
 	if err := chooseMenu(tt, "Protobuf"); err != nil {
 		t.Fatal(err)
 	}

@@ -7,9 +7,9 @@ import (
 	"github.com/egoist/mygo/ui"
 )
 
-// The list of open tabs is an icon-only button with its count in the tip, and
-// it steps aside while the fixed Live tab is all there is to list.
-func TestTabStripOverflowIsAnIconUntilThereAreTabs(t *testing.T) {
+// The list of open tabs shows its count beside the chevron, and it steps
+// aside while the fixed Live tab is all there is to list.
+func TestTabStripOverflowShowsItsCount(t *testing.T) {
 	strip := func(tabs []DocumentTab) *ui.Tester {
 		tt := ui.NewTester(func(c *ui.Context) {
 			DocumentTabs(c, DocumentTabsOptions{Tabs: tabs, OnOverflow: func(ui.Element) {}})
@@ -25,10 +25,12 @@ func TestTabStripOverflowIsAnIconUntilThereAreTabs(t *testing.T) {
 	if _, ok := open.Find("All open tabs (2)"); !ok {
 		t.Fatalf("the overflow button has no count in its tip: %q", open.Texts())
 	}
+	found := false
 	for _, text := range open.Texts() {
-		if text == "2" {
-			t.Fatalf("the overflow button still draws its count: %q", open.Texts())
-		}
+		found = found || text == "2"
+	}
+	if !found {
+		t.Fatalf("the overflow button does not draw its count: %q", open.Texts())
 	}
 }
 

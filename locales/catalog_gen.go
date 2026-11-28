@@ -384,13 +384,13 @@ func (msgs Messages) AtMostCustomColumns() string {
 	return Catalog.Format(msgs.locale, "atMostCustomColumns", nil)
 }
 
-// AttachmentBase64 says "\n\nAttachment {index, number, ::group-off} · {size, number, ::group-off} B · base64\n{data}"
+// AttachmentBase64 says "Attachment {index, number, ::group-off} · {size, number, ::group-off} B · base64 {data}"
 // in the language the app shows.
 func AttachmentBase64(index int, size int, data string) string {
 	return In(i18n.Locale()).AttachmentBase64(index, size, data)
 }
 
-// AttachmentBase64 says "\n\nAttachment {index, number, ::group-off} · {size, number, ::group-off} B · base64\n{data}"
+// AttachmentBase64 says "Attachment {index, number, ::group-off} · {size, number, ::group-off} B · base64 {data}"
 // in the language of msgs.
 func (msgs Messages) AttachmentBase64(index int, size int, data string) string {
 	return Catalog.Format(msgs.locale, "attachmentBase64", map[string]any{"index": index, "size": size, "data": data})
@@ -3572,11 +3572,11 @@ func (msgs Messages) ImportedParts(parts string) string {
 	return Catalog.Format(msgs.locale, "importedParts", map[string]any{"parts": parts})
 }
 
-// ImportedRemainder says "Everything else was imported. These parts have no equivalent here yet:"
+// ImportedRemainder says "Some parts were imported differently:"
 // in the language the app shows.
 func ImportedRemainder() string { return In(i18n.Locale()).ImportedRemainder() }
 
-// ImportedRemainder says "Everything else was imported. These parts have no equivalent here yet:"
+// ImportedRemainder says "Some parts were imported differently:"
 // in the language of msgs.
 func (msgs Messages) ImportedRemainder() string {
 	return Catalog.Format(msgs.locale, "importedRemainder", nil)
@@ -5104,6 +5104,26 @@ func NotNeededForHttp() string { return In(i18n.Locale()).NotNeededForHttp() }
 // in the language of msgs.
 func (msgs Messages) NotNeededForHttp() string {
 	return Catalog.Format(msgs.locale, "notNeededForHttp", nil)
+}
+
+// NoSource says "No source"
+// in the language the app shows.
+func NoSource() string { return In(i18n.Locale()).NoSource() }
+
+// NoSource says "No source"
+// in the language of msgs.
+func (msgs Messages) NoSource() string {
+	return Catalog.Format(msgs.locale, "noSource", nil)
+}
+
+// NotUtf8ShownAsHex says "Not UTF-8; shown as hex"
+// in the language the app shows.
+func NotUtf8ShownAsHex() string { return In(i18n.Locale()).NotUtf8ShownAsHex() }
+
+// NotUtf8ShownAsHex says "Not UTF-8; shown as hex"
+// in the language of msgs.
+func (msgs Messages) NotUtf8ShownAsHex() string {
+	return Catalog.Format(msgs.locale, "notUtf8ShownAsHex", nil)
 }
 
 // NotRenamedWith says "Not renamed: {error}"
@@ -6812,6 +6832,26 @@ func SavedQueriesWith(error string) string { return In(i18n.Locale()).SavedQueri
 // in the language of msgs.
 func (msgs Messages) SavedQueriesWith(error string) string {
 	return Catalog.Format(msgs.locale, "savedQueriesWith", map[string]any{"error": error})
+}
+
+// SavedRequest says "Saved: {name}"
+// in the language the app shows.
+func SavedRequest(name string) string { return In(i18n.Locale()).SavedRequest(name) }
+
+// SavedRequest says "Saved: {name}"
+// in the language of msgs.
+func (msgs Messages) SavedRequest(name string) string {
+	return Catalog.Format(msgs.locale, "savedRequest", map[string]any{"name": name})
+}
+
+// SavedRequestMatches says "{count, plural, one {Saved: # match} other {Saved: # matches}}"
+// in the language the app shows.
+func SavedRequestMatches(count int) string { return In(i18n.Locale()).SavedRequestMatches(count) }
+
+// SavedRequestMatches says "{count, plural, one {Saved: # match} other {Saved: # matches}}"
+// in the language of msgs.
+func (msgs Messages) SavedRequestMatches(count int) string {
+	return Catalog.Format(msgs.locale, "savedRequestMatches", map[string]any{"count": count})
 }
 
 // SavedRequests says "Saved requests"
@@ -9332,6 +9372,16 @@ func (msgs Messages) AddCaFile() string {
 	return Catalog.Format(msgs.locale, "addCaFile", nil)
 }
 
+// AddAppEllipsis says "Add app…"
+// in the language the app shows.
+func AddAppEllipsis() string { return In(i18n.Locale()).AddAppEllipsis() }
+
+// AddAppEllipsis says "Add app…"
+// in the language of msgs.
+func (msgs Messages) AddAppEllipsis() string {
+	return Catalog.Format(msgs.locale, "addAppEllipsis", nil)
+}
+
 // AddClientCertificate says "Add client certificate"
 // in the language the app shows.
 func AddClientCertificate() string { return In(i18n.Locale()).AddClientCertificate() }
@@ -11214,6 +11264,16 @@ func (msgs Messages) Caching() string {
 	return Catalog.Format(msgs.locale, "caching", nil)
 }
 
+// DisableCaching says "Disable caching"
+// in the language the app shows.
+func DisableCaching() string { return In(i18n.Locale()).DisableCaching() }
+
+// DisableCaching says "Disable caching"
+// in the language of msgs.
+func (msgs Messages) DisableCaching() string {
+	return Catalog.Format(msgs.locale, "disableCaching", nil)
+}
+
 // Call says "Call"
 // in the language the app shows.
 func Call() string { return In(i18n.Locale()).Call() }
@@ -11508,11 +11568,11 @@ func (msgs Messages) CapturedRequests() string {
 	return Catalog.Format(msgs.locale, "capturedRequests", nil)
 }
 
-// CapturedRequestsCount says "{count} captured requests"
+// CapturedRequestsCount says "{count, plural, one {# captured request} other {# captured requests}}"
 // in the language the app shows.
 func CapturedRequestsCount(count int) string { return In(i18n.Locale()).CapturedRequestsCount(count) }
 
-// CapturedRequestsCount says "{count} captured requests"
+// CapturedRequestsCount says "{count, plural, one {# captured request} other {# captured requests}}"
 // in the language of msgs.
 func (msgs Messages) CapturedRequestsCount(count int) string {
 	return Catalog.Format(msgs.locale, "capturedRequestsCount", map[string]any{"count": count})
@@ -13496,6 +13556,16 @@ func CompareTwo() string { return In(i18n.Locale()).CompareTwo() }
 // in the language of msgs.
 func (msgs Messages) CompareTwo() string {
 	return Catalog.Format(msgs.locale, "compareTwo", nil)
+}
+
+// CompareWithBase says "Compare with base"
+// in the language the app shows.
+func CompareWithBase() string { return In(i18n.Locale()).CompareWithBase() }
+
+// CompareWithBase says "Compare with base"
+// in the language of msgs.
+func (msgs Messages) CompareWithBase() string {
+	return Catalog.Format(msgs.locale, "compareWithBase", nil)
 }
 
 // CompareWithLeft says "Compare with left"
@@ -15616,6 +15686,18 @@ func (msgs Messages) DecryptEveryNewHttpsConnection() string {
 	return Catalog.Format(msgs.locale, "decryptEveryNewHttpsConnection", nil)
 }
 
+// DecryptingNewConnectionsTo says "Decrypting new connections to {host}"
+// in the language the app shows.
+func DecryptingNewConnectionsTo(host string) string {
+	return In(i18n.Locale()).DecryptingNewConnectionsTo(host)
+}
+
+// DecryptingNewConnectionsTo says "Decrypting new connections to {host}"
+// in the language of msgs.
+func (msgs Messages) DecryptingNewConnectionsTo(host string) string {
+	return Catalog.Format(msgs.locale, "decryptingNewConnectionsTo", map[string]any{"host": host})
+}
+
 // DecryptHost says "Decrypt {host}"
 // in the language the app shows.
 func DecryptHost(host string) string { return In(i18n.Locale()).DecryptHost(host) }
@@ -16652,11 +16734,11 @@ func (msgs Messages) Edit2() string {
 	return Catalog.Format(msgs.locale, "edit2", nil)
 }
 
-// EditBody says "Edit"
+// EditBody says "Editor"
 // in the language the app shows.
 func EditBody() string { return In(i18n.Locale()).EditBody() }
 
-// EditBody says "Edit"
+// EditBody says "Editor"
 // in the language of msgs.
 func (msgs Messages) EditBody() string {
 	return Catalog.Format(msgs.locale, "editBody", nil)
@@ -21030,6 +21112,16 @@ func (msgs Messages) InspectingRetainedBody() string {
 	return Catalog.Format(msgs.locale, "inspectingRetainedBody", nil)
 }
 
+// InspectionDisabledFor says "Decryption disabled for {host}"
+// in the language the app shows.
+func InspectionDisabledFor(host string) string { return In(i18n.Locale()).InspectionDisabledFor(host) }
+
+// InspectionDisabledFor says "Decryption disabled for {host}"
+// in the language of msgs.
+func (msgs Messages) InspectionDisabledFor(host string) string {
+	return Catalog.Format(msgs.locale, "inspectionDisabledFor", map[string]any{"host": host})
+}
+
 // InspectionEnabledFor says "Inspection enabled for {host} on all ports; reconnect the client and retry"
 // in the language the app shows.
 func InspectionEnabledFor(host string) string { return In(i18n.Locale()).InspectionEnabledFor(host) }
@@ -21280,6 +21372,16 @@ func Json() string { return In(i18n.Locale()).Json() }
 // in the language of msgs.
 func (msgs Messages) Json() string {
 	return Catalog.Format(msgs.locale, "json", nil)
+}
+
+// Xml says "XML"
+// in the language the app shows.
+func Xml() string { return In(i18n.Locale()).Xml() }
+
+// Xml says "XML"
+// in the language of msgs.
+func (msgs Messages) Xml() string {
+	return Catalog.Format(msgs.locale, "xml", nil)
 }
 
 // JsonObjectVariablesSupportedBlank says "JSON object · '{{variables}}' supported · blank sends '{}'"
@@ -23414,14 +23516,46 @@ func (msgs Messages) NeverDecrypt() string {
 	return Catalog.Format(msgs.locale, "neverDecrypt", nil)
 }
 
-// NeverDecryptHint says "These hosts stay encrypted tunnels even when Every domain, a domain rule or an app rule matches. `*` and `?` wildcard…"
+// NeverDecryptHintPrefix says "These hosts stay encrypted tunnels even when Every domain, a domain rule or an app rule matches."
+// in the language the app shows.
+func NeverDecryptHintPrefix() string { return In(i18n.Locale()).NeverDecryptHintPrefix() }
+
+// NeverDecryptHintPrefix says "These hosts stay encrypted tunnels even when Every domain, a domain rule or an app rule matches."
+// in the language of msgs.
+func (msgs Messages) NeverDecryptHintPrefix() string {
+	return Catalog.Format(msgs.locale, "neverDecryptHintPrefix", nil)
+}
+
+// WildcardsWork says "wildcards work."
+// in the language the app shows.
+func WildcardsWork() string { return In(i18n.Locale()).WildcardsWork() }
+
+// WildcardsWork says "wildcards work."
+// in the language of msgs.
+func (msgs Messages) WildcardsWork() string {
+	return Catalog.Format(msgs.locale, "wildcardsWork", nil)
+}
+
+// NeverDecryptHint says "These hosts stay encrypted tunnels even when Every domain, a domain rule or an app rule matches. * and ? wildcards work."
 // in the language the app shows.
 func NeverDecryptHint() string { return In(i18n.Locale()).NeverDecryptHint() }
 
-// NeverDecryptHint says "These hosts stay encrypted tunnels even when Every domain, a domain rule or an app rule matches. `*` and `?` wildcard…"
+// NeverDecryptHint says "These hosts stay encrypted tunnels even when Every domain, a domain rule or an app rule matches. * and ? wildcards work."
 // in the language of msgs.
 func (msgs Messages) NeverDecryptHint() string {
 	return Catalog.Format(msgs.locale, "neverDecryptHint", nil)
+}
+
+// NewConnectionsToHostDecrypted says "New connections to {host} will be decrypted."
+// in the language the app shows.
+func NewConnectionsToHostDecrypted(host string) string {
+	return In(i18n.Locale()).NewConnectionsToHostDecrypted(host)
+}
+
+// NewConnectionsToHostDecrypted says "New connections to {host} will be decrypted."
+// in the language of msgs.
+func (msgs Messages) NewConnectionsToHostDecrypted(host string) string {
+	return Catalog.Format(msgs.locale, "newConnectionsToHostDecrypted", map[string]any{"host": host})
 }
 
 // NeverDisablesCertificateVerificationCertificate says "Never disables certificate verification. Certificate trust comes from the system store on macOS/Windows and NSS on Li…"
@@ -24732,11 +24866,11 @@ func (msgs Messages) OneAtATime() string {
 	return Catalog.Format(msgs.locale, "oneAtATime", nil)
 }
 
-// OneAtATimeIts says "One at a time: its rules apply, with the rules in none."
+// OneAtATimeIts says "Only one scenario is on at a time. Rules outside any scenario always apply."
 // in the language the app shows.
 func OneAtATimeIts() string { return In(i18n.Locale()).OneAtATimeIts() }
 
-// OneAtATimeIts says "One at a time: its rules apply, with the rules in none."
+// OneAtATimeIts says "Only one scenario is on at a time. Rules outside any scenario always apply."
 // in the language of msgs.
 func (msgs Messages) OneAtATimeIts() string {
 	return Catalog.Format(msgs.locale, "oneAtATimeIts", nil)
@@ -25458,6 +25592,16 @@ func OriginalTab() string { return In(i18n.Locale()).OriginalTab() }
 // in the language of msgs.
 func (msgs Messages) OriginalTab() string {
 	return Catalog.Format(msgs.locale, "originalTab", nil)
+}
+
+// OriginTabClosed says "Tab closed"
+// in the language the app shows.
+func OriginTabClosed() string { return In(i18n.Locale()).OriginTabClosed() }
+
+// OriginTabClosed says "Tab closed"
+// in the language of msgs.
+func (msgs Messages) OriginTabClosed() string {
+	return Catalog.Format(msgs.locale, "originTabClosed", nil)
 }
 
 // OtherDevices says "Other devices"
@@ -26486,6 +26630,16 @@ func (msgs Messages) ProxyStatus() string {
 	return Catalog.Format(msgs.locale, "proxyStatus", nil)
 }
 
+// ProxyCouldntStart says "Proxy couldn't start"
+// in the language the app shows.
+func ProxyCouldntStart() string { return In(i18n.Locale()).ProxyCouldntStart() }
+
+// ProxyCouldntStart says "Proxy couldn't start"
+// in the language of msgs.
+func (msgs Messages) ProxyCouldntStart() string {
+	return Catalog.Format(msgs.locale, "proxyCouldntStart", nil)
+}
+
 // ProxyStopped says "Proxy stopped"
 // in the language the app shows.
 func ProxyStopped() string { return In(i18n.Locale()).ProxyStopped() }
@@ -26826,21 +26980,21 @@ func (msgs Messages) RawMessage() string {
 	return Catalog.Format(msgs.locale, "rawMessage", nil)
 }
 
-// ReadBodyAs says "Read as"
+// ReadBodyAs says "View"
 // in the language the app shows.
 func ReadBodyAs() string { return In(i18n.Locale()).ReadBodyAs() }
 
-// ReadBodyAs says "Read as"
+// ReadBodyAs says "View"
 // in the language of msgs.
 func (msgs Messages) ReadBodyAs() string {
 	return Catalog.Format(msgs.locale, "readBodyAs", nil)
 }
 
-// ReadBodyAsHelp says "Read the body in another form without changing what will be sent"
+// ReadBodyAsHelp says "View the body in another form without changing what will be sent"
 // in the language the app shows.
 func ReadBodyAsHelp() string { return In(i18n.Locale()).ReadBodyAsHelp() }
 
-// ReadBodyAsHelp says "Read the body in another form without changing what will be sent"
+// ReadBodyAsHelp says "View the body in another form without changing what will be sent"
 // in the language of msgs.
 func (msgs Messages) ReadBodyAsHelp() string {
 	return Catalog.Format(msgs.locale, "readBodyAsHelp", nil)
@@ -28846,6 +29000,16 @@ func (msgs Messages) RetainAsPublished() string {
 	return Catalog.Format(msgs.locale, "retainAsPublished", nil)
 }
 
+// RetainDoNotSend says "Retain: never"
+// in the language the app shows.
+func RetainDoNotSend() string { return In(i18n.Locale()).RetainDoNotSend() }
+
+// RetainDoNotSend says "Retain: never"
+// in the language of msgs.
+func (msgs Messages) RetainDoNotSend() string {
+	return Catalog.Format(msgs.locale, "retainDoNotSend", nil)
+}
+
 // RetainHandling says "Retain handling"
 // in the language the app shows.
 func RetainHandling() string { return In(i18n.Locale()).RetainHandling() }
@@ -28854,6 +29018,36 @@ func RetainHandling() string { return In(i18n.Locale()).RetainHandling() }
 // in the language of msgs.
 func (msgs Messages) RetainHandling() string {
 	return Catalog.Format(msgs.locale, "retainHandling", nil)
+}
+
+// RetainSendAlways says "Retain: on subscribe"
+// in the language the app shows.
+func RetainSendAlways() string { return In(i18n.Locale()).RetainSendAlways() }
+
+// RetainSendAlways says "Retain: on subscribe"
+// in the language of msgs.
+func (msgs Messages) RetainSendAlways() string {
+	return Catalog.Format(msgs.locale, "retainSendAlways", nil)
+}
+
+// RetainSendIfNew says "Retain: if new"
+// in the language the app shows.
+func RetainSendIfNew() string { return In(i18n.Locale()).RetainSendIfNew() }
+
+// RetainSendIfNew says "Retain: if new"
+// in the language of msgs.
+func (msgs Messages) RetainSendIfNew() string {
+	return Catalog.Format(msgs.locale, "retainSendIfNew", nil)
+}
+
+// QosLevel says "QoS {qos}"
+// in the language the app shows.
+func QosLevel(qos string) string { return In(i18n.Locale()).QosLevel(qos) }
+
+// QosLevel says "QoS {qos}"
+// in the language of msgs.
+func (msgs Messages) QosLevel(qos string) string {
+	return Catalog.Format(msgs.locale, "qosLevel", map[string]any{"qos": qos})
 }
 
 // RetainedEvicted says "{retained} retained · {evicted} evicted"
@@ -29256,13 +29450,13 @@ func (msgs Messages) RulesAreTriedFromThe() string {
 	return Catalog.Format(msgs.locale, "rulesAreTriedFromThe", nil)
 }
 
-// RulesConfigurationFilesAndHelp says "Rules, configuration files and help."
+// RulesConfigurationFilesAndHelp says "Language, notifications, logging and project files."
 // in the language the app shows.
 func RulesConfigurationFilesAndHelp() string {
 	return In(i18n.Locale()).RulesConfigurationFilesAndHelp()
 }
 
-// RulesConfigurationFilesAndHelp says "Rules, configuration files and help."
+// RulesConfigurationFilesAndHelp says "Language, notifications, logging and project files."
 // in the language of msgs.
 func (msgs Messages) RulesConfigurationFilesAndHelp() string {
 	return Catalog.Format(msgs.locale, "rulesConfigurationFilesAndHelp", nil)
@@ -29316,6 +29510,16 @@ func RunCollection() string { return In(i18n.Locale()).RunCollection() }
 // in the language of msgs.
 func (msgs Messages) RunCollection() string {
 	return Catalog.Format(msgs.locale, "runCollection", nil)
+}
+
+// RunActions says "Run actions"
+// in the language the app shows.
+func RunActions() string { return In(i18n.Locale()).RunActions() }
+
+// RunActions says "Run actions"
+// in the language of msgs.
+func (msgs Messages) RunActions() string {
+	return Catalog.Format(msgs.locale, "runActions", nil)
 }
 
 // RunDetails says "Run details…"
@@ -29932,6 +30136,16 @@ func UseGeneratedCa() string { return In(i18n.Locale()).UseGeneratedCa() }
 // in the language of msgs.
 func (msgs Messages) UseGeneratedCa() string {
 	return Catalog.Format(msgs.locale, "useGeneratedCa", nil)
+}
+
+// UseMethod says "Use “{method}”"
+// in the language the app shows.
+func UseMethod(method string) string { return In(i18n.Locale()).UseMethod(method) }
+
+// UseMethod says "Use “{method}”"
+// in the language of msgs.
+func (msgs Messages) UseMethod(method string) string {
+	return Catalog.Format(msgs.locale, "useMethod", map[string]any{"method": method})
 }
 
 // SaveMessagesJson says "Save messages JSON…"
@@ -31556,6 +31770,16 @@ func (msgs Messages) SetAndroidProxy() string {
 	return Catalog.Format(msgs.locale, "setAndroidProxy", nil)
 }
 
+// SetAsComparisonBase says "Set as comparison base"
+// in the language the app shows.
+func SetAsComparisonBase() string { return In(i18n.Locale()).SetAsComparisonBase() }
+
+// SetAsComparisonBase says "Set as comparison base"
+// in the language of msgs.
+func (msgs Messages) SetAsComparisonBase() string {
+	return Catalog.Format(msgs.locale, "setAsComparisonBase", nil)
+}
+
 // SetBaseline says "Set baseline"
 // in the language the app shows.
 func SetBaseline() string { return In(i18n.Locale()).SetBaseline() }
@@ -32976,6 +33200,16 @@ func (msgs Messages) StartCaptureFirst() string {
 	return Catalog.Format(msgs.locale, "startCaptureFirst", nil)
 }
 
+// StartCaptureToChangeThis says "Start capture to change this"
+// in the language the app shows.
+func StartCaptureToChangeThis() string { return In(i18n.Locale()).StartCaptureToChangeThis() }
+
+// StartCaptureToChangeThis says "Start capture to change this"
+// in the language of msgs.
+func (msgs Messages) StartCaptureToChangeThis() string {
+	return Catalog.Format(msgs.locale, "startCaptureToChangeThis", nil)
+}
+
 // StartCaptureFirstTheseActions says "Start capture first; these actions stay disabled until the proxy is listening."
 // in the language the app shows.
 func StartCaptureFirstTheseActions() string { return In(i18n.Locale()).StartCaptureFirstTheseActions() }
@@ -33598,11 +33832,11 @@ func (msgs Messages) TestAHost() string {
 	return Catalog.Format(msgs.locale, "testAHost", nil)
 }
 
-// TestAHostApiExample says "Test a host: api.example.com"
+// TestAHostApiExample says "api.example.com"
 // in the language the app shows.
 func TestAHostApiExample() string { return In(i18n.Locale()).TestAHostApiExample() }
 
-// TestAHostApiExample says "Test a host: api.example.com"
+// TestAHostApiExample says "api.example.com"
 // in the language of msgs.
 func (msgs Messages) TestAHostApiExample() string {
 	return Catalog.Format(msgs.locale, "testAHostApiExample", nil)
@@ -40714,6 +40948,26 @@ func RestoreLastSessionHint() string { return In(i18n.Locale()).RestoreLastSessi
 // in the language of msgs.
 func (msgs Messages) RestoreLastSessionHint() string {
 	return Catalog.Format(msgs.locale, "restoreLastSessionHint", nil)
+}
+
+// LastSend says "Last sent"
+// in the language the app shows.
+func LastSend() string { return In(i18n.Locale()).LastSend() }
+
+// LastSend says "Last sent"
+// in the language of msgs.
+func (msgs Messages) LastSend() string {
+	return Catalog.Format(msgs.locale, "lastSend", nil)
+}
+
+// LastRequest says "Last request {time}"
+// in the language the app shows.
+func LastRequest(time_ string) string { return In(i18n.Locale()).LastRequest(time_) }
+
+// LastRequest says "Last request {time}"
+// in the language of msgs.
+func (msgs Messages) LastRequest(time_ string) string {
+	return Catalog.Format(msgs.locale, "lastRequest", map[string]any{"time": time_})
 }
 
 // LastSessionNotRestored says "The last session was not restored"

@@ -7,19 +7,22 @@ import (
 
 	"github.com/baba983/vscroxy/internal/capture"
 	"github.com/baba983/vscroxy/internal/uikit"
+	"github.com/baba983/vscroxy/locales"
 	"github.com/egoist/mygo/ui"
 )
 
 func TestActivityBrushFiltersWithoutLosingContext(t *testing.T) {
 	a := workspaceApp()
 	start := time.Date(2026, 1, 15, 10, 30, 0, 0, time.UTC)
+	// The strip labels its window in local time, as the inspector does.
+	clock := func(offset time.Duration) string { return start.Add(offset).Local().Format("15:04:05") }
 	a.flows = nil
 	for i, offset := range []time.Duration{-1, 50*time.Second - 1, 50 * time.Second, 150*time.Second - 1, 150 * time.Second, 299 * time.Second} {
 		a.flows = append(a.flows, flow{id: i + 1, at: start.Add(offset), host: "example.test", method: "GET", status: 200})
 	}
 	a.flows = append(a.flows, flow{id: 7, at: start.Add(100 * time.Second), host: "other.test"})
 	a.applyFilter()
-	tt := ui.NewTester(a.view, 1600, 800)
+	tt := ui.NewTester(a.view, 1920, 800)
 	if err := tt.Click("Search host or path"); err != nil {
 		t.Fatal(err)
 	}
@@ -32,14 +35,14 @@ func TestActivityBrushFiltersWithoutLosingContext(t *testing.T) {
 	}
 	plot, ok := tt.Find("Activity time range")
 	strip, _ := tt.Find("Activity strip")
-	if !ok || strip.H != uikit.HeightStatus {
-		t.Fatalf("missing the 24px overview: %v, %v", strip, tt.Texts())
+	if !ok || strip.H < uikit.HeightStatus || strip.H > uikit.HeightTabs {
+		t.Fatalf("missing the toolbar overview: %v, %v", strip, tt.Texts())
 	}
 	x := func(bucket float32) float32 { return plot.X + plot.W*bucket/60 }
 	y := plot.Y + plot.H/2
 	// Start in an empty bucket: the inspector must not collapse or change
 	// the plot's coordinates before the drag reaches a populated interval.
-	tt.Press(x(0.2), y)
+	tt.Press(x(6), y)
 	check()
 	if moved, _ := tt.Find("Activity time range"); moved != plot {
 		t.Fatalf("empty selection moved the plot from %v to %v", plot, moved)
@@ -56,7 +59,7 @@ func TestActivityBrushFiltersWithoutLosingContext(t *testing.T) {
 	tt.Move(x(10.2), y)
 	tt.Release(x(10.2), y)
 	check(3, 4)
-	if !tt.HasText("Time: 10:30:50–10:32:30") || !a.filtersActive() {
+	if !tt.HasText("Time: "+clock(50*time.Second)+"–"+clock(150*time.Second)) || !a.filtersActive() {
 		t.Fatal("range summary or active filter was lost")
 	}
 	// Both handles resize rather than starting a new selection.
@@ -76,7 +79,7 @@ func TestActivityBrushFiltersWithoutLosingContext(t *testing.T) {
 	settle(t, a, &a.views)
 	tt.Frame()
 	check(5)
-	if !tt.HasText("Time: 10:31:40–10:33:20") {
+	if !tt.HasText("Time: " + clock(100*time.Second) + "–" + clock(200*time.Second)) {
 		t.Fatal("body results did not narrow the selected interval")
 	}
 	if err := tt.Click("Remove condition: body:needle"); err != nil {
@@ -88,13 +91,16 @@ func TestActivityBrushFiltersWithoutLosingContext(t *testing.T) {
 	a.applyFilter()
 	tt.Frame()
 	check(4, 5)
-	if !tt.HasText("Time: 10:31:40–10:33:20") || !tt.HasText("10:35:00") {
+	if !tt.HasText("Time: "+clock(100*time.Second)+"–"+clock(200*time.Second)) || !tt.HasText(locales.LastRequest(clock(300*time.Second))) {
 		t.Fatal("new traffic moved the selected timeline")
 	}
+	// A narrow capture gives the search field and protocol filters their room
+	// before the timeline: the plot yields instead of growing or clipping them.
 	tt.SetSize(960, 600)
-	if strip, _ := tt.Find("Activity strip"); strip.H != uikit.HeightStatus {
-		t.Fatalf("narrow activity strip grew: %v", strip)
+	if strip, ok := tt.Find("Activity strip"); ok {
+		t.Fatalf("narrow toolbar kept a %v-high activity strip over its filters", strip.H)
 	}
+	tt.SetSize(1920, 800)
 	tt.Click("Activity time range")
 	tt.Key(0, ui.KeyEscape)
 	check(1, 2, 3, 4, 5, 6, 8)
@@ -105,7 +111,7 @@ func TestActivityBrushFiltersWithoutLosingContext(t *testing.T) {
 
 func TestActivityRangeIsViewLocalAndTransient(t *testing.T) {
 	a := snapshotApp()
-	tt := ui.NewTester(a.view, 1280, 800)
+	tt := ui.NewTester(a.view, 1600, 800)
 	if err := tt.Click("Activity time range"); err != nil {
 		t.Fatal(err)
 	}
@@ -190,7 +196,7 @@ func TestActivityBrushKeepsItsWindowWhenTheAxisMoves(t *testing.T) {
 		a.flows = append(a.flows, flow{id: i + 1, at: at, host: "example.test", method: "GET", status: 200, live: true})
 	}
 	a.applyFilter()
-	tt := ui.NewTester(a.view, 1280, 800)
+	tt := ui.NewTester(a.view, 1600, 800)
 	tt.Frame()
 	plot, ok := tt.Find("Activity time range")
 	if !ok {
@@ -248,7 +254,7 @@ func TestActivityPausedCaptureShowsOnlyRecentTraffic(t *testing.T) {
 	a.flows[0].at, a.flows[0].live = now.Add(-6*time.Minute), true
 	a.flows[1].at, a.flows[1].live = now.Add(-time.Second), true
 	a.applyFilter()
-	tt := ui.NewTester(a.view, 1280, 800)
+	tt := ui.NewTester(a.view, 1600, 800)
 	tt.Frame()
 	if a.activityCounts.total != 1 {
 		t.Fatalf("paused capture counted %d requests in the window, want only the recent one", a.activityCounts.total)

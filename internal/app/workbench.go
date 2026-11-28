@@ -230,6 +230,15 @@ func (a *app) searchPlaceholder(c *ui.Context) string {
 	return placeholder
 }
 
+// captureConditionsBeyondTime reports whether the search field holds a chip
+// other than the activity window. Those chips need the field's room, and the
+// toolbar gives it to them before it keeps the sparkline.
+func (a *app) captureConditionsBeyondTime() bool {
+	return a.filter != "" && a.filter != "all" || a.chip != 0 ||
+		a.filterStatus != "" || a.filterHeader != "" || a.views.bodyFilter() != "" ||
+		a.filterTriage != (captureTriage{}) || a.filterAny
+}
+
 func (a *app) captureToolbar(c *ui.Context, t *ui.Theme, listWidth float32) {
 	// Leaving the search field applies what was typed, just as Enter does.
 	// Once the field is gone its text can still hold a filter that nothing
@@ -250,16 +259,33 @@ func (a *app) captureToolbar(c *ui.Context, t *ui.Theme, listWidth float32) {
 	// the conditions' chips when there are any; the protocol strip takes
 	// what is left and scrolls when that is less than all six labels.
 	reserve := float32(310)
-	if a.conditionsActive() {
+	if a.captureConditionsBeyondTime() {
 		reserve = 380
 	}
-	protocolWidth := min(302, max(120, rowWidth-136-16-reserve))
 	// Search, the smallest strip of protocols and the table's actions need
 	// about 460 points, and a field holding conditions needs the strip's
 	// room for them. A narrower column, as a split group's list gets, leaves
 	// the protocols to the More menu rather than cutting off the actions
 	// that belong to the table.
-	showChips := rowWidth >= 460 && (!a.conditionsActive() || rowWidth >= 900)
+	showChips := rowWidth >= 460 && (!a.captureConditionsBeyondTime() || rowWidth >= 900)
+	// The timeline is the last thing added to the row. When the toolbar is
+	// short it gives its words back, and then all of its room: the search field
+	// and the protocol filters keep theirs. A field holding conditions keeps
+	// the room for its chips instead.
+	showActivity := rowWidth >= 760 && !a.captureConditionsBeyondTime()
+	compactActivity := rowWidth < 1000
+	activityWidth := float32(0)
+	if showActivity {
+		activityWidth = uikit.WidthWide
+		if compactActivity {
+			activityWidth = uikit.WidthWide - uikit.HeightControl*3
+		}
+	}
+	protocolReserve := reserve
+	if showActivity {
+		protocolReserve += activityWidth
+	}
+	protocolWidth := min(302, max(120, rowWidth-136-16-protocolReserve))
 	a.captureChipsShown = showChips
 	// A filter bar is the pane header's height: 32, with the controls at 24.
 	ui.Row(c).Height(uikit.HeightTabs).Padding(0, t.Space(uikit.SpaceL)).AlignItems(ui.Center).
@@ -293,7 +319,7 @@ func (a *app) captureToolbar(c *ui.Context, t *ui.Theme, listWidth float32) {
 				cb := ui.ComboboxBase(c.Key("capture-search"+a.captureSearchKey), &a.query)
 				search := uikit.Tip(c, cb.Input.Bind(&a.search).Label(locales.SearchHostOrPath()).Placeholder(placeholder),
 					cmp.Or(a.queryProblem, a.searchProblem, locales.SearchHostAndPathIncluding())).
-					Height(uikit.HeightRow).Padding(0, t.Space(uikit.SpaceXS)).Grow(1).MinWidth(min(200, width/5)).FocusRing(false).Border(0, ui.Color{}).
+					Height(uikit.HeightRow).Padding(0, t.Space(uikit.SpaceXS)).Grow(1).MinWidth(min(120, width/6)).FocusRing(false).Border(0, ui.Color{}).
 					OnShortcut(0, ui.KeyEscape, func() { a.clearQuery(c) })
 				if a.queryProblem != "" || a.searchProblem != "" {
 					search.TextColor(t.Danger)
@@ -420,7 +446,12 @@ func (a *app) captureToolbar(c *ui.Context, t *ui.Theme, listWidth float32) {
 				})
 			}
 			// What the list does with itself sits with the list, as Proxyman's
-			// toolbar keeps it, rather than in the window's status bar.
+			// toolbar keeps it, rather than in the window's status bar. The
+			// timeline folds in here as the last thing that moved: a narrow
+			// list hides the sparkline before it crowds the actions.
+			if showActivity {
+				ui.Row(c.Key("activity-toolbar")).Width(activityWidth).Shrink(0).Children(func() { a.activityInline(c, compactActivity) })
+			}
 			a.followButton(c, t)
 			if uikit.IconButton(c, locales.Clear(), locales.ClearRecords(), clearIcon).Disabled(len(a.flows) == 0).Clicked() {
 				a.clearOpen = true

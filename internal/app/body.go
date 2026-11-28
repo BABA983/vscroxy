@@ -1134,13 +1134,13 @@ func (a *app) jsonBody(c *ui.Context, side int) {
 		return
 	}
 	if a.paneWidth(c) < 620 {
-		ui.Column(c).Grow(1).Children(func() {
+		ui.Column(c).Grow(1).MinHeight(0).Clip().Children(func() {
 			ui.Column(c).Grow(1).MinHeight(80).Children(func() { a.jsonTree(c, side, rows, theme, t) })
 			ui.Box(c).Height(200).FillWidth().Children(func() { a.jsonQueryPanel(c, side) })
 		})
 		return
 	}
-	ui.Row(c).Grow(1).Children(func() {
+	ui.Row(c).Grow(1).MinHeight(0).Clip().Children(func() {
 		ui.Column(c).Grow(1).MinWidth(0).Children(func() {
 			a.jsonTree(c, side, rows, theme, t)
 		})

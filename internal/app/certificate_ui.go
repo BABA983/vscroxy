@@ -232,10 +232,7 @@ func (a *app) certificateSettings(c *ui.Context, t *ui.Theme) {
 		})
 		uikit.SettingsCard(c, locales.ServerCertificates(), func() {
 			settingsCardBlock(c, "", func() ui.Element {
-				return uikit.Meta(c, locales.ServerCertificatesHint())
-			}, "")
-			settingsCardBlock(c, "", func() ui.Element {
-				return uikit.Meta(c, locales.ServerCertificateSanHint())
+				return uikit.Meta(c, locales.ServerCertificatesHint()+" "+locales.ServerCertificateSanHint())
 			}, "")
 			if len(e.serverRows) == 0 {
 				settingsCardBlock(c, "", func() ui.Element {
@@ -401,7 +398,7 @@ func (a *app) certificateFooter(c *ui.Context, t *ui.Theme) {
 		if e.dirty && uikit.SecondaryButton(c, locales.DiscardChanges()).Clicked() {
 			e.loaded, e.dirty, e.problem = false, false, ""
 		}
-		if uikit.PrimaryButton(c, locales.SaveCertificates()).Clicked() {
+		if uikit.PrimaryButton(c, locales.SaveCertificates()).Disabled(!e.dirty).Clicked() {
 			a.saveCertificates()
 		}
 	})

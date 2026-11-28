@@ -172,7 +172,10 @@ func TestGRPCDocumentImportReflectionCallsAndPersistence(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	click("gRPC editor: Schema")
+	click("gRPC editor")
+	if err := chooseMenu(tt, "Schema"); err != nil {
+		t.Fatal(err)
+	}
 	click("gRPC schema file")
 	tt.Type(path)
 	click("Import schema")
@@ -297,10 +300,10 @@ func TestGRPCImportFailureKeepsSchemaAndCloseDiscardsLateDiscovery(t *testing.T)
 	}
 }
 
-// In a narrow window a protocol editor's row keeps every tab whole: the ones
-// the pane has no room for move into More, and the view chosen there comes
-// back as the row's last chip, so the row always names what it shows.
-func TestGRPCEditorTabsOverflowIntoMore(t *testing.T) {
+// In a narrow window a protocol editor's whole row collapses into one select
+// naming the view on screen; the menu lists every tab, and the chosen one is
+// named by the select after it is chosen.
+func TestGRPCEditorTabsCollapseIntoOneMenu(t *testing.T) {
 	a := libraryApp(t)
 	a.requests = []savedRequest{{
 		Request: request.Request{ID: "catalog", Name: "Catalog fetch", Collection: "API", Protocol: "gRPC",
@@ -313,13 +316,13 @@ func TestGRPCEditorTabsOverflowIntoMore(t *testing.T) {
 	if _, ok := tt.Find("gRPC editor: Examples"); ok {
 		t.Fatalf("the row fits every tab in the narrow pane: %q", tt.Texts())
 	}
-	if err := tt.Click("gRPC editor: More"); err != nil {
+	if err := tt.Click("gRPC editor"); err != nil {
 		t.Fatal(err)
 	}
 	tt.Frame()
-	for _, label := range []string{"Checks", "Examples"} {
+	for _, label := range []string{"Message", "Metadata", "Auth", "Schema", "Checks", "Examples"} {
 		if !slices.Contains(tt.Menu(), label) {
-			t.Fatalf("More does not list %s: %q", label, tt.Menu())
+			t.Fatalf("the select does not list %s: %q", label, tt.Menu())
 		}
 	}
 	if err := chooseMenu(tt, "Examples"); err != nil {
@@ -327,9 +330,9 @@ func TestGRPCEditorTabsOverflowIntoMore(t *testing.T) {
 	}
 	tt.Frame()
 	if d.grpcState().tab != 5 {
-		t.Fatalf("choosing Examples from More left the editor on tab %d", d.grpcState().tab)
+		t.Fatalf("choosing Examples left the editor on tab %d", d.grpcState().tab)
 	}
-	if _, ok := tt.Find("gRPC editor: Examples"); !ok {
+	if _, ok := tt.Find("gRPC editor"); !ok {
 		t.Fatalf("the chosen view is not named in the row: %q", tt.Texts())
 	}
 }

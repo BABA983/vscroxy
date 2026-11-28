@@ -353,14 +353,21 @@ func (a *app) captureSettings(c *ui.Context, t *ui.Theme) {
 			}, locales.RestoreLastSessionHint())
 		})
 		uikit.SettingsCard(c, locales.Responses(), func() {
-			a.settingRow(c, "capture.noCaching", locales.Caching(), func() ui.Element {
-				on := a.srv != nil && a.srv.NoCaching()
-				toggle := uikit.SettingsSwitch(c, &on, locales.NoCaching()).Disabled(a.srv == nil)
-				if toggle.Changed() && a.srv != nil {
+			a.settingRow(c, "capture.noCaching", locales.DisableCaching(), func() ui.Element {
+				running := a.srv != nil && a.srv.Running()
+				on := running && a.srv.NoCaching()
+				toggle := uikit.SettingsSwitch(c, &on, locales.DisableCaching()).Disabled(!running)
+				if toggle.Changed() && running {
 					a.srv.SetNoCaching(on)
 				}
 				return toggle
-			}, locales.StripCachingHeadersBothWays())
+			}, func() string {
+				description := locales.StripCachingHeadersBothWays()
+				if a.srv == nil || !a.srv.Running() {
+					description += " " + locales.StartCaptureToChangeThis()
+				}
+				return description
+			}())
 		})
 		uikit.SettingsCard(c, locales.AllowList(), func() {
 			empty := len(splitHosts(a.allowText))+len(splitHosts(a.allowAppsText)) == 0

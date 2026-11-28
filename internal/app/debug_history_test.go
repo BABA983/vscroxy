@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/baba983/vscroxy/internal/capture"
+	"github.com/baba983/vscroxy/locales"
 	"github.com/egoist/mygo/ui"
 )
 
@@ -127,11 +128,14 @@ func TestDebugHistoryLinksExactSendsAndSurvivesRestartAndReusedIDs(t *testing.T)
 		t.Fatal("same-URL sources mixed their debugging histories")
 	}
 	click("Experiment #2")
-	if !tt.HasText("No wire evidence retained yet; no rule outcome can be inferred.") {
+	if tt.HasText(locales.RecordedWireExchange()) {
 		t.Fatal("failed preflight invented a wire exchange")
 	}
 	click("Experiment #1")
-	click("Open originating draft")
+	click("Run actions")
+	if err := chooseMenu(tt, locales.OpenOriginatingDraft()); err != nil {
+		t.Fatal(err)
+	}
 	click("Scripts")
 	if copyText("Pre-request script") != `throw new Error("intentional preflight failure")` {
 		t.Fatal("returning to the originating draft overwrote its unsent edits")

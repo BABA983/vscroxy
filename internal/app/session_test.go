@@ -15,6 +15,7 @@ import (
 
 	"github.com/baba983/vscroxy/internal/capture"
 	"github.com/baba983/vscroxy/internal/store"
+	"github.com/baba983/vscroxy/locales"
 	"github.com/egoist/mygo/ui"
 )
 
@@ -438,15 +439,19 @@ func TestSessionsAnnotateCompareAndReopenWithoutChangingLiveTraffic(t *testing.T
 	if err := chooseMenu(tt, "Pin"); err != nil {
 		t.Fatal(err)
 	}
-	click("Session exchange note")
+	note, ok := tt.AccessByRole(ui.RoleTextField, locales.SessionExchangeNote())
+	if !ok {
+		t.Fatal("no exchange note field")
+	}
+	tt.ClickAt(note.Bounds.X+note.Bounds.W/2, note.Bounds.Y+note.Bounds.H/2)
 	tt.Type("Observed once")
 	click("Session color")
 	if err := chooseMenu(tt, "Purple"); err != nil {
 		t.Fatal(err)
 	}
-	click("Use as left")
+	click("Set as comparison base")
 	click("Session: After")
-	click("Compare with left")
+	click("Compare with base")
 	for label, want := range map[string]string{"Old text": "before", "New text": "after"} {
 		click(label)
 		tt.Key(ui.Cmd, ui.KeyA)
@@ -492,7 +497,7 @@ func TestSessionsAnnotateCompareAndReopenWithoutChangingLiveTraffic(t *testing.T
 	}
 	file, err := readSessionFile(before.path)
 	if err != nil || !file.Flows[0].Pinned || file.Flows[0].Note != "Observed once" || file.Flows[0].Color != "Purple" {
-		t.Fatal("annotations did not survive a restart", err)
+		t.Fatalf("annotations did not survive a restart: %+v, %v", file.Flows[0], err)
 	}
 	// Opening a session after a restart loads its payloads in the background.
 	b := workspaceApp()

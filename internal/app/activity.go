@@ -28,7 +28,7 @@ func (r activityRange) active() bool { return r.to.After(r.from) }
 func (r activityRange) bounds() (time.Time, time.Time) { return r.from, r.to }
 
 func (r activityRange) label() string {
-	return r.from.Format("15:04:05") + "–" + r.to.Format("15:04:05")
+	return r.from.Local().Format("15:04:05") + "–" + r.to.Local().Format("15:04:05")
 }
 
 // band is the window as buckets of the axis starting at start, for the strip
@@ -125,6 +125,44 @@ func (a *app) countActivity(start, end time.Time, band uikit.ActivityRange) (buc
 	return buckets, total, selected
 }
 
+// activityInline folds the strip into the capture toolbar. It draws the same
+// counts and reads the same brush as the strip, in the toolbar's row, and
+// takes no room when there is neither traffic nor a chosen range.
+func (a *app) activityInline(c *ui.Context, compact bool) bool {
+	end := a.activityEnd(time.Now())
+	start, used := a.activityAxis(end)
+	band := a.activity.band(start)
+	cache := &a.activityCounts
+	if !cache.valid || !cache.end.Equal(end) || cache.selection != band {
+		*cache = activityCache{valid: true, end: end, start: start, used: used, selection: band}
+		cache.buckets, cache.total, cache.selected = a.countActivity(start, end, band)
+	}
+	buckets, total := cache.buckets, cache.total
+	if total == 0 && !a.activity.active() {
+		return false
+	}
+	key := 0
+	if view := a.views.activeView(); view != nil {
+		key = view.id
+	}
+	selection := band
+	uikit.ActivityInline(c.Key(key), buckets[:used], &selection, end.Local().Format("15:04:05"), compact, func() {
+		if selection.To > selection.From {
+			a.activity = activityRange{
+				end:    end,
+				from:   start.Add(time.Duration(selection.From) * activityStep),
+				to:     start.Add(time.Duration(selection.To) * activityStep),
+				frozen: true,
+			}
+		} else {
+			a.activity = activityRange{}
+		}
+		a.views.capture(a)
+		a.applyFilter()
+	}).Disabled(total == 0 && !a.activity.active())
+	return true
+}
+
 func (a *app) drawActivity(c *ui.Context, end, start time.Time, used int, band uikit.ActivityRange, buckets [activityBuckets]uikit.ActivityBucket, total, selected int) {
 	key := 0
 	if view := a.views.activeView(); view != nil {
@@ -134,7 +172,7 @@ func (a *app) drawActivity(c *ui.Context, end, start time.Time, used int, band u
 	// sidebar's, and a chosen range is a chip in the search field. The gesture
 	// works on this axis' buckets; the window it leaves is absolute time.
 	selection := band
-	uikit.ActivityStrip(c.Key(key), buckets[:used], &selection, end.Format("15:04:05"), func() {
+	uikit.ActivityStrip(c.Key(key), buckets[:used], &selection, end.Local().Format("15:04:05"), func() {
 		if selection.To > selection.From {
 			a.activity = activityRange{
 				end:    end,

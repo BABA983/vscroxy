@@ -497,8 +497,11 @@ func TestMQTTIncomingPayloadPreview(t *testing.T) {
 		t.Fatalf("event = %+v", s.events)
 	}
 	text := mqttEventText(s.events[0], 0)
-	if !strings.Contains(text, "Retained 65536 of 1048576 bytes") {
-		t.Fatalf("preview = %q", text[:min(len(text), 100)])
+	if text != strings.Repeat("a", mqttRetainedPayload) {
+		t.Fatalf("preview carries a note: %q", text[:min(len(text), 100)])
+	}
+	if note := mqttEventNote(s.events[0], 0); !strings.Contains(note, "Retained 65536 of 1048576 bytes") {
+		t.Fatalf("note = %q", note)
 	}
 	if !strings.HasPrefix(mqttEventText(s.events[0], 2), "00000000") {
 		t.Fatal("hex view is not a hex dump")

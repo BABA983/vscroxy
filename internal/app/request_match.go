@@ -12,6 +12,7 @@ import (
 	"github.com/baba983/vscroxy/internal/uikit"
 	"github.com/baba983/vscroxy/locales"
 	"github.com/egoist/mygo/ui"
+	"github.com/oneo-me/onevra/source/icons/lucide"
 )
 
 // requestMatchState belongs to the capture header, not to its editable draft.
@@ -138,10 +139,10 @@ func matchPath(template, actual string) bool {
 	return true
 }
 
-// capturedRequestMatch makes the saved request a capture matched the header's
-// title and returns whether it did. The capture's source travels in the title's
-// card, leaving the link the row's room.
-func (a *app) capturedRequestMatch(c *ui.Context, t *ui.Theme, f flow, source string) bool {
+// capturedRequestLink draws the saved request a capture matched as a link of
+// its own under the source. The capture's title stays the capture: a saved
+// request answers what this traffic was, not where it came from.
+func (a *app) capturedRequestLink(c *ui.Context, t *ui.Theme, f flow, source string) bool {
 	if a.matchUI.forID != f.id {
 		a.matchUI = requestMatchState{forID: f.id}
 	}
@@ -150,62 +151,73 @@ func (a *app) capturedRequestMatch(c *ui.Context, t *ui.Theme, f flow, source st
 		a.matchUI.open = false
 		return false
 	}
-	label := locales.MatchesPrefix(matches[0].Name)
+	label := locales.SavedRequest(matches[0].Name)
 	if len(matches) > 1 {
-		label = locales.MatchesCount(len(matches))
+		label = locales.SavedRequestMatches(len(matches))
 	}
 	card := uikit.HoverCard{Title: label, Meta: source, Rows: []uikit.HoverCardRow{{Key: "URL", Value: f.url}}}
-	if m := matches[0]; m.URL != "" {
-		card.Rows = append(card.Rows,
-			uikit.HoverCardRow{Key: locales.Request(), Value: cmp.Or(m.Method, "GET") + " " + m.URL},
-			uikit.HoverCardRow{Key: locales.FolderName(), Value: cmp.Or(m.Collection, locales.Unfiled())},
-		)
-	}
-	// Bare: a text link that runs an action inside a tip, not a button, so the kit's LinkButton does not fit.
-	anchor := uikit.CardTip(c, ui.Link(c.Key("captured-request-match"), label, "").
-		Bind(&a.matchUI.anchor).SingleLine().MinWidth(0), card)
-	anchor.OnClick(func() {
-		a.matchUI.open = !a.matchUI.open
-		a.matchUI.gap = t.Space(uikit.SpaceXS)
-		// If MyGo must flip below the header, leave the existing URL/Send
-		// row exposed. Read committed geometry in the action, not an element
-		// from the previous build. The same gap is harmless above the header.
-		if d := a.requestDocument; d != nil {
-			bar := d.urlInput.Bounds(c)
-			link := a.matchUI.anchor.Bounds(c)
-			if bar.H > 0 && link.H > 0 {
-				a.matchUI.gap = max(a.matchUI.gap, bar.Y+bar.H-link.Y-link.H+t.Space(uikit.SpaceL))
-			}
+	for _, m := range matches[:min(len(matches), 3)] {
+		if m.URL != "" {
+			card.Rows = append(card.Rows, uikit.HoverCardRow{Key: m.Name, Value: cmp.Or(m.Method, "GET") + " " + m.URL})
 		}
+	}
+	var link ui.Element
+	uikit.MenuFace(c, func() {
+		link = uikit.LinkButton(c, label, lucide.ArrowUpRight())
 	})
-	ui.PopoverBase(c, anchor, &a.matchUI.open, func(panel ui.Element) {
-		// Above, left-aligned: the URL and Send controls below remain visible.
-		// MyGo flips only when there is insufficient room above the anchor.
-		width, height := c.Size()
-		uikit.PopoverPanel(c, panel).AttachTo(anchor, ui.AnchorTopLeft, ui.AnchorBottomLeft).
-			Margin(0, 0, a.matchUI.gap, 0).Padding(t.Space(uikit.SpaceL)).Width(min(400, width-32)).MaxHeight(height - 32).Gap(t.Space(uikit.SpaceM))
-		uikit.Meta(c, locales.MatchesMethodFullPathSegments())
-		ui.Scroll(c).MaxHeight(min(280, height-120)).MinHeight(0).Children(func() {
-			ui.Column(c).Gap(t.Space(uikit.SpaceL)).Children(func() {
-				for _, r := range matches {
-					ui.Column(c.Key(r.key())).Gap(t.Space(uikit.SpaceXS)).Children(func() {
-						uikit.Body(c, r.Name)
-						uikit.Tip(c, uikit.Meta(c, locales.CollectionPath(cmp.Or(r.Collection, locales.Unfiled()))).SingleLine(), r.Collection)
-						uikit.Tip(c, uikit.Mono(c, cmp.Or(r.Method, "GET")+" "+r.URL).SingleLine(), r.URL)
-						ui.Row(c).Gap(t.Space(uikit.SpaceM)).Wrap().Children(func() {
-							uikit.SecondaryButton(c, locales.OpenRequest()).Label(locales.OpenRequestNamed(r.Name)).OnClick(func() {
-								a.matchUI.open = false
-								a.openSaved(r.key())
-							})
-							uikit.SecondaryButton(c, locales.SaveResponseAsExample()).Label(locales.SaveResponseAsExampleNamed(r.Name)).
-								Disabled(f.status == 0 || f.resError != "").OnClick(func() {
-								if a.saveCapturedExample(f, r.key()) {
+	link.Label(label).SingleLine().Shrink(0)
+	ui.Row(c).Height(uikit.HeightControlSmall).FillWidth().Justify(ui.Start).Padding(0, t.Space(uikit.SpaceL)).Children(func() {
+		anchor := uikit.CardTip(c, link, card)
+		anchor.Bind(&a.matchUI.anchor)
+		if len(matches) == 1 {
+			if anchor.Clicked() {
+				a.openSaved(matches[0].key())
+			}
+			return
+		}
+		anchor.OnClick(func() {
+			a.matchUI.open = !a.matchUI.open
+			a.matchUI.gap = t.Space(uikit.SpaceXS)
+			// If MyGo must flip below the header, leave the existing URL/Send
+			// row exposed. Read committed geometry in the action, not an element
+			// from the previous build. The same gap is harmless above the header.
+			if d := a.requestDocument; d != nil {
+				bar := d.urlInput.Bounds(c)
+				link := a.matchUI.anchor.Bounds(c)
+				if bar.H > 0 && link.H > 0 {
+					a.matchUI.gap = max(a.matchUI.gap, bar.Y+bar.H-link.Y-link.H+t.Space(uikit.SpaceL))
+				}
+			}
+		})
+		ui.PopoverBase(c, anchor, &a.matchUI.open, func(panel ui.Element) {
+			// Above, left-aligned: the URL and Send controls below remain visible.
+			// MyGo flips only when there is insufficient room above the anchor.
+			width, height := c.Size()
+			uikit.PopoverPanel(c, panel).AttachTo(anchor, ui.AnchorTopLeft, ui.AnchorBottomLeft).
+				Margin(0, 0, a.matchUI.gap, 0).Padding(t.Space(uikit.SpaceL)).Width(min(400, width-32)).MaxHeight(height - 32).Gap(t.Space(uikit.SpaceM))
+			uikit.Meta(c, locales.MatchesMethodFullPathSegments())
+			ui.Scroll(c).MaxHeight(min(280, height-120)).MinHeight(0).Children(func() {
+				ui.Column(c).Gap(t.Space(uikit.SpaceL)).Children(func() {
+					for _, r := range matches {
+						ui.Column(c.Key(r.key())).Gap(t.Space(uikit.SpaceXS)).Children(func() {
+							uikit.Body(c, r.Name)
+							uikit.Tip(c, uikit.Meta(c, locales.CollectionPath(cmp.Or(r.Collection, locales.Unfiled()))).SingleLine(), r.Collection)
+							uikit.Tip(c, uikit.Mono(c, cmp.Or(r.Method, "GET")+" "+r.URL).SingleLine(), r.URL)
+							ui.Row(c).Gap(t.Space(uikit.SpaceM)).Wrap().Children(func() {
+								uikit.SecondaryButton(c, locales.OpenRequest()).Label(locales.OpenRequestNamed(r.Name)).OnClick(func() {
 									a.matchUI.open = false
-								}
+									a.openSaved(r.key())
+								})
+								uikit.SecondaryButton(c, locales.SaveResponseAsExample()).Label(locales.SaveResponseAsExampleNamed(r.Name)).
+									Disabled(f.status == 0 || f.resError != "").OnClick(func() {
+									if a.saveCapturedExample(f, r.key()) {
+										a.matchUI.open = false
+									}
+								})
 							})
 						})
-					})
-				}
+					}
+				})
 			})
 		})
 	})

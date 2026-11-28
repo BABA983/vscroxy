@@ -242,13 +242,16 @@ func overflowTabs(c *ui.Context, o DocumentTabsOptions) {
 		tip = o.OverflowLabel + " (" + strconv.Itoa(len(o.Tabs)) + ")"
 	}
 	button := ui.ButtonBase(c).Label(tip)
-	button.Size(HeightControlSmall, HeightControlSmall).MarginY((HeightTabs - HeightControlSmall) / 2).
-		Padding(0).Radius(RadiusControl).Shrink(0).AlignItems(ui.Center).Justify(ui.Center)
+	button.Height(HeightControlSmall).MinWidth(HeightControlSmall).MarginY((HeightTabs-HeightControlSmall)/2).
+		Padding(0, t.Space(SpaceXS)).Gap(t.Space(SpaceHair)).Radius(RadiusControl).Shrink(0).AlignItems(ui.Center).Justify(ui.Center)
 	if button.Hovered() {
 		button.Background(t.Border)
 	}
 	button.Children(func() {
 		ui.Icon(c, chevronIcon).Size(IconLarge, IconLarge).TextColor(t.TextMuted)
+		// The count says how many tabs the strip holds, as Postman's list
+		// button does; the tip still names the action.
+		ui.Text(c, strconv.Itoa(len(o.Tabs))).FontSize(Scaled(TextMeta)).FontFeatures("tnum").TextColor(t.TextMuted).SingleLine()
 	})
 	Tip(c, button, tip)
 	o.OnOverflow(button)

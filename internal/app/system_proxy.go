@@ -523,16 +523,23 @@ func (a *app) systemProxySettings(c *ui.Context, t *ui.Theme) {
 				left := ui.Column(c).Grow(1).MinWidth(0).Gap(t.Space(uikit.SpaceXS))
 				left.Children(func() {
 					uikit.Body(c, locales.UseSystemProxy())
+					if !running {
+						// Stopped, one sentence says why the switch cannot be
+						// used: the status and the check would only repeat it.
+						uikit.Small(c, locales.StartCaptureToChangeThis()).TextColor(t.TextMuted)
+						return
+					}
 					ui.Row(c).Gap(t.Space(uikit.SpaceM)).Wrap().AlignItems(ui.Center).Children(func() {
 						uikit.Small(c, status).TextColor(statusColor)
 						if busy {
 							uikit.Spinner(c, locales.SystemProxy())
 						}
 						// The status keeps the one spinner while a check
-						// runs; a busy button would turn a second one beside
-						// an empty label.
-						if uikit.SecondaryButton(c, locales.CheckAgain()).Disabled(busy).Clicked() {
-							a.checkSystemProxy(true)
+						// runs; Check again waits until it answers.
+						if !busy {
+							if uikit.SecondaryButton(c, locales.CheckAgain()).Clicked() {
+								a.checkSystemProxy(true)
+							}
 						}
 					})
 					detailLine := uikit.Small(c, systemProxyHint(detail, running)).TextColor(t.TextMuted)

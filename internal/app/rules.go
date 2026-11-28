@@ -913,7 +913,7 @@ func (a *app) ruleDetail(c *ui.Context, t *ui.Theme) {
 						}
 					})
 				})
-				uikit.FormRow(c, locales.Delay(), locales.DelayMapLocalHelp(), "", func() {
+				uikit.FormRow(c, locales.DelayMs(), locales.DelayMapLocalHelp(), "", func() {
 					uikit.Input(c, &e.delay).Label(locales.DelayMs()).Placeholder("0").Font(uikit.FontMono).Width(uikit.WidthFieldWide)
 				})
 				if !e.bodyDir {

@@ -269,6 +269,24 @@ func mqttMessageLabel(messages []request.MQTTMessage, i int) string {
 	return locales.IterationName(i+1, cmp.Or(messages[i].Name, messages[i].Topic, "Untitled message"))
 }
 
+// mqttQoSLabel names a QoS level in the select that chooses one, as Postman
+// spells it out rather than leaving a bare digit.
+func mqttQoSLabel(value string) string {
+	return locales.QosLevel(value)
+}
+
+// mqttRetainLabel says what a subscription does with retained messages.
+func mqttRetainLabel(value string) string {
+	switch value {
+	case "1":
+		return locales.RetainSendIfNew()
+	case "2":
+		return locales.RetainDoNotSend()
+	default:
+		return locales.RetainSendAlways()
+	}
+}
+
 // mqttEditor is the document's own tabs: connection, subscriptions, publish
 // drafts and the last will.
 func (a *app) mqttEditor(c *ui.Context, t *ui.Theme, d *requestDocument) {
@@ -430,7 +448,7 @@ func (a *app) mqttSubscriptionsTab(c *ui.Context, t *ui.Theme, d *requestDocumen
 					in := a.variableInput(c, fmt.Sprintf("mqtt-topic-%d", i), &topic.Name, locales.TopicFilter(), d.composeCollection).
 						Placeholder(locales.MqttTopicExample()).Grow(1).MinWidth(0)
 					uikit.Tip(c, in, locales.TopicFiltersAcceptForOne())
-					if uikit.Select(c, &row.qos, []string{"0", "1", "2"}).Label(locales.TopicQos()).Width(64).Changed() {
+					if uikit.SelectLabels(c, &row.qos, []string{"0", "1", "2"}, mqttQoSLabel).Label(locales.TopicQos()).Width(84).Changed() {
 						topic.QoS = mqttQoS(row.qos)
 					}
 					if i < len(u.topicSubscribe) {
@@ -447,7 +465,7 @@ func (a *app) mqttSubscriptionsTab(c *ui.Context, t *ui.Theme, d *requestDocumen
 					uikit.Checkbox(c, &topic.NoLocal, locales.NoLocal())
 					uikit.Checkbox(c, &topic.RetainAsPublished, locales.RetainAsPublished())
 					if c1.Version == request.MQTT5 {
-						if uikit.Select(c, &row.retainHandling, []string{"0", "1", "2"}).Label(locales.RetainHandling()).Width(64).Changed() {
+						if uikit.SelectLabels(c, &row.retainHandling, []string{"0", "1", "2"}, mqttRetainLabel).Label(locales.RetainHandling()).Width(180).Changed() {
 							topic.RetainHandling = mqttQoS(row.retainHandling)
 						}
 					}
@@ -458,6 +476,7 @@ func (a *app) mqttSubscriptionsTab(c *ui.Context, t *ui.Theme, d *requestDocumen
 						locales.SubscriptionIdentifier(), "", func() { topic.SubscriptionIdentifier = int(row.subscriptionID) })
 				})
 				if c1.Version == request.MQTT5 {
+					uikit.Meta(c, locales.UserProperties()).Padding(0, t.Space(uikit.SpaceM)).SingleLine()
 					mqttPropertyEditor(c, t, &topic.UserProperties)
 				}
 			})
@@ -495,7 +514,7 @@ func (a *app) mqttPublishTab(c *ui.Context, t *ui.Theme, d *requestDocument, u *
 			u.deleteMessage(c1)
 		}
 		ui.Spacer(c)
-		a.actionButton(c, "request.mqtt-publish", locales.Publish())
+		a.primaryActionButton(c, "request.mqtt-publish", locales.Publish())
 	})
 	ui.Scroll(c).Grow(1).MinHeight(0).Gap(t.Space(uikit.SpaceXL)).Padding(0, t.Space(uikit.SpaceXS)).Children(func() {
 		uikit.SettingsGroup(c, locales.Message(), func() {
@@ -511,7 +530,7 @@ func (a *app) mqttPublishTab(c *ui.Context, t *ui.Theme, d *requestDocument, u *
 						if uikit.SelectLabels(c, &u.publish.message.Type, []string{"text", "json", "hex", "base64"}, optionLabel).Label(locales.PayloadEncoding()).Width(uikit.WidthNarrow).Changed() {
 							u.payloadEditor, u.payloadType = nil, ""
 						}
-						uikit.Select(c, &u.publish.qos, []string{"0", "1", "2"}).Label(locales.PublishQos()).Width(64)
+						uikit.SelectLabels(c, &u.publish.qos, []string{"0", "1", "2"}, mqttQoSLabel).Label(locales.PublishQos()).Width(90)
 						uikit.Checkbox(c, &u.publish.message.Retain, locales.RetainMessage())
 					})
 					language := "text"
@@ -663,12 +682,7 @@ func (a *app) mqttResponse(c *ui.Context, t *ui.Theme, d *requestDocument) {
 	u := d.mqttState()
 	s := u.session.snapshot()
 	ui.Column(c).Fill().Children(func() {
-		ui.Row(c).Height(uikit.HeightTabs).Padding(0, t.Space(uikit.SpaceL)).Gap(t.Space(uikit.SpaceM)).AlignItems(ui.Center).Children(func() {
-			uikit.Body(c, locales.MqttMessages()).Grow(1)
-			if u.session != nil {
-				uikit.Meta(c, stateLabel(s.state)).SingleLine()
-			}
-		})
+		uikit.Body(c, locales.MqttMessages()).Height(uikit.HeightTabs).Padding(0, t.Space(uikit.SpaceL)).SingleLine()
 		if u.session == nil {
 			uikit.EmptyState(c, locales.NoMqttConnectionYet(), locales.ConnectToPublishAndSubscribe(), nil)
 			return
@@ -729,6 +743,11 @@ func (a *app) mqttResponse(c *ui.Context, t *ui.Theme, d *requestDocument) {
 				if e.properties != "" {
 					uikit.DataMeta(c, e.properties).TextColor(t.TextMuted).MaxHeight(90).Padding(0, t.Space(uikit.SpaceM))
 				}
+				if note := mqttEventNote(e, u.payloadView); note != "" {
+					// The retained cap and a non-UTF-8 fallback describe the
+					// payload above it; the editor and Copy keep the bytes.
+					uikit.Meta(c, note).Padding(0, t.Space(uikit.SpaceM)).SingleLine()
+				}
 				requestCodeEditor(c, u.reader)
 			})
 		}).Grow(1)
@@ -773,30 +792,37 @@ func mqttEventText(e mqttEvent, view int) string {
 	}
 	payload := e.payload
 	text := string(payload)
-	valid := utf8.Valid(payload)
 	switch view {
 	case 1:
 		if formatted, ok := indentJSON(text); ok {
-			if len(payload) < e.size {
-				formatted += locales.RetainedOfBytes(len(payload), e.size)
-			}
 			return formatted
 		}
 		return text
 	case 2:
-		if len(payload) < e.size {
-			return hex.Dump(payload) + locales.RetainedOfBytes(len(payload), e.size)
-		}
 		return hex.Dump(payload)
 	default:
-		if !valid {
-			return "Not UTF-8; shown as hex\n" + hex.Dump(payload)
-		}
-		if len(payload) < e.size {
-			text += locales.RetainedOfBytes(len(payload), e.size)
+		if !utf8.Valid(payload) {
+			return hex.Dump(payload)
 		}
 		return text
 	}
+}
+
+// mqttEventNote is what the payload view cannot carry: a body cut by the
+// retained cap, or bytes shown as hex because they are not UTF-8. It belongs
+// above the editor, not in the text Copy takes.
+func mqttEventNote(e mqttEvent, view int) string {
+	if e.direction == "System" {
+		return ""
+	}
+	var notes []string
+	if view != 2 && !utf8.Valid(e.payload) {
+		notes = append(notes, locales.NotUtf8ShownAsHex())
+	}
+	if len(e.payload) < e.size {
+		notes = append(notes, strings.TrimSpace(locales.RetainedOfBytes(len(e.payload), e.size)))
+	}
+	return strings.Join(notes, " · ")
 }
 
 func (a *app) drainMQTT() {

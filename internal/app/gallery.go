@@ -185,6 +185,13 @@ func (g *Gallery) setup(screen string) bool {
 		a.applyFilter()
 		a.inspect.ready = true
 		a.inspect.tab[1] = resViewBody
+	case "capture-failed-status":
+		a.flows[0].status, a.flows[0].millis, a.flows[0].bytes = 500, 1242, 1843
+		a.flows[0].resBody = `{"error":"Internal Server Error","request_id":"req_73","retryable":true}`
+		a.recount()
+		a.applyFilter()
+		a.inspect.ready = true
+		a.inspect.tab[1] = resViewBody
 	case "capture-tunnel":
 		a.flows[0].kind, a.flows[0].method, a.flows[0].path, a.flows[0].url = "connect", "CONNECT", "", "api.example.com:443"
 		a.flows[0].status, a.flows[0].bytes, a.flows[0].millis = 0, 0, 0
@@ -195,6 +202,12 @@ func (g *Gallery) setup(screen string) bool {
 		galleryActivity(a)
 	case "editor-http-empty":
 		a.addDocument(savedRequest{Request: request.Request{Name: "Untitled request", Method: "GET", URL: "https://api.example.com/v1/orders"}}, "")
+	case "editor-http-narrow":
+		a.addDocument(savedRequest{Request: request.Request{Name: "Create project", Collection: "Workspace/API", Method: "POST",
+			URL: "https://api.example.com/v1/projects", Headers: "Content-Type: application/json", Body: `{"name":"Demo project"}`}}, "")
+		d := a.requestDocument
+		d.composeTab = composeTabBody
+		d.bodyMode = "Raw"
 	case "editor-http-response":
 		a.addDocument(savedRequest{Request: request.Request{
 			Name: "Create project", Collection: "Workspace/API", Method: "POST", URL: "https://api.example.com/v1/projects",
@@ -211,6 +224,16 @@ func (g *Gallery) setup(screen string) bool {
 		a.inspect.tab[1] = resViewBody
 	case "editor-mqtt":
 		galleryMQTT(a)
+	case "editor-mqtt-connected":
+		galleryMQTT(a)
+		a.requestDocument.mqttUI.tab = 2
+	case "editor-mqtt-payload":
+		galleryMQTT(a)
+		u := a.requestDocument.mqttUI
+		u.tab = 1
+		u.selected = 2
+		u.list.Selected = &u.selected
+		u.session.events[2].size = 101
 	case "editor-grpc":
 		galleryGRPC(a)
 	case "editor-websocket":
@@ -370,7 +393,7 @@ func galleryMQTT(a *app) {
 	}}, "")
 	d := a.requestDocument
 	d.mqttState().session = &mqttSession{
-		state: "Connected", clientID: "vscroxy-demo", seq: 5,
+		state: "Connected", conn: &request.MQTTClient{}, clientID: "vscroxy-demo", seq: 5,
 		subscriptions: map[string]request.MQTTSubscription{
 			"sensors/+/temperature": {Topic: "sensors/+/temperature", QoS: 1},
 			"commands/#":            {Topic: "commands/#", QoS: 0},
@@ -967,7 +990,7 @@ func gallerySocketIO(a *app) {
 	u.session = &socketIOSession{state: "Connected", conn: new(request.SocketIOConn), cancel: func() {}, owed: map[uint64]bool{7: true}, seq: 3, events: []socketIOEvent{
 		{seq: 1, at: galleryTime, direction: "System", name: "Connected", text: "Namespace /admin · Socket ID local-fixture\nEngine.IO 4 · WebSocket only · No reconnect or replay", size: 102},
 		{seq: 2, at: galleryTime.Add(time.Second), direction: "In", name: "question · #7", text: "[\n  \"answer me\"\n]", size: 17},
-		{seq: 3, at: galleryTime.Add(2 * time.Second), direction: "In", name: "bytes-back", text: "[\n  {\n    \"nested\": [{\"_placeholder\": true, \"num\": 0}]\n  }\n]\n\nAttachment 0 · 5 B · base64\n/wBJwyg=", size: 105},
+		{seq: 3, at: galleryTime.Add(2 * time.Second), direction: "In", name: "bytes-back", text: "[\n  {\n    \"nested\": [{\"_placeholder\": true, \"num\": 0}]\n  }\n]", note: "Attachment 0 · 5 B · base64 /wBJwyg=", size: 62},
 	}}
 	a.composeWaiting, a.sendCancel = true, func() {}
 	u.selected = 2
