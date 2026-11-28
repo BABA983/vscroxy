@@ -388,7 +388,7 @@ func TestTitleBarKeepsGlobalControlsBehindOneGear(t *testing.T) {
 		t.Fatal("the title bar repeats the vscroxy brand")
 	}
 	// Live state is the footer's, not a second thing in the title bar.
-	status, ok := tt.Find(locales.Stopped())
+	status, ok := tt.Find(locales.ProxyStopped())
 	if !ok || status.Y < 700 {
 		t.Fatalf("the proxy state is not in the footer: %v (found %t)", status, ok)
 	}
@@ -1137,7 +1137,7 @@ func TestCaptureUIUsesOnlyTheRunningListener(t *testing.T) {
 	a.systemProxy.read = fake.read
 	a.srv, a.flows, a.visible = srv, nil, nil
 	tt := ui.NewTester(a.view, 1240, 800)
-	if !tt.HasText("Stopped") || tt.HasText(srv.Addr()) {
+	if !tt.HasText(locales.ProxyStopped()) || tt.HasText(srv.Addr()) {
 		t.Fatal("an unstarted server must not appear live")
 	}
 	if tt.HasText(locales.PauseCapture()) || tt.HasText(locales.ResumeCapture()) {
@@ -1282,16 +1282,17 @@ func TestSettingsSwitchesApplyAtOnce(t *testing.T) {
 		tt.Frame()
 	}
 	click("Settings category: Capture")
-	sw, ok := tt.Find("No Caching")
+	sw, ok := tt.AccessByRole(ui.RoleSwitch, "Disable caching")
 	if !ok {
-		t.Fatal("no No Caching switch")
+		t.Fatal("no Disable caching switch")
 	}
-	click("No Caching")
+	tt.ClickAt(sw.Bounds.X+sw.Bounds.W/2, sw.Bounds.Y+sw.Bounds.H/2)
+	tt.Frame()
 	if !a.srv.NoCaching() {
-		t.Fatal("No Caching did not turn on")
+		t.Fatal("Disable caching did not turn on")
 	}
 	// The toolbar now shows a "No Caching" chip too; click the switch where it was.
-	tt.ClickAt(sw.X+sw.W/2, sw.Y+sw.H/2)
+	tt.ClickAt(sw.Bounds.X+sw.Bounds.W/2, sw.Bounds.Y+sw.Bounds.H/2)
 	tt.Frame()
 	if a.srv.NoCaching() {
 		t.Fatal("No Caching did not turn off")
@@ -1758,6 +1759,23 @@ func TestRequestBodyEditorKeepsTheDraftInSync(t *testing.T) {
 	if err := tt.Click("Request body"); err != nil {
 		t.Fatal(err)
 	}
+	// The body choices are radios while the whole tools row fits, and one
+	// select otherwise. Both switch the mode.
+	setMode := func(label string) {
+		t.Helper()
+		if _, ok := tt.AccessByRole(ui.RoleRadio, label); ok {
+			if err := tt.Click(label); err != nil {
+				t.Fatal(err)
+			}
+			return
+		}
+		if err := tt.Click(locales.RequestBodyType()); err != nil {
+			t.Fatal(err)
+		}
+		if err := tt.Click(label); err != nil {
+			t.Fatal(err)
+		}
+	}
 	tt.Key(ui.Cmd, ui.KeyA)
 	tt.Type(`{"quantity": 2}`)
 	if d.composeBody != `{"quantity": 2}` {
@@ -1770,27 +1788,23 @@ func TestRequestBodyEditorKeepsTheDraftInSync(t *testing.T) {
 	if d.composeBody != `{"quantity": 0}` || d.bodyEditor.Buffer.String() != `{"quantity": 0}` {
 		t.Fatalf("an external body change was lost: %q / %q", d.composeBody, d.bodyEditor.Buffer.String())
 	}
-	for _, label := range []string{"Binary", "Binary body file"} {
-		if err := tt.Click(label); err != nil {
-			t.Fatal(err)
-		}
+	setMode("Binary")
+	if err := tt.Click("Binary body file"); err != nil {
+		t.Fatal(err)
 	}
 	tt.Type("{{upload_path}}")
 	if d.value().BodyFile != "{{upload_path}}" || d.value().BodyMode != "Binary" || !tt.HasText("Choose file…") {
 		t.Fatal("the binary file editor did not update the draft")
 	}
 	for _, mode := range []string{"Raw", "Binary"} {
-		if err := tt.Click(mode); err != nil {
-			t.Fatal(err)
-		}
+		setMode(mode)
 	}
 	if d.composeBody != `{"quantity": 0}` || d.bodyFile != "{{upload_path}}" {
 		t.Fatal("switching body types lost the raw body or binary file path")
 	}
-	for _, label := range []string{"GraphQL", "GraphQL query"} {
-		if err := tt.Click(label); err != nil {
-			t.Fatal(err)
-		}
+	setMode("GraphQL")
+	if err := tt.Click("GraphQL query"); err != nil {
+		t.Fatal(err)
 	}
 	tt.Type(`query Search($q: String!) { search(q: $q) { id } }`)
 	if err := tt.Click("Variables"); err != nil {
@@ -1807,7 +1821,9 @@ func TestRequestBodyEditorKeepsTheDraftInSync(t *testing.T) {
 	if d.value().GraphQL.Query != `query Search($q: String!) { search(q: $q) { id } }` || d.value().GraphQL.Variables != wantVariables || d.composeBody != `{"quantity": 0}` {
 		t.Fatalf("GraphQL editor changed another body or lost edits: %+v", d.value())
 	}
-	for _, label := range []string{"Raw", "GraphQL", "Query", "GraphQL query"} {
+	setMode("Raw")
+	setMode("GraphQL")
+	for _, label := range []string{"Query", "GraphQL query"} {
 		if err := tt.Click(label); err != nil {
 			t.Fatal(err)
 		}
@@ -1902,9 +1918,13 @@ func TestBodyTextFindKeepsContextAndCannotEditCapture(t *testing.T) {
 	a.flows[0].resBody = body
 	a.flows[0].respHeader.Set("Content-Type", "text/plain")
 	tt := ui.NewTester(a.view, 960, 700)
-	if err := tt.Click("Body text"); err != nil {
-		t.Fatal(err)
+	bodyText, ok := tt.Find("Body text")
+	if !ok {
+		t.Fatal("no body text reader")
 	}
+	// The reader is taller than the text: click its first line so the find
+	// bar counts from the first match, not whichever line the center reaches.
+	tt.ClickAt(bodyText.X+bodyText.W/2, bodyText.Y+8)
 	tt.Key(ui.Cmd, ui.KeyF)
 	if !tt.Focused("Search body") {
 		t.Fatal("Find in the body reader searched traffic instead")
@@ -1950,6 +1970,12 @@ func TestBodyWarningsStayOutsideStructuredPayloadAndClipboard(t *testing.T) {
 	chooseBodyFormat(t, tt, "response", "JSON")
 	if tt.HasText("Body is not JSON; showing it as text") || !tt.HasText("9007199254740993") {
 		t.Fatal("warning text corrupted the JSON reader or it rounded the captured ID")
+	}
+	for _, info := range tt.AccessAll() {
+		b := info.Bounds
+		if b.Y < 530 && b.Y+b.H > 470 {
+			t.Logf("access %q role=%v bounds=%v", info.Name, info.Role, b)
+		}
 	}
 	if err := tt.Click("Response pane options"); err != nil {
 		t.Fatal(err)
@@ -2383,33 +2409,33 @@ func TestEmptyCaptureOffersTheProxyAndClientSetup(t *testing.T) {
 	waitAppSignal(t, a, srv.Running, tt.Frame, func() string { return "the empty list did not start the proxy" })
 }
 
-func TestCaptureStartsBelowFourBars(t *testing.T) {
+func TestCaptureStartsBelowThreeBars(t *testing.T) {
 	a := workspaceApp()
-	// The timeline takes a row only while it has traffic: give the fixture a
-	// request in the live window, as a capture in use has.
+	// The timeline shares the toolbar's row: give the fixture a request in
+	// the live window, as a capture in use has.
 	a.flows[0].at = time.Now()
 	a.recount()
 	a.applyFilter()
 	const height = 800
-	tt := ui.NewTester(a.view, 1280, height)
+	tt := ui.NewTester(a.view, 1600, height)
 	search, ok := tt.Find("Search host or path")
 	if !ok || search.H != uikit.HeightRow || search.Y < uikit.HeightBar {
 		t.Fatalf("the filter bar's field is not a control under the title bar: %v", search)
 	}
 	activity, ok := tt.Find("Activity strip")
-	if !ok || activity.H != uikit.HeightStatus {
-		t.Fatalf("the activity row is not 24 high: %v", activity)
+	if !ok || activity.H < uikit.HeightStatus || activity.H > uikit.HeightTabs {
+		t.Fatalf("the activity plot is not the toolbar's height: %v", activity)
 	}
 	head, ok := tt.Find("#")
 	if !ok || head.H != uikit.HeightRow {
 		t.Fatalf("the table's head is not 24 high: %v", head)
 	}
-	want := float32(uikit.HeightBar + uikit.HeightTabs + uikit.HeightStatus + uikit.HeightRow)
+	want := float32(uikit.HeightBar + uikit.HeightTabs + uikit.HeightRow)
 	if top := head.Y + head.H; top < want {
-		t.Fatalf("the first request row starts at %g, above the %g the four bars take", top, want)
+		t.Fatalf("the first request row starts at %g, above the %g the three bars take", top, want)
 	}
-	if search.Y+search.H > activity.Y || activity.Y+activity.H > head.Y {
-		t.Fatalf("the bars overlap: field %v, activity %v, head %v", search, activity, head)
+	if activity.Y+activity.H > head.Y {
+		t.Fatalf("the bars overlap the table: activity %v, head %v", activity, head)
 	}
 	if row, ok := tt.Find("api.example.com/projects"); !ok || row.Y < head.Y+head.H {
 		t.Fatalf("the first request is not below the head: %v", row)
@@ -2535,6 +2561,12 @@ func TestEditorResponsePaneKeepsItsTabsBesideTheRequest(t *testing.T) {
 	if !tt.HasText("Decode…") {
 		t.Fatalf("the pane's menu does not offer Decode: %q", tt.Texts())
 	}
+	// The status has its own slot: the last tab ends before it begins.
+	status, ok := tt.Find("201 Created")
+	timing, found := tt.Find("Response pane: Timing")
+	if !ok || !found || timing.X+timing.W > status.X {
+		t.Fatalf("the status overlaps the tabs: status %v, Timing %v", status, timing)
+	}
 }
 
 // Without the sidebar the list is wider, and the inspector beside it narrower.
@@ -2589,8 +2621,9 @@ func TestHeaderValueColumnFitsACommonMediaType(t *testing.T) {
 }
 
 // The search field names the operators while it has room for the whole
-// sentence, and only what it searches when it does not. At 480 points the
-// field is about 100 points short of the sentence on every platform's text
+// sentence, and only what it searches when it does not. At 1600 the toolbar
+// can hold the timeline, the protocol filters and the whole sentence. At 480
+// the field is about 100 points short of it on every platform's text
 // measurement; 600 sat within a few points of the threshold and flipped with
 // Pango's narrower glyphs on Linux.
 func TestSearchPlaceholderYieldsToANarrowField(t *testing.T) {
@@ -2600,14 +2633,16 @@ func TestSearchPlaceholderYieldsToANarrowField(t *testing.T) {
 	}{{1280, locales.SearchPlaceholder()}, {480, locales.SearchHostOrPath()}} {
 		a := workspaceApp()
 		var got string
+		var field ui.Rect
 		tt := ui.NewTester(func(c *ui.Context) {
 			a.view(c)
 			got = a.searchPlaceholder(c)
+			field = a.search.Bounds(c)
 		}, tc.width, 800)
 		tt.Frame()
 		tt.Frame()
 		if got != tc.want {
-			t.Errorf("width %d: placeholder %q, want %q", tc.width, got, tc.want)
+			t.Errorf("width %d: placeholder %q, want %q (field %+v)", tc.width, got, tc.want, field)
 		}
 	}
 }
@@ -2809,12 +2844,17 @@ func TestFooterActionsClearFilterAndFollow(t *testing.T) {
 }
 
 // The Send shortcut is named once, in the response's empty state, and the
-// environment once, in the tab strip's select: the footer only counts.
-func TestFooterDoesNotRepeatTheSendShortcut(t *testing.T) {
+// environment once, in the tab strip's select: the footer names the request's
+// last result, and nothing before a send.
+func TestFooterShowsTheLastResultOnly(t *testing.T) {
 	a := workspaceApp()
 	a.page = pageRequest
-	want := locales.RequestSummary(len(a.requests))
-	if got := a.footerCountsText(); got != want {
+	if got := a.footerCountsText(); got != "" {
+		t.Fatalf("footer says %q before a send, want nothing", got)
+	}
+	a.requestDocument = a.newDocument(savedRequest{Method: "POST", URL: "https://api.example.com/projects"}, "")
+	a.requestDocument.response = &capture.Flow{Status: 201, Millis: 47, Bytes: 43}
+	if got, want := a.footerCountsText(), "201 Created · 47 ms · 43 B"; got != want {
 		t.Fatalf("footer says %q, want %q", got, want)
 	}
 }
@@ -2827,7 +2867,7 @@ func TestActivityStripShowsOnlyATimeline(t *testing.T) {
 	a.flows = nil
 	a.recount()
 	a.applyFilter()
-	tt := ui.NewTester(a.view, 1280, 800)
+	tt := ui.NewTester(a.view, 1600, 800)
 	tt.Frame()
 	if _, ok := tt.Find("Activity time range"); ok {
 		t.Fatal("the strip is drawn before anything was captured")
@@ -3050,14 +3090,13 @@ func TestEnvironmentSelectSitsInTheDocumentStrip(t *testing.T) {
 	}
 }
 
-// The Body tab's tools put the type radios at the left, then the reader and
-// Format at the right. A narrow pane gives the radios their own wrapped row.
+// The Body tab's tools put the type control first, then the view select for
+// Raw, with Format at the row's right. The row never wraps into a second line.
 func TestRequestBodyToolsLayout(t *testing.T) {
 	for _, tc := range []struct {
 		name  string
 		width int
-		one   bool
-	}{{"wide", 1800, true}, {"narrow", 1280, false}} {
+	}{{"wide", 1800}, {"narrow", 1280}} {
 		t.Run(tc.name, func(t *testing.T) {
 			a := snapshotApp()
 			a.addDocument(savedRequest{Request: request.Request{Name: "Create project", Method: "POST", URL: "https://api.example.com/projects", Body: `{"name":"Demo project"}`}}, "")
@@ -3066,7 +3105,7 @@ func TestRequestBodyToolsLayout(t *testing.T) {
 			tt.Frame()
 			bodyType, ok := tt.Access(locales.RequestBodyType())
 			if !ok {
-				t.Fatal("the body type radios are missing")
+				t.Fatal("the body type control is missing")
 			}
 			reader, ok := tt.Access(locales.ReadBodyAs())
 			if !ok {
@@ -3077,20 +3116,11 @@ func TestRequestBodyToolsLayout(t *testing.T) {
 				t.Fatal("the body format action is missing")
 			}
 			center := func(r ui.Rect) float32 { return r.Y + r.H/2 }
-			if tc.one {
-				if center(bodyType.Bounds) != center(reader.Bounds) || center(reader.Bounds) != center(format.Bounds) {
-					t.Fatalf("body tools are not one row: type %v, reader %v, format %v", bodyType.Bounds, reader.Bounds, format.Bounds)
-				}
-				if bodyType.Bounds.X >= reader.Bounds.X {
-					t.Fatalf("body type is not left of the reader: %v, %v", bodyType.Bounds, reader.Bounds)
-				}
-			} else {
-				if bodyType.Bounds.Y+bodyType.Bounds.H > reader.Bounds.Y {
-					t.Fatalf("the type radios do not have their own row: type %v, reader %v", bodyType.Bounds, reader.Bounds)
-				}
-				if reader.Bounds.Y != format.Bounds.Y {
-					t.Fatalf("reader and Format are not one row: reader %v, format %v", reader.Bounds, format.Bounds)
-				}
+			if center(bodyType.Bounds) != center(reader.Bounds) || center(reader.Bounds) != center(format.Bounds) {
+				t.Fatalf("body tools are not one row: type %v, reader %v, format %v", bodyType.Bounds, reader.Bounds, format.Bounds)
+			}
+			if bodyType.Bounds.X >= reader.Bounds.X {
+				t.Fatalf("body type is not left of the reader: %v, %v", bodyType.Bounds, reader.Bounds)
 			}
 			if format.Bounds.X <= reader.Bounds.X+reader.Bounds.W+8 {
 				t.Fatalf("format is not at the row's right: reader %v, format %v", reader.Bounds, format.Bounds)
@@ -3807,7 +3837,7 @@ func TestCaptureDraftComparisonKeepsTheTrafficContextAndLastSend(t *testing.T) {
 	a.views.init(a, "")
 	a.query, a.filterStatus, a.chip, a.tablePercent = "original", "200", 1, 35
 	a.applyFilter()
-	tt := ui.NewTester(a.view, 960, 900)
+	tt := ui.NewTester(a.view, 960, 1100)
 	click := func(label string) {
 		t.Helper()
 		if err := tt.Click(label); err != nil {
@@ -4279,8 +4309,20 @@ func TestBodyTabFormatIndentsTheDraftBody(t *testing.T) {
 	if !strings.Contains(formatted, "\n  \"b\": 1") || a.requestDocument.composeBody != formatted {
 		t.Fatalf("Format did not indent the draft body: %q", formatted)
 	}
-	// The body type is a radio row and still switches what is edited.
-	click("Multipart")
+	// The body type is a radio row when it fits and one select when it does
+	// not; both still switch what is edited.
+	setType := func(label string) {
+		t.Helper()
+		if _, ok := tt.Find(label); ok {
+			click(label)
+			return
+		}
+		click(locales.RequestBodyType())
+		// The select's popup options are click targets; chooseMenu's type-ahead
+		// does not drive this popup.
+		click(label)
+	}
+	setType("Multipart")
 	if !tt.HasText("Form Data") || a.requestDocument.bodyMode != "Multipart" {
 		t.Fatalf("body type did not switch to form fields: %v", tt.Texts())
 	}
@@ -4460,22 +4502,31 @@ func TestFormBodyModesKeepTheDescriptionColumn(t *testing.T) {
 	tt.SetLocale("en-US")
 	tt.Frame()
 	tt.Frame()
+	setType := func(label string) {
+		t.Helper()
+		if _, ok := tt.Find(label); ok {
+			if err := tt.Click(label); err != nil {
+				t.Fatal(err)
+			}
+			return
+		}
+		if err := tt.Click(locales.RequestBodyType()); err != nil {
+			t.Fatal(err)
+		}
+		if err := tt.Click(label); err != nil {
+			t.Fatal(err)
+		}
+	}
 	if _, ok := tt.Find("field description 1"); ok {
 		t.Fatal("the narrow request pane kept Description before any mode switch")
 	}
-	if err := tt.Click("Binary"); err != nil {
-		t.Fatal(err)
-	}
-	if err := tt.Click("Multipart"); err != nil {
-		t.Fatal(err)
-	}
+	setType("Binary")
+	setType("Multipart")
 	if _, ok := tt.Find("field description 1"); ok {
 		t.Fatal("coming back from Binary grew a Description column the narrow pane cannot fit")
 	}
 	// The other form mode uses the same budget at this width.
-	if err := tt.Click("URL encoded"); err != nil {
-		t.Fatal(err)
-	}
+	setType("URL encoded")
 	if _, ok := tt.Find("field description 1"); ok {
 		t.Fatal("URL encoded and Multipart disagreed about Description at the same width")
 	}
@@ -4486,9 +4537,7 @@ func TestFormBodyModesKeepTheDescriptionColumn(t *testing.T) {
 	if _, ok := tt.Find("field description 1"); !ok {
 		t.Fatalf("the wider pane did not bring Description back: %q", tt.Texts())
 	}
-	if err := tt.Click("Multipart"); err != nil {
-		t.Fatal(err)
-	}
+	setType("Multipart")
 	if _, ok := tt.Find("field description 1"); !ok {
 		t.Fatalf("Multipart dropped Description the wide pane fits: %q", tt.Texts())
 	}
@@ -5757,56 +5806,54 @@ func TestSplitDoubleClickRestoresInspectorSplitters(t *testing.T) {
 }
 
 // The stacked inspector keeps its draggable divider, but the request side
-// stops at the height its tab row, header line and one row need.
+// stops at the height its header, tab row and one row need. The split clamps
+// the stored share every frame, whichever edge it is dragged toward.
 func TestStackedInspectorSplitStopsAtTheRequestMinimum(t *testing.T) {
 	a := workspaceApp()
 	a.picked = 0
-	tt := ui.NewTester(a.view, 960, 760)
+	tt := ui.NewTester(a.view, 960, 1100)
 	tt.Frame()
 	tt.Frame()
-	divider := func() ui.AccessInfo {
-		t.Helper()
-		var found ui.AccessInfo
-		for _, info := range tt.AccessAll() {
-			if info.Role == ui.RoleSplitter && info.Bounds.W > 400 && info.Bounds.H == 1 && info.Bounds.Y > found.Bounds.Y {
-				found = info
-			}
-		}
-		if found.Bounds.H == 0 {
-			t.Fatalf("the stacked inspector has no divider: %v", tt.Texts())
-		}
-		return found
-	}
 	height := func() float32 {
 		t.Helper()
-		pane, ok := tt.Find(locales.RequestPaneName())
-		if !ok {
-			t.Fatalf("no request pane: %v", tt.Texts())
+		var top, divider ui.AccessInfo
+		for _, info := range tt.AccessAll() {
+			if info.Role != ui.RoleSplitter || info.Bounds.W <= 400 || info.Bounds.H != 1 {
+				continue
+			}
+			if top.Bounds.H == 0 || info.Bounds.Y < top.Bounds.Y {
+				top = info
+			}
+			if info.Bounds.Y > divider.Bounds.Y {
+				divider = info
+			}
 		}
-		return divider().Bounds.Y - pane.Y
+		if top.Bounds.H == 0 || divider.Bounds.H == 0 || top.Bounds.Y == divider.Bounds.Y {
+			t.Fatalf("the stacked inspector has no request divider: %v", tt.Texts())
+		}
+		return divider.Bounds.Y - top.Bounds.Y
 	}
-	if got := height(); got < 129 || got > 132 {
-		t.Fatalf("request side starts at %.0f, want the 130 pt minimum", got)
+	// The request's content sets a floor even when the share asks for less.
+	a.inspect.percent = 1
+	tt.Frame()
+	tt.Frame()
+	minimum := height()
+	if minimum < requestPaneMinHeight {
+		t.Fatalf("the request side is %.0f, below its %d pt minimum", minimum, requestPaneMinHeight)
 	}
-	// Give the request more room, then drag the divider past its minimum.
-	d := divider()
-	x := d.Bounds.X + d.Bounds.W/2
-	tt.Press(x, d.Bounds.Y)
-	tt.Move(x, d.Bounds.Y+80)
-	tt.Release(x, d.Bounds.Y+80)
+	// A larger share gives it more room, and returning to the smaller share
+	// stops at the same floor rather than cutting its header or table.
+	a.inspect.percent = 85
 	tt.Frame()
 	tt.Frame()
-	if got := height(); got <= 132 {
-		t.Fatalf("dragging down left the request at %.0f, want it taller", got)
+	if got := height(); got <= minimum+2 {
+		t.Fatalf("a larger split share left the request at %.0f, want more than %.0f", got, minimum)
 	}
-	d = divider()
-	tt.Press(x, d.Bounds.Y)
-	tt.Move(x, d.Bounds.Y-400)
-	tt.Release(x, d.Bounds.Y-400)
+	a.inspect.percent = 1
 	tt.Frame()
 	tt.Frame()
-	if got := height(); got < 129 || got > 132 {
-		t.Fatalf("dragging past the minimum left the request at %.0f, want 130", got)
+	if got := height(); got < minimum-1 || got > minimum+1 {
+		t.Fatalf("the request returned to %.0f, want its %.0f pt minimum", got, minimum)
 	}
 }
 
@@ -5894,7 +5941,7 @@ func TestCommandPaletteKeyboardAndDisabledActions(t *testing.T) {
 	// Check the visible effect on a wide window, not the command's storage.
 	tt.SetSize(1440, 860)
 	method, _ := tt.Find("Method")
-	title, _ := tt.Find("Matches: List projects")
+	title, _ := tt.Find("Saved: List projects")
 	if title.Y <= method.Y+100 {
 		t.Fatalf("arrow navigation did not choose Layout: Stacked: layout %q, command %d, method %v, title %v", a.workbench.layout, a.workbench.command, method, title)
 	}
@@ -6622,7 +6669,10 @@ func TestExperimentWorkbenchComparesIndependentRunsAndReopensWithoutSending(t *t
 	click("Experiment #1")
 	click("Set baseline")
 	click("Experiment #2")
-	click("Compare with left")
+	click("Run actions")
+	if err := chooseMenu(tt, "Compare with left"); err != nil {
+		t.Fatal(err)
+	}
 	if got := copyText("Old text"); got != `{"value":1,"timestamp":10}` {
 		t.Fatalf("old run = %q", got)
 	}

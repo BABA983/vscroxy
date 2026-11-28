@@ -17,6 +17,7 @@ import (
 	"github.com/baba983/vscroxy/internal/system"
 	"github.com/baba983/vscroxy/locales"
 	"github.com/egoist/mygo/ui"
+	"github.com/oneo-me/onevra/source/icons/lucide"
 )
 
 type certificateResult struct {
@@ -378,11 +379,20 @@ func (a *app) connectPanel(c *ui.Context, f flow) {
 				// What to do next. A failure is read before anything is
 				// reconfigured, so the record leads and enabling inspection
 				// is an independent configuration step; a healthy tunnel
-				// still leads with the rule that would decrypt it.
+				// leads with the rule that would decrypt it.
+				if !failed {
+					if domainEnabled {
+						ui.Row(c).Gap(t.Space(uikit.SpaceS)).AlignItems(ui.Center).Children(func() {
+							ui.Icon(c, checkIcon).Size(uikit.IconInline, uikit.IconInline).TextColor(t.Success)
+							uikit.Caption(c, locales.DecryptingNewConnectionsTo(f.host)).TextColor(t.Success)
+						})
+					} else {
+						uikit.Caption(c, locales.NewConnectionsToHostDecrypted(f.host)).TextColor(t.TextMuted)
+					}
+				}
 				ui.Row(c).Gap(t.Space(uikit.SpaceM)).Wrap().AlignItems(ui.Center).Children(func() {
 					record := func() {
-						button := uikit.Tip(c, uikit.SecondaryButton(c, locales.ViewConnectionRecord()), locales.OpenConnectionTab())
-						if button.Clicked() {
+						if uikit.LinkButton(c, locales.ViewConnectionRecord(), lucide.ChevronRight()).Clicked() {
 							a.inspect.pane = inspectorConnection
 						}
 					}
@@ -393,10 +403,12 @@ func (a *app) connectPanel(c *ui.Context, f flow) {
 						record()
 					default:
 						if !domainEnabled {
-							if uikit.Tip(c, uikit.SecondaryButton(c, locales.DecryptHost(hostOnly(f.host))).Label(locales.DecryptHost(f.host)),
+							if uikit.Tip(c, uikit.PrimaryButton(c, locales.DecryptHost(hostOnly(f.host))).Label(locales.DecryptHost(f.host)),
 								locales.ConfigurationForNewConnectionsA()).Clicked() {
 								a.decryptHost(f.host)
 							}
+						} else if uikit.SecondaryButton(c, locales.Undo()).Clicked() {
+							a.undecryptHost(f.host)
 						}
 						record()
 					}

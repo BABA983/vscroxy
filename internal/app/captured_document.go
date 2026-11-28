@@ -150,25 +150,29 @@ func (a *app) editCapture(f flow) *requestDocument {
 // produced, with the actions that read or copy it.
 func (a *app) capturedHeader(c *ui.Context, t *ui.Theme, f flow, d *requestDocument) {
 	compact := a.inspectorWidth(c) < 600
+	source := locales.CapturedAt(f.at.Local().Format("15:04:05"))
+	if f.at.IsZero() {
+		source = locales.CapturedNumber(f.id)
+	}
+	if f.process != "" {
+		source += " · " + f.process
+	}
 	// The pane's header row is as tall as the list's toolbar beside it, so
-	// both columns start their content at the same y under the tab bar.
-	ui.Row(c).Height(uikit.HeightTabs).Padding(0, t.Space(uikit.SpaceL)).Gap(t.Space(uikit.SpaceM)).AlignItems(ui.Center).Children(func() {
-		source := locales.CapturedAt(f.at.Local().Format("15:04:05"))
-		if f.at.IsZero() {
-			source = locales.CapturedNumber(f.id)
+	// both columns start their content at the same y under the tab bar. A
+	// saved request that matches is a link of its own on the row below: the
+	// source keeps its whole title whatever the saved request is called.
+	ui.Column(c).Shrink(0).AlignItems(ui.Start).Children(func() {
+		titleHeight := float32(uikit.HeightTabs)
+		if a.sidesStacked(c) {
+			// Stacked, there is no table toolbar beside this row to line up
+			// with, and the request table below needs the room.
+			titleHeight = uikit.HeightControlSmall
 		}
-		if f.process != "" {
-			source += " · " + f.process
-		}
-		// A saved request that matches is the header's title, and the capture
-		// it came from is kept in that title's card: two runs in one row were
-		// cut to ellipses before either said what it held.
-		if !a.capturedRequestMatch(c, t, f, source) {
-			// No saved request matches, so the capture's own line is the
-			// title. Its card carries the whole exchange: the table's columns
-			// cut a long URL, and this one does not.
+		ui.Row(c).Height(titleHeight).Padding(0, t.Space(uikit.SpaceL)).Gap(t.Space(uikit.SpaceM)).AlignItems(ui.Center).Children(func() {
+			// The capture's own line is the title. Its card carries the
+			// whole exchange: the table's columns cut a long URL, and this
+			// one does not.
 			title := f.method + " " + cmp.Or(f.url, f.scheme+"://"+f.host+f.path)
-			// The card repeats the source in full at the top of its facts.
 			card := captureCard(f)
 			if card.Meta != "" {
 				card.Meta = source + " · " + card.Meta
@@ -176,53 +180,54 @@ func (a *app) capturedHeader(c *ui.Context, t *ui.Theme, f flow, d *requestDocum
 				card.Meta = source
 			}
 			uikit.CardTip(c, uikit.Meta(c, source).Label(title).FontFeatures("tnum").SingleLine().MinWidth(0), card)
-		}
-		if d == nil {
-			// Streams and tunnels read as they were; the path names them.
-			uikit.Tip(c, uikit.Mono(c, f.method+" "+cmp.Or(f.path, "/")).SingleLine().MinWidth(48), f.url)
-		}
-		if a.edited(f.id) {
-			// The source names give way first; the mark and the status stay.
-			uikit.Caption(c, locales.Edited()).TextColor(t.Accent).SingleLine().Shrink(0)
-		}
-		if f.dns != "" {
-			// Which Host profile sent it elsewhere, as the Remote IP says.
-			uikit.Tip(c, uikit.Caption(c, mappedToLabel(f)).TextColor(uikit.Colors(t).Primary).
-				SingleLine().MinWidth(0), mappedBy(f))
-		}
-		ui.Spacer(c)
-		// The original response names its result in the pane. Keep the
-		// capture's summary when reading another view or a later send.
-		if a.inspect.pane != inspectorSplit || d != nil && (d.sentSet || d.composeWaiting || d.response != nil) {
-			a.exchangeResult(c, t, f, compact)
-		}
-		if f.conn.error != "" {
-			if uikit.Tip(c, uikit.SecondaryButton(c, locales.Explain()), locales.DiagnoseThisConnection()).Clicked() {
-				a.openDiagnostics(&f, diagnoseMac)
+			if d == nil {
+				// Streams and tunnels read as they were; the path names them.
+				uikit.Tip(c, uikit.Mono(c, f.method+" "+cmp.Or(f.path, "/")).SingleLine().MinWidth(48), f.url)
 			}
-		}
-		var copy ui.Element
-		uikit.MenuFace(c, func() {
-			copy = uikit.ToolbarButton(c, locales.CopyAs(), locales.CopyTheOriginalCapturedRequest(), false).PopoverMenuButton(func(m *ui.Menu) {
-				actionMenu(m, copyAsMenu(append(a.requestCopyActions(c, f, nil), a.captureCopyActions(c, []flow{f})...)).items)
-			}, uikit.MenuButtonOptions(c))
+			if a.edited(f.id) {
+				// The source names give way first; the mark and the status stay.
+				uikit.Caption(c, locales.Edited()).TextColor(t.Accent).SingleLine().Shrink(0)
+			}
+			if f.dns != "" {
+				// Which Host profile sent it elsewhere, as the Remote IP says.
+				uikit.Tip(c, uikit.Caption(c, mappedToLabel(f)).TextColor(uikit.Colors(t).Primary).
+					SingleLine().MinWidth(0), mappedBy(f))
+			}
+			ui.Spacer(c)
+			// The original response names its result in the pane. Keep the
+			// capture's summary when reading another view or a later send.
+			if a.inspect.pane != inspectorSplit || d != nil && (d.sentSet || d.composeWaiting || d.response != nil) {
+				a.exchangeResult(c, t, f, compact)
+			}
+			if f.conn.error != "" {
+				if uikit.Tip(c, uikit.SecondaryButton(c, locales.Explain()), locales.DiagnoseThisConnection()).Clicked() {
+					a.openDiagnostics(&f, diagnoseMac)
+				}
+			}
+			var copy ui.Element
+			uikit.MenuFace(c, func() {
+				copy = uikit.ToolbarButton(c, locales.CopyAs(), locales.CopyTheOriginalCapturedRequest(), false).PopoverMenuButton(func(m *ui.Menu) {
+					actionMenu(m, copyAsMenu(append(a.requestCopyActions(c, f, nil), a.captureCopyActions(c, []flow{f})...)).items)
+				}, uikit.MenuButtonOptions(c))
+			})
+			copy.Children(func() {
+				ui.Icon(c, copyIcon).Size(uikit.IconInline, uikit.IconInline)
+				if !compact {
+					uikit.Body(c, locales.CopyAs())
+				}
+			})
+			copy.Shrink(0)
+			info := uikit.IconButton(c, locales.ConnectionDetails(), locales.ConnectionAddressesDnsAndTls(), infoIcon)
+			info.OnClick(func() { a.connOpen = !a.connOpen })
+			ui.Popover(c, info, &a.connOpen, func() { a.connPanel(c, t, f) })
+			if !a.inspectorDetached {
+				if uikit.Tip(c, uikit.IconButton(c, locales.DetachInspector(), locales.DetachInspectorHint(), detachIcon), locales.DetachInspectorHint()).Clicked() {
+					a.openInspectorWindow()
+				}
+			}
+			a.inspectorMenu(c, t, f)
 		})
-		copy.Children(func() {
-			ui.Icon(c, copyIcon).Size(uikit.IconInline, uikit.IconInline)
-			if !compact {
-				uikit.Body(c, locales.CopyAs())
-			}
-		})
-		copy.Shrink(0)
-		info := uikit.IconButton(c, locales.ConnectionDetails(), locales.ConnectionAddressesDnsAndTls(), infoIcon)
-		info.OnClick(func() { a.connOpen = !a.connOpen })
-		ui.Popover(c, info, &a.connOpen, func() { a.connPanel(c, t, f) })
-		if !a.inspectorDetached {
-			if uikit.Tip(c, uikit.IconButton(c, locales.DetachInspector(), locales.DetachInspectorHint(), detachIcon), locales.DetachInspectorHint()).Clicked() {
-				a.openInspectorWindow()
-			}
-		}
-		a.inspectorMenu(c, t, f)
+		a.capturedRequestLink(c, t, f, source)
 	})
 }
 
@@ -231,6 +236,8 @@ func (a *app) capturedHeader(c *ui.Context, t *ui.Theme, f flow, d *requestDocum
 // them, and the captured response until the document is sent.
 func (a *app) capturedDocument(c *ui.Context, t *ui.Theme, f flow, d *requestDocument) {
 	a.protoOwner = a.protobufOwnerForDocument(f, d)
+	// The URL line is the mock's 40-point row: the saved request above it
+	// already takes a row, and the request table below needs the room.
 	a.requestBar(c, t, d, func() {
 		// A narrow inspector keeps its width for the URL.
 		var save ui.Element
@@ -246,7 +253,7 @@ func (a *app) capturedDocument(c *ui.Context, t *ui.Theme, f flow, d *requestDoc
 			d.composeName = cmp.Or(d.composeName, d.composeMethod+" "+f.path)
 			a.renameOpen, a.saveAfterRename = true, true
 		}
-	}, false)
+	}, true)
 	if d.comparing {
 		// A comparison takes the whole document, as in a request tab.
 		ui.Column(c).Grow(1).MinHeight(0).Children(func() { a.requestResponse(c, t, d) })

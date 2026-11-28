@@ -3378,9 +3378,31 @@ func (a *app) table(c *ui.Context) {
 			return
 		}
 		running := a.srv != nil && a.srv.Running()
+		startupFailed := a.srv == nil && a.errText != ""
 		title, hint := locales.CaptureIsStopped(), ""
 		if running {
 			title, hint = locales.ConnectClientToCapture(), locales.ListeningNoRequests(a.srv.Addr())
+		}
+		if startupFailed {
+			// The callout above keeps the startup error in full. The empty
+			// state says what it means and offers the one way forward that
+			// can still work: the diagnostics page.
+			title = locales.ProxyCouldntStart()
+			uikit.EmptyState(c, title, "", func() {
+				ui.Column(c).Gap(t.Space(uikit.SpaceM)).AlignItems(ui.Center).Children(func() {
+					uikit.Tip(c, uikit.Mono(c, a.errText).FontSize(uikit.Scaled(uikit.TextMeta)).SingleLine().
+						MaxWidth(560).Ellipsis("…"), a.errText)
+					ui.Row(c).Gap(t.Space(uikit.SpaceM)).Wrap().Justify(ui.Center).Children(func() {
+						if uikit.PrimaryButton(c, locales.DiagnoseCapture()).Clicked() {
+							a.openDiagnostics(nil, diagnoseMac)
+						}
+						if uikit.Tip(c, uikit.SecondaryButton(c, locales.SetUpAClient()), locales.CopyAProcessScopedProxy()).Clicked() {
+							a.openClientSetup()
+						}
+					})
+				})
+			})
+			return
 		}
 		// One sentence and at most two buttons. Setting up a client is the
 		// first thing a capture needs, so it is here as well as in the

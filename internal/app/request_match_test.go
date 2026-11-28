@@ -94,10 +94,10 @@ func TestCapturedRequestMatchControlsShowAmbiguityAndOpenTheChosenRequest(t *tes
 			ui.Text(c, "URL and Send remain below")
 		})
 	}, 1000, 720)
-	if !tt.HasText("Matches: 2 requests") {
+	if !tt.HasText("Saved: 2 matches") {
 		t.Fatalf("ambiguous matches hidden: %q", tt.Texts())
 	}
-	if err := tt.Click("Matches: 2 requests"); err != nil {
+	if err := tt.Click("Saved: 2 matches"); err != nil {
 		t.Fatal(err)
 	}
 	for _, text := range []string{"Exact project", "Project template", "Collection: Workspace/Templates", "GET https://api.example.com/projects/:id"} {
@@ -108,7 +108,7 @@ func TestCapturedRequestMatchControlsShowAmbiguityAndOpenTheChosenRequest(t *tes
 	if tt.HasText("Other host") || tt.HasText("Other method") || a.requestDocument != nil {
 		t.Fatal("a non-match was offered or an ambiguous request was opened silently")
 	}
-	anchor, _ := tt.Find("Matches: 2 requests")
+	anchor, _ := tt.Find("Saved: 2 matches")
 	button, ok := tt.Find("Open request: Project template")
 	if !ok || button.Y+button.H > anchor.Y {
 		t.Fatalf("popup did not stay above the header: anchor %+v, action %+v", anchor, button)
@@ -142,16 +142,18 @@ func TestCapturedRequestMatchSavesExampleWithoutSendingOrSavingDraftEdits(t *tes
 	a.inspectCapture(f.id)
 	a.page = pageLive
 	tt := ui.NewTester(a.view, 1280, 760)
-	if err := tt.Click("Matches: List projects"); err != nil {
+	// One match opens its request directly: the row is the link, not a menu.
+	if err := tt.Click("Saved: List projects"); err != nil {
 		t.Fatal(err)
 	}
-	urlBar, urlOK := tt.Find("URL")
-	popup, popupOK := tt.Find("Matches method + full path segments on the current scheme and host. Query ignored; not a response comparison.")
-	if !urlOK || !popupOK || popup.Y < urlBar.Y+urlBar.H {
-		t.Fatalf("flipped popup covers URL/Send: URL %+v, popup %+v", urlBar, popup)
+	if a.requestDocument == nil || a.savedKey != a.requests[0].key() {
+		t.Fatal("the saved match did not open its request")
 	}
-	if err := tt.Click("Save response as example: List projects"); err != nil {
-		t.Fatal(err)
+	if _, ok := tt.Find("Matches method + full path segments on the current scheme and host. Query ignored; not a response comparison."); ok {
+		t.Fatal("one match opened a menu instead of the request")
+	}
+	if !a.saveCapturedExample(f, a.requests[0].key()) {
+		t.Fatal("the captured response could not be saved as an example")
 	}
 	list, err := loadLibraryRequests(a.library.root)
 	if err != nil || len(list) != 1 || len(list[0].Examples) != 1 {

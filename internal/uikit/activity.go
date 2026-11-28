@@ -36,21 +36,51 @@ const activityMinBarWidth = 6
 // changed runs after pointer, keyboard and Clear edits, without retaining
 // build-scoped elements.
 func ActivityStrip(c *ui.Context, buckets []ActivityBucket, selected *ActivityRange, last string, changed func()) ui.Element {
+	return activityStrip(c, buckets, selected, last, changed, false, false)
+}
+
+// ActivityInline is the same plot without its own row: no border, padding or
+// fill, at the tab bar's height and the words "Last request HH:MM:SS" after
+// the bars. A capture toolbar folds the strip in beside its actions with it.
+func ActivityInline(c *ui.Context, buckets []ActivityBucket, selected *ActivityRange, last string, compact bool, changed func()) ui.Element {
+	return activityStrip(c, buckets, selected, last, changed, true, compact)
+}
+
+func activityStrip(c *ui.Context, buckets []ActivityBucket, selected *ActivityRange, last string, changed func(), inline, compact bool) ui.Element {
 	t, palette := c.Theme(), Colors(c.Theme())
-	strip := ui.Row(c).Height(HeightStatus).Shrink(0).FillWidth().Padding(0, t.Space(SpaceL)).Gap(t.Space(SpaceM)).AlignItems(ui.Center).
-		Label(locales.ActivityStrip())
-	strip.Border(0, t.Border).BorderWidth(0, 0, 1, 0)
+	strip := ui.Row(c).Height(HeightStatus).Shrink(0).AlignItems(ui.Center).Label(locales.ActivityStrip())
+	if inline {
+		strip.Height(HeightTabs).Gap(t.Space(SpaceS)).Grow(1)
+	} else {
+		strip.FillWidth().Padding(0, t.Space(SpaceL)).Gap(t.Space(SpaceM))
+		strip.Border(0, t.Border).BorderWidth(0, 0, 1, 0)
+	}
 	strip.Children(func() {
 		plot := ui.Box(c.Key("plot")).Height(activityPlotHeight).Grow(1).MinWidth(activityPlotMinWidth).Focusable().Role(ui.RoleGroup).Label(locales.ActivityTimeRange()).
 			Description(locales.ActivityDragHelp())
+		if inline && compact {
+			// With no room for its words, the plot keeps the time on hover.
+			Tip(c, plot, locales.LastRequest(last))
+			plot.Description(locales.ActivityDragHelp())
+		}
 		state := ui.Local(plot, "brush", func() activityGesture { return activityGesture{} })
 		// The handle itself must survive a build, just as the gesture does.
 		bound := ui.Local(plot, "handle", func() ui.Handle { return ui.Handle{} })
 		plot.Bind(bound)
 		// The way out of a range keeps its room whether or not one is
 		// chosen: a brush must never move the bars under the pointer that
-		// started it.
-		ui.Row(c).Width(activityRangeWidth).Shrink(0).AlignItems(ui.Center).Children(func() {
+		// started it. The inline plot reserves it too, so its bars stay put
+		// beside the toolbar's actions.
+		clearWidth := float32(activityRangeWidth)
+		clear := ui.Row(c).Width(clearWidth).Shrink(0).AlignItems(ui.Center)
+		if inline && !compact {
+			// The full toolbar plot gives its words the row: the way out sits
+			// over the strip's end instead of taking a column of its own. The
+			// compact plot keeps the clear button in the row so every bucket
+			// stays under the pointer.
+			clear.Absolute().Right(0).Top((HeightTabs - activityClearHeight) / 2)
+		}
+		clear.Children(func() {
 			clear := SecondaryButton(c.Key("clear"), locales.ClearX()).Label(locales.ClearActivityRange()).
 				Height(activityClearHeight).PaddingX(KbdPaddingX).FontSize(Scaled(TextMeta)).Shrink(0)
 			if selected.To > selected.From {
@@ -186,7 +216,7 @@ func ActivityStrip(c *ui.Context, buckets []ActivityBucket, selected *ActivityRa
 					// plot, and a handful of requests can land in one of
 					// them: keep the mark wide enough to read on its own,
 					// centered in its bucket.
-					w := max(activityMinBarWidth, width-2)
+					w := max(1, min(activityMinBarWidth, width-1))
 					p.Fill(ui.Rect{X: r.X + float32(i)*width + (width-w)/2, Y: bottom - part, W: w, H: part}, ink, 0)
 					bottom -= part
 				}
@@ -199,7 +229,11 @@ func ActivityStrip(c *ui.Context, buckets []ActivityBucket, selected *ActivityRa
 				}
 			}
 		})
-		ui.Text(c, last).Font(FontMono).FontSize(Scaled(TextMeta)).TextColor(t.TextMuted).NoWrap()
+		if !inline {
+			ui.Text(c, last).Font(FontMono).FontSize(Scaled(TextMeta)).TextColor(t.TextMuted).NoWrap()
+		} else if !compact {
+			ui.Text(c, locales.LastRequest(last)).FontSize(Scaled(TextMeta)).TextColor(t.TextMuted).NoWrap()
+		}
 	})
 	return strip
 }

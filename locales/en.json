@@ -179,7 +179,7 @@
       }
     }
   },
-  "attachmentBase64": "\n\nAttachment {index, number, ::group-off} · {size, number, ::group-off} B · base64\n{data}",
+  "attachmentBase64": "Attachment {index, number, ::group-off} · {size, number, ::group-off} B · base64 {data}",
   "@autoSelectCount": {
     "placeholders": {
       "count": {
@@ -1705,7 +1705,7 @@
     }
   },
   "importedParts": "Imported {parts}",
-  "importedRemainder": "Everything else was imported. These parts have no equivalent here yet:",
+  "importedRemainder": "Some parts were imported differently:",
   "@importedVariablesIntoGlobals": {
     "placeholders": {
       "count": {
@@ -2368,6 +2368,8 @@
   "notFetchedYet": "Not fetched yet",
   "notListening": "Not listening",
   "notNeededForHttp": "Not needed for HTTP",
+  "noSource": "No source",
+  "notUtf8ShownAsHex": "Not UTF-8; shown as hex",
   "@notRenamedWith": {
     "placeholders": {
       "error": {
@@ -3073,6 +3075,22 @@
     }
   },
   "savedQueriesWith": "Saved queries: {error}",
+  "@savedRequest": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "savedRequest": "Saved: {name}",
+  "@savedRequestMatches": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "savedRequestMatches": "{count, plural, one {Saved: # match} other {Saved: # matches}}",
   "savedRequests": "Saved requests",
   "@savedRequestsNotSent": {
     "placeholders": {
@@ -4738,6 +4756,7 @@
   "addAnEnvironmentForRequest": "Add an environment for request variables",
   "addAuthorizationTo": "Add authorization to",
   "addCaFile": "Add CA file",
+  "addAppEllipsis": "Add app…",
   "addClientCertificate": "Add client certificate",
   "addColumn": "Add column…",
   "addColumn2": "Add column",
@@ -4979,6 +4998,7 @@
   "bytes0Advertises1Mib": "0 advertises 1 MiB",
   "caTrustedByThisSystem": "CA trusted by this system; client trust may differ",
   "caching": "Caching",
+  "disableCaching": "Disable caching",
   "call": "Call",
   "callAToolReadA": "Call a tool, read a resource or get a prompt. The Result tab shows text, image and audio blocks, structured content and isError.",
   "callDeadlineInSecondsCancelling": "Call deadline in seconds; cancelling never undoes server changes",
@@ -5008,7 +5028,7 @@
   "capturedThrough": "Captured through {time}",
   "capturedAt": "Captured · {time}",
   "capturedRequests": "Captured requests",
-  "capturedRequestsCount": "{count} captured requests",
+  "capturedRequestsCount": "{count, plural, one {# captured request} other {# captured requests}}",
   "capturedSoFar": "{count, plural, one {# request} other {# requests}} captured so far",
   "capturingTrustingTheCertificateAnd": "Capturing, trusting the certificate and choosing what to decrypt.",
   "caseInsensitiveText": "case-insensitive text",
@@ -5272,6 +5292,7 @@
   "compareSource": "Compare source",
   "compareThisResponseWithThe": "Compare this response with the capture it came from",
   "compareTwo": "Compare two",
+  "compareWithBase": "Compare with base",
   "compareWithLeft": "Compare with left",
   "compareWithSource": "Compare with source",
   "comparingWithTheSourceCapture": "Comparing with the source capture",
@@ -5500,6 +5521,7 @@
   "decrease": "Decrease −",
   "decryptEveryDomain": "Decrypt every domain",
   "decryptEveryNewHttpsConnection": "Decrypt every new HTTPS connection, not only the listed domains and apps.",
+  "decryptingNewConnectionsTo": "Decrypting new connections to {host}",
   "@decryptHost": {
     "placeholders": {
       "host": {
@@ -5618,7 +5640,7 @@
   "eachUserHasIsolatedVariables": "Each user has isolated variables, cookies and tokens. Uses a start-time snapshot and an already-unlocked Vault; script Vault is disabled. No environment/request writes, experiment logs or capture records. Results disappear on restart.",
   "edit": "Edit…",
   "edit2": "Edit",
-  "editBody": "Edit",
+  "editBody": "Editor",
   "editCaptureFilters": "Edit capture filters…",
   "editEnvironment": "Edit environment",
   "editEnvironments": "Edit environments",
@@ -6117,6 +6139,7 @@
   "inspectSourceCaptureUnavailableIf": "Inspect source capture; unavailable if it was removed from this session",
   "inspectTimingInCapture": "Inspect timing in Capture",
   "inspectingRetainedBody": "Inspecting retained body…",
+  "inspectionDisabledFor": "Decryption disabled for {host}",
   "inspectionEnabledFor": "Inspection enabled for {host} on all ports; reconnect the client and retry",
   "inspectionResult": "Inspection result",
   "inspectorFocusCtrlCmdShift": "Inspector focus · Ctrl/Cmd+Shift+Enter",
@@ -6383,7 +6406,10 @@
   "networkRulePreset": "Network rule preset",
   "networkRules": "Network rules…",
   "neverDecrypt": "Never decrypt",
-  "neverDecryptHint": "These hosts stay encrypted tunnels even when Every domain, a domain rule or an app rule matches. `*` and `?` wildcards work.",
+  "neverDecryptHintPrefix": "These hosts stay encrypted tunnels even when Every domain, a domain rule or an app rule matches.",
+  "wildcardsWork": "wildcards work.",
+  "neverDecryptHint": "These hosts stay encrypted tunnels even when Every domain, a domain rule or an app rule matches. * and ? wildcards work.",
+  "newConnectionsToHostDecrypted": "New connections to {host} will be decrypted.",
   "neverDisablesCertificateVerificationCertificate": "Never disables certificate verification. Certificate trust comes from the system store on macOS/Windows and NSS on Linux. Apps that set their own proxy or pin certificates can ignore the flag.",
   "new": "New",
   "newAccessToken": "Got a new access token from {url}",
@@ -6521,7 +6547,7 @@
   "ok": "OK",
   "onConnect": "On connect",
   "oneAtATime": "One at a time",
-  "oneAtATimeIts": "One at a time: its rules apply, with the rules in none.",
+  "oneAtATimeIts": "Only one scenario is on at a time. Rules outside any scenario always apply.",
   "oneClick": "One-click",
   "oneClickSetup": "One-click setup",
   "oneFileWithTheSettings": "One file with the settings, lists, rules and the files they answer from, rule scripts, Host profiles and breakpoint templates. Never secrets or variables.",
@@ -6599,6 +6625,7 @@
   "originalCredentialWillBeWritten": "Original credential will be written into request files.",
   "originalFilesLeftUntouchedRepair": "Original files left untouched. Repair or move the affected file aside, then reload. Other local assets remain usable.",
   "originalTab": "Original",
+  "originTabClosed": "Tab closed",
   "otherDevices": "Other devices",
   "out": "Out",
   "ozApplicationIdOptional": "Oz application ID, optional",
@@ -6700,6 +6727,7 @@
   "proxyPortAboveTheCertificate": "Proxy port above; the certificate service uses port + 1. Allow both in your firewall.",
   "proxyPortSavedRestartThe": "Proxy port saved · restart the app to apply",
   "proxyStatus": "Proxy status",
+  "proxyCouldntStart": "Proxy couldn't start",
   "proxyStopped": "Proxy stopped",
   "proxyTipOff": "The proxy is off; click to start it",
   "proxyTipOn": "Listening is not proof of HTTPS inspection",
@@ -6733,8 +6761,8 @@
   "raw": "Raw",
   "rawHttp": "Raw HTTP",
   "rawMessage": "Raw message",
-  "readBodyAs": "Read as",
-  "readBodyAsHelp": "Read the body in another form without changing what will be sent",
+  "readBodyAs": "View",
+  "readBodyAsHelp": "View the body in another form without changing what will be sent",
   "readFromThisComputerS": "Read from this computer's OS settings. Apps with their own proxy settings, or that ignore the system proxy, still connect directly.",
   "readMcpResource": "Read MCP resource",
   "readOnly": "Read-only",
@@ -6932,7 +6960,18 @@
   "resultsNotFinal": "Results are not final until the body search finishes.",
   "resumeCapture": "Resume capture",
   "retainAsPublished": "Retain as published",
+  "retainDoNotSend": "Retain: never",
   "retainHandling": "Retain handling",
+  "retainSendAlways": "Retain: on subscribe",
+  "retainSendIfNew": "Retain: if new",
+  "@qosLevel": {
+    "placeholders": {
+      "qos": {
+        "type": "String"
+      }
+    }
+  },
+  "qosLevel": "QoS {qos}",
   "retainedEvicted": "{retained} retained · {evicted} evicted",
   "retainedPreview2": "{retained} retained · {evicted} evicted · 64 KiB preview",
   "retainedPreview3": "{retained} retained · {evicted} evicted · {dropped} dropped · 64 KiB preview",
@@ -6972,12 +7011,13 @@
   "rulesAndConfiguration": "Rules and configuration",
   "rulesApplyToNewConnections": "Rules apply to new connections: reload the page or restart the app you are inspecting.",
   "rulesAreTriedFromThe": "Rules are tried from the top.",
-  "rulesConfigurationFilesAndHelp": "Rules, configuration files and help.",
+  "rulesConfigurationFilesAndHelp": "Language, notifications, logging and project files.",
   "rulesCount": "{count, plural, one {# rule} other {# rules}}",
   "rulesKeepTheirPlaceIn": "Rules keep their place in the Rules order; turn one off to leave it out of the scenario.",
   "rulesSavedApplyToNew": "Rules saved · apply to new requests",
   "rulesStorageIsUnavailable": "Rules storage is unavailable",
   "runCollection": "Run collection",
+  "runActions": "Run actions",
   "runDetails": "Run details…",
   "runDraft": "Run #{id} · {method} {url}",
   "runItThenUseDiagnose": "Run it, then use Diagnose to see whether the request arrived and was decrypted.",
@@ -7046,6 +7086,14 @@
   "urlQueryValues": "URL query values",
   "useDefaultFolder": "Use default folder",
   "useGeneratedCa": "Use app-generated CA",
+  "@useMethod": {
+    "placeholders": {
+      "method": {
+        "type": "String"
+      }
+    }
+  },
+  "useMethod": "Use “{method}”",
   "saveMessagesJson": "Save messages JSON…",
   "saveNote": "Save note",
   "saveRegression": "Save regression",
@@ -7226,6 +7274,7 @@
   "sessionToken": "Session token",
   "sessions": "Sessions",
   "setAndroidProxy": "Set Android proxy",
+  "setAsComparisonBase": "Set as comparison base",
   "setBaseline": "Set baseline",
   "setProxy": "Set proxy",
   "setUpALocalClient": "Set up a local client…",
@@ -7366,6 +7415,7 @@
   "startCapture": "Start capture",
   "stopCapture": "Stop capture",
   "startCaptureFirst": "Start capture first",
+  "startCaptureToChangeThis": "Start capture to change this",
   "startCaptureFirstTheseActions": "Start capture first; these actions stay disabled until the proxy is listening.",
   "startCollectionRecording": "Start collection recording",
   "startLoadTest": "Start load test",
@@ -7427,7 +7477,7 @@
   "targetUrl": "Target URL",
   "templateName": "Template name",
   "testAHost": "Test a host",
-  "testAHostApiExample": "Test a host: api.example.com",
+  "testAHostApiExample": "api.example.com",
   "testARequest": "Test a request",
   "@testDiffNamed": {
     "placeholders": {
@@ -8589,6 +8639,8 @@
   "bodySaved": "Body saved to file ({size} bytes)",
   "restoreLastSession": "Restore last session",
   "restoreLastSessionHint": "Reopen the capture table, loaded captures and detached inspectors on launch",
+  "lastSend": "Last sent",
+  "lastRequest": "Last request {time}",
   "lastSessionNotRestored": "The last session was not restored",
   "lastSessionNotSaved": "The last session was not saved",
   "inspectorNotRestored": "The detached inspector was not restored: its exchange is no longer open",

@@ -3,6 +3,7 @@ package app
 import (
 	"fmt"
 	"net"
+	"net/http"
 	"runtime"
 	"strconv"
 	"strings"
@@ -191,13 +192,24 @@ func (a *app) proxyIndicator(c *ui.Context, t *ui.Theme) {
 	pal := uikit.Colors(t)
 	running := a.srv != nil && a.srv.Running() || a.diagnostics.demoRunning
 	// Red is a signal, not a resting state: a stopped capture keeps a muted
-	// dot, and only a capture that is recording takes a live one.
-	state, dot := locales.Stopped(), pal.Faint
+	// dot, and only a capture that is recording takes a live one. The word
+	// says what stopped, and the address says where clients send traffic.
+	state, dot := locales.ProxyStopped(), pal.Faint
 	switch {
 	case running && a.recordingPaused:
 		state, dot = locales.PausedState(), pal.Faint
 	case running:
 		state, dot = locales.RecordingState(), t.Success
+	}
+	label := state
+	if running {
+		addr := a.diagnostics.demoAddr
+		if addr == "" && a.srv != nil {
+			addr = a.srv.Addr()
+		}
+		if addr != "" {
+			label = state + " · " + addr
+		}
 	}
 	b := uikit.ToolbarButton(c, locales.ProxyStatus(), "", false).
 		Height(uikit.HeightControlSmall).Padding(0, uikit.Scaled(uikit.ControlPaddingXSmall)).
@@ -219,7 +231,7 @@ func (a *app) proxyIndicator(c *ui.Context, t *ui.Theme) {
 		// that animates with p.AnimationFrameRate also lowers the display's
 		// own refresh rate on macOS, which paced every scroll at 30 fps.
 		ui.Box(c).Size(7, 7).Radius(uikit.RadiusControl).Background(dot).Shrink(0)
-		uikit.Small(c, state).TextColor(t.TextMuted).SingleLine()
+		uikit.Small(c, label).TextColor(t.TextMuted).SingleLine()
 	})
 	uikit.MenuFace(c, func() {
 		b.PopoverMenuButton(func(m *ui.Menu) {
@@ -392,13 +404,17 @@ func (a *app) footerCountsText() string {
 	case pageSession:
 		return locales.SavedSessionsEvidence(len(a.sessions.items))
 	case pageRequest:
-		if d := a.requestDocument; d != nil && d.protocol == "Socket.IO" {
-			state := "Not connected"
-			if d.socketIOState().session != nil {
-				state = stateLabel(d.socketIOState().session.snapshot().state)
+		// The editor's footer names what this request last got back, not how
+		// many requests the library holds. Nothing is shown before a send.
+		if d := a.requestDocument; d != nil && d.response != nil {
+			r := d.response
+			status := strconv.Itoa(r.Status)
+			if text := http.StatusText(r.Status); text != "" {
+				status += " " + text
 			}
-			return locales.SocketIOState(state)
+			return status + " · " + responseDuration(r.Millis) + " · " + humanBytes(r.Bytes)
 		}
+		return ""
 	case pageRuns:
 		n := 0
 		for _, r := range a.experiments.log.Records {

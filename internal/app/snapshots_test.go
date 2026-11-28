@@ -723,16 +723,14 @@ func snapshotStates(t *testing.T) []snapshot {
 			a.openJSONQuery(capturedInspectionBody(a.flows[0], 0))
 			a.jsonQuery.expression = "$["
 		}, act: click("Run query"), want: "invalid JSONPath syntax"},
-		{name: "capture-activity", setup: snapshotActivity, want: "Activity strip"},
-		{name: "capture-activity-range", setup: snapshotActivity, act: func(t *testing.T, tt *ui.Tester) {
-			plot, ok := tt.Find("Activity time range")
-			if !ok {
-				t.Fatal("activity plot missing")
+		{name: "capture-activity", setup: snapshotActivity, act: func(t *testing.T, tt *ui.Tester) {
+			if _, ok := tt.Find("Activity time range"); ok {
+				t.Fatal("the narrow toolbar kept the timeline over its filters")
 			}
-			tt.Press(plot.X+plot.W*0.35, plot.Y+10)
-			tt.Move(plot.X+plot.W*0.6, plot.Y+10)
-			tt.Release(plot.X+plot.W*0.6, plot.Y+10)
-		}, want: "Clear activity range"},
+			if !tt.HasText("Protocol and content type: HTTPS") {
+				t.Fatal("the narrow toolbar lost its protocol filters")
+			}
+		}, want: "Captured requests"},
 		{name: "capture-response-error", setup: func(a *app) {
 			a.flows[0].status, a.flows[0].millis, a.flows[0].bytes = 500, 1242, 1843
 			a.flows[0].resBody = `{"error":"Internal Server Error","request_id":"req_73","retryable":true}`

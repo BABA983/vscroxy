@@ -137,7 +137,7 @@ func TabStrip(c *ui.Context, tabs func()) ui.Element {
 // tabStripOn is TabStrip on a surface other than the canvas: its edges fade
 // into fill.
 func tabStripOn(c *ui.Context, fill ui.Color, tabs func()) ui.Element {
-	strip := ui.Box(c).MinWidth(0)
+	strip := ui.Box(c).MinWidth(0).Clip()
 	scroll := ui.Local(strip, "scroll", func() ui.ScrollState { return ui.ScrollState{} })
 	return strip.Children(func() {
 		scroller := ui.ScrollHorizontal(c).TrackScroll(scroll).Fill().Scrollbars(false)

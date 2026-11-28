@@ -41,10 +41,10 @@ type inspectorState struct {
 const splitShare = 45
 
 // requestPaneMinHeight is the least the request side takes when the inspector
-// is stacked: its tab row, the row naming what it shows, and the headers
-// table's header and one row. Below it the response's header cut the table
-// off at its top edge.
-const requestPaneMinHeight = uikit.HeightTabs + uikit.HeightControl + uikit.HeightControlSmall + 2*uikit.HeightRow
+// is stacked: the capture's title and saved-request rows, the URL line, the
+// request tabs, and a table's header and one row. Below it the response's
+// header cuts the table off at its top edge.
+const requestPaneMinHeight = 2*uikit.HeightTabs + uikit.HeightBar + 2*uikit.HeightRow + uikit.HeightControl + 2*uikit.HeightControlSmall
 
 // responsePaneMinHeight is the least the response keeps when stacked: its tab
 // row and one row of the table or body beneath it.
@@ -357,7 +357,7 @@ func (a *app) stackedShare(c *ui.Context, stored float32, req, resp *ui.Handle) 
 func (a *app) requestPane(c *ui.Context, f flow) {
 	t := c.Theme()
 	width := a.paneWidthAt(c, &a.inspectorReqPane)
-	ui.Column(c).Fill().MinHeight(0).Background(t.Background).Bind(&a.inspectorReqPane).Children(func() {
+	ui.Column(c).Fill().MinHeight(requestPaneMinHeight).Background(t.Background).Clip().Bind(&a.inspectorReqPane).Children(func() {
 		tools := paneTools{format: -1, width: width}
 		if a.inspect.tab[0] == composeTabBody {
 			tools.format = 1
@@ -381,7 +381,7 @@ func (a *app) requestPane(c *ui.Context, f flow) {
 func (a *app) responsePane(c *ui.Context, f flow) {
 	t := c.Theme()
 	width := a.paneWidthAt(c, &a.inspectorRespPane)
-	ui.Column(c).Fill().MinHeight(0).Background(t.Background).Bind(&a.inspectorRespPane).Children(func() {
+	ui.Column(c).Fill().MinHeight(0).Background(t.Background).Clip().Bind(&a.inspectorRespPane).Children(func() {
 		more := a.responseViews(&a.inspect.tab[1], true, "", false)
 		tools := paneTools{format: -1, width: width}
 		if a.inspect.tab[1] == resViewBody {
@@ -982,11 +982,6 @@ func (a *app) responsePaneHeader(c *ui.Context, t *ui.Theme, selected *int, sum 
 		}
 	}
 	before := *selected
-	shown := max(0, slices.IndexFunc(views, func(v paneView) bool { return v.view == before }))
-	labels := make([]string, len(views))
-	for i, v := range views {
-		labels[i] = v.label
-	}
 	width := tools.width
 	if width <= 0 {
 		width = a.paneWidth(c)
@@ -994,6 +989,36 @@ func (a *app) responsePaneHeader(c *ui.Context, t *ui.Theme, selected *int, sum 
 	compactView := width < 560
 	showDuration := width >= 440
 	showDetail := width >= 560
+	// The status keeps one fixed slot at the row's end. Tabs are fitted to the
+	// room left after it, never drawn underneath it. A slot with the duration
+	// and size beside the status is wider than the status alone.
+	statusSlot := float32(uikit.WidthPicker - 2*uikit.HeightControl - t.Space(uikit.SpaceM))
+	if showDuration {
+		statusSlot = float32(uikit.WidthPicker + uikit.HeightControl)
+	}
+	if width > 0 {
+		labels := paneLabels(views)
+		limit := width - 2*t.Space(uikit.SpaceL) - statusSlot - uikit.HeightControlSmall - 2*t.Space(uikit.SpaceM)
+		for len(views) > 1 && paneTabsWidth(c, labels, nil, nil, true) > limit {
+			at := -1
+			for i := len(views) - 1; i >= 0; i-- {
+				if views[i].view != *selected {
+					at = i
+					break
+				}
+			}
+			if at < 0 {
+				break
+			}
+			dropped := views[at]
+			views = slices.Delete(views, at, at+1)
+			labels = paneLabels(views)
+			more = append([]action{do("response.view", dropped.label, func() { *selected = dropped.view }).
+				checked(checkbox(*selected == dropped.view)).in("views")}, more...)
+		}
+	}
+	shown := max(0, slices.IndexFunc(views, func(v paneView) bool { return v.view == before }))
+	labels := paneLabels(views)
 	room := paneRoomFor(c, width, sum.title, true, labels, nil, nil, paneMenuWidth)
 	uikit.PaneHeader(c, func() {
 		uikit.TabStrip(c, func() {
@@ -1001,7 +1026,11 @@ func (a *app) responsePaneHeader(c *ui.Context, t *ui.Theme, selected *int, sum 
 		}).Grow(1).FillHeight().Label(locales.ResponsePaneName()).OnClick(func() { a.inspect.focus = 0 })
 	}, func() {
 		if sum.title != "" {
-			status := ui.Row(c).Gap(t.Space(uikit.SpaceXS)).Shrink(1).MinWidth(0).AlignItems(ui.Center)
+			// The status keeps one fixed slot at the row's end, as Postman's
+			// response bar does: a long phrase truncates there instead of
+			// pushing a tab out of the row. The duration follows the phrase in
+			// the same slot, so its dot never stands off by itself.
+			status := ui.Row(c).Width(statusSlot).Shrink(0).AlignItems(ui.Center)
 			statusTip := cmp.Or(statusDoc(sum.status), sum.title)
 			if !showDuration || !showDetail {
 				hidden := []string{}
@@ -1020,16 +1049,16 @@ func (a *app) responsePaneHeader(c *ui.Context, t *ui.Theme, selected *int, sum 
 			}
 			uikit.Tip(c, status, statusTip).Children(func() {
 				uikit.Caption(c, sum.title).TextColor(responseStatusInk(sum, t)).SingleLine().
-					FontWeight(uikit.WeightMedium).FontFeatures("tnum")
+					Ellipsis("…").FontWeight(uikit.WeightMedium).FontFeatures("tnum").Shrink(1).MinWidth(0)
+				if showDuration && sum.duration != "" {
+					ui.Text(c, "·").TextColor(t.Border).Shrink(0)
+					detail := ""
+					if showDetail {
+						detail = sum.detail
+					}
+					uikit.ResponseMeta(c, sum.duration, detail, sum.timing).Shrink(0).MinWidth(0)
+				}
 			})
-		}
-		if showDuration && sum.duration != "" {
-			ui.Text(c, "·").TextColor(t.Border).Shrink(0)
-			detail := ""
-			if showDetail {
-				detail = sum.detail
-			}
-			uikit.ResponseMeta(c, sum.duration, detail, sum.timing).Shrink(1).MinWidth(0).MaxWidth(260)
 		}
 		if sum.limited {
 			uikit.Tip(c, uikit.Caption(c, locales.PreviewLimited()).TextColor(t.TextMuted).Shrink(0),
