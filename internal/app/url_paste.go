@@ -5,6 +5,7 @@ import (
 	"reflect"
 	"slices"
 	"strings"
+	"time"
 
 	"github.com/baba983/vscroxy/locales"
 )
@@ -26,6 +27,20 @@ type urlPasteEdit struct {
 	// edit, save or second paste makes the one-shot action stale.
 	appliedValue    savedRequest
 	appliedBaseline savedRequest
+}
+
+// clearExchange forgets what this tab sent and got back when a paste replaces
+// the whole request. The last attempt, its response and the panes built from
+// them belong to the previous request; keeping them let the response header
+// and the Info panel name a host and path the new draft did not have.
+func (d *requestDocument) clearExchange() {
+	d.response, d.responseEditor, d.experimentID = nil, nil, 0
+	d.sent, d.sentAt, d.sentSet, d.sentRun = savedRequest{}, time.Time{}, false, ""
+	d.composeTests, d.composeResult = nil, ""
+	d.composeReplies, d.composeExchanges, d.console = nil, nil, nil
+	d.sendOutcome, d.sendFailure = "", nil
+	d.historyPick, d.responseTab, d.cookieReveal, d.headerReveal = 0, resViewBody, false, false
+	d.comparing, d.lastAttemptOpen = false, false
 }
 
 // looksLikeCurl is the paste provider's entry condition, before any parser
@@ -77,6 +92,7 @@ func (a *app) applyURLPaste(d *requestDocument, edit *urlPasteEdit) {
 	next.Auth = r.Auth
 	next.Settings = r.Settings
 	d.load(a, next, d.savedKey)
+	d.clearExchange()
 	d.baseline = edit.baseline
 	d.urlInput.Focus()
 	edit.applied = true
