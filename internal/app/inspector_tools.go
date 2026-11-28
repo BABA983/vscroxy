@@ -210,10 +210,13 @@ func (a *app) cookieView(c *ui.Context, headers http.Header, response bool, reve
 		}
 	}
 	ui.Column(c).Fill().Children(func() {
-		// The count and both actions share one row, at the start and the end,
+		// The count and the actions share one row, at the start and the end,
 		// as Postman puts them above its cookie table.
-		ui.Row(c).FillWidth().Padding(t.Space(uikit.SpaceM), t.Space(uikit.SpaceL)).Gap(t.Space(uikit.SpaceM)).AlignItems(ui.Center).Children(func() {
+		ui.Row(c).FillWidth().Wrap().Padding(t.Space(uikit.SpaceM), t.Space(uikit.SpaceL)).Gap(t.Space(uikit.SpaceM)).AlignItems(ui.Center).Children(func() {
 			uikit.Meta(c, locales.CookiesCaptured(len(cookies))).Grow(1).MinWidth(0).SingleLine()
+			if uikit.LinkButton(c, locales.ManageCookies()).Clicked() {
+				a.openCookies()
+			}
 			if save != nil && len(cookies) > 0 {
 				if uikit.SecondaryButton(c, locales.SaveCookiesToJar()).Clicked() {
 					save()

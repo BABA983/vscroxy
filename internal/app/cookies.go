@@ -6,7 +6,6 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
-	"maps"
 	"net/http"
 	"net/http/cookiejar"
 	"net/netip"
@@ -18,7 +17,6 @@ import (
 	"time"
 
 	"github.com/baba983/vscroxy/internal/async"
-	"github.com/baba983/vscroxy/internal/request"
 	"github.com/baba983/vscroxy/internal/store"
 	"github.com/baba983/vscroxy/internal/uikit"
 	"github.com/baba983/vscroxy/locales"
@@ -203,6 +201,26 @@ func (s *cookieStore) remove(key string) {
 	s.mu.Lock()
 	s.init()
 	delete(s.items, key)
+	s.rebuildJarLocked()
+	err := s.changedLocked()
+	s.mu.Unlock()
+	if err != nil {
+		s.report(err)
+		return
+	}
+	s.report(s.flushNow())
+}
+
+// putCookie replaces oldKey, when it names a stored cookie, with one cookie
+// set for u, then writes the jar now: a cookie the reader just saved must
+// reach the next send and the file without waiting for the debounce.
+func (s *cookieStore) putCookie(oldKey string, u *url.URL, c *http.Cookie) {
+	s.mu.Lock()
+	s.init()
+	if oldKey != "" {
+		delete(s.items, oldKey)
+	}
+	s.setCookiesLocked(u, []*http.Cookie{c})
 	s.rebuildJarLocked()
 	err := s.changedLocked()
 	s.mu.Unlock()
@@ -592,65 +610,253 @@ func (a *app) setCookiePersistence(on bool) {
 	}
 }
 
-type cookieEditor struct {
-	open                                    bool
-	url, name, value, path, domain, problem string
-	secure, httpOnly                        bool
-	reveal                                  map[string]bool
+// cookieManager is the Cookies dialog's state: the jar listed by domain, the
+// domain field that filters that list or adds a domain, and at most one
+// Set-Cookie line being edited.
+type cookieManager struct {
+	open          bool
+	domainText    string
+	domainProblem string
+	domains       []string // domains added before their first cookie
+	editing       bool
+	editKey       string // the stored key being replaced; empty for a new cookie
+	editDomain    string
+	draft         string
+	problem       string
+	confirm       bool
 }
+
+// cookieGroup is one domain card: its host and the cookies the jar holds for
+// it, sorted by name and then path.
+type cookieGroup struct {
+	domain string
+	items  []storedCookie
+}
+
+const cookieDraftPrefill = "name=value; Path=/"
 
 func (a *app) openCookies() {
-	e := &a.cookieUI
-	e.open = true
-	if e.reveal == nil {
-		e.reveal = make(map[string]bool)
-	}
-	if a.requestDocument != nil {
-		e.url = request.ExpandVars(a.composeURL, a.activeVars())
-	}
-	if e.path == "" {
-		e.path = "/"
-	}
+	a.cookieUI = cookieManager{open: true}
 }
 
-func (a *app) saveCookie() {
-	e := &a.cookieUI
-	u, err := url.Parse(e.url)
-	if err != nil || u.Hostname() == "" || u.Scheme != "http" && u.Scheme != "https" {
-		e.problem = locales.EnterAnAbsoluteHttpS()
+// cookieGroups lists the jar by effective domain, with the domains added
+// before their first cookie. Domains and each domain's cookies are sorted.
+func (a *app) cookieGroups(items []storedCookie) []cookieGroup {
+	groups := make(map[string][]storedCookie, len(items))
+	for _, item := range items {
+		domain := cookieDomain(item)
+		groups[domain] = append(groups[domain], item)
+	}
+	for _, domain := range a.cookieUI.domains {
+		if _, ok := groups[domain]; !ok {
+			groups[domain] = nil
+		}
+	}
+	out := make([]cookieGroup, 0, len(groups))
+	for domain, items := range groups {
+		slices.SortFunc(items, func(x, y storedCookie) int {
+			if byName := strings.Compare(x.cookie.Name, y.cookie.Name); byName != 0 {
+				return byName
+			}
+			return strings.Compare(x.cookie.Path, y.cookie.Path)
+		})
+		out = append(out, cookieGroup{domain: domain, items: items})
+	}
+	slices.SortFunc(out, func(x, y cookieGroup) int { return strings.Compare(x.domain, y.domain) })
+	return out
+}
+
+// visibleCookieGroups filters the domain cards by the domain field's text.
+func visibleCookieGroups(groups []cookieGroup, query string) []cookieGroup {
+	query = strings.ToLower(strings.TrimSpace(query))
+	if query == "" {
+		return groups
+	}
+	return slices.DeleteFunc(groups, func(group cookieGroup) bool {
+		return !strings.Contains(strings.ToLower(group.domain), query)
+	})
+}
+
+// normalizeCookieHost reads the domain field as a host. A pasted URL or a
+// host with a port loses everything but the host: a cookie has no port, and a
+// domain card names a host, not a page.
+func normalizeCookieHost(raw string) (string, bool) {
+	raw = strings.TrimSpace(raw)
+	if raw == "" {
+		return "", false
+	}
+	if strings.Contains(raw, "://") {
+		u, err := url.Parse(raw)
+		if err != nil || u.User != nil || u.Hostname() == "" || u.Scheme != "http" && u.Scheme != "https" ||
+			u.RawQuery != "" || u.Fragment != "" || u.Path != "" && u.Path != "/" {
+			return "", false
+		}
+		raw = u.Hostname()
+	} else if u, err := url.Parse("//" + raw); err == nil && u.User == nil && u.Hostname() != "" && u.Path == "" {
+		raw = u.Hostname()
+	}
+	raw = strings.TrimSuffix(strings.TrimPrefix(strings.ToLower(raw), "."), ".")
+	if raw == "" || strings.ContainsAny(raw, " /\\?#@\t\r\n") {
+		return "", false
+	}
+	if strings.HasPrefix(raw, "[") && strings.HasSuffix(raw, "]") {
+		raw = raw[1 : len(raw)-1]
+	}
+	if ip, err := netip.ParseAddr(raw); err == nil {
+		return ip.String(), true
+	}
+	ascii, err := idna.Lookup.ToASCII(raw)
+	if err != nil || ascii == "" || len(ascii) > 253 {
+		return "", false
+	}
+	if suffix, icann := publicsuffix.PublicSuffix(ascii); icann && ascii == suffix {
+		return "", false
+	}
+	for _, label := range strings.Split(ascii, ".") {
+		if label == "" || len(label) > 63 || label[0] == '-' || label[len(label)-1] == '-' {
+			return "", false
+		}
+	}
+	return ascii, true
+}
+
+// addCookieDomain validates the domain field and adds a card for it.
+func (a *app) addCookieDomain() {
+	m := &a.cookieUI
+	domain, ok := normalizeCookieHost(m.domainText)
+	if !ok {
+		m.domainProblem = locales.EnterAValidDomainName()
 		return
 	}
-	if !strings.HasPrefix(e.path, "/") {
-		e.problem = locales.CookiePathMustStartWith()
+	if !slices.Contains(m.domains, domain) {
+		m.domains = append(m.domains, domain)
+		slices.Sort(m.domains)
+	}
+	m.domainText, m.domainProblem = "", ""
+}
+
+// cookieHostURL is the origin a cookie saved under a domain card belongs to.
+// An IP literal is bracketed in a URL, as net/url expects for IPv6.
+func cookieHostURL(domain string) *url.URL {
+	host := domain
+	if strings.Contains(domain, ":") && !strings.HasPrefix(domain, "[") {
+		host = "[" + domain + "]"
+	}
+	return &url.URL{Scheme: "https", Host: host}
+}
+
+// startCookieAdd opens the editor for a new cookie under domain, prefilled
+// with the line the reader then completes.
+func (a *app) startCookieAdd(domain string) {
+	m := &a.cookieUI
+	m.editing, m.editKey, m.editDomain, m.problem = true, "", domain, ""
+	m.draft = cookieDraftPrefill
+}
+
+// startCookieEdit opens the editor on a stored cookie's real value. The chip
+// and its tip stay masked; only this editor shows the value, to its owner.
+func (a *app) startCookieEdit(item storedCookie) {
+	m := &a.cookieUI
+	m.editing, m.editKey, m.editDomain, m.problem = true, item.key, cookieDomain(item), ""
+	m.draft = item.cookie.String()
+}
+
+// cancelCookieEdit closes the editor without touching the jar.
+func (a *app) cancelCookieEdit() {
+	m := &a.cookieUI
+	m.editing, m.editKey, m.editDomain, m.draft, m.problem = false, "", "", "", ""
+}
+
+// deleteEditedCookie removes the cookie the editor opened on.
+func (a *app) deleteEditedCookie() {
+	m := &a.cookieUI
+	if m.editKey != "" {
+		a.requestCookies().remove(m.editKey)
+	}
+	a.cancelCookieEdit()
+}
+
+// cookieByKey finds a stored cookie for an editor save. An expired or already
+// removed cookie has no origin to keep, so the domain card's host is used.
+func (a *app) cookieByKey(key string) (storedCookie, bool) {
+	for _, item := range a.requestCookies().snapshot() {
+		if item.key == key {
+			return item, true
+		}
+	}
+	return storedCookie{}, false
+}
+
+// saveCookieDraft parses the editor's Set-Cookie line with net/http, accepts
+// it only when the jar would keep it for the card's host, and replaces the
+// cookie it edited. Values are not logged; the line reaches the jar directly.
+func (a *app) saveCookieDraft() {
+	m := &a.cookieUI
+	c, err := http.ParseSetCookie(strings.TrimSpace(m.draft))
+	if err != nil {
+		m.problem = locales.InvalidCookieLine(err.Error())
 		return
 	}
-	c := &http.Cookie{Name: e.name, Value: e.value, Path: e.path, Domain: e.domain, Secure: e.secure, HttpOnly: e.httpOnly}
+	if len(c.Unparsed) > 0 {
+		m.problem = locales.InvalidCookieLine(strings.Join(c.Unparsed, "; "))
+		return
+	}
 	if err := c.Valid(); err != nil {
-		e.problem = err.Error()
+		m.problem = locales.InvalidCookieLine(err.Error())
 		return
+	}
+	if c.MaxAge < 0 || !c.Expires.IsZero() && !c.Expires.After(time.Now()) && c.MaxAge <= 0 {
+		m.problem = locales.CookieExpiresInThePast()
+		return
+	}
+	if c.Path == "" {
+		c.Path = "/"
+	}
+	u := cookieHostURL(m.editDomain)
+	if m.editKey != "" {
+		if old, ok := a.cookieByKey(m.editKey); ok {
+			u = &old.origin
+		}
 	}
 	probe := &cookieStore{}
 	probe.SetCookies(u, []*http.Cookie{c})
 	if len(probe.snapshot()) == 0 {
-		e.problem = locales.CookieDomainWasRejectedFor()
+		m.problem = locales.CookieDomainWasRejectedFor()
 		return
 	}
-	a.requestCookies().SetCookies(u, []*http.Cookie{c})
-	e.problem = ""
-	e.name, e.value = "", ""
+	a.requestCookies().putCookie(m.editKey, u, c)
+	a.cancelCookieEdit()
+}
+
+// deleteCookieDomain removes every cookie of one domain card, and the card
+// when the domain was only added for this dialog.
+func (a *app) deleteCookieDomain(domain string) {
+	a.requestCookies().clearDomain(domain)
+	m := &a.cookieUI
+	m.domains = slices.DeleteFunc(m.domains, func(d string) bool { return d == domain })
+	if m.editing && m.editDomain == domain {
+		a.cancelCookieEdit()
+	}
+}
+
+// clearCookieJar empties the jar after the reader confirmed it.
+func (a *app) clearCookieJar() {
+	a.requestCookies().clear()
+	m := &a.cookieUI
+	m.domains = nil
+	a.cancelCookieEdit()
 }
 
 func (a *app) cookiesModal(c *ui.Context, t *ui.Theme) {
-	e := &a.cookieUI
-	if !e.open {
+	m := &a.cookieUI
+	if !m.open {
+		m.confirm = false
 		return
 	}
-	if e.reveal == nil {
-		e.reveal = make(map[string]bool)
-	}
+	p := uikit.Colors(t)
 	_, height := c.Size()
-	uikit.Modal(c, &e.open, locales.Cookies2(), func() {
-		uikit.DialogColumn(c, uikit.DialogLarge).Height(min(640, height-80)).Children(func() {
+	uikit.Modal(c, &m.open, locales.Cookies2(), func() {
+		uikit.DialogColumn(c, uikit.DialogLarge).Height(min(540, height-80)).Children(func() {
 			uikit.DialogTitle(c, locales.Cookies2())
 			uikit.Meta(c, locales.SharedByRequestsRunnerScripts())
 			keep := a.cookiePersistence
@@ -665,97 +871,121 @@ func (a *app) cookiesModal(c *ui.Context, t *ui.Theme) {
 			if problem := a.requestCookies().problemText(); problem != "" {
 				uikit.ErrorText(c, locales.CookieFileUnavailable(problem))
 			}
-			ui.Scroll(c).Grow(1).MinHeight(0).Gap(t.Space(uikit.SpaceL)).Padding(0, t.Space(uikit.SpaceXS)).Children(func() {
-				items := a.requestCookies().snapshot()
-				if len(items) == 0 {
-					uikit.Hint(c, locales.NoCookiesYetSendA())
+			ui.Row(c).FillWidth().Gap(t.Space(uikit.SpaceM)).AlignItems(ui.Center).Children(func() {
+				if uikit.Input(c, &m.domainText).Label(locales.Domain()).Placeholder(locales.TypeADomainName()).
+					AutoFocus().Changed() {
+					m.domainProblem = ""
 				}
-				groups := map[string][]storedCookie{}
-				for _, item := range items {
-					domain := cookieDomain(item)
-					groups[domain] = append(groups[domain], item)
-				}
-				for _, domain := range slices.Sorted(maps.Keys(groups)) {
-					ui.Row(c.Key("domain:" + domain)).Gap(t.Space(uikit.SpaceM)).AlignItems(ui.Center).Children(func() {
-						uikit.Tip(c, uikit.Label(c, domain).SingleLine().Grow(1), locales.CookiesForDomain(domain))
-						if uikit.RowIconButton(c, locales.ClearCookiesForDomain(domain), locales.ClearCookiesForDomain(domain), lucide.Trash()).Clicked() {
-							a.requestCookies().clearDomain(domain)
-							clear(e.reveal)
+				ui.Row(c).Shrink(0).Disabled(strings.TrimSpace(m.domainText) == "").Children(func() {
+					if uikit.LinkButton(c, locales.AddDomain(), plusIcon).Clicked() {
+						a.addCookieDomain()
+					}
+				})
+			})
+			if m.domainProblem != "" {
+				uikit.ErrorText(c, m.domainProblem)
+			}
+			if m.editing {
+				ui.Column(c).FillWidth().Gap(t.Space(uikit.SpaceM)).Padding(t.Space(uikit.SpaceM), t.Space(uikit.SpaceL)).
+					Radius(uikit.RadiusCard).Background(p.Window).Border(uikit.HairlineWidth, p.Border).Children(func() {
+					title := locales.EditCookie()
+					if m.editKey == "" {
+						title = locales.AddCookie()
+					}
+					ui.Row(c).FillWidth().Gap(t.Space(uikit.SpaceM)).AlignItems(ui.Center).Children(func() {
+						uikit.BodyStrong(c, title).Grow(1)
+						uikit.Meta(c, m.editDomain).SingleLine()
+					})
+					uikit.FormRow(c, locales.SetCookieLine(), "", m.problem, func() {
+						if uikit.TextArea(c, &m.draft).Height(64).Font(uikit.FontMono).Radius(uikit.RadiusControl).
+							Label(locales.SetCookieLine()).AutoFocus().Changed() {
+							m.problem = ""
 						}
 					})
-					for _, item := range groups[domain] {
-						ui.Row(c.Key(item.key)).Gap(t.Space(uikit.SpaceM)).AlignItems(ui.Center).Children(func() {
-							ui.Column(c).Grow(1).Gap(t.Space(uikit.SpaceXS)).Children(func() {
-								value := "••••••••"
-								if e.reveal[item.key] {
-									value = item.cookie.Value
-								}
-								uikit.Mono(c, item.cookie.Name+" = "+value).SingleLine()
-								expires := "Session cookie"
-								if !item.cookie.Expires.IsZero() {
-									expires = locales.CookieExpiresAt(item.cookie.Expires.Local().Format("2006-01-02 15:04"))
-								}
-								attrs := []string{item.cookie.Path, expires}
-								if item.cookie.Secure {
-									attrs = append(attrs, "Secure")
-								}
-								if item.cookie.HttpOnly {
-									attrs = append(attrs, "HttpOnly")
-								}
-								uikit.Meta(c, strings.Join(attrs, " · "))
-							})
-							label := locales.RevealCookieNamed(item.cookie.Name, item.cookie.Path)
-							if e.reveal[item.key] {
-								label = locales.HideCookieNamed(item.cookie.Name, item.cookie.Path)
+					uikit.Hint(c, locales.CookieLineHint())
+					ui.Row(c).FillWidth().Gap(t.Space(uikit.SpaceM)).AlignItems(ui.Center).Children(func() {
+						if m.editKey != "" && uikit.SecondaryButton(c, locales.Delete()).Clicked() {
+							a.deleteEditedCookie()
+						}
+						ui.Spacer(c)
+						if uikit.SecondaryButton(c, locales.Cancel()).Clicked() {
+							a.cancelCookieEdit()
+						}
+						ui.Row(c).Shrink(0).Disabled(strings.TrimSpace(m.draft) == "").Children(func() {
+							if uikit.PrimaryButton(c, locales.Save()).Clicked() {
+								a.saveCookieDraft()
 							}
-							if uikit.RowIconButton(c, label, locales.CookieValuesAreMaskedBy(), eyeIcon).Clicked() {
-								e.reveal[item.key] = !e.reveal[item.key]
-							}
-							if uikit.RowIconButton(c, locales.DeleteCookieNamed(item.cookie.Name, item.cookie.Path), locales.DeleteCookieNamed(item.cookie.Name, item.cookie.Path), lucide.Trash()).Clicked() {
-								a.requestCookies().remove(item.key)
-							}
-						})
-					}
-				}
-				ui.Divider(c)
-				uikit.Meta(c, locales.AddReplacesTheSameDomain())
-				ui.Form(c, func() {
-					uikit.FormRow(c, locales.CookieUrl(), "", e.problem, func() {
-						uikit.InputState(c, &e.url, e.problem != "").Label(locales.CookieUrl()).Placeholder("https://api.example.com/")
-					})
-					ui.Field(c, locales.CookieName(), func() {
-						uikit.Input(c, &e.name).Label(locales.CookieName()).Placeholder(locales.Name())
-					})
-					ui.Field(c, locales.CookieValue(), func() {
-						uikit.Input(c, &e.value).Label(locales.CookieValue()).Placeholder(locales.Value()).Password()
-					})
-					ui.Field(c, locales.CookieDomain(), func() {
-						uikit.Input(c, &e.domain).Label(locales.CookieDomain()).Placeholder(locales.DomainOptional())
-					})
-					ui.Field(c, locales.CookiePath(), func() {
-						ui.Row(c).Gap(t.Space(uikit.SpaceL)).Children(func() {
-							uikit.Input(c, &e.path).Width(100).Label(locales.CookiePath()).Placeholder("/")
-							uikit.Checkbox(c, &e.secure, locales.CookieSecure())
-							uikit.Checkbox(c, &e.httpOnly, locales.CookieHttpOnly())
 						})
 					})
 				})
-			})
+			}
+			items := a.requestCookies().snapshot()
+			groups := visibleCookieGroups(a.cookieGroups(items), m.domainText)
+			if len(groups) == 0 {
+				ui.Column(c).Grow(1).MinHeight(0).Children(func() {
+					if strings.TrimSpace(m.domainText) != "" {
+						uikit.EmptyState(c, locales.NoMatchingDomains(), locales.NoDomainsMatch(strings.TrimSpace(m.domainText)), nil)
+						return
+					}
+					uikit.EmptyState(c, locales.NoCookiesYet(), locales.NoCookiesYetHint(), nil)
+				})
+			} else {
+				ui.Scroll(c).Grow(1).MinHeight(0).Gap(t.Space(uikit.SpaceL)).Padding(0, t.Space(uikit.SpaceXS)).Children(func() {
+					for _, group := range groups {
+						ui.Column(c).Key("cookie-domain:"+group.domain).FillWidth().Gap(t.Space(uikit.SpaceM)).
+							Padding(t.Space(uikit.SpaceM), t.Space(uikit.SpaceL)).Radius(uikit.RadiusCard).
+							Background(p.Window).Border(uikit.HairlineWidth, p.Border).Children(func() {
+							ui.Row(c).FillWidth().Gap(t.Space(uikit.SpaceM)).AlignItems(ui.Center).Children(func() {
+								uikit.BodyStrong(c, group.domain).SingleLine().Grow(1).MinWidth(0)
+								uikit.Meta(c, locales.CookieCount(len(group.items))).Shrink(0)
+								if uikit.RowIconButton(c, locales.ClearCookiesForDomain(group.domain), locales.ClearCookiesForDomain(group.domain), lucide.Trash()).Clicked() {
+									a.deleteCookieDomain(group.domain)
+								}
+							})
+							ui.Row(c).FillWidth().Wrap().Gap(t.Space(uikit.SpaceS)).AlignItems(ui.Center).Children(func() {
+								for _, item := range group.items {
+									tip := locales.CookieChipTip(item.cookie.Name, cookieDots(item.cookie.Value), item.cookie.Path)
+									chip := uikit.ChipButton(c, item.cookie.Name, tip).Key(item.key).Children(func() {
+										uikit.Caption(c, item.cookie.Name)
+									})
+									if chip.Clicked() {
+										a.startCookieEdit(item)
+									}
+								}
+								if uikit.LinkButton(c, locales.AddCookie(), plusIcon).Clicked() {
+									a.startCookieAdd(group.domain)
+								}
+							})
+						})
+					}
+				})
+			}
 			uikit.DialogFooter(c).Children(func() {
-				if uikit.SecondaryButton(c, locales.ClearAllCookies()).Clicked() {
-					a.requestCookies().clear()
-					clear(e.reveal)
-				}
+				ui.Row(c).Shrink(0).Disabled(len(items) == 0).Children(func() {
+					if uikit.SecondaryButton(c, locales.ClearAllCookies()).Clicked() {
+						m.confirm = true
+					}
+				})
 				ui.Spacer(c)
 				if uikit.SecondaryButton(c, locales.Close()).Clicked() {
-					e.open = false
-				}
-				if uikit.PrimaryButton(c, locales.AddCookie()).Clicked() {
-					a.saveCookie()
+					m.open = false
 				}
 			})
 		})
 	})
+	if result := uikit.ConfirmDialog(c, &m.confirm, uikit.ConfirmOptions{
+		Title:         locales.ClearAllCookiesQuestion(),
+		Message:       locales.ClearAllCookiesMessage(),
+		Severity:      uikit.SeverityDanger,
+		Primary:       locales.ClearAll(),
+		Cancel:        locales.Cancel(),
+		PrimaryDanger: true,
+	}); result != uikit.ConfirmNone {
+		m.confirm = false
+		if result == uikit.ConfirmPrimary {
+			a.clearCookieJar()
+		}
+	}
 }
 
 // saveFlowCookies copies a captured exchange's Cookie and Set-Cookie values

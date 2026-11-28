@@ -850,7 +850,7 @@ type app struct {
 	// agents is the AI agents page's snippet choices; they shape one
 	// generated snippet and are never persisted.
 	agents   agentsPanel
-	cookieUI cookieEditor
+	cookieUI cookieManager
 	exportUI exportReview
 
 	// envs are the variables a request uses as {{name}}, one set in use.

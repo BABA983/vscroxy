@@ -388,7 +388,6 @@ const (
 	// composeTabOriginal reads the captured request a draft came from, in
 	// the capture's readers. Only a capture that was edited has it.
 	composeTabOriginal
-	composeTabCookies
 )
 
 // composeTabFor opens the tab a request is usually edited in: its body when
@@ -1637,8 +1636,6 @@ func (a *app) requestEditor(c *ui.Context, t *ui.Theme, d *requestDocument, f fl
 					a.requestDocsEditor(c, d, t)
 				case composeTabOriginal:
 					a.headersSide(c, f, 1)
-				case composeTabCookies:
-					a.cookieView(c, f.reqHeader, false, &a.inspect.reveal[1], func() { a.saveFlowCookies(f) }, width)
 				}
 			})
 		}

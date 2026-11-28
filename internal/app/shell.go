@@ -804,7 +804,7 @@ func (a *app) moreActions(c *ui.Context) []action {
 		pick(global, "app.palette").as(locales.CommandPalette()).in("palette"),
 		pick(global, "app.settings").in("settings"),
 		pick(global, "tools.rules").as(locales.DebuggingRules2()).in("settings"),
-		do("tools.cookies", locales.Cookies(), a.openCookies).in("stores"),
+		pick(global, "cookies.manage").as(locales.Cookies()).in("stores"),
 		do("tools.vault", locales.Vault(), a.openVault).in("stores"),
 		do("setup.client", locales.ClientSetup(), a.openClientSetup).in("setup"),
 		do("setup.https", locales.HttpsDecryption(), func() { a.sslOpen = true }).in("setup"),

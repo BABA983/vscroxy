@@ -298,6 +298,7 @@ func registerGlobalCommands() *commandRegistry {
 		when(func(x *commandContext) bool { return x.copyJSONPath != nil }, locales.JsonBreadcrumbNoPath())
 	r.add("workbench.trust.manage", locales.ManageWorkspaceTrust(), func(x *commandContext) { x.a.openWorkspaceTrust() }).
 		in("workbench")
+	r.add("cookies.manage", locales.ManageCookies(), func(x *commandContext) { x.a.openCookies() }).in("stores")
 	r.add("notifications.show", locales.ShowNotifications(), func(x *commandContext) { x.a.openNotifications() })
 	r.add("notifications.clear", locales.ClearNotifications(), func(x *commandContext) { x.a.clearNotifications() })
 	r.add("history.clear-input", locales.ClearInputHistory(), func(x *commandContext) {

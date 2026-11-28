@@ -369,8 +369,6 @@ func (a *app) requestPane(c *ui.Context, f flow) {
 			a.bodySideView(c, f, 1)
 		case composeTabRaw:
 			a.rawSide(c, f, 1)
-		case composeTabCookies:
-			a.cookieView(c, f.reqHeader, false, &a.inspect.reveal[1], func() { a.saveFlowCookies(f) }, width)
 		default:
 			a.headersSide(c, f, 1)
 		}
@@ -636,17 +634,11 @@ func (a *app) requestPaneHeader(c *ui.Context, t *ui.Theme, selected *int, d *re
 		a.collapsedRequestTabs(c, t, selected, all, baseExtra, tools.format)
 		return
 	}
-	// Cookies is drawn as a link at the row's end, not as one of the tabs,
-	// so the row must reserve the link where the estimate would otherwise
-	// count a Cookies tab.
+	// Cookies opens the manager from a link at the row's end rather than a
+	// tab, so the row reserves the link beside the tabs.
 	cookiesLink := paneTextWidth(c, locales.Cookies2(), uikit.TextMeta, 400) + 2*uikit.Scaled(uikit.ControlPaddingXSmall)
 	roomFor := func(views []paneView, menu float32) paneRoom {
 		labels, counts, dots := paneLabelsAndCounts(views)
-		if at := slices.IndexFunc(views, func(v paneView) bool { return v.view == composeTabCookies }); at >= 0 {
-			labels = slices.Delete(labels, at, at+1)
-			counts = slices.Delete(counts, at, at+1)
-			dots = slices.Delete(dots, at, at+1)
-		}
 		room := paneRoomFor(c, width, "", false, labels, counts, dots, menu)
 		room.left -= cookiesLink
 		return room
@@ -675,7 +667,7 @@ func (a *app) requestPaneHeader(c *ui.Context, t *ui.Theme, selected *int, d *re
 			}
 			at := -1
 			for i := len(views) - 1; i >= 0; i-- {
-				if views[i].view != before && views[i].view != composeTabCookies {
+				if views[i].view != before {
 					at = i
 					break
 				}
@@ -697,21 +689,17 @@ func (a *app) requestPaneHeader(c *ui.Context, t *ui.Theme, selected *int, d *re
 		}
 	}
 	shown := slices.IndexFunc(views, func(v paneView) bool { return v.view == before })
-	link := slices.IndexFunc(views, func(v paneView) bool { return v.view == composeTabCookies })
 	uikit.PaneHeader(c, func() {
 		// The tabs are the pane's name: a "Request" before them repeated
-		// what they say and took the room they need. Cookies is a link at
-		// the row's end, outside the tabs but still one of the views.
+		// what they say and took the room they need. Cookies opens the
+		// manager from a link at the row's end.
 		ui.Row(c).Grow(1).FillHeight().Gap(t.Space(uikit.SpaceM)).AlignItems(ui.Center).Children(func() {
 			uikit.TabStrip(c, func() {
-				uikit.CountedSubTabsWithDotsAndLink(c, &shown, locales.RequestPaneName(), labels, counts, dots, link)
+				uikit.CountedSubTabsWithDotsAndLink(c, &shown, locales.RequestPaneName(), labels, counts, dots, -1)
 			}).Grow(1).FillHeight().Label(locales.RequestPaneName()).OnClick(func() { a.inspect.focus = 1 })
 			cookies := uikit.LinkButton(c, locales.Cookies2()).Label(locales.RequestPaneName() + ": " + locales.Cookies2())
-			if *selected == composeTabCookies {
-				cookies.TextColor(t.Text)
-			}
 			if cookies.Clicked() {
-				*selected = composeTabCookies
+				a.openCookies()
 				a.inspect.focus = 1
 			}
 		})
@@ -830,7 +818,7 @@ func paneCounts(views []paneView) []string {
 // time, and the capture a draft came from.
 func (a *app) requestMoreViews(d *requestDocument, f flow) []paneView {
 	if d == nil {
-		return []paneView{{composeTabRaw, locales.Raw(), "", false}, {composeTabCookies, locales.Cookies2(), "", false}}
+		return []paneView{{composeTabRaw, locales.Raw(), "", false}}
 	}
 	examples := ""
 	if n := len(d.examples); n > 0 {
@@ -848,8 +836,7 @@ func (a *app) requestMoreViews(d *requestDocument, f flow) []paneView {
 	if a.edited(f.id) {
 		more = append(more, paneView{composeTabOriginal, locales.OriginalTab(), "", false})
 	}
-	// Cookies is a link at the row's end, never one of the chips.
-	return append(more, paneView{composeTabCookies, locales.Cookies2(), "", false})
+	return more
 }
 
 // requestHeaderCount is how many headers the request sends, as its tab says.

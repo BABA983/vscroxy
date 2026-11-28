@@ -75,7 +75,6 @@ func TestInspectorCookiesPreserveScopeAndMaskValues(t *testing.T) {
 	// column; a pane beside the list keeps the columns that fit.
 	a.workbench.focused = true
 	a.flows[0].respHeader["Set-Cookie"] = []string{"sid=top-secret; Path=/; Secure; HttpOnly; SameSite=None; Partitioned; Expires=Wed, 21 Oct 2037 07:28:00 GMT", "sid=other-secret; Path=/admin; Max-Age=0", "invalid"}
-	a.flows[0].reqHeader["Cookie"] = []string{"sid=request-one; sid=request-two"}
 	a.inspect.ready, a.inspect.tab[1] = true, resViewCookies
 	tt := ui.NewTester(a.view, 1280, 800)
 	if tt.HasText("top-secret") || !tt.HasText("2 cookies · captured headers") || !tt.HasText("1 invalid cookie headers; inspect Raw for original bytes") {
@@ -103,17 +102,9 @@ func TestInspectorCookiesPreserveScopeAndMaskValues(t *testing.T) {
 	if err := tt.Click("Hide cookie values"); err != nil {
 		t.Fatal(err)
 	}
-	a.inspect.tab[0], a.inspect.tab[1] = composeTabCookies, resViewBody
-	tt.Frame()
-	if err := tt.Click("Reveal cookie values"); err != nil {
-		t.Fatal(err)
-	}
-	if !tt.HasText("request-one") || !tt.HasText("request-two") || tt.HasText("top-secret") {
-		t.Fatal("request cookies borrowed response or jar state: ", tt.Texts())
-	}
 	a.picked = 1
 	tt.Frame()
-	if a.inspect.reveal != [2]bool{} || tt.HasText("request-one") {
+	if a.inspect.reveal != [2]bool{} {
 		t.Fatal("cookie reveal survived changing exchange")
 	}
 	if len(a.flows[0].respHeader.Values("Set-Cookie")) != 3 {
