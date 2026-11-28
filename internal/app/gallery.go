@@ -223,6 +223,9 @@ func (g *Gallery) setup(screen string) bool {
 		d.responseArrived()
 		a.inspect.ready = true
 		a.inspect.tab[1] = resViewBody
+	case "capture-request-cookies":
+		a.flows[0].reqHeader["Cookie"] = []string{"session=gallery-session; theme=dark; csrf=gallery-csrf"}
+		a.inspect.ready, a.inspect.tab[0], a.inspect.tab[1] = true, composeTabCookies, resViewBody
 	case "dialog-cookies":
 		galleryCookieManager(a)
 	case "dialog-cookies-edit":
@@ -238,6 +241,9 @@ func (g *Gallery) setup(screen string) bool {
 		a.cookieUI.confirm = true
 	case "dialog-cookies-empty":
 		a.openCookies()
+	case "dialog-cookies-undo":
+		galleryCookieManager(a)
+		a.deleteCookieDomain("api.example.com")
 	case "editor-http-cookies", "editor-http-cookies-revealed":
 		galleryCookies(a)
 		a.requestDocument.cookieReveal = screen == "editor-http-cookies-revealed"
