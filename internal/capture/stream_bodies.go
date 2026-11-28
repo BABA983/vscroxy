@@ -9,9 +9,11 @@ package capture
 // response ends, when a failure ends it, or when the flow is done.
 
 import (
+	"bufio"
 	"bytes"
 	"compress/flate"
 	"compress/gzip"
+	"compress/zlib"
 	"errors"
 	"fmt"
 	"io"
@@ -35,13 +37,15 @@ var errStreamAborted = errors.New("the transfer stopped before the body ended")
 
 // bodyResult is one streamed body as the flow carries it: the head kept
 // inline, the file that holds all of it when it spilled, its decoded size, how
-// many wire bytes it took, and why it is not the whole body when it is not.
+// many wire bytes it took, whether those bytes are still encoded because they
+// could not be decoded, and why it is not the whole body when it is not.
 type bodyResult struct {
-	Head string
-	File string
-	Size int
-	Wire int
-	Err  string
+	Head   string
+	File   string
+	Size   int
+	Wire   int
+	Binary bool
+	Err    string
 }
 
 // streamSink keeps a body as it arrives: up to maxBody in memory, and the
@@ -206,17 +210,7 @@ func (b *streamBody) decode() bodyResult {
 	}
 	if b.identity() {
 		// The wire bytes are the body, so the spill file is already it.
-		res.Size = b.sink.total
-		res.Head = string(b.sink.head)
-		if b.sink.spill > 0 {
-			file := filepath.Join(b.sink.dir, b.name+".bin")
-			if err := os.Rename(b.sink.path, file); err != nil {
-				res.Err = "the body could not be kept: " + err.Error()
-			} else {
-				res.File = file
-			}
-		}
-		return res
+		return b.keepRaw(res)
 	}
 	src, done, err := b.open()
 	if err != nil {
@@ -227,39 +221,52 @@ func (b *streamBody) decode() bodyResult {
 	defer done()
 	dec, err := newDecoder(b.enc, src)
 	if err != nil {
-		// An encoding the capture cannot decode leaves the wire bytes as no
-		// body at all, rather than as a body the search would trust.
-		res.Size = b.sink.total
-		res.Err = err.Error()
-		b.dropRaw()
-		return res
+		// An encoding the capture cannot decode keeps the wire bytes and
+		// says they are binary, rather than handing the viewer bytes that
+		// are not the body it thinks it shows.
+		done()
+		return b.keepRaw(res)
 	}
-	defer dec.Close()
 	out := &streamSink{dir: b.sink.dir}
 	if b.sink.dir != "" {
 		out.path = filepath.Join(b.sink.dir, b.name+".bin")
 	}
 	_, copyErr := io.Copy(out, dec)
+	_ = dec.Close()
 	out.close()
-	res.Size = out.total
-	res.Head = string(out.head)
-	switch {
-	case copyErr != nil:
-		res.Err = fmt.Sprintf("the %s body could not be decoded: %v", b.enc, copyErr)
-	case out.err != nil:
-		res.Err = "the body could not be kept: " + out.err.Error()
-	}
-	switch {
-	case res.Err != "":
-		// A partial payload is not the body: do not hand out a file that
-		// reads as if it were all of it.
+	if copyErr != nil || out.err != nil {
+		// A partial payload is not the body: keep the wire bytes as binary
+		// instead of handing out a file that reads as if it were all of it.
 		if out.path != "" {
 			_ = os.Remove(out.path)
 		}
-	case out.spill > 0:
+		done()
+		return b.keepRaw(res)
+	}
+	res.Size = out.total
+	res.Head = string(out.head)
+	if out.spill > 0 {
 		res.File = out.path
 	}
 	b.dropRaw()
+	return res
+}
+
+// keepRaw hands out the bytes as they went over the wire: binary when their
+// encoding was not undone, and the whole body in the spill file when it was
+// larger than the inline head.
+func (b *streamBody) keepRaw(res bodyResult) bodyResult {
+	res.Binary = !b.identity()
+	res.Size = b.sink.total
+	res.Head = string(b.sink.head)
+	if b.sink.spill > 0 {
+		file := filepath.Join(b.sink.dir, b.name+".bin")
+		if err := os.Rename(b.sink.path, file); err != nil {
+			res.Err = "the body could not be kept: " + err.Error()
+		} else {
+			res.File = file
+		}
+	}
 	return res
 }
 
@@ -302,8 +309,8 @@ func (b *streamBody) dropRaw() {
 	}
 }
 
-// decoder is a streaming decoder for one content-encoding, the encodings the
-// engine's buffered path decodes a captured body with.
+// decoder is a streaming decoder for a chain of content-encodings, the
+// encodings the engine's buffered path decodes a captured body with.
 type decoder struct {
 	io.Reader
 	close func()
@@ -314,21 +321,66 @@ func (d *decoder) Close() error {
 	return nil
 }
 
-// newDecoder opens the decoder for a content-encoding. It fails for an encoding
-// the capture cannot decode, so the flow says so instead of showing compressed
-// bytes as the body.
+// newDecoder opens the decoders for a Content-Encoding value. The header lists
+// the encodings in the order they were applied, so the last one is undone
+// first: "gzip, br" is a gzip body inside a brotli body. It fails for an
+// encoding the capture cannot decode, so the flow says so instead of showing
+// compressed bytes as the body.
 func newDecoder(enc string, src io.Reader) (*decoder, error) {
+	encodings := contentEncodings(enc)
+	var closers []func()
+	reader := src
+	for i := len(encodings) - 1; i >= 0; i-- {
+		decoded, err := decoderFor(encodings[i], reader)
+		if err != nil {
+			for j := len(closers) - 1; j >= 0; j-- {
+				closers[j]()
+			}
+			return nil, err
+		}
+		reader, closers = decoded.Reader, append(closers, decoded.close)
+	}
+	return &decoder{Reader: reader, close: func() {
+		for i := len(closers) - 1; i >= 0; i-- {
+			closers[i]()
+		}
+	}}, nil
+}
+
+// contentEncodings splits a Content-Encoding value into its codings, dropping
+// the identity codings that name no transformation.
+func contentEncodings(enc string) []string {
+	var encodings []string
+	for part := range strings.SplitSeq(enc, ",") {
+		coding := strings.ToLower(strings.TrimSpace(part))
+		if coding != "" && coding != "identity" {
+			encodings = append(encodings, coding)
+		}
+	}
+	return encodings
+}
+
+// decoderFor opens one content-coding's decoder. deflate is accepted both
+// zlib-wrapped and raw, as browsers accept both spellings of
+// Content-Encoding: deflate.
+func decoderFor(enc string, src io.Reader) (*decoder, error) {
 	switch enc {
-	case "", "identity":
-		return &decoder{Reader: src, close: func() {}}, nil
-	case "gzip":
+	case "gzip", "x-gzip":
 		r, err := gzip.NewReader(src)
 		if err != nil {
 			return nil, err
 		}
 		return &decoder{Reader: r, close: func() { _ = r.Close() }}, nil
 	case "deflate":
-		r := flate.NewReader(src)
+		buffered := bufio.NewReader(src)
+		if head, err := buffered.Peek(2); err == nil && zlibHeader(head) {
+			r, err := zlib.NewReader(buffered)
+			if err != nil {
+				return nil, err
+			}
+			return &decoder{Reader: r, close: func() { _ = r.Close() }}, nil
+		}
+		r := flate.NewReader(buffered)
 		return &decoder{Reader: r, close: func() { _ = r.Close() }}, nil
 	case "br":
 		return &decoder{Reader: brotli.NewReader(src), close: func() {}}, nil
@@ -340,6 +392,17 @@ func newDecoder(enc string, src io.Reader) (*decoder, error) {
 		return &decoder{Reader: r, close: r.Close}, nil
 	}
 	return nil, fmt.Errorf("unsupported content-encoding %q", enc)
+}
+
+// zlibHeader reports whether the two bytes begin a zlib stream: the deflate
+// compression method, a header that checks against 31, and no preset
+// dictionary.
+func zlibHeader(head []byte) bool {
+	if len(head) != 2 {
+		return false
+	}
+	cmf, flg := uint16(head[0]), uint16(head[1])
+	return cmf&0x0f == 8 && (cmf<<8|flg)%31 == 0 && flg&0x20 == 0
 }
 
 // streamBodies holds the bodies of one flow the engine streamed, and whether

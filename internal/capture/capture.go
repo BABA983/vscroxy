@@ -142,6 +142,11 @@ type Flow struct {
 	ResponseBody        string
 	ResponseBodyFile    string
 	ResponseBodySize    int
+	// ResponseBodyBinary says the bytes in ResponseBody are not text the
+	// viewer may format as such: their Content-Encoding could not be undone,
+	// so they are the wire bytes. It is a runtime decoding outcome, not part of
+	// a saved capture, and the viewer shows them as hex or an image preview.
+	ResponseBodyBinary bool `json:"-"`
 
 	// RequestBodyError and ResponseBodyError say why a body is not the whole
 	// one the exchange carried: the transfer stopped before its end, the body
@@ -2205,11 +2210,7 @@ func (s *Server) ReplayWithPolicy(ctx context.Context, f Flow, jar http.CookieJa
 		return Flow{}, fmt.Errorf("HTTP/2 was required, but the server answered %s", resp.Proto)
 	}
 	defer resp.Body.Close()
-	preview, err := io.ReadAll(io.LimitReader(resp.Body, 8<<20))
-	if err != nil {
-		return Flow{}, err
-	}
-	rest, err := io.Copy(io.Discard, resp.Body)
+	preview, wireSize, decodedSize, binary, err := readReplayBody(resp.Body, contentEncoding(resp.Header))
 	if err != nil {
 		return Flow{}, err
 	}
@@ -2223,7 +2224,7 @@ func (s *Server) ReplayWithPolicy(ctx context.Context, f Flow, jar http.CookieJa
 		RequestHeader: req.Header.Clone(), RequestBody: strings.Clone(raw[:min(len(raw), 8<<20)]),
 		RequestBodySize: len(raw), RequestBodyWireSize: len(raw),
 		ResponseHeader: resp.Header.Clone(), ResponseBody: string(preview),
-		ResponseBodySize: len(preview) + int(rest), Bytes: len(preview) + int(rest),
+		ResponseBodySize: decodedSize, ResponseBodyBinary: binary, Bytes: wireSize,
 		ResponseTrailer: resp.Trailer.Clone(), ResponseProto: resp.Proto,
 		Millis: int(time.Since(started).Milliseconds()), At: time.Now(),
 	}, nil
@@ -2536,8 +2537,8 @@ func (a *addon) StreamResponseModifier(f *proxy.Flow, in io.Reader) io.Reader {
 		return a.server.throttleDown(f, in)
 	}
 	edited, bodyEdited := false, false
-	// A body the engine cannot decode is left to the breakpoint alone.
-	if body, err := f.Response.DecodedBody(); scripted && err == nil {
+	// A body whose encoding cannot be undone is left to the breakpoint alone.
+	if body, err := decodeBody(f.Response.Body, contentEncoding(f.Response.Header)); scripted && err == nil {
 		edited, bodyEdited = a.server.runResponseScripts(f, body)
 	}
 	if breaking {
@@ -3469,9 +3470,11 @@ func (s *Server) publishFlow(f *proxy.Flow, kind string, frames []Frame, status 
 		start = f.StartTime
 	}
 
-	reqData, err := f.Request.DecodedBody()
-	if err != nil {
-		reqData = nil
+	reqData, decodeErr := decodeBody(f.Request.Body, contentEncoding(f.Request.Header))
+	reqErr := ""
+	if decodeErr != nil {
+		reqData = f.Request.Body
+		reqErr = "request body could not be decoded: " + decodeErr.Error()
 	}
 	if d := debugOf(f); s.ignored(display.Hostname()) || d != nil && d.hidden {
 		streamed.release()
@@ -3482,9 +3485,10 @@ func (s *Server) publishFlow(f *proxy.Flow, kind string, frames []Frame, status 
 		streamed.release()
 		return 0
 	}
-	reqBody, reqFile, reqSize, reqErr := s.keepBody(f.Id, "req", reqData)
-	if err != nil {
-		reqErr = "request body could not be decoded: " + err.Error()
+	keptBody, keptFile, keptSize, keptErr := s.keepBody(f.Id, "req", reqData)
+	reqBody, reqFile, reqSize := keptBody, keptFile, keptSize
+	if keptErr != "" {
+		reqErr = keptErr
 	}
 	reqWire := len(f.Request.Body)
 	streamReq, streamRes := streamed.sides()
@@ -3497,19 +3501,18 @@ func (s *Server) publishFlow(f *proxy.Flow, kind string, frames []Frame, status 
 	}
 	size, respHeaders, respProto := 0, "", ""
 	respBody, respFile, respSize := "", "", 0
-	respErr := ""
+	respErr, flowBinary := "", false
 	if f.Response != nil {
 		size = len(f.Response.Body)
 		respHeaders = formatResponse(f.Response)
 		respProto = f.Response.Proto
-		respData, err := f.Response.DecodedBody()
-		if err != nil {
-			respData = nil
+		respData, decodeErr := decodeBody(f.Response.Body, contentEncoding(f.Response.Header))
+		respBinary := false
+		if decodeErr != nil {
+			respData, respBinary = f.Response.Body, len(f.Response.Body) > 0
 		}
 		respBody, respFile, respSize, respErr = s.keepBody(f.Id, "res", respData)
-		if err != nil {
-			respErr = "response body could not be decoded: " + err.Error()
-		}
+		flowBinary = respBinary
 		// A streamed body's retained bytes are a preview; its declared
 		// length is what the client receives.
 		if f.Response.BodyReader != nil {
@@ -3521,6 +3524,7 @@ func (s *Server) publishFlow(f *proxy.Flow, kind string, frames []Frame, status 
 	if streamRes != nil {
 		r := streamRes.finish()
 		respBody, respFile, respSize, respErr = r.Head, r.File, r.Size, r.Err
+		flowBinary = r.Binary
 		if r.Wire > 0 {
 			size = r.Wire
 		}
@@ -3582,6 +3586,7 @@ func (s *Server) publishFlow(f *proxy.Flow, kind string, frames []Frame, status 
 		ResponseBody:        respBody,
 		ResponseBodyFile:    respFile,
 		ResponseBodySize:    respSize,
+		ResponseBodyBinary:  flowBinary,
 		RequestBodyError:    reqErr,
 		ResponseBodyError:   respErr,
 		RequestHeader:       f.Request.Header.Clone(),
