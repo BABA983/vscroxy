@@ -44,7 +44,8 @@ func TestCatalogsMatch(t *testing.T) {
 	// message must come off this list.
 	sameInChinese := map[string]bool{
 		"addedUpdated": true, "android": true, "authBasic": true, "authNtlm": true, "base64": true, "bearer": true, "contentTypeApplicationJson": true,
-		"cookieUrl": true, "eventLineKind": true, "eventLineSize": true, "grpcEventLine": true,
+		"cookieUrl": true, "cookieHttpOnlyColumn": true, "cookieSecureColumn": true, "cookieSameSite": true,
+		"eventLineKind": true, "eventLineSize": true, "grpcEventLine": true,
 		// Find's compact option marks are VS Code's glyphs in every language.
 		"findCaseMark": true, "findRegexpMark": true, "findWordMark": true, "preserveCaseBadge": true,
 		"git": true, "har": true, "https": true, "ios": true, "iterationName": true, "json": true, "xml": true,

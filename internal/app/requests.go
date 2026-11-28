@@ -195,6 +195,7 @@ type requestDocument struct {
 	responseImageBmp  *ui.Bitmap
 	responseImageErr  string
 	cookieReveal      bool
+	headerReveal      bool
 	structured        structuredInspector
 	// sent is exactly what the last send carried, so the screen can say
 	// whether the draft on it is the one that produced the response.
@@ -614,7 +615,7 @@ func (a *app) requestTitle(c *ui.Context, t *ui.Theme, d *requestDocument) {
 		// Bare: the inline rename is the breadcrumb itself, at row height and with the accent edge, not the kit's field face.
 		input := ui.TextInput(c, &a.titleEdit.name).
 			Label(locales.RenameRequest()).
-			Height(uikit.HeightSecondary).Grow(1).MinWidth(uikit.WidthField).
+			Height(uikit.HeightSecondary).Grow(1).MinWidth(0).
 			FontSize(uikit.Scaled(uikit.TextBody)).
 			Padding(0, t.Space(uikit.SpaceS)).
 			Radius(uikit.RadiusControl).FocusRing(false).
@@ -649,11 +650,13 @@ func (a *app) requestTitle(c *ui.Context, t *ui.Theme, d *requestDocument) {
 		return
 	}
 	button := uikit.ToolbarButton(c, locales.RenameRequest(), locales.RenameRequest(), false).
-		Height(uikit.HeightSecondary).Padding(0, t.Space(uikit.SpaceXS)).MinWidth(0)
+		Height(uikit.HeightSecondary).Padding(0, t.Space(uikit.SpaceXS)).Grow(1).MinWidth(0).Justify(ui.Start)
 	// The document tab's dot and the sidebar's Unsaved group already say a
-	// draft differs; the breadcrumb names the request alone.
+	// draft differs; the breadcrumb names the request alone. The name is the
+	// row's one flexible part: a long one ends in an ellipsis and makes room
+	// for Save and ⋯ instead of pushing them past the pane's edge.
 	button.Children(func() {
-		uikit.Body(c, d.title()).FontWeight(500).SingleLine().MinWidth(0)
+		uikit.Body(c, d.title()).FontWeight(500).SingleLine().MinWidth(0).Grow(1)
 	})
 	if button.Clicked() {
 		a.startRequestRename(d)
@@ -671,17 +674,20 @@ func (a *app) documentHeader(c *ui.Context, t *ui.Theme) {
 	// It is the tab strip's height, so the crumb sits close to the URL bar
 	// below, and every control in it is the Save button's height, so the
 	// crumb and the actions share one centre line.
-	ui.Row(c).Height(uikit.HeightTabs).Padding(0, t.Space(uikit.SpaceM)).Gap(t.Space(uikit.SpaceXS)).AlignItems(ui.Center).Background(t.Background).Children(func() {
+	ui.Row(c).Height(uikit.HeightTabs).Padding(0, t.Space(uikit.SpaceL)).Gap(t.Space(uikit.SpaceXS)).AlignItems(ui.Center).Background(t.Background).Children(func() {
 		if d != nil {
-			if d.composeCollection != "" {
-				uikit.Meta(c, strings.ReplaceAll(d.composeCollection, "/", " / ")+" /").SingleLine().MinWidth(0)
+			// While the name is renamed in place, the collection prefix gives
+			// its room to the field: a 220-point request column is not wide
+			// enough for both, and the field is what the reader is editing.
+			if d.composeCollection != "" && a.titleEdit.id != d.id {
+				uikit.Meta(c, strings.ReplaceAll(d.composeCollection, "/", " / ")+" /").SingleLine().Shrink(1).MinWidth(0)
 			}
 			a.requestTitle(c, t, d)
 		}
-		ui.Spacer(c)
 		if d != nil {
 			// The tab's own × closes the request; the header does not repeat it.
-			a.requestDocumentActions(c, t, d)
+			// The actions keep their size while the name gives up its room.
+			a.requestDocumentActions(c, t, d).Shrink(0)
 		}
 	})
 }
@@ -842,8 +848,8 @@ func (a *app) requestRenameModal(c *ui.Context, t *ui.Theme) {
 }
 
 // requestDocumentActions never scrolls away with a long document tab strip.
-func (a *app) requestDocumentActions(c *ui.Context, t *ui.Theme, d *requestDocument) {
-	ui.Row(c.Key(d.id)).Gap(t.Space(uikit.SpaceXS)).AlignItems(ui.Center).Children(func() {
+func (a *app) requestDocumentActions(c *ui.Context, t *ui.Theme, d *requestDocument) ui.Element {
+	return ui.Row(c.Key(d.id)).Shrink(0).Gap(t.Space(uikit.SpaceXS)).AlignItems(ui.Center).Children(func() {
 		if d.sourceAPI != "" {
 			if uikit.ToolbarButton(c, locales.SourceApi(), locales.OpenTheApiThisRequest(), false).Children(func() {
 				uikit.Body(c, locales.SourceApi()).TextColor(t.Accent)
@@ -1632,7 +1638,7 @@ func (a *app) requestEditor(c *ui.Context, t *ui.Theme, d *requestDocument, f fl
 				case composeTabOriginal:
 					a.headersSide(c, f, 1)
 				case composeTabCookies:
-					cookieView(c, f.reqHeader, false, &a.inspect.reveal[1], func() { a.saveFlowCookies(f) })
+					a.cookieView(c, f.reqHeader, false, &a.inspect.reveal[1], func() { a.saveFlowCookies(f) }, width)
 				}
 			})
 		}
@@ -1760,7 +1766,7 @@ func (a *app) requestResponse(c *ui.Context, t *ui.Theme, d *requestDocument) {
 		// attempt opens from the left; the draft's state and a truncated body
 		// are short marks at the right, each with the whole sentence in its
 		// tip. Three stacked lines spent the body's room on provenance.
-		if d.sentSet {
+		if d.sentSet && d.sent.Method != "" {
 			ui.Row(c).Height(uikit.HeightRow).Padding(0, t.Space(uikit.SpaceL)).Gap(t.Space(uikit.SpaceM)).AlignItems(ui.Center).Children(func() {
 				path := d.sent.URL
 				if u, err := url.Parse(path); err == nil && u.Host != "" {
@@ -2060,14 +2066,27 @@ func (a *app) responseBody(c *ui.Context, t *ui.Theme, d *requestDocument) {
 		}
 		a.contractView(c, t, fmt.Sprintf("send:%d:%s:%d", d.response.ID, d.response.URL, d.response.Status), a.captureExchange(d.response))
 	case resViewHeaders:
-		ui.Scroll(c).Grow(1).MinHeight(0).Padding(t.Space(uikit.SpaceM), t.Space(uikit.SpaceL)).Children(func() {
-			if d.response != nil {
-				block := request.HeaderBlock(d.response.ResponseHeader)
-				ui.Row(c).Gap(t.Space(uikit.SpaceXS)).AlignItems(ui.Start).Children(func() {
-					uikit.Mono(c, block).Shrink(1)
-					a.unicodeMarker(c, "response-header-block", block, false)
-				})
-			}
+		if d.response == nil {
+			uikit.Hint(c, locales.NoResponseYet()).Padding(t.Space(uikit.SpaceL))
+			return
+		}
+		headers := d.response.ResponseHeader
+		ui.Column(c).Fill().Children(func() {
+			ui.Row(c).Padding(t.Space(uikit.SpaceM), t.Space(uikit.SpaceL)).Gap(t.Space(uikit.SpaceM)).AlignItems(ui.Center).Children(func() {
+				uikit.Meta(c, locales.ResponseHeadersCount(headerLineCount(headers))).FontFeatures("tnum").Grow(1)
+				if hasSensitiveHeader(headers) {
+					label := locales.Reveal()
+					if d.headerReveal {
+						label = locales.Hide()
+					}
+					if uikit.Tip(c, uikit.CompactButton(c, label).Label(locales.RevealCredentials()), locales.CredentialsAreMaskedSoA()).Clicked() {
+						d.headerReveal = !d.headerReveal
+					}
+				}
+			})
+			ui.Scroll(c).Grow(1).MinHeight(0).FillWidth().Children(func() {
+				a.headerTable(c, headers, d.headerReveal, "sent-response", nil)
+			})
 		})
 	case resViewCookies:
 		a.responseCookies(c, t, d)
@@ -2207,7 +2226,7 @@ func (a *app) responseCookies(c *ui.Context, t *ui.Theme, d *requestDocument) {
 		uikit.Hint(c, locales.NoResponseYet()).Padding(t.Space(uikit.SpaceL))
 		return
 	}
-	cookieView(c, d.response.ResponseHeader, true, &d.cookieReveal, nil)
+	a.cookieView(c, d.response.ResponseHeader, true, &d.cookieReveal, nil, a.editorPaneWidthAt(c, &a.editorRespPane, 100-draftPercent))
 }
 
 // responseFormat names the response body's selected representation.

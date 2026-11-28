@@ -87,8 +87,38 @@ func (f flow) responseMillis() (int, bool) {
 // Captures without a trace retain their aggregate wait/download breakdown.
 func headlineTiming(t *ui.Theme, f flow) uikit.Timing {
 	if f.timing != nil {
-		return uikit.Timing{Phases: []uikit.TimingPhase{{Name: locales.TimingProxyObserved(), Millis: int(f.timing.TotalNS / 1e6), Color: uikit.Colors(t).Info}},
-			Note: "Open Timing for actual phase offsets. Phases may overlap; setup before request headers and downstream delivery are excluded."}
+		// The status row's card names the phases a reader looks for: the
+		// lookup, the connection, TLS, the upload, the wait for the first
+		// byte and the download. Connection and Proxy overlap the others, so
+		// they stay in the Timing tab's waterfall rather than being added up
+		// here.
+		sums := map[string]int{}
+		for _, p := range f.timing.Phases {
+			if p.Name != "Connection" && p.Name != "Proxy" {
+				sums[p.Name] += int(p.DurationNS / int64(time.Millisecond))
+			}
+		}
+		pal := uikit.Colors(t)
+		order := []struct {
+			name, label string
+			ink         ui.Color
+		}{
+			{"DNS", locales.TimingDNSLookup(), pal.MethodPatch},
+			{"TCP", locales.TimingTCPConnect(), pal.MethodPost},
+			{"TLS", locales.TimingTLSHandshake(), pal.MethodGet},
+			{"Send", locales.TimingRequestUpload(), pal.MutedForeground},
+			{"Wait", locales.TimingWaiting(), pal.Info},
+			{"Receive", locales.TimingDownload(), pal.Socket},
+		}
+		var phases []uikit.TimingPhase
+		for _, p := range order {
+			if ms := sums[p.name]; ms > 0 {
+				phases = append(phases, uikit.TimingPhase{Name: p.label, Millis: ms, Color: p.ink})
+			}
+		}
+		if len(phases) > 0 {
+			return uikit.Timing{Phases: phases, Note: locales.TimingPhasesMayOverlap()}
+		}
 	}
 	if f.wait == 0 && f.download == 0 {
 		return uikit.Timing{}

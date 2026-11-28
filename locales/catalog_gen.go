@@ -7272,6 +7272,16 @@ func (msgs Messages) SelfSignedAllowed() string {
 	return Catalog.Format(msgs.locale, "selfSignedAllowed", nil)
 }
 
+// SelfSignedCertificate says "Self-signed certificate"
+// in the language the app shows.
+func SelfSignedCertificate() string { return In(i18n.Locale()).SelfSignedCertificate() }
+
+// SelfSignedCertificate says "Self-signed certificate"
+// in the language of msgs.
+func (msgs Messages) SelfSignedCertificate() string {
+	return Catalog.Format(msgs.locale, "selfSignedCertificate", nil)
+}
+
 // SendDraftBeforeCompare says "Send a draft opened from Capture before comparing it with its source"
 // in the language the app shows.
 func SendDraftBeforeCompare() string { return In(i18n.Locale()).SendDraftBeforeCompare() }
@@ -8330,6 +8340,46 @@ func (msgs Messages) TimingProxyObserved() string {
 	return Catalog.Format(msgs.locale, "timingProxyObserved", nil)
 }
 
+// TimingTCPConnect says "TCP connect"
+// in the language the app shows.
+func TimingTCPConnect() string { return In(i18n.Locale()).TimingTCPConnect() }
+
+// TimingTCPConnect says "TCP connect"
+// in the language of msgs.
+func (msgs Messages) TimingTCPConnect() string {
+	return Catalog.Format(msgs.locale, "timingTCPConnect", nil)
+}
+
+// TimingTLSHandshake says "TLS handshake"
+// in the language the app shows.
+func TimingTLSHandshake() string { return In(i18n.Locale()).TimingTLSHandshake() }
+
+// TimingTLSHandshake says "TLS handshake"
+// in the language of msgs.
+func (msgs Messages) TimingTLSHandshake() string {
+	return Catalog.Format(msgs.locale, "timingTLSHandshake", nil)
+}
+
+// TimingRequestUpload says "Request upload"
+// in the language the app shows.
+func TimingRequestUpload() string { return In(i18n.Locale()).TimingRequestUpload() }
+
+// TimingRequestUpload says "Request upload"
+// in the language of msgs.
+func (msgs Messages) TimingRequestUpload() string {
+	return Catalog.Format(msgs.locale, "timingRequestUpload", nil)
+}
+
+// TimingPhasesMayOverlap says "Phases may overlap; setup before the request and delivery after the response are not shown."
+// in the language the app shows.
+func TimingPhasesMayOverlap() string { return In(i18n.Locale()).TimingPhasesMayOverlap() }
+
+// TimingPhasesMayOverlap says "Phases may overlap; setup before the request and delivery after the response are not shown."
+// in the language of msgs.
+func (msgs Messages) TimingPhasesMayOverlap() string {
+	return Catalog.Format(msgs.locale, "timingPhasesMayOverlap", nil)
+}
+
 // TimingWaiting says "Waiting"
 // in the language the app shows.
 func TimingWaiting() string { return In(i18n.Locale()).TimingWaiting() }
@@ -8654,6 +8704,16 @@ func UnknownType() string { return In(i18n.Locale()).UnknownType() }
 // in the language of msgs.
 func (msgs Messages) UnknownType() string {
 	return Catalog.Format(msgs.locale, "unknownType", nil)
+}
+
+// Uncompressed says "Uncompressed"
+// in the language the app shows.
+func Uncompressed() string { return In(i18n.Locale()).Uncompressed() }
+
+// Uncompressed says "Uncompressed"
+// in the language of msgs.
+func (msgs Messages) Uncompressed() string {
+	return Catalog.Format(msgs.locale, "uncompressed", nil)
 }
 
 // Unpin says "Unpin"
@@ -11736,6 +11796,16 @@ func (msgs Messages) Certificate() string {
 	return Catalog.Format(msgs.locale, "certificate", nil)
 }
 
+// CertificateCN says "Certificate CN"
+// in the language the app shows.
+func CertificateCN() string { return In(i18n.Locale()).CertificateCN() }
+
+// CertificateCN says "Certificate CN"
+// in the language of msgs.
+func (msgs Messages) CertificateCN() string {
+	return Catalog.Format(msgs.locale, "certificateCN", nil)
+}
+
 // CertificateFile says "Certificate file"
 // in the language the app shows.
 func CertificateFile() string { return In(i18n.Locale()).CertificateFile() }
@@ -11754,6 +11824,26 @@ func CertificateFormat() string { return In(i18n.Locale()).CertificateFormat() }
 // in the language of msgs.
 func (msgs Messages) CertificateFormat() string {
 	return Catalog.Format(msgs.locale, "certificateFormat", nil)
+}
+
+// CertificateNotTrustedAllowed says "Certificate not trusted · allowed for this host"
+// in the language the app shows.
+func CertificateNotTrustedAllowed() string { return In(i18n.Locale()).CertificateNotTrustedAllowed() }
+
+// CertificateNotTrustedAllowed says "Certificate not trusted · allowed for this host"
+// in the language of msgs.
+func (msgs Messages) CertificateNotTrustedAllowed() string {
+	return Catalog.Format(msgs.locale, "certificateNotTrustedAllowed", nil)
+}
+
+// CipherName says "Cipher name"
+// in the language the app shows.
+func CipherName() string { return In(i18n.Locale()).CipherName() }
+
+// CipherName says "Cipher name"
+// in the language of msgs.
+func (msgs Messages) CipherName() string {
+	return Catalog.Format(msgs.locale, "cipherName", nil)
 }
 
 // ChooseACertificate says "Choose a certificate…"
@@ -11798,6 +11888,16 @@ func (msgs Messages) CollectionFolderEnvironmentVariables() string {
 	return Catalog.Format(msgs.locale, "collectionFolderEnvironmentVariables", nil)
 }
 
+// CookieExpires says "Expires"
+// in the language the app shows.
+func CookieExpires() string { return In(i18n.Locale()).CookieExpires() }
+
+// CookieExpires says "Expires"
+// in the language of msgs.
+func (msgs Messages) CookieExpires() string {
+	return Catalog.Format(msgs.locale, "cookieExpires", nil)
+}
+
 // CookieExpiresAt says "Expires {time}"
 // in the language the app shows.
 func CookieExpiresAt(time_ string) string { return In(i18n.Locale()).CookieExpiresAt(time_) }
@@ -11818,6 +11918,26 @@ func (msgs Messages) CookieHttpOnly() string {
 	return Catalog.Format(msgs.locale, "cookieHttpOnly", nil)
 }
 
+// CookieHttpOnlyColumn says "HttpOnly"
+// in the language the app shows.
+func CookieHttpOnlyColumn() string { return In(i18n.Locale()).CookieHttpOnlyColumn() }
+
+// CookieHttpOnlyColumn says "HttpOnly"
+// in the language of msgs.
+func (msgs Messages) CookieHttpOnlyColumn() string {
+	return Catalog.Format(msgs.locale, "cookieHttpOnlyColumn", nil)
+}
+
+// CookieSameSite says "SameSite"
+// in the language the app shows.
+func CookieSameSite() string { return In(i18n.Locale()).CookieSameSite() }
+
+// CookieSameSite says "SameSite"
+// in the language of msgs.
+func (msgs Messages) CookieSameSite() string {
+	return Catalog.Format(msgs.locale, "cookieSameSite", nil)
+}
+
 // CookieSecure says "Secure"
 // in the language the app shows.
 func CookieSecure() string { return In(i18n.Locale()).CookieSecure() }
@@ -11826,6 +11946,16 @@ func CookieSecure() string { return In(i18n.Locale()).CookieSecure() }
 // in the language of msgs.
 func (msgs Messages) CookieSecure() string {
 	return Catalog.Format(msgs.locale, "cookieSecure", nil)
+}
+
+// CookieSecureColumn says "Secure"
+// in the language the app shows.
+func CookieSecureColumn() string { return In(i18n.Locale()).CookieSecureColumn() }
+
+// CookieSecureColumn says "Secure"
+// in the language of msgs.
+func (msgs Messages) CookieSecureColumn() string {
+	return Catalog.Format(msgs.locale, "cookieSecureColumn", nil)
 }
 
 // ExcludeConnectTunnels says "Exclude CONNECT tunnels"
@@ -17196,6 +17326,16 @@ func LocalAutomationOn() string { return In(i18n.Locale()).LocalAutomationOn() }
 // in the language of msgs.
 func (msgs Messages) LocalAutomationOn() string {
 	return Catalog.Format(msgs.locale, "localAutomationOn", nil)
+}
+
+// LocalAddress says "Local address"
+// in the language the app shows.
+func LocalAddress() string { return In(i18n.Locale()).LocalAddress() }
+
+// LocalAddress says "Local address"
+// in the language of msgs.
+func (msgs Messages) LocalAddress() string {
+	return Catalog.Format(msgs.locale, "localAddress", nil)
 }
 
 // EnableRow says "Enable {noun} {index}"
@@ -23620,6 +23760,16 @@ func (msgs Messages) Network() string {
 	return Catalog.Format(msgs.locale, "network", nil)
 }
 
+// NetworkValue says "Network {version}"
+// in the language the app shows.
+func NetworkValue(version string) string { return In(i18n.Locale()).NetworkValue(version) }
+
+// NetworkValue says "Network {version}"
+// in the language of msgs.
+func (msgs Messages) NetworkValue(version string) string {
+	return Catalog.Format(msgs.locale, "networkValue", map[string]any{"version": version})
+}
+
 // NetworkConditions says "Network conditions: {name}"
 // in the language the app shows.
 func NetworkConditions(name string) string { return In(i18n.Locale()).NetworkConditions(name) }
@@ -27758,6 +27908,16 @@ func (msgs Messages) RemoteIp() string {
 	return Catalog.Format(msgs.locale, "remoteIp", nil)
 }
 
+// RemoteAddress says "Remote address"
+// in the language the app shows.
+func RemoteAddress() string { return In(i18n.Locale()).RemoteAddress() }
+
+// RemoteAddress says "Remote address"
+// in the language of msgs.
+func (msgs Messages) RemoteAddress() string {
+	return Catalog.Format(msgs.locale, "remoteAddress", nil)
+}
+
 // RemoteUrl says "Remote URL"
 // in the language the app shows.
 func RemoteUrl() string { return In(i18n.Locale()).RemoteUrl() }
@@ -29054,6 +29214,26 @@ func (msgs Messages) ResponseStatus() string {
 	return Catalog.Format(msgs.locale, "responseStatus", nil)
 }
 
+// ResponseSize says "Response size"
+// in the language the app shows.
+func ResponseSize() string { return In(i18n.Locale()).ResponseSize() }
+
+// ResponseSize says "Response size"
+// in the language of msgs.
+func (msgs Messages) ResponseSize() string {
+	return Catalog.Format(msgs.locale, "responseSize", nil)
+}
+
+// ResponseSizeValue says "Response size {size}"
+// in the language the app shows.
+func ResponseSizeValue(size string) string { return In(i18n.Locale()).ResponseSizeValue(size) }
+
+// ResponseSizeValue says "Response size {size}"
+// in the language of msgs.
+func (msgs Messages) ResponseSizeValue(size string) string {
+	return Catalog.Format(msgs.locale, "responseSizeValue", map[string]any{"size": size})
+}
+
 // ResponseTime says "Response time"
 // in the language the app shows.
 func ResponseTime() string { return In(i18n.Locale()).ResponseTime() }
@@ -29062,6 +29242,16 @@ func ResponseTime() string { return In(i18n.Locale()).ResponseTime() }
 // in the language of msgs.
 func (msgs Messages) ResponseTime() string {
 	return Catalog.Format(msgs.locale, "responseTime", nil)
+}
+
+// ResponseTimeValue says "Response time {time}"
+// in the language the app shows.
+func ResponseTimeValue(time_ string) string { return In(i18n.Locale()).ResponseTimeValue(time_) }
+
+// ResponseTimeValue says "Response time {time}"
+// in the language of msgs.
+func (msgs Messages) ResponseTimeValue(time_ string) string {
+	return Catalog.Format(msgs.locale, "responseTimeValue", map[string]any{"time": time_})
 }
 
 // ResponseTopic says "Response topic"
@@ -34634,6 +34824,16 @@ func (msgs Messages) Tls() string {
 	return Catalog.Format(msgs.locale, "tls", nil)
 }
 
+// TlsProtocol says "TLS protocol"
+// in the language the app shows.
+func TlsProtocol() string { return In(i18n.Locale()).TlsProtocol() }
+
+// TlsProtocol says "TLS protocol"
+// in the language of msgs.
+func (msgs Messages) TlsProtocol() string {
+	return Catalog.Format(msgs.locale, "tlsProtocol", nil)
+}
+
 // TlsKeyLog says "TLS key log"
 // in the language the app shows.
 func TlsKeyLog() string { return In(i18n.Locale()).TlsKeyLog() }
@@ -35892,6 +36092,16 @@ func Validate() string { return In(i18n.Locale()).Validate() }
 // in the language of msgs.
 func (msgs Messages) Validate() string {
 	return Catalog.Format(msgs.locale, "validate", nil)
+}
+
+// ValidUntil says "Valid until"
+// in the language the app shows.
+func ValidUntil() string { return In(i18n.Locale()).ValidUntil() }
+
+// ValidUntil says "Valid until"
+// in the language of msgs.
+func (msgs Messages) ValidUntil() string {
+	return Catalog.Format(msgs.locale, "validUntil", nil)
 }
 
 // ValidationChecksOpenapiStructureNot says "Validation checks OpenAPI structure, not whether your service implements the contract. No automatic or bidirectional …"
@@ -37690,6 +37900,16 @@ func (msgs Messages) Issuer() string {
 	return Catalog.Format(msgs.locale, "issuer", nil)
 }
 
+// IssuerCN says "Issuer CN"
+// in the language the app shows.
+func IssuerCN() string { return In(i18n.Locale()).IssuerCN() }
+
+// IssuerCN says "Issuer CN"
+// in the language of msgs.
+func (msgs Messages) IssuerCN() string {
+	return Catalog.Format(msgs.locale, "issuerCN", nil)
+}
+
 // Audience says "Audience"
 // in the language the app shows.
 func Audience() string { return In(i18n.Locale()).Audience() }
@@ -38150,6 +38370,216 @@ func StatusCodes() string { return In(i18n.Locale()).StatusCodes() }
 // in the language of msgs.
 func (msgs Messages) StatusCodes() string {
 	return Catalog.Format(msgs.locale, "statusCodes", nil)
+}
+
+// StatusMeaningInformational says "The server received the request and is still working on it."
+// in the language the app shows.
+func StatusMeaningInformational() string { return In(i18n.Locale()).StatusMeaningInformational() }
+
+// StatusMeaningInformational says "The server received the request and is still working on it."
+// in the language of msgs.
+func (msgs Messages) StatusMeaningInformational() string {
+	return Catalog.Format(msgs.locale, "statusMeaningInformational", nil)
+}
+
+// StatusMeaningSuccess says "The request succeeded."
+// in the language the app shows.
+func StatusMeaningSuccess() string { return In(i18n.Locale()).StatusMeaningSuccess() }
+
+// StatusMeaningSuccess says "The request succeeded."
+// in the language of msgs.
+func (msgs Messages) StatusMeaningSuccess() string {
+	return Catalog.Format(msgs.locale, "statusMeaningSuccess", nil)
+}
+
+// StatusMeaningOK says "The request succeeded; the response carries the result."
+// in the language the app shows.
+func StatusMeaningOK() string { return In(i18n.Locale()).StatusMeaningOK() }
+
+// StatusMeaningOK says "The request succeeded; the response carries the result."
+// in the language of msgs.
+func (msgs Messages) StatusMeaningOK() string {
+	return Catalog.Format(msgs.locale, "statusMeaningOK", nil)
+}
+
+// StatusMeaningCreated says "The request succeeded and created a new resource."
+// in the language the app shows.
+func StatusMeaningCreated() string { return In(i18n.Locale()).StatusMeaningCreated() }
+
+// StatusMeaningCreated says "The request succeeded and created a new resource."
+// in the language of msgs.
+func (msgs Messages) StatusMeaningCreated() string {
+	return Catalog.Format(msgs.locale, "statusMeaningCreated", nil)
+}
+
+// StatusMeaningNoContent says "The request succeeded; there is no body to return."
+// in the language the app shows.
+func StatusMeaningNoContent() string { return In(i18n.Locale()).StatusMeaningNoContent() }
+
+// StatusMeaningNoContent says "The request succeeded; there is no body to return."
+// in the language of msgs.
+func (msgs Messages) StatusMeaningNoContent() string {
+	return Catalog.Format(msgs.locale, "statusMeaningNoContent", nil)
+}
+
+// StatusMeaningRedirect says "The resource moved; follow the location or use the new address."
+// in the language the app shows.
+func StatusMeaningRedirect() string { return In(i18n.Locale()).StatusMeaningRedirect() }
+
+// StatusMeaningRedirect says "The resource moved; follow the location or use the new address."
+// in the language of msgs.
+func (msgs Messages) StatusMeaningRedirect() string {
+	return Catalog.Format(msgs.locale, "statusMeaningRedirect", nil)
+}
+
+// StatusMeaningNotModified says "The cached copy is still current; there is no new body."
+// in the language the app shows.
+func StatusMeaningNotModified() string { return In(i18n.Locale()).StatusMeaningNotModified() }
+
+// StatusMeaningNotModified says "The cached copy is still current; there is no new body."
+// in the language of msgs.
+func (msgs Messages) StatusMeaningNotModified() string {
+	return Catalog.Format(msgs.locale, "statusMeaningNotModified", nil)
+}
+
+// StatusMeaningClientError says "The request could not be completed as sent."
+// in the language the app shows.
+func StatusMeaningClientError() string { return In(i18n.Locale()).StatusMeaningClientError() }
+
+// StatusMeaningClientError says "The request could not be completed as sent."
+// in the language of msgs.
+func (msgs Messages) StatusMeaningClientError() string {
+	return Catalog.Format(msgs.locale, "statusMeaningClientError", nil)
+}
+
+// StatusMeaningBadRequest says "The server could not understand the request as sent."
+// in the language the app shows.
+func StatusMeaningBadRequest() string { return In(i18n.Locale()).StatusMeaningBadRequest() }
+
+// StatusMeaningBadRequest says "The server could not understand the request as sent."
+// in the language of msgs.
+func (msgs Messages) StatusMeaningBadRequest() string {
+	return Catalog.Format(msgs.locale, "statusMeaningBadRequest", nil)
+}
+
+// StatusMeaningUnauthorized says "The request needs credentials, or its credentials were rejected."
+// in the language the app shows.
+func StatusMeaningUnauthorized() string { return In(i18n.Locale()).StatusMeaningUnauthorized() }
+
+// StatusMeaningUnauthorized says "The request needs credentials, or its credentials were rejected."
+// in the language of msgs.
+func (msgs Messages) StatusMeaningUnauthorized() string {
+	return Catalog.Format(msgs.locale, "statusMeaningUnauthorized", nil)
+}
+
+// StatusMeaningForbidden says "The server understood the request but will not allow it."
+// in the language the app shows.
+func StatusMeaningForbidden() string { return In(i18n.Locale()).StatusMeaningForbidden() }
+
+// StatusMeaningForbidden says "The server understood the request but will not allow it."
+// in the language of msgs.
+func (msgs Messages) StatusMeaningForbidden() string {
+	return Catalog.Format(msgs.locale, "statusMeaningForbidden", nil)
+}
+
+// StatusMeaningNotFound says "No resource exists at this address."
+// in the language the app shows.
+func StatusMeaningNotFound() string { return In(i18n.Locale()).StatusMeaningNotFound() }
+
+// StatusMeaningNotFound says "No resource exists at this address."
+// in the language of msgs.
+func (msgs Messages) StatusMeaningNotFound() string {
+	return Catalog.Format(msgs.locale, "statusMeaningNotFound", nil)
+}
+
+// StatusMeaningConflict says "The request conflicts with the resource's current state."
+// in the language the app shows.
+func StatusMeaningConflict() string { return In(i18n.Locale()).StatusMeaningConflict() }
+
+// StatusMeaningConflict says "The request conflicts with the resource's current state."
+// in the language of msgs.
+func (msgs Messages) StatusMeaningConflict() string {
+	return Catalog.Format(msgs.locale, "statusMeaningConflict", nil)
+}
+
+// StatusMeaningUnprocessable says "The request was well formed but its values could not be processed."
+// in the language the app shows.
+func StatusMeaningUnprocessable() string { return In(i18n.Locale()).StatusMeaningUnprocessable() }
+
+// StatusMeaningUnprocessable says "The request was well formed but its values could not be processed."
+// in the language of msgs.
+func (msgs Messages) StatusMeaningUnprocessable() string {
+	return Catalog.Format(msgs.locale, "statusMeaningUnprocessable", nil)
+}
+
+// StatusMeaningTooManyRequests says "The client sent too many requests in a short time; wait and retry."
+// in the language the app shows.
+func StatusMeaningTooManyRequests() string { return In(i18n.Locale()).StatusMeaningTooManyRequests() }
+
+// StatusMeaningTooManyRequests says "The client sent too many requests in a short time; wait and retry."
+// in the language of msgs.
+func (msgs Messages) StatusMeaningTooManyRequests() string {
+	return Catalog.Format(msgs.locale, "statusMeaningTooManyRequests", nil)
+}
+
+// StatusMeaningServerError says "The server failed while handling the request."
+// in the language the app shows.
+func StatusMeaningServerError() string { return In(i18n.Locale()).StatusMeaningServerError() }
+
+// StatusMeaningServerError says "The server failed while handling the request."
+// in the language of msgs.
+func (msgs Messages) StatusMeaningServerError() string {
+	return Catalog.Format(msgs.locale, "statusMeaningServerError", nil)
+}
+
+// StatusMeaningInternalError says "The server failed while handling a valid request."
+// in the language the app shows.
+func StatusMeaningInternalError() string { return In(i18n.Locale()).StatusMeaningInternalError() }
+
+// StatusMeaningInternalError says "The server failed while handling a valid request."
+// in the language of msgs.
+func (msgs Messages) StatusMeaningInternalError() string {
+	return Catalog.Format(msgs.locale, "statusMeaningInternalError", nil)
+}
+
+// StatusMeaningBadGateway says "A gateway received an invalid answer from the server behind it."
+// in the language the app shows.
+func StatusMeaningBadGateway() string { return In(i18n.Locale()).StatusMeaningBadGateway() }
+
+// StatusMeaningBadGateway says "A gateway received an invalid answer from the server behind it."
+// in the language of msgs.
+func (msgs Messages) StatusMeaningBadGateway() string {
+	return Catalog.Format(msgs.locale, "statusMeaningBadGateway", nil)
+}
+
+// StatusMeaningUnavailable says "The server cannot handle the request right now; retry later."
+// in the language the app shows.
+func StatusMeaningUnavailable() string { return In(i18n.Locale()).StatusMeaningUnavailable() }
+
+// StatusMeaningUnavailable says "The server cannot handle the request right now; retry later."
+// in the language of msgs.
+func (msgs Messages) StatusMeaningUnavailable() string {
+	return Catalog.Format(msgs.locale, "statusMeaningUnavailable", nil)
+}
+
+// StatusMeaningGatewayTimeout says "A gateway waited too long for the server behind it."
+// in the language the app shows.
+func StatusMeaningGatewayTimeout() string { return In(i18n.Locale()).StatusMeaningGatewayTimeout() }
+
+// StatusMeaningGatewayTimeout says "A gateway waited too long for the server behind it."
+// in the language of msgs.
+func (msgs Messages) StatusMeaningGatewayTimeout() string {
+	return Catalog.Format(msgs.locale, "statusMeaningGatewayTimeout", nil)
+}
+
+// StatusMeaningOther says "The response reports an outcome this app has no words for."
+// in the language the app shows.
+func StatusMeaningOther() string { return In(i18n.Locale()).StatusMeaningOther() }
+
+// StatusMeaningOther says "The response reports an outcome this app has no words for."
+// in the language of msgs.
+func (msgs Messages) StatusMeaningOther() string {
+	return Catalog.Format(msgs.locale, "statusMeaningOther", nil)
 }
 
 // Bandwidth says "Bandwidth"

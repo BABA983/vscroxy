@@ -59,7 +59,7 @@ func TestSettingsScrollReachesItsLastRow(t *testing.T) {
 
 // A captured header's value wraps inside its row: the next row starts below
 // the wrapped text instead of drawing over it, as a fixed row height did.
-func TestCapturedHeaderRowsGrowAroundWrappedValues(t *testing.T) {
+func TestCapturedHeaderRowsStayOneLineWithTheWholeValueOnHover(t *testing.T) {
 	a := workspaceApp()
 	long := "authorization, content-type, x-request-id, x-trace-id, x-correlation-id, x-session-id, x-client-version, x-feature-flags, x-rate-limit"
 	a.flows[0].respHeader.Set("Access-Control-Allow-Headers", long)
@@ -107,15 +107,17 @@ func TestCapturedHeaderRowsGrowAroundWrappedValues(t *testing.T) {
 	} else if d := value.X - valueTitle.X; d < -1 || d > 1 {
 		t.Fatalf("the header value starts %.1f from the column title: title %+v, value %+v", d, valueTitle, value)
 	}
-	if value.H <= uikit.HeightControl {
-		t.Fatalf("the long header value did not wrap: box %+v", value)
+	// A header row is one line: a long value ends in an ellipsis in its cell
+	// and keeps the whole text for hover and selection.
+	if value.H > uikit.HeightGridRow {
+		t.Fatalf("the long header value grew its row to %+v", value)
 	}
 	next, ok := tt.Find("Access-Control-Expose-Headers")
 	if !ok {
 		t.Fatalf("the next header row is not drawn: %v", tt.Texts())
 	}
 	if next.Y < value.Y+value.H {
-		t.Fatalf("the next header row starts at %.1f, above the wrapped value ending at %.1f: value %+v, next %+v",
+		t.Fatalf("the next header row starts at %.1f, above the value ending at %.1f: value %+v, next %+v",
 			next.Y, value.Y+value.H, value, next)
 	}
 }

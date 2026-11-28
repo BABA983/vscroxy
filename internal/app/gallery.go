@@ -222,6 +222,19 @@ func (g *Gallery) setup(screen string) bool {
 		d.responseArrived()
 		a.inspect.ready = true
 		a.inspect.tab[1] = resViewBody
+	case "editor-http-cookies", "editor-http-cookies-revealed":
+		galleryCookies(a)
+		a.requestDocument.cookieReveal = screen == "editor-http-cookies-revealed"
+	case "editor-http-status", "editor-http-status-time", "editor-http-status-size", "editor-http-status-network", "editor-http-status-narrow":
+		galleryLargeResponse(a)
+	case "editor-http-headers":
+		galleryLargeResponse(a)
+		a.requestDocument.responseTab = resViewHeaders
+	case "editor-http-info":
+		galleryInfo(a)
+	case "editor-http-rename-narrow":
+		a.rightSidebar.open, a.rightSidebar.tab, a.rightSidebar.width = true, rightInfo, 520
+		galleryInfo(a)
 	case "editor-http-tls-error", "editor-http-tls-error-narrow":
 		a.addDocument(savedRequest{Request: request.Request{
 			Name: "Health check", Collection: "Workspace/Local", Method: "GET", URL: "https://localhost:8443/health",
@@ -1032,4 +1045,88 @@ func gallerySocketIO(a *app) {
 	a.composeWaiting, a.sendCancel = true, func() {}
 	u.selected = 2
 	u.list.Selected = &u.selected
+}
+
+// galleryCookies is a response with three Set-Cookie lines: long values so a
+// cell truncates, a session cookie, and HttpOnly, Secure and SameSite set.
+func galleryCookies(a *app) {
+	a.addDocument(savedRequest{Request: request.Request{
+		Name: "Set cookies", Collection: "Workspace/API", Method: "GET",
+		URL: "https://postman-echo.com/cookies/set?session=eyJhbGciOiJIUzI1NiJ9&theme=dark",
+	}}, "")
+	d := a.requestDocument
+	expires := galleryTime.Add(30 * 24 * time.Hour).UTC().Format(http.TimeFormat)
+	d.response = &capture.Flow{Status: 200, Millis: 1770, Bytes: 2048,
+		ResponseHeader: http.Header{
+			"Content-Type": {"application/json"},
+			"Set-Cookie": {
+				"session=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiI3MyJ9; Domain=postman-echo.com; Path=/; Expires=" + expires + "; HttpOnly; Secure; SameSite=None",
+				"__cf_bm=T0aecYXpSJNRhFq0m3nTNbPzQ7vGkLxWc2aYd1e5f8h9jK0mNpQrStUvWxYz; Domain=postman-echo.com; Path=/; Expires=" + expires + "; HttpOnly; Secure; SameSite=None",
+				"theme=dark; Path=/; HttpOnly; SameSite=Lax",
+			},
+		},
+		ResponseBody: `{"ok":true}`}
+	d.sendOutcome = "Response received"
+	d.responseArrived()
+	d.responseTab = resViewCookies
+	d.sent, d.sentAt, d.sentSet = d.draft(), galleryTime, true
+}
+
+// galleryLargeResponse is Postman's status row at its fullest: a 1.8 s, 729 KB
+// response over HTTP/1.1 with a phase trace, TLS and a self-signed peer
+// certificate the capture's allow list accepted.
+func galleryLargeResponse(a *app) {
+	a.addDocument(savedRequest{Request: request.Request{
+		Name: "Large response", Collection: "Workspace/API", Method: "GET",
+		URL: "https://postman-echo.com/bytes/1200kb?type=json", Headers: "Accept: application/json",
+	}}, "")
+	d := a.requestDocument
+	d.response = &capture.Flow{
+		Status: 200, Millis: 1770, Bytes: 729 * 1024, Wait: 96, Download: 1670,
+		ResponseProto: "HTTP/1.1", ResponseBodySize: 1198 * 1024,
+		ResponseHeaders: strings.Repeat("Content-Type: application/json\n", 28),
+		RequestHeaders:  strings.Repeat("Accept: application/json\n", 11),
+		ResponseHeader: http.Header{"Content-Type": {"application/json"}, "Vary": {"Accept-Encoding"},
+			"Set-Cookie": {
+				"session=abc123; Domain=postman-echo.com; Path=/; HttpOnly; Secure; SameSite=None",
+				"theme=dark; Domain=postman-echo.com; Path=/; HttpOnly; SameSite=Lax",
+				"__cf_bm=T0aecYXpSJNRhFq0m3nTNbPzQ7vGkLxWc2; Domain=postman-echo.com; Path=/; HttpOnly; Secure",
+			}},
+		ResponseBody: `{"data":"` + strings.Repeat("x", 120) + `"}`,
+		Timing: &capture.Timing{TotalNS: 1770 * int64(time.Millisecond), Phases: []capture.TimingPhase{
+			{Name: "DNS", DurationNS: 6 * int64(time.Millisecond)},
+			{Name: "TCP", DurationNS: int64(time.Millisecond)},
+			{Name: "TLS", DurationNS: 120 * int64(time.Millisecond)},
+			{Name: "Send", DurationNS: 4 * int64(time.Millisecond)},
+			{Name: "Wait", DurationNS: 96 * int64(time.Millisecond)},
+			{Name: "Receive", DurationNS: 1543 * int64(time.Millisecond)},
+		}},
+		Conn: capture.ConnInfo{
+			Proto: "HTTP/1.1", Proxy: "172.16.201.58:7890", Remote: "162.159.142.41",
+			TLS: "TLSv1.2", Cipher: "ECDHE-RSA-AES128-GCM-SHA256",
+			CertCN: "*.badssl.com", Issuer: "*.badssl.com", CertUntil: "2028-11-23",
+			Log: "Upstream certificate verification: skipped (debugging proxy accepts untrusted certificates)",
+		},
+	}
+	d.sendOutcome = "Response received"
+	d.responseArrived()
+	d.sent, d.sentAt, d.sentSet = d.draft(), galleryTime, true
+}
+
+// galleryInfo is the right sidebar's Details panel for a saved request with a
+// last send and an identity.
+func galleryInfo(a *app) {
+	a.addDocument(savedRequest{Request: request.Request{
+		Name: "/smartcloud/portal/service/marketing/api/material/tag/listTags", Collection: "Workspace/API", Method: "GET",
+		URL: "https://api.example.com/smartcloud/portal/service/marketing/api/material/tag/listTags?parentId=ROOT&pageNum=1&pageSize=200",
+	}}, "")
+	d := a.requestDocument
+	d.assetID, d.savedKey = "55577-7d4fc2a3-d3dc-4a07-82bf-fb5a749951da", "saved:55577-7d4fc2a3"
+	d.response = &capture.Flow{Status: 200, Millis: 1845, Bytes: 729 * 1024}
+	d.sendOutcome = "Response received"
+	d.sent, d.sentAt, d.sentSet = d.draft(), galleryTime, true
+	a.rightSidebar.open, a.rightSidebar.tab = true, rightInfo
+	if a.rightSidebar.width == 0 {
+		a.rightSidebar.width = 320
+	}
 }

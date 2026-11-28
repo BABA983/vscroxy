@@ -102,6 +102,20 @@ func TipSurface(c *ui.Context, tip ui.Element) {
 	tipFace(c, tip)
 }
 
+// DetailTip gives e the rich hover card behind a response's status, time,
+// size and network facts. body styles the popover panel and adds its children,
+// once: the panel is already a 320-point popover face with its padding and
+// gap. It shows below e, as a tip does, after the same short rest.
+func DetailTip(c *ui.Context, e ui.Element, body func(panel ui.Element)) ui.Element {
+	t := c.Theme()
+	ui.TooltipBase(c, e, func(tip ui.Element) {
+		tip.AttachTo(e, ui.AnchorBottomStart, ui.AnchorTopStart).Margin(t.Space(SpaceS), 0, 0, 0)
+		PopoverPanel(c, tip).Width(CardTipWidth).Padding(PopoverPadding).Gap(t.Space(SpaceS))
+		body(tip)
+	})
+	return e
+}
+
 // HoverCard is the rich tip of a row: a title, one line of facts under it,
 // and named values. It is for what a row cannot show in its width, as the
 // full URL, method and status of a captured request.

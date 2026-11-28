@@ -9,6 +9,20 @@ func (g *Gallery) screensGroup() *Group {
 		id, title, note string
 		width, height   int
 	}
+	// states names the sample the export points at for a plate whose point is
+	// a hover card or an open inline editor. Most screens need none, so they
+	// stay their short positional literal.
+	type screenState struct {
+		hover, click string
+		tip          bool
+	}
+	states := map[string]screenState{
+		"editor-http-status":         {hover: "200 OK", tip: true},
+		"editor-http-status-time":    {hover: "Response time 1.77 s", tip: true},
+		"editor-http-status-size":    {hover: "Response size 729.0 KB", tip: true},
+		"editor-http-status-network": {hover: "Network HTTP/1.1", tip: true},
+		"editor-http-rename-narrow":  {click: "Rename request"},
+	}
 	screens := []screen{
 		{"capture-empty", "Capture · empty", "No traffic yet: the empty state, the sidebar and the stopped pill", 1280, 800},
 		{"capture-traffic", "Capture · traffic", "Six requests with one chosen; the inspector shows its response", 1280, 800},
@@ -23,6 +37,16 @@ func (g *Gallery) screensGroup() *Group {
 		{"editor-http-tls-error-narrow", "Request editor · TLS error (narrow)", "The same failed send at 960, where the actions still wrap without crowding the panes", 960, 800},
 		{"editor-http-checks", "Request editor · checks passed", "A 200 whose three checks pass: Checks is a response tab with a success count", 1280, 800},
 		{"editor-http-checks-failed", "Request editor · checks failed", "The same response at 960 with one failed check and the danger count on its tab", 960, 800},
+		{"editor-http-cookies", "Request editor · cookies", "A response's three Set-Cookie lines as Postman's table, values masked as dots", 1280, 800},
+		{"editor-http-cookies-revealed", "Request editor · cookies revealed", "The same table after Reveal cookie values", 1280, 800},
+		{id: "editor-http-status", title: "Request editor · status", note: "Postman's status row with the status card open: 200 OK, its time, size and network", width: 1280, height: 800},
+		{id: "editor-http-status-time", title: "Request editor · timing", note: "The status row's time card: DNS, connect, TLS, upload, waiting and download", width: 1280, height: 800},
+		{id: "editor-http-status-size", title: "Request editor · size", note: "The status row's size card: response and request headers, body and uncompressed", width: 1280, height: 800},
+		{id: "editor-http-status-network", title: "Request editor · network", note: "The network card with TLS, certificate and the untrusted-certificate warning", width: 1280, height: 800},
+		{id: "editor-http-status-narrow", title: "Request editor · status (narrow)", note: "The same status row at 960: the network item yields while status, time and size stay", width: 960, height: 800},
+		{"editor-http-headers", "Request editor · headers", "The response Headers tab: Postman's two columns, one row per value and one-line cells", 1280, 800},
+		{"editor-http-info", "Request editor · info", "The right sidebar's Details: padded rows and the request ID in a copyable field", 1280, 800},
+		{id: "editor-http-rename-narrow", title: "Request editor · rename (narrow)", note: "A 960-wide window with the right sidebar wide: the inline rename keeps Save and ⋯", width: 960, height: 800},
 		{"editor-mqtt", "Request editor · MQTT", "An MQTT 5 session with subscriptions and a retained reading", 1280, 800},
 		{"editor-mqtt-connected", "Request editor · MQTT connected", "A connected MQTT session with Publish as the primary action", 1280, 800},
 		{"editor-mqtt-payload", "Request editor · MQTT payload", "A retained MQTT message: the cap above the payload, not inside it", 1280, 800},
@@ -68,7 +92,9 @@ func (g *Gallery) screensGroup() *Group {
 	}
 	entries := make([]*Entry, 0, len(screens))
 	for _, s := range screens {
-		entries = append(entries, &Entry{ID: s.id, Title: s.title, Note: s.note, Width: s.width, Height: s.height})
+		state := states[s.id]
+		entries = append(entries, &Entry{ID: s.id, Title: s.title, Note: s.note, Width: s.width, Height: s.height,
+			Hover: state.hover, Click: state.click, Tip: state.tip})
 	}
 	return &Group{ID: "screens", Title: "Screens", Entries: entries}
 }
