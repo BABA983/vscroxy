@@ -16,6 +16,14 @@ func (a *app) timerClock() async.Clock {
 	return async.RealClock()
 }
 
+// setRecordingPaused is the one place that turns ambient recording on or off.
+// The title bar, the command palette, the control API and the tray all come
+// through it, so the tray's check follows wherever recording changes.
+func (a *app) setRecordingPaused(paused bool) {
+	a.recordingPaused = paused
+	a.syncTray(false)
+}
+
 // record keeps what arrived unless recording is paused. A paused proxy still
 // forwards everything; it only stops keeping ambient traffic. What the app
 // sent itself (editor sends, replays) is kept, as the reader asked for it.

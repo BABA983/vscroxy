@@ -455,6 +455,9 @@ type app struct {
 	collecting       bool
 	captureReadyOnce sync.Once
 	win              *mygo.Window
+	// tray is the menu bar icon and its menu; nil when the platform has no
+	// tray library.
+	tray trayUI
 	// titleWindow is the main window through a seam tests can count; the
 	// title and the edited flag are published only when they change.
 	titleWindow  titleWindow
@@ -617,10 +620,13 @@ type app struct {
 	proxyPortInput   string
 	proxyPortProblem string
 	// systemProxyBypass is written when the system proxy is enabled. Set is
-	// false when the OS list should be kept instead.
+	// false when the OS list should be kept instead. systemProxyOn is the
+	// user's intent across launches: a quit releases the OS proxy but leaves
+	// this on, and the next launch takes it over once capture listens.
 	systemProxyBypass     []string
 	systemProxyBypassSet  bool
 	systemProxyBypassText string
+	systemProxyOn         bool
 	// certificates are the client certificates and extra roots shared by
 	// sends and captured upstream TLS; certificateUI is the Settings draft.
 	certificates  certs.Settings
@@ -998,6 +1004,7 @@ func newApp() *app {
 			a.systemProxyBypass = slices.Clone(saved.SystemProxyBypass)
 			a.systemProxyBypassSet = saved.SystemProxyBypassSet
 			a.systemProxyBypassText = strings.Join(a.systemProxyBypass, "\n")
+			a.systemProxyOn = saved.SystemProxyOn
 			a.cookiePersistence = saved.CookiePersistence
 			a.localControl = saved.LocalControl
 			a.launchPort = saved.ProxyPort
@@ -1389,7 +1396,7 @@ func (a *app) stopCapture() {
 		return
 	}
 	applog.For("capture").Debug("capture stopped")
-	a.recordingPaused = false
+	a.setRecordingPaused(false)
 	a.newRows = 0
 	a.invalidate()
 }
@@ -1407,6 +1414,12 @@ func (a *app) startCapture() {
 	}
 	a.captureReadyOnce.Do(func() { markStartup(markCaptureReady) })
 	applog.For("capture").Debug("capture started")
+	// The tray lists the address the listener really took, and the system
+	// proxy the user left on points at that address, a fallback port included.
+	a.onMain(func() {
+		a.syncTray(true)
+		a.resumeSystemProxy()
+	})
 	if err := a.srv.SOCKSError(); err != nil {
 		a.warn(locales.SocksNotListening(err.Error()))
 	}
@@ -4171,6 +4184,13 @@ func Run() error {
 	applog.For("app").Info("vscroxy starting", "dataDir", root, "version", version.String(), "commit", version.CommitString(), "os", runtime.GOOS, "arch", runtime.GOARCH)
 	a := newApp()
 	active = a
+	// A click on the Dock icon after the window was closed to the menu bar
+	// brings it back, as on any macOS app.
+	mygo.App.OnActivate(func(hasVisibleWindows bool) {
+		if !hasVisibleWindows {
+			a.showWindow()
+		}
+	})
 	setUnexpectedErrorHandler(a.fail)
 	a.reportPreviousCrash(root)
 	// Resolve the login shell environment once in the background: spawned
@@ -4317,13 +4337,22 @@ func Run() error {
 		a.startProjectWatch()
 		markStartup(markProjectWatch)
 		a.win.OnClose(func(e *mygo.CloseEvent) {
-			if a.lifecycle == nil || !a.lifecycle.ShutdownSucceeded() {
-				e.PreventDefault()
-				mygo.App.Quit()
+			if a.lifecycle != nil && a.lifecycle.ShutdownSucceeded() {
+				return
 			}
+			e.PreventDefault()
+			if runtime.GOOS == "darwin" && !a.quitting() {
+				// macOS keeps capturing from the menu bar: the Dock icon,
+				// the tray's Show and Cmd+Q still reach this window, and a
+				// close that is not the quit only puts it away.
+				a.hideWindow()
+				return
+			}
+			mygo.App.Quit()
 		})
 		mygo.App.SetMenu(a.menu())
 		markStartup(markMenuReady)
+		a.installTray()
 		a.syncNativeAppearance()
 		markStartup(markAppearanceSynced)
 		a.checkSystemProxy(true) // retry only a recorded, interrupted proxy session

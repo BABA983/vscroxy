@@ -309,7 +309,7 @@ func (a *app) controlValue(command control.Command) (any, error) {
 		if err != nil || p.Enabled == nil || !p.Confirm {
 			return nil, errors.New("enabled and confirm:true are required")
 		}
-		a.recordingPaused = !*p.Enabled
+		a.setRecordingPaused(!*p.Enabled)
 		if a.recordingPaused {
 			a.stopCollectionRecording(locales.CaptureWasPausedStartCollection())
 		}

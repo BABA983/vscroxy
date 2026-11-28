@@ -114,6 +114,7 @@ func (a *app) currentSettings() settings {
 		Upstream:             a.upstreamCfg.Clone(),
 		SystemProxyBypass:    slices.Clone(a.systemProxyBypass),
 		SystemProxyBypassSet: a.systemProxyBypassSet,
+		SystemProxyOn:        a.systemProxyOn,
 		VaultScripts:         a.vault.scripts,
 		CookiePersistence:    a.cookiePersistence,
 		LocalControl:         a.localControl,
@@ -151,9 +152,10 @@ func (a *app) exportConfig() (b configBundle, notes []string) {
 	s := a.currentSettings()
 	// The key log, project folder, setup guide, cookie retention, attention
 	// signals, link approvals, project trust, input history, log level,
-	// last-run version and local automation are this computer's: a bundle
-	// never carries those elsewhere.
+	// last-run version, local automation and the remembered system proxy
+	// are this computer's: a bundle never carries those elsewhere.
 	s.KeyLogPath, s.ProjectDir, s.Guide, s.CookiePersistence, s.LocalControl = "", "", false, false, false
+	s.SystemProxyOn = false
 	s.TrustedLinkHosts, s.URLHistory, s.FilterHistory = nil, nil, nil
 	s.TrustedProjects, s.UntrustedProjects = nil, nil
 	s.LogLevel = ""
@@ -492,8 +494,9 @@ func (a *app) applySettings(s settings) error {
 }
 
 // applySettingsPrepared uses imported settings, keeping this computer's key
-// log, setup guide and cookie retention, and saves them. prepared is the
-// already-loaded upstream for s.Upstream; nil means capture is unavailable.
+// log, setup guide, cookie retention and system proxy intent, and saves them.
+// prepared is the already-loaded upstream for s.Upstream; nil means capture is
+// unavailable.
 func (a *app) applySettingsPrepared(s settings, prepared *upstream.Config) error {
 	importedUpstream := s.Upstream.Normalize()
 	if a.srv != nil && prepared != nil {

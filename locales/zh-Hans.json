@@ -4467,5 +4467,11 @@
   "fullAccess": "完全访问",
   "fullAccessHint": "还会允许智能体修改设置、HTTPS 解密、系统代理，以及导入或编辑任意规则。仅对可信智能体启用。",
   "agentPiSnippetHint": "在用户级运行 pi mcp add；之后重启 pi。pi 会从 ~/.agents/skills 发现技能。",
-  "agentCodexTomlHint": "或把此表添加到 ~/.codex/config.toml："
+  "agentCodexTomlHint": "或把此表添加到 ~/.codex/config.toml：",
+  "systemProxyStartupFailed": "启动时无法打开系统代理",
+  "trayShow": "显示 vscroxy",
+  "trayRecordTraffic": "录制流量",
+  "trayNotListening": "未在监听",
+  "trayCopyAddress": "复制地址",
+  "trayQuit": "退出 vscroxy"
 }

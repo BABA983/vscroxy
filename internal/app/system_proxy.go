@@ -26,6 +26,9 @@ type proxyResult struct {
 	on      bool
 	applied error
 	check   system.ProxyCheck
+	// auto marks a write that takes the proxy back over from the intent a
+	// previous run left on, so its failures are reported, not just shown.
+	auto bool
 }
 
 // proxySetup is the System proxy section's state. Only the UI accesses these
@@ -54,6 +57,11 @@ type proxySetup struct {
 	ownedTarget string
 	ownedNow    atomic.Bool
 	closing     bool
+	// resumePending says the remembered system proxy waits for a check in
+	// flight, whose readback a write would race. autoEnable marks the next
+	// write as one that takes the proxy back over across launches.
+	resumePending bool
+	autoEnable    bool
 }
 
 // systemProxyTarget is the address applications are pointed at: the capture
@@ -82,6 +90,7 @@ func (a *app) checkSystemProxy(recoverInterrupted bool) {
 		read = system.CheckProxy
 	}
 	s.checking = true
+	a.syncTray(false)
 	go guarded(func() {
 		var recoveryErr error
 		if recover {
@@ -92,6 +101,12 @@ func (a *app) checkSystemProxy(recoverInterrupted bool) {
 			s.mu.Unlock()
 		}
 		pending <- proxyResult{check: read(target), applied: recoveryErr}
+		// The window may be hidden, where no frame drains the result: the
+		// tray and a remembered takeover still need what the read found.
+		// Update posts, so the worker never waits on a hidden window.
+		if a.win != nil {
+			a.win.Update(func() { a.drainSystemProxy() })
+		}
 		a.invalidate()
 	})
 }
@@ -172,6 +187,8 @@ func parseSystemProxyBypass(text string) []string {
 // block on an authorization prompt, so they run off the UI thread.
 func (a *app) setSystemProxy(on bool) {
 	s := &a.systemProxy
+	auto := s.autoEnable
+	s.autoEnable = false
 	if s.checking || s.applying || a.quitting() {
 		return
 	}
@@ -183,6 +200,9 @@ func (a *app) setSystemProxy(on bool) {
 		}
 		addr = a.srv.Addr()
 	}
+	// The choice is the user's, whatever the OS then does with it: a quit
+	// releases the proxy, this stays for the next launch.
+	a.rememberSystemProxy(on)
 	if s.pending == nil {
 		s.pending = make(chan proxyResult, 1)
 	}
@@ -195,12 +215,52 @@ func (a *app) setSystemProxy(on bool) {
 	}
 	target := a.systemProxyTarget()
 	s.applying, s.writeErr = true, nil
+	a.syncTray(false)
 	go guarded(func() {
 		applied := s.change(on, addr, write)
 		applog.For("system-proxy").Debug("system proxy change applied", "on", on, "succeeded", applied == nil)
-		pending <- proxyResult{wrote: true, on: on, applied: applied, check: read(target)}
+		pending <- proxyResult{wrote: true, on: on, auto: auto, applied: applied, check: read(target)}
+		// The window may be hidden, where no frame drains the result: the
+		// tray must show what happened, and a failure must reach notify.
+		if a.win != nil {
+			a.win.Update(func() { a.drainSystemProxy() })
+		}
 		a.invalidate()
 	})
+}
+
+// rememberSystemProxy keeps what the user asked for, not what the OS did. The
+// choice is about this launch's system proxy, so it is written now rather than
+// at the settings debounce.
+func (a *app) rememberSystemProxy(on bool) {
+	if a.systemProxyOn == on {
+		return
+	}
+	a.systemProxyOn = on
+	a.bypassSettingsSave()
+	// persistSettings reports a failed write itself; the session keeps the
+	// choice either way, so the user is not fought while using the app.
+	_ = a.persistSettings()
+}
+
+// resumeSystemProxy takes the system proxy over after capture starts when the
+// user left it on. It uses the address the listener actually took, including a
+// port the OS assigned when the preferred one was busy. A check in flight
+// finishes first: a write during a read would race the readback, and a failed
+// takeover must reach notify, not be dropped.
+func (a *app) resumeSystemProxy() {
+	s := &a.systemProxy
+	if a.quitting() || !a.systemProxyOn || a.srv == nil || !a.srv.Running() || s.owned() {
+		s.resumePending = false
+		return
+	}
+	if s.checking || s.applying {
+		s.resumePending = true
+		return
+	}
+	s.resumePending = false
+	s.autoEnable = true
+	a.setSystemProxy(true)
 }
 
 func (s *proxySetup) change(on bool, addr string, write func(bool, string) error) error {
@@ -256,13 +316,28 @@ func (a *app) drainSystemProxy() {
 		s.check, s.writeErr = result.check, result.applied
 		s.checked, s.checking, s.applying = true, false, false
 		if result.wrote {
-			a.inform(proxyOutcome(result))
+			switch {
+			case result.applied != nil && result.auto:
+				// The user left the proxy on for the next launch; a
+				// takeover that fails is an error, not a passing status.
+				a.fail(locales.SystemProxyStartupFailed(), result.applied)
+			case result.applied == nil && result.auto && result.on && result.check.Status != system.ProxyMatches:
+				// The write went through but the machine still does not
+				// use this proxy: a script, another app or a failure.
+				a.warn(proxyOutcome(result))
+			default:
+				a.inform(proxyOutcome(result))
+			}
 			_, locked := errors.AsType[*system.KDELockedError](result.applied)
 			if errors.Is(result.applied, system.ErrKDEHelpersMissing) || locked {
 				a.reportSystemProxyError(result.applied)
 			}
 		} else if result.applied != nil {
 			a.reportSystemProxyError(result.applied)
+		}
+		a.syncTray(false)
+		if s.resumePending {
+			a.resumeSystemProxy()
 		}
 	default:
 	}

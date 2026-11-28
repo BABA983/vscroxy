@@ -41817,3 +41817,63 @@ func AgentCodexTomlHint() string { return In(i18n.Locale()).AgentCodexTomlHint()
 func (msgs Messages) AgentCodexTomlHint() string {
 	return Catalog.Format(msgs.locale, "agentCodexTomlHint", nil)
 }
+
+// SystemProxyStartupFailed says "Could not turn the system proxy on at launch"
+// in the language the app shows.
+func SystemProxyStartupFailed() string { return In(i18n.Locale()).SystemProxyStartupFailed() }
+
+// SystemProxyStartupFailed says "Could not turn the system proxy on at launch"
+// in the language of msgs.
+func (msgs Messages) SystemProxyStartupFailed() string {
+	return Catalog.Format(msgs.locale, "systemProxyStartupFailed", nil)
+}
+
+// TrayShow says "Show vscroxy"
+// in the language the app shows.
+func TrayShow() string { return In(i18n.Locale()).TrayShow() }
+
+// TrayShow says "Show vscroxy"
+// in the language of msgs.
+func (msgs Messages) TrayShow() string {
+	return Catalog.Format(msgs.locale, "trayShow", nil)
+}
+
+// TrayRecordTraffic says "Record traffic"
+// in the language the app shows.
+func TrayRecordTraffic() string { return In(i18n.Locale()).TrayRecordTraffic() }
+
+// TrayRecordTraffic says "Record traffic"
+// in the language of msgs.
+func (msgs Messages) TrayRecordTraffic() string {
+	return Catalog.Format(msgs.locale, "trayRecordTraffic", nil)
+}
+
+// TrayNotListening says "Not listening"
+// in the language the app shows.
+func TrayNotListening() string { return In(i18n.Locale()).TrayNotListening() }
+
+// TrayNotListening says "Not listening"
+// in the language of msgs.
+func (msgs Messages) TrayNotListening() string {
+	return Catalog.Format(msgs.locale, "trayNotListening", nil)
+}
+
+// TrayCopyAddress says "Copy address"
+// in the language the app shows.
+func TrayCopyAddress() string { return In(i18n.Locale()).TrayCopyAddress() }
+
+// TrayCopyAddress says "Copy address"
+// in the language of msgs.
+func (msgs Messages) TrayCopyAddress() string {
+	return Catalog.Format(msgs.locale, "trayCopyAddress", nil)
+}
+
+// TrayQuit says "Quit vscroxy"
+// in the language the app shows.
+func TrayQuit() string { return In(i18n.Locale()).TrayQuit() }
+
+// TrayQuit says "Quit vscroxy"
+// in the language of msgs.
+func (msgs Messages) TrayQuit() string {
+	return Catalog.Format(msgs.locale, "trayQuit", nil)
+}

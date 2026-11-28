@@ -29,6 +29,9 @@ func (a *app) menu() *mygo.Menu {
 	}
 	preferences := command("app.settings", locales.Settings2())
 	checkUpdates := command("app.checkForUpdates", locales.CheckForUpdatesNow())
+	// One Quit item for the app or File menu, prepared with the role's
+	// platform accelerator; the tray reads it for its own Quit.
+	quit := &mygo.MenuItem{Role: mygo.RoleQuit}
 	file := &mygo.MenuItem{Label: locales.File(), Submenu: []*mygo.MenuItem{
 		command("request.new", locales.NewRequest()),
 		command("request.import-curl", locales.ImportCurl()),
@@ -53,10 +56,10 @@ func (a *app) menu() *mygo.Menu {
 			{Role: mygo.RoleAbout}, checkUpdates, mygo.Separator(), preferences, mygo.Separator(),
 			{Role: mygo.RoleServices}, mygo.Separator(),
 			{Role: mygo.RoleHide}, {Role: mygo.RoleHideOthers}, {Role: mygo.RoleUnhide},
-			mygo.Separator(), {Role: mygo.RoleQuit},
+			mygo.Separator(), quit,
 		}})
 	} else {
-		file.Submenu = append(file.Submenu, preferences, checkUpdates, mygo.Separator(), &mygo.MenuItem{Role: mygo.RoleQuit})
+		file.Submenu = append(file.Submenu, preferences, checkUpdates, mygo.Separator(), quit)
 	}
 	var copyFormats []*mygo.MenuItem
 	for _, format := range requestCopyFormats[1:] {
@@ -104,5 +107,7 @@ func (a *app) menu() *mygo.Menu {
 	}}, &mygo.MenuItem{Label: locales.Help(), Submenu: []*mygo.MenuItem{
 		command("help.report-issue", locales.ReportIssue()),
 	}}, &mygo.MenuItem{Role: mygo.RoleWindowMenu})
-	return mygo.NewMenu(items)
+	menu := mygo.NewMenu(items)
+	a.workbench.menuQuit = quit
+	return menu
 }

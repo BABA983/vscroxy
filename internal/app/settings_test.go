@@ -87,6 +87,33 @@ func TestOldSettingsWithoutRightSidebarLoad(t *testing.T) {
 	}
 }
 
+// TestSystemProxyIntentIsNotPartOfConfigurationExportOrImport keeps the
+// remembered system proxy this computer's: a shared configuration must neither
+// turn it on nor clear it, or importing a colleague's file would point this
+// machine at a proxy it never asked for.
+func TestSystemProxyIntentIsNotPartOfConfigurationExportOrImport(t *testing.T) {
+	a := workspaceApp()
+	a.systemProxyOn = true
+	b, _ := a.exportConfig()
+	if b.Settings == nil || b.Settings.SystemProxyOn {
+		t.Fatal("configuration export carried the system proxy intent")
+	}
+	a.systemProxyOn = false
+	if err := a.applySettings(settings{SystemProxyOn: true}); err != nil {
+		t.Fatal(err)
+	}
+	if a.systemProxyOn {
+		t.Fatal("configuration import turned the system proxy intent on")
+	}
+	a.systemProxyOn = true
+	if err := a.applySettings(settings{SystemProxyOn: false}); err != nil {
+		t.Fatal(err)
+	}
+	if !a.systemProxyOn {
+		t.Fatal("configuration import cleared the system proxy intent")
+	}
+}
+
 func TestCertificatePassphrasesNeverReachSettingsOrExports(t *testing.T) {
 	settingsValue := settings{Certificates: certs.Settings{
 		Clients: []certs.Client{{ID: "one", Host: "api.example.com", Format: certs.FormatPKCS12, CertFile: "/tmp/client.p12"}},

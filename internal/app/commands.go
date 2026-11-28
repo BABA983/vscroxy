@@ -578,7 +578,7 @@ func registerGlobalCommands() *commandRegistry {
 	}).when(func(x *commandContext) bool { return x.a.srv != nil && !x.proxyReady }, locales.CaptureIsAlreadyRunning()).
 		keys(ui.Cmd, ui.KeyPeriod)
 	r.add("capture.recording", "", func(x *commandContext) {
-		x.a.recordingPaused = !x.a.recordingPaused
+		x.a.setRecordingPaused(!x.a.recordingPaused)
 	}).named(func(x *commandContext) string { return x.recordingLabel }).
 		when(func(x *commandContext) bool { return x.proxyReady }, "")
 	r.add("collection.record", locales.RecordIntoCollection(), func(x *commandContext) {

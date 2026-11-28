@@ -80,9 +80,9 @@ func (a *app) recordButton(c *ui.Context, t *ui.Theme) {
 			// launch: never on the thread that draws.
 			go guarded(func() { a.startCapture() })
 		case a.recordingPaused:
-			a.recordingPaused = false
+			a.setRecordingPaused(false)
 		default:
-			a.recordingPaused = true
+			a.setRecordingPaused(true)
 		}
 	}
 }

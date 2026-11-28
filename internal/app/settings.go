@@ -101,6 +101,11 @@ type settings struct {
 	// SystemProxyBypassSet says whether it replaces the OS list at all.
 	SystemProxyBypass    []string `json:"systemProxyBypass,omitempty"`
 	SystemProxyBypassSet bool     `json:"systemProxyBypassSet,omitzero"`
+	// SystemProxyOn is what the user asked of the system proxy: on takes it
+	// over once capture listens, at this launch and the next, while a quit
+	// releases it again; off leaves the OS alone. It is this computer's
+	// state, never part of a shared configuration.
+	SystemProxyOn bool `json:"systemProxyOn,omitzero"`
 	// VaultScripts lets request scripts use pm.vault.
 	VaultScripts bool `json:"vaultScripts,omitzero"`
 	// CookiePersistence keeps persistent cookies across launches in the
@@ -310,6 +315,7 @@ func sameSettings(x, y settings) bool {
 		sameUpstream(x.Upstream, y.Upstream) &&
 		slices.Equal(x.SystemProxyBypass, y.SystemProxyBypass) &&
 		x.SystemProxyBypassSet == y.SystemProxyBypassSet &&
+		x.SystemProxyOn == y.SystemProxyOn &&
 		x.VaultScripts == y.VaultScripts &&
 		x.CookiePersistence == y.CookiePersistence &&
 		x.Guide == y.Guide &&

@@ -8711,5 +8711,11 @@
   "fullAccess": "Full access",
   "fullAccessHint": "Also lets agents change settings, HTTPS inspection, the system proxy, and import or edit any rule. Use only for trusted agents.",
   "agentPiSnippetHint": "Runs pi mcp add at user level; restart pi after. pi discovers skills in ~/.agents/skills.",
-  "agentCodexTomlHint": "Or add this table to ~/.codex/config.toml:"
+  "agentCodexTomlHint": "Or add this table to ~/.codex/config.toml:",
+  "systemProxyStartupFailed": "Could not turn the system proxy on at launch",
+  "trayShow": "Show vscroxy",
+  "trayRecordTraffic": "Record traffic",
+  "trayNotListening": "Not listening",
+  "trayCopyAddress": "Copy address",
+  "trayQuit": "Quit vscroxy"
 }
