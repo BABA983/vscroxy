@@ -18,6 +18,7 @@ import (
 	"github.com/baba983/vscroxy/internal/uikit"
 	"github.com/baba983/vscroxy/internal/version"
 	"github.com/baba983/vscroxy/locales"
+	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/ui"
 )
 
@@ -91,6 +92,16 @@ func (a *app) generalSettings(c *ui.Context, t *ui.Theme) {
 	uikit.SettingsCardPage(c, locales.General(), locales.RulesConfigurationFilesAndHelp(), func() {
 		uikit.SettingsCard(c, locales.Language(), func() {
 			a.languageSettings(c)
+		})
+		uikit.SettingsCard(c, locales.Startup(), func() {
+			settingsCardRow(c, locales.OpenVscroxyAtLogin(), func() ui.Element {
+				on := a.openAtLogin
+				toggle := uikit.SettingsSwitch(c, &on, locales.OpenVscroxyAtLogin())
+				if toggle.Changed() {
+					a.setOpenAtLogin(on)
+				}
+				return toggle
+			}, locales.OpenVscroxyAtLoginHint())
 		})
 		uikit.SettingsCard(c, locales.Notifications(), func() {
 			a.settingRow(c, "general.attentionSignals", locales.AttentionSignals(), func() ui.Element {
@@ -257,6 +268,23 @@ func (a *app) generalSettings(c *ui.Context, t *ui.Theme) {
 			a.dataFolderRow(c, t)
 		})
 	})
+}
+
+// setOpenAtLogin asks the OS to start the app at login, or to stop. The
+// switch then shows the OS's answer, not the request, because registration may
+// wait for approval in System Settings.
+func (a *app) setOpenAtLogin(on bool) {
+	if err := mygo.App.SetOpenAtLogin(on); err != nil {
+		a.openAtLogin = mygo.App.OpenAtLogin()
+		a.fail(locales.OpenVscroxyAtLogin(), err)
+		return
+	}
+	a.openAtLogin = mygo.App.OpenAtLogin()
+	if on {
+		a.done(locales.OpenVscroxyAtLoginOn())
+	} else {
+		a.done(locales.OpenVscroxyAtLoginOff())
+	}
 }
 
 // dataFolderRow shows the root every private file resolves against. The flag

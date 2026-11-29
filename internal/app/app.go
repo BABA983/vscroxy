@@ -871,6 +871,9 @@ type app struct {
 	globals        map[string]string
 	globalsCurrent map[string]string
 	envLook        envQuickLook
+	// openAtLogin is the OS's login-item state, read when Settings opens.
+	// It is never written to settings.json.
+	openAtLogin bool
 	// folderCurrent holds collection and folder Current values by path and
 	// name; their Initial values live in the library. folderCredentials marks
 	// the ones that came from a credential slot.

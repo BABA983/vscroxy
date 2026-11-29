@@ -41714,6 +41714,46 @@ func (msgs Messages) Startup() string {
 	return Catalog.Format(msgs.locale, "startup", nil)
 }
 
+// OpenVscroxyAtLogin says "Open vscroxy at login"
+// in the language the app shows.
+func OpenVscroxyAtLogin() string { return In(i18n.Locale()).OpenVscroxyAtLogin() }
+
+// OpenVscroxyAtLogin says "Open vscroxy at login"
+// in the language of msgs.
+func (msgs Messages) OpenVscroxyAtLogin() string {
+	return Catalog.Format(msgs.locale, "openVscroxyAtLogin", nil)
+}
+
+// OpenVscroxyAtLoginHint says "Starts vscroxy when you log in to this computer. It needs the installed app bundle; a development build cannot register."
+// in the language the app shows.
+func OpenVscroxyAtLoginHint() string { return In(i18n.Locale()).OpenVscroxyAtLoginHint() }
+
+// OpenVscroxyAtLoginHint says "Starts vscroxy when you log in to this computer. It needs the installed app bundle; a development build cannot register."
+// in the language of msgs.
+func (msgs Messages) OpenVscroxyAtLoginHint() string {
+	return Catalog.Format(msgs.locale, "openVscroxyAtLoginHint", nil)
+}
+
+// OpenVscroxyAtLoginOn says "vscroxy will open at login"
+// in the language the app shows.
+func OpenVscroxyAtLoginOn() string { return In(i18n.Locale()).OpenVscroxyAtLoginOn() }
+
+// OpenVscroxyAtLoginOn says "vscroxy will open at login"
+// in the language of msgs.
+func (msgs Messages) OpenVscroxyAtLoginOn() string {
+	return Catalog.Format(msgs.locale, "openVscroxyAtLoginOn", nil)
+}
+
+// OpenVscroxyAtLoginOff says "vscroxy will no longer open at login"
+// in the language the app shows.
+func OpenVscroxyAtLoginOff() string { return In(i18n.Locale()).OpenVscroxyAtLoginOff() }
+
+// OpenVscroxyAtLoginOff says "vscroxy will no longer open at login"
+// in the language of msgs.
+func (msgs Messages) OpenVscroxyAtLoginOff() string {
+	return Catalog.Format(msgs.locale, "openVscroxyAtLoginOff", nil)
+}
+
 // AuthBasic says "Basic"
 // in the language the app shows.
 func AuthBasic() string { return In(i18n.Locale()).AuthBasic() }
