@@ -339,11 +339,25 @@ func (a *app) collectionTree(c *ui.Context) {
 				if a.folderRename.path == path {
 					return
 				}
-				action := uikit.MoreMenu(c, locales.CollectionActionsPrefix(path), menu).
-					Absolute().Right(uikit.RowActionInset).Top(uikit.RowActionInset).Background(uikit.Colors(c.Theme()).Window)
+				// The folder's actions sit at the row's end as one cluster:
+				// a new request in this folder, then the folder's menu, 2
+				// points apart. The cluster paints the window behind both, so
+				// a long name never shows through the controls or the gap
+				// between them, and it keeps its room at opacity 0 so the
+				// name does not move.
+				actions := ui.Row(c).Absolute().Right(uikit.RowActionInset).Top(uikit.RowActionInset).
+					Size(uikit.HeightRowAction*2+c.Theme().Space(uikit.SpaceHair), uikit.HeightRowAction).
+					Gap(c.Theme().Space(uikit.SpaceHair)).Radius(uikit.RadiusInner).
+					Background(uikit.Colors(c.Theme()).Window)
 				if !row.Hovered() && !row.FocusWithin() {
-					action.Opacity(0)
+					actions.Opacity(0)
 				}
+				actions.Children(func() {
+					if uikit.RowIconButton(c, locales.NewRequest(), locales.NewRequest(), plusIcon).Clicked() {
+						a.newRequestIn(path)
+					}
+					uikit.MoreMenu(c, locales.CollectionActionsPrefix(path), menu)
+				})
 			})
 			parts.Group(func() { branch(path, depth+1) })
 		}

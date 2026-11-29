@@ -218,6 +218,13 @@ func (g *Gallery) setup(screen string) bool {
 		a.inspect.tab[1] = resViewTiming
 	case "editor-http-empty":
 		a.addDocument(savedRequest{Request: request.Request{Name: "Untitled request", Method: "GET", URL: "https://api.example.com/v1/orders"}}, "")
+	case "editor-collections":
+		a.addDocument(savedRequest{Request: request.Request{
+			Name: "Create project", Collection: "Workspace/API", Method: "POST", URL: "https://api.example.com/v1/projects",
+		}}, "")
+		a.sidebarMode = sidebarCollections
+		*a.collectionShown("Workspace") = true
+		*a.collectionShown("Workspace/API") = true
 	case "editor-http-narrow":
 		a.addDocument(savedRequest{Request: request.Request{Name: "Create project", Collection: "Workspace/API", Method: "POST",
 			URL: "https://api.example.com/v1/projects", Headers: "Content-Type: application/json", Body: `{"name":"Demo project"}`}}, "")
