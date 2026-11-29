@@ -651,6 +651,7 @@ func (a *app) captureSplitView(c *ui.Context, available float32) {
 					// The group's filter hides every row: keep the split for
 					// the search field's identity and let it collapse.
 					a.syncDetail()
+					listWidth = groupWidth
 					percent = new(float32)
 					*percent = 100
 					split = uikit.SplitPercentCollapsed

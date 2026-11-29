@@ -779,7 +779,7 @@ func (a *app) responseFormatActions(d *requestDocument) []action {
 	return append(items, do("response.query", locales.QueryJson(), func() {
 		r := d.response
 		a.openJSONQuery(inspectionBody{r.ResponseBody, r.ResponseBodyFile, r.ResponseBodyError, r.ResponseBodySize})
-	}).in("format-query"))
+	}).in("format-query").withIcon(lucide.TextSearch()))
 }
 
 // responseFormatGroup is the menu group a format's item belongs to, which is
