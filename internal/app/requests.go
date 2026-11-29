@@ -1511,12 +1511,19 @@ func (a *app) requestEditor(c *ui.Context, t *ui.Theme, d *requestDocument, f fl
 		radiosFit := width <= 0 || radiosWidth+toolsWidth <= width-2*t.Space(uikit.SpaceL)
 		typeRow := func() {
 			if !radiosFit {
-				// The trigger's own minimum is wider than the room the row
-				// has on a narrow pane; the menu still lists every mode in
-				// full, so only the resting width narrows.
-				width := uikit.WidthPicker - uikit.HeightControl - 2*uikit.HeightControlSmall - t.Space(uikit.SpaceM)
-				uikit.SelectLabels(c, &d.bodyMode, bodyTypes, optionLabel).Label(locales.RequestBodyType()).
-					Width(width).MinWidth(width).Shrink(0)
+				// A narrow pane gives the modes one borderless select, like
+				// the response's Pretty: the radio row would not fit whole,
+				// and a filled field would be the one heavy control here.
+				uikit.ToolbarSelect(c, optionLabel(d.bodyMode), func(m *ui.Menu) {
+					for _, kind := range bodyTypes {
+						if m.Item(optionLabel(kind)).Checked(d.bodyMode == kind).Chosen() && d.bodyMode != kind {
+							d.bodyMode = kind
+							// The table below changes with the mode, and its
+							// column budget is read from the previous frame.
+							c.Invalidate()
+						}
+					}
+				}).Label(locales.RequestBodyType())
 				return
 			}
 			before := d.bodyMode
@@ -1594,13 +1601,13 @@ func (a *app) requestEditor(c *ui.Context, t *ui.Theme, d *requestDocument, f fl
 			})
 		}
 		// Raw keeps its view select immediately after the type control, and
-		// Format closes the row: the same order Postman's Body row has.
-		ui.Row(c).FillWidth().Height(uikit.HeightControl).Gap(t.Space(uikit.SpaceM)).AlignItems(ui.Center).Children(func() {
+		// Format closes the row: the same order Postman's Body row has, with
+		// 4 between the controls as a toolbar keeps.
+		ui.Row(c).FillWidth().Height(uikit.HeightControl).Gap(t.Space(uikit.SpaceXS)).AlignItems(ui.Center).Children(func() {
 			typeRow()
 			if d.bodyMode != "None" {
 				bodyFormat()
 				reader()
-				ui.Spacer(c)
 				format()
 			}
 		})
@@ -1608,7 +1615,7 @@ func (a *app) requestEditor(c *ui.Context, t *ui.Theme, d *requestDocument, f fl
 	ui.Column(c).Fill().MinHeight(0).Bind(&a.editorReqPane).Children(func() {
 		a.requestPaneHeader(c, t, selected, d, f, paneTools{format: -1, width: width})
 		if *selected == composeTabBody && !request.IsWebSocket(d.composeURL) {
-			ui.Column(c).FillWidth().Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceL)).Gap(t.Space(uikit.SpaceM)).Children(bodyTools)
+			ui.Column(c).FillWidth().Padding(t.Space(uikit.SpaceM), t.Space(uikit.SpaceL)).Gap(t.Space(uikit.SpaceM)).Children(bodyTools)
 		}
 		// Settings is one Scroll of its own: it keeps the pane's padding
 		// inside, so its scroll bar sits at the pane's edge as VS Code's

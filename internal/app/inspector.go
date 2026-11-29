@@ -1349,7 +1349,12 @@ func (a *app) responsePaneHeader(c *ui.Context, t *ui.Theme, selected *int, sum 
 		a.inspect.focus = 0
 	}
 	if *selected == resViewBody && (tools.view != nil || tools.body != nil) {
+		// The body's tools are a 28-point row 8 under the tabs, like the
+		// request's. The row's bottom margin is what leaves the request
+		// body's first line at the same y: its own column pads 8, and the
+		// editor starts 8 inside that.
 		ui.Row(c).Height(uikit.HeightRow+t.Space(uikit.SpaceXS)).Shrink(0).FillWidth().
+			Margin(t.Space(uikit.SpaceM), 0, t.Space(uikit.SpaceXL), 0).
 			Padding(0, t.Space(uikit.SpaceL), 0, t.Space(uikit.SpaceS)).
 			Gap(t.Space(uikit.SpaceS)).AlignItems(ui.Center).Children(func() {
 			if tools.view != nil {
