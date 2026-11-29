@@ -325,9 +325,6 @@ func (r Request) Prepare(vars map[string]string) (*Prepared, error) {
 			return nil, fmt.Errorf("encode GraphQL body: %w", err)
 		}
 		req.Body = string(data)
-		if req.Header.Get("Content-Type") == "" {
-			req.Set("Content-Type", "application/json")
-		}
 		req.Remove("Content-Length")
 	case "Binary":
 		path := ExpandVars(r.BodyFile, vars)
@@ -362,9 +359,6 @@ func (r Request) Prepare(vars map[string]string) (*Prepared, error) {
 			return nil, fmt.Errorf("binary body exceeds 16 MiB")
 		}
 		req.Body, req.BodyFile = string(data), path
-		if req.Header.Get("Content-Type") == "" {
-			req.Set("Content-Type", "application/octet-stream")
-		}
 		req.Remove("Content-Length")
 	case "URL encoded", "Multipart":
 		var body bytes.Buffer
@@ -410,13 +404,12 @@ func (r Request) Prepare(vars map[string]string) (*Prepared, error) {
 		}
 		if r.BodyMode == "URL encoded" {
 			req.Body = values.Encode()
-			req.Set("Content-Type", "application/x-www-form-urlencoded")
 		} else {
 			if err := writer.Close(); err != nil {
 				return nil, err
 			}
 			req.Body = body.String()
-			req.Set("Content-Type", writer.FormDataContentType())
+			req.bodyContentType = writer.FormDataContentType()
 		}
 		if len(req.Body) > 16<<20 {
 			return nil, fmt.Errorf("form body exceeds 16 MiB")
@@ -424,6 +417,14 @@ func (r Request) Prepare(vars map[string]string) (*Prepared, error) {
 		req.Remove("Content-Length")
 	default:
 		return nil, fmt.Errorf("unsupported body type %q", r.BodyMode)
+	}
+	// The body type adds Content-Type when the request has none; the encoder
+	// knows the exact value, a multipart boundary included. Auth signing runs
+	// after this so it sees the header the request will carry.
+	for _, header := range GeneratedHeaders(req.Method, req.URL, req.Header, r.BodyMode, len(req.Body)) {
+		if header.Name == "Content-Type" {
+			req.Header.Set(header.Name, cmp.Or(req.bodyContentType, header.Value))
+		}
 	}
 	switch r.Auth.Type {
 	case AuthAWS:

@@ -140,3 +140,7 @@ codex mcp add vscroxy --
 eval "$(vscroxy-cli env)"\nvscroxy-cli exec -- npm test
 go build -o bin/vscroxy-cli ./cmd/vscroxy-cli
 %s → %s
+Content-Type
+file
+text/plain
+application/xml
