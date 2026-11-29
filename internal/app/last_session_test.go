@@ -489,3 +489,41 @@ func TestOpenTabsReopenAfterRestart(t *testing.T) {
 		t.Fatal("pinned and preview did not come back as they were")
 	}
 }
+
+// A tab moved in the strip is written in its new place and comes back there;
+// the fixed Live tab stays first because the model refuses to move it.
+func TestMovedTabOrderSurvivesReloadWithLiveFirst(t *testing.T) {
+	path := filepath.Join(t.TempDir(), tabsFile)
+	requests := []savedRequest{
+		{ID: "a", Name: "Alpha", Collection: "Workspace", Method: "GET", URL: "https://api.example.com/a"},
+		{ID: "b", Name: "Beta", Collection: "Workspace", Method: "GET", URL: "https://api.example.com/b"},
+		{ID: "c", Name: "Gamma", Collection: "Workspace", Method: "GET", URL: "https://api.example.com/c"},
+	}
+	before := workspaceApp()
+	before.requests, before.tabsPath = slices.Clone(requests), path
+	for _, request := range requests {
+		before.openSavedTab(request.key(), tabOpen{})
+	}
+	g := before.tabsGroup()
+	if !g.move(g.tabs()[1].id(), 3) {
+		t.Fatal("moving Alpha to the end was refused")
+	}
+	if g.move(g.tabs()[0].id(), 2) {
+		t.Fatal("Live moved")
+	}
+	before.saveTabs()
+
+	after := workspaceApp()
+	after.requests, after.tabsPath = slices.Clone(requests), path
+	after.restoreTabs()
+	titles := make([]string, 0, after.tabsGroup().len())
+	for _, entry := range after.tabsGroup().tabs() {
+		titles = append(titles, entry.title)
+	}
+	if want := []string{locales.Live(), "Beta", "Gamma", "Alpha"}; !slices.Equal(titles, want) {
+		t.Fatalf("reloaded tabs = %q, want %q", titles, want)
+	}
+	if first := after.tabsGroup().tabs()[0]; first.kind != pageLive || first.key != liveTabKey {
+		t.Fatalf("first tab after reload = %+v, want Live", first)
+	}
+}

@@ -2,6 +2,7 @@ package uikit
 
 import (
 	"fmt"
+	"slices"
 	"testing"
 
 	"github.com/egoist/mygo/ui"
@@ -31,6 +32,54 @@ func TestTabStripOverflowShowsItsCount(t *testing.T) {
 	}
 	if !found {
 		t.Fatalf("the overflow button does not draw its count: %q", open.Texts())
+	}
+}
+
+// Dragging a tab to the right half of another moves it after that tab; Live
+// is fixed and cannot be dragged, and its place stays first.
+func TestTabStripDragReordersWithoutMovingLive(t *testing.T) {
+	tabs := []DocumentTab{
+		{Title: "Live", Fixed: true},
+		{Title: "A"},
+		{Title: "B"},
+		{Title: "C"},
+	}
+	tt := ui.NewTester(func(c *ui.Context) {
+		DocumentTabs(c, DocumentTabsOptions{Tabs: tabs, OnMove: func(from, to int) {
+			if from < 0 || from >= len(tabs) || to < 1 || to >= len(tabs) {
+				t.Fatalf("move %d -> %d out of range", from, to)
+			}
+			moved := tabs[from]
+			tabs = slices.Delete(slices.Clone(tabs), from, from+1)
+			tabs = slices.Insert(tabs, to, moved)
+		}})
+	}, 600, 32)
+	tt.Frame()
+	live, ok := tt.Find("Live")
+	if !ok {
+		t.Fatal("no Live tab")
+	}
+	a, _ := tt.Find("A")
+	c, _ := tt.Find("C")
+	x0, y0 := a.X+a.W/2, a.Y+a.H/2
+	x1, y1 := c.X+40, c.Y+c.H/2
+	tt.Press(x0, y0)
+	for k := 1; k <= 4; k++ {
+		f := float32(k) / 4
+		tt.Move(x0+(x1-x0)*f, y0+(y1-y0)*f)
+	}
+	tt.Frame() // the insertion line shows while the pointer is over C
+	tt.Release(x1, y1)
+	tt.Frame()
+	var titles []string
+	for _, tab := range tabs {
+		titles = append(titles, tab.Title)
+	}
+	if want := []string{"Live", "B", "C", "A"}; !slices.Equal(titles, want) {
+		t.Fatalf("tabs after the drag = %q, want %q", titles, want)
+	}
+	if again, ok := tt.Find("Live"); !ok || again.X != live.X {
+		t.Fatalf("Live moved from %v to %v", live, again)
 	}
 }
 

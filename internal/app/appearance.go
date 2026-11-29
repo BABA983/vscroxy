@@ -131,6 +131,13 @@ func (a *app) showSettings() {
 	if !a.settingsOpen {
 		a.upstreamUI.loaded = false
 	}
+	// Starting at login is the OS's own state, not ours: read it again each
+	// time Settings opens so a change in System Settings shows here. A headless
+	// tester has no main loop the OS call can return on.
+	if a.win != nil {
+		a.openAtLogin = mygo.App.OpenAtLogin()
+	}
+	a.refreshCLIInstall()
 	a.settingsOpen = true
 	if a.win == nil {
 		return
@@ -201,6 +208,7 @@ func (a *app) settingsView(c *ui.Context) {
 		a.settingsTitleBar(c, t)
 		a.settingsContent(c, t, a.settingsFocused, nil, false)
 	})
+	a.cliInstallModal(c)
 	uikit.Toasts(c)
 	a.systemProxy.shown = !a.toolsOpen && a.settingsTab == 1
 	if a.win != nil {

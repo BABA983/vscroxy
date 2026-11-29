@@ -441,6 +441,10 @@ type paneTools struct {
 	view func(compact bool)
 	// body draws the response body's compact tools at that row's end.
 	body func()
+	// saveResponse are the editor response's save actions, drawn as the Save
+	// Response menu before the pane's ⋯ when the row has room. A narrow row
+	// keeps them in ⋯ instead.
+	saveResponse []action
 	// overflow adds to the pane's menu what the row left out.
 	overflow func([]action) []action
 }
@@ -498,6 +502,24 @@ func paneTabsWidth(c *ui.Context, labels, counts []string, dots []bool, sub bool
 		}
 	}
 	return w
+}
+
+// saveResponseWidth is the room the response header's Save Response menu
+// takes: its label, chevron and padding, and the gap the actions row keeps
+// before the pane's ⋯.
+func saveResponseWidth(c *ui.Context) float32 {
+	t := c.Theme()
+	return paneTextWidth(c, locales.SaveResponse(), uikit.TextMeta, 500) +
+		12 + t.Space(uikit.SpaceHair) + 2*t.Space(uikit.SpaceXS) +
+		t.Space(uikit.SpaceXS)
+}
+
+// saveResponseCompactWidth is the same menu with only the save icon and the
+// chevron, for a row that has room for the action but not its name.
+func saveResponseCompactWidth(c *ui.Context) float32 {
+	t := c.Theme()
+	return 2*uikit.IconInline + t.Space(uikit.SpaceXS) + 2*t.Space(uikit.SpaceXS) +
+		t.Space(uikit.SpaceM)
 }
 
 // paneRoomFor is what a row has left once its title, its tabs, its trailing
@@ -1211,12 +1233,38 @@ func (a *app) responsePaneHeader(c *ui.Context, t *ui.Theme, selected *int, sum 
 	if showNetwork {
 		statusSlot += 72
 	}
+	extraTrailing := float32(0)
+	saveCompact := false
+	var saveOverflow []action
+	if len(tools.saveResponse) > 0 {
+		// Save Response must not take a tab, the status row or the history
+		// action away. A narrow row drops its label to the save icon first,
+		// and the very narrowest keep the actions in ⋯.
+		labels, counts := paneLabels(views), paneCounts(views)
+		history := float32(0)
+		if tools.draw != nil {
+			history = uikit.HeightControlSmall + t.Space(uikit.SpaceM)
+		}
+		fits := func(save float32) bool {
+			need := 2*t.Space(uikit.SpaceL) + paneTabsWidth(c, labels, counts, nil, true) +
+				statusSlot + save + history + paneMenuWidth + 2*t.Space(uikit.SpaceM)
+			return width <= 0 || need <= width
+		}
+		switch {
+		case fits(saveResponseWidth(c)):
+			extraTrailing = saveResponseWidth(c)
+		case fits(saveResponseCompactWidth(c)):
+			extraTrailing, saveCompact = saveResponseCompactWidth(c), true
+		default:
+			saveOverflow = tools.saveResponse
+		}
+	}
 	if width > 0 {
 		// The tabs keep their room first; a count is a number, and numbers
 		// yield before a view does. A narrow pane keeps Checks' count longest
 		// because it reports a state, not only a size.
 		labels := paneLabels(views)
-		limit := width - 2*t.Space(uikit.SpaceL) - statusSlot - uikit.HeightControlSmall - 2*t.Space(uikit.SpaceM)
+		limit := width - 2*t.Space(uikit.SpaceL) - statusSlot - extraTrailing - uikit.HeightControlSmall - 2*t.Space(uikit.SpaceM)
 		for len(views) > 1 && paneTabsWidth(c, labels, nil, nil, true) > limit {
 			at := -1
 			for i := len(views) - 1; i >= 0; i-- {
@@ -1238,7 +1286,7 @@ func (a *app) responsePaneHeader(c *ui.Context, t *ui.Theme, selected *int, sum 
 	shown := max(0, slices.IndexFunc(views, func(v paneView) bool { return v.view == before }))
 	labels := paneLabels(views)
 	counts := paneCounts(views)
-	limit := width - 2*t.Space(uikit.SpaceL) - statusSlot - uikit.HeightControlSmall - 2*t.Space(uikit.SpaceM)
+	limit := width - 2*t.Space(uikit.SpaceL) - statusSlot - extraTrailing - uikit.HeightControlSmall - 2*t.Space(uikit.SpaceM)
 	if width > 0 && paneTabsWidth(c, labels, counts, nil, true) > limit {
 		for i, view := range views {
 			if view.view != resViewTests {
@@ -1261,7 +1309,7 @@ func (a *app) responsePaneHeader(c *ui.Context, t *ui.Theme, selected *int, sum 
 			inks[i] = t.Success
 		}
 	}
-	room := paneRoomFor(c, width, "", false, labels, counts, nil, paneMenuWidth+statusSlot)
+	room := paneRoomFor(c, width, "", false, labels, counts, nil, paneMenuWidth+statusSlot+extraTrailing)
 	uikit.PaneHeader(c, func() {
 		uikit.TabStrip(c, func() {
 			uikit.CountedSubTabsWithCountColors(c, &shown, locales.ResponsePaneName(), labels, counts, inks)
@@ -1327,6 +1375,10 @@ func (a *app) responsePaneHeader(c *ui.Context, t *ui.Theme, selected *int, sum 
 				head = tools.overflow(head)
 			}
 			items = append(head, items...)
+			if len(tools.saveResponse) > 0 && len(saveOverflow) == 0 {
+				saveResponseButton(c, t, tools.saveResponse, saveCompact)
+			}
+			items = append(saveOverflow, items...)
 			if len(items) > 0 {
 				uikit.MoreMenu(c, locales.ResponsePaneOptions(), func(m *ui.Menu) { actionMenu(m, items) })
 			}
@@ -1503,6 +1555,43 @@ func (a *app) editorResponseBodyTools(c *ui.Context, d *requestDocument) {
 		tools.save = func() { a.saveResponseBody(*r) }
 	}
 	a.responseBodyTools(c, tools)
+}
+
+// saveResponseActions are the response header's save commands: the raw
+// decoded body under the name its headers imply, or the response added to the
+// request's examples. An unsaved draft keeps Save as example disabled: there
+// is no saved request for the example to belong to.
+func (a *app) saveResponseActions(d *requestDocument, outcome string) []action {
+	r := d.response
+	if r == nil {
+		return nil
+	}
+	save := do("response.save", locales.SaveToFileEllipsis(), func() {
+		a.saveResponseDownload(*r)
+	}).when(r.Status != 0 && !d.composeWaiting, locales.NoResponseReceived())
+	example := do("response.example", locales.SaveAsExample(), func() { a.saveExample(d) }).
+		when(d.savedKey != "", locales.SaveTheRequestFirst()).
+		when(!d.composeWaiting && outcome != "Network error" && d.sentSet, locales.NoResponseReceived())
+	return []action{save, example}
+}
+
+// saveResponseButton is the response header's Save Response ▾: the two save
+// commands behind one menu, before the pane's ⋯.
+func saveResponseButton(c *ui.Context, t *ui.Theme, items []action, compact bool) {
+	b := uikit.ToolbarButton(c, locales.SaveResponse(), locales.SaveResponse(), false).
+		Height(uikit.HeightControlSmall).Padding(0, t.Space(uikit.SpaceXS)).
+		Gap(t.Space(uikit.SpaceHair)).Radius(uikit.RadiusInner).Shrink(0)
+	b.Children(func() {
+		if compact {
+			ui.Icon(c, saveIcon).Size(uikit.IconInline, uikit.IconInline).TextColor(t.TextMuted)
+		} else {
+			uikit.Caption(c, locales.SaveResponse()).SingleLine()
+		}
+		ui.Icon(c, chevronIcon).Size(12, 12).TextColor(t.TextMuted)
+	})
+	b.PopoverMenuButton(func(m *ui.Menu) {
+		actionMenu(m, items)
+	}, ui.PopoverMenuButtonOptions{At: ui.AnchorBottomEnd, Self: ui.AnchorTopEnd})
 }
 
 // bodyPaneActions are what a pane offers about the body it is showing: find,

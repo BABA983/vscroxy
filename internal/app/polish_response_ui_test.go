@@ -31,6 +31,44 @@ func TestDraftTargetRefusesAnUnresolvedHost(t *testing.T) {
 	}
 }
 
+// TestSaveResponseMenuDisablesExampleForUnsavedDraft keeps Save as example
+// out of reach until the request exists on disk; Save to file remains.
+func TestSaveResponseMenuDisablesExampleForUnsavedDraft(t *testing.T) {
+	a := workspaceApp()
+	d := openCleanTab(a, "Draft", "https://api.example.com/v1/orders")
+	d.response = &capture.Flow{Status: 200, ResponseBody: `{"ok":true}`,
+		ResponseHeader: http.Header{"Content-Type": {"application/json"}}}
+	d.sent, d.sentSet = d.draft(), true
+	tt := ui.NewTester(a.view, 1500, 900)
+	tt.SetLocale("en-US")
+	tt.Frame()
+	if err := tt.Click(locales.SaveResponse()); err != nil {
+		t.Fatalf("the response header has no Save Response menu: %v", err)
+	}
+	tt.Frame()
+	example, ok := tt.AccessByRole(ui.RoleMenuItem, locales.SaveAsExample())
+	if !ok {
+		t.Fatalf("Save as example is not in the menu: %v", tt.Texts())
+	}
+	if !example.Disabled || !strings.Contains(example.Description, locales.SaveTheRequestFirst()) {
+		t.Fatalf("unsaved draft: Save as example = %+v", example)
+	}
+	if save, ok := tt.AccessByRole(ui.RoleMenuItem, locales.SaveToFileEllipsis()); !ok || save.Disabled {
+		t.Fatalf("Save to file is missing or disabled: %+v", save)
+	}
+	tt.Key(0, ui.KeyEscape)
+	tt.Frame()
+	d.savedKey = "saved-order"
+	tt.Frame()
+	if err := tt.Click(locales.SaveResponse()); err != nil {
+		t.Fatal(err)
+	}
+	tt.Frame()
+	if example, ok := tt.AccessByRole(ui.RoleMenuItem, locales.SaveAsExample()); !ok || example.Disabled {
+		t.Fatalf("saved request: Save as example = %+v", example)
+	}
+}
+
 // TestCookieTableMasksValuesAsDotsOnly checks the response Cookies table:
 // masked values are bullets with no "masked" word, Reveal shows the value,
 // and HttpOnly and Secure read true or false.

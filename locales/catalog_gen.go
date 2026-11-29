@@ -2634,6 +2634,16 @@ func (msgs Messages) EnvironmentDotName(name string) string {
 	return Catalog.Format(msgs.locale, "environmentDotName", map[string]any{"name": name})
 }
 
+// EnvironmentQuickLook says "Environment quick look"
+// in the language the app shows.
+func EnvironmentQuickLook() string { return In(i18n.Locale()).EnvironmentQuickLook() }
+
+// EnvironmentQuickLook says "Environment quick look"
+// in the language of msgs.
+func (msgs Messages) EnvironmentQuickLook() string {
+	return Catalog.Format(msgs.locale, "environmentQuickLook", nil)
+}
+
 // EnvironmentNeedsName says "The environment needs a name."
 // in the language the app shows.
 func EnvironmentNeedsName() string { return In(i18n.Locale()).EnvironmentNeedsName() }
@@ -8990,6 +9000,16 @@ func VariableCurrentValue(index int) string { return In(i18n.Locale()).VariableC
 // in the language of msgs.
 func (msgs Messages) VariableCurrentValue(index int) string {
 	return Catalog.Format(msgs.locale, "variableCurrentValue", map[string]any{"index": index})
+}
+
+// VariableColumn says "Variable"
+// in the language the app shows.
+func VariableColumn() string { return In(i18n.Locale()).VariableColumn() }
+
+// VariableColumn says "Variable"
+// in the language of msgs.
+func (msgs Messages) VariableColumn() string {
+	return Catalog.Format(msgs.locale, "variableColumn", nil)
 }
 
 // VariableDotName says "Variable · {name}"
@@ -15656,6 +15676,16 @@ func (msgs Messages) Current() string {
 	return Catalog.Format(msgs.locale, "current", nil)
 }
 
+// CurrentValue says "Current value"
+// in the language the app shows.
+func CurrentValue() string { return In(i18n.Locale()).CurrentValue() }
+
+// CurrentValue says "Current value"
+// in the language of msgs.
+func (msgs Messages) CurrentValue() string {
+	return Catalog.Format(msgs.locale, "currentValue", nil)
+}
+
 // CurrentIsPlaintextLocalStorage says "Current is plaintext local storage, not Vault. The generated scripts are bound to this environment and require its Cu…"
 // in the language the app shows.
 func CurrentIsPlaintextLocalStorage() string {
@@ -21222,6 +21252,16 @@ func (msgs Messages) Initial() string {
 	return Catalog.Format(msgs.locale, "initial", nil)
 }
 
+// InitialValue says "Initial value"
+// in the language the app shows.
+func InitialValue() string { return In(i18n.Locale()).InitialValue() }
+
+// InitialValue says "Initial value"
+// in the language of msgs.
+func (msgs Messages) InitialValue() string {
+	return Catalog.Format(msgs.locale, "initialValue", nil)
+}
+
 // InitialClientRequestAfterVariables says "Initial client request after variables and pre-request script; redirect hops and proxy interventions are separate wir…"
 // in the language the app shows.
 func InitialClientRequestAfterVariables() string {
@@ -23232,6 +23272,16 @@ func (msgs Messages) MoreResults(count int) string {
 	return Catalog.Format(msgs.locale, "moreResults", map[string]any{"count": count})
 }
 
+// MoreSendOptions says "More send options"
+// in the language the app shows.
+func MoreSendOptions() string { return In(i18n.Locale()).MoreSendOptions() }
+
+// MoreSendOptions says "More send options"
+// in the language of msgs.
+func (msgs Messages) MoreSendOptions() string {
+	return Catalog.Format(msgs.locale, "moreSendOptions", nil)
+}
+
 // Move says "Move"
 // in the language the app shows.
 func Move() string { return In(i18n.Locale()).Move() }
@@ -24328,6 +24378,16 @@ func (msgs Messages) NoEnvironment() string {
 	return Catalog.Format(msgs.locale, "noEnvironment", nil)
 }
 
+// NoEnvironmentSelected says "No environment selected"
+// in the language the app shows.
+func NoEnvironmentSelected() string { return In(i18n.Locale()).NoEnvironmentSelected() }
+
+// NoEnvironmentSelected says "No environment selected"
+// in the language of msgs.
+func (msgs Messages) NoEnvironmentSelected() string {
+	return Catalog.Format(msgs.locale, "noEnvironmentSelected", nil)
+}
+
 // NoExamplesUnder says "No examples under “{path}”; save a response as an example first"
 // in the language the app shows.
 func NoExamplesUnder(path string) string { return In(i18n.Locale()).NoExamplesUnder(path) }
@@ -24848,6 +24908,16 @@ func NoVariableSnapshotRetainedOlder() string {
 // in the language of msgs.
 func (msgs Messages) NoVariableSnapshotRetainedOlder() string {
 	return Catalog.Format(msgs.locale, "noVariableSnapshotRetainedOlder", nil)
+}
+
+// NoVariables says "No variables"
+// in the language the app shows.
+func NoVariables() string { return In(i18n.Locale()).NoVariables() }
+
+// NoVariables says "No variables"
+// in the language of msgs.
+func (msgs Messages) NoVariables() string {
+	return Catalog.Format(msgs.locale, "noVariables", nil)
 }
 
 // NoWireEvidenceRetainedYet says "No wire evidence retained yet; no rule outcome can be inferred."
@@ -30586,6 +30656,16 @@ func (msgs Messages) SaveResponseAsExampleNamed(name string) string {
 	return Catalog.Format(msgs.locale, "saveResponseAsExampleNamed", map[string]any{"name": name})
 }
 
+// SaveResponse says "Save Response"
+// in the language the app shows.
+func SaveResponse() string { return In(i18n.Locale()).SaveResponse() }
+
+// SaveResponse says "Save Response"
+// in the language of msgs.
+func (msgs Messages) SaveResponse() string {
+	return Catalog.Format(msgs.locale, "saveResponse", nil)
+}
+
 // SaveResponseBody says "Save response body"
 // in the language the app shows.
 func SaveResponseBody() string { return In(i18n.Locale()).SaveResponseBody() }
@@ -30666,6 +30746,16 @@ func (msgs Messages) SaveTheRequestHasNo() string {
 	return Catalog.Format(msgs.locale, "saveTheRequestHasNo", nil)
 }
 
+// SaveTheRequestFirst says "Save the request first"
+// in the language the app shows.
+func SaveTheRequestFirst() string { return In(i18n.Locale()).SaveTheRequestFirst() }
+
+// SaveTheRequestFirst says "Save the request first"
+// in the language of msgs.
+func (msgs Messages) SaveTheRequestFirst() string {
+	return Catalog.Format(msgs.locale, "saveTheRequestFirst", nil)
+}
+
 // SaveTheSourceAndConsumers says "Save the source and consumers to a collection first. Each capture must match one saved request; no request is created…"
 // in the language the app shows.
 func SaveTheSourceAndConsumers() string { return In(i18n.Locale()).SaveTheSourceAndConsumers() }
@@ -30694,6 +30784,16 @@ func SaveTo() string { return In(i18n.Locale()).SaveTo() }
 // in the language of msgs.
 func (msgs Messages) SaveTo() string {
 	return Catalog.Format(msgs.locale, "saveTo", nil)
+}
+
+// SaveToFileEllipsis says "Save to file…"
+// in the language the app shows.
+func SaveToFileEllipsis() string { return In(i18n.Locale()).SaveToFileEllipsis() }
+
+// SaveToFileEllipsis says "Save to file…"
+// in the language of msgs.
+func (msgs Messages) SaveToFileEllipsis() string {
+	return Catalog.Format(msgs.locale, "saveToFileEllipsis", nil)
 }
 
 // SaveToCollection says "Save to collection"
@@ -31802,6 +31902,16 @@ func Send() string { return In(i18n.Locale()).Send() }
 // in the language of msgs.
 func (msgs Messages) Send() string {
 	return Catalog.Format(msgs.locale, "send", nil)
+}
+
+// SendAndDownload says "Send and Download"
+// in the language the app shows.
+func SendAndDownload() string { return In(i18n.Locale()).SendAndDownload() }
+
+// SendAndDownload says "Send and Download"
+// in the language of msgs.
+func (msgs Messages) SendAndDownload() string {
+	return Catalog.Format(msgs.locale, "sendAndDownload", nil)
 }
 
 // SendARequestToRecord says "Send a request to record an experiment."
@@ -41602,6 +41712,176 @@ func Startup() string { return In(i18n.Locale()).Startup() }
 // in the language of msgs.
 func (msgs Messages) Startup() string {
 	return Catalog.Format(msgs.locale, "startup", nil)
+}
+
+// OpenVscroxyAtLogin says "Open vscroxy at login"
+// in the language the app shows.
+func OpenVscroxyAtLogin() string { return In(i18n.Locale()).OpenVscroxyAtLogin() }
+
+// OpenVscroxyAtLogin says "Open vscroxy at login"
+// in the language of msgs.
+func (msgs Messages) OpenVscroxyAtLogin() string {
+	return Catalog.Format(msgs.locale, "openVscroxyAtLogin", nil)
+}
+
+// OpenVscroxyAtLoginHint says "Starts vscroxy when you log in to this computer. It needs the installed app bundle; a development build cannot register."
+// in the language the app shows.
+func OpenVscroxyAtLoginHint() string { return In(i18n.Locale()).OpenVscroxyAtLoginHint() }
+
+// OpenVscroxyAtLoginHint says "Starts vscroxy when you log in to this computer. It needs the installed app bundle; a development build cannot register."
+// in the language of msgs.
+func (msgs Messages) OpenVscroxyAtLoginHint() string {
+	return Catalog.Format(msgs.locale, "openVscroxyAtLoginHint", nil)
+}
+
+// OpenVscroxyAtLoginOn says "vscroxy will open at login"
+// in the language the app shows.
+func OpenVscroxyAtLoginOn() string { return In(i18n.Locale()).OpenVscroxyAtLoginOn() }
+
+// OpenVscroxyAtLoginOn says "vscroxy will open at login"
+// in the language of msgs.
+func (msgs Messages) OpenVscroxyAtLoginOn() string {
+	return Catalog.Format(msgs.locale, "openVscroxyAtLoginOn", nil)
+}
+
+// OpenVscroxyAtLoginOff says "vscroxy will no longer open at login"
+// in the language the app shows.
+func OpenVscroxyAtLoginOff() string { return In(i18n.Locale()).OpenVscroxyAtLoginOff() }
+
+// OpenVscroxyAtLoginOff says "vscroxy will no longer open at login"
+// in the language of msgs.
+func (msgs Messages) OpenVscroxyAtLoginOff() string {
+	return Catalog.Format(msgs.locale, "openVscroxyAtLoginOff", nil)
+}
+
+// CommandLineTool says "Command-line tool"
+// in the language the app shows.
+func CommandLineTool() string { return In(i18n.Locale()).CommandLineTool() }
+
+// CommandLineTool says "Command-line tool"
+// in the language of msgs.
+func (msgs Messages) CommandLineTool() string {
+	return Catalog.Format(msgs.locale, "commandLineTool", nil)
+}
+
+// CommandLineToolHint says "Puts vscroxy-cli on PATH: /usr/local/bin when allowed, otherwise ~/.local/bin."
+// in the language the app shows.
+func CommandLineToolHint() string { return In(i18n.Locale()).CommandLineToolHint() }
+
+// CommandLineToolHint says "Puts vscroxy-cli on PATH: /usr/local/bin when allowed, otherwise ~/.local/bin."
+// in the language of msgs.
+func (msgs Messages) CommandLineToolHint() string {
+	return Catalog.Format(msgs.locale, "commandLineToolHint", nil)
+}
+
+// InstallCliInPath says "Install vscroxy-cli in PATH"
+// in the language the app shows.
+func InstallCliInPath() string { return In(i18n.Locale()).InstallCliInPath() }
+
+// InstallCliInPath says "Install vscroxy-cli in PATH"
+// in the language of msgs.
+func (msgs Messages) InstallCliInPath() string {
+	return Catalog.Format(msgs.locale, "installCliInPath", nil)
+}
+
+// UninstallCli says "Uninstall"
+// in the language the app shows.
+func UninstallCli() string { return In(i18n.Locale()).UninstallCli() }
+
+// UninstallCli says "Uninstall"
+// in the language of msgs.
+func (msgs Messages) UninstallCli() string {
+	return Catalog.Format(msgs.locale, "uninstallCli", nil)
+}
+
+// CliNotInstalled says "Not installed"
+// in the language the app shows.
+func CliNotInstalled() string { return In(i18n.Locale()).CliNotInstalled() }
+
+// CliNotInstalled says "Not installed"
+// in the language of msgs.
+func (msgs Messages) CliNotInstalled() string {
+	return Catalog.Format(msgs.locale, "cliNotInstalled", nil)
+}
+
+// CliInstalledAt says "Installed at {path}"
+// in the language the app shows.
+func CliInstalledAt(path string) string { return In(i18n.Locale()).CliInstalledAt(path) }
+
+// CliInstalledAt says "Installed at {path}"
+// in the language of msgs.
+func (msgs Messages) CliInstalledAt(path string) string {
+	return Catalog.Format(msgs.locale, "cliInstalledAt", map[string]any{"path": path})
+}
+
+// CliNotInAppBundle says "The app package does not include vscroxy-cli. A development build cannot install it."
+// in the language the app shows.
+func CliNotInAppBundle() string { return In(i18n.Locale()).CliNotInAppBundle() }
+
+// CliNotInAppBundle says "The app package does not include vscroxy-cli. A development build cannot install it."
+// in the language of msgs.
+func (msgs Messages) CliNotInAppBundle() string {
+	return Catalog.Format(msgs.locale, "cliNotInAppBundle", nil)
+}
+
+// CliNeedsAdminTitle says "Administrator privileges needed"
+// in the language the app shows.
+func CliNeedsAdminTitle() string { return In(i18n.Locale()).CliNeedsAdminTitle() }
+
+// CliNeedsAdminTitle says "Administrator privileges needed"
+// in the language of msgs.
+func (msgs Messages) CliNeedsAdminTitle() string {
+	return Catalog.Format(msgs.locale, "cliNeedsAdminTitle", nil)
+}
+
+// CliInstallAdminMessage says "Installing vscroxy-cli in /usr/local/bin needs administrator privileges."
+// in the language the app shows.
+func CliInstallAdminMessage() string { return In(i18n.Locale()).CliInstallAdminMessage() }
+
+// CliInstallAdminMessage says "Installing vscroxy-cli in /usr/local/bin needs administrator privileges."
+// in the language of msgs.
+func (msgs Messages) CliInstallAdminMessage() string {
+	return Catalog.Format(msgs.locale, "cliInstallAdminMessage", nil)
+}
+
+// CliUninstallAdminMessage says "Removing /usr/local/bin/vscroxy-cli needs administrator privileges."
+// in the language the app shows.
+func CliUninstallAdminMessage() string { return In(i18n.Locale()).CliUninstallAdminMessage() }
+
+// CliUninstallAdminMessage says "Removing /usr/local/bin/vscroxy-cli needs administrator privileges."
+// in the language of msgs.
+func (msgs Messages) CliUninstallAdminMessage() string {
+	return Catalog.Format(msgs.locale, "cliUninstallAdminMessage", nil)
+}
+
+// ContinueAsAdmin says "Continue"
+// in the language the app shows.
+func ContinueAsAdmin() string { return In(i18n.Locale()).ContinueAsAdmin() }
+
+// ContinueAsAdmin says "Continue"
+// in the language of msgs.
+func (msgs Messages) ContinueAsAdmin() string {
+	return Catalog.Format(msgs.locale, "continueAsAdmin", nil)
+}
+
+// CliInstalledFallback says "Installed vscroxy-cli at {path}. Add that folder to PATH to run it."
+// in the language the app shows.
+func CliInstalledFallback(path string) string { return In(i18n.Locale()).CliInstalledFallback(path) }
+
+// CliInstalledFallback says "Installed vscroxy-cli at {path}. Add that folder to PATH to run it."
+// in the language of msgs.
+func (msgs Messages) CliInstalledFallback(path string) string {
+	return Catalog.Format(msgs.locale, "cliInstalledFallback", map[string]any{"path": path})
+}
+
+// CliUninstalledAt says "Removed vscroxy-cli from {path}"
+// in the language the app shows.
+func CliUninstalledAt(path string) string { return In(i18n.Locale()).CliUninstalledAt(path) }
+
+// CliUninstalledAt says "Removed vscroxy-cli from {path}"
+// in the language of msgs.
+func (msgs Messages) CliUninstalledAt(path string) string {
+	return Catalog.Format(msgs.locale, "cliUninstalledAt", map[string]any{"path": path})
 }
 
 // AuthBasic says "Basic"

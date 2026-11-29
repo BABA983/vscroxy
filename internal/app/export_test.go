@@ -90,6 +90,63 @@ func TestSaveResponseBodyPreservesBytesAndRejectsIncompleteSources(t *testing.T)
 	})
 }
 
+func TestResponseDownloadName(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		res  capture.Flow
+		want string
+	}{
+		{"content disposition wins", capture.Flow{
+			URL:            "https://api.example.com/files/fallback",
+			ResponseHeader: http.Header{"Content-Type": {"text/csv"}, "Content-Disposition": {`attachment; filename="Quarterly Report"`}},
+		}, "Quarterly Report.csv"},
+		{"disposition keeps its extension", capture.Flow{
+			URL:            "https://api.example.com/files/fallback",
+			ResponseHeader: http.Header{"Content-Disposition": {`attachment; filename=export.json`}},
+		}, "export.json"},
+		{"url last segment", capture.Flow{
+			URL:            "https://api.example.com/v1/projects/73?view=full",
+			ResponseHeader: http.Header{"Content-Type": {"application/json; charset=utf-8"}},
+		}, "73.json"},
+		{"escaped segment", capture.Flow{
+			URL:            "https://api.example.com/files/my%20report",
+			ResponseHeader: http.Header{"Content-Type": {"application/pdf"}},
+		}, "my report.pdf"},
+		{"text type is not .asc", capture.Flow{
+			URL:            "https://api.example.com/notes",
+			ResponseHeader: http.Header{"Content-Type": {"text/plain"}},
+		}, "notes.txt"},
+		{"no type still names the file", capture.Flow{URL: "https://api.example.com/archive"}, "archive.bin"},
+		{"traversal stays one name", capture.Flow{
+			URL:            "https://api.example.com/",
+			ResponseHeader: http.Header{"Content-Disposition": {`attachment; filename="../../etc/passwd"`}},
+		}, "passwd.bin"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			if got := responseDownloadName(tc.res); got != tc.want {
+				t.Fatalf("name = %q, want %q", got, tc.want)
+			}
+		})
+	}
+}
+
+func TestResponseDownloadWritesDecodedBytes(t *testing.T) {
+	body := "\x00\xff\x01PDF decoded\r\n"
+	r := capture.Flow{
+		Status: 200, URL: "https://api.example.com/files/report",
+		ResponseHeader: http.Header{"Content-Type": {"application/pdf"}},
+		ResponseBody:   body, ResponseBodySize: len(body),
+	}
+	path := filepath.Join(t.TempDir(), responseDownloadName(r))
+	if err := writeResponseBody(path, r); err != nil {
+		t.Fatal(err)
+	}
+	got, err := os.ReadFile(path)
+	if err != nil || !bytes.Equal(got, []byte(body)) {
+		t.Fatalf("saved bytes = %q, %v; want %q", got, err, body)
+	}
+}
+
 func TestResponseBodySaveAvailability(t *testing.T) {
 	a := snapshotApp()
 	openDraft(a, a.flows[0])

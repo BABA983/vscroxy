@@ -55,6 +55,10 @@ type DocumentTabsOptions struct {
 	// none. The strip stays generic: the screen offers only the actions that
 	// tab supports, in its own words.
 	TabMenu func(index int) func(*ui.Menu)
+	// OnMove, when set, lets a tab be dragged to another place. to is the
+	// visual index the moved tab ends at; fixed tabs never move and never
+	// take a drop.
+	OnMove func(from, to int)
 }
 
 // DocumentTabs draws a row of document tabs above a content area. The fixed
@@ -132,9 +136,34 @@ func documentTab(c *ui.Context, item DocumentTab, index int, o DocumentTabsOptio
 		tab.ScrollIntoView()
 	}
 
+	// A movable tab takes a drop on either half: the pointer decides whether
+	// it goes before or after its target, and a 2-point accent line in the
+	// gap, drawn inside the target, says where. Live is fixed and takes none,
+	// so it stays first.
+	dropLine, dropAfter := false, false
+	if !item.Fixed && o.OnMove != nil {
+		tab.Drag(index)
+		if tab.Dragging() {
+			tab.Opacity(0.6)
+		}
+		x, _, over := tab.PointerPosition()
+		dropAfter = x >= tab.Bounds().W/2
+		_, dragged := ui.DragOver[int](tab)
+		dropLine = dragged && over
+	}
+
 	var close ui.Element
 	closeSet := false
 	tab.Children(func() {
+		if dropLine {
+			line := ui.Box(c).Absolute().Top(t.Space(SpaceXS)).Bottom(t.Space(SpaceXS)).
+				Width(2).Background(t.Accent).PassThrough()
+			if dropAfter {
+				line.Right(-3)
+			} else {
+				line.Left(-3)
+			}
+		}
 		if item.Method != "" {
 			MethodLabel(c, item.Method).FontSize(Scaled(TextMeta)).Shrink(0)
 		} else if item.Icon != nil {
@@ -169,6 +198,20 @@ func documentTab(c *ui.Context, item DocumentTab, index int, o DocumentTabsOptio
 		}
 	}
 	Tip(c, tab, item.Title)
+	if !item.Fixed && o.OnMove != nil {
+		if from, ok := ui.Drop[int](tab); ok {
+			to := index
+			if dropAfter {
+				to++
+			}
+			if from < to {
+				to--
+			}
+			if to != from && from >= 0 && from < len(o.Tabs) {
+				o.OnMove(from, to)
+			}
+		}
+	}
 
 	if closeSet && close.Clicked() {
 		if o.OnClose != nil {
