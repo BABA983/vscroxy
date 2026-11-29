@@ -1198,6 +1198,7 @@
     }
   },
   "environmentDotName": "Environment · {name}",
+  "environmentQuickLook": "Environment quick look",
   "environmentNeedsName": "The environment needs a name.",
   "@environmentSourceNamed": {
     "placeholders": {
@@ -4638,6 +4639,7 @@
     }
   },
   "variableCurrentValue": "Variable current value {index, number, ::group-off}",
+  "variableColumn": "Variable",
   "@variableDotName": {
     "placeholders": {
       "name": {
@@ -5535,6 +5537,7 @@
   "curlPasteAsTextAction": "Paste as text",
   "curlPasteFilledRequest": "cURL command filled this request",
   "current": "Current",
+  "currentValue": "Current value",
   "currentIsPlaintextLocalStorage": "Current is plaintext local storage, not Vault. The generated scripts are bound to this environment and require its Current slot. A failed multi-file save can keep the empty slot and partial files; reload before preparing again.",
   "currentResponseRight": "Current response (right)",
   "currentValuesStayLocalAnd": "Current values stay local and are excluded from environment exports. Vault values are encrypted and host-restricted.",
@@ -6175,6 +6178,7 @@
   "inherit": "Inherit",
   "inherited": "Inherited",
   "initial": "Initial",
+  "initialValue": "Initial value",
   "initialClientRequestAfterVariables": "Initial client request after variables and pre-request script; redirect hops and proxy interventions are separate wire exchanges.",
   "initialValuesAreSharedAnd": "Initial values are shared and exported; Current values stay on this machine, in plaintext. Use Vault for encryption.",
   "initialValuesAreSharedAnd2": "Initial values are shared and exported; Current values stay on this machine.",
@@ -6520,6 +6524,7 @@
   "noDescriptionYet": "This {level} has no description yet. Add one in its settings, on the Description tab.",
   "noEndpointsInThisScope": "No endpoints in this scope",
   "noEnvironment": "No environment",
+  "noEnvironmentSelected": "No environment selected",
   "noExamplesUnder": "No examples under “{path}”; save a response as an example first",
   "noExamplesYet": "No examples yet",
   "noFormFields": "No form fields",
@@ -6572,6 +6577,7 @@
   "noTopicFiltersYet": "No topic filters yet",
   "noUnambiguousTokenLinksFound": "No unambiguous token links found",
   "noVariableSnapshotRetainedOlder": "No variable snapshot retained (older records may not include it).",
+  "noVariables": "No variables",
   "noWireEvidenceRetainedYet": "No wire evidence retained yet; no rule outcome can be inferred.",
   "nodeExtraCaCertsAdds": "NODE_EXTRA_CA_CERTS adds the vscroxy CA to Node's default roots.",
   "nonce": "Nonce",

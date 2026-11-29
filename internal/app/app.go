@@ -870,6 +870,7 @@ type app struct {
 	activeEnv      string
 	globals        map[string]string
 	globalsCurrent map[string]string
+	envLook        envQuickLook
 	// folderCurrent holds collection and folder Current values by path and
 	// name; their Initial values live in the library. folderCredentials marks
 	// the ones that came from a credential slot.

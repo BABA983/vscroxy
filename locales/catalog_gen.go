@@ -2634,6 +2634,16 @@ func (msgs Messages) EnvironmentDotName(name string) string {
 	return Catalog.Format(msgs.locale, "environmentDotName", map[string]any{"name": name})
 }
 
+// EnvironmentQuickLook says "Environment quick look"
+// in the language the app shows.
+func EnvironmentQuickLook() string { return In(i18n.Locale()).EnvironmentQuickLook() }
+
+// EnvironmentQuickLook says "Environment quick look"
+// in the language of msgs.
+func (msgs Messages) EnvironmentQuickLook() string {
+	return Catalog.Format(msgs.locale, "environmentQuickLook", nil)
+}
+
 // EnvironmentNeedsName says "The environment needs a name."
 // in the language the app shows.
 func EnvironmentNeedsName() string { return In(i18n.Locale()).EnvironmentNeedsName() }
@@ -8990,6 +9000,16 @@ func VariableCurrentValue(index int) string { return In(i18n.Locale()).VariableC
 // in the language of msgs.
 func (msgs Messages) VariableCurrentValue(index int) string {
 	return Catalog.Format(msgs.locale, "variableCurrentValue", map[string]any{"index": index})
+}
+
+// VariableColumn says "Variable"
+// in the language the app shows.
+func VariableColumn() string { return In(i18n.Locale()).VariableColumn() }
+
+// VariableColumn says "Variable"
+// in the language of msgs.
+func (msgs Messages) VariableColumn() string {
+	return Catalog.Format(msgs.locale, "variableColumn", nil)
 }
 
 // VariableDotName says "Variable · {name}"
@@ -15656,6 +15676,16 @@ func (msgs Messages) Current() string {
 	return Catalog.Format(msgs.locale, "current", nil)
 }
 
+// CurrentValue says "Current value"
+// in the language the app shows.
+func CurrentValue() string { return In(i18n.Locale()).CurrentValue() }
+
+// CurrentValue says "Current value"
+// in the language of msgs.
+func (msgs Messages) CurrentValue() string {
+	return Catalog.Format(msgs.locale, "currentValue", nil)
+}
+
 // CurrentIsPlaintextLocalStorage says "Current is plaintext local storage, not Vault. The generated scripts are bound to this environment and require its Cu…"
 // in the language the app shows.
 func CurrentIsPlaintextLocalStorage() string {
@@ -21222,6 +21252,16 @@ func (msgs Messages) Initial() string {
 	return Catalog.Format(msgs.locale, "initial", nil)
 }
 
+// InitialValue says "Initial value"
+// in the language the app shows.
+func InitialValue() string { return In(i18n.Locale()).InitialValue() }
+
+// InitialValue says "Initial value"
+// in the language of msgs.
+func (msgs Messages) InitialValue() string {
+	return Catalog.Format(msgs.locale, "initialValue", nil)
+}
+
 // InitialClientRequestAfterVariables says "Initial client request after variables and pre-request script; redirect hops and proxy interventions are separate wir…"
 // in the language the app shows.
 func InitialClientRequestAfterVariables() string {
@@ -24338,6 +24378,16 @@ func (msgs Messages) NoEnvironment() string {
 	return Catalog.Format(msgs.locale, "noEnvironment", nil)
 }
 
+// NoEnvironmentSelected says "No environment selected"
+// in the language the app shows.
+func NoEnvironmentSelected() string { return In(i18n.Locale()).NoEnvironmentSelected() }
+
+// NoEnvironmentSelected says "No environment selected"
+// in the language of msgs.
+func (msgs Messages) NoEnvironmentSelected() string {
+	return Catalog.Format(msgs.locale, "noEnvironmentSelected", nil)
+}
+
 // NoExamplesUnder says "No examples under “{path}”; save a response as an example first"
 // in the language the app shows.
 func NoExamplesUnder(path string) string { return In(i18n.Locale()).NoExamplesUnder(path) }
@@ -24858,6 +24908,16 @@ func NoVariableSnapshotRetainedOlder() string {
 // in the language of msgs.
 func (msgs Messages) NoVariableSnapshotRetainedOlder() string {
 	return Catalog.Format(msgs.locale, "noVariableSnapshotRetainedOlder", nil)
+}
+
+// NoVariables says "No variables"
+// in the language the app shows.
+func NoVariables() string { return In(i18n.Locale()).NoVariables() }
+
+// NoVariables says "No variables"
+// in the language of msgs.
+func (msgs Messages) NoVariables() string {
+	return Catalog.Format(msgs.locale, "noVariables", nil)
 }
 
 // NoWireEvidenceRetainedYet says "No wire evidence retained yet; no rule outcome can be inferred."

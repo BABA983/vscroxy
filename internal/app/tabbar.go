@@ -77,10 +77,19 @@ func (a *app) tabBar(c *ui.Context, t *ui.Theme) {
 }
 
 // environmentSelect is the environment a request resolves its variables in,
-// at the document strip's right end. It reads as chrome rather than a field:
-// the name and chevron take a face only under the pointer, as Postman's
-// environment switcher does.
+// at the document strip's right end, with the eye that shows what the next
+// send reads. It reads as chrome rather than a field: the name and chevron
+// take a face only under the pointer, as Postman's environment switcher does.
 func (a *app) environmentSelect(c *ui.Context, t *ui.Theme) {
+	ui.Row(c).Gap(t.Space(uikit.SpaceXS)).AlignItems(ui.Center).Children(func() {
+		a.environmentControl(c, t)
+		a.envQuickLookButton(c, t)
+	})
+}
+
+// environmentControl is the environment name itself: the select, or the way
+// to make one when none exists.
+func (a *app) environmentControl(c *ui.Context, t *ui.Theme) {
 	if names := a.envNames(); len(names) > 0 {
 		before := a.activeEnv
 		env := ui.SelectBase(c.Key("active-environment"), &a.activeEnv)
