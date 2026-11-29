@@ -136,9 +136,34 @@ func documentTab(c *ui.Context, item DocumentTab, index int, o DocumentTabsOptio
 		tab.ScrollIntoView()
 	}
 
+	// A movable tab takes a drop on either half: the pointer decides whether
+	// it goes before or after its target, and a 2-point accent line in the
+	// gap, drawn inside the target, says where. Live is fixed and takes none,
+	// so it stays first.
+	dropLine, dropAfter := false, false
+	if !item.Fixed && o.OnMove != nil {
+		tab.Drag(index)
+		if tab.Dragging() {
+			tab.Opacity(0.6)
+		}
+		x, _, over := tab.PointerPosition()
+		dropAfter = x >= tab.Bounds().W/2
+		_, dragged := ui.DragOver[int](tab)
+		dropLine = dragged && over
+	}
+
 	var close ui.Element
 	closeSet := false
 	tab.Children(func() {
+		if dropLine {
+			line := ui.Box(c).Absolute().Top(t.Space(SpaceXS)).Bottom(t.Space(SpaceXS)).
+				Width(2).Background(t.Accent).PassThrough()
+			if dropAfter {
+				line.Right(-3)
+			} else {
+				line.Left(-3)
+			}
+		}
 		if item.Method != "" {
 			MethodLabel(c, item.Method).FontSize(Scaled(TextMeta)).Shrink(0)
 		} else if item.Icon != nil {
@@ -174,27 +199,9 @@ func documentTab(c *ui.Context, item DocumentTab, index int, o DocumentTabsOptio
 	}
 	Tip(c, tab, item.Title)
 	if !item.Fixed && o.OnMove != nil {
-		tab.Drag(index)
-		if tab.Dragging() {
-			tab.Opacity(0.6)
-		}
-		// A tab takes a drop on either half: the pointer decides whether it
-		// goes before or after its target, and a 2-point accent line in the
-		// gap says where. Live is fixed and takes none, so it stays first.
-		x, _, over := tab.PointerPosition()
-		if _, ok := ui.DragOver[int](tab); ok && over {
-			b := tab.Bounds()
-			line := ui.Box(c).Absolute().Top(t.Space(SpaceXS)).Bottom(t.Space(SpaceXS)).
-				Width(2).Background(t.Accent).PassThrough()
-			if x < b.W/2 {
-				line.Left(-3)
-			} else {
-				line.Right(-3)
-			}
-		}
 		if from, ok := ui.Drop[int](tab); ok {
 			to := index
-			if x >= tab.Bounds().W/2 {
+			if dropAfter {
 				to++
 			}
 			if from < to {
