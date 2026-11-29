@@ -5143,6 +5143,7 @@ func (a *app) sendComposed() bool {
 		return false
 	}
 	d.composeTests = nil
+	d.checksFilter = checksAll
 	a.clearSendProblemMarkers(d)
 	d.composeReplies = nil
 	d.composeExchanges = nil

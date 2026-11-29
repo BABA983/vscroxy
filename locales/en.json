@@ -3264,6 +3264,14 @@
   "signingCaCertificateFile": "Signing CA certificate",
   "signingCaPrivateKeyFile": "Signing CA private key",
   "skippedByItsPreRequest": "Skipped by its pre-request script",
+  "@skippedChecks": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "skippedChecks": "Skipped {count}",
   "@skippedNamed": {
     "placeholders": {
       "name": {
@@ -4817,6 +4825,14 @@
   "algorithm": "Algorithm",
   "all": "All",
   "allAnd": "All (AND)",
+  "@allChecks": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "allChecks": "All {count}",
   "@allOpenTabsCount": {
     "placeholders": {
       "count": {
@@ -5846,6 +5862,14 @@
   "extraHeader": "Extra header",
   "extraPemRootsAreAdded": "Extra PEM roots are added when a request verifies a server. Turning verification off still accepts any certificate, independent of these roots.",
   "failed": "Failed",
+  "@failedChecks": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "failedChecks": "Failed {count}",
   "field": "field",
   "fieldBasedRedactionIsNot": "Field-based redaction is not secret detection. Review retained fields before sharing.",
   "file": "File",
@@ -6527,6 +6551,9 @@
   "noEnvironmentSelected": "No environment selected",
   "noExamplesUnder": "No examples under “{path}”; save a response as an example first",
   "noExamplesYet": "No examples yet",
+  "noFailedChecks": "No failed checks",
+  "noPassedChecks": "No passed checks",
+  "noSkippedChecks": "No skipped checks",
   "noFormFields": "No form fields",
   "noGrpcCallYet": "No gRPC call yet",
   "noHeadersRecorded": "No headers recorded",
@@ -6699,6 +6726,14 @@
   "parameter": "parameter",
   "params": "Params",
   "partInfo": "Part {index} · {name} · {bytes} bytes",
+  "@passedChecks": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "passedChecks": "Passed {count}",
   "passphrase": "Passphrase",
   "passphrasesAreSealedInA": "Passphrases are sealed in a private local file, never in settings, exports or logs.",
   "password": "Password",
