@@ -339,17 +339,22 @@ func (a *app) collectionTree(c *ui.Context) {
 				if a.folderRename.path == path {
 					return
 				}
-				// The folder's actions sit at the row's end as one cluster:
-				// a new request in this folder, then the folder's menu, 2
-				// points apart. The cluster paints the window behind both, so
-				// a long name never shows through the controls or the gap
-				// between them, and it keeps its room at opacity 0 so the
-				// name does not move.
+				// The folder's actions sit at the row's end as one cluster: a
+				// new request in this folder, then the folder's menu, 2 points
+				// apart. While they show, the name gives them their room and
+				// ends in an ellipsis before them, as Postman's tree does, so
+				// the cluster needs no face of its own over the row's wash.
+				clusterWidth := uikit.HeightRowAction*2 + c.Theme().Space(uikit.SpaceHair)
+				shown := row.Hovered() || row.FocusWithin()
+				// Always built, so the menu after it keeps its identity (and
+				// an open menu stays open) as the row's hover changes.
+				room := ui.Box(c).Width(0).Shrink(0)
+				if shown {
+					room.Width(clusterWidth)
+				}
 				actions := ui.Row(c).Absolute().Right(uikit.RowActionInset).Top(uikit.RowActionInset).
-					Size(uikit.HeightRowAction*2+c.Theme().Space(uikit.SpaceHair), uikit.HeightRowAction).
-					Gap(c.Theme().Space(uikit.SpaceHair)).Radius(uikit.RadiusInner).
-					Background(uikit.Colors(c.Theme()).Window)
-				if !row.Hovered() && !row.FocusWithin() {
+					Size(clusterWidth, uikit.HeightRowAction).Gap(c.Theme().Space(uikit.SpaceHair))
+				if !shown {
 					actions.Opacity(0)
 				}
 				actions.Children(func() {
