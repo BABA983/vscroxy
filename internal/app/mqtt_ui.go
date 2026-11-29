@@ -819,11 +819,13 @@ func mqttTopicLabel(topic string) string {
 		return middleEllipsis(topic, mqttTopicWidth)
 	}
 	last := []rune(topic[slash+1:])
-	keep := mqttTopicWidth - 1 - len(last)
+	// The slash before the last level stays, so the ellipsis reads as the
+	// levels it stands for.
+	keep := mqttTopicWidth - 2 - len(last)
 	if keep < 1 {
 		return middleEllipsis(topic, mqttTopicWidth)
 	}
-	return string(r[:keep]) + "…" + string(last)
+	return string(r[:keep]) + "…/" + string(last)
 }
 
 func mqttEventText(e mqttEvent, view int) string {

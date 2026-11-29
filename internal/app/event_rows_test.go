@@ -55,7 +55,7 @@ func TestMQTTTopicLabelKeepsItsLastLevel(t *testing.T) {
 	if n := utf8.RuneCountInString(got); n != mqttTopicWidth {
 		t.Fatalf("%q is %d runes, want %d", got, n, mqttTopicWidth)
 	}
-	if !strings.HasPrefix(got, "factory/line-7") || !strings.Contains(got, "…value") {
+	if !strings.HasPrefix(got, "factory/line-7") || !strings.HasSuffix(got, "…/value") {
 		t.Fatalf("%q does not keep the start and the last level", got)
 	}
 	if strings.Contains(got, "fahrenheit") {
