@@ -385,8 +385,10 @@ func (a *app) responsePane(c *ui.Context, f flow) {
 		tools := paneTools{format: -1, width: width}
 		if a.inspect.tab[1] == resViewBody {
 			more = append(more, a.bodyPaneActions(c, 0)...)
-			tools.view = func(compact bool) { a.bodyFormatView(c, t, 0, compact) }
-			tools.body = func() { a.capturedResponseBodyTools(c, f) }
+			if !captureBodyMissing(f) {
+				tools.view = func(compact bool) { a.bodyFormatView(c, t, 0, compact) }
+				tools.body = func() { a.capturedResponseBodyTools(c, f) }
+			}
 		}
 		a.responsePaneHeader(c, t, &a.inspect.tab[1], responseSummaryOf(t, f), more, tools)
 		switch a.inspect.tab[1] {

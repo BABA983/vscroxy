@@ -327,3 +327,22 @@ func TestBodyFormatIsRememberedPerContentType(t *testing.T) {
 		t.Fatalf("SSE auto mode = %v", mode)
 	}
 }
+
+// A response with no bytes says so in the body area rather than opening an
+// editor on an empty line; the format and tool row has nothing to act on.
+func TestEmptyResponseBodySaysSoWithoutTools(t *testing.T) {
+	a := snapshotApp()
+	a.addDocument(savedRequest{Method: "GET", URL: "https://api.example.com/projects"}, "")
+	d := a.requestDocument
+	d.response = &capture.Flow{Status: 200, ResponseHeader: http.Header{"Content-Type": {"application/json"}}}
+	d.sendOutcome = "Response received"
+	d.responseArrived()
+	tt := ui.NewTester(a.view, 1280, 800)
+	tt.Frame()
+	if !tt.HasText("This response has no body") {
+		t.Fatalf("an empty response has no explanation: %v", tt.Texts())
+	}
+	if _, ok := tt.Find("Response body format"); ok {
+		t.Fatalf("an empty response still shows the format row: %v", tt.Texts())
+	}
+}

@@ -2967,6 +2967,7 @@
   "thisCaptureIsReadOnly": "此抓包为只读",
   "thisCollectionExistsChooseIt": "此集合已存在；请在“保存到”中选择它，或使用其他名称。",
   "thisEnvironmentExistsSelectIt": "此环境已存在；请选择它，而不是新建环境。",
+  "thisResponseHasNoBody": "此响应没有正文",
   "timeKindSize": "{time} · {kind} · {size} B",
   "timedOutWith": "已超时：{error}",
   "timingDNSLookup": "DNS 查询",

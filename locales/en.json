@@ -3528,6 +3528,7 @@
   "thisCaptureIsReadOnly": "This capture is read only",
   "thisCollectionExistsChooseIt": "This collection exists; choose it in Save to or use another name.",
   "thisEnvironmentExistsSelectIt": "This environment exists; select it instead of New environment.",
+  "thisResponseHasNoBody": "This response has no body",
   "@timeKindSize": {
     "placeholders": {
       "time": {

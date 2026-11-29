@@ -186,6 +186,14 @@ func (g *Gallery) setup(screen string) bool {
 		a.applyFilter()
 		a.inspect.ready = true
 		a.inspect.tab[1] = resViewBody
+	case "capture-empty-body":
+		a.flows[0].status, a.flows[0].bytes, a.flows[0].millis = 200, 0, 38
+		a.flows[0].resBody = ""
+		a.flows[0].respHeader = http.Header{"Content-Type": {"application/json"}}
+		a.recount()
+		a.applyFilter()
+		a.inspect.ready = true
+		a.inspect.tab[1] = resViewBody
 	case "capture-failed-status":
 		a.flows[0].status, a.flows[0].millis, a.flows[0].bytes = 500, 1242, 1843
 		a.flows[0].resBody = `{"error":"Internal Server Error","request_id":"req_73","retryable":true}`
@@ -216,6 +224,17 @@ func (g *Gallery) setup(screen string) bool {
 		d := a.requestDocument
 		d.composeTab = composeTabBody
 		d.bodyMode = "Raw"
+	case "editor-http-empty-body":
+		a.addDocument(savedRequest{Request: request.Request{
+			Name: "Create project", Collection: "Workspace/API", Method: "POST", URL: "https://api.example.com/v1/projects",
+			Headers: "Content-Type: application/json",
+		}}, "")
+		d := a.requestDocument
+		d.response = &capture.Flow{Status: 200, Millis: 38, ResponseHeader: http.Header{"Content-Type": {"application/json"}}}
+		d.sendOutcome = "Response received"
+		d.responseArrived()
+		a.inspect.ready = true
+		a.inspect.tab[1] = resViewBody
 	case "editor-http-response":
 		a.addDocument(savedRequest{Request: request.Request{
 			Name: "Create project", Collection: "Workspace/API", Method: "POST", URL: "https://api.example.com/v1/projects",

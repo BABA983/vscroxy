@@ -8296,6 +8296,16 @@ func (msgs Messages) ThisEnvironmentExistsSelectIt() string {
 	return Catalog.Format(msgs.locale, "thisEnvironmentExistsSelectIt", nil)
 }
 
+// ThisResponseHasNoBody says "This response has no body"
+// in the language the app shows.
+func ThisResponseHasNoBody() string { return In(i18n.Locale()).ThisResponseHasNoBody() }
+
+// ThisResponseHasNoBody says "This response has no body"
+// in the language of msgs.
+func (msgs Messages) ThisResponseHasNoBody() string {
+	return Catalog.Format(msgs.locale, "thisResponseHasNoBody", nil)
+}
+
 // TimeKindSize says "{time} · {kind} · {size} B"
 // in the language the app shows.
 func TimeKindSize(time_ string, kind string, size int) string {

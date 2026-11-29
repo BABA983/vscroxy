@@ -827,6 +827,16 @@ func responseFormatIcon(name string) *ui.SVG {
 
 // responseArrived gives the first response the room it needs, unless the reader
 // has set the divider themselves.
+// responseBodyMissing reports a response that carried no bytes, which the body
+// area says in words instead of opening an empty editor.
+func (d *requestDocument) responseBodyMissing() bool {
+	r := d.response
+	if r == nil {
+		return false
+	}
+	return emptyResponseBody(d.sent.Method, r.Status, r.ResponseBody, r.ResponseBodyFile, r.ResponseBodySize)
+}
+
 func (d *requestDocument) responseArrived() {
 	d.cookieReveal = false
 	if d.splitTouched {
@@ -1866,7 +1876,7 @@ func (a *app) requestResponse(c *ui.Context, t *ui.Theme, d *requestDocument) {
 		}
 		var view func(bool)
 		var body func()
-		if d.responseTab == resViewBody && d.response != nil && !d.composeWaiting {
+		if d.responseTab == resViewBody && d.response != nil && !d.composeWaiting && !d.responseBodyMissing() {
 			view = func(compact bool) { a.responseViewMenu(c, d, compact) }
 			body = func() { a.editorResponseBodyTools(c, d) }
 		}
@@ -2155,6 +2165,10 @@ func (a *app) responseBody(c *ui.Context, t *ui.Theme, d *requestDocument) {
 		}
 		if d.response != nil {
 			body = d.response.ResponseBody
+		}
+		if d.responseBodyMissing() {
+			emptyBodyHint(c, t)
+			return
 		}
 		if r := d.response; r != nil && d.responseBinary() && !d.responseStructured() && !d.responseAutoPreview() &&
 			d.responseFormat() != "Hex" && d.responseFormat() != "Base64" && d.responseFormat() != "Preview" {
