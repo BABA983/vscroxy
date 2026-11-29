@@ -272,6 +272,27 @@ func TestMQTTSubscriptionFormStaysInsideItsPane(t *testing.T) {
 	}
 }
 
+// The message detail once sat beside a fixed 240-point list: at 1024 the
+// response pane left it 199.6 points, and a JSON payload soft-wrapped inside
+// its numbers. A pane under 600 stacks the list above the detail instead.
+func TestMQTTMessageDetailFitsTheNarrowPane(t *testing.T) {
+	g := NewGallery("editor-mqtt-narrow")
+	if g == nil {
+		t.Fatal("editor-mqtt-narrow is not a gallery screen")
+	}
+	defer g.Close()
+	tt := ui.NewTester(g.View, 1024, 700)
+	tt.SetLocale("en-US")
+	tt.Frame()
+	detail, ok := tt.Find(locales.MqttMessage())
+	if !ok {
+		t.Fatal("the message detail is not drawn")
+	}
+	if detail.W < 300 {
+		t.Errorf("the detail editor is %.1f wide, want at least 300", detail.W)
+	}
+}
+
 func TestMQTTTimelineBounds(t *testing.T) {
 	s := &mqttSession{}
 	for i := 0; i < 250; i++ {
