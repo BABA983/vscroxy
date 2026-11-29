@@ -55,6 +55,10 @@ type DocumentTabsOptions struct {
 	// none. The strip stays generic: the screen offers only the actions that
 	// tab supports, in its own words.
 	TabMenu func(index int) func(*ui.Menu)
+	// OnMove, when set, lets a tab be dragged to another place. to is the
+	// visual index the moved tab ends at; fixed tabs never move and never
+	// take a drop.
+	OnMove func(from, to int)
 }
 
 // DocumentTabs draws a row of document tabs above a content area. The fixed
@@ -169,6 +173,38 @@ func documentTab(c *ui.Context, item DocumentTab, index int, o DocumentTabsOptio
 		}
 	}
 	Tip(c, tab, item.Title)
+	if !item.Fixed && o.OnMove != nil {
+		tab.Drag(index)
+		if tab.Dragging() {
+			tab.Opacity(0.6)
+		}
+		// A tab takes a drop on either half: the pointer decides whether it
+		// goes before or after its target, and a 2-point accent line in the
+		// gap says where. Live is fixed and takes none, so it stays first.
+		x, _, over := tab.PointerPosition()
+		if _, ok := ui.DragOver[int](tab); ok && over {
+			b := tab.Bounds()
+			line := ui.Box(c).Absolute().Top(t.Space(SpaceXS)).Bottom(t.Space(SpaceXS)).
+				Width(2).Background(t.Accent).PassThrough()
+			if x < b.W/2 {
+				line.Left(-3)
+			} else {
+				line.Right(-3)
+			}
+		}
+		if from, ok := ui.Drop[int](tab); ok {
+			to := index
+			if x >= tab.Bounds().W/2 {
+				to++
+			}
+			if from < to {
+				to--
+			}
+			if to != from && from >= 0 && from < len(o.Tabs) {
+				o.OnMove(from, to)
+			}
+		}
+	}
 
 	if closeSet && close.Clicked() {
 		if o.OnClose != nil {

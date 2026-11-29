@@ -59,6 +59,11 @@ func (a *app) tabBar(c *ui.Context, t *ui.Theme) {
 		OnNew:      a.openCompose,
 		OnOverflow: func(anchor ui.Element) { a.openTabsPicker(c, t, anchor) },
 		TabMenu:    func(i int) func(*ui.Menu) { return a.tabContextMenu(c, ids[i]) },
+		OnMove: func(from, to int) {
+			if from >= 0 && from < len(ids) {
+				g.move(ids[from], to)
+			}
+		},
 	}
 	// The environment belongs to the request being edited, so it appears
 	// with a request tab and steps aside for Live, a session or a contract.
