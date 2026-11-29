@@ -117,7 +117,10 @@ func (a *app) variableTable(c *ui.Context, rows *[]variableRow, opts variableTab
 			})
 			ui.Box(c).Width(uikit.HeightRow*4 + t.Space(uikit.SpaceXS))
 		})
-		ui.Scroll(c).Grow(1).MinHeight(0).Children(func() {
+		// The app's thin overlay bar: MyGo's default track is a square block
+		// that covered the row actions at the table's end.
+		ui.Scroll(c).Grow(1).MinHeight(0).ScrollbarStyle(uikit.OverlayScrollbar(t)).
+			ScrollbarInsets(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceXS), t.Space(uikit.SpaceXS), 0).Children(func() {
 			for i := range *rows {
 				r := &(*rows)[i]
 				row := ui.Row(c.Key(i)).Height(uikit.HeightRow).AlignItems(ui.Center).BorderWidth(0, 0, 1, 0).BorderColor(t.Border)

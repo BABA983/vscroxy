@@ -37,7 +37,9 @@ func eventMark(t *ui.Theme, dir eventDirection) (*ui.SVG, ui.Color) {
 	case eventIn:
 		return lucide.ArrowDownLeft(), t.Success
 	case eventOut:
-		return lucide.ArrowUpRight(), t.Accent
+		// Info rather than Accent: a list may restyle Accent for its own
+		// selection, which left the sent mark nearly invisible.
+		return lucide.ArrowUpRight(), uikit.Colors(t).Info
 	case eventError:
 		return lucide.CircleAlert(), t.Danger
 	default:
