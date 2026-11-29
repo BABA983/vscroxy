@@ -14,6 +14,7 @@ import (
 
 	"github.com/baba983/vscroxy/internal/request"
 	"github.com/baba983/vscroxy/internal/uikit"
+	"github.com/baba983/vscroxy/locales"
 	"github.com/egoist/mygo/ui"
 	mqtt "github.com/mochi-mqtt/server/v2"
 	"github.com/mochi-mqtt/server/v2/hooks/auth"
@@ -236,6 +237,18 @@ func TestMQTTSubscriptionFormStaysInsideItsPane(t *testing.T) {
 					t.Errorf("the topic field is %.1f wide, narrower than its %d-point minimum", b.W, uikit.WidthField)
 				}
 			}
+			// The count is the row's fourth item: it stays one line, moving
+			// below the actions when they leave it no room.
+			count, ok := tt.Find(locales.ActiveSubscriptions(2))
+			if !ok {
+				t.Fatal("the active subscription count is not drawn")
+			}
+			if count.H > uikit.HeightRow {
+				t.Errorf("%q is %.1f high, more than one line", locales.ActiveSubscriptions(2), count.H)
+			}
+			if count.X < tab.X-0.5 || count.X+count.W > right+0.5 {
+				t.Errorf("the active subscription count ends at %.1f, outside its pane %.1f..%.1f", count.X+count.W, tab.X, right)
+			}
 			if len(controls) < 20 {
 				t.Fatalf("found %d subscription controls, want the whole form", len(controls))
 			}
@@ -256,6 +269,27 @@ func TestMQTTSubscriptionFormStaysInsideItsPane(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+// The message detail once sat beside a fixed 240-point list: at 1024 the
+// response pane left it 199.6 points, and a JSON payload soft-wrapped inside
+// its numbers. A pane under 600 stacks the list above the detail instead.
+func TestMQTTMessageDetailFitsTheNarrowPane(t *testing.T) {
+	g := NewGallery("editor-mqtt-narrow")
+	if g == nil {
+		t.Fatal("editor-mqtt-narrow is not a gallery screen")
+	}
+	defer g.Close()
+	tt := ui.NewTester(g.View, 1024, 700)
+	tt.SetLocale("en-US")
+	tt.Frame()
+	detail, ok := tt.Find(locales.MqttMessage())
+	if !ok {
+		t.Fatal("the message detail is not drawn")
+	}
+	if detail.W < 300 {
+		t.Errorf("the detail editor is %.1f wide, want at least 300", detail.W)
 	}
 }
 

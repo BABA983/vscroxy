@@ -75,14 +75,17 @@ type mqttDocument struct {
 	reader      *editor.State
 	readerKey   string
 	readerText  string
+	// split is the list's width beside the detail; stackShare is its share
+	// of the response pane's height when a narrow pane stacks them.
 	split       float32
+	stackShare  float32
 	list        ui.ListState
 	initialized bool
 }
 
 func (d *requestDocument) mqttState() *mqttDocument {
 	if d.mqttUI == nil {
-		d.mqttUI = &mqttDocument{split: 240, messagePick: "New message", messagePickFor: "New message", messageIndex: -1}
+		d.mqttUI = &mqttDocument{split: 240, stackShare: 40, messagePick: "New message", messagePickFor: "New message", messageIndex: -1}
 	}
 	d.ensureMQTT()
 	if !d.mqttUI.synced {
@@ -427,13 +430,15 @@ func mqttConnectPropertiesEditor(c *ui.Context, t *ui.Theme, u *mqttDocument, c1
 func (a *app) mqttSubscriptionsTab(c *ui.Context, t *ui.Theme, d *requestDocument, u *mqttDocument) {
 	c1 := &d.mqttConfig
 	s := u.session.snapshot()
-	ui.Row(c).Gap(t.Space(uikit.SpaceM)).AlignItems(ui.Center).Children(func() {
+	// The count stays one line: a row with no room for it beside the three
+	// actions wraps it below them rather than breaking "2 active" in two.
+	ui.Row(c).Gap(t.Space(uikit.SpaceM)).GapY(t.Space(uikit.SpaceM)).AlignItems(ui.Center).Wrap().Children(func() {
 		if uikit.LinkButton(c, locales.AddTopic()).Clicked() {
 			u.appendTopic(c1)
 		}
 		a.actionButton(c, "request.mqtt-subscribe", locales.SubscribeListed())
 		a.actionButton(c, "request.mqtt-unsubscribe", locales.UnsubscribeAll())
-		uikit.Meta(c, locales.ActiveSubscriptions(len(s.subscriptions))).Grow(1)
+		uikit.Meta(c, locales.ActiveSubscriptions(len(s.subscriptions))).SingleLine().Shrink(0)
 	})
 	ui.Scroll(c).Grow(1).MinHeight(0).Gap(t.Space(uikit.SpaceM)).Children(func() {
 		if len(c1.Topics) == 0 {
@@ -684,7 +689,8 @@ func mqttPropertyEditor(c *ui.Context, t *ui.Theme, props *[]request.MQTTPropert
 func (a *app) mqttResponse(c *ui.Context, t *ui.Theme, d *requestDocument) {
 	u := d.mqttState()
 	s := u.session.snapshot()
-	ui.Column(c).Fill().Children(func() {
+	width := a.editorPaneWidthAt(c, &a.editorRespPane, 100-draftPercent)
+	ui.Column(c).Fill().Bind(&a.editorRespPane).Children(func() {
 		// A row centres the title in the pane header: text given the height
 		// alone is drawn from the top of its box.
 		ui.Row(c).FillWidth().Height(uikit.HeightTabs).Padding(0, t.Space(uikit.SpaceL)).AlignItems(ui.Center).Children(func() {
@@ -710,7 +716,7 @@ func (a *app) mqttResponse(c *ui.Context, t *ui.Theme, d *requestDocument) {
 			}
 			return
 		}
-		uikit.Split(c, &u.split, func() {
+		list := func() {
 			u.list.Selected = &u.selected
 			u.list.Key = func(i int) any { return events[i].seq }
 			u.list.Label = func(i int) string { return locales.MqttEvent(events[i].seq, events[i].name) }
@@ -735,7 +741,8 @@ func (a *app) mqttResponse(c *ui.Context, t *ui.Theme, d *requestDocument) {
 				}
 				eventRow(c, direction, payload, fallback, mqttEventMeta(e), u.query)
 			}).Grow(1)
-		}, func() {
+		}
+		detail := func() {
 			// A selected key the list no longer has comes back as -1: the event
 			// went away, and the detail says nothing is selected rather than
 			// showing the oldest one left.
@@ -770,7 +777,15 @@ func (a *app) mqttResponse(c *ui.Context, t *ui.Theme, d *requestDocument) {
 				}
 				requestCodeEditor(c, u.reader)
 			})
-		}).Grow(1)
+		}
+		// The 240-point list leaves the detail too little room under 600: a
+		// JSON payload soft-wraps inside its numbers. There the list goes
+		// above the detail at 40% of the height, as other narrow panes stack.
+		if width > 0 && width < 600 {
+			uikit.SplitVerticalPercent(c, &u.stackShare, list, detail).SplitReset(40).Grow(1).MinHeight(0)
+			return
+		}
+		uikit.Split(c, &u.split, list, detail).Grow(1)
 	})
 }
 

@@ -119,10 +119,14 @@ func (g *Gallery) components() *Group {
 func stateRow(c *ui.Context, state string, sample func()) {
 	t := c.Theme()
 	// A row reserves a control's height and a gap below it, so the controls of
-	// one state never overrun the next.
+	// one state never overrun the next. The caption and the samples each take
+	// that height and centre their content, so a one-line caption shares the
+	// first control's centre line; a taller sample starts at the row's top.
 	ui.Row(c).MinHeight(uikit.HeightControl).Padding(0, 0, t.Space(uikit.SpaceS), 0).Gap(t.Space(uikit.SpaceL)).AlignItems(ui.Start).Children(func() {
-		uikit.Meta(c, state).Width(96).Shrink(0).Padding(0, 0, 0, 0)
-		ui.Row(c).Grow(1).Gap(t.Space(uikit.SpaceM)).AlignItems(ui.Start).Children(sample)
+		ui.Row(c).MinHeight(uikit.HeightControl).AlignItems(ui.Center).Children(func() {
+			uikit.Meta(c, state).Width(96).Shrink(0).Padding(0, 0, 0, 0)
+		})
+		ui.Row(c).Grow(1).MinHeight(uikit.HeightControl).Gap(t.Space(uikit.SpaceM)).AlignItems(ui.Center).Children(sample)
 	})
 }
 
