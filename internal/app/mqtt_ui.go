@@ -796,7 +796,31 @@ func mqttEventMeta(e mqttEvent) string {
 	if e.note != "" {
 		flags = append(flags, e.note)
 	}
-	return locales.MqttEventLine(e.seq, e.at.Format("15:04:05.000"), strings.Join(flags, " · "), e.size)
+	return locales.MqttEventLine(e.seq, mqttTopicLabel(e.name), e.at.Format("15:04:05.000"), strings.Join(flags, " · "), e.size)
+}
+
+// mqttTopicWidth is the most runes a meta line names of a topic before the
+// levels between its start and its last one are elided.
+const mqttTopicWidth = 64
+
+// mqttTopicLabel is a topic as the meta line names it: a long topic keeps its
+// start and its last level, which names what the message is about, and the
+// levels between them become one ellipsis.
+func mqttTopicLabel(topic string) string {
+	r := []rune(topic)
+	if len(r) <= mqttTopicWidth {
+		return topic
+	}
+	slash := strings.LastIndex(topic, "/")
+	if slash < 0 {
+		return middleEllipsis(topic, mqttTopicWidth)
+	}
+	last := []rune(topic[slash+1:])
+	keep := mqttTopicWidth - 1 - len(last)
+	if keep < 1 {
+		return middleEllipsis(topic, mqttTopicWidth)
+	}
+	return string(r[:keep]) + "…" + string(last)
 }
 
 func mqttEventText(e mqttEvent, view int) string {

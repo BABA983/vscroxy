@@ -2251,6 +2251,9 @@
       "seq": {
         "type": "int"
       },
+      "topic": {
+        "type": "String"
+      },
       "time": {
         "type": "String"
       },
@@ -2262,7 +2265,7 @@
       }
     }
   },
-  "mqttEventLine": "#{seq, number, ::group-off} · {time} · {flags} · {size, number, ::group-off} B",
+  "mqttEventLine": "#{seq, number, ::group-off} · {topic} · {time} · {flags} · {size, number, ::group-off} B",
   "mqttLastWillPayload": "MQTT last will payload",
   "mqttNeedsTopic": "Add at least one topic filter, or turn on at least one topic's On connect",
   "mqttPassword": "MQTT password",
@@ -5789,6 +5792,23 @@
   "errorsCount": "Errors: {count}",
   "event": "Event",
   "eventLineKind": "#{seq} {kind} · {name} · {time}",
+  "@eventLineNameSize": {
+    "placeholders": {
+      "seq": {
+        "type": "int"
+      },
+      "name": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      },
+      "size": {
+        "type": "int"
+      }
+    }
+  },
+  "eventLineNameSize": "#{seq} · {name} · {time} · {size} B",
   "eventLineSize": "#{seq} · {time} · {size} B",
   "eventNameEGEcho": "Event name, e.g. echo",
   "events": "Events",

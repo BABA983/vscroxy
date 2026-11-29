@@ -4592,16 +4592,16 @@ func (msgs Messages) MqttEvent(seq int, name string) string {
 	return Catalog.Format(msgs.locale, "mqttEvent", map[string]any{"seq": seq, "name": name})
 }
 
-// MqttEventLine says "#{seq, number, ::group-off} · {time} · {flags} · {size, number, ::group-off} B"
+// MqttEventLine says "#{seq, number, ::group-off} · {topic} · {time} · {flags} · {size, number, ::group-off} B"
 // in the language the app shows.
-func MqttEventLine(seq int, time_ string, flags string, size int) string {
-	return In(i18n.Locale()).MqttEventLine(seq, time_, flags, size)
+func MqttEventLine(seq int, topic string, time_ string, flags string, size int) string {
+	return In(i18n.Locale()).MqttEventLine(seq, topic, time_, flags, size)
 }
 
-// MqttEventLine says "#{seq, number, ::group-off} · {time} · {flags} · {size, number, ::group-off} B"
+// MqttEventLine says "#{seq, number, ::group-off} · {topic} · {time} · {flags} · {size, number, ::group-off} B"
 // in the language of msgs.
-func (msgs Messages) MqttEventLine(seq int, time_ string, flags string, size int) string {
-	return Catalog.Format(msgs.locale, "mqttEventLine", map[string]any{"seq": seq, "time": time_, "flags": flags, "size": size})
+func (msgs Messages) MqttEventLine(seq int, topic string, time_ string, flags string, size int) string {
+	return Catalog.Format(msgs.locale, "mqttEventLine", map[string]any{"seq": seq, "topic": topic, "time": time_, "flags": flags, "size": size})
 }
 
 // MqttLastWillPayload says "MQTT last will payload"
@@ -17712,6 +17712,18 @@ func EventLineKind(seq int, kind string, name string, time_ string) string {
 // in the language of msgs.
 func (msgs Messages) EventLineKind(seq int, kind string, name string, time_ string) string {
 	return Catalog.Format(msgs.locale, "eventLineKind", map[string]any{"seq": seq, "kind": kind, "name": name, "time": time_})
+}
+
+// EventLineNameSize says "#{seq} · {name} · {time} · {size} B"
+// in the language the app shows.
+func EventLineNameSize(seq int, name string, time_ string, size int) string {
+	return In(i18n.Locale()).EventLineNameSize(seq, name, time_, size)
+}
+
+// EventLineNameSize says "#{seq} · {name} · {time} · {size} B"
+// in the language of msgs.
+func (msgs Messages) EventLineNameSize(seq int, name string, time_ string, size int) string {
+	return Catalog.Format(msgs.locale, "eventLineNameSize", map[string]any{"seq": seq, "name": name, "time": time_, "size": size})
 }
 
 // EventLineSize says "#{seq} · {time} · {size} B"
