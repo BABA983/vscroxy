@@ -2853,10 +2853,10 @@ func TestFooterActionsClearFilterAndFollow(t *testing.T) {
 	}
 }
 
-// The Send shortcut is named once, in the response's empty state, and the
-// environment once, in the tab strip's select: the footer names the request's
-// last result, and nothing before a send.
-func TestFooterShowsTheLastResultOnly(t *testing.T) {
+// The response pane's own status row names the last result, so the footer does
+// not repeat it while that pane is on screen. A custom protocol's pane has no
+// such row, so the footer keeps the result there.
+func TestFooterDoesNotRepeatTheResponsePaneResult(t *testing.T) {
 	a := workspaceApp()
 	a.page = pageRequest
 	if got := a.footerCountsText(); got != "" {
@@ -2864,8 +2864,12 @@ func TestFooterShowsTheLastResultOnly(t *testing.T) {
 	}
 	a.requestDocument = a.newDocument(savedRequest{Method: "POST", URL: "https://api.example.com/projects"}, "")
 	a.requestDocument.response = &capture.Flow{Status: 201, Millis: 47, Bytes: 43}
+	if got := a.footerCountsText(); got != "" {
+		t.Fatalf("footer repeats the response pane's result: %q", got)
+	}
+	a.requestDocument.protocol = "gRPC"
 	if got, want := a.footerCountsText(), "201 Created · 47 ms · 43 B"; got != want {
-		t.Fatalf("footer says %q, want %q", got, want)
+		t.Fatalf("footer says %q, want %q for a pane without a status row", got, want)
 	}
 }
 
