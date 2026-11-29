@@ -43224,6 +43224,16 @@ func (msgs Messages) ManageCookies() string {
 	return Catalog.Format(msgs.locale, "manageCookies", nil)
 }
 
+// MoreCookieActions says "More cookie actions"
+// in the language the app shows.
+func MoreCookieActions() string { return In(i18n.Locale()).MoreCookieActions() }
+
+// MoreCookieActions says "More cookie actions"
+// in the language of msgs.
+func (msgs Messages) MoreCookieActions() string {
+	return Catalog.Format(msgs.locale, "moreCookieActions", nil)
+}
+
 // NoDomainsMatch says "Nothing matches “{query}”. Clear the filter to see every domain."
 // in the language the app shows.
 func NoDomainsMatch(query string) string { return In(i18n.Locale()).NoDomainsMatch(query) }
