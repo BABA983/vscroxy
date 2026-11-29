@@ -21,6 +21,10 @@ type QuickPickItem struct {
 	Icon     *ui.SVG
 	Dirty    bool
 	Closable bool
+	// Current marks the row the view already shows, as the active tab. The
+	// row keeps it as an accent dot instead of the selection's wash, so the
+	// wash stays the keyboard's.
+	Current bool
 
 	// matches are the label's fuzzy runs, filled by the picker.
 	matches []fuzzy.Match
@@ -98,7 +102,14 @@ func QuickPick(c *ui.Context, anchor ui.Element, o QuickPickOptions) {
 				Hint(c, o.Empty)
 			})
 		} else {
-			ui.Scroll(c).MaxHeight(340).Grow(1).Children(func() {
+			// The rows clear the overlay bar at the list's end while the list
+			// has more than fits, so the close button never sits under the
+			// thumb. The bar keeps its track 4 points in from the list's
+			// edges, with the same air at its top and bottom.
+			overflow := quickPickOverflows(groups)
+			ui.Scroll(c).MaxHeight(quickPickMaxHeight).Grow(1).
+				ScrollbarStyle(OverlayScrollbar(t)).
+				ScrollbarInsets(t.Space(SpaceXS), t.Space(SpaceXS), t.Space(SpaceXS), 0).Children(func() {
 				index := 0
 				for _, group := range groups {
 					if group.Title != "" {
@@ -108,7 +119,7 @@ func QuickPick(c *ui.Context, anchor ui.Element, o QuickPickOptions) {
 					}
 					for _, item := range group.Items {
 						at := index
-						row := quickPickRow(c, item, at == s.Selected)
+						row := quickPickRow(c, item, at == s.Selected, overflow)
 						if at == s.Selected {
 							selected = row
 						}
@@ -177,16 +188,38 @@ func quickPickField(c *ui.Context, value *string, placeholder string) (ui.Elemen
 	return FieldFace(c, row, input.Focused()), input
 }
 
+// quickPickMaxHeight bounds the list: the search field, the list and the
+// footer stay inside about half of a tall window.
+const quickPickMaxHeight = 340
+
+// quickPickOverflows reports whether the rows and group titles take more than
+// the list's height. It is what decides the room the rows give the overlay
+// bar, which is only drawn while the list scrolls.
+func quickPickOverflows(groups []QuickPickGroup) bool {
+	height := float32(0)
+	for _, group := range groups {
+		if group.Title != "" {
+			height += 22
+		}
+		height += float32(len(group.Items)) * HeightRow
+	}
+	return height > quickPickMaxHeight
+}
+
 // quickPickRow draws one item: its method or icon, highlighted label, dirty
-// mark and muted detail, over the selected wash.
-func quickPickRow(c *ui.Context, item QuickPickItem, selected bool) ui.Element {
+// mark and muted detail, over the selected wash. Hovering shows the close
+// button but never a second wash: the keyboard's selection is the one
+// highlighted row, and the view's current row keeps an accent dot instead.
+func quickPickRow(c *ui.Context, item QuickPickItem, selected, overflow bool) ui.Element {
 	t, p := c.Theme(), Colors(c.Theme())
-	row := ui.Row(c).Height(HeightRow).Padding(0, t.Space(SpaceS)).Gap(t.Space(SpaceS)).
+	pad := t.Space(SpaceS)
+	if overflow {
+		pad += ScrollbarInset(t)
+	}
+	row := ui.Row(c).Height(HeightRow).Padding(0, pad, 0, t.Space(SpaceS)).Gap(t.Space(SpaceS)).
 		Radius(RadiusControl).AlignItems(ui.Center)
 	if selected {
 		row.Background(p.Muted)
-	} else if row.Hovered() {
-		row.Background(p.MutedHover)
 	}
 	row.Children(func() {
 		if item.Method != "" {
@@ -201,6 +234,9 @@ func quickPickRow(c *ui.Context, item QuickPickItem, selected bool) ui.Element {
 		}
 		if item.Detail != "" {
 			Meta(c, item.Detail).SingleLine().Shrink(0).MaxWidth(132)
+		}
+		if item.Current {
+			ui.Box(c).Size(6, 6).Radius(3).Background(t.Accent).Shrink(0)
 		}
 	})
 	return row

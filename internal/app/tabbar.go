@@ -228,6 +228,7 @@ func (a *app) openTabsPicker(c *ui.Context, t *ui.Theme, anchor ui.Element) {
 func (a *app) tabPickGroups() []uikit.QuickPickGroup {
 	g := a.tabsGroup()
 	entries := g.tabs()
+	active := g.active()
 	open := uikit.QuickPickGroup{Title: locales.OpenTabsGroup()}
 	for _, id := range g.mru() {
 		at := slices.IndexFunc(entries, func(e tabEntry) bool { return e.id() == id })
@@ -237,7 +238,7 @@ func (a *app) tabPickGroups() []uikit.QuickPickGroup {
 		e := entries[at]
 		item := uikit.QuickPickItem{
 			ID: tabPickID(tabPickOpen, id), Label: cmp.Or(e.title, locales.UntitledRequest()),
-			Dirty: e.dirty, Closable: !e.fixed,
+			Dirty: e.dirty, Closable: !e.fixed, Current: id == active,
 		}
 		a.fillTabPickItem(&item, id, e.tab)
 		open.Items = append(open.Items, item)
