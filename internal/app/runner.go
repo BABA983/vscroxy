@@ -529,8 +529,12 @@ func (a *app) runnerModal(c *ui.Context, t *ui.Theme) {
 			})
 			ui.Row(c).Grow(1).MinHeight(0).Border(1, t.Border).Radius(uikit.RadiusControl).AlignItems(ui.Stretch).Children(func() {
 				ui.Column(c).Width(300).Children(func() {
-					uikit.Label(c, locales.ExecutionOrder()).Height(uikit.HeightTabs).Padding(t.Space(uikit.SpaceM)).
-						Border(0, t.Border).BorderWidth(0, 0, 1, 0)
+					// The header row centres its label: a text given the height
+					// alone sits at the top of it.
+					ui.Row(c).FillWidth().Height(uikit.HeightTabs).Padding(0, t.Space(uikit.SpaceM)).AlignItems(ui.Center).
+						Border(0, t.Border).BorderWidth(0, 0, 1, 0).Children(func() {
+						uikit.Label(c, locales.ExecutionOrder())
+					})
 					move, delta := -1, 0
 					ui.Scroll(c).Grow(1).MinHeight(0).Children(func() {
 						if len(r.steps) == 0 {
@@ -556,7 +560,10 @@ func (a *app) runnerModal(c *ui.Context, t *ui.Theme) {
 				})
 				ui.Divider(c)
 				ui.Column(c).Grow(1).MinWidth(0).Children(func() {
-					uikit.Label(c, locales.RunnerResults(r.completed, r.failures)).Height(uikit.HeightTabs).Padding(t.Space(uikit.SpaceM)).FontFeatures("tnum").Border(0, t.Border).BorderWidth(0, 0, 1, 0)
+					ui.Row(c).FillWidth().Height(uikit.HeightTabs).Padding(0, t.Space(uikit.SpaceM)).AlignItems(ui.Center).
+						Border(0, t.Border).BorderWidth(0, 0, 1, 0).Children(func() {
+						uikit.Label(c, locales.RunnerResults(r.completed, r.failures)).FontFeatures("tnum")
+					})
 					if r.running {
 						// A run cannot be switched while it runs, so its name is
 						// status, not a picker that reads as a control.
