@@ -107,9 +107,9 @@ const (
 	ToastPaddingY        = 8
 	ToastWidth           = 480 // a toast is at most this wide
 	CardTipWidth         = 320 // a w-80 hover card
-	CardTipPaddingX      = 10  // a hover card, left and right
-	CardTipPaddingY      = 10  // top; the rows end 8 above the bottom edge
-	CardTipPaddingBottom = 8
+	CardTipPaddingX      = 12  // a hover card, left and right
+	CardTipPaddingY      = 12  // top
+	CardTipPaddingBottom = 12  // bottom; the card's inset is even on all four sides
 	// A settings card row's padding: the horizontal inset controls and the
 	// card's edge share, and the vertical room that keeps a two-line title
 	// and description off the row's top and bottom edges.
@@ -163,7 +163,7 @@ const (
 	SettingsLabelMax        = 180
 	SettingsHintWidth       = 400
 	TipMaxWidth             = 450 // a tip wraps at this width
-	CardKeyWidth            = 52  // a card's key column
+	CardKeyWidth            = 72  // a card's key column
 	TabRuleHeight           = 2   // the rule under a selected tab
 	DotSize                 = 6   // a status or a legend dot
 	HeightInlineKbd         = 19  // a shortcut keycap in a menu or command row
