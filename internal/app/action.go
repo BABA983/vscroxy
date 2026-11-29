@@ -29,6 +29,7 @@ type action struct {
 	enabled     bool
 	reason      string // why it cannot run, when not enabled
 	check       check
+	icon        *ui.SVG  // a 14-point glyph before the label in a drawn menu
 	items       []action // a submenu's actions
 	run         func()
 }
@@ -95,6 +96,13 @@ func (x action) in(group string) action {
 
 func (x action) checked(c check) action {
 	x.check = c
+	return x
+}
+
+// withIcon puts a 14-point glyph before the action's label in a menu drawn in
+// the window. The system's menus ignore it and show the label alone.
+func (x action) withIcon(icon *ui.SVG) action {
+	x.icon = icon
 	return x
 }
 
@@ -172,15 +180,22 @@ func actionMenu(m *ui.Menu, actions []action) {
 			continue
 		}
 		item := m.Item(x.label).Disabled(!x.enabled)
-		if key := x.shortcut.keycap(); key != "" {
+		if key := x.shortcut.keycap(); key != "" || x.icon != nil {
 			// Draw the shortcut as a keycap in the item's label column.
 			// MyGo's own Shortcut would print plain text after it, so the
-			// keycap replaces that text; the app still owns the keys.
+			// keycap replaces that text; the app still owns the keys. A
+			// drawn menu takes the icon in the same column, at the size the
+			// app's own icons use rather than the platform's 16-point box.
 			item.Content(func(content ui.MenuItemContent) {
 				ctx := content.Context
 				ui.Row(ctx).FillWidth().Gap(ctx.Theme().Space(uikit.SpaceM)).AlignItems(ui.Center).Children(func() {
+					if x.icon != nil {
+						ui.Icon(ctx, x.icon).Size(uikit.IconInline, uikit.IconInline).TextColor(content.Muted).Shrink(0)
+					}
 					uikit.Body(ctx, x.label).TextColor(content.Text).Grow(1).SingleLine()
-					uikit.Kbd(ctx, key)
+					if key != "" {
+						uikit.Kbd(ctx, key)
+					}
 				})
 			})
 		}

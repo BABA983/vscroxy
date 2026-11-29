@@ -57,6 +57,34 @@ func TestSettingsScrollReachesItsLastRow(t *testing.T) {
 	}
 }
 
+// A capture with no rows has no inspector to show, so nothing may keep a
+// split's second pane beside the table: the table fills the window and its
+// toolbar's last icon ends 12 points from the edge.
+func TestEmptyCaptureFillsTheWindow(t *testing.T) {
+	a := workspaceApp()
+	a.flows = nil
+	a.recount()
+	a.applyFilter()
+	const width = 1280
+	tt := ui.NewTester(a.view, width, 700)
+	tt.SetLocale("en-US")
+	tt.Frame()
+	tt.Frame()
+
+	more, ok := tt.Find(locales.MoreCaptureOptions())
+	if !ok || more.W == 0 {
+		t.Fatalf("the toolbar's last button is not drawn: %v", tt.Texts())
+	}
+	if right := more.X + more.W; right != width-12 {
+		t.Fatalf("the toolbar ends at %.1f, want %.1f: %+v", right, float32(width-12), more)
+	}
+	for _, info := range tt.AccessAll() {
+		if info.Role == ui.RoleSplitter {
+			t.Fatalf("a splitter keeps an empty column beside the table: %+v", info.Bounds)
+		}
+	}
+}
+
 // A captured header's value wraps inside its row: the next row starts below
 // the wrapped text instead of drawing over it, as a fixed row height did.
 func TestCapturedHeaderRowsStayOneLineWithTheWholeValueOnHover(t *testing.T) {

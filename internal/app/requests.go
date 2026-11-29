@@ -26,6 +26,7 @@ import (
 	"github.com/baba983/vscroxy/locales"
 	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/editor"
+	"github.com/oneo-me/onevra/source/icons/lucide"
 )
 
 // requestDocument owns both the editable draft and the last send. Neither is
@@ -763,19 +764,59 @@ func responseFormatsOf(d *requestDocument) ([]string, string) {
 }
 
 // responseFormatActions are the response body's representations and the query,
-// for a menu the pane's row already has.
+// for a menu the pane's row already has. The menu reads as three groups: how
+// the body is read, its text forms, and its bytes. A format the Content-Type
+// names follows them, so the detected reading is never mistaken for one of the
+// fixed ones.
 func (a *app) responseFormatActions(d *requestDocument) []action {
 	formats, _ := responseFormatsOf(d)
 	items := make([]action, 0, len(formats)+1)
 	for i, name := range formats {
 		items = append(items, do("response.format", name, func() {
 			d.responseView, d.responseEditor, d.responseList = i, nil, ui.ListState{}
-		}).checked(checkbox(i == d.responseView)))
+		}).checked(checkbox(i == d.responseView)).in(responseFormatGroup(name)).withIcon(responseFormatIcon(name)))
 	}
 	return append(items, do("response.query", locales.QueryJson(), func() {
 		r := d.response
 		a.openJSONQuery(inspectionBody{r.ResponseBody, r.ResponseBodyFile, r.ResponseBodyError, r.ResponseBodySize})
-	}))
+	}).in("format-query").withIcon(lucide.TextSearch()))
+}
+
+// responseFormatGroup is the menu group a format's item belongs to, which is
+// what draws the line between the readings and the text and byte forms.
+func responseFormatGroup(name string) string {
+	switch name {
+	case "Auto":
+		return "format-auto"
+	case "Pretty", "Preview":
+		return "format-read"
+	case "Raw":
+		return "format-text"
+	case "Hex", "Base64":
+		return "format-bytes"
+	}
+	return "format-detected"
+}
+
+// responseFormatIcon is the 14-point glyph by a format's item. Raw's ends read
+// as the whole body, so it takes the text-align icon lucide calls
+// TextAlignStart, the icon AlignLeft is now.
+func responseFormatIcon(name string) *ui.SVG {
+	switch name {
+	case "Auto":
+		return lucide.Sparkles()
+	case "Pretty":
+		return lucide.Braces()
+	case "Preview":
+		return lucide.Eye()
+	case "Raw":
+		return lucide.TextAlignStart()
+	case "Hex":
+		return lucide.Binary()
+	case "Base64":
+		return lucide.FileCode()
+	}
+	return lucide.Code()
 }
 
 // responseArrived gives the first response the room it needs, unless the reader
@@ -1139,9 +1180,10 @@ func (a *app) requestBar(c *ui.Context, t *ui.Theme, d *requestDocument, more fu
 					r.X, r.W = r.X+t.Space(uikit.SpaceM), max(0, r.W-2*t.Space(uikit.SpaceM))
 					p.Clip(r, 0, func() {
 						if !hasVariables {
-							// The end of the path is the part that names the
-							// resource, so a long URL keeps its head and tail.
-							text := middleEllipsized(c, d.composeURL, r.W)
+							// The host is the part that says where the
+							// request goes, so a narrow field keeps it and
+							// elides the end of the path.
+							text := urlEllipsized(c, d.composeURL, r.W)
 							if _, h := p.MeasureText(0, ui.Span{Text: text, Font: uikit.FontMono, Size: uikit.TextBody}); h > 0 {
 								p.RichText(r.X, r.Y+(r.H-h)/2, 0, ui.Span{Text: text, Font: uikit.FontMono, Size: uikit.TextBody, Color: t.Text})
 							}
@@ -1382,40 +1424,96 @@ func (a *app) requestProtocolButton(c *ui.Context, t *ui.Theme, d *requestDocume
 	b.Disabled(d.composeWaiting || d.grpcUI != nil && d.grpcUI.loading != nil)
 }
 
-// middleEllipsized cuts text to width keeping both its head and its tail, so a
-// long URL still shows the host it starts with and the path it ends in. The
+// urlEllipsized cuts a URL to width while its field is at rest. A field that
+// elided the middle hid the host, the one part that says where the request
+// goes; this keeps the scheme and the whole host and elides the end of the
+// path and query instead. A field too narrow for the host elides the start of
+// the host, keeping its last labels (the TLD) and the start of the path. The
 // caller measures with the same face the field draws.
-func middleEllipsized(c *ui.Context, text string, width float32) string {
-	span := func(s string) ui.Span {
-		return ui.Span{Text: s, Font: uikit.FontMono, Size: uikit.TextBody}
-	}
-	measure := func(s string) float32 {
-		w, _ := c.MeasureText(0, span(s))
+func urlEllipsized(c *ui.Context, raw string, width float32) string {
+	return elideURL(raw, width, func(s string) float32 {
+		w, _ := c.MeasureText(0, ui.Span{Text: s, Font: uikit.FontMono, Size: uikit.TextBody})
 		return w
+	})
+}
+
+// elideURL is urlEllipsized with its measurement handed in, so the rule can be
+// read and tested without a window.
+func elideURL(raw string, width float32, measure func(string) float32) string {
+	const ellipsis = "…"
+	if width <= 0 || measure(raw) <= width {
+		return raw
 	}
-	if width <= 0 || measure(text) <= width {
-		return text
-	}
-	runes := []rune(text)
-	ellipsis := "…"
 	if measure(ellipsis) >= width {
 		return ellipsis
 	}
-	best := ellipsis
-	lo, hi := 0, len(runes)
-	for lo <= hi {
-		keep := (lo + hi) / 2
-		left := keep * 2 / 5
-		right := keep - left
-		candidate := string(runes[:left]) + ellipsis + string(runes[len(runes)-right:])
-		if measure(candidate) <= width {
-			best = candidate
-			lo = keep + 1
-		} else {
-			hi = keep - 1
+	head, host, rest := splitURLHead(raw)
+	if host == "" {
+		return ellipsisSuffix(raw, width, measure)
+	}
+	// The scheme and the whole host first; the path and query give way.
+	if base := head + host; measure(base+ellipsis) <= width {
+		return base + pathPrefix(rest, width-measure(base+ellipsis), measure) + ellipsis
+	}
+	// The host alone does not fit: keep its end at a label boundary, which
+	// keeps the TLD, and the start of the path. Break after the ellipsis
+	// that stands for the elided start.
+	labels := strings.Split(host, ".")
+	first := ""
+	if rest != "" {
+		first = string([]rune(rest)[0])
+	}
+	for from := 1; from < len(labels); from++ {
+		suffix := strings.Join(labels[from:], ".")
+		base := head + ellipsis + suffix
+		// Leave room for the first rune of the path, so the card shows where
+		// the request goes rather than only where it is served from.
+		if measure(base+ellipsis+first) > width {
+			continue
+		}
+		return base + pathPrefix(rest, width-measure(base+ellipsis), measure) + ellipsis
+	}
+	return ellipsisSuffix(raw, width, measure)
+}
+
+// splitURLHead splits raw into its scheme, its authority and the rest: the
+// path, query and fragment.
+func splitURLHead(raw string) (head, host, rest string) {
+	after := 0
+	if at := strings.Index(raw, "://"); at >= 0 {
+		head, after = raw[:at+3], at+3
+	}
+	end := len(raw)
+	for i := after; i < len(raw); i++ {
+		if c := raw[i]; c == '/' || c == '?' || c == '#' {
+			end = i
+			break
 		}
 	}
-	return best
+	return head, raw[after:end], raw[end:]
+}
+
+// pathPrefix is the longest rune prefix of rest that fits in width.
+func pathPrefix(rest string, width float32, measure func(string) float32) string {
+	if rest == "" || width <= 0 {
+		return ""
+	}
+	runes := []rune(rest)
+	lo, hi := 0, len(runes)
+	for lo < hi {
+		mid := (lo + hi + 1) / 2
+		if measure(string(runes[:mid])) <= width {
+			lo = mid
+		} else {
+			hi = mid - 1
+		}
+	}
+	return string(runes[:lo])
+}
+
+// ellipsisSuffix keeps the start of raw and ends it with an ellipsis.
+func ellipsisSuffix(raw string, width float32, measure func(string) float32) string {
+	return pathPrefix(raw, width-measure("…"), measure) + "…"
 }
 
 // urlSpans styles references, never expands them or reads their secret values.
@@ -2017,7 +2115,8 @@ func (a *app) responseBody(c *ui.Context, t *ui.Theme, d *requestDocument) {
 		if d.response != nil {
 			body = d.response.ResponseBody
 		}
-		if r := d.response; r != nil && d.responseBinary() && !d.responseStructured() && !d.responseAutoPreview() && d.responseView != 2 && d.responseView != 3 && d.responseView != 5 {
+		if r := d.response; r != nil && d.responseBinary() && !d.responseStructured() && !d.responseAutoPreview() &&
+			d.responseFormat() != "Hex" && d.responseFormat() != "Base64" && d.responseFormat() != "Preview" {
 			a.responseHex(c, d, body)
 			return
 		}
@@ -2033,8 +2132,8 @@ func (a *app) responseBody(c *ui.Context, t *ui.Theme, d *requestDocument) {
 		if d.responseEditor != nil {
 			d.responseEditor.SoftWrap = !a.bodyNoWrap[0]
 		}
-		switch d.responseView {
-		case 1:
+		switch d.responseFormat() {
+		case "Raw":
 			if d.responseEditor == nil {
 				buf := editor.NewBuffer(body)
 				d.responseEditor = &editor.State{Buffer: buf, ReadOnly: true, NoScrollPastEnd: true, SoftWrap: true, Label: locales.ResponseBody()}
@@ -2043,11 +2142,11 @@ func (a *app) responseBody(c *ui.Context, t *ui.Theme, d *requestDocument) {
 			a.outlineEditor(c, d.responseEditor, outline, func() {
 				requestCodeEditor(c, d.responseEditor, &responseFocus)
 			})
-		case 2:
+		case "Hex":
 			a.responseHex(c, d, body)
-		case 3:
+		case "Base64":
 			a.responseBase64(c, d, body)
-		case 5:
+		case "Preview":
 			a.responsePreview(c, d, body)
 		default:
 			if d.responseEditor == nil {

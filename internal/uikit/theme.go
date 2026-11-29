@@ -196,7 +196,7 @@ func ScrollbarInset(t *ui.Theme) float32 {
 func OverlayScrollbar(t *ui.Theme) ui.ScrollbarStyle {
 	p := Colors(t)
 	return ui.ScrollbarStyle{
-		TrackWidth: 12, ThumbWidth: 6,
+		TrackWidth: 12, ThumbWidth: 6, Radius: 3,
 		Thumb:  p.MutedForeground.Alpha(0.4),
 		Hover:  p.MutedForeground.Alpha(0.7),
 		Active: p.Foreground.Alpha(0.4),

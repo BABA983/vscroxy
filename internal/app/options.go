@@ -15,7 +15,7 @@ import (
 // walk every value: each must have a message or be a known identifier.
 var (
 	bodyTypes       = []string{"None", "Raw", "URL encoded", "Multipart", "Binary", "GraphQL"}
-	responseFormats = []string{"Auto", "Raw", "Hex", "Base64", "Pretty", "Preview"}
+	responseFormats = []string{"Auto", "Pretty", "Preview", "Raw", "Hex", "Base64"}
 	directions      = []string{"All", "In", "Out", "Events"}
 )
 

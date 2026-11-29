@@ -261,7 +261,7 @@ func TestUndecodedEditorResponseShowsHex(t *testing.T) {
 	}
 	d.sendOutcome = "Response received"
 	d.responseArrived()
-	d.responseView = 4 // Pretty
+	d.responseView = responseFormatIndex("Pretty")
 	tt := ui.NewTester(a.view, 1100, 800)
 	tt.Frame()
 	if !tt.HasText("00000000") {

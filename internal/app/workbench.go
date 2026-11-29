@@ -164,19 +164,32 @@ func (a *app) desktopContent(c *ui.Context) {
 					// room the split would have given it.
 					chrome(0)
 					table()
+				} else if empty && len(a.flows) == 0 {
+					// No capture at all: there is no inspector to show, and a
+					// split keeps its second pane's minimum width beside the
+					// table, which left the empty screen short of the window
+					// with a divider in the blank column. Nothing can join the
+					// list while the field is typed in, so the table takes the
+					// window and the search keeps its place.
+					a.syncDetail()
+					chrome(0)
+					table()
 				} else if w.sideBySide {
 					// The toolbar belongs to the list, so it ends at the list's
 					// edge and the inspector's header starts in the same row
-					// instead of under an empty band. The split stays while
-					// the filter leaves no rows: moving the search field out
-					// of it would drop the reader's focus mid-word.
+					// instead of under an empty band.
 					listWidth := available * w.sidePercent / 100
 					percent := &w.sidePercent
+					split := uikit.SplitPercent
 					if empty {
+						// A filter hides every row: keep the split, so the
+						// search field keeps its identity and its suggestions,
+						// but let it collapse to its divider.
 						a.syncDetail()
 						listWidth = available
 						percent = new(float32)
 						*percent = 100
+						split = uikit.SplitPercentCollapsed
 					}
 					list := func() { chrome(listWidth); table() }
 					detail := func() {
@@ -184,16 +197,8 @@ func (a *app) desktopContent(c *ui.Context) {
 							a.detail(c)
 						}
 					}
-					uikit.SplitPercent(c.Key("right-inspector"), percent, list, detail).SplitReset(64).Grow(1).FillWidth().MinHeight(0)
+					split(c.Key("right-inspector"), percent, list, detail).SplitReset(64).Grow(1).FillWidth().MinHeight(0)
 				} else {
-					if empty {
-						a.syncDetail()
-						// The table's own empty state says why; an inspector
-						// with nothing to show would only repeat it.
-						chrome(0)
-						table()
-						return
-					}
 					chrome(0)
 					percent, reset := &a.tablePercent, float32(44)
 					if a.currentShowsProtobuf() {
@@ -202,7 +207,18 @@ func (a *app) desktopContent(c *ui.Context) {
 						}
 						percent, reset = &a.protobufTablePercent, 34
 					}
-					uikit.SplitVerticalPercent(c.Key("bottom-inspector"), percent, table, func() { a.detail(c) }).SplitReset(reset).Grow(1).FillWidth().MinHeight(0)
+					split := uikit.SplitVerticalPercent
+					if empty {
+						a.syncDetail()
+						percent = new(float32)
+						*percent = 100
+						split = uikit.SplitVerticalPercentCollapsed
+					}
+					split(c.Key("bottom-inspector"), percent, table, func() {
+						if !empty {
+							a.detail(c)
+						}
+					}).SplitReset(reset).Grow(1).FillWidth().MinHeight(0)
 				}
 			})
 		}

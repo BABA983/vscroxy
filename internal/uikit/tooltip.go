@@ -294,11 +294,9 @@ func hoverCardBlock(c *ui.Context, t *ui.Theme, title, meta string, rows []Hover
 					ui.Row(c).FillWidth().Gap(t.Space(SpaceM)).AlignItems(ui.Start).Children(func() {
 						Small(c, row.Key).TextColor(t.TextMuted).SingleLine().
 							Width(Scaled(CardKeyWidth)).Shrink(0)
-						if strings.Contains(row.Value, "://") {
-							Mono(c, breakTip(row.Value)).TextColor(t.Text).Grow(1).MinWidth(0)
-						} else {
-							Small(c, breakTip(row.Value)).TextColor(t.Text).Grow(1).MinWidth(0)
-						}
+						// A URL reads as text here, not as code: the card is a
+						// sentence about the row, and one face holds it.
+						Small(c, breakTip(row.Value)).TextColor(t.Text).Grow(1).MinWidth(0)
 					})
 				}
 			})
@@ -311,7 +309,7 @@ func hoverCardBlock(c *ui.Context, t *ui.Theme, title, meta string, rows []Hover
 // punctuation, so a sentence is not cut at every dash.
 func breakTip(s string) string {
 	if strings.Contains(s, "://") {
-		return breakLong(s)
+		return breakURL(s)
 	}
 	run := 0
 	for _, r := range s {
@@ -328,9 +326,39 @@ func breakTip(s string) string {
 	return s
 }
 
-// breakLong gives a long string places to wrap. A URL gets a zero-width
-// space after the characters that already divide it; only a run with none of
-// them is broken after 32 characters.
+// breakURL gives a URL places to wrap only between its parts: after a slash,
+// a question mark and an ampersand. Its host never breaks inside a label: a
+// hyphen takes a word joiner, which the text engine would otherwise break at,
+// and a dot takes a zero-width space, so a host too long for the card wraps
+// between labels rather than through one. A long path segment without a
+// dividing character stays whole, as a word does.
+func breakURL(s string) string {
+	start := strings.Index(s, "://")
+	if start < 0 {
+		return breakLong(s)
+	}
+	end := len(s)
+	for i := start + 3; i < len(s); i++ {
+		if c := s[i]; c == '/' || c == '?' || c == '#' {
+			end = i
+			break
+		}
+	}
+	var b strings.Builder
+	host := strings.ReplaceAll(s[:end], "-", "-\u2060")
+	b.WriteString(strings.ReplaceAll(host, ".", ".\u200b"))
+	for _, r := range s[end:] {
+		b.WriteRune(r)
+		if r == '/' || r == '?' || r == '&' {
+			b.WriteRune('\u200b')
+		}
+	}
+	return strings.TrimSuffix(b.String(), "\u200b")
+}
+
+// breakLong gives a long run places to wrap. It takes the characters that
+// already divide a value and, for a run that has none of them, breaks after 32
+// characters.
 func breakLong(s string) string {
 	const limit = tipBreakRun
 	var b strings.Builder

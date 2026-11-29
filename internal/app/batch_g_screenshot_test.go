@@ -161,7 +161,7 @@ func TestBatchGScreenshots(t *testing.T) {
 			tt, c = tester(a, 1600, 1000)
 			write("response-bar-200", tt.Image(), scaled(a.editorRespPane.Bounds(c)))
 			setResponse(404, `{"error":"Not found"}`)
-			d.responseView, d.responseEditor = 1, nil
+			d.responseView, d.responseEditor = responseFormatIndex("Raw"), nil
 			for range 10 {
 				tt.Frame()
 			}
