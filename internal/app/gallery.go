@@ -201,6 +201,13 @@ func (g *Gallery) setup(screen string) bool {
 		a.inspect.ready = true
 	case "capture-activity":
 		galleryActivity(a)
+	case "capture-timing":
+		a.flows[0].timing = galleryTrace()
+		a.flows[0].millis, a.flows[0].wait, a.flows[0].download = 1770, 96, 1670
+		a.recount()
+		a.applyFilter()
+		a.inspect.ready = true
+		a.inspect.tab[1] = resViewTiming
 	case "editor-http-empty":
 		a.addDocument(savedRequest{Request: request.Request{Name: "Untitled request", Method: "GET", URL: "https://api.example.com/v1/orders"}}, "")
 	case "editor-http-narrow":
@@ -247,8 +254,16 @@ func (g *Gallery) setup(screen string) bool {
 	case "editor-http-cookies", "editor-http-cookies-revealed":
 		galleryCookies(a)
 		a.requestDocument.cookieReveal = screen == "editor-http-cookies-revealed"
-	case "editor-http-status", "editor-http-status-time", "editor-http-status-size", "editor-http-status-network", "editor-http-status-narrow":
+	case "editor-http-status", "editor-http-status-time", "editor-http-status-size", "editor-http-status-network", "editor-http-status-narrow", "editor-http-timing":
 		galleryLargeResponse(a)
+		if screen == "editor-http-timing" {
+			d := a.requestDocument
+			d.responseTab = resViewTiming
+			d.sentRun = "gallery-timing"
+			a.flows[0].debugRun = "gallery-timing"
+			a.flows[0].timing = galleryTrace()
+			a.flows[0].millis, a.flows[0].wait, a.flows[0].download = 1770, 96, 1670
+		}
 	case "editor-http-headers":
 		galleryLargeResponse(a)
 		a.requestDocument.responseTab = resViewHeaders
@@ -1111,6 +1126,20 @@ func galleryCookies(a *app) {
 	d.sent, d.sentAt, d.sentSet = d.draft(), galleryTime, true
 }
 
+// galleryTrace is the phase trace of the large response: the six phases a
+// status row names, laid end to end, with sub-millisecond values so the time
+// card's and the Timing tab's value format shows its decimals.
+func galleryTrace() *capture.Timing {
+	return &capture.Timing{TotalNS: 1770 * int64(time.Millisecond), Phases: []capture.TimingPhase{
+		{Name: "DNS", DurationNS: 6_110_000},
+		{Name: "TCP", StartNS: 6_110_000, DurationNS: 720_000},
+		{Name: "TLS", StartNS: 6_830_000, DurationNS: 120_300_000},
+		{Name: "Send", StartNS: 127_130_000, DurationNS: 4_000_000},
+		{Name: "Wait", StartNS: 131_130_000, DurationNS: 96_140_000},
+		{Name: "Receive", StartNS: 227_270_000, DurationNS: 1_542_730_000},
+	}}
+}
+
 // galleryLargeResponse is Postman's status row at its fullest: a 1.8 s, 729 KB
 // response over HTTP/1.1 with a phase trace, TLS and a self-signed peer
 // certificate the capture's allow list accepted.
@@ -1132,14 +1161,7 @@ func galleryLargeResponse(a *app) {
 				"__cf_bm=T0aecYXpSJNRhFq0m3nTNbPzQ7vGkLxWc2; Domain=postman-echo.com; Path=/; HttpOnly; Secure",
 			}},
 		ResponseBody: `{"data":"` + strings.Repeat("x", 120) + `"}`,
-		Timing: &capture.Timing{TotalNS: 1770 * int64(time.Millisecond), Phases: []capture.TimingPhase{
-			{Name: "DNS", DurationNS: 6 * int64(time.Millisecond)},
-			{Name: "TCP", DurationNS: int64(time.Millisecond)},
-			{Name: "TLS", DurationNS: 120 * int64(time.Millisecond)},
-			{Name: "Send", DurationNS: 4 * int64(time.Millisecond)},
-			{Name: "Wait", DurationNS: 96 * int64(time.Millisecond)},
-			{Name: "Receive", DurationNS: 1543 * int64(time.Millisecond)},
-		}},
+		Timing:       galleryTrace(),
 		Conn: capture.ConnInfo{
 			Proto: "HTTP/1.1", Proxy: "172.16.201.58:7890", Remote: "162.159.142.41",
 			TLS: "TLSv1.2", Cipher: "ECDHE-RSA-AES128-GCM-SHA256",

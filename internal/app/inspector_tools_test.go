@@ -23,10 +23,10 @@ func TestTimingWaterfallUsesOffsetsAndPreservesEvidence(t *testing.T) {
 	snapshotTiming(a)
 	var tcpColor ui.Color
 	tt := ui.NewTester(func(c *ui.Context) {
-		tcpColor = uikit.Colors(c.Theme()).Warning
+		tcpColor = uikit.Colors(c.Theme()).MethodPost
 		ui.Column(c).Fill().Children(func() { a.timingView(c, a.flows[0]) })
 	}, 800, 1000)
-	r, ok := tt.Find("Timing phase 4: TCP")
+	r, ok := tt.Find("Timing phase 4: TCP handshake")
 	if !ok {
 		t.Fatal("TCP bar missing: ", tt.Texts())
 	}
@@ -66,6 +66,37 @@ func TestTimingWaterfallUsesOffsetsAndPreservesEvidence(t *testing.T) {
 	tt.Frame()
 	if !tt.HasText("Aggregate timing only") || tt.HasText("Timing waterfall") {
 		t.Fatal("aggregate imports were presented as measured phase traces")
+	}
+}
+
+// TestHeadlineTimingLaysTheCardPhasesEndToEnd checks the card's staircase
+// against a trace with a zero phase in the middle: the six phases follow one
+// another from the start of the exchange, and a phase the trace did not
+// measure keeps its place with a zero.
+func TestHeadlineTimingLaysTheCardPhasesEndToEnd(t *testing.T) {
+	th := uikit.Theme(false)
+	f := flow{timing: &capture.Timing{TotalNS: int64(400 * time.Millisecond), Phases: []capture.TimingPhase{
+		{Name: "DNS", DurationNS: int64(11 * time.Millisecond)},
+		{Name: "TCP", StartNS: int64(11 * time.Millisecond), DurationNS: int64(40 * time.Millisecond)},
+		{Name: "Wait", StartNS: int64(51 * time.Millisecond), DurationNS: int64(300 * time.Millisecond)},
+		{Name: "Receive", StartNS: int64(351 * time.Millisecond), DurationNS: int64(49 * time.Millisecond)},
+	}}}
+	timing := headlineTiming(th, f)
+	if len(timing.Phases) != 6 {
+		t.Fatalf("the card has %d phases, want DNS, TCP, TLS, Send, Wait and Download: %+v", len(timing.Phases), timing.Phases)
+	}
+	wantStart := []time.Duration{0, 11 * time.Millisecond, 51 * time.Millisecond, 51 * time.Millisecond, 51 * time.Millisecond, 351 * time.Millisecond}
+	wantDuration := []time.Duration{11 * time.Millisecond, 40 * time.Millisecond, 0, 0, 300 * time.Millisecond, 49 * time.Millisecond}
+	for i, phase := range timing.Phases {
+		if phase.Start != wantStart[i] || phase.Duration != wantDuration[i] {
+			t.Fatalf("phase %d is %v at %v, want %v at %v", i, phase.Duration, phase.Start, wantDuration[i], wantStart[i])
+		}
+		if !phase.Precise {
+			t.Fatalf("phase %d lost the trace's sub-millisecond precision", i)
+		}
+	}
+	if timing.Total != 400*time.Millisecond || !timing.Precise {
+		t.Fatalf("total is %v (precise %v), want 400ms measured precisely", timing.Total, timing.Precise)
 	}
 }
 

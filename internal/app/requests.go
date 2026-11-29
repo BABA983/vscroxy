@@ -2096,8 +2096,12 @@ func (a *app) responseBody(c *ui.Context, t *ui.Theme, d *requestDocument) {
 				uikit.Hint(c, locales.NoResponseYet())
 				return
 			}
-			uikit.Body(c, locales.TotalMsBytes(d.response.Millis, humanBytes(d.response.Bytes)))
 			index := a.sentFlowIndex(d)
+			// A linked capture's timing view carries the total in its own
+			// header; the line above it is only for a send without one.
+			if index < 0 {
+				uikit.Body(c, locales.TotalMsBytes(d.response.Millis, humanBytes(d.response.Bytes)))
+			}
 			if uikit.CompactButton(c, locales.InspectTimingInCapture()).Disabled(index < 0).Clicked() {
 				if index >= 0 {
 					a.inspectCapture(a.flows[index].id)

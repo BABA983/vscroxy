@@ -2,25 +2,59 @@ package uikit
 
 import (
 	"fmt"
+	"strings"
+	"time"
 
 	"github.com/baba983/vscroxy/locales"
 	"github.com/egoist/mygo/ui"
 	"github.com/oneo-me/onevra/source/icons/lucide"
 )
 
-// TimingPhase is one part of a response's time, as the Timing tab colors it.
+// TimingPhase is one part of a response's time, as the time card and the
+// Timing tab place it on their waterfall.
 type TimingPhase struct {
-	Name   string
-	Millis int
-	Color  ui.Color
+	Name string
+	// Detail is what the phase covered, for its tip in the Timing tab.
+	Detail string
+	// Start is where the phase begins after the exchange began, and Duration
+	// how long it took. A card's phases follow one another; a trace's may
+	// overlap.
+	Start, Duration time.Duration
+	// Precise is whether the source measured below a millisecond: its value
+	// then reads 96.14 ms, where a whole-millisecond source reads 96 ms.
+	Precise bool
+	Color   ui.Color
+	// Failed and Incomplete are a trace's marks: a phase that failed, and one
+	// that was still running when the capture ended.
+	Failed, Incomplete bool
 }
 
-// Timing is how a response's time divides into its phases, in order, and
-// what the phases cannot name, as a reused connection; no phases for an
-// exchange that never reached a server.
+// Timing is how a response's time divides into its phases, in order, and what
+// the phases cannot name, as a reused connection; no phases for an exchange
+// that never reached a server. Precise says whether Total was measured below
+// a millisecond.
 type Timing struct {
-	Phases []TimingPhase
-	Note   string
+	Total   time.Duration
+	Precise bool
+	Phases  []TimingPhase
+	Note    string
+}
+
+// FormatTiming prints a phase's or a total's time as the cards and the
+// Timing tab read it: seconds with two decimals from a second, then
+// milliseconds with two decimals when the source has sub-millisecond
+// precision, whole milliseconds otherwise.
+func FormatTiming(d time.Duration, precise bool) string {
+	if d < 0 {
+		d = 0
+	}
+	if d >= time.Second {
+		return fmt.Sprintf("%.2f s", d.Seconds())
+	}
+	if precise {
+		return fmt.Sprintf("%.2f ms", float64(d)/float64(time.Millisecond))
+	}
+	return fmt.Sprintf("%d ms", d/time.Millisecond)
 }
 
 // ResponseMeta is what a response reports in its pane header, at the end of
@@ -46,20 +80,26 @@ func ResponseMeta(c *ui.Context, duration, detail string, timing Timing) ui.Elem
 }
 
 // ResponseTime is the duration item of Postman's status row, with the timing
-// breakdown under it: DNS, connect, TLS, upload, waiting and download, then
-// the total and what the phases leave out.
+// breakdown under it: DNS, the TCP and TLS handshakes, the upload, the wait
+// for the first byte and the download, as a staircase across the exchange.
 func ResponseTime(c *ui.Context, duration string, timing Timing) ui.Element {
-	e := Meta(c, duration).Label(locales.ResponseTimeValue(duration)).FontFeatures("tnum").FixedLineHeight(responseMetaLine).SingleLine().Shrink(0)
+	e := Small(c, duration).Label(locales.ResponseTimeValue(duration)).FontFeatures("tnum").SingleLine().Shrink(0)
 	if len(timing.Phases) == 0 {
 		return Tip(c, e, duration)
 	}
 	e.Description(locales.TimingHoverHelp())
-	return DetailTip(c, e, func(panel ui.Element) {
-		panel.Children(func() {
-			Meta(c, locales.ResponseTime()).FontWeight(WeightMedium).TextColor(c.Theme().Text)
-			timingRows(c, duration, timing)
-		})
+	return DetailTip(c, e, timeCardWidth, func(panel ui.Element) {
+		timeCard(c, panel, totalText(duration, timing), timing)
 	})
+}
+
+// totalText is a timing's total as its header reads it: the measured total
+// when there is one, and the row's own text otherwise.
+func totalText(fallback string, timing Timing) string {
+	if timing.Total > 0 {
+		return FormatTiming(timing.Total, timing.Precise)
+	}
+	return fallback
 }
 
 // SizeFacts are how a response and its request divide into headers and body.
@@ -73,26 +113,30 @@ type SizeFacts struct {
 // ResponseSize is the size item of Postman's status row, with the response's
 // and the request's headers and bodies under it.
 func ResponseSize(c *ui.Context, size string, facts SizeFacts) ui.Element {
-	e := Meta(c, size).Label(locales.ResponseSizeValue(size)).FontFeatures("tnum").FixedLineHeight(responseMetaLine).SingleLine().Shrink(0)
-	return DetailTip(c, e, func(panel ui.Element) {
+	e := Small(c, size).Label(locales.ResponseSizeValue(size)).FontFeatures("tnum").SingleLine().Shrink(0)
+	return DetailTip(c, e, sizeCardWidth, func(panel ui.Element) {
 		panel.Children(func() {
-			sizeRows(c, locales.ResponseSize(), facts.ResponseHeaders, facts.ResponseBody, facts.ResponseUncompressed)
-			ui.Divider(c)
-			sizeRows(c, locales.RequestSize(), facts.RequestHeaders, facts.RequestBody, 0)
+			sizeRows(c, lucide.ArrowDown(), c.Theme().Accent, locales.ResponseSize(),
+				facts.ResponseHeaders, facts.ResponseBody, facts.ResponseUncompressed)
+			cardDivider(c)
+			sizeRows(c, lucide.ArrowUp(), c.Theme().Warning, locales.RequestSize(),
+				facts.RequestHeaders, facts.RequestBody, 0)
 		})
 	})
 }
 
-// sizeRows is one side of the size card: its name and its header, body and
-// uncompressed bytes. A zero uncompressed is not shown, for a request or a
-// body whose encoding was never undone.
-func sizeRows(c *ui.Context, title string, headers, body, uncompressed int) {
-	Meta(c, title).FontWeight(WeightMedium).TextColor(c.Theme().Text)
-	detailRow(c, locales.Headers(), byteSize(headers))
-	detailRow(c, locales.Body(), byteSize(body))
-	if uncompressed > 0 {
-		detailRow(c, locales.Uncompressed(), byteSize(uncompressed))
-	}
+// sizeRows is one side of the size card: its icon, name and total, then its
+// header and body bytes and, when it differs, the body after its content
+// encoding was undone.
+func sizeRows(c *ui.Context, icon *ui.SVG, ink ui.Color, title string, headers, body, uncompressed int) {
+	cardHeader(c, icon, ink, title, ByteSize(headers+body))
+	cardRows(c, func() {
+		detailRow(c, locales.Headers(), ByteSize(headers))
+		detailRow(c, locales.Body(), ByteSize(body))
+		if uncompressed > 0 && uncompressed != body {
+			detailRow(c, locales.Uncompressed(), ByteSize(uncompressed))
+		}
+	})
 }
 
 // NetworkFacts are the protocol, the two ends and the TLS a response ran
@@ -118,142 +162,336 @@ func (f NetworkFacts) HasAny() bool {
 func ResponseNetwork(c *ui.Context, label string, facts NetworkFacts) ui.Element {
 	t, p := c.Theme(), Colors(c.Theme())
 	item := ui.Row(c).Shrink(0).AlignItems(ui.Center).Gap(t.Space(SpaceXS))
+	var labelEl ui.Element
 	item.Children(func() {
 		if facts.Warning != "" {
 			ui.Box(c).Size(DotSize, DotSize).Radius(DotSize / 2).Background(p.Danger).Shrink(0)
 		}
-		Meta(c, label).Label(locales.NetworkValue(label)).FontFeatures("tnum").FixedLineHeight(responseMetaLine).SingleLine().Shrink(0)
+		labelEl = Small(c, label).Label(locales.NetworkValue(label)).FontFeatures("tnum").SingleLine().Shrink(0)
 	})
-	return DetailTip(c, item, func(panel ui.Element) {
+	DetailTip(c, labelEl, networkCardWidth, func(panel ui.Element) {
 		panel.Children(func() {
-			Meta(c, locales.Network()).FontWeight(WeightMedium).TextColor(t.Text)
-			if facts.Version != "" {
-				detailRow(c, locales.HttpVersion(), facts.Version)
-			}
-			if facts.Local != "" {
-				detailRowWrapped(c, locales.LocalAddress(), facts.Local)
-			}
-			if facts.Remote != "" {
-				detailRowWrapped(c, locales.RemoteAddress(), facts.Remote)
-			}
-			if facts.TLSProtocol != "" || facts.Cipher != "" {
-				ui.Divider(c)
-				if facts.TLSProtocol != "" {
-					detailRow(c, locales.TlsProtocol(), facts.TLSProtocol)
+			cardHeader(c, lucide.Globe(), t.TextMuted, locales.Network(), "")
+			cardRows(c, func() {
+				if facts.Version != "" {
+					networkRow(c, locales.HttpVersion(), facts.Version, false)
 				}
-				if facts.Cipher != "" {
-					detailRowWrapped(c, locales.CipherName(), facts.Cipher)
+				if facts.Local != "" {
+					networkRow(c, locales.LocalAddress(), facts.Local, true)
 				}
-			}
-			if facts.CertCN != "" || facts.Issuer != "" || facts.ValidUntil != "" {
-				ui.Divider(c)
-				if facts.CertCN != "" {
-					detailRowWrapped(c, locales.CertificateCN(), facts.CertCN)
+				if facts.Remote != "" {
+					networkRow(c, locales.RemoteAddress(), facts.Remote, true)
 				}
-				if facts.Issuer != "" {
-					detailRowWrapped(c, locales.IssuerCN(), facts.Issuer)
+				if facts.TLSProtocol != "" || facts.Cipher != "" {
+					cardDivider(c)
+					if facts.TLSProtocol != "" {
+						networkRow(c, locales.TlsProtocol(), facts.TLSProtocol, false)
+					}
+					if facts.Cipher != "" {
+						networkRow(c, locales.CipherName(), facts.Cipher, true)
+					}
 				}
-				if facts.ValidUntil != "" {
-					detailRow(c, locales.ValidUntil(), facts.ValidUntil)
+				if facts.CertCN != "" || facts.Issuer != "" || facts.ValidUntil != "" {
+					cardDivider(c)
+					if facts.CertCN != "" {
+						networkRow(c, locales.CertificateCN(), facts.CertCN, false)
+					}
+					if facts.Issuer != "" {
+						networkRow(c, locales.IssuerCN(), facts.Issuer, false)
+					}
+					if facts.ValidUntil != "" {
+						networkRow(c, locales.ValidUntil(), facts.ValidUntil, false)
+					}
 				}
-			}
-			if facts.Warning != "" {
-				ui.Divider(c)
-				ui.Row(c).FillWidth().Gap(t.Space(SpaceS)).AlignItems(ui.Start).Radius(RadiusControl).
-					Background(p.Warning.Alpha(0.12)).Padding(t.Space(SpaceS), t.Space(SpaceM)).Children(func() {
-					ui.Icon(c, lucide.TriangleAlert()).Size(IconInline, IconInline).TextColor(t.Warning).Shrink(0)
-					Small(c, facts.Warning).TextColor(t.Warning).Grow(1).MinWidth(0)
-				})
-			}
+				if facts.Warning != "" {
+					cardDivider(c)
+					ui.Row(c).FillWidth().Gap(t.Space(SpaceS)).AlignItems(ui.Start).Radius(RadiusControl).
+						Background(p.Warning.Alpha(0.12)).Padding(t.Space(SpaceS), t.Space(SpaceM)).Children(func() {
+						ui.Icon(c, lucide.TriangleAlert()).Size(IconInline, IconInline).TextColor(t.Warning).Shrink(0)
+						Small(c, facts.Warning).TextColor(t.Warning).Grow(1).MinWidth(0)
+					})
+				}
+			})
 		})
 	})
+	return item
 }
 
-// detailRow is one key and value of a status card: the key quiet at a fixed
-// column, the value in tabular type, both on one baseline.
+// cardHeader is the first row of a response card: the section's icon and name,
+// then its total at the far edge.
+func cardHeader(c *ui.Context, icon *ui.SVG, ink ui.Color, title, total string) {
+	t := c.Theme()
+	ui.Row(c).FillWidth().Height(cardHeaderHeight).AlignItems(ui.Center).Gap(t.Space(SpaceM)).Children(func() {
+		ui.Icon(c, icon).Size(IconInline, IconInline).TextColor(ink).Shrink(0)
+		Body(c, title).FontWeight(WeightMedium).TextColor(t.Text).SingleLine().Grow(1).MinWidth(0)
+		if total != "" {
+			Body(c, total).FontWeight(WeightMedium).TextColor(t.Text).FontFeatures("tnum").SingleLine().Shrink(0)
+		}
+	})
+}
+
+// cardRows sets a section's rows down 6 points from its header.
+func cardRows(c *ui.Context, build func()) {
+	ui.Column(c).FillWidth().Padding(c.Theme().Space(SpaceS), 0, 0, 0).Children(build)
+}
+
+// cardDivider parts two sections of a card, 8 points above and below.
+func cardDivider(c *ui.Context) {
+	ui.Column(c).FillWidth().Padding(c.Theme().Space(SpaceM), 0).Children(func() {
+		ui.Divider(c)
+	})
+}
+
+// detailRow is one key and value of a response card: the key quiet and the
+// value in tabular type at the far edge, both indented under the title.
 func detailRow(c *ui.Context, key, value string) {
 	t := c.Theme()
-	ui.Row(c).FillWidth().Gap(t.Space(SpaceM)).AlignItems(ui.Center).Children(func() {
-		Meta(c, key).Width(detailKeyWidth).Shrink(0)
-		DataMeta(c, value).TextColor(t.Text).Grow(1).MinWidth(0).SingleLine()
+	ui.Row(c).FillWidth().Height(detailRowHeight).Padding(0, 0, 0, detailIndent).AlignItems(ui.Center).Children(func() {
+		Small(c, key).TextColor(t.TextMuted).SingleLine().Shrink(0)
+		ui.Spacer(c)
+		Small(c, value).TextColor(t.Text).FontFeatures("tnum").SingleLine().Shrink(1).MinWidth(0)
 	})
 }
 
-// detailKeyWidth is the room a card's label needs: Certificate CN and Issuer
-// CN are the longest, and a label that wraps mid-word reads as broken text.
-const detailKeyWidth = 88
-
-// detailRowWrapped is detailRow for a value that may be longer than the card,
-// as a cipher name or an address: it wraps at the card's edge rather than
-// losing its end to an ellipsis.
-func detailRowWrapped(c *ui.Context, key, value string) {
+// networkRow is a network card's row: its key at a fixed column, and a value
+// left-aligned beside it. Only a cipher and an address wrap; an address or a
+// cipher longer than one line grows the row rather than losing its end.
+func networkRow(c *ui.Context, key, value string, wrap bool) {
 	t := c.Theme()
-	ui.Row(c).FillWidth().Gap(t.Space(SpaceM)).AlignItems(ui.Start).Children(func() {
-		Meta(c, key).Width(detailKeyWidth).Shrink(0).Padding(0, 0, HairlineWidth, 0)
-		Mono(c, breakTip(value)).TextColor(t.Text).Grow(1).MinWidth(0)
+	row := ui.Row(c).FillWidth().MinHeight(detailRowHeight).Padding(0, 0, 0, detailIndent).AlignItems(ui.Center)
+	row.Children(func() {
+		Small(c, key).TextColor(t.TextMuted).Width(detailKeyWidth).Shrink(0).SingleLine()
+		text := value
+		if wrap {
+			text = breakTip(value)
+		}
+		v := Small(c, text).TextColor(t.Text).FontFeatures("tnum").Grow(1).MinWidth(0)
+		if !wrap {
+			v.SingleLine()
+		}
 	})
 }
 
-// byteSize prints a response or request size, including a zero body, which a
+// ByteSize prints a response or request size, including a zero body, which a
 // card says as 0 B where a table cell would leave it out.
-func byteSize(n int) string {
+func ByteSize(n int) string {
 	switch {
 	case n <= 0:
 		return "0 B"
 	case n < 1024:
 		return fmt.Sprintf("%d B", n)
 	case n < 1024*1024:
-		return fmt.Sprintf("%.1f KB", float64(n)/1024)
+		return fmt.Sprintf("%.2f KB", float64(n)/1024)
 	default:
-		return fmt.Sprintf("%.1f MB", float64(n)/(1024*1024))
+		return fmt.Sprintf("%.2f MB", float64(n)/(1024*1024))
 	}
 }
 
-// timingCard lists the phases of a response's time: a bar of their shares,
-// then each with its milliseconds, the total and what the phases leave out.
+// timeCard is the inside of the time card: its header, the waterfall of the
+// phases, and what the phases leave out.
+func timeCard(c *ui.Context, panel ui.Element, total string, timing Timing) {
+	panel.Children(func() {
+		cardHeader(c, lucide.Clock(), c.Theme().TextMuted, locales.ResponseTime(), total)
+		cardRows(c, func() { TimingWaterfall(c, timing, waterfallLabel, waterfallValue) })
+		if timing.Note != "" {
+			cardDivider(c)
+			Meta(c, timing.Note).MaxLines(2)
+		}
+	})
+}
+
+// timingCard is the time card for a caller that owns its tooltip, as the
+// response meta's duration does.
 func timingCard(c *ui.Context, card ui.Element, total string, timing Timing) {
-	PopoverPanel(c, card).Width(WidthWide).Padding(PopoverPadding).Gap(c.Theme().Space(SpaceS)).Children(func() {
-		timingRows(c, total, timing)
+	card = PopoverPanel(c, card)
+	width, _ := c.Size()
+	if width > 0 {
+		card.Width(max(1, min(timeCardWidth, width-2*WindowMargin)))
+	} else {
+		card.Width(timeCardWidth)
+	}
+	card.Padding(c.Theme().Space(SpaceL))
+	timeCard(c, card, totalText(total, timing), timing)
+}
+
+// TimingWaterfall draws a timing's phases as Postman's waterfall: one row per
+// phase, its name at a fixed column, its bar at its place in the exchange, and
+// its value at the far edge. The card and the Timing tab share it with the
+// widths each has room for; the track's two edge guides run through every row.
+func TimingWaterfall(c *ui.Context, timing Timing, labelWidth, valueWidth float32) ui.Element {
+	t := c.Theme()
+	total := timing.Total
+	if total <= 0 {
+		for _, phase := range timing.Phases {
+			total += phase.Duration
+		}
+	}
+	return ui.Column(c).FillWidth().Children(func() {
+		for i, phase := range timing.Phases {
+			c.Key(i)
+			ui.Row(c).FillWidth().Height(waterfallRowHeight).Gap(t.Space(SpaceM)).AlignItems(ui.Center).Children(func() {
+				label := phase.Name
+				labelInk := t.TextMuted
+				if phase.Failed {
+					labelInk = t.Danger
+				}
+				Small(c, label).TextColor(labelInk).Width(labelWidth).Shrink(0).SingleLine()
+				rowLabel := locales.TimingPhaseLabel(i+1, phase.Name)
+				if phase.Failed {
+					rowLabel += " · " + locales.Failed()
+				}
+				if phase.Incomplete {
+					rowLabel += " · " + locales.Open()
+				}
+				track := ui.Box(c).Grow(1).Height(waterfallRowHeight).Label(rowLabel)
+				track.Draw(func(p *ui.Painter, r ui.Rect) {
+					p.Line(r.X+HairlineWidth/2, r.Y, r.X+HairlineWidth/2, r.Y+r.H, HairlineWidth, t.Border)
+					p.Line(r.X+r.W-HairlineWidth/2, r.Y, r.X+r.W-HairlineWidth/2, r.Y+r.H, HairlineWidth, t.Border)
+					x, width := timingBar(phase, total, r.W)
+					bar := ui.Rect{X: r.X + x, Y: r.Y + (r.H-waterfallBarHeight)/2, W: width, H: waterfallBarHeight}
+					p.Fill(bar, phase.Color, waterfallBarRadius)
+					if phase.Incomplete {
+						p.Line(bar.X+bar.W-1, bar.Y, bar.X+bar.W-1, bar.Y+bar.H, 2, t.Text)
+					}
+				})
+				if detail := phaseTip(phase); detail != "" {
+					track = Tip(c, track, detail)
+				}
+				Small(c, FormatTiming(phase.Duration, phase.Precise)).TextColor(t.Text).FontFeatures("tnum").
+					Width(valueWidth).TextAlign(ui.End).Shrink(0).SingleLine()
+			})
+		}
 	})
 }
 
-// timingRows is the inside of a timing card: a bar of the phases' shares, one
-// row each with its milliseconds, the total, and what the phases leave out.
-func timingRows(c *ui.Context, total string, timing Timing) {
-	t, pal := c.Theme(), Colors(c.Theme())
-	sum := 0
-	for _, p := range timing.Phases {
-		sum += max(p.Millis, 0)
+// timingBar places a phase's bar in a track: the phase starts and lasts in
+// proportion to the total, and a phase too short to see keeps a 2-point tick.
+func timingBar(phase TimingPhase, total time.Duration, track float32) (x, width float32) {
+	if track <= 0 {
+		return 0, 0
 	}
-	ui.Row(c).FillWidth().Height(timingBarHeight).Radius(timingBarHeight / 2).Background(pal.Muted).Children(func() {
-		for _, p := range timing.Phases {
-			if p.Millis > 0 {
-				ui.Box(c).Grow(float32(p.Millis)).FillHeight().Background(p.Color)
-			}
-		}
-		if sum == 0 {
-			ui.Spacer(c)
-		}
+	if total <= 0 {
+		total = 1
+	}
+	x = track * float32(float64(phase.Start)/float64(total))
+	width = track * float32(float64(phase.Duration)/float64(total))
+	if width < 2 {
+		width = 2
+	}
+	if width > track {
+		width = track
+	}
+	if x < 0 {
+		x = 0
+	}
+	if x > track-width {
+		x = track - width
+	}
+	return x, width
+}
+
+// phaseTip is what a phase's hover says in the Timing tab: what it covered,
+// and whether it failed or was still open when the capture ended.
+func phaseTip(phase TimingPhase) string {
+	parts := make([]string, 0, 2)
+	if phase.Detail != "" {
+		parts = append(parts, phase.Detail)
+	}
+	if phase.Failed {
+		parts = append(parts, locales.Failed())
+	}
+	if phase.Incomplete {
+		parts = append(parts, locales.Open())
+	}
+	return strings.Join(parts, " · ")
+}
+
+// StatusClass is the class an HTTP status falls in, which chooses the icon and
+// ink a response's status reads with.
+type StatusClass uint8
+
+const (
+	StatusOther StatusClass = iota
+	StatusSuccess
+	StatusRedirect
+	StatusClientError
+	StatusServerError
+)
+
+// ClassifyStatus reads a status's class: 2xx success, 3xx redirect, 4xx the
+// client's error and 5xx the server's.
+func ClassifyStatus(status int) StatusClass {
+	switch {
+	case status >= 200 && status < 300:
+		return StatusSuccess
+	case status >= 300 && status < 400:
+		return StatusRedirect
+	case status >= 400 && status < 500:
+		return StatusClientError
+	case status >= 500 && status < 600:
+		return StatusServerError
+	default:
+		return StatusOther
+	}
+}
+
+// Icon is the class's mark: a check, information, a warning triangle or a
+// cross.
+func (class StatusClass) Icon() *ui.SVG {
+	switch class {
+	case StatusSuccess:
+		return lucide.CircleCheck()
+	case StatusRedirect:
+		return lucide.Info()
+	case StatusClientError:
+		return lucide.TriangleAlert()
+	case StatusServerError:
+		return lucide.CircleX()
+	default:
+		return lucide.Info()
+	}
+}
+
+// Ink is the class's color: success, accent, warning or danger, and the quiet
+// ink for a status that is not one of the classes.
+func (class StatusClass) Ink(t *ui.Theme) ui.Color {
+	switch class {
+	case StatusSuccess:
+		return t.Success
+	case StatusRedirect:
+		return t.Accent
+	case StatusClientError:
+		return t.Warning
+	case StatusServerError:
+		return t.Danger
+	default:
+		return t.TextMuted
+	}
+}
+
+// ResponseStatus is the status item of Postman's status row: the status in its
+// class's color on a tint of it, with the code's meaning in a card under it.
+func ResponseStatus(c *ui.Context, status int, title, meaning string) ui.Element {
+	t := c.Theme()
+	class := ClassifyStatus(status)
+	ink := class.Ink(t)
+	var label ui.Element
+	pill := ui.Row(c).Shrink(1).MinWidth(0).AlignItems(ui.Center).Radius(RadiusInner).
+		Background(ink.Alpha(0.12)).Padding(statusPillPadY, statusPillPadX).Children(func() {
+		label = Small(c, title).FontWeight(WeightMedium).TextColor(ink).SingleLine().Shrink(1).MinWidth(0)
 	})
-	row := func(dot ui.Color, name, value string, strong bool) {
-		ui.Row(c).FillWidth().Gap(t.Space(SpaceM)).AlignItems(ui.Center).Children(func() {
-			ui.Box(c).Size(DotSize, DotSize).Radius(DotSize / 2).Background(dot)
-			label := ui.Text(c, name).FontSize(Scaled(TextMeta)).TextColor(t.Text).Grow(1)
-			v := ui.Text(c, value).Font(FontMono).FontSize(Scaled(TextMeta)).FontFeatures("tnum").TextColor(t.Text)
-			if strong {
-				label.FontWeight(WeightMedium)
-				v.FontWeight(WeightMedium)
-			}
+	if meaning == "" {
+		return pill
+	}
+	label.Description(meaning)
+	DetailTip(c, label, statusCardWidth, func(panel ui.Element) {
+		panel.Children(func() {
+			cardHeader(c, class.Icon(), ink, title, "")
+			Small(c, meaning).TextColor(t.TextMuted).FixedLineHeight(statusMeaningLine).
+				Padding(t.Space(SpaceXS), 0, 0, detailIndent)
 		})
-	}
-	for _, p := range timing.Phases {
-		row(p.Color, p.Name, fmt.Sprintf("%d ms", p.Millis), false)
-	}
-	ui.Divider(c)
-	row(ui.Color{}, "Total", total, true)
-	if timing.Note != "" {
-		Meta(c, timing.Note)
-	}
+	})
+	return pill
 }
 
 // Sparkline draws counts oldest first as a smooth line over a soft shade

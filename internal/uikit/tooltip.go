@@ -103,14 +103,20 @@ func TipSurface(c *ui.Context, tip ui.Element) {
 }
 
 // DetailTip gives e the rich hover card behind a response's status, time,
-// size and network facts. body styles the popover panel and adds its children,
-// once: the panel is already a 320-point popover face with its padding and
-// gap. It shows below e, as a tip does, after the same short rest.
-func DetailTip(c *ui.Context, e ui.Element, body func(panel ui.Element)) ui.Element {
+// size and network facts. width is the card's own width, clamped to the
+// window; body styles the popover panel and adds its children, once: the panel
+// is already a popover face with 12 points of padding on every side and no
+// gap, so each card sets the rhythm of its own sections. It shows below e, as
+// a tip does, after the same short rest.
+func DetailTip(c *ui.Context, e ui.Element, width float32, body func(panel ui.Element)) ui.Element {
 	t := c.Theme()
+	window, _ := c.Size()
+	if window > 0 {
+		width = max(1, min(width, window-2*WindowMargin))
+	}
 	ui.TooltipBase(c, e, func(tip ui.Element) {
 		tip.AttachTo(e, ui.AnchorBottomStart, ui.AnchorTopStart).Margin(t.Space(SpaceS), 0, 0, 0)
-		PopoverPanel(c, tip).Width(CardTipWidth).Padding(PopoverPadding).Gap(t.Space(SpaceS))
+		PopoverPanel(c, tip).Width(width).Padding(t.Space(SpaceL)).Gap(0)
 		body(tip)
 	})
 	return e

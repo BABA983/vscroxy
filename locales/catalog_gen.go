@@ -8340,14 +8340,14 @@ func (msgs Messages) TimingProxyObserved() string {
 	return Catalog.Format(msgs.locale, "timingProxyObserved", nil)
 }
 
-// TimingTCPConnect says "TCP connect"
+// TimingTCPHandshake says "TCP handshake"
 // in the language the app shows.
-func TimingTCPConnect() string { return In(i18n.Locale()).TimingTCPConnect() }
+func TimingTCPHandshake() string { return In(i18n.Locale()).TimingTCPHandshake() }
 
-// TimingTCPConnect says "TCP connect"
+// TimingTCPHandshake says "TCP handshake"
 // in the language of msgs.
-func (msgs Messages) TimingTCPConnect() string {
-	return Catalog.Format(msgs.locale, "timingTCPConnect", nil)
+func (msgs Messages) TimingTCPHandshake() string {
+	return Catalog.Format(msgs.locale, "timingTCPHandshake", nil)
 }
 
 // TimingTLSHandshake says "TLS handshake"
@@ -8380,14 +8380,14 @@ func (msgs Messages) TimingPhasesMayOverlap() string {
 	return Catalog.Format(msgs.locale, "timingPhasesMayOverlap", nil)
 }
 
-// TimingWaiting says "Waiting"
+// TimingWaitingTTFB says "Waiting (TTFB)"
 // in the language the app shows.
-func TimingWaiting() string { return In(i18n.Locale()).TimingWaiting() }
+func TimingWaitingTTFB() string { return In(i18n.Locale()).TimingWaitingTTFB() }
 
-// TimingWaiting says "Waiting"
+// TimingWaitingTTFB says "Waiting (TTFB)"
 // in the language of msgs.
-func (msgs Messages) TimingWaiting() string {
-	return Catalog.Format(msgs.locale, "timingWaiting", nil)
+func (msgs Messages) TimingWaitingTTFB() string {
+	return Catalog.Format(msgs.locale, "timingWaitingTTFB", nil)
 }
 
 // TitleDraft says "{title} · Draft"

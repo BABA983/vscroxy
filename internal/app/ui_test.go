@@ -2115,11 +2115,15 @@ func TestResponseDurationHoverSplitsItIntoPhases(t *testing.T) {
 	tt.Move(r.X+r.W/2, r.Y+r.H/2)
 	tt.Advance(time.Second)
 	// The lookup is part of the wait: listed apart, the phases add up to
-	// the server's time rather than counting it twice.
-	for _, want := range []string{"DNS lookup", "25 ms", "Waiting", "215 ms", "Download", "60 ms", "Total", "connect and TLS are inside the wait"} {
+	// the server's time rather than counting it twice. The total is in the
+	// card's header, not a row of its own.
+	for _, want := range []string{"300 ms", "DNS lookup", "25 ms", "Waiting (TTFB)", "215 ms", "Download", "60 ms", "connect and TLS are inside the wait"} {
 		if !tt.HasText(want) {
 			t.Fatalf("hover card lacks %q: %q", want, tt.Texts())
 		}
+	}
+	if tt.HasText("Total") {
+		t.Fatal("the card kept a separate total row")
 	}
 	if tt.HasText("The DNS lookup is the first part of the wait.") {
 		t.Fatal("the card repeated the lookup in its note")
@@ -2143,7 +2147,7 @@ func TestResponseHeaderShowsTheExchangeWithoutInventingAStatus(t *testing.T) {
 			a.flows[0].millis, a.flows[0].bytes = 1242, 1843
 			tt := ui.NewTester(a.view, 960, 800)
 			if tc.title != "" {
-				if _, ok := tt.Find("Response result"); !ok || !tt.HasText("1.24 s") || !tt.HasText("1.8 KB") {
+				if _, ok := tt.Find("Response result"); !ok || !tt.HasText("1.24 s") || !tt.HasText("1.80 KB") {
 					t.Fatalf("missing response header: %q", tt.Texts())
 				}
 				if !tt.HasText(tc.title) {
@@ -2511,7 +2515,7 @@ func TestNarrowResponsePaneKeepsItsTabsAndNumbers(t *testing.T) {
 		t.Fatal(err)
 	}
 	tt.Frame()
-	if !tt.HasText("1.8 KB") {
+	if !tt.HasText("1.80 KB") {
 		t.Fatalf("the pane's menu does not report the hidden size: %q", tt.Texts())
 	}
 }
@@ -2551,7 +2555,7 @@ func TestEditorResponsePaneKeepsItsTabsBesideTheRequest(t *testing.T) {
 		t.Fatal(err)
 	}
 	tt.Frame()
-	if !tt.HasText("1.24 s") || !tt.HasText(" · 1.8 KB") {
+	if !tt.HasText("1.24 s") || !tt.HasText("1.80 KB") {
 		t.Fatalf("the response lost its duration and size: %q", tt.Texts())
 	}
 	if !tt.HasText("Response body format") {
