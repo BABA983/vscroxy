@@ -632,20 +632,28 @@ func (a *app) captureSplitView(c *ui.Context, available float32) {
 			case a.inspectorDetached:
 				chrome(0)
 				table()
+			case empty && len(a.flows) == 0:
+				// A group with no capture at all shows no inspector either;
+				// a split would keep its second pane's minimum width beside
+				// it.
+				a.syncDetail()
+				chrome(0)
+				table()
 			case side:
 				// The toolbar belongs to the list: the group's inspector
-				// header starts in the same row instead of under a band. The
-				// split stays while the filter has no rows, so the search
-				// field keeps its focus.
+				// header starts in the same row instead of under a band.
 				percent := &view.sidePercent
-				if empty {
-					a.syncDetail()
-					listWidth = groupWidth
-					percent = new(float32)
-					*percent = 100
-				}
+				split := uikit.SplitPercent
 				if view.sidePercent == 0 {
 					view.sidePercent = 58
+				}
+				if empty {
+					// The group's filter hides every row: keep the split for
+					// the search field's identity and let it collapse.
+					a.syncDetail()
+					percent = new(float32)
+					*percent = 100
+					split = uikit.SplitPercentCollapsed
 				}
 				list := func() { chrome(listWidth); table() }
 				detail := func() {
@@ -653,7 +661,7 @@ func (a *app) captureSplitView(c *ui.Context, available float32) {
 						a.detail(c)
 					}
 				}
-				uikit.SplitPercent(c.Key("capture-group-side"+key), percent, list, detail).
+				split(c.Key("capture-group-side"+key), percent, list, detail).
 					SplitReset(58).Grow(1).FillWidth().MinHeight(0)
 			case !wide:
 				// In a narrow window the group keeps the table readable and
@@ -663,10 +671,6 @@ func (a *app) captureSplitView(c *ui.Context, available float32) {
 					table()
 					a.compactCaptureDetail(c)
 				})
-			case empty:
-				a.syncDetail()
-				chrome(0)
-				table()
 			default:
 				chrome(0)
 				if view.tablePercent == 0 {
@@ -679,8 +683,18 @@ func (a *app) captureSplitView(c *ui.Context, available float32) {
 					}
 					percent, reset = &view.protoPercent, 34
 				}
-				uikit.SplitVerticalPercent(c.Key("capture-group-stack"+key), percent, table, func() { a.detail(c) }).
-					SplitReset(reset).Grow(1).FillWidth().MinHeight(0)
+				split := uikit.SplitVerticalPercent
+				if empty {
+					a.syncDetail()
+					percent = new(float32)
+					*percent = 100
+					split = uikit.SplitVerticalPercentCollapsed
+				}
+				split(c.Key("capture-group-stack"+key), percent, table, func() {
+					if !empty {
+						a.detail(c)
+					}
+				}).SplitReset(reset).Grow(1).FillWidth().MinHeight(0)
 			}
 		})
 	}
