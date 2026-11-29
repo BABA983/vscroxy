@@ -158,8 +158,8 @@ func TestFloatingScaleTokens(t *testing.T) {
 	if TextMedium != 15 || LineMedium != 20.0/15.0 || LineMeta != 13.6/11.0 || LineProse != LineBody {
 		t.Fatal("typography scale differs from the text and prose scale")
 	}
-	if CardTipWidth != 320 || CardTipPaddingX != 10 || CardTipPaddingY != 10 || CardTipPaddingBottom != 8 || cardTipDelay != 650*time.Millisecond {
-		t.Fatalf("card metrics = %d/%d/%d/%d/%v", CardTipWidth, CardTipPaddingX, CardTipPaddingY, CardTipPaddingBottom, cardTipDelay)
+	if CardTipWidth != 320 || CardTipPaddingX != 12 || CardTipPaddingY != 12 || CardTipPaddingBottom != 12 || CardKeyWidth != 72 || cardTipDelay != 650*time.Millisecond {
+		t.Fatalf("card metrics = %d/%d/%d/%d/%d/%v", CardTipWidth, CardTipPaddingX, CardTipPaddingY, CardTipPaddingBottom, CardKeyWidth, cardTipDelay)
 	}
 }
 

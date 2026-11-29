@@ -14,6 +14,7 @@ import (
 	"github.com/baba983/vscroxy/locales"
 	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/editor"
+	"github.com/oneo-me/onevra/source/icons/lucide"
 )
 
 type quickDecoder struct {
@@ -210,33 +211,59 @@ func (a *app) cookieView(c *ui.Context, headers http.Header, response bool, reve
 		}
 	}
 	ui.Column(c).Fill().Children(func() {
-		// The count and the actions share one row, at the start and the end,
-		// as Postman puts them above its cookie table. A request's Cookie
-		// header has no attributes, so its count stays short enough for the
-		// narrow request pane.
+		// One row, never wrapped, as Postman puts its cookie table's actions
+		// above it: the count takes the room it needs and the actions keep
+		// their own. Under 360 points the save action moves into ⋯ so the
+		// row still reads on one line in a narrow request pane.
 		count := locales.CookiesCaptured(len(cookies))
 		if !response {
 			count = locales.CookieCount(len(cookies))
 		}
-		ui.Row(c).FillWidth().Wrap().Padding(t.Space(uikit.SpaceM), t.Space(uikit.SpaceL)).Gap(t.Space(uikit.SpaceM)).AlignItems(ui.Center).Children(func() {
-			uikit.Meta(c, count).Grow(1).MinWidth(0).SingleLine()
-			if uikit.LinkButton(c, locales.ManageCookies()).Clicked() {
+		ui.Row(c).Height(uikit.HeightControl).FillWidth().Padding(0, t.Space(uikit.SpaceL)).Gap(t.Space(uikit.SpaceM)).AlignItems(ui.Center).Bind(&a.cookieBar).Children(func() {
+			uikit.Small(c, count).TextColor(t.TextMuted).Grow(1).MinWidth(0).SingleLine()
+
+			// Bare: a link has no chip face; the row's 8-point gap is its only chrome.
+			manage := ui.ButtonBase(c).Label(locales.ManageCookies())
+			manage.Height(uikit.HeightControlSmall).Padding(0).AlignItems(ui.Center).Shrink(0)
+			manage.Children(func() {
+				uikit.Small(c, locales.ManageCookies()).TextColor(t.Accent).SingleLine()
+			})
+			if manage.Clicked() {
 				a.openCookies()
 			}
-			if save != nil && len(cookies) > 0 {
-				if uikit.SecondaryButton(c, locales.SaveCookiesToJar()).Clicked() {
-					save()
-				}
-			}
-			label := locales.RevealCookieValues()
+			label, icon := locales.RevealCookieValues(), lucide.Eye()
 			if *reveal {
-				label = locales.HideCookieValues()
+				label, icon = locales.HideCookieValues(), lucide.EyeOff()
 			}
 			ui.Row(c).Shrink(0).Disabled(len(cookies) == 0).Children(func() {
-				if uikit.SecondaryButton(c, label).Clicked() {
+				revealButton := uikit.ToolbarButton(c, label, label, false).Size(24, 24).Padding(0).
+					Radius(uikit.RadiusInner).Justify(ui.Center).AlignItems(ui.Center)
+				revealButton.Children(func() {
+					ui.Icon(c, icon).Size(uikit.IconInline, uikit.IconInline)
+				})
+				if revealButton.Clicked() {
 					*reveal = !*reveal
 				}
 			})
+			saveToJar := func() {
+				if save == nil || len(cookies) == 0 {
+					return
+				}
+				if uikit.SecondaryButton(c, locales.SaveCookiesToJar()).Height(uikit.HeightControlSmall).Clicked() {
+					save()
+				}
+			}
+			switch {
+			case save == nil || len(cookies) == 0:
+			case width < 360:
+				uikit.MoreButton(c, locales.MoreCookieActions(), locales.MoreCookieActions(), func(m *ui.Menu) {
+					if m.Item(locales.SaveCookiesToJar()).Chosen() {
+						save()
+					}
+				})
+			default:
+				saveToJar()
+			}
 		})
 		if invalid > 0 {
 			uikit.Caption(c, locales.InvalidCookies(invalid)).TextColor(t.Warning).Padding(0, t.Space(uikit.SpaceL))

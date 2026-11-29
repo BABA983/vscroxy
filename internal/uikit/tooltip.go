@@ -84,8 +84,8 @@ func tipFace(c *ui.Context, tip ui.Element) {
 	ShadowPopover.Apply(tip, t.Dark)
 }
 
-// cardFace is the rich hover card: a 320-point, 6-point-corner panel
-// with the same shadow as the small tip and 10/10/8 inset.
+// cardFace is the rich hover card: a 320-point panel with the same shadow as
+// the small tip and 12 points of inset on all four sides.
 func cardFace(c *ui.Context, tip ui.Element) {
 	t, p := c.Theme(), Colors(c.Theme())
 	tip.Background(p.Background).TextColor(t.Text).Radius(RadiusControl).
@@ -118,20 +118,34 @@ func DetailTip(c *ui.Context, e ui.Element, body func(panel ui.Element)) ui.Elem
 
 // HoverCard is the rich tip of a row: a title, one line of facts under it,
 // and named values. It is for what a row cannot show in its width, as the
-// full URL, method and status of a captured request.
+// full URL, method and status of a captured request. A card that answers for
+// several things, as a capture that several saved requests match, gives one
+// Block per thing instead.
 type HoverCard struct {
 	Title string
 	Meta  string
 	Rows  []HoverCardRow
+	// Blocks are groups drawn under the title block, each a hairline apart.
+	// A block has a title of its own, its meta and its rows.
+	Blocks []HoverCardBlock
 	// description is what assistive technology reads, built when the card
 	// is made (NewHoverCard). A card made as a literal builds it per use.
 	description string
 }
 
-// HoverCardRow is one named value of a HoverCard.
+// HoverCardRow is one named value of a HoverCard. Its key is a label, never
+// a request's name: a key is one line in a fixed column.
 type HoverCardRow struct {
 	Key   string
 	Value string
+}
+
+// HoverCardBlock is one named group of a HoverCard: a title, its facts under
+// it and named values, as one match of a capture among several.
+type HoverCardBlock struct {
+	Title string
+	Meta  string
+	Rows  []HoverCardRow
 }
 
 // NewHoverCard builds a card and the description assistive technology reads
@@ -147,16 +161,22 @@ func NewHoverCard(title, meta string, rows []HoverCardRow) HoverCard {
 // describe reads the card as one sentence for assistive technology.
 func (card HoverCard) describe() string {
 	parts := make([]string, 0, 2+len(card.Rows))
-	if card.Title != "" {
-		parts = append(parts, card.Title)
-	}
-	if card.Meta != "" {
-		parts = append(parts, card.Meta)
-	}
-	for _, row := range card.Rows {
-		if row.Key != "" || row.Value != "" {
-			parts = append(parts, strings.TrimSpace(row.Key+": "+row.Value))
+	add := func(title, meta string, rows []HoverCardRow) {
+		if title != "" {
+			parts = append(parts, title)
 		}
+		if meta != "" {
+			parts = append(parts, meta)
+		}
+		for _, row := range rows {
+			if row.Key != "" || row.Value != "" {
+				parts = append(parts, strings.TrimSpace(row.Key+": "+row.Value))
+			}
+		}
+	}
+	add(card.Title, card.Meta, card.Rows)
+	for _, block := range card.Blocks {
+		add(block.Title, block.Meta, block.Rows)
 	}
 	return strings.Join(parts, ". ")
 }
@@ -204,7 +224,7 @@ const cardTipDelay = 650 * time.Millisecond
 // the card inside TooltipBase. shared, when set, is the frame's theme already
 // carrying the rich-tip delay, so that a table's cells do not copy it each.
 func cardTip(c *ui.Context, e ui.Element, card HoverCard, place func(tip ui.Element), shared *ui.Theme) ui.Element {
-	if card.Title == "" && card.Meta == "" && len(card.Rows) == 0 {
+	if card.Title == "" && card.Meta == "" && len(card.Rows) == 0 && len(card.Blocks) == 0 {
 		return e
 	}
 	t := c.Theme()
@@ -221,34 +241,15 @@ func cardTip(c *ui.Context, e ui.Element, card HoverCard, place func(tip ui.Elem
 			place(tip)
 		}
 		tip.Children(func() {
-			ui.Column(c).Children(func() {
-				head := ui.Column(c).Gap(t.Space(SpaceHair)).Padding(0, 0, Scaled(6), 0)
-				head.Children(func() {
-					if card.Title != "" {
-						ui.Text(c, breakTip(card.Title)).FontSize(Scaled(TextBody)).FontWeight(WeightMedium).
-							LineHeight(LineBody).TextColor(t.Text)
+			ui.Column(c).Gap(t.Space(SpaceM)).Children(func() {
+				if card.Title != "" || card.Meta != "" || len(card.Rows) > 0 {
+					hoverCardBlock(c, t, card.Title, card.Meta, card.Rows)
+				}
+				for i, block := range card.Blocks {
+					if i > 0 || card.Title != "" || card.Meta != "" || len(card.Rows) > 0 {
+						ui.Divider(c)
 					}
-					if card.Meta != "" {
-						Meta(c, card.Meta).SingleLine()
-					}
-				})
-				if len(card.Rows) > 0 {
-					ui.Divider(c)
-					ui.Column(c).Gap(t.Space(SpaceHair)).Padding(Scaled(6), 0, 0, 0).Children(func() {
-						for _, row := range card.Rows {
-							if row.Key == "" && row.Value == "" {
-								continue
-							}
-							ui.Row(c).FillWidth().Gap(t.Space(SpaceM)).AlignItems(ui.Start).Children(func() {
-								Meta(c, row.Key).Width(Scaled(CardKeyWidth)).Shrink(0).Padding(0, 0, HairlineWidth, 0)
-								if strings.Contains(row.Value, "://") {
-									Mono(c, breakTip(row.Value)).TextColor(t.Text).Grow(1).MinWidth(0)
-								} else {
-									Small(c, breakTip(row.Value)).TextColor(t.Text).Grow(1).MinWidth(0)
-								}
-							})
-						}
-					})
+					hoverCardBlock(c, t, block.Title, block.Meta, block.Rows)
 				}
 			})
 		})
@@ -259,6 +260,44 @@ func cardTip(c *ui.Context, e ui.Element, card HoverCard, place func(tip ui.Elem
 	}
 	e.Description(card.description)
 	return e
+}
+
+// hoverCardBlock draws one group of a card: a title that wraps to three lines
+// at most, one line of meta 4 points under it, and the rows 8 points under the
+// meta. A row's key is a label in a fixed 72-point column that never wraps, so
+// a long one ends in an ellipsis instead of a column one character wide; its
+// value takes the rest and wraps at any character of a URL.
+func hoverCardBlock(c *ui.Context, t *ui.Theme, title, meta string, rows []HoverCardRow) {
+	ui.Column(c).Children(func() {
+		if title != "" {
+			ui.Text(c, breakTip(title)).FontSize(Scaled(TextBody)).FontWeight(WeightMedium).
+				LineHeight(LineBody).TextColor(t.Text).MaxLines(3)
+		}
+		if meta != "" {
+			line := Meta(c, meta).SingleLine()
+			if title != "" {
+				line.Padding(t.Space(SpaceXS), 0, 0, 0)
+			}
+		}
+		if len(rows) > 0 {
+			ui.Column(c).Gap(t.Space(SpaceS)).Padding(t.Space(SpaceM), 0, 0, 0).Children(func() {
+				for _, row := range rows {
+					if row.Key == "" && row.Value == "" {
+						continue
+					}
+					ui.Row(c).FillWidth().Gap(t.Space(SpaceM)).AlignItems(ui.Start).Children(func() {
+						Small(c, row.Key).TextColor(t.TextMuted).SingleLine().
+							Width(Scaled(CardKeyWidth)).Shrink(0)
+						if strings.Contains(row.Value, "://") {
+							Mono(c, breakTip(row.Value)).TextColor(t.Text).Grow(1).MinWidth(0)
+						} else {
+							Small(c, breakTip(row.Value)).TextColor(t.Text).Grow(1).MinWidth(0)
+						}
+					})
+				}
+			})
+		}
+	})
 }
 
 // breakTip gives a tip's text places to wrap only where a word cannot fit:

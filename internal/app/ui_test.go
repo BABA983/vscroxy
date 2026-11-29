@@ -3096,8 +3096,9 @@ func TestEnvironmentSelectSitsInTheDocumentStrip(t *testing.T) {
 	}
 }
 
-// The Body tab's tools put the type control first, then the view select for
-// Raw, with Format at the row's right. The row never wraps into a second line.
+// The Body tab's tools put the type control first, then the content type,
+// the view select for Raw and Format, 4 points apart, as one toolbar row. The
+// row never wraps into a second line.
 func TestRequestBodyToolsLayout(t *testing.T) {
 	for _, tc := range []struct {
 		name  string
@@ -3135,8 +3136,8 @@ func TestRequestBodyToolsLayout(t *testing.T) {
 			if content.Bounds.X <= bodyType.Bounds.X+bodyType.Bounds.W || content.Bounds.X >= reader.Bounds.X {
 				t.Fatalf("body format is not between type and view: type %v, format %v, view %v", bodyType.Bounds, content.Bounds, reader.Bounds)
 			}
-			if format.Bounds.X <= reader.Bounds.X+reader.Bounds.W+8 {
-				t.Fatalf("format is not at the row's right: reader %v, format %v", reader.Bounds, format.Bounds)
+			if gap := format.Bounds.X - (reader.Bounds.X + reader.Bounds.W); gap < 3.9 || gap > 4.1 {
+				t.Fatalf("format is %.1f from the view select, want 4: reader %v, format %v", gap, reader.Bounds, format.Bounds)
 			}
 		})
 	}

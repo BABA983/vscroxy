@@ -19,6 +19,7 @@ import (
 type requestMatchState struct {
 	open   bool
 	forID  int
+	shown  bool // the Saved row is drawn this frame
 	anchor ui.Handle
 	gap    float32
 }
@@ -142,31 +143,36 @@ func matchPath(template, actual string) bool {
 // capturedRequestLink draws the saved request a capture matched as a link of
 // its own under the source. The capture's title stays the capture: a saved
 // request answers what this traffic was, not where it came from.
-func (a *app) capturedRequestLink(c *ui.Context, t *ui.Theme, f flow, source string) bool {
+func (a *app) capturedRequestLink(c *ui.Context, t *ui.Theme, f flow) bool {
 	if a.matchUI.forID != f.id {
 		a.matchUI = requestMatchState{forID: f.id}
 	}
 	matches := a.matchingRequests(f)
 	if len(matches) == 0 {
-		a.matchUI.open = false
+		a.matchUI.open, a.matchUI.shown = false, false
 		return false
 	}
+	a.matchUI.shown = true
 	label := locales.SavedRequest(matches[0].Name)
 	if len(matches) > 1 {
 		label = locales.SavedRequestMatches(len(matches))
 	}
-	card := uikit.HoverCard{Title: label, Meta: source, Rows: []uikit.HoverCardRow{{Key: "URL", Value: f.url}}}
-	for _, m := range matches[:min(len(matches), 3)] {
-		if m.URL != "" {
-			card.Rows = append(card.Rows, uikit.HoverCardRow{Key: m.Name, Value: cmp.Or(m.Method, "GET") + " " + m.URL})
-		}
-	}
-	var link ui.Element
-	uikit.MenuFace(c, func() {
-		link = uikit.LinkButton(c, label, lucide.ArrowUpRight())
-	})
-	link.Label(label).SingleLine().Shrink(0)
-	ui.Row(c).Height(uikit.HeightControlSmall).FillWidth().Justify(ui.Start).Padding(0, t.Space(uikit.SpaceL)).Children(func() {
+	card := savedRequestCard(f, matches)
+	ui.Row(c).Height(uikit.HeightRowAction).FillWidth().Justify(ui.Start).
+		Padding(0, t.Space(uikit.SpaceL)).Bind(&a.capturedRowHandlesFor(f.id).savedRow).Children(func() {
+		// The link is its own control: the card is the one hover surface, so
+		// no plain tip repeats the label. A long saved name gives up its room
+		// and ends in an ellipsis inside the row rather than running past the
+		// pane, and the arrow keeps its 12 points.
+
+		// Bare: a link has no chip face; its text is the control, and the card is its only tip.
+		link := ui.ButtonBase(c).Label(label)
+		link.Height(uikit.HeightRowAction).Padding(0, 0).Gap(t.Space(uikit.SpaceXS)).
+			Radius(uikit.RadiusInner).AlignItems(ui.Center).Shrink(1).MinWidth(0)
+		link.Children(func() {
+			uikit.Small(c, label).TextColor(t.Accent).SingleLine().Shrink(1).MinWidth(0)
+			ui.Icon(c, lucide.ArrowUpRight()).Size(12, 12).TextColor(t.Accent).Shrink(0)
+		})
 		anchor := uikit.CardTip(c, link, card)
 		anchor.Bind(&a.matchUI.anchor)
 		if len(matches) == 1 {
@@ -222,6 +228,30 @@ func (a *app) capturedRequestLink(c *ui.Context, t *ui.Theme, f flow, source str
 		})
 	})
 	return true
+}
+
+// savedRequestCard is the hover card of the Saved link. One match is the
+// saved request's name, its collection and its method, URL, and the capture's
+// URL; several are one block each, apart by hairlines. A request's name is a
+// title, never a row key: a key is one line in a fixed column.
+func savedRequestCard(f flow, matches []savedRequest) uikit.HoverCard {
+	collection := func(m savedRequest) string { return cmp.Or(m.Collection, locales.Unfiled()) }
+	rows := func(m savedRequest) []uikit.HoverCardRow {
+		return []uikit.HoverCardRow{
+			{Key: locales.Method(), Value: strings.ToUpper(cmp.Or(m.Method, "GET"))},
+			{Key: locales.Url(), Value: m.URL},
+		}
+	}
+	if len(matches) == 1 {
+		m := matches[0]
+		return uikit.NewHoverCard(m.Name, collection(m), append(rows(m),
+			uikit.HoverCardRow{Key: locales.Captured(), Value: f.url}))
+	}
+	card := uikit.HoverCard{}
+	for _, m := range matches[:min(len(matches), 3)] {
+		card.Blocks = append(card.Blocks, uikit.HoverCardBlock{Title: m.Name, Meta: collection(m), Rows: rows(m)})
+	}
+	return card
 }
 
 // saveCapturedExample never edits/sends the captured draft. It attaches the

@@ -9127,6 +9127,7 @@
   },
   "invalidCookieLine": "This Set-Cookie line is not valid: {problem}",
   "manageCookies": "Manage cookies",
+  "moreCookieActions": "More cookie actions",
   "@noDomainsMatch": {
     "placeholders": {
       "query": {

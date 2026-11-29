@@ -4854,6 +4854,7 @@
   "enterAValidDomainName": "请输入有效的域名，例如 api.example.com。",
   "invalidCookieLine": "这行 Set-Cookie 无效：{problem}",
   "manageCookies": "管理 Cookie",
+  "moreCookieActions": "更多 Cookie 操作",
   "noDomainsMatch": "没有匹配“{query}”的域名。清除筛选以查看全部域名。",
   "noCookiesYet": "还没有 Cookie",
   "noCookiesYetHint": "发送请求，或在上面添加域名后再添加 Cookie。",

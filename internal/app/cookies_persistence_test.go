@@ -18,6 +18,7 @@ import (
 	"github.com/baba983/vscroxy/internal/async"
 	"github.com/baba983/vscroxy/internal/capture"
 	"github.com/baba983/vscroxy/internal/request"
+	"github.com/baba983/vscroxy/internal/uikit"
 	"github.com/baba983/vscroxy/locales"
 	"github.com/egoist/mygo/ui"
 )
@@ -787,5 +788,46 @@ func TestCookieManagerInlineUndoClearsOnChangeAndClose(t *testing.T) {
 	tt.Frame()
 	if tt.HasText("Deleted cookies for localhost") || len(a.requestCookies().snapshot()) != 0 {
 		t.Fatalf("reopening the dialog kept the committed delete: %v", tt.Texts())
+	}
+}
+
+// The cookie view's toolbar is one 28-point row at every pane width: the
+// count, Manage cookies, reveal and Save to jar never wrap. Under 360 points
+// Save to jar moves into ⋯ rather than taking a second line.
+func TestCookieToolbarStaysOneRow(t *testing.T) {
+	header := http.Header{"Cookie": {"session=abc; theme=dark; csrf=xyz"}}
+	for _, tc := range []struct {
+		width     float32
+		saveInRow bool
+	}{{300, false}, {420, true}, {680, true}} {
+		t.Run(fmt.Sprint(tc.width), func(t *testing.T) {
+			a := workspaceApp()
+			reveal := false
+			var ctx *ui.Context
+			tt := ui.NewTester(func(c *ui.Context) {
+				ctx = c
+				ui.Column(c).Width(tc.width).FillHeight().Children(func() {
+					a.cookieView(c, header, false, &reveal, func() {}, tc.width)
+				})
+			}, int(tc.width)+40, 300)
+			tt.SetLocale("en-US")
+			tt.Frame()
+			tt.Frame()
+			if bar := a.cookieBar.Bounds(ctx); bar.H != uikit.HeightControl {
+				t.Fatalf("the toolbar is %.1f high, want %d", bar.H, uikit.HeightControl)
+			}
+			if got := tt.HasText(locales.SaveCookiesToJar()); got != tc.saveInRow {
+				t.Errorf("Save to jar shown in the row = %v, want %v", got, tc.saveInRow)
+			}
+			if tc.saveInRow {
+				return
+			}
+			if err := tt.Click(locales.MoreCookieActions()); err != nil {
+				t.Fatal(err)
+			}
+			if !slices.Contains(tt.Menu(), locales.SaveCookiesToJar()) {
+				t.Errorf("the ⋯ menu lacks Save to jar: %v", tt.Menu())
+			}
+		})
 	}
 }
