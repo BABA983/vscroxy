@@ -22,6 +22,7 @@ func (g *Gallery) screensGroup() *Group {
 		"editor-http-status-size":    {hover: "Response size 729.85 KB", tip: true},
 		"editor-http-status-network": {hover: "Network HTTP/1.1", tip: true},
 		"editor-http-rename-narrow":  {click: "Rename request"},
+		"editor-collections":         {hover: "Collection: Workspace/API"},
 	}
 	screens := []screen{
 		{"capture-empty", "Capture · empty", "No traffic yet: the empty state, the sidebar and the stopped pill", 1280, 800},
@@ -33,6 +34,7 @@ func (g *Gallery) screensGroup() *Group {
 		{"capture-activity", "Capture · brushed", "The activity strip brushed over the busy half minute", 1280, 800},
 		{id: "capture-timing", title: "Capture · timing tab", note: "The Timing tab's waterfall: six phases on the capture's own axis", width: 1280, height: 800},
 		{"editor-http-empty", "Request editor · HTTP", "A new HTTP request with no response yet", 1280, 800},
+		{"editor-collections", "Request editor · collections", "The Collections sidebar with a folder row hovered: its new-request + and ⋯ at the row's end", 1280, 800},
 		{"editor-http-narrow", "Request editor · narrow tabs", "A 760-wide editor: the request tab row collapses into one checked menu", 760, 800},
 		{"editor-http-empty-body", "Request editor · empty body", "A 200 with no bytes in the editor: the same explanation, no empty line 1", 1280, 800},
 		{"editor-http-response", "Request editor · response", "A captured request edited in place, sent, with a 201 and two checks", 1280, 800},

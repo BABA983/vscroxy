@@ -661,13 +661,45 @@ func (a *app) requestTitle(c *ui.Context, t *ui.Theme, d *requestDocument) {
 	// The document tab's dot and the sidebar's Unsaved group already say a
 	// draft differs; the breadcrumb names the request alone. The name is the
 	// row's one flexible part: a long one ends in an ellipsis and makes room
-	// for Save and ⋯ instead of pushing them past the pane's edge.
+	// for Save and ⋯ instead of pushing them past the pane's edge. Its ink is
+	// the window's own, not the muted face a ToolbarButton draws by default:
+	// the name is the strongest text on the row, above the muted path.
 	button.Children(func() {
-		uikit.Body(c, d.title()).FontWeight(500).SingleLine().MinWidth(0).Grow(1)
+		uikit.Body(c, d.title()).FontWeight(uikit.WeightMedium).TextColor(t.Text).SingleLine().MinWidth(0).Grow(1)
 	})
 	if button.Clicked() {
 		a.startRequestRename(d)
 	}
+}
+
+// collectionBreadcrumb draws the open request's collection as the path back to
+// it in the sidebar: every segment is a link to its folder, the chevrons
+// between them only separate, and the last one leads on to the request's name.
+// The path gives way first when the row is narrow — it shrinks and ends in an
+// ellipsis — so the name and the actions keep their room.
+func (a *app) collectionBreadcrumb(c *ui.Context, t *ui.Theme, path string) {
+	ui.Row(c).Gap(t.Space(uikit.SpaceXS)).AlignItems(ui.Center).Shrink(1).MinWidth(0).Children(func() {
+		chevron := func() {
+			ui.Icon(c, lucide.ChevronRight()).Size(12, 12).Shrink(0).TextColor(t.TextMuted)
+		}
+		for i, prefix := range pathPrefixes(path) {
+			if i > 0 {
+				chevron()
+			}
+			name := prefix
+			if _, last, found := strings.CutLast(prefix, "/"); found {
+				name = last
+			}
+			// The label is the folder's whole path, which is what a reader
+			// follows, while the row shows the one segment there is room for.
+			segment := uikit.Meta(c, name).Label(prefix).SingleLine().Shrink(1).MinWidth(0).
+				Focusable().Role(ui.RoleLink).Cursor(ui.CursorPointer).OnClick(func() { a.revealCollection(prefix) })
+			if segment.Hovered() {
+				segment.TextColor(t.Text)
+			}
+		}
+		chevron()
+	})
 }
 
 // documentHeader names the one request on screen as a breadcrumb — its
@@ -687,7 +719,7 @@ func (a *app) documentHeader(c *ui.Context, t *ui.Theme) {
 			// its room to the field: a 220-point request column is not wide
 			// enough for both, and the field is what the reader is editing.
 			if d.composeCollection != "" && a.titleEdit.id != d.id {
-				uikit.Meta(c, strings.ReplaceAll(d.composeCollection, "/", " / ")+" /").SingleLine().Shrink(1).MinWidth(0)
+				a.collectionBreadcrumb(c, t, d.composeCollection)
 			}
 			a.requestTitle(c, t, d)
 		}

@@ -2767,6 +2767,40 @@ func TestRequestNameEditsInline(t *testing.T) {
 	}
 }
 
+// A breadcrumb segment is a link back to its folder: clicking one reveals
+// that path in the sidebar, expanding the ancestors it needs. Each segment
+// names its own folder, so the first leaves the deeper folder closed.
+func TestBreadcrumbSegmentRevealsItsFolder(t *testing.T) {
+	a := workspaceApp()
+	a.addDocument(a.requests[0], "")
+	*a.collectionShown("Workspace") = false
+	*a.collectionShown("Workspace/API") = false
+	a.workbench.sidebarHidden, a.requestQuery = true, "hello"
+	tt := ui.NewTester(a.view, 1280, 800)
+	tt.SetLocale("en-US")
+	tt.Frame()
+	if err := tt.Click("Workspace"); err != nil {
+		t.Fatalf("click the first breadcrumb segment: %v", err)
+	}
+	tt.Frame()
+	if !*a.collectionShown("Workspace") {
+		t.Fatal("the first segment did not expand Workspace")
+	}
+	if *a.collectionShown("Workspace/API") {
+		t.Fatal("the first segment expanded a folder it does not name")
+	}
+	if a.workbench.sidebarHidden || a.requestQuery != "" {
+		t.Fatalf("the sidebar stayed hidden (%t) or filtered (%q)", a.workbench.sidebarHidden, a.requestQuery)
+	}
+	if err := tt.Click("Workspace/API"); err != nil {
+		t.Fatalf("click the second breadcrumb segment: %v", err)
+	}
+	tt.Frame()
+	if !*a.collectionShown("Workspace") || !*a.collectionShown("Workspace/API") {
+		t.Fatalf("the second segment left its path closed: %v", a.collectionOpen)
+	}
+}
+
 // The inspector's own shortcut detaches and docks it, without opening the
 // command palette.
 func TestInspectorShortcutDetaches(t *testing.T) {

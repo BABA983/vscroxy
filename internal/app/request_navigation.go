@@ -339,11 +339,30 @@ func (a *app) collectionTree(c *ui.Context) {
 				if a.folderRename.path == path {
 					return
 				}
-				action := uikit.MoreMenu(c, locales.CollectionActionsPrefix(path), menu).
-					Absolute().Right(uikit.RowActionInset).Top(uikit.RowActionInset).Background(uikit.Colors(c.Theme()).Window)
-				if !row.Hovered() && !row.FocusWithin() {
-					action.Opacity(0)
+				// The folder's actions sit at the row's end as one cluster: a
+				// new request in this folder, then the folder's menu, 2 points
+				// apart. While they show, the name gives them their room and
+				// ends in an ellipsis before them, as Postman's tree does, so
+				// the cluster needs no face of its own over the row's wash.
+				clusterWidth := uikit.HeightRowAction*2 + c.Theme().Space(uikit.SpaceHair)
+				shown := row.Hovered() || row.FocusWithin()
+				// Always built, so the menu after it keeps its identity (and
+				// an open menu stays open) as the row's hover changes.
+				room := ui.Box(c).Width(0).Shrink(0)
+				if shown {
+					room.Width(clusterWidth)
 				}
+				actions := ui.Row(c).Absolute().Right(uikit.RowActionInset).Top(uikit.RowActionInset).
+					Size(clusterWidth, uikit.HeightRowAction).Gap(c.Theme().Space(uikit.SpaceHair))
+				if !shown {
+					actions.Opacity(0)
+				}
+				actions.Children(func() {
+					if uikit.RowIconButton(c, locales.NewRequest(), locales.NewRequest(), plusIcon).Clicked() {
+						a.newRequestIn(path)
+					}
+					uikit.MoreMenu(c, locales.CollectionActionsPrefix(path), menu)
+				})
 			})
 			parts.Group(func() { branch(path, depth+1) })
 		}
