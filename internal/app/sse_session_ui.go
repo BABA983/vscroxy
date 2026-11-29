@@ -122,7 +122,7 @@ func (a *app) sseModal(c *ui.Context, t *ui.Theme) {
 				})
 			})
 			ui.Row(c).Grow(1).MinHeight(84).Gap(t.Space(uikit.SpaceXL)).AlignItems(ui.Stretch).Children(func() {
-				shown, matches := filterSSESessionEvents(a, s, events, s.query)
+				shown, _ := filterSSESessionEvents(a, s, events, s.query)
 				uikit.Panel(c).Width(280).MinWidth(0).Shrink(1).Grow(1).MinHeight(0).Padding(t.Space(uikit.SpaceM)).Children(func() {
 					if len(shown) == 0 {
 						uikit.Hint(c, locales.NoMatchingEventsYet())
@@ -144,20 +144,19 @@ func (a *app) sseModal(c *ui.Context, t *ui.Theme) {
 					s.list.Label = func(i int) string { return locales.SseEventLabel(shown[i].seq) }
 					uikit.DataListIndexed(c, &s.list, len(shown), func(i int) {
 						e := shown[i]
-						head := e.eventType
-						if e.detail != "" {
-							head, _, _ = strings.Cut(e.detail, "\n")
+						direction := eventIn
+						switch {
+						case e.failed:
+							direction = eventError
+						case e.eventType == "" && e.data == "":
+							direction = eventLifecycle
 						}
-						if head == "" {
-							head = "Event"
+						fallback := e.detail
+						if fallback == "" {
+							fallback = e.eventType
 						}
-						ui.Column(c).Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceM)).Children(func() {
-							prefix := fmt.Sprintf("#%d · ", e.seq)
-							drawn := prefix + clamp(head, 48)
-							shifted := fuzzyShiftMatches(matches[e.seq], len([]rune(prefix)))
-							fuzzyListBody(c, drawn, fuzzyListLabelMatches(shifted, drawn)).TextColor(t.Text).SingleLine()
-							uikit.Meta(c, locales.KindWithSize(e.at.Format("15:04:05.000"), e.size)).SingleLine()
-						})
+						meta := fmt.Sprintf("#%d · %s", e.seq, locales.KindWithSize(e.at.Format("15:04:05.000"), e.size))
+						eventRow(c, direction, e.data, fallback, meta, s.query)
 					}).Grow(1).MinHeight(0)
 					if s.choice >= 0 && s.choice < len(shown) && shown[s.choice].seq != previous {
 						s.picked = shown[s.choice].seq

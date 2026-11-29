@@ -37,6 +37,9 @@ type sseSessionEvent struct {
 	eventType, id, data string
 	size                int
 	detail              string
+	// failed marks a lifecycle event that reports a failure, so its row can
+	// carry the error mark rather than the connection one.
+	failed bool
 }
 
 func openSSESession(proxy string, req *request.Prepared, ca []byte, certificates certs.Settings, jar http.CookieJar, reconnect bool, notify func()) *sseSession {
@@ -77,7 +80,7 @@ func openSSESession(proxy string, req *request.Prepared, ca []byte, certificates
 			s.append(sseSessionEvent{detail: locales.StoppedLocallyNoFurtherReconnects()})
 		case err != nil:
 			s.state = "Failed"
-			s.append(sseSessionEvent{detail: locales.StreamFailedWith(err.Error())})
+			s.append(sseSessionEvent{detail: locales.StreamFailedWith(err.Error()), failed: true})
 		case s.state != "Stopped":
 			s.state = "Ended"
 			s.append(sseSessionEvent{detail: locales.StreamEndedReconnectIsOff()})

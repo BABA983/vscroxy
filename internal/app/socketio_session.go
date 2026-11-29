@@ -31,6 +31,9 @@ type socketIOEvent struct {
 	// cut by the preview cap. Copy takes text alone.
 	note string
 	size int
+	// failed marks a lifecycle event that reports a failure, so its row can
+	// carry the error mark rather than the connection one.
+	failed bool
 }
 
 // The session is the only state workers mutate. Documents/editors stay on the
@@ -97,12 +100,18 @@ func (s *socketIOSession) append(direction, name, text string) {
 }
 
 func (s *socketIOSession) appendNote(direction, name, text, note string) {
+	s.appendEvent(direction, name, text, note, false)
+}
+
+// appendEvent records one event; failed marks a lifecycle event that reports
+// a failure rather than a connection or a message.
+func (s *socketIOSession) appendEvent(direction, name, text, note string, failed bool) {
 	s.seq++
 	if len(s.events) == 200 {
 		s.events = slices.Delete(s.events, 0, 1)
 		s.evicted++
 	}
-	s.events = append(s.events, socketIOEvent{seq: s.seq, at: time.Now(), direction: direction, name: ssePreview(name), text: ssePreview(text), note: note, size: len(text)})
+	s.events = append(s.events, socketIOEvent{seq: s.seq, at: time.Now(), direction: direction, name: ssePreview(name), text: ssePreview(text), note: note, size: len(text), failed: failed})
 }
 
 func socketIOMessageText(m request.SocketIOMessage) (string, string, string) {
@@ -165,7 +174,7 @@ func openSocketIOSession(proxy string, ca []byte, certificates certs.Settings, j
 		default:
 			s.state, s.problem = "Failed", err.Error()
 		}
-		s.append("System", s.state, s.problem)
+		s.appendEvent("System", s.state, s.problem, "", s.problem != "")
 		s.mu.Unlock()
 		s.changed()
 	})
