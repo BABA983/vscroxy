@@ -23232,6 +23232,16 @@ func (msgs Messages) MoreResults(count int) string {
 	return Catalog.Format(msgs.locale, "moreResults", map[string]any{"count": count})
 }
 
+// MoreSendOptions says "More send options"
+// in the language the app shows.
+func MoreSendOptions() string { return In(i18n.Locale()).MoreSendOptions() }
+
+// MoreSendOptions says "More send options"
+// in the language of msgs.
+func (msgs Messages) MoreSendOptions() string {
+	return Catalog.Format(msgs.locale, "moreSendOptions", nil)
+}
+
 // Move says "Move"
 // in the language the app shows.
 func Move() string { return In(i18n.Locale()).Move() }
@@ -31802,6 +31812,16 @@ func Send() string { return In(i18n.Locale()).Send() }
 // in the language of msgs.
 func (msgs Messages) Send() string {
 	return Catalog.Format(msgs.locale, "send", nil)
+}
+
+// SendAndDownload says "Send and Download"
+// in the language the app shows.
+func SendAndDownload() string { return In(i18n.Locale()).SendAndDownload() }
+
+// SendAndDownload says "Send and Download"
+// in the language of msgs.
+func (msgs Messages) SendAndDownload() string {
+	return Catalog.Format(msgs.locale, "sendAndDownload", nil)
 }
 
 // SendARequestToRecord says "Send a request to record an experiment."

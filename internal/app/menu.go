@@ -91,6 +91,7 @@ func (a *app) menu() *mygo.Menu {
 		{Label: locales.Mark(), Submenu: markItems},
 		mygo.Separator(),
 		command("request.send", locales.SendRequest()),
+		command("request.send-download", locales.SendAndDownload()),
 		command("request.compare-source", locales.CompareWithSource()),
 		mygo.Separator(),
 		command("compare.select", locales.SelectForCompare()),

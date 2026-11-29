@@ -1725,6 +1725,14 @@ func (a *app) drain() {
 				d.responseArrived()
 			}
 		}
+		if d.downloadAfterSend {
+			// A failed or cancelled send keeps its explanation on screen and
+			// opens no dialog; only a response that arrived is downloaded.
+			d.downloadAfterSend = false
+			if result.response != nil && result.response.Status != 0 && result.err == nil && result.outcome != "Cancelled" {
+				a.saveResponseDownload(*result.response)
+			}
+		}
 		if result.vars != nil && !maps.Equal(result.varsBefore, result.vars) {
 			a.applyVars(result.environment, result.varsBefore, result.vars, result.writes...)
 		}
@@ -5092,36 +5100,36 @@ func (a *app) sendBudget(r savedRequest) time.Duration {
 // lands in the table with the rest of the traffic. Variables fill it in, the
 // pre-request script may change it, and the post-response script sees what came
 // back and asserts on it.
-func (a *app) sendComposed() {
+func (a *app) sendComposed() bool {
 	d := a.requestDocument
 	if d == nil || d.composeWaiting {
-		return
+		return false
 	}
 	// Send is the URL field's apply point. Keep what the user authored,
 	// before variables or a script can change the URL on the wire.
 	a.rememberURLHistory(d.composeURL)
 	if d.protocol == "Socket.IO" {
 		a.connectSocketIO(d)
-		return
+		return false
 	}
 	if d.protocol == "MQTT" {
 		a.connectMQTT(d)
-		return
+		return false
 	}
 	if d.protocol == "gRPC" {
 		a.sendGRPC(d)
-		return
+		return false
 	}
 	if d.protocol == "MCP" {
 		a.connectMCP(d)
-		return
+		return false
 	}
 	if a.srv == nil || !a.srv.Running() {
 		// Send is always the screen's primary action; a stopped capture is
 		// answered with the way to start it rather than a disabled button.
 		a.notify(notice{level: noticeWarning, text: locales.NoProxyRunningStartCapture(),
 			action: locales.StartCapture(), run: func() { go guarded(func() { a.startCapture() }) }})
-		return
+		return false
 	}
 	d.composeTests = nil
 	a.clearSendProblemMarkers(d)
@@ -5171,6 +5179,21 @@ func (a *app) sendComposed() {
 		a.mu.Unlock()
 		a.invalidate()
 	})
+	return true
+}
+
+// sendComposedDownload sends the request, then saves the response body once
+// the send succeeds. A send that cannot start clears the request at once, and
+// the drain clears it for one that fails, so neither opens a save dialog.
+func (a *app) sendComposedDownload() {
+	d := a.requestDocument
+	if d == nil || d.composeWaiting {
+		return
+	}
+	d.downloadAfterSend = true
+	if !a.sendComposed() {
+		d.downloadAfterSend = false
+	}
 }
 
 // plural picks the word for a count.

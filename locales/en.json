@@ -6387,6 +6387,7 @@
   "moreCaptureOptions": "More capture options",
   "moreCommands": "More commands",
   "moreResults": "{count} more results · narrow the search",
+  "moreSendOptions": "More send options",
   "move": "Move",
   "moveDestination": "Destination",
   "@moveItemTo": {
@@ -7296,6 +7297,7 @@
   "selectedRequest": "Selected request",
   "selectedSuffix": " · {count} selected",
   "send": "Send",
+  "sendAndDownload": "Send and Download",
   "sendARequestToRecord": "Send a request to record an experiment.",
   "sendBinary": "Send binary",
   "sendGrpcMessage": "Send gRPC message",

@@ -155,6 +155,9 @@ type requestDocument struct {
 	sendCancel        context.CancelFunc
 	sendCancelling    bool
 	sendOutcome       string
+	// downloadAfterSend saves the response body once a "Send and Download"
+	// completes, with the name its headers and URL imply.
+	downloadAfterSend bool
 	// sendFailure is the last send's error, classified for the response
 	// pane's explanation and its certificate or Console actions.
 	sendFailure *sendFailure
@@ -1191,7 +1194,11 @@ func (a *app) requestBar(c *ui.Context, t *ui.Theme, d *requestDocument, more fu
 			if narrow {
 				sendWidth = 64
 			}
-			a.primaryActionButton(c, "request.send", sendLabel).Width(sendWidth).Shrink(0)
+			if d.protocol == "" {
+				a.sendSplitButton(c, sendLabel, sendWidth)
+			} else {
+				a.primaryActionButton(c, "request.send", sendLabel).Width(sendWidth).Shrink(0)
+			}
 		}
 		if d.composeWaiting {
 			narrow := a.page.capture() && a.inspectorWidth(c) < 600
@@ -1211,6 +1218,39 @@ func (a *app) requestBar(c *ui.Context, t *ui.Theme, d *requestDocument, more fu
 		}
 		if more != nil {
 			more()
+		}
+	})
+}
+
+// sendSplitButton is Send with a 24-point chevron for the one action that
+// follows it: send, then save the response body. The main segment keeps the
+// Send command's label, state and shortcut; the 1-point rule between them is
+// the button's text colour at 30%, as Postman's split Send.
+func (a *app) sendSplitButton(c *ui.Context, label string, width float32) {
+	t := c.Theme()
+	send := pick(a.actions(c), "request.send")
+	if send.id == "" {
+		return
+	}
+	download := pick(a.actions(c), "request.send-download")
+	ui.Row(c).Height(uikit.HeightControl).Shrink(0).AlignItems(ui.Stretch).Children(func() {
+		text, keys := send.tip()
+		main := uikit.TipKeys(c, uikit.PrimaryButton(c, label).Disabled(!send.enabled).Width(width).Shrink(0).
+			Radius(uikit.RadiusControl, 0, 0, uikit.RadiusControl), text, keys...)
+		if main.Clicked() {
+			send.run()
+		}
+		ui.Box(c).Width(uikit.HairlineWidth).Background(t.AccentText.Alpha(0.3)).Shrink(0)
+		arrow := uikit.PrimaryButton(c, "").Label(locales.MoreSendOptions()).Width(24).Shrink(0).
+			Padding(0).Radius(0, uikit.RadiusControl, uikit.RadiusControl, 0).Justify(ui.Center).AlignItems(ui.Center).
+			Children(func() {
+				ui.Icon(c, chevronIcon).Size(uikit.IconInline, uikit.IconInline).TextColor(t.AccentText)
+			})
+		uikit.Tip(c, arrow, locales.SendAndDownload())
+		if download.id != "" {
+			arrow.PopoverMenuButton(func(m *ui.Menu) {
+				actionMenu(m, []action{download})
+			}, ui.PopoverMenuButtonOptions{At: ui.AnchorBottomEnd, Self: ui.AnchorTopEnd})
 		}
 	})
 }
@@ -1982,7 +2022,7 @@ func (a *app) responseBody(c *ui.Context, t *ui.Theme, d *requestDocument) {
 						}
 					}
 					ui.Column(c).Gap(t.Space(uikit.SpaceXS)).Padding(t.Space(uikit.SpaceM), 0, 0, 0).Children(func() {
-						nextStep(locales.ResponseEmptySend(), sendIcon, a.sendComposed)
+						nextStep(locales.ResponseEmptySend(), sendIcon, func() { a.sendComposed() })
 						nextStep(locales.ResponseEmptySendCheck(), checkIcon, func() {
 							a.sendComposed()
 							if doc := a.requestDocument; doc != nil {

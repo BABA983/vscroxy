@@ -423,6 +423,11 @@ func registerGlobalCommands() *commandRegistry {
 		when(func(x *commandContext) bool {
 			return x.editing && !x.d.composeWaiting
 		}, "").keys(ui.Cmd, ui.KeyEnter)
+	r.add("request.send-download", locales.SendAndDownload(), func(x *commandContext) {
+		x.a.sendComposedDownload()
+	}).when(func(x *commandContext) bool {
+		return x.editing && !x.d.composeWaiting && x.d.protocol == ""
+	}, "").keys(ui.Cmd|ui.Alt|ui.Shift, ui.KeyEnter)
 	r.add("request.cancel-send", locales.CancelSend(), func(x *commandContext) { x.d.cancelSend() }).
 		when(func(x *commandContext) bool {
 			d := x.d

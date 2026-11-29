@@ -8,15 +8,20 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"mime"
 	"net/http"
+	"net/url"
 	"os"
+	"path"
 	"path/filepath"
 	"slices"
 	"strings"
+	"unicode"
 
 	"github.com/baba983/vscroxy/internal/capture"
 	"github.com/baba983/vscroxy/internal/inspect"
 	"github.com/baba983/vscroxy/internal/postman"
+	"github.com/baba983/vscroxy/internal/request"
 	"github.com/baba983/vscroxy/internal/store"
 	"github.com/baba983/vscroxy/internal/uikit"
 	"github.com/baba983/vscroxy/locales"
@@ -221,6 +226,136 @@ func (a *app) saveResponseBody(r capture.Flow) {
 		}
 		a.done(locales.SavedResponseBodyTo(path))
 	})
+}
+
+// saveResponseDownload saves a just-received response as "Send and Download"
+// does, under the name its Content-Disposition or URL gives it. The dialog owns
+// the bytes it was handed, so a later send cannot change which response is
+// saved.
+func (a *app) saveResponseDownload(r capture.Flow) {
+	win := a.win
+	if win == nil {
+		return
+	}
+	name := responseDownloadName(r)
+	go guarded(func() {
+		path, err := mygo.Dialog.Save(mygo.SaveDialogOptions{
+			Parent: win, Title: locales.SaveResponseBody(), DefaultPath: name,
+		})
+		if err == nil && path == "" {
+			return
+		}
+		if err == nil {
+			err = writeResponseBody(path, r)
+		}
+		if err != nil {
+			a.fail(locales.SaveResponseBody(), err)
+			return
+		}
+		a.done(locales.SavedResponseBodyTo(path))
+	})
+}
+
+// responseDownloadName is the file name a downloaded response starts with:
+// Content-Disposition's filename when it has one, else the URL's last path
+// segment, plus the extension its content type implies when the name has none.
+func responseDownloadName(r capture.Flow) string {
+	header := r.ResponseHeader
+	if header == nil && r.ResponseHeaders != "" {
+		header = request.ParseHeaderBlock(r.ResponseHeaders)
+	}
+	contentType := ""
+	if header != nil {
+		contentType = header.Get("Content-Type")
+		if _, params, err := mime.ParseMediaType(header.Get("Content-Disposition")); err == nil {
+			if name := cleanDownloadName(params["filename"]); name != "" {
+				return withDownloadExt(name, contentType)
+			}
+		}
+	}
+	name := "response"
+	if u, err := url.Parse(r.URL); err == nil {
+		segment := path.Base(strings.TrimSuffix(u.EscapedPath(), "/"))
+		if decoded, err := url.PathUnescape(segment); err == nil {
+			segment = decoded
+		}
+		if clean := cleanDownloadName(segment); clean != "" && clean != "." && clean != "/" {
+			name = clean
+		}
+	}
+	return withDownloadExt(name, contentType)
+}
+
+// cleanDownloadName keeps a header or URL value to one safe file name: no
+// directory separators, controls, or surrounding space, and never a path that
+// climbs out of the save dialog's folder.
+func cleanDownloadName(name string) string {
+	name = strings.TrimSpace(strings.ReplaceAll(name, "\\", "/"))
+	name = path.Base(name)
+	name = strings.Map(func(r rune) rune {
+		if r == 0 || unicode.IsControl(r) {
+			return '-'
+		}
+		return r
+	}, name)
+	name = strings.Trim(name, " .")
+	if name == "" || name == "-" || name == "." || name == ".." {
+		return ""
+	}
+	return name
+}
+
+// downloadExts names the extension a content type usually implies. mime's own
+// list is alphabetical and would make a text/plain download .asc.
+var downloadExts = map[string]string{
+	"application/json":   ".json",
+	"application/pdf":    ".pdf",
+	"application/xml":    ".xml",
+	"application/zip":    ".zip",
+	"application/gzip":   ".gz",
+	"application/x-gzip": ".gz",
+	"text/csv":           ".csv",
+	"text/html":          ".html",
+	"text/css":           ".css",
+	"text/javascript":    ".js",
+	"text/markdown":      ".md",
+	"text/plain":         ".txt",
+	"text/xml":           ".xml",
+	"image/gif":          ".gif",
+	"image/jpeg":         ".jpg",
+	"image/png":          ".png",
+	"image/svg+xml":      ".svg",
+	"image/webp":         ".webp",
+	"audio/mpeg":         ".mp3",
+	"video/mp4":          ".mp4",
+}
+
+// withDownloadExt gives name the extension the content type implies, unless
+// the name already carries one. A type without a known extension is .bin.
+func withDownloadExt(name, contentType string) string {
+	if filepath.Ext(name) != "" {
+		return name
+	}
+	ext := ".bin"
+	if mediaType, _, err := mime.ParseMediaType(contentType); err == nil {
+		mediaType = strings.ToLower(mediaType)
+		switch {
+		case downloadExts[mediaType] != "":
+			ext = downloadExts[mediaType]
+		case strings.HasSuffix(mediaType, "+json"):
+			ext = ".json"
+		case strings.HasSuffix(mediaType, "+xml"):
+			ext = ".xml"
+		default:
+			if exts, err := mime.ExtensionsByType(mediaType); err == nil && len(exts) > 0 {
+				ext = exts[0]
+			}
+		}
+	}
+	if ext == "" {
+		ext = ".bin"
+	}
+	return name + ext
 }
 
 // writeResponseBody saves the retained, decoded payload, never its formatted
