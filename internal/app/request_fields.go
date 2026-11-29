@@ -694,8 +694,10 @@ func autoHeadersChip(c *ui.Context, expanded bool, count int) bool {
 // row has no switch; its context menu turns it into an editable header.
 func (a *app) generatedHeaderKey(c *ui.Context, t *ui.Theme, opts fieldsOptions, row int) {
 	header := opts.generated[row]
-	line := ui.Row(c).FillWidth().FillHeight().AlignItems(ui.Center).Gap(t.Space(uikit.SpaceXS)).Children(func() {
-		key := uikit.Mono(c, header.Name).TextColor(t.TextMuted).SingleLine().Shrink(1)
+	// The same face and inset as an editable cell, so a generated name
+	// lines up with the user's names below it.
+	line := ui.Row(c).FillWidth().FillHeight().PaddingX(t.Space(uikit.GridCellPadding)).AlignItems(ui.Center).Gap(t.Space(uikit.SpaceXS)).Children(func() {
+		key := uikit.Body(c, header.Name).TextColor(t.TextMuted).SingleLine().Shrink(1)
 		key = uikit.Tip(c, key, header.Name)
 		info := ui.Icon(c, lucide.Info()).Size(uikit.IconInline, uikit.IconInline).TextColor(t.TextMuted).
 			Label(autoHeaderHelp(header.Source))
@@ -712,8 +714,8 @@ func (a *app) generatedHeaderValue(c *ui.Context, t *ui.Theme, opts fieldsOption
 	if header.Source == request.GeneratedContentLength {
 		value = locales.CalculatedWhenRequestIsSent()
 	}
-	line := ui.Row(c).FillWidth().FillHeight().AlignItems(ui.Center).Children(func() {
-		text := uikit.Mono(c, value).TextColor(t.TextMuted).SingleLine().Grow(1).MinWidth(0)
+	line := ui.Row(c).FillWidth().FillHeight().PaddingX(t.Space(uikit.GridCellPadding)).AlignItems(ui.Center).Children(func() {
+		text := uikit.Body(c, value).TextColor(t.TextMuted).SingleLine().Grow(1).MinWidth(0)
 		if value != "" {
 			uikit.Tip(c, text, value)
 		}
