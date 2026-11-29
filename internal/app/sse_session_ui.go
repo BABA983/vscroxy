@@ -1,7 +1,6 @@
 package app
 
 import (
-	"fmt"
 	"net/url"
 	"strings"
 
@@ -155,7 +154,10 @@ func (a *app) sseModal(c *ui.Context, t *ui.Theme) {
 						if fallback == "" {
 							fallback = e.eventType
 						}
-						meta := fmt.Sprintf("#%d · %s", e.seq, locales.KindWithSize(e.at.Format("15:04:05.000"), e.size))
+						meta := locales.EventLineSize(e.seq, e.at.Format("15:04:05.000"), e.size)
+						if e.eventType != "" && e.eventType != "message" {
+							meta = locales.EventLineNameSize(e.seq, e.eventType, e.at.Format("15:04:05.000"), e.size)
+						}
 						eventRow(c, direction, e.data, fallback, meta, s.query)
 					}).Grow(1).MinHeight(0)
 					if s.choice >= 0 && s.choice < len(shown) && shown[s.choice].seq != previous {

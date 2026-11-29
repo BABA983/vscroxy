@@ -245,6 +245,9 @@ func (a *app) socketIOResponse(c *ui.Context, t *ui.Theme, d *requestDocument) {
 					}
 				}
 				meta := locales.EventLineSize(e.seq, e.at.Format("15:04:05.000"), e.size)
+				if e.direction != "System" && e.name != "" {
+					meta = locales.EventLineNameSize(e.seq, e.name, e.at.Format("15:04:05.000"), e.size)
+				}
 				eventRow(c, direction, payload, fallback, meta, u.query)
 			}).Grow(1)
 		}, func() {

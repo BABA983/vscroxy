@@ -342,6 +342,8 @@ func (g *Gallery) setup(screen string) bool {
 		u.selected = 2
 		u.list.Selected = &u.selected
 		u.session.events[2].size = 101
+	case "editor-mqtt-narrow":
+		galleryMQTT(a)
 	case "editor-grpc":
 		galleryGRPC(a)
 	case "editor-websocket":
