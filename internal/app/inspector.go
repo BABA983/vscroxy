@@ -1310,6 +1310,20 @@ func (a *app) responsePaneHeader(c *ui.Context, t *ui.Theme, selected *int, sum 
 		}
 	}
 	room := paneRoomFor(c, width, "", false, labels, counts, nil, paneMenuWidth+statusSlot+extraTrailing)
+	// The pill never cuts a word. A full reason that fits the slack the tabs
+	// leave grows the slot; without that room the code alone says the same
+	// thing, as the hover card still carries the whole sentence.
+	statusTitle := sum.title
+	if sum.title != "" && sum.status != 0 {
+		fullSlot := uikit.ResponseStatusWidth(c, sum.title) + t.Space(uikit.SpaceM)
+		switch {
+		case fullSlot <= statusSlot:
+		case room.left >= fullSlot-statusSlot:
+			statusSlot = fullSlot
+		default:
+			statusTitle = strconv.Itoa(sum.status)
+		}
+	}
 	uikit.PaneHeader(c, func() {
 		uikit.TabStrip(c, func() {
 			uikit.CountedSubTabsWithCountColors(c, &shown, locales.ResponsePaneName(), labels, counts, inks)
@@ -1327,7 +1341,7 @@ func (a *app) responsePaneHeader(c *ui.Context, t *ui.Theme, selected *int, sum 
 				if sum.status != 0 {
 					meaning = statusMeaning(sum.status)
 				}
-				uikit.ResponseStatus(c, sum.status, sum.title, meaning)
+				uikit.ResponseStatus(c, sum.status, statusTitle, sum.title, meaning)
 				sep := func() {
 					ui.Text(c, "·").TextColor(t.TextMuted).Shrink(0)
 				}
