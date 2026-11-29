@@ -7,8 +7,8 @@ import (
 	"github.com/egoist/mygo/ui"
 )
 
-// The small status badge tints its face with 10% of its signal color, and the
-// quiet status pill is a full-pill, 28-point label.
+// The small status badge tints its face with 10% of its signal color; the
+// quiet status pill's label stays on one line.
 func TestBadgeTint(t *testing.T) {
 	theme := Theme(false)
 	p := Colors(theme)
@@ -41,7 +41,34 @@ func TestBadgeTint(t *testing.T) {
 	if !ok {
 		t.Fatal("the status pill is missing")
 	}
-	if pill.Bounds.H != HeightControl {
-		t.Errorf("status pill height = %.0f, want %.0f", pill.Bounds.H, float32(HeightControl))
+	if pill.Bounds.H > 16 {
+		t.Errorf("status pill label is %.0f points tall, want one line", pill.Bounds.H)
+	}
+}
+
+// TestStatusPillCentresItsLabel checks a pill in a taller row: its label's ink
+// sits on the row's own centre, not at the top of the pill's box as a text
+// given only a height does.
+func TestStatusPillCentresItsLabel(t *testing.T) {
+	theme := Theme(false)
+	p := Colors(theme)
+	// The row's 40-point content starts 8 points down, so its centre is 28.
+	tt := ui.NewTester(func(c *ui.Context) {
+		c.SetTheme(theme)
+		ui.Row(c).Padding(8).Height(56).AlignItems(ui.Center).Children(func() {
+			StatusPill(c, "Running", p.Success)
+		})
+	}, 320, 80)
+	tt.Frame()
+	label, ok := tt.Find("Running")
+	if !ok {
+		t.Fatal("the status pill is missing")
+	}
+	ink := inkLineCentres(tt.Image(), label)
+	if len(ink) != 1 {
+		t.Fatalf("the label drew %d lines of ink, want one", len(ink))
+	}
+	if d := math.Abs(ink[0] - 28); d > 0.5 {
+		t.Errorf("label ink centre %.1f, want the row's centre 28", ink[0])
 	}
 }

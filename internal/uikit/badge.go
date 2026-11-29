@@ -6,13 +6,17 @@ import (
 )
 
 // StatusPill prints a status in its signal color. It uses the quiet filter
-// pill: clear face, 28 points tall, 4×6 inset, 11-point type and a
+// pill: clear face, 22 points tall, 6 points either side, 12-point type and a
 // full-pill corner. Status and method colors never fill a background here.
+// The text sits in a row that centres it: MyGo draws text from the top of a
+// text box, so a text given the height alone sat a few points high beside
+// another line, as the SSE dialog's title did.
 func StatusPill(c *ui.Context, label string, foreground ui.Color) ui.Element {
 	t := c.Theme()
-	return ui.Text(c, label).FontSize(Scaled(TextSmall)).FontFeatures("tnum").SingleLine().
-		TextColor(foreground).Height(HeightControl).
-		Padding(t.Space(SpaceXS), t.Space(SpaceS)).Radius(HeightControl / 2)
+	return ui.Row(c).Height(HeightControlSmall).Padding(0, t.Space(SpaceS)).AlignItems(ui.Center).
+		Radius(HeightControlSmall / 2).Children(func() {
+		ui.Text(c, label).FontSize(Scaled(TextSmall)).FontFeatures("tnum").SingleLine().TextColor(foreground)
+	})
 }
 
 // QueryChip is one condition in the query bar, written as the query syntax
