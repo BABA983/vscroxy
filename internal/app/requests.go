@@ -1072,13 +1072,14 @@ func (a *app) protocolConnectionState(d *requestDocument) (string, bool) {
 
 // requestBar is the method, URL and Send; more adds what follows Send. compact
 // draws it at the pane header's height for the request editor, whose crumb sits
-// directly above it; the capture inspector keeps its taller bar.
-func (a *app) requestBar(c *ui.Context, t *ui.Theme, d *requestDocument, more func(), compact bool) {
+// directly above it; the capture inspector keeps its taller bar. It returns the
+// row, so a caller can set the rhythm it keeps with the rows around it.
+func (a *app) requestBar(c *ui.Context, t *ui.Theme, d *requestDocument, more func(), compact bool) ui.Element {
 	height := float32(48)
 	if compact {
 		height = uikit.HeightBar
 	}
-	ui.Row(c).Height(height).Padding(t.Space(uikit.SpaceM), t.Space(uikit.SpaceL)).Gap(t.Space(uikit.SpaceM)).AlignItems(ui.Center).Children(func() {
+	return ui.Row(c).Height(height).Padding(t.Space(uikit.SpaceM), t.Space(uikit.SpaceL)).Gap(t.Space(uikit.SpaceM)).AlignItems(ui.Center).Children(func() {
 		field := ui.Row(c).Grow(1).Height(uikit.HeightControl).AlignItems(ui.Center).MinWidth(0)
 		field.Disabled(d.protocol != "" && d.composeWaiting)
 		uikit.FieldFace(c, field, field.FocusWithin()).Children(func() {

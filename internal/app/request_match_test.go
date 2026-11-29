@@ -1,6 +1,8 @@
 package app
 
 import (
+	"fmt"
+	"math"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -9,6 +11,7 @@ import (
 	"testing"
 
 	"github.com/baba983/vscroxy/internal/request"
+	"github.com/baba983/vscroxy/locales"
 	"github.com/egoist/mygo/ui"
 )
 
@@ -203,5 +206,90 @@ func TestCapturedExampleRefusesIncompleteBinaryAndConflictingWrites(t *testing.T
 				t.Fatal("an invalid response or conflicting library write changed the saved request")
 			}
 		})
+	}
+}
+
+// The captured header keeps the rhythm the mock fixes: the Saved link's row
+// is 20 points directly under the header row, the URL row starts 8 below it
+// (4 below the header when nothing matched), and the request tab row starts 8
+// below the URL row. The row that holds the icons fills the pane, so the last
+// one ends at its 12-point padding.
+func TestCapturedHeaderRhythm(t *testing.T) {
+	near := func(a, b float32) bool { return math.Abs(float64(a-b)) < 0.01 }
+	for _, width := range []int{1280, 960} {
+		for _, matched := range []bool{false, true} {
+			t.Run(fmt.Sprintf("%d/matched=%v", width, matched), func(t *testing.T) {
+				a := workspaceApp()
+				if !matched {
+					a.requests = nil
+				}
+				a.inspectCapture(a.flows[0].id)
+				a.page = pageLive
+				var ctx *ui.Context
+				tt := ui.NewTester(func(c *ui.Context) { ctx = c; a.view(c) }, width, 760)
+				tt.Frame()
+				tt.Frame()
+				rows := a.capturedRowHandlesFor(a.flows[0].id)
+				head := rows.headRow.Bounds(ctx)
+				urlRow := rows.urlRow.Bounds(ctx)
+				pane := a.workbench.inspector.Bounds(ctx)
+				if head.H <= 0 || urlRow.H <= 0 || pane.W <= 0 {
+					t.Fatalf("the captured pane did not lay out: head %v, url %v, pane %v", head, urlRow, pane)
+				}
+				if !near(head.X, pane.X) || !near(head.W, pane.W) {
+					t.Errorf("header row %v does not fill the pane %v", head, pane)
+				}
+				if matched {
+					saved := rows.savedRow.Bounds(ctx)
+					if !near(saved.H, 20) {
+						t.Errorf("Saved row height = %v, want 20", saved.H)
+					}
+					if !near(saved.Y, head.Y+head.H) {
+						t.Errorf("Saved row starts %.1f below the header, want 0", saved.Y-(head.Y+head.H))
+					}
+					if !near(urlRow.Y, saved.Y+saved.H+8) {
+						t.Errorf("URL row starts %.1f below the Saved row, want 8", urlRow.Y-(saved.Y+saved.H))
+					}
+				} else if !near(urlRow.Y, head.Y+head.H+4) {
+					t.Errorf("URL row starts %.1f below the header, want 4", urlRow.Y-(head.Y+head.H))
+				}
+				tab, ok := tt.Find(locales.RequestPaneName())
+				if !ok {
+					t.Fatalf("no request tab row: %v", tt.Texts())
+				}
+				if !near(tab.Y, urlRow.Y+urlRow.H+8) {
+					t.Errorf("request tab row starts %.1f below the URL row, want 8", tab.Y-(urlRow.Y+urlRow.H))
+				}
+			})
+		}
+	}
+}
+
+// A saved request's name may be a whole path. The Saved link gives up its
+// room and ends in an ellipsis inside its row: it never runs past the pane or
+// takes a second line.
+func TestCapturedSavedLinkFitsALongName(t *testing.T) {
+	name := strings.Repeat("/api/v1/projects/segment", 5) // 120 characters
+	if len(name) != 120 {
+		t.Fatalf("the fixture is %d characters, want 120", len(name))
+	}
+	a := workspaceApp()
+	a.requests[0].Name = name
+	a.inspectCapture(a.flows[0].id)
+	a.page = pageLive
+	var ctx *ui.Context
+	tt := ui.NewTester(func(c *ui.Context) { ctx = c; a.view(c) }, 1280, 760)
+	tt.Frame()
+	tt.Frame()
+	link, ok := tt.Find(locales.SavedRequest(name))
+	if !ok {
+		t.Fatalf("no Saved link: %v", tt.Texts())
+	}
+	pane := a.workbench.inspector.Bounds(ctx)
+	if right := link.X + link.W; right > pane.X+pane.W-12+0.01 {
+		t.Errorf("the Saved link ends at %.1f, past the pane's 12-point padding at %.1f", right, pane.X+pane.W-12)
+	}
+	if link.H > 20 {
+		t.Errorf("the Saved link is %.1f high, want one 20-point row", link.H)
 	}
 }

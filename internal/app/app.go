@@ -316,6 +316,13 @@ type app struct {
 	// row can decide what fits instead of guessing a share of the window.
 	inspectorReqPane, inspectorRespPane ui.Handle
 	editorReqPane, editorRespPane       ui.Handle
+	// capturedRows are the header, Saved and URL rows of each captured
+	// document, by flow ID: a split capture view draws several documents in
+	// one frame, so the rows cannot share one handle. A test reads the
+	// rhythm the header keeps from them.
+	capturedRows map[int]*capturedRowHandles
+	// cookieBar is the one-row toolbar above a cookie table.
+	cookieBar ui.Handle
 	// Captured requests as documents (captured_document.go): the drafts of
 	// edited or sent captures by flow ID, the inspected capture's unchanged
 	// document (or why there is none), and the tab's document to come back
