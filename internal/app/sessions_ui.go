@@ -20,27 +20,6 @@ func (a *app) sessionsView(c *ui.Context, t *ui.Theme) {
 	s := &a.sessions
 	item := s.current()
 	ui.Column(c).Grow(1).FillWidth().MinHeight(0).Children(func() {
-		ui.ScrollHorizontal(c).Height(uikit.HeightTabs).FillWidth().Children(func() {
-			ui.Row(c).FillHeight().AlignItems(ui.Center).Children(func() {
-				for _, doc := range s.items {
-					if !doc.open {
-						continue
-					}
-					ui.Row(c.Key(doc.key)).FillHeight().AlignItems(ui.Center).Children(func() {
-						if uikit.ToolbarButton(c, locales.SessionNamed(doc.data.Title), locales.HistoricalSessionReadOnlyPayloads(), doc == item).Children(func() {
-							uikit.Glyph(c, clockIcon)
-							uikit.Body(c, doc.data.Title).SingleLine().MaxWidth(220)
-						}).Clicked() {
-							a.selectSession(doc.key)
-						}
-						if uikit.IconButton(c, locales.CloseSessionNamed(doc.data.Title), locales.CloseTabKeepTheSaved(), closeIcon).Clicked() {
-							s.closeTab(doc.key)
-						}
-					})
-				}
-			})
-		})
-		ui.Divider(c)
 		if item == nil || !item.open {
 			ui.Column(c).Grow(1).Center().Children(func() {
 				uikit.EmptyState(c, locales.Sessions(), locales.OpenASessionFileOr(), func() {

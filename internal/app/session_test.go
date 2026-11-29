@@ -434,7 +434,7 @@ func TestSessionsAnnotateCompareAndReopenWithoutChangingLiveTraffic(t *testing.T
 			t.Fatal(err)
 		}
 	}
-	click("Session: Before")
+	click("Before")
 	click("Session actions")
 	if err := chooseMenu(tt, "Pin"); err != nil {
 		t.Fatal(err)
@@ -450,7 +450,7 @@ func TestSessionsAnnotateCompareAndReopenWithoutChangingLiveTraffic(t *testing.T
 		t.Fatal(err)
 	}
 	click("Set as comparison base")
-	click("Session: After")
+	click("After")
 	click("Compare with base")
 	for label, want := range map[string]string{"Old text": "before", "New text": "after"} {
 		click(label)
@@ -461,8 +461,8 @@ func TestSessionsAnnotateCompareAndReopenWithoutChangingLiveTraffic(t *testing.T
 		}
 	}
 	click("Back to session")
-	click("Close session: After")
-	click("Session: Before")
+	click("Close tab: After")
+	click("Before")
 	click("Response")
 	click("Body")
 	click("Session payload")
