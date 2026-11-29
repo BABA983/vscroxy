@@ -57,20 +57,23 @@ func clickLabel(tt *ui.Tester, s string) error {
 }
 
 // App menus are drawn in the window, including each opened submenu.
-// saveAsExample takes the response pane's action wherever the row puts it:
-// inline while the row has room, in the pane's menu when it does not.
+// saveAsExample opens the response header's Save Response menu, where the
+// action lives, or the pane's ⋯ when a narrow row keeps it there.
 func saveAsExample(t *testing.T, tt *ui.Tester) {
 	t.Helper()
-	if _, found := tt.Find("Save as example"); found {
-		if err := tt.Click("Save as example"); err != nil {
-			t.Fatal(err)
+	if err := tt.Click(locales.SaveResponse()); err == nil {
+		tt.Frame()
+		if err := tt.Click("Save as example"); err == nil {
+			return
 		}
-		return
+		tt.Key(0, ui.KeyEscape)
+		tt.Frame()
 	}
 	if err := tt.Click("Response pane options"); err != nil {
 		t.Fatal(err)
 	}
-	if err := chooseMenu(tt, "Save as example"); err != nil {
+	tt.Frame()
+	if err := tt.Click("Save as example"); err != nil {
 		t.Fatal(err)
 	}
 }
@@ -2109,7 +2112,7 @@ func TestResponseDurationHoverSplitsItIntoPhases(t *testing.T) {
 	if !ok {
 		t.Fatalf("no duration in the status row: %q", tt.Texts())
 	}
-	if tt.HasText("Download") {
+	if tt.HasText("DNS lookup") || tt.HasText("Waiting (TTFB)") {
 		t.Fatal("the phases showed before hovering")
 	}
 	tt.Move(r.X+r.W/2, r.Y+r.H/2)

@@ -30656,6 +30656,16 @@ func (msgs Messages) SaveResponseAsExampleNamed(name string) string {
 	return Catalog.Format(msgs.locale, "saveResponseAsExampleNamed", map[string]any{"name": name})
 }
 
+// SaveResponse says "Save Response"
+// in the language the app shows.
+func SaveResponse() string { return In(i18n.Locale()).SaveResponse() }
+
+// SaveResponse says "Save Response"
+// in the language of msgs.
+func (msgs Messages) SaveResponse() string {
+	return Catalog.Format(msgs.locale, "saveResponse", nil)
+}
+
 // SaveResponseBody says "Save response body"
 // in the language the app shows.
 func SaveResponseBody() string { return In(i18n.Locale()).SaveResponseBody() }
@@ -30736,6 +30746,16 @@ func (msgs Messages) SaveTheRequestHasNo() string {
 	return Catalog.Format(msgs.locale, "saveTheRequestHasNo", nil)
 }
 
+// SaveTheRequestFirst says "Save the request first"
+// in the language the app shows.
+func SaveTheRequestFirst() string { return In(i18n.Locale()).SaveTheRequestFirst() }
+
+// SaveTheRequestFirst says "Save the request first"
+// in the language of msgs.
+func (msgs Messages) SaveTheRequestFirst() string {
+	return Catalog.Format(msgs.locale, "saveTheRequestFirst", nil)
+}
+
 // SaveTheSourceAndConsumers says "Save the source and consumers to a collection first. Each capture must match one saved request; no request is created…"
 // in the language the app shows.
 func SaveTheSourceAndConsumers() string { return In(i18n.Locale()).SaveTheSourceAndConsumers() }
@@ -30764,6 +30784,16 @@ func SaveTo() string { return In(i18n.Locale()).SaveTo() }
 // in the language of msgs.
 func (msgs Messages) SaveTo() string {
 	return Catalog.Format(msgs.locale, "saveTo", nil)
+}
+
+// SaveToFileEllipsis says "Save to file…"
+// in the language the app shows.
+func SaveToFileEllipsis() string { return In(i18n.Locale()).SaveToFileEllipsis() }
+
+// SaveToFileEllipsis says "Save to file…"
+// in the language of msgs.
+func (msgs Messages) SaveToFileEllipsis() string {
+	return Catalog.Format(msgs.locale, "saveToFileEllipsis", nil)
 }
 
 // SaveToCollection says "Save to collection"

@@ -1736,12 +1736,6 @@ func (a *app) requestResponse(c *ui.Context, t *ui.Theme, d *requestDocument) {
 		if d.source != nil && d.response != nil && !d.comparing {
 			leftOut = append(leftOut, do("response.compare", locales.CompareWithSource(), func() { d.comparing = true }))
 		}
-		if d.response != nil && d.response.Status != 0 && !d.composeWaiting {
-			leftOut = append(leftOut, do("response.save", locales.SaveResponseBody(), func() { a.saveResponseBody(*d.response) }))
-		}
-		if d.response != nil && !d.composeWaiting && outcome != "Network error" && d.sentSet {
-			leftOut = append(leftOut, do("response.example", locales.SaveAsExample(), func() { a.saveExample(d) }))
-		}
 		if d.response != nil {
 			leftOut = append(leftOut, do("response.decode", locales.DecodeDialog(), func() {
 				a.openDecoder(d.responseEditor, d.response.ResponseBody)
@@ -1792,11 +1786,15 @@ func (a *app) requestResponse(c *ui.Context, t *ui.Theme, d *requestDocument) {
 		}
 		sum.checksPassed = len(d.composeTests) > 0 && passed == len(d.composeTests)
 		sum.checksFailed = slices.ContainsFunc(d.composeTests, func(check request.TestResult) bool { return !check.Pass && !check.Skipped })
+		var saveResponse []action
+		if d.response != nil {
+			saveResponse = a.saveResponseActions(d, outcome)
+		}
 		tab := d.responseTab
 		a.responsePaneHeader(c, t, &d.responseTab, sum,
 			a.responseViews(&d.responseTab, d.response != nil,
 				d.response != nil || len(d.composeReplies) > 0 || len(d.console) > 0),
-			paneTools{format: -1, width: width, draw: drawHistory, view: view, body: body,
+			paneTools{format: -1, width: width, draw: drawHistory, view: view, body: body, saveResponse: saveResponse,
 				overflow: func(items []action) []action { return append(leftOut, items...) }})
 		// Choosing a view leaves the comparison: it belongs to the response,
 		// not to a tab.
