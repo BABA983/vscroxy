@@ -255,21 +255,52 @@ func detailRow(c *ui.Context, key, value string) {
 
 // networkRow is a network card's row: its key at a fixed column, and a value
 // left-aligned beside it. Only a cipher and an address wrap; an address or a
-// cipher longer than one line grows the row rather than losing its end.
+// cipher longer than one line grows the row rather than losing its end. Both
+// texts start at the row's top, so the key reads beside the value's first
+// line rather than against the middle of the two it wrapped to; the padding
+// keeps a one-line row where centring put it.
 func networkRow(c *ui.Context, key, value string, wrap bool) {
 	t := c.Theme()
-	row := ui.Row(c).FillWidth().MinHeight(detailRowHeight).Padding(0, 0, 0, detailIndent).AlignItems(ui.Center)
+	pad := max(0, (detailRowHeight-Scaled(TextSmall)*LineSmall)/2)
+	row := ui.Row(c).FillWidth().MinHeight(detailRowHeight).Padding(0, 0, 0, detailIndent).AlignItems(ui.Start)
 	row.Children(func() {
-		Small(c, key).TextColor(t.TextMuted).Width(detailKeyWidth).Shrink(0).SingleLine()
+		Small(c, key).TextColor(t.TextMuted).Width(detailKeyWidth).Shrink(0).SingleLine().Padding(pad, 0, 0, 0)
 		text := value
 		if wrap {
-			text = breakTip(value)
+			text = breakNetwork(value)
 		}
-		v := Small(c, text).TextColor(t.Text).FontFeatures("tnum").Grow(1).MinWidth(0)
+		v := Small(c, text).TextColor(t.Text).FontFeatures("tnum").Grow(1).MinWidth(0).Padding(pad, 0, 0, 0)
 		if !wrap {
 			v.SingleLine()
 		}
 	})
+}
+
+// breakNetwork gives a network value the places it may wrap: a TLS cipher
+// after its underscores and an address after its colons, so a name breaks
+// between its parts and never inside one, as the engine cut SHA3|84. A
+// cipher written with hyphens breaks there, and a value with none of these
+// takes breakTip's rule.
+func breakNetwork(s string) string {
+	var divider byte
+	switch {
+	case strings.Contains(s, "_"):
+		divider = '_'
+	case strings.Contains(s, ":"):
+		divider = ':'
+	case strings.Contains(s, "-"):
+		divider = '-'
+	default:
+		return breakTip(s)
+	}
+	var b strings.Builder
+	for i := 0; i < len(s); i++ {
+		b.WriteByte(s[i])
+		if s[i] == divider && i+1 < len(s) {
+			b.WriteRune('\u200b')
+		}
+	}
+	return b.String()
 }
 
 // ByteSize prints a response or request size, including a zero body, which a

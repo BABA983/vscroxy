@@ -685,7 +685,11 @@ func (a *app) mqttResponse(c *ui.Context, t *ui.Theme, d *requestDocument) {
 	u := d.mqttState()
 	s := u.session.snapshot()
 	ui.Column(c).Fill().Children(func() {
-		uikit.Body(c, locales.MqttMessages()).Height(uikit.HeightTabs).Padding(0, t.Space(uikit.SpaceL)).SingleLine()
+		// A row centres the title in the pane header: text given the height
+		// alone is drawn from the top of its box.
+		ui.Row(c).FillWidth().Height(uikit.HeightTabs).Padding(0, t.Space(uikit.SpaceL)).AlignItems(ui.Center).Children(func() {
+			uikit.Body(c, locales.MqttMessages()).SingleLine()
+		})
 		if u.session == nil {
 			uikit.EmptyState(c, locales.NoMqttConnectionYet(), locales.ConnectToPublishAndSubscribe(), nil)
 			return
