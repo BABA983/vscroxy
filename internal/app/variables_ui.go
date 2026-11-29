@@ -122,6 +122,12 @@ func (a *app) variableTable(c *ui.Context, rows *[]variableRow, opts variableTab
 				r := &(*rows)[i]
 				row := ui.Row(c.Key(i)).Height(uikit.HeightRow).AlignItems(ui.Center).BorderWidth(0, 0, 1, 0).BorderColor(t.Border)
 				row.Children(func() {
+					// A row's actions are about the row under the pointer or
+					// the keyboard, not about every row at once. The secret
+					// eye and a reset that reports an override stay visible;
+					// the rest keep their space at zero opacity, so the
+					// columns never move between rows.
+					showActions := row.Hovered() || row.FocusWithin()
 					if opts.enable {
 						ui.Box(c).Width(uikit.HeightControl).FillHeight().Center().BorderWidth(0, 1, 0, 0).BorderColor(t.Border).Children(func() {
 							enabled := !r.Disabled
@@ -142,7 +148,8 @@ func (a *app) variableTable(c *ui.Context, rows *[]variableRow, opts variableTab
 						if opts.scope.valid() && r.Name != "" {
 							// Overlay the symbol actions at the cell's right edge:
 							// the input keeps the column width the heading measures.
-							ui.Row(c).Absolute().Right(2).Top(0).Bottom(0).AlignItems(ui.Center).Children(func() {
+							symbols := ui.Row(c).Absolute().Right(2).Top(0).Bottom(0).AlignItems(ui.Center)
+							symbols.Children(func() {
 								target := variableTarget{Name: r.Name, Scope: opts.scope}
 								if uikit.RowIconButton(c, locales.FindAllReferencesForVariable(r.Name), locales.FindAllReferences(), searchIcon).Clicked() {
 									a.openVariableReferences(target)
@@ -151,6 +158,9 @@ func (a *app) variableTable(c *ui.Context, rows *[]variableRow, opts variableTab
 									a.openVariableRename(target)
 								}
 							})
+							if !showActions {
+								symbols.Opacity(0)
+							}
 						}
 					})
 					secret := r.secret()
@@ -194,12 +204,18 @@ func (a *app) variableTable(c *ui.Context, rows *[]variableRow, opts variableTab
 						if blocked {
 							persistTooltip = locales.SensitiveValuesStayLocalEdit()
 						}
-						ui.Row(c).Disabled(!r.HasCurrent || r.Current == "" || blocked).Children(func() {
+						persist := ui.Row(c).Disabled(!r.HasCurrent || r.Current == "" || blocked)
+						persist.Children(func() {
 							if uikit.RowIconButton(c, locales.PersistCurrentValue(i+1), persistTooltip, persistIcon).Clicked() {
 								r.Initial, r.HasInitial, changed = r.Current, true, true
 							}
 						})
-						ui.Row(c).Disabled(!r.HasCurrent).Children(func() {
+						if !showActions {
+							persist.Opacity(0)
+						}
+						showReset := r.HasCurrent && (!r.HasInitial || r.Current != r.Initial)
+						reset := ui.Row(c).Disabled(!r.HasCurrent)
+						reset.Children(func() {
 							if uikit.RowIconButton(c, locales.ResetCurrentValue(i+1), locales.ResetCurrentUseTheInitial(), resetIcon).Clicked() {
 								if !r.HasInitial && r.Initial == "" {
 									remove = i // nothing shared remains, so the local-only row goes
@@ -208,11 +224,18 @@ func (a *app) variableTable(c *ui.Context, rows *[]variableRow, opts variableTab
 								}
 							}
 						})
+						if !showReset && !showActions {
+							reset.Opacity(0)
+						}
 						// The action column ends at the table's edge, so keep
 						// its focus ring inside the button instead of clipping
 						// it against the table border.
-						if uikit.RowIconButton(c, locales.RemoveVariableIndex(i+1), locales.RemoveVariable(), closeIcon).FocusRingOffset(-2).Clicked() {
+						removeButton := uikit.RowIconButton(c, locales.RemoveVariableIndex(i+1), locales.RemoveVariable(), closeIcon).FocusRingOffset(-2)
+						if removeButton.Clicked() {
 							remove = i
+						}
+						if !showActions {
+							removeButton.Opacity(0)
 						}
 					})
 				})
