@@ -62,6 +62,7 @@ func (g *Gallery) screensGroup() *Group {
 		{"editor-mqtt", "Request editor · MQTT", "An MQTT 5 session with subscriptions and a retained reading", 1280, 800},
 		{"editor-mqtt-connected", "Request editor · MQTT connected", "A connected MQTT session with Publish as the primary action", 1280, 800},
 		{"editor-mqtt-payload", "Request editor · MQTT payload", "A retained MQTT message: the cap above the payload, not inside it", 1280, 800},
+		{"editor-mqtt-narrow", "Request editor · MQTT (narrow)", "The subscription form at 1024: a row with no room wraps onto a second line", 1024, 700},
 		{"editor-grpc", "Request editor · gRPC", "A finished gRPC call with two responses and its trailers", 1280, 800},
 		{"editor-websocket", "Request editor · WebSocket", "The WebSocket session over the capture screen, a message chosen", 1280, 800},
 		{"settings-general", "Settings · General", "The Settings window's General page", 760, 560},

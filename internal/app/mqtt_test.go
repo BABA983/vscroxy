@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/baba983/vscroxy/internal/request"
+	"github.com/baba983/vscroxy/internal/uikit"
 	"github.com/egoist/mygo/ui"
 	mqtt "github.com/mochi-mqtt/server/v2"
 	"github.com/mochi-mqtt/server/v2/hooks/auth"
@@ -177,6 +178,84 @@ func TestMQTTDocumentRoundTripsThroughLibrary(t *testing.T) {
 	}
 	if !reflect.DeepEqual(loaded[0].MQTT, document) {
 		t.Fatalf("MQTT config after reload = %+v, want %+v", loaded[0].MQTT, document)
+	}
+}
+
+// The MQTT subscription form fits its pane at 1024 and at 1280: a row with no
+// room for the topic, its actions and their 8-point gaps wraps onto a second
+// line rather than shrinking the topic to its label or drawing a select past
+// the pane's divider.
+func TestMQTTSubscriptionFormStaysInsideItsPane(t *testing.T) {
+	names := map[string]bool{
+		"Add topic": true, "Subscribe listed": true, "Unsubscribe all": true,
+		"Topic filter": true, "Topic QoS": true, "On connect": true,
+		"Remove topic 1": true, "Remove topic 2": true,
+		"No local": true, "Retain as published": true, "Retain handling": true,
+		"Subscription identifier": true,
+		"Property key":            true, "Property value": true, "Remove property 1": true, "Add property": true,
+	}
+	for _, size := range []struct {
+		screen        string
+		width, height int
+	}{{"editor-mqtt-narrow", 1024, 700}, {"editor-mqtt", 1280, 800}} {
+		t.Run(size.screen, func(t *testing.T) {
+			g := NewGallery(size.screen)
+			if g == nil {
+				t.Fatalf("%s is not a gallery screen", size.screen)
+			}
+			defer g.Close()
+			tt := ui.NewTester(g.View, size.width, size.height)
+			tt.SetLocale("en-US")
+			tt.Frame()
+			tab, ok := tt.Find("MQTT editor: Connection")
+			if !ok {
+				t.Fatal("the MQTT editor's tabs are not drawn")
+			}
+			// The pane ends at the first splitter to the right of its tabs.
+			var right float32
+			for _, n := range tt.AccessAll() {
+				if n.Role == ui.RoleSplitter && n.Bounds.H > 200 && n.Bounds.X > tab.X &&
+					(right == 0 || n.Bounds.X < right) {
+					right = n.Bounds.X
+				}
+			}
+			if right == 0 {
+				t.Fatal("the MQTT pane's divider is not drawn")
+			}
+			var controls []ui.Rect
+			for _, n := range tt.AccessAll() {
+				if !names[n.Name] {
+					continue
+				}
+				b := n.Bounds
+				controls = append(controls, b)
+				if b.X < tab.X-0.5 || b.X+b.W > right+0.5 {
+					t.Errorf("%s ends at %.1f, outside its pane %.1f..%.1f", n.Name, b.X+b.W, tab.X, right)
+				}
+				if n.Name == "Topic filter" && b.W < uikit.WidthField-0.5 {
+					t.Errorf("the topic field is %.1f wide, narrower than its %d-point minimum", b.W, uikit.WidthField)
+				}
+			}
+			if len(controls) < 20 {
+				t.Fatalf("found %d subscription controls, want the whole form", len(controls))
+			}
+			for i := range controls {
+				for j := i + 1; j < len(controls); j++ {
+					a, b := controls[i], controls[j]
+					if a.X < b.X+b.W && b.X < a.X+a.W && a.Y < b.Y+b.H && b.Y < a.Y+a.H {
+						t.Fatalf("controls overlap: %+v and %+v", a, b)
+					}
+				}
+			}
+			if size.width == 1280 {
+				// At 1280 the topic row has room for all four controls.
+				topic, _ := tt.Find("Topic filter")
+				remove, ok := tt.Find("Remove topic 1")
+				if !ok || remove.Y < topic.Y-0.5 || remove.Y+remove.H > topic.Y+topic.H+0.5 {
+					t.Fatalf("the topic row wrapped at 1280: field %+v, remove %+v", topic, remove)
+				}
+			}
+		})
 	}
 }
 

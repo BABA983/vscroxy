@@ -444,11 +444,14 @@ func (a *app) mqttSubscriptionsTab(c *ui.Context, t *ui.Theme, d *requestDocumen
 			topic := &c1.Topics[i]
 			row := &u.topicRows[i]
 			ui.Column(c).Gap(t.Space(uikit.SpaceXS)).Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceM)).Radius(uikit.RadiusControl).Background(t.Surface).Children(func() {
-				ui.Row(c).Gap(t.Space(uikit.SpaceM)).AlignItems(ui.Center).Children(func() {
+				ui.Row(c).Gap(t.Space(uikit.SpaceM)).AlignItems(ui.Center).Wrap().Children(func() {
 					in := a.variableInput(c, fmt.Sprintf("mqtt-topic-%d", i), &topic.Name, locales.TopicFilter(), d.composeCollection).
-						Placeholder(locales.MqttTopicExample()).Grow(1).MinWidth(0)
+						Placeholder(locales.MqttTopicExample()).Grow(1).Basis(uikit.WidthField).MinWidth(uikit.WidthField)
 					uikit.Tip(c, in, locales.TopicFiltersAcceptForOne())
-					if uikit.SelectLabels(c, &row.qos, []string{"0", "1", "2"}, mqttQoSLabel).Label(locales.TopicQos()).Width(84).Changed() {
+					// The select's own 140-point minimum would keep the row
+					// from fitting beside its four controls at 1280, so this
+					// one takes the 84 its labels need.
+					if uikit.SelectLabels(c, &row.qos, []string{"0", "1", "2"}, mqttQoSLabel).Label(locales.TopicQos()).Width(84).MinWidth(84).Changed() {
 						topic.QoS = mqttQoS(row.qos)
 					}
 					if i < len(u.topicSubscribe) {
@@ -461,7 +464,7 @@ func (a *app) mqttSubscriptionsTab(c *ui.Context, t *ui.Theme, d *requestDocumen
 						removeTopic = i
 					}
 				})
-				ui.Row(c).Gap(t.Space(uikit.SpaceL)).AlignItems(ui.Center).Children(func() {
+				ui.Row(c).Gap(t.Space(uikit.SpaceL)).GapY(t.Space(uikit.SpaceM)).AlignItems(ui.Center).Wrap().Children(func() {
 					uikit.Checkbox(c, &topic.NoLocal, locales.NoLocal())
 					uikit.Checkbox(c, &topic.RetainAsPublished, locales.RetainAsPublished())
 					if c1.Version == request.MQTT5 {
