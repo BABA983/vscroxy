@@ -26,6 +26,7 @@ import (
 	"github.com/baba983/vscroxy/locales"
 	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/editor"
+	"github.com/oneo-me/onevra/source/icons/lucide"
 )
 
 // requestDocument owns both the editable draft and the last send. Neither is
@@ -763,19 +764,59 @@ func responseFormatsOf(d *requestDocument) ([]string, string) {
 }
 
 // responseFormatActions are the response body's representations and the query,
-// for a menu the pane's row already has.
+// for a menu the pane's row already has. The menu reads as three groups: how
+// the body is read, its text forms, and its bytes. A format the Content-Type
+// names follows them, so the detected reading is never mistaken for one of the
+// fixed ones.
 func (a *app) responseFormatActions(d *requestDocument) []action {
 	formats, _ := responseFormatsOf(d)
 	items := make([]action, 0, len(formats)+1)
 	for i, name := range formats {
 		items = append(items, do("response.format", name, func() {
 			d.responseView, d.responseEditor, d.responseList = i, nil, ui.ListState{}
-		}).checked(checkbox(i == d.responseView)))
+		}).checked(checkbox(i == d.responseView)).in(responseFormatGroup(name)).withIcon(responseFormatIcon(name)))
 	}
 	return append(items, do("response.query", locales.QueryJson(), func() {
 		r := d.response
 		a.openJSONQuery(inspectionBody{r.ResponseBody, r.ResponseBodyFile, r.ResponseBodyError, r.ResponseBodySize})
-	}))
+	}).in("format-query"))
+}
+
+// responseFormatGroup is the menu group a format's item belongs to, which is
+// what draws the line between the readings and the text and byte forms.
+func responseFormatGroup(name string) string {
+	switch name {
+	case "Auto":
+		return "format-auto"
+	case "Pretty", "Preview":
+		return "format-read"
+	case "Raw":
+		return "format-text"
+	case "Hex", "Base64":
+		return "format-bytes"
+	}
+	return "format-detected"
+}
+
+// responseFormatIcon is the 14-point glyph by a format's item. Raw's ends read
+// as the whole body, so it takes the text-align icon lucide calls
+// TextAlignStart, the icon AlignLeft is now.
+func responseFormatIcon(name string) *ui.SVG {
+	switch name {
+	case "Auto":
+		return lucide.Sparkles()
+	case "Pretty":
+		return lucide.Braces()
+	case "Preview":
+		return lucide.Eye()
+	case "Raw":
+		return lucide.TextAlignStart()
+	case "Hex":
+		return lucide.Binary()
+	case "Base64":
+		return lucide.FileCode()
+	}
+	return lucide.Code()
 }
 
 // responseArrived gives the first response the room it needs, unless the reader
@@ -2074,7 +2115,8 @@ func (a *app) responseBody(c *ui.Context, t *ui.Theme, d *requestDocument) {
 		if d.response != nil {
 			body = d.response.ResponseBody
 		}
-		if r := d.response; r != nil && d.responseBinary() && !d.responseStructured() && !d.responseAutoPreview() && d.responseView != 2 && d.responseView != 3 && d.responseView != 5 {
+		if r := d.response; r != nil && d.responseBinary() && !d.responseStructured() && !d.responseAutoPreview() &&
+			d.responseFormat() != "Hex" && d.responseFormat() != "Base64" && d.responseFormat() != "Preview" {
 			a.responseHex(c, d, body)
 			return
 		}
@@ -2090,8 +2132,8 @@ func (a *app) responseBody(c *ui.Context, t *ui.Theme, d *requestDocument) {
 		if d.responseEditor != nil {
 			d.responseEditor.SoftWrap = !a.bodyNoWrap[0]
 		}
-		switch d.responseView {
-		case 1:
+		switch d.responseFormat() {
+		case "Raw":
 			if d.responseEditor == nil {
 				buf := editor.NewBuffer(body)
 				d.responseEditor = &editor.State{Buffer: buf, ReadOnly: true, NoScrollPastEnd: true, SoftWrap: true, Label: locales.ResponseBody()}
@@ -2100,11 +2142,11 @@ func (a *app) responseBody(c *ui.Context, t *ui.Theme, d *requestDocument) {
 			a.outlineEditor(c, d.responseEditor, outline, func() {
 				requestCodeEditor(c, d.responseEditor, &responseFocus)
 			})
-		case 2:
+		case "Hex":
 			a.responseHex(c, d, body)
-		case 3:
+		case "Base64":
 			a.responseBase64(c, d, body)
-		case 5:
+		case "Preview":
 			a.responsePreview(c, d, body)
 		default:
 			if d.responseEditor == nil {

@@ -1457,7 +1457,7 @@ func (a *app) responseViewMenu(c *ui.Context, d *requestDocument, compact bool) 
 	if d.responseAutoPreview() {
 		shown = locales.Preview()
 	}
-	if d.responseBinary() && !d.responseStructured() && !d.responseAutoPreview() && d.responseView != 5 {
+	if d.responseBinary() && !d.responseStructured() && !d.responseAutoPreview() && d.responseFormat() != "Preview" {
 		switch d.responseFormat() {
 		case "Auto", "Raw", "Pretty":
 			if hex := slices.Index(formats, "Hex"); hex >= 0 {

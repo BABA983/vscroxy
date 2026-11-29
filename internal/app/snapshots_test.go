@@ -954,7 +954,7 @@ func snapshotStates(t *testing.T) []snapshot {
 		{name: "requests-response-hex", setup: func(a *app) {
 			response(a)
 			a.response.ResponseBody = "\x00\xff\r\n{{token}}"
-			a.responseView = 2
+			a.responseView = responseFormatIndex("Hex")
 		}, want: "Save body…"},
 		{name: "capture-response-save", act: click("Response pane options"), menu: "Save body…"},
 		{name: "requests-history", setup: snapshotHistory, want: "Rename request"},

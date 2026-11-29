@@ -99,7 +99,7 @@ func TestResponseBodySaveAvailability(t *testing.T) {
 	}
 	d := a.requestDocument
 	d.response = &capture.Flow{Status: 200, ResponseBody: `{"n":1}`}
-	for _, format := range []int{0, 1, 2} {
+	for format := range responseFormats {
 		d.responseView = format
 		tt.Frame()
 		if save, ok := tt.AccessByRole(ui.RoleButton, "Save body…"); !ok || save.Disabled {
