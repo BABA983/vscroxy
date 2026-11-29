@@ -3564,11 +3564,11 @@
   },
   "timingExactOffset": "{first} · {second} · {third}; exact offset {offset}, duration {duration}",
   "timingProxyObserved": "Proxy-observed",
-  "timingTCPConnect": "TCP connect",
+  "timingTCPHandshake": "TCP handshake",
   "timingTLSHandshake": "TLS handshake",
   "timingRequestUpload": "Request upload",
   "timingPhasesMayOverlap": "Phases may overlap; setup before the request and delivery after the response are not shown.",
-  "timingWaiting": "Waiting",
+  "timingWaitingTTFB": "Waiting (TTFB)",
   "@titleDraft": {
     "placeholders": {
       "title": {

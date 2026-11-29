@@ -7,6 +7,7 @@ import (
 	"image/color"
 	"image/png"
 	"runtime"
+	"time"
 
 	"github.com/baba983/vscroxy/internal/uikit"
 	"github.com/egoist/mygo/ui"
@@ -560,11 +561,11 @@ func (k *components) panePlate(c *ui.Context) {
 				uikit.PaneTitle(c, "500 Internal Server Error", "Response pane", uikit.StatusColor(500, c.Theme()), c.Theme().Danger, nil)
 				uikit.CountedTabs(c, &k.counted, "Response pane", []string{"Body", "Headers", "Cookies", "Timing"}, nil)
 			}, func() {
-				uikit.ResponseMeta(c, "1242 ms", "1.8 KB · JSON", uikit.Timing{Phases: []uikit.TimingPhase{
-					{Name: "DNS", Millis: 3, Color: uikit.Colors(c.Theme()).Info},
-					{Name: "Connect", Millis: 41, Color: uikit.Colors(c.Theme()).Socket},
-					{Name: "Waiting", Millis: 1180, Color: uikit.Colors(c.Theme()).Warning},
-					{Name: "Download", Millis: 18, Color: uikit.Colors(c.Theme()).MethodPost},
+				uikit.ResponseMeta(c, "1242 ms", "1.8 KB · JSON", uikit.Timing{Total: 1242 * time.Millisecond, Phases: []uikit.TimingPhase{
+					{Name: "DNS", Start: 0, Duration: 3 * time.Millisecond, Color: uikit.Colors(c.Theme()).Info},
+					{Name: "Connect", Start: 3 * time.Millisecond, Duration: 41 * time.Millisecond, Color: uikit.Colors(c.Theme()).Socket},
+					{Name: "Waiting", Start: 44 * time.Millisecond, Duration: 1180 * time.Millisecond, Color: uikit.Colors(c.Theme()).Warning},
+					{Name: "Download", Start: 1224 * time.Millisecond, Duration: 18 * time.Millisecond, Color: uikit.Colors(c.Theme()).MethodPost},
 				}})
 			})
 		})

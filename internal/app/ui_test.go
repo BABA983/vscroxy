@@ -2115,11 +2115,15 @@ func TestResponseDurationHoverSplitsItIntoPhases(t *testing.T) {
 	tt.Move(r.X+r.W/2, r.Y+r.H/2)
 	tt.Advance(time.Second)
 	// The lookup is part of the wait: listed apart, the phases add up to
-	// the server's time rather than counting it twice.
-	for _, want := range []string{"DNS lookup", "25 ms", "Waiting", "215 ms", "Download", "60 ms", "Total", "connect and TLS are inside the wait"} {
+	// the server's time rather than counting it twice. The total is in the
+	// card's header, not a row of its own.
+	for _, want := range []string{"300 ms", "DNS lookup", "25 ms", "Waiting (TTFB)", "215 ms", "Download", "60 ms", "connect and TLS are inside the wait"} {
 		if !tt.HasText(want) {
 			t.Fatalf("hover card lacks %q: %q", want, tt.Texts())
 		}
+	}
+	if tt.HasText("Total") {
+		t.Fatal("the card kept a separate total row")
 	}
 	if tt.HasText("The DNS lookup is the first part of the wait.") {
 		t.Fatal("the card repeated the lookup in its note")
@@ -2143,7 +2147,7 @@ func TestResponseHeaderShowsTheExchangeWithoutInventingAStatus(t *testing.T) {
 			a.flows[0].millis, a.flows[0].bytes = 1242, 1843
 			tt := ui.NewTester(a.view, 960, 800)
 			if tc.title != "" {
-				if _, ok := tt.Find("Response result"); !ok || !tt.HasText("1.24 s") || !tt.HasText("1.8 KB") {
+				if _, ok := tt.Find("Response result"); !ok || !tt.HasText("1.24 s") || !tt.HasText("1.80 KB") {
 					t.Fatalf("missing response header: %q", tt.Texts())
 				}
 				if !tt.HasText(tc.title) {
@@ -2511,7 +2515,7 @@ func TestNarrowResponsePaneKeepsItsTabsAndNumbers(t *testing.T) {
 		t.Fatal(err)
 	}
 	tt.Frame()
-	if !tt.HasText("1.8 KB") {
+	if !tt.HasText("1.80 KB") {
 		t.Fatalf("the pane's menu does not report the hidden size: %q", tt.Texts())
 	}
 }
@@ -2551,7 +2555,7 @@ func TestEditorResponsePaneKeepsItsTabsBesideTheRequest(t *testing.T) {
 		t.Fatal(err)
 	}
 	tt.Frame()
-	if !tt.HasText("1.24 s") || !tt.HasText(" · 1.8 KB") {
+	if !tt.HasText("1.24 s") || !tt.HasText("1.80 KB") {
 		t.Fatalf("the response lost its duration and size: %q", tt.Texts())
 	}
 	if !tt.HasText("Response body format") {
@@ -2849,10 +2853,10 @@ func TestFooterActionsClearFilterAndFollow(t *testing.T) {
 	}
 }
 
-// The Send shortcut is named once, in the response's empty state, and the
-// environment once, in the tab strip's select: the footer names the request's
-// last result, and nothing before a send.
-func TestFooterShowsTheLastResultOnly(t *testing.T) {
+// The response pane's own status row names the last result, so the footer does
+// not repeat it while that pane is on screen. A custom protocol's pane has no
+// such row, so the footer keeps the result there.
+func TestFooterDoesNotRepeatTheResponsePaneResult(t *testing.T) {
 	a := workspaceApp()
 	a.page = pageRequest
 	if got := a.footerCountsText(); got != "" {
@@ -2860,8 +2864,12 @@ func TestFooterShowsTheLastResultOnly(t *testing.T) {
 	}
 	a.requestDocument = a.newDocument(savedRequest{Method: "POST", URL: "https://api.example.com/projects"}, "")
 	a.requestDocument.response = &capture.Flow{Status: 201, Millis: 47, Bytes: 43}
+	if got := a.footerCountsText(); got != "" {
+		t.Fatalf("footer repeats the response pane's result: %q", got)
+	}
+	a.requestDocument.protocol = "gRPC"
 	if got, want := a.footerCountsText(), "201 Created · 47 ms · 43 B"; got != want {
-		t.Fatalf("footer says %q, want %q", got, want)
+		t.Fatalf("footer says %q, want %q for a pane without a status row", got, want)
 	}
 }
 

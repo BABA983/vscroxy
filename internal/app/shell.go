@@ -404,9 +404,11 @@ func (a *app) footerCountsText() string {
 	case pageSession:
 		return locales.SavedSessionsEvidence(len(a.sessions.items))
 	case pageRequest:
-		// The editor's footer names what this request last got back, not how
-		// many requests the library holds. Nothing is shown before a send.
-		if d := a.requestDocument; d != nil && d.response != nil {
+		// The editor's response pane's own row names what the last send got
+		// back -- its status, time and size -- so the footer does not say it
+		// again while that pane is on screen. A gRPC, MCP, MQTT or Socket.IO
+		// document draws its own pane, which has no such row.
+		if d := a.requestDocument; d != nil && d.response != nil && d.protocol != "" {
 			r := d.response
 			status := strconv.Itoa(r.Status)
 			if text := http.StatusText(r.Status); text != "" {

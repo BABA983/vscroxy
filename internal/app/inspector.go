@@ -985,7 +985,7 @@ func responseSummaryOf(t *ui.Theme, f flow) responseSummary {
 		title = ""
 	}
 	uncompressed := max(f.resSize, len(f.resBody))
-	return responseSummary{title: title, status: f.status, duration: responseDuration(f.millis), detail: humanBytes(f.bytes),
+	return responseSummary{title: title, status: f.status, duration: responseDuration(f.millis), detail: uikit.ByteSize(len(f.resHeaders) + f.bytes),
 		timing: headlineTiming(t, f), stream: f.kind == "ws" || f.kind == "sse",
 		size: uikit.SizeFacts{
 			ResponseHeaders: len(f.resHeaders), ResponseBody: f.bytes, ResponseUncompressed: uncompressed,
@@ -1039,7 +1039,7 @@ func responseDuration(millis int) string {
 // sentSummaryOf reads what the last send got back.
 func sentSummaryOf(t *ui.Theme, r *capture.Flow, outcome string) responseSummary {
 	sum := responseSummary{title: locales.NoResponse(), status: r.Status,
-		duration: responseDuration(r.Millis), detail: humanBytes(r.Bytes),
+		duration: responseDuration(r.Millis), detail: uikit.ByteSize(len(r.ResponseHeaders) + r.Bytes),
 		headers: responseHeaderCount(r.ResponseHeader), cookies: responseCookieCount(r.ResponseHeader)}
 	if r.Status != 0 {
 		sum.title = strings.TrimSpace(strconv.Itoa(r.Status) + " " + http.StatusText(r.Status))
@@ -1146,23 +1146,6 @@ func statusMeaning(status int) string {
 	}
 }
 
-// responseStatusInk colors a status by its class, as a response bar reads it:
-// success for 2xx, warning for 3xx and 4xx, danger for 5xx and failures.
-func responseStatusInk(sum responseSummary, t *ui.Theme) ui.Color {
-	switch {
-	case sum.status >= 200 && sum.status < 300:
-		return t.Success
-	case sum.status >= 300 && sum.status < 500:
-		return t.Warning
-	case sum.status >= 500:
-		return t.Danger
-	case sum.title == locales.Failed():
-		return t.Danger
-	default:
-		return uikit.Colors(t).MutedForeground
-	}
-}
-
 // responsePaneHeader draws the response pane's top bar: the body's view
 // switcher and the response tabs, then the status, duration and size, the
 // history action and the pane's ⋯. The body's own tools sit on a compact row
@@ -1209,16 +1192,16 @@ func (a *app) responsePaneHeader(c *ui.Context, t *ui.Theme, selected *int, sum 
 	showNetwork := hasStatus && width >= 620 && sum.network.HasAny()
 	statusSlot := float32(0)
 	if hasStatus {
-		statusSlot = float32(72 + t.Space(uikit.SpaceM))
+		statusSlot = float32(84 + t.Space(uikit.SpaceM))
 	}
 	if showTime {
-		statusSlot += 64
+		statusSlot += 72
 	}
 	if showSize {
-		statusSlot += 76
+		statusSlot += 80
 	}
 	if showNetwork {
-		statusSlot += 68
+		statusSlot += 72
 	}
 	if width > 0 {
 		// The tabs keep their room first; a count is a number, and numbers
@@ -1282,21 +1265,15 @@ func (a *app) responsePaneHeader(c *ui.Context, t *ui.Theme, selected *int, sum 
 			// are one group, and each says more on hover. The slot includes
 			// the air before the pane's ⋯, so the status never touches it.
 			status := ui.Row(c).Width(statusSlot).Shrink(0).AlignItems(ui.Center).Justify(ui.End).
-				PaddingEnd(t.Space(uikit.SpaceM)).Gap(t.Space(uikit.SpaceXS)).Label(locales.ResponseResult())
+				PaddingEnd(t.Space(uikit.SpaceM)).Gap(t.Space(uikit.SpaceS)).Label(locales.ResponseResult())
 			status.Children(func() {
-				title := uikit.Caption(c, sum.title).TextColor(responseStatusInk(sum, t)).SingleLine().
-					Ellipsis("…").FontWeight(uikit.WeightMedium).FontFeatures("tnum").Shrink(1).MinWidth(0)
+				meaning := ""
 				if sum.status != 0 {
-					title.Description(cmp.Or(statusDoc(sum.status), sum.title))
-					title = uikit.DetailTip(c, title, func(panel ui.Element) {
-						panel.Children(func() {
-							uikit.BodyStrong(c, sum.title).TextColor(t.Text)
-							uikit.Small(c, statusMeaning(sum.status)).TextColor(t.TextMuted)
-						})
-					})
+					meaning = statusMeaning(sum.status)
 				}
+				uikit.ResponseStatus(c, sum.status, sum.title, meaning)
 				sep := func() {
-					ui.Text(c, "·").TextColor(t.Border).Shrink(0)
+					ui.Text(c, "·").TextColor(t.TextMuted).Shrink(0)
 				}
 				if showTime {
 					sep()
@@ -1317,30 +1294,35 @@ func (a *app) responsePaneHeader(c *ui.Context, t *ui.Theme, selected *int, sum 
 			uikit.Tip(c, uikit.Caption(c, locales.PreviewLimited()).TextColor(t.TextMuted).Shrink(0),
 				locales.PreviewLimitedTo8Mib())
 		}
-		if tools.draw != nil {
-			tools.draw(&room)
-		}
-		items := more
-		var head []action
-		// Whatever the row could not show, the menu reports, so a narrow
-		// pane still says how long the response took and how large it was.
-		var hidden []string
-		if !showTime && sum.duration != "" {
-			hidden = append(hidden, sum.duration)
-		}
-		if !showSize && sum.detail != "" {
-			hidden = append(hidden, sum.detail)
-		}
-		if len(hidden) > 0 {
-			head = append(head, note(strings.Join(hidden, " · ")))
-		}
-		if tools.overflow != nil {
-			head = tools.overflow(head)
-		}
-		items = append(head, items...)
-		if len(items) > 0 {
-			uikit.MoreMenu(c, locales.ResponsePaneOptions(), func(m *ui.Menu) { actionMenu(m, items) })
-		}
+		// The row's own actions close the header: 16 from the response group
+		// (the pane header's 8 and the group's 8 of trailing air), and 4
+		// between the actions themselves.
+		ui.Row(c).Shrink(0).AlignItems(ui.Center).Gap(t.Space(uikit.SpaceXS)).Children(func() {
+			if tools.draw != nil {
+				tools.draw(&room)
+			}
+			items := more
+			var head []action
+			// Whatever the row could not show, the menu reports, so a narrow
+			// pane still says how long the response took and how large it was.
+			var hidden []string
+			if !showTime && sum.duration != "" {
+				hidden = append(hidden, sum.duration)
+			}
+			if !showSize && sum.detail != "" {
+				hidden = append(hidden, sum.detail)
+			}
+			if len(hidden) > 0 {
+				head = append(head, note(strings.Join(hidden, " · ")))
+			}
+			if tools.overflow != nil {
+				head = tools.overflow(head)
+			}
+			items = append(head, items...)
+			if len(items) > 0 {
+				uikit.MoreMenu(c, locales.ResponsePaneOptions(), func(m *ui.Menu) { actionMenu(m, items) })
+			}
+		})
 	})
 	settleView(selected, views, shown, before)
 	// Choosing a tab in a pane makes it the side the readers that only one
