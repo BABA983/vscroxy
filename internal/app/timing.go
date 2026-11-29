@@ -205,6 +205,19 @@ func timingWaterfall(c *ui.Context, timing *capture.Timing) {
 		ui.Row(c).FillWidth().AlignItems(ui.Center).Gap(t.Space(uikit.SpaceM)).Children(func() {
 			uikit.Body(c, locales.TimingWaterfall()).Grow(1)
 			uikit.Small(c, uikit.FormatTiming(total, true)).FontWeight(uikit.WeightMedium).FontFeatures("tnum").TextColor(t.Text)
+			// The two readings of the numbers live behind the info button
+			// instead of under the waterfall, where they pushed the rows
+			// up and read as part of the trace.
+			info := uikit.ToolbarButton(c, locales.Info(), "", false).Size(24, 24).Padding(0).Justify(ui.Center).Shrink(0)
+			info.Children(func() { ui.Icon(c, infoIcon).Size(uikit.IconInline, uikit.IconInline) })
+			uikit.DetailTip(c, info, 320, func(panel ui.Element) {
+				panel.Children(func() {
+					ui.Column(c).Gap(t.Space(uikit.SpaceM)).Children(func() {
+						uikit.Small(c, locales.PhasesMayOverlapDoNot()).TextColor(t.TextMuted)
+						uikit.Small(c, locales.ProxyObservedOnlyPreRequest()).TextColor(t.TextMuted)
+					})
+				})
+			})
 		})
 		uikit.Meta(c, locales.RequestHeadersCapturePublicationOffsets())
 		uikit.TimingWaterfall(c, uikit.Timing{Total: total, Precise: true, Phases: phases},
@@ -216,8 +229,6 @@ func timingWaterfall(c *ui.Context, timing *capture.Timing) {
 		if timing.Truncated {
 			uikit.Hint(c, locales.TraceLimitReachedSomeObservations())
 		}
-		uikit.Meta(c, locales.PhasesMayOverlapDoNot())
-		uikit.Meta(c, locales.ProxyObservedOnlyPreRequest())
 	})
 }
 
