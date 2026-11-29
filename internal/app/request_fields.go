@@ -17,6 +17,7 @@ import (
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/editor"
+	"github.com/oneo-me/onevra/source/icons/lucide"
 )
 
 // numberText seeds a number field's text from its value the first time the
@@ -229,6 +230,10 @@ type fieldsOptions struct {
 	// header turns on the Headers table's completion of standard names in the
 	// Key cell and of common values in the Value cell.
 	header bool
+	// generated are the Headers tab's read-only auto headers, drawn above the
+	// user's rows. override adds one as an editable header.
+	generated []request.GeneratedHeader
+	override  func(name string)
 }
 
 // fieldsKey is stable across languages: a localized noun labels the row, but
@@ -243,10 +248,18 @@ func fieldsKey(opts fieldsOptions, noun, part string, row int) string {
 func (a *app) requestFieldsEditor(c *ui.Context, rows *[]request.Field, opts fieldsOptions, noun string) bool {
 	t := c.Theme()
 	changed, remove := false, -1
+	auto := len(opts.generated)
 	// A grid cell's minimum describes its content; each editable titled
 	// column also keeps GridCellPadding at both sides.
 	cellInset := 2 * t.Space(uikit.GridCellPadding)
 	keyGrow, valueGrow, keyMin, valueMin := float32(1), float32(2), float32(uikit.WidthNarrow), float32(uikit.WidthPicker)
+	if opts.header {
+		// Header names are the longer half of a row, and a generated row also
+		// carries its info button. Give the key a little more of the width
+		// than a query or form table needs, while the calculated Content-Length
+		// value still fits.
+		keyGrow = 1.3
+	}
 	// The value cell also holds its row actions: the mask/file toggle and the
 	// delete action. Keep their room inside the column minimum, so a wide
 	// value can never squeeze them into its text. A table with no masked or
@@ -293,10 +306,15 @@ func (a *app) requestFieldsEditor(c *ui.Context, rows *[]request.Field, opts fie
 		{
 			Width: uikit.HeightControl,
 			Cell: func(row int, _, _ ui.Element) {
-				r := &(*rows)[row]
+				if row < auto {
+					// A generated row has no switch: overriding it is the
+					// only way to make it the user's own.
+					return
+				}
+				r := &(*rows)[row-auto]
 				enabled := !r.Disabled
 				ui.Box(c).FillWidth().FillHeight().Center().Children(func() {
-					if uikit.Tip(c, uikit.OutlineCheckbox(c, &enabled, "").Label(locales.EnableRow(noun, row+1)), locales.UncheckedRowsStayHereAnd()).Changed() {
+					if uikit.Tip(c, uikit.OutlineCheckbox(c, &enabled, "").Label(locales.EnableRow(noun, row-auto+1)), locales.UncheckedRowsStayHereAnd()).Changed() {
 						r.Disabled, changed = !enabled, true
 					}
 				})
@@ -305,14 +323,18 @@ func (a *app) requestFieldsEditor(c *ui.Context, rows *[]request.Field, opts fie
 		{
 			Title: locales.Key(), Grow: keyGrow, MinWidth: keyMin,
 			Cell: func(row int, _ ui.Element, cell ui.Element) {
-				r := &(*rows)[row]
+				if row < auto {
+					a.generatedHeaderKey(c, t, opts, row)
+					return
+				}
+				r := &(*rows)[row-auto]
 				ui.Row(c).FillWidth().FillHeight().AlignItems(ui.Center).Gap(t.Space(uikit.SpaceXS)).Children(func() {
-					keyName := fieldsKey(opts, noun, "key", row+1)
+					keyName := fieldsKey(opts, noun, "key", row-auto+1)
 					var headers []headerCompletion
 					if opts.header {
 						headers = append(headers, headerCompletion{kind: completeHeaderName})
 					}
-					field := a.variableGridInput(c, keyName, &r.Name, locales.Key(), locales.KeyOfRow(noun, row+1), opts.collection, false, false, headers...).
+					field := a.variableGridInput(c, keyName, &r.Name, locales.Key(), locales.KeyOfRow(noun, row-auto+1), opts.collection, false, false, headers...).
 						Grow(1).MinWidth(0)
 					if opts.focus != nil {
 						field.Bind(opts.focus(keyName))
@@ -324,7 +346,7 @@ func (a *app) requestFieldsEditor(c *ui.Context, rows *[]request.Field, opts fie
 						// search for, as the reader offers them.
 						uikit.ContextMenu(c, field, a.headerFilterMenu(c, r.Name, values))
 					}
-					a.unicodeMarker(c, fmt.Sprintf("%s-key-hint-%d", noun, row+1), r.Name, false)
+					a.unicodeMarker(c, fmt.Sprintf("%s-key-hint-%d", noun, row-auto+1), r.Name, false)
 					if field.Changed() {
 						changed = true
 					}
@@ -334,19 +356,23 @@ func (a *app) requestFieldsEditor(c *ui.Context, rows *[]request.Field, opts fie
 		{
 			Title: locales.Value(), Grow: valueGrow, MinWidth: valueMin,
 			Cell: func(row int, line, cell ui.Element) {
-				r := &(*rows)[row]
+				if row < auto {
+					a.generatedHeaderValue(c, t, opts, row)
+					return
+				}
+				r := &(*rows)[row-auto]
 				// Masked until the reader reveals this row with its eye: the
 				// keyboard alone never shows a credential, so tabbing
 				// through a table cannot put one on a shared screen.
 				secret := opts.secret && sensitiveHeader(r.Name)
 				masked := secret && !r.Revealed
 				ui.Row(c).FillWidth().FillHeight().AlignItems(ui.Center).Gap(t.Space(uikit.SpaceXS)).Children(func() {
-					valueKey := fieldsKey(opts, noun, "value", row+1)
+					valueKey := fieldsKey(opts, noun, "value", row-auto+1)
 					var headers []headerCompletion
 					if opts.header && strings.TrimSpace(r.Name) != "" {
 						headers = append(headers, headerCompletion{kind: completeHeaderValue, header: r.Name})
 					}
-					value := a.variableGridInput(c, valueKey, &r.Value, locales.Value(), locales.ValueOfRow(noun, row+1), opts.collection, masked, false, headers...).
+					value := a.variableGridInput(c, valueKey, &r.Value, locales.Value(), locales.ValueOfRow(noun, row-auto+1), opts.collection, masked, false, headers...).
 						Grow(1).MinWidth(0)
 					if opts.focus != nil {
 						value.Bind(opts.focus(valueKey))
@@ -367,12 +393,12 @@ func (a *app) requestFieldsEditor(c *ui.Context, rows *[]request.Field, opts fie
 					cellBorder(t, cell, value, masked, secret && r.Revealed)
 					// Scan the raw value even when masked; the hint then names
 					// only code points, kinds and positions.
-					a.unicodeMarker(c, fmt.Sprintf("%s-value-hint-%d", noun, row+1), r.Value, masked)
+					a.unicodeMarker(c, fmt.Sprintf("%s-value-hint-%d", noun, row-auto+1), r.Value, masked)
 					if value.Changed() {
 						changed = true
 					}
 					if opts.file {
-						toggle := uikit.RowIconButton(c, locales.FilePartLabel(row+1), locales.SendAsFile(), fileInputIcon)
+						toggle := uikit.RowIconButton(c, locales.FilePartLabel(row-auto+1), locales.SendAsFile(), fileInputIcon)
 						if r.File {
 							toggle.Background(t.Accent.Alpha(0.18)).TextColor(t.Accent)
 						}
@@ -382,9 +408,9 @@ func (a *app) requestFieldsEditor(c *ui.Context, rows *[]request.Field, opts fie
 						}
 					}
 					if secret {
-						label := locales.RevealRow(noun, row+1)
+						label := locales.RevealRow(noun, row-auto+1)
 						if r.Revealed {
-							label = locales.HideRow(noun, row+1)
+							label = locales.HideRow(noun, row-auto+1)
 						}
 						reveal := uikit.RowIconButton(c, label, locales.CredentialsAreMaskedByDefault(), eyeIcon).Shrink(0)
 						if r.Revealed {
@@ -394,7 +420,7 @@ func (a *app) requestFieldsEditor(c *ui.Context, rows *[]request.Field, opts fie
 							r.Revealed = !r.Revealed
 						}
 					}
-					label := locales.RemoveRow(noun, row+1)
+					label := locales.RemoveRow(noun, row-auto+1)
 					button := uikit.RowIconButton(c, label, label, closeIcon).FocusRingOffset(-2).Shrink(0)
 					// Keep the control mounted, named and in the Tab order even while
 					// quiet. Any focus in the row reveals its action.
@@ -402,7 +428,7 @@ func (a *app) requestFieldsEditor(c *ui.Context, rows *[]request.Field, opts fie
 						button.Opacity(0)
 					}
 					if button.Clicked() {
-						remove = row
+						remove = row - auto
 					}
 				})
 			},
@@ -414,17 +440,20 @@ func (a *app) requestFieldsEditor(c *ui.Context, rows *[]request.Field, opts fie
 		columns = append(columns, uikit.KeyValueColumn{
 			Title: locales.Description(), Grow: descriptionGrow, MinWidth: descriptionMin,
 			Cell: func(row int, _ ui.Element, cell ui.Element) {
-				r := &(*rows)[row]
+				if row < auto {
+					return
+				}
+				r := &(*rows)[row-auto]
 				ui.Row(c).FillWidth().FillHeight().AlignItems(ui.Center).Gap(t.Space(uikit.SpaceXS)).Children(func() {
-					field := a.variableGridInput(c, fieldsKey(opts, noun, "description", row+1), &r.Description,
-						locales.Description(), locales.DescriptionOfRow(noun, row+1), opts.collection, false, false).
+					field := a.variableGridInput(c, fieldsKey(opts, noun, "description", row-auto+1), &r.Description,
+						locales.Description(), locales.DescriptionOfRow(noun, row-auto+1), opts.collection, false, false).
 						Grow(1).MinWidth(0)
 					if opts.focus != nil {
-						field.Bind(opts.focus(fieldsKey(opts, noun, "description", row+1)))
+						field.Bind(opts.focus(fieldsKey(opts, noun, "description", row-auto+1)))
 					}
 					field = uikit.TruncatedCell(c, field, r.Description, false, t.Space(uikit.GridCellPadding), t.Background)
 					cellBorder(t, cell, field, false, false)
-					a.unicodeMarker(c, fmt.Sprintf("%s-description-hint-%d", noun, row+1), r.Description, false)
+					a.unicodeMarker(c, fmt.Sprintf("%s-description-hint-%d", noun, row-auto+1), r.Description, false)
 					if field.Changed() {
 						changed = true
 					}
@@ -441,7 +470,7 @@ func (a *app) requestFieldsEditor(c *ui.Context, rows *[]request.Field, opts fie
 		Caption:          opts.caption,
 		HeaderEnd:        opts.headerEnd,
 		Columns:          columns,
-		Rows:             len(*rows),
+		Rows:             auto + len(*rows),
 		KeyColumn:        1,
 		ValueColumn:      2,
 		KeyPlaceholder:   locales.Key(),
@@ -565,6 +594,145 @@ func parseHeaderRows(text string) []request.Field {
 	return rows
 }
 
+// generatedHeaders is the Headers tab's list of headers the sender adds for
+// the draft. Prepare feeds request.GeneratedHeaders the encoded send, so this
+// reads the same wire rules from the document on screen. A WebSocket or a
+// protocol document sends through its own client and has none.
+func (a *app) generatedHeaders(d *requestDocument) []request.GeneratedHeader {
+	if d == nil || d.headerBulk || d.protocol != "" || request.IsWebSocket(d.composeURL) {
+		return nil
+	}
+	vars := a.inheritance(d.composeCollection).Values(a.activeVars())
+	rawURL := request.ExpandVars(request.FillPath(d.composeURL, pathRowsFor(d.composeURL, d.pathRows)), vars)
+	headers := request.ParseHeaderBlock(request.ExpandVars(d.composeHeaders, vars))
+	return request.GeneratedHeaders(request.ExpandVars(d.composeMethod, vars), rawURL, headers, d.bodyMode, d.draftBodySize())
+}
+
+// draftBodySize says whether the draft will send a body. The Headers tab
+// shows Content-Length as calculated at send, so it needs the presence, not
+// the bytes; a negative size is a body the send will measure itself.
+func (d *requestDocument) draftBodySize() int {
+	switch d.bodyMode {
+	case "None":
+		return 0
+	case "Raw":
+		if d.composeBody == "" {
+			return 0
+		}
+	case "GraphQL":
+		if strings.TrimSpace(d.graphql.Query) == "" {
+			return 0
+		}
+	case "Binary":
+		if strings.TrimSpace(d.bodyFile) == "" {
+			return 0
+		}
+	case "URL encoded":
+		if !slices.ContainsFunc(d.formFields, func(field request.Field) bool {
+			return !field.Disabled && (field.Name != "" || field.Value != "")
+		}) {
+			return 0
+		}
+	case "Multipart":
+		// The closing boundary is part of every multipart body.
+	default:
+		return 0
+	}
+	return -1
+}
+
+// overrideGeneratedHeader adds a generated header to the user's rows, so it
+// becomes editable and the generated copy disappears.
+func (a *app) overrideGeneratedHeader(d *requestDocument, name string) {
+	d.headerRows = append([]request.Field{{Name: name}}, d.headerRows...)
+	d.composeHeaders = headerRowsText(d.headerRows)
+	d.headerFor = d.composeHeaders
+}
+
+// autoHeaderHelp explains where a generated header comes from.
+func autoHeaderHelp(source request.GeneratedHeaderSource) string {
+	switch source {
+	case request.GeneratedHost:
+		return locales.AutoHeaderHostHelp()
+	case request.GeneratedUserAgent:
+		return locales.AutoHeaderUserAgentHelp()
+	case request.GeneratedAcceptEncoding:
+		return locales.AutoHeaderAcceptEncodingHelp()
+	case request.GeneratedContentType:
+		return locales.AutoHeaderContentTypeHelp()
+	case request.GeneratedContentLength:
+		return locales.AutoHeaderContentLengthHelp()
+	case request.GeneratedConnection:
+		return locales.AutoHeaderConnectionHelp()
+	}
+	return ""
+}
+
+// autoHeadersChip opens or closes the generated rows. It is 22 high with six
+// points of side padding, meta type and a 12-point eye.
+func autoHeadersChip(c *ui.Context, expanded bool, count int) bool {
+	t, p := c.Theme(), uikit.Colors(c.Theme())
+	label, icon := locales.HiddenHeaders(count), lucide.EyeOff()
+	if expanded {
+		label, icon = locales.HideAutoGeneratedHeaders(), lucide.Eye()
+	}
+	// Bare: the chip's spec is a 6-point inset at 22 high, which ChipButton's 8-point inset cannot make.
+	b := uikit.Tip(c, ui.ButtonBase(c).Label(label), locales.AutoGeneratedHeaders())
+	b.Height(uikit.HeightControlSmall).Padding(0, t.Space(uikit.SpaceS)).Gap(t.Space(uikit.SpaceXS)).
+		Radius(uikit.RadiusControl).AlignItems(ui.Center).FontSize(uikit.Scaled(uikit.TextMeta)).TextColor(t.TextMuted)
+	b.Children(func() {
+		ui.Icon(c, icon).Size(12, 12)
+		ui.Text(c, label).FontSize(uikit.Scaled(uikit.TextMeta))
+	})
+	if b.Hovered() {
+		b.Background(p.MutedHover).TextColor(t.Text)
+	}
+	return b.Clicked()
+}
+
+// generatedHeaderKey draws a generated row's name and its info button. The
+// row has no switch; its context menu turns it into an editable header.
+func (a *app) generatedHeaderKey(c *ui.Context, t *ui.Theme, opts fieldsOptions, row int) {
+	header := opts.generated[row]
+	line := ui.Row(c).FillWidth().FillHeight().AlignItems(ui.Center).Gap(t.Space(uikit.SpaceXS)).Children(func() {
+		key := uikit.Mono(c, header.Name).TextColor(t.TextMuted).SingleLine().Shrink(1)
+		key = uikit.Tip(c, key, header.Name)
+		info := ui.Icon(c, lucide.Info()).Size(uikit.IconInline, uikit.IconInline).TextColor(t.TextMuted).
+			Label(autoHeaderHelp(header.Source))
+		uikit.Tip(c, info, autoHeaderHelp(header.Source))
+	})
+	generatedHeaderMenu(c, opts, line, header.Name)
+}
+
+// generatedHeaderValue draws a generated row's value read-only. A value the
+// send calculates says so instead of pretending to know it.
+func (a *app) generatedHeaderValue(c *ui.Context, t *ui.Theme, opts fieldsOptions, row int) {
+	header := opts.generated[row]
+	value := header.Value
+	if header.Source == request.GeneratedContentLength {
+		value = locales.CalculatedWhenRequestIsSent()
+	}
+	line := ui.Row(c).FillWidth().FillHeight().AlignItems(ui.Center).Children(func() {
+		text := uikit.Mono(c, value).TextColor(t.TextMuted).SingleLine().Grow(1).MinWidth(0)
+		if value != "" {
+			uikit.Tip(c, text, value)
+		}
+	})
+	generatedHeaderMenu(c, opts, line, header.Name)
+}
+
+// generatedHeaderMenu offers Override from anywhere on a generated row.
+func generatedHeaderMenu(c *ui.Context, opts fieldsOptions, element ui.Element, name string) {
+	if opts.override == nil {
+		return
+	}
+	uikit.ContextMenu(c, element, func(m *ui.Menu) {
+		if m.Item(locales.Override()).Chosen() {
+			opts.override(name)
+		}
+	})
+}
+
 // headerEditor edits headers as rows, so order, duplicates, empty values and
 // disabled rows all survive. Bulk edit shows the Key: Value block for pasting.
 func (a *app) headerEditor(c *ui.Context, d *requestDocument, t *ui.Theme) {
@@ -601,12 +769,32 @@ func (a *app) headerEditor(c *ui.Context, d *requestDocument, t *ui.Theme) {
 		}
 		return
 	}
-	if a.requestFieldsEditor(c, &d.headerRows, fieldsOptions{secret: true, description: true, collection: d.composeCollection, header: true,
+	generated := a.generatedHeaders(d)
+	options := fieldsOptions{secret: true, description: true, collection: d.composeCollection, header: true,
 		measure: &d.fieldTablePane, seen: &d.fieldTableWidth, headerEnd: func() {
 			if uikit.LinkButton(c, locales.BulkEdit()).Clicked() {
 				a.toggleHeaderBulk(d)
 			}
-		}, key: "header", focus: d.unicodeHandle, filters: a.capturedHeaders()}, locales.NounHeader()) {
+		}, key: "header", focus: d.unicodeHandle, filters: a.capturedHeaders()}
+	var changed bool
+	if len(generated) == 0 {
+		changed = a.requestFieldsEditor(c, &d.headerRows, options, locales.NounHeader())
+	} else {
+		options.override = func(name string) { a.overrideGeneratedHeader(d, name) }
+		ui.Column(c).FillWidth().Grow(1).MinHeight(0).Gap(t.Space(uikit.SpaceM)).Children(func() {
+			ui.Row(c).Height(uikit.HeightControlSmall).AlignItems(ui.Center).Children(func() {
+				if autoHeadersChip(c, a.showAutoHeaders, len(generated)) {
+					a.showAutoHeaders = !a.showAutoHeaders
+					c.Invalidate()
+				}
+			})
+			if a.showAutoHeaders {
+				options.generated = generated
+			}
+			changed = a.requestFieldsEditor(c, &d.headerRows, options, locales.NounHeader())
+		})
+	}
+	if changed {
 		d.composeHeaders = headerRowsText(d.headerRows)
 		d.headerFor = d.composeHeaders
 	}

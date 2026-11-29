@@ -267,6 +267,8 @@ func (g *Gallery) setup(screen string) bool {
 	case "editor-http-headers":
 		galleryLargeResponse(a)
 		a.requestDocument.responseTab = resViewHeaders
+	case "editor-http-auto-headers", "editor-http-auto-headers-open":
+		galleryAutoHeaders(a, screen == "editor-http-auto-headers-open")
 	case "editor-http-info":
 		galleryInfo(a)
 	case "editor-http-rename-narrow":
@@ -1138,6 +1140,18 @@ func galleryTrace() *capture.Timing {
 		{Name: "Wait", StartNS: 131_130_000, DurationNS: 96_140_000},
 		{Name: "Receive", StartNS: 227_270_000, DurationNS: 1_542_730_000},
 	}}
+}
+
+// galleryAutoHeaders is a request with a body and a user's Accept header, so
+// the Headers tab has all six generated rows above a real user row.
+func galleryAutoHeaders(a *app, open bool) {
+	a.addDocument(savedRequest{Request: request.Request{
+		Name: "Create project", Collection: "Workspace/API", Method: "POST",
+		URL: "https://api.example.com/v1/projects", Headers: "Accept: application/json",
+		BodyMode: "URL encoded", Form: []request.Field{{Name: "name", Value: "Demo project"}, {Name: "template", Value: "blank"}},
+	}}, "")
+	a.requestDocument.composeTab = composeTabHeaders
+	a.showAutoHeaders = open
 }
 
 // galleryLargeResponse is Postman's status row at its fullest: a 1.8 s, 729 KB

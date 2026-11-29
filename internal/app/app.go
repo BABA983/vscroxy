@@ -406,6 +406,9 @@ type app struct {
 	// for a response body, which starts wrapped.
 	bodyFind   [2]bodyFindState
 	bodyNoWrap [2]bool
+	// showAutoHeaders opens the Headers tab's generated rows. It is app-wide
+	// and memory only, and starts collapsed.
+	showAutoHeaders bool
 	// jsonCrumbs holds the path at each pane's caret. The answer is reused
 	// while neither the caret nor the reader's text version changes.
 	jsonCrumbs     [2]jsonBreadcrumbs

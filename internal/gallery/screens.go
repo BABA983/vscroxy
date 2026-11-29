@@ -53,6 +53,8 @@ func (g *Gallery) screensGroup() *Group {
 		{id: "editor-http-status-narrow", title: "Request editor · status (narrow)", note: "The same status row at 960: the network item yields while status, time and size stay", width: 960, height: 800},
 		{id: "editor-http-timing", title: "Request editor · timing tab", note: "The Timing tab's waterfall: the six phases on the exchange's own axis", width: 1280, height: 800},
 		{"editor-http-headers", "Request editor · headers", "The response Headers tab: Postman's two columns, one row per value and one-line cells", 1280, 800},
+		{"editor-http-auto-headers", "Request editor · auto headers", "The request Headers tab with the sender's six headers behind a 6 hidden chip", 1280, 800},
+		{"editor-http-auto-headers-open", "Request editor · auto headers open", "The six generated headers above the user's row, each with where its value comes from", 1280, 800},
 		{"editor-http-info", "Request editor · info", "The right sidebar's Details: padded rows and the request ID in a copyable field", 1280, 800},
 		{id: "editor-http-rename-narrow", title: "Request editor · rename (narrow)", note: "A 960-wide window with the right sidebar wide: the inline rename keeps Save and ⋯", width: 960, height: 800},
 		{"editor-mqtt", "Request editor · MQTT", "An MQTT 5 session with subscriptions and a retained reading", 1280, 800},
