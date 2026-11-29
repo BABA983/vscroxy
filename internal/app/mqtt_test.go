@@ -14,6 +14,7 @@ import (
 
 	"github.com/baba983/vscroxy/internal/request"
 	"github.com/baba983/vscroxy/internal/uikit"
+	"github.com/baba983/vscroxy/locales"
 	"github.com/egoist/mygo/ui"
 	mqtt "github.com/mochi-mqtt/server/v2"
 	"github.com/mochi-mqtt/server/v2/hooks/auth"
@@ -235,6 +236,18 @@ func TestMQTTSubscriptionFormStaysInsideItsPane(t *testing.T) {
 				if n.Name == "Topic filter" && b.W < uikit.WidthField-0.5 {
 					t.Errorf("the topic field is %.1f wide, narrower than its %d-point minimum", b.W, uikit.WidthField)
 				}
+			}
+			// The count is the row's fourth item: it stays one line, moving
+			// below the actions when they leave it no room.
+			count, ok := tt.Find(locales.ActiveSubscriptions(2))
+			if !ok {
+				t.Fatal("the active subscription count is not drawn")
+			}
+			if count.H > uikit.HeightRow {
+				t.Errorf("%q is %.1f high, more than one line", locales.ActiveSubscriptions(2), count.H)
+			}
+			if count.X < tab.X-0.5 || count.X+count.W > right+0.5 {
+				t.Errorf("the active subscription count ends at %.1f, outside its pane %.1f..%.1f", count.X+count.W, tab.X, right)
 			}
 			if len(controls) < 20 {
 				t.Fatalf("found %d subscription controls, want the whole form", len(controls))

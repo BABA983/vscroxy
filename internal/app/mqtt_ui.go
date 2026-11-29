@@ -427,13 +427,15 @@ func mqttConnectPropertiesEditor(c *ui.Context, t *ui.Theme, u *mqttDocument, c1
 func (a *app) mqttSubscriptionsTab(c *ui.Context, t *ui.Theme, d *requestDocument, u *mqttDocument) {
 	c1 := &d.mqttConfig
 	s := u.session.snapshot()
-	ui.Row(c).Gap(t.Space(uikit.SpaceM)).AlignItems(ui.Center).Children(func() {
+	// The count stays one line: a row with no room for it beside the three
+	// actions wraps it below them rather than breaking "2 active" in two.
+	ui.Row(c).Gap(t.Space(uikit.SpaceM)).GapY(t.Space(uikit.SpaceM)).AlignItems(ui.Center).Wrap().Children(func() {
 		if uikit.LinkButton(c, locales.AddTopic()).Clicked() {
 			u.appendTopic(c1)
 		}
 		a.actionButton(c, "request.mqtt-subscribe", locales.SubscribeListed())
 		a.actionButton(c, "request.mqtt-unsubscribe", locales.UnsubscribeAll())
-		uikit.Meta(c, locales.ActiveSubscriptions(len(s.subscriptions))).Grow(1)
+		uikit.Meta(c, locales.ActiveSubscriptions(len(s.subscriptions))).SingleLine().Shrink(0)
 	})
 	ui.Scroll(c).Grow(1).MinHeight(0).Gap(t.Space(uikit.SpaceM)).Children(func() {
 		if len(c1.Topics) == 0 {
