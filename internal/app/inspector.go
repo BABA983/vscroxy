@@ -637,11 +637,11 @@ func (a *app) requestPaneHeader(c *ui.Context, t *ui.Theme, selected *int, d *re
 		return
 	}
 	// The manager has its own entry at the row's end. Its words fit only
-	// when the whole row leaves room for them; otherwise the cookie icon
-	// keeps the action without repeating the Cookies tab's name.
+	// when the whole row leaves room for them; otherwise the 24-point cookie
+	// button keeps the action without repeating the Cookies tab's name.
 	manageLabel := locales.ManageCookies()
 	manageText := paneTextWidth(c, manageLabel, uikit.TextMeta, 400) + 2*uikit.Scaled(uikit.ControlPaddingXSmall)
-	manageWidth := float32(uikit.HeightRowAction)
+	manageWidth := float32(24)
 	allLabels, allCounts, allDots := paneLabelsAndCounts(all)
 	showManageText := paneRoomFor(c, width, "", false, allLabels, allCounts, allDots, 0).left >= manageText
 	if showManageText {
@@ -707,6 +707,12 @@ func (a *app) requestPaneHeader(c *ui.Context, t *ui.Theme, selected *int, d *re
 			uikit.TabStrip(c, func() {
 				uikit.CountedSubTabsWithDotsAndLink(c, &shown, locales.RequestPaneName(), labels, counts, dots, -1)
 			}).Grow(1).FillHeight().Label(locales.RequestPaneName()).OnClick(func() { a.inspect.focus = 1 })
+		})
+	}, func() {
+		// Manage cookies and the row's menus are one unit at its end: the
+		// header's own 8-point gap is what separates that unit from the
+		// tabs, and 4 points is all there is inside it.
+		ui.Row(c).Shrink(0).Gap(t.Space(uikit.SpaceXS)).AlignItems(ui.Center).Children(func() {
 			if showManageText {
 				manage := uikit.LinkButton(c, manageLabel).Label(manageLabel)
 				if manage.Clicked() {
@@ -714,20 +720,22 @@ func (a *app) requestPaneHeader(c *ui.Context, t *ui.Theme, selected *int, d *re
 					a.inspect.focus = 1
 				}
 			} else {
-				manage := uikit.RowIconButton(c, manageLabel, manageLabel, cookieIcon)
+				manage := uikit.RowIconButton(c, manageLabel, manageLabel, cookieIcon).Size(24, 24)
+				if manage.Hovered() {
+					manage.TextColor(t.Text)
+				}
 				if manage.Clicked() {
 					a.openCookies()
 					a.inspect.focus = 1
 				}
 			}
+			if showMore {
+				a.requestMoreMenu(c, selected, more, extra)
+			}
+			if showFormat {
+				a.bodyFormatMenu(c, t, tools.format)
+			}
 		})
-	}, func() {
-		if showMore {
-			a.requestMoreMenu(c, selected, more, extra)
-		}
-		if showFormat {
-			a.bodyFormatMenu(c, t, tools.format)
-		}
 	})
 	settleView(selected, views, shown, before)
 	if *selected != before {
