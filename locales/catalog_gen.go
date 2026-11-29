@@ -41754,6 +41754,136 @@ func (msgs Messages) OpenVscroxyAtLoginOff() string {
 	return Catalog.Format(msgs.locale, "openVscroxyAtLoginOff", nil)
 }
 
+// CommandLineTool says "Command-line tool"
+// in the language the app shows.
+func CommandLineTool() string { return In(i18n.Locale()).CommandLineTool() }
+
+// CommandLineTool says "Command-line tool"
+// in the language of msgs.
+func (msgs Messages) CommandLineTool() string {
+	return Catalog.Format(msgs.locale, "commandLineTool", nil)
+}
+
+// CommandLineToolHint says "Puts vscroxy-cli on PATH: /usr/local/bin when allowed, otherwise ~/.local/bin."
+// in the language the app shows.
+func CommandLineToolHint() string { return In(i18n.Locale()).CommandLineToolHint() }
+
+// CommandLineToolHint says "Puts vscroxy-cli on PATH: /usr/local/bin when allowed, otherwise ~/.local/bin."
+// in the language of msgs.
+func (msgs Messages) CommandLineToolHint() string {
+	return Catalog.Format(msgs.locale, "commandLineToolHint", nil)
+}
+
+// InstallCliInPath says "Install vscroxy-cli in PATH"
+// in the language the app shows.
+func InstallCliInPath() string { return In(i18n.Locale()).InstallCliInPath() }
+
+// InstallCliInPath says "Install vscroxy-cli in PATH"
+// in the language of msgs.
+func (msgs Messages) InstallCliInPath() string {
+	return Catalog.Format(msgs.locale, "installCliInPath", nil)
+}
+
+// UninstallCli says "Uninstall"
+// in the language the app shows.
+func UninstallCli() string { return In(i18n.Locale()).UninstallCli() }
+
+// UninstallCli says "Uninstall"
+// in the language of msgs.
+func (msgs Messages) UninstallCli() string {
+	return Catalog.Format(msgs.locale, "uninstallCli", nil)
+}
+
+// CliNotInstalled says "Not installed"
+// in the language the app shows.
+func CliNotInstalled() string { return In(i18n.Locale()).CliNotInstalled() }
+
+// CliNotInstalled says "Not installed"
+// in the language of msgs.
+func (msgs Messages) CliNotInstalled() string {
+	return Catalog.Format(msgs.locale, "cliNotInstalled", nil)
+}
+
+// CliInstalledAt says "Installed at {path}"
+// in the language the app shows.
+func CliInstalledAt(path string) string { return In(i18n.Locale()).CliInstalledAt(path) }
+
+// CliInstalledAt says "Installed at {path}"
+// in the language of msgs.
+func (msgs Messages) CliInstalledAt(path string) string {
+	return Catalog.Format(msgs.locale, "cliInstalledAt", map[string]any{"path": path})
+}
+
+// CliNotInAppBundle says "The app package does not include vscroxy-cli. A development build cannot install it."
+// in the language the app shows.
+func CliNotInAppBundle() string { return In(i18n.Locale()).CliNotInAppBundle() }
+
+// CliNotInAppBundle says "The app package does not include vscroxy-cli. A development build cannot install it."
+// in the language of msgs.
+func (msgs Messages) CliNotInAppBundle() string {
+	return Catalog.Format(msgs.locale, "cliNotInAppBundle", nil)
+}
+
+// CliNeedsAdminTitle says "Administrator privileges needed"
+// in the language the app shows.
+func CliNeedsAdminTitle() string { return In(i18n.Locale()).CliNeedsAdminTitle() }
+
+// CliNeedsAdminTitle says "Administrator privileges needed"
+// in the language of msgs.
+func (msgs Messages) CliNeedsAdminTitle() string {
+	return Catalog.Format(msgs.locale, "cliNeedsAdminTitle", nil)
+}
+
+// CliInstallAdminMessage says "Installing vscroxy-cli in /usr/local/bin needs administrator privileges."
+// in the language the app shows.
+func CliInstallAdminMessage() string { return In(i18n.Locale()).CliInstallAdminMessage() }
+
+// CliInstallAdminMessage says "Installing vscroxy-cli in /usr/local/bin needs administrator privileges."
+// in the language of msgs.
+func (msgs Messages) CliInstallAdminMessage() string {
+	return Catalog.Format(msgs.locale, "cliInstallAdminMessage", nil)
+}
+
+// CliUninstallAdminMessage says "Removing /usr/local/bin/vscroxy-cli needs administrator privileges."
+// in the language the app shows.
+func CliUninstallAdminMessage() string { return In(i18n.Locale()).CliUninstallAdminMessage() }
+
+// CliUninstallAdminMessage says "Removing /usr/local/bin/vscroxy-cli needs administrator privileges."
+// in the language of msgs.
+func (msgs Messages) CliUninstallAdminMessage() string {
+	return Catalog.Format(msgs.locale, "cliUninstallAdminMessage", nil)
+}
+
+// ContinueAsAdmin says "Continue"
+// in the language the app shows.
+func ContinueAsAdmin() string { return In(i18n.Locale()).ContinueAsAdmin() }
+
+// ContinueAsAdmin says "Continue"
+// in the language of msgs.
+func (msgs Messages) ContinueAsAdmin() string {
+	return Catalog.Format(msgs.locale, "continueAsAdmin", nil)
+}
+
+// CliInstalledFallback says "Installed vscroxy-cli at {path}. Add that folder to PATH to run it."
+// in the language the app shows.
+func CliInstalledFallback(path string) string { return In(i18n.Locale()).CliInstalledFallback(path) }
+
+// CliInstalledFallback says "Installed vscroxy-cli at {path}. Add that folder to PATH to run it."
+// in the language of msgs.
+func (msgs Messages) CliInstalledFallback(path string) string {
+	return Catalog.Format(msgs.locale, "cliInstalledFallback", map[string]any{"path": path})
+}
+
+// CliUninstalledAt says "Removed vscroxy-cli from {path}"
+// in the language the app shows.
+func CliUninstalledAt(path string) string { return In(i18n.Locale()).CliUninstalledAt(path) }
+
+// CliUninstalledAt says "Removed vscroxy-cli from {path}"
+// in the language of msgs.
+func (msgs Messages) CliUninstalledAt(path string) string {
+	return Catalog.Format(msgs.locale, "cliUninstalledAt", map[string]any{"path": path})
+}
+
 // AuthBasic says "Basic"
 // in the language the app shows.
 func AuthBasic() string { return In(i18n.Locale()).AuthBasic() }

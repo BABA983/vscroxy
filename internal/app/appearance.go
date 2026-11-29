@@ -137,6 +137,7 @@ func (a *app) showSettings() {
 	if a.win != nil {
 		a.openAtLogin = mygo.App.OpenAtLogin()
 	}
+	a.refreshCLIInstall()
 	a.settingsOpen = true
 	if a.win == nil {
 		return
@@ -207,6 +208,7 @@ func (a *app) settingsView(c *ui.Context) {
 		a.settingsTitleBar(c, t)
 		a.settingsContent(c, t, a.settingsFocused, nil, false)
 	})
+	a.cliInstallModal(c)
 	uikit.Toasts(c)
 	a.systemProxy.shown = !a.toolsOpen && a.settingsTab == 1
 	if a.win != nil {

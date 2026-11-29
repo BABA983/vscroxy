@@ -93,16 +93,6 @@ func (a *app) generalSettings(c *ui.Context, t *ui.Theme) {
 		uikit.SettingsCard(c, locales.Language(), func() {
 			a.languageSettings(c)
 		})
-		uikit.SettingsCard(c, locales.Startup(), func() {
-			settingsCardRow(c, locales.OpenVscroxyAtLogin(), func() ui.Element {
-				on := a.openAtLogin
-				toggle := uikit.SettingsSwitch(c, &on, locales.OpenVscroxyAtLogin())
-				if toggle.Changed() {
-					a.setOpenAtLogin(on)
-				}
-				return toggle
-			}, locales.OpenVscroxyAtLoginHint())
-		})
 		uikit.SettingsCard(c, locales.Notifications(), func() {
 			a.settingRow(c, "general.attentionSignals", locales.AttentionSignals(), func() ui.Element {
 				modes := []string{attentionAuto, attentionOn, attentionOff}
@@ -208,6 +198,17 @@ func (a *app) generalSettings(c *ui.Context, t *ui.Theme) {
 					}
 				})
 			}, locales.TrustedLinkHostsHint())
+		})
+		uikit.SettingsCard(c, locales.Startup(), func() {
+			settingsCardRow(c, locales.OpenVscroxyAtLogin(), func() ui.Element {
+				on := a.openAtLogin
+				toggle := uikit.SettingsSwitch(c, &on, locales.OpenVscroxyAtLogin())
+				if toggle.Changed() {
+					a.setOpenAtLogin(on)
+				}
+				return toggle
+			}, locales.OpenVscroxyAtLoginHint())
+			a.cliSettingsRow(c, t)
 		})
 		uikit.SettingsCard(c, locales.Notifications(), func() {
 			a.settingBlock(c, "general.dismissedNotices", locales.DismissedNotices(), func() ui.Element {

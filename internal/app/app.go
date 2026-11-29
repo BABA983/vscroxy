@@ -874,6 +874,10 @@ type app struct {
 	// openAtLogin is the OS's login-item state, read when Settings opens.
 	// It is never written to settings.json.
 	openAtLogin bool
+	// cliTool is the command-line tool's installed link, and pendingCLI the
+	// administrator task's result waiting for the UI thread.
+	cliTool    cliInstallState
+	pendingCLI *cliInstallOutcome
 	// folderCurrent holds collection and folder Current values by path and
 	// name; their Initial values live in the library. folderCredentials marks
 	// the ones that came from a credential slot.
@@ -1684,8 +1688,11 @@ func (a *app) drain() {
 	a.pending = nil
 	results := a.requestResults
 	a.requestResults = nil
+	cli := a.pendingCLI
+	a.pendingCLI = nil
 	err := a.err
 	a.mu.Unlock()
+	a.finishCLIOutcome(cli)
 	if len(pending) > 0 && a.toolsPage != "hosts" {
 		a.invalidateTools() // for the rules' hit counts
 	}
