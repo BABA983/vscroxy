@@ -171,12 +171,15 @@ type requestDocument struct {
 	bodyFor    string
 	// bodyRead is how the Body view reads the draft's bytes: 0 edits them,
 	// the rest are the read-only representations draftBodyFormats lists.
-	bodyRead         int
-	preEditor        *editor.State
-	preFor           string
-	postEditor       *editor.State
-	postFor          string
-	composeTests     []request.TestResult
+	bodyRead     int
+	preEditor    *editor.State
+	preFor       string
+	postEditor   *editor.State
+	postFor      string
+	composeTests []request.TestResult
+	// checksFilter is which kinds of check the Checks tab lists. It resets to
+	// All on every send and is never saved.
+	checksFilter     int
 	composeReplies   []string
 	composeExchanges []request.WebSocketExchange
 	console          []request.ConsoleMessage
@@ -824,6 +827,16 @@ func responseFormatIcon(name string) *ui.SVG {
 
 // responseArrived gives the first response the room it needs, unless the reader
 // has set the divider themselves.
+// responseBodyMissing reports a response that carried no bytes, which the body
+// area says in words instead of opening an empty editor.
+func (d *requestDocument) responseBodyMissing() bool {
+	r := d.response
+	if r == nil {
+		return false
+	}
+	return emptyResponseBody(d.sent.Method, r.Status, r.ResponseBody, r.ResponseBodyFile, r.ResponseBodySize)
+}
+
 func (d *requestDocument) responseArrived() {
 	d.cookieReveal = false
 	if d.splitTouched {
@@ -1863,7 +1876,7 @@ func (a *app) requestResponse(c *ui.Context, t *ui.Theme, d *requestDocument) {
 		}
 		var view func(bool)
 		var body func()
-		if d.responseTab == resViewBody && d.response != nil && !d.composeWaiting {
+		if d.responseTab == resViewBody && d.response != nil && !d.composeWaiting && !d.responseBodyMissing() {
 			view = func(compact bool) { a.responseViewMenu(c, d, compact) }
 			body = func() { a.editorResponseBodyTools(c, d) }
 		}
@@ -2153,6 +2166,10 @@ func (a *app) responseBody(c *ui.Context, t *ui.Theme, d *requestDocument) {
 		if d.response != nil {
 			body = d.response.ResponseBody
 		}
+		if d.responseBodyMissing() {
+			emptyBodyHint(c, t)
+			return
+		}
 		if r := d.response; r != nil && d.responseBinary() && !d.responseStructured() && !d.responseAutoPreview() &&
 			d.responseFormat() != "Hex" && d.responseFormat() != "Base64" && d.responseFormat() != "Preview" {
 			a.responseHex(c, d, body)
@@ -2262,21 +2279,91 @@ func (a *app) responseBody(c *ui.Context, t *ui.Theme, d *requestDocument) {
 			}
 		})
 	case resViewTests:
-		if slices.ContainsFunc(d.composeTests, func(test request.TestResult) bool { return !test.Pass && !test.Skipped }) {
-			ui.Row(c).Padding(t.Space(uikit.SpaceM), t.Space(uikit.SpaceM), 0).Justify(ui.End).Children(func() {
-				if uikit.Tip(c, uikit.CompactButton(c, locales.RerunFailed()), locales.RerunFailedChecksTip()).Clicked() {
-					a.rerunFailedChecks()
-				}
-			})
+		a.checksView(c, t, d)
+	}
+}
+
+// The Checks tab's filters: all results, then one kind on its own.
+const (
+	checksAll = iota
+	checksPassed
+	checksFailed
+	checksSkipped
+)
+
+// checksView is the Checks tab: the counts as a filter above the results, and
+// the rerun action beside them. The filter is a view of the last send, so it
+// resets with the next one.
+func (a *app) checksView(c *ui.Context, t *ui.Theme, d *requestDocument) {
+	passed, failed, skipped := 0, 0, 0
+	for _, result := range d.composeTests {
+		switch {
+		case result.Skipped:
+			skipped++
+		case result.Pass:
+			passed++
+		default:
+			failed++
 		}
-		ui.Scroll(c).Grow(1).MinHeight(0).Padding(t.Space(uikit.SpaceM), t.Space(uikit.SpaceL)).Gap(t.Space(uikit.SpaceM)).Children(func() {
-			if len(d.composeTests) == 0 {
-				uikit.Hint(c, locales.NoAssertionsAddResponseChecks())
+	}
+	labels := []string{
+		locales.AllChecks(len(d.composeTests)),
+		locales.PassedChecks(passed),
+		locales.FailedChecks(failed),
+	}
+	if skipped > 0 {
+		labels = append(labels, locales.SkippedChecks(skipped))
+	}
+	if d.checksFilter >= len(labels) {
+		d.checksFilter = checksAll
+	}
+	ui.Row(c).Height(uikit.HeightControl).Padding(0, t.Space(uikit.SpaceL)).Gap(t.Space(uikit.SpaceM)).AlignItems(ui.Center).Children(func() {
+		uikit.Segmented(c, &d.checksFilter, labels...).Label(locales.Checks())
+		ui.Spacer(c)
+		if failed > 0 {
+			if uikit.Tip(c, uikit.CompactButton(c, locales.RerunFailed()).Height(uikit.HeightControl), locales.RerunFailedChecksTip()).Clicked() {
+				a.rerunFailedChecks()
 			}
-			for _, result := range d.composeTests {
-				testResultRow(c, result, a.openTestDiff)
+		}
+	})
+	ui.Scroll(c).Grow(1).MinHeight(0).Padding(t.Space(uikit.SpaceM), t.Space(uikit.SpaceL)).Gap(t.Space(uikit.SpaceM)).Children(func() {
+		if len(d.composeTests) == 0 {
+			uikit.Hint(c, locales.NoAssertionsAddResponseChecks())
+			return
+		}
+		shown := 0
+		for _, result := range d.composeTests {
+			if !checksFilterShows(d.checksFilter, result) {
+				continue
 			}
-		})
+			testResultRow(c, result, a.openTestDiff)
+			shown++
+		}
+		if shown == 0 {
+			switch d.checksFilter {
+			case checksPassed:
+				uikit.Hint(c, locales.NoPassedChecks())
+			case checksFailed:
+				uikit.Hint(c, locales.NoFailedChecks())
+			case checksSkipped:
+				uikit.Hint(c, locales.NoSkippedChecks())
+			}
+		}
+	})
+}
+
+// checksFilterShows reports whether one assertion belongs under a filter.
+// Skipped results are their own kind, so they are neither passed nor failed.
+func checksFilterShows(filter int, result request.TestResult) bool {
+	switch filter {
+	case checksPassed:
+		return result.Pass && !result.Skipped
+	case checksFailed:
+		return !result.Pass && !result.Skipped
+	case checksSkipped:
+		return result.Skipped
+	default:
+		return true
 	}
 }
 

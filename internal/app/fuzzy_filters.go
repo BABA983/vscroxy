@@ -469,3 +469,15 @@ func fuzzyListBody(c *ui.Context, text string, matches []fuzzy.Match) ui.Element
 	spans := paletteSpans(text, matches, paletteHighlightInk(c, true), uikit.Scaled(uikit.TextBody))
 	return ui.RichText(c, spans...).Label(text)
 }
+
+// fuzzyRowMatches scores the text a row now draws, which is not always the
+// label the filter scored: a session row lists its payload preview. The
+// filter still decides which rows are shown; this only moves the highlight
+// onto the line the reader sees.
+func fuzzyRowMatches(query, text string) []fuzzy.Match {
+	if query == "" {
+		return nil
+	}
+	_, matches := fuzzyListScoreText(text, fuzzy.PrepareQuery(query), nil)
+	return matches
+}

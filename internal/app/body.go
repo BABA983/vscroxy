@@ -790,6 +790,27 @@ func (a *app) protobufReader(c *ui.Context, f flow, side int) {
 	}
 }
 
+// emptyResponseBody reports a response that carried no bytes, when its method
+// or status does not already explain the absence: a HEAD answer, 204 and 304
+// have their own reason line.
+func emptyResponseBody(method string, status int, body, file string, size int) bool {
+	return body == "" && file == "" && size == 0 &&
+		method != "HEAD" && status != 204 && status != 304
+}
+
+// captureBodyMissing is emptyResponseBody for a captured exchange.
+func captureBodyMissing(f flow) bool {
+	return emptyResponseBody(f.method, f.status, f.resBody, f.resFile, f.resSize)
+}
+
+// emptyBodyHint says a response carried no bytes, 24 points under the body
+// row's top, instead of opening an editor on a single empty line.
+func emptyBodyHint(c *ui.Context, t *ui.Theme) {
+	ui.Column(c).FillWidth().Padding(t.Space(uikit.Space2XL), 0, 0, 0).AlignItems(ui.Center).Children(func() {
+		uikit.Hint(c, locales.ThisResponseHasNoBody())
+	})
+}
+
 func (a *app) bodySideView(c *ui.Context, f flow, side int) {
 	t := c.Theme()
 	if a.detailFor != f.id {
@@ -865,13 +886,16 @@ func (a *app) bodySideView(c *ui.Context, f flow, side int) {
 		a.encodingLabel(c, side)
 	}
 	if body == "" {
-		message := locales.EmptyBody()
-		if a.bodyNotice[side] != "" {
-			message = locales.NoBodyBytes()
-		} else if side == 0 && (f.method == "HEAD" || f.status == 204 || f.status == 304) {
-			message = locales.NoResponseBodyExpected(f.method, strconv.Itoa(f.status))
+		switch {
+		case a.bodyNotice[side] != "":
+			uikit.Hint(c, locales.NoBodyBytes()).Padding(t.Space(uikit.SpaceXL))
+		case side == 0 && (f.method == "HEAD" || f.status == 204 || f.status == 304):
+			uikit.Hint(c, locales.NoResponseBodyExpected(f.method, strconv.Itoa(f.status))).Padding(t.Space(uikit.SpaceXL))
+		case side == 0:
+			emptyBodyHint(c, t)
+		default:
+			uikit.Hint(c, locales.EmptyBody()).Padding(t.Space(uikit.SpaceXL))
 		}
-		uikit.Hint(c, message).Padding(t.Space(uikit.SpaceXL))
 		return
 	}
 	if mode == bodyModeJSON || mode == bodyModeHex {

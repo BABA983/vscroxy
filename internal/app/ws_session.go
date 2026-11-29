@@ -52,6 +52,9 @@ type wsSessionEvent struct {
 	Detail    string
 	PeerClose bool
 	CloseCode int
+	// Failed marks a lifecycle event that reports a failure, so its row can
+	// carry the error mark rather than the connection one.
+	Failed bool
 }
 
 func openWSSession(proxy string, req *request.Prepared, ca []byte, certificates certs.Settings, jar http.CookieJar, notify func()) *wsSession {
@@ -122,9 +125,9 @@ func (s *wsSession) finish(err error) {
 	s.state = "Disconnected"
 	local := s.localClose
 	s.mu.Unlock()
-	e := wsSessionEvent{Detail: err.Error()}
+	e := wsSessionEvent{Detail: err.Error(), Failed: true}
 	if closed, ok := errors.AsType[*websocket.CloseError](err); ok && closed.Code != websocket.CloseAbnormalClosure {
-		e.PeerClose = true
+		e.PeerClose, e.Failed = true, false
 		if closed.Code == websocket.CloseNoStatusReceived {
 			e.Detail = locales.PeerCloseWithoutStatus()
 		} else {
@@ -132,6 +135,7 @@ func (s *wsSession) finish(err error) {
 			e.Detail = locales.PeerClose(closed.Code, closed.Text)
 		}
 	} else if local {
+		e.Failed = false
 		e.Detail = locales.LocalDisconnectRequestedNoPeer()
 	} else if connecting {
 		e.Detail = locales.HandshakeFailedWith(err.Error())

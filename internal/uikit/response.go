@@ -469,22 +469,32 @@ func (class StatusClass) Ink(t *ui.Theme) ui.Color {
 	}
 }
 
+// ResponseStatusWidth is the width a status pill takes for title: its text in
+// the pill's size and weight, and its padding. A caller that has room only for
+// the code can measure both and choose before the pill ever has to cut a word.
+func ResponseStatusWidth(c *ui.Context, title string) float32 {
+	w, _ := c.MeasureText(0, ui.Span{Text: title, Size: Scaled(TextSmall), Weight: WeightMedium})
+	return w + 2*statusPillPadX
+}
+
 // ResponseStatus is the status item of Postman's status row: the status in its
 // class's color on a tint of it, with the code's meaning in a card under it.
-func ResponseStatus(c *ui.Context, status int, title, meaning string) ui.Element {
+// label is what the pill prints, which the caller may narrow to the code; the
+// card keeps title, the whole status.
+func ResponseStatus(c *ui.Context, status int, label, title, meaning string) ui.Element {
 	t := c.Theme()
 	class := ClassifyStatus(status)
 	ink := class.Ink(t)
-	var label ui.Element
-	pill := ui.Row(c).Shrink(1).MinWidth(0).AlignItems(ui.Center).Radius(RadiusInner).
+	var text ui.Element
+	pill := ui.Row(c).Shrink(0).AlignItems(ui.Center).Radius(RadiusInner).
 		Background(ink.Alpha(0.12)).Padding(statusPillPadY, statusPillPadX).Children(func() {
-		label = Small(c, title).FontWeight(WeightMedium).TextColor(ink).SingleLine().Shrink(1).MinWidth(0)
+		text = Small(c, label).FontWeight(WeightMedium).TextColor(ink).SingleLine().Shrink(0)
 	})
 	if meaning == "" {
 		return pill
 	}
-	label.Description(meaning)
-	DetailTip(c, label, statusCardWidth, func(panel ui.Element) {
+	text.Description(meaning)
+	DetailTip(c, text, statusCardWidth, func(panel ui.Element) {
 		panel.Children(func() {
 			cardHeader(c, class.Icon(), ink, title, "")
 			Small(c, meaning).TextColor(t.TextMuted).FixedLineHeight(statusMeaningLine).

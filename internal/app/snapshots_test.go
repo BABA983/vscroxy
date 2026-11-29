@@ -751,7 +751,7 @@ func snapshotStates(t *testing.T) []snapshot {
 		{name: "capture-response-error", setup: func(a *app) {
 			a.flows[0].status, a.flows[0].millis, a.flows[0].bytes = 500, 1242, 1843
 			a.flows[0].resBody = `{"error":"Internal Server Error","request_id":"req_73","retryable":true}`
-		}, want: "500 Internal Server Error"},
+		}, want: "500"},
 		{name: "capture-no-response", setup: func(a *app) {
 			a.flows[0].status, a.flows[0].bytes, a.flows[0].resBody = 0, 0, ""
 			a.flows[0].respHeader, a.flows[0].resHeaders = nil, ""

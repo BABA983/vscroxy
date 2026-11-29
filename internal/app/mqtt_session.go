@@ -44,6 +44,9 @@ type mqttEvent struct {
 	size       int
 	qos        byte
 	retain     bool
+	// failed marks a lifecycle event that reports a failure, so its row can
+	// carry the error mark rather than the connection one.
+	failed bool
 }
 
 // mqttSession is the only state workers mutate. Documents and editors stay on
@@ -199,9 +202,21 @@ func (s *mqttSession) systemLocked(name, note string) {
 	s.recordLocked(mqttEvent{direction: "System", name: name, note: ssePreview(note)})
 }
 
+// systemFailedLocked records a lifecycle event that reports a failure.
+func (s *mqttSession) systemFailedLocked(name, note string) {
+	s.recordLocked(mqttEvent{direction: "System", name: name, note: ssePreview(note), failed: true})
+}
+
 func (s *mqttSession) system(name, note string) {
 	s.mu.Lock()
 	s.systemLocked(name, note)
+	s.mu.Unlock()
+	s.changed()
+}
+
+func (s *mqttSession) systemFailed(name, note string) {
+	s.mu.Lock()
+	s.systemFailedLocked(name, note)
 	s.mu.Unlock()
 	s.changed()
 }
@@ -215,7 +230,11 @@ func (s *mqttSession) finish(state, problem string) {
 	s.finished, s.busy, s.state, s.problem = true, false, state, problem
 	s.accountDroppedLocked()
 	s.conn = nil
-	s.systemLocked(state, problem)
+	if problem != "" {
+		s.systemFailedLocked(state, problem)
+	} else {
+		s.systemLocked(state, problem)
+	}
 	s.mu.Unlock()
 	s.changed()
 }
@@ -266,7 +285,7 @@ func (s *mqttSession) run(url string, cfg request.MQTTConfig, proxy func() (stri
 				return
 			}
 			failures++
-			s.system(locales.ReconnectFailed(), err.Error())
+			s.systemFailed(locales.ReconnectFailed(), err.Error())
 			if failures >= 5 {
 				s.finish("Failed", locales.ConnectionLostFailedReconnects(failures, fmt.Sprint(err)))
 				return
@@ -451,7 +470,7 @@ func (s *mqttSession) applySubscriptions(conn *request.MQTTClient, cfg request.M
 	s.systemLocked(locales.Subscribed(), note)
 	if err != nil {
 		s.problem = err.Error()
-		s.systemLocked(locales.SubscribeFailed(), err.Error())
+		s.systemFailedLocked(locales.SubscribeFailed(), err.Error())
 	}
 	s.mu.Unlock()
 	s.changed()
@@ -579,7 +598,7 @@ func (s *mqttSession) publish(msg request.MQTTPublish, name string) {
 			s.busy = false
 			if err != nil {
 				s.problem = mqttErrorText(err)
-				s.systemLocked(locales.PublishFailed(), mqttErrorText(err))
+				s.systemFailedLocked(locales.PublishFailed(), mqttErrorText(err))
 			} else {
 				s.recordOutgoingLocked(msg, name)
 			}
@@ -614,7 +633,7 @@ func (s *mqttSession) subscribe(subs []request.MQTTSubscription) {
 			s.systemLocked(locales.Subscribed(), mqttSubscriptionNote(subs, grants))
 			if err != nil {
 				s.problem = mqttErrorText(err)
-				s.systemLocked(locales.SubscribeFailed(), mqttErrorText(err))
+				s.systemFailedLocked(locales.SubscribeFailed(), mqttErrorText(err))
 			}
 		}
 		s.mu.Unlock()
@@ -644,7 +663,7 @@ func (s *mqttSession) unsubscribe(topics []string) {
 			s.busy = false
 			if err != nil {
 				s.problem = mqttErrorText(err)
-				s.systemLocked(locales.UnsubscribeFailed(), mqttErrorText(err))
+				s.systemFailedLocked(locales.UnsubscribeFailed(), mqttErrorText(err))
 			} else {
 				for _, topic := range topics {
 					delete(s.subscriptions, topic)

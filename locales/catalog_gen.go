@@ -7530,6 +7530,16 @@ func (msgs Messages) SkippedByItsPreRequest() string {
 	return Catalog.Format(msgs.locale, "skippedByItsPreRequest", nil)
 }
 
+// SkippedChecks says "Skipped {count}"
+// in the language the app shows.
+func SkippedChecks(count int) string { return In(i18n.Locale()).SkippedChecks(count) }
+
+// SkippedChecks says "Skipped {count}"
+// in the language of msgs.
+func (msgs Messages) SkippedChecks(count int) string {
+	return Catalog.Format(msgs.locale, "skippedChecks", map[string]any{"count": count})
+}
+
 // SkippedNamed says "{name} · skipped"
 // in the language the app shows.
 func SkippedNamed(name string) string { return In(i18n.Locale()).SkippedNamed(name) }
@@ -8284,6 +8294,16 @@ func ThisEnvironmentExistsSelectIt() string { return In(i18n.Locale()).ThisEnvir
 // in the language of msgs.
 func (msgs Messages) ThisEnvironmentExistsSelectIt() string {
 	return Catalog.Format(msgs.locale, "thisEnvironmentExistsSelectIt", nil)
+}
+
+// ThisResponseHasNoBody says "This response has no body"
+// in the language the app shows.
+func ThisResponseHasNoBody() string { return In(i18n.Locale()).ThisResponseHasNoBody() }
+
+// ThisResponseHasNoBody says "This response has no body"
+// in the language of msgs.
+func (msgs Messages) ThisResponseHasNoBody() string {
+	return Catalog.Format(msgs.locale, "thisResponseHasNoBody", nil)
 }
 
 // TimeKindSize says "{time} · {kind} · {size} B"
@@ -9816,6 +9836,16 @@ func AllAnd() string { return In(i18n.Locale()).AllAnd() }
 // in the language of msgs.
 func (msgs Messages) AllAnd() string {
 	return Catalog.Format(msgs.locale, "allAnd", nil)
+}
+
+// AllChecks says "All {count}"
+// in the language the app shows.
+func AllChecks(count int) string { return In(i18n.Locale()).AllChecks(count) }
+
+// AllChecks says "All {count}"
+// in the language of msgs.
+func (msgs Messages) AllChecks(count int) string {
+	return Catalog.Format(msgs.locale, "allChecks", map[string]any{"count": count})
 }
 
 // AllOpenTabs says "All open tabs"
@@ -18370,6 +18400,16 @@ func (msgs Messages) Failed() string {
 	return Catalog.Format(msgs.locale, "failed", nil)
 }
 
+// FailedChecks says "Failed {count}"
+// in the language the app shows.
+func FailedChecks(count int) string { return In(i18n.Locale()).FailedChecks(count) }
+
+// FailedChecks says "Failed {count}"
+// in the language of msgs.
+func (msgs Messages) FailedChecks(count int) string {
+	return Catalog.Format(msgs.locale, "failedChecks", map[string]any{"count": count})
+}
+
 // Field says "field"
 // in the language the app shows.
 func Field() string { return In(i18n.Locale()).Field() }
@@ -24408,6 +24448,36 @@ func (msgs Messages) NoExamplesYet() string {
 	return Catalog.Format(msgs.locale, "noExamplesYet", nil)
 }
 
+// NoFailedChecks says "No failed checks"
+// in the language the app shows.
+func NoFailedChecks() string { return In(i18n.Locale()).NoFailedChecks() }
+
+// NoFailedChecks says "No failed checks"
+// in the language of msgs.
+func (msgs Messages) NoFailedChecks() string {
+	return Catalog.Format(msgs.locale, "noFailedChecks", nil)
+}
+
+// NoPassedChecks says "No passed checks"
+// in the language the app shows.
+func NoPassedChecks() string { return In(i18n.Locale()).NoPassedChecks() }
+
+// NoPassedChecks says "No passed checks"
+// in the language of msgs.
+func (msgs Messages) NoPassedChecks() string {
+	return Catalog.Format(msgs.locale, "noPassedChecks", nil)
+}
+
+// NoSkippedChecks says "No skipped checks"
+// in the language the app shows.
+func NoSkippedChecks() string { return In(i18n.Locale()).NoSkippedChecks() }
+
+// NoSkippedChecks says "No skipped checks"
+// in the language of msgs.
+func (msgs Messages) NoSkippedChecks() string {
+	return Catalog.Format(msgs.locale, "noSkippedChecks", nil)
+}
+
 // NoFormFields says "No form fields"
 // in the language the app shows.
 func NoFormFields() string { return In(i18n.Locale()).NoFormFields() }
@@ -26078,6 +26148,16 @@ func PartInfo(index int, name string, bytes int) string {
 // in the language of msgs.
 func (msgs Messages) PartInfo(index int, name string, bytes int) string {
 	return Catalog.Format(msgs.locale, "partInfo", map[string]any{"index": index, "name": name, "bytes": bytes})
+}
+
+// PassedChecks says "Passed {count}"
+// in the language the app shows.
+func PassedChecks(count int) string { return In(i18n.Locale()).PassedChecks(count) }
+
+// PassedChecks says "Passed {count}"
+// in the language of msgs.
+func (msgs Messages) PassedChecks(count int) string {
+	return Catalog.Format(msgs.locale, "passedChecks", map[string]any{"count": count})
 }
 
 // Passphrase says "Passphrase"

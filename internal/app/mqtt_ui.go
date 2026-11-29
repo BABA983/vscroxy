@@ -694,7 +694,7 @@ func (a *app) mqttResponse(c *ui.Context, t *ui.Theme, d *requestDocument) {
 			uikit.Input(c, &u.query).Label(locales.SearchMqttMessages()).Placeholder(locales.SearchTopicPayloadOrProperties()).Grow(1).MinWidth(0)
 			uikit.Meta(c, locales.RetainedPreview3(len(s.events), s.evicted, s.dropped)).SingleLine()
 		})
-		events, matches := filterMQTTEvents(a, u, s.events, u.query)
+		events, _ := filterMQTTEvents(a, u, s.events, u.query)
 		if len(events) == 0 {
 			if strings.TrimSpace(u.query) != "" {
 				uikit.EmptyState(c, locales.NoMatchingMqttMessages(), locales.ChangeTheSearchOrWait2(), nil)
@@ -709,11 +709,24 @@ func (a *app) mqttResponse(c *ui.Context, t *ui.Theme, d *requestDocument) {
 			u.list.Label = func(i int) string { return locales.MqttEvent(events[i].seq, events[i].name) }
 			uikit.DataListIndexed(c, &u.list, len(events), func(i int) {
 				e := events[i]
-				ui.Column(c).Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceM)).Children(func() {
-					label := e.direction + " · " + e.name
-					fuzzyListBody(c, label, matches[e.seq]).SingleLine()
-					uikit.Meta(c, mqttEventMeta(e)).SingleLine()
-				})
+				direction := eventLifecycle
+				switch {
+				case e.failed:
+					direction = eventError
+				case e.direction == "In":
+					direction = eventIn
+				case e.direction == "Out":
+					direction = eventOut
+				}
+				payload, fallback := "", e.name
+				if e.direction == "System" {
+					if e.note != "" {
+						fallback += " · " + e.note
+					}
+				} else {
+					payload = eventText(e.payload)
+				}
+				eventRow(c, direction, payload, fallback, mqttEventMeta(e), u.query)
 			}).Grow(1)
 		}, func() {
 			// A selected key the list no longer has comes back as -1: the event

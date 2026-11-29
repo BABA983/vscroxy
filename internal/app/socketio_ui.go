@@ -213,7 +213,7 @@ func (a *app) socketIOResponse(c *ui.Context, t *ui.Theme, d *requestDocument) {
 			uikit.Input(c, &u.query).Label(locales.SearchSocketIoMessages()).Placeholder(locales.SearchEventOrPayload()).Grow(1).MinWidth(0)
 			uikit.Meta(c, locales.RetainedPreview2(len(s.events), s.evicted)).SingleLine()
 		})
-		events, matches := filterSocketIOEvents(a, u, s.events, u.query)
+		events, _ := filterSocketIOEvents(a, u, s.events, u.query)
 		if len(events) == 0 {
 			if strings.TrimSpace(u.query) != "" {
 				uikit.EmptyState(c, locales.NoMatchingSocketIoMessages(), locales.ChangeTheSearchOrWait3(), nil)
@@ -228,11 +228,24 @@ func (a *app) socketIOResponse(c *ui.Context, t *ui.Theme, d *requestDocument) {
 			u.list.Label = func(i int) string { return fmt.Sprintf("Socket.IO message %d %s", events[i].seq, events[i].name) }
 			uikit.DataListIndexed(c, &u.list, len(events), func(i int) {
 				e := events[i]
-				ui.Column(c).Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceM)).Children(func() {
-					label := e.direction + " · " + e.name
-					fuzzyListBody(c, label, matches[e.seq]).SingleLine()
-					uikit.Meta(c, locales.EventLineSize(e.seq, e.at.Format("15:04:05.000"), e.size)).SingleLine()
-				})
+				direction := eventLifecycle
+				switch {
+				case e.failed:
+					direction = eventError
+				case e.direction == "In":
+					direction = eventIn
+				case e.direction == "Out":
+					direction = eventOut
+				}
+				payload, fallback := e.text, e.name
+				if e.direction == "System" {
+					payload = ""
+					if e.text != "" {
+						fallback += " · " + e.text
+					}
+				}
+				meta := locales.EventLineSize(e.seq, e.at.Format("15:04:05.000"), e.size)
+				eventRow(c, direction, payload, fallback, meta, u.query)
 			}).Grow(1)
 		}, func() {
 			// A selected key the list no longer has comes back as -1: the event

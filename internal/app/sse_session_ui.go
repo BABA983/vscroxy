@@ -49,7 +49,7 @@ func (a *app) sseModal(c *ui.Context, t *ui.Theme) {
 		return
 	}
 	state, finished, events, evicted := s.session.snapshot()
-	_, h := c.Size()
+	w, h := c.Size()
 	start := func(reconnect bool) {
 		u, err := url.Parse(s.url)
 		if err != nil || u.Hostname() == "" || u.Scheme != "http" && u.Scheme != "https" || u.User != nil {
@@ -75,7 +75,8 @@ func (a *app) sseModal(c *ui.Context, t *ui.Theme) {
 	}
 	connected := !finished
 	if uikit.Modal(c, &s.open, locales.SseSessionTitle(), func() {
-		uikit.DialogColumn(c, uikit.DialogLarge).Height(h - 100).Children(func() {
+		dialogWidth := max(0, min(float32(uikit.DialogLarge), w-64))
+		uikit.DialogColumn(c, dialogWidth).Height(h - 100).Children(func() {
 			ui.Row(c).FillWidth().AlignItems(ui.Center).Gap(t.Space(uikit.SpaceM)).Children(func() {
 				uikit.DialogTitle(c, locales.SseSessionTitle())
 				uikit.StatusPill(c, stateLabel(state), stateColor)
@@ -84,7 +85,11 @@ func (a *app) sseModal(c *ui.Context, t *ui.Theme) {
 			// and search stay in reach while the event list and payload take
 			// the room the window has.
 			ui.Column(c).Shrink(0).Gap(t.Space(uikit.SpaceM)).Children(func() {
-				uikit.Hint(c, locales.GetEventStreamsThroughThe())
+				// The intro is prose: it takes the dialog's width and wraps
+				// there, so a long sentence never widens the panel.
+				ui.Row(c).FillWidth().Children(func() {
+					uikit.Hint(c, locales.GetEventStreamsThroughThe()).Grow(1).MinWidth(0)
+				})
 				ui.Row(c).Gap(t.Space(uikit.SpaceM)).Children(func() {
 					uikit.Input(c, &s.url).Label(locales.SseUrl()).Placeholder("https://api.example.com/events").Grow(1).MinWidth(0).Font(uikit.FontMono).Disabled(connected)
 					if finished {
@@ -117,7 +122,7 @@ func (a *app) sseModal(c *ui.Context, t *ui.Theme) {
 				})
 			})
 			ui.Row(c).Grow(1).MinHeight(84).Gap(t.Space(uikit.SpaceXL)).AlignItems(ui.Stretch).Children(func() {
-				shown, matches := filterSSESessionEvents(a, s, events, s.query)
+				shown, _ := filterSSESessionEvents(a, s, events, s.query)
 				uikit.Panel(c).Width(280).MinWidth(0).Shrink(1).Grow(1).MinHeight(0).Padding(t.Space(uikit.SpaceM)).Children(func() {
 					if len(shown) == 0 {
 						uikit.Hint(c, locales.NoMatchingEventsYet())
@@ -139,20 +144,19 @@ func (a *app) sseModal(c *ui.Context, t *ui.Theme) {
 					s.list.Label = func(i int) string { return locales.SseEventLabel(shown[i].seq) }
 					uikit.DataListIndexed(c, &s.list, len(shown), func(i int) {
 						e := shown[i]
-						head := e.eventType
-						if e.detail != "" {
-							head, _, _ = strings.Cut(e.detail, "\n")
+						direction := eventIn
+						switch {
+						case e.failed:
+							direction = eventError
+						case e.eventType == "" && e.data == "":
+							direction = eventLifecycle
 						}
-						if head == "" {
-							head = "Event"
+						fallback := e.detail
+						if fallback == "" {
+							fallback = e.eventType
 						}
-						ui.Column(c).Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceM)).Children(func() {
-							prefix := fmt.Sprintf("#%d · ", e.seq)
-							drawn := prefix + clamp(head, 48)
-							shifted := fuzzyShiftMatches(matches[e.seq], len([]rune(prefix)))
-							fuzzyListBody(c, drawn, fuzzyListLabelMatches(shifted, drawn)).TextColor(t.Text).SingleLine()
-							uikit.Meta(c, locales.KindWithSize(e.at.Format("15:04:05.000"), e.size)).SingleLine()
-						})
+						meta := fmt.Sprintf("#%d · %s", e.seq, locales.KindWithSize(e.at.Format("15:04:05.000"), e.size))
+						eventRow(c, direction, e.data, fallback, meta, s.query)
 					}).Grow(1).MinHeight(0)
 					if s.choice >= 0 && s.choice < len(shown) && shown[s.choice].seq != previous {
 						s.picked = shown[s.choice].seq

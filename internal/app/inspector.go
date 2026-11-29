@@ -385,8 +385,10 @@ func (a *app) responsePane(c *ui.Context, f flow) {
 		tools := paneTools{format: -1, width: width}
 		if a.inspect.tab[1] == resViewBody {
 			more = append(more, a.bodyPaneActions(c, 0)...)
-			tools.view = func(compact bool) { a.bodyFormatView(c, t, 0, compact) }
-			tools.body = func() { a.capturedResponseBodyTools(c, f) }
+			if !captureBodyMissing(f) {
+				tools.view = func(compact bool) { a.bodyFormatView(c, t, 0, compact) }
+				tools.body = func() { a.capturedResponseBodyTools(c, f) }
+			}
 		}
 		a.responsePaneHeader(c, t, &a.inspect.tab[1], responseSummaryOf(t, f), more, tools)
 		switch a.inspect.tab[1] {
@@ -1211,7 +1213,7 @@ func (a *app) responsePaneHeader(c *ui.Context, t *ui.Theme, selected *int, sum 
 	if width <= 0 {
 		width = a.paneWidth(c)
 	}
-	compactView := width < 560
+	compactView := width < 360
 	// Postman's status row: the status, the time, the size and a small network
 	// item, each with its own hover card. A narrow pane drops them from the
 	// end, so the status never loses its place and the tabs never run under
@@ -1310,6 +1312,20 @@ func (a *app) responsePaneHeader(c *ui.Context, t *ui.Theme, selected *int, sum 
 		}
 	}
 	room := paneRoomFor(c, width, "", false, labels, counts, nil, paneMenuWidth+statusSlot+extraTrailing)
+	// The pill never cuts a word. A full reason that fits the slack the tabs
+	// leave grows the slot; without that room the code alone says the same
+	// thing, as the hover card still carries the whole sentence.
+	statusTitle := sum.title
+	if sum.title != "" && sum.status != 0 {
+		fullSlot := uikit.ResponseStatusWidth(c, sum.title) + t.Space(uikit.SpaceM)
+		switch {
+		case fullSlot <= statusSlot:
+		case room.left >= fullSlot-statusSlot:
+			statusSlot = fullSlot
+		default:
+			statusTitle = strconv.Itoa(sum.status)
+		}
+	}
 	uikit.PaneHeader(c, func() {
 		uikit.TabStrip(c, func() {
 			uikit.CountedSubTabsWithCountColors(c, &shown, locales.ResponsePaneName(), labels, counts, inks)
@@ -1327,7 +1343,7 @@ func (a *app) responsePaneHeader(c *ui.Context, t *ui.Theme, selected *int, sum 
 				if sum.status != 0 {
 					meaning = statusMeaning(sum.status)
 				}
-				uikit.ResponseStatus(c, sum.status, sum.title, meaning)
+				uikit.ResponseStatus(c, sum.status, statusTitle, sum.title, meaning)
 				sep := func() {
 					ui.Text(c, "·").TextColor(t.TextMuted).Shrink(0)
 				}
@@ -1521,9 +1537,12 @@ func (a *app) responseViewMenu(c *ui.Context, d *requestDocument, compact bool) 
 	if compact {
 		current = ""
 	}
-	uikit.ToolbarSelectIcon(c, current, bodyViewIcon(shown), func(m *ui.Menu) {
+	format := uikit.ToolbarSelectSmallIcon(c, current, bodyViewIcon(shown), func(m *ui.Menu) {
 		actionMenu(m, a.responseFormatActions(d))
 	}).Label(locales.ResponseBodyFormatLabel())
+	if compact {
+		uikit.Tip(c, format, shown)
+	}
 }
 
 // editorResponseBodyTools are the body tools of a request's last response.
@@ -1669,8 +1688,11 @@ func (a *app) bodyFormatView(c *ui.Context, t *ui.Theme, side int, compact bool)
 	if compact {
 		current = ""
 	}
-	uikit.ToolbarSelectIcon(c, current, bodyViewIcon(shown), func(m *ui.Menu) { actionMenu(m, a.bodyFormatActions(side)) }).
+	format := uikit.ToolbarSelectSmallIcon(c, current, bodyViewIcon(shown), func(m *ui.Menu) { actionMenu(m, a.bodyFormatActions(side)) }).
 		Label(bodyFormatLabel(side))
+	if compact {
+		uikit.Tip(c, format, shown)
+	}
 }
 
 // bodyViewIcon marks a body's representation in its view switcher: the shape

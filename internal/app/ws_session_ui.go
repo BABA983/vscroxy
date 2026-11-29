@@ -224,7 +224,7 @@ func (a *app) socketModal(c *ui.Context, t *ui.Theme) {
 				if len(events) == 0 {
 					uikit.EmptyState(c, locales.Connected(), locales.WaitingForMessages(), nil)
 				} else {
-					found, matches := filterWSSessionEvents(a, s, events, s.query)
+					found, _ := filterWSSessionEvents(a, s, events, s.query)
 					var shown []wsSessionEvent
 					for _, e := range found {
 						if s.direction != "All" && !(s.direction == e.Direction || s.direction == "Events" && e.Direction == "") {
@@ -251,19 +251,25 @@ func (a *app) socketModal(c *ui.Context, t *ui.Theme) {
 							s.list.Label = func(i int) string { return locales.SessionMessageLabel(shown[i].Sequence) }
 							uikit.DataListIndexed(c, &s.list, len(shown), func(i int) {
 								e := shown[i]
-								head := fmt.Sprintf("#%d · %s", e.Sequence, e.Direction)
-								if e.Direction == "" {
-									head = fmt.Sprintf("#%d · %s", e.Sequence, e.Detail)
+								direction := eventLifecycle
+								switch {
+								case e.Failed:
+									direction = eventError
+								case e.Direction == "In":
+									direction = eventIn
+								case e.Direction == "Out":
+									direction = eventOut
 								}
 								kind := "Text"
 								if e.Kind == websocket.BinaryMessage {
 									kind = "Binary"
 								}
-								ui.Column(c).Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceM)).Children(func() {
-									drawn := clamp(head, 48)
-									fuzzyListBody(c, drawn, fuzzyListLabelMatches(matches[e.Sequence], drawn)).TextColor(t.Text).SingleLine()
-									uikit.Meta(c, locales.TimeKindSize(e.At.Format("15:04:05.000"), kind, e.Size)).SingleLine()
-								})
+								fallback := e.Detail
+								if fallback == "" {
+									fallback = e.Direction
+								}
+								meta := fmt.Sprintf("#%d · %s", e.Sequence, locales.TimeKindSize(e.At.Format("15:04:05.000"), kind, e.Size))
+								eventRow(c, direction, eventText(e.Data), fallback, meta, s.query)
 							}).Grow(1).MinHeight(0)
 							if s.choice >= 0 && s.choice < len(shown) && shown[s.choice].Sequence != previous {
 								e := shown[s.choice]

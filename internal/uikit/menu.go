@@ -38,7 +38,18 @@ func ToolbarSelectIcon(c *ui.Context, current string, icon *ui.SVG, menu func(*u
 	return toolbarSelect(c, current, icon, menu)
 }
 
+// ToolbarSelectSmallIcon is ToolbarSelectIcon at the small control height with
+// the tighter inset a row of body tools uses, where the full toolbar height
+// would stand taller than the text it sits beside.
+func ToolbarSelectSmallIcon(c *ui.Context, current string, icon *ui.SVG, menu func(*ui.Menu)) ui.Element {
+	return toolbarSelectSized(c, current, icon, menu, HeightControlSmall, c.Theme().Space(SpaceS))
+}
+
 func toolbarSelect(c *ui.Context, current string, icon *ui.SVG, menu func(*ui.Menu)) ui.Element {
+	return toolbarSelectSized(c, current, icon, menu, HeightControl, Scaled(ControlPaddingXSmall))
+}
+
+func toolbarSelectSized(c *ui.Context, current string, icon *ui.SVG, menu func(*ui.Menu), height, padX float32) ui.Element {
 	t, p := c.Theme(), Colors(c.Theme())
 	var b ui.Element
 	MenuFace(c, func() {
@@ -52,7 +63,7 @@ func toolbarSelect(c *ui.Context, current string, icon *ui.SVG, menu func(*ui.Me
 			chevron(c)
 		})
 	})
-	b.Height(HeightControl).Padding(0, Scaled(ControlPaddingXSmall)).Gap(t.Space(SpaceXS)).
+	b.Height(height).Padding(0, padX).Gap(t.Space(SpaceXS)).
 		Radius(RadiusControl).AlignItems(ui.Center).Shrink(0).TextColor(t.Text)
 	if !b.IsDisabled() {
 		switch {
