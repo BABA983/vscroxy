@@ -132,25 +132,6 @@ function Save-Screenshot([string]$name) {
 }
 
 try {
-        Add-Type -AssemblyName System.Windows.Forms
-        Add-Type -AssemblyName System.Drawing
-        $bounds = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
-        $bitmap = New-Object System.Drawing.Bitmap $bounds.Width, $bounds.Height
-        $graphics = [System.Drawing.Graphics]::FromImage($bitmap)
-        $graphics.CopyFromScreen($bounds.Location, [System.Drawing.Point]::Empty, $bounds.Size)
-        $path = Join-Path $out $name
-        $bitmap.Save($path, [System.Drawing.Imaging.ImageFormat]::Png)
-        $graphics.Dispose()
-        $bitmap.Dispose()
-        Log "screenshot saved: $path"
-        return $true
-    } catch {
-        Log "screenshot unavailable: $($_.Exception.Message)"
-        return $false
-    }
-}
-
-try {
     Step 'runner'
     $os = Get-CimInstance Win32_OperatingSystem
     $cs = Get-CimInstance Win32_ComputerSystem
