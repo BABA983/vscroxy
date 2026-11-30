@@ -118,13 +118,12 @@ func (a *app) generalSettings(c *ui.Context, t *ui.Theme) {
 		uikit.SettingsCard(c, locales.WorkspaceTrust(), func() {
 			trusted, untrusted := a.trustLists()
 			settingsCardRow(c, locales.WorkspaceTrust(), func() ui.Element {
-				return ui.Row(c).Gap(t.Space(uikit.SpaceM)).AlignItems(ui.Center).Children(func() {
+				return ui.Row(c).Children(func() {
 					if uikit.SecondaryButton(c, locales.ManageWorkspaceTrust()).Clicked() {
 						a.openWorkspaceTrust()
 					}
-					uikit.Hint(c, locales.ProjectDecisionCount(len(trusted), len(untrusted)))
 				})
-			}, locales.WorkspaceTrustHint())
+			}, locales.WorkspaceTrustHint()+" "+locales.ProjectDecisionCount(len(trusted), len(untrusted)))
 		})
 		uikit.SettingsCard(c, locales.Logging(), func() {
 			a.settingRow(c, "general.logLevel", locales.LogLevel(), func() ui.Element {

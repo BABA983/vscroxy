@@ -570,11 +570,13 @@ func (a *app) systemProxySettings(c *ui.Context, t *ui.Theme) {
 	uikit.SettingsCard(c, locales.SystemProxy(), func() {
 		// The switch stays at the row's trailing edge like every other
 		// card row. The status and its check share the second line; the
-		// OS's own summary follows as the quiet third line.
-		ui.Row(c).FillWidth().MinHeight(uikit.SettingsRowHeight).Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceXL)).
+		// OS's own summary follows as the quiet third line. The lines keep
+		// SettingsCardRow's own padding and no gap: the title and the first
+		// description line sit as close here as in every other row.
+		ui.Row(c).FillWidth().MinHeight(uikit.SettingsRowHeight).Padding(uikit.CardRowPaddingY, uikit.CardPaddingX).
 			Gap(t.Space(uikit.SpaceXL)).AlignItems(ui.Center).BorderWidth(0, 0, 1, 0).BorderColor(t.Border).
 			Children(func() {
-				left := ui.Column(c).Grow(1).MinWidth(0).Gap(t.Space(uikit.SpaceXS))
+				left := ui.Column(c).Grow(1).MinWidth(0).Gap(0)
 				left.Children(func() {
 					uikit.Body(c, locales.UseSystemProxy())
 					if !running {

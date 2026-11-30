@@ -4,6 +4,7 @@ import (
 	"encoding/json/v2"
 	"errors"
 	"fmt"
+	"math"
 	"net"
 	"net/http"
 	"net/http/httptest"
@@ -18,6 +19,8 @@ import (
 	"github.com/baba983/vscroxy/internal/certs"
 	"github.com/baba983/vscroxy/internal/request"
 	"github.com/baba983/vscroxy/internal/store"
+	"github.com/baba983/vscroxy/internal/uikit"
+	"github.com/baba983/vscroxy/locales"
 	"github.com/egoist/mygo/ui"
 )
 
@@ -548,5 +551,95 @@ func TestCertificateClientRowsFoldAndExpand(t *testing.T) {
 	tt.Frame()
 	if tt.HasText("Key file") || !tt.HasText("PEM · client.pem") {
 		t.Fatalf("folding the client row did not restore its summary: %v", tt.Texts())
+	}
+}
+
+// Every Settings card row is a title with its description right under it and
+// a control centred beside both. The system proxy row keeps that rhythm, and
+// the workspace trust row keeps its count in the description: a trailing
+// column of button and count squeezed the same sentence into a narrow one.
+func TestSettingsRowsKeepTheTitleAndDescriptionSpacing(t *testing.T) {
+	general := NewGallery("settings-general")
+	tg := ui.NewTester(general.View, 760, 560)
+	tg.SetLocale("en-US")
+	tg.Frame()
+
+	// The card's legend above the row has the same words as its title: the
+	// row's is the last one of them. A wrapped description is the tallest box
+	// with its words.
+	text := func(tt *ui.Tester, name string, wrapped bool) (ui.Rect, bool) {
+		var found ui.Rect
+		for _, info := range tt.AccessAll() {
+			if info.Role != ui.RoleText || info.Name != name {
+				continue
+			}
+			if wrapped && info.Bounds.H < found.H || !wrapped && info.Bounds.Y < found.Y {
+				continue
+			}
+			found = info.Bounds
+		}
+		return found, found.W > 0
+	}
+	language, ok := text(tg, locales.Language(), false)
+	if !ok {
+		t.Fatalf("the Language row's title is not drawn: %v", tg.Texts())
+	}
+	langDesc, ok := tg.Find(locales.LanguageDescription())
+	if !ok {
+		t.Fatalf("the Language row's description is not drawn: %v", tg.Texts())
+	}
+	langSelect, ok := tg.AccessByRole(ui.RolePopUpButton, locales.Language())
+	if !ok {
+		t.Fatalf("the Language row's control is not drawn: %v", tg.Texts())
+	}
+	// How far the description sits below the title, and how far the control's
+	// centre sits from the middle of the two lines.
+	langGap := langDesc.Y - (language.Y + language.H)
+	langOffset := langSelect.Bounds.Y + langSelect.Bounds.H/2 - (language.Y+langDesc.Y+langDesc.H)/2
+
+	trusted, untrusted := general.a.trustLists()
+	trustCount := locales.ProjectDecisionCount(len(trusted), len(untrusted))
+	trust, ok := text(tg, locales.WorkspaceTrust(), false)
+	if !ok {
+		t.Fatalf("the workspace trust title is not drawn: %v", tg.Texts())
+	}
+	trustDesc, ok := text(tg, locales.WorkspaceTrustHint()+" "+trustCount, true)
+	if !ok {
+		t.Fatalf("the workspace trust description does not end with its count: %v", tg.Texts())
+	}
+	line := uikit.Scaled(uikit.TextSmall) * uikit.LineSmall
+	if lines := trustDesc.H / line; lines > 3.01 {
+		t.Errorf("the workspace trust description takes %.1f lines, want at most 3", lines)
+	}
+	trustButton, ok := tg.AccessByRole(ui.RoleButton, locales.ManageWorkspaceTrust())
+	if !ok {
+		t.Fatalf("the workspace trust button is not drawn: %v", tg.Texts())
+	}
+	if d := trustButton.Bounds.Y + trustButton.Bounds.H/2 - (trust.Y+trustDesc.Y+trustDesc.H)/2; math.Abs(float64(d-langOffset)) > 0.5 {
+		t.Errorf("the workspace trust button's centre is %.1f from its lines, the Language row's control %.1f", d, langOffset)
+	}
+
+	proxy := NewGallery("settings-proxy")
+	tp := ui.NewTester(proxy.View, 760, 560)
+	tp.SetLocale("en-US")
+	tp.Frame()
+	title, ok := tp.Find(locales.UseSystemProxy())
+	if !ok {
+		t.Fatalf("the system proxy row's title is not drawn: %v", tp.Texts())
+	}
+	desc, ok := tp.Find(locales.StartCaptureToChangeThis())
+	if !ok {
+		t.Fatalf("the system proxy row's description is not drawn: %v", tp.Texts())
+	}
+	if gap := desc.Y - (title.Y + title.H); math.Abs(float64(gap-langGap)) > 0.5 {
+		t.Errorf("the system proxy description sits %.1f below its title, the Language row's %.1f", gap, langGap)
+	}
+	toggle, ok := tp.AccessByRole(ui.RoleSwitch, locales.UseThisAppsProxy())
+	if !ok {
+		t.Fatalf("the system proxy switch is not drawn: %v", tp.Texts())
+	}
+	offset := toggle.Bounds.Y + toggle.Bounds.H/2 - (title.Y+desc.Y+desc.H)/2
+	if math.Abs(float64(offset-langOffset)) > 0.5 {
+		t.Errorf("the system proxy switch's centre is %.1f from its lines, the Language row's control %.1f", offset, langOffset)
 	}
 }
