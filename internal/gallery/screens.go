@@ -75,6 +75,7 @@ func (g *Gallery) screensGroup() *Group {
 		{"settings-devices", "Settings · Devices", "The Devices page: LAN devices and the gateway", 760, 560},
 		{"settings-certificates", "Settings · Certificates", "The Certificates page: signing CA, client certificates and roots", 760, 900},
 		{"command-palette", "Command palette", "The palette open over the capture screen, no query yet", 1280, 800},
+		{"keyboard-shortcuts", "Keyboard Shortcuts", "The shortcut reference, grouped by the part of the app each command acts on", 1280, 800},
 		{"sidebar-collapsed", "Sidebar collapsed", "The capture screen with the sidebar hidden: the content takes the window", 1280, 800},
 
 		{"tools-rules", "Tools · Rules", "The Rules page: matching conditions, actions and the test box", 1280, 800},

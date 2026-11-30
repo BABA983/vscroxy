@@ -135,6 +135,7 @@ type command struct {
 	enabled                  func(*commandContext) bool
 	checked                  func(*commandContext) check
 	key, altKey              shortcut
+	textOwned                bool
 	run                      func(*commandContext)
 	source                   func(*commandContext, *ui.Context) []action
 }
@@ -193,6 +194,15 @@ func (c *command) alt(mods ui.Modifiers, key ui.Key) *command {
 	return c
 }
 
+// ownedByText marks a key the focused field or editor owns while it takes
+// text: undo/redo history, or a key the editor runs or types. The window
+// withholds the shortcut then, and the menu bar its accelerator, while menus
+// and the palette keep the command.
+func (c *command) ownedByText() *command {
+	c.textOwned = true
+	return c
+}
+
 func (c *command) when(ok func(*commandContext) bool, reason string) *command {
 	c.enabled, c.reason = ok, reason
 	return c
@@ -243,7 +253,7 @@ func (x *commandContext) build(c *ui.Context) []action {
 			label = def.title(x)
 		}
 		x0 := action{id: def.id, label: label, group: def.group, shortcut: def.key, altShortcut: def.altKey,
-			enabled: ok, run: func() {
+			textOwned: def.textOwned, enabled: ok, run: func() {
 				// A quick-switch pick is provisional until the reader does
 				// something else; every other command settles it first.
 				if def.id != "request.switch-mru-next" && def.id != "request.switch-mru-previous" {
@@ -293,7 +303,8 @@ func registerGlobalCommands() *commandRegistry {
 
 	r.add("app.palette", locales.Commands(), func(x *commandContext) { x.a.workbench.openPalette() }).
 		keys(ui.Cmd, ui.KeyK)
-	r.add("app.shortcuts", locales.KeyboardShortcuts(), func(x *commandContext) { x.a.shortcutsOpen = true }).in("help")
+	r.add("app.shortcuts", locales.KeyboardShortcuts(), func(x *commandContext) { x.a.shortcutsOpen = true }).in("help").
+		keys(ui.Cmd, ui.KeySlash).ownedByText()
 	r.add("json.copy-path", locales.JsonBreadcrumbCopyPath(), func(x *commandContext) { x.copyJSONPath() }).
 		when(func(x *commandContext) bool { return x.copyJSONPath != nil }, locales.JsonBreadcrumbNoPath())
 	r.add("workbench.trust.manage", locales.ManageWorkspaceTrust(), func(x *commandContext) { x.a.openWorkspaceTrust() }).
@@ -641,14 +652,14 @@ func registerGlobalCommands() *commandRegistry {
 		x.a.showJSONPath = !x.a.showJSONPath
 	}).mark(func(x *commandContext) check { return checkbox(x.a.showJSONPath) })
 	// Undo and Redo are the two owners of the history keys. The keys stay
-	// with a focused text field or editor (handled where shortcuts are
-	// subscribed), but the commands stay available in menus and the palette.
+	// with a focused text field or editor (ownedByText), but the commands
+	// stay available in menus and the palette.
 	r.add("edit.undo", locales.Undo(), func(x *commandContext) { x.a.undo() }).
 		when(func(x *commandContext) bool { return x.a.undoHistory().CanUndo() }, locales.NothingToUndo()).
-		keys(ui.Cmd, ui.KeyZ)
+		keys(ui.Cmd, ui.KeyZ).ownedByText()
 	redo := r.add("edit.redo", locales.Redo(), func(x *commandContext) { x.a.redo() }).
 		when(func(x *commandContext) bool { return x.a.undoHistory().CanRedo() }, locales.NothingToRedo()).
-		keys(ui.Cmd|ui.Shift, ui.KeyZ)
+		keys(ui.Cmd|ui.Shift, ui.KeyZ).ownedByText()
 	// Windows also uses Ctrl+Y for Redo, as VS Code does. Both keys are owned
 	// by the one command, so the palette shows one Redo row.
 	if runtime.GOOS != "darwin" {

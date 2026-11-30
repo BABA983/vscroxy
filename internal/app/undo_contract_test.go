@@ -242,7 +242,7 @@ func TestTextFieldKeepsUndoShortcutWhileFocused(t *testing.T) {
 	// focus is set by the frame itself, unlike a label a click may miss.
 	tt.Key(ui.Cmd, ui.KeyK)
 	tt.Frame()
-	if !focusInFrame || !textHistoryKey(pick(a.actions(c), "edit.undo"), focusInFrame) {
+	if !focusInFrame || !textOwnsKey(pick(a.actions(c), "edit.undo"), focusInFrame) {
 		t.Fatal("the focused field did not take ownership of the undo key")
 	}
 	tt.Type("typed")
