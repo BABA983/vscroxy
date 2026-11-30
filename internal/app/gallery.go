@@ -371,6 +371,8 @@ func (g *Gallery) setup(screen string) bool {
 		g.settingsScreen(6)
 	case "command-palette":
 		a.workbench.openPalette()
+	case "keyboard-shortcuts":
+		a.shortcutsOpen = true
 	case "sidebar-collapsed":
 		a.workbench.sidebarHidden = true
 	case "tools-rules":

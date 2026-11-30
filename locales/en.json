@@ -3212,6 +3212,7 @@
   "selectASourceResponseAnd": "Select a source response and subsequent Bearer requests",
   "selectAtLeastOneHttp": "Select at least one HTTP request.",
   "selectCapturedRequestsFirst": "Select captured requests first",
+  "selectEnvironment": "Select environment",
   "selectPendingACK": "Select a pending server ACK request",
   "selectRecordingEnvironment": "Select the recording environment before editing it; this draft does not include its recorded variables.",
   "selfSignedAllowed": "Self-signed allowed",

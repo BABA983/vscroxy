@@ -8,6 +8,7 @@ import (
 	"sync/atomic"
 	"testing"
 
+	"github.com/baba983/vscroxy/locales"
 	"github.com/egoist/mygo/ui"
 )
 
@@ -227,6 +228,18 @@ func TestKeyboardShortcutsListEveryKeyedCommand(t *testing.T) {
 	if !slices.Contains(del.ids, "flow.delete") || len(del.keys) != 1 || del.keys[0] != flowDeleteShortcut() {
 		t.Fatalf("Delete selected requests row = %+v, want flow.delete with its key", del)
 	}
+	help := byLabel[locales.KeyboardShortcuts()]
+	if !slices.Contains(help.ids, "app.shortcuts") || len(help.keys) != 1 || help.keys[0] != (shortcut{ui.Cmd, ui.KeySlash}) {
+		t.Fatalf("Keyboard Shortcuts row = %+v, want app.shortcuts with Cmd+/", help)
+	}
+	picker := byLabel[locales.SelectEnvironment()]
+	if !slices.Contains(picker.ids, "environment.pick") || len(picker.keys) != 1 || picker.keys[0] != (shortcut{ui.Alt, ui.KeyE}) {
+		t.Fatalf("Select environment row = %+v, want environment.pick with Alt+E", picker)
+	}
+	imp := byLabel[locales.ImportText()]
+	if !slices.Contains(imp.ids, "collection.import") || len(imp.keys) != 1 || imp.keys[0] != (shortcut{ui.Cmd, ui.KeyO}) {
+		t.Fatalf("Import row = %+v, want collection.import with Cmd+O", imp)
+	}
 	for label := range byLabel {
 		if strings.Contains(label, "GET /projects") {
 			t.Fatalf("selection-dependent shortcut label %q", label)
@@ -235,6 +248,93 @@ func TestKeyboardShortcutsListEveryKeyedCommand(t *testing.T) {
 	pick(actions, "app.shortcuts").run()
 	if !a.shortcutsOpen {
 		t.Fatal("the Keyboard Shortcuts command did not open its view")
+	}
+}
+
+// shortcutHelpApp opens a request tab with its body editor built, and frames
+// once. takesText reports whether the frame's focus takes text.
+func shortcutHelpApp(t *testing.T) (*app, *requestDocument, *ui.Tester, func() bool) {
+	t.Helper()
+	a := workspaceApp()
+	d := openCleanTab(a, "Request", "https://example.test/")
+	d.composeTab, d.bodyMode, d.composeBody = composeTabBody, "Raw", `{"a":1}`
+	var takesText bool
+	tt := ui.NewTester(func(c *ui.Context) {
+		a.view(c)
+		takesText = c.FocusTakesText()
+	}, 1280, 800)
+	tt.SetLocale("en-US")
+	tt.Frame()
+	return a, d, tt, func() bool { return takesText }
+}
+
+// TestShortcutHelpYieldsToTextFocus checks Cmd+/ where a field or code editor
+// owns the keyboard: a text field types nothing for it, and MyGo's editor
+// toggles a comment, so the sheet must stay closed. The native menu's
+// accelerator must go too: the system claims it before the editor sees the key.
+func TestShortcutHelpYieldsToTextFocus(t *testing.T) {
+	cases := []struct {
+		name  string
+		focus func(*app, *requestDocument, *ui.Tester)
+	}{
+		{"text field", func(_ *app, d *requestDocument, tt *ui.Tester) {
+			d.urlInput.Focus()
+			tt.Frame()
+			tt.Frame()
+		}},
+		{"code editor", func(_ *app, d *requestDocument, tt *ui.Tester) {
+			d.unicodeHandle("body").Focus()
+			tt.Frame()
+			tt.Frame()
+		}},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			a, d, tt, takesText := shortcutHelpApp(t)
+			a.menu()
+			tc.focus(a, d, tt)
+			if !takesText() {
+				t.Fatalf("the focused %s does not take text", tc.name)
+			}
+			if item := a.workbench.menuItems["app.shortcuts"]; item == nil || item.Accelerator != "" {
+				t.Fatalf("Help › Keyboard Shortcuts kept its menu accelerator while the %s has focus: %+v", tc.name, item)
+			}
+			tt.Key(ui.Cmd, ui.KeySlash)
+			tt.Frame()
+			if a.shortcutsOpen || tt.HasText(locales.KeyboardShortcutsHint()) {
+				t.Fatalf("Cmd+/ opened Keyboard Shortcuts while the %s has focus", tc.name)
+			}
+		})
+	}
+
+	t.Run("nothing editable", func(t *testing.T) {
+		a, _, tt, takesText := shortcutHelpApp(t)
+		a.menu()
+		if takesText() {
+			t.Fatal("the fresh window starts with text focus")
+		}
+		if item := a.workbench.menuItems["app.shortcuts"]; item == nil || item.Accelerator != "CmdOrCtrl+/" {
+			t.Fatalf("Help › Keyboard Shortcuts lost its menu accelerator without text focus: %+v", item)
+		}
+		tt.Key(ui.Cmd, ui.KeySlash)
+		tt.Frame()
+		if !a.shortcutsOpen || !tt.HasText(locales.KeyboardShortcutsHint()) {
+			t.Fatal("Cmd+/ did not open Keyboard Shortcuts with nothing editable focused")
+		}
+	})
+}
+
+// TestNativeAcceleratorYieldsToText pins the menu bar's share of the guard:
+// the same action keeps its accelerator where nothing takes text and loses it
+// where a field or editor does.
+func TestNativeAcceleratorYieldsToText(t *testing.T) {
+	a, c := commandTestApp(t, commandTestState{name: "editing", setup: func(t *testing.T, a *app) { openTestDraft(a) }})
+	x := pick(a.actions(c), "app.shortcuts")
+	if got := nativeAccelerator(x, false); got != "CmdOrCtrl+/" {
+		t.Fatalf("accelerator without text focus = %q, want CmdOrCtrl+/", got)
+	}
+	if got := nativeAccelerator(x, true); got != "" {
+		t.Fatalf("accelerator with text focus = %q, want none", got)
 	}
 }
 

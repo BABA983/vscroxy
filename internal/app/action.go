@@ -26,12 +26,16 @@ type action struct {
 	group       string // menus draw a line between groups
 	shortcut    shortcut
 	altShortcut shortcut // a second key for the same command, such as Ctrl+Y
-	enabled     bool
-	reason      string // why it cannot run, when not enabled
-	check       check
-	icon        *ui.SVG  // a 14-point glyph before the label in a drawn menu
-	items       []action // a submenu's actions
-	run         func()
+	// textOwned says the focused field or editor, not the window, owns this
+	// command's key while it takes text: the field's history, or a key the
+	// editor runs or types.
+	textOwned bool
+	enabled   bool
+	reason    string // why it cannot run, when not enabled
+	check     check
+	icon      *ui.SVG  // a 14-point glyph before the label in a drawn menu
+	items     []action // a submenu's actions
+	run       func()
 }
 
 // check is how a menu marks an action that shows a setting.
@@ -246,11 +250,23 @@ func (a *app) actionButton(c *ui.Context, id, label string) ui.Element {
 	return b
 }
 
-// textHistoryKey says the focused text control, not the window, owns an
-// undo/redo key in this frame. It is the one rule shared by the shortcut
-// binding and the test that keeps typing undo intact.
-func textHistoryKey(x action, takesText bool) bool {
-	return takesText && (x.id == "edit.undo" || x.id == "edit.redo")
+// textOwnsKey says the focused field or editor, not the window, owns this
+// command's key in this frame: its own undo/redo history, or a key it runs or
+// types. It is the one rule shared by the window shortcut, the menu bar and
+// the test that keeps typing and commenting intact.
+func textOwnsKey(x action, takesText bool) bool {
+	return takesText && x.textOwned
+}
+
+// nativeAccelerator is the menu bar's keyboard shortcut for x. A text-owned
+// key has none while a field or editor takes text: the system claims menu key
+// equivalents before the focused content sees the key, so Cmd+/ shown there
+// would open this sheet instead of toggling a comment.
+func nativeAccelerator(x action, takesText bool) string {
+	if textOwnsKey(x, takesText) {
+		return ""
+	}
+	return x.shortcut.accelerator()
 }
 
 // actionShortcuts binds one command per key. A key can be owned by several
@@ -268,12 +284,12 @@ func (a *app) actionShortcuts(c *ui.Context) {
 		if !x.enabled {
 			continue
 		}
-		// A field or editor's own history owns these keys while it has the
-		// focus. The commands remain enabled for the palette and menus; only
-		// the window shortcut is withheld.
-		textHistory := textHistoryKey(x, c.FocusTakesText())
+		// A field or editor owns these keys while it takes text. The commands
+		// remain enabled for the palette and menus; only the window shortcut
+		// is withheld.
+		textOwned := textOwnsKey(x, c.FocusTakesText())
 		for _, key := range []shortcut{x.shortcut, x.altShortcut} {
-			if textHistory || key.key == 0 || seen[key] {
+			if textOwned || key.key == 0 || seen[key] {
 				continue
 			}
 			seen[key] = true
@@ -298,8 +314,13 @@ func (a *app) nativeMenuActions(c *ui.Context) {
 			// A tool in front has one menu command of its own: Save.
 			available = x.id == "request.save" && toolsSave
 		}
-		if item := w.menuItems[x.id]; item != nil && item.IsEnabled() != available {
-			item.SetEnabled(available)
+		if item := w.menuItems[x.id]; item != nil {
+			if item.IsEnabled() != available {
+				item.SetEnabled(available)
+			}
+			if accel := nativeAccelerator(x, c.FocusTakesText()); item.Accelerator != accel {
+				item.SetAccelerator(accel)
+			}
 		}
 		if pending == x.id && available {
 			x.run()
@@ -364,6 +385,8 @@ func (s shortcut) accelerator() string {
 		return text + "Down"
 	case s.key == ui.KeyMinus:
 		return text + "-"
+	case s.key == ui.KeySlash:
+		return text + "/"
 	case s.key >= ui.KeyF1 && s.key <= ui.KeyF12:
 		return text + "F" + strconv.Itoa(int(s.key-ui.KeyF1)+1)
 	}

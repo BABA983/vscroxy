@@ -135,6 +135,7 @@ type command struct {
 	enabled                  func(*commandContext) bool
 	checked                  func(*commandContext) check
 	key, altKey              shortcut
+	textOwned                bool
 	run                      func(*commandContext)
 	source                   func(*commandContext, *ui.Context) []action
 }
@@ -193,6 +194,15 @@ func (c *command) alt(mods ui.Modifiers, key ui.Key) *command {
 	return c
 }
 
+// ownedByText marks a key the focused field or editor owns while it takes
+// text: undo/redo history, or a key the editor runs or types. The window
+// withholds the shortcut then, and the menu bar its accelerator, while menus
+// and the palette keep the command.
+func (c *command) ownedByText() *command {
+	c.textOwned = true
+	return c
+}
+
 func (c *command) when(ok func(*commandContext) bool, reason string) *command {
 	c.enabled, c.reason = ok, reason
 	return c
@@ -243,7 +253,7 @@ func (x *commandContext) build(c *ui.Context) []action {
 			label = def.title(x)
 		}
 		x0 := action{id: def.id, label: label, group: def.group, shortcut: def.key, altShortcut: def.altKey,
-			enabled: ok, run: func() {
+			textOwned: def.textOwned, enabled: ok, run: func() {
 				// A quick-switch pick is provisional until the reader does
 				// something else; every other command settles it first.
 				if def.id != "request.switch-mru-next" && def.id != "request.switch-mru-previous" {
@@ -293,7 +303,8 @@ func registerGlobalCommands() *commandRegistry {
 
 	r.add("app.palette", locales.Commands(), func(x *commandContext) { x.a.workbench.openPalette() }).
 		keys(ui.Cmd, ui.KeyK)
-	r.add("app.shortcuts", locales.KeyboardShortcuts(), func(x *commandContext) { x.a.shortcutsOpen = true }).in("help")
+	r.add("app.shortcuts", locales.KeyboardShortcuts(), func(x *commandContext) { x.a.shortcutsOpen = true }).in("help").
+		keys(ui.Cmd, ui.KeySlash).ownedByText()
 	r.add("json.copy-path", locales.JsonBreadcrumbCopyPath(), func(x *commandContext) { x.copyJSONPath() }).
 		when(func(x *commandContext) bool { return x.copyJSONPath != nil }, locales.JsonBreadcrumbNoPath())
 	r.add("workbench.trust.manage", locales.ManageWorkspaceTrust(), func(x *commandContext) { x.a.openWorkspaceTrust() }).
@@ -641,14 +652,14 @@ func registerGlobalCommands() *commandRegistry {
 		x.a.showJSONPath = !x.a.showJSONPath
 	}).mark(func(x *commandContext) check { return checkbox(x.a.showJSONPath) })
 	// Undo and Redo are the two owners of the history keys. The keys stay
-	// with a focused text field or editor (handled where shortcuts are
-	// subscribed), but the commands stay available in menus and the palette.
+	// with a focused text field or editor (ownedByText), but the commands
+	// stay available in menus and the palette.
 	r.add("edit.undo", locales.Undo(), func(x *commandContext) { x.a.undo() }).
 		when(func(x *commandContext) bool { return x.a.undoHistory().CanUndo() }, locales.NothingToUndo()).
-		keys(ui.Cmd, ui.KeyZ)
+		keys(ui.Cmd, ui.KeyZ).ownedByText()
 	redo := r.add("edit.redo", locales.Redo(), func(x *commandContext) { x.a.redo() }).
 		when(func(x *commandContext) bool { return x.a.undoHistory().CanRedo() }, locales.NothingToRedo()).
-		keys(ui.Cmd|ui.Shift, ui.KeyZ)
+		keys(ui.Cmd|ui.Shift, ui.KeyZ).ownedByText()
 	// Windows also uses Ctrl+Y for Redo, as VS Code does. Both keys are owned
 	// by the one command, so the palette shows one Redo row.
 	if runtime.GOOS != "darwin" {
@@ -705,6 +716,18 @@ func registerGlobalCommands() *commandRegistry {
 
 	r.add("vault.open", locales.Vault(), func(x *commandContext) { x.a.openVault() })
 	r.add("environment.manage", locales.ManageEnvironments(), func(x *commandContext) { x.a.openVars() })
+	// Postman's Environment Selector, ⌥E. It opens the tab bar's picker while
+	// a request tab is active; a request with no environment yet opens the
+	// environment editor the empty control shows.
+	r.add("environment.pick", locales.SelectEnvironment(), func(x *commandContext) {
+		if len(x.a.envNames()) == 0 {
+			x.a.openVars()
+			return
+		}
+		x.a.envSelectOpen, x.a.envPickerFocus = true, true
+	}).when(func(x *commandContext) bool {
+		return x.a.page == pageRequest
+	}, locales.OpenARequestDraftFirst()).keys(ui.Alt, ui.KeyE).ownedByText()
 	r.add("request.code", locales.GenerateCode(), func(x *commandContext) { x.a.openCode() }).
 		when(func(x *commandContext) bool { return x.editing }, locales.OpenARequestDraftFirst())
 	r.add("request.export-http", locales.ExportAsHttp(), func(x *commandContext) {
@@ -726,7 +749,8 @@ func registerGlobalCommands() *commandRegistry {
 	r.add("capture.import-session", locales.ImportCaptureSession(), func(x *commandContext) { x.a.importCaptureSession() })
 	r.add("capture.import-proxyman-folder", locales.ImportProxymanLogFolder(), func(x *commandContext) { x.a.importCaptureFolder() })
 	r.add("rules.import-charles", locales.ImportCharlesSettings(), func(x *commandContext) { x.a.importCharlesSettings() })
-	r.add("collection.import", locales.ImportText(), func(x *commandContext) { x.a.importRequests() })
+	r.add("collection.import", locales.ImportText(), func(x *commandContext) { x.a.importRequests() }).
+		keys(ui.Cmd, ui.KeyO)
 	r.add("collection.import-url", locales.ImportFromUrl(), func(x *commandContext) { x.a.openImportURL() })
 	r.add("collection.import-folder", locales.ImportCollectionFolder(), func(x *commandContext) { x.a.importCollectionFolder() })
 	r.add("collection.export-postman", locales.ExportCollectionAsPostman(), func(x *commandContext) {
