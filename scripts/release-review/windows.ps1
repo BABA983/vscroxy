@@ -110,6 +110,18 @@ function Stop-Guard([System.Diagnostics.Process]$p, [bool]$graceful) {
     }
 }
 
+function Invoke-Curl([string]$stdoutPath, [string]$stderrPath, [int]$timeoutSeconds, [string[]]$arguments) {
+    $curl = (Get-Command curl.exe).Source
+    $p = Start-Process -FilePath $curl -ArgumentList $arguments -PassThru -NoNewWindow -RedirectStandardOutput $stdoutPath -RedirectStandardError $stderrPath
+    if (-not $p.WaitForExit($timeoutSeconds * 1000)) {
+        try { $p.Kill($true) } catch {}
+        return 'timeout'
+    }
+    $err = ''
+    if (Test-Path $stderrPath) { $err = (Get-Content $stderrPath -Raw).Trim() }
+    return "exit=$($p.ExitCode) stderr=$err"
+}
+
 function Save-Screenshot([string]$name) {
     try {
         Add-Type -AssemblyName System.Windows.Forms
@@ -233,14 +245,22 @@ try {
         icacls (Join-Path $data 'ca\vscroxy-ca.pem')
     } | Out-Null
 
-    $untrusted = & curl.exe -sS --proxy http://127.0.0.1:7890 --max-time 30 https://example.com/ -o "$out\https-untrusted.html" 2>&1 | Out-String
+    $untrusted = Invoke-Curl "$out\https-untrusted.stdout" "$out\https-untrusted.stderr" 45 @(
+        '-sS', '--proxy', 'http://127.0.0.1:7890', '--max-time', '40',
+        '-o', "$out\https-untrusted.html", 'https://example.com/')
     Log "curl before trusting CA: $untrusted"
     $trustAdd = & certutil.exe -user -addstore Root $ca 2>&1 | Out-String
     Log "certutil add: $trustAdd"
     $store = & certutil.exe -user -store Root 'vscroxy CA' 2>&1 | Out-String
     Set-Content -Path (Join-Path $out 'ca-store.txt') -Value $store -Encoding utf8
-    $code = & curl.exe -sS --proxy http://127.0.0.1:7890 --cacert $ca --max-time 30 -o "$out\https-trusted.html" -w '%{http_code}' https://example.com/ 2>&1 | Out-String
-    Log "curl after trusting CA: HTTP $code"
+    $trusted = Invoke-Curl "$out\https-trusted.stdout" "$out\https-trusted.stderr" 60 @(
+        '-sS', '--proxy', 'http://127.0.0.1:7890', '--cacert', $ca, '--max-time', '50',
+        '-o', "$out\https-trusted.html", '-w', '%{http_code}', 'https://example.com/')
+    Log "curl after trusting CA: $trusted"
+    $code = ''
+    if (Test-Path (Join-Path $out 'https-trusted.stdout')) {
+        $code = (Get-Content (Join-Path $out 'https-trusted.stdout') -Raw).Trim()
+    }
     $body = ''
     if (Test-Path (Join-Path $out 'https-trusted.html')) {
         $body = Get-Content (Join-Path $out 'https-trusted.html') -Raw
@@ -408,6 +428,8 @@ try {
     )
     $summary | Set-Content -Path (Join-Path $out 'SUMMARY.md') -Encoding utf8
     $summary | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
+    Get-Process vscroxy -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
+    Start-Sleep -Seconds 3
     Log 'review completed'
     exit 0
 } catch {
@@ -417,6 +439,7 @@ try {
     try {
         Save-ProxyReg 'proxy-on-failure' | Out-Null
         Get-Process vscroxy -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
+        Start-Sleep -Seconds 3
         Save-Screenshot 'failure.png' | Out-Null
     } catch {}
     $summary = @('# Windows installer review (failed)', '', "Error: $($_.Exception.Message)", '', '```', $_.ScriptStackTrace, '```')
