@@ -69,6 +69,9 @@ func (a *app) tabBar(c *ui.Context, t *ui.Theme) {
 	// with a request tab and steps aside for Live, a session or a contract.
 	if active.kind == pageRequest {
 		opts.Trailing = func() { a.environmentSelect(c, t) }
+	} else {
+		// A picker opened for one request does not reopen on another tab.
+		a.envSelectOpen, a.envPickerFocus = false, false
 	}
 	uikit.DocumentTabs(c, opts)
 	// The strip takes room from the list. When LIVE becomes active, a list
@@ -97,7 +100,13 @@ func (a *app) environmentSelect(c *ui.Context, t *ui.Theme) {
 func (a *app) environmentControl(c *ui.Context, t *ui.Theme) {
 	if names := a.envNames(); len(names) > 0 {
 		before := a.activeEnv
-		env := ui.SelectBase(c.Key("active-environment"), &a.activeEnv)
+		env := ui.SelectBaseOpen(c.Key("active-environment"), &a.activeEnv, &a.envSelectOpen)
+		if a.envPickerFocus {
+			// The shortcut opens the picker as a click would: the trigger
+			// keeps the keyboard, so the arrows move among the environments.
+			env.Trigger.Focus()
+			a.envPickerFocus = false
+		}
 		if env.Trigger.Changed() {
 			if err := a.saveLocalEnvs(); err != nil {
 				a.activeEnv = before

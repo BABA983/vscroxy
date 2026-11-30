@@ -7252,6 +7252,16 @@ func (msgs Messages) SelectCapturedRequestsFirst() string {
 	return Catalog.Format(msgs.locale, "selectCapturedRequestsFirst", nil)
 }
 
+// SelectEnvironment says "Select environment"
+// in the language the app shows.
+func SelectEnvironment() string { return In(i18n.Locale()).SelectEnvironment() }
+
+// SelectEnvironment says "Select environment"
+// in the language of msgs.
+func (msgs Messages) SelectEnvironment() string {
+	return Catalog.Format(msgs.locale, "selectEnvironment", nil)
+}
+
 // SelectPendingACK says "Select a pending server ACK request"
 // in the language the app shows.
 func SelectPendingACK() string { return In(i18n.Locale()).SelectPendingACK() }

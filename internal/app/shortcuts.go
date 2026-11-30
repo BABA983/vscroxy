@@ -30,7 +30,7 @@ type shortcutSection struct {
 func shortcutCategory(id string) string {
 	prefix, _, _ := strings.Cut(id, ".")
 	switch prefix {
-	case "app", "workbench", "notifications":
+	case "app", "workbench", "notifications", "environment":
 		return locales.App()
 	case "capture", "flow":
 		return locales.Capture()

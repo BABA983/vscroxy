@@ -716,6 +716,18 @@ func registerGlobalCommands() *commandRegistry {
 
 	r.add("vault.open", locales.Vault(), func(x *commandContext) { x.a.openVault() })
 	r.add("environment.manage", locales.ManageEnvironments(), func(x *commandContext) { x.a.openVars() })
+	// Postman's Environment Selector, ⌥E. It opens the tab bar's picker while
+	// a request tab is active; a request with no environment yet opens the
+	// environment editor the empty control shows.
+	r.add("environment.pick", locales.SelectEnvironment(), func(x *commandContext) {
+		if len(x.a.envNames()) == 0 {
+			x.a.openVars()
+			return
+		}
+		x.a.envSelectOpen, x.a.envPickerFocus = true, true
+	}).when(func(x *commandContext) bool {
+		return x.a.page == pageRequest
+	}, locales.OpenARequestDraftFirst()).keys(ui.Alt, ui.KeyE).ownedByText()
 	r.add("request.code", locales.GenerateCode(), func(x *commandContext) { x.a.openCode() }).
 		when(func(x *commandContext) bool { return x.editing }, locales.OpenARequestDraftFirst())
 	r.add("request.export-http", locales.ExportAsHttp(), func(x *commandContext) {

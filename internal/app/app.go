@@ -868,9 +868,14 @@ type app struct {
 	envsProblem string
 	// varsFocus names the variable row the Variables dialog should focus
 	// after the sidebar added it.
-	varsFocus      string
-	envs           []environment
-	activeEnv      string
+	varsFocus string
+	envs      []environment
+	activeEnv string
+	// envSelectOpen is the tab bar's environment picker, which the ⌥E
+	// command opens; envPickerFocus asks the next build to put the keyboard
+	// on that picker's trigger.
+	envSelectOpen  bool
+	envPickerFocus bool
 	globals        map[string]string
 	globalsCurrent map[string]string
 	envLook        envQuickLook

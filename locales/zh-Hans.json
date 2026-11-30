@@ -701,6 +701,7 @@
   "selectASourceResponseAnd": "请选择源响应及后续 Bearer 请求",
   "selectAtLeastOneHttp": "请至少选择一个 HTTP 请求。",
   "selectCapturedRequestsFirst": "请先选择已抓取的请求",
+  "selectEnvironment": "选择环境",
   "selectPendingACK": "请选择一个待处理的服务器 ACK 请求",
   "selectRecordingEnvironment": "编辑前请先选择录制环境；此草稿不包含其录制的变量。",
   "@selectedOfTotal": {
