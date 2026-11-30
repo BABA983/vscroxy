@@ -749,7 +749,8 @@ func registerGlobalCommands() *commandRegistry {
 	r.add("capture.import-session", locales.ImportCaptureSession(), func(x *commandContext) { x.a.importCaptureSession() })
 	r.add("capture.import-proxyman-folder", locales.ImportProxymanLogFolder(), func(x *commandContext) { x.a.importCaptureFolder() })
 	r.add("rules.import-charles", locales.ImportCharlesSettings(), func(x *commandContext) { x.a.importCharlesSettings() })
-	r.add("collection.import", locales.ImportText(), func(x *commandContext) { x.a.importRequests() })
+	r.add("collection.import", locales.ImportText(), func(x *commandContext) { x.a.importRequests() }).
+		keys(ui.Cmd, ui.KeyO)
 	r.add("collection.import-url", locales.ImportFromUrl(), func(x *commandContext) { x.a.openImportURL() })
 	r.add("collection.import-folder", locales.ImportCollectionFolder(), func(x *commandContext) { x.a.importCollectionFolder() })
 	r.add("collection.export-postman", locales.ExportCollectionAsPostman(), func(x *commandContext) {

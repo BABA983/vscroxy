@@ -236,6 +236,10 @@ func TestKeyboardShortcutsListEveryKeyedCommand(t *testing.T) {
 	if !slices.Contains(picker.ids, "environment.pick") || len(picker.keys) != 1 || picker.keys[0] != (shortcut{ui.Alt, ui.KeyE}) {
 		t.Fatalf("Select environment row = %+v, want environment.pick with Alt+E", picker)
 	}
+	imp := byLabel[locales.ImportText()]
+	if !slices.Contains(imp.ids, "collection.import") || len(imp.keys) != 1 || imp.keys[0] != (shortcut{ui.Cmd, ui.KeyO}) {
+		t.Fatalf("Import row = %+v, want collection.import with Cmd+O", imp)
+	}
 	for label := range byLabel {
 		if strings.Contains(label, "GET /projects") {
 			t.Fatalf("selection-dependent shortcut label %q", label)
