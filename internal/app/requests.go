@@ -2136,6 +2136,13 @@ func (a *app) responseBody(c *ui.Context, t *ui.Theme, d *requestDocument) {
 	}
 	if d.response == nil && len(d.composeReplies) == 0 {
 		ui.Scroll(c).Grow(1).MinHeight(0).FillWidth().Children(func() {
+			if !d.composeWaiting && d.sendOutcome == "" {
+				// Nothing has run yet: Postman shows the three actions
+				// alone, with no icon, heading or description repeating
+				// what they say.
+				a.responseNextSteps(c, t)
+				return
+			}
 			ui.Column(c).Fill().Center().Padding(t.Space(uikit.SpaceXL)).Gap(t.Space(uikit.SpaceXS)).Children(func() {
 				if d.composeWaiting {
 					uikit.Spinner(c, locales.WaitingForRequestResult())
@@ -2146,37 +2153,8 @@ func (a *app) responseBody(c *ui.Context, t *ui.Theme, d *requestDocument) {
 					}
 				} else if d.sendOutcome == "Cancelled" {
 					a.cancelledResult(c, t, d)
-				} else if d.sendOutcome != "" {
-					a.sendFailurePanel(c, t, d)
 				} else {
-					// The response is empty because no send has run: offer
-					// the next steps a person actually takes from here.
-					ui.Icon(c, sendIcon).Size(uikit.IconLarge, uikit.IconLarge).TextColor(uikit.Colors(t).Faint)
-					uikit.Small(c, locales.NoResponseYet()).TextColor(t.Text)
-					uikit.Hint(c, locales.ResponseEmptyHint())
-					nextStep := func(label string, icon *ui.SVG, run func()) {
-						step := uikit.ToolbarButton(c, label, label, false).Height(uikit.HeightControlSmall).TextColor(t.TextMuted)
-						step.Children(func() {
-							ui.Icon(c, icon).Size(uikit.IconInline, uikit.IconInline)
-							uikit.Small(c, label)
-						})
-						if step.Clicked() {
-							run()
-							c.Invalidate()
-						}
-					}
-					ui.Column(c).Gap(t.Space(uikit.SpaceXS)).Padding(t.Space(uikit.SpaceM), 0, 0, 0).Children(func() {
-						nextStep(locales.ResponseEmptySend(), sendIcon, func() { a.sendComposed() })
-						nextStep(locales.ResponseEmptySendCheck(), checkIcon, func() {
-							a.sendComposed()
-							if doc := a.requestDocument; doc != nil {
-								doc.composeTab = composeTabChecks
-							}
-						})
-						nextStep(locales.ResponseEmptyCapture(), captureIcon, func() {
-							a.openPageTab(pageLive, tabOpen{})
-						})
-					})
+					a.sendFailurePanel(c, t, d)
 				}
 				if d.composeWaiting || d.sendOutcome == "Timed out" {
 					uikit.Meta(c, locales.CancellingDoesNotUndoServer())
@@ -2316,6 +2294,32 @@ func (a *app) responseBody(c *ui.Context, t *ui.Theme, d *requestDocument) {
 	case resViewTests:
 		a.checksView(c, t, d)
 	}
+}
+
+// responseNextSteps is the response pane before anything has run: the three
+// actions a person takes from here, alone. Postman shows no icon or heading
+// above them, so the actions are the whole empty state.
+func (a *app) responseNextSteps(c *ui.Context, t *ui.Theme) {
+	ui.Column(c).FillWidth().Padding(t.Space(uikit.Space3XL), 0, 0, 0).AlignItems(ui.Center).
+		Gap(t.Space(uikit.SpaceXS)).Children(func() {
+		step := func(label string, icon *ui.SVG, run func()) {
+			b := uikit.NextStepRow(c, label, icon)
+			if b.Clicked() {
+				run()
+				c.Invalidate()
+			}
+		}
+		step(locales.ResponseEmptySend(), sendIcon, func() { a.sendComposed() })
+		step(locales.ResponseEmptySendCheck(), checkIcon, func() {
+			a.sendComposed()
+			if doc := a.requestDocument; doc != nil {
+				doc.composeTab = composeTabChecks
+			}
+		})
+		step(locales.ResponseEmptyCapture(), captureIcon, func() {
+			a.openPageTab(pageLive, tabOpen{})
+		})
+	})
 }
 
 // The Checks tab's filters: all results, then one kind on its own.

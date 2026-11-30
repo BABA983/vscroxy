@@ -223,12 +223,20 @@ func quickPickRow(c *ui.Context, item QuickPickItem, selected, overflow bool) ui
 	}
 	row.Children(func() {
 		if item.Method != "" {
-			MethodLabel(c, item.Method).FontSize(Scaled(TextMeta)).Shrink(0)
-		} else if item.Icon != nil {
-			ui.Icon(c, item.Icon).Size(IconInline, IconInline).TextColor(t.TextMuted).Shrink(0)
+			// The tag is smaller than the label, so the two share a
+			// baseline: the label sets the line and the tag follows it.
+			ui.Row(c).Grow(1).MinWidth(0).Gap(t.Space(SpaceS)).AlignItems(ui.Baseline).Children(func() {
+				MethodTag(c, item.Method).Shrink(0)
+				label := quickPickLabel(c, item)
+				label.Grow(1).MinWidth(0).SingleLine()
+			})
+		} else {
+			if item.Icon != nil {
+				ui.Icon(c, item.Icon).Size(IconInline, IconInline).TextColor(t.TextMuted).Shrink(0)
+			}
+			label := quickPickLabel(c, item)
+			label.Grow(1).MinWidth(0).SingleLine()
 		}
-		label := quickPickLabel(c, item)
-		label.Grow(1).MinWidth(0).SingleLine()
 		if item.Dirty {
 			ui.Box(c).Size(6, 6).Radius(3).Background(t.Text).Shrink(0)
 		}
