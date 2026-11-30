@@ -678,6 +678,9 @@ func (a *app) requestTitle(c *ui.Context, t *ui.Theme, d *requestDocument) {
 // The path gives way first when the row is narrow — it shrinks and ends in an
 // ellipsis — so the name and the actions keep their room.
 func (a *app) collectionBreadcrumb(c *ui.Context, t *ui.Theme, path string) {
+	// The path is the name's size, as in Postman: only colour and weight set
+	// them apart, so the segments, chevrons and name share one line and one
+	// centre rather than a small line sitting beside a large one.
 	ui.Row(c).Gap(t.Space(uikit.SpaceXS)).AlignItems(ui.Center).Shrink(1).MinWidth(0).Children(func() {
 		chevron := func() {
 			ui.Icon(c, lucide.ChevronRight()).Size(12, 12).Shrink(0).TextColor(t.TextMuted)
@@ -692,7 +695,7 @@ func (a *app) collectionBreadcrumb(c *ui.Context, t *ui.Theme, path string) {
 			}
 			// The label is the folder's whole path, which is what a reader
 			// follows, while the row shows the one segment there is room for.
-			segment := uikit.Meta(c, name).Label(prefix).SingleLine().Shrink(1).MinWidth(0).
+			segment := uikit.Body(c, name).TextColor(t.TextMuted).Label(prefix).SingleLine().Shrink(1).MinWidth(0).
 				Focusable().Role(ui.RoleLink).Cursor(ui.CursorPointer).OnClick(func() { a.revealCollection(prefix) })
 			if segment.Hovered() {
 				segment.TextColor(t.Text)
