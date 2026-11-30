@@ -252,21 +252,17 @@ try {
     Log "certutil add: $trustAdd"
     $store = & certutil.exe -user -store Root 'vscroxy CA' 2>&1 | Out-String
     Set-Content -Path (Join-Path $out 'ca-store.txt') -Value $store -Encoding utf8
-    $trusted = Invoke-Curl "$out\https-trusted.stdout" "$out\https-trusted.stderr" 60 @(
-        '-sS', '--proxy', 'http://127.0.0.1:7890', '--cacert', $ca, '--max-time', '50',
-        '-o', "$out\https-trusted.html", '-w', '%{http_code}', 'https://example.com/')
-    Log "curl after trusting CA: $trusted"
-    $code = ''
-    if ([System.IO.File]::Exists((Join-Path $out 'https-trusted.stdout'))) {
-        $code = ([System.IO.File]::ReadAllText((Join-Path $out 'https-trusted.stdout'))).Trim()
-    }
-    $body = ''
-    if (Test-Path (Join-Path $out 'https-trusted.html')) {
-        $body = Get-Content (Join-Path $out 'https-trusted.html') -Raw
-    }
+    Log 'requesting example.com through the proxy with the app CA as an extra root'
+    $checkOut = "$out\https-check.txt"
+    $check = & go run ./scripts/release-review/httpscheck.go $ca 2>&1 | Out-String
+    Set-Content -Path $checkOut -Value $check -Encoding utf8
+    Log "https check: $check"
+    $code = '0'
+    if ($check -match 'status=(\d+)') { $code = $Matches[1] }
+    $body = $check
     $results['first-use-https'] = "HTTP $code; Example Domain: $($body -match 'Example Domain')"
-    if (-not ($code.Trim() -eq '200' -and $body -match 'Example Domain')) {
-        throw "first HTTPS request did not decrypt: $code"
+    if (-not ($check -match 'status=200 example_domain=true')) {
+        throw "first HTTPS request did not decrypt: $check"
     }
 
     # Graceful close: taskkill without /F posts WM_CLOSE.
