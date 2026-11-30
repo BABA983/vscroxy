@@ -3,6 +3,7 @@ package imports
 import (
 	"net/http"
 	"reflect"
+	"slices"
 	"strings"
 	"testing"
 
@@ -332,5 +333,138 @@ func TestDetectCurlFindsChromeURLArgument(t *testing.T) {
 	}
 	if got.URL != "https://x.test/b" {
 		t.Fatalf("CMD --url= import %+v", got)
+	}
+}
+
+// TestParseCurlApifoxMultipartUpload is the export that failed: --form with
+// a quoted text value and a file path, a pasted multipart boundary, and the
+// headers Apifox writes. The file is never read or checked during import.
+func TestParseCurlApifoxMultipartUpload(t *testing.T) {
+	command := `curl --location --request POST 'https://dc.dlife.cn/smartcloud/portal/service/resource/api/file/uploadVideo' \
+--header 'x-smartcloud-accessToken: b314...' \
+--header 'x-smartcloud-tenantId: TNT49193' \
+--header 'User-Agent: Apifox/1.0.0 (https://apifox.com)' \
+--header 'Accept: */*' \
+--header 'Host: dc.dlife.cn' \
+--header 'Connection: keep-alive' \
+--header 'Content-Type: multipart/form-data; boundary=--------------------------209084536441070974199972' \
+--form 'file=@"/Users/baba/Downloads/CleanShot 2026-11-25 at 16.03.07.mp4"' \
+--form 'ownerId="ONR202611270001"'`
+	got, warnings, err := ParseCurl(command)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got.Method != "POST" || got.URL != "https://dc.dlife.cn/smartcloud/portal/service/resource/api/file/uploadVideo" || got.BodyMode != "Multipart" || got.Body != "" {
+		t.Fatalf("request %+v", got)
+	}
+	if got.Settings.FollowRedirects == nil || !*got.Settings.FollowRedirects {
+		t.Fatalf("follow redirects = %v, want on", got.Settings.FollowRedirects)
+	}
+	if len(got.Form) != 2 || !got.Form[0].File || got.Form[0].Name != "file" ||
+		got.Form[0].Value != "/Users/baba/Downloads/CleanShot 2026-11-25 at 16.03.07.mp4" ||
+		got.Form[1].File || got.Form[1].Name != "ownerId" || got.Form[1].Value != "ONR202611270001" {
+		t.Fatalf("fields = %+v", got.Form)
+	}
+	headers := request.ParseHeaderBlock(got.Headers)
+	if len(headers) != 6 {
+		t.Fatalf("headers = %#v, want six after dropping the multipart Content-Type", headers)
+	}
+	if headers.Get("Content-Type") != "" {
+		t.Fatalf("multipart Content-Type survived: %#v", headers)
+	}
+	for _, name := range []string{"X-Smartcloud-Accesstoken", "X-Smartcloud-Tenantid", "User-Agent", "Accept", "Host", "Connection"} {
+		if len(headers.Values(name)) != 1 {
+			t.Errorf("header %s = %q", name, headers.Values(name))
+		}
+	}
+	if !slices.Contains(warnings, "the pasted multipart boundary was dropped; vscroxy writes its own") {
+		t.Errorf("warnings = %q", warnings)
+	}
+}
+
+func TestParseCurlFormFields(t *testing.T) {
+	got, warnings, err := ParseCurl(`curl https://example.test/upload --form 'a="1"' --form 'f=@"/tmp/x.png"'`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got.Method != "POST" || got.BodyMode != "Multipart" || len(got.Form) != 2 {
+		t.Fatalf("request %+v", got)
+	}
+	if got.Form[0].Name != "a" || got.Form[0].Value != "1" || got.Form[0].File ||
+		got.Form[1].Name != "f" || got.Form[1].Value != "/tmp/x.png" || !got.Form[1].File {
+		t.Fatalf("fields = %+v", got.Form)
+	}
+	if len(warnings) != 0 {
+		t.Errorf("warnings = %q", warnings)
+	}
+}
+
+func TestParseCurlFormTypeAndFilenameWarnWithoutFailing(t *testing.T) {
+	got, warnings, err := ParseCurl(`curl https://example.test/ --form 'f=@x.png;type=image/png;filename="x y.png"'`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(got.Form) != 1 || !got.Form[0].File || got.Form[0].Value != "x.png" {
+		t.Fatalf("fields = %+v", got.Form)
+	}
+	joined := strings.Join(warnings, "\n")
+	for _, want := range []string{`field "f"`, ";type", ";filename"} {
+		if !strings.Contains(joined, want) {
+			t.Errorf("warnings %q missing %q", warnings, want)
+		}
+	}
+}
+
+func TestParseCurlFormStringIsLiteral(t *testing.T) {
+	got, _, err := ParseCurl(`curl https://example.test/ --form-string 'a=@literal'`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(got.Form) != 1 || got.Form[0].File || got.Form[0].Value != "@literal" {
+		t.Fatalf("fields = %+v", got.Form)
+	}
+}
+
+func TestParseCurlCombinedShortFlags(t *testing.T) {
+	got, warnings, err := ParseCurl(`curl -sSL -XPOST https://example.test/`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got.Method != "POST" || got.Settings.FollowRedirects == nil || !*got.Settings.FollowRedirects {
+		t.Fatalf("request %+v", got)
+	}
+	if !slices.Contains(warnings, "--silent is ignored") || !slices.Contains(warnings, "--show-error is ignored") {
+		t.Errorf("warnings = %q", warnings)
+	}
+}
+
+func TestParseCurlIgnoredOptionStillImports(t *testing.T) {
+	got, warnings, err := ParseCurl(`curl --retry 3 https://example.test/items`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got.Method != "GET" || got.URL != "https://example.test/items" {
+		t.Fatalf("request %+v", got)
+	}
+	if !slices.Contains(warnings, "--retry is ignored") {
+		t.Errorf("warnings = %q", warnings)
+	}
+}
+
+func TestParseCurlFormAndDataConflict(t *testing.T) {
+	if _, _, err := ParseCurl(`curl https://example.test/ -F a=1 -d b=2`); err == nil || !strings.Contains(err.Error(), "mixing -F/--form") {
+		t.Fatalf("err = %v", err)
+	}
+}
+
+func TestParseCurlFormReadsFileError(t *testing.T) {
+	if _, _, err := ParseCurl(`curl https://example.test/ -F 'a=<file'`); err == nil || !strings.Contains(err.Error(), "<file reads a file; paste the value instead") {
+		t.Fatalf("err = %v", err)
+	}
+}
+
+func TestParseCurlUnknownOptionNamesIt(t *testing.T) {
+	if _, _, err := ParseCurl(`curl --definitely-not-a-curl-option https://example.test/`); err == nil || !strings.Contains(err.Error(), "--definitely-not-a-curl-option") {
+		t.Fatalf("err = %v", err)
 	}
 }

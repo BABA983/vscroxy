@@ -270,79 +270,64 @@ func parseCurlArgs(args []string) (request.Request, []string, error) {
 	headers, explicit := http.Header{}, map[string]bool{}
 	defaults := http.Header{}
 	var data []string
-	var get, head, jsonBody, globoff, afterDash bool
-	for i := 1; i < len(args); i++ {
-		arg := args[i]
-		if arg == "--" && !afterDash {
-			afterDash = true
-			continue
+	var form []request.Field
+	var warnings []string
+	warned := map[string]bool{}
+	warn := func(text string) {
+		if !warned[text] {
+			warned[text] = true
+			warnings = append(warnings, text)
 		}
-		if afterDash || !strings.HasPrefix(arg, "-") {
-			if r.URL != "" {
-				return r, nil, errors.New("multiple URLs are not supported; import one request at a time")
-			}
-			r.URL = arg
-			continue
+	}
+	var get, head, jsonBody, globoff, afterDash, formUsed bool
+
+	// apply handles one option after its value, when it takes one, has been
+	// read. printed names the option as the user wrote it in errors; warning
+	// is its long form for the skipped-option notice.
+	apply := func(option, value, printed, warning string, negated bool) error {
+		if curlQuiet[option] {
+			return nil
 		}
-		option, value, attached := strings.Cut(arg, "=")
-		if !strings.HasPrefix(arg, "--") && len(arg) > 2 && strings.ContainsRune("XHdbuAem", rune(arg[1])) {
-			option, value, attached = arg[:2], arg[2:], true
+		if curlIgnored[option] {
+			warn(warning + " is ignored")
+			return nil
+		}
+		if message, refused := curlRefused[option]; refused {
+			return errors.New(message)
 		}
 		switch option {
-		case "-L", "--location", "--no-location":
-			if attached {
-				return r, nil, fmt.Errorf("%s takes no value", option)
-			}
-			follow := option != "--no-location"
+		case "location":
+			follow := !negated
 			r.Settings.FollowRedirects = &follow
 			if follow {
 				r.Settings.RedirectMode = capture.RedirectCurl
 			}
-			continue
-		case "-k", "--insecure":
-			if attached {
-				return r, nil, fmt.Errorf("%s takes no value", option)
-			}
-			verify := false
+		case "insecure":
+			verify := negated
 			r.Settings.VerifyTLS = &verify
-			continue
-		case "-G", "--get", "-I", "--head", "--compressed", "-g", "--globoff", "-q", "--disable", "--path-as-is", "-s", "--silent", "-S", "--show-error", "-sS", "-v", "--verbose", "-i", "--include":
-			if attached {
-				return r, nil, fmt.Errorf("%s takes no value", option)
-			}
-			get = get || option == "-G" || option == "--get"
-			head = head || option == "-I" || option == "--head"
-			globoff = globoff || option == "-g" || option == "--globoff"
-			continue
-		case "--url", "-X", "--request", "-H", "--header", "-d", "--data", "--data-ascii", "--data-raw", "--data-binary", "--data-urlencode", "--json", "-b", "--cookie", "-u", "--user", "-A", "--user-agent", "-e", "--referer", "--max-redirs", "-m", "--max-time":
-			if !attached {
-				i++
-				if i >= len(args) {
-					return r, nil, fmt.Errorf("%s needs a value", option)
-				}
-				value = args[i]
-			}
-		default:
-			return r, nil, fmt.Errorf("unsupported cURL option %s; no request was imported", option)
-		}
-		switch option {
-		case "--url":
+		case "get":
+			get = !negated
+		case "head":
+			head = !negated
+		case "globoff":
+			globoff = !negated
+		case "url":
 			if r.URL != "" {
-				return r, nil, errors.New("multiple URLs are not supported")
+				return errors.New("multiple URLs are not supported")
 			}
 			r.URL = value
-		case "-X", "--request":
+		case "request":
 			if !httpguts.ValidHeaderFieldName(value) {
-				return r, nil, errors.New("invalid HTTP method")
+				return errors.New("invalid HTTP method")
 			}
 			r.Method = value
-		case "-H", "--header":
+		case "header":
 			name, v, colon := strings.Cut(value, ":")
 			if !colon {
 				name = strings.TrimSuffix(value, ";")
 			}
 			if !httpguts.ValidHeaderFieldName(name) || !httpguts.ValidHeaderFieldValue(v) {
-				return r, nil, errors.New("invalid literal header; @header files are not supported")
+				return errors.New("invalid literal header; @header files are not supported")
 			}
 			explicit[http.CanonicalHeaderKey(name)] = true
 			if colon && strings.TrimSpace(v) != "" || strings.HasSuffix(value, ";") && !colon {
@@ -350,58 +335,159 @@ func parseCurlArgs(args []string) (request.Request, []string, error) {
 			} else {
 				headers.Del(name)
 			}
-		case "-b", "--cookie":
+		case "cookie":
 			if !strings.Contains(value, "=") {
-				return r, nil, errors.New("cookie files are not read; use a literal name=value cookie")
+				return errors.New("cookie files are not read; use a literal name=value cookie")
 			}
 			defaults.Set("Cookie", strings.TrimPrefix(defaults.Get("Cookie")+"; "+value, "; "))
-		case "-u", "--user":
+		case "user":
 			if !strings.Contains(value, ":") {
-				return r, nil, errors.New("use --user 'username:password'; interactive password prompts are not supported")
+				return errors.New("use --user 'username:password'; interactive password prompts are not supported")
 			}
 			defaults.Set("Authorization", "Basic "+base64.StdEncoding.EncodeToString([]byte(value)))
-		case "-A", "--user-agent":
+		case "user-agent":
 			defaults.Set("User-Agent", value)
-		case "-e", "--referer":
+		case "referer":
 			defaults.Set("Referer", value)
-		case "--max-redirs":
+		case "max-redirs":
 			n, err := strconv.Atoi(value)
 			if err != nil || n < 0 || n > 1000 {
-				return r, nil, errors.New("--max-redirs needs a whole number from 0 to 1000")
+				return errors.New("--max-redirs needs a whole number from 0 to 1000")
 			}
 			r.Settings.MaxRedirects = &n
 			if n == 0 {
 				follow := false
 				r.Settings.FollowRedirects = &follow
 			}
-		case "--max-time", "-m":
+		case "max-time":
 			f, err := strconv.ParseFloat(value, 64)
 			if err != nil || math.IsNaN(f) || math.IsInf(f, 0) || f < 0 || f > 3600 {
-				return r, nil, errors.New("--max-time needs seconds from 0 to 3600")
+				return errors.New("--max-time needs seconds from 0 to 3600")
 			}
 			n := int(math.Ceil(f))
 			r.Settings.TimeoutSeconds = &n
-		default:
-			if (option == "--json") != jsonBody && len(data) > 0 {
-				return r, nil, errors.New("mixing --json with other data options is not supported")
+		case "json":
+			if formUsed {
+				return errors.New("mixing -F/--form with -d/--data*/--json is not supported")
 			}
-			jsonBody = option == "--json"
-			if option == "--data-urlencode" {
+			if len(data) > 0 && !jsonBody {
+				return errors.New("mixing --json with other data options is not supported")
+			}
+			jsonBody = true
+			if strings.HasPrefix(value, "@") {
+				return errors.New("@files and stdin are not read; paste a literal request body")
+			}
+			data = append(data, value)
+		case "data", "data-ascii", "data-raw", "data-binary", "data-urlencode":
+			if formUsed {
+				return errors.New("mixing -F/--form with -d/--data*/--json is not supported")
+			}
+			if jsonBody {
+				return errors.New("mixing --json with other data options is not supported")
+			}
+			if option == "data-urlencode" {
 				if name, content, found := strings.Cut(value, "="); found {
 					value = url.QueryEscape(content)
 					if name != "" {
 						value = name + "=" + value
 					}
 				} else if strings.Contains(value, "@") {
-					return r, nil, errors.New("@files and stdin are not read; paste a literal request body")
+					return errors.New("@files and stdin are not read; paste a literal request body")
 				} else {
 					value = url.QueryEscape(value)
 				}
-			} else if option != "--data-raw" && strings.HasPrefix(value, "@") {
-				return r, nil, errors.New("@files and stdin are not read; paste a literal request body")
+			} else if option != "data-raw" && strings.HasPrefix(value, "@") {
+				return errors.New("@files and stdin are not read; paste a literal request body")
 			}
 			data = append(data, value)
+		case "form", "form-string":
+			if len(data) > 0 || jsonBody {
+				return errors.New("mixing -F/--form with -d/--data*/--json is not supported")
+			}
+			field, fieldWarnings, err := curlFormField(value, option == "form-string")
+			if err != nil {
+				return err
+			}
+			for _, text := range fieldWarnings {
+				warn(text)
+			}
+			form = append(form, field)
+			formUsed = true
+		default:
+			return fmt.Errorf("unsupported cURL option %s; it changes the request and no request was imported", printed)
 		}
+		return nil
+	}
+
+	for i := 1; i < len(args); i++ {
+		arg := args[i]
+		if arg == "--" && !afterDash {
+			afterDash = true
+			continue
+		}
+		if afterDash || !strings.HasPrefix(arg, "-") || arg == "-" {
+			if r.URL != "" {
+				return r, nil, errors.New("multiple URLs are not supported; import one request at a time")
+			}
+			r.URL = arg
+			continue
+		}
+		if strings.HasPrefix(arg, "--") {
+			name, value, attached := strings.Cut(arg[2:], "=")
+			option, negated, known := curlLongOption(name)
+			if !known {
+				return r, nil, fmt.Errorf("unknown cURL option --%s; no request was imported", name)
+			}
+			takesValue := curlLongOptions[option]
+			if takesValue {
+				if !attached {
+					i++
+					if i >= len(args) {
+						return r, nil, fmt.Errorf("%s needs a value", arg)
+					}
+					value = args[i]
+				}
+			} else if attached {
+				return r, nil, fmt.Errorf("%s takes no value", arg)
+			}
+			if err := apply(option, value, "--"+name, "--"+name, negated); err != nil {
+				return r, nil, err
+			}
+			continue
+		}
+		// A short run such as -sSL or -XPOST: booleans consume one letter,
+		// then the first value-taking option takes the rest of the word.
+		runes := arg[1:]
+		for j := 0; j < len(runes); j++ {
+			short := runes[j : j+1]
+			long, known := curlShortOptions[short]
+			if !known {
+				return r, nil, fmt.Errorf("unknown cURL option -%s; no request was imported", short)
+			}
+			option, negated, known := curlLongOption(long)
+			if !known {
+				return r, nil, fmt.Errorf("ambiguous cURL option -%s", short)
+			}
+			value := ""
+			if curlLongOptions[option] {
+				if j+1 < len(runes) {
+					value = runes[j+1:]
+					j = len(runes)
+				} else {
+					i++
+					if i >= len(args) {
+						return r, nil, fmt.Errorf("-%s needs a value", short)
+					}
+					value = args[i]
+				}
+			}
+			if err := apply(option, value, "-"+short, "--"+long, negated); err != nil {
+				return r, nil, err
+			}
+		}
+	}
+	if formUsed && len(data) > 0 {
+		return r, nil, errors.New("mixing -F/--form with -d/--data*/--json is not supported")
 	}
 	if !globoff {
 		// Chrome escapes URL brackets and braces so curl does not read them as
@@ -416,7 +502,7 @@ func parseCurlArgs(args []string) (request.Request, []string, error) {
 	if err != nil || u.Host == "" || u.Scheme != "http" && u.Scheme != "https" {
 		return r, nil, errors.New("one absolute HTTP(S) URL is required ({{base_url}} is also supported)")
 	}
-	if head && len(data) > 0 && !get {
+	if head && (len(data) > 0 && !get || formUsed) {
 		return r, nil, errors.New("--head with a request body is not supported")
 	}
 	body := strings.Join(data, "&")
@@ -442,15 +528,30 @@ func parseCurlArgs(args []string) (request.Request, []string, error) {
 		}
 		defaults.Set("Content-Type", contentType)
 	}
+	if formUsed {
+		// The encoder writes its own boundary; a pasted one cannot match it.
+		if len(headers.Values("Content-Type")) > 0 {
+			for _, value := range headers.Values("Content-Type") {
+				if strings.HasPrefix(strings.ToLower(strings.TrimSpace(value)), "multipart/form-data") {
+					headers.Del("Content-Type")
+					delete(explicit, "Content-Type")
+					warn("the pasted multipart boundary was dropped; vscroxy writes its own")
+					break
+				}
+			}
+		}
+		SetFormBody(&r, true, form)
+	}
 	if r.Settings.RedirectMode == capture.RedirectCurl {
 		r.Settings.KeepMethod = r.Method != ""
 		r.Settings.DropContentType = !jsonBody && !explicit["Content-Type"] && defaults.Get("Content-Type") != ""
 	}
 	if r.Method == "" {
 		r.Method = "GET"
-		if head {
+		switch {
+		case head:
 			r.Method = "HEAD"
-		} else if len(data) > 0 && !get {
+		case formUsed || len(data) > 0 && !get:
 			r.Method = "POST"
 		}
 	}
@@ -468,11 +569,108 @@ func parseCurlArgs(args []string) (request.Request, []string, error) {
 	}
 	r.HeaderList = HeadersOf(headers)
 	FinishHeaders(&r)
-	return r, nil, nil
+	return r, warnings, nil
 }
 
-// curlLiteral decodes literal quoting only. No shell/environment/glob
-// expansion is run.
+// curlLongOption resolves a long option name, including curl's --no- form of
+// a boolean. It returns the canonical name and whether the option was negated.
+func curlLongOption(name string) (string, bool, bool) {
+	if _, ok := curlLongOptions[name]; ok {
+		return name, false, true
+	}
+	if base, found := strings.CutPrefix(name, "no-"); found {
+		if takes, ok := curlLongOptions[base]; ok && !takes {
+			return base, true, true
+		}
+	}
+	return "", false, false
+}
+
+// curlFormField reads one -F or --form-string argument. Form's grammar is
+// curl's: a quoted value keeps its ; and , characters, and only \" and \\
+// are unescaped; ;type=, ;filename= and ;headers= follow the value. A file
+// path with @ is kept as a path and is never read or checked here.
+func curlFormField(spec string, literal bool) (request.Field, []string, error) {
+	name, content, found := strings.Cut(spec, "=")
+	if !found || name == "" {
+		return request.Field{}, nil, fmt.Errorf("-F needs name=value, got %q", spec)
+	}
+	if literal {
+		return request.Field{Name: name, Value: content}, nil, nil
+	}
+	field := request.Field{Name: name}
+	start := 0
+	switch {
+	case strings.HasPrefix(content, "@"):
+		field.File = true
+		start = 1
+	case strings.HasPrefix(content, "<"):
+		return request.Field{}, nil, fmt.Errorf("-F %s=<file reads a file; paste the value instead", name)
+	}
+	value, end, err := curlFormWord(content, start)
+	if err != nil {
+		return request.Field{}, nil, err
+	}
+	field.Value = value
+	if field.File && value == "-" {
+		return request.Field{}, nil, fmt.Errorf("-F %s=@- reads stdin; choose a file path instead", name)
+	}
+	modifiers := strings.TrimSpace(content[end:])
+	if modifiers == "" {
+		return field, nil, nil
+	}
+	if !strings.HasPrefix(modifiers, ";") {
+		return field, []string{fmt.Sprintf("-F field %q: trailing data after the form value was ignored", name)}, nil
+	}
+	var warnings []string
+	for _, part := range strings.Split(modifiers[1:], ";") {
+		key, val, ok := strings.Cut(part, "=")
+		key = strings.ToLower(strings.TrimSpace(key))
+		if !ok || key == "" {
+			warnings = append(warnings, fmt.Sprintf("-F field %q: an unknown form modifier was dropped", name))
+			continue
+		}
+		if _, _, err := curlFormWord(val, 0); err != nil {
+			return request.Field{}, nil, err
+		}
+		switch key {
+		case "type", "filename", "headers":
+			warnings = append(warnings, fmt.Sprintf("-F field %q: ;%s is not representable and was dropped", name, key))
+		default:
+			warnings = append(warnings, fmt.Sprintf("-F field %q: ;%s is not representable and was dropped", name, key))
+		}
+	}
+	return field, warnings, nil
+}
+
+// curlFormWord reads a form value or modifier from start. A double-quoted
+// word ends at its closing quote; otherwise it ends at the next semicolon.
+func curlFormWord(s string, start int) (string, int, error) {
+	if start >= len(s) {
+		return "", start, nil
+	}
+	if s[start] != '"' {
+		if i := strings.IndexByte(s[start:], ';'); i >= 0 {
+			return s[start : start+i], start + i, nil
+		}
+		return s[start:], len(s), nil
+	}
+	var b strings.Builder
+	for i := start + 1; i < len(s); i++ {
+		switch {
+		case s[i] == '\\' && i+1 < len(s) && (s[i+1] == '\\' || s[i+1] == '"'):
+			b.WriteByte(s[i+1])
+			i++
+		case s[i] == '"':
+			return b.String(), i + 1, nil
+		default:
+			b.WriteByte(s[i])
+		}
+	}
+	// curl treats a missing closing quote as an unquoted value.
+	return s[start:], len(s), nil
+}
+
 func curlLiteral(parts []syntax.WordPart, quoted bool) (string, error) {
 	var b strings.Builder
 	for _, part := range parts {
