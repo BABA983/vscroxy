@@ -1,0 +1,158 @@
+package app
+
+import (
+	"net/http"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	"github.com/baba983/vscroxy/internal/imports"
+	"github.com/baba983/vscroxy/internal/request"
+	"github.com/egoist/mygo/ui"
+)
+
+func multipartCurlPrepared() *request.Prepared {
+	return &request.Prepared{
+		Method:   "POST",
+		URL:      "https://dc.dlife.cn/smartcloud/portal/service/resource/api/file/uploadVideo",
+		BodyMode: "Multipart",
+		Form: []request.Field{
+			{Name: "file", Value: "/Users/baba/Downloads/CleanShot 2026-11-25 at 16.03.07.mp4", File: true},
+			{Name: "ownerId", Value: "ONR202611270001"},
+		},
+		Header: http.Header{
+			"Content-Type":          {"multipart/form-data; boundary=prepared-boundary"},
+			"X-Smartcloud-Tenantid": {"TNT49193"},
+		},
+	}
+}
+
+func TestSidebarCurlMultipartSnapshots(t *testing.T) {
+	for _, tc := range []struct{ format, want string }{
+		{"cURL", `curl --location 'https://dc.dlife.cn/smartcloud/portal/service/resource/api/file/uploadVideo' \
+  --request 'POST' \
+  --header 'X-Smartcloud-Tenantid: TNT49193' \
+  --form 'file=@"/Users/baba/Downloads/CleanShot 2026-11-25 at 16.03.07.mp4"' \
+  --form 'ownerId="ONR202611270001"'`},
+		{"cURL (CMD)", `curl.exe --location ^"https://dc.dlife.cn/smartcloud/portal/service/resource/api/file/uploadVideo^" ^
+  --request ^"POST^" ^
+  --header ^"X-Smartcloud-Tenantid: TNT49193^" ^
+  --form ^"file=^@^\^"/Users/baba/Downloads/CleanShot 2026-11-25 at 16.03.07.mp4^\^"^" ^
+  --form ^"ownerId=^\^"ONR202611270001^\^"^"`},
+	} {
+		t.Run(tc.format, func(t *testing.T) {
+			got, err := sidebarSnippetText(multipartCurlPrepared(), tc.format)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if got != tc.want {
+				t.Fatalf("sidebar %s =\n%s\nwant\n%s", tc.format, got, tc.want)
+			}
+			if strings.Contains(got, "prepared-boundary") || strings.Contains(got, "--data") {
+				t.Fatalf("sidebar %s kept the encoded body:\n%s", tc.format, got)
+			}
+		})
+	}
+}
+
+func TestRequestCopyCurlMultipartSnapshots(t *testing.T) {
+	for _, tc := range []struct{ format, want string }{
+		{"cURL", `curl -q --path-as-is -X 'POST' -H 'X-Smartcloud-Tenantid: TNT49193' -H 'Accept:' -H 'User-Agent:' --form 'file=@"/Users/baba/Downloads/CleanShot 2026-11-25 at 16.03.07.mp4"' --form 'ownerId="ONR202611270001"' --url 'https://dc.dlife.cn/smartcloud/portal/service/resource/api/file/uploadVideo'`},
+		{"cURL (CMD)", `curl.exe -q --path-as-is -X ^"POST^" -H ^"X-Smartcloud-Tenantid: TNT49193^" -H ^"Accept:^" -H ^"User-Agent:^" --form ^"file=^@^\^"/Users/baba/Downloads/CleanShot 2026-11-25 at 16.03.07.mp4^\^"^" --form ^"ownerId=^\^"ONR202611270001^\^"^" --url ^"https://dc.dlife.cn/smartcloud/portal/service/resource/api/file/uploadVideo^"`},
+	} {
+		t.Run(tc.format, func(t *testing.T) {
+			got, err := requestCopyTextPrepared(multipartCurlPrepared(), tc.format, nil)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if got != tc.want {
+				t.Fatalf("copy %s =\n%s\nwant\n%s", tc.format, got, tc.want)
+			}
+		})
+	}
+}
+
+func TestCurlMultipartSpecialValueUsesFormString(t *testing.T) {
+	req := &request.Prepared{Method: "POST", URL: "https://example.test/upload", BodyMode: "Multipart",
+		Form: []request.Field{{Name: "note", Value: "@literal;still"}}, Header: http.Header{}}
+	for _, tc := range []struct{ format, want string }{
+		{"cURL", "--form-string 'note=@literal;still'"},
+		{"cURL (CMD)", "--form-string ^\"note=^@literal;still^\""},
+	} {
+		got, err := sidebarSnippetText(req, tc.format)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !strings.Contains(got, tc.want) {
+			t.Fatalf("%s =\n%s", tc.format, got)
+		}
+	}
+	powerShell, err := request.Snippet("PowerShell", req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(powerShell, `"note" = "@literal;still"`) {
+		t.Fatalf("PowerShell =\n%s", powerShell)
+	}
+}
+
+// TestCurlMultipartRoundTrip reimports both generated commands. The form rows
+// survive, and the pasted boundary is gone.
+func TestCurlMultipartRoundTrip(t *testing.T) {
+	for _, format := range []string{"cURL", "cURL (CMD)"} {
+		t.Run(format, func(t *testing.T) {
+			command, err := requestCopyTextPrepared(multipartCurlPrepared(), format, nil)
+			if err != nil {
+				t.Fatal(err)
+			}
+			got, _, err := imports.ParseCurl(command)
+			if err != nil {
+				t.Fatalf("parse:\n%s\n%v", command, err)
+			}
+			if got.BodyMode != "Multipart" || len(got.Form) != 2 || got.Form[0].Name != "file" || !got.Form[0].File ||
+				got.Form[0].Value != "/Users/baba/Downloads/CleanShot 2026-11-25 at 16.03.07.mp4" ||
+				got.Form[1].Name != "ownerId" || got.Form[1].Value != "ONR202611270001" {
+				t.Fatalf("round trip fields = %+v", got.Form)
+			}
+			if request.ParseHeaderBlock(got.Headers).Get("Content-Type") != "" {
+				t.Fatalf("round trip kept a Content-Type: %+v", got.Headers)
+			}
+		})
+	}
+}
+
+// TestRightSidebarMultipartCodeIsStable renders the Code panel twice. The
+// prepared request gets a new random multipart boundary each frame, but the
+// generated text must not, or the editor would be rebuilt every frame.
+func TestRightSidebarMultipartCodeIsStable(t *testing.T) {
+	a, d := rightSidebarApp(t)
+	path := filepath.Join(t.TempDir(), "upload.bin")
+	if err := os.WriteFile(path, []byte("payload"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	d.bodyMode = "Multipart"
+	d.composeBody = ""
+	d.composeHeaders, d.headerRows, d.headerFor = "", nil, ""
+	d.formFields = []request.Field{{Name: "ownerId", Value: "ONR202611270001"}, {Name: "file", Value: path, File: true}}
+	a.rightSidebar.tab = 1
+	a.rightSidebar.codeFormat = "cURL"
+	a.rightSidebar.codeKeep = true
+	tt := ui.NewTester(a.view, 1500, 900)
+	tt.SetLocale("en-US")
+	tt.Frame()
+	tt.Frame()
+	first := a.rightSidebar.codeView
+	if first == nil || !strings.Contains(first.Buffer.String(), "--form") {
+		t.Fatalf("code panel = %v", first)
+	}
+	text := first.Buffer.String()
+	if strings.Contains(text, "multipart/form-data; boundary=") || strings.Contains(text, "--data") {
+		t.Fatalf("code panel kept the encoded body:\n%s", text)
+	}
+	tt.Frame()
+	tt.Frame()
+	if a.rightSidebar.codeView != first || a.rightSidebar.codeView.Buffer.String() != text {
+		t.Fatalf("Code panel rebuilt an identical multipart snippet")
+	}
+}

@@ -13,7 +13,8 @@ func snippetReadsFile(language string) bool {
 	case "Swift (URLSession)", "Kotlin (OkHttp)", "Java (java.net.http)",
 		"C# (HttpClient)", "PHP (cURL)", "Ruby (Net::HTTP)", "Rust (reqwest)",
 		"Dart (http)", "C (libcurl)", "Objective-C (NSURLSession)", "wget",
-		"PHP (Guzzle)", "C# (RestSharp)":
+		"PHP (Guzzle)", "C# (RestSharp)", "Go (net/http)",
+		"Node.js (fetch)", "Node.js (axios)", "PowerShell", "HTTPie":
 		return true
 	}
 	return false

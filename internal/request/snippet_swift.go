@@ -20,6 +20,31 @@ func swiftSnippet(method string, req *Prepared, headers []snippetHeader) (string
 }
 
 `)
+	if isMultipart(req) {
+		b.WriteString(`let boundary = "Boundary-vscroxy"
+var body = Data()
+
+func headerEscape(_ value: String) -> String {
+    value.replacingOccurrences(of: "[[BB]]", with: "[[BBBB]]").replacingOccurrences(of: "[[B]]"", with: "[[BBB]]"")
+}
+func addField(_ name: String, _ value: String) {
+    body.append(Data("--[[B]](boundary)[[B]]r[[B]]n".utf8))
+    body.append(Data("Content-Disposition: form-data; name=[[B]]"[[B]](headerEscape(name))[[B]]"[[B]]r[[B]]n[[B]]r[[B]]n".utf8))
+    body.append(Data(value.utf8))
+    body.append(Data("[[B]]r[[B]]n".utf8))
+}
+func addFile(_ name: String, _ path: String, _ filename: String) {
+    guard let data = try? Data(contentsOf: URL(fileURLWithPath: path)) else {
+        fatalError("cannot read [[B]](path)")
+    }
+    body.append(Data("--[[B]](boundary)[[B]]r[[B]]n".utf8))
+    body.append(Data("Content-Disposition: form-data; name=[[B]]"[[B]](headerEscape(name))[[B]]"; filename=[[B]]"[[B]](headerEscape(filename))[[B]]"[[B]]r[[B]]nContent-Type: application/octet-stream[[B]]r[[B]]n[[B]]r[[B]]n".utf8))
+    body.append(data)
+    body.append(Data("[[B]]r[[B]]n".utf8))
+}
+
+`)
+	}
 	b.WriteString("guard let url = URL(string: " + swiftQuote(req.URL) + ") else {\n    fatalError(\"invalid URL\")\n}\n")
 	b.WriteString("var request = URLRequest(url: url)\n")
 	b.WriteString("request.httpMethod = " + swiftQuote(method) + "\n")
@@ -36,7 +61,18 @@ func swiftSnippet(method string, req *Prepared, headers []snippetHeader) (string
 			}
 		}
 	}
-	if req.BodyFile != "" {
+	if isMultipart(req) {
+		for _, row := range multipartRows(req) {
+			if row.File {
+				b.WriteString("addFile(" + swiftQuote(row.Name) + ", " + swiftQuote(row.Value) + ", " + swiftQuote(row.Filename) + ")\n")
+			} else {
+				b.WriteString("addField(" + swiftQuote(row.Name) + ", " + swiftQuote(row.Value) + ")\n")
+			}
+		}
+		b.WriteString("body.append(Data(\"--[[B]](boundary)--[[B]]r[[B]]n\".utf8))\n")
+		b.WriteString("request.setValue(\"multipart/form-data; boundary=[[B]](boundary)\", forHTTPHeaderField: \"Content-Type\")\n")
+		b.WriteString("request.httpBody = body\n")
+	} else if req.BodyFile != "" {
 		b.WriteString("guard let body = try? Data(contentsOf: URL(fileURLWithPath: " + swiftQuote(req.BodyFile) + ")) else {\n    fatalError(\"cannot read request body\")\n}\n")
 		b.WriteString("request.httpBody = body\n")
 	} else if req.Body != "" {
@@ -61,7 +97,17 @@ session.dataTask(with: request) { data, response, error in
 }.resume()
 semaphore.wait()
 `)
-	return b.String(), nil
+	out := b.String()
+	if isMultipart(req) {
+		bs := string(rune(92))
+		out = strings.NewReplacer(
+			"[[BBBB]]", bs+bs+bs+bs,
+			"[[BBB]]", bs+bs+bs,
+			"[[BB]]", bs+bs,
+			"[[B]]", bs,
+		).Replace(out)
+	}
+	return out, nil
 }
 
 // swiftQuote writes s as a Swift string literal. Non-ASCII and control

@@ -7,7 +7,11 @@ import (
 
 func rustSnippet(method string, req *Prepared, headers []snippetHeader) (string, error) {
 	var b strings.Builder
-	b.WriteString("// Cargo.toml: reqwest = { version = \"0.12\", features = [\"blocking\"] }\n")
+	if isMultipart(req) {
+		b.WriteString("// Cargo.toml: reqwest = { version = \"0.12\", features = [\"blocking\", \"multipart\"] }\n")
+	} else {
+		b.WriteString("// Cargo.toml: reqwest = { version = \"0.12\", features = [\"blocking\"] }\n")
+	}
 	b.WriteString("use std::error::Error;\n\n")
 	b.WriteString("fn main() -> Result<(), Box<dyn Error>> {\n")
 	b.WriteString("    let client = reqwest::blocking::Client::builder()\n")
@@ -30,10 +34,22 @@ func rustSnippet(method string, req *Prepared, headers []snippetHeader) (string,
 			b.WriteString("    );\n")
 		}
 	}
+	if isMultipart(req) {
+		b.WriteString("    let mut form = reqwest::blocking::multipart::Form::new();\n")
+		for _, row := range multipartRows(req) {
+			if row.File {
+				b.WriteString("    form = form.file(" + rustQuote(row.Name) + ", " + rustQuote(row.Value) + ")?;\n")
+			} else {
+				b.WriteString("    form = form.text(" + rustQuote(row.Name) + ", " + rustQuote(row.Value) + ");\n")
+			}
+		}
+	}
 	b.WriteString("    let response = client\n")
 	b.WriteString("        .request(reqwest::Method::from_bytes(" + rustByteString(method) + ")?, " + rustQuote(req.URL) + ")\n")
 	b.WriteString("        .headers(headers)\n")
 	switch {
+	case isMultipart(req):
+		b.WriteString("        .multipart(form)\n")
 	case req.BodyFile != "":
 		b.WriteString("        .body(std::fs::read(" + rustQuote(req.BodyFile) + ")?)\n")
 	case req.Body != "":

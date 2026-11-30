@@ -96,6 +96,9 @@ func (a *app) copyRequest(c *ui.Context, f flow, d *requestDocument, format stri
 func requestCopyTextPrepared(req *request.Prepared, format string, settings *request.Settings) (string, error) {
 	if format == "cURL" || format == "cURL (CMD)" {
 		f := flow{method: req.Method, url: req.URL, reqHeader: req.Header, reqBody: req.Body, bodyFile: req.BodyFile}
+		if req.BodyMode == "Multipart" {
+			f.form = req.Form
+		}
 		if settings != nil {
 			return curlCommandForSettings(f, *settings, format == "cURL (CMD)")
 		}

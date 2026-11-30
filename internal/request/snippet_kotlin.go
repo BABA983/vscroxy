@@ -10,7 +10,7 @@ func kotlinSnippet(method string, req *Prepared, headers []snippetHeader) (strin
 	if err := requireASCIIHeaders("Kotlin", headers); err != nil {
 		return "", err
 	}
-	hasBody := req.Body != "" || req.BodyFile != ""
+	hasBody := req.Body != "" || req.BodyFile != "" || isMultipart(req)
 	if hasBody && (method == "GET" || method == "HEAD") {
 		return "", fmt.Errorf("OkHttp cannot send a body with %s; copy it as cURL instead", method)
 	}
@@ -18,7 +18,13 @@ func kotlinSnippet(method string, req *Prepared, headers []snippetHeader) (strin
 	b.WriteString("// Kotlin with OkHttp 4.x.\n")
 	b.WriteString("import okhttp3.OkHttpClient\n")
 	b.WriteString("import okhttp3.Request\n")
-	b.WriteString("import okhttp3.RequestBody.Companion.toRequestBody\n\n")
+	if isMultipart(req) {
+		b.WriteString("import okhttp3.MediaType.Companion.toMediaType\n")
+		b.WriteString("import okhttp3.MultipartBody\n")
+		b.WriteString("import okhttp3.RequestBody.Companion.asRequestBody\n\n")
+	} else {
+		b.WriteString("import okhttp3.RequestBody.Companion.toRequestBody\n\n")
+	}
 	b.WriteString("fun main() {\n")
 	b.WriteString("    val client = OkHttpClient.Builder()\n")
 	b.WriteString("        .followRedirects(false)\n")
@@ -26,6 +32,17 @@ func kotlinSnippet(method string, req *Prepared, headers []snippetHeader) (strin
 	b.WriteString("        .build()\n")
 	requiresBody := slices.Contains([]string{"POST", "PUT", "PATCH", "PROPPATCH", "REPORT"}, method)
 	switch {
+	case isMultipart(req):
+		b.WriteString("    val body = MultipartBody.Builder()\n")
+		b.WriteString("        .setType(MultipartBody.FORM)\n")
+		for _, row := range multipartRows(req) {
+			if row.File {
+				b.WriteString("        .addFormDataPart(" + kotlinQuote(row.Name) + ", " + kotlinQuote(row.Filename) + ", java.io.File(" + kotlinQuote(row.Value) + ").asRequestBody(\"application/octet-stream\".toMediaType()))\n")
+			} else {
+				b.WriteString("        .addFormDataPart(" + kotlinQuote(row.Name) + ", " + kotlinQuote(row.Value) + ")\n")
+			}
+		}
+		b.WriteString("        .build()\n")
 	case req.BodyFile != "":
 		b.WriteString("    val body = java.io.File(" + kotlinQuote(req.BodyFile) + ").readBytes().toRequestBody(null)\n")
 	case req.Body != "":

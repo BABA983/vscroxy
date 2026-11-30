@@ -39,6 +39,7 @@ type flow struct {
 	reqBody     string
 	reqFile     string
 	bodyFile    string // an authored Binary body's source, never read for code
+	form        []request.Field
 	reqSize     int
 	reqWire     int // the request body as it went over the wire
 	reqError    string

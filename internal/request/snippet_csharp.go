@@ -25,7 +25,7 @@ func csharpSnippet(method string, req *Prepared, headers []snippetHeader) (strin
 	if err := requireASCIIHeaders("C#", headers); err != nil {
 		return "", err
 	}
-	hasBody := req.Body != "" || req.BodyFile != ""
+	hasBody := req.Body != "" || req.BodyFile != "" || isMultipart(req)
 	hasContent := hasBody
 	for _, h := range headers {
 		if csharpContentHeaders[http.CanonicalHeaderKey(h.name)] {
@@ -35,10 +35,13 @@ func csharpSnippet(method string, req *Prepared, headers []snippetHeader) (strin
 	var b strings.Builder
 	b.WriteString("// C# with .NET 6+.\n")
 	b.WriteString("using System;\n")
-	if req.BodyFile != "" {
+	if req.BodyFile != "" || isMultipart(req) {
 		b.WriteString("using System.IO;\n")
 	}
 	b.WriteString("using System.Net.Http;\n")
+	if isMultipart(req) {
+		b.WriteString("using System.Net.Http.Headers;\n")
+	}
 	if req.Body != "" && req.BodyFile == "" {
 		b.WriteString("using System.Text;\n")
 	}
@@ -49,6 +52,21 @@ func csharpSnippet(method string, req *Prepared, headers []snippetHeader) (strin
 	b.WriteString("        using var request = new HttpRequestMessage(new HttpMethod(" + csharpQuote(method) + "), " + csharpQuote(req.URL) + ");\n")
 	if hasContent {
 		switch {
+		case isMultipart(req):
+			b.WriteString("        var form = new MultipartFormDataContent();\n")
+			files := 0
+			for _, row := range multipartRows(req) {
+				if row.File {
+					name := "file" + fmt.Sprint(files)
+					files++
+					b.WriteString("        var " + name + " = new StreamContent(File.OpenRead(" + csharpQuote(row.Value) + "));\n")
+					b.WriteString("        " + name + ".Headers.ContentType = new MediaTypeHeaderValue(\"application/octet-stream\");\n")
+					b.WriteString("        form.Add(" + name + ", " + csharpQuote(row.Name) + ", " + csharpQuote(row.Filename) + ");\n")
+				} else {
+					b.WriteString("        form.Add(new StringContent(" + csharpQuote(row.Value) + "), " + csharpQuote(row.Name) + ");\n")
+				}
+			}
+			b.WriteString("        request.Content = form;\n")
 		case req.BodyFile != "":
 			b.WriteString("        request.Content = new ByteArrayContent(File.ReadAllBytes(" + csharpQuote(req.BodyFile) + "));\n")
 		case req.Body != "":

@@ -14,12 +14,16 @@ func dartSnippet(method string, req *Prepared, headers []snippetHeader) (string,
 	var b strings.Builder
 	b.WriteString("// Dart 3+ with package:http.\n")
 	b.WriteString("import 'dart:convert';\n")
-	if req.BodyFile != "" {
+	if req.BodyFile != "" || isMultipart(req) {
 		b.WriteString("import 'dart:io';\n")
 	}
 	b.WriteString("import 'package:http/http.dart' as http;\n\n")
 	b.WriteString("Future<void> main() async {\n")
-	b.WriteString("  final request = http.Request(" + dartQuote(method) + ", Uri.parse(" + dartQuote(req.URL) + "));\n")
+	if isMultipart(req) {
+		b.WriteString("  final request = http.MultipartRequest(" + dartQuote(method) + ", Uri.parse(" + dartQuote(req.URL) + "));\n")
+	} else {
+		b.WriteString("  final request = http.Request(" + dartQuote(method) + ", Uri.parse(" + dartQuote(req.URL) + "));\n")
+	}
 	b.WriteString("  request.followRedirects = false;\n")
 	for _, h := range headers {
 		if strings.EqualFold(h.name, "Host") {
@@ -32,6 +36,14 @@ func dartSnippet(method string, req *Prepared, headers []snippetHeader) (string,
 		b.WriteString("  request.headers[" + dartQuote(h.name) + "] = " + dartQuote(value) + ";\n")
 	}
 	switch {
+	case isMultipart(req):
+		for _, row := range multipartRows(req) {
+			if row.File {
+				b.WriteString("  request.files.add(await http.MultipartFile.fromPath(" + dartQuote(row.Name) + ", " + dartQuote(row.Value) + ", filename: " + dartQuote(row.Filename) + "));\n")
+			} else {
+				b.WriteString("  request.fields[" + dartQuote(row.Name) + "] = " + dartQuote(row.Value) + ";\n")
+			}
+		}
 	case req.BodyFile != "":
 		b.WriteString("  request.bodyBytes = await File(" + dartQuote(req.BodyFile) + ").readAsBytes();\n")
 	case req.Body != "":

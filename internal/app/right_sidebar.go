@@ -566,11 +566,12 @@ func sidebarCurl(req *request.Prepared, cmd bool) string {
 		quote, binary, cont = cmdQuote, "curl.exe", " ^"
 	}
 	lines := []string{binary + " --location " + quote(req.URL)}
-	if method != "GET" || req.Body != "" || req.BodyFile != "" {
+	multipart := req.BodyMode == "Multipart"
+	if method != "GET" || multipart || req.Body != "" || req.BodyFile != "" {
 		lines = append(lines, "--request "+quote(method))
 	}
 	for _, name := range slices.Sorted(maps.Keys(req.Header)) {
-		if curlSkip[strings.ToLower(name)] {
+		if curlSkip[strings.ToLower(name)] || multipart && strings.EqualFold(name, "Content-Type") {
 			continue
 		}
 		for _, value := range req.Header[name] {
@@ -580,7 +581,11 @@ func sidebarCurl(req *request.Prepared, cmd bool) string {
 			lines = append(lines, "--header "+quote(name+": "+value))
 		}
 	}
-	if req.Body != "" {
+	if multipart {
+		for _, arg := range request.CurlFormArguments(req.Form) {
+			lines = append(lines, arg.Flag+" "+quote(arg.Value))
+		}
+	} else if req.Body != "" {
 		lines = append(lines, "--data "+quote(req.Body))
 	} else if req.BodyFile != "" {
 		lines = append(lines, "--data-binary "+quote("@"+req.BodyFile))

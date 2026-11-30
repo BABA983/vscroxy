@@ -272,6 +272,11 @@ func TestSnippetNativeBinaryFile(t *testing.T) {
 		{"wget", `--body-file='` + path + `'`},
 		{"PHP (Guzzle)", `fopen("` + path + `", 'rb')`},
 		{"C# (RestSharp)", `File.ReadAllBytes("` + path + `")`},
+		{"Go (net/http)", `os.Open("` + path + `")`},
+		{"Node.js (fetch)", `openAsBlob("` + path + `")`},
+		{"Node.js (axios)", `fs.createReadStream("` + path + `")`},
+		{"PowerShell", `InFile = "` + path + `"`},
+		{"HTTPie", `@` + path},
 	} {
 		req := &Prepared{Method: "PUT", URL: "https://api.example.com/upload", Body: string(body), BodyFile: path,
 			Header: http.Header{"Content-Type": {"application/octet-stream"}}}

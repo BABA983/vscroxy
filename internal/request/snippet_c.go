@@ -7,7 +7,7 @@ import (
 
 // cSnippet writes a libcurl easy-interface program.
 func cSnippet(method string, req *Prepared, headers []snippetHeader) (string, error) {
-	hasBody := req.Body != "" || req.BodyFile != ""
+	hasBody := req.Body != "" || req.BodyFile != "" || isMultipart(req)
 	if method == "HEAD" && hasBody {
 		return "", fmt.Errorf("C libcurl cannot send a body with HEAD; copy it as cURL instead")
 	}
@@ -37,7 +37,7 @@ func cSnippet(method string, req *Prepared, headers []snippetHeader) (string, er
 			b.WriteString("    headers = curl_slist_append(headers, " + cLiteral(line) + ");\n")
 		}
 	}
-	if hasBody && !has(headers, "Content-Type") {
+	if hasBody && !isMultipart(req) && !has(headers, "Content-Type") {
 		b.WriteString("    headers = curl_slist_append(headers, \"Content-Type:\");\n")
 	}
 	b.WriteString("    curl_easy_setopt(curl, CURLOPT_URL, " + cLiteral(req.URL) + ");\n")
@@ -49,6 +49,20 @@ func cSnippet(method string, req *Prepared, headers []snippetHeader) (string, er
 		b.WriteString("    curl_easy_setopt(curl, CURLOPT_NOBODY, 1L);\n")
 	}
 	switch {
+	case isMultipart(req):
+		b.WriteString("    curl_mime *form = curl_mime_init(curl);\n")
+		b.WriteString("    curl_mimepart *field = NULL;\n")
+		for _, row := range multipartRows(req) {
+			b.WriteString("    field = curl_mime_addpart(form);\n")
+			b.WriteString("    curl_mime_name(field, " + cLiteral(row.Name) + ");\n")
+			if row.File {
+				b.WriteString("    curl_mime_filedata(field, " + cLiteral(row.Value) + ");\n")
+				b.WriteString("    curl_mime_filename(field, " + cLiteral(row.Filename) + ");\n")
+			} else {
+				b.WriteString("    curl_mime_data(field, " + cLiteral(row.Value) + ", CURL_ZERO_TERMINATED);\n")
+			}
+		}
+		b.WriteString("    curl_easy_setopt(curl, CURLOPT_MIMEPOST, form);\n")
 	case req.BodyFile != "":
 		b.WriteString("    FILE *body = fopen(" + cLiteral(req.BodyFile) + ", \"rb\");\n")
 		b.WriteString("    if (!body) { fprintf(stderr, \"cannot read request body\\n\"); return 1; }\n")
@@ -77,6 +91,9 @@ func cSnippet(method string, req *Prepared, headers []snippetHeader) (string, er
 	b.WriteString("    printf(\"\\n%ld\\n\", status);\n")
 	if req.BodyFile != "" {
 		b.WriteString("    free(body_data);\n")
+	}
+	if isMultipart(req) {
+		b.WriteString("    curl_mime_free(form);\n")
 	}
 	b.WriteString("    curl_slist_free_all(headers);\n")
 	b.WriteString("    curl_easy_cleanup(curl);\n")

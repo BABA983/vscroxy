@@ -20,7 +20,7 @@ func restsharpSnippet(method string, req *Prepared, headers []snippetHeader) (st
 	if err := requireASCIIHeaders("RestSharp", headers); err != nil {
 		return "", err
 	}
-	hasBody := req.Body != "" || req.BodyFile != ""
+	hasBody := req.Body != "" || req.BodyFile != "" || isMultipart(req)
 	var b strings.Builder
 	b.WriteString("// C# with RestSharp 110+.\n")
 	b.WriteString("using System;\n")
@@ -55,6 +55,14 @@ func restsharpSnippet(method string, req *Prepared, headers []snippetHeader) (st
 		}
 	}
 	switch {
+	case isMultipart(req):
+		for _, row := range multipartRows(req) {
+			if row.File {
+				b.WriteString("        request.AddFile(" + csharpQuote(row.Name) + ", " + csharpQuote(row.Value) + ");\n")
+			} else {
+				b.WriteString("        request.AddParameter(" + csharpQuote(row.Name) + ", " + csharpQuote(row.Value) + ");\n")
+			}
+		}
 	case req.BodyFile != "":
 		b.WriteString("        request.AddParameter(new BodyParameter(File.ReadAllBytes(" + csharpQuote(req.BodyFile) + "), " + csharpQuote(bodyType) + ", DataFormat.Binary));\n")
 	case req.Body != "":

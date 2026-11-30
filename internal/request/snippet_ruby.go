@@ -7,7 +7,7 @@ import (
 )
 
 func rubySnippet(method string, req *Prepared, headers []snippetHeader) (string, error) {
-	hasBody := req.Body != "" || req.BodyFile != ""
+	hasBody := req.Body != "" || req.BodyFile != "" || isMultipart(req)
 	bodyPermitted := hasBody || method == "POST" || method == "PUT" || method == "PATCH"
 	var b strings.Builder
 	b.WriteString("require \"net/http\"\n")
@@ -30,6 +30,16 @@ func rubySnippet(method string, req *Prepared, headers []snippetHeader) (string,
 		}
 	}
 	switch {
+	case isMultipart(req):
+		b.WriteString("request.set_form([\n")
+		for _, row := range multipartRows(req) {
+			if row.File {
+				b.WriteString("  [" + rubyQuote(row.Name) + ", File.open(" + rubyQuote(row.Value) + ")],\n")
+			} else {
+				b.WriteString("  [" + rubyQuote(row.Name) + ", " + rubyQuote(row.Value) + "],\n")
+			}
+		}
+		b.WriteString("], \"multipart/form-data\")\n")
 	case req.BodyFile != "":
 		b.WriteString("request.body = File.binread(" + rubyQuote(req.BodyFile) + ")\n")
 	case req.Body != "":

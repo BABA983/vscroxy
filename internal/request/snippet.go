@@ -72,6 +72,11 @@ func Snippet(language string, req *Prepared) (string, error) {
 			}
 		}
 		canonical := http.CanonicalHeaderKey(name)
+		if isMultipart(req) && canonical == "Content-Type" {
+			// The multipart client writes its own boundary; a prepared
+			// Content-Type carries a boundary this snippet cannot reuse.
+			continue
+		}
 		if len(values) == 0 || snippetSkip[canonical] && !(canonical == "Host" && otherHost(req.URL, values[0])) {
 			continue
 		}
@@ -151,12 +156,58 @@ func joined(h snippetHeader, language string) (string, error) {
 }
 
 func fetchSnippet(method string, req *Prepared, headers []snippetHeader, node bool) (string, error) {
-	if req.Body != "" && (strings.EqualFold(method, "GET") || strings.EqualFold(method, "HEAD")) {
+	if (req.Body != "" || isMultipart(req)) && (strings.EqualFold(method, "GET") || strings.EqualFold(method, "HEAD")) {
 		return "", fmt.Errorf("fetch cannot send a body with %s; copy it as cURL instead", method)
 	}
 	var b strings.Builder
 	if node {
-		b.WriteString("// Node.js 18+; save as .mjs. No browser cookie jar or CORS restrictions.\n")
+		version := "18+"
+		if isMultipart(req) || req.BodyFile != "" {
+			version = "20+" // openAsBlob streams a file into FormData or a body.
+		}
+		b.WriteString("// Node.js " + version + "; save as .mjs. No browser cookie jar or CORS restrictions.\n")
+		if req.BodyFile != "" && !isMultipart(req) {
+			b.WriteString("import { openAsBlob } from \"node:fs\";\n\n")
+		}
+	}
+	if isMultipart(req) {
+		rows := multipartRows(req)
+		hasFiles := slices.ContainsFunc(rows, func(row multipartRow) bool { return row.File })
+		if node {
+			if hasFiles {
+				b.WriteString("import { openAsBlob } from \"node:fs\";\n\n")
+			}
+			b.WriteString("const form = new FormData();\n")
+			for _, row := range rows {
+				if row.File {
+					b.WriteString("form.append(" + cQuote(row.Name, true, false) + ", await openAsBlob(" + cQuote(row.Value, true, false) + "), " + cQuote(row.Filename, true, false) + ");\n")
+				} else {
+					b.WriteString("form.append(" + cQuote(row.Name, true, false) + ", " + cQuote(row.Value, true, true) + ");\n")
+				}
+			}
+		} else {
+			fileCount := 0
+			if hasFiles {
+				b.WriteString("// Browsers cannot read a local path. Choose each file in an <input type=\"file\"> with these ids:\n")
+				for _, row := range rows {
+					if row.File {
+						b.WriteString("//   file-" + fmt.Sprint(fileCount) + ": " + row.Value + "\n")
+						fileCount++
+					}
+				}
+			}
+			b.WriteString("const form = new FormData();\n")
+			fileCount = 0
+			for _, row := range rows {
+				if row.File {
+					b.WriteString("form.append(" + cQuote(row.Name, true, false) + ", document.querySelector(\"#file-" + fmt.Sprint(fileCount) + "\").files[0], " + cQuote(row.Filename, true, false) + ");\n")
+					fileCount++
+				} else {
+					b.WriteString("form.append(" + cQuote(row.Name, true, false) + ", " + cQuote(row.Value, true, true) + ");\n")
+				}
+			}
+		}
+		b.WriteString("\n")
 	}
 	b.WriteString("const response = await fetch(" + cQuote(req.URL, true, false) + ", {\n")
 	b.WriteString("  method: " + cQuote(method, true, false) + ",\n")
@@ -174,7 +225,12 @@ func fetchSnippet(method string, req *Prepared, headers []snippetHeader, node bo
 		}
 		b.WriteString("  },\n")
 	}
-	if req.Body != "" {
+	switch {
+	case isMultipart(req):
+		b.WriteString("  body: form,\n")
+	case req.BodyFile != "":
+		b.WriteString("  body: await openAsBlob(" + cQuote(req.BodyFile, true, false) + "),\n")
+	case req.Body != "":
 		body := jsString(req.Body)
 		if !has(headers, "Content-Type") {
 			// fetch labels a string body text/plain; bytes go unlabeled.
@@ -190,8 +246,55 @@ func fetchSnippet(method string, req *Prepared, headers []snippetHeader, node bo
 
 func axiosSnippet(method string, req *Prepared, headers []snippetHeader) string {
 	var b strings.Builder
-	b.WriteString("const axios = require(\"axios\");\n\n")
-	b.WriteString("axios.request({\n")
+	if isMultipart(req) {
+		b.WriteString("const axios = require(\"axios\");\n")
+		b.WriteString("const FormData = require(\"form-data\");\n")
+		if slices.ContainsFunc(multipartRows(req), func(row multipartRow) bool { return row.File }) {
+			b.WriteString("const fs = require(\"fs\");\n")
+		}
+		b.WriteString("\n")
+		b.WriteString("const form = new FormData();\n")
+		for _, row := range multipartRows(req) {
+			if row.File {
+				b.WriteString("form.append(" + cQuote(row.Name, true, false) + ", fs.createReadStream(" + cQuote(row.Value, true, false) + "), " + cQuote(row.Filename, true, false) + ");\n")
+			} else {
+				b.WriteString("form.append(" + cQuote(row.Name, true, false) + ", " + cQuote(row.Value, true, true) + ");\n")
+			}
+		}
+		b.WriteString("\nconst headers = {\n")
+		for _, h := range headers {
+			b.WriteString("  " + cQuote(h.name, true, false) + ": ")
+			if len(h.values) == 1 {
+				b.WriteString(cQuote(h.values[0], true, true))
+			} else {
+				quoted := make([]string, len(h.values))
+				for i, v := range h.values {
+					quoted[i] = cQuote(v, true, true)
+				}
+				b.WriteString("[" + strings.Join(quoted, ", ") + "]")
+			}
+			b.WriteString(",\n")
+		}
+		b.WriteString("  ...form.getHeaders(),\n};\n\n")
+		b.WriteString("axios.request({\n")
+		b.WriteString("  method: " + cQuote(method, true, false) + ",\n")
+		b.WriteString("  url: " + cQuote(req.URL, true, false) + ",\n")
+		b.WriteString("  headers,\n")
+		b.WriteString("  data: form,\n")
+		b.WriteString("  transformRequest: (data) => data,\n")
+		b.WriteString("  transformResponse: (data) => data,\n")
+		b.WriteString("  validateStatus: () => true,\n")
+		b.WriteString("  maxRedirects: 0,\n")
+		b.WriteString("}).then((response) => {\n")
+		b.WriteString("  console.log(response.status, response.data);\n")
+		b.WriteString("});\n")
+		return b.String()
+	}
+	b.WriteString("const axios = require(\"axios\");\n")
+	if req.BodyFile != "" {
+		b.WriteString("const fs = require(\"fs\");\n")
+	}
+	b.WriteString("\naxios.request({\n")
 	b.WriteString("  method: " + cQuote(method, true, false) + ",\n")
 	b.WriteString("  url: " + cQuote(req.URL, true, false) + ",\n")
 	// axios labels POST, PUT and PATCH as a form unless told the request has
@@ -223,7 +326,9 @@ func axiosSnippet(method string, req *Prepared, headers []snippetHeader) string 
 		}
 		b.WriteString("  },\n")
 	}
-	if req.Body != "" {
+	if req.BodyFile != "" {
+		b.WriteString("  data: fs.createReadStream(" + cQuote(req.BodyFile, true, false) + "),\n")
+	} else if req.Body != "" {
 		b.WriteString("  data: " + jsString(req.Body) + ",\n")
 	}
 	b.WriteString("  transformRequest: (data) => data,\n")
@@ -253,7 +358,19 @@ func pythonSnippet(method string, req *Prepared, headers []snippetHeader) (strin
 		b.WriteString("}\n")
 		args += ", headers=headers"
 	}
-	if req.Body != "" {
+	switch {
+	case isMultipart(req):
+		b.WriteString("files = [\n")
+		for _, row := range multipartRows(req) {
+			if row.File {
+				b.WriteString("    (" + pythonString(row.Name) + ", (" + pythonString(row.Filename) + ", open(" + pythonString(row.Value) + ", \"rb\"))),\n")
+			} else {
+				b.WriteString("    (" + pythonString(row.Name) + ", (None, " + pythonString(row.Value) + ")),\n")
+			}
+		}
+		b.WriteString("]\n")
+		args += ", files=files"
+	case req.Body != "":
 		// Bytes, so requests sends the body as it is and labels nothing.
 		b.WriteString("data = " + pythonString(req.Body) + ".encode()\n")
 		args += ", data=data"
@@ -264,6 +381,9 @@ func pythonSnippet(method string, req *Prepared, headers []snippetHeader) (strin
 }
 
 func goSnippet(method string, req *Prepared, headers []snippetHeader) string {
+	if isMultipart(req) {
+		return goMultipartSnippet(method, req, headers)
+	}
 	var b strings.Builder
 	b.WriteString("package main\n\nimport (\n\t\"fmt\"\n\t\"io\"\n\t\"net/http\"\n")
 	body := "nil"
@@ -271,9 +391,23 @@ func goSnippet(method string, req *Prepared, headers []snippetHeader) string {
 		b.WriteString("\t\"strings\"\n")
 		body = "strings.NewReader(" + goString(req.Body) + ")"
 	}
+	if req.BodyFile != "" {
+		b.WriteString("\t\"os\"\n")
+	}
 	b.WriteString(")\n\nfunc main() {\n")
+	if req.BodyFile != "" {
+		b.WriteString("\tfile, err := os.Open(" + strconv.Quote(req.BodyFile) + ")\n")
+		b.WriteString("\tif err != nil {\n\t\tpanic(err)\n\t}\n")
+		b.WriteString("\tdefer file.Close()\n")
+		b.WriteString("\tinfo, err := file.Stat()\n")
+		b.WriteString("\tif err != nil {\n\t\tpanic(err)\n\t}\n")
+		body = "file"
+	}
 	b.WriteString("\treq, err := http.NewRequest(" + strconv.Quote(method) + ", " + strconv.Quote(req.URL) + ", " + body + ")\n")
 	b.WriteString("\tif err != nil {\n\t\tpanic(err)\n\t}\n")
+	if req.BodyFile != "" {
+		b.WriteString("\treq.ContentLength = info.Size()\n")
+	}
 	for _, h := range headers {
 		if strings.EqualFold(h.name, "Host") {
 			// net/http sends req.Host and ignores a Host header.
@@ -305,8 +439,85 @@ func goSnippet(method string, req *Prepared, headers []snippetHeader) string {
 	return b.String()
 }
 
+func goMultipartSnippet(method string, req *Prepared, headers []snippetHeader) string {
+	var b strings.Builder
+	b.WriteString("package main\n\nimport (\n\t\"bytes\"\n\t\"fmt\"\n\t\"io\"\n\t\"mime/multipart\"\n\t\"net/http\"\n")
+	if slices.ContainsFunc(multipartRows(req), func(row multipartRow) bool { return row.File }) {
+		b.WriteString("\t\"os\"\n")
+	}
+	b.WriteString(")\n\n")
+	b.WriteString("func main() {\n")
+	b.WriteString("\tvar body bytes.Buffer\n")
+	b.WriteString("\twriter := multipart.NewWriter(&body)\n")
+	for _, row := range multipartRows(req) {
+		if row.File {
+			b.WriteString("\tpart, err := writer.CreateFormFile(" + strconv.Quote(row.Name) + ", " + strconv.Quote(row.Filename) + ")\n")
+			b.WriteString("\tif err != nil {\n\t\tpanic(err)\n\t}\n")
+			b.WriteString("\tfile, err := os.Open(" + strconv.Quote(row.Value) + ")\n")
+			b.WriteString("\tif err != nil {\n\t\tpanic(err)\n\t}\n")
+			b.WriteString("\tif _, err := io.Copy(part, file); err != nil {\n\t\tpanic(err)\n\t}\n")
+			b.WriteString("\tfile.Close()\n")
+		} else {
+			b.WriteString("\tif err := writer.WriteField(" + strconv.Quote(row.Name) + ", " + strconv.Quote(row.Value) + "); err != nil {\n\t\tpanic(err)\n\t}\n")
+		}
+	}
+	b.WriteString("\tif err := writer.Close(); err != nil {\n\t\tpanic(err)\n\t}\n")
+	b.WriteString("\treq, err := http.NewRequest(" + strconv.Quote(method) + ", " + strconv.Quote(req.URL) + ", &body)\n")
+	b.WriteString("\tif err != nil {\n\t\tpanic(err)\n\t}\n")
+	b.WriteString("\treq.Header.Set(\"Content-Type\", writer.FormDataContentType())\n")
+	for _, h := range headers {
+		if strings.EqualFold(h.name, "Host") {
+			b.WriteString("\treq.Host = " + strconv.Quote(h.values[0]) + "\n")
+			continue
+		}
+		for _, v := range h.values {
+			b.WriteString("\treq.Header.Add(" + strconv.Quote(h.name) + ", " + strconv.Quote(v) + ")\n")
+		}
+	}
+	b.WriteString(`	client := &http.Client{
+		CheckRedirect: func(*http.Request, []*http.Request) error {
+			return http.ErrUseLastResponse
+		},
+	}
+	resp, err := client.Do(req)
+	if err != nil {
+		panic(err)
+	}
+	defer resp.Body.Close()
+	data, err := io.ReadAll(resp.Body)
+	if err != nil {
+		panic(err)
+	}
+	fmt.Println(resp.Status)
+	fmt.Println(string(data))
+}
+`)
+	return b.String()
+}
+
 func httpieSnippet(method string, req *Prepared, headers []snippetHeader) (string, error) {
 	args := []string{"http --ignore-stdin " + shellWord(method) + " " + shellWord(req.URL)}
+	if isMultipart(req) {
+		for _, h := range headers {
+			for _, v := range h.values {
+				args = append(args, shellWord(h.name+":"+v))
+			}
+		}
+		for _, row := range multipartRows(req) {
+			if row.File {
+				args = append(args, shellWord(row.Name+"@"+row.Value))
+				continue
+			}
+			item := row.Name + "=" + row.Value
+			if row.Value != "" && strings.ContainsRune("@<=", rune(row.Value[0])) {
+				// HTTPie reads a leading @, < or = as a file, header or query
+				// item; a backslash keeps it a form value.
+				item = row.Name + `=\` + row.Value
+			}
+			args = append(args, shellWord(item))
+		}
+		return strings.Join(args, " \\\n  ") + "\n", nil
+	}
 	for _, h := range headers {
 		for _, v := range h.values {
 			if v != strings.TrimSpace(v) {
@@ -338,6 +549,10 @@ func httpieSnippet(method string, req *Prepared, headers []snippetHeader) (strin
 		if !has(headers, name) {
 			args = append(args, name+":")
 		}
+	}
+	if req.BodyFile != "" {
+		args = append(args, shellWord("@"+req.BodyFile))
+		return strings.Join(args, " \\\n  ") + "\n", nil
 	}
 	control := func(r rune) bool { return r < ' ' && r != '\n' && r != '\t' || r == 0x7f }
 	if req.Body == "" || !strings.ContainsFunc(req.Body, control) {

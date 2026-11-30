@@ -16,10 +16,19 @@ func javaSnippet(method string, req *Prepared, headers []snippetHeader) (string,
 	b.WriteString("import java.net.http.HttpRequest;\n")
 	b.WriteString("import java.net.http.HttpResponse;\n")
 	b.WriteString("import java.nio.charset.StandardCharsets;\n")
-	if req.BodyFile != "" {
+	if req.BodyFile != "" || isMultipart(req) {
 		b.WriteString("import java.nio.file.Path;\n")
 	}
+	if isMultipart(req) {
+		b.WriteString("import java.io.ByteArrayOutputStream;\n")
+		b.WriteString("import java.io.IOException;\n")
+		b.WriteString("import java.io.InputStream;\n")
+		b.WriteString("import java.nio.file.Files;\n")
+	}
 	b.WriteString("\npublic class Main {\n")
+	if isMultipart(req) {
+		b.WriteString("    static final String BOUNDARY = \"Boundary-vscroxy\";\n\n")
+	}
 	b.WriteString("    public static void main(String[] args) throws Exception {\n")
 	if has(headers, "Host") {
 		// java.net.http restricts Host unless it is allowed before the
@@ -33,6 +42,8 @@ func javaSnippet(method string, req *Prepared, headers []snippetHeader) (string,
 	b.WriteString("            .uri(URI.create(" + javaQuote(req.URL) + "))\n")
 	b.WriteString("            .method(" + javaQuote(method) + ", ")
 	switch {
+	case isMultipart(req):
+		b.WriteString("HttpRequest.BodyPublishers.ofByteArray(multipartBody())")
 	case req.BodyFile != "":
 		b.WriteString("HttpRequest.BodyPublishers.ofFile(Path.of(" + javaQuote(req.BodyFile) + "))")
 	case req.Body != "":
@@ -50,11 +61,42 @@ func javaSnippet(method string, req *Prepared, headers []snippetHeader) (string,
 			b.WriteString("        builder.header(" + javaQuote(h.name) + ", " + javaQuote(value) + ");\n")
 		}
 	}
+	if isMultipart(req) {
+		b.WriteString("        builder.header(\"Content-Type\", \"multipart/form-data; boundary=\" + BOUNDARY);\n")
+	}
 	b.WriteString("        HttpRequest request = builder.build();\n")
 	b.WriteString("        HttpResponse<String> response = client.send(request, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));\n")
 	b.WriteString("        System.out.println(response.statusCode());\n")
 	b.WriteString("        System.out.println(response.body());\n")
 	b.WriteString("    }\n")
+	if isMultipart(req) {
+		b.WriteString("\n    // This helper buffers the multipart body; use a streaming BodyPublisher\n")
+		b.WriteString("    // for a file too large to hold in memory.\n")
+		b.WriteString("    static byte[] multipartBody() throws IOException {\n")
+		b.WriteString("        var out = new ByteArrayOutputStream();\n")
+		for _, row := range multipartRows(req) {
+			if row.File {
+				b.WriteString("        out.write(fileHeader(" + javaQuote(row.Name) + ", " + javaQuote(row.Filename) + "));\n")
+				b.WriteString("        try (InputStream in = Files.newInputStream(Path.of(" + javaQuote(row.Value) + "))) {\n")
+				b.WriteString("            in.transferTo(out);\n")
+				b.WriteString("        }\n")
+				b.WriteString("        out.write(\"\\r\\n\".getBytes(StandardCharsets.UTF_8));\n")
+			} else {
+				b.WriteString("        out.write(fieldHeader(" + javaQuote(row.Name) + "));\n")
+				b.WriteString("        out.write(" + javaQuote(row.Value) + ".getBytes(StandardCharsets.UTF_8));\n")
+				b.WriteString("        out.write(\"\\r\\n\".getBytes(StandardCharsets.UTF_8));\n")
+			}
+		}
+		b.WriteString("        out.write((\"--\" + BOUNDARY + \"--\\r\\n\").getBytes(StandardCharsets.UTF_8));\n")
+		b.WriteString("        return out.toByteArray();\n")
+		b.WriteString("    }\n\n")
+		b.WriteString("    static byte[] fieldHeader(String name) {\n")
+		b.WriteString("        return (\"--\" + BOUNDARY + \"\\r\\nContent-Disposition: form-data; name=\\\"\" + name + \"\\\"\\r\\n\\r\\n\").getBytes(StandardCharsets.UTF_8);\n")
+		b.WriteString("    }\n\n")
+		b.WriteString("    static byte[] fileHeader(String name, String filename) {\n")
+		b.WriteString("        return (\"--\" + BOUNDARY + \"\\r\\nContent-Disposition: form-data; name=\\\"\" + name + \"\\\"; filename=\\\"\" + filename + \"\\\"\\r\\nContent-Type: application/octet-stream\\r\\n\\r\\n\").getBytes(StandardCharsets.UTF_8);\n")
+		b.WriteString("    }\n")
+	}
 	b.WriteString("}\n")
 	return b.String(), nil
 }

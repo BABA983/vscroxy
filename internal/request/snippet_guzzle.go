@@ -42,6 +42,16 @@ func guzzleSnippet(method string, req *Prepared, headers []snippetHeader) (strin
 		b.WriteString("    ],\n")
 	}
 	switch {
+	case isMultipart(req):
+		b.WriteString("    'multipart' => [\n")
+		for _, row := range multipartRows(req) {
+			if row.File {
+				b.WriteString("        ['name' => " + phpQuote(row.Name) + ", 'contents' => fopen(" + phpQuote(row.Value) + ", 'rb'), 'filename' => " + phpQuote(row.Filename) + "],\n")
+			} else {
+				b.WriteString("        ['name' => " + phpQuote(row.Name) + ", 'contents' => " + phpQuote(row.Value) + "],\n")
+			}
+		}
+		b.WriteString("    ],\n")
 	case req.BodyFile != "":
 		b.WriteString("    'body' => fopen(" + phpQuote(req.BodyFile) + ", 'rb'),\n")
 	case req.Body != "":

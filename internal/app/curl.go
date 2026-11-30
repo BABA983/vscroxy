@@ -54,7 +54,7 @@ func curlCommandForSettings(f flow, settings request.Settings, cmd bool) (string
 func curlCommandWith(f flow, settings *request.Settings, cmd bool) (string, error) {
 	body := ""
 	var err error
-	if f.bodyFile == "" {
+	if f.bodyFile == "" && len(f.form) == 0 {
 		if body, err = copyRequestBody(f); err != nil {
 			return "", err
 		}
@@ -86,7 +86,7 @@ func curlCommandWith(f flow, settings *request.Settings, cmd bool) (string, erro
 	}
 	// Encode control bytes as well: terminals can translate literal CRs and
 	// interpret escape sequences when a command is pasted, even inside quotes.
-	stdinBody := f.bodyFile == "" && (len(body)+3*strings.Count(body, "'")+2 > 32<<10 || !utf8.ValidString(body) || strings.IndexFunc(body, func(r rune) bool {
+	stdinBody := f.bodyFile == "" && len(f.form) == 0 && (len(body)+3*strings.Count(body, "'")+2 > 32<<10 || !utf8.ValidString(body) || strings.IndexFunc(body, func(r rune) bool {
 		return unicode.IsControl(r) && r != '\n' && r != '\t'
 	}) >= 0)
 	quote := shellQuote
@@ -126,7 +126,7 @@ func curlCommandWith(f flow, settings *request.Settings, cmd bool) (string, erro
 		}
 	}
 	method := cmp.Or(strings.TrimSpace(f.method), "GET")
-	hasBody := body != "" || f.bodyFile != "" || method != "HEAD" && headers.Get("Content-Length") != ""
+	hasBody := body != "" || f.bodyFile != "" || len(f.form) > 0 || method != "HEAD" && headers.Get("Content-Length") != ""
 	if !httpguts.ValidHeaderFieldName(method) {
 		return "", errors.New("invalid HTTP method")
 	}
@@ -139,7 +139,7 @@ func curlCommandWith(f flow, settings *request.Settings, cmd bool) (string, erro
 		b.WriteString(" -X " + quote(method))
 	}
 	for _, key := range slices.Sorted(maps.Keys(headers)) {
-		if skip[strings.ToLower(key)] {
+		if skip[strings.ToLower(key)] || len(f.form) > 0 && strings.EqualFold(key, "Content-Type") {
 			continue
 		}
 		for _, value := range headers[key] {
@@ -157,19 +157,24 @@ func curlCommandWith(f flow, settings *request.Settings, cmd bool) (string, erro
 		b.WriteString(" --compressed")
 	}
 	for _, name := range []string{"Accept", "User-Agent", "Content-Type"} {
+		if len(f.form) > 0 && name == "Content-Type" {
+			continue
+		}
 		if len(headers.Values(name)) == 0 || skip[strings.ToLower(name)] {
 			b.WriteString(" -H " + quote(name+":"))
 		}
 	}
-	if hasBody {
-		switch {
-		case f.bodyFile != "":
-			b.WriteString(" --data-binary " + quote("@"+f.bodyFile))
-		case stdinBody:
-			b.WriteString(" --data-binary @-")
-		default:
-			b.WriteString(" --data-raw " + quote(body))
+	switch {
+	case len(f.form) > 0:
+		for _, arg := range request.CurlFormArguments(f.form) {
+			b.WriteString(" " + arg.Flag + " " + quote(arg.Value))
 		}
+	case hasBody && f.bodyFile != "":
+		b.WriteString(" --data-binary " + quote("@"+f.bodyFile))
+	case hasBody && stdinBody:
+		b.WriteString(" --data-binary @-")
+	case hasBody:
+		b.WriteString(" --data-raw " + quote(body))
 	}
 	if len(f.url) > 32<<10 || b.Len() > 128<<10 {
 		return "", errors.New("request URL or headers exceed the portable cURL argument limit")

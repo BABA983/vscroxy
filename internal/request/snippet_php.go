@@ -6,7 +6,7 @@ import (
 )
 
 func phpSnippet(method string, req *Prepared, headers []snippetHeader) (string, error) {
-	hasBody := req.Body != "" || req.BodyFile != ""
+	hasBody := req.Body != "" || req.BodyFile != "" || isMultipart(req)
 	if method == "HEAD" && hasBody {
 		return "", fmt.Errorf("PHP cURL cannot send a body with HEAD; copy it as cURL instead")
 	}
@@ -43,7 +43,7 @@ func phpSnippet(method string, req *Prepared, headers []snippetHeader) (string, 
 			}
 		}
 	}
-	if hasBody && !has(headers, "Content-Type") {
+	if hasBody && !isMultipart(req) && !has(headers, "Content-Type") {
 		// POSTFIELDS makes cURL add a form Content-Type; an empty header
 		// removes that default so the request keeps its authored headers.
 		lines = append(lines, phpQuote("Content-Type:"))
@@ -58,6 +58,18 @@ func phpSnippet(method string, req *Prepared, headers []snippetHeader) (string, 
 		options = append(options, header.String())
 	}
 	switch {
+	case isMultipart(req):
+		var body strings.Builder
+		body.WriteString("CURLOPT_POSTFIELDS => [\n")
+		for _, row := range multipartRows(req) {
+			if row.File {
+				body.WriteString("        " + phpQuote(row.Name) + " => new CURLFile(" + phpQuote(row.Value) + ", \"application/octet-stream\", " + phpQuote(row.Filename) + "),\n")
+			} else {
+				body.WriteString("        " + phpQuote(row.Name) + " => " + phpQuote(row.Value) + ",\n")
+			}
+		}
+		body.WriteString("    ]")
+		options = append(options, body.String())
 	case req.BodyFile != "":
 		options = append(options, "CURLOPT_POSTFIELDS => $body")
 	case req.Body != "":

@@ -8,6 +8,9 @@ import (
 // wgetSnippet writes a wget 1.20+ command. It prints the response body to
 // stdout and leaves redirects off, like the app's sends.
 func wgetSnippet(method string, req *Prepared, headers []snippetHeader) (string, error) {
+	if isMultipart(req) {
+		return "", fmt.Errorf("wget cannot send a multipart body; copy it as cURL instead")
+	}
 	if method == "HEAD" && (req.Body != "" || req.BodyFile != "") {
 		return "", fmt.Errorf("wget cannot send a body with HEAD; copy it as cURL instead")
 	}

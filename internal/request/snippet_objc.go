@@ -39,6 +39,35 @@ func objcSnippet(method string, req *Prepared, headers []snippetHeader) (string,
 		}
 	}
 	switch {
+	case isMultipart(req):
+		b.WriteString(`        NSString *boundary = @"Boundary-vscroxy";
+        NSMutableData *body = [NSMutableData data];
+        void (^addField)(NSString *, NSString *) = ^(NSString *name, NSString *value) {
+            [body appendData:[[NSString stringWithFormat:@"--%@[[B]]r[[B]]nContent-Disposition: form-data; name=[[B]]"%@[[B]]"[[B]]r[[B]]n[[B]]r[[B]]n", boundary, name] dataUsingEncoding:NSUTF8StringEncoding]];
+            [body appendData:[value dataUsingEncoding:NSUTF8StringEncoding]];
+            [body appendData:[@"[[B]]r[[B]]n" dataUsingEncoding:NSUTF8StringEncoding]];
+        };
+        void (^addFile)(NSString *, NSString *, NSString *) = ^(NSString *name, NSString *path, NSString *filename) {
+            NSData *data = [NSData dataWithContentsOfFile:path];
+            if (!data) {
+                NSLog(@"cannot read %@", path);
+                return;
+            }
+            [body appendData:[[NSString stringWithFormat:@"--%@[[B]]r[[B]]nContent-Disposition: form-data; name=[[B]]"%@[[B]]"; filename=[[B]]"%@[[B]]"[[B]]r[[B]]nContent-Type: application/octet-stream[[B]]r[[B]]n[[B]]r[[B]]n", boundary, name, filename] dataUsingEncoding:NSUTF8StringEncoding]];
+            [body appendData:data];
+            [body appendData:[@"[[B]]r[[B]]n" dataUsingEncoding:NSUTF8StringEncoding]];
+        };
+`)
+		for _, row := range multipartRows(req) {
+			if row.File {
+				b.WriteString("        addFile(" + objcQuote(row.Name) + ", " + objcQuote(row.Value) + ", " + objcQuote(row.Filename) + ");\n")
+			} else {
+				b.WriteString("        addField(" + objcQuote(row.Name) + ", " + objcQuote(row.Value) + ");\n")
+			}
+		}
+		b.WriteString("        [body appendData:[[NSString stringWithFormat:@\"--%@--[[B]]r[[B]]n\", boundary] dataUsingEncoding:NSUTF8StringEncoding]];\n")
+		b.WriteString("        [request setValue:[NSString stringWithFormat:@\"multipart/form-data; boundary=%@\", boundary] forHTTPHeaderField:@\"Content-Type\"];\n")
+		b.WriteString("        request.HTTPBody = body;\n")
 	case req.BodyFile != "":
 		b.WriteString("        request.HTTPBody = [NSData dataWithContentsOfFile:" + objcQuote(req.BodyFile) + "];\n")
 	case req.Body != "":
@@ -62,7 +91,12 @@ func objcSnippet(method string, req *Prepared, headers []snippetHeader) (string,
 	b.WriteString("    }\n")
 	b.WriteString("    return 0;\n")
 	b.WriteString("}\n")
-	return b.String(), nil
+	out := b.String()
+	if isMultipart(req) {
+		bs := string(rune(92))
+		out = strings.NewReplacer("[[B]]", bs).Replace(out)
+	}
+	return out, nil
 }
 
 // objcQuote writes s as an Objective-C @"..." literal. Non-ASCII stays as
