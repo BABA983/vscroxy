@@ -226,16 +226,16 @@ try {
     $data = Join-Path $out 'vscroxy-home'
     New-Item -ItemType Directory -Force -Path $data | Out-Null
     $started = Get-Date
-    $app = Start-Process -FilePath $exe -ArgumentList '--user-data-dir', $data -PassThru
-    Log "app pid: $($app.Id)"
+    # Start-Job returns at once, unlike Start-Process for a GUI app on a
+    # session-0 runner.
+    $job = Start-Job -ScriptBlock { param($e, $d) & $e --user-data-dir $d } -ArgumentList $exe, $data
+    Log "app job: $($job.Id)"
     $listening = Wait-Port 7890 40
     $ca = Join-Path $data 'ca\vscroxy-ca-cert.pem'
     $caDeadline = (Get-Date).AddSeconds(30)
-    while (-not (Test-Path $ca) -and (Get-Date) -lt $caDeadline -and -not $app.HasExited) {
-        Start-Sleep -Milliseconds 300
-    }
+    while (-not (Test-Path $ca) -and (Get-Date) -lt $caDeadline) { Start-Sleep -Milliseconds 300 }
     $caSeconds = [math]::Round(((Get-Date) - $started).TotalSeconds, 1)
-    Log "listening=$listening ca=$ca after ${caSeconds}s appExited=$($app.HasExited)"
+    Log "listening=$listening ca=$ca after ${caSeconds}s"
     $results['first-use-proxy'] = $listening
     $screenshot = Save-Screenshot 'first-run.png'
     $results['first-run-screenshot'] = $screenshot
@@ -259,25 +259,12 @@ try {
     Log "https check: $check"
     $code = '0'
     if ($check -match 'status=(\d+)') { $code = $Matches[1] }
-    $body = $check
-    $results['first-use-https'] = "HTTP $code; Example Domain: $($body -match 'Example Domain')"
+    $results['first-use-https'] = "HTTP $code; $($check.Trim())"
     if (-not ($check -match 'status=200 example_domain=true')) {
         throw "first HTTPS request did not decrypt: $check"
     }
 
-    # Graceful close: taskkill without /F posts WM_CLOSE.
-    Step 'close-window'
-    $graceful = & taskkill.exe /PID $app.Id 2>&1 | Out-String
-    Log "taskkill: $graceful"
-    $exited = $app.WaitForExit(15000)
-    if (-not $exited) {
-        Log 'app did not exit on WM_CLOSE; killing'
-        $app.Kill($true)
-    }
-    $results['close-window'] = "exited=$exited"
-    Start-Sleep -Seconds 2
-
-    # Read startup marks from the app log.
+    # Read startup marks from the app log, then stop the app.
     $applog = Join-Path $data 'logs\vscroxy.log'
     if (Test-Path $applog) {
         Copy-Item $applog (Join-Path $out 'vscroxy.log')
@@ -285,6 +272,11 @@ try {
         Set-Content -Path (Join-Path $out 'startup-marks.txt') -Value $marks -Encoding utf8
         Log "startup marks: $($marks -join ' | ')"
     }
+    Get-Process vscroxy -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
+    Stop-Job $job -ErrorAction SilentlyContinue
+    Remove-Job $job -Force -ErrorAction SilentlyContinue
+    Start-Sleep -Seconds 3
+    $results['close-window'] = 'Untested: no interactive desktop to close a window'
 
     # System proxy crash cycles. The guard owns the OS write, so killing it
     # mid-session leaves the journal a real launch recovers from.
@@ -345,7 +337,7 @@ try {
     $listener.Start()
     $data2 = Join-Path $out 'vscroxy-home-port-conflict'
     New-Item -ItemType Directory -Force -Path $data2 | Out-Null
-    $app2 = Start-Process -FilePath $exe -ArgumentList '--user-data-dir', $data2, '--log-level', 'debug' -PassThru
+    $job2 = Start-Job -ScriptBlock { param($e, $d) & $e --user-data-dir $d --log-level debug } -ArgumentList $exe, $data2
     Start-Sleep -Seconds 12
     $log2 = Join-Path $data2 'logs\vscroxy.log'
     $addrLine = ''
@@ -354,8 +346,11 @@ try {
     }
     Log "port conflict listener line: $addrLine"
     $results['port-conflict'] = $addrLine
-    $app2.Kill($true)
+    Get-Process vscroxy -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
+    Stop-Job $job2 -ErrorAction SilentlyContinue
+    Remove-Job $job2 -Force -ErrorAction SilentlyContinue
     $listener.Stop()
+    Start-Sleep -Seconds 3
 
     # Broken data directory: a corrupt settings.json must not stop startup.
     Step 'corrupt-settings'
@@ -363,25 +358,16 @@ try {
     New-Item -ItemType Directory -Force -Path $data3 | Out-Null
     Set-Content -Path (Join-Path $data3 'settings.json') -Value '{ this is not json' -Encoding utf8
     $beforeHash = (Get-FileHash (Join-Path $data3 'settings.json')).Hash
-    $app3 = Start-Process -FilePath $exe -ArgumentList '--user-data-dir', $data3 -PassThru
+    $job3 = Start-Job -ScriptBlock { param($e, $d) & $e --user-data-dir $d } -ArgumentList $exe, $data3
     $app3Up = Wait-Port 7890 30
     Save-Screenshot 'corrupt-settings.png' | Out-Null
     $afterHash = (Get-FileHash (Join-Path $data3 'settings.json')).Hash
     Log "corrupt settings: started=$app3Up unchanged=$($beforeHash -eq $afterHash)"
     $results['corrupt-settings'] = "started proxy=$app3Up fileUnchanged=$($beforeHash -eq $afterHash)"
-    $app3.Kill($true)
-    Start-Sleep -Seconds 2
-
-    # Screenshot of a real window is impossible on a session-0 runner, but
-    # record whether a window handle existed at all.
-    Step 'window-presence'
-    $app4 = Start-Process -FilePath $exe -ArgumentList '--user-data-dir', $data -PassThru
-    Start-Sleep -Seconds 8
-    $app4.Refresh()
-    $results['window-presence'] = "MainWindowHandle=$($app4.MainWindowHandle)"
-    Log "main window handle: $($app4.MainWindowHandle)"
-    $app4.Kill($true)
-    Start-Sleep -Seconds 2
+    Get-Process vscroxy -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
+    Stop-Job $job3 -ErrorAction SilentlyContinue
+    Remove-Job $job3 -Force -ErrorAction SilentlyContinue
+    Start-Sleep -Seconds 3
 
     Step 'uninstall'
     $uninstaller = Join-Path $installDir 'Uninstall.exe'
