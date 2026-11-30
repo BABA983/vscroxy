@@ -150,6 +150,16 @@ func TabStrip(c *ui.Context, tabs func()) ui.Element {
 func tabStripOn(c *ui.Context, fill ui.Color, tabs func()) ui.Element {
 	strip := ui.Box(c).MinWidth(0).Clip()
 	scroll := ui.Local(strip, "scroll", func() ui.ScrollState { return ui.ScrollState{} })
+	// MaxX is what the frame laid out, so the frame that builds a strip for
+	// the first time cannot know whether its tabs end inside it. That frame
+	// keeps the fade, as a cut-off row needs it, and asks for the one that
+	// can tell: a fade drawn over a row that fits tints its last letters.
+	laidOut := ui.Local(strip, "laid-out", func() bool { return false })
+	measured := *laidOut
+	if !measured {
+		*laidOut = true
+		c.Invalidate()
+	}
 	return strip.Children(func() {
 		scroller := ui.ScrollHorizontal(c).TrackScroll(scroll).Fill().Scrollbars(false)
 		scroller.HandleInput(func(ev ui.InputEvent) bool {
@@ -170,11 +180,11 @@ func tabStripOn(c *ui.Context, fill ui.Color, tabs func()) ui.Element {
 		if scroll.X > 0.5 {
 			EdgeFade(c, true, fill)
 		}
-		// The trailing fade does not wait for the scroll state's next frame:
-		// TabStrip is built before the container has laid its content out for
-		// the first time, so MaxX is still zero on the frame that clips a
-		// tab. A fade over empty surface is invisible, so drawing it always
-		// is what makes the overflow read as more to scroll.
-		EdgeFade(c, false, fill)
+		// The trailing fade says which side hides more tabs. A row whose
+		// tabs end inside its strip hides none, and fading them would read
+		// as a cut-off label where the tab row keeps its whole width.
+		if !measured || scroll.X < scroll.MaxX-0.5 {
+			EdgeFade(c, false, fill)
+		}
 	})
 }
