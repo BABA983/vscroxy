@@ -151,22 +151,45 @@ func (a *app) startQuit() {
 
 func (a *app) finishQuit(err error) {
 	if err == nil {
-		a.quit()
+		a.leaveAfterQuit()
 		return
 	}
 	if errors.Is(err, lifecycle.ErrShutdownVetoed) {
+		a.abandonUpdateRelaunch()
 		a.warn(err.Error())
 		return
 	}
 	if errors.Is(err, lifecycle.ErrShutdownAborted) {
 		a.fail(locales.QuitCancelledSystemProxyCleanup(), err)
 		a.reportQuitError(err)
+		a.abandonUpdateRelaunch()
 		return
 	}
 	// A Last joiner ran after the proxy was released and teardown has already
 	// happened: log the error through applog's default logger and still exit.
 	applog.For("app").Error(locales.Failed(), "detail", err)
-	a.quit()
+	a.leaveAfterQuit()
+}
+
+// leaveAfterQuit quits, or starts the installed update, once the shutdown
+// lifecycle has released the system proxy and saved everything.
+func (a *app) leaveAfterQuit() {
+	if !a.relaunchAfterQuit {
+		a.quit()
+		return
+	}
+	a.relaunchAfterQuit = false
+	a.relaunch()
+}
+
+// abandonUpdateRelaunch keeps an installed update for the next launch when
+// the quit that would have started it did not happen.
+func (a *app) abandonUpdateRelaunch() {
+	if !a.relaunchAfterQuit {
+		return
+	}
+	a.relaunchAfterQuit = false
+	a.warn(locales.UpdateRunsAtNextLaunch())
 }
 
 func (a *app) onMain(fn func()) {
@@ -183,6 +206,17 @@ func (a *app) quit() {
 		return
 	}
 	mygo.App.Quit()
+}
+
+// relaunch starts this build again, after shutdown has released the system
+// proxy. MyGo's Relaunch runs OnBeforeQuit again; the shutdown's success lets
+// that second quit through instead of preventing it.
+func (a *app) relaunch() {
+	if a.relaunchApp != nil {
+		a.relaunchApp()
+		return
+	}
+	mygo.App.Relaunch()
 }
 
 func (a *app) reportQuitError(err error) {

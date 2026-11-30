@@ -6248,6 +6248,7 @@
   "inspectorFocusCtrlCmdShift": "Inspector focus · Ctrl/Cmd+Shift+Enter",
   "inspectorOptions": "Inspector options",
   "installAndTrust": "Install and trust",
+  "installAndRestart": "Install and restart",
   "installCaInBootedSimulator": "Install CA in booted simulator",
   "installCaInIosSimulator": "Install CA in iOS simulator…",
   "installCaInIosSimulator2": "Install CA in iOS simulator",
@@ -6255,6 +6256,12 @@
   "installedCaInTheAndroidSystemStore": "Installed CA in the Android system store",
   "installingASystemCaRebootBehavior": "Installing a system CA runs adb root. On Android 14+ that install lasts until the device reboots; on Android 13 and earlier the CA stays after a reboot when the emulator was started with -writable-system. Restart the app you are testing. Chrome 115 and later uses its own root store on Android, so it still needs the CA in the user store.",
   "installingASystemCaRunsAdbRoot": "Installing a system CA runs adb root and lasts until the device reboots; restart the app you are testing. Chrome 115 and later uses its own root store on Android, so it still needs the CA in the user store.",
+  "installingUpdate": "Installing vscroxy {version}",
+  "@installingUpdate": {
+    "version": {
+      "type": "String"
+    }
+  },
   "installCertificate": "Install certificate",
   "installTrust": "Install & Trust…",
   "installationCancelledYouCanTry": "Installation cancelled. You can try again when ready.",
@@ -8131,7 +8138,7 @@
   },
   "updates": "Updates",
   "checkForUpdates": "Check for updates on launch",
-  "checkForUpdatesHint": "Asks GitHub for the latest release number once per launch. vscroxy never downloads or installs an update.",
+  "checkForUpdatesHint": "Asks for the latest release once per launch. A build with signed updates can install a newer version in the app.",
   "updateAvailable": "vscroxy {version} is available",
   "@updateAvailable": {
     "version": {
@@ -8139,6 +8146,7 @@
     }
   },
   "updateAvailableHint": "Download it from github.com/BABA983/vscroxy/releases.",
+  "updateRunsAtNextLaunch": "Update installed · it runs the next time vscroxy starts",
   "strikethrough": "Strikethrough",
   "markColor": "Mark color",
   "httpVersion": "HTTP version",
@@ -8760,7 +8768,7 @@
   "noSearchChangesSelected": "No changes selected",
   "replaceThisMatch": "Replace this match",
   "checkForUpdatesNow": "Check for updates now",
-  "checkForUpdatesNowHint": "Always asks GitHub, even on a metered connection or with background checks off. vscroxy never downloads or installs an update.",
+  "checkForUpdatesNowHint": "Always checks, even on a metered connection or with background checks off.",
   "upToDate": "You're up to date",
   "updateCheckFailed": "Could not check for updates",
   "reportIssue": "Report issue…",
@@ -9098,6 +9106,12 @@
   "systemProxyChangedTakeBack": "System proxy changed · Take back",
   "takeBackSystemProxy": "Take back the system proxy",
   "trayShow": "Show vscroxy",
+  "trayUpdateAvailable": "Update available: {version}…",
+  "@trayUpdateAvailable": {
+    "version": {
+      "type": "String"
+    }
+  },
   "trayRecordTraffic": "Record traffic",
   "trayNotListening": "Not listening",
   "trayCopyAddress": "Copy address",

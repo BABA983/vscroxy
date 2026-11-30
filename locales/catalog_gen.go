@@ -21558,6 +21558,16 @@ func (msgs Messages) InstallAndTrust() string {
 	return Catalog.Format(msgs.locale, "installAndTrust", nil)
 }
 
+// InstallAndRestart says "Install and restart"
+// in the language the app shows.
+func InstallAndRestart() string { return In(i18n.Locale()).InstallAndRestart() }
+
+// InstallAndRestart says "Install and restart"
+// in the language of msgs.
+func (msgs Messages) InstallAndRestart() string {
+	return Catalog.Format(msgs.locale, "installAndRestart", nil)
+}
+
 // InstallCaInBootedSimulator says "Install CA in booted simulator"
 // in the language the app shows.
 func InstallCaInBootedSimulator() string { return In(i18n.Locale()).InstallCaInBootedSimulator() }
@@ -21632,6 +21642,16 @@ func InstallingASystemCaRunsAdbRoot() string {
 // in the language of msgs.
 func (msgs Messages) InstallingASystemCaRunsAdbRoot() string {
 	return Catalog.Format(msgs.locale, "installingASystemCaRunsAdbRoot", nil)
+}
+
+// InstallingUpdate says "Installing vscroxy {version}"
+// in the language the app shows.
+func InstallingUpdate(version string) string { return In(i18n.Locale()).InstallingUpdate(version) }
+
+// InstallingUpdate says "Installing vscroxy {version}"
+// in the language of msgs.
+func (msgs Messages) InstallingUpdate(version string) string {
+	return Catalog.Format(msgs.locale, "installingUpdate", map[string]any{"version": version})
 }
 
 // InstallCertificate says "Install certificate"
@@ -37912,11 +37932,11 @@ func (msgs Messages) CheckForUpdates() string {
 	return Catalog.Format(msgs.locale, "checkForUpdates", nil)
 }
 
-// CheckForUpdatesHint says "Asks GitHub for the latest release number once per launch. vscroxy never downloads or installs an update."
+// CheckForUpdatesHint says "Asks for the latest release once per launch. A build with signed updates can install a newer version in the app."
 // in the language the app shows.
 func CheckForUpdatesHint() string { return In(i18n.Locale()).CheckForUpdatesHint() }
 
-// CheckForUpdatesHint says "Asks GitHub for the latest release number once per launch. vscroxy never downloads or installs an update."
+// CheckForUpdatesHint says "Asks for the latest release once per launch. A build with signed updates can install a newer version in the app."
 // in the language of msgs.
 func (msgs Messages) CheckForUpdatesHint() string {
 	return Catalog.Format(msgs.locale, "checkForUpdatesHint", nil)
@@ -37940,6 +37960,16 @@ func UpdateAvailableHint() string { return In(i18n.Locale()).UpdateAvailableHint
 // in the language of msgs.
 func (msgs Messages) UpdateAvailableHint() string {
 	return Catalog.Format(msgs.locale, "updateAvailableHint", nil)
+}
+
+// UpdateRunsAtNextLaunch says "Update installed · it runs the next time vscroxy starts"
+// in the language the app shows.
+func UpdateRunsAtNextLaunch() string { return In(i18n.Locale()).UpdateRunsAtNextLaunch() }
+
+// UpdateRunsAtNextLaunch says "Update installed · it runs the next time vscroxy starts"
+// in the language of msgs.
+func (msgs Messages) UpdateRunsAtNextLaunch() string {
+	return Catalog.Format(msgs.locale, "updateRunsAtNextLaunch", nil)
 }
 
 // Strikethrough says "Strikethrough"
@@ -41138,11 +41168,11 @@ func (msgs Messages) CheckForUpdatesNow() string {
 	return Catalog.Format(msgs.locale, "checkForUpdatesNow", nil)
 }
 
-// CheckForUpdatesNowHint says "Always asks GitHub, even on a metered connection or with background checks off. vscroxy never downloads or installs a…"
+// CheckForUpdatesNowHint says "Always checks, even on a metered connection or with background checks off."
 // in the language the app shows.
 func CheckForUpdatesNowHint() string { return In(i18n.Locale()).CheckForUpdatesNowHint() }
 
-// CheckForUpdatesNowHint says "Always asks GitHub, even on a metered connection or with background checks off. vscroxy never downloads or installs a…"
+// CheckForUpdatesNowHint says "Always checks, even on a metered connection or with background checks off."
 // in the language of msgs.
 func (msgs Messages) CheckForUpdatesNowHint() string {
 	return Catalog.Format(msgs.locale, "checkForUpdatesNowHint", nil)
@@ -43116,6 +43146,18 @@ func TrayShow() string { return In(i18n.Locale()).TrayShow() }
 // in the language of msgs.
 func (msgs Messages) TrayShow() string {
 	return Catalog.Format(msgs.locale, "trayShow", nil)
+}
+
+// TrayUpdateAvailable says "Update available: {version}…"
+// in the language the app shows.
+func TrayUpdateAvailable(version string) string {
+	return In(i18n.Locale()).TrayUpdateAvailable(version)
+}
+
+// TrayUpdateAvailable says "Update available: {version}…"
+// in the language of msgs.
+func (msgs Messages) TrayUpdateAvailable(version string) string {
+	return Catalog.Format(msgs.locale, "trayUpdateAvailable", map[string]any{"version": version})
 }
 
 // TrayRecordTraffic says "Record traffic"

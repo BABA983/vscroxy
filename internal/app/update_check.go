@@ -1,7 +1,8 @@
 package app
 
-// The launch-time update check asks GitHub for the latest release number and
-// offers nothing but a notice: vscroxy never downloads or installs an update.
+// Update checks run at launch and from the app's own check command. A build
+// with signed updates asks MyGo's updater and can install a newer version;
+// other builds ask GitHub for the latest release number and offer its page.
 
 import (
 	"context"
@@ -38,14 +39,90 @@ func (systemConnectionMeter) metered() bool {
 
 type latestReleaseFunc func(context.Context) (update.Release, error)
 
+// appUpdate is a newer version the app can offer: one MyGo can install, or
+// GitHub's release page when this build cannot install updates itself.
+type appUpdate struct {
+	version string
+	// install downloads and installs the version. Nil means the offer opens
+	// pageURL instead.
+	install func(context.Context, func(downloaded, total int64)) error
+	pageURL string
+}
+
+// updateSource is the part of mygo.Updater the app uses. Tests stand in for
+// the signed updater without a release or a writable app.
+type updateSource interface {
+	Enabled() bool
+	Check(context.Context) (*appUpdate, error)
+}
+
+type mygoUpdateSource struct{}
+
+func (mygoUpdateSource) Enabled() bool { return mygo.Updater.Enabled() }
+
+func (mygoUpdateSource) Check(ctx context.Context) (*appUpdate, error) {
+	up, err := mygo.Updater.Check(ctx)
+	if err != nil || up == nil {
+		return nil, err
+	}
+	return &appUpdate{version: strings.TrimPrefix(up.Version, "v"), install: up.Install}, nil
+}
+
+// updateSource returns the updater this build uses: MyGo's, unless a test
+// supplied one.
+func (a *app) updateSource() updateSource {
+	if a.updater != nil {
+		return a.updater
+	}
+	return mygoUpdateSource{}
+}
+
 // checkForUpdate runs off the UI thread. An explicit check always looks for a
 // release and reports every outcome, even on a metered network or with
 // background checks turned off. A background check stays silent unless a
 // newer release turns up, and never spends a metered connection's data.
 func (a *app) checkForUpdate(manual bool) {
+	if a.updateSource().Enabled() {
+		a.checkForUpdaterUpdate(manual)
+		return
+	}
 	a.checkForUpdateWith(manual, systemConnectionMeter{}, func(ctx context.Context) (update.Release, error) {
 		return update.Latest(ctx, nil)
 	})
+}
+
+func (a *app) checkForUpdaterUpdate(manual bool) {
+	a.checkForUpdaterUpdateWith(manual, systemConnectionMeter{}, a.updateSource())
+}
+
+// checkForUpdaterUpdateWith is the injectable form of the signed updater's
+// check. MyGo's Check compares versions, but a source may offer anything, so
+// the app keeps the same newer-version guard as the GitHub path.
+func (a *app) checkForUpdaterUpdateWith(manual bool, connection connectionMeter, source updateSource) {
+	if !manual && connection.metered() {
+		applog.For("update").Info("background check skipped", "reason", "metered network")
+		return
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	found, err := source.Check(ctx)
+	if err != nil {
+		if manual {
+			a.fail(locales.UpdateCheckFailed(), err)
+		} else {
+			applog.For("update").Warn("background check failed", "err", err)
+		}
+		return
+	}
+	newer := found != nil && update.Newer(version.Number, found.version)
+	applog.For("update").Debug("check finished", "found", newer)
+	if newer {
+		// A manual check always reports its outcome. Only the background
+		// announcement can be suppressed with neverShowAgain.
+		a.offerAvailableUpdate(found, !manual)
+	} else if manual {
+		a.done(locales.UpToDate())
+	}
 }
 
 func (a *app) checkForUpdateWith(manual bool, connection connectionMeter, latest latestReleaseFunc) {
@@ -78,15 +155,19 @@ func (a *app) checkForUpdateWith(manual bool, connection connectionMeter, latest
 // manualUpdateCheck starts the explicit check from a menu, command or button,
 // so the release lookup never holds the UI thread.
 func (a *app) manualUpdateCheck() {
+	if a.updateSource().Enabled() {
+		a.manualUpdaterCheck()
+		return
+	}
 	a.manualUpdateCheckWith(func(ctx context.Context) (update.Release, error) {
 		return update.Latest(ctx, nil)
 	}, nil)
 }
 
-// manualUpdateCheckWith is the injectable form: latest stands in for GitHub,
-// and finished, when set, runs after the in-flight guard has cleared. Repeat
-// requests while a check is running do nothing.
-func (a *app) manualUpdateCheckWith(latest latestReleaseFunc, finished func()) {
+// manualCheck runs check off the UI thread, once at a time; finished, when
+// set, runs after the in-flight guard has cleared. Repeat requests while a
+// check is running do nothing.
+func (a *app) manualCheck(check func(), finished func()) {
 	if !a.manualCheckInFlight.CompareAndSwap(false, true) {
 		return
 	}
@@ -97,10 +178,30 @@ func (a *app) manualUpdateCheckWith(latest latestReleaseFunc, finished func()) {
 				finished()
 			}
 		}()
+		check()
+	})
+}
+
+// manualUpdateCheckWith is the injectable form of the GitHub check: latest
+// stands in for GitHub.
+func (a *app) manualUpdateCheckWith(latest latestReleaseFunc, finished func()) {
+	a.manualCheck(func() {
 		// A manual check ignores the meter; the argument keeps one release
 		// lookup path for both the background and explicit checks.
 		a.checkForUpdateWith(true, systemConnectionMeter{}, latest)
-	})
+	}, finished)
+}
+
+// manualUpdaterCheckWith is the injectable form of the signed updater's
+// explicit check.
+func (a *app) manualUpdaterCheckWith(source updateSource, finished func()) {
+	a.manualCheck(func() {
+		a.checkForUpdaterUpdateWith(true, systemConnectionMeter{}, source)
+	}, finished)
+}
+
+func (a *app) manualUpdaterCheck() {
+	a.manualUpdaterCheckWith(a.updateSource(), nil)
 }
 
 // releasePage is the release notes for number in this project's GitHub repo;
@@ -151,21 +252,93 @@ func (a *app) offerWhatsNewWith(post noticePoster) {
 	}
 }
 
-// offerUpdate shows the notice when release is newer than this build. Only a
-// background offer carries the suppressible id; a person who asked for a
-// check must see what it found.
+// offerUpdate turns GitHub's release into the same offer the tray shows.
 func (a *app) offerUpdate(release update.Release, background bool) {
-	if !update.Newer(version.Number, release.Tag) {
+	a.offerAvailableUpdate(&appUpdate{
+		version: strings.TrimPrefix(release.Tag, "v"),
+		pageURL: release.URL,
+	}, background)
+}
+
+// offerAvailableUpdate shows the notice when found is newer than this build
+// and gives the tray the same offer. Only a background offer carries the
+// suppressible id; a person who asked for a check must see what it found.
+func (a *app) offerAvailableUpdate(found *appUpdate, background bool) {
+	if found == nil || !update.Newer(version.Number, found.version) {
 		return
 	}
+	// The check runs on a worker; the tray belongs to the UI thread. onMain
+	// also reaches it while the window is hidden in the menu bar.
+	a.onMain(func() {
+		a.foundUpdate = found
+		a.syncTray(true)
+	})
 	n := notice{
 		level:  noticeInfo,
 		sticky: true,
-		text:   locales.UpdateAvailable(strings.TrimPrefix(release.Tag, "v")),
-		detail: locales.UpdateAvailableHint(),
+		text:   locales.UpdateAvailable(found.version),
+	}
+	if found.install != nil {
+		n.action = locales.InstallAndRestart()
+		n.run = func() { a.installUpdate(found) }
+	} else {
+		n.detail = locales.UpdateAvailableHint()
 	}
 	if background {
 		n.neverShowAgain = updateNoticeID
 	}
 	a.notify(n)
+}
+
+// chooseUpdate is the tray item's action: install when this build can, else
+// open the release page GitHub named.
+func (a *app) chooseUpdate() {
+	found := a.foundUpdate
+	if found == nil {
+		return
+	}
+	if found.install != nil {
+		a.installUpdate(found)
+		return
+	}
+	page := found.pageURL
+	if page == "" {
+		page = releasePage(found.version)
+	}
+	if err := mygo.Shell.OpenExternal(page); err != nil {
+		a.fail(locales.Failed(), err)
+	}
+}
+
+// installUpdate downloads and installs found on a worker, under the app's one
+// progress notice. A successful install clears the offer, then quits through
+// the normal lifecycle: the system proxy is released first and a release
+// failure still refuses to quit. Only after that does the app start again.
+func (a *app) installUpdate(found *appUpdate) {
+	if found == nil || found.install == nil || a.quitting() || a.updateInstalling {
+		return
+	}
+	a.updateInstalling = true
+	title := locales.InstallingUpdate(found.version)
+	a.withProgress(progressOptions{
+		title:       title,
+		location:    progressNotification,
+		cancellable: true,
+		settle:      func() { a.updateInstalling = false },
+		finish: func() (string, error) {
+			a.foundUpdate = nil
+			a.syncTray(true)
+			a.relaunchAfterQuit = true
+			a.beginQuit()
+			return "", nil
+		},
+	}, func(ctx context.Context, report func(progressReport)) (string, error) {
+		return "", found.install(ctx, func(downloaded, total int64) {
+			percent := -1
+			if total > 0 {
+				percent = int(downloaded * 100 / total)
+			}
+			report(progressReport{message: title, percentage: percent})
+		})
+	})
 }

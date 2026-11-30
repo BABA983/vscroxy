@@ -516,6 +516,7 @@ type app struct {
 	sessionStore *lifecycle.DisposableStore
 	quitOnMain   func(func())
 	quitApp      func()
+	relaunchApp  func()
 	quitError    func(error)
 	rulesPath    string
 	files        map[string]*store.File // see file
@@ -602,9 +603,20 @@ type app struct {
 	// linkPrompt is the pending confirmation for one untrusted destination.
 	linkPrompt linkPrompt
 	// updateCheck allows the silent launch-time background check. An
-	// explicit check still runs when this is off. It never downloads or
-	// installs anything.
+	// explicit check still runs when this is off.
 	updateCheck bool
+	// updater is MyGo's signed updater. Tests replace it to offer an install
+	// without a release or a writable app; nil uses mygo.Updater.
+	updater updateSource
+	// foundUpdate is the newer version the last check offered. The tray shows
+	// it, and the notice's action installs it.
+	foundUpdate *appUpdate
+	// updateInstalling keeps a second Install click from starting a second
+	// download over the first.
+	updateInstalling bool
+	// relaunchAfterQuit is set once an update is installed: the normal quit
+	// lifecycle releases the system proxy first, then the app starts again.
+	relaunchAfterQuit bool
 	// lastRunVersion is the last version this settings file saw at startup;
 	// empty on a first install. It decides whether to post a what's-new
 	// notice, and is saved with the rest of settings after the post.
