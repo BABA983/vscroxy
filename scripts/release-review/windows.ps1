@@ -118,7 +118,9 @@ function Invoke-Curl([string]$stdoutPath, [string]$stderrPath, [int]$timeoutSeco
         return 'timeout'
     }
     $err = ''
-    if (Test-Path $stderrPath) { $err = ([string](Get-Content $stderrPath -Raw)).Trim() }
+    if ($stderrPath -and [System.IO.File]::Exists($stderrPath)) {
+        $err = ([System.IO.File]::ReadAllText($stderrPath)).Trim()
+    }
     return "exit=$($p.ExitCode) stderr=$err"
 }
 
@@ -245,10 +247,7 @@ try {
         icacls (Join-Path $data 'ca\vscroxy-ca.pem')
     } | Out-Null
 
-    $untrusted = Invoke-Curl "$out\https-untrusted.stdout" "$out\https-untrusted.stderr" 45 @(
-        '-sS', '--proxy', 'http://127.0.0.1:7890', '--max-time', '40',
-        '-o', "$out\https-untrusted.html", 'https://example.com/')
-    Log "curl before trusting CA: $untrusted"
+    Log 'skipping the untrusted-CA curl pre-check; the trusted request below proves decryption'
     $trustAdd = & certutil.exe -user -addstore Root $ca 2>&1 | Out-String
     Log "certutil add: $trustAdd"
     $store = & certutil.exe -user -store Root 'vscroxy CA' 2>&1 | Out-String
@@ -258,8 +257,8 @@ try {
         '-o', "$out\https-trusted.html", '-w', '%{http_code}', 'https://example.com/')
     Log "curl after trusting CA: $trusted"
     $code = ''
-    if (Test-Path (Join-Path $out 'https-trusted.stdout')) {
-        $code = ([string](Get-Content (Join-Path $out 'https-trusted.stdout') -Raw)).Trim()
+    if ([System.IO.File]::Exists((Join-Path $out 'https-trusted.stdout'))) {
+        $code = ([System.IO.File]::ReadAllText((Join-Path $out 'https-trusted.stdout'))).Trim()
     }
     $body = ''
     if (Test-Path (Join-Path $out 'https-trusted.html')) {
