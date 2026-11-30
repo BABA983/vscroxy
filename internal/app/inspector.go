@@ -471,6 +471,14 @@ func paneTextWidth(c *ui.Context, text string, size float32, weight int) float32
 	return w
 }
 
+// paneCountWidth measures a tab's count as tabs draw it: Meta sets tabular
+// figures, and a plain measurement calls "1" 1.8 points narrower than it
+// prints, which is room a full row does not have.
+func paneCountWidth(c *ui.Context, count string) float32 {
+	w, _ := c.MeasureText(0, ui.Span{Text: count, Size: uikit.TextMeta, Weight: 400, Features: "tnum"})
+	return w
+}
+
 // paneTitleWidth is the room a pane's title takes: its status dot when it has
 // one, the gap after it and the name.
 func paneTitleWidth(c *ui.Context, title string, dot bool) float32 {
@@ -500,7 +508,7 @@ func paneTabsWidth(c *ui.Context, labels, counts []string, dots []bool, sub bool
 			w += t.Space(uikit.SpaceXS) + uikit.DotSize
 		}
 		if i < len(counts) && counts[i] != "" && counts[i] != "0" {
-			w += t.Space(uikit.SpaceXS) + paneTextWidth(c, counts[i], uikit.TextMeta, 400)
+			w += t.Space(uikit.SpaceXS) + paneCountWidth(c, counts[i])
 		}
 	}
 	return w
@@ -1261,12 +1269,20 @@ func (a *app) responsePaneHeader(c *ui.Context, t *ui.Theme, selected *int, sum 
 			saveOverflow = tools.saveResponse
 		}
 	}
+	// What the row keeps at its end: the pane's ⋯ and, in the editor, the
+	// history and Save Response beside it, with the actions row's 4-point
+	// gaps. MoreMenu is a HeightRowAction square, so the fit used to call
+	// the strip two points narrower than the row that holds it.
+	trailing := uikit.HeightRowAction + extraTrailing
+	if tools.draw != nil {
+		trailing += uikit.HeightControlSmall + t.Space(uikit.SpaceXS)
+	}
 	if width > 0 {
 		// The tabs keep their room first; a count is a number, and numbers
 		// yield before a view does. A narrow pane keeps Checks' count longest
 		// because it reports a state, not only a size.
 		labels := paneLabels(views)
-		limit := width - 2*t.Space(uikit.SpaceL) - statusSlot - extraTrailing - uikit.HeightControlSmall - 2*t.Space(uikit.SpaceM)
+		limit := width - 2*t.Space(uikit.SpaceL) - statusSlot - trailing - 2*t.Space(uikit.SpaceM)
 		for len(views) > 1 && paneTabsWidth(c, labels, nil, nil, true) > limit {
 			at := -1
 			for i := len(views) - 1; i >= 0; i-- {
@@ -1288,7 +1304,7 @@ func (a *app) responsePaneHeader(c *ui.Context, t *ui.Theme, selected *int, sum 
 	shown := max(0, slices.IndexFunc(views, func(v paneView) bool { return v.view == before }))
 	labels := paneLabels(views)
 	counts := paneCounts(views)
-	limit := width - 2*t.Space(uikit.SpaceL) - statusSlot - extraTrailing - uikit.HeightControlSmall - 2*t.Space(uikit.SpaceM)
+	limit := width - 2*t.Space(uikit.SpaceL) - statusSlot - trailing - 2*t.Space(uikit.SpaceM)
 	if width > 0 && paneTabsWidth(c, labels, counts, nil, true) > limit {
 		for i, view := range views {
 			if view.view != resViewTests {

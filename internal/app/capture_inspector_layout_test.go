@@ -1,6 +1,8 @@
 package app
 
 import (
+	"slices"
+	"strings"
 	"testing"
 
 	"github.com/baba983/vscroxy/internal/uikit"
@@ -147,5 +149,41 @@ func TestCapturedHeaderRowsStayOneLineWithTheWholeValueOnHover(t *testing.T) {
 	if next.Y < value.Y+value.H {
 		t.Fatalf("the next header row starts at %.1f, above the value ending at %.1f: value %+v, next %+v",
 			next.Y, value.Y+value.H, value, next)
+	}
+}
+
+// The response row's tabs end inside the strip that holds them. A row fitted
+// two points too wide looks whole but is not: the strip's trailing fade, which
+// says it hides tabs, tints the last tab's letters, so "Timing" reads as cut
+// off while the pane has room for it.
+func TestResponseTabsFitTheirStrip(t *testing.T) {
+	for _, width := range []int{1280, 960} {
+		g := NewGallery("capture-traffic")
+		tt := ui.NewTester(g.View, width, 800)
+		tt.SetLocale("en-US")
+		tt.Frame()
+
+		strip, ok := tt.Find(locales.ResponsePaneName())
+		if !ok || strip.W <= 0 {
+			t.Fatalf("%d wide: the response tab row is not drawn: %+v", width, strip)
+		}
+		prefix := locales.ResponsePaneName() + ": "
+		var names []string
+		for _, info := range tt.AccessAll() {
+			name, ok := strings.CutPrefix(info.Name, prefix)
+			if !ok || info.Bounds.H <= 0 {
+				continue
+			}
+			b := info.Bounds
+			names = append(names, name)
+			if b.X < strip.X-0.5 || b.X+b.W > strip.X+strip.W+0.5 {
+				t.Errorf("%d wide: the %s tab runs %.1f..%.1f, outside its strip %.1f..%.1f",
+					width, name, b.X, b.X+b.W, strip.X, strip.X+strip.W)
+			}
+		}
+		want := []string{locales.Body(), locales.Headers(), locales.Cookies2(), locales.TimingTab()}
+		if !slices.Equal(names, want) {
+			t.Fatalf("%d wide: the response row shows %q, want %q", width, names, want)
+		}
 	}
 }
