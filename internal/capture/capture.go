@@ -108,6 +108,16 @@ var hopHeaders = []string{
 	"Upgrade",
 }
 
+// BodySource is a request body that streams from disk. A Flow carries one
+// for an authored upload; only the transport reads its bytes. Open can be
+// called again for a redirect or retry, Len is the exact Content-Length, and
+// Summary describes the body for history without its contents.
+type BodySource interface {
+	Open() (io.ReadCloser, error)
+	Len() int64
+	Summary() string
+}
+
 // Flow is one captured exchange: what the UI shows and what a replay
 // rebuilds. It is the boundary type of the capture core.
 type Flow struct {
@@ -154,6 +164,14 @@ type Flow struct {
 	// means the body beside it is complete.
 	RequestBodyError  string
 	ResponseBodyError string
+
+	// RequestBodySource streams a body that is too large or file-backed to
+	// keep in RequestBody. RequestBody then holds Summary text and
+	// RequestBodySize its exact length. It is runtime state, never saved.
+	RequestBodySource BodySource `json:"-"`
+	// RequestBodySummary says RequestBody is a description of the body (field
+	// names, file names and sizes), not its first bytes. Runtime state.
+	RequestBodySummary bool `json:"-"`
 
 	// At is when the exchange finished; ResponseHeader the structured
 	// response headers, for an export.
@@ -1761,12 +1779,33 @@ func NewReplayRequest(ctx context.Context, f Flow) (*http.Request, string, error
 		}
 	}
 	var body io.Reader
-	if raw != "" {
+	if f.RequestBodySource != nil {
+		stream, err := f.RequestBodySource.Open()
+		if err != nil {
+			return nil, "", err
+		}
+		body = stream
+	} else if raw != "" {
 		body = strings.NewReader(raw)
 	}
 	req, err := http.NewRequestWithContext(ctx, f.Method, flowURL(f), body)
 	if err != nil {
+		if closer, ok := body.(io.Closer); ok {
+			_ = closer.Close()
+		}
 		return nil, "", err
+	}
+	if f.RequestBodySource != nil {
+		length := f.RequestBodySource.Len()
+		req.ContentLength = length
+		req.GetBody = f.RequestBodySource.Open
+		if length == 0 {
+			if closer, ok := body.(io.Closer); ok {
+				_ = closer.Close()
+			}
+			req.Body = http.NoBody
+			req.GetBody = func() (io.ReadCloser, error) { return http.NoBody, nil }
+		}
 	}
 	for key, values := range f.RequestHeader {
 		for _, value := range values {
@@ -2216,11 +2255,16 @@ func (s *Server) ReplayWithPolicy(ctx context.Context, f Flow, jar http.CookieJa
 			return Flow{}, sendEnd(ctx, err)
 		}
 	}
+	requestBody, requestSize, summary := strings.Clone(raw[:min(len(raw), 8<<20)]), len(raw), false
+	if f.RequestBodySource != nil {
+		requestBody, requestSize, summary = f.RequestBodySource.Summary(), int(f.RequestBodySource.Len()), true
+	}
 	return Flow{
 		Method: req.Method, URL: rawURL, Status: resp.StatusCode,
-		RequestHeader: req.Header.Clone(), RequestBody: strings.Clone(raw[:min(len(raw), 8<<20)]),
-		RequestBodySize: len(raw), RequestBodyWireSize: len(raw),
-		ResponseHeader: resp.Header.Clone(), ResponseBody: string(preview),
+		RequestHeader: req.Header.Clone(), RequestBody: requestBody,
+		RequestBodySize: requestSize, RequestBodyWireSize: requestSize,
+		RequestBodySummary: summary,
+		ResponseHeader:     resp.Header.Clone(), ResponseBody: string(preview),
 		ResponseBodySize: decodedSize, ResponseBodyBinary: binary, Bytes: wireSize,
 		ResponseTrailer: resp.Trailer.Clone(), ResponseProto: resp.Proto,
 		Millis: int(time.Since(started).Milliseconds()), At: time.Now(),

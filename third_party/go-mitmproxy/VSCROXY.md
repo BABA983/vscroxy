@@ -700,6 +700,17 @@ registration is guarded by a mutex and a closed flag (with a per-connection set
 for `ConnState`), so an Add cannot race a Wait whose counter has reached zero.
 Without the joins, shutdown could return with those goroutines still running.
 
+## Large streamed bodies keep their Content-Length
+
+`helper.ReaderToBuffer` returns a `MultiReader` for a body at or above
+`StreamLargeBodies`, so `http.NewRequestWithContext` cannot infer a length and
+would send that body chunked. The attacker now copies the downstream request's
+`ContentLength` onto the upstream request when `f.Stream` is set. A large
+upload therefore reaches its server with the declared length instead of
+`Transfer-Encoding: chunked`; a client that actually sent a chunked body keeps
+`-1`. `internal/request`'s `TestUploadBodyStreamsWithContentLength` checks both
+the length and the absence of chunking through the real proxy.
+
 ## Maintaining this patch
 
 ### Deliver a closing response before canceling downstream

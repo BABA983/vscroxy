@@ -5010,7 +5010,7 @@
   "binaryAttachmentsJsonArrayOf": "Binary attachments: JSON array of padded base64 strings, e.g. [\"AP9J\", \"\"]. In arguments use '{'\"_placeholder\":true,\"num\":0'}'; num is the zero-based attachment index. Empty string means empty binary.",
   "binaryBytesCannotBeCopied": "Binary bytes cannot be copied to a text clipboard; use HAR or session export",
   "binaryEncodedOrNonUtf": "Binary, encoded or non-UTF-8 field · payload not previewed",
-  "binaryFileUpTo16": "BINARY FILE · up to 16 MiB, sent unchanged",
+  "binaryFileUpTo16": "BINARY FILE · up to 1 GiB, streamed from disk",
   "binaryUndecodableOrLargeBody": "Binary, undecodable or large body: preserved unchanged; headers can still be edited.",
   "blankIsAutomaticAnOs": "Blank is automatic (an OS-assigned loopback port shown above). A fixed port (1024–65535) never falls back.",
   "blankIsAutomaticPrefers7890": "Blank is automatic (prefers 7890). A fixed port (1024–65535) never falls back. Applies after a restart.",
@@ -5031,6 +5031,49 @@
   "bodyLocation": "Body",
   "bodySizes": "Body sizes",
   "bodyText": "Body text",
+  "@bodyFileNotFound": {
+    "placeholders": {
+      "path": {
+        "type": "String"
+      }
+    }
+  },
+  "@bodyFileNotRegular": {
+    "placeholders": {
+      "path": {
+        "type": "String"
+      }
+    }
+  },
+  "@bodyFileTooLarge": {
+    "placeholders": {
+      "path": {
+        "type": "String"
+      },
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "@bodyFileUnreadable": {
+    "placeholders": {
+      "path": {
+        "type": "String"
+      }
+    }
+  },
+  "@bodyTooLarge": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "bodyFileNotFound": "The upload file {path} was not found.",
+  "bodyFileNotRegular": "The upload file {path} is not a regular file.",
+  "bodyFileTooLarge": "The upload file {path} is {size}; each request body is limited to 1 GiB.",
+  "bodyFileUnreadable": "The upload file {path} could not be opened.",
+  "bodyTooLarge": "The upload is {size}; each request body is limited to 1 GiB.",
   "breakpointAborted": "Aborted {method} {url}",
   "breakpointContinued": "Continued {method} {url}",
   "breakpointContinuedOriginal": "Continued original {method} {url}",
@@ -6029,7 +6072,7 @@
   "forAServerThatServes": "For a server that serves several sites by name. Otherwise it gets the target’s host.",
   "forgetSavedProxy": "Forget saved proxy",
   "forgotAndroidProxy": "Forgot saved Android proxy for {serial}",
-  "formDataFileValuesAre": "FORM DATA · file values are local paths, 16 MiB in total",
+  "formDataFileValuesAre": "FORM DATA · file values are local paths, up to 1 GiB in total",
   "formData": "Form Data",
   "formFields": "Form fields",
   "format": "Format",

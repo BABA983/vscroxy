@@ -126,11 +126,15 @@ func ntlmSend(ctx context.Context, srv *capture.Server, flow capture.Flow, req *
 	if transport.lastRequest != nil {
 		requestHeader = transport.lastRequest.Header.Clone()
 	}
+	requestBody, requestSize := strings.Clone(req.Body[:min(len(req.Body), 8<<20)]), len(req.Body)
+	if req.Stream != nil {
+		requestBody, requestSize = req.Stream.Summary(), int(req.Stream.Len())
+	}
 	return capture.Flow{
 		Method: req.Method, URL: req.URL, Status: res.StatusCode,
-		RequestHeader: requestHeader, RequestBody: strings.Clone(req.Body[:min(len(req.Body), 8<<20)]),
-		RequestBodySize: len(req.Body),
-		ResponseHeader:  res.Header.Clone(), ResponseBody: string(preview),
+		RequestHeader: requestHeader, RequestBody: requestBody,
+		RequestBodySize: requestSize, RequestBodySummary: req.Stream != nil,
+		ResponseHeader: res.Header.Clone(), ResponseBody: string(preview),
 		ResponseBodySize: len(preview) + int(rest), Bytes: len(preview) + int(rest),
 		ResponseTrailer: res.Trailer.Clone(), ResponseProto: res.Proto,
 		Millis: int(time.Since(started).Milliseconds()), At: time.Now(),

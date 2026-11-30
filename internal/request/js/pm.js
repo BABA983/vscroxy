@@ -252,6 +252,21 @@
 		var headers = headerList(r.headers, r.readOnly ? readOnlyRequest : r.add,
 			r.readOnly ? readOnlyRequest : r.upsert, r.readOnly ? readOnlyRequest : r.remove);
 		function body() {
+			var mode = r.mode ? r.mode() : "";
+			if (mode === "Multipart" && r.form) {
+				var formdata = r.form();
+				return {
+					mode: "formdata",
+					formdata: formdata,
+					get raw() { return r.get("body"); },
+					set raw(v) { set("body", text(v)); },
+					toString: function () {
+						return formdata.map(function (f) { return f.key + "=" + (f.type === "file" ? f.src : f.value); }).join("&");
+					},
+					update: function (v) { set("body", typeof v === "object" && v !== null && "raw" in v ? text(v.raw) : text(v)); },
+					isEmpty: function () { return formdata.length === 0; },
+				};
+			}
 			return {
 				mode: "raw",
 				get raw() { return r.get("body"); },
@@ -277,7 +292,7 @@
 			upsertHeader: headers.upsert || function () {},
 			addQueryParams: url.addQueryParams,
 			removeQueryParams: url.removeQueryParams,
-			toJSON: function () { return { method: r.get("method"), url: r.get("url"), header: headers.all(), body: { mode: "raw", raw: r.get("body") } }; },
+			toJSON: function () { return { method: r.get("method"), url: r.get("url"), header: headers.all(), body: body() }; },
 		};
 		if (r.auth) request.auth = makeAuth(r.auth);
 		return request;

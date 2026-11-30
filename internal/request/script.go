@@ -165,13 +165,22 @@ type TestResult struct {
 // Prepared is a request ready to send, and what pm.request edits: what a
 // pre-request script changes is what the proxy sends.
 type Prepared struct {
-	Method string
-	URL    string
-	Body   string
+	Method   string
+	URL      string
+	Body     string
+	BodyMode string
 	// BodyFile is the source of a Binary body. Code generators that can
 	// reference a file read it instead of inlining the bytes.
 	BodyFile string
-	Header   http.Header
+	// Form is the enabled multipart form after variable expansion, in the
+	// authored order. Code generators and pm.request.body read it instead of
+	// decoding the encoded body, and never read the files it names.
+	Form []Field
+	// Stream is set when the body is a Binary file or a multipart form with
+	// a file field. Its file contents are read only by the network send;
+	// Body stays empty for these bodies.
+	Stream *BodyStream
+	Header http.Header
 	// bodyContentType is the exact Content-Type the encoded body needs,
 	// including a multipart boundary. GeneratedHeaders reports the type
 	// Prepare adds; this field keeps the value only the encoder knows.
@@ -187,6 +196,15 @@ type Prepared struct {
 
 // Get is the request header named.
 func (r *Prepared) Get(name string) string { return r.Header.Get(name) }
+
+// BodySource is Stream as the capture package's body source, or nil. A nil
+// *BodyStream must not become a non-nil interface.
+func (r *Prepared) BodySource() capture.BodySource {
+	if r.Stream == nil {
+		return nil
+	}
+	return r.Stream
+}
 
 // Set sets a request header.
 func (r *Prepared) Set(name, value string) {
@@ -1110,9 +1128,25 @@ func (run *scriptRun) host(ctx context.Context, vm *goja.Runtime, clock *budget,
 	})
 	if req, ok := objects["req"].(*Prepared); ok {
 		fields := map[string]*string{"method": &req.Method, "url": &req.URL, "body": &req.Body}
+		form := func() []map[string]any {
+			out := make([]map[string]any, 0, len(req.Form))
+			for _, field := range req.Form {
+				entry := map[string]any{"key": field.Name, "type": "text", "disabled": field.Disabled}
+				if field.File {
+					entry["type"], entry["src"] = "file", field.Value
+				} else {
+					entry["value"] = field.Value
+				}
+				out = append(out, entry)
+			}
+			return out
+		}
+		mode := func() string { return req.BodyMode }
 		set("request", map[string]any{
 			"readOnly": run.phase == "mock" || run.phase == "message",
 			"get":      func(field string) string { return *fields[field] },
+			"mode":     mode,
+			"form":     form,
 			"set": func(field, value string) {
 				*fields[field] = value
 				if field == "body" && req.editedHeaders != nil {

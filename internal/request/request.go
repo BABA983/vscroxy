@@ -14,12 +14,10 @@ import (
 	"encoding/base64"
 	"encoding/json/jsontext"
 	"encoding/json/v2"
+	"errors"
 	"fmt"
-	"io"
 	"mime/multipart"
 	"net/url"
-	"os"
-	"path/filepath"
 	"strings"
 
 	"github.com/baba983/vscroxy/internal/graphql"
@@ -239,9 +237,11 @@ func (r Request) Prepare(vars map[string]string) (*Prepared, error) {
 		return nil, fmt.Errorf("%s documents require their protocol client, not an HTTP send or code export", r.Protocol)
 	}
 	req := &Prepared{
-		Method: strings.ToUpper(strings.TrimSpace(cmp.Or(ExpandVars(r.Method, vars), "GET"))),
-		URL:    strings.TrimSpace(ExpandVars(FillPath(r.URL, r.PathVariables), vars)), Body: ExpandVars(r.Body, vars),
-		Header: ParseHeaderBlock(ExpandVars(r.Headers, vars)),
+		Method:   strings.ToUpper(strings.TrimSpace(cmp.Or(ExpandVars(r.Method, vars), "GET"))),
+		URL:      strings.TrimSpace(ExpandVars(FillPath(r.URL, r.PathVariables), vars)),
+		Body:     ExpandVars(r.Body, vars),
+		BodyMode: r.BodyMode,
+		Header:   ParseHeaderBlock(ExpandVars(r.Headers, vars)),
 	}
 	if req.URL == "" {
 		return nil, fmt.Errorf("the URL is empty")
@@ -335,93 +335,91 @@ func (r Request) Prepare(vars map[string]string) (*Prepared, error) {
 		if err != nil {
 			return nil, err
 		}
-		info, err := os.Stat(path)
+		size, err := bodyFileSize(path)
 		if err != nil {
-			return nil, fmt.Errorf("binary body file: %w", err)
+			return nil, err
 		}
-		if !info.Mode().IsRegular() || info.Size() > 16<<20 {
-			return nil, fmt.Errorf("binary body files must be regular files up to 16 MiB")
-		}
-		file, err := os.Open(path)
-		if err != nil {
-			return nil, fmt.Errorf("open binary body file: %w", err)
-		}
-		defer file.Close()
-		info, err = file.Stat()
-		if err != nil || !info.Mode().IsRegular() {
-			return nil, fmt.Errorf("binary body files must be regular files up to 16 MiB")
-		}
-		data, err := io.ReadAll(io.LimitReader(file, (16<<20)+1))
-		if err != nil {
-			return nil, fmt.Errorf("read binary body file: %w", err)
-		}
-		if len(data) > 16<<20 {
-			return nil, fmt.Errorf("binary body exceeds 16 MiB")
-		}
-		req.Body, req.BodyFile = string(data), path
+		req.Body, req.BodyFile, req.Stream = "", path, newBinaryStream(path, size)
 		req.Remove("Content-Length")
-	case "URL encoded", "Multipart":
-		var body bytes.Buffer
-		writer := multipart.NewWriter(&body)
+	case "URL encoded":
 		values := url.Values{}
 		for _, field := range r.Form {
 			if field.Disabled || field.Name == "" && field.Value == "" {
 				continue
 			}
 			name, value := ExpandVars(field.Name, vars), ExpandVars(field.Value, vars)
-			if r.BodyMode == "URL encoded" {
-				if field.File {
-					return nil, fmt.Errorf("URL encoded bodies cannot contain files")
-				}
-				values.Add(name, value)
-			} else if field.File {
-				path, err := localRequestPath(value, "form file")
-				if err != nil {
-					return nil, err
-				}
-				info, err := os.Stat(path)
-				if err != nil || !info.Mode().IsRegular() || info.Size() > 16<<20 {
-					return nil, fmt.Errorf("form files must be regular files up to 16 MiB")
-				}
-				file, err := os.Open(path)
-				if err != nil {
-					return nil, fmt.Errorf("open form file: %w", err)
-				}
-				part, err := writer.CreateFormFile(name, filepath.Base(value))
-				if err == nil {
-					_, err = io.Copy(part, io.LimitReader(file, (16<<20)+1))
-				}
-				file.Close()
-				if err != nil {
-					return nil, err
-				}
-			} else if err := writer.WriteField(name, value); err != nil {
-				return nil, err
+			if field.File {
+				return nil, fmt.Errorf("URL encoded bodies cannot contain files")
 			}
-			if body.Len() > 16<<20 {
-				return nil, fmt.Errorf("form body exceeds 16 MiB")
-			}
+			values.Add(name, value)
 		}
-		if r.BodyMode == "URL encoded" {
-			req.Body = values.Encode()
-		} else {
-			if err := writer.Close(); err != nil {
-				return nil, err
-			}
-			req.Body = body.String()
-			req.bodyContentType = writer.FormDataContentType()
-		}
+		req.Body = values.Encode()
 		if len(req.Body) > 16<<20 {
 			return nil, fmt.Errorf("form body exceeds 16 MiB")
 		}
 		req.Remove("Content-Length")
+	case "Multipart":
+		fields, parts, err := multipartFields(r.Form, vars)
+		if err != nil {
+			return nil, err
+		}
+		req.Form = fields
+		if len(parts) > 0 && hasFilePart(parts) {
+			stream := newMultipartStream(parts)
+			if stream.Len() > MaxBodyBytes {
+				return nil, &BodyFileError{Kind: BodyTooLarge, Path: parts[len(parts)-1].file, Size: stream.Len()}
+			}
+			req.Stream = stream
+			req.Body = ""
+			req.bodyContentType = "multipart/form-data; boundary=" + stream.boundary
+			req.Remove("Content-Length")
+			break
+		}
+		var body bytes.Buffer
+		writer := multipart.NewWriter(&body)
+		for _, part := range parts {
+			if err := writer.WriteField(part.name, string(part.text)); err != nil {
+				return nil, err
+			}
+		}
+		if err := writer.Close(); err != nil {
+			return nil, err
+		}
+		req.Body = body.String()
+		if len(req.Body) > 16<<20 {
+			return nil, fmt.Errorf("form body exceeds 16 MiB")
+		}
+		req.bodyContentType = writer.FormDataContentType()
+		req.Remove("Content-Length")
 	default:
 		return nil, fmt.Errorf("unsupported body type %q", r.BodyMode)
+	}
+	if req.Stream != nil {
+		switch r.Auth.Type {
+		case AuthAWS:
+			return nil, errors.New("AWS Signature needs the whole request body to hash it; a streamed file body is not supported")
+		case AuthEdgeGrid:
+			if req.Method == "POST" {
+				return nil, errors.New("EdgeGrid signing needs the POST body to hash it; a streamed file body is not supported")
+			}
+		case AuthHawk:
+			if r.Auth.Hawk.IncludePayloadHash {
+				return nil, errors.New("Hawk's payload hash needs the whole request body; a streamed file body is not supported")
+			}
+		case AuthOAuth1:
+			if r.Auth.OAuth1.AddTo == "Body" || r.Auth.OAuth1.IncludeBodyHash {
+				return nil, errors.New("OAuth 1.0 signs the form body; a streamed file body is not supported")
+			}
+		}
 	}
 	// The body type adds Content-Type when the request has none; the encoder
 	// knows the exact value, a multipart boundary included. Auth signing runs
 	// after this so it sees the header the request will carry.
-	for _, header := range GeneratedHeaders(req.Method, req.URL, req.Header, r.BodyMode, len(req.Body)) {
+	bodySize := len(req.Body)
+	if req.Stream != nil {
+		bodySize = int(req.Stream.Len())
+	}
+	for _, header := range GeneratedHeaders(req.Method, req.URL, req.Header, r.BodyMode, bodySize) {
 		if header.Name == "Content-Type" {
 			req.Header.Set(header.Name, cmp.Or(req.bodyContentType, header.Value))
 		}

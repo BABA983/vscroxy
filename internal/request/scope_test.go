@@ -256,8 +256,9 @@ func TestBinaryBodyThroughTheProxy(t *testing.T) {
 			if out.Err != nil || out.Response == nil || out.Failed() {
 				t.Fatalf("binary send: %s: %v", out.Stage, out.Err)
 			}
-			if !bytes.Equal([]byte(out.Response.ResponseBody), payload) || out.Request.Body != string(payload) {
-				t.Fatal("binary bytes changed or a previous send's contents were reused")
+			if !bytes.Equal([]byte(out.Response.ResponseBody), payload) || out.Request.Body != "" ||
+				out.Request.Stream == nil || out.Request.Stream.Len() != int64(len(payload)) {
+				t.Fatal("binary bytes changed, were held in memory, or a previous send's contents were reused")
 			}
 			wantType := contentType
 			if wantType == "" {
@@ -354,18 +355,16 @@ func TestGraphQLBodyPreparationAndExecution(t *testing.T) {
 func TestBinaryBodyFileLimits(t *testing.T) {
 	dir := t.TempDir()
 	path := filepath.Join(dir, "limit.bin")
-	for _, size := range []int{(16 << 20) - 1, 16 << 20, (16 << 20) + 1} {
+	// The 16 MiB in-memory cap is gone: a binary file is streamed, up to
+	// MaxBodyBytes.
+	for _, size := range []int{1024, (16 << 20) - 1, 16 << 20, (16 << 20) + 1} {
 		if err := os.WriteFile(path, bytes.Repeat([]byte{0xa7}, size), 0600); err != nil {
 			t.Fatal(err)
 		}
 		r := Request{URL: "http://example.test", BodyMode: "Binary", BodyFile: path}
 		prepared, err := r.Prepare(nil)
-		if size <= 16<<20 {
-			if err != nil || len(prepared.Body) != size || prepared.Body[0] != 0xa7 || prepared.Body[size-1] != 0xa7 {
-				t.Fatalf("%d-byte file not preserved: %v", size, err)
-			}
-		} else if err == nil {
-			t.Fatal("accepted a binary body larger than 16 MiB")
+		if err != nil || prepared.Body != "" || prepared.Stream == nil || prepared.Stream.Len() != int64(size) {
+			t.Fatalf("%d-byte file not streamed: %v (%+v)", size, err, prepared)
 		}
 	}
 	for _, invalid := range []string{"", dir, filepath.Join(dir, "missing")} {

@@ -114,13 +114,24 @@ func snapshotExperiment(id int, draft savedRequest, environment string, got requ
 	f := got.Response
 	if f == nil && got.Request != nil {
 		// A transport or script failure can still have a prepared request.
-		f = &capture.Flow{Method: got.Request.Method, URL: got.Request.URL,
+		flow := capture.Flow{Method: got.Request.Method, URL: got.Request.URL,
 			RequestHeader: got.Request.Header, RequestBody: got.Request.Body,
 			RequestBodySize: len(got.Request.Body)}
+		if got.Request.Stream != nil {
+			flow.RequestBody, flow.RequestBodySize, flow.RequestBodySummary = got.Request.Stream.Summary(), int(got.Request.Stream.Len()), true
+		}
+		f = &flow
 	}
 	if f != nil {
 		r.Exchange = experimentMetadata(f)
-		r.RequestBody, r.Exchange.RequestBodySize, r.Exchange.RequestBodyError = experimentPayload(f.RequestBody, f.RequestBodyFile, f.RequestBodySize, f.RequestBodyError)
+		if f.RequestBodySummary {
+			// A streamed upload keeps a description, never its bytes; the
+			// size is already exact, so it is not a truncated body.
+			r.RequestBody, r.Exchange.RequestBodySize, r.Exchange.RequestBodyError = []byte(f.RequestBody), f.RequestBodySize, ""
+			r.Exchange.RequestBodySummary = true
+		} else {
+			r.RequestBody, r.Exchange.RequestBodySize, r.Exchange.RequestBodyError = experimentPayload(f.RequestBody, f.RequestBodyFile, f.RequestBodySize, f.RequestBodyError)
+		}
 		r.ResponseBody, r.Exchange.ResponseBodySize, r.Exchange.ResponseBodyError = experimentPayload(f.ResponseBody, f.ResponseBodyFile, f.ResponseBodySize, f.ResponseBodyError)
 	}
 	return r

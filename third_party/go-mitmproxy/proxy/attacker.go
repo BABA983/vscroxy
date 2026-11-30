@@ -1110,6 +1110,16 @@ func (a *attacker) attack(res http.ResponseWriter, req *http.Request) {
 		res.WriteHeader(502)
 		return
 	}
+	if f.Stream {
+		// ReaderToBuffer gave back a MultiReader for a large body, so
+		// NewRequest cannot infer its length. Carry the client's declared
+		// length through; a chunked client body stays -1. Without this the
+		// upstream sees chunked transfer encoding and an upload server may
+		// reject a body whose size was known all along.
+		if raw := f.Request.Raw(); raw != nil {
+			proxyReq.ContentLength = raw.ContentLength
+		}
+	}
 
 	for key, value := range f.Request.Header {
 		if strings.EqualFold(key, "Host") {

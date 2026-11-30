@@ -68,14 +68,17 @@ func socketSend(ctx context.Context, f capture.Flow, policy capture.TransferPoli
 	if rawURL == "" {
 		rawURL = f.Scheme + "://" + f.Host + f.Path
 	}
-	requestBody := raw
+	requestBody, requestSize := raw, len(raw)
 	if len(requestBody) > 8<<20 {
 		requestBody = requestBody[:8<<20]
+	}
+	if f.RequestBodySource != nil {
+		requestBody, requestSize = f.RequestBodySource.Summary(), int(f.RequestBodySource.Len())
 	}
 	return capture.Flow{
 		Method: req.Method, URL: rawURL, Status: resp.StatusCode,
 		RequestHeader: req.Header.Clone(), RequestBody: strings.Clone(requestBody),
-		RequestBodySize: len(raw), RequestBodyWireSize: len(raw),
+		RequestBodySize: requestSize, RequestBodyWireSize: requestSize, RequestBodySummary: f.RequestBodySource != nil,
 		ResponseHeader: resp.Header.Clone(), ResponseBody: string(preview),
 		ResponseBodySize: len(preview) + int(rest), Bytes: len(preview) + int(rest),
 		ResponseTrailer: resp.Trailer.Clone(), ResponseProto: resp.Proto,

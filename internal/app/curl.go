@@ -52,9 +52,12 @@ func curlCommandForSettings(f flow, settings request.Settings, cmd bool) (string
 }
 
 func curlCommandWith(f flow, settings *request.Settings, cmd bool) (string, error) {
-	body, err := copyRequestBody(f)
-	if err != nil {
-		return "", err
+	body := ""
+	var err error
+	if f.bodyFile == "" {
+		if body, err = copyRequestBody(f); err != nil {
+			return "", err
+		}
 	}
 	headers := http.Header{}
 	for key, values := range f.reqHeader {
@@ -83,9 +86,9 @@ func curlCommandWith(f flow, settings *request.Settings, cmd bool) (string, erro
 	}
 	// Encode control bytes as well: terminals can translate literal CRs and
 	// interpret escape sequences when a command is pasted, even inside quotes.
-	stdinBody := len(body)+3*strings.Count(body, "'")+2 > 32<<10 || !utf8.ValidString(body) || strings.IndexFunc(body, func(r rune) bool {
+	stdinBody := f.bodyFile == "" && (len(body)+3*strings.Count(body, "'")+2 > 32<<10 || !utf8.ValidString(body) || strings.IndexFunc(body, func(r rune) bool {
 		return unicode.IsControl(r) && r != '\n' && r != '\t'
-	}) >= 0
+	}) >= 0)
 	quote := shellQuote
 	if cmd {
 		if stdinBody {
@@ -123,7 +126,7 @@ func curlCommandWith(f flow, settings *request.Settings, cmd bool) (string, erro
 		}
 	}
 	method := cmp.Or(strings.TrimSpace(f.method), "GET")
-	hasBody := body != "" || method != "HEAD" && headers.Get("Content-Length") != ""
+	hasBody := body != "" || f.bodyFile != "" || method != "HEAD" && headers.Get("Content-Length") != ""
 	if !httpguts.ValidHeaderFieldName(method) {
 		return "", errors.New("invalid HTTP method")
 	}
@@ -159,9 +162,12 @@ func curlCommandWith(f flow, settings *request.Settings, cmd bool) (string, erro
 		}
 	}
 	if hasBody {
-		if stdinBody {
+		switch {
+		case f.bodyFile != "":
+			b.WriteString(" --data-binary " + quote("@"+f.bodyFile))
+		case stdinBody:
 			b.WriteString(" --data-binary @-")
-		} else {
+		default:
 			b.WriteString(" --data-raw " + quote(body))
 		}
 	}

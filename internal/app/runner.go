@@ -35,7 +35,7 @@ func runSummary(r request.Execution) string {
 	}
 	if r.Response == nil {
 		if r.Err != nil {
-			return ntlmErrorText(r.Err)
+			return executionErrorText(r.Err)
 		}
 		return locales.WebSocketReplies(len(r.Replies))
 	}
@@ -49,12 +49,12 @@ func runSummary(r request.Execution) string {
 	if code := r.Response.ResponseHeader.Get("Grpc-Status"); code != "" {
 		name := grpcCodeName(code)
 		if r.Err != nil {
-			return "gRPC " + name + " · " + ntlmErrorText(r.Err)
+			return "gRPC " + name + " · " + executionErrorText(r.Err)
 		}
 		return locales.GrpcRunSummary(name, r.Response.Millis, passed, len(r.Tests))
 	}
 	if r.Err != nil {
-		return ntlmErrorText(r.Err)
+		return executionErrorText(r.Err)
 	}
 	return locales.RunResponseSummary(r.Response.Status, humanBytes(r.Response.Bytes), r.Response.Millis, passed, len(r.Tests))
 }

@@ -95,13 +95,33 @@ func (a *app) copyRequest(c *ui.Context, f flow, d *requestDocument, format stri
 // a file reference instead of inlining bytes.
 func requestCopyTextPrepared(req *request.Prepared, format string, settings *request.Settings) (string, error) {
 	if format == "cURL" || format == "cURL (CMD)" {
-		f := flow{method: req.Method, url: req.URL, reqHeader: req.Header, reqBody: req.Body}
+		f := flow{method: req.Method, url: req.URL, reqHeader: req.Header, reqBody: req.Body, bodyFile: req.BodyFile}
 		if settings != nil {
 			return curlCommandForSettings(f, *settings, format == "cURL (CMD)")
 		}
 		return curlCommandFor(f, format == "cURL (CMD)")
 	}
-	return requestSnippetText(req.Method, req.URL, req.Body, req.BodyFile, req.Header, false, format)
+	// An authored request keeps its structured body and its Binary source, so
+	// the generator can name the file without reading it.
+	headers := http.Header{}
+	for name, values := range req.Header {
+		for _, value := range values {
+			headers.Add(name, value)
+		}
+	}
+	for _, line := range headers.Values("Connection") {
+		for name := range strings.SplitSeq(line, ",") {
+			headers.Del(strings.TrimSpace(name))
+		}
+	}
+	for name := range headers {
+		if curlSkip[strings.ToLower(name)] {
+			headers.Del(name)
+		}
+	}
+	clean := *req
+	clean.Header = headers
+	return request.Snippet(format, &clean)
 }
 
 func requestCopyText(f flow, format string, settings *request.Settings) (string, error) {

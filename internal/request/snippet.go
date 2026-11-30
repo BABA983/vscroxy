@@ -50,6 +50,9 @@ type snippetHeader struct {
 
 // Snippet writes code that sends req in language.
 func Snippet(language string, req *Prepared) (string, error) {
+	if req.BodyFile != "" && req.Body == "" && !snippetReadsFile(language) {
+		return "", errBinarySnippet
+	}
 	if !utf8.ValidString(req.Body) && (req.BodyFile == "" || !snippetReadsFile(language)) {
 		return "", errBinarySnippet
 	}

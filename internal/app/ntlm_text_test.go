@@ -34,3 +34,22 @@ func TestNTLMTextUsesTheCatalog(t *testing.T) {
 		t.Errorf("other outcome = %q", got)
 	}
 }
+
+func TestBodyFileErrorTextNamesTheFileAndLimit(t *testing.T) {
+	i18n.SetLocaleFunc(func() string { return "zh-Hans" })
+	t.Cleanup(func() { i18n.SetLocaleFunc(nil) })
+	for _, tc := range []struct {
+		err  *request.BodyFileError
+		want string
+	}{
+		{&request.BodyFileError{Kind: request.BodyFileNotFound, Path: "/tmp/missing"}, "找不到上传文件 /tmp/missing。"},
+		{&request.BodyFileError{Kind: request.BodyFileNotRegular, Path: "/tmp/dir"}, "上传文件 /tmp/dir 不是普通文件。"},
+		{&request.BodyFileError{Kind: request.BodyFileTooLarge, Path: "/tmp/big", Size: request.MaxBodyBytes + 1}, "上传文件 /tmp/big 为 1024.0 MB；每个请求正文上限为 1 GiB。"},
+		{&request.BodyFileError{Kind: request.BodyTooLarge, Size: request.MaxBodyBytes + 1}, "上传内容为 1024.0 MB；每个请求正文上限为 1 GiB。"},
+		{&request.BodyFileError{Kind: request.BodyFileUnreadable, Path: "/tmp/locked"}, "无法打开上传文件 /tmp/locked。"},
+	} {
+		if got := runSummary(request.Execution{Err: tc.err}); got != tc.want {
+			t.Errorf("%s: %q, want %q", tc.err.Kind, got, tc.want)
+		}
+	}
+}

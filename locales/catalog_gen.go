@@ -11038,11 +11038,11 @@ func (msgs Messages) BinaryEncodedOrNonUtf() string {
 	return Catalog.Format(msgs.locale, "binaryEncodedOrNonUtf", nil)
 }
 
-// BinaryFileUpTo16 says "BINARY FILE · up to 16 MiB, sent unchanged"
+// BinaryFileUpTo16 says "BINARY FILE · up to 1 GiB, streamed from disk"
 // in the language the app shows.
 func BinaryFileUpTo16() string { return In(i18n.Locale()).BinaryFileUpTo16() }
 
-// BinaryFileUpTo16 says "BINARY FILE · up to 16 MiB, sent unchanged"
+// BinaryFileUpTo16 says "BINARY FILE · up to 1 GiB, streamed from disk"
 // in the language of msgs.
 func (msgs Messages) BinaryFileUpTo16() string {
 	return Catalog.Format(msgs.locale, "binaryFileUpTo16", nil)
@@ -11246,6 +11246,58 @@ func BodyText() string { return In(i18n.Locale()).BodyText() }
 // in the language of msgs.
 func (msgs Messages) BodyText() string {
 	return Catalog.Format(msgs.locale, "bodyText", nil)
+}
+
+// BodyFileNotFound says "The upload file {path} was not found."
+// in the language the app shows.
+func BodyFileNotFound(path string) string { return In(i18n.Locale()).BodyFileNotFound(path) }
+
+// BodyFileNotFound says "The upload file {path} was not found."
+// in the language of msgs.
+func (msgs Messages) BodyFileNotFound(path string) string {
+	return Catalog.Format(msgs.locale, "bodyFileNotFound", map[string]any{"path": path})
+}
+
+// BodyFileNotRegular says "The upload file {path} is not a regular file."
+// in the language the app shows.
+func BodyFileNotRegular(path string) string { return In(i18n.Locale()).BodyFileNotRegular(path) }
+
+// BodyFileNotRegular says "The upload file {path} is not a regular file."
+// in the language of msgs.
+func (msgs Messages) BodyFileNotRegular(path string) string {
+	return Catalog.Format(msgs.locale, "bodyFileNotRegular", map[string]any{"path": path})
+}
+
+// BodyFileTooLarge says "The upload file {path} is {size}; each request body is limited to 1 GiB."
+// in the language the app shows.
+func BodyFileTooLarge(path string, size string) string {
+	return In(i18n.Locale()).BodyFileTooLarge(path, size)
+}
+
+// BodyFileTooLarge says "The upload file {path} is {size}; each request body is limited to 1 GiB."
+// in the language of msgs.
+func (msgs Messages) BodyFileTooLarge(path string, size string) string {
+	return Catalog.Format(msgs.locale, "bodyFileTooLarge", map[string]any{"path": path, "size": size})
+}
+
+// BodyFileUnreadable says "The upload file {path} could not be opened."
+// in the language the app shows.
+func BodyFileUnreadable(path string) string { return In(i18n.Locale()).BodyFileUnreadable(path) }
+
+// BodyFileUnreadable says "The upload file {path} could not be opened."
+// in the language of msgs.
+func (msgs Messages) BodyFileUnreadable(path string) string {
+	return Catalog.Format(msgs.locale, "bodyFileUnreadable", map[string]any{"path": path})
+}
+
+// BodyTooLarge says "The upload is {size}; each request body is limited to 1 GiB."
+// in the language the app shows.
+func BodyTooLarge(size string) string { return In(i18n.Locale()).BodyTooLarge(size) }
+
+// BodyTooLarge says "The upload is {size}; each request body is limited to 1 GiB."
+// in the language of msgs.
+func (msgs Messages) BodyTooLarge(size string) string {
+	return Catalog.Format(msgs.locale, "bodyTooLarge", map[string]any{"size": size})
 }
 
 // BreakpointAborted says "Aborted {method} {url}"
@@ -19402,11 +19454,11 @@ func (msgs Messages) ForgotAndroidProxy(serial string) string {
 	return Catalog.Format(msgs.locale, "forgotAndroidProxy", map[string]any{"serial": serial})
 }
 
-// FormDataFileValuesAre says "FORM DATA · file values are local paths, 16 MiB in total"
+// FormDataFileValuesAre says "FORM DATA · file values are local paths, up to 1 GiB in total"
 // in the language the app shows.
 func FormDataFileValuesAre() string { return In(i18n.Locale()).FormDataFileValuesAre() }
 
-// FormDataFileValuesAre says "FORM DATA · file values are local paths, 16 MiB in total"
+// FormDataFileValuesAre says "FORM DATA · file values are local paths, up to 1 GiB in total"
 // in the language of msgs.
 func (msgs Messages) FormDataFileValuesAre() string {
 	return Catalog.Format(msgs.locale, "formDataFileValuesAre", nil)

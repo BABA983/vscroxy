@@ -38,6 +38,7 @@ type flow struct {
 	resHeaders  string
 	reqBody     string
 	reqFile     string
+	bodyFile    string // an authored Binary body's source, never read for code
 	reqSize     int
 	reqWire     int // the request body as it went over the wire
 	reqError    string
@@ -334,15 +335,4 @@ func (f flow) bodyContentType(response bool) string {
 	return strings.TrimSpace(ct)
 }
 
-func humanBytes(n int) string {
-	switch {
-	case n == 0:
-		return "—"
-	case n < 1024:
-		return fmt.Sprintf("%d B", n)
-	case n < 1024*1024:
-		return fmt.Sprintf("%.1f KB", float64(n)/1024)
-	default:
-		return fmt.Sprintf("%.1f MB", float64(n)/(1024*1024))
-	}
-}
+func humanBytes(n int) string { return request.FormatBytes(int64(n)) }

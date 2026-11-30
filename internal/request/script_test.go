@@ -116,3 +116,35 @@ func TestCancellingRunningScriptStopsItsLoop(t *testing.T) {
 		t.Fatal("script ignored cancellation")
 	}
 }
+
+// TestScriptSeesMultipartFieldsWithoutReadingFiles checks Postman's shape:
+// pm.request.body.mode is formdata, each row keeps its key, and a file row
+// exposes src as the authored path. The path is never opened.
+func TestScriptSeesMultipartFieldsWithoutReadingFiles(t *testing.T) {
+	req := &Prepared{
+		Method:   "POST",
+		URL:      "http://127.0.0.1:8099/upload",
+		BodyMode: "Multipart",
+		Form: []Field{
+			{Name: "ownerId", Value: "ONR"},
+			{Name: "file", Value: "/definitely/not/read.bin", File: true},
+		},
+		Header: http.Header{},
+	}
+	run := &scriptRun{vars: map[string]string{}}
+	src := `
+		pm.test("mode", function () { pm.expect(pm.request.body.mode).to.equal("formdata") })
+		pm.test("text row", function () { pm.expect(pm.request.body.formdata[0].key).to.equal("ownerId"); pm.expect(pm.request.body.formdata[0].value).to.equal("ONR") })
+		pm.test("file row", function () { pm.expect(pm.request.body.formdata[1].type).to.equal("file"); pm.expect(pm.request.body.formdata[1].src).to.equal("/definitely/not/read.bin") })
+		pm.environment.set("raw", pm.request.body.raw)
+	`
+	if err := runScript(src, run, map[string]any{"req": req}); err != nil {
+		t.Fatalf("run: %v", err)
+	}
+	if run.passed() != 3 {
+		t.Fatalf("tests = %+v", run.tests)
+	}
+	if run.vars["raw"] != "" {
+		t.Errorf("multipart raw body = %q, want empty", run.vars["raw"])
+	}
+}

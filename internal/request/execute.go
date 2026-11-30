@@ -95,7 +95,7 @@ func (r Request) Execute(ctx context.Context, srv *capture.Server, in Context, v
 	run := in.scriptRun(r, vars)
 	runKey, _ := ctx.Value(debugRunKey{}).(string)
 	run.send = func(req *Prepared) (capture.Flow, error) {
-		return srv.ReplayWithCookies(ctx, capture.Flow{DebugRun: runKey, Method: req.Method, URL: req.URL, RequestHeader: req.Header, RequestBody: req.Body}, jar, true)
+		return srv.ReplayWithCookies(ctx, capture.Flow{DebugRun: runKey, Method: req.Method, URL: req.URL, RequestHeader: req.Header, RequestBody: req.Body, RequestBodySource: req.BodySource()}, jar, true)
 	}
 	run.jar = jar
 	if in.Resolve != nil {
@@ -146,6 +146,7 @@ func (r Request) Execute(ctx context.Context, srv *capture.Server, in Context, v
 	// Generate variables first; expand and encode exactly once afterwards.
 	// Auth is r's own copy, so a script's edits reach the send, not the document.
 	template := &Prepared{Method: r.Method, URL: FillPath(r.URL, r.PathVariables), Body: r.Body,
+		BodyMode: r.BodyMode, Form: slices.Clone(r.Form),
 		Header: ParseHeaderBlock(r.Headers), Auth: &r.Auth, editedHeaders: map[string]bool{}}
 	run.target = func() string { return ExpandVars(template.URL, run.effective()) }
 	out.Stage = StagePreRequestScript
@@ -370,7 +371,7 @@ func (r Request) Execute(ctx context.Context, srv *capture.Server, in Context, v
 		send := func() (capture.Flow, error) {
 			attemptCtx, cancel := sendContext(ctx, settings.Timeout())
 			defer cancel()
-			got, err := srv.ReplayWithPolicy(attemptCtx, capture.Flow{DebugRun: runKey, Method: req.Method, URL: req.URL, RequestHeader: req.Header, RequestBody: req.Body}, jar, policy)
+			got, err := srv.ReplayWithPolicy(attemptCtx, capture.Flow{DebugRun: runKey, Method: req.Method, URL: req.URL, RequestHeader: req.Header, RequestBody: req.Body, RequestBodySource: req.BodySource()}, jar, policy)
 			if err != nil && errors.Is(context.Cause(attemptCtx), errRequestTimeout) {
 				err = fmt.Errorf("no response within %s: %w", settings.Timeout(), context.DeadlineExceeded)
 			}
@@ -387,7 +388,7 @@ func (r Request) Execute(ctx context.Context, srv *capture.Server, in Context, v
 			sendSocket := func() (capture.Flow, error) {
 				attemptCtx, cancel := sendContext(ctx, settings.Timeout())
 				defer cancel()
-				got, err := socketSend(attemptCtx, capture.Flow{DebugRun: runKey, Method: req.Method, URL: req.URL, RequestHeader: req.Header, RequestBody: req.Body}, policy, jar, in.Certificates, srv.CACertificate(), socket)
+				got, err := socketSend(attemptCtx, capture.Flow{DebugRun: runKey, Method: req.Method, URL: req.URL, RequestHeader: req.Header, RequestBody: req.Body, RequestBodySource: req.BodySource()}, policy, jar, in.Certificates, srv.CACertificate(), socket)
 				if err != nil && errors.Is(context.Cause(attemptCtx), errRequestTimeout) {
 					err = fmt.Errorf("no response within %s: %w", settings.Timeout(), context.DeadlineExceeded)
 				}
@@ -411,7 +412,7 @@ func (r Request) Execute(ctx context.Context, srv *capture.Server, in Context, v
 			// the ordinary replay transport does not keep; the whole exchange
 			// gets the request's timeout.
 			authCtx, cancel := sendContext(ctx, settings.Timeout())
-			flow := capture.Flow{DebugRun: runKey, Method: req.Method, URL: req.URL, RequestHeader: req.Header, RequestBody: req.Body}
+			flow := capture.Flow{DebugRun: runKey, Method: req.Method, URL: req.URL, RequestHeader: req.Header, RequestBody: req.Body, RequestBodySource: req.BodySource()}
 			got, err = ntlmSend(authCtx, srv, flow, req, r.Auth.NTLM.expand(effective), jar, policy)
 			timedOut := errors.Is(context.Cause(authCtx), errRequestTimeout)
 			cancel()

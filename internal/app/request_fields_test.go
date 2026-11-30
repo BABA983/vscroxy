@@ -167,12 +167,12 @@ func TestBinaryBodySurvivesSavingAndRunner(t *testing.T) {
 	// instead of silently converting invalid UTF-8 to replacement characters.
 	a.code.language = "cURL"
 	code, err := a.codeText(a.requestDocument)
-	if err != nil || !strings.Contains(code, "--data-binary @-") {
+	if err != nil || !strings.Contains(code, "--data-binary") || !strings.Contains(code, "@") || !strings.Contains(code, path) {
 		t.Fatalf("binary cURL = %q, %v", code, err)
 	}
 	prepared, err := a.draftPrepared(a.requestDocument)
-	if err != nil || !bytes.Equal([]byte(prepared.Body), payload) {
-		t.Fatalf("code generation changed binary bytes: %v", err)
+	if err != nil || prepared.Body != "" || prepared.Stream == nil || prepared.Stream.Len() != int64(len(payload)) {
+		t.Fatalf("binary body was not streamed from its file: %v", err)
 	}
 	// Text-only snippets refuse binary bytes; languages that can read the
 	// source file reference the path instead of inlining the bytes.

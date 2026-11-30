@@ -234,7 +234,7 @@ func (a *app) applySendProblems(result requestResult) {
 		}
 		scriptErrors = append(scriptErrors, markers.Marker{
 			Severity: markers.Error, Source: result.outcome, Code: code,
-			Message: locales.ProblemScriptFailed(ntlmErrorText(result.err)),
+			Message: locales.ProblemScriptFailed(executionErrorText(result.err)),
 		})
 	}
 	a.writeProblems(problemOwnerAssertions, resource, assertions)

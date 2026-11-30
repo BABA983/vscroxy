@@ -7,9 +7,13 @@ import (
 	"github.com/baba983/vscroxy/locales"
 )
 
-// ntlmErrorText is an NTLM exchange failure in the app's language. Other
-// errors keep their own text.
-func ntlmErrorText(err error) string {
+// executionErrorText is an NTLM or file-body failure in the app's language.
+// Other errors keep their own text.
+func executionErrorText(err error) string {
+	var file *request.BodyFileError
+	if errors.As(err, &file) {
+		return bodyFileErrorText(file)
+	}
 	var failure *request.NTLMError
 	if !errors.As(err, &failure) {
 		return err.Error()
@@ -26,6 +30,24 @@ func ntlmErrorText(err error) string {
 	default:
 		return locales.NtlmFailureDetail(failure.Detail)
 	}
+}
+
+// bodyFileErrorText names the file and the 1 GiB limit in the app's byte
+// formatting. An unexpected kind keeps the request package's English text.
+func bodyFileErrorText(err *request.BodyFileError) string {
+	switch err.Kind {
+	case request.BodyFileNotFound:
+		return locales.BodyFileNotFound(err.Path)
+	case request.BodyFileNotRegular:
+		return locales.BodyFileNotRegular(err.Path)
+	case request.BodyFileTooLarge:
+		return locales.BodyFileTooLarge(err.Path, humanBytes(int(err.Size)))
+	case request.BodyTooLarge:
+		return locales.BodyTooLarge(humanBytes(int(err.Size)))
+	case request.BodyFileUnreadable:
+		return locales.BodyFileUnreadable(err.Path)
+	}
+	return err.Error()
 }
 
 // executionOutcome is r.Outcome() in the app's language. Only NTLM's stage has

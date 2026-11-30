@@ -143,7 +143,7 @@ type Sender func(*Prepared) (capture.Flow, error)
 func ProxySender(ctx context.Context, srv *capture.Server) Sender {
 	runKey, _ := ctx.Value(debugRunKey{}).(string)
 	return func(req *Prepared) (capture.Flow, error) {
-		return srv.ReplayWithCookies(ctx, capture.Flow{DebugRun: runKey, Method: req.Method, URL: req.URL, RequestHeader: req.Header, RequestBody: req.Body}, nil, true)
+		return srv.ReplayWithCookies(ctx, capture.Flow{DebugRun: runKey, Method: req.Method, URL: req.URL, RequestHeader: req.Header, RequestBody: req.Body, RequestBodySource: req.BodySource()}, nil, true)
 	}
 }
 
