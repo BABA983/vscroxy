@@ -45,7 +45,7 @@ func treeRowShortcuts(row ui.Element, rename, remove func()) ui.Element {
 // tree's short tag, as Postman's sidebar does.
 func methodCell(c *ui.Context, method string, slot float32) {
 	ui.Row(c).Width(slot).Shrink(0).Justify(ui.End).Children(func() {
-		uikit.MethodLabel(c, treeMethodTag(method)).Height(16)
+		uikit.MethodTag(c, treeMethodTag(method))
 	})
 }
 
@@ -68,9 +68,9 @@ func treeMethodTag(method string) string {
 	return method
 }
 
-// methodAdvance is how wide one character of a method is at the meta size in
-// the monospace face, which advances every character the same.
-const methodAdvance = uikit.TextMeta * 0.68
+// methodAdvance is how wide one character of a method tag is in the
+// monospace face, which advances every character the same.
+const methodAdvance = uikit.MethodTagSize * 0.68
 
 // treeMethodSlot is the width of the tree's method column: six characters at
 // most, so one long protocol name never pushes every request's name right.
@@ -453,8 +453,13 @@ func (a *app) collectionTree(c *ui.Context) {
 				// where a folder's name does, at every depth.
 				ui.Box(c).Size(uikit.IconLarge, uikit.IconLarge).Shrink(0)
 				ui.Row(c).Grow(1).FillHeight().Gap(c.Theme().Space(uikit.SpaceM)).AlignItems(ui.Center).Label(method + "  " + r.Name).Children(func() {
-					methodCell(c, method, a.treeMethodSlot())
-					fuzzyListBody(c, r.Name, requestMatch).SingleLine().Grow(1)
+					// The tag is smaller than the name, so the two share a
+					// baseline rather than a box centre: the name decides
+					// where the line sits, and the tag follows it down.
+					ui.Row(c).Grow(1).MinWidth(0).Gap(c.Theme().Space(uikit.SpaceM)).AlignItems(ui.Baseline).Children(func() {
+						methodCell(c, method, a.treeMethodSlot())
+						fuzzyListBody(c, r.Name, requestMatch).SingleLine().Grow(1)
+					})
 					if edited {
 						unsavedDot(c)
 					}
@@ -537,8 +542,10 @@ func (a *app) unsavedRequests(c *ui.Context, tree ui.TreeParts, query string) {
 				uikit.Selected(c, item, !a.windowBehind)
 			}
 			item.Children(func() {
-				methodCell(c, method, a.treeMethodSlot())
-				fuzzyListBody(c, d.title(), matches[d]).SingleLine().Grow(1)
+				ui.Row(c).Grow(1).MinWidth(0).Gap(c.Theme().Space(uikit.SpaceM)).AlignItems(ui.Baseline).Children(func() {
+					methodCell(c, method, a.treeMethodSlot())
+					fuzzyListBody(c, d.title(), matches[d]).SingleLine().Grow(1)
+				})
 			})
 		}
 	})

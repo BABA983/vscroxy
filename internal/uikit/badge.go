@@ -55,7 +55,24 @@ func QueryChip(c *ui.Context, text string, edit, remove func()) ui.Element {
 		}
 	})
 }
+
+// MethodLabel is a method where it names the row's data: the URL bar, a tab
+// or a table cell. It stays at the data size, so it reads as the row's own
+// text.
 func MethodLabel(c *ui.Context, method string) ui.Element {
 	return ui.Text(c, method).Font(FontMono).FontSize(Scaled(TextData)).FontWeight(WeightMedium).
+		TextColor(MethodColor(method, c.Theme())).SingleLine()
+}
+
+// MethodTagSize is a method tag's size in the collection tree: much smaller
+// than the request's name, so the name is what the row reads as, as Postman's
+// sidebar sets it.
+const MethodTagSize = 10
+
+// MethodTag is a method as the collection tree's short column names it:
+// monospace at weight 600 in the method's colour. Use MethodLabel everywhere
+// the method is the row's own data.
+func MethodTag(c *ui.Context, method string) ui.Element {
+	return ui.Text(c, method).Font(FontMono).FontSize(Scaled(MethodTagSize)).FontWeight(600).
 		TextColor(MethodColor(method, c.Theme())).SingleLine()
 }
