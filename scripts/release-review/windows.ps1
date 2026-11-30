@@ -118,7 +118,7 @@ function Invoke-Curl([string]$stdoutPath, [string]$stderrPath, [int]$timeoutSeco
         return 'timeout'
     }
     $err = ''
-    if (Test-Path $stderrPath) { $err = (Get-Content $stderrPath -Raw).Trim() }
+    if (Test-Path $stderrPath) { $err = ([string](Get-Content $stderrPath -Raw)).Trim() }
     return "exit=$($p.ExitCode) stderr=$err"
 }
 
@@ -259,7 +259,7 @@ try {
     Log "curl after trusting CA: $trusted"
     $code = ''
     if (Test-Path (Join-Path $out 'https-trusted.stdout')) {
-        $code = (Get-Content (Join-Path $out 'https-trusted.stdout') -Raw).Trim()
+        $code = ([string](Get-Content (Join-Path $out 'https-trusted.stdout') -Raw)).Trim()
     }
     $body = ''
     if (Test-Path (Join-Path $out 'https-trusted.html')) {
