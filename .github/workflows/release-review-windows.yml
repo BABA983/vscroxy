@@ -1,0 +1,49 @@
+name: Release review (Windows)
+
+# Verification only: this workflow never publishes, signs or releases
+# anything. It installs the installer that Release built on
+# package/release-review, exercises it on Windows, and uploads the evidence.
+#
+# workflow_dispatch only works for workflows on the default branch, so a push
+# to release-review/windows starts the run instead. Re-run with `gh run rerun`.
+
+on:
+  push:
+    branches: ["release-review/windows"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  windows:
+    name: Windows installer review
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: go.mod
+      - name: Fetch the installer Release built
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $runs = gh run list --workflow Release --branch package/release-review --limit 10 --json databaseId,status,conclusion | ConvertFrom-Json
+          $run = $runs | Where-Object { $_.conclusion -eq 'success' } | Select-Object -First 1
+          if (-not $run) { throw 'no successful Release run on package/release-review' }
+          "RELEASE_RUN_ID=$($run.databaseId)" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          gh run download $run.databaseId --name release-Windows --dir installer
+          Get-ChildItem -Recurse installer | Select-Object FullName, Length | Format-Table -AutoSize
+      - name: Run the review
+        shell: pwsh
+        run: ./scripts/release-review/windows.ps1
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: windows-release-review
+          path: review-output/
+          if-no-files-found: warn
