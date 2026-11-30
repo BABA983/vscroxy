@@ -248,7 +248,7 @@ try {
     } | Out-Null
 
     Log 'skipping the untrusted-CA curl pre-check; the trusted request below proves decryption'
-    $trustAdd = & certutil.exe -user -addstore Root $ca 2>&1 | Out-String
+    $trustAdd = & certutil.exe -user -addstore -f Root $ca 2>&1 | Out-String
     Log "certutil add: $trustAdd"
     $store = & certutil.exe -user -store Root 'vscroxy CA' 2>&1 | Out-String
     Set-Content -Path (Join-Path $out 'ca-store.txt') -Value $store -Encoding utf8
