@@ -98,7 +98,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ````
 
-### github.com/andybalholm/brotli v1.2.1
+### github.com/andybalholm/brotli v1.2.7
 
 `LICENSE`:
 
@@ -2382,7 +2382,7 @@ THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ````
 
-### github.com/gorilla/websocket v1.5.3
+### github.com/gorilla/websocket v1.5.4-0.20240701034025-d67f41855da4
 
 `LICENSE`:
 
@@ -2467,7 +2467,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ````
 
-### github.com/klauspost/compress v1.18.6
+### github.com/klauspost/compress v1.20.2
 
 `LICENSE`:
 
@@ -3703,7 +3703,7 @@ THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ````
 
-### golang.org/x/net v0.61.0
+### golang.org/x/net v0.62.0
 
 `LICENSE`:
 
