@@ -125,7 +125,13 @@ function Invoke-Curl([string]$stdoutPath, [string]$stderrPath, [int]$timeoutSeco
 }
 
 function Save-Screenshot([string]$name) {
-    try {
+    # A session-0 runner has no visible desktop; Screen/CopyFromScreen can
+    # block instead of failing, so screenshots stay untested here.
+    Log "screenshot '$name' skipped: no interactive desktop on this runner"
+    return $false
+}
+
+try {
         Add-Type -AssemblyName System.Windows.Forms
         Add-Type -AssemblyName System.Drawing
         $bounds = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
