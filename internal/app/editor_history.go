@@ -337,6 +337,7 @@ func (a *app) finishDocumentClose() {
 
 func (a *app) cancelDocumentCloses() {
 	if a.quitAfterDocuments {
+		a.abandonUpdateRelaunch()
 		a.quitAfterDocuments = false
 		if d := a.quitReturnTo; slices.Contains(a.documents, d) {
 			a.activateDocument(d)

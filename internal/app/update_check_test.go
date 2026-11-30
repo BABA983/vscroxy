@@ -11,6 +11,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/baba983/vscroxy/internal/lifecycle"
 	"github.com/baba983/vscroxy/internal/update"
 	"github.com/baba983/vscroxy/internal/version"
 	"github.com/baba983/vscroxy/locales"
@@ -312,6 +313,69 @@ func TestLastRunVersionIsNotSharedThroughConfigurationBundles(t *testing.T) {
 	if a.lastRunVersion != "0.0.9" || a.saved.LastRunVersion != "0.0.9" {
 		t.Fatalf("import changed the last run: live %q, saved %q", a.lastRunVersion, a.saved.LastRunVersion)
 	}
+}
+
+type testUpdateSource struct {
+	enabled bool
+	found   *appUpdate
+}
+
+func (s testUpdateSource) Enabled() bool { return s.enabled }
+
+func (s testUpdateSource) Check(context.Context) (*appUpdate, error) { return s.found, nil }
+
+func TestEnabledUpdaterOffersInstallAndRestart(t *testing.T) {
+	a := workspaceApp()
+	found := &appUpdate{version: "999.0.0", install: func(context.Context, func(int64, int64)) error {
+		return nil
+	}}
+	a.updater = testUpdateSource{enabled: true, found: found}
+	// The Enabled build takes MyGo's updater path even for a manual check.
+	a.checkForUpdate(true)
+	if len(a.notices) != 1 {
+		t.Fatalf("notices = %+v", a.notices)
+	}
+	n := a.notices[0]
+	if !n.sticky || n.text != locales.UpdateAvailable("999.0.0") || n.action != locales.InstallAndRestart() {
+		t.Fatalf("notice = %+v", n)
+	}
+	if a.foundUpdate != found {
+		t.Fatalf("tray offer = %+v, want the found update", a.foundUpdate)
+	}
+	items := a.trayMenu().Items()
+	if len(items) < 2 || items[0].ID != "tray.show" || items[1].ID != "tray.update" {
+		t.Fatalf("tray items = %+v, want the update right after Show", items)
+	}
+}
+
+func TestInstalledUpdateRelaunchesOnlyAfterTheQuitSucceeds(t *testing.T) {
+	t.Run("shutdown succeeded", func(t *testing.T) {
+		a := workspaceApp()
+		a.relaunchAfterQuit = true
+		relaunches, quits := 0, 0
+		a.relaunchApp = func() { relaunches++ }
+		a.quitApp = func() { quits++ }
+		a.finishQuit(nil)
+		if relaunches != 1 || quits != 0 || a.relaunchAfterQuit {
+			t.Fatalf("relaunches = %d, quits = %d, pending = %v", relaunches, quits, a.relaunchAfterQuit)
+		}
+	})
+
+	t.Run("quit refused", func(t *testing.T) {
+		a := workspaceApp()
+		a.relaunchAfterQuit = true
+		a.quitError = func(error) {}
+		relaunches, quits := 0, 0
+		a.relaunchApp = func() { relaunches++ }
+		a.quitApp = func() { quits++ }
+		a.finishQuit(errors.Join(lifecycle.ErrShutdownAborted, errors.New("authorization denied")))
+		if relaunches != 0 || quits != 0 || a.relaunchAfterQuit {
+			t.Fatalf("relaunches = %d, quits = %d, pending = %v", relaunches, quits, a.relaunchAfterQuit)
+		}
+		if len(a.notices) == 0 || a.notices[len(a.notices)-1].text != locales.UpdateRunsAtNextLaunch() {
+			t.Fatalf("notices = %+v, want the next-launch message", a.notices)
+		}
+	})
 }
 
 func TestManualCheckIgnoresARequestWhileOneIsInFlight(t *testing.T) {
