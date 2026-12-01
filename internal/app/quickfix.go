@@ -635,7 +635,7 @@ func (a *app) quickFixContextMenu(c *ui.Context, anchor ui.Element, owner any) {
 		for i := range fixes {
 			item := menu.Item().Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceM)).Radius(uikit.RadiusControl)
 			if item.Highlighted() {
-				item.Background(uikit.Colors(t).Primary).TextColor(uikit.Colors(t).PrimaryForeground)
+				item.Background(uikit.Colors(t).Accent)
 			}
 			item.Children(func() { uikit.Body(c, fixes[i].label).SingleLine() })
 			if item.Clicked() {

@@ -330,18 +330,18 @@ func (a *app) variablePopover(c *ui.Context, anchor ui.Element, key string, valu
 		ui.Scroll(c).MaxHeight(300).Children(func() {
 			for i, item := range items {
 				row := uikit.RowButton(c, a.completionLabel(item)).Justify(ui.Start).Gap(t.Space(uikit.SpaceXS)).AlignItems(ui.Center)
-				fg, muted := t.Text, t.TextMuted
-				selected := i == a.varsComplete.selected
-				if selected {
-					fg, muted = uikit.Colors(t).PrimaryForeground, uikit.Colors(t).PrimaryForeground
-					row.Background(uikit.Colors(t).Primary)
+				// The keyboard's row takes the menus' 7% ink wash, not the
+				// primary fill: a suggestion list is a menu, and a solid
+				// ink row reads as a pressed button.
+				if i == a.varsComplete.selected {
+					row.Background(uikit.Colors(t).Accent)
 				} else if row.Hovered() {
 					row.Background(t.SurfaceHover)
 				}
 				row.Children(func() {
-					uikit.DataBody(c, item.text).TextColor(fg)
+					uikit.DataBody(c, item.text).TextColor(t.Text)
 					if item.detail != "" {
-						uikit.Meta(c, item.detail).TextColor(muted).Grow(1).MinWidth(0).SingleLine().Ellipsis("…")
+						uikit.Meta(c, item.detail).TextColor(t.TextMuted).Grow(1).MinWidth(0).SingleLine().Ellipsis("…")
 					}
 				})
 				if row.Clicked() {
