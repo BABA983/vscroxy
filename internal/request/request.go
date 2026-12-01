@@ -11,6 +11,7 @@ package request
 import (
 	"bytes"
 	"cmp"
+	"context"
 	"encoding/base64"
 	"encoding/json/jsontext"
 	"encoding/json/v2"
@@ -230,9 +231,23 @@ func FillPath(raw string, rows []Field) string {
 	return head + strings.Join(segments, "/") + tail
 }
 
-// Prepare is the encoder shared by Send, Runner and cURL export.
-// Send/Runner run pre-scripts on templates first, then encode with final vars.
+// Prepare is the encoder shared by cURL export, the Code panel and the
+// WebSocket/SSE workbenches. It never reads a streamed body, so it stays safe
+// on the window's thread; an auth type that must hash the body refuses it.
+// Send and Runner run pre-scripts on templates first, then encode with final
+// vars through prepareForSend, which may read the files.
 func (r Request) Prepare(vars map[string]string) (*Prepared, error) {
+	return r.prepare(context.Background(), vars, false)
+}
+
+// prepareForSend encodes a request that is about to be sent. Signing a
+// streamed body may read its files here, so every caller is a worker
+// goroutine or a headless process, never the window's thread.
+func (r Request) prepareForSend(ctx context.Context, vars map[string]string) (*Prepared, error) {
+	return r.prepare(ctx, vars, true)
+}
+
+func (r Request) prepare(ctx context.Context, vars map[string]string, hashStream bool) (*Prepared, error) {
 	if r.Protocol != "" {
 		return nil, fmt.Errorf("%s documents require their protocol client, not an HTTP send or code export", r.Protocol)
 	}
@@ -394,21 +409,24 @@ func (r Request) Prepare(vars map[string]string) (*Prepared, error) {
 	default:
 		return nil, fmt.Errorf("unsupported body type %q", r.BodyMode)
 	}
-	if req.Stream != nil {
+	// A streamed body's files are read only for a send. Code generation has no
+	// worker to read them on, and the signature it would print is only valid
+	// for the bytes on disk at that moment, so it says so instead.
+	if req.Stream != nil && !hashStream {
 		switch r.Auth.Type {
 		case AuthAWS:
-			return nil, errors.New("AWS Signature needs the whole request body to hash it; a streamed file body is not supported")
+			return nil, errors.New("AWS Signature needs the streamed body's hash; send the request instead of generating code for it")
 		case AuthEdgeGrid:
 			if req.Method == "POST" {
-				return nil, errors.New("EdgeGrid signing needs the POST body to hash it; a streamed file body is not supported")
+				return nil, errors.New("Akamai EdgeGrid needs the streamed POST body's hash; send the request instead of generating code for it")
 			}
 		case AuthHawk:
 			if r.Auth.Hawk.IncludePayloadHash {
-				return nil, errors.New("Hawk's payload hash needs the whole request body; a streamed file body is not supported")
+				return nil, errors.New("Hawk's payload hash needs the streamed body; send the request instead of generating code for it")
 			}
 		case AuthOAuth1:
-			if r.Auth.OAuth1.AddTo == "Body" || r.Auth.OAuth1.IncludeBodyHash {
-				return nil, errors.New("OAuth 1.0 signs the form body; a streamed file body is not supported")
+			if r.Auth.OAuth1.IncludeBodyHash {
+				return nil, errors.New("OAuth 1.0's body hash needs the streamed body; send the request instead of generating code for it")
 			}
 		}
 	}
@@ -426,19 +444,19 @@ func (r Request) Prepare(vars map[string]string) (*Prepared, error) {
 	}
 	switch r.Auth.Type {
 	case AuthAWS:
-		if err := r.Auth.AWS.expand(vars).sign(req, now()); err != nil {
+		if err := r.Auth.AWS.expand(vars).sign(ctx, req, now()); err != nil {
 			return nil, err
 		}
 	case AuthOAuth1:
-		if err := r.Auth.OAuth1.expand(vars).defaults().sign(req, now()); err != nil {
+		if err := r.Auth.OAuth1.expand(vars).defaults().sign(ctx, req, now()); err != nil {
 			return nil, err
 		}
 	case AuthHawk:
-		if err := r.Auth.Hawk.expand(vars).sign(req); err != nil {
+		if err := r.Auth.Hawk.expand(vars).sign(ctx, req); err != nil {
 			return nil, err
 		}
 	case AuthEdgeGrid:
-		if err := r.Auth.EdgeGrid.expand(vars).sign(req); err != nil {
+		if err := r.Auth.EdgeGrid.expand(vars).sign(ctx, req); err != nil {
 			return nil, err
 		}
 	case AuthASAP:

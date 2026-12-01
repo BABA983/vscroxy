@@ -61,6 +61,8 @@ type BodyStream struct {
 	parts    []bodyStreamPart
 	length   int64
 	binary   bool
+	// hash memoizes signature body hashes; bodyhash.go owns it.
+	hash bodyHashCache
 }
 
 // bodyStreamPart is one part of a multipart body, or the whole of a Binary
@@ -109,9 +111,13 @@ func (s *BodyStream) Summary() string {
 }
 
 // Open returns the body from the start. Each file is checked against the size
-// recorded when the request was prepared, so a changed file fails instead of
-// sending a wrong Content-Length.
+// recorded when the request was prepared, and against the hashes a signature
+// covered when any were made, so a changed file fails instead of sending a
+// wrong Content-Length or bytes the signature did not cover.
 func (s *BodyStream) Open() (io.ReadCloser, error) {
+	if err := s.verifyHash(); err != nil {
+		return nil, err
+	}
 	readers := make([]io.Reader, 0, len(s.parts)*3+1)
 	files := make([]*os.File, 0, len(s.parts))
 	closeFiles := func() {

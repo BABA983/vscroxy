@@ -2,6 +2,7 @@ package request
 
 import (
 	"cmp"
+	"context"
 	"crypto/hmac"
 	"crypto/sha256"
 	"encoding/hex"
@@ -50,9 +51,19 @@ func (a AWSAuth) expand(vars map[string]string) AWSAuth {
 // signing a request again replaces its signature.
 var awsHeaders = []string{"Authorization", "X-Amz-Date", "X-Amz-Content-Sha256", "X-Amz-Security-Token"}
 
+// awsUnsignedPayload is the x-amz-content-sha256 value S3 documents for a
+// single unsigned chunk: the payload hash is not part of the signature.
+const awsUnsignedPayload = "UNSIGNED-PAYLOAD"
+
 // sign signs req at t. It must be the last change to req: the signature
 // covers the method, URL, body, Content-Type and every X-Amz-* header.
-func (a AWSAuth) sign(req *Prepared, t time.Time) error {
+//
+// A streamed body is hashed in full first and sent again for the network
+// write, which is what AWS SDKs do for a seekable body: the signature covers
+// the exact bytes, and the file is read once per prepared request. The
+// documented opt-out, an X-Amz-Content-Sha256 header of UNSIGNED-PAYLOAD, is
+// honoured over HTTPS only and then the file is never read.
+func (a AWSAuth) sign(ctx context.Context, req *Prepared, t time.Time) error {
 	if a.Service == "" {
 		return errors.New("AWS Signature needs a service name, such as s3, execute-api or iam")
 	}
@@ -63,11 +74,30 @@ func (a AWSAuth) sign(req *Prepared, t time.Time) error {
 	if req.Header == nil {
 		req.Header = http.Header{}
 	}
+	unsigned := false
+	if req.Stream != nil && strings.EqualFold(strings.TrimSpace(req.Header.Get("X-Amz-Content-Sha256")), awsUnsignedPayload) {
+		if !strings.EqualFold(u.Scheme, "https") {
+			return errors.New("AWS Signature can send UNSIGNED-PAYLOAD only over HTTPS; use an https URL or let the body be signed")
+		}
+		unsigned = true
+	}
 	for _, name := range awsHeaders {
 		req.Header.Del(name)
 	}
-	sum := sha256.Sum256([]byte(req.Body))
-	payload := hex.EncodeToString(sum[:])
+	payload := ""
+	switch {
+	case unsigned:
+		payload = awsUnsignedPayload
+	case req.Stream != nil:
+		sum, err := req.Stream.Hash(ctx, sha256.New, 0)
+		if err != nil {
+			return fmt.Errorf("AWS Signature could not hash the request body: %w", err)
+		}
+		payload = hex.EncodeToString(sum)
+	default:
+		sum := sha256.Sum256([]byte(req.Body))
+		payload = hex.EncodeToString(sum[:])
+	}
 	req.Header.Set("X-Amz-Date", t.UTC().Format("20060102T150405Z"))
 	req.Header.Set("X-Amz-Content-Sha256", payload)
 	if a.SessionToken != "" {

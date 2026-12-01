@@ -1,6 +1,7 @@
 package request
 
 import (
+	"context"
 	"crypto"
 	"crypto/rand"
 	"crypto/rsa"
@@ -38,7 +39,7 @@ func oauth1RFCRequest(t *testing.T) (*Prepared, OAuth1Auth) {
 
 func TestOAuth1RFC5849Vector(t *testing.T) {
 	req, auth := oauth1RFCRequest(t)
-	if err := auth.sign(req, time.Unix(0, 0)); err != nil {
+	if err := auth.sign(context.Background(), req, time.Unix(0, 0)); err != nil {
 		t.Fatal(err)
 	}
 	want := `OAuth realm="Example", oauth_consumer_key="9djdj82h48djs9d2", oauth_token="kkk9d7dh3k39sjv7", ` +
@@ -54,7 +55,7 @@ func TestOAuth1RFC5849Vector(t *testing.T) {
 func TestOAuth1HMACSHA256(t *testing.T) {
 	req, auth := oauth1RFCRequest(t)
 	auth.SignatureMethod = "HMAC-SHA256"
-	if err := auth.sign(req, time.Unix(0, 0)); err != nil {
+	if err := auth.sign(context.Background(), req, time.Unix(0, 0)); err != nil {
 		t.Fatal(err)
 	}
 	want := `oauth_signature="ypAxjNip%2B%2BDm0fTM%2BgCl8wAo6ufSnseu1WHxL7py3BU%3D"`
@@ -66,7 +67,7 @@ func TestOAuth1HMACSHA256(t *testing.T) {
 func TestOAuth1Plaintext(t *testing.T) {
 	req, auth := oauth1RFCRequest(t)
 	auth.SignatureMethod = "PLAINTEXT"
-	if err := auth.sign(req, time.Unix(0, 0)); err != nil {
+	if err := auth.sign(context.Background(), req, time.Unix(0, 0)); err != nil {
 		t.Fatal(err)
 	}
 	want := `oauth_signature="j49sk3j29djd%26dh893hdasih9"`
@@ -79,7 +80,7 @@ func TestOAuth1Plaintext(t *testing.T) {
 func TestOAuth1Placements(t *testing.T) {
 	req, auth := oauth1RFCRequest(t)
 	auth.AddTo = "Query"
-	if err := auth.sign(req, time.Unix(0, 0)); err != nil {
+	if err := auth.sign(context.Background(), req, time.Unix(0, 0)); err != nil {
 		t.Fatal(err)
 	}
 	if !strings.Contains(req.URL, "oauth_signature=r6%2FTJjbCOr97%2F%2BUU0NsvSne7s5g%3D") {
@@ -91,7 +92,7 @@ func TestOAuth1Placements(t *testing.T) {
 	req, auth = oauth1RFCRequest(t)
 	auth.AddTo = "Query"
 	req.Header.Set("Authorization", "Bearer stale")
-	if err := auth.sign(req, time.Unix(0, 0)); err != nil {
+	if err := auth.sign(context.Background(), req, time.Unix(0, 0)); err != nil {
 		t.Fatal(err)
 	}
 	if req.Get("Authorization") != "" {
@@ -100,7 +101,7 @@ func TestOAuth1Placements(t *testing.T) {
 
 	req, auth = oauth1RFCRequest(t)
 	auth.AddTo = "Body"
-	if err := auth.sign(req, time.Unix(0, 0)); err != nil {
+	if err := auth.sign(context.Background(), req, time.Unix(0, 0)); err != nil {
 		t.Fatal(err)
 	}
 	if !strings.HasPrefix(req.Body, "c2&a3=2+q&oauth_consumer_key=") ||
@@ -114,7 +115,7 @@ func TestOAuth1Placements(t *testing.T) {
 func TestOAuth1AutomaticPlacement(t *testing.T) {
 	req, auth := oauth1RFCRequest(t)
 	auth.AddTo = "Auto"
-	if err := auth.sign(req, time.Unix(0, 0)); err != nil {
+	if err := auth.sign(context.Background(), req, time.Unix(0, 0)); err != nil {
 		t.Fatal(err)
 	}
 	if !strings.HasPrefix(req.Body, "c2&a3=2+q&oauth_consumer_key=") || strings.Contains(req.URL, "oauth_consumer_key=") {
@@ -123,7 +124,7 @@ func TestOAuth1AutomaticPlacement(t *testing.T) {
 
 	req = &Prepared{Method: "GET", URL: "https://example.com/request?x=1", Header: http.Header{}}
 	auth = OAuth1Auth{ConsumerKey: "ck", ConsumerSecret: "cs", Timestamp: "137131201", Nonce: "7d8f3e4a", AddTo: "Auto"}
-	if err := auth.sign(req, time.Unix(0, 0)); err != nil {
+	if err := auth.sign(context.Background(), req, time.Unix(0, 0)); err != nil {
 		t.Fatal(err)
 	}
 	if !strings.Contains(req.URL, "oauth_consumer_key=ck") || req.Body != "" {
@@ -134,7 +135,7 @@ func TestOAuth1AutomaticPlacement(t *testing.T) {
 func TestOAuth1BodyNeedsFormEncoding(t *testing.T) {
 	req := &Prepared{Method: "POST", URL: "https://example.com/upload", Body: `{"a":1}`, Header: http.Header{"Content-Type": {"application/json"}}}
 	auth := OAuth1Auth{ConsumerKey: "ck", ConsumerSecret: "cs", Timestamp: "137131201", Nonce: "7d8f3e4a", AddTo: "Body"}
-	if err := auth.sign(req, time.Unix(0, 0)); err == nil {
+	if err := auth.sign(context.Background(), req, time.Unix(0, 0)); err == nil {
 		t.Error("a JSON body accepted OAuth 1.0 body placement")
 	}
 }
@@ -145,7 +146,7 @@ func TestOAuth1SigningAgainReplaces(t *testing.T) {
 	req, auth := oauth1RFCRequest(t)
 	auth.AddTo = "Query"
 	for range 2 {
-		if err := auth.sign(req, time.Unix(0, 0)); err != nil {
+		if err := auth.sign(context.Background(), req, time.Unix(0, 0)); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -166,7 +167,7 @@ func TestOAuth1BodyHash(t *testing.T) {
 		SignatureMethod: "HMAC-SHA1", Timestamp: "137131201", Nonce: "7d8f3e4a",
 		IncludeBodyHash: true,
 	}
-	if err := auth.sign(req, time.Unix(0, 0)); err != nil {
+	if err := auth.sign(context.Background(), req, time.Unix(0, 0)); err != nil {
 		t.Fatal(err)
 	}
 	sum := sha1.Sum([]byte(`{"hello":"world"}`))
@@ -188,7 +189,7 @@ func TestOAuth1RSA(t *testing.T) {
 		t.Fatal(err)
 	}
 	auth.PrivateKey = pemKey(t, "PRIVATE KEY", der, nil)
-	if err := auth.sign(req, time.Unix(0, 0)); err != nil {
+	if err := auth.sign(context.Background(), req, time.Unix(0, 0)); err != nil {
 		t.Fatal(err)
 	}
 	header := req.Get("Authorization")

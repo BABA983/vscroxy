@@ -1,6 +1,7 @@
 package request
 
 import (
+	"context"
 	"net/http"
 	"strings"
 	"testing"
@@ -79,7 +80,7 @@ func TestEdgeGridOfficialVectors(t *testing.T) {
 			if req.Header == nil {
 				req.Header = http.Header{}
 			}
-			if err := tt.auth.sign(req); err != nil {
+			if err := tt.auth.sign(context.Background(), req); err != nil {
 				t.Fatal(err)
 			}
 			if got := req.Get("Authorization"); got != tt.want {
@@ -108,7 +109,7 @@ func TestEdgeGridPrepareExpandsAndDefaults(t *testing.T) {
 
 func TestEdgeGridNeedsCredentials(t *testing.T) {
 	req := &Prepared{Method: "GET", URL: "https://example.com/", Header: http.Header{}}
-	if err := (EdgeGridAuth{ClientToken: "ct", ClientSecret: "cs"}).sign(req); err == nil {
+	if err := (EdgeGridAuth{ClientToken: "ct", ClientSecret: "cs"}).sign(context.Background(), req); err == nil {
 		t.Error("a missing access token was accepted")
 	}
 }

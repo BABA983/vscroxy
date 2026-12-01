@@ -2,6 +2,7 @@ package request
 
 import (
 	"cmp"
+	"context"
 	"crypto/hmac"
 	"crypto/rand"
 	"crypto/sha1"
@@ -54,8 +55,10 @@ func (h HawkAuth) expand(vars map[string]string) HawkAuth {
 	return h
 }
 
-// sign adds the Hawk Authorization header to req.
-func (h HawkAuth) sign(req *Prepared) error {
+// sign adds the Hawk Authorization header to req. Payload validation hashes
+// the body only when IncludePayloadHash is set; a streamed body is then read
+// once and sent again, and is never read when the option is off.
+func (h HawkAuth) sign(ctx context.Context, req *Prepared) error {
 	if h.AuthID == "" || h.AuthKey == "" {
 		return errors.New("Hawk needs an auth ID and auth key")
 	}
@@ -92,9 +95,24 @@ func (h HawkAuth) sign(req *Prepared) error {
 
 	payloadHash := ""
 	if h.IncludePayloadHash {
-		sum := newHash()
-		sum.Write([]byte("hawk.1.payload\n" + hawkContentType(req.Header.Get("Content-Type")) + "\n" + req.Body + "\n"))
-		payloadHash = base64.StdEncoding.EncodeToString(sum.Sum(nil))
+		// The spec hashes the normalized string, not the raw bytes: the tag,
+		// the lower-case media type without parameters, and the body.
+		prefix := []byte("hawk.1.payload\n" + hawkContentType(req.Header.Get("Content-Type")) + "\n")
+		var digest []byte
+		if req.Stream != nil {
+			sum, err := req.Stream.hashWith(ctx, newHash, prefix, []byte("\n"), 0)
+			if err != nil {
+				return fmt.Errorf("Hawk could not hash the request body: %w", err)
+			}
+			digest = sum
+		} else {
+			sum := newHash()
+			sum.Write(prefix)
+			sum.Write([]byte(req.Body))
+			sum.Write([]byte("\n"))
+			digest = sum.Sum(nil)
+		}
+		payloadHash = base64.StdEncoding.EncodeToString(digest)
 	}
 
 	resource := u.EscapedPath()

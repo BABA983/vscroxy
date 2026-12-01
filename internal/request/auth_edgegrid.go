@@ -2,6 +2,7 @@ package request
 
 import (
 	"cmp"
+	"context"
 	"crypto/sha256"
 	"encoding/base64"
 	"errors"
@@ -15,6 +16,10 @@ import (
 
 // AuthEdgeGrid is the Auth type that signs a request with Akamai EdgeGrid.
 const AuthEdgeGrid = "Akamai EdgeGrid"
+
+// edgeGridMaxBody is how many POST body bytes the content hash covers. It is
+// EdgeGrid's max-body default, 131072; the app has no setting for it.
+const edgeGridMaxBody = 131072
 
 // EdgeGridAuth is how a request is signed for Akamai EdgeGrid. Every text
 // field may use {{variables}}.
@@ -45,8 +50,10 @@ func (e EdgeGridAuth) expand(vars map[string]string) EdgeGridAuth {
 	return e
 }
 
-// sign adds the EdgeGrid Authorization header to req.
-func (e EdgeGridAuth) sign(req *Prepared) error {
+// sign adds the EdgeGrid Authorization header to req. A POST's content hash
+// covers only the first edgeGridMaxBody bytes, for an in-memory and a streamed
+// body alike, so the same bytes produce the same signature either way.
+func (e EdgeGridAuth) sign(ctx context.Context, req *Prepared) error {
 	if e.AccessToken == "" || e.ClientToken == "" || e.ClientSecret == "" {
 		return errors.New("Akamai EdgeGrid needs an access token, client token and client secret")
 	}
@@ -81,13 +88,27 @@ func (e EdgeGridAuth) sign(req *Prepared) error {
 	auth := "EG1-HMAC-SHA256 client_token=" + e.ClientToken + ";access_token=" + e.AccessToken +
 		";timestamp=" + timestamp + ";nonce=" + nonce + ";"
 
+	method := cmp.Or(strings.ToUpper(strings.TrimSpace(req.Method)), "GET")
 	contentHash := ""
-	if cmp.Or(strings.ToUpper(strings.TrimSpace(req.Method)), "GET") == "POST" && req.Body != "" {
-		sum := sha256.Sum256([]byte(req.Body))
-		contentHash = base64.StdEncoding.EncodeToString(sum[:])
+	if method == "POST" {
+		switch {
+		case req.Stream != nil && req.Stream.Len() > 0:
+			sum, err := req.Stream.Hash(ctx, sha256.New, edgeGridMaxBody)
+			if err != nil {
+				return fmt.Errorf("Akamai EdgeGrid could not hash the POST body: %w", err)
+			}
+			contentHash = base64.StdEncoding.EncodeToString(sum)
+		case req.Stream == nil && req.Body != "":
+			body := req.Body
+			if len(body) > edgeGridMaxBody {
+				body = body[:edgeGridMaxBody]
+			}
+			sum := sha256.Sum256([]byte(body))
+			contentHash = base64.StdEncoding.EncodeToString(sum[:])
+		}
 	}
 	data := strings.Join([]string{
-		cmp.Or(strings.ToUpper(strings.TrimSpace(req.Method)), "GET"),
+		method,
 		scheme,
 		host,
 		path,

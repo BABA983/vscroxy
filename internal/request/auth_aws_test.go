@@ -1,6 +1,7 @@
 package request
 
 import (
+	"context"
 	"crypto/sha256"
 	"encoding/hex"
 	"net/http"
@@ -106,7 +107,7 @@ func TestAWSSignatureS3Examples(t *testing.T) {
 		}
 		// Signing again replaces the signature instead of adding to it.
 		before := req.Header.Clone()
-		if err := auth.AWS.expand(vars).sign(req, now()); err != nil || len(req.Header) != len(before) || req.Get("Authorization") != want || len(req.Header.Values("X-Amz-Date")) != 1 {
+		if err := auth.AWS.expand(vars).sign(context.Background(), req, now()); err != nil || len(req.Header) != len(before) || req.Get("Authorization") != want || len(req.Header.Values("X-Amz-Date")) != 1 {
 			t.Errorf("signed twice: %v %v", err, req.Header)
 		}
 	}

@@ -2572,8 +2572,13 @@ challenge yet. **AWS Signature** signs with SigV4 as the last step before
 sending, after the pre-request script, so headers a script adds are signed:
 `host`, `content-type` and every `x-amz-*` header, with `X-Amz-Date`,
 `X-Amz-Content-Sha256` and the session token when given. Region defaults to
-`us-east-1`; S3 paths are signed without normalizing. **JWT Bearer** signs a
-token per send with HS256/384/512 (a secret, optionally base64), RS, PS or ES
+`us-east-1`; S3 paths are signed without normalizing. A streamed file body is
+hashed in full before the send, then read again for the upload, so the
+signature covers the exact bytes. Setting the request's
+`X-Amz-Content-Sha256` header to `UNSIGNED-PAYLOAD` (S3's opt-out for a single
+unsigned chunk) signs without reading the file, over HTTPS only; aws-chunked
+streaming signing is not implemented. **JWT Bearer** signs a token per send
+with HS256/384/512 (a secret, optionally base64), RS, PS or ES
 256/384/512 (a PEM private key), from a JSON payload and optional extra header
 fields, and sends it after a prefix (`Bearer`) or as a query parameter
 (`token`). Nothing is added to the payload, so set `exp` or `iat` yourself;
@@ -2583,21 +2588,29 @@ optional token and secret, and a PEM private key for RSA. **Add authorization
 to** sends the parameters in `Authorization`, the query, or a form body;
 **Automatic** follows Postman and uses a URL-encoded POST/PUT body, the query
 otherwise. **Body hash** adds `oauth_body_hash` for a body that is not
-form-encoded. Timestamp, nonce, version, realm, callback and verifier are
-optional; an empty timestamp and nonce are generated per send, and version
-defaults to 1.0. Every field takes `{{variables}}` and `{{vault:name}}`, and a
-vault secret is unlocked for the request's host. **Hawk** signs with SHA-256
+form-encoded, reading a streamed file only when it is on. A multipart or
+binary file body contributes no parameters to the signature. Timestamp,
+nonce, version, realm, callback and verifier are optional; an empty timestamp
+and nonce are generated per send, and version defaults to 1.0. Every field
+takes `{{variables}}` and `{{vault:name}}`, and a vault secret is unlocked for
+the request's host. **Hawk** signs with SHA-256
 (the default) or SHA-1 from an auth ID and key. **Payload hash** covers
-`Content-Type` and the body; **ext**, **App** and **Delegation** add the
+`Content-Type` and the body, reading a streamed file once for it and not at
+all when it is off; **ext**, **App** and **Delegation** add the
 protocol's application data and Oz IDs. Timestamp and nonce are generated per
 send when empty. Postman's Hawk **User** is kept for round-trips but is not
 part of the MAC. **Akamai EdgeGrid** signs with the access token, client token
 and client secret. **Base URL** overrides the host in the signature (a scheme
 and path are ignored), and **Headers to sign** is a comma-separated, ordered
-list of header names; POST bodies are hashed automatically. Timestamp and
-nonce are generated per send when empty. Copied cURL and code carry the signed
-header, query or body as they carry AWS and JWT signatures, so an OAuth 1.0
-signature is only valid for the timestamp and nonce it was made with.
+list of header names; POST bodies are hashed automatically over their first
+128 KiB (EdgeGrid's `max-body` default), whether the body is in memory or
+streamed from a file. Timestamp and nonce are generated per send when empty.
+Copied cURL and code carry the signed header, query or body as they carry AWS
+and JWT signatures, so an OAuth 1.0
+signature is only valid for the timestamp and nonce it was made with. Code
+generation never reads a streamed file body: AWS, a POST's EdgeGrid hash,
+Hawk's payload hash and OAuth 1.0's body hash report that the request must be
+sent instead, so the window's thread never waits on a file.
 **Atlassian ASAP** signs a short-lived JWT with RS, PS or ES 256/384/512 and
 sends it as `Authorization: Bearer`. Issuer, audience and key ID are required;
 subject defaults to the issuer, `jti` and `iat` are generated, and `exp` is

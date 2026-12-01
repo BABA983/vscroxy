@@ -2,6 +2,7 @@ package request
 
 import (
 	"cmp"
+	"context"
 	"crypto"
 	"crypto/hmac"
 	"crypto/rand"
@@ -85,7 +86,12 @@ type oauth1Pair struct {
 
 // sign adds OAuth 1.0 parameters and their signature to req. It removes
 // parameters an earlier signing added, so signing again replaces them.
-func (a OAuth1Auth) sign(req *Prepared, t time.Time) error {
+//
+// RFC 5849 signs an entity body's parameters only for a single-part
+// application/x-www-form-urlencoded body. A multipart or binary streamed body
+// therefore contributes no parameters; only the opt-in oauth_body_hash
+// extension makes signing read it.
+func (a OAuth1Auth) sign(ctx context.Context, req *Prepared, t time.Time) error {
 	method := cmp.Or(strings.ToUpper(strings.TrimSpace(req.Method)), "GET")
 	signatureMethod := cmp.Or(strings.ToUpper(strings.TrimSpace(a.SignatureMethod)), "HMAC-SHA1")
 	u, err := url.Parse(req.URL)
@@ -124,6 +130,9 @@ func (a OAuth1Auth) sign(req *Prepared, t time.Time) error {
 		} else {
 			addTo = "Query"
 		}
+	}
+	if addTo == "Body" && req.Stream != nil {
+		return errors.New("OAuth 1.0 cannot put its parameters in a streamed body; send them in the header or query")
 	}
 	if addTo == "Body" && !formBody && strings.TrimSpace(req.Body) != "" {
 		return errors.New("OAuth 1.0 can put its parameters in the body only for an application/x-www-form-urlencoded body")
@@ -166,9 +175,21 @@ func (a OAuth1Auth) sign(req *Prepared, t time.Time) error {
 		hashID = crypto.SHA512
 	}
 	if a.IncludeBodyHash && !formBody && hashID != 0 {
-		sum := hashID.New()
-		sum.Write([]byte(req.Body))
-		params = append(params, oauth1Pair{"oauth_body_hash", base64.StdEncoding.EncodeToString(sum.Sum(nil))})
+		// The extension's algorithm follows the signature method: SHA-1 for
+		// HMAC-SHA1/RSA-SHA1, the method's hash for newer ones.
+		var digest []byte
+		if req.Stream != nil {
+			sum, err := req.Stream.Hash(ctx, hashID.New, 0)
+			if err != nil {
+				return fmt.Errorf("OAuth 1.0 could not hash the request body: %w", err)
+			}
+			digest = sum
+		} else {
+			sum := hashID.New()
+			sum.Write([]byte(req.Body))
+			digest = sum.Sum(nil)
+		}
+		params = append(params, oauth1Pair{"oauth_body_hash", base64.StdEncoding.EncodeToString(digest)})
 	}
 
 	// The base string covers the query and form parameters, the OAuth

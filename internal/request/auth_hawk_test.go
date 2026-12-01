@@ -1,6 +1,7 @@
 package request
 
 import (
+	"context"
 	"net/http"
 	"strings"
 	"testing"
@@ -14,7 +15,7 @@ func TestHawkProtocolExample(t *testing.T) {
 		AuthID: "dh37fgj492je", AuthKey: "werxhqb98rpaxn39848xrunpaw3489ruxnpa98w4rxn",
 		Algorithm: "sha256", Timestamp: "1353832234", Nonce: "j4h3g2", ExtraData: "some-app-ext-data",
 	}
-	if err := auth.sign(req); err != nil {
+	if err := auth.sign(context.Background(), req); err != nil {
 		t.Fatal(err)
 	}
 	want := `Hawk id="dh37fgj492je", ts="1353832234", nonce="j4h3g2", ext="some-app-ext-data", mac="6R4rV5iE+NPoym+WwjeHzjAGXUtLNIxmo1vpMofpLAE="`
@@ -33,7 +34,7 @@ func TestHawkPayloadValidationExample(t *testing.T) {
 		Algorithm: "sha256", Timestamp: "1353832234", Nonce: "j4h3g2", ExtraData: "some-app-ext-data",
 		IncludePayloadHash: true,
 	}
-	if err := auth.sign(req); err != nil {
+	if err := auth.sign(context.Background(), req); err != nil {
 		t.Fatal(err)
 	}
 	want := `Hawk id="dh37fgj492je", ts="1353832234", nonce="j4h3g2", hash="Yi9LfIIFRtBEPt74PVmbTF/xVAwPn7ub15ePICfgnuY=", ext="some-app-ext-data", mac="aSe1DERmZuRl3pI36/9BdZmnErTw3sNzOOAUlfeKjVw="`
@@ -48,7 +49,7 @@ func TestHawkAppAndDelegation(t *testing.T) {
 		AuthID: "id", AuthKey: "key", Timestamp: "1353832234", Nonce: "j4h3g2",
 		App: "24s23423f34dx", Delegation: "234sz34tww3sd",
 	}
-	if err := auth.sign(req); err != nil {
+	if err := auth.sign(context.Background(), req); err != nil {
 		t.Fatal(err)
 	}
 	header := req.Get("Authorization")
@@ -76,10 +77,10 @@ func TestHawkPrepareExpandsAndDefaults(t *testing.T) {
 
 func TestHawkNeedsCredentials(t *testing.T) {
 	req := &Prepared{Method: "GET", URL: "https://example.com/", Header: http.Header{}}
-	if err := (HawkAuth{AuthKey: "key"}).sign(req); err == nil {
+	if err := (HawkAuth{AuthKey: "key"}).sign(context.Background(), req); err == nil {
 		t.Error("a missing auth ID was accepted")
 	}
-	if err := (HawkAuth{AuthID: "id"}).sign(req); err == nil {
+	if err := (HawkAuth{AuthID: "id"}).sign(context.Background(), req); err == nil {
 		t.Error("a missing auth key was accepted")
 	}
 }

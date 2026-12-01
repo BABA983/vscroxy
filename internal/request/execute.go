@@ -239,7 +239,7 @@ func (r Request) Execute(ctx context.Context, srv *capture.Server, in Context, v
 	if r.Protocol == "Socket.IO" {
 		return r.executeSocketIO(ctx, srv, in, effective, run, out)
 	}
-	req, err := r.Prepare(effective)
+	req, err := r.prepareForSend(ctx, effective)
 	if err != nil {
 		out.Err = err
 		return out
@@ -254,22 +254,22 @@ func (r Request) Execute(ctx context.Context, srv *capture.Server, in Context, v
 	// Sign again: the script's headers are part of what is signed.
 	switch r.Auth.Type {
 	case AuthAWS:
-		if err := r.Auth.AWS.expand(effective).sign(req, now()); err != nil {
+		if err := r.Auth.AWS.expand(effective).sign(ctx, req, now()); err != nil {
 			out.Err = err
 			return out
 		}
 	case AuthOAuth1:
-		if err := r.Auth.OAuth1.expand(effective).defaults().sign(req, now()); err != nil {
+		if err := r.Auth.OAuth1.expand(effective).defaults().sign(ctx, req, now()); err != nil {
 			out.Err = err
 			return out
 		}
 	case AuthHawk:
-		if err := r.Auth.Hawk.expand(effective).sign(req); err != nil {
+		if err := r.Auth.Hawk.expand(effective).sign(ctx, req); err != nil {
 			out.Err = err
 			return out
 		}
 	case AuthEdgeGrid:
-		if err := r.Auth.EdgeGrid.expand(effective).sign(req); err != nil {
+		if err := r.Auth.EdgeGrid.expand(effective).sign(ctx, req); err != nil {
 			out.Err = err
 			return out
 		}
