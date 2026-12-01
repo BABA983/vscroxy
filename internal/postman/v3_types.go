@@ -83,8 +83,8 @@ type v3Auth struct {
 }
 
 // v3KV is a header, query parameter, path variable, form part or credential.
-// Description, SchemaType and ContentType are metadata the app's field model
-// cannot keep; the reader counts them.
+// Description and SchemaType are metadata the app's field model cannot keep;
+// the reader counts them. ContentType is kept on a form-data part.
 type v3KV struct {
 	Key         string         `json:"key"`
 	Value       jsontext.Value `json:"value"`

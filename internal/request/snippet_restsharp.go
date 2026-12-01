@@ -1,6 +1,7 @@
 package request
 
 import (
+	"cmp"
 	"fmt"
 	"strings"
 )
@@ -58,7 +59,7 @@ func restsharpSnippet(method string, req *Prepared, headers []snippetHeader) (st
 	case isMultipart(req):
 		for _, row := range multipartRows(req) {
 			if row.File {
-				b.WriteString("        request.AddFile(" + csharpQuote(row.Name) + ", " + csharpQuote(row.Value) + ");\n")
+				b.WriteString("        request.AddFile(" + csharpQuote(row.Name) + ", " + csharpQuote(row.Value) + ", " + csharpQuote(cmp.Or(row.ContentType, "application/octet-stream")) + ");\n")
 			} else {
 				b.WriteString("        request.AddParameter(" + csharpQuote(row.Name) + ", " + csharpQuote(row.Value) + ");\n")
 			}

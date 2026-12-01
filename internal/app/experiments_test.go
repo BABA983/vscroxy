@@ -124,7 +124,7 @@ func TestExperimentPayloadRetention(t *testing.T) {
 			if string(want) != r.response().ResponseBody {
 				t.Fatal("binary response was changed")
 			}
-			log := experimentLog{Version: 1, Records: []experimentRecord{r}}
+			log := experimentLog{Version: experimentVersion, Records: []experimentRecord{r}}
 			store := filepath.Join(t.TempDir(), "experiments.json")
 			if err := saveExperiments(store, log, experimentLimits{}); err != nil {
 				t.Fatal(err)
@@ -144,7 +144,7 @@ func TestExperimentPayloadRetention(t *testing.T) {
 }
 
 func TestExperimentsRetentionPreservesBaseline(t *testing.T) {
-	log := experimentLog{Version: 1, Baseline: 1}
+	log := experimentLog{Version: experimentVersion, Baseline: 1}
 	for range 110 {
 		if err := log.retain(experimentRecord{}, experimentLimits{}); err != nil {
 			t.Fatal(err)
@@ -155,7 +155,7 @@ func TestExperimentsRetentionPreservesBaseline(t *testing.T) {
 	}
 	// Serialized bytes, including base64 expansion and editable drafts, count.
 	large := strings.Repeat("x", 12<<20)
-	log = experimentLog{Version: 1, Baseline: 1, Drafts: []experimentDraft{{Value: savedRequest{Body: large}}}}
+	log = experimentLog{Version: experimentVersion, Baseline: 1, Drafts: []experimentDraft{{Value: savedRequest{Body: large}}}}
 	for i := range 3 {
 		if err := log.retain(experimentRecord{ID: i + 1, Note: strings.Repeat("n", 8<<20)}, experimentLimits{}); err != nil {
 			t.Fatal(err)
@@ -181,14 +181,14 @@ func TestExperimentsRetentionPreservesBaseline(t *testing.T) {
 
 func TestExperimentsStorage(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "experiments.json")
-	if log, err := loadExperiments(path, experimentLimits{}); err != nil || log.Version != 1 || log.NextID != 0 || len(log.Records) != 0 {
+	if log, err := loadExperiments(path, experimentLimits{}); err != nil || log.Version != experimentVersion || log.NextID != 0 || len(log.Records) != 0 {
 		t.Fatalf("missing file: %+v, %v", log, err)
 	}
-	draft := savedRequest{Name: "unsaved", Body: strings.Repeat("exact body\x00\n", 30000), Form: []request.Field{{Name: "file", Value: "/tmp/a", File: true}}}
+	draft := savedRequest{Name: "unsaved", Body: strings.Repeat("exact body\x00\n", 30000), Form: []request.Field{{Name: "file", Value: "/tmp/a", File: true, ContentType: "video/mp4"}}}
 	draft.BodyMode, draft.GraphQL = "GraphQL", request.GraphQLBody{Query: `query { {{field}} }`, Variables: `{"n":{{count}}}`}
 	r := snapshotExperiment(9, draft, "development", request.Execution{Response: &capture.Flow{Status: 204}})
 	r.At, r.Note = time.Date(2026, 10, 24, 12, 0, 0, 0, time.UTC), "important baseline"
-	want := experimentLog{Version: 1, NextID: 9, Baseline: 9, Records: []experimentRecord{r}, Active: 1,
+	want := experimentLog{Version: experimentVersion, NextID: 9, Baseline: 9, Records: []experimentRecord{r}, Active: 1,
 		Drafts: []experimentDraft{{Value: draft, Baseline: savedRequest{Body: "saved original"}, SavedKey: "collection/name"}, {Value: savedRequest{URL: "https://another.test"}}}}
 	if err := os.WriteFile(path, []byte(`{"version":1,"Records":[]}`), 0644); err != nil {
 		t.Fatal(err)
@@ -209,8 +209,8 @@ func TestExperimentsStorage(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, bad := range []experimentLog{
-		{Version: 2}, {Version: 1, Records: make([]experimentRecord, 101)},
-		{Version: 1, Drafts: []experimentDraft{{Value: savedRequest{Body: strings.Repeat("x", 32<<20)}}}},
+		{Version: experimentVersion + 1}, {Version: experimentVersion, Records: make([]experimentRecord, 101)},
+		{Version: experimentVersion, Drafts: []experimentDraft{{Value: savedRequest{Body: strings.Repeat("x", 32<<20)}}}},
 	} {
 		if err := saveExperiments(path, bad, experimentLimits{}); err == nil {
 			t.Fatal("invalid save accepted")
@@ -225,11 +225,11 @@ func TestExperimentsStorage(t *testing.T) {
 }
 
 func TestExperimentsRejectInvalidInput(t *testing.T) {
-	tooMany, err := json.Marshal(experimentLog{Version: 1, Records: make([]experimentRecord, 101)})
+	tooMany, err := json.Marshal(experimentLog{Version: experimentVersion, Records: make([]experimentRecord, 101)})
 	if err != nil {
 		t.Fatal(err)
 	}
-	for i, data := range []string{"", "{", "null", `{"version":1,"Records":"not a list"}`, `{"version":2}`, `{"version":1} trailing`, `{"version":1,"version":1}`, string(tooMany), strings.Repeat(" ", (32<<20)+1)} {
+	for i, data := range []string{"", "{", "null", `{"version":1,"Records":"not a list"}`, `{"version":3}`, `{"version":1} trailing`, `{"version":1,"version":1}`, string(tooMany), strings.Repeat(" ", (32<<20)+1)} {
 		path := filepath.Join(t.TempDir(), "invalid.json")
 		if err := os.WriteFile(path, []byte(data), 0600); err != nil {
 			t.Fatal(err)
@@ -238,7 +238,7 @@ func TestExperimentsRejectInvalidInput(t *testing.T) {
 			t.Errorf("invalid input case %d accepted", i)
 		}
 	}
-	log := experimentLog{Version: 1, Records: []experimentRecord{{ID: 1}}, Drafts: []experimentDraft{{Value: savedRequest{Body: strings.Repeat("x", 32<<20)}}}}
+	log := experimentLog{Version: experimentVersion, Records: []experimentRecord{{ID: 1}}, Drafts: []experimentDraft{{Value: savedRequest{Body: strings.Repeat("x", 32<<20)}}}}
 	original := slices.Clone(log.Records)
 	if err := log.retain(experimentRecord{}, experimentLimits{}); err == nil || !reflect.DeepEqual(log.Records, original) || log.NextID != 0 {
 		t.Fatal("oversized drafts did not roll back retention")
@@ -249,7 +249,7 @@ func TestExperimentsConfigurableLimitsAndSpill(t *testing.T) {
 	dir := t.TempDir()
 	limits := experimentLimits{Records: 3, Bytes: 4096, SpillDir: filepath.Join(dir, "spill"), SpillBytes: 1 << 20}
 	body := bytes.Repeat([]byte("payload-"), 200)
-	log := experimentLog{Version: 1}
+	log := experimentLog{Version: experimentVersion}
 	for i := range 3 {
 		if err := log.retain(experimentRecord{ID: i + 1, ResponseBody: body}, limits); err != nil {
 			t.Fatal(err)

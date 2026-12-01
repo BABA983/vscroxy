@@ -415,6 +415,10 @@ type app struct {
 	// showAutoHeaders opens the Headers tab's generated rows. It is app-wide
 	// and memory only, and starts collapsed.
 	showAutoHeaders bool
+	// showFieldContentTypes opens the multipart table's per-part Content type
+	// column. It is app-wide and memory only, and starts hidden as Postman's
+	// optional column does.
+	showFieldContentTypes bool
 	// jsonCrumbs holds the path at each pane's caret. The answer is reused
 	// while neither the caret nor the reader's text version changes.
 	jsonCrumbs     [2]jsonBreadcrumbs

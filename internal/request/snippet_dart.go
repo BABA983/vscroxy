@@ -2,6 +2,7 @@ package request
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 )
 
@@ -16,6 +17,9 @@ func dartSnippet(method string, req *Prepared, headers []snippetHeader) (string,
 	b.WriteString("import 'dart:convert';\n")
 	if req.BodyFile != "" || isMultipart(req) {
 		b.WriteString("import 'dart:io';\n")
+	}
+	if isMultipart(req) || slices.ContainsFunc(multipartRows(req), func(row multipartRow) bool { return row.ContentType != "" }) {
+		b.WriteString("import 'package:http_parser/http_parser.dart';\n")
 	}
 	b.WriteString("import 'package:http/http.dart' as http;\n\n")
 	b.WriteString("Future<void> main() async {\n")
@@ -38,9 +42,14 @@ func dartSnippet(method string, req *Prepared, headers []snippetHeader) (string,
 	switch {
 	case isMultipart(req):
 		for _, row := range multipartRows(req) {
-			if row.File {
+			switch {
+			case row.File && row.ContentType != "":
+				b.WriteString("  request.files.add(await http.MultipartFile.fromPath(" + dartQuote(row.Name) + ", " + dartQuote(row.Value) + ", filename: " + dartQuote(row.Filename) + ", contentType: MediaType.parse(" + dartQuote(row.ContentType) + ")));\n")
+			case row.File:
 				b.WriteString("  request.files.add(await http.MultipartFile.fromPath(" + dartQuote(row.Name) + ", " + dartQuote(row.Value) + ", filename: " + dartQuote(row.Filename) + "));\n")
-			} else {
+			case row.ContentType != "":
+				b.WriteString("  request.files.add(http.MultipartFile.fromString(" + dartQuote(row.Name) + ", " + dartQuote(row.Value) + ", contentType: MediaType.parse(" + dartQuote(row.ContentType) + ")));\n")
+			default:
 				b.WriteString("  request.fields[" + dartQuote(row.Name) + "] = " + dartQuote(row.Value) + ";\n")
 			}
 		}

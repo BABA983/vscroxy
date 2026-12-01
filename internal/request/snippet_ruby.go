@@ -33,9 +33,12 @@ func rubySnippet(method string, req *Prepared, headers []snippetHeader) (string,
 	case isMultipart(req):
 		b.WriteString("request.set_form([\n")
 		for _, row := range multipartRows(req) {
-			if row.File {
-				b.WriteString("  [" + rubyQuote(row.Name) + ", File.open(" + rubyQuote(row.Value) + ")],\n")
-			} else {
+			switch {
+			case row.File && row.ContentType != "" && !strings.EqualFold(row.ContentType, "application/octet-stream"):
+				b.WriteString("  [" + rubyQuote(row.Name) + ", File.open(" + rubyQuote(row.Value) + "), {filename: " + rubyQuote(row.Filename) + ", content_type: " + rubyQuote(row.ContentType) + "}],\n")
+			case row.File:
+				b.WriteString("  [" + rubyQuote(row.Name) + ", File.open(" + rubyQuote(row.Value) + "), {filename: " + rubyQuote(row.Filename) + "}],\n")
+			default:
 				b.WriteString("  [" + rubyQuote(row.Name) + ", " + rubyQuote(row.Value) + "],\n")
 			}
 		}

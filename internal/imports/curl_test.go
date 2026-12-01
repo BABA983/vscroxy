@@ -399,19 +399,22 @@ func TestParseCurlFormFields(t *testing.T) {
 	}
 }
 
-func TestParseCurlFormTypeAndFilenameWarnWithoutFailing(t *testing.T) {
+func TestParseCurlFormTypeIsKeptAndFilenameWarns(t *testing.T) {
 	got, warnings, err := ParseCurl(`curl https://example.test/ --form 'f=@x.png;type=image/png;filename="x y.png"'`)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(got.Form) != 1 || !got.Form[0].File || got.Form[0].Value != "x.png" {
+	if len(got.Form) != 1 || !got.Form[0].File || got.Form[0].Value != "x.png" || got.Form[0].ContentType != "image/png" {
 		t.Fatalf("fields = %+v", got.Form)
 	}
 	joined := strings.Join(warnings, "\n")
-	for _, want := range []string{`field "f"`, ";type", ";filename"} {
+	for _, want := range []string{`field "f"`, ";filename"} {
 		if !strings.Contains(joined, want) {
 			t.Errorf("warnings %q missing %q", warnings, want)
 		}
+	}
+	if strings.Contains(joined, ";type") {
+		t.Errorf("a kept content type still warns: %q", warnings)
 	}
 }
 

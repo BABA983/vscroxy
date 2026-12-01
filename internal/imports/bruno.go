@@ -340,7 +340,7 @@ func brunoBody(out *request.Request, mode string, indexed bruBlocks, root string
 				}
 			}
 			if pair.contentType != "" {
-				*warnings = append(*warnings, "per-part multipart content types were dropped")
+				field.ContentType = pair.contentType
 			}
 			fields = append(fields, field)
 		}

@@ -18,7 +18,7 @@ import (
 )
 
 const (
-	experimentVersion   = 1
+	experimentVersion   = 2
 	experimentBodyLimit = 256 << 10
 	// defaultExperimentRecords and defaultExperimentSizeMB are the retained
 	// send history's defaults; Settings can raise or lower both.

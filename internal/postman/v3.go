@@ -1184,7 +1184,17 @@ func (r *v3reader) paramMetadataBody(body *v3Body) {
 	}
 	var rows []v3KV
 	if json.Unmarshal(body.Content, &rows) == nil {
-		r.paramMetadata(rows)
+		if body.Type == "formdata" {
+			n := 0
+			for _, row := range rows {
+				if strings.TrimSpace(row.SchemaType) != "" {
+					n++
+				}
+			}
+			r.warn.add("parameter metadata", "", n)
+		} else {
+			r.paramMetadata(rows)
+		}
 	}
 }
 
@@ -1218,7 +1228,7 @@ func v3BodyToPM(body *v3Body) (*pmBody, string) {
 		}
 		out := &pmBody{Mode: "formdata"}
 		for _, row := range rows {
-			field := pmFormField{Key: row.Key, Value: row.Value, Description: row.Description, Type: row.Type, Src: row.Src, Disabled: row.Disabled}
+			field := pmFormField{Key: row.Key, Value: row.Value, Description: row.Description, Type: row.Type, Src: row.Src, ContentType: row.ContentType, Disabled: row.Disabled}
 			if field.Type == "" {
 				field.Type = "text"
 			}

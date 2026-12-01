@@ -736,7 +736,10 @@ func TestCollectionRoundTrip(t *testing.T) {
 		},
 		{
 			ID: "r4", Name: "Upload", Collection: "Shop/Empty/Inner", Method: "PUT", URL: "{{base}}/upload",
-			BodyMode: "Multipart", Form: []request.Field{{Name: "f", Value: "/tmp/x.png", File: true}, {Name: "t", Value: "v", Disabled: true}},
+			BodyMode: "Multipart", Form: []request.Field{
+				{Name: "f", Value: "/tmp/x.png", File: true, ContentType: "image/png"},
+				{Name: "t", Value: "v", ContentType: "text/plain", Disabled: true},
+			},
 			Auth: request.Auth{Type: "Basic", Username: "a", Password: "b"},
 		},
 		{
@@ -779,6 +782,9 @@ func TestCollectionRoundTrip(t *testing.T) {
 		{ID: "other", Name: "Elsewhere", Collection: "Shopping", Method: "GET", URL: "https://example.com"},
 	}
 	data, warnings, err := postman.WriteCollection("Shop", requests, folders)
+	if err == nil && (!strings.Contains(string(data), `"contentType"`) || !strings.Contains(string(data), "image/png") || !strings.Contains(string(data), "text/plain")) {
+		t.Fatalf("a multipart part's content type was not written: %s", data)
+	}
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -1401,9 +1407,9 @@ func TestPostmanCookieAndURLEncodingProfileRoundTrip(t *testing.T) {
 	}
 }
 
-// A v2.1 form-data part has no place for its own content type, and one file
-// part may list several sources. The import keeps the text and the first file,
-// and reports every other value it dropped.
+// A v2.1 form-data part keeps its own content type, and one file part may
+// list several sources. The import keeps the text, the content type and the
+// first file, and reports every other value it dropped.
 func TestReadCollectionReportsFormDataDrops(t *testing.T) {
 	data, err := os.ReadFile(filepath.Join("testdata", "v2-formdata.postman_collection.json"))
 	if err != nil {
@@ -1415,7 +1421,6 @@ func TestReadCollectionReportsFormDataDrops(t *testing.T) {
 	}
 	wantWarnings := []string{
 		"Dropped 2 extra form-data files; imported the first file of each part",
-		"Dropped the content type of 2 form-data parts",
 	}
 	if !slices.Equal(got.Warnings, wantWarnings) {
 		t.Errorf("Warnings:\n got %q\nwant %q", got.Warnings, wantWarnings)
@@ -1424,8 +1429,8 @@ func TestReadCollectionReportsFormDataDrops(t *testing.T) {
 		t.Fatalf("requests: %+v", got.Requests)
 	}
 	wantForm := []request.Field{
-		{Name: "title", Value: "Quarterly report"},
-		{Name: "files", Value: "/home/me/a.csv", File: true},
+		{Name: "title", Value: "Quarterly report", ContentType: "text/plain"},
+		{Name: "files", Value: "/home/me/a.csv", File: true, ContentType: "text/csv"},
 		{Name: "note", Value: "No content type here"},
 	}
 	if !slices.Equal(got.Requests[0].Form, wantForm) {

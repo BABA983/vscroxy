@@ -46,19 +46,25 @@ type CurlFormArgument struct {
 // order. A text value that curl's quoted form would misread (a quote,
 // semicolon, backslash, newline, or a leading @ or <) uses --form-string;
 // other text uses --form name="value". File rows use --form name=@"path".
-// This never reads a file.
+// A part type that is neither Auto nor application/octet-stream adds curl's
+// ;type= modifier, so a copied command sends the type the app sends. This
+// never reads a file.
 func CurlFormArguments(form []Field) []CurlFormArgument {
 	args := make([]CurlFormArgument, 0, len(form))
 	for _, field := range form {
+		typeModifier := ""
+		if field.ContentType != "" && !strings.EqualFold(field.ContentType, "application/octet-stream") {
+			typeModifier = ";type=" + field.ContentType
+		}
 		if field.File {
-			args = append(args, CurlFormArgument{Flag: "--form", Value: field.Name + `=@"` + curlFormEscape(field.Value) + `"`})
+			args = append(args, CurlFormArgument{Flag: "--form", Value: field.Name + `=@"` + curlFormEscape(field.Value) + `"` + typeModifier})
 			continue
 		}
-		if curlFormNeedsString(field.Value) {
-			args = append(args, CurlFormArgument{Flag: "--form-string", Value: field.Name + "=" + field.Value})
-		} else {
-			args = append(args, CurlFormArgument{Flag: "--form", Value: field.Name + `="` + curlFormEscape(field.Value) + `"`})
+		if typeModifier != "" || !curlFormNeedsString(field.Value) {
+			args = append(args, CurlFormArgument{Flag: "--form", Value: field.Name + `="` + curlFormEscape(field.Value) + `"` + typeModifier})
+			continue
 		}
+		args = append(args, CurlFormArgument{Flag: "--form-string", Value: field.Name + "=" + field.Value})
 	}
 	return args
 }

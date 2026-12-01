@@ -45,10 +45,14 @@ func guzzleSnippet(method string, req *Prepared, headers []snippetHeader) (strin
 	case isMultipart(req):
 		b.WriteString("    'multipart' => [\n")
 		for _, row := range multipartRows(req) {
+			headers := ""
+			if row.ContentType != "" && !strings.EqualFold(row.ContentType, "application/octet-stream") {
+				headers = ", 'headers' => ['Content-Type' => " + phpQuote(row.ContentType) + "]"
+			}
 			if row.File {
-				b.WriteString("        ['name' => " + phpQuote(row.Name) + ", 'contents' => fopen(" + phpQuote(row.Value) + ", 'rb'), 'filename' => " + phpQuote(row.Filename) + "],\n")
+				b.WriteString("        ['name' => " + phpQuote(row.Name) + ", 'contents' => fopen(" + phpQuote(row.Value) + ", 'rb'), 'filename' => " + phpQuote(row.Filename) + headers + "],\n")
 			} else {
-				b.WriteString("        ['name' => " + phpQuote(row.Name) + ", 'contents' => " + phpQuote(row.Value) + "],\n")
+				b.WriteString("        ['name' => " + phpQuote(row.Name) + ", 'contents' => " + phpQuote(row.Value) + headers + "],\n")
 			}
 		}
 		b.WriteString("    ],\n")

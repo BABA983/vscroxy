@@ -209,12 +209,18 @@ type fieldsOptions struct {
 	secret   bool
 	// description adds the row's documentation column.
 	description bool
+	// contentType adds the multipart table's optional per-part Content type
+	// column when the reader turns it on.
+	contentType bool
 	collection  string
 	// caption names the table above its grid, as "Query Params" or "Headers".
 	caption string
 	// headerEnd draws the table's own actions at the end of the last titled
 	// header cell, as Postman puts Bulk Edit there instead of on a toolbar.
 	headerEnd func()
+	// captionEnd draws the table's own actions at the end of its caption row,
+	// where they never crowd a column heading.
+	captionEnd func()
 	// key is the locale-independent name used for row focus handles and the
 	// table's own empty-row state.
 	key string
@@ -253,6 +259,7 @@ func (a *app) requestFieldsEditor(c *ui.Context, rows *[]request.Field, opts fie
 	// column also keeps GridCellPadding at both sides.
 	cellInset := 2 * t.Space(uikit.GridCellPadding)
 	keyGrow, valueGrow, keyMin, valueMin := float32(1), float32(2), float32(uikit.WidthNarrow), float32(uikit.WidthPicker)
+	contentTypeMin := float32(uikit.WidthPicker)
 	if opts.header {
 		// Header names are the longer half of a row, and a generated row also
 		// carries its info button. Give the key a little more of the width
@@ -293,6 +300,9 @@ func (a *app) requestFieldsEditor(c *ui.Context, rows *[]request.Field, opts fie
 		}
 		if tableWidth > 0 {
 			left := tableWidth - uikit.HeightControl - keyMin - valueMin - 2*cellInset
+			if opts.contentType && a.showFieldContentTypes {
+				left -= contentTypeMin + cellInset
+			}
 			showDescription = left >= uikit.WidthNarrow+cellInset
 		} else {
 			// No layout yet: use the window so the first frame at a wide size
@@ -434,6 +444,33 @@ func (a *app) requestFieldsEditor(c *ui.Context, rows *[]request.Field, opts fie
 			},
 		},
 	}
+	contentTypeColumn := -1
+	if opts.contentType && a.showFieldContentTypes {
+		contentTypeColumn = len(columns)
+		columns = append(columns, uikit.KeyValueColumn{
+			Title: locales.ContentType(), Grow: 1, MinWidth: contentTypeMin,
+			Cell: func(row int, _ ui.Element, cell ui.Element) {
+				if row < auto {
+					return
+				}
+				r := &(*rows)[row-auto]
+				ui.Row(c).FillWidth().FillHeight().AlignItems(ui.Center).Gap(t.Space(uikit.SpaceXS)).Children(func() {
+					field := a.variableGridInput(c, fieldsKey(opts, noun, "content-type", row-auto+1), &r.ContentType,
+						locales.ContentType(), locales.ContentTypeOfRow(noun, row-auto+1), opts.collection, false, false).
+						Placeholder(locales.Auto()).Grow(1).MinWidth(0)
+					if opts.focus != nil {
+						field.Bind(opts.focus(fieldsKey(opts, noun, "content-type", row-auto+1)))
+					}
+					field = uikit.TruncatedCell(c, field, r.ContentType, false, t.Space(uikit.GridCellPadding), t.Background)
+					cellBorder(t, cell, field, false, false)
+					a.unicodeMarker(c, fmt.Sprintf("%s-content-type-hint-%d", noun, row-auto+1), r.ContentType, false)
+					if field.Changed() {
+						changed = true
+					}
+				})
+			},
+		})
+	}
 	descriptionColumn := -1
 	if showDescription {
 		descriptionColumn = len(columns)
@@ -462,12 +499,19 @@ func (a *app) requestFieldsEditor(c *ui.Context, rows *[]request.Field, opts fie
 		})
 	}
 	var emptyRowText map[int]string
-	if descriptionColumn >= 0 {
-		emptyRowText = map[int]string{descriptionColumn: locales.Description()}
+	if descriptionColumn >= 0 || contentTypeColumn >= 0 {
+		emptyRowText = map[int]string{}
+		if contentTypeColumn >= 0 {
+			emptyRowText[contentTypeColumn] = locales.Auto()
+		}
+		if descriptionColumn >= 0 {
+			emptyRowText[descriptionColumn] = locales.Description()
+		}
 	}
 	uikit.KeyValueTable(c, uikit.KeyValueTableOptions{
 		Key:              "kv:" + cmp.Or(opts.key, noun),
 		Caption:          opts.caption,
+		CaptionEnd:       opts.captionEnd,
 		HeaderEnd:        opts.headerEnd,
 		Columns:          columns,
 		Rows:             auto + len(*rows),
@@ -1194,22 +1238,30 @@ func (a *app) requestBodyEditor(c *ui.Context, d *requestDocument, t *ui.Theme) 
 		uikit.Hint(c, locales.OnlyThePathIsSaved())
 	} else {
 		caption := locales.UrlEncoded()
-		opts := fieldsOptions{file: d.bodyMode == "Multipart", fileRoom: true, description: true, collection: d.composeCollection,
+		opts := fieldsOptions{file: d.bodyMode == "Multipart", fileRoom: true, description: true, contentType: d.bodyMode == "Multipart", collection: d.composeCollection,
 			measure: &d.fieldTablePane, seen: &d.fieldTableWidth, caption: caption, key: "field", focus: d.unicodeHandle}
 		if d.bodyMode == "Multipart" {
 			opts.caption = locales.FormData()
-			opts.headerEnd = func() {
-				if uikit.ToolbarButton(c, locales.AttachFile(), locales.AddAFilePartOnly(), false).Children(func() {
-					ui.Icon(c, fileInputIcon).Size(uikit.IconInline, uikit.IconInline)
-					uikit.Body(c, locales.AttachFile())
-				}).Clicked() && a.win != nil {
-					go guarded(func() {
-						paths, err := mygo.Dialog.Open(mygo.OpenDialogOptions{Title: locales.AttachRequestFile()})
-						if err == nil && len(paths) > 0 {
-							a.win.Update(func() { d.formFields = append(d.formFields, request.Field{Name: "file", Value: paths[0], File: true}) })
+			opts.captionEnd = func() {
+				ui.Row(c).Gap(t.Space(uikit.SpaceXS)).AlignItems(ui.Center).Children(func() {
+					if uikit.ToolbarButton(c, locales.AttachFile(), locales.AddAFilePartOnly(), false).Children(func() {
+						ui.Icon(c, fileInputIcon).Size(uikit.IconInline, uikit.IconInline)
+						uikit.Body(c, locales.AttachFile())
+					}).Clicked() && a.win != nil {
+						go guarded(func() {
+							paths, err := mygo.Dialog.Open(mygo.OpenDialogOptions{Title: locales.AttachRequestFile()})
+							if err == nil && len(paths) > 0 {
+								a.win.Update(func() { d.formFields = append(d.formFields, request.Field{Name: "file", Value: paths[0], File: true}) })
+							}
+						})
+					}
+					uikit.MoreMenu(c, locales.TableOptions(), func(m *ui.Menu) {
+						if m.Item(locales.ContentType()).Checked(a.showFieldContentTypes).Chosen() {
+							a.showFieldContentTypes = !a.showFieldContentTypes
+							c.Invalidate()
 						}
 					})
-				}
+				})
 			}
 		}
 		a.requestFieldsEditor(c, &d.formFields, opts, locales.Field())

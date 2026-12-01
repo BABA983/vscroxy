@@ -1053,7 +1053,8 @@ func (run *scriptRun) host(ctx context.Context, vm *goja.Runtime, clock *budget,
 		var fields []Field
 		for _, f := range form {
 			file, _ := f["file"].(bool)
-			fields = append(fields, Field{Name: fmt.Sprint(f["name"]), Value: fmt.Sprint(f["value"]), File: file})
+			contentType, _ := f["contentType"].(string)
+			fields = append(fields, Field{Name: fmt.Sprint(f["name"]), Value: fmt.Sprint(f["value"]), File: file, ContentType: contentType})
 		}
 		var headers []string
 		for _, pair := range header {
@@ -1131,7 +1132,7 @@ func (run *scriptRun) host(ctx context.Context, vm *goja.Runtime, clock *budget,
 		form := func() []map[string]any {
 			out := make([]map[string]any, 0, len(req.Form))
 			for _, field := range req.Form {
-				entry := map[string]any{"key": field.Name, "type": "text", "disabled": field.Disabled}
+				entry := map[string]any{"key": field.Name, "type": "text", "contentType": field.ContentType, "disabled": field.Disabled}
 				if field.File {
 					entry["type"], entry["src"] = "file", field.Value
 				} else {

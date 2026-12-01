@@ -38,26 +38,34 @@ var (
 			return json.Marshal(doc)
 		},
 	}}
-	Rules              = &Format{Name: "rules", Member: "rules"}
-	SSL                = &Format{Name: "ssl"}
-	Env                = &Format{Name: "environments"}
-	ProjectEnv         = &Format{Name: "project environments"}
-	Views              = &Format{Name: "saved capture filters", Member: "filters"}
-	APIs               = &Format{Name: "OpenAPI documents", Member: "apis"}
-	Breakpoints        = &Format{Name: "breakpoint templates", Member: "templates"}
-	NetworkPresets     = &Format{Name: "network presets"}
-	HostsProfiles      = &Format{Name: "host profiles"}
-	Cookies            = &Format{Name: "cookies"}
-	AndroidProxy       = &Format{Name: "Android proxy records", Member: "records"}
-	Session            = &Format{Name: "session"}
-	Collection         = &Format{Name: "collection"}
+	Rules          = &Format{Name: "rules", Member: "rules"}
+	SSL            = &Format{Name: "ssl"}
+	Env            = &Format{Name: "environments"}
+	ProjectEnv     = &Format{Name: "project environments"}
+	Views          = &Format{Name: "saved capture filters", Member: "filters"}
+	APIs           = &Format{Name: "OpenAPI documents", Member: "apis"}
+	Breakpoints    = &Format{Name: "breakpoint templates", Member: "templates"}
+	NetworkPresets = &Format{Name: "network presets"}
+	HostsProfiles  = &Format{Name: "host profiles"}
+	Cookies        = &Format{Name: "cookies"}
+	AndroidProxy   = &Format{Name: "Android proxy records", Member: "records"}
+	Session        = &Format{Name: "session"}
+	Collection     = &Format{Name: "collection", Current: 2, Steps: []Step{
+		// Version 2 adds Field.ContentType; every existing member keeps its
+		// meaning, so the step only moves the version.
+		addedMembers(2),
+	}}
 	Vault              = &Format{Name: "vault"}
 	CertificateSecrets = &Format{Name: "certificate passphrases"}
 	UpstreamSecrets    = &Format{Name: "upstream proxy passwords"}
 	OAuthTokens        = &Format{Name: "OAuth tokens"}
-	Experiments        = &Format{Name: "experiment history"}
-	ProtobufTypes      = &Format{Name: "protobuf message types"}
-	MCPConsents        = &Format{Name: "MCP consents", Current: 2, Steps: []Step{
+	Experiments        = &Format{Name: "experiment history", Current: 2, Steps: []Step{
+		// Version 2 adds Field.ContentType to the draft and baseline requests
+		// kept with each attempt, and to the editable drafts.
+		addedMembers(2),
+	}}
+	ProtobufTypes = &Format{Name: "protobuf message types"}
+	MCPConsents   = &Format{Name: "MCP consents", Current: 2, Steps: []Step{
 		// Version 1 had no shape/full distinction; discard its approvals.
 		func([]byte) ([]byte, error) {
 			return []byte(`{"format":"vscroxy-mcp-consents","version":2,"approvals":{}}`), nil
@@ -68,3 +76,16 @@ var (
 
 	Lists = &ListFormat{Name: "host and app lists"}
 )
+
+// addedMembers is a Step for a format whose new version only adds optional
+// members: existing values keep their meaning, and only the version changes.
+func addedMembers(version int) Step {
+	return func(data []byte) ([]byte, error) {
+		var doc map[string]any
+		if err := json.Unmarshal(data, &doc); err != nil {
+			return nil, err
+		}
+		doc["version"] = version
+		return json.Marshal(doc)
+	}
+}

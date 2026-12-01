@@ -37,9 +37,14 @@ func rustSnippet(method string, req *Prepared, headers []snippetHeader) (string,
 	if isMultipart(req) {
 		b.WriteString("    let mut form = reqwest::blocking::multipart::Form::new();\n")
 		for _, row := range multipartRows(req) {
-			if row.File {
+			switch {
+			case row.File && row.ContentType != "" && !strings.EqualFold(row.ContentType, "application/octet-stream"):
+				b.WriteString("    form = form.part(" + rustQuote(row.Name) + ", reqwest::blocking::multipart::Part::file(" + rustQuote(row.Value) + ")?.file_name(" + rustQuote(row.Filename) + ").mime_str(" + rustQuote(row.ContentType) + ")?);\n")
+			case row.File:
 				b.WriteString("    form = form.file(" + rustQuote(row.Name) + ", " + rustQuote(row.Value) + ")?;\n")
-			} else {
+			case row.ContentType != "" && !strings.EqualFold(row.ContentType, "application/octet-stream"):
+				b.WriteString("    form = form.part(" + rustQuote(row.Name) + ", reqwest::blocking::multipart::Part::text(" + rustQuote(row.Value) + ").mime_str(" + rustQuote(row.ContentType) + ")?);\n")
+			default:
 				b.WriteString("    form = form.text(" + rustQuote(row.Name) + ", " + rustQuote(row.Value) + ");\n")
 			}
 		}

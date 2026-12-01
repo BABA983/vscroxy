@@ -126,8 +126,8 @@ func TestScriptSeesMultipartFieldsWithoutReadingFiles(t *testing.T) {
 		URL:      "http://127.0.0.1:8099/upload",
 		BodyMode: "Multipart",
 		Form: []Field{
-			{Name: "ownerId", Value: "ONR"},
-			{Name: "file", Value: "/definitely/not/read.bin", File: true},
+			{Name: "ownerId", Value: "ONR", ContentType: "text/plain"},
+			{Name: "file", Value: "/definitely/not/read.bin", File: true, ContentType: "video/mp4"},
 		},
 		Header: http.Header{},
 	}
@@ -136,12 +136,13 @@ func TestScriptSeesMultipartFieldsWithoutReadingFiles(t *testing.T) {
 		pm.test("mode", function () { pm.expect(pm.request.body.mode).to.equal("formdata") })
 		pm.test("text row", function () { pm.expect(pm.request.body.formdata[0].key).to.equal("ownerId"); pm.expect(pm.request.body.formdata[0].value).to.equal("ONR") })
 		pm.test("file row", function () { pm.expect(pm.request.body.formdata[1].type).to.equal("file"); pm.expect(pm.request.body.formdata[1].src).to.equal("/definitely/not/read.bin") })
+		pm.test("content types", function () { pm.expect(pm.request.body.formdata[0].contentType).to.equal("text/plain"); pm.expect(pm.request.body.formdata[1].contentType).to.equal("video/mp4") })
 		pm.environment.set("raw", pm.request.body.raw)
 	`
 	if err := runScript(src, run, map[string]any{"req": req}); err != nil {
 		t.Fatalf("run: %v", err)
 	}
-	if run.passed() != 3 {
+	if run.passed() != 4 {
 		t.Fatalf("tests = %+v", run.tests)
 	}
 	if run.vars["raw"] != "" {

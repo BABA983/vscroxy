@@ -1,6 +1,7 @@
 package request
 
 import (
+	"cmp"
 	"fmt"
 	"strings"
 )
@@ -42,27 +43,32 @@ func objcSnippet(method string, req *Prepared, headers []snippetHeader) (string,
 	case isMultipart(req):
 		b.WriteString(`        NSString *boundary = @"Boundary-vscroxy";
         NSMutableData *body = [NSMutableData data];
-        void (^addField)(NSString *, NSString *) = ^(NSString *name, NSString *value) {
-            [body appendData:[[NSString stringWithFormat:@"--%@[[B]]r[[B]]nContent-Disposition: form-data; name=[[B]]"%@[[B]]"[[B]]r[[B]]n[[B]]r[[B]]n", boundary, name] dataUsingEncoding:NSUTF8StringEncoding]];
+        void (^addField)(NSString *, NSString *, NSString *) = ^(NSString *name, NSString *value, NSString *contentType) {
+            NSString *headers = [NSString stringWithFormat:@"--%@[[B]]r[[B]]nContent-Disposition: form-data; name=[[B]]"%@[[B]]"[[B]]r[[B]]n", boundary, name];
+            if (contentType) {
+                headers = [headers stringByAppendingFormat:@"Content-Type: %@[[B]]r[[B]]n", contentType];
+            }
+            [body appendData:[headers dataUsingEncoding:NSUTF8StringEncoding]];
+            [body appendData:[@"[[B]]r[[B]]n" dataUsingEncoding:NSUTF8StringEncoding]];
             [body appendData:[value dataUsingEncoding:NSUTF8StringEncoding]];
             [body appendData:[@"[[B]]r[[B]]n" dataUsingEncoding:NSUTF8StringEncoding]];
         };
-        void (^addFile)(NSString *, NSString *, NSString *) = ^(NSString *name, NSString *path, NSString *filename) {
+        void (^addFile)(NSString *, NSString *, NSString *, NSString *) = ^(NSString *name, NSString *path, NSString *filename, NSString *contentType) {
             NSData *data = [NSData dataWithContentsOfFile:path];
             if (!data) {
                 NSLog(@"cannot read %@", path);
                 return;
             }
-            [body appendData:[[NSString stringWithFormat:@"--%@[[B]]r[[B]]nContent-Disposition: form-data; name=[[B]]"%@[[B]]"; filename=[[B]]"%@[[B]]"[[B]]r[[B]]nContent-Type: application/octet-stream[[B]]r[[B]]n[[B]]r[[B]]n", boundary, name, filename] dataUsingEncoding:NSUTF8StringEncoding]];
+            [body appendData:[[NSString stringWithFormat:@"--%@[[B]]r[[B]]nContent-Disposition: form-data; name=[[B]]"%@[[B]]"; filename=[[B]]"%@[[B]]"[[B]]r[[B]]nContent-Type: %@[[B]]r[[B]]n[[B]]r[[B]]n", boundary, name, filename, contentType] dataUsingEncoding:NSUTF8StringEncoding]];
             [body appendData:data];
             [body appendData:[@"[[B]]r[[B]]n" dataUsingEncoding:NSUTF8StringEncoding]];
         };
-`)
+        `)
 		for _, row := range multipartRows(req) {
 			if row.File {
-				b.WriteString("        addFile(" + objcQuote(row.Name) + ", " + objcQuote(row.Value) + ", " + objcQuote(row.Filename) + ");\n")
+				b.WriteString("        addFile(" + objcQuote(row.Name) + ", " + objcQuote(row.Value) + ", " + objcQuote(row.Filename) + ", " + objcQuote(cmp.Or(row.ContentType, "application/octet-stream")) + ");\n")
 			} else {
-				b.WriteString("        addField(" + objcQuote(row.Name) + ", " + objcQuote(row.Value) + ");\n")
+				b.WriteString("        addField(" + objcQuote(row.Name) + ", " + objcQuote(row.Value) + ", " + objcOptionalString(row.ContentType) + ");\n")
 			}
 		}
 		b.WriteString("        [body appendData:[[NSString stringWithFormat:@\"--%@--[[B]]r[[B]]n\", boundary] dataUsingEncoding:NSUTF8StringEncoding]];\n")
@@ -127,4 +133,12 @@ func objcQuote(s string) string {
 	}
 	b.WriteByte('"')
 	return b.String()
+}
+
+// objcOptionalString writes an Objective-C string literal, or nil.
+func objcOptionalString(value string) string {
+	if value == "" {
+		return "nil"
+	}
+	return objcQuote(value)
 }

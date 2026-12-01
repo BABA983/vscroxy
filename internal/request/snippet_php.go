@@ -1,6 +1,7 @@
 package request
 
 import (
+	"cmp"
 	"fmt"
 	"strings"
 )
@@ -63,7 +64,7 @@ func phpSnippet(method string, req *Prepared, headers []snippetHeader) (string, 
 		body.WriteString("CURLOPT_POSTFIELDS => [\n")
 		for _, row := range multipartRows(req) {
 			if row.File {
-				body.WriteString("        " + phpQuote(row.Name) + " => new CURLFile(" + phpQuote(row.Value) + ", \"application/octet-stream\", " + phpQuote(row.Filename) + "),\n")
+				body.WriteString("        " + phpQuote(row.Name) + " => new CURLFile(" + phpQuote(row.Value) + ", " + phpQuote(cmp.Or(row.ContentType, "application/octet-stream")) + ", " + phpQuote(row.Filename) + "),\n")
 			} else {
 				body.WriteString("        " + phpQuote(row.Name) + " => " + phpQuote(row.Value) + ",\n")
 			}

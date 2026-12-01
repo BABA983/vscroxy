@@ -14,9 +14,10 @@ import (
 // output. Each command was reduced to the HTTP request curl documents.
 func TestParseCurlconverterFixtures(t *testing.T) {
 	type formWant struct {
-		name  string
-		value string
-		file  bool
+		name        string
+		value       string
+		file        bool
+		contentType string
 	}
 	for _, tc := range []struct {
 		name     string
@@ -189,16 +190,16 @@ func TestParseCurlconverterFixtures(t *testing.T) {
 			},
 		},
 		{
-			name:    "multipart type modifier warns",
+			name:    "multipart type modifier",
 			command: `curl -v -X POST http://localhost:28139/v1/customer/disputes/PP-D-21692/provide-evidence -H "Content-Type: multipart/related; boundary=----WebKitFormBoundary7MA4YWxkTrZu0gW" -H "Authorization: Bearer A21AA" -F 'input={"evidences": [{"evidence_type": "PROOF_OF_FULFILLMENT"}], "notes": "Test"};type=application/json' -F 'file1=@NewDoc.pdf'`,
 			method:  "POST",
 			url:     "http://localhost:28139/v1/customer/disputes/PP-D-21692/provide-evidence",
 			headers: map[string]string{"Content-Type": "multipart/related; boundary=----WebKitFormBoundary7MA4YWxkTrZu0gW", "Authorization": "Bearer A21AA"},
 			form: []formWant{
-				{name: "input", value: `{"evidences": [{"evidence_type": "PROOF_OF_FULFILLMENT"}], "notes": "Test"}`},
+				{name: "input", value: `{"evidences": [{"evidence_type": "PROOF_OF_FULFILLMENT"}], "notes": "Test"}`, contentType: "application/json"},
 				{name: "file1", value: "NewDoc.pdf", file: true},
 			},
-			warnings: []string{"--verbose is ignored", `field "input"`, ";type"},
+			warnings: []string{"--verbose is ignored"},
 		},
 		{
 			name:    "quoted file path unescapes backslashes",
@@ -236,7 +237,7 @@ func TestParseCurlconverterFixtures(t *testing.T) {
 					t.Fatalf("form = %+v (mode %q), want %d fields", got.Form, got.BodyMode, len(tc.form))
 				}
 				for i, want := range tc.form {
-					if got.Form[i].Name != want.name || got.Form[i].Value != want.value || got.Form[i].File != want.file {
+					if got.Form[i].Name != want.name || got.Form[i].Value != want.value || got.Form[i].File != want.file || got.Form[i].ContentType != want.contentType {
 						t.Errorf("field %d = %+v, want %+v", i, got.Form[i], want)
 					}
 				}

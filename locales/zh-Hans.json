@@ -1260,6 +1260,17 @@
   "containsValue": "包含值 {index}：{value}",
   "contentType": "内容类型",
   "contentTypeApplicationJson": "Content-Type: application/json",
+  "@contentTypeOfRow": {
+    "placeholders": {
+      "noun": {
+        "type": "String"
+      },
+      "index": {
+        "type": "int"
+      }
+    }
+  },
+  "contentTypeOfRow": "{noun}内容类型 {index}",
   "continueOrAbortInThe": "在断点对话框中继续或中止。",
   "continueOriginal": "保持原样继续",
   "contract": "契约",
@@ -1772,6 +1783,7 @@
   "systemProxyPointsAt": "系统代理：HTTP 和 HTTPS 现在指向 {target}",
   "systemProxyStillElsewhere": "系统代理：系统设置仍指向其他位置",
   "systemProxyStillNone": "系统代理：系统设置仍显示没有代理",
+  "tableOptions": "表格选项",
   "tableHasColumn": "表格已有此列。",
   "target": "目标",
   "targetAfterVariables": "目标：{target}",

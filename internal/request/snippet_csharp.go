@@ -1,8 +1,10 @@
 package request
 
 import (
+	"cmp"
 	"fmt"
 	"net/http"
+	"slices"
 	"strings"
 )
 
@@ -42,7 +44,7 @@ func csharpSnippet(method string, req *Prepared, headers []snippetHeader) (strin
 	if isMultipart(req) {
 		b.WriteString("using System.Net.Http.Headers;\n")
 	}
-	if req.Body != "" && req.BodyFile == "" {
+	if req.Body != "" && req.BodyFile == "" || slices.ContainsFunc(multipartRows(req), func(row multipartRow) bool { return !row.File && row.ContentType != "" }) {
 		b.WriteString("using System.Text;\n")
 	}
 	b.WriteString("using System.Threading.Tasks;\n\n")
@@ -60,8 +62,13 @@ func csharpSnippet(method string, req *Prepared, headers []snippetHeader) (strin
 					name := "file" + fmt.Sprint(files)
 					files++
 					b.WriteString("        var " + name + " = new StreamContent(File.OpenRead(" + csharpQuote(row.Value) + "));\n")
-					b.WriteString("        " + name + ".Headers.ContentType = new MediaTypeHeaderValue(\"application/octet-stream\");\n")
+					b.WriteString("        " + name + ".Headers.ContentType = new MediaTypeHeaderValue(" + csharpQuote(cmp.Or(row.ContentType, "application/octet-stream")) + ");\n")
 					b.WriteString("        form.Add(" + name + ", " + csharpQuote(row.Name) + ", " + csharpQuote(row.Filename) + ");\n")
+				} else if row.ContentType != "" {
+					b.WriteString("        var text" + fmt.Sprint(files) + " = new ByteArrayContent(Encoding.UTF8.GetBytes(" + csharpQuote(row.Value) + "));\n")
+					b.WriteString("        text" + fmt.Sprint(files) + ".Headers.ContentType = new MediaTypeHeaderValue(" + csharpQuote(row.ContentType) + ");\n")
+					b.WriteString("        form.Add(text" + fmt.Sprint(files) + ", " + csharpQuote(row.Name) + ");\n")
+					files++
 				} else {
 					b.WriteString("        form.Add(new StringContent(" + csharpQuote(row.Value) + "), " + csharpQuote(row.Name) + ");\n")
 				}

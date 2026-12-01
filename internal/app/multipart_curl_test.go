@@ -156,3 +156,42 @@ func TestRightSidebarMultipartCodeIsStable(t *testing.T) {
 		t.Fatalf("Code panel rebuilt an identical multipart snippet")
 	}
 }
+
+// TestCurlMultipartCarriesPartTypes writes the type modifier for a part whose
+// type is not octet-stream, and importing the command restores it.
+func TestCurlMultipartCarriesPartTypes(t *testing.T) {
+	req := multipartCurlPrepared()
+	req.Form[0].ContentType, req.Form[1].ContentType = "video/mp4", "text/plain"
+	for _, format := range []string{"cURL", "cURL (CMD)"} {
+		t.Run(format, func(t *testing.T) {
+			command, err := requestCopyTextPrepared(req, format, nil)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if !strings.Contains(command, ";type=video/mp4") || !strings.Contains(command, ";type=text/plain") {
+				t.Fatalf("%s =\\n%s\\nwant both part types", format, command)
+			}
+			got, _, err := imports.ParseCurl(command)
+			if err != nil {
+				t.Fatalf("parse:\\n%s\\n%v", command, err)
+			}
+			if len(got.Form) != 2 || got.Form[0].ContentType != "video/mp4" || got.Form[1].ContentType != "text/plain" {
+				t.Fatalf("round trip fields = %+v", got.Form)
+			}
+		})
+	}
+}
+
+// TestCurlMultipartOmitsTheDefaultType keeps the command short when the file
+// falls back to application/octet-stream, as the request sends.
+func TestCurlMultipartOmitsTheDefaultType(t *testing.T) {
+	req := multipartCurlPrepared()
+	req.Form[0].ContentType = "application/octet-stream"
+	command, err := requestCopyTextPrepared(req, "cURL", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(command, ";type=") {
+		t.Fatalf("default type was written:\\n%s", command)
+	}
+}

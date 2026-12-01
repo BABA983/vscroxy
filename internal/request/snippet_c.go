@@ -61,6 +61,13 @@ func cSnippet(method string, req *Prepared, headers []snippetHeader) (string, er
 			} else {
 				b.WriteString("    curl_mime_data(field, " + cLiteral(row.Value) + ", CURL_ZERO_TERMINATED);\n")
 			}
+			contentType := row.ContentType
+			if row.File && contentType == "" {
+				contentType = "application/octet-stream"
+			}
+			if contentType != "" && !strings.EqualFold(contentType, "application/octet-stream") {
+				b.WriteString("    curl_mime_type(field, " + cLiteral(contentType) + ");\n")
+			}
 		}
 		b.WriteString("    curl_easy_setopt(curl, CURLOPT_MIMEPOST, form);\n")
 	case req.BodyFile != "":

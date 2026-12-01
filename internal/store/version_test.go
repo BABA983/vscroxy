@@ -42,13 +42,13 @@ func testFormats(t *testing.T) map[string]struct {
 		"cookies":             {Cookies, "cookies.json", "", 0},
 		"android proxy":       {AndroidProxy, "android-proxy.json", "records", 0},
 		"session":             {Session, "session.json", "", 0},
-		"collection request":  {Collection, "collection.request.json", "", 0},
-		"folder":              {Collection, "folder.json", "", 0},
+		"collection request":  {Collection, "collection.request.json", "", 2},
+		"folder":              {Collection, "folder.json", "", 2},
 		"vault":               {Vault, "vault.json", "", 1},
 		"certificate secrets": {CertificateSecrets, "certificates-secrets.json", "", 1},
 		"upstream secrets":    {UpstreamSecrets, "upstream-secrets.json", "", 1},
 		"oauth tokens":        {OAuthTokens, "oauth-tokens.json", "", 1},
-		"experiments":         {Experiments, "experiments.json", "", 1},
+		"experiments":         {Experiments, "experiments.json", "", 2},
 		"protobuf types":      {ProtobufTypes, "protobuf-types.json", "", 1},
 		"MCP consents":        {MCPConsents, "mcp-consents.json", "approvals", 2},
 		"queries":             {Queries, "queries.json", "queries", 0},
@@ -121,6 +121,50 @@ func TestSettingsMigrationAddsTheSystemProxyIntent(t *testing.T) {
 	}
 	if again, err := Settings.Read(got); err != nil || !bytes.Equal(again, got) {
 		t.Fatalf("second read = %s, %v", again, err)
+	}
+}
+
+// TestFieldContentTypeMigrations reads each version 1 fixture and checks the
+// version 2 file it becomes: the added Field.ContentType member changes
+// nothing until a row sets it, so every existing value stays.
+func TestFieldContentTypeMigrations(t *testing.T) {
+	for _, tc := range []struct {
+		name   string
+		format Formatter
+		old    string
+		want   string
+	}{
+		{"collection request", Collection, "collection.request.json", "collection.request.v2.json"},
+		{"collection folder", Collection, "folder.json", "folder.v2.json"},
+		{"experiments", Experiments, "experiments.json", "experiments.v2.json"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			old, err := os.ReadFile(filepath.Join("testdata", tc.old))
+			if err != nil {
+				t.Fatal(err)
+			}
+			want, err := os.ReadFile(filepath.Join("testdata", tc.want))
+			if err != nil {
+				t.Fatal(err)
+			}
+			got, err := tc.format.Read(old)
+			if err != nil {
+				t.Fatal(err)
+			}
+			var have, expected map[string]any
+			if err := json.Unmarshal(got, &have); err != nil {
+				t.Fatalf("migrated %s is not a JSON object: %v\n%s", tc.name, err, got)
+			}
+			if err := json.Unmarshal(want, &expected); err != nil {
+				t.Fatal(err)
+			}
+			if !reflect.DeepEqual(have, expected) {
+				t.Fatalf("migrated %s = %s, want %s", tc.name, got, want)
+			}
+			if again, err := tc.format.Read(got); err != nil || !bytes.Equal(again, got) {
+				t.Fatalf("second read = %s, %v", again, err)
+			}
+		})
 	}
 }
 

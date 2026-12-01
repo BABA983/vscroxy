@@ -630,11 +630,14 @@ func curlFormField(spec string, literal bool) (request.Field, []string, error) {
 			warnings = append(warnings, fmt.Sprintf("-F field %q: an unknown form modifier was dropped", name))
 			continue
 		}
-		if _, _, err := curlFormWord(val, 0); err != nil {
+		word, _, err := curlFormWord(val, 0)
+		if err != nil {
 			return request.Field{}, nil, err
 		}
 		switch key {
-		case "type", "filename", "headers":
+		case "type":
+			field.ContentType = strings.TrimSpace(word)
+		case "filename", "headers":
 			warnings = append(warnings, fmt.Sprintf("-F field %q: ;%s is not representable and was dropped", name, key))
 		default:
 			warnings = append(warnings, fmt.Sprintf("-F field %q: ;%s is not representable and was dropped", name, key))

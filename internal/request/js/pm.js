@@ -486,7 +486,7 @@
 			var fields = function (list, files) {
 				return (list || []).filter(function (f) { return !f.disabled; }).map(function (f) {
 					var file = files && f.type === "file";
-					return { name: text(f.key), value: text(file ? f.src : f.value), file: !!file };
+					return { name: text(f.key), value: text(file ? f.src : f.value), file: !!file, contentType: f.contentType === undefined ? "" : text(f.contentType) };
 				});
 			};
 			if (body.mode === "urlencoded") { out.mode = "URL encoded"; out.form = fields(body.urlencoded, false); }

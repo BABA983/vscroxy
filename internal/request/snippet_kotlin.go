@@ -21,7 +21,8 @@ func kotlinSnippet(method string, req *Prepared, headers []snippetHeader) (strin
 	if isMultipart(req) {
 		b.WriteString("import okhttp3.MediaType.Companion.toMediaType\n")
 		b.WriteString("import okhttp3.MultipartBody\n")
-		b.WriteString("import okhttp3.RequestBody.Companion.asRequestBody\n\n")
+		b.WriteString("import okhttp3.RequestBody.Companion.asRequestBody\n")
+		b.WriteString("import okhttp3.RequestBody.Companion.toRequestBody\n\n")
 	} else {
 		b.WriteString("import okhttp3.RequestBody.Companion.toRequestBody\n\n")
 	}
@@ -36,9 +37,14 @@ func kotlinSnippet(method string, req *Prepared, headers []snippetHeader) (strin
 		b.WriteString("    val body = MultipartBody.Builder()\n")
 		b.WriteString("        .setType(MultipartBody.FORM)\n")
 		for _, row := range multipartRows(req) {
-			if row.File {
+			switch {
+			case row.File && row.ContentType != "":
+				b.WriteString("        .addFormDataPart(" + kotlinQuote(row.Name) + ", " + kotlinQuote(row.Filename) + ", java.io.File(" + kotlinQuote(row.Value) + ").asRequestBody(" + kotlinQuote(row.ContentType) + ".toMediaType()))\n")
+			case row.File:
 				b.WriteString("        .addFormDataPart(" + kotlinQuote(row.Name) + ", " + kotlinQuote(row.Filename) + ", java.io.File(" + kotlinQuote(row.Value) + ").asRequestBody(\"application/octet-stream\".toMediaType()))\n")
-			} else {
+			case row.ContentType != "":
+				b.WriteString("        .addFormDataPart(" + kotlinQuote(row.Name) + ", null, " + kotlinQuote(row.Value) + ".toRequestBody(" + kotlinQuote(row.ContentType) + ".toMediaType()))\n")
+			default:
 				b.WriteString("        .addFormDataPart(" + kotlinQuote(row.Name) + ", " + kotlinQuote(row.Value) + ")\n")
 			}
 		}

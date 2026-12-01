@@ -322,8 +322,9 @@ func TestReadBrunoDir(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if upload.BodyMode != "Multipart" || !upload.Form[1].File || upload.Form[1].Value != absUpload {
-		t.Errorf("Upload %+v, want file %q", upload, absUpload)
+	if upload.BodyMode != "Multipart" || !upload.Form[1].File || upload.Form[1].Value != absUpload ||
+		upload.Form[0].ContentType != "text/plain" || upload.Form[1].ContentType != "image/png" {
+		t.Errorf("Upload %+v, want file %q with image/png", upload, absUpload)
 	}
 	binary := requestNamed(t, collection, "Binary")
 	if binary.BodyMode != "Binary" || binary.BodyFile != "/tmp/b.bin" || request.ParseHeaderBlock(binary.Headers).Get("Content-Type") != "application/octet-stream" {

@@ -31,6 +31,9 @@ type KeyValueTableOptions struct {
 	// unique among the tables on screen.
 	Key     string
 	Caption string
+	// CaptionEnd draws the table's own actions at the end of the caption row,
+	// clear of the column headings whose text they would otherwise crowd.
+	CaptionEnd func()
 	// HeaderEnd draws the table's own actions at the end of the last titled
 	// header cell, such as Bulk Edit in Description (or Value when there is
 	// no Description). Data rows keep the full column width.
@@ -70,9 +73,15 @@ func KeyValueTable(c *ui.Context, o KeyValueTableOptions) ui.Element {
 		column.Grow(1).MinHeight(0)
 	}
 	column.Children(func() {
-		if o.Caption != "" {
+		if o.Caption != "" || o.CaptionEnd != nil {
 			ui.Row(c).FillWidth().AlignItems(ui.Center).Children(func() {
-				Small(c, o.Caption).TextColor(t.Text)
+				if o.Caption != "" {
+					Small(c, o.Caption).TextColor(t.Text)
+				}
+				if o.CaptionEnd != nil {
+					ui.Spacer(c)
+					o.CaptionEnd()
+				}
 			})
 		}
 		// A table without a row to add is read-only: its rows grow with what

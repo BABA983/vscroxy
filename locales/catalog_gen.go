@@ -8148,6 +8148,16 @@ func (msgs Messages) SystemProxyStillNone() string {
 	return Catalog.Format(msgs.locale, "systemProxyStillNone", nil)
 }
 
+// TableOptions says "Table options"
+// in the language the app shows.
+func TableOptions() string { return In(i18n.Locale()).TableOptions() }
+
+// TableOptions says "Table options"
+// in the language of msgs.
+func (msgs Messages) TableOptions() string {
+	return Catalog.Format(msgs.locale, "tableOptions", nil)
+}
+
 // TableHasColumn says "The table already has this column."
 // in the language the app shows.
 func TableHasColumn() string { return In(i18n.Locale()).TableHasColumn() }
@@ -14534,6 +14544,18 @@ func ContentTypeApplicationJson() string { return In(i18n.Locale()).ContentTypeA
 // in the language of msgs.
 func (msgs Messages) ContentTypeApplicationJson() string {
 	return Catalog.Format(msgs.locale, "contentTypeApplicationJson", nil)
+}
+
+// ContentTypeOfRow says "{noun} content type {index}"
+// in the language the app shows.
+func ContentTypeOfRow(noun string, index int) string {
+	return In(i18n.Locale()).ContentTypeOfRow(noun, index)
+}
+
+// ContentTypeOfRow says "{noun} content type {index}"
+// in the language of msgs.
+func (msgs Messages) ContentTypeOfRow(noun string, index int) string {
+	return Catalog.Format(msgs.locale, "contentTypeOfRow", map[string]any{"noun": noun, "index": index})
 }
 
 // ContinueOrAbortInThe says "Continue or abort in the breakpoint dialog."

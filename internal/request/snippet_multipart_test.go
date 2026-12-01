@@ -197,3 +197,55 @@ func TestMultipartSnippetsAreDeterministic(t *testing.T) {
 		})
 	}
 }
+
+// typedMultipart has an explicit file type and a text part with its own type.
+func typedMultipart() *Prepared {
+	return &Prepared{
+		Method: "POST", URL: "https://example.test/upload", BodyMode: "Multipart",
+		Form: []Field{
+			{Name: "file", Value: "/tmp/tiny.mp4", File: true, ContentType: "video/mp4"},
+			{Name: "meta", Value: "hello", ContentType: "text/plain"},
+		},
+		Header: http.Header{},
+	}
+}
+
+// TestMultipartSnippetsCarryPartContentTypes checks every generator that can
+// set a part header, so a copied client uploads the same types the app sends.
+func TestMultipartSnippetsCarryPartContentTypes(t *testing.T) {
+	for _, tc := range []struct {
+		language string
+		want     []string
+	}{
+		{"Python (requests)", []string{`open("/tmp/tiny.mp4", "rb"), "video/mp4"`, `(None, "hello", "text/plain")`}},
+		{"JavaScript (fetch)", []string{`new File([document.querySelector("#file-0").files[0]], "tiny.mp4", { type: "video/mp4" })`, `new Blob(["hello"], { type: "text/plain" })`}},
+		{"Node.js (fetch)", []string{`openAsBlob("/tmp/tiny.mp4", { type: "video/mp4" })`, `new Blob(["hello"], { type: "text/plain" })`}},
+		{"Node.js (axios)", []string{`{ filename: "tiny.mp4", contentType: "video/mp4" }`, `{ contentType: "text/plain" }`}},
+		{"Go (net/http)", []string{`"Content-Type": {"video/mp4"}`, `"Content-Type": {"text/plain"}`, "CreatePart"}},
+		{"HTTPie", []string{`file@/tmp/tiny.mp4;type=video/mp4`, `meta=hello;type=text/plain`}},
+		{"Swift (URLSession)", []string{`addFile("file", "/tmp/tiny.mp4", "tiny.mp4", "video/mp4")`, `addField("meta", "hello", "text/plain")`}},
+		{"Kotlin (OkHttp)", []string{`asRequestBody("video/mp4".toMediaType())`, `toRequestBody("text/plain".toMediaType())`}},
+		{"Java (java.net.http)", []string{`fileHeader("file", "tiny.mp4", "video/mp4")`, `fieldHeader("meta", "text/plain")`}},
+		{"C# (HttpClient)", []string{`new MediaTypeHeaderValue("video/mp4")`, `new MediaTypeHeaderValue("text/plain")`}},
+		{"PHP (cURL)", []string{`new CURLFile("/tmp/tiny.mp4", "video/mp4", "tiny.mp4")`}},
+		{"Ruby (Net::HTTP)", []string{`content_type: "video/mp4"`}},
+		{"Rust (reqwest)", []string{`.mime_str("video/mp4")`, `.mime_str("text/plain")`}},
+		{"Dart (http)", []string{`MediaType.parse("video/mp4")`, `MediaType.parse("text/plain")`}},
+		{"C (libcurl)", []string{`curl_mime_type(field, "video/mp4")`, `curl_mime_type(field, "text/plain")`}},
+		{"Objective-C (NSURLSession)", []string{`addFile(@"file", @"/tmp/tiny.mp4", @"tiny.mp4", @"video/mp4")`, `addField(@"meta", @"hello", @"text/plain")`}},
+		{"PHP (Guzzle)", []string{`'Content-Type' => "video/mp4"`, `'Content-Type' => "text/plain"`}},
+		{"C# (RestSharp)", []string{`AddFile("file", "/tmp/tiny.mp4", "video/mp4")`}},
+	} {
+		t.Run(tc.language, func(t *testing.T) {
+			got, err := Snippet(tc.language, typedMultipart())
+			if err != nil {
+				t.Fatal(err)
+			}
+			for _, want := range tc.want {
+				if !strings.Contains(got, want) {
+					t.Errorf("%s is missing %q:\n%s", tc.language, want, got)
+				}
+			}
+		})
+	}
+}

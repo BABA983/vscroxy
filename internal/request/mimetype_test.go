@@ -6,6 +6,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 )
 
@@ -202,5 +203,61 @@ func TestMultipartSendsTheFilesContentType(t *testing.T) {
 	}
 	if gotName != "tiny.mp4" || gotType != "video/mp4" {
 		t.Fatalf("received %q with Content-Type %q, want tiny.mp4 with video/mp4", gotName, gotType)
+	}
+}
+
+// TestMultipartTextPartContentType checks a text row's own type is written as
+// a part header, and that it alone is enough to stream the body.
+func TestMultipartTextPartContentType(t *testing.T) {
+	prepared, err := Request{
+		Method: "POST", URL: "https://example.test/", BodyMode: "Multipart",
+		Form: []Field{{Name: "meta", Value: "hi", ContentType: "text/plain"}},
+	}.Prepare(nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if prepared.Stream == nil {
+		t.Fatal("a text part with its own content type was not streamed")
+	}
+	body, err := prepared.Stream.Open()
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer body.Close()
+	data, err := io.ReadAll(body)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := "Content-Disposition: form-data; name=\"meta\"\r\nContent-Type: text/plain\r\n\r\nhi\r\n"
+	if !strings.Contains(string(data), want) {
+		t.Fatalf("body = %q, want it to contain %q", data, want)
+	}
+}
+
+// TestMultipartExplicitTypeWins checks an authored type is used instead of the
+// extension's.
+func TestMultipartExplicitTypeWins(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "tiny.mp4")
+	if err := os.WriteFile(path, mp4Head("isom"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	prepared, err := Request{
+		Method: "POST", URL: "https://example.test/", BodyMode: "Multipart",
+		Form: []Field{{Name: "file", Value: path, File: true, ContentType: "video/x-custom"}},
+	}.Prepare(nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	body, err := prepared.Stream.Open()
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer body.Close()
+	data, err := io.ReadAll(body)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(data), "Content-Type: video/x-custom\r\n") || strings.Contains(string(data), "video/mp4") {
+		t.Fatalf("body = %q, want the authored video/x-custom", data)
 	}
 }

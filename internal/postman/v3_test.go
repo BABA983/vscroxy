@@ -199,7 +199,7 @@ func TestReadCollectionDirV3Bodies(t *testing.T) {
 		t.Errorf("multipart mode = %q", multipart.BodyMode)
 	}
 	wantParts := []request.Field{
-		{Name: "note", Value: "hello"},
+		{Name: "note", Value: "hello", ContentType: "text/plain"},
 		{Name: "file", Value: "./payload.bin", File: true},
 	}
 	if !reflect.DeepEqual(multipart.Form, wantParts) {
@@ -458,7 +458,6 @@ func TestReadCollectionDirV3Warnings(t *testing.T) {
 	want := []string{
 		"Dropped 1 Socket.IO subscription event; vscroxy shows every event the server sends",
 		"Dropped 1 gRPC schema or method descriptor; load the proto in the gRPC editor",
-		"Dropped descriptions or types on 1 parameter",
 		"Dropped protocol profile, certificate or proxy settings on 3 items",
 		"Imported the first auth set on 1 collection item where several are offered; vscroxy uses one",
 		"Dropped 1 MCP session timeout; a session stays open until you disconnect",

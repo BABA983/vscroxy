@@ -3482,6 +3482,7 @@
   "systemProxyPointsAt": "System proxy: HTTP and HTTPS now point at {target}",
   "systemProxyStillElsewhere": "System proxy: OS settings still point elsewhere",
   "systemProxyStillNone": "System proxy: OS settings still show no proxy",
+  "tableOptions": "Table options",
   "tableHasColumn": "The table already has this column.",
   "@targetAfterVariables": {
     "placeholders": {
@@ -5467,6 +5468,17 @@
   "containsValue": "Contains value {index}: {value}",
   "contentType": "Content type",
   "contentTypeApplicationJson": "Content-Type: application/json",
+  "@contentTypeOfRow": {
+    "placeholders": {
+      "noun": {
+        "type": "String"
+      },
+      "index": {
+        "type": "int"
+      }
+    }
+  },
+  "contentTypeOfRow": "{noun} content type {index}",
   "continueOrAbortInThe": "Continue or abort in the breakpoint dialog.",
   "continueOriginal": "Continue original",
   "contract": "Contract",

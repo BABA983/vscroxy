@@ -1,6 +1,7 @@
 package request
 
 import (
+	"cmp"
 	"fmt"
 	"strings"
 )
@@ -27,18 +28,22 @@ var body = Data()
 func headerEscape(_ value: String) -> String {
     value.replacingOccurrences(of: "[[BB]]", with: "[[BBBB]]").replacingOccurrences(of: "[[B]]"", with: "[[BBB]]"")
 }
-func addField(_ name: String, _ value: String) {
+func addField(_ name: String, _ value: String, _ contentType: String?) {
     body.append(Data("--[[B]](boundary)[[B]]r[[B]]n".utf8))
-    body.append(Data("Content-Disposition: form-data; name=[[B]]"[[B]](headerEscape(name))[[B]]"[[B]]r[[B]]n[[B]]r[[B]]n".utf8))
+    body.append(Data("Content-Disposition: form-data; name=[[B]]"[[B]](headerEscape(name))[[B]]"[[B]]r[[B]]n".utf8))
+    if let contentType = contentType {
+        body.append(Data("Content-Type: [[B]](contentType)[[B]]r[[B]]n".utf8))
+    }
+    body.append(Data("[[B]]r[[B]]n".utf8))
     body.append(Data(value.utf8))
     body.append(Data("[[B]]r[[B]]n".utf8))
 }
-func addFile(_ name: String, _ path: String, _ filename: String) {
+func addFile(_ name: String, _ path: String, _ filename: String, _ contentType: String) {
     guard let data = try? Data(contentsOf: URL(fileURLWithPath: path)) else {
         fatalError("cannot read [[B]](path)")
     }
     body.append(Data("--[[B]](boundary)[[B]]r[[B]]n".utf8))
-    body.append(Data("Content-Disposition: form-data; name=[[B]]"[[B]](headerEscape(name))[[B]]"; filename=[[B]]"[[B]](headerEscape(filename))[[B]]"[[B]]r[[B]]nContent-Type: application/octet-stream[[B]]r[[B]]n[[B]]r[[B]]n".utf8))
+    body.append(Data("Content-Disposition: form-data; name=[[B]]"[[B]](headerEscape(name))[[B]]"; filename=[[B]]"[[B]](headerEscape(filename))[[B]]"[[B]]r[[B]]nContent-Type: [[B]](contentType)[[B]]r[[B]]n[[B]]r[[B]]n".utf8))
     body.append(data)
     body.append(Data("[[B]]r[[B]]n".utf8))
 }
@@ -64,9 +69,9 @@ func addFile(_ name: String, _ path: String, _ filename: String) {
 	if isMultipart(req) {
 		for _, row := range multipartRows(req) {
 			if row.File {
-				b.WriteString("addFile(" + swiftQuote(row.Name) + ", " + swiftQuote(row.Value) + ", " + swiftQuote(row.Filename) + ")\n")
+				b.WriteString("addFile(" + swiftQuote(row.Name) + ", " + swiftQuote(row.Value) + ", " + swiftQuote(row.Filename) + ", " + swiftQuote(cmp.Or(row.ContentType, "application/octet-stream")) + ")\n")
 			} else {
-				b.WriteString("addField(" + swiftQuote(row.Name) + ", " + swiftQuote(row.Value) + ")\n")
+				b.WriteString("addField(" + swiftQuote(row.Name) + ", " + swiftQuote(row.Value) + ", " + swiftOptionalString(row.ContentType) + ")\n")
 			}
 		}
 		b.WriteString("body.append(Data(\"--[[B]](boundary)--[[B]]r[[B]]n\".utf8))\n")
@@ -138,4 +143,12 @@ func swiftQuote(s string) string {
 	}
 	b.WriteByte('"')
 	return b.String()
+}
+
+// swiftOptionalString writes a Swift string literal, or nil for no value.
+func swiftOptionalString(value string) string {
+	if value == "" {
+		return "nil"
+	}
+	return swiftQuote(value)
 }

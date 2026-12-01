@@ -179,9 +179,14 @@ func fetchSnippet(method string, req *Prepared, headers []snippetHeader, node bo
 			}
 			b.WriteString("const form = new FormData();\n")
 			for _, row := range rows {
-				if row.File {
+				switch {
+				case row.File && row.ContentType != "" && !strings.EqualFold(row.ContentType, "application/octet-stream"):
+					b.WriteString("form.append(" + cQuote(row.Name, true, false) + ", await openAsBlob(" + cQuote(row.Value, true, false) + ", { type: " + cQuote(row.ContentType, true, true) + " }), " + cQuote(row.Filename, true, false) + ");\n")
+				case row.File:
 					b.WriteString("form.append(" + cQuote(row.Name, true, false) + ", await openAsBlob(" + cQuote(row.Value, true, false) + "), " + cQuote(row.Filename, true, false) + ");\n")
-				} else {
+				case row.ContentType != "" && !strings.EqualFold(row.ContentType, "application/octet-stream"):
+					b.WriteString("form.append(" + cQuote(row.Name, true, false) + ", new Blob([" + cQuote(row.Value, true, true) + "], { type: " + cQuote(row.ContentType, true, true) + " }));\n")
+				default:
 					b.WriteString("form.append(" + cQuote(row.Name, true, false) + ", " + cQuote(row.Value, true, true) + ");\n")
 				}
 			}
@@ -199,10 +204,16 @@ func fetchSnippet(method string, req *Prepared, headers []snippetHeader, node bo
 			b.WriteString("const form = new FormData();\n")
 			fileCount = 0
 			for _, row := range rows {
-				if row.File {
+				switch {
+				case row.File && row.ContentType != "" && !strings.EqualFold(row.ContentType, "application/octet-stream"):
+					b.WriteString("form.append(" + cQuote(row.Name, true, false) + ", new File([document.querySelector(\"#file-" + fmt.Sprint(fileCount) + "\").files[0]], " + cQuote(row.Filename, true, false) + ", { type: " + cQuote(row.ContentType, true, true) + " }));\n")
+					fileCount++
+				case row.File:
 					b.WriteString("form.append(" + cQuote(row.Name, true, false) + ", document.querySelector(\"#file-" + fmt.Sprint(fileCount) + "\").files[0], " + cQuote(row.Filename, true, false) + ");\n")
 					fileCount++
-				} else {
+				case row.ContentType != "" && !strings.EqualFold(row.ContentType, "application/octet-stream"):
+					b.WriteString("form.append(" + cQuote(row.Name, true, false) + ", new Blob([" + cQuote(row.Value, true, true) + "], { type: " + cQuote(row.ContentType, true, true) + " }));\n")
+				default:
 					b.WriteString("form.append(" + cQuote(row.Name, true, false) + ", " + cQuote(row.Value, true, true) + ");\n")
 				}
 			}
@@ -255,9 +266,14 @@ func axiosSnippet(method string, req *Prepared, headers []snippetHeader) string 
 		b.WriteString("\n")
 		b.WriteString("const form = new FormData();\n")
 		for _, row := range multipartRows(req) {
-			if row.File {
+			switch {
+			case row.File && row.ContentType != "" && !strings.EqualFold(row.ContentType, "application/octet-stream"):
+				b.WriteString("form.append(" + cQuote(row.Name, true, false) + ", fs.createReadStream(" + cQuote(row.Value, true, false) + "), { filename: " + cQuote(row.Filename, true, false) + ", contentType: " + cQuote(row.ContentType, true, true) + " });\n")
+			case row.File:
 				b.WriteString("form.append(" + cQuote(row.Name, true, false) + ", fs.createReadStream(" + cQuote(row.Value, true, false) + "), " + cQuote(row.Filename, true, false) + ");\n")
-			} else {
+			case row.ContentType != "" && !strings.EqualFold(row.ContentType, "application/octet-stream"):
+				b.WriteString("form.append(" + cQuote(row.Name, true, false) + ", " + cQuote(row.Value, true, true) + ", { contentType: " + cQuote(row.ContentType, true, true) + " });\n")
+			default:
 				b.WriteString("form.append(" + cQuote(row.Name, true, false) + ", " + cQuote(row.Value, true, true) + ");\n")
 			}
 		}
@@ -362,9 +378,14 @@ func pythonSnippet(method string, req *Prepared, headers []snippetHeader) (strin
 	case isMultipart(req):
 		b.WriteString("files = [\n")
 		for _, row := range multipartRows(req) {
-			if row.File {
+			switch {
+			case row.File && row.ContentType != "" && !strings.EqualFold(row.ContentType, "application/octet-stream"):
+				b.WriteString("    (" + pythonString(row.Name) + ", (" + pythonString(row.Filename) + ", open(" + pythonString(row.Value) + ", \"rb\"), " + pythonString(row.ContentType) + ")),\n")
+			case row.File:
 				b.WriteString("    (" + pythonString(row.Name) + ", (" + pythonString(row.Filename) + ", open(" + pythonString(row.Value) + ", \"rb\"))),\n")
-			} else {
+			case row.ContentType != "" && !strings.EqualFold(row.ContentType, "application/octet-stream"):
+				b.WriteString("    (" + pythonString(row.Name) + ", (None, " + pythonString(row.Value) + ", " + pythonString(row.ContentType) + ")),\n")
+			default:
 				b.WriteString("    (" + pythonString(row.Name) + ", (None, " + pythonString(row.Value) + ")),\n")
 			}
 		}
@@ -453,11 +474,15 @@ func goMultipartSnippet(method string, req *Prepared, headers []snippetHeader) s
 	b.WriteString("\tvar body bytes.Buffer\n")
 	b.WriteString("\twriter := multipart.NewWriter(&body)\n")
 	for _, row := range multipartRows(req) {
-		if row.File || row.ContentType != "" {
+		contentType := row.ContentType
+		if row.File && contentType == "" {
+			contentType = "application/octet-stream"
+		}
+		if row.File || contentType != "" {
 			b.WriteString("\tpart, err := writer.CreatePart(textproto.MIMEHeader{\n")
 			b.WriteString("\t\t\"Content-Disposition\": {" + strconv.Quote(multipartDisposition(row)) + "},\n")
-			if row.ContentType != "" {
-				b.WriteString("\t\t\"Content-Type\": {" + strconv.Quote(row.ContentType) + "},\n")
+			if contentType != "" {
+				b.WriteString("\t\t\"Content-Type\": {" + strconv.Quote(contentType) + "},\n")
 			}
 			b.WriteString("\t})\n")
 			b.WriteString("\tif err != nil {\n\t\tpanic(err)\n\t}\n")
@@ -517,7 +542,11 @@ func httpieSnippet(method string, req *Prepared, headers []snippetHeader) (strin
 		}
 		for _, row := range multipartRows(req) {
 			if row.File {
-				args = append(args, shellWord(row.Name+"@"+row.Value))
+				item := row.Name + "@" + row.Value
+				if row.ContentType != "" && !strings.EqualFold(row.ContentType, "application/octet-stream") {
+					item += ";type=" + row.ContentType
+				}
+				args = append(args, shellWord(item))
 				continue
 			}
 			item := row.Name + "=" + row.Value
@@ -525,6 +554,9 @@ func httpieSnippet(method string, req *Prepared, headers []snippetHeader) (strin
 				// HTTPie reads a leading @, < or = as a file, header or query
 				// item; a backslash keeps it a form value.
 				item = row.Name + `=\` + row.Value
+			}
+			if row.ContentType != "" && !strings.EqualFold(row.ContentType, "application/octet-stream") {
+				item += ";type=" + row.ContentType
 			}
 			args = append(args, shellWord(item))
 		}

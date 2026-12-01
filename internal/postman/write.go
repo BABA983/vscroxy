@@ -136,6 +136,7 @@ type outFormField struct {
 	Description string `json:"description,omitempty"`
 	Type        string `json:"type"`
 	Src         string `json:"src,omitempty"`
+	ContentType string `json:"contentType,omitempty"`
 	Disabled    bool   `json:"disabled,omitzero"`
 }
 
@@ -368,7 +369,7 @@ func writeRequest(r request.Request) *outRequest {
 	case "Multipart":
 		out.Body = &outBody{Mode: "formdata", FormData: []outFormField{}}
 		for _, f := range r.Form {
-			field := outFormField{Key: f.Name, Value: f.Value, Description: f.Description, Type: "text", Disabled: f.Disabled}
+			field := outFormField{Key: f.Name, Value: f.Value, Description: f.Description, Type: "text", ContentType: f.ContentType, Disabled: f.Disabled}
 			if f.File {
 				field.Value, field.Type, field.Src = "", "file", f.Value
 			}
