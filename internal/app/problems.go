@@ -743,16 +743,17 @@ func (a *app) problemsView(c *ui.Context, t *ui.Theme) {
 				uikit.Body(c, m.Message).Grow(1).MinWidth(0).SingleLine()
 				if fixes := a.quickFixesForMarker(m); len(fixes) > 0 {
 					rowIndex := i
-					uikit.IconButton(c, locales.QuickFix(), locales.QuickFix(), hintIcon).
-						PopoverMenuButton(func(menu *ui.Menu) {
-							for j := range fixes {
-								fix := fixes[j]
-								if menu.Item(fix.label).Chosen() {
-									a.problems.selection = rowIndex
-									fix.apply()
-								}
+					quickFix := uikit.IconButton(c, locales.QuickFix(), locales.QuickFix(), hintIcon)
+					uikit.PopoverMenuButton(c, quickFix, func(menu *ui.Menu) {
+						for j := range fixes {
+							fix := fixes[j]
+							if menu.Item(fix.label).Chosen() {
+								a.problems.selection = rowIndex
+								fix.apply()
 							}
-						}, uikit.MenuButtonOptions(c)).Shrink(0)
+						}
+					})
+					quickFix.Shrink(0)
 				}
 				if m.Range != nil {
 					uikit.DataMeta(c, strconv.Itoa(m.Range.StartLineNumber)+":"+strconv.Itoa(m.Range.StartColumn)).Shrink(0)
@@ -792,17 +793,14 @@ func (a *app) problemsPanelActions(c *ui.Context, t *ui.Theme) {
 			}
 		})
 	}
-	var filter ui.Element
-	uikit.MenuFace(c, func() {
-		filter = uikit.IconButton(c, locales.FilterProblemsBySeverity(), locales.FilterProblemsBySeverity(), filterIcon)
-	})
-	filter.PopoverMenuButton(func(m *ui.Menu) {
+	filter := uikit.IconButton(c, locales.FilterProblemsBySeverity(), locales.FilterProblemsBySeverity(), filterIcon)
+	uikit.PopoverMenuButton(c, filter, func(m *ui.Menu) {
 		for i, severity := range problemSeverities {
 			if m.Item(severityLabel(severity)).Checked(a.problems.show[i]).Chosen() {
 				a.problems.show[i] = !a.problems.show[i]
 			}
 		}
-	}, uikit.MenuButtonOptions(c))
+	})
 	if slices.Contains(a.problems.show[:], false) {
 		filter.DrawOver(func(p *ui.Painter, r ui.Rect) {
 			p.Fill(ui.Rect{X: r.X + r.W - uikit.DotSize - 3, Y: r.Y + 4, W: uikit.DotSize, H: uikit.DotSize},

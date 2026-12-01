@@ -100,7 +100,7 @@ func (a *app) environmentSelect(c *ui.Context, t *ui.Theme) {
 func (a *app) environmentControl(c *ui.Context, t *ui.Theme) {
 	if names := a.envNames(); len(names) > 0 {
 		before := a.activeEnv
-		env := ui.SelectBaseOpen(c.Key("active-environment"), &a.activeEnv, &a.envSelectOpen)
+		env := uikit.SelectBaseOpen(c.Key("active-environment"), &a.activeEnv, &a.envSelectOpen)
 		if a.envPickerFocus {
 			// The shortcut opens the picker as a click would: the trigger
 			// keeps the keyboard, so the arrows move among the environments.
@@ -127,11 +127,11 @@ func (a *app) environmentControl(c *ui.Context, t *ui.Theme) {
 				TextColor(t.TextMuted).SingleLine().MinWidth(0).Grow(1)
 			ui.Icon(c, chevronIcon).Size(uikit.IconLarge, uikit.IconLarge).TextColor(t.TextMuted)
 		})
-		env.Popup(func(panel ui.Element) {
-			uikit.PopoverPanel(c, panel).Padding(t.Space(uikit.SpaceXS))
+		uikit.SelectPopup(c, env, func(panel ui.Element) {
+			panel.Padding(t.Space(uikit.SpaceXS))
 			for _, name := range names {
 				item := env.Item(name).Label(name).Height(uikit.HeightRow).Padding(0, t.Space(uikit.SpaceM)).
-					Gap(t.Space(uikit.SpaceM)).Radius(uikit.RadiusControl).AlignItems(ui.Center)
+					Gap(t.Space(uikit.SpaceM)).Radius(uikit.RadiusInner).AlignItems(ui.Center)
 				item.OnClick(func() {
 					if err := a.saveLocalEnvs(); err != nil {
 						a.activeEnv = before
@@ -139,15 +139,15 @@ func (a *app) environmentControl(c *ui.Context, t *ui.Theme) {
 					}
 				})
 				if item.Highlighted() {
-					item.Background(t.SurfaceHover)
+					item.Background(uikit.Colors(t).Accent).TextColor(t.Text)
 				}
 				item.Children(func() {
 					color := t.TextMuted
 					if name == a.activeEnv {
-						color = t.Accent
+						color = uikit.Colors(t).Primary
 					}
 					ui.Box(c).Size(uikit.DotSize, uikit.DotSize).Radius(uikit.DotSize / 2).Background(color)
-					uikit.Body(c, name)
+					uikit.Small(c, name)
 				})
 			}
 		})

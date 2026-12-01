@@ -185,11 +185,12 @@ func TextInset(e ui.Element, inset float32) ui.Element {
 // Combobox is MyGo's text field with a suggestion popup, in the select face:
 // the panel color in an 8-point field, with the same 15% ink edge and
 // one Ring point on focus. Its focus edge is Ring, and the one edge it draws
-// is the face's, so callers add no face of their own.
+// is the face's, so callers add no face of their own. The popup's highlight is
+// the menus' 7% wash with ink text, not the theme's solid Accent.
 func Combobox(c *ui.Context, value *string, options []string) ui.Element {
 	t, p := c.Theme(), Colors(c.Theme())
 	face := *t
-	face.Accent = p.Ring
+	face.Accent, face.AccentText = p.Accent, t.Text
 	c.SetTheme(&face)
 	// The field's gap sits between the text and the arrow, so a long value
 	// stops ControlPaddingX short of the arrow, as an Input's stops at its inset.

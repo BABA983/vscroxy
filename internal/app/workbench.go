@@ -336,8 +336,9 @@ func (a *app) captureToolbar(c *ui.Context, t *ui.Theme, listWidth float32) {
 					})
 				}
 				placeholder := a.searchPlaceholder(c)
-				// Bare: the query field carries its own tokens and completion popup, which uikit.Combobox does not model.
-				cb := ui.ComboboxBase(c.Key("capture-search"+a.captureSearchKey), &a.query)
+				// The query field carries its own tokens and completion popup,
+				// so it takes the combobox base rather than the ready-made field.
+				cb := uikit.ComboboxBase(c.Key("capture-search"+a.captureSearchKey), &a.query)
 				search := uikit.Tip(c, cb.Input.Bind(&a.search).Label(locales.SearchHostOrPath()).Placeholder(placeholder),
 					cmp.Or(a.queryProblem, a.searchProblem, locales.SearchHostAndPathIncluding())).
 					Height(uikit.HeightRow).Padding(0, t.Space(uikit.SpaceXS)).Grow(1).MinWidth(min(120, width/6)).FocusRing(false).Border(0, ui.Color{}).
@@ -362,12 +363,12 @@ func (a *app) captureToolbar(c *ui.Context, t *ui.Theme, listWidth float32) {
 				_, _, prefix := queryTokenAt(a.query, caret)
 				suggestions := a.querySuggestions(prefix, !cb.Filtering())
 				first := false
-				cb.Popup(func(panel ui.Element) {
-					uikit.PopoverPanel(c, panel).Padding(t.Space(uikit.SpaceXS)).Margin(t.Space(uikit.SpaceS), 0, 0, 0)
+				uikit.ComboboxPopup(c, cb, func(panel ui.Element) {
+					panel.Padding(t.Space(uikit.SpaceXS)).Margin(t.Space(uikit.SpaceS), 0, 0, 0)
 					for _, s := range suggestions[:min(len(suggestions), maxQuerySuggestions)] {
-						item := cb.Item(s.text).Label(s.text).Height(uikit.HeightRow).Padding(0, t.Space(uikit.SpaceM)).Gap(t.Space(uikit.SpaceL)).Radius(uikit.RadiusControl).AlignItems(ui.Center)
+						item := cb.Item(s.text).Label(s.text).Height(uikit.HeightRow).Padding(0, t.Space(uikit.SpaceM)).Gap(t.Space(uikit.SpaceL)).Radius(uikit.RadiusInner).AlignItems(ui.Center)
 						if item.Highlighted() {
-							item.Background(t.SurfaceHover)
+							item.Background(uikit.Colors(t).Accent).TextColor(t.Text)
 							first = first || s == suggestions[0]
 						}
 						item.Children(func() {

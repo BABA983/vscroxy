@@ -8,18 +8,12 @@ import (
 // MenuSelect is Select for choices built as a menu: a button naming the
 // current one, with the same field face and chevron, that opens the menu.
 func MenuSelect(c *ui.Context, current string, menu func(*ui.Menu)) ui.Element {
-	var b ui.Element
-	var open *bool
-	MenuFace(c, func() {
-		b = ui.ButtonBase(c)
-		open = ui.Local(b, "menu-open", func() bool { return false })
-		opts := MenuButtonOptions(c)
-		opts.Open = open
-		b.Label(current).PopoverMenuButton(menu, opts)
-		b.Children(func() {
-			ui.Text(c, current).FontSize(Scaled(TextBody)).SingleLine()
-			chevron(c)
-		})
+	b := ui.ButtonBase(c).Label(current)
+	open := ui.Local(b, "menu-open", func() bool { return false })
+	PopoverMenuButton(c, b, menu, ui.PopoverMenuButtonOptions{Open: open})
+	b.Children(func() {
+		ui.Text(c, current).FontSize(Scaled(TextBody)).SingleLine()
+		chevron(c)
 	})
 	return selectTrigger(c, b, *open).Justify(ui.SpaceBetween).TextColor(c.Theme().Text)
 }
@@ -51,17 +45,14 @@ func toolbarSelect(c *ui.Context, current string, icon *ui.SVG, menu func(*ui.Me
 
 func toolbarSelectSized(c *ui.Context, current string, icon *ui.SVG, menu func(*ui.Menu), height, padX float32) ui.Element {
 	t, p := c.Theme(), Colors(c.Theme())
-	var b ui.Element
-	MenuFace(c, func() {
-		b = ui.ButtonBase(c)
-		b.Label(current).PopoverMenuButton(menu, MenuButtonOptions(c))
-		b.Children(func() {
-			if icon != nil {
-				ui.Icon(c, icon).Size(IconInline, IconInline).TextColor(t.TextMuted)
-			}
-			ui.Text(c, current).FontSize(Scaled(TextBody)).SingleLine()
-			chevron(c)
-		})
+	b := ui.ButtonBase(c).Label(current)
+	PopoverMenuButton(c, b, menu)
+	b.Children(func() {
+		if icon != nil {
+			ui.Icon(c, icon).Size(IconInline, IconInline).TextColor(t.TextMuted)
+		}
+		ui.Text(c, current).FontSize(Scaled(TextBody)).SingleLine()
+		chevron(c)
 	})
 	b.Height(height).Padding(0, padX).Gap(t.Space(SpaceXS)).
 		Radius(RadiusControl).AlignItems(ui.Center).Shrink(0).TextColor(t.Text)
@@ -116,16 +107,71 @@ func menuTheme(c *ui.Context, build func()) {
 	c.SetTheme(t)
 }
 
-// MenuFace builds a menu button with the item face. MyGo reads the
-// highlight colors, radius and type from the theme when the button is made,
-// not when its menu opens, so the scope has to cover construction.
-func MenuFace(c *ui.Context, build func()) { menuTheme(c, build) }
+// PopoverMenuButton gives el the kit's drawn menu: a menu button whose items
+// take the menu face and whose panel is MenuPanel. opts place the menu; the
+// face and the panel are the wrapper's. MyGo reads a drawn menu's highlight,
+// radius and type from the theme when the button is made, not when its menu
+// opens, so the scope has to cover that call: without it a menu highlights in
+// the primary ink and reads as a pressed button.
+func PopoverMenuButton(c *ui.Context, el ui.Element, build func(*ui.Menu), opts ...ui.PopoverMenuButtonOptions) ui.Element {
+	var o ui.PopoverMenuButtonOptions
+	if len(opts) > 0 {
+		o = opts[0]
+	}
+	o.Panel = func(panel ui.Element) { MenuPanel(c, panel) }
+	menuTheme(c, func() { el.PopoverMenuButton(build, o) })
+	return el
+}
 
-// MenuButtonOptions gives a PopoverMenuButton the kit's menu face. Use it
-// for a menu the app opens from its own button; MyGo's ContextMenu is the
-// system's menu and takes no panel option.
-func MenuButtonOptions(c *ui.Context) ui.PopoverMenuButtonOptions {
-	return ui.PopoverMenuButtonOptions{Panel: func(panel ui.Element) { MenuPanel(c, panel) }}
+// SelectBaseOpen is MyGo's select for a popup the app fills itself. Pair it
+// with SelectPopup: MyGo reads a popup's highlight from the theme it is built
+// under, so a bare select highlights in the primary ink.
+func SelectBaseOpen[T comparable](c *ui.Context, selected *T, open *bool) ui.SelectParts[T] {
+	return ui.SelectBaseOpen(c, selected, open)
+}
+
+// SelectPopup shows a select's options in the kit's menu face: the item wash,
+// row radius and type of a menu, on the menu panel. build fills the panel and
+// its options with sel.Item.
+func SelectPopup[T comparable](c *ui.Context, sel ui.SelectParts[T], build func(panel ui.Element)) {
+	menuTheme(c, func() {
+		sel.Popup(func(panel ui.Element) {
+			popoverFace(c, panel)
+			build(panel)
+		})
+	})
+}
+
+// ComboboxBase is SelectBaseOpen for a combobox whose suggestions the app
+// fills itself; ComboboxPopup gives them the menu face. uikit.Combobox is the
+// same face for MyGo's default suggestions.
+func ComboboxBase(c *ui.Context, value *string) ui.ComboboxParts {
+	return ui.ComboboxBase(c, value)
+}
+
+// ComboboxPopup is SelectPopup for a combobox: the suggestions take the menu
+// face instead of the theme's solid highlight.
+func ComboboxPopup(c *ui.Context, cb ui.ComboboxParts, build func(panel ui.Element)) {
+	menuTheme(c, func() {
+		cb.Popup(func(panel ui.Element) {
+			popoverFace(c, panel)
+			build(panel)
+		})
+	})
+}
+
+// ContextMenuBase is the kit's version of MyGo's drawn menu without a button,
+// for a menu the app opens at a point of its own (a caret): the panel is
+// MenuPanel and the items take the menu face. build fills the panel and its
+// items, and must be safe to run on every frame the menu shows.
+func ContextMenuBase(c *ui.Context, anchor ui.Element, open *bool, build func(menu ui.MenuParts, panel ui.Element)) {
+	menu := ui.ContextMenuBase(c, anchor, open)
+	menuTheme(c, func() {
+		menu.Popup(func(panel ui.Element) {
+			popoverFace(c, panel)
+			build(menu, panel)
+		})
+	})
 }
 
 // MenuOptions gives a PopoverMenu the kit's menu face, so a right-click menu
@@ -163,11 +209,8 @@ func ContextMenuOn(c *ui.Context, el ui.Element, onOpen func(), build func(*ui.M
 // MoreButton is the toolbar's "⋯": an IconButton with the menu on it and no
 // chevron, since the three dots already say one opens. The title bar uses it.
 func MoreButton(c *ui.Context, label, tip string, menu func(*ui.Menu)) ui.Element {
-	var b ui.Element
-	MenuFace(c, func() {
-		b = IconButton(c, label, tip, lucide.Ellipsis()).PopoverMenuButton(menu, MenuButtonOptions(c))
-	})
-	return b
+	b := IconButton(c, label, tip, lucide.Ellipsis())
+	return PopoverMenuButton(c, b, menu)
 }
 
 // MoreMenu is the "⋯" of a row, a sidebar heading or a pane header, at the
@@ -183,10 +226,8 @@ func MoreMenu(c *ui.Context, label string, menu func(*ui.Menu)) ui.Element {
 	// A button of our own with a menu on it, not the library's menu button:
 	// that one draws a chevron after its label, and a ⋯ already says a menu
 	// opens. The menu itself is the library's, panel and motion included.
-	var b ui.Element
-	MenuFace(c, func() {
-		b = ui.ButtonBase(c).Label(label).PopoverMenuButton(menu, MenuButtonOptions(c))
-	})
+	b := ui.ButtonBase(c).Label(label)
+	PopoverMenuButton(c, b, menu)
 	// ButtonBase is a row with no look: the icon has to be a child, or the
 	// row's menu is an empty strip with nothing to click.
 	b.Children(func() { ui.Icon(c, lucide.Ellipsis()).Size(IconInline, IconInline) })
@@ -204,10 +245,8 @@ func TabMenu(c *ui.Context, label, name string, menu func(*ui.Menu)) ui.Element 
 	ghost.Surface, ghost.SurfaceHover, ghost.SurfacePressed = ui.Color{}, p.MutedHover, p.MutedPressed
 	ghost.Border = ui.Color{}
 	c.SetTheme(&ghost)
-	var b ui.Element
-	MenuFace(c, func() {
-		b = ui.ButtonBase(c).Label(label).PopoverMenuButton(menu, MenuButtonOptions(c))
-	})
+	b := ui.ButtonBase(c).Label(label)
+	PopoverMenuButton(c, b, menu)
 	// ButtonBase paints nothing of its own: the tab's words are its child.
 	b.Children(func() { ui.Text(c, label).FontSize(Scaled(TextBody)).SingleLine() })
 	c.SetTheme(t)

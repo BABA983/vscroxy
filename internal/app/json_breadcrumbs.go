@@ -170,8 +170,7 @@ func (a *app) jsonPathBar(c *ui.Context, crumbs *jsonBreadcrumbs, key string, vi
 						m.Item(locales.JsonBreadcrumbMore(jsonc.BreadcrumbSiblingLimit)).Disabled(true)
 					}
 				}
-				uikit.LinkButton(c, "▾").Label(locales.JsonBreadcrumbSiblingFor(crumb.Label)).
-					PopoverMenuButton(menu, uikit.MenuButtonOptions(c))
+				uikit.PopoverMenuButton(c, uikit.LinkButton(c, "▾").Label(locales.JsonBreadcrumbSiblingFor(crumb.Label)), menu)
 			}
 		})
 	})

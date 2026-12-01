@@ -39,10 +39,8 @@ func (a *app) shell(c *ui.Context, t *ui.Theme) {
 			a.layoutToggle(c)
 			// One gear, as VS Code's Manage: Settings and the debugging
 			// tools share a window, and everything else is one menu.
-			uikit.MenuFace(c, func() {
-				uikit.IconButton(c, locales.Manage(), locales.ManageTip(), settingsIcon).PopoverMenuButton(func(m *ui.Menu) {
-					actionMenu(m, a.moreActions(c))
-				}, uikit.MenuButtonOptions(c))
+			uikit.PopoverMenuButton(c, uikit.IconButton(c, locales.Manage(), locales.ManageTip(), settingsIcon), func(m *ui.Menu) {
+				actionMenu(m, a.moreActions(c))
 			})
 		})
 	})
@@ -234,18 +232,16 @@ func (a *app) proxyIndicator(c *ui.Context, t *ui.Theme) {
 		ui.Box(c).Size(7, 7).Radius(uikit.RadiusControl).Background(dot).Shrink(0)
 		uikit.Small(c, label).TextColor(t.TextMuted).SingleLine()
 	})
-	uikit.MenuFace(c, func() {
-		b.PopoverMenuButton(func(m *ui.Menu) {
-			global := a.actions(c)
-			start := pick(global, "capture.start")
-			stop := pick(global, "capture.stop")
-			settings := pick(global, "app.settings")
-			if running {
-				actionMenu(m, []action{stop, settings})
-			} else {
-				actionMenu(m, []action{start, settings})
-			}
-		}, uikit.MenuButtonOptions(c))
+	uikit.PopoverMenuButton(c, b, func(m *ui.Menu) {
+		global := a.actions(c)
+		start := pick(global, "capture.start")
+		stop := pick(global, "capture.stop")
+		settings := pick(global, "app.settings")
+		if running {
+			actionMenu(m, []action{stop, settings})
+		} else {
+			actionMenu(m, []action{start, settings})
+		}
 	})
 }
 
@@ -646,16 +642,14 @@ func (a *app) footerTools(c *ui.Context, t *ui.Theme) {
 		}
 		if rest := chips[show:]; len(rest) > 0 {
 			b := uikit.FooterButton(c, footerMoreLabel(len(rest)), locales.HiddenTools(), false)
-			uikit.MenuFace(c, func() {
-				b.PopoverMenuButton(func(m *ui.Menu) {
-					var items []action
-					for _, chip := range rest {
-						if chip.open != nil {
-							items = append(items, do("footer.tool."+chip.id, chip.label, chip.open))
-						}
+			uikit.PopoverMenuButton(c, b, func(m *ui.Menu) {
+				var items []action
+				for _, chip := range rest {
+					if chip.open != nil {
+						items = append(items, do("footer.tool."+chip.id, chip.label, chip.open))
 					}
-					actionMenu(m, items)
-				}, uikit.MenuButtonOptions(c))
+				}
+				actionMenu(m, items)
 			})
 		}
 	})

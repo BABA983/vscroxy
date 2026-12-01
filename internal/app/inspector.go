@@ -1624,7 +1624,7 @@ func saveResponseButton(c *ui.Context, t *ui.Theme, items []action, compact bool
 		}
 		ui.Icon(c, chevronIcon).Size(12, 12).TextColor(t.TextMuted)
 	})
-	b.PopoverMenuButton(func(m *ui.Menu) {
+	uikit.PopoverMenuButton(c, b, func(m *ui.Menu) {
 		actionMenu(m, items)
 	}, ui.PopoverMenuButtonOptions{At: ui.AnchorBottomEnd, Self: ui.AnchorTopEnd})
 }

@@ -629,15 +629,14 @@ func (a *app) quickFixContextMenu(c *ui.Context, anchor ui.Element, owner any) {
 		return
 	}
 	t := c.Theme()
-	menu := ui.ContextMenuBase(c, anchor, &a.problems.fixMenuOpen)
-	menu.Popup(func(panel ui.Element) {
-		uikit.PopoverPanel(c, panel).Width(360)
+	uikit.ContextMenuBase(c, anchor, &a.problems.fixMenuOpen, func(menu ui.MenuParts, panel ui.Element) {
+		panel.Width(360)
 		for i := range fixes {
-			item := menu.Item().Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceM)).Radius(uikit.RadiusControl)
+			item := menu.Item().Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceM)).Radius(uikit.RadiusInner)
 			if item.Highlighted() {
-				item.Background(uikit.Colors(t).Accent)
+				item.Background(uikit.Colors(t).Accent).TextColor(t.Text)
 			}
-			item.Children(func() { uikit.Body(c, fixes[i].label).SingleLine() })
+			item.Children(func() { uikit.Small(c, fixes[i].label).SingleLine() })
 			if item.Clicked() {
 				fix := fixes[i]
 				a.problems.fixMenuOpen = false

@@ -25,6 +25,14 @@ var guardedWidgets = map[string]string{
 	"Select":        "uikit.Select or uikit.SelectLabels",
 	"TextInput":     "uikit.Input or uikit.SearchField",
 	"TooltipBase":   "uikit.Tip, uikit.CardTip or uikit.TipSurface",
+	// A drawn menu, select or combobox takes its highlight from the theme
+	// active when it is built. uikit wraps each with the menu face, so the
+	// primary ink never fills an item.
+	"ContextMenuBase": "uikit.ContextMenuBase",
+	"SelectBase":      "uikit.Select, uikit.SelectLabels or uikit.MenuSelect",
+	"SelectBaseOpen":  "uikit.SelectBaseOpen with uikit.SelectPopup",
+	"Combobox":        "uikit.Combobox",
+	"ComboboxBase":    "uikit.ComboboxBase with uikit.ComboboxPopup",
 }
 
 // TestScreensCallUikitNotMyGoWidgets fails when a screen calls a MyGo widget
@@ -88,10 +96,22 @@ func TestScreensCallUikitNotMyGoWidgets(t *testing.T) {
 			}
 			// A drawn menu takes its highlight from the theme active at the
 			// PopoverMenu call, so screens go through uikit.ContextMenu,
-			// which applies the menu face around it.
+			// which applies the menu face around it. A menu button is the
+			// same: uikit.PopoverMenuButton applies the face and the panel.
 			if sel.Sel.Name == "PopoverMenu" && !allowed(call.Pos()) {
 				t.Errorf("%s:%d: .PopoverMenu() bypasses uikit; use uikit.ContextMenu, or put // Bare: <reason> on the line above",
 					at.Filename, at.Line)
+			}
+			if sel.Sel.Name == "PopoverMenuButton" {
+				// uikit.PopoverMenuButton is the wrapper itself, not a call
+				// past it.
+				if root, ok := sel.X.(*ast.Ident); ok && root.Name == "uikit" {
+					return true
+				}
+				if !allowed(call.Pos()) {
+					t.Errorf("%s:%d: .PopoverMenuButton() bypasses uikit; use uikit.PopoverMenuButton, or put // Bare: <reason> on the line above",
+						at.Filename, at.Line)
+				}
 			}
 			return true
 		})

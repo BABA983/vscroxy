@@ -531,7 +531,7 @@ v3 把界面收成三种表面和一套控件规则（设计稿见第 2 节）�
 | `DialogFooter` | 对话框底部的动作：右对齐，顶上 12 的间距和一条 hairline | 间距 8，换行 | 无 | 破坏性动作不要放在底部以外 |
 | `Toasts`／`ToastPanel` | 短暂的通知（底边离底栏 16） | 宽不超过 360，内边距 16×8，圆角 16，阴影 `ShadowPopover` | 出现、消失（由调用方控制） | 不放需要读完的长文本 |
 | `PopoverPanel` | 悬浮的面（时序卡、复杂提示） | 圆角 12，阴影 `ShadowPopover`；内边距由调用方给（`PopoverPadding` 16） | 无 | 不放菜单（用 `MenuPanel`） |
-| `MenuPanel`／`MenuButtonOptions` | 菜单的面（MyGo 画条目） | 圆角 6，三层 `shadow-popover`，行高 28、行圆角 4、字号 12 | 行的高亮是正文色 7% wash，文字仍是墨色；`MenuFace` 在建按钮时把这张面传给 MyGo | `ContextMenu` 和 `PopoverMenu` 的面是 MyGo 的固定样式（第 12 节） |
+| `MenuPanel`／`PopoverMenuButton` | 菜单的面（MyGo 画条目） | 圆角 6，三层 `shadow-popover`，行高 28、行圆角 4、字号 12 | 行的高亮是正文色 7% wash，文字仍是墨色；`PopoverMenuButton` 在建按钮时把这张面传给 MyGo，`SelectPopup`／`ComboboxPopup` 给应用自己填的选项同样的面 | `ContextMenu` 和 `PopoverMenu` 的面是 MyGo 的固定样式（第 12 节） |
 | `EdgeFade` | 被裁切的一侧渐隐到表面色 | 宽 24（`Space2XL`） | 无 | 不用作装饰 |
 | `KVRow` | 只读的键值行，内容由调用方排 | 不画底线 | 无 | 不用于可编辑的表 |
 | `StatusPill` | 状态文字（如“已停止”） | Amp Web 的安静过滤 pill：28 高，4×6 内边距，11 号，全圆角；只有文字色，不填底 | 颜色由调用方给（2xx 和 304 用次要色） | 不给状态加底色或圆点；可点击的版本用按钮 |

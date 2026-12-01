@@ -248,30 +248,22 @@ func (a *app) outlineSection(c *ui.Context, p *outlinePanel, view *editor.State)
 			}
 			return ""
 		}
-		palette := uikit.Colors(t)
+		// The outline is a list: its rows' selection fill and arrows come
+		// from the list theme, so a chosen row is the kit's 7% wash with
+		// ordinary text, never the primary ink.
+		c.SetTheme(uikit.ListTheme(t, view.Focused()))
 		ui.Outline(c, &p.tree, p.rootKeys(), p.childKeys, func(key string) {
 			sym := p.symbol(key)
 			if sym == nil {
 				return
 			}
-			selected := key == p.followKey
-			fg, muted := t.Text, t.TextMuted
-			if selected {
-				fg, muted = palette.PrimaryForeground, palette.PrimaryForeground
-			}
 			row := ui.Row(c).Label(sym.label).Gap(t.Space(uikit.SpaceXS)).AlignItems(ui.Center).FillWidth().
 				Padding(0, t.Space(uikit.SpaceS)).MinHeight(uikit.HeightRow).Clip()
-			if selected {
-				row.Background(palette.Primary)
-			}
 			row.Children(func() {
 				ui.Icon(c, outlineIconSVG(p.kind, sym)).Size(uikit.IconInline, uikit.IconInline).
-					TextColor(muted).Shrink(0)
+					TextColor(t.TextMuted).Shrink(0)
 				if sym.key != "" && strings.HasSuffix(sym.key, "/more") {
-					uikit.Tip(c, uikit.Hint(c, sym.label).TextColor(fg).SingleLine().MinWidth(0).Shrink(1), sym.label)
-				} else if selected {
-					// The completion rows' rule: no muted ink on Primary.
-					uikit.Tip(c, uikit.Body(c, sym.label).TextColor(fg).SingleLine().MinWidth(0).Shrink(1), sym.label)
+					uikit.Tip(c, uikit.Hint(c, sym.label).TextColor(t.Text).SingleLine().MinWidth(0).Shrink(1), sym.label)
 				} else {
 					uikit.Tip(c, fuzzyListBody(c, sym.label, p.matches[key]).SingleLine().MinWidth(0).Shrink(1), sym.label)
 				}
@@ -279,13 +271,14 @@ func (a *app) outlineSection(c *ui.Context, p *outlinePanel, view *editor.State)
 				// not lose what is left of its row to a value preview.
 				if sym.hint != "" && !p.compact {
 					ui.Box(c).Grow(1)
-					uikit.DataMeta(c, sym.hint).TextColor(muted).SingleLine().Shrink(0)
+					uikit.DataMeta(c, sym.hint).TextColor(t.TextMuted).SingleLine().Shrink(0)
 				}
 				// A label that shrinks to its minimum still ends inside the
 				// row's padding, not against the section's edge.
 				ui.Box(c).Width(t.Space(uikit.SpaceS)).Shrink(0)
 			})
 		}).Grow(1).MinHeight(0)
+		c.SetTheme(t)
 		// A click writes the row it chose into List.Selected; follow-cursor
 		// sets the same row from the caret. Only a different row is a click.
 		if p.followRow >= 0 && p.followRow < p.tree.Rows() {
