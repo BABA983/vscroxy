@@ -8,10 +8,11 @@ import (
 // multipartRow is one authored multipart field as code generation sees it.
 // File rows carry a path and its base name; no file is opened.
 type multipartRow struct {
-	Name     string
-	Value    string
-	Filename string
-	File     bool
+	Name        string
+	Value       string
+	Filename    string
+	ContentType string
+	File        bool
 }
 
 // isMultipart reports whether the prepared request has an authored multipart
@@ -25,7 +26,7 @@ func isMultipart(req *Prepared) bool {
 func multipartRows(req *Prepared) []multipartRow {
 	rows := make([]multipartRow, 0, len(req.Form))
 	for _, field := range req.Form {
-		row := multipartRow{Name: field.Name, Value: field.Value, File: field.File}
+		row := multipartRow{Name: field.Name, Value: field.Value, File: field.File, ContentType: field.ContentType}
 		if field.File {
 			row.Filename = filepath.Base(field.Value)
 		}
@@ -60,6 +61,16 @@ func CurlFormArguments(form []Field) []CurlFormArgument {
 		}
 	}
 	return args
+}
+
+// multipartDisposition is the part's Content-Disposition value, escaped the
+// way the body encoder escapes it.
+func multipartDisposition(row multipartRow) string {
+	value := `form-data; name="` + escapeMultipartHeader(row.Name) + `"`
+	if row.File {
+		value += `; filename="` + escapeMultipartHeader(row.Filename) + `"`
+	}
+	return value
 }
 
 func curlFormNeedsString(value string) bool {

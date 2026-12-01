@@ -169,6 +169,10 @@ type Field struct {
 	Value string `json:"value"`
 	// Description documents the row in the table; it is never sent.
 	Description string `json:"description,omitempty"`
+	// ContentType is a multipart part's own media type. Empty means Auto:
+	// a file part's type comes from its extension or bytes, and a text part
+	// has no Content-Type header, as a browser writes it.
+	ContentType string `json:"contentType,omitempty"`
 	File        bool   `json:"file,omitzero"`
 	Disabled    bool   `json:"disabled,omitzero"`
 	// Revealed is the table's own state, never saved: a masked credential shows
@@ -379,10 +383,10 @@ func (r Request) prepare(ctx context.Context, vars map[string]string, hashStream
 			return nil, err
 		}
 		req.Form = fields
-		if len(parts) > 0 && hasFilePart(parts) {
+		if len(parts) > 0 && (hasFilePart(parts) || hasPartContentType(parts)) {
 			stream := newMultipartStream(parts)
 			if stream.Len() > MaxBodyBytes {
-				return nil, &BodyFileError{Kind: BodyTooLarge, Path: parts[len(parts)-1].file, Size: stream.Len()}
+				return nil, &BodyFileError{Kind: BodyTooLarge, Size: stream.Len()}
 			}
 			req.Stream = stream
 			req.Body = ""

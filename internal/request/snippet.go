@@ -442,6 +442,9 @@ func goSnippet(method string, req *Prepared, headers []snippetHeader) string {
 func goMultipartSnippet(method string, req *Prepared, headers []snippetHeader) string {
 	var b strings.Builder
 	b.WriteString("package main\n\nimport (\n\t\"bytes\"\n\t\"fmt\"\n\t\"io\"\n\t\"mime/multipart\"\n\t\"net/http\"\n")
+	if slices.ContainsFunc(multipartRows(req), func(row multipartRow) bool { return row.File || row.ContentType != "" }) {
+		b.WriteString("\t\"net/textproto\"\n")
+	}
 	if slices.ContainsFunc(multipartRows(req), func(row multipartRow) bool { return row.File }) {
 		b.WriteString("\t\"os\"\n")
 	}
@@ -450,13 +453,22 @@ func goMultipartSnippet(method string, req *Prepared, headers []snippetHeader) s
 	b.WriteString("\tvar body bytes.Buffer\n")
 	b.WriteString("\twriter := multipart.NewWriter(&body)\n")
 	for _, row := range multipartRows(req) {
-		if row.File {
-			b.WriteString("\tpart, err := writer.CreateFormFile(" + strconv.Quote(row.Name) + ", " + strconv.Quote(row.Filename) + ")\n")
+		if row.File || row.ContentType != "" {
+			b.WriteString("\tpart, err := writer.CreatePart(textproto.MIMEHeader{\n")
+			b.WriteString("\t\t\"Content-Disposition\": {" + strconv.Quote(multipartDisposition(row)) + "},\n")
+			if row.ContentType != "" {
+				b.WriteString("\t\t\"Content-Type\": {" + strconv.Quote(row.ContentType) + "},\n")
+			}
+			b.WriteString("\t})\n")
 			b.WriteString("\tif err != nil {\n\t\tpanic(err)\n\t}\n")
-			b.WriteString("\tfile, err := os.Open(" + strconv.Quote(row.Value) + ")\n")
-			b.WriteString("\tif err != nil {\n\t\tpanic(err)\n\t}\n")
-			b.WriteString("\tif _, err := io.Copy(part, file); err != nil {\n\t\tpanic(err)\n\t}\n")
-			b.WriteString("\tfile.Close()\n")
+			if row.File {
+				b.WriteString("\tfile, err := os.Open(" + strconv.Quote(row.Value) + ")\n")
+				b.WriteString("\tif err != nil {\n\t\tpanic(err)\n\t}\n")
+				b.WriteString("\tif _, err := io.Copy(part, file); err != nil {\n\t\tpanic(err)\n\t}\n")
+				b.WriteString("\tfile.Close()\n")
+			} else {
+				b.WriteString("\tif _, err := io.WriteString(part, " + strconv.Quote(row.Value) + "); err != nil {\n\t\tpanic(err)\n\t}\n")
+			}
 		} else {
 			b.WriteString("\tif err := writer.WriteField(" + strconv.Quote(row.Name) + ", " + strconv.Quote(row.Value) + "); err != nil {\n\t\tpanic(err)\n\t}\n")
 		}

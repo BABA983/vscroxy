@@ -69,12 +69,13 @@ type BodyStream struct {
 // body. header already includes the leading boundary line and the blank line
 // after the part headers.
 type bodyStreamPart struct {
-	name     string
-	filename string
-	header   []byte
-	text     []byte
-	file     string
-	size     int64
+	name        string
+	filename    string
+	contentType string
+	header      []byte
+	text        []byte
+	file        string
+	size        int64
 }
 
 // Len is the exact number of bytes the body sends, part headers and the final
@@ -207,7 +208,7 @@ func newMultipartStream(parts []bodyStreamPart) *BodyStream {
 	boundary := multipart.NewWriter(io.Discard).Boundary()
 	stream := &BodyStream{boundary: boundary, parts: make([]bodyStreamPart, 0, len(parts))}
 	for _, part := range parts {
-		part.header = multipartPartHeader(boundary, part.name, part.filename, part.file != "")
+		part.header = multipartPartHeader(boundary, part.name, part.filename, part.contentType)
 		stream.length += int64(len(part.header)) + int64(len(part.text)) + part.size + 2
 		stream.parts = append(stream.parts, part)
 	}
@@ -223,16 +224,18 @@ func newBinaryStream(path string, size int64) *BodyStream {
 	}
 }
 
-func multipartPartHeader(boundary, name, filename string, file bool) []byte {
+// multipartPartHeader writes a part's headers the way a browser does: a file
+// part always names its type, a text part only when the row set one.
+func multipartPartHeader(boundary, name, filename, contentType string) []byte {
 	var b strings.Builder
 	b.WriteString("--" + boundary + "\r\n")
 	b.WriteString(`Content-Disposition: form-data; name="` + escapeMultipartHeader(name) + `"`)
-	if file {
+	if filename != "" {
 		b.WriteString(`; filename="` + escapeMultipartHeader(filename) + `"`)
 	}
 	b.WriteString("\r\n")
-	if file {
-		b.WriteString("Content-Type: application/octet-stream\r\n")
+	if contentType != "" {
+		b.WriteString("Content-Type: " + contentType + "\r\n")
 	}
 	b.WriteString("\r\n")
 	return []byte(b.String())
@@ -277,12 +280,17 @@ func multipartFields(form []Field, vars map[string]string) ([]Field, []bodyStrea
 			if err != nil {
 				return nil, nil, err
 			}
-			fields = append(fields, Field{Name: name, Value: path, File: true})
-			parts = append(parts, bodyStreamPart{name: name, filename: filepath.Base(path), file: path, size: size})
+			contentType := partContentType(field.ContentType)
+			if contentType == "" {
+				contentType = fileContentType(path)
+			}
+			fields = append(fields, Field{Name: name, Value: path, File: true, ContentType: contentType})
+			parts = append(parts, bodyStreamPart{name: name, filename: filepath.Base(path), contentType: contentType, file: path, size: size})
 			continue
 		}
-		fields = append(fields, Field{Name: name, Value: value})
-		parts = append(parts, bodyStreamPart{name: name, text: []byte(value)})
+		contentType := partContentType(field.ContentType)
+		fields = append(fields, Field{Name: name, Value: value, ContentType: contentType})
+		parts = append(parts, bodyStreamPart{name: name, text: []byte(value), contentType: contentType})
 	}
 	return fields, parts, nil
 }
@@ -290,6 +298,17 @@ func multipartFields(form []Field, vars map[string]string) ([]Field, []bodyStrea
 func hasFilePart(parts []bodyStreamPart) bool {
 	for _, part := range parts {
 		if part.file != "" {
+			return true
+		}
+	}
+	return false
+}
+
+// hasPartContentType reports whether a text part carries its own type, which
+// the encoder must write into the part's headers.
+func hasPartContentType(parts []bodyStreamPart) bool {
+	for _, part := range parts {
+		if part.file == "" && part.contentType != "" {
 			return true
 		}
 	}
