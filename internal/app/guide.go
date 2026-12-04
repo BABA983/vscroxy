@@ -87,10 +87,10 @@ func (a *app) setupGuide(c *ui.Context) {
 		ui.Column(c).Width(520).MaxWidth(520).AlignSelf(ui.Center).Gap(t.Space(uikit.SpaceL)).Label(locales.SetupGuide()).Children(func() {
 			ui.Column(c).FillWidth().Border(1, t.Border).Radius(uikit.RadiusPanel).Background(t.Background).Children(func() {
 				steps := []struct{ title, summary string }{
-					{"Start capturing", "Point clients at this app's proxy."},
-					{"Trust the certificate", "HTTPS stays encrypted until clients trust this app's CA."},
-					{"Choose what to decrypt", "Pick the apps and domains whose HTTPS you want to read."},
-					{"Done", "The first decrypted request opens here."},
+					{locales.SetupGuideStartCapturing(), locales.SetupGuideStartCapturingHint()},
+					{locales.SetupGuideTrustTheCertificate(), locales.SetupGuideTrustTheCertificateHint()},
+					{locales.SetupGuideChooseWhatToDecrypt(), locales.SetupGuideChooseWhatToDecryptHint()},
+					{locales.SetupGuideDone(), locales.SetupGuideDoneHint()},
 				}
 				for i, step := range steps {
 					if i > 0 {

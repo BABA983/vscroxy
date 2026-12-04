@@ -31,6 +31,7 @@ var (
 // they never reach the real /usr/local/bin.
 type cliFS interface {
 	Lstat(name string) (os.FileInfo, error)
+	Readlink(name string) (string, error)
 	Remove(name string) error
 	Symlink(oldname, newname string) error
 	MkdirAll(path string, perm fs.FileMode) error
@@ -39,6 +40,7 @@ type cliFS interface {
 type osCLIFS struct{}
 
 func (osCLIFS) Lstat(name string) (os.FileInfo, error)       { return os.Lstat(name) }
+func (osCLIFS) Readlink(name string) (string, error)         { return os.Readlink(name) }
 func (osCLIFS) Remove(name string) error                     { return os.Remove(name) }
 func (osCLIFS) Symlink(oldname, newname string) error        { return os.Symlink(oldname, newname) }
 func (osCLIFS) MkdirAll(path string, perm fs.FileMode) error { return os.MkdirAll(path, perm) }
@@ -118,14 +120,38 @@ func (i *cliInstaller) link(dir string) error {
 		if info.Mode()&os.ModeSymlink == 0 {
 			return fmt.Errorf("%s exists and is not a symbolic link", path)
 		}
-		if err := i.fs.Remove(path); err != nil && !errors.Is(err, fs.ErrNotExist) {
+		target, err := i.fs.Readlink(path)
+		if err != nil {
 			return err
 		}
+		if target != i.target {
+			return fmt.Errorf("%s points at %s, not this app's vscroxy-cli", path, target)
+		}
+		return nil
+	} else if !errors.Is(err, fs.ErrNotExist) {
+		return err
 	}
 	if err := i.fs.MkdirAll(dir, 0o755); err != nil {
 		return err
 	}
 	return i.fs.Symlink(i.target, path)
+}
+
+// ourLink reports whether path is a symbolic link to this app's helper. A
+// regular file, or a link the user made to something else, is left alone.
+func (i *cliInstaller) ourLink(path string) (bool, error) {
+	info, err := i.fs.Lstat(path)
+	if err != nil {
+		return false, err
+	}
+	if info.Mode()&os.ModeSymlink == 0 {
+		return false, nil
+	}
+	target, err := i.fs.Readlink(path)
+	if err != nil {
+		return false, err
+	}
+	return target == i.target, nil
 }
 
 // installPrivileged makes the system link through an administrator prompt.
@@ -134,6 +160,14 @@ func (i *cliInstaller) installPrivileged() error {
 		return errors.New("this platform has no administrator prompt")
 	}
 	path := filepath.Join(i.systemDir, cliToolName)
+	if ours, err := i.ourLink(path); err == nil {
+		if !ours {
+			return fmt.Errorf("%s exists and is not this app's vscroxy-cli", path)
+		}
+		return nil
+	} else if !errors.Is(err, fs.ErrNotExist) {
+		return err
+	}
 	return i.privileges("mkdir -p " + shellQuote(i.systemDir) + " && ln -sfn " + shellQuote(i.target) + " " + shellQuote(path))
 }
 
@@ -156,11 +190,17 @@ func (i *cliInstaller) uninstall(path string) error {
 	if path == "" {
 		return nil
 	}
-	err := i.fs.Remove(path)
+	ours, err := i.ourLink(path)
 	if errors.Is(err, fs.ErrNotExist) {
 		return nil
 	}
-	return err
+	if err != nil {
+		return err
+	}
+	if !ours {
+		return fmt.Errorf("%s is not this app's vscroxy-cli; leaving it alone", path)
+	}
+	return i.fs.Remove(path)
 }
 
 // uninstallPrivileged removes the system link through an administrator prompt.
@@ -168,14 +208,25 @@ func (i *cliInstaller) uninstallPrivileged(path string) error {
 	if i.privileges == nil {
 		return errors.New("this platform has no administrator prompt")
 	}
+	ours, err := i.ourLink(path)
+	if errors.Is(err, fs.ErrNotExist) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	if !ours {
+		return fmt.Errorf("%s is not this app's vscroxy-cli; leaving it alone", path)
+	}
 	return i.privileges("rm -f " + shellQuote(path))
 }
 
-// installed is the link the package already has, system first.
+// installed is the link the package already has, system first. Only a link
+// this app made is reported: a user's own file or link stays theirs.
 func (i *cliInstaller) installed() (string, bool) {
 	for _, dir := range []string{i.systemDir, i.userDir} {
 		path := filepath.Join(dir, cliToolName)
-		if _, err := i.fs.Lstat(path); err == nil {
+		if ours, err := i.ourLink(path); err == nil && ours {
 			return path, true
 		}
 	}

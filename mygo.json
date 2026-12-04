@@ -12,7 +12,12 @@
   },
   "linux": {
     "webview": false,
-    "command": "vscroxy"
+    "command": "vscroxy",
+    "depends": {
+      "deb": ["libayatana-appindicator3-1 | libappindicator3-1"],
+      "rpm": ["libayatana-appindicator-gtk3"],
+      "arch": ["libayatana-appindicator"]
+    }
   },
   "resources": ["LICENSE", "THIRD_PARTY_NOTICES.md"]
 }
