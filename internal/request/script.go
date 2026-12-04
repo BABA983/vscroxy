@@ -150,7 +150,8 @@ func vendorProgram(file string) func() *goja.Program {
 
 // TestResult is one assertion a request script or check made. Error says
 // why a failed one failed; a skipped test (pm.test.skip) passes. Expected and
-// Actual hold a failed Chai assertion's sides when HasDiff is true.
+// Actual hold the two sides the assertion compared. HasDiff asks for a
+// side-by-side view; a script's Chai assertion sets it when both sides exist.
 type TestResult struct {
 	Name     string
 	Pass     bool

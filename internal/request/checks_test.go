@@ -4,7 +4,10 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"reflect"
 	"testing"
+
+	"github.com/baba983/vscroxy/internal/capture"
 )
 
 // A Postman export carries Checks as pm.test code. Run in the pm runtime, it
@@ -56,6 +59,87 @@ func TestChecksScriptMatchesEvaluate(t *testing.T) {
 				t.Errorf("script %q pass=%v (%s), checks %q pass=%v", got.Name, got.Pass, got.Error, check.Name, check.Pass)
 			}
 		}
+	}
+}
+
+// A check reports both sides of what it compared, passing or failing. A JSON
+// check also asks for the side-by-side view, and says why it had no value when
+// the field or the body was not there.
+func TestChecksEvaluateReportsExpectedAndActual(t *testing.T) {
+	grace := `{"name":"Grace"}`
+	ada := `{"name":"Ada"}`
+	missing := `{"other":1}`
+	truncated := `{"name":"Gr`
+	for _, tt := range []struct {
+		name   string
+		checks Checks
+		flow   capture.Flow
+		want   TestResult
+	}{
+		{
+			name:   "passing status",
+			checks: Checks{Status: "200"},
+			flow:   capture.Flow{Status: 200},
+			want:   TestResult{Name: "Status equals 200 (received 200)", Pass: true, Expected: "200", Actual: "200"},
+		},
+		{
+			name:   "failing status",
+			checks: Checks{Status: "200"},
+			flow:   capture.Flow{Status: 404},
+			want:   TestResult{Name: "Status equals 200 (received 404)", Expected: "200", Actual: "404"},
+		},
+		{
+			name:   "failing header",
+			checks: Checks{Headers: "X-Mode: wanted"},
+			flow:   capture.Flow{ResponseHeader: http.Header{"X-Mode": {"sent", "other"}}},
+			want:   TestResult{Name: "Header X-Mode equals expected value", Expected: "wanted", Actual: "sent, other"},
+		},
+		{
+			name:   "missing header",
+			checks: Checks{Headers: "X-Mode: wanted"},
+			flow:   capture.Flow{},
+			want:   TestResult{Name: "Header X-Mode equals expected value", Expected: "wanted", Error: "header not found"},
+		},
+		{
+			name:   "empty header value",
+			checks: Checks{Headers: "X-Mode: wanted"},
+			flow:   capture.Flow{ResponseHeader: http.Header{"X-Mode": {""}}},
+			want:   TestResult{Name: "Header X-Mode equals expected value", Expected: "wanted"},
+		},
+		{
+			name:   "passing JSON",
+			checks: Checks{JSON: `/name = "Grace"`},
+			flow:   capture.Flow{ResponseBody: grace, ResponseBodySize: len(grace)},
+			want:   TestResult{Name: `JSON /name equals expected value`, Pass: true, Expected: `"Grace"`, Actual: `"Grace"`, HasDiff: true},
+		},
+		{
+			name:   "failing JSON",
+			checks: Checks{JSON: `/name = "Grace"`},
+			flow:   capture.Flow{ResponseBody: ada, ResponseBodySize: len(ada)},
+			want:   TestResult{Name: `JSON /name equals expected value`, Expected: `"Grace"`, Actual: `"Ada"`, HasDiff: true},
+		},
+		{
+			name:   "missing JSON field",
+			checks: Checks{JSON: `/name = "Grace"`},
+			flow:   capture.Flow{ResponseBody: missing, ResponseBodySize: len(missing)},
+			want:   TestResult{Name: `JSON /name equals expected value`, Expected: `"Grace"`, Error: "field not found"},
+		},
+		{
+			name:   "truncated JSON body",
+			checks: Checks{JSON: `/name = "Grace"`},
+			flow:   capture.Flow{ResponseBody: truncated, ResponseBodySize: len(truncated) + 1},
+			want:   TestResult{Name: `JSON /name equals expected value`, Expected: `"Grace"`, Error: "response body was truncated"},
+		},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			got := tt.checks.Evaluate(tt.flow)
+			if len(got) != 1 {
+				t.Fatalf("Evaluate() = %+v, want one result", got)
+			}
+			if !reflect.DeepEqual(got[0], tt.want) {
+				t.Errorf("Evaluate() = %+v, want %+v", got[0], tt.want)
+			}
+		})
 	}
 }
 
