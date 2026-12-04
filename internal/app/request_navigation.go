@@ -307,6 +307,7 @@ func (a *app) collectionTree(c *ui.Context) {
 					mock = locales.RebuildScenarioFromExamples(path)
 				}
 				actions := append([]action{
+					do("collection.run", locales.RunEllipsis(), func() { a.openRunnerFor(path) }).in("run"),
 					do("collection.new-request", locales.NewRequest(), func() { a.newRequestIn(path) }).in("create"),
 					do("collection.new-folder", locales.NewFolder(), func() { a.newFolderIn(path) }).in("create"),
 					do("collection.rename", locales.RenameNamed(name), func() { a.startFolderRename(path) }).in("edit"),
@@ -375,6 +376,20 @@ func (a *app) collectionTree(c *ui.Context) {
 			requestDrag := libraryDrag{kind: requestItem, id: r.key()}
 			menu := func(m *ui.Menu) {
 				actionMenu(m, append(append([]action{
+					do("request.send", locales.SendRequest(), func() {
+						a.openSaved(r.key())
+						a.sendComposed()
+					}).in("run"),
+					do("request.copy-curl", locales.CopyAsCurl(), func() {
+						// Copying does not open a tab. A transient document gives
+						// the saved request the same preparation as the editor's
+						// own Copy as cURL action.
+						a.copyRequest(c, flow{}, a.newDocument(r, r.key()), "cURL")
+					}).in("run"),
+					do("request.code", locales.GenerateCode(), func() {
+						a.openSaved(r.key())
+						a.openCode()
+					}).in("run"),
 					do("request.open", locales.Open(), func() { a.openSaved(r.key()) }).in("open"),
 					do("request.history", locales.LocalHistoryEllipsis(), func() { a.openRequestHistory(r.key()) }).in("open"),
 					do("request.rename", locales.RenameRequest(), func() {

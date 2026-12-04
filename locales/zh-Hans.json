@@ -2909,6 +2909,7 @@
   "runActions": "运行操作",
   "runDetails": "运行详情…",
   "runDraft": "运行 #{id} · {method} {url}",
+  "runEllipsis": "运行…",
   "runItThenUseDiagnose": "运行后使用「诊断」查看请求是否到达并已解密。",
   "runLocalMcpServer": "运行本地 MCP 服务器？",
   "runNumber": "运行 #{id} · {time}",

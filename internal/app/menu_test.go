@@ -1,13 +1,151 @@
 package app
 
 import (
+	"net/http"
+	"net/http/httptest"
 	"slices"
+	"strings"
+	"sync/atomic"
 	"testing"
 
 	"github.com/baba983/vscroxy/internal/request"
 	"github.com/baba983/vscroxy/locales"
 	"github.com/egoist/mygo/ui"
 )
+
+// A saved request's tree menu runs it without leaving the sidebar first: Send
+// opens that request and sends it, Copy as cURL copies its prepared address,
+// and Generate code opens the code dialog on it.
+func TestCollectionRequestMenuSendsCopiesAndGeneratesCode(t *testing.T) {
+	var hits atomic.Int32
+	upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/from-menu" {
+			hits.Add(1)
+		}
+		w.WriteHeader(http.StatusNoContent)
+	}))
+	defer upstream.Close()
+	a := workspaceApp()
+	a.srv = requestProxy(t)
+	a.requests = []savedRequest{{Name: "Menu request", Collection: "Workspace/API", Method: "GET", URL: upstream.URL + "/from-menu"}}
+	tt := ui.NewTester(a.view, 1440, 800)
+	tt.SetLocale("en-US")
+	showCollections(t, tt)
+	tt.Frame()
+	if err := tt.RightClick("Menu request"); err != nil {
+		t.Fatalf("right-click: %v", err)
+	}
+	menu := tt.Menu()
+	for _, label := range []string{locales.SendRequest(), locales.CopyAsCurl(), locales.GenerateCode()} {
+		if !slices.Contains(menu, label) {
+			t.Fatalf("the request menu is missing %q: %q", label, menu)
+		}
+	}
+	tt.Frame()
+	if err := tt.ChooseMenuItem(locales.CopyAsCurl()); err != nil {
+		t.Fatal(err)
+	}
+	tt.Frame()
+	if got := tt.Clipboard(); !strings.Contains(got, upstream.URL+"/from-menu") {
+		t.Fatalf("Copy as cURL copied %q", got)
+	}
+	showCollections(t, tt)
+	if err := tt.RightClick("Menu request"); err != nil {
+		t.Fatal(err)
+	}
+	if err := tt.ChooseMenuItem(locales.GenerateCode()); err != nil {
+		t.Fatal(err)
+	}
+	if !a.code.open {
+		t.Fatal("Generate code did not open the code dialog")
+	}
+	a.code.open = false
+	tt.Frame()
+	showCollections(t, tt)
+	if err := tt.RightClick("Menu request"); err != nil {
+		t.Fatal(err)
+	}
+	if err := tt.ChooseMenuItem(locales.SendRequest()); err != nil {
+		t.Fatal(err)
+	}
+	waitAppSignal(t, a, func() bool { return !a.composeWaiting }, a.drain,
+		func() string { return "the tree's Send did not finish" })
+	if hits.Load() != 1 {
+		t.Fatalf("Send reached the upstream %d times, want once", hits.Load())
+	}
+	if d := a.requestDocument; d == nil || d.composeURL != upstream.URL+"/from-menu" || d.savedKey == "" {
+		t.Fatalf("Send did not open its saved request: %+v", d)
+	}
+}
+
+// A collection or folder row runs only what is under it: the Runner opens
+// with that path chosen and lists no request from a sibling folder.
+func TestCollectionFolderMenuRunsThatFolder(t *testing.T) {
+	a := workspaceApp()
+	a.requests = []savedRequest{
+		{Name: "In folder", Collection: "Workspace/API", Method: "GET", URL: "https://api.example.test/in"},
+		{Name: "Sibling", Collection: "Workspace/Other", Method: "GET", URL: "https://api.example.test/sibling"},
+		{Name: "Outside", Collection: "Elsewhere", Method: "GET", URL: "https://api.example.test/outside"},
+	}
+	tt := ui.NewTester(a.view, 1440, 800)
+	tt.SetLocale("en-US")
+	showCollections(t, tt)
+	tt.Frame()
+	if err := tt.RightClick("API"); err != nil {
+		t.Fatalf("right-click the folder: %v", err)
+	}
+	if menu := tt.Menu(); !slices.Contains(menu, locales.RunEllipsis()) {
+		t.Fatalf("the folder menu is missing %q: %q", locales.RunEllipsis(), menu)
+	}
+	if err := chooseMenu(tt, locales.RunEllipsis()); err != nil {
+		t.Fatal(err)
+	}
+	if !a.runner.open || a.runner.collection != "Workspace/API" {
+		t.Fatalf("Run… opened the Runner on %q, open %v", a.runner.collection, a.runner.open)
+	}
+	if len(a.runner.steps) != 1 || a.runner.steps[0].request.Name != "In folder" {
+		t.Fatalf("Run… listed %+v, want the API folder's one request", a.runner.steps)
+	}
+}
+
+// Opening the Runner again from a draft keeps the collection last chosen; a
+// draft has no collection of its own to replace it with.
+func TestRunnerKeepsItsCollectionWhenOpenedFromADraft(t *testing.T) {
+	a := workspaceApp()
+	a.requests = []savedRequest{
+		{Name: "In folder", Collection: "Workspace/API", Method: "GET", URL: "https://api.example.test/in"},
+		{Name: "Sibling", Collection: "Workspace/Other", Method: "GET", URL: "https://api.example.test/sibling"},
+	}
+	tt := ui.NewTester(a.view, 1440, 800)
+	tt.SetLocale("en-US")
+	showCollections(t, tt)
+	tt.Frame()
+	if err := tt.RightClick("API"); err != nil {
+		t.Fatal(err)
+	}
+	if err := chooseMenu(tt, locales.RunEllipsis()); err != nil {
+		t.Fatal(err)
+	}
+	a.runner.open = false
+	a.openCompose()
+	tt.Frame()
+	if err := tt.Click("Collection options"); err != nil {
+		t.Fatal(err)
+	}
+	if err := chooseMenu(tt, locales.Runner()); err != nil {
+		t.Fatal(err)
+	}
+	if a.runner.collection != "Workspace/API" || len(a.runner.steps) != 1 {
+		t.Fatalf("reopening from a draft chose %q with %+v", a.runner.collection, a.runner.steps)
+	}
+	// No open request at all is the same absence, not a reason to widen the
+	// run to every collection.
+	a.runner.open, a.requestDocument, a.documents = false, nil, nil
+	a.openRunner()
+	if a.runner.collection != "Workspace/API" || len(a.runner.steps) != 1 {
+		t.Fatalf("reopening with no request chose %q with %+v", a.runner.collection, a.runner.steps)
+	}
+}
 
 // A collection request's right-click menu and its ⋯ menu are one menu: the
 // same actions, in the same order, wherever the pointer finds them.
