@@ -109,7 +109,9 @@ func TestDeleteActionIsLastInTheRowMenuAndUsesTheShortcut(t *testing.T) {
 	if err := tt.Click("api.example.com/projects"); err != nil {
 		t.Fatal(err)
 	}
-	tt.Key(ui.Cmd, flowDeleteKey())
+	tt.Frame()
+	del := flowDeleteShortcut()
+	tt.Key(del.mods, del.key)
 	tt.Frame()
 	if len(a.flows) != 2 {
 		t.Fatalf("shortcut left %d flows, want 2", len(a.flows))
@@ -123,7 +125,9 @@ func TestDeleteUndoShortcutRestoresTheRow(t *testing.T) {
 	if err := tt.Click("api.example.com/projects"); err != nil {
 		t.Fatal(err)
 	}
-	tt.Key(ui.Cmd, flowDeleteKey())
+	tt.Frame()
+	del := flowDeleteShortcut()
+	tt.Key(del.mods, del.key)
 	tt.Frame()
 	if len(a.flows) != 2 {
 		t.Fatalf("shortcut left %d flows, want 2", len(a.flows))

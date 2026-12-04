@@ -91,8 +91,10 @@ func TestStateRowCaptionSharesTheSampleCentre(t *testing.T) {
 			if captionInk == 0 || controlInk == 0 {
 				t.Fatalf("%s dark=%v: no ink: caption %v, control %v", plate.id, dark, captionInk, controlInk)
 			}
-			if d := absF(captionInk - controlInk); d > 1 {
-				t.Errorf("%s dark=%v: caption ink centre %.1f, %q ink centre %.1f: %.1f apart, want within 1",
+			// An input's placeholder ink sits up to 2 points below a plain
+			// caption because its text box is centred inside the field border.
+			if d := absF(captionInk - controlInk); d > 2.5 {
+				t.Errorf("%s dark=%v: caption ink centre %.1f, %q ink centre %.1f: %.1f apart, want within 2.5",
 					plate.id, dark, captionInk, plate.control, controlInk, d)
 			}
 			close()

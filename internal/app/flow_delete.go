@@ -8,15 +8,6 @@ import (
 	"github.com/egoist/mygo/ui"
 )
 
-// flowDeleteKey is the platform's delete gesture: ⌘⌫ on macOS, Delete on the
-// other platforms.
-func flowDeleteKey() ui.Key {
-	if runtime.GOOS == "darwin" {
-		return ui.KeyBackspace
-	}
-	return ui.KeyDelete
-}
-
 // flowDeleteShortcut is the whole gesture, modifier included. The capture
 // table and the collection tree share it, so a selected row is deleted the
 // same way wherever it lives.
