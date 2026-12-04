@@ -2451,6 +2451,14 @@ func testResultRow(c *ui.Context, result request.TestResult, showDiff func(reque
 				}
 			}
 		})
+		if !result.Pass && !result.Skipped && (result.Expected != "" || result.Actual != "") {
+			actual := result.Actual
+			if actual == "" {
+				actual = locales.MissingValue()
+			}
+			uikit.Meta(c, locales.ExpectedReceived(oneLine(result.Expected), oneLine(actual))).
+				Padding(0, 0, 0, t.Space(uikit.SpaceL)).SingleLine()
+		}
 		if result.Error != "" {
 			uikit.Meta(c, result.Error).Padding(0, 0, 0, t.Space(uikit.SpaceL)).Selectable()
 		}

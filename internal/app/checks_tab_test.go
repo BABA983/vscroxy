@@ -7,6 +7,8 @@ import (
 
 	"github.com/baba983/vscroxy/internal/capture"
 	"github.com/baba983/vscroxy/internal/request"
+	"github.com/baba983/vscroxy/locales"
+	"github.com/egoist/mygo/i18n"
 	"github.com/egoist/mygo/ui"
 )
 
@@ -122,5 +124,82 @@ func TestChecksTabFiltersTheResultsByKind(t *testing.T) {
 	tt.Frame()
 	if !tt.HasText("No failed checks") {
 		t.Fatalf("an empty failed filter has no hint: %v", tt.Texts())
+	}
+}
+
+// A failed check says what it wanted and what came back, beneath its name.
+// The line is for failures only; a passing or skipped result stays one line.
+// An empty actual value reads as missing, and a JSON check keeps its Show
+// diff link.
+func TestFailedChecksShowExpectedAndActual(t *testing.T) {
+	a := snapshotApp()
+	a.addDocument(savedRequest{Method: "GET", URL: "https://api.example.com/users/1"}, "")
+	d := a.requestDocument
+	d.response = &capture.Flow{Status: 404, ResponseHeader: http.Header{"X-Mode": {"sent"}},
+		ResponseBody: `{"name":"Ada"}`, ResponseBodySize: len(`{"name":"Ada"}`)}
+	d.sendOutcome = "Response received"
+	d.composeTests = (request.Checks{Status: "200", Headers: "X-Mode: expected", JSON: `/name = "Grace"`}).Evaluate(capture.Flow{
+		Status: 404, ResponseHeader: http.Header{"X-Mode": {"sent"}}, ResponseBody: `{"name":"Ada"}`, ResponseBodySize: len(`{"name":"Ada"}`),
+	})
+	d.composeTests = append(d.composeTests, (request.Checks{Headers: "X-Gone: wanted", JSON: `/missing = 1`}).Evaluate(capture.Flow{
+		ResponseBody: `{}`, ResponseBodySize: len(`{}`),
+	})...)
+	d.composeTests = append(d.composeTests,
+		request.TestResult{Name: "Passing check", Pass: true, Expected: "204", Actual: "204"},
+		request.TestResult{Name: "Skipped check", Pass: true, Skipped: true, Expected: "never", Actual: "never"},
+		request.TestResult{Name: "Multiline check", Expected: "first\nsecond", Actual: "ok"},
+	)
+	d.responseArrived()
+	d.responseTab = resViewTests
+	tt := ui.NewTester(a.view, 1280, 900)
+	tt.Frame()
+	for _, want := range []string{
+		"Expected 200 · Received 404",
+		"Expected expected · Received sent",
+		`Expected "Grace" · Received "Ada"`,
+		"Expected wanted · Received missing",
+		"Expected first⏎second · Received ok",
+		"field not found",
+		"✓ Passing check",
+		"– Skipped check · skipped",
+	} {
+		if !tt.HasText(want) {
+			t.Errorf("the Checks view lacks %q: %v", want, tt.Texts())
+		}
+	}
+	if tt.HasText("Expected 204") || tt.HasText("Expected never") {
+		t.Fatalf("a passing or skipped check gained an expected/actual line: %v", tt.Texts())
+	}
+	if _, ok := tt.Find(locales.ShowDiff()); !ok {
+		t.Fatalf("the failed JSON check has no Show diff link: %v", tt.Texts())
+	}
+	if err := tt.Click(locales.ShowDiff()); err != nil {
+		t.Fatal(err)
+	}
+	if !a.testDiffOpen || a.testDiff == nil {
+		t.Fatal("Show diff did not open the check's comparison")
+	}
+}
+
+// The labels around the two values are localized too, including the word for
+// an empty actual value.
+func TestFailedChecksShowExpectedAndActualInChinese(t *testing.T) {
+	i18n.SetLocaleFunc(func() string { return "zh-Hans" })
+	t.Cleanup(func() { i18n.SetLocaleFunc(nil) })
+	a := snapshotApp()
+	a.addDocument(savedRequest{Method: "GET", URL: "https://api.example.com/users/1"}, "")
+	d := a.requestDocument
+	d.response = &capture.Flow{Status: 500}
+	d.sendOutcome = "Response received"
+	d.composeTests = (request.Checks{Status: "200", Headers: "X-Mode: wanted"}).Evaluate(capture.Flow{Status: 500})
+	d.responseArrived()
+	d.responseTab = resViewTests
+	tt := ui.NewTester(a.view, 1280, 900)
+	tt.SetLocale("zh-Hans")
+	tt.Frame()
+	for _, want := range []string{"期望 200 · 实际 500", "期望 wanted · 实际 缺失"} {
+		if !tt.HasText(want) {
+			t.Errorf("the Chinese Checks view lacks %q: %v", want, tt.Texts())
+		}
 	}
 }

@@ -4540,6 +4540,16 @@ func (msgs Messages) MissingNamed(name string) string {
 	return Catalog.Format(msgs.locale, "missingNamed", map[string]any{"name": name})
 }
 
+// MissingValue says "missing"
+// in the language the app shows.
+func MissingValue() string { return In(i18n.Locale()).MissingValue() }
+
+// MissingValue says "missing"
+// in the language of msgs.
+func (msgs Messages) MissingValue() string {
+	return Catalog.Format(msgs.locale, "missingValue", nil)
+}
+
 // MockFromExamples says "Mock “{path}” from examples"
 // in the language the app shows.
 func MockFromExamples(path string) string { return In(i18n.Locale()).MockFromExamples(path) }
@@ -17974,6 +17984,18 @@ func ExpectedResponseHeaders() string { return In(i18n.Locale()).ExpectedRespons
 // in the language of msgs.
 func (msgs Messages) ExpectedResponseHeaders() string {
 	return Catalog.Format(msgs.locale, "expectedResponseHeaders", nil)
+}
+
+// ExpectedReceived says "Expected {expected} · Received {actual}"
+// in the language the app shows.
+func ExpectedReceived(expected string, actual string) string {
+	return In(i18n.Locale()).ExpectedReceived(expected, actual)
+}
+
+// ExpectedReceived says "Expected {expected} · Received {actual}"
+// in the language of msgs.
+func (msgs Messages) ExpectedReceived(expected string, actual string) string {
+	return Catalog.Format(msgs.locale, "expectedReceived", map[string]any{"expected": expected, "actual": actual})
 }
 
 // ExpectedStatus says "Expected status"

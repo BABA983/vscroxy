@@ -2214,6 +2214,7 @@
     }
   },
   "missingNamed": "{name} (missing)",
+  "missingValue": "missing",
   "@mockFromExamples": {
     "placeholders": {
       "path": {
@@ -5840,6 +5841,17 @@
   "existingEnvironmentRecordingDoesNot": "Existing environment; recording does not switch the active environment.",
   "existingScriptsAreKeptClear": "Existing scripts are kept. Clear-before-login is prepended; extraction and consumer guards are appended. Other Auth types, dirty drafts and stale proposals are refused. Review authored scripts for deliberate overrides.",
   "expectedResponseHeaders": "Expected response headers",
+  "@expectedReceived": {
+    "placeholders": {
+      "expected": {
+        "type": "String"
+      },
+      "actual": {
+        "type": "String"
+      }
+    }
+  },
+  "expectedReceived": "Expected {expected} · Received {actual}",
   "expectedStatus": "Expected status",
   "expectedValue": "Expected",
   "externalLinkAddressWarning": "It points to a loopback, private or link-local address.",

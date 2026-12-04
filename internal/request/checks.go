@@ -77,18 +77,46 @@ func (r Checks) Evaluate(f capture.Flow) []TestResult {
 	status, headers, checks, _ := r.Parse() // Validated before sending.
 	var results []TestResult
 	if status != 0 {
-		results = append(results, TestResult{Name: fmt.Sprintf("Status equals %d (received %d)", status, f.Status), Pass: status == f.Status})
+		results = append(results, TestResult{
+			Name:     fmt.Sprintf("Status equals %d (received %d)", status, f.Status),
+			Pass:     status == f.Status,
+			Expected: strconv.Itoa(status),
+			Actual:   strconv.Itoa(f.Status),
+		})
 	}
 	for _, name := range slices.Sorted(maps.Keys(headers)) {
+		values := f.ResponseHeader.Values(name)
+		actual := strings.Join(values, ", ")
 		for _, want := range headers[name] {
 			// Any repeated header may match; missing is not equal to empty.
-			results = append(results, TestResult{Name: "Header " + name + " equals expected value", Pass: slices.Contains(f.ResponseHeader.Values(name), want)})
+			results = append(results, TestResult{
+				Name:     "Header " + name + " equals expected value",
+				Pass:     slices.Contains(values, want),
+				Expected: want,
+				Actual:   actual,
+			})
 		}
 	}
 	complete := f.ResponseBodySize <= len(f.ResponseBody) && f.ResponseBodyError == ""
 	for _, check := range checks {
+		result := TestResult{
+			Name:     "JSON " + string(check.pointer) + " equals expected value",
+			Expected: string(check.want),
+		}
 		got, ok := jsonField(jsontext.Value(f.ResponseBody), check.pointer)
-		results = append(results, TestResult{Name: "JSON " + string(check.pointer) + " equals expected value", Pass: complete && ok && equalJSONScalar(got, check.want)})
+		switch {
+		case !complete:
+			result.Error = "response body was truncated"
+		case !ok:
+			result.Error = "field not found"
+		default:
+			result.Pass = equalJSONScalar(got, check.want)
+			result.Actual = string(got)
+			// A JSON check compares two values, so a failure can be read
+			// side by side like a script's assertion.
+			result.HasDiff = true
+		}
+		results = append(results, result)
 	}
 	if r.Snapshot != nil {
 		mismatches := r.Snapshot.Evaluate(f.ResponseBody, complete)
