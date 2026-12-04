@@ -105,7 +105,13 @@ func TestNoAliasLargeListParses(t *testing.T) {
 	if len(out) == 0 {
 		t.Fatal("empty JSON")
 	}
-	if elapsed := time.Since(start); elapsed > 20*time.Second {
+	limit := 20 * time.Second
+	if raceEnabled {
+		// The race detector makes this parse about 50% slower; the guard
+		// checks quadratic behavior, not the detector's overhead.
+		limit = 2 * time.Minute
+	}
+	if elapsed := time.Since(start); elapsed > limit {
 		t.Fatalf("plain list took %s", elapsed)
 	}
 }
