@@ -30100,6 +30100,16 @@ func (msgs Messages) RunDraft(id int, method string, url string) string {
 	return Catalog.Format(msgs.locale, "runDraft", map[string]any{"id": id, "method": method, "url": url})
 }
 
+// RunEllipsis says "Run…"
+// in the language the app shows.
+func RunEllipsis() string { return In(i18n.Locale()).RunEllipsis() }
+
+// RunEllipsis says "Run…"
+// in the language of msgs.
+func (msgs Messages) RunEllipsis() string {
+	return Catalog.Format(msgs.locale, "runEllipsis", nil)
+}
+
 // RunItThenUseDiagnose says "Run it, then use Diagnose to see whether the request arrived and was decrypted."
 // in the language the app shows.
 func RunItThenUseDiagnose() string { return In(i18n.Locale()).RunItThenUseDiagnose() }

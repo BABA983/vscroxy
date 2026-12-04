@@ -7153,6 +7153,7 @@
   "runActions": "Run actions",
   "runDetails": "Run details…",
   "runDraft": "Run #{id} · {method} {url}",
+  "runEllipsis": "Run…",
   "runItThenUseDiagnose": "Run it, then use Diagnose to see whether the request arrived and was decrypted.",
   "runLocalMcpServer": "Run local MCP server?",
   "runNumber": "Run #{id} · {time}",

@@ -1,6 +1,7 @@
 package app
 
 import (
+	"slices"
 	"testing"
 
 	"github.com/baba983/vscroxy/locales"
@@ -28,7 +29,11 @@ func TestContextMenuOpensAtThePointerAndMarksItsRow(t *testing.T) {
 	x, y := row.X+row.W/2, row.Y+row.H/2
 	tt.RightClickAt(x, y)
 	tt.Frame()
-	item, ok := tt.Find(locales.Open())
+	// Send is the tree menu's first item: the run actions come before Open.
+	if !slices.Contains(tt.Menu(), locales.SendRequest()) {
+		t.Fatalf("the tree menu did not open: %v", tt.Menu())
+	}
+	item, ok := tt.Find(locales.SendRequest())
 	if !ok {
 		t.Fatalf("the tree menu did not open: %v", tt.Menu())
 	}

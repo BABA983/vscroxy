@@ -175,12 +175,33 @@ func (a *app) openRunner() {
 	if r.running {
 		return
 	}
-	r.iterations, r.stopOnFailure = cmp.Or(r.iterations, "1"), true
-	r.delay = cmp.Or(r.delay, "0")
-	if a.requestDocument != nil {
+	// A saved request picks the collection it belongs to. A draft has no
+	// collection of its own, and no open request says nothing, so the Runner
+	// keeps the last collection chosen.
+	if a.requestDocument != nil && a.composeCollection != "" {
 		r.collection = a.composeCollection
 	}
-	r.load(a.requests)
+	r.prepare(a.requests)
+}
+
+// openRunnerFor opens the Runner on path, the collection or folder a row's
+// Run… names.
+func (a *app) openRunnerFor(path string) {
+	r := &a.runner
+	r.open = true
+	if r.running {
+		return
+	}
+	r.collection = path
+	r.prepare(a.requests)
+}
+
+// prepare seeds the Run form and lists the requests under the chosen
+// collection.
+func (r *collectionRunner) prepare(requests []savedRequest) {
+	r.iterations, r.stopOnFailure = cmp.Or(r.iterations, "1"), true
+	r.delay = cmp.Or(r.delay, "0")
+	r.load(requests)
 }
 
 func (r *collectionRunner) load(requests []savedRequest) {
