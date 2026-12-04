@@ -8,6 +8,9 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/baba983/vscroxy/locales"
+	"github.com/egoist/mygo/ui"
 )
 
 // fakeCLIFS is the installer's whole filesystem: tests record links and
@@ -88,7 +91,7 @@ func testCLIInstaller(f *fakeCLIFS) (*cliInstaller, string, string, string) {
 	target := "/Applications/vscroxy.app/Contents/Resources/bin/vscroxy-cli"
 	f.dirs[system] = true
 	return &cliInstaller{
-		target: target, systemDir: system, userDir: user, fs: f, pathEnv: "",
+		target: target, packageDir: "/usr/bin", systemDir: system, userDir: user, fs: f, pathEnv: "",
 	}, system, user, target
 }
 
@@ -221,5 +224,95 @@ func TestCLIUninstallRemovesTheLink(t *testing.T) {
 	}
 	if err := i.uninstall(link); err != nil {
 		t.Fatalf("uninstalling an absent link = %v", err)
+	}
+}
+
+func TestCLIPackageLinkIsInstalled(t *testing.T) {
+	f := newFakeCLIFS()
+	i, _, _, _ := testCLIInstaller(f)
+	i.target = "/opt/vscroxy/bin/vscroxy-cli"
+	link := filepath.Join(i.packageDir, cliToolName)
+	f.entries[link] = "../../opt/vscroxy/bin/vscroxy-cli"
+	path, ok := i.installed()
+	if !ok || path != link {
+		t.Fatalf("installed = %q, %v; want %q, true", path, ok, link)
+	}
+	if !i.packageOwned(link) {
+		t.Fatalf("%s is not reported as package-owned", link)
+	}
+}
+
+func TestCLIPackageLinkToAnotherHelperIsNotInstalled(t *testing.T) {
+	f := newFakeCLIFS()
+	i, _, _, _ := testCLIInstaller(f)
+	link := filepath.Join(i.packageDir, cliToolName)
+	f.entries[link] = "/usr/bin/true"
+	if path, ok := i.installed(); ok {
+		t.Fatalf("a foreign package-directory link is reported as installed: %s", path)
+	}
+}
+
+func TestCLIUninstallNeverRemovesPackageLink(t *testing.T) {
+	f := newFakeCLIFS()
+	i, _, _, _ := testCLIInstaller(f)
+	i.target = "/opt/vscroxy/bin/vscroxy-cli"
+	link := filepath.Join(i.packageDir, cliToolName)
+	f.entries[link] = "../../opt/vscroxy/bin/vscroxy-cli"
+	i.privileges = func(string) error {
+		t.Fatal("uninstall asked for administrator privileges for /usr/bin")
+		return nil
+	}
+	if err := i.uninstall(link); err == nil {
+		t.Fatal("uninstall removed a package-owned link")
+	}
+	if err := i.uninstallPrivileged(link); err == nil {
+		t.Fatal("privileged uninstall removed a package-owned link")
+	}
+	if _, ok := f.entries[link]; !ok {
+		t.Fatal("the package-owned link is gone")
+	}
+	if len(f.calls) != 0 {
+		t.Fatalf("uninstall touched the filesystem: %v", f.calls)
+	}
+}
+
+func TestCLIUserLinkStillUninstalls(t *testing.T) {
+	f := newFakeCLIFS()
+	i, _, user, target := testCLIInstaller(f)
+	link := filepath.Join(user, cliToolName)
+	f.entries[link] = target
+	if path, ok := i.installed(); !ok || path != link {
+		t.Fatalf("installed = %q, %v; want %q, true", path, ok, link)
+	}
+	if err := i.uninstall(link); err != nil {
+		t.Fatal(err)
+	}
+	if _, ok := f.entries[link]; ok {
+		t.Fatal("the user link is still installed")
+	}
+}
+
+func TestCLIPackageLinkShowsAsPackageInstalled(t *testing.T) {
+	a := workspaceApp()
+	f := newFakeCLIFS()
+	i, _, _, _ := testCLIInstaller(f)
+	i.target = "/opt/vscroxy/bin/vscroxy-cli"
+	link := filepath.Join(i.packageDir, cliToolName)
+	f.entries[link] = "../../opt/vscroxy/bin/vscroxy-cli"
+	a.cliTool.installer = i
+	a.showSettings()
+	tt := ui.NewTester(a.settingsView, 760, 1200)
+	tt.Frame()
+	if want := locales.CliInstalledByPackage(link); !tt.HasText(want) {
+		t.Fatalf("Settings does not show %q: %v", want, tt.Texts())
+	}
+	if tt.HasText(locales.InstallCliInPath()) {
+		t.Fatal("Settings still offers Install for the package's command")
+	}
+	if tt.HasText(locales.UninstallCli()) {
+		t.Fatal("Settings still offers Uninstall for the package's command")
+	}
+	if a.cliTool.installed != link {
+		t.Fatalf("installed = %q, want %q", a.cliTool.installed, link)
 	}
 }

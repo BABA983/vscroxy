@@ -18,10 +18,14 @@ import (
 )
 
 // The command-line tool is a helper inside the app package, as MyGo ships
-// bin/vscroxy-cli under the app's resources. Installing it means one symlink:
+// bin/vscroxy-cli under the app's resources. The deb and rpm put it on PATH as
+// /usr/bin/vscroxy-cli; other layouts get one link from the app:
 // /usr/local/bin/vscroxy-cli when that folder is writable, else
 // ~/.local/bin/vscroxy-cli. Nothing else is written.
 const cliToolName = "vscroxy-cli"
+
+// cliPackageDir is the command directory the deb and rpm own.
+const cliPackageDir = "/usr/bin"
 
 var (
 	cliSystemDir = "/usr/local/bin"
@@ -50,6 +54,7 @@ func (osCLIFS) MkdirAll(path string, perm fs.FileMode) error { return os.MkdirAl
 // so the install falls back to the user's own bin folder.
 type cliInstaller struct {
 	target     string
+	packageDir string
 	systemDir  string
 	userDir    string
 	fs         cliFS
@@ -68,7 +73,7 @@ func newCLIInstaller() *cliInstaller {
 	home, _ := os.UserHomeDir()
 	target, _ := bundledCLIPath()
 	return &cliInstaller{
-		target: target, systemDir: cliSystemDir,
+		target: target, packageDir: cliPackageDir, systemDir: cliSystemDir,
 		userDir: filepath.Join(home, ".local", "bin"),
 		fs:      osCLIFS{}, privileges: adminRunner(), pathEnv: os.Getenv("PATH"),
 	}
@@ -116,6 +121,9 @@ func (i *cliInstaller) link(dir string) error {
 		return errors.New("the app package does not include vscroxy-cli")
 	}
 	path := filepath.Join(dir, cliToolName)
+	if i.packageOwned(path) {
+		return fmt.Errorf("%s is owned by the package", path)
+	}
 	if info, err := i.fs.Lstat(path); err == nil {
 		if info.Mode()&os.ModeSymlink == 0 {
 			return fmt.Errorf("%s exists and is not a symbolic link", path)
@@ -140,6 +148,9 @@ func (i *cliInstaller) link(dir string) error {
 // ourLink reports whether path is a symbolic link to this app's helper. A
 // regular file, or a link the user made to something else, is left alone.
 func (i *cliInstaller) ourLink(path string) (bool, error) {
+	if i.target == "" {
+		return false, nil
+	}
 	info, err := i.fs.Lstat(path)
 	if err != nil {
 		return false, err
@@ -151,7 +162,17 @@ func (i *cliInstaller) ourLink(path string) (bool, error) {
 	if err != nil {
 		return false, err
 	}
-	return target == i.target, nil
+	if !filepath.IsAbs(target) {
+		target = filepath.Join(filepath.Dir(path), target)
+	}
+	return filepath.Clean(target) == filepath.Clean(i.target), nil
+}
+
+// packageOwned reports whether path is in the command directory the packages
+// own. The app never writes or removes a link there.
+func (i *cliInstaller) packageOwned(path string) bool {
+	return path != "" && i.packageDir != "" &&
+		filepath.Clean(filepath.Dir(path)) == filepath.Clean(i.packageDir)
 }
 
 // installPrivileged makes the system link through an administrator prompt.
@@ -190,6 +211,9 @@ func (i *cliInstaller) uninstall(path string) error {
 	if path == "" {
 		return nil
 	}
+	if i.packageOwned(path) {
+		return fmt.Errorf("%s is owned by the package", path)
+	}
 	ours, err := i.ourLink(path)
 	if errors.Is(err, fs.ErrNotExist) {
 		return nil
@@ -208,6 +232,9 @@ func (i *cliInstaller) uninstallPrivileged(path string) error {
 	if i.privileges == nil {
 		return errors.New("this platform has no administrator prompt")
 	}
+	if i.packageOwned(path) {
+		return fmt.Errorf("%s is owned by the package", path)
+	}
 	ours, err := i.ourLink(path)
 	if errors.Is(err, fs.ErrNotExist) {
 		return nil
@@ -221,10 +248,14 @@ func (i *cliInstaller) uninstallPrivileged(path string) error {
 	return i.privileges("rm -f " + shellQuote(path))
 }
 
-// installed is the link the package already has, system first. Only a link
-// this app made is reported: a user's own file or link stays theirs.
+// installed is the package's command first, then the link the app made:
+// /usr/local/bin, then ~/.local/bin. Only a link to this app's helper is
+// reported: a user's own file or link stays theirs.
 func (i *cliInstaller) installed() (string, bool) {
-	for _, dir := range []string{i.systemDir, i.userDir} {
+	for _, dir := range []string{i.packageDir, i.systemDir, i.userDir} {
+		if dir == "" {
+			continue
+		}
 		path := filepath.Join(dir, cliToolName)
 		if ours, err := i.ourLink(path); err == nil && ours {
 			return path, true
@@ -310,7 +341,7 @@ func (a *app) refreshCLIInstall() {
 // then nothing outside the user's own folders is written.
 func (a *app) startCLIInstall() {
 	s := a.cliToolState()
-	if s.busy || s.missing {
+	if s.busy || s.missing || s.installer.packageOwned(s.installed) {
 		return
 	}
 	err := s.installer.installDirect()
@@ -355,7 +386,7 @@ func (a *app) installCLIUser() {
 // administrator confirmation as installing there.
 func (a *app) startCLIUninstall() {
 	s := a.cliToolState()
-	if s.busy || s.installed == "" {
+	if s.busy || s.installed == "" || s.installer.packageOwned(s.installed) {
 		return
 	}
 	err := s.installer.uninstall(s.installed)
@@ -385,11 +416,13 @@ type cliInstallOutcome struct {
 }
 
 // cliSettingsRow is Settings → General's command-line tool: the link's path
-// when installed, or the Install button, and Uninstall beside it. A package
-// without the helper says so and keeps Install disabled.
+// when installed, or the Install button, and Uninstall beside it. A link the
+// deb or rpm owns says so and has no buttons; a package without the helper
+// says so and keeps Install disabled.
 func (a *app) cliSettingsRow(c *ui.Context, t *ui.Theme) {
 	s := a.cliToolState()
 	installed := s.installed
+	packaged := s.installer.packageOwned(installed)
 	hint := locales.CommandLineToolHint()
 	if s.missing {
 		hint = locales.CliNotInAppBundle()
@@ -399,10 +432,13 @@ func (a *app) cliSettingsRow(c *ui.Context, t *ui.Theme) {
 			state := locales.CliNotInstalled()
 			if installed != "" {
 				state = locales.CliInstalledAt(shortenHome(installed))
+				if packaged {
+					state = locales.CliInstalledByPackage(shortenHome(installed))
+				}
 			}
 			uikit.Meta(c, state).Grow(1).MinWidth(0).SingleLine().Ellipsis("…")
 			if installed != "" {
-				if uikit.SecondaryButton(c, locales.UninstallCli()).Disabled(s.busy).Clicked() {
+				if !packaged && uikit.SecondaryButton(c, locales.UninstallCli()).Disabled(s.busy).Clicked() {
 					a.startCLIUninstall()
 				}
 			} else if uikit.SecondaryButton(c, locales.InstallCliInPath()).Disabled(s.busy || s.missing).Clicked() {

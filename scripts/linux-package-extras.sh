@@ -1,12 +1,10 @@
 #!/usr/bin/env bash
-# Adds the uninstall cleanup MyGo v0.11.1 cannot express in mygo.json.
+# Adds the helper command MyGo v0.11.1 cannot express in mygo.json.
 #
-# Settings -> General -> Command-line tool creates /usr/local/bin/vscroxy-cli,
-# outside the file list of both packages. A package postrm/%preun removes it,
-# but only when it is the app's own symlink into /opt/vscroxy/bin; a link the
-# user made to something else is left alone.
+# Both packages put it on PATH as /usr/bin/<name>-cli, a relative link into
+# /opt/<name>/bin, so the package manager owns and removes it.
 #
-# Usage: scripts/linux-package-cleanup.sh dist/linux-amd64 [dist/linux-arm64 ...]
+# Usage: scripts/linux-package-extras.sh dist/linux-amd64 [dist/linux-arm64 ...]
 
 set -euo pipefail
 
@@ -20,33 +18,24 @@ trap 'rm -rf "$tmp"' EXIT
 rpmdb=$tmp/rpmdb
 rpm --dbpath "$rpmdb" --initdb
 
-cleanup_script() {
-	cat <<'EOF'
-# Deb passes remove/purge; RPM passes 0 only when no version remains.
-if [ "$1" = 0 ] || [ "$1" = remove ] || [ "$1" = purge ]; then
-	if [ -L /usr/local/bin/vscroxy-cli ]; then
-		target=$(readlink /usr/local/bin/vscroxy-cli 2>/dev/null || true)
-		if [ "$target" = "/opt/vscroxy/bin/vscroxy-cli" ]; then
-			rm -f /usr/local/bin/vscroxy-cli
-		fi
+add_deb_extras() {
+	local deb=$1 dir=$tmp/deb out=$tmp/out.deb name
+	name=$(dpkg-deb -f "$deb" Package)
+	if [[ -z $name ]]; then
+		echo "$deb has no package name" >&2
+		return 1
 	fi
-fi
-EOF
-}
-
-add_deb_postrm() {
-	local deb=$1 dir=$tmp/deb out=$tmp/out.deb
 	rm -rf "$dir"
 	dpkg-deb -R "$deb" "$dir"
-	cleanup_script >"$dir/DEBIAN/postrm"
-	chmod 0755 "$dir/DEBIAN/postrm"
+	mkdir -p "$dir/usr/bin"
+	ln -sfn "../../opt/$name/bin/$name-cli" "$dir/usr/bin/$name-cli"
 	dpkg-deb --build --root-owner-group "$dir" "$out" >/dev/null
 	mv "$out" "$deb"
 }
 
-# rpmbuild needs the package's fields and files; MyGo's builder has no
-# scriptlet option, so rebuild the same payload with one.
-add_rpm_postun() {
+# rpmbuild needs the package's fields and files; MyGo's builder cannot add a
+# second command link, so rebuild the same payload with one.
+add_rpm_extras() {
 	local rpm work root
 	rpm=$(realpath "$1")
 	work=$tmp/rpm
@@ -68,6 +57,9 @@ add_rpm_postun() {
 		cd "$root"
 		rpm2cpio "$rpm" | cpio -idm --quiet
 	)
+
+	mkdir -p "$root/usr/bin"
+	ln -sfn "../../opt/$name/bin/$name-cli" "$root/usr/bin/$name-cli"
 
 	local spec=$work/SPECS/$name.spec
 	{
@@ -103,15 +95,13 @@ add_rpm_postun() {
 		echo
 		echo "%files"
 		echo "/opt/$name"
+		echo "/usr/bin/$name-cli"
 		rpm --dbpath "$rpmdb" -qpl "$rpm" | while IFS= read -r path; do
 			case "$path" in
-			"/opt/$name" | "/opt/$name/"*) ;;
+			"/opt/$name" | "/opt/$name/"* | "/usr/bin/$name-cli") ;;
 			*) echo "$path" ;;
 			esac
 		done
-		echo
-		echo "%preun"
-		cleanup_script
 	} >"$spec"
 
 	rpmbuild -bb --target "$arch" --define "_topdir $work" --define "_buildrootdir $work/BUILDROOT" "$spec" >/dev/null
@@ -125,11 +115,11 @@ for root in "$@"; do
 	[ -d "$root" ] || continue
 	while IFS= read -r -d '' file; do
 		found=1
-		add_deb_postrm "$file"
+		add_deb_extras "$file"
 	done < <(find "$root" -maxdepth 1 -type f -name '*.deb' -print0)
 	while IFS= read -r -d '' file; do
 		found=1
-		add_rpm_postun "$file"
+		add_rpm_extras "$file"
 	done < <(find "$root" -maxdepth 1 -type f -name '*.rpm' -print0)
 done
 

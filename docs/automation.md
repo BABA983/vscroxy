@@ -846,10 +846,11 @@ vscroxy-cli exec -- npm test
 ```
 
 The AI agents page copies these commands with the located CLI's absolute path.
-In a plain shell, a release app ships `vscroxy-cli` in its resources; add that
-directory to `PATH`, or call the binary by its absolute path. The MCP `status`
-result also reports `cliPath` and `mcpPath` when the app located them, so an
-agent can use `status.cliPath` instead of guessing.
+In a plain shell, a release app ships `vscroxy-cli` in its resources; the Linux
+`.deb` and `.rpm` put it on `PATH` as `/usr/bin/vscroxy-cli`. Other layouts need
+that resources directory on `PATH`, or the binary called by its absolute path.
+The MCP `status` result also reports `cliPath` and `mcpPath` when the app
+located them, so an agent can use `status.cliPath` instead of guessing.
 
 Both commands read only the authenticated `status` result. The capture address,
 public CA and CA bundle paths are not secrets; the discovery token is never
