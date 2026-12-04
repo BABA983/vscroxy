@@ -299,7 +299,7 @@ func (a *app) settingsContent(c *ui.Context, t *ui.Theme, active bool, footer fu
 				} {
 					uikit.SidebarItem(c, item.id, item.icon, item.label, a.settingsChoice == item.id, active).Label(locales.SettingsCategory(item.label))
 				}
-				uikit.Label(c, locales.DebuggingTools()).Padding(t.Space(uikit.SpaceL), t.Space(uikit.SpaceS), t.Space(uikit.SpaceXS), t.Space(uikit.SpaceS))
+				uikit.Label(c, locales.Tools()).Padding(t.Space(uikit.SpaceL), t.Space(uikit.SpaceS), t.Space(uikit.SpaceXS), t.Space(uikit.SpaceS))
 				for _, page := range toolPages() {
 					uikit.SidebarItem(c, page.id, page.icon, page.label, a.settingsChoice == page.id, active).Label(locales.ToolsCategory(page.label))
 				}

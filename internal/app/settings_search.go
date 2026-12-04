@@ -319,7 +319,7 @@ func (a *app) toolSearch(input string) []toolSearchHit {
 		hits = append(hits, toolSearchHit{key: key, name: name, kind: kind, matches: matches, score: score, open: open})
 	}
 	for _, page := range toolPages() {
-		add("page:"+page.id, page.label, locales.DebuggingTools(), func() { a.chooseSettingsCategory(page.id) })
+		add("page:"+page.id, page.label, locales.Tools(), func() { a.chooseSettingsCategory(page.id) })
 	}
 	for i, r := range a.rules {
 		add("rule:"+strconv.Itoa(i), cmp.Or(r.Name, r.Match), locales.Rules(), func() {
@@ -352,7 +352,7 @@ func (a *app) toolSearchResults(c *ui.Context, t *ui.Theme, hits []toolSearchHit
 	if len(hits) == 0 {
 		return
 	}
-	uikit.Label(c, locales.DebuggingTools()).Padding(t.Space(uikit.SpaceL), t.Space(uikit.SpaceXL))
+	uikit.Label(c, locales.Tools()).Padding(t.Space(uikit.SpaceL), t.Space(uikit.SpaceXL))
 	for _, hit := range hits {
 		row := ui.Row(c.Key("tool-result:"+hit.key)).FillWidth().MinHeight(uikit.HeightRow).
 			Padding(t.Space(uikit.SpaceS), t.Space(uikit.SpaceXL)).Gap(t.Space(uikit.SpaceM)).AlignItems(ui.Center).

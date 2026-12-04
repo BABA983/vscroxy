@@ -1,6 +1,7 @@
 package app
 
 import (
+	"cmp"
 	"fmt"
 	"net"
 	"net/http"
@@ -805,6 +806,7 @@ func (a *app) moreActions(c *ui.Context) []action {
 	tools := []action{
 		pick(global, "app.palette").as(locales.CommandPalette()).in("palette"),
 		pick(global, "app.settings").in("settings"),
+		do("tools.open", locales.ToolsEllipsis(), func() { a.openTools(cmp.Or(a.toolsPage, "rules")) }).in("settings"),
 		pick(global, "tools.rules").as(locales.DebuggingRules2()).in("settings"),
 		pick(global, "cookies.manage").as(locales.Cookies()).in("stores"),
 		do("tools.vault", locales.Vault(), a.openVault).in("stores"),

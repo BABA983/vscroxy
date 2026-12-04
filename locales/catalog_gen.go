@@ -24432,6 +24432,16 @@ func (msgs Messages) NoCapturedResponseToSave() string {
 	return Catalog.Format(msgs.locale, "noCapturedResponseToSave", nil)
 }
 
+// NoCapturedTrafficToSave says "No captured traffic to save"
+// in the language the app shows.
+func NoCapturedTrafficToSave() string { return In(i18n.Locale()).NoCapturedTrafficToSave() }
+
+// NoCapturedTrafficToSave says "No captured traffic to save"
+// in the language of msgs.
+func (msgs Messages) NoCapturedTrafficToSave() string {
+	return Catalog.Format(msgs.locale, "noCapturedTrafficToSave", nil)
+}
+
 // NoClientCertificates says "No client certificates"
 // in the language the app shows.
 func NoClientCertificates() string { return In(i18n.Locale()).NoClientCertificates() }
@@ -35410,6 +35420,16 @@ func ToolsCategory(name string) string { return In(i18n.Locale()).ToolsCategory(
 // in the language of msgs.
 func (msgs Messages) ToolsCategory(name string) string {
 	return Catalog.Format(msgs.locale, "toolsCategory", map[string]any{"name": name})
+}
+
+// ToolsEllipsis says "Tools…"
+// in the language the app shows.
+func ToolsEllipsis() string { return In(i18n.Locale()).ToolsEllipsis() }
+
+// ToolsEllipsis says "Tools…"
+// in the language of msgs.
+func (msgs Messages) ToolsEllipsis() string {
+	return Catalog.Format(msgs.locale, "toolsEllipsis", nil)
 }
 
 // Topic says "Topic"

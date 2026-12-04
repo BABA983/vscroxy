@@ -399,7 +399,7 @@ func TestTitleBarKeepsGlobalControlsBehindOneGear(t *testing.T) {
 		t.Fatal(err)
 	}
 	menu := tt.Menu()
-	for _, label := range []string{locales.CommandPalette(), locales.OpenSettings(), locales.DebuggingRules2(), locales.Cookies(), locales.Vault(), locales.ClientSetup(), locales.HttpsDecryption(), locales.Diagnostics()} {
+	for _, label := range []string{locales.CommandPalette(), locales.OpenSettings(), locales.ToolsEllipsis(), locales.DebuggingRules2(), locales.Cookies(), locales.Vault(), locales.ClientSetup(), locales.HttpsDecryption(), locales.Diagnostics()} {
 		if !slices.Contains(menu, label) {
 			t.Fatalf("the gear's menu is missing %q: %q", label, menu)
 		}
@@ -409,8 +409,11 @@ func TestTitleBarKeepsGlobalControlsBehindOneGear(t *testing.T) {
 		t.Fatal(err)
 	}
 	tt.Frame()
-	if !a.settingsOpen || !a.toolsOpen || a.toolsPage != "rules" || !tt.HasText(locales.DebuggingTools()) {
+	if !a.settingsOpen || !a.toolsOpen || a.toolsPage != "rules" || !tt.HasText(locales.Tools()) {
 		t.Fatalf("Debugging rules did not open Settings on Rules: settings=%t tools=%t page=%q", a.settingsOpen, a.toolsOpen, a.toolsPage)
+	}
+	if tt.HasText(locales.DebuggingTools()) {
+		t.Fatal("the tool pages heading still says Debugging tools")
 	}
 	// A settings category leaves the tool, in the same window.
 	if err := tt.Click(locales.SettingsCategory(locales.Proxy())); err != nil {
@@ -418,6 +421,37 @@ func TestTitleBarKeepsGlobalControlsBehindOneGear(t *testing.T) {
 	}
 	if !a.settingsOpen || a.toolsOpen || a.settingsTab != 1 {
 		t.Fatalf("choosing Proxy did not show the setting: settings=%t tools=%t tab=%d", a.settingsOpen, a.toolsOpen, a.settingsTab)
+	}
+}
+
+// The gear's Tools… item opens the tool pages again, on the last page used,
+// and falls back to Rules when no tool has been opened.
+func TestGearToolsOpensTheLastToolPage(t *testing.T) {
+	a := workspaceApp()
+	a.openTools("hosts")
+	a.settingsOpen, a.toolsOpen = false, false
+	tt := ui.NewTester(a.view, 1280, 800)
+	tt.Frame()
+	if err := tt.Click(locales.Manage()); err != nil {
+		t.Fatal(err)
+	}
+	if err := chooseMenu(tt, locales.ToolsEllipsis()); err != nil {
+		t.Fatal(err)
+	}
+	if !a.settingsOpen || !a.toolsOpen || a.toolsPage != "hosts" {
+		t.Fatalf("Tools… opened settings=%t tools=%t page=%q, want Hosts", a.settingsOpen, a.toolsOpen, a.toolsPage)
+	}
+	a = workspaceApp()
+	tt = ui.NewTester(a.view, 1280, 800)
+	tt.Frame()
+	if err := tt.Click(locales.Manage()); err != nil {
+		t.Fatal(err)
+	}
+	if err := chooseMenu(tt, locales.ToolsEllipsis()); err != nil {
+		t.Fatal(err)
+	}
+	if !a.settingsOpen || !a.toolsOpen || a.toolsPage != "rules" {
+		t.Fatalf("Tools… with no previous page opened settings=%t tools=%t page=%q, want Rules", a.settingsOpen, a.toolsOpen, a.toolsPage)
 	}
 }
 
@@ -446,7 +480,7 @@ func TestSettingsSearchFindsToolsAndTheirItems(t *testing.T) {
 	// A tool's own page is found by its name, beside the settings.
 	a.settingsQuery = "host prof"
 	tt.Frame()
-	if err := tt.Click(locales.DebuggingTools() + ": " + locales.HostProfiles()); err != nil {
+	if err := tt.Click(locales.Tools() + ": " + locales.HostProfiles()); err != nil {
 		t.Fatalf("Host profiles is not a result: %v %q", err, tt.Texts())
 	}
 	if !a.toolsOpen || a.toolsPage != "hosts" {

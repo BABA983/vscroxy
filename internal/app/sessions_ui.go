@@ -16,6 +16,14 @@ import (
 	"github.com/egoist/mygo/ui/editor"
 )
 
+// sessionSaveAction saves the live capture as a session. It stays available
+// wherever a session is offered, not only while the capture page is in front,
+// and says why it is unavailable when there is nothing captured.
+func (a *app) sessionSaveAction() action {
+	return do("session.save", locales.SaveSession(), func() { a.saveSession() }).
+		when(len(a.flows) > 0, locales.NoCapturedTrafficToSave())
+}
+
 func (a *app) sessionsView(c *ui.Context, t *ui.Theme) {
 	s := &a.sessions
 	item := s.current()
@@ -25,6 +33,10 @@ func (a *app) sessionsView(c *ui.Context, t *ui.Theme) {
 				uikit.EmptyState(c, locales.Sessions(), locales.OpenASessionFileOr(), func() {
 					if uikit.PrimaryButton(c, locales.OpenSession()).Clicked() {
 						a.openSession()
+					}
+					save := a.sessionSaveAction()
+					if uikit.Tip(c, uikit.SecondaryButton(c, save.label).Disabled(!save.enabled), save.hint()).Clicked() && save.enabled {
+						save.run()
 					}
 				})
 			})

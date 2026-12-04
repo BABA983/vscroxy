@@ -544,3 +544,55 @@ func TestMarkDialogSavesNote(t *testing.T) {
 		t.Fatalf("saved note: color %q strike %t note %q", f.color, f.strike, f.note)
 	}
 }
+
+// The Sessions section offers Save session… beside Open session…. With no
+// captured traffic the save is disabled and says why; captured traffic makes
+// it available again.
+func TestSessionsSidebarOffersSaveBesideOpen(t *testing.T) {
+	a := workspaceApp()
+	a.flows, a.frames = nil, nil
+	a.recount()
+	a.applyFilter()
+	save := a.sessionSaveAction()
+	if save.id != "session.save" || save.label != locales.SaveSession() || save.enabled || save.reason != locales.NoCapturedTrafficToSave() {
+		t.Fatalf("empty capture save action = %+v", save)
+	}
+	tt := ui.NewTester(a.view, 1280, 800)
+	tt.Frame()
+	open, openOK := tt.Find(locales.OpenSession())
+	button, saveOK := tt.Find(locales.SaveSession())
+	if !openOK || !saveOK || button.Y <= open.Y {
+		t.Fatalf("Save session… is not beside Open session…: open %v (%t), save %v (%t)", open, openOK, button, saveOK)
+	}
+	tt.ClickAt(button.X+button.W/2, button.Y+button.H/2)
+	if len(a.sessions.items) != 0 {
+		t.Fatal("a disabled Save session… saved an empty capture")
+	}
+	a.flows = []flow{{id: 1, method: "GET", url: "https://example.test"}}
+	a.recount()
+	a.applyFilter()
+	if !a.sessionSaveAction().enabled {
+		t.Fatal("Save session… stayed disabled with captured traffic")
+	}
+}
+
+// The Sessions empty state offers Save session… as its second action too.
+func TestSessionsEmptyStateOffersSaveSession(t *testing.T) {
+	a := workspaceApp()
+	a.flows, a.frames = nil, nil
+	a.recount()
+	a.applyFilter()
+	a.workbench.sidebarHidden = true
+	a.openPageTab(pageSession, tabOpen{})
+	tt := ui.NewTester(a.view, 1280, 800)
+	tt.Frame()
+	open, openOK := tt.Find(locales.OpenSession())
+	button, saveOK := tt.Find(locales.SaveSession())
+	if !openOK || !saveOK || button.X <= open.X {
+		t.Fatalf("the Sessions empty state lacks Open/Save buttons: open %v (%t), save %v (%t)", open, openOK, button, saveOK)
+	}
+	tt.ClickAt(button.X+button.W/2, button.Y+button.H/2)
+	if len(a.sessions.items) != 0 {
+		t.Fatal("a disabled Save session… saved an empty capture")
+	}
+}
