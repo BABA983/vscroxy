@@ -2633,6 +2633,28 @@ func TestHeaderValueColumnFitsACommonMediaType(t *testing.T) {
 	}
 }
 
+// The URL field teaches the paste shortcut in both languages; a cURL command
+// pasted there is already imported by pasteURLImport.
+func TestRequestURLPlaceholderMentionsCurl(t *testing.T) {
+	for _, tc := range []struct{ locale, want string }{
+		{"en", "Enter a URL or paste a cURL command"},
+		{"zh-Hans", "输入 URL 或粘贴 cURL 命令"},
+	} {
+		t.Run(tc.locale, func(t *testing.T) {
+			useMessagesLocale(t, tc.locale)
+			a := workspaceApp()
+			a.openCompose()
+			tt := ui.NewTester(a.view, 960, 700)
+			tt.SetLocale(tc.locale)
+			tt.Frame()
+			field, ok := tt.AccessByRole(ui.RoleTextField, locales.Url())
+			if !ok || field.Placeholder != tc.want {
+				t.Fatalf("URL placeholder = %q (found %v), want %q", field.Placeholder, ok, tc.want)
+			}
+		})
+	}
+}
+
 // The search field names the operators while it has room for the whole
 // sentence, and only what it searches when it does not. At 1600 the toolbar
 // can hold the timeline, the protocol filters and the whole sentence. At 480

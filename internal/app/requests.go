@@ -1187,7 +1187,7 @@ func (a *app) requestBar(c *ui.Context, t *ui.Theme, d *requestDocument, more fu
 				})
 				return
 			}
-			placeholder := "https://api.example.com/v1/resource"
+			placeholder := locales.EnterUrlOrPasteCurl()
 			if d.protocol == "MQTT" {
 				placeholder = "mqtts://broker.example.com:8883"
 			}

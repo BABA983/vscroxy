@@ -2604,6 +2604,16 @@ func (msgs Messages) EnterSchemaFileInTab() string {
 	return Catalog.Format(msgs.locale, "enterSchemaFileInTab", nil)
 }
 
+// EnterUrlOrPasteCurl says "Enter a URL or paste a cURL command"
+// in the language the app shows.
+func EnterUrlOrPasteCurl() string { return In(i18n.Locale()).EnterUrlOrPasteCurl() }
+
+// EnterUrlOrPasteCurl says "Enter a URL or paste a cURL command"
+// in the language of msgs.
+func (msgs Messages) EnterUrlOrPasteCurl() string {
+	return Catalog.Format(msgs.locale, "enterUrlOrPasteCurl", nil)
+}
+
 // EnterUsernameOrOff says "Enter a username, or turn authentication off"
 // in the language the app shows.
 func EnterUsernameOrOff() string { return In(i18n.Locale()).EnterUsernameOrOff() }
