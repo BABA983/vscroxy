@@ -80,6 +80,10 @@ add_rpm_postun() {
 			echo "Packager: $packager"
 		fi
 		echo "AutoReqProv: no"
+		# Keep the binaries MyGo built: rpmbuild's default brp-strip would
+		# rewrite every file, and the host strip cannot read aarch64 ELF.
+		echo '%global __os_install_post %{nil}'
+		echo '%global debug_package %{nil}'
 		rpm --dbpath "$rpmdb" -qpR "$rpm" | while IFS= read -r dep; do
 			case "$dep" in
 			rpmlib\(*\) | "/bin/sh") ;;
@@ -93,6 +97,9 @@ add_rpm_postun() {
 		echo "%install"
 		echo 'mkdir -p %{buildroot}'
 		echo "cp -a $root/. %{buildroot}/"
+		# MyGo's builder records epoch mtimes for directories; rpmbuild would
+		# otherwise use the extraction time.
+		echo 'find %{buildroot} -type d -exec touch -d @0 {} +'
 		echo
 		echo "%files"
 		echo "/opt/$name"
