@@ -5833,6 +5833,25 @@ func TestSetupGuideBannerClosesOnTheFirstDecryptedRequest(t *testing.T) {
 	}
 }
 
+// The banner is the only guide visible once traffic exists; it must start the
+// certificate and system-proxy checks, or steps 1 and 2 can never complete.
+func TestSetupGuideBannerStartsChecks(t *testing.T) {
+	a := workspaceApp()
+	a.flows = []flow{{id: 1, live: true, method: "GET", scheme: "http", host: "example.com", path: "/", status: 200, process: "curl"}}
+	a.recount()
+	a.applyFilter()
+	a.guide = true
+	a.systemProxy.read = func(string) system.ProxyCheck { return system.ProxyCheck{Status: system.ProxyOff} }
+	tt := ui.NewTester(a.view, 1280, 800)
+	tt.Frame()
+	if !a.certificate.checking && !a.certificate.checked {
+		t.Fatal("the guide banner did not start the certificate check")
+	}
+	if !a.systemProxy.checking && !a.systemProxy.checked {
+		t.Fatal("the guide banner did not start the system-proxy check")
+	}
+}
+
 func TestSetupGuideTrustStepOffersDiagnosticsUntilTrusted(t *testing.T) {
 	a := workspaceApp()
 	a.flows = []flow{{id: 1, live: true, kind: "connect", method: "CONNECT", host: "api.example.com:443", process: "Browser"}}

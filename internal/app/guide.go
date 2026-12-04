@@ -164,6 +164,7 @@ func (a *app) guideBanner(c *ui.Context, t *ui.Theme) {
 	if !a.guide {
 		return
 	}
+	a.guideChecks()
 	done, current := a.guideCurrentStep()
 	steps := guideStepTexts()
 	ui.Column(c).Shrink(0).FillWidth().Children(func() {
