@@ -780,6 +780,30 @@ func TestSearchBodyDoesNotJoinSides(t *testing.T) {
 	}
 }
 
+// A lone default view stays out of the sidebar: "All requests" already names
+// it. A second view, a name or a condition brings rows back.
+func TestLoneDefaultViewDrawsNoRow(t *testing.T) {
+	a, v := captureViewsApp(t)
+	tt := ui.NewTester(captureViewsFrame(a, v), 1100, 620)
+	tt.Frame()
+	if tt.HasText(locales.CaptureViewNamed("View 1")) {
+		t.Fatalf("the lone default view drew a row: %q", tt.Texts())
+	}
+	v.views[0].name = "Mine"
+	tt.Frame()
+	if !tt.HasText(locales.CaptureViewNamed("Mine")) {
+		t.Fatalf("a named single view drew no row: %q", tt.Texts())
+	}
+	v.views[0].name = ""
+	v.newView(a)
+	tt.Frame()
+	for _, name := range []string{"View 1", "View 2"} {
+		if !tt.HasText(locales.CaptureViewNamed(name)) {
+			t.Fatalf("two views left %s without a row: %q", name, tt.Texts())
+		}
+	}
+}
+
 // A view says what it shows rather than where it sits in the list: the row is
 // named by the conditions it narrows to, and a double click gives it the user's
 // own name, which outranks them until it is cleared.
@@ -787,8 +811,8 @@ func TestViewsAreNamedByWhatTheyShowAndCanBeRenamed(t *testing.T) {
 	a, v := captureViewsApp(t)
 	tt := ui.NewTester(captureViewsFrame(a, v), 1100, 620)
 	tt.Frame()
-	if !tt.HasText("Capture view: View 1") {
-		t.Fatalf("a view that narrows to nothing is not its place: %q", tt.Texts())
+	if tt.HasText("Capture view: View 1") {
+		t.Fatalf("a lone default view drew a row: %q", tt.Texts())
 	}
 	a.filter = "host:api.example.com"
 	a.filterStatus = "4xx"

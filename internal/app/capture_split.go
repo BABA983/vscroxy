@@ -625,6 +625,7 @@ func (a *app) captureSplitView(c *ui.Context, available float32) {
 			table := func() { a.captureTableRegion(c) }
 			chrome := func(width float32) {
 				a.captureToolbar(c, c.Theme(), width)
+				a.guideBanner(c, c.Theme())
 				a.certificateBanner(c, c.Theme())
 			}
 			empty := len(a.visible) == 0 && !a.activity.active()

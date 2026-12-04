@@ -2633,6 +2633,28 @@ func TestHeaderValueColumnFitsACommonMediaType(t *testing.T) {
 	}
 }
 
+// The URL field teaches the paste shortcut in both languages; a cURL command
+// pasted there is already imported by pasteURLImport.
+func TestRequestURLPlaceholderMentionsCurl(t *testing.T) {
+	for _, tc := range []struct{ locale, want string }{
+		{"en", "Enter a URL or paste a cURL command"},
+		{"zh-Hans", "输入 URL 或粘贴 cURL 命令"},
+	} {
+		t.Run(tc.locale, func(t *testing.T) {
+			useMessagesLocale(t, tc.locale)
+			a := workspaceApp()
+			a.openCompose()
+			tt := ui.NewTester(a.view, 960, 700)
+			tt.SetLocale(tc.locale)
+			tt.Frame()
+			field, ok := tt.AccessByRole(ui.RoleTextField, locales.Url())
+			if !ok || field.Placeholder != tc.want {
+				t.Fatalf("URL placeholder = %q (found %v), want %q", field.Placeholder, ok, tc.want)
+			}
+		})
+	}
+}
+
 // The search field names the operators while it has room for the whole
 // sentence, and only what it searches when it does not. At 1600 the toolbar
 // can hold the timeline, the protocol filters and the whole sentence. At 480
@@ -5597,6 +5619,62 @@ func TestSettingsWindowViewChangesSharedState(t *testing.T) {
 	}
 }
 
+// With nothing saved, each empty state still offers a way to a request; the
+// sample API is the one that needs no import file or proxy setup.
+func TestEmptyStatesOfferTheSampleAPI(t *testing.T) {
+	t.Run("collections", func(t *testing.T) {
+		a := workspaceApp()
+		a.requests, a.folders = nil, nil
+		a.sidebarMode = sidebarCollections
+		tt := ui.NewTester(a.view, 1280, 800)
+		tt.Frame()
+		for _, want := range []string{"No saved requests yet.", "New request", "Import…", "Paste cURL…", "Try the sample API"} {
+			if !tt.HasText(want) {
+				t.Fatalf("Collections empty state lacks %q: %q", want, tt.Texts())
+			}
+		}
+		a.requestQuery = "typing"
+		tt.Frame()
+		if tt.HasText("No saved requests yet.") {
+			t.Fatal("the empty state stayed while the search was not empty")
+		}
+	})
+	t.Run("request page", func(t *testing.T) {
+		a := workspaceApp()
+		a.page, a.requestDocument = pageRequest, nil
+		tt := ui.NewTester(a.view, 1280, 800)
+		tt.Frame()
+		for _, want := range []string{"Create request", "Paste cURL…", "Try the sample API"} {
+			if !tt.HasText(want) {
+				t.Fatalf("request empty state lacks %q: %q", want, tt.Texts())
+			}
+		}
+	})
+	t.Run("runner", func(t *testing.T) {
+		a := workspaceApp()
+		a.requests = nil
+		a.runner.open = true
+		a.runner.load(nil)
+		tt := ui.NewTester(a.view, 1280, 800)
+		tt.Frame()
+		if !tt.HasText("Try the sample API") {
+			t.Fatalf("runner empty state lacks the sample API: %q", tt.Texts())
+		}
+	})
+	t.Run("live", func(t *testing.T) {
+		a := workspaceApp()
+		a.flows, a.pending = nil, nil
+		a.applyFilter()
+		a.guide = false
+		a.srv = requestProxy(t)
+		tt := ui.NewTester(a.view, 1280, 800)
+		tt.Frame()
+		if !tt.HasText("Or send a request from the sample API") {
+			t.Fatalf("Live empty state lacks the sample API link: %q", tt.Texts())
+		}
+	})
+}
+
 func TestSetupGuideAdvancesFromWhatTheAppObserves(t *testing.T) {
 	a := workspaceApp()
 	a.flows = nil
@@ -5616,15 +5694,30 @@ func TestSetupGuideAdvancesFromWhatTheAppObserves(t *testing.T) {
 	a.recount()
 	a.applyFilter()
 	tt.Frame()
-	if !tt.HasText("Install and trust") || tt.HasText("Turn on system proxy") || !tt.HasText("1 request captured so far") {
-		t.Fatal("captured traffic did not finish step 1")
+	if !tt.HasText("Step 2: Trust the certificate") || !tt.HasText("Install and trust") || tt.HasText("Turn on system proxy") {
+		t.Fatalf("captured traffic did not finish step 1 or draw its banner: %q", tt.Texts())
+	}
+	// Traffic no longer hides behind the guide: the table is on screen while
+	// the banner carries the current step.
+	if !tt.HasText("Captured requests") {
+		t.Fatal("the guide banner still hides the traffic table")
 	}
 	a.certificate.cert = &x509.Certificate{}
 	tt.Frame()
-	if err := tt.Click("api.example.com"); err != nil {
+	if err := tt.Click("Show steps"); err != nil {
 		t.Fatal(err)
 	}
 	tt.Frame()
+	clickDomain := func() {
+		t.Helper()
+		box, ok := tt.AccessByRole(ui.RoleCheckBox, "api.example.com")
+		if !ok {
+			t.Fatalf("no domain check box: %q", tt.Texts())
+		}
+		tt.ClickAt(box.Bounds.X+box.Bounds.W/2, box.Bounds.Y+box.Bounds.H/2)
+		tt.Frame()
+	}
+	clickDomain()
 	if a.sslHosts != "api.example.com" {
 		t.Fatalf("ticking a domain did not add its rule: %q", a.sslHosts)
 	}
@@ -5632,17 +5725,12 @@ func TestSetupGuideAdvancesFromWhatTheAppObserves(t *testing.T) {
 	if !tt.HasText("Rules apply to new connections") || !tt.HasText("api.example.com") {
 		t.Fatal("step 4 hid the choices or its hint")
 	}
-	if err := tt.Click("api.example.com"); err != nil {
-		t.Fatal(err)
-	}
-	tt.Frame()
+	clickDomain()
 	if a.sslHosts != "" {
 		t.Fatalf("unticking kept the rule: %q", a.sslHosts)
 	}
 	tt.Frame()
-	if err := tt.Click("api.example.com"); err != nil {
-		t.Fatal(err)
-	}
+	clickDomain()
 	// The first decrypted request ends the guide and opens its details.
 	a.flows = append(a.flows, flow{id: 2, live: true, method: "GET", scheme: "https", host: "api.example.com", path: "/projects", status: 200})
 	a.applyFilter()
@@ -5703,6 +5791,11 @@ func TestSetupGuideHidesTrafficChromeAndStartsCapture(t *testing.T) {
 	if !tt.HasText("Start capture") || !tt.HasText("Diagnose capture…") {
 		t.Fatalf("the stopped first step lacks its actions: %v", tt.Texts())
 	}
+	for _, want := range []string{"Send your first request", "Try the sample API", "Capture this computer's traffic"} {
+		if !tt.HasText(want) {
+			t.Fatalf("the full-page guide lacks %q: %v", want, tt.Texts())
+		}
+	}
 	if err := tt.Click("Start capture"); err != nil {
 		t.Fatal(err)
 	}
@@ -5710,6 +5803,52 @@ func TestSetupGuideHidesTrafficChromeAndStartsCapture(t *testing.T) {
 	tt.Frame()
 	if !tt.HasText("Listening at") {
 		t.Fatalf("the guide did not advance after capture started: %v", tt.Texts())
+	}
+}
+
+// The compact banner is the guide once traffic exists; the first decrypted
+// request still closes it and selects that row, exactly as the full page did.
+func TestSetupGuideBannerClosesOnTheFirstDecryptedRequest(t *testing.T) {
+	a := workspaceApp()
+	a.srv = requestProxy(t)
+	a.flows = []flow{{id: 1, live: true, kind: "connect", method: "CONNECT", host: "api.example.com:443", process: "Browser"}}
+	a.recount()
+	a.applyFilter()
+	a.guide = true
+	a.systemProxy.read = func(string) system.ProxyCheck { return system.ProxyCheck{Status: system.ProxyOff} }
+	a.certificate.checked = true
+	tt := ui.NewTester(a.view, 1280, 800)
+	tt.Frame()
+	if !tt.HasText("Show steps") || !tt.HasText("Captured requests") {
+		t.Fatalf("the guide is not a banner over the table: %q", tt.Texts())
+	}
+	a.flows = append(a.flows, flow{id: 2, live: true, method: "GET", scheme: "https", host: "api.example.com", path: "/projects", status: 200})
+	a.applyFilter()
+	tt.Frame()
+	if a.guide || a.pickedID != 2 {
+		t.Fatalf("banner completion left guide %v and picked %d", a.guide, a.pickedID)
+	}
+	if f, ok := a.current(); !ok || f.id != 2 {
+		t.Fatalf("the first decrypted request is not selected: %+v %v", f, ok)
+	}
+}
+
+// The banner is the only guide visible once traffic exists; it must start the
+// certificate and system-proxy checks, or steps 1 and 2 can never complete.
+func TestSetupGuideBannerStartsChecks(t *testing.T) {
+	a := workspaceApp()
+	a.flows = []flow{{id: 1, live: true, method: "GET", scheme: "http", host: "example.com", path: "/", status: 200, process: "curl"}}
+	a.recount()
+	a.applyFilter()
+	a.guide = true
+	a.systemProxy.read = func(string) system.ProxyCheck { return system.ProxyCheck{Status: system.ProxyOff} }
+	tt := ui.NewTester(a.view, 1280, 800)
+	tt.Frame()
+	if !a.certificate.checking && !a.certificate.checked {
+		t.Fatal("the guide banner did not start the certificate check")
+	}
+	if !a.systemProxy.checking && !a.systemProxy.checked {
+		t.Fatal("the guide banner did not start the system-proxy check")
 	}
 }
 
@@ -5723,7 +5862,14 @@ func TestSetupGuideTrustStepOffersDiagnosticsUntilTrusted(t *testing.T) {
 	a.certificate.checked = true
 	tt := ui.NewTester(a.view, 1280, 800)
 	tt.Frame()
-	if !tt.HasText("Install and trust") || !tt.HasText("Diagnose…") {
+	if !tt.HasText("Step 2: Trust the certificate") || !tt.HasText("Install and trust") {
+		t.Fatalf("untrusted CA banner lacks its step or action: %q", tt.Texts())
+	}
+	if err := tt.Click("Show steps"); err != nil {
+		t.Fatal(err)
+	}
+	tt.Frame()
+	if !tt.HasText("Diagnose…") {
 		t.Fatalf("untrusted CA step lacks Diagnostics: %q", tt.Texts())
 	}
 	if err := tt.Click("Diagnose…"); err != nil {

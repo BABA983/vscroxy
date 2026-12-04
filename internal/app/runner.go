@@ -538,7 +538,11 @@ func (a *app) runnerModal(c *ui.Context, t *ui.Theme) {
 					move, delta := -1, 0
 					ui.Scroll(c).Grow(1).MinHeight(0).Children(func() {
 						if len(r.steps) == 0 {
-							uikit.EmptyState(c, locales.NoSavedRequests(), locales.ChooseACollectionWithSaved(), nil)
+							uikit.EmptyState(c, locales.NoSavedRequests(), locales.ChooseACollectionWithSaved(), func() {
+								if uikit.SecondaryButton(c, locales.TrySampleApi()).Clicked() {
+									a.trySampleAPI()
+								}
+							})
 						}
 						for i := range r.steps {
 							step := &r.steps[i]

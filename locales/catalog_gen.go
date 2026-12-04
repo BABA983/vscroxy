@@ -2604,6 +2604,16 @@ func (msgs Messages) EnterSchemaFileInTab() string {
 	return Catalog.Format(msgs.locale, "enterSchemaFileInTab", nil)
 }
 
+// EnterUrlOrPasteCurl says "Enter a URL or paste a cURL command"
+// in the language the app shows.
+func EnterUrlOrPasteCurl() string { return In(i18n.Locale()).EnterUrlOrPasteCurl() }
+
+// EnterUrlOrPasteCurl says "Enter a URL or paste a cURL command"
+// in the language of msgs.
+func (msgs Messages) EnterUrlOrPasteCurl() string {
+	return Catalog.Format(msgs.locale, "enterUrlOrPasteCurl", nil)
+}
+
 // EnterUsernameOrOff says "Enter a username, or turn authentication off"
 // in the language the app shows.
 func EnterUsernameOrOff() string { return In(i18n.Locale()).EnterUsernameOrOff() }
@@ -43942,4 +43952,378 @@ func AutoHeaderConnectionHelp() string { return In(i18n.Locale()).AutoHeaderConn
 // in the language of msgs.
 func (msgs Messages) AutoHeaderConnectionHelp() string {
 	return Catalog.Format(msgs.locale, "autoHeaderConnectionHelp", nil)
+}
+
+// SampleApiName says "Sample API"
+// in the language the app shows.
+func SampleApiName() string { return In(i18n.Locale()).SampleApiName() }
+
+// SampleApiName says "Sample API"
+// in the language of msgs.
+func (msgs Messages) SampleApiName() string {
+	return Catalog.Format(msgs.locale, "sampleApiName", nil)
+}
+
+// SampleApiDescription says "This collection is served locally by the app, so every request works without internet access. Each send also appears …"
+// in the language the app shows.
+func SampleApiDescription() string { return In(i18n.Locale()).SampleApiDescription() }
+
+// SampleApiDescription says "This collection is served locally by the app, so every request works without internet access. Each send also appears …"
+// in the language of msgs.
+func (msgs Messages) SampleApiDescription() string {
+	return Catalog.Format(msgs.locale, "sampleApiDescription", nil)
+}
+
+// SampleBasicsFolder says "Basics"
+// in the language the app shows.
+func SampleBasicsFolder() string { return In(i18n.Locale()).SampleBasicsFolder() }
+
+// SampleBasicsFolder says "Basics"
+// in the language of msgs.
+func (msgs Messages) SampleBasicsFolder() string {
+	return Catalog.Format(msgs.locale, "sampleBasicsFolder", nil)
+}
+
+// SampleAuthAndVariablesFolder says "Auth and variables"
+// in the language the app shows.
+func SampleAuthAndVariablesFolder() string { return In(i18n.Locale()).SampleAuthAndVariablesFolder() }
+
+// SampleAuthAndVariablesFolder says "Auth and variables"
+// in the language of msgs.
+func (msgs Messages) SampleAuthAndVariablesFolder() string {
+	return Catalog.Format(msgs.locale, "sampleAuthAndVariablesFolder", nil)
+}
+
+// SampleTestsFolder says "Tests"
+// in the language the app shows.
+func SampleTestsFolder() string { return In(i18n.Locale()).SampleTestsFolder() }
+
+// SampleTestsFolder says "Tests"
+// in the language of msgs.
+func (msgs Messages) SampleTestsFolder() string {
+	return Catalog.Format(msgs.locale, "sampleTestsFolder", nil)
+}
+
+// SampleDebuggingFolder says "Debugging"
+// in the language the app shows.
+func SampleDebuggingFolder() string { return In(i18n.Locale()).SampleDebuggingFolder() }
+
+// SampleDebuggingFolder says "Debugging"
+// in the language of msgs.
+func (msgs Messages) SampleDebuggingFolder() string {
+	return Catalog.Format(msgs.locale, "sampleDebuggingFolder", nil)
+}
+
+// SampleListUsers says "List users"
+// in the language the app shows.
+func SampleListUsers() string { return In(i18n.Locale()).SampleListUsers() }
+
+// SampleListUsers says "List users"
+// in the language of msgs.
+func (msgs Messages) SampleListUsers() string {
+	return Catalog.Format(msgs.locale, "sampleListUsers", nil)
+}
+
+// SampleListUsersDescription says "Returns three fake users. Send it to see a JSON response and the request appear in Live."
+// in the language the app shows.
+func SampleListUsersDescription() string { return In(i18n.Locale()).SampleListUsersDescription() }
+
+// SampleListUsersDescription says "Returns three fake users. Send it to see a JSON response and the request appear in Live."
+// in the language of msgs.
+func (msgs Messages) SampleListUsersDescription() string {
+	return Catalog.Format(msgs.locale, "sampleListUsersDescription", nil)
+}
+
+// SampleGetUser says "Get a user"
+// in the language the app shows.
+func SampleGetUser() string { return In(i18n.Locale()).SampleGetUser() }
+
+// SampleGetUser says "Get a user"
+// in the language of msgs.
+func (msgs Messages) SampleGetUser() string {
+	return Catalog.Format(msgs.locale, "sampleGetUser", nil)
+}
+
+// SampleGetUserDescription says "Reads one user by a path segment, so the response object is easy to compare with the list."
+// in the language the app shows.
+func SampleGetUserDescription() string { return In(i18n.Locale()).SampleGetUserDescription() }
+
+// SampleGetUserDescription says "Reads one user by a path segment, so the response object is easy to compare with the list."
+// in the language of msgs.
+func (msgs Messages) SampleGetUserDescription() string {
+	return Catalog.Format(msgs.locale, "sampleGetUserDescription", nil)
+}
+
+// SampleCreateUser says "Create a user"
+// in the language the app shows.
+func SampleCreateUser() string { return In(i18n.Locale()).SampleCreateUser() }
+
+// SampleCreateUser says "Create a user"
+// in the language of msgs.
+func (msgs Messages) SampleCreateUser() string {
+	return Catalog.Format(msgs.locale, "sampleCreateUser", nil)
+}
+
+// SampleCreateUserDescription says "Posts a JSON body and answers 201 Created with the new user."
+// in the language the app shows.
+func SampleCreateUserDescription() string { return In(i18n.Locale()).SampleCreateUserDescription() }
+
+// SampleCreateUserDescription says "Posts a JSON body and answers 201 Created with the new user."
+// in the language of msgs.
+func (msgs Messages) SampleCreateUserDescription() string {
+	return Catalog.Format(msgs.locale, "sampleCreateUserDescription", nil)
+}
+
+// SampleUpdateUser says "Update a user"
+// in the language the app shows.
+func SampleUpdateUser() string { return In(i18n.Locale()).SampleUpdateUser() }
+
+// SampleUpdateUser says "Update a user"
+// in the language of msgs.
+func (msgs Messages) SampleUpdateUser() string {
+	return Catalog.Format(msgs.locale, "sampleUpdateUser", nil)
+}
+
+// SampleUpdateUserDescription says "Replaces one user and answers 200 OK with the updated record."
+// in the language the app shows.
+func SampleUpdateUserDescription() string { return In(i18n.Locale()).SampleUpdateUserDescription() }
+
+// SampleUpdateUserDescription says "Replaces one user and answers 200 OK with the updated record."
+// in the language of msgs.
+func (msgs Messages) SampleUpdateUserDescription() string {
+	return Catalog.Format(msgs.locale, "sampleUpdateUserDescription", nil)
+}
+
+// SampleDeleteUser says "Delete a user"
+// in the language the app shows.
+func SampleDeleteUser() string { return In(i18n.Locale()).SampleDeleteUser() }
+
+// SampleDeleteUser says "Delete a user"
+// in the language of msgs.
+func (msgs Messages) SampleDeleteUser() string {
+	return Catalog.Format(msgs.locale, "sampleDeleteUser", nil)
+}
+
+// SampleDeleteUserDescription says "Deletes one user and answers 204 No Content."
+// in the language the app shows.
+func SampleDeleteUserDescription() string { return In(i18n.Locale()).SampleDeleteUserDescription() }
+
+// SampleDeleteUserDescription says "Deletes one user and answers 204 No Content."
+// in the language of msgs.
+func (msgs Messages) SampleDeleteUserDescription() string {
+	return Catalog.Format(msgs.locale, "sampleDeleteUserDescription", nil)
+}
+
+// SampleLogIn says "Log in"
+// in the language the app shows.
+func SampleLogIn() string { return In(i18n.Locale()).SampleLogIn() }
+
+// SampleLogIn says "Log in"
+// in the language of msgs.
+func (msgs Messages) SampleLogIn() string {
+	return Catalog.Format(msgs.locale, "sampleLogIn", nil)
+}
+
+// SampleLogInDescription says "Returns a sample bearer token. The profile request reads it with a response reference."
+// in the language the app shows.
+func SampleLogInDescription() string { return In(i18n.Locale()).SampleLogInDescription() }
+
+// SampleLogInDescription says "Returns a sample bearer token. The profile request reads it with a response reference."
+// in the language of msgs.
+func (msgs Messages) SampleLogInDescription() string {
+	return Catalog.Format(msgs.locale, "sampleLogInDescription", nil)
+}
+
+// SampleGetMyProfile says "Get my profile"
+// in the language the app shows.
+func SampleGetMyProfile() string { return In(i18n.Locale()).SampleGetMyProfile() }
+
+// SampleGetMyProfile says "Get my profile"
+// in the language of msgs.
+func (msgs Messages) SampleGetMyProfile() string {
+	return Catalog.Format(msgs.locale, "sampleGetMyProfile", nil)
+}
+
+// SampleGetMyProfileDescription says "Sends the token from Log in as a Bearer header, without copying it by hand."
+// in the language the app shows.
+func SampleGetMyProfileDescription() string { return In(i18n.Locale()).SampleGetMyProfileDescription() }
+
+// SampleGetMyProfileDescription says "Sends the token from Log in as a Bearer header, without copying it by hand."
+// in the language of msgs.
+func (msgs Messages) SampleGetMyProfileDescription() string {
+	return Catalog.Format(msgs.locale, "sampleGetMyProfileDescription", nil)
+}
+
+// SamplePassingChecks says "Passing checks"
+// in the language the app shows.
+func SamplePassingChecks() string { return In(i18n.Locale()).SamplePassingChecks() }
+
+// SamplePassingChecks says "Passing checks"
+// in the language of msgs.
+func (msgs Messages) SamplePassingChecks() string {
+	return Catalog.Format(msgs.locale, "samplePassingChecks", nil)
+}
+
+// SamplePassingChecksDescription says "Two declarative checks and one pm.test script all pass against the example response."
+// in the language the app shows.
+func SamplePassingChecksDescription() string {
+	return In(i18n.Locale()).SamplePassingChecksDescription()
+}
+
+// SamplePassingChecksDescription says "Two declarative checks and one pm.test script all pass against the example response."
+// in the language of msgs.
+func (msgs Messages) SamplePassingChecksDescription() string {
+	return Catalog.Format(msgs.locale, "samplePassingChecksDescription", nil)
+}
+
+// SampleFailingCheck says "A failing check"
+// in the language the app shows.
+func SampleFailingCheck() string { return In(i18n.Locale()).SampleFailingCheck() }
+
+// SampleFailingCheck says "A failing check"
+// in the language of msgs.
+func (msgs Messages) SampleFailingCheck() string {
+	return Catalog.Format(msgs.locale, "sampleFailingCheck", nil)
+}
+
+// SampleFailingCheckDescription says "The body check expects Grace while the example returns Ada, so this check fails on purpose."
+// in the language the app shows.
+func SampleFailingCheckDescription() string { return In(i18n.Locale()).SampleFailingCheckDescription() }
+
+// SampleFailingCheckDescription says "The body check expects Grace while the example returns Ada, so this check fails on purpose."
+// in the language of msgs.
+func (msgs Messages) SampleFailingCheckDescription() string {
+	return Catalog.Format(msgs.locale, "sampleFailingCheckDescription", nil)
+}
+
+// SampleSlowResponse says "Slow response"
+// in the language the app shows.
+func SampleSlowResponse() string { return In(i18n.Locale()).SampleSlowResponse() }
+
+// SampleSlowResponse says "Slow response"
+// in the language of msgs.
+func (msgs Messages) SampleSlowResponse() string {
+	return Catalog.Format(msgs.locale, "sampleSlowResponse", nil)
+}
+
+// SampleSlowResponseDescription says "The example waits 1.5 seconds before answering, so its row shows a long duration."
+// in the language the app shows.
+func SampleSlowResponseDescription() string { return In(i18n.Locale()).SampleSlowResponseDescription() }
+
+// SampleSlowResponseDescription says "The example waits 1.5 seconds before answering, so its row shows a long duration."
+// in the language of msgs.
+func (msgs Messages) SampleSlowResponseDescription() string {
+	return Catalog.Format(msgs.locale, "sampleSlowResponseDescription", nil)
+}
+
+// SampleServerError says "Server error"
+// in the language the app shows.
+func SampleServerError() string { return In(i18n.Locale()).SampleServerError() }
+
+// SampleServerError says "Server error"
+// in the language of msgs.
+func (msgs Messages) SampleServerError() string {
+	return Catalog.Format(msgs.locale, "sampleServerError", nil)
+}
+
+// SampleServerErrorDescription says "Returns a JSON error with status 500, so it stands out under Errors."
+// in the language the app shows.
+func SampleServerErrorDescription() string { return In(i18n.Locale()).SampleServerErrorDescription() }
+
+// SampleServerErrorDescription says "Returns a JSON error with status 500, so it stands out under Errors."
+// in the language of msgs.
+func (msgs Messages) SampleServerErrorDescription() string {
+	return Catalog.Format(msgs.locale, "sampleServerErrorDescription", nil)
+}
+
+// TrySampleApi says "Try the sample API"
+// in the language the app shows.
+func TrySampleApi() string { return In(i18n.Locale()).TrySampleApi() }
+
+// TrySampleApi says "Try the sample API"
+// in the language of msgs.
+func (msgs Messages) TrySampleApi() string {
+	return Catalog.Format(msgs.locale, "trySampleApi", nil)
+}
+
+// SendYourFirstRequest says "Send your first request"
+// in the language the app shows.
+func SendYourFirstRequest() string { return In(i18n.Locale()).SendYourFirstRequest() }
+
+// SendYourFirstRequest says "Send your first request"
+// in the language of msgs.
+func (msgs Messages) SendYourFirstRequest() string {
+	return Catalog.Format(msgs.locale, "sendYourFirstRequest", nil)
+}
+
+// TrySampleApiNoSetup says "Try the built-in sample API. No proxy or certificate setup needed."
+// in the language the app shows.
+func TrySampleApiNoSetup() string { return In(i18n.Locale()).TrySampleApiNoSetup() }
+
+// TrySampleApiNoSetup says "Try the built-in sample API. No proxy or certificate setup needed."
+// in the language of msgs.
+func (msgs Messages) TrySampleApiNoSetup() string {
+	return Catalog.Format(msgs.locale, "trySampleApiNoSetup", nil)
+}
+
+// CaptureThisComputersTraffic says "Capture this computer's traffic"
+// in the language the app shows.
+func CaptureThisComputersTraffic() string { return In(i18n.Locale()).CaptureThisComputersTraffic() }
+
+// CaptureThisComputersTraffic says "Capture this computer's traffic"
+// in the language of msgs.
+func (msgs Messages) CaptureThisComputersTraffic() string {
+	return Catalog.Format(msgs.locale, "captureThisComputersTraffic", nil)
+}
+
+// ShowSteps says "Show steps"
+// in the language the app shows.
+func ShowSteps() string { return In(i18n.Locale()).ShowSteps() }
+
+// ShowSteps says "Show steps"
+// in the language of msgs.
+func (msgs Messages) ShowSteps() string {
+	return Catalog.Format(msgs.locale, "showSteps", nil)
+}
+
+// HideSteps says "Hide steps"
+// in the language the app shows.
+func HideSteps() string { return In(i18n.Locale()).HideSteps() }
+
+// HideSteps says "Hide steps"
+// in the language of msgs.
+func (msgs Messages) HideSteps() string {
+	return Catalog.Format(msgs.locale, "hideSteps", nil)
+}
+
+// NoSavedRequestsYet says "No saved requests yet."
+// in the language the app shows.
+func NoSavedRequestsYet() string { return In(i18n.Locale()).NoSavedRequestsYet() }
+
+// NoSavedRequestsYet says "No saved requests yet."
+// in the language of msgs.
+func (msgs Messages) NoSavedRequestsYet() string {
+	return Catalog.Format(msgs.locale, "noSavedRequestsYet", nil)
+}
+
+// PasteCurl says "Paste cURL…"
+// in the language the app shows.
+func PasteCurl() string { return In(i18n.Locale()).PasteCurl() }
+
+// PasteCurl says "Paste cURL…"
+// in the language of msgs.
+func (msgs Messages) PasteCurl() string {
+	return Catalog.Format(msgs.locale, "pasteCurl", nil)
+}
+
+// OrSendARequestFromTheSampleApi says "Or send a request from the sample API"
+// in the language the app shows.
+func OrSendARequestFromTheSampleApi() string {
+	return In(i18n.Locale()).OrSendARequestFromTheSampleApi()
+}
+
+// OrSendARequestFromTheSampleApi says "Or send a request from the sample API"
+// in the language of msgs.
+func (msgs Messages) OrSendARequestFromTheSampleApi() string {
+	return Catalog.Format(msgs.locale, "orSendARequestFromTheSampleApi", nil)
 }

@@ -740,9 +740,17 @@ func (a *app) composeView(c *ui.Context, t *ui.Theme) {
 	d := a.requestDocument
 	if d == nil {
 		uikit.EmptyState(c, locales.OpenASavedRequestOr(), locales.KeepDraftsVariablesAndResponses(), func() {
-			if uikit.PrimaryButton(c, locales.CreateRequest()).Clicked() {
-				a.openCompose()
-			}
+			ui.Row(c).Gap(t.Space(uikit.SpaceM)).Wrap().Justify(ui.Center).AlignItems(ui.Center).Children(func() {
+				if uikit.PrimaryButton(c, locales.CreateRequest()).Clicked() {
+					a.openCompose()
+				}
+				if uikit.SecondaryButton(c, locales.PasteCurl()).Clicked() {
+					a.openCurlImport()
+				}
+				if uikit.SecondaryButton(c, locales.TrySampleApi()).Clicked() {
+					a.trySampleAPI()
+				}
+			})
 		})
 		return
 	}
@@ -1187,7 +1195,7 @@ func (a *app) requestBar(c *ui.Context, t *ui.Theme, d *requestDocument, more fu
 				})
 				return
 			}
-			placeholder := "https://api.example.com/v1/resource"
+			placeholder := locales.EnterUrlOrPasteCurl()
 			if d.protocol == "MQTT" {
 				placeholder = "mqtts://broker.example.com:8883"
 			}

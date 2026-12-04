@@ -480,6 +480,18 @@ func (v *captureViews) activeView() *captureView {
 	return v.views[v.active]
 }
 
+// drawsRows says whether the sidebar lists the views. A lone view with no
+// name, preset or conditions is the default view: "All requests" already
+// names it, so its "View 1" row would only repeat the scope above it. Rows
+// appear as soon as a second view exists or the one view is named or narrowed.
+func (v *captureViews) drawsRows() bool {
+	if len(v.views) != 1 {
+		return true
+	}
+	view := v.views[0]
+	return view.name != "" || view.preset != "" || view.summary() != ""
+}
+
 // label names a view: the name the user gave it, the filter it came from, or
 // what it narrows to. A view that narrows to nothing is its place, since every
 // other name would be the same on every empty view.
@@ -1142,7 +1154,11 @@ func (v *captureViews) sidebar(c *ui.Context, t *ui.Theme, a *app) {
 		}
 	})
 	closing := -1
+	drawRows := v.drawsRows()
 	for i, view := range v.views {
+		if !drawRows {
+			break
+		}
 		name := v.label(i)
 		active := i == v.active
 		b := uikit.SidebarButton(c, name, locales.IndependentFiltersSelectionAndScroll(), layersIcon, active).
