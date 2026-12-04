@@ -424,6 +424,9 @@ func (a *app) cliSettingsRow(c *ui.Context, t *ui.Theme) {
 	installed := s.installed
 	packaged := s.installer.packageOwned(installed)
 	hint := locales.CommandLineToolHint()
+	if runtime.GOOS == "linux" {
+		hint = locales.CommandLineToolHintLinux()
+	}
 	if s.missing {
 		hint = locales.CliNotInAppBundle()
 	}

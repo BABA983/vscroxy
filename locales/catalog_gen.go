@@ -41980,14 +41980,24 @@ func (msgs Messages) CommandLineTool() string {
 	return Catalog.Format(msgs.locale, "commandLineTool", nil)
 }
 
-// CommandLineToolHint says "The deb and rpm install it in /usr/bin. Otherwise: /usr/local/bin when allowed, else ~/.local/bin."
+// CommandLineToolHint says "Puts vscroxy-cli on PATH: /usr/local/bin when allowed, otherwise ~/.local/bin."
 // in the language the app shows.
 func CommandLineToolHint() string { return In(i18n.Locale()).CommandLineToolHint() }
 
-// CommandLineToolHint says "The deb and rpm install it in /usr/bin. Otherwise: /usr/local/bin when allowed, else ~/.local/bin."
+// CommandLineToolHint says "Puts vscroxy-cli on PATH: /usr/local/bin when allowed, otherwise ~/.local/bin."
 // in the language of msgs.
 func (msgs Messages) CommandLineToolHint() string {
 	return Catalog.Format(msgs.locale, "commandLineToolHint", nil)
+}
+
+// CommandLineToolHintLinux says "The deb and rpm install it in /usr/bin. Otherwise: /usr/local/bin when allowed, else ~/.local/bin."
+// in the language the app shows.
+func CommandLineToolHintLinux() string { return In(i18n.Locale()).CommandLineToolHintLinux() }
+
+// CommandLineToolHintLinux says "The deb and rpm install it in /usr/bin. Otherwise: /usr/local/bin when allowed, else ~/.local/bin."
+// in the language of msgs.
+func (msgs Messages) CommandLineToolHintLinux() string {
+	return Catalog.Format(msgs.locale, "commandLineToolHintLinux", nil)
 }
 
 // InstallCliInPath says "Install vscroxy-cli in PATH"
