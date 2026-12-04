@@ -37,9 +37,12 @@ Choose **More info** → **Run anyway**. A downloaded `.exe` can also be blocked
 by **Properties → Unblock**.
 
 **Linux.** The `.deb` and `.rpm` install the app, its desktop entry and the
-`vscroxy` command on `PATH`. The tar.gz's install script does the same for the
-current user under `~/.local`, including `~/.local/bin/vscroxy`; put it beside
-its archive and run `sh vscroxy-<version>-linux-<arch>-install.sh`.
+`vscroxy` command on `PATH`; they also depend on `libayatana-appindicator3` for
+the tray icon. Their uninstall removes the `/usr/local/bin/vscroxy-cli` link
+that Settings → General → Command-line tool may create, but only when that link
+points at this install's helper. The tar.gz's install script does the same for
+the current user under `~/.local`, including `~/.local/bin/vscroxy`; put it
+beside its archive and run `sh vscroxy-<version>-linux-<arch>-install.sh`.
 
 ### First run and the CA
 

@@ -45,6 +45,13 @@ func (f *fakeCLIFS) Lstat(name string) (os.FileInfo, error) {
 	return nil, fs.ErrNotExist
 }
 
+func (f *fakeCLIFS) Readlink(name string) (string, error) {
+	if target, ok := f.entries[name]; ok {
+		return target, nil
+	}
+	return "", fs.ErrNotExist
+}
+
 func (f *fakeCLIFS) Remove(name string) error {
 	f.calls = append(f.calls, "remove "+name)
 	if _, ok := f.entries[name]; !ok {
@@ -166,6 +173,35 @@ func TestCLIInstallFallbackKnowsWhenTheFolderIsOnPath(t *testing.T) {
 	}
 	if result.path != filepath.Join(user, cliToolName) || result.fallback {
 		t.Fatalf("fallback on PATH = %+v", result)
+	}
+}
+
+func TestCLIIgnoresAndKeepsAForeignLink(t *testing.T) {
+	f := newFakeCLIFS()
+	i, system, _, _ := testCLIInstaller(f)
+	link := filepath.Join(system, cliToolName)
+	f.entries[link] = "/usr/bin/true"
+	if path, ok := i.installed(); ok {
+		t.Fatalf("a foreign link is reported as installed: %s", path)
+	}
+	if err := i.uninstall(link); err == nil {
+		t.Fatal("uninstall removed a link that is not this app's")
+	}
+	if got := f.entries[link]; got != "/usr/bin/true" {
+		t.Fatalf("the user's link became %q", got)
+	}
+}
+
+func TestCLIInstallDoesNotReplaceAForeignLink(t *testing.T) {
+	f := newFakeCLIFS()
+	i, system, _, _ := testCLIInstaller(f)
+	link := filepath.Join(system, cliToolName)
+	f.entries[link] = "/usr/bin/true"
+	if err := i.installDirect(); err == nil {
+		t.Fatal("install replaced a link that is not this app's")
+	}
+	if got := f.entries[link]; got != "/usr/bin/true" {
+		t.Fatalf("the user's link became %q", got)
 	}
 }
 

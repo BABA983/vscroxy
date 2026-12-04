@@ -5653,6 +5653,31 @@ func TestSetupGuideAdvancesFromWhatTheAppObserves(t *testing.T) {
 	}
 }
 
+func TestSetupGuideUsesChineseMessages(t *testing.T) {
+	useMessagesLocale(t, "zh-Hans")
+	a := workspaceApp()
+	a.flows = nil
+	a.applyFilter()
+	a.srv = requestProxy(t)
+	a.guide = true
+	// Never read or change this machine's proxy.
+	a.systemProxy.read = func(string) system.ProxyCheck { return system.ProxyCheck{Status: system.ProxyOff} }
+	a.certificate.checked = true
+	tt := ui.NewTester(a.view, 1280, 800)
+	tt.SetLocale("zh-Hans")
+	tt.Frame()
+	for _, want := range []string{"开始抓包", "信任证书", "选择要解密的内容", "完成", "将客户端指向本应用的代理。"} {
+		if !tt.HasText(want) {
+			t.Fatalf("Chinese guide is missing %q: %v", want, tt.Texts())
+		}
+	}
+	for _, english := range []string{"Start capturing", "Trust the certificate", "Choose what to decrypt", "Point clients at this app's proxy."} {
+		if tt.HasText(english) {
+			t.Fatalf("Chinese guide still shows %q: %v", english, tt.Texts())
+		}
+	}
+}
+
 func TestSetupGuideHidesTrafficChromeAndStartsCapture(t *testing.T) {
 	a := workspaceApp()
 	a.flows = nil

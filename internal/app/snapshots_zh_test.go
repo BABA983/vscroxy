@@ -11,6 +11,7 @@ package app
 
 import (
 	"bytes"
+	"crypto/x509"
 	"encoding/json/jsontext"
 	"encoding/json/v2"
 	"fmt"
@@ -21,6 +22,7 @@ import (
 
 	"github.com/baba983/vscroxy/internal/capture"
 	"github.com/baba983/vscroxy/internal/request"
+	"github.com/baba983/vscroxy/internal/system"
 	"github.com/egoist/mygo/i18n"
 	"github.com/egoist/mygo/ui"
 )
@@ -77,6 +79,22 @@ func TestUISnapshotsChinese(t *testing.T) {
 				Domain: "EXAMPLE", Workstation: "PC-01", DisableRetry: true,
 			}
 		}, want: "禁用请求重试"},
+		{name: "capture-guide", setup: func(a *app) {
+			a.flows, a.guide, a.certificate.checked = nil, true, true
+			a.systemProxy.read = func(string) system.ProxyCheck { return system.ProxyCheck{Status: system.ProxyOff} }
+			a.recount()
+			a.applyFilter()
+		}, want: "开始抓包"},
+		{name: "capture-guide-decrypt", setup: func(a *app) {
+			a.flows = []flow{
+				{id: 1, live: true, kind: "connect", method: "CONNECT", host: "api.example.com:443", process: "Browser", processPath: "/Applications/Browser.app/Contents/MacOS/Browser"},
+				{id: 2, live: true, kind: "connect", method: "CONNECT", host: "cdn.example.com:443", process: "Browser", processPath: "/Applications/Browser.app/Contents/MacOS/Browser"},
+			}
+			a.guide, a.certificate.checked, a.certificate.cert = true, true, &x509.Certificate{}
+			a.systemProxy.read = func(string) system.ProxyCheck { return system.ProxyCheck{Status: system.ProxyOff} }
+			a.recount()
+			a.applyFilter()
+		}, want: "选择要解密的内容"},
 		{name: "capture-search-mode", act: func(t *testing.T, tt *ui.Tester) {
 			if err := tt.Click("抓包搜索模式"); err != nil {
 				t.Fatal(err)

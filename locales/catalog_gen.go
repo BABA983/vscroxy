@@ -32488,6 +32488,90 @@ func (msgs Messages) SetupGuide() string {
 	return Catalog.Format(msgs.locale, "setupGuide", nil)
 }
 
+// SetupGuideStartCapturing says "Start capturing"
+// in the language the app shows.
+func SetupGuideStartCapturing() string { return In(i18n.Locale()).SetupGuideStartCapturing() }
+
+// SetupGuideStartCapturing says "Start capturing"
+// in the language of msgs.
+func (msgs Messages) SetupGuideStartCapturing() string {
+	return Catalog.Format(msgs.locale, "setupGuideStartCapturing", nil)
+}
+
+// SetupGuideStartCapturingHint says "Point clients at this app's proxy."
+// in the language the app shows.
+func SetupGuideStartCapturingHint() string { return In(i18n.Locale()).SetupGuideStartCapturingHint() }
+
+// SetupGuideStartCapturingHint says "Point clients at this app's proxy."
+// in the language of msgs.
+func (msgs Messages) SetupGuideStartCapturingHint() string {
+	return Catalog.Format(msgs.locale, "setupGuideStartCapturingHint", nil)
+}
+
+// SetupGuideTrustTheCertificate says "Trust the certificate"
+// in the language the app shows.
+func SetupGuideTrustTheCertificate() string { return In(i18n.Locale()).SetupGuideTrustTheCertificate() }
+
+// SetupGuideTrustTheCertificate says "Trust the certificate"
+// in the language of msgs.
+func (msgs Messages) SetupGuideTrustTheCertificate() string {
+	return Catalog.Format(msgs.locale, "setupGuideTrustTheCertificate", nil)
+}
+
+// SetupGuideTrustTheCertificateHint says "HTTPS stays encrypted until clients trust this app's CA."
+// in the language the app shows.
+func SetupGuideTrustTheCertificateHint() string {
+	return In(i18n.Locale()).SetupGuideTrustTheCertificateHint()
+}
+
+// SetupGuideTrustTheCertificateHint says "HTTPS stays encrypted until clients trust this app's CA."
+// in the language of msgs.
+func (msgs Messages) SetupGuideTrustTheCertificateHint() string {
+	return Catalog.Format(msgs.locale, "setupGuideTrustTheCertificateHint", nil)
+}
+
+// SetupGuideChooseWhatToDecrypt says "Choose what to decrypt"
+// in the language the app shows.
+func SetupGuideChooseWhatToDecrypt() string { return In(i18n.Locale()).SetupGuideChooseWhatToDecrypt() }
+
+// SetupGuideChooseWhatToDecrypt says "Choose what to decrypt"
+// in the language of msgs.
+func (msgs Messages) SetupGuideChooseWhatToDecrypt() string {
+	return Catalog.Format(msgs.locale, "setupGuideChooseWhatToDecrypt", nil)
+}
+
+// SetupGuideChooseWhatToDecryptHint says "Pick the apps and domains whose HTTPS you want to read."
+// in the language the app shows.
+func SetupGuideChooseWhatToDecryptHint() string {
+	return In(i18n.Locale()).SetupGuideChooseWhatToDecryptHint()
+}
+
+// SetupGuideChooseWhatToDecryptHint says "Pick the apps and domains whose HTTPS you want to read."
+// in the language of msgs.
+func (msgs Messages) SetupGuideChooseWhatToDecryptHint() string {
+	return Catalog.Format(msgs.locale, "setupGuideChooseWhatToDecryptHint", nil)
+}
+
+// SetupGuideDone says "Done"
+// in the language the app shows.
+func SetupGuideDone() string { return In(i18n.Locale()).SetupGuideDone() }
+
+// SetupGuideDone says "Done"
+// in the language of msgs.
+func (msgs Messages) SetupGuideDone() string {
+	return Catalog.Format(msgs.locale, "setupGuideDone", nil)
+}
+
+// SetupGuideDoneHint says "The first decrypted request opens here."
+// in the language the app shows.
+func SetupGuideDoneHint() string { return In(i18n.Locale()).SetupGuideDoneHint() }
+
+// SetupGuideDoneHint says "The first decrypted request opens here."
+// in the language of msgs.
+func (msgs Messages) SetupGuideDoneHint() string {
+	return Catalog.Format(msgs.locale, "setupGuideDoneHint", nil)
+}
+
 // SetupHttpsUrl says "Setup HTTPS URL"
 // in the language the app shows.
 func SetupHttpsUrl() string { return In(i18n.Locale()).SetupHttpsUrl() }
