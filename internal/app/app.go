@@ -106,10 +106,14 @@ type app struct {
 	filterLast    string // the text Enter or blur last put in the history
 	searchFocused bool   // the search field's focus in the previous build
 	// guide shows the setup guide in place of the traffic list (guide.go).
-	guide  bool
-	filter string
-	chip   int
-	search ui.Handle
+	guide bool
+	// firstRun is what firstLaunch answered at construction, before any
+	// settings write. The guide and the sample-collection seed read this one
+	// answer, so they cannot disagree later in the launch.
+	firstRun bool
+	filter   string
+	chip     int
+	search   ui.Handle
 	// searchAll is the Search view: one query over saved requests,
 	// environments and captured flows. Its worker never holds a UI element.
 	searchAll globalSearch
@@ -1010,7 +1014,8 @@ func newApp() *app {
 		a.backupDir = filepath.Join(root, "backups")
 		// A first launch. The log opened before this already made the
 		// directory, so the settings file is what tells the two apart.
-		if firstLaunch(a.settingsPath) {
+		a.firstRun = firstLaunch(a.settingsPath)
+		if a.firstRun {
 			a.guide = true
 		}
 		a.caPath = capture.CACertPath(root)
@@ -1166,6 +1171,11 @@ func newApp() *app {
 	}
 	markStartup(markCaptureServerReady)
 	a.loadRequestAssets()
+	a.seedSampleCollectionOnFirstLaunch()
+	// The sample mock starts with the rest of the after-first-frame work:
+	// the window is up, and tests that build an app without a native main
+	// loop do not leave a listener behind.
+	a.startup.add(startupAfterFirstFrame, "", func() { a.startSampleMockForLoadedLibrary() })
 	markStartup(markRequestAssetsLoaded)
 	a.loadCookies()
 	markStartup(markCookiesLoaded)
