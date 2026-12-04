@@ -423,6 +423,7 @@ func TestNetworkRuleEditorCopiesConditionsAndPersists(t *testing.T) {
 	}
 	tt.Key(0, ui.KeyEnd)
 	tt.Key(0, ui.KeyEnter)
+	tt.Frame()
 	if err := tt.Click("Save rule"); err != nil {
 		t.Fatal(err)
 	}
@@ -439,11 +440,12 @@ func TestNetworkRuleEditorCopiesConditionsAndPersists(t *testing.T) {
 	if *a.rules[0].Network != want {
 		t.Fatal("changing a preset changed saved network conditions")
 	}
-	if err := clickLabel(tt, "Failure (%)"); err != nil {
+	if err := clickVisible(tt, 850, 400, "Failure (%)"); err != nil {
 		t.Fatal(err)
 	}
 	tt.Key(ui.Cmd, ui.KeyA)
 	tt.Type("101")
+	tt.Frame()
 	if err := tt.Click("Save rule"); err != nil {
 		t.Fatal(err)
 	}

@@ -4855,11 +4855,12 @@ func TestGraphQLRuleEditorPersistsAndPreviewsSelection(t *testing.T) {
 	tt := ui.NewTester(a.view, 1280, 800)
 	edit := func(label, value string) {
 		t.Helper()
-		if err := tt.Click(label); err != nil {
+		if err := clickVisible(tt, 850, 400, label); err != nil {
 			t.Fatal(err)
 		}
 		tt.Key(ui.Cmd, ui.KeyA)
 		tt.Type(value)
+		tt.Frame()
 	}
 	edit("Match GraphQL operation", "Search*")
 	if err := tt.Click("Save rule"); err != nil {
