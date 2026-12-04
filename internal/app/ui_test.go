@@ -5619,6 +5619,62 @@ func TestSettingsWindowViewChangesSharedState(t *testing.T) {
 	}
 }
 
+// With nothing saved, each empty state still offers a way to a request; the
+// sample API is the one that needs no import file or proxy setup.
+func TestEmptyStatesOfferTheSampleAPI(t *testing.T) {
+	t.Run("collections", func(t *testing.T) {
+		a := workspaceApp()
+		a.requests, a.folders = nil, nil
+		a.sidebarMode = sidebarCollections
+		tt := ui.NewTester(a.view, 1280, 800)
+		tt.Frame()
+		for _, want := range []string{"No saved requests yet.", "New request", "Import…", "Paste cURL…", "Try the sample API"} {
+			if !tt.HasText(want) {
+				t.Fatalf("Collections empty state lacks %q: %q", want, tt.Texts())
+			}
+		}
+		a.requestQuery = "typing"
+		tt.Frame()
+		if tt.HasText("No saved requests yet.") {
+			t.Fatal("the empty state stayed while the search was not empty")
+		}
+	})
+	t.Run("request page", func(t *testing.T) {
+		a := workspaceApp()
+		a.page, a.requestDocument = pageRequest, nil
+		tt := ui.NewTester(a.view, 1280, 800)
+		tt.Frame()
+		for _, want := range []string{"Create request", "Paste cURL…", "Try the sample API"} {
+			if !tt.HasText(want) {
+				t.Fatalf("request empty state lacks %q: %q", want, tt.Texts())
+			}
+		}
+	})
+	t.Run("runner", func(t *testing.T) {
+		a := workspaceApp()
+		a.requests = nil
+		a.runner.open = true
+		a.runner.load(nil)
+		tt := ui.NewTester(a.view, 1280, 800)
+		tt.Frame()
+		if !tt.HasText("Try the sample API") {
+			t.Fatalf("runner empty state lacks the sample API: %q", tt.Texts())
+		}
+	})
+	t.Run("live", func(t *testing.T) {
+		a := workspaceApp()
+		a.flows, a.pending = nil, nil
+		a.applyFilter()
+		a.guide = false
+		a.srv = requestProxy(t)
+		tt := ui.NewTester(a.view, 1280, 800)
+		tt.Frame()
+		if !tt.HasText("Or send a request from the sample API") {
+			t.Fatalf("Live empty state lacks the sample API link: %q", tt.Texts())
+		}
+	})
+}
+
 func TestSetupGuideAdvancesFromWhatTheAppObserves(t *testing.T) {
 	a := workspaceApp()
 	a.flows = nil

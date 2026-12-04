@@ -3184,8 +3184,12 @@ func (a *app) collectionsPane(c *ui.Context, t *ui.Theme) {
 			a.collectionsHeadingActions(c)
 		})
 		ui.Scroll(c).Grow(1).MinHeight(0).Children(func() {
-			a.collectionTree(c)
 			query := strings.TrimSpace(a.requestQuery)
+			if len(a.requests) == 0 && len(a.folders) == 0 && query == "" {
+				a.collectionsEmptyState(c, t)
+			} else {
+				a.collectionTree(c)
+			}
 			hits := a.fuzzyList(query, "collections-contracts", strconv.Itoa(len(a.apis))+":"+strconv.Itoa(a.requestGen), len(a.apis), func(i int) fuzzyListItem {
 				return fuzzyListItem{label: a.apis[i].title()}
 			}, false)
@@ -3200,6 +3204,28 @@ func (a *app) collectionsPane(c *ui.Context, t *ui.Theme) {
 			}
 		})
 	}).Grow(1).MinHeight(0)
+}
+
+// collectionsEmptyState is the Collections sidebar with nothing saved: one
+// sentence and the four ways to get a request, kept compact for the column.
+func (a *app) collectionsEmptyState(c *ui.Context, t *ui.Theme) {
+	ui.Column(c).Padding(t.Space(uikit.SpaceXL), t.Space(uikit.SpaceL)).Gap(t.Space(uikit.SpaceM)).Children(func() {
+		uikit.Body(c, locales.NoSavedRequestsYet()).TextColor(t.TextMuted)
+		ui.Column(c).Gap(t.Space(uikit.SpaceXS)).AlignItems(ui.Start).Children(func() {
+			if uikit.PrimaryButton(c, locales.NewRequest()).Clicked() {
+				a.openCompose()
+			}
+			if uikit.LinkButton(c, locales.ImportText()).Clicked() {
+				a.importRequests()
+			}
+			if uikit.LinkButton(c, locales.PasteCurl()).Clicked() {
+				a.openCurlImport()
+			}
+			if uikit.LinkButton(c, locales.TrySampleApi()).Clicked() {
+				a.trySampleAPI()
+			}
+		})
+	})
 }
 
 // sessionsRows are the sessions kept beyond live traffic, each opening the
@@ -3517,17 +3543,22 @@ func (a *app) table(c *ui.Context) {
 		// first thing a capture needs, so it is here as well as in the
 		// footer's Setup menu; a stopped listener is the other way forward.
 		uikit.EmptyState(c, title, hint, func() {
-			ui.Row(c).Gap(t.Space(uikit.SpaceM)).Wrap().Justify(ui.Center).Children(func() {
-				if !running && uikit.PrimaryButton(c, locales.StartCapture()).Disabled(a.srv == nil).Clicked() {
-					// The listener runs until it is closed, as it does from
-					// the launch: never on the thread that draws.
-					go guarded(func() { a.startCapture() })
-				}
-				if uikit.Tip(c, uikit.SecondaryButton(c, locales.SetUpAClient()), locales.CopyAProcessScopedProxy()).Clicked() {
-					a.openClientSetup()
-				}
-				if running && uikit.SecondaryButton(c, locales.DiagnoseCapture()).Clicked() {
-					a.openDiagnostics(nil, diagnoseMac)
+			ui.Column(c).Gap(t.Space(uikit.SpaceXS)).AlignItems(ui.Center).Children(func() {
+				ui.Row(c).Gap(t.Space(uikit.SpaceM)).Wrap().Justify(ui.Center).Children(func() {
+					if !running && uikit.PrimaryButton(c, locales.StartCapture()).Disabled(a.srv == nil).Clicked() {
+						// The listener runs until it is closed, as it does from
+						// the launch: never on the thread that draws.
+						go guarded(func() { a.startCapture() })
+					}
+					if uikit.Tip(c, uikit.SecondaryButton(c, locales.SetUpAClient()), locales.CopyAProcessScopedProxy()).Clicked() {
+						a.openClientSetup()
+					}
+					if running && uikit.SecondaryButton(c, locales.DiagnoseCapture()).Clicked() {
+						a.openDiagnostics(nil, diagnoseMac)
+					}
+				})
+				if running && uikit.LinkButton(c, locales.OrSendARequestFromTheSampleApi()).Clicked() {
+					a.trySampleAPI()
 				}
 			})
 		})
