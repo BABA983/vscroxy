@@ -607,9 +607,11 @@ func TestSettingsRowsKeepTheTitleAndDescriptionSpacing(t *testing.T) {
 	if !ok {
 		t.Fatalf("the workspace trust description does not end with its count: %v", tg.Texts())
 	}
+	// The drawn box adds a few points of ascent/descent rounding to whole
+	// lines: three lines measure 51 points at a 16-point line, not 48.
 	line := uikit.Scaled(uikit.TextSmall) * uikit.LineSmall
-	if lines := trustDesc.H / line; lines > 3.01 {
-		t.Errorf("the workspace trust description takes %.1f lines, want at most 3", lines)
+	if trustDesc.H > 3*line+4 {
+		t.Errorf("the workspace trust description takes %.1f lines, want at most 3", trustDesc.H/line)
 	}
 	trustButton, ok := tg.AccessByRole(ui.RoleButton, locales.ManageWorkspaceTrust())
 	if !ok {

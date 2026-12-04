@@ -243,7 +243,9 @@ func TestScenarioRulesUIControlsSavedAndRunningConfiguration(t *testing.T) {
 	}
 	edit := func(label, value string) {
 		t.Helper()
-		click(label)
+		if err := clickVisible(tt, 800, 350, label); err != nil {
+			t.Fatal(err)
+		}
 		tt.Key(ui.Cmd, ui.KeyA)
 		tt.Type(value)
 	}

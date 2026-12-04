@@ -41,7 +41,9 @@ func TestBadgeTint(t *testing.T) {
 	if !ok {
 		t.Fatal("the status pill is missing")
 	}
-	if pill.Bounds.H > 16 {
+	// A 12-point line draws 17 points tall once ascent and descent round up;
+	// a second line would be more than 30.
+	if pill.Bounds.H > 20 {
 		t.Errorf("status pill label is %.0f points tall, want one line", pill.Bounds.H)
 	}
 }

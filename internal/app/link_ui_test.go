@@ -157,9 +157,7 @@ func TestTrustedHostIsSavedAndClearable(t *testing.T) {
 
 	a.settingsOpen, a.settingsTab, a.settingsChoice = true, 0, "0"
 	tt.Frame()
-	tt.Scroll(800, 500, 0, 600)
-	tt.Frame()
-	if err := tt.Click(locales.ClearTrustedLinkHosts()); err != nil {
+	if err := clickVisible(tt, 800, 500, locales.ClearTrustedLinkHosts()); err != nil {
 		t.Fatalf("click Clear trusted hosts: %v; texts: %q", err, tt.Texts())
 	}
 	if len(a.trustedLinkHosts) != 0 {
