@@ -1,6 +1,6 @@
 module github.com/baba983/vscroxy
 
-go 1.27.3
+go 1.27.4
 
 // Preserve WebSocket metadata and native gRPC streaming/trailers (see third_party/go-mitmproxy/VSCROXY.md).
 replace github.com/lqqyt2423/go-mitmproxy => ./third_party/go-mitmproxy
@@ -8,7 +8,7 @@ replace github.com/lqqyt2423/go-mitmproxy => ./third_party/go-mitmproxy
 require (
 	github.com/Azure/go-ntlmssp v0.1.1
 	github.com/HdrHistogram/hdrhistogram-go v1.4.0
-	github.com/andybalholm/brotli v1.2.1
+	github.com/andybalholm/brotli v1.2.7
 	github.com/bufbuild/protocompile v0.14.1
 	github.com/dop251/goja v0.0.0-20261019185110-cf7b1419c9c0
 	github.com/ebitengine/purego v0.11.2
@@ -19,9 +19,9 @@ require (
 	github.com/getkin/kin-openapi v0.151.0
 	github.com/google/jsonschema-go v0.4.3
 	github.com/google/uuid v1.6.0
-	github.com/gorilla/websocket v1.5.3
+	github.com/gorilla/websocket v1.5.4-0.20240701034025-d67f41855da4
 	github.com/itchyny/gojq v0.12.20
-	github.com/klauspost/compress v1.18.6
+	github.com/klauspost/compress v1.20.2
 	github.com/lqqyt2423/go-mitmproxy v1.9.4
 	github.com/mochi-mqtt/server/v2 v2.7.9
 	github.com/modelcontextprotocol/go-sdk v1.8.0
@@ -34,7 +34,7 @@ require (
 	github.com/vmihailenco/msgpack/v5 v5.4.1
 	github.com/youmark/pkcs8 v0.0.0-20240726163527-a2c0da244d78
 	golang.org/x/crypto v0.58.0
-	golang.org/x/net v0.61.0
+	golang.org/x/net v0.62.0
 	golang.org/x/sys v0.49.0
 	golang.org/x/text v0.43.0
 	google.golang.org/genproto/googleapis/rpc v0.0.0-20260706201446-f0a921348800
