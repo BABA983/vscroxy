@@ -560,7 +560,7 @@ func TestCertificateClientRowsFoldAndExpand(t *testing.T) {
 // column of button and count squeezed the same sentence into a narrow one.
 func TestSettingsRowsKeepTheTitleAndDescriptionSpacing(t *testing.T) {
 	general := NewGallery("settings-general")
-	tg := ui.NewTester(general.View, 760, 560)
+	tg := ui.NewTester(general.View, 760, 900)
 	tg.SetLocale("en-US")
 	tg.Frame()
 

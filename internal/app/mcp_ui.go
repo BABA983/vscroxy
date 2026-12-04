@@ -784,7 +784,8 @@ func (a *app) mcpCatalog(c *ui.Context, t *ui.Theme, d *requestDocument, u *mcpD
 		// A list, not a column of rows: it builds the rows on screen, and the
 		// pointer, the keyboard and a screen reader all reach them.
 		u.catalog.Selected = &u.catalogRow
-		catalog := uikit.DataList(c, &u.catalog, len(s.tools), func(row ui.ListRow) {
+		clicked := false
+		uikit.DataList(c, &u.catalog, len(s.tools), func(row ui.ListRow) {
 			c := row.Context
 			tool := s.tools[row.Index]
 			r := ui.Row(c).Padding(t.Space(uikit.SpaceM), t.Space(uikit.SpaceM)).Gap(t.Space(uikit.SpaceM)).AlignItems(ui.Center).Radius(uikit.RadiusControl)
@@ -800,8 +801,9 @@ func (a *app) mcpCatalog(c *ui.Context, t *ui.Theme, d *requestDocument, u *mcpD
 				})
 				uikit.Meta(c, tool.Name).SingleLine()
 			})
+			clicked = clicked || r.RowClicked()
 		}).Label(locales.Tools()).Grow(1).MinHeight(0).Padding(0, t.Space(uikit.SpaceM))
-		if catalog.RowClicked() {
+		if clicked {
 			tool := s.tools[max(0, min(u.catalogRow, len(s.tools)-1))]
 			d.mcpConfig.Tool = tool.Name
 			u.tab, u.toolTab, u.problem = mcpTabTools, 0, ""
@@ -812,7 +814,8 @@ func (a *app) mcpCatalog(c *ui.Context, t *ui.Theme, d *requestDocument, u *mcpD
 			return
 		}
 		u.catalog.Selected = &u.catalogRow
-		catalog := uikit.DataList(c, &u.catalog, len(s.resources)+len(s.templates), func(row ui.ListRow) {
+		clicked := false
+		uikit.DataList(c, &u.catalog, len(s.resources)+len(s.templates), func(row ui.ListRow) {
 			c := row.Context
 			title, note, kind := "", "", ""
 			if row.Index < len(s.resources) {
@@ -833,8 +836,9 @@ func (a *app) mcpCatalog(c *ui.Context, t *ui.Theme, d *requestDocument, u *mcpD
 				})
 				uikit.Meta(c, kind).SingleLine()
 			})
+			clicked = clicked || r.RowClicked()
 		}).Label(locales.Resources()).Grow(1).MinHeight(0).Padding(0, t.Space(uikit.SpaceM))
-		if catalog.RowClicked() {
+		if clicked {
 			if u.catalogRow < len(s.resources) {
 				d.mcpConfig.ResourceURI = s.resources[u.catalogRow].URI
 			} else {
@@ -848,7 +852,8 @@ func (a *app) mcpCatalog(c *ui.Context, t *ui.Theme, d *requestDocument, u *mcpD
 			return
 		}
 		u.catalog.Selected = &u.catalogRow
-		catalog := uikit.DataList(c, &u.catalog, len(s.prompts), func(row ui.ListRow) {
+		clicked := false
+		uikit.DataList(c, &u.catalog, len(s.prompts), func(row ui.ListRow) {
 			c := row.Context
 			prompt := s.prompts[row.Index]
 			r := ui.Row(c).Padding(t.Space(uikit.SpaceM), t.Space(uikit.SpaceM)).Gap(t.Space(uikit.SpaceM)).AlignItems(ui.Center).Radius(uikit.RadiusControl)
@@ -864,8 +869,9 @@ func (a *app) mcpCatalog(c *ui.Context, t *ui.Theme, d *requestDocument, u *mcpD
 				})
 				uikit.Meta(c, prompt.Name).SingleLine()
 			})
+			clicked = clicked || r.RowClicked()
 		}).Label(locales.Prompts()).Grow(1).MinHeight(0).Padding(0, t.Space(uikit.SpaceM))
-		if catalog.RowClicked() {
+		if clicked {
 			d.mcpConfig.Prompt = s.prompts[max(0, min(u.catalogRow, len(s.prompts)-1))].Name
 			u.tab, u.problem = mcpTabPrompts, ""
 		}

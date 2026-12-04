@@ -942,7 +942,7 @@ func (a *app) bottomPanelView(c *ui.Context) {
 			} else {
 				a.consolePanelActions(c)
 			}
-			if uikit.Tip(c, uikit.RowIconButton(c, locales.Close(), locales.Close(), closeIcon), locales.Close()).Clicked() {
+			if uikit.RowIconButton(c, locales.Close(), locales.Close(), closeIcon).Clicked() {
 				a.bottom.open = false
 			}
 		})

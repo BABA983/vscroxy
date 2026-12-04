@@ -61,7 +61,7 @@ func SidebarList(c *ui.Context, key string, chosen *string, onChoose func(id str
 	cur.list, cur.active = list, func(row ui.Element) { active = row }
 	// The choice is the row's tint, as a source list's is; the list itself
 	// draws no ring around the whole region.
-	el := ui.Column(c).Key(key).Focusable().FocusRing(false).Shrink(0).Gap(0)
+	el := ui.Column(c.Key(key)).Focusable().FocusRing(false).Shrink(0).Gap(0)
 	el.HandleInput(func(ev ui.InputEvent) bool { return list.key(ev) })
 	el.Children(rows)
 	cur.list, cur.active = savedList, savedActive
@@ -213,7 +213,7 @@ func sidebarRowSized(c *ui.Context, id, label string, chosen, active bool, icon 
 	if chosen || *hovered {
 		ink, iconInk = t.Text, t.TextMuted
 	}
-	row := ui.Row(c).Key(id).Height(height).Shrink(0).AlignItems(ui.Center).Gap(t.Space(SpaceS)).
+	row := ui.Row(c.Key(id)).Height(height).Shrink(0).AlignItems(ui.Center).Gap(t.Space(SpaceS)).
 		Padding(0, t.Space(padX)).Margin(0, t.Space(SpaceS)).Radius(radius).
 		Role(ui.RoleTreeItem).Level(1).TextColor(ink)
 	if chosen {
@@ -314,9 +314,9 @@ func SidebarPanes(c *ui.Context, key string, available float32, panes []SidebarP
 		minimum = compactLeast
 	}
 	stackH := max(available, minimum)
-	scroll := ui.Scroll(c).Key(key).Grow(1).MinHeight(0)
+	scroll := ui.Scroll(c.Key(key)).Grow(1).MinHeight(0)
 	scroll.Children(func() {
-		stack := ui.Column(c).Key(key + "-stack").FillWidth().Height(stackH)
+		stack := ui.Column(c.Key(key + "-stack")).FillWidth().Height(stackH)
 		var handles, lines []ui.Element
 		var gaps [][2]int
 		bodies := make([]ui.Element, len(panes))
@@ -328,7 +328,7 @@ func SidebarPanes(c *ui.Context, key string, available float32, panes []SidebarP
 				// but the divider belongs to the two bodies it resizes, so
 				// it sits just above the next open heading.
 				if open && previous >= 0 {
-					handle := ui.Column(c).Key("divider:" + panes[previous].ID).Height(splitterHandle).Shrink(0).FillWidth().
+					handle := ui.Column(c.Key("divider:" + panes[previous].ID)).Height(splitterHandle).Shrink(0).FillWidth().
 						Justify(ui.Center).Cursor(ui.CursorResizeNS)
 					var line ui.Element
 					handle.Children(func() {
@@ -344,7 +344,7 @@ func SidebarPanes(c *ui.Context, key string, available float32, panes []SidebarP
 				if !open {
 					continue
 				}
-				body := ui.Column(c).Key(pane.ID + "-body").MinHeight(max(pane.Min, HeightRow)).Clip()
+				body := ui.Column(c.Key(pane.ID + "-body")).MinHeight(max(pane.Min, HeightRow)).Clip()
 				if i == last {
 					body.Grow(1)
 				} else {

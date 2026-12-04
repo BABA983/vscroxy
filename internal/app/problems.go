@@ -786,7 +786,7 @@ func (a *app) problemsPanelActions(c *ui.Context, t *ui.Theme) {
 	input.OnShortcut(0, ui.KeyEscape, func() { a.problems.query = "" })
 	if a.problems.query != "" {
 		field.Children(func() {
-			if uikit.Tip(c, uikit.RowIconButton(c, locales.Clear(), locales.Clear(), closeIcon), locales.Clear()).Clicked() {
+			if uikit.RowIconButton(c, locales.Clear(), locales.Clear(), closeIcon).Clicked() {
 				a.problems.query = ""
 				a.problems.filter.Focus(c)
 			}

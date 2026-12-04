@@ -5761,7 +5761,7 @@ func (a *app) sslModal(c *ui.Context, t *ui.Theme) {
 										uikit.Body(c, app.Name).SingleLine()
 										uikit.Tip(c, uikit.Meta(c, app.Path).SingleLine(), app.Path)
 									})
-									if uikit.Tip(c, uikit.RowIconButton(c, locales.RemoveHttpsApp(app.Path), locales.RemoveHttpsApp(app.Path), closeIcon), app.Path).Clicked() {
+									if uikit.RowIconButton(c, locales.RemoveHttpsApp(app.Path), app.Path, closeIcon).Clicked() {
 										remove = i
 									}
 								})

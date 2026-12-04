@@ -180,7 +180,7 @@ func (a *app) consoleView(c *ui.Context, t *ui.Theme) {
 func (a *app) consoleRequestRow(c *ui.Context, t *ui.Theme, entry consoleEntry) {
 	p := &a.requestConsole
 	open := p.expanded[entry.id]
-	row := ui.Row(c).Key(fmt.Sprintf("console-request-%d", entry.id)).FillWidth().MinHeight(uikit.HeightRow).
+	row := ui.Row(c.Key(fmt.Sprintf("console-request-%d", entry.id))).FillWidth().MinHeight(uikit.HeightRow).
 		Padding(0, t.Space(uikit.SpaceL)).Gap(t.Space(uikit.SpaceS)).AlignItems(ui.Center)
 	if row.Hovered() {
 		row.Background(t.SurfaceHover)
@@ -196,8 +196,8 @@ func (a *app) consoleRequestRow(c *ui.Context, t *ui.Theme, entry consoleEntry) 
 		arrow = lucide.ChevronDown()
 	}
 	row.Children(func() {
-		if uikit.Tip(c, uikit.RowIconButton(c, locales.ConsoleRequestDetails(),
-			locales.ConsoleRequestDetails(), arrow), locales.ConsoleRequestDetails()).Clicked() {
+		if uikit.RowIconButton(c, locales.ConsoleRequestDetails(),
+			locales.ConsoleRequestDetails(), arrow).Clicked() {
 			toggle()
 		}
 		consoleStamp(c, entry.at)

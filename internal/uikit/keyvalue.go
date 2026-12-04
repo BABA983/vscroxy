@@ -98,7 +98,7 @@ func KeyValueTable(c *ui.Context, o KeyValueTableOptions) ui.Element {
 					titleCell = i
 				}
 			}
-			table := ui.Column(c).Key(o.Key).FillWidth().
+			table := ui.Column(c.Key(o.Key)).FillWidth().
 				BorderWidth(0, HairlineWidth, HairlineWidth, HairlineWidth).BorderColor(p.Border).
 				Radius(RadiusControl).Clip()
 			if o.Measure != nil {
