@@ -90,6 +90,30 @@ func TestCollectionDocsRedactSecretsAndIncludeEverything(t *testing.T) {
 	}
 }
 
+// Variables in a documented URL stay as authored, as they do in Postman and
+// .http exports; rebuilding the URL must not turn {{baseUrl}} into %7B%7B... .
+func TestCollectionDocsKeepURLVariablesLiteral(t *testing.T) {
+	requests := []savedRequest{{Request: request.Request{
+		Name: "By id", Collection: "Sample API", Method: "GET",
+		URL: "{{baseUrl}}/users/{{id}}?q={{term}}",
+	}}}
+	entries := docEntries(requests, "Sample API")
+	if len(entries) != 1 || entries[0].URL != "{{baseUrl}}/users/{{id}}?q={{term}}" {
+		t.Fatalf("documented URL = %+v, want the authored variables", entries)
+	}
+	md := docsMarkdown("Sample API", "", entries)
+	if !strings.Contains(md, "{{baseUrl}}/users/{{id}}") || strings.Contains(md, "%7B") {
+		t.Fatalf("markdown does not keep the URL literal:\n%s", md)
+	}
+	html, err := docsHTMLFile("Sample API", "", entries)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(html), "{{baseUrl}}/users/{{id}}") || strings.Contains(string(html), "%7B") {
+		t.Fatalf("html does not keep the URL literal:\n%s", html)
+	}
+}
+
 func TestCollectionDocsAuthSummariesHideCredentials(t *testing.T) {
 	cases := []request.Auth{
 		{Type: "Basic", Username: "reader", Password: "basic-password-secret"},

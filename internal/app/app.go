@@ -3244,6 +3244,10 @@ func (a *app) sessionsRows(c *ui.Context, t *ui.Theme) {
 	if row := uikit.SidebarButton(c, locales.OpenSession(), locales.OpenHistoricalSessionFilesWithout(), clockIcon, false).TextColor(t.TextMuted); row.Clicked() {
 		a.openSession()
 	}
+	save := a.sessionSaveAction()
+	if row := uikit.SidebarButton(c, save.label, save.hint(), saveIcon, false).TextColor(t.TextMuted).Disabled(!save.enabled); row.Clicked() && save.enabled {
+		save.run()
+	}
 }
 
 // trafficRows are the scopes the traffic list narrows to, each with what it

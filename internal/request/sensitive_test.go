@@ -21,6 +21,17 @@ func TestIsSensitiveHeader(t *testing.T) {
 	}
 }
 
+func TestRedactURLKeepsVariablesLiteral(t *testing.T) {
+	for _, raw := range []string{
+		"{{baseUrl}}/users",
+		"https://api.example.test/users/{{id}}?q={{term}}",
+	} {
+		if got := RedactURL(raw); got != raw {
+			t.Errorf("RedactURL(%q) = %q, want it unchanged", raw, got)
+		}
+	}
+}
+
 func TestRedactURLKeepsBodyCodesButHidesQueryCodes(t *testing.T) {
 	got := RedactURL("https://user:password@api.example.com/items?code=oauth-code&token=query-token&page=2")
 	if strings.Contains(got, "oauth-code") || strings.Contains(got, "query-token") || strings.Contains(got, "password") {

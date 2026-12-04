@@ -3,6 +3,7 @@ package request
 import (
 	"net/http"
 	"net/url"
+	"strconv"
 	"strings"
 )
 
@@ -41,11 +42,14 @@ func IsSensitiveQuery(name string) bool {
 	return IsSensitiveHeader(name) || strings.EqualFold(name, "code")
 }
 
-// RedactURL hides credential query values and URL userinfo passwords.
+// RedactURL hides credential query values and URL userinfo passwords. A
+// {{variable}} stays as authored: url.String would otherwise percent-encode
+// its braces, which reads as noise in documentation and repro bundles.
 func RedactURL(raw string) string {
-	u, err := url.Parse(raw)
+	protected, variables := protectURLVariables(raw)
+	u, err := url.Parse(protected)
 	if err != nil {
-		return raw
+		return restoreURLVariables(protected, variables)
 	}
 	if u.User != nil {
 		if _, set := u.User.Password(); set {
@@ -59,5 +63,37 @@ func RedactURL(raw string) string {
 		}
 	}
 	u.RawQuery = query.Encode()
-	return u.String()
+	return restoreURLVariables(u.String(), variables)
+}
+
+// protectURLVariables replaces {{name}} with an ASCII token URL parsing and
+// encoding leave alone, so restoreURLVariables can put the authored text back
+// unchanged. Each pair holds the token and the text it stands for.
+func protectURLVariables(raw string) (string, [][2]string) {
+	var variables [][2]string
+	for {
+		start := strings.Index(raw, "{{")
+		if start < 0 {
+			break
+		}
+		end := strings.Index(raw[start+2:], "}}")
+		if end < 0 {
+			break
+		}
+		end += start + 2
+		token := "urlvar" + strconv.Itoa(len(variables)) + "x"
+		for strings.Contains(raw, token) {
+			token += "x"
+		}
+		variables = append(variables, [2]string{token, raw[start : end+2]})
+		raw = raw[:start] + token + raw[end+2:]
+	}
+	return raw, variables
+}
+
+func restoreURLVariables(raw string, variables [][2]string) string {
+	for _, variable := range variables {
+		raw = strings.ReplaceAll(raw, variable[0], variable[1])
+	}
+	return raw
 }
