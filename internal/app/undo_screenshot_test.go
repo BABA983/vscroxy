@@ -35,7 +35,9 @@ func TestUndoScreenshots(t *testing.T) {
 			if err := tt.Click("api.example.com/projects"); err != nil {
 				t.Fatal(err)
 			}
-			tt.Key(ui.Cmd, flowDeleteKey())
+			tt.Frame()
+			del := flowDeleteShortcut()
+			tt.Key(del.mods, del.key)
 			tt.Frame()
 			tt.Advance(300 * time.Millisecond)
 			tt.Frame()
