@@ -1134,13 +1134,13 @@ func (a *app) bodyFindBar(c *ui.Context, bar ui.Element, find *editor.FindBar, s
 		bindFindOptionKeys(query, state)
 		find.QueryInput(query)
 		uikit.Meta(c, find.Status()).FontFeatures("tnum").MinWidth(40).Role(ui.RoleStatus)
-		if uikit.Tip(c, uikit.IconButton(c, locales.PreviousBodyMatch(), locales.PreviousMatchShiftEnter(), lucide.ArrowUp()), locales.PreviousMatchShiftEnter()).KeepFocus().Clicked() {
+		if uikit.IconButton(c, locales.PreviousBodyMatch(), locales.PreviousMatchShiftEnter(), lucide.ArrowUp()).KeepFocus().Clicked() {
 			find.Previous()
 		}
-		if uikit.Tip(c, uikit.IconButton(c, locales.NextBodyMatch(), locales.NextMatchEnter(), lucide.ArrowDown()), locales.NextMatchEnter()).KeepFocus().Clicked() {
+		if uikit.IconButton(c, locales.NextBodyMatch(), locales.NextMatchEnter(), lucide.ArrowDown()).KeepFocus().Clicked() {
 			find.Next()
 		}
-		if uikit.Tip(c, uikit.IconButton(c, locales.CloseBodySearch(), locales.CloseSearchEsc(), lucide.X()), locales.CloseSearchEsc()).KeepFocus().Clicked() {
+		if uikit.IconButton(c, locales.CloseBodySearch(), locales.CloseSearchEsc(), lucide.X()).KeepFocus().Clicked() {
 			find.Close()
 		}
 		if err := find.Err(); err != nil {

@@ -321,7 +321,7 @@ type dividerPair struct{ first, second ui.AccessInfo }
 func groupDividers(tt *ui.Tester) dividerPair {
 	var horizontal []ui.AccessInfo
 	for _, info := range tt.AccessAll() {
-		if info.Role == ui.RoleSplitter && info.Bounds.W > 400 && info.Bounds.H == 1 {
+		if info.Role == ui.RoleSplitter && info.Bounds.W > 400 && info.Bounds.H <= 6 {
 			horizontal = append(horizontal, info)
 		}
 	}

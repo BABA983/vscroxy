@@ -5916,7 +5916,7 @@ func TestStackedInspectorSplitStopsAtTheRequestMinimum(t *testing.T) {
 		t.Helper()
 		var top, divider ui.AccessInfo
 		for _, info := range tt.AccessAll() {
-			if info.Role != ui.RoleSplitter || info.Bounds.W <= 400 || info.Bounds.H != 1 {
+			if info.Role != ui.RoleSplitter || info.Bounds.W <= 400 || info.Bounds.H > 6 {
 				continue
 			}
 			if top.Bounds.H == 0 || info.Bounds.Y < top.Bounds.Y {

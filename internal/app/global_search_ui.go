@@ -173,11 +173,10 @@ func (a *app) searchCountLine(c *ui.Context, t *ui.Theme) {
 		if s.running {
 			uikit.Spinner(c, locales.SearchRunning()).Shrink(0)
 		}
-		if uikit.Tip(c, uikit.RowIconButton(c, locales.CollapseAll(), locales.CollapseAll(), lucide.ChevronsDownUp()).Size(18, 18),
-			locales.CollapseAll()).Clicked() {
+		if uikit.RowIconButton(c, locales.CollapseAll(), locales.CollapseAll(), lucide.ChevronsDownUp()).Size(18, 18).Clicked() {
 			a.collapseAllSearch()
 		}
-		if uikit.Tip(c, uikit.RowIconButton(c, locales.Clear(), locales.Clear(), closeIcon).Size(18, 18), locales.Clear()).Clicked() {
+		if uikit.RowIconButton(c, locales.Clear(), locales.Clear(), closeIcon).Size(18, 18).Clicked() {
 			a.clearSearch()
 		}
 	})
@@ -280,13 +279,13 @@ func (a *app) searchResults(c *ui.Context) {
 							if s.replace.open && resourceRow.Hovered() {
 								indices := a.resourceMatchIndices(source, resource)
 								if len(indices) > 0 {
-									if uikit.Tip(c, uikit.RowIconButton(c, locales.ReplaceAllInThisResource(),
-										locales.ReplaceAllInThisResource(), lucide.Replace()).Size(18, 18), locales.ReplaceAllInThisResource()).Clicked() {
+									if uikit.RowIconButton(c, locales.ReplaceAllInThisResource(),
+										locales.ReplaceAllInThisResource(), lucide.Replace()).Size(18, 18).Clicked() {
 										a.applySearchReplace(indices...)
 									}
 								}
-								if uikit.Tip(c, uikit.RowIconButton(c, locales.DismissResult(),
-									locales.DismissResult(), closeIcon).Size(18, 18), locales.DismissResult()).Clicked() {
+								if uikit.RowIconButton(c, locales.DismissResult(),
+									locales.DismissResult(), closeIcon).Size(18, 18).Clicked() {
 									a.dismissSearchResource(source, resource)
 								}
 								return
@@ -490,13 +489,11 @@ func (a *app) searchResultRow(c *ui.Context, tree ui.TreeParts, at int) {
 		a.searchMatchedLine(c, result, inline)
 		if s.replace.open && (row.Hovered() || at == s.current) {
 			if result.replaceable() {
-				if uikit.Tip(c, uikit.RowIconButton(c, locales.Replace(), locales.ReplaceThisMatch(), lucide.Replace()).Size(18, 18),
-					locales.ReplaceThisMatch()).Clicked() {
+				if uikit.RowIconButton(c, locales.Replace(), locales.ReplaceThisMatch(), lucide.Replace()).Size(18, 18).Clicked() {
 					a.replaceOneSearchMatch(at)
 				}
 			}
-			if uikit.Tip(c, uikit.RowIconButton(c, locales.DismissResult(), locales.DismissResult(), closeIcon).Size(18, 18),
-				locales.DismissResult()).Clicked() {
+			if uikit.RowIconButton(c, locales.DismissResult(), locales.DismissResult(), closeIcon).Size(18, 18).Clicked() {
 				a.dismissSearchMatch(at)
 			}
 		}

@@ -1032,7 +1032,7 @@ func (a *app) cookiesModal(c *ui.Context, t *ui.Theme) {
 			} else {
 				ui.Scroll(c).Grow(1).MinHeight(0).Gap(t.Space(uikit.SpaceL)).Padding(0, t.Space(uikit.SpaceXS)).Children(func() {
 					for _, group := range groups {
-						ui.Column(c).Key("cookie-domain:"+group.domain).FillWidth().Gap(t.Space(uikit.SpaceM)).
+						ui.Column(c.Key("cookie-domain:"+group.domain)).FillWidth().Gap(t.Space(uikit.SpaceM)).
 							Padding(t.Space(uikit.SpaceM), t.Space(uikit.SpaceL)).Radius(uikit.RadiusCard).
 							Background(p.Window).Border(uikit.HairlineWidth, p.Border).Children(func() {
 							ui.Row(c).FillWidth().Gap(t.Space(uikit.SpaceM)).AlignItems(ui.Center).Children(func() {

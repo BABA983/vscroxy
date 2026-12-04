@@ -11,7 +11,9 @@ func ListTheme(t *ui.Theme, focused bool) *ui.Theme {
 	list := *t
 	list.Accent, list.AccentText = p.Accent, t.Text
 	if !focused {
-		list.Accent = p.Muted
+		// MyGo v0.11 paints a chosen row's fill from SurfacePressed while
+		// the list lacks the focus; the app's quieter wash is Muted.
+		list.Accent, list.SurfacePressed = p.Muted, p.Muted
 	}
 	return &list
 }

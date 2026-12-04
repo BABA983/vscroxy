@@ -126,7 +126,7 @@ func (a *app) jsonPathBar(c *ui.Context, crumbs *jsonBreadcrumbs, key string, vi
 	// The slot stays even when there is no path: adding it on the frame a
 	// body first parses as JSON must not move the editor among its siblings
 	// and take the keyboard focus away from it.
-	bar := ui.Box(c).Key("json-path-bar")
+	bar := ui.Box(c.Key("json-path-bar"))
 	if !a.showJSONPath || len(path.Segments) == 0 {
 		return
 	}
