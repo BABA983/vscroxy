@@ -41990,6 +41990,16 @@ func (msgs Messages) CommandLineToolHint() string {
 	return Catalog.Format(msgs.locale, "commandLineToolHint", nil)
 }
 
+// CommandLineToolHintLinux says "The deb and rpm install it in /usr/bin. Otherwise: /usr/local/bin when allowed, else ~/.local/bin."
+// in the language the app shows.
+func CommandLineToolHintLinux() string { return In(i18n.Locale()).CommandLineToolHintLinux() }
+
+// CommandLineToolHintLinux says "The deb and rpm install it in /usr/bin. Otherwise: /usr/local/bin when allowed, else ~/.local/bin."
+// in the language of msgs.
+func (msgs Messages) CommandLineToolHintLinux() string {
+	return Catalog.Format(msgs.locale, "commandLineToolHintLinux", nil)
+}
+
 // InstallCliInPath says "Install vscroxy-cli in PATH"
 // in the language the app shows.
 func InstallCliInPath() string { return In(i18n.Locale()).InstallCliInPath() }
@@ -42028,6 +42038,16 @@ func CliInstalledAt(path string) string { return In(i18n.Locale()).CliInstalledA
 // in the language of msgs.
 func (msgs Messages) CliInstalledAt(path string) string {
 	return Catalog.Format(msgs.locale, "cliInstalledAt", map[string]any{"path": path})
+}
+
+// CliInstalledByPackage says "Installed by the package at {path}"
+// in the language the app shows.
+func CliInstalledByPackage(path string) string { return In(i18n.Locale()).CliInstalledByPackage(path) }
+
+// CliInstalledByPackage says "Installed by the package at {path}"
+// in the language of msgs.
+func (msgs Messages) CliInstalledByPackage(path string) string {
+	return Catalog.Format(msgs.locale, "cliInstalledByPackage", map[string]any{"path": path})
 }
 
 // CliNotInAppBundle says "The app package does not include vscroxy-cli. A development build cannot install it."

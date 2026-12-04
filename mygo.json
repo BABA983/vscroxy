@@ -15,7 +15,7 @@
     "command": "vscroxy",
     "depends": {
       "deb": ["libayatana-appindicator3-1 | libappindicator3-1"],
-      "rpm": ["libayatana-appindicator-gtk3"],
+      "rpm": ["libayatana-appindicator3.so.1()(64bit)"],
       "arch": ["libayatana-appindicator"]
     }
   },

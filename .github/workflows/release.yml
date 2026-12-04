@@ -81,14 +81,14 @@ jobs:
           done
       - name: Build the app packages
         run: go tool mygo build -platform "${{ matrix.platforms }}" -o dist
-      - name: Add the Linux CLI-link uninstall cleanup
+      - name: Add the Linux CLI command to the packages
         if: matrix.name == 'Linux'
         run: |
-          # MyGo v0.11.1 has no maintainer-script setting, so add the
-          # postrm/%postun that removes the app-created /usr/local/bin link.
+          # MyGo v0.11.1 can only link the app itself, so add the helper
+          # command to both packages, where the package manager owns it.
           sudo apt-get update -qq
           sudo apt-get install -y -qq rpm cpio
-          scripts/linux-package-cleanup.sh dist/linux-*
+          scripts/linux-package-extras.sh dist/linux-*
       - name: Build the CLI and MCP binaries
         env:
           PLATFORMS: ${{ matrix.platforms }}
