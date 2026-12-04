@@ -98,6 +98,12 @@ func TestChecksEvaluateReportsExpectedAndActual(t *testing.T) {
 			name:   "missing header",
 			checks: Checks{Headers: "X-Mode: wanted"},
 			flow:   capture.Flow{},
+			want:   TestResult{Name: "Header X-Mode equals expected value", Expected: "wanted", Error: "header not found"},
+		},
+		{
+			name:   "empty header value",
+			checks: Checks{Headers: "X-Mode: wanted"},
+			flow:   capture.Flow{ResponseHeader: http.Header{"X-Mode": {""}}},
 			want:   TestResult{Name: "Header X-Mode equals expected value", Expected: "wanted"},
 		},
 		{

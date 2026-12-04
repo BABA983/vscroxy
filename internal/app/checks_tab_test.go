@@ -148,6 +148,8 @@ func TestFailedChecksShowExpectedAndActual(t *testing.T) {
 		request.TestResult{Name: "Passing check", Pass: true, Expected: "204", Actual: "204"},
 		request.TestResult{Name: "Skipped check", Pass: true, Skipped: true, Expected: "never", Actual: "never"},
 		request.TestResult{Name: "Multiline check", Expected: "first\nsecond", Actual: "ok"},
+		request.TestResult{Name: "Empty value", Expected: "x"},
+		request.TestResult{Name: "Empty Chai value", Expected: "chai", Error: "expected 'chai' to equal ''", HasDiff: true},
 	)
 	d.responseArrived()
 	d.responseTab = resViewTests
@@ -158,6 +160,8 @@ func TestFailedChecksShowExpectedAndActual(t *testing.T) {
 		"Expected expected · Received sent",
 		`Expected "Grace" · Received "Ada"`,
 		"Expected wanted · Received missing",
+		`Expected x · Received ""`,
+		`Expected chai · Received ""`,
 		"Expected first⏎second · Received ok",
 		"field not found",
 		"✓ Passing check",

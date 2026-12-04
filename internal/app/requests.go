@@ -2454,7 +2454,14 @@ func testResultRow(c *ui.Context, result request.TestResult, showDiff func(reque
 		if !result.Pass && !result.Skipped && (result.Expected != "" || result.Actual != "") {
 			actual := result.Actual
 			if actual == "" {
-				actual = locales.MissingValue()
+				// A diff means both sides exist, so an empty side is a real
+				// empty value. Only an error without a comparison means the
+				// value was not there.
+				if result.Error != "" && !result.HasDiff {
+					actual = locales.MissingValue()
+				} else {
+					actual = `""`
+				}
 			}
 			uikit.Meta(c, locales.ExpectedReceived(oneLine(result.Expected), oneLine(actual))).
 				Padding(0, 0, 0, t.Space(uikit.SpaceL)).SingleLine()

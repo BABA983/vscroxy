@@ -89,12 +89,16 @@ func (r Checks) Evaluate(f capture.Flow) []TestResult {
 		actual := strings.Join(values, ", ")
 		for _, want := range headers[name] {
 			// Any repeated header may match; missing is not equal to empty.
-			results = append(results, TestResult{
+			result := TestResult{
 				Name:     "Header " + name + " equals expected value",
 				Pass:     slices.Contains(values, want),
 				Expected: want,
 				Actual:   actual,
-			})
+			}
+			if len(values) == 0 {
+				result.Error = "header not found"
+			}
+			results = append(results, result)
 		}
 	}
 	complete := f.ResponseBodySize <= len(f.ResponseBody) && f.ResponseBodyError == ""
