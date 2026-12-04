@@ -107,6 +107,8 @@ type app struct {
 	searchFocused bool   // the search field's focus in the previous build
 	// guide shows the setup guide in place of the traffic list (guide.go).
 	guide bool
+	// guideExpanded shows the full step list under the compact guide banner.
+	guideExpanded bool
 	// firstRun is what firstLaunch answered at construction, before any
 	// settings write. The guide and the sample-collection seed read this one
 	// answer, so they cannot disagree later in the launch.

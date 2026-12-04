@@ -141,11 +141,15 @@ func (a *app) desktopContent(c *ui.Context) {
 					a.detail(c)
 					return
 				}
-				// The guide is the whole page while it is open: no search,
-				// filters or list frame behind it.
 				if a.guide {
-					a.setupGuide(c)
-					return
+					// Completion runs once, here, and whoever is drawn next
+					// only displays the result: the full page while there is
+					// no traffic, the banner once there is.
+					a.advanceGuide()
+					if a.guide && len(a.flows) == 0 {
+						a.setupGuide(c)
+						return
+					}
 				}
 				if a.views.split && !w.focused && !a.inspectorDetached {
 					a.captureSplitView(c, available)
@@ -154,6 +158,7 @@ func (a *app) desktopContent(c *ui.Context) {
 				table := func() { a.captureTableRegion(c) }
 				chrome := func(width float32) {
 					a.captureToolbar(c, c.Theme(), width)
+					a.guideBanner(c, c.Theme())
 					a.certificateBanner(c, c.Theme())
 				}
 				empty := len(a.visible) == 0 && !a.activity.active()

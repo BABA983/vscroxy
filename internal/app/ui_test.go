@@ -5638,15 +5638,30 @@ func TestSetupGuideAdvancesFromWhatTheAppObserves(t *testing.T) {
 	a.recount()
 	a.applyFilter()
 	tt.Frame()
-	if !tt.HasText("Install and trust") || tt.HasText("Turn on system proxy") || !tt.HasText("1 request captured so far") {
-		t.Fatal("captured traffic did not finish step 1")
+	if !tt.HasText("Step 2: Trust the certificate") || !tt.HasText("Install and trust") || tt.HasText("Turn on system proxy") {
+		t.Fatalf("captured traffic did not finish step 1 or draw its banner: %q", tt.Texts())
+	}
+	// Traffic no longer hides behind the guide: the table is on screen while
+	// the banner carries the current step.
+	if !tt.HasText("Captured requests") {
+		t.Fatal("the guide banner still hides the traffic table")
 	}
 	a.certificate.cert = &x509.Certificate{}
 	tt.Frame()
-	if err := tt.Click("api.example.com"); err != nil {
+	if err := tt.Click("Show steps"); err != nil {
 		t.Fatal(err)
 	}
 	tt.Frame()
+	clickDomain := func() {
+		t.Helper()
+		box, ok := tt.AccessByRole(ui.RoleCheckBox, "api.example.com")
+		if !ok {
+			t.Fatalf("no domain check box: %q", tt.Texts())
+		}
+		tt.ClickAt(box.Bounds.X+box.Bounds.W/2, box.Bounds.Y+box.Bounds.H/2)
+		tt.Frame()
+	}
+	clickDomain()
 	if a.sslHosts != "api.example.com" {
 		t.Fatalf("ticking a domain did not add its rule: %q", a.sslHosts)
 	}
@@ -5654,17 +5669,12 @@ func TestSetupGuideAdvancesFromWhatTheAppObserves(t *testing.T) {
 	if !tt.HasText("Rules apply to new connections") || !tt.HasText("api.example.com") {
 		t.Fatal("step 4 hid the choices or its hint")
 	}
-	if err := tt.Click("api.example.com"); err != nil {
-		t.Fatal(err)
-	}
-	tt.Frame()
+	clickDomain()
 	if a.sslHosts != "" {
 		t.Fatalf("unticking kept the rule: %q", a.sslHosts)
 	}
 	tt.Frame()
-	if err := tt.Click("api.example.com"); err != nil {
-		t.Fatal(err)
-	}
+	clickDomain()
 	// The first decrypted request ends the guide and opens its details.
 	a.flows = append(a.flows, flow{id: 2, live: true, method: "GET", scheme: "https", host: "api.example.com", path: "/projects", status: 200})
 	a.applyFilter()
@@ -5725,6 +5735,11 @@ func TestSetupGuideHidesTrafficChromeAndStartsCapture(t *testing.T) {
 	if !tt.HasText("Start capture") || !tt.HasText("Diagnose capture…") {
 		t.Fatalf("the stopped first step lacks its actions: %v", tt.Texts())
 	}
+	for _, want := range []string{"Send your first request", "Try the sample API", "Capture this computer's traffic"} {
+		if !tt.HasText(want) {
+			t.Fatalf("the full-page guide lacks %q: %v", want, tt.Texts())
+		}
+	}
 	if err := tt.Click("Start capture"); err != nil {
 		t.Fatal(err)
 	}
@@ -5732,6 +5747,33 @@ func TestSetupGuideHidesTrafficChromeAndStartsCapture(t *testing.T) {
 	tt.Frame()
 	if !tt.HasText("Listening at") {
 		t.Fatalf("the guide did not advance after capture started: %v", tt.Texts())
+	}
+}
+
+// The compact banner is the guide once traffic exists; the first decrypted
+// request still closes it and selects that row, exactly as the full page did.
+func TestSetupGuideBannerClosesOnTheFirstDecryptedRequest(t *testing.T) {
+	a := workspaceApp()
+	a.srv = requestProxy(t)
+	a.flows = []flow{{id: 1, live: true, kind: "connect", method: "CONNECT", host: "api.example.com:443", process: "Browser"}}
+	a.recount()
+	a.applyFilter()
+	a.guide = true
+	a.systemProxy.read = func(string) system.ProxyCheck { return system.ProxyCheck{Status: system.ProxyOff} }
+	a.certificate.checked = true
+	tt := ui.NewTester(a.view, 1280, 800)
+	tt.Frame()
+	if !tt.HasText("Show steps") || !tt.HasText("Captured requests") {
+		t.Fatalf("the guide is not a banner over the table: %q", tt.Texts())
+	}
+	a.flows = append(a.flows, flow{id: 2, live: true, method: "GET", scheme: "https", host: "api.example.com", path: "/projects", status: 200})
+	a.applyFilter()
+	tt.Frame()
+	if a.guide || a.pickedID != 2 {
+		t.Fatalf("banner completion left guide %v and picked %d", a.guide, a.pickedID)
+	}
+	if f, ok := a.current(); !ok || f.id != 2 {
+		t.Fatalf("the first decrypted request is not selected: %+v %v", f, ok)
 	}
 }
 
@@ -5745,7 +5787,14 @@ func TestSetupGuideTrustStepOffersDiagnosticsUntilTrusted(t *testing.T) {
 	a.certificate.checked = true
 	tt := ui.NewTester(a.view, 1280, 800)
 	tt.Frame()
-	if !tt.HasText("Install and trust") || !tt.HasText("Diagnose…") {
+	if !tt.HasText("Step 2: Trust the certificate") || !tt.HasText("Install and trust") {
+		t.Fatalf("untrusted CA banner lacks its step or action: %q", tt.Texts())
+	}
+	if err := tt.Click("Show steps"); err != nil {
+		t.Fatal(err)
+	}
+	tt.Frame()
+	if !tt.HasText("Diagnose…") {
 		t.Fatalf("untrusted CA step lacks Diagnostics: %q", tt.Texts())
 	}
 	if err := tt.Click("Diagnose…"); err != nil {

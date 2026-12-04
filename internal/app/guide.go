@@ -1,11 +1,12 @@
 package app
 
-// The setup guide: four steps from a fresh install to the first decrypted
-// request, shown in place of the traffic list on the first launch (no
-// settings file in the data root yet). Each step completes from what the app
-// observes, not from a button the user presses: the OS proxy read back, the
-// certificate check, a decryption rule, a decrypted request. Skip guide
-// closes it; the command palette opens it again.
+// The setup guide: a request-first card and four steps from a fresh install
+// to the first decrypted request. With no traffic at all it is the whole page;
+// once any traffic arrives it shrinks to a banner above the table, so the
+// steps never hide what was already captured. Each step completes from what
+// the app observes, not from a button the user presses: the OS proxy read
+// back, the certificate check, a decryption rule, a decrypted request. Skip
+// guide closes it; the command palette opens it again.
 
 import (
 	"fmt"
@@ -58,41 +59,66 @@ func (a *app) closeGuide() {
 	a.persistSettings()
 }
 
-func (a *app) setupGuide(c *ui.Context) {
-	t := c.Theme()
+// guideChecks starts the system proxy and certificate checks that a step
+// reports; both are guarded so a frame cannot start a second check.
+func (a *app) guideChecks() {
 	if s := &a.certificate; !s.checked && !s.checking {
 		a.checkCertificate(false)
 	}
 	if s := &a.systemProxy; !s.checked && !s.checking && !s.applying {
 		a.checkSystemProxy(false)
 	}
-	done, decrypted := a.guideSteps()
-	if done[3] {
-		// The last step is the request itself: select it, so its details
-		// show beside the list.
-		a.closeGuide()
-		a.pickedID = decrypted
-		a.restoreSelection()
-		if view := a.views.activeView(); view != nil {
-			view.list.ScrollIntoView(a.picked)
-		}
-		a.done(locales.SetupCompleteTheFirstDecrypted())
-		return
+}
+
+// guideStepTexts are the four steps in the reader's language.
+func guideStepTexts() []struct{ title, summary string } {
+	return []struct{ title, summary string }{
+		{locales.SetupGuideStartCapturing(), locales.SetupGuideStartCapturingHint()},
+		{locales.SetupGuideTrustTheCertificate(), locales.SetupGuideTrustTheCertificateHint()},
+		{locales.SetupGuideChooseWhatToDecrypt(), locales.SetupGuideChooseWhatToDecryptHint()},
+		{locales.SetupGuideDone(), locales.SetupGuideDoneHint()},
 	}
-	current := 0
+}
+
+// guideCurrentStep is the first step not done yet, up to the request itself.
+func (a *app) guideCurrentStep() (done [4]bool, current int) {
+	done, _ = a.guideSteps()
 	for current < 3 && done[current] {
 		current++
 	}
+	return done, current
+}
+
+// advanceGuide is the guide's one completion check per frame, on the Live
+// page. The first decrypted request closes the guide and selects that row,
+// whether the full page or the banner was on screen.
+func (a *app) advanceGuide() {
+	done, decrypted := a.guideSteps()
+	if !done[3] {
+		return
+	}
+	a.closeGuide()
+	a.pickedID = decrypted
+	a.restoreSelection()
+	if view := a.views.activeView(); view != nil {
+		view.list.ScrollIntoView(a.picked)
+	}
+	a.done(locales.SetupCompleteTheFirstDecrypted())
+}
+
+func (a *app) setupGuide(c *ui.Context) {
+	t := c.Theme()
+	a.guideChecks()
+	done, current := a.guideCurrentStep()
 	ui.Scroll(c).Fill().Padding(t.Space(uikit.Space3XL), t.Space(uikit.SpaceXL)).Children(func() {
 		ui.Column(c).Width(520).MaxWidth(520).AlignSelf(ui.Center).Gap(t.Space(uikit.SpaceL)).Label(locales.SetupGuide()).Children(func() {
+			a.guideRequestCard(c, t)
 			ui.Column(c).FillWidth().Border(1, t.Border).Radius(uikit.RadiusPanel).Background(t.Background).Children(func() {
-				steps := []struct{ title, summary string }{
-					{locales.SetupGuideStartCapturing(), locales.SetupGuideStartCapturingHint()},
-					{locales.SetupGuideTrustTheCertificate(), locales.SetupGuideTrustTheCertificateHint()},
-					{locales.SetupGuideChooseWhatToDecrypt(), locales.SetupGuideChooseWhatToDecryptHint()},
-					{locales.SetupGuideDone(), locales.SetupGuideDoneHint()},
-				}
-				for i, step := range steps {
+				ui.Row(c).FillWidth().Padding(t.Space(uikit.SpaceL), t.Space(uikit.SpaceXL)).Children(func() {
+					uikit.BodyStrong(c, locales.CaptureThisComputersTraffic())
+				})
+				ui.Divider(c)
+				for i, step := range guideStepTexts() {
 					if i > 0 {
 						ui.Divider(c)
 					}
@@ -114,6 +140,91 @@ func (a *app) setupGuide(c *ui.Context) {
 			})
 		})
 	})
+}
+
+// guideRequestCard is the request track of the first screen: one click opens
+// the built-in sample API, with no proxy or certificate setup.
+func (a *app) guideRequestCard(c *ui.Context, t *ui.Theme) {
+	ui.Row(c).FillWidth().Padding(t.Space(uikit.SpaceL), t.Space(uikit.SpaceXL)).Gap(t.Space(uikit.SpaceL)).
+		AlignItems(ui.Center).Border(1, t.Border).Radius(uikit.RadiusPanel).Background(t.Background).Children(func() {
+		ui.Column(c).Grow(1).MinWidth(0).Gap(t.Space(uikit.SpaceXS)).Children(func() {
+			uikit.BodyStrong(c, locales.SendYourFirstRequest())
+			uikit.Hint(c, locales.TrySampleApiNoSetup())
+		})
+		if uikit.PrimaryButton(c, locales.TrySampleApi()).Clicked() {
+			a.trySampleAPI()
+		}
+	})
+}
+
+// guideBanner is the guide once traffic exists: the current step, its main
+// action, the full list on demand, and Skip. Completion is advanceGuide's job,
+// so this function only draws.
+func (a *app) guideBanner(c *ui.Context, t *ui.Theme) {
+	if !a.guide {
+		return
+	}
+	done, current := a.guideCurrentStep()
+	steps := guideStepTexts()
+	ui.Column(c).Shrink(0).FillWidth().Children(func() {
+		ui.Row(c).MinHeight(uikit.HeightControl).Padding(0, t.Space(uikit.SpaceL)).Gap(t.Space(uikit.SpaceM)).
+			AlignItems(ui.Center).Background(uikit.Colors(t).Accent).Children(func() {
+			mark := ui.Row(c).Size(20, 20).Shrink(0).Radius(10).Justify(ui.Center).AlignItems(ui.Center).
+				Background(uikit.Colors(t).Primary).TextColor(uikit.Colors(t).PrimaryForeground)
+			mark.Children(func() {
+				uikit.Caption(c, fmt.Sprint(current+1)).FontWeight(500)
+			})
+			uikit.BodyStrong(c, locales.StepTitle(current+1, steps[current].title)).Grow(1).MinWidth(0).SingleLine()
+			a.guidePrimary(c, current)
+			label := locales.ShowSteps()
+			if a.guideExpanded {
+				label = locales.HideSteps()
+			}
+			if uikit.LinkButton(c, label).Clicked() {
+				a.guideExpanded = !a.guideExpanded
+			}
+			if uikit.LinkButton(c, locales.SkipGuide()).Clicked() {
+				a.closeGuide()
+			}
+		})
+		if a.guideExpanded {
+			ui.Divider(c)
+			ui.Scroll(c).MaxHeight(12 * uikit.HeightControl).Children(func() {
+				for i, step := range steps {
+					if i > 0 {
+						ui.Divider(c)
+					}
+					open := i == current || i == 2 && current == 3
+					a.guideStep(c, t, i, step.title, step.summary, done[i], i == current, open)
+				}
+			})
+		}
+	})
+}
+
+// guidePrimary draws the one main action a step has. The full step and the
+// banner both use it, so they cannot drift apart.
+func (a *app) guidePrimary(c *ui.Context, step int) {
+	switch step {
+	case 0:
+		if a.srv == nil || !a.srv.Running() {
+			// The step is called Start capturing, so its main action starts
+			// capture; Diagnostics stays available beside it in the full step.
+			if uikit.PrimaryButton(c, locales.StartCapture()).Disabled(a.srv == nil).Clicked() {
+				go guarded(func() { a.startCapture() })
+			}
+			return
+		}
+		s := &a.systemProxy
+		if uikit.PrimaryButtonBusy(c, locales.TurnOnSystemProxy(), s.applying).Disabled(s.applying || s.checking).Clicked() {
+			a.setSystemProxy(true)
+		}
+	case 1:
+		s := &a.certificate
+		if uikit.PrimaryButton(c, locales.InstallAndTrust()).Disabled(s.checking).Clicked() {
+			a.checkCertificate(true)
+		}
+	}
 }
 
 // guideStep is one row of the checklist: its mark, title and summary, and
@@ -172,9 +283,7 @@ func (a *app) guideCapture(c *ui.Context, t *ui.Theme) {
 		ui.Row(c).Gap(t.Space(uikit.SpaceM)).Wrap().AlignItems(ui.Center).Children(func() {
 			// The step is called Start capturing, so its main action starts
 			// capture; Diagnostics stays available beside it.
-			if uikit.PrimaryButton(c, locales.StartCapture()).Disabled(a.srv == nil).Clicked() {
-				go guarded(func() { a.startCapture() })
-			}
+			a.guidePrimary(c, 0)
 			if uikit.SecondaryButton(c, locales.DiagnoseCapture()).Clicked() {
 				a.openDiagnostics(nil, diagnoseMac)
 			}
@@ -187,9 +296,7 @@ func (a *app) guideCapture(c *ui.Context, t *ui.Theme) {
 	})
 	s := &a.systemProxy
 	ui.Row(c).Gap(t.Space(uikit.SpaceM)).Wrap().AlignItems(ui.Center).Children(func() {
-		if uikit.PrimaryButtonBusy(c, locales.TurnOnSystemProxy(), s.applying).Disabled(s.applying || s.checking).Clicked() {
-			a.setSystemProxy(true)
-		}
+		a.guidePrimary(c, 0)
 		if uikit.SecondaryButton(c, locales.CaptureOneAppOnly()).Clicked() {
 			a.openClientSetup()
 		}
@@ -204,9 +311,7 @@ func (a *app) guideCertificate(c *ui.Context, t *ui.Theme) {
 	s := &a.certificate
 	status, color := a.certificateStatus(t)
 	ui.Row(c).Gap(t.Space(uikit.SpaceM)).Wrap().AlignItems(ui.Center).Children(func() {
-		if uikit.PrimaryButton(c, locales.InstallAndTrust()).Disabled(s.checking).Clicked() {
-			a.checkCertificate(true)
-		}
+		a.guidePrimary(c, 1)
 		// Until the check verifies trust, the Diagnostics page shows why and
 		// offers the same install fix.
 		if s.checked && (s.cert == nil || s.err != nil) {

@@ -92,6 +92,9 @@ func TestUISnapshotsChinese(t *testing.T) {
 			}
 			a.guide, a.certificate.checked, a.certificate.cert = true, true, &x509.Certificate{}
 			a.systemProxy.read = func(string) system.ProxyCheck { return system.ProxyCheck{Status: system.ProxyOff} }
+			// The banner leaves the table and inspector on screen; keep the
+			// tester away from the desktop's file-icon service.
+			a.iconLookup = func(string) ([]byte, bool) { return nil, false }
 			a.recount()
 			a.applyFilter()
 		}, want: "选择要解密的内容"},
