@@ -4566,7 +4566,11 @@ func Run() error {
 			// The view draws the title bar under the window controls, so the
 			// toolbar and the traffic share one continuous surface.
 			TitleBarStyle: mygo.TitleBarHidden,
-			// The lights (14 tall) sit on the 44px title bar's middle line.
+			// The window controls take the same height as the bar the view
+			// draws, so Windows' buttons fill it and Linux's header bars
+			// centre in it instead of following the desktop theme.
+			TitleBarHeight: uikit.HeightBar,
+			// The lights (14 tall) sit on the 40px title bar's middle line.
 			TrafficLightPosition: &mygo.Point{X: 16, Y: 13},
 			// The sidebar shows the window's material on macOS only; the
 			// view keeps it mostly opaque and draws it flat elsewhere.
