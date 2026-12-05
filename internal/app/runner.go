@@ -59,6 +59,63 @@ func runSummary(r request.Execution) string {
 	return locales.RunResponseSummary(r.Response.Status, humanBytes(r.Response.Bytes), r.Response.Millis, passed, len(r.Tests))
 }
 
+// runnerFailure is why a failed attempt failed. Exactly one reason applies,
+// in the order Error, Checks failed, HTTP error.
+type runnerFailure uint8
+
+const (
+	runnerFailureNone runnerFailure = iota
+	runnerFailureError
+	runnerFailureChecks
+	runnerFailureHTTP
+)
+
+// classifyRunnerFailure names the first reason that applies. It does not
+// change when an attempt failed; Execution.Failed keeps that rule.
+func classifyRunnerFailure(got request.Execution) runnerFailure {
+	switch {
+	case !got.Failed():
+		return runnerFailureNone
+	case got.Err != nil:
+		return runnerFailureError
+	case slices.ContainsFunc(got.Tests, func(t request.TestResult) bool { return !t.Pass && !t.Skipped }):
+		return runnerFailureChecks
+	default:
+		return runnerFailureHTTP
+	}
+}
+
+func (f runnerFailure) label() string {
+	switch f {
+	case runnerFailureError:
+		return locales.RunnerFailureError()
+	case runnerFailureChecks:
+		return locales.RunnerFailureChecks()
+	case runnerFailureHTTP:
+		return locales.RunnerFailureHTTP()
+	}
+	return ""
+}
+
+// runnerFailureBreakdown counts a run's failed rows by reason, in the same
+// order as the labels, and lists only the reasons that occurred.
+func runnerFailureBreakdown(rows []runnerRow) string {
+	var counts [3]int
+	for _, row := range rows {
+		if row.failed && row.failure >= runnerFailureError && row.failure <= runnerFailureHTTP {
+			counts[row.failure-runnerFailureError]++
+		}
+	}
+	var parts []string
+	for i, count := range counts {
+		if count > 0 {
+			reason := runnerFailure(i + int(runnerFailureError))
+			parts = append(parts, locales.RunnerFailureBreakdown(reason.label(), count))
+		}
+	}
+	return strings.Join(parts, " · ")
+}
+
 // grpcCodeName names a grpc-status value, or keeps the text when it is not a
 // known code.
 func grpcCodeName(text string) string {
@@ -78,6 +135,7 @@ type runnerRow struct {
 	iteration int
 	summary   string
 	failed    bool
+	failure   runnerFailure
 	tests     []request.TestResult
 	console   []request.ConsoleMessage
 	recordID  int
@@ -199,7 +257,7 @@ func (a *app) openRunnerFor(path string) {
 // prepare seeds the Run form and lists the requests under the chosen
 // collection.
 func (r *collectionRunner) prepare(requests []savedRequest) {
-	r.iterations, r.stopOnFailure = cmp.Or(r.iterations, "1"), true
+	r.iterations = cmp.Or(r.iterations, "1")
 	r.delay = cmp.Or(r.delay, "0")
 	r.load(requests)
 }
@@ -329,7 +387,7 @@ func (a *app) startRun(plan runPlan) {
 			if result.Iteration >= 1 && result.Iteration <= len(plan.data) {
 				dataRow = maps.Clone(plan.data[result.Iteration-1])
 			}
-			event := runnerEvent{row: runnerRow{name: req.Name, iteration: result.Iteration, summary: runSummary(got), failed: got.Failed(), tests: got.Tests, console: result.Console, requestKey: req.key(), dataRow: dataRow}, before: result.Before, vars: maps.Clone(got.Vars), writes: got.Writes, record: record, request: req.Request, attempt: result}
+			event := runnerEvent{row: runnerRow{name: req.Name, iteration: result.Iteration, summary: runSummary(got), failed: got.Failed(), failure: classifyRunnerFailure(got), tests: got.Tests, console: result.Console, requestKey: req.key(), dataRow: dataRow}, before: result.Before, vars: maps.Clone(got.Vars), writes: got.Writes, record: record, request: req.Request, attempt: result}
 			select {
 			case events <- event:
 			default:
@@ -587,7 +645,10 @@ func (a *app) runnerModal(c *ui.Context, t *ui.Theme) {
 				ui.Column(c).Grow(1).MinWidth(0).Children(func() {
 					ui.Row(c).FillWidth().Height(uikit.HeightTabs).Padding(0, t.Space(uikit.SpaceM)).AlignItems(ui.Center).
 						Border(0, t.Border).BorderWidth(0, 0, 1, 0).Children(func() {
-						uikit.Label(c, locales.RunnerResults(r.completed, r.failures)).FontFeatures("tnum")
+						label := uikit.Label(c, locales.RunnerResults(r.completed, r.failures)).FontFeatures("tnum")
+						if tip := runnerFailureBreakdown(r.rows); tip != "" {
+							uikit.Tip(c, label, tip)
+						}
 					})
 					if r.running {
 						// A run cannot be switched while it runs, so its name is
@@ -621,6 +682,9 @@ func (a *app) runnerModal(c *ui.Context, t *ui.Theme) {
 							uikit.Body(c, locales.IterationName(row.iteration, row.name)).FontFeatures("tnum").Grow(1).MinWidth(0).SingleLine()
 							summary := uikit.Caption(c, row.summary).FontFeatures("tnum").SingleLine().MaxWidth(uikit.WidthWide)
 							summary.TextColor(color)
+							if row.failed && row.failure.label() != "" {
+								uikit.Caption(c, row.failure.label()).TextColor(t.Danger).SingleLine().Shrink(0)
+							}
 						})
 					}).Grow(1).Children(func() {
 						if len(r.rows) == 0 {
@@ -646,7 +710,11 @@ func (a *app) runnerModal(c *ui.Context, t *ui.Theme) {
 								a.experiments.open, r.open = true, false
 							}
 						})
-						uikit.Meta(c, row.summary).TextColor(color).Padding(0, t.Space(uikit.SpaceM)).SingleLine()
+						detail := row.summary
+						if row.failed && row.failure.label() != "" {
+							detail += " · " + row.failure.label()
+						}
+						uikit.Meta(c, detail).TextColor(color).Padding(0, t.Space(uikit.SpaceM)).SingleLine()
 						ui.Scroll(c).MaxHeight(150).Padding(0, t.Space(uikit.SpaceM)).Gap(t.Space(uikit.SpaceXS)).Children(func() {
 							for _, test := range row.tests {
 								testResultRow(c, test, a.openTestDiff)

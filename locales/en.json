@@ -4182,6 +4182,16 @@
       }
     }
   },
+  "@runnerFailureBreakdown": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "@runnerResults": {
     "placeholders": {
       "completed": {
@@ -7238,6 +7248,10 @@
   "exportRunJSON": "Export JSON…",
   "exportRunJUnit": "Export JUnit…",
   "runnerDataFile": "Runner data file",
+  "runnerFailureBreakdown": "{reason}: {count}",
+  "runnerFailureChecks": "Checks failed",
+  "runnerFailureError": "Error",
+  "runnerFailureHTTP": "HTTP error",
   "runnerResults": "Results · {completed} completed · {failed} failed",
   "runningCollection": "Running collection",
   "runs": "runs",

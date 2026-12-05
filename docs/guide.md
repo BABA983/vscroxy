@@ -3836,7 +3836,9 @@ JSON type only, which catches a number turning into a string without failing on
 a new timestamp or ID. A non-JSON body is compared as exact text.
 
 **Send** and **Runner…** execute these same checks and show pass/fail results.
-An explicitly expected 4xx/5xx is not a Runner failure. Requests with Checks stop
+An explicitly expected 4xx/5xx is not a Runner failure. Stop on failure is off by
+default, and each failed row names its reason: Error, Checks failed, or HTTP
+error. Requests with Checks stop
 at redirects to assert the original response; ordinary requests follow them
 unless their Settings turn that off. Missing required variables stop the case
 before sending. Rerunning is not a dry run: POST/PUT/DELETE and other requests
