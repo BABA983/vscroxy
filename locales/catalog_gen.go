@@ -35124,6 +35124,106 @@ func (msgs Messages) ThisMac() string {
 	return Catalog.Format(msgs.locale, "thisMac", nil)
 }
 
+// Curl says "cURL"
+// in the language the app shows.
+func Curl() string { return In(i18n.Locale()).Curl() }
+
+// Curl says "cURL"
+// in the language of msgs.
+func (msgs Messages) Curl() string {
+	return Catalog.Format(msgs.locale, "curl", nil)
+}
+
+// DeveloperTools says "Developer tools"
+// in the language the app shows.
+func DeveloperTools() string { return In(i18n.Locale()).DeveloperTools() }
+
+// DeveloperTools says "Developer tools"
+// in the language of msgs.
+func (msgs Messages) DeveloperTools() string {
+	return Catalog.Format(msgs.locale, "developerTools", nil)
+}
+
+// DeviceEllipsis says "Device…"
+// in the language the app shows.
+func DeviceEllipsis() string { return In(i18n.Locale()).DeviceEllipsis() }
+
+// DeviceEllipsis says "Device…"
+// in the language of msgs.
+func (msgs Messages) DeviceEllipsis() string {
+	return Catalog.Format(msgs.locale, "deviceEllipsis", nil)
+}
+
+// DeviceOrEmulatorEllipsis says "Device / emulator…"
+// in the language the app shows.
+func DeviceOrEmulatorEllipsis() string { return In(i18n.Locale()).DeviceOrEmulatorEllipsis() }
+
+// DeviceOrEmulatorEllipsis says "Device / emulator…"
+// in the language of msgs.
+func (msgs Messages) DeviceOrEmulatorEllipsis() string {
+	return Catalog.Format(msgs.locale, "deviceOrEmulatorEllipsis", nil)
+}
+
+// Firefox says "Firefox"
+// in the language the app shows.
+func Firefox() string { return In(i18n.Locale()).Firefox() }
+
+// Firefox says "Firefox"
+// in the language of msgs.
+func (msgs Messages) Firefox() string {
+	return Catalog.Format(msgs.locale, "firefox", nil)
+}
+
+// Java says "Java"
+// in the language the app shows.
+func Java() string { return In(i18n.Locale()).Java() }
+
+// Java says "Java"
+// in the language of msgs.
+func (msgs Messages) Java() string {
+	return Catalog.Format(msgs.locale, "java", nil)
+}
+
+// NodeJs says "Node.js"
+// in the language the app shows.
+func NodeJs() string { return In(i18n.Locale()).NodeJs() }
+
+// NodeJs says "Node.js"
+// in the language of msgs.
+func (msgs Messages) NodeJs() string {
+	return Catalog.Format(msgs.locale, "nodeJs", nil)
+}
+
+// Python says "Python"
+// in the language the app shows.
+func Python() string { return In(i18n.Locale()).Python() }
+
+// Python says "Python"
+// in the language of msgs.
+func (msgs Messages) Python() string {
+	return Catalog.Format(msgs.locale, "python", nil)
+}
+
+// SetUpEllipsis says "Set up…"
+// in the language the app shows.
+func SetUpEllipsis() string { return In(i18n.Locale()).SetUpEllipsis() }
+
+// SetUpEllipsis says "Set up…"
+// in the language of msgs.
+func (msgs Messages) SetUpEllipsis() string {
+	return Catalog.Format(msgs.locale, "setUpEllipsis", nil)
+}
+
+// Simulator says "Simulator"
+// in the language the app shows.
+func Simulator() string { return In(i18n.Locale()).Simulator() }
+
+// Simulator says "Simulator"
+// in the language of msgs.
+func (msgs Messages) Simulator() string {
+	return Catalog.Format(msgs.locale, "simulator", nil)
+}
+
 // ThisRemovesTheRetainedRuns says "This removes the retained runs and baseline, not open drafts, captured traffic or saved requests."
 // in the language the app shows.
 func ThisRemovesTheRetainedRuns() string { return In(i18n.Locale()).ThisRemovesTheRetainedRuns() }

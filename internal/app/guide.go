@@ -10,6 +10,7 @@ package app
 
 import (
 	"fmt"
+	"runtime"
 	"slices"
 	"time"
 
@@ -311,18 +312,72 @@ func (a *app) guideCapture(c *ui.Context, t *ui.Theme) {
 func (a *app) guideCertificate(c *ui.Context, t *ui.Theme) {
 	s := &a.certificate
 	status, color := a.certificateStatus(t)
-	ui.Row(c).Gap(t.Space(uikit.SpaceM)).Wrap().AlignItems(ui.Center).Children(func() {
-		a.guidePrimary(c, 1)
-		// Until the check verifies trust, the Diagnostics page shows why and
-		// offers the same install fix.
-		if s.checked && (s.cert == nil || s.err != nil) {
-			if uikit.SecondaryButton(c, locales.Diagnose()).Clicked() {
-				a.openDiagnostics(nil, diagnoseMac)
+	ui.Column(c).FillWidth().Gap(t.Space(uikit.SpaceXS)).Children(func() {
+		ui.Row(c).FillWidth().Gap(t.Space(uikit.SpaceM)).AlignItems(ui.Center).Children(func() {
+			uikit.BodyStrong(c, locales.ThisComputer()).Grow(1)
+			a.guidePrimary(c, 1)
+			// Until the check verifies trust, the Diagnostics page shows why
+			// and offers the same install fix.
+			if s.checked && (s.cert == nil || s.err != nil) {
+				if uikit.SecondaryButton(c, locales.Diagnose()).Clicked() {
+					a.openDiagnostics(nil, diagnoseMac)
+				}
 			}
-		}
+		})
+		uikit.Caption(c, status).TextColor(color)
+		a.guideCertificateRow(c, t, locales.Ios(), func() {
+			simulator := uikit.LinkButton(c, locales.Simulator())
+			if runtime.GOOS != "darwin" {
+				simulator.Disabled(true)
+				uikit.Tip(c, simulator, locales.IosSimulatorsOnlyOnMacOS())
+			} else if simulator.Clicked() {
+				a.openClientSetupTarget(clientTargetIOS)
+			}
+			if uikit.LinkButton(c, locales.DeviceEllipsis()).Clicked() {
+				a.deviceUI.platform = 0
+				a.openDevices()
+			}
+		})
+		a.guideCertificateRow(c, t, locales.Android(), func() {
+			// The Android target lists every adb device, including the emulator,
+			// so one action covers both.
+			if uikit.LinkButton(c, locales.DeviceOrEmulatorEllipsis()).Clicked() {
+				a.openClientSetupTarget(clientTargetAndroid)
+			}
+		})
+		a.guideCertificateRow(c, t, locales.Firefox(), func() {
+			if uikit.LinkButton(c, locales.SetUpEllipsis()).Clicked() {
+				a.openClientSetupTarget(clientTargetFirefox)
+			}
+		})
+		ui.Row(c).FillWidth().Gap(t.Space(uikit.SpaceM)).AlignItems(ui.Center).Wrap().Children(func() {
+			uikit.Meta(c, locales.DeveloperTools())
+			for _, tool := range []struct{ label, runtime string }{
+				{locales.NodeJs(), "Node.js"},
+				{locales.Python(), "Python"},
+				{locales.Curl(), "cURL"},
+				{locales.Java(), "Java"},
+			} {
+				if uikit.LinkButton(c, tool.label).Clicked() {
+					if tool.runtime == clientTargetJava {
+						a.openClientSetupTarget(clientTargetJava)
+					} else {
+						a.openClientSetupExamples(tool.runtime)
+					}
+				}
+			}
+		})
 	})
-	uikit.Caption(c, status).TextColor(color)
 	uikit.Meta(c, locales.SomeAppsKeepTheirOwn())
+}
+
+// guideCertificateRow is one certificate target in step 2: its name and the
+// one or two ways the existing setup flows install or trust the CA.
+func (a *app) guideCertificateRow(c *ui.Context, t *ui.Theme, name string, actions func()) {
+	ui.Row(c).FillWidth().MinHeight(uikit.HeightRow).Gap(t.Space(uikit.SpaceM)).AlignItems(ui.Center).Children(func() {
+		uikit.Body(c, name).Grow(1)
+		actions()
+	})
 }
 
 // guideDecrypt lists the apps and domains seen so far, each a check box
