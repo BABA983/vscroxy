@@ -212,7 +212,7 @@ func (a *app) syncVariableCompletion(in ui.Element, key string, value *string, h
 	caretRune, _ := in.TextSelection()
 	caret := runeToByte(*value, caretRune)
 	kind := completeVariable
-	start, prefix, ok := openVariableToken(*value, caret)
+	start, _, ok := openVariableToken(*value, caret)
 	if !ok {
 		if caret == 0 && strings.HasPrefix(*value, "{{") && a.varsComplete.field == key && a.varsComplete.open {
 			// A measurement pass can report the start of the text before the
@@ -225,6 +225,7 @@ func (a *app) syncVariableCompletion(in ui.Element, key string, value *string, h
 			return
 		}
 		kind = header.kind
+		var prefix string
 		start, prefix, ok = openHeaderToken(*value, caret)
 		if !ok || len(headerSuggestions(header, prefix)) == 0 {
 			a.closeCompletion(key)

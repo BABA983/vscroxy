@@ -136,17 +136,6 @@ func (a *app) captureMetaUndo() undoState {
 	}}
 }
 
-func (a *app) snapshotCaptureUndo() undoState {
-	chosen := make([]int, 0, a.chosen.Len())
-	for id := range a.chosen.All() {
-		chosen = append(chosen, id)
-	}
-	return undoState{capture: &captureUndoState{
-		flows: slices.Clone(a.flows), pickedID: a.pickedID,
-		chosen: chosen, detailFor: a.detailFor,
-	}}
-}
-
 func (a *app) snapshotDraftsUndo() undoState {
 	return undoState{drafts: &draftUndoState{
 		documents: slices.Clone(a.documents), active: a.requestDocument,

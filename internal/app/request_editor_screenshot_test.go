@@ -13,13 +13,13 @@ import (
 	"github.com/egoist/mygo/ui"
 )
 
-// TestBatchFScreenshots captures batch F's request editor surfaces in both
-// themes. Set VSCROXY_BATCH_F_SCREENSHOTS to an output directory. The Params
+// TestRequestEditorScreenshots captures the request editor surfaces in both
+// themes. Set VSCROXY_REQUEST_EDITOR_SCREENSHOTS to an output directory. The Params
 // table itself has its own opt-in test, params_table_screenshot_test.go.
-func TestBatchFScreenshots(t *testing.T) {
-	dir := os.Getenv("VSCROXY_BATCH_F_SCREENSHOTS")
+func TestRequestEditorScreenshots(t *testing.T) {
+	dir := os.Getenv("VSCROXY_REQUEST_EDITOR_SCREENSHOTS")
 	if dir == "" {
-		t.Skip("set VSCROXY_BATCH_F_SCREENSHOTS to an output directory")
+		t.Skip("set VSCROXY_REQUEST_EDITOR_SCREENSHOTS to an output directory")
 	}
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		t.Fatal(err)

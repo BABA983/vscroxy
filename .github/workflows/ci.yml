@@ -39,6 +39,11 @@ jobs:
       - run: go build ./...
       - run: go vet ./...
       - run: go tool mygo vet .
+      # Bugs (SA) and dead code (U1000). Deprecations (SA1019) stay off: the
+      # MCP SDK's logging and roots and legacy encrypted PEM keys are still
+      # used on purpose.
+      - name: Staticcheck
+        run: go run honnef.co/go/tools/cmd/staticcheck@v0.8.2 -checks 'SA*,-SA1019,U1000' ./...
       - name: Check the message catalogs
         run: go tool mygo i18n check .
       - name: Check formatting

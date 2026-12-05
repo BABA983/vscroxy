@@ -386,7 +386,7 @@ func TimingWaterfall(c *ui.Context, timing Timing, labelWidth, valueWidth float3
 					}
 				})
 				if detail := phaseTip(phase); detail != "" {
-					track = Tip(c, track, detail)
+					Tip(c, track, detail)
 				}
 				Small(c, FormatTiming(phase.Duration, phase.Precise)).TextColor(t.Text).FontFeatures("tnum").
 					Width(valueWidth).TextAlign(ui.End).Shrink(0).SingleLine()

@@ -76,26 +76,6 @@ type activityCache struct {
 	total, selected int
 }
 
-// activityStrip draws the timeline when it has something to read: traffic in
-// its window, or a chosen range to show. A row that holds only a timestamp is
-// noise above the table, so it takes no room then.
-func (a *app) activityStrip(c *ui.Context) bool {
-	end := a.activityEnd(time.Now())
-	start, used := a.activityAxis(end)
-	band := a.activity.band(start)
-	cache := &a.activityCounts
-	if !cache.valid || !cache.end.Equal(end) || cache.selection != band {
-		*cache = activityCache{valid: true, end: end, start: start, used: used, selection: band}
-		cache.buckets, cache.total, cache.selected = a.countActivity(start, end, band)
-	}
-	buckets, total, selected := cache.buckets, cache.total, cache.selected
-	if total == 0 && !a.activity.active() {
-		return false
-	}
-	a.drawActivity(c, end, start, used, band, buckets, total, selected)
-	return true
-}
-
 func (a *app) countActivity(start, end time.Time, band uikit.ActivityRange) (buckets [activityBuckets]uikit.ActivityBucket, total, selected int) {
 	for _, at := range a.activityRows {
 		f := a.flows[at]
@@ -161,29 +141,4 @@ func (a *app) activityInline(c *ui.Context, compact bool) bool {
 		a.applyFilter()
 	}).Disabled(total == 0 && !a.activity.active())
 	return true
-}
-
-func (a *app) drawActivity(c *ui.Context, end, start time.Time, used int, band uikit.ActivityRange, buckets [activityBuckets]uikit.ActivityBucket, total, selected int) {
-	key := 0
-	if view := a.views.activeView(); view != nil {
-		key = view.id
-	}
-	// The strip is the plot and the time it ends at: the count is the
-	// sidebar's, and a chosen range is a chip in the search field. The gesture
-	// works on this axis' buckets; the window it leaves is absolute time.
-	selection := band
-	uikit.ActivityStrip(c.Key(key), buckets[:used], &selection, end.Local().Format("15:04:05"), func() {
-		if selection.To > selection.From {
-			a.activity = activityRange{
-				end:    end,
-				from:   start.Add(time.Duration(selection.From) * activityStep),
-				to:     start.Add(time.Duration(selection.To) * activityStep),
-				frozen: true,
-			}
-		} else {
-			a.activity = activityRange{}
-		}
-		a.views.capture(a)
-		a.applyFilter()
-	}).Disabled(total == 0 && !a.activity.active())
 }
