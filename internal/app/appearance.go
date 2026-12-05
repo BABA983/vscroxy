@@ -159,6 +159,7 @@ func (a *app) showSettings() {
 		// Settings is the same window material as the main window: the view
 		// draws the title bar under the controls, instead of the system's.
 		TitleBarStyle:        mygo.TitleBarHidden,
+		TitleBarHeight:       uikit.HeightBar,
 		TrafficLightPosition: &mygo.Point{X: 16, Y: 13},
 		Content:              ui.View(a.settingsView),
 	})

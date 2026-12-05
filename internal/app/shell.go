@@ -31,7 +31,11 @@ func (a *app) shell(c *ui.Context, t *ui.Theme) {
 		// search sits on the window's center line, not between the groups.
 		a.barLeading(c, t)
 		a.commandButton(c, t)
-		ui.Row(c).Grow(1).Basis(0).Justify(ui.End).Gap(t.Space(uikit.SpaceHair)).AlignItems(ui.Center).PaddingEnd(max(bar.Right, t.Space(uikit.SpaceL))).Children(func() {
+		end := t.Space(uikit.SpaceL)
+		if bar.Right > 0 {
+			end = bar.Right + t.Space(uikit.SpaceM)
+		}
+		ui.Row(c).Grow(1).Basis(0).Justify(ui.End).Gap(t.Space(uikit.SpaceHair)).AlignItems(ui.Center).PaddingEnd(end).Children(func() {
 			// The layout switches pair across the bar: the sidebar's at the
 			// start, the request workspace's third column and the screen's
 			// split here, as VS Code keeps them.
@@ -51,9 +55,9 @@ func (a *app) shell(c *ui.Context, t *ui.Theme) {
 // keep it, rather than at the far end of the bar with the tools.
 func (a *app) barLeading(c *ui.Context, t *ui.Theme) {
 	bar := c.TitleBar()
-	start := t.Space(uikit.SpaceM)
+	start := t.Space(uikit.SpaceL)
 	if bar.Left > 0 {
-		start += bar.Left
+		start = bar.Left + t.Space(uikit.SpaceM)
 	}
 	ui.Row(c).Grow(1).Basis(0).Height(max(bar.Height, uikit.HeightBar)).PaddingStart(start).Gap(t.Space(uikit.SpaceXS)).AlignItems(ui.Center).
 		DragWindow().Children(func() {
@@ -211,7 +215,7 @@ func (a *app) proxyIndicator(c *ui.Context, t *ui.Theme) {
 		}
 	}
 	b := uikit.ToolbarButton(c, locales.ProxyStatus(), "", false).
-		Height(uikit.HeightControlSmall).Padding(0, uikit.Scaled(uikit.ControlPaddingXSmall)).
+		Height(uikit.HeightControlSmall).Padding(0, t.Space(uikit.SpaceCompact)).
 		Gap(t.Space(uikit.SpaceS)).Radius(uikit.RadiusInner).FontSize(uikit.Scaled(uikit.TextSmall)).
 		TextColor(t.TextMuted)
 	card := uikit.HoverCard{Title: state, Meta: locales.ProxyTipOff()}
@@ -343,6 +347,9 @@ func (a *app) networkTools() []action {
 // toolbar, not here.
 func (a *app) footer(c *ui.Context, t *ui.Theme) {
 	p := uikit.Colors(t)
+	// The footer has no window controls, so both ends keep SpaceL whatever
+	// the title bar reports: its first item shares the sidebar's column and
+	// its last stays clear of the window edge.
 	ui.Row(c).Height(uikit.HeightFooter).Padding(0, t.Space(uikit.SpaceL)).Gap(t.Space(uikit.SpaceM)).AlignItems(ui.Center).
 		Background(p.Window).Children(func() {
 		ui.Row(c).Shrink(0).Gap(t.Space(uikit.SpaceXS)).AlignItems(ui.Center).Children(func() {

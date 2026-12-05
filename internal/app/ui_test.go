@@ -424,6 +424,112 @@ func TestTitleBarKeepsGlobalControlsBehindOneGear(t *testing.T) {
 	}
 }
 
+// The window controls and the shell share one grid, whatever the desktop puts
+// where: the title bar is HeightBar tall, every control on its centre line,
+// the sidebar switch over the sidebar's first activity icon, the gear clear of
+// the window controls, and the footer on the same two columns. The footer has
+// no window controls, so its ends never move for them.
+func TestTitleBarAndFooterShareOneGrid(t *testing.T) {
+	const width, height = 1400, 860
+	cases := []struct {
+		name string
+		bar  ui.TitleBar
+	}{
+		{"windows", ui.TitleBar{Height: 40, Right: 138, Bottom: 40}},
+		{"linux right", ui.TitleBar{Height: 40, Right: 120, Bottom: 40}},
+		{"linux left", ui.TitleBar{Height: 40, Left: 100, Bottom: 40}},
+		{"macos", ui.TitleBar{Height: 40, Left: 78, Bottom: 27}},
+		{"full screen", ui.TitleBar{}},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			a := workspaceApp()
+			tt := ui.NewTester(a.view, width, height)
+			tt.SetTitleBar(tc.bar)
+			tt.Frame()
+
+			toggle, ok := tt.Find(locales.HideSidebar())
+			if !ok {
+				t.Fatal("the title bar has no sidebar switch")
+			}
+			activity, ok := tt.Find(locales.Traffic())
+			if !ok {
+				t.Fatal("the sidebar has no Traffic activity icon")
+			}
+			search, ok := tt.Find("Commands")
+			if !ok {
+				t.Fatal("the title bar has no command button")
+			}
+			right, ok := tt.Find(locales.ShowRightSidebar())
+			if !ok {
+				t.Fatal("the title bar has no right sidebar switch")
+			}
+			layout, ok := tt.Find(locales.StackedLayout())
+			if !ok {
+				t.Fatal("the title bar has no layout switch")
+			}
+			gear, ok := tt.Find(locales.Manage())
+			if !ok {
+				t.Fatal("the title bar has no gear")
+			}
+			proxy, ok := tt.Find(locales.ProxyStatus())
+			if !ok {
+				t.Fatal("the footer has no proxy status")
+			}
+			bell, ok := tt.Find(locales.Notifications())
+			if !ok {
+				t.Fatal("the footer has no notifications")
+			}
+
+			// HeightBar's centre line: the window controls fill this bar on
+			// Windows and centre in it on Linux and macOS.
+			for name, r := range map[string]ui.Rect{
+				"sidebar switch": toggle, "command button": search,
+				"right sidebar switch": right, "layout switch": layout, "gear": gear,
+			} {
+				if got := r.Y + r.H/2; got != uikit.HeightBar/2 {
+					t.Errorf("%s's centre y = %g, want %g on the %d-high bar", name, got, float32(uikit.HeightBar/2), uikit.HeightBar)
+				}
+			}
+
+			// One left column: the sidebar's activity icon is the reference.
+			if tc.bar.Left == 0 {
+				if got := toggle.X + toggle.W/2; got != activity.X+activity.W/2 {
+					t.Errorf("sidebar switch centre x = %g, want the activity icon's %g", got, activity.X+activity.W/2)
+				}
+			} else if want := tc.bar.Left + 8; toggle.X != want {
+				t.Errorf("sidebar switch starts at x = %g, want %g after the %g window controls", toggle.X, want, tc.bar.Left)
+			}
+
+			// The right end clears the window controls by SpaceM, and keeps
+			// SpaceL from the window edge when there are none.
+			wantGearRight := float32(width) - 12
+			if tc.bar.Right > 0 {
+				wantGearRight = float32(width) - tc.bar.Right - 8
+			}
+			if got := gear.X + gear.W; got != wantGearRight {
+				t.Errorf("gear's right edge = %g, want %g", got, wantGearRight)
+			}
+			// The gaps among the right-hand icons stay equal.
+			if gap := layout.X - (right.X + right.W); gap != 2 {
+				t.Errorf("gap before the layout switch = %g, want 2", gap)
+			}
+			if gap := gear.X - (layout.X + layout.W); gap != 2 {
+				t.Errorf("gap before the gear = %g, want 2", gap)
+			}
+
+			// The footer has no window controls: its ends stay on the same
+			// columns as the sidebar's icons and the window edge.
+			if proxy.X != activity.X {
+				t.Errorf("footer's first item starts at x = %g, want the activity icon's %g", proxy.X, activity.X)
+			}
+			if got := bell.X + bell.W; got != float32(width)-12 {
+				t.Errorf("footer's last item ends at x = %g, want %d", got, width-12)
+			}
+		})
+	}
+}
+
 // The gear's Tools… item opens the tool pages again, on the last page used,
 // and falls back to Rules when no tool has been opened.
 func TestGearToolsOpensTheLastToolPage(t *testing.T) {
