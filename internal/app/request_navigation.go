@@ -404,7 +404,13 @@ func (a *app) collectionTree(c *ui.Context) {
 			// The sidebar has one choice: a request only while it is shown.
 			chosen := a.page == pageRequest && a.requestChoice == r.key()
 			edited := slices.ContainsFunc(a.documents, func(d *requestDocument) bool { return d.savedKey == r.key() && d.dirty() })
-			item := tree.Item(nil)
+			// Search filters request rows as before; it never opens their
+			// example groups.
+			var examplesOpen *bool
+			if len(r.Examples) > 0 {
+				examplesOpen = a.exampleShown(r.key())
+			}
+			item := tree.Item(examplesOpen)
 			treeRowShortcuts(item.Row, func() {
 				a.openSaved(r.key())
 				a.startRequestRename(a.requestDocument)
@@ -421,7 +427,11 @@ func (a *app) collectionTree(c *ui.Context) {
 					a.treeFocus = ""
 				}
 			}
-			base := treeRow(c, item, depth).Label(r.Name).Selected(chosen).
+			label := r.Name
+			if len(r.Examples) > 0 {
+				label += " · " + locales.ExamplesCountLabel(len(r.Examples))
+			}
+			base := treeRow(c, item, depth).Label(label).Selected(chosen).
 				Drag(requestDrag)
 			if base.Dragging() {
 				base.Opacity(0.5)
@@ -464,9 +474,13 @@ func (a *app) collectionTree(c *ui.Context) {
 				uikit.Selected(c, row, !a.windowBehind)
 			}
 			row.Children(func() {
-				// The arrow's slot, empty: a request's method and name start
-				// where a folder's name does, at every depth.
-				ui.Box(c).Size(uikit.IconLarge, uikit.IconLarge).Shrink(0)
+				// The arrow's slot is empty for a leaf, so a request's method
+				// and name start where a folder's name does, at every depth.
+				if examplesOpen != nil {
+					branchArrow(c, examplesOpen)
+				} else {
+					ui.Box(c).Size(uikit.IconLarge, uikit.IconLarge).Shrink(0)
+				}
 				ui.Row(c).Grow(1).FillHeight().Gap(c.Theme().Space(uikit.SpaceM)).AlignItems(ui.Center).Label(method + "  " + r.Name).Children(func() {
 					// The tag is smaller than the name, so the two share a
 					// baseline rather than a box centre: the name decides
@@ -475,6 +489,9 @@ func (a *app) collectionTree(c *ui.Context) {
 						methodCell(c, method, a.treeMethodSlot())
 						fuzzyListBody(c, r.Name, requestMatch).SingleLine().Grow(1)
 					})
+					if len(r.Examples) > 0 {
+						uikit.Meta(c, strconv.Itoa(len(r.Examples))).FontFeatures("tnum").Shrink(0)
+					}
 					if edited {
 						unsavedDot(c)
 					}
@@ -494,6 +511,9 @@ func (a *app) collectionTree(c *ui.Context) {
 					}
 				})
 			})
+			if examplesOpen != nil {
+				item.Group(func() { a.treeExamples(c, tree, r, depth+1) })
+			}
 		}
 	}
 	tree.Root.Gap(0).Children(func() {
@@ -512,6 +532,24 @@ func (a *app) collectionTree(c *ui.Context) {
 			})
 		}
 	})
+}
+
+// treeExamples lists one saved request's examples under its expanded row.
+// Choosing one opens the request on that example, exactly as the sidebar's
+// Examples panel does.
+func (a *app) treeExamples(c *ui.Context, tree ui.TreeParts, r savedRequest, depth int) {
+	t := c.Theme()
+	for i, e := range r.Examples {
+		c.Key("example:" + r.key() + ":" + e.ID)
+		row := treeRow(c, tree.Item(nil), depth).Label(locales.OpenExampleNamed(e.Name))
+		row.Children(func() {
+			uikit.DataMeta(c, strconv.Itoa(e.Status)).TextColor(uikit.StatusColor(e.Status, t)).Width(28)
+			uikit.Body(c, e.Name).SingleLine().Grow(1).MinWidth(0)
+		})
+		if row.Clicked() {
+			a.openSavedExample(r, i)
+		}
+	}
 }
 
 // unsavedGroup keys the Unsaved group's open state among the collections'.

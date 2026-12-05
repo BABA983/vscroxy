@@ -11,6 +11,7 @@ import (
 	"github.com/baba983/vscroxy/internal/capture"
 	"github.com/baba983/vscroxy/internal/mockserver"
 	"github.com/baba983/vscroxy/internal/request"
+	"github.com/baba983/vscroxy/locales"
 	"github.com/egoist/mygo/ui"
 )
 
@@ -222,6 +223,78 @@ func TestExampleStatusNewAndDuplicateByHand(t *testing.T) {
 	}
 	if d.exampleEditor == nil || d.exampleEditor.Label != "Example 201 Created 2" {
 		t.Fatal("the editor does not show the duplicate")
+	}
+}
+
+// A saved request with examples gets a bare count and an expandable branch in
+// the collection tree. The arrow does not open the request, Right/Left follow
+// the tree's folder behaviour, Enter opens the focused example, and search
+// does not open example groups by itself.
+func TestCollectionTreeExpandsExamples(t *testing.T) {
+	a := workspaceApp()
+	a.requests[0].Examples = []request.Example{
+		{ID: "e1", Name: "201 Created", Status: 201, Body: "created"},
+		{ID: "e2", Name: "404 Not Found", Status: 404, Body: "missing"},
+	}
+	tt := ui.NewTester(a.view, 1200, 800)
+	tt.SetLocale("en-US")
+	tt.Frame()
+	showCollections(t, tt)
+	if _, ok := tt.Find("2"); !ok {
+		t.Fatalf("the example count is missing: %v", tt.Texts())
+	}
+	for _, text := range tt.Texts() {
+		if text == locales.ExamplesCount(2) {
+			t.Fatalf("the example count used the non-plural label: %q", text)
+		}
+	}
+	label := "List projects · " + locales.ExamplesCountLabel(2)
+	row, ok := tt.AccessByRole(ui.RoleTreeItem, label)
+	if !ok {
+		t.Fatalf("the request row does not describe its examples as %q", label)
+	}
+	before, beforePage := a.requestDocument, a.page
+	tt.ClickAt(row.Bounds.X+34, row.Bounds.Y+row.Bounds.H/2)
+	tt.Frame()
+	if !tt.HasText(locales.OpenExampleNamed("201 Created")) {
+		t.Fatalf("the arrow did not expand the examples: %v", tt.Texts())
+	}
+	if a.requestChoice != "" || a.requestDocument != before || a.page != beforePage {
+		t.Fatalf("the arrow opened request %q (document changed %v, page %d)", a.requestChoice, a.requestDocument != before, a.page)
+	}
+
+	// The arrow click also focused the request tree item. Collapse and expand
+	// with the tree's own keys, then move to the first example and open it.
+	tt.Key(0, ui.KeyLeft)
+	tt.Frame()
+	if tt.HasText(locales.OpenExampleNamed("201 Created")) {
+		t.Fatal("Left did not collapse the examples")
+	}
+	tt.Key(0, ui.KeyRight)
+	tt.Frame()
+	if !tt.HasText(locales.OpenExampleNamed("201 Created")) {
+		t.Fatal("Right did not expand the examples")
+	}
+	tt.Key(0, ui.KeyDown)
+	tt.Key(0, ui.KeyEnter)
+	tt.Frame()
+	d := a.requestDocument
+	if d == nil || d.composeTab != composeTabExamples || d.example != 0 {
+		t.Fatalf("Enter opened %+v, want the first example", d)
+	}
+
+	// Search keeps filtering requests but does not open an example group by
+	// itself. Return to the request row, collapse, then search.
+	tt.Key(0, ui.KeyLeft)
+	tt.Key(0, ui.KeyLeft)
+	tt.Frame()
+	a.requestQuery = "List"
+	tt.Frame()
+	if !tt.HasText("List projects") {
+		t.Fatalf("search lost the matching request: %v", tt.Texts())
+	}
+	if tt.HasText(locales.OpenExampleNamed("201 Created")) {
+		t.Fatal("search opened the examples group")
 	}
 }
 

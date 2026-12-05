@@ -18008,6 +18008,16 @@ func (msgs Messages) ExamplesCount(count int) string {
 	return Catalog.Format(msgs.locale, "examplesCount", map[string]any{"count": count})
 }
 
+// ExamplesCountLabel says "{count, plural, one {# example} other {# examples}}"
+// in the language the app shows.
+func ExamplesCountLabel(count int) string { return In(i18n.Locale()).ExamplesCountLabel(count) }
+
+// ExamplesCountLabel says "{count, plural, one {# example} other {# examples}}"
+// in the language of msgs.
+func (msgs Messages) ExamplesCountLabel(count int) string {
+	return Catalog.Format(msgs.locale, "examplesCountLabel", map[string]any{"count": count})
+}
+
 // ExamplesFor says "Examples for {name}"
 // in the language the app shows.
 func ExamplesFor(name string) string { return In(i18n.Locale()).ExamplesFor(name) }
