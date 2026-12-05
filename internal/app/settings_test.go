@@ -523,6 +523,63 @@ func TestAppearanceSegmentChangesTheApp(t *testing.T) {
 	}
 }
 
+// The project folder applies when its field loses focus, without a Save
+// button. An invalid folder is reported through the same notice as before and
+// the applied folder stays as it was.
+func TestProjectFolderAppliesOnBlurAndKeepsTheOldValueOnError(t *testing.T) {
+	home := t.TempDir()
+	useTempHome(t, home)
+	a := libraryApp(t)
+	a.settingsPath = filepath.Join(home, ".vscroxy", "settings.json")
+	a.settingsOpen, a.settingsTab, a.settingsChoice = true, 0, "0"
+	project := t.TempDir()
+	tt := ui.NewTester(a.settingsView, 760, 1200)
+	tt.SetLocale("en-US")
+	tt.Frame()
+
+	focus := func() {
+		t.Helper()
+		field, ok := tt.AccessByRole(ui.RoleTextField, locales.ProjectFolder())
+		if !ok {
+			t.Fatalf("no project folder field: %v", tt.Texts())
+		}
+		tt.ClickAt(field.Bounds.X+field.Bounds.W/2, field.Bounds.Y+field.Bounds.H/2)
+	}
+	focus()
+	tt.Key(ui.Cmd, ui.KeyA)
+	tt.Type(project)
+	tt.SetFocused(false)
+	tt.Frame()
+	if a.projectDir != project {
+		t.Fatalf("the folder did not apply on blur: %q, want %q", a.projectDir, project)
+	}
+
+	tt.SetFocused(true)
+	tt.Frame()
+	focus()
+	tt.Key(ui.Cmd, ui.KeyA)
+	tt.Type(filepath.Join(project, "missing"))
+	tt.SetFocused(false)
+	tt.Frame()
+	if a.projectDir != project {
+		t.Fatalf("an invalid folder changed the project: %q, want %q", a.projectDir, project)
+	}
+	if !strings.Contains(a.message, "is not a folder") {
+		t.Fatalf("the invalid folder was not reported: %q", a.message)
+	}
+
+	// Enter applies too, so the field fully replaces Save.
+	second := t.TempDir()
+	focus()
+	tt.Key(ui.Cmd, ui.KeyA)
+	tt.Type(second)
+	tt.Key(0, ui.KeyEnter)
+	tt.Frame()
+	if a.projectDir != second {
+		t.Fatalf("Enter did not apply the folder: %q, want %q", a.projectDir, second)
+	}
+}
+
 func TestCertificateClientRowsFoldAndExpand(t *testing.T) {
 	a := workspaceApp()
 	a.certificates.Clients = []certs.Client{{
