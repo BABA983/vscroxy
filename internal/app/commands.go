@@ -309,7 +309,8 @@ func registerGlobalCommands() *commandRegistry {
 		when(func(x *commandContext) bool { return x.copyJSONPath != nil }, locales.JsonBreadcrumbNoPath())
 	r.add("workbench.trust.manage", locales.ManageWorkspaceTrust(), func(x *commandContext) { x.a.openWorkspaceTrust() }).
 		in("workbench")
-	r.add("cookies.manage", locales.ManageCookies(), func(x *commandContext) { x.a.openCookies() }).in("stores")
+	r.add("cookies.manage", locales.ManageCookies(), func(x *commandContext) { x.a.openCookies() }).
+		keys(ui.Cmd|ui.Shift|ui.Alt, ui.KeyC).in("stores")
 	r.add("notifications.show", locales.ShowNotifications(), func(x *commandContext) { x.a.openNotifications() })
 	r.add("notifications.clear", locales.ClearNotifications(), func(x *commandContext) { x.a.clearNotifications() })
 	r.add("history.clear-input", locales.ClearInputHistory(), func(x *commandContext) {
@@ -488,6 +489,25 @@ func registerGlobalCommands() *commandRegistry {
 	r.add("compare.clear-selection", locales.ClearCompareSelection(), func(x *commandContext) {
 		x.a.compare.selected = compareTarget{}
 	}).when(func(x *commandContext) bool { return x.a.compare.selected.valid() }, "")
+	// The Diff workspace's row menu and its Open in Diff button, from the
+	// palette. Open Diff always has the one tab to show, even when the pool
+	// is still empty.
+	r.add("diff.open", locales.OpenDiff(), func(x *commandContext) {
+		x.a.openDiffTabPool()
+	}).keys(ui.Cmd|ui.Shift, ui.KeyY)
+	r.add("compare.in-diff", locales.CompareInDiff(), func(x *commandContext) {
+		chosen := x.a.selectedFlows()
+		if len(chosen) == 2 {
+			x.a.openDiffTabPair(chosen[0], chosen[1])
+		}
+	}).when(func(x *commandContext) bool {
+		return x.capturing && x.a.chosen.Len() == 2 && len(x.a.selectedFlows()) == 2
+	}, locales.CompareNeedTwoRows())
+	r.add("diff.add-pool", locales.AddToDiffPool(), func(x *commandContext) {
+		x.a.analysis.addToPool(x.a.selectedFlows())
+	}).when(func(x *commandContext) bool {
+		return x.capturing && x.a.chosen.Len() > 0 && len(x.a.selectedFlows()) > 0
+	}, locales.SelectCapturedRequestsFirst())
 	// The palette's host decryption toggle reads the flow in focus; a row
 	// menu and the sidebar build the same action for their own host.
 	r.add("https.decrypt-host", "", func(x *commandContext) { x.a.toggleDecryptHost(x.f.host) }).
@@ -729,6 +749,26 @@ func registerGlobalCommands() *commandRegistry {
 	r.add("network.devices", locales.ConnectADevice(), func(x *commandContext) { x.a.openDevices() }).
 		when(func(x *commandContext) bool { return x.a.srv != nil }, locales.StartCaptureFirst())
 	r.add("tools.rules", locales.ManageDebuggingRules(), func(x *commandContext) { x.a.openRules() })
+	// The tools the release gate uses most, on keys the menu bar and the
+	// palette show. P, R, B and K are already Pin, Record, Break and Clear,
+	// and the text editor owns Shift+L, Shift+G and Shift+C (Select All
+	// Matches, Find Previous, copy as Markdown), so the tools keep their
+	// mnemonic letters with Alt. Shift+E, Shift+N and Shift+Y are free.
+	r.add("https.decryption", locales.HttpsDecryption(), func(x *commandContext) {
+		x.a.sslOpen = true
+	}).keys(ui.Cmd|ui.Shift, ui.KeyE).in("tools")
+	r.add("rules.map-local", locales.MapLocalRules(), func(x *commandContext) {
+		x.a.openRulesFiltered(ruleFilterMapLocal)
+	}).keys(ui.Cmd|ui.Shift|ui.Alt, ui.KeyL).in("tools")
+	r.add("rules.map-remote", locales.MapRemoteRules(), func(x *commandContext) {
+		x.a.openRulesFiltered(ruleFilterMapRemote)
+	}).keys(ui.Cmd|ui.Shift|ui.Alt, ui.KeyR).in("tools")
+	r.add("rules.breakpoints", locales.BreakpointRules(), func(x *commandContext) {
+		x.a.openRulesFiltered(ruleFilterBreakpoints)
+	}).keys(ui.Cmd|ui.Shift|ui.Alt, ui.KeyB).in("tools")
+	r.add("rules.network-conditions", locales.NetworkConditionsRules(), func(x *commandContext) {
+		x.a.openRulesFiltered(ruleFilterNetwork)
+	}).keys(ui.Cmd|ui.Shift, ui.KeyN).in("tools")
 
 	r.source("hosts", func(x *commandContext, c *ui.Context) []action { return x.a.hostsActions() })
 

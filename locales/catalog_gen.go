@@ -11398,6 +11398,16 @@ func (msgs Messages) BreakpointTemplate() string {
 	return Catalog.Format(msgs.locale, "breakpointTemplate", nil)
 }
 
+// BreakpointRules says "Breakpoint rules"
+// in the language the app shows.
+func BreakpointRules() string { return In(i18n.Locale()).BreakpointRules() }
+
+// BreakpointRules says "Breakpoint rules"
+// in the language of msgs.
+func (msgs Messages) BreakpointRules() string {
+	return Catalog.Format(msgs.locale, "breakpointRules", nil)
+}
+
 // Breakpoints says "Breakpoints"
 // in the language the app shows.
 func Breakpoints() string { return In(i18n.Locale()).Breakpoints() }
@@ -22862,6 +22872,26 @@ func (msgs Messages) MapAHostEnterA() string {
 	return Catalog.Format(msgs.locale, "mapAHostEnterA", nil)
 }
 
+// MapLocalRules says "Map Local rules"
+// in the language the app shows.
+func MapLocalRules() string { return In(i18n.Locale()).MapLocalRules() }
+
+// MapLocalRules says "Map Local rules"
+// in the language of msgs.
+func (msgs Messages) MapLocalRules() string {
+	return Catalog.Format(msgs.locale, "mapLocalRules", nil)
+}
+
+// MapRemoteRules says "Map Remote rules"
+// in the language the app shows.
+func MapRemoteRules() string { return In(i18n.Locale()).MapRemoteRules() }
+
+// MapRemoteRules says "Map Remote rules"
+// in the language of msgs.
+func (msgs Messages) MapRemoteRules() string {
+	return Catalog.Format(msgs.locale, "mapRemoteRules", nil)
+}
+
 // MapRewriteBlockOrDelay says "Map, rewrite, block or delay matching requests."
 // in the language the app shows.
 func MapRewriteBlockOrDelay() string { return In(i18n.Locale()).MapRewriteBlockOrDelay() }
@@ -24078,6 +24108,16 @@ func NetworkConditions(name string) string { return In(i18n.Locale()).NetworkCon
 // in the language of msgs.
 func (msgs Messages) NetworkConditions(name string) string {
 	return Catalog.Format(msgs.locale, "networkConditions", map[string]any{"name": name})
+}
+
+// NetworkConditionsRules says "Network conditions rules"
+// in the language the app shows.
+func NetworkConditionsRules() string { return In(i18n.Locale()).NetworkConditionsRules() }
+
+// NetworkConditionsRules says "Network conditions rules"
+// in the language of msgs.
+func (msgs Messages) NetworkConditionsRules() string {
+	return Catalog.Format(msgs.locale, "networkConditionsRules", nil)
 }
 
 // NetworkRulePreset says "Network rule preset"
@@ -30224,6 +30264,16 @@ func RulesSavedApplyToNew() string { return In(i18n.Locale()).RulesSavedApplyToN
 // in the language of msgs.
 func (msgs Messages) RulesSavedApplyToNew() string {
 	return Catalog.Format(msgs.locale, "rulesSavedApplyToNew", nil)
+}
+
+// RulesShowingOnly says "Showing only {type}"
+// in the language the app shows.
+func RulesShowingOnly(type_ string) string { return In(i18n.Locale()).RulesShowingOnly(type_) }
+
+// RulesShowingOnly says "Showing only {type}"
+// in the language of msgs.
+func (msgs Messages) RulesShowingOnly(type_ string) string {
+	return Catalog.Format(msgs.locale, "rulesShowingOnly", map[string]any{"type": type_})
 }
 
 // RulesStorageIsUnavailable says "Rules storage is unavailable"
@@ -38958,6 +39008,16 @@ func (msgs Messages) Diff() string {
 	return Catalog.Format(msgs.locale, "diff", nil)
 }
 
+// OpenDiff says "Open Diff"
+// in the language the app shows.
+func OpenDiff() string { return In(i18n.Locale()).OpenDiff() }
+
+// OpenDiff says "Open Diff"
+// in the language of msgs.
+func (msgs Messages) OpenDiff() string {
+	return Catalog.Format(msgs.locale, "openDiff", nil)
+}
+
 // OpenInDiff says "Open in Diff"
 // in the language the app shows.
 func OpenInDiff() string { return In(i18n.Locale()).OpenInDiff() }
@@ -41318,11 +41378,11 @@ func (msgs Messages) SettingsSearchLabel() string {
 	return Catalog.Format(msgs.locale, "settingsSearchLabel", nil)
 }
 
-// SettingsSearchPlaceholder says "Settings, tools, rules, scripts or Host profiles"
+// SettingsSearchPlaceholder says "Settings, tools, rules, scripts, Host profiles, or @modified"
 // in the language the app shows.
 func SettingsSearchPlaceholder() string { return In(i18n.Locale()).SettingsSearchPlaceholder() }
 
-// SettingsSearchPlaceholder says "Settings, tools, rules, scripts or Host profiles"
+// SettingsSearchPlaceholder says "Settings, tools, rules, scripts, Host profiles, or @modified"
 // in the language of msgs.
 func (msgs Messages) SettingsSearchPlaceholder() string {
 	return Catalog.Format(msgs.locale, "settingsSearchPlaceholder", nil)

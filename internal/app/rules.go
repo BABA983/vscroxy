@@ -29,6 +29,18 @@ import (
 	"golang.org/x/net/http/httpguts"
 )
 
+// ruleFilter narrows the Rules list to one tool's kinds. It is a view
+// filter: it is not saved with the rules, and Clear returns to all of them.
+type ruleFilter uint8
+
+const (
+	ruleFilterAll ruleFilter = iota
+	ruleFilterMapLocal
+	ruleFilterMapRemote
+	ruleFilterBreakpoints
+	ruleFilterNetwork
+)
+
 // ruleEditor is the Rules page of Tools: the rule being edited and the
 // request the rules are tested against.
 type ruleEditor struct {
@@ -36,6 +48,7 @@ type ruleEditor struct {
 	index          int // -1 is a new, unsaved rule
 	draft          capture.Rule
 	kind           string
+	filter         ruleFilter
 	status         string
 	statusValue    float64
 	delay          string
@@ -76,6 +89,51 @@ func ruleLabel(kind capture.RuleType) string {
 		return ruleLabels[i]
 	}
 	return string(kind)
+}
+
+// matches reports whether a rule of kind belongs to the filtered tool.
+func (f ruleFilter) matches(kind capture.RuleType) bool {
+	switch f {
+	case ruleFilterMapLocal:
+		return kind == capture.RuleMapLocal
+	case ruleFilterMapRemote:
+		return kind == capture.RuleMapRemote
+	case ruleFilterBreakpoints:
+		return kind == capture.RuleBreak || kind == capture.RuleBreakResponse || kind == capture.RuleBreakMessage
+	case ruleFilterNetwork:
+		return kind == capture.RuleNetwork
+	}
+	return true
+}
+
+// kind is the rule a new draft gets while the filter is on.
+func (f ruleFilter) kind() capture.RuleType {
+	switch f {
+	case ruleFilterMapLocal:
+		return capture.RuleMapLocal
+	case ruleFilterMapRemote:
+		return capture.RuleMapRemote
+	case ruleFilterBreakpoints:
+		return capture.RuleBreak
+	case ruleFilterNetwork:
+		return capture.RuleNetwork
+	}
+	return capture.RuleMapRemote
+}
+
+// label is the tool's name in the filter line and the palette.
+func (f ruleFilter) label() string {
+	switch f {
+	case ruleFilterMapLocal:
+		return locales.MapLocalRules()
+	case ruleFilterMapRemote:
+		return locales.MapRemoteRules()
+	case ruleFilterBreakpoints:
+		return locales.BreakpointRules()
+	case ruleFilterNetwork:
+		return locales.NetworkConditionsRules()
+	}
+	return locales.Rules()
 }
 
 func (a *app) discardRuleDraft() {
@@ -158,10 +216,27 @@ func (e *ruleEditor) ruleBodyEdited() bool {
 	return e.body != nil && e.body.Buffer.String() != e.bodyText
 }
 
-// openRules shows Tools on Rules, keeping the rule being edited.
+// openRules shows Tools on Rules with every kind, keeping the rule being
+// edited.
 func (a *app) openRules() {
-	if !a.ruleUI.open && len(a.rules) > 0 {
-		a.editRule(0, a.rules[0])
+	a.ruleUI.filter = ruleFilterAll
+	a.showRules()
+}
+
+// openRulesFiltered shows Rules with one tool's kinds in front. The palette
+// and the Tools menu call it; the filter is a view, not a saved setting.
+func (a *app) openRulesFiltered(filter ruleFilter) {
+	a.ruleUI.filter = filter
+	a.ruleUI.open = false
+	a.showRules()
+}
+
+// showRules opens the page without changing its filter.
+func (a *app) showRules() {
+	if !a.ruleUI.open {
+		if rows := a.ruleRows(); len(rows) > 0 {
+			a.editRule(rows[0], a.rules[rows[0]])
+		}
 	}
 	a.openTools("rules")
 }
@@ -453,9 +528,13 @@ func ruleTest(s string) (req rules.Request, ok bool) {
 func (a *app) ruleRows() []int {
 	var rows []int
 	for i, r := range a.rules {
-		if a.toolsPage != "mocks" || r.Type == capture.RuleMapLocal || r.Type == capture.RuleCodeMock {
-			rows = append(rows, i)
+		if a.toolsPage == "mocks" && r.Type != capture.RuleMapLocal && r.Type != capture.RuleCodeMock {
+			continue
 		}
+		if a.toolsPage == "rules" && !a.ruleUI.filter.matches(r.Type) {
+			continue
+		}
+		rows = append(rows, i)
 	}
 	return rows
 }
@@ -478,14 +557,22 @@ func (a *app) rulesPage(c *ui.Context, t *ui.Theme, top float32, active bool) {
 		e.open, e.index = false, -1
 	}
 	rows := a.ruleRows()
-	// Mocks shows a local response rule, including a new unsaved one.
-	if mocks && e.open && (e.index >= 0 && !slices.Contains(rows, e.index) || e.index < 0 && e.kind != "Map Local" && e.kind != "Code Mock") {
+	// Mocks shows a local response rule, including a new unsaved one. A
+	// typed Rules filter likewise closes a draft of another kind, so the
+	// list and its editor always describe the same tool.
+	if e.open && e.index >= 0 && !slices.Contains(rows, e.index) {
+		e.open = false
+	}
+	if mocks && e.open && e.index < 0 && e.kind != "Map Local" && e.kind != "Code Mock" {
+		e.open = false
+	}
+	if !mocks && e.filter != ruleFilterAll && e.open && e.index < 0 && !e.filter.matches(e.draft.Type) {
 		e.open = false
 	}
 	if !e.open && len(rows) > 0 {
 		a.editRule(rows[0], a.rules[rows[0]])
 	}
-	title, kind := locales.Rules(), capture.RuleMapRemote
+	title, kind := locales.Rules(), e.filter.kind()
 	if mocks {
 		title, kind = locales.Mocks(), capture.RuleMapLocal
 	}
@@ -518,6 +605,15 @@ func (a *app) rulesPage(c *ui.Context, t *ui.Theme, top float32, active bool) {
 				a.editRule(-1, capture.Rule{Type: kind})
 			}
 		})
+		if !mocks && e.filter != ruleFilterAll {
+			ui.Row(c).AlignItems(ui.Center).Gap(t.Space(uikit.SpaceXS)).Children(func() {
+				uikit.Meta(c, locales.RulesShowingOnly(e.filter.label())).Grow(1).SingleLine()
+				if uikit.LinkButton(c, locales.Clear()).Clicked() {
+					e.filter, e.open = ruleFilterAll, false
+					c.Invalidate()
+				}
+			})
+		}
 		uikit.Tip(c, uikit.Input(c, &e.test).Label(locales.TestARequest()).Placeholder(locales.TestUrlPlaceholder()), locales.MethodUrlAppHeaderValue()+"\n"+locales.TestGetHttpsApiExample()).Font(uikit.FontMono).FillWidth()
 		if e.draft.Operation != "" || slices.ContainsFunc(a.rules, func(r capture.Rule) bool { return r.Operation != "" }) {
 			uikit.Tip(c, uikit.TextArea(c, &e.testBody).Label(locales.TestGraphqlBody()).Placeholder(`{"query":"query Search { items { id } }"}`).Height(80).FillWidth().Font(uikit.FontMono),

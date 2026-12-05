@@ -97,6 +97,17 @@ func (a *app) menu() *mygo.Menu {
 		command("compare.select", locales.SelectForCompare()),
 		command("compare.with-selected", locales.CompareWithSelected()),
 		command("compare.two", locales.Compare()),
+	}}, &mygo.MenuItem{Label: locales.Tools(), Submenu: []*mygo.MenuItem{
+		command("https.decryption", locales.HttpsDecryption()),
+		mygo.Separator(),
+		command("rules.map-local", locales.MapLocalRules()),
+		command("rules.map-remote", locales.MapRemoteRules()),
+		command("rules.breakpoints", locales.BreakpointRules()),
+		command("rules.network-conditions", locales.NetworkConditionsRules()),
+		mygo.Separator(),
+		command("cookies.manage", locales.ManageCookies()),
+		mygo.Separator(),
+		command("tools.rules", locales.ManageDebuggingRules()),
 	}}, &mygo.MenuItem{Label: locales.View(), Submenu: []*mygo.MenuItem{
 		command("go.live", locales.LiveTraffic()),
 		command("go.collections", locales.Collections()),
