@@ -74,7 +74,7 @@ func (a *app) diffWorkspaceView(c *ui.Context, t *ui.Theme) {
 			return
 		}
 		ui.Column(c).Fill().MinHeight(0).Children(func() {
-			ui.Column(c).Height(a.diffPoolTableHeight(c, len(flows))).Children(func() {
+			ui.Column(c).Padding(0, t.Space(uikit.SpaceL)).Height(a.diffPoolTableHeight(c, len(flows))).Children(func() {
 				a.diffPoolTable(c, t, flows)
 			})
 			a.diffWorkspace(c, t, flows)
@@ -111,45 +111,88 @@ func (a *app) diffWorkspaceEmpty(c *ui.Context, t *ui.Theme, flows []flow) {
 	})
 }
 
-// diffPoolTable is the pool, with one button per side on every row.
-func (a *app) diffPoolTable(c *ui.Context, t *ui.Theme, flows []flow) {
-	s := &a.analysis
-	cols := []ui.TableColumn{
-		{Title: locales.DiffNumber(), Width: 42, Fixed: true, Align: ui.End},
-		{Title: locales.Method(), Width: 76, Fixed: true},
+// diffPoolColumns are the pool's columns. The side columns hold a single
+// 20-point button, so their centered content reaches the table's edge.
+func diffPoolColumns() []ui.TableColumn {
+	return []ui.TableColumn{
+		{Title: locales.DiffNumber(), Width: 30},
+		{Title: locales.Method(), Width: 76},
 		{Title: locales.Host(), Width: 190},
 		{Title: locales.Path()},
-		{Title: locales.Status(), Width: 62, Fixed: true, Align: ui.End},
-		{Title: locales.Duration(), Width: 76, Fixed: true, Align: ui.End},
-		{Title: locales.LeftShort(), Width: 42, Fixed: true, Align: ui.Center},
-		{Title: locales.RightShort(), Width: 42, Fixed: true, Align: ui.Center},
+		{Title: locales.Status(), Width: 62, Align: ui.End},
+		{Title: locales.Duration(), Width: 76, Align: ui.End},
+		{Title: locales.LeftShort(), Width: 20, Align: ui.Center},
+		{Title: locales.RightShort(), Width: 20, Align: ui.Center},
 	}
-	s.diffTable.RowHeight = uikit.HeightRow
-	ui.Table(c, &s.diffTable, cols, len(flows), func(row, col int) {
-		f := flows[row]
-		switch col {
-		case 0:
-			uikit.DataMeta(c, strconv.Itoa(f.id)).TextColor(t.TextMuted)
-		case 1:
-			uikit.DataBody(c, f.method).SingleLine()
-		case 2:
-			uikit.Body(c, f.host).SingleLine()
-		case 3:
-			uikit.Body(c, f.path).SingleLine()
-		case 4:
-			status := locales.None()
-			if f.status != 0 {
-				status = strconv.Itoa(f.status)
-			}
-			uikit.DataMeta(c, status).SingleLine()
-		case 5:
-			uikit.DataMeta(c, locales.Millis(f.millis)).SingleLine()
-		case 6:
-			a.diffSideButton(c, f, true)
-		case 7:
-			a.diffSideButton(c, f, false)
+}
+
+// diffPoolTable is the pool, with one button per side on every row. It is
+// drawn here rather than as a ui.Table because the pane's 12-point inset and
+// the table's cell padding would otherwise put #, Part and Left side on three
+// different edges.
+func (a *app) diffPoolTable(c *ui.Context, t *ui.Theme, flows []flow) {
+	s := &a.analysis
+	cols := diffPoolColumns()
+	ui.Row(c).Height(t.Space(8)).FillWidth().AlignItems(ui.Center).Children(func() {
+		for _, col := range cols {
+			a.diffPoolCell(c, t, col, func() {
+				uikit.Meta(c, col.Title).FontWeight(uikit.WeightMedium).SingleLine().TextColor(t.TextMuted)
+			})
 		}
+	})
+	ui.Divider(c)
+	s.diffTable.Key = func(i int) any { return flows[i].id }
+	ui.List(c, &s.diffTable, len(flows), func(i int) {
+		f := flows[i]
+		ui.Row(c).Height(uikit.HeightRow).FillWidth().AlignItems(ui.Center).Children(func() {
+			for j, col := range cols {
+				a.diffPoolCell(c, t, col, func() { a.diffPoolCellValue(c, t, f, j) })
+			}
+		})
 	}).Grow(1).MinHeight(0)
+}
+
+// diffPoolCell places one cell on the row grid. A column without a width
+// takes the room the others leave.
+func (a *app) diffPoolCell(c *ui.Context, t *ui.Theme, col ui.TableColumn, build func()) {
+	cell := ui.Row(c).AlignItems(ui.Center).Shrink(0)
+	if col.Width == 0 {
+		cell.Grow(1).Shrink(1).MinWidth(0)
+	} else {
+		cell.Width(col.Width)
+	}
+	switch col.Align {
+	case ui.Center:
+		cell.Justify(ui.Center)
+	case ui.End:
+		cell.Justify(ui.End)
+	}
+	cell.Children(build)
+}
+
+func (a *app) diffPoolCellValue(c *ui.Context, t *ui.Theme, f flow, col int) {
+	switch col {
+	case 0:
+		uikit.DataMeta(c, strconv.Itoa(f.id)).TextColor(t.TextMuted)
+	case 1:
+		uikit.DataBody(c, f.method).SingleLine()
+	case 2:
+		uikit.Body(c, f.host).SingleLine()
+	case 3:
+		uikit.Body(c, f.path).SingleLine()
+	case 4:
+		status := locales.None()
+		if f.status != 0 {
+			status = strconv.Itoa(f.status)
+		}
+		uikit.DataMeta(c, status).SingleLine()
+	case 5:
+		uikit.DataMeta(c, locales.Millis(f.millis)).SingleLine()
+	case 6:
+		a.diffSideButton(c, f, true)
+	case 7:
+		a.diffSideButton(c, f, false)
+	}
 }
 
 func (a *app) diffSideButton(c *ui.Context, f flow, left bool) {
@@ -160,7 +203,7 @@ func (a *app) diffSideButton(c *ui.Context, f flow, left bool) {
 		label, accessible = locales.LeftShort(), locales.LeftSide()
 		on = s.poolLeft == poolLabel(f)
 	}
-	b := uikit.FilterChip(c, label, on)
+	b := uikit.FilterChip(c, label, on).Width(20)
 	b.Label(accessible + " " + locales.CaptureNumber(f.id))
 	uikit.Tip(c, b, accessible)
 	if b.Clicked() {
