@@ -535,6 +535,9 @@ func TestCollectionRunnerChainsVariablesCookiesAssertionsAndStops(t *testing.T) 
 	}
 	a.addDocument(a.requests[0], "saved:Demo\x0001 Login")
 	a.openRunner()
+	// This run exercises the stop rule; the Runner no longer turns it on by
+	// default.
+	a.runner.stopOnFailure = true
 	a.startRunner()
 	waitRunner(t, a)
 	var visited []string
