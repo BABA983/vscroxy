@@ -430,6 +430,43 @@ func TestLegacyResponseHelpers(t *testing.T) {
 	}
 }
 
+// pm.sendRequest accepts every header form Postman accepts: a HeaderList,
+// an array, a "Key: value" string and a plain object.
+func TestSendRequestAcceptsPostmanHeaderForms(t *testing.T) {
+	for _, tc := range []struct {
+		name, header, want string
+	}{
+		{"header list", "pm.request.headers", "from-request"},
+		{"array", `[{key: "X-Form", value: "array"}, {key: "X-Skip", value: "no", disabled: true}]`, "array"},
+		{"string", `"X-Form: string"`, "string"},
+		{"object", `{"X-Form": "object"}`, "object"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				w.Header().Set("Content-Type", "application/json")
+				fmt.Fprintf(w, `{"header":%q}`, r.Header.Get("X-Form"))
+			}))
+			defer upstream.Close()
+			req := Request{Method: "GET", URL: upstream.URL, Headers: "X-Form: from-request", Post: fmt.Sprintf(`
+				pm.test("headers", function (done) {
+					pm.sendRequest({url: pm.request.url, method: "GET", header: %s}, function (err, res) {
+						pm.expect(err).to.be.null;
+						pm.expect(res.code).to.equal(200);
+						pm.expect(res.json().header).to.equal(%q);
+						done();
+					});
+				});`, tc.header, tc.want)}
+			out := req.Execute(t.Context(), testProxy(t), Context{}, nil, nil)
+			if out.Err != nil {
+				t.Fatalf("%s: %v", out.Stage, out.Err)
+			}
+			if len(out.Tests) != 1 || !out.Tests[0].Pass {
+				t.Fatalf("tests = %+v", out.Tests)
+			}
+		})
+	}
+}
+
 // pm.request.auth shows the auth the request sends, including inherited auth,
 // and a pre-request script's edits change what is sent.
 func TestRequestAuthEditsReachTheSend(t *testing.T) {

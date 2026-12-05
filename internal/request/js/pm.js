@@ -477,11 +477,24 @@
 		var url = def.url;
 		if (url && typeof url === "object") url = url.raw !== undefined ? url.raw : String(url);
 		var headers = [], h = def.header !== undefined ? def.header : def.headers;
+		function addHeader(one) {
+			if (!one || one.disabled) return;
+			one = header(one);
+			if (one.key) headers.push([one.key, one.value]);
+		}
 		if (typeof h === "string") h = h.split("\n");
 		if (Array.isArray(h)) {
-			h.forEach(function (one) { if (one && !one.disabled) { one = header(one); if (one.key) headers.push([one.key, one.value]); } });
+			h.forEach(addHeader);
 		} else if (h && typeof h === "object") {
-			Object.keys(h).forEach(function (k) { headers.push([k, text(h[k])]); });
+			if (h.key !== undefined) addHeader(h);
+			else if (typeof h.each === "function") h.each(addHeader);
+			else if (typeof h.all === "function") h.all().forEach(addHeader);
+			else if (typeof h.toObject === "function") {
+				var pairs = h.toObject();
+				Object.keys(pairs).forEach(function (k) { headers.push([k, text(pairs[k])]); });
+			} else {
+				Object.keys(h).forEach(function (k) { headers.push([k, text(h[k])]); });
+			}
 		}
 		var out = { method: text(def.method || "GET"), url: text(url), header: headers, mode: "Raw", body: "", form: [] };
 		var body = def.body;
