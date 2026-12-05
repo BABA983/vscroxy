@@ -1104,6 +1104,54 @@ func TestTimingIsRequestLocalAcrossReuseMappingAndFailure(t *testing.T) {
 	}
 }
 
+// A CONNECT the proxy tunnels without decrypting is a successful tunnel: once
+// the client has its 200, the row carries that status and stays a tunnel, not
+// an HTTP response or an error.
+func TestEstablishedTunnelPublishesConnect200(t *testing.T) {
+	upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {}))
+	defer upstream.Close()
+	s, _ := startServer(t)
+	u, err := url.Parse(upstream.URL)
+	if err != nil {
+		t.Fatal(err)
+	}
+	conn, err := net.Dial("tcp", s.Addr())
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer conn.Close()
+	fmt.Fprintf(conn, "CONNECT %s HTTP/1.1\r\nHost: %s\r\n\r\n", u.Host, u.Host)
+	br := bufio.NewReader(conn)
+	resp, err := http.ReadResponse(br, &http.Request{Method: http.MethodConnect})
+	if err != nil {
+		t.Fatalf("CONNECT response: %v", err)
+	}
+	if resp.StatusCode != http.StatusOK {
+		t.Fatalf("CONNECT = %s, want 200", resp.Status)
+	}
+	f := waitFlow(t, s)
+	if f.Method != "CONNECT" || f.Kind != "connect" || f.Status != http.StatusOK || f.Conn.Error != "" {
+		t.Fatalf("established tunnel = %+v, want CONNECT 200 with no connection error", f)
+	}
+}
+
+// A CONNECT that cannot reach its target keeps the failure row it had, rather
+// than gaining a 200 tunnel row first.
+func TestFailedConnectKeepsItsFailure(t *testing.T) {
+	s, _ := startServer(t)
+	conn, err := net.Dial("tcp", s.Addr())
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer conn.Close()
+	target := freeAddr(t)
+	fmt.Fprintf(conn, "CONNECT %s HTTP/1.1\r\nHost: %s\r\n\r\n", target, target)
+	f := waitFlow(t, s)
+	if f.Kind != "connect" || f.Status != http.StatusBadGateway || f.Conn.Error == "" {
+		t.Fatalf("failed tunnel = %+v, want a failed CONNECT row", f)
+	}
+}
+
 func TestTunnelsUntilADomainIsDecrypted(t *testing.T) {
 	const body = `{"source":"decrypted HTTPS","items":[3,7]}`
 	upstream := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
