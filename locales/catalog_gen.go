@@ -43956,11 +43956,11 @@ func (msgs Messages) SendErrorOther() string {
 	return Catalog.Format(msgs.locale, "sendErrorOther", nil)
 }
 
-// AllowUntrustedTab says "Allow untrusted"
+// AllowUntrustedTab says "Allow untrusted upstream"
 // in the language the app shows.
 func AllowUntrustedTab() string { return In(i18n.Locale()).AllowUntrustedTab() }
 
-// AllowUntrustedTab says "Allow untrusted"
+// AllowUntrustedTab says "Allow untrusted upstream"
 // in the language of msgs.
 func (msgs Messages) AllowUntrustedTab() string {
 	return Catalog.Format(msgs.locale, "allowUntrustedTab", nil)
@@ -44172,11 +44172,11 @@ func (msgs Messages) NoCookiesYet() string {
 	return Catalog.Format(msgs.locale, "noCookiesYet", nil)
 }
 
-// NoCookiesYetHint says "Send a request, or add a domain above and then a cookie to it."
+// NoCookiesYetHint says "Send a request, or add a cookie for any host."
 // in the language the app shows.
 func NoCookiesYetHint() string { return In(i18n.Locale()).NoCookiesYetHint() }
 
-// NoCookiesYetHint says "Send a request, or add a domain above and then a cookie to it."
+// NoCookiesYetHint says "Send a request, or add a cookie for any host."
 // in the language of msgs.
 func (msgs Messages) NoCookiesYetHint() string {
 	return Catalog.Format(msgs.locale, "noCookiesYetHint", nil)

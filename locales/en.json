@@ -9370,7 +9370,7 @@
   "noDomainsMatch": "Nothing matches “{query}”. Clear the filter to see every domain.",
   "noDomainsYet": "No domains yet. Choose Add domain above and enter a host such as api.example.com, a subdomain wildcard such as *.example.com, or ? for one character.",
   "noCookiesYet": "No cookies yet",
-  "noCookiesYetHint": "Send a request, or add a domain above and then a cookie to it.",
+  "noCookiesYetHint": "Send a request, or add a cookie for any host.",
   "noMatchingDomains": "No matching domains",
   "setCookieLine": "Set-Cookie line",
   "typeADomainName": "Type a domain name",
