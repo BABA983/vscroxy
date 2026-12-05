@@ -20670,14 +20670,16 @@ func (msgs Messages) HttpsCertificateDecryptionSetup() string {
 	return Catalog.Format(msgs.locale, "httpsCertificateDecryptionSetup", nil)
 }
 
-// HttpsContentIsNotDecrypted says "HTTPS content is not decrypted"
+// HttpsStaysEncryptedWithoutTrust says "This computer doesn't trust the certificate yet; HTTPS from apps that use the system's trust stays encrypted"
 // in the language the app shows.
-func HttpsContentIsNotDecrypted() string { return In(i18n.Locale()).HttpsContentIsNotDecrypted() }
+func HttpsStaysEncryptedWithoutTrust() string {
+	return In(i18n.Locale()).HttpsStaysEncryptedWithoutTrust()
+}
 
-// HttpsContentIsNotDecrypted says "HTTPS content is not decrypted"
+// HttpsStaysEncryptedWithoutTrust says "This computer doesn't trust the certificate yet; HTTPS from apps that use the system's trust stays encrypted"
 // in the language of msgs.
-func (msgs Messages) HttpsContentIsNotDecrypted() string {
-	return Catalog.Format(msgs.locale, "httpsContentIsNotDecrypted", nil)
+func (msgs Messages) HttpsStaysEncryptedWithoutTrust() string {
+	return Catalog.Format(msgs.locale, "httpsStaysEncryptedWithoutTrust", nil)
 }
 
 // HttpsInspection says "HTTPS decryption"

@@ -1995,7 +1995,7 @@
   "httpsDecryption": "HTTPS 解密",
   "httpsAppRuleUnavailableA": "HTTPS 解密 App 规则不可用：需要本地可执行文件路径",
   "httpsCertificateDecryptionSetup": "HTTPS 解密设置…",
-  "httpsContentIsNotDecrypted": "HTTPS 内容未解密",
+  "httpsStaysEncryptedWithoutTrust": "这台电脑尚未信任此证书；使用系统信任的应用，其 HTTPS 流量仍保持加密。",
   "httpsInspection": "HTTPS 解密",
   "httpsInspectionByExecutable": "按可执行文件进行 HTTPS 解密",
   "httpsRules": "HTTPS 解密",

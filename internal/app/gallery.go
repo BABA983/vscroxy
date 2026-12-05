@@ -478,6 +478,7 @@ func galleryActivity(a *app) {
 			a.flows = append(a.flows, f)
 		}
 	}
+	a.recomputeDecryptedHTTPS()
 	a.chosen.Clear()
 	a.picked, a.pickedID = 0, 1
 	a.recount()
@@ -958,6 +959,7 @@ service Catalog { rpc Fetch(Input) returns (stream Output); }`,
 	f.bytes = len(f.resBody)
 	f.at = galleryTime
 	a.flows[0] = f
+	a.recomputeDecryptedHTTPS()
 	a.pickedID = 1
 	a.recount()
 	a.applyFilter()
@@ -1046,6 +1048,7 @@ func galleryAnalysis(a *app) {
 // listener step is open, and the two later steps are done.
 func galleryGuide(a *app) {
 	a.flows = nil
+	a.recomputeDecryptedHTTPS()
 	a.requests = nil
 	a.folders = nil
 	// A stopped listener makes Start capture the step's primary action

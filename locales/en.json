@@ -6236,7 +6236,7 @@
   "httpsDecryption": "HTTPS decryption",
   "httpsAppRuleUnavailableA": "HTTPS decryption app rule unavailable: a local executable path is required",
   "httpsCertificateDecryptionSetup": "HTTPS decryption settings…",
-  "httpsContentIsNotDecrypted": "HTTPS content is not decrypted",
+  "httpsStaysEncryptedWithoutTrust": "This computer doesn't trust the certificate yet; HTTPS from apps that use the system's trust stays encrypted",
   "httpsInspection": "HTTPS decryption",
   "httpsInspectionByExecutable": "HTTPS decryption by executable",
   "httpsRules": "HTTPS decryption",

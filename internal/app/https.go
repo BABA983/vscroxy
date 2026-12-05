@@ -106,13 +106,35 @@ func (a *app) certificateStatus(t *ui.Theme) (string, ui.Color) {
 	}
 }
 
-// certificateBanner says, under the filter bar, why HTTPS traffic still reads
-// as encrypted tunnels: this system does not trust the CA the app decrypts
-// with. It is the one place on the capture screen that says so, and it can be
-// put away; the connection's own pane keeps its facts, not this app's.
+// decryptedHTTPS reports whether the capture holds an HTTPS exchange the
+// proxy decrypted into a request and response, rather than a tunnel or a
+// connection that failed before its content could be read. The flag is
+// maintained by the capture paths, so this is O(1) on every frame.
+func (a *app) decryptedHTTPS() bool { return a.hasDecryptedHTTPS }
+
+// noteDecryptedHTTPS records a flow that arrives in the capture.
+func (a *app) noteDecryptedHTTPS(f flow) {
+	if f.decryptedHTTPS() {
+		a.hasDecryptedHTTPS = true
+	}
+}
+
+// recomputeDecryptedHTTPS rebuilds the flag after the capture list is
+// replaced, filtered by deletes, or restored by undo. It is never called
+// from a frame.
+func (a *app) recomputeDecryptedHTTPS() {
+	a.hasDecryptedHTTPS = slices.ContainsFunc(a.flows, func(f flow) bool { return f.decryptedHTTPS() })
+}
+
+// certificateBanner says, under the filter bar, why HTTPS traffic may still
+// read as encrypted tunnels: this system does not trust the CA the app
+// decrypts with. Clients that trust the CA themselves are decrypted, so a
+// capture with a decrypted HTTPS exchange has nothing to say here. It is the
+// one place on the capture screen that says so, and it can be put away; the
+// connection's own pane keeps its facts, not this app's.
 func (a *app) certificateBanner(c *ui.Context, t *ui.Theme) {
 	s := &a.certificate
-	if a.certBannerOff || a.guide {
+	if a.certBannerOff || a.guide || a.decryptedHTTPS() {
 		return
 	}
 	// Nothing to say until the launch's trust check has answered, and
@@ -123,7 +145,7 @@ func (a *app) certificateBanner(c *ui.Context, t *ui.Theme) {
 	ui.Row(c).Height(uikit.HeightControl).Padding(0, t.Space(uikit.SpaceL)).Gap(t.Space(uikit.SpaceM)).AlignItems(ui.Center).
 		Background(t.Warning.Alpha(0.12)).Children(func() {
 		ui.Icon(c, warningIcon).Size(uikit.IconInline, uikit.IconInline).TextColor(t.Warning)
-		uikit.Caption(c, locales.HttpsContentIsNotDecrypted()).
+		uikit.Caption(c, locales.HttpsStaysEncryptedWithoutTrust()).
 			TextColor(t.Warning).Grow(1).SingleLine()
 		if uikit.CompactButton(c, locales.InstallCertificate()).Clicked() {
 			a.openSettings(2)

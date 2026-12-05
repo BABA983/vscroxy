@@ -110,8 +110,13 @@ type app struct {
 
 	flows   []flow
 	visible []int
-	domains []domain
-	clients []domain
+	// hasDecryptedHTTPS says the capture holds an HTTPS/WSS exchange the
+	// proxy decrypted. It is updated once when a flow arrives, is deleted,
+	// or a capture is restored; the Live banner reads it without walking
+	// the capture each frame.
+	hasDecryptedHTTPS bool
+	domains           []domain
+	clients           []domain
 	// clientApps are each app's executables. tally keeps what all of these
 	// are listed from (tally.go), so a build never walks every flow.
 	clientApps map[string][]capture.SSLApp
@@ -1973,6 +1978,7 @@ func (a *app) drain() {
 			download: f.Download,
 			timing:   f.Timing,
 		})
+		a.noteDecryptedHTTPS(a.flows[len(a.flows)-1])
 	}
 	checkpoint := a.experiments.log
 	wireChanged := false

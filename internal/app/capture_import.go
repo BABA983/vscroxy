@@ -353,6 +353,7 @@ func (a *app) addCaptureImport(result imports.Capture, source string) {
 			a.frames[f.id] = frames
 		}
 	}
+	a.recomputeDecryptedHTTPS()
 	a.pickedID = a.flows[start].id
 	a.recount()
 	a.applyFilter()

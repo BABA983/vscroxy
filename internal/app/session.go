@@ -725,6 +725,7 @@ func (a *app) addHARFlows(flows []flow) {
 		flows[i].id = first + i
 	}
 	a.flows = append(a.flows, flows...)
+	a.recomputeDecryptedHTTPS()
 	a.recount()
 	a.applyFilter()
 }
