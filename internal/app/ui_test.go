@@ -5246,6 +5246,7 @@ func TestRuleEditorPersistsOrderingTogglesAndCapturedMock(t *testing.T) {
 	// The form scrolls: bring a field into view before using it, as a user does.
 	reveal := func(label string) {
 		t.Helper()
+		dismissToasts(t, tt) // a save's toast stacks over the form's bottom
 		for _, dy := range []float32{120, 120, 120, 120, -120, -120, -120, -120, -120, -120, -120, -120} {
 			if b, ok := tt.Find(label); ok && b.H > 0 {
 				return
@@ -5255,7 +5256,6 @@ func TestRuleEditorPersistsOrderingTogglesAndCapturedMock(t *testing.T) {
 		}
 		t.Fatalf("%q never scrolled into view", label)
 	}
-	dismissToasts(t, tt) // the last save's toast sits over the form now
 	reveal("Response status")
 	edit("Response status", "201")
 	click("Save rule")

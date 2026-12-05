@@ -527,3 +527,14 @@ func TestMovedTabOrderSurvivesReloadWithLiveFirst(t *testing.T) {
 		t.Fatalf("first tab after reload = %+v, want Live", first)
 	}
 }
+
+// A last session that finishes loading after Settings opened loads behind
+// it: Settings is a tab now, and the restore used to bring Live to the front.
+func TestLastSessionLoadsBehindAnOpenSettingsTab(t *testing.T) {
+	a := settingsTestApp()
+	a.openSettings(0)
+	a.applyLastSession(lastSessionState{}, sessionFile{})
+	if a.page != pageSettings || a.tabsGroup().active() != settingsTabID() {
+		t.Fatalf("the restored session took the front: page %v", a.page)
+	}
+}

@@ -253,9 +253,10 @@ func (a *app) applyLastSession(state lastSessionState, file sessionFile) {
 	if state.Page == lastPageSession && a.sessions.active != "" && a.sessions.current() != nil {
 		a.openPageTab(pageSession, tabOpen{})
 		*a.regionOpen("sessions") = true
-	} else if k := a.tabsGroup().active().kind; k != pageRequest && k != pageAPI {
-		// A request or contract the open tabs brought back stays in front;
-		// the capture loads behind it.
+	} else if k := a.tabsGroup().active().kind; k != pageRequest && k != pageAPI && k != pageSettings {
+		// A request or contract the open tabs brought back stays in front,
+		// as does Settings opened while the session loaded; the capture
+		// loads behind it.
 		a.openPageTab(pageLive, tabOpen{})
 	}
 	a.restoreInspector(state)
