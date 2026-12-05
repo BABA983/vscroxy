@@ -245,6 +245,41 @@ func TestUndecodedResponseShowsHexNotJSON(t *testing.T) {
 	}
 }
 
+// TestUnknownContentEncodingSaysShownAsReceived covers dcz, Chrome's
+// compression dictionary transport: the capture keeps the wire bytes, and the
+// body view names the encoding instead of presenting them as the body.
+func TestUnknownContentEncodingSaysShownAsReceived(t *testing.T) {
+	a := workspaceApp()
+	body := "\x28\xb5\x2f\xfd\x00dcz wire bytes"
+	a.flows[0].resBody = body
+	a.flows[0].resSize = len(body)
+	a.flows[0].resBinary = true
+	a.flows[0].respHeader = http.Header{
+		"Content-Type":     {"text/html"},
+		"Content-Encoding": {"dcz"},
+	}
+	a.detailFor = -1
+	a.applyFilter()
+	a.syncDetail()
+	openResponseBody(a)
+	a.bodyModes(a.flows[0], 0)
+	tt := ui.NewTester(a.view, 960, 700)
+	tt.SetLocale("en-US")
+	tt.Frame()
+	if !tt.HasText("00000000") {
+		t.Fatalf("the body is not a hex dump: %v", tt.Texts())
+	}
+	if want := "Encoded with dcz; shown as received."; !tt.HasText(want) {
+		t.Fatalf("missing %q: %v", want, tt.Texts())
+	}
+	if want := locales.BinaryBodyEncodingUndecoded("dcz"); !tt.HasText(want) {
+		t.Fatalf("catalog does not carry the line: %v", tt.Texts())
+	}
+	if a.flows[0].resBody != body {
+		t.Fatal("the warning changed the captured wire bytes")
+	}
+}
+
 // TestUndecodedEditorResponseShowsHex covers the request editor's response
 // pane, the one in the bug report: an undecodable body is a hex dump with its
 // binary summary even when Pretty was the chosen format.

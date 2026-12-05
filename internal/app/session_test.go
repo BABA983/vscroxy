@@ -85,6 +85,74 @@ func TestHARExport(t *testing.T) {
 	}
 }
 
+// TestHARExportUsesCapturedHTTPVersion covers what Chrome's HAR export writes:
+// the dotted protocol each side was captured with, and HTTP/1.1 only when the
+// flow has no protocol at all.
+func TestHARExportUsesCapturedHTTPVersion(t *testing.T) {
+	cases := []struct {
+		name     string
+		conn     conn
+		resProto string
+		want     string
+	}{
+		{"http2", conn{proto: "HTTP/2.0"}, "HTTP/2.0", "HTTP/2.0"},
+		{"response leg", conn{}, "HTTP/2.0", "HTTP/2.0"},
+		{"h2 spelling", conn{proto: "h2"}, "", "HTTP/2.0"},
+		{"http1", conn{proto: "HTTP/1.1"}, "HTTP/1.1", "HTTP/1.1"},
+		{"unknown", conn{}, "", "HTTP/1.1"},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			f := flow{id: 1, method: "GET", url: "https://api.example.com/v1", status: 200, conn: tc.conn, resProto: tc.resProto}
+			entry := harFromFlows([]flow{f}).Log.Entries[0]
+			if entry.Request.HTTPVersion != tc.want || entry.Response.HTTPVersion != tc.want {
+				t.Fatalf("versions = request %q, response %q; want %q", entry.Request.HTTPVersion, entry.Response.HTTPVersion, tc.want)
+			}
+		})
+	}
+}
+
+// TestHARExportMarksUndecodedContentEncoding keeps a response the capture
+// could not decode as its exact wire bytes, marked as such for HAR readers.
+func TestHARExportMarksUndecodedContentEncoding(t *testing.T) {
+	body := "\x28\xb5\x2f\xfd\x00dcz wire bytes"
+	f := flow{id: 1, method: "GET", scheme: "https", host: "ads.example.com", path: "/ad",
+		url: "https://ads.example.com/ad", status: 200,
+		resBody: body, resSize: len(body), resBinary: true,
+		respHeader: http.Header{"Content-Type": {"text/html"}, "Content-Encoding": {"dcz"}}}
+	har := harFromFlows([]flow{f})
+	data, err := json.Marshal(har)
+	if err != nil {
+		t.Fatalf("marshal HAR: %v", err)
+	}
+	var doc struct {
+		Log struct {
+			Entries []struct {
+				Response struct {
+					Content struct {
+						Text     string `json:"text"`
+						Encoding string `json:"encoding"`
+						Comment  string `json:"comment"`
+					} `json:"content"`
+				} `json:"response"`
+			} `json:"entries"`
+		} `json:"log"`
+	}
+	if err := json.Unmarshal(data, &doc); err != nil {
+		t.Fatalf("read HAR: %v", err)
+	}
+	content := doc.Log.Entries[0].Response.Content
+	if content.Encoding != "base64" {
+		t.Fatalf("encoding = %q, want base64 for wire bytes", content.Encoding)
+	}
+	if content.Comment != "Encoded with dcz; shown as received." {
+		t.Fatalf("comment = %q", content.Comment)
+	}
+	if got := harBody(harContent{Text: content.Text, Encoding: content.Encoding}); got != body {
+		t.Fatalf("body = %q, want the wire bytes %q", got, body)
+	}
+}
+
 func TestHARTimingRoundTrip(t *testing.T) {
 	f := flow{method: "GET", url: "https://example.test/", status: 200, millis: 42, wait: 31, download: 11,
 		timing: &capture.Timing{TotalNS: 42_123_456, Reused: true, Truncated: true, Phases: []capture.TimingPhase{
@@ -163,6 +231,37 @@ func TestSessionRoundTrip(t *testing.T) {
 	}
 	if len(gotFrames[7]) != 2 || gotFrames[7][1].data != "hello" {
 		t.Fatalf("frames = %+v", gotFrames)
+	}
+}
+
+// TestSessionAfterClearSavesOnlyWrittenFlowFrames is the clear→capture→save
+// path: Clear keeps deleted flows' messages for Undo, so saving right then must
+// not write messages whose exchanges are gone. The reader stays strict.
+func TestSessionAfterClearSavesOnlyWrittenFlowFrames(t *testing.T) {
+	a := workspaceApp()
+	a.frames = map[int][]frame{
+		1: {{direction: "out", kind: "text", data: "stale one"}},
+		2: {{direction: "in", kind: "text", data: "stale two"}},
+	}
+	a.clearCaptured()
+	a.flows = append(a.flows, flow{id: 3, method: "GET", scheme: "https", host: "api.example.com",
+		path: "/after-clear", url: "https://api.example.com/after-clear", status: 200})
+	a.frames[3] = []frame{{direction: "in", kind: "text", data: "kept"}}
+
+	flows, frames := a.snapshot()
+	path := filepath.Join(t.TempDir(), "cleared.session.json")
+	if err := writeSession(path, flows, frames); err != nil {
+		t.Fatalf("write: %v", err)
+	}
+	saved, err := readSessionFile(path)
+	if err != nil {
+		t.Fatalf("read back the saved session: %v", err)
+	}
+	if len(saved.Flows) != 1 || saved.Flows[0].ID != 3 {
+		t.Fatalf("saved flows = %+v, want only the flow captured after Clear", saved.Flows)
+	}
+	if len(saved.Frames) != 1 || len(saved.Frames[3]) != 1 || saved.Frames[3][0].Data != "kept" {
+		t.Fatalf("saved frames = %+v, want only the remaining flow's message", saved.Frames)
 	}
 }
 

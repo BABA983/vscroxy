@@ -625,7 +625,7 @@ func redactHAR(doc *harFile, o exportOptions) {
 		}
 		if o.Bodies {
 			e.Request.PostData = nil
-			e.Response.Content.Text, e.Response.Content.Encoding = "", ""
+			e.Response.Content.Text, e.Response.Content.Encoding, e.Response.Content.Comment = "", "", ""
 		}
 	}
 }

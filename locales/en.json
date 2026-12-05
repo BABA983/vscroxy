@@ -234,7 +234,7 @@
       }
     }
   },
-  "binaryBodyEncodingUndecoded": "The {encoding} body could not be decoded; showing the wire bytes.",
+  "binaryBodyEncodingUndecoded": "Encoded with {encoding}; shown as received.",
   "binaryBodyFile": "Binary body file",
   "@binaryBodyFrom": {
     "placeholders": {

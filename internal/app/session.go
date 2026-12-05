@@ -85,6 +85,9 @@ type harContent struct {
 	// Encoding is "base64" when Text is not plain text, as other tools write
 	// binary bodies.
 	Encoding string `json:"encoding,omitempty"`
+	// Comment says what keeps Text from being the decoded body, such as a
+	// Content-Encoding the capture does not undo.
+	Comment string `json:"comment,omitempty"`
 }
 
 type harPostData struct {
@@ -147,7 +150,7 @@ func harFromFlowsContext(ctx context.Context, flows []flow) (harFile, error) {
 			Request: harRequest{
 				Method:      f.method,
 				URL:         f.url,
-				HTTPVersion: "HTTP/1.1",
+				HTTPVersion: harHTTPVersion(f.conn.proto, f.resProto),
 				Headers:     reqHeaders,
 				QueryString: queryPairs(f.url),
 				HeadersSize: -1,
@@ -156,13 +159,10 @@ func harFromFlowsContext(ctx context.Context, flows []flow) (harFile, error) {
 			Response: harResponse{
 				Status:      f.status,
 				StatusText:  http.StatusText(f.status),
-				HTTPVersion: "HTTP/1.1",
+				HTTPVersion: harHTTPVersion(f.resProto, f.conn.proto),
 				Headers:     respHeaders,
-				Content: harContent{
-					Size:     respSize,
-					MimeType: headerValue(respHeaders, "Content-Type"),
-					Text:     respText,
-				},
+				Content: harResponseContent(f, respText, respSize,
+					headerValue(respHeaders, "Content-Type"), headerValue(respHeaders, "Content-Encoding")),
 				HeadersSize: -1,
 				BodySize:    respSize,
 			},
@@ -185,6 +185,40 @@ func harFromFlowsContext(ctx context.Context, flows []flow) (harFile, error) {
 		Creator: harCreator{Name: "vscroxy", Version: version.Number},
 		Entries: entries,
 	}}, nil
+}
+
+// harHTTPVersion names a captured protocol the way Chrome's HAR export does:
+// "HTTP/2.0", not "h2" or a bare minor version. A flow records the client and
+// server legs separately, so each side falls back to the other before an
+// unknown protocol becomes the HAR default.
+func harHTTPVersion(proto, fallback string) string {
+	switch version := strings.TrimSpace(cmp.Or(proto, fallback)); strings.ToLower(version) {
+	case "":
+		return "HTTP/1.1"
+	case "http/2", "h2", "h2c":
+		return "HTTP/2.0"
+	case "http/3", "h3":
+		return "HTTP/3.0"
+	default:
+		return version
+	}
+}
+
+// harResponseContent gives HAR the decoded body, or the wire bytes when the
+// capture could not undo the Content-Encoding. Base64 is the only encoding HAR
+// allows for the text field, and the comment says why the bytes are not the
+// decoded representation.
+func harResponseContent(f flow, body string, size int, mimeType, encoding string) harContent {
+	content := harContent{Size: size, MimeType: mimeType, Text: body}
+	if f.resBinary && encoding != "" {
+		content.Text = base64.StdEncoding.EncodeToString([]byte(body))
+		content.Encoding = "base64"
+		content.Comment = "Encoded with " + encoding + "; shown as received."
+	} else if !utf8.ValidString(body) {
+		content.Text = base64.StdEncoding.EncodeToString([]byte(body))
+		content.Encoding = "base64"
+	}
+	return content
 }
 
 // readHAR reads a HAR 1.2 file, so a capture another tool wrote can be
@@ -425,6 +459,7 @@ func sessionFrom(flows []flow, frames map[int][]frame) sessionFile {
 
 func sessionFromContext(ctx context.Context, flows []flow, frames map[int][]frame) (sessionFile, error) {
 	s := sessionFile{Version: 1, Flows: make([]sessionFlow, 0, len(flows))}
+	written := make(map[int]struct{}, len(flows))
 	for _, f := range flows {
 		if err := ctx.Err(); err != nil {
 			return sessionFile{}, err
@@ -476,10 +511,17 @@ func sessionFromContext(ctx context.Context, flows []flow, frames map[int][]fram
 			saved.ResBytes, saved.ResBody = []byte(saved.ResBody), ""
 		}
 		s.Flows = append(s.Flows, saved)
+		written[f.id] = struct{}{}
 	}
 	if len(frames) > 0 {
 		s.Frames = make(map[int][]sessionFrameData, len(frames))
 		for id, list := range frames {
+			if _, ok := written[id]; !ok {
+				// A cleared capture can leave messages behind for Undo while
+				// their exchanges are gone. The reader refuses messages without
+				// an exchange, so only save messages next to a saved flow.
+				continue
+			}
 			for _, fr := range list {
 				if err := ctx.Err(); err != nil {
 					return sessionFile{}, err
