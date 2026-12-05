@@ -2614,7 +2614,7 @@ func (a *app) responseCompare(c *ui.Context, t *ui.Theme, d *requestDocument) {
 		right.resError = locales.PreviewLimitedTo8Mib2()
 	}
 	uikit.Meta(c, locales.LastSendClientRequestAnd()).Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceL))
-	d.comparison.compare(c, *d.source, right, [2]string{fmt.Sprintf("Source #%d", d.sourceFlow), "Last send"}, &a.diffSplit, nil)
+	d.comparison.compare(c, *d.source, right, [2]string{fmt.Sprintf("Source #%d", d.sourceFlow), "Last send"}, &a.diffSplit, nil, nil)
 }
 
 // responseCookies lists what the response asked the client to store.

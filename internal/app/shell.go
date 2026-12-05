@@ -405,6 +405,8 @@ func (a *app) footerCountsText() string {
 		return locales.ConnectionDiagnosticsReadOnly()
 	case pageOverview:
 		return locales.CapturesOverview(len(a.flows))
+	case pageDiff:
+		return locales.DiffPoolCount(len(a.poolFlows()))
 	case pageSession:
 		return locales.SavedSessionsEvidence(len(a.sessions.items))
 	case pageRequest:

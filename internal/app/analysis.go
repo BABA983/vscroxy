@@ -3,9 +3,10 @@ package app
 import (
 	"cmp"
 	"fmt"
-	"github.com/baba983/vscroxy/internal/uikit"
 	"slices"
+	"strings"
 
+	"github.com/baba983/vscroxy/internal/uikit"
 	"github.com/baba983/vscroxy/locales"
 	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/editor"
@@ -14,16 +15,39 @@ import (
 // content is the compared part of a capture, in the part names the selector
 // uses.
 func (s *captureAnalysis) content(f flow) string {
-	switch s.part {
+	return diffContent(f, s.part)
+}
+
+// diffContent reads one named part of a capture. The Diff workspace adds the
+// combined "both" parts; the inspector keeps the four single parts.
+func diffContent(f flow, part string) string {
+	switch part {
 	case "Request body":
 		return f.body(false)
 	case "Request headers":
 		return f.reqHeaders
 	case "Response headers":
 		return f.resHeaders
+	case "Request both":
+		return combinedPart(f.reqHeaders, f.body(false))
+	case "Response both":
+		return combinedPart(f.resHeaders, f.body(true))
 	default:
 		return f.body(true)
 	}
+}
+
+// combinedPart joins headers and body under one blank line, the way HTTP
+// writes them on the wire.
+func combinedPart(headers, body string) string {
+	headers = strings.TrimRight(headers, "\n")
+	if headers == "" {
+		return body
+	}
+	if body == "" {
+		return headers
+	}
+	return headers + "\n\n" + body
 }
 
 // captureAnalysis keeps the reader's comparison and scroll position while
@@ -38,6 +62,18 @@ type captureAnalysis struct {
 	pool      []int
 	poolLeft  string
 	poolRight string
+
+	// The Diff workspace's own controls and editor. They share the pool with
+	// the inspector but keep their own part, sides and scroll position.
+	diffReady      bool
+	diffSide       int // 0 Request, 1 Response
+	diffSection    int // 0 Headers, 1 Body, 2 Both
+	diffView       int // 0 Side by side, 1 Unified
+	diffViewManual bool
+	diffTable      ui.ListState
+	diffText       *editor.DiffState
+	diffTextKey    string
+	diffFocus      ui.Handle
 }
 
 func (a *app) inspectCapture(id int) {
@@ -108,10 +144,7 @@ func (a *app) analysisDetail(c *ui.Context, selected []flow) {
 				case s.tab == 1 && len(selected) != 2:
 					s.tab = before
 					a.inform(locales.ChooseExactlyTwoRowsWith())
-				case s.tab == 2 && len(selected) < 2:
-					s.tab = before
-					a.inform(locales.ChooseAtLeastTwoRowsWith())
-				case s.tab == 2:
+				case s.tab == 2 && len(selected) >= 2:
 					s.openPool(selected)
 				}
 			}
@@ -131,10 +164,6 @@ func (a *app) analysisDetail(c *ui.Context, selected []flow) {
 			return
 		}
 		if s.tab == 2 {
-			if len(selected) < 2 {
-				uikit.EmptyState(c, locales.DiffPool(), locales.ChooseAtLeastTwoRowsWith(), nil)
-				return
-			}
 			a.diffPool(c, selected)
 			return
 		}
@@ -182,14 +211,22 @@ func (a *app) analysisDetail(c *ui.Context, selected []flow) {
 }
 
 func (a *app) compareCaptures(c *ui.Context, left, right flow) {
+	a.compareCapturesWith(c, left, right, func() {
+		a.openDiffTabPair(left, right)
+	})
+}
+
+// compareCapturesWith draws the inspector's compact comparison. open is nil
+// when the view already has its own Open in Diff button, as the pool does.
+func (a *app) compareCapturesWith(c *ui.Context, left, right flow, open func()) {
 	s := &a.analysis
-	s.compare(c, left, right, [2]string{fmt.Sprintf("#%d", left.id), fmt.Sprintf("#%d", right.id)}, &a.diffSplit, func() {
+	s.compare(c, left, right, [2]string{fmt.Sprintf("#%d", left.id), fmt.Sprintf("#%d", right.id)}, &a.diffSplit, open, func() {
 		a.exportCaptureDiff(left, right)
 	})
 }
 
 // Each reader owns its diff buffers and position, including request documents.
-func (s *captureAnalysis) compare(c *ui.Context, left, right flow, labels [2]string, split *float32, export func()) {
+func (s *captureAnalysis) compare(c *ui.Context, left, right flow, labels [2]string, split *float32, open, export func()) {
 	t := c.Theme()
 	if s.swapped {
 		left, right = right, left
@@ -201,6 +238,9 @@ func (s *captureAnalysis) compare(c *ui.Context, left, right flow, labels [2]str
 	ui.Row(c).Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceL)).Gap(t.Space(uikit.SpaceM)).AlignItems(ui.Center).Wrap().Children(func() {
 		uikit.SelectLabels(c, &s.part, []string{"Response body", "Response headers", "Request body", "Request headers"}, optionLabel).
 			Label(locales.CompareContent()).Width(165).Height(uikit.HeightRow).Radius(uikit.RadiusControl)
+		if open != nil && uikit.SecondaryButton(c, locales.OpenInDiff()).Clicked() {
+			open()
+		}
 		if uikit.SecondaryButton(c, locales.SwapSides()).Clicked() {
 			s.swapped = !s.swapped
 			left, right = right, left
@@ -218,23 +258,11 @@ func (s *captureAnalysis) compare(c *ui.Context, left, right flow, labels [2]str
 	})
 	pair := [2]int{left.id, right.id}
 	if s.diff == nil || s.pair != pair || s.diffPart != s.part {
-		text := func(f flow) string {
-			switch s.part {
-			case "Request body":
-				return f.body(false)
-			case "Request headers":
-				return f.reqHeaders
-			case "Response headers":
-				return f.resHeaders
-			default:
-				return f.body(true)
-			}
-		}
 		layout := editor.DiffSplit
 		if s.diff != nil {
 			layout = s.diff.Layout
 		}
-		s.diff = &editor.DiffState{Old: editor.NewBuffer(text(left)), New: editor.NewBuffer(text(right)), Layout: layout, SplitPercent: *split}
+		s.diff = &editor.DiffState{Old: editor.NewBuffer(diffContent(left, s.part)), New: editor.NewBuffer(diffContent(right, s.part)), Layout: layout, SplitPercent: *split}
 		s.pair, s.diffPart = pair, s.part
 	}
 	ui.Row(c).Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceL)).Gap(t.Space(uikit.SpaceL)).Children(func() {
