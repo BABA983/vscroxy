@@ -250,6 +250,6 @@ func TabMenu(c *ui.Context, label, name string, menu func(*ui.Menu)) ui.Element 
 	// ButtonBase paints nothing of its own: the tab's words are its child.
 	b.Children(func() { ui.Text(c, label).FontSize(Scaled(TextBody)).SingleLine() })
 	c.SetTheme(t)
-	return Tip(c, b.Label(name), name).Height(HeightControlSmall).Padding(0, Scaled(ControlPaddingXSmall)).
+	return Tip(c, b.Label(name), name).Height(HeightTabs).Padding(0, Scaled(ControlPaddingXSmall)).
 		Radius(RadiusControl).AlignItems(ui.Center).Gap(t.Space(SpaceXS)).FontSize(Scaled(TextBody)).TextColor(t.TextMuted)
 }

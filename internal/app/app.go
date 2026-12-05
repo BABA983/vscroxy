@@ -68,6 +68,33 @@ const (
 // capture reports whether the page reads captured traffic.
 func (p page) capture() bool { return p == pageLive }
 
+// The main window's default size. A first launch fits it to the primary
+// display's work area, leaving mainWindowMargin for the desktop; the minimum
+// is the smallest window the screens are laid out for. MyGo fits a window
+// restored from StateKey to its display itself.
+const (
+	mainWindowWidth     = 1280
+	mainWindowHeight    = 800
+	mainWindowMinWidth  = 960
+	mainWindowMinHeight = 600
+	mainWindowMargin    = 80
+)
+
+// fitMainWindow fits the main window's default to a work area. A display
+// that does not report one leaves the default.
+func fitMainWindow(width, height, workWidth, workHeight int) (int, int) {
+	if workWidth <= 0 || workHeight <= 0 {
+		return width, height
+	}
+	return min(width, max(mainWindowMinWidth, workWidth-mainWindowMargin)),
+		min(height, max(mainWindowMinHeight, workHeight-mainWindowMargin))
+}
+
+func mainWindowBounds() (int, int) {
+	area := mygo.Screen.PrimaryDisplay().WorkArea
+	return fitMainWindow(mainWindowWidth, mainWindowHeight, area.Width, area.Height)
+}
+
 // appSignal is the channel a test installs through watchApp. Construction
 // starts workers before a test can install it, so workers load it from other
 // goroutines: publish it with CompareAndSwap instead of assigning the field.
@@ -83,8 +110,13 @@ type app struct {
 
 	flows   []flow
 	visible []int
-	domains []domain
-	clients []domain
+	// hasDecryptedHTTPS says the capture holds an HTTPS/WSS exchange the
+	// proxy decrypted. It is updated once when a flow arrives, is deleted,
+	// or a capture is restored; the Live banner reads it without walking
+	// the capture each frame.
+	hasDecryptedHTTPS bool
+	domains           []domain
+	clients           []domain
 	// clientApps are each app's executables. tally keeps what all of these
 	// are listed from (tally.go), so a build never walks every flow.
 	clientApps map[string][]capture.SSLApp
@@ -165,6 +197,15 @@ type app struct {
 	renameOpen bool
 	// saveAfterRename makes the rename dialog Save to collection.
 	saveAfterRename bool
+	// requestSavePending counts the builds left before a request Save runs.
+	// A click or shortcut arrives before the text just typed has been
+	// published to the bound fields, so Save waits for that build instead of
+	// reading a field that still holds the text from one keystroke ago.
+	requestSavePending int
+	// requestSaveDocs are the documents a pending Save belongs to. A switch
+	// in the same input batch may make another document open, and the save
+	// must still write the one whose Save was asked for.
+	requestSaveDocs []*requestDocument
 	settingsOpen    bool
 	settingsTab     int
 	// captureSettings opens Settings → Capture for a notice action; it is a
@@ -374,13 +415,16 @@ type app struct {
 	diffBaseline bool
 	// testDiff holds the failed assertion's two sides while its read-only
 	// comparison is open, independent of a captured response's diff.
-	testDiff           *editor.DiffState
-	testDiffOpen       bool
-	testDiffName       string
-	testDiffSplit      float32
-	analysis           captureAnalysis
-	replayUI           replaySetup
-	bulkSaveUI         collectionSave // saves the chosen rows into a collection
+	testDiff      *editor.DiffState
+	testDiffOpen  bool
+	testDiffName  string
+	testDiffSplit float32
+	analysis      captureAnalysis
+	replayUI      replaySetup
+	bulkSaveUI    collectionSave // saves the chosen rows into a collection
+	// lastCollection is the collection the last save this session used, so
+	// the next Save as request starts there rather than at the root.
+	lastCollection     string
 	collectionUI       collectionWizard
 	recordCollectionUI collectionRecordingEditor
 	tokenLinks         *tokenLinkPreview
@@ -1934,6 +1978,7 @@ func (a *app) drain() {
 			download: f.Download,
 			timing:   f.Timing,
 		})
+		a.noteDecryptedHTTPS(a.flows[len(a.flows)-1])
 	}
 	checkpoint := a.experiments.log
 	wireChanged := false
@@ -2559,6 +2604,9 @@ func (a *app) view(c *ui.Context) {
 	// Last, since every SetTheme above paints the root again: the shell paints
 	// its own surface, so nothing of the desktop shows through it.
 	c.Root().Background(uikit.Colors(c.Theme()).Window)
+	// A request Save waits for the fields above to publish the text typed
+	// before the click that asked for it.
+	a.saveRequestFrame(c)
 }
 
 // mainColumn is everything beside the sidebar: the content panel.
@@ -4575,12 +4623,13 @@ func Run() error {
 		// The first frame arms the watchdog only in a real window; Tester
 		// views in tests have no app window to watch.
 		a.watchdogArmed = true
+		width, height := mainWindowBounds()
 		a.win = mygo.NewWindow(mygo.WindowOptions{
 			Title:           brand.DisplayName,
-			Width:           1280,
-			Height:          800,
-			MinWidth:        960,
-			MinHeight:       600,
+			Width:           width,
+			Height:          height,
+			MinWidth:        mainWindowMinWidth,
+			MinHeight:       mainWindowMinHeight,
 			AutoHideMenuBar: true,
 			// The view draws the title bar under the window controls, so the
 			// toolbar and the traffic share one continuous surface.
@@ -4850,7 +4899,7 @@ func (a *app) flowActionsForCell(c *ui.Context, f flow, cell string) []action {
 		pick(requests, "flow.pin"),
 		markSubmenu(requests),
 		submenu(locales.FilterCaptures(), filters...).in("keep"),
-		do("flow.save-request", locales.SaveAsRequest(), func() { a.saveCapture(f) }).
+		do("flow.save-request", locales.SaveAsRequest(), func() { a.openCollectionSave([]flow{f}) }).
 			when(f.kind != "connect" && f.method != "CONNECT", locales.TunnelsCannotBeSaved()).in("save"),
 		saveChosen,
 		do("flow.regression", locales.SaveAsRegression(), func() { a.regressionFrom(f) }).
@@ -5601,18 +5650,71 @@ func splitHosts(text string) []string {
 	return patterns
 }
 
+// saveRequestSoon saves the open request after the build that publishes the
+// text still in the focused field. A click or shortcut can arrive between a
+// keystroke and the build that writes it to the bound value; saving now would
+// read the field one keystroke behind, or empty before the first one lands.
+// The document is kept, so a switch before the save runs cannot retarget it.
+func (a *app) saveRequestSoon() {
+	if d := a.requestDocument; d != nil && !slices.Contains(a.requestSaveDocs, d) {
+		a.requestSaveDocs = append(a.requestSaveDocs, d)
+	}
+	a.requestSavePending = 2
+	a.invalidate()
+}
+
+// saveRequestFrame advances a deferred request Save. It runs after the view
+// has built every field, so the build before it has published their text.
+func (a *app) saveRequestFrame(c *ui.Context) {
+	if a.requestSavePending <= 0 {
+		return
+	}
+	a.requestSavePending--
+	if a.requestSavePending > 0 {
+		c.Invalidate()
+		return
+	}
+	docs := a.requestSaveDocs
+	a.requestSaveDocs = nil
+	for _, d := range docs {
+		a.saveRequestNow(d)
+	}
+	c.Invalidate()
+}
+
+// saveRequestNow is the request Save action for d. A capture without a name
+// or collection asks for both before it can be saved while it is open; if the
+// reader has left it, save it under its current name instead of dropping it.
+func (a *app) saveRequestNow(d *requestDocument) {
+	if d == nil {
+		return
+	}
+	if a.page.capture() && d == a.requestDocument && d.savedKey == "" {
+		a.renameOpen, a.saveAfterRename = true, true
+		return
+	}
+	a.saveDocument(d)
+}
+
 // saveComposed keeps the editor's request under its name, replacing one of
 // the same name.
 func (a *app) saveComposed() bool {
-	name := strings.TrimSpace(a.composeName)
+	return a.saveDocument(a.requestDocument)
+}
+
+func (a *app) saveDocument(d *requestDocument) bool {
+	if d == nil {
+		return false
+	}
+	name := strings.TrimSpace(d.composeName)
 	if name == "" {
-		name = strings.TrimSpace(a.composeMethod + " " + a.composeURL)
+		name = strings.TrimSpace(d.composeMethod + " " + d.composeURL)
 	}
 	if name == "" {
 		a.warn(locales.SaveTheRequestHasNo())
 		return false
 	}
-	r := a.requestDocument.value()
+	r := d.value()
 	if _, _, _, err := r.Checks.Parse(); err != nil {
 		a.fail(locales.Save(), err)
 		return false
@@ -5620,7 +5722,7 @@ func (a *app) saveComposed() bool {
 	r.Name, r.Collection = name, cleanPath(r.Collection)
 	r.Method, r.URL = strings.ToUpper(strings.TrimSpace(cmp.Or(r.Method, "GET"))), strings.TrimSpace(r.URL)
 	for _, existing := range a.requests {
-		if existing.Name == r.Name && existing.Collection == r.Collection && !(r.ID != "" && existing.ID == r.ID) && existing.key() != a.savedKey {
+		if existing.Name == r.Name && existing.Collection == r.Collection && !(r.ID != "" && existing.ID == r.ID) && existing.key() != d.savedKey {
 			a.warn(locales.SaveAnotherRequestHasThis())
 			return false
 		}
@@ -5637,7 +5739,7 @@ func (a *app) saveComposed() bool {
 			break
 		}
 	}
-	if a.settingsPath != "" {
+	if d == a.requestDocument && a.settingsPath != "" {
 		saved, err := loadSettings(a.settingsPath)
 		if err != nil {
 			a.errText = err.Error()
@@ -5661,12 +5763,19 @@ func (a *app) saveComposed() bool {
 		return false
 	}
 	a.requests = list
-	a.composeName = name
-	a.composeCollection, a.composeMethod, a.composeURL = r.Collection, r.Method, r.URL
-	a.assetID = r.ID
-	a.baseline = a.requestDocument.value()
-	a.savedKey = r.key()
-	a.requestChoice = a.savedKey
+	a.lastCollection = r.Collection
+	d.savedKey, d.assetID = r.key(), r.ID
+	d.composeName, d.composeCollection = name, r.Collection
+	d.composeMethod, d.composeURL = r.Method, r.URL
+	d.baseline = d.value()
+	if d == a.requestDocument {
+		a.composeName = name
+		a.composeCollection, a.composeMethod, a.composeURL = r.Collection, r.Method, r.URL
+		a.assetID = r.ID
+		a.baseline = d.value()
+		a.savedKey = d.savedKey
+		a.requestChoice = a.savedKey
+	}
 	*a.collectionShown(r.Collection) = true
 	afterUndo, err := a.snapshotUndoLibrary()
 	if err == nil {

@@ -213,6 +213,7 @@ func (s undoState) apply(a *app, counterpart *undoState) error {
 	if s.capture != nil {
 		c := s.capture
 		a.flows = slices.Clone(c.flows)
+		a.recomputeDecryptedHTTPS()
 		a.recount()
 		a.chosen.Clear()
 		for _, id := range c.chosen {

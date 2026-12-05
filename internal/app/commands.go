@@ -450,12 +450,7 @@ func registerGlobalCommands() *commandRegistry {
 		return x.editing && !x.d.composeWaiting
 	}, locales.OpenARequestDraftFirst()).keys(ui.Cmd, ui.KeyD)
 	r.add("request.save", locales.SaveRequest(), func(x *commandContext) {
-		if x.a.page.capture() && x.d.savedKey == "" {
-			// A capture has no name or collection yet: ask for both.
-			x.a.renameOpen, x.a.saveAfterRename = true, true
-			return
-		}
-		x.a.saveComposed()
+		x.a.saveRequestSoon()
 	}).when(func(x *commandContext) bool { return x.editing }, locales.OpenARequestDraftFirst()).keys(ui.Cmd, ui.KeyS)
 	r.add("request.compare-source", locales.CompareWithSource(), func(x *commandContext) {
 		x.d.comparing = true

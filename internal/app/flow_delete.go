@@ -83,6 +83,7 @@ func (a *app) deleteFlows(flows []flow) {
 		return
 	}
 	a.flows = kept
+	a.recomputeDecryptedHTTPS()
 	a.recountBytes()
 	for id := range ids {
 		a.chosen.Remove(id)
@@ -104,6 +105,7 @@ func (a *app) deleteFlows(flows []flow) {
 			at := flowInsertAt(a.flows, order, removedIDs, positions[i], f.id)
 			a.flows = slices.Insert(a.flows, at, f)
 		}
+		a.recomputeDecryptedHTTPS()
 		a.recount()
 		a.recountBytes()
 		a.pickedID = removedFlows[0].id
@@ -121,6 +123,7 @@ func (a *app) deleteFlows(flows []flow) {
 		for _, id := range removedIDs {
 			a.chosen.Remove(id)
 		}
+		a.recomputeDecryptedHTTPS()
 		a.recount()
 		a.recountBytes()
 		a.applyFilter()

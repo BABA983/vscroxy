@@ -77,6 +77,14 @@ func (f flow) secure() bool {
 	return f.scheme == "https" || f.scheme == "wss" || f.conn.tls != ""
 }
 
+// decryptedHTTPS reports whether the exchange is HTTP(S) content the proxy
+// decrypted, rather than a tunnel or a connection that failed before its
+// content could be read.
+func (f flow) decryptedHTTPS() bool {
+	return f.kind != "connect" && f.conn.error == "" &&
+		(f.scheme == "https" || f.scheme == "wss")
+}
+
 // wireSize is the request body as it went over the wire; a capture that did
 // not record it sent the body it shows.
 func (f flow) wireSize() int {
