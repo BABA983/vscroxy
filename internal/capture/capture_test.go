@@ -5,6 +5,7 @@ import (
 	"bytes"
 	"compress/gzip"
 	"context"
+	cryptorand "crypto/rand"
 	"crypto/tls"
 	"crypto/x509"
 	"encoding/base64"
@@ -2476,6 +2477,82 @@ func TestGzipSSEEventsArriveBeforeEOF(t *testing.T) {
 		t.Fatalf("forwarded %d compressed bytes, want the %d sent", len(clientBody), wire.Len())
 	}
 	waitStreamEnd(t, s, f.ID, len(events))
+}
+
+// A client that hangs up mid-stream stops the response writer without another
+// read of the upstream body. The parser goroutine behind a compressed stream
+// must be released too, not left waiting for bytes nobody will read.
+func TestGzipSSEParserStopsWhenClientDisconnects(t *testing.T) {
+	upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "text/event-stream")
+		w.Header().Set("Content-Encoding", "gzip")
+		w.WriteHeader(http.StatusOK)
+		gz := gzip.NewWriter(w)
+		defer gz.Close()
+		fmt.Fprint(gz, "data: first\n\n")
+		gz.Flush()
+		w.(http.Flusher).Flush()
+		// Fill the client's receive window so the proxy is still writing
+		// when the client resets, with upstream bytes left to read.
+		filler := make([]byte, 16<<20)
+		if _, err := cryptorand.Read(filler); err != nil {
+			t.Errorf("make filler: %v", err)
+			return
+		}
+		fmt.Fprintf(gz, "data: %s\n\n", filler)
+		gz.Flush()
+		w.(http.Flusher).Flush()
+		<-r.Context().Done()
+	}))
+	defer upstream.Close()
+
+	s, _ := startServer(t)
+	proxyURL, _ := url.Parse("http://" + s.Addr())
+	client := &http.Client{
+		Transport: &http.Transport{
+			Proxy:              http.ProxyURL(proxyURL),
+			DisableCompression: true,
+			DialContext: func(ctx context.Context, network, address string) (net.Conn, error) {
+				conn, err := (&net.Dialer{}).DialContext(ctx, network, address)
+				if err == nil {
+					// A small window keeps the proxy writing, and a reset
+					// makes its next write fail instead of looking readable.
+					tcp := conn.(*net.TCPConn)
+					_ = tcp.SetReadBuffer(4096)
+					_ = tcp.SetLinger(0)
+				}
+				return conn, err
+			},
+		},
+	}
+	resp, err := client.Get(upstream.URL + "/events")
+	if err != nil {
+		t.Fatalf("request through proxy: %v", err)
+	}
+	events, err := gzip.NewReader(resp.Body)
+	if err != nil {
+		t.Fatalf("read compressed stream: %v", err)
+	}
+	line, err := bufio.NewReader(events).ReadString('\n')
+	if err != nil || line != "data: first\n" {
+		t.Fatalf("first event = %q, %v", line, err)
+	}
+	f := waitFlow(t, s)
+	if first := waitFrame(t, s); first.FlowID != f.ID || first.Frame.Data != "first" {
+		t.Fatalf("first frame = %+v", first)
+	}
+	_ = resp.Body.Close()
+
+	waitState(t, s, func() bool { return !s.StreamEnd(f.ID).At.IsZero() },
+		func() string { return "SSEEnd did not fire after the client disconnected" })
+	waitState(t, s, func() bool { return !sseParserRunning() },
+		func() string { return "compressed SSE parser is still running after the client disconnected" })
+}
+
+func sseParserRunning() bool {
+	buf := make([]byte, 1<<20)
+	n := runtime.Stack(buf, true)
+	return bytes.Contains(buf[:n], []byte("parseCompressed("))
 }
 
 func TestSSEEventFraming(t *testing.T) {

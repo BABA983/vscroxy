@@ -83,7 +83,7 @@ func (f *sseFeed) Close() error {
 }
 
 // newSSEReader creates a new SSE reader wrapper
-func newSSEReader(f *Flow, r io.Reader) io.Reader {
+func newSSEReader(f *Flow, r io.Reader) *sseReader {
 	if f != nil && f.Response != nil {
 		encoding := strings.ToLower(strings.TrimSpace(f.Response.Header.Get("Content-Encoding")))
 		if encoding != "" && encoding != "identity" {
@@ -149,6 +149,19 @@ type sseCloser func()
 func (close sseCloser) Close() error {
 	close()
 	return nil
+}
+
+// finish releases a reader the request handler will not read again. A client
+// that disconnects can stop the writer without another Read, so the handler
+// defers this to close the decoded queue and wait for its parser goroutine.
+func (sr *sseReader) finish() {
+	if sr.feed != nil {
+		_ = sr.feed.Close()
+		<-sr.done
+	}
+	sr.mu.Lock()
+	sr.triggerEnd()
+	sr.mu.Unlock()
 }
 
 // parseCompressed consumes the compressed stream in the background. It closes
