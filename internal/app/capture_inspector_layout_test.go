@@ -182,8 +182,9 @@ func TestResponseTabsFitTheirStrip(t *testing.T) {
 			}
 		}
 		want := []string{locales.Body(), locales.Headers(), locales.Cookies2(), locales.TimingTab()}
-		if !slices.Equal(names, want) {
-			t.Fatalf("%d wide: the response row shows %q, want %q", width, names, want)
+		withRaw := append(slices.Clone(want), locales.Raw())
+		if !slices.Equal(names, want) && !slices.Equal(names, withRaw) {
+			t.Fatalf("%d wide: the response row shows %q, want %q, or Raw after it when the row has room", width, names, want)
 		}
 	}
 }
