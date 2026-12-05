@@ -45,11 +45,10 @@ const (
 )
 
 var (
-	diagnosticsIcon = lucide.Stethoscope()
-	checkPassIcon   = lucide.CircleCheck()
-	checkFailIcon   = lucide.CircleX()
-	checkWarnIcon   = lucide.TriangleAlert()
-	checkWaitIcon   = lucide.CircleMinus()
+	checkPassIcon = lucide.CircleCheck()
+	checkFailIcon = lucide.CircleX()
+	checkWarnIcon = lucide.TriangleAlert()
+	checkWaitIcon = lucide.CircleMinus()
 )
 
 type checkState int

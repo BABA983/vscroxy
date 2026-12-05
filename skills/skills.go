@@ -2,7 +2,7 @@
 // server serves it as a resource, and Settings → AI agents can install the
 // same bytes into a client's user skills directory. The frontmatter version is
 // kept equal to internal/version.Number by the MCP server's skill test, since
-// go:embed cannot interpolate a Go constant.
+// an embed directive cannot interpolate a Go constant.
 package skills
 
 import (

@@ -286,20 +286,6 @@ func (a *app) enqueueDocumentClose(d *requestDocument) {
 	}
 }
 
-func (a *app) queueDocumentCloses(documents ...*requestDocument) {
-	for _, d := range documents {
-		if d == nil || d.composeWaiting || !slices.Contains(a.documents, d) {
-			continue
-		}
-		if d.dirty() {
-			a.enqueueDocumentClose(d)
-			continue
-		}
-		a.closeDocument(d)
-	}
-	a.nextDocumentClose()
-}
-
 // nextDocumentClose shows the next dirty tab's prompt, or puts the focus back
 // on the tab close-others was opened for once there are no prompts left.
 func (a *app) nextDocumentClose() {

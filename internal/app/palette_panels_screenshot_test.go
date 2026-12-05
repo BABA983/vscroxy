@@ -16,15 +16,15 @@ import (
 	"github.com/egoist/mygo/ui"
 )
 
-// TestBatchJScreenshots captures batch J's surfaces in both themes: a
+// TestPalettePanelsScreenshots captures in both themes: a
 // right-click menu at the pointer with its row still marked, the command
 // palette with one and with many results, the shared bottom panel on Problems
 // and on Console, and the right sidebar's Runs and Examples panels. Set
-// VSCROXY_BATCH_J_SCREENSHOTS to an output directory.
-func TestBatchJScreenshots(t *testing.T) {
-	dir := os.Getenv("VSCROXY_BATCH_J_SCREENSHOTS")
+// VSCROXY_PALETTE_PANELS_SCREENSHOTS to an output directory.
+func TestPalettePanelsScreenshots(t *testing.T) {
+	dir := os.Getenv("VSCROXY_PALETTE_PANELS_SCREENSHOTS")
 	if dir == "" {
-		t.Skip("set VSCROXY_BATCH_J_SCREENSHOTS to an output directory")
+		t.Skip("set VSCROXY_PALETTE_PANELS_SCREENSHOTS to an output directory")
 	}
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		t.Fatal(err)

@@ -12,9 +12,9 @@ import (
 	"github.com/egoist/mygo/ui"
 )
 
-// TestCommandRegistryHasTheBatchKeys pins the command surface itself: menus,
+// TestCommandRegistryHasItsKeys pins the command surface itself: menus,
 // the palette and the shortcut dispatcher all read these ids and keys.
-func TestCommandRegistryHasTheBatchKeys(t *testing.T) {
+func TestCommandRegistryHasItsKeys(t *testing.T) {
 	a, c := commandTestApp(t, commandTestState{name: "capturing", setup: func(t *testing.T, a *app) {
 		captureTestState(t, a, startedTestCapture(t))
 	}})

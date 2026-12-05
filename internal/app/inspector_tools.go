@@ -36,14 +36,6 @@ func (a *app) openDecoder(reader *editor.State, fallback string) {
 	a.decoder = quickDecoder{open: true, kind: "Base64", input: fallback}
 }
 
-func (a *app) decoderMenu(reader *editor.State) {
-	reader.ContextMenu = func(m *ui.Menu) {
-		if m.Item(locales.DecodeSelection()).Disabled(reader.SelectedText() == "").Chosen() {
-			a.openDecoder(reader, "")
-		}
-	}
-}
-
 // bodyMenu adds the body reader's own commands: the JSON node under the caret,
 // copied as its path, value or key, and Decode selection. The breadcrumb cache
 // is read here, so opening the menu walks a tree the frame already parsed

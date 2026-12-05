@@ -390,14 +390,6 @@ func (a *app) syncTabs() {
 	a.applyActiveTab()
 }
 
-// requestTabFor finds the open tab for a document, or the zero ID.
-func (a *app) requestTabFor(d *requestDocument) tabID {
-	if d == nil {
-		return tabID{kind: pageLive, key: liveTabKey}
-	}
-	return requestTabID(d)
-}
-
 // mostRecentTab is the first tab of a kind in recency order.
 func (a *app) mostRecentTab(kind page) (tabID, bool) {
 	for _, id := range a.tabsGroup().mru() {

@@ -487,12 +487,12 @@ func TestReplaceAllConfirmsBeforeWriting(t *testing.T) {
 	}
 }
 
-// TestBatchHScreenshots captures batch H's surfaces in both themes. Set
-// VSCROXY_BATCH_H_SCREENSHOTS to an absolute output directory.
-func TestBatchHScreenshots(t *testing.T) {
-	dir := os.Getenv("VSCROXY_BATCH_H_SCREENSHOTS")
+// TestTabQuickPickScreenshots captures the tab quick pick, right sidebar and search surfaces in both themes. Set
+// VSCROXY_TAB_QUICK_PICK_SCREENSHOTS to an absolute output directory.
+func TestTabQuickPickScreenshots(t *testing.T) {
+	dir := os.Getenv("VSCROXY_TAB_QUICK_PICK_SCREENSHOTS")
 	if dir == "" {
-		t.Skip("set VSCROXY_BATCH_H_SCREENSHOTS to an output directory")
+		t.Skip("set VSCROXY_TAB_QUICK_PICK_SCREENSHOTS to an output directory")
 	}
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		t.Fatal(err)

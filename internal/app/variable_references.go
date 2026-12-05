@@ -602,24 +602,6 @@ func (a *app) variableDefinitions(name string) []variableMatch {
 	return out
 }
 
-// variablePanelTarget turns a resolved Variables panel row into the scope its
-// definition lives in. Rows with no saved definition still offer references.
-func variablePanelTarget(row request.ResolvedVariable, environment string) variableTarget {
-	target := variableTarget{Name: row.Name}
-	switch {
-	case row.Source == "Run input", row.Source == "Pre-request script":
-		target.Scope = variableScope{Kind: "Environment", Path: environment}
-	case row.Source == "Global":
-		target.Scope = variableScope{Kind: "Global"}
-	case strings.HasPrefix(row.Source, "Collection: "):
-		target.Scope = folderScope(strings.TrimPrefix(row.Source, "Collection: "))
-	default:
-		return target
-	}
-	target.Defined = target.Scope.valid()
-	return target
-}
-
 func varsEditorScope(a *app) variableScope {
 	if a.varsGlobals {
 		return variableScope{Kind: "Global"}

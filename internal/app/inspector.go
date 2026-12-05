@@ -580,12 +580,6 @@ func paneMoreWidth(c *ui.Context) float32 {
 // paneMenuWidth is the room the pane's own ⋯ takes at the row's end.
 const paneMenuWidth = 45
 
-// paneMonoWidth measures the numbers a row prints in the data font.
-func paneMonoWidth(c *ui.Context, text string) float32 {
-	w, _ := c.MeasureText(0, ui.Span{Text: text, Size: uikit.TextMeta, Font: uikit.FontMono})
-	return w
-}
-
 // paneFormatWidth is the room a body's format menu takes: its label, the
 // control's padding and its chevron.
 func (a *app) paneFormatWidth(c *ui.Context, side int) float32 {
@@ -646,26 +640,6 @@ func paneLabelsAndCounts(views []paneView) ([]string, []string, []bool) {
 		labels[i], counts[i], dots[i] = v.label, v.count, v.dot
 	}
 	return labels, counts, dots
-}
-
-// requestTabsFit reports whether a request pane of this width shows every view
-// in its row as a whole word, with no More beside it. The width is measured,
-// not taken from a window size: a pane that fits at 1200 with a short header
-// count and not at 1300 with a long one is decided the same way.
-func (a *app) requestTabsFit(c *ui.Context, d *requestDocument, width float32) bool {
-	t := c.Theme()
-	if !a.requestSidesStacked(c) {
-		// The share the divider is at now: a response pulls it to the
-		// response's favour, and the tabs have to fit where it leaves them.
-		share := float32(draftPercent)
-		if d != nil && d.requestPercent > 0 {
-			share = d.requestPercent
-		}
-		width = width * share / 100
-	}
-	labels, counts, dots := paneLabelsAndCounts(a.requestPaneViews(d, flow{}))
-	need := 2*t.Space(uikit.SpaceL) + paneTabsWidth(c, labels, counts, dots, true) + 2*t.Space(uikit.SpaceM)
-	return width >= need
 }
 
 // requestPaneHeader draws the request pane's one row and settles the view it

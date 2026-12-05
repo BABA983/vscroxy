@@ -288,14 +288,6 @@ func sidebarKeys() []string {
 	return []string{"Ctrl", "B"}
 }
 
-// settingsKeys spells the Settings shortcut as keycaps for its tip.
-func settingsKeys() []string {
-	if runtime.GOOS == "darwin" {
-		return []string{"⌘", ","}
-	}
-	return []string{"Ctrl", ","}
-}
-
 // saveKeys spells the Save shortcut as keycaps for its tip.
 func saveKeys() []string {
 	if runtime.GOOS == "darwin" {
