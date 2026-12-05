@@ -163,6 +163,8 @@ func (a *app) cleanupClosedTab(t tab) {
 		delete(a.tabDocuments, id)
 	case pageSession:
 		a.sessions.closeTab(strings.TrimPrefix(id.key, "session:"))
+	case pageSettings:
+		a.settingsClosed()
 	}
 }
 

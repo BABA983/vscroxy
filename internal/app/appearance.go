@@ -68,40 +68,8 @@ var (
 	resetIcon         = lucide.Undo2()
 )
 
-// settingsModal is Settings without a main window to open its own beside,
-// as in headless tests: the same content, in a dialog.
-func (a *app) settingsModal(c *ui.Context, t *ui.Theme) {
-	if a.win != nil {
-		return // the Settings window owns its panel's visit state
-	}
-	// Closing Settings or leaving the Proxy tab makes the next visit read the
-	// OS again.
-	defer func() { a.systemProxy.shown = a.settingsOpen && !a.toolsOpen && a.settingsTab == 1 }()
-	if !a.settingsOpen {
-		return
-	}
-	width, height := c.Size()
-	uikit.Modal(c, &a.settingsOpen, locales.Settings(), func() {
-		uikit.DialogColumn(c, uikit.DialogLarge).Width(min(1040, width-80)).Height(min(640, height-80)).Children(func() {
-			// The title shares the search field's left edge, so the two
-			// read as one column above the categories.
-			uikit.DialogTitle(c, locales.Settings()).PaddingStart(t.Space(uikit.SpaceXL))
-			a.settingsContent(c, t, !a.windowBehind, func() {
-				uikit.DialogFooter(c).Children(func() {
-					if uikit.SecondaryButton(c, locales.Done()).Clicked() {
-						a.settingsOpen = false
-					}
-				})
-			}, true)
-		})
-	})
-	if !a.settingsOpen && a.toolsOpen {
-		a.closeTools()
-	}
-}
-
 // openSettings shows Settings on a category, or the last one for a negative
-// tab: in a window of its own beside the main one, focused if already open.
+// tab: as a tab of the main window, as VS Code opens its settings editor.
 func (a *app) openSettings(tab int) {
 	if tab >= 0 {
 		a.settingsTab = tab
@@ -112,8 +80,8 @@ func (a *app) openSettings(tab int) {
 	a.settingsChoice = strconv.Itoa(a.settingsTab)
 	switch a.settingsTab {
 	case 1:
-		// Let the panel start the entry check, even when focusing an already
-		// open Settings window. Starting here too races with its first build.
+		// Let the panel start the entry check, even when the tab is already
+		// open. Starting here too races with its first build.
 		a.systemProxy.shown = false
 	case 2:
 		a.checkCertificate(false)
@@ -123,8 +91,8 @@ func (a *app) openSettings(tab int) {
 	a.showSettings()
 }
 
-// showSettings brings up the Settings window, which holds the settings and
-// the debugging tools, on whatever settingsChoice names.
+// showSettings opens or activates the Settings tab, which holds the settings
+// and the debugging tools, on whatever settingsChoice names.
 func (a *app) showSettings() {
 	if !a.settingsOpen {
 		a.upstreamUI.loaded = false
@@ -136,122 +104,46 @@ func (a *app) showSettings() {
 		a.openAtLogin = mygo.App.OpenAtLogin()
 	}
 	a.refreshCLIInstall()
+	if !a.toolsOpen && a.tabsGroup().indexOf(settingsTabID()) < 0 {
+		// A new Settings tab starts in its search, as VS Code's does; a
+		// tool opens on its own list and editor instead.
+		a.settingsFocusSearch++
+	}
 	a.settingsOpen = true
-	if a.win == nil {
-		return
-	}
-	if a.settingsWin != nil {
-		a.settingsWin.Invalidate()
-		a.settingsWin.Focus()
-		return
-	}
-	w := mygo.NewWindow(mygo.WindowOptions{
-		Title:  locales.Settings(),
-		Width:  1080,
-		Height: 680,
-		// The tools' list-and-editor pages need the room Tools had.
-		MinWidth:        760,
-		MinHeight:       460,
-		StateKey:        "settings",
-		AutoHideMenuBar: true,
-		// Settings is the same window material as the main window: the view
-		// draws the title bar under the controls, instead of the system's.
-		TitleBarStyle:        mygo.TitleBarHidden,
-		TitleBarHeight:       uikit.HeightBar,
-		TrafficLightPosition: &mygo.Point{X: 16, Y: 13},
-		Content:              ui.View(a.settingsView),
-	})
-	a.settingsWin, a.settingsFocused = w, true
-	w.OnFocus(func() { w.Update(func() { a.settingsFocused = true }) })
-	w.OnBlur(func() { w.Update(func() { a.settingsFocused = false }) })
-	w.OnClosed(func() {
-		a.win.Update(func() {
-			if a.settingsWin == w {
-				a.settingsWin, a.settingsOpen, a.settingsFocused = nil, false, false
-				a.systemProxy.shown = false
-				a.closeTools()
-			}
-		})
-	})
+	a.openPageTab(pageSettings, tabOpen{})
 }
 
-// leaveSettings makes way for something Settings opens in the main window:
-// the dialog closes, while the Settings window stays where it is.
-func (a *app) leaveSettings() {
-	if a.settingsWin != nil {
-		a.win.Focus()
-		a.win.Invalidate()
-		return
-	}
-	a.settingsOpen = false
-}
+// settingsTabID is the one Settings tab's identity.
+func settingsTabID() tabID { return tabID{kind: pageSettings, key: "settings"} }
 
-// closeSettings closes Settings as its close button does: the window goes, or
-// the dialog in a build without one, and whatever Tools had unsaved is
-// discarded on the way out.
+// closeSettings closes the Settings tab; whatever Tools had unsaved is
+// discarded on the way out (settingsClosed).
 func (a *app) closeSettings() {
-	if a.settingsWin != nil {
-		a.settingsWin.Close()
-		return
+	if !a.closeTab(settingsTabID(), false) {
+		a.settingsClosed()
 	}
+}
+
+// settingsClosed forgets what the Settings tab held once it is gone.
+func (a *app) settingsClosed() {
 	a.settingsOpen = false
+	a.systemProxy.shown = false
 	if a.toolsOpen {
 		a.closeTools()
 	}
 }
 
-// settingsView is the Settings window: the categories and their content,
-// on the same state as the main window, which it redraws as it changes.
-func (a *app) settingsView(c *ui.Context) {
-	a.applyZoom(c)
-	// Find belongs to this window, not the main window's traffic search.
-	c.OnShortcut(ui.Cmd, ui.KeyF, func() { a.settingsFocusSearch++ })
-	// Escape on an empty search field is the window's: it closes Settings as
-	// it closes Tools. A query takes Escape itself, to clear.
-	if a.settingsQuery == "" {
-		c.OnShortcut(0, ui.KeyEscape, a.closeSettings)
-	}
-	for _, text := range a.attention.drainAnnouncements() {
-		c.Announce(text)
-	}
-	dark := a.appearance == "dark" || a.appearance == "" && c.Theme().Dark
-	c.SetTheme(uikit.Theme(dark))
-	c.SetMenuPresentation(ui.PopoverMenus)
-	t := c.Theme()
-	a.drainCertificate()
-	a.drainSystemProxy()
-	a.drainUpstream()
-	a.drainHosts()
-	if a.settingsFocused {
-		a.showNotices(c)
-	}
-	ui.Column(c).Fill().Background(t.Background).Role(ui.RoleMain).Label(locales.Settings()).Children(func() {
-		a.settingsTitleBar(c, t)
-		a.settingsContent(c, t, a.settingsFocused, nil, false)
+// settingsPage is the Settings tab: the search field above the categories
+// and their content, as VS Code's settings editor.
+func (a *app) settingsPage(c *ui.Context, t *ui.Theme) {
+	// Window keys, as the tab is front wherever the focus is: Find goes to
+	// the settings search, not the traffic search, and Close closes the tab.
+	c.OnWindowShortcut(ui.Cmd, ui.KeyF, func() { a.settingsFocusSearch++ })
+	c.OnWindowShortcut(ui.Cmd, ui.KeyW, a.closeSettings)
+	ui.Column(c).Fill().MinHeight(0).Background(t.Background).Label(locales.Settings()).Children(func() {
+		a.settingsContent(c, t, !a.windowBehind, nil, true)
 	})
-	a.cliInstallModal(c)
-	uikit.Toasts(c)
 	a.systemProxy.shown = !a.toolsOpen && a.settingsTab == 1
-	if a.win != nil {
-		a.win.Invalidate()
-	}
-}
-
-// settingsTitleBar is the Settings window's own title bar: the traffic lights
-// sit on it, then the heading and the search field, and what is neither drags
-// the window, as the main window's brand bar does, so Settings is the same
-// material as the rest of the app.
-func (a *app) settingsTitleBar(c *ui.Context, t *ui.Theme) {
-	bar := c.TitleBar()
-	start := t.Space(uikit.SpaceXL)
-	if bar.Left > 0 {
-		start += bar.Left
-	}
-	ui.Row(c).Height(max(bar.Height, uikit.HeightBar)).PaddingStart(start).PaddingEnd(t.Space(uikit.SpaceXL)).
-		Gap(t.Space(uikit.SpaceXL)).AlignItems(ui.Center).DragWindow().Children(func() {
-		uikit.Heading(c, locales.Settings()).TextColor(t.Text).SingleLine().Shrink(0)
-		a.settingsSearchField(c)
-	})
 }
 
 // chooseSettingsCategory shows a settings category ("0" to "7") or a tool's
@@ -289,7 +181,9 @@ func (a *app) chooseSettingsCategory(id string) {
 // persistence.
 func (a *app) settingsContent(c *ui.Context, t *ui.Theme, active bool, footer func(), search bool) {
 	if a.settingsQuery != "" {
-		c.OnShortcut(0, ui.KeyEscape, func() { a.settingsQuery = "" })
+		// The window's Escape while a query shows: it clears the query
+		// wherever the focus is on the Settings tab.
+		c.OnWindowShortcut(0, ui.KeyEscape, func() { a.settingsQuery = "" })
 	}
 	ui.Column(c).Grow(1).FillWidth().MinHeight(0).Children(func() {
 		if search {

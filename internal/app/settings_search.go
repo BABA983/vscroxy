@@ -326,6 +326,7 @@ func (a *app) revealSetting(id string) {
 	}
 	a.chooseSettingsCategory(spec.section.id())
 	a.settingsQuery = ""
+	a.settingsOpen = true
 }
 
 // toolSearchHit is a debugging tool, or a rule, script or Host profile in

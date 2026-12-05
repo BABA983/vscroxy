@@ -158,7 +158,6 @@ func (a *app) generalSettings(c *ui.Context, t *ui.Theme) {
 			settingsCardRow(c, locales.DebuggingRules(), func() ui.Element {
 				return ui.Row(c).Children(func() {
 					if uikit.SecondaryButton(c, locales.ManageRules()).Clicked() {
-						a.leaveSettings()
 						a.openRules()
 					}
 				})
@@ -176,7 +175,6 @@ func (a *app) generalSettings(c *ui.Context, t *ui.Theme) {
 						a.chooseConfigExport()
 					}
 					if uikit.SecondaryButton(c, locales.ImportText()).Clicked() {
-						a.leaveSettings()
 						a.chooseConfigImport()
 					}
 				})
@@ -234,7 +232,6 @@ func (a *app) generalSettings(c *ui.Context, t *ui.Theme) {
 			a.settingRow(c, "general.setupGuide", locales.SetupGuide(), func() ui.Element {
 				return ui.Row(c).Children(func() {
 					if uikit.SecondaryButton(c, locales.ShowSetupGuide()).Disabled(a.guide).Clicked() {
-						a.leaveSettings()
 						a.openGuide()
 					}
 				})
@@ -263,7 +260,6 @@ func (a *app) generalSettings(c *ui.Context, t *ui.Theme) {
 				return ui.Row(c).Gap(t.Space(uikit.SpaceM)).AlignItems(ui.Center).Children(func() {
 					uikit.Meta(c, version.String())
 					if uikit.SecondaryButton(c, locales.AboutVscroxy()).Clicked() {
-						a.leaveSettings()
 						a.openAbout()
 					}
 				})
@@ -360,7 +356,6 @@ func (a *app) captureSettings(c *ui.Context, t *ui.Theme) {
 		return settingsCardRow(c, label, func() ui.Element {
 			return ui.Row(c).Gap(t.Space(uikit.SpaceL)).AlignItems(ui.Center).Children(func() {
 				if uikit.SecondaryButton(c, label+"…").Clicked() {
-					a.leaveSettings()
 					*open = true
 				}
 				n := len(splitHosts(text))
@@ -496,7 +491,6 @@ func (a *app) deviceSettings(c *ui.Context, t *ui.Theme) {
 			settingsCardRow(c, locales.OtherDevices(), func() ui.Element {
 				return ui.Row(c).Children(func() {
 					if uikit.SecondaryButton(c, locales.ConnectADevice()).Clicked() {
-						a.leaveSettings()
 						a.openDevices()
 					}
 				})
@@ -504,7 +498,6 @@ func (a *app) deviceSettings(c *ui.Context, t *ui.Theme) {
 			settingsCardRow(c, locales.ThisComputer(), func() ui.Element {
 				return ui.Row(c).Children(func() {
 					if uikit.SecondaryButton(c, locales.SetUpALocalClient()).Clicked() {
-						a.leaveSettings()
 						a.openClientSetup()
 					}
 				})

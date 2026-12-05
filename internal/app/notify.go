@@ -112,10 +112,6 @@ func (a *app) notify(n notice) {
 	center.pending = append(center.pending, n)
 	a.mu.Unlock()
 	a.invalidate()
-	if a.settingsWin != nil {
-		a.settingsWin.Invalidate()
-	}
-	a.invalidateTools()
 }
 
 // Run installs fail as the error handler, so a recovered panic reaches the

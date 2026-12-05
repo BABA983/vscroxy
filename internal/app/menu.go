@@ -14,10 +14,9 @@ func (a *app) menu() *mygo.Menu {
 	a.workbench.menuItems = make(map[string]*mygo.MenuItem)
 	command := func(id, label string) *mygo.MenuItem {
 		item := &mygo.MenuItem{ID: id, Label: label, Disabled: true, Click: func(_ *mygo.MenuItem, w *mygo.Window) {
-			// Every window has the menu, and its shortcuts come before the
-			// content's: a tool in the Settings window runs the commands it
-			// has itself.
-			if w != nil && w == a.settingsWin && a.toolsOpen {
+			// The menu's shortcuts come before the content's: a tool in the
+			// Settings tab runs the commands it has itself.
+			if a.page == pageSettings && a.toolsOpen {
 				a.toolsMenuAction = id
 				a.invalidateTools()
 				return

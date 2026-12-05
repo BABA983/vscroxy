@@ -397,7 +397,8 @@ func TestCollectionExamplesBecomeAScenarioThatAnswersForEachRequest(t *testing.T
 	if !a.toolsOpen || a.toolsPage != "rules" {
 		t.Fatal("the new scenario is not shown in Tools")
 	}
-	tt.Key(0, ui.KeyEscape)
+	tt.Key(ui.Cmd, ui.KeyW) // closes the Settings tab
+	tt.Frame()
 	if len(a.rules) != 4 || a.rules[0].Name != global.Name {
 		t.Fatalf("rules = %+v", a.rules)
 	}

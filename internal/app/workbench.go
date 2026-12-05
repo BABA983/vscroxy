@@ -96,10 +96,11 @@ const sidebarMinWidth = 860
 // sidebarShown: the sidebar stays beside every screen, except while it is
 // hidden, the inspector has the window, the run records (three columns of
 // their own, closed with their Close button) need it, or the window is too
-// narrow to hold it beside what it frames.
+// narrow to hold it beside what it frames. Settings takes the window too:
+// its categories are its own navigation.
 func (a *app) sidebarShown() bool {
 	return !a.workbench.sidebarHidden && !(a.workbench.focused && a.page.capture()) &&
-		a.windowWidth >= sidebarMinWidth && !(a.page == pageRuns)
+		a.windowWidth >= sidebarMinWidth && a.page != pageRuns && a.page != pageSettings
 }
 
 func (a *app) desktopContent(c *ui.Context) {
@@ -133,6 +134,8 @@ func (a *app) desktopContent(c *ui.Context) {
 			a.overviewView(c, c.Theme())
 		case pageDiff:
 			a.diffWorkspaceView(c, c.Theme())
+		case pageSettings:
+			a.settingsPage(c, c.Theme())
 		default:
 			ui.Column(c).Grow(1).FillWidth().MinHeight(0).Children(func() {
 				if w.focused && !a.inspectorDetached {

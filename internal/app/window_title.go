@@ -42,6 +42,8 @@ func windowName(a *app) string {
 		return locales.Overview()
 	case pageDiff:
 		return locales.Diff()
+	case pageSettings:
+		return locales.Settings()
 	default:
 		return brand.DisplayName
 	}

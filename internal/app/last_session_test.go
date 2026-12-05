@@ -196,7 +196,7 @@ func TestRestoreSettingSwitchDeletesTheSnapshot(t *testing.T) {
 
 	b := relaunch(t, root)
 	b.revealSetting("capture.restoreLastSession")
-	tt := ui.NewTester(b.settingsView, 1000, 900)
+	tt := ui.NewTester(b.view, 1000, 900)
 	tt.SetLocale("en-US")
 	tt.Frame()
 	var found bool
@@ -525,5 +525,16 @@ func TestMovedTabOrderSurvivesReloadWithLiveFirst(t *testing.T) {
 	}
 	if first := after.tabsGroup().tabs()[0]; first.kind != pageLive || first.key != liveTabKey {
 		t.Fatalf("first tab after reload = %+v, want Live", first)
+	}
+}
+
+// A last session that finishes loading after Settings opened loads behind
+// it: Settings is a tab now, and the restore used to bring Live to the front.
+func TestLastSessionLoadsBehindAnOpenSettingsTab(t *testing.T) {
+	a := settingsTestApp()
+	a.openSettings(0)
+	a.applyLastSession(lastSessionState{}, sessionFile{})
+	if a.page != pageSettings || a.tabsGroup().active() != settingsTabID() {
+		t.Fatalf("the restored session took the front: page %v", a.page)
 	}
 }
