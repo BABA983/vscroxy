@@ -66,13 +66,14 @@ func sslRuleTabLabel(tab int) string {
 
 func (a *app) sslRulesDialog(c *ui.Context, t *ui.Theme, draft *capture.SSLConfig) {
 	s := &a.sslRules
-	_, height := c.Size()
 	uikit.Modal(c, &a.sslOpen, locales.HttpsDecryption(), func() {
 		c.OnShortcut(ui.Cmd, ui.KeyF, func() {
 			s.focusSearch++
 			a.invalidate()
 		})
-		uikit.DialogColumn(c, uikit.SettingsWidth).Height(min(720, height-80)).Children(func() {
+		// The dialog is as tall as its contents, up to what the window leaves it:
+		// a fixed height left an empty band above the footer.
+		uikit.DialogColumn(c, uikit.SettingsWidth).Children(func() {
 			uikit.DialogTitle(c, locales.HttpsDecryption())
 			ui.Scroll(c).Grow(1).MinHeight(0).FillWidth().Gap(t.Space(uikit.SpaceL)).Children(func() {
 				uikit.SettingsCard(c, "", func() {
@@ -116,7 +117,9 @@ func (s *sslRulesEditor) sslRuleTabs(c *ui.Context, t *ui.Theme) {
 		fmt.Sprintf("%s %d", locales.NeverDecrypt(), len(s.lists[1])),
 		fmt.Sprintf("%s %d", locales.AllowUntrustedTab(), len(s.lists[2])),
 	}
-	ui.Row(c).Padding(t.Space(uikit.SpaceS), t.Space(uikit.SpaceL)).Children(func() {
+	// The card's rows keep its 16-point side inset, as the Decrypt every
+	// domain card above them does, so both cards' contents start on one line.
+	ui.Row(c).Padding(uikit.CardRowPaddingY, uikit.CardPaddingX, t.Space(uikit.SpaceS), uikit.CardPaddingX).Children(func() {
 		if uikit.Tabs(c, &s.tab, locales.HttpsDecryption(), labels...).Changed() {
 			s.adding, s.addText, s.addError, s.focusAdd = false, "", "", false
 		}
@@ -124,7 +127,7 @@ func (s *sslRulesEditor) sslRuleTabs(c *ui.Context, t *ui.Theme) {
 }
 
 func (s *sslRulesEditor) sslRuleSearch(c *ui.Context, t *ui.Theme) {
-	ui.Row(c).Padding(0, t.Space(uikit.SpaceL), t.Space(uikit.SpaceS), t.Space(uikit.SpaceL)).
+	ui.Row(c).Padding(0, uikit.CardPaddingX, t.Space(uikit.SpaceS), uikit.CardPaddingX).
 		Gap(t.Space(uikit.SpaceM)).AlignItems(ui.Center).Children(func() {
 		field, input := uikit.SearchFieldInput(c, &s.query, locales.SearchDomains(), locales.SearchDomains(), false)
 		field.Grow(1).MinWidth(0)
@@ -145,7 +148,7 @@ func (s *sslRulesEditor) sslRuleSearch(c *ui.Context, t *ui.Theme) {
 }
 
 func (s *sslRulesEditor) sslRuleAdd(c *ui.Context, t *ui.Theme) {
-	ui.Row(c).Padding(0, t.Space(uikit.SpaceL), t.Space(uikit.SpaceS), t.Space(uikit.SpaceL)).
+	ui.Row(c).Padding(0, uikit.CardPaddingX, t.Space(uikit.SpaceS), uikit.CardPaddingX).
 		Gap(t.Space(uikit.SpaceM)).AlignItems(ui.Start).Children(func() {
 		ui.Column(c).Grow(1).MinWidth(0).Gap(t.Space(uikit.SpaceXS)).Children(func() {
 			in := uikit.InputState(c, &s.addText, s.addError != "").FillWidth()
@@ -229,7 +232,7 @@ func (s *sslRulesEditor) sslRuleList(c *ui.Context, t *ui.Theme) {
 	st.Label = func(i int) string { return visible[i] }
 	list := uikit.DataList(c, st, len(visible), func(row ui.ListRow) {
 		pattern := visible[row.Index]
-		ui.Row(row.Context).Height(uikit.HeightControl).Padding(0, t.Space(uikit.SpaceL)).
+		ui.Row(row.Context).Height(uikit.HeightControl).Padding(0, uikit.CardPaddingX).
 			Gap(t.Space(uikit.SpaceS)).AlignItems(ui.Center).Children(func() {
 			uikit.Body(row.Context, pattern).Grow(1).MinWidth(0).SingleLine()
 			remove := uikit.RowIconButton(row.Context, locales.RemoveDomain(pattern), locales.RemoveDomain(pattern), closeIcon)
@@ -288,15 +291,26 @@ func (a *app) commitSSLAdd() bool {
 // independent of the domain lists; Save writes the bytes it already carries.
 func (a *app) sslLocalApps(c *ui.Context, t *ui.Theme, draft *capture.SSLConfig) {
 	uikit.SettingsCard(c, locales.LocalApps(), func() {
-		// The way in stays above the rows: a list tall enough to
-		// fill the dialog must not push it below the footer.
-		ui.Row(c).Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceL)).Children(func() {
+		// The way in stays above the rows: a list tall enough to fill the
+		// dialog must not push it below the footer. It is one card row, its
+		// state on the left and the action on the right, with the card's own
+		// inset, so an empty card does not leave its words against the edge.
+		rule := float32(0)
+		if len(draft.Apps) > 0 {
+			rule = 1
+		}
+		ui.Row(c).FillWidth().MinHeight(uikit.SettingsRowHeight).Padding(t.Space(uikit.SpaceM), uikit.CardPaddingX).
+			Gap(t.Space(uikit.SpaceM)).AlignItems(ui.Center).BorderWidth(0, 0, rule, 0).BorderColor(t.Border).Children(func() {
+			if len(draft.Apps) == 0 {
+				uikit.Hint(c, locales.NoAppRulesEnabled()).Grow(1).MinWidth(0)
+			} else {
+				ui.Box(c).Grow(1)
+			}
 			if uikit.SecondaryButton(c, locales.AddAppEllipsis()).Clicked() {
 				a.chooseSSLApp()
 			}
 		})
 		if len(draft.Apps) == 0 {
-			uikit.Hint(c, locales.NoAppRulesEnabled())
 			return
 		}
 		remove := -1
@@ -310,7 +324,7 @@ func (a *app) sslLocalApps(c *ui.Context, t *ui.Theme, draft *capture.SSLConfig)
 				if i == len(draft.Apps)-1 {
 					rule = 0
 				}
-				ui.Row(c).Height(uikit.SettingsRowHeight).Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceL)).Gap(t.Space(uikit.SpaceL)).AlignItems(ui.Center).
+				ui.Row(c).Height(uikit.SettingsRowHeight).Padding(t.Space(uikit.SpaceXS), uikit.CardPaddingX).Gap(t.Space(uikit.SpaceL)).AlignItems(ui.Center).
 					BorderWidth(0, 0, rule, 0).BorderColor(t.Border).Children(func() {
 					ui.Column(c).Grow(1).MinWidth(0).Gap(0).Children(func() {
 						uikit.Body(c, app.Name).SingleLine()
