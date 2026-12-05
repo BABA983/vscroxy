@@ -236,9 +236,32 @@ func (a *app) desktopContent(c *ui.Context) {
 
 var captureKinds = []string{"All", "HTTP", "HTTPS", "WebSocket", "SSE", "JSON", "Images", "HTML", "Form", "XML", "JS", "CSS", "Media", "h1", "h2"}
 
-// captureProtocols are the filters the toolbar shows; the rest live in its
-// overflow menu.
+// captureProtocols are the filters the toolbar shows as chips; the rest are
+// in its type menu.
 var captureProtocols = captureKinds[:6]
+
+// protocolChipLabel is the short name a type chip shows: WS for WebSocket,
+// the localized name otherwise.
+func protocolChipLabel(name string) string {
+	if name == "WebSocket" {
+		return "WS"
+	}
+	return optionLabel(name)
+}
+
+// protocolChipsWidth is the room the six type chips need with every label
+// whole: its text, the padding on both sides, and the gaps between.
+func protocolChipsWidth(c *ui.Context) float32 {
+	t := c.Theme()
+	var width float32
+	for i, name := range captureProtocols {
+		if i > 0 {
+			width += t.Space(uikit.SpaceHair)
+		}
+		width += 2*t.Space(uikit.SpaceS) + paneTextWidth(c, protocolChipLabel(name), uikit.TextMeta, 400)
+	}
+	return width
+}
 
 // searchPlaceholder is what the search field says it searches. The whole
 // sentence names the operators the field takes; a field too narrow for it says
@@ -277,22 +300,18 @@ func (a *app) captureToolbar(c *ui.Context, t *ui.Theme, listWidth float32) {
 		rowWidth = listWidth - 2*t.Space(uikit.SpaceL)
 	}
 	// The search field keeps enough room for its whole placeholder, and for
-	// the conditions' chips when there are any; the protocol strip takes
-	// what is left and scrolls when that is less than all six labels.
-	reserve := float32(310)
+	// the conditions' chips when there are any. Without conditions it gives
+	// its spare room back before the type chips give up: the field shrinks
+	// to its own minimum, and the strip takes only what its labels need.
+	searchFloor := float32(uikit.WidthField)
 	if a.captureConditionsBeyondTime() {
-		reserve = 380
+		searchFloor = 380
 	}
-	// Search, the smallest strip of protocols and the table's actions need
-	// about 460 points, and a field holding conditions needs the strip's
-	// room for them. A narrower column, as a split group's list gets, leaves
-	// the protocols to the More menu rather than cutting off the actions
-	// that belong to the table.
-	showChips := rowWidth >= 460 && (!a.captureConditionsBeyondTime() || rowWidth >= 900)
-	// The timeline is the last thing added to the row. When the toolbar is
-	// short it gives its words back, and then all of its room: the search field
-	// and the protocol filters keep theirs. A field holding conditions keeps
-	// the room for its chips instead.
+	// Search, a type control and the table's actions need about 460 points,
+	// and a field holding conditions needs the strip's room for them. A
+	// narrower column, as a split group's list gets, leaves the protocols to
+	// the More menu rather than cutting off the actions that belong to the
+	// table.
 	showActivity := rowWidth >= 760 && !a.captureConditionsBeyondTime()
 	compactActivity := rowWidth < 1000
 	activityWidth := float32(0)
@@ -302,11 +321,21 @@ func (a *app) captureToolbar(c *ui.Context, t *ui.Theme, listWidth float32) {
 			activityWidth = uikit.WidthWide - uikit.HeightControl*3
 		}
 	}
-	protocolReserve := reserve
+	protocolReserve := searchFloor
 	if showActivity {
 		protocolReserve += activityWidth
 	}
-	protocolWidth := min(302, max(120, rowWidth-136-16-protocolReserve))
+	stripRoom := min(302, max(120, rowWidth-136-16-protocolReserve))
+	chipsWidth := protocolChipsWidth(c)
+	showChips := rowWidth >= 460 && (!a.captureConditionsBeyondTime() || rowWidth >= 900) && chipsWidth <= stripRoom
+	// When the six chips cannot sit whole, one compact type control replaces
+	// them and keeps every kind in its menu. Below 460 points, or while the
+	// field holds conditions, the More menu carries the types instead.
+	showTypeMenu := !showChips && rowWidth >= 460 && !a.captureConditionsBeyondTime()
+	protocolWidth := stripRoom
+	if showChips {
+		protocolWidth = chipsWidth
+	}
 	a.captureChipsShown = showChips
 	// A filter bar is the pane header's height: 32, with the controls at 24.
 	ui.Row(c).Height(uikit.HeightTabs).Padding(0, t.Space(uikit.SpaceL)).AlignItems(ui.Center).
@@ -441,10 +470,7 @@ func (a *app) captureToolbar(c *ui.Context, t *ui.Theme, listWidth float32) {
 					segments := ui.SegmentedBase(c, &a.chip, len(captureKinds))
 					segments.Track.Label(locales.ProtocolAndContentTypeLabel()).Height(uikit.HeightRow).Gap(t.Space(uikit.SpaceHair)).Children(func() {
 						for i, name := range captureProtocols {
-							label := optionLabel(name)
-							if name == "WebSocket" {
-								label = "WS"
-							}
+							label := protocolChipLabel(name)
 							segment := segments.Segment(i).Label(locales.ProtocolAndContentType(name)).Height(uikit.HeightRow).
 								Padding(0, t.Space(uikit.SpaceS)).Radius(uikit.RadiusControl).AlignItems(ui.Center).TextColor(t.TextMuted)
 							switch {
@@ -465,6 +491,16 @@ func (a *app) captureToolbar(c *ui.Context, t *ui.Theme, listWidth float32) {
 					if segments.Track.Changed() {
 						a.applyFilter()
 					}
+				})
+			} else if showTypeMenu {
+				// The strip cannot show six chips whole: one control carries
+				// the chosen type and opens every kind, so none is lost.
+				active := captureKinds[a.chip]
+				ui.Row(c).Label(locales.ProtocolAndContentTypeLabel()).Shrink(0).Children(func() {
+					control := uikit.ToolbarSelect(c, protocolChipLabel(active), func(m *ui.Menu) {
+						actionMenu(m, a.kindActions(0))
+					})
+					control.Label(locales.ProtocolAndContentType(active))
 				})
 			}
 			// What the list does with itself sits with the list, as Proxyman's
@@ -591,6 +627,19 @@ func (a *app) captureConditions(c *ui.Context) {
 	})
 }
 
+// kindActions are the type filters from first on, for the strip's More menu
+// and for the compact control that stands in for the strip.
+func (a *app) kindActions(first int) []action {
+	var actions []action
+	for index := first; index < len(captureKinds); index++ {
+		actions = append(actions, do("capture.kind", optionLabel(captureKinds[index]), func() {
+			a.chip = index
+			a.applyFilter()
+		}).checked(checkbox(a.chip == index)).in("kinds"))
+	}
+	return actions
+}
+
 // captureActions are the capture toolbar's ⋯ menu. Commands already in the
 // registry are looked up by id; only the toolbar's own view choices are built
 // here. The menu keeps its shorter labels for the shared commands.
@@ -619,12 +668,7 @@ func (a *app) captureActions(c *ui.Context) []action {
 	if !a.captureChipsShown {
 		first = 0
 	}
-	for index := first; index < len(captureKinds); index++ {
-		actions = append(actions, do("capture.kind", optionLabel(captureKinds[index]), func() {
-			a.chip = index
-			a.applyFilter()
-		}).checked(checkbox(a.chip == index)).in("kinds"))
-	}
+	actions = append(actions, a.kindActions(first)...)
 	actions = append(actions, pick(global, "capture.filter").as(locales.Filter()).in("filter"))
 	if a.filtersActive() {
 		actions = append(actions, pick(global, "capture.reset-filters").as(locales.ResetAllConditions()).in("filter"))
