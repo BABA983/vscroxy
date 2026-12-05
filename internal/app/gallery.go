@@ -298,7 +298,7 @@ func (g *Gallery) setup(screen string) bool {
 	case "editor-http-info":
 		galleryInfo(a)
 	case "editor-http-rename-narrow":
-		a.rightSidebar.open, a.rightSidebar.tab, a.rightSidebar.width = true, rightInfo, 520
+		a.rightSidebar.open, a.rightSidebar.tab, a.rightSidebar.chosen, a.rightSidebar.width = true, rightInfo, true, 520
 		galleryInfo(a)
 	case "editor-http-tls-error", "editor-http-tls-error-narrow":
 		a.addDocument(savedRequest{Request: request.Request{
@@ -1230,7 +1230,7 @@ func galleryInfo(a *app) {
 	d.response = &capture.Flow{Status: 200, Millis: 1845, Bytes: 729 * 1024}
 	d.sendOutcome = "Response received"
 	d.sent, d.sentAt, d.sentSet = d.draft(), galleryTime, true
-	a.rightSidebar.open, a.rightSidebar.tab = true, rightInfo
+	a.rightSidebar.open, a.rightSidebar.tab, a.rightSidebar.chosen = true, rightInfo, true
 	if a.rightSidebar.width == 0 {
 		a.rightSidebar.width = 320
 	}

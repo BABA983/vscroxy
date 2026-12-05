@@ -9606,6 +9606,26 @@ func (msgs Messages) AddAppEllipsis() string {
 	return Catalog.Format(msgs.locale, "addAppEllipsis", nil)
 }
 
+// AddCheck says "Add check"
+// in the language the app shows.
+func AddCheck() string { return In(i18n.Locale()).AddCheck() }
+
+// AddCheck says "Add check"
+// in the language of msgs.
+func (msgs Messages) AddCheck() string {
+	return Catalog.Format(msgs.locale, "addCheck", nil)
+}
+
+// AddCheckForResponse says "Add a check for this response?"
+// in the language the app shows.
+func AddCheckForResponse() string { return In(i18n.Locale()).AddCheckForResponse() }
+
+// AddCheckForResponse says "Add a check for this response?"
+// in the language of msgs.
+func (msgs Messages) AddCheckForResponse() string {
+	return Catalog.Format(msgs.locale, "addCheckForResponse", nil)
+}
+
 // AddClientCertificate says "Add client certificate"
 // in the language the app shows.
 func AddClientCertificate() string { return In(i18n.Locale()).AddClientCertificate() }

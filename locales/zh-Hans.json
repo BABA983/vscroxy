@@ -752,6 +752,8 @@
   "addAuthorizationTo": "添加认证到",
   "addCaFile": "添加 CA 文件",
   "addAppEllipsis": "添加 App…",
+  "addCheck": "添加检查",
+  "addCheckForResponse": "为这个响应添加检查？",
   "addClientCertificate": "添加客户端证书",
   "addColumn": "添加列…",
   "addColumn2": "添加列",

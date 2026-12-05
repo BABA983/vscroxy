@@ -17,7 +17,7 @@ import (
 // Details panel named a host and path the URL bar no longer held.
 func TestPastingACurlDropsThePreviousRequestsResult(t *testing.T) {
 	a := workspaceApp()
-	a.rightSidebar.open, a.rightSidebar.tab = true, rightInfo
+	a.rightSidebar.open, a.rightSidebar.tab, a.rightSidebar.chosen = true, rightInfo, true
 	d := openCleanTab(a, "Material tags", "https://example.com/")
 	d.composeCollection = "Workspace/API"
 	d.sent = d.draft()
