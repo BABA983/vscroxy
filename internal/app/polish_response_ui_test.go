@@ -2,11 +2,13 @@ package app
 
 import (
 	"net/http"
+	"net/http/httptest"
 	"strings"
 	"testing"
 	"time"
 
 	"github.com/baba983/vscroxy/internal/capture"
+	"github.com/baba983/vscroxy/internal/request"
 	"github.com/baba983/vscroxy/internal/uikit"
 	"github.com/baba983/vscroxy/locales"
 	"github.com/egoist/mygo/ui"
@@ -179,5 +181,126 @@ func TestFailedSendHasNoStatusRow(t *testing.T) {
 	}
 	if sum := responseSummaryOf(th, flow{status: 502}); sum.title != "502 Bad Gateway" {
 		t.Fatalf("an upstream 502 lost its status: %q", sum.title)
+	}
+}
+
+// sendHintRequest sends the document and draws the frame that moves the
+// worker's result into the app.
+func sendHintRequest(t *testing.T, a *app, tt *ui.Tester, d *requestDocument) {
+	t.Helper()
+	if !a.sendComposed() {
+		t.Fatal("the request did not start")
+	}
+	waitAppSignal(t, a, func() bool { return !d.composeWaiting && d.response != nil }, a.drain,
+		func() string { return "the send did not finish" })
+	tt.Frame()
+}
+
+// TestSavedSendOffersAddCheckHint checks the one next step after a saved
+// request with no checks: Add check opens Checks with the response status.
+func TestSavedSendOffersAddCheckHint(t *testing.T) {
+	upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.WriteHeader(http.StatusCreated)
+	}))
+	defer upstream.Close()
+	a := workspaceApp()
+	a.srv = requestProxy(t)
+	a.addDocument(savedRequest{Name: "Create order", Method: "GET", URL: upstream.URL}, "saved:create-order")
+	d := a.requestDocument
+	tt := ui.NewTester(a.view, 1600, 900)
+	tt.SetLocale("en-US")
+	tt.Frame()
+
+	sendHintRequest(t, a, tt, d)
+	for _, want := range []string{locales.AddCheckForResponse(), locales.AddCheck(), locales.SaveAsExample()} {
+		if !tt.HasText(want) {
+			t.Fatalf("the response hint is missing %q: %v", want, tt.Texts())
+		}
+	}
+	if err := tt.Click(locales.AddCheck()); err != nil {
+		t.Fatal(err)
+	}
+	tt.Frame()
+	if d.composeTab != composeTabChecks || d.checks.Status != "201" {
+		t.Fatalf("Add check left tab %d and status %q, want Checks and 201", d.composeTab, d.checks.Status)
+	}
+	if tt.HasText(locales.AddCheckForResponse()) {
+		t.Fatal("the hint remained after its Add check action")
+	}
+}
+
+// TestResponseCheckHintDismissalLastsForTheSession checks that the close
+// button hides the hint for this saved request, even after another send.
+func TestResponseCheckHintDismissalLastsForTheSession(t *testing.T) {
+	upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.WriteHeader(http.StatusOK)
+	}))
+	defer upstream.Close()
+	a := workspaceApp()
+	a.srv = requestProxy(t)
+	a.addDocument(savedRequest{Name: "List orders", Method: "GET", URL: upstream.URL}, "saved:list-orders")
+	d := a.requestDocument
+	tt := ui.NewTester(a.view, 1600, 900)
+	tt.SetLocale("en-US")
+	tt.Frame()
+
+	sendHintRequest(t, a, tt, d)
+	if !tt.HasText(locales.AddCheckForResponse()) {
+		t.Fatalf("the hint did not appear: %v", tt.Texts())
+	}
+	if err := tt.Click(locales.DismissNotification()); err != nil {
+		t.Fatal(err)
+	}
+	tt.Frame()
+	if tt.HasText(locales.AddCheckForResponse()) {
+		t.Fatal("the hint stayed after it was dismissed")
+	}
+
+	sendHintRequest(t, a, tt, d)
+	if tt.HasText(locales.AddCheckForResponse()) {
+		t.Fatal("the dismissed hint returned on the next send")
+	}
+}
+
+// TestResponseCheckHintSkipsDraftsAndCheckedRequests checks the hint's
+// boundaries: it is for saved HTTP requests that have no checks or script
+// tests, not drafts or requests that already assert something.
+func TestResponseCheckHintSkipsDraftsAndCheckedRequests(t *testing.T) {
+	upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.WriteHeader(http.StatusCreated)
+	}))
+	defer upstream.Close()
+	srv := requestProxy(t)
+	cases := []struct {
+		name   string
+		draft  bool
+		checks string
+		post   string
+	}{
+		{name: "draft", draft: true},
+		{name: "declarative check", checks: "201"},
+		{name: "post-response test", post: `pm.test("created", function () { pm.response.to.have.status(201) });`},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			a := workspaceApp()
+			a.srv = srv
+			var d *requestDocument
+			if tc.draft {
+				d = openCleanTab(a, "Draft", upstream.URL)
+			} else {
+				r := savedRequest{Name: tc.name, Method: "GET", URL: upstream.URL,
+					Checks: request.Checks{Status: tc.checks}, Post: tc.post}
+				a.addDocument(r, r.key())
+				d = a.requestDocument
+			}
+			tt := ui.NewTester(a.view, 1600, 900)
+			tt.SetLocale("en-US")
+			tt.Frame()
+			sendHintRequest(t, a, tt, d)
+			if tt.HasText(locales.AddCheckForResponse()) {
+				t.Fatalf("the hint appeared for %s: %v", tc.name, tt.Texts())
+			}
+		})
 	}
 }

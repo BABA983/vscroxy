@@ -4816,6 +4816,8 @@
   "addAuthorizationTo": "Add authorization to",
   "addCaFile": "Add CA file",
   "addAppEllipsis": "Add app…",
+  "addCheck": "Add check",
+  "addCheckForResponse": "Add a check for this response?",
   "addClientCertificate": "Add client certificate",
   "addColumn": "Add column…",
   "addColumn2": "Add column",
