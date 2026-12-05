@@ -401,13 +401,16 @@ type app struct {
 	diffBaseline bool
 	// testDiff holds the failed assertion's two sides while its read-only
 	// comparison is open, independent of a captured response's diff.
-	testDiff           *editor.DiffState
-	testDiffOpen       bool
-	testDiffName       string
-	testDiffSplit      float32
-	analysis           captureAnalysis
-	replayUI           replaySetup
-	bulkSaveUI         collectionSave // saves the chosen rows into a collection
+	testDiff      *editor.DiffState
+	testDiffOpen  bool
+	testDiffName  string
+	testDiffSplit float32
+	analysis      captureAnalysis
+	replayUI      replaySetup
+	bulkSaveUI    collectionSave // saves the chosen rows into a collection
+	// lastCollection is the collection the last save this session used, so
+	// the next Save as request starts there rather than at the root.
+	lastCollection     string
 	collectionUI       collectionWizard
 	recordCollectionUI collectionRecordingEditor
 	tokenLinks         *tokenLinkPreview
@@ -4878,7 +4881,7 @@ func (a *app) flowActionsForCell(c *ui.Context, f flow, cell string) []action {
 		pick(requests, "flow.pin"),
 		markSubmenu(requests),
 		submenu(locales.FilterCaptures(), filters...).in("keep"),
-		do("flow.save-request", locales.SaveAsRequest(), func() { a.saveCapture(f) }).
+		do("flow.save-request", locales.SaveAsRequest(), func() { a.openCollectionSave([]flow{f}) }).
 			when(f.kind != "connect" && f.method != "CONNECT", locales.TunnelsCannotBeSaved()).in("save"),
 		saveChosen,
 		do("flow.regression", locales.SaveAsRegression(), func() { a.regressionFrom(f) }).
@@ -5689,6 +5692,7 @@ func (a *app) saveComposed() bool {
 		return false
 	}
 	a.requests = list
+	a.lastCollection = r.Collection
 	a.composeName = name
 	a.composeCollection, a.composeMethod, a.composeURL = r.Collection, r.Method, r.URL
 	a.assetID = r.ID

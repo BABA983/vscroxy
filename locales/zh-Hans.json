@@ -3104,6 +3104,7 @@
   "saveToCollectionNothing": "保存到集合：未保存任何内容；{warnings}",
   "saveUpstream": "保存上游",
   "saveVault": "保存保险库",
+  "savesOutsideACollection": "保存在集合之外（顶层）",
   "savedCaptureFilter": "已保存抓包筛选 {name}",
   "savedCaptureFilters": "已保存的抓包筛选",
   "savedCollection": "已保存的集合",

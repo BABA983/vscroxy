@@ -7325,7 +7325,7 @@
   "saveRegression": "Save regression",
   "saveRequest": "Save request",
   "saveRequests": "Save requests",
-  "saveRequestsToCollection": "Save {count} requests to collection",
+  "saveRequestsToCollection": "Save {count, plural, one {{count, number, ::group-off} request} other {{count, number, ::group-off} requests}} to collection",
   "saveResponseAsExample": "Save response as example",
   "@saveResponseAsExampleNamed": {
     "placeholders": {
@@ -7354,6 +7354,7 @@
   "saveToCollectionNothing": "Save to collection: nothing saved; {warnings}",
   "saveUpstream": "Save upstream",
   "saveVault": "Save vault",
+  "savesOutsideACollection": "Saves outside a collection",
   "savedCaptureFilter": "Saved capture filter {name}",
   "savedCaptureFilters": "Saved capture filters",
   "savedCollection": "Saved collection",
