@@ -77,6 +77,20 @@ func TestDeleteMultipleFlowsRestoresTheirPositions(t *testing.T) {
 	}
 }
 
+// Undo put adjacent deleted rows back in reverse: each looked past the others
+// of its batch to the same neighbour and went in right after it.
+func TestDeleteAdjacentFlowsUndoKeepsTheirOrder(t *testing.T) {
+	a := deleteTestApp()
+	a.flows = append(a.flows, flow{id: 4, method: "GET", scheme: "https", host: "api.example.com", path: "/fourth", url: "https://api.example.com/fourth", status: 200})
+	a.recount()
+	a.applyFilter()
+	a.deleteFlows([]flow{a.flows[1], a.flows[2]})
+	a.undo()
+	if got := flowIDs(a); !slices.Equal(got, []int{1, 2, 3, 4}) {
+		t.Fatalf("flows after undo = %v, want [1 2 3 4]", got)
+	}
+}
+
 func TestDeleteLastFlowSelectsThePreviousRow(t *testing.T) {
 	a := deleteTestApp()
 	a.pickedID = 3

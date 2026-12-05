@@ -55,9 +55,6 @@ func clearMemoryFlows(first, n int) []flow {
 // also kept a whole-capture before/after copy, every Clear added the capture
 // again (144.8 MiB, then +129.5 MiB per round in the same harness).
 func TestClearKeepsHeapWithinTheUndoBudget(t *testing.T) {
-	if raceEnabled {
-		t.Skip("heap snapshots of a 10,000-row capture take minutes under -race")
-	}
 	a := workspaceApp()
 	a.flows, a.frames = nil, map[int][]frame{}
 	a.recount()
