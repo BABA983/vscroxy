@@ -206,6 +206,8 @@ func (a *app) closeSettings() {
 // on the same state as the main window, which it redraws as it changes.
 func (a *app) settingsView(c *ui.Context) {
 	a.applyZoom(c)
+	// Find belongs to this window, not the main window's traffic search.
+	c.OnShortcut(ui.Cmd, ui.KeyF, func() { a.settingsFocusSearch++ })
 	// Escape on an empty search field is the window's: it closes Settings as
 	// it closes Tools. A query takes Escape itself, to clear.
 	if a.settingsQuery == "" {
@@ -273,8 +275,11 @@ func (a *app) chooseSettingsCategory(id string) {
 		return
 	}
 	a.profiles.menuOpen = false
-	if id == "rules" && !a.ruleUI.open && len(a.rules) > 0 {
-		a.editRule(0, a.rules[0])
+	if id == "rules" {
+		a.ruleUI.filter = ruleFilterAll
+		if !a.ruleUI.open && len(a.rules) > 0 {
+			a.editRule(0, a.rules[0])
+		}
 	}
 	a.toolsOpen, a.toolsPage = true, id
 }
