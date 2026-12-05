@@ -25,18 +25,21 @@ import (
 const guideChoices = 6
 
 // guideSteps reports which steps are done, in order, and the first decrypted
-// request once one arrived.
+// request once one arrived. The facts are kept by the tally as flows arrive
+// and leave, so this stays O(1) on a capture of any size.
 func (a *app) guideSteps() (done [4]bool, decrypted int) {
 	decrypted = -1
-	captured := false
-	for _, f := range a.flows {
-		if !f.live {
-			continue
+	if a.tallyStale() {
+		a.recount()
+	}
+	captured := a.tally.live > 0
+	for a.tally.decryptedAt < len(a.tally.decrypted) {
+		id := a.tally.decrypted[a.tally.decryptedAt]
+		if _, live := a.tally.known[id]; live {
+			decrypted = id
+			break
 		}
-		captured = true
-		if f.kind == "" && f.scheme == "https" && decrypted < 0 {
-			decrypted = f.id
-		}
+		a.tally.decryptedAt++
 	}
 	cert := &a.certificate
 	cfg := a.inspectionConfig()
