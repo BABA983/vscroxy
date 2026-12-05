@@ -173,6 +173,8 @@ func tabIcon(kind page) *ui.SVG {
 		return overviewIcon
 	case pageAPI:
 		return apiIcon
+	case pageDiff:
+		return lucide.Diff()
 	default:
 		return requestIcon
 	}

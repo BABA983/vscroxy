@@ -38918,16 +38918,6 @@ func (msgs Messages) DiffPoolCount(count int) string {
 	return Catalog.Format(msgs.locale, "diffPoolCount", map[string]any{"count": count})
 }
 
-// AddSelectionToPool says "Add selection"
-// in the language the app shows.
-func AddSelectionToPool() string { return In(i18n.Locale()).AddSelectionToPool() }
-
-// AddSelectionToPool says "Add selection"
-// in the language of msgs.
-func (msgs Messages) AddSelectionToPool() string {
-	return Catalog.Format(msgs.locale, "addSelectionToPool", nil)
-}
-
 // DiffPoolLimit says "The pool holds at most {limit} captures."
 // in the language the app shows.
 func DiffPoolLimit(limit int) string { return In(i18n.Locale()).DiffPoolLimit(limit) }
@@ -38956,6 +38946,136 @@ func DiffPoolNeedsTwo() string { return In(i18n.Locale()).DiffPoolNeedsTwo() }
 // in the language of msgs.
 func (msgs Messages) DiffPoolNeedsTwo() string {
 	return Catalog.Format(msgs.locale, "diffPoolNeedsTwo", nil)
+}
+
+// Diff says "Diff"
+// in the language the app shows.
+func Diff() string { return In(i18n.Locale()).Diff() }
+
+// Diff says "Diff"
+// in the language of msgs.
+func (msgs Messages) Diff() string {
+	return Catalog.Format(msgs.locale, "diff", nil)
+}
+
+// OpenInDiff says "Open in Diff"
+// in the language the app shows.
+func OpenInDiff() string { return In(i18n.Locale()).OpenInDiff() }
+
+// OpenInDiff says "Open in Diff"
+// in the language of msgs.
+func (msgs Messages) OpenInDiff() string {
+	return Catalog.Format(msgs.locale, "openInDiff", nil)
+}
+
+// CompareInDiff says "Compare in Diff"
+// in the language the app shows.
+func CompareInDiff() string { return In(i18n.Locale()).CompareInDiff() }
+
+// CompareInDiff says "Compare in Diff"
+// in the language of msgs.
+func (msgs Messages) CompareInDiff() string {
+	return Catalog.Format(msgs.locale, "compareInDiff", nil)
+}
+
+// AddToDiffPool says "Add to Diff pool"
+// in the language the app shows.
+func AddToDiffPool() string { return In(i18n.Locale()).AddToDiffPool() }
+
+// AddToDiffPool says "Add to Diff pool"
+// in the language of msgs.
+func (msgs Messages) AddToDiffPool() string {
+	return Catalog.Format(msgs.locale, "addToDiffPool", nil)
+}
+
+// AddSelectedRows says "Add selected rows"
+// in the language the app shows.
+func AddSelectedRows() string { return In(i18n.Locale()).AddSelectedRows() }
+
+// AddSelectedRows says "Add selected rows"
+// in the language of msgs.
+func (msgs Messages) AddSelectedRows() string {
+	return Catalog.Format(msgs.locale, "addSelectedRows", nil)
+}
+
+// DiffEmptyStepOne says "1. Select two rows in Live."
+// in the language the app shows.
+func DiffEmptyStepOne() string { return In(i18n.Locale()).DiffEmptyStepOne() }
+
+// DiffEmptyStepOne says "1. Select two rows in Live."
+// in the language of msgs.
+func (msgs Messages) DiffEmptyStepOne() string {
+	return Catalog.Format(msgs.locale, "diffEmptyStepOne", nil)
+}
+
+// DiffEmptyStepTwo says "2. Right-click a selected row and choose Compare in Diff, or add rows to the pool."
+// in the language the app shows.
+func DiffEmptyStepTwo() string { return In(i18n.Locale()).DiffEmptyStepTwo() }
+
+// DiffEmptyStepTwo says "2. Right-click a selected row and choose Compare in Diff, or add rows to the pool."
+// in the language of msgs.
+func (msgs Messages) DiffEmptyStepTwo() string {
+	return Catalog.Format(msgs.locale, "diffEmptyStepTwo", nil)
+}
+
+// LeftShort says "L"
+// in the language the app shows.
+func LeftShort() string { return In(i18n.Locale()).LeftShort() }
+
+// LeftShort says "L"
+// in the language of msgs.
+func (msgs Messages) LeftShort() string {
+	return Catalog.Format(msgs.locale, "leftShort", nil)
+}
+
+// RightShort says "R"
+// in the language the app shows.
+func RightShort() string { return In(i18n.Locale()).RightShort() }
+
+// RightShort says "R"
+// in the language of msgs.
+func (msgs Messages) RightShort() string {
+	return Catalog.Format(msgs.locale, "rightShort", nil)
+}
+
+// Part says "Part"
+// in the language the app shows.
+func Part() string { return In(i18n.Locale()).Part() }
+
+// Part says "Part"
+// in the language of msgs.
+func (msgs Messages) Part() string {
+	return Catalog.Format(msgs.locale, "part", nil)
+}
+
+// Both says "Both"
+// in the language the app shows.
+func Both() string { return In(i18n.Locale()).Both() }
+
+// Both says "Both"
+// in the language of msgs.
+func (msgs Messages) Both() string {
+	return Catalog.Format(msgs.locale, "both", nil)
+}
+
+// SideBySide says "Side by side"
+// in the language the app shows.
+func SideBySide() string { return In(i18n.Locale()).SideBySide() }
+
+// SideBySide says "Side by side"
+// in the language of msgs.
+func (msgs Messages) SideBySide() string {
+	return Catalog.Format(msgs.locale, "sideBySide", nil)
+}
+
+// DiffNumber says "#"
+// in the language the app shows.
+func DiffNumber() string { return In(i18n.Locale()).DiffNumber() }
+
+// DiffNumber says "#"
+// in the language of msgs.
+func (msgs Messages) DiffNumber() string {
+	return Catalog.Format(msgs.locale, "diffNumber", nil)
 }
 
 // RemoveFromPool says "Remove from pool"

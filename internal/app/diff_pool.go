@@ -65,7 +65,10 @@ func (a *app) diffPool(c *ui.Context, selected []flow) {
 	flows := a.poolFlows()
 	ui.Row(c).Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceL)).Gap(t.Space(uikit.SpaceM)).AlignItems(ui.Center).Wrap().Children(func() {
 		uikit.Meta(c, locales.DiffPoolCount(len(flows))).Grow(1)
-		if uikit.Tip(c, uikit.SecondaryButton(c, locales.AddSelectionToPool()).Disabled(len(flows) == diffPoolLimit), locales.DiffPoolLimit(diffPoolLimit)).Clicked() {
+		if uikit.SecondaryButton(c, locales.OpenInDiff()).Clicked() {
+			a.openDiffTabPool()
+		}
+		if uikit.Tip(c, uikit.SecondaryButton(c, locales.AddToDiffPool()).Disabled(len(flows) == diffPoolLimit), locales.DiffPoolLimit(diffPoolLimit)).Clicked() {
 			s.addToPool(selected)
 		}
 		if uikit.SecondaryButton(c, locales.ClearPool()).Clicked() {
@@ -114,15 +117,23 @@ func (a *app) diffPool(c *ui.Context, selected []flow) {
 			})
 		}
 	})
-	a.compareCaptures(c, flows[slices.Index(labels, s.poolLeft)], flows[slices.Index(labels, s.poolRight)])
+	a.compareCapturesWith(c, flows[slices.Index(labels, s.poolLeft)], flows[slices.Index(labels, s.poolRight)], nil)
 }
 
-// exportCaptureDiff writes the current comparison as a unified diff file.
+// exportCaptureDiff writes the current inspector comparison as a unified
+// diff file.
 func (a *app) exportCaptureDiff(left, right flow) {
-	part := strings.ToLower(strings.ReplaceAll(a.analysis.part, " ", "-"))
+	a.exportDiff(left, right, a.analysis.part, a.analysis.content(left), a.analysis.content(right))
+}
+
+// exportDiff writes one comparison as a unified diff file. The workspace
+// passes the texts it shows, so exporting never changes what the inspector
+// compares.
+func (a *app) exportDiff(left, right flow, part, oldText, newText string) {
+	part = strings.ToLower(strings.ReplaceAll(part, " ", "-"))
 	oldName := fmt.Sprintf("capture-%d-%s.txt", left.id, part)
 	newName := fmt.Sprintf("capture-%d-%s.txt", right.id, part)
-	data := captureDiff(oldName, newName, a.analysis.content(left), a.analysis.content(right))
+	data := captureDiff(oldName, newName, oldText, newText)
 	if data == "" {
 		a.inform(locales.CapturesHaveNoDifferences())
 		return
