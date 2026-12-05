@@ -282,44 +282,53 @@ func (a *attacker) ServeHTTP(res http.ResponseWriter, req *http.Request) {
 		req.URL.Host = req.Host
 	}
 
-	if strings.EqualFold(req.Header.Get("Connection"), "Upgrade") && strings.EqualFold(req.Header.Get("Upgrade"), "websocket") {
-		f := newFlow()
-		f.Request = newRequest(req)
-		// Addons see the WebSocket's own URL, and may point it elsewhere.
-		wsURL := *req.URL
-		wsURL.Scheme = map[string]string{"http": "ws"}[req.URL.Scheme]
-		if wsURL.Scheme == "" {
-			wsURL.Scheme = "wss"
-		}
-		f.Request.URL = &wsURL
-		f.ConnContext = req.Context().Value(connContextKey).(*ConnContext)
-		f.ConnContext.FlowCount.Add(1)
-
-		for _, addon := range a.proxy.Addons {
-			addon.Requestheaders(f)
-			if f.Response != nil {
-				if f.Response.Header != nil {
-					for key, vals := range f.Response.Header {
-						for _, v := range vals {
-							res.Header().Add(key, v)
-						}
-					}
-				}
-				res.WriteHeader(f.Response.StatusCode)
-				if len(f.Response.Body) > 0 {
-					_, _ = res.Write(f.Response.Body)
-				}
-				f.finish()
-				return
-			}
-		}
-		if err := a.proxy.webSocketHandler.handleWSS(res, req, f); err != nil {
-			log.Errorf("handleWSS error: %v", err)
-		}
+	if isWebSocketUpgrade(req) {
+		a.handleWebSocketUpgrade(res, req)
 		return
 	}
 
 	a.attack(res, req)
+}
+
+// handleWebSocketUpgrade serves an HTTP WebSocket upgrade: a decrypted
+// wss:// handshake from the attacker's HTTP server, or a plain ws:// or
+// http:// one that reached the forward proxy in absolute form. Addons see the
+// WebSocket's own URL, and may point it elsewhere or answer it themselves.
+func (a *attacker) handleWebSocketUpgrade(res http.ResponseWriter, req *http.Request) {
+	f := newFlow()
+	f.Request = newRequest(req)
+	wsURL := *req.URL
+	switch strings.ToLower(req.URL.Scheme) {
+	case "http", "ws":
+		wsURL.Scheme = "ws"
+	default:
+		wsURL.Scheme = "wss"
+	}
+	f.Request.URL = &wsURL
+	f.ConnContext = req.Context().Value(connContextKey).(*ConnContext)
+	f.ConnContext.FlowCount.Add(1)
+
+	for _, addon := range a.proxy.Addons {
+		addon.Requestheaders(f)
+		if f.Response != nil {
+			if f.Response.Header != nil {
+				for key, vals := range f.Response.Header {
+					for _, v := range vals {
+						res.Header().Add(key, v)
+					}
+				}
+			}
+			res.WriteHeader(f.Response.StatusCode)
+			if len(f.Response.Body) > 0 {
+				_, _ = res.Write(f.Response.Body)
+			}
+			f.finish()
+			return
+		}
+	}
+	if err := a.proxy.webSocketHandler.handleUpgrade(res, req, f); err != nil {
+		log.Errorf("handleUpgrade error: %v", err)
+	}
 }
 
 func (a *attacker) initHttpDialFn(req *http.Request) {

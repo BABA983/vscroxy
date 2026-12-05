@@ -10,6 +10,7 @@ import (
 	"net/url"
 	"slices"
 	"strconv"
+	"strings"
 	"sync"
 	"time"
 
@@ -25,6 +26,26 @@ var wsHandshakeHeaders = map[string]struct{}{
 	"Sec-Websocket-Version":    {},
 	"Sec-Websocket-Extensions": {},
 	"Sec-Websocket-Protocol":   {},
+}
+
+// isWebSocketUpgrade reports whether a request asks to switch to WebSocket.
+// Connection and Upgrade are token lists, not single values: a client may send
+// "Connection: keep-alive, Upgrade".
+func isWebSocketUpgrade(req *http.Request) bool {
+	return req.Method == http.MethodGet &&
+		headerHasToken(req.Header, "Connection", "upgrade") &&
+		headerHasToken(req.Header, "Upgrade", "websocket")
+}
+
+func headerHasToken(header http.Header, name, token string) bool {
+	for _, value := range header.Values(name) {
+		for part := range strings.SplitSeq(value, ",") {
+			if strings.EqualFold(strings.TrimSpace(part), token) {
+				return true
+			}
+		}
+	}
+	return false
 }
 
 func cloneHeaderWithoutWSHandshake(h http.Header) http.Header {
@@ -366,26 +387,38 @@ func writeHandshakeResponse(w io.Writer, resp *Response) error {
 	return err
 }
 
-// handleWSS proxies a decrypted WebSocket whose handshake f holds, to the
-// URL f.Request.URL says, which addons may have changed.
-func (h *webSocketHandler) handleWSS(res http.ResponseWriter, req *http.Request, f *Flow) error {
+// handleUpgrade proxies a proxied WebSocket whose handshake f holds, to the
+// URL f.Request.URL says, which addons may have changed. It serves both a
+// decrypted wss:// upgrade from the attacker's HTTP server and a plain ws://
+// upgrade received in absolute form by the forward proxy.
+func (h *webSocketHandler) handleUpgrade(res http.ResponseWriter, req *http.Request, f *Flow) error {
 	defer f.finish()
 	target := f.Request.URL
 	serverURL := target.String()
-	log.Debug("Connecting to WSS server")
+	log.Debug("Connecting to WebSocket server")
 
 	connCtx := req.Context().Value(connContextKey).(*ConnContext)
+
+	// A forward-proxy connection can carry an earlier request whose upstream is
+	// still pinned, and an intercepted TLS upgrade already has the pre-dialed
+	// upstream that its certificate check used. The WebSocket dials its own
+	// connection; retire the old one so this connection owns only that socket.
+	if old := connCtx.ServerConnection(); old != nil {
+		old.retire()
+		connCtx.setServerConn(nil)
+	}
 
 	// 步骤 1: 获取上游连接
 	plainConn, err := h.proxy.getUpstreamConn(req.Context(), webSocketDialRequest(req, target))
 	if err != nil {
 		log.Errorf("Failed to get upstream connection: %v", err)
+		writeGatewayError(res, f, err)
 		return err
 	}
 
 	// 步骤 2: 创建并初始化 ServerConn
 	serverConn := newServerConn()
-	serverConn.Address = target.Host
+	serverConn.Address = helper.CanonicalAddr(target)
 	serverConn.Conn = &wrapServerConn{
 		Conn:    plainConn,
 		proxy:   h.proxy,
@@ -399,23 +432,27 @@ func (h *webSocketHandler) handleWSS(res http.ResponseWriter, req *http.Request,
 	}
 
 	// 步骤 4: 创建 Dialer，使用自定义 NetDial
-	verify := h.proxy.verifiesUpstream(helper.CanonicalAddr(target), connCtx.VerifyUpstream)
-	tlsConfig, err := h.proxy.upstreamTLSConfig(helper.CanonicalAddr(target), verify)
-	if err != nil {
-		return err
-	}
 	dialer := &websocket.Dialer{
 		NetDial: func(network, addr string) (net.Conn, error) {
 			return serverConn.Conn, nil
 		},
-		Subprotocols:    websocket.Subprotocols(req),
-		TLSClientConfig: tlsConfig,
+		Subprotocols: websocket.Subprotocols(req),
+	}
+	if target.Scheme == "wss" {
+		verify := h.proxy.verifiesUpstream(helper.CanonicalAddr(target), connCtx.VerifyUpstream)
+		tlsConfig, err := h.proxy.upstreamTLSConfig(helper.CanonicalAddr(target), verify)
+		if err != nil {
+			writeGatewayError(res, f, err)
+			return err
+		}
+		dialer.TLSClientConfig = tlsConfig
 	}
 
 	upstreamHeader := cloneHeaderWithoutWSHandshake(f.Request.Header)
 	serverWS, _, err := dialer.Dial(serverURL, upstreamHeader)
 	if err != nil {
-		log.Errorf("Failed to dial WSS server: %v", err)
+		log.Errorf("Failed to dial WebSocket server: %v", err)
+		writeGatewayError(res, f, err)
 		return err
 	}
 	defer serverWS.Close()
@@ -439,7 +476,7 @@ func (h *webSocketHandler) handleWSS(res http.ResponseWriter, req *http.Request,
 	}
 	defer clientWS.Close()
 
-	log.Debugf("Client WSS upgraded successfully")
+	log.Debugf("Client WebSocket upgraded successfully")
 
 	f.WebSocket = newWebSocketData()
 
