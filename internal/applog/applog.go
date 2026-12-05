@@ -13,10 +13,12 @@ import (
 	"strings"
 	"sync"
 	"sync/atomic"
+
+	"github.com/baba983/vscroxy/internal/brand"
 )
 
 const (
-	fileName = "vscroxy.log"
+	fileName = brand.LogName
 	maxSize  = 5 << 20 // bytes before the file rotates
 	keep     = 5       // files kept, the current one included
 )

@@ -10,6 +10,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/baba983/vscroxy/internal/brand"
 	"github.com/baba983/vscroxy/internal/lifecycle"
 	"github.com/baba983/vscroxy/internal/markers"
 	"github.com/baba983/vscroxy/internal/request"
@@ -20,10 +21,10 @@ import (
 )
 
 const (
-	problemOwnerAssertions = "vscroxy.request.assertions"
-	problemOwnerScripts    = "vscroxy.request.scripts"
-	problemOwnerVariables  = "vscroxy.request.variables"
-	problemOwnerImports    = "vscroxy.imports"
+	problemOwnerAssertions = brand.Name + ".request.assertions"
+	problemOwnerScripts    = brand.Name + ".request.scripts"
+	problemOwnerVariables  = brand.Name + ".request.variables"
+	problemOwnerImports    = brand.Name + ".imports"
 
 	problemFieldURL         = "url"
 	problemFieldBody        = "body"
@@ -39,8 +40,8 @@ const (
 	problemFieldFormPrefix = "form-"
 	problemFieldAuthPrefix = "auth:"
 
-	problemResourcePrefix = "vscroxy:request/"
-	problemResourceImport = "vscroxy:import"
+	problemResourcePrefix = brand.Name + ":request/"
+	problemResourceImport = brand.Name + ":import"
 )
 
 var problemSeverities = []markers.Severity{markers.Error, markers.Warning, markers.Info, markers.Hint}

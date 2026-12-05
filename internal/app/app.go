@@ -28,6 +28,7 @@ import (
 	"github.com/baba983/vscroxy/internal/appicon"
 	"github.com/baba983/vscroxy/internal/applog"
 	"github.com/baba983/vscroxy/internal/async"
+	"github.com/baba983/vscroxy/internal/brand"
 	"github.com/baba983/vscroxy/internal/capture"
 	"github.com/baba983/vscroxy/internal/certs"
 	"github.com/baba983/vscroxy/internal/datadir"
@@ -1097,7 +1098,7 @@ func newApp() *app {
 			a.guide = a.guide || saved.Guide
 			if saved.ProjectDir != "" {
 				a.projectDir, a.projectInput = saved.ProjectDir, saved.ProjectDir
-				a.library.root = filepath.Join(saved.ProjectDir, ".vscroxy", "collections")
+				a.library.root = filepath.Join(saved.ProjectDir, brand.DataDirName, "collections")
 			}
 			if saved.ProxyPort != 0 {
 				a.proxyPortInput = strconv.Itoa(saved.ProxyPort)
@@ -4440,7 +4441,7 @@ func Run() error {
 			applog.For("app").Warn("saved log level is unknown; using Info", "saved", saved.LogLevel)
 		}
 	}
-	applog.For("app").Info("vscroxy starting", "dataDir", root, "version", version.String(), "commit", version.CommitString(), "os", runtime.GOOS, "arch", runtime.GOARCH)
+	applog.For("app").Info(brand.Name+" starting", "dataDir", root, "version", version.String(), "commit", version.CommitString(), "os", runtime.GOOS, "arch", runtime.GOARCH)
 	a := newApp()
 	active = a
 	// A click on the Dock icon after the window was closed to the menu bar
@@ -4563,7 +4564,7 @@ func Run() error {
 		// views in tests have no app window to watch.
 		a.watchdogArmed = true
 		a.win = mygo.NewWindow(mygo.WindowOptions{
-			Title:           "vscroxy",
+			Title:           brand.DisplayName,
 			Width:           1280,
 			Height:          800,
 			MinWidth:        960,
@@ -4582,7 +4583,7 @@ func Run() error {
 			// view keeps it mostly opaque and draws it flat elsewhere.
 			Vibrancy: sidebarVibrancy(),
 			// MyGo keeps the window's bounds under this key.
-			StateKey: "vscroxy",
+			StateKey: brand.WindowStateKey,
 			Content:  ui.View(a.view),
 		})
 		markStartup(markWindowCreated)
@@ -4632,7 +4633,7 @@ func Run() error {
 		a.checkSystemProxy(true) // retry only a recorded, interrupted proxy session
 		markStartup(markSystemProxyChecked)
 		// An explicit VSCROXY_CONTROL_FILE wins over the saved Settings choice.
-		path := os.Getenv("VSCROXY_CONTROL_FILE")
+		path := os.Getenv(brand.ControlFileEnv)
 		if path == "" && a.localControl {
 			path = a.controlPath
 		}
@@ -5314,7 +5315,7 @@ func (a *app) keyLogModal(c *ui.Context, t *ui.Theme) {
 			uikit.DialogTitle(c, locales.TlsKeyLog())
 			ui.Scroll(c).MinHeight(0).Gap(t.Space(uikit.SpaceL)).Padding(0, t.Space(uikit.SpaceXS)).Children(func() {
 				uikit.Meta(c, locales.TheSecretsGoToA())
-				placeholder := "~/.vscroxy/keys.log"
+				placeholder := brand.KeyLogPath
 				if a.dataDir != "" {
 					placeholder = shortenHome(filepath.Join(a.dataDir, "keys.log"))
 				}
@@ -6219,7 +6220,7 @@ func (a *app) exportChosen() {
 		a.warn(locales.ExportChosenNoFlowChosen())
 		return
 	}
-	a.reviewHAR(flows, "vscroxy-chosen.har")
+	a.reviewHAR(flows, brand.Name+"-chosen.har")
 }
 
 // dnsRuleModal maps one host, opened from a flow: the host and the app that

@@ -13,6 +13,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/baba983/vscroxy/internal/brand"
 	"github.com/baba983/vscroxy/internal/graphql"
 	"github.com/baba983/vscroxy/internal/rules"
 	"github.com/lqqyt2423/go-mitmproxy/proxy"
@@ -220,7 +221,7 @@ func (s *Server) applyNetwork(f *proxy.Flow) bool {
 	s.answer(f, &proxy.Response{
 		StatusCode: http.StatusBadGateway,
 		Header:     http.Header{"Content-Type": {"text/plain; charset=utf-8"}},
-		Body:       []byte("vscroxy: " + err.Error() + "\n"),
+		Body:       []byte(brand.Name + ": " + err.Error() + "\n"),
 	})
 	return true
 }

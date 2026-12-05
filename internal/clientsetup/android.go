@@ -6,6 +6,8 @@ import (
 	"net"
 	"strconv"
 	"strings"
+
+	"github.com/baba983/vscroxy/internal/brand"
 )
 
 // AndroidDevice is one entry from adb devices -l.
@@ -170,7 +172,7 @@ func AndroidCACopyCommand(serial, caPath string) (Argv, error) {
 	if strings.TrimSpace(caPath) == "" {
 		return Argv{}, fmt.Errorf("CA path is empty")
 	}
-	return adb(serial, "push", caPath, "/sdcard/Download/vscroxy-ca.crt"), nil
+	return adb(serial, "push", caPath, "/sdcard/Download/"+brand.CATrustName+".crt"), nil
 }
 
 // ApplyAndroidProxy reads the previous proxy, then runs the reverse and proxy

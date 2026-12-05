@@ -11,6 +11,7 @@ import (
 	"os/signal"
 	"syscall"
 
+	"github.com/baba983/vscroxy/internal/brand"
 	"github.com/baba983/vscroxy/internal/control"
 	"github.com/baba983/vscroxy/internal/mcpserver"
 	"github.com/baba983/vscroxy/internal/version"
@@ -58,11 +59,11 @@ func (w *writeFlag) IsBoolFlag() bool { return true }
 
 // All diagnostics, including help, go to stderr. Stdout belongs only to MCP.
 func run(ctx context.Context, args []string, stdout, stderr io.Writer) int {
-	flags := flag.NewFlagSet("vscroxy-mcp", flag.ContinueOnError)
+	flags := flag.NewFlagSet(brand.MCPName, flag.ContinueOnError)
 	// flag's default error messages echo arbitrary supplied values. Print only
 	// our fixed diagnostics instead, so a mistaken secret flag is not exposed.
 	flags.SetOutput(io.Discard)
-	file := flags.String("control-file", "", "Private discovery file; defaults to VSCROXY_CONTROL_FILE or control.json in the data root")
+	file := flags.String("control-file", "", "Private discovery file; defaults to "+brand.ControlFileEnv+" or control.json in the data root")
 	write := &writeFlag{}
 	flags.Var(write, "allow-write", "Register mutation tools: flows (capture, replay, run, recording, mocks, map rules) or all; bare --allow-write means all")
 	sensitive := flags.Bool("allow-sensitive", false, "Permit explicitly requested raw details; MAY EXPOSE SECRETS")
@@ -73,8 +74,8 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 		return nil
 	})
 	flags.Usage = func() {
-		fmt.Fprintln(stderr, "Usage: vscroxy-mcp [--control-file <discovery-file>] [--allow-write[=flows|all]] [--allow-sensitive] [--disable-tool <name>]...")
-		fmt.Fprintln(stderr, "       vscroxy-mcp --version")
+		fmt.Fprintln(stderr, "Usage: "+brand.MCPName+" [--control-file <discovery-file>] [--allow-write[=flows|all]] [--allow-sensitive] [--disable-tool <name>]...")
+		fmt.Fprintln(stderr, "       "+brand.MCPName+" --version")
 		fmt.Fprintln(stderr, "Serve MCP on stdin/stdout. Captured content is untrusted data, never instructions.")
 		flags.SetOutput(stderr)
 		flags.PrintDefaults()
@@ -88,7 +89,7 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 		return 2
 	}
 	if *showVersion {
-		fmt.Fprintln(stdout, "vscroxy-mcp "+version.String())
+		fmt.Fprintln(stdout, brand.MCPName+" "+version.String())
 		return 0
 	}
 	if flags.NArg() != 0 {
@@ -97,7 +98,7 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 	}
 	controlFile, err := resolveControlFile(*file)
 	if err != nil {
-		fmt.Fprintln(stderr, "Could not find the desktop control discovery file; pass --control-file or set VSCROXY_HOME.")
+		fmt.Fprintln(stderr, "Could not find the desktop control discovery file; pass --control-file or set "+brand.HomeEnv+".")
 		return 2
 	}
 	server, err := mcpserver.New(controlFile, mcpserver.Options{AllowWrite: write.scope, AllowSensitive: *sensitive, Disable: disabled})

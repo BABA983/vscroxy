@@ -10,6 +10,7 @@ import (
 	"strings"
 	"unicode/utf8"
 
+	"github.com/baba983/vscroxy/internal/brand"
 	"github.com/baba983/vscroxy/internal/uikit"
 	"github.com/baba983/vscroxy/locales"
 	"github.com/egoist/mygo/ui"
@@ -85,7 +86,7 @@ func (a *app) sessionsView(c *ui.Context, t *ui.Theme) {
 					if err != nil {
 						s.problem = err.Error()
 					} else {
-						a.reviewExport(locales.ExportSession2(), "vscroxy-session.json", data, nil)
+						a.reviewExport(locales.ExportSession2(), brand.Name+"-session.json", data, nil)
 					}
 				}
 			})

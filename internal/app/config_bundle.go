@@ -19,6 +19,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/baba983/vscroxy/internal/brand"
 	"github.com/baba983/vscroxy/internal/capture"
 	"github.com/baba983/vscroxy/internal/hosts"
 	"github.com/baba983/vscroxy/internal/request"
@@ -243,13 +244,13 @@ func cloneRuleList(list []capture.Rule) []capture.Rule {
 func parseConfig(data []byte) (configBundle, error) {
 	var b configBundle
 	if err := json.Unmarshal(data, &b); err != nil {
-		return b, fmt.Errorf("not a vscroxy configuration: %w", err)
+		return b, fmt.Errorf("not a "+brand.DisplayName+" configuration: %w", err)
 	}
 	if b.Format != configFormat {
-		return b, errors.New("not a vscroxy configuration")
+		return b, errors.New("not a " + brand.DisplayName + " configuration")
 	}
 	if b.Version != 1 {
-		return b, fmt.Errorf("configuration version %d is not supported; update vscroxy", b.Version)
+		return b, fmt.Errorf("configuration version %d is not supported; update %s", b.Version, brand.DisplayName)
 	}
 	if err := capture.ValidateRules(b.Rules); err != nil {
 		return b, err
@@ -600,8 +601,8 @@ func (a *app) applySettingsPrepared(s settings, prepared *upstream.Config) error
 func (a *app) chooseConfigExport() {
 	win := a.win
 	go guarded(func() {
-		path, err := mygo.Dialog.Save(mygo.SaveDialogOptions{Title: locales.ExportConfiguration(), DefaultPath: "vscroxy-config.json",
-			Filters: []mygo.FileFilter{{Name: "vscroxy configuration", Extensions: []string{"json"}}}})
+		path, err := mygo.Dialog.Save(mygo.SaveDialogOptions{Title: locales.ExportConfiguration(), DefaultPath: brand.Name + "-config.json",
+			Filters: []mygo.FileFilter{{Name: brand.DisplayName + " configuration", Extensions: []string{"json"}}}})
 		win.Update(func() {
 			if err != nil {
 				a.fail(locales.ExportConfiguration(), err)
@@ -617,7 +618,7 @@ func (a *app) chooseConfigImport() {
 	win := a.win
 	go guarded(func() {
 		paths, err := mygo.Dialog.Open(mygo.OpenDialogOptions{Title: locales.ImportConfiguration(),
-			Filters: []mygo.FileFilter{{Name: "vscroxy configuration", Extensions: []string{"json"}}}})
+			Filters: []mygo.FileFilter{{Name: brand.DisplayName + " configuration", Extensions: []string{"json"}}}})
 		var data []byte
 		if err == nil && len(paths) > 0 {
 			data, err = os.ReadFile(paths[0])

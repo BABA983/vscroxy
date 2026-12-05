@@ -18,6 +18,7 @@ import (
 	"strings"
 	"unicode"
 
+	"github.com/baba983/vscroxy/internal/brand"
 	"github.com/baba983/vscroxy/internal/capture"
 	"github.com/baba983/vscroxy/internal/inspect"
 	"github.com/baba983/vscroxy/internal/postman"
@@ -142,7 +143,7 @@ func (a *app) visibleFlows() []flow {
 }
 
 func (a *app) exportCSV() {
-	a.exportCSVFlows(a.visibleFlows(), "vscroxy.csv")
+	a.exportCSVFlows(a.visibleFlows(), brand.Name+".csv")
 }
 
 func (a *app) exportChosenCSV() {
@@ -151,7 +152,7 @@ func (a *app) exportChosenCSV() {
 		a.warn(locales.ExportCsvNoRequestChosen())
 		return
 	}
-	a.exportCSVFlows(flows, "vscroxy-chosen.csv")
+	a.exportCSVFlows(flows, brand.Name+"-chosen.csv")
 }
 
 func (a *app) exportCSVFlows(flows []flow, file string) {

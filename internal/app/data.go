@@ -12,6 +12,7 @@ import (
 	"time"
 	"unicode/utf8"
 
+	"github.com/baba983/vscroxy/internal/brand"
 	"github.com/baba983/vscroxy/internal/capture"
 	"github.com/baba983/vscroxy/internal/inspect"
 	"github.com/baba983/vscroxy/internal/request"
@@ -132,16 +133,16 @@ func (cn conn) explanation() connectionExplanation {
 	case "TLS client":
 		return connectionExplanation{
 			"Client TLS handshake failed",
-			"TLS negotiation between the client and vscroxy failed. This does not prove a certificate-trust or pinning problem.",
+			"TLS negotiation between the client and " + brand.DisplayName + " failed. This does not prove a certificate-trust or pinning problem.",
 			"The client may not trust this proxy's CA, may use certificate pinning, or may have incompatible TLS settings. A disconnected client can also interrupt negotiation.",
 			"Check this specific client's CA trust and TLS settings. System trust alone does not cover every app. If the app pins certificates, leave it as an encrypted tunnel or use an authorized debug build; do not disable TLS verification globally.",
 		}
 	case "TLS upstream":
 		return connectionExplanation{
 			"Upstream TLS handshake failed",
-			"TLS negotiation from vscroxy toward the target or upstream proxy failed, not the client's TLS connection to vscroxy.",
+			"TLS negotiation from " + brand.DisplayName + " toward the target or upstream proxy failed, not the client's TLS connection to " + brand.DisplayName + ".",
 			"Server TLS settings, mutual TLS requirements, an upstream proxy or a network interruption may be involved.",
-			"Check the target hostname, SNI, server TLS configuration and any client-certificate requirement. Compare a direct connection with the upstream-proxy path; installing vscroxy's CA on the client does not repair this leg.",
+			"Check the target hostname, SNI, server TLS configuration and any client-certificate requirement. Compare a direct connection with the upstream-proxy path; installing " + brand.DisplayName + "'s CA on the client does not repair this leg.",
 		}
 	case "CONNECT":
 		return connectionExplanation{
@@ -172,7 +173,7 @@ func (cn conn) explanation() connectionExplanation {
 func (f flow) connectionDiagnostics() string {
 	e := f.conn.explanation()
 	var out strings.Builder
-	fmt.Fprintf(&out, "vscroxy connection diagnostics\nRequest: %s %s\nClient app: %s\nRecorded status: %d\nFailed stage: %s\nRaw error: %s\n\n%s\n%s\n",
+	fmt.Fprintf(&out, "%s connection diagnostics\nRequest: %s %s\nClient app: %s\nRecorded status: %d\nFailed stage: %s\nRaw error: %s\n\n%s\n%s\n", brand.DisplayName,
 		f.method, cmp.Or(f.url, f.scheme+"://"+f.host+f.path), cmp.Or(f.process, "unknown"), f.status, cmp.Or(f.conn.errorStage, "unknown"), f.conn.error, e.title, e.summary)
 	if f.kind == "connect" && f.status == 200 {
 		fmt.Fprintln(&out, "CONNECT 200 acknowledges tunnel setup; it does not mean the later TLS handshake or target HTTP request succeeded.")

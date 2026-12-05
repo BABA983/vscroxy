@@ -16,6 +16,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/baba983/vscroxy/internal/brand"
 	"github.com/baba983/vscroxy/internal/capture"
 	"github.com/baba983/vscroxy/internal/datadir"
 	"github.com/baba983/vscroxy/internal/library"
@@ -26,6 +27,24 @@ import (
 	"github.com/baba983/vscroxy/internal/store"
 	"github.com/baba983/vscroxy/internal/version"
 )
+
+// usage is the top-level help. Keep it in one place so every command name
+// comes from internal/brand.
+const usage = "Usage: " + brand.CLIName + " run [options] <collections-root | postman.json>\n" +
+	"       " + brand.CLIName + " load [options] <collections-root | postman.json>\n" +
+	"       " + brand.CLIName + " ab [options] <collections-root | postman.json | session.json>\n" +
+	"       " + brand.CLIName + " mock [options] <collections-root | postman.json>\n" +
+	"       " + brand.CLIName + " openapi lint [options] <spec>\n" +
+	"       " + brand.CLIName + " control [--file <discovery>] [options] <action>\n" +
+	"       " + brand.CLIName + " settings [--file <discovery>] [options] list|get|set\n" +
+	"       " + brand.CLIName + " sessions [--file <discovery>] [--confirm] list|save|open|close\n" +
+	"       " + brand.CLIName + " certificates [--file <discovery>] status\n" +
+	"       " + brand.CLIName + " mocks [--file <discovery>] [--confirm] list|start|stop\n" +
+	"       " + brand.CLIName + " env [--control-file <discovery>] [--shell sh|fish|powershell|cmd]\n" +
+	"       " + brand.CLIName + " exec [--control-file <discovery>] -- <command> [args...]\n" +
+	"Desktop commands use " + brand.ControlFileEnv + " or control.json in the data root when --file/--control-file is omitted.\n" +
+	"Prefix a command with --user-data-dir <path> (or --user-data-dir=<path>) to use another data folder.\n" +
+	"Use '<command> --help' for options."
 
 // Run returns an exit code: 0 success, 1 failed attempt, 2 setup/output error,
 // 124 whole-run deadline, 130 cancellation. Flags precede the input path.
@@ -50,11 +69,11 @@ func Run(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 		break
 	}
 	if len(args) == 1 && (args[0] == "--version" || args[0] == "-version") {
-		fmt.Fprintln(stdout, "vscroxy-cli "+version.String())
+		fmt.Fprintln(stdout, brand.CLIName+" "+version.String())
 		return 0
 	}
 	if len(args) == 0 || args[0] == "help" || args[0] == "--help" || args[0] == "-h" {
-		fmt.Fprintln(stdout, "Usage: vscroxy-cli run [options] <collections-root | postman.json>\n       vscroxy-cli load [options] <collections-root | postman.json>\n       vscroxy-cli ab [options] <collections-root | postman.json | session.json>\n       vscroxy-cli mock [options] <collections-root | postman.json>\n       vscroxy-cli openapi lint [options] <spec>\n       vscroxy-cli control [--file <discovery>] [options] <action>\n       vscroxy-cli settings [--file <discovery>] [options] list|get|set\n       vscroxy-cli sessions [--file <discovery>] [--confirm] list|save|open|close\n       vscroxy-cli certificates [--file <discovery>] status\n       vscroxy-cli mocks [--file <discovery>] [--confirm] list|start|stop\n       vscroxy-cli env [--control-file <discovery>] [--shell sh|fish|powershell|cmd]\n       vscroxy-cli exec [--control-file <discovery>] -- <command> [args...]\nDesktop commands use VSCROXY_CONTROL_FILE or control.json in the data root when --file/--control-file is omitted.\nPrefix a command with --user-data-dir <path> (or --user-data-dir=<path>) to use another data folder.\nUse '<command> --help' for options.")
+		fmt.Fprintln(stdout, usage)
 		return 0
 	}
 	if args[0] == "control" {
@@ -97,7 +116,7 @@ func Run(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 		return openapiCommand(ctx, args[1:], stdout, stderr)
 	}
 	if args[0] != "run" {
-		fmt.Fprintln(stderr, "Unknown command; use 'vscroxy-cli --help'.")
+		fmt.Fprintln(stderr, "Unknown command; use '"+brand.CLIName+" --help'.")
 		return 2
 	}
 	flags := flag.NewFlagSet("run", flag.ContinueOnError)
@@ -258,7 +277,7 @@ func Run(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 		fmt.Fprintf(stdout, "Mock for this run at %s\n", runMock.httpURL)
 	}
 
-	root, err := os.MkdirTemp("", "vscroxy-run-")
+	root, err := os.MkdirTemp("", brand.Name+"-run-")
 	if err != nil {
 		fmt.Fprintln(stderr, "Could not create temporary runtime.")
 		return 2

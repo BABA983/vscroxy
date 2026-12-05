@@ -12,6 +12,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/baba983/vscroxy/internal/brand"
 	"github.com/baba983/vscroxy/internal/capture"
 	"github.com/baba983/vscroxy/internal/errorsx"
 )
@@ -42,8 +43,8 @@ func (c SocketIOConfig) Wait() time.Duration {
 func sessionFlow(req *Prepared, body []byte, sent, received int, millis int) capture.Flow {
 	header := http.Header{}
 	header.Set("Content-Type", "application/json")
-	header.Set("X-Vscroxy-Sent", strconv.Itoa(sent))
-	header.Set("X-Vscroxy-Received", strconv.Itoa(received))
+	header.Set(brand.HeaderPrefix+"Sent", strconv.Itoa(sent))
+	header.Set(brand.HeaderPrefix+"Received", strconv.Itoa(received))
 	return capture.Flow{
 		Method: "GET", URL: req.URL, RequestHeader: req.Header.Clone(), RequestBody: req.Body,
 		Status: http.StatusSwitchingProtocols, ResponseHeader: header,

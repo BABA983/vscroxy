@@ -3,6 +3,7 @@ package app
 import (
 	"runtime"
 
+	"github.com/baba983/vscroxy/internal/brand"
 	"github.com/baba983/vscroxy/locales"
 )
 
@@ -40,7 +41,7 @@ func windowName(a *app) string {
 	case pageOverview:
 		return locales.Overview()
 	default:
-		return "vscroxy"
+		return brand.DisplayName
 	}
 }
 
@@ -51,7 +52,7 @@ func windowTitleText(name string, edited, nativeMarker bool) string {
 	if edited && !nativeMarker {
 		name = "● " + name
 	}
-	return name + " — vscroxy"
+	return name + " — " + brand.DisplayName
 }
 
 // anyDocumentEdited covers every open request, not only the active tab: a

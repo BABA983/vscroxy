@@ -15,6 +15,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/baba983/vscroxy/internal/brand"
 	"github.com/baba983/vscroxy/internal/clientsetup"
 	"github.com/baba983/vscroxy/internal/uikit"
 	"github.com/baba983/vscroxy/internal/update"
@@ -155,7 +156,7 @@ func (a *app) agentsMCPSettings(c *ui.Context, t *ui.Theme) {
 				uikit.Tip(c, uikit.Mono(c, path).Selectable().MaxLines(2), path)
 			} else {
 				uikit.Hint(c, locales.McpExecutableMissing())
-				uikit.CodeBlock(c, "go build -o bin/vscroxy-mcp ./cmd/vscroxy-mcp", nil, nil)
+				uikit.CodeBlock(c, "go build -o bin/"+brand.MCPName+" ./cmd/"+brand.MCPName, nil, nil)
 			}
 			if !found {
 				ui.Row(c).Gap(t.Space(uikit.SpaceM)).Children(func() {
@@ -297,7 +298,7 @@ func (a *app) agentsTerminalSettings(c *ui.Context, t *ui.Theme) {
 		uikit.SettingsCardBlock(c, "", locales.CaptureAgentCommandsHint(), func() {
 			if !found {
 				uikit.Hint(c, locales.CliExecutableMissing())
-				uikit.CodeBlock(c, "go build -o bin/vscroxy-cli ./cmd/vscroxy-cli", nil, nil)
+				uikit.CodeBlock(c, "go build -o bin/"+brand.CLIName+" ./cmd/"+brand.CLIName, nil, nil)
 				ui.Row(c).Gap(t.Space(uikit.SpaceM)).Children(func() {
 					if uikit.LinkButton(c, locales.CheckAgain()).Clicked() {
 						a.agents.cliChecked = false
@@ -334,17 +335,17 @@ func mcpClientSnippet(client mcpClientKind, path string, allowWrite, fullAccess,
 	}
 	switch client {
 	case mcpClaudeCode:
-		return "claude mcp add vscroxy --transport stdio --scope user --" + " " + command
+		return "claude mcp add " + brand.Name + " --transport stdio --scope user --" + " " + command
 	case mcpCodex:
-		return "codex mcp add vscroxy --" + " " + command
+		return "codex mcp add " + brand.Name + " --" + " " + command
 	case mcpPi:
-		return "pi mcp add vscroxy --" + " " + command
+		return "pi mcp add " + brand.Name + " --" + " " + command
 	}
 	server := mcpServerConfig{Command: path, Args: flags}
 	if client == mcpCursor {
 		server.Type = "stdio"
 	}
-	data, err := json.Marshal(mcpConfig{Servers: map[string]mcpServerConfig{"vscroxy": server}})
+	data, err := json.Marshal(mcpConfig{Servers: map[string]mcpServerConfig{brand.Name: server}})
 	if err != nil {
 		return "{}"
 	}
@@ -381,15 +382,15 @@ func codexTomlSnippet(path string, allowWrite, fullAccess, allowSensitive bool) 
 	for i, flag := range flags {
 		quoted[i] = strconv.Quote(flag)
 	}
-	return "[mcp_servers.vscroxy]\ncommand = " + strconv.Quote(path) + "\nargs = [" + strings.Join(quoted, ", ") + "]"
+	return "[mcp_servers." + brand.Name + "]\ncommand = " + strconv.Quote(path) + "\nargs = [" + strings.Join(quoted, ", ") + "]"
 }
 
 func mcpPlaceholderPath(windows bool) string {
-	return helperPlaceholderPath("vscroxy-mcp", windows)
+	return helperPlaceholderPath(brand.MCPName, windows)
 }
 
 func cliPlaceholderPath(windows bool) string {
-	return helperPlaceholderPath("vscroxy-cli", windows)
+	return helperPlaceholderPath(brand.CLIName, windows)
 }
 
 func helperPlaceholderPath(name string, windows bool) string {
@@ -449,11 +450,11 @@ func locateHelperBinary(goos, name string) (string, bool) {
 }
 
 func mcpExecutableName(goos string) string {
-	return helperExecutableName("vscroxy-mcp", goos)
+	return helperExecutableName(brand.MCPName, goos)
 }
 
 func cliExecutableName(goos string) string {
-	return helperExecutableName("vscroxy-cli", goos)
+	return helperExecutableName(brand.CLIName, goos)
 }
 
 func helperExecutableName(name, goos string) string {

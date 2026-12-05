@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/baba983/vscroxy/internal/async"
+	"github.com/baba983/vscroxy/internal/brand"
 	"github.com/baba983/vscroxy/internal/library"
 )
 
@@ -70,7 +71,7 @@ func (a *app) watchProject(dir string, stop <-chan struct{}) {
 // time, so a change shows without reading any contents.
 func projectFingerprint(dir string) string {
 	h := sha256.New()
-	_ = filepath.WalkDir(filepath.Join(dir, ".vscroxy"), func(path string, d fs.DirEntry, err error) error {
+	_ = filepath.WalkDir(filepath.Join(dir, brand.DataDirName), func(path string, d fs.DirEntry, err error) error {
 		if err == nil {
 			if info, err := d.Info(); err == nil {
 				fmt.Fprintf(h, "%s\x00%d\x00%d\n", path, info.Size(), info.ModTime().UnixNano())

@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"io"
 
+	"github.com/baba983/vscroxy/internal/brand"
 	"github.com/baba983/vscroxy/internal/openapi"
 )
 
@@ -17,7 +18,7 @@ import (
 // location, and error-severity findings fail the command.
 func openapiCommand(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 	if len(args) == 0 || args[0] == "help" || args[0] == "--help" || args[0] == "-h" {
-		fmt.Fprintln(stdout, "Usage: vscroxy-cli openapi lint [--json] <spec.yaml | spec.json>")
+		fmt.Fprintln(stdout, "Usage: "+brand.CLIName+" openapi lint [--json] <spec.yaml | spec.json>")
 		return 0
 	}
 	if args[0] != "lint" {

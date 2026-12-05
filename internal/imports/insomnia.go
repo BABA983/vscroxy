@@ -735,7 +735,7 @@ func insomniaOAuth2(auth map[string]any, skips *Tally) request.Auth {
 		if loopback(redirect) {
 			o.RedirectURL = redirect
 		} else {
-			skips.Add("with an OAuth 2.0 callback that is not a loopback address; vscroxy uses its own loopback callback")
+			skips.Add("with an OAuth 2.0 callback that is not a loopback address; " + productName + " uses its own loopback callback")
 		}
 	}
 	return request.Auth{Type: request.AuthOAuth2, OAuth2: o}

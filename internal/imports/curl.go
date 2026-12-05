@@ -535,7 +535,7 @@ func parseCurlArgs(args []string) (request.Request, []string, error) {
 				if strings.HasPrefix(strings.ToLower(strings.TrimSpace(value)), "multipart/form-data") {
 					headers.Del("Content-Type")
 					delete(explicit, "Content-Type")
-					warn("the pasted multipart boundary was dropped; vscroxy writes its own")
+					warn("the pasted multipart boundary was dropped; " + productName + " writes its own")
 					break
 				}
 			}

@@ -6,6 +6,8 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+
+	"github.com/baba983/vscroxy/internal/brand"
 )
 
 // WritePOSIXTerminalScript writes an executable shell script for a terminal
@@ -32,9 +34,9 @@ func writeTerminalScript(script, name string) (string, error) {
 	// Some terminal emulators re-split -e arguments on spaces. A private
 	// directory under /tmp keeps the script path free of spaces even when
 	// TMPDIR contains one. Fall back to the system temp directory.
-	dir, err := os.MkdirTemp("/tmp", "vscroxy-terminal-*")
+	dir, err := os.MkdirTemp("/tmp", brand.TerminalDirPrefix+"*")
 	if err != nil {
-		dir, err = os.MkdirTemp("", "vscroxy-terminal-*")
+		dir, err = os.MkdirTemp("", brand.TerminalDirPrefix+"*")
 		if err != nil {
 			return "", err
 		}
@@ -61,7 +63,7 @@ func writeTerminalScript(script, name string) (string, error) {
 // the private directory created for it.
 func RemoveTerminalScript(path string) {
 	_ = os.Remove(path)
-	if strings.HasPrefix(filepath.Base(filepath.Dir(path)), "vscroxy-terminal-") {
+	if strings.HasPrefix(filepath.Base(filepath.Dir(path)), brand.TerminalDirPrefix) {
 		_ = os.Remove(filepath.Dir(path))
 	}
 }

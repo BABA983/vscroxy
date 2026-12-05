@@ -4,6 +4,8 @@ import (
 	"cmp"
 	"fmt"
 	"strings"
+
+	"github.com/baba983/vscroxy/internal/brand"
 )
 
 func swiftSnippet(method string, req *Prepared, headers []snippetHeader) (string, error) {
@@ -22,7 +24,7 @@ func swiftSnippet(method string, req *Prepared, headers []snippetHeader) (string
 
 `)
 	if isMultipart(req) {
-		b.WriteString(`let boundary = "Boundary-vscroxy"
+		b.WriteString(`let boundary = "Boundary-` + brand.Name + `"
 var body = Data()
 
 func headerEscape(_ value: String) -> String {

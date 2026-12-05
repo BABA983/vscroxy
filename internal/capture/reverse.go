@@ -25,6 +25,7 @@ import (
 
 	"github.com/lqqyt2423/go-mitmproxy/proxy"
 
+	"github.com/baba983/vscroxy/internal/brand"
 	"github.com/baba983/vscroxy/internal/certs"
 )
 
@@ -32,11 +33,11 @@ const (
 	// reverseTokenHeader marks a request this app's reverse proxy sent
 	// through its own listener. It forces decryption for the HTTPS tunnel
 	// and is removed before rules, scripts or the table see the request.
-	reverseTokenHeader = "X-Vscroxy-Reverse"
+	reverseTokenHeader = brand.HeaderPrefix + "Reverse"
 	// reverseHostHeader carries the Host the local client sent when the
 	// entry keeps it; the request itself names the remote host so the
 	// engine dials and records the right URL.
-	reverseHostHeader = "X-Vscroxy-Original-Host"
+	reverseHostHeader = brand.HeaderPrefix + "Original-Host"
 )
 
 // ReverseProxy maps one loopback port to a remote base URL. Port 0 asks the
@@ -264,7 +265,7 @@ func (s *Server) startReverseLocked(r ReverseProxy, httpAddr, socksAddr string) 
 		},
 		Transport: transport,
 		ErrorHandler: func(w http.ResponseWriter, _ *http.Request, err error) {
-			http.Error(w, "vscroxy reverse proxy: "+err.Error(), http.StatusBadGateway)
+			http.Error(w, brand.DisplayName+" reverse proxy: "+err.Error(), http.StatusBadGateway)
 		},
 	}
 	var serve http.Handler = handler
@@ -274,7 +275,7 @@ func (s *Server) startReverseLocked(r ReverseProxy, httpAddr, socksAddr string) 
 		// name: only localhost or a loopback literal may call it.
 		serve = http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
 			if !loopbackHost(req.Host) {
-				http.Error(w, "vscroxy reverse proxy: use localhost or a loopback address", http.StatusForbidden)
+				http.Error(w, brand.DisplayName+" reverse proxy: use localhost or a loopback address", http.StatusForbidden)
 				return
 			}
 			handler.ServeHTTP(w, req)

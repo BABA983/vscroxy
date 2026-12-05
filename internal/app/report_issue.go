@@ -13,13 +13,14 @@ import (
 	"strings"
 	"unicode/utf8"
 
+	"github.com/baba983/vscroxy/internal/brand"
 	"github.com/baba983/vscroxy/internal/version"
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/ui"
 )
 
 const (
-	issueURLBase = "https://github.com/BABA983/vscroxy/issues/new"
+	issueURLBase = brand.IssueURL
 	// issueBodyBytes leaves room for percent encoding: each UTF-8 byte can
 	// take three characters in a URL, well under GitHub's ~8 KB URL limit.
 	issueBodyBytes  = 2048

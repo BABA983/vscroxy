@@ -13,6 +13,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/baba983/vscroxy/internal/brand"
 	"github.com/baba983/vscroxy/internal/capture"
 )
 
@@ -112,7 +113,7 @@ func digestAuthorization(values []string, username, password, method, uri, cnonc
 		name, sess := strings.CutSuffix(strings.ToUpper(algorithm), "-SESS")
 		newHash := digestHashes[name]
 		if newHash == nil {
-			err = cmp.Or(err, fmt.Errorf("the server asks for Digest algorithm %s; vscroxy supports MD5, MD5-sess, SHA-256 and SHA-256-sess", algorithm))
+			err = cmp.Or(err, fmt.Errorf("the server asks for Digest algorithm %s; %s supports MD5, MD5-sess, SHA-256 and SHA-256-sess", algorithm, brand.DisplayName))
 			continue
 		}
 		qop := ""
@@ -122,7 +123,7 @@ func digestAuthorization(values []string, username, password, method, uri, cnonc
 				options = append(options, strings.ToLower(strings.TrimSpace(option)))
 			}
 			if !slices.Contains(options, "auth") {
-				err = cmp.Or(err, fmt.Errorf("the server asks for Digest qop %q; vscroxy supports only qop=auth", offered))
+				err = cmp.Or(err, fmt.Errorf("the server asks for Digest qop %q; %s supports only qop=auth", offered, brand.DisplayName))
 				continue
 			}
 			qop = "auth"

@@ -10,6 +10,7 @@ import (
 	"io"
 	"os"
 
+	"github.com/baba983/vscroxy/internal/brand"
 	"github.com/baba983/vscroxy/internal/control"
 	"github.com/baba983/vscroxy/internal/store"
 )
@@ -17,8 +18,8 @@ import (
 // controlUsage prints the command form and the action catalog the desktop
 // dispatches. It is generated from internal/control, not a second hand list.
 func controlUsage(stderr io.Writer) {
-	fmt.Fprintln(stderr, "Usage: vscroxy-cli control [--file <discovery>] [--params <JSON object>] [--confirm] [--output <path>] <action>")
-	fmt.Fprintln(stderr, "  --file <path>       Discovery file; defaults to VSCROXY_CONTROL_FILE or control.json")
+	fmt.Fprintln(stderr, "Usage: "+brand.CLIName+" control [--file <discovery>] [--params <JSON object>] [--confirm] [--output <path>] <action>")
+	fmt.Fprintln(stderr, "  --file <path>       Discovery file; defaults to "+brand.ControlFileEnv+" or control.json")
 	fmt.Fprintln(stderr, "  --params <JSON>     Action parameters as a JSON object; details:true MAY EXPOSE SECRETS")
 	fmt.Fprintln(stderr, "  --confirm           Supply the desktop's required confirmation for a write")
 	fmt.Fprintln(stderr, "  --output <path>     Write successful JSON privately to a local file")
@@ -34,7 +35,7 @@ func controlCommand(ctx context.Context, args []string, stdout, stderr io.Writer
 	flags := flag.NewFlagSet("control", flag.ContinueOnError)
 	flags.SetOutput(stderr)
 	flags.Usage = func() { controlUsage(stderr) }
-	file := flags.String("file", "", "Private discovery file; defaults to VSCROXY_CONTROL_FILE or control.json in the data root")
+	file := flags.String("file", "", controlFileHelp)
 	params := flags.String("params", "{}", "Action parameters as a JSON object; details:true MAY EXPOSE SECRETS")
 	confirm := flags.Bool("confirm", false, "Explicitly authorize this action's side effects")
 	output := flags.String("output", "", "Save successful JSON privately to a local file instead of stdout")
