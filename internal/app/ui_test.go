@@ -2888,7 +2888,7 @@ func TestSearchPlaceholderYieldsToANarrowField(t *testing.T) {
 	for _, tc := range []struct {
 		width int
 		want  string
-	}{{1280, locales.SearchPlaceholder()}, {480, locales.SearchHostOrPath()}} {
+	}{{1600, locales.SearchPlaceholder()}, {480, locales.SearchHostOrPath()}} {
 		a := workspaceApp()
 		var got string
 		var field ui.Rect
@@ -6853,6 +6853,57 @@ func TestCaptureCompactLayoutKeepsSearchUsableAcrossEmptyResults(t *testing.T) {
 				t.Fatal("the segmented control overwrote the menu-only Images condition")
 			}
 		})
+	}
+}
+
+// The type chips must show their whole labels at the width the inspector
+// leaves. A chip cut at the strip's edge is narrower than the same chip in a
+// window with room for every type, which is how the JSON chip used to end in
+// a sliver.
+func TestCaptureTypeFilterIsNotCutOffByTheInspector(t *testing.T) {
+	a := workspaceApp()
+	tt := ui.NewTester(a.view, 1280, 800)
+	tt.Frame()
+	if !a.workbench.sideBySide {
+		t.Fatal("the default 1280x800 window does not put the inspector beside the list")
+	}
+	strip, ok := tt.Find("Protocol and content type")
+	if !ok {
+		t.Fatal("the type filter is missing")
+	}
+	// A wider window draws the same chips whole: its width is what each one
+	// needs, without measuring fonts by hand.
+	wide := ui.NewTester(a.view, 1600, 800)
+	wide.Frame()
+	for _, name := range captureProtocols {
+		label := "Protocol and content type: " + name
+		chip, shown := tt.Find(label)
+		full, whole := wide.Find(label)
+		if !shown || !whole {
+			t.Fatalf("type %s has no chip and no reachable control: %v", name, tt.Texts())
+		}
+		if chip.W < full.W-0.5 {
+			t.Errorf("%s chip is %.1f px wide, needs %.1f for its label: %v", name, chip.W, full.W, chip)
+		}
+		if chip.X < strip.X || chip.X+chip.W > strip.X+strip.W {
+			t.Errorf("%s chip %v is outside the type strip %v", name, chip, strip)
+		}
+	}
+	// A list too narrow for the six chips folds them into one control. Every
+	// kind stays reachable, including the ones the strip never showed.
+	narrow := ui.NewTester(a.view, 520, 800)
+	narrow.Frame()
+	if narrow.HasText("Protocol and content type: JSON") {
+		t.Fatal("a narrow list still draws the chip strip it cannot fit")
+	}
+	if err := narrow.Click("Protocol and content type: All"); err != nil {
+		t.Fatal(err)
+	}
+	if err := chooseMenu(narrow, "Images"); err != nil {
+		t.Fatal(err)
+	}
+	if want := slices.Index(captureKinds, "Images"); a.chip != want {
+		t.Fatalf("compact type control chose %d, want %d", a.chip, want)
 	}
 }
 
