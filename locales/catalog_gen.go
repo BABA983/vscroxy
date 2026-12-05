@@ -30376,6 +30376,48 @@ func (msgs Messages) RunnerDataFile() string {
 	return Catalog.Format(msgs.locale, "runnerDataFile", nil)
 }
 
+// RunnerFailureBreakdown says "{reason}: {count}"
+// in the language the app shows.
+func RunnerFailureBreakdown(reason string, count int) string {
+	return In(i18n.Locale()).RunnerFailureBreakdown(reason, count)
+}
+
+// RunnerFailureBreakdown says "{reason}: {count}"
+// in the language of msgs.
+func (msgs Messages) RunnerFailureBreakdown(reason string, count int) string {
+	return Catalog.Format(msgs.locale, "runnerFailureBreakdown", map[string]any{"reason": reason, "count": count})
+}
+
+// RunnerFailureChecks says "Checks failed"
+// in the language the app shows.
+func RunnerFailureChecks() string { return In(i18n.Locale()).RunnerFailureChecks() }
+
+// RunnerFailureChecks says "Checks failed"
+// in the language of msgs.
+func (msgs Messages) RunnerFailureChecks() string {
+	return Catalog.Format(msgs.locale, "runnerFailureChecks", nil)
+}
+
+// RunnerFailureError says "Error"
+// in the language the app shows.
+func RunnerFailureError() string { return In(i18n.Locale()).RunnerFailureError() }
+
+// RunnerFailureError says "Error"
+// in the language of msgs.
+func (msgs Messages) RunnerFailureError() string {
+	return Catalog.Format(msgs.locale, "runnerFailureError", nil)
+}
+
+// RunnerFailureHTTP says "HTTP error"
+// in the language the app shows.
+func RunnerFailureHTTP() string { return In(i18n.Locale()).RunnerFailureHTTP() }
+
+// RunnerFailureHTTP says "HTTP error"
+// in the language of msgs.
+func (msgs Messages) RunnerFailureHTTP() string {
+	return Catalog.Format(msgs.locale, "runnerFailureHTTP", nil)
+}
+
 // RunnerResults says "Results · {completed} completed · {failed} failed"
 // in the language the app shows.
 func RunnerResults(completed int, failed int) string {
