@@ -745,10 +745,12 @@ func (a *app) documentHeader(c *ui.Context, t *ui.Theme) {
 	d := a.requestDocument
 	// The editor's first row is the panel's, as the capture screen's filter
 	// bar is: chrome only frames the window, never a line inside the panel.
-	// It is the tab strip's height, so the crumb sits close to the URL bar
-	// below, and every control in it is the Save button's height, so the
-	// crumb and the actions share one centre line.
-	ui.Row(c).Height(uikit.HeightTabs).Padding(0, t.Space(uikit.SpaceL)).Gap(t.Space(uikit.SpaceXS)).AlignItems(ui.Center).Background(t.Background).Children(func() {
+	// Every control in it is the Save button's height, so the crumb and the
+	// actions share one centre line. The row keeps a grid step above them,
+	// away from the tab strip's rule, and only a hair below: the URL bar's
+	// own top padding makes the gap down to it the same step.
+	top, bottom := t.Space(uikit.SpaceM), t.Space(uikit.SpaceHair)
+	ui.Row(c).Height(uikit.HeightControl+top+bottom).Padding(top, t.Space(uikit.SpaceL), bottom, t.Space(uikit.SpaceL)).Gap(t.Space(uikit.SpaceXS)).AlignItems(ui.Center).Background(t.Background).Children(func() {
 		if d != nil {
 			// While the name is renamed in place, the collection prefix gives
 			// its room to the field: a 220-point request column is not wide
@@ -1437,8 +1439,11 @@ func (a *app) requestBar(c *ui.Context, t *ui.Theme, d *requestDocument, more fu
 				// Paint chips only at rest. The same native input always owns
 				// selection, undo, clipboard and IME; editing shows styled text.
 				input.DrawOver(func(p *ui.Painter, r ui.Rect) {
-					p.Fill(r, t.Background, 0)
+					// Cover only the text room: the input runs to the
+					// field's right edge, and a fill over its whole box
+					// painted out that side of the field's border.
 					r.X, r.W = r.X+t.Space(uikit.SpaceM), max(0, r.W-2*t.Space(uikit.SpaceM))
+					p.Fill(r, t.Background, 0)
 					p.Clip(r, 0, func() {
 						if !hasVariables {
 							// The host is the part that says where the
