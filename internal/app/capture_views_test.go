@@ -1,0 +1,901 @@
+package app
+
+import (
+	"bytes"
+	"context"
+	"fmt"
+	"github.com/baba983/vscroxy/internal/uikit"
+	"os"
+	"path/filepath"
+	"strings"
+	"sync/atomic"
+	"testing"
+	"time"
+
+	"github.com/baba983/vscroxy/internal/store"
+	"github.com/baba983/vscroxy/locales"
+	"github.com/egoist/mygo/ui"
+)
+
+// captureViewsApp is an app with a views object loaded from a file in a
+// temporary directory, and the flows the test cares about.
+func captureViewsApp(t *testing.T, flows ...flow) (*app, *captureViews) {
+	t.Helper()
+	a := workspaceApp()
+	if len(flows) > 0 {
+		a.flows = flows
+		a.recount()
+		a.applyFilter()
+	}
+	v := &captureViews{}
+	v.init(a, filepath.Join(t.TempDir(), "views.json"))
+	return a, v
+}
+
+// captureViewsFrame draws what this file owns, the way the app wires it: the
+// results come in, the widgets' edits go to the view, the controls draw, and
+// the frame's edits go back to the view.
+func captureViewsFrame(a *app, v *captureViews) func(*ui.Context) {
+	return func(c *ui.Context) {
+		c.SetTheme(uikit.Theme(a.dark))
+		t := c.Theme()
+		v.drain(a)
+		v.sync(a)
+		ui.Column(c).Fill().Background(t.Background).Children(func() {
+			v.sidebar(c, t, a)
+			// The app's Traffic heading carries this action; the harness
+			// draws it here so the views model stays testable on its own.
+			if uikit.SidebarButton(c, locales.NewView(), locales.ANewViewWithIts(), plusIcon, false).Clicked() {
+				v.capture(a)
+				v.newView(a)
+			}
+			ui.Text(c, fmt.Sprintf("rows: %d", len(a.visible)))
+			ui.Text(c, "search: "+a.query)
+			ui.Text(c, "filter: "+a.filter)
+		})
+		v.modals(c, t, a)
+		v.capture(a)
+	}
+}
+
+// settle renders frames until the body search has answered every flow and
+// every answer has been applied. Progress is read before the drain: an answer
+// that comes in between would otherwise count as done without being applied.
+func settle(t *testing.T, a *app, v *captureViews) {
+	t.Helper()
+	check := func() bool {
+		s := v.activeView().run
+		if s == nil {
+			return true
+		}
+		done, total := s.progress()
+		v.drain(a)
+		return done >= total
+	}
+	waitAppSignal(t, a, check, nil, func() string {
+		note, _ := v.status()
+		return "the body search did not finish: " + note
+	})
+}
+
+func visibleIDs(a *app) []int {
+	ids := make([]int, 0, len(a.visible))
+	for _, at := range a.visible {
+		ids = append(ids, a.flows[at].id)
+	}
+	return ids
+}
+
+// The search field's syntax carries the three ways it used to match: plain
+// words are a substring, a word in slashes is a regular expression, and one
+// with * or ? is a wildcard over the whole host and path.
+func TestCaptureSearchSyntax(t *testing.T) {
+	for _, tc := range []struct {
+		name, query, want string
+		problem           bool
+	}{
+		{"literal case insensitive", "LOGIN", "[2 3]", false},
+		{"a lone question mark is a one-character wildcard", "?", "[]", false},
+		{"wildcard whole host path", "*.EXAMPLE.com/v1/*", "[1 4]", false},
+		{"wildcard is anchored", "login*", "[]", false},
+		{"wildcard one Unicode character", "*.example.com/v1/?", "[4]", false},
+		{"wildcard quotes regex syntax", "*/a.b", "[5]", false},
+		{"regex alternation and escapes", `/v[12]/(projects|users)\?/`, "[1]", false},
+		{"regex preserves case override", `/(?-i)LOGIN$/`, "[2]", false},
+		{"regex uppercase escape", `/\D+$/`, "[2 3 4 5 6]", false},
+		{"regex defaults to ignore case", `/LOGIN$/`, "[2 3]", false},
+		{"regex beside a chip", `/LOGIN$/ status:401`, "[2]", false},
+		{"a slash inside a word stays text", "v1/", "[1 4]", false},
+		{"regex empty", "//", "[1 2 3 4 5 6]", false},
+		{"regex invalid", "/[/", "[]", true},
+		{"regex does not support backreferences", `/(a)\1/`, "[]", true},
+		{"pattern byte boundary", "/" + strings.Repeat("a", 4096) + "/", "[]", false},
+		{"oversize regex", "/" + strings.Repeat("a", 4097) + "/", "[]", true},
+		{"oversize wildcard", strings.Repeat("*", 4097), "[]", true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			a := workspaceApp()
+			a.flows = []flow{
+				{id: 1, host: "api.example.com", path: "/v1/projects?expand=1"},
+				{id: 2, host: "api.example.com", path: "/LOGIN", status: 401},
+				{id: 3, host: "other.test", path: "/login"},
+				{id: 4, host: "api.example.com", path: "/v1/雪"},
+				{id: 5, host: "other.test", path: "/literal*/a.b"},
+				{id: 6, host: "other.test", path: "/aXb"},
+			}
+			a.query = tc.query
+			a.commitQuery(true)
+			a.applyFilter()
+			if got := fmt.Sprint(visibleIDs(a)); got != tc.want || (a.searchProblem != "") != tc.problem {
+				t.Fatalf("shown %s (want %s), problem %q", got, tc.want, a.searchProblem)
+			}
+			// Incremental arrivals must use the same matcher, not lowercase
+			// the pattern or fall back to literal contains.
+			a.visible, a.activityRows = nil, nil
+			a.showArrivals([]int{0, 1, 2, 3, 4, 5})
+			if got := fmt.Sprint(visibleIDs(a)); got != tc.want {
+				t.Fatalf("arrivals shown %s, want %s", got, tc.want)
+			}
+		})
+	}
+}
+
+// A text field holds conditions for one field: a bare value is exact for host,
+// app and ip and contains for query and note; a leading operator chooses the
+// test, and ! negates it. Positive conditions on one field are OR, negative
+// ones must all hold, and fields combine as the view's AND/OR mode says.
+func TestTextConditions(t *testing.T) {
+	flows := []flow{
+		{id: 1, host: "api.example.com", path: "/v1/projects?expand=1", process: "Google Chrome", conn: conn{client: "127.0.0.1:5000", remote: "10.0.0.1"}},
+		{id: 2, host: "other.test", path: "/login", process: "curl", conn: conn{client: "10.1.2.3:6000"}},
+		{id: 3, host: "api.example.com", path: "/LOGIN?x=2", process: "Safari", conn: conn{client: "[::1]:7000"}},
+	}
+	for _, tc := range []struct {
+		name, query, want string
+		problem           bool
+	}{
+		{"equals ignores case", "host:=API.EXAMPLE.COM", "[1 3]", false},
+		{"equals is not a prefix", "host:=api", "[]", false},
+		{"bare value is exact", "host:other.test", "[2]", false},
+		{"starts with", "host:^api", "[1 3]", false},
+		{"starts with is not contains", "host:^test", "[]", false},
+		{"contains", "host:~test", "[2]", false},
+		{"negated contains", "host:!~example", "[2]", false},
+		{"negated equals", "host:!=api.example.com", "[2]", false},
+		{"negated starts with", "app:!^goo", "[2 3]", false},
+		{"positive conditions on one field are OR", "app:=curl app:=safari", "[2 3]", false},
+		{"negative conditions on one field all hold", "app:!=curl app:!=safari", "[1]", false},
+		{"positive OR with a negative", "host:~example host:!=other.test", "[1 3]", false},
+		{"quoted value keeps its space", `app:"Google Chrome"`, "[1]", false},
+		{"negated regex", "app:!/chrome|safari/", "[2]", false},
+		{"regex ignores case by default", "app:/CHROME/", "[1]", false},
+		{"query string is searched", "query:x=2", "[3]", false},
+		{"ip matches the client without its port", "ip:10.1.2.3", "[2]", false},
+		{"ip matches the upstream address", "ip:10.0.0.1", "[1]", false},
+		{"ip is an IPv6 client without brackets", "ip:::1", "[3]", false},
+		{"negated starts with, on the client or upstream", "ip:!^10.", "[3]", false},
+		{"free text still narrows with a condition", "login host:^api", "[3]", false},
+		{"a bad regex keeps the table and says why", "host:/[/", "[1 2 3]", true},
+		{"a condition without a value says why", "host:!", "[1 2 3]", true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			a := workspaceApp()
+			a.flows = flows
+			a.recount()
+			a.query = tc.query
+			a.commitQuery(true)
+			a.applyFilter()
+			if got := fmt.Sprint(visibleIDs(a)); got != tc.want || (a.queryProblem != "") != tc.problem {
+				t.Fatalf("shown %s (want %s), problem %q", got, tc.want, a.queryProblem)
+			}
+		})
+	}
+}
+
+// A pattern is the field's text, so views and saved filters carry it as the
+// query it was typed as, and a view switch never turns it into words.
+func TestCapturePatternSurvivesViewsAndSavedFilters(t *testing.T) {
+	a := workspaceApp()
+	v := &a.views
+	v.init(a, filepath.Join(t.TempDir(), "views.json"))
+	a.query, a.filterAny, a.filterStatus = `/(projects|login)$/`, true, "4xx"
+	v.capture(a)
+	v.savedName = "Pattern"
+	v.saveCurrent(a)
+	if v.problem != "" {
+		t.Fatal(v.problem)
+	}
+	v.newView(a)
+	if a.query != "" {
+		t.Fatal("a new view inherited the pattern")
+	}
+	v.active = 0
+	v.bind(a)
+	v.applyFilter(a)
+	if a.query != `/(projects|login)$/` || len(a.visible) != 1 {
+		t.Fatalf("switching views lost the pattern: %q", a.query)
+	}
+	b := workspaceApp()
+	b.views.init(b, v.path)
+	b.views.applySaved(b, "Pattern")
+	if b.query != a.query || !b.filterAny || len(b.visible) != 1 {
+		t.Fatalf("a saved pattern did not survive a restart: %q", b.query)
+	}
+	b.query = "/[/"
+	b.applyFilter()
+	if b.searchProblem == "" || len(b.visible) != 0 {
+		t.Fatal("an invalid pattern did not fail closed")
+	}
+	b.views.resetFilters(b)
+	if b.query != "" || b.searchProblem != "" || b.filtersActive() || len(b.visible) != 2 {
+		t.Fatal("reset did not clear the pattern and its validation")
+	}
+}
+
+func TestCaptureFilterCombination(t *testing.T) {
+	a := workspaceApp()
+	a.flows = []flow{
+		{id: 1, host: "api.test", path: "/one", method: "GET", status: 200},
+		{id: 2, host: "api.test", path: "/two", method: "POST", status: 500},
+		{id: 3, host: "other.test", path: "/three", method: "GET", status: 404},
+		{id: 4, host: "other.test", path: "/four", method: "POST", status: 201},
+	}
+	a.views.init(a, filepath.Join(t.TempDir(), "views.json"))
+	a.filterStatus, a.filterTriage = "5xx", captureTriage{Host: "other.test", Method: "POST"}
+	a.applyFilter()
+	if got := fmt.Sprint(visibleIDs(a)); got != "[]" {
+		t.Fatal("AND did not require every populated field: ", got)
+	}
+	a.filterAny = true
+	a.applyFilter()
+	if got := fmt.Sprint(visibleIDs(a)); got != "[2 3 4]" {
+		t.Fatal("OR grouped triage fields instead of independent alternatives: ", got)
+	}
+	a.query = "/two"
+	a.applyFilter()
+	if got := fmt.Sprint(visibleIDs(a)); got != "[2]" {
+		t.Fatal("OR escaped the search scope: ", got)
+	}
+	a.query, a.filter = "", "errors"
+	a.applyFilter()
+	if got := fmt.Sprint(visibleIDs(a)); got != "[2 3]" {
+		t.Fatal("OR escaped the sidebar scope: ", got)
+	}
+	a.filter, a.filterStatus, a.filterTriage = "all", "599", captureTriage{}
+	a.applyFilter()
+	if len(a.visible) != 0 {
+		t.Fatal("empty fields became true OR alternatives")
+	}
+	a.filterStatus = ""
+	a.applyFilter()
+	if len(a.visible) != 4 {
+		t.Fatal("empty OR filter should not hide traffic")
+	}
+}
+
+func TestCaptureFilterCombinationControls(t *testing.T) {
+	a := workspaceApp()
+	tt := ui.NewTester(a.view, 960, 600)
+	for _, label := range []string{"Filters…", "Filter method"} {
+		if err := tt.Click(label); err != nil {
+			t.Fatal(err)
+		}
+	}
+	tt.Type("GET")
+	if err := tt.Click("Filter status"); err != nil {
+		t.Fatal(err)
+	}
+	tt.Type("4xx")
+	if err := tt.Click("Filter combination"); err != nil {
+		t.Fatal(err)
+	}
+	tt.Key(0, ui.KeyEnd)
+	tt.Key(0, ui.KeyEnter)
+	if err := tt.Click("Apply"); err != nil {
+		t.Fatal(err)
+	}
+	if !a.filterAny || fmt.Sprint(visibleIDs(a)) != "[1 2]" || !tt.HasText("Content: OR") {
+		t.Fatalf("OR controls did not apply: %v, %v", visibleIDs(a), tt.Texts())
+	}
+	if err := tt.Click("Remove condition: Content: OR"); err != nil {
+		t.Fatal(err)
+	}
+	if a.filterAny || len(a.visible) != 0 {
+		t.Fatal("removing OR did not require both remaining conditions")
+	}
+	if err := tt.Click("Reset all"); err != nil {
+		t.Fatal(err)
+	}
+	if len(a.visible) != 2 || a.filtersActive() {
+		t.Fatal("reset did not restore all requests")
+	}
+}
+
+func TestCaptureFilterORFullBodyAndViewIsolation(t *testing.T) {
+	a := workspaceApp()
+	path := filepath.Join(t.TempDir(), "body")
+	body := strings.Repeat("padding", 80_000) + "deep-needle"
+	if err := os.WriteFile(path, []byte(body), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	a.flows = []flow{
+		{id: 1, method: "GET", host: "api.test", status: 500, resError: "unreadable"},
+		{id: 2, method: "GET", host: "api.test", status: 200, resFile: path, resSize: len(body)},
+		{id: 3, method: "GET", host: "api.test", status: 200, resBody: "deep-needle", resSize: 1 << 20},
+		{id: 4, method: "GET", host: "api.test", status: 200, resBody: "no match"},
+	}
+	v := &a.views
+	v.init(a, filepath.Join(t.TempDir(), "views.json"))
+	t.Cleanup(v.stopSearch)
+	v.activeView().any, v.activeView().status, v.activeView().body = true, "5xx", "deep-needle"
+	v.bind(a)
+	v.applyFilter(a)
+	if got := fmt.Sprint(visibleIDs(a)); got != "[1]" {
+		t.Fatal("OR must show proven metadata matches while bodies are pending: ", got)
+	}
+	settle(t, a, v)
+	if got := fmt.Sprint(visibleIDs(a)); got != "[1 2]" {
+		t.Fatal("OR lost the deep spill match or trusted a truncated preview: ", got)
+	}
+	v.capture(a)
+	v.savedName = "Union"
+	v.saveCurrent(a)
+	saved, err := loadCaptureFilters(&store.File{Path: v.path})
+	if err != nil || len(saved) != 1 || !saved[0].Any || saved[0].Body != "deep-needle" {
+		t.Fatalf("saved combination lost: %+v, %v", saved, err)
+	}
+	v.newView(a)
+	if a.filterAny || len(a.visible) != 4 {
+		t.Fatal("new view inherited OR or conditions")
+	}
+	v.applySaved(a, "Union")
+	settle(t, a, v)
+	if !a.filterAny || fmt.Sprint(visibleIDs(a)) != "[1 2]" {
+		t.Fatal("applying saved OR changed its meaning")
+	}
+	v.clearFilters(a)
+	if a.filterAny || len(a.visible) != 4 {
+		t.Fatal("Clear did not restore unfiltered AND")
+	}
+	v.activate(a, 0)
+	settle(t, a, v)
+	if !a.filterAny || fmt.Sprint(visibleIDs(a)) != "[1 2]" {
+		t.Fatal("another view's clear changed the original combination")
+	}
+}
+
+// TestCaptureViewsKeepTheirOwnConditions checks that narrowing one view leaves
+// another as it was, in both directions, and that closing one keeps the rest.
+func TestCaptureViewsKeepTheirOwnConditions(t *testing.T) {
+	a, v := captureViewsApp(t)
+	tt := ui.NewTester(captureViewsFrame(a, v), 1100, 620)
+	click := func(label string) {
+		t.Helper()
+		if err := tt.Click(label); err != nil {
+			t.Fatal(err)
+		}
+	}
+	// The first view narrows to the failing exchange, which it keeps while
+	// another view shows everything.
+	a.filter = "errors"
+	tt.Frame()
+	if got := visibleIDs(a); len(got) != 1 || got[0] != 2 {
+		t.Fatalf("the error filter showed %v", got)
+	}
+	click("New view")
+	if a.filter != "all" || a.query != "" {
+		t.Fatalf("a new view inherited %q and %q", a.filter, a.query)
+	}
+	if got := visibleIDs(a); len(got) != 2 {
+		t.Fatalf("the new view showed %v", got)
+	}
+	// The second view gets its own search.
+	a.query = "login"
+	tt.Frame()
+	if got := visibleIDs(a); len(got) != 1 || got[0] != 2 {
+		t.Fatalf("the search showed %v", got)
+	}
+	// The narrowed view is named by what it shows, not by its place.
+	click("Capture view: errors")
+	if a.filter != "errors" || a.query != "" {
+		t.Fatalf("switching back gave the first view %q and %q", a.filter, a.query)
+	}
+	if got := visibleIDs(a); len(got) != 1 || got[0] != 2 {
+		t.Fatalf("the first view showed %v after switching back", got)
+	}
+	click("Capture view: login")
+	if a.query != "login" || a.filter != "all" {
+		t.Fatalf("the second view came back with %q and %q", a.query, a.filter)
+	}
+	// Closing the second view leaves the first one's conditions in place.
+	click("Close view: login")
+	if len(v.views) != 1 || a.filter != "errors" {
+		t.Fatalf("closing a view left %d views and %q", len(v.views), a.filter)
+	}
+	if got := visibleIDs(a); len(got) != 1 || got[0] != 2 {
+		t.Fatalf("the remaining view showed %v", got)
+	}
+}
+
+// TestSavedCaptureFiltersSurviveRestart saves the active view's conditions by
+// name, then reads them in a fresh app and applies them.
+func TestSavedCaptureFiltersSurviveRestart(t *testing.T) {
+	a, v := captureViewsApp(t)
+	tt := ui.NewTester(captureViewsFrame(a, v), 1100, 620)
+	click := func(label string) {
+		t.Helper()
+		if err := tt.Click(label); err != nil {
+			t.Fatal(err)
+		}
+	}
+	a.filter = "errors"
+	a.filterStatus = "4xx"
+	a.filterTriage = captureTriage{Host: "api.example.com", Client: "Browser"}
+	tt.Frame()
+	v.openSaved(a)
+	tt.Frame()
+	click("Filter name")
+	tt.Key(ui.Cmd, ui.KeyA)
+	tt.Type("Failing calls")
+	click("Save filter")
+	if len(v.filters) != 1 || v.filters[0].Name != "Failing calls" {
+		t.Fatalf("saving kept %v", v.filters)
+	}
+	if !tt.HasText(`Saved "Failing calls".`) {
+		t.Fatalf("saving did not report what it did: %v", tt.Texts())
+	}
+	saved, err := loadCaptureFilters(&store.File{Path: v.path})
+	if err != nil || len(saved) != 1 {
+		t.Fatalf("the file holds %v (%v)", saved, err)
+	}
+	if saved[0].Filter != "errors" || saved[0].Status != "4xx" || saved[0].Triage != a.filterTriage {
+		t.Fatalf("the saved filter lost its conditions: %+v", saved[0])
+	}
+	// A restart reads the file back.
+	a2 := workspaceApp()
+	v2 := &captureViews{}
+	v2.init(a2, v.path)
+	if len(v2.filters) != 1 || v2.filters[0].Name != "Failing calls" {
+		t.Fatalf("the restart kept %v", v2.filters)
+	}
+	if v2.problem != "" {
+		t.Fatalf("the restart reported %q", v2.problem)
+	}
+	tt2 := ui.NewTester(captureViewsFrame(a2, v2), 1100, 620)
+	click2 := func(label string) {
+		t.Helper()
+		if err := tt2.Click(label); err != nil {
+			t.Fatal(err)
+		}
+	}
+	v2.openSaved(a2)
+	tt2.Frame()
+	click2(`Apply "Failing calls"`)
+	if a2.filter != "errors" || a2.filterStatus != "4xx" || a2.filterTriage != a.filterTriage {
+		t.Fatalf("applying gave %q, %q and %+v", a2.filter, a2.filterStatus, a2.filterTriage)
+	}
+	if got := visibleIDs(a2); len(got) != 1 || got[0] != 2 {
+		t.Fatalf("the applied filter showed %v", got)
+	}
+	// The tab names the filter it came from, and the filter can be renamed and
+	// deleted without touching the view.
+	click2(`Rename "Failing calls"`)
+	click2("Filter name")
+	tt2.Key(ui.Cmd, ui.KeyA)
+	tt2.Type("Server errors")
+	click2("Rename filter")
+	if len(v2.filters) != 1 || v2.filters[0].Name != "Server errors" {
+		t.Fatalf("renaming kept %v", v2.filters)
+	}
+	if !tt2.HasText("Capture view: Server errors") {
+		t.Fatalf("the view did not follow the rename: %v", tt2.Texts())
+	}
+	click2(`Delete "Server errors"`)
+	if len(v2.filters) != 0 {
+		t.Fatalf("deleting kept %v", v2.filters)
+	}
+	again, err := loadCaptureFilters(&store.File{Path: v.path})
+	if err != nil || len(again) != 0 {
+		t.Fatalf("the file holds %v (%v)", again, err)
+	}
+	if a2.filter != "errors" {
+		t.Fatalf("deleting a filter changed the view to %q", a2.filter)
+	}
+}
+
+// TestSavedCaptureFilterWriteFailureIsVisible checks that a file that cannot be
+// written is reported, and never claimed as saved.
+func TestSavedCaptureFilterWriteFailureIsVisible(t *testing.T) {
+	a, v := captureViewsApp(t)
+	blocked := filepath.Join(t.TempDir(), "not-a-directory")
+	if err := os.WriteFile(blocked, nil, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	v.path = filepath.Join(blocked, "views.json")
+	tt := ui.NewTester(captureViewsFrame(a, v), 1100, 620)
+	click := func(label string) {
+		t.Helper()
+		if err := tt.Click(label); err != nil {
+			t.Fatal(err)
+		}
+	}
+	v.openSaved(a)
+	tt.Frame()
+	click("Filter name")
+	tt.Key(ui.Cmd, ui.KeyA)
+	tt.Type("Lost")
+	click("Save filter")
+	if v.problem == "" || !tt.HasText("Could not save filters") {
+		t.Fatalf("a failed write was not reported: %q, %v", v.problem, tt.Texts())
+	}
+	if tt.HasText(`Saved "Lost".`) {
+		t.Fatal("a failed write claimed to have saved the filter")
+	}
+	if len(v.filters) != 0 {
+		t.Fatalf("a failed write changed the filters to %v", v.filters)
+	}
+}
+
+// TestCaptureViewBodyFilterSearchesWholeSpilledBodies checks that the body
+// condition reads a spilled body past the 8 MiB the preview shows, that the
+// two sides are never joined, and that a body that cannot be read is reported
+// instead of being guessed from its head.
+func TestCaptureViewBodyFilterSearchesWholeSpilledBodies(t *testing.T) {
+	dir := t.TempDir()
+	spilled := filepath.Join(dir, "response.bin")
+	// The needle sits past the preview limit, at the end of the file.
+	body := append(bytes.Repeat([]byte("padding\n"), 9<<20/(8)), []byte("DeepNeedle")...)
+	if err := os.WriteFile(spilled, body, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	gone := filepath.Join(dir, "gone.bin")
+	a, v := captureViewsApp(t,
+		flow{id: 1, method: "GET", host: "api.example.com", path: "/big", url: "https://api.example.com/big", status: 200, resFile: spilled, resSize: len(body)},
+		flow{id: 2, method: "GET", host: "api.example.com", path: "/small", url: "https://api.example.com/small", status: 200, resBody: "a small DeepNeedle"},
+		flow{id: 3, method: "POST", host: "api.example.com", path: "/split", url: "https://api.example.com/split", status: 200, reqBody: "Deep", resBody: "Needle"},
+		flow{id: 4, method: "GET", host: "api.example.com", path: "/gone", url: "https://api.example.com/gone", status: 200, resBody: "a small DeepNeedle", resFile: gone, resSize: 20},
+	)
+	if strings.Contains(a.flows[0].body(true), "DeepNeedle") {
+		t.Fatal("the preview already held the needle, so the search proves nothing")
+	}
+	v.activeView().body = "deepneedle"
+	v.applyFilter(a)
+	settle(t, a, v)
+	got := visibleIDs(a)
+	if len(got) != 2 || got[0] != 1 || got[1] != 2 {
+		t.Fatalf("the body condition showed %v: the spill file and the head should match, the split sides and the missing file should not", got)
+	}
+	if note, failure := v.status(); !failure || !strings.Contains(note, "1 body could not be read in full") {
+		t.Fatalf("the unreadable body was not reported: %q (%t)", note, failure)
+	}
+	// The same view's rows come back without reading anything again.
+	v.applyFilter(a)
+	if got := visibleIDs(a); len(got) != 2 || got[0] != 1 || got[1] != 2 {
+		t.Fatalf("a second pass showed %v", got)
+	}
+	// A pass that does not know the body condition, as the app's own filter
+	// makes on a sort click, is corrected by the next frame.
+	a.applyFilter()
+	if got := visibleIDs(a); len(got) != 4 {
+		t.Fatalf("the app's own pass showed %v", got)
+	}
+	tt := ui.NewTester(captureViewsFrame(a, v), 1100, 620)
+	tt.Frame()
+	if got := visibleIDs(a); len(got) != 2 || got[0] != 1 || got[1] != 2 {
+		t.Fatalf("the frame after the app's own pass showed %v", got)
+	}
+	// Hooked at the end of the app's filter, the same pass keeps the body
+	// condition without waiting for a frame.
+	a.applyFilter()
+	v.narrow(a)
+	if got := visibleIDs(a); len(got) != 2 || got[0] != 1 || got[1] != 2 {
+		t.Fatalf("narrowed in the app's own pass, the view showed %v", got)
+	}
+	// The other view is untouched by the body condition.
+	v.capture(a)
+	v.newView(a)
+	if got := visibleIDs(a); len(got) != 4 {
+		t.Fatalf("the new view showed %v", got)
+	}
+	v.activate(a, 0)
+	if a.filterBody != "" || v.activeView().body != "deepneedle" {
+		t.Fatalf("the body condition did not stay with its view: %q", a.filterBody)
+	}
+	if got := visibleIDs(a); len(got) != 2 || got[0] != 1 || got[1] != 2 {
+		t.Fatalf("switching back showed %v", got)
+	}
+	// Clearing the view's conditions reaches the body one too.
+	v.clearFilters(a)
+	if v.activeView().body != "" || a.filterBody != "" {
+		t.Fatalf("clearing left the body condition %q", v.activeView().body)
+	}
+	if got := visibleIDs(a); len(got) != 4 {
+		t.Fatalf("after clearing, the view showed %v", got)
+	}
+}
+
+// TestCaptureViewBodyFilterReportsATruncatedHead checks that a flow that kept
+// only the head of a body, with no file holding the rest, is reported rather
+// than matched on what it kept.
+func TestCaptureViewBodyFilterReportsATruncatedHead(t *testing.T) {
+	file := filepath.Join(t.TempDir(), "incomplete-body")
+	if err := os.WriteFile(file, []byte("needle"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	a, v := captureViewsApp(t,
+		flow{id: 1, method: "GET", host: "api.example.com", path: "/cut", url: "https://api.example.com/cut", status: 200, resBody: "the needle is in the head", resSize: 1 << 20},
+		flow{id: 2, method: "GET", host: "api.example.com", path: "/cut-file", url: "https://api.example.com/cut-file", status: 200, resBody: "needle", resFile: file, resSize: 1 << 20},
+	)
+	v.activeView().body = "needle"
+	v.applyFilter(a)
+	settle(t, a, v)
+	if got := visibleIDs(a); len(got) != 0 {
+		t.Fatalf("the head of a cut body matched: %v", got)
+	}
+	if note, failure := v.status(); !failure || !strings.Contains(note, "2 bodies could not be read in full") {
+		t.Fatalf("the cut body was not reported: %q (%t)", note, failure)
+	}
+}
+
+func TestCaptureViewControlsAreWiredIntoTheWorkspace(t *testing.T) {
+	a := workspaceApp()
+	a.views.init(a, filepath.Join(t.TempDir(), "views.json"))
+	t.Cleanup(a.views.stopSearch)
+	tt := ui.NewTester(a.view, 1100, 700)
+	click := func(label string) {
+		t.Helper()
+		if err := tt.Click(label); err != nil {
+			t.Fatal(err)
+		}
+	}
+	click("Filters…")
+	click("Body contains")
+	tt.Type("projects")
+	click("Apply")
+	settle(t, a, &a.views)
+	tt.Frame()
+	if got := visibleIDs(a); len(got) != 1 || got[0] != 1 || !a.filtersActive() {
+		t.Fatalf("workspace body filter: %v", got)
+	}
+	click("New view")
+	if len(a.visible) != 2 || a.filtersActive() {
+		t.Fatal("new workspace view inherited another view's body filter")
+	}
+	click("Capture view: projects")
+	settle(t, a, &a.views)
+	tt.Frame()
+	if len(a.visible) != 1 || !strings.Contains(a.views.bodyFilter(), "projects") {
+		t.Fatal("returning to a view lost its body condition")
+	}
+	a.applyFilter()
+	if len(a.visible) != 1 {
+		t.Fatal("a table rebuild dropped the view's body filter")
+	}
+}
+
+// TestCaptureViewBodySearchIsCancellable checks that a new body condition
+// cancels the search in flight, that pending rows are not shown as matches,
+// and that the answer for the new condition is the one applied.
+func TestCaptureViewBodySearchIsCancellable(t *testing.T) {
+	a, v := captureViewsApp(t,
+		flow{id: 1, method: "GET", host: "api.example.com", path: "/alpha", url: "https://api.example.com/alpha", status: 200, resBody: "alpha"},
+		flow{id: 2, method: "GET", host: "api.example.com", path: "/beta", url: "https://api.example.com/beta", status: 200, resBody: "beta"},
+	)
+	started := make(chan string, 8)
+	cancelled := make(chan struct{}, 8)
+	bothReaders := make(chan struct{})
+	var calls atomic.Int64
+	v.search = func(ctx context.Context, job bodyJob, needle string) (bool, error) {
+		if calls.Add(1) == 2 {
+			close(bothReaders)
+		}
+		if needle != "alpha" {
+			return strings.Contains(job.resHead, needle), nil
+		}
+		started <- needle
+		<-ctx.Done()
+		cancelled <- struct{}{}
+		return false, ctx.Err()
+	}
+	v.activeView().body = "alpha"
+	v.applyFilter(a)
+	// A frame that rebuilds the rows must not hand a body being read to a
+	// second reader.
+	v.applyFilter(a)
+	if note, failure := v.status(); failure || !strings.Contains(note, "Searching bodies…") {
+		t.Fatalf("the search in flight was not shown: %q", note)
+	}
+	if len(a.visible) != 0 {
+		t.Fatalf("a row was shown before its body was read: %v", visibleIDs(a))
+	}
+	for range 2 {
+		select {
+		case <-started:
+		case <-time.After(5 * time.Second):
+			t.Fatal("the search never started")
+		}
+	}
+	// Wait for the duplicate reader itself, not for a fixed delay.
+	select {
+	case <-bothReaders:
+	case <-time.After(5 * time.Second):
+		t.Fatalf("two flows were handed to the reader %d times", calls.Load())
+	}
+	if n := calls.Load(); n != 2 {
+		t.Fatalf("two flows were handed to the reader %d times", n)
+	}
+	// A new condition cancels the one in flight instead of queueing behind it.
+	v.activeView().body = "beta"
+	v.applyFilter(a)
+	select {
+	case <-cancelled:
+	case <-time.After(5 * time.Second):
+		t.Fatal("the superseded search was not cancelled")
+	}
+	settle(t, a, v)
+	if got := visibleIDs(a); len(got) != 1 || got[0] != 2 {
+		t.Fatalf("the new condition showed %v", got)
+	}
+	if note, failure := v.status(); note != "" || failure {
+		t.Fatalf("the finished search still reports %q (%t)", note, failure)
+	}
+}
+
+// TestBodyFileSearchReadsChunks checks the reader itself: a match that straddles
+// two reads, non-ASCII letters in either case, and a read that cuts a rune.
+func TestBodyFileSearchReadsChunks(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, "body.txt")
+	if err := os.WriteFile(path, []byte("Ünïcode ÉTÉ payload"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	for _, chunk := range []int{1, 2, 3, 4, 5, 7, 11, 64} {
+		for _, needle := range []string{"été", "ÉTÉ", "ünïcode", "ÜNÏCODE", "code Été pay"} {
+			ok, err := fileContains(t.Context(), path, needle, chunk)
+			if err != nil || !ok {
+				t.Fatalf("chunk %d: %q was not found (%v)", chunk, needle, err)
+			}
+		}
+		if ok, err := fileContains(t.Context(), path, "absent", chunk); err != nil || ok {
+			t.Fatalf("chunk %d: found a needle that is not there (%v)", chunk, err)
+		}
+	}
+	// A cancelled search stops reading.
+	ctx, cancel := context.WithCancel(t.Context())
+	cancel()
+	if _, err := fileContains(ctx, path, "payload", 4); err == nil {
+		t.Fatal("a cancelled search kept reading")
+	}
+}
+
+// TestSearchBodyDoesNotJoinSides checks that a needle spanning the end of the
+// request and the start of the response is not a match.
+func TestSearchBodyDoesNotJoinSides(t *testing.T) {
+	job := bodyJob{reqHead: "the request ends with nee", resHead: "dle and the response starts"}
+	if ok, err := searchBody(t.Context(), job, "needle"); err != nil || ok {
+		t.Fatalf("the sides were joined: %t (%v)", ok, err)
+	}
+	if ok, err := searchBody(t.Context(), job, "response"); err != nil || !ok {
+		t.Fatalf("a side was not searched: %t (%v)", ok, err)
+	}
+}
+
+// A lone default view stays out of the sidebar: "All requests" already names
+// it. A second view, a name or a condition brings rows back.
+func TestLoneDefaultViewDrawsNoRow(t *testing.T) {
+	a, v := captureViewsApp(t)
+	tt := ui.NewTester(captureViewsFrame(a, v), 1100, 620)
+	tt.Frame()
+	if tt.HasText(locales.CaptureViewNamed("View 1")) {
+		t.Fatalf("the lone default view drew a row: %q", tt.Texts())
+	}
+	v.views[0].name = "Mine"
+	tt.Frame()
+	if !tt.HasText(locales.CaptureViewNamed("Mine")) {
+		t.Fatalf("a named single view drew no row: %q", tt.Texts())
+	}
+	v.views[0].name = ""
+	v.newView(a)
+	tt.Frame()
+	for _, name := range []string{"View 1", "View 2"} {
+		if !tt.HasText(locales.CaptureViewNamed(name)) {
+			t.Fatalf("two views left %s without a row: %q", name, tt.Texts())
+		}
+	}
+}
+
+// A view says what it shows rather than where it sits in the list: the row is
+// named by the conditions it narrows to, and a double click gives it the user's
+// own name, which outranks them until it is cleared.
+func TestViewsAreNamedByWhatTheyShowAndCanBeRenamed(t *testing.T) {
+	a, v := captureViewsApp(t)
+	tt := ui.NewTester(captureViewsFrame(a, v), 1100, 620)
+	tt.Frame()
+	if tt.HasText("Capture view: View 1") {
+		t.Fatalf("a lone default view drew a row: %q", tt.Texts())
+	}
+	a.filter = "host:api.example.com"
+	a.filterStatus = "4xx"
+	tt.Frame()
+	if !tt.HasText("Capture view: api.example.com · 4xx") {
+		t.Fatalf("the narrowed view is not named by its conditions: %q", tt.Texts())
+	}
+	// A double click opens the name dialog; the name given wins over the
+	// conditions, and an empty one hands the row back to them.
+	// Two clicks in a row are a double click, which names the view.
+	for range 2 {
+		if err := tt.Click("Capture view: api.example.com · 4xx"); err != nil {
+			t.Fatal(err)
+		}
+	}
+	tt.Frame()
+	if err := tt.Click("Filter name"); err != nil {
+		t.Fatal(err)
+	}
+	tt.Type("Failing API calls")
+	if err := tt.Click("Rename"); err != nil {
+		t.Fatal(err)
+	}
+	tt.Frame()
+	if v.label(0) != "Failing API calls" || !tt.HasText("Capture view: Failing API calls") {
+		t.Fatalf("the view is called %q", v.label(0))
+	}
+	for range 2 {
+		if err := tt.Click("Capture view: Failing API calls"); err != nil {
+			t.Fatal(err)
+		}
+	}
+	tt.Frame()
+	if err := tt.Click("Filter name"); err != nil {
+		t.Fatal(err)
+	}
+	tt.Key(ui.Cmd, ui.KeyA)
+	tt.Key(0, ui.KeyBackspace)
+	if err := tt.Click("Rename"); err != nil {
+		t.Fatal(err)
+	}
+	tt.Frame()
+	if v.label(0) != "api.example.com · 4xx" {
+		t.Fatalf("clearing the name left the view called %q", v.label(0))
+	}
+}
+
+// A view's close action belongs to the row it closes: inside it and at its
+// trailing edge. Created outside the row it takes a line of its own, so the
+// views drift apart and a stray close sits in the sidebar's margin.
+func TestViewCloseStaysInsideItsRow(t *testing.T) {
+	a, v := captureViewsApp(t)
+	v.newView(a)
+	tt := ui.NewTester(captureViewsFrame(a, v), 1100, 620)
+	tt.Frame()
+	row, ok := tt.Find(locales.CaptureViewNamed("View 1"))
+	if !ok {
+		t.Fatalf("no row for View 1: %v", tt.Texts())
+	}
+	close, ok := tt.Find(locales.CloseViewNamed("View 1"))
+	if !ok {
+		t.Fatal("no close action for View 1")
+	}
+	if close.X < row.X || close.Y < row.Y || close.X+close.W > row.X+row.W || close.Y+close.H > row.Y+row.H {
+		t.Fatalf("the close action %+v is outside its row %+v", close, row)
+	}
+}
+
+// The close action inside a row closes its own view and does not also pick it:
+// clicking the way out of a view must not make that view the active one first.
+func TestViewCloseDoesNotPickItsView(t *testing.T) {
+	a, v := captureViewsApp(t)
+	v.newView(a)
+	tt := ui.NewTester(captureViewsFrame(a, v), 1100, 620)
+	tt.Frame()
+	if err := tt.Click(locales.CloseViewNamed("View 2")); err != nil {
+		t.Fatal(err)
+	}
+	tt.Frame()
+	if len(v.views) != 1 || v.active != 0 {
+		t.Fatalf("closing View 2 left %d views with %d active", len(v.views), v.active)
+	}
+	if got := v.label(0); got != "View 1" {
+		t.Fatalf("closing View 2 left the other view called %q", got)
+	}
+}

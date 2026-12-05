@@ -1,0 +1,23 @@
+{
+  "name": "vscroxy",
+  "identifier": "dev.vscroxy.app",
+  "version": "0.1.0",
+  "main": "./cmd/vscroxy",
+  "i18n": {
+    "dir": "locales",
+    "source": "en"
+  },
+  "macos": {
+    "icon": "assets/AppIcon.icon"
+  },
+  "linux": {
+    "webview": false,
+    "command": "vscroxy",
+    "depends": {
+      "deb": ["libayatana-appindicator3-1 | libappindicator3-1"],
+      "rpm": ["libayatana-appindicator3.so.1()(64bit)"],
+      "arch": ["libayatana-appindicator"]
+    }
+  },
+  "resources": ["LICENSE", "THIRD_PARTY_NOTICES.md"]
+}

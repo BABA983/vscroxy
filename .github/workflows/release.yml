@@ -1,0 +1,168 @@
+name: Release
+
+# A v* tag builds the desktop packages for macOS, Windows and Linux plus the
+# CLI and MCP binaries, and uploads them to a draft release. Publishing the
+# draft is a person's decision: this workflow never publishes it.
+#
+# Code signing and updater signing keys are left out until certificates are
+# chosen; see README.md for opening an unsigned build.
+
+on:
+  push:
+    tags: ["v*"]
+    # A push to package/<anything> builds the same packages for testers and
+    # keeps them as the run's artifacts only: no release, no checksums. It
+    # works from any branch, unlike a manual run, which GitHub offers only
+    # for workflows on the default branch.
+    branches: ["package/**"]
+  workflow_dispatch:
+
+permissions:
+  contents: write # the draft release and the uploads to it
+
+jobs:
+  draft-release:
+    name: Draft release
+    if: startsWith(github.ref, 'refs/tags/')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - name: Check the tag matches mygo.json
+        run: test "$GITHUB_REF_NAME" = "v$(jq -r .version mygo.json)"
+      - name: Create the draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if ! gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+            gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" \
+              --draft --verify-tag --title "$GITHUB_REF_NAME" --generate-notes
+          fi
+
+  build:
+    name: ${{ matrix.name }}
+    needs: draft-release
+    # A manual run skips the draft release; the build still runs.
+    if: ${{ !failure() && !cancelled() }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: macOS, os: macos-latest, platforms: "darwin/arm64,darwin/amd64" }
+          - { name: Windows, os: ubuntu-latest, platforms: "windows/amd64,windows/arm64" }
+          - { name: Linux, os: ubuntu-latest, platforms: "linux/amd64,linux/arm64" }
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: go.mod
+      - name: Install NSIS, for the Windows installers
+        if: matrix.name == 'Windows'
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq nsis
+      # MyGo merges resources/<os>-<arch> into each app's resources, so the
+      # CLI and MCP server ship inside the app (and are signed with it).
+      - name: Build the CLI and MCP server into the app resources
+        env:
+          PLATFORMS: ${{ matrix.platforms }}
+        run: |
+          for target in ${PLATFORMS//,/ }; do
+            os=${target%/*}
+            arch=${target#*/}
+            ext=""
+            if [ "$os" = windows ]; then ext=".exe"; fi
+            dir="resources/$os-$arch/bin"
+            mkdir -p "$dir"
+            CGO_ENABLED=0 GOOS="$os" GOARCH="$arch" go build -trimpath \
+              -o "$dir/vscroxy-cli$ext" ./cmd/vscroxy-cli
+            CGO_ENABLED=0 GOOS="$os" GOARCH="$arch" go build -trimpath \
+              -o "$dir/vscroxy-mcp$ext" ./cmd/vscroxy-mcp
+          done
+      - name: Build the app packages
+        run: go tool mygo build -platform "${{ matrix.platforms }}" -o dist
+      - name: Add the Linux CLI command to the packages
+        if: matrix.name == 'Linux'
+        run: |
+          # MyGo v0.11.1 can only link the app itself, so add the helper
+          # command to both packages, where the package manager owns it.
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq rpm cpio
+          scripts/linux-package-extras.sh dist/linux-*
+      - name: Build the CLI and MCP binaries
+        env:
+          PLATFORMS: ${{ matrix.platforms }}
+        run: |
+          mkdir -p dist
+          for target in ${PLATFORMS//,/ }; do
+            os=${target%/*}
+            arch=${target#*/}
+            ext=""
+            if [ "$os" = windows ]; then ext=".exe"; fi
+            CGO_ENABLED=0 GOOS="$os" GOARCH="$arch" go build -trimpath \
+              -o "dist/vscroxy-cli-$os-$arch$ext" ./cmd/vscroxy-cli
+            CGO_ENABLED=0 GOOS="$os" GOARCH="$arch" go build -trimpath \
+              -o "dist/vscroxy-mcp-$os-$arch$ext" ./cmd/vscroxy-mcp
+          done
+      - name: Upload to the draft release
+        if: startsWith(github.ref, 'refs/tags/')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # MyGo writes each platform's files under dist/<os>-<arch>/. Only
+          # installers are release assets: the bare app executable, such as
+          # dist/windows-amd64/vscroxy.exe, is not.
+          version=$(jq -r .version mygo.json)
+          files=()
+          while IFS= read -r -d '' file; do files+=("$file"); done < <(
+            find dist -maxdepth 2 -type f \
+              \( -name 'vscroxy-*.dmg' -o -name 'vscroxy-setup-*.exe' \
+                 -o -name 'vscroxy-*-linux-*.tar.gz' -o -name '*.deb' -o -name '*.rpm' \
+                 -o -name 'vscroxy-cli-*' -o -name 'vscroxy-mcp-*' \) -print0
+          )
+          # Every Linux build writes install.sh next to its archive. Upload each
+          # under a name that says which architecture it installs.
+          for script in dist/linux-*/install.sh; do
+            [ -f "$script" ] || continue
+            target=$(basename "$(dirname "$script")") # linux-amd64
+            named="dist/vscroxy-${version}-${target}-install.sh"
+            cp "$script" "$named"
+            files+=("$named")
+          done
+          if [ ${#files[@]} -eq 0 ]; then
+            echo "no release files under dist/" >&2
+            exit 1
+          fi
+          gh release upload "$GITHUB_REF_NAME" "${files[@]}" --repo "$GITHUB_REPOSITORY" --clobber
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: release-${{ matrix.name }}
+          path: dist/
+          if-no-files-found: ignore
+
+  checksums:
+    name: SHA-256 sums
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/')
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Collect the uploaded assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p assets
+          gh release download "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --dir assets --clobber
+      - name: Write and upload SHA256SUMS
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # The sums cover exactly the assets on the release, under the names
+          # they are uploaded with. SHA256SUMS is not one of them.
+          ( cd assets
+            find . -maxdepth 1 -type f ! -name SHA256SUMS -print0 \
+              | xargs -0 sha256sum \
+              | sed 's|  \./|  |' | sort -k2
+          ) > SHA256SUMS
+          gh release upload "$GITHUB_REF_NAME" SHA256SUMS --repo "$GITHUB_REPOSITORY" --clobber

@@ -1,0 +1,42 @@
+package uikit
+
+import (
+	"embed"
+	"fmt"
+	"log"
+	"sync"
+
+	"github.com/egoist/mygo/ui"
+)
+
+// Keep the upstream license in the executable alongside the unmodified fonts.
+// Provenance and checksums live in fonts/README.md.
+//
+//go:embed fonts/*.ttf fonts/*-OFL.txt
+var fontFiles embed.FS
+
+// registerFonts registers every bundled weight once, before Theme uses
+// "Geist" or "Geist Mono". Keep platform CJK fallbacks in the theme's family
+// list; these fonts intentionally do not bundle Chinese glyphs.
+// Missing embedded assets are a build invariant violation. OS registration
+// failures are logged so native fallback fonts can keep the app usable.
+var registerFonts = sync.OnceFunc(func() {
+	for _, font := range []struct {
+		file   string
+		family string
+	}{
+		{"Geist-Regular.ttf", "Geist"},
+		{"Geist-Medium.ttf", "Geist"},
+		{"Geist-SemiBold.ttf", "Geist"},
+		{"GeistMono-Regular.ttf", "Geist Mono"},
+		{"GeistMono-Bold.ttf", "Geist Mono"},
+	} {
+		data, err := fontFiles.ReadFile("fonts/" + font.file)
+		if err != nil {
+			panic(fmt.Errorf("read embedded font %s: %w", font.file, err))
+		}
+		if err := ui.RegisterFont(data, font.family); err != nil {
+			log.Printf("register embedded font %s: %v; using available fallback fonts", font.file, err)
+		}
+	}
+})

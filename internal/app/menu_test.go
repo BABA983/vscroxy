@@ -1,0 +1,388 @@
+package app
+
+import (
+	"net/http"
+	"net/http/httptest"
+	"slices"
+	"strings"
+	"sync/atomic"
+	"testing"
+
+	"github.com/baba983/vscroxy/internal/request"
+	"github.com/baba983/vscroxy/locales"
+	"github.com/egoist/mygo/ui"
+)
+
+// A saved request's tree menu runs it without leaving the sidebar first: Send
+// opens that request and sends it, Copy as cURL copies its prepared address,
+// and Generate code opens the code dialog on it.
+func TestCollectionRequestMenuSendsCopiesAndGeneratesCode(t *testing.T) {
+	var hits atomic.Int32
+	upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/from-menu" {
+			hits.Add(1)
+		}
+		w.WriteHeader(http.StatusNoContent)
+	}))
+	defer upstream.Close()
+	a := workspaceApp()
+	a.srv = requestProxy(t)
+	a.requests = []savedRequest{{Name: "Menu request", Collection: "Workspace/API", Method: "GET", URL: upstream.URL + "/from-menu"}}
+	tt := ui.NewTester(a.view, 1440, 800)
+	tt.SetLocale("en-US")
+	showCollections(t, tt)
+	tt.Frame()
+	if err := tt.RightClick("Menu request"); err != nil {
+		t.Fatalf("right-click: %v", err)
+	}
+	menu := tt.Menu()
+	for _, label := range []string{locales.SendRequest(), locales.CopyAsCurl(), locales.GenerateCode()} {
+		if !slices.Contains(menu, label) {
+			t.Fatalf("the request menu is missing %q: %q", label, menu)
+		}
+	}
+	tt.Frame()
+	if err := tt.ChooseMenuItem(locales.CopyAsCurl()); err != nil {
+		t.Fatal(err)
+	}
+	tt.Frame()
+	if got := tt.Clipboard(); !strings.Contains(got, upstream.URL+"/from-menu") {
+		t.Fatalf("Copy as cURL copied %q", got)
+	}
+	showCollections(t, tt)
+	if err := tt.RightClick("Menu request"); err != nil {
+		t.Fatal(err)
+	}
+	if err := tt.ChooseMenuItem(locales.GenerateCode()); err != nil {
+		t.Fatal(err)
+	}
+	if !a.code.open {
+		t.Fatal("Generate code did not open the code dialog")
+	}
+	a.code.open = false
+	tt.Frame()
+	showCollections(t, tt)
+	if err := tt.RightClick("Menu request"); err != nil {
+		t.Fatal(err)
+	}
+	if err := tt.ChooseMenuItem(locales.SendRequest()); err != nil {
+		t.Fatal(err)
+	}
+	waitAppSignal(t, a, func() bool { return !a.composeWaiting }, a.drain,
+		func() string { return "the tree's Send did not finish" })
+	if hits.Load() != 1 {
+		t.Fatalf("Send reached the upstream %d times, want once", hits.Load())
+	}
+	if d := a.requestDocument; d == nil || d.composeURL != upstream.URL+"/from-menu" || d.savedKey == "" {
+		t.Fatalf("Send did not open its saved request: %+v", d)
+	}
+}
+
+// A collection or folder row runs only what is under it: the Runner opens
+// with that path chosen and lists no request from a sibling folder.
+func TestCollectionFolderMenuRunsThatFolder(t *testing.T) {
+	a := workspaceApp()
+	a.requests = []savedRequest{
+		{Name: "In folder", Collection: "Workspace/API", Method: "GET", URL: "https://api.example.test/in"},
+		{Name: "Sibling", Collection: "Workspace/Other", Method: "GET", URL: "https://api.example.test/sibling"},
+		{Name: "Outside", Collection: "Elsewhere", Method: "GET", URL: "https://api.example.test/outside"},
+	}
+	tt := ui.NewTester(a.view, 1440, 800)
+	tt.SetLocale("en-US")
+	showCollections(t, tt)
+	tt.Frame()
+	if err := tt.RightClick("API"); err != nil {
+		t.Fatalf("right-click the folder: %v", err)
+	}
+	if menu := tt.Menu(); !slices.Contains(menu, locales.RunEllipsis()) {
+		t.Fatalf("the folder menu is missing %q: %q", locales.RunEllipsis(), menu)
+	}
+	if err := chooseMenu(tt, locales.RunEllipsis()); err != nil {
+		t.Fatal(err)
+	}
+	if !a.runner.open || a.runner.collection != "Workspace/API" {
+		t.Fatalf("Run… opened the Runner on %q, open %v", a.runner.collection, a.runner.open)
+	}
+	if len(a.runner.steps) != 1 || a.runner.steps[0].request.Name != "In folder" {
+		t.Fatalf("Run… listed %+v, want the API folder's one request", a.runner.steps)
+	}
+}
+
+// Opening the Runner again from a draft keeps the collection last chosen; a
+// draft has no collection of its own to replace it with.
+func TestRunnerKeepsItsCollectionWhenOpenedFromADraft(t *testing.T) {
+	a := workspaceApp()
+	a.requests = []savedRequest{
+		{Name: "In folder", Collection: "Workspace/API", Method: "GET", URL: "https://api.example.test/in"},
+		{Name: "Sibling", Collection: "Workspace/Other", Method: "GET", URL: "https://api.example.test/sibling"},
+	}
+	tt := ui.NewTester(a.view, 1440, 800)
+	tt.SetLocale("en-US")
+	showCollections(t, tt)
+	tt.Frame()
+	if err := tt.RightClick("API"); err != nil {
+		t.Fatal(err)
+	}
+	if err := chooseMenu(tt, locales.RunEllipsis()); err != nil {
+		t.Fatal(err)
+	}
+	a.runner.open = false
+	a.openCompose()
+	tt.Frame()
+	if err := tt.Click("Collection options"); err != nil {
+		t.Fatal(err)
+	}
+	if err := chooseMenu(tt, locales.Runner()); err != nil {
+		t.Fatal(err)
+	}
+	if a.runner.collection != "Workspace/API" || len(a.runner.steps) != 1 {
+		t.Fatalf("reopening from a draft chose %q with %+v", a.runner.collection, a.runner.steps)
+	}
+	// No open request at all is the same absence, not a reason to widen the
+	// run to every collection.
+	a.runner.open, a.requestDocument, a.documents = false, nil, nil
+	a.openRunner()
+	if a.runner.collection != "Workspace/API" || len(a.runner.steps) != 1 {
+		t.Fatalf("reopening with no request chose %q with %+v", a.runner.collection, a.runner.steps)
+	}
+}
+
+// A collection request's right-click menu and its ⋯ menu are one menu: the
+// same actions, in the same order, wherever the pointer finds them.
+func TestCollectionRequestMenusMatch(t *testing.T) {
+	a := workspaceApp()
+	tt := ui.NewTester(a.view, 1440, 800)
+	showCollections(t, tt)
+	tt.Frame()
+	row := "List projects"
+	more := locales.RequestActionsPrefix(row)
+	if err := tt.RightClick(row); err != nil {
+		t.Fatalf("right-click: %v", err)
+	}
+	want := tt.Menu()
+	if len(want) == 0 {
+		t.Fatal("the request's right-click menu is empty")
+	}
+	for _, label := range []string{locales.RenameRequest(), locales.DuplicateAsNewRequest()} {
+		if !slices.Contains(want, label) {
+			t.Fatalf("the request's right-click menu is missing %q: %q", label, want)
+		}
+	}
+	tt.Key(0, ui.KeyEscape)
+	tt.Frame()
+	if err := tt.Click(more); err != nil {
+		t.Fatalf("open ⋯: %v", err)
+	}
+	got := tt.Menu()
+	if !slices.Equal(got, want) {
+		t.Fatalf("⋯ menu %q, right-click menu %q", got, want)
+	}
+}
+
+// The collection tree's folder menu offers the Postman-like creation and
+// rename actions, not only the settings and export actions.
+func TestCollectionFolderMenuCreatesRequestsAndFolders(t *testing.T) {
+	a := workspaceApp()
+	tt := ui.NewTester(a.view, 1280, 800)
+	tt.SetLocale("en-US")
+	showCollections(t, tt)
+	tt.Frame()
+	if err := tt.RightClick("API"); err != nil {
+		t.Fatalf("right-click the API folder: %v", err)
+	}
+	menu := tt.Menu()
+	for _, label := range []string{locales.NewRequest(), locales.NewFolder(), locales.RenameNamed("API")} {
+		if !slices.Contains(menu, label) {
+			t.Fatalf("the folder menu is missing %q: %q", label, menu)
+		}
+	}
+	if err := tt.ChooseMenuItem(locales.NewRequest()); err != nil {
+		t.Fatal(err)
+	}
+	tt.Frame()
+	if d := a.requestDocument; d == nil || d.composeCollection != "Workspace/API" {
+		t.Fatalf("New request opened %+v, want the API folder", d)
+	}
+
+	// A new folder opens its editor on a free path; nothing is written until
+	// the editor is saved.
+	a = workspaceApp()
+	tt = ui.NewTester(a.view, 1280, 800)
+	tt.SetLocale("en-US")
+	showCollections(t, tt)
+	tt.Frame()
+	if err := tt.RightClick("API"); err != nil {
+		t.Fatal(err)
+	}
+	if err := tt.ChooseMenuItem(locales.NewFolder()); err != nil {
+		t.Fatal(err)
+	}
+	if !a.folderUI.open || a.folderUI.draft.Path != "Workspace/API/New folder" {
+		t.Fatalf("New folder opened %+v, want Workspace/API/New folder", a.folderUI)
+	}
+}
+
+// An API contract's row has its own actions: opening it, validating and
+// saving its source, and exporting or creating a collection from it.
+func TestAPIContractRowMenu(t *testing.T) {
+	a := workspaceApp()
+	a.addAPI(apiSpec{ID: "menu-api", Source: `{"openapi":"3.0.3","info":{"title":"Menu API","version":"1"},"paths":{}}`}, true)
+	tt := ui.NewTester(a.view, 1280, 800)
+	tt.SetLocale("en-US")
+	showCollections(t, tt)
+	tt.Frame()
+	if err := tt.RightClick(locales.ApiTitle("Menu API")); err != nil {
+		t.Fatalf("right-click the API contract: %v", err)
+	}
+	menu := tt.Menu()
+	for _, label := range []string{locales.Open(), locales.Validate(), locales.SaveApi(), locales.ExportOpenapi(), locales.CreateCollectionFromOpenapi()} {
+		if !slices.Contains(menu, label) {
+			t.Fatalf("the API contract menu is missing %q: %q", label, menu)
+		}
+	}
+}
+
+// A collection or folder's name edits in place: Rename in its menu shows an
+// input on the row, and Enter writes the name without opening the settings
+// dialog.
+func TestCollectionFolderRenamesInline(t *testing.T) {
+	a := libraryApp(t)
+	if err := a.writeLibrary(nil, []request.Folder{{Path: "Shop"}}); err != nil {
+		t.Fatal(err)
+	}
+	tt := ui.NewTester(a.view, 1280, 800)
+	tt.SetLocale("en-US")
+	showCollections(t, tt)
+	tt.Frame()
+	if err := tt.RightClick("Shop"); err != nil {
+		t.Fatalf("right-click the folder name: %v", err)
+	}
+	if err := tt.ChooseMenuItem(locales.RenameNamed("Shop")); err != nil {
+		t.Fatalf("choose Rename: %v", err)
+	}
+	tt.Frame()
+	if _, ok := tt.Find("Rename Shop"); !ok {
+		t.Fatalf("the folder name did not become an input: %q", tt.Texts())
+	}
+	tt.Key(ui.Cmd, ui.KeyA)
+	tt.Type("Renamed")
+	tt.Key(0, ui.KeyEnter)
+	tt.Frame()
+	if len(a.folders) != 1 || a.folders[0].Path != "Renamed" {
+		t.Fatalf("folders after inline rename = %+v", a.folders)
+	}
+	if _, ok := tt.Find("Rename Shop"); ok {
+		t.Fatal("the inline editor stayed open after Enter")
+	}
+}
+
+// A cell that shows no text of its own still opens the row's menu: a
+// right-click anywhere on the row, here its Duration cell, names the same
+// exchange actions as the path did, and chooses the row under the pointer.
+func TestTableRowMenuOpensFromADurationCell(t *testing.T) {
+	a := workspaceApp()
+	tt := ui.NewTester(a.view, 1440, 800)
+	tt.SetLocale("en-US")
+	tt.Frame()
+	var rows []ui.Rect
+	for _, info := range tt.AccessAll() {
+		if info.Name == "0 ms" {
+			rows = append(rows, info.Bounds)
+		}
+	}
+	if len(rows) < 2 {
+		t.Fatalf("the two rows' durations are not drawn: %v", tt.Texts())
+	}
+	// The second row, whose duration cell holds no menu of its own.
+	target := rows[1]
+	tt.RightClickAt(target.X+target.W/2, target.Y+target.H/2)
+	tt.Frame()
+	menu := tt.Menu()
+	if !slices.Contains(menu, locales.Replay()) {
+		t.Fatalf("right-clicking Duration opened %q, want the row menu", menu)
+	}
+	if a.pickedID != 2 {
+		t.Fatalf("right-clicking the second row chose id %d, want 2", a.pickedID)
+	}
+	tt.Key(0, ui.KeyEscape)
+	tt.Frame()
+	// The empty part of the cell, beside its text, opens it too.
+	tt.RightClickAt(target.X-16, target.Y+target.H/2)
+	tt.Frame()
+	if menu := tt.Menu(); !slices.Contains(menu, locales.Replay()) {
+		t.Fatalf("right-clicking beside the Duration text opened %q, want the row menu", menu)
+	}
+}
+
+// The table row's menu is the exchange menu the inspector offers: the
+// inspector adds its own pane choices, but every row action is there in the
+// same order.
+func TestTableRowMenuIsInTheInspectorMenu(t *testing.T) {
+	a := workspaceApp()
+	tt := ui.NewTester(a.view, 1440, 800)
+	tt.Frame()
+	if err := tt.Click("api.example.com/projects"); err != nil {
+		t.Fatalf("select the row: %v", err)
+	}
+	tt.Frame()
+	if err := tt.RightClick("api.example.com/projects"); err != nil {
+		t.Fatalf("right-click: %v", err)
+	}
+	row := tt.Menu()
+	if len(row) == 0 {
+		t.Fatal("the row's menu is empty")
+	}
+	items := slices.DeleteFunc(slices.Clone(row), func(label string) bool { return label == "-" })
+	index := func(label string) int { return slices.Index(items, label) }
+	if len(items) == 0 || items[0] != "Replay" {
+		t.Fatalf("the row's menu starts with %q, want Replay", items)
+	}
+	for _, pair := range [][2]string{
+		{"Pin to the top", "Mark"},
+		{"Mark", "Filter captures"},
+		{"Save as request", "Save as regression…"},
+		{"Save as regression…", "Save evidence to Sessions"},
+		{"Save evidence to Sessions", "Create collection…"},
+		{"Create collection…", "Copy"},
+		{"Copy", "Tools"},
+	} {
+		if index(pair[0]) < 0 || index(pair[1]) < 0 || index(pair[0]) >= index(pair[1]) {
+			t.Fatalf("%q does not come before %q: %q", pair[0], pair[1], items)
+		}
+	}
+	tt.Key(0, ui.KeyEscape)
+	tt.Frame()
+	if err := tt.Click(locales.InspectorOptions()); err != nil {
+		t.Fatalf("open the inspector menu: %v", err)
+	}
+	inspector := tt.Menu()
+	next := 0
+	for _, label := range inspector {
+		if next < len(row) && label == row[next] {
+			next++
+		}
+	}
+	if next != len(row) {
+		t.Fatalf("the inspector menu is missing row actions from %q: %q", row[next:], inspector)
+	}
+}
+
+// A header's right-click menu changes the table: choosing a column hides it.
+func TestTableHeaderMenuChoosesAColumn(t *testing.T) {
+	a := workspaceApp()
+	tt := ui.NewTester(a.view, 1440, 800)
+	tt.Frame()
+	if !a.columnShown("status") {
+		t.Fatal("the status column starts hidden")
+	}
+	if err := tt.RightClick("Status"); err != nil {
+		t.Fatalf("right-click the header: %v", err)
+	}
+	if err := tt.ChooseMenuItem("Status"); err != nil {
+		t.Fatalf("choose the column: %v", err)
+	}
+	tt.Frame()
+	if a.columnShown("status") {
+		t.Fatal("choosing Status in the header menu left the column shown")
+	}
+}

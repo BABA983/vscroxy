@@ -1,0 +1,40 @@
+{
+  "fill": {
+    "solid": "srgb:0.957,0.949,0.925,1"
+  },
+  "groups": [
+    {
+      "layers": [
+        {
+          "image-name": "Eyes.svg",
+          "name": "Eyes",
+          "opacity": 1,
+          "blend-mode": "normal",
+          "glass": false
+        },
+        {
+          "image-name": "Cat.svg",
+          "name": "Cat",
+          "opacity": 1,
+          "blend-mode": "normal",
+          "glass": false
+        }
+      ],
+      "opacity": 1,
+      "lighting": "individual",
+      "specular": false,
+      "translucency": {
+        "enabled": false,
+        "value": 0
+      },
+      "blur-material": 0,
+      "shadow": {
+        "kind": "none",
+        "opacity": 0
+      }
+    }
+  ],
+  "supported-platforms": {
+    "squares": "shared"
+  }
+}

@@ -1,0 +1,114 @@
+package uikit
+
+import (
+	"fmt"
+	"slices"
+	"testing"
+
+	"github.com/egoist/mygo/ui"
+)
+
+// The list of open tabs shows its count beside the chevron, and it steps
+// aside while the fixed Live tab is all there is to list.
+func TestTabStripOverflowShowsItsCount(t *testing.T) {
+	strip := func(tabs []DocumentTab) *ui.Tester {
+		tt := ui.NewTester(func(c *ui.Context) {
+			DocumentTabs(c, DocumentTabsOptions{Tabs: tabs, OnOverflow: func(ui.Element) {}})
+		}, 400, 32)
+		tt.Frame()
+		return tt
+	}
+	live := strip([]DocumentTab{{Title: "Live", Fixed: true}})
+	if _, ok := live.Find("All open tabs (1)"); ok {
+		t.Fatalf("the overflow button lists only Live: %q", live.Texts())
+	}
+	open := strip([]DocumentTab{{Title: "Live", Fixed: true}, {Title: "Request", Closable: true}})
+	if _, ok := open.Find("All open tabs (2)"); !ok {
+		t.Fatalf("the overflow button has no count in its tip: %q", open.Texts())
+	}
+	found := false
+	for _, text := range open.Texts() {
+		found = found || text == "2"
+	}
+	if !found {
+		t.Fatalf("the overflow button does not draw its count: %q", open.Texts())
+	}
+}
+
+// Dragging a tab to the right half of another moves it after that tab; Live
+// is fixed and cannot be dragged, and its place stays first.
+func TestTabStripDragReordersWithoutMovingLive(t *testing.T) {
+	tabs := []DocumentTab{
+		{Title: "Live", Fixed: true},
+		{Title: "A"},
+		{Title: "B"},
+		{Title: "C"},
+	}
+	tt := ui.NewTester(func(c *ui.Context) {
+		DocumentTabs(c, DocumentTabsOptions{Tabs: tabs, OnMove: func(from, to int) {
+			if from < 0 || from >= len(tabs) || to < 1 || to >= len(tabs) {
+				t.Fatalf("move %d -> %d out of range", from, to)
+			}
+			moved := tabs[from]
+			tabs = slices.Delete(slices.Clone(tabs), from, from+1)
+			tabs = slices.Insert(tabs, to, moved)
+		}})
+	}, 600, 32)
+	tt.Frame()
+	live, ok := tt.Find("Live")
+	if !ok {
+		t.Fatal("no Live tab")
+	}
+	a, _ := tt.Find("A")
+	c, _ := tt.Find("C")
+	x0, y0 := a.X+a.W/2, a.Y+a.H/2
+	x1, y1 := c.X+40, c.Y+c.H/2
+	tt.Press(x0, y0)
+	for k := 1; k <= 4; k++ {
+		f := float32(k) / 4
+		tt.Move(x0+(x1-x0)*f, y0+(y1-y0)*f)
+	}
+	tt.Frame() // the insertion line shows while the pointer is over C
+	tt.Release(x1, y1)
+	tt.Frame()
+	var titles []string
+	for _, tab := range tabs {
+		titles = append(titles, tab.Title)
+	}
+	if want := []string{"Live", "B", "C", "A"}; !slices.Equal(titles, want) {
+		t.Fatalf("tabs after the drag = %q, want %q", titles, want)
+	}
+	if again, ok := tt.Find("Live"); !ok || again.X != live.X {
+		t.Fatalf("Live moved from %v to %v", live, again)
+	}
+}
+
+// A tab strip is one row, so a mouse wheel's vertical notch moves it
+// sideways rather than doing nothing.
+func TestTabStripWheelMovesSideways(t *testing.T) {
+	tt := ui.NewTester(func(c *ui.Context) {
+		ui.Row(c).Fill().Children(func() {
+			tabStripOn(c, ui.Color{}, func() {
+				for i := range 10 {
+					ui.Box(c).Width(100).Height(32).Label(fmt.Sprintf("tab %d", i))
+				}
+			}).Fill()
+		})
+	}, 300, 32)
+	tt.Frame()
+	before, ok := tt.Find("tab 5")
+	if !ok {
+		t.Fatal("no tab 5")
+	}
+	tt.Move(150, 16)
+	tt.Frame()
+	tt.Wheel(150, 16, 0, 120)
+	tt.Frame()
+	after, ok := tt.Find("tab 5")
+	if !ok {
+		t.Fatal("no tab 5 after the wheel")
+	}
+	if got := before.X - after.X; got != 120 {
+		t.Fatalf("the wheel moved the strip %.0f, want 120", got)
+	}
+}
