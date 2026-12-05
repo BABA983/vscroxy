@@ -2192,6 +2192,36 @@ func (a *app) current() (flow, bool) {
 	return a.flows[a.visible[a.picked]], true
 }
 
+// pruneChosen drops chosen ids the table no longer shows. The usual one or
+// few chosen rows scan the visible indexes; only a wide choice builds one set,
+// because a 100,000-row map for one chosen row was rebuilt every frame.
+func (a *app) pruneChosen() {
+	if a.chosen.Len() <= 8 {
+		for id := range a.chosen.All() {
+			found := false
+			for _, at := range a.visible {
+				if a.flows[at].id == id {
+					found = true
+					break
+				}
+			}
+			if !found {
+				a.chosen.Remove(id)
+			}
+		}
+		return
+	}
+	visibleIDs := make(map[int]bool, len(a.visible))
+	for _, at := range a.visible {
+		visibleIDs[a.flows[at].id] = true
+	}
+	for id := range a.chosen.All() {
+		if !visibleIDs[id] {
+			a.chosen.Remove(id)
+		}
+	}
+}
+
 // choosePicked puts the row the inspector shows in the table's choice. MyGo
 // paints a table's chosen rows from the selection set it is given, not from
 // the row the keys move from, so a picked row outside that set was drawn like

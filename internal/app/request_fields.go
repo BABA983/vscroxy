@@ -784,7 +784,11 @@ func generatedHeaderMenu(c *ui.Context, opts fieldsOptions, element ui.Element, 
 func (a *app) headerEditor(c *ui.Context, d *requestDocument, t *ui.Theme) {
 	if d.composeHeaders != d.headerFor {
 		// The block changed elsewhere: an import, a script or the bulk editor.
-		d.headerRows, d.headerFor = parseHeaderRows(d.composeHeaders), d.composeHeaders
+		// Reuse the row slice so a live document's fields keep their addresses,
+		// and with them the variable handles keyed by those addresses.
+		rows := parseHeaderRows(d.composeHeaders)
+		d.headerRows = append(d.headerRows[:0], rows...)
+		d.headerFor = d.composeHeaders
 	}
 	if d.headerBulk {
 		ui.Row(c).Height(uikit.HeightControl).AlignItems(ui.Center).Children(func() {
