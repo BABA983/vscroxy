@@ -7,13 +7,17 @@ import (
 
 // Only the look is ours: MyGo owns announcements, timeouts, pause-on-hover,
 // the three-toast limit, action dispatch and keyboard dismissal.
-func Toasts(c *ui.Context) {
+func Toasts(c *ui.Context) { ToastsAbove(c, 0) }
+
+// ToastsAbove is Toasts for a screen with actions of its own along the bottom,
+// such as an editor's Save bar: the toasts keep bottom points more clear.
+func ToastsAbove(c *ui.Context, bottom float32) {
 	t, p := c.Theme(), Colors(c.Theme())
 	width, _ := c.Size()
 	ui.ToastViewportBase(c, func(viewport ui.Element, toasts []ui.Toast) {
 		// Toasts keep clear of the footer: its buttons and tool chips are
 		// at the window's bottom edge and must stay reachable.
-		viewport.Padding(t.Space(SpaceXL), t.Space(SpaceXL), t.Space(SpaceXL)+HeightFooter, t.Space(SpaceXL)).AlignItems(ui.End).Gap(t.Space(SpaceM))
+		viewport.Padding(t.Space(SpaceXL), t.Space(SpaceXL), t.Space(SpaceXL)+HeightFooter+bottom, t.Space(SpaceXL)).AlignItems(ui.End).Gap(t.Space(SpaceM))
 		for _, toast := range toasts {
 			icon, color := infoIcon, t.TextMuted
 			switch toast.Type {

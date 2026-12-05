@@ -278,8 +278,7 @@ func (a *app) noticeRetention() {
 				a.openCaptureSettings()
 				return
 			}
-			a.settingsOpen, a.settingsTab = true, int(settingsCapture)
-			a.settingsChoice = settingsCapture.id()
+			a.openSettings(int(settingsCapture))
 			a.invalidate()
 		},
 	})

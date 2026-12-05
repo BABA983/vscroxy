@@ -168,6 +168,8 @@ func (a *app) pageTab(kind page) tab {
 		return tab{kind: pageOverview, key: "overview", title: locales.Overview(), saved: true}
 	case pageDiff:
 		return tab{kind: pageDiff, key: "diff", title: locales.Diff(), saved: true}
+	case pageSettings:
+		return tab{kind: pageSettings, key: "settings", title: locales.Settings(), saved: true}
 	default:
 		return tab{kind: kind, key: strconv.Itoa(int(kind)), title: "", saved: true}
 	}
@@ -337,6 +339,9 @@ func (a *app) syncTabs() {
 		}
 	}
 
+	if a.settingsOpen && g.indexOf(settingsTabID()) < 0 {
+		a.page = pageSettings
+	}
 	switch {
 	case a.page == pageRequest && a.requestDocument != nil &&
 		(slices.Contains(a.documents, a.requestDocument) || g.active().kind == pageRequest):

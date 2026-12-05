@@ -269,9 +269,6 @@ func (a *app) windowFocused() bool {
 	if a.win != nil && a.win.IsFocused() {
 		return true
 	}
-	if a.settingsWin != nil && a.settingsWin.IsFocused() {
-		return true
-	}
 	return false
 }
 

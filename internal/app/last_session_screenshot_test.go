@@ -90,7 +90,7 @@ func TestRestoreLastSessionScreenshots(t *testing.T) {
 			a.settingsTab = int(settingsCapture)
 			a.settingsChoice = settingsCapture.id()
 			a.revealSetting("capture.restoreLastSession")
-			settings := ui.NewTester(a.settingsView, 1000, 900)
+			settings := ui.NewTester(a.view, 1000, 900)
 			settings.SetLocale("en-US")
 			settings.SetDark(dark)
 			settings.SetScale(2)

@@ -15,22 +15,28 @@ import (
 	"github.com/egoist/mygo/ui"
 )
 
-// TestSettingsEscapeOnEmptySearchClosesSettings covers row 9: Escape on an
-// empty field is left to the window, which closes Settings as it closes Tools.
-func TestSettingsEscapeOnEmptySearchClosesSettings(t *testing.T) {
+// TestSettingsTabClosesWithCloseNotEscape: Settings is a tab, so Cmd/Ctrl+W
+// closes it as it closes any tab, while Escape on an empty search leaves it
+// open, as VS Code's settings editor does.
+func TestSettingsTabClosesWithCloseNotEscape(t *testing.T) {
 	a := settingsTestApp()
-	a.settingsOpen = true
-	a.settingsQuery = ""
-	tt := ui.NewTester(a.settingsView, 900, 700)
+	tt := ui.NewTester(a.view, 900, 700)
 	tt.SetLocale("en-US")
 	tt.Frame()
-	if !a.settingsOpen {
-		t.Fatal("Settings is not open before Escape")
+	a.openSettings(0)
+	tt.Frame()
+	if a.page != pageSettings || a.tabsGroup().indexOf(settingsTabID()) < 0 {
+		t.Fatalf("Settings did not open as a tab: page %v", a.page)
 	}
 	tt.Key(0, ui.KeyEscape)
 	tt.Frame()
-	if a.settingsOpen {
-		t.Fatalf("Escape on an empty search left Settings open: %v", tt.Texts())
+	if !a.settingsOpen || a.page != pageSettings {
+		t.Fatal("Escape on an empty search closed the Settings tab")
+	}
+	tt.Key(ui.Cmd, ui.KeyW)
+	tt.Frame()
+	if a.settingsOpen || a.tabsGroup().indexOf(settingsTabID()) >= 0 || a.page == pageSettings {
+		t.Fatalf("Cmd/Ctrl+W left the Settings tab open: page %v", a.page)
 	}
 }
 
@@ -38,18 +44,18 @@ func TestSettingsEscapeOnEmptySearchClosesSettings(t *testing.T) {
 // the search field into its results, and Enter reveals the setting they name.
 func TestSettingsSearchResultEnterRevealsSetting(t *testing.T) {
 	a := settingsTestApp()
-	a.settingsOpen = true
-	a.settingsQuery = "proxy.port"
-	a.settingsFocusSearch++
-	tt := ui.NewTester(a.settingsView, 900, 900)
+	tt := ui.NewTester(a.view, 900, 900)
 	tt.SetLocale("en-US")
+	tt.Frame()
+	a.openSettings(0) // focuses the search
+	a.settingsQuery = "proxy.port"
 	tt.Frame()
 	if !tt.HasText(locales.SettingsSettingID("proxy.port")) {
 		t.Fatalf("the proxy.port result is missing: %v", tt.Texts())
 	}
 	tt.Key(0, ui.KeyDown)
 	tt.Frame()
-	if !tt.Focused(locales.SettingsSettingID("proxy.port")) {
+	if focusedName(tt) != locales.ProxyPort() {
 		tt.Key(0, ui.KeyDown)
 		tt.Frame()
 	}

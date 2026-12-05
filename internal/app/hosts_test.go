@@ -114,7 +114,7 @@ func TestHostProfilesEditedInToolsAndSwitchedFromTheTitleBar(t *testing.T) {
 		t.Fatalf("with the profile off, status = %d, want 502", got)
 	}
 
-	click("Profile name")
+	clickProfileName(t, tt)
 	tt.Key(ui.Cmd, ui.KeyA)
 	tt.Type("Staging")
 	tt.Key(0, ui.KeyEnter)
@@ -125,7 +125,7 @@ func TestHostProfilesEditedInToolsAndSwitchedFromTheTitleBar(t *testing.T) {
 	if _, err := os.Stat(path); !os.IsNotExist(err) {
 		t.Fatalf("the old file is still there: %v", err)
 	}
-	click("Done")
+	click("Close tab: Settings")
 
 	tt.Key(ui.Cmd|ui.Shift, ui.KeyH)
 	tt.Frame()
@@ -240,9 +240,7 @@ func TestHostProfileNameCommitsOnBlurAndEscapeReverts(t *testing.T) {
 	tt.SetLocale("en-US")
 	tt.Frame()
 
-	if err := tt.Click("Profile name"); err != nil {
-		t.Fatal(err)
-	}
+	clickProfileName(t, tt)
 	tt.Key(ui.Cmd, ui.KeyA)
 	tt.Type("Renamed")
 	tt.Key(0, ui.KeyTab)
@@ -261,9 +259,7 @@ func TestHostProfileNameCommitsOnBlurAndEscapeReverts(t *testing.T) {
 		t.Fatalf("saved index = %q, %v", index, err)
 	}
 
-	if err := tt.Click("Profile name"); err != nil {
-		t.Fatal(err)
-	}
+	clickProfileName(t, tt)
 	tt.Key(ui.Cmd, ui.KeyA)
 	tt.Type("Discarded")
 	if got := a.profiles.name; got != "Discarded" {
@@ -280,4 +276,16 @@ func TestHostProfileNameCommitsOnBlurAndEscapeReverts(t *testing.T) {
 	if _, err := os.Stat(filepath.Join(dir, "Discarded.hosts")); !os.IsNotExist(err) {
 		t.Fatalf("Escape wrote a file: %v", err)
 	}
+}
+
+// clickProfileName clicks the name field itself: "Profile name" also labels
+// the group around it, whose middle is beside the field on a wide page.
+func clickProfileName(t *testing.T, tt *ui.Tester) {
+	t.Helper()
+	info, ok := tt.AccessByRole(ui.RoleTextField, "Profile name")
+	if !ok {
+		t.Fatal("no Profile name field")
+	}
+	tt.ClickAt(info.Bounds.X+info.Bounds.W/2, info.Bounds.Y+info.Bounds.H/2)
+	tt.Frame()
 }

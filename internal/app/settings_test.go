@@ -512,7 +512,7 @@ func TestSSLAllowUntrustedPersists(t *testing.T) {
 func TestAppearanceSegmentChangesTheApp(t *testing.T) {
 	a := workspaceApp()
 	a.settingsOpen, a.settingsTab, a.settingsChoice = true, 3, "3"
-	tt := ui.NewTester(a.settingsView, 760, 560)
+	tt := ui.NewTester(a.view, 760, 560)
 	tt.Frame()
 	if err := tt.Click("Dark"); err != nil {
 		t.Fatalf("Dark: %v", err)
@@ -533,7 +533,7 @@ func TestProjectFolderAppliesOnBlurAndKeepsTheOldValueOnError(t *testing.T) {
 	a.settingsPath = filepath.Join(home, ".vscroxy", "settings.json")
 	a.settingsOpen, a.settingsTab, a.settingsChoice = true, 0, "0"
 	project := t.TempDir()
-	tt := ui.NewTester(a.settingsView, 760, 1200)
+	tt := ui.NewTester(a.view, 760, 1200)
 	tt.SetLocale("en-US")
 	tt.Frame()
 
@@ -587,7 +587,7 @@ func TestCertificateClientRowsFoldAndExpand(t *testing.T) {
 		CertFile: "/tmp/client.pem", KeyFile: "/tmp/client.key",
 	}}
 	a.settingsOpen, a.settingsTab = true, 6
-	tt := ui.NewTester(a.settingsView, 760, 900)
+	tt := ui.NewTester(a.view, 760, 900)
 	tt.Frame()
 	if !tt.HasText("PEM · client.pem") {
 		t.Fatalf("the folded client row has no summary: %v", tt.Texts())

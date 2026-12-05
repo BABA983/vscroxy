@@ -64,6 +64,7 @@ const (
 	pageDiagnostics             // connection diagnostics
 	pageOverview                // session or selection overview
 	pageDiff                    // the full-width comparison workspace
+	pageSettings                // Settings and the debugging tools, as a tab
 )
 
 // capture reports whether the page reads captured traffic.
@@ -242,10 +243,6 @@ type app struct {
 	settingsChoice      string
 	appearanceChoice    int
 	appearanceChoiceSet bool
-	// settingsWin is the Settings window while it is open, and
-	// settingsFocused whether it is in front; both only on the main thread.
-	settingsWin     *mygo.Window
-	settingsFocused bool
 	// inspectorWin is the detached inspector window while it is open;
 	// inspectorDetached keeps the main window from drawing the same panes.
 	// inspectorInWindow is true only while that window draws them, so the
@@ -2400,22 +2397,13 @@ func (a *app) view(c *ui.Context) {
 	a.drainMQTT()
 	a.drainMCP()
 	a.scripts.setEnv(a.globals, a.activeVars(), a.addons.sources())
-	// The Settings window shows these checks too: it redraws when one
-	// finishes, and shows the messages while it is in front.
-	busy := [3]bool{a.certificate.checking, a.systemProxy.checking, a.systemProxy.applying}
 	a.drainCertificate()
 	a.drainSystemProxy()
 	a.drainClientSetup()
 	a.drainRunner()
 	a.drainLoadRunner()
 	a.drainHosts()
-	settings := a.settingsWin != nil
-	if settings && busy != [3]bool{a.certificate.checking, a.systemProxy.checking, a.systemProxy.applying} {
-		a.settingsWin.Invalidate()
-	}
-	if !settings || !a.settingsFocused {
-		a.showNotices(c)
-	}
+	a.showNotices(c)
 	a.mu.Lock()
 	replays := a.replayResults
 	a.replayResults = nil
@@ -2547,7 +2535,13 @@ func (a *app) view(c *ui.Context) {
 		c.CloseToast("")
 	}
 	// Dialogs keep their input and actions above background notifications.
-	uikit.Toasts(c)
+	// A tool's editor in Settings has its Save bar at the bottom right,
+	// where toasts stack: they go above it.
+	toastClear := float32(0)
+	if a.page == pageSettings && a.toolsOpen {
+		toastClear = uikit.HeightBar + t.Space(uikit.SpaceM)
+	}
+	uikit.ToastsAbove(c, toastClear)
 	a.commandPalette(c)
 	if result := uikit.ConfirmDialog(c, &a.clearOpen, uikit.ConfirmOptions{
 		Title:         locales.ClearCapturedRequests(),
@@ -2563,8 +2557,8 @@ func (a *app) view(c *ui.Context) {
 		}
 	}
 	a.searchReplaceConfirm(c)
-	a.settingsModal(c, t)
 	a.workspaceTrustModal(c, t)
+	a.cliInstallModal(c)
 	a.logLevelModal(c)
 	a.sslModal(c, t)
 	a.configImportDialog(c, t)

@@ -234,24 +234,36 @@ func TestToolShortcutsShowInPaletteAndMenu(t *testing.T) {
 	}
 }
 
-// TestSettingsCtrlFFocusesSearch checks Settings owns its own find key: the
-// main window's search does not run in a separate Settings window. The
+// TestSettingsCtrlFFocusesSearch checks the Settings tab owns the find key:
+// it goes to the settings search, not the traffic search. The
 // placeholder also keeps the existing @modified filter discoverable.
 func TestSettingsCtrlFFocusesSearch(t *testing.T) {
 	a := settingsTestApp()
 	a.settingsOpen = true
-	tt := ui.NewTester(a.settingsView, 900, 700)
+	tt := ui.NewTester(a.view, 900, 700)
 	tt.SetLocale("en-US")
 	tt.Frame()
-	if tt.Focused(locales.SettingsSearchLabel()) {
+	if focusedName(tt) == locales.SettingsSearchLabel() {
 		t.Fatal("the Settings search field already had the focus before the key")
 	}
 	tt.Key(ui.Cmd, ui.KeyF)
 	tt.Frame()
-	if !tt.Focused(locales.SettingsSearchLabel()) {
+	if focusedName(tt) != locales.SettingsSearchLabel() {
 		t.Fatalf("Cmd/Ctrl+F did not focus the Settings search: %v", tt.Texts())
 	}
 	if !strings.Contains(locales.SettingsSearchPlaceholder(), "@modified") {
 		t.Fatalf("the Settings placeholder does not mention @modified: %q", locales.SettingsSearchPlaceholder())
 	}
+}
+
+// focusedName is the accessible name of the element with the keyboard focus.
+// Tester.Focused also matches anything inside the focused element, which the
+// main window's own column is while nothing in it has asked for the focus.
+func focusedName(tt *ui.Tester) string {
+	for _, info := range tt.AccessAll() {
+		if info.Focused {
+			return info.Name
+		}
+	}
+	return ""
 }

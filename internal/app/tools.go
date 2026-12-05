@@ -36,9 +36,7 @@ func (a *app) closeTools() {
 }
 
 func (a *app) invalidateTools() {
-	if w := a.settingsWin; w != nil {
-		w.Invalidate()
-	}
+	a.invalidate()
 }
 
 // toolPages are the debugging tools Settings lists under its own

@@ -239,7 +239,6 @@ func (a *app) httpsSettings(c *ui.Context, t *ui.Theme) {
 			a.settingBlock(c, "https.domains", locales.DomainsAndApps(), func() ui.Element {
 				return ui.Row(c).Gap(t.Space(uikit.SpaceL)).AlignItems(ui.Center).Children(func() {
 					if uikit.SecondaryButton(c, locales.ManageDomains()).Clicked() {
-						a.leaveSettings()
 						a.sslOpen = true
 					}
 					uikit.Tip(c, uikit.Hint(c, summary).SingleLine().Shrink(1).MinWidth(0), summary)
@@ -255,7 +254,6 @@ func (a *app) httpsSettings(c *ui.Context, t *ui.Theme) {
 			a.settingBlock(c, "https.neverDecrypt", locales.NeverDecrypt(), func() ui.Element {
 				return ui.Row(c).Gap(t.Space(uikit.SpaceL)).AlignItems(ui.Center).Children(func() {
 					if uikit.SecondaryButton(c, locales.ManageExclusions()).Clicked() {
-						a.leaveSettings()
 						a.sslOpen = true
 					}
 					uikit.Tip(c, uikit.Hint(c, excludedSummary).SingleLine().Shrink(1).MinWidth(0), excludedSummary)
@@ -269,7 +267,6 @@ func (a *app) httpsSettings(c *ui.Context, t *ui.Theme) {
 			a.settingBlock(c, "https.allowUntrusted", locales.AllowUntrustedUpstream(), func() ui.Element {
 				return ui.Row(c).Gap(t.Space(uikit.SpaceL)).AlignItems(ui.Center).Children(func() {
 					if uikit.SecondaryButton(c, locales.ManageExceptions()).Clicked() {
-						a.leaveSettings()
 						a.sslOpen = true
 					}
 					uikit.Tip(c, uikit.Hint(c, allowedSummary).SingleLine().Shrink(1).MinWidth(0), allowedSummary)
@@ -280,7 +277,6 @@ func (a *app) httpsSettings(c *ui.Context, t *ui.Theme) {
 			a.settingBlock(c, "https.keyLog", locales.TlsKeyLog(), func() ui.Element {
 				return ui.Row(c).Gap(t.Space(uikit.SpaceM)).Wrap().AlignItems(ui.Center).Children(func() {
 					if uikit.SecondaryButton(c, locales.TlsKeyLog2()).Clicked() {
-						a.leaveSettings()
 						a.openKeyLog()
 					}
 					uikit.Tip(c, uikit.Mono(c, cmp.Or(a.keyLogPath, "Off")).TextColor(t.TextMuted).SingleLine().MaxWidth(260), a.keyLogPath)
