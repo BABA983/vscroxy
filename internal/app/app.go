@@ -63,6 +63,7 @@ const (
 	pageRuns                    // the run records, which take the window
 	pageDiagnostics             // connection diagnostics
 	pageOverview                // session or selection overview
+	pageDiff                    // the full-width comparison workspace
 )
 
 // capture reports whether the page reads captured traffic.
@@ -4910,7 +4911,7 @@ func (a *app) flowActionsForCell(c *ui.Context, f flow, cell string) []action {
 	}
 	tools = append(tools, do("flow.map-host", locales.MapThisHost(), func() { a.openDNSRule(hostOnly(f.host), f.process) }).in("host"))
 	tools = append(tools, httpsDecryptionMenu(a, f)...)
-	var saveChosen, compareChosen action
+	var saveChosen, compareChosen, diffChosen, poolChosen action
 	// Only a real multi-selection needs the rows; one chosen row is the
 	// ordinary case, and this menu is rebuilt every frame.
 	if a.chosen.Len() > 1 {
@@ -4918,15 +4919,24 @@ func (a *app) flowActionsForCell(c *ui.Context, f flow, cell string) []action {
 			saveChosen = do("flow.save-chosen", locales.SaveRequestsEllipsis(len(chosen)), func() { a.openCollectionSave(chosen) }).in("save")
 		}
 	}
+	if chosen := a.selectedFlows(); len(chosen) > 0 {
+		chosen := slices.Clone(chosen)
+		poolChosen = do("diff.add-pool", locales.AddToDiffPool(), func() { a.analysis.addToPool(chosen) }).in("open")
+	}
 	if a.chosen.Len() == 2 {
 		if chosen := a.selectedFlows(); len(chosen) == 2 {
 			compareChosen = do("compare.two", locales.Compare(), func() {
 				a.compareTwo(flowTarget(chosen[0]), flowTarget(chosen[1]))
 			}).in("open")
+			diffChosen = do("compare.in-diff", locales.CompareInDiff(), func() {
+				a.openDiffTabPair(chosen[0], chosen[1])
+			}).in("open")
 		}
 	}
 	return append(actions,
 		compareChosen,
+		diffChosen,
+		poolChosen,
 		pick(requests, "flow.pin"),
 		markSubmenu(requests),
 		submenu(locales.FilterCaptures(), filters...).in("keep"),

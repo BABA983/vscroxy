@@ -166,6 +166,8 @@ func (a *app) pageTab(kind page) tab {
 		return tab{kind: pageDiagnostics, key: "diagnostics", title: locales.Diagnostics(), saved: true}
 	case pageOverview:
 		return tab{kind: pageOverview, key: "overview", title: locales.Overview(), saved: true}
+	case pageDiff:
+		return tab{kind: pageDiff, key: "diff", title: locales.Diff(), saved: true}
 	default:
 		return tab{kind: kind, key: strconv.Itoa(int(kind)), title: "", saved: true}
 	}

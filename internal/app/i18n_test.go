@@ -48,7 +48,9 @@ func TestCatalogsMatch(t *testing.T) {
 		"eventLineKind": true, "eventLineNameSize": true, "eventLineSize": true, "grpcEventLine": true,
 		// Find's compact option marks are VS Code's glyphs in every language.
 		"findCaseMark": true, "findRegexpMark": true, "findWordMark": true, "preserveCaseBadge": true,
-		"git": true, "har": true, "https": true, "ios": true, "iterationName": true, "json": true, "xml": true,
+		// The Diff table's number column is a symbol, not a word.
+		"diffNumber": true,
+		"git":        true, "har": true, "https": true, "ios": true, "iterationName": true, "json": true, "xml": true,
 		"kindPath": true, "kindWithSize": true, "millis": true, "mqttEventLine": true,
 		"mqttTopicExample": true, "mcpVersion": true, "multipart": true, "nonce": true,
 		"numberedName": true, "openapi": true, "pac": true, "pem": true, "pkcs12": true,

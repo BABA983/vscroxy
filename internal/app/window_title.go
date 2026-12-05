@@ -40,6 +40,8 @@ func windowName(a *app) string {
 		return locales.Diagnostics()
 	case pageOverview:
 		return locales.Overview()
+	case pageDiff:
+		return locales.Diff()
 	default:
 		return brand.DisplayName
 	}
