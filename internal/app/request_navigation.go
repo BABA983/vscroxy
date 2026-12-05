@@ -543,6 +543,9 @@ func (a *app) treeExamples(c *ui.Context, tree ui.TreeParts, r savedRequest, dep
 		c.Key("example:" + r.key() + ":" + e.ID)
 		row := treeRow(c, tree.Item(nil), depth).Label(locales.OpenExampleNamed(e.Name))
 		row.Children(func() {
+			// Examples are leaves in a request's branch, one level in; the
+			// empty slot keeps their status under the parent's method.
+			ui.Box(c).Size(uikit.IconLarge, uikit.IconLarge).Shrink(0)
 			uikit.DataMeta(c, strconv.Itoa(e.Status)).TextColor(uikit.StatusColor(e.Status, t)).Width(28)
 			uikit.Body(c, e.Name).SingleLine().Grow(1).MinWidth(0)
 		})

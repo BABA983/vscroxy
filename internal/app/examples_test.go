@@ -262,6 +262,17 @@ func TestCollectionTreeExpandsExamples(t *testing.T) {
 	if a.requestChoice != "" || a.requestDocument != before || a.page != beforePage {
 		t.Fatalf("the arrow opened request %q (document changed %v, page %d)", a.requestChoice, a.requestDocument != before, a.page)
 	}
+	method, ok := tt.Find("GET")
+	if !ok {
+		t.Fatal("the request row does not show its method")
+	}
+	status, ok := tt.Find("201")
+	if !ok {
+		t.Fatal("the example row does not show its status")
+	}
+	if status.X <= method.X {
+		t.Fatalf("the example status starts at %.1f, not right of the request method at %.1f", status.X, method.X)
+	}
 
 	// The arrow click also focused the request tree item. Collapse and expand
 	// with the tree's own keys, then move to the first example and open it.
