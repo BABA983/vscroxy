@@ -44757,3 +44757,175 @@ func SettingsSearchResults() string { return In(i18n.Locale()).SettingsSearchRes
 func (msgs Messages) SettingsSearchResults() string {
 	return Catalog.Format(msgs.locale, "settingsSearchResults", nil)
 }
+
+// SearchRules says "Filter rules"
+// in the language the app shows.
+func SearchRules() string { return In(i18n.Locale()).SearchRules() }
+
+// SearchRules says "Filter rules"
+// in the language of msgs.
+func (msgs Messages) SearchRules() string {
+	return Catalog.Format(msgs.locale, "searchRules", nil)
+}
+
+// NoMatchingRules says "No rules match"
+// in the language the app shows.
+func NoMatchingRules() string { return In(i18n.Locale()).NoMatchingRules() }
+
+// NoMatchingRules says "No rules match"
+// in the language of msgs.
+func (msgs Messages) NoMatchingRules() string {
+	return Catalog.Format(msgs.locale, "noMatchingRules", nil)
+}
+
+// NoRulesMatch says "No rule name, type or URL contains “{query}”."
+// in the language the app shows.
+func NoRulesMatch(query string) string { return In(i18n.Locale()).NoRulesMatch(query) }
+
+// NoRulesMatch says "No rule name, type or URL contains “{query}”."
+// in the language of msgs.
+func (msgs Messages) NoRulesMatch(query string) string {
+	return Catalog.Format(msgs.locale, "noRulesMatch", map[string]any{"query": query})
+}
+
+// ClearRuleFilter says "Clear filter"
+// in the language the app shows.
+func ClearRuleFilter() string { return In(i18n.Locale()).ClearRuleFilter() }
+
+// ClearRuleFilter says "Clear filter"
+// in the language of msgs.
+func (msgs Messages) ClearRuleFilter() string {
+	return Catalog.Format(msgs.locale, "clearRuleFilter", nil)
+}
+
+// RulesChosen says "{count, plural, one {# rule selected} other {# rules selected}}"
+// in the language the app shows.
+func RulesChosen(count int) string { return In(i18n.Locale()).RulesChosen(count) }
+
+// RulesChosen says "{count, plural, one {# rule selected} other {# rules selected}}"
+// in the language of msgs.
+func (msgs Messages) RulesChosen(count int) string {
+	return Catalog.Format(msgs.locale, "rulesChosen", map[string]any{"count": count})
+}
+
+// EnableSelectedRules says "Enable"
+// in the language the app shows.
+func EnableSelectedRules() string { return In(i18n.Locale()).EnableSelectedRules() }
+
+// EnableSelectedRules says "Enable"
+// in the language of msgs.
+func (msgs Messages) EnableSelectedRules() string {
+	return Catalog.Format(msgs.locale, "enableSelectedRules", nil)
+}
+
+// DisableSelectedRules says "Disable"
+// in the language the app shows.
+func DisableSelectedRules() string { return In(i18n.Locale()).DisableSelectedRules() }
+
+// DisableSelectedRules says "Disable"
+// in the language of msgs.
+func (msgs Messages) DisableSelectedRules() string {
+	return Catalog.Format(msgs.locale, "disableSelectedRules", nil)
+}
+
+// DeleteSelectedRules says "Delete…"
+// in the language the app shows.
+func DeleteSelectedRules() string { return In(i18n.Locale()).DeleteSelectedRules() }
+
+// DeleteSelectedRules says "Delete…"
+// in the language of msgs.
+func (msgs Messages) DeleteSelectedRules() string {
+	return Catalog.Format(msgs.locale, "deleteSelectedRules", nil)
+}
+
+// DeleteSelectedRulesTitle says "{count, plural, one {Delete # rule?} other {Delete # rules?}}"
+// in the language the app shows.
+func DeleteSelectedRulesTitle(count int) string {
+	return In(i18n.Locale()).DeleteSelectedRulesTitle(count)
+}
+
+// DeleteSelectedRulesTitle says "{count, plural, one {Delete # rule?} other {Delete # rules?}}"
+// in the language of msgs.
+func (msgs Messages) DeleteSelectedRulesTitle(count int) string {
+	return Catalog.Format(msgs.locale, "deleteSelectedRulesTitle", map[string]any{"count": count})
+}
+
+// DeleteSelectedRulesMessage says "The selected rules are removed. This cannot be undone."
+// in the language the app shows.
+func DeleteSelectedRulesMessage() string { return In(i18n.Locale()).DeleteSelectedRulesMessage() }
+
+// DeleteSelectedRulesMessage says "The selected rules are removed. This cannot be undone."
+// in the language of msgs.
+func (msgs Messages) DeleteSelectedRulesMessage() string {
+	return Catalog.Format(msgs.locale, "deleteSelectedRulesMessage", nil)
+}
+
+// StartFrom says "Start from"
+// in the language the app shows.
+func StartFrom() string { return In(i18n.Locale()).StartFrom() }
+
+// StartFrom says "Start from"
+// in the language of msgs.
+func (msgs Messages) StartFrom() string {
+	return Catalog.Format(msgs.locale, "startFrom", nil)
+}
+
+// StartFromGetQuery says "GET with query params"
+// in the language the app shows.
+func StartFromGetQuery() string { return In(i18n.Locale()).StartFromGetQuery() }
+
+// StartFromGetQuery says "GET with query params"
+// in the language of msgs.
+func (msgs Messages) StartFromGetQuery() string {
+	return Catalog.Format(msgs.locale, "startFromGetQuery", nil)
+}
+
+// StartFromPostJSON says "POST JSON"
+// in the language the app shows.
+func StartFromPostJSON() string { return In(i18n.Locale()).StartFromPostJSON() }
+
+// StartFromPostJSON says "POST JSON"
+// in the language of msgs.
+func (msgs Messages) StartFromPostJSON() string {
+	return Catalog.Format(msgs.locale, "startFromPostJSON", nil)
+}
+
+// StartFromPostForm says "POST form"
+// in the language the app shows.
+func StartFromPostForm() string { return In(i18n.Locale()).StartFromPostForm() }
+
+// StartFromPostForm says "POST form"
+// in the language of msgs.
+func (msgs Messages) StartFromPostForm() string {
+	return Catalog.Format(msgs.locale, "startFromPostForm", nil)
+}
+
+// StartFromWebSocket says "WebSocket"
+// in the language the app shows.
+func StartFromWebSocket() string { return In(i18n.Locale()).StartFromWebSocket() }
+
+// StartFromWebSocket says "WebSocket"
+// in the language of msgs.
+func (msgs Messages) StartFromWebSocket() string {
+	return Catalog.Format(msgs.locale, "startFromWebSocket", nil)
+}
+
+// SendNeedsHost says "The URL needs a host before it can be sent."
+// in the language the app shows.
+func SendNeedsHost() string { return In(i18n.Locale()).SendNeedsHost() }
+
+// SendNeedsHost says "The URL needs a host before it can be sent."
+// in the language of msgs.
+func (msgs Messages) SendNeedsHost() string {
+	return Catalog.Format(msgs.locale, "sendNeedsHost", nil)
+}
+
+// ClipboardEmpty says "The clipboard has no text to paste."
+// in the language the app shows.
+func ClipboardEmpty() string { return In(i18n.Locale()).ClipboardEmpty() }
+
+// ClipboardEmpty says "The clipboard has no text to paste."
+// in the language of msgs.
+func (msgs Messages) ClipboardEmpty() string {
+	return Catalog.Format(msgs.locale, "clipboardEmpty", nil)
+}

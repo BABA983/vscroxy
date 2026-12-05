@@ -56,6 +56,9 @@ func TestCatalogsMatch(t *testing.T) {
 		"sseUrl": true, "ssl": true, "statusTimePath": true, "stdioCommand": true,
 		"timeKindSize": true, "timesCount": true, "tls": true, "token": true, "url": true,
 		"websocketUrl": true, "wireshark": true,
+		// Templates name their protocol and body format; the word around
+		// them is the format's own name.
+		"startFromPostJSON": true, "startFromWebSocket": true,
 		// Hostnames and protocol names stay as they are.
 		"testAHostApiExample": true, "domainExample": true, "qosLevel": true,
 		// Agent and developer-tool product names keep their spelling.

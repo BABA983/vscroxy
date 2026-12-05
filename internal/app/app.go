@@ -891,6 +891,10 @@ type app struct {
 	*requestDocument
 	documents    []*requestDocument
 	nextDocument int
+	// composeStartBase is the value New request makes before any edit. It
+	// is built once, not on every frame an empty draft is open.
+	composeStartBase savedRequest
+	composeStartOnce sync.Once
 	// tabs is the strip's model: the open tabs, their order, the active one,
 	// preview and pinned state, MRU and the reopen order. The fields around
 	// it follow the active tab rather than holding a second copy of it.
@@ -5302,6 +5306,10 @@ func (a *app) sendBudget(r savedRequest) time.Duration {
 func (a *app) sendComposed() bool {
 	d := a.requestDocument
 	if d == nil || d.composeWaiting {
+		return false
+	}
+	if d.protocol == "" && requestURLNeedsHost(d.composeURL) {
+		a.warn(locales.SendNeedsHost())
 		return false
 	}
 	// Send is the URL field's apply point. Keep what the user authored,
