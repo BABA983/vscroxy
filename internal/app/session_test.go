@@ -85,6 +85,33 @@ func TestHARExport(t *testing.T) {
 	}
 }
 
+// TestHARExportUsesCapturedHTTPVersion covers what Chrome's HAR export writes:
+// the dotted protocol each side was captured with, and HTTP/1.1 only when the
+// flow has no protocol at all.
+func TestHARExportUsesCapturedHTTPVersion(t *testing.T) {
+	cases := []struct {
+		name     string
+		conn     conn
+		resProto string
+		want     string
+	}{
+		{"http2", conn{proto: "HTTP/2.0"}, "HTTP/2.0", "HTTP/2.0"},
+		{"response leg", conn{}, "HTTP/2.0", "HTTP/2.0"},
+		{"h2 spelling", conn{proto: "h2"}, "", "HTTP/2.0"},
+		{"http1", conn{proto: "HTTP/1.1"}, "HTTP/1.1", "HTTP/1.1"},
+		{"unknown", conn{}, "", "HTTP/1.1"},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			f := flow{id: 1, method: "GET", url: "https://api.example.com/v1", status: 200, conn: tc.conn, resProto: tc.resProto}
+			entry := harFromFlows([]flow{f}).Log.Entries[0]
+			if entry.Request.HTTPVersion != tc.want || entry.Response.HTTPVersion != tc.want {
+				t.Fatalf("versions = request %q, response %q; want %q", entry.Request.HTTPVersion, entry.Response.HTTPVersion, tc.want)
+			}
+		})
+	}
+}
+
 func TestHARTimingRoundTrip(t *testing.T) {
 	f := flow{method: "GET", url: "https://example.test/", status: 200, millis: 42, wait: 31, download: 11,
 		timing: &capture.Timing{TotalNS: 42_123_456, Reused: true, Truncated: true, Phases: []capture.TimingPhase{

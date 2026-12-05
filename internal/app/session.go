@@ -147,7 +147,7 @@ func harFromFlowsContext(ctx context.Context, flows []flow) (harFile, error) {
 			Request: harRequest{
 				Method:      f.method,
 				URL:         f.url,
-				HTTPVersion: "HTTP/1.1",
+				HTTPVersion: harHTTPVersion(f.conn.proto, f.resProto),
 				Headers:     reqHeaders,
 				QueryString: queryPairs(f.url),
 				HeadersSize: -1,
@@ -156,7 +156,7 @@ func harFromFlowsContext(ctx context.Context, flows []flow) (harFile, error) {
 			Response: harResponse{
 				Status:      f.status,
 				StatusText:  http.StatusText(f.status),
-				HTTPVersion: "HTTP/1.1",
+				HTTPVersion: harHTTPVersion(f.resProto, f.conn.proto),
 				Headers:     respHeaders,
 				Content: harContent{
 					Size:     respSize,
@@ -185,6 +185,23 @@ func harFromFlowsContext(ctx context.Context, flows []flow) (harFile, error) {
 		Creator: harCreator{Name: "vscroxy", Version: version.Number},
 		Entries: entries,
 	}}, nil
+}
+
+// harHTTPVersion names a captured protocol the way Chrome's HAR export does:
+// "HTTP/2.0", not "h2" or a bare minor version. A flow records the client and
+// server legs separately, so each side falls back to the other before an
+// unknown protocol becomes the HAR default.
+func harHTTPVersion(proto, fallback string) string {
+	switch version := strings.TrimSpace(cmp.Or(proto, fallback)); strings.ToLower(version) {
+	case "":
+		return "HTTP/1.1"
+	case "http/2", "h2", "h2c":
+		return "HTTP/2.0"
+	case "http/3", "h3":
+		return "HTTP/3.0"
+	default:
+		return version
+	}
 }
 
 // readHAR reads a HAR 1.2 file, so a capture another tool wrote can be
