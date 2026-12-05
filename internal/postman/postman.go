@@ -13,6 +13,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/baba983/vscroxy/internal/brand"
 	"github.com/baba983/vscroxy/internal/request"
 )
 
@@ -160,19 +161,19 @@ func (k warning) text(n int) string {
 		return "The collection uses " + k.detail + "; imported as no auth"
 	case "oauth2 callback":
 		return count(n, "OAuth 2.0 callback URL is not a loopback address", "OAuth 2.0 callback URLs are not loopback addresses") +
-			"; vscroxy signs in through http://127.0.0.1 instead"
+			"; " + brand.DisplayName + " signs in through http://127.0.0.1 instead"
 	case "oauth2 query":
 		return count(n, "OAuth 2.0 configuration adds", "OAuth 2.0 configurations add") +
-			" the token to the query; vscroxy sends it in the Authorization header"
+			" the token to the query; " + brand.DisplayName + " sends it in the Authorization header"
 	case "digest retry":
 		return count(n, "Digest auth configuration does", "Digest auth configurations do") +
-			" not retry after the server's challenge; vscroxy always answers the challenge"
+			" not retry after the server's challenge; " + brand.DisplayName + " always answers the challenge"
 	case "aws query":
 		return count(n, "AWS Signature configuration adds", "AWS Signature configurations add") +
-			" the signature to the query; vscroxy sends it in headers"
+			" the signature to the query; " + brand.DisplayName + " sends it in headers"
 	case "oauth1 header encoding":
 		return count(n, "OAuth 1.0 configuration disables", "OAuth 1.0 configurations disable") +
-			" header encoding; vscroxy always encodes"
+			" header encoding; " + brand.DisplayName + " always encodes"
 	case "checks":
 		return "Invalid checks on " + count(n, "request are", "requests are") + " not exported"
 	case "protocol request":
@@ -238,13 +239,13 @@ func (k warning) text(n int) string {
 	case "v3 request kind":
 		return "Skipped " + count(n, "request of an unknown kind", "requests of unknown kinds") + " (" + k.detail + ")"
 	case "v3 protocol":
-		return "Skipped " + count(n, k.detail+" request", k.detail+" requests") + "; vscroxy does not support them"
+		return "Skipped " + count(n, k.detail+" request", k.detail+" requests") + "; " + brand.DisplayName + " does not support them"
 	case "v3 folder name":
 		return "Renamed " + count(n, "folder whose display name collides with another", "folders whose display names collide")
 	case "v3 duplicate id":
 		return "Duplicate request id " + k.detail + " was replaced with a derived id"
 	case "multi auth":
-		return "Imported the first auth set on " + count(n, k.detail+" item", k.detail+" items") + " where several are offered; vscroxy uses one"
+		return "Imported the first auth set on " + count(n, k.detail+" item", k.detail+" items") + " where several are offered; " + brand.DisplayName + " uses one"
 	case "secret variable":
 		if k.detail == "local" {
 			return "Kept " + count(n, "secret variable value", "secret variable values") + " in this computer's Current values"
@@ -255,13 +256,13 @@ func (k warning) text(n int) string {
 	case "parameter metadata":
 		return "Dropped descriptions or types on " + count(n, "parameter", "parameters")
 	case "script event":
-		return "Skipped " + count(n, "script", "scripts") + " with an event vscroxy does not run (" + k.detail + ")"
+		return "Skipped " + count(n, "script", "scripts") + " with an event " + brand.DisplayName + " does not run (" + k.detail + ")"
 	case "script language":
 		return "Skipped " + count(n, "script", "scripts") + " written in " + k.detail
 	case "script package":
 		return "Skipped " + count(n, "script package or request reference", "script package or request references")
 	case "protocol script":
-		return "Skipped " + count(n, k.detail+" script", k.detail+" scripts") + "; vscroxy does not run them"
+		return "Skipped " + count(n, k.detail+" script", k.detail+" scripts") + "; " + brand.DisplayName + " does not run them"
 	case "grpc schema":
 		return "Dropped " + count(n, "gRPC schema or method descriptor", "gRPC schemas or method descriptors") + "; load the proto in the gRPC editor"
 	case "graphql schema":
@@ -272,14 +273,14 @@ func (k warning) text(n int) string {
 		}
 		return fmt.Sprintf("Dropped %d GraphQL schemas; Postman collections cannot hold them", n)
 	case "stream example":
-		return "Skipped " + count(n, k.detail+" example", k.detail+" examples") + "; vscroxy examples are HTTP responses"
+		return "Skipped " + count(n, k.detail+" example", k.detail+" examples") + "; " + brand.DisplayName + " examples are HTTP responses"
 	case "stream messages":
 		if k.detail == "binary" {
-			return "Skipped " + count(n, "binary stream message", "binary stream messages") + "; vscroxy sends text"
+			return "Skipped " + count(n, "binary stream message", "binary stream messages") + "; " + brand.DisplayName + " sends text"
 		}
-		return "Dropped " + count(n, "extra saved stream message", "extra saved stream messages") + "; vscroxy sends one at a time"
+		return "Dropped " + count(n, "extra saved stream message", "extra saved stream messages") + "; " + brand.DisplayName + " sends one at a time"
 	case "socketio events":
-		return "Dropped " + count(n, "Socket.IO subscription event", "Socket.IO subscription events") + "; vscroxy shows every event the server sends"
+		return "Dropped " + count(n, "Socket.IO subscription event", "Socket.IO subscription events") + "; " + brand.DisplayName + " shows every event the server sends"
 	case "socketio settings":
 		return "Dropped Socket.IO " + k.detail + " setting"
 	case "socketio args":

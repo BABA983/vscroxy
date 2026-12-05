@@ -11,10 +11,12 @@ import (
 	"os/exec"
 	"path/filepath"
 	"strings"
+
+	"github.com/baba983/vscroxy/internal/brand"
 )
 
 const (
-	caName      = "vscroxy.crt"
+	caName      = brand.SystemCAFile
 	proxySchema = "org.gnome.system.proxy"
 )
 
@@ -257,7 +259,7 @@ func InstallCA(path string) error {
 	}
 	defer os.Remove(snapshot)
 	// One authorization for both steps; paths are arguments, never shell code.
-	err = run("pkexec", "/bin/sh", "-c", `"$1" -m 0644 -- "$2" "$3" && "$4"`, "vscroxy-ca", install, snapshot, target, update)
+	err = run("pkexec", "/bin/sh", "-c", `"$1" -m 0644 -- "$2" "$3" && "$4"`, brand.CATrustName, install, snapshot, target, update)
 	if exit, ok := errors.AsType[*exec.ExitError](err); ok && exit.ExitCode() == 126 {
 		return ErrInstallCancelled
 	}

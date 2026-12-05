@@ -21,6 +21,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/baba983/vscroxy/internal/brand"
 	"github.com/baba983/vscroxy/internal/datadir"
 	"github.com/baba983/vscroxy/internal/errorsx"
 )
@@ -29,7 +30,7 @@ import (
 // was chosen: VSCROXY_CONTROL_FILE wins, as it does in the desktop, then
 // control.json in the data root (VSCROXY_HOME or ~/.vscroxy).
 func DefaultFile() (string, error) {
-	if path := os.Getenv("VSCROXY_CONTROL_FILE"); path != "" {
+	if path := os.Getenv(brand.ControlFileEnv); path != "" {
 		return path, nil
 	}
 	return datadir.Path("control.json")

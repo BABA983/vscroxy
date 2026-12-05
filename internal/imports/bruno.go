@@ -466,7 +466,7 @@ func brunoOAuth2(values map[string]string, warnings *[]string) request.Auth {
 		if loopback(redirect) {
 			o.RedirectURL = redirect
 		} else {
-			*warnings = append(*warnings, "use of an OAuth 2.0 callback that is not a loopback address; vscroxy uses its own loopback callback")
+			*warnings = append(*warnings, "use of an OAuth 2.0 callback that is not a loopback address; "+productName+" uses its own loopback callback")
 		}
 	}
 	return request.Auth{Type: request.AuthOAuth2, OAuth2: o}

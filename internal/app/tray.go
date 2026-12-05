@@ -6,6 +6,7 @@ import (
 	"slices"
 
 	"github.com/baba983/vscroxy/internal/applog"
+	"github.com/baba983/vscroxy/internal/brand"
 	"github.com/baba983/vscroxy/internal/system"
 	"github.com/baba983/vscroxy/internal/traycat"
 	"github.com/baba983/vscroxy/locales"
@@ -46,10 +47,10 @@ func (a *app) installTray() {
 	t.menu = t.build()
 	a.startTrayAnimation()
 	tray, err := mygo.NewTray(mygo.TrayOptions{
-		ID:             "vscroxy",
+		ID:             brand.Name,
 		Icon:           a.trayIcon(traycat.Frame{Closed: true}),
 		IconIsTemplate: true,
-		ToolTip:        "vscroxy",
+		ToolTip:        brand.DisplayName,
 		Menu:           t.menu,
 	})
 	if err != nil {

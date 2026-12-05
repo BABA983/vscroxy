@@ -8,6 +8,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/baba983/vscroxy/internal/brand"
 	"github.com/baba983/vscroxy/internal/library"
 	"github.com/baba983/vscroxy/internal/request"
 )
@@ -67,7 +68,7 @@ func convertResponseRefs(requests []request.Request) ([]request.Request, int) {
 
 func responseRefVariable(id, pointer string) string {
 	sum := sha256.Sum256([]byte(id + "\x00" + pointer))
-	return "__vscroxy_rr_" + hex.EncodeToString(sum[:6])
+	return "__" + brand.Name + "_rr_" + hex.EncodeToString(sum[:6])
 }
 
 // responseRefScript needs no captured value: it asks Postman to run the

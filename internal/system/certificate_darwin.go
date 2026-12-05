@@ -12,6 +12,7 @@ import (
 	"strings"
 	"sync"
 
+	"github.com/baba983/vscroxy/internal/brand"
 	"github.com/ebitengine/purego"
 )
 
@@ -90,15 +91,15 @@ func importSystemCA(der []byte) error {
 	defer os.Remove(path)
 	// add-certificates only imports; do NOT use add-trusted-cert here. Paths
 	// are passed as data and quoted by AppleScript, not interpolated as code.
-	const script = `on run argv
+	script := fmt.Sprintf(`on run argv
 	try
-		do shell script ("/usr/bin/security add-certificates -k /Library/Keychains/System.keychain " & quoted form of (item 1 of argv)) with administrator privileges with prompt "vscroxy needs to import its public CA certificate into the System keychain."
+		do shell script ("/usr/bin/security add-certificates -k /Library/Keychains/System.keychain " & quoted form of (item 1 of argv)) with administrator privileges with prompt "%s needs to import its public CA certificate into the System keychain."
 	on error messageText number errorNumber
 		if errorNumber is -128 then return "cancelled"
 		error messageText number errorNumber
 	end try
 	return "imported"
-end run`
+end run`, brand.DisplayName)
 	out, importErr := exec.Command("/usr/bin/osascript", "-e", script, "--", path).CombinedOutput()
 	if strings.TrimSpace(string(out)) == "cancelled" {
 		return ErrInstallCancelled

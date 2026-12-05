@@ -2,7 +2,8 @@
 // whole and privately, a file someone changed on disk since the app read it is
 // never overwritten behind their back, and every file carries the version of
 // the format it was written in (see version.go). It depends only on the
-// standard library, so the capture engine and the UI share it.
+// standard library and internal/brand (which itself depends on nothing), so
+// the capture engine and the UI share it.
 package store
 
 import (
@@ -13,6 +14,8 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+
+	"github.com/baba983/vscroxy/internal/brand"
 )
 
 // ErrChanged is the error Write returns for a file changed on disk since it
@@ -36,7 +39,7 @@ func Write(path string, write func(io.Writer) error) error {
 	if err := os.MkdirAll(dir, 0o700); err != nil {
 		return err
 	}
-	f, err := os.CreateTemp(dir, ".vscroxy-*")
+	f, err := os.CreateTemp(dir, brand.DataDirName+"-*")
 	if err != nil {
 		return err
 	}

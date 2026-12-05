@@ -9,6 +9,7 @@ import (
 
 	"github.com/baba983/vscroxy/internal/app"
 	"github.com/baba983/vscroxy/internal/applog"
+	"github.com/baba983/vscroxy/internal/brand"
 	"github.com/baba983/vscroxy/internal/datadir"
 	"github.com/baba983/vscroxy/internal/system"
 	"github.com/baba983/vscroxy/internal/version"
@@ -20,7 +21,7 @@ func main() {
 		log.Fatal(err)
 	}
 	if showVersion {
-		fmt.Println("vscroxy " + version.String())
+		fmt.Println(brand.Name + " " + version.String())
 		return
 	}
 	if logLevel != "" {

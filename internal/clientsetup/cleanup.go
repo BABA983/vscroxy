@@ -5,12 +5,14 @@ import (
 	"path/filepath"
 	"strings"
 	"time"
+
+	"github.com/baba983/vscroxy/internal/brand"
 )
 
 var clientDirPrefixes = []string{
-	"vscroxy-chrome-",
-	"vscroxy-firefox-",
-	"vscroxy-terminal-",
+	brand.ChromeProfilePrefix,
+	brand.FirefoxProfilePrefix,
+	brand.TerminalDirPrefix,
 }
 
 // removeAll and ownedByCurrentUser are variables so tests can exercise a

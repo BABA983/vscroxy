@@ -11,6 +11,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/baba983/vscroxy/internal/brand"
 	"github.com/baba983/vscroxy/internal/mockserver"
 )
 
@@ -21,7 +22,7 @@ func mockCommand(ctx context.Context, args []string, stdout, stderr io.Writer) i
 	flags := flag.NewFlagSet("mock", flag.ContinueOnError)
 	flags.SetOutput(stderr)
 	flags.Usage = func() {
-		fmt.Fprintln(stderr, "Usage: vscroxy-cli mock [options] <collections-root | postman.json>\nServes each saved example at its method and URL until interrupted (Ctrl-C).")
+		fmt.Fprintln(stderr, "Usage: "+brand.CLIName+" mock [options] <collections-root | postman.json>\nServes each saved example at its method and URL until interrupted (Ctrl-C).")
 		flags.PrintDefaults()
 	}
 	folder := flags.String("folder", "", "Collection/folder whose examples to serve (includes children)")

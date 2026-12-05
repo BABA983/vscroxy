@@ -5,6 +5,8 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+
+	"github.com/baba983/vscroxy/internal/brand"
 )
 
 const snapBinDir = "/snap/bin"
@@ -112,9 +114,9 @@ func BrowserProfile(kind string) (string, error) {
 		if err := os.MkdirAll(root, 0o700); err != nil {
 			return "", fmt.Errorf("snap profile directory %s: %w", root, err)
 		}
-		return os.MkdirTemp(root, "vscroxy-"+kind+"-*")
+		return os.MkdirTemp(root, brand.ProfilePrefix+kind+"-*")
 	}
-	return os.MkdirTemp("", "vscroxy-"+kind+"-*")
+	return os.MkdirTemp("", brand.ProfilePrefix+kind+"-*")
 }
 
 // snapProfileRoot maps a snap binary to the per-snap shared directory. A

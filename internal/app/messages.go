@@ -24,6 +24,7 @@ import (
 	"time"
 	"unicode/utf8"
 
+	"github.com/baba983/vscroxy/internal/brand"
 	"github.com/baba983/vscroxy/internal/capture"
 	"github.com/baba983/vscroxy/internal/lifecycle"
 	"github.com/baba983/vscroxy/internal/store"
@@ -759,7 +760,7 @@ func (p *messagePanel) exportModal(c *ui.Context, a *app, f flow, list, visible 
 					p.exportOpen = false
 					go guarded(func() {
 						path, err := mygo.Dialog.Save(mygo.SaveDialogOptions{
-							Title: locales.ExportRetainedMessages(), DefaultPath: "vscroxy-messages.json",
+							Title: locales.ExportRetainedMessages(), DefaultPath: brand.Name + "-messages.json",
 							Filters: []mygo.FileFilter{{Name: "JSON", Extensions: []string{"json"}}},
 						})
 						if err != nil || path == "" {

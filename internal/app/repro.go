@@ -9,6 +9,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/baba983/vscroxy/internal/brand"
 	"github.com/baba983/vscroxy/internal/postman"
 	"github.com/baba983/vscroxy/internal/repro"
 	"github.com/baba983/vscroxy/internal/request"
@@ -27,7 +28,7 @@ func (a *app) exportReproBundle(item *savedSession) {
 	}
 	go guarded(func() {
 		path, err := mygo.Dialog.Save(mygo.SaveDialogOptions{
-			Title: locales.ExportReproBundle(), DefaultPath: "vscroxy-repro.json",
+			Title: locales.ExportReproBundle(), DefaultPath: brand.Name + "-repro.json",
 			Filters: []mygo.FileFilter{{Name: "Repro bundle", Extensions: []string{"json"}}},
 		})
 		if err != nil {

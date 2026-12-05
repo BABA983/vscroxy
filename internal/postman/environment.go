@@ -9,6 +9,8 @@ import (
 	"slices"
 	"time"
 	"uuid"
+
+	"github.com/baba983/vscroxy/internal/brand"
 )
 
 // Environment is a Postman environment or globals file.
@@ -80,7 +82,7 @@ func ReadEnvironment(data []byte) (Environment, error) {
 func WriteEnvironment(name string, values map[string]string, globals bool) ([]byte, error) {
 	file := envFile{
 		ID: uuid.New().String(), Name: name, Values: []envValue{}, Scope: "environment",
-		ExportedAt: time.Now().UTC().Format("2006-01-02T15:04:05.000Z"), ExportedBy: "vscroxy",
+		ExportedAt: time.Now().UTC().Format("2006-01-02T15:04:05.000Z"), ExportedBy: brand.DisplayName,
 	}
 	if globals {
 		file.Scope = "globals"

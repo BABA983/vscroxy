@@ -4,6 +4,8 @@ import (
 	"cmp"
 	"fmt"
 	"strings"
+
+	"github.com/baba983/vscroxy/internal/brand"
 )
 
 func javaSnippet(method string, req *Prepared, headers []snippetHeader) (string, error) {
@@ -28,7 +30,7 @@ func javaSnippet(method string, req *Prepared, headers []snippetHeader) (string,
 	}
 	b.WriteString("\npublic class Main {\n")
 	if isMultipart(req) {
-		b.WriteString("    static final String BOUNDARY = \"Boundary-vscroxy\";\n\n")
+		b.WriteString("    static final String BOUNDARY = \"Boundary-" + brand.Name + "\";\n\n")
 	}
 	b.WriteString("    public static void main(String[] args) throws Exception {\n")
 	if has(headers, "Host") {

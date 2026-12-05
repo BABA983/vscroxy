@@ -8,6 +8,7 @@ package main
 import (
 	"log"
 
+	"github.com/baba983/vscroxy/internal/brand"
 	"github.com/baba983/vscroxy/internal/gallery"
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/ui"
@@ -17,7 +18,7 @@ func main() {
 	g := gallery.New()
 	mygo.App.WhenReady(func() {
 		mygo.NewWindow(mygo.WindowOptions{
-			Title:     "vscroxy design gallery",
+			Title:     brand.DisplayName + " design gallery",
 			Width:     1560,
 			Height:    900,
 			MinWidth:  1100,

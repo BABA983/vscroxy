@@ -11,6 +11,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/baba983/vscroxy/internal/brand"
 	"github.com/baba983/vscroxy/internal/control"
 )
 
@@ -78,7 +79,7 @@ func parseDesktopArgs(command string, args []string, stderr io.Writer, extra fun
 	parsed := desktopArgs{verb: verb}
 	parsed.flags = flag.NewFlagSet(command, flag.ContinueOnError)
 	parsed.flags.SetOutput(stderr)
-	file := parsed.flags.String("file", "", "Private discovery file; defaults to VSCROXY_CONTROL_FILE or control.json in the data root")
+	file := parsed.flags.String("file", "", controlFileHelp)
 	confirm := parsed.flags.Bool("confirm", false, "Explicitly authorize this action's side effects")
 	if extra != nil {
 		extra(parsed.flags)
@@ -105,13 +106,13 @@ func desktopUsage(stderr io.Writer, command string, err error) int {
 func desktopGroupHelp(group string) string {
 	switch group {
 	case "settings":
-		return "Usage: vscroxy-cli settings [--file <discovery>] [options] list|get|set\n  --file <path>          Discovery file; defaults to VSCROXY_CONTROL_FILE or control.json\n  --id <stable-id>       Setting id from 'settings get' (never a localized label)\n  --value <JSON>         New boolean, integer or JSON array value for set\n  --confirm              Authorize a set (desktop writes are confirmed)"
+		return "Usage: " + brand.CLIName + " settings [--file <discovery>] [options] list|get|set\n  --file <path>          Discovery file; defaults to " + brand.ControlFileEnv + " or control.json\n  --id <stable-id>       Setting id from 'settings get' (never a localized label)\n  --value <JSON>         New boolean, integer or JSON array value for set\n  --confirm              Authorize a set (desktop writes are confirmed)"
 	case "sessions":
-		return "Usage: vscroxy-cli sessions [--file <discovery>] [options] list|save|open|close\n  A session key from 'sessions list' follows open or close.\n  --confirm              Authorize save, open or close"
+		return "Usage: " + brand.CLIName + " sessions [--file <discovery>] [options] list|save|open|close\n  A session key from 'sessions list' follows open or close.\n  --confirm              Authorize save, open or close"
 	case "certificates":
-		return "Usage: vscroxy-cli certificates [--file <discovery>] status\n  Prints CA trust, path, SHA-256 fingerprint and HTTPS inspection hosts."
+		return "Usage: " + brand.CLIName + " certificates [--file <discovery>] status\n  Prints CA trust, path, SHA-256 fingerprint and HTTPS inspection hosts."
 	case "mocks":
-		return "Usage: vscroxy-cli mocks [--file <discovery>] [options] list|start|stop\n  --collection <path>    Saved collection whose Examples are served\n  --rate-limit N         Requests per second for start (0 for unlimited)\n  --error-rate 0–1       Injected error share for start\n  --error-status N       Injected error status, 400–599\n  --error-body <text>    Optional injected error body\n  --confirm              Authorize start or stop"
+		return "Usage: " + brand.CLIName + " mocks [--file <discovery>] [options] list|start|stop\n  --collection <path>    Saved collection whose Examples are served\n  --rate-limit N         Requests per second for start (0 for unlimited)\n  --error-rate 0–1       Injected error share for start\n  --error-status N       Injected error status, 400–599\n  --error-body <text>    Optional injected error body\n  --confirm              Authorize start or stop"
 	}
 	return ""
 }

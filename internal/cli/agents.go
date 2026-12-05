@@ -16,12 +16,17 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/baba983/vscroxy/internal/brand"
 	"github.com/baba983/vscroxy/internal/clientsetup"
 	"github.com/baba983/vscroxy/internal/control"
 )
 
-const desktopUnavailableMessage = "vscroxy desktop is not reachable. Open vscroxy and enable Settings → AI agents → Allow AI agents and scripts to control vscroxy."
-const captureNotRunningMessage = "vscroxy capture is not running. Start capture in vscroxy and try again."
+const desktopUnavailableMessage = brand.DisplayName + " desktop is not reachable. Open " + brand.DisplayName + " and enable Settings → AI agents → Allow AI agents and scripts to control " + brand.DisplayName + "."
+const captureNotRunningMessage = brand.DisplayName + " capture is not running. Start capture in " + brand.DisplayName + " and try again."
+
+const envUsage = "Usage: " + brand.CLIName + " env [--control-file <discovery>] [--shell sh|fish|powershell|cmd]"
+const execUsage = "Usage: " + brand.CLIName + " exec [--control-file <discovery>] -- <command> [args...]"
+const controlFileHelp = "Private discovery file; defaults to " + brand.ControlFileEnv + " or control.json in the data root"
 
 // captureUnavailableExit is distinct from a child's own exit code, so an agent
 // can tell that its command never ran. 125 follows env/docker convention.
@@ -42,7 +47,7 @@ func captureProxy(ctx context.Context, file string, stderr io.Writer) (clientset
 	if file == "" {
 		path, err := control.DefaultFile()
 		if err != nil {
-			fmt.Fprintf(stderr, "vscroxy-cli: cannot find the discovery file: %v\n", err)
+			fmt.Fprintf(stderr, "%s: cannot find the discovery file: %v\n", brand.CLIName, err)
 			return p, 2
 		}
 		file = path
@@ -69,7 +74,7 @@ func captureProxy(ctx context.Context, file string, stderr io.Writer) (clientset
 		return p, captureUnavailableExit
 	}
 	if _, err := os.Stat(status.CAPath); err != nil {
-		fmt.Fprintln(stderr, "vscroxy: the capture CA file is not available. Start capture again, then retry.")
+		fmt.Fprintln(stderr, brand.DisplayName+": the capture CA file is not available. Start capture again, then retry.")
 		return p, captureUnavailableExit
 	}
 	p = clientsetup.Proxy{Addr: status.ProxyAddr, CAPath: status.CAPath, BundlePath: status.BundlePath}
@@ -78,7 +83,7 @@ func captureProxy(ctx context.Context, file string, stderr io.Writer) (clientset
 		// and the capture CA. The app writes this bundle for its own terminal
 		// launch; doing it here keeps env self-sufficient.
 		if err := clientsetup.EnsureTrustBundle(p.CAPath, p.BundlePath); err != nil {
-			fmt.Fprintf(stderr, "vscroxy: could not prepare the CA bundle: %v. Continuing with the CA file only.\n", err)
+			fmt.Fprintf(stderr, brand.DisplayName+": could not prepare the CA bundle: %v. Continuing with the CA file only.\n", err)
 			p.BundlePath = ""
 		}
 	}
@@ -88,10 +93,10 @@ func captureProxy(ctx context.Context, file string, stderr io.Writer) (clientset
 func envCommand(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 	flags := flag.NewFlagSet("env", flag.ContinueOnError)
 	flags.SetOutput(stderr)
-	file := flags.String("control-file", "", "Private discovery file; defaults to VSCROXY_CONTROL_FILE or control.json in the data root")
+	file := flags.String("control-file", "", controlFileHelp)
 	shell := flags.String("shell", "", "Output syntax: sh, fish, powershell or cmd (default from $SHELL or the OS)")
 	flags.Usage = func() {
-		fmt.Fprintln(stderr, "Usage: vscroxy-cli env [--control-file <discovery>] [--shell sh|fish|powershell|cmd]")
+		fmt.Fprintln(stderr, envUsage)
 		fmt.Fprintln(stderr, "Exit codes: 125 when capture or its CA is unavailable; 0 on success.")
 		flags.PrintDefaults()
 	}
@@ -102,7 +107,7 @@ func envCommand(ctx context.Context, args []string, stdout, stderr io.Writer) in
 		return 2
 	}
 	if flags.NArg() != 0 {
-		fmt.Fprintln(stderr, "Usage: vscroxy-cli env [--control-file <discovery>] [--shell sh|fish|powershell|cmd]")
+		fmt.Fprintln(stderr, envUsage)
 		return 2
 	}
 	name := *shell
@@ -111,7 +116,7 @@ func envCommand(ctx context.Context, args []string, stdout, stderr io.Writer) in
 	}
 	name, err := normalizeShell(name)
 	if err != nil {
-		fmt.Fprintln(stderr, "Usage: vscroxy-cli env [--control-file <discovery>] [--shell sh|fish|powershell|cmd]")
+		fmt.Fprintln(stderr, envUsage)
 		return 2
 	}
 	proxy, code := captureProxy(ctx, *file, stderr)
@@ -120,12 +125,12 @@ func envCommand(ctx context.Context, args []string, stdout, stderr io.Writer) in
 	}
 	environment, err := clientsetup.Environment(proxy)
 	if err != nil {
-		fmt.Fprintf(stderr, "vscroxy-cli: %v\n", err)
+		fmt.Fprintf(stderr, brand.CLIName+": %v\n", err)
 		return 2
 	}
 	lines, err := shellAssignments(environment, name)
 	if err != nil {
-		fmt.Fprintf(stderr, "vscroxy-cli: %v\n", err)
+		fmt.Fprintf(stderr, brand.CLIName+": %v\n", err)
 		return 2
 	}
 	for _, line := range lines {
@@ -139,9 +144,9 @@ func envCommand(ctx context.Context, args []string, stdout, stderr io.Writer) in
 func execCommand(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 	flags := flag.NewFlagSet("exec", flag.ContinueOnError)
 	flags.SetOutput(stderr)
-	file := flags.String("control-file", "", "Private discovery file; defaults to VSCROXY_CONTROL_FILE or control.json in the data root")
+	file := flags.String("control-file", "", controlFileHelp)
 	flags.Usage = func() {
-		fmt.Fprintln(stderr, "Usage: vscroxy-cli exec [--control-file <discovery>] -- <command> [args...]")
+		fmt.Fprintln(stderr, execUsage)
 		fmt.Fprintln(stderr, "Runs the command with the capture proxy and CA in its environment.")
 		fmt.Fprintln(stderr, "Exit codes: 125 when capture or its CA is unavailable (the command did not run); otherwise the command's own exit code; 130 on cancellation.")
 		flags.PrintDefaults()
@@ -154,7 +159,7 @@ func execCommand(ctx context.Context, args []string, stdout, stderr io.Writer) i
 	}
 	command := flags.Args()
 	if len(command) == 0 {
-		fmt.Fprintln(stderr, "Usage: vscroxy-cli exec [--control-file <discovery>] -- <command> [args...]")
+		fmt.Fprintln(stderr, execUsage)
 		return 2
 	}
 	proxy, code := captureProxy(ctx, *file, stderr)
@@ -163,7 +168,7 @@ func execCommand(ctx context.Context, args []string, stdout, stderr io.Writer) i
 	}
 	environment, err := clientsetup.Environment(proxy)
 	if err != nil {
-		fmt.Fprintf(stderr, "vscroxy-cli: %v\n", err)
+		fmt.Fprintf(stderr, brand.CLIName+": %v\n", err)
 		return 2
 	}
 	cmd := exec.CommandContext(ctx, command[0], command[1:]...)
@@ -183,7 +188,7 @@ func execCommand(ctx context.Context, args []string, stdout, stderr io.Writer) i
 		}
 		return 130
 	}
-	fmt.Fprintf(stderr, "vscroxy-cli exec: %v\n", err)
+	fmt.Fprintf(stderr, brand.CLIName+" exec: %v\n", err)
 	return 2
 }
 

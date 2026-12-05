@@ -20,6 +20,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/baba983/vscroxy/internal/brand"
 	"github.com/baba983/vscroxy/internal/capture"
 )
 
@@ -307,12 +308,12 @@ func (o OAuth2) authorize(ctx context.Context, send Sender, open func(string) er
 		default:
 			got.code = q.Get("code")
 		}
-		message := "Signed in. You can close this tab and return to vscroxy."
+		message := "Signed in. You can close this tab and return to " + brand.DisplayName + "."
 		if got.err != nil {
 			message = "Sign-in failed: " + got.err.Error()
 		}
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
-		fmt.Fprintf(w, "<!doctype html><title>vscroxy</title><p style=\"font:16px system-ui;margin:3em\">%s</p>", html.EscapeString(message))
+		fmt.Fprintf(w, "<!doctype html><title>%s</title><p style=\"font:16px system-ui;margin:3em\">%s</p>", brand.DisplayName, html.EscapeString(message))
 		select {
 		case answers <- got:
 		default:
@@ -387,7 +388,7 @@ func (o OAuth2) authorizeImplicit(ctx context.Context, open func(string) error) 
 		}
 		if r.Method == http.MethodGet {
 			w.Header().Set("Content-Type", "text/html; charset=utf-8")
-			io.WriteString(w, implicitCallbackPage)
+			io.WriteString(w, fmt.Sprintf(implicitCallbackPage, brand.DisplayName))
 			return
 		}
 		if r.Method != http.MethodPost {
@@ -414,12 +415,12 @@ func (o OAuth2) authorizeImplicit(ctx context.Context, open func(string) error) 
 				got.token.Expiry = time.Now().Add(time.Duration(seconds * float64(time.Second)))
 			}
 		}
-		message := "Signed in. You can close this tab and return to vscroxy."
+		message := "Signed in. You can close this tab and return to " + brand.DisplayName + "."
 		if got.err != nil {
 			message = "Sign-in failed: " + got.err.Error()
 		}
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
-		fmt.Fprintf(w, "<!doctype html><title>vscroxy</title><p style=\"font:16px system-ui;margin:3em\">%s</p>", html.EscapeString(message))
+		fmt.Fprintf(w, "<!doctype html><title>%s</title><p style=\"font:16px system-ui;margin:3em\">%s</p>", brand.DisplayName, html.EscapeString(message))
 		select {
 		case answers <- got:
 		default:
@@ -447,7 +448,7 @@ func (o OAuth2) authorizeImplicit(ctx context.Context, open func(string) error) 
 
 // implicitCallbackPage posts the redirect fragment back to the listener. The
 // fragment never reaches a server on its own.
-const implicitCallbackPage = `<!doctype html><title>vscroxy</title>
+const implicitCallbackPage = `<!doctype html><title>%s</title>
 <p style="font:16px system-ui;margin:3em">Signing in…</p>
 <script>
 (async () => {

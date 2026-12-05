@@ -14,10 +14,12 @@ import (
 	"runtime"
 	"strings"
 	"sync"
+
+	"github.com/baba983/vscroxy/internal/brand"
 )
 
 // Env is the environment variable that selects the data root.
-const Env = "VSCROXY_HOME"
+const Env = brand.HomeEnv
 
 var (
 	rootMu       sync.Mutex
@@ -65,7 +67,7 @@ func Root() (string, error) {
 		if err != nil {
 			return "", err
 		}
-		path = filepath.Join(home, ".vscroxy")
+		path = filepath.Join(home, brand.DataDirName)
 	}
 	absolute, err := absolutePath(path)
 	if err != nil {
@@ -139,4 +141,4 @@ func FlagValue(arg string) (string, bool) {
 }
 
 // ErrLocked is returned when another instance holds the data root's lock.
-var ErrLocked = errors.New("another vscroxy instance is using this data folder")
+var ErrLocked = errors.New("another " + brand.DisplayName + " instance is using this data folder")

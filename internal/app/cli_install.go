@@ -11,6 +11,7 @@ import (
 	"strings"
 	"syscall"
 
+	"github.com/baba983/vscroxy/internal/brand"
 	"github.com/baba983/vscroxy/internal/uikit"
 	"github.com/baba983/vscroxy/locales"
 	"github.com/egoist/mygo"
@@ -22,7 +23,7 @@ import (
 // /usr/bin/vscroxy-cli; other layouts get one link from the app:
 // /usr/local/bin/vscroxy-cli when that folder is writable, else
 // ~/.local/bin/vscroxy-cli. Nothing else is written.
-const cliToolName = "vscroxy-cli"
+const cliToolName = brand.CLIName
 
 // cliPackageDir is the command directory the deb and rpm own.
 const cliPackageDir = "/usr/bin"
@@ -97,7 +98,7 @@ func bundledCLIPath() (string, error) {
 			return candidate, nil
 		}
 	}
-	return "", errors.New("the app package does not include vscroxy-cli")
+	return "", errors.New("the app package does not include " + brand.CLIName)
 }
 
 // install links the tool in the system folder. A link that already points at
@@ -118,7 +119,7 @@ func (i *cliInstaller) installUser() (path string, onPath bool, err error) {
 
 func (i *cliInstaller) link(dir string) error {
 	if i.target == "" {
-		return errors.New("the app package does not include vscroxy-cli")
+		return errors.New("the app package does not include " + brand.CLIName)
 	}
 	path := filepath.Join(dir, cliToolName)
 	if i.packageOwned(path) {
@@ -133,7 +134,7 @@ func (i *cliInstaller) link(dir string) error {
 			return err
 		}
 		if target != i.target {
-			return fmt.Errorf("%s points at %s, not this app's vscroxy-cli", path, target)
+			return fmt.Errorf("%s points at %s, not this app's %s", path, target, brand.CLIName)
 		}
 		return nil
 	} else if !errors.Is(err, fs.ErrNotExist) {
@@ -183,7 +184,7 @@ func (i *cliInstaller) installPrivileged() error {
 	path := filepath.Join(i.systemDir, cliToolName)
 	if ours, err := i.ourLink(path); err == nil {
 		if !ours {
-			return fmt.Errorf("%s exists and is not this app's vscroxy-cli", path)
+			return fmt.Errorf("%s exists and is not this app's %s", path, brand.CLIName)
 		}
 		return nil
 	} else if !errors.Is(err, fs.ErrNotExist) {
@@ -222,7 +223,7 @@ func (i *cliInstaller) uninstall(path string) error {
 		return err
 	}
 	if !ours {
-		return fmt.Errorf("%s is not this app's vscroxy-cli; leaving it alone", path)
+		return fmt.Errorf("%s is not this app's %s; leaving it alone", path, brand.CLIName)
 	}
 	return i.fs.Remove(path)
 }
@@ -243,7 +244,7 @@ func (i *cliInstaller) uninstallPrivileged(path string) error {
 		return err
 	}
 	if !ours {
-		return fmt.Errorf("%s is not this app's vscroxy-cli; leaving it alone", path)
+		return fmt.Errorf("%s is not this app's %s; leaving it alone", path, brand.CLIName)
 	}
 	return i.privileges("rm -f " + shellQuote(path))
 }

@@ -12,6 +12,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/baba983/vscroxy/internal/brand"
 	"github.com/baba983/vscroxy/internal/capture"
 	"golang.org/x/net/http/httpguts"
 )
@@ -142,7 +143,7 @@ func (r Checks) Script() (string, error) {
 		return jsLiteral(b)
 	}
 	var b strings.Builder
-	b.WriteString("// vscroxy Checks\n(function () {\n")
+	b.WriteString("// " + brand.DisplayName + " Checks\n(function () {\n")
 	if status != 0 {
 		fmt.Fprintf(&b, "\tpm.test(%s + pm.response.code + \")\", function () {\n\t\tpm.expect(pm.response.code).to.equal(%d);\n\t});\n",
 			quote(fmt.Sprintf("Status equals %d (received ", status)), status)

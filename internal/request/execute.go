@@ -12,6 +12,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/baba983/vscroxy/internal/brand"
 	"github.com/baba983/vscroxy/internal/capture"
 )
 
@@ -322,7 +323,7 @@ func (r Request) Execute(ctx context.Context, srv *capture.Server, in Context, v
 		if out.Err == nil {
 			flow := sessionFlow(req, repliesJSON(out.Replies), len(out.WebSocket), len(out.Replies), int(time.Since(start).Milliseconds()))
 			if truncated {
-				flow.ResponseHeader.Set("X-Vscroxy-Truncated", "true")
+				flow.ResponseHeader.Set(brand.HeaderPrefix+"Truncated", "true")
 			}
 			out.Response = &flow
 			run.tests = append(run.tests, r.Checks.Evaluate(flow)...)

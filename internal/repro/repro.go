@@ -7,6 +7,8 @@ import (
 	"encoding/json/v2"
 	"fmt"
 	"time"
+
+	"github.com/baba983/vscroxy/internal/brand"
 )
 
 // Format and Version identify a bundle.
@@ -57,7 +59,7 @@ func Parse(data []byte) (*Bundle, error) {
 		return nil, err
 	}
 	if bundle.Format != Format {
-		return nil, fmt.Errorf("not a vscroxy reproduction bundle")
+		return nil, fmt.Errorf("not a %s reproduction bundle", brand.DisplayName)
 	}
 	if bundle.Version != Version {
 		return nil, fmt.Errorf("unsupported reproduction bundle version %d", bundle.Version)

@@ -8,10 +8,12 @@ package skills
 import (
 	_ "embed"
 	"strings"
+
+	"github.com/baba983/vscroxy/internal/brand"
 )
 
 // Name is the skill's directory and frontmatter name.
-const Name = "vscroxy"
+const Name = brand.Name
 
 //go:embed vscroxy/SKILL.md
 var skill string
