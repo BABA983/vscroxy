@@ -396,3 +396,25 @@ func TestWithoutRecordingPreservesRulesScriptsAndThrottles(t *testing.T) {
 	awaitRecordingCleanup(t, s)
 	assertNoRecording(t, s)
 }
+
+// A decrypted tunnel publishes no row of its own, so nothing that publishes
+// a row releases what its CONNECT noted. Every HTTPS connection would leave
+// metadata behind for the life of the proxy.
+func TestDecryptedTunnelReleasesItsMetadata(t *testing.T) {
+	s, ca := startServer(t)
+	s.SetSSL(SSLConfig{All: true, AllowUntrusted: []string{"127.0.0.1"}})
+	upstream := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { io.WriteString(w, "ok") }))
+	defer upstream.Close()
+	client := clientFor(t, s, sslTestRoots(t, ca))
+	resp, err := client.Get(upstream.URL + "/decrypted")
+	if err != nil {
+		t.Fatal(err)
+	}
+	io.Copy(io.Discard, resp.Body)
+	resp.Body.Close()
+	if f := waitFlow(t, s); f.Path != "/decrypted" {
+		t.Fatalf("capture = %+v", f)
+	}
+	client.CloseIdleConnections()
+	awaitRecordingCleanup(t, s)
+}
