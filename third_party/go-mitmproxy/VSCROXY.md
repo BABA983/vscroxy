@@ -272,6 +272,16 @@ empty event payloads instead of substituting raw field text.
 `SSEMessage` path over real sockets, checking payloads, counts, incremental
 delivery and byte-for-byte forwarding.
 
+## Response transfer framing
+
+`attacker.go` copies the server's `http.Response.TransferEncoding` into the
+engine response header before forwarding it, because Go keeps transfer framing
+apart from `Header`. `capture` also folds it into the structured response
+headers it publishes (`responseHeader`), so post-response scripts and the
+response Headers view see `Transfer-Encoding` as the server sent it. The body
+bytes and transfer coding are unchanged; replay requests still remove
+`Transfer-Encoding` through `capture.hopHeaders`.
+
 ## `proxy/proxy.go` and `proxy/entry.go`, listener ownership
 
 `Proxy.Serve(net.Listener)` accepts an already bound listener. `Start` still

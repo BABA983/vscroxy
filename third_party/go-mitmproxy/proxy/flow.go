@@ -136,6 +136,15 @@ type Response struct {
 	raw *http.Response
 }
 
+// TransferEncoding is the transfer coding the server answered with. Go keeps
+// it apart from Header, as connection framing rather than a response header.
+func (r *Response) TransferEncoding() []string {
+	if r == nil || r.raw == nil {
+		return nil
+	}
+	return r.raw.TransferEncoding
+}
+
 // Trailers is the trailer block the response ended with. A transport that had
 // no trailer block announced assigns a fresh one when the trailers arrive, so
 // this reads the response the transport kept rather than the copy taken when

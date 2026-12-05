@@ -404,6 +404,30 @@ func TestCookiesKeepTheNamesTheServerSet(t *testing.T) {
 	}
 }
 
+// Transfer-Encoding is response framing, not a replayable request header.
+// Scripts and the response Headers text still see what the server sent.
+func TestTransferEncodingIsVisibleToScriptsAndHeaders(t *testing.T) {
+	upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "text/plain")
+		w.(http.Flusher).Flush()
+		fmt.Fprint(w, "chunked")
+	}))
+	defer upstream.Close()
+	out := Request{Method: "GET", URL: upstream.URL, Post: `pm.test("transfer encoding", () => {
+	pm.expect(pm.response.headers.has("transfer-encoding")).to.equal(true);
+	pm.expect(pm.response.headers.get("transfer-encoding")).to.equal("chunked");
+})`}.Execute(t.Context(), testProxy(t), Context{}, nil, nil)
+	if out.Err != nil {
+		t.Fatalf("%s: %v", out.Stage, out.Err)
+	}
+	if len(out.Tests) != 1 || !out.Tests[0].Pass {
+		t.Fatalf("tests = %+v", out.Tests)
+	}
+	if out.Response == nil || out.Response.ResponseHeader.Get("Transfer-Encoding") != "chunked" {
+		t.Fatalf("response header = %v", out.Response)
+	}
+}
+
 // pm.request.url has postman-collection's shape: host and path arrays, a
 // port, hash, query PropertyList and the Url methods. Query edits still
 // change the request that is sent.

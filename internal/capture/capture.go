@@ -2264,7 +2264,7 @@ func (s *Server) ReplayWithPolicy(ctx context.Context, f Flow, jar http.CookieJa
 		RequestHeader: req.Header.Clone(), RequestBody: requestBody,
 		RequestBodySize: requestSize, RequestBodyWireSize: requestSize,
 		RequestBodySummary: summary,
-		ResponseHeader:     resp.Header.Clone(), ResponseBody: string(preview),
+		ResponseHeader:     responseHeaders(resp.Header, resp.TransferEncoding), ResponseBody: string(preview),
 		ResponseBodySize: decodedSize, ResponseBodyBinary: binary, Bytes: wireSize,
 		ResponseTrailer: resp.Trailer.Clone(), ResponseProto: resp.Proto,
 		Millis: int(time.Since(started).Milliseconds()), At: time.Now(),
@@ -3970,7 +3970,21 @@ func responseHeader(r *proxy.Response) http.Header {
 	if r == nil {
 		return nil
 	}
-	return r.Header.Clone()
+	return responseHeaders(r.Header, r.TransferEncoding())
+}
+
+// responseHeaders adds the transfer framing Go keeps apart from Header.
+// Scripts and the Headers tab show what the server answered with; replay
+// still drops Transfer-Encoding as a connection header.
+func responseHeaders(header http.Header, encodings []string) http.Header {
+	h := header.Clone()
+	if h == nil {
+		h = http.Header{}
+	}
+	if len(h.Values("Transfer-Encoding")) == 0 && len(encodings) > 0 {
+		h["Transfer-Encoding"] = slices.Clone(encodings)
+	}
+	return h
 }
 
 // wsFrameKind names the WebSocket frame type the engine reported. The engine
@@ -4025,7 +4039,7 @@ func formatResponse(r *proxy.Response) string {
 	}
 	var b strings.Builder
 	fmt.Fprintf(&b, "%s %d %s\n", proto, r.StatusCode, http.StatusText(r.StatusCode))
-	writeHeaders(&b, r.Header)
+	writeHeaders(&b, responseHeader(r))
 	return strings.TrimRight(b.String(), "\n")
 }
 
