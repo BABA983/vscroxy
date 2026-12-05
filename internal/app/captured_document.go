@@ -26,30 +26,42 @@ func (a *app) liveDocument(f flow) (*requestDocument, string) {
 	if a.liveFor == f.id && (a.live != nil || a.liveProblem != "") {
 		return a.live, a.liveProblem
 	}
-	a.live, a.liveFor, a.liveProblem = nil, f.id, ""
+	// A document that was edited since the last frame becomes its own draft
+	// before this one is reused, so an edit is never overwritten.
+	a.keepLiveDraft()
 	if f.kind != "" {
+		a.live, a.liveFor, a.liveProblem = nil, f.id, ""
 		return nil, ""
 	}
 	// A body spilled to disk is read only when asked for, never as the
 	// choice moves over its row.
 	if f.reqFile != "" && !a.liveLoad {
-		a.liveProblem = "spilled"
+		a.live, a.liveFor, a.liveProblem = nil, f.id, "spilled"
 		return nil, a.liveProblem
 	}
 	a.liveLoad = false
 	r, err := f.requestDraft()
 	if err != nil {
-		a.liveProblem = locales.NotEditableWith(err.Error())
+		a.live, a.liveFor, a.liveProblem = nil, f.id, locales.NotEditableWith(err.Error())
 		return nil, a.liveProblem
 	}
-	d := a.newDocument(r, "")
+	// One document serves every unchanged capture: a fresh document per
+	// selected flow left a MyGo handle binding and a keyed editor state
+	// behind on every auto-selection, so a live capture's heap grew with
+	// traffic and no rows.
+	d := a.live
+	if d == nil {
+		d = a.newDocument(r, "")
+	} else {
+		d.load(a, r, "")
+	}
 	d.setDebugSource(newDebugSource(f))
 	d.baseline = d.value()
 	// An unchanged capture is the document: its tabs open on the part a
 	// request of this shape is usually edited in, and the capture itself is
 	// only somewhere else to look once the draft differs from it.
 	d.composeTab = composeTabFor(r)
-	a.live = d
+	a.live, a.liveFor, a.liveProblem = d, f.id, ""
 	return d, ""
 }
 
@@ -90,14 +102,16 @@ func (a *app) edited(id int) bool {
 // only keeps the inspector's document and the flow-draft registry in step.
 func (a *app) syncDocument() {
 	a.keepLiveDraft()
-	for id := range a.flowDrafts {
-		if !slices.ContainsFunc(a.flows, func(f flow) bool { return f.id == id }) {
-			delete(a.flowDrafts, id) // The capture is gone, and its draft with it.
-		}
+	// The tally already indexes the live capture by flow ID. Asking it is O(1)
+	// per open draft and captured document; walking every flow for each was
+	// O(drafts × rows) every frame, which a screen reader's enumeration at
+	// 100,000 rows turned into a frozen main thread.
+	if a.tallyStale() {
+		a.recount()
 	}
-	for id := range a.capturedRows {
-		if !slices.ContainsFunc(a.flows, func(f flow) bool { return f.id == id }) {
-			delete(a.capturedRows, id)
+	for id := range a.flowDrafts {
+		if _, live := a.tally.known[id]; !live {
+			delete(a.flowDrafts, id) // The capture is gone, and its draft with it.
 		}
 	}
 	switch a.page {
@@ -176,7 +190,7 @@ func (a *app) capturedHeader(c *ui.Context, t *ui.Theme, f flow, d *requestDocum
 		// The row fills the pane: the icons after the spacer end at the
 		// pane's own 12-point padding, on the response pane's ⋯. Within the
 		// group they keep 4 apart, and the group starts 8 after the source.
-		ui.Row(c).Height(titleHeight).FillWidth().Padding(0, t.Space(uikit.SpaceL)).Gap(t.Space(uikit.SpaceXS)).AlignItems(ui.Center).Bind(&a.capturedRowHandlesFor(f.id).headRow).Children(func() {
+		ui.Row(c).Height(titleHeight).FillWidth().Padding(0, t.Space(uikit.SpaceL)).Gap(t.Space(uikit.SpaceXS)).AlignItems(ui.Center).Bind(&a.capturedRowHandlesFor(d).headRow).Children(func() {
 			// The capture's own line is the title. Its card carries the
 			// whole exchange: the table's columns cut a long URL, and this
 			// one does not.
@@ -235,7 +249,7 @@ func (a *app) capturedHeader(c *ui.Context, t *ui.Theme, f flow, d *requestDocum
 				a.inspectorMenu(c, t, f)
 			})
 		})
-		a.capturedRequestLink(c, t, f)
+		a.capturedRequestLink(c, t, f, d)
 	})
 }
 
@@ -268,7 +282,7 @@ func (a *app) capturedDocument(c *ui.Context, t *ui.Theme, f flow, d *requestDoc
 			d.composeName = cmp.Or(d.composeName, d.composeMethod+" "+f.path)
 			a.renameOpen, a.saveAfterRename = true, true
 		}
-	}, true).Bind(&a.capturedRowHandlesFor(f.id).urlRow)
+	}, true).Bind(&a.capturedRowHandlesFor(d).urlRow)
 	if d.comparing {
 		// A comparison takes the whole document, as in a request tab.
 		ui.Column(c).Grow(1).MinHeight(0).Children(func() { a.requestResponse(c, t, d) })
@@ -338,16 +352,21 @@ type capturedRowHandles struct {
 }
 
 // capturedRowHandlesFor is the handle set of one captured document. A split
-// capture view draws several documents in one frame, so each flow has its own;
-// a document drawn once binds each handle once.
-func (a *app) capturedRowHandlesFor(id int) *capturedRowHandles {
+// capture view draws several documents in one frame, so each document has its
+// own set; a document drawn once binds each handle once. Streams and tunnels
+// have no document and one set per pane suffix.
+func (a *app) capturedRowHandlesFor(d *requestDocument) *capturedRowHandles {
 	if a.capturedRows == nil {
-		a.capturedRows = map[int]*capturedRowHandles{}
+		a.capturedRows = map[string]*capturedRowHandles{}
 	}
-	h := a.capturedRows[id]
+	key := "read-only" + a.detailKeySuffix
+	if d != nil {
+		key = d.debugKey
+	}
+	h := a.capturedRows[key]
 	if h == nil {
 		h = &capturedRowHandles{}
-		a.capturedRows[id] = h
+		a.capturedRows[key] = h
 	}
 	return h
 }

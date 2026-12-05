@@ -310,6 +310,10 @@ type app struct {
 	// on that operation. Nothing here is persisted; a restart starts empty.
 	undoService    *undo.Service
 	undoSuppressed int
+	// bulkUndo is the last Clear or multi-row Delete's Undo snapshot and what
+	// it keeps alive: its rows count against the capture limits with the live
+	// ones, and a newer bulk deletion releases it. See deleteFlows.
+	bulkUndo bulkUndoState
 	// undoApplyCount counts state applications by undo elements. A grouped
 	// operation applies its whole state once, not once per resource.
 	undoApplyCount int
@@ -368,10 +372,11 @@ type app struct {
 	inspectorReqPane, inspectorRespPane ui.Handle
 	editorReqPane, editorRespPane       ui.Handle
 	// capturedRows are the header, Saved and URL rows of each captured
-	// document, by flow ID: a split capture view draws several documents in
-	// one frame, so the rows cannot share one handle. A test reads the
-	// rhythm the header keeps from them.
-	capturedRows map[int]*capturedRowHandles
+	// document, by document identity: a split capture view draws several
+	// documents in one frame, so the rows cannot share one handle. A reused
+	// live document keeps its rows, so selecting a flow does not add a
+	// MyGo handle binding. A test reads the rhythm the header keeps from them.
+	capturedRows map[string]*capturedRowHandles
 	// cookieBar is the one-row toolbar above a cookie table.
 	cookieBar ui.Handle
 	// Captured requests as documents (captured_document.go): the drafts of
@@ -2186,6 +2191,36 @@ func (a *app) current() (flow, bool) {
 	return a.flows[a.visible[a.picked]], true
 }
 
+// pruneChosen drops chosen ids the table no longer shows. The usual one or
+// few chosen rows scan the visible indexes; only a wide choice builds one set,
+// because a 100,000-row map for one chosen row was rebuilt every frame.
+func (a *app) pruneChosen() {
+	if a.chosen.Len() <= 8 {
+		for id := range a.chosen.All() {
+			found := false
+			for _, at := range a.visible {
+				if a.flows[at].id == id {
+					found = true
+					break
+				}
+			}
+			if !found {
+				a.chosen.Remove(id)
+			}
+		}
+		return
+	}
+	visibleIDs := make(map[int]bool, len(a.visible))
+	for _, at := range a.visible {
+		visibleIDs[a.flows[at].id] = true
+	}
+	for id := range a.chosen.All() {
+		if !visibleIDs[id] {
+			a.chosen.Remove(id)
+		}
+	}
+}
+
 // choosePicked puts the row the inspector shows in the table's choice. MyGo
 // paints a table's chosen rows from the selection set it is given, not from
 // the row the keys move from, so a picked row outside that set was drawn like
@@ -2401,15 +2436,7 @@ func (a *app) view(c *ui.Context) {
 	a.views.sync(a)
 	// Bulk actions must never include requests hidden by this view's filters.
 	if a.chosen.Len() > 0 {
-		visibleIDs := make(map[int]bool, len(a.visible))
-		for _, i := range a.visible {
-			visibleIDs[a.flows[i].id] = true
-		}
-		for id := range a.chosen.All() {
-			if !visibleIDs[id] {
-				a.chosen.Remove(id)
-			}
-		}
+		a.pruneChosen()
 		// In a split the group owns the choice; carry the pruning back to it
 		// so a draw pass cannot restore a row the filters now hide.
 		if a.views.split {
@@ -4884,13 +4911,19 @@ func (a *app) flowActionsForCell(c *ui.Context, f flow, cell string) []action {
 	tools = append(tools, do("flow.map-host", locales.MapThisHost(), func() { a.openDNSRule(hostOnly(f.host), f.process) }).in("host"))
 	tools = append(tools, httpsDecryptionMenu(a, f)...)
 	var saveChosen, compareChosen action
-	if chosen := a.selectedFlows(); len(chosen) > 1 {
-		saveChosen = do("flow.save-chosen", locales.SaveRequestsEllipsis(len(chosen)), func() { a.openCollectionSave(chosen) }).in("save")
+	// Only a real multi-selection needs the rows; one chosen row is the
+	// ordinary case, and this menu is rebuilt every frame.
+	if a.chosen.Len() > 1 {
+		if chosen := a.selectedFlows(); len(chosen) > 1 {
+			saveChosen = do("flow.save-chosen", locales.SaveRequestsEllipsis(len(chosen)), func() { a.openCollectionSave(chosen) }).in("save")
+		}
 	}
-	if chosen := a.selectedFlows(); len(chosen) == 2 {
-		compareChosen = do("compare.two", locales.Compare(), func() {
-			a.compareTwo(flowTarget(chosen[0]), flowTarget(chosen[1]))
-		}).in("open")
+	if a.chosen.Len() == 2 {
+		if chosen := a.selectedFlows(); len(chosen) == 2 {
+			compareChosen = do("compare.two", locales.Compare(), func() {
+				a.compareTwo(flowTarget(chosen[0]), flowTarget(chosen[1]))
+			}).in("open")
+		}
 	}
 	return append(actions,
 		compareChosen,
@@ -6236,14 +6269,17 @@ func (a *app) exampleShown(key string) *bool {
 }
 
 // selectedFlows are the flows chosen in the table, in the order captured.
+// The index loop copies only the chosen rows; a range over the values copied
+// every row of a 100,000-row capture on each call.
 func (a *app) selectedFlows() []flow {
 	if a.chosen.Len() == 0 {
 		return nil
 	}
 	var out []flow
-	for _, f := range a.flows {
+	for i := range a.flows {
+		f := &a.flows[i]
 		if a.chosen.Has(f.id) {
-			out = append(out, f)
+			out = append(out, *f)
 		}
 	}
 	return out

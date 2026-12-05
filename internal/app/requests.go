@@ -331,6 +331,25 @@ func (d *requestDocument) load(a *app, r savedRequest, key string) {
 		a.stopMCPDocument(d.mcpUI)
 		d.mcpUI = nil
 	}
+	if key == "" {
+		// A live capture's document is loaded again for each flow it shows.
+		// Nothing from the previous exchange may survive, and its editor
+		// states must not carry that capture's text or undo history.
+		d.clearExchange()
+		d.bodyEditor, d.bodyFor = nil, ""
+		d.preEditor, d.preFor = nil, ""
+		d.postEditor, d.postFor = nil, ""
+		d.queryEditor, d.queryFor = nil, ""
+		d.varsEditor, d.varsFor = nil, ""
+		d.bulkEditor, d.bulkFor = nil, ""
+		d.exampleEditor, d.exampleShown = nil, ""
+		d.historyReader, d.historyStatus, d.historySource = nil, "", ""
+		d.headerBulk, d.headerWarn, d.headerOff = false, false, nil
+		d.methodCustom, d.methodTyped = false, ""
+		d.scriptTab, d.checksFilter, d.responseView = 0, 0, 0
+		d.responseB64, d.responseBase64List = base64BodyCache{}, ui.ListState{}
+		d.responseImageBody, d.responseImageBmp, d.responseImageErr = "", nil, ""
+	}
 	d.savedKey, d.assetID = key, r.ID
 	d.composeName, d.composeCollection = r.Name, r.Collection
 	d.composeMethod, d.composeURL = cmp.Or(r.Method, "GET"), r.URL
@@ -346,7 +365,10 @@ func (d *requestDocument) load(a *app, r savedRequest, key string) {
 		// A request saved before the message list existed keeps its one message.
 		d.wsMessages = []request.WebSocketMessage{{Payload: r.Body}}
 	}
-	d.headerRows, d.headerFor = slices.Clone(r.HeaderList), ""
+	// Reuse the row slices: a reused live document keeps each row's address,
+	// so the variable handles keyed by those addresses survive a reload and
+	// do not bind a new MyGo handle for every selected flow.
+	d.headerRows, d.headerFor = append(d.headerRows[:0], r.HeaderList...), ""
 	d.composePre, d.composePost, d.checks = r.Pre, r.Post, r.Checks
 	d.description, d.settings = r.Description, r.Settings.Clone()
 	effective := a.inheritance(r.Collection).InheritSettings(r.Settings)
@@ -356,20 +378,25 @@ func (d *requestDocument) load(a *app, r savedRequest, key string) {
 	d.asapExpiryText = ""
 	d.tokenSources = slices.Clone(r.TokenSources)
 	d.examples, d.example, d.exampleEditor = slices.Clone(r.Examples), 0, nil
-	d.auth, d.bodyMode, d.formFields = r.Auth, cmp.Or(r.BodyMode, "Raw"), slices.Clone(r.Form)
+	d.auth, d.bodyMode = r.Auth, cmp.Or(r.BodyMode, "Raw")
+	d.formFields = append(d.formFields[:0], r.Form...)
 	d.bodyFile = r.BodyFile
-	d.pathRows = slices.Clone(r.PathVariables)
+	d.pathRows = append(d.pathRows[:0], r.PathVariables...)
 	if rows, err := queryRowsFor(d.composeURL, nil); err == nil {
 		for i := range rows {
 			if i < len(r.QueryDescriptions) {
 				rows[i].Description = r.QueryDescriptions[i]
 			}
 		}
-		d.queryRows, d.querySource = rows, d.composeURL
+		d.queryRows, d.querySource = append(d.queryRows[:0], rows...), d.composeURL
 	}
 	d.graphql = r.GraphQL
-	if d.headerRows == nil && d.composeHeaders != "" {
-		d.headerRows, d.headerFor = parseHeaderRows(d.composeHeaders), d.composeHeaders
+	if len(d.headerRows) == 0 && d.composeHeaders != "" {
+		// Parse before the baseline is taken: a reused row slice is empty but
+		// not nil, and parsing on the first frame would look like an edit.
+		rows := parseHeaderRows(d.composeHeaders)
+		d.headerRows = append(d.headerRows[:0], rows...)
+		d.headerFor = d.composeHeaders
 	}
 	d.auth.Type = cmp.Or(d.auth.Type, "None")
 	d.auth.Location = cmp.Or(d.auth.Location, "Header")
@@ -529,6 +556,7 @@ func (a *app) forgetDocument(d *requestDocument) {
 	if d.sourceFlow != 0 {
 		delete(a.flowDrafts, d.sourceFlow)
 	}
+	delete(a.capturedRows, d.debugKey)
 	if a.live == d {
 		a.live, a.liveFor = nil, 0
 	}

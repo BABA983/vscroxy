@@ -43,6 +43,14 @@ func (a *app) dropUndo() {
 	if a.undoService != nil {
 		a.undoService.Clear()
 	}
+	a.bulkUndo = bulkUndoState{}
+}
+
+// clearCaptureUndo drops the capture rows every Undo element still holds, as
+// a replacement session or a quit does, and forgets their bulk budget.
+func (a *app) clearCaptureUndo() {
+	a.undoHistory().Clear(undoCaptureResource)
+	a.bulkUndo = bulkUndoState{}
 }
 
 func (a *app) undoHistory() *undo.Service {

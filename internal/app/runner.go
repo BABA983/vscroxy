@@ -686,7 +686,7 @@ func (a *app) runnerModal(c *ui.Context, t *ui.Theme) {
 								uikit.Caption(c, row.failure.label()).TextColor(t.Danger).SingleLine().Shrink(0)
 							}
 						})
-					}).Grow(1).Children(func() {
+					}).Grow(1).Label(locales.RunnerResults(r.completed, r.failures)).Children(func() {
 						if len(r.rows) == 0 {
 							if r.running {
 								uikit.EmptyState(c, locales.RunningCollection(), locales.CompletedRequestsWillAppearHere(), nil)

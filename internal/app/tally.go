@@ -26,6 +26,12 @@ type tally struct {
 	replays        map[int][]flow   // replays by the id of their source
 	live           int              // flows this capture recorded, not loaded
 	latest         time.Time        // the newest flow's time; dropping flows never lowers it
+	// decrypted lists the ids of live decrypted HTTPS flows in capture order.
+	// Facts survive edits, which remove a flow from the tally and add it back:
+	// an id stays listed and is skipped once it is no longer known, so the
+	// first entry still present is the first request, and guideSteps stays O(1).
+	decrypted   []int
+	decryptedAt int
 }
 
 // tallyStale reports whether a.flows changed without the tally: the full
@@ -67,6 +73,12 @@ func (a *app) count(f *flow, sign int) {
 	}
 	if f.live {
 		t.live += sign
+		if sign > 0 && f.kind == "" && f.scheme == "https" {
+			// The guide's "first decrypted request" is the first row to keep
+			// this fact. An edit adds its flow back, so the list can repeat an
+			// id; guideSteps skips what the tally no longer knows.
+			t.decrypted = append(t.decrypted, f.id)
+		}
 	}
 	ms := a.frames[f.id]
 	t.memory += int64(sign) * (f.retained() + messagesRetained(ms))
