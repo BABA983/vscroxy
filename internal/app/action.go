@@ -258,12 +258,26 @@ func textOwnsKey(x action, takesText bool) bool {
 	return takesText && x.textOwned
 }
 
+// altGrChord reports a Windows AltGr chord. Windows reports AltGr as
+// Ctrl+Alt, so a layout that types Ł with AltGr+Shift+L arrives as the same
+// modifiers as Map Local's shortcut. The terminal plugin handles this case
+// the same way: the character belongs to the focused text field.
+func altGrChord(mods ui.Modifiers, goos string) bool {
+	return goos == "windows" && mods&(ui.Ctrl|ui.Alt) == ui.Ctrl|ui.Alt
+}
+
+// textOwnsShortcut says one key belongs to the focused text field or editor,
+// for either an explicitly text-owned command or a Windows AltGr chord.
+func textOwnsShortcut(x action, key shortcut, takesText bool, goos string) bool {
+	return takesText && (x.textOwned || altGrChord(key.mods, goos))
+}
+
 // nativeAccelerator is the menu bar's keyboard shortcut for x. A text-owned
 // key has none while a field or editor takes text: the system claims menu key
 // equivalents before the focused content sees the key, so Cmd+/ shown there
 // would open this sheet instead of toggling a comment.
 func nativeAccelerator(x action, takesText bool) string {
-	if textOwnsKey(x, takesText) {
+	if textOwnsShortcut(x, x.shortcut, takesText, runtime.GOOS) {
 		return ""
 	}
 	return x.shortcut.accelerator()
@@ -284,12 +298,11 @@ func (a *app) actionShortcuts(c *ui.Context) {
 		if !x.enabled {
 			continue
 		}
-		// A field or editor owns these keys while it takes text. The commands
-		// remain enabled for the palette and menus; only the window shortcut
-		// is withheld.
-		textOwned := textOwnsKey(x, c.FocusTakesText())
+		// A field or editor owns these keys while it takes text, including a
+		// Windows AltGr chord. The commands remain enabled for the palette
+		// and menus; only the window shortcut is withheld.
 		for _, key := range []shortcut{x.shortcut, x.altShortcut} {
-			if textOwned || key.key == 0 || seen[key] {
+			if key.key == 0 || seen[key] || textOwnsShortcut(x, key, c.FocusTakesText(), runtime.GOOS) {
 				continue
 			}
 			seen[key] = true
