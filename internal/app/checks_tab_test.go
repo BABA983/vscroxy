@@ -7,6 +7,7 @@ import (
 
 	"github.com/baba983/vscroxy/internal/capture"
 	"github.com/baba983/vscroxy/internal/request"
+	"github.com/baba983/vscroxy/internal/uikit"
 	"github.com/baba983/vscroxy/locales"
 	"github.com/egoist/mygo/i18n"
 	"github.com/egoist/mygo/ui"
@@ -54,6 +55,67 @@ func TestChecksTabShowsItsCountBesideTheStatusSlot(t *testing.T) {
 				t.Fatalf("Checks view did not show its results: %v", tt.Texts())
 			}
 		})
+	}
+}
+
+// TestChecksEditorStacksInANarrowPane keeps the Checks form readable when
+// the request is beside the response and the right sidebar takes its width:
+// each title and hint sit above a full-width control, while a wide pane keeps
+// the setting row's title and control side by side.
+func TestChecksEditorStacksInANarrowPane(t *testing.T) {
+	render := func(width int, rightSidebar bool) *ui.Tester {
+		t.Helper()
+		a := workspaceApp()
+		a.rightSidebar.open = rightSidebar
+		if rightSidebar {
+			a.rightSidebar.width = 280
+		}
+		openCleanTab(a, "Checks layout", "https://api.example.com/projects").composeTab = composeTabChecks
+		tt := ui.NewTester(a.view, width, 800)
+		tt.SetLocale("en-US")
+		tt.Frame()
+		tt.Frame()
+		return tt
+	}
+	narrow, wide := render(1280, true), render(1600, false)
+	rows := []struct{ title, hint, control string }{
+		{locales.ExpectedStatus(), locales.EmptyNoStatusAssertion(), locales.ExpectedStatus()},
+		{locales.ResponseHeaders(), locales.ResponseHeadersExactValueAny(), locales.ExpectedResponseHeaders()},
+		{locales.JsonScalarFields(), locales.JsonScalarFieldsRfc6901(), locales.JsonResponseChecks()},
+	}
+	for _, row := range rows {
+		nTitle, ok := narrow.Find(row.title)
+		if !ok {
+			t.Fatalf("narrow pane has no %q title: %v", row.title, narrow.Texts())
+		}
+		nHint, ok := narrow.Find(row.hint)
+		if !ok {
+			t.Fatalf("narrow pane has no %q hint: %v", row.hint, narrow.Texts())
+		}
+		nControl, ok := narrow.AccessByRole(ui.RoleTextField, row.control)
+		if !ok {
+			t.Fatalf("narrow pane has no %q control: %v", row.control, narrow.Texts())
+		}
+		wTitle, ok := wide.Find(row.title)
+		if !ok {
+			t.Fatalf("wide pane has no %q title: %v", row.title, wide.Texts())
+		}
+		wControl, ok := wide.AccessByRole(ui.RoleTextField, row.control)
+		if !ok {
+			t.Fatalf("wide pane has no %q control: %v", row.control, wide.Texts())
+		}
+		if nTitle.Y+nTitle.H > nControl.Bounds.Y || nHint.Y+nHint.H > nControl.Bounds.Y {
+			t.Errorf("%q in the narrow pane is not above its control: title %v, hint %v, control %v", row.title, nTitle, nHint, nControl.Bounds)
+		}
+		if nTitle.H > wTitle.H+0.5 || nTitle.W < uikit.WidthField {
+			t.Errorf("%q wrapped or too narrow in the narrow pane: narrow %v, wide %v", row.title, nTitle, wTitle)
+		}
+		if nControl.Bounds.W <= wControl.Bounds.W {
+			t.Errorf("%q control in the narrow pane is not full width: narrow %v, wide %v", row.title, nControl.Bounds, wControl.Bounds)
+		}
+		if wTitle.Y >= wControl.Bounds.Y+wControl.Bounds.H || wControl.Bounds.Y >= wTitle.Y+wTitle.H {
+			t.Errorf("%q in the wide pane is not beside its control: title %v, control %v", row.title, wTitle, wControl.Bounds)
+		}
 	}
 }
 

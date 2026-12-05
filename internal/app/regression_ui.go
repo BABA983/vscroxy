@@ -10,19 +10,54 @@ import (
 	"github.com/egoist/mygo/ui"
 )
 
-func (a *app) checksEditor(c *ui.Context, d *requestDocument, t *ui.Theme) {
+func (a *app) checksEditor(c *ui.Context, d *requestDocument, t *ui.Theme, width float32) {
+	// PropertyRow keeps its control at Shrink(0) and gives the label the
+	// room left over. A narrow request pane would leave that label a column
+	// too thin to read, so these rows put the control under its title
+	// instead. The label keeps WidthField once the pane's padding, control
+	// and gap are taken out.
+	label := width - 2*t.Space(uikit.SpaceL) - 2*t.Space(uikit.SpaceXS) - uikit.WidthFieldWide - t.Space(uikit.SpaceXL)
+	stacked := width > 0 && label < uikit.WidthField
+	row := func(title, description string, control func()) {
+		if !stacked {
+			uikit.PropertyRow(c, title, description, control)
+			return
+		}
+		ui.Column(c).FillWidth().Gap(t.Space(uikit.SpaceS)).Children(func() {
+			uikit.BodyStrong(c, title)
+			if description != "" {
+				uikit.Hint(c, description)
+			}
+			control()
+		})
+	}
 	ui.Scroll(c).Grow(1).MinHeight(0).FillWidth().Gap(t.Space(uikit.SpaceL)).Padding(0, t.Space(uikit.SpaceXS)).Children(func() {
 		ui.Column(c).FillWidth().Gap(t.Space(uikit.SpaceL)).Children(func() {
-			uikit.PropertyRow(c, locales.ExpectedStatus(), locales.EmptyNoStatusAssertion(), func() {
-				uikit.Input(c, &d.checks.Status).Width(90).Label(locales.ExpectedStatus()).Placeholder("200")
+			row(locales.ExpectedStatus(), locales.EmptyNoStatusAssertion(), func() {
+				field := uikit.Input(c, &d.checks.Status).Label(locales.ExpectedStatus()).Placeholder("200")
+				if stacked {
+					field.FillWidth()
+				} else {
+					field.Width(90)
+				}
 			})
-			uikit.PropertyRow(c, locales.ResponseHeaders(), locales.ResponseHeadersExactValueAny(), func() {
-				uikit.TextArea(c.Key("check-headers"), &d.checks.Headers).Height(72).Font(uikit.FontMono).
-					Radius(uikit.RadiusControl).Label(locales.ExpectedResponseHeaders()).Placeholder("Content-Type: application/json").Width(uikit.WidthFieldWide)
+			row(locales.ResponseHeaders(), locales.ResponseHeadersExactValueAny(), func() {
+				field := uikit.TextArea(c.Key("check-headers"), &d.checks.Headers).Height(72).Font(uikit.FontMono).
+					Radius(uikit.RadiusControl).Label(locales.ExpectedResponseHeaders()).Placeholder("Content-Type: application/json")
+				if stacked {
+					field.FillWidth()
+				} else {
+					field.Width(uikit.WidthFieldWide)
+				}
 			})
-			uikit.PropertyRow(c, locales.JsonScalarFields(), locales.JsonScalarFieldsRfc6901(), func() {
-				uikit.TextArea(c.Key("check-json"), &d.checks.JSON).Height(96).Font(uikit.FontMono).
-					Radius(uikit.RadiusControl).Label(locales.JsonResponseChecks()).Placeholder("/data/id = 42\n/items/0/name = \"example\"\n/ok = true").Width(uikit.WidthFieldWide)
+			row(locales.JsonScalarFields(), locales.JsonScalarFieldsRfc6901(), func() {
+				field := uikit.TextArea(c.Key("check-json"), &d.checks.JSON).Height(96).Font(uikit.FontMono).
+					Radius(uikit.RadiusControl).Label(locales.JsonResponseChecks()).Placeholder("/data/id = 42\n/items/0/name = \"example\"\n/ok = true")
+				if stacked {
+					field.FillWidth()
+				} else {
+					field.Width(uikit.WidthFieldWide)
+				}
 			})
 		})
 		if _, _, _, err := d.checks.Parse(); err != nil {
