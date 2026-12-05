@@ -371,6 +371,12 @@ func (r Request) Execute(ctx context.Context, srv *capture.Server, in Context, v
 			out.Tests, out.Vars = run.tests, run.vars
 			return out
 		}
+		// Postman's sandbox runs over HTTP/1.1 unless a request explicitly
+		// selects another version. Keep auto negotiation for ordinary sends,
+		// but let response scripts see transfer framing as Postman does.
+		if policy.HTTPVersion == "" && hasPostScripts(r, in.Folders) {
+			policy.HTTPVersion = "1.1"
+		}
 		if r.Checks != (Checks{}) {
 			policy.Redirects.Mode = capture.RedirectManual
 		}
