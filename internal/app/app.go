@@ -310,6 +310,10 @@ type app struct {
 	// on that operation. Nothing here is persisted; a restart starts empty.
 	undoService    *undo.Service
 	undoSuppressed int
+	// bulkUndo is the last Clear or multi-row Delete's Undo snapshot and what
+	// it keeps alive: its rows count against the capture limits with the live
+	// ones, and a newer bulk deletion releases it. See deleteFlows.
+	bulkUndo bulkUndoState
 	// undoApplyCount counts state applications by undo elements. A grouped
 	// operation applies its whole state once, not once per resource.
 	undoApplyCount int

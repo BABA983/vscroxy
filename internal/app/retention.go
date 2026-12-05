@@ -89,10 +89,23 @@ func (a *app) trimFlows() (from, past int) {
 	maxMemory := int64(cmp.Or(a.memoryLimit, defaultMemoryLimit)) << 20
 	maxDisk := int64(cmp.Or(a.diskLimit, defaultDiskLimit)) << 30
 	t := &a.tally
-	count := len(a.flows)
-	over := func() bool { return count > maxCount || t.memory > maxMemory || t.disk > maxDisk }
+	// The last bulk deletion's Undo keeps its rows, so they count against the
+	// same limits as the live ones. Undo goes first: the rows a person is
+	// reading now matter more than a snapshot of the rows they cleared.
+	count := len(a.flows) + a.bulkUndo.count
+	undoMemory, undoDisk := a.bulkUndo.memory, a.bulkUndo.disk
+	over := func() bool {
+		return count > maxCount || t.memory+undoMemory > maxMemory || t.disk+undoDisk > maxDisk
+	}
 	if !over() {
 		return 0, 0
+	}
+	if a.bulkUndo.handle != nil {
+		a.releaseBulkUndo()
+		count, undoMemory, undoDisk = len(a.flows), 0, 0
+		if !over() {
+			return 0, 0
+		}
 	}
 	var files []string
 	var pinned []flow

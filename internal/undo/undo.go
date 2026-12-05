@@ -454,6 +454,33 @@ func (s *Service) Clear(resources ...string) {
 	s.dropUnreferenced(dropped)
 }
 
+// Drop releases one element from every stack it is on, as a retained snapshot
+// a newer operation replaces. Its toast no longer finds it, and what only it
+// needed is released once no stack reaches it.
+func (s *Service) Drop(h *Handle) {
+	if h == nil {
+		return
+	}
+	var dropped []*entry
+	for _, st := range s.stacks {
+		st.past = slices.DeleteFunc(st.past, func(e *entry) bool {
+			if e.id != h.id {
+				return false
+			}
+			dropped = append(dropped, e)
+			return true
+		})
+		st.future = slices.DeleteFunc(st.future, func(e *entry) bool {
+			if e.id != h.id {
+				return false
+			}
+			dropped = append(dropped, e)
+			return true
+		})
+	}
+	s.dropUnreferenced(dropped)
+}
+
 // dropUnreferenced releases each element no stack reaches any more, once.
 func (s *Service) dropUnreferenced(entries []*entry) {
 	seen := make(map[uint64]bool, len(entries))
