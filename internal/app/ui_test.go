@@ -292,7 +292,7 @@ func TestActiveToolChipsChangeConfigurationInBothWorkspaces(t *testing.T) {
 			if !a.toolsOpen || a.toolsPage != "rules" {
 				t.Fatal("breakpoint chip did not open the rules")
 			}
-			click("Done")
+			click("Close tab: Settings")
 			click("Disable Scenario: Offline")
 			if capture.ActiveScenario(a.rules) != "Offline" || capture.ActiveScenario(a.srv.Rules()) != "Offline" || !tt.HasText("Could not disable scenario") {
 				t.Fatal("failed save hid or deactivated the active scenario")
@@ -621,7 +621,7 @@ func TestCaptureSaysHttpsStaysEncryptedUntilTheCertificateIsTrusted(t *testing.T
 	if !a.settingsOpen || a.settingsTab != 2 {
 		t.Fatalf("Install certificate opened settings page %d, want the HTTPS page", a.settingsTab)
 	}
-	a.settingsOpen = false
+	a.closeSettings()
 	tt.Frame()
 	if err := tt.Click("Dismiss the certificate banner"); err != nil {
 		t.Fatal(err)
@@ -1674,14 +1674,13 @@ func TestSettingsCategoriesKeepNativeNavigationAndEditorRoutes(t *testing.T) {
 	tt.Scroll(600, 300, 0, 200) // the Ignored group is below the search bar and fold
 	tt.Frame()
 	click("Ignored hosts…")
-	if !tt.HasText("Ignored hosts") || a.settingsOpen {
+	if !tt.HasText("Ignored hosts") {
 		t.Fatal("Capture did not hand off to the existing ignored-host editor")
 	}
 	click("Cancel")
-	openSettingsFromBar(t, tt)
-	click("Done")
+	click("Close tab: Settings")
 	if a.settingsOpen {
-		t.Fatal("the fixed Done footer was not reachable")
+		t.Fatal("the Settings tab's close button was not reachable")
 	}
 }
 
@@ -5168,10 +5167,10 @@ func TestRuleEditorPersistsOrderingTogglesAndCapturedMock(t *testing.T) {
 	}
 	click("New rule")
 	tt.SetSize(960, 600)
-	for _, label := range []string{"Done", "Save rule"} {
+	for _, label := range []string{"Close tab: Settings", "Save rule"} {
 		bounds, ok := tt.Find(label)
 		if !ok || bounds.Y < 20 || bounds.Y+bounds.H > 580 {
-			t.Fatalf("rule action %q outside the compact dialog: %v", label, bounds)
+			t.Fatalf("rule action %q outside the compact window: %v", label, bounds)
 		}
 	}
 	tt.SetSize(1100, 650)
@@ -5237,7 +5236,7 @@ func TestRuleEditorPersistsOrderingTogglesAndCapturedMock(t *testing.T) {
 	if rules = load(); len(rules) != 1 || rules[0].Name != "Development API" {
 		t.Fatalf("delete not persisted: %+v", rules)
 	}
-	click("Done")
+	click("Close tab: Settings")
 	if err := tt.RightClick("api.example.com/projects"); err != nil {
 		t.Fatal(err)
 	}
@@ -5247,6 +5246,7 @@ func TestRuleEditorPersistsOrderingTogglesAndCapturedMock(t *testing.T) {
 	// The form scrolls: bring a field into view before using it, as a user does.
 	reveal := func(label string) {
 		t.Helper()
+		dismissToasts(t, tt) // a save's toast stacks over the form's bottom
 		for _, dy := range []float32{120, 120, 120, 120, -120, -120, -120, -120, -120, -120, -120, -120} {
 			if b, ok := tt.Find(label); ok && b.H > 0 {
 				return
@@ -5290,7 +5290,7 @@ func TestRuleEditorPersistsOrderingTogglesAndCapturedMock(t *testing.T) {
 	if body, err := os.ReadFile(rules[2].Target); err != nil || string(body) != "typed" {
 		t.Fatalf("typed body %q: %v", body, err)
 	}
-	click("Done")
+	click("Close tab: Settings")
 	click("Manage")
 	if err := chooseMenu(tt, "Debugging rules…"); err != nil {
 		t.Fatal(err)
@@ -5822,9 +5822,10 @@ func TestClientSetupCopiedCommandProducesLiveDecryptionEvidence(t *testing.T) {
 	}
 }
 
-func TestSettingsWindowViewChangesSharedState(t *testing.T) {
+func TestSettingsTabChangesSharedState(t *testing.T) {
 	a := workspaceApp()
-	tt := ui.NewTester(a.settingsView, 760, 560)
+	a.settingsOpen = true
+	tt := ui.NewTester(a.view, 960, 600)
 	if err := tt.Click("Settings category: Appearance"); err != nil {
 		t.Fatal(err)
 	}

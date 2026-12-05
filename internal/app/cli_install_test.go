@@ -301,7 +301,7 @@ func TestCLIPackageLinkShowsAsPackageInstalled(t *testing.T) {
 	f.entries[link] = "../../opt/vscroxy/bin/vscroxy-cli"
 	a.cliTool.installer = i
 	a.showSettings()
-	tt := ui.NewTester(a.settingsView, 760, 1200)
+	tt := ui.NewTester(a.view, 760, 1200)
 	tt.Frame()
 	if want := locales.CliInstalledByPackage(link); !tt.HasText(want) {
 		t.Fatalf("Settings does not show %q: %v", want, tt.Texts())

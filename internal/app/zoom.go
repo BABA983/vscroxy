@@ -33,9 +33,6 @@ func (a *app) setZoom(level float32) {
 	a.bypassSettingsSave()
 	_ = a.persistSettings()
 	a.invalidate()
-	if a.settingsWin != nil {
-		a.settingsWin.Invalidate()
-	}
 }
 
 // stepZoom moves to the next or previous level, and stops at either end:

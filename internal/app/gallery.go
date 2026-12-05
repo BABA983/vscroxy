@@ -58,10 +58,6 @@ func NewGallery(screen string) *Gallery {
 // View draws the screen. Settings screens are the Settings window's content,
 // as its own window draws it; every other screen is the main window.
 func (g *Gallery) View(c *ui.Context) {
-	if g.settings {
-		g.a.settingsView(c)
-		return
-	}
 	g.a.view(c)
 }
 
