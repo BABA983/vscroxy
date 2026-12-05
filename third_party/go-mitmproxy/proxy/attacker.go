@@ -1236,12 +1236,6 @@ func (a *attacker) attack(res http.ResponseWriter, req *http.Request) {
 		close:      proxyRes.Close,
 		raw:        proxyRes,
 	}
-	// Go keeps transfer framing apart from Header. Keep what the server sent
-	// with the response it describes, so scripts and the Headers view can see
-	// it; request replay still strips it as a connection header.
-	if len(proxyRes.TransferEncoding) > 0 && f.Response.Header.Get("Transfer-Encoding") == "" {
-		f.Response.Header.Set("Transfer-Encoding", strings.Join(proxyRes.TransferEncoding, ", "))
-	}
 	// A gRPC server may end a call in the header block itself, with its
 	// status there and no body at all: a client reads that frame as the
 	// trailers. Hand the status over as trailers so the call keeps its

@@ -277,19 +277,25 @@ the response's `Content-Encoding` (`gzip`, `deflate`, `br` or `zstd`) through a
 small queue to a decoder and event parser while the original bytes continue
 to the client unchanged. The parser waits for each decoded chunk, so events
 appear before EOF; an unrecognized encoding keeps the old byte-scanning
-behaviour. `TestGzipSSEEventsArriveBeforeEOF` sends gzip events with explicit
-flushes through the proxy and checks both live frames and byte-identical
-forwarding.
+behaviour. The request handler calls `finish` when it exits, including after a
+downstream write failure or `http.ErrAbortHandler`: that closes the queue and
+waits for the parser, so a client hang-up cannot strand the decoder goroutine.
+`TestGzipSSEEventsArriveBeforeEOF` sends gzip events with explicit flushes
+through the proxy and checks both live frames and byte-identical forwarding;
+`TestGzipSSEParserStopsWhenClientDisconnects` resets the client mid-stream and
+checks that the parser exits.
 
 ## Response transfer framing
 
-`attacker.go` copies the server's `http.Response.TransferEncoding` into the
-engine response header before forwarding it, because Go keeps transfer framing
-apart from `Header`. `capture` also folds it into the structured response
-headers it publishes (`responseHeader`), so post-response scripts and the
-response Headers view see `Transfer-Encoding` as the server sent it. The body
-bytes and transfer coding are unchanged; replay requests still remove
-`Transfer-Encoding` through `capture.hopHeaders`.
+Go keeps transfer framing apart from `Header`. `Response.TransferEncoding()`
+exposes it to `capture`, which folds it into the structured response headers it
+publishes (`responseHeader`) for the Headers view, scripts and HAR. The engine
+does not write `Transfer-Encoding` into the header block it forwards, so
+net/http owns the client leg's framing (HTTP/1.0 and no-body statuses included).
+For an authored send, `capture` also carries the upstream framing from the
+proxy's response hook to the replay result, since the proxy may re-frame a
+buffered body. Replay requests still remove `Transfer-Encoding` through
+`capture.hopHeaders`.
 
 ## `proxy/proxy.go` and `proxy/entry.go`, listener ownership
 
