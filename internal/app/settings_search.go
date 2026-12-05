@@ -188,6 +188,15 @@ func (a *app) settingsSearchField(c *ui.Context) {
 			a.settingsQuery = ""
 			a.settingsFocusSearch = 0
 		})
+		// Down leaves the field for its results, as VS Code's settings
+		// search does. The rows then move with the arrows as one group.
+		input.OnTextKey(func(k ui.TextKey) bool {
+			if k.Mods == 0 && k.Key == ui.KeyDown {
+				a.settingsFocusResults = true
+				return true
+			}
+			return false
+		})
 	}
 	uikit.Tip(c, field, locales.SettingsSearchHint())
 	if a.settingsQuery != "" && uikit.SecondaryButton(c, locales.Clear()).KeepFocus().Clicked() {
@@ -197,7 +206,9 @@ func (a *app) settingsSearchField(c *ui.Context) {
 
 // settingsSearchResults draws ranked hits grouped by Settings section. The
 // row's own title and description carry the matched spans, and a modified
-// row gets the same edge marker and menu as a row on a Settings page.
+// row gets the same edge marker and menu as a row on a Settings page. The rows
+// are one focus group: Down in the search field enters them, the arrows move
+// among them, and Enter reveals the setting, as a click does.
 func (a *app) settingsSearchResults(c *ui.Context, t *ui.Theme) {
 	_, modifiedOnly := settingsSearchQuery(a.settingsQuery)
 	hits := settingsFind(a, a.settingsQuery)
@@ -205,6 +216,8 @@ func (a *app) settingsSearchResults(c *ui.Context, t *ui.Theme) {
 	if !modifiedOnly {
 		tools = a.toolSearch(a.settingsQuery)
 	}
+	focusResults := a.settingsFocusResults
+	a.settingsFocusResults = false
 	if modifiedOnly {
 		uikit.Hint(c, locales.SettingsModifiedCount(len(hits))).Padding(0, t.Space(uikit.SpaceXL))
 		if len(hits) == 0 {
@@ -215,23 +228,45 @@ func (a *app) settingsSearchResults(c *ui.Context, t *ui.Theme) {
 		uikit.Hint(c, locales.SettingsSearchNoMatches(a.settingsQuery)).Padding(t.Space(uikit.SpaceM), t.Space(uikit.SpaceXL))
 		return
 	}
-	defer a.toolSearchResults(c, t, tools)
-	var section settingsSection = -1
-	for _, hit := range hits {
-		if hit.entry.spec.section != section {
-			section = hit.entry.spec.section
-			uikit.Label(c, section.title()).Padding(t.Space(uikit.SpaceL), t.Space(uikit.SpaceXL))
+	first := true
+	ui.Column(c).FillWidth().FocusGroup(ui.Vertical).Role(ui.RoleGroup).Label(locales.SettingsSearchResults()).Children(func() {
+		var section settingsSection = -1
+		for _, hit := range hits {
+			if hit.entry.spec.section != section {
+				section = hit.entry.spec.section
+				uikit.Label(c, section.title()).Padding(t.Space(uikit.SpaceL), t.Space(uikit.SpaceXL))
+			}
+			row := a.settingsSearchResultRow(c, t, hit)
+			if first {
+				row.Bind(&a.settingsResultFocus)
+				first = false
+			}
 		}
-		a.settingsSearchResultRow(c, t, hit)
+		if row := a.toolSearchResults(c, t, tools); first && row.Valid() {
+			row.Bind(&a.settingsResultFocus)
+			first = false
+		}
+	})
+	// The row exists now, so its focus is no longer a wait for a hidden
+	// control: move the keyboard into the results this frame.
+	if focusResults && !first {
+		a.settingsResultFocus.Focus()
 	}
 }
 
-func (a *app) settingsSearchResultRow(c *ui.Context, t *ui.Theme, hit settingsSearchHit) {
+func (a *app) settingsSearchResultRow(c *ui.Context, t *ui.Theme, hit settingsSearchHit) ui.Element {
 	id := hit.entry.spec.id
 	row := ui.Row(c.Key("settings-result:"+id)).FillWidth().MinHeight(uikit.SettingsRowHeight).
 		Padding(t.Space(uikit.SpaceS), t.Space(uikit.SpaceXL)).Gap(t.Space(uikit.SpaceM)).
-		AlignItems(ui.Center)
+		AlignItems(ui.Center).Focusable().Role(ui.RoleButton).Label(hit.entry.title)
 	reveal := func() { a.revealSetting(id) }
+	row.OnClick(reveal)
+	if row.Focused() {
+		// Down hands the row the keyboard from the field; its own ring is
+		// for a focus the keyboard moved, so show where the keys are even
+		// for an app-requested focus.
+		row.Border(2, uikit.Colors(t).Primary)
+	}
 	row.Children(func() {
 		if hit.modified {
 			ui.Box(c).Width(3).Height(uikit.SettingsRowHeight - t.Space(uikit.SpaceL)).Shrink(0).
@@ -239,10 +274,10 @@ func (a *app) settingsSearchResultRow(c *ui.Context, t *ui.Theme, hit settingsSe
 		} else {
 			ui.Box(c).Width(3).Shrink(0)
 		}
-		// Only the text acts as a link. An ⋯ press outside this column must
-		// not reveal the setting and rebuild the row under the open menu.
-		head := ui.Column(c).Grow(1).MinWidth(0).Gap(0).Role(ui.RoleButton)
-		head.OnClick(reveal)
+		// The whole row acts as the button, so the text takes no click of
+		// its own: a press on the ⋯ menu is the menu's, and does not rebuild
+		// the row under it.
+		head := ui.Column(c).Grow(1).MinWidth(0).Gap(0)
 		head.Children(func() {
 			settingsHighlighted(c, hit.entry.title, hit.titleMatches, uikit.Scaled(uikit.TextBody), false, t.Text)
 			settingsHighlighted(c, hit.entry.description, hit.descriptionMatches, uikit.Scaled(uikit.TextSmall), false, t.TextMuted)
@@ -260,6 +295,7 @@ func (a *app) settingsSearchResultRow(c *ui.Context, t *ui.Theme, hit settingsSe
 			})
 		}
 	})
+	return row
 }
 
 // settingsHighlighted adds the fuzzy spans to a title, description or id and
@@ -347,16 +383,24 @@ func (a *app) toolSearch(input string) []toolSearchHit {
 }
 
 // toolSearchResults lists the tools' hits under the settings: a row names
-// what it found and where, and opens it there.
-func (a *app) toolSearchResults(c *ui.Context, t *ui.Theme, hits []toolSearchHit) {
+// what it found and where, and opens it there. It returns the first row, for
+// the search field's Down to focus when no setting matched.
+func (a *app) toolSearchResults(c *ui.Context, t *ui.Theme, hits []toolSearchHit) ui.Element {
 	if len(hits) == 0 {
-		return
+		return ui.Element{}
 	}
 	uikit.Label(c, locales.Tools()).Padding(t.Space(uikit.SpaceL), t.Space(uikit.SpaceXL))
+	var first ui.Element
 	for _, hit := range hits {
 		row := ui.Row(c.Key("tool-result:"+hit.key)).FillWidth().MinHeight(uikit.HeightRow).
 			Padding(t.Space(uikit.SpaceS), t.Space(uikit.SpaceXL)).Gap(t.Space(uikit.SpaceM)).AlignItems(ui.Center).
-			Role(ui.RoleButton).Label(hit.kind + ": " + hit.name)
+			Focusable().Role(ui.RoleButton).Label(hit.kind + ": " + hit.name)
+		if !first.Valid() {
+			first = row
+		}
+		if row.Focused() {
+			row.Border(2, uikit.Colors(t).Primary)
+		}
 		if row.Hovered() {
 			row.Background(t.SurfaceHover)
 		}
@@ -370,4 +414,5 @@ func (a *app) toolSearchResults(c *ui.Context, t *ui.Theme, hits []toolSearchHit
 			uikit.Meta(c, hit.kind).SingleLine()
 		})
 	}
+	return first
 }

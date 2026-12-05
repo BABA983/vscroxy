@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/json/v2"
 	"errors"
+	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
@@ -24,7 +25,7 @@ func TestSavedFilesCarryTheirFormatVersion(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !bytes.Contains(data, []byte(`"version":2`)) {
+	if want := []byte(fmt.Sprintf(`"version":%d`, store.Settings.Current)); !bytes.Contains(data, want) {
 		t.Fatalf("settings = %s", data)
 	}
 	// The second save keeps the file it replaces.
@@ -72,7 +73,7 @@ func TestSavedFilesCarryTheirFormatVersion(t *testing.T) {
 func TestANewerFileIsRefusedAndLeftUntouched(t *testing.T) {
 	dir := t.TempDir()
 	settingsPath := filepath.Join(dir, "settings.json")
-	newer := []byte(`{"version":3,"proxyPort":9000}`)
+	newer := []byte(fmt.Sprintf(`{"version":%d,"proxyPort":9000}`, store.Settings.Current+1))
 	if err := os.WriteFile(settingsPath, newer, 0o600); err != nil {
 		t.Fatal(err)
 	}

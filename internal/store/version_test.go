@@ -29,7 +29,7 @@ func testFormats(t *testing.T) map[string]struct {
 		member  string
 		version int
 	}{
-		"settings":            {Settings, "settings.json", "", 2},
+		"settings":            {Settings, "settings.json", "", 3},
 		"rules":               {Rules, "rules.json", "rules", 0},
 		"ssl":                 {SSL, "ssl.json", "", 0},
 		"env":                 {Env, "env.json", "", 0},
@@ -93,15 +93,15 @@ func TestUnversionedTestDataReadsAsVersionOne(t *testing.T) {
 }
 
 // TestSettingsMigrationAddsTheSystemProxyIntent reads the version 1 fixture
-// and checks the version 2 file it becomes: every value kept, the remembered
-// system proxy off, the menu bar cat animated, and nothing to do on a second
-// read.
+// and checks the version 3 file it becomes: every value kept, the remembered
+// system proxy off, the menu bar cat animated, no zoom invented, and nothing to
+// do on a second read.
 func TestSettingsMigrationAddsTheSystemProxyIntent(t *testing.T) {
 	old, err := os.ReadFile("testdata/settings.json")
 	if err != nil {
 		t.Fatal(err)
 	}
-	want, err := os.ReadFile("testdata/settings.v2.json")
+	want, err := os.ReadFile("testdata/settings.v3.json")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -118,6 +118,41 @@ func TestSettingsMigrationAddsTheSystemProxyIntent(t *testing.T) {
 	}
 	if !reflect.DeepEqual(have, expected) {
 		t.Fatalf("migrated settings = %s, want %s", got, want)
+	}
+	if again, err := Settings.Read(got); err != nil || !bytes.Equal(again, got) {
+		t.Fatalf("second read = %s, %v", again, err)
+	}
+}
+
+// TestSettingsMigrationKeepsTheZoomUnset reads the version 2 fixture, the file
+// the app wrote before zoom was saved, and checks the version 3 file it
+// becomes: every value kept, no zoom invented (a missing zoom is 100%), and
+// nothing to do on a second read.
+func TestSettingsMigrationKeepsTheZoomUnset(t *testing.T) {
+	old, err := os.ReadFile("testdata/settings.v2.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	want, err := os.ReadFile("testdata/settings.v3.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	got, err := Settings.Read(old)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var have, expected map[string]any
+	if err := json.Unmarshal(got, &have); err != nil {
+		t.Fatalf("migrated settings are not a JSON object: %v\n%s", err, got)
+	}
+	if err := json.Unmarshal(want, &expected); err != nil {
+		t.Fatal(err)
+	}
+	if !reflect.DeepEqual(have, expected) {
+		t.Fatalf("migrated settings = %s, want %s", got, want)
+	}
+	if have["zoom"] != nil {
+		t.Fatalf("migration invented a zoom: %s", got)
 	}
 	if again, err := Settings.Read(got); err != nil || !bytes.Equal(again, got) {
 		t.Fatalf("second read = %s, %v", again, err)

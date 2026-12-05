@@ -9436,5 +9436,10 @@
   "hideSteps": "Hide steps",
   "noSavedRequestsYet": "No saved requests yet.",
   "pasteCurl": "Paste cURL…",
-  "orSendARequestFromTheSampleApi": "Or send a request from the sample API"
+  "orSendARequestFromTheSampleApi": "Or send a request from the sample API",
+  "actualSize": "Actual Size",
+  "zoomIn": "Zoom In",
+  "zoomOut": "Zoom Out",
+  "mainWindow": "Main window",
+  "settingsSearchResults": "Settings search results"
 }

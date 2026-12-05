@@ -22,6 +22,9 @@ import (
 type settings struct {
 	// Appearance is "light" or "dark"; empty follows the system.
 	Appearance string `json:"appearance,omitempty"`
+	// Zoom is the window's content zoom (0.8 to 2); zero is 100%, which is
+	// what a file written before zoom existed means.
+	Zoom float32 `json:"zoom,omitempty"`
 	// LogLevel is one of applog's level names; empty is Info. A --log-level
 	// flag overrides it for one run without changing what is saved here.
 	LogLevel string `json:"logLevel,omitempty"`
@@ -286,6 +289,7 @@ func savedLayout(l ui.TableLayout) columnLayout {
 // sameSettings reports whether two settings would write the same file.
 func sameSettings(x, y settings) bool {
 	return x.Appearance == y.Appearance &&
+		x.Zoom == y.Zoom &&
 		x.LogLevel == y.LogLevel &&
 		x.Language == y.Language &&
 		x.SidebarWidth == y.SidebarWidth &&

@@ -188,9 +188,29 @@ func (a *app) leaveSettings() {
 	a.settingsOpen = false
 }
 
+// closeSettings closes Settings as its close button does: the window goes, or
+// the dialog in a build without one, and whatever Tools had unsaved is
+// discarded on the way out.
+func (a *app) closeSettings() {
+	if a.settingsWin != nil {
+		a.settingsWin.Close()
+		return
+	}
+	a.settingsOpen = false
+	if a.toolsOpen {
+		a.closeTools()
+	}
+}
+
 // settingsView is the Settings window: the categories and their content,
 // on the same state as the main window, which it redraws as it changes.
 func (a *app) settingsView(c *ui.Context) {
+	a.applyZoom(c)
+	// Escape on an empty search field is the window's: it closes Settings as
+	// it closes Tools. A query takes Escape itself, to clear.
+	if a.settingsQuery == "" {
+		c.OnShortcut(0, ui.KeyEscape, a.closeSettings)
+	}
 	for _, text := range a.attention.drainAnnouncements() {
 		c.Announce(text)
 	}
@@ -205,7 +225,7 @@ func (a *app) settingsView(c *ui.Context) {
 	if a.settingsFocused {
 		a.showNotices(c)
 	}
-	ui.Column(c).Fill().Background(t.Background).Children(func() {
+	ui.Column(c).Fill().Background(t.Background).Role(ui.RoleMain).Label(locales.Settings()).Children(func() {
 		a.settingsTitleBar(c, t)
 		a.settingsContent(c, t, a.settingsFocused, nil, false)
 	})
@@ -279,7 +299,7 @@ func (a *app) settingsContent(c *ui.Context, t *ui.Theme, active bool, footer fu
 			return
 		}
 		ui.Row(c).Grow(1).FillWidth().MinHeight(0).AlignItems(ui.Stretch).Children(func() {
-			uikit.SidebarList(c, "settings-categories", &a.settingsChoice, a.chooseSettingsCategory, func() {
+			uikit.SidebarList(c, "settings-categories", locales.Settings(), &a.settingsChoice, a.chooseSettingsCategory, func() {
 				// Two groups in one list: what the app is set to, then the
 				// debugging tools that change traffic, as VS Code keeps its
 				// settings and its editors behind one gear.
