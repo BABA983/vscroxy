@@ -459,6 +459,7 @@ func sessionFrom(flows []flow, frames map[int][]frame) sessionFile {
 
 func sessionFromContext(ctx context.Context, flows []flow, frames map[int][]frame) (sessionFile, error) {
 	s := sessionFile{Version: 1, Flows: make([]sessionFlow, 0, len(flows))}
+	written := make(map[int]struct{}, len(flows))
 	for _, f := range flows {
 		if err := ctx.Err(); err != nil {
 			return sessionFile{}, err
@@ -510,10 +511,17 @@ func sessionFromContext(ctx context.Context, flows []flow, frames map[int][]fram
 			saved.ResBytes, saved.ResBody = []byte(saved.ResBody), ""
 		}
 		s.Flows = append(s.Flows, saved)
+		written[f.id] = struct{}{}
 	}
 	if len(frames) > 0 {
 		s.Frames = make(map[int][]sessionFrameData, len(frames))
 		for id, list := range frames {
+			if _, ok := written[id]; !ok {
+				// A cleared capture can leave messages behind for Undo while
+				// their exchanges are gone. The reader refuses messages without
+				// an exchange, so only save messages next to a saved flow.
+				continue
+			}
 			for _, fr := range list {
 				if err := ctx.Err(); err != nil {
 					return sessionFile{}, err

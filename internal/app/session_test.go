@@ -234,6 +234,37 @@ func TestSessionRoundTrip(t *testing.T) {
 	}
 }
 
+// TestSessionAfterClearSavesOnlyWrittenFlowFrames is the clear→capture→save
+// path: Clear keeps deleted flows' messages for Undo, so saving right then must
+// not write messages whose exchanges are gone. The reader stays strict.
+func TestSessionAfterClearSavesOnlyWrittenFlowFrames(t *testing.T) {
+	a := workspaceApp()
+	a.frames = map[int][]frame{
+		1: {{direction: "out", kind: "text", data: "stale one"}},
+		2: {{direction: "in", kind: "text", data: "stale two"}},
+	}
+	a.clearCaptured()
+	a.flows = append(a.flows, flow{id: 3, method: "GET", scheme: "https", host: "api.example.com",
+		path: "/after-clear", url: "https://api.example.com/after-clear", status: 200})
+	a.frames[3] = []frame{{direction: "in", kind: "text", data: "kept"}}
+
+	flows, frames := a.snapshot()
+	path := filepath.Join(t.TempDir(), "cleared.session.json")
+	if err := writeSession(path, flows, frames); err != nil {
+		t.Fatalf("write: %v", err)
+	}
+	saved, err := readSessionFile(path)
+	if err != nil {
+		t.Fatalf("read back the saved session: %v", err)
+	}
+	if len(saved.Flows) != 1 || saved.Flows[0].ID != 3 {
+		t.Fatalf("saved flows = %+v, want only the flow captured after Clear", saved.Flows)
+	}
+	if len(saved.Frames) != 1 || len(saved.Frames[3]) != 1 || saved.Frames[3][0].Data != "kept" {
+		t.Fatalf("saved frames = %+v, want only the remaining flow's message", saved.Frames)
+	}
+}
+
 func TestSessionRetainsReplaySources(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "session.json")
 	flows := []flow{{id: 17, method: "GET", status: 200}, {id: 41, replayOf: 17, method: "GET", status: 201}}
