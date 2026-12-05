@@ -58,6 +58,12 @@ including `~/.local/bin/vscroxy`; put it beside its archive and run
    trust store; the guide covers it along with Java, Node.js, phones and
    simulators.
 
+The CA only needs to be trusted by the client you capture: `curl --cacert <path>`,
+a dedicated browser profile that imports it, or
+`NODE_EXTRA_CA_CERTS=<path>` for Node. System-wide trust is optional;
+**Settings → HTTPS → Show certificate** opens the folder holding the PEM and DER
+files.
+
 On an unsigned macOS build, macOS can refuse the CA import before it shows the
 authorization prompt. Import and trust it by hand: open **Keychain Access**,
 select the **System** keychain, choose **File → Import Items…** and pick

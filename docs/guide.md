@@ -4179,6 +4179,18 @@ menu bar.
 - **Manage domains…** opens the HTTPS decryption editor. Trusting the CA and
   enabling domain decryption are separate steps; neither enables the other.
 
+Trust is per client, not per machine. A client that trusts the CA itself is
+decrypted even when the system store does not: `curl --cacert <path>`, a
+dedicated browser profile that imports the CA, or `NODE_EXTRA_CA_CERTS=<path>`
+for Node. **Install & Trust…** is optional, the shortcut for apps that read only
+the system store. Some capture tools require system-wide trust before they
+decrypt anything; here, system trust only widens which clients need no setup of
+their own. To find the files, open **Settings → HTTPS** and choose
+**Show certificate**; it reveals `vscroxy-ca-cert.pem`, with the DER copy
+`vscroxy-ca-cert.cer` beside it in the `ca` folder. The default is
+`~/.vscroxy/ca`; **Settings → General → Data folder** shows the folder in use
+when it was moved.
+
 Each helper runs off the UI thread because the platform may prompt for a
 password. Installation is followed by a new trust check; failures remain
 visible on the HTTPS page, including after **Check again** until trust is
