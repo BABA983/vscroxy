@@ -8569,18 +8569,20 @@ func TestClientIconTargetsTheOutermostApp(t *testing.T) {
 }
 
 // A tunnel that opened shows the lock; one the proxy refused keeps its 502,
-// so a failed tunnel never reads as a working one.
+// so a failed tunnel never reads as a working one. A tunnel saved by an older
+// build with status 0 keeps the same lock.
 func TestTunnelStatusSeparatesOpenedFromRefused(t *testing.T) {
 	a := workspaceApp()
 	a.flows = []flow{
-		{id: 1, method: "CONNECT", host: "gateway.icloud.com.cn", kind: "connect", status: 0, process: "cloudd"},
+		{id: 1, method: "CONNECT", host: "gateway.icloud.com.cn", kind: "connect", status: 200, process: "cloudd"},
 		{id: 2, method: "CONNECT", host: "refused.test", kind: "connect", status: 502, process: "cloudd"},
+		{id: 3, method: "CONNECT", host: "legacy.test", kind: "connect", status: 0, process: "cloudd"},
 	}
 	a.recount()
 	a.applyFilter()
 	tt := ui.NewTester(a.view, 1280, 800)
 	tt.Frame()
-	if !tt.HasText(locales.TunnelTooltip(0)) {
+	if !tt.HasText(locales.TunnelTooltip(200)) || !tt.HasText(locales.TunnelTooltip(0)) {
 		t.Fatalf("an opened tunnel has no lock: %q", tt.Texts())
 	}
 	if !tt.HasText("502") {
@@ -8588,6 +8590,9 @@ func TestTunnelStatusSeparatesOpenedFromRefused(t *testing.T) {
 	}
 	if tt.HasText(locales.TunnelTooltip(502)) {
 		t.Fatal("a refused tunnel reads as an opened one")
+	}
+	if a.tally.errors != 1 {
+		t.Fatalf("errors = %d, want only the refused tunnel", a.tally.errors)
 	}
 }
 

@@ -4968,7 +4968,7 @@
   "noDomainsMatch": "没有匹配“{query}”的域名。清除筛选以查看全部域名。",
   "noDomainsYet": "还没有域名。选择上方的“添加域名”，输入 api.example.com 这样的主机、*.example.com 这样的子域通配符，或用 ? 匹配单个字符。",
   "noCookiesYet": "还没有 Cookie",
-  "noCookiesYetHint": "发送请求，或在上面添加域名后再添加 Cookie。",
+  "noCookiesYetHint": "发送请求，或为任意主机添加 Cookie。",
   "noMatchingDomains": "没有匹配的域名",
   "setCookieLine": "Set-Cookie 行",
   "typeADomainName": "输入域名",

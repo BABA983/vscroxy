@@ -650,17 +650,18 @@ func (a *app) setCookiePersistence(on bool) {
 // domain field that filters that list or adds a domain, and at most one
 // Set-Cookie line being edited.
 type cookieManager struct {
-	open          bool
-	domainText    string
-	domainProblem string
-	domains       []string // domains added before their first cookie
-	editing       bool
-	editKey       string // the stored key being replaced; empty for a new cookie
-	editDomain    string
-	draft         string
-	problem       string
-	confirm       bool
-	undo          *cookieUndo
+	open              bool
+	domainText        string
+	domainProblem     string
+	domains           []string // domains added before their first cookie
+	editing           bool
+	editKey           string // the stored key being replaced; empty for a new cookie
+	editDomain        string
+	editDomainProblem string // the inline domain field's error, for a new cookie started without one
+	draft             string
+	problem           string
+	confirm           bool
+	undo              *cookieUndo
 }
 
 // cookieUndo is a domain deletion the dialog can still take back. It lives
@@ -682,6 +683,28 @@ const cookieDraftPrefill = "name=value; Path=/"
 
 func (a *app) openCookies() {
 	a.cookieUI = cookieManager{open: true}
+}
+
+// cookieDialogHost is the host the empty state's Add cookie action starts
+// from: the active request document's URL, else the selected capture's. It is
+// empty when neither names a host, and the form then asks for a domain.
+func (a *app) cookieDialogHost() string {
+	if d := a.requestDocument; d != nil {
+		if u, err := url.Parse(strings.TrimSpace(d.composeURL)); err == nil && u.Hostname() != "" {
+			return u.Hostname()
+		}
+	}
+	f, ok := a.current()
+	if !ok {
+		return ""
+	}
+	if u, err := url.Parse(strings.TrimSpace(f.url)); err == nil && u.Hostname() != "" {
+		return u.Hostname()
+	}
+	if u, err := url.Parse("https://" + strings.TrimSpace(f.host)); err == nil {
+		return u.Hostname()
+	}
+	return ""
 }
 
 // cookieGroups lists the jar by effective domain, with the domains added
@@ -792,10 +815,11 @@ func cookieHostURL(domain string) *url.URL {
 }
 
 // startCookieAdd opens the editor for a new cookie under domain, prefilled
-// with the line the reader then completes.
+// with the line the reader then completes. An empty domain asks for one in the
+// form, so the empty state can start a cookie without a host in hand.
 func (a *app) startCookieAdd(domain string) {
 	m := &a.cookieUI
-	m.editing, m.editKey, m.editDomain, m.problem = true, "", domain, ""
+	m.editing, m.editKey, m.editDomain, m.problem, m.editDomainProblem = true, "", domain, "", ""
 	m.draft = cookieDraftPrefill
 }
 
@@ -803,14 +827,14 @@ func (a *app) startCookieAdd(domain string) {
 // and its tip stay masked; only this editor shows the value, to its owner.
 func (a *app) startCookieEdit(item storedCookie) {
 	m := &a.cookieUI
-	m.editing, m.editKey, m.editDomain, m.problem = true, item.key, cookieDomain(item), ""
+	m.editing, m.editKey, m.editDomain, m.problem, m.editDomainProblem = true, item.key, cookieDomain(item), "", ""
 	m.draft = item.cookie.String()
 }
 
 // cancelCookieEdit closes the editor without touching the jar.
 func (a *app) cancelCookieEdit() {
 	m := &a.cookieUI
-	m.editing, m.editKey, m.editDomain, m.draft, m.problem = false, "", "", "", ""
+	m.editing, m.editKey, m.editDomain, m.draft, m.problem, m.editDomainProblem = false, "", "", "", "", ""
 }
 
 // deleteEditedCookie removes the cookie the editor opened on.
@@ -839,6 +863,14 @@ func (a *app) cookieByKey(key string) (storedCookie, bool) {
 // cookie it edited. Values are not logged; the line reaches the jar directly.
 func (a *app) saveCookieDraft() {
 	m := &a.cookieUI
+	if m.editKey == "" {
+		domain, ok := normalizeCookieHost(m.editDomain)
+		if !ok {
+			m.editDomainProblem = locales.EnterAValidDomainName()
+			return
+		}
+		m.editDomain = domain
+	}
 	c, err := http.ParseSetCookie(strings.TrimSpace(m.draft))
 	if err != nil {
 		m.problem = locales.InvalidCookieLine(err.Error())
@@ -985,6 +1017,7 @@ func (a *app) cookiesModal(c *ui.Context, t *ui.Theme) {
 				uikit.ErrorText(c, m.domainProblem)
 			}
 			if m.editing {
+				showDomain := m.editKey == "" && m.editDomain == ""
 				ui.Column(c).FillWidth().Gap(t.Space(uikit.SpaceM)).Padding(t.Space(uikit.SpaceM), t.Space(uikit.SpaceL)).
 					Radius(uikit.RadiusCard).Background(p.Window).Border(uikit.HairlineWidth, p.Border).Children(func() {
 					title := locales.EditCookie()
@@ -993,11 +1026,25 @@ func (a *app) cookiesModal(c *ui.Context, t *ui.Theme) {
 					}
 					ui.Row(c).FillWidth().Gap(t.Space(uikit.SpaceM)).AlignItems(ui.Center).Children(func() {
 						uikit.BodyStrong(c, title).Grow(1)
-						uikit.Meta(c, m.editDomain).SingleLine()
+						if m.editDomain != "" {
+							uikit.Meta(c, m.editDomain).SingleLine()
+						}
 					})
+					if showDomain {
+						uikit.FormRow(c, locales.CookieDomain(), "", m.editDomainProblem, func() {
+							if uikit.Input(c, &m.editDomain).Label(locales.CookieDomain()).Placeholder(locales.TypeADomainName()).
+								AutoFocus().Changed() {
+								m.editDomainProblem = ""
+							}
+						})
+					}
 					uikit.FormRow(c, locales.SetCookieLine(), "", m.problem, func() {
-						if uikit.TextArea(c, &m.draft).Height(64).Font(uikit.FontMono).Radius(uikit.RadiusControl).
-							Label(locales.SetCookieLine()).AutoFocus().Changed() {
+						area := uikit.TextArea(c, &m.draft).Height(64).Font(uikit.FontMono).Radius(uikit.RadiusControl).
+							Label(locales.SetCookieLine())
+						if !showDomain {
+							area.AutoFocus()
+						}
+						if area.Changed() {
 							m.problem = ""
 						}
 					})
@@ -1027,7 +1074,17 @@ func (a *app) cookiesModal(c *ui.Context, t *ui.Theme) {
 						uikit.EmptyState(c, locales.NoMatchingDomains(), locales.NoDomainsMatch(strings.TrimSpace(m.domainText)), nil)
 						return
 					}
-					uikit.EmptyState(c, locales.NoCookiesYet(), locales.NoCookiesYetHint(), nil)
+					// The form already is the way to add one: a second Add
+					// cookie below it would replace what is being typed.
+					var addCookie func()
+					if !m.editing {
+						addCookie = func() {
+							if uikit.PrimaryButton(c, locales.AddCookie()).Clicked() {
+								a.startCookieAdd(a.cookieDialogHost())
+							}
+						}
+					}
+					uikit.EmptyState(c, locales.NoCookiesYet(), locales.NoCookiesYetHint(), addCookie)
 				})
 			} else {
 				ui.Scroll(c).Grow(1).MinHeight(0).Gap(t.Space(uikit.SpaceL)).Padding(0, t.Space(uikit.SpaceXS)).Children(func() {

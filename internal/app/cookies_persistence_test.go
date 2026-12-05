@@ -587,6 +587,79 @@ func TestCookieManagerRejectsBadInput(t *testing.T) {
 	}
 }
 
+// The empty jar offers its own Add cookie action. With a request open, the
+// form starts on that request's host, and Save creates the domain group the
+// same way adding a domain and then a cookie does.
+func TestCookieEmptyStateAddsForTheOpenRequestHost(t *testing.T) {
+	a := cookieTestApp(t, filepath.Join(t.TempDir(), "cookies.json"), true)
+	openCleanTab(a, "List projects", "https://api.example.com/v1/projects")
+	a.openCookies()
+	tt := ui.NewTester(a.view, 1200, 800)
+	tt.SetLocale("en-US")
+	tt.Frame()
+	if !tt.HasText(locales.NoCookiesYet()) {
+		t.Fatalf("the empty jar has no empty state: %v", tt.Texts())
+	}
+
+	cookieManagerClick(t, tt, locales.AddCookie())
+	editor, ok := tt.AccessByRole(ui.RoleTextField, locales.SetCookieLine())
+	if !ok || !strings.Contains(editor.Value, "name=value") {
+		t.Fatalf("the Add cookie form did not open prefilled: %+v", editor)
+	}
+	tt.Key(ui.Cmd, ui.KeyA)
+	tt.Type("session=from-empty; Path=/")
+	cookieManagerClick(t, tt, "Save")
+
+	u, _ := url.Parse("https://api.example.com/")
+	if names := cookieNames(a.requestCookies().Cookies(u)); !slices.Equal(names, []string{"session"}) {
+		t.Fatalf("cookies for the request host = %v, want session", names)
+	}
+	if !tt.HasText("api.example.com") || tt.HasText(locales.NoCookiesYet()) {
+		t.Fatalf("saving did not create the domain group: %v", tt.Texts())
+	}
+}
+
+// Without an open request or a selected capture there is no host to prefill;
+// the same form asks for the cookie's domain before Save accepts it.
+func TestCookieEmptyStateWithoutAHostAsksForTheDomain(t *testing.T) {
+	a := cookieTestApp(t, filepath.Join(t.TempDir(), "cookies.json"), true)
+	a.flows, a.visible, a.picked, a.requestDocument = nil, nil, -1, nil
+	a.openCookies()
+	tt := ui.NewTester(a.view, 1200, 800)
+	tt.SetLocale("en-US")
+	tt.Frame()
+
+	cookieManagerClick(t, tt, locales.AddCookie())
+	domain, ok := tt.AccessByRole(ui.RoleTextField, locales.CookieDomain())
+	if !ok || domain.Value != "" {
+		t.Fatalf("the hostless form did not ask for a domain: %+v", domain)
+	}
+	cookieManagerClick(t, tt, "Save")
+	if !tt.HasText(locales.EnterAValidDomainName()) || len(a.requestCookies().snapshot()) != 0 {
+		t.Fatalf("an empty domain was accepted: %v", tt.Texts())
+	}
+
+	domain, _ = tt.AccessByRole(ui.RoleTextField, locales.CookieDomain())
+	tt.ClickAt(domain.Bounds.X+domain.Bounds.W/2, domain.Bounds.Y+domain.Bounds.H/2)
+	tt.Type("example.test")
+	line, ok := tt.AccessByRole(ui.RoleTextField, locales.SetCookieLine())
+	if !ok {
+		t.Fatalf("the form has no Set-Cookie line: %v", tt.Texts())
+	}
+	tt.ClickAt(line.Bounds.X+line.Bounds.W/2, line.Bounds.Y+line.Bounds.H/2)
+	tt.Key(ui.Cmd, ui.KeyA)
+	tt.Type("token=abc; Path=/")
+	cookieManagerClick(t, tt, "Save")
+
+	u, _ := url.Parse("https://example.test/")
+	if names := cookieNames(a.requestCookies().Cookies(u)); !slices.Equal(names, []string{"token"}) {
+		t.Fatalf("cookies for the typed domain = %v, want token", names)
+	}
+	if !tt.HasText("example.test") {
+		t.Fatalf("the typed domain has no group: %v", tt.Texts())
+	}
+}
+
 // The request row's Manage cookies entry, the response Cookies tab's Manage
 // link and the palette command all open the manager.
 func TestCookieManagerEntryPoints(t *testing.T) {
