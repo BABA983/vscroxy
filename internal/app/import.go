@@ -71,6 +71,30 @@ func (a *app) collectionNames() []string {
 	return slices.Sorted(maps.Keys(names))
 }
 
+// collectionPaths are every collection and folder path the library has,
+// including the folders below a collection, for a picker that can save into
+// a nested one.
+func (a *app) collectionPaths() []string {
+	paths := map[string]bool{}
+	add := func(path string) {
+		for path = cleanPath(path); path != ""; {
+			paths[path] = true
+			at := strings.LastIndexByte(path, '/')
+			if at < 0 {
+				break
+			}
+			path = path[:at]
+		}
+	}
+	for _, r := range a.requests {
+		add(r.Collection)
+	}
+	for _, f := range a.folders {
+		add(f.Path)
+	}
+	return slices.Sorted(maps.Keys(paths))
+}
+
 // newCollectionName is name, or name with a count after it when the
 // library already has a collection of that name.
 func (a *app) newCollectionName(name string) string {
@@ -263,16 +287,21 @@ func (a *app) openCollectionSave(flows []flow) {
 		hosts[f.host] = true
 	}
 	a.bulkSaveUI = collectionSave{open: true, flows: flows, perHost: len(hosts) > 1}
-	if len(flows) > 0 {
+	switch {
+	case len(flows) == 1:
+		// One request starts where the last save went, or at the root.
+		a.bulkSaveUI.name = a.lastCollection
+	case len(flows) > 0:
 		a.bulkSaveUI.name = locales.CapturedHost(flows[0].host)
 	}
 }
 
 // saveFlowsToCollection adds the flows' requests to the collection, a new
-// one or the end of an existing one, without sending them.
+// one or the end of an existing one, without sending them. A single flow may
+// go to the root by leaving the collection empty; several need a folder.
 func (a *app) saveFlowsToCollection(flows []flow, name string, perHost bool) {
-	name = collectionSegment(name)
-	if name == "" {
+	name = cleanPath(name)
+	if name == "" && len(flows) != 1 {
 		a.warn(locales.SaveToCollectionNameThe())
 		return
 	}
@@ -288,7 +317,7 @@ func (a *app) saveFlowsToCollection(flows []flow, name string, perHost bool) {
 		r.Source = newDebugSource(f)
 		r.Collection = name
 		if perHost && f.host != "" {
-			r.Collection += "/" + collectionSegment(f.host)
+			r.Collection = cleanPath(name + "/" + collectionSegment(f.host))
 		}
 		all = fileRequest(all, r)
 		incoming = append(incoming, all[len(all)-1])
@@ -302,6 +331,7 @@ func (a *app) saveFlowsToCollection(flows []flow, name string, perHost bool) {
 		a.fail(locales.SaveToCollection(), err)
 		return
 	}
+	a.lastCollection = name
 	a.reportImport(locales.SavedRequestsNotSent(len(incoming), name), warnings)
 }
 
@@ -313,10 +343,13 @@ func (a *app) collectionSaveModal(c *ui.Context, t *ui.Theme) {
 	uikit.Modal(c, &s.open, locales.SaveRequestsToCollection(len(s.flows)), func() {
 		uikit.DialogColumn(c, uikit.DialogSmall).Children(func() {
 			uikit.DialogTitle(c, locales.SaveRequestsToCollection(len(s.flows)))
-			names := a.collectionNames()
-			name := collectionSegment(s.name)
+			names := a.collectionPaths()
+			name := cleanPath(s.name)
 			hint := locales.CreatesNewCollection()
-			if slices.Contains(names, name) {
+			switch {
+			case name == "" && len(s.flows) == 1:
+				hint = locales.SavesOutsideACollection()
+			case slices.Contains(names, name):
 				hint = locales.AddsToCollectionEnd()
 			}
 			ui.Scroll(c).MinHeight(0).Shrink(1).Gap(t.Space(uikit.SpaceXL)).Padding(0, t.Space(uikit.SpaceXS)).Children(func() {
@@ -326,16 +359,18 @@ func (a *app) collectionSaveModal(c *ui.Context, t *ui.Theme) {
 						// Bare: a collection name is free text with suggestions; uikit.Combobox only takes one of its options.
 						ui.Autocomplete(c, &s.name, names).Label(locales.CollectionName()).Height(uikit.HeightRow).FontSize(uikit.Scaled(uikit.TextBody))
 					}).Description(hint)
-					ui.Field(c, locales.Folders(), func() {
-						uikit.Checkbox(c, &s.perHost, locales.OnePerHost())
-					})
+					if len(s.flows) > 1 {
+						ui.Field(c, locales.Folders(), func() {
+							uikit.Checkbox(c, &s.perHost, locales.OnePerHost())
+						})
+					}
 				})
 			})
 			uikit.DialogFooter(c).Children(func() {
 				if uikit.SecondaryButton(c, locales.Cancel()).Clicked() {
 					s.open = false
 				}
-				if uikit.PrimaryButton(c, locales.SaveRequests()).Disabled(name == "").Clicked() {
+				if uikit.PrimaryButton(c, locales.SaveRequests()).Disabled(name == "" && len(s.flows) != 1).Clicked() {
 					s.open = false
 					a.saveFlowsToCollection(s.flows, s.name, s.perHost)
 				}

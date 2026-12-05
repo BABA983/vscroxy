@@ -20670,14 +20670,16 @@ func (msgs Messages) HttpsCertificateDecryptionSetup() string {
 	return Catalog.Format(msgs.locale, "httpsCertificateDecryptionSetup", nil)
 }
 
-// HttpsContentIsNotDecrypted says "HTTPS content is not decrypted"
+// HttpsStaysEncryptedWithoutTrust says "This computer doesn't trust the certificate yet; HTTPS from apps that use the system's trust stays encrypted"
 // in the language the app shows.
-func HttpsContentIsNotDecrypted() string { return In(i18n.Locale()).HttpsContentIsNotDecrypted() }
+func HttpsStaysEncryptedWithoutTrust() string {
+	return In(i18n.Locale()).HttpsStaysEncryptedWithoutTrust()
+}
 
-// HttpsContentIsNotDecrypted says "HTTPS content is not decrypted"
+// HttpsStaysEncryptedWithoutTrust says "This computer doesn't trust the certificate yet; HTTPS from apps that use the system's trust stays encrypted"
 // in the language of msgs.
-func (msgs Messages) HttpsContentIsNotDecrypted() string {
-	return Catalog.Format(msgs.locale, "httpsContentIsNotDecrypted", nil)
+func (msgs Messages) HttpsStaysEncryptedWithoutTrust() string {
+	return Catalog.Format(msgs.locale, "httpsStaysEncryptedWithoutTrust", nil)
 }
 
 // HttpsInspection says "HTTPS decryption"
@@ -30942,13 +30944,13 @@ func (msgs Messages) SaveRequests() string {
 	return Catalog.Format(msgs.locale, "saveRequests", nil)
 }
 
-// SaveRequestsToCollection says "Save {count} requests to collection"
+// SaveRequestsToCollection says "Save {count, plural, one {{count, number, ::group-off} request} other {{count, number, ::group-off} requests}} to col…"
 // in the language the app shows.
 func SaveRequestsToCollection(count int) string {
 	return In(i18n.Locale()).SaveRequestsToCollection(count)
 }
 
-// SaveRequestsToCollection says "Save {count} requests to collection"
+// SaveRequestsToCollection says "Save {count, plural, one {{count, number, ::group-off} request} other {{count, number, ::group-off} requests}} to col…"
 // in the language of msgs.
 func (msgs Messages) SaveRequestsToCollection(count int) string {
 	return Catalog.Format(msgs.locale, "saveRequestsToCollection", map[string]any{"count": count})
@@ -31166,6 +31168,16 @@ func SaveVault() string { return In(i18n.Locale()).SaveVault() }
 // in the language of msgs.
 func (msgs Messages) SaveVault() string {
 	return Catalog.Format(msgs.locale, "saveVault", nil)
+}
+
+// SavesOutsideACollection says "Saves outside a collection"
+// in the language the app shows.
+func SavesOutsideACollection() string { return In(i18n.Locale()).SavesOutsideACollection() }
+
+// SavesOutsideACollection says "Saves outside a collection"
+// in the language of msgs.
+func (msgs Messages) SavesOutsideACollection() string {
+	return Catalog.Format(msgs.locale, "savesOutsideACollection", nil)
 }
 
 // SavedCaptureFilter says "Saved capture filter {name}"

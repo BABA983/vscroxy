@@ -12,6 +12,7 @@ import (
 
 	"github.com/baba983/vscroxy/internal/uikit"
 	"github.com/baba983/vscroxy/locales"
+	"github.com/egoist/mygo/i18n"
 	"io"
 	"net"
 	"net/http"
@@ -598,11 +599,20 @@ func TestSettingsSearchFindsToolsAndTheirItems(t *testing.T) {
 // capture screen says so once, under the filter bar, with the certificate to
 // install. Putting it away keeps it away.
 func TestCaptureSaysHttpsStaysEncryptedUntilTheCertificateIsTrusted(t *testing.T) {
-	a := workspaceApp()
-	a.certificate.checked, a.certificate.cert, a.certificate.err = true, nil, errors.New("not trusted")
+	const banner = "This computer doesn't trust the certificate yet; HTTPS from apps that use the system's trust stays encrypted"
+	encryptedOnly := func() *app {
+		a := workspaceApp()
+		a.flows = []flow{{id: 1, kind: "connect", method: "CONNECT", scheme: "https", host: "api.example.com:443", url: "https://api.example.com:443", status: 200}}
+		a.recomputeDecryptedHTTPS()
+		a.recount()
+		a.applyFilter()
+		a.certificate.checked, a.certificate.cert, a.certificate.err = true, nil, errors.New("not trusted")
+		return a
+	}
+	a := encryptedOnly()
 	tt := ui.NewTester(a.view, 1280, 800)
 	tt.Frame()
-	if !tt.HasText("HTTPS content is not decrypted") {
+	if !tt.HasText(banner) {
 		t.Fatalf("no banner: %q", tt.Texts())
 	}
 	if err := tt.Click("Install certificate"); err != nil {
@@ -617,15 +627,84 @@ func TestCaptureSaysHttpsStaysEncryptedUntilTheCertificateIsTrusted(t *testing.T
 		t.Fatal(err)
 	}
 	tt.Frame()
-	if tt.HasText("HTTPS content is not decrypted") || !a.certBannerOff {
+	if tt.HasText(banner) || !a.certBannerOff {
 		t.Fatal("the banner came back after it was put away")
 	}
 	// A system that trusts the CA has nothing to say.
-	trusted := workspaceApp()
+	trusted := encryptedOnly()
+	trusted.certificate.cert, trusted.certificate.err = &x509.Certificate{}, nil
 	tt = ui.NewTester(trusted.view, 1280, 800)
 	tt.Frame()
-	if tt.HasText("HTTPS content is not decrypted") {
+	if tt.HasText(banner) {
 		t.Fatal("a trusted certificate still shows the banner")
+	}
+}
+
+// A decrypted HTTPS exchange means the proxy is reading HTTPS for the client
+// on screen, even when this system does not trust the CA: the banner would be
+// false there. It returns when a capture holds no decrypted HTTPS exchange.
+func TestCaptureHidesTheCertificateBannerForDecryptedHttps(t *testing.T) {
+	banner := func(tt *ui.Tester) bool {
+		return tt.HasText("This computer doesn't trust the certificate yet; HTTPS from apps that use the system's trust stays encrypted")
+	}
+	a := workspaceApp()
+	a.certificate.checked, a.certificate.cert, a.certificate.err = true, nil, errors.New("not trusted")
+	a.flows = []flow{{id: 1, method: "GET", scheme: "https", host: "httpbin.org", path: "/json", url: "https://httpbin.org/json", status: 200}}
+	a.recomputeDecryptedHTTPS()
+	a.recount()
+	a.applyFilter()
+	if !a.hasDecryptedHTTPS {
+		t.Fatal("a decrypted HTTPS flow did not set the capture flag")
+	}
+	tt := ui.NewTester(a.view, 1280, 800)
+	tt.Frame()
+	if banner(tt) {
+		t.Fatalf("a decrypted HTTPS flow still shows the certificate banner: %q", tt.Texts())
+	}
+	i18n.SetLocaleFunc(func() string { return "zh-Hans" })
+	t.Cleanup(func() { i18n.SetLocaleFunc(nil) })
+	tt.SetLocale("zh-Hans")
+	a.flows = []flow{{id: 1, kind: "connect", method: "CONNECT", scheme: "https", host: "httpbin.org:443", url: "https://httpbin.org:443", status: 200}}
+	a.recomputeDecryptedHTTPS()
+	a.recount()
+	a.applyFilter()
+	tt.Frame()
+	if !tt.HasText("这台电脑尚未信任此证书；使用系统信任的应用，其 HTTPS 流量仍保持加密。") {
+		t.Fatalf("no Chinese banner: %q", tt.Texts())
+	}
+	a.flows = append(a.flows, flow{id: 2, method: "GET", scheme: "https", host: "httpbin.org", path: "/json", url: "https://httpbin.org/json", status: 200})
+	a.recomputeDecryptedHTTPS()
+	a.recount()
+	a.applyFilter()
+	tt.Frame()
+	if tt.HasText("这台电脑尚未信任此证书；使用系统信任的应用，其 HTTPS 流量仍保持加密。") {
+		t.Fatalf("the banner returned beside a decrypted flow: %q", tt.Texts())
+	}
+}
+
+// The banner reads the capture's decrypted-HTTPS flag: clearing the capture
+// resets it, and the untrusted-certificate banner comes back without a frame
+// walking the flows.
+func TestCertificateBannerFollowsTheDecryptedFlagAfterClear(t *testing.T) {
+	const banner = "This computer doesn't trust the certificate yet; HTTPS from apps that use the system's trust stays encrypted"
+	a := workspaceApp()
+	a.certificate.checked, a.certificate.cert, a.certificate.err = true, nil, errors.New("not trusted")
+	a.flows = []flow{{id: 1, method: "GET", scheme: "https", host: "httpbin.org", path: "/json", url: "https://httpbin.org/json", status: 200}}
+	a.recomputeDecryptedHTTPS()
+	a.recount()
+	a.applyFilter()
+	tt := ui.NewTester(a.view, 1280, 800)
+	tt.Frame()
+	if !a.hasDecryptedHTTPS || tt.HasText(banner) {
+		t.Fatalf("the decrypted flag is %v, banner %v", a.hasDecryptedHTTPS, tt.HasText(banner))
+	}
+	a.clearCaptured()
+	tt.Frame()
+	if a.hasDecryptedHTTPS {
+		t.Fatal("Clear left the decrypted HTTPS flag set")
+	}
+	if !tt.HasText(banner) {
+		t.Fatalf("the banner did not return after Clear: %q", tt.Texts())
 	}
 }
 
@@ -8489,4 +8568,27 @@ func showCollections(t testing.TB, tt *ui.Tester) {
 		t.Fatal(err)
 	}
 	tt.Frame()
+}
+
+// The banner reads the capture's flag, not the current flow list: a
+// decrypted exchange anywhere in the capture suppresses it, and clearing the
+// flag brings it back without a per-frame scan.
+func TestCertificateBannerReadsTheDecryptedFlag(t *testing.T) {
+	const banner = "This computer doesn't trust the certificate yet; HTTPS from apps that use the system's trust stays encrypted"
+	a := workspaceApp()
+	a.certificate.checked, a.certificate.cert, a.certificate.err = true, nil, errors.New("not trusted")
+	a.flows = nil
+	a.recount()
+	a.applyFilter()
+	a.hasDecryptedHTTPS = true
+	tt := ui.NewTester(a.view, 1280, 800)
+	tt.Frame()
+	if tt.HasText(banner) {
+		t.Fatal("a set decrypted flag did not suppress the banner")
+	}
+	a.hasDecryptedHTTPS = false
+	tt.Frame()
+	if !tt.HasText(banner) {
+		t.Fatalf("a cleared decrypted flag did not bring the banner back: %q", tt.Texts())
+	}
 }
