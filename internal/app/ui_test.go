@@ -644,6 +644,10 @@ func workspaceApp() *app {
 		requests: []savedRequest{{Name: "List projects", Collection: "Workspace/API", Method: "GET", URL: "https://api.example.com/projects", Pre: `pm.request.headers.upsert("Accept", "application/json")`}},
 	}
 	watchApp(a)
+	// A tester has no desktop to ask for an app's icon, and a flow with an
+	// executable path would block waiting for the main loop. Tests that check
+	// icons set their own lookup.
+	a.iconLookup = func(string) ([]byte, bool) { return nil, false }
 	a.initProblems()
 	a.recount()
 	a.applyFilter()
