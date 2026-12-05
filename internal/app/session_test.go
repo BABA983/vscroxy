@@ -112,6 +112,47 @@ func TestHARExportUsesCapturedHTTPVersion(t *testing.T) {
 	}
 }
 
+// TestHARExportMarksUndecodedContentEncoding keeps a response the capture
+// could not decode as its exact wire bytes, marked as such for HAR readers.
+func TestHARExportMarksUndecodedContentEncoding(t *testing.T) {
+	body := "\x28\xb5\x2f\xfd\x00dcz wire bytes"
+	f := flow{id: 1, method: "GET", scheme: "https", host: "ads.example.com", path: "/ad",
+		url: "https://ads.example.com/ad", status: 200,
+		resBody: body, resSize: len(body), resBinary: true,
+		respHeader: http.Header{"Content-Type": {"text/html"}, "Content-Encoding": {"dcz"}}}
+	har := harFromFlows([]flow{f})
+	data, err := json.Marshal(har)
+	if err != nil {
+		t.Fatalf("marshal HAR: %v", err)
+	}
+	var doc struct {
+		Log struct {
+			Entries []struct {
+				Response struct {
+					Content struct {
+						Text     string `json:"text"`
+						Encoding string `json:"encoding"`
+						Comment  string `json:"comment"`
+					} `json:"content"`
+				} `json:"response"`
+			} `json:"entries"`
+		} `json:"log"`
+	}
+	if err := json.Unmarshal(data, &doc); err != nil {
+		t.Fatalf("read HAR: %v", err)
+	}
+	content := doc.Log.Entries[0].Response.Content
+	if content.Encoding != "base64" {
+		t.Fatalf("encoding = %q, want base64 for wire bytes", content.Encoding)
+	}
+	if content.Comment != "Encoded with dcz; shown as received." {
+		t.Fatalf("comment = %q", content.Comment)
+	}
+	if got := harBody(harContent{Text: content.Text, Encoding: content.Encoding}); got != body {
+		t.Fatalf("body = %q, want the wire bytes %q", got, body)
+	}
+}
+
 func TestHARTimingRoundTrip(t *testing.T) {
 	f := flow{method: "GET", url: "https://example.test/", status: 200, millis: 42, wait: 31, download: 11,
 		timing: &capture.Timing{TotalNS: 42_123_456, Reused: true, Truncated: true, Phases: []capture.TimingPhase{

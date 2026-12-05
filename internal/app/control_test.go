@@ -261,8 +261,8 @@ func TestDesktopControlHARExportRedactionAndBinaryRoundTrip(t *testing.T) {
 	a := &app{flows: []flow{
 		{id: 2, live: true, method: "POST", url: "http://user:password@example.com/upload?token=query-secret#fragment", status: 201,
 			reqHeader:  http.Header{"Authorization": {"header-secret"}, "Content-Type": {"application/octet-stream"}},
-			respHeader: http.Header{"Set-Cookie": {"cookie-secret"}, "Location": {"http://example.com/?key=redirect-secret"}},
-			reqBody:    body, reqSize: len(body), resBody: "preview", resFile: path, resSize: len(body)},
+			respHeader: http.Header{"Set-Cookie": {"cookie-secret"}, "Location": {"http://example.com/?key=redirect-secret"}, "Content-Encoding": {"dcz"}},
+			reqBody:    body, reqSize: len(body), resBody: "preview", resFile: path, resSize: len(body), resBinary: true},
 		{id: 7, live: true, method: "GET", url: "http://example.com/second", status: 204},
 		{id: 9, live: false}, {id: 10, live: true, kind: "WebSocket"},
 	}}
@@ -275,7 +275,7 @@ func TestDesktopControlHARExportRedactionAndBinaryRoundTrip(t *testing.T) {
 		}
 	}
 	var doc harFile
-	if err := json.Unmarshal(value, &doc); err != nil || doc.Log.Version != "1.2" || len(doc.Log.Entries) != 2 || doc.Log.Entries[0].Request.URL != "http://example.com/second" || doc.Log.Entries[1].Request.PostData != nil || doc.Log.Entries[1].Response.Content.Text != "" {
+	if err := json.Unmarshal(value, &doc); err != nil || doc.Log.Version != "1.2" || len(doc.Log.Entries) != 2 || doc.Log.Entries[0].Request.URL != "http://example.com/second" || doc.Log.Entries[1].Request.PostData != nil || doc.Log.Entries[1].Response.Content.Text != "" || doc.Log.Entries[1].Response.Content.Comment != "" {
 		t.Fatalf("redacted HAR or requested order incorrect: %s, %v", value, err)
 	}
 	params["details"] = true
@@ -286,6 +286,9 @@ func TestDesktopControlHARExportRedactionAndBinaryRoundTrip(t *testing.T) {
 	e := doc.Log.Entries[1]
 	if e.Request.URL != a.flows[0].url || e.Request.PostData == nil || e.Request.PostData.Encoding != "base64" || e.Response.Content.Encoding != "base64" || harBody(e.Response.Content) != body || harBody(harContent{Text: e.Request.PostData.Text, Encoding: e.Request.PostData.Encoding}) != body {
 		t.Fatalf("raw binary bodies did not round trip: %+v", e)
+	}
+	if e.Response.Content.Comment != "Encoded with dcz; shown as received." {
+		t.Fatalf("raw HAR lost the undecoded encoding: %+v", e.Response.Content)
 	}
 	if a.flows[0].reqHeader.Get("Authorization") != "header-secret" || a.flows[0].resFile != path {
 		t.Fatal("export changed captured originals")

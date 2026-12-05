@@ -85,6 +85,9 @@ type harContent struct {
 	// Encoding is "base64" when Text is not plain text, as other tools write
 	// binary bodies.
 	Encoding string `json:"encoding,omitempty"`
+	// Comment says what keeps Text from being the decoded body, such as a
+	// Content-Encoding the capture does not undo.
+	Comment string `json:"comment,omitempty"`
 }
 
 type harPostData struct {
@@ -158,11 +161,8 @@ func harFromFlowsContext(ctx context.Context, flows []flow) (harFile, error) {
 				StatusText:  http.StatusText(f.status),
 				HTTPVersion: harHTTPVersion(f.resProto, f.conn.proto),
 				Headers:     respHeaders,
-				Content: harContent{
-					Size:     respSize,
-					MimeType: headerValue(respHeaders, "Content-Type"),
-					Text:     respText,
-				},
+				Content: harResponseContent(f, respText, respSize,
+					headerValue(respHeaders, "Content-Type"), headerValue(respHeaders, "Content-Encoding")),
 				HeadersSize: -1,
 				BodySize:    respSize,
 			},
@@ -202,6 +202,23 @@ func harHTTPVersion(proto, fallback string) string {
 	default:
 		return version
 	}
+}
+
+// harResponseContent gives HAR the decoded body, or the wire bytes when the
+// capture could not undo the Content-Encoding. Base64 is the only encoding HAR
+// allows for the text field, and the comment says why the bytes are not the
+// decoded representation.
+func harResponseContent(f flow, body string, size int, mimeType, encoding string) harContent {
+	content := harContent{Size: size, MimeType: mimeType, Text: body}
+	if f.resBinary && encoding != "" {
+		content.Text = base64.StdEncoding.EncodeToString([]byte(body))
+		content.Encoding = "base64"
+		content.Comment = "Encoded with " + encoding + "; shown as received."
+	} else if !utf8.ValidString(body) {
+		content.Text = base64.StdEncoding.EncodeToString([]byte(body))
+		content.Encoding = "base64"
+	}
+	return content
 }
 
 // readHAR reads a HAR 1.2 file, so a capture another tool wrote can be
