@@ -500,13 +500,13 @@ func (msgs Messages) BinaryBody() string {
 	return Catalog.Format(msgs.locale, "binaryBody", nil)
 }
 
-// BinaryBodyEncodingUndecoded says "The {encoding} body could not be decoded; showing the wire bytes."
+// BinaryBodyEncodingUndecoded says "Encoded with {encoding}; shown as received."
 // in the language the app shows.
 func BinaryBodyEncodingUndecoded(encoding string) string {
 	return In(i18n.Locale()).BinaryBodyEncodingUndecoded(encoding)
 }
 
-// BinaryBodyEncodingUndecoded says "The {encoding} body could not be decoded; showing the wire bytes."
+// BinaryBodyEncodingUndecoded says "Encoded with {encoding}; shown as received."
 // in the language of msgs.
 func (msgs Messages) BinaryBodyEncodingUndecoded(encoding string) string {
 	return Catalog.Format(msgs.locale, "binaryBodyEncodingUndecoded", map[string]any{"encoding": encoding})

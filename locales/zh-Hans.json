@@ -45,7 +45,7 @@
   "bearerTokenHidden": "Bearer 令牌（已隐藏）",
   "bidirectionalStream": "双向流",
   "binaryBody": "二进制正文",
-  "binaryBodyEncodingUndecoded": "无法解码 {encoding} 正文；正在显示线上字节。",
+  "binaryBodyEncodingUndecoded": "以 {encoding} 编码；按接收原样显示。",
   "binaryBodyFile": "二进制正文文件",
   "binaryBodyFrom": "二进制正文来自 {file}",
   "binaryBodySummary": "二进制 · {bytes, number, ::group-off} 字节 · {contentType}",
