@@ -171,6 +171,31 @@ func TestVerifyRefusesWholeGroupBeforeAnyWrite(t *testing.T) {
 	}
 }
 
+func TestDropReleasesOneElementAndItsResources(t *testing.T) {
+	s := NewService()
+	dropped := 0
+	first := NewResource("a", "first", "test.first", nil, func() error { return nil }, func() error { return nil })
+	first.SetDrop(func() { dropped++ })
+	second := NewResource("a", "second", "test.second", nil, func() error { return nil }, func() error { return nil })
+	firstHandle := s.Push(first, nil)
+	secondHandle := s.Push(second, nil)
+
+	s.Drop(firstHandle)
+	if s.HasPast(firstHandle) {
+		t.Fatal("a dropped element is still reachable")
+	}
+	if !s.HasPast(secondHandle) {
+		t.Fatal("dropping one element disturbed a newer one")
+	}
+	if dropped != 1 {
+		t.Fatalf("drop ran %d times, want once", dropped)
+	}
+	s.Drop(firstHandle) // a second release of the same handle does nothing
+	if dropped != 1 {
+		t.Fatalf("drop ran %d times after a repeated release, want once", dropped)
+	}
+}
+
 func TestPushClearsRedo(t *testing.T) {
 	s, events := NewService(), &[]string{}
 	s.Push(&fakeElement{name: "old", resources: []string{"a"}, events: events}, nil)

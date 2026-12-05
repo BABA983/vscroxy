@@ -483,7 +483,7 @@ func registerGlobalCommands() *commandRegistry {
 			x.a.compareTwo(flowTarget(selected[0]), flowTarget(selected[1]))
 		}
 	}).when(func(x *commandContext) bool {
-		return x.capturing && len(x.a.selectedFlows()) == 2
+		return x.capturing && x.a.chosen.Len() == 2 && len(x.a.selectedFlows()) == 2
 	}, locales.CompareNeedTwoRows())
 	r.add("compare.clear-selection", locales.ClearCompareSelection(), func(x *commandContext) {
 		x.a.compare.selected = compareTarget{}

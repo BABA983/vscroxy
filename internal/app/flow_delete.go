@@ -4,6 +4,7 @@ import (
 	"runtime"
 	"slices"
 
+	"github.com/baba983/vscroxy/internal/undo"
 	"github.com/baba983/vscroxy/locales"
 	"github.com/egoist/mygo/ui"
 )
@@ -28,6 +29,30 @@ func (a *app) queueDeleteFlows(flows []flow) {
 	a.invalidate()
 }
 
+// bulkUndoRows is where a deletion is bulk: a Clear or a multi-row Delete
+// keeps its rows for Undo under the capture limits. A single row is cheap
+// enough to leave on the ordinary undo stack.
+const bulkUndoRows = 2
+
+// bulkUndoState is the capture rows the last bulk deletion keeps for Undo,
+// and the memory and disk they hold. Retention counts them with the live rows
+// and releases them before it drops a live row.
+type bulkUndoState struct {
+	handle *undo.Handle
+	count  int
+	memory int64
+	disk   int64
+}
+
+// releaseBulkUndo drops the last bulk deletion's rows and spills. Its toast no
+// longer offers Undo afterwards.
+func (a *app) releaseBulkUndo() {
+	if a.bulkUndo.handle != nil {
+		a.undoHistory().Drop(a.bulkUndo.handle)
+	}
+	a.bulkUndo = bulkUndoState{}
+}
+
 // deleteFlows removes the chosen rows and pushes one in-memory undo element.
 // The snapshot keeps the rows, their order and the selection, so Undo puts
 // back the same rows and the same # numbers.
@@ -35,7 +60,6 @@ func (a *app) deleteFlows(flows []flow) {
 	if len(flows) == 0 {
 		return
 	}
-	before := a.snapshotCaptureUndo()
 	ids := make(map[int]struct{}, len(flows))
 	for _, f := range flows {
 		ids[f.id] = struct{}{}
@@ -82,7 +106,7 @@ func (a *app) deleteFlows(flows []flow) {
 	if removed == 0 {
 		return
 	}
-	a.flows = kept
+	a.flows = keepFlows(kept)
 	a.recomputeDecryptedHTTPS()
 	a.recountBytes()
 	for id := range ids {
@@ -119,7 +143,7 @@ func (a *app) deleteFlows(flows []flow) {
 		if len(kept) == len(a.flows) {
 			return nil
 		}
-		a.flows = kept
+		a.flows = keepFlows(kept)
 		for _, id := range removedIDs {
 			a.chosen.Remove(id)
 		}
@@ -158,12 +182,41 @@ func (a *app) deleteFlows(flows []flow) {
 			delete(a.frames, id)
 		}
 	}
+	bulk := removed >= bulkUndoRows
+	if bulk {
+		// Only the newest bulk deletion keeps its rows: the one before it is
+		// released here, including its spills, before the new one is recorded.
+		a.releaseBulkUndo()
+	}
 	handle := a.recordUndo(undoRecord{
 		code: "capture.delete", label: label,
-		before: before, after: a.snapshotCaptureUndo(),
+		before: a.captureMetaUndo(), after: a.captureMetaUndo(),
 		undoAction: undoRows, redoAction: redoRows, drop: drop,
 	})
+	if bulk && handle != nil {
+		var memory, disk int64
+		for _, f := range removedFlows {
+			memory += f.retained() + messagesRetained(a.frames[f.id])
+			disk += f.spilled() + messagesSpilled(a.frames[f.id])
+		}
+		a.bulkUndo = bulkUndoState{handle: handle, count: removed, memory: memory, disk: disk}
+	}
 	a.undoNotice(label, handle)
+}
+
+// keepFlows adopts rows after a deletion or redo. An array much larger than
+// the rows left would hold every removed row's slot, so a table cleared from
+// 100,000 rows to a few releases the old array instead of keeping it.
+func keepFlows(flows []flow) []flow {
+	switch {
+	case len(flows) == 0:
+		return nil
+	case len(flows) < cap(flows)/2:
+		out := make([]flow, len(flows))
+		copy(out, flows)
+		return out
+	}
+	return flows
 }
 
 // recountBytes keeps the table's total with its rows after a deletion or

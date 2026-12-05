@@ -126,6 +126,16 @@ func (a *app) snapshotHostsUndo() (hostsUndoState, error) {
 	return s, nil
 }
 
+// captureMetaUndo identifies the capture resource and the selection without
+// keeping the rows: a delete and its redo restore rows through their inverse
+// actions, so a whole-capture snapshot here only held a second copy of every
+// body until Undo was dropped.
+func (a *app) captureMetaUndo() undoState {
+	return undoState{capture: &captureUndoState{
+		pickedID: a.pickedID, detailFor: a.detailFor,
+	}}
+}
+
 func (a *app) snapshotCaptureUndo() undoState {
 	chosen := make([]int, 0, a.chosen.Len())
 	for id := range a.chosen.All() {

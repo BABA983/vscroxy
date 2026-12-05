@@ -143,7 +143,7 @@ func matchPath(template, actual string) bool {
 // capturedRequestLink draws the saved request a capture matched as a link of
 // its own under the source. The capture's title stays the capture: a saved
 // request answers what this traffic was, not where it came from.
-func (a *app) capturedRequestLink(c *ui.Context, t *ui.Theme, f flow) bool {
+func (a *app) capturedRequestLink(c *ui.Context, t *ui.Theme, f flow, d *requestDocument) bool {
 	if a.matchUI.forID != f.id {
 		a.matchUI = requestMatchState{forID: f.id}
 	}
@@ -159,7 +159,7 @@ func (a *app) capturedRequestLink(c *ui.Context, t *ui.Theme, f flow) bool {
 	}
 	card := savedRequestCard(f, matches)
 	ui.Row(c).Height(uikit.HeightRowAction).FillWidth().Justify(ui.Start).
-		Padding(0, t.Space(uikit.SpaceL)).Bind(&a.capturedRowHandlesFor(f.id).savedRow).Children(func() {
+		Padding(0, t.Space(uikit.SpaceL)).Bind(&a.capturedRowHandlesFor(d).savedRow).Children(func() {
 		// The link is its own control: the card is the one hover surface, so
 		// no plain tip repeats the label. A long saved name gives up its room
 		// and ends in an ellipsis inside the row rather than running past the

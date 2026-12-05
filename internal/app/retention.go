@@ -8,7 +8,12 @@ package app
 
 import (
 	"cmp"
+	"net/http"
+	"unsafe"
 
+	"github.com/baba983/vscroxy/internal/capture"
+	"github.com/baba983/vscroxy/internal/graphql"
+	"github.com/baba983/vscroxy/internal/request"
 	"github.com/baba983/vscroxy/locales"
 )
 
@@ -24,12 +29,113 @@ var (
 	diskLimits   = []int{1, 2, 5, 10, 20}           // GB
 )
 
-// retained estimates the memory a flow keeps: its texts, with the headers
-// counted twice for their parsed maps, and the fields around them.
+// retained estimates the memory a flow keeps: its struct, the backing arrays
+// of its strings, its parsed header maps and trailers, form and path rows,
+// derived column cells, its timing trace and its WebSocket or SSE messages.
+// It is called when a flow arrives or changes, never for every flow on a
+// limit check, so the estimate can afford to walk one flow's headers.
 func (f *flow) retained() int64 {
-	n := len(f.url) + len(f.host) + len(f.path) + len(f.reqBody) + len(f.resBody) +
-		len(f.conn.log) + len(f.note) + 2*(len(f.reqHeaders)+len(f.resHeaders))
-	return int64(n + 512)
+	n := int64(unsafe.Sizeof(flow{}))
+	n += textBytes(
+		f.debugKey, f.debugRun, f.method, f.scheme, f.host, f.path, f.url,
+		f.reqHeaders, f.resHeaders, f.reqBody, f.reqFile, f.bodyFile,
+		f.reqError, f.resBody, f.resFile, f.resError, f.resProto,
+		f.kind, f.process, f.processPath, f.dns, f.hostProfile, f.color,
+		f.note, f.conn.proto, f.conn.client, f.conn.proxy, f.conn.server,
+		f.conn.remote, f.conn.resolved, f.conn.tls, f.conn.cipher,
+		f.conn.certCN, f.conn.issuer, f.conn.certUntil, f.conn.log,
+		f.conn.error, f.conn.errorStage,
+	)
+	n += headerMapBytes(f.reqHeader) + headerMapBytes(f.respHeader)
+	n += headerMapBytes(f.reqTrailer) + headerMapBytes(f.resTrailer)
+	n += fieldRowsBytes(f.form)
+	n += actionStringsBytes(f.actions)
+	n += columnCellsBytes(f.columnData)
+	n += timingBytes(f.timing)
+	return n
+}
+
+// textBytes is the backing array of each non-empty string, as Go holds it.
+func textBytes(texts ...string) int64 {
+	var n int64
+	for _, text := range texts {
+		n += int64(len(text))
+	}
+	return n
+}
+
+// headerMapBytes estimates one parsed header map: its table, one entry per
+// name and value, and their strings. The raw header text is counted apart.
+func headerMapBytes(h http.Header) int64 {
+	if len(h) == 0 {
+		return 0
+	}
+	// A map entry holds the name string and its value slice; each value is a
+	// separately allocated string. Count the entry tables, not just the text.
+	n := int64(unsafe.Sizeof(http.Header{})) + 96
+	for name, values := range h {
+		n += int64(len(name)) + 96
+		n += int64(cap(values)) * int64(unsafe.Sizeof(""))
+		for _, value := range values {
+			n += int64(len(value)) + 48
+		}
+	}
+	return n
+}
+
+// fieldRowsBytes estimates a table of request rows.
+func fieldRowsBytes(rows []request.Field) int64 {
+	if len(rows) == 0 {
+		return 0
+	}
+	n := int64(len(rows)) * int64(unsafe.Sizeof(request.Field{}))
+	for i := range rows {
+		n += textBytes(rows[i].Name, rows[i].Value, rows[i].Description, rows[i].ContentType)
+	}
+	return n
+}
+
+// actionStringsBytes estimates a flow's action labels.
+func actionStringsBytes(actions []string) int64 {
+	if len(actions) == 0 {
+		return 0
+	}
+	n := int64(len(actions)) * int64(unsafe.Sizeof(""))
+	for _, action := range actions {
+		n += int64(len(action))
+	}
+	return n
+}
+
+// columnCellsBytes estimates the UI-derived custom column values a row keeps.
+func columnCellsBytes(cells map[string]*columnCell) int64 {
+	if len(cells) == 0 {
+		return 0
+	}
+	n := int64(unsafe.Sizeof(cells)) + 64
+	for name, cell := range cells {
+		n += int64(len(name)) + 64
+		if cell == nil {
+			continue
+		}
+		n += int64(unsafe.Sizeof(columnCell{}))
+		n += textBytes(cell.value, cell.problem)
+		n += int64(cap(cell.operations)) * int64(unsafe.Sizeof(graphql.Operation{}))
+	}
+	return n
+}
+
+// timingBytes estimates a captured timing trace and its phase names.
+func timingBytes(t *capture.Timing) int64 {
+	if t == nil {
+		return 0
+	}
+	n := int64(unsafe.Sizeof(capture.Timing{}))
+	n += int64(cap(t.Phases)) * int64(unsafe.Sizeof(capture.TimingPhase{}))
+	for _, phase := range t.Phases {
+		n += textBytes(phase.Name, phase.Detail)
+	}
+	return n
 }
 
 // spilled is what a flow's bodies take in the capture's spill files: a
@@ -45,12 +151,17 @@ func (f *flow) spilled() int64 {
 	return n
 }
 
-// messagesRetained estimates the memory a flow's kept messages take, and
-// messagesSpilled what their spill files take.
+// messagesRetained estimates the memory a flow's kept messages take: the
+// slice, one struct per message and the strings each keeps, with the payload
+// it holds inline. A message's spilled file counts against the disk instead.
 func messagesRetained(ms []frame) int64 {
-	var n int64
-	for _, m := range ms {
-		n += int64(len(m.data) + 128)
+	if len(ms) == 0 {
+		return 0
+	}
+	n := int64(cap(ms)) * int64(unsafe.Sizeof(messageView{}))
+	for i := range ms {
+		m := &ms[i]
+		n += textBytes(m.direction, m.kind, m.data, m.file, m.contentType, m.eventID, m.eventName)
 	}
 	return n
 }
@@ -89,10 +200,23 @@ func (a *app) trimFlows() (from, past int) {
 	maxMemory := int64(cmp.Or(a.memoryLimit, defaultMemoryLimit)) << 20
 	maxDisk := int64(cmp.Or(a.diskLimit, defaultDiskLimit)) << 30
 	t := &a.tally
-	count := len(a.flows)
-	over := func() bool { return count > maxCount || t.memory > maxMemory || t.disk > maxDisk }
+	// The last bulk deletion's Undo keeps its rows, so they count against the
+	// same limits as the live ones. Undo goes first: the rows a person is
+	// reading now matter more than a snapshot of the rows they cleared.
+	count := len(a.flows) + a.bulkUndo.count
+	undoMemory, undoDisk := a.bulkUndo.memory, a.bulkUndo.disk
+	over := func() bool {
+		return count > maxCount || t.memory+undoMemory > maxMemory || t.disk+undoDisk > maxDisk
+	}
 	if !over() {
 		return 0, 0
+	}
+	if a.bulkUndo.handle != nil {
+		a.releaseBulkUndo()
+		count, undoMemory, undoDisk = len(a.flows), 0, 0
+		if !over() {
+			return 0, 0
+		}
 	}
 	var files []string
 	var pinned []flow

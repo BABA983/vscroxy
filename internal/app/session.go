@@ -808,7 +808,7 @@ func (a *app) replaceSession(flows []flow, frames map[int][]frame) {
 	// An undo from the old capture would insert its rows into this one.
 	// Dropping those elements also hides the action on any notice still
 	// holding one of them.
-	a.undoHistory().Clear(undoCaptureResource)
+	a.clearCaptureUndo()
 	// One store for everything this capture owns. Register the current
 	// objects rather than their live jobs: each stop is idempotent, so a
 	// search or inspect started after the last replacement is reached too.

@@ -229,7 +229,7 @@ func TestCapturedHeaderRhythm(t *testing.T) {
 				tt := ui.NewTester(func(c *ui.Context) { ctx = c; a.view(c) }, width, 760)
 				tt.Frame()
 				tt.Frame()
-				rows := a.capturedRowHandlesFor(a.flows[0].id)
+				rows := a.capturedRowHandlesFor(a.live)
 				head := rows.headRow.Bounds(ctx)
 				urlRow := rows.urlRow.Bounds(ctx)
 				pane := a.workbench.inspector.Bounds(ctx)

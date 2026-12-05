@@ -30,7 +30,7 @@ func snapshotDebugFlow(f flow) sessionFlow {
 }
 
 func (d *requestDocument) setDebugSource(source *debugSource) {
-	d.origin = source
+	d.origin, d.sourceFlow, d.source = source, 0, nil
 	if source == nil {
 		return
 	}

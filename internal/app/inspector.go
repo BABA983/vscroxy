@@ -102,9 +102,13 @@ func (a *app) detailWith(c *ui.Context, detached bool) {
 		escape = func() { a.closeInspectorWindow() }
 	}
 	col.OnShortcut(0, ui.KeyEscape, escape).Grow(1).FillWidth().MinHeight(0).Background(t.Background).Children(func() {
-		if selected := a.selectedFlows(); len(selected) > 1 {
-			a.analysisDetail(c, selected)
-			return
+		// One chosen row is the ordinary case and reads through current();
+		// only a real multi-selection needs the scan of the whole table.
+		if a.chosen.Len() > 1 {
+			if selected := a.selectedFlows(); len(selected) > 1 {
+				a.analysisDetail(c, selected)
+				return
+			}
 		}
 		f, ok := a.current()
 		if ok && f.kind == "connect" {
