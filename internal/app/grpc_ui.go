@@ -346,7 +346,7 @@ func (a *app) grpcEditor(c *ui.Context, t *ui.Theme, d *requestDocument) {
 					}
 				})
 			case 4:
-				ui.Column(c).Fill().Disabled(d.composeWaiting).Children(func() { a.checksEditor(c, d, t) })
+				ui.Column(c).Fill().Disabled(d.composeWaiting).Children(func() { a.checksEditor(c, d, t, width) })
 			case 5:
 				ui.Column(c).Fill().Disabled(d.composeWaiting).Children(func() { a.examplesEditor(c, d, t) })
 			}

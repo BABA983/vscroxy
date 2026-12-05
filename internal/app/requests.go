@@ -1829,7 +1829,7 @@ func (a *app) requestEditor(c *ui.Context, t *ui.Theme, d *requestDocument, f fl
 				case composeTabScripts:
 					a.requestScriptsEditor(c, d, t)
 				case composeTabChecks:
-					a.checksEditor(c, d, t)
+					a.checksEditor(c, d, t, width)
 				case composeTabExamples:
 					a.examplesEditor(c, d, t)
 				case composeTabDocs:
