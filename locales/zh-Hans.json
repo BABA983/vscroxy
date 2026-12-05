@@ -789,6 +789,7 @@
   "allStatuses": "所有状态",
   "allowList": "允许列表",
   "allowSelfSignedCertificates": "允许自签名证书",
+  "allowUntrustedTab": "允许不受信任的上游",
   "allowUntrustedUpstream": "允许不受信任的上游证书",
   "allowUntrustedUpstreamHint": "列表中的主机即使证书无法验证也会被接受，适用于解密连接，以及编辑器经加密隧道发出的请求。请求自身的“验证 TLS 证书”设置开启时仍会验证这些主机。仅用于本地开发服务器；证书页中的自定义根证书始终受信任。",
   "allowedDeviceAddresses": "允许的设备地址",
@@ -1429,6 +1430,7 @@
   "decryptHost": "解密 {host}",
   "stopDecryptingHost": "停止解密 {host}",
   "decryption": "解密",
+  "decryptDomainsTab": "解密",
   "decryptionDomains": "解密域名",
   "defaultCollection": "默认：集合",
   "defaultFolder": "默认：文件夹",
@@ -1503,6 +1505,8 @@
   "documentationSavedTo": "文档已保存到 {path}",
   "documentationSecretsHidden": "认证密钥和凭据请求头已隐藏。值保持原样，仍可能包含敏感数据。",
   "domain": "域名",
+  "domainAlreadyListed": "该域名已在此列表中。",
+  "domainExample": "api.example.com",
   "domainDecryptionDisabled": "域名解密已停用",
   "domainOptional": "域名（可选）",
   "domainRuleEnabledReconnectTo": "域名规则已启用 · 重新连接以检查新请求",
@@ -2739,6 +2743,14 @@
   "remoteAddress": "远程地址",
   "remoteUrl": "远程 URL",
   "remove": "移除",
+  "@removeDomain": {
+    "placeholders": {
+      "domain": {
+        "type": "String"
+      }
+    }
+  },
+  "removeDomain": "移除域名：{domain}",
   "removeCondition": "移除条件",
   "removeDataFile": "移除数据文件",
   "removeHeader": "移除头部 {index}",
@@ -3160,6 +3172,7 @@
   "search2": "搜索",
   "searchBody": "搜索正文",
   "searchCollections": "搜索集合",
+  "searchDomains": "搜索域名",
   "searchCommandsRequestsEnvironments": "搜索命令、请求、环境…",
   "searchEventOrPayload": "搜索事件或载荷",
   "searchEveryActionCtrlCmd": "搜索所有操作 · Ctrl/Cmd+K",
@@ -4953,6 +4966,7 @@
   "manageCookies": "管理 Cookie",
   "moreCookieActions": "更多 Cookie 操作",
   "noDomainsMatch": "没有匹配“{query}”的域名。清除筛选以查看全部域名。",
+  "noDomainsYet": "还没有域名。选择上方的“添加域名”，输入 api.example.com 这样的主机、*.example.com 这样的子域通配符，或用 ? 匹配单个字符。",
   "noCookiesYet": "还没有 Cookie",
   "noCookiesYetHint": "发送请求，或在上面添加域名后再添加 Cookie。",
   "noMatchingDomains": "没有匹配的域名",

@@ -5682,6 +5682,7 @@
   },
   "stopDecryptingHost": "Stop decrypting {host}",
   "decryption": "Decryption",
+  "decryptDomainsTab": "Decrypt",
   "decryptionDomains": "Decryption domains",
   "defaultCollection": "Default: Collection",
   "defaultFolder": "Default: Folder",
@@ -5766,6 +5767,8 @@
   "documentationSavedTo": "Documentation saved to {path}",
   "documentationSecretsHidden": "Auth secrets and credential headers are hidden. Values are as authored and may still contain sensitive data.",
   "domain": "Domain",
+  "domainAlreadyListed": "That domain is already in this list.",
+  "domainExample": "api.example.com",
   "domainDecryptionDisabled": "Domain decryption disabled",
   "domainOptional": "Domain (optional)",
   "domainRuleEnabledReconnectTo": "Domain rule enabled · reconnect to inspect new requests",
@@ -7041,6 +7044,14 @@
   "remoteAddress": "Remote address",
   "remoteUrl": "Remote URL",
   "remove": "Remove",
+  "@removeDomain": {
+    "placeholders": {
+      "domain": {
+        "type": "String"
+      }
+    }
+  },
+  "removeDomain": "Remove domain: {domain}",
   "removeCondition": "Remove condition",
   "removeDataFile": "Remove data file",
   "removeHeader": "Remove header {index}",
@@ -7417,6 +7428,7 @@
   "search2": "Search",
   "searchBody": "Search body",
   "searchCollections": "Search collections",
+  "searchDomains": "Search domains",
   "searchCommandsRequestsEnvironments": "Search commands, requests, environments…",
   "searchEventOrPayload": "Search event or payload",
   "searchEveryActionCtrlCmd": "Search every action · Ctrl/Cmd+K",
@@ -9296,6 +9308,7 @@
       }
     }
   },
+  "allowUntrustedTab": "Allow untrusted upstream",
   "allowUntrustedCertificateFor": "Allow untrusted certificate for {host}",
   "@untrustedCertificateAllowedFor": {
     "placeholders": {
@@ -9355,6 +9368,7 @@
     }
   },
   "noDomainsMatch": "Nothing matches “{query}”. Clear the filter to see every domain.",
+  "noDomainsYet": "No domains yet. Choose Add domain above and enter a host such as api.example.com, a subdomain wildcard such as *.example.com, or ? for one character.",
   "noCookiesYet": "No cookies yet",
   "noCookiesYetHint": "Send a request, or add a domain above and then a cookie to it.",
   "noMatchingDomains": "No matching domains",

@@ -685,7 +685,6 @@ func galleryHTTPSRules(a *app) {
 			{Name: "curl", Path: "/usr/bin/curl"},
 		}}
 	a.sslDraft = &cfg
-	a.sslDraftHosts = strings.Join(cfg.Hosts, "\n")
 	a.sslOpen = true
 }
 

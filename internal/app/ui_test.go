@@ -1836,9 +1836,9 @@ func TestHTTPSSetupExplainsTunnelsAndEnablesOnlyTheSelectedDomain(t *testing.T) 
 	if !tt.HasText("HTTPS decryption") {
 		t.Fatal("HTTPS settings did not open the domain editor")
 	}
-	click("Decryption domains")
-	tt.Key(ui.Cmd, ui.KeyA)
+	click("Add domain")
 	tt.Type("dlife.cn")
+	tt.Key(0, ui.KeyEnter)
 	click("Save")
 	cfg, err = a.readSSL()
 	if err != nil || !cfg.Decrypts("other.dlife.cn") || cfg.Decrypts("notdlife.cn") {
@@ -1894,9 +1894,10 @@ func TestHTTPSAppRuleCanBeScopedEditedAndCancelled(t *testing.T) {
 	if err := chooseMenu(tt, locales.HttpsDecryption()); err != nil {
 		t.Fatal(err)
 	}
-	click("Decryption domains")
-	tt.Key(ui.Cmd, ui.KeyA)
+	click("Remove domain: existing.test")
+	click("Add domain")
 	tt.Type("edited.test")
+	tt.Key(0, ui.KeyEnter)
 	click("Save")
 	cfg = load()
 	if !cfg.Decrypts("edited.test") || cfg.Decrypts("existing.test") || len(cfg.Apps) != 1 || cfg.Apps[0].Path != path {
