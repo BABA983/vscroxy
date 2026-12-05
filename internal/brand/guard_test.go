@@ -79,8 +79,10 @@ var allowedNameUses = map[string][]allowance{
 	},
 }
 
+// skipDirs exempts real packages the guard must not inspect. The walk also
+// skips the directories the go tool ignores: dot-prefixed, underscore-prefixed
+// and testdata directories.
 var skipDirs = map[string]bool{
-	".git":             true,
 	"internal/brand":   true,
 	"internal/gallery": true,
 	"locales":          true,
@@ -110,7 +112,8 @@ func TestNoStrayBrandLiterals(t *testing.T) {
 		}
 		rel = filepath.ToSlash(rel)
 		if entry.IsDir() {
-			if skipDirs[rel] {
+			name := entry.Name()
+			if skipDirs[rel] || strings.HasPrefix(name, ".") || strings.HasPrefix(name, "_") || name == "testdata" {
 				return filepath.SkipDir
 			}
 			return nil
