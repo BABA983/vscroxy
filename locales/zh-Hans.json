@@ -5044,5 +5044,22 @@
   "zoomIn": "放大",
   "zoomOut": "缩小",
   "mainWindow": "主窗口",
-  "settingsSearchResults": "设置搜索结果"
+  "settingsSearchResults": "设置搜索结果",
+  "searchRules": "筛选规则",
+  "noMatchingRules": "没有匹配的规则",
+  "noRulesMatch": "没有规则名称、类型或 URL 包含“{query}”。",
+  "clearRuleFilter": "清除筛选",
+  "rulesChosen": "已选择 {count} 条规则",
+  "enableSelectedRules": "启用",
+  "disableSelectedRules": "禁用",
+  "deleteSelectedRules": "删除…",
+  "deleteSelectedRulesTitle": "删除 {count} 条规则？",
+  "deleteSelectedRulesMessage": "所选规则将被删除，且无法撤销。",
+  "startFrom": "从模板开始",
+  "startFromGetQuery": "带查询参数的 GET",
+  "startFromPostJSON": "POST JSON",
+  "startFromPostForm": "POST 表单",
+  "startFromWebSocket": "WebSocket",
+  "sendNeedsHost": "URL 需要包含主机才能发送。",
+  "clipboardEmpty": "剪贴板中没有可粘贴的文本。"
 }

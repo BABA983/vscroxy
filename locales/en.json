@@ -9453,5 +9453,43 @@
   "zoomIn": "Zoom In",
   "zoomOut": "Zoom Out",
   "mainWindow": "Main window",
-  "settingsSearchResults": "Settings search results"
+  "settingsSearchResults": "Settings search results",
+  "searchRules": "Filter rules",
+  "noMatchingRules": "No rules match",
+  "@noRulesMatch": {
+    "placeholders": {
+      "query": {
+        "type": "String"
+      }
+    }
+  },
+  "noRulesMatch": "No rule name, type or URL contains “{query}”.",
+  "clearRuleFilter": "Clear filter",
+  "@rulesChosen": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "rulesChosen": "{count, plural, one {# rule selected} other {# rules selected}}",
+  "enableSelectedRules": "Enable",
+  "disableSelectedRules": "Disable",
+  "deleteSelectedRules": "Delete…",
+  "@deleteSelectedRulesTitle": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "deleteSelectedRulesTitle": "{count, plural, one {Delete # rule?} other {Delete # rules?}}",
+  "deleteSelectedRulesMessage": "The selected rules are removed. This cannot be undone.",
+  "startFrom": "Start from",
+  "startFromGetQuery": "GET with query params",
+  "startFromPostJSON": "POST JSON",
+  "startFromPostForm": "POST form",
+  "startFromWebSocket": "WebSocket",
+  "sendNeedsHost": "The URL needs a host before it can be sent.",
+  "clipboardEmpty": "The clipboard has no text to paste."
 }

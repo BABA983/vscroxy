@@ -674,7 +674,8 @@ func (a *app) requestTabsFit(c *ui.Context, d *requestDocument, width float32) b
 // hidden when nothing overflows, unless extra actions need it.
 func (a *app) requestPaneHeader(c *ui.Context, t *ui.Theme, selected *int, d *requestDocument, f flow, tools paneTools) {
 	before := *selected
-	all := a.requestPaneViews(d, f)
+	everything := a.requestPaneViews(d, f)
+	all := everything
 	var baseExtra []action
 	if before == composeTabBody && (d == nil || d.bodyMode != "None") {
 		baseExtra = a.bodyPaneActions(c, 1)
@@ -716,6 +717,20 @@ func (a *app) requestPaneHeader(c *ui.Context, t *ui.Theme, selected *int, d *re
 		room.left -= manageWidth
 		return room
 	}
+	// Raw joins the row only when the row can still hold every view whole:
+	// the room a narrower pane has goes to the views a request is edited in,
+	// and Raw waits in More. The read-only request pane is the one with Raw.
+	rawHidden := false
+	if d == nil {
+		menu := float32(0)
+		if len(baseExtra) > 0 {
+			menu = paneMoreWidth(c)
+		}
+		if roomFor(all, menu).left < 0 {
+			all = slices.DeleteFunc(slices.Clone(all), func(v paneView) bool { return v.view == composeTabRaw })
+			rawHidden = true
+		}
+	}
 	labels, counts, dots := paneLabelsAndCounts(all)
 	room := roomFor(all, 0)
 	showFormat := tools.format >= 0 && room.fits(formatWidth)
@@ -726,9 +741,10 @@ func (a *app) requestPaneHeader(c *ui.Context, t *ui.Theme, selected *int, d *re
 	views := all
 	var more []paneView
 	showMore := false
-	if len(extra) > 0 || room.left < 0 {
-		// The row needs More, for overflow or for its own actions. Reserve
-		// its room, then drop whole views from the right until the rest fit.
+	if len(extra) > 0 || room.left < 0 || rawHidden {
+		// The row needs More, for overflow, its own actions, or a view it
+		// keeps out of the row. Reserve its room, then drop whole views from
+		// the right until the rest fit.
 		showMore = true
 		menu := paneMoreWidth(c)
 		views = slices.Clone(all)
@@ -750,7 +766,7 @@ func (a *app) requestPaneHeader(c *ui.Context, t *ui.Theme, selected *int, d *re
 			}
 			views = slices.Delete(views, at, at+1)
 		}
-		more = slices.DeleteFunc(slices.Clone(all), func(v paneView) bool {
+		more = slices.DeleteFunc(slices.Clone(everything), func(v paneView) bool {
 			return slices.Contains(views, v)
 		})
 		labels, counts, dots = paneLabelsAndCounts(views)
@@ -1273,6 +1289,32 @@ func (a *app) responsePaneHeader(c *ui.Context, t *ui.Theme, selected *int, sum 
 	}
 	if showNetwork {
 		statusSlot += 72
+	}
+	// Raw is a first-row tab only when every tab still fits whole beside the
+	// status and the row's actions; a narrower row keeps it in More, where it
+	// has always been. The save action's room is taken at its widest, so a
+	// compact Save never turns the decision.
+	if width > 0 && !slices.ContainsFunc(views, func(v paneView) bool { return v.view == resViewRaw }) {
+		labels, counts := paneLabels(views), paneCounts(views)
+		labels, counts = append(labels, locales.Raw()), append(counts, "")
+		reserve := statusSlot + paneMenuWidth
+		if tools.draw != nil {
+			reserve += uikit.HeightControlSmall + t.Space(uikit.SpaceM)
+		}
+		if len(tools.saveResponse) > 0 {
+			reserve += saveResponseWidth(c)
+		}
+		limit := width - 2*t.Space(uikit.SpaceL) - reserve - 2*t.Space(uikit.SpaceM)
+		if paneTabsWidth(c, labels, counts, nil, true) <= limit {
+			views = append(views, paneView{resViewRaw, locales.Raw(), "", false})
+		}
+	}
+	// A row showing Raw, whether it fit or was chosen from More, must not
+	// offer it in More as well.
+	if slices.ContainsFunc(views, func(v paneView) bool { return v.view == resViewRaw }) {
+		more = slices.DeleteFunc(more, func(x action) bool {
+			return x.id == "response.view" && x.label == locales.Raw()
+		})
 	}
 	extraTrailing := float32(0)
 	saveCompact := false

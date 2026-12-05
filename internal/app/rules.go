@@ -59,6 +59,10 @@ type ruleEditor struct {
 	bodyDir, bodyFresh bool // bodyFresh: the file does not exist yet
 	list               ui.ListState
 	collapsed          map[string]bool // folder paths closed in the list
+	query              string
+	focusSearch        uint64
+	chosen             ui.Selection[any] // rule indices; folders are names
+	deletingSelected   bool
 }
 
 var ruleTypes = []capture.RuleType{capture.RuleMapLocal, capture.RuleMapRemote, capture.RuleBlock, capture.RuleScript, capture.RuleCodeMock, capture.RuleBreak, capture.RuleBreakResponse, capture.RuleBreakMessage, capture.RuleNetwork}
@@ -463,6 +467,12 @@ func (a *app) ruleRows() []int {
 func (a *app) rulesPage(c *ui.Context, t *ui.Theme, top float32, active bool) {
 	e := &a.ruleUI
 	mocks := a.toolsPage == "mocks"
+	if active {
+		c.OnShortcut(ui.Cmd, ui.KeyF, func() {
+			e.focusSearch++
+			a.invalidate()
+		})
+	}
 	if e.index >= len(a.rules) { // the rules were reloaded from disk
 		a.discardRuleDraft()
 		e.open, e.index = false, -1
@@ -540,7 +550,21 @@ func (a *app) rulesPage(c *ui.Context, t *ui.Theme, top float32, active bool) {
 			}
 		}
 		a.ruleScenario(c)
-		a.ruleList(c, t, a.ruleListRows(), preview, active)
+		a.ruleSearch(c, t)
+		a.ruleBulkBar(c, t)
+		listed := a.ruleListRows()
+		if strings.TrimSpace(e.query) != "" && !slices.ContainsFunc(listed, func(row ruleListRow) bool { return row.index >= 0 }) {
+			uikit.EmptyState(c, locales.NoMatchingRules(), locales.NoRulesMatch(strings.TrimSpace(e.query)), func() {
+				if uikit.PrimaryButton(c, locales.ClearRuleFilter()).Clicked() {
+					e.query = ""
+					e.chosen.Clear()
+					e.focusSearch++
+					a.invalidate()
+				}
+			})
+			return
+		}
+		a.ruleList(c, t, listed, preview, active)
 	})
 	ui.Divider(c)
 	ui.Column(c).Grow(1).MinWidth(0).MinHeight(0).Padding(top, t.Space(uikit.SpaceXL), t.Space(uikit.SpaceL), t.Space(uikit.SpaceXL)).Gap(t.Space(uikit.SpaceL)).Children(func() {
@@ -579,6 +603,129 @@ func (a *app) rulesPage(c *ui.Context, t *ui.Theme, top float32, active bool) {
 		}
 	case uikit.ConfirmCancel:
 		e.deleting = false
+	}
+	indices := a.selectedRuleIndexes()
+	switch uikit.ConfirmDialog(c, &e.deletingSelected, uikit.ConfirmOptions{
+		Title:         locales.DeleteSelectedRulesTitle(len(indices)),
+		Message:       locales.DeleteSelectedRulesMessage(),
+		Severity:      uikit.SeverityDanger,
+		Primary:       locales.Delete(),
+		Cancel:        locales.Cancel(),
+		PrimaryDanger: true,
+	}) {
+	case uikit.ConfirmPrimary:
+		if len(indices) > 0 {
+			a.deleteSelectedRules(indices)
+			return
+		}
+		e.deletingSelected = false
+	case uikit.ConfirmCancel:
+		e.deletingSelected = false
+	}
+}
+
+// ruleSearch filters the list by name, type or match URL. It is above the
+// list, so Ctrl/Cmd+F in this page reaches it without a global shortcut.
+func (a *app) ruleSearch(c *ui.Context, t *ui.Theme) {
+	e := &a.ruleUI
+	ui.Row(c).Children(func() {
+		field, input := uikit.SearchFieldInput(c, &e.query, locales.SearchRules(), locales.SearchRules(), false)
+		field.FillWidth()
+		input.FocusBind(&e.focusSearch, e.focusSearch)
+		if input.Changed() {
+			e.chosen.Clear()
+		}
+		if e.query != "" {
+			input.OnShortcut(0, ui.KeyEscape, func() {
+				e.query = ""
+				e.chosen.Clear()
+			})
+		}
+	})
+}
+
+// selectedRuleIndexes are the chosen rule rows, with folder keys and rules
+// the filter hides left out.
+func (a *app) selectedRuleIndexes() []int {
+	rows := a.ruleListRows()
+	var indices []int
+	for key := range a.ruleUI.chosen.All() {
+		i, ok := key.(int)
+		if !ok {
+			continue
+		}
+		if slices.ContainsFunc(rows, func(row ruleListRow) bool { return row.index == i }) {
+			indices = append(indices, i)
+		}
+	}
+	slices.Sort(indices)
+	return indices
+}
+
+// ruleBulkBar switches or deletes every chosen rule at once, once two are
+// chosen, as the capture table's selection bar does.
+func (a *app) ruleBulkBar(c *ui.Context, t *ui.Theme) {
+	e := &a.ruleUI
+	indices := a.selectedRuleIndexes()
+	if len(indices) < 2 {
+		return
+	}
+	ui.Row(c).Gap(t.Space(uikit.SpaceS)).AlignItems(ui.Center).Children(func() {
+		uikit.Caption(c, locales.RulesChosen(len(indices))).Grow(1).SingleLine()
+		if uikit.CompactButton(c, locales.EnableSelectedRules()).Clicked() {
+			a.setSelectedRulesDisabled(indices, false)
+		}
+		if uikit.CompactButton(c, locales.DisableSelectedRules()).Clicked() {
+			a.setSelectedRulesDisabled(indices, true)
+		}
+		if uikit.CompactButton(c, locales.DeleteSelectedRules()).Clicked() {
+			e.deletingSelected = true
+		}
+	})
+}
+
+// setSelectedRulesDisabled writes the chosen rules through the same save path
+// a single switch uses, keeping unsaved editor content.
+func (a *app) setSelectedRulesDisabled(indices []int, disabled bool) {
+	next := slices.Clone(a.rules)
+	for _, i := range indices {
+		next[i].Disabled = disabled
+	}
+	if !a.applyRuleChanges(next) {
+		return
+	}
+	e := &a.ruleUI
+	if e.index >= 0 && slices.Contains(indices, e.index) {
+		e.draft.Disabled = disabled
+	}
+}
+
+// deleteSelectedRules removes the chosen rules after confirmation, closing an
+// editor that showed one of them.
+func (a *app) deleteSelectedRules(indices []int) {
+	next := slices.Clone(a.rules)
+	for i := len(indices) - 1; i >= 0; i-- {
+		next = slices.Delete(next, indices[i], indices[i]+1)
+	}
+	if !a.applyRuleChanges(next) {
+		return
+	}
+	e := &a.ruleUI
+	e.chosen.Clear()
+	e.deletingSelected = false
+	if e.index >= 0 && slices.Contains(indices, e.index) {
+		e.open, e.index = false, -1
+		if rows := a.ruleRows(); len(rows) > 0 {
+			a.editRule(rows[0], a.rules[rows[0]])
+		}
+		return
+	}
+	if e.index >= 0 {
+		for _, i := range indices {
+			if i < e.index {
+				e.index--
+			}
+		}
 	}
 }
 
@@ -627,8 +774,21 @@ type ruleFolder struct {
 
 // ruleListRows groups the rules under their folders in first-appearance order.
 // A folder is created by naming it on a rule; it never changes a rule's index,
-// so the order the proxy tries rules in is still the slice's order.
+// so the order the proxy tries rules in is still the slice's order. A filter
+// keeps matching rules and the folders that still hold one, and opens every
+// folder so a match is never hidden behind a closed one.
 func (a *app) ruleListRows() []ruleListRow {
+	query := strings.ToLower(strings.TrimSpace(a.ruleUI.query))
+	match := func(i int) bool {
+		if query == "" {
+			return true
+		}
+		r := a.rules[i]
+		return strings.Contains(strings.ToLower(r.Name), query) ||
+			strings.Contains(strings.ToLower(ruleLabel(r.Type)), query) ||
+			strings.Contains(strings.ToLower(string(r.Type)), query) ||
+			strings.Contains(strings.ToLower(r.Match), query)
+	}
 	root := &ruleFolder{}
 	byPath := map[string]*ruleFolder{"": root}
 	var ensure func(string) *ruleFolder
@@ -647,6 +807,9 @@ func (a *app) ruleListRows() []ruleListRow {
 		return f
 	}
 	for _, i := range a.ruleRows() {
+		if !match(i) {
+			continue
+		}
 		f := ensure(a.rules[i].Folder)
 		f.rules = append(f.rules, i)
 	}
@@ -657,8 +820,11 @@ func (a *app) ruleListRows() []ruleListRow {
 			rows = append(rows, ruleListRow{depth: f.depth, index: i})
 		}
 		for _, child := range f.children {
+			if len(child.rules) == 0 && len(child.children) == 0 {
+				continue
+			}
 			rows = append(rows, ruleListRow{folder: child.path, depth: child.depth, index: -1})
-			if !a.ruleUI.collapsed[child.path] {
+			if query != "" || !a.ruleUI.collapsed[child.path] {
 				walk(child)
 			}
 		}
@@ -689,6 +855,7 @@ func (a *app) ruleList(c *ui.Context, t *ui.Theme, rows []ruleListRow, preview [
 		}
 	}
 	e.list.Selected = &choice
+	e.list.Selection = &e.chosen
 	e.list.Key = func(row int) any {
 		if rows[row].index < 0 {
 			return "folder:" + rows[row].folder
@@ -702,24 +869,29 @@ func (a *app) ruleList(c *ui.Context, t *ui.Theme, rows []ruleListRow, preview [
 		i := rows[row].index
 		return fmt.Sprintf("Rule %d: %s", i+1, cmp.Or(a.rules[i].Name, a.rules[i].Match))
 	}
-	e.list.Reorder = func(moved []int, to int) {
-		var indices []int
-		for _, row := range moved {
-			if rows[row].index >= 0 {
-				indices = append(indices, rows[row].index)
+	// A filtered row is a view of a longer order, so a drag would say
+	// nothing about where the hidden rules go.
+	e.list.Reorder = nil
+	if strings.TrimSpace(e.query) == "" {
+		e.list.Reorder = func(moved []int, to int) {
+			var indices []int
+			for _, row := range moved {
+				if rows[row].index >= 0 {
+					indices = append(indices, rows[row].index)
+				}
 			}
-		}
-		if len(indices) == 0 {
-			return
-		}
-		at := len(a.rules)
-		for ; to < len(rows); to++ {
-			if rows[to].index >= 0 {
-				at = rows[to].index
-				break
+			if len(indices) == 0 {
+				return
 			}
+			at := len(a.rules)
+			for ; to < len(rows); to++ {
+				if rows[to].index >= 0 {
+					at = rows[to].index
+					break
+				}
+			}
+			a.moveRules(indices, at)
 		}
-		a.moveRules(indices, at)
 	}
 	// A pick list, as the Host profiles: the rows draw the rounded selection.
 	pick := *t
@@ -751,7 +923,7 @@ func (a *app) ruleList(c *ui.Context, t *ui.Theme, rows []ruleListRow, preview [
 		i := entry.index
 		r := a.rules[i]
 		line := ui.Row(c).MinHeight(uikit.HeightControl+12).Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceM)).Gap(t.Space(uikit.SpaceM)).AlignItems(ui.Center).Radius(uikit.RadiusControl)
-		if row.Selected() {
+		if row.Selected() || entry.index == e.index {
 			uikit.Selected(c, line, active)
 		}
 		var p capture.RulePreview

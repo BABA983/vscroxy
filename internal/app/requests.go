@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"maps"
+	"net/http"
 	"net/url"
 	"reflect"
 	"slices"
@@ -1216,6 +1217,161 @@ func (a *app) protocolConnectionState(d *requestDocument) (string, bool) {
 	return "", false
 }
 
+// requestURLNeedsHost reports a URL that cannot go anywhere yet: empty, or
+// only a scheme such as https://. A malformed URL with more in it still takes
+// the ordinary setup error, so the reader sees what is wrong with it.
+func requestURLNeedsHost(raw string) bool {
+	s := strings.TrimSpace(raw)
+	if s == "" {
+		return true
+	}
+	u, err := url.Parse(s)
+	if err != nil {
+		return false
+	}
+	return u.Scheme != "" && u.Host == "" && u.Path == "" && u.RawQuery == "" && u.Fragment == "" && u.Opaque == ""
+}
+
+// composeStartAvailable reports a brand-new draft with nothing in it, the one
+// state a template may fill. A new request carries AuthInherit, so dirty()
+// alone would call it edited from the first frame; compare it with the draft
+// New request makes instead, ignoring the tab's name and collection. Any other
+// edit makes the menu go away rather than replacing what the reader wrote.
+func (a *app) composeStartAvailable(d *requestDocument) bool {
+	if d == nil || d.protocol != "" || d.savedKey != "" || d.sourceFlow != 0 || d.composeWaiting ||
+		!requestURLNeedsHost(d.composeURL) || requestBodyHasContent(d) {
+		return false
+	}
+	a.composeStartOnce.Do(func() {
+		base := &requestDocument{}
+		base.load(a, savedRequest{Method: "GET", URL: "https://", Auth: request.Auth{Type: request.AuthInherit}}, "")
+		a.composeStartBase = base.value()
+	})
+	base := a.composeStartBase
+	base.Name, base.Collection = d.composeName, d.composeCollection
+	return reflect.DeepEqual(d.value(), base)
+}
+
+// composeTemplate is one of the Start from choices.
+type composeTemplate int
+
+const (
+	composeTemplateGetQuery composeTemplate = iota
+	composeTemplatePostJSON
+	composeTemplatePostForm
+	composeTemplateWebSocket
+)
+
+// composeTemplateRequest is the draft a template writes. The URL is a sample
+// address the reader replaces; the method, headers and body are already the
+// shape the template names.
+func composeTemplateRequest(kind composeTemplate) savedRequest {
+	switch kind {
+	case composeTemplatePostJSON:
+		return savedRequest{Request: request.Request{
+			Method: http.MethodPost, URL: "https://api.example.com/items",
+			Headers: "Content-Type: application/json\nAccept: application/json",
+			Body:    "{\n  \"name\": \"example\"\n}", BodyMode: "Raw",
+		}}
+	case composeTemplatePostForm:
+		return savedRequest{Request: request.Request{
+			Method: http.MethodPost, URL: "https://api.example.com/items",
+			Headers: "Content-Type: application/x-www-form-urlencoded\nAccept: application/json",
+			Form:    []request.Field{{Name: "name", Value: "example"}}, BodyMode: "URL encoded",
+		}}
+	case composeTemplateWebSocket:
+		return savedRequest{Request: request.Request{Method: http.MethodGet, URL: "wss://ws.example.com/socket", BodyMode: "None"}}
+	default:
+		return savedRequest{Request: request.Request{
+			Method: http.MethodGet, URL: "https://api.example.com/items?limit=10",
+			Headers: "Accept: application/json", BodyMode: "None",
+		}}
+	}
+}
+
+// applyComposeTemplate fills the draft's method, URL, headers and body, and
+// nothing else: its tab, name and collection stay where they were.
+func (a *app) applyComposeTemplate(d *requestDocument, kind composeTemplate) {
+	r := d.value()
+	t := composeTemplateRequest(kind)
+	r.Method, r.URL = t.Method, t.URL
+	r.Headers, r.HeaderList = t.Headers, nil
+	r.Body, r.BodyMode, r.BodyFile = t.Body, t.BodyMode, ""
+	r.Form = slices.Clone(t.Form)
+	d.load(a, r, d.savedKey)
+	d.composeTab = composeTabFor(r)
+}
+
+// fillDraftFromCurl puts a parsed cURL command in the draft, as pasting one
+// into the URL field does, but keeps this tab's name and collection.
+func (a *app) fillDraftFromCurl(d *requestDocument, r request.Request) {
+	next := d.value()
+	next.Method = cmp.Or(r.Method, "GET")
+	next.URL = r.URL
+	next.PathVariables = slices.Clone(r.PathVariables)
+	next.Headers = r.Headers
+	next.HeaderList = slices.Clone(r.HeaderList)
+	next.Body = r.Body
+	next.BodyMode = r.BodyMode
+	next.BodyFile = r.BodyFile
+	next.Form = slices.Clone(r.Form)
+	next.Auth = r.Auth
+	next.Settings = r.Settings
+	d.load(a, next, d.savedKey)
+	d.composeTab = composeTabFor(next)
+}
+
+// pasteCurlIntoDraft reads the clipboard and fills the draft with what the
+// existing cURL importer reads; a command it cannot read is reported as it is.
+func (a *app) pasteCurlIntoDraft(c *ui.Context, d *requestDocument) {
+	source := c.ReadClipboard()
+	if strings.TrimSpace(source) == "" {
+		a.warn(locales.ClipboardEmpty())
+		return
+	}
+	parsed, _, err := parseCurlImport(source)
+	if err != nil {
+		// The parser's message can quote a value from the command, so it is
+		// shown but not logged with the rest of the failures.
+		a.notify(notice{level: noticeError, text: locales.PasteCurl(), detail: err.Error()})
+		return
+	}
+	a.fillDraftFromCurl(d, parsed.Request)
+	a.done(locales.CurlPasteFilledRequest())
+}
+
+// startFromMenu offers the shapes a new request usually starts with, and the
+// clipboard's cURL command. It is drawn only while composeStartAvailable says
+// the draft is untouched.
+func (a *app) startFromMenu(c *ui.Context, t *ui.Theme, d *requestDocument) {
+	b := uikit.ToolbarButton(c, locales.StartFrom(), locales.StartFrom(), false).Height(uikit.HeightRow).
+		Padding(0, t.Space(uikit.SpaceXS)).Gap(t.Space(uikit.SpaceHair)).Shrink(0)
+	b.Children(func() {
+		uikit.Body(c, locales.StartFrom()).TextColor(t.TextMuted).SingleLine()
+		ui.Icon(c, chevronIcon).Size(uikit.IconInline, uikit.IconInline).TextColor(t.TextMuted)
+	})
+	uikit.PopoverMenuButton(c, b, func(m *ui.Menu) {
+		for _, item := range []struct {
+			kind  composeTemplate
+			label string
+		}{
+			{composeTemplateGetQuery, locales.StartFromGetQuery()},
+			{composeTemplatePostJSON, locales.StartFromPostJSON()},
+			{composeTemplatePostForm, locales.StartFromPostForm()},
+			{composeTemplateWebSocket, locales.StartFromWebSocket()},
+		} {
+			kind := item.kind
+			if m.Item(item.label).Chosen() {
+				a.applyComposeTemplate(d, kind)
+			}
+		}
+		m.Separator()
+		if m.Item(locales.PasteCurl()).Chosen() {
+			a.pasteCurlIntoDraft(c, d)
+		}
+	})
+}
+
 // requestBar is the method, URL and Send; more adds what follows Send. compact
 // draws it at the pane header's height for the request editor, whose crumb sits
 // directly above it; the capture inspector keeps its taller bar. It returns the
@@ -1305,6 +1461,9 @@ func (a *app) requestBar(c *ui.Context, t *ui.Theme, d *requestDocument, more fu
 			a.trackInputQuickFix(d, problemFieldURL, &d.composeURL, input)
 			a.quickFixContextMenu(c, input, &d.composeURL)
 		})
+		if a.composeStartAvailable(d) {
+			a.startFromMenu(c, t, d)
+		}
 		// A live protocol says whether it is connected beside the address,
 		// and leaves the primary action to the tab that does something with
 		// the connection: Publish, Emit event or Call tool. A disabled
@@ -1339,7 +1498,7 @@ func (a *app) requestBar(c *ui.Context, t *ui.Theme, d *requestDocument, more fu
 				sendWidth = 64
 			}
 			if d.protocol == "" {
-				a.sendSplitButton(c, sendLabel, sendWidth)
+				a.sendSplitButton(c, d, sendLabel, sendWidth)
 			} else {
 				a.primaryActionButton(c, "request.send", sendLabel).Width(sendWidth).Shrink(0)
 			}
@@ -1370,16 +1529,23 @@ func (a *app) requestBar(c *ui.Context, t *ui.Theme, d *requestDocument, more fu
 // follows it: send, then save the response body. The main segment keeps the
 // Send command's label, state and shortcut; the 1-point rule between them is
 // the button's text colour at 30%, as Postman's split Send.
-func (a *app) sendSplitButton(c *ui.Context, label string, width float32) {
+func (a *app) sendSplitButton(c *ui.Context, d *requestDocument, label string, width float32) {
 	t := c.Theme()
 	send := pick(a.actions(c), "request.send")
 	if send.id == "" {
 		return
 	}
 	download := pick(a.actions(c), "request.send-download")
+	// A draft with no host cannot send; say that on the button instead of
+	// letting the click fail after the fact. Other malformed URLs keep the
+	// setup error, which names what is wrong with them.
+	needsHost := d != nil && d.protocol == "" && requestURLNeedsHost(d.composeURL)
 	ui.Row(c).Height(uikit.HeightControl).Shrink(0).AlignItems(ui.Stretch).Children(func() {
 		text, keys := send.tip()
-		main := uikit.TipKeys(c, uikit.PrimaryButton(c, label).Disabled(!send.enabled).Width(width).Shrink(0).
+		if needsHost {
+			text, keys = locales.SendNeedsHost(), nil
+		}
+		main := uikit.TipKeys(c, uikit.PrimaryButton(c, label).Disabled(!send.enabled || needsHost).Width(width).Shrink(0).
 			Radius(uikit.RadiusControl, 0, 0, uikit.RadiusControl), text, keys...)
 		if main.Clicked() {
 			send.run()
