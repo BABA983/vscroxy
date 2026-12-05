@@ -2,6 +2,7 @@ package app
 
 import (
 	"fmt"
+	"strings"
 	"testing"
 
 	"github.com/baba983/vscroxy/locales"
@@ -91,6 +92,23 @@ func TestDiffWorkspaceSwapsSides(t *testing.T) {
 	if a.analysis.diffText == nil || a.analysis.diffText.Old.String() != "second response" ||
 		a.analysis.diffText.New.String() != "first response" {
 		t.Fatalf("the diff did not follow the swap: %+v", a.analysis.diffText)
+	}
+	if err := tt.Click(locales.LeftSide() + " " + locales.CaptureNumber(1)); err != nil {
+		t.Fatal(err)
+	}
+	tt.Frame()
+	if got, want := a.analysis.poolLeft, poolLabel(a.flows[0]); got != want {
+		t.Fatalf("L assigned %q, want %q", got, want)
+	}
+	if err := tt.Click(locales.RightSide() + " " + locales.CaptureNumber(1)); err != nil {
+		t.Fatal(err)
+	}
+	tt.Frame()
+	if got, want := a.analysis.poolRight, poolLabel(a.flows[0]); got != want {
+		t.Fatalf("R assigned %q, want %q", got, want)
+	}
+	if got, want := a.analysis.poolLeft, poolLabel(a.flows[1]); got != want {
+		t.Fatalf("R did not swap the old left to %q: %q", want, got)
 	}
 }
 
@@ -194,6 +212,64 @@ func TestDiffWorkspaceKeyboardKeepsFocusAndCloses(t *testing.T) {
 	tt.Frame()
 	if a.page == pageDiff || diffWorkspaceTabs(a.tabsGroup()) != 0 {
 		t.Fatalf("Cmd+W did not close the Diff tab")
+	}
+}
+
+func TestDiffWorkspaceTableInsetAndSideCenters(t *testing.T) {
+	a := workspaceApp()
+	a.applyFilter()
+	tt := ui.NewTester(a.view, 1280, 800)
+	diffWorkspaceOpenFromRows(t, tt)
+	for _, width := range []int{1280, 960} {
+		tt.SetSize(width, 800)
+		tt.Frame()
+		number, ok := tt.Find(locales.DiffNumber())
+		if !ok {
+			t.Fatalf("%d: the # header is missing", width)
+		}
+		part, ok := tt.Find(locales.Part())
+		if !ok {
+			t.Fatalf("%d: the Part label is missing", width)
+		}
+		if number.X != part.X {
+			t.Fatalf("%d: # starts at %.1f, Part at %.1f", width, number.X, part.X)
+		}
+		var captionX float32 = -1
+		for _, info := range tt.AccessAll() {
+			if strings.HasPrefix(info.Name, locales.LeftSide()+" #1 ") {
+				captionX = info.Bounds.X
+				break
+			}
+		}
+		if captionX != part.X {
+			t.Fatalf("%d: the Left side caption starts at %.1f, Part at %.1f", width, captionX, part.X)
+		}
+		leftHeader, _ := tt.Find(locales.LeftShort())
+		leftButton, ok := tt.Access(locales.LeftSide() + " " + locales.CaptureNumber(1))
+		if !ok {
+			t.Fatalf("%d: the left side button is missing", width)
+		}
+		rightHeader, _ := tt.Find(locales.RightShort())
+		rightButton, ok := tt.Access(locales.RightSide() + " " + locales.CaptureNumber(1))
+		if !ok {
+			t.Fatalf("%d: the right side button is missing", width)
+		}
+		for _, pair := range []struct {
+			name           string
+			header, button ui.Rect
+		}{
+			{"L", leftHeader, leftButton.Bounds},
+			{"R", rightHeader, rightButton.Bounds},
+		} {
+			hc := pair.header.X + pair.header.W/2
+			bc := pair.button.X + pair.button.W/2
+			if hc != bc {
+				t.Fatalf("%d: %s header center %.1f, button center %.1f", width, pair.name, hc, bc)
+			}
+		}
+		if got, want := rightButton.Bounds.X+rightButton.Bounds.W, float32(width-12); got != want {
+			t.Fatalf("%d: R ends at %.1f, want %.1f", width, got, want)
+		}
 	}
 }
 
