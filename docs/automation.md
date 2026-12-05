@@ -35,9 +35,11 @@ silently discarded.
   The default iteration count is the data row count, or 1 without data;
   `--iterations 1..1000` overrides it, repeating the last row when necessary.
 - Environment, local, global and collection writes carry through the run, but
-  are **never written back to input files**. Cookies and acquired OAuth tokens
-  live only for that process. Interactive desktop login and Vault writes are
-  not supported; supply CI credentials in environment variables/files instead.
+  are **never written back to input files**. A script-set value keeps its
+  JavaScript type for `get`/`toObject` during the run; expansion and exports use
+  its string form. Cookies and acquired OAuth tokens live only for that process.
+  Interactive desktop login and Vault writes are not supported; supply CI
+  credentials in environment variables/files instead.
 - Binary paths remain authored paths, relative to the process working directory.
   GraphQL and other bodies use the same encoding and validation as Send.
 - `pm.execution.runRequest` in `run` reaches any request in the collection,

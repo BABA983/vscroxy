@@ -1746,6 +1746,33 @@ type replayOrigin struct {
 	source           int
 	run              string
 	withoutRecording bool
+	// exchange receives the upstream transfer framing the proxy observed.
+	// The proxy may re-frame the body it returns, so its downstream response
+	// alone does not say what the server answered with.
+	exchange *replayExchange
+}
+
+type replayExchange struct {
+	mu       sync.Mutex
+	transfer []string
+}
+
+func (e *replayExchange) setTransfer(encodings []string) {
+	if e == nil {
+		return
+	}
+	e.mu.Lock()
+	e.transfer = slices.Clone(encodings)
+	e.mu.Unlock()
+}
+
+func (e *replayExchange) transferEncoding() []string {
+	if e == nil {
+		return nil
+	}
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	return slices.Clone(e.transfer)
 }
 
 // ReplayWithCookies uses the request workspace's cookie jar, including across
@@ -2124,6 +2151,7 @@ func (s *Server) ReplayWithPolicy(ctx context.Context, f Flow, jar http.CookieJa
 
 	proxyURL := &url.URL{Scheme: "http", Host: s.Addr()}
 	suppressed, _ := ctx.Value(withoutRecordingKey{}).(bool)
+	exchange := &replayExchange{}
 	var addresses []string
 	finished := false // guarded by s.mu, including late transport dials
 	defer func() {
@@ -2170,9 +2198,11 @@ func (s *Server) ReplayWithPolicy(ctx context.Context, f Flow, jar http.CookieJa
 		},
 		DialContext: func(ctx context.Context, network, addr string) (net.Conn, error) {
 			conn, err := (&net.Dialer{}).DialContext(ctx, network, addr)
-			if err == nil && (f.ID != 0 || f.DebugRun != "" || suppressed) {
+			if err == nil {
 				// Register before the transport can send anything. Each send
-				// owns its transport, so concurrent identical URLs cannot mix.
+				// owns its transport, so concurrent identical URLs cannot mix;
+				// even an unidentified send needs this link to learn the
+				// upstream transfer framing the proxy re-frames away.
 				s.mu.Lock()
 				select {
 				case <-s.closed:
@@ -2185,7 +2215,7 @@ func (s *Server) ReplayWithPolicy(ctx context.Context, f Flow, jar http.CookieJa
 					return nil, net.ErrClosed
 				}
 				local := conn.LocalAddr().String()
-				s.replayClients[local] = replayOrigin{source: f.ID, run: f.DebugRun, withoutRecording: suppressed}
+				s.replayClients[local] = replayOrigin{source: f.ID, run: f.DebugRun, withoutRecording: suppressed, exchange: exchange}
 				addresses = append(addresses, local)
 				s.mu.Unlock()
 				s.noteStateChanged()
@@ -2259,12 +2289,16 @@ func (s *Server) ReplayWithPolicy(ctx context.Context, f Flow, jar http.CookieJa
 	if f.RequestBodySource != nil {
 		requestBody, requestSize, summary = f.RequestBodySource.Summary(), int(f.RequestBodySource.Len()), true
 	}
+	transfer := exchange.transferEncoding()
+	if len(transfer) == 0 {
+		transfer = resp.TransferEncoding
+	}
 	return Flow{
 		Method: req.Method, URL: rawURL, Status: resp.StatusCode,
 		RequestHeader: req.Header.Clone(), RequestBody: requestBody,
 		RequestBodySize: requestSize, RequestBodyWireSize: requestSize,
 		RequestBodySummary: summary,
-		ResponseHeader:     resp.Header.Clone(), ResponseBody: string(preview),
+		ResponseHeader:     responseHeaders(resp.Header, transfer), ResponseBody: string(preview),
 		ResponseBodySize: decodedSize, ResponseBodyBinary: binary, Bytes: wireSize,
 		ResponseTrailer: resp.Trailer.Clone(), ResponseProto: resp.Proto,
 		Millis: int(time.Since(started).Milliseconds()), At: time.Now(),
@@ -2383,6 +2417,13 @@ func (a *addon) Responseheaders(f *proxy.Flow) {
 			}
 			f.Response.Body = []byte("vscroxy: " + err.Error())
 			f.Response.Trailer = nil
+		}
+	}
+	if f.Response != nil && f.Request != nil {
+		if raw := f.Request.Raw(); raw != nil {
+			if origin, _ := raw.Context().Value(replaySourceKey{}).(replayOrigin); origin.exchange != nil {
+				origin.exchange.setTransfer(f.Response.TransferEncoding())
+			}
 		}
 	}
 	noCacheResponse(f)
@@ -2504,10 +2545,13 @@ func (a *addon) SSEStart(f *proxy.Flow) {
 }
 
 func (a *addon) SSEMessage(f *proxy.Flow) {
-	if f.SSE == nil || len(f.SSE.Events) == 0 {
+	if f.SSE == nil {
 		return
 	}
-	e := f.SSE.Events[len(f.SSE.Events)-1]
+	e := f.SSE.LastEvent()
+	if e == nil {
+		return
+	}
 	a.server.emitFrame(f, frameInput{
 		Direction: "in",
 		Kind:      "event",
@@ -3970,7 +4014,21 @@ func responseHeader(r *proxy.Response) http.Header {
 	if r == nil {
 		return nil
 	}
-	return r.Header.Clone()
+	return responseHeaders(r.Header, r.TransferEncoding())
+}
+
+// responseHeaders adds the transfer framing Go keeps apart from Header.
+// Scripts and the Headers tab show what the server answered with; replay
+// still drops Transfer-Encoding as a connection header.
+func responseHeaders(header http.Header, encodings []string) http.Header {
+	h := header.Clone()
+	if h == nil {
+		h = http.Header{}
+	}
+	if len(h.Values("Transfer-Encoding")) == 0 && len(encodings) > 0 {
+		h["Transfer-Encoding"] = slices.Clone(encodings)
+	}
+	return h
 }
 
 // wsFrameKind names the WebSocket frame type the engine reported. The engine
@@ -4025,7 +4083,7 @@ func formatResponse(r *proxy.Response) string {
 	}
 	var b strings.Builder
 	fmt.Fprintf(&b, "%s %d %s\n", proto, r.StatusCode, http.StatusText(r.StatusCode))
-	writeHeaders(&b, r.Header)
+	writeHeaders(&b, responseHeader(r))
 	return strings.TrimRight(b.String(), "\n")
 }
 

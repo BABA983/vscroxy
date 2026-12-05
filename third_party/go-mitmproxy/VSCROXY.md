@@ -272,6 +272,31 @@ empty event payloads instead of substituting raw field text.
 `SSEMessage` path over real sockets, checking payloads, counts, incremental
 delivery and byte-for-byte forwarding.
 
+Compressed SSE streams are parsed from a decoded copy: `newSSEReader` feeds
+the response's `Content-Encoding` (`gzip`, `deflate`, `br` or `zstd`) through a
+small queue to a decoder and event parser while the original bytes continue
+to the client unchanged. The parser waits for each decoded chunk, so events
+appear before EOF; an unrecognized encoding keeps the old byte-scanning
+behaviour. The request handler calls `finish` when it exits, including after a
+downstream write failure or `http.ErrAbortHandler`: that closes the queue and
+waits for the parser, so a client hang-up cannot strand the decoder goroutine.
+`TestGzipSSEEventsArriveBeforeEOF` sends gzip events with explicit flushes
+through the proxy and checks both live frames and byte-identical forwarding;
+`TestGzipSSEParserStopsWhenClientDisconnects` resets the client mid-stream and
+checks that the parser exits.
+
+## Response transfer framing
+
+Go keeps transfer framing apart from `Header`. `Response.TransferEncoding()`
+exposes it to `capture`, which folds it into the structured response headers it
+publishes (`responseHeader`) for the Headers view, scripts and HAR. The engine
+does not write `Transfer-Encoding` into the header block it forwards, so
+net/http owns the client leg's framing (HTTP/1.0 and no-body statuses included).
+For an authored send, `capture` also carries the upstream framing from the
+proxy's response hook to the replay result, since the proxy may re-frame a
+buffered body. Replay requests still remove `Transfer-Encoding` through
+`capture.hopHeaders`.
+
 ## `proxy/proxy.go` and `proxy/entry.go`, listener ownership
 
 `Proxy.Serve(net.Listener)` accepts an already bound listener. `Start` still

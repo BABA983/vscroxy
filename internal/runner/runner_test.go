@@ -250,3 +250,34 @@ func TestRunnerRunsAUnaryGRPCStep(t *testing.T) {
 		t.Fatalf("checks: %+v", got.Tests)
 	}
 }
+
+// Script-set value types survive to the next request of a run.
+func TestVariableTypesSurviveTheRun(t *testing.T) {
+	upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {}))
+	defer upstream.Close()
+	srv := runnerProxy(t)
+	first := request.Request{Name: "set", Method: "GET", URL: upstream.URL, Pre: `
+		pm.environment.set("n", 42);
+		pm.variables.set("local", {a: 1});
+		pm.globals.set("g", [1, 2]);`}
+	second := request.Request{Name: "read", Method: "GET", URL: upstream.URL, Post: `
+		pm.test("across requests", () => {
+			pm.expect(typeof pm.environment.get("n")).to.equal("number");
+			pm.expect(pm.environment.get("n")).to.equal(42);
+			pm.expect(pm.variables.get("local")).to.deep.equal({a: 1});
+			pm.expect(pm.globals.get("g")).to.deep.equal([1, 2]);
+		});`}
+	var got request.Execution
+	summary, err := Run(t.Context(), srv, []Step{{Request: first}, {Request: second}}, Options{Iterations: 1}, func(result Result) error {
+		if result.Index == 1 {
+			got = result.Execution
+		}
+		return nil
+	})
+	if err != nil || summary.Completed != 2 {
+		t.Fatalf("run = %+v, %v", summary, err)
+	}
+	if len(got.Tests) != 1 || !got.Tests[0].Pass {
+		t.Fatalf("tests = %+v", got.Tests)
+	}
+}

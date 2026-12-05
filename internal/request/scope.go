@@ -64,6 +64,9 @@ type Context struct {
 	// Data is the Runner data file's row for this iteration, over the
 	// environment and under pm.variables, as in Postman.
 	Data map[string]string
+	// Typed* are the script-set values of each scope, kept beside their
+	// string expansion and file forms for the rest of a run.
+	TypedVars, TypedLocals, TypedGlobals, TypedCollection, TypedData map[string]any
 	// Addons are the user's modules scripts require by name, as source.
 	Addons map[string]string
 	// ProjectDir is the folder whose .vscroxy holds this request's library.
@@ -90,6 +93,11 @@ type Context struct {
 func (c Context) scriptRun(r Request, vars map[string]string) *scriptRun {
 	run := &scriptRun{
 		vars: maps.Clone(vars), locals: maps.Clone(c.Locals), globals: maps.Clone(c.Globals), data: c.Data,
+		typed: map[string]map[string]any{
+			"environment": maps.Clone(c.TypedVars), "variables": maps.Clone(c.TypedLocals),
+			"globals": maps.Clone(c.TypedGlobals), "collectionVariables": maps.Clone(c.TypedCollection),
+			"iterationData": maps.Clone(c.TypedData),
+		},
 		environmentInitial: maps.Clone(c.EnvironmentInitial), globalsInitial: maps.Clone(c.GlobalsInitial),
 		collection: map[string]string{}, collectionInitial: map[string]string{}, folders: map[string]string{}, phase: "setup",
 		info:   scriptInfo{Iteration: c.Iteration, Iterations: c.Iterations, RequestName: r.Name, RequestID: r.ID, Environment: c.Environment},

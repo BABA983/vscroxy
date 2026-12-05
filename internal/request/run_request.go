@@ -54,6 +54,14 @@ func (run *scriptRun) callRequest(ctx context.Context, srv *capture.Server, in C
 	child.Folders, child.nested = callee.Folders, in.nested+1
 	child.Locals = maps.Clone(run.locals)
 	maps.Copy(child.Locals, overrides)
+	child.TypedVars = maps.Clone(run.typed["environment"])
+	child.TypedLocals = maps.Clone(run.typed["variables"])
+	if child.TypedLocals == nil {
+		child.TypedLocals = map[string]any{}
+	}
+	for key, value := range overrides {
+		child.TypedLocals[key] = value
+	}
 	out := callee.Request.Execute(ctx, srv, child, maps.Clone(run.vars), jar)
 	run.vars = out.Vars
 	run.writes = append(run.writes, out.Writes...)

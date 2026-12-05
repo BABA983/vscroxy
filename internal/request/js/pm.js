@@ -122,7 +122,7 @@
 		};
 		s.toJSON = s.toObject;
 		if (writable) {
-			s.set = function (key, value) { host.set(name, text(key), text(value)); };
+			s.set = function (key, value) { host.set(name, text(key), value, text(value)); };
 			s.unset = function (key) { host.unset(name, text(key)); };
 			s.clear = function () { host.clear(name); };
 		}
@@ -130,15 +130,19 @@
 	}
 
 	// A read-only view of [key, value] pairs with Postman's PropertyList calls.
-	function pairList(read) {
+	// Header names are case-insensitive; query keys and cookie names are not.
+	function pairList(read, exact) {
 		function all() {
 			var pairs = read(), out = [];
 			for (var i = 0; i < pairs.length; i++) out.push({ key: pairs[i][0], value: pairs[i][1] });
 			return out;
 		}
 		function find(key) {
-			var wanted = text(key).toLowerCase(), list = all();
-			for (var i = 0; i < list.length; i++) if (list[i].key.toLowerCase() === wanted) return list[i];
+			var wanted = text(key), lower = wanted.toLowerCase(), list = all();
+			for (var i = 0; i < list.length; i++) {
+				var got = text(list[i].key);
+				if (exact ? got === wanted : got.toLowerCase() === lower) return list[i];
+			}
 		}
 		return {
 			all: all,
@@ -208,14 +212,42 @@
 
 	function makeURL(get, set) {
 		function edit(fn) { var u = splitURL(get()); fn(u); set(joinURL(u)); }
-		function authority() {
-			var base = splitURL(get()).base, at = base.indexOf("://");
+		function location() {
+			var u = splitURL(get()), base = u.base, at = base.indexOf("://");
 			var rest = at >= 0 ? base.slice(at + 3) : base, slash = rest.indexOf("/");
-			return { host: slash < 0 ? rest : rest.slice(0, slash), path: slash < 0 ? "/" : rest.slice(slash), protocol: at >= 0 ? base.slice(0, at) : "" };
+			var hostport = slash < 0 ? rest : rest.slice(0, slash);
+			var path = slash < 0 ? undefined : rest.slice(slash).slice(1).split("/");
+			var auth = hostport.lastIndexOf("@");
+			if (auth >= 0) hostport = hostport.slice(auth + 1);
+			var host = hostport, port;
+			var colon = hostport.lastIndexOf(":");
+			if (colon >= 0 && hostport.indexOf("]") < colon) {
+				host = hostport.slice(0, colon);
+				port = hostport.slice(colon + 1);
+			}
+			var hostParts = host;
+			if (host.charAt(0) === "[" && host.indexOf("]") > 0) hostParts = [host];
+			else if (host === "") hostParts = undefined;
+			else hostParts = host.split(".");
+			return { protocol: at >= 0 ? base.slice(0, at) : "", host: hostParts, port: port,
+				path: path, hash: u.hash ? u.hash.slice(1) : undefined, params: u.params };
+		}
+		function rebuild(loc) {
+			var host = loc.host === undefined ? "" : Array.isArray(loc.host) ? loc.host.join(".") : text(loc.host);
+			var path = loc.path === undefined ? "" : "/" + (Array.isArray(loc.path) ? loc.path.join("/") : text(loc.path));
+			var port = loc.port === undefined || loc.port === null || loc.port === "" ? "" : ":" + loc.port;
+			var hash = loc.hash === undefined || loc.hash === "" ? "" : "#" + loc.hash;
+			var query = (loc.params || []).map(function (p) { return p[1] === null ? p[0] : p[0] + "=" + p[1]; }).join("&");
+			set((loc.protocol ? loc.protocol + "://" : "") + host + port + path + (query ? "?" + query : "") + hash);
+		}
+		function pathValue(value) {
+			if (value === undefined || value === null) return undefined;
+			if (Array.isArray(value)) return value.map(function (v) { return text(v); });
+			return text(value).replace(/^\/+/, "").split("/");
 		}
 		var query = pairList(function () {
 			return splitURL(get()).params.map(function (p) { return [p[0], p[1] === null ? "" : p[1]]; });
-		});
+		}, true);
 		query.add = function (p, v) { p = typeof p === "string" && v === undefined ? splitURL("?" + p).params[0] || [p, null] : [text(p.key !== undefined ? p.key : p), text(p.value !== undefined ? p.value : v)]; edit(function (u) { u.params.push(p); }); };
 		query.upsert = function (p, v) {
 			var key = text(p.key !== undefined ? p.key : p), value = text(p.value !== undefined ? p.value : v);
@@ -229,16 +261,32 @@
 			edit(function (u) { u.params = u.params.filter(function (p) { return p[0] !== key; }); });
 		};
 		query.clear = function () { edit(function (u) { u.params = []; }); };
+		var variables = pairList(function () {
+			var path = location().path || [];
+			return path.filter(function (part) { return part.charAt(0) === ":"; }).map(function (part) { return [part.slice(1), ""]; });
+		}, true);
 		return {
 			query: query,
+			variables: variables,
 			toString: function () { return get(); },
 			toJSON: function () { return get(); },
+			getRaw: function () { return get(); },
 			update: function (raw) { set(text(raw)); },
-			getHost: function () { var h = authority().host, at = h.lastIndexOf("@"); h = at >= 0 ? h.slice(at + 1) : h; var colon = h.lastIndexOf(":"); return colon >= 0 && h.indexOf("]") < colon ? h.slice(0, colon) : h; },
-			getPath: function () { return authority().path; },
+			getHost: function () { var host = location().host; return host ? host.join(".") : ""; },
+			getPath: function () { var path = location().path; return path === undefined ? "/" : "/" + path.join("/"); },
+			getPathWithQuery: function () { var path = this.getPath(), query = this.getQueryString(); return query ? path + "?" + query : path; },
 			getQueryString: function () { return joinURL({ base: "", params: splitURL(get()).params, hash: "" }).slice(1); },
-			getRemote: function () { return authority().host; },
-			get protocol() { return authority().protocol; },
+			getRemote: function () { var loc = location(), host = loc.host ? loc.host.join(".") : ""; return loc.port ? host + ":" + loc.port : host; },
+			get protocol() { return location().protocol; },
+			set protocol(v) { var loc = location(); loc.protocol = text(v).replace(/:\/\/$/, ""); rebuild(loc); },
+			get host() { return location().host; },
+			set host(v) { var loc = location(); loc.host = Array.isArray(v) ? v.map(function (p) { return text(p); }) : text(v).split("."); rebuild(loc); },
+			get port() { return location().port; },
+			set port(v) { var loc = location(); loc.port = text(v); rebuild(loc); },
+			get path() { return location().path; },
+			set path(v) { var loc = location(); loc.path = pathValue(v); rebuild(loc); },
+			get hash() { return location().hash; },
+			set hash(v) { var loc = location(); loc.hash = text(v).replace(/^#/, ""); rebuild(loc); },
 			addQueryParams: function (params) { [].concat(params).forEach(function (p) { query.add(p); }); },
 			removeQueryParams: function (keys) { [].concat(keys).forEach(function (k) { query.remove(k); }); },
 		};
@@ -431,7 +479,7 @@
 			var pair = String(pairs[i][1]).split(";")[0], eq = pair.indexOf("=");
 			if (eq > 0) list.push([pair.slice(0, eq).trim(), pair.slice(eq + 1).trim()]);
 		}
-		return pairList(function () { return list; });
+		return pairList(function () { return list; }, true);
 	}
 
 	function makeResponse(r) {
@@ -473,11 +521,24 @@
 		var url = def.url;
 		if (url && typeof url === "object") url = url.raw !== undefined ? url.raw : String(url);
 		var headers = [], h = def.header !== undefined ? def.header : def.headers;
+		function addHeader(one) {
+			if (!one || one.disabled) return;
+			one = header(one);
+			if (one.key) headers.push([one.key, one.value]);
+		}
 		if (typeof h === "string") h = h.split("\n");
 		if (Array.isArray(h)) {
-			h.forEach(function (one) { if (one && !one.disabled) { one = header(one); if (one.key) headers.push([one.key, one.value]); } });
+			h.forEach(addHeader);
 		} else if (h && typeof h === "object") {
-			Object.keys(h).forEach(function (k) { headers.push([k, text(h[k])]); });
+			if (h.key !== undefined) addHeader(h);
+			else if (typeof h.each === "function") h.each(addHeader);
+			else if (typeof h.all === "function") h.all().forEach(addHeader);
+			else if (typeof h.toObject === "function") {
+				var pairs = h.toObject();
+				Object.keys(pairs).forEach(function (k) { headers.push([k, text(pairs[k])]); });
+			} else {
+				Object.keys(h).forEach(function (k) { headers.push([k, text(h[k])]); });
+			}
 		}
 		var out = { method: text(def.method || "GET"), url: text(url), header: headers, mode: "Raw", body: "", form: [] };
 		var body = def.body;
@@ -570,7 +631,7 @@
 			},
 		},
 		cookies: (function () {
-			var list = pairList(host.cookies);
+			var list = pairList(host.cookies, true);
 			return { has: function (n) { return list.has(n); }, get: function (n) { return list.get(n); }, toObject: list.toObject,
 				jar: function () { return cookieJar; } };
 		})(),
@@ -733,6 +794,19 @@
 		getGlobalVariable: pm.globals.get,
 		clearGlobalVariable: pm.globals.unset,
 		setNextRequest: pm.execution.setNextRequest,
+		getResponseHeader: function (name) {
+			if (!host.response) return null;
+			var wanted = text(name).toLowerCase(), list = pm.response.headers.all(), found = null;
+			for (var i = 0; i < list.length; i++) {
+				if (text(list[i].key).toLowerCase() === wanted) found = list[i].value;
+			}
+			return found;
+		},
+		getResponseCookie: function (name) {
+			if (!host.response) return null;
+			var cookie = pm.response.cookies.one(name);
+			return cookie ? { name: cookie.key, value: cookie.value } : null;
+		},
 	};
 	if (host.response) {
 		global.responseBody = host.response.body;

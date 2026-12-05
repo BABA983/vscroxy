@@ -297,6 +297,10 @@ type scriptRun struct {
 	environmentInitial, globalsInitial, collectionInitial map[string]string
 	// data is the Runner data file's row, pm.iterationData.
 	data map[string]string
+	// typed holds the values scripts set by scope, so get and toObject keep
+	// numbers, booleans, objects and arrays. The string maps remain the
+	// expansion and persistence form.
+	typed map[string]map[string]any
 	// globals and collection are written through and reported as writes;
 	// folders are the values of the folders below the collection.
 	globals, collection, folders map[string]string
@@ -385,6 +389,27 @@ func (r *scriptRun) effective() map[string]string {
 	return values
 }
 
+// effectiveValues is effective with the typed values scripts set, for
+// pm.variables.get and toObject.
+func (r *scriptRun) effectiveValues() map[string]any {
+	values := map[string]any{}
+	add := func(scope map[string]string, typed map[string]any) {
+		for name, value := range scope {
+			values[name] = value
+		}
+		for name, value := range typed {
+			values[name] = value
+		}
+	}
+	add(r.globals, r.typedScope("globals"))
+	add(r.collection, r.typedScope("collectionVariables"))
+	add(r.folders, nil)
+	add(r.vars, r.typedScope("environment"))
+	add(r.data, r.typedScope("iterationData"))
+	add(r.locals, r.typedScope("variables"))
+	return values
+}
+
 // scope is the map a pm.* scope name reads and writes.
 func (r *scriptRun) scope(name string) map[string]string {
 	for _, m := range []*map[string]string{&r.vars, &r.locals, &r.globals, &r.collection} {
@@ -407,6 +432,29 @@ func (r *scriptRun) scope(name string) map[string]string {
 	return nil
 }
 
+// typedScope is the typed overlay for a pm.* scope.
+func (r *scriptRun) typedScope(name string) map[string]any {
+	if r.typed == nil {
+		r.typed = map[string]map[string]any{}
+	}
+	if r.typed[name] == nil {
+		r.typed[name] = map[string]any{}
+	}
+	return r.typed[name]
+}
+
+// scopeValues is one scope's string values with its typed overlay.
+func (r *scriptRun) scopeValues(name string) map[string]any {
+	values := map[string]any{}
+	for key, value := range r.scope(name) {
+		values[key] = value
+	}
+	for key, value := range r.typedScope(name) {
+		values[key] = value
+	}
+	return values
+}
+
 // initial returns the Initial values behind a scope's effective map. Locals
 // and iteration data have none.
 func (r *scriptRun) initial(scope string) map[string]string {
@@ -422,6 +470,12 @@ func (r *scriptRun) initial(scope string) map[string]string {
 }
 
 func (r *scriptRun) set(scope, name, value string, unset bool) error {
+	return r.setValue(scope, name, value, value, unset)
+}
+
+// setValue stores both the string expansion form and the typed value scripts
+// read back. Writes and files use text, as Postman does.
+func (r *scriptRun) setValue(scope, name string, value any, text string, unset bool) error {
 	if name == "" {
 		return errors.New("variable names cannot be empty")
 	}
@@ -432,14 +486,17 @@ func (r *scriptRun) set(scope, name, value string, unset bool) error {
 	if scope == "collectionVariables" && r.root == "" {
 		return errors.New("pm.collectionVariables: this request is not saved in a collection")
 	}
+	typed := r.typedScope(scope)
 	if unset {
+		delete(typed, name)
 		if initial, ok := r.initial(scope)[name]; ok {
 			m[name] = initial
 		} else {
 			delete(m, name)
 		}
 	} else {
-		m[name] = value
+		m[name] = text
+		typed[name] = value
 	}
 	if r.written == nil {
 		r.written = map[string]bool{}
@@ -457,9 +514,9 @@ func (r *scriptRun) set(scope, name, value string, unset bool) error {
 			})
 		}
 	case "globals":
-		r.writes = append(r.writes, Write{Scope: "global", Name: name, Value: value, Unset: unset})
+		r.writes = append(r.writes, Write{Scope: "global", Name: name, Value: text, Unset: unset})
 	case "collectionVariables":
-		r.writes = append(r.writes, Write{Scope: "collection", Path: r.root, Name: name, Value: value, Unset: unset})
+		r.writes = append(r.writes, Write{Scope: "collection", Path: r.root, Name: name, Value: text, Unset: unset})
 	}
 	call := "pm." + scope + ".set"
 	if unset {
@@ -819,6 +876,13 @@ func (run *scriptRun) host(ctx context.Context, vm *goja.Runtime, clock *budget,
 		}
 		return obj
 	}
+	objectValues := func(m map[string]any) *goja.Object {
+		obj := vm.NewObject()
+		for _, key := range slices.Sorted(maps.Keys(m)) {
+			obj.Set(key, vm.ToValue(m[key]))
+		}
+		return obj
+	}
 	if run.target == nil {
 		run.target = func() string { return "" }
 	}
@@ -941,22 +1005,29 @@ func (run *scriptRun) host(ctx context.Context, vm *goja.Runtime, clock *budget,
 		}()...),
 	})
 	set("get", func(scope, name string) goja.Value {
-		values := run.scope(scope)
 		if scope == "variables" {
-			values = run.effective()
+			if v, ok := run.effectiveValues()[name]; ok {
+				return vm.ToValue(v)
+			}
+			return goja.Undefined()
 		}
-		if v, ok := values[name]; ok {
+		if v, ok := run.typedScope(scope)[name]; ok {
+			return vm.ToValue(v)
+		}
+		if v, ok := run.scope(scope)[name]; ok {
 			return vm.ToValue(v)
 		}
 		return goja.Undefined()
 	})
 	set("object", func(scope string) *goja.Object {
 		if scope == "variables" {
-			return object(run.effective())
+			return objectValues(run.effectiveValues())
 		}
-		return object(run.scope(scope))
+		return objectValues(run.scopeValues(scope))
 	})
-	set("set", func(scope, name, value string) error { return run.set(scope, name, value, false) })
+	set("set", func(scope, name string, value goja.Value, text string) error {
+		return run.setValue(scope, name, value.Export(), text, false)
+	})
 	set("unset", func(scope, name string) error { return run.set(scope, name, "", true) })
 	set("clear", func(scope string) error {
 		for _, name := range slices.Sorted(maps.Keys(run.scope(scope))) {
@@ -992,13 +1063,14 @@ func (run *scriptRun) host(ctx context.Context, vm *goja.Runtime, clock *budget,
 		run.next = &next
 	})
 	set("cookies", func() goja.Value {
-		h := http.Header{}
+		var list []any
 		if u, err := url.Parse(run.target()); run.jar != nil && err == nil && u.Host != "" {
 			for _, c := range run.jar.Cookies(u) {
-				h.Add(c.Name, c.Value)
+				// Keep the name the server set: a Header would canonicalise it.
+				list = append(list, vm.NewArray(c.Name, c.Value))
 			}
 		}
-		return pairs(h)
+		return vm.NewArray(list...)
 	})
 	// jar is pm.cookies.jar(): get, getAll and set on the send's cookie jar for
 	// the URL the script names, and unset and clear through a cookieRemover.

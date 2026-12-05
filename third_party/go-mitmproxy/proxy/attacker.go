@@ -1301,7 +1301,11 @@ func (a *attacker) attack(res http.ResponseWriter, req *http.Request) {
 
 	// 如果是 SSE，包装 reader 以实时解析事件
 	if isSSE {
-		resBody = newSSEReader(f, resBody)
+		sse := newSSEReader(f, resBody)
+		// The writer can stop without another Read when the client hangs
+		// up; release the parser's queue and wait for it on every exit.
+		defer sse.finish()
+		resBody = sse
 	}
 
 	for _, addon := range proxy.Addons {

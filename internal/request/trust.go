@@ -29,3 +29,16 @@ func hasScripts(r Request, folders []Folder) bool {
 	}
 	return false
 }
+
+// hasPostScripts reports whether a response script runs around the send.
+func hasPostScripts(r Request, folders []Folder) bool {
+	if strings.TrimSpace(r.Post) != "" {
+		return true
+	}
+	for _, f := range folders {
+		if strings.TrimSpace(f.Post) != "" {
+			return true
+		}
+	}
+	return false
+}
