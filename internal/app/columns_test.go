@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/baba983/vscroxy/internal/capture"
+	"github.com/baba983/vscroxy/internal/uikit"
 	"github.com/baba983/vscroxy/locales"
 	"github.com/egoist/mygo/ui"
 )
@@ -121,6 +122,58 @@ func TestHeaderMenuReadsABodyColumnShownAgain(t *testing.T) {
 	tt.Frame()
 	if !tt.HasText("u-1") {
 		t.Fatalf("the column shown again has no value: %v", tt.Texts())
+	}
+}
+
+// The default window puts the inspector beside the list, which leaves the
+// table the width where the client used to give way. Which app sent a request
+// is what the capture is read for, so the client stays and the columns beside
+// it make the room.
+func TestCaptureTableKeepsTheClientBesideTheInspector(t *testing.T) {
+	a := workspaceApp()
+	tt := ui.NewTester(a.view, 1280, 800)
+	tt.Frame()
+	if !a.workbench.sideBySide {
+		t.Fatal("the default 1280x800 window does not put the inspector beside the list")
+	}
+	header, ok := tt.Find("Client")
+	if !ok {
+		t.Fatalf("the Client column is missing beside the inspector: %v", tt.Texts())
+	}
+	cell, ok := tt.Find("Browser")
+	if !ok || cell.W <= 0 {
+		t.Fatalf("the Client column has no visible text: %+v, ok %v", cell, ok)
+	}
+	if header.W < uikit.Scaled(90) {
+		t.Fatalf("the Client column is too narrow for the app's name: %+v", header)
+	}
+	if cell.X < header.X || cell.X >= header.X+header.W {
+		t.Fatalf("the client's name sits outside its column: name %+v, column %+v", cell, header)
+	}
+}
+
+// A list too narrow for every column keeps the order it had: the remote
+// address goes before the client, and the request and its answer stay.
+func TestCaptureTableNarrowListGivesUpRemoteThenClient(t *testing.T) {
+	for _, tc := range []struct {
+		width          int
+		remote, client bool
+	}{
+		{700, false, true},
+		{520, false, false},
+	} {
+		a := workspaceApp()
+		tt := ui.NewTester(a.view, tc.width, 800)
+		tt.Frame()
+		if got := tt.HasText("Remote IP"); got != tc.remote {
+			t.Errorf("at %d px: Remote IP shown = %v, want %v (%v)", tc.width, got, tc.remote, tt.Texts())
+		}
+		if got := tt.HasText("Client"); got != tc.client {
+			t.Errorf("at %d px: Client shown = %v, want %v (%v)", tc.width, got, tc.client, tt.Texts())
+		}
+		if !tt.HasText("Method") || !tt.HasText("Path") || !tt.HasText("Status") {
+			t.Errorf("at %d px: the columns that name a request gave way: %v", tc.width, tt.Texts())
+		}
 	}
 }
 
