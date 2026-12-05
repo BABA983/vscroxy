@@ -140,8 +140,11 @@ func (a *app) generalSettings(c *ui.Context, t *ui.Theme) {
 			a.settingBlock(c, "general.projectFolder", locales.ProjectFolder(), func() ui.Element {
 				return ui.Column(c).Gap(t.Space(uikit.SpaceXS)).Children(func() {
 					ui.Row(c).Gap(t.Space(uikit.SpaceM)).Wrap().AlignItems(ui.Center).Children(func() {
-						uikit.Input(c, &a.projectInput).Label(locales.ProjectFolder()).Placeholder(locales.Automatic()).MinWidth(260).Grow(1)
-						if uikit.SecondaryButton(c, locales.Save()).Clicked() {
+						field := uikit.Input(c, &a.projectInput).Label(locales.ProjectFolder()).Placeholder(locales.Automatic()).MinWidth(260).Grow(1)
+						// Leaving the field or pressing Enter applies what it holds,
+						// as Save used to; a value that is already applied is left
+						// alone instead of reloading the library for nothing.
+						if (field.Submitted() || field.FocusLeft()) && a.projectInput != a.projectDir {
 							a.setProjectDir(a.projectInput)
 						}
 						if a.projectDir != "" && uikit.SecondaryButton(c, locales.UseDefaultFolder()).Clicked() {

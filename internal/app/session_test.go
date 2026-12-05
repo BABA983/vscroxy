@@ -426,6 +426,34 @@ func TestSessionLoadsAnOlderFile(t *testing.T) {
 	}
 }
 
+// A session keeps whatever status a tunnel row had. Files written before
+// established tunnels recorded 200 still load with 0, and both read as a
+// tunnel rather than as an error or an HTTP response.
+func TestSessionKeepsTunnelStatusFromOldAndNewFiles(t *testing.T) {
+	const doc = `{"version":1,"flows":[
+		{"id":1,"method":"CONNECT","scheme":"https","host":"old.test:443","url":"https://old.test:443","status":0,"kind":"connect"},
+		{"id":2,"method":"CONNECT","scheme":"https","host":"new.test:443","url":"https://new.test:443","status":200,"kind":"connect"}]}`
+	path := filepath.Join(t.TempDir(), "tunnels.json")
+	if err := os.WriteFile(path, []byte(doc), 0o600); err != nil {
+		t.Fatalf("write: %v", err)
+	}
+	flows, _, err := readSession(path)
+	if err != nil {
+		t.Fatalf("read: %v", err)
+	}
+	if len(flows) != 2 || flows[0].status != 0 || flows[1].status != 200 {
+		t.Fatalf("tunnel statuses = %+v", flows)
+	}
+	for _, f := range flows {
+		if f.kind != "connect" || f.failed() {
+			t.Fatalf("tunnel read as something else: %+v", f)
+		}
+		if got := (&app{}).captureCellValue(f, captureColumn{id: "status"}).value; got != locales.Tunnel() {
+			t.Fatalf("tunnel status cell = %q, want %q", got, locales.Tunnel())
+		}
+	}
+}
+
 func TestSelectedFlows(t *testing.T) {
 	a := &app{flows: []flow{{id: 1, path: "/a"}, {id: 2, path: "/b"}, {id: 3, path: "/c"}}}
 	a.chosen.Add(3)

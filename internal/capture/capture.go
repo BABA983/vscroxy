@@ -2366,11 +2366,11 @@ func (a *addon) Requestheaders(f *proxy.Flow) {
 	}
 	if f.Request.Method == "CONNECT" {
 		// A CONNECT the proxy does not decrypt ends here: show the tunnel so
-		// the table says what went through it. A decrypted tunnel publishes
-		// no row of its own, so it takes no number either: numbering it
-		// would leave a gap in the table for every HTTPS request.
+		// the table says what went through it. An HTTP CONNECT gets its row
+		// once establishConnection has answered 200; a SOCKS client was
+		// already told the tunnel opened, so its row can be published now.
 		a.server.noteDNS(f)
-		a.server.publishConnect(f)
+		a.server.publishConnect(f, false)
 		return
 	}
 	// Number the exchange when its request starts, not when its response
@@ -2430,6 +2430,11 @@ func (a *addon) Responseheaders(f *proxy.Flow) {
 	a.server.mu.Lock()
 	a.server.firstByte[f.Id] = time.Now()
 	a.server.mu.Unlock()
+	if f.Request != nil && f.Request.Method == http.MethodConnect {
+		// establishConnection answered 200: the tunnel exists now, so its
+		// row says so. A tunnel that failed before this is an error row.
+		a.server.publishConnect(f, true)
+	}
 }
 
 func (a *addon) Request(f *proxy.Flow) {
@@ -3334,8 +3339,12 @@ func (s *Server) clientProcessReady(f *proxy.Flow) procinfo.Process {
 	return identity.process
 }
 
-// publishConnect shows a CONNECT the proxy tunnels without decrypting it.
-func (s *Server) publishConnect(f *proxy.Flow) {
+// publishConnect shows a CONNECT the proxy tunnels without decrypting it. An
+// HTTP CONNECT is published once it has been established, with the 200 the
+// client received; a SOCKS tunnel has no HTTP response, and its client was
+// already told the tunnel opened. A tunnel the proxy will decrypt publishes no
+// row of its own, so it takes no number either.
+func (s *Server) publishConnect(f *proxy.Flow, established bool) {
 	host := f.Request.URL.Hostname()
 	if host == "" || (f.ConnContext != nil && f.ConnContext.Intercept) || s.ignored(host) {
 		// The tunnel gets no row of its own, so there is nothing to mark.
@@ -3344,7 +3353,12 @@ func (s *Server) publishConnect(f *proxy.Flow) {
 		s.mu.Unlock()
 		return
 	}
-	s.publishFlow(f, "connect", nil, 0)
+	if !established && (f.ConnContext == nil || f.ConnContext.TransparentTarget == "") {
+		// An HTTP CONNECT waits for establishConnection's 200. A failure
+		// before that is published by publishError instead, with its error.
+		return
+	}
+	s.publishFlow(f, "connect", nil, http.StatusOK)
 }
 
 func (s *Server) publish(f *proxy.Flow) {
