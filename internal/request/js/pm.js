@@ -212,10 +212,38 @@
 
 	function makeURL(get, set) {
 		function edit(fn) { var u = splitURL(get()); fn(u); set(joinURL(u)); }
-		function authority() {
-			var base = splitURL(get()).base, at = base.indexOf("://");
+		function location() {
+			var u = splitURL(get()), base = u.base, at = base.indexOf("://");
 			var rest = at >= 0 ? base.slice(at + 3) : base, slash = rest.indexOf("/");
-			return { host: slash < 0 ? rest : rest.slice(0, slash), path: slash < 0 ? "/" : rest.slice(slash), protocol: at >= 0 ? base.slice(0, at) : "" };
+			var hostport = slash < 0 ? rest : rest.slice(0, slash);
+			var path = slash < 0 ? undefined : rest.slice(slash).slice(1).split("/");
+			var auth = hostport.lastIndexOf("@");
+			if (auth >= 0) hostport = hostport.slice(auth + 1);
+			var host = hostport, port;
+			var colon = hostport.lastIndexOf(":");
+			if (colon >= 0 && hostport.indexOf("]") < colon) {
+				host = hostport.slice(0, colon);
+				port = hostport.slice(colon + 1);
+			}
+			var hostParts = host;
+			if (host.charAt(0) === "[" && host.indexOf("]") > 0) hostParts = [host];
+			else if (host === "") hostParts = undefined;
+			else hostParts = host.split(".");
+			return { protocol: at >= 0 ? base.slice(0, at) : "", host: hostParts, port: port,
+				path: path, hash: u.hash ? u.hash.slice(1) : undefined, params: u.params };
+		}
+		function rebuild(loc) {
+			var host = loc.host === undefined ? "" : Array.isArray(loc.host) ? loc.host.join(".") : text(loc.host);
+			var path = loc.path === undefined ? "" : "/" + (Array.isArray(loc.path) ? loc.path.join("/") : text(loc.path));
+			var port = loc.port === undefined || loc.port === null || loc.port === "" ? "" : ":" + loc.port;
+			var hash = loc.hash === undefined || loc.hash === "" ? "" : "#" + loc.hash;
+			var query = (loc.params || []).map(function (p) { return p[1] === null ? p[0] : p[0] + "=" + p[1]; }).join("&");
+			set((loc.protocol ? loc.protocol + "://" : "") + host + port + path + (query ? "?" + query : "") + hash);
+		}
+		function pathValue(value) {
+			if (value === undefined || value === null) return undefined;
+			if (Array.isArray(value)) return value.map(function (v) { return text(v); });
+			return text(value).replace(/^\/+/, "").split("/");
 		}
 		var query = pairList(function () {
 			return splitURL(get()).params.map(function (p) { return [p[0], p[1] === null ? "" : p[1]]; });
@@ -233,16 +261,32 @@
 			edit(function (u) { u.params = u.params.filter(function (p) { return p[0] !== key; }); });
 		};
 		query.clear = function () { edit(function (u) { u.params = []; }); };
+		var variables = pairList(function () {
+			var path = location().path || [];
+			return path.filter(function (part) { return part.charAt(0) === ":"; }).map(function (part) { return [part.slice(1), ""]; });
+		}, true);
 		return {
 			query: query,
+			variables: variables,
 			toString: function () { return get(); },
 			toJSON: function () { return get(); },
+			getRaw: function () { return get(); },
 			update: function (raw) { set(text(raw)); },
-			getHost: function () { var h = authority().host, at = h.lastIndexOf("@"); h = at >= 0 ? h.slice(at + 1) : h; var colon = h.lastIndexOf(":"); return colon >= 0 && h.indexOf("]") < colon ? h.slice(0, colon) : h; },
-			getPath: function () { return authority().path; },
+			getHost: function () { var host = location().host; return host ? host.join(".") : ""; },
+			getPath: function () { var path = location().path; return path === undefined ? "/" : "/" + path.join("/"); },
+			getPathWithQuery: function () { var path = this.getPath(), query = this.getQueryString(); return query ? path + "?" + query : path; },
 			getQueryString: function () { return joinURL({ base: "", params: splitURL(get()).params, hash: "" }).slice(1); },
-			getRemote: function () { return authority().host; },
-			get protocol() { return authority().protocol; },
+			getRemote: function () { var loc = location(), host = loc.host ? loc.host.join(".") : ""; return loc.port ? host + ":" + loc.port : host; },
+			get protocol() { return location().protocol; },
+			set protocol(v) { var loc = location(); loc.protocol = text(v).replace(/:\/\/$/, ""); rebuild(loc); },
+			get host() { return location().host; },
+			set host(v) { var loc = location(); loc.host = Array.isArray(v) ? v.map(function (p) { return text(p); }) : text(v).split("."); rebuild(loc); },
+			get port() { return location().port; },
+			set port(v) { var loc = location(); loc.port = text(v); rebuild(loc); },
+			get path() { return location().path; },
+			set path(v) { var loc = location(); loc.path = pathValue(v); rebuild(loc); },
+			get hash() { return location().hash; },
+			set hash(v) { var loc = location(); loc.hash = text(v).replace(/^#/, ""); rebuild(loc); },
 			addQueryParams: function (params) { [].concat(params).forEach(function (p) { query.add(p); }); },
 			removeQueryParams: function (keys) { [].concat(keys).forEach(function (k) { query.remove(k); }); },
 		};

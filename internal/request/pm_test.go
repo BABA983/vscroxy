@@ -404,6 +404,41 @@ func TestCookiesKeepTheNamesTheServerSet(t *testing.T) {
 	}
 }
 
+// pm.request.url has postman-collection's shape: host and path arrays, a
+// port, hash, query PropertyList and the Url methods. Query edits still
+// change the request that is sent.
+func TestRequestURLHasPostmanShape(t *testing.T) {
+	var sent string
+	upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		sent = r.URL.RequestURI()
+		w.WriteHeader(200)
+	}))
+	defer upstream.Close()
+	r := Request{Method: "GET", URL: upstream.URL + "/one/two?x=1#frag", Pre: `
+		pm.expect(pm.request.url.protocol).to.equal("http");
+		pm.expect(pm.request.url.host).to.eql(["127", "0", "0", "1"]);
+		pm.expect(pm.request.url.port).to.be.a("string");
+		pm.expect(pm.request.url.path).to.eql(["one", "two"]);
+		pm.expect(pm.request.url.hash).to.equal("frag");
+		pm.expect(pm.request.url.query.get("x")).to.equal("1");
+		pm.expect(pm.request.url.getHost()).to.equal("127.0.0.1");
+		pm.expect(pm.request.url.getPath()).to.equal("/one/two");
+		pm.expect(pm.request.url.getPathWithQuery()).to.equal("/one/two?x=1");
+		pm.expect(pm.request.url.getQueryString()).to.equal("x=1");
+		pm.expect(pm.request.url.getRemote()).to.equal(pm.request.url.getHost() + ":" + pm.request.url.port);
+		pm.expect(pm.request.url.getRaw()).to.equal(pm.request.url.toString());
+		pm.expect(_.get(pm.request, "url.path[1]")).to.equal("two");
+		pm.request.url.query.upsert("x", "2");
+	`}
+	out := r.Execute(t.Context(), testProxy(t), Context{}, nil, nil)
+	if out.Err != nil {
+		t.Fatalf("%s: %v", out.Stage, out.Err)
+	}
+	if sent != "/one/two?x=2" {
+		t.Fatalf("sent = %q, want the query edit", sent)
+	}
+}
+
 // Legacy postman.getResponseHeader returns the last value of a repeated
 // header, case-insensitively, and null when absent; getResponseCookie names
 // the response cookie it finds.
