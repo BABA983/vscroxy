@@ -3348,8 +3348,12 @@ func (s *Server) publishConnect(f *proxy.Flow, established bool) {
 	host := f.Request.URL.Hostname()
 	if host == "" || (f.ConnContext != nil && f.ConnContext.Intercept) || s.ignored(host) {
 		// The tunnel gets no row of its own, so there is nothing to mark.
+		// Responseheaders noted its first byte before calling here, and no
+		// publish will take that entry: drop it, or every decrypted or
+		// ignored connection leaves one behind for the life of the proxy.
 		s.mu.Lock()
 		delete(s.dnsHits, f.Id)
+		delete(s.firstByte, f.Id)
 		s.mu.Unlock()
 		return
 	}
