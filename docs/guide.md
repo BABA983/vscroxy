@@ -2654,8 +2654,10 @@ documentation view renders. **Settings** sets its transport choices: a timeout
 in seconds (0–3600; 0 waits without a request limit), the HTTP version
 (**Auto** negotiates HTTP/1.1 or HTTP/2 with the server; **HTTP/1.1** and
 **HTTP/2** force one through the capture proxy, and **HTTP/2** fails with a
-clear error when the origin does not negotiate it), whether query rows are
-encoded automatically, whether to use the cookie jar, whether to follow
+clear error when the origin does not negotiate it; a request with a
+post-response script uses HTTP/1.1 under **Auto**, as Postman's sandbox does),
+whether query rows are encoded automatically, whether to use the cookie jar,
+whether to follow
 redirects and how many, and whether to verify the TLS certificate. Turning
 **Encode URL automatically** off sends Params rows as typed. Turning **Send
 cookies from the jar** off sends no jar cookies and stores none from the
@@ -2967,12 +2969,17 @@ on `pm.sendRequest` or a timer does not count).
   `pm.variables` (`get`, `set`, `unset`, `has`, `clear`, `toObject`,
   `replaceIn`). `pm.variables.get` reads the effective value; `pm.variables.set`
   is local to the send, or to the rest of a Runner run. Environment, global and
-  collection writes are saved when the send finishes. Values are stored as
-  text: objects are JSON-encoded. `pm.iterationData` (`get`, `has`,
-  `toObject`) reads the Runner data file's current row and is read-only; it is
-  empty for a Send or a run without a data file.
-- **Request**: `pm.request.method`, `pm.request.url` (`toString()`, `getHost()`,
-  `getPath()`, `query.add/upsert/remove/get`), `pm.request.headers`
+  collection writes are saved when the send finishes. A value a script sets
+  keeps its JavaScript type for `get` and `toObject` for the rest of the run;
+  when it is expanded in `{{name}}` or written to an environment file, objects
+  and arrays use JSON text and primitives use `String(value)`. `pm.iterationData`
+  (`get`, `has`, `toObject`) reads the Runner data file's current row and is
+  read-only; it is empty for a Send or a run without a data file.
+- **Request**: `pm.request.method`, `pm.request.url` (`toString()`,
+  `getHost()`, `getPath()`, `getPathWithQuery()`, `getQueryString()`,
+  `getRemote()`, `getRaw()`, `query.add/upsert/remove/get`, and the
+  `protocol`, `host`, `port`, `path`, `query`, `hash` and `variables` fields),
+  `pm.request.headers`
   (`add`, `upsert`, `remove`, `get`, `has`, `toObject`) and `pm.request.body.raw`.
   In a pre-request script, `pm.request.auth` is the auth the request sends,
   inherited auth included. `type` reads and sets any Postman auth name
