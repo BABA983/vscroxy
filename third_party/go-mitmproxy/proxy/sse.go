@@ -109,6 +109,63 @@ func newSSEReader(f *Flow, r io.Reader) *sseReader {
 	}
 }
 
+// gzipSSEReader decodes a stream of gzip members without making the parser
+// wait for the next member's header before it can return the current member's
+// data. gzip.Reader's default multistream mode checks for that header at every
+// member boundary, so a server that closes one member per event and holds the
+// connection open would deliver nothing until EOF.
+type gzipSSEReader struct {
+	reader *bufio.Reader
+	gz     *gzip.Reader
+	reset  bool
+	done   bool
+}
+
+func newGzipSSEReader(r io.Reader) (*gzipSSEReader, error) {
+	// Pass a ByteReader directly so the gzip reader and each reset share its
+	// buffer; bytes read ahead stay available to the next member.
+	reader := bufio.NewReader(r)
+	gz, err := gzip.NewReader(reader)
+	if err != nil {
+		return nil, err
+	}
+	gz.Multistream(false)
+	return &gzipSSEReader{reader: reader, gz: gz}, nil
+}
+
+func (r *gzipSSEReader) Read(p []byte) (int, error) {
+	for {
+		if r.done {
+			return 0, io.EOF
+		}
+		if r.reset {
+			if err := r.gz.Reset(r.reader); err != nil {
+				r.done = true
+				if err == io.EOF {
+					return 0, io.EOF
+				}
+				return 0, err
+			}
+			r.gz.Multistream(false)
+			r.reset = false
+		}
+		n, err := r.gz.Read(p)
+		if err != io.EOF {
+			return n, err
+		}
+		r.reset = true
+		if n > 0 {
+			// Return this member's data before blocking on the next header.
+			return n, nil
+		}
+	}
+}
+
+func (r *gzipSSEReader) Close() error {
+	r.done = true
+	return r.gz.Close()
+}
+
 // sseDecoder returns the decoder for a Content-Encoding, or false when the
 // encoding is not one this package decodes. A nil reader is a capability
 // check.
@@ -118,8 +175,11 @@ func sseDecoder(encoding string, r io.Reader) (io.Reader, io.Closer, bool) {
 		if r == nil {
 			return nil, nil, true
 		}
-		decoder, err := gzip.NewReader(r)
-		return decoder, decoder, err == nil
+		decoder, err := newGzipSSEReader(r)
+		if err != nil {
+			return nil, nil, false
+		}
+		return decoder, decoder, true
 	case "deflate":
 		if r == nil {
 			return nil, nil, true
