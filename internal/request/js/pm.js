@@ -130,15 +130,19 @@
 	}
 
 	// A read-only view of [key, value] pairs with Postman's PropertyList calls.
-	function pairList(read) {
+	// Header names are case-insensitive; query keys and cookie names are not.
+	function pairList(read, exact) {
 		function all() {
 			var pairs = read(), out = [];
 			for (var i = 0; i < pairs.length; i++) out.push({ key: pairs[i][0], value: pairs[i][1] });
 			return out;
 		}
 		function find(key) {
-			var wanted = text(key).toLowerCase(), list = all();
-			for (var i = 0; i < list.length; i++) if (list[i].key.toLowerCase() === wanted) return list[i];
+			var wanted = text(key), lower = wanted.toLowerCase(), list = all();
+			for (var i = 0; i < list.length; i++) {
+				var got = text(list[i].key);
+				if (exact ? got === wanted : got.toLowerCase() === lower) return list[i];
+			}
 		}
 		return {
 			all: all,
@@ -215,7 +219,7 @@
 		}
 		var query = pairList(function () {
 			return splitURL(get()).params.map(function (p) { return [p[0], p[1] === null ? "" : p[1]]; });
-		});
+		}, true);
 		query.add = function (p, v) { p = typeof p === "string" && v === undefined ? splitURL("?" + p).params[0] || [p, null] : [text(p.key !== undefined ? p.key : p), text(p.value !== undefined ? p.value : v)]; edit(function (u) { u.params.push(p); }); };
 		query.upsert = function (p, v) {
 			var key = text(p.key !== undefined ? p.key : p), value = text(p.value !== undefined ? p.value : v);
@@ -431,7 +435,7 @@
 			var pair = String(pairs[i][1]).split(";")[0], eq = pair.indexOf("=");
 			if (eq > 0) list.push([pair.slice(0, eq).trim(), pair.slice(eq + 1).trim()]);
 		}
-		return pairList(function () { return list; });
+		return pairList(function () { return list; }, true);
 	}
 
 	function makeResponse(r) {
@@ -570,7 +574,7 @@
 			},
 		},
 		cookies: (function () {
-			var list = pairList(host.cookies);
+			var list = pairList(host.cookies, true);
 			return { has: function (n) { return list.has(n); }, get: function (n) { return list.get(n); }, toObject: list.toObject,
 				jar: function () { return cookieJar; } };
 		})(),

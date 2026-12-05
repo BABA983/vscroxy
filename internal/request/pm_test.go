@@ -358,18 +358,44 @@ pm.test("own write", async () => pm.expect(await pm.vault.get("new")).to.equal("
 // the first "=", and ignores the attributes.
 func TestResponseCookiesReadSetCookie(t *testing.T) {
 	upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Add("Set-Cookie", "session=abc; Path=/; HttpOnly")
-		w.Header().Add("Set-Cookie", "token=a=b; Max-Age=60")
+		w.Header().Add("Set-Cookie", "Session=abc; Path=/; HttpOnly")
+		w.Header().Add("Set-Cookie", "TOKEN=a=b; Max-Age=60")
 	}))
 	defer upstream.Close()
 	out := Request{Method: "GET", URL: upstream.URL, Post: `pm.test("cookies", () => {
-	pm.expect(pm.response.cookies.get("session")).to.equal("abc");
-	pm.expect(pm.response.cookies.get("token")).to.equal("a=b");
-	pm.expect(pm.response.cookies.has("session", "abc")).to.equal(true);
-	pm.expect(pm.response.cookies.has("session", "Path")).to.equal(false);
+	pm.expect(pm.response.cookies.get("Session")).to.equal("abc");
+	pm.expect(pm.response.cookies.get("TOKEN")).to.equal("a=b");
+	pm.expect(pm.response.cookies.get("session")).to.equal(undefined);
+	pm.expect(pm.response.cookies.has("Session", "abc")).to.equal(true);
+	pm.expect(pm.response.cookies.has("Session", "Path")).to.equal(false);
 	pm.expect(pm.response.cookies.has("missing")).to.equal(false);
-	pm.expect(pm.response.cookies.toObject()).to.eql({session: "abc", token: "a=b"});
+	pm.expect(pm.response.cookies.toObject()).to.eql({Session: "abc", TOKEN: "a=b"});
 })`}.Execute(t.Context(), testProxy(t), Context{}, nil, nil)
+	if out.Err != nil {
+		t.Fatalf("%s: %v", out.Stage, out.Err)
+	}
+	if len(out.Tests) != 1 || !out.Tests[0].Pass {
+		t.Fatalf("tests = %+v", out.Tests)
+	}
+}
+
+// pm.cookies keeps the names the server set, and get and has match them
+// exactly as Postman does.
+func TestCookiesKeepTheNamesTheServerSet(t *testing.T) {
+	upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Add("Set-Cookie", "foo1=bar1; Path=/")
+		w.Header().Add("Set-Cookie", "Foo2=bar2; Path=/")
+	}))
+	defer upstream.Close()
+	jar, _ := cookiejar.New(nil)
+	out := Request{Method: "GET", URL: upstream.URL, Post: `pm.test("cookies", () => {
+	pm.expect(pm.cookies.toObject()).to.eql({foo1: "bar1", Foo2: "bar2"});
+	pm.expect(pm.cookies.get("foo1")).to.equal("bar1");
+	pm.expect(pm.cookies.get("Foo2")).to.equal("bar2");
+	pm.expect(pm.cookies.get("Foo1")).to.equal(undefined);
+	pm.expect(pm.cookies.has("foo1")).to.equal(true);
+	pm.expect(pm.cookies.has("FOO1")).to.equal(false);
+})`}.Execute(t.Context(), testProxy(t), Context{}, nil, jar)
 	if out.Err != nil {
 		t.Fatalf("%s: %v", out.Stage, out.Err)
 	}

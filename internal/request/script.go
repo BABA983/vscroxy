@@ -992,13 +992,14 @@ func (run *scriptRun) host(ctx context.Context, vm *goja.Runtime, clock *budget,
 		run.next = &next
 	})
 	set("cookies", func() goja.Value {
-		h := http.Header{}
+		var list []any
 		if u, err := url.Parse(run.target()); run.jar != nil && err == nil && u.Host != "" {
 			for _, c := range run.jar.Cookies(u) {
-				h.Add(c.Name, c.Value)
+				// Keep the name the server set: a Header would canonicalise it.
+				list = append(list, vm.NewArray(c.Name, c.Value))
 			}
 		}
-		return pairs(h)
+		return vm.NewArray(list...)
 	})
 	// jar is pm.cookies.jar(): get, getAll and set on the send's cookie jar for
 	// the URL the script names, and unset and clear through a cookieRemover.
