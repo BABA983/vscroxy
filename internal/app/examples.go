@@ -120,6 +120,17 @@ func (a *app) saveExample(d *requestDocument) {
 	a.done(locales.AddedExample(example.Name))
 }
 
+// openSavedExample opens a saved request on one of its Examples, as choosing
+// it from the tree or the sidebar's Examples panel does.
+func (a *app) openSavedExample(r savedRequest, index int) {
+	a.openSaved(r.key())
+	d := a.requestDocument
+	if d == nil || index < 0 || index >= len(d.examples) {
+		return
+	}
+	d.composeTab, d.example, d.exampleEditor = composeTabExamples, index, nil
+}
+
 // examplesEditor lists the request's examples and shows the chosen one.
 func (a *app) examplesEditor(c *ui.Context, d *requestDocument, t *ui.Theme) {
 	if len(d.examples) == 0 {

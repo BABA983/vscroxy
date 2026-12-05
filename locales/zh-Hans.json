@@ -1608,6 +1608,7 @@
   "exampleName": "示例名称",
   "examples": "示例",
   "examplesCount": "{count} 个示例",
+  "examplesCountLabel": "{count, plural, other {# 个示例}}",
   "examplesFor": "{name} 的示例",
   "exchangesCount": "{count} 条交互",
   "excludedHosts": "排除的主机",

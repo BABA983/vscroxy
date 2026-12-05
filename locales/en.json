@@ -1284,6 +1284,13 @@
       }
     }
   },
+  "@examplesCountLabel": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "@exchangesCount": {
     "placeholders": {
       "count": {
@@ -5894,6 +5901,7 @@
   "exampleName": "Example name",
   "examples": "Examples",
   "examplesCount": "{count} examples",
+  "examplesCountLabel": "{count, plural, one {# example} other {# examples}}",
   "@examplesFor": {
     "placeholders": {
       "name": {
