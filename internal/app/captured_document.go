@@ -182,9 +182,11 @@ func (a *app) capturedHeader(c *ui.Context, t *ui.Theme, f flow, d *requestDocum
 	// source keeps its whole title whatever the saved request is called.
 	ui.Column(c).FillWidth().Shrink(0).AlignItems(ui.Start).Children(func() {
 		titleHeight := float32(uikit.HeightTabs)
-		if a.sidesStacked(c) {
-			// Stacked, there is no table toolbar beside this row to line up
-			// with, and the request table below needs the room.
+		if !a.workbench.sideBySide {
+			// Below the list, there is no table toolbar beside this row to
+			// line up with, and the request table below needs the room. A
+			// narrow inspector beside the list stacks its own request and
+			// response, but the toolbar is still beside it.
 			titleHeight = uikit.HeightControlSmall
 		}
 		// The row fills the pane: the icons after the spacer end at the
