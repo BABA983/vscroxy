@@ -14,13 +14,13 @@ import (
 	"github.com/egoist/mygo/ui"
 )
 
-// TestBatchGScreenshots captures batch G's surfaces in both themes: the number
+// TestEditorSurfacesScreenshots captures in both themes: the number
 // fields, the sidebar's Search mode, the Console, and the response bar's 200
-// and 4xx states. Set VSCROXY_BATCH_G_SCREENSHOTS to an output directory.
-func TestBatchGScreenshots(t *testing.T) {
-	dir := os.Getenv("VSCROXY_BATCH_G_SCREENSHOTS")
+// and 4xx states. Set VSCROXY_EDITOR_SURFACES_SCREENSHOTS to an output directory.
+func TestEditorSurfacesScreenshots(t *testing.T) {
+	dir := os.Getenv("VSCROXY_EDITOR_SURFACES_SCREENSHOTS")
 	if dir == "" {
-		t.Skip("set VSCROXY_BATCH_G_SCREENSHOTS to an output directory")
+		t.Skip("set VSCROXY_EDITOR_SURFACES_SCREENSHOTS to an output directory")
 	}
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		t.Fatal(err)
@@ -84,7 +84,7 @@ func TestBatchGScreenshots(t *testing.T) {
 
 			results := searchScreenshotApp()
 			t.Cleanup(results.stopSearch)
-			tt, c = tester(results, 1400, 900)
+			tt, _ = tester(results, 1400, 900)
 			if err := tt.Click("findme_var"); err != nil {
 				t.Fatal(err)
 			}
@@ -135,7 +135,7 @@ func TestBatchGScreenshots(t *testing.T) {
 					a.requestConsole.expanded = map[int]bool{entry.id: true}
 				}
 			}
-			tt, c = tester(a, 1600, 1050)
+			tt, _ = tester(a, 1600, 1050)
 			write("console", tt.Image(), tt.Image().Bounds())
 			if err := tt.Click(locales.AllLogs()); err != nil {
 				t.Fatal(err)

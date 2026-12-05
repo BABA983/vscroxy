@@ -744,7 +744,7 @@ func (a *app) generatedHeaderKey(c *ui.Context, t *ui.Theme, opts fieldsOptions,
 	// lines up with the user's names below it.
 	line := ui.Row(c).FillWidth().FillHeight().PaddingX(t.Space(uikit.GridCellPadding)).AlignItems(ui.Center).Gap(t.Space(uikit.SpaceXS)).Children(func() {
 		key := uikit.Body(c, header.Name).TextColor(t.TextMuted).SingleLine().Shrink(1)
-		key = uikit.Tip(c, key, header.Name)
+		uikit.Tip(c, key, header.Name)
 		info := ui.Icon(c, lucide.Info()).Size(uikit.IconInline, uikit.IconInline).TextColor(t.TextMuted).
 			Label(autoHeaderHelp(header.Source))
 		uikit.Tip(c, info, autoHeaderHelp(header.Source))

@@ -1,3 +1,6 @@
+// The desktop app's executable. Without arguments it opens the app;
+// --proxy-guard runs the helper that restores the system proxy if the app
+// exits without doing so, and --version prints the version.
 package main
 
 import (

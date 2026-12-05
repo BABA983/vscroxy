@@ -29,17 +29,6 @@ const (
 	searchFlows
 )
 
-func (source searchSource) label() string {
-	switch source {
-	case searchCollections:
-		return locales.Collections()
-	case searchEnvironments:
-		return locales.QuickAccessEnvironmentsAndVariables()
-	default:
-		return locales.CapturedRequests()
-	}
-}
-
 // Values whose replacement is a whole new string rather than a snippet at a
 // byte range: a variable's Initial/Current cell, a collection row's name and
 // a folder's local Current value. They live in maps; fieldRefs own text.
