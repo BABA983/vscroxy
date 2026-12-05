@@ -324,6 +324,53 @@ and `TestCloseImmediatelyAfterStartReleasesThePort`.
 Upstream v1.9.4's `handleWSS` fix did not cover `handle`; there is no addon hook
 before this plain-WS dial, and the original request is otherwise private.
 
+## Plain WebSocket through the forward proxy (`entry.go`, `attacker.go`, `websocket.go`)
+
+An absolute-form `GET http://…` or `GET ws://…` carrying `Connection: Upgrade`
+and `Upgrade: websocket` reached `entry.ServeHTTP`'s ordinary HTTP path, which
+calls `attack`. `attack` treats the upstream 101 as a response: it buffers
+`proxyRes.Body` (`helper.ReaderToBuffer`) before writing anything, and the 101's
+body is the open frame stream, so the client waited for a response that never
+came. A `ws://` target failed earlier: net/http's transport rejects the scheme
+with 502. CONNECT-based clients were unaffected.
+
+`entry.ServeHTTP` now recognizes the upgrade before `initHttpDialFn`/`attack`,
+and `attacker.ServeHTTP` uses the same `handleWebSocketUpgrade` for a decrypted
+upgrade. It maps `http`/`ws` to `ws://` and `https`/`wss` to `wss://`, runs
+`Requestheaders` (including a rule's local response), and calls
+`webSocketHandler.handleUpgrade` (the former `handleWSS`). That dials the target,
+upgrades the client, and forwards and captures messages on the same flow.
+
+Detection reads `Connection` and `Upgrade` as header token lists, so
+`Connection: keep-alive, Upgrade` is accepted, and requires GET. The upstream
+dial uses `cloneHeaderWithoutWSHandshake`, so the client's hop-by-hop
+`Connection`/`Upgrade`/`Sec-WebSocket-*` are not forwarded; Gorilla regenerates
+them and keeps Authorization, Cookie, Host and custom headers. TLS
+configuration is applied only to a `wss` target. A failed upstream dial or
+upstream handshake now answers 502 before the upgrade instead of leaving the
+client waiting. Before dialing, an upstream the client connection had pinned
+from an earlier request (or the pre-dialed upstream of an intercepted CONNECT)
+is retired, so the WebSocket owns the only socket.
+
+A CONNECT to the plaintext port still takes its existing path: without
+decryption it is a raw tunnel (101 and frames pass, no WS row); with decryption
+for the host, `httpsDialFirstAttack`'s peek recognizes the plaintext handshake
+and `handle` captures it as a WS flow. `TestPlainWebSocketInsideConnectTunnel`
+covers both.
+
+Clients send this path differently: curl 8.14 sends `GET ws://…` and Node `ws`
+with `http-proxy-agent` sends `GET http://…` in absolute form, so both reach
+it. Chrome/Chromium, Python `websockets`, Go `gorilla/websocket` and Python
+`websocket-client` issue CONNECT, so their plaintext handshake was never on the
+broken path.
+
+`TestPlainWebSocketAbsoluteForm` in
+`internal/capture/websocket_forward_test.go` sends both absolute forms over a
+real TCP connection through the real proxy, requires 101 within two seconds,
+round-trips one masked text frame, and checks the captured ws flow, both
+frames, the path/query, and the forwarded auth/cookie/custom headers. It fails
+on the unpatched code with a read timeout for `http://` and a 502 for `ws://`.
+
 ## WebSocket targets (Map Remote)
 
 - `handle` runs `Requestheaders` on the upgrade request (URL `ws://…`) and dials
@@ -331,10 +378,10 @@ before this plain-WS dial, and the original request is otherwise private.
   connection, so the dial waits for addons; a pre-dialed one (`UpstreamCert`)
   is replaced when the URL changed, swapping only the socket inside
   `wrapServerConn`, whose `Close` would end the client's tunnel too.
-- `attacker.ServeHTTP` shows addons a decrypted upgrade as `wss://…` (`ws://`
-  for a plain proxied request) and hands its flow to `handleWSS`, which dials
-  `f.Request.URL` and uses that same flow for the messages instead of a new
-  one.
+- `attacker.handleWebSocketUpgrade` shows addons a decrypted upgrade as
+  `wss://…` (`ws://` for a plain proxied request) and hands its flow to
+  `handleUpgrade`, which dials `f.Request.URL` and uses that same flow for the
+  messages instead of a new one.
 - `cloneHeaderWithoutWSHandshake` keeps a `Host` header: the server never
   leaves one in the header map, so it is there only when an addon put it there
   to keep the client's host. Gorilla sends it as the request's Host.
@@ -638,7 +685,7 @@ covers the IP-SAN success case.
 WebSocket upstream dials now use `Proxy.upstreamTLSConfig`, so a captured WSS
 handshake presents a configured client certificate and uses the configured
 roots when it verifies. `Options.SslInsecure` still decides whether a captured
-WSS handshake verifies its upstream by default; `handleWSS` reads
+WSS handshake verifies its upstream by default; `handleUpgrade` reads
 `ConnContext.VerifyUpstream`, so an authored HTTP CONNECT's verification header
 does reach the WSS upstream dial. WSS host matching uses
 `helper.CanonicalAddr`, so a `host:443` rule matches a URL without an explicit
@@ -662,7 +709,7 @@ the connection log with the same canonical host:port.
 
 `attacker.upstreamClient` builds a per-target transport for a rewritten request
 (Map Remote) with the same hooks and a canonical host:port, and
-`webSocketHandler.handle`/`handleWSS` use `Proxy.upstreamTLSConfig` for WSS.
+`webSocketHandler.handle`/`handleUpgrade` use `Proxy.upstreamTLSConfig` for WSS.
 `internal/capture` supplies the hooks from `Server.SetCertificates`;
 `Server.ReplayWithPolicy` also uses the same settings for the client leg, so a
 tunneled send and an intercepted send agree. The replay client builds its TLS

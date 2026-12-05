@@ -295,6 +295,15 @@ func (e *entry) ServeHTTP(res http.ResponseWriter, req *http.Request) {
 		return
 	}
 
+	// An absolute-form WebSocket upgrade is a plain ws:// request that never
+	// went through CONNECT. It is not an ordinary HTTP exchange: the 101 opens
+	// a frame stream, so it must be proxied (and captured) here instead of by
+	// attack, which would wait for the 101 as if it were a response body.
+	if isWebSocketUpgrade(req) {
+		proxy.attacker.handleWebSocketUpgrade(res, req)
+		return
+	}
+
 	// http proxy
 	proxy.attacker.initHttpDialFn(req)
 	proxy.attacker.attack(res, req)
