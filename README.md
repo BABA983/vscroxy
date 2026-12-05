@@ -309,5 +309,5 @@ starts on its own is the update check, which can be turned off. See
 
 ## License
 
-[MIT](LICENSE). See [third-party notices](THIRD_PARTY_NOTICES.md) and the
+[GPL-3.0](LICENSE). See [third-party notices](THIRD_PARTY_NOTICES.md) and the
 [capture engine's license](third_party/go-mitmproxy/LICENSE).

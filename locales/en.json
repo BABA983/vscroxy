@@ -8196,7 +8196,7 @@
   "platform": "Platform",
   "license": "License",
   "thirdPartyNotices": "Third-party notices",
-  "aboutLicenseLine": "vscroxy is free software under the MIT license.",
+  "aboutLicenseLine": "vscroxy is free software under the GPL-3.0 license.",
   "aboutNoticesHint": "License texts of every Go module and embedded library this build ships.",
   "aboutLicenseMissing": "The license file is not beside this build.",
   "aboutNoticesMissing": "The third-party notices are not beside this build.",

@@ -3937,7 +3937,7 @@
   "platform": "平台",
   "license": "许可证",
   "thirdPartyNotices": "第三方许可",
-  "aboutLicenseLine": "vscroxy 是采用 MIT 许可证的自由软件。",
+  "aboutLicenseLine": "vscroxy 是采用 GPL-3.0 许可证的自由软件。",
   "aboutNoticesHint": "此构建附带的每个 Go 模块和内置库的许可证文本。",
   "aboutLicenseMissing": "此构建旁没有找到许可证文件。",
   "aboutNoticesMissing": "此构建旁没有找到第三方许可文件。",
