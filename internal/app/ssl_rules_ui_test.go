@@ -1,0 +1,231 @@
+package app
+
+import (
+	"path/filepath"
+	"strings"
+	"testing"
+
+	"github.com/egoist/mygo/ui"
+)
+
+// sslRulesApp opens the HTTPS decryption editor on a temporary settings file,
+// with the lists the test names. It has no proxy: saveSSL's file path is what
+// these tests check.
+func sslRulesApp(t *testing.T, hosts ...string) *app {
+	t.Helper()
+	a := workspaceApp()
+	a.sslPath = filepath.Join(t.TempDir(), "ssl.json")
+	a.sslHosts = strings.Join(hosts, "\n")
+	a.sslExclude, a.sslUntrusted = "", ""
+	a.sslApps = nil
+	// The workspace fixture's traffic names api.example.com in the capture
+	// table and sidebar; these tests read the dialog's own rows.
+	a.flows = nil
+	a.applyFilter()
+	a.sslOpen = true
+	return a
+}
+
+func sslRulesTester(t *testing.T, a *app) *ui.Tester {
+	t.Helper()
+	tt := ui.NewTester(a.view, 1280, 800)
+	tt.SetLocale("en-US")
+	tt.Frame()
+	return tt
+}
+
+func TestSSLDialogAddsDomainThroughListAndPersists(t *testing.T) {
+	a := sslRulesApp(t)
+	tt := sslRulesTester(t, a)
+	if err := tt.Click("Add domain"); err != nil {
+		t.Fatal(err)
+	}
+	tt.Type("new.example.com")
+	tt.Key(0, ui.KeyEnter)
+	tt.Frame()
+	if !tt.HasText("new.example.com") {
+		t.Fatalf("the added domain is not in the list: %v", tt.Texts())
+	}
+	if _, ok := tt.Access("Remove domain: new.example.com"); !ok {
+		t.Fatal("the added domain has no named remove control")
+	}
+	if err := tt.Click("Save"); err != nil {
+		t.Fatal(err)
+	}
+	tt.Frame()
+	cfg, err := a.readSSL()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(cfg.Hosts) != 1 || cfg.Hosts[0] != "new.example.com" {
+		t.Fatalf("saved hosts = %v, want [new.example.com]", cfg.Hosts)
+	}
+	if a.sslHosts != "new.example.com" {
+		t.Fatalf("in-memory hosts = %q", a.sslHosts)
+	}
+	if a.sslOpen {
+		t.Fatal("Save did not close the dialog")
+	}
+}
+
+func TestSSLDialogRefusesInvalidAndDuplicateDomains(t *testing.T) {
+	a := sslRulesApp(t, "keep.example")
+	tt := sslRulesTester(t, a)
+	if err := tt.Click("Add domain"); err != nil {
+		t.Fatal(err)
+	}
+	tt.Type("https://bad.example/path")
+	tt.Key(0, ui.KeyEnter)
+	tt.Frame()
+	if !tt.HasText("Enter a valid domain name, such as api.example.com.") {
+		t.Fatalf("invalid input has no inline error: %v", tt.Texts())
+	}
+	if err := tt.Click("Save"); err != nil {
+		t.Fatal(err)
+	}
+	tt.Frame()
+	if !a.sslOpen {
+		t.Fatal("Save closed the dialog over an invalid pending domain")
+	}
+	if a.sslHosts != "keep.example" {
+		t.Fatalf("invalid input changed the list: %q", a.sslHosts)
+	}
+
+	field, ok := tt.AccessByRole(ui.RoleTextField, "Add domain")
+	if !ok {
+		t.Fatalf("the add field disappeared after an invalid entry: %v", tt.Texts())
+	}
+	tt.ClickAt(field.Bounds.X+field.Bounds.W/2, field.Bounds.Y+field.Bounds.H/2)
+	tt.Key(ui.Cmd, ui.KeyA)
+	tt.Type("keep.example")
+	tt.Key(0, ui.KeyEnter)
+	tt.Frame()
+	if !tt.HasText("That domain is already in this list.") {
+		t.Fatalf("duplicate input has no message: %v", tt.Texts())
+	}
+	if err := tt.Click("Cancel"); err != nil {
+		t.Fatal(err)
+	}
+	tt.Frame()
+	if a.sslHosts != "keep.example" {
+		t.Fatalf("Cancel changed the saved list: %q", a.sslHosts)
+	}
+}
+
+func TestSSLDialogSavesEachStagedList(t *testing.T) {
+	a := sslRulesApp(t)
+	tt := sslRulesTester(t, a)
+	if err := tt.Click("Never decrypt 0"); err != nil {
+		t.Fatal(err)
+	}
+	if err := tt.Click("Add domain"); err != nil {
+		t.Fatal(err)
+	}
+	tt.Type("private.example.com")
+	tt.Key(0, ui.KeyEnter)
+	tt.Frame()
+	if err := tt.Click("Allow untrusted upstream 0"); err != nil {
+		t.Fatal(err)
+	}
+	if err := tt.Click("Add domain"); err != nil {
+		t.Fatal(err)
+	}
+	tt.Type("api.local:8443")
+	tt.Key(0, ui.KeyEnter)
+	tt.Frame()
+	if err := tt.Click("Save"); err != nil {
+		t.Fatal(err)
+	}
+	cfg, err := a.readSSL()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(cfg.Exclude) != 1 || cfg.Exclude[0] != "private.example.com" {
+		t.Fatalf("saved exclude = %v", cfg.Exclude)
+	}
+	if len(cfg.AllowUntrusted) != 1 || cfg.AllowUntrusted[0] != "api.local:8443" {
+		t.Fatalf("saved allow-untrusted = %v", cfg.AllowUntrusted)
+	}
+	if len(cfg.Hosts) != 0 {
+		t.Fatalf("writing another tab changed hosts: %v", cfg.Hosts)
+	}
+}
+
+func TestSSLDialogRemovesRowOnlyWhenSaved(t *testing.T) {
+	a := sslRulesApp(t, "remove.example", "keep.example")
+	tt := sslRulesTester(t, a)
+	if err := tt.Click("Remove domain: remove.example"); err != nil {
+		t.Fatal(err)
+	}
+	tt.Frame()
+	if tt.HasText("remove.example") {
+		t.Fatalf("the removed row is still visible: %v", tt.Texts())
+	}
+	if err := tt.Click("Cancel"); err != nil {
+		t.Fatal(err)
+	}
+	tt.Frame()
+	if a.sslHosts != "remove.example\nkeep.example" {
+		t.Fatalf("Cancel kept a removal: %q", a.sslHosts)
+	}
+	if cfg := a.inspectionConfig(); len(cfg.Hosts) != 2 {
+		t.Fatalf("Cancel changed the active rules: %+v", cfg)
+	}
+}
+
+func TestSSLDialogSearchFiltersRowsAndFindsTheField(t *testing.T) {
+	a := sslRulesApp(t, "api.example.com", "private.example.com")
+	tt := sslRulesTester(t, a)
+	// Cmd/Ctrl+F focuses the search field without a click.
+	tt.Key(ui.Cmd, ui.KeyF)
+	tt.Frame()
+	tt.Type("private")
+	tt.Frame()
+	if tt.HasText("api.example.com") {
+		t.Fatalf("the search did not hide the non-matching row: %v", tt.Texts())
+	}
+	if !tt.HasText("private.example.com") {
+		t.Fatalf("the search hid the matching row: %v", tt.Texts())
+	}
+	if _, ok := tt.AccessByRole(ui.RoleTextField, "Search domains"); !ok {
+		t.Fatal("the search field has no accessible name")
+	}
+	tt.Key(0, ui.KeyEscape)
+	tt.Frame()
+	if !tt.HasText("api.example.com") {
+		t.Fatalf("Escape did not clear the filter: %v", tt.Texts())
+	}
+}
+
+func TestSSLDialogDeleteAndBackspaceRemoveTheFocusedRow(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		key  ui.Key
+	}{
+		{"delete", ui.KeyDelete},
+		{"backspace", ui.KeyBackspace},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			a := sslRulesApp(t, "remove.example", "keep.example")
+			tt := sslRulesTester(t, a)
+			if err := tt.Click("remove.example"); err != nil {
+				t.Fatal(err)
+			}
+			tt.Key(0, tc.key)
+			tt.Frame()
+			if tt.HasText("remove.example") {
+				t.Fatalf("%s did not remove the focused row: %v", tc.name, tt.Texts())
+			}
+			if err := tt.Click("Save"); err != nil {
+				t.Fatal(err)
+			}
+			cfg, err := a.readSSL()
+			if err != nil {
+				t.Fatal(err)
+			}
+			if len(cfg.Hosts) != 1 || cfg.Hosts[0] != "keep.example" {
+				t.Fatalf("saved hosts after %s = %v, want [keep.example]", tc.name, cfg.Hosts)
+			}
+		})
+	}
+}

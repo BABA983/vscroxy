@@ -16176,6 +16176,16 @@ func (msgs Messages) Decryption() string {
 	return Catalog.Format(msgs.locale, "decryption", nil)
 }
 
+// DecryptDomainsTab says "Decrypt"
+// in the language the app shows.
+func DecryptDomainsTab() string { return In(i18n.Locale()).DecryptDomainsTab() }
+
+// DecryptDomainsTab says "Decrypt"
+// in the language of msgs.
+func (msgs Messages) DecryptDomainsTab() string {
+	return Catalog.Format(msgs.locale, "decryptDomainsTab", nil)
+}
+
 // DecryptionDomains says "Decryption domains"
 // in the language the app shows.
 func DecryptionDomains() string { return In(i18n.Locale()).DecryptionDomains() }
@@ -16926,6 +16936,26 @@ func Domain() string { return In(i18n.Locale()).Domain() }
 // in the language of msgs.
 func (msgs Messages) Domain() string {
 	return Catalog.Format(msgs.locale, "domain", nil)
+}
+
+// DomainAlreadyListed says "That domain is already in this list."
+// in the language the app shows.
+func DomainAlreadyListed() string { return In(i18n.Locale()).DomainAlreadyListed() }
+
+// DomainAlreadyListed says "That domain is already in this list."
+// in the language of msgs.
+func (msgs Messages) DomainAlreadyListed() string {
+	return Catalog.Format(msgs.locale, "domainAlreadyListed", nil)
+}
+
+// DomainExample says "api.example.com"
+// in the language the app shows.
+func DomainExample() string { return In(i18n.Locale()).DomainExample() }
+
+// DomainExample says "api.example.com"
+// in the language of msgs.
+func (msgs Messages) DomainExample() string {
+	return Catalog.Format(msgs.locale, "domainExample", nil)
 }
 
 // DomainDecryptionDisabled says "Domain decryption disabled"
@@ -28278,6 +28308,16 @@ func (msgs Messages) Remove() string {
 	return Catalog.Format(msgs.locale, "remove", nil)
 }
 
+// RemoveDomain says "Remove domain: {domain}"
+// in the language the app shows.
+func RemoveDomain(domain string) string { return In(i18n.Locale()).RemoveDomain(domain) }
+
+// RemoveDomain says "Remove domain: {domain}"
+// in the language of msgs.
+func (msgs Messages) RemoveDomain(domain string) string {
+	return Catalog.Format(msgs.locale, "removeDomain", map[string]any{"domain": domain})
+}
+
 // RemoveCondition says "Remove condition"
 // in the language the app shows.
 func RemoveCondition() string { return In(i18n.Locale()).RemoveCondition() }
@@ -31742,6 +31782,16 @@ func SearchCollections() string { return In(i18n.Locale()).SearchCollections() }
 // in the language of msgs.
 func (msgs Messages) SearchCollections() string {
 	return Catalog.Format(msgs.locale, "searchCollections", nil)
+}
+
+// SearchDomains says "Search domains"
+// in the language the app shows.
+func SearchDomains() string { return In(i18n.Locale()).SearchDomains() }
+
+// SearchDomains says "Search domains"
+// in the language of msgs.
+func (msgs Messages) SearchDomains() string {
+	return Catalog.Format(msgs.locale, "searchDomains", nil)
 }
 
 // SearchCommandsRequestsEnvironments says "Search commands, requests, environments…"
@@ -43906,6 +43956,16 @@ func (msgs Messages) SendErrorOther() string {
 	return Catalog.Format(msgs.locale, "sendErrorOther", nil)
 }
 
+// AllowUntrustedTab says "Allow untrusted"
+// in the language the app shows.
+func AllowUntrustedTab() string { return In(i18n.Locale()).AllowUntrustedTab() }
+
+// AllowUntrustedTab says "Allow untrusted"
+// in the language of msgs.
+func (msgs Messages) AllowUntrustedTab() string {
+	return Catalog.Format(msgs.locale, "allowUntrustedTab", nil)
+}
+
 // AllowUntrustedCertificateFor says "Allow untrusted certificate for {host}"
 // in the language the app shows.
 func AllowUntrustedCertificateFor(host string) string {
@@ -44090,6 +44150,16 @@ func NoDomainsMatch(query string) string { return In(i18n.Locale()).NoDomainsMat
 // in the language of msgs.
 func (msgs Messages) NoDomainsMatch(query string) string {
 	return Catalog.Format(msgs.locale, "noDomainsMatch", map[string]any{"query": query})
+}
+
+// NoDomainsYet says "No domains yet. Choose Add domain above and enter a host such as api.example.com, a subdomain wildcard such as *.exam…"
+// in the language the app shows.
+func NoDomainsYet() string { return In(i18n.Locale()).NoDomainsYet() }
+
+// NoDomainsYet says "No domains yet. Choose Add domain above and enter a host such as api.example.com, a subdomain wildcard such as *.exam…"
+// in the language of msgs.
+func (msgs Messages) NoDomainsYet() string {
+	return Catalog.Format(msgs.locale, "noDomainsYet", nil)
 }
 
 // NoCookiesYet says "No cookies yet"

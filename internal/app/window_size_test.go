@@ -1,6 +1,8 @@
 package app
 
 import (
+	"fmt"
+	"strings"
 	"testing"
 
 	"github.com/baba983/vscroxy/locales"
@@ -37,7 +39,12 @@ func TestHTTPSDialogFooterFitsAShortWindow(t *testing.T) {
 	_, height := fitMainWindow(1280, 800, 1280, 720)
 	a := workspaceApp()
 	a.sslOpen = true
-	a.sslHosts, a.sslExclude, a.sslUntrusted = "", "", ""
+	// A long list keeps its fixed height; it must not push the footer out.
+	hosts := make([]string, 50)
+	for i := range hosts {
+		hosts[i] = fmt.Sprintf("host%d.example.com", i)
+	}
+	a.sslHosts, a.sslExclude, a.sslUntrusted = strings.Join(hosts, "\n"), "", ""
 	a.sslApps = nil
 	tt := ui.NewTester(a.view, 1280, height)
 	tt.SetLocale("en-US")
