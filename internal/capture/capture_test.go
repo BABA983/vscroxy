@@ -2419,64 +2419,100 @@ func TestSSEEvents(t *testing.T) {
 }
 
 // A gzip SSE stream keeps forwarding the exact compressed bytes while its
-// events are parsed from a decoded copy, one flushed chunk at a time.
+// events are parsed from a decoded copy, one flushed chunk at a time. Servers
+// commonly use one member with sync flushes or one member per event; both must
+// deliver events while the connection is still open.
 func TestGzipSSEEventsArriveBeforeEOF(t *testing.T) {
 	events := []string{"one", "two", "three"}
-	next := make(chan struct{})
-	wire := new(bytes.Buffer)
-	wireDone := make(chan struct{})
-	var clientBody []byte
-	upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		defer close(wireDone)
-		w.Header().Set("Content-Type", "text/event-stream")
-		w.Header().Set("Content-Encoding", "gzip")
-		w.WriteHeader(http.StatusOK)
-		gz := gzip.NewWriter(io.MultiWriter(w, wire))
-		defer gz.Close()
-		for _, data := range events {
-			fmt.Fprintf(gz, "data: %s\n\n", data)
-			gz.Flush()
-			w.(http.Flusher).Flush()
-			select {
-			case <-next:
-			case <-r.Context().Done():
-				return
-			}
-		}
-	}))
-	defer upstream.Close()
-	defer close(next)
+	for _, tc := range []struct {
+		name    string
+		members bool
+	}{
+		{name: "one member with flushes"},
+		{name: "one member per event", members: true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			sent := make(chan struct{})
+			release := make(chan struct{})
+			releaseOnce := sync.OnceFunc(func() { close(release) })
+			wire := new(bytes.Buffer)
+			wireDone := make(chan struct{})
+			upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				defer close(wireDone)
+				w.Header().Set("Content-Type", "text/event-stream")
+				w.Header().Set("Content-Encoding", "gzip")
+				w.WriteHeader(http.StatusOK)
+				out := io.MultiWriter(w, wire)
+				var gz *gzip.Writer
+				if !tc.members {
+					gz = gzip.NewWriter(out)
+					defer gz.Close()
+				}
+				for _, data := range events {
+					if tc.members {
+						gz = gzip.NewWriter(out)
+					}
+					fmt.Fprintf(gz, "data: %s\n\n", data)
+					if tc.members {
+						if err := gz.Close(); err != nil {
+							t.Errorf("close member: %v", err)
+							return
+						}
+					} else {
+						gz.Flush()
+					}
+					w.(http.Flusher).Flush()
+				}
+				close(sent)
+				select {
+				case <-release:
+				case <-r.Context().Done():
+				}
+			}))
+			defer upstream.Close()
+			defer releaseOnce()
 
-	s, _ := startServer(t)
-	proxyURL, _ := url.Parse("http://" + s.Addr())
-	client := &http.Client{
-		Transport: &http.Transport{Proxy: http.ProxyURL(proxyURL), DisableCompression: true},
-		Timeout:   10 * time.Second,
+			s, _ := startServer(t)
+			proxyURL, _ := url.Parse("http://" + s.Addr())
+			client := &http.Client{
+				Transport: &http.Transport{Proxy: http.ProxyURL(proxyURL), DisableCompression: true},
+				Timeout:   10 * time.Second,
+			}
+			resp, err := client.Get(upstream.URL + "/events")
+			if err != nil {
+				t.Fatalf("request through proxy: %v", err)
+			}
+			body := make(chan []byte, 1)
+			go func() {
+				defer resp.Body.Close()
+				b, _ := io.ReadAll(resp.Body)
+				body <- b
+			}()
+			f := waitFlow(t, s)
+			<-sent
+			for i, want := range events {
+				frame := waitFrame(t, s)
+				if frame.FlowID != f.ID || frame.Frame.Data != want {
+					t.Fatalf("event %d = %+v, want %q while the stream is open", i+1, frame, want)
+				}
+			}
+			if end := s.StreamEnd(f.ID); !end.At.IsZero() {
+				t.Fatal("stream ended before the events were delivered")
+			}
+			select {
+			case <-wireDone:
+				t.Fatal("upstream returned before the events were delivered")
+			default:
+			}
+			releaseOnce()
+			clientBody := <-body
+			<-wireDone
+			if !bytes.Equal(clientBody, wire.Bytes()) {
+				t.Fatalf("forwarded %d compressed bytes, want the %d sent", len(clientBody), wire.Len())
+			}
+			waitStreamEnd(t, s, f.ID, len(events))
+		})
 	}
-	resp, err := client.Get(upstream.URL + "/events")
-	if err != nil {
-		t.Fatalf("request through proxy: %v", err)
-	}
-	body := make(chan []byte, 1)
-	go func() {
-		defer resp.Body.Close()
-		b, _ := io.ReadAll(resp.Body)
-		body <- b
-	}()
-	f := waitFlow(t, s)
-	for i, want := range events {
-		frame := waitFrame(t, s)
-		if frame.FlowID != f.ID || frame.Frame.Data != want {
-			t.Fatalf("event %d = %+v, want %q before the next write", i+1, frame, want)
-		}
-		next <- struct{}{}
-	}
-	clientBody = <-body
-	<-wireDone
-	if !bytes.Equal(clientBody, wire.Bytes()) {
-		t.Fatalf("forwarded %d compressed bytes, want the %d sent", len(clientBody), wire.Len())
-	}
-	waitStreamEnd(t, s, f.ID, len(events))
 }
 
 // A client that hangs up mid-stream stops the response writer without another
@@ -2545,8 +2581,21 @@ func TestGzipSSEParserStopsWhenClientDisconnects(t *testing.T) {
 
 	waitState(t, s, func() bool { return !s.StreamEnd(f.ID).At.IsZero() },
 		func() string { return "SSEEnd did not fire after the client disconnected" })
-	waitState(t, s, func() bool { return !sseParserRunning() },
-		func() string { return "compressed SSE parser is still running after the client disconnected" })
+	waitNoSSEParser(t)
+}
+
+// waitNoSSEParser polls because a goroutine's exit does not notify the server
+// state watcher. Under -race on a loaded machine the parser can finish just
+// after the first stack sample; that is not a leak.
+func waitNoSSEParser(t *testing.T) {
+	t.Helper()
+	deadline := time.Now().Add(10 * time.Second)
+	for sseParserRunning() {
+		if time.Now().After(deadline) {
+			t.Fatal("compressed SSE parser is still running after the client disconnected")
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
 }
 
 func sseParserRunning() bool {
