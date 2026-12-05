@@ -40,9 +40,6 @@ var allowedNameUses = map[string][]allowance{
 	"internal/store/version.go": {
 		{"# vscroxy format ", "frozen line-list format header"},
 	},
-	"internal/store/store.go": {
-		{".vscroxy-", "temporary write prefix; store keeps its standard-library-only boundary"},
-	},
 	"internal/postman/response_ref.go": {
 		{"vscroxy response reference:", "frozen Postman response-reference marker"},
 	},
