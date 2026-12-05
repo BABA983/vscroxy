@@ -295,6 +295,9 @@ type app struct {
 	tabPicker tabPickerState
 	// rightSidebar is the request workspace's third column.
 	rightSidebar rightSidebarState
+	// checkHintDismissed holds saved request keys whose post-send Add check
+	// hint was dismissed. It lasts for this session only.
+	checkHintDismissed map[string]bool
 
 	totalBytes int64
 

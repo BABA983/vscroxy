@@ -181,6 +181,43 @@ func TestRightSidebarOnlyOnRequests(t *testing.T) {
 	}
 }
 
+// TestRightSidebarDefaultsRunsForSavedRequests checks the panel before the
+// person picks one: drafts keep Variables, a saved request opens Runs, and an
+// explicit choice survives the next saved request.
+func TestRightSidebarDefaultsRunsForSavedRequests(t *testing.T) {
+	a := workspaceApp()
+	a.rightSidebar.open = true
+	tt := ui.NewTester(a.view, 1500, 900)
+	tt.SetLocale("en-US")
+	openCleanTab(a, "Draft", "https://example.test/draft")
+	tt.Frame()
+	tt.Frame()
+	if a.rightSidebar.tab != rightVariables || !tt.HasText(locales.VariablesInRequest()) {
+		t.Fatalf("the draft opened panel %d, want Variables: %v", a.rightSidebar.tab, tt.Texts())
+	}
+
+	a.addDocument(savedRequest{Name: "Saved", Method: "GET", URL: "https://example.test/saved"}, "saved:sidebar")
+	tt.Frame()
+	tt.Frame()
+	if a.rightSidebar.tab != rightRuns || !tt.HasText(locales.RequestHistory()) {
+		t.Fatalf("the saved request opened panel %d, want Runs: %v", a.rightSidebar.tab, tt.Texts())
+	}
+
+	if err := tt.Click(locales.Variables()); err != nil {
+		t.Fatal(err)
+	}
+	tt.Frame()
+	if !a.rightSidebar.chosen || a.rightSidebar.tab != rightVariables {
+		t.Fatalf("the explicit Variables choice was not kept: chosen=%t tab=%d", a.rightSidebar.chosen, a.rightSidebar.tab)
+	}
+	a.addDocument(savedRequest{Name: "Another", Method: "GET", URL: "https://example.test/another"}, "saved:another-sidebar")
+	tt.Frame()
+	tt.Frame()
+	if a.rightSidebar.tab != rightVariables {
+		t.Fatalf("another saved request reset the chosen panel to %d", a.rightSidebar.tab)
+	}
+}
+
 // rightSidebarApp opens a request with an environment the sidebar can
 // resolve and a collection for the path row.
 func rightSidebarApp(t *testing.T) (*app, *requestDocument) {

@@ -137,6 +137,7 @@ func (a *app) openRequestTab(d *requestDocument, opts tabOpen) tabID {
 	}
 	a.syncDocumentOrder()
 	a.applyActiveTab()
+	a.defaultRightSidebarPanel()
 	a.focusActiveTab()
 	return id
 }

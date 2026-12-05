@@ -36,6 +36,12 @@ type rightSidebarState struct {
 	// tab is Variables, Code, Info, Runs or Examples; it is remembered while
 	// the app runs.
 	tab int
+	// chosen records a panel the person picked this session. Until then the
+	// active document decides the panel: saved requests open Runs, drafts and
+	// captured flows Variables. defaultDoc is the document whose default was
+	// applied, so a later frame does not undo a panel set after it opened.
+	chosen     bool
+	defaultDoc int
 	// codeFormat is the snippet language chosen in Code, and codeKeep leaves
 	// {{variables}} as written rather than resolving them for display.
 	codeFormat string
@@ -87,10 +93,26 @@ func (a *app) rightSidebarSplit(c *ui.Context, main func()) {
 	s.splitWidth = available
 }
 
+// defaultRightSidebarPanel picks the panel before the person chooses one:
+// a saved request opens Runs, while drafts and captured flows keep Variables.
+func (a *app) defaultRightSidebarPanel() {
+	s := &a.rightSidebar
+	d := a.requestDocument
+	if s.chosen || d == nil || s.defaultDoc == d.id {
+		return
+	}
+	s.defaultDoc = d.id
+	s.tab = rightVariables
+	if d.savedKey != "" {
+		s.tab = rightRuns
+	}
+}
+
 // rightSidebarView is the column's own surface and its icon tabs.
 func (a *app) rightSidebarView(c *ui.Context) {
 	t, p := c.Theme(), uikit.Colors(c.Theme())
 	s := &a.rightSidebar
+	a.defaultRightSidebarPanel()
 	items := []uikit.ModeItem{
 		{Icon: lucide.Braces(), Label: locales.Variables()},
 		{Icon: lucide.Code(), Label: locales.Code()},
@@ -100,7 +122,11 @@ func (a *app) rightSidebarView(c *ui.Context) {
 	}
 	ui.Column(c).FillHeight().Clip().Background(p.Window).BorderWidth(0, 0, 0, 1).BorderColor(p.Border).Children(func() {
 		ui.Row(c).Height(uikit.HeightTabs).Padding(0, t.Space(uikit.SpaceM)).AlignItems(ui.Center).Children(func() {
+			before := s.tab
 			uikit.ModeSwitch(c, &s.tab, items...)
+			if s.tab != before {
+				s.chosen = true
+			}
 		})
 		switch s.tab {
 		case rightCode:

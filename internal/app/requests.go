@@ -1030,14 +1030,14 @@ func (a *app) requestVariablesPanel(c *ui.Context, t *ui.Theme, d *requestDocume
 // where an unresolved name can be read and added.
 func (a *app) showRightSidebarVariables() {
 	a.rightSidebar.open, a.rightSidebar.tab = true, rightVariables
-	a.rightSidebar.splitReady = false
+	a.rightSidebar.chosen, a.rightSidebar.splitReady = true, false
 }
 
 // showRightSidebarRuns opens the same column on the request's runs, where a
 // retained response can be read or compared.
 func (a *app) showRightSidebarRuns() {
 	a.rightSidebar.open, a.rightSidebar.tab = true, rightRuns
-	a.rightSidebar.splitReady = false
+	a.rightSidebar.chosen, a.rightSidebar.splitReady = true, false
 }
 
 func (a *app) variableRows(c *ui.Context, rows []request.ResolvedVariable, reveal *bool, target func(request.ResolvedVariable) *variableTarget) {
@@ -1872,6 +1872,9 @@ func (a *app) requestResponse(c *ui.Context, t *ui.Theme, d *requestDocument) {
 	}
 	width := a.editorPaneWidthAt(c, &a.editorRespPane, 100-draftPercent)
 	ui.Column(c).Fill().Bind(&a.editorRespPane).Children(func() {
+		if a.showsResponseCheckHint(d) {
+			a.responseCheckHint(c, t, d)
+		}
 		// Nothing came back yet, so the row says nothing about a response:
 		// the pane's tabs already name what it would show.
 		sum := responseSummary{}
@@ -2324,6 +2327,47 @@ func (a *app) responseNextSteps(c *ui.Context, t *ui.Theme) {
 		step(locales.ResponseEmptyCapture(), captureIcon, func() {
 			a.openPageTab(pageLive, tabOpen{})
 		})
+	})
+}
+
+// showsResponseCheckHint reports whether a successful saved HTTP send has no
+// checks or post-response tests yet, and the person has not dismissed the
+// hint for that request this session.
+func (a *app) showsResponseCheckHint(d *requestDocument) bool {
+	if d == nil || d.savedKey == "" || d.protocol != "" || request.IsWebSocket(d.composeURL) ||
+		d.composeWaiting || !d.sentSet || d.response == nil || d.sendFailure != nil {
+		return false
+	}
+	if d.response.Status == 0 || d.checks != (request.Checks{}) || len(d.composeTests) > 0 {
+		return false
+	}
+	return !a.checkHintDismissed[d.savedKey]
+}
+
+// responseCheckHint is the one next step after such a send: add a status check
+// for the response, keep it as an example, or dismiss the line.
+func (a *app) responseCheckHint(c *ui.Context, t *ui.Theme, d *requestDocument) {
+	ui.Row(c).FillWidth().Height(uikit.HeightRow).Padding(0, t.Space(uikit.SpaceL)).
+		Gap(t.Space(uikit.SpaceS)).AlignItems(ui.Center).Children(func() {
+		uikit.Body(c, locales.AddCheckForResponse()).TextColor(t.TextMuted).Grow(1).MinWidth(0).SingleLine()
+		if uikit.LinkButton(c, locales.AddCheck()).Clicked() {
+			d.composeTab = composeTabChecks
+			if d.response.Status != 0 {
+				d.checks.Status = strconv.Itoa(d.response.Status)
+			}
+			c.Invalidate()
+		}
+		if uikit.LinkButton(c, locales.SaveAsExample()).Clicked() {
+			a.saveExample(d)
+			c.Invalidate()
+		}
+		if uikit.RowIconButton(c, locales.DismissNotification(), locales.DismissNotification(), closeIcon).Clicked() {
+			if a.checkHintDismissed == nil {
+				a.checkHintDismissed = map[string]bool{}
+			}
+			a.checkHintDismissed[d.savedKey] = true
+			c.Invalidate()
+		}
 	})
 }
 
