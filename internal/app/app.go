@@ -607,18 +607,16 @@ type app struct {
 
 	// ssl keeps the active domain/executable rules and an isolated editor
 	// draft. Cancelling the editor never changes active inspection.
-	sslPath           string
-	sslAll            bool
-	sslHosts          string
-	sslExclude        string
-	sslUntrusted      string
-	sslApps           []capture.SSLApp
-	sslOpen           bool
-	sslDraft          *capture.SSLConfig
-	sslDraftHosts     string
-	sslDraftExclude   string
-	sslDraftUntrusted string
-	sslList           ui.ListState
+	sslPath      string
+	sslAll       bool
+	sslHosts     string
+	sslExclude   string
+	sslUntrusted string
+	sslApps      []capture.SSLApp
+	sslOpen      bool
+	sslDraft     *capture.SSLConfig
+	sslList      ui.ListState
+	sslRules     sslRulesEditor
 
 	// appearance is "light", "dark", or empty to follow the system; dark is
 	// what it resolved to for this frame.
@@ -5874,6 +5872,7 @@ func (a *app) matchesChip(f flow) bool {
 func (a *app) sslModal(c *ui.Context, t *ui.Theme) {
 	if !a.sslOpen {
 		a.sslDraft = nil
+		a.sslRules = sslRulesEditor{}
 		return
 	}
 	if a.sslDraft == nil {
@@ -5881,96 +5880,12 @@ func (a *app) sslModal(c *ui.Context, t *ui.Theme) {
 		// buttons in a small window. Later save errors still remain visible.
 		c.CloseToast("")
 		cfg := a.inspectionConfig()
-		a.sslDraft, a.sslDraftHosts, a.sslDraftExclude, a.sslDraftUntrusted = &cfg, a.sslHosts, a.sslExclude, a.sslUntrusted
+		a.sslDraft = &cfg
 	}
-	draft := a.sslDraft
-	_, height := c.Size()
-	uikit.Modal(c, &a.sslOpen, locales.HttpsDecryption(), func() {
-		uikit.DialogColumn(c, uikit.SettingsWidth).Height(min(720, height-80)).Children(func() {
-			uikit.DialogTitle(c, locales.HttpsDecryption())
-			ui.Scroll(c).Grow(1).MinHeight(0).FillWidth().Gap(t.Space(uikit.SpaceL)).Children(func() {
-				uikit.SettingsCard(c, "", func() {
-					uikit.SettingsCardRow(c, locales.DecryptEveryDomain(), locales.DecryptEveryNewHttpsConnection(), func() {
-						uikit.Switch(c, &draft.All)
-					})
-				})
-				uikit.FormRowTip(c, locales.DecryptionDomains(), locales.DomainsAndSubdomains(), func() ui.Element {
-					return uikit.TextArea(c, &a.sslDraftHosts).Height(80).Radius(uikit.RadiusControl).FillWidth()
-				})
-				uikit.FormRow(c, locales.NeverDecrypt(), "", "", func() {
-					ui.Column(c).Gap(t.Space(uikit.SpaceS)).Children(func() {
-						uikit.TextArea(c, &a.sslDraftExclude).Height(64).Radius(uikit.RadiusControl).FillWidth()
-						ui.Row(c).Gap(t.Space(uikit.SpaceXS)).AlignItems(ui.Center).Wrap().Children(func() {
-							uikit.Hint(c, locales.NeverDecryptHintPrefix())
-							code := func(text string) {
-								uikit.Mono(c, text).FontSize(uikit.Scaled(uikit.TextMeta)).TextColor(t.Text).
-									Background(uikit.Colors(t).Muted).Padding(0, t.Space(uikit.SpaceXS)).Radius(uikit.RadiusInner)
-							}
-							code("*")
-							uikit.Hint(c, "/")
-							code("?")
-							uikit.Hint(c, locales.WildcardsWork())
-						})
-					})
-				})
-				uikit.FormRow(c, locales.AllowUntrustedUpstream(), locales.AllowUntrustedUpstreamHint(), "", func() {
-					uikit.TextArea(c, &a.sslDraftUntrusted).Height(64).Radius(uikit.RadiusControl).FillWidth()
-				})
-				uikit.SettingsCard(c, locales.LocalApps(), func() {
-					// The way in stays above the rows: a list tall enough to
-					// fill the dialog must not push it below the footer.
-					ui.Row(c).Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceL)).Children(func() {
-						if uikit.SecondaryButton(c, locales.AddAppEllipsis()).Clicked() {
-							a.chooseSSLApp()
-						}
-					})
-					if len(draft.Apps) == 0 {
-						uikit.Hint(c, locales.NoAppRulesEnabled())
-					} else {
-						remove := -1
-						listHeight := min(float32(180), float32(len(draft.Apps))*uikit.SettingsRowHeight+2)
-						ui.Column(c).Height(listHeight).Children(func() {
-							uikit.DataListIndexed(c, &a.sslList, len(draft.Apps), func(i int) {
-								app := draft.Apps[i]
-								// Rows divide from each other; the last one has no rule of
-								// its own, or it doubles the card's bottom edge.
-								rule := float32(1)
-								if i == len(draft.Apps)-1 {
-									rule = 0
-								}
-								ui.Row(c).Height(uikit.SettingsRowHeight).Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceL)).Gap(t.Space(uikit.SpaceL)).AlignItems(ui.Center).
-									BorderWidth(0, 0, rule, 0).BorderColor(t.Border).Children(func() {
-									ui.Column(c).Grow(1).MinWidth(0).Gap(0).Children(func() {
-										uikit.Body(c, app.Name).SingleLine()
-										uikit.Tip(c, uikit.Meta(c, app.Path).SingleLine(), app.Path)
-									})
-									if uikit.RowIconButton(c, locales.RemoveHttpsApp(app.Path), app.Path, closeIcon).Clicked() {
-										remove = i
-									}
-								})
-							})
-						})
-						if remove >= 0 {
-							draft.Apps = slices.Delete(draft.Apps, remove, remove+1)
-						}
-					}
-				})
-			})
-			uikit.DialogFooter(c).Children(func() {
-				if uikit.SecondaryButton(c, locales.Cancel()).Clicked() {
-					a.sslOpen = false
-				}
-				if uikit.PrimaryButton(c, locales.Save()).Clicked() {
-					draft.Hosts = splitHosts(a.sslDraftHosts)
-					draft.Exclude = splitHosts(a.sslDraftExclude)
-					draft.AllowUntrusted = splitHosts(a.sslDraftUntrusted)
-					if a.saveSSL(*draft) {
-						a.sslOpen = false
-					}
-				}
-			})
-		})
-	})
+	if !a.sslRules.ready {
+		a.sslRules.reset(*a.sslDraft)
+	}
+	a.sslRulesDialog(c, t, a.sslDraft)
 }
 
 // chooseSSLApp adds a local executable to the decryption draft. The path is
