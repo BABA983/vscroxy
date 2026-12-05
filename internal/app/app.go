@@ -3651,12 +3651,24 @@ func (a *app) table(c *ui.Context) {
 		})
 	}
 	// The address a request reached is the inspector's to report as well, so
-	// it gives way before the duration is cut off at the list's edge; the
-	// client follows it when even that does not fit.
+	// it gives way first. Before the client does, the path and the duration
+	// share less room: which app sent a request is what the list is read for,
+	// and the inspector repeats the duration too.
 	if !fitAt(860) {
 		cols = slices.DeleteFunc(cols, func(col ui.TableColumn) bool { return col.ID == "remote" })
 	}
 	if !fitAt(740) {
+		for i := range cols {
+			switch cols[i].ID {
+			case "duration":
+				cols[i].Width = uikit.Scaled(92)
+			case "url":
+				// The path truncates rather than pushing the client out.
+				cols[i].MinWidth = uikit.Scaled(96)
+			}
+		}
+	}
+	if !fitAt(636) {
 		cols = slices.DeleteFunc(cols, func(col ui.TableColumn) bool { return col.ID == "client" })
 	}
 	for _, cc := range a.customColumns {
