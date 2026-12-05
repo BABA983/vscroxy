@@ -32,6 +32,10 @@ type sidebarList struct {
 	pending string
 	typed   string
 	typedAt time.Time
+	// focusVisible says the list took the keyboard focus since the pointer
+	// last moved it: the chosen row then draws the theme's ring, while a
+	// click keeps the source list's plain tint.
+	focusVisible bool
 }
 
 // sidebarCurrent is the list being built, for the rows to add themselves to,
@@ -48,10 +52,10 @@ func currentSidebarList(c *ui.Context) *sidebarCurrent {
 
 // SidebarList is a sidebar region's list: rows that choose one id, moved with
 // the arrows, Home, End and the first letters of a row, and read as a tree. It
-// does not scroll: give it a Scroll, or a tree that scrolls inside it. rows
-// builds the rows, and onChoose runs once, with the id chosen, after the choice
-// moved by a click or the keys.
-func SidebarList(c *ui.Context, key string, chosen *string, onChoose func(id string), rows func()) ui.Element {
+// does not scroll: give it a Scroll, or a tree that scrolls inside it. label
+// names the list for assistive technology. rows builds the rows, and onChoose
+// runs once, with the id chosen, after the choice moved by a click or the keys.
+func SidebarList(c *ui.Context, key, label string, chosen *string, onChoose func(id string), rows func()) ui.Element {
 	list := ui.Local(c.Root(), "sidebar:"+key, func() sidebarList { return sidebarList{} })
 	list.chosen = chosen
 	list.ids, list.labels = nil, nil
@@ -60,13 +64,25 @@ func SidebarList(c *ui.Context, key string, chosen *string, onChoose func(id str
 	savedList, savedActive := cur.list, cur.active
 	cur.list, cur.active = list, func(row ui.Element) { active = row }
 	// The choice is the row's tint, as a source list's is; the list itself
-	// draws no ring around the whole region.
-	el := ui.Column(c.Key(key)).Focusable().FocusRing(false).Shrink(0).Gap(0)
+	// draws no ring around the whole region. The chosen row shows the ring
+	// while the list has the keyboard, so Tab into it is visible.
+	el := ui.Column(c.Key(key)).Focusable().FocusRing(false).Role(ui.RoleTree).Label(label).Shrink(0).Gap(0)
+	list.focusVisible = el.FocusVisible()
 	el.HandleInput(func(ev ui.InputEvent) bool { return list.key(ev) })
 	el.Children(rows)
 	cur.list, cur.active = savedList, savedActive
 	if active.Valid() {
 		el.ActiveDescendant(active)
+	} else if list.focusVisible {
+		// A region with no chosen row of its own, as the Collections tree
+		// region before a contract row is chosen, rings the whole region
+		// while the keyboard is in it. It is drawn over the region: the
+		// rows and the search fill its box.
+		ring := Colors(c.Theme()).Primary
+		width := max(float32(2), c.Theme().FocusRingWidth)
+		el.DrawOver(func(p *ui.Painter, r ui.Rect) {
+			p.Stroke(ui.Rect{X: r.X + width/2, Y: r.Y + width/2, W: r.W - width, H: r.H - width}, ring, 0, width)
+		})
 	}
 	if list.changed {
 		list.changed = false
@@ -221,6 +237,11 @@ func sidebarRowSized(c *ui.Context, id, label string, chosen, active bool, icon 
 		// its categories on the page's own surface, so a lighter face would
 		// not show there.
 		Selected(c, row, active)
+		// The keyboard's visit to the list is the theme's focus ring on the
+		// row. A click keeps the tint alone, as a source list's does.
+		if cur := currentSidebarList(c); cur.list != nil && cur.list.focusVisible {
+			row.Border(max(float32(2), t.FocusRingWidth), Colors(t).Primary)
+		}
 	}
 	row.Children(func() {
 		ui.Row(c).Width(IconLarge).Shrink(0).Justify(ui.Center).AlignItems(ui.Center).Children(func() { icon(iconInk) })

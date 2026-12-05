@@ -597,7 +597,7 @@ func (k *components) sidebarPlate(c *ui.Context) {
 	ui.Row(c).Gap(c.Theme().Space(uikit.SpaceXL)).AlignItems(ui.Start).Children(func() {
 		ui.Column(c).Width(uikit.WidthWide).Padding(c.Theme().Space(uikit.SpaceXS)).Gap(0).Height(300).
 			Background(uikit.Colors(c.Theme()).Window).Children(func() {
-			uikit.SidebarList(c, "gallery-sidebar", &k.sidebar, func(string) {}, func() {
+			uikit.SidebarList(c, "gallery-sidebar", "Traffic", &k.sidebar, func(string) {}, func() {
 				uikit.SidebarHeading(c, "Traffic", &open, nil)
 				uikit.SidebarItem(c, "projects", lucide.LayoutList(), "All requests", k.sidebar == "projects", true).Children(func() { uikit.Meta(c, "1,159") })
 				uikit.SidebarItem(c, "errors", lucide.CircleAlert(), "Errors", k.sidebar == "errors", true).Children(func() { uikit.Meta(c, "73") })

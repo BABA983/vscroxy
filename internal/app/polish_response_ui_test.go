@@ -224,6 +224,9 @@ func TestSavedSendOffersAddCheckHint(t *testing.T) {
 	if d.composeTab != composeTabChecks || d.checks.Status != "201" {
 		t.Fatalf("Add check left tab %d and status %q, want Checks and 201", d.composeTab, d.checks.Status)
 	}
+	if !tt.Focused(locales.ExpectedStatus()) {
+		t.Fatalf("Add check left the focus outside the new check's Expected status: %v", tt.Texts())
+	}
 	if tt.HasText(locales.AddCheckForResponse()) {
 		t.Fatal("the hint remained after its Add check action")
 	}

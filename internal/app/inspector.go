@@ -79,6 +79,13 @@ func (a *app) detail(c *ui.Context) { a.detailWith(c, false) }
 // list that is not there.
 func (a *app) detailInWindow(c *ui.Context) { a.detailWith(c, true) }
 
+// inspectorDetailMinHeight is the least height the detail pane keeps before
+// it scrolls: a captured request's title and URL rows, then the request and
+// response panes with a table's header and a row each. At 200% in a 1280×800
+// window the pane is shorter than this, and the page scrolls instead of
+// squeezing the request editor to its tab row.
+const inspectorDetailMinHeight = 600
+
 func (a *app) detailWith(c *ui.Context, detached bool) {
 	// The table may change the choice during this frame. Sync after it draws,
 	// so all detail widgets see the same selected request immediately.
@@ -101,7 +108,8 @@ func (a *app) detailWith(c *ui.Context, detached bool) {
 	if detached {
 		escape = func() { a.closeInspectorWindow() }
 	}
-	col.OnShortcut(0, ui.KeyEscape, escape).Grow(1).FillWidth().MinHeight(0).Background(t.Background).Children(func() {
+	col.OnShortcut(0, ui.KeyEscape, escape).Grow(1).FillWidth().MinHeight(0).Background(t.Background)
+	body := func() {
 		// One chosen row is the ordinary case and reads through current();
 		// only a real multi-selection needs the scan of the whole table.
 		if a.chosen.Len() > 1 {
@@ -150,7 +158,20 @@ func (a *app) detailWith(c *ui.Context, detached bool) {
 			a.capturedReadOnly(c, t, f, problem)
 			a.splitInspector(c, f)
 		}
-	})
+	}
+	// A zoomed window too short for the detail's panes scrolls the page rather
+	// than cutting the request editor off; at 100% a small window keeps the
+	// layout it always had.
+	if h := col.Bounds().H; c.Zoom() > 1 && h > 0 && h < inspectorDetailMinHeight {
+		col.Children(func() {
+			ui.Scroll(c.Key("inspector-detail-scroll")).Grow(1).MinHeight(0).FillWidth().
+				Label(locales.RequestInspector()).Children(func() {
+				ui.Column(c.Key("inspector-detail-page")).FillWidth().Height(inspectorDetailMinHeight).Children(body)
+			})
+		})
+		return
+	}
+	col.Children(body)
 }
 
 // connectDetail keeps the tunnel's own two views: what the client must do to
@@ -320,8 +341,14 @@ func (a *app) splitInspector(c *ui.Context, f flow) {
 // divider writes the new share back, so the stored percent stays where the
 // reader put it.
 func (a *app) stackedSplit(c *ui.Context, percent *float32, reset float32, req, resp *ui.Handle, request, response func()) {
+	a.stackedSplitKey(c, "inspector-sides"+a.detailKeySuffix, percent, reset, req, resp, request, response)
+}
+
+// stackedSplitKey is stackedSplit for a split of the caller's key, as the
+// debugging screen's request and response panes.
+func (a *app) stackedSplitKey(c *ui.Context, key string, percent *float32, reset float32, req, resp *ui.Handle, request, response func()) {
 	share, known := a.stackedShare(c, *percent, req, resp)
-	split := uikit.SplitVerticalPercent(c.Key("inspector-sides"+a.detailKeySuffix), &share, request, response).
+	split := uikit.SplitVerticalPercent(c.Key(key), &share, request, response).
 		SplitReset(reset).Grow(1).MinHeight(0)
 	if split.Changed() {
 		if known {

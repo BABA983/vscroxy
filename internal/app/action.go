@@ -385,6 +385,8 @@ func (s shortcut) accelerator() string {
 		return text + "Down"
 	case s.key == ui.KeyMinus:
 		return text + "-"
+	case s.key == ui.KeyEqual:
+		return text + "="
 	case s.key == ui.KeySlash:
 		return text + "/"
 	case s.key >= ui.KeyF1 && s.key <= ui.KeyF12:

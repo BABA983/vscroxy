@@ -5027,5 +5027,10 @@
   "hideSteps": "收起步骤",
   "noSavedRequestsYet": "还没有保存的请求。",
   "pasteCurl": "粘贴 cURL…",
-  "orSendARequestFromTheSampleApi": "或者用示例 API 发一个请求"
+  "orSendARequestFromTheSampleApi": "或者用示例 API 发一个请求",
+  "actualSize": "实际大小",
+  "zoomIn": "放大",
+  "zoomOut": "缩小",
+  "mainWindow": "主窗口",
+  "settingsSearchResults": "设置搜索结果"
 }

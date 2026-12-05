@@ -121,6 +121,9 @@ type requestDocument struct {
 	composePre  string
 	composePost string
 	checks      request.Checks
+	// checksStatus is the Checks tab's Expected status field: Add check asks
+	// it for the keyboard on the frame the tab opens.
+	checksStatus ui.Handle
 	// description is the request's Markdown documentation; settings are its
 	// transport choices. timeout and maxRedirects are the settings tab's
 	// inputs, seeded from the effective values.
@@ -814,7 +817,22 @@ func (a *app) composeView(c *ui.Context, t *ui.Theme) {
 			// The same rule as the inspector's panes: side by side while there is
 			// room for both, stacked in a narrow column.
 			if a.requestSidesStacked(c) {
-				uikit.SplitVerticalPercent(c.Key("request-editor"), &d.requestPercent, request, response).SplitReset(a.draftShare(c)).Grow(1)
+				split := func() {
+					a.stackedSplitKey(c, "request-editor", &d.requestPercent, a.draftShare(c), &a.editorReqPane, &a.editorRespPane, request, response)
+				}
+				// A zoomed window too short for both panes scrolls the page
+				// rather than squeezing the request editor to its tab row.
+				if h := a.editorSplit.Bounds(c).H; c.Zoom() > 1 && h > 0 && h < requestPaneMinHeight+responsePaneMinHeight {
+					ui.Scroll(c.Key("request-editor-scroll")).Grow(1).MinHeight(0).FillWidth().
+						Label(locales.RequestInspector()).Bind(&a.editorSplit).Children(func() {
+						ui.Column(c.Key("request-editor-page")).FillWidth().
+							Height(requestPaneMinHeight + responsePaneMinHeight).Children(split)
+					})
+					return
+				}
+				ui.Column(c).Grow(1).MinHeight(0).FillWidth().Bind(&a.editorSplit).Children(func() {
+					uikit.SplitVerticalPercent(c.Key("request-editor"), &d.requestPercent, request, response).SplitReset(a.draftShare(c)).Grow(1)
+				})
 				return
 			}
 			// Side by side, the divider runs up to a rule under the URL bar, so
@@ -1831,7 +1849,15 @@ func (a *app) requestEditor(c *ui.Context, t *ui.Theme, d *requestDocument, f fl
 			}
 		})
 	}
-	ui.Column(c).Fill().MinHeight(0).Bind(&a.editorReqPane).Children(func() {
+	pane := ui.Column(c).Fill().Bind(&a.editorReqPane)
+	// A zoomed window keeps the editor's table room even when the split
+	// around it is short; at 100% the pane takes the share it always did.
+	if c.Zoom() > 1 {
+		pane.MinHeight(requestPaneMinHeight)
+	} else {
+		pane.MinHeight(0)
+	}
+	pane.Children(func() {
 		a.requestPaneHeader(c, t, selected, d, f, paneTools{format: -1, width: width})
 		if *selected == composeTabBody && !request.IsWebSocket(d.composeURL) {
 			ui.Column(c).FillWidth().Padding(t.Space(uikit.SpaceM), t.Space(uikit.SpaceL)).Gap(t.Space(uikit.SpaceM)).Children(bodyTools)
@@ -2383,6 +2409,10 @@ func (a *app) responseCheckHint(c *ui.Context, t *ui.Theme, d *requestDocument) 
 			if d.response.Status != 0 {
 				d.checks.Status = strconv.Itoa(d.response.Status)
 			}
+			// The new check, not the response result: the field is what the
+			// person came here to fill in. A request made before its first
+			// binding waits for the Checks tab to build it.
+			d.checksStatus.Focus()
 			c.Invalidate()
 		}
 		if uikit.LinkButton(c, locales.SaveAsExample()).Clicked() {

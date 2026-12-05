@@ -79,6 +79,7 @@ func (a *app) currentSettings() settings {
 	trusted, untrusted := a.trustLists()
 	return settings{
 		Appearance:           a.appearance,
+		Zoom:                 a.zoom,
 		LogLevel:             a.logLevel,
 		Language:             a.language,
 		SidebarWidth:         a.sidebarWidth,
@@ -511,6 +512,7 @@ func (a *app) applySettingsPrepared(s settings, prepared *upstream.Config) error
 		}
 	}
 	a.appearance = s.Appearance
+	a.zoom = s.Zoom
 	if s.SidebarWidth > 0 {
 		a.sidebarWidth = s.SidebarWidth
 	}
