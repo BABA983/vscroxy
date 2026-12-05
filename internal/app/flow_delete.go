@@ -125,10 +125,7 @@ func (a *app) deleteFlows(flows []flow) {
 	// A toggle of these exact rows, rather than a whole-capture snapshot:
 	// undoing an older notice must leave a newer deletion in place.
 	undoRows := func() error {
-		for i, f := range removedFlows {
-			at := flowInsertAt(a.flows, order, removedIDs, positions[i], f.id)
-			a.flows = slices.Insert(a.flows, at, f)
-		}
+		a.flows = restoreFlows(a.flows, order, removedFlows, positions)
 		a.recomputeDecryptedHTTPS()
 		a.recount()
 		a.recountBytes()
@@ -237,32 +234,71 @@ func (a *app) deleteTargets(f flow) []flow {
 	return []flow{f}
 }
 
-// flowInsertAt places a restored row among the rows still here, using the
-// capture order remembered at deletion. Undoing an older notice after a newer
-// one must not put its row above the newer row that was already restored.
-func flowInsertAt(flows []flow, order, removed []int, fallback, id int) int {
-	original := slices.Index(order, id)
-	if original < 0 {
-		return min(fallback, len(flows))
+// restoreFlows puts deleted rows back among the rows still here, using the
+// capture order remembered at deletion: each goes right after the nearest
+// earlier row that is still here, or before the nearest later one, or at its
+// old position when none is. Rows deleted together keep their order, and
+// undoing an older notice after a newer one must not put its rows above the
+// newer rows already restored. It is one pass, so undoing a 10,000-row Clear
+// is not quadratic.
+func restoreFlows(flows []flow, order []int, removed []flow, positions []int) []flow {
+	gone := make(map[int]bool, len(removed))
+	for _, f := range removed {
+		gone[f.id] = true
 	}
-	find := func(want int) int {
-		return slices.IndexFunc(flows, func(f flow) bool { return f.id == want })
+	here := make(map[int]bool, len(flows))
+	for _, f := range flows {
+		here[f.id] = true
 	}
-	for i := original - 1; i >= 0; i-- {
-		if slices.Contains(removed, order[i]) {
-			continue
-		}
-		if at := find(order[i]); at >= 0 {
-			return at + 1
-		}
-	}
-	for i := original + 1; i < len(order); i++ {
-		if slices.Contains(removed, order[i]) {
-			continue
-		}
-		if at := find(order[i]); at >= 0 {
-			return at
+	// anchor[i] is the nearest row of order before (prev) or after (next)
+	// position i that is still here; 0 when there is none.
+	prev, next := make([]int, len(order)), make([]int, len(order))
+	last := 0
+	for i, id := range order {
+		prev[i] = last
+		if !gone[id] && here[id] {
+			last = id
 		}
 	}
-	return min(fallback, len(flows))
+	last = 0
+	for i := len(order) - 1; i >= 0; i-- {
+		next[i] = last
+		if id := order[i]; !gone[id] && here[id] {
+			last = id
+		}
+	}
+	after, before := map[int][]flow{}, map[int][]flow{}
+	var loose []flow
+	var loosePos []int
+	for i, f := range removed {
+		at := positions[i]
+		switch {
+		case prev[at] != 0:
+			after[prev[at]] = append(after[prev[at]], f)
+		case next[at] != 0:
+			before[next[at]] = append(before[next[at]], f)
+		default:
+			loose, loosePos = append(loose, f), append(loosePos, at)
+		}
+	}
+	out := make([]flow, 0, len(flows)+len(removed))
+	for _, f := range flows {
+		out = append(out, before[f.id]...)
+		out = append(out, f)
+		out = append(out, after[f.id]...)
+	}
+	if len(loose) == 0 {
+		return out
+	}
+	// Rows with no neighbour left go back to their old index, in order, as
+	// inserting each there in turn would put them.
+	merged := make([]flow, 0, len(out)+len(loose))
+	k := 0
+	for _, f := range out {
+		for k < len(loose) && loosePos[k] <= len(merged) {
+			merged, k = append(merged, loose[k]), k+1
+		}
+		merged = append(merged, f)
+	}
+	return append(merged, loose[k:]...)
 }
