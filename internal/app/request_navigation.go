@@ -489,9 +489,6 @@ func (a *app) collectionTree(c *ui.Context) {
 						methodCell(c, method, a.treeMethodSlot())
 						fuzzyListBody(c, r.Name, requestMatch).SingleLine().Grow(1)
 					})
-					if len(r.Examples) > 0 {
-						uikit.Meta(c, strconv.Itoa(len(r.Examples))).FontFeatures("tnum").Shrink(0)
-					}
 					if edited {
 						unsavedDot(c)
 					}

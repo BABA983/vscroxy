@@ -226,10 +226,11 @@ func TestExampleStatusNewAndDuplicateByHand(t *testing.T) {
 	}
 }
 
-// A saved request with examples gets a bare count and an expandable branch in
-// the collection tree. The arrow does not open the request, Right/Left follow
-// the tree's folder behaviour, Enter opens the focused example, and search
-// does not open example groups by itself.
+// A saved request with examples gets an expandable branch in the collection
+// tree, with the count in its accessible name rather than drawn on the row.
+// The arrow does not open the request, Right/Left follow the tree's folder
+// behaviour, Enter opens the focused example, and search does not open
+// example groups by itself.
 func TestCollectionTreeExpandsExamples(t *testing.T) {
 	a := workspaceApp()
 	a.requests[0].Examples = []request.Example{
@@ -240,18 +241,18 @@ func TestCollectionTreeExpandsExamples(t *testing.T) {
 	tt.SetLocale("en-US")
 	tt.Frame()
 	showCollections(t, tt)
-	if _, ok := tt.Find("2"); !ok {
-		t.Fatalf("the example count is missing: %v", tt.Texts())
-	}
-	for _, text := range tt.Texts() {
-		if text == locales.ExamplesCount(2) {
-			t.Fatalf("the example count used the non-plural label: %q", text)
-		}
-	}
 	label := "List projects · " + locales.ExamplesCountLabel(2)
 	row, ok := tt.AccessByRole(ui.RoleTreeItem, label)
 	if !ok {
 		t.Fatalf("the request row does not describe its examples as %q", label)
+	}
+	if count, ok := tt.Find("2"); ok && row.Bounds.Contains(count.X+count.W/2, count.Y+count.H/2) {
+		t.Fatalf("the request row still draws a bare example count at %v", count)
+	}
+	for _, text := range tt.Texts() {
+		if text == locales.ExamplesCount(2) {
+			t.Fatalf("the request row drew the full example count label: %q", text)
+		}
 	}
 	before, beforePage := a.requestDocument, a.page
 	tt.ClickAt(row.Bounds.X+34, row.Bounds.Y+row.Bounds.H/2)
