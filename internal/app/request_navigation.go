@@ -27,6 +27,11 @@ func treeRow(c *ui.Context, item ui.TreeItemParts, depth int) ui.Element {
 	if row.Hovered() {
 		row.Background(t.SurfaceHover)
 	}
+	// TreeBase leaves the keyboard's ring to the row it builds; without it a
+	// Tab into the collection tree moves the focus with nothing on screen.
+	if row.FocusVisible() {
+		row.Border(max(float32(2), t.FocusRingWidth), uikit.Colors(t).Primary)
+	}
 	return row
 }
 

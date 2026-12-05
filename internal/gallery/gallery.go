@@ -197,7 +197,7 @@ func (g *Gallery) catalog(c *ui.Context, inDrawer bool) {
 			}
 		})
 		ui.Scroll(c).Grow(1).Padding(0, t.Space(uikit.SpaceM), t.Space(uikit.SpaceL), t.Space(uikit.SpaceM)).Children(func() {
-			uikit.SidebarList(c, "gallery", &g.choice, g.Choose, func() {
+			uikit.SidebarList(c, "gallery", "Gallery", &g.choice, g.Choose, func() {
 				for _, group := range g.groups {
 					uikit.SidebarHeading(c, group.Title, nil, func() { uikit.Meta(c, fmt.Sprint(len(group.Entries))) })
 					for _, e := range group.Entries {

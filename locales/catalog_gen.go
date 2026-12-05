@@ -44707,3 +44707,53 @@ func OrSendARequestFromTheSampleApi() string {
 func (msgs Messages) OrSendARequestFromTheSampleApi() string {
 	return Catalog.Format(msgs.locale, "orSendARequestFromTheSampleApi", nil)
 }
+
+// ActualSize says "Actual Size"
+// in the language the app shows.
+func ActualSize() string { return In(i18n.Locale()).ActualSize() }
+
+// ActualSize says "Actual Size"
+// in the language of msgs.
+func (msgs Messages) ActualSize() string {
+	return Catalog.Format(msgs.locale, "actualSize", nil)
+}
+
+// ZoomIn says "Zoom In"
+// in the language the app shows.
+func ZoomIn() string { return In(i18n.Locale()).ZoomIn() }
+
+// ZoomIn says "Zoom In"
+// in the language of msgs.
+func (msgs Messages) ZoomIn() string {
+	return Catalog.Format(msgs.locale, "zoomIn", nil)
+}
+
+// ZoomOut says "Zoom Out"
+// in the language the app shows.
+func ZoomOut() string { return In(i18n.Locale()).ZoomOut() }
+
+// ZoomOut says "Zoom Out"
+// in the language of msgs.
+func (msgs Messages) ZoomOut() string {
+	return Catalog.Format(msgs.locale, "zoomOut", nil)
+}
+
+// MainWindow says "Main window"
+// in the language the app shows.
+func MainWindow() string { return In(i18n.Locale()).MainWindow() }
+
+// MainWindow says "Main window"
+// in the language of msgs.
+func (msgs Messages) MainWindow() string {
+	return Catalog.Format(msgs.locale, "mainWindow", nil)
+}
+
+// SettingsSearchResults says "Settings search results"
+// in the language the app shows.
+func SettingsSearchResults() string { return In(i18n.Locale()).SettingsSearchResults() }
+
+// SettingsSearchResults says "Settings search results"
+// in the language of msgs.
+func (msgs Messages) SettingsSearchResults() string {
+	return Catalog.Format(msgs.locale, "settingsSearchResults", nil)
+}

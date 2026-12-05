@@ -628,6 +628,21 @@ func registerGlobalCommands() *commandRegistry {
 	r.add("collection.record", locales.RecordIntoCollection(), func(x *commandContext) {
 		x.a.openCollectionRecording("", "", "")
 	})
+	// The collection tree's Run… from the palette and the menu bar: the
+	// request in front names its collection, else the tree's chosen one, else
+	// the Runner's last choice.
+	r.add("collection.run", locales.RunCollection(), func(x *commandContext) {
+		path := x.collectionRoot
+		if path == "" {
+			if r, ok := x.a.savedRequest(x.a.requestChoice); ok {
+				path = collectionRoot(r.Collection)
+			}
+		}
+		if path == "" {
+			path = collectionRoot(x.a.runner.collection)
+		}
+		x.a.openRunnerFor(path)
+	}).in("run")
 	r.add("view.layout-right", locales.LayoutSideBySide(), func(x *commandContext) {
 		w := &x.a.workbench
 		w.layout, w.focused = "right", false
@@ -636,6 +651,14 @@ func registerGlobalCommands() *commandRegistry {
 		w := &x.a.workbench
 		w.layout, w.focused = "bottom", false
 	}).mark(func(x *commandContext) check { return checkbox(x.a.workbench.layout == "bottom") })
+	// The release gate's zoom sizes: 80% to 200% in one step each, with the
+	// actual size back at 100%. The choices are saved with the other layout.
+	r.add("view.zoom-in", locales.ZoomIn(), func(x *commandContext) { x.a.stepZoom(1) }).
+		keys(ui.Cmd, ui.KeyEqual).in("view")
+	r.add("view.zoom-out", locales.ZoomOut(), func(x *commandContext) { x.a.stepZoom(-1) }).
+		keys(ui.Cmd, ui.KeyMinus).in("view")
+	r.add("view.zoom-reset", locales.ActualSize(), func(x *commandContext) { x.a.setZoom(1) }).
+		keys(ui.Cmd, ui.Key0).in("view")
 	r.add("view.sidebar", locales.ToggleSidebar(), func(x *commandContext) {
 		x.a.workbench.sidebarHidden = !x.a.workbench.sidebarHidden
 	}).keys(ui.Cmd, ui.KeyB)

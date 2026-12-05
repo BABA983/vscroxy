@@ -23,7 +23,7 @@ import "encoding/json/v2"
 // link, removed on exit and reclaimed when stale) and proxy-recovery.json (a
 // proxy snapshot written by the recovery helper and removed after restore).
 var (
-	Settings = &Format{Name: "settings", Current: 2, Steps: []Step{
+	Settings = &Format{Name: "settings", Current: 3, Steps: []Step{
 		// Version 1 did not remember whether the user wanted the system
 		// proxy, and had no menu bar cat switch: it started off, as the zero
 		// value still does, and the cat animated, as it does by default.
@@ -37,6 +37,10 @@ var (
 			doc["version"] = 2
 			return json.Marshal(doc)
 		},
+		// Version 3 remembers the window's zoom. A file without it is 100%,
+		// so every existing value keeps its meaning and only the version
+		// changes.
+		addedMembers(3),
 	}}
 	Rules          = &Format{Name: "rules", Member: "rules"}
 	SSL            = &Format{Name: "ssl"}

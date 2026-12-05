@@ -34,7 +34,7 @@ func (a *app) checksEditor(c *ui.Context, d *requestDocument, t *ui.Theme, width
 	ui.Scroll(c).Grow(1).MinHeight(0).FillWidth().Gap(t.Space(uikit.SpaceL)).Padding(0, t.Space(uikit.SpaceXS)).Children(func() {
 		ui.Column(c).FillWidth().Gap(t.Space(uikit.SpaceL)).Children(func() {
 			row(locales.ExpectedStatus(), locales.EmptyNoStatusAssertion(), func() {
-				field := uikit.Input(c, &d.checks.Status).Label(locales.ExpectedStatus()).Placeholder("200")
+				field := uikit.Input(c, &d.checks.Status).Label(locales.ExpectedStatus()).Placeholder("200").Bind(&d.checksStatus)
 				if stacked {
 					field.FillWidth()
 				} else {

@@ -69,13 +69,14 @@ func (a *app) dockInspector() {
 // inspectorWindowView is the detached inspector: the same panes as the docked
 // one, with its own Dock action in the header.
 func (a *app) inspectorWindowView(c *ui.Context) {
+	a.applyZoom(c)
 	dark := a.appearance == "dark" || a.appearance == "" && c.Theme().Dark
 	c.SetTheme(uikit.Theme(dark))
 	c.SetMenuPresentation(ui.PopoverMenus)
 	t := c.Theme()
 	a.inspectorInWindow = true
 	defer func() { a.inspectorInWindow = false }()
-	ui.Column(c).Fill().Background(t.Background).Children(func() {
+	ui.Column(c).Fill().Background(t.Background).Role(ui.RoleMain).Label(locales.RequestInspector()).Children(func() {
 		ui.Row(c).Height(uikit.HeightBar).Padding(0, t.Space(uikit.SpaceL)).Gap(t.Space(uikit.SpaceM)).AlignItems(ui.Center).Children(func() {
 			uikit.Glyph(c, detachIcon)
 			uikit.Body(c, locales.RequestInspector()).Grow(1)

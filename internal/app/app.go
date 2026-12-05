@@ -218,6 +218,11 @@ type app struct {
 	settingsGen          int
 	settingsIndex        settingsSearchIndex
 	settingsSearchHandle ui.Handle
+	// settingsResultFocus is the first result row, and settingsFocusResults
+	// asks the next build for its focus: Down in the search field moves the
+	// keyboard into the results.
+	settingsResultFocus  ui.Handle
+	settingsFocusResults bool
 	// dismissedNotices are the stable ids of notices the person chose not
 	// to see again. They are local and saved by id, never by text.
 	dismissedNotices []string
@@ -371,6 +376,10 @@ type app struct {
 	// row can decide what fits instead of guessing a share of the window.
 	inspectorReqPane, inspectorRespPane ui.Handle
 	editorReqPane, editorRespPane       ui.Handle
+	// editorSplit is the debugging screen's split viewport: when it is shorter
+	// than its panes' minimum, the page around it scrolls instead of
+	// squeezing the request editor away.
+	editorSplit ui.Handle
 	// capturedRows are the header, Saved and URL rows of each captured
 	// document, by document identity: a split capture view draws several
 	// documents in one frame, so the rows cannot share one handle. A reused
@@ -627,6 +636,9 @@ type app struct {
 	// what it resolved to for this frame.
 	appearance string
 	dark       bool
+	// zoom is the window's content zoom, one of zoomLevels; zero has never
+	// been set and shows at 100%, as a settings file from before zoom reads.
+	zoom float32
 	// language is "en" or "zh-Hans", or empty to follow the computer's
 	// languages (see language.go).
 	language string
@@ -1242,6 +1254,7 @@ func newApp() *app {
 	if a.settingsPath != "" {
 		saved := a.saved
 		a.appearance = saved.Appearance
+		a.zoom = saved.Zoom
 		if saved.SidebarWidth > 0 {
 			a.sidebarWidth = saved.SidebarWidth
 		}
@@ -2324,6 +2337,7 @@ func (a *app) syncDetail() {
 }
 
 func (a *app) view(c *ui.Context) {
+	a.applyZoom(c)
 	defer uikit.FrameEnd(c)
 	a.firstFrame()
 	a.checkpointLastSession()
@@ -2485,7 +2499,7 @@ func (a *app) view(c *ui.Context) {
 	// The root paints chrome itself: a clear root let the desktop's wallpaper
 	// through the title bar and the gutters between the cards.
 	frame := uikit.Colors(t).Window
-	ui.Column(c).Bind(&a.workbench.content).Focusable().AutoFocus().Fill().Background(frame).
+	ui.Column(c).Bind(&a.workbench.content).Focusable().AutoFocus().Role(ui.RoleMain).Label(locales.MainWindow()).Fill().Background(frame).
 		ObserveInput(a.observeMRUInput).Children(func() {
 		// One title bar across the window on every system, as VS Code and
 		// Postman have: macOS's traffic lights sit at its start.
@@ -3179,7 +3193,7 @@ func (a *app) trafficRegion(c *ui.Context, t *ui.Theme) {
 	// short window takes its room from the middle rather than cutting the
 	// scopes or scrolling them away. The switch above names it, so it has
 	// no heading of its own.
-	uikit.SidebarList(c, "traffic-region", &a.sidebarChoice, func(id string) { a.goTo(id) }, func() {
+	uikit.SidebarList(c, "traffic-region", locales.Traffic(), &a.sidebarChoice, func(id string) { a.goTo(id) }, func() {
 		// The region ends in space, not a rule: the pane below opens with
 		// its own heading margin, and the shell reads as one surface from
 		// the title bar to the footer.
@@ -3229,14 +3243,14 @@ func (a *app) sidebarPanes(c *ui.Context, t *ui.Theme) {
 // sourcesPane is the Sources list inside its region. The list scrolls within
 // the region, and the region grows with the room the other regions leave.
 func (a *app) sourcesPane(c *ui.Context, t *ui.Theme) {
-	uikit.SidebarList(c, "sources-region", &a.sidebarChoice, func(id string) { a.goTo(id) }, func() {
+	uikit.SidebarList(c, "sources-region", locales.Sources(), &a.sidebarChoice, func(id string) { a.goTo(id) }, func() {
 		ui.Scroll(c).Grow(1).MinHeight(0).Children(func() { a.sourcesRows(c, t) })
 	}).Grow(1).MinHeight(0)
 }
 
 // sessionsPane is the sessions kept beyond live traffic, inside its region.
 func (a *app) sessionsPane(c *ui.Context, t *ui.Theme) {
-	uikit.SidebarList(c, "sessions-region", &a.sidebarChoice, func(id string) { a.goTo(id) }, func() {
+	uikit.SidebarList(c, "sessions-region", locales.Sessions(), &a.sidebarChoice, func(id string) { a.goTo(id) }, func() {
 		ui.Scroll(c).Grow(1).MinHeight(0).Children(func() { a.sessionsRows(c, t) })
 	}).Grow(1).MinHeight(0)
 }
@@ -3258,7 +3272,7 @@ func (a *app) collectionsHeadingActions(c *ui.Context) {
 // region: the search stays above the tree, and the tree scrolls in the room
 // the region has, which is all of the middle once the two above it fold.
 func (a *app) collectionsPane(c *ui.Context, t *ui.Theme) {
-	uikit.SidebarList(c, "collections-region", &a.sidebarChoice, func(id string) { a.goTo(id) }, func() {
+	uikit.SidebarList(c, "collections-region", locales.Collections(), &a.sidebarChoice, func(id string) { a.goTo(id) }, func() {
 		// The search and the tree's own actions share one row above the
 		// tree, so a three-way sidebar switch keeps its whole labels and
 		// what is typed still is not scrolled away with the rows.
