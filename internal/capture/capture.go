@@ -2504,10 +2504,13 @@ func (a *addon) SSEStart(f *proxy.Flow) {
 }
 
 func (a *addon) SSEMessage(f *proxy.Flow) {
-	if f.SSE == nil || len(f.SSE.Events) == 0 {
+	if f.SSE == nil {
 		return
 	}
-	e := f.SSE.Events[len(f.SSE.Events)-1]
+	e := f.SSE.LastEvent()
+	if e == nil {
+		return
+	}
 	a.server.emitFrame(f, frameInput{
 		Direction: "in",
 		Kind:      "event",

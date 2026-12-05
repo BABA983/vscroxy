@@ -272,6 +272,15 @@ empty event payloads instead of substituting raw field text.
 `SSEMessage` path over real sockets, checking payloads, counts, incremental
 delivery and byte-for-byte forwarding.
 
+Compressed SSE streams are parsed from a decoded copy: `newSSEReader` feeds
+the response's `Content-Encoding` (`gzip`, `deflate`, `br` or `zstd`) through a
+small queue to a decoder and event parser while the original bytes continue
+to the client unchanged. The parser waits for each decoded chunk, so events
+appear before EOF; an unrecognized encoding keeps the old byte-scanning
+behaviour. `TestGzipSSEEventsArriveBeforeEOF` sends gzip events with explicit
+flushes through the proxy and checks both live frames and byte-identical
+forwarding.
+
 ## Response transfer framing
 
 `attacker.go` copies the server's `http.Response.TransferEncoding` into the

@@ -2417,6 +2417,67 @@ func TestSSEEvents(t *testing.T) {
 	waitStreamEnd(t, s, f.ID, 2)
 }
 
+// A gzip SSE stream keeps forwarding the exact compressed bytes while its
+// events are parsed from a decoded copy, one flushed chunk at a time.
+func TestGzipSSEEventsArriveBeforeEOF(t *testing.T) {
+	events := []string{"one", "two", "three"}
+	next := make(chan struct{})
+	wire := new(bytes.Buffer)
+	wireDone := make(chan struct{})
+	var clientBody []byte
+	upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		defer close(wireDone)
+		w.Header().Set("Content-Type", "text/event-stream")
+		w.Header().Set("Content-Encoding", "gzip")
+		w.WriteHeader(http.StatusOK)
+		gz := gzip.NewWriter(io.MultiWriter(w, wire))
+		defer gz.Close()
+		for _, data := range events {
+			fmt.Fprintf(gz, "data: %s\n\n", data)
+			gz.Flush()
+			w.(http.Flusher).Flush()
+			select {
+			case <-next:
+			case <-r.Context().Done():
+				return
+			}
+		}
+	}))
+	defer upstream.Close()
+	defer close(next)
+
+	s, _ := startServer(t)
+	proxyURL, _ := url.Parse("http://" + s.Addr())
+	client := &http.Client{
+		Transport: &http.Transport{Proxy: http.ProxyURL(proxyURL), DisableCompression: true},
+		Timeout:   10 * time.Second,
+	}
+	resp, err := client.Get(upstream.URL + "/events")
+	if err != nil {
+		t.Fatalf("request through proxy: %v", err)
+	}
+	body := make(chan []byte, 1)
+	go func() {
+		defer resp.Body.Close()
+		b, _ := io.ReadAll(resp.Body)
+		body <- b
+	}()
+	f := waitFlow(t, s)
+	for i, want := range events {
+		frame := waitFrame(t, s)
+		if frame.FlowID != f.ID || frame.Frame.Data != want {
+			t.Fatalf("event %d = %+v, want %q before the next write", i+1, frame, want)
+		}
+		next <- struct{}{}
+	}
+	clientBody = <-body
+	<-wireDone
+	if !bytes.Equal(clientBody, wire.Bytes()) {
+		t.Fatalf("forwarded %d compressed bytes, want the %d sent", len(clientBody), wire.Len())
+	}
+	waitStreamEnd(t, s, f.ID, len(events))
+}
+
 func TestSSEEventFraming(t *testing.T) {
 	for _, tc := range []struct {
 		name string

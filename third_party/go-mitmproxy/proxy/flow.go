@@ -291,3 +291,20 @@ func (sseData *SSEData) addEvent(event *SSEEvent) {
 	defer sseData.mu.Unlock()
 	sseData.Events = append(sseData.Events, event)
 }
+
+// LastEvent returns the most recent event, or nil before the first one.
+func (sseData *SSEData) LastEvent() *SSEEvent {
+	sseData.mu.Lock()
+	defer sseData.mu.Unlock()
+	if len(sseData.Events) == 0 {
+		return nil
+	}
+	return sseData.Events[len(sseData.Events)-1]
+}
+
+// EventCount returns how many events have been parsed.
+func (sseData *SSEData) EventCount() int {
+	sseData.mu.Lock()
+	defer sseData.mu.Unlock()
+	return len(sseData.Events)
+}
