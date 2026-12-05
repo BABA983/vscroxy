@@ -404,6 +404,50 @@ func TestCookiesKeepTheNamesTheServerSet(t *testing.T) {
 	}
 }
 
+// Variable scopes keep the value type a script sets for get and toObject,
+// while replaceIn uses Postman's string form.
+func TestVariableScopesKeepTypes(t *testing.T) {
+	upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(200)
+	}))
+	defer upstream.Close()
+	r := Request{Method: "GET", URL: upstream.URL, Collection: "Shop/Orders", Pre: `
+		pm.environment.set("n", 42);
+		pm.environment.set("flag", true);
+		pm.environment.set("obj", {a: [1, 2]});
+		pm.variables.set("local", 7);
+		pm.collectionVariables.set("cv", {x: 1});
+		pm.globals.set("g", [1, 2, 3]);
+		pm.variables.set("joined", pm.variables.replaceIn("{{n}}|{{obj}}|{{flag}}"));
+	`, Post: `pm.test("types", () => {
+		pm.expect(pm.environment.get("n")).to.equal(42);
+		pm.expect(typeof pm.environment.get("n")).to.equal("number");
+		pm.expect(pm.environment.get("flag")).to.equal(true);
+		pm.expect(pm.environment.get("obj")).to.deep.equal({a: [1, 2]});
+		pm.expect(pm.environment.toObject().n).to.equal(42);
+		pm.expect(pm.variables.get("local")).to.equal(7);
+		pm.expect(pm.variables.toObject().local).to.equal(7);
+		pm.expect(pm.collectionVariables.get("cv")).to.deep.equal({x: 1});
+		pm.expect(pm.collectionVariables.toObject().cv.x).to.equal(1);
+		pm.expect(pm.globals.get("g")).to.deep.equal([1, 2, 3]);
+		pm.expect(pm.globals.toObject().g[2]).to.equal(3);
+		pm.expect(pm.variables.get("joined")).to.equal('42|{"a":[1,2]}|true');
+	})`}
+	out := r.Execute(t.Context(), testProxy(t), Context{Folders: []Folder{{Path: "Shop"}}}, nil, nil)
+	if out.Err != nil {
+		t.Fatalf("%s: %v", out.Stage, out.Err)
+	}
+	if len(out.Tests) != 1 || !out.Tests[0].Pass {
+		t.Fatalf("tests = %+v", out.Tests)
+	}
+	if out.TypedVars["n"] != int64(42) {
+		t.Fatalf("typed environment n = %#v", out.TypedVars["n"])
+	}
+	if out.Vars["n"] != "42" {
+		t.Fatalf("environment string form = %q, want 42", out.Vars["n"])
+	}
+}
+
 // Transfer-Encoding is response framing, not a replayable request header.
 // Scripts and the response Headers text still see what the server sent.
 func TestTransferEncodingIsVisibleToScriptsAndHeaders(t *testing.T) {

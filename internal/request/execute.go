@@ -27,14 +27,17 @@ type Execution struct {
 	// every reply flattened, including pushes a request with no messages heard.
 	WebSocket []WebSocketExchange
 	// GRPC is a unary gRPC call's status and metadata; its message is Response.
-	GRPC           *GRPCResult
-	Tests          []TestResult
-	Vars           map[string]string
-	Err            error
-	Stage          string
-	ExpectedStatus int
-	Console        []ConsoleMessage
-	Variables      []ResolvedVariable
+	GRPC  *GRPCResult
+	Tests []TestResult
+	Vars  map[string]string
+	// Typed* carry the script-set values beside Vars and Locals for the next
+	// request of a run. They are runtime-only.
+	TypedVars, TypedLocals, TypedGlobals, TypedCollection, TypedData map[string]any `json:"-"`
+	Err                                                              error
+	Stage                                                            string
+	ExpectedStatus                                                   int
+	Console                                                          []ConsoleMessage
+	Variables                                                        []ResolvedVariable
 	// Locals are pm.variables, which a Runner hands to the next request.
 	Locals map[string]string
 	// Writes are the scripts' global, collection and vault changes, in order.
@@ -111,6 +114,8 @@ func (r Request) Execute(ctx context.Context, srv *capture.Server, in Context, v
 			in.Responses.Add(id, out.Response)
 		}
 		out.Locals, out.Writes, out.Next = run.locals, run.writes, run.next
+		out.TypedVars, out.TypedLocals = run.typed["environment"], run.typed["variables"]
+		out.TypedGlobals, out.TypedCollection, out.TypedData = run.typed["globals"], run.typed["collectionVariables"], run.typed["iterationData"]
 		out.ScriptsSkipped = run.scriptsDenied
 		out.Console = slices.Clone(run.console)
 		if out.Err != nil {

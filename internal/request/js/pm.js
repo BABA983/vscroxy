@@ -122,7 +122,7 @@
 		};
 		s.toJSON = s.toObject;
 		if (writable) {
-			s.set = function (key, value) { host.set(name, text(key), text(value)); };
+			s.set = function (key, value) { host.set(name, text(key), value, text(value)); };
 			s.unset = function (key) { host.unset(name, text(key)); };
 			s.clear = function () { host.clear(name); };
 		}
