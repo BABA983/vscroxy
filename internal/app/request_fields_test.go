@@ -787,7 +787,7 @@ pm.execution.setNextRequest(n < 3 ? "02 Poll" : "04 Done")`}},
 		{Request: request.Request{Name: "03 Jumped over", Collection: "Loop", Method: "GET", URL: "{{base}}/never"}},
 		{Request: request.Request{Name: "04 Done", Collection: "Loop", Method: "GET", URL: "{{base}}/done",
 			Pre:  `pm.test("globals from earlier requests", () => pm.expect(pm.globals.get("started")).to.equal("yes"))`,
-			Post: `pm.test("collection variables from earlier requests", () => pm.expect(pm.collectionVariables.get("polls")).to.equal("3")); pm.execution.setNextRequest(null)`}},
+			Post: `pm.test("collection variables from earlier requests", () => { pm.expect(typeof pm.collectionVariables.get("polls")).to.equal("number"); pm.expect(pm.collectionVariables.get("polls")).to.equal(3) }); pm.execution.setNextRequest(null)`}},
 		{Request: request.Request{Name: "05 After the stop", Collection: "Loop", Method: "GET", URL: "{{base}}/never"}},
 	}
 	a.runner.collection = "Loop"

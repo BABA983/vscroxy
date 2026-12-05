@@ -358,23 +358,215 @@ pm.test("own write", async () => pm.expect(await pm.vault.get("new")).to.equal("
 // the first "=", and ignores the attributes.
 func TestResponseCookiesReadSetCookie(t *testing.T) {
 	upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Add("Set-Cookie", "session=abc; Path=/; HttpOnly")
-		w.Header().Add("Set-Cookie", "token=a=b; Max-Age=60")
+		w.Header().Add("Set-Cookie", "Session=abc; Path=/; HttpOnly")
+		w.Header().Add("Set-Cookie", "TOKEN=a=b; Max-Age=60")
 	}))
 	defer upstream.Close()
 	out := Request{Method: "GET", URL: upstream.URL, Post: `pm.test("cookies", () => {
-	pm.expect(pm.response.cookies.get("session")).to.equal("abc");
-	pm.expect(pm.response.cookies.get("token")).to.equal("a=b");
-	pm.expect(pm.response.cookies.has("session", "abc")).to.equal(true);
-	pm.expect(pm.response.cookies.has("session", "Path")).to.equal(false);
+	pm.expect(pm.response.cookies.get("Session")).to.equal("abc");
+	pm.expect(pm.response.cookies.get("TOKEN")).to.equal("a=b");
+	pm.expect(pm.response.cookies.get("session")).to.equal(undefined);
+	pm.expect(pm.response.cookies.has("Session", "abc")).to.equal(true);
+	pm.expect(pm.response.cookies.has("Session", "Path")).to.equal(false);
 	pm.expect(pm.response.cookies.has("missing")).to.equal(false);
-	pm.expect(pm.response.cookies.toObject()).to.eql({session: "abc", token: "a=b"});
+	pm.expect(pm.response.cookies.toObject()).to.eql({Session: "abc", TOKEN: "a=b"});
 })`}.Execute(t.Context(), testProxy(t), Context{}, nil, nil)
 	if out.Err != nil {
 		t.Fatalf("%s: %v", out.Stage, out.Err)
 	}
 	if len(out.Tests) != 1 || !out.Tests[0].Pass {
 		t.Fatalf("tests = %+v", out.Tests)
+	}
+}
+
+// pm.cookies keeps the names the server set, and get and has match them
+// exactly as Postman does.
+func TestCookiesKeepTheNamesTheServerSet(t *testing.T) {
+	upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Add("Set-Cookie", "foo1=bar1; Path=/")
+		w.Header().Add("Set-Cookie", "Foo2=bar2; Path=/")
+	}))
+	defer upstream.Close()
+	jar, _ := cookiejar.New(nil)
+	out := Request{Method: "GET", URL: upstream.URL, Post: `pm.test("cookies", () => {
+	pm.expect(pm.cookies.toObject()).to.eql({foo1: "bar1", Foo2: "bar2"});
+	pm.expect(pm.cookies.get("foo1")).to.equal("bar1");
+	pm.expect(pm.cookies.get("Foo2")).to.equal("bar2");
+	pm.expect(pm.cookies.get("Foo1")).to.equal(undefined);
+	pm.expect(pm.cookies.has("foo1")).to.equal(true);
+	pm.expect(pm.cookies.has("FOO1")).to.equal(false);
+})`}.Execute(t.Context(), testProxy(t), Context{}, nil, jar)
+	if out.Err != nil {
+		t.Fatalf("%s: %v", out.Stage, out.Err)
+	}
+	if len(out.Tests) != 1 || !out.Tests[0].Pass {
+		t.Fatalf("tests = %+v", out.Tests)
+	}
+}
+
+// Variable scopes keep the value type a script sets for get and toObject,
+// while replaceIn uses Postman's string form.
+func TestVariableScopesKeepTypes(t *testing.T) {
+	upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(200)
+	}))
+	defer upstream.Close()
+	r := Request{Method: "GET", URL: upstream.URL, Collection: "Shop/Orders", Pre: `
+		pm.environment.set("n", 42);
+		pm.environment.set("flag", true);
+		pm.environment.set("obj", {a: [1, 2]});
+		pm.variables.set("local", 7);
+		pm.collectionVariables.set("cv", {x: 1});
+		pm.globals.set("g", [1, 2, 3]);
+		pm.variables.set("joined", pm.variables.replaceIn("{{n}}|{{obj}}|{{flag}}"));
+	`, Post: `pm.test("types", () => {
+		pm.expect(pm.environment.get("n")).to.equal(42);
+		pm.expect(typeof pm.environment.get("n")).to.equal("number");
+		pm.expect(pm.environment.get("flag")).to.equal(true);
+		pm.expect(pm.environment.get("obj")).to.deep.equal({a: [1, 2]});
+		pm.expect(pm.environment.toObject().n).to.equal(42);
+		pm.expect(pm.variables.get("local")).to.equal(7);
+		pm.expect(pm.variables.toObject().local).to.equal(7);
+		pm.expect(pm.collectionVariables.get("cv")).to.deep.equal({x: 1});
+		pm.expect(pm.collectionVariables.toObject().cv.x).to.equal(1);
+		pm.expect(pm.globals.get("g")).to.deep.equal([1, 2, 3]);
+		pm.expect(pm.globals.toObject().g[2]).to.equal(3);
+		pm.expect(pm.variables.get("joined")).to.equal('42|{"a":[1,2]}|true');
+	})`}
+	out := r.Execute(t.Context(), testProxy(t), Context{Folders: []Folder{{Path: "Shop"}}}, nil, nil)
+	if out.Err != nil {
+		t.Fatalf("%s: %v", out.Stage, out.Err)
+	}
+	if len(out.Tests) != 1 || !out.Tests[0].Pass {
+		t.Fatalf("tests = %+v", out.Tests)
+	}
+	if out.TypedVars["n"] != int64(42) {
+		t.Fatalf("typed environment n = %#v", out.TypedVars["n"])
+	}
+	if out.Vars["n"] != "42" {
+		t.Fatalf("environment string form = %q, want 42", out.Vars["n"])
+	}
+}
+
+// Transfer-Encoding is response framing, not a replayable request header.
+// Scripts and the response Headers text still see what the server sent.
+func TestTransferEncodingIsVisibleToScriptsAndHeaders(t *testing.T) {
+	upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "text/plain")
+		w.(http.Flusher).Flush()
+		fmt.Fprint(w, "chunked")
+	}))
+	defer upstream.Close()
+	out := Request{Method: "GET", URL: upstream.URL, Post: `pm.test("transfer encoding", () => {
+	pm.expect(pm.response.headers.has("transfer-encoding")).to.equal(true);
+	pm.expect(pm.response.headers.get("transfer-encoding")).to.equal("chunked");
+})`}.Execute(t.Context(), testProxy(t), Context{}, nil, nil)
+	if out.Err != nil {
+		t.Fatalf("%s: %v", out.Stage, out.Err)
+	}
+	if len(out.Tests) != 1 || !out.Tests[0].Pass {
+		t.Fatalf("tests = %+v", out.Tests)
+	}
+	if out.Response == nil || out.Response.ResponseHeader.Get("Transfer-Encoding") != "chunked" {
+		t.Fatalf("response header = %v", out.Response)
+	}
+}
+
+// pm.request.url has postman-collection's shape: host and path arrays, a
+// port, hash, query PropertyList and the Url methods. Query edits still
+// change the request that is sent.
+func TestRequestURLHasPostmanShape(t *testing.T) {
+	var sent string
+	upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		sent = r.URL.RequestURI()
+		w.WriteHeader(200)
+	}))
+	defer upstream.Close()
+	r := Request{Method: "GET", URL: upstream.URL + "/one/two?x=1#frag", Pre: `
+		pm.expect(pm.request.url.protocol).to.equal("http");
+		pm.expect(pm.request.url.host).to.eql(["127", "0", "0", "1"]);
+		pm.expect(pm.request.url.port).to.be.a("string");
+		pm.expect(pm.request.url.path).to.eql(["one", "two"]);
+		pm.expect(pm.request.url.hash).to.equal("frag");
+		pm.expect(pm.request.url.query.get("x")).to.equal("1");
+		pm.expect(pm.request.url.getHost()).to.equal("127.0.0.1");
+		pm.expect(pm.request.url.getPath()).to.equal("/one/two");
+		pm.expect(pm.request.url.getPathWithQuery()).to.equal("/one/two?x=1");
+		pm.expect(pm.request.url.getQueryString()).to.equal("x=1");
+		pm.expect(pm.request.url.getRemote()).to.equal(pm.request.url.getHost() + ":" + pm.request.url.port);
+		pm.expect(pm.request.url.getRaw()).to.equal(pm.request.url.toString());
+		pm.expect(_.get(pm.request, "url.path[1]")).to.equal("two");
+		pm.request.url.query.upsert("x", "2");
+	`}
+	out := r.Execute(t.Context(), testProxy(t), Context{}, nil, nil)
+	if out.Err != nil {
+		t.Fatalf("%s: %v", out.Stage, out.Err)
+	}
+	if sent != "/one/two?x=2" {
+		t.Fatalf("sent = %q, want the query edit", sent)
+	}
+}
+
+// Legacy postman.getResponseHeader returns the last value of a repeated
+// header, case-insensitively, and null when absent; getResponseCookie names
+// the response cookie it finds.
+func TestLegacyResponseHelpers(t *testing.T) {
+	upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Add("X-Multi", "one")
+		w.Header().Add("X-Multi", "two")
+		w.Header().Add("Set-Cookie", "Session=abc; Path=/")
+	}))
+	defer upstream.Close()
+	out := Request{Method: "GET", URL: upstream.URL, Post: `pm.test("legacy", () => {
+	pm.expect(postman.getResponseHeader("x-multi")).to.equal("two");
+	pm.expect(postman.getResponseHeader("missing")).to.equal(null);
+	var cookie = postman.getResponseCookie("Session");
+	pm.expect(cookie && cookie.name).to.equal("Session");
+	pm.expect(cookie && cookie.value).to.equal("abc");
+	pm.expect(postman.getResponseCookie("session")).to.equal(null);
+})`}.Execute(t.Context(), testProxy(t), Context{}, nil, nil)
+	if out.Err != nil {
+		t.Fatalf("%s: %v", out.Stage, out.Err)
+	}
+	if len(out.Tests) != 1 || !out.Tests[0].Pass {
+		t.Fatalf("tests = %+v", out.Tests)
+	}
+}
+
+// pm.sendRequest accepts every header form Postman accepts: a HeaderList,
+// an array, a "Key: value" string and a plain object.
+func TestSendRequestAcceptsPostmanHeaderForms(t *testing.T) {
+	for _, tc := range []struct {
+		name, header, want string
+	}{
+		{"header list", "pm.request.headers", "from-request"},
+		{"array", `[{key: "X-Form", value: "array"}, {key: "X-Skip", value: "no", disabled: true}]`, "array"},
+		{"string", `"X-Form: string"`, "string"},
+		{"object", `{"X-Form": "object"}`, "object"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				w.Header().Set("Content-Type", "application/json")
+				fmt.Fprintf(w, `{"header":%q}`, r.Header.Get("X-Form"))
+			}))
+			defer upstream.Close()
+			req := Request{Method: "GET", URL: upstream.URL, Headers: "X-Form: from-request", Post: fmt.Sprintf(`
+				pm.test("headers", function (done) {
+					pm.sendRequest({url: pm.request.url, method: "GET", header: %s}, function (err, res) {
+						pm.expect(err).to.be.null;
+						pm.expect(res.code).to.equal(200);
+						pm.expect(res.json().header).to.equal(%q);
+						done();
+					});
+				});`, tc.header, tc.want)}
+			out := req.Execute(t.Context(), testProxy(t), Context{}, nil, nil)
+			if out.Err != nil {
+				t.Fatalf("%s: %v", out.Stage, out.Err)
+			}
+			if len(out.Tests) != 1 || !out.Tests[0].Pass {
+				t.Fatalf("tests = %+v", out.Tests)
+			}
+		})
 	}
 }
 

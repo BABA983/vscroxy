@@ -99,6 +99,7 @@ func run(ctx context.Context, srv *capture.Server, steps []Step, opts Options, r
 	steps = slices.Clone(steps)
 	vars := maps.Clone(opts.Vars)
 	var locals map[string]string
+	var typedVars, typedLocals, typedGlobals, typedCollection map[string]any
 	for iteration := 1; repeat || iteration <= opts.Iterations; iteration++ {
 		for i := 0; i < len(steps); {
 			if err := ctx.Err(); err != nil {
@@ -122,6 +123,8 @@ func run(ctx context.Context, srv *capture.Server, steps []Step, opts Options, r
 			step := steps[i]
 			in := step.Context
 			in.Iteration, in.Iterations, in.Locals = iteration-1, opts.Iterations, locals
+			in.TypedVars, in.TypedLocals = typedVars, typedLocals
+			in.TypedGlobals, in.TypedCollection = typedGlobals, typedCollection
 			if repeat {
 				in.Iterations = 0 // duration-limited: no predetermined iteration count
 			}
@@ -162,8 +165,12 @@ func run(ctx context.Context, srv *capture.Server, steps []Step, opts Options, r
 			cancel()
 			duration := time.Since(start)
 			vars, locals = got.Vars, got.Locals
+			typedVars, typedLocals = got.TypedVars, got.TypedLocals
+			typedGlobals, typedCollection = got.TypedGlobals, got.TypedCollection
 			for j := range steps {
 				steps[j].Context = steps[j].Context.Apply(got.Writes, steps[j].Request.Collection)
+				steps[j].Context.TypedVars, steps[j].Context.TypedLocals = typedVars, typedLocals
+				steps[j].Context.TypedGlobals, steps[j].Context.TypedCollection = typedGlobals, typedCollection
 			}
 			next := nextStep(steps, i, got.Next)
 			console := got.Console

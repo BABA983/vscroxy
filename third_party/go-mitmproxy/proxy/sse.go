@@ -2,16 +2,22 @@ package proxy
 
 import (
 	"bufio"
+	"compress/flate"
+	"compress/gzip"
 	"io"
 	"strconv"
 	"strings"
 	"sync"
 	"time"
 
+	"github.com/andybalholm/brotli"
+	"github.com/klauspost/compress/zstd"
 	log "github.com/sirupsen/logrus"
 )
 
-// sseReader wraps an io.Reader to parse SSE events and trigger hooks
+// sseReader wraps an io.Reader to parse SSE events and trigger hooks. A
+// compressed stream feeds a decoder and parser in the background while the
+// original bytes continue to the client unchanged.
 type sseReader struct {
 	flow      *Flow
 	proxy     *Proxy
@@ -23,15 +29,160 @@ type sseReader struct {
 	skipLF    bool // A CR ends a line immediately; a following LF belongs to it.
 	ended     bool
 	mu        sync.Mutex
+	feed      *sseFeed
+	done      chan struct{}
+}
+
+// sseFeed is an unbounded byte queue between the forwarded compressed stream
+// and its decoder. Reads wait for the next chunk, so a decoder sees each
+// flushed event instead of the whole response at EOF.
+type sseFeed struct {
+	mu     sync.Mutex
+	cond   *sync.Cond
+	buffer []byte
+	closed bool
+}
+
+func newSSEFeed() *sseFeed {
+	f := &sseFeed{}
+	f.cond = sync.NewCond(&f.mu)
+	return f
+}
+
+func (f *sseFeed) Write(p []byte) (int, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if f.closed {
+		return 0, io.ErrClosedPipe
+	}
+	f.buffer = append(f.buffer, p...)
+	f.cond.Signal()
+	return len(p), nil
+}
+
+func (f *sseFeed) Read(p []byte) (int, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	for len(f.buffer) == 0 && !f.closed {
+		f.cond.Wait()
+	}
+	if len(f.buffer) == 0 {
+		return 0, io.EOF
+	}
+	n := copy(p, f.buffer)
+	f.buffer = f.buffer[n:]
+	return n, nil
+}
+
+func (f *sseFeed) Close() error {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.closed = true
+	f.cond.Broadcast()
+	return nil
 }
 
 // newSSEReader creates a new SSE reader wrapper
-func newSSEReader(f *Flow, r io.Reader) io.Reader {
+func newSSEReader(f *Flow, r io.Reader) *sseReader {
+	if f != nil && f.Response != nil {
+		encoding := strings.ToLower(strings.TrimSpace(f.Response.Header.Get("Content-Encoding")))
+		if encoding != "" && encoding != "identity" {
+			if _, _, ok := sseDecoder(encoding, nil); ok {
+				feed := newSSEFeed()
+				decoded := &sseReader{
+					flow:   f,
+					proxy:  f.ConnContext.proxy,
+					reader: bufio.NewReader(r),
+					feed:   feed,
+					done:   make(chan struct{}),
+				}
+				go decoded.parseCompressed(f, encoding, feed)
+				return decoded
+			}
+		}
+	}
 	return &sseReader{
 		flow:   f,
 		proxy:  f.ConnContext.proxy,
 		reader: bufio.NewReader(r),
 		buffer: make([]byte, 0, 1024),
+	}
+}
+
+// sseDecoder returns the decoder for a Content-Encoding, or false when the
+// encoding is not one this package decodes. A nil reader is a capability
+// check.
+func sseDecoder(encoding string, r io.Reader) (io.Reader, io.Closer, bool) {
+	switch encoding {
+	case "gzip":
+		if r == nil {
+			return nil, nil, true
+		}
+		decoder, err := gzip.NewReader(r)
+		return decoder, decoder, err == nil
+	case "deflate":
+		if r == nil {
+			return nil, nil, true
+		}
+		decoder := flate.NewReader(r)
+		return decoder, decoder, true
+	case "br":
+		if r == nil {
+			return nil, nil, true
+		}
+		return brotli.NewReader(r), nil, true
+	case "zstd":
+		if r == nil {
+			return nil, nil, true
+		}
+		decoder, err := zstd.NewReader(r)
+		if err != nil {
+			return nil, nil, false
+		}
+		return decoder, sseCloser(decoder.Close), true
+	}
+	return nil, nil, false
+}
+
+type sseCloser func()
+
+func (close sseCloser) Close() error {
+	close()
+	return nil
+}
+
+// finish releases a reader the request handler will not read again. A client
+// that disconnects can stop the writer without another Read, so the handler
+// defers this to close the decoded queue and wait for its parser goroutine.
+func (sr *sseReader) finish() {
+	if sr.feed != nil {
+		_ = sr.feed.Close()
+		<-sr.done
+	}
+	sr.mu.Lock()
+	sr.triggerEnd()
+	sr.mu.Unlock()
+}
+
+// parseCompressed consumes the compressed stream in the background. It closes
+// done only after every decoded event has been parsed, so the forwarding
+// reader can wait for completion before reporting EOF to the handler.
+func (sr *sseReader) parseCompressed(f *Flow, encoding string, feed *sseFeed) {
+	defer close(sr.done)
+	defer feed.Close()
+	decoder, closer, ok := sseDecoder(encoding, feed)
+	if !ok {
+		return
+	}
+	if closer != nil {
+		defer closer.Close()
+	}
+	parser := &sseReader{flow: f, proxy: sr.proxy, reader: bufio.NewReader(decoder)}
+	buf := make([]byte, 32*1024)
+	for {
+		if _, err := parser.Read(buf); err != nil {
+			return
+		}
 	}
 }
 
@@ -42,6 +193,19 @@ func (sr *sseReader) Read(p []byte) (n int, err error) {
 
 	if sr.ended {
 		return 0, io.EOF
+	}
+
+	if sr.feed != nil {
+		n, err = sr.reader.Read(p)
+		if n > 0 {
+			_, _ = sr.feed.Write(p[:n])
+		}
+		if err != nil {
+			_ = sr.feed.Close()
+			<-sr.done
+			sr.triggerEnd()
+		}
+		return n, err
 	}
 
 	n, err = sr.reader.Read(p)

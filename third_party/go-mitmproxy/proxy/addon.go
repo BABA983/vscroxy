@@ -180,11 +180,10 @@ func (addon *LogAddon) SSEStart(f *Flow) {
 // SSEMessage 记录 SSE 事件
 func (addon *LogAddon) SSEMessage(f *Flow) {
 	// 获取最新的 SSE 事件
-	events := f.SSE.Events
-	if len(events) == 0 {
+	event := f.SSE.LastEvent()
+	if event == nil {
 		return
 	}
-	event := events[len(events)-1]
 
 	// 只记录事件长度，不记录内容
 	log.Infof("%v SSE EVENT data_len=%d\n",
@@ -200,7 +199,7 @@ func (addon *LogAddon) SSEEnd(f *Flow) {
 	}
 	eventCount := 0
 	if f.SSE != nil {
-		eventCount = len(f.SSE.Events)
+		eventCount = f.SSE.EventCount()
 	}
 
 	// 记录格式与 Response 保持一致，但标注为 SSE
