@@ -404,6 +404,32 @@ func TestCookiesKeepTheNamesTheServerSet(t *testing.T) {
 	}
 }
 
+// Legacy postman.getResponseHeader returns the last value of a repeated
+// header, case-insensitively, and null when absent; getResponseCookie names
+// the response cookie it finds.
+func TestLegacyResponseHelpers(t *testing.T) {
+	upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Add("X-Multi", "one")
+		w.Header().Add("X-Multi", "two")
+		w.Header().Add("Set-Cookie", "Session=abc; Path=/")
+	}))
+	defer upstream.Close()
+	out := Request{Method: "GET", URL: upstream.URL, Post: `pm.test("legacy", () => {
+	pm.expect(postman.getResponseHeader("x-multi")).to.equal("two");
+	pm.expect(postman.getResponseHeader("missing")).to.equal(null);
+	var cookie = postman.getResponseCookie("Session");
+	pm.expect(cookie && cookie.name).to.equal("Session");
+	pm.expect(cookie && cookie.value).to.equal("abc");
+	pm.expect(postman.getResponseCookie("session")).to.equal(null);
+})`}.Execute(t.Context(), testProxy(t), Context{}, nil, nil)
+	if out.Err != nil {
+		t.Fatalf("%s: %v", out.Stage, out.Err)
+	}
+	if len(out.Tests) != 1 || !out.Tests[0].Pass {
+		t.Fatalf("tests = %+v", out.Tests)
+	}
+}
+
 // pm.request.auth shows the auth the request sends, including inherited auth,
 // and a pre-request script's edits change what is sent.
 func TestRequestAuthEditsReachTheSend(t *testing.T) {

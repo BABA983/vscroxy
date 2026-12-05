@@ -737,6 +737,19 @@
 		getGlobalVariable: pm.globals.get,
 		clearGlobalVariable: pm.globals.unset,
 		setNextRequest: pm.execution.setNextRequest,
+		getResponseHeader: function (name) {
+			if (!host.response) return null;
+			var wanted = text(name).toLowerCase(), list = pm.response.headers.all(), found = null;
+			for (var i = 0; i < list.length; i++) {
+				if (text(list[i].key).toLowerCase() === wanted) found = list[i].value;
+			}
+			return found;
+		},
+		getResponseCookie: function (name) {
+			if (!host.response) return null;
+			var cookie = pm.response.cookies.one(name);
+			return cookie ? { name: cookie.key, value: cookie.value } : null;
+		},
 	};
 	if (host.response) {
 		global.responseBody = host.response.body;
