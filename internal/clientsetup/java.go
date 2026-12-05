@@ -9,6 +9,8 @@ import (
 	"path/filepath"
 	"runtime"
 	"strings"
+
+	"github.com/baba983/vscroxy/internal/brand"
 )
 
 // JavaPlan is the reviewable Java setup: the keytool executable, the JDK's
@@ -175,7 +177,7 @@ func trustNSS(profile, caPath string) error {
 			return fmt.Errorf("initialize Firefox certificate store: %s: %w", firstLine(string(out)), err)
 		}
 	}
-	out, err := exec.Command(bin, "-A", "-n", "vscroxy-ca", "-t", "C,,", "-i", caPath, "-d", "sql:"+profile).CombinedOutput()
+	out, err := exec.Command(bin, "-A", "-n", brand.CATrustName, "-t", "C,,", "-i", caPath, "-d", "sql:"+profile).CombinedOutput()
 	if err != nil {
 		return fmt.Errorf("add CA to Firefox profile: %s: %w", firstLine(string(out)), err)
 	}

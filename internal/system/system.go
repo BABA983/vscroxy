@@ -12,6 +12,8 @@ import (
 	"os/exec"
 	"strings"
 	"time"
+
+	"github.com/baba983/vscroxy/internal/brand"
 )
 
 // ErrInstallCancelled means the user dismissed a system authorization prompt.
@@ -87,7 +89,7 @@ func readCA(path string) (*x509.Certificate, error) {
 // file (which could contain a private key or change during authorization).
 // The caller removes the file after the system helper finishes.
 func snapshotCA(data []byte) (string, error) {
-	file, err := os.CreateTemp("", "vscroxy-ca-*.cer")
+	file, err := os.CreateTemp("", brand.Name+"-ca-*.cer")
 	if err != nil {
 		return "", err
 	}

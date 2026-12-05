@@ -12,10 +12,12 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/baba983/vscroxy/internal/brand"
 )
 
 // Repository is the project whose releases are checked.
-const Repository = "BABA983/vscroxy"
+const Repository = brand.UpdateRepository
 
 // LatestURL is the GitHub API endpoint for the newest published release.
 // GitHub leaves out drafts and prereleases.
@@ -45,7 +47,7 @@ func latestAt(ctx context.Context, client *http.Client, url string) (Release, er
 		return Release{}, err
 	}
 	// GitHub asks for a User-Agent; this one names the app and its purpose.
-	req.Header.Set("User-Agent", "vscroxy-update-check")
+	req.Header.Set("User-Agent", brand.UpdateUserAgent)
 	req.Header.Set("Accept", "application/vnd.github+json")
 	resp, err := client.Do(req)
 	if err != nil {

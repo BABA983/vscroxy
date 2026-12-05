@@ -7,6 +7,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/baba983/vscroxy/internal/brand"
 	"github.com/baba983/vscroxy/internal/store"
 	"github.com/baba983/vscroxy/internal/uikit"
 	"github.com/baba983/vscroxy/locales"
@@ -370,7 +371,7 @@ func overviewCell(value, fallback string) string {
 func (a *app) exportOverviewReport(stats overviewStats) {
 	path, err := mygo.Dialog.Save(mygo.SaveDialogOptions{
 		Title:       locales.ExportMarkdownReport(),
-		DefaultPath: "vscroxy-overview.md",
+		DefaultPath: brand.Name + "-overview.md",
 		Filters:     []mygo.FileFilter{{Name: "Markdown", Extensions: []string{"md"}}},
 	})
 	if err != nil || path == "" {

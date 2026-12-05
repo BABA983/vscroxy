@@ -19,6 +19,7 @@ import (
 	"time"
 	"unicode/utf8"
 
+	"github.com/baba983/vscroxy/internal/brand"
 	"github.com/eclipse/paho.golang/packets"
 	paho "github.com/eclipse/paho.golang/paho"
 	mqtt "github.com/eclipse/paho.mqtt.golang"
@@ -47,7 +48,7 @@ const (
 	mqttDisconnectTimeout = time.Second
 	// mqttProxyVerifyHeader asks the capture proxy to verify the real broker
 	// certificate instead of accepting any upstream certificate.
-	mqttProxyVerifyHeader = "X-Vscroxy-Verify-TLS"
+	mqttProxyVerifyHeader = brand.HeaderPrefix + "Verify-TLS"
 )
 
 // MQTTClient is one live broker connection. It is the only protocol engine

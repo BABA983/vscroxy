@@ -10,6 +10,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/baba983/vscroxy/internal/brand"
 	"github.com/baba983/vscroxy/internal/lan"
 	"github.com/baba983/vscroxy/locales"
 	"github.com/egoist/mygo/ui"
@@ -276,7 +277,7 @@ func (a *app) devicesModal(c *ui.Context, t *ui.Theme) {
 						}
 						ui.Divider(c)
 						uikit.Hint(c, locales.OpenOnYourDeviceTo())
-						certificateURL := "http://" + d.gateway.CertificateAddr() + "/vscroxy-ca.cer"
+						certificateURL := "http://" + d.gateway.CertificateAddr() + "/" + brand.CACertDownload
 						uikit.Mono(c, certificateURL)
 						if uikit.SecondaryButton(c, locales.CopyCertificateUrl()).Clicked() {
 							c.Services().WriteClipboard(certificateURL)

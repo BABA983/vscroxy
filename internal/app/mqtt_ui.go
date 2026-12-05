@@ -10,6 +10,7 @@ import (
 	"strings"
 	"unicode/utf8"
 
+	"github.com/baba983/vscroxy/internal/brand"
 	"github.com/baba983/vscroxy/internal/request"
 	"github.com/baba983/vscroxy/internal/uikit"
 	"github.com/baba983/vscroxy/locales"
@@ -116,7 +117,7 @@ func (d *requestDocument) ensureMQTT() {
 }
 
 func newMQTTClientID() string {
-	return "vscroxy-" + strings.ReplaceAll(uuid.NewString(), "-", "")[:8]
+	return brand.Name + "-" + strings.ReplaceAll(uuid.NewString(), "-", "")[:8]
 }
 
 func (u *mqttDocument) stop() {

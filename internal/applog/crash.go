@@ -7,12 +7,14 @@ import (
 	"os"
 	"path/filepath"
 	"runtime/debug"
+
+	"github.com/baba983/vscroxy/internal/brand"
 )
 
 // crashFileName is where a fatal panic is written. It sits beside the log and
 // holds the runtime's panic output, not request contents the app chose to
 // write.
-const crashFileName = "vscroxy-crash.log"
+const crashFileName = brand.CrashLogName
 
 // CrashLogPath is the live crash file in the log directory under root.
 func CrashLogPath(root string) string {

@@ -11,15 +11,17 @@ import (
 	"os"
 	"strconv"
 	"strings"
+
+	"github.com/baba983/vscroxy/internal/brand"
 )
 
 // AndroidCAPath is where the public CA waits on the device. The shell user can
 // write it; only root can copy it into a system store.
-const AndroidCAPath = "/data/local/tmp/vscroxy-ca.pem"
+const AndroidCAPath = "/data/local/tmp/" + brand.CAKeyFile
 
 // androidCABackup keeps the store's own certificates while a tmpfs replaces
 // them, so the device keeps trusting every CA it shipped with.
-const androidCABackup = "/data/local/tmp/vscroxy-ca-backup"
+const androidCABackup = "/data/local/tmp/" + brand.CATrustName + "-backup"
 
 // AndroidSystemStore is the directory where Android keeps the CAs that apps
 // trust. Android 14 moved it into the Conscrypt APEX.
@@ -422,14 +424,14 @@ func AndroidCertFileName(certPEM []byte) (string, error) {
 // trusts the app's CA from res/raw/vscroxy_ca.pem and the user store, and only
 // while the app is debuggable, so release builds keep the system roots alone.
 func AndroidNetworkSecurityConfig() string {
-	return `<?xml version="1.0" encoding="utf-8"?>
+	return fmt.Sprintf(`<?xml version="1.0" encoding="utf-8"?>
 <network-security-config>
     <debug-overrides>
         <trust-anchors>
-            <certificates src="@raw/vscroxy_ca" />
+            <certificates src="@raw/%s" />
             <certificates src="user" />
         </trust-anchors>
     </debug-overrides>
 </network-security-config>
-`
+`, brand.AndroidCertResource)
 }

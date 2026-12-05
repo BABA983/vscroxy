@@ -21,6 +21,7 @@ import (
 	"sync/atomic"
 	"unicode/utf8"
 
+	"github.com/baba983/vscroxy/internal/brand"
 	"github.com/baba983/vscroxy/internal/system"
 	"github.com/baba983/vscroxy/internal/version"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
@@ -169,7 +170,7 @@ func DialMCP(ctx context.Context, plan MCPPlan, handlers MCPHandlers) (*MCPClien
 	default:
 		return nil, fmt.Errorf("unsupported MCP transport %q", plan.Transport)
 	}
-	client := mcp.NewClient(&mcp.Implementation{Name: "vscroxy", Version: version.Number}, &mcp.ClientOptions{
+	client := mcp.NewClient(&mcp.Implementation{Name: brand.Name, Version: version.Number}, &mcp.ClientOptions{
 		Logger: slog.New(slog.NewTextHandler(io.Discard, nil)),
 		// Behave like an ordinary client: do not advertise roots, sampling or
 		// elicitation. A server that sends one anyway still reaches the
@@ -316,7 +317,7 @@ func (c *MCPClient) paramsMeta(progress bool) mcp.Meta {
 		meta[mcp.MetaKeyLogLevel] = "debug"
 	}
 	if progress {
-		meta["progressToken"] = fmt.Sprintf("vscroxy-%d", c.nextProgress.Add(1))
+		meta["progressToken"] = fmt.Sprintf(brand.MCPProgressPrefix+"%d", c.nextProgress.Add(1))
 	}
 	return meta
 }

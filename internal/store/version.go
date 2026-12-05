@@ -14,6 +14,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/baba983/vscroxy/internal/brand"
 )
 
 // Version is the format version every file the app writes today. A file
@@ -23,7 +25,7 @@ const Version = 1
 // ErrNewer is returned for a file written by a newer version of the app. The
 // file is left untouched: reading it as an older format could lose what the
 // newer version saved.
-var ErrNewer = errors.New("written by a newer version of vscroxy; upgrade vscroxy to read it")
+var ErrNewer = errors.New("written by a newer version of " + brand.DisplayName + "; upgrade " + brand.DisplayName + " to read it")
 
 // Step upgrades a file one format version: Steps[i] turns a version i+1 file
 // into version i+2. A step is pure: it reads and returns bytes, never files.

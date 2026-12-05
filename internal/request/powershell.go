@@ -4,6 +4,8 @@ import (
 	"errors"
 	"fmt"
 	"strings"
+
+	"github.com/baba983/vscroxy/internal/brand"
 )
 
 // PowerShell's native HTTP command, not curl.exe with different quoting.
@@ -46,7 +48,7 @@ func powerShellSnippet(method string, req *Prepared, headers []snippetHeader) (s
 		b.WriteString("}\n$response = Invoke-WebRequest @request\n$response.StatusCode\n$response.Content\n")
 		return b.String(), nil
 	}
-	b.WriteString("# PowerShell 7+; scripts and variables are not evaluated by vscroxy.\n")
+	b.WriteString("# PowerShell 7+; scripts and variables are not evaluated by " + brand.DisplayName + ".\n")
 	b.WriteString("$request = @{\n  Uri = " + powerShellQuote(req.URL) + "\n  CustomMethod = " + powerShellQuote(method) + "\n  MaximumRedirection = 0\n  SkipHttpErrorCheck = $true\n  SkipHeaderValidation = $true\n")
 	var ordinary []snippetHeader
 	seen := make(map[string]bool)

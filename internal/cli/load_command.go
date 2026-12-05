@@ -14,6 +14,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/baba983/vscroxy/internal/brand"
 	"github.com/baba983/vscroxy/internal/capture"
 	"github.com/baba983/vscroxy/internal/request"
 	"github.com/baba983/vscroxy/internal/runner"
@@ -24,7 +25,7 @@ func loadCommand(ctx context.Context, args []string, stdout, stderr io.Writer) i
 	flags := flag.NewFlagSet("load", flag.ContinueOnError)
 	flags.SetOutput(stderr)
 	flags.Usage = func() {
-		fmt.Fprintln(stderr, "Usage: vscroxy-cli load [options] <collections-root | postman.json>\nClosed workload: each user repeats the selected HTTP(S) steps with private state.")
+		fmt.Fprintln(stderr, "Usage: "+brand.CLIName+" load [options] <collections-root | postman.json>\nClosed workload: each user repeats the selected HTTP(S) steps with private state.")
 		flags.PrintDefaults()
 	}
 	folder := flags.String("folder", "", "Collection/folder path to load (includes children)")
@@ -136,7 +137,7 @@ func loadCommand(ctx context.Context, args []string, stdout, stderr io.Writer) i
 			return 2
 		}
 	}
-	root, err := os.MkdirTemp("", "vscroxy-load-")
+	root, err := os.MkdirTemp("", brand.Name+"-load-")
 	if err != nil {
 		fmt.Fprintln(stderr, "Could not create temporary runtime.")
 		return 2

@@ -15,6 +15,7 @@ import (
 	"unicode"
 	"unicode/utf8"
 
+	"github.com/baba983/vscroxy/internal/brand"
 	"github.com/baba983/vscroxy/internal/capture"
 	"github.com/baba983/vscroxy/internal/imports"
 	"github.com/baba983/vscroxy/internal/request"
@@ -97,8 +98,9 @@ func curlCommandWith(f flow, settings *request.Settings, cmd bool) (string, erro
 		quote = cmdQuote
 	}
 	var b strings.Builder
+	heredoc := strings.ToUpper(brand.Name) + "_BODY"
 	if stdinBody {
-		b.WriteString("base64 -d <<'VSCROXY_BODY' | ")
+		b.WriteString("base64 -d <<'" + heredoc + "' | ")
 	}
 	if cmd {
 		b.WriteString("curl.exe -q --path-as-is")
@@ -187,7 +189,7 @@ func curlCommandWith(f flow, settings *request.Settings, cmd bool) (string, erro
 			b.WriteString("\n" + encoded[:n])
 			encoded = encoded[n:]
 		}
-		b.WriteString("\nVSCROXY_BODY\n")
+		b.WriteString("\n" + heredoc + "\n")
 	}
 	if b.Len() > 16<<20 {
 		return "", errors.New("cURL clipboard export is limited to 16 MiB")

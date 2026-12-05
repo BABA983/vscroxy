@@ -21,6 +21,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/baba983/vscroxy/internal/brand"
 	"github.com/baba983/vscroxy/internal/store"
 	"github.com/baba983/vscroxy/internal/version"
 	"github.com/baba983/vscroxy/locales"
@@ -107,7 +108,7 @@ func (a *app) buildDiagnosticsBundle(t *ui.Theme, target *url.URL) ([]byte, erro
 		_, err = w.Write(data)
 		return err
 	}
-	header := fmt.Sprintf("vscroxy %s\ncommit: %s\nplatform: %s\ngo: %s\n",
+	header := fmt.Sprintf("%s %s\ncommit: %s\nplatform: %s\ngo: %s\n", brand.DisplayName,
 		version.String(), cmp.Or(version.CommitString(), "unknown"), version.Platform(), runtime.Version())
 	if err := add("version.txt", []byte(header)); err != nil {
 		return nil, err
@@ -189,7 +190,7 @@ func (a *app) recentLogs() []recentLog {
 	}
 	var files []file
 	for _, entry := range entries {
-		if entry.IsDir() || !strings.HasPrefix(entry.Name(), "vscroxy.log") {
+		if entry.IsDir() || !strings.HasPrefix(entry.Name(), brand.LogName) {
 			continue
 		}
 		info, err := entry.Info()
@@ -238,7 +239,7 @@ func (a *app) chooseDiagnosticsExport(t *ui.Theme, target *url.URL) {
 	go guarded(func() {
 		path, err := mygo.Dialog.Save(mygo.SaveDialogOptions{
 			Title:       locales.ExportDiagnostics(),
-			DefaultPath: "vscroxy-diagnostics-" + time.Now().Format("20060102-150405") + ".zip",
+			DefaultPath: brand.Name + "-diagnostics-" + time.Now().Format("20060102-150405") + ".zip",
 			Filters:     []mygo.FileFilter{{Name: "Zip archive", Extensions: []string{"zip"}}},
 		})
 		win.Update(func() {

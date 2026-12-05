@@ -16,6 +16,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/baba983/vscroxy/internal/brand"
 	"github.com/baba983/vscroxy/internal/datadir"
 	"github.com/baba983/vscroxy/internal/library"
 	"github.com/baba983/vscroxy/internal/natural"
@@ -89,7 +90,7 @@ func (e *libraryConflictError) Error() string {
 	for i, file := range e.Files {
 		names[i] = file.Name
 	}
-	return "collection files changed outside vscroxy; your draft is kept: " + strings.Join(names, ", ")
+	return "collection files changed outside " + brand.DisplayName + "; your draft is kept: " + strings.Join(names, ", ")
 }
 
 func (e *libraryConflictError) Unwrap() error { return store.ErrChanged }

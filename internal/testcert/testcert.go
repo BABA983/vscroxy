@@ -18,6 +18,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/baba983/vscroxy/internal/brand"
 	"software.sslmate.com/src/go-pkcs12"
 )
 
@@ -44,7 +45,7 @@ func NewCA(t *testing.T) *CA {
 	}
 	template := &x509.Certificate{
 		SerialNumber:          nextSerial(),
-		Subject:               pkix.Name{CommonName: "vscroxy test CA"},
+		Subject:               pkix.Name{CommonName: brand.Name + " test CA"},
 		NotBefore:             time.Now().Add(-time.Hour),
 		NotAfter:              time.Now().Add(24 * time.Hour),
 		KeyUsage:              x509.KeyUsageCertSign | x509.KeyUsageDigitalSignature,

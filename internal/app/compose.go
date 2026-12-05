@@ -6,6 +6,7 @@ import (
 	"path/filepath"
 	"slices"
 
+	"github.com/baba983/vscroxy/internal/brand"
 	"github.com/baba983/vscroxy/internal/request"
 	"github.com/baba983/vscroxy/internal/store"
 )
@@ -155,7 +156,7 @@ func (a *app) projectFile(name string) string {
 	if a.projectDir == "" {
 		return ""
 	}
-	return filepath.Join(a.projectDir, ".vscroxy", name)
+	return filepath.Join(a.projectDir, brand.DataDirName, name)
 }
 
 // localEnvs is the whole local variables file: every save writes all scopes,

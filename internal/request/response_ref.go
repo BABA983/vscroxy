@@ -14,6 +14,7 @@ import (
 	"strings"
 	"sync"
 
+	"github.com/baba983/vscroxy/internal/brand"
 	"github.com/baba983/vscroxy/internal/capture"
 )
 
@@ -337,7 +338,7 @@ func pointerSegments(pointer string) ([]string, error) {
 // responseRefName is the pseudo-variable used once per distinct reference in
 // a send. $ keeps it in the dynamic-variable namespace, which no authored
 // environment can define, and the index keeps identical references together.
-func responseRefName(index int) string { return "$vscroxy_response_" + strconv.Itoa(index) }
+func responseRefName(index int) string { return "$" + brand.Name + "_response_" + strconv.Itoa(index) }
 
 // resolveResponseRefs sends a referenced request when this session has no
 // response for it, and rewrites the references to variables that ExpandVars

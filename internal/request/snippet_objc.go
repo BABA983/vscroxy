@@ -4,6 +4,8 @@ import (
 	"cmp"
 	"fmt"
 	"strings"
+
+	"github.com/baba983/vscroxy/internal/brand"
 )
 
 // objcSnippet writes an NSURLSession request with a delegate that stops
@@ -41,7 +43,7 @@ func objcSnippet(method string, req *Prepared, headers []snippetHeader) (string,
 	}
 	switch {
 	case isMultipart(req):
-		b.WriteString(`        NSString *boundary = @"Boundary-vscroxy";
+		b.WriteString(`        NSString *boundary = @"Boundary-` + brand.Name + `";
         NSMutableData *body = [NSMutableData data];
         void (^addField)(NSString *, NSString *, NSString *) = ^(NSString *name, NSString *value, NSString *contentType) {
             NSString *headers = [NSString stringWithFormat:@"--%@[[B]]r[[B]]nContent-Disposition: form-data; name=[[B]]"%@[[B]]"[[B]]r[[B]]n", boundary, name];

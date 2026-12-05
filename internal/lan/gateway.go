@@ -28,12 +28,13 @@ import (
 	"sync/atomic"
 	"time"
 
+	"github.com/baba983/vscroxy/internal/brand"
 	"github.com/baba983/vscroxy/internal/errorsx"
 )
 
 const (
 	// caPath is the only file the certificate endpoint serves.
-	caPath = "/vscroxy-ca.cer"
+	caPath = "/" + brand.CACertDownload
 
 	// certHeaderTimeout bounds how long a client may take to send its request
 	// headers, and certIdleTimeout how long an idle keep-alive connection
@@ -55,9 +56,9 @@ var firstByteTimeout = 30 * time.Second
 
 // helpText is what the certificate endpoint's root says: the two things a
 // device needs, and nothing about the machine it runs on.
-const helpText = `vscroxy certificate service
+const helpText = brand.DisplayName + ` certificate service
 
-GET /vscroxy-ca.cer   the CA certificate, DER, to install on the device
+GET /` + brand.CACertDownload + `   the CA certificate, DER, to install on the device
 GET /health           readiness of this endpoint
 `
 
@@ -330,7 +331,7 @@ func (g *Gateway) certificateHandler() http.Handler {
 func (g *Gateway) serveCertificate(w http.ResponseWriter, _ *http.Request) {
 	h := w.Header()
 	h.Set("Content-Type", "application/x-x509-ca-cert")
-	h.Set("Content-Disposition", `attachment; filename="vscroxy-ca.cer"`)
+	h.Set("Content-Disposition", `attachment; filename="`+brand.CACertDownload+`"`)
 	h.Set("Content-Length", strconv.Itoa(len(g.certDER)))
 	h.Set("Cache-Control", "no-store")
 	h.Set("X-Content-Type-Options", "nosniff")

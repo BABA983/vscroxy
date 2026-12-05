@@ -20,6 +20,7 @@ import (
 	"time"
 
 	"github.com/baba983/vscroxy/internal/ab"
+	"github.com/baba983/vscroxy/internal/brand"
 	"github.com/baba983/vscroxy/internal/capture"
 	"github.com/baba983/vscroxy/internal/library"
 	"github.com/baba983/vscroxy/internal/repro"
@@ -145,7 +146,7 @@ func abCommand(ctx context.Context, args []string, stdout, stderr io.Writer) int
 		}
 		return finishABReport(report, *jsonPath, *xmlPath, stdout, stderr)
 	}
-	root, err := os.MkdirTemp("", "vscroxy-ab-")
+	root, err := os.MkdirTemp("", brand.Name+"-ab-")
 	if err != nil {
 		fmt.Fprintln(stderr, "Could not create temporary runtime.")
 		return 2
