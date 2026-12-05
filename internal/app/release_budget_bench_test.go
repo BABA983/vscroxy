@@ -81,3 +81,23 @@ func BenchmarkGuideBannerFrame100kClosed(b *testing.B) {
 		tt.Frame()
 	}
 }
+
+// BenchmarkSyncDocument100k50Drafts is the per-frame registry sync at
+// 100,000 rows with 50 edited captures and 50 drawn captured documents. Before
+// the ID lookup it scanned every flow twice for each entry.
+func BenchmarkSyncDocument100k50Drafts(b *testing.B) {
+	a := benchmarkFlowApp(100_000, true)
+	a.page = pageSession
+	a.flowDrafts = make(map[int]*requestDocument, 50)
+	a.capturedRows = make(map[string]*capturedRowHandles, 50)
+	for i := range 50 {
+		id := (i + 1) * 1000
+		a.flowDrafts[id] = &requestDocument{}
+		a.capturedRows[fmt.Sprintf("draft-%d", id)] = &capturedRowHandles{}
+	}
+	b.ReportAllocs()
+	b.ResetTimer()
+	for b.Loop() {
+		a.syncDocument()
+	}
+}

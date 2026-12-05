@@ -90,13 +90,20 @@ func (a *app) edited(id int) bool {
 // only keeps the inspector's document and the flow-draft registry in step.
 func (a *app) syncDocument() {
 	a.keepLiveDraft()
+	// The tally already indexes the live capture by flow ID. Asking it is O(1)
+	// per open draft and captured document; walking every flow for each was
+	// O(drafts × rows) every frame, which a screen reader's enumeration at
+	// 100,000 rows turned into a frozen main thread.
+	if a.tallyStale() {
+		a.recount()
+	}
 	for id := range a.flowDrafts {
-		if !slices.ContainsFunc(a.flows, func(f flow) bool { return f.id == id }) {
+		if _, live := a.tally.known[id]; !live {
 			delete(a.flowDrafts, id) // The capture is gone, and its draft with it.
 		}
 	}
 	for id := range a.capturedRows {
-		if !slices.ContainsFunc(a.flows, func(f flow) bool { return f.id == id }) {
+		if _, live := a.tally.known[id]; !live {
 			delete(a.capturedRows, id)
 		}
 	}
