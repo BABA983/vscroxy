@@ -344,6 +344,9 @@ type app struct {
 	// collectionOpen keeps each saved collection's section open or shut,
 	// by name, the empty name for the requests outside one.
 	collectionOpen map[string]*bool
+	// exampleOpen keeps a saved request's Examples branch open, by request
+	// key. It is session-only.
+	exampleOpen map[string]*bool
 	// conflict holds a refused library save: the disk version, the draft,
 	// and the editor buffer the draft side of the diff keeps editing.
 	conflict *saveConflict
@@ -6179,6 +6182,20 @@ func (a *app) collectionShown(name string) *bool {
 	open := true
 	a.collectionOpen[name] = &open
 	return &open
+}
+
+// exampleShown returns the open state of a saved request's Examples branch.
+// Groups start closed and the choice lasts for this session only.
+func (a *app) exampleShown(key string) *bool {
+	if open, ok := a.exampleOpen[key]; ok {
+		return open
+	}
+	if a.exampleOpen == nil {
+		a.exampleOpen = make(map[string]*bool)
+	}
+	open := false
+	a.exampleOpen[key] = &open
+	return a.exampleOpen[key]
 }
 
 // selectedFlows are the flows chosen in the table, in the order captured.
