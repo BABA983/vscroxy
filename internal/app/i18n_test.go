@@ -58,8 +58,9 @@ func TestCatalogsMatch(t *testing.T) {
 		"websocketUrl": true, "wireshark": true,
 		// Hostnames and protocol names stay as they are.
 		"testAHostApiExample": true, "qosLevel": true,
-		// Agent product names keep their spelling.
+		// Agent and developer-tool product names keep their spelling.
 		"claudeCode": true, "codex": true, "cursor": true, "pi": true,
+		"curl": true, "firefox": true, "java": true, "nodeJs": true, "python": true,
 	}
 	for key, text := range en {
 		if zh[key] == text && !sameInChinese[key] {

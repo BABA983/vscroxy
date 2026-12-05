@@ -141,6 +141,13 @@ func (a *app) openClientSetupTarget(target string) {
 	}
 }
 
+// openClientSetupExamples opens the dialog's Examples tab on runtime, for the
+// guide's developer-tool entries.
+func (a *app) openClientSetupExamples(runtime string) {
+	a.openClientSetup()
+	a.clientUI.tab, a.clientUI.runtime = 1, runtime
+}
+
 // clientProxy is the address and CA the dialog shows. A stopped listener keeps
 // the last known values for review; only clientProxyReady permits an action.
 func (a *app) clientProxy() clientsetup.Proxy {

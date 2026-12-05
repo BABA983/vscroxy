@@ -6028,6 +6028,103 @@ func TestSetupGuideTrustStepOffersDiagnosticsUntilTrusted(t *testing.T) {
 	}
 }
 
+func TestSetupGuideCertificateTargetsOpenExistingSetups(t *testing.T) {
+	a := workspaceApp()
+	a.flows = []flow{{id: 1, live: true, kind: "connect", method: "CONNECT", host: "api.example.com:443", process: "Browser"}}
+	a.applyFilter()
+	a.srv = requestProxy(t)
+	a.guide = true
+	a.systemProxy.read = func(string) system.ProxyCheck { return system.ProxyCheck{Status: system.ProxyOff} }
+	a.certificate.checked = true
+	tt := ui.NewTester(a.view, 1280, 900)
+	tt.SetLocale("en-US")
+	tt.Frame()
+	if !tt.HasText(locales.InstallAndTrust()) || tt.HasText(locales.Simulator()) {
+		t.Fatalf("the collapsed banner should keep only the primary action: %v", tt.Texts())
+	}
+	if err := tt.Click("Show steps"); err != nil {
+		t.Fatal(err)
+	}
+	tt.Frame()
+	for _, want := range []string{
+		locales.ThisComputer(), locales.Ios(), locales.Simulator(), locales.DeviceEllipsis(),
+		locales.Android(), locales.DeviceOrEmulatorEllipsis(), locales.Firefox(), locales.SetUpEllipsis(),
+		locales.DeveloperTools(), locales.NodeJs(), locales.Python(), locales.Curl(), locales.Java(),
+	} {
+		if !tt.HasText(want) {
+			t.Fatalf("step 2 is missing %q: %v", want, tt.Texts())
+		}
+	}
+	closeSetup := func() {
+		a.clientUI.open, a.deviceUI.open = false, false
+		tt.Frame()
+	}
+	simulator, ok := tt.AccessByRole(ui.RoleButton, locales.Simulator())
+	if !ok {
+		t.Fatalf("the Simulator action is missing: %v", tt.Texts())
+	}
+	if runtime.GOOS == "darwin" {
+		if simulator.Disabled {
+			t.Fatal("the Simulator action is disabled on macOS")
+		}
+		if err := tt.Click(locales.Simulator()); err != nil {
+			t.Fatal(err)
+		}
+		if !a.clientUI.open || a.clientUI.target != clientTargetIOS || a.clientUI.tab != 0 {
+			t.Fatalf("Simulator opened %+v, want the iOS target", a.clientUI)
+		}
+		closeSetup()
+	} else if !simulator.Disabled || !strings.Contains(simulator.Description, locales.IosSimulatorsOnlyOnMacOS()) {
+		t.Fatalf("Simulator should be disabled with the macOS tip: %+v", simulator)
+	}
+
+	if err := tt.Click(locales.DeviceEllipsis()); err != nil {
+		t.Fatal(err)
+	}
+	tt.Frame()
+	if !a.deviceUI.open || a.deviceUI.platform != 0 {
+		t.Fatalf("Device… opened device setup %+v, want the iOS tab", a.deviceUI)
+	}
+	closeSetup()
+
+	a.clientUI.androidLoaded = true // keep the routing test off adb
+	if err := tt.Click(locales.DeviceOrEmulatorEllipsis()); err != nil {
+		t.Fatal(err)
+	}
+	if !a.clientUI.open || a.clientUI.target != clientTargetAndroid || a.clientUI.tab != 0 {
+		t.Fatalf("Android opened %+v, want the Android target", a.clientUI)
+	}
+	closeSetup()
+
+	if err := tt.Click(locales.SetUpEllipsis()); err != nil {
+		t.Fatal(err)
+	}
+	if !a.clientUI.open || a.clientUI.target != clientTargetFirefox || a.clientUI.tab != 0 {
+		t.Fatalf("Firefox opened %+v, want the Firefox target", a.clientUI)
+	}
+	closeSetup()
+
+	for _, tool := range []struct{ label, runtime string }{
+		{locales.NodeJs(), "Node.js"},
+		{locales.Python(), "Python"},
+		{locales.Curl(), "cURL"},
+	} {
+		if err := tt.Click(tool.label); err != nil {
+			t.Fatal(err)
+		}
+		if !a.clientUI.open || a.clientUI.tab != 1 || a.clientUI.runtime != tool.runtime {
+			t.Fatalf("%s opened %+v, want the Examples tab on %s", tool.label, a.clientUI, tool.runtime)
+		}
+		closeSetup()
+	}
+	if err := tt.Click(locales.Java()); err != nil {
+		t.Fatal(err)
+	}
+	if !a.clientUI.open || a.clientUI.target != clientTargetJava || a.clientUI.tab != 0 {
+		t.Fatalf("Java opened %+v, want the Java target", a.clientUI)
+	}
+}
+
 func TestCaptureEmptyStateOffersSetupWithoutConfusingFilteredTraffic(t *testing.T) {
 	a := workspaceApp()
 	a.flows = nil
