@@ -68,6 +68,33 @@ const (
 // capture reports whether the page reads captured traffic.
 func (p page) capture() bool { return p == pageLive }
 
+// The main window's default size. A first launch fits it to the primary
+// display's work area, leaving mainWindowMargin for the desktop; the minimum
+// is the smallest window the screens are laid out for. MyGo fits a window
+// restored from StateKey to its display itself.
+const (
+	mainWindowWidth     = 1280
+	mainWindowHeight    = 800
+	mainWindowMinWidth  = 960
+	mainWindowMinHeight = 600
+	mainWindowMargin    = 80
+)
+
+// fitMainWindow fits the main window's default to a work area. A display
+// that does not report one leaves the default.
+func fitMainWindow(width, height, workWidth, workHeight int) (int, int) {
+	if workWidth <= 0 || workHeight <= 0 {
+		return width, height
+	}
+	return min(width, max(mainWindowMinWidth, workWidth-mainWindowMargin)),
+		min(height, max(mainWindowMinHeight, workHeight-mainWindowMargin))
+}
+
+func mainWindowBounds() (int, int) {
+	area := mygo.Screen.PrimaryDisplay().WorkArea
+	return fitMainWindow(mainWindowWidth, mainWindowHeight, area.Width, area.Height)
+}
+
 // appSignal is the channel a test installs through watchApp. Construction
 // starts workers before a test can install it, so workers load it from other
 // goroutines: publish it with CompareAndSwap instead of assigning the field.
@@ -4575,12 +4602,13 @@ func Run() error {
 		// The first frame arms the watchdog only in a real window; Tester
 		// views in tests have no app window to watch.
 		a.watchdogArmed = true
+		width, height := mainWindowBounds()
 		a.win = mygo.NewWindow(mygo.WindowOptions{
 			Title:           brand.DisplayName,
-			Width:           1280,
-			Height:          800,
-			MinWidth:        960,
-			MinHeight:       600,
+			Width:           width,
+			Height:          height,
+			MinWidth:        mainWindowMinWidth,
+			MinHeight:       mainWindowMinHeight,
 			AutoHideMenuBar: true,
 			// The view draws the title bar under the window controls, so the
 			// toolbar and the traffic share one continuous surface.
