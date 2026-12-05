@@ -280,8 +280,15 @@ appear before EOF; an unrecognized encoding keeps the old byte-scanning
 behaviour. The request handler calls `finish` when it exits, including after a
 downstream write failure or `http.ErrAbortHandler`: that closes the queue and
 waits for the parser, so a client hang-up cannot strand the decoder goroutine.
-`TestGzipSSEEventsArriveBeforeEOF` sends gzip events with explicit flushes
-through the proxy and checks both live frames and byte-identical forwarding;
+Gzip uses a member-aware decoder with `Multistream(false)`: at each member
+boundary it returns that member's decoded bytes, then resets the reader on the
+same buffered feed for the next member. Without that, `gzip.Reader`'s default
+multistream mode waits for the next header before returning the current
+member's data, so a server that writes one member per event and holds the
+connection open delivers nothing until EOF.
+`TestGzipSSEEventsArriveBeforeEOF` keeps the stream open after both one member
+with sync flushes and one member per event, checks the frames arrive before
+release, and still checks byte-identical forwarding;
 `TestGzipSSEParserStopsWhenClientDisconnects` resets the client mid-stream and
 checks that the parser exits.
 
