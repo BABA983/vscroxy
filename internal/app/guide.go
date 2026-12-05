@@ -194,7 +194,11 @@ func (a *app) guideBanner(c *ui.Context, t *ui.Theme) {
 		})
 		if a.guideExpanded {
 			ui.Divider(c)
-			ui.Scroll(c).MaxHeight(12 * uikit.HeightControl).Children(func() {
+			// The bottom padding is scrollable content, so the last step can be
+			// scrolled clear of the viewport's edge and the table header below
+			// it instead of being cut in half there.
+			ui.Scroll(c).MaxHeight(12 * uikit.HeightControl).
+				PaddingBottom(t.Space(uikit.SpaceM)).Label(locales.SetupGuide()).Children(func() {
 				for i, step := range steps {
 					if i > 0 {
 						ui.Divider(c)
