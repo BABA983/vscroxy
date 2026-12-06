@@ -2438,8 +2438,10 @@ Select a flow and press **Replay**: the request goes out again through the
 proxy, so the new exchange is captured like any other and can be diffed
 against the original. A replay trusts the
 system's CAs and the proxy's own, so an HTTPS flow replays without the CA
-being trusted machine wide. A captured replay keeps HTTP/1.1; authored
-requests choose their own version on the **Settings** tab.
+being trusted machine wide. A captured replay repeats the client's protocol:
+an HTTPS exchange sent over HTTP/2 negotiates HTTP/2 again (falling back to
+HTTP/1.1 when the server no longer offers it), and everything else replays over
+HTTP/1.1. Authored requests choose their own version on the **Settings** tab.
 
 Ctrl/Cmd+R opens replay options for the inspected request; Ctrl/Cmd+Alt+C copies it as cURL.
 **Session → Replay chosen…** snapshots the selected HTTP requests and sends them

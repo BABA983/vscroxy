@@ -1737,10 +1737,26 @@ func (s *Server) Close() error {
 // sends of the same URL cannot pick up each other's responses. The preview
 // keeps at most 8 MiB; the capture still keeps the complete exchange.
 func (s *Server) Replay(ctx context.Context, f Flow) (Flow, error) {
-	// A capture replay repeats the exchange over HTTP/1.1, as it always has;
-	// a captured flow does not record the client's protocol, so there is
-	// nothing better to preserve. Authored requests choose their own version.
-	return s.ReplayWithPolicy(ctx, f, nil, TransferPolicy{HTTPVersion: "1.1"})
+	return s.ReplayWithPolicy(ctx, f, nil, TransferPolicy{HTTPVersion: replayHTTPVersion(f)})
+}
+
+// replayHTTPVersion repeats the protocol the client spoke, as Proxyman's
+// Repeat does: an HTTPS exchange sent over HTTP/2 negotiates HTTP/2 again,
+// falling back through ALPN when the server no longer offers it. Everything
+// else, including a flow without its connection, replays over HTTP/1.1.
+// Authored requests choose their own version.
+func replayHTTPVersion(f Flow) string {
+	if !strings.HasPrefix(strings.ToLower(strings.TrimSpace(f.Conn.Proto)), "http/2") {
+		return "1.1"
+	}
+	scheme := f.Scheme
+	if u, err := url.Parse(flowURL(f)); scheme == "" && err == nil {
+		scheme = u.Scheme
+	}
+	if !strings.EqualFold(scheme, "https") {
+		return "1.1" // h2c is not something the replay transport speaks
+	}
+	return ""
 }
 
 type replaySourceKey struct{}

@@ -3671,3 +3671,32 @@ func TestStopClosesThePortAndStartListensAgain(t *testing.T) {
 	}
 	conn.Close()
 }
+
+// A replay repeats the protocol the client spoke: an HTTPS exchange captured
+// over HTTP/2 reaches the server over HTTP/2 again, and one captured over
+// HTTP/1.1, or with no connection recorded, stays on HTTP/1.1.
+func TestReplayRepeatsTheClientsHTTPVersion(t *testing.T) {
+	protos := make(chan string, 4)
+	upstream := httptest.NewUnstartedServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		protos <- r.Proto
+		io.WriteString(w, "ok")
+	}))
+	upstream.EnableHTTP2 = true
+	upstream.StartTLS()
+	defer upstream.Close()
+	s, _ := startServer(t)
+	trustUpstream(t, s, upstream)
+	for _, tc := range []struct{ captured, want string }{
+		{"HTTP/2.0", "HTTP/2.0"},
+		{"HTTP/1.1", "HTTP/1.1"},
+		{"", "HTTP/1.1"},
+	} {
+		f := Flow{Method: "GET", URL: upstream.URL + "/again", Conn: ConnInfo{Proto: tc.captured}}
+		if _, err := s.Replay(t.Context(), f); err != nil {
+			t.Fatalf("captured %q: replay: %v", tc.captured, err)
+		}
+		if got := <-protos; got != tc.want {
+			t.Errorf("captured %q: the server saw %s, want %s", tc.captured, got, tc.want)
+		}
+	}
+}
