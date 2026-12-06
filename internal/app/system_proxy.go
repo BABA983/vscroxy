@@ -67,6 +67,9 @@ type proxySetup struct {
 	// takeBackPending says the footer's Take back was pressed while a check
 	// or write held the OS; it runs once that operation finishes.
 	takeBackPending bool
+	// resetPending is the same for Reset System Proxy, which a menu click
+	// sends just as refocusing the window starts a check of an owned proxy.
+	resetPending bool
 }
 
 // systemProxyTarget is the address applications are pointed at: the capture
@@ -246,6 +249,11 @@ func (a *app) setSystemProxy(on bool) {
 // puts back what was there before, then clears the fixed servers that remain,
 // such as those a crashed tool left pointing at a port nobody listens on.
 func (a *app) resetSystemProxy() {
+	s := &a.systemProxy
+	if s.checking || s.applying {
+		s.resetPending, s.takeBackPending = true, false
+		return
+	}
 	a.changeSystemProxy(false, true)
 }
 
@@ -418,6 +426,10 @@ func (a *app) drainSystemProxy() {
 		if s.takeBackPending {
 			s.takeBackPending = false
 			a.setSystemProxy(true)
+		}
+		if s.resetPending {
+			s.resetPending = false
+			a.resetSystemProxy()
 		}
 	default:
 	}
