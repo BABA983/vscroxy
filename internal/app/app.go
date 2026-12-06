@@ -1150,6 +1150,7 @@ func newApp() *app {
 			a.launchPort = saved.ProxyPort
 			a.socksOn, a.socksPort, a.socksAuth = saved.SOCKSOn, saved.SOCKSPort, saved.SOCKSAuth
 			a.socksUsername, a.socksPassword = saved.SOCKSUsername, saved.SOCKSPassword
+			a.breakWaitSeconds = saved.BreakWait
 			a.resetSOCKSDrafts()
 			a.launchSOCKS = a.socksEntry()
 			a.reverses = slices.Clone(saved.ReverseProxies)

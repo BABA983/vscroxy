@@ -583,6 +583,7 @@ func (a *app) applySettingsPrepared(s settings, prepared *upstream.Config) error
 	a.upstreamUI.loaded = false
 	if a.srv != nil {
 		a.srv.SetCertificates(a.certificates)
+		a.srv.SetBreakWait(a.breakWait())
 		if err := a.srv.SetReverseProxies(a.reverseConfigs()); err != nil {
 			a.reverseProblem = err.Error()
 		}
