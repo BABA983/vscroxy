@@ -30,7 +30,7 @@ func (a *app) openSSE() {
 	s := &a.sse
 	_, finished, _, _ := s.session.snapshot()
 	if finished {
-		if d := a.requestDocument; d != nil && d.protocol != "gRPC" && !request.IsWebSocket(d.composeURL) {
+		if d := a.requestDocument; d != nil && d.protocol != "gRPC" && !a.isWebSocket(d) {
 			r, err := d.value().Prepare(a.activeVars())
 			if err != nil {
 				s.problem = err.Error()

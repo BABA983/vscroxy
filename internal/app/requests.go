@@ -2027,7 +2027,7 @@ func (a *app) requestEditor(c *ui.Context, t *ui.Theme, d *requestDocument, f fl
 	}
 	pane.Children(func() {
 		a.requestPaneHeader(c, t, selected, d, f, paneTools{format: -1, width: width})
-		if *selected == composeTabBody && !request.IsWebSocket(d.composeURL) {
+		if *selected == composeTabBody && !a.isWebSocket(d) {
 			ui.Column(c).FillWidth().Padding(t.Space(uikit.SpaceM), t.Space(uikit.SpaceL)).Gap(t.Space(uikit.SpaceM)).Children(bodyTools)
 		}
 		// Settings is one Scroll of its own: it keeps the pane's padding
@@ -2556,7 +2556,7 @@ func (a *app) responseNextSteps(c *ui.Context, t *ui.Theme) {
 // checks or post-response tests yet, and the person has not dismissed the
 // hint for that request this session.
 func (a *app) showsResponseCheckHint(d *requestDocument) bool {
-	if d == nil || d.savedKey == "" || d.protocol != "" || request.IsWebSocket(d.composeURL) ||
+	if d == nil || d.savedKey == "" || d.protocol != "" || a.isWebSocket(d) ||
 		d.composeWaiting || !d.sentSet || d.response == nil || d.sendFailure != nil {
 		return false
 	}
@@ -2963,10 +2963,28 @@ func (a *app) sentFlowIndex(d *requestDocument) int {
 // webSocketConfig is the saved message list of a ws/wss request; an HTTP
 // request keeps none.
 func (d *requestDocument) webSocketConfig() request.WebSocketConfig {
-	if !request.IsWebSocket(d.composeURL) {
-		return request.WebSocketConfig{}
+	if request.IsWebSocket(d.composeURL) {
+		return request.WebSocketConfig{Messages: slices.Clone(d.wsMessages), WaitMS: int(d.wsWait)}
 	}
-	return request.WebSocketConfig{Messages: slices.Clone(d.wsMessages), WaitMS: int(d.wsWait)}
+	// A URL whose scheme comes from a variable, as {{wsUrl}}/echo, may be a
+	// WebSocket the document cannot tell from here; keep what its message
+	// editor holds. An HTTP document's editor holds nothing.
+	if strings.HasPrefix(d.composeURL, "{{") && (len(d.wsMessages) > 0 || int(d.wsWait) != int(request.DefaultWebSocketWait.Milliseconds())) {
+		return request.WebSocketConfig{Messages: slices.Clone(d.wsMessages), WaitMS: int(d.wsWait)}
+	}
+	return request.WebSocketConfig{}
+}
+
+// isWebSocket says whether d sends as a WebSocket: its URL has a ws:// or
+// wss:// scheme as written, or once the variables it starts with resolve.
+func (a *app) isWebSocket(d *requestDocument) bool {
+	if d == nil || request.IsWebSocket(d.composeURL) {
+		return d != nil
+	}
+	if !strings.HasPrefix(d.composeURL, "{{") {
+		return false
+	}
+	return request.IsWebSocket(request.ExpandVars(d.composeURL, a.inheritance(d.composeCollection).Values(a.activeVars())))
 }
 
 // webSocketTranscript shows a ws send as what was sent and heard, one block per
