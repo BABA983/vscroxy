@@ -52,14 +52,13 @@ type mcpConsentFile struct {
 
 const (
 	mcpConsentFormat  = "vscroxy-mcp-consents"
-	mcpConsentVersion = 2
+	mcpConsentVersion = 1
 	mcpConsentLimit   = 4096
 	mcpConsentKeySize = 32
 )
 
 // loadMCPConsents reads the local approval hashes. A missing file is an empty
-// list; a damaged file is ignored so it cannot block the app. The old v1
-// format has no shape/full distinction and is discarded by design.
+// list; a damaged file is ignored so it cannot block the app.
 func loadMCPConsents(path string) (map[string]mcpConsentApproval, error) {
 	if path == "" {
 		return map[string]mcpConsentApproval{}, nil

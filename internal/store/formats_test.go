@@ -60,8 +60,8 @@ func TestEveryFormatHasTestData(t *testing.T) {
 	}
 }
 
-// expectation names a fixture's migrated form: settings.v3.json is what
-// settings.json reads as at version 3.
+// expectation names a fixture's migrated form: settings.v2.json would be what
+// settings.json reads as at version 2.
 var expectation = regexp.MustCompile(`^(.+)\.v(\d+)\.json$`)
 
 // TestMigrationFixtures checks every format that has moved past version 1:

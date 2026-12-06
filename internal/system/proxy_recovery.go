@@ -193,7 +193,7 @@ func GuardProxy(path, target, bypassJSON string, input io.Reader, output io.Writ
 		reply(err)
 		return err
 	}
-	if err := saveProxyJournal(path, proxyJournal{Version: 2, Target: target, Before: before, Bypass: bypass.List, BypassSet: bypass.Set}); err != nil {
+	if err := saveProxyJournal(path, proxyJournal{Version: 1, Target: target, Before: before, Bypass: bypass.List, BypassSet: bypass.Set}); err != nil {
 		reply(err)
 		return err
 	}
@@ -273,7 +273,7 @@ func recoverProxy(path string) error {
 	if err := json.Unmarshal(data, &journal); err != nil {
 		return fmt.Errorf("read proxy recovery journal: %w", err)
 	}
-	if journal.Version != 2 || journal.Target == "" {
+	if journal.Version != 1 || journal.Target == "" {
 		return errors.New("unsupported proxy recovery journal; manual recovery required")
 	}
 	if err := restoreProxy(journal.Before, journal.Target, journal.Bypass, journal.BypassSet); err != nil {
