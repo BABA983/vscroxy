@@ -1494,6 +1494,9 @@ func (s *Server) waitBreakpoint(ctx context.Context, bp Breakpoint) *Decision {
 	return nil
 }
 
+// BreakWait reports how long a paused exchange waits for a decision.
+func (s *Server) BreakWait() time.Duration { return s.breakTimeout() }
+
 func (s *Server) breakTimeout() time.Duration {
 	if d := time.Duration(s.breakWait.Load()); d > 0 {
 		return d
