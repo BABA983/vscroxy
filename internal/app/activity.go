@@ -105,10 +105,9 @@ func (a *app) countActivity(start, end time.Time, band uikit.ActivityRange) (buc
 	return buckets, total, selected
 }
 
-// activityInline folds the strip into the capture toolbar. It draws the same
-// counts and reads the same brush as the strip, in the toolbar's row, and
-// takes no room when there is neither traffic nor a chosen range.
-func (a *app) activityInline(c *ui.Context, compact bool) bool {
+// currentActivity is the strip's counts as of now, counted again only when
+// the rows, the axis's end or the brush moved.
+func (a *app) currentActivity() *activityCache {
 	end := a.activityEnd(time.Now())
 	start, used := a.activityAxis(end)
 	band := a.activity.band(start)
@@ -117,10 +116,23 @@ func (a *app) activityInline(c *ui.Context, compact bool) bool {
 		*cache = activityCache{valid: true, end: end, start: start, used: used, selection: band}
 		cache.buckets, cache.total, cache.selected = a.countActivity(start, end, band)
 	}
-	buckets, total := cache.buckets, cache.total
-	if total == 0 && !a.activity.active() {
-		return false
-	}
+	return cache
+}
+
+// activityDrawn reports whether the strip has anything to draw: traffic in
+// its window or a chosen range. Without either it takes no room, and the
+// search field keeps it.
+func (a *app) activityDrawn() bool {
+	return a.currentActivity().total > 0 || a.activity.active()
+}
+
+// activityInline folds the strip into the capture toolbar. It draws the same
+// counts and reads the same brush as the strip, in the toolbar's row; the
+// toolbar places it only when activityDrawn.
+func (a *app) activityInline(c *ui.Context, compact bool) {
+	cache := a.currentActivity()
+	end, start, band := cache.end, cache.start, cache.selection
+	buckets, used, total := cache.buckets, cache.used, cache.total
 	key := 0
 	if view := a.views.activeView(); view != nil {
 		key = view.id
@@ -140,5 +152,4 @@ func (a *app) activityInline(c *ui.Context, compact bool) bool {
 		a.views.capture(a)
 		a.applyFilter()
 	}).Disabled(total == 0 && !a.activity.active())
-	return true
 }
