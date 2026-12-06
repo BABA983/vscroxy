@@ -49,7 +49,8 @@ jobs:
       # The toolchain's modernizers (range over int, slices/maps helpers,
       # strings.SplitSeq, ...) for the Go version in go.mod.
       - name: Check modern Go idioms
-        run: go fix -diff ./... > fix.diff || { cat fix.diff; echo 'run: go fix ./...'; exit 1; }
+        run: |
+          go fix -diff ./... > fix.diff || { cat fix.diff; echo 'run: go fix ./...'; exit 1; }
       - name: Check formatting
         run: test -z "$(gofmt -l cmd internal scripts)" || { gofmt -l cmd internal scripts; exit 1; }
       # Fails when a linked module or its license is missing from the notices.
