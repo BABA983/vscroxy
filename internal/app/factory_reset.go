@@ -1,9 +1,12 @@
 package app
 
 import (
+	"os"
+
 	"github.com/baba983/vscroxy/internal/datadir"
 	"github.com/baba983/vscroxy/internal/uikit"
 	"github.com/baba983/vscroxy/locales"
+	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/ui"
 )
 
@@ -50,5 +53,25 @@ func (a *app) reportFactoryReset() {
 		level:  noticeSuccess,
 		text:   locales.FactoryResetDone(),
 		detail: locales.FactoryResetPreviousData(shortenHome(moved)),
+	})
+}
+
+// openDataFolder opens a folder under the data root in the file manager, as
+// Proxyman's Help → Advanced does: the root itself, or its backups, where the
+// store keeps the copies a file had before each save replaced it. A folder no
+// save has made yet is created rather than reported missing.
+func (a *app) openDataFolder(path string) {
+	if a.dataDir == "" || path == "" {
+		a.warn(locales.FactoryResetNoDataFolder())
+		return
+	}
+	go guarded(func() {
+		err := os.MkdirAll(path, 0o700)
+		if err == nil {
+			err = mygo.Shell.OpenPath(path)
+		}
+		if err != nil {
+			a.fail(locales.OpenFolder(), err)
+		}
 	})
 }

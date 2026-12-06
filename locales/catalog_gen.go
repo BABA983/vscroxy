@@ -45211,3 +45211,33 @@ func FactoryResetPreviousData(folder string) string {
 func (msgs Messages) FactoryResetPreviousData(folder string) string {
 	return Catalog.Format(msgs.locale, "factoryResetPreviousData", map[string]any{"folder": folder})
 }
+
+// OpenDataFolder says "Open Data Folder"
+// in the language the app shows.
+func OpenDataFolder() string { return In(i18n.Locale()).OpenDataFolder() }
+
+// OpenDataFolder says "Open Data Folder"
+// in the language of msgs.
+func (msgs Messages) OpenDataFolder() string {
+	return Catalog.Format(msgs.locale, "openDataFolder", nil)
+}
+
+// OpenBackupFolder says "Open Backup Folder"
+// in the language the app shows.
+func OpenBackupFolder() string { return In(i18n.Locale()).OpenBackupFolder() }
+
+// OpenBackupFolder says "Open Backup Folder"
+// in the language of msgs.
+func (msgs Messages) OpenBackupFolder() string {
+	return Catalog.Format(msgs.locale, "openBackupFolder", nil)
+}
+
+// OpenFolder says "Open folder"
+// in the language the app shows.
+func OpenFolder() string { return In(i18n.Locale()).OpenFolder() }
+
+// OpenFolder says "Open folder"
+// in the language of msgs.
+func (msgs Messages) OpenFolder() string {
+	return Catalog.Format(msgs.locale, "openFolder", nil)
+}

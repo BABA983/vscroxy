@@ -139,6 +139,8 @@ func (a *app) menu() *mygo.Menu {
 		mygo.Separator(),
 		command("help.report-issue", locales.ReportIssue()),
 		mygo.Separator(),
+		command("app.open-data-folder", locales.OpenDataFolder()),
+		command("app.open-backup-folder", locales.OpenBackupFolder()),
 		command("network.reset-system-proxy", locales.ResetSystemProxy()),
 		command("app.factory-reset", locales.FactoryResetEllipsis()),
 	}}, &mygo.MenuItem{Role: mygo.RoleWindowMenu})

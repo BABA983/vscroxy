@@ -4340,6 +4340,11 @@ captures and the CA kept there go with the folder, and moving it back undoes
 the reset. Collections in a project folder are not touched. The new CA must be
 trusted again; remove the old **vscroxy CA** as described in the README.
 
+**Help → Open Data Folder** opens the data folder in the file manager, and
+**Help → Open Backup Folder** opens its `backups` folder, where the last ten
+copies of each settings, rules and collection file are kept from before each
+save replaced them.
+
 **Settings → AI agents** lets the command-line and MCP clients control this
 running app. It is off by default; the switch stays on across launches and is
 never exported. The page also copies MCP client snippets and the terminal

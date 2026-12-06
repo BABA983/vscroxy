@@ -9509,5 +9509,8 @@
   "factoryResetNoDataFolder": "Factory reset needs a data folder, and this launch has none.",
   "factoryResetDone": "vscroxy was reset to a fresh install.",
   "factoryResetPreviousData": "Your previous data folder is {folder}. Move it back over the new one to undo the reset.",
-  "@factoryResetPreviousData": {"placeholders": {"folder": {"type": "String"}}}
+  "@factoryResetPreviousData": {"placeholders": {"folder": {"type": "String"}}},
+  "openDataFolder": "Open Data Folder",
+  "openBackupFolder": "Open Backup Folder",
+  "openFolder": "Open folder"
 }
