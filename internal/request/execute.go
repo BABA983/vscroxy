@@ -339,9 +339,7 @@ func (r Request) Execute(ctx context.Context, srv *capture.Server, in Context, v
 				out.Err = err
 			}
 		}
-		return out
-	}
-	if IsWebSocket(req.URL) {
+	} else if IsWebSocket(req.URL) {
 		start := time.Now()
 		messages := r.webSocketMessages(req.Body, effective)
 		var pushed []string
