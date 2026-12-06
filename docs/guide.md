@@ -890,7 +890,7 @@ Within a route, the example is chosen by the request:
 A name beats a code, and a name or code no example has falls back to the first
 example. The server answers from the examples as they were when it started, so
 restart it after editing one. It stops when you choose the menu item again or
-quit the app. Per-example response delays are not supported yet.
+quit the app.
 
 ## Connection diagnostics
 
