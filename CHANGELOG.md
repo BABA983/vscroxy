@@ -57,8 +57,8 @@ release:
 
 - Every file the app owns carries a format version. A file from a newer version
   is refused and left untouched; older files are migrated, with a copy kept in
-  `~/.vscroxy/backups/` (the last 10 per file). See `AGENTS.md` and
-  `docs/architecture.md` 3.7.
+  `~/.vscroxy/backups/` (the last 10 per file). See
+  `internal/store/formats.go`.
 - No accounts, no telemetry, no analytics. The only connection the app starts on
   its own is the update check, which asks GitHub for the latest release number
   once per launch and can be turned off. See [PRIVACY.md](PRIVACY.md).

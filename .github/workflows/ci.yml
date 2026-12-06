@@ -75,7 +75,7 @@ jobs:
           name: collection-run-reports
           path: reports/
           if-no-files-found: ignore
-      # Reported, never blocking: see docs/architecture.md 3.11.
+      # Reported, never blocking: a regression signal, not a gate.
       - name: Benchmarks (100k requests)
         continue-on-error: true
         run: |
