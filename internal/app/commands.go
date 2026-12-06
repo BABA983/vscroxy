@@ -838,6 +838,12 @@ func registerGlobalCommands() *commandRegistry {
 	r.add("app.factory-reset", locales.FactoryResetEllipsis(), func(x *commandContext) {
 		x.a.factoryResetOpen = true
 	})
+	r.add("app.open-data-folder", locales.OpenDataFolder(), func(x *commandContext) {
+		x.a.openDataFolder(x.a.dataDir)
+	})
+	r.add("app.open-backup-folder", locales.OpenBackupFolder(), func(x *commandContext) {
+		x.a.openDataFolder(x.a.backupDir)
+	})
 	// Opening the browser needs the window's services, which a command does
 	// not receive. Capture them for this build so the id stays the same in
 	// the palette and the Help menu.
