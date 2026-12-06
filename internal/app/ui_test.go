@@ -2905,6 +2905,25 @@ func TestSearchPlaceholderYieldsToANarrowField(t *testing.T) {
 	}
 }
 
+// With no traffic in the activity window the sparkline draws nothing, so the
+// search field reaches the type chips instead of leaving its slot empty.
+func TestSearchFieldFillsAnEmptyActivitySlot(t *testing.T) {
+	a := workspaceApp() // its flows are outside the five-minute window
+	var field ui.Rect
+	tt := ui.NewTester(func(c *ui.Context) { a.view(c); field = a.search.Bounds(c) }, 1500, 800)
+	tt.SetLocale("en-US")
+	tt.Frame()
+	tt.Frame()
+	chip, ok := tt.Find(locales.ProtocolAndContentType("JSON"))
+	follow, ok2 := tt.Find(locales.AutoSelect())
+	if !ok || !ok2 {
+		t.Fatalf("the JSON chip or Auto-select is not drawn: %v", tt.Texts())
+	}
+	if gap := follow.X - (chip.X + chip.W); gap > 24 {
+		t.Errorf("%g points of empty room between the type chips and Auto-select (field %+v); the search field should take it", gap, field)
+	}
+}
+
 // The window is one chrome surface: the title bar, the sidebar and the footer
 // are the same color, and the screen floats on them as a canvas panel with a
 // gutter at the window's right edge (and at its left while the sidebar is

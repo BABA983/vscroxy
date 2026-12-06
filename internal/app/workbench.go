@@ -317,7 +317,9 @@ func (a *app) captureToolbar(c *ui.Context, t *ui.Theme, listWidth float32) {
 	// narrower column, as a split group's list gets, leaves the protocols to
 	// the More menu rather than cutting off the actions that belong to the
 	// table.
-	showActivity := rowWidth >= 760 && !a.captureConditionsBeyondTime()
+	// An empty sparkline takes no room: the field keeps its width, rather than
+	// leaving a gap before the actions.
+	showActivity := rowWidth >= 760 && !a.captureConditionsBeyondTime() && a.activityDrawn()
 	compactActivity := rowWidth < 1000
 	activityWidth := float32(0)
 	if showActivity {
