@@ -636,9 +636,6 @@ func TestStrictHTTPDoesNotLeakToKeepAliveRequests(t *testing.T) {
 	}
 }
 
-//go:fix inline
-func ptr[T any](v T) *T { return new(v) }
-
 // HTTP version, URL encoding and the cookie jar inherit like the other
 // request settings; an explicit request value wins over the folder's.
 func TestHTTPVersionAndRequestSwitchesInherit(t *testing.T) {

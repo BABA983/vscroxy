@@ -1352,9 +1352,6 @@ func TestPostmanRedirectSettingsInheritIndependently(t *testing.T) {
 	}
 }
 
-//go:fix inline
-func ptr[T any](v T) *T { return new(v) }
-
 // A path variable keeps its :name segment and its value through export and
 // import, so the value stays editable after a Postman round trip.
 func TestPathVariablesRoundTrip(t *testing.T) {
