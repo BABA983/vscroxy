@@ -231,7 +231,15 @@ func TestOneClickTerminalLaunchesTheGeneratedScript(t *testing.T) {
 	if a.clientUI.problem != "" {
 		t.Fatalf("launch problem: %s", a.clientUI.problem)
 	}
-	args, err := os.ReadFile(out)
+	// The launch returns once the terminal starts; the fake writes its
+	// arguments a moment later, so wait for them as the Firefox test does.
+	var args []byte
+	var err error
+	for deadline := time.Now().Add(20 * time.Second); time.Now().Before(deadline); time.Sleep(10 * time.Millisecond) {
+		if args, err = os.ReadFile(out); err == nil && len(args) > 0 {
+			break
+		}
+	}
 	if err != nil {
 		t.Fatalf("terminal did not run: %v", err)
 	}
