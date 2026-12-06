@@ -147,16 +147,16 @@ func (a *app) setupGuide(c *ui.Context) {
 }
 
 // guideRequestCard is the request track of the first screen: one click opens
-// the built-in sample API, with no proxy or certificate setup.
+// the built-in Playground, with no proxy or certificate setup.
 func (a *app) guideRequestCard(c *ui.Context, t *ui.Theme) {
 	ui.Row(c).FillWidth().Padding(t.Space(uikit.SpaceL), t.Space(uikit.SpaceXL)).Gap(t.Space(uikit.SpaceL)).
 		AlignItems(ui.Center).Border(1, t.Border).Radius(uikit.RadiusPanel).Background(t.Background).Children(func() {
 		ui.Column(c).Grow(1).MinWidth(0).Gap(t.Space(uikit.SpaceXS)).Children(func() {
 			uikit.BodyStrong(c, locales.SendYourFirstRequest())
-			uikit.Hint(c, locales.TrySampleApiNoSetup())
+			uikit.Hint(c, locales.OpenPlaygroundNoSetup())
 		})
-		if uikit.PrimaryButton(c, locales.TrySampleApi()).Clicked() {
-			a.trySampleAPI()
+		if uikit.PrimaryButton(c, locales.OpenPlayground()).Clicked() {
+			a.openPlayground()
 		}
 	})
 }

@@ -33,6 +33,12 @@ The first public release. Everything below is in this version; the items under
   reports.
 - Postman v2.0/2.1 and v3, OpenAPI, Insomnia, Bruno, Hoppscotch, Swagger 2,
   cURL and `.http` import.
+- The Playground: a collection of about a hundred requests, in English or
+  Chinese, served by a local server the app runs. It covers every method, body
+  and auth type, cookies, response formats, a REST resource, scripts, GraphQL,
+  WebSocket, SSE, Socket.IO, gRPC, MQTT and MCP, works offline, and its tests
+  pass in a collection run. A first launch adds it; **Open the
+  Playground** brings it back.
 
 ### Automation
 

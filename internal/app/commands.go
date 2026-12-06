@@ -799,7 +799,7 @@ func registerGlobalCommands() *commandRegistry {
 	}).when(func(x *commandContext) bool { return x.a.libraryMoveTarget().valid() }, locales.MoveNoSelection()).
 		in("collection")
 	r.add("request.new", locales.NewRequest(), func(x *commandContext) { x.a.openCompose() }).keys(ui.Cmd, ui.KeyN)
-	r.add("sample.try", locales.TrySampleApi(), func(x *commandContext) { x.a.trySampleAPI() }).in("collection")
+	r.add("playground.open", locales.OpenPlayground(), func(x *commandContext) { x.a.openPlayground() }).in("collection")
 	r.add("request.import-curl", locales.ImportCurl(), func(x *commandContext) { x.a.openCurlImport() })
 	r.add("collection.reload", locales.ReloadCollectionsFromDisk(), func(x *commandContext) {
 		x.a.loadRequestAssets()

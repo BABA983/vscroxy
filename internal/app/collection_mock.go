@@ -75,19 +75,6 @@ func (a *app) startCollectionMock(path string) {
 // returns the running one. A second start for the same collection returns the
 // first, unchanged.
 func (a *app) startCollectionMockWithOptions(path string, opts mockserver.Options) (*collectionMock, error) {
-	return a.startCollectionMockServer(path, opts, false)
-}
-
-// startCollectionMockQuiet starts a collection's mock without the running
-// notice. The sample API uses it at launch and on its own action, where a
-// toast would report plumbing rather than something the reader did.
-func (a *app) startCollectionMockQuiet(path string) (*collectionMock, error) {
-	return a.startCollectionMockServer(path, mockserver.Options{}, true)
-}
-
-// startCollectionMockServer is the one start path; quiet suppresses only the
-// running notices.
-func (a *app) startCollectionMockServer(path string, opts mockserver.Options, quiet bool) (*collectionMock, error) {
 	if m := a.mocks[path]; m != nil {
 		return m, nil
 	}
@@ -132,10 +119,10 @@ func (a *app) startCollectionMockServer(path string, opts mockserver.Options, qu
 		a.mocks = map[string]*collectionMock{}
 	}
 	a.mocks[path] = m
-	if !quiet && m.url != "" {
+	if m.url != "" {
 		a.done(locales.MockServerRunning(path, m.url))
 	}
-	if !quiet && m.grpcURL != "" {
+	if m.grpcURL != "" {
 		a.done(locales.MockGRPCServerRunning(path, m.grpcURL))
 	}
 	return m, nil

@@ -5864,15 +5864,15 @@ func TestSettingsTabChangesSharedState(t *testing.T) {
 }
 
 // With nothing saved, each empty state still offers a way to a request; the
-// sample API is the one that needs no import file or proxy setup.
-func TestEmptyStatesOfferTheSampleAPI(t *testing.T) {
+// Playground is the one that needs no import file or proxy setup.
+func TestEmptyStatesOfferThePlayground(t *testing.T) {
 	t.Run("collections", func(t *testing.T) {
 		a := workspaceApp()
 		a.requests, a.folders = nil, nil
 		a.sidebarMode = sidebarCollections
 		tt := ui.NewTester(a.view, 1280, 800)
 		tt.Frame()
-		for _, want := range []string{"No saved requests yet.", "New request", "Import…", "Paste cURL…", "Try the sample API"} {
+		for _, want := range []string{"No saved requests yet.", "New request", "Import…", "Paste cURL…", "Open the Playground"} {
 			if !tt.HasText(want) {
 				t.Fatalf("Collections empty state lacks %q: %q", want, tt.Texts())
 			}
@@ -5888,7 +5888,7 @@ func TestEmptyStatesOfferTheSampleAPI(t *testing.T) {
 		a.page, a.requestDocument = pageRequest, nil
 		tt := ui.NewTester(a.view, 1280, 800)
 		tt.Frame()
-		for _, want := range []string{"Create request", "Paste cURL…", "Try the sample API"} {
+		for _, want := range []string{"Create request", "Paste cURL…", "Open the Playground"} {
 			if !tt.HasText(want) {
 				t.Fatalf("request empty state lacks %q: %q", want, tt.Texts())
 			}
@@ -5901,8 +5901,8 @@ func TestEmptyStatesOfferTheSampleAPI(t *testing.T) {
 		a.runner.load(nil)
 		tt := ui.NewTester(a.view, 1280, 800)
 		tt.Frame()
-		if !tt.HasText("Try the sample API") {
-			t.Fatalf("runner empty state lacks the sample API: %q", tt.Texts())
+		if !tt.HasText("Open the Playground") {
+			t.Fatalf("runner empty state lacks the Playground: %q", tt.Texts())
 		}
 	})
 	t.Run("live", func(t *testing.T) {
@@ -5913,8 +5913,8 @@ func TestEmptyStatesOfferTheSampleAPI(t *testing.T) {
 		a.srv = requestProxy(t)
 		tt := ui.NewTester(a.view, 1280, 800)
 		tt.Frame()
-		if !tt.HasText("Or send a request from the sample API") {
-			t.Fatalf("Live empty state lacks the sample API link: %q", tt.Texts())
+		if !tt.HasText("Or send a request from the Playground") {
+			t.Fatalf("Live empty state lacks the Playground link: %q", tt.Texts())
 		}
 	})
 }
@@ -6035,7 +6035,7 @@ func TestSetupGuideHidesTrafficChromeAndStartsCapture(t *testing.T) {
 	if !tt.HasText("Start capture") || !tt.HasText("Diagnose capture…") {
 		t.Fatalf("the stopped first step lacks its actions: %v", tt.Texts())
 	}
-	for _, want := range []string{"Send your first request", "Try the sample API", "Capture this computer's traffic"} {
+	for _, want := range []string{"Send your first request", "Open the Playground", "Capture this computer's traffic"} {
 		if !tt.HasText(want) {
 			t.Fatalf("the full-page guide lacks %q: %v", want, tt.Texts())
 		}

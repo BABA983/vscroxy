@@ -14,9 +14,9 @@ import (
 	"github.com/baba983/vscroxy/internal/request"
 )
 
-// sampleAPIApp is an app with a private library, environments file and
-// settings path, so seeding and the mock URL write touch no real data.
-func sampleAPIApp(t *testing.T) *app {
+// playgroundApp is an app with a private library, environments file and
+// settings path, so seeding and the address writes touch no real data.
+func playgroundApp(t *testing.T) *app {
 	t.Helper()
 	a := workspaceApp()
 	a.requests, a.folders = nil, nil
@@ -26,68 +26,76 @@ func sampleAPIApp(t *testing.T) *app {
 	a.library.backupDir = t.TempDir()
 	a.envsPath = filepath.Join(t.TempDir(), "env.json")
 	a.settingsPath = filepath.Join(t.TempDir(), "settings.json")
+	t.Cleanup(a.stopPlayground)
 	return a
 }
 
-func sampleRequestByID(t *testing.T, a *app, id string) savedRequest {
+func playgroundRequestByID(t *testing.T, a *app, id string) savedRequest {
 	t.Helper()
 	at := slices.IndexFunc(a.requests, func(r savedRequest) bool { return r.ID == id })
 	if at < 0 {
-		t.Fatalf("no sample request %q in %d requests", id, len(a.requests))
+		t.Fatalf("no Playground request %q in %d requests", id, len(a.requests))
 	}
 	return a.requests[at]
 }
 
-// A first launch seeds the sample collection through the library files; a
-// launch with settings already written leaves the library alone.
-func TestFirstLaunchSeedsTheSampleCollection(t *testing.T) {
-	a := sampleAPIApp(t)
+// A first launch seeds the Playground through the library files, and every
+// request survives them unchanged; a launch with settings already written
+// leaves the library alone.
+func TestFirstLaunchSeedsThePlayground(t *testing.T) {
+	a := playgroundApp(t)
 	a.firstRun = true
 	a.loadRequestAssets()
-	a.seedSampleCollectionOnFirstLaunch()
-	if len(a.requests) != len(sampleRequestOrder) {
-		t.Fatalf("first launch seeded %d requests, want %d: %+v", len(a.requests), len(sampleRequestOrder), a.requests)
+	a.seedPlaygroundOnFirstLaunch()
+	seeded := slices.Clone(a.requests)
+	if len(seeded) != len(playgroundOrder()) {
+		t.Fatalf("first launch seeded %d requests, want all %d", len(seeded), len(playgroundOrder()))
 	}
-	for _, id := range sampleRequestOrder {
-		r := sampleRequestByID(t, a, id)
-		if r.Name == "" || r.Description == "" || len(r.Examples) == 0 {
-			t.Fatalf("sample request %q is incomplete: %+v", id, r)
+	for _, protocol := range []string{"", "gRPC", "Socket.IO", "MQTT", "MCP"} {
+		if !slices.ContainsFunc(seeded, func(r savedRequest) bool { return r.Protocol == protocol }) {
+			t.Fatalf("the Playground has no %q request", protocol)
 		}
-		if r.Method == "" || !strings.HasPrefix(r.URL, "{{baseUrl}}/") {
-			t.Fatalf("sample request %q has %s %q", id, r.Method, r.URL)
-		}
-	}
-	if r := sampleRequestByID(t, a, "sample-profile"); !strings.Contains(r.Headers, `{{response "Log in" "/access_token"}}`) {
-		t.Fatalf("profile header = %q", r.Headers)
 	}
 	if !slices.ContainsFunc(a.folders, func(f request.Folder) bool {
-		return f.Path == "Sample API" && len(f.Variables) == 1 && f.Variables[0].Name == "baseUrl" && f.Variables[0].Initial == ""
+		return f.Path == "Playground" && slices.ContainsFunc(f.Variables, func(v request.Variable) bool { return v.Name == "baseUrl" && v.Initial == "" })
 	}) {
-		t.Fatalf("sample collection settings = %+v", a.folders)
+		t.Fatalf("Playground collection settings = %+v", a.folders[0])
+	}
+	if got := a.library.folderOrder["Playground"]; len(got) < 13 || got[0] != "Request methods" {
+		t.Fatalf("top-level folder order = %q", got)
 	}
 	// The seed is the normal request/folder formats, not an in-memory shortcut.
 	requests, folders, _, err := loadLibrary(a.library.root)
-	if err != nil || len(requests) != len(sampleRequestOrder) ||
-		!slices.ContainsFunc(requests, func(r savedRequest) bool { return r.Collection == "Sample API/Basics" }) ||
-		!slices.ContainsFunc(folders, func(f request.Folder) bool { return f.Path == "Sample API" }) {
+	if err != nil || len(folders) != len(a.folders) {
 		t.Fatalf("library on disk = %d requests, %d folders, %v", len(requests), len(folders), err)
 	}
+	for _, want := range seeded {
+		at := slices.IndexFunc(requests, func(r savedRequest) bool { return r.ID == want.ID })
+		if at < 0 {
+			t.Fatalf("%s is not on disk", want.ID)
+		}
+		got, _ := json.Marshal(requests[at])
+		wantJSON, _ := json.Marshal(want)
+		if string(got) != string(wantJSON) {
+			t.Fatalf("%s changed on disk:\n got %s\nwant %s", want.ID, got, wantJSON)
+		}
+	}
 
-	b := sampleAPIApp(t)
+	b := playgroundApp(t)
 	if err := os.WriteFile(b.settingsPath, []byte("{\"version\":1}\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	b.firstRun = false
 	b.loadRequestAssets()
-	b.seedSampleCollectionOnFirstLaunch()
+	b.seedPlaygroundOnFirstLaunch()
 	if len(b.requests) != 0 {
 		t.Fatalf("an existing settings file still seeded %d requests", len(b.requests))
 	}
 }
 
 // The settings file is the launch's own switch: a fresh data root seeds the
-// sample, while a root that already has settings leaves its library alone.
-func TestNewAppSeedsTheSampleOnlyOnAFirstLaunch(t *testing.T) {
+// Playground, while a root that already has settings leaves its library alone.
+func TestNewAppSeedsThePlaygroundOnlyOnAFirstLaunch(t *testing.T) {
 	t.Run("first launch", func(t *testing.T) {
 		root, home := t.TempDir(), t.TempDir()
 		datadir.Reset()
@@ -96,11 +104,12 @@ func TestNewAppSeedsTheSampleOnlyOnAFirstLaunch(t *testing.T) {
 		useTempHome(t, home)
 		a := newApp()
 		t.Cleanup(a.views.stopSearch)
+		t.Cleanup(a.stopPlayground)
 		if a.srv != nil {
 			t.Cleanup(func() { _ = a.srv.Close() })
 		}
-		if got := len(a.sampleRequests()); got != len(sampleRequestOrder) {
-			t.Fatalf("a first launch loaded %d sample requests, want %d", got, len(sampleRequestOrder))
+		if got := len(a.playgroundRequests()); got != len(playgroundOrder()) {
+			t.Fatalf("a first launch loaded %d Playground requests, want %d", got, len(playgroundOrder()))
 		}
 	})
 	t.Run("existing settings", func(t *testing.T) {
@@ -114,17 +123,19 @@ func TestNewAppSeedsTheSampleOnlyOnAFirstLaunch(t *testing.T) {
 		}
 		a := newApp()
 		t.Cleanup(a.views.stopSearch)
+		t.Cleanup(a.stopPlayground)
 		if a.srv != nil {
 			t.Cleanup(func() { _ = a.srv.Close() })
 		}
-		if got := len(a.sampleRequests()); got != 0 {
-			t.Fatalf("an existing settings file still seeded %d sample requests", got)
+		if got := len(a.playgroundRequests()); got != 0 {
+			t.Fatalf("an existing settings file still seeded %d Playground requests", got)
 		}
 	})
 }
 
-// drainSampleFlows waits for the send's flow, then hands it to the Live table.
-func drainSampleFlows(t *testing.T, a *app, want int) []capture.Flow {
+// drainPlaygroundFlows waits for the sends' flows, then hands them to the
+// Live table.
+func drainPlaygroundFlows(t *testing.T, a *app, want int) []capture.Flow {
 	t.Helper()
 	var got []capture.Flow
 	deadline := time.After(3 * time.Second)
@@ -148,115 +159,97 @@ func drainSampleFlows(t *testing.T, a *app, want int) []capture.Flow {
 	}
 }
 
-func executeSample(t *testing.T, a *app, id string) request.Execution {
+func executePlayground(t *testing.T, a *app, id string) request.Execution {
 	t.Helper()
-	r := sampleRequestByID(t, a, id)
+	r := playgroundRequestByID(t, a, id)
 	return r.Execute(t.Context(), a.srv, a.sendContext(r.Request), a.activeVars(), nil)
 }
 
-// The sample mock answers every request through the capture proxy, and each
-// send lands in Live. The profile send resolves its Bearer token by sending
-// Log in first.
-func TestSampleAPIRunsThroughCaptureAndLive(t *testing.T) {
-	a := sampleAPIApp(t)
+// Sends from the seeded collection reach the Playground's server through the
+// capture proxy with the app's own variable scopes and auth, their tests
+// pass, and each lands in Live.
+func TestPlaygroundRunsThroughCaptureAndLive(t *testing.T) {
+	a := playgroundApp(t)
 	a.firstRun = true
 	a.loadRequestAssets()
-	a.seedSampleCollectionOnFirstLaunch()
+	a.seedPlaygroundOnFirstLaunch()
 	a.srv = requestProxy(t)
-	path, ok := a.sampleCollectionPath()
+	path, ok := a.playgroundPath()
 	if !ok {
-		t.Fatal("seeded library has no sample collection path")
+		t.Fatal("seeded library has no Playground collection path")
 	}
-	m, err := a.startSampleMock(path)
-	if err != nil {
+	if err := a.startPlayground(path); err != nil {
 		t.Fatal(err)
 	}
-	t.Cleanup(a.stopCollectionMocks)
-	if current := a.folderCurrent[path]["baseUrl"]; current != m.url {
-		t.Fatalf("baseUrl Current = %q, mock URL = %q", current, m.url)
+	for name, value := range a.playground.Variables() {
+		if current := a.folderCurrent[path][name]; current != value {
+			t.Fatalf("%s Current = %q, want %q", name, current, value)
+		}
 	}
-
-	list := executeSample(t, a, "sample-list-users")
-	if list.Err != nil || list.Response == nil || list.Response.Status != 200 {
-		t.Fatalf("List users = %+v, response %+v", list, list.Response)
+	for _, id := range []string{"playground-get-query", "playground-collection-variable", "playground-inherited", "playground-oauth2"} {
+		got := executePlayground(t, a, id)
+		if got.Err != nil || got.Response == nil || len(got.Tests) == 0 {
+			t.Fatalf("%s = %+v", id, got)
+		}
+		for _, test := range got.Tests {
+			if !test.Pass {
+				t.Fatalf("%s: %q failed: %s", id, test.Name, test.Error)
+			}
+		}
 	}
-	var users []struct {
-		ID    int    `json:"id"`
-		Name  string `json:"name"`
-		Email string `json:"email"`
-	}
-	if err := json.Unmarshal([]byte(list.Response.ResponseBody), &users); err != nil || len(users) != 3 {
-		t.Fatalf("List users body = %q (%v)", list.Response.ResponseBody, err)
-	}
-	drainSampleFlows(t, a, 1)
-	if !slices.ContainsFunc(a.flows, func(f flow) bool { return f.path == "/users" && f.status == 200 }) {
-		t.Fatalf("List users is not in Live: %+v", a.flows)
-	}
-
-	start := time.Now()
-	slow := executeSample(t, a, "sample-slow-response")
-	if slow.Response == nil || slow.Response.Status != 200 {
-		t.Fatalf("Slow response = %+v, response %+v", slow, slow.Response)
-	}
-	if elapsed := time.Since(start); elapsed < 1500*time.Millisecond {
-		t.Fatalf("Slow response took %v, want at least 1.5s", elapsed)
-	}
-	drainSampleFlows(t, a, 1)
-	if !slices.ContainsFunc(a.flows, func(f flow) bool { return f.path == "/slow" }) {
-		t.Fatalf("Slow response is not in Live: %+v", a.flows)
-	}
-
-	errorSend := executeSample(t, a, "sample-server-error")
-	if errorSend.Response == nil || errorSend.Response.Status != 500 {
-		t.Fatalf("Server error = %+v, response %+v", errorSend, errorSend.Response)
-	}
-	drainSampleFlows(t, a, 1)
-	if !slices.ContainsFunc(a.flows, func(f flow) bool { return f.path == "/error" && f.status == 500 }) {
-		t.Fatalf("Server error is not in Live: %+v", a.flows)
-	}
-
-	profile := executeSample(t, a, "sample-profile")
-	if profile.Err != nil || profile.Response == nil || profile.Response.Status != 200 {
-		t.Fatalf("Get my profile = %+v, response %+v", profile, profile.Response)
-	}
-	flows := drainSampleFlows(t, a, 2)
-	if !slices.ContainsFunc(flows, func(f capture.Flow) bool {
-		return f.Path == "/login" && f.Status == 200
-	}) {
-		t.Fatalf("Log in did not run for the profile reference: %+v", flows)
-	}
-	me := slices.IndexFunc(flows, func(f capture.Flow) bool { return f.Path == "/me" })
-	if me < 0 || flows[me].RequestHeader.Get("Authorization") != "Bearer sample-token" {
-		t.Fatalf("profile request did not carry the resolved token: %+v", flows)
-	}
-	if !slices.ContainsFunc(a.flows, func(f flow) bool { return f.path == "/me" }) {
-		t.Fatalf("Get my profile is not in Live: %+v", a.flows)
+	flows := drainPlaygroundFlows(t, a, 5) // OAuth 2.0 fetches its token first
+	for _, path := range []string{"/get", "/users/1", "/basic-auth/playground/secret", "/oauth/token", "/oauth/me"} {
+		if !slices.ContainsFunc(flows, func(f capture.Flow) bool { p, _, _ := strings.Cut(f.Path, "?"); return p == path }) {
+			t.Fatalf("%s did not go through the proxy: %+v", path, flows)
+		}
+		if !slices.ContainsFunc(a.flows, func(f flow) bool { p, _, _ := strings.Cut(f.path, "?"); return p == path }) {
+			t.Fatalf("%s is not in Live", path)
+		}
 	}
 }
 
-// The palette action restores a deleted sample collection instead of leaving
-// the user with an empty library.
-func TestTrySampleAPIRestoresADeletedCollection(t *testing.T) {
-	a := sampleAPIApp(t)
+// The palette action restores a deleted Playground instead of leaving the
+// user with an empty library, and starts its server.
+func TestOpenPlaygroundRestoresADeletedCollection(t *testing.T) {
+	a := playgroundApp(t)
 	a.firstRun = true
 	a.loadRequestAssets()
-	a.seedSampleCollectionOnFirstLaunch()
+	a.seedPlaygroundOnFirstLaunch()
 	if err := a.writeLibrary(nil, nil); err != nil {
 		t.Fatal(err)
 	}
 	if len(a.requests) != 0 {
 		t.Fatalf("delete left %d requests", len(a.requests))
 	}
-	a.trySampleAPI()
-	t.Cleanup(a.stopCollectionMocks)
-	if len(a.sampleRequests()) != len(sampleRequestOrder) {
-		t.Fatalf("Try the sample API restored %d requests, want %d", len(a.sampleRequests()), len(sampleRequestOrder))
+	a.openPlayground()
+	if len(a.playgroundRequests()) != len(playgroundOrder()) {
+		t.Fatalf("Open the Playground restored %d requests, want %d", len(a.playgroundRequests()), len(playgroundOrder()))
 	}
-	if a.requestDocument == nil || a.requestDocument.assetID != "sample-list-users" {
-		t.Fatalf("the action opened %+v, want List users", a.requestDocument)
+	if a.requestDocument == nil || a.requestDocument.assetID != playgroundOrder()[0] {
+		t.Fatalf("the action opened %+v, want %s", a.requestDocument, playgroundOrder()[0])
 	}
-	path, _ := a.sampleCollectionPath()
-	if m := a.mocks[path]; m == nil || a.folderCurrent[path]["baseUrl"] != m.url {
-		t.Fatalf("restored sample has no mock/baseUrl: mock %+v current %q", m, a.folderCurrent[path]["baseUrl"])
+	path, _ := a.playgroundPath()
+	if a.playground == nil || !strings.HasPrefix(a.folderCurrent[path]["baseUrl"], "http://127.0.0.1:") {
+		t.Fatalf("restored Playground has no server/baseUrl: %+v current %q", a.playground, a.folderCurrent[path]["baseUrl"])
+	}
+}
+
+// Running the Playground checks every request a run can send and leaves the
+// MQTT and MCP documents, which only their interactive clients open, unchecked.
+func TestRunnerLeavesInteractiveOnlyDocumentsUnchecked(t *testing.T) {
+	a := playgroundApp(t)
+	a.firstRun = true
+	a.loadRequestAssets()
+	a.seedPlaygroundOnFirstLaunch()
+	path, _ := a.playgroundPath()
+	a.openRunnerFor(path)
+	if len(a.runner.steps) != len(playgroundOrder()) {
+		t.Fatalf("the Runner lists %d steps, want %d", len(a.runner.steps), len(playgroundOrder()))
+	}
+	for _, step := range a.runner.steps {
+		interactive := step.request.Protocol == "MQTT" || step.request.Protocol == "MCP"
+		if step.enabled == interactive {
+			t.Fatalf("%s (%q) enabled = %v", step.request.ID, step.request.Protocol, step.enabled)
+		}
 	}
 }
