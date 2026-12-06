@@ -65,9 +65,9 @@ func (a *app) planOpenAPISync(d *apiDocument, direction string) (openapiSync, er
 			// A generated {{base_url}} means the spec declares no server;
 			// keep the request's own host or base variable and take only the
 			// path from the spec.
-			if strings.HasPrefix(incoming.URL, "{{base_url}}") {
+			if after, ok := strings.CutPrefix(incoming.URL, "{{base_url}}"); ok {
 				if origin := urlOrigin(old.URL); origin != "" {
-					updatedURL = origin + strings.TrimPrefix(incoming.URL, "{{base_url}}")
+					updatedURL = origin + after
 				}
 			}
 			if old.URL == updatedURL && old.Description == incoming.Description {

@@ -389,10 +389,7 @@ func mqttConnectedNote(cfg request.MQTTConfig, conn *request.MQTTClient) string 
 }
 
 func reconnectDelay(attempt int) time.Duration {
-	delay := time.Second << min(attempt-1, 4)
-	if delay > 30*time.Second {
-		delay = 30 * time.Second
-	}
+	delay := min(time.Second<<min(attempt-1, 4), 30*time.Second)
 	return delay
 }
 

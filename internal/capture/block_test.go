@@ -4,6 +4,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"slices"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -171,10 +172,5 @@ func TestBlockRulePreviewActsOnWebSocketHandshakes(t *testing.T) {
 }
 
 func containsAction(actions []string, want string) bool {
-	for _, action := range actions {
-		if action == want {
-			return true
-		}
-	}
-	return false
+	return slices.Contains(actions, want)
 }

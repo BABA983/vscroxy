@@ -16,7 +16,7 @@ import (
 // preserve each KDE key, including the PAC script and exceptions, byte for byte.
 type proxySnapshot struct {
 	GNOME gnomeSnapshot `json:",omitempty"`
-	KDE   kdeSnapshot   `json:",omitempty"`
+	KDE   kdeSnapshot
 }
 
 // gnomeSnapshot stores raw GVariants so bypass lists, inactive servers and mode

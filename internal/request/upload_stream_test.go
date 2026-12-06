@@ -152,7 +152,7 @@ func TestUploadBodyRedirectReplaysTheStream(t *testing.T) {
 	if out.Err != nil || out.Response == nil || out.Response.Status != 200 || out.Response.URL != upstream.URL+"/start" {
 		t.Fatalf("redirect: %s: %v (%+v)", out.Stage, out.Err, out.Response)
 	}
-	for i := 0; i < 2; i++ {
+	for i := range 2 {
 		if got := <-sums; got != wantSum {
 			t.Fatalf("request %d body hash = %s, want %s", i+1, got, wantSum)
 		}

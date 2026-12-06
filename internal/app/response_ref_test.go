@@ -86,10 +86,10 @@ func responseRefPlanApp(t *testing.T) *app {
 		t.Fatal(err)
 	}
 	requests := []savedRequest{
-		{Request: request.Request{ID: "login", Name: "Login", Collection: "Shop", Method: "POST",
-			URL: "https://api.example.com/login"}},
-		{Request: request.Request{ID: "profile", Name: "Profile", Collection: "Shop", Method: "GET",
-			URL: "https://api.example.com/profile", Auth: request.Auth{Type: "Bearer", Token: "{{preview}}"}}},
+		{ID: "login", Name: "Login", Collection: "Shop", Method: "POST",
+			URL: "https://api.example.com/login"},
+		{ID: "profile", Name: "Profile", Collection: "Shop", Method: "GET",
+			URL: "https://api.example.com/profile", Auth: request.Auth{Type: "Bearer", Token: "{{preview}}"}},
 	}
 	if err := a.persistRequests(requests); err != nil {
 		t.Fatal(err)

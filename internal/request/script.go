@@ -397,9 +397,7 @@ func (r *scriptRun) effectiveValues() map[string]any {
 		for name, value := range scope {
 			values[name] = value
 		}
-		for name, value := range typed {
-			values[name] = value
-		}
+		maps.Copy(values, typed)
 	}
 	add(r.globals, r.typedScope("globals"))
 	add(r.collection, r.typedScope("collectionVariables"))
@@ -449,9 +447,7 @@ func (r *scriptRun) scopeValues(name string) map[string]any {
 	for key, value := range r.scope(name) {
 		values[key] = value
 	}
-	for key, value := range r.typedScope(name) {
-		values[key] = value
-	}
+	maps.Copy(values, r.typedScope(name))
 	return values
 }
 

@@ -5,6 +5,7 @@ import (
 	"encoding/json/jsontext"
 	"encoding/json/v2"
 	"fmt"
+	"maps"
 	"net/url"
 	"slices"
 	"sort"
@@ -542,17 +543,10 @@ func insomniaBodyRequest(out *request.Request, body *insomniaBody, skips *Tally)
 // hasInsomniaTags says whether any imported string still contains an
 // Insomnia template tag, which this app cannot evaluate.
 func hasInsomniaTags(requests []request.Request, folders []request.Folder) bool {
-	for _, r := range requests {
-		if insomniaRequestTagged(r) {
-			return true
-		}
+	if slices.ContainsFunc(requests, insomniaRequestTagged) {
+		return true
 	}
-	for _, f := range folders {
-		if insomniaFolderTagged(f) {
-			return true
-		}
-	}
-	return false
+	return slices.ContainsFunc(folders, insomniaFolderTagged)
 }
 
 func insomniaRequestTagged(r request.Request) bool {
@@ -764,13 +758,9 @@ func insomniaV4Environments(resources []insomniaResource) []Environment {
 		}
 		values := map[string]any{}
 		if parent := byID[resource.ParentID]; parent != nil && parent.Type == "environment" {
-			for name, value := range parent.Data {
-				values[name] = value
-			}
+			maps.Copy(values, parent.Data)
 		}
-		for name, value := range resource.Data {
-			values[name] = value
-		}
+		maps.Copy(values, resource.Data)
 		env := Environment{Name: cmp.Or(strings.TrimSpace(resource.Name), "Base Environment")}
 		env.Values = mapStringString(values)
 		out = append(out, env)
@@ -790,20 +780,12 @@ func insomniaV5Environments(base insomniaEnvironment) ([]Environment, []string) 
 	}
 	for _, sub := range base.SubEnvironments {
 		values := map[string]string{}
-		for name, value := range baseValues {
-			values[name] = value
-		}
+		maps.Copy(values, baseValues)
 		current := map[string]string{}
-		for name, value := range baseCurrent {
-			current[name] = value
-		}
+		maps.Copy(current, baseCurrent)
 		subValues, subCurrent, subWarning := insomniaEnvironmentValues(sub)
-		for name, value := range subValues {
-			values[name] = value
-		}
-		for name, value := range subCurrent {
-			current[name] = value
-		}
+		maps.Copy(values, subValues)
+		maps.Copy(current, subCurrent)
 		if len(current) == 0 {
 			current = nil
 		}

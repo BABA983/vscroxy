@@ -10,7 +10,6 @@ import (
 	"testing"
 	"time"
 
-	"github.com/baba983/vscroxy/internal/request"
 	"github.com/baba983/vscroxy/internal/store"
 	"github.com/baba983/vscroxy/locales"
 	"github.com/egoist/mygo/ui"
@@ -24,7 +23,7 @@ func saveConflictFixture(t *testing.T) (*app, string, []savedRequest, error) {
 	a := libraryApp(t)
 	a.backupDir = filepath.Join(t.TempDir(), "backups")
 	a.library.backupDir = a.backupDir
-	initial := savedRequest{Request: request.Request{ID: "one", Name: "One", Collection: "Shop", Method: "GET", URL: "https://old.example"}}
+	initial := savedRequest{ID: "one", Name: "One", Collection: "Shop", Method: "GET", URL: "https://old.example"}
 	if err := a.writeLibrary([]savedRequest{initial}, nil); err != nil {
 		t.Fatal(err)
 	}
@@ -32,7 +31,7 @@ func saveConflictFixture(t *testing.T) (*app, string, []savedRequest, error) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	outside := savedRequest{Request: request.Request{ID: "one", Name: "One", Method: "POST", URL: "https://outside.example"}}
+	outside := savedRequest{ID: "one", Name: "One", Method: "POST", URL: "https://outside.example"}
 	data, err := marshalFile(outside)
 	if err != nil {
 		t.Fatal(err)
@@ -250,8 +249,8 @@ func TestLateOverwriteKeepsLaterSavesAndNewRequestsWhileWritingDraft(t *testing.
 	a := libraryApp(t)
 	a.backupDir = filepath.Join(t.TempDir(), "backups")
 	a.library.backupDir = a.backupDir
-	first := savedRequest{Request: request.Request{ID: "a", Name: "A", Collection: "Shop", Method: "GET", URL: "https://a-saved.example"}}
-	second := savedRequest{Request: request.Request{ID: "b", Name: "B", Collection: "Shop", Method: "GET", URL: "https://b-saved.example"}}
+	first := savedRequest{ID: "a", Name: "A", Collection: "Shop", Method: "GET", URL: "https://a-saved.example"}
+	second := savedRequest{ID: "b", Name: "B", Collection: "Shop", Method: "GET", URL: "https://b-saved.example"}
 	if err := a.writeLibrary([]savedRequest{first, second}, nil); err != nil {
 		t.Fatal(err)
 	}
@@ -288,7 +287,7 @@ func TestLateOverwriteKeepsLaterSavesAndNewRequestsWhileWritingDraft(t *testing.
 	if err := a.persistRequests(later); err != nil {
 		t.Fatalf("save B while A's notice waits: %v", err)
 	}
-	withC := append(slices.Clone(a.requests), savedRequest{Request: request.Request{ID: "c", Name: "C", Collection: "Shop", Method: "GET", URL: "https://c.example"}})
+	withC := append(slices.Clone(a.requests), savedRequest{ID: "c", Name: "C", Collection: "Shop", Method: "GET", URL: "https://c.example"})
 	if err := a.persistRequests(withC); err != nil {
 		t.Fatalf("create C while A's notice waits: %v", err)
 	}
@@ -319,8 +318,8 @@ func TestSwitchingConflictFilesShowsTheSelectedVersionsInsteadOfKeepingTheFirst(
 	a.backupDir = filepath.Join(t.TempDir(), "backups")
 	a.library.backupDir = a.backupDir
 	if err := a.writeLibrary([]savedRequest{
-		{Request: request.Request{ID: "a", Name: "A", Collection: "Shop", Method: "GET", URL: "https://a-saved.example"}},
-		{Request: request.Request{ID: "b", Name: "B", Collection: "Shop", Method: "GET", URL: "https://b-saved.example"}},
+		{ID: "a", Name: "A", Collection: "Shop", Method: "GET", URL: "https://a-saved.example"},
+		{ID: "b", Name: "B", Collection: "Shop", Method: "GET", URL: "https://b-saved.example"},
 	}, nil); err != nil {
 		t.Fatal(err)
 	}

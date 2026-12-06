@@ -168,7 +168,7 @@ func (r *trayReaction) traffic(now float64, count int) {
 	if r.mode != trayRecording || count <= 0 {
 		return
 	}
-	for i := 0; i < count; i++ {
+	for range count {
 		r.flows = append(r.flows, now)
 	}
 	r.prune(now)

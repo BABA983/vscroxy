@@ -36,7 +36,7 @@ func variableRenameFixture(t *testing.T) (*app, savedRequest) {
 		{Path: "Shop", Variables: []request.Variable{{Name: "tenant", Initial: "shop"}, {Name: "shadow", Initial: "shop"}}},
 		{Path: "Shop/Orders", Description: "Uses {{shadow}} here", Variables: []request.Variable{{Name: "shadow", Initial: "orders"}}},
 	}
-	first := savedRequest{Request: request.Request{
+	first := savedRequest{
 		ID: "one", Name: "List", Collection: "Shop", Method: "GET",
 		URL:     "https://api.test/{{tenant}}/{{tenant2}}",
 		Headers: "X-Token: {{token}}\nX-Tenant: {{tenant}}",
@@ -44,19 +44,16 @@ func variableRenameFixture(t *testing.T) (*app, savedRequest) {
 		Pre:     `pm.environment.get("token"); pm.variables.set("token", "local"); pm.variables.set("tenant", "local")`,
 		Post:    `pm.globals.set("global_token", "value")`,
 		Auth:    request.Auth{Type: "Bearer", Token: "{{tenant}}"},
-		Form:    []request.Field{{Name: "tenant", Value: "{{tenant}}"}},
-	}}
-	second := savedRequest{Request: request.Request{
+		Form:    []request.Field{{Name: "tenant", Value: "{{tenant}}"}}}
+	second := savedRequest{
 		ID: "two", Name: "Order", Collection: "Shop/Orders", Method: "POST",
 		URL:  "https://api.test/{{shadow}}",
 		Body: "{{shadow}}",
-		Pre:  `pm.collectionVariables.set("shadow", "x")`,
-	}}
-	form := savedRequest{Request: request.Request{
+		Pre:  `pm.collectionVariables.set("shadow", "x")`}
+	form := savedRequest{
 		ID: "three", Name: "Form", Collection: "Shop", Method: "POST",
 		URL: "https://api.test/form", BodyMode: "URL encoded",
-		Form: []request.Field{{Name: "tenant", Value: "{{tenant}}"}},
-	}}
+		Form: []request.Field{{Name: "tenant", Value: "{{tenant}}"}}}
 	a.requests = []savedRequest{first, second, form}
 	if err := a.persistRequests(a.requests); err != nil {
 		t.Fatal(err)

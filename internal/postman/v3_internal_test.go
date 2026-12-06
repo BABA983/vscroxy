@@ -54,7 +54,7 @@ func TestV3RejectedFileCountsTowardLimit(t *testing.T) {
 	if err := os.WriteFile(path, make([]byte, 100), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	r := &v3reader{reader: reader{warn: tally{}}}
+	r := &v3reader{warn: tally{}}
 	r.files = 1
 	if _, err := r.readLimit(path, 50, "document size"); err == nil {
 		t.Fatal("oversized file was accepted")

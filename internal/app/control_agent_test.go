@@ -11,7 +11,6 @@ import (
 
 	"github.com/baba983/vscroxy/internal/capture"
 	"github.com/baba983/vscroxy/internal/control"
-	"github.com/baba983/vscroxy/internal/request"
 )
 
 func replayCaptureApp(t *testing.T, handler http.HandlerFunc) (*app, *httptest.Server) {
@@ -177,7 +176,7 @@ func TestFlowsReplayRejectsUnconfirmedAndNonHTTPFlows(t *testing.T) {
 
 func TestRequestsSaveIntoCollectionAndReadBack(t *testing.T) {
 	a := workspaceApp()
-	a.requests = []savedRequest{{Request: request.Request{ID: "orders", Name: "Orders", Collection: "Shop/Orders", Method: "GET", URL: "http://api.test/orders"}}}
+	a.requests = []savedRequest{{ID: "orders", Name: "Orders", Collection: "Shop/Orders", Method: "GET", URL: "http://api.test/orders"}}
 	a.flows = []flow{{
 		id: 9, live: true, method: "POST", scheme: "http", host: "api.test", path: "/login",
 		url: "http://api.test/login", at: time.Now(),
@@ -227,7 +226,7 @@ func TestRequestsSaveIntoCollectionAndReadBack(t *testing.T) {
 
 func TestRequestsSaveRejectsUnknownCollectionAndNonHTTP(t *testing.T) {
 	a := workspaceApp()
-	a.requests = []savedRequest{{Request: request.Request{ID: "orders", Name: "Orders", Collection: "Shop/Orders", Method: "GET", URL: "http://api.test/orders"}}}
+	a.requests = []savedRequest{{ID: "orders", Name: "Orders", Collection: "Shop/Orders", Method: "GET", URL: "http://api.test/orders"}}
 	a.flows = []flow{
 		{id: 9, live: true, method: "POST", scheme: "http", host: "api.test", path: "/login", url: "http://api.test/login", at: time.Now(),
 			reqBody: `{}`, reqSize: 2},

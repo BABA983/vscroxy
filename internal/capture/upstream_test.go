@@ -154,12 +154,7 @@ func (p *recordingHTTPProxy) counts() (connects int, authFailures int) {
 func (p *recordingHTTPProxy) saw(target string) bool {
 	p.mu.Lock()
 	defer p.mu.Unlock()
-	for _, got := range p.connects {
-		if got == target {
-			return true
-		}
-	}
-	return false
+	return slices.Contains(p.connects, target)
 }
 
 // recordingSOCKSProxy is a real RFC 1928 CONNECT proxy with optional RFC 1929
@@ -209,12 +204,7 @@ func (p *recordingSOCKSProxy) handle(conn net.Conn) {
 		return
 	}
 	has := func(m byte) bool {
-		for _, got := range methods {
-			if got == m {
-				return true
-			}
-		}
-		return false
+		return slices.Contains(methods, m)
 	}
 	if p.user != "" {
 		if !has(2) {

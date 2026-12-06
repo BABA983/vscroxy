@@ -14,6 +14,7 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -80,7 +81,7 @@ func TestMCPReconnectCallbacksKeepAttemptAndError(t *testing.T) {
 		t.Fatal(err)
 	}
 	req.Header.Set("Accept", "text/event-stream")
-	for i := 0; i < 4; i++ {
+	for i := range 4 {
 		resp, err := transport.RoundTrip(req)
 		if resp != nil {
 			resp.Body.Close()
@@ -344,12 +345,7 @@ func TestMCPRecordsServerInitiatedRequests(t *testing.T) {
 }
 
 func containsString(values []string, want string) bool {
-	for _, value := range values {
-		if value == want {
-			return true
-		}
-	}
-	return false
+	return slices.Contains(values, want)
 }
 
 func TestMCPDoesNotAdvertiseOptionalCapabilities(t *testing.T) {

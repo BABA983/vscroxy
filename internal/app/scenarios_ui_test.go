@@ -357,11 +357,11 @@ func TestCollectionExamplesBecomeAScenarioThatAnswersForEachRequest(t *testing.T
 		Request: request.ExampleRequest{Method: "GET", URL: "{{base}}/users/:id"}}
 	missing := request.Example{Name: "Missing", Status: 404, Body: "no such user", Request: user.Request}
 	a.requests = append(a.requests,
-		savedRequest{Request: request.Request{Name: "Get user", Collection: "Shop/Users", Method: "GET", URL: "{{base}}/users/:id", Examples: []request.Example{user, missing}}},
-		savedRequest{Request: request.Request{Name: "List users", Collection: "Shop", Method: "GET", URL: "{{base}}/users",
-			Examples: []request.Example{{Name: "Two", Status: 200, Body: "[1,2]", Request: request.ExampleRequest{Method: "GET", URL: "{{base}}/users?page=1"}}}}},
-		savedRequest{Request: request.Request{Name: "Elsewhere", Collection: "Shopping", Method: "GET", URL: "https://x.test",
-			Examples: []request.Example{{Name: "Other", Status: 200, Body: "x"}}}},
+		savedRequest{Name: "Get user", Collection: "Shop/Users", Method: "GET", URL: "{{base}}/users/:id", Examples: []request.Example{user, missing}},
+		savedRequest{Name: "List users", Collection: "Shop", Method: "GET", URL: "{{base}}/users",
+			Examples: []request.Example{{Name: "Two", Status: 200, Body: "[1,2]", Request: request.ExampleRequest{Method: "GET", URL: "{{base}}/users?page=1"}}}},
+		savedRequest{Name: "Elsewhere", Collection: "Shopping", Method: "GET", URL: "https://x.test",
+			Examples: []request.Example{{Name: "Other", Status: 200, Body: "x"}}},
 	)
 	global := capture.Rule{Name: "Global block", Type: capture.RuleBlock, Match: "/admin"}
 	a.rules = []capture.Rule{global}

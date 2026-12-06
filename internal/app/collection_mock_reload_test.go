@@ -29,11 +29,10 @@ func mockHTTPGet(t *testing.T, url string) (int, string) {
 func TestCollectionMockReloadsSavedExamples(t *testing.T) {
 	a := workspaceApp()
 	const path = "Shop"
-	a.requests = []savedRequest{{Request: request.Request{
+	a.requests = []savedRequest{{
 		ID: "items", Name: "Items", Collection: path, Method: "GET", URL: "https://api.test/items",
 		Examples: []request.Example{{ID: "e1", Name: "one", Status: 200, Body: "first",
-			Request: request.ExampleRequest{Method: "GET", URL: "https://api.test/items"}}},
-	}}}
+			Request: request.ExampleRequest{Method: "GET", URL: "https://api.test/items"}}}}}
 	a.startCollectionMock(path)
 	m := a.mocks[path]
 	if m == nil {

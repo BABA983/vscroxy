@@ -43,7 +43,7 @@ func CheckAddonName(name string) error {
 	if slices.Contains(Libraries, name) {
 		return fmt.Errorf("require(%q) loads the built-in library", name)
 	}
-	for _, part := range strings.Split(name, "/") {
+	for part := range strings.SplitSeq(name, "/") {
 		if err := capture.CheckScriptName(part); err != nil {
 			return err
 		}

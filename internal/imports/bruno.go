@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"maps"
 	"os"
 	"path/filepath"
 	"slices"
@@ -645,13 +646,9 @@ func readBrunoEnvironments(dir string) ([]Environment, []string, error) {
 	for _, env := range raw {
 		values := map[string]string{}
 		if base, ok := byName[env.extends]; ok {
-			for name, value := range base.values {
-				values[name] = value
-			}
+			maps.Copy(values, base.values)
 		}
-		for name, value := range env.values {
-			values[name] = value
-		}
+		maps.Copy(values, env.values)
 		imported := Environment{Name: env.name, Values: values}
 		if len(env.secrets) > 0 {
 			imported.Warnings = append(imported.Warnings, fmt.Sprintf("%d secret variable names have values outside the collection and were not imported", len(env.secrets)))

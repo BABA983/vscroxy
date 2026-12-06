@@ -37,7 +37,7 @@ type linuxDesktops struct {
 func activeDesktops(getenv func(string) string) linuxDesktops {
 	kde := kdeFullSession(getenv("KDE_FULL_SESSION"))
 	gnome := false
-	for _, name := range strings.Split(getenv("XDG_CURRENT_DESKTOP"), ":") {
+	for name := range strings.SplitSeq(getenv("XDG_CURRENT_DESKTOP"), ":") {
 		switch strings.ToLower(strings.TrimSpace(name)) {
 		case "kde", "plasma":
 			kde = true

@@ -178,7 +178,7 @@ func (w *collectionWizard) organize() {
 			u, _ := url.Parse(g.origin)
 			g.folder = collectionSegment(u.Host)
 		case 1:
-			for _, segment := range strings.Split(g.template, "/") {
+			for segment := range strings.SplitSeq(g.template, "/") {
 				if segment != "" && !strings.HasPrefix(segment, ":") && !versionSegment.MatchString(segment) {
 					g.folder = collectionSegment(segment)
 					break

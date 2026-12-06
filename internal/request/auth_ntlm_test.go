@@ -7,6 +7,7 @@ import (
 	"encoding/pem"
 	"errors"
 	"fmt"
+	"maps"
 	"net"
 	"net/http"
 	"net/http/cookiejar"
@@ -111,9 +112,7 @@ func ntlmUpstream(t *testing.T, secure bool, wrap func(*ntlmtest.Server, http.Re
 
 // writeRecorded copies a recorded response to the real writer.
 func writeRecorded(w http.ResponseWriter, rec *httptest.ResponseRecorder) {
-	for key, values := range rec.Header() {
-		w.Header()[key] = values
-	}
+	maps.Copy(w.Header(), rec.Header())
 	w.WriteHeader(rec.Code)
 	w.Write(rec.Body.Bytes())
 }

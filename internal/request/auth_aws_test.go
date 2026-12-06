@@ -4,6 +4,7 @@ import (
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
+	"maps"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -47,9 +48,7 @@ func TestAWSSignatureTestSuite(t *testing.T) {
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			header := http.Header{"X-Amz-Date": {"20150830T123600Z"}}
-			for name, values := range tt.header {
-				header[name] = values
-			}
+			maps.Copy(header, tt.header)
 			sum := sha256.Sum256([]byte(tt.body))
 			payload := hex.EncodeToString(sum[:])
 			if tt.body != "" {

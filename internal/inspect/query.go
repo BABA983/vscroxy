@@ -559,8 +559,8 @@ func prepareJQ(v reflect.Value, depth int, nodes *int) error {
 	}
 	switch v.Kind() {
 	case reflect.Struct:
-		for i := range v.NumField() {
-			if err := prepareJQ(v.Field(i), depth+1, nodes); err != nil {
+		for _, field := range v.Fields() {
+			if err := prepareJQ(field, depth+1, nodes); err != nil {
 				return err
 			}
 		}

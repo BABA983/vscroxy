@@ -7,7 +7,6 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/baba983/vscroxy/internal/request"
 	"github.com/baba983/vscroxy/locales"
 	"github.com/egoist/mygo/ui"
 )
@@ -25,8 +24,8 @@ func undoDiskApp(t *testing.T) *app {
 
 func undoFixtureRequests(a *app) {
 	a.requests = []savedRequest{
-		{Request: request.Request{ID: "one", Name: "List", Collection: "Shop", Method: "GET", URL: "https://api.test/list"}},
-		{Request: request.Request{ID: "two", Name: "Order", Collection: "Other", Method: "GET", URL: "https://api.test/order"}},
+		{ID: "one", Name: "List", Collection: "Shop", Method: "GET", URL: "https://api.test/list"},
+		{ID: "two", Name: "Order", Collection: "Other", Method: "GET", URL: "https://api.test/order"},
 	}
 	a.activeEnv, a.envs = "Dev", []environment{{Name: "Dev", Vars: map[string]string{"token": "value"}}}
 	if err := a.persistRequests(a.requests); err != nil {
@@ -145,8 +144,8 @@ func undoRenameFixture(t *testing.T) (*app, variableTarget) {
 	t.Helper()
 	a := undoDiskApp(t)
 	a.requests = []savedRequest{
-		{Request: request.Request{ID: "one", Name: "List", Collection: "Shop", Method: "GET", URL: "https://api.test/{{tenant}}"}},
-		{Request: request.Request{ID: "two", Name: "Order", Collection: "Other", Method: "GET", URL: "https://api.test/v2/{{tenant}}"}},
+		{ID: "one", Name: "List", Collection: "Shop", Method: "GET", URL: "https://api.test/{{tenant}}"},
+		{ID: "two", Name: "Order", Collection: "Other", Method: "GET", URL: "https://api.test/v2/{{tenant}}"},
 	}
 	a.activeEnv, a.envs = "Dev", []environment{{Name: "Dev", Vars: map[string]string{"tenant": "shared"}}}
 	if err := a.persistRequests(a.requests); err != nil {

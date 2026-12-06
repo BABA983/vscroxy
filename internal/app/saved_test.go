@@ -3,12 +3,10 @@ package app
 import (
 	"path/filepath"
 	"testing"
-
-	"github.com/baba983/vscroxy/internal/request"
 )
 
 func TestRequestIdentitySurvivesRenameMoveAndImport(t *testing.T) {
-	first := []savedRequest{{Request: request.Request{Name: "Login", Collection: "Dev", Method: "POST", URL: "https://example.test/login"}}}
+	first := []savedRequest{{Name: "Login", Collection: "Dev", Method: "POST", URL: "https://example.test/login"}}
 	if err := assignIDs(first); err != nil || first[0].ID == "" {
 		t.Fatal("no identity assigned", err)
 	}
@@ -42,7 +40,7 @@ func TestRequestIdentitySurvivesRenameMoveAndImport(t *testing.T) {
 	if len(merged) != 2 || merged[0].ID != id || merged[0].URL != "https://example.test/login" || merged[1].Name != "Authenticate (2)" || merged[1].ID != foreign.ID {
 		t.Fatalf("import conflated identities or was not idempotent: %+v", merged)
 	}
-	if assignIDs([]savedRequest{{Request: request.Request{ID: "same", Name: "one"}}, {Request: request.Request{ID: "same", Name: "two"}}}) == nil {
+	if assignIDs([]savedRequest{{ID: "same", Name: "one"}, {ID: "same", Name: "two"}}) == nil {
 		t.Fatal("ambiguous identities accepted")
 	}
 }

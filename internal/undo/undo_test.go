@@ -133,8 +133,7 @@ func TestInterleavedGroupIsRefused(t *testing.T) {
 	if err := s.Undo(); err == nil {
 		t.Fatal("an interleaved group was undone as one step")
 	} else {
-		var notReady *NotReadyError
-		if !errors.As(err, &notReady) {
+		if _, ok := errors.AsType[*NotReadyError](err); !ok {
 			t.Fatalf("refusal = %T, want *NotReadyError", err)
 		}
 	}
@@ -158,8 +157,7 @@ func TestVerifyRefusesWholeGroupBeforeAnyWrite(t *testing.T) {
 	if err := s.Undo(); err == nil {
 		t.Fatal("a stale group member did not refuse the group")
 	} else {
-		var refused *VerificationError
-		if !errors.As(err, &refused) {
+		if _, ok := errors.AsType[*VerificationError](err); !ok {
 			t.Fatalf("refusal = %T, want *VerificationError", err)
 		}
 	}

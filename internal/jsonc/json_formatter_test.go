@@ -8,6 +8,7 @@
 package jsonc
 
 import (
+	"slices"
 	"strconv"
 	"strings"
 	"testing"
@@ -31,8 +32,8 @@ func testFormat(t *testing.T, content, expected string, insertSpaces ...bool) {
 	edits := Format(content, rg, FormattingOptions{TabSize: 2, InsertSpaces: spaces, EOL: "\n"})
 
 	lastEditOffset := len(content)
-	for i := len(edits) - 1; i >= 0; i-- {
-		edit := edits[i]
+	for _, edit := range slices.Backward(edits) {
+
 		if edit.Offset < 0 || edit.Length < 0 || edit.Offset+edit.Length > len(content) {
 			t.Fatalf("invalid edit %#v for %q", edit, content)
 		}

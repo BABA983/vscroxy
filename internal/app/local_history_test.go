@@ -22,7 +22,7 @@ func historyFixture(t *testing.T) (*app, string, string) {
 	a := libraryApp(t)
 	a.backupDir = filepath.Join(t.TempDir(), "backups")
 	a.library.backupDir = a.backupDir
-	r := savedRequest{Request: request.Request{ID: "one", Name: "One", Collection: "Shop", Method: "GET", URL: "https://version0.example"}}
+	r := savedRequest{ID: "one", Name: "One", Collection: "Shop", Method: "GET", URL: "https://version0.example"}
 	if err := a.writeLibrary([]savedRequest{r}, nil); err != nil {
 		t.Fatal(err)
 	}

@@ -2,6 +2,7 @@ package app
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 
 	"github.com/egoist/mygo/ui/editor"
@@ -89,9 +90,9 @@ func matchLines(oldLines, newLines []string) []string {
 	for i := range table {
 		table[i] = make([]int, len(newLines)+1)
 	}
-	for i := len(oldLines) - 1; i >= 0; i-- {
+	for i, oldLine := range slices.Backward(oldLines) {
 		for j := len(newLines) - 1; j >= 0; j-- {
-			if oldLines[i] == newLines[j] {
+			if oldLine == newLines[j] {
 				table[i][j] = table[i+1][j+1] + 1
 			} else {
 				table[i][j] = max(table[i+1][j], table[i][j+1])

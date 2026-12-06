@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"io"
 	"io/fs"
+	"maps"
 	"net"
 	"os"
 	"path/filepath"
@@ -122,9 +123,7 @@ func loadCommand(ctx context.Context, args []string, stdout, stderr io.Writer) i
 		fmt.Fprintln(stderr, "Could not load environment; check --env and --environment.")
 		return 2
 	}
-	for key, value := range opts.Vars {
-		values[key] = value
-	}
+	maps.Copy(values, opts.Vars)
 	opts.Vars = values
 	if *jsonPath != "" {
 		alias, err := loadReportAliasesInput(*jsonPath, flags.Arg(0), *envPath)

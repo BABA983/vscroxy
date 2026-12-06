@@ -143,12 +143,12 @@ func galleryApp() *app {
 				resBody:    `{"error":"Internal Server Error","request_id":"req_73","retryable":true}`},
 		},
 		requests: []savedRequest{
-			{Request: request.Request{Name: "List projects", Collection: "Workspace/API", Method: "GET", URL: "https://api.example.com/v1/projects",
-				Headers: "Accept: application/json", Pre: `pm.request.headers.upsert("Accept", "application/json")`}},
-			{Request: request.Request{Name: "Create project", Collection: "Workspace/API", Method: "POST", URL: "https://api.example.com/v1/projects",
-				Headers: "Content-Type: application/json", Body: `{"name":"{{project_name}}"}`}},
-			{Request: request.Request{Name: "Telemetry", Collection: "Workspace/Brokers", Protocol: "MQTT", URL: "mqtts://broker.example.com:8883"}},
-			{Request: request.Request{Name: "Fetch catalog", Collection: "Workspace/Brokers", Protocol: "gRPC", URL: "https://api.example.com:443"}},
+			{Name: "List projects", Collection: "Workspace/API", Method: "GET", URL: "https://api.example.com/v1/projects",
+				Headers: "Accept: application/json", Pre: `pm.request.headers.upsert("Accept", "application/json")`},
+			{Name: "Create project", Collection: "Workspace/API", Method: "POST", URL: "https://api.example.com/v1/projects",
+				Headers: "Content-Type: application/json", Body: `{"name":"{{project_name}}"}`},
+			{Name: "Telemetry", Collection: "Workspace/Brokers", Protocol: "MQTT", URL: "mqtts://broker.example.com:8883"},
+			{Name: "Fetch catalog", Collection: "Workspace/Brokers", Protocol: "gRPC", URL: "https://api.example.com:443"},
 		},
 	}
 	for i := range a.flows {
@@ -213,25 +213,23 @@ func (g *Gallery) setup(screen string) bool {
 		a.inspect.ready = true
 		a.inspect.tab[1] = resViewTiming
 	case "editor-http-empty":
-		a.addDocument(savedRequest{Request: request.Request{Name: "Untitled request", Method: "GET", URL: "https://api.example.com/v1/orders"}}, "")
+		a.addDocument(savedRequest{Name: "Untitled request", Method: "GET", URL: "https://api.example.com/v1/orders"}, "")
 	case "editor-collections":
-		a.addDocument(savedRequest{Request: request.Request{
-			Name: "Create project", Collection: "Workspace/API", Method: "POST", URL: "https://api.example.com/v1/projects",
-		}}, "")
+		a.addDocument(savedRequest{
+			Name: "Create project", Collection: "Workspace/API", Method: "POST", URL: "https://api.example.com/v1/projects"}, "")
 		a.sidebarMode = sidebarCollections
 		*a.collectionShown("Workspace") = true
 		*a.collectionShown("Workspace/API") = true
 	case "editor-http-narrow":
-		a.addDocument(savedRequest{Request: request.Request{Name: "Create project", Collection: "Workspace/API", Method: "POST",
-			URL: "https://api.example.com/v1/projects", Headers: "Content-Type: application/json", Body: `{"name":"Demo project"}`}}, "")
+		a.addDocument(savedRequest{Name: "Create project", Collection: "Workspace/API", Method: "POST",
+			URL: "https://api.example.com/v1/projects", Headers: "Content-Type: application/json", Body: `{"name":"Demo project"}`}, "")
 		d := a.requestDocument
 		d.composeTab = composeTabBody
 		d.bodyMode = "Raw"
 	case "editor-http-empty-body":
-		a.addDocument(savedRequest{Request: request.Request{
+		a.addDocument(savedRequest{
 			Name: "Create project", Collection: "Workspace/API", Method: "POST", URL: "https://api.example.com/v1/projects",
-			Headers: "Content-Type: application/json",
-		}}, "")
+			Headers: "Content-Type: application/json"}, "")
 		d := a.requestDocument
 		d.response = &capture.Flow{Status: 200, Millis: 38, ResponseHeader: http.Header{"Content-Type": {"application/json"}}}
 		d.sendOutcome = "Response received"
@@ -239,10 +237,9 @@ func (g *Gallery) setup(screen string) bool {
 		a.inspect.ready = true
 		a.inspect.tab[1] = resViewBody
 	case "editor-http-response":
-		a.addDocument(savedRequest{Request: request.Request{
+		a.addDocument(savedRequest{
 			Name: "Create project", Collection: "Workspace/API", Method: "POST", URL: "https://api.example.com/v1/projects",
-			Headers: "Content-Type: application/json", Body: `{"name":"Demo project"}`,
-		}}, "")
+			Headers: "Content-Type: application/json", Body: `{"name":"Demo project"}`}, "")
 		d := a.requestDocument
 		d.response = &capture.Flow{Status: 201, Millis: 47, Bytes: 43,
 			ResponseHeader: http.Header{"Content-Type": {"application/json"}, "X-Tag": {"first", "second"}},
@@ -297,18 +294,16 @@ func (g *Gallery) setup(screen string) bool {
 		a.rightSidebar.open, a.rightSidebar.tab, a.rightSidebar.chosen, a.rightSidebar.width = true, rightInfo, true, 520
 		galleryInfo(a)
 	case "editor-http-tls-error", "editor-http-tls-error-narrow":
-		a.addDocument(savedRequest{Request: request.Request{
-			Name: "Health check", Collection: "Workspace/Local", Method: "GET", URL: "https://localhost:8443/health",
-		}}, "")
+		a.addDocument(savedRequest{
+			Name: "Health check", Collection: "Workspace/Local", Method: "GET", URL: "https://localhost:8443/health"}, "")
 		d := a.requestDocument
 		d.sendOutcome = "Network error"
 		d.composeResult = "upstream certificate for localhost:8443: x509: certificate signed by unknown authority"
 		d.sendFailure = &sendFailure{kind: sendErrorTLSUnknownAuthority, host: "localhost", raw: d.composeResult}
 	case "editor-http-checks", "editor-http-checks-failed":
-		a.addDocument(savedRequest{Request: request.Request{
+		a.addDocument(savedRequest{
 			Name: "List projects", Collection: "Workspace/API", Method: "GET", URL: "https://api.example.com/v1/projects",
-			Headers: "Accept: application/json",
-		}}, "")
+			Headers: "Accept: application/json"}, "")
 		d := a.requestDocument
 		d.response = &capture.Flow{Status: 200, Millis: 38, Bytes: 96,
 			ResponseHeader: http.Header{
@@ -493,7 +488,7 @@ func galleryActivity(a *app) {
 // galleryMQTT is the MQTT editor with a short session: a connected client,
 // two subscriptions and a retained reading.
 func galleryMQTT(a *app) {
-	a.addDocument(savedRequest{Request: request.Request{
+	a.addDocument(savedRequest{
 		Name: "Telemetry", Collection: "Workspace/Brokers", Protocol: "MQTT", URL: "mqtts://broker.example.com:8883",
 		MQTT: request.MQTTConfig{
 			Version: 5, ClientID: "vscroxy-demo", KeepAlive: 30, ConnectTimeoutMs: 8000,
@@ -505,8 +500,7 @@ func galleryMQTT(a *app) {
 			},
 			Messages: []request.MQTTMessage{{Name: "Calibrate", Topic: "commands/device-7", Payload: `{"action":"calibrate"}`, Type: "json", QoS: 1,
 				Properties: request.MQTTMessageProperties{ContentType: "application/json", ResponseTopic: "commands/device-7/reply", MessageExpiry: 30}}},
-		},
-	}}, "")
+		}}, "")
 	d := a.requestDocument
 	d.mqttState().session = &mqttSession{
 		state: "Connected", conn: &request.MQTTClient{}, clientID: "vscroxy-demo", seq: 5,
@@ -536,10 +530,9 @@ func galleryMQTT(a *app) {
 // galleryGRPC is the gRPC editor with a finished call: a request, two
 // responses and the trailers.
 func galleryGRPC(a *app) {
-	a.addDocument(savedRequest{Request: request.Request{
+	a.addDocument(savedRequest{
 		Name: "Fetch catalog", Collection: "Workspace/Brokers", Protocol: "gRPC", URL: "https://api.example.com:443",
-		Body: `{"query":"headphones"}`, GRPC: request.GRPCConfig{Method: "/api.Catalog/Fetch"},
-	}}, "")
+		Body: `{"query":"headphones"}`, GRPC: request.GRPCConfig{Method: "/api.Catalog/Fetch"}}, "")
 	d := a.requestDocument
 	d.grpcState().session = &grpcSession{state: "gRPC OK", finished: true, seq: 3, cancel: func() {},
 		header:  metadata.Pairs("content-type", "application/grpc", "x-trace", "catalog-73"),
@@ -767,7 +760,7 @@ func galleryTabs(a *app, many bool) {
 			{"POST", "Upload avatar", "/v1/avatar"},
 		}
 		for _, e := range extra {
-			r := savedRequest{Request: request.Request{Name: e.name, Collection: "Workspace/API", Method: e.method, URL: "https://api.example.com" + e.path}}
+			r := savedRequest{Name: e.name, Collection: "Workspace/API", Method: e.method, URL: "https://api.example.com" + e.path}
 			a.requests = append(a.requests, r)
 			a.openSaved(r.key())
 		}
@@ -797,7 +790,7 @@ func galleryRuns(a *app) {
 			body = `{"error":"Unprocessable Entity","field":"name"}`
 			tests = []request.TestResult{{Name: "Created", Pass: false}, {Name: "Project active", Pass: false}}
 		}
-		draft := savedRequest{Request: request.Request{Name: "Create project", Method: "POST", URL: "https://api.example.com/projects", Body: `{"name":"Demo project"}`}}
+		draft := savedRequest{Name: "Create project", Method: "POST", URL: "https://api.example.com/projects", Body: `{"name":"Demo project"}`}
 		r := snapshotExperiment(i+1, draft, "Local", request.Execution{
 			Response: &capture.Flow{Method: "POST", URL: draft.URL, Status: status, Millis: 47 + 90*i, Bytes: len(body),
 				ResponseHeader: http.Header{"Content-Type": {"application/json"}}, ResponseBody: body},
@@ -1063,9 +1056,9 @@ func galleryGuide(a *app) {
 // galleryMCP is a connected MCP server: the tool catalog on the right, the
 // tool call beside it, and a timeline behind the catalog tab.
 func galleryMCP(a *app) {
-	a.addDocument(savedRequest{Request: request.Request{Name: "MCP server", Collection: "Workspace/Agents", Protocol: "MCP",
+	a.addDocument(savedRequest{Name: "MCP server", Collection: "Workspace/Agents", Protocol: "MCP",
 		URL: "https://mcp.example.com/mcp", MCP: request.MCPConfig{Transport: request.MCPTransportStreamableHTTP, Tool: "echo",
-			ToolArgs: "{\n  \"text\": \"hello\"\n}", TimeoutSeconds: 30}}}, "")
+			ToolArgs: "{\n  \"text\": \"hello\"\n}", TimeoutSeconds: 30}}, "")
 	d := a.requestDocument
 	u := d.mcpState()
 	u.session = &mcpSession{state: "Connected", connected: true, seq: 5,
@@ -1099,9 +1092,9 @@ func galleryMCP(a *app) {
 // gallerySocketIO is the Socket.IO editor with a connected namespace, a
 // pending ACK and a binary message selected.
 func gallerySocketIO(a *app) {
-	a.addDocument(savedRequest{Request: request.Request{Name: "Admin events", Collection: "Workspace/Realtime", Protocol: "Socket.IO",
+	a.addDocument(savedRequest{Name: "Admin events", Collection: "Workspace/Realtime", Protocol: "Socket.IO",
 		URL: "https://api.example.com/socket.io/", Body: `["answer-73"]`,
-		SocketIO: request.SocketIOConfig{Event: "echo", Namespace: "/admin", WantACK: true}}}, "")
+		SocketIO: request.SocketIOConfig{Event: "echo", Namespace: "/admin", WantACK: true}}, "")
 	d := a.requestDocument
 	u := d.socketIOState()
 	u.session = &socketIOSession{state: "Connected", conn: new(request.SocketIOConn), cancel: func() {}, owed: map[uint64]bool{7: true}, seq: 3, events: []socketIOEvent{
@@ -1134,10 +1127,9 @@ func galleryCookieManager(a *app) {
 // galleryCookies is a response with three Set-Cookie lines: long values so a
 // cell truncates, a session cookie, and HttpOnly, Secure and SameSite set.
 func galleryCookies(a *app) {
-	a.addDocument(savedRequest{Request: request.Request{
+	a.addDocument(savedRequest{
 		Name: "Set cookies", Collection: "Workspace/API", Method: "GET",
-		URL: "https://postman-echo.com/cookies/set?session=eyJhbGciOiJIUzI1NiJ9&theme=dark",
-	}}, "")
+		URL: "https://postman-echo.com/cookies/set?session=eyJhbGciOiJIUzI1NiJ9&theme=dark"}, "")
 	d := a.requestDocument
 	expires := galleryTime.Add(30 * 24 * time.Hour).UTC().Format(http.TimeFormat)
 	d.response = &capture.Flow{Status: 200, Millis: 1770, Bytes: 2048,
@@ -1173,11 +1165,10 @@ func galleryTrace() *capture.Timing {
 // galleryAutoHeaders is a request with a body and a user's Accept header, so
 // the Headers tab has all six generated rows above a real user row.
 func galleryAutoHeaders(a *app, open bool) {
-	a.addDocument(savedRequest{Request: request.Request{
+	a.addDocument(savedRequest{
 		Name: "Create project", Collection: "Workspace/API", Method: "POST",
 		URL: "https://api.example.com/v1/projects", Headers: "Accept: application/json",
-		BodyMode: "URL encoded", Form: []request.Field{{Name: "name", Value: "Demo project"}, {Name: "template", Value: "blank"}},
-	}}, "")
+		BodyMode: "URL encoded", Form: []request.Field{{Name: "name", Value: "Demo project"}, {Name: "template", Value: "blank"}}}, "")
 	a.requestDocument.composeTab = composeTabHeaders
 	a.showAutoHeaders = open
 }
@@ -1186,10 +1177,9 @@ func galleryAutoHeaders(a *app, open bool) {
 // response over HTTP/1.1 with a phase trace, TLS and a self-signed peer
 // certificate the capture's allow list accepted.
 func galleryLargeResponse(a *app) {
-	a.addDocument(savedRequest{Request: request.Request{
+	a.addDocument(savedRequest{
 		Name: "Large response", Collection: "Workspace/API", Method: "GET",
-		URL: "https://postman-echo.com/bytes/1200kb?type=json", Headers: "Accept: application/json",
-	}}, "")
+		URL: "https://postman-echo.com/bytes/1200kb?type=json", Headers: "Accept: application/json"}, "")
 	d := a.requestDocument
 	d.response = &capture.Flow{
 		Status: 200, Millis: 1770, Bytes: 729 * 1024, Wait: 96, Download: 1670,
@@ -1219,10 +1209,9 @@ func galleryLargeResponse(a *app) {
 // galleryInfo is the right sidebar's Details panel for a saved request with a
 // last send and an identity.
 func galleryInfo(a *app) {
-	a.addDocument(savedRequest{Request: request.Request{
+	a.addDocument(savedRequest{
 		Name: "/smartcloud/portal/service/marketing/api/material/tag/listTags", Collection: "Workspace/API", Method: "GET",
-		URL: "https://api.example.com/smartcloud/portal/service/marketing/api/material/tag/listTags?parentId=ROOT&pageNum=1&pageSize=200",
-	}}, "")
+		URL: "https://api.example.com/smartcloud/portal/service/marketing/api/material/tag/listTags?parentId=ROOT&pageNum=1&pageSize=200"}, "")
 	d := a.requestDocument
 	d.assetID, d.savedKey = "55577-7d4fc2a3-d3dc-4a07-82bf-fb5a749951da", "saved:55577-7d4fc2a3"
 	d.response = &capture.Flow{Status: 200, Millis: 1845, Bytes: 729 * 1024}

@@ -10,9 +10,8 @@ import (
 )
 
 func TestExperimentSnapshotDropsSchema(t *testing.T) {
-	draft := savedRequest{Request: request.Request{
-		GraphQL: request.GraphQLBody{Query: "query Q { viewer { id } }", OperationName: "Q", Schema: "type Query { viewer: User }", SchemaSource: "https://api.example.com/graphql"},
-	}}
+	draft := savedRequest{
+		GraphQL: request.GraphQLBody{Query: "query Q { viewer { id } }", OperationName: "Q", Schema: "type Query { viewer: User }", SchemaSource: "https://api.example.com/graphql"}}
 	record := snapshotExperiment(0, draft, "", request.Execution{})
 	if record.Draft.GraphQL.Schema != "" || record.Draft.GraphQL.SchemaSource != "" {
 		t.Fatalf("record kept the schema: %+v", record.Draft.GraphQL)
@@ -65,7 +64,7 @@ func TestRestoreExperimentDraft(t *testing.T) {
 
 func TestExperimentLogRetainsLargeSchema(t *testing.T) {
 	big := strings.Repeat("x", 900<<10)
-	draft := savedRequest{Request: request.Request{GraphQL: request.GraphQLBody{Schema: big, SchemaSource: "https://api.example.com/graphql"}}}
+	draft := savedRequest{GraphQL: request.GraphQLBody{Schema: big, SchemaSource: "https://api.example.com/graphql"}}
 	log := experimentLog{Version: experimentVersion, Drafts: []experimentDraft{{Value: draft}}}
 	for range 100 {
 		if err := log.retain(snapshotExperiment(0, draft, "", request.Execution{}), experimentLimits{}); err != nil {
@@ -109,10 +108,9 @@ func TestExperimentLogAcceptsLargeDraftSchemas(t *testing.T) {
 
 func TestLoadExperimentsRestoresSharedSchema(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "experiments.json")
-	value := savedRequest{Request: request.Request{
+	value := savedRequest{
 		ID: "draft", Name: "GraphQL", Method: "POST", URL: "https://api.example.com/graphql",
-		BodyMode: "GraphQL", GraphQL: request.GraphQLBody{Query: "query Q { viewer { id } }", Schema: "type Query { viewer: User }", SchemaSource: "https://api.example.com/graphql"},
-	}}
+		BodyMode: "GraphQL", GraphQL: request.GraphQLBody{Query: "query Q { viewer { id } }", Schema: "type Query { viewer: User }", SchemaSource: "https://api.example.com/graphql"}}
 	log := experimentLog{Version: experimentVersion, Drafts: []experimentDraft{{
 		Key: "draft-key", Value: value, Baseline: value, SchemaShared: true,
 	}}}

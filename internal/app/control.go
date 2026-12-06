@@ -129,8 +129,7 @@ func (a *app) dispatchControl(ctx context.Context, command control.Command, upda
 	encode := func(value any, err error) jsontext.Value {
 		if err != nil {
 			result := map[string]string{"error": err.Error()}
-			var fault *controlFault
-			if errors.As(err, &fault) {
+			if fault, ok := errors.AsType[*controlFault](err); ok {
 				result["code"] = fault.code
 				if fault.field != "" {
 					result["field"] = fault.field

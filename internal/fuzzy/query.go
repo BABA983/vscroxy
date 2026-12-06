@@ -69,14 +69,12 @@ func PrepareQuery(original string) IPreparedQuery {
 	}
 
 	return IPreparedQuery{
-		IPreparedQueryPiece: IPreparedQueryPiece{
-			Original:              original,
-			OriginalLowercase:     originalLowercase,
-			PathNormalized:        pathNormalized,
-			Normalized:            normalized,
-			NormalizedLowercase:   normalizedLowercase,
-			ExpectContiguousMatch: expectExactMatch,
-		},
+		Original:              original,
+		OriginalLowercase:     originalLowercase,
+		PathNormalized:        pathNormalized,
+		Normalized:            normalized,
+		NormalizedLowercase:   normalizedLowercase,
+		ExpectContiguousMatch: expectExactMatch,
 		Values:                values,
 		ContainsPathSeparator: containsPathSeparator,
 	}

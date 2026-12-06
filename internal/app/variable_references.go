@@ -224,8 +224,8 @@ func variableSavedField(r *savedRequest, code string) (variableFieldRef, bool) {
 	case "grpc-method":
 		return ref(&r.GRPC.Method)
 	}
-	if strings.HasPrefix(code, "auth:") {
-		if text := authFieldPointer(&r.Auth, "Auth."+strings.TrimPrefix(code, "auth:")); text != nil {
+	if after, ok := strings.CutPrefix(code, "auth:"); ok {
+		if text := authFieldPointer(&r.Auth, "Auth."+after); text != nil {
 			return ref(text)
 		}
 		return variableFieldRef{}, false
@@ -282,8 +282,8 @@ func variableFolderField(f *request.Folder, code string) (variableFieldRef, bool
 	case problemFieldPost:
 		return ref(&f.Post)
 	}
-	if strings.HasPrefix(code, "auth:") {
-		if text := authFieldPointer(&f.Auth, "Auth."+strings.TrimPrefix(code, "auth:")); text != nil {
+	if after, ok := strings.CutPrefix(code, "auth:"); ok {
+		if text := authFieldPointer(&f.Auth, "Auth."+after); text != nil {
 			return ref(text)
 		}
 	}

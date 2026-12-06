@@ -67,7 +67,7 @@ type kdeSnapshot struct {
 	// Locks records immutable markers that Flags and GroupLocked do not
 	// carry: a standalone [$i] file marker, and system-level key or group
 	// markers from XDG_CONFIG_DIRS, which make user values ineffective.
-	Locks kdeLocks `json:",omitempty"`
+	Locks kdeLocks
 }
 
 // kdeLocks is what KConfig treats as immutable outside the user file's own
@@ -632,9 +632,7 @@ func restoreKDEProxy(before kdeSnapshot, target string, applied []string, set bo
 			kdeSame(current.Values[key], &written)
 	}
 	expected := make(map[string]*string, len(current.Values))
-	for key, value := range current.Values {
-		expected[key] = value
-	}
+	maps.Copy(expected, current.Values)
 	endpoints := []string{"httpProxy", "httpsProxy", "ftpProxy", "socksProxy"}
 	for _, key := range endpoints {
 		if owned(key, server) {

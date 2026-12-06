@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"net"
 	"net/url"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -71,10 +72,8 @@ func normalizeHost(raw string) (string, error) {
 	if host == "" {
 		return "", fmt.Errorf("%q is not a host", raw)
 	}
-	for _, label := range strings.Split(host, ".") {
-		if label == "" {
-			return "", fmt.Errorf("%q has an empty label", raw)
-		}
+	if slices.Contains(strings.Split(host, "."), "") {
+		return "", fmt.Errorf("%q has an empty label", raw)
 	}
 	ascii, err := asciiHost(host)
 	if err != nil {

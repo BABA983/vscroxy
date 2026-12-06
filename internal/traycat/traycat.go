@@ -218,7 +218,7 @@ func tailPath(t float64, impulses []Impulse) ([2]float64, string) {
 	n := len(joints) - 1
 	bend := make([]float64, n)
 	for _, p := range impulses {
-		for i := 0; i < n; i++ {
+		for i := range n {
 			bend[i] += p.Amp * p.Weights[i] * snap(t-p.At-float64(i)*jointLag)
 		}
 	}
@@ -226,7 +226,7 @@ func tailPath(t float64, impulses []Impulse) ([2]float64, string) {
 	acc := 0.0
 	points := make([][2]float64, 1, n+1)
 	points[0] = [2]float64{x, y}
-	for i := 0; i < n; i++ {
+	for i := range n {
 		acc += bend[i]
 		dx, dy := joints[i+1][0]-joints[i][0], joints[i+1][1]-joints[i][1]
 		angle := math.Atan2(dy, dx) + acc

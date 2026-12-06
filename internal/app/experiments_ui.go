@@ -217,17 +217,18 @@ func (r experimentRecord) payloadText() string {
 
 // resultText is payloadText plus the checks, for the compact history reader.
 func (r experimentRecord) resultText() string {
-	text := r.payloadText()
+	var text strings.Builder
+	text.WriteString(r.payloadText())
 	for _, check := range r.Tests {
-		text += fmt.Sprintf("\nCheck %t: %s", check.Pass, check.Name)
+		text.WriteString(fmt.Sprintf("\nCheck %t: %s", check.Pass, check.Name))
 		if check.Error != "" {
-			text += " — " + check.Error
+			text.WriteString(" — " + check.Error)
 		}
 	}
 	if len(r.Replies) > 0 {
-		text += "\nWebSocket replies:\n" + strings.Join(r.Replies, "\n")
+		text.WriteString("\nWebSocket replies:\n" + strings.Join(r.Replies, "\n"))
 	}
-	return text
+	return text.String()
 }
 
 func (r experimentRecord) compared(ignore string) flow {

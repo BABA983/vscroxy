@@ -46,11 +46,11 @@ func ScoreFuzzyWithScratch(target, query, queryLower string, allowNonContiguousM
 
 func doScoreFuzzyInto(query, queryLower []rune, queryLength int, target, targetLower []rune, targetLength int, allowNonContiguousMatches bool, scores, matches []int) FuzzyScore {
 
-	for queryIndex := 0; queryIndex < queryLength; queryIndex++ {
+	for queryIndex := range queryLength {
 		queryOffset := queryIndex * targetLength
 		previousOffset := queryOffset - targetLength
 
-		for targetIndex := 0; targetIndex < targetLength; targetIndex++ {
+		for targetIndex := range targetLength {
 			leftScore := 0
 			if targetIndex > 0 {
 				leftScore = scores[queryOffset+targetIndex-1]

@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"reflect"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -20,10 +21,8 @@ func responseRefSource(url string) Request {
 
 func responseRefResolver(source Request) Resolver {
 	return func(ref string) (Callee, error) {
-		for _, name := range append([]string{source.ID, source.Name}, source.ReferenceNames...) {
-			if ref == name {
-				return Callee{Request: source}, nil
-			}
+		if slices.Contains(append([]string{source.ID, source.Name}, source.ReferenceNames...), ref) {
+			return Callee{Request: source}, nil
 		}
 		return Callee{}, errors.New("no request " + ref)
 	}

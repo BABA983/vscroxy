@@ -329,8 +329,8 @@ func oauth1WithoutParams(raw string) string {
 	kept := parts[:0]
 	for _, part := range parts {
 		name := part
-		if i := strings.IndexByte(part, '='); i >= 0 {
-			name = part[:i]
+		if before, _, ok := strings.Cut(part, "="); ok {
+			name = before
 		}
 		decoded, err := url.QueryUnescape(name)
 		if err == nil && strings.HasPrefix(decoded, "oauth_") {

@@ -11,6 +11,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"runtime"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -478,10 +479,8 @@ func helperBinaryCandidates(exe, resources, goos, name string) []string {
 			return
 		}
 		path = filepath.Clean(path)
-		for _, existing := range candidates {
-			if existing == path {
-				return
-			}
+		if slices.Contains(candidates, path) {
+			return
 		}
 		candidates = append(candidates, path)
 	}

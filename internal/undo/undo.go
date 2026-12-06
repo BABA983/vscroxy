@@ -376,15 +376,15 @@ func remove(entries []*entry, want *entry) []*entry {
 // back; their Verify closures see the restored state afterwards.
 func (s *Service) rollback(done []*entry, past bool) error {
 	var errs []error
-	for i := len(done) - 1; i >= 0; i-- {
+	for _, d := range slices.Backward(done) {
 		var err error
 		if past {
-			err = done[i].element.Redo()
+			err = d.element.Redo()
 		} else {
-			err = done[i].element.Undo()
+			err = d.element.Undo()
 		}
 		if err != nil {
-			errs = append(errs, fmt.Errorf("could not roll back %q: %w", done[i].element.Label(), err))
+			errs = append(errs, fmt.Errorf("could not roll back %q: %w", d.element.Label(), err))
 		}
 	}
 	return errors.Join(errs...)

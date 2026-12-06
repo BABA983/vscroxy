@@ -25,10 +25,9 @@ func searchReplaceFixture(t *testing.T) (*app, savedRequest) {
 	a.backupDir = filepath.Join(t.TempDir(), "backups")
 	a.library.backupDir = a.backupDir
 	a.envsPath = filepath.Join(t.TempDir(), "env.json")
-	first := savedRequest{Request: request.Request{
+	first := savedRequest{
 		ID: "one", Name: "Orders", Collection: "Shop", Method: "GET",
-		URL: "https://api.test/items", Body: "token tokenId\ntoken\n",
-	}}
+		URL: "https://api.test/items", Body: "token tokenId\ntoken\n"}
 	a.requests = []savedRequest{first}
 	a.folders = []request.Folder{{Path: "Shop", Description: "shop notes"}}
 	a.envs = []environment{{Name: "Dev", Vars: map[string]string{"base": "https://api.test"}}}

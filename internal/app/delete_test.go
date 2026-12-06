@@ -15,10 +15,10 @@ func TestDeletingAFolderRemovesItsTreeOnly(t *testing.T) {
 	a := libraryApp(t)
 	a.page = pageRequest
 	requests := []savedRequest{
-		{Request: request.Request{ID: "a", Name: "List", Collection: "Shop/Orders", Method: "GET"}},
-		{Request: request.Request{ID: "b", Name: "Refund", Collection: "Shop/Orders/Refunds", Method: "POST"}},
-		{Request: request.Request{ID: "c", Name: "Archive", Collection: "Shop/Orders archive", Method: "GET"}},
-		{Request: request.Request{ID: "d", Name: "Home", Collection: "Shop", Method: "GET"}},
+		{ID: "a", Name: "List", Collection: "Shop/Orders", Method: "GET"},
+		{ID: "b", Name: "Refund", Collection: "Shop/Orders/Refunds", Method: "POST"},
+		{ID: "c", Name: "Archive", Collection: "Shop/Orders archive", Method: "GET"},
+		{ID: "d", Name: "Home", Collection: "Shop", Method: "GET"},
 	}
 	folders := []request.Folder{{Path: "Shop", Pre: "1"}, {Path: "Shop/Orders", Pre: "2"}, {Path: "Shop/Orders/Refunds", Pre: "3"}, {Path: "Shop/Orders archive", Pre: "4"}}
 	if err := a.writeLibrary(requests, folders); err != nil {

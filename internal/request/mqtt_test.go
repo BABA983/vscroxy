@@ -858,13 +858,13 @@ func TestMQTT311DeliveryOrderAndOverlappingFilters(t *testing.T) {
 	if _, err := sub.Subscribe(ctx, []MQTTSubscription{{Topic: "order/topic", QoS: 0}}); err != nil {
 		t.Fatal(err)
 	}
-	for i := 0; i < 100; i++ {
+	for i := range 100 {
 		payload := fmt.Sprintf("%03d", i)
 		if err := pub.Publish(ctx, MQTTPublish{Topic: "order/topic", Payload: []byte(payload), QoS: 0}); err != nil {
 			t.Fatal(err)
 		}
 	}
-	for i := 0; i < 100; i++ {
+	for i := range 100 {
 		msg := receive(t, sub, 5*time.Second)
 		if want := fmt.Sprintf("%03d", i); string(msg.Payload) != want {
 			t.Fatalf("message %d = %q, want %q", i, msg.Payload, want)
@@ -952,7 +952,7 @@ func TestMQTT311PersistentSessionQueuedMessages(t *testing.T) {
 		t.Fatalf("first connection did not close; connected=%v err=%v", first.v3.IsConnected(), first.Err())
 	}
 	pub := dialTestMQTT(t, ctx, "mqtt://"+broker.tcp, MQTTConfig{Version: MQTT311, ClientID: "v3-persistent-pub"}, nil)
-	for i := 0; i < 3; i++ {
+	for i := range 3 {
 		if err := pub.Publish(ctx, MQTTPublish{Topic: "queue/topic", Payload: []byte(fmt.Sprintf("queued-%d", i)), QoS: 1}); err != nil {
 			t.Fatal(err)
 		}
@@ -968,7 +968,7 @@ func TestMQTT311PersistentSessionQueuedMessages(t *testing.T) {
 		msg := receive(t, second, 5*time.Second)
 		got[string(msg.Payload)] = true
 	}
-	for i := 0; i < 3; i++ {
+	for i := range 3 {
 		if !got[fmt.Sprintf("queued-%d", i)] {
 			t.Fatalf("queued messages = %v", got)
 		}

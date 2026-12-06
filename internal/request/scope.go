@@ -222,9 +222,9 @@ func (c Context) InheritAuth(auth Auth) (resolved Auth, from string) {
 	if auth.Type != AuthInherit {
 		return auth, ""
 	}
-	for i := len(c.Folders) - 1; i >= 0; i-- {
-		if t := c.Folders[i].Auth.Type; t != "" && t != AuthInherit {
-			return c.Folders[i].Auth, c.Folders[i].Path
+	for _, v := range slices.Backward(c.Folders) {
+		if t := v.Auth.Type; t != "" && t != AuthInherit {
+			return v.Auth, v.Path
 		}
 	}
 	return Auth{Type: "None"}, ""

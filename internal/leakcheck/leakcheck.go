@@ -86,7 +86,7 @@ func takeSnapshot() snapshot {
 		buf = make([]byte, 2*len(buf))
 	}
 	out := make(snapshot)
-	for _, block := range strings.Split(string(buf), "\n\n") {
+	for block := range strings.SplitSeq(string(buf), "\n\n") {
 		name := identity(block)
 		if name == "" || slices.ContainsFunc(ignored, func(prefix string) bool { return strings.HasPrefix(name, prefix) }) {
 			continue

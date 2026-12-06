@@ -3359,7 +3359,7 @@ func TestRequestRunsOpenInTheRightSidebar(t *testing.T) {
 
 func TestEnvironmentSelectSitsInTheDocumentStrip(t *testing.T) {
 	a := snapshotApp()
-	a.addDocument(savedRequest{Request: request.Request{Name: "Create project", Method: "POST", URL: "https://api.example.com/projects", Body: `{"name":"Demo project"}`}}, "")
+	a.addDocument(savedRequest{Name: "Create project", Method: "POST", URL: "https://api.example.com/projects", Body: `{"name":"Demo project"}`}, "")
 	tt := ui.NewTester(a.view, 1280, 800)
 	tt.Frame()
 	env, ok := tt.Find("Active environment")
@@ -3396,7 +3396,7 @@ func TestRequestBodyToolsLayout(t *testing.T) {
 	}{{"wide", 1800}, {"narrow", 1280}} {
 		t.Run(tc.name, func(t *testing.T) {
 			a := snapshotApp()
-			a.addDocument(savedRequest{Request: request.Request{Name: "Create project", Method: "POST", URL: "https://api.example.com/projects", Body: `{"name":"Demo project"}`}}, "")
+			a.addDocument(savedRequest{Name: "Create project", Method: "POST", URL: "https://api.example.com/projects", Body: `{"name":"Demo project"}`}, "")
 			a.composeTab = composeTabBody
 			tt := ui.NewTester(a.view, tc.width, 800)
 			tt.Frame()
@@ -6106,7 +6106,7 @@ func TestSetupGuideTrustStepOffersDiagnosticsUntilTrusted(t *testing.T) {
 	// Opening Diagnostics starts a real trust check on this machine; replace
 	// its result with the trusted state this test needs.
 	a.page, a.guide = pageLive, true
-	a.certificate = certificateSetup{checked: true, certificateResult: certificateResult{cert: &x509.Certificate{}}}
+	a.certificate = certificateSetup{checked: true, cert: &x509.Certificate{}}
 	tt.Frame()
 	if tt.HasText("Diagnose…") {
 		t.Fatal("trusted CA still offers Diagnostics in the guide")
@@ -7793,7 +7793,7 @@ func TestCollectionDocumentationView(t *testing.T) {
 // the library.
 func TestRequestDocsAndSettingsSave(t *testing.T) {
 	a := libraryApp(t)
-	a.requests = []savedRequest{{Request: request.Request{ID: "one", Name: "One", Collection: "Docs", Method: "GET", URL: "https://example.com"}}}
+	a.requests = []savedRequest{{ID: "one", Name: "One", Collection: "Docs", Method: "GET", URL: "https://example.com"}}
 	a.openSaved(a.requests[0].key())
 	a.composeTab = composeTabDocs
 	tt := ui.NewTester(a.view, 960, 600)

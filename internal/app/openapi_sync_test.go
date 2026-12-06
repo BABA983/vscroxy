@@ -3,13 +3,11 @@ package app
 import (
 	"strings"
 	"testing"
-
-	"github.com/baba983/vscroxy/internal/request"
 )
 
 func TestOpenAPISyncBothWays(t *testing.T) {
 	a := workspaceApp()
-	a.requests = []savedRequest{{Request: request.Request{ID: "one", Name: "List", Collection: "Shop", Method: "GET", URL: "http://api.test/items"}}}
+	a.requests = []savedRequest{{ID: "one", Name: "List", Collection: "Shop", Method: "GET", URL: "http://api.test/items"}}
 	source := `{"openapi":"3.0.3","info":{"title":"Shop","version":"1"},"paths":{` +
 		`"/items":{"get":{"summary":"Items","responses":{"200":{"description":"ok","content":{"application/json":{"schema":{"type":"object"}}}}}}},` +
 		`"/orders":{"post":{"summary":"Order","responses":{"201":{"description":"created"}}}}}}`
@@ -48,7 +46,7 @@ func TestOpenAPISyncBothWays(t *testing.T) {
 
 	// A request the spec does not describe stays in the collection and shows
 	// up when the spec is regenerated.
-	a.requests = append(a.requests, savedRequest{Request: request.Request{ID: "extra", Name: "Extra", Collection: "Shop", Method: "GET", URL: "http://api.test/extra"}})
+	a.requests = append(a.requests, savedRequest{ID: "extra", Name: "Extra", Collection: "Shop", Method: "GET", URL: "http://api.test/extra"})
 	back, err := a.planOpenAPISync(d, "to-spec")
 	if err != nil {
 		t.Fatal(err)

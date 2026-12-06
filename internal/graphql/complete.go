@@ -278,9 +278,9 @@ func (p *completer) rootName() string {
 }
 
 func (p *completer) currentType() string {
-	for i := len(p.braces) - 1; i >= 0; i-- {
-		if !p.braces[i].object {
-			return p.braces[i].typeName
+	for _, v := range slices.Backward(p.braces) {
+		if !v.object {
+			return v.typeName
 		}
 	}
 	return p.pendingComposite
@@ -962,16 +962,17 @@ func walkValue(value *ast.Value, visit func(hoverCandidate)) {
 	switch value.Kind {
 	case ast.EnumValue:
 		if value.Definition != nil && value.ExpectedType != nil {
-			detail := value.Definition.Name
+			var detail strings.Builder
+			detail.WriteString(value.Definition.Name)
 			for _, enum := range value.Definition.EnumValues {
 				if enum.Name == value.Raw {
 					if desc := oneLine(enum.Description); desc != "" {
-						detail += "\n\n" + desc
+						detail.WriteString("\n\n" + desc)
 					}
 					break
 				}
 			}
-			visit(hoverCandidate{start: value.Position.Start, end: value.Position.End, text: value.Raw + " · " + detail})
+			visit(hoverCandidate{start: value.Position.Start, end: value.Position.End, text: value.Raw + " · " + detail.String()})
 		}
 	case ast.Variable:
 		if value.VariableDefinition != nil {

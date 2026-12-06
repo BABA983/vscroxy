@@ -1224,13 +1224,13 @@ func TestDescriptionAndTransferSettingsRoundTrip(t *testing.T) {
 			Description: "## Request\n\nDoes a thing.",
 			Settings: request.Settings{
 				FollowRedirects: &followOff,
-				MaxRedirects:    ptr(4),
+				MaxRedirects:    new(4),
 			}},
 		{ID: "two", Name: "Two", Collection: "Docs/Folder", Method: "GET", URL: "https://example.com/two",
 			Description: "Plain text.",
 			Settings: request.Settings{
 				FollowRedirects: &followOn,
-				MaxRedirects:    ptr(2),
+				MaxRedirects:    new(2),
 				VerifyTLS:       &verify,
 			}},
 	}
@@ -1352,7 +1352,8 @@ func TestPostmanRedirectSettingsInheritIndependently(t *testing.T) {
 	}
 }
 
-func ptr[T any](v T) *T { return &v }
+//go:fix inline
+func ptr[T any](v T) *T { return new(v) }
 
 // A path variable keeps its :name segment and its value through export and
 // import, so the value stays editable after a Postman round trip.

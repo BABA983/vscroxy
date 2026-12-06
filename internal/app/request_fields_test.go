@@ -777,18 +777,18 @@ func TestCollectionRunnerFollowsSetNextRequest(t *testing.T) {
 	a.envs = []environment{{Name: "Local", Vars: map[string]string{"base": upstream.URL}}}
 	a.activeEnv = "Local"
 	a.requests = []savedRequest{
-		{Request: request.Request{Name: "01 Start", Collection: "Loop", Method: "GET", URL: "{{base}}/start",
-			Post: `pm.variables.set("count", "0"); pm.globals.set("started", "yes")`}},
-		{Request: request.Request{Name: "02 Poll", Collection: "Loop", Method: "GET", URL: "{{base}}/poll?n={{count}}",
+		{Name: "01 Start", Collection: "Loop", Method: "GET", URL: "{{base}}/start",
+			Post: `pm.variables.set("count", "0"); pm.globals.set("started", "yes")`},
+		{Name: "02 Poll", Collection: "Loop", Method: "GET", URL: "{{base}}/poll?n={{count}}",
 			Post: `const n = Number(pm.variables.get("count")) + 1
 pm.variables.set("count", n)
 pm.collectionVariables.set("polls", n)
-pm.execution.setNextRequest(n < 3 ? "02 Poll" : "04 Done")`}},
-		{Request: request.Request{Name: "03 Jumped over", Collection: "Loop", Method: "GET", URL: "{{base}}/never"}},
-		{Request: request.Request{Name: "04 Done", Collection: "Loop", Method: "GET", URL: "{{base}}/done",
+pm.execution.setNextRequest(n < 3 ? "02 Poll" : "04 Done")`},
+		{Name: "03 Jumped over", Collection: "Loop", Method: "GET", URL: "{{base}}/never"},
+		{Name: "04 Done", Collection: "Loop", Method: "GET", URL: "{{base}}/done",
 			Pre:  `pm.test("globals from earlier requests", () => pm.expect(pm.globals.get("started")).to.equal("yes"))`,
-			Post: `pm.test("collection variables from earlier requests", () => { pm.expect(typeof pm.collectionVariables.get("polls")).to.equal("number"); pm.expect(pm.collectionVariables.get("polls")).to.equal(3) }); pm.execution.setNextRequest(null)`}},
-		{Request: request.Request{Name: "05 After the stop", Collection: "Loop", Method: "GET", URL: "{{base}}/never"}},
+			Post: `pm.test("collection variables from earlier requests", () => { pm.expect(typeof pm.collectionVariables.get("polls")).to.equal("number"); pm.expect(pm.collectionVariables.get("polls")).to.equal(3) }); pm.execution.setNextRequest(null)`},
+		{Name: "05 After the stop", Collection: "Loop", Method: "GET", URL: "{{base}}/never"},
 	}
 	a.runner.collection = "Loop"
 	a.openRunner()
@@ -850,7 +850,7 @@ func TestImportPostmanCollectionAndEnvironment(t *testing.T) {
 
 func TestOpeningARequestWithoutHeadersLeavesItUnchanged(t *testing.T) {
 	a := workspaceApp()
-	r := savedRequest{Request: request.Request{ID: "no-headers", Name: "No headers", Method: "GET", URL: "https://example.com"}}
+	r := savedRequest{ID: "no-headers", Name: "No headers", Method: "GET", URL: "https://example.com"}
 	a.addDocument(r, r.key())
 	d := a.requestDocument
 	d.composeTab = composeTabHeaders
@@ -911,8 +911,8 @@ func TestCollectionRunnerIteratesOverDataRows(t *testing.T) {
 	a.srv = requestProxy(t)
 	a.envs = []environment{{Name: "Local", Vars: map[string]string{"base": upstream.URL, "sku": "env"}}}
 	a.activeEnv = "Local"
-	a.requests = []savedRequest{{Request: request.Request{Name: "Order", Collection: "Data", Method: "GET",
-		URL: "{{base}}/?sku={{sku}}&qty={{qty}}&i={{i}}", Pre: `pm.variables.set("i", pm.info.iteration + "/" + pm.info.iterationCount)`}}}
+	a.requests = []savedRequest{{Name: "Order", Collection: "Data", Method: "GET",
+		URL: "{{base}}/?sku={{sku}}&qty={{qty}}&i={{i}}", Pre: `pm.variables.set("i", pm.info.iteration + "/" + pm.info.iterationCount)`}}
 	a.runner.collection = "Data"
 	a.openRunner()
 	rows, err := request.ReadIterationData("orders.csv", []byte("sku,qty\nA-1,2\nB-2,5\n"))
@@ -973,8 +973,8 @@ func TestNTLMAuthEditor(t *testing.T) {
 
 func TestPathVariablesEditTheSendAndKeepTheURLTemplate(t *testing.T) {
 	a := workspaceApp()
-	a.addDocument(savedRequest{Request: request.Request{Method: "GET", URL: "https://example.com/orders/:orderId/items/:itemId",
-		PathVariables: []request.Field{{Name: "orderId", Value: "42"}, {Name: "itemId"}}}}, "")
+	a.addDocument(savedRequest{Method: "GET", URL: "https://example.com/orders/:orderId/items/:itemId",
+		PathVariables: []request.Field{{Name: "orderId", Value: "42"}, {Name: "itemId"}}}, "")
 	tt := ui.NewTester(a.view, 1100, 700)
 	if err := tt.Click("Params"); err != nil {
 		t.Fatal(err)

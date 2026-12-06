@@ -348,10 +348,7 @@ func readCompareBody(src compareBodySource) ([]byte, int, string) {
 		if err != nil {
 			return nil, src.size, err.Error()
 		}
-		size := src.size
-		if size < len(data) {
-			size = len(data)
-		}
+		size := max(src.size, len(data))
 		return data, size, ""
 	}
 	if src.size > len(src.inline) && src.size <= maxBodyView {

@@ -9,7 +9,7 @@ import (
 )
 
 func docsTestRequests() []savedRequest {
-	return []savedRequest{{Request: request.Request{
+	return []savedRequest{{
 		Name: "Create invoice", Collection: "Billing/Invoices", Method: "POST", URL: "https://api.example.test/invoices?token=url-token-secret&code=oauth-code-secret&page=2",
 		Description: "Creates an invoice. **Required:** an amount.",
 		Headers:     "Authorization: Bearer header-token-secret\nContent-Type: application/json\nX-Api-Key: api-key-secret\nX-Amz-Signature: signature-secret\nsessionid: session-id-secret\nauthToken: auth-token-secret",
@@ -18,10 +18,8 @@ func docsTestRequests() []savedRequest {
 		Examples: []request.Example{{
 			Name: "Created", Status: 201, Headers: "Content-Type: application/json\nSet-Cookie: session=example-cookie-secret",
 			Body: `{"id":"inv_1"}`,
-		}},
-	}}, {Request: request.Request{
-		Name: "Health", Collection: "Billing", Method: "GET", URL: "https://api.example.test/health",
-	}}}
+		}}}, {
+		Name: "Health", Collection: "Billing", Method: "GET", URL: "https://api.example.test/health"}}
 }
 
 func TestCollectionDocsRedactSecretsAndIncludeEverything(t *testing.T) {
@@ -93,10 +91,9 @@ func TestCollectionDocsRedactSecretsAndIncludeEverything(t *testing.T) {
 // Variables in a documented URL stay as authored, as they do in Postman and
 // .http exports; rebuilding the URL must not turn {{baseUrl}} into %7B%7B... .
 func TestCollectionDocsKeepURLVariablesLiteral(t *testing.T) {
-	requests := []savedRequest{{Request: request.Request{
+	requests := []savedRequest{{
 		Name: "By id", Collection: "Sample API", Method: "GET",
-		URL: "{{baseUrl}}/users/{{id}}?q={{term}}",
-	}}}
+		URL: "{{baseUrl}}/users/{{id}}?q={{term}}"}}
 	entries := docEntries(requests, "Sample API")
 	if len(entries) != 1 || entries[0].URL != "{{baseUrl}}/users/{{id}}?q={{term}}" {
 		t.Fatalf("documented URL = %+v, want the authored variables", entries)
@@ -137,10 +134,9 @@ func TestCollectionDocsAuthSummariesHideCredentials(t *testing.T) {
 
 func TestCollectionDocsCodeSampleSwitchesLanguage(t *testing.T) {
 	a := workspaceApp()
-	a.requests = []savedRequest{{Request: request.Request{
+	a.requests = []savedRequest{{
 		Name: "Create invoice", Collection: "Billing", Method: "POST", URL: "https://api.example.test/invoices?token=url-token-secret&code=oauth-code-secret&page=2",
-		Body: `{"amount":42}`,
-	}}}
+		Body: `{"amount":42}`}}
 	a.folders = []request.Folder{{Path: "Billing", Description: "Invoices."}}
 	a.openDocs("Billing")
 	tt := ui.NewTester(a.view, 1280, 800)

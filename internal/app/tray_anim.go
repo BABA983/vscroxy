@@ -213,10 +213,7 @@ func (a *app) tickTray(now time.Duration) {
 		return
 	}
 	anim.wake.Cancel()
-	wait := time.Duration((at - secs) * float64(time.Second))
-	if wait < time.Millisecond {
-		wait = time.Millisecond
-	}
+	wait := max(time.Duration((at-secs)*float64(time.Second)), time.Millisecond)
 	anim.wake.Schedule(wait)
 	anim.wakeAt = at
 }

@@ -419,10 +419,7 @@ func (a *app) cycleDocumentMRU(step int) {
 	if len(order) == 0 {
 		return
 	}
-	at := slices.Index(order, g.active())
-	if at < 0 {
-		at = 0
-	}
+	at := max(slices.Index(order, g.active()), 0)
 	next := order[(at+step+len(order))%len(order)]
 	a.showTab(next)
 	a.mruPending = true

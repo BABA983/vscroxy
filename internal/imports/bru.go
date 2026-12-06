@@ -77,7 +77,7 @@ func parseBru(data []byte) ([]bruBlock, map[string]string, error) {
 		block := bruBlock{tag: tag, opened: opener}
 		switch opener {
 		case '[':
-			for _, item := range strings.Split(content, ",") {
+			for item := range strings.SplitSeq(content, ",") {
 				item = strings.TrimSpace(item)
 				if item == "" || strings.HasPrefix(item, "~") {
 					continue
@@ -152,13 +152,13 @@ func splitBruPair(line string) (key, rest string, ok bool) {
 // triple-quoted multiline form, and returns the index of its last line.
 func bruDescription(lines []string, at int) (string, int, bool) {
 	line := strings.TrimSpace(lines[at])
-	open := strings.Index(line, "description(")
-	if open < 0 {
+	_, after, ok := strings.Cut(line, "description(")
+	if !ok {
 		return "", at, false
 	}
-	rest := line[open+len("description("):]
-	if strings.HasPrefix(rest, "'''") {
-		rest = strings.TrimPrefix(rest, "'''")
+	rest := after
+	if after, ok := strings.CutPrefix(rest, "'''"); ok {
+		rest = after
 		if end := strings.Index(rest, "'''"); end >= 0 {
 			return strings.TrimSpace(rest[:end]), at, true
 		}
@@ -168,8 +168,8 @@ func bruDescription(lines []string, at int) (string, int, bool) {
 		}
 		for i := at + 1; i < len(lines); i++ {
 			text := lines[i]
-			if end := strings.Index(text, "'''"); end >= 0 {
-				parts = append(parts, text[:end])
+			if before, _, ok := strings.Cut(text, "'''"); ok {
+				parts = append(parts, before)
 				return strings.TrimSpace(strings.Join(parts, "\n")), i, true
 			}
 			parts = append(parts, text)
@@ -196,8 +196,8 @@ func parseBruPairs(content string, firstLine int) ([]bruPair, error) {
 		if line == "" {
 			continue
 		}
-		if strings.HasPrefix(line, "@") {
-			annotation := strings.TrimPrefix(line, "@")
+		if after, ok := strings.CutPrefix(line, "@"); ok {
+			annotation := after
 			if strings.HasPrefix(annotation, "description(") {
 				value, next, ok := bruDescription(lines, i)
 				if ok {
@@ -238,8 +238,8 @@ func parseBruPairs(content string, firstLine int) ([]bruPair, error) {
 			for i++; i < len(lines); i++ {
 				trimmed := strings.TrimSpace(lines[i])
 				if strings.HasPrefix(trimmed, "'''") {
-					if at := strings.Index(trimmed, "@contentType("); at >= 0 {
-						pair.contentType = strings.TrimSuffix(strings.TrimPrefix(trimmed[at+len("@contentType("):], "("), ")")
+					if _, after, ok := strings.Cut(trimmed, "@contentType("); ok {
+						pair.contentType = strings.TrimSuffix(strings.TrimPrefix(after, "("), ")")
 					}
 					closed = true
 					break

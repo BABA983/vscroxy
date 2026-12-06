@@ -10,6 +10,7 @@ package yamlguard
 import (
 	"errors"
 	"fmt"
+	"slices"
 
 	"github.com/oasdiff/yaml"
 	yaml3 "github.com/oasdiff/yaml3"
@@ -99,12 +100,7 @@ func hasAlias(node *yaml3.Node) bool {
 	if node.Kind == yaml3.AliasNode {
 		return true
 	}
-	for _, child := range node.Content {
-		if hasAlias(child) {
-			return true
-		}
-	}
-	return false
+	return slices.ContainsFunc(node.Content, hasAlias)
 }
 
 // expansion counts only the content an alias expands to. The original

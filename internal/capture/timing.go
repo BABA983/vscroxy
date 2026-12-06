@@ -67,9 +67,8 @@ func (r *timingRecorder) begin(name, key, detail string) {
 		r.truncated = true
 		return
 	}
-	r.phases = append(r.phases, timedPhase{TimingPhase: TimingPhase{
-		Name: name, StartNS: time.Since(r.start).Nanoseconds(), Detail: detail, Incomplete: true,
-	}, key: key})
+	r.phases = append(r.phases, timedPhase{
+		Name: name, StartNS: time.Since(r.start).Nanoseconds(), Detail: detail, Incomplete: true, key: key})
 }
 
 func (r *timingRecorder) end(name, key string, err error) {

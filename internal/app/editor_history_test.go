@@ -225,8 +225,8 @@ func TestReopenStackKeepsOnlyTheLastTwentyCloses(t *testing.T) {
 		t.Fatalf("stack has %d entries, want %d", got, tabReopenLimit)
 	}
 	kept := names[2:]
-	for i := len(kept) - 1; i >= 0; i-- {
-		want := kept[i]
+	for i, want := range slices.Backward(kept) {
+
 		if !a.reopenClosedDocument() {
 			t.Fatalf("reopen %d failed", i)
 		}

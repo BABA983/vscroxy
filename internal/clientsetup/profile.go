@@ -53,7 +53,7 @@ func snapLauncherAt(path, binDir string) (string, bool) {
 		candidates = append(candidates, target)
 	}
 	if data := readWrapper(path); data != nil {
-		for _, field := range strings.Fields(string(data)) {
+		for field := range strings.FieldsSeq(string(data)) {
 			field = strings.Trim(field, "\"'`;")
 			if strings.HasPrefix(field, binDir+string(filepath.Separator)) {
 				candidates = append(candidates, field)

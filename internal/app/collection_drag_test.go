@@ -59,9 +59,9 @@ func TestTreeDragArtifacts(t *testing.T) {
 	a.page = pageRequest
 	a.appearance = "light"
 	if err := a.writeLibrary([]savedRequest{
-		{Request: request.Request{ID: "2", Name: "req2", Collection: "Shop", Method: "GET", URL: "https://api.example/req2"}},
-		{Request: request.Request{ID: "10", Name: "req10", Collection: "Shop", Method: "POST", URL: "https://api.example/req10"}},
-		{Request: request.Request{ID: "3", Name: "plain", Collection: "Archive", Method: "GET", URL: "https://api.example/plain"}},
+		{ID: "2", Name: "req2", Collection: "Shop", Method: "GET", URL: "https://api.example/req2"},
+		{ID: "10", Name: "req10", Collection: "Shop", Method: "POST", URL: "https://api.example/req10"},
+		{ID: "3", Name: "plain", Collection: "Archive", Method: "GET", URL: "https://api.example/plain"},
 	}, []request.Folder{{Path: "Shop", Description: "shop"}, {Path: "Archive", Description: "archive"}}); err != nil {
 		t.Fatal(err)
 	}

@@ -85,7 +85,7 @@ func TestVariableHoverOffersQuickFixesForUndefinedName(t *testing.T) {
 	set := a.variableHintSet("Shop/Orders")
 	proposals := a.variableFixProposals(set, "Shop/Orders", "tenant_idd")
 	fixes := a.quickFixes(quickFixTarget{doc: &requestDocument{composeCollection: "Shop/Orders", composeURL: "{{tenant_idd}}"},
-		name: "tenant_idd", text: ptr("{{tenant_idd}}"), start: 2, end: 14})
+		name: "tenant_idd", text: new("{{tenant_idd}}"), start: 2, end: 14})
 	if len(proposals) == 0 || len(proposals) != len(fixes) {
 		t.Fatalf("%d hover fix labels, %d actionable fixes", len(proposals), len(fixes))
 	}
@@ -96,7 +96,8 @@ func TestVariableHoverOffersQuickFixesForUndefinedName(t *testing.T) {
 	}
 }
 
-func ptr[T any](v T) *T { return &v }
+//go:fix inline
+func ptr[T any](v T) *T { return new(v) }
 
 func TestVariableCompletionFuzzyRankAndInsertion(t *testing.T) {
 	a := variableAssistApp()

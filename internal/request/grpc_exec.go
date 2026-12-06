@@ -115,7 +115,7 @@ func grpcCall(ctx context.Context, proxy string, req *Prepared, cfg GRPCConfig, 
 	if err != nil {
 		return grpcCallResult{}, err
 	}
-	result := grpcCallResult{GRPCResult: GRPCResult{Completed: true}}
+	result := grpcCallResult{Completed: true}
 	for i, message := range messages {
 		if len(message) > grpcMaxMessageBytes {
 			return grpcCallResult{}, fmt.Errorf("messages are limited to %d MiB", grpcMaxMessageBytes>>20)

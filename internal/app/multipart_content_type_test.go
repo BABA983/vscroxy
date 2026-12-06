@@ -110,13 +110,12 @@ func TestMultipartContentTypeScreenshots(t *testing.T) {
 func TestMultipartContentTypeSurvivesLibrarySave(t *testing.T) {
 	a := workspaceApp()
 	a.library.root, a.library.backupDir = t.TempDir(), t.TempDir()
-	r := savedRequest{Request: request.Request{
+	r := savedRequest{
 		ID: "upload", Name: "Upload", Collection: "Shop", Method: "POST", URL: "https://example.test/upload",
 		BodyMode: "Multipart", Form: []request.Field{
 			{Name: "file", Value: "/tmp/tiny.mp4", File: true, ContentType: "video/mp4"},
 			{Name: "meta", Value: "hi", ContentType: "text/plain"},
-		},
-	}}
+		}}
 	if err := a.writeLibrary([]savedRequest{r}, nil); err != nil {
 		t.Fatal(err)
 	}

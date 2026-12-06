@@ -181,8 +181,7 @@ func execCommand(ctx context.Context, args []string, stdout, stderr io.Writer) i
 	if ctx.Err() != nil {
 		return 130
 	}
-	var exit *exec.ExitError
-	if errors.As(err, &exit) {
+	if exit, ok := errors.AsType[*exec.ExitError](err); ok {
 		if code := exit.ExitCode(); code >= 0 {
 			return code
 		}

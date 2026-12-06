@@ -68,7 +68,7 @@ func TestParseCurlconverterFixtures(t *testing.T) {
 			url:      "http://localhost:28139/rest/login-sessions",
 			body:     `{"userName":"username123","password":"password123", "authLoginDomain":"local"}`,
 			headers:  map[string]string{"Content-Type": "application/json", "X-API-Version": "200"},
-			verify:   boolPtr(false),
+			verify:   new(false),
 			warnings: []string{"--verbose is ignored"},
 		},
 		{
@@ -251,4 +251,5 @@ func TestParseCurlconverterFixtures(t *testing.T) {
 	}
 }
 
-func boolPtr(b bool) *bool { return &b }
+//go:fix inline
+func boolPtr(b bool) *bool { return new(b) }

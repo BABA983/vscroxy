@@ -13,6 +13,7 @@ import (
 	"encoding/pem"
 	"errors"
 	"fmt"
+	"maps"
 	"net"
 	"net/http"
 	"net/url"
@@ -116,9 +117,7 @@ func (s Settings) Clone() Settings {
 	}
 	if s.Secrets != nil {
 		out.Secrets = make(map[string]string, len(s.Secrets))
-		for key, value := range s.Secrets {
-			out.Secrets[key] = value
-		}
+		maps.Copy(out.Secrets, s.Secrets)
 	}
 	return out
 }

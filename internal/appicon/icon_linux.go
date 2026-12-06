@@ -85,7 +85,7 @@ func desktopIcon(path, name, exe string) (string, bool) {
 	}
 	var icon, exec, tryExec string
 	inEntry := false
-	for _, line := range strings.Split(string(data), "\n") {
+	for line := range strings.SplitSeq(string(data), "\n") {
 		line = strings.TrimSpace(line)
 		if strings.HasPrefix(line, "[") {
 			inEntry = line == "[Desktop Entry]"

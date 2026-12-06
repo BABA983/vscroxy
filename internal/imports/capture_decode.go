@@ -8,6 +8,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"slices"
 	"strings"
 
 	"github.com/andybalholm/brotli"
@@ -29,8 +30,8 @@ func decodeCaptureBody(data []byte, encoding string, limit int64) ([]byte, error
 		return nil, errCaptureBodyLimit
 	}
 	encodings := strings.Split(encoding, ",")
-	for i := len(encodings) - 1; i >= 0; i-- {
-		encoding := strings.ToLower(strings.TrimSpace(encodings[i]))
+	for _, encoding := range slices.Backward(encodings) {
+		encoding := strings.ToLower(strings.TrimSpace(encoding))
 		var reader io.Reader
 		var closer io.Closer
 		switch encoding {

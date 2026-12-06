@@ -335,7 +335,7 @@ func (f flow) bodyContentType(response bool) string {
 	}
 	ct := h.Get("Content-Type")
 	if ct == "" {
-		for _, line := range strings.Split(block, "\n") {
+		for line := range strings.SplitSeq(block, "\n") {
 			if name, value, ok := strings.Cut(line, ": "); ok && strings.EqualFold(name, "Content-Type") {
 				ct = value
 				break

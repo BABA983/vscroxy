@@ -7,6 +7,7 @@ package jsonc
 
 import (
 	"errors"
+	"slices"
 	"strconv"
 	"unicode/utf16"
 	"unicode/utf8"
@@ -765,12 +766,7 @@ func (p *parser) handleError(code ParseErrorCode, skipUntilAfter, skipUntil []Sy
 }
 
 func containsKind(kinds []SyntaxKind, token SyntaxKind) bool {
-	for _, kind := range kinds {
-		if kind == token {
-			return true
-		}
-	}
-	return false
+	return slices.Contains(kinds, token)
 }
 
 func (p *parser) scanNext() SyntaxKind {
