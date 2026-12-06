@@ -8,7 +8,7 @@ import "encoding/json/v2"
 // leaving store.Version alone, and adds one pure Step per version left behind.
 // The format's existing testdata/ fixture is the old-version file: keep it (or
 // move it to a versioned name) and add a new-version expectation, with a
-// migration test in version_test.go (see AGENTS.md).
+// migration test in version_test.go; formats_test.go checks each of these.
 //
 // Not listed here because they are content, not app state: request scripts and
 // addons under tools/, hosts text under tools/hosts, response bodies under
