@@ -71,6 +71,29 @@ check as Settings → HTTPS; while trust is unverified it also offers
 **Skip guide** closes it; **Show setup guide** in the command palette opens it
 again.
 
+## Playground
+
+A first launch adds a **Playground** collection: one request per feature, in
+the app's language, sent to a server the app runs on 127.0.0.1. It needs no
+account or network, and each send also appears in Live traffic. Its overview
+lists the folders: request methods, headers and parameters, authentication
+(Basic, Bearer, API key, Digest, OAuth 2.0 and inherited auth), cookies,
+response types, status codes and timing, a stateful users API, scripts and
+tests, GraphQL (with subscriptions), WebSocket, SSE, Socket.IO, gRPC (all four
+call kinds, with reflection), MQTT and MCP. The demo credentials are
+`playground` / `secret`.
+
+The collection's `baseUrl`, `wsUrl`, `grpcUrl` and `mqttUrl` variables get
+Current values that follow the server's ports, which change on each launch;
+their Initial values stay empty, so an export holds no port. The server runs
+while a Playground collection is loaded, keeps its data in memory and forgets
+it when the app quits. Every request a run can send has tests, so **Run** on the
+collection is also a quick tour of the Runner: all of them pass, and the gRPC
+error request fails on purpose. A run lists MQTT and MCP requests unchecked,
+in any collection, since only their interactive clients open them. Edit or delete
+the requests freely; **Open the Playground** in the command palette adds the
+collection again if it is gone and opens its first request.
+
 ## One-click client setup
 
 **Network → Set up a local client… → One-click** (also in **Commands**) starts a

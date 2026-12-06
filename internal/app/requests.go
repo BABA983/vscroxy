@@ -781,8 +781,8 @@ func (a *app) composeView(c *ui.Context, t *ui.Theme) {
 				if uikit.SecondaryButton(c, locales.PasteCurl()).Clicked() {
 					a.openCurlImport()
 				}
-				if uikit.SecondaryButton(c, locales.TrySampleApi()).Clicked() {
-					a.trySampleAPI()
+				if uikit.SecondaryButton(c, locales.OpenPlayground()).Clicked() {
+					a.openPlayground()
 				}
 			})
 		})

@@ -35,6 +35,7 @@ import (
 	"github.com/baba983/vscroxy/internal/lifecycle"
 	"github.com/baba983/vscroxy/internal/linkedmap"
 	"github.com/baba983/vscroxy/internal/markers"
+	"github.com/baba983/vscroxy/internal/playground"
 	"github.com/baba983/vscroxy/internal/request"
 	"github.com/baba983/vscroxy/internal/store"
 	"github.com/baba983/vscroxy/internal/system"
@@ -145,12 +146,15 @@ type app struct {
 	// guideExpanded shows the full step list under the compact guide banner.
 	guideExpanded bool
 	// firstRun is what firstLaunch answered at construction, before any
-	// settings write. The guide and the sample-collection seed read this one
+	// settings write. The guide and the Playground seed read this one
 	// answer, so they cannot disagree later in the launch.
 	firstRun bool
-	filter   string
-	chip     int
-	search   ui.Handle
+	// playground is the Playground collection's local server, started
+	// when that collection is loaded or opened (playground.go).
+	playground *playground.Server
+	filter     string
+	chip       int
+	search     ui.Handle
 	// searchAll is the Search view: one query over saved requests,
 	// environments and captured flows. Its worker never holds a UI element.
 	searchAll globalSearch
@@ -1251,11 +1255,11 @@ func newApp() *app {
 	}
 	markStartup(markCaptureServerReady)
 	a.loadRequestAssets()
-	a.seedSampleCollectionOnFirstLaunch()
-	// The sample mock starts with the rest of the after-first-frame work:
-	// the window is up, and tests that build an app without a native main
-	// loop do not leave a listener behind.
-	a.startup.add(startupAfterFirstFrame, "", func() { a.startSampleMockForLoadedLibrary() })
+	a.seedPlaygroundOnFirstLaunch()
+	// The Playground's server starts with the rest of the after-first-frame
+	// work: the window is up, and tests that build an app without a native
+	// main loop do not leave a listener behind.
+	a.startup.add(startupAfterFirstFrame, "", func() { a.startPlaygroundForLoadedLibrary() })
 	markStartup(markRequestAssetsLoaded)
 	a.loadCookies()
 	markStartup(markCookiesLoaded)
@@ -3326,8 +3330,8 @@ func (a *app) collectionsEmptyState(c *ui.Context, t *ui.Theme) {
 			if uikit.LinkButton(c, locales.PasteCurl()).Clicked() {
 				a.openCurlImport()
 			}
-			if uikit.LinkButton(c, locales.TrySampleApi()).Clicked() {
-				a.trySampleAPI()
+			if uikit.LinkButton(c, locales.OpenPlayground()).Clicked() {
+				a.openPlayground()
 			}
 		})
 	})
@@ -3666,8 +3670,8 @@ func (a *app) table(c *ui.Context) {
 						a.openDiagnostics(nil, diagnoseMac)
 					}
 				})
-				if running && uikit.LinkButton(c, locales.OrSendARequestFromTheSampleApi()).Clicked() {
-					a.trySampleAPI()
+				if running && uikit.LinkButton(c, locales.OrSendARequestFromThePlayground()).Clicked() {
+					a.openPlayground()
 				}
 			})
 		})
@@ -4592,6 +4596,7 @@ func Run() error {
 	mygo.App.OnQuit(a.closeControl)
 	mygo.App.OnQuit(a.closeLoadRunner)
 	mygo.App.OnQuit(a.stopCollectionMocks)
+	mygo.App.OnQuit(a.stopPlayground)
 	defer a.closeLoadRunner()
 	mygo.App.OnQuit(cleanup.flushCookies)
 	defer cleanup.flushCookies()
