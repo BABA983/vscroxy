@@ -5067,5 +5067,15 @@
   "startFromPostForm": "POST 表单",
   "startFromWebSocket": "WebSocket",
   "sendNeedsHost": "URL 需要包含主机才能发送。",
-  "clipboardEmpty": "剪贴板中没有可粘贴的文本。"
+  "clipboardEmpty": "剪贴板中没有可粘贴的文本。",
+  "resetSystemProxy": "重置系统代理",
+  "factoryResetEllipsis": "恢复出厂设置…",
+  "factoryResetTitle": "将 vscroxy 恢复为全新安装？",
+  "factoryResetMessage": "vscroxy 将退出，把数据文件夹 {folder} 移到一旁，然后以默认设置重新启动。设置、规则、抓包、环境、脚本、CA 以及保存在该文件夹中的集合都会随之移走，不会删除任何内容。",
+  "factoryResetDetail": "项目文件夹中的集合保持不变。信任当前 CA 的客户端需要改为信任新的 CA；请从它们的信任存储中移除旧 CA。",
+  "factoryResetAndRestart": "重置并重启",
+  "factoryResetCancelled": "已取消恢复出厂设置，未做任何更改。",
+  "factoryResetNoDataFolder": "恢复出厂设置需要数据文件夹，而本次启动没有数据文件夹。",
+  "factoryResetDone": "vscroxy 已恢复为全新安装。",
+  "factoryResetPreviousData": "之前的数据文件夹位于 {folder}。将它移回覆盖新文件夹即可撤销重置。"
 }

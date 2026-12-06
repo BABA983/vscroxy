@@ -49,8 +49,15 @@ func main() {
 	// and the next launch reports it once.
 	if root, err := datadir.Root(); err != nil {
 		log.Printf("crash output unavailable: %v", err)
-	} else if err := applog.SetCrashOutput(root); err != nil {
-		log.Printf("crash output unavailable: %v", err)
+	} else {
+		// A factory reset moves the data root aside before any file in it
+		// opens. A move that fails keeps the request for the next launch.
+		if _, err := datadir.ApplyReset(root); err != nil {
+			log.Printf("factory reset postponed: %v", err)
+		}
+		if err := applog.SetCrashOutput(root); err != nil {
+			log.Printf("crash output unavailable: %v", err)
+		}
 	}
 	if err := app.Run(); err != nil {
 		log.Fatal(err)

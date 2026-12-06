@@ -9497,5 +9497,17 @@
   "startFromPostForm": "POST form",
   "startFromWebSocket": "WebSocket",
   "sendNeedsHost": "The URL needs a host before it can be sent.",
-  "clipboardEmpty": "The clipboard has no text to paste."
+  "clipboardEmpty": "The clipboard has no text to paste.",
+  "resetSystemProxy": "Reset System Proxy",
+  "factoryResetEllipsis": "Factory Reset…",
+  "factoryResetTitle": "Reset vscroxy to a fresh install?",
+  "factoryResetMessage": "vscroxy quits, moves its data folder {folder} aside and starts again with default settings. Settings, rules, captures, environments, scripts, the CA and collections kept in that folder go with it; nothing is deleted.",
+  "@factoryResetMessage": {"placeholders": {"folder": {"type": "String"}}},
+  "factoryResetDetail": "Collections in a project folder stay where they are. Clients that trust the current CA must trust the new one; remove the old one from their trust stores.",
+  "factoryResetAndRestart": "Reset and Restart",
+  "factoryResetCancelled": "Factory reset cancelled; nothing was changed.",
+  "factoryResetNoDataFolder": "Factory reset needs a data folder, and this launch has none.",
+  "factoryResetDone": "vscroxy was reset to a fresh install.",
+  "factoryResetPreviousData": "Your previous data folder is {folder}. Move it back over the new one to undo the reset.",
+  "@factoryResetPreviousData": {"placeholders": {"folder": {"type": "String"}}}
 }

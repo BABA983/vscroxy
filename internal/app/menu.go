@@ -138,6 +138,9 @@ func (a *app) menu() *mygo.Menu {
 		command("app.shortcuts", locales.KeyboardShortcuts()),
 		mygo.Separator(),
 		command("help.report-issue", locales.ReportIssue()),
+		mygo.Separator(),
+		command("network.reset-system-proxy", locales.ResetSystemProxy()),
+		command("app.factory-reset", locales.FactoryResetEllipsis()),
 	}}, &mygo.MenuItem{Role: mygo.RoleWindowMenu})
 	menu := mygo.NewMenu(items)
 	a.workbench.menuQuit = quit

@@ -158,3 +158,37 @@ func TestLocksAreIndependentPerRoot(t *testing.T) {
 		t.Fatalf("no lock file under the root: %v", err)
 	}
 }
+
+// A requested reset moves the whole root aside, keeping every file, and only
+// once: the moved folder no longer asks for a reset if it is moved back.
+func TestApplyResetMovesTheRootAsideOnlyWhenAsked(t *testing.T) {
+	root := filepath.Join(t.TempDir(), "data")
+	if err := os.MkdirAll(filepath.Join(root, "collections"), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(root, "collections", "ping.json"), []byte("kept"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if moved, err := ApplyReset(root); err != nil || moved != "" {
+		t.Fatalf("unrequested reset = %q, %v; want nothing moved", moved, err)
+	}
+	if err := RequestReset(root); err != nil {
+		t.Fatal(err)
+	}
+	moved, err := ApplyReset(root)
+	if err != nil || moved == "" || moved != MovedAside() {
+		t.Fatalf("reset = %q, %v (MovedAside %q)", moved, err, MovedAside())
+	}
+	if _, err := os.Stat(root); !errors.Is(err, os.ErrNotExist) {
+		t.Fatalf("the root is still there: %v", err)
+	}
+	if data, err := os.ReadFile(filepath.Join(moved, "collections", "ping.json")); err != nil || string(data) != "kept" {
+		t.Fatalf("moved collection = %q, %v", data, err)
+	}
+	if err := os.Rename(moved, root); err != nil {
+		t.Fatal(err)
+	}
+	if again, err := ApplyReset(root); err != nil || again != "" {
+		t.Fatalf("a folder moved back reset again: %q, %v", again, err)
+	}
+}

@@ -49,6 +49,8 @@ type proxySetup struct {
 	read  func(target string) system.ProxyCheck
 	write func(on bool, addr string) error
 	clear func(addr string) error
+	// clearAll stands in for system.ClearProxy in a reset.
+	clearAll func() error
 
 	// Protect the OS write and its ownership together, including writes whose
 	// UI result has not been drained when the user quits.
@@ -236,6 +238,18 @@ func parseSystemProxyBypass(text string) []string {
 // the panel reports what the system actually holds. The platform helpers may
 // block on an authorization prompt, so they run off the UI thread.
 func (a *app) setSystemProxy(on bool) {
+	a.changeSystemProxy(on, false)
+}
+
+// resetSystemProxy turns the machine's proxy off whoever set it, as
+// Proxyman's Reset Network Proxy does: it releases this session's proxy, which
+// puts back what was there before, then clears the fixed servers that remain,
+// such as those a crashed tool left pointing at a port nobody listens on.
+func (a *app) resetSystemProxy() {
+	a.changeSystemProxy(false, true)
+}
+
+func (a *app) changeSystemProxy(on, reset bool) {
 	s := &a.systemProxy
 	auto := s.autoEnable
 	s.autoEnable = false
@@ -259,6 +273,18 @@ func (a *app) setSystemProxy(on bool) {
 	write, read, pending := s.write, s.read, s.pending
 	if write == nil {
 		write = a.writeSystemProxy
+	}
+	if reset {
+		release, clearAll := write, s.clearAll
+		if clearAll == nil {
+			clearAll = system.ClearProxy
+		}
+		write = func(_ bool, addr string) error {
+			if err := release(false, addr); err != nil {
+				return err
+			}
+			return clearAll()
+		}
 	}
 	if read == nil {
 		read = system.CheckProxy

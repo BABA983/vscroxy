@@ -45109,3 +45109,105 @@ func ClipboardEmpty() string { return In(i18n.Locale()).ClipboardEmpty() }
 func (msgs Messages) ClipboardEmpty() string {
 	return Catalog.Format(msgs.locale, "clipboardEmpty", nil)
 }
+
+// ResetSystemProxy says "Reset System Proxy"
+// in the language the app shows.
+func ResetSystemProxy() string { return In(i18n.Locale()).ResetSystemProxy() }
+
+// ResetSystemProxy says "Reset System Proxy"
+// in the language of msgs.
+func (msgs Messages) ResetSystemProxy() string {
+	return Catalog.Format(msgs.locale, "resetSystemProxy", nil)
+}
+
+// FactoryResetEllipsis says "Factory Reset…"
+// in the language the app shows.
+func FactoryResetEllipsis() string { return In(i18n.Locale()).FactoryResetEllipsis() }
+
+// FactoryResetEllipsis says "Factory Reset…"
+// in the language of msgs.
+func (msgs Messages) FactoryResetEllipsis() string {
+	return Catalog.Format(msgs.locale, "factoryResetEllipsis", nil)
+}
+
+// FactoryResetTitle says "Reset vscroxy to a fresh install?"
+// in the language the app shows.
+func FactoryResetTitle() string { return In(i18n.Locale()).FactoryResetTitle() }
+
+// FactoryResetTitle says "Reset vscroxy to a fresh install?"
+// in the language of msgs.
+func (msgs Messages) FactoryResetTitle() string {
+	return Catalog.Format(msgs.locale, "factoryResetTitle", nil)
+}
+
+// FactoryResetMessage says "vscroxy quits, moves its data folder {folder} aside and starts again with default settings. Settings, rules, captures…"
+// in the language the app shows.
+func FactoryResetMessage(folder string) string { return In(i18n.Locale()).FactoryResetMessage(folder) }
+
+// FactoryResetMessage says "vscroxy quits, moves its data folder {folder} aside and starts again with default settings. Settings, rules, captures…"
+// in the language of msgs.
+func (msgs Messages) FactoryResetMessage(folder string) string {
+	return Catalog.Format(msgs.locale, "factoryResetMessage", map[string]any{"folder": folder})
+}
+
+// FactoryResetDetail says "Collections in a project folder stay where they are. Clients that trust the current CA must trust the new one; remove…"
+// in the language the app shows.
+func FactoryResetDetail() string { return In(i18n.Locale()).FactoryResetDetail() }
+
+// FactoryResetDetail says "Collections in a project folder stay where they are. Clients that trust the current CA must trust the new one; remove…"
+// in the language of msgs.
+func (msgs Messages) FactoryResetDetail() string {
+	return Catalog.Format(msgs.locale, "factoryResetDetail", nil)
+}
+
+// FactoryResetAndRestart says "Reset and Restart"
+// in the language the app shows.
+func FactoryResetAndRestart() string { return In(i18n.Locale()).FactoryResetAndRestart() }
+
+// FactoryResetAndRestart says "Reset and Restart"
+// in the language of msgs.
+func (msgs Messages) FactoryResetAndRestart() string {
+	return Catalog.Format(msgs.locale, "factoryResetAndRestart", nil)
+}
+
+// FactoryResetCancelled says "Factory reset cancelled; nothing was changed."
+// in the language the app shows.
+func FactoryResetCancelled() string { return In(i18n.Locale()).FactoryResetCancelled() }
+
+// FactoryResetCancelled says "Factory reset cancelled; nothing was changed."
+// in the language of msgs.
+func (msgs Messages) FactoryResetCancelled() string {
+	return Catalog.Format(msgs.locale, "factoryResetCancelled", nil)
+}
+
+// FactoryResetNoDataFolder says "Factory reset needs a data folder, and this launch has none."
+// in the language the app shows.
+func FactoryResetNoDataFolder() string { return In(i18n.Locale()).FactoryResetNoDataFolder() }
+
+// FactoryResetNoDataFolder says "Factory reset needs a data folder, and this launch has none."
+// in the language of msgs.
+func (msgs Messages) FactoryResetNoDataFolder() string {
+	return Catalog.Format(msgs.locale, "factoryResetNoDataFolder", nil)
+}
+
+// FactoryResetDone says "vscroxy was reset to a fresh install."
+// in the language the app shows.
+func FactoryResetDone() string { return In(i18n.Locale()).FactoryResetDone() }
+
+// FactoryResetDone says "vscroxy was reset to a fresh install."
+// in the language of msgs.
+func (msgs Messages) FactoryResetDone() string {
+	return Catalog.Format(msgs.locale, "factoryResetDone", nil)
+}
+
+// FactoryResetPreviousData says "Your previous data folder is {folder}. Move it back over the new one to undo the reset."
+// in the language the app shows.
+func FactoryResetPreviousData(folder string) string {
+	return In(i18n.Locale()).FactoryResetPreviousData(folder)
+}
+
+// FactoryResetPreviousData says "Your previous data folder is {folder}. Move it back over the new one to undo the reset."
+// in the language of msgs.
+func (msgs Messages) FactoryResetPreviousData(folder string) string {
+	return Catalog.Format(msgs.locale, "factoryResetPreviousData", map[string]any{"folder": folder})
+}

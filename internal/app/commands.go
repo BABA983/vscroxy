@@ -830,6 +830,14 @@ func registerGlobalCommands() *commandRegistry {
 	r.add("app.checkForUpdates", locales.CheckForUpdatesNow(), func(x *commandContext) {
 		x.a.manualUpdateCheck()
 	})
+	// Proxyman keeps both under Help → Advanced: the way out when a crashed
+	// proxy leaves the machine offline, and the way back to a fresh install.
+	r.add("network.reset-system-proxy", locales.ResetSystemProxy(), func(x *commandContext) {
+		x.a.resetSystemProxy()
+	})
+	r.add("app.factory-reset", locales.FactoryResetEllipsis(), func(x *commandContext) {
+		x.a.factoryResetOpen = true
+	})
 	// Opening the browser needs the window's services, which a command does
 	// not receive. Capture them for this build so the id stays the same in
 	// the palette and the Help menu.

@@ -691,6 +691,11 @@ type app struct {
 	// relaunchAfterQuit is set once an update is installed: the normal quit
 	// lifecycle releases the system proxy first, then the app starts again.
 	relaunchAfterQuit bool
+	// resetAfterQuit is a confirmed factory reset: once that quit has saved
+	// everything, the data root is marked and the relaunch moves it aside.
+	resetAfterQuit bool
+	// factoryResetOpen asks before a factory reset.
+	factoryResetOpen bool
 	// lastRunVersion is the last version this settings file saw at startup;
 	// empty on a first install. It decides whether to post a what's-new
 	// notice, and is saved with the rest of settings after the post.
@@ -2557,6 +2562,7 @@ func (a *app) view(c *ui.Context) {
 			a.clearCaptured()
 		}
 	}
+	a.factoryResetConfirm(c)
 	a.searchReplaceConfirm(c)
 	a.workspaceTrustModal(c, t)
 	a.cliInstallModal(c)
@@ -4552,6 +4558,7 @@ func Run() error {
 	})
 	setUnexpectedErrorHandler(a.fail)
 	a.reportPreviousCrash(root)
+	a.reportFactoryReset()
 	// Resolve the login shell environment once in the background: spawned
 	// tools get it from ShellEnv, while startup never waits for a login
 	// script that sources a slow profile.
