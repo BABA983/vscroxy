@@ -2,11 +2,13 @@ package request
 
 import (
 	"context"
+	"encoding/json/jsontext"
 	"encoding/json/v2"
 	"errors"
 	"fmt"
 	"net/http"
 	"net/url"
+	"slices"
 	"strings"
 	"time"
 
@@ -84,17 +86,24 @@ func graphqlSubscribe(ctx context.Context, proxy string, req *Prepared, body Gra
 		}
 		return conn.WriteMessage(websocket.TextMessage, data)
 	}
-	read := func(deadline time.Time) (map[string]any, error) {
+	// A message keeps its payload's own bytes: decoding it into a map and
+	// encoding it again would put a reply's fields in a random order, not the
+	// query's.
+	type message struct {
+		Type    string         `json:"type"`
+		Payload jsontext.Value `json:"payload"`
+	}
+	read := func(deadline time.Time) (message, error) {
 		conn.SetReadDeadline(deadline)
 		_, data, err := conn.ReadMessage()
 		if err != nil {
-			return nil, err
+			return message{}, err
 		}
-		var message map[string]any
-		if err := json.Unmarshal(data, &message); err != nil {
-			return nil, fmt.Errorf("GraphQL server sent invalid JSON: %w", err)
+		var m message
+		if err := json.Unmarshal(data, &m); err != nil {
+			return message{}, fmt.Errorf("GraphQL server sent invalid JSON: %w", err)
 		}
-		return message, nil
+		return m, nil
 	}
 	ack := time.Now().Add(10 * time.Second)
 	if err := write(map[string]any{"type": "connection_init", "payload": map[string]any{}}); err != nil {
@@ -105,7 +114,7 @@ func graphqlSubscribe(ctx context.Context, proxy string, req *Prepared, body Gra
 		if err != nil {
 			return nil, nil, false, fmt.Errorf("GraphQL connection init: %w", err)
 		}
-		switch message["type"] {
+		switch message.Type {
 		case "connection_ack":
 		case "ka":
 			// subscriptions-transport-ws sends keep-alives and answers an
@@ -118,7 +127,7 @@ func graphqlSubscribe(ctx context.Context, proxy string, req *Prepared, body Gra
 			}
 			continue
 		case "connection_error", "error":
-			return nil, nil, false, fmt.Errorf("GraphQL connection rejected: %v", message["payload"])
+			return nil, nil, false, fmt.Errorf("GraphQL connection rejected: %s", message.Payload)
 		default:
 			continue
 		}
@@ -151,11 +160,14 @@ func graphqlSubscribe(ctx context.Context, proxy string, req *Prepared, body Gra
 			}
 			return []WebSocketExchange{exchange}, replies, false, err
 		}
-		switch message["type"] {
+		switch message.Type {
 		case "next", "data":
-			data, err := json.Marshal(message["payload"])
-			if err != nil {
-				return []WebSocketExchange{exchange}, replies, false, err
+			data := jsontext.Value("null")
+			if len(message.Payload) > 0 {
+				data = slices.Clone(message.Payload)
+				if err := data.Compact(); err != nil {
+					return []WebSocketExchange{exchange}, replies, false, err
+				}
 			}
 			replies = append(replies, string(data))
 			exchange.Replies = append(exchange.Replies, string(data))
@@ -168,7 +180,7 @@ func graphqlSubscribe(ctx context.Context, proxy string, req *Prepared, body Gra
 			_ = write(map[string]any{"id": "1", "type": stopType})
 			return []WebSocketExchange{exchange}, replies, false, nil
 		case "error":
-			return []WebSocketExchange{exchange}, replies, false, fmt.Errorf("GraphQL subscription failed: %v", message["payload"])
+			return []WebSocketExchange{exchange}, replies, false, fmt.Errorf("GraphQL subscription failed: %s", message.Payload)
 		case "ka":
 			// Legacy keep-alive, no answer.
 		case "ping":

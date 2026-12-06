@@ -27,7 +27,9 @@ func TestGraphQLSubscriptionTransportWS(t *testing.T) {
 			return
 		}
 		_ = conn.WriteJSON(map[string]any{"type": "next", "id": "1", "payload": map[string]any{"data": map[string]any{"tick": 1}}})
-		_ = conn.WriteJSON(map[string]any{"type": "next", "id": "1", "payload": map[string]any{"data": map[string]any{"tick": 2}}})
+		// The fields keep the server's order, which a GraphQL server gives as
+		// the query's, not one a map would choose.
+		_ = conn.WriteMessage(websocket.TextMessage, []byte(`{"type":"next","id":"1","payload":{"data":{"tick":2,"zone":"z","at":"a","mid":"m"}}}`))
 		_ = conn.WriteJSON(map[string]any{"type": "complete", "id": "1"})
 	}))
 	defer upstream.Close()
@@ -41,7 +43,7 @@ func TestGraphQLSubscriptionTransportWS(t *testing.T) {
 	if len(out.Tests) != 1 || !out.Tests[0].Pass {
 		t.Fatalf("tests = %+v", out.Tests)
 	}
-	if len(out.Replies) != 2 || !strings.Contains(out.Replies[0], `"tick":1`) || !strings.Contains(out.Replies[1], `"tick":2`) {
+	if len(out.Replies) != 2 || !strings.Contains(out.Replies[0], `"tick":1`) || out.Replies[1] != `{"data":{"tick":2,"zone":"z","at":"a","mid":"m"}}` {
 		t.Fatalf("replies = %q", out.Replies)
 	}
 	if out.Response == nil || out.Response.Status != http.StatusSwitchingProtocols || len(out.WebSocket) != 1 {
