@@ -4143,8 +4143,12 @@ menu bar.
 - This is a same-user helper, not an installed privileged service or login item.
   It cannot guarantee immediate recovery if the helper is also killed, the whole
   process tree is terminated, or OS permissions deny restoration. In those cases
-  reopen the app to retry; if necessary remove only its stale loopback proxy in
-  OS network settings. macOS refuses automatic takeover of authenticated proxies:
+  reopen the app to retry, or choose **Help → Reset System Proxy** (also in the
+  command palette): it restores this session's saved settings, then turns the
+  fixed HTTP and HTTPS proxy off whoever set it, as Proxyman's Reset Network
+  Proxy does. macOS and Windows keep PAC and discovery; on Linux the desktop
+  proxy mode becomes None. macOS refuses automatic takeover of authenticated
+  proxies:
   `networksetup` cannot safely read back and restore their credentials. Proxy
   passwords are not requested or written to the journal.
 - **System proxy** reads back the OS configuration on opening the Proxy page
@@ -4325,6 +4329,14 @@ visibility, and the columns' order and widths, in `~/.vscroxy/settings.json`.
 The window's position and size are
 MyGo's own, kept in `window-state.json` under the app's config directory and
 restored when they would still show on a connected display.
+
+**Help → Factory Reset…** starts over as a fresh install. After you confirm,
+vscroxy quits as usual (restoring the system proxy and saving), and the next
+launch moves the whole data folder aside to `~/.vscroxy.before-reset-<time>`
+before reading it, then opens the setup guide. Nothing is deleted: collections,
+captures and the CA kept there go with the folder, and moving it back undoes
+the reset. Collections in a project folder are not touched. The new CA must be
+trusted again; remove the old **vscroxy CA** as described in the README.
 
 **Settings → AI agents** lets the command-line and MCP clients control this
 running app. It is off by default; the switch stays on across launches and is

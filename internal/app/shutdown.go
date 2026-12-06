@@ -6,6 +6,7 @@ import (
 	"sync"
 
 	"github.com/baba983/vscroxy/internal/applog"
+	"github.com/baba983/vscroxy/internal/datadir"
 	"github.com/baba983/vscroxy/internal/lifecycle"
 	"github.com/baba983/vscroxy/locales"
 	"github.com/egoist/mygo"
@@ -179,6 +180,13 @@ func (a *app) leaveAfterQuit() {
 		return
 	}
 	a.relaunchAfterQuit = false
+	if a.resetAfterQuit {
+		a.resetAfterQuit = false
+		if err := datadir.RequestReset(a.dataDir); err != nil {
+			// Shutdown is past the point of a notice; start as before.
+			applog.For("app").Error(locales.FactoryResetCancelled(), "detail", err)
+		}
+	}
 	a.relaunch()
 }
 
@@ -189,6 +197,11 @@ func (a *app) abandonUpdateRelaunch() {
 		return
 	}
 	a.relaunchAfterQuit = false
+	if a.resetAfterQuit {
+		a.resetAfterQuit = false
+		a.warn(locales.FactoryResetCancelled())
+		return
+	}
 	a.warn(locales.UpdateRunsAtNextLaunch())
 }
 

@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"net"
+	"slices"
 	"strconv"
 	"strings"
 	"testing"
@@ -691,4 +692,28 @@ func TestLockedKDEWriteFromGuardIsReported(t *testing.T) {
 		}
 	}
 	t.Fatalf("notices = %+v, want an error saying %q", a.notices, want)
+}
+
+// Reset releases this session's proxy first, then clears whatever fixed proxy
+// is left, even with the toggle already off. A release that fails stops there:
+// clearing over a session still holding the OS would orphan its journal.
+func TestResetSystemProxyReleasesThenClears(t *testing.T) {
+	for _, releaseErr := range []error{nil, errors.New("authorization denied")} {
+		fake := &fakeSystemProxy{writeErr: releaseErr, check: system.ProxyCheck{Status: system.ProxyOff}}
+		a := proxyTestApp(t, fake)
+		var order []string
+		write := a.systemProxy.write
+		a.systemProxy.write = func(on bool, addr string) error { order = append(order, "release"); return write(on, addr) }
+		a.systemProxy.clearAll = func() error { order = append(order, "clear"); return nil }
+		tt := ui.NewTester(a.view, 1280, 800)
+		a.resetSystemProxy()
+		settleProxy(t, a, tt)
+		want := []string{"release", "clear"}
+		if releaseErr != nil {
+			want = want[:1]
+		}
+		if !slices.Equal(order, want) || fake.lastOn {
+			t.Errorf("release error %v: calls %v (on=%v), want %v", releaseErr, order, fake.lastOn, want)
+		}
+	}
 }
