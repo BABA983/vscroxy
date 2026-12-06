@@ -7,7 +7,6 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
-	"reflect"
 	"strings"
 	"testing"
 
@@ -29,7 +28,7 @@ func testFormats(t *testing.T) map[string]struct {
 		member  string
 		version int
 	}{
-		"settings":            {Settings, "settings.json", "", 3},
+		"settings":            {Settings, "settings.json", "", 0},
 		"rules":               {Rules, "rules.json", "rules", 0},
 		"ssl":                 {SSL, "ssl.json", "", 0},
 		"env":                 {Env, "env.json", "", 0},
@@ -42,15 +41,15 @@ func testFormats(t *testing.T) map[string]struct {
 		"cookies":             {Cookies, "cookies.json", "", 0},
 		"android proxy":       {AndroidProxy, "android-proxy.json", "records", 0},
 		"session":             {Session, "session.json", "", 0},
-		"collection request":  {Collection, "collection.request.json", "", 2},
-		"folder":              {Collection, "folder.json", "", 2},
+		"collection request":  {Collection, "collection.request.json", "", 0},
+		"folder":              {Collection, "folder.json", "", 0},
 		"vault":               {Vault, "vault.json", "", 1},
 		"certificate secrets": {CertificateSecrets, "certificates-secrets.json", "", 1},
 		"upstream secrets":    {UpstreamSecrets, "upstream-secrets.json", "", 1},
 		"oauth tokens":        {OAuthTokens, "oauth-tokens.json", "", 1},
-		"experiments":         {Experiments, "experiments.json", "", 2},
+		"experiments":         {Experiments, "experiments.json", "", 1},
 		"protobuf types":      {ProtobufTypes, "protobuf-types.json", "", 1},
-		"MCP consents":        {MCPConsents, "mcp-consents.json", "approvals", 2},
+		"MCP consents":        {MCPConsents, "mcp-consents.json", "approvals", 1},
 		"queries":             {Queries, "queries.json", "queries", 0},
 		"tabs":                {Tabs, "tabs.json", "", 0},
 	}
@@ -86,117 +85,6 @@ func TestUnversionedTestDataReadsAsVersionOne(t *testing.T) {
 			// Reading the upgraded file again changes nothing.
 			again, err := tc.format.Read(got)
 			if err != nil || !bytes.Equal(again, got) {
-				t.Fatalf("second read = %s, %v", again, err)
-			}
-		})
-	}
-}
-
-// TestSettingsMigrationAddsTheSystemProxyIntent reads the version 1 fixture
-// and checks the version 3 file it becomes: every value kept, the remembered
-// system proxy off, the menu bar cat animated, no zoom invented, and nothing to
-// do on a second read.
-func TestSettingsMigrationAddsTheSystemProxyIntent(t *testing.T) {
-	old, err := os.ReadFile("testdata/settings.json")
-	if err != nil {
-		t.Fatal(err)
-	}
-	want, err := os.ReadFile("testdata/settings.v3.json")
-	if err != nil {
-		t.Fatal(err)
-	}
-	got, err := Settings.Read(old)
-	if err != nil {
-		t.Fatal(err)
-	}
-	var have, expected map[string]any
-	if err := json.Unmarshal(got, &have); err != nil {
-		t.Fatalf("migrated settings are not a JSON object: %v\n%s", err, got)
-	}
-	if err := json.Unmarshal(want, &expected); err != nil {
-		t.Fatal(err)
-	}
-	if !reflect.DeepEqual(have, expected) {
-		t.Fatalf("migrated settings = %s, want %s", got, want)
-	}
-	if again, err := Settings.Read(got); err != nil || !bytes.Equal(again, got) {
-		t.Fatalf("second read = %s, %v", again, err)
-	}
-}
-
-// TestSettingsMigrationKeepsTheZoomUnset reads the version 2 fixture, the file
-// the app wrote before zoom was saved, and checks the version 3 file it
-// becomes: every value kept, no zoom invented (a missing zoom is 100%), and
-// nothing to do on a second read.
-func TestSettingsMigrationKeepsTheZoomUnset(t *testing.T) {
-	old, err := os.ReadFile("testdata/settings.v2.json")
-	if err != nil {
-		t.Fatal(err)
-	}
-	want, err := os.ReadFile("testdata/settings.v3.json")
-	if err != nil {
-		t.Fatal(err)
-	}
-	got, err := Settings.Read(old)
-	if err != nil {
-		t.Fatal(err)
-	}
-	var have, expected map[string]any
-	if err := json.Unmarshal(got, &have); err != nil {
-		t.Fatalf("migrated settings are not a JSON object: %v\n%s", err, got)
-	}
-	if err := json.Unmarshal(want, &expected); err != nil {
-		t.Fatal(err)
-	}
-	if !reflect.DeepEqual(have, expected) {
-		t.Fatalf("migrated settings = %s, want %s", got, want)
-	}
-	if have["zoom"] != nil {
-		t.Fatalf("migration invented a zoom: %s", got)
-	}
-	if again, err := Settings.Read(got); err != nil || !bytes.Equal(again, got) {
-		t.Fatalf("second read = %s, %v", again, err)
-	}
-}
-
-// TestFieldContentTypeMigrations reads each version 1 fixture and checks the
-// version 2 file it becomes: the added Field.ContentType member changes
-// nothing until a row sets it, so every existing value stays.
-func TestFieldContentTypeMigrations(t *testing.T) {
-	for _, tc := range []struct {
-		name   string
-		format Formatter
-		old    string
-		want   string
-	}{
-		{"collection request", Collection, "collection.request.json", "collection.request.v2.json"},
-		{"collection folder", Collection, "folder.json", "folder.v2.json"},
-		{"experiments", Experiments, "experiments.json", "experiments.v2.json"},
-	} {
-		t.Run(tc.name, func(t *testing.T) {
-			old, err := os.ReadFile(filepath.Join("testdata", tc.old))
-			if err != nil {
-				t.Fatal(err)
-			}
-			want, err := os.ReadFile(filepath.Join("testdata", tc.want))
-			if err != nil {
-				t.Fatal(err)
-			}
-			got, err := tc.format.Read(old)
-			if err != nil {
-				t.Fatal(err)
-			}
-			var have, expected map[string]any
-			if err := json.Unmarshal(got, &have); err != nil {
-				t.Fatalf("migrated %s is not a JSON object: %v\n%s", tc.name, err, got)
-			}
-			if err := json.Unmarshal(want, &expected); err != nil {
-				t.Fatal(err)
-			}
-			if !reflect.DeepEqual(have, expected) {
-				t.Fatalf("migrated %s = %s, want %s", tc.name, got, want)
-			}
-			if again, err := tc.format.Read(got); err != nil || !bytes.Equal(again, got) {
 				t.Fatalf("second read = %s, %v", again, err)
 			}
 		})

@@ -9,10 +9,12 @@ staticcheck and the message catalogs. This file holds only what they cannot.
 - Engine packages (`request`, `imports`, `httpfile`, `upstream`, `capture`,
   `store`, ...) stay usable without a window; screens live in `internal/app`
   and use `internal/uikit`'s roles and components, never raw colors or sizes.
-- Changing what a persisted file means: give that format its own
-  `Current: N+1` in `internal/store/formats.go` with one pure `Step`; the
-  store tests then say which fixtures to add. In-memory APIs change directly,
-  without deprecation shims.
+- Persisted formats are all version 1 until 0.1.0 is released; until then
+  change a format in place. After the release, changing what a persisted file
+  means gives that format its own `Current: N+1` in
+  `internal/store/formats.go` with one pure `Step`; the store tests then say
+  which fixtures to add. In-memory APIs change directly, without deprecation
+  shims.
 - User feedback goes through `notify` (`internal/app/notify.go`). Never log
   request contents or credentials.
 - `third_party/go-mitmproxy/` is a locally patched dependency; see its

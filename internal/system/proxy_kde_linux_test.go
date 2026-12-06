@@ -284,7 +284,7 @@ func TestKDESetAndRestoreRoundTripEveryProxyKey(t *testing.T) {
 			}
 
 			// The same snapshot must survive the journal that crash recovery reads.
-			data, err := json.Marshal(proxyJournal{Version: 2, Target: "127.0.0.1:7890", Before: before, Bypass: bypass, BypassSet: true})
+			data, err := json.Marshal(proxyJournal{Version: 1, Target: "127.0.0.1:7890", Before: before, Bypass: bypass, BypassSet: true})
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -699,7 +699,7 @@ func TestKDERecoveryFromJournalAfterCrash(t *testing.T) {
 				if err != nil {
 					t.Fatal(err)
 				}
-				if err := saveProxyJournal(path, proxyJournal{Version: 2, Target: "127.0.0.1:7890", Before: before, Bypass: bypass, BypassSet: true}); err != nil {
+				if err := saveProxyJournal(path, proxyJournal{Version: 1, Target: "127.0.0.1:7890", Before: before, Bypass: bypass, BypassSet: true}); err != nil {
 					t.Fatal(err)
 				}
 				if err := before.applyProxy("127.0.0.1:7890", bypass, true); err != nil {

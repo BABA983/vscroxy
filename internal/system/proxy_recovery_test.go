@@ -7,9 +7,9 @@ import (
 	"testing"
 )
 
-func TestRecoverProxyRejectsAnOlderJournal(t *testing.T) {
+func TestRecoverProxyRejectsAnUnknownJournalVersion(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "recovery.json")
-	if err := os.WriteFile(path, []byte(`{"Version":1,"Target":"127.0.0.1:7890"}`), 0o600); err != nil {
+	if err := os.WriteFile(path, []byte(`{"Version":2,"Target":"127.0.0.1:7890"}`), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	err := recoverProxy(path)
