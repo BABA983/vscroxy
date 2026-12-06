@@ -10,8 +10,7 @@ import (
 // executionErrorText is an NTLM or file-body failure in the app's language.
 // Other errors keep their own text.
 func executionErrorText(err error) string {
-	var file *request.BodyFileError
-	if errors.As(err, &file) {
+	if file, ok := errors.AsType[*request.BodyFileError](err); ok {
 		return bodyFileErrorText(file)
 	}
 	var failure *request.NTLMError
@@ -53,8 +52,7 @@ func bodyFileErrorText(err *request.BodyFileError) string {
 // executionOutcome is r.Outcome() in the app's language. Only NTLM's stage has
 // a message; the other outcomes keep their identifiers.
 func executionOutcome(r request.Execution) string {
-	var failure *request.NTLMError
-	if errors.As(r.Err, &failure) {
+	if _, ok := errors.AsType[*request.NTLMError](r.Err); ok {
 		return locales.NtlmAuthenticationFailed()
 	}
 	return r.Outcome()

@@ -181,7 +181,7 @@ func ReadCollectionDir(dir string) (Collection, error) {
 	if !info.IsDir() {
 		return Collection{}, fmt.Errorf("%s is not a folder", filepath.Base(root))
 	}
-	r := &v3reader{root: root, paths: map[string]bool{}, idOwner: map[string]v3IDOwner{}, reader: reader{warn: tally{}}}
+	r := &v3reader{root: root, paths: map[string]bool{}, idOwner: map[string]v3IDOwner{}, warn: tally{}}
 	def, err := r.definition(root, true)
 	if err != nil {
 		return Collection{}, err
@@ -843,10 +843,7 @@ func (r *v3reader) mcpSettings(v jsontext.Value, cfg request.MCPConfig) (*reques
 		r.warn.add("mcp version", settings.Version, 1)
 	}
 	if settings.RequestTimeout > 0 {
-		seconds := int(math.Ceil(settings.RequestTimeout / 1000))
-		if seconds < 1 {
-			seconds = 1
-		}
+		seconds := max(int(math.Ceil(settings.RequestTimeout/1000)), 1)
 		if seconds > 3600 {
 			seconds = 3600
 			r.warn.add("mcp timeout", "", 1)
@@ -1506,8 +1503,7 @@ func (r *v3reader) graphqlSchema(v jsontext.Value, requestFile string) (string, 
 		}
 		data, err := r.readLimit(path, v3MaxSchema, "GraphQL schema size")
 		if err != nil {
-			var limit v3LimitError
-			if errors.As(err, &limit) {
+			if _, ok := errors.AsType[v3LimitError](err); ok {
 				r.fileProblem(err, path)
 			} else {
 				r.warn.add("graphql schema", "", 1)
@@ -1963,7 +1959,7 @@ func (r *v3reader) resolve(requestFile, ref string) (string, bool) {
 		return "", false
 	}
 	current := r.root
-	for _, part := range strings.Split(rel, string(filepath.Separator)) {
+	for part := range strings.SplitSeq(rel, string(filepath.Separator)) {
 		if part == "" || part == "." {
 			continue
 		}

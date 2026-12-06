@@ -194,11 +194,11 @@ func TestOAuth1RSA(t *testing.T) {
 	}
 	header := req.Get("Authorization")
 	const marker = `oauth_signature="`
-	i := strings.Index(header, marker)
-	if i < 0 {
+	_, after, ok := strings.Cut(header, marker)
+	if !ok {
 		t.Fatalf("no signature: %s", header)
 	}
-	encoded := header[i+len(marker):]
+	encoded := after
 	encoded, _, _ = strings.Cut(encoded, `"`)
 	signature, err := url.QueryUnescape(encoded)
 	if err != nil {

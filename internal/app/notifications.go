@@ -280,8 +280,8 @@ func (a *app) notificationList(c *ui.Context, t *ui.Theme, anchor, panel ui.Elem
 	}
 	ui.Scroll(c).FillWidth().MinHeight(0).MaxHeight(min(440, height-160)).Children(func() {
 		ui.Column(c).FillWidth().Children(func() {
-			for i := len(items) - 1; i >= 0; i-- {
-				a.noticeRow(c, t, center, items[i])
+			for _, item := range slices.Backward(items) {
+				a.noticeRow(c, t, center, item)
 			}
 		})
 	})

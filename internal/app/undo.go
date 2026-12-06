@@ -181,8 +181,7 @@ func (a *app) redo() {
 }
 
 func (a *app) undoFailed(redo bool, err error) {
-	var refused *undo.VerificationError
-	if errors.As(err, &refused) {
+	if refused, ok := errors.AsType[*undo.VerificationError](err); ok {
 		text, detail := locales.Undo(), locales.UndoChangedOnDisk(refused.Label)
 		if redo {
 			text, detail = locales.Redo(), locales.RedoChangedOnDisk(refused.Label)

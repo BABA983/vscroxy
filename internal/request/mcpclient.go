@@ -495,8 +495,7 @@ func mcpSameOrigin(u, origin *url.URL) bool {
 // mcpErrorText removes query keys and userinfo from a transport error shown
 // in the timeline.
 func mcpErrorText(err error) string {
-	var urlErr *url.Error
-	if errors.As(err, &urlErr) {
+	if urlErr, ok := errors.AsType[*url.Error](err); ok {
 		if u, parseErr := url.Parse(urlErr.URL); parseErr == nil && u.Host != "" {
 			return fmt.Sprintf("%s %s://%s%s: %v", urlErr.Op, u.Scheme, u.Host, u.EscapedPath(), urlErr.Err)
 		}
@@ -600,7 +599,7 @@ func (w *mcpLineWriter) Write(p []byte) (int, error) {
 func (c *MCPClient) ListTools(ctx context.Context) ([]MCPTool, error) {
 	var out []MCPTool
 	cursor := ""
-	for page := 0; page < 100; page++ {
+	for range 100 {
 		result, err := c.session.ListTools(ctx, &mcp.ListToolsParams{Meta: c.paramsMeta(false), Cursor: cursor})
 		if err != nil {
 			return nil, err
@@ -647,7 +646,7 @@ func (c *MCPClient) ListTools(ctx context.Context) ([]MCPTool, error) {
 func (c *MCPClient) ListResources(ctx context.Context) ([]MCPResource, error) {
 	var out []MCPResource
 	cursor := ""
-	for page := 0; page < 100; page++ {
+	for range 100 {
 		result, err := c.session.ListResources(ctx, &mcp.ListResourcesParams{Meta: c.paramsMeta(false), Cursor: cursor})
 		if err != nil {
 			return nil, err
@@ -692,7 +691,7 @@ func (c *MCPClient) ListResources(ctx context.Context) ([]MCPResource, error) {
 func (c *MCPClient) ListResourceTemplates(ctx context.Context) ([]MCPResourceTemplate, error) {
 	var out []MCPResourceTemplate
 	cursor := ""
-	for page := 0; page < 100; page++ {
+	for range 100 {
 		result, err := c.session.ListResourceTemplates(ctx, &mcp.ListResourceTemplatesParams{Meta: c.paramsMeta(false), Cursor: cursor})
 		if err != nil {
 			return nil, err
@@ -737,7 +736,7 @@ func (c *MCPClient) ListResourceTemplates(ctx context.Context) ([]MCPResourceTem
 func (c *MCPClient) ListPrompts(ctx context.Context) ([]MCPPrompt, error) {
 	var out []MCPPrompt
 	cursor := ""
-	for page := 0; page < 100; page++ {
+	for range 100 {
 		result, err := c.session.ListPrompts(ctx, &mcp.ListPromptsParams{Meta: c.paramsMeta(false), Cursor: cursor})
 		if err != nil {
 			return nil, err

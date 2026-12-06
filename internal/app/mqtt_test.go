@@ -165,8 +165,8 @@ func TestMQTTDocumentRoundTripsThroughLibrary(t *testing.T) {
 		Will: request.MQTTWill{Enabled: true, Topic: "clients/gone", Payload: "bye", Type: "text", QoS: 1,
 			Properties: request.MQTTWillProperties{WillDelay: 30}},
 	}
-	r := savedRequest{Request: request.Request{ID: "mqtt-1", Name: "Telemetry", Collection: "Shop", Protocol: "MQTT",
-		URL: "mqtts://broker.example.com:8883", Method: "GET", MQTT: document}}
+	r := savedRequest{ID: "mqtt-1", Name: "Telemetry", Collection: "Shop", Protocol: "MQTT",
+		URL: "mqtts://broker.example.com:8883", Method: "GET", MQTT: document}
 	if err := a.writeLibrary([]savedRequest{r}, []request.Folder{{Path: "Shop"}}); err != nil {
 		t.Fatal(err)
 	}
@@ -295,7 +295,7 @@ func TestMQTTMessageDetailFitsTheNarrowPane(t *testing.T) {
 
 func TestMQTTTimelineBounds(t *testing.T) {
 	s := &mqttSession{}
-	for i := 0; i < 250; i++ {
+	for range 250 {
 		s.recordLocked(mqttEvent{direction: "In", name: "a/b", payload: []byte("x"), size: 1})
 	}
 	if len(s.events) != mqttTimelineLimit || s.evicted != 50 || s.seq != 250 {
@@ -372,11 +372,10 @@ func TestMQTTEmptyClientIDStaysClean(t *testing.T) {
 	for _, version := range []int{request.MQTT311, request.MQTT5} {
 		t.Run(request.MQTTVersionLabel(version), func(t *testing.T) {
 			a := libraryApp(t)
-			r := savedRequest{Request: request.Request{
+			r := savedRequest{
 				ID: "mqtt-clean", Name: "Clean MQTT", Collection: "Shop", Protocol: "MQTT",
 				URL: "mqtt://broker.example.com", Method: "GET",
-				MQTT: request.MQTTConfig{Version: version, Topics: []request.MQTTTopic{{Name: "saved/#"}}},
-			}}
+				MQTT: request.MQTTConfig{Version: version, Topics: []request.MQTTTopic{{Name: "saved/#"}}}}
 			if err := a.writeLibrary([]savedRequest{r}, []request.Folder{{Path: "Shop"}}); err != nil {
 				t.Fatal(err)
 			}
@@ -401,9 +400,8 @@ func TestMQTTEmptyClientIDStaysClean(t *testing.T) {
 
 func TestMQTTConnectionFormUsesTypedNumbers(t *testing.T) {
 	a := libraryApp(t)
-	a.addDocument(savedRequest{Request: request.Request{
-		Protocol: "MQTT", Name: "Numbers", URL: "https://",
-	}}, "")
+	a.addDocument(savedRequest{
+		Protocol: "MQTT", Name: "Numbers", URL: "https://"}, "")
 	d := a.requestDocument
 	tt := ui.NewTester(a.view, 1280, 720)
 	tt.Frame()
@@ -427,10 +425,9 @@ func TestMQTTConnectionFormUsesTypedNumbers(t *testing.T) {
 func TestMQTT311ConnectGeneratesClientIDWithoutSavingIt(t *testing.T) {
 	address := startAppMQTTBroker(t)
 	a := libraryApp(t)
-	a.addDocument(savedRequest{Request: request.Request{
+	a.addDocument(savedRequest{
 		Protocol: "MQTT", Name: "Empty ID", URL: "mqtt://" + address,
-		MQTT: request.MQTTConfig{Version: request.MQTT311},
-	}}, "")
+		MQTT: request.MQTTConfig{Version: request.MQTT311}}, "")
 	d := a.requestDocument
 	a.connectMQTT(d)
 	s := d.mqttUI.session
@@ -514,8 +511,8 @@ func TestMQTT5AssignedClientIDReusedOnReconnect(t *testing.T) {
 func TestMQTT311PersistentEmptyIDNeedsCleanStart(t *testing.T) {
 	a := libraryApp(t)
 	clean := false
-	a.addDocument(savedRequest{Request: request.Request{Protocol: "MQTT", URL: "mqtt://127.0.0.1:1",
-		MQTT: request.MQTTConfig{Version: request.MQTT311, CleanStart: &clean}}}, "")
+	a.addDocument(savedRequest{Protocol: "MQTT", URL: "mqtt://127.0.0.1:1",
+		MQTT: request.MQTTConfig{Version: request.MQTT311, CleanStart: &clean}}, "")
 	d := a.requestDocument
 	a.connectMQTT(d)
 	if d.mqttUI == nil || d.mqttUI.session != nil {

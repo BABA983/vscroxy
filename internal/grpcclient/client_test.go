@@ -72,7 +72,7 @@ func testService(t *testing.T, version string, secure bool) (string, *protoregis
 		opts = append(opts, grpc.Creds(credentials.NewTLS(&tls.Config{Certificates: []tls.Certificate{cert}})))
 	}
 	s := grpc.NewServer(opts...)
-	desc := &grpc.ServiceDesc{ServiceName: "clienttest.Calls", HandlerType: (*interface{})(nil), Metadata: "calls.proto"}
+	desc := &grpc.ServiceDesc{ServiceName: "clienttest.Calls", HandlerType: (*any)(nil), Metadata: "calls.proto"}
 	for _, method := range file.Service[0].Method {
 		name := method.GetName()
 		desc.Streams = append(desc.Streams, grpc.StreamDesc{StreamName: name, ClientStreams: method.GetClientStreaming(), ServerStreams: method.GetServerStreaming(), Handler: func(_ any, stream grpc.ServerStream) error {

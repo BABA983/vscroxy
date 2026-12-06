@@ -1270,24 +1270,21 @@ const (
 func composeTemplateRequest(kind composeTemplate) savedRequest {
 	switch kind {
 	case composeTemplatePostJSON:
-		return savedRequest{Request: request.Request{
+		return savedRequest{
 			Method: http.MethodPost, URL: "https://api.example.com/items",
 			Headers: "Content-Type: application/json\nAccept: application/json",
-			Body:    "{\n  \"name\": \"example\"\n}", BodyMode: "Raw",
-		}}
+			Body:    "{\n  \"name\": \"example\"\n}", BodyMode: "Raw"}
 	case composeTemplatePostForm:
-		return savedRequest{Request: request.Request{
+		return savedRequest{
 			Method: http.MethodPost, URL: "https://api.example.com/items",
 			Headers: "Content-Type: application/x-www-form-urlencoded\nAccept: application/json",
-			Form:    []request.Field{{Name: "name", Value: "example"}}, BodyMode: "URL encoded",
-		}}
+			Form:    []request.Field{{Name: "name", Value: "example"}}, BodyMode: "URL encoded"}
 	case composeTemplateWebSocket:
-		return savedRequest{Request: request.Request{Method: http.MethodGet, URL: "wss://ws.example.com/socket", BodyMode: "None"}}
+		return savedRequest{Method: http.MethodGet, URL: "wss://ws.example.com/socket", BodyMode: "None"}
 	default:
-		return savedRequest{Request: request.Request{
+		return savedRequest{
 			Method: http.MethodGet, URL: "https://api.example.com/items?limit=10",
-			Headers: "Accept: application/json", BodyMode: "None",
-		}}
+			Headers: "Accept: application/json", BodyMode: "None"}
 	}
 }
 
@@ -2846,8 +2843,7 @@ func (a *app) responsePreview(c *ui.Context, d *requestDocument, body string) {
 			d.responseImageBody, d.responseImageErr, d.responseImageBmp = body, "", nil
 			bmp, err := decodePreviewImage([]byte(body))
 			if err != nil {
-				var tooLarge imageTooLargeError
-				if errors.As(err, &tooLarge) {
+				if tooLarge, ok := errors.AsType[imageTooLargeError](err); ok {
 					d.responseImageErr = locales.ImagePreviewTooLarge(tooLarge.width, tooLarge.height, previewImagePixels>>20)
 				} else {
 					d.responseImageErr = locales.CannotDecodeImage(err.Error())
@@ -2955,8 +2951,8 @@ func (a *app) responseBinaryHeader(c *ui.Context, d *requestDocument, body strin
 // Only a run key links this send's final wire hop, never its URL or source ID.
 func (a *app) sentFlowIndex(d *requestDocument) int {
 	if d.sentRun != "" {
-		for i := len(a.flows) - 1; i >= 0; i-- {
-			if a.flows[i].debugRun == d.sentRun && a.flows[i].kind != "connect" {
+		for i, v := range slices.Backward(a.flows) {
+			if v.debugRun == d.sentRun && v.kind != "connect" {
 				return i
 			}
 		}

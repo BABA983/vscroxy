@@ -198,15 +198,14 @@ func relativeToBase(path, base string) (string, bool) {
 // parser's error can repeat the same reason once per schema branch.
 func validationProblems(err error) []string {
 	var list []error
-	var multi openapi3.MultiError
-	if errors.As(err, &multi) {
+	if multi, ok := errors.AsType[openapi3.MultiError](err); ok {
 		list = multi
 	} else {
 		list = []error{err}
 	}
 	var out []string
 	for _, item := range list {
-		for _, line := range strings.Split(item.Error(), "\n") {
+		for line := range strings.SplitSeq(item.Error(), "\n") {
 			line = strings.TrimSpace(line)
 			if line != "" && !slices.Contains(out, line) {
 				out = append(out, line)

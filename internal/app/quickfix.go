@@ -322,7 +322,6 @@ func (a *app) quickFixes(target quickFixTarget) []quickFix {
 	set := a.variableHintSet(collection)
 	var fixes []quickFix
 	for _, proposal := range a.variableFixProposals(set, collection, target.name) {
-		proposal := proposal
 		switch {
 		case proposal.add != nil:
 			name, apply := target.name, proposal.add

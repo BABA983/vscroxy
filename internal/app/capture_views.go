@@ -665,11 +665,9 @@ func (v *captureViews) addView(a *app, filter savedCaptureFilter, body string) *
 	view := &captureView{
 		id:     v.nextID,
 		reveal: true,
-		captureConditions: captureConditions{
-			query: filter.Query, filter: filter.Filter, chip: filter.Chip,
-			status: filter.Status, header: filter.Header, triage: filter.Triage,
-			any: filter.Any, sort: a.sort,
-		},
+		query:  filter.Query, filter: filter.Filter, chip: filter.Chip,
+		status: filter.Status, header: filter.Header, triage: filter.Triage,
+		any: filter.Any, sort: a.sort,
 		body: body,
 	}
 	if view.filter == "" {

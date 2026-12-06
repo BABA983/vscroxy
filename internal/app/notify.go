@@ -100,12 +100,11 @@ func (a *app) notify(n notice) {
 	// reports and its final state invisible. Trim the oldest notice that
 	// is not attached to a running task instead.
 	for len(a.notices) > noticeHistoryLimit {
-		oldest := slices.IndexFunc(a.notices, func(old notice) bool {
+		oldest := max(slices.IndexFunc(a.notices, func(old notice) bool {
 			return old.progress == nil || old.progress.phase != progressRunning
-		})
-		if oldest < 0 {
-			oldest = 0 // all tasks are running; the oldest one has to go
-		}
+		}),
+			// all tasks are running; the oldest one has to go
+			0)
 		a.notices = slices.Delete(a.notices, oldest, oldest+1)
 	}
 	a.message = n.line()

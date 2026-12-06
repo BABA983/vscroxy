@@ -157,10 +157,10 @@ func (c *MQTTClient) connect5(ctx context.Context, cfg MQTTConfig) error {
 	connect := mqtt5Connect(cfg)
 	props := &paho.ConnectProperties{RequestProblemInfo: true}
 	if cfg.Properties.SessionExpiry > 0 {
-		props.SessionExpiryInterval = uint32Ptr(uint32(cfg.Properties.SessionExpiry))
+		props.SessionExpiryInterval = new(uint32(cfg.Properties.SessionExpiry))
 	}
 	if cfg.Properties.ReceiveMaximum > 0 {
-		props.ReceiveMaximum = uint16Ptr(uint16(cfg.Properties.ReceiveMaximum))
+		props.ReceiveMaximum = new(uint16(cfg.Properties.ReceiveMaximum))
 	}
 	// Advertise a bound even when the document leaves it at 0: a broker must
 	// not send a packet larger than the client accepts.
@@ -168,7 +168,7 @@ func (c *MQTTClient) connect5(ctx context.Context, cfg MQTTConfig) error {
 	if maximum <= 0 {
 		maximum = 1 << 20
 	}
-	props.MaximumPacketSize = uint32Ptr(uint32(maximum))
+	props.MaximumPacketSize = new(uint32(maximum))
 	props.RequestResponseInfo = cfg.Properties.RequestResponseInformation
 	props.User = userProperties(cfg.Properties.UserProperties)
 	connect.Properties = props
@@ -181,13 +181,13 @@ func (c *MQTTClient) connect5(ctx context.Context, cfg MQTTConfig) error {
 		will := &paho.WillProperties{ContentType: cfg.Will.Properties.ContentType,
 			ResponseTopic: cfg.Will.Properties.ResponseTopic, User: userProperties(cfg.Will.Properties.UserProperties)}
 		if cfg.Will.Properties.PayloadFormat {
-			will.PayloadFormat = bytePtr(1)
+			will.PayloadFormat = new(byte(1))
 		}
 		if cfg.Will.Properties.MessageExpiry > 0 {
-			will.MessageExpiry = uint32Ptr(uint32(cfg.Will.Properties.MessageExpiry))
+			will.MessageExpiry = new(uint32(cfg.Will.Properties.MessageExpiry))
 		}
 		if cfg.Will.Properties.WillDelay > 0 {
-			will.WillDelayInterval = uint32Ptr(uint32(cfg.Will.Properties.WillDelay))
+			will.WillDelayInterval = new(uint32(cfg.Will.Properties.WillDelay))
 		}
 		if cfg.Will.Properties.CorrelationData != "" {
 			will.CorrelationData = []byte(cfg.Will.Properties.CorrelationData)
@@ -443,7 +443,7 @@ func (c *mqttLimitConn) Read(p []byte) (int, error) {
 		return 0, c.errLimit()
 	}
 	n, err := c.Conn.Read(p)
-	for i := 0; i < n; i++ {
+	for i := range n {
 		c.consume(p[i])
 		if c.over {
 			// Stop before the byte that proved the packet is too large. Paho
@@ -523,9 +523,14 @@ func (c *replaceFirstWriteConn) Write(p []byte) (int, error) {
 	return len(p), nil
 }
 
-func uint16Ptr(v uint16) *uint16 { return &v }
-func uint32Ptr(v uint32) *uint32 { return &v }
-func bytePtr(v byte) *byte       { return &v }
+//go:fix inline
+func uint16Ptr(v uint16) *uint16 { return new(v) }
+
+//go:fix inline
+func uint32Ptr(v uint32) *uint32 { return new(v) }
+
+//go:fix inline
+func bytePtr(v byte) *byte { return new(v) }
 
 func userProperties(props []MQTTProperty) paho.UserProperties {
 	if len(props) == 0 {
@@ -833,13 +838,13 @@ func (c *MQTTClient) publish5(ctx context.Context, msg MQTTPublish) error {
 			User: userProperties(msg.Properties.UserProperties),
 		}
 		if msg.Properties.PayloadFormat {
-			props.PayloadFormat = bytePtr(1)
+			props.PayloadFormat = new(byte(1))
 		}
 		if msg.Properties.MessageExpiry > 0 {
-			props.MessageExpiry = uint32Ptr(uint32(msg.Properties.MessageExpiry))
+			props.MessageExpiry = new(uint32(msg.Properties.MessageExpiry))
 		}
 		if msg.Properties.TopicAlias > 0 {
-			props.TopicAlias = uint16Ptr(uint16(msg.Properties.TopicAlias))
+			props.TopicAlias = new(uint16(msg.Properties.TopicAlias))
 		}
 		if msg.Properties.CorrelationData != "" {
 			props.CorrelationData = []byte(msg.Properties.CorrelationData)

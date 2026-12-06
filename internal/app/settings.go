@@ -36,7 +36,7 @@ type settings struct {
 	// RightSidebarWidth is its width when open.
 	RightSidebar      bool         `json:"rightSidebar,omitempty"`
 	RightSidebarWidth float32      `json:"rightSidebarWidth,omitempty"`
-	Columns           columnLayout `json:"columns,omitempty"`
+	Columns           columnLayout `json:"columns"`
 	// InspectorLayout is "right" (side by side, the default) or "bottom"
 	// (stacked); each keeps its own divider.
 	InspectorLayout  string  `json:"inspectorLayout,omitempty"`

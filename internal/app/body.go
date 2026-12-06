@@ -967,8 +967,7 @@ func (a *app) imagePreview(c *ui.Context, key, body string, side int) {
 		a.imageFor[side], a.imageErr[side], a.imageBmp[side] = key, "", nil
 		bmp, err := decodePreviewImage([]byte(body))
 		if err != nil {
-			var tooLarge imageTooLargeError
-			if errors.As(err, &tooLarge) {
+			if tooLarge, ok := errors.AsType[imageTooLargeError](err); ok {
 				a.imageErr[side] = locales.ImagePreviewTooLarge(tooLarge.width, tooLarge.height, previewImagePixels>>20)
 			} else {
 				a.imageErr[side] = locales.CannotDecodeImage(err.Error())

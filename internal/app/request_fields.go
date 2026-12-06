@@ -624,7 +624,7 @@ func headerRowsKept(rows []request.Field) []request.Field {
 // parseHeaderRows reads that block back into rows, keeping order and repeats.
 func parseHeaderRows(text string) []request.Field {
 	var rows []request.Field
-	for _, line := range strings.Split(text, "\n") {
+	for line := range strings.SplitSeq(text, "\n") {
 		line = strings.TrimSpace(line)
 		if line == "" || strings.HasPrefix(line, "#") {
 			continue

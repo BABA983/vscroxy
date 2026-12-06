@@ -14,6 +14,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"maps"
 	"net"
 	"net/http"
 	"net/http/httputil"
@@ -150,9 +151,7 @@ func (s *Server) ReverseProxyStatus() map[string]ReverseProxyStatus {
 	s.reverseMu.Lock()
 	defer s.reverseMu.Unlock()
 	status := make(map[string]ReverseProxyStatus, len(s.reverseStatus))
-	for id, st := range s.reverseStatus {
-		status[id] = st
-	}
+	maps.Copy(status, s.reverseStatus)
 	return status
 }
 

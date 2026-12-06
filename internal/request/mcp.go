@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/url"
+	"slices"
 	"strings"
 	"time"
 
@@ -204,8 +205,8 @@ func (r Request) PrepareMCP(in Context, vars map[string]string) (MCPPlan, error)
 			}
 			if seen[name] {
 				// Later rows win, as they do in a shell environment.
-				for i := len(plan.Env) - 1; i >= 0; i-- {
-					if strings.HasPrefix(plan.Env[i], name+"=") {
+				for i, v := range slices.Backward(plan.Env) {
+					if strings.HasPrefix(v, name+"=") {
 						plan.Env = append(plan.Env[:i], plan.Env[i+1:]...)
 						break
 					}

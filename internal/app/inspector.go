@@ -729,8 +729,8 @@ func (a *app) requestPaneHeader(c *ui.Context, t *ui.Theme, selected *int, d *re
 				break
 			}
 			at := -1
-			for i := len(views) - 1; i >= 0; i-- {
-				if views[i].view != before {
+			for i, view := range slices.Backward(views) {
+				if view.view != before {
 					at = i
 					break
 				}
@@ -1332,8 +1332,8 @@ func (a *app) responsePaneHeader(c *ui.Context, t *ui.Theme, selected *int, sum 
 		limit := width - 2*t.Space(uikit.SpaceL) - statusSlot - trailing - 2*t.Space(uikit.SpaceM)
 		for len(views) > 1 && paneTabsWidth(c, labels, nil, nil, true) > limit {
 			at := -1
-			for i := len(views) - 1; i >= 0; i-- {
-				if views[i].view != *selected {
+			for i, view := range slices.Backward(views) {
+				if view.view != *selected {
 					at = i
 					break
 				}

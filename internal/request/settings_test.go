@@ -165,9 +165,9 @@ func TestRequestRedirectSettings(t *testing.T) {
 		hits     int32
 	}{
 		{name: "default follows", status: 200, body: "done", hits: 3},
-		{name: "manual stops", settings: Settings{FollowRedirects: ptr(false)}, status: 302, hits: 1},
-		{name: "one hop", settings: Settings{MaxRedirects: ptr(1)}, err: "stopped after 1 redirects", hits: 2},
-		{name: "two hops", settings: Settings{MaxRedirects: ptr(2)}, status: 200, body: "done", hits: 3},
+		{name: "manual stops", settings: Settings{FollowRedirects: new(false)}, status: 302, hits: 1},
+		{name: "one hop", settings: Settings{MaxRedirects: new(1)}, err: "stopped after 1 redirects", hits: 2},
+		{name: "two hops", settings: Settings{MaxRedirects: new(2)}, status: 200, body: "done", hits: 3},
 		{name: "checks keep the first response", checks: Checks{Status: "302"}, status: 302, hits: 1},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
@@ -321,7 +321,7 @@ func TestTLSProtocolAndCipherChoicesReachTheOrigin(t *testing.T) {
 // maxRedirects: 0 and curl's --max-redirs 0 mean.
 func TestZeroRedirectLimitStops(t *testing.T) {
 	follow := true
-	if (Settings{FollowRedirects: &follow, MaxRedirects: ptr(0)}).Follows() {
+	if (Settings{FollowRedirects: &follow, MaxRedirects: new(0)}).Follows() {
 		t.Fatal("zero hop limit followed redirects")
 	}
 }
@@ -636,7 +636,8 @@ func TestStrictHTTPDoesNotLeakToKeepAliveRequests(t *testing.T) {
 	}
 }
 
-func ptr[T any](v T) *T { return &v }
+//go:fix inline
+func ptr[T any](v T) *T { return new(v) }
 
 // HTTP version, URL encoding and the cookie jar inherit like the other
 // request settings; an explicit request value wins over the folder's.

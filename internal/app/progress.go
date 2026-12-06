@@ -272,8 +272,8 @@ func (a *app) progressPhase(id uint64) progressPhase {
 // queueNoticeLocked replaces any pending copy of n, keeping a rebuilding
 // frame from stacking two versions of the same notice. The caller holds a.mu.
 func queueNoticeLocked(center *noticeCenter, n notice) {
-	for i := len(center.pending) - 1; i >= 0; i-- {
-		if center.pending[i].id == n.id {
+	for i, v := range slices.Backward(center.pending) {
+		if v.id == n.id {
 			center.pending = slices.Delete(center.pending, i, i+1)
 		}
 	}
@@ -342,8 +342,8 @@ func (a *app) progressSnapshot(location progressLocation) progressSnapshot {
 	a.mu.Lock()
 	defer a.mu.Unlock()
 	var out progressSnapshot
-	for i := len(a.notices) - 1; i >= 0; i-- {
-		n := a.notices[i]
+	for _, n := range slices.Backward(a.notices) {
+
 		if n.progress == nil || n.progress.phase != progressRunning || n.progress.location != location {
 			continue
 		}

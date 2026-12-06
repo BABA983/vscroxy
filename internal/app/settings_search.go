@@ -104,11 +104,11 @@ func settingsDescriptionMatch(description, query string) (int, []fuzzy.Match) {
 		return 0, nil
 	}
 	lower := strings.ToLower(description)
-	at := strings.Index(lower, needle)
-	if at < 0 {
+	before, _, ok := strings.Cut(lower, needle)
+	if !ok {
 		return 0, nil
 	}
-	start := utf8.RuneCountInString(lower[:at])
+	start := utf8.RuneCountInString(before)
 	match := fuzzy.Match{Start: start, End: start + utf8.RuneCountInString(needle)}
 	score := 1000
 	runes := []rune(description)

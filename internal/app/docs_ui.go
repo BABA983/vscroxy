@@ -20,8 +20,8 @@ import (
 func markdownOptions(a *app, c *ui.Context, opts *markdown.Options) *markdown.Options {
 	opts.Theme = uikit.MarkdownTheme(c.Theme())
 	opts.OnLink = func(dest string) {
-		if strings.HasPrefix(dest, "#") {
-			opts.Anchor, opts.AnchorVersion = strings.TrimPrefix(dest, "#"), opts.AnchorVersion+1
+		if after, ok := strings.CutPrefix(dest, "#"); ok {
+			opts.Anchor, opts.AnchorVersion = after, opts.AnchorVersion+1
 			return
 		}
 		a.openCapturedLink(c, dest)

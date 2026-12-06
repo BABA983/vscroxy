@@ -800,8 +800,8 @@ func (a *app) setSelectedRulesDisabled(indices []int, disabled bool) {
 // editor that showed one of them.
 func (a *app) deleteSelectedRules(indices []int) {
 	next := slices.Clone(a.rules)
-	for i := len(indices) - 1; i >= 0; i-- {
-		next = slices.Delete(next, indices[i], indices[i]+1)
+	for _, indice := range slices.Backward(indices) {
+		next = slices.Delete(next, indice, indice+1)
 	}
 	if !a.applyRuleChanges(next) {
 		return

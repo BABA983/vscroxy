@@ -994,7 +994,7 @@ func TestPendingConnectionsAreCappedPerAddress(t *testing.T) {
 	case <-timer.C:
 		t.Fatal("the connection over the per-address cap stayed open")
 	}
-	for i := 0; i < maxPendingPerAddress; i++ {
+	for i := range maxPendingPerAddress {
 		if unknown[i].closed.Load() {
 			t.Fatalf("connection %d within the cap closed early", i)
 		}

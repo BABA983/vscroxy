@@ -48,8 +48,8 @@ func (a *app) requestSettingsEditor(c *ui.Context, d *requestDocument, t *ui.The
 	}
 	defaultFor := func(set func(request.Settings) bool, clear func()) settingDefault {
 		out := settingDefault{scope: locales.DefaultSettings(), reset: clear}
-		for i := len(inheritance.Folders) - 1; i >= 0; i-- {
-			if set(inheritance.Folders[i].Settings) {
+		for i, v := range slices.Backward(inheritance.Folders) {
+			if set(v.Settings) {
 				out.scope = locales.DefaultFolder()
 				if i == 0 {
 					out.scope = locales.DefaultCollection()
@@ -355,8 +355,8 @@ func (a *app) folderSettingsEditor(c *ui.Context, f *folderEditor, t *ui.Theme) 
 	}
 	defaultFor := func(set func(request.Settings) bool, clear func()) settingDefault {
 		out := settingDefault{scope: locales.DefaultSettings(), reset: clear}
-		for i := len(ancestors.Folders) - 1; i >= 0; i-- {
-			if set(ancestors.Folders[i].Settings) {
+		for i, v := range slices.Backward(ancestors.Folders) {
+			if set(v.Settings) {
 				out.scope = locales.DefaultFolder()
 				if i == 0 {
 					out.scope = locales.DefaultCollection()

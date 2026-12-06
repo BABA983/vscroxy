@@ -355,7 +355,7 @@ func TestAgentSkillRowInstallsAndRefreshes(t *testing.T) {
 	tt.Frame()
 	tt.Frame()
 	visible := false
-	for i := 0; i < 30; i++ {
+	for range 30 {
 		if r, ok := tt.Find(locales.AgentSkillUpdate()); ok && r.Y >= 0 && r.Y+r.H <= 620 {
 			visible = true
 			break

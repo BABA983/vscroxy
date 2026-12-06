@@ -389,7 +389,7 @@ func readAllowed(t *testing.T, path string) map[string]bool {
 		t.Fatal(err)
 	}
 	allowed := map[string]bool{}
-	for _, line := range strings.Split(string(data), "\n") {
+	for line := range strings.SplitSeq(string(data), "\n") {
 		if line == "" || line == "#" || strings.HasPrefix(line, "# ") {
 			continue
 		}

@@ -58,12 +58,11 @@ func sampleCollection(name string, m locales.Messages) ([]savedRequest, []reques
 		{Path: debugging},
 	}
 	requestAt := func(id, name, collection, method, path, description string) savedRequest {
-		return savedRequest{Request: request.Request{
+		return savedRequest{
 			ID: id, Name: name, Collection: collection, Method: method,
 			URL:         "{{" + sampleBaseURLVariable + "}}" + path,
 			Description: description,
-			Auth:        request.Auth{Type: request.AuthInherit},
-		}}
+			Auth:        request.Auth{Type: request.AuthInherit}}
 	}
 	exampleOf := func(r savedRequest, status int, body string) request.Example {
 		e := request.Example{

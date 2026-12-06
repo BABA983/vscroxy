@@ -54,7 +54,7 @@ func grpcMethod(name string) string { return "/" + grpcService + "/" + name }
 
 // grpcTestServer is the interface the service is registered against, and
 // grpcTestImpl its implementation: the handlers below ignore both.
-type grpcTestServer interface{}
+type grpcTestServer any
 
 type grpcTestImpl struct{}
 

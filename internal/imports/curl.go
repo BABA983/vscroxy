@@ -623,7 +623,7 @@ func curlFormField(spec string, literal bool) (request.Field, []string, error) {
 		return field, []string{fmt.Sprintf("-F field %q: trailing data after the form value was ignored", name)}, nil
 	}
 	var warnings []string
-	for _, part := range strings.Split(modifiers[1:], ";") {
+	for part := range strings.SplitSeq(modifiers[1:], ";") {
 		key, val, ok := strings.Cut(part, "=")
 		key = strings.ToLower(strings.TrimSpace(key))
 		if !ok || key == "" {
@@ -1313,7 +1313,7 @@ func splitCurlCommands(source string) []string {
 		current.Reset()
 	}
 	previousBlank := true
-	for _, line := range strings.Split(source, "\n") {
+	for line := range strings.SplitSeq(source, "\n") {
 		trimmed := strings.TrimSpace(line)
 		indented := len(line) > 0 && (line[0] == ' ' || line[0] == '\t')
 		if starts(line) && current.Len() > 0 && (!indented || previousBlank) {

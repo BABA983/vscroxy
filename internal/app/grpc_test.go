@@ -50,7 +50,7 @@ func grpcFixture(t *testing.T) (string, *protoSchema, []byte, string) {
 		t.Fatal(err)
 	}
 	s := grpc.NewServer()
-	desc := &grpc.ServiceDesc{ServiceName: "demo.Echo", HandlerType: (*interface{})(nil), Metadata: "echo.proto"}
+	desc := &grpc.ServiceDesc{ServiceName: "demo.Echo", HandlerType: (*any)(nil), Metadata: "echo.proto"}
 	for _, name := range []string{"Unary", "Server", "Client", "Bidi", "Wait", "Fail"} {
 		desc.Streams = append(desc.Streams, grpc.StreamDesc{StreamName: name, ClientStreams: name == "Client" || name == "Bidi", ServerStreams: name == "Server" || name == "Bidi" || name == "Wait", Handler: func(_ any, stream grpc.ServerStream) error {
 			md, _ := metadata.FromIncomingContext(stream.Context())
@@ -306,8 +306,8 @@ func TestGRPCImportFailureKeepsSchemaAndCloseDiscardsLateDiscovery(t *testing.T)
 func TestGRPCEditorTabsCollapseIntoOneMenu(t *testing.T) {
 	a := libraryApp(t)
 	a.requests = []savedRequest{{
-		Request: request.Request{ID: "catalog", Name: "Catalog fetch", Collection: "API", Protocol: "gRPC",
-			Method: "POST", URL: "https://api.example.com/api.Catalog/Fetch"},
+		ID: "catalog", Name: "Catalog fetch", Collection: "API", Protocol: "gRPC",
+		Method: "POST", URL: "https://api.example.com/api.Catalog/Fetch",
 	}}
 	a.addDocument(a.requests[0], a.requests[0].key())
 	d := a.requestDocument

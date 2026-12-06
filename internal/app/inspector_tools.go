@@ -121,8 +121,7 @@ func (a *app) decoderModal(c *ui.Context) {
 						if len(decoded.Image) > 0 {
 							bitmap, err := decodePreviewImage(decoded.Image)
 							if err != nil {
-								var tooLarge imageTooLargeError
-								if errors.As(err, &tooLarge) {
+								if tooLarge, ok := errors.AsType[imageTooLargeError](err); ok {
 									u.error = locales.ImagePreviewTooLarge(tooLarge.width, tooLarge.height, previewImagePixels>>20)
 								} else {
 									u.error = locales.CannotDecodeImage(err.Error())

@@ -72,10 +72,9 @@ func TestPasteCurlIntoURLFillsTheWholeDraft(t *testing.T) {
 
 func TestPasteAsTextRestoresTheOldDraftAndInsertsTheCommand(t *testing.T) {
 	a, d, tt := pastedURLApp(t)
-	d.load(a, savedRequest{Request: request.Request{
+	d.load(a, savedRequest{
 		Method: "POST", URL: "https://old.test/start", Headers: "X-Old: 1",
-		Body: "old body", Auth: request.Auth{Type: "Bearer", Token: "old token"},
-	}}, "")
+		Body: "old body", Auth: request.Auth{Type: "Bearer", Token: "old token"}}, "")
 	tt.Frame()
 	before := d.value()
 	command := `curl -X PATCH 'https://new.test/v2' -H 'X-New: 2'`

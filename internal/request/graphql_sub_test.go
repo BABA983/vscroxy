@@ -139,7 +139,7 @@ func TestGraphQLSubscriptionTruncatesReplies(t *testing.T) {
 		if err := conn.ReadJSON(&start); err != nil || start["type"] != "subscribe" {
 			return
 		}
-		for i := 0; i < maxWSReplies+50; i++ {
+		for i := range maxWSReplies + 50 {
 			if err := conn.WriteJSON(map[string]any{"type": "next", "id": "1", "payload": map[string]any{"data": map[string]any{"tick": i}}}); err != nil {
 				return
 			}

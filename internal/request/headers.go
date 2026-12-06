@@ -23,7 +23,7 @@ func HeaderBlock(h http.Header) string {
 // ParseHeaderBlock reads the editor's headers, one "Key: Value" per line.
 func ParseHeaderBlock(text string) http.Header {
 	h := http.Header{}
-	for _, line := range strings.Split(text, "\n") {
+	for line := range strings.SplitSeq(text, "\n") {
 		line = strings.TrimSpace(line)
 		if line == "" || strings.HasPrefix(line, "#") {
 			continue

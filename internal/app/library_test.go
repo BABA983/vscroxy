@@ -60,11 +60,11 @@ func libraryApp(t *testing.T) *app {
 func TestLibraryKeepsOneFilePerRequestAndFolder(t *testing.T) {
 	a := libraryApp(t)
 	requests := []savedRequest{
-		{Request: request.Request{ID: "b", Name: "Second: create?", Collection: "Shop", Method: "POST"}},
-		{Request: request.Request{ID: "a", Name: "first", Collection: "Shop", Method: "GET"}},
-		{Request: request.Request{ID: "c", Name: ".hidden-looking", Collection: "Shop/CON", Method: "GET"}},
-		{Request: request.Request{ID: "d", Name: "Loose", Method: "GET"}},
-		{Request: request.Request{ID: "e", Name: "first", Collection: "Shop/50% off", Method: "GET"}},
+		{ID: "b", Name: "Second: create?", Collection: "Shop", Method: "POST"},
+		{ID: "a", Name: "first", Collection: "Shop", Method: "GET"},
+		{ID: "c", Name: ".hidden-looking", Collection: "Shop/CON", Method: "GET"},
+		{ID: "d", Name: "Loose", Method: "GET"},
+		{ID: "e", Name: "first", Collection: "Shop/50% off", Method: "GET"},
 	}
 	folders := []request.Folder{
 		{Path: "Shop", Auth: request.Auth{Type: "Bearer", Token: "{{vault:t}}"}, Variables: []request.Variable{{Name: "base", Initial: "https://shop"}}},
@@ -137,9 +137,9 @@ func TestEscapedNamesRoundTrip(t *testing.T) {
 func TestRenamingACollectionMovesEverythingInIt(t *testing.T) {
 	a := libraryApp(t)
 	requests := []savedRequest{
-		{Request: request.Request{ID: "1", Name: "List", Collection: "Shop", Method: "GET", Auth: request.Auth{Type: request.AuthInherit}}},
-		{Request: request.Request{ID: "2", Name: "Get", Collection: "Shop/Orders", Method: "GET"}},
-		{Request: request.Request{ID: "3", Name: "Other", Collection: "Shopping", Method: "GET"}},
+		{ID: "1", Name: "List", Collection: "Shop", Method: "GET", Auth: request.Auth{Type: request.AuthInherit}},
+		{ID: "2", Name: "Get", Collection: "Shop/Orders", Method: "GET"},
+		{ID: "3", Name: "Other", Collection: "Shopping", Method: "GET"},
 	}
 	folders := []request.Folder{{Path: "Shop", Auth: request.Auth{Type: "Basic", Username: "u"}}, {Path: "Shop/Orders", Pre: "1"}, {Path: "Shopping", Pre: "2"}}
 	if err := a.writeLibrary(requests, folders); err != nil {
@@ -178,8 +178,8 @@ func TestRenamingACollectionMovesEverythingInIt(t *testing.T) {
 func TestLibraryLeavesOutsideChangesAlone(t *testing.T) {
 	a := libraryApp(t)
 	requests := []savedRequest{
-		{Request: request.Request{ID: "1", Name: "One", Collection: "Shop", Method: "GET"}},
-		{Request: request.Request{ID: "2", Name: "Two", Collection: "Shop", Method: "GET"}},
+		{ID: "1", Name: "One", Collection: "Shop", Method: "GET"},
+		{ID: "2", Name: "Two", Collection: "Shop", Method: "GET"},
 	}
 	if err := a.writeLibrary(requests, nil); err != nil {
 		t.Fatal(err)
@@ -227,7 +227,7 @@ func TestLibraryLeavesOutsideChangesAlone(t *testing.T) {
 
 func TestLibraryLoadFailureInvalidatesPaletteIndex(t *testing.T) {
 	a := libraryApp(t)
-	if err := a.writeLibrary([]savedRequest{{Request: request.Request{ID: "visible", Name: "Visible", Method: "GET", URL: "https://api.example.com/visible"}}}, nil); err != nil {
+	if err := a.writeLibrary([]savedRequest{{ID: "visible", Name: "Visible", Method: "GET", URL: "https://api.example.com/visible"}}, nil); err != nil {
 		t.Fatal(err)
 	}
 	if got := a.paletteRankedResults("visible", nil).entries; len(got) != 1 {
@@ -250,16 +250,16 @@ func TestLibraryLoadFailureInvalidatesPaletteIndex(t *testing.T) {
 func TestLibraryRefusesNamesOnlyLetterCaseApart(t *testing.T) {
 	a := libraryApp(t)
 	err := a.writeLibrary([]savedRequest{
-		{Request: request.Request{Name: "a", Collection: "Shop/Orders"}},
-		{Request: request.Request{Name: "b", Collection: "shop"}},
+		{Name: "a", Collection: "Shop/Orders"},
+		{Name: "b", Collection: "shop"},
 	}, nil)
 	if err == nil || !strings.Contains(err.Error(), "letter case") {
 		t.Fatalf("err = %v", err)
 	}
 	// Requests are not paths: two requests a case apart get distinct files.
 	if err := a.writeLibrary([]savedRequest{
-		{Request: request.Request{ID: "1", Name: "List", Collection: "Shop"}},
-		{Request: request.Request{ID: "2", Name: "list", Collection: "Shop"}},
+		{ID: "1", Name: "List", Collection: "Shop"},
+		{ID: "2", Name: "list", Collection: "Shop"},
 	}, nil); err != nil {
 		t.Fatal(err)
 	}
@@ -273,8 +273,8 @@ func TestLibraryRefusesNamesOnlyLetterCaseApart(t *testing.T) {
 func TestReloadRefreshesCleanTabs(t *testing.T) {
 	a := libraryApp(t)
 	requests := []savedRequest{
-		{Request: request.Request{ID: "1", Name: "Clean", Collection: "Shop", Method: "GET", URL: "https://one"}},
-		{Request: request.Request{ID: "2", Name: "Edited", Collection: "Shop", Method: "GET", URL: "https://two"}},
+		{ID: "1", Name: "Clean", Collection: "Shop", Method: "GET", URL: "https://one"},
+		{ID: "2", Name: "Edited", Collection: "Shop", Method: "GET", URL: "https://two"},
 	}
 	if err := a.writeLibrary(requests, nil); err != nil {
 		t.Fatal(err)
@@ -311,7 +311,7 @@ func TestDescriptionAndSettingsSurviveDisk(t *testing.T) {
 	a := libraryApp(t)
 	timeout, max := 12, 3
 	verify, follow := false, false
-	wantRequest := savedRequest{Request: request.Request{
+	wantRequest := savedRequest{
 		ID: "one", Name: "One", Collection: "Docs", Method: "GET", URL: "https://example.com",
 		Description: "# Notes\n\nHello.",
 		Settings: request.Settings{
@@ -319,8 +319,7 @@ func TestDescriptionAndSettingsSurviveDisk(t *testing.T) {
 			FollowRedirects: &follow,
 			MaxRedirects:    &max,
 			VerifyTLS:       &verify,
-		},
-	}}
+		}}
 	wantFolder := request.Folder{Path: "Docs", Description: "Collection docs", Settings: request.Settings{VerifyTLS: &verify}}
 	a.folders = []request.Folder{wantFolder}
 	if err := a.persistRequests([]savedRequest{wantRequest}); err != nil {
@@ -344,10 +343,10 @@ func TestSendBudgetHonorsExplicitUnlimited(t *testing.T) {
 	a := libraryApp(t)
 	folderTimeout, zero := 600, 0
 	a.folders = []request.Folder{{Path: "Docs", Settings: request.Settings{TimeoutSeconds: &folderTimeout}}}
-	if got := a.sendBudget(savedRequest{Request: request.Request{Collection: "Docs"}}); got != 602*time.Second {
+	if got := a.sendBudget(savedRequest{Collection: "Docs"}); got != 602*time.Second {
 		t.Fatalf("folder budget = %s, want the 600s limit plus a moment", got)
 	}
-	if got := a.sendBudget(savedRequest{Request: request.Request{Collection: "Docs", Settings: request.Settings{TimeoutSeconds: &zero}}}); got != 0 {
+	if got := a.sendBudget(savedRequest{Collection: "Docs", Settings: request.Settings{TimeoutSeconds: &zero}}); got != 0 {
 		t.Fatalf("explicit unlimited budget = %s, want no editor deadline", got)
 	}
 	if got := a.sendBudget(savedRequest{Request: request.Request{}}); got != 30*time.Second {
@@ -359,9 +358,9 @@ func TestLibraryDoesNotRewriteUnchangedSchemaFiles(t *testing.T) {
 	a := libraryApp(t)
 	big := strings.Repeat("x", 1<<20)
 	requests := []savedRequest{
-		{Request: request.Request{ID: "gql", Name: "GraphQL", Method: "POST", URL: "https://api.example.com/graphql",
-			BodyMode: "GraphQL", GraphQL: request.GraphQLBody{Query: "{ viewer { id } }", Schema: big}}},
-		{Request: request.Request{ID: "other", Name: "Other", Method: "GET", URL: "https://api.example.com/other"}},
+		{ID: "gql", Name: "GraphQL", Method: "POST", URL: "https://api.example.com/graphql",
+			BodyMode: "GraphQL", GraphQL: request.GraphQLBody{Query: "{ viewer { id } }", Schema: big}},
+		{ID: "other", Name: "Other", Method: "GET", URL: "https://api.example.com/other"},
 	}
 	if err := a.persistRequests(requests); err != nil {
 		t.Fatal(err)
@@ -390,7 +389,7 @@ func TestLibraryDoesNotRewriteUnchangedSchemaFiles(t *testing.T) {
 }
 
 func TestLibraryRoundTripsMCPDocument(t *testing.T) {
-	want := savedRequest{Request: request.Request{
+	want := savedRequest{
 		ID: "mcp", Name: "Debug server", Collection: "Workspace", Protocol: "MCP", Method: "POST",
 		URL: "https://mcp.example.com/mcp", Headers: "X-Trace: 1",
 		Auth: request.Auth{Type: "Bearer", Token: "{{token}}"},
@@ -400,8 +399,7 @@ func TestLibraryRoundTripsMCPDocument(t *testing.T) {
 			Env:  []request.Field{{Name: "TOKEN", Value: "{{token}}"}, {Name: "OFF", Value: "1", Disabled: true}},
 			Tool: "echo", ToolArgs: `{"text":"hi"}`, ResourceURI: "memo://welcome",
 			Prompt: "greet", PromptArgs: `{"name":"Ada"}`, TimeoutSeconds: 45, ProtocolVersion: "2025-11-25",
-		},
-	}}
+		}}
 	got := libraryRoundTrip(t, []savedRequest{want})
 	if len(got) != 1 || !reflect.DeepEqual(got[0], want) {
 		t.Fatalf("MCP document changed: got %+v, want %+v", got, want)
@@ -419,7 +417,7 @@ func TestProjectFolderKeepsTheLibraryInsideTheProject(t *testing.T) {
 	if a.library.root != filepath.Join(project, ".vscroxy", "collections") || a.projectDir != project {
 		t.Fatalf("project folder not used: root %q, projectDir %q", a.library.root, a.projectDir)
 	}
-	if err := a.writeLibrary([]savedRequest{{Request: request.Request{ID: "one", Name: "One", Method: "GET", URL: "https://api.example.com/one"}}}, nil); err != nil {
+	if err := a.writeLibrary([]savedRequest{{ID: "one", Name: "One", Method: "GET", URL: "https://api.example.com/one"}}, nil); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := os.Stat(filepath.Join(project, ".vscroxy", "collections", "One.request.json")); err != nil {

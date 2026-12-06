@@ -204,8 +204,8 @@ func failureHost(err error, sentURL string) string {
 	}
 	text := err.Error()
 	for _, prefix := range []string{"upstream certificate for ", "upstream request for "} {
-		if at := strings.Index(text, prefix); at >= 0 {
-			rest := text[at+len(prefix):]
+		if _, after, ok := strings.Cut(text, prefix); ok {
+			rest := after
 			if host, _, found := strings.Cut(rest, ": "); found && !strings.Contains(host, " ") {
 				return cleanSendHost(host)
 			}

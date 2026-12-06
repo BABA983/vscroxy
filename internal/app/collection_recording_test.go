@@ -46,9 +46,7 @@ func recordingApp(t *testing.T) (*app, *control.Client) {
 func startRecording(t *testing.T, client *control.Client, extra map[string]any) {
 	t.Helper()
 	p := map[string]any{"collection": "Recorded", "environment": "Local", "confirm": true}
-	for k, v := range extra {
-		p[k] = v
-	}
+	maps.Copy(p, extra)
 	if v := desktopCall(t, client, "collection-recording.start", p); !strings.Contains(string(v), `"active":true`) {
 		t.Fatalf("start: %s", v)
 	}

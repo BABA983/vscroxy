@@ -451,8 +451,8 @@ func (g *tabGroup) removeTabs(ids []tabID, fallback tabID) tabCloseResult {
 	}
 	activeClosed := slices.Contains(ids, g.activeID)
 	closed := make([]tab, 0, len(ids))
-	for i := len(ids) - 1; i >= 0; i-- {
-		at := g.indexOf(ids[i])
+	for _, id := range slices.Backward(ids) {
+		at := g.indexOf(id)
 		if at < 0 {
 			continue
 		}

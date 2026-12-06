@@ -626,11 +626,11 @@ func TestControlMocksStartServeAndStop(t *testing.T) {
 	_, schema := grpctest.Echo(t)
 	a := workspaceApp()
 	a.requests = []savedRequest{
-		{Request: request.Request{ID: "one", Name: "One", Collection: "Shop", Method: "GET", URL: "http://api.test/x",
-			Examples: []request.Example{{ID: "ok", Name: "ok", Request: request.ExampleRequest{Method: "GET", URL: "http://api.test/x"}, Status: 200, Body: "mocked"}}}},
-		{Request: request.Request{ID: "echo", Name: "Echo", Collection: "Shop", Protocol: "gRPC", URL: "http://unused",
+		{ID: "one", Name: "One", Collection: "Shop", Method: "GET", URL: "http://api.test/x",
+			Examples: []request.Example{{ID: "ok", Name: "ok", Request: request.ExampleRequest{Method: "GET", URL: "http://api.test/x"}, Status: 200, Body: "mocked"}}},
+		{ID: "echo", Name: "Echo", Collection: "Shop", Protocol: "gRPC", URL: "http://unused",
 			GRPC:     request.GRPCConfig{Schema: schema, Method: "/grpctest.Echo/Unary"},
-			Examples: []request.Example{{ID: "grpc", Name: "grpc", Status: 200, Body: `"grpc-mocked"`}}}},
+			Examples: []request.Example{{ID: "grpc", Name: "grpc", Status: 200, Body: `"grpc-mocked"`}}},
 	}
 	client := desktopClient(t, a)
 	start := desktopCall(t, client, "mock.start", map[string]any{"collection": "Shop", "confirm": true, "rateLimit": 5, "errorRate": 0})
@@ -673,7 +673,7 @@ func TestControlMocksStartServeAndStop(t *testing.T) {
 
 func TestControlOpenAPILintAndSync(t *testing.T) {
 	a := workspaceApp()
-	a.requests = []savedRequest{{Request: request.Request{ID: "one", Name: "List", Collection: "Shop", Method: "GET", URL: "http://api.test/items"}}}
+	a.requests = []savedRequest{{ID: "one", Name: "List", Collection: "Shop", Method: "GET", URL: "http://api.test/items"}}
 	source := `{"openapi":"3.0.3","info":{"title":"Shop","version":"1"},"paths":{` +
 		`"/items":{"get":{"responses":{"200":{"description":"ok","content":{"application/json":{"schema":{"type":"object"}}}}}}},` +
 		`"/orders":{"post":{"responses":{"201":{"description":"created"}}}}}}`

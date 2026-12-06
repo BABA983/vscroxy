@@ -55,7 +55,7 @@ func Echo(t *testing.T) (endpoint string, schema []byte) {
 		t.Fatal(err)
 	}
 	server := grpc.NewServer()
-	desc := &grpc.ServiceDesc{ServiceName: "grpctest.Echo", HandlerType: (*interface{})(nil), Metadata: "grpctest.proto"}
+	desc := &grpc.ServiceDesc{ServiceName: "grpctest.Echo", HandlerType: (*any)(nil), Metadata: "grpctest.proto"}
 	for _, method := range file.Service[0].Method {
 		name := method.GetName()
 		desc.Streams = append(desc.Streams, grpc.StreamDesc{StreamName: name, ClientStreams: method.GetClientStreaming(), ServerStreams: method.GetServerStreaming(), Handler: func(_ any, stream grpc.ServerStream) error {

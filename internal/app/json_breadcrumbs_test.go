@@ -7,7 +7,6 @@ import (
 	"testing"
 
 	"github.com/baba983/vscroxy/internal/jsonc"
-	"github.com/baba983/vscroxy/internal/request"
 	"github.com/baba983/vscroxy/locales"
 	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/editor"
@@ -238,8 +237,8 @@ func TestBreadcrumbReusesReaderTreeForShownText(t *testing.T) {
 // either way, so the body menu can copy the node.
 func TestJSONPathBarIsHiddenUntilShown(t *testing.T) {
 	a := snapshotApp()
-	a.addDocument(savedRequest{Request: request.Request{Name: "Create project", Method: "POST",
-		URL: "https://api.example.com/projects", Body: `{"data":{"id":3}}`}}, "")
+	a.addDocument(savedRequest{Name: "Create project", Method: "POST",
+		URL: "https://api.example.com/projects", Body: `{"data":{"id":3}}`}, "")
 	a.composeTab = composeTabBody
 	// The request body never draws the bar, even with Show JSON path on.
 	a.showJSONPath = true

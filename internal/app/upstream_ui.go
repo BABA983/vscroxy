@@ -216,7 +216,7 @@ func parseUpstreamRules(text string) ([]upstream.Rule, error) {
 
 func parseUpstreamBypass(text string) ([]string, error) {
 	var out []string
-	for _, line := range strings.Split(text, "\n") {
+	for line := range strings.SplitSeq(text, "\n") {
 		for _, part := range strings.FieldsFunc(line, func(r rune) bool { return r == ',' || r == ';' }) {
 			part = strings.TrimSpace(part)
 			if part == "" || strings.HasPrefix(part, "#") {

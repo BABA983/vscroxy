@@ -13,8 +13,8 @@ import (
 func TestMoveRequestIntoFolderUpdatesDiskAndTabs(t *testing.T) {
 	a := libraryApp(t)
 	requests := []savedRequest{
-		{Request: request.Request{ID: "one", Name: "One", Method: "GET"}},
-		{Request: request.Request{ID: "two", Name: "Two", Method: "GET"}},
+		{ID: "one", Name: "One", Method: "GET"},
+		{ID: "two", Name: "Two", Method: "GET"},
 	}
 	if err := a.writeLibrary(requests, []request.Folder{{Path: "Shop", Description: "settings"}}); err != nil {
 		t.Fatal(err)
@@ -73,8 +73,8 @@ func TestMoveRequestIntoFolderUpdatesDiskAndTabs(t *testing.T) {
 func TestMoveUndoKeepsLaterWork(t *testing.T) {
 	a := libraryApp(t)
 	requests := []savedRequest{
-		{Request: request.Request{ID: "one", Name: "One", Method: "GET"}},
-		{Request: request.Request{ID: "two", Name: "Two", Method: "GET", URL: "https://old.example"}},
+		{ID: "one", Name: "One", Method: "GET"},
+		{ID: "two", Name: "Two", Method: "GET", URL: "https://old.example"},
 	}
 	if err := a.writeLibrary(requests, []request.Folder{{Path: "Shop", Description: "settings"}}); err != nil {
 		t.Fatal(err)
@@ -134,7 +134,7 @@ func TestMoveUndoKeepsLaterWork(t *testing.T) {
 func TestStaleRequestMoveUndoIsNotOffered(t *testing.T) {
 	a := libraryApp(t)
 	if err := a.writeLibrary([]savedRequest{
-		{Request: request.Request{ID: "r", Name: "R", Collection: "A", Method: "GET"}},
+		{ID: "r", Name: "R", Collection: "A", Method: "GET"},
 	}, []request.Folder{
 		{Path: "A", Description: "A"}, {Path: "B", Description: "B"}, {Path: "C", Description: "C"},
 	}); err != nil {
@@ -168,7 +168,7 @@ func TestStaleRequestMoveUndoIsNotOffered(t *testing.T) {
 func TestFolderMoveUndoRestoresSubtree(t *testing.T) {
 	a := libraryApp(t)
 	if err := a.writeLibrary([]savedRequest{
-		{Request: request.Request{ID: "one", Name: "One", Collection: "Shop/Orders", Method: "GET"}},
+		{ID: "one", Name: "One", Collection: "Shop/Orders", Method: "GET"},
 	}, []request.Folder{{Path: "Shop"}, {Path: "Shop/Orders", Pre: "script"}, {Path: "Archive"}}); err != nil {
 		t.Fatal(err)
 	}
@@ -195,8 +195,8 @@ func TestFolderMoveUndoRestoresSubtree(t *testing.T) {
 func TestReorderRequestPersistsSavedOrder(t *testing.T) {
 	a := libraryApp(t)
 	requests := []savedRequest{
-		{Request: request.Request{ID: "two", Name: "req2", Collection: "Shop", Method: "GET"}},
-		{Request: request.Request{ID: "ten", Name: "req10", Collection: "Shop", Method: "GET"}},
+		{ID: "two", Name: "req2", Collection: "Shop", Method: "GET"},
+		{ID: "ten", Name: "req10", Collection: "Shop", Method: "GET"},
 	}
 	if err := a.writeLibrary(requests, []request.Folder{{Path: "Shop", Description: "settings"}}); err != nil {
 		t.Fatal(err)
@@ -231,8 +231,8 @@ func TestReorderRequestPersistsSavedOrder(t *testing.T) {
 func TestFolderMoveIntoFolderAndRefuseDescendant(t *testing.T) {
 	a := libraryApp(t)
 	requests := []savedRequest{
-		{Request: request.Request{ID: "one", Name: "One", Collection: "Shop/Orders", Method: "GET"}},
-		{Request: request.Request{ID: "two", Name: "Two", Collection: "Shop", Method: "GET"}},
+		{ID: "one", Name: "One", Collection: "Shop/Orders", Method: "GET"},
+		{ID: "two", Name: "Two", Collection: "Shop", Method: "GET"},
 	}
 	folders := []request.Folder{
 		{Path: "Shop", Description: "shop"}, {Path: "Shop/Orders", Pre: "saved script"},
@@ -311,7 +311,7 @@ func TestTreeDropQueuesMove(t *testing.T) {
 	a := libraryApp(t)
 	a.page = pageRequest
 	if err := a.writeLibrary([]savedRequest{
-		{Request: request.Request{ID: "one", Name: "One", Collection: "Shop", Method: "GET"}},
+		{ID: "one", Name: "One", Collection: "Shop", Method: "GET"},
 	}, []request.Folder{{Path: "Shop", Description: "shop"}, {Path: "Archive", Description: "archive"}}); err != nil {
 		t.Fatal(err)
 	}
@@ -343,7 +343,7 @@ func TestEscapeCancelsTreeDrag(t *testing.T) {
 	a := libraryApp(t)
 	a.page = pageRequest
 	if err := a.writeLibrary([]savedRequest{
-		{Request: request.Request{ID: "one", Name: "One", Collection: "Shop", Method: "GET"}},
+		{ID: "one", Name: "One", Collection: "Shop", Method: "GET"},
 	}, []request.Folder{{Path: "Shop", Description: "shop"}, {Path: "Archive", Description: "archive"}}); err != nil {
 		t.Fatal(err)
 	}
@@ -376,7 +376,7 @@ func TestMoveToCommandOpensDialog(t *testing.T) {
 	a.page = pageRequest
 	a.requestChoice = "saved:one"
 	if err := a.writeLibrary([]savedRequest{
-		{Request: request.Request{ID: "one", Name: "One", Collection: "Shop", Method: "GET"}},
+		{ID: "one", Name: "One", Collection: "Shop", Method: "GET"},
 	}, []request.Folder{{Path: "Shop", Description: "shop"}, {Path: "Archive", Description: "archive"}}); err != nil {
 		t.Fatal(err)
 	}

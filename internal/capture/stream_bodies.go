@@ -20,6 +20,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -330,19 +331,19 @@ func newDecoder(enc string, src io.Reader) (*decoder, error) {
 	encodings := contentEncodings(enc)
 	var closers []func()
 	reader := src
-	for i := len(encodings) - 1; i >= 0; i-- {
-		decoded, err := decoderFor(encodings[i], reader)
+	for _, encoding := range slices.Backward(encodings) {
+		decoded, err := decoderFor(encoding, reader)
 		if err != nil {
-			for j := len(closers) - 1; j >= 0; j-- {
-				closers[j]()
+			for _, closer := range slices.Backward(closers) {
+				closer()
 			}
 			return nil, err
 		}
 		reader, closers = decoded.Reader, append(closers, decoded.close)
 	}
 	return &decoder{Reader: reader, close: func() {
-		for i := len(closers) - 1; i >= 0; i-- {
-			closers[i]()
+		for _, closer := range slices.Backward(closers) {
+			closer()
 		}
 	}}, nil
 }

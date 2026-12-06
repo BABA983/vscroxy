@@ -125,11 +125,11 @@ func defaultLinkPort(scheme string) string {
 // schemeOf also catches schemes whose letters are separated by whitespace or
 // control characters: browsers discard those before deciding what to run.
 func schemeOf(raw string) string {
-	colon := strings.IndexByte(raw, ':')
-	if colon < 0 {
+	before, _, ok := strings.Cut(raw, ":")
+	if !ok {
 		return ""
 	}
-	prefix := raw[:colon]
+	prefix := before
 	return strings.ToLower(strings.Map(func(r rune) rune {
 		if r <= ' ' || r == 0x7f {
 			return -1

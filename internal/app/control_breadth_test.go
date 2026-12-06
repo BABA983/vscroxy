@@ -296,8 +296,8 @@ func TestControlSessionsCloseKeepsSavedSession(t *testing.T) {
 func TestControlBreadthDoesNotDiscloseSeededSecret(t *testing.T) {
 	secret := "seed-secret-breadth-51f8"
 	a := &app{
-		requests: []savedRequest{{Request: request.Request{ID: "r", Collection: "Shop", Name: "Example",
-			Examples: []request.Example{{Name: "ok", Status: 200, Body: "{}"}}}}},
+		requests: []savedRequest{{ID: "r", Collection: "Shop", Name: "Example",
+			Examples: []request.Example{{Name: "ok", Status: 200, Body: "{}"}}}},
 		socksPassword:   secret,
 		upstreamCfg:     upstream.Settings{Credentials: []upstream.Credential{{Proxy: "http://proxy.example.com", Username: "user"}}},
 		upstreamSecrets: map[string]string{"http://proxy.example.com": secret},

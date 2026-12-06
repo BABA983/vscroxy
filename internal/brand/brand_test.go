@@ -160,10 +160,8 @@ func messageMentions(value any) bool {
 			}
 		}
 	case []any:
-		for _, child := range value {
-			if messageMentions(child) {
-				return true
-			}
+		if slices.ContainsFunc(value, messageMentions) {
+			return true
 		}
 	}
 	return false

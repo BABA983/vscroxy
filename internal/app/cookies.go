@@ -780,7 +780,7 @@ func normalizeCookieHost(raw string) (string, bool) {
 	if suffix, icann := publicsuffix.PublicSuffix(ascii); icann && ascii == suffix {
 		return "", false
 	}
-	for _, label := range strings.Split(ascii, ".") {
+	for label := range strings.SplitSeq(ascii, ".") {
 		if label == "" || len(label) > 63 || label[0] == '-' || label[len(label)-1] == '-' {
 			return "", false
 		}

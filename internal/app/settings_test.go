@@ -17,7 +17,6 @@ import (
 
 	"github.com/baba983/vscroxy/internal/capture"
 	"github.com/baba983/vscroxy/internal/certs"
-	"github.com/baba983/vscroxy/internal/request"
 	"github.com/baba983/vscroxy/internal/store"
 	"github.com/baba983/vscroxy/internal/uikit"
 	"github.com/baba983/vscroxy/locales"
@@ -299,7 +298,7 @@ func TestStartupFailureKeepsLocalAssetsUsable(t *testing.T) {
 	}
 	library := &app{}
 	library.library.root = filepath.Join(dir, "collections")
-	if err := library.persistRequests([]savedRequest{{Request: request.Request{ID: "kept", Name: "kept", Method: "GET", URL: "https://example.test"}}}); err != nil {
+	if err := library.persistRequests([]savedRequest{{ID: "kept", Name: "kept", Method: "GET", URL: "https://example.test"}}); err != nil {
 		t.Fatal(err)
 	}
 	if err := saveEnvs(&store.File{Path: filepath.Join(dir, "env.json")}, envFile{Active: "dev", Envs: []environment{{Name: "dev", Vars: map[string]string{"host": "local"}}}}); err != nil {

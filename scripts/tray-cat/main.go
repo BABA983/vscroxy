@@ -75,7 +75,7 @@ func pounce() []traycat.Impulse {
 func sheet(out, name string, renderer *traycat.Renderer, size image.Point, ink color.RGBA, frames int, frame func(float64) traycat.Frame) {
 	strip := image.NewRGBA(image.Rect(0, 0, size.X*frames, size.Y))
 	draw.Draw(strip, strip.Bounds(), image.Transparent, image.Point{}, draw.Src)
-	for i := 0; i < frames; i++ {
+	for i := range frames {
 		data, err := renderer.PNG(frame(float64(i)/12), size, ink)
 		if err != nil {
 			fmt.Fprintln(os.Stderr, "tray-cat:", name, err)

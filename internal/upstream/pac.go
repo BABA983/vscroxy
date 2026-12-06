@@ -275,8 +275,7 @@ func (p *PAC) evalError(entry string, err error, interrupted bool) error {
 	if entry == "" {
 		entry = "the PAC script"
 	}
-	var stopped *goja.InterruptedError
-	if errors.As(err, &stopped) {
+	if stopped, ok := errors.AsType[*goja.InterruptedError](err); ok {
 		switch stopped.Value() {
 		case errPACTimeout:
 			return fmt.Errorf("%s did not finish within %s", entry, p.timeout)
@@ -519,12 +518,7 @@ func isInNetEx(addrs []netip.Addr, rawPrefix string) bool {
 	if err != nil {
 		return false
 	}
-	for _, ip := range addrs {
-		if prefix.Contains(ip) {
-			return true
-		}
-	}
-	return false
+	return slices.ContainsFunc(addrs, prefix.Contains)
 }
 
 // sortIPAddressList sorts a semicolon-separated list the way Microsoft's

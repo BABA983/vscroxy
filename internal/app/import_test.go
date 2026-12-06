@@ -55,7 +55,7 @@ const harFixture = `{"log":{"version":"1.2","creator":{"name":"test","version":"
 
 func TestImportHARMakesACollectionLikeSaveAsRequest(t *testing.T) {
 	a := libraryApp(t)
-	a.requests = []savedRequest{{Request: request.Request{ID: "old", Name: "Kept", Collection: "traffic", Method: "GET", URL: "https://example.com"}}}
+	a.requests = []savedRequest{{ID: "old", Name: "Kept", Collection: "traffic", Method: "GET", URL: "https://example.com"}}
 	a.importData([]byte(harFixture), "/tmp/traffic.har")
 	want := []imported{
 		{Collection: "traffic", Name: "Kept", Method: "GET", URL: "https://example.com"},
@@ -310,7 +310,7 @@ func TestImportEnvironmentKeepsOtherLocalScopes(t *testing.T) {
 func TestImportReplacingCollectionDropsOldCurrent(t *testing.T) {
 	a := libraryApp(t)
 	a.envsPath = filepath.Join(t.TempDir(), "env.json")
-	a.requests = []savedRequest{{Request: request.Request{ID: "old", Name: "Old", Collection: "Shop", Method: "GET", URL: "https://old.example.com"}}}
+	a.requests = []savedRequest{{ID: "old", Name: "Old", Collection: "Shop", Method: "GET", URL: "https://old.example.com"}}
 	a.folders = []request.Folder{{Path: "Shop", Variables: []request.Variable{{Name: "base", Initial: "shared"}}}}
 	a.folderCurrent = map[string]map[string]string{
 		"Shop":      {"base": "old-local"},
@@ -340,7 +340,7 @@ func TestImportReplacingCollectionDropsOldCurrent(t *testing.T) {
 func TestPostmanReimportDropsOldFolderCurrent(t *testing.T) {
 	a := libraryApp(t)
 	a.envsPath = filepath.Join(t.TempDir(), "env.json")
-	a.requests = []savedRequest{{Request: request.Request{ID: "r1", Name: "List", Collection: "Shop", Method: "GET", URL: "https://old.example.com"}}}
+	a.requests = []savedRequest{{ID: "r1", Name: "List", Collection: "Shop", Method: "GET", URL: "https://old.example.com"}}
 	a.folders = []request.Folder{{Path: "Shop", Variables: []request.Variable{{Name: "base", Initial: "old-shared"}}}}
 	a.folderCurrent = map[string]map[string]string{"Shop": {"base": "OLD-LOCAL"}}
 	a.folderCredentials = map[string]map[string]bool{"Shop": {"token": true}}
@@ -746,8 +746,8 @@ func TestImportHTTPFile(t *testing.T) {
 func TestExportHTTPCollectionAndDocument(t *testing.T) {
 	a := libraryApp(t)
 	a.requests = []savedRequest{
-		{Request: request.Request{ID: "a", Name: "List", Collection: "Shop", Method: "GET", URL: "{{base}}/items", Headers: "Accept: application/json"}},
-		{Request: request.Request{ID: "b", Name: "Other", Collection: "Other", Method: "GET", URL: "https://other.example.com"}},
+		{ID: "a", Name: "List", Collection: "Shop", Method: "GET", URL: "{{base}}/items", Headers: "Accept: application/json"},
+		{ID: "b", Name: "Other", Collection: "Other", Method: "GET", URL: "https://other.example.com"},
 	}
 	a.folders = []request.Folder{{Path: "Shop", Variables: []request.Variable{{Name: "base", Initial: "https://api.example.com"}}}}
 	a.exportHTTPCollection("Shop")

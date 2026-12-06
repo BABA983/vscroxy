@@ -209,9 +209,7 @@ func Run(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 		fmt.Fprintln(stderr, "Could not load environment:", err)
 		return 2
 	}
-	for key, value := range vars {
-		values[key] = value
-	}
+	maps.Copy(values, vars)
 	var rows []map[string]string
 	if *dataPath != "" {
 		data, readErr := os.ReadFile(*dataPath)

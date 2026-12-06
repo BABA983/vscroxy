@@ -222,7 +222,7 @@ func (a *app) saveSystemProxyBypass() {
 
 func parseSystemProxyBypass(text string) []string {
 	var out []string
-	for _, line := range strings.Split(text, "\n") {
+	for line := range strings.SplitSeq(text, "\n") {
 		for _, part := range strings.FieldsFunc(line, func(r rune) bool { return r == ',' || r == ';' }) {
 			if part = strings.TrimSpace(part); part != "" && !strings.HasPrefix(part, "#") {
 				out = append(out, part)

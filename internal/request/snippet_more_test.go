@@ -49,11 +49,11 @@ func TestSnippetDartKeepsNonASCII(t *testing.T) {
 	if strings.Contains(code, `\xc3`) || strings.Contains(code, `\xa9`) {
 		t.Fatalf("Dart snippet wrote UTF-8 bytes as code points:\n%s", code)
 	}
-	start := strings.Index(code, "utf8.encode(")
-	if start < 0 {
+	_, after, ok := strings.Cut(code, "utf8.encode(")
+	if !ok {
 		t.Fatalf("no body literal:\n%s", code)
 	}
-	literal := code[start+len("utf8.encode("):]
+	literal := after
 	literal = strings.TrimSuffix(strings.TrimSpace(literal[:strings.Index(literal, ");")]), ",")
 	if got := decodeDartString(t, literal); got != body {
 		t.Fatalf("body literal decodes to %q, want %q\n%s", got, body, code)

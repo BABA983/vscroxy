@@ -12,6 +12,7 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"slices"
 	"strings"
 	"sync"
 
@@ -116,8 +117,8 @@ func canonicalRoot(root string) string {
 	var rest []string
 	for path := root; ; {
 		if resolved, err := filepath.EvalSymlinks(path); err == nil {
-			for i := len(rest) - 1; i >= 0; i-- {
-				resolved = filepath.Join(resolved, rest[i])
+			for _, r := range slices.Backward(rest) {
+				resolved = filepath.Join(resolved, r)
 			}
 			return resolved
 		}
