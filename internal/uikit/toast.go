@@ -29,40 +29,44 @@ func ToastsAbove(c *ui.Context, bottom float32) {
 				icon, color = errorIcon, t.Danger
 			}
 			parts := ui.ToastBase(c, toast)
-			ToastPanel(c, parts.Root).Row().Width(min(ToastWidth, width-2*WindowMargin)).Gap(t.Space(SpaceM)).Padding(ToastPaddingY, ToastPaddingX).
-				AlignItems(ui.Center).
+			gap := t.Space(SpaceM)
+			// The icon, the title, the action and the close button share the
+			// first line, so the icon stays beside the title however long the
+			// description below runs; the description lines up with the title.
+			ToastPanel(c, parts.Root).Column().Width(min(ToastWidth, width-2*WindowMargin)).Gap(t.Space(SpaceXS)).Padding(ToastPaddingY, ToastPaddingX).
 				Children(func() {
-					ui.Icon(c, icon).Size(IconLarge, IconLarge).TextColor(color)
-					ui.Column(c).Grow(1).MinWidth(0).Gap(t.Space(SpaceM)).Children(func() {
-						ui.Text(c, toast.Title).FontSize(Scaled(TextBody)).TextColor(t.Text)
-						if toast.Description != "" {
-							ui.Text(c, toast.Description).FontSize(Scaled(TextMeta)).TextColor(t.TextMuted)
+					ui.Row(c).FillWidth().Gap(gap).AlignItems(ui.Center).Children(func() {
+						ui.Icon(c, icon).Size(IconLarge, IconLarge).TextColor(color)
+						ui.Text(c, toast.Title).Grow(1).MinWidth(0).FontSize(Scaled(TextBody)).TextColor(t.Text)
+						if toast.Action != "" {
+							// The action sits on the title's line, as a link beside
+							// the message rather than a second full-width button. On
+							// the canvas panel it is body ink, not the inverse text a
+							// tooltip uses; at rest it must read as an action, not as
+							// a disabled control.
+							b := parts.ActionButton().Label(toast.Action).Height(HeightControlSmall).
+								Padding(0, Scaled(ControlPaddingXSmall)).Radius(RadiusInner).AlignItems(ui.Center).
+								FontSize(Scaled(TextBody)).FontWeight(WeightMedium).TextColor(t.Text)
+							b.Children(func() {
+								ui.Text(c, toast.Action).FontSize(Scaled(TextBody)).FontWeight(WeightMedium).TextColor(t.Text).Underline()
+							})
+							if b.Hovered() {
+								b.Background(p.MutedHover).TextColor(t.Text)
+							}
 						}
+						close := Tip(c, parts.CloseButton().Label(locales.DismissNotification()), locales.DismissNotification()).
+							Size(HeightControlSmall, HeightControlSmall).Radius(RadiusControl).Center().TextColor(t.TextMuted)
+						if close.Pressed() {
+							close.Background(p.MutedPressed)
+						} else if close.Hovered() {
+							close.Background(p.MutedHover)
+						}
+						close.Children(func() { ui.Icon(c, closeIcon).Size(IconInline, IconInline) })
 					})
-					if toast.Action != "" {
-						// The action sits on the toast's one line, as a link beside
-						// the message rather than a second full-width button. On the
-						// canvas panel it is body ink, not the inverse text a
-						// tooltip uses; at rest it must read as an action, not as a
-						// disabled control.
-						b := parts.ActionButton().Label(toast.Action).Height(HeightControlSmall).
-							Padding(0, Scaled(ControlPaddingXSmall)).Radius(RadiusInner).AlignItems(ui.Center).
-							FontSize(Scaled(TextBody)).FontWeight(WeightMedium).TextColor(t.Text)
-						b.Children(func() {
-							ui.Text(c, toast.Action).FontSize(Scaled(TextBody)).FontWeight(WeightMedium).TextColor(t.Text).Underline()
-						})
-						if b.Hovered() {
-							b.Background(p.MutedHover).TextColor(t.Text)
-						}
+					if toast.Description != "" {
+						ui.Text(c, toast.Description).FillWidth().Padding(0, HeightControlSmall+gap, 0, IconLarge+gap).
+							FontSize(Scaled(TextMeta)).TextColor(t.TextMuted)
 					}
-					close := Tip(c, parts.CloseButton().Label(locales.DismissNotification()), locales.DismissNotification()).
-						Size(HeightControlSmall, HeightControlSmall).Radius(RadiusControl).Center().TextColor(t.TextMuted)
-					if close.Pressed() {
-						close.Background(p.MutedPressed)
-					} else if close.Hovered() {
-						close.Background(p.MutedHover)
-					}
-					close.Children(func() { ui.Icon(c, closeIcon).Size(IconInline, IconInline) })
 				})
 		}
 	})
