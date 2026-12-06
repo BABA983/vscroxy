@@ -416,3 +416,69 @@ func TestManualCheckIgnoresARequestWhileOneIsInFlight(t *testing.T) {
 		t.Fatalf("lookup calls = %d after a completed check, want 2", got)
 	}
 }
+
+// The update dialog shows the download as it goes. Cancel stops a download
+// and closes the dialog; once every byte is in, Cancel is disabled and a
+// finished install restarts the app.
+func TestUpdateDialogCancelsTheDownloadOnly(t *testing.T) {
+	a := workspaceApp()
+	a.visible, a.picked = nil, -1
+	// The worker's updates reach this goroutine as they reach the UI thread.
+	main := make(chan func(), 64)
+	a.quitOnMain = func(fn func()) { main <- fn }
+	tt := ui.NewTester(a.view, 1280, 800)
+	until := func(what string, done func() bool) {
+		t.Helper()
+		timeout := time.After(10 * time.Second)
+		for !done() {
+			select {
+			case fn := <-main:
+				fn()
+			case <-timeout:
+				t.Fatal(what)
+			}
+		}
+		tt.Frame()
+	}
+	progress := make(chan func(int64, int64), 1)
+	finish := make(chan error)
+	found := &appUpdate{version: "999.0.0", install: func(ctx context.Context, report func(int64, int64)) error {
+		progress <- report
+		select {
+		case err := <-finish:
+			return err
+		case <-ctx.Done():
+			return ctx.Err()
+		}
+	}}
+
+	a.installUpdate(found)
+	(<-progress)(400<<10, 1100<<10)
+	until("the download status never arrived", func() bool { return a.updateRun.done > 0 })
+	if !tt.HasText(locales.UpdateDownloading("400.0 KB", "1.1 MB")) {
+		t.Fatalf("the dialog lacks the download status: %q", tt.Texts())
+	}
+	if err := tt.Click(locales.Cancel()); err != nil {
+		t.Fatal(err)
+	}
+	until("Cancel did not stop the download", func() bool { return !a.updateInstalling })
+	if a.updateRun.open || tt.HasText(locales.InstallingUpdate("999.0.0")) || a.relaunchAfterQuit {
+		t.Fatalf("a cancelled download left %+v", a.updateRun)
+	}
+
+	a.installUpdate(found)
+	(<-progress)(1100<<10, 1100<<10)
+	until("the finished download never arrived", func() bool { return a.updateRun.downloaded() })
+	_ = tt.Click(locales.Cancel())
+	tt.Frame()
+	if !tt.HasText(locales.UpdateInstallingStep()) || !a.updateInstalling {
+		t.Fatalf("Cancel stopped a finished download: %q", tt.Texts())
+	}
+	finish <- nil
+	until("the install did not finish", func() bool { return a.updateRun.restarting })
+	if !tt.HasText(locales.UpdateRestarting()) {
+		t.Fatalf("the dialog lacks Restarting: %q", tt.Texts())
+	}
+	// The quit and relaunch that follow are TestInstalledUpdateRelaunches….
+	until("the install did not ask for a relaunch", func() bool { return a.relaunchAfterQuit })
+}

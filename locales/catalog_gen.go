@@ -44969,3 +44969,45 @@ func OpenFolder() string { return In(i18n.Locale()).OpenFolder() }
 func (msgs Messages) OpenFolder() string {
 	return Catalog.Format(msgs.locale, "openFolder", nil)
 }
+
+// UpdateStartingDownload says "Starting the download"
+// in the language the app shows.
+func UpdateStartingDownload() string { return In(i18n.Locale()).UpdateStartingDownload() }
+
+// UpdateStartingDownload says "Starting the download"
+// in the language of msgs.
+func (msgs Messages) UpdateStartingDownload() string {
+	return Catalog.Format(msgs.locale, "updateStartingDownload", nil)
+}
+
+// UpdateDownloading says "Downloading {done} of {total}"
+// in the language the app shows.
+func UpdateDownloading(done string, total string) string {
+	return In(i18n.Locale()).UpdateDownloading(done, total)
+}
+
+// UpdateDownloading says "Downloading {done} of {total}"
+// in the language of msgs.
+func (msgs Messages) UpdateDownloading(done string, total string) string {
+	return Catalog.Format(msgs.locale, "updateDownloading", map[string]any{"done": done, "total": total})
+}
+
+// UpdateInstallingStep says "Installing"
+// in the language the app shows.
+func UpdateInstallingStep() string { return In(i18n.Locale()).UpdateInstallingStep() }
+
+// UpdateInstallingStep says "Installing"
+// in the language of msgs.
+func (msgs Messages) UpdateInstallingStep() string {
+	return Catalog.Format(msgs.locale, "updateInstallingStep", nil)
+}
+
+// UpdateRestarting says "Restarting"
+// in the language the app shows.
+func UpdateRestarting() string { return In(i18n.Locale()).UpdateRestarting() }
+
+// UpdateRestarting says "Restarting"
+// in the language of msgs.
+func (msgs Messages) UpdateRestarting() string {
+	return Catalog.Format(msgs.locale, "updateRestarting", nil)
+}

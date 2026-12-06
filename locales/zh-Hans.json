@@ -5053,5 +5053,9 @@
   "factoryResetPreviousData": "之前的数据文件夹位于 {folder}。将它移回覆盖新文件夹即可撤销重置。",
   "openDataFolder": "打开数据文件夹",
   "openBackupFolder": "打开备份文件夹",
-  "openFolder": "打开文件夹"
+  "openFolder": "打开文件夹",
+  "updateStartingDownload": "正在开始下载",
+  "updateDownloading": "正在下载 {done}，共 {total}",
+  "updateInstallingStep": "正在安装",
+  "updateRestarting": "正在重启"
 }

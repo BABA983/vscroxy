@@ -692,6 +692,8 @@ type app struct {
 	// updateInstalling keeps a second Install click from starting a second
 	// download over the first.
 	updateInstalling bool
+	// updateRun is the install the update dialog shows (update_dialog.go).
+	updateRun updateRun
 	// relaunchAfterQuit is set once an update is installed: the normal quit
 	// lifecycle releases the system proxy first, then the app starts again.
 	relaunchAfterQuit bool
@@ -2568,6 +2570,7 @@ func (a *app) view(c *ui.Context) {
 		}
 	}
 	a.factoryResetConfirm(c)
+	a.updateDialog(c)
 	a.searchReplaceConfirm(c)
 	a.workspaceTrustModal(c, t)
 	a.cliInstallModal(c)

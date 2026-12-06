@@ -9485,5 +9485,10 @@
   "@factoryResetPreviousData": {"placeholders": {"folder": {"type": "String"}}},
   "openDataFolder": "Open Data Folder",
   "openBackupFolder": "Open Backup Folder",
-  "openFolder": "Open folder"
+  "openFolder": "Open folder",
+  "updateStartingDownload": "Starting the download",
+  "updateDownloading": "Downloading {done} of {total}",
+  "@updateDownloading": {"placeholders": {"done": {"type": "String"}, "total": {"type": "String"}}},
+  "updateInstallingStep": "Installing",
+  "updateRestarting": "Restarting"
 }
