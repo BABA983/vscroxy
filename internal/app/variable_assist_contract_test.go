@@ -96,9 +96,6 @@ func TestVariableHoverOffersQuickFixesForUndefinedName(t *testing.T) {
 	}
 }
 
-//go:fix inline
-func ptr[T any](v T) *T { return new(v) }
-
 func TestVariableCompletionFuzzyRankAndInsertion(t *testing.T) {
 	a := variableAssistApp()
 	items := a.variableCompletionItems("Shop/Orders", "ten", "}}")

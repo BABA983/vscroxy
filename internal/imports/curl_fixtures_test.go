@@ -250,6 +250,3 @@ func TestParseCurlconverterFixtures(t *testing.T) {
 		})
 	}
 }
-
-//go:fix inline
-func boolPtr(b bool) *bool { return new(b) }

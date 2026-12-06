@@ -523,15 +523,6 @@ func (c *replaceFirstWriteConn) Write(p []byte) (int, error) {
 	return len(p), nil
 }
 
-//go:fix inline
-func uint16Ptr(v uint16) *uint16 { return new(v) }
-
-//go:fix inline
-func uint32Ptr(v uint32) *uint32 { return new(v) }
-
-//go:fix inline
-func bytePtr(v byte) *byte { return new(v) }
-
 func userProperties(props []MQTTProperty) paho.UserProperties {
 	if len(props) == 0 {
 		return nil
