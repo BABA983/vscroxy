@@ -32,10 +32,14 @@ func TestGraphQLSubscriptionTransportWS(t *testing.T) {
 	}))
 	defer upstream.Close()
 	r := Request{Method: "POST", URL: upstream.URL + "/graphql", BodyMode: "GraphQL",
-		GraphQL: GraphQLBody{Query: "subscription { tick }", Transport: "graphql-transport-ws", WaitMS: 2000}}
+		GraphQL: GraphQLBody{Query: "subscription { tick }", Transport: "graphql-transport-ws", WaitMS: 2000},
+		Post:    `pm.test("two ticks", function () { pm.expect(pm.response.json()).to.have.lengthOf(2); });`}
 	out := r.Execute(t.Context(), testProxy(t), Context{}, nil, nil)
 	if out.Err != nil {
 		t.Fatalf("%s: %v", out.Stage, out.Err)
+	}
+	if len(out.Tests) != 1 || !out.Tests[0].Pass {
+		t.Fatalf("tests = %+v", out.Tests)
 	}
 	if len(out.Replies) != 2 || !strings.Contains(out.Replies[0], `"tick":1`) || !strings.Contains(out.Replies[1], `"tick":2`) {
 		t.Fatalf("replies = %q", out.Replies)
