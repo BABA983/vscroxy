@@ -60,7 +60,9 @@ func repliesJSON(replies []string) []byte {
 	if replies == nil {
 		replies = []string{}
 	}
-	data, _ := json.Marshal(replies)
+	// A binary reply is rarely valid UTF-8; json/v2 would reject it and cut
+	// the array short, so invalid bytes become U+FFFD as they do in a viewer.
+	data, _ := json.Marshal(replies, jsontext.AllowInvalidUTF8(true))
 	return data
 }
 

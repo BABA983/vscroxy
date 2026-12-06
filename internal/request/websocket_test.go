@@ -398,19 +398,24 @@ func TestWebSocketExecutionSendsTheSavedListWithVariables(t *testing.T) {
 	srv := testProxy(t)
 	req := Request{
 		Method: "GET", URL: "ws" + upstream.URL[4:],
-		WebSocket: WebSocketConfig{Messages: []WebSocketMessage{{Payload: "hello {{name}}"}}, WaitMS: 400},
+		WebSocket: WebSocketConfig{Messages: []WebSocketMessage{{Payload: "hello {{name}}"}, {Encoding: "Hex", Payload: "ff"}}, WaitMS: 400},
+		// Scripts read every reply, a binary one included, as a JSON array.
+		Post: `pm.test("replies", function () { pm.expect(pm.response.json()).to.eql(["echo:hello world", "echo:\ufffd"]); });`,
 	}
 	got := req.Execute(t.Context(), srv, Context{}, map[string]string{"name": "world"}, nil)
 	if got.Err != nil {
 		t.Fatal(got.Err)
 	}
-	if len(got.WebSocket) != 1 || !slices.Equal(got.WebSocket[0].Replies, []string{"echo:hello world"}) {
+	if len(got.WebSocket) != 2 || !slices.Equal(got.WebSocket[0].Replies, []string{"echo:hello world"}) {
 		t.Fatalf("exchanges = %+v", got.WebSocket)
 	}
-	if !slices.Equal(got.Replies, []string{"echo:hello world"}) {
+	if !slices.Equal(got.Replies, []string{"echo:hello world", "echo:\xff"}) {
 		t.Fatalf("replies = %q", got.Replies)
 	}
-	if len(seen) != 1 || seen[0][1] != "hello world" {
+	if len(got.Tests) != 1 || !got.Tests[0].Pass {
+		t.Fatalf("tests = %+v", got.Tests)
+	}
+	if len(seen) != 2 || seen[0][1] != "hello world" {
 		t.Fatalf("server saw %v", seen)
 	}
 }
