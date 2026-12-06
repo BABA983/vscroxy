@@ -1517,6 +1517,7 @@ func (a *app) replayFlow(ctx context.Context, f flow, record bool) (capture.Flow
 		RequestHeader:   f.reqHeader,
 		RequestBody:     f.reqBody,
 		RequestBodyFile: f.reqFile,
+		Conn:            capture.ConnInfo{Proto: f.conn.proto},
 	})
 	if err != nil {
 		return capture.Flow{}, err
