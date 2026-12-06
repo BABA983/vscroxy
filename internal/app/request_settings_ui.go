@@ -78,7 +78,7 @@ func (a *app) requestSettingsEditor(c *ui.Context, d *requestDocument, t *ui.The
 	}
 	ui.Scroll(c).Grow(1).MinHeight(0).FillWidth().Gap(t.Space(uikit.SpaceL)).
 		Padding(t.Space(uikit.SpaceM), t.Space(uikit.SpaceL)).PaddingEnd(uikit.ScrollbarInset(t) + t.Space(uikit.SpaceM)).Children(func() {
-		if request.IsWebSocket(d.composeURL) {
+		if a.isWebSocket(d) {
 			uikit.Hint(c, locales.WebsocketSendsUseTheirOwn())
 		}
 		settingRow(locales.HttpVersion(), locales.HttpVersionAutoHint(), func() {

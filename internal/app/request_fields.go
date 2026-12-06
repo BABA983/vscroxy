@@ -643,7 +643,7 @@ func parseHeaderRows(text string) []request.Field {
 // reads the same wire rules from the document on screen. A WebSocket or a
 // protocol document sends through its own client and has none.
 func (a *app) generatedHeaders(d *requestDocument) []request.GeneratedHeader {
-	if d == nil || d.headerBulk || d.protocol != "" || request.IsWebSocket(d.composeURL) {
+	if d == nil || d.headerBulk || d.protocol != "" || a.isWebSocket(d) {
 		return nil
 	}
 	vars := a.inheritance(d.composeCollection).Values(a.activeVars())
@@ -1151,7 +1151,7 @@ func (a *app) authFieldRows(c *ui.Context, auth *request.Auth, collection string
 }
 
 func (a *app) requestBodyEditor(c *ui.Context, d *requestDocument, t *ui.Theme) {
-	if request.IsWebSocket(d.composeURL) {
+	if a.isWebSocket(d) {
 		a.webSocketMessagesEditor(c, d, t)
 		return
 	}

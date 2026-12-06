@@ -47,7 +47,7 @@ func (a *app) openSocket() {
 	state, _, _ := s.session.snapshot()
 	if state == "Not connected" || state == "Disconnected" {
 		s.document, s.saved = nil, nil
-		if d := a.requestDocument; d != nil && request.IsWebSocket(d.composeURL) {
+		if d := a.requestDocument; a.isWebSocket(d) {
 			r, err := d.value().Prepare(a.activeVars())
 			if err != nil {
 				s.problem = err.Error()
@@ -62,7 +62,7 @@ func (a *app) openSocket() {
 		s.url = "ws://127.0.0.1:8080/socket"
 	}
 	s.document, s.saved = nil, nil
-	if d := a.requestDocument; d != nil && request.IsWebSocket(d.composeURL) {
+	if d := a.requestDocument; a.isWebSocket(d) {
 		s.document = d
 		s.saved, s.wait = slices.Clone(d.wsMessages), d.webSocketConfig().Wait()
 	}

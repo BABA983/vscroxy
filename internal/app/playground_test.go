@@ -253,3 +253,31 @@ func TestRunnerLeavesInteractiveOnlyDocumentsUnchecked(t *testing.T) {
 		}
 	}
 }
+
+// A WebSocket whose scheme comes from a variable, as the Playground's
+// {{wsUrl}}/ws/echo, opens with its saved messages in the editor and sends
+// them all, as one written ws:// does.
+func TestWebSocketWithAVariableSchemeKeepsItsMessages(t *testing.T) {
+	a := playgroundApp(t)
+	a.firstRun = true
+	a.loadRequestAssets()
+	a.seedPlaygroundOnFirstLaunch()
+	a.srv = requestProxy(t)
+	path, _ := a.playgroundPath()
+	if err := a.startPlayground(path); err != nil {
+		t.Fatal(err)
+	}
+	a.openSaved(playgroundRequestByID(t, a, "playground-ws-echo").key())
+	d := a.requestDocument
+	if !a.isWebSocket(d) {
+		t.Fatalf("%q is not a WebSocket", d.composeURL)
+	}
+	r := d.value()
+	if len(r.WebSocket.Messages) != 3 || r.WebSocket.WaitMS != 1000 {
+		t.Fatalf("the draft keeps %+v", r.WebSocket)
+	}
+	got := r.Execute(t.Context(), a.srv, a.sendContext(r.Request), a.activeVars(), nil)
+	if got.Err != nil || len(got.Replies) != 3 {
+		t.Fatalf("send = %v, replies %q", got.Err, got.Replies)
+	}
+}
