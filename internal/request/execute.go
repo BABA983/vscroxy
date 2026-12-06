@@ -87,7 +87,7 @@ func WithRunKey(ctx context.Context, key string) context.Context {
 // vars are the environment's values; Execution.Vars returns them with the
 // scripts' writes, never the inherited, dynamic or vault values.
 func (r Request) Execute(ctx context.Context, srv *capture.Server, in Context, vars map[string]string, jar http.CookieJar) (out Execution) {
-	if r.Protocol != "" && r.Protocol != "gRPC" && r.Protocol != "Socket.IO" {
+	if !r.Runnable() {
 		return Execution{Stage: "Request setup failed", Vars: vars, Err: fmt.Errorf("%s documents must be opened in their interactive protocol client; Runner supports HTTP, WebSocket, Socket.IO and gRPC sends", r.Protocol)}
 	}
 	settings := in.InheritSettings(r.Settings)
@@ -546,4 +546,10 @@ func (r Execution) Failed() bool {
 		return true
 	}
 	return slices.ContainsFunc(r.Tests, func(t TestResult) bool { return !t.Pass })
+}
+
+// Runnable says Execute can send r: HTTP, WebSocket, Socket.IO and gRPC.
+// MQTT and MCP documents only open in their interactive clients.
+func (r Request) Runnable() bool {
+	return r.Protocol == "" || r.Protocol == "gRPC" || r.Protocol == "Socket.IO"
 }

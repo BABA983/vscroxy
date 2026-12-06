@@ -267,7 +267,9 @@ func (r *collectionRunner) load(requests []savedRequest) {
 	for _, req := range requests {
 		if req.Collection == r.collection || r.collection != "" && strings.HasPrefix(req.Collection, r.collection+"/") {
 			req.Form = slices.Clone(req.Form)
-			r.steps = append(r.steps, runnerStep{request: req, enabled: true})
+			// A document only its interactive client opens starts
+			// unchecked, so running a mixed collection does not fail on it.
+			r.steps = append(r.steps, runnerStep{request: req, enabled: req.Runnable()})
 		}
 	}
 	slices.SortStableFunc(r.steps, func(a, b runnerStep) int { return strings.Compare(a.request.Collection, b.request.Collection) })
@@ -618,8 +620,8 @@ func (a *app) runnerModal(c *ui.Context, t *ui.Theme) {
 					ui.Scroll(c).Grow(1).MinHeight(0).Children(func() {
 						if len(r.steps) == 0 {
 							uikit.EmptyState(c, locales.NoSavedRequests(), locales.ChooseACollectionWithSaved(), func() {
-								if uikit.SecondaryButton(c, locales.TrySampleApi()).Clicked() {
-									a.trySampleAPI()
+								if uikit.SecondaryButton(c, locales.OpenPlayground()).Clicked() {
+									a.openPlayground()
 								}
 							})
 						}
