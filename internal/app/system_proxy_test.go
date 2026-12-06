@@ -717,3 +717,23 @@ func TestResetSystemProxyReleasesThenClears(t *testing.T) {
 		}
 	}
 }
+
+// A reset that arrives while a check holds the OS, as a menu click does when
+// refocusing the window starts one, runs once the check answers.
+func TestResetSystemProxyWaitsForACheckInFlight(t *testing.T) {
+	fake := &fakeSystemProxy{check: system.ProxyCheck{Status: system.ProxyOff}}
+	a := proxyTestApp(t, fake)
+	cleared := false
+	a.systemProxy.clearAll = func() error { cleared = true; return nil }
+	tt := ui.NewTester(a.view, 1280, 800)
+	a.checkSystemProxy(false)
+	if !a.systemProxy.checking {
+		t.Fatal("no check in flight")
+	}
+	a.resetSystemProxy()
+	settleProxy(t, a, tt)
+	settleProxy(t, a, tt)
+	if !cleared {
+		t.Fatal("the reset was dropped")
+	}
+}
