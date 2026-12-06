@@ -75,6 +75,8 @@ release:
 
 - The packages are unsigned. See [README.md](README.md) for opening them past
   Gatekeeper and SmartScreen.
-- Breakpoint bodies over 1 MiB are read-only.
-- WebSocket streams keep at most 200 messages per stream.
+- Breakpoint bodies over 4 MiB, and WebSocket messages over 1 MiB, are
+  read-only at a breakpoint.
+- A WebSocket stream keeps its newest 200 messages in memory and at most 2000
+  in all; older payloads spill to disk.
 - Network conditions are not real packet loss.
