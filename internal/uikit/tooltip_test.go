@@ -45,7 +45,7 @@ func TestHoverCardKeysNeverWrap(t *testing.T) {
 	if !ok {
 		t.Fatal("no anchor")
 	}
-	tt.Move(anchor.X+anchor.W/2, anchor.Y+anchor.H/2)
+	tt.MoveTo(ui.Point{X: anchor.X + anchor.W/2, Y: anchor.Y + anchor.H/2})
 	tt.Advance(700 * time.Millisecond)
 	tt.Frame()
 	tt.Frame()

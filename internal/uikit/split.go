@@ -6,85 +6,66 @@ import (
 	// MyGo paints a split's divider with the theme's Border, and its hover and
 	// drag line with the theme's Accent. This app spends Accent on the primary
 	// button's fill, so an unhushed split draws a near-black rule across the pane
-	// the moment the pointer touches it. These wrappers give the split a quiet
-	// accent for its own chrome and hand the full theme back to each pane, so a
-	// primary button inside one keeps its ink.
+	// the moment the pointer touches it. These wrappers set the split flush, so
+	// MyGo draws neither, and the second pane draws the hairline itself in the
+	// palette's Border; the panes keep the full theme, so a primary button
+	// inside one keeps its ink.
 )
 
-// Split is ui.Split with the divider's hover line kept quiet.
-func Split(size *float32, first, second func()) ui.Element {
-	return splitQuiet(func(first, second func()) ui.Element {
-		return ui.Split(size, first, second)
-	}, first, second)
+// Split is ui.Split with the divider kept quiet. size is the first pane's
+// width; the caller adds Reset, Limits or Second on what it returns.
+func Split(size *ui.Signal[float32], first, second func()) *ui.SplitElement {
+	return flush(ui.Split(size, first, ruled(false, second)))
 }
 
-// SplitVertical is ui.SplitVertical with the divider's hover line kept quiet.
-func SplitVertical(size *float32, first, second func()) ui.Element {
-	return splitQuiet(func(first, second func()) ui.Element {
-		return ui.SplitVertical(size, first, second)
-	}, first, second)
+// SplitVertical is ui.SplitVertical with the divider kept quiet.
+func SplitVertical(size *ui.Signal[float32], first, second func()) *ui.SplitElement {
+	return flush(ui.SplitVertical(size, first, ruled(true, second)))
 }
 
-// SplitPercent is ui.SplitPercent with the divider's hover line kept quiet.
-func SplitPercent(percent *float32, first, second func()) ui.Element {
-	return splitQuiet(func(first, second func()) ui.Element {
-		return ui.SplitPercent(percent, first, second)
-	}, first, second)
+// SplitPercent is ui.SplitPercent with the divider kept quiet.
+func SplitPercent(percent *ui.Signal[float32], first, second func()) *ui.SplitElement {
+	return flush(ui.SplitPercent(percent, first, ruled(false, second)))
 }
 
-// SplitVerticalPercent is ui.SplitVerticalPercent with the divider's hover
-// line kept quiet.
-func SplitVerticalPercent(percent *float32, first, second func()) ui.Element {
-	return splitQuiet(func(first, second func()) ui.Element {
-		return ui.SplitVerticalPercent(percent, first, second)
-	}, first, second)
+// SplitVerticalPercent is ui.SplitVerticalPercent with the divider kept
+// quiet.
+func SplitVerticalPercent(percent *ui.Signal[float32], first, second func()) *ui.SplitElement {
+	return flush(ui.SplitVerticalPercent(percent, first, ruled(true, second)))
 }
 
-// SplitPercentCollapsed is SplitPercent for a first pane that may take the
-// whole room. MyGo keeps both panes at least ten spacing units wide, so a
-// split at 100 percent still left an empty second pane beside the table; this
-// gives the split's own chrome no spacing and no rule, so the second pane
-// shrinks to the divider. Both panes draw with the full theme.
-func SplitPercentCollapsed(percent *float32, first, second func()) ui.Element {
-	return splitCollapsing(func(first, second func()) ui.Element {
-		return ui.SplitPercent(percent, first, second)
-	}, first, second)
+// SplitPercentCollapsed is SplitPercent for a first pane that may take
+// nearly the whole room: the split draws no rule at all, so the second pane
+// shrinks to MyGo's least pane with nothing marking the edge. MyGo 1.0 keeps
+// every pane at least 40 DIPs, whatever the theme's spacing.
+func SplitPercentCollapsed(percent *ui.Signal[float32], first, second func()) *ui.SplitElement {
+	return flush(ui.SplitPercent(percent, first, second))
 }
 
 // SplitVerticalPercentCollapsed is SplitVerticalPercent's collapsing split.
-func SplitVerticalPercentCollapsed(percent *float32, first, second func()) ui.Element {
-	return splitCollapsing(func(first, second func()) ui.Element {
-		return ui.SplitVerticalPercent(percent, first, second)
-	}, first, second)
+func SplitVerticalPercentCollapsed(percent *ui.Signal[float32], first, second func()) *ui.SplitElement {
+	return flush(ui.SplitVerticalPercent(percent, first, second))
 }
 
-func splitCollapsing(build func(first, second func()) ui.Element, first, second func()) ui.Element {
-	c := ui.Current()
-	t := c.Theme()
-	squeeze := *t
-	// A zero spacing would make Theme.Space fall back to its default 4, so
-	// the split's own spacing is a sliver: its minimum pane is a tenth of a
-	// point, and only the divider's own width remains.
-	squeeze.Spacing = 0.1
-	squeeze.Border = s.Color{}
-	squeeze.Accent = s.Color{}
-	c.SetTheme(&squeeze)
-	// The split reads the theme before it runs either pane: the divider and
-	// the minimum pane take the squeezed one, and the panes the full one.
-	e := build(func() { c.SetTheme(t); first() }, func() { c.SetTheme(t); second() })
-	c.SetTheme(t)
-	return e
+// flush sets the panes flush, which leaves MyGo's divider without its rule,
+// and takes away the accent line it draws over a flush split while the
+// divider is under the pointer or held. The handle still drags, and the
+// divider still takes the keyboard.
+func flush(sp *ui.SplitElement) *ui.SplitElement {
+	sp.Gap(0)
+	sp.DrawOver(func(*ui.Painter, ui.Rect) {})
+	return sp
 }
 
-func splitQuiet(build func(first, second func()) ui.Element, first, second func()) ui.Element {
-	c := ui.Current()
-	t := c.Theme()
-	quiet := *t
-	quiet.Accent = Colors(t).Faint
-	c.SetTheme(&quiet)
-	// The split reads the theme before it runs either pane, so the divider
-	// takes the quiet accent while the panes draw with the full one.
-	e := build(func() { c.SetTheme(t); first() }, func() { c.SetTheme(t); second() })
-	c.SetTheme(t)
-	return e
+// ruled draws pane with a hairline in the palette's Border on the edge it
+// shares with the first pane: the rule the divider no longer draws, in the
+// same one point it took.
+func ruled(vertical bool, pane func()) func() {
+	edge := s.BorderWidth(0, 0, 0, HairlineWidth)
+	if vertical {
+		edge = s.BorderWidth(HairlineWidth, 0, 0, 0)
+	}
+	return func() {
+		ui.Column().Style(s.Grow(1), s.Width(s.Fill), s.MinWidth(0), s.MinHeight(0), edge, s.BorderColor(P.Border)).Children(pane)
+	}
 }

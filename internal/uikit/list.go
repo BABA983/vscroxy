@@ -6,89 +6,105 @@ import (
 )
 
 // ListTheme is the theme a MyGo table, list or tree paints its selection
-// from. Scope it to the list with SetTheme; rows draw RowMarker themselves.
+// from. Scope it to the list with ui.Themed; rows draw RowMarker themselves.
 func ListTheme(t *ui.Theme, focused bool) *ui.Theme {
 	p := Colors(t)
 	list := *t
 	list.Accent, list.AccentText = p.Accent, t.Text
 	if !focused {
-		// MyGo v0.11 paints a chosen row's fill from SurfacePressed while
-		// the list lacks the focus; the app's quieter wash is Muted.
+		// MyGo paints a chosen row's fill from SurfacePressed while the
+		// list lacks the focus; the app's quieter wash is Muted.
 		list.Accent, list.SurfacePressed = p.Muted, p.Muted
 	}
 	return &list
 }
 
-// TODO(mygo 1.0): ui.ListState is gone: List takes items, a key and a row function; selection is a *ui.Signal[K] or a *ui.Set[K]
 // DataList is a list of data: the selection is the app's tint plus a marker,
-// never the solid accent a menu uses. It applies ListTheme and draws RowMarker
-// for the selected row, so a caller cannot forget either. Build rows with
-// Rows, and do not reset the row context's theme inside the callback.
-func DataList(state *ui.ListState, count int, rows func(ui.ListRow)) ui.Element {
-	c := ui.Current()
-	t := c.Theme()
-	focused := state != nil && state.Handle.Focused()
-	c.SetTheme(ListTheme(t, focused))
-	// TODO(mygo 1.0): .Rows is not in 1.0: see docs/ui/migration.md
-	list := ui.List(state, count).Rows(func(row ui.ListRow) {
-		if row.Selected() {
-			RowMarker(row.Context, focused)
-		}
-		rows(row)
-	})
-	c.SetTheme(t)
-	return list
-}
-
-// TODO(mygo 1.0): ui.ListState is gone: List takes items, a key and a row function; selection is a *ui.Signal[K] or a *ui.Set[K]
-// DataListIndexed is DataList for the original index callback. It draws the
-// marker from the state's selected index, which the list keeps current.
-func DataListIndexed(state *ui.ListState, count int, row func(int)) ui.Element {
-	c := ui.Current()
-	t := c.Theme()
-	focused := state != nil && state.Handle.Focused()
-	c.SetTheme(ListTheme(t, focused))
-	list := ui.List(state, count, func(i int) {
-		if state != nil && state.Selected != nil && *state.Selected == i {
+// never the solid accent a menu uses. It paints the tint and draws RowMarker
+// for the chosen rows, so a caller cannot forget either: the wash while the
+// list has the keyboard focus, the muted one while it does not. The caller
+// chooses rows with Select or SelectMany on what it returns.
+func DataList[T any, K comparable, V ui.ListValue[T]](items V, key func(T) K, row func(item T, r ui.ListRow)) *ui.ListElement[T, K] {
+	focused := ui.NewSignal(false)
+	list := ui.List(items, key, func(item T, r ui.ListRow) {
+		ui.Show(r.Selected, func() {
+			// The tint is the row's first child, under what the row shows.
+			ui.Box().Style(s.Position(s.Absolute), s.Left(0), s.Top(0), s.Right(0), s.Bottom(0),
+				s.Background(P.Muted), s.When(focused, s.Background(P.Accent))).PassThrough(true)
 			RowMarker(focused)
-		}
-		row(i)
+		})
+		row(item, r)
 	})
-	c.SetTheme(t)
+	// MyGo's own fill is cleared so the tint above is all a chosen row
+	// shows; the text keeps the ink either way.
+	list.SelectionColor(s.Transparent).SelectionTextColor(s.Palette.Text)
+	list.OnFocus(focused.Set)
 	return list
 }
 
-// marker paints the selection marker on the leading edge of r.
-func marker(t *ui.Theme, focused bool) func(p *ui.Painter, r ui.Rect) {
-	// The palette's accent, not t.Accent: inside ListTheme that is the fill.
-	pal := Colors(t)
-	color := pal.Primary
-	if !focused {
-		color = pal.Faint
+// IndexCount is a row count: a number, or a function of one to follow.
+type IndexCount interface {
+	int | func() int
+}
+
+// DataListIndexed is DataList for a row callback by index: its items are the
+// indexes below count, each its own key, so Select takes a *ui.Signal[int]
+// of the chosen index.
+func DataListIndexed[N IndexCount](count N, row func(i int)) *ui.ListElement[int, int] {
+	n, ok := any(count).(func() int)
+	if !ok {
+		fixed := any(count).(int)
+		n = func() int { return fixed }
 	}
+	items := func() []int {
+		out := make([]int, n())
+		for i := range out {
+			out[i] = i
+		}
+		return out
+	}
+	return DataList(items, func(i int) int { return i }, func(i int, _ ui.ListRow) { row(i) })
+}
+
+// marker paints the selection marker on the leading edge of r, in the
+// accent while focused holds and the faint ink otherwise.
+func marker(t *ui.Theme, focused func() bool) func(p *ui.Painter, r ui.Rect) {
+	// The palette's accent, not t.Accent: inside ListTheme that is the fill.
+	inset := t.Space(SpaceS)
 	return func(p *ui.Painter, r ui.Rect) {
-		inset := min(t.Space(SpaceS), r.H/4)
+		color := P.Faint
+		if focused() {
+			color = P.Primary
+		}
+		inset := min(inset, r.H/4)
 		p.Fill(ui.Rect{X: r.X, Y: r.Y + inset, W: 2, H: r.H - 2*inset}, color, 1)
 	}
 }
 
 // RowMarker adds the marker to the row being built by a MyGo list or table,
-// whose own selection fill comes from ListTheme.
-func RowMarker(focused bool) {
+// whose own selection fill comes from ListTheme. focused, a bool or a
+// binding, says whether the list has the keyboard focus.
+func RowMarker[F ui.BoolValue](focused F) {
 	c := ui.Current()
-	ui.Box().Style(s.Position(s.Absolute), s.Left(0), s.Top(0), s.Bottom(0), s.Width(rowMarkerBox)).Draw(marker(c.Theme(), focused))
+	on := Bool(focused)
+	box := ui.Box().Style(s.Position(s.Absolute), s.Left(0), s.Top(0), s.Bottom(0), s.Width(rowMarkerBox)).Draw(marker(c.Theme(), on))
+	// A drawing follows nothing by itself: paint it again as the focus moves.
+	ui.Effect(func() {
+		on()
+		box.Repaint()
+	})
 }
 
-// Selected gives a rounded row the selection look.
-func Selected(e ui.Element, focused bool) ui.Element {
-	c := ui.Current()
-	t, p := c.Theme(), Colors(c.Theme())
-	// MyGo paints its own selection for list rows, with the solid Accent.
-	// Composite our wash on the surface before painting it, so the softer
-	// face completely covers that ink instead of tinting over it.
-	fill := p.Accent.Over(p.Background)
-	if !focused {
-		fill = p.Muted.Over(p.Background)
-	}
-	return e.Background(fill).TextColor(s.Palette.Text)
+// The faces of a chosen row. MyGo paints its own selection for list rows,
+// with the solid Accent: our wash is composited on the surface first, so the
+// softer face completely covers that ink instead of tinting over it.
+var (
+	selectedFocused = P.Accent.Over(P.Background)
+	selectedDim     = P.Muted.Over(P.Background)
+)
+
+// Selected gives a rounded row the selection look. focused, a bool or a
+// binding, says whether the row's list has the keyboard focus.
+func Selected[F ui.BoolValue](e ui.Element, focused F) ui.Element {
+	return e.Style(s.Background(selectedDim), s.When(Bool(focused), s.Background(selectedFocused)), s.TextColor(s.Palette.Text))
 }

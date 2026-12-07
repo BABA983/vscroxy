@@ -34,7 +34,6 @@ func TestMenuRowsUseTheWashNotThePrimaryInk(t *testing.T) {
 		tt := ui.NewTester(func() {
 			c := ui.Current()
 			c.SetTheme(th)
-			// TODO(mygo 1.0): .Background(p.Background) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 			ui.Column().Style(style.Width(style.Fill), style.Height(style.Fill), style.Background(p.Background), style.Padding(20)).Children(func() {
 				b := ui.ButtonBase().Label("Choose").Style(style.Padding(6, 10))
 				PopoverMenuButton(b, func(m *ui.Menu) {
@@ -53,7 +52,7 @@ func TestMenuRowsUseTheWashNotThePrimaryInk(t *testing.T) {
 		if !ok {
 			t.Fatalf("dark=%t: the menu's first item is not drawn: %v", dark, tt.Menu())
 		}
-		tt.Move(item.X+item.W/2, item.Y+item.H/2)
+		tt.MoveTo(ui.Point{X: item.X + item.W/2, Y: item.Y + item.H/2})
 		tt.Frame()
 		item, _ = tt.Find("Copy")
 		// A point in the row between the label and its shortcut, clear of

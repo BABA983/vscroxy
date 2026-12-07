@@ -1,0 +1,62 @@
+package app
+
+// The app's model is plain fields on app, written by handlers and by
+// workers through invalidate. MyGo 1.0 runs a view once and updates only
+// what follows signals, so the model has one clock, modelRev: whatever
+// changes the model ticks it, and every binding that shows the model reads
+// it first. A binding runs again on each tick and updates its element only
+// when what it returns changed; a part of the view whose shape follows the
+// model (a page, a list, a section shown or not) is a ui.DynamicOn or
+// ui.Show keyed on the value it depends on, so it is made anew only when
+// that value changes, not on every tick. Parts that change often can move
+// to signals of their own later without the rest of the view noticing.
+
+import (
+	"sync/atomic"
+
+	"github.com/egoist/mygo/ui"
+)
+
+var (
+	modelRev = ui.NewSignal(uint64(0))
+	// modelTickPosted coalesces the ticks workers ask for into one.
+	modelTickPosted atomic.Bool
+)
+
+// changed ticks the model's clock. It runs on the UI thread: in a handler,
+// in a Post or Window.Update, or in a test driving a Tester.
+func changed() { modelRev.Set(modelRev.Peek() + 1) }
+
+// act is a handler that changes the model: fn, then a tick.
+func act(fn func()) func() { return func() { fn(); changed() } }
+
+// act1 is act for handlers given a value, as OnChange and OnSubmit are.
+func act1[T any](fn func(T)) func(T) { return func(v T) { fn(v); changed() } }
+
+// see is a binding over the model: fn, run again on every tick.
+func see[T any](fn func() T) func() T {
+	return func() T { modelRev.Get(); return fn() }
+}
+
+// seeing is a memo over the model for a value a section's shape depends
+// on: it reads the model on every tick but tells its readers only when
+// the value changes, as ui.DynamicOn and ui.Show need.
+func seeing[T comparable](fn func() T) *ui.Memo[T] {
+	return ui.NewMemo(func() T { modelRev.Get(); return fn() })
+}
+
+// field is an input's signal over a field of the model, kept in step both
+// ways: it takes the field's value as the model ticks, and writes what the
+// user enters back into the field, ticking the model. Make it in the view
+// or component that shows the input; it lasts as long as that does.
+func field[T comparable](p *T) *ui.Signal[T] {
+	sig := ui.NewSignal(*p)
+	ui.Watch(see(func() T { return *p }), func(v, _ T) { sig.Set(v) })
+	ui.Watch(sig.Get, func(v, _ T) {
+		if *p != v {
+			*p = v
+			changed()
+		}
+	})
+	return sig
+}

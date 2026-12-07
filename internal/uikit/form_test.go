@@ -10,12 +10,12 @@ import (
 // FormRow binds the label, description and error to the control MyGo sees,
 // and an invalid input says so to assistive technology.
 func TestFormRowBindsDescriptionAndError(t *testing.T) {
-	value := "70000"
+	value := ui.NewSignal("70000")
 	tt := ui.NewTester(func() {
 		c := ui.Current()
 		c.SetTheme(Theme(false))
 		FormRow("Port", "Blank is automatic; 1024–65535.", "Port must be 1024–65535.", func() {
-			InputState(&value, true)
+			InputState(value, true)
 		})
 	}, 480, 160)
 	tt.Frame()
@@ -35,25 +35,44 @@ func TestFormRowBindsDescriptionAndError(t *testing.T) {
 }
 
 // FormRowTall draws its error once, under the control: the error is the
-// control's message for assistive technology, not a second line of text.
+// control's message for assistive technology, not a second line of text. It
+// follows the error as it comes and goes.
 func TestFormRowTallDrawsItsErrorOnce(t *testing.T) {
 	const message = "Syntax error on line 3."
-	value := "{"
+	value := ui.NewSignal("{")
+	errText := ui.NewSignal(message)
 	tt := ui.NewTester(func() {
 		c := ui.Current()
 		c.SetTheme(Theme(false))
-		FormRowTall("Script", "", message, func() ui.Element {
-			return TextArea(&value)
+		FormRowTall("Script", "", errText, func() ui.Element {
+			return TextArea(value).Label("Script")
 		})
 	}, 480, 200)
 	tt.Frame()
-	drawn := 0
-	for _, s := range tt.Texts() {
-		if s == message {
-			drawn++
+	drawn := func() int {
+		n := 0
+		for _, s := range tt.Texts() {
+			if s == message {
+				n++
+			}
 		}
+		return n
 	}
-	if drawn != 1 {
-		t.Fatalf("the error is drawn %d times, want once; texts=%q", drawn, tt.Texts())
+	if n := drawn(); n != 1 {
+		t.Fatalf("the error is drawn %d times, want once; texts=%q", n, tt.Texts())
+	}
+	if a, ok := tt.AccessByRole(ui.RoleTextField, "Script"); !ok || !a.Invalid {
+		t.Fatalf("the control is not invalid: %+v", a)
+	}
+	errText.Set("")
+	tt.Frame()
+	if n := drawn(); n != 0 {
+		t.Fatalf("a cleared error is still drawn %d times", n)
+	}
+	if a, ok := tt.AccessByRole(ui.RoleTextField, "Script"); !ok || a.Invalid {
+		t.Fatalf("the control stays invalid without an error: %+v", a)
+	}
+	if u := tt.Untracked(); len(u) > 0 {
+		t.Errorf("untracked reads: %v", u)
 	}
 }

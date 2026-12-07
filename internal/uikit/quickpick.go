@@ -38,19 +38,26 @@ type QuickPickGroup struct {
 	Items []QuickPickItem
 }
 
-// QuickPickState is a picker's query and highlighted row. Keep it in the app
-// so the query survives the frames while the popover is open.
+// QuickPickState is a picker's query and highlighted row, as signals the app
+// keeps (NewQuickPickState), so it can open a picker on a query of its own and
+// read which row is highlighted.
 type QuickPickState struct {
-	Query    string
-	Selected int
+	Query    *ui.Signal[string]
+	Selected *ui.Signal[int]
+}
+
+// NewQuickPickState returns an empty query on the first row.
+func NewQuickPickState() *QuickPickState {
+	return &QuickPickState{Query: ui.NewSignal(""), Selected: ui.NewSignal(0)}
 }
 
 // QuickPickOptions draws a quick pick under anchor: a focused search field,
 // grouped rows with fuzzy highlights, and the keys that move, open and close
 // them. The caller supplies the rows; matching, drawing and keys live here so
-// every searchable list behaves alike.
+// every searchable list behaves alike. Groups is read in a binding, so the
+// rows follow the signals it reads while the picker is open.
 type QuickPickOptions struct {
-	Open        *bool
+	Open        *ui.Signal[bool]
 	State       *QuickPickState
 	Groups      func() []QuickPickGroup
 	Placeholder string
@@ -60,115 +67,118 @@ type QuickPickOptions struct {
 	OnClose     func(id string)
 }
 
-// QuickPick draws the popover. anchor.Clicked toggles it; the command that
-// opens a picker from the palette sets Open itself.
+// QuickPick draws the popover while o.Open is true. A click on anchor toggles
+// it on an empty query; the command that opens a picker from the palette sets
+// Open itself.
 func QuickPick(anchor ui.Element, o QuickPickOptions) {
-	c := ui.Current()
-	s := o.State
-	if s == nil {
-		s = &QuickPickState{}
+	t := ui.Current().Theme()
+	st := o.State
+	if st == nil {
+		st = NewQuickPickState()
 	}
-	t, p := c.Theme(), Colors(c.Theme())
 	width := o.Width
 	if width == 0 {
 		width = 320
 	}
-	if anchor.Clicked() {
-		*o.Open = !*o.Open
-		s.Query, s.Selected = "", 0
+	anchor.OnClick(func() {
+		o.Open.Set(!o.Open.Peek())
+		st.Query.Set("")
+		st.Selected.Set(0)
+	})
+	groups := ui.NewMemoFunc(func() []QuickPickGroup { return quickPickMatches(o.Groups(), st.Query.Get()) }, nil)
+	// The highlighted row stays within the rows shown.
+	selected := func() int { return clampSelection(st.Selected.Get(), quickPickCount(groups.Get())) }
+	step := func(dir int) {
+		st.Selected.Set(clampSelection(ui.Untrack(selected)+dir, quickPickCount(groups.Peek())))
 	}
-	groups := quickPickMatches(o.Groups(), s.Query, &s.Selected)
-	ui.PopoverBase(anchor, o.Open, func(panel ui.Element) {
-		// TODO(mygo 1.0): .Width(width) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Width(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-		// TODO(mygo 1.0): .Padding(t.Space(SpaceS)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-		// TODO(mygo 1.0): .Gap(t.Space(SpaceXS)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-		MenuPanel(panel).Style(style.Width(width), style.Padding(t.Space(SpaceS)), style.Gap(t.Space(SpaceXS)))
-		field, input := quickPickField(&s.Query, o.Placeholder)
-		field.FillWidth()
-		if input.Changed() {
-			s.Selected = 0
+	activate := func() {
+		if item, ok := quickPickSelected(groups.Peek(), ui.Untrack(selected)); ok && o.OnActivate != nil {
+			o.Open.Set(false)
+			o.OnActivate(item.ID)
 		}
+	}
+	ui.PopoverBase(anchor, o.Open, func(panel ui.Element) {
+		MenuPanel(panel).Style(style.Width(width), style.Padding(t.Space(SpaceS)), style.Gap(t.Space(SpaceXS)))
+		field, input := quickPickField(st.Query, o.Placeholder)
+		field.Style(style.Width(style.Fill))
 		// The picker owns these keys while it is open; the field keeps the
 		// focus, so typing continues after a move.
-		// TODO(mygo 1.0): c.OnShortcut is gone: ui.Shortcut(mods, key, fn), for as long as the component is shown; for the keys while the focus is inside an element, el.OnShortcut(mods, key, fn)
-		c.OnShortcut(0, ui.KeyDown, func() { quickPickStep(groups, &s.Selected, 1) })
-		c.OnShortcut(0, ui.KeyUp, func() { quickPickStep(groups, &s.Selected, -1) })
-		input.OnTextKey(func(k ui.TextKey) bool {
-			if k.Mods != ui.Cmd || k.Key != ui.KeyBackspace {
+		input.OnChange(func() { st.Selected.Set(0) }).OnSubmit(activate).OnTextKey(func(k ui.TextKey) bool {
+			switch {
+			case k.Mods == 0 && k.Key == ui.KeyDown:
+				step(1)
+			case k.Mods == 0 && k.Key == ui.KeyUp:
+				step(-1)
+			case k.Mods == ui.Cmd && k.Key == ui.KeyBackspace:
+				if item, ok := quickPickSelected(groups.Peek(), ui.Untrack(selected)); ok && item.Closable && o.OnClose != nil {
+					o.OnClose(item.ID)
+				}
+			default:
 				return false
-			}
-			if item, ok := quickPickSelected(groups, s.Selected); ok && item.Closable && o.OnClose != nil {
-				o.OnClose(item.ID)
 			}
 			return true
 		})
-		var selected ui.Element
-		// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
-		if quickPickCount(groups) == 0 {
-			// TODO(mygo 1.0): .Padding(t.Space(SpaceS)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		ui.Show(func() bool { return quickPickCount(groups.Get()) == 0 }, func() {
 			ui.Row().Style(style.Padding(t.Space(SpaceS), t.Space(SpaceM))).Children(func() {
 				Hint(o.Empty)
 			})
-		} else {
+		}, func() {
 			// The rows clear the overlay bar at the list's end while the list
 			// has more than fits, so the close button never sits under the
 			// thumb. The bar keeps its track 4 points in from the list's
 			// edges, with the same air at its top and bottom.
-			overflow := quickPickOverflows(groups)
 			ui.ScrollView().Style(style.MaxHeight(quickPickMaxHeight), style.Grow(1)).
 				ScrollbarStyle(OverlayScrollbar(t)).
 				ScrollbarInsets(style.Pad(t.Space(SpaceXS), t.Space(SpaceXS), t.Space(SpaceXS), 0)).Children(func() {
-				index := 0
-				for _, group := range groups {
-					if group.Title != "" {
-						// TODO(mygo 1.0): .Padding(t.Space(SpaceS)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-						ui.Row().Style(style.Height(22), style.Padding(0, t.Space(SpaceS)), style.Align(style.Center)).Children(func() {
-							Meta(group.Title).Style(style.SingleLine(true))
-						})
-					}
-					for _, item := range group.Items {
-						at := index
-						row := quickPickRow(item, at == s.Selected, overflow)
-						if at == s.Selected {
-							selected = row
-						}
-						// TODO(mygo 1.0): Hovered() is gone: style the hover with s.Hover(…), or follow it with .OnHover(func(in bool) { … })
-						if item.Closable && o.OnClose != nil && (row.Hovered() || at == s.Selected) {
-							row.Children(func() {
-								close := RowIconButton(locales.CloseTabNamed(item.Label), locales.Close(), closeIcon)
-								// TODO(mygo 1.0): .Shrink is an attribute now: put s.Shrink(…) in the element's Style, given a signal or a function of the state
-								close.Size(16, 16).Shrink(0)
-								close.OnClick(func() {
-									o.OnClose(item.ID)
-								})
+				// The rows are made anew as the matches change; the field
+				// is outside them, so typing keeps its focus.
+				ui.Dynamic(func() {
+					shown := groups.Get()
+					overflow := quickPickOverflows(shown)
+					var rows []ui.Element
+					index := 0
+					for _, group := range shown {
+						if group.Title != "" {
+							ui.Row().Style(style.Height(22), style.Padding(0, t.Space(SpaceS)), style.Align(style.Center)).Children(func() {
+								Meta(group.Title).Style(style.SingleLine(true))
 							})
 						}
-						// TODO(mygo 1.0): this handler changes s.Selected, *o.Open, which the view now reads once: keep it in a signal (ui.NewSignal) and give the elements showing it the signal or a function
-						row.OnClick(func() {
-							s.Selected = at
-							if o.OnActivate != nil {
-								*o.Open = false
-								o.OnActivate(item.ID)
+						for _, item := range group.Items {
+							at := index
+							isSelected := func() bool { return selected() == at }
+							row := quickPickRow(item, isSelected, overflow)
+							rows = append(rows, row)
+							if item.Closable && o.OnClose != nil {
+								hovered := ui.NewSignal(false)
+								row.OnHover(hovered.Set)
+								row.Children(func() {
+									ui.Show(func() bool { return hovered.Get() || isSelected() }, func() {
+										RowIconButton(locales.CloseTabNamed(item.Label), locales.Close(), closeIcon).
+											Style(style.Width(16), style.Height(16), style.NoShrink(true)).
+											OnClick(func() { o.OnClose(item.ID) })
+									})
+								})
 							}
-						})
-						index++
+							row.OnClick(func() {
+								st.Selected.Set(at)
+								if o.OnActivate != nil {
+									o.Open.Set(false)
+									o.OnActivate(item.ID)
+								}
+							})
+							index++
+						}
 					}
-				}
+					// The highlighted row scrolls into view as the keys move it.
+					ui.Effect(func() {
+						if i := selected(); i < len(rows) {
+							rows[i].ScrollIntoView(ui.ScrollIntoViewOptions{})
+						}
+					})
+				})
 			})
-		}
-		if input.Submitted() {
-			if item, ok := quickPickSelected(groups, s.Selected); ok && o.OnActivate != nil {
-				*o.Open = false
-				o.OnActivate(item.ID)
-			}
-		}
-		if selected.Valid() {
-			selected.ScrollIntoView()
-		}
-		// TODO(mygo 1.0): .Background(p.Border) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-		ui.Box().Style(style.Width(style.Fill), style.Height(HairlineWidth), style.Background(p.Border))
-		// TODO(mygo 1.0): .Padding(t.Space(SpaceXS)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-		// TODO(mygo 1.0): .Gap(t.Space(SpaceS)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		})
+		ui.Box().Style(style.Width(style.Fill), style.Height(HairlineWidth), style.Background(P.Border))
 		ui.Row().Style(style.Padding(t.Space(SpaceXS), t.Space(SpaceS)), style.Gap(t.Space(SpaceS)), style.Align(style.Center)).Children(func() {
 			Kbd("↑↓")
 			Small(locales.SelectHint())
@@ -188,22 +198,17 @@ func QuickPick(anchor ui.Element, o QuickPickOptions) {
 
 // quickPickField is the picker's search field: the field face without a
 // separate box inside the popover's own.
-func quickPickField(value *string, placeholder string) (ui.Element, ui.Element) {
-	c := ui.Current()
-	t := c.Theme()
-	// TODO(mygo 1.0): .Gap(t.Space(SpaceXS)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	// TODO(mygo 1.0): .Padding(t.Space(SpaceXS)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+func quickPickField(value *ui.Signal[string], placeholder string) (ui.Element, *ui.TextInputElement) {
+	t := ui.Current().Theme()
 	row := ui.Row().Style(style.Height(HeightControl), style.Align(style.Center), style.Gap(t.Space(SpaceXS)), style.Padding(0, t.Space(SpaceXS)), style.Radius(RadiusControl))
-	var input ui.Element
+	var input *ui.TextInputElement
 	row.Children(func() {
-		ui.Icon(lucide.Search()).Size(IconInline, IconInline).Style(style.TextColor(style.Palette.TextMuted), style.NoShrink(true))
-		// TODO(mygo 1.0): .Padding(t.Space(SpaceS)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-		input = ui.TextInputBase(value).
-			Placeholder(placeholder).Style(style.Height(HeightControl), style.FontSize(Scaled(TextSmall)), style.Padding(0, t.Space(SpaceS)), style.Grow(1), style.MinWidth(0)).FocusRing(false).
-			Label(locales.SearchTabs())
-		input.AutoFocus()
+		ui.Icon(lucide.Search()).Style(style.Width(IconInline), style.Height(IconInline), style.TextColor(style.Palette.TextMuted), style.NoShrink(true))
+		input = ui.TextInputBase(value).Placeholder(placeholder)
+		input.FocusRing(false).Label(locales.SearchTabs()).AutoFocus().
+			Style(style.Height(HeightControl), style.FontSize(Scaled(TextSmall)), style.Padding(0, t.Space(SpaceS)), style.Grow(1), style.MinWidth(0))
 	})
-	return FieldFace(row, input.Focused()), input
+	return FieldFace(row), input
 }
 
 // quickPickMaxHeight bounds the list: the search field, the list and the
@@ -225,54 +230,40 @@ func quickPickOverflows(groups []QuickPickGroup) bool {
 }
 
 // quickPickRow draws one item: its method or icon, highlighted label, dirty
-// mark and muted detail, over the selected wash. Hovering shows the close
-// button but never a second wash: the keyboard's selection is the one
-// highlighted row, and the view's current row keeps an accent dot instead.
-func quickPickRow(item QuickPickItem, selected, overflow bool) ui.Element {
-	c := ui.Current()
-	t, p := c.Theme(), Colors(c.Theme())
+// mark and muted detail, over the selected wash while selected holds.
+// Hovering shows the close button but never a second wash: the keyboard's
+// selection is the one highlighted row, and the view's current row keeps an
+// accent dot instead.
+func quickPickRow(item QuickPickItem, selected func() bool, overflow bool) ui.Element {
+	t := ui.Current().Theme()
 	pad := t.Space(SpaceS)
 	if overflow {
 		pad += ScrollbarInset(t)
 	}
-	// TODO(mygo 1.0): .Padding(pad) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	// TODO(mygo 1.0): .Gap(t.Space(SpaceS)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	row := ui.Row().Style(style.Height(HeightRow), style.Padding(0, pad, 0, t.Space(SpaceS)), style.Gap(t.Space(SpaceS)), style.Radius(RadiusControl), style.Align(style.Center))
-	if selected {
-		// TODO(mygo 1.0): .Background is an attribute now: put s.Background(…) in the element's Style, given a signal or a function of the state
-		row.Background(p.Muted)
-	}
+	row := ui.Row().Style(style.Height(HeightRow), style.Padding(0, pad, 0, t.Space(SpaceS)), style.Gap(t.Space(SpaceS)), style.Radius(RadiusControl), style.Align(style.Center),
+		style.When(selected, style.Background(P.Muted)))
 	row.Children(func() {
 		if item.Method != "" {
 			// The tag is smaller than the label, so the two share a
 			// baseline: the label sets the line and the tag follows it.
-			// TODO(mygo 1.0): .Gap(t.Space(SpaceS)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 			ui.Row().Style(style.Grow(1), style.MinWidth(0), style.Gap(t.Space(SpaceS)), style.Align(style.Baseline)).Children(func() {
 				MethodTag(item.Method).Style(style.NoShrink(true))
-				label := quickPickLabel(item)
-				// TODO(mygo 1.0): .SingleLine is an attribute now: put s.SingleLine(…) in the element's Style, given a signal or a function of the state
-				// TODO(mygo 1.0): .MinWidth is an attribute now: put s.MinWidth(…) in the element's Style, given a signal or a function of the state
-				// TODO(mygo 1.0): .Grow is an attribute now: put s.Grow(…) in the element's Style, given a signal or a function of the state
-				label.Grow(1).MinWidth(0).SingleLine()
+				quickPickLabel(item).Style(style.Grow(1), style.MinWidth(0), style.SingleLine(true))
 			})
 		} else {
 			if item.Icon != nil {
-				ui.Icon(item.Icon).Size(IconInline, IconInline).Style(style.TextColor(style.Palette.TextMuted), style.NoShrink(true))
+				ui.Icon(item.Icon).Style(style.Width(IconInline), style.Height(IconInline), style.TextColor(style.Palette.TextMuted), style.NoShrink(true))
 			}
-			label := quickPickLabel(item)
-			// TODO(mygo 1.0): .SingleLine is an attribute now: put s.SingleLine(…) in the element's Style, given a signal or a function of the state
-			// TODO(mygo 1.0): .MinWidth is an attribute now: put s.MinWidth(…) in the element's Style, given a signal or a function of the state
-			// TODO(mygo 1.0): .Grow is an attribute now: put s.Grow(…) in the element's Style, given a signal or a function of the state
-			label.Grow(1).MinWidth(0).SingleLine()
+			quickPickLabel(item).Style(style.Grow(1), style.MinWidth(0), style.SingleLine(true))
 		}
 		if item.Dirty {
-			ui.Box().Size(6, 6).Style(style.Radius(3), style.Background(style.Palette.Text), style.NoShrink(true))
+			ui.Box().Style(style.Width(6), style.Height(6), style.Radius(3), style.Background(style.Palette.Text), style.NoShrink(true))
 		}
 		if item.Detail != "" {
 			Meta(item.Detail).Style(style.SingleLine(true), style.NoShrink(true), style.MaxWidth(132))
 		}
 		if item.Current {
-			ui.Box().Size(6, 6).Style(style.Radius(3), style.Background(style.Palette.Accent), style.NoShrink(true))
+			ui.Box().Style(style.Width(6), style.Height(6), style.Radius(3), style.Background(style.Palette.Accent), style.NoShrink(true))
 		}
 	})
 	return row
@@ -280,11 +271,10 @@ func quickPickRow(item QuickPickItem, selected, overflow bool) ui.Element {
 
 // quickPickLabel draws the label with the fuzzy runs in the primary ink.
 func quickPickLabel(item QuickPickItem) ui.Element {
-	c := ui.Current()
 	if len(item.matches) == 0 {
 		return Body(item.Label)
 	}
-	spans := quickPickSpans(item.Label, item.matches, Colors(c.Theme()).Primary, Scaled(TextBody))
+	spans := quickPickSpans(item.Label, item.matches, P.Primary, Scaled(TextBody))
 	return ui.Spans(spans).Label(item.Label)
 }
 
@@ -312,9 +302,8 @@ func quickPickSpans(plain string, matches []fuzzy.Match, ink style.Color, size f
 	return spans
 }
 
-// quickPickMatches filters and highlights the groups. Selected stays within
-// the rows shown.
-func quickPickMatches(groups []QuickPickGroup, query string, selected *int) []QuickPickGroup {
+// quickPickMatches filters and highlights the groups.
+func quickPickMatches(groups []QuickPickGroup, query string) []QuickPickGroup {
 	prepared := fuzzy.PrepareQuery(query)
 	cache := fuzzy.NewFuzzyScorerCache()
 	accessor := quickPickAccessor{}
@@ -337,7 +326,6 @@ func quickPickMatches(groups []QuickPickGroup, query string, selected *int) []Qu
 			out = append(out, matched)
 		}
 	}
-	*selected = clampSelection(*selected, quickPickCount(out))
 	return out
 }
 
@@ -354,10 +342,6 @@ func clampSelection(selected, count int) int {
 		return 0
 	}
 	return max(0, min(count-1, selected))
-}
-
-func quickPickStep(groups []QuickPickGroup, selected *int, dir int) {
-	*selected = clampSelection(*selected+dir, quickPickCount(groups))
 }
 
 func quickPickSelected(groups []QuickPickGroup, selected int) (QuickPickItem, bool) {

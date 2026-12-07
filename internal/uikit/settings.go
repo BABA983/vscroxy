@@ -1,8 +1,6 @@
 package uikit
 
 import (
-	"sync"
-
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 )
@@ -14,16 +12,13 @@ import (
 func SettingsPage(title, about string, groups func()) ui.Element {
 	c := ui.Current()
 	t := c.Theme()
-	// TODO(mygo 1.0): .Gap(t.Space(SpaceXXL)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 	return ui.Column().Style(s.Width(s.Fill), s.MaxWidth(640), s.Gap(t.Space(SpaceXXL))).Children(func() {
-		// TODO(mygo 1.0): .Gap(t.Space(SpaceXS)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 		ui.Column().Style(s.Gap(t.Space(SpaceXS))).Children(func() {
 			Heading(title)
 			if about != "" {
 				Hint(about)
 			}
 		})
-		// TODO(mygo 1.0): .Gap(t.Space(SpaceXL)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 		ui.Form(groups).Style(s.Gap(t.Space(SpaceXL)))
 	})
 }
@@ -35,54 +30,40 @@ func SettingsPage(title, about string, groups func()) ui.Element {
 func SettingsCardPage(title, about string, groups func()) ui.Element {
 	c := ui.Current()
 	t := c.Theme()
-	// TODO(mygo 1.0): .Gap(t.Space(SpaceXL)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 	return ui.Column().Style(s.Width(s.Fill), s.MaxWidth(SettingsPageWidth), s.Gap(t.Space(SpaceXL))).Children(func() {
-		// TODO(mygo 1.0): .Gap(t.Space(SpaceXS)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 		ui.Column().Style(s.Gap(t.Space(SpaceXS))).Children(func() {
 			Display(title)
 			if about != "" {
 				Hint(about)
 			}
 		})
-		// TODO(mygo 1.0): .Gap(t.Space(SpaceXL)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 		ui.Form(groups).Style(s.Gap(t.Space(SpaceXL)))
 	})
 }
 
-// settingsGroups and settingsWidths remember the current group and the widest
-// label seen in it. The first frame uses the old 112-point column; measuring a
-// wider label asks for one more frame, and the next frame uses the new width.
-var settingsGroups sync.Map // *ui.Context -> string
-var settingsWidths sync.Map // *ui.Context -> map[string]float32
-func settingsGroupName() string {
-	name, _ := settingsGroups.Load()
-	group, _ := name.(string)
-	return group
-}
-func settingsLabelWidth(label string) float32 {
-	c := ui.Current()
-	group := settingsGroupName()
-	if group == "" {
-		return Scaled(SettingsLabelWidth)
+// settingsGroup is the label column of the SettingsGroup whose fields are
+// being made, nil outside one. Every row of the group reads its width, and
+// each raises it to fit its own label, so the labels line up in one column
+// as wide as the widest of them.
+var settingsGroup *ui.Signal[float32]
+
+// settingsLabelWidth is the width of a row's label column: the group's,
+// which the label widens to fit up to SettingsLabelMax, or the fixed column
+// outside a group.
+func settingsLabelWidth(label string) func() float32 {
+	group := settingsGroup
+	if group == nil {
+		w := Scaled(SettingsLabelWidth)
+		return func() float32 { return w }
 	}
-	width := float32(0)
-	if stored, ok := settingsWidths.Load(); ok {
-		if widths, ok := stored.(map[string]float32); ok {
-			width = widths[group]
-		}
-	}
-	if width == 0 {
-		width = Scaled(SettingsLabelWidth)
-	}
-	// TODO(mygo 1.0): c.MeasureText is gone: lay the text out with ui.ShapeText, or its spans with ui.ShapeRichText, and read its Width and Height
-	measured, _ := c.MeasureText(0, ui.Span{Text: label, Style: s.FontSize(Scaled(TextBody))})
+	measured := ui.ShapeText(label, s.FontSize(Scaled(TextBody)), 0).Width
 	want := min(max(measured+Scaled(settingsLabelSlack), Scaled(SettingsLabelWidth)), Scaled(SettingsLabelMax))
-	if want > width {
-		settingsWidths.Store(map[string]float32{group: want})
-		// TODO(mygo 1.0): c.Invalidate is gone: change a signal, and what reads it updates (from a goroutine, in c.Post)
-		c.Invalidate()
-	}
-	return width
+	ui.Watch(group.Get, func(width, _ float32) {
+		if want > width {
+			group.Set(want)
+		}
+	})
+	return group.Get
 }
 
 // SettingsGroup is a group of related fields under its legend: a heading and
@@ -91,18 +72,13 @@ func settingsLabelWidth(label string) float32 {
 func SettingsGroup(legend string, fields func()) ui.Element {
 	c := ui.Current()
 	t := c.Theme()
-	previous := settingsGroupName()
-	settingsGroups.Store(legend)
-	defer func() {
-		if previous == "" {
-			settingsGroups.Delete()
-		} else {
-			settingsGroups.Store(previous)
-		}
-	}()
-	// TODO(mygo 1.0): .Padding(t.Space(SpaceXL)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	return ui.Fieldset(legend, fields).Style(s.Margin(0), s.Padding(0, 0, t.Space(SpaceXL), 0), s.BorderColor(s.Palette.
-		Border), s.BorderWidth(0, 0, 1, 0))
+	column := ui.NewSignal(Scaled(SettingsLabelWidth))
+	return ui.Fieldset(legend, func() {
+		previous := settingsGroup
+		settingsGroup = column
+		defer func() { settingsGroup = previous }()
+		fields()
+	}).Style(s.Margin(0), s.Padding(0, 0, t.Space(SpaceXL), 0), s.BorderColor(s.Palette.Border), s.BorderWidth(0, 0, 1, 0))
 }
 
 // first returns the first value, or fallback when there is none.
@@ -137,11 +113,9 @@ func settingsRow(label string, control func() ui.Element, hint, tip string, mult
 	if hint == "" {
 		return settingsRowBody(label, control, "", align)
 	}
-	// TODO(mygo 1.0): .Gap(t.Space(SpaceXS)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 	return ui.Column().Style(s.Width(s.Fill), s.Gap(t.Space(SpaceXS))).Children(func() {
 		settingsRowBody(label, control, hint, align)
 		ui.Row().Children(func() {
-			// TODO(mygo 1.0): .Width(Scaled(SettingsLabelWidth) + t.Space(SpaceXL)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Width(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 			ui.Box().Style(s.Width(Scaled(SettingsLabelWidth)+t.Space(SpaceXL)), s.NoShrink(true))
 			Tip(ui.Text(hint).Style(s.FontSize(Scaled(TextMeta)), s.TextColor(s.Palette.TextMuted), s.MaxWidth(Scaled(SettingsHintWidth)), s.LineHeight(LineProse)), tip)
 		})
@@ -157,14 +131,11 @@ func settingsRowBody(label string, control func() ui.Element, hint string, align
 	c := ui.Current()
 	t := c.Theme()
 	labelWidth := settingsLabelWidth(label)
-	// TODO(mygo 1.0): .Gap(t.Space(SpaceXL)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 	row := ui.Row().Style(s.Width(s.Fill), s.Gap(t.Space(SpaceXL)), s.Align(align))
 	row.Children(func() {
 		if label == "" {
-			// TODO(mygo 1.0): .Width(labelWidth) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Width(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 			ui.Box().Style(s.Width(labelWidth), s.NoShrink(true))
 		} else {
-			// TODO(mygo 1.0): .Width(labelWidth) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Width(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 			ui.Text(label).Style(s.FontSize(Scaled(TextBody)), s.TextColor(s.Palette.Text), s.Width(labelWidth), s.NoShrink(true), s.MaxLines(2))
 		}
 		ui.Column().Style(s.Grow(1), s.MinWidth(0)).Children(func() {

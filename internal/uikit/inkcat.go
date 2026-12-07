@@ -2,6 +2,7 @@ package uikit
 
 import (
 	"math"
+	"reflect"
 	"time"
 
 	"github.com/egoist/mygo/style"
@@ -19,54 +20,91 @@ const InkFinish = 1500 * time.Millisecond
 // finished turns true, a band of iridescent light sweeps across the cat
 // over InkFinish. The cat stands on the surface itself, in the theme's ink:
 // black on Light, white on Dark. With the desktop asking for less motion
-// the ink stands still at its level and the sweep does not run.
-func InkCat(size, level float32, finished bool) ui.Element {
-	c := ui.Current()
-	pal := Colors(c.Theme())
-	box := ui.Box().Size(size, size).Style(style.NoShrink(true)).Role(ui.RoleImage)
-	// TODO(mygo 1.0): animations keyed on an element are gone: make an animated value once (ui.AnimateTo, ui.Spring) or animate the element's style with ui.Animate(…)
-	shown := box.AnimateTo("level", min(max(level, 0), 1), ui.Animation{Spring: ui.SpringOptions{Duration: 900 * time.Millisecond}})
-	sweep := finishProgress(box, finished)
+// the ink stands still at its level and the sweep does not run. level and
+// finished are values or bindings the cat follows.
+func InkCat[L ui.FloatValue, F ui.BoolValue](size float32, level L, finished F) ui.Element {
+	full := floatOf(level)
+	shown := ui.AnimateTo(func() float32 { return min(max(full(), 0), 1) },
+		ui.Animation{Spring: ui.SpringOptions{Duration: 900 * time.Millisecond}})
+	sweep := finishProgress(Bool(finished))
+	box := ui.Box().Style(style.Width(size), style.Height(size), style.NoShrink(true)).Role(ui.RoleImage)
+	// Draw follows no signal: paint the cat again as either value moves.
+	ui.Effect(func() {
+		shown.Get()
+		sweep.Get()
+		box.Repaint()
+	})
 	box.Draw(func(p *ui.Painter, r ui.Rect) {
-		seconds := float32(0)
+		seconds, swept := float32(0), sweep.Peek()
 		if !p.Preferences().ReduceMotion {
 			seconds = float32(p.Now().UnixMilli()%600_000) / 1000
 			p.AnimationFrame()
 		} else {
-			sweep = 0
+			swept = 0
 		}
-		paintInkCat(p, r, pal, shown, sweep, seconds)
+		paintInkCat(p, r, Colors(p.Theme()), shown.Peek(), swept, seconds)
 	})
 	return box
 }
 
-// finishProgress runs from 0 to 1 over InkFinish once finished turns true.
-func finishProgress(e ui.Element, finished bool) float32 {
-	if !finished {
-		e.Jump("finish", 0)
-		return 0
+// floatOf reads a FloatValue as Bool reads a BoolValue.
+func floatOf[V ui.FloatValue](v V) func() float32 {
+	switch x := any(v).(type) {
+	case func() float64:
+		return func() float32 { return float32(x()) }
+	case *ui.Signal[float64]:
+		return func() float32 { return float32(x.Get()) }
+	case *ui.Memo[float64]:
+		return func() float32 { return float32(x.Get()) }
+	case *ui.Async[float64]:
+		return func() float32 { return float32(x.Get()) }
 	}
-	return e.AnimateWith("finish", 1, InkFinish, ui.Linear)
+	f := float32(reflect.ValueOf(v).Convert(reflect.TypeFor[float64]()).Float())
+	return func() float32 { return f }
+}
+
+// finishProgress runs from 0 to 1 over InkFinish once finished turns true,
+// and goes back to 0 at once when it turns false. A value finished from the
+// start rests at 1, where the sweep does not show.
+func finishProgress(finished func() bool) *ui.Animated {
+	start := float32(0)
+	if ui.Untrack(finished) {
+		start = 1
+	}
+	x := ui.NewAnimated(start, ui.Animation{Duration: InkFinish, Ease: ui.Linear})
+	ui.Watch(finished, func(on, _ bool) {
+		if on {
+			x.Set(1)
+		} else {
+			x.Jump(0)
+		}
+	})
+	return x
 }
 
 // Iridescence washes e's dialog with a holographic bloom once on turns
 // true: pastel light spreads from the cat over the whole card, then fades
 // over InkFinish. e is the content of a Modal, so the card is e grown by
-// DialogPadding; the bloom starts where an InkCat at the top of e sits.
-func Iridescence(e ui.Element, on bool) ui.Element {
-	c := ui.Current()
-	dark := float32(0)
-	if c.Theme().Dark {
-		dark = 1
-	}
-	bloom := finishProgress(e, on)
+// DialogPadding; the bloom starts where an InkCat at the top of e sits. on is
+// a bool or a binding.
+func Iridescence[O ui.BoolValue](e ui.Element, on O) ui.Element {
+	bloom := finishProgress(Bool(on))
+	ui.Effect(func() {
+		bloom.Get()
+		e.Repaint()
+	})
 	return e.Draw(func(p *ui.Painter, r ui.Rect) {
-		if bloom <= 0 || bloom >= 1 || p.Preferences().ReduceMotion {
+		progress := bloom.Peek()
+		if progress <= 0 || progress >= 1 || p.Preferences().ReduceMotion {
 			return
+		}
+		dark := float32(0)
+		if p.Theme().Dark {
+			dark = 1
 		}
 		card := ui.Rect{X: r.X - DialogPadding, Y: r.Y - DialogPadding, W: r.W + 2*DialogPadding, H: r.H + 2*DialogPadding}
 		bloomShader.Draw(p, card, shader.Options{Radius: RadiusDialog, Uniforms: map[string]any{
-			"Progress": bloom, "Dark": dark, "Time": float32(p.Now().UnixMilli()%600_000) / 1000,
+			"Progress": progress, "Dark": dark, "Time": float32(p.Now().UnixMilli()%600_000) / 1000,
 		}})
 		p.AnimationFrame()
 	})

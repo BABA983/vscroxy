@@ -206,7 +206,12 @@ func OverlayScrollbar(t *ui.Theme) ui.ScrollbarStyle {
 
 // MethodColor is the ink an HTTP method is printed in.
 func MethodColor(method string, t *ui.Theme) s.Color {
-	p := Colors(t)
+	return methodColor(method, Colors(t))
+}
+
+// methodColor is MethodColor in a palette: a theme's, or P for an ink that
+// follows the window's theme.
+func methodColor(method string, p *Palette) s.Color {
 	switch method {
 	case "GET":
 		return p.MethodGet

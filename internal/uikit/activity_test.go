@@ -11,31 +11,34 @@ import (
 // A press the system cancels must not leave a time range behind, while a
 // normal release still selects one.
 func TestActivityCanceledPressKeepsSelection(t *testing.T) {
-	var selected ActivityRange
+	selected := ui.NewSignal(ActivityRange{})
 	buckets := make([]ActivityBucket, 10)
 	for i := range buckets {
 		buckets[i][0] = 1
 	}
 	tt := ui.NewTester(func() {
-		ActivityStrip(buckets, &selected, "10:30:05", func() {})
+		ActivityStrip(func() []ActivityBucket { return buckets }, selected, "10:30:05", func() {})
 	}, 600, 120)
 	plot, ok := tt.Find("Activity time range")
 	if !ok {
 		t.Fatal("activity plot missing")
 	}
 	y := plot.Y + plot.H/2
-	tt.Press(plot.X+plot.W*0.2, y)
-	tt.Move(plot.X+plot.W*0.7, y)
+	tt.Press(ui.Point{X: plot.X + plot.W*0.2, Y: y}, 0)
+	tt.MoveTo(ui.Point{X: plot.X + plot.W*0.7, Y: y})
 	tt.CancelPress()
-	if selected != (ActivityRange{}) {
-		t.Fatalf("canceled press left range %+v", selected)
+	if r := selected.Peek(); r != (ActivityRange{}) {
+		t.Fatalf("canceled press left range %+v", r)
 	}
 
-	tt.Press(plot.X+plot.W*0.2, y)
-	tt.Move(plot.X+plot.W*0.7, y)
-	tt.Release(plot.X+plot.W*0.7, y)
-	if selected.To <= selected.From {
-		t.Fatalf("normal press selected no range: %+v", selected)
+	tt.Press(ui.Point{X: plot.X + plot.W*0.2, Y: y}, 0)
+	tt.MoveTo(ui.Point{X: plot.X + plot.W*0.7, Y: y})
+	tt.Release(ui.Point{X: plot.X + plot.W*0.7, Y: y})
+	if r := selected.Peek(); r.To <= r.From {
+		t.Fatalf("normal press selected no range: %+v", r)
+	}
+	if u := tt.Untracked(); len(u) > 0 {
+		t.Errorf("untracked signal reads: %v", u)
 	}
 }
 
@@ -46,9 +49,9 @@ func TestActivityStripDrawsReadableBarsAndABand(t *testing.T) {
 	buckets := make([]ActivityBucket, 60)
 	buckets[10][0] = 1
 	buckets[30][0] = 20
-	var selected ActivityRange
+	selected := ui.NewSignal(ActivityRange{})
 	tt := ui.NewTester(func() {
-		ActivityStrip(buckets, &selected, "10:30:05", func() {})
+		ActivityStrip(func() []ActivityBucket { return buckets }, selected, "10:30:05", func() {})
 	}, 600, 120)
 	plot, ok := tt.Find("Activity time range")
 	if !ok {
@@ -76,9 +79,9 @@ func TestActivityStripDrawsReadableBarsAndABand(t *testing.T) {
 	}
 	// Choose an empty stretch and look at its face.
 	y := plot.Y + plot.H/2
-	tt.Press(plot.X+plot.W*40/60, y)
-	tt.Move(plot.X+plot.W*50/60, y)
-	tt.Release(plot.X+plot.W*50/60, y)
+	tt.Press(ui.Point{X: plot.X + plot.W*40/60, Y: y}, 0)
+	tt.MoveTo(ui.Point{X: plot.X + plot.W*50/60, Y: y})
+	tt.Release(ui.Point{X: plot.X + plot.W*50/60, Y: y})
 	tt.Frame()
 	im = tt.Image()
 	band := im.RGBAAt(int(plot.X+plot.W*45/60), int(plot.Y+plot.H/2))

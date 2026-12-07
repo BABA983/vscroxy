@@ -206,13 +206,12 @@ func TestActivityStacksMeasureTotalWithoutRecoloringNormalTraffic(t *testing.T) 
 	for _, dark := range []bool{false, true} {
 		theme := Theme(dark)
 		palette := Colors(theme)
-		var selected ActivityRange
+		selected := ui.NewSignal(ActivityRange{})
 		tt := ui.NewTester(func() {
 			c := ui.Current()
 			c.SetTheme(theme)
-			// TODO(mygo 1.0): .Background(theme.Background) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 			ui.Column().Style(mygostyle.Width(mygostyle.Fill), mygostyle.Height(mygostyle.Fill), mygostyle.Background(theme.Background)).Children(func() {
-				ActivityStrip([]ActivityBucket{{6, 0, 0, 4, 0}, {0, 0, 0, 5, 0}}, &selected, "10:30:05", func() {})
+				ActivityStrip(func() []ActivityBucket { return []ActivityBucket{{6, 0, 0, 4, 0}, {0, 0, 0, 5, 0}} }, selected, "10:30:05", func() {})
 			})
 		}, 400, 100)
 		plot, _ := tt.Find("Activity time range")
@@ -299,7 +298,7 @@ func TestMarkdownThemeProse(t *testing.T) {
 	}
 	for i, want := range []struct {
 		size, top, bottom float32
-		weight            int
+		weight            mygostyle.Weight
 	}{
 		{1.5, 2.5, 0.5, 700},
 		{1.25, 2, 0.5, 600},

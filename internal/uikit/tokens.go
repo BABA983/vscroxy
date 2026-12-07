@@ -217,17 +217,25 @@ var (
 	}}
 )
 
-// Apply puts the shadow's layers under e. Dark changes the ring to white and
-// deepens the menu's lower layers.
-func (s Shadow) Apply(e ui.Element, dark bool) ui.Element {
-	for _, layer := range s.layers {
-		ink := layer.light
-		if dark {
-			ink = layer.dark
-		}
-		e = e.Shadow(layer.x, layer.y, layer.blur, layer.spread, ink)
+// Attr is the shadow as a style attribute: its layers under the element,
+// each in a color that follows the window's theme as it paints, so Dark's
+// white ring and deeper menu layers need no binding. A style holds one
+// shadow list, so an element's other shadows, as an inset hairline, come in
+// extra.
+func (sh Shadow) Attr(extra ...style.BoxShadow) style.Attr {
+	layers := make([]style.BoxShadow, 0, len(sh.layers)+len(extra))
+	layers = append(layers, extra...)
+	for _, layer := range sh.layers {
+		layers = append(layers, style.BoxShadow{X: layer.x, Y: layer.y, Blur: layer.blur, Spread: layer.spread,
+			Color: style.LightDark(layer.light, layer.dark)})
 	}
-	return e
+	return style.Shadow(layers)
+}
+
+// Apply styles e with Attr. The colors follow the window's theme as it
+// paints, so dark is no longer read.
+func (sh Shadow) Apply(e ui.Element, dark bool) ui.Element {
+	return e.Style(sh.Attr())
 }
 
 // TextScale follows the desktop's text size, as the theme's own font size does:

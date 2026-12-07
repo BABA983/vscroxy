@@ -23,7 +23,7 @@ func TestBadgeTint(t *testing.T) {
 	}, 320, 80)
 	tt.Frame()
 	image := tt.Image()
-	badge, ok := tt.Access("Error")
+	badge, ok := tt.AccessNamed("Error")
 	if !ok {
 		t.Fatal("the badge is missing")
 	}
@@ -39,7 +39,7 @@ func TestBadgeTint(t *testing.T) {
 			t.Errorf("badge %s = %d, want %d", channel.name, channel.got, channel.want)
 		}
 	}
-	pill, ok := tt.Access("Running")
+	pill, ok := tt.AccessNamed("Running")
 	if !ok {
 		t.Fatal("the status pill is missing")
 	}

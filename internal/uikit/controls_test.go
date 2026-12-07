@@ -13,10 +13,10 @@ import (
 // A checkbox is named by its label, and a click on the label checks it. A
 // disabled one keeps its value.
 func TestCheckboxTogglesAndNamesItself(t *testing.T) {
-	on, off := false, false
+	on, off := ui.NewSignal(false), ui.NewSignal(false)
 	tt := ui.NewTester(func() {
-		Checkbox(&on, "Keep traffic")
-		Checkbox(&off, "Locked").Disabled(true)
+		Checkbox(on, "Keep traffic")
+		Checkbox(off, "Locked").Disabled(true)
 	}, 320, 120)
 	tt.Frame()
 	if _, ok := tt.AccessByRole(ui.RoleCheckBox, "Keep traffic"); !ok {
@@ -26,25 +26,25 @@ func TestCheckboxTogglesAndNamesItself(t *testing.T) {
 		t.Fatal(err)
 	}
 	tt.Frame()
-	if !on {
+	if !on.Peek() {
 		t.Fatal("a click on the label did not check the box")
 	}
 	if err := tt.Click("Locked"); err != nil {
 		t.Fatal(err)
 	}
 	tt.Frame()
-	if off {
+	if off.Peek() {
 		t.Fatal("a disabled check box toggled")
 	}
 }
 
 // A radio button is named by its label, and a click chooses its value.
 func TestRadioChoosesItsValue(t *testing.T) {
-	selected := "alpha"
+	selected := ui.NewSignal("alpha")
 	tt := ui.NewTester(func() {
 		RadioGroup(func() {
-			Radio(&selected, "alpha", "Alpha")
-			Radio(&selected, "beta", "Beta")
+			Radio(selected, "alpha", "Alpha")
+			Radio(selected, "beta", "Beta")
 		})
 	}, 320, 120)
 	tt.Frame()
@@ -55,15 +55,18 @@ func TestRadioChoosesItsValue(t *testing.T) {
 		t.Fatal(err)
 	}
 	tt.Frame()
-	if selected != "beta" {
-		t.Fatalf("selected = %q, want beta", selected)
+	if selected.Peek() != "beta" {
+		t.Fatalf("selected = %q, want beta", selected.Peek())
+	}
+	if a, ok := tt.AccessByRole(ui.RoleRadio, "Beta"); !ok || !a.Checked {
+		t.Fatalf("the chosen radio button is not checked: %+v", a)
 	}
 }
 
 // A busy primary button keeps its name and the width its label had, so the
 // row it sits in does not move when work starts.
 func TestBusyButtonKeepsWidthAndName(t *testing.T) {
-	busy := false
+	busy := ui.NewSignal(false)
 	tt := ui.NewTester(func() {
 		PrimaryButtonBusy("Save", busy)
 	}, 300, 60)
@@ -72,7 +75,7 @@ func TestBusyButtonKeepsWidthAndName(t *testing.T) {
 	if !ok {
 		t.Fatal("the idle button has no name Save")
 	}
-	busy = true
+	busy.Set(true)
 	tt.Frame()
 	working, ok := tt.AccessByRole(ui.RoleButton, "Save")
 	if !ok {
@@ -89,12 +92,12 @@ func TestBusyButtonKeepsWidthAndName(t *testing.T) {
 // Select, SelectLabels and MenuSelect are one trigger: in a row of them, every
 // trigger is the same height.
 func TestSelectTypesShareTriggerHeight(t *testing.T) {
-	picked, labelled := "Pretty", "Pretty"
+	picked, labelled := ui.NewSignal("Pretty"), ui.NewSignal("Pretty")
 	options := []string{"Pretty", "Raw"}
 	tt := ui.NewTester(func() {
 		ui.Row().Style(style.Gap(8)).Children(func() {
-			Select(&picked, options).Label("Plain select")
-			SelectLabels(&labelled, options, func(s string) string { return s }).Label("Labelled select")
+			Select(picked, options).Label("Plain select")
+			SelectLabels(labelled, options, func(s string) string { return s }).Label("Labelled select")
 			MenuSelect("Pretty", func(m *ui.Menu) {
 				m.Item("Pretty")
 				m.Item("Raw")
@@ -104,7 +107,7 @@ func TestSelectTypesShareTriggerHeight(t *testing.T) {
 	tt.Frame()
 	var heights []float32
 	for _, name := range []string{"Plain select", "Labelled select", "Menu select"} {
-		info, ok := tt.Access(name)
+		info, ok := tt.AccessNamed(name)
 		if !ok {
 			t.Fatalf("no trigger named %q; access=%v", name, tt.AccessAll())
 		}
@@ -174,11 +177,11 @@ func closeTo(px color.RGBA, ink style.Color) bool {
 
 // A disabled radio button keeps the value it had, as a disabled check box does.
 func TestDisabledRadioKeepsItsValue(t *testing.T) {
-	selected := "alpha"
+	selected := ui.NewSignal("alpha")
 	tt := ui.NewTester(func() {
 		RadioGroup(func() {
-			Radio(&selected, "alpha", "Alpha")
-			Radio(&selected, "beta", "Beta").Disabled(true)
+			Radio(selected, "alpha", "Alpha")
+			Radio(selected, "beta", "Beta").Disabled(true)
 		})
 	}, 320, 120)
 	tt.Frame()
@@ -186,8 +189,8 @@ func TestDisabledRadioKeepsItsValue(t *testing.T) {
 		t.Fatal(err)
 	}
 	tt.Frame()
-	if selected != "alpha" {
-		t.Fatalf("a disabled radio button chose %q", selected)
+	if selected.Peek() != "alpha" {
+		t.Fatalf("a disabled radio button chose %q", selected.Peek())
 	}
 }
 
@@ -199,7 +202,6 @@ func TestProgressBarReportsItsValue(t *testing.T) {
 	tt := ui.NewTester(func() {
 		c := ui.Current()
 		c.SetTheme(theme)
-		// TODO(mygo 1.0): .Background(theme.Background) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 		ui.Column().Style(style.Width(style.Fill), style.Height(style.Fill), style.Background(theme.Background)).Children(func() {
 			ProgressBar(0.25, "Uploading")
 		})
@@ -232,7 +234,6 @@ func TestProgressBarReportsItsValue(t *testing.T) {
 	full := ui.NewTester(func() {
 		c := ui.Current()
 		c.SetTheme(theme)
-		// TODO(mygo 1.0): .Background(theme.Background) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 		ui.Column().Style(style.Width(style.Fill), style.Height(style.Fill), style.Background(theme.Background)).Children(func() {
 			ProgressBar(1, "Complete")
 		})
@@ -262,17 +263,17 @@ func TestProgressBarReportsItsValue(t *testing.T) {
 // inset and each option its own, so an option's text never sits on the
 // popup's edge.
 func TestSelectPopupInsetsItsOptions(t *testing.T) {
-	selected := "Pretty"
+	selected := ui.NewSignal("Pretty")
 	theme := Theme(false)
 	tt := ui.NewTester(func() {
 		c := ui.Current()
 		c.SetTheme(theme)
 		ui.Column().Style(style.Padding(20)).Children(func() {
-			Select(&selected, []string{"Pretty", "Raw"}).Label("Format").Style(style.Width(160))
+			Select(selected, []string{"Pretty", "Raw"}).Label("Format").Style(style.Width(160))
 		})
 	}, 320, 200)
 	tt.Frame()
-	trigger, ok := tt.Access("Format")
+	trigger, ok := tt.AccessNamed("Format")
 	if !ok {
 		t.Fatal("no trigger named Format")
 	}
@@ -304,11 +305,11 @@ func TestSelectPopupInsetsItsOptions(t *testing.T) {
 // edge: the band of the right inset holds the face and no ink, while the text
 // still draws in the field.
 func TestInputTextStopsAtItsRightInset(t *testing.T) {
-	value := "https://api.example.com/v1/projects/a-path-that-does-not-fit-the-field"
+	value := ui.NewSignal("https://api.example.com/v1/projects/a-path-that-does-not-fit-the-field")
 	tt := ui.NewTester(func() {
 		c := ui.Current()
 		c.SetTheme(Theme(false))
-		Input(&value).Style(style.Width(160))
+		Input(value).Style(style.Width(160))
 	}, 160, 28)
 	tt.Frame()
 	checkTextStopsAtRightInset(t, tt.Image(), 160)
@@ -327,15 +328,15 @@ func TestFieldEdgeReachesItsRightSide(t *testing.T) {
 		{"invalid and focused", true, true},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			empty := ""
+			empty := ui.NewSignal("")
 			tt := ui.NewTester(func() {
 				c := ui.Current()
 				c.SetTheme(Theme(false))
-				InputState(&empty, tc.invalid).Style(style.Width(160))
+				InputState(empty, tc.invalid).Style(style.Width(160))
 			}, 160, 40)
 			tt.Frame()
 			if tc.focus {
-				tt.ClickAt(80, 20)
+				tt.ClickAt(ui.Point{X: 80, Y: 20})
 				tt.Frame()
 			}
 			img := tt.Image()
@@ -356,11 +357,12 @@ func TestFieldEdgeReachesItsRightSide(t *testing.T) {
 // longer than the field never runs up to the arrow. In the field's ink the
 // arrow is the last run of columns and the text is the run before it.
 func TestComboboxTextStopsBeforeItsArrow(t *testing.T) {
-	value := "https://api.example.com/v1/projects/a-path-that-does-not-fit-the-field"
+	const url = "https://api.example.com/v1/projects/a-path-that-does-not-fit-the-field"
+	value := ui.NewSignal(url)
 	tt := ui.NewTester(func() {
 		c := ui.Current()
 		c.SetTheme(Theme(false))
-		Combobox(&value, []string{value}).Style(style.Width(160))
+		Combobox(value, []string{url}).Style(style.Width(160))
 	}, 160, 28)
 	tt.Frame()
 	img := tt.Image()
@@ -423,16 +425,15 @@ func TestFieldsAndSwitchesStates(t *testing.T) {
 		t.Run(fmt.Sprintf("dark=%t", dark), func(t *testing.T) {
 			theme := Theme(dark)
 			p := Colors(theme)
-			text := ""
-			on, off := true, false
+			text := ui.NewSignal("")
+			on, off := ui.NewSignal(true), ui.NewSignal(false)
 			tt := ui.NewTester(func() {
 				c := ui.Current()
 				c.SetTheme(theme)
-				// TODO(mygo 1.0): .Background(theme.Background) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 				ui.Column().Style(style.Gap(12), style.Background(theme.Background), style.Padding(8)).Children(func() {
-					Input(&text).Label("Host")
-					Switch(&off).Label("Off")
-					Switch(&on).Label("On")
+					Input(text).Label("Host")
+					Switch(off).Label("Off")
+					Switch(on).Label("On")
 				})
 			}, 400, 260)
 			tt.Frame()
@@ -502,23 +503,22 @@ func TestCheckboxAndSelectStates(t *testing.T) {
 		t.Run(fmt.Sprintf("dark=%t", dark), func(t *testing.T) {
 			theme := Theme(dark)
 			p := Colors(theme)
-			checked := true
-			selected := "A"
+			checked := ui.NewSignal(true)
+			selected := ui.NewSignal("A")
 			tt := ui.NewTester(func() {
 				c := ui.Current()
 				c.SetTheme(theme)
-				// TODO(mygo 1.0): .Background(theme.Background) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 				ui.Column().Style(style.Gap(8), style.Background(theme.Background), style.Padding(8)).Children(func() {
-					Checkbox(&checked, "Checked")
-					Checkbox(new(bool), "Unchecked")
-					Select(&selected, []string{"A", "B"})
+					Checkbox(checked, "Checked")
+					Checkbox(ui.NewSignal(false), "Unchecked")
+					Select(selected, []string{"A", "B"})
 				})
 			}, 400, 220)
 			tt.Frame()
 			image := tt.Image()
 			sample := func(name string, x, y float32) style.Color {
 				t.Helper()
-				a, ok := tt.Access(name)
+				a, ok := tt.AccessNamed(name)
 				if !ok {
 					t.Fatalf("%s is missing", name)
 				}

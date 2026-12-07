@@ -63,15 +63,13 @@ func FormatTiming(d time.Duration, precise bool) string {
 // with the full text on hover; the duration's hover card splits it into its
 // phases.
 func ResponseMeta(duration, detail string, timing Timing) ui.Element {
-	c := ui.Current()
-	t := c.Theme()
 	return ui.Row().Style(style.MinWidth(0), style.Shrink(1), style.Align(style.Center)).Label(locales.ResponseResult()).Children(func() {
 		d := Tip(Meta(duration).Style(style.FontFeatures("tnum"), style.FixedLineHeight(responseMetaLine), style.NoShrink(true)), duration)
 		if len(timing.Phases) > 0 {
 			d.Description(locales.TimingHoverHelp())
-			// TODO(mygo 1.0): ui.TooltipBase takes the tip's text in 1.0, which also names the anchor for assistive technology: ui.TooltipBase(anchor, text, fn)
-			ui.TooltipBase(d, func(tip ui.Element) {
-				tip.AttachTo(d, style.AnchorBottomStart, style.AnchorTopStart).Margin(t.Space(SpaceS), 0, 0, 0)
+			// MyGo places a tip by its anchor itself, flipping it to stay
+			// in the window; the card only sets its own face and width.
+			ui.TooltipBase(d, duration, func(tip ui.Element) {
 				timingCard(tip, duration, timing)
 			})
 		}
@@ -89,8 +87,7 @@ func ResponseTime(duration string, timing Timing) ui.Element {
 	if len(timing.Phases) == 0 {
 		return Tip(e, duration)
 	}
-	e.Description(locales.TimingHoverHelp())
-	return DetailTip(e, timeCardWidth, func(panel ui.Element) {
+	return DetailTip(e, locales.TimingHoverHelp(), timeCardWidth, func(panel ui.Element) {
 		timeCard(panel, totalText(duration, timing), timing)
 	})
 }
@@ -116,7 +113,7 @@ type SizeFacts struct {
 // and the request's headers and bodies under it.
 func ResponseSize(size string, facts SizeFacts) ui.Element {
 	e := Small(size).Label(locales.ResponseSizeValue(size)).Style(style.FontFeatures("tnum"), style.SingleLine(true), style.NoShrink(true))
-	return DetailTip(e, sizeCardWidth, func(panel ui.Element) {
+	return DetailTip(e, locales.ResponseSize(), sizeCardWidth, func(panel ui.Element) {
 		panel.Children(func() {
 			sizeRows(lucide.ArrowDown(), style.Palette.Accent, locales.ResponseSize(),
 				facts.ResponseHeaders, facts.ResponseBody, facts.ResponseUncompressed)
@@ -163,18 +160,16 @@ func (f NetworkFacts) HasAny() bool {
 // addresses, then TLS and the peer certificate, and ends with the warning.
 func ResponseNetwork(label string, facts NetworkFacts) ui.Element {
 	c := ui.Current()
-	t, p := c.Theme(), Colors(c.Theme())
-	// TODO(mygo 1.0): .Gap(t.Space(SpaceXS)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	t := c.Theme()
 	item := ui.Row().Style(style.NoShrink(true), style.Align(style.Center), style.Gap(t.Space(SpaceXS)))
 	var labelEl ui.Element
 	item.Children(func() {
 		if facts.Warning != "" {
-			// TODO(mygo 1.0): .Background(p.Danger) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-			ui.Box().Size(DotSize, DotSize).Style(style.Radius(DotSize/2), style.Background(p.Danger), style.NoShrink(true))
+			ui.Box().Style(style.Width(DotSize), style.Height(DotSize), style.Radius(DotSize/2), style.Background(P.Danger), style.NoShrink(true))
 		}
 		labelEl = Small(label).Label(locales.NetworkValue(label)).Style(style.FontFeatures("tnum"), style.SingleLine(true), style.NoShrink(true))
 	})
-	DetailTip(labelEl, networkCardWidth, func(panel ui.Element) {
+	DetailTip(labelEl, locales.Network(), networkCardWidth, func(panel ui.Element) {
 		panel.Children(func() {
 			cardHeader(lucide.Globe(), style.Palette.TextMuted, locales.Network(), "")
 			cardRows(func() {
@@ -210,11 +205,8 @@ func ResponseNetwork(label string, facts NetworkFacts) ui.Element {
 				}
 				if facts.Warning != "" {
 					cardDivider()
-					// TODO(mygo 1.0): .Gap(t.Space(SpaceS)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-					// TODO(mygo 1.0): .Background(p.Warning.Alpha(0.12)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-					// TODO(mygo 1.0): .Padding(t.Space(SpaceS)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-					ui.Row().Style(style.Width(style.Fill), style.Gap(t.Space(SpaceS)), style.Align(style.Start), style.Radius(RadiusControl), style.Background(p.Warning.Alpha(0.12)), style.Padding(t.Space(SpaceS), t.Space(SpaceM))).Children(func() {
-						ui.Icon(lucide.TriangleAlert()).Size(IconInline, IconInline).Style(style.TextColor(style.Palette.Warning), style.NoShrink(true))
+					ui.Row().Style(style.Width(style.Fill), style.Gap(t.Space(SpaceS)), style.Align(style.Start), style.Radius(RadiusControl), style.Background(P.Warning.Alpha(0.12)), style.Padding(t.Space(SpaceS), t.Space(SpaceM))).Children(func() {
+						ui.Icon(lucide.TriangleAlert()).Style(style.Width(IconInline), style.Height(IconInline), style.TextColor(style.Palette.Warning), style.NoShrink(true))
 						Small(facts.Warning).Style(style.TextColor(style.Palette.Warning), style.Grow(1), style.MinWidth(0))
 					})
 				}
@@ -229,9 +221,8 @@ func ResponseNetwork(label string, facts NetworkFacts) ui.Element {
 func cardHeader(icon *ui.SVG, ink style.Color, title, total string) {
 	c := ui.Current()
 	t := c.Theme()
-	// TODO(mygo 1.0): .Gap(t.Space(SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 	ui.Row().Style(style.Width(style.Fill), style.Height(cardHeaderHeight), style.Align(style.Center), style.Gap(t.Space(SpaceM))).Children(func() {
-		ui.Icon(icon).Size(IconInline, IconInline).Style(style.TextColor(ink), style.NoShrink(true))
+		ui.Icon(icon).Style(style.Width(IconInline), style.Height(IconInline), style.TextColor(ink), style.NoShrink(true))
 		Body(title).Style(style.FontWeight(style.Weight(WeightMedium)), style.TextColor(style.Palette.Text), style.SingleLine(true), style.Grow(1), style.MinWidth(0))
 		if total != "" {
 			Body(total).Style(style.FontWeight(style.Weight(WeightMedium)), style.TextColor(style.Palette.Text), style.FontFeatures("tnum"), style.SingleLine(true), style.NoShrink(true))
@@ -242,14 +233,12 @@ func cardHeader(icon *ui.SVG, ink style.Color, title, total string) {
 // cardRows sets a section's rows down 6 points from its header.
 func cardRows(build func()) {
 	c := ui.Current()
-	// TODO(mygo 1.0): .Padding(c.Theme().Space(SpaceS)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 	ui.Column().Style(style.Width(style.Fill), style.Padding(c.Theme().Space(SpaceS), 0, 0, 0)).Children(build)
 }
 
 // cardDivider parts two sections of a card, 8 points above and below.
 func cardDivider() {
 	c := ui.Current()
-	// TODO(mygo 1.0): .Padding(c.Theme().Space(SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 	ui.Column().Style(style.Width(style.Fill), style.Padding(c.Theme().Space(SpaceM), 0)).Children(func() {
 		ui.Divider()
 	})
@@ -275,18 +264,12 @@ func networkRow(key, value string, wrap bool) {
 	pad := max(0, (detailRowHeight-Scaled(TextSmall)*LineSmall)/2)
 	row := ui.Row().Style(style.Width(style.Fill), style.MinHeight(detailRowHeight), style.Padding(0, 0, 0, detailIndent), style.Align(style.Start))
 	row.Children(func() {
-		// TODO(mygo 1.0): .Padding(pad) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 		Small(key).Style(style.TextColor(style.Palette.TextMuted), style.Width(detailKeyWidth), style.NoShrink(true), style.SingleLine(true), style.Padding(pad, 0, 0, 0))
 		text := value
 		if wrap {
 			text = breakNetwork(value)
 		}
-		// TODO(mygo 1.0): .Padding(pad) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-		v := Small(text).Style(style.TextColor(style.Palette.Text), style.FontFeatures("tnum"), style.Grow(1), style.MinWidth(0), style.Padding(pad, 0, 0, 0))
-		if !wrap {
-			// TODO(mygo 1.0): .SingleLine is an attribute now: put s.SingleLine(…) in the element's Style, given a signal or a function of the state
-			v.SingleLine()
-		}
+		Small(text).Style(style.TextColor(style.Palette.Text), style.FontFeatures("tnum"), style.Grow(1), style.MinWidth(0), style.Padding(pad, 0, 0, 0), style.SingleLine(!wrap))
 	})
 }
 
@@ -349,15 +332,13 @@ func timeCard(panel ui.Element, total string, timing Timing) {
 // response meta's duration does.
 func timingCard(card ui.Element, total string, timing Timing) {
 	c := ui.Current()
-	card = PopoverPanel(card)
-	// TODO(mygo 1.0): c.Size() returns a ui.Reader[ui.Size] (.Get().Width, .Get().Height) in 1.0: read it with Get in a binding to follow it
-	width, _ := c.Size()
-	if width > 0 {
-		card.Width(max(1, min(timeCardWidth, width-2*WindowMargin)))
-	} else {
-		card.Width(timeCardWidth)
-	}
-	card.Padding(c.Theme().Space(SpaceL))
+	window := c.Size()
+	card = PopoverPanel(card).Style(style.Width(func() float32 {
+		if width := window.Get().Width; width > 0 {
+			return max(1, min(timeCardWidth, width-2*WindowMargin))
+		}
+		return timeCardWidth
+	}), style.Padding(c.Theme().Space(SpaceL)))
 	timeCard(card, totalText(total, timing), timing)
 }
 
@@ -376,10 +357,7 @@ func TimingWaterfall(timing Timing, labelWidth, valueWidth float32) ui.Element {
 	}
 	return ui.Column().Style(style.Width(style.Fill)).Children(func() {
 		for i, phase := range timing.Phases {
-			// TODO(mygo 1.0): c.Key is gone: give an element its key with .Key(k), and keyed rows with ui.For
-			c.Key(i)
-			// TODO(mygo 1.0): .Gap(t.Space(SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-			ui.Row().Style(style.Width(style.Fill), style.Height(waterfallRowHeight), style.Gap(t.Space(SpaceM)), style.Align(style.Center)).Children(func() {
+			ui.Row().Key(i).Style(style.Width(style.Fill), style.Height(waterfallRowHeight), style.Gap(t.Space(SpaceM)), style.Align(style.Center)).Children(func() {
 				label := phase.Name
 				labelInk := style.Palette.TextMuted
 				if phase.Failed {
@@ -518,14 +496,30 @@ func (class StatusClass) Ink(t *ui.Theme) style.Color {
 	}
 }
 
+// ink is Ink as the palette's roles, which follow the window's theme as they
+// paint: for a style, where Ink's colors would stay those of one theme.
+func (class StatusClass) ink() style.Color {
+	switch class {
+	case StatusSuccess:
+		return style.Palette.Success
+	case StatusRedirect:
+		return style.Palette.Accent
+	case StatusClientError:
+		return style.Palette.Warning
+	case StatusServerError:
+		return style.Palette.Danger
+	default:
+		return style.Palette.TextMuted
+	}
+}
+
 // ResponseStatusWidth is the width a status pill takes for title: its text in
 // the pill's size and weight, and its padding. A caller that has room only for
 // the code can measure both and choose before the pill ever has to cut a word.
 func ResponseStatusWidth(title string) float32 {
 	c := ui.Current()
-	// TODO(mygo 1.0): c.MeasureText is gone: lay the text out with ui.ShapeText, or its spans with ui.ShapeRichText, and read its Width and Height
-	w, _ := c.MeasureText(0, ui.Span{Text: title, Style: style.Of(style.FontSize(Scaled(TextSmall)), style.FontWeight(style.Weight(WeightMedium)))})
-	return w + 2*statusPillPadX
+	l := c.ShapeText(title, style.Of(style.FontSize(Scaled(TextSmall)), style.FontWeight(style.Weight(WeightMedium))), 0)
+	return l.Width + 2*statusPillPadX
 }
 
 // ResponseStatus is the status item of Postman's status row: the status in its
@@ -536,21 +530,17 @@ func ResponseStatus(status int, label, title, meaning string) ui.Element {
 	c := ui.Current()
 	t := c.Theme()
 	class := ClassifyStatus(status)
-	ink := class.Ink(t)
+	ink := class.ink()
 	var text ui.Element
-	// TODO(mygo 1.0): .Background(ink.Alpha(0.12)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 	pill := ui.Row().Style(style.NoShrink(true), style.Align(style.Center), style.Radius(RadiusInner), style.Background(ink.Alpha(0.12)), style.Padding(statusPillPadY, statusPillPadX)).Children(func() {
-		// TODO(mygo 1.0): .TextColor(ink) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 		text = Small(label).Style(style.FontWeight(style.Weight(WeightMedium)), style.TextColor(ink), style.SingleLine(true), style.NoShrink(true))
 	})
 	if meaning == "" {
 		return pill
 	}
-	text.Description(meaning)
-	DetailTip(text, statusCardWidth, func(panel ui.Element) {
+	DetailTip(text, meaning, statusCardWidth, func(panel ui.Element) {
 		panel.Children(func() {
 			cardHeader(class.Icon(), ink, title, "")
-			// TODO(mygo 1.0): .Padding(t.Space(SpaceXS)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 			Small(meaning).Style(style.TextColor(style.Palette.TextMuted), style.FixedLineHeight(statusMeaningLine), style.Padding(t.Space(SpaceXS), 0, 0, detailIndent))
 		})
 	})
@@ -565,7 +555,7 @@ func Sparkline(counts []int, ink style.Color) ui.Element {
 	for _, n := range counts {
 		peak = max(peak, n)
 	}
-	return ui.Box().Size(sparklineWidth, sparklineHeight).Style(style.NoShrink(true)).Draw(func(p *ui.Painter, r ui.Rect) {
+	return ui.Box().Style(style.Width(sparklineWidth), style.Height(sparklineHeight), style.NoShrink(true)).Draw(func(p *ui.Painter, r ui.Rect) {
 		const stroke = 1.25
 		bottom, height := r.Y+r.H-stroke/2, r.H-stroke
 		if len(counts) < 2 {

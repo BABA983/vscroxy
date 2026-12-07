@@ -1464,12 +1464,13 @@ func (a *app) invalidate() {
 		default:
 		}
 	}
-	if a.win != nil {
-		// TODO(mygo 1.0): w.Invalidate() only repaints in 1.0, and runs no view again: keep what the view shows in signals, and set them (from a goroutine, in c.Post or w.Update)
-		a.win.Invalidate()
-	}
-	if a.inspectorWin != nil {
-		a.inspectorWin.Invalidate()
+	// The model changed off the clock: tick it on the UI thread, once for
+	// however many workers asked meanwhile.
+	if c := a.uiContext.Load(); c != nil && modelTickPosted.CompareAndSwap(false, true) {
+		c.Post(func() {
+			modelTickPosted.Store(false)
+			changed()
+		})
 	}
 }
 

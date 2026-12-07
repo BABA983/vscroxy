@@ -76,7 +76,6 @@ func TestPrimaryButtonFaces(t *testing.T) {
 		tt := ui.NewTester(func() {
 			c := ui.Current()
 			c.SetTheme(theme)
-			// TODO(mygo 1.0): .Background(theme.Background) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 			ui.Column().Style(s.Gap(8), s.Background(theme.Background)).Children(func() {
 				PrimaryButton("Rest")
 				PrimaryButtonState("Hover", ButtonHover)

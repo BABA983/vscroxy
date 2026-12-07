@@ -7,67 +7,40 @@ import (
 	"github.com/egoist/mygo/ui"
 )
 
-// ButtonBase keeps native keyboard, focus-ring and accessibility behavior.
-// The face is chosen as the button is built, so disable it through an
-// ancestor (IsDisabled includes one); Disabled on the result comes too late
-// to stop the hover face. keys draws a shortcut as Kbd caps in its tip.
-func ToolbarButton(label, tip string, active bool, keys ...string) ui.Element {
+// ToolbarButton keeps native keyboard, focus-ring and accessibility behavior.
+// Its faces are style states, so a disabled button (or one inside a disabled
+// element) shows none of them: MyGo dims it instead. active, a bool or a
+// binding, keeps the ink and the accent wash while it holds. keys draws a
+// shortcut as Kbd caps in its tip.
+func ToolbarButton[A ui.BoolValue](label, tip string, active A, keys ...string) ui.Element {
 	c := ui.Current()
-	t, p := c.Theme(), Colors(c.Theme())
-	// TODO(mygo 1.0): .Gap(t.Space(SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	b := TipKeys(ui.ButtonBase().Label(label), tip, keys...).Style(s.Height(HeightControl), s.Padding(0, Scaled(ControlPaddingX)), s.Gap(t.Space(SpaceM)), s.Radius(RadiusControl), s.Align(s.Center), s.FontSize(Scaled(TextBody)), s.TextColor(s.Palette.
-		TextMuted))
-	// TODO(mygo 1.0): IsDisabled is gone: a drawing reads p.Disabled(), true while the element or one it is inside is disabled
-	if !b.IsDisabled() {
-		if active {
-			// TODO(mygo 1.0): .TextColor is an attribute now: put s.TextColor(…) in the element's Style, given a signal or a function of the state
-			b.TextColor(s.Palette.Text)
-		}
-		// TODO(mygo 1.0): Pressed() is gone: style the press with s.Pressed(…), or use .OnPointer
-		// TODO(mygo 1.0): Hovered() is gone: style the hover with s.Hover(…), or follow it with .OnHover(func(in bool) { … })
-		switch {
-		case b.Pressed():
-			// TODO(mygo 1.0): .Background is an attribute now: put s.Background(…) in the element's Style, given a signal or a function of the state
-			b.Background(p.MutedPressed)
-		case b.Hovered():
-			// TODO(mygo 1.0): .Background is an attribute now: put s.Background(…) in the element's Style, given a signal or a function of the state
-			b.Background(p.MutedHover)
-		case active:
-			// TODO(mygo 1.0): .Background is an attribute now: put s.Background(…) in the element's Style, given a signal or a function of the state
-			b.Background(p.Accent)
-		}
-	}
-	// A disabled control keeps its own text color: MyGo already draws disabled
-	// elements at half opacity, and painting the faint color as well dimmed
-	// them twice.
-	return b
+	t := c.Theme()
+	return TipKeys(ui.ButtonBase().Label(label), tip, keys...).Style(
+		s.Height(HeightControl), s.Padding(0, Scaled(ControlPaddingX)), s.Gap(t.Space(SpaceM)),
+		s.Radius(RadiusControl), s.Align(s.Center), s.FontSize(Scaled(TextBody)),
+		s.TextColor(s.Palette.TextMuted),
+		s.When(Bool(active), s.TextColor(s.Palette.Text), s.Background(P.Accent)),
+		s.Hover(s.Background(P.MutedHover)),
+		s.Pressed(s.Background(P.MutedPressed)),
+		// A disabled control keeps its own text color and no face: MyGo
+		// already draws it at half opacity.
+		s.Disabled(s.Background(s.Transparent)),
+	)
 }
 
 // FooterButton is one action in the footer bar: 22 points high, at rest
 // 12-point muted text with no face of its own. The pointer brings a face, and
 // an item that is on keeps its ink so a toggle still reads as on without
 // carrying a second background down the bar.
-func FooterButton(label, tip string, on bool) ui.Element {
-	c := ui.Current()
-	t, p := c.Theme(), Colors(c.Theme())
-	b := Tip(ui.ButtonBase().Label(label), tip).Style(s.Height(HeightControlSmall), s.Padding(0, Scaled(ControlPaddingXSmall)), s.Radius(RadiusInner), s.Align(s.Center), s.FontSize(Scaled(TextSmall)), s.TextColor(s.Palette.
-		TextMuted))
+func FooterButton[O ui.BoolValue](label, tip string, on O) ui.Element {
+	b := Tip(ui.ButtonBase().Label(label), tip).Style(
+		s.Height(HeightControlSmall), s.Padding(0, Scaled(ControlPaddingXSmall)), s.Radius(RadiusInner),
+		s.Align(s.Center), s.FontSize(Scaled(TextSmall)), s.TextColor(s.Palette.TextMuted),
+		s.When(Bool(on), s.TextColor(s.Palette.Text)),
+		s.Hover(s.Background(P.MutedHover), s.TextColor(s.Palette.Text)),
+		s.Pressed(s.Background(P.MutedPressed), s.TextColor(s.Palette.Text)),
+	)
 	b.Children(func() { ui.Text(label).Style(s.FontSize(Scaled(TextSmall))) })
-	// TODO(mygo 1.0): Pressed() is gone: style the press with s.Pressed(…), or use .OnPointer
-	// TODO(mygo 1.0): Hovered() is gone: style the hover with s.Hover(…), or follow it with .OnHover(func(in bool) { … })
-	switch {
-	case b.Pressed():
-		// TODO(mygo 1.0): .TextColor is an attribute now: put s.TextColor(…) in the element's Style, given a signal or a function of the state
-		// TODO(mygo 1.0): .Background is an attribute now: put s.Background(…) in the element's Style, given a signal or a function of the state
-		b.Background(p.MutedPressed).TextColor(s.Palette.Text)
-	case b.Hovered():
-		// TODO(mygo 1.0): .TextColor is an attribute now: put s.TextColor(…) in the element's Style, given a signal or a function of the state
-		// TODO(mygo 1.0): .Background is an attribute now: put s.Background(…) in the element's Style, given a signal or a function of the state
-		b.Background(p.MutedHover).TextColor(s.Palette.Text)
-	case on:
-		// TODO(mygo 1.0): .TextColor is an attribute now: put s.TextColor(…) in the element's Style, given a signal or a function of the state
-		b.TextColor(s.Palette.Text)
-	}
 	return b
 }
 
@@ -87,9 +60,9 @@ func RowIconButton(label, tip string, icon *ui.SVG) ui.Element {
 // iconAction is a ToolbarButton that is a square of size, with the icon as its
 // only child.
 func iconAction(label, tip string, icon *ui.SVG, size float32, keys ...string) ui.Element {
-	return ToolbarButton(label, tip, false, keys...).Size(size, size).
-		Style(s.Padding(0), s.Justify(s.Center)).Children(func() {
-		ui.Icon(icon).Size(IconInline, IconInline)
+	return ToolbarButton(label, tip, false, keys...).
+		Style(s.Width(size), s.Height(size), s.Padding(0), s.Justify(s.Center)).Children(func() {
+		ui.Icon(icon).Style(s.Width(IconInline), s.Height(IconInline))
 	})
 }
 
@@ -114,49 +87,41 @@ func PrimaryButton(label string) ui.Element {
 // constructor still owns the geometry and label; only the theme's accent
 // colors change, so a plate shows exactly what the pointer would.
 func PrimaryButtonState(label string, state ButtonState) ui.Element {
-	c := ui.Current()
-	t := c.Theme()
-	face := *t
+	b := ui.PrimaryButton(label).Style(s.Height(HeightControl), s.Padding(0, Scaled(ControlPaddingX)),
+		s.FontSize(Scaled(TextBody)), s.FontWeight(s.Weight(WeightMedium)), s.Radius(RadiusControl))
 	switch state {
 	case ButtonHover:
-		face.Accent, face.AccentHover, face.AccentPressed = s.Palette.AccentHover, s.Palette.AccentHover, s.Palette.AccentHover
+		b.Style(s.Background(s.Palette.AccentHover))
 	case ButtonPressed:
-		face.Accent, face.AccentHover, face.AccentPressed = s.Palette.AccentPressed, s.Palette.AccentPressed, s.Palette.AccentPressed
+		b.Style(s.Background(s.Palette.AccentPressed))
 	}
-	c.SetTheme(&face)
-	b := ui.PrimaryButton(label).Style(s.Height(HeightControl), s.Padding(0, Scaled(ControlPaddingX)), s.FontSize(Scaled(TextBody)), s.FontWeight(s.Weight(
-		WeightMedium)), s.Radius(RadiusControl))
-	c.SetTheme(t)
 	return b
 }
 
 // PrimaryButtonBusy is PrimaryButton while work runs under it: the button is
 // disabled and a spinner turns where its label is. The label keeps its space,
 // so the button is the same width busy or idle.
-func PrimaryButtonBusy(label string, busy bool) ui.Element {
-	if !busy {
-		return PrimaryButton(label)
-	}
-	return busyButton(PrimaryButton(""), label, 500, s.Palette.AccentText)
+func PrimaryButtonBusy[B ui.BoolValue](label string, busy B) ui.Element {
+	return busyButton(PrimaryButton(label), label, busy, 500, s.Palette.AccentText)
 }
 
 // SecondaryButtonBusy is SecondaryButton while work runs under it: the same
 // disabled face and spinner as PrimaryButtonBusy, in the text color.
-func SecondaryButtonBusy(label string, busy bool) ui.Element {
-	if !busy {
-		return SecondaryButton(label)
-	}
-	return busyButton(SecondaryButton(""), label, 400, s.Palette.Text)
+func SecondaryButtonBusy[B ui.BoolValue](label string, busy B) ui.Element {
+	return busyButton(SecondaryButton(label), label, busy, 400, s.Palette.Text)
 }
 
-// busyButton disables b and turns a spinner where its label is. b is named by
-// label, and an invisible copy of the label holds the width it had.
-func busyButton(b ui.Element, label string, weight int, ink s.Color) ui.Element {
-	b = b.Label(label).Disabled(true)
+// busyButton disables b and turns a spinner where its label is while busy
+// holds. b keeps its label, invisible while busy, so it holds its width.
+func busyButton[B ui.BoolValue](b ui.Element, label string, busy B, weight int, ink s.Color) ui.Element {
+	working := Bool(busy)
+	b = b.Label(label).Disabled(working)
 	b.Children(func() {
-		ui.Text(label).Style(s.FontSize(Scaled(TextBody)), s.FontWeight(s.Weight(weight)), s.Opacity(0))
-		ui.Box().Style(s.Position(s.Absolute), s.Left(0), s.Top(0), s.Right(0), s.Bottom(0), s.Align(s.Center), s.Justify(s.Center)).Children(func() {
-			ui.Spinner().Label(label).Style(s.TextColor(ink))
+		ui.Text(label).Style(s.FontSize(Scaled(TextBody)), s.FontWeight(s.Weight(weight)), s.When(working, s.Opacity(0)))
+		ui.Show(working, func() {
+			ui.Box().Style(s.Position(s.Absolute), s.Left(0), s.Top(0), s.Right(0), s.Bottom(0), s.Align(s.Center), s.Justify(s.Center)).Children(func() {
+				ui.Spinner().Label(label).Style(s.TextColor(ink))
+			})
 		})
 	})
 	return b
@@ -173,19 +138,12 @@ func SecondaryButton(label string) ui.Element {
 // stays clear until hovered, so neither the resting wash nor the pressed face
 // replaces the hairline.
 func secondary(label string, height, inset, size float32) ui.Element {
-	c := ui.Current()
-	t, p := c.Theme(), Colors(c.Theme())
-	// TODO(mygo 1.0): .Border(p.Border) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Border(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	b := ui.Button(label).Style(s.Height(height), s.Padding(0, Scaled(inset)), s.FontSize(Scaled(size)), s.Radius(RadiusInner), s.BorderWidth(HairlineWidth), s.BorderColor(p.Border), s.TextColor(s.Palette.
-		Text))
-	// TODO(mygo 1.0): IsDisabled is gone: a drawing reads p.Disabled(), true while the element or one it is inside is disabled
-	// TODO(mygo 1.0): Hovered() is gone: style the hover with s.Hover(…), or follow it with .OnHover(func(in bool) { … })
-	// TODO(mygo 1.0): Pressed() is gone: style the press with s.Pressed(…), or use .OnPointer
-	if !b.IsDisabled() && (b.Hovered() || b.Pressed()) {
-		// TODO(mygo 1.0): .Background is an attribute now: put s.Background(…) in the element's Style, given a signal or a function of the state
-		b.Background(p.Foreground.Alpha(0.05))
-	}
-	return b
+	return ui.Button(label).Style(s.Height(height), s.Padding(0, Scaled(inset)), s.FontSize(Scaled(size)),
+		s.Radius(RadiusInner), s.BorderWidth(HairlineWidth), s.BorderColor(P.Border), s.TextColor(s.Palette.Text),
+		s.Background(s.Transparent),
+		s.Hover(s.Background(P.Foreground.Alpha(0.05))),
+		s.Pressed(s.Background(P.Foreground.Alpha(0.05))),
+		s.Disabled(s.Background(s.Transparent)))
 }
 
 // ChipButton is a control with the neutral face and no text of its own: the
@@ -194,7 +152,6 @@ func secondary(label string, height, inset, size float32) ui.Element {
 func ChipButton(label, tip string) ui.Element {
 	c := ui.Current()
 	t := c.Theme()
-	// TODO(mygo 1.0): .Gap(t.Space(SpaceS)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 	return faced(func() ui.Element { return Tip(ui.ButtonBase().Label(label), tip) }).
 		Style(s.Height(HeightControlSmall), s.Padding(0, Scaled(ControlPaddingXSmall)), s.Gap(t.Space(SpaceS)), s.Radius(RadiusControl), s.Align(s.Center))
 }
@@ -210,23 +167,18 @@ func CompactButton(label string) ui.Element {
 // leads the label, so an add action uses the same plus as a table's add row.
 func LinkButton(label string, icon ...*ui.SVG) ui.Element {
 	c := ui.Current()
-	t, p := c.Theme(), Colors(c.Theme())
-	// TODO(mygo 1.0): .Gap(t.Space(SpaceXS)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	b := Tip(ui.ButtonBase().Label(label), label).Style(s.Height(HeightControlSmall), s.Padding(0, Scaled(ControlPaddingXSmall)), s.Gap(t.Space(SpaceXS)), s.Radius(RadiusInner), s.Align(s.Center), s.FontSize(Scaled(TextMeta)), s.TextColor(s.Palette.
-		TextMuted))
+	t := c.Theme()
+	b := Tip(ui.ButtonBase().Label(label), label).Style(s.Height(HeightControlSmall), s.Padding(0, Scaled(ControlPaddingXSmall)),
+		s.Gap(t.Space(SpaceXS)), s.Radius(RadiusInner), s.Align(s.Center), s.FontSize(Scaled(TextMeta)),
+		s.TextColor(s.Palette.TextMuted),
+		s.Hover(s.Background(P.MutedHover), s.TextColor(s.Palette.Text)),
+		s.Disabled(s.Background(s.Transparent), s.TextColor(s.Palette.TextMuted)))
 	b.Children(func() {
 		if len(icon) > 0 && icon[0] != nil {
-			ui.Icon(icon[0]).Size(IconInline, IconInline)
+			ui.Icon(icon[0]).Style(s.Width(IconInline), s.Height(IconInline))
 		}
 		ui.Text(label).Style(s.FontSize(Scaled(TextMeta)))
 	})
-	// TODO(mygo 1.0): Hovered() is gone: style the hover with s.Hover(…), or follow it with .OnHover(func(in bool) { … })
-	// TODO(mygo 1.0): IsDisabled is gone: a drawing reads p.Disabled(), true while the element or one it is inside is disabled
-	if b.Hovered() && !b.IsDisabled() {
-		// TODO(mygo 1.0): .TextColor is an attribute now: put s.TextColor(…) in the element's Style, given a signal or a function of the state
-		// TODO(mygo 1.0): .Background is an attribute now: put s.Background(…) in the element's Style, given a signal or a function of the state
-		b.Background(p.MutedHover).TextColor(s.Palette.Text)
-	}
 	return b
 }
 
@@ -252,9 +204,6 @@ func Kbd(key string) ui.Element {
 	ink := func(text string, minWidth float32) ui.Element {
 		return ui.Text(text).Style(s.FontSize(Scaled(TextMeta)), s.TextColor(s.Palette.TextMuted), s.FontFeatures("ss06,ss07"), s.SingleLine(true), s.MinWidth(minWidth), s.TextAlign(s.Center))
 	}
-	// TODO(mygo 1.0): .Gap(t.Space(SpaceHair)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	// TODO(mygo 1.0): .Padding(t.Space(SpaceXS)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	// TODO(mygo 1.0): .Margin(-t.Space(SpaceHair)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Margin(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 	e := ui.Row().Style(s.Gap(t.Space(SpaceHair)), s.Align(s.Center), s.Height(HeightInlineKbd), s.Padding(t.Space(SpaceXS)), s.Radius(RadiusInner), s.Margin(-t.Space(SpaceHair), 0), s.Justify(s.Center))
 	e.Children(func() {
 		if prefix != "" {
@@ -270,78 +219,50 @@ func Kbd(key string) ui.Element {
 // dialog's footer, not in a row or a menu. A destructive action outside a
 // dialog asks first, or is a menu item.
 func DestructiveButton(label string) ui.Element {
-	c := ui.Current()
-	t, p := c.Theme(), Colors(c.Theme())
-	face := *t
-	face.Accent, face.AccentText = p.Danger, p.PrimaryForeground
-	face.AccentHover = p.Danger.Mix(p.Foreground, 0.12)
-	face.AccentPressed = p.Danger.Mix(p.Foreground, 0.22)
-	c.SetTheme(&face)
-	b := ui.PrimaryButton(label).Style(s.Height(HeightControl), s.Padding(0, Scaled(ControlPaddingX)), s.FontSize(Scaled(TextBody)), s.FontWeight(s.Weight(
-		WeightMedium)), s.Radius(RadiusControl))
-	c.SetTheme(t)
-	return b
+	return ui.PrimaryButton(label).Style(s.Height(HeightControl), s.Padding(0, Scaled(ControlPaddingX)),
+		s.FontSize(Scaled(TextBody)), s.FontWeight(s.Weight(WeightMedium)), s.Radius(RadiusControl),
+		s.Background(P.Danger), s.TextColor(P.PrimaryForeground),
+		s.Hover(s.Background(destructiveHover)), s.Pressed(s.Background(destructivePressed)))
 }
 
-// faced builds a MyGo control with the neutral face and no border. MyGo
-// picks a control's resting, hover and pressed colors from the theme as
-// it is built, so the theme is swapped only around the constructor and
-// disabled controls keep MyGo's own handling.
+// The destructive faces: Danger darkened toward the ink, on each theme.
+var (
+	destructiveHover   = s.LightDark(Light.Danger.Mix(Light.Foreground, 0.12), Dark.Danger.Mix(Dark.Foreground, 0.12))
+	destructivePressed = s.LightDark(Light.Danger.Mix(Light.Foreground, 0.22), Dark.Danger.Mix(Dark.Foreground, 0.22))
+)
+
+// faced styles a MyGo control with the neutral face and no border: the
+// muted wash at rest, deeper under the pointer and the press.
 func faced(build func() ui.Element) ui.Element {
-	c := ui.Current()
-	t, p := c.Theme(), Colors(c.Theme())
-	face := *t
-	face.Surface, face.SurfaceHover, face.SurfacePressed = p.Muted, p.MutedHover, p.MutedPressed
-	face.Border = s.Color{}
-	c.SetTheme(&face)
-	e := build()
-	c.SetTheme(t)
-	return e
+	return build().Style(s.Background(P.Muted), s.BorderWidth(0),
+		s.Hover(s.Background(P.MutedHover)), s.Pressed(s.Background(P.MutedPressed)))
 }
 
 // SwatchButton picks a color; the chosen one carries a check mark, and a hovered
 // one an outline, so the color itself stays unaltered.
-func SwatchButton(label string, color s.Color, chosen bool) ui.Element {
-	b := Tip(ui.ButtonBase().Label(label), label).Checked(chosen).Size(HeightControl, HeightControl).
-		Style(s.Radius(RadiusControl), s.Background(color), s.Align(s.Center), s.Justify(s.Center))
-	// TODO(mygo 1.0): Hovered() is gone: style the hover with s.Hover(…), or follow it with .OnHover(func(in bool) { … })
-	// TODO(mygo 1.0): IsDisabled is gone: a drawing reads p.Disabled(), true while the element or one it is inside is disabled
-	if b.Hovered() && !b.IsDisabled() {
-		// TODO(mygo 1.0): .Border is an attribute now: put s.Border(…) in the element's Style, given a signal or a function of the state
-		b.Border(HairlineWidth, s.Palette.Text)
-	}
+func SwatchButton[C ui.BoolValue](label string, color s.Color, chosen C) ui.Element {
+	b := Tip(ui.ButtonBase().Label(label), label).Checked(chosen).
+		Style(s.Width(HeightControl), s.Height(HeightControl), s.Radius(RadiusControl), s.Background(color),
+			s.Align(s.Center), s.Justify(s.Center),
+			s.Hover(s.BorderWidth(HairlineWidth), s.BorderColor(s.Palette.Text)))
 	return b.Children(func() {
-		if chosen {
+		ui.Show(chosen, func() {
 			ui.Text("✓").Style(s.FontSize(Scaled(TextBody)), s.FontWeight(s.Weight(WeightMedium)), s.TextColor(SwatchText))
-		}
+		})
 	})
 }
 
 // FilterChip is a small multi-select chip: a filled wash with ink text while
 // on, a hairline with muted text while off, and the hover wash either way.
-// The caller reads Clicked and flips its own state.
-func FilterChip(label string, on bool) ui.Element {
+// The caller flips its own state in OnClick.
+func FilterChip[O ui.BoolValue](label string, on O) ui.Element {
 	c := ui.Current()
-	t, p := c.Theme(), Colors(c.Theme())
-	// TODO(mygo 1.0): .Gap(t.Space(SpaceXS)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	b := ui.ButtonBase().Label(label).Style(s.Height(18), s.Padding(0, Scaled(SpaceS)+2), s.Radius(9), s.Align(s.Center), s.Gap(t.Space(SpaceXS)))
-	ink := s.Palette.TextMuted
-	if on {
-		// TODO(mygo 1.0): .Background is an attribute now: put s.Background(…) in the element's Style, given a signal or a function of the state
-		b.Background(p.Muted)
-		ink = s.Palette.Text
-	} else {
-		// TODO(mygo 1.0): .InsetShadow is an attribute now: put s.InsetShadow(…) in the element's Style, given a signal or a function of the state
-		b.InsetShadow(0, 0, 0, HairlineWidth, p.Border)
-	}
-	// TODO(mygo 1.0): Hovered() is gone: style the hover with s.Hover(…), or follow it with .OnHover(func(in bool) { … })
-	// TODO(mygo 1.0): Pressed() is gone: style the press with s.Pressed(…), or use .OnPointer
-	if b.Hovered() || b.Pressed() {
-		// TODO(mygo 1.0): .Background is an attribute now: put s.Background(…) in the element's Style, given a signal or a function of the state
-		b.Background(p.MutedHover)
-	}
-	// TODO(mygo 1.0): .TextColor is an attribute now: put s.TextColor(…) in the element's Style, given a signal or a function of the state
-	b.TextColor(ink)
+	t := c.Theme()
+	b := ui.ButtonBase().Label(label).Style(s.Height(18), s.Padding(0, Scaled(SpaceS)+2), s.Radius(9),
+		s.Align(s.Center), s.Gap(t.Space(SpaceXS)),
+		s.TextColor(s.Palette.TextMuted), s.Shadow(s.BoxShadow{Spread: HairlineWidth, Color: P.Border, Inset: true}),
+		s.When(Bool(on), s.Background(P.Muted), s.TextColor(s.Palette.Text), s.Shadow(s.BoxShadow{})),
+		s.Hover(s.Background(P.MutedHover)), s.Pressed(s.Background(P.MutedHover)))
 	b.Children(func() {
 		ui.Text(label).Style(s.FontSize(Scaled(TextMeta)), s.LineHeight(LineMeta)).AccessHidden(true)
 	})

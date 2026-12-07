@@ -219,7 +219,7 @@ func timingWaterfall(timing *capture.Timing) {
 			// up and read as part of the trace.
 			info := uikit.ToolbarButton(locales.Info(), "", false).Size(24, 24).Padding(0).Justify(s.Center).Shrink(0)
 			info.Children(func() { ui.Icon(infoIcon).Size(uikit.IconInline, uikit.IconInline) })
-			uikit.DetailTip(info, 320, func(panel ui.Element) {
+			uikit.DetailTip(info, locales.Info(), 320, func(panel ui.Element) {
 				panel.Children(func() {
 					// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 					ui.Column().Style(s.Gap(t.Space(uikit.SpaceM))).Children(func() {

@@ -16,7 +16,8 @@ const tipBreakRun = 32
 // hairline edge, RadiusPanel, 6 by 10 of padding and the small text role at
 // the normal ink. It is the one tip the app draws; nothing styles its own.
 // A URL or another long run breaks after / ? & = - _ . and every 32
-// characters, so a tip never runs off the window.
+// characters, so a tip never runs off the window. text is a string, or a
+// binding the tip follows.
 //
 // The timing is MyGo's TooltipBase: the pointer rests for TooltipDelay (120ms)
 // before the tip appears, and within two thirds of it
@@ -24,35 +25,33 @@ const tipBreakRun = 32
 // does not wait again. Keyboard focus shows the tip at once; Escape hides it;
 // it goes above e, or below where there is no room. e is described to
 // assistive technology.
-func Tip(e ui.Element, text string) ui.Element {
+func Tip[T ui.StringValue](e ui.Element, text T) ui.Element {
 	return TipKeys(e, text)
 }
 
 // TipKeys is Tip with the shortcut as quiet text after the sentence:
-// TipKeys(c, b, "Hide sidebar", "⌘", "B") reads "⌘B".
-func TipKeys(e ui.Element, text string, keys ...string) ui.Element {
-	c := ui.Current()
-	if text == "" && len(keys) == 0 {
+// TipKeys(b, "Hide sidebar", "⌘", "B") reads "⌘B".
+func TipKeys[T ui.StringValue](e ui.Element, text T, keys ...string) ui.Element {
+	if v, ok := any(text).(string); ok && v == "" && len(keys) == 0 {
 		return e
 	}
-	t := c.Theme()
-	// TODO(mygo 1.0): ui.TooltipBase takes the tip's text in 1.0, which also names the anchor for assistive technology: ui.TooltipBase(anchor, text, fn)
-	ui.TooltipBase(e, func(tip ui.Element) {
+	t := ui.Current().Theme()
+	sentence := String(text)
+	// The tip's text is what assistive technology reads of e: the sentence,
+	// then its keys.
+	ui.TooltipBase(e, func() string { return tipDescription(sentence(), keys) }, func(tip ui.Element) {
 		tipFace(tip)
 		tip.Children(func() {
-			// TODO(mygo 1.0): .Gap(t.Space(SpaceS)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 			ui.Row().Style(style.Align(style.Center), style.Gap(t.Space(SpaceS))).Children(func() {
-				if text != "" {
-					ui.Text(breakTip(text)).Style(style.FontSize(Scaled(TextSmall)), style.LineHeight(LineSmall), style.TextColor(style.Palette.Text))
-				}
+				ui.Show(func() bool { return sentence() != "" }, func() {
+					ui.Text(func() string { return breakTip(sentence()) }).Style(style.FontSize(Scaled(TextSmall)), style.LineHeight(LineSmall), style.TextColor(style.Palette.Text))
+				})
 				if len(keys) > 0 {
-					ui.Text(shortcutLabel(keys)).Style(style.FontSize(Scaled(TextMeta)), style.FontWeight(style.Weight(WeightMedium)), style.TextColor(style.Palette.
-						TextMuted), style.SingleLine(true))
+					ui.Text(shortcutLabel(keys)).Style(style.FontSize(Scaled(TextMeta)), style.FontWeight(style.Weight(WeightMedium)), style.TextColor(style.Palette.TextMuted), style.SingleLine(true))
 				}
 			})
 		})
 	})
-	e.Description(tipDescription(text, keys))
 	return e
 }
 
@@ -82,22 +81,16 @@ func tipDescription(text string, keys []string) string {
 // face, 2×4 inset, 450-point wrap and three-layer shadow. The tip's
 // own short words do not need a corner or a border as a card would.
 func tipFace(tip ui.Element) {
-	c := ui.Current()
-	t, p := c.Theme(), Colors(c.Theme())
-	tip.Background(p.Background).TextColor(style.Palette.Text).Radius(0).MaxWidth(Scaled(TipMaxWidth)).
-		Padding(TipPaddingY, TipPaddingX)
-	ShadowPopover.Apply(tip, t.Dark)
+	tip.Style(style.Background(P.Background), style.TextColor(style.Palette.Text), style.Radius(0), style.MaxWidth(Scaled(TipMaxWidth)),
+		style.Padding(TipPaddingY, TipPaddingX), ShadowPopover.Attr())
 }
 
 // cardFace is the rich hover card: a 320-point panel with the same shadow as
 // the small tip and 12 points of inset on all four sides.
 func cardFace(tip ui.Element) {
-	c := ui.Current()
-	t, p := c.Theme(), Colors(c.Theme())
-	tip.Background(p.Background).TextColor(style.Palette.Text).Radius(RadiusControl).
-		Width(Scaled(CardTipWidth)).MaxWidth(Scaled(TipMaxWidth)).
-		Padding(Scaled(CardTipPaddingY), Scaled(CardTipPaddingX), Scaled(CardTipPaddingBottom), Scaled(CardTipPaddingX))
-	ShadowPopover.Apply(tip, t.Dark)
+	tip.Style(style.Background(P.Background), style.TextColor(style.Palette.Text), style.Radius(RadiusControl),
+		style.Width(Scaled(CardTipWidth)), style.MaxWidth(Scaled(TipMaxWidth)),
+		style.Padding(Scaled(CardTipPaddingY), Scaled(CardTipPaddingX), Scaled(CardTipPaddingBottom), Scaled(CardTipPaddingX)), ShadowPopover.Attr())
 }
 
 // TipSurface gives a tip built by the caller the kit's one face: a square
@@ -109,24 +102,24 @@ func TipSurface(tip ui.Element) {
 }
 
 // DetailTip gives e the rich hover card behind a response's status, time,
-// size and network facts. width is the card's own width, clamped to the
-// window; body styles the popover panel and adds its children, once: the panel
-// is already a popover face with 12 points of padding on every side and no
-// gap, so each card sets the rhythm of its own sections. It shows below e, as
-// a tip does, after the same short rest.
-func DetailTip(e ui.Element, width float32, body func(panel ui.Element)) ui.Element {
+// size and network facts. description is what the card is about, for
+// assistive technology; it becomes e's description, and MyGo shows no tip
+// without one. width is the card's own width, clamped to the window; body
+// styles the popover panel and adds its children, each time the card shows:
+// the panel is already a popover face with 12 points of padding on every
+// side and no gap, so each card sets the rhythm of its own sections. It
+// shows by e as a tip does, after the same short rest.
+func DetailTip(e ui.Element, description string, width float32, body func(panel ui.Element)) ui.Element {
 	c := ui.Current()
 	t := c.Theme()
-	// TODO(mygo 1.0): c.Size() returns a ui.Reader[ui.Size] (.Get().Width, .Get().Height) in 1.0: read it with Get in a binding to follow it
-	window, _ := c.Size()
-	if window > 0 {
-		width = max(1, min(width, window-2*WindowMargin))
-	}
-	// TODO(mygo 1.0): ui.TooltipBase takes the tip's text in 1.0, which also names the anchor for assistive technology: ui.TooltipBase(anchor, text, fn)
-	ui.TooltipBase(e, func(tip ui.Element) {
-		tip.AttachTo(e, style.AnchorBottomStart, style.AnchorTopStart).Margin(t.Space(SpaceS), 0, 0, 0)
-		// TODO(mygo 1.0): .Padding(t.Space(SpaceL)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-		PopoverPanel(tip).Style(style.Width(width), style.Padding(t.Space(SpaceL)), style.Gap(0))
+	size := c.Size()
+	ui.TooltipBase(e, description, func(tip ui.Element) {
+		PopoverPanel(tip).Style(style.Width(func() float32 {
+			if window := size.Get().Width; window > 0 {
+				return max(1, min(width, window-2*WindowMargin))
+			}
+			return width
+		}), style.Padding(t.Space(SpaceL)), style.Gap(0))
 		body(tip)
 	})
 	return e
@@ -202,66 +195,18 @@ func (card HoverCard) describe() string {
 // described to assistive technology by its text, since MyGo's tooltip itself
 // is not read. TooltipBase's placement keeps it clear of the window's edges.
 func CardTip(e ui.Element, card HoverCard) ui.Element {
-	return cardTip(e, card, nil, nil)
-}
-
-// CardTips is CardTip's rich-tip timing shared by the cells of a table or the
-// rows of a list. Build one per view and give each cell tips.Tip: the delay
-// otherwise copies the whole theme for every cell on every frame.
-type CardTips struct{ theme ui.Theme }
-
-// NewCardTips captures the frame's theme with the rich tip's longer delay.
-func NewCardTips() *CardTips {
-	c := ui.Current()
-	theme := *c.Theme()
-	theme.TooltipDelay = cardTipDelay
-	return &CardTips{theme: theme}
-}
-
-// Tip is CardTip with the timing the CardTips was built with.
-func (s *CardTips) Tip(e ui.Element, card HoverCard) ui.Element {
-	return cardTip(e, card, nil, &s.theme)
-}
-
-// CardTipBeside is CardTip opened beside e: the card's top edge is level with
-// e's and it starts a step to e's right. A sidebar row uses it, so its card
-// lies beside the sidebar rather than over the rows above.
-func CardTipBeside(e ui.Element, card HoverCard) ui.Element {
-	c := ui.Current()
-	return cardTip(e, card, func(tip ui.Element) {
-		tip.AttachTo(e, style.AnchorTopRight, style.AnchorTopLeft).MarginStart(c.Theme().Space(SpaceS))
-	}, nil)
-}
-
-// A rich card appears much later than a one-line tip: about 650ms after the
-// pointer settles. The theme is scoped to the card's construction,
-// which is when MyGo reads TooltipDelay.
-const cardTipDelay = 650 * time.Millisecond
-
-// cardTip is the body of CardTip and CardTipBeside; place, when set, positions
-// the card inside TooltipBase. shared, when set, is the frame's theme already
-// carrying the rich-tip delay, so that a table's cells do not copy it each.
-func cardTip(e ui.Element, card HoverCard, place func(tip ui.Element), shared *ui.Theme) ui.Element {
 	c := ui.Current()
 	if card.Title == "" && card.Meta == "" && len(card.Rows) == 0 && len(card.Blocks) == 0 {
 		return e
 	}
 	t := c.Theme()
-	cardTheme := shared
-	if cardTheme == nil {
-		local := *t
-		local.TooltipDelay = cardTipDelay
-		cardTheme = &local
+	if card.description == "" {
+		card.description = card.describe()
 	}
-	c.SetTheme(cardTheme)
-	// TODO(mygo 1.0): ui.TooltipBase takes the tip's text in 1.0, which also names the anchor for assistive technology: ui.TooltipBase(anchor, text, fn)
-	ui.TooltipBase(e, func(tip ui.Element) {
+	ui.TooltipBase(e, card.description, func(tip ui.Element) {
 		cardFace(tip)
-		if place != nil {
-			place(tip)
-		}
+		cardWait(tip, e)
 		tip.Children(func() {
-			// TODO(mygo 1.0): .Gap(t.Space(SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 			ui.Column().Style(style.Gap(t.Space(SpaceM))).Children(func() {
 				if card.Title != "" || card.Meta != "" || len(card.Rows) > 0 {
 					hoverCardBlock(t, card.Title, card.Meta, card.Rows)
@@ -275,12 +220,37 @@ func cardTip(e ui.Element, card HoverCard, place func(tip ui.Element), shared *u
 			})
 		})
 	})
-	c.SetTheme(t)
-	if card.description == "" {
-		card.description = card.describe()
-	}
-	e.Description(card.description)
 	return e
+}
+
+// CardTipBeside is CardTip for a sidebar row. MyGo places every tip by its
+// anchor alike, above it or below where there is no room, so the card no
+// longer lies beside the row.
+func CardTipBeside(e ui.Element, card HoverCard) ui.Element {
+	return CardTip(e, card)
+}
+
+// A rich card appears much later than a one-line tip: about 650ms after the
+// pointer settles.
+const cardTipDelay = 650 * time.Millisecond
+
+// cardWait keeps a card shown for the pointer unseen until it has rested on
+// anchor for cardTipDelay. The window's tips share one delay, the theme's
+// TooltipDelay, after which the card's tip shows; the card waits out the
+// rest. A card shown for the keyboard focus shows at once, as a tip does.
+func cardWait(tip, anchor ui.Element) {
+	c := ui.Current()
+	delay := c.Theme().TooltipDelay
+	if delay == 0 {
+		delay = 600 * time.Millisecond // MyGo's own when the theme sets none.
+	}
+	rest := cardTipDelay - max(delay, 0)
+	if rest <= 0 || ui.Untrack(anchor.Focused) {
+		return
+	}
+	waiting := ui.NewSignal(true)
+	tip.Style(style.When(waiting.Get, style.Opacity(0)))
+	ui.OnCleanup(c.After(rest, func() { waiting.Set(false) }))
 }
 
 // hoverCardBlock draws one group of a card: a title that wraps to three lines
@@ -291,32 +261,25 @@ func cardTip(e ui.Element, card HoverCard, place func(tip ui.Element), shared *u
 func hoverCardBlock(t *ui.Theme, title, meta string, rows []HoverCardRow) {
 	ui.Column().Children(func() {
 		if title != "" {
-			// TODO(mygo 1.0): .TextColor(t.Text) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-			ui.Text(breakTip(title)).Style(style.FontSize(Scaled(TextBody)), style.FontWeight(style.Weight(WeightMedium)), style.LineHeight(LineBody), style.TextColor(t.Text), style.MaxLines(3))
+			ui.Text(breakTip(title)).Style(style.FontSize(Scaled(TextBody)), style.FontWeight(style.Weight(WeightMedium)), style.LineHeight(LineBody), style.TextColor(style.Palette.Text), style.MaxLines(3))
 		}
 		if meta != "" {
 			line := Meta(meta).Style(style.SingleLine(true))
 			if title != "" {
-				// TODO(mygo 1.0): .Padding is an attribute now: put s.Padding(…) in the element's Style, given a signal or a function of the state
-				line.Padding(t.Space(SpaceXS), 0, 0, 0)
+				line.Style(style.Padding(t.Space(SpaceXS), 0, 0, 0))
 			}
 		}
 		if len(rows) > 0 {
-			// TODO(mygo 1.0): .Gap(t.Space(SpaceS)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-			// TODO(mygo 1.0): .Padding(t.Space(SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 			ui.Column().Style(style.Gap(t.Space(SpaceS)), style.Padding(t.Space(SpaceM), 0, 0, 0)).Children(func() {
 				for _, row := range rows {
 					if row.Key == "" && row.Value == "" {
 						continue
 					}
-					// TODO(mygo 1.0): .Gap(t.Space(SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 					ui.Row().Style(style.Width(style.Fill), style.Gap(t.Space(SpaceM)), style.Align(style.Start)).Children(func() {
-						// TODO(mygo 1.0): .TextColor(t.TextMuted) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-						Small(row.Key).Style(style.TextColor(t.TextMuted), style.SingleLine(true), style.Width(Scaled(CardKeyWidth)), style.NoShrink(true))
+						Small(row.Key).Style(style.TextColor(style.Palette.TextMuted), style.SingleLine(true), style.Width(Scaled(CardKeyWidth)), style.NoShrink(true))
 						// A URL reads as text here, not as code: the card is a
 						// sentence about the row, and one face holds it.
-						// TODO(mygo 1.0): .TextColor(t.Text) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-						Small(breakTip(row.Value)).Style(style.TextColor(t.Text), style.Grow(1), style.MinWidth(0))
+						Small(breakTip(row.Value)).Style(style.TextColor(style.Palette.Text), style.Grow(1), style.MinWidth(0))
 					})
 				}
 			})

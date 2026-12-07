@@ -18,14 +18,13 @@ func TestTabsUsePaneHeightAndWash(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			theme := Theme(tc.dark)
 			p := Colors(theme)
-			selected := 0
+			selected := ui.NewSignal(0)
 			tt := ui.NewTester(func() {
 				c := ui.Current()
 				c.SetTheme(theme)
-				// TODO(mygo 1.0): .Background(theme.Background) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 				ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill), s.Background(theme.Background), s.Gap(4)).Children(func() {
-					Tabs(&selected, "Pane", "Params", "Headers")
-					SubTabs(&selected, "Response", "Body", "Cookies")
+					Tabs(selected, "Pane", "Params", "Headers")
+					SubTabs(selected, "Response", "Body", "Cookies")
 				})
 			}, 320, 120)
 			tt.Frame()
@@ -36,7 +35,7 @@ func TestTabsUsePaneHeightAndWash(t *testing.T) {
 				{"Pane: Params", HeightRow},
 				{"Response: Body", HeightControlSmall},
 			} {
-				a, ok := tt.Access(tc.name)
+				a, ok := tt.AccessNamed(tc.name)
 				if !ok {
 					t.Fatalf("%s is missing", tc.name)
 				}
@@ -47,7 +46,7 @@ func TestTabsUsePaneHeightAndWash(t *testing.T) {
 			img := tt.Image()
 			sample := func(name string) s.Color {
 				t.Helper()
-				a, ok := tt.Access(name)
+				a, ok := tt.AccessNamed(name)
 				if !ok {
 					t.Fatalf("%s is missing", name)
 				}
@@ -80,7 +79,6 @@ func TestTabStripFadesOnlyCutOffRows(t *testing.T) {
 		tt := ui.NewTester(func() {
 			c := ui.Current()
 			c.SetTheme(theme)
-			// TODO(mygo 1.0): .Background(surface) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 			ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill), s.Background(surface)).Children(func() {
 				tabStripOn(surface, func() {
 					ui.Box().Style(s.Width(content), s.Height(20), s.Background(ink))

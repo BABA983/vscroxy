@@ -14,12 +14,12 @@ func TestToastsSitAboveTheFooter(t *testing.T) {
 	tt := ui.NewTester(func() {
 		c := ui.Current()
 		c.SetTheme(Theme(false))
-		c.AddToast(ui.Toast{ID: "copied", Title: "Copied as cURL"})
 		ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill)).Children(func() {
 			ui.Spacer()
 			ui.Row().Style(s.Height(HeightFooter)).Label("Footer")
 		})
 		Toasts()
+		c.AddToast(ui.Toast{ID: "copied", Title: "Copied as cURL"})
 	}, 800, 600)
 	tt.Frame()
 	tt.Advance(250 * time.Millisecond)

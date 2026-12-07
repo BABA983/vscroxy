@@ -10,17 +10,14 @@ import (
 // DataList owns the list theme and the row marker: a selected row draws the
 // marker at its leading edge without the caller doing either.
 func TestDataListDrawsTheSelectionMarker(t *testing.T) {
-	selected := 1
-	// TODO(mygo 1.0): ui.ListState is gone: List takes items, a key and a row function; selection is a *ui.Signal[K] or a *ui.Set[K]
-	state := ui.ListState{Selected: &selected}
+	selected := ui.NewSignal(1)
 	tt := ui.NewTester(func() {
 		c := ui.Current()
 		c.SetTheme(Theme(false))
-		// TODO(mygo 1.0): .Background(Colors(c.Theme()).Background) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-		ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill), s.Background(Colors(c.Theme()).Background)).Children(func() {
-			DataListIndexed(&state, 2, func(i int) {
+		ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill), s.Background(P.Background)).Children(func() {
+			DataListIndexed(2, func(i int) {
 				ui.Text([]string{"First", "Second"}[i]).Style(s.Height(HeightRow), s.Padding(0, 8))
-			}).Style(s.Height(HeightRow * 2))
+			}).Select(selected).Style(s.Height(HeightRow * 2))
 		})
 	}, 320, 120)
 	tt.Frame()
@@ -33,5 +30,8 @@ func TestDataListDrawsTheSelectionMarker(t *testing.T) {
 	want := Colors(Theme(false)).Faint
 	if got.R < want.R-2 || got.R > want.R+2 || got.G < want.G-2 || got.G > want.G+2 || got.B < want.B-2 || got.B > want.B+2 {
 		t.Fatalf("marker pixel = %v, want the unfocused marker %v", got, want)
+	}
+	if u := tt.Untracked(); len(u) > 0 {
+		t.Fatalf("untracked signal reads: %v", u)
 	}
 }

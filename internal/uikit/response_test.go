@@ -149,7 +149,6 @@ func TestNetworkCardKeySharesFirstLine(t *testing.T) {
 	tt := ui.NewTester(func() {
 		c := ui.Current()
 		c.SetTheme(theme)
-		// TODO(mygo 1.0): .Background(theme.Background) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 		ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill), s.Background(theme.Background), s.Padding(24)).Children(func() {
 			ResponseNetwork("HTTP/2", facts)
 		})
@@ -160,7 +159,7 @@ func TestNetworkCardKeySharesFirstLine(t *testing.T) {
 	if !ok {
 		t.Fatal("the network item is missing")
 	}
-	tt.Move(label.X+label.W/2, label.Y+label.H/2)
+	tt.MoveTo(ui.Point{X: label.X + label.W/2, Y: label.Y + label.H/2})
 	tt.Advance(time.Second)
 	tt.Frame()
 	tt.Frame()

@@ -51,10 +51,10 @@ func TestSettingsRowKeepsTheLabelColumnAndWrapsTheHint(t *testing.T) {
 
 // A single-line control's label sits on the control's line, not above it.
 func TestSettingsRowCentersTheLabelOnASingleLineControl(t *testing.T) {
-	var value string
+	value := ui.NewSignal("")
 	tt := ui.NewTester(func() {
 		SettingsRow("Port", func() ui.Element {
-			return Input(&value).Label("Proxy port").Style(s.Width(100))
+			return Input(value).Label("Proxy port").Style(s.Width(100))
 		}, "")
 	}, 640, 120)
 	label, ok := tt.Find("Port")
@@ -74,8 +74,8 @@ func TestSettingsRowCentersTheLabelOnASingleLineControl(t *testing.T) {
 	}
 }
 
-// A label wider than the old fixed column takes the width it needs on the
-// next frame, up to the cap; a short label keeps the old column.
+// A label wider than the old fixed column takes the width it needs, up to the
+// cap, and the group's other labels share its column.
 func TestSettingsGroupWidensForALongLabel(t *testing.T) {
 	tt := ui.NewTester(func() {
 		SettingsGroup("Response", func() {
@@ -99,5 +99,13 @@ func TestSettingsGroupWidensForALongLabel(t *testing.T) {
 	short, ok := tt.Find("Port")
 	if !ok || short.X != long.X {
 		t.Fatalf("labels do not share the group column: long %v short %v", long, short)
+	}
+	value, _ := tt.Find("Value")
+	port, _ := tt.Find("80")
+	if value.X != port.X || value.X < long.X+long.W {
+		t.Fatalf("controls do not line up after the widest label: %v %v, label %v", value, port, long)
+	}
+	if u := tt.Untracked(); len(u) > 0 {
+		t.Errorf("untracked reads: %v", u)
 	}
 }
