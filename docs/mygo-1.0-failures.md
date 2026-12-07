@@ -1,0 +1,291 @@
+# MyGo 1.0 port: failing internal/app tests
+
+First full run on `mygo-1.0` at 91d7b47e: 1263 pass, 264 fail. Each test ran in its own process. Delete this file with docs/mygo-1.0-port.md once the port is done.
+
+## Group 1 (90)
+
+- TestAFilterMovesTheChoiceToTheRowLeft — ui_test.go:8095: the filter left the inspector on 1, want the surviving request
+- TestAPIWorkflowPreservesIndependentContracts — ui_test.go:4440: ui: no element labeled "Collection" among ["Main window" "Hide sidebar" "Commands" "Search requests, traffic a
+- TestAWidenedChoiceStaysChosen — ui_test.go:8124: Shift-click chose 1 rows, holds 1 and 2: true false
+- TestActiveToolChipsChangeConfigurationInBothWorkspaces — ui_test.go:296: ui: no element labeled "Close tab: Settings" among ["Main window" "Hide sidebar" "Commands" "Search requests, 
+- TestAllowListFromSettingsAndToolbar — ui_test.go:1564: ui: no element labeled "Only show allowed traffic" among ["Main window" "Hide sidebar" "Commands" "Search requ
+- TestBatchReplaySendsChosenRequestsInOrder — ui_test.go:5721: the batch replay did not finish
+- TestBodyAutomaticallyChoosesAUsableMode — ui_test.go:2136: switching requests kept an unusable body mode
+- TestBodyModeSurvivesIncomingTraffic — ui_test.go:2242: manual body mode was not selected
+- TestBodyTabFormatIndentsTheDraftBody — ui_test.go:4638: ui: no element labeled "Request body" takes a click at its middle: another or a scroll bar covers it, it has n
+- TestBodyTextFindKeepsContextAndCannotEditCapture — ui_test.go:2157: Find in the body reader searched traffic instead
+- TestBreakpointDialogValidatesEditsAndKeepsOriginalActionReachable — ui_test.go:760: Escape aborted a live request
+- TestBreakpointTemplatesSaveAMessageAndApplyItAtALaterPauseOfThatPhase — ui_test.go:990: ui: no element labeled "Breakpoint template" among ["Main window" "Hide sidebar" "Commands" "Search requests, 
+- TestBulkEditAsksBeforeShowingCredentials — ui_test.go:5091: bulk edit opened without warning about credentials: ["Main window" "Hide sidebar" "Commands" "Search requests,
+- TestCaptureCompactLayoutKeepsSearchUsableAcrossEmptyResults — ui_test.go:6855: traffic rows are not 24px: {566 146.5 50 15}, {566 178.5 32 15}
+- TestCaptureDetailSurvivesUnrelatedTraffic — ui_test.go:3681: diff did not move to the later change
+- TestCaptureDraftComparisonKeepsTheTrafficContextAndLastSend — ui_test.go:4206: ui: no element labeled "Pre-request script" takes a click at its middle: another or a scroll bar covers it, it
+- TestCaptureHostColumnSortsByHostNotScheme — ui_test.go:6842: Host used URL scheme order: {566 146.5 50 15}, {566 178.5 32 15}; descending true
+- TestCaptureKeepsSelectionAcrossListChanges — ui_test.go:3601: hiding the selected request did not choose a surviving row
+- TestCaptureOrdersRequestsByNumberAndCaptureTime — ui_test.go:3543: # did not order rows as [/last /middle /first]
+- TestCapturePatternSearchSyntax — ui_test.go:7081: an invalid regular expression was not explained or stole editing focus
+- TestCaptureRegressionIsAnOrdinarySavedRequestWithChecks — ui_test.go:5541: capture did not become an unsent regression draft
+- TestCaptureScreenKeepsExplanationsOut — ui_test.go:8377: the empty list lost its title or its actions: ["Main window" "Hide sidebar" "Commands" "Search requests, traff
+- TestCaptureSearchAndFilterFailuresAreRecoverable — ui_test.go:1948: search hid captured traffic without explaining why: ["Main window" "Hide sidebar" "Commands" "Search requests,
+- TestCaptureSelectionFollowsKeysAndExcludesHiddenRows — ui_test.go:3769: filtered-out requests remained chosen for bulk export: 2 chosen, holds 1: true, holds 2: true
+- TestCaptureSelectionShowsListAndWindowFocus — ui_test.go:6525: focused=false: fill pixel {212 216 211 255}, want RGB [231 234 230]
+- TestCaptureSelectionSummarizesAndComparesArbitraryRequests — ui_test.go:5593: two-item P50 was not nearest rank
+- TestCaptureStartsBelowThreeBars — ui_test.go:2668: the table's head is not 24 high: {222 105 48 32}
+- TestCaptureTableScrollsAndKeepsEachViewsPlace — ui_test.go:1177: a new capture view must follow latest without inheriting another view's position
+- TestCaptureUIUsesOnlyTheRunningListener — ui_test.go:1437: closed proxy must not advertise its old address
+- TestCapturedRequestOpensInItsOwnTabsAndKeepsItsOriginal — ui_test.go:2421: ui: no element labeled "Request pane options" among ["Main window" "Hide sidebar" "Commands" "Search requests,
+- TestCollectionDocumentationView — ui_test.go:7813: documentation view lacks its content: [Main window Hide sidebar Commands Search requests, traffic and commands
+- TestConcurrentRequestTabsOwnTheirResponses — ui_test.go:4328: ui: no element labeled "Post-response script" takes a click at its middle: another or a scroll bar covers it, 
+- TestConnectionDiagnosticsMatchTheTargetOriginAndKeepFilters — ui_test.go:7255: ui: no element labeled "Actual traffic" takes a click at its middle: another or a scroll bar covers it, it has
+- TestConnectionExplanationScrollsLongErrorsWithoutTruncatingDiagnostics — ui_test.go:1117: failure evidence is not visible
+- TestConnectionExplanationsUseCapturedStageWithoutNeedingALog — ui_test.go:1085: wrong explanation for stage "DNS": ["Main window" "Hide sidebar" "Commands" "Search requests, traffic and comm
+- TestConnectionFailureCanBeFoundAndCopiedWithoutInventingAnHTTPError — ui_test.go:1030: missing stage-specific explanation or uncertainty
+- TestCountsAreSaidOnce — ui_test.go:8255: the footer does not say how much the view hides: ["Main window" "Hide sidebar" "Commands" "Search requests, tr
+- TestCredentialsAreMaskedUntilRevealed — ui_test.go:2108: reveal did not show the captured header
+- TestCurlImportAndCopyKeepExistingDrafts — ui_test.go:4558: ui: no element labeled "cURL command" among ["Main window" "Hide sidebar" "Commands" "Search requests, traffic
+- TestDesktopLayoutDefaultsSideBySideAndSwitchesWithoutLosingCaptureContext — ui_test.go:6313: ui: no element labeled "Stacked layout" among ["Main window" "Hide sidebar" "Commands" "Search requests, traff
+- TestDeviceOnboardingCertificateHTTPSAndLiveTunnelRevocation — ui_test.go:5381: ui: no element labeled "Connect a device…" among ["Main window" "Hide sidebar" "Commands" "Search requests, tr
+- TestDiffDistinguishesAnEmptyBaselineFromNoBaseline — ui_test.go:3838: an empty HTTP response was incorrectly treated as no baseline
+- TestEditorRequestTabsStayWholeWords — ui_test.go:3467: the Headers tab is cut to 58 of 61
+- TestEscapeClearsTheSearchText — ui_test.go:8165: the search did not narrow the list: ""
+- TestExperimentWorkbenchComparesIndependentRunsAndReopensWithoutSending — panic: runtime error: invalid memory address or nil pointer dereference [recovered, repanicked]
+- TestFilterTokensRemoveOnlyTheirOwnCondition — ui_test.go:7023: removing status cleared other conditions or left a stale token
+- TestFirstResponseMovesOnlyAnUntouchedDivider — ui_test.go:5065: the first response left the request 45%
+- TestGraphQLRuleEditorPersistsAndPreviewsSelection — ui_test.go:5158: selected operation preview did not match [Main window Hide sidebar Commands Search requests, traffic and comma
+- TestHeaderContextFilterUsesEitherSideContainsWithoutLeakingCredentials — ui_test.go:7530: ui: no element labeled "header key 2" opens its own menu at its middle: another covers it, it has no size, or 
+- TestHeaderRowKeyboardRevealAndCustomMethod — ui_test.go:4977: ui: no element labeled "header key 1" takes a click at its middle: another or a scroll bar covers it, it has n
+- TestHeaderValueColumnFitsACommonMediaType — ui_test.go:2853: the value cell is 16 wide, "application/json" needs 128 plus its padding
+- TestJSONExpansionSurvivesIncomingTraffic — ui_test.go:2279: ui: no element labeled "Expand response JSON /data/nested" takes a click at its middle: another or a scroll ba
+- TestKeyboardDebuggingLoopDoesNotSendThroughDialogsOrRepeatWhileWaiting — ui_test.go:6660: list Enter did not inspect the focused request
+- TestMethodMenuTypesACustomMethod — ui_test.go:5036: typed method was not offered: [Main window Hide sidebar Commands Search requests, traffic and commands Ctrl K 
+- TestNarrowResponsePaneKeepsItsTabsAndNumbers — ui_test.go:2728: Timing tab is not wholly visible: ui: no element labeled "Response pane: Timing" among ["Main window" "Hide si
+- TestNativeCommandsRespectModalScopeAndDraftCloseProtection — ui_test.go:6804: native command flow.edit unavailable
+- TestOpenRequestsKeepDraftsAndConfirmClose — ui_test.go:4075: ui: no element labeled "Request body" takes a click at its middle: another or a scroll bar covers it, it has n
+- TestProxyPortEditorSavesWithoutInterruptingCapture — ui_test.go:3915: ui: no element labeled "Proxy port" among ["Main window" "Hide sidebar" "Commands" "Search requests, traffic a
+- TestQueryAutocompleteCompletesKeysAndValuesWithoutTakingEnterOrDown — ui_test.go:7177: Enter after free text: query "lo"
+- TestQuerySyntaxTurnsFinishedTokensIntoChips — ui_test.go:7130: finished token: status "", query "login status:4xx ", visible [2]
+- TestReplayLinksRevealFilteredSourceAndCompareWithoutGuessingURL — ui_test.go:5644: replay source link missing: ["Main window" "Hide sidebar" "Commands" "Search requests, traffic and commands" "
+- TestReplayResultDoesNotStealFocusAndKeepsItsSource — ui_test.go:3819: inspect did not retain the exact replay response and source
+- TestRequestBodyEditorKeepsTheDraftInSync — ui_test.go:1987: ui: no element labeled "Request body" takes a click at its middle: another or a scroll bar covers it, it has n
+- TestRequestBodyToolsLayout — ui_test.go:3429: body tools are not one row: type {234 151 94 120}, reader {391 191 100 28}, format {495 191 82 28}
+- TestRequestLayoutTogglePinsTheSplit — ui_test.go:2977: ui: no element labeled "Stacked layout" among ["Main window" "Hide sidebar" "Commands" "Search requests, traff
+- TestRequestResourcesPreserveDraftAndTreeExpansion — ui_test.go:1307: ui: no element labeled "Collection: Workspace" among ["Main window" "Hide sidebar" "Commands" "Search requests
+- TestRequestRunsOpenInTheRightSidebar — ui_test.go:3345: ui: no element labeled "List projects" among ["Main window" "Hide sidebar" "Commands" "Search requests, traffi
+- TestRequestTabsFillTheRowAndHideMoreWhenTheyFit — ui_test.go:3511: the body's own actions have no More menu
+- TestResponseHeaderShowsTheExchangeWithoutInventingAStatus — ui_test.go:2395: the response header removed connection diagnostics
+- TestRetentionDropsOldestUnpinnedFlowsPastEitherLimit — ui_test.go:1639: ui: no element labeled "2 requests" among ["Main window" "Hide sidebar" "Commands" "Search requests, traffic a
+- TestRuleEditorPersistsOrderingTogglesAndCapturedMock — ui_test.go:5267: ui: no element labeled "api.example.com/projects" among ["Main window" "Hide sidebar" "Commands" "Search reque
+- TestSavedRequestHistoryShowsLinkedRunsReadOnly — ui_test.go:4015: ui: no element labeled "Run #1 result" among ["Main window" "Hide sidebar" "Commands" "Search requests, traffi
+- TestSearchPlaceholderYieldsToANarrowField — ui_test.go:2896: width 480: placeholder "Search host or path, or status:>=400…", want "Search host or path" (field {X:0 Y:0 W:0
+- TestSendCancellationKeepsTheSentSnapshotAndDoesNotRetry — ui_test.go:7607: a sourceless cancelled send was not retained in send history
+- TestSendResultsSeparateFailuresAndLinkTheExactAttempt — ui_test.go:7765: old response was attributed to current edits
+- TestSettingsCategoriesKeepNativeNavigationAndEditorRoutes — ui_test.go:1659: ui: no element labeled "Dark" among ["Main window" "Hide sidebar" "Commands" "Search requests, traffic and com
+- TestSettingsOpensExistingEditors — ui_test.go:1478: no element shows "Default upstream"
+- TestSettingsSwitchesApplyAtOnce — ui_test.go:1514: no Disable caching switch
+- TestSettingsTabChangesSharedState — ui_test.go:5865: ui: no element labeled "Dark" among ["Main window" "Hide sidebar" "Commands" "Search requests, traffic and com
+- TestSetupGuideAdvancesFromWhatTheAppObserves — ui_test.go:5997: guide true, current 1 true
+- TestSetupGuideBannerClosesOnTheFirstDecryptedRequest — ui_test.go:6086: banner completion left guide true and picked 1
+- TestShellKeepsItsControlsInsideTheWindow — ui_test.go:250: the layout and Settings are not inside the title bar's end at width=1280: {1022 8 28 28} {1201.12 480.5 45 17}
+- TestSidebarRegionsScrollApart — ui_test.go:2706: the traffic region did not scroll: 275 → 275
+- TestSourcesListsTheBusiestAndShowsTheRest — ui_test.go:2468: ui: no element labeled "Show all domains" takes a click at its middle: another or a scroll bar covers it, it h
+- TestSplitDoubleClickRestoresInspectorSplitters — ui_test.go:6412: ui: no element labeled "Stacked layout" among ["Main window" "Hide sidebar" "Commands" "Search requests, traff
+- TestTheTrafficListTakesTheKeysOnLaunch — ui_test.go:8143: the arrow key did not move the inspector: {id:1 debugKey:8bd8950b-826f-4ea2-bde8-9e32f768e9b6 debugRun: live:f
+- TestTitleBarAndFooterShareOneGrid — ui_test.go:471: the title bar has no layout switch
+- TestTitleBarKeepsGlobalControlsBehindOneGear — ui_test.go:380: the layout switch is not before the gear in the title bar: {X:0 Y:0 W:0 H:0}
+- TestWebSocketBreakpointOverSessionAndPayloadValidation — ui_test.go:904: expired message pause remains actionable
+- TestWorkspaceKeepsCaptureAndDraftIndependent — ui_test.go:1261: ui: no element labeled "api.example.com/login" among ["Main window" "Hide sidebar" "Commands" "Search requests
+
+## Group 2 (25)
+
+- TestAPIContractRowMenu — menu_test.go:240: the API contract menu is missing "Open": []
+- TestCollectionFolderMenuCreatesRequestsAndFolders — menu_test.go:196: the folder menu is missing "New request": []
+- TestCollectionFolderMenuRunsThatFolder — menu_test.go:98: the folder menu is missing "Run…": []
+- TestCollectionRequestMenuSendsCopiesAndGeneratesCode — menu_test.go:41: the request menu is missing "Send request": []
+- TestCollectionRequestMenusMatch — menu_test.go:164: the request's right-click menu is empty
+- TestCollectionTreeRowKeysActOnTheFocusedRow — command_registry_test.go:373: the request row lost the keyboard before F2
+- TestDebugHistoryLinksExactSendsAndSurvivesRestartAndReusedIDs — debug_history_test.go:101: lost the applied scenario: [Main window Hide sidebar Commands Search requests, traffic and commands Ctrl K Sho
+- TestFilterHistoryIgnoresASuggestionPick — input_history_test.go:294: suggestion pick left query "sta"
+- TestFilterHistoryYieldsToOpenSuggestions — input_history_test.go:266: the filter suggestion list did not open: [Main window Hide sidebar Commands Search requests, traffic and comma
+- TestGRPCDocumentImportReflectionCallsAndPersistence — grpc_test.go:218: ui: no element labeled "Send message" among ["Main window" "Hide sidebar" "Commands" "Search requests, traffic
+- TestGRPCEditorTabsCollapseIntoOneMenu — grpc_test.go:327: the select does not list Message: []
+- TestGraphQLSchemaCompletionHoverAndDiagnostics — graphql_test.go:189: ui: no element labeled "GraphQL query" takes a click at its middle: another or a scroll bar covers it, it has 
+- TestOpenRequestKeepsItsActions — hover_test.go:81: ui: no element labeled "Search collections" among ["Main window" "Hide sidebar" "Commands" "Search requests, t
+- TestPasteAsTextActionExpiresWhenTheDraftChanges — panic: runtime error: index out of range [-1] [recovered, repanicked]
+- TestPasteAsTextRestoresTheOldDraftAndInsertsTheCommand — url_paste_test.go:84: the cURL command did not fill the draft: "POST" "https://old.test/start"
+- TestPasteCurlIntoURLFillsTheWholeDraft — url_paste_test.go:51: method/URL = "GET" "https://api.example.com/projects"
+- TestPasteCurlShowsParserWarningsOnTheNotice — url_paste_test.go:109: Chrome PowerShell command was not imported: "GET" "https://api.example.com/projects"
+- TestPreviewLimitedOnlyWhenTheBodyWasCut — palette_panels_screenshot_test.go:307: ui: no element labeled "List projects" among ["Main window" "Hide sidebar" "Commands" "Search requests, traffi
+- TestRequestRunsKeepTheirOwnEmptyState — palette_panels_screenshot_test.go:241: ui: no element labeled "List projects" among ["Main window" "Hide sidebar" "Commands" "Search requests, traffi
+- TestSecondPasteInvalidatesTheFirstPasteAsTextAction — panic: runtime error: index out of range [-1] [recovered, repanicked]
+- TestShortcutHelpYieldsToTextFocus — command_registry_test.go:303: Help › Keyboard Shortcuts kept its menu accelerator while the text field has focus: &{ID:app.shortcuts Label:K
+- TestSnapshotText — snapshots_test.go:184: missing "In · bytes-back": [Main window Hide sidebar Commands Search requests, traffic and commands Ctrl K Sho
+- TestTableRowMenuIsInTheInspectorMenu — menu_test.go:333: the row's menu is empty
+- TestTableRowMenuOpensFromADurationCell — menu_test.go:302: right-clicking Duration opened [], want the row menu
+- TestURLHistoryYieldsToVariableCompletion — input_history_test.go:199: completion did not open: [Main window Hide sidebar Commands Search requests, traffic and commands Ctrl K Show 
+
+## Group 3 (27)
+
+- TestAdvancedReplayCountsCompletedAndCanceledSends — replay_test.go:201: replay did not finish
+- TestAdvancedReplayIntervalSpacesStarts — replay_test.go:322: replay did not finish
+- TestAdvancedReplayRunsConcurrentlyAndSummarizesStatuses — replay_test.go:150: replay did not finish
+- TestAutoSelectHeapStaysFlatAtTheLimit — steady_state_test.go:68: 500 arrivals: 32.8 MiB, 500 rows, 0 open documents
+- TestBodyFindBadRegexShowsTheErrorAndNoMatches — body_find_test.go:235: find bar never took focus: [Main window Hide sidebar Commands Search requests, traffic and commands Ctrl K Sho
+- TestBodyFindCaseSensitiveNeedsFindFocus — body_find_test.go:133: find bar never took focus: [Main window Hide sidebar Commands Search requests, traffic and commands Ctrl K Sho
+- TestBodyFindOptionKeysPressOnce — body_find_test.go:88: find bar never took focus: [Main window Hide sidebar Commands Search requests, traffic and commands Ctrl K Sho
+- TestBodyFindSurvivesReformattedAnswer — body_find_test.go:180: find bar never took focus: [Main window Hide sidebar Commands Search requests, traffic and commands Ctrl K Sho
+- TestBodyFindWholeWordExcludesSubstrings — body_find_test.go:220: find bar never took focus: [Main window Hide sidebar Commands Search requests, traffic and commands Ctrl K Sho
+- TestCaptureSplitRowClickSelectsAndFocusesItsGroup — capture_split_test.go:407: row "4 200 GET" is not drawn
+- TestCaptureSplitShowsDataRowsInBothGroups — capture_split_test.go:310: group 1 owns no visible, marked data row: {Role:0 Name: Value: Description: Placeholder: RoleDescription: Boun
+- TestCodeMockEditorAndSavedRuleLifecycle — scripts_test.go:522: mock script editor = [Main window Hide sidebar Commands Search requests, traffic and commands Ctrl K Show righ
+- TestCollectionRecordingUIReflectsRemoteScopeAndGuardsRunningForm — collection_recording_ui_test.go:72: disabled form shows stale local scope: {open:true reviewed:false collection:Local draft environment:Other host
+- TestCollectionRecordingUIStartStopAndDismiss — collection_recording_ui_test.go:45: running counters not visible
+- TestCollectionSettingsGiveRequestsTheirAuth — request_fields_test.go:734: ui: no element labeled "List projects" among ["Main window" "Hide sidebar" "Commands" "Search requests, traffi
+- TestContextMenuOpensAtThePointerAndMarksItsRow — menu_position_test.go:34: the tree menu did not open: []
+- TestGlobalSearchCommandsAreRegistered — global_search_test.go:303: typing after search.focus left the query "findmex", want the selected text replaced
+- TestGlobalSearchOptionsChangeMatches — global_search_test.go:131: match case = 5, want 4
+- TestHeaderGridCompletesNamesAndValues — httpdocs_test.go:70: header name completion did not open: {field: kind:0 header: open:false selected:0 start:0 caret:0 dismissed: p
+- TestHeaderGridKeepsVariableCompletion — httpdocs_test.go:112: variable completion did not win over the header value: {field: kind:0 header: open:false selected:0 start:0 ca
+- TestParamsEditorUpdatesURLWithoutLosingDuplicateKeysOrEscapedPath — request_fields_test.go:377: ui: no element labeled "Auth" takes a click at its middle: another or a scroll bar covers it, it has no size, 
+- TestRenamingAFolderFromItsSettings — request_fields_test.go:874: ui: no element labeled "List projects" among ["Main window" "Hide sidebar" "Commands" "Search requests, traffi
+- TestReplayDialogSingleSendRestoresInspectNotification — replay_test.go:275: replay did not finish
+- TestRequestBarKeepsProtocolsInTheMethodMenu — protocol_url_test.go:49: ui: no element labeled "Request protocol" among ["Main window" "Hide sidebar" "Commands" "Search requests, tra
+- TestSplitRightAndCloseGroupCommands — capture_split_test.go:259: Split Right stayed enabled with two groups
+- TestUIScreensUseTheCatalog — i18n_test.go:136: not a catalog message: protobuf_ui.go: "Message %d"
+- TestUpstreamSettingsEditorAppliesRulesAndBypass — upstream_test.go:346: no element shows "Default upstream"
+
+## Group 4 (19)
+
+- TestChosenScriptRowUsesSelectionWash — selection_test.go:42: dark=false: only 0 pixels of the chosen row use the {230 234 229 255 0 true [0 0 0]} wash
+- TestCookieManagerEntryPoints — cookies_persistence_test.go:678: Manage cookies did not open the manager
+- TestCookieToolbarStaysOneRow — cookies_persistence_test.go:901: the ⋯ menu lacks Save to jar: []
+- TestDeletingAFolderRemovesItsTreeOnly — delete_test.go:34: ui: no element labeled "Collection: Shop/Orders" among ["Main window" "Hide sidebar" "Commands" "Search reques
+- TestHostProfileNameCommitsOnBlurAndEscapeReverts — hosts_test.go:281: after Escape the field says "Staging", want Renamed
+- TestMCPCatalogFollowsTheRequestTab — mcp_catalog_test.go:36: clicking a tool chose row 1, tool "echo"
+- TestReplaceAllConfirmsBeforeWriting — tab_quick_pick_test.go:484: the confirmation does not name the change: [Main window Hide sidebar Commands Search requests, traffic and com
+- TestRequestCookiesViewShowsCapturedCookieHeader — cookies_persistence_test.go:749: ui: no element labeled "Reveal cookie values" takes a click at its middle: another or a scroll bar covers it, 
+- TestRequestCopyCodeDialog — request_copy_test.go:175: ui: no element labeled "Close" takes a click at its middle: another or a scroll bar covers it, it has no size,
+- TestRequestEditorKeepsItsHeightAt200Percent — keyboard_zoom_test.go:156: the tester is at zoom 1, want 2
+- TestSSESessionUILiveSearchCopyAndStop — sse_session_test.go:72: response headers not inspectable
+- TestSSESessionUIRetentionAndEvictedSelection — sse_session_test.go:215: evicted selection still offered a stale payload
+- TestSearchReplaceCommandsAreRegistered — search_replace_test.go:436: confirmation is not drawn: [Main window Hide sidebar Commands Search requests, traffic and commands Ctrl K Sho
+- TestTabQuickPickCommandHasAKey — tab_quick_pick_test.go:169: the command did not open the picker: [Main window Hide sidebar Commands Search requests, traffic and commands 
+- TestTabQuickPickFiltersAndActivates — tab_quick_pick_test.go:35: the tab picker is missing: [Main window Hide sidebar Commands Search requests, traffic and commands Ctrl K Sho
+- TestTwoPendingProjectsEachGetTheirOwnPrompt — workspace_trust_test.go:446: trust prompt never drew: [Main window Hide sidebar Commands Search requests, traffic and commands Ctrl K Show 
+- TestUpdateDialogCancelsTheDownloadOnly — update_check_test.go:469: a cancelled download left {open:false version: done:0 total:0 restarting:false cancel:<nil>}
+- TestWhatsNewActionOpensTheReleasePageThroughTheWindow — update_check_test.go:294: click "View release notes": ui: no element labeled "View release notes" among [] (texts [])
+- TestZoomCommandsPersist — keyboard_zoom_test.go:113: Ctrl+= left zoom at 1, want 1.1
+
+## Group 5 (37)
+
+- TestACapturedRequestIsEditedInPlaceAndDiscardedBackToTheCapture — scenarios_ui_test.go:120: discarding edits did not reopen the capture as it was
+- TestAutoGeneratedHeadersRespectUserHeadersAndCount — auto_headers_test.go:89: the chip does not count the remaining generated rows: [Main window Hide sidebar Commands Search requests, traf
+- TestBodyMenuCopiesJSONAtCaret — json_breadcrumbs_test.go:310: body menu lacks "Copy JSONPath": []
+- TestBreadcrumbBarSegmentsAndClipboard — json_breadcrumbs_test.go:53: bar = "$"
+- TestBreadcrumbSegmentsMoveTheCaret — panic: runtime error: index out of range [1] with length 1 [recovered, repanicked]
+- TestBreadcrumbSiblingMenuJumps — panic: runtime error: index out of range [-1] [recovered, repanicked]
+- TestBreakpointModalKeysResolveThePause — https_test.go:183: the pause was not resolved
+- TestCaptureFilterCombinationControls — capture_views_test.go:309: ui: no element labeled "Reset all" among ["Main window" "Hide sidebar" "Commands" "Search requests, traffic an
+- TestCollectionExamplesBecomeAScenarioThatAnswersForEachRequest — scenarios_ui_test.go:396: ui: no element labeled "Collection: Shop" among ["Main window" "Hide sidebar" "Commands" "Search requests, tra
+- TestComposeTemplateFillsAnEmptyDraftAndIsGoneOnceDirty — rules_compose_raw_test.go:137: Start from stayed on a dirty draft: ["Main window" "Hide sidebar" "Commands" "Search requests, traffic and com
+- TestEscapeCancelsTreeDrag — library_move_test.go:353: no Shop row
+- TestMockingAnExampleOpensARuleThatAnswersWithIt — scenarios_ui_test.go:451: ui: no element labeled "GET  List projects" among ["Main window" "Hide sidebar" "Commands" "Search requests, t
+- TestMoveToCommandOpensDialog — library_move_test.go:388: menu item "Move to…" is not shown
+- TestNetworkModalEditsAndConfirmsDeletionAt960 — network_test.go:343: ui: no element labeled "Custom preset" among ["Custom network presets" "Custom network presets" "HTTP, inspect
+- TestNetworkRuleEditorCopiesConditionsAndPersists — network_test.go:439: preset values were not copied: &{Name:Rule DownPerSec:0 UpPerSec:0 Latency:0s FailurePercent:0}
+- TestProtobufInspectorLoadsSchemaAndSelectsMessages — panic: runtime error: slice bounds out of range [2:1] [recovered, repanicked]
+- TestQuickFixShortcutOnAndOffAVariable — quickfix_test.go:301: Cmd+. did not open fixes on the variable
+- TestRawJoinsThePaneRowsOnlyWithRoom — rules_compose_raw_test.go:208: Raw is not a request tab at the wide width: ["Main window" "Hide sidebar" "Commands" "Search requests, traffic
+- TestRequestConsoleAndRunsAreVisibleWithoutReexecution — scenarios_ui_test.go:160: ui: no element labeled "Collection options" among ["Main window" "Hide sidebar" "Commands" "Search requests, t
+- TestResponseCheckHintDismissalLastsForTheSession — polish_response_ui_test.go:259: the hint stayed after it was dismissed
+- TestRulesFilterHidesNonMatchingRows — rules_compose_raw_test.go:34: rules did not list before filtering: ["Main window" "Hide sidebar" "Commands" "Search requests, traffic and co
+- TestRulesMultiSelectDisablesEveryChosenRule — rules_compose_raw_test.go:79: ui: no element labeled "Rule 1: Alpha" among ["Main window" "Hide sidebar" "Commands" "Search requests, traffi
+- TestSaveResponseMenuDisablesExampleForUnsavedDraft — polish_response_ui_test.go:70: saved request: Save as example = {Role:40 Name:Save as example Value: Description:Save as example · Save the r
+- TestSavedCaptureFilterWriteFailureIsVisible — capture_views_test.go:531: a failed write was not reported: "Could not save filters: open /tmp/TestSavedCaptureFilterWriteFailureIsVisibl
+- TestSavedCaptureFiltersSurviveRestart — capture_views_test.go:447: saving did not report what it did: [Views New view Capture view: Failing calls Failing calls Quick filter: Fai
+- TestSavedSendOffersAddCheckHint — polish_response_ui_test.go:228: Add check left the focus outside the new check's Expected status: [Main window Hide sidebar Commands Search re
+- TestScenarioRulesUIControlsSavedAndRunningConfiguration — scenarios_ui_test.go:312: the test did not number the global rule alone: ["Main window" "Hide sidebar" "Commands" "Search requests, traf
+- TestSendFailureOffersCertificateAllowThenSendAgain — send_failure_ui_test.go:39: Send again missing after allowing: [Main window Hide sidebar Commands Search requests, traffic and commands Ct
+- TestTreeDropQueuesMove — library_move_test.go:321: no Shop row
+- TestVariableCompletionAndHoverInURL — variables_test.go:484: no variable completion: [Main window Hide sidebar Commands Search requests, traffic and commands Ctrl K Show r
+- TestVariableCompletionInBodyEditor — variables_test.go:515: ui: no element labeled "Request body" takes a click at its middle: another or a scroll bar covers it, it has n
+- TestVariableCompletionInHeaderAndAuthFields — variables_test.go:543: no header completion: [Main window Hide sidebar Commands Search requests, traffic and commands Ctrl K Show rig
+- TestVariableHoverInBodyEditor — variables_test.go:586: no editor hover: [Main window Hide sidebar Commands Search requests, traffic and commands Ctrl K Show right si
+- TestViewsAreNamedByWhatTheyShowAndCanBeRenamed — capture_views_test.go:835: ui: no element labeled "Filter name" among ["Views" "New view" "Capture view: api.example.com · 4xx" "api.exam
+- TestWebSocketMessageProtobufViews — ws_session_test.go:68: ui: no element labeled "Session message 1" among ["Main window" "Hide sidebar" "Commands" "Search requests, tr
+- TestWebSocketSessionKeepsConnectionAndRecordsPeerClose — ws_session_test.go:302: ui: no element labeled "Session message 210" among ["Main window" "Hide sidebar" "Commands" "Search requests, 
+- TestWebSocketSessionUIBinaryEncodingsAndSubprotocol — panic: runtime error: slice bounds out of range [2:1] [recovered, repanicked]
+
+## Group 6 (16)
+
+- TestEnvironmentDeleteConfirmationClosesAndUndoes — drop_import_undo_test.go:134: the confirmation stayed open after Delete
+- TestImagePreviewRefusesHugeDeclaredCanvas — image_preview_test.go:152: ui: no element labeled "Show as text" takes a click at its middle: another or a scroll bar covers it, it has n
+- TestMQTTConnectionFormUsesTypedNumbers — mqtt_test.go:418: typed keep-alive saved 60
+- TestMQTTEmptyClientIDStaysClean — mqtt_test.go:392: opening a saved MQTT document marked it dirty
+- TestMRUQuickSwitchCommitsPickOnEdit — editor_history_test.go:366: the test did not edit the picked tab
+- TestMRUQuickSwitchWalksUntilTheChordEnds — editor_history_test.go:340: the quick-switch pick was not committed on Ctrl release
+- TestMoreClickAreaFillsTheHeader — request_more_test.go:28: a click at the header's edge did not open More: []
+- TestMoreOpensOnTheFirstClickAfterOpeningARequest — request_more_test.go:50: the first More click did not open the menu: []
+- TestOutlineClickRevealAndFollowCursor — outline_test.go:274: outline section did not render: [Body text Divider Outline Hide Outline omegaOnly omegaOnly {1} other other 2]
+- TestOutlineNarrowLayout — outline_test.go:447: the truncated label has no tooltip with its full text
+- TestOutlineNarrowThreshold — outline_test.go:550: ui: no element labeled "Outline" takes a click at its middle: another or a scroll bar covers it, it has no siz
+- TestResponseTabsFitTheirStrip — capture_inspector_layout_test.go:187: 1280 wide: the response row shows ["Body" "Headers" "Cookies"], want ["Body" "Headers" "Cookies" "Timing"], or
+- TestScreensCallUikitNotMyGoWidgets — uikit_guard_test.go:85: requests.go:652: ui.TextInput bypasses uikit; use uikit.Input or uikit.SearchField, or put // Bare: <reason> o
+- TestTabCloseAsksBeforeDiscarding — editor_history_test.go:100: tab close did not ask: [Main window Hide sidebar Commands Search requests, traffic and commands Ctrl K Show ri
+- TestTabContextMenuClosesOthers — editor_history_test.go:131: tab menu lacks "Close": []
+- TestUnicodeSendWarnsOnceAndStillSends — unicode_integration_test.go:110: Open field did not focus the URL: ["Main window" "Hide sidebar" "Commands" "Search requests, traffic and comma
+
+## Group 7 (16)
+
+- TestCaptureTableNarrowListGivesUpRemoteThenClient — columns_test.go:172: at 700 px: Client shown = false, want true ([Main window Hide sidebar Commands Search requests, traffic and co
+- TestCollectionWizardCreatesReusableRequestsWithoutLeakingCredentials — collection_wizard_test.go:70: created 7 requests, open=true problem=
+- TestDeleteActionIsLastInTheRowMenuAndUsesTheShortcut — flow_delete_test.go:119: last row-menu item = "", want Delete; menu []
+- TestEnvQuickLookEditsCurrentInline — env_quicklook_test.go:77: the inline edit resolves as "https://initial.example"
+- TestHeaderMenuAddsATrafficHeaderColumnAndHidesIt — columns_test.go:40: the added column is not in the table: [Main window Hide sidebar Commands Search requests, traffic and commands
+- TestHeaderMenuAddsOptionalColumns — columns_test.go:205: the latency column is not in the table: [Main window Hide sidebar Commands Search requests, traffic and comman
+- TestHeaderMenuReadsABodyColumnShownAgain — columns_test.go:124: the column shown again has no value: [Main window Hide sidebar Commands Search requests, traffic and commands 
+- TestHeaderMenuResetRestoresTheDefaultTable — columns_test.go:96: the reset did not restore the default column order: # at 222, Status at 0, Method at 270
+- TestMessagesPaneShowsTheWholeChosenMessage — messages_test.go:217: message search did not report a match
+- TestMessagesPauseSurvivesLiveWindowEviction — messages_test.go:347: paused view changed while capture continued: ["Main window" "Hide sidebar" "Commands" "Search requests, traffi
+- TestNavigationCommandsFollowTheStack — navigation_test.go:237: Go Forward stayed disabled with a forward stop
+- TestRequestBodyFormatKeepsJSONC — jsonc_body_ui_test.go:32: ui: no element labeled "Request body" takes a click at its middle: another or a scroll bar covers it, it has n
+- TestRerunFailedRequestsKeepsDataRowAndStartingVariables — panic: runtime error: index out of range [0] with length 0 [recovered, repanicked]
+- TestRerunFailedRequestsOnlyRunsFailures — panic: runtime error: index out of range [0] with length 0 [recovered, repanicked]
+- TestSessionsAnnotateCompareAndReopenWithoutChangingLiveTraffic — session_test.go:600: historical payload was editable
+- TestSwitchingConflictFilesShowsTheSelectedVersionsInsteadOfKeepingTheFirst — save_conflict_test.go:368: the second file's disk text is not shown: "{\"version\":1,\n  \"id\": \"a\",\n  \"name\": \"A\",\n  \"method\"
+
+## Group 8 (34)
+
+- TestActivityBrushFiltersWithoutLosingContext — activity_test.go:63: range summary or active filter was lost
+- TestActivityBrushKeepsItsWindowWhenTheAxisMoves — activity_test.go:227: the chip no longer names the window: ["Main window" "Hide sidebar" "Commands" "Search requests, traffic and co
+- TestActivityRangeIsViewLocalAndTransient — activity_test.go:134: ui: no element labeled "Reset all" among ["Main window" "Hide sidebar" "Commands" "Search requests, traffic an
+- TestBlockedCapturedLinkShowsWhy — panic: ui.Current called outside a window: call it while a view is made or while the window's han
+- TestBodyViewReadsTheDraftAsAFormOrProtobuf — inspector_tools_test.go:367: reading the draft as Protobuf changed it or showed nothing: ["Main window" "Hide sidebar" "Commands" "Search r
+- TestCollectionTreeExpandsExamples — examples_test.go:247: the request row does not describe its examples as "List projects · 2 examples"
+- TestDiffWorkspaceReopeningFocusesTheOneTab — diff_workspace_test.go:178: ui: no element labeled "api.example.com/projects" among ["Main window" "Hide sidebar" "Commands" "Search reque
+- TestDisableSystemProxyVerifiesThatItIsOff — system_proxy_test.go:446: writes = 0, on = false, addr = ""; want one clear
+- TestEnableSystemProxyReportsWhatTheOSStillHolds — system_proxy_test.go:404: message = "", want "System proxy: OS settings still point elsewhere"
+- TestEnableSystemProxyWritesThenVerifies — system_proxy_test.go:332: a pending write must show that it is running: ["Main window" "Hide sidebar" "Commands" "Search requests, traff
+- TestEnvironmentShortcutOpensThePicker — env_switch_test.go:49: the opened picker did not take the keyboard
+- TestExampleBodyAndHeadersEditInPlace — examples_test.go:94: ui: no element labeled "List projects" among ["Main window" "Hide sidebar" "Commands" "Search requests, traffi
+- TestExampleStatusNewAndDuplicateByHand — examples_test.go:158: ui: no element labeled "List projects" among ["Main window" "Hide sidebar" "Commands" "Search requests, traffi
+- TestInspectorCookiesPreserveScopeAndMaskValues — inspector_tools_test.go:140: Set-Cookie attribute "Secure" was lost: [Main window Hide sidebar Commands Search requests, traffic and comman
+- TestInspectorStructuredErrorsRemainVisibleAndResetOnNewFlow — inspector_tools_test.go:466: ui: no element labeled "Response body format" takes a click at its middle: another or a scroll bar covers it, 
+- TestLocalHistoryListsNewestBackupFirstRatherThanReadDirOrder — local_history_test.go:102: the list does not show newest first ("Saved 2026-12-07 16:37:28" before "Saved 2026-12-06 16:37:28"): "Main wi
+- TestMalformedNumericHostShowsWhy — panic: ui.Current called outside a window: call it while a view is made or while the window's han
+- TestMultipartContentTypeColumnTogglesFromTheTableMenu — multipart_content_type_test.go:53: the content type cell for row 2 is missing: [Main window Hide sidebar Commands Search requests, traffic and co
+- TestProxySettingsCheckTheOSOnEntry — system_proxy_test.go:151: a matching configuration was not reported: ["Main window" "Hide sidebar" "Commands" "Search requests, traffic 
+- TestProxySettingsDistinguishEveryOSState — system_proxy_test.go:250: status "Could not read OS settings" missing: ["Main window" "Hide sidebar" "Commands" "Search requests, traffi
+- TestProxySettingsFastChecksReadOncePerVisit — system_proxy_test.go:195: visit 2: reads = 1, writes = 0; want one read per visit and no writes
+- TestProxySettingsReadAsOneRow — system_proxy_test.go:131: no status beside the switch: ["Main window" "Hide sidebar" "Commands" "Search requests, traffic and commands" 
+- TestProxySettingsReadTheOSOnEveryVisit — system_proxy_test.go:517: read the OS 1 times, want a check on each visit
+- TestProxySettingsRecheckWhenTheAddressChanges — system_proxy_test.go:544: read the OS 1 times, want a check for the new address
+- TestRequestAndFolderMenusOfferLocalHistory — local_history_test.go:179: request menu has no History: []
+- TestSaveAsExampleKeepsTheResponseWithTheAuthoredRequest — examples_test.go:29: ui: no element labeled "List projects" among ["Main window" "Hide sidebar" "Commands" "Search requests, traffi
+- TestScriptVariableCompletionEdges — variable_assist_contract_test.go:294: completion at 20 did not offer "tenant": [Main window Hide sidebar Commands Search requests, traffic and comma
+- TestScriptVariableHoverAndCompletion — variable_assist_contract_test.go:232: no completion in pm.environment.get: [Main window Hide sidebar Commands Search requests, traffic and commands 
+- TestSidebarTrafficStaysVisibleInShortWindow — sidebar_test.go:78: the footer's layout switch is not visible in a 600-high window: {X:0 Y:0 W:0 H:0}
+- TestSocketIODocumentEmitACKScopeAndPersistence — socketio_test.go:98: Socket.IO did not settle: [Main window Hide sidebar Commands Search requests, traffic and commands Ctrl K Show
+- TestSocketIOProtocolSelectorAndReturnToHTTP — socketio_test.go:188: protocol choice "Socket.IO": [Main window Hide sidebar Commands Search requests, traffic and commands Ctrl K S
+- TestUnusualLinkCannotBeTrusted — panic: ui.Current called outside a window: call it while a view is made or while the window's han
+- TestVariableCompletionEscapeAndInsertionInURL — variable_assist_contract_test.go:175: completion did not open: [Main window Hide sidebar Commands Search requests, traffic and commands Ctrl K Show 
+- TestVariableHoverQuickFixesAppearInEditorCard — variable_assist_contract_test.go:376: ui: no element labeled "Request body" takes a click at its middle: another or a scroll bar covers it, it has n
