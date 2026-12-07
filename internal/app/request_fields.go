@@ -1474,7 +1474,12 @@ func (a *app) requestBodyEditorBody(d *requestDocument, t *ui.Theme) {
 			uikit.Hint(locales.JsonObjectVariablesSupportedBlank())
 			authoredText(&d.graphql.Variables, &d.varsEditor, &d.varsFor, locales.GraphqlVariables(), "json")
 			a.wireVariableEditor(d.varsEditor, d.composeCollection)
-			a.setVariableDiagnostics(d.varsEditor, d.graphql.Variables, d.composeCollection)
+			// The marks follow the text as it is typed and the variables it
+			// names as they are defined.
+			vars := d.varsEditor
+			ui.Watch(func() [2]uint64 { return [2]uint64{vars.Version(), modelRev.Get()} }, func(_, _ [2]uint64) {
+				a.setVariableDiagnostics(vars, d.graphql.Variables, d.composeCollection)
+			})
 		} else {
 			uikit.Hint(locales.QueryOrMutationVariablesSupported())
 			a.authoredTextOutlined(&d.graphql.Query, &d.queryEditor, &d.queryFor,
@@ -1482,8 +1487,13 @@ func (a *app) requestBodyEditorBody(d *requestDocument, t *ui.Theme) {
 				d.unicodeHandle("graphql-query"))
 			a.wireGraphQLQueryEditor(d)
 			a.installUnicodeHover(d.queryEditor)
-			a.setGraphQLDiagnostics(d)
-			a.appendUnicodeDiagnostics(d.queryEditor, d.graphql.Query)
+			// The marks follow the query as it is typed, the schema and the
+			// variables it names.
+			query := d.queryEditor
+			ui.Watch(func() [2]uint64 { return [2]uint64{query.Version(), modelRev.Get()} }, func(_, _ [2]uint64) {
+				a.setGraphQLDiagnostics(d)
+				a.appendUnicodeDiagnostics(query, d.graphql.Query)
+			})
 		}
 	} else if d.bodyMode == "Binary" {
 		uikit.Meta(locales.BinaryFileUpTo16())
