@@ -1066,26 +1066,26 @@ func (a *app) documentActions(d *requestDocument) []action {
 }
 
 func (a *app) requestVariablesPanel(t *ui.Theme, d *requestDocument) {
-	vars := a.activeVars()
-	r := d.value()
-	in := a.inheritance(r.Collection)
-	rows := r.ResolveVariables(in, vars, nil)
-	missing := 0
-	for _, row := range rows {
-		if row.Missing || row.Source == "Missing" {
-			missing++
+	missing := seeing(func() int {
+		r := d.value()
+		rows := r.ResolveVariables(a.inheritance(r.Collection), a.activeVars(), nil)
+		n := 0
+		for _, row := range rows {
+			if row.Missing || row.Source == "Missing" {
+				n++
+			}
 		}
-	}
+		return n
+	})
 	// The right sidebar's Variables view already lists what the request uses;
 	// this line repeats only the one fact worth interrupting for. When every
 	// name resolves it takes no room at all.
-	if missing == 0 {
-		return
-	}
-	ui.Row().Style(style.Height(uikit.HeightRow), style.Padding(0, t.Space(uikit.SpaceL)), style.Align(style.Center)).Children(func() {
-		chip := uikit.CompactButton(locales.VariablesUnresolved(missing)).Label(locales.RequestVariables()).
-			Style(style.TextColor(style.Palette.Warning))
-		chip.OnClick(act(func() { a.showRightSidebarVariables() }))
+	ui.Show(see(func() bool { return missing.Get() > 0 }), func() {
+		ui.Row().Style(style.Height(uikit.HeightRow), style.Padding(0, t.Space(uikit.SpaceL)), style.Align(style.Center)).Children(func() {
+			chip := uikit.CompactButton(see(func() string { return locales.VariablesUnresolved(missing.Get()) })).Label(locales.RequestVariables()).
+				Style(style.TextColor(style.Palette.Warning))
+			chip.OnClick(act(func() { a.showRightSidebarVariables() }))
+		})
 	})
 }
 

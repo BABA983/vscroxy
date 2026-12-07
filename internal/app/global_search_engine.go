@@ -23,13 +23,15 @@ const (
 // elements; batches are applied on the UI thread, and a generation check
 // drops anything a superseded query left in the channel.
 type globalSearch struct {
-	input       string
-	armed       searchRequest
-	query       searchQuery
-	handle      *ui.TextInputElement
-	matchCase   bool
-	wholeWord   bool
-	regexpQuery bool
+	input  string
+	armed  searchRequest
+	query  searchQuery
+	handle *ui.TextInputElement
+	// focusPending focuses the field once it is made.
+	focusPending bool
+	matchCase    bool
+	wholeWord    bool
+	regexpQuery  bool
 	// optionSigs are the three options as the find toggles bind them.
 	optionSigs [3]*ui.Signal[bool]
 	results    []searchResult
@@ -298,6 +300,8 @@ func (a *app) focusSearch() {
 	if query := a.searchAll.handle; query != nil {
 		query.Focus()
 		query.SetTextSelection(0, math.MaxInt)
+	} else {
+		a.searchAll.focusPending = true
 	}
 }
 

@@ -356,7 +356,18 @@ func (a *app) profileEditor(t *ui.Theme, i int) {
 			})
 		})
 	})
-	a.profileDiagnostics(st, i)
+	// The marks follow the draft as it is typed and the saved profiles it
+	// is checked against; a change to them shows in the model.
+	type diagKey struct {
+		version uint64
+		rev     int
+	}
+	ui.Watch(see(func() diagKey { return diagKey{st.Version(), int(a.profiles.rev)} }), func(_, prev diagKey) {
+		a.profileDiagnostics(st, i)
+		if prev != (diagKey{}) {
+			changed()
+		}
+	})
 	theme := uikit.EditorThemeFor(t, st.Focused())
 	pal := uikit.Colors(t)
 	theme.Tokens[editor.TokenNumber] = editor.TokenStyle{Color: pal.Info}

@@ -136,7 +136,7 @@ func SecondaryButton(label string) ui.Element {
 // secondary is the face behind SecondaryButton and CompactButton. The button
 // stays clear until hovered, so neither the resting wash nor the pressed face
 // replaces the hairline.
-func secondary(label string, height, inset, size float32) ui.Element {
+func secondary[V ui.StringValue](label V, height, inset, size float32) ui.Element {
 	return ui.Button(label).Style(s.Height(height), s.Padding(0, Scaled(inset)), s.FontSize(Scaled(size)),
 		s.Radius(RadiusInner), s.BorderWidth(HairlineWidth), s.BorderColor(P.Border), s.TextColor(s.Palette.Text),
 		s.Background(s.Transparent),
@@ -157,7 +157,7 @@ func ChipButton(label, tip string) ui.Element {
 
 // CompactButton is a secondary button for dense rows and bars: the same
 // clear/hairline face at the smaller control height and meta type size.
-func CompactButton(label string) ui.Element {
+func CompactButton[V ui.StringValue](label V) ui.Element {
 	return secondary(label, HeightControlSmall, ControlPaddingXSmall, TextMeta)
 }
 

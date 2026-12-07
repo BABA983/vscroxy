@@ -83,6 +83,17 @@ func (a *app) searchInputs(t *ui.Theme) {
 				locales.Search(), findToggles(s)...)
 			queryField.Style(style.Grow(1), style.MinWidth(0))
 			s.handle = query
+			ui.OnCleanup(func() {
+				if s.handle == query {
+					s.handle = nil
+				}
+			})
+			// Search asked for while the view was not shown focuses the
+			// field as it is made.
+			if s.focusPending {
+				s.focusPending = false
+				query.Element.AutoFocus()
+			}
 			bindFindOptionKeys(query.Element, s)
 			query.OnShortcut(0, ui.KeyEnter, act(func() { s.step(1) }))
 			query.OnShortcut(ui.Shift, ui.KeyEnter, act(func() { s.step(-1) }))
@@ -238,8 +249,10 @@ func searchResultKey(source searchSource, resource string) string {
 func (a *app) searchResults() {
 	s := &a.searchAll
 	shape := seeing(func() string {
-		return fmt.Sprintf("%d/%d/%t/%t|%v|%v", len(s.results), s.current, s.replace.open, s.replace.input != "",
-			s.collapsedSources, s.collapsedResources)
+		// The width is part of it: each resource row fits its place to the
+		// sidebar as it is made.
+		return fmt.Sprintf("%d/%d/%t/%t|%v|%v|%g", len(s.results), s.current, s.replace.open, s.replace.input != "",
+			s.collapsedSources, s.collapsedResources, a.sidebarWidth)
 	})
 	ui.DynamicOn(shape.Get, func(string) {
 		for i := 0; i < len(s.results); {
