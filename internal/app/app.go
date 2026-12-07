@@ -558,6 +558,9 @@ type app struct {
 	collecting       bool
 	captureReadyOnce sync.Once
 	win              *mygo.Window
+	// uiContext is the main window's context once its view runs, for
+	// workers to post model ticks to (invalidate).
+	uiContext atomic.Pointer[ui.Context]
 	// tray is the menu bar icon and its menu; nil when the platform has no
 	// tray library. anim draws its cat frames; trayAnimation is the live
 	// "Animate the menu bar cat" setting.
@@ -2364,6 +2367,7 @@ func (a *app) syncDetail() {
 
 func (a *app) view() {
 	c := ui.Current()
+	a.uiContext.Store(c)
 	a.applyZoom()
 	defer uikit.FrameEnd(c)
 	a.firstFrame()

@@ -23,9 +23,29 @@ var (
 	modelTickPosted atomic.Bool
 )
 
-// changed ticks the model's clock. It runs on the UI thread: in a handler,
-// in a Post or Window.Update, or in a test driving a Tester.
-func changed() { modelRev.Set(modelRev.Peek() + 1) }
+// beforeTick is the app's work that must happen before the view sees a
+// change: draining what workers queued, settling derived state. It took
+// the first part of every frame in 0.11; now it runs once per tick. The
+// app sets it once at startup; it must not call changed.
+var beforeTick func()
+
+// ticking keeps a beforeTick that changes the model from ticking again.
+var ticking bool
+
+// changed ticks the model's clock, after beforeTick. It runs on the UI
+// thread: in a handler, in a Post or Window.Update, or in a test driving a
+// Tester.
+func changed() {
+	if ticking {
+		return
+	}
+	ticking = true
+	if beforeTick != nil {
+		beforeTick()
+	}
+	ticking = false
+	modelRev.Set(modelRev.Peek() + 1)
+}
 
 // act is a handler that changes the model: fn, then a tick.
 func act(fn func()) func() { return func() { fn(); changed() } }
@@ -45,11 +65,11 @@ func seeing[T comparable](fn func() T) *ui.Memo[T] {
 	return ui.NewMemo(func() T { modelRev.Get(); return fn() })
 }
 
-// field is an input's signal over a field of the model, kept in step both
+// bound is an input's signal over a field of the model, kept in step both
 // ways: it takes the field's value as the model ticks, and writes what the
 // user enters back into the field, ticking the model. Make it in the view
 // or component that shows the input; it lasts as long as that does.
-func field[T comparable](p *T) *ui.Signal[T] {
+func bound[T comparable](p *T) *ui.Signal[T] {
 	sig := ui.NewSignal(*p)
 	ui.Watch(see(func() T { return *p }), func(v, _ T) { sig.Set(v) })
 	ui.Watch(sig.Get, func(v, _ T) {

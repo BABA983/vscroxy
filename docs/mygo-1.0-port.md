@@ -50,9 +50,8 @@ signals in this pass). One global signal `modelRev` is the model's clock:
   would lose focus/caret). Key it on what changes its shape (page, mode,
   selected id), and bind the rest.
 - Pointer-bound inputs (`ui.TextInput(&a.draft)`) take a `*ui.Signal[string]`
-  now. Use the helper `a.field(&a.draft)` pattern: a signal kept in sync
-  both ways (see model_clock.go once it gains it; if it is missing, add it
-  there, not per file).
+  now. Use `bound(&a.draft)` (model_clock.go): a signal kept in sync both
+  ways with the field.
 
 ### internal/uikit: components
 
@@ -131,7 +130,7 @@ uikit is fully ported and its tests pass. Every function lost its
 `c *ui.Context` parameter. Beyond that:
 
 **State parameters became signals or value generics.** Pointers to app
-fields are now `*ui.Signal[T]` (make them with `field(&a.x)` in the view);
+fields are now `*ui.Signal[T]` (make them with `bound(&a.x)` in the view);
 bools and strings a caller may change are `ui.BoolValue` / `ui.StringValue`
 (pass a constant or `see(func() T {…})`).
 
@@ -188,3 +187,15 @@ bools and strings a caller may change are `ui.BoolValue` / `ui.StringValue`
 **Removed.** `FrameEnd` (delete the `defer uikit.FrameEnd(c)` in
 `app.view`), `CardTips`/`NewCardTips` (call `uikit.CardTip`), `menuTheme`,
 `MenuOptions`. Shadows: `ShadowX.Attr()` gives the style attribute.
+
+## internal/app: per-frame work and phases
+
+- `app.view` used to start every frame with drains and syncs (`a.drain()`,
+  `a.drainSearch()`, `a.syncProblems()`, `a.views.sync(a)`, …). These move
+  into `func (a *app) beforeTick()`, installed once as the package-level
+  `beforeTick` hook in model_clock.go: `changed()` runs it before ticking
+  the clock. Work that happened after the tree was built (`persistSettings`,
+  `checkpoint*`, `reveal*`) moves there too, or into the handler that
+  causes it. Do not run it from a binding, a memo or an Effect.
+- Phase 1 (now): port the non-test `.go` files only. Test files are phase 2,
+  once the package builds, because most tests drive the whole app.
