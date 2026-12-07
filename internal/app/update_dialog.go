@@ -69,6 +69,7 @@ func (a *app) installUpdate(found *appUpdate) {
 				})
 			case errors.Is(err, context.Canceled):
 				a.updateRun = updateRun{}
+				a.invalidate()
 			default:
 				a.updateRun = updateRun{}
 				a.fail(locales.InstallingUpdate(found.version), err)

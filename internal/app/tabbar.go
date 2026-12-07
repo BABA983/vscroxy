@@ -59,7 +59,7 @@ func (a *app) tabBar(t *ui.Theme) {
 		Tabs:          tabs,
 		NewLabel:      locales.NewRequest(),
 		OverflowLabel: locales.SearchOpenTabs(),
-		OnActivate: func(i int) {
+		OnActivate: act1(func(i int) {
 			id, ok := tabAt(i)
 			if !ok {
 				return
@@ -73,18 +73,18 @@ func (a *app) tabBar(t *ui.Theme) {
 				a.envSelectOpen, a.envPickerFocus = false, false
 			}
 			a.activateTab(id)
-		},
-		OnClose: func(i int) {
+		}),
+		OnClose: act1(func(i int) {
 			if id, ok := tabAt(i); ok {
 				a.closeTab(id, false)
 			}
-		},
-		OnPin: func(i int) {
+		}),
+		OnPin: act1(func(i int) {
 			if id, ok := tabAt(i); ok {
 				a.promoteTab(id)
 			}
-		},
-		OnNew:      a.openCompose,
+		}),
+		OnNew:      act(a.openCompose),
 		OnOverflow: func(anchor ui.Element) { a.openTabsPicker(t, anchor) },
 		TabMenu: func(i int) func(*ui.Menu) {
 			if id, ok := tabAt(i); ok {
@@ -93,9 +93,11 @@ func (a *app) tabBar(t *ui.Theme) {
 			return nil
 		},
 		OnMove: func(from, to int) {
-			if id, ok := tabAt(from); ok {
-				a.tabsGroup().move(id, to)
-			}
+			act(func() {
+				if id, ok := tabAt(from); ok {
+					a.tabsGroup().move(id, to)
+				}
+			})()
 		},
 		// The environment belongs to the request being edited, so it appears
 		// with a request tab and steps aside for Live, a session or a contract.
@@ -151,8 +153,12 @@ func (a *app) environmentControl(t *ui.Theme) {
 		// the keyboard, so the arrows move among the environments.
 		ui.Watch(open.Get, func(v, prev bool) {
 			if v && !prev && a.envPickerFocus {
-				env.Trigger.Focus()
 				a.envPickerFocus = false
+				// The trigger takes the keyboard once the picker it opened
+				// is on screen, in the frame that draws it.
+				if c := a.uiContext.Load(); c != nil {
+					c.Post(func() { env.Trigger.Focus() })
+				}
 			}
 		})
 		trigger := uikit.Tip(env.Trigger.Key("active-environment").Label(locales.ActiveEnvironment()), locales.ActiveEnvironment())
@@ -272,7 +278,7 @@ func (a *app) openTabsPicker(t *ui.Theme, anchor ui.Element) {
 		Placeholder: locales.SearchTabs(),
 		Empty:       locales.NoMatchingTabs(),
 		Groups:      see(a.tabPickGroups),
-		OnActivate: func(value string) {
+		OnActivate: act1(func(value string) {
 			id, ok := parseTabPickID(value)
 			if !ok {
 				return
@@ -285,12 +291,12 @@ func (a *app) openTabsPicker(t *ui.Theme, anchor ui.Element) {
 				a.sidebarMode = sidebarTraffic
 			}
 			a.activateTab(id)
-		},
-		OnClose: func(value string) {
+		}),
+		OnClose: act1(func(value string) {
 			if id, ok := parseTabPickID(value); ok && strings.HasPrefix(value, tabPickOpen) {
 				a.closeTab(id, false)
 			}
-		},
+		}),
 	})
 }
 

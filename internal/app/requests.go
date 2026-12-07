@@ -829,9 +829,10 @@ func (a *app) composeDocument(t *ui.Theme, d *requestDocument) {
 				// room is measured on a holder both faces fill, so the choice
 				// does not move what it measures.
 				holder := ui.Column().Style(style.Grow(1), style.MinHeight(0), style.Width(style.Fill))
+				holderSize := holder.Size()
 				holder.Children(func() {
 					ui.Show(see(func() bool {
-						h := holder.Size().Get().Height
+						h := holderSize.Get().Height
 						return c.Zoom() > 1 && h > 0 && h < requestPaneMinHeight+responsePaneMinHeight
 					}), func() {
 						ui.ScrollView().Key("request-editor-scroll").Style(style.Grow(1), style.MinHeight(0), style.Width(style.Fill)).
@@ -851,7 +852,7 @@ func (a *app) composeDocument(t *ui.Theme, d *requestDocument) {
 				Style(style.Grow(1), style.BorderWidth(1, 0, 0, 0), style.BorderColor(uikit.P.Border))
 		}
 		ui.DynamicOn(seeing(func() composeAreaKey {
-			return composeAreaKey{comparing: d.comparing, stacked: a.requestSidesStacked()}
+			return composeAreaKey{comparing: d.comparing, stacked: a.requestSidesStacked(), protocol: d.protocol}
 		}).Get, func(composeAreaKey) { area() })
 	})
 }
@@ -862,6 +863,7 @@ func (a *app) composeDocument(t *ui.Theme, d *requestDocument) {
 type composeAreaKey struct {
 	comparing bool
 	stacked   bool
+	protocol  string
 }
 
 // responseFormatsOf is what the response body can be read as, and the format
@@ -981,17 +983,19 @@ func (a *app) headerWarnModal(t *ui.Theme) {
 // requestRenameModal edits the document's name and collection, so neither
 // needs a permanent input on the breadcrumb.
 func (a *app) requestRenameModal(t *ui.Theme) {
-	d := a.requestDocument
-	if !a.renameOpen || d == nil {
-		return
-	}
-	title := locales.RenameRequest()
-	if a.saveAfterRename {
-		title = locales.SaveToCollection()
+	title := func() string {
+		if a.saveAfterRename {
+			return locales.SaveToCollection()
+		}
+		return locales.RenameRequest()
 	}
 	uikit.Modal(bound(&a.renameOpen), title, func() {
+		d := a.requestDocument
+		if d == nil {
+			return
+		}
 		uikit.DialogColumn(uikit.DialogSmall).Children(func() {
-			uikit.DialogTitle(title)
+			uikit.DialogTitle(title())
 			uikit.Input(bound(&d.composeName)).Placeholder(locales.UntitledRequest()).Label(locales.Name()).
 				Style(style.Width(style.Fill), style.Height(uikit.HeightRow), style.Padding(0, t.Space(uikit.SpaceM)), style.Radius(uikit.RadiusControl))
 			uikit.Input(bound(&d.composeCollection)).Placeholder(locales.Collection()).Label(locales.Collection()).
@@ -1406,7 +1410,13 @@ func (a *app) requestBar(t *ui.Theme, d *requestDocument, more func(), compact b
 		field.Disabled(see(func() bool { return d.protocol != "" && d.composeWaiting }))
 		uikit.FieldFace(field).Children(func() {
 			if !a.page.capture() {
-				a.requestTargetControl(t, d)
+				// The target is a button, a protocol's menu or the method's
+				// own field: the shape follows the document, not a binding.
+				ui.DynamicOn(seeing(func() requestTargetKey {
+					return requestTargetKey{custom: d.methodCustom, protocol: d.protocol}
+				}).Get, func(requestTargetKey) {
+					a.requestTargetControl(t, d)
+				})
 				// The method and the URL are one field, told apart by a rule
 				// that reads on the well: the panel hairline disappears there.
 				ui.Box().Style(style.Width(1), style.Height(18), style.Background(uikit.P.Faint.Alpha(0.35)))
@@ -1440,7 +1450,15 @@ func (a *app) requestBar(t *ui.Theme, d *requestDocument, more func(), compact b
 					return a.urlHistory.textKey(k, caret)
 				}, nil)
 				input.OnFocus(func(bool) { input.Repaint() })
-				ui.Watch(see(func() string { return d.composeURL }), func(_, _ string) { input.Repaint() })
+				// The field's own text drives the completion as it is typed:
+				// the caret enters and leaves a {{token}} without a key.
+				ui.Watch(see(func() string { return d.composeURL }), func(_, _ string) {
+					input.Repaint()
+					a.syncVariableCompletion(input, "URL", &d.composeURL, nil)
+					// The popover shows what this write says on the next
+					// tick, as a handler's write does.
+					a.invalidate()
+				})
 				input.DrawOver(func(p *ui.Painter, r ui.Rect) {
 					// The right band TextInset keeps clear for the caret, which
 					// this overlay owns now.
@@ -1608,6 +1626,13 @@ func (a *app) switchProtocol(d *requestDocument, protocol string) {
 		d.protocol = ""
 	}
 	d.composeURL = protocolDefaultURL(protocol, d.composeURL)
+}
+
+// requestTargetKey is how the bar's target shows: the method's own field
+// after Custom…, a protocol's menu, or the method's list.
+type requestTargetKey struct {
+	custom   bool
+	protocol string
 }
 
 // requestTargetControl is the one dropdown before the URL. An HTTP request
@@ -2037,44 +2062,55 @@ func (a *app) requestEditor(t *ui.Theme, d *requestDocument, f flow, selected *i
 	} else {
 		pane.Style(style.MinHeight(0))
 	}
+	paneSize := pane.Size()
 	pane.Children(func() {
-		a.requestPaneHeader(t, selected, d, f, paneTools{format: -1, width: width})
-		ui.DynamicOn(seeing(func() int { return *selected }).Get, func(tab int) {
-			if tab == composeTabBody && !a.isWebSocket(d) {
-				ui.Column().Style(style.Width(style.Fill), style.Padding(t.Space(uikit.SpaceM), t.Space(uikit.SpaceL)), style.Gap(t.Space(uikit.SpaceM))).Children(bodyTools)
-			}
-			// Settings is one Scroll of its own: it keeps the pane's padding
-			// inside, so its scroll bar sits at the pane's edge as VS Code's
-			// does, rather than a side padding away from the divider.
-			if tab == composeTabSettings {
-				ui.Column().Style(style.Grow(1), style.MinHeight(0), style.Width(style.Fill)).Children(func() {
-					a.requestSettingsEditor(d, t)
-				})
-				return
-			}
-			ui.Column().Style(style.Grow(1), style.MinHeight(0), style.Width(style.Fill), style.Padding(t.Space(uikit.SpaceM), t.Space(uikit.SpaceL)), style.Gap(t.Space(uikit.SpaceM))).Children(func() {
-				switch tab {
-				case composeTabParams:
-					a.paramsEditor(d, t)
-				case composeTabHeaders:
-					a.headerEditor(d, t)
-				case composeTabAuth:
-					a.authEditor(d, t)
-				case composeTabBody:
-					a.requestBodyEditor(d, t)
-				case composeTabScripts:
-					a.requestScriptsEditor(d, t)
-				case composeTabChecks:
-					a.checksEditor(d, t, width)
-				case composeTabExamples:
-					a.examplesEditor(d, t)
-				case composeTabDocs:
-					a.requestDocsEditor(d, t)
-				case composeTabOriginal:
-					a.headersSide(f, 1)
-				case composeTabCookies:
-					a.cookieView(f.reqHeader, false, &a.inspect.reveal[1], func() { a.saveFlowCookies(f) }, width)
+		// The row and its views fit what they show to the pane they are laid
+		// out in: the first frame measures the pane, and a dragged divider
+		// remakes them in steps, so nothing at the row's end hangs past it.
+		key, measured := paneWidth(paneSize, width)
+		ui.DynamicOn(seeing(key).Get, func(int) {
+			width := measured()
+			a.requestPaneHeader(t, selected, d, f, paneTools{format: -1, width: width})
+			// The pane follows the tab and the protocol: a protocol swaps
+			// the whole editor for its own.
+			ui.DynamicOn(seeing(func() string { return strconv.Itoa(*selected) + "|" + d.protocol }).Get, func(string) {
+				tab := *selected
+				if tab == composeTabBody && !a.isWebSocket(d) {
+					ui.Column().Style(style.Width(style.Fill), style.Padding(t.Space(uikit.SpaceM), t.Space(uikit.SpaceL)), style.Gap(t.Space(uikit.SpaceM))).Children(bodyTools)
 				}
+				// Settings is one Scroll of its own: it keeps the pane's padding
+				// inside, so its scroll bar sits at the pane's edge as VS Code's
+				// does, rather than a side padding away from the divider.
+				if tab == composeTabSettings {
+					ui.Column().Style(style.Grow(1), style.MinHeight(0), style.Width(style.Fill)).Children(func() {
+						a.requestSettingsEditor(d, t)
+					})
+					return
+				}
+				ui.Column().Style(style.Grow(1), style.MinHeight(0), style.Width(style.Fill), style.Padding(t.Space(uikit.SpaceM), t.Space(uikit.SpaceL)), style.Gap(t.Space(uikit.SpaceM))).Children(func() {
+					switch tab {
+					case composeTabParams:
+						a.paramsEditor(d, t)
+					case composeTabHeaders:
+						a.headerEditor(d, t)
+					case composeTabAuth:
+						a.authEditor(d, t)
+					case composeTabBody:
+						a.requestBodyEditor(d, t)
+					case composeTabScripts:
+						a.requestScriptsEditor(d, t)
+					case composeTabChecks:
+						a.checksEditor(d, t, width)
+					case composeTabExamples:
+						a.examplesEditor(d, t)
+					case composeTabDocs:
+						a.requestDocsEditor(d, t)
+					case composeTabOriginal:
+						a.headersSide(f, 1)
+					case composeTabCookies:
+						a.cookieView(f.reqHeader, false, &a.inspect.reveal[1], func() { a.saveFlowCookies(f) }, width)
+					}
+				})
 			})
 		})
 		// The response pane's own row says how the draft relates to the last
@@ -2103,17 +2139,18 @@ func (a *app) requestResponse(t *ui.Theme, d *requestDocument) {
 		return
 	}
 	pane := ui.Column().Style(style.Width(style.Fill), style.Height(style.Fill)).Ref(&a.editorRespPane)
+	paneSize := pane.Size()
 	pane.Children(func() {
 		// The pane's header fits what it shows to the pane's width, so the
-		// width is part of what makes it again, in steps of widthStep so a
-		// dragged divider does not remake it on every point.
-		const widthStep = 40
+		// width is part of what makes it again, in steps so a dragged
+		// divider does not remake it on every point.
+		widthKey, measured := paneWidth(paneSize, a.editorPaneWidthAt(pane, 100-d.requestPercent))
 		ui.DynamicOn(seeing(func() responsePaneKey {
 			key := responsePaneKeyOf(d)
-			key.width = int(pane.Size().Get().Width) / widthStep
+			key.width = widthKey()
 			return key
 		}).Get, func(responsePaneKey) {
-			a.requestResponsePane(t, d, a.editorPaneWidthAt(pane, 100-d.requestPercent))
+			a.requestResponsePane(t, d, measured())
 		})
 	})
 }

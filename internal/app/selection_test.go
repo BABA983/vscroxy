@@ -19,6 +19,11 @@ func TestChosenScriptRowUsesSelectionWash(t *testing.T) {
 		tt.Frame()
 		a.Close()
 
+		// The row's wash is the accent while the list has the focus; a
+		// click on the chosen row is how a reader puts it there.
+		if err := tt.Click("onRequest · onResponse"); err != nil {
+			t.Fatal(err)
+		}
 		r, ok := tt.Find("onRequest · onResponse")
 		if !ok {
 			t.Fatalf("dark=%t: chosen script row missing: %q", dark, tt.Texts())

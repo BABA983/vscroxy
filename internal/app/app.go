@@ -553,6 +553,8 @@ type app struct {
 	// uiContext is the main window's context once its view runs, for
 	// workers to post model ticks to (invalidate).
 	uiContext atomic.Pointer[ui.Context]
+	// captureTableSize reads the capture table's measured size.
+	captureTableSize sizeReader
 	// tickPosted coalesces the ticks workers ask for into one.
 	tickPosted atomic.Bool
 	// tray is the menu bar icon and its menu; nil when the platform has no
@@ -2694,6 +2696,7 @@ func (a *app) beforeTick() {
 	a.drainMCP()
 	a.scripts.setEnv(a.globals, a.activeVars(), a.addons.sources())
 	a.drainCertificate()
+	a.checkProxyTarget()
 	a.drainSystemProxy()
 	a.drainClientSetup()
 	a.drainRunner()
@@ -2775,6 +2778,9 @@ func (a *app) beforeTick() {
 	}
 	a.nativeMenuActions()
 	a.syncTabs()
+	// The sidebar lists what the active tab shows: a request tab gives the
+	// tree its column back, as it did when every frame asked.
+	a.followActiveTab()
 	a.syncSections()
 	a.syncDocument()
 	// The target editor exists now: selecting a Search result can reveal it.
@@ -3430,7 +3436,8 @@ func (a *app) sidebarPanes(t *ui.Theme) {
 	// last open region fills exactly the room there is.
 	viewport := ui.NewSignal(float32(0))
 	stack := uikit.SidebarPanes("sidebar-panes", viewport.Get, panes)
-	ui.Watch(func() ui.Size { return stack.Size().Get() }, func(size, _ ui.Size) { viewport.Set(size.Height) })
+	stackSize := stack.Size()
+	ui.Watch(stackSize.Get, func(size, _ ui.Size) { viewport.Set(size.Height) })
 }
 
 // sourcesPane is the Sources list inside its region. The list scrolls within
@@ -3911,7 +3918,7 @@ func (a *app) trafficTable(t *ui.Theme) {
 	// that makes the table reads where it is, once.
 	available := func() float32 {
 		if a.captureTable.Valid() {
-			if w := a.captureTable.Size().Get().Width; w > 1 {
+			if w := a.captureTableSize.of(a.captureTable).Get().Width; w > 1 {
 				return w
 			}
 		}
@@ -3919,7 +3926,7 @@ func (a *app) trafficTable(t *ui.Theme) {
 	}
 	peeked := func() float32 {
 		if a.captureTable.Valid() {
-			if w := a.captureTable.Size().Peek().Width; w > 1 {
+			if w := a.captureTableSize.of(a.captureTable).Peek().Width; w > 1 {
 				return w
 			}
 		}
@@ -4086,7 +4093,11 @@ func (a *app) trafficTableAt(t *ui.Theme, width float32) {
 	// MyGo dims a chosen row while the table lacks the keyboard; the app's
 	// wash keeps the same ink either way, as a macOS table does.
 	selectionTheme := uikit.ListTheme(t, true)
-	selectionTheme.Accent = uikit.Colors(t).Foreground.Alpha(0.10)
+	pal := uikit.Colors(t)
+	selectionTheme.Accent = pal.Foreground.Alpha(0.10)
+	// A chosen row keeps the same wash when the table lacks the keyboard:
+	// MyGo's own choice there is the pressed face, a step deeper.
+	selectionTheme.SurfacePressed = pal.Muted
 	// Table's built-in row minimum is eight spacing units and its cells pad
 	// 1.5 units around 15px lines. Scope the 3px unit here only: 24px rows
 	// without shrinking the rest of the application. Rows have no hover, as
@@ -4099,18 +4110,23 @@ func (a *app) trafficTableAt(t *ui.Theme, width float32) {
 	// own edge below it, drawn per cell.
 	selectionTheme.Border = style.Color{}
 	ui.Themed(selectionTheme).Style(style.Grow(1), style.MinHeight(0)).Children(func() {
+		// A row is a flow's index in a.flows, the item the table was given:
+		// its id keys it through a sort or a filter.
 		table := ui.Table(see(func() []int { return a.visible }), func(row int) int {
-			if row < 0 || row >= len(a.visible) {
+			if row < 0 || row >= len(a.flows) {
 				return row
 			}
-			return a.flows[a.visible[row]].id
+			return a.flows[row].id
 		}, cols, func(row, col int) {
 			id := 0
-			if row >= 0 && row < len(a.visible) {
-				id = a.flows[a.visible[row]].id
+			if row >= 0 && row < len(a.flows) {
+				id = a.flows[row].id
 			}
 			a.captureCell(t, cols, remoteShown, row, col, id)
 		})
+		// 24-point rows: MyGo's table takes a height of its own, 32 by
+		// default, and this list is the density of a macOS table.
+		table.RowHeight(24)
 		table.Select(picked).SelectMany(chosen)
 		// Enter on a row puts the keyboard in the inspector, where the
 		// exchange is read.
@@ -4136,14 +4152,14 @@ func (a *app) trafficTableAt(t *ui.Theme, width float32) {
 		// a few columns used to be the only place that took a right-click, so
 		// every other column and the space beside the text opened nothing.
 		table.CellMenu(func(m *ui.Menu, row, col int) {
-			if row < 0 || row >= len(a.visible) {
+			if row < 0 || row >= len(a.flows) {
 				return
 			}
 			cell := ""
 			if col >= 0 && col < len(cols) {
 				cell = cols[col].ID
 			}
-			actionMenu(m, a.flowActionsForCell(a.flows[a.visible[row]], cell))
+			actionMenu(m, a.flowActionsForCell(a.flows[row], cell))
 		})
 		table.HeaderCell(func(cell ui.Element, col int) {
 			cell.DrawOver(func(p *ui.Painter, r ui.Rect) {
@@ -4179,10 +4195,10 @@ func (a *app) sortSignal(order *ui.SortOrder) *ui.Signal[ui.SortOrder] {
 func (a *app) captureCell(t *ui.Theme, cols []ui.TableColumn, remoteShown bool, row, col, id int) {
 	ui.Dynamic(func() {
 		modelRev.Get()
-		if row < 0 || row >= len(a.visible) || col < 0 || col >= len(cols) {
+		if row < 0 || row >= len(a.flows) || col < 0 || col >= len(cols) {
 			return
 		}
-		at := a.visible[row]
+		at := row
 		// A split's other group shows its own rows: this cell belongs to the
 		// flow it was made for, and keeps what it shows until that row is
 		// the one at its place again.

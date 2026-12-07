@@ -98,30 +98,16 @@ func dismissToasts(t *testing.T, tt *ui.Tester) {
 }
 
 func chooseMenu(tt *ui.Tester, path ...string) error {
+	// The app draws its menus in the window, a frame after the click that
+	// opens them, one level per step of the path: click the item itself.
 	for _, label := range path {
+		tt.Frame()
 		if _, found := tt.Find(label); !found {
 			return fmt.Errorf("menu item %q is not shown", label)
 		}
-		// Type selection targets the focused menu, not an identically named
-		// button (for example Capture's JSON filter) behind the overlay.
-		prefix := strings.TrimRight(strings.ToLower(label), "…. ")
-		if strings.ContainsFunc(prefix, func(r rune) bool { return r != ' ' && (r < 'a' || r > 'z') }) {
-			if err := tt.Click(label); err != nil {
-				return err
-			}
-			continue
+		if err := tt.Click(label); err != nil {
+			return err
 		}
-		tt.Advance(time.Second)
-		for _, r := range prefix {
-			if r == ' ' {
-				// Shift keeps Space in type selection rather than activating
-				// the highlighted item before the full label is entered.
-				tt.Key(ui.Shift, ui.KeySpace)
-			} else {
-				tt.Key(0, ui.KeyA+ui.Key(r-'a'))
-			}
-		}
-		tt.Key(0, ui.KeyEnter)
 	}
 	return nil
 }
@@ -397,13 +383,23 @@ func TestTitleBarKeepsGlobalControlsBehindOneGear(t *testing.T) {
 	if !ok || status.Y < 700 {
 		t.Fatalf("the proxy state is not in the footer: %v (found %t)", status, ok)
 	}
+	// The menu is drawn in the window: check that it adds each action the
+	// gear offers, rather than reading the system's menu, which is empty.
+	before := map[string]int{}
+	for _, s := range tt.Texts() {
+		before[s]++
+	}
 	if err := tt.Click(locales.Manage()); err != nil {
 		t.Fatal(err)
 	}
-	menu := tt.Menu()
+	tt.Frame()
+	shown := map[string]int{}
+	for _, s := range tt.Texts() {
+		shown[s]++
+	}
 	for _, label := range []string{locales.CommandPalette(), locales.OpenSettings(), locales.ToolsEllipsis(), locales.DebuggingRules2(), locales.Cookies(), locales.Vault(), locales.ClientSetup(), locales.HttpsDecryption(), locales.Diagnostics()} {
-		if !slices.Contains(menu, label) {
-			t.Fatalf("the gear's menu is missing %q: %q", label, menu)
+		if shown[label] <= before[label] {
+			t.Fatalf("the gear's menu is missing %q: %q", label, tt.Texts())
 		}
 	}
 	// Debugging rules open in the Settings window, on Rules.
@@ -1661,6 +1657,9 @@ func TestSettingsCategoriesKeepNativeNavigationAndEditorRoutes(t *testing.T) {
 		t.Fatal("Appearance did not switch to dark")
 	}
 	click("System")
+	// The tester's appearance is its theme's: say the computer is light, as
+	// the tester started, after the app had forced dark.
+	tt.SetDark(false)
 	if a.appearance != "" || a.dark {
 		t.Fatal("System did not follow the light system appearance")
 	}
@@ -3646,6 +3645,7 @@ func TestDiffSplitRemembersWidth(t *testing.T) {
 		t.Fatalf("the drag left the diff split at %v, want more than 61", dragged)
 	}
 	tt.Resize(900, 500)
+	tt.Frame()
 	if a.diffSplit != dragged {
 		t.Fatalf("saved diff split = %v, want the diff's %v", a.diffSplit, dragged)
 	}
@@ -4968,6 +4968,7 @@ func TestHeaderRowKeyboardRevealAndCustomMethod(t *testing.T) {
 	// after resizing; the reveal control must not move the value's start.
 	for _, width := range []int{1200, 960} {
 		tt.Resize(float32(width), 900)
+		tt.Frame()
 		secret, secretOK := tt.Find("header value 1")
 		ordinary, ordinaryOK := tt.Find("header value 2")
 		if !secretOK || !ordinaryOK || secret.X < ordinary.X-2 || secret.X > ordinary.X+2 {
@@ -5021,15 +5022,18 @@ func TestMethodMenuTypesACustomMethod(t *testing.T) {
 	a.openCompose()
 	d := a.requestDocument
 	step(tt)
-	method, ok := tt.Find(locales.Method())
-	if !ok {
+	if _, ok := tt.Find(locales.Method()); !ok {
 		t.Fatal("no method control")
 	}
 	if err := tt.Click(locales.Method()); err != nil {
 		t.Fatal(err)
 	}
-	// The field is the menu's first row, just under the method control.
-	tt.ClickAt(ui.Point{X: method.X + method.W/2 + 112, Y: method.Y + method.H + 30})
+	// The field is the menu's first row: the text field named for the method.
+	field, ok := tt.AccessByRole(ui.RoleTextField, locales.Method())
+	if !ok {
+		t.Fatalf("no method field in the menu: %v", tt.Texts())
+	}
+	tt.ClickAt(ui.Point{X: field.Bounds.X + field.Bounds.W/2, Y: field.Bounds.Y + field.Bounds.H/2})
 	tt.Type("PURGE")
 	tt.Frame()
 	if !tt.HasText(locales.UseMethod("PURGE")) {
@@ -5193,6 +5197,7 @@ func TestRuleEditorPersistsOrderingTogglesAndCapturedMock(t *testing.T) {
 	}
 	click("New rule")
 	tt.Resize(960, 600)
+	tt.Frame()
 	for _, label := range []string{"Close tab: Settings", "Save rule"} {
 		bounds, ok := tt.Find(label)
 		if !ok || bounds.Y < 20 || bounds.Y+bounds.H > 580 {
@@ -5200,6 +5205,7 @@ func TestRuleEditorPersistsOrderingTogglesAndCapturedMock(t *testing.T) {
 		}
 	}
 	tt.Resize(1100, 650)
+	tt.Frame()
 	click("Save rule")
 	if !tt.HasText("rule 1: enter a URL to match") || len(load()) != 0 {
 		t.Fatal("invalid rule was saved or validation was hidden")
@@ -5214,8 +5220,10 @@ func TestRuleEditorPersistsOrderingTogglesAndCapturedMock(t *testing.T) {
 	}
 	edit("Rewrite path to", "/api/v1/")
 	tt.Resize(1100, 1000) // the form scrolls the option out of a short window
+	tt.Frame()
 	click("Keep the original Host header")
 	tt.Resize(1100, 650)
+	tt.Frame()
 	click("Save rule")
 	if r := load(); len(r) != 1 || r[0].PathFrom != "/v1/" || r[0].PathTo != "/api/v1/" || !r[0].KeepHost {
 		t.Fatalf("Map Remote options not persisted: %+v", r)
@@ -6300,6 +6308,7 @@ func TestDesktopLayoutDefaultsSideBySideAndSwitchesWithoutLosingCaptureContext(t
 	}
 	check(true) // Side by side is the default on wide windows.
 	tt.Resize(960, 600)
+	tt.Frame()
 	check(false) // Too narrow: stacked, without changing the choice.
 	tt.Key(ui.Cmd|ui.Shift, ui.KeyEnter)
 	if !tt.HasText("Back to list") || tt.HasText("All requests") {
@@ -6308,6 +6317,7 @@ func TestDesktopLayoutDefaultsSideBySideAndSwitchesWithoutLosingCaptureContext(t
 	tt.Key(ui.Cmd|ui.Shift, ui.KeyEnter)
 	check(false)
 	tt.Resize(1440, 860)
+	tt.Frame()
 	check(true)
 	// One button, labelled with the layout it switches to.
 	click("Stacked layout")
@@ -6560,6 +6570,7 @@ func TestCommandPaletteKeyboardAndDisabledActions(t *testing.T) {
 	}
 	// Check the visible effect on a wide window, not the command's storage.
 	tt.Resize(1440, 860)
+	tt.Frame()
 	method, _ := tt.Find("Method")
 	title, _ := tt.Find("Saved: List projects")
 	if title.Y <= method.Y+100 {

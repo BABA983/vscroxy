@@ -380,9 +380,8 @@ func (a *app) searchPreviewModal(t *ui.Theme) {
 // button, the footer's icon and the palette all land here.
 func (a *app) searchReplaceConfirm() {
 	s := &a.searchAll.replace
-	if !s.confirmOpen {
-		return
-	}
+	// The dialog is made once and shows while the model asks for it: a turn
+	// of the clock after mount, as a command's or a button's ask is.
 	uikit.ConfirmDialog(bound(&s.confirmOpen), func() uikit.ConfirmOptions {
 		return uikit.ConfirmOptions{
 			Title:    locales.ReplaceAll(),

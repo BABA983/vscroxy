@@ -30,10 +30,10 @@ func TestDeletingAFolderRemovesItsTreeOnly(t *testing.T) {
 	edited.composeURL = "https://shop.example/refunds"
 	tt := ui.NewTester(a.view, 1280, 760)
 
-	if err := tt.RightClick("Collection: Shop/Orders"); err != nil {
+	if err := tt.RightClick("Shop/Orders"); err != nil {
 		t.Fatal(err)
 	}
-	if err := chooseMenu(tt, "Delete “Shop/Orders”…"); err != nil {
+	if err := pickMenu(tt, "Delete “Shop/Orders”…"); err != nil {
 		t.Fatal(err)
 	}
 	if !tt.HasText("Delete folder “Shop/Orders”?") {

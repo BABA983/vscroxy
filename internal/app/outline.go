@@ -174,7 +174,21 @@ type outlineMode struct {
 func (a *app) outlineView(view *editor.State, target outlineTarget, draw func()) {
 	p := a.outlineLoad(view, target)
 	a.outline.active = p
-	ui.Row().Style(s.Grow(1), s.Width(s.Fill), s.MinHeight(0)).Ref(&p.pane).Children(func() {
+	// A closed outline takes no room and no pane: the editor is drawn where
+	// the pane would be, as it was before the outline could be pinned.
+	ui.DynamicOn(seeing(func() bool { return a.outline.open }).Get, func(open bool) {
+		if !open {
+			draw()
+			return
+		}
+		a.outlinePane(p, view, draw)
+	})
+}
+
+// outlinePane is the editor beside the outline, or the way back to it while
+// the pane is too narrow for both.
+func (a *app) outlinePane(p *outlinePanel, view *editor.State, draw func()) {
+	ui.Row().Style(s.Grow(1), s.Width(s.Fill), s.MinHeight(0), s.Align(s.Stretch)).Ref(&p.pane).Children(func() {
 		// The pane's width decides the shape. A zero width means the pane is
 		// not laid out yet, so the full one shows until it is. Expanding the
 		// outline by hand in a narrow pane lasts until the pane is wide

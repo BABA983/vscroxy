@@ -171,20 +171,23 @@ func (a *app) layoutToggle() {
 			}
 			return "request-side"
 		}
+		// The switch names the layout it turns on: side by side while the
+		// panes are stacked, stacked while they sit side by side.
 		if w.layout == "right" {
-			return "stacked"
+			return "side"
 		}
-		return "side"
+		return "stacked"
 	}
 	ui.DynamicOn(seeing(state).Get, func(state string) {
 		switch state {
 		case "none":
 			return
 		case "request-stacked", "request-side":
+			// The switch names the layout it turns on.
 			side := state == "request-side"
-			label, icon := locales.StackedLayout(), stackedLayoutIcon
+			label, icon := locales.SideBySideLayout(), sideLayoutIcon
 			if side {
-				label, icon = locales.SideBySideLayout(), sideLayoutIcon
+				label, icon = locales.StackedLayout(), stackedLayoutIcon
 			}
 			uikit.IconButton(label, label, icon).OnClick(act(func() {
 				if d := a.requestDocument; d != nil {

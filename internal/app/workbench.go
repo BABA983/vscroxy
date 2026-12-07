@@ -2,6 +2,7 @@ package app
 
 import (
 	"cmp"
+	"fmt"
 	"runtime"
 	"strconv"
 	"strings"
@@ -387,6 +388,9 @@ func (a *app) captureToolbar(t *ui.Theme, listWidth float32) {
 				// The long placeholder steps down to the short one once the
 				// field is laid out too narrow for it.
 				in := cb.Input.Placeholder(see(a.searchPlaceholder))
+				// The field is what the search shortcut focuses and what a
+				// narrow window measures its placeholder against.
+				in.Ref(&a.search)
 				in.Label(locales.SearchHostOrPath())
 				search := uikit.Tip(in.Element, cmp.Or(a.queryProblem, a.searchProblem, locales.SearchHostAndPathIncluding())).
 					Style(style.Height(uikit.HeightRow), style.Padding(0, t.Space(uikit.SpaceXS)), style.Grow(1), style.MinWidth(min(120, width/6)), style.BorderWidth(0)).
@@ -460,9 +464,11 @@ func (a *app) captureToolbar(t *ui.Theme, listWidth float32) {
 				// Leaving the field applies what was typed, as Enter does:
 				// once it is gone its text could hold a filter nothing commits.
 				in.OnFocusLeave(act(func() { a.rememberFilterHistory(a.query) }))
-				if a.filtersActive() {
+				// A condition typed or brushed after the field was made adds
+				// the way out of all of them.
+				ui.Show(see(a.filtersActive), func() {
 					uikit.RowIconButton(locales.ResetAll(), locales.ResetAllConditions(), closeIcon).OnClick(act(func() { a.views.resetFilters(a) }))
-				}
+				})
 				// The conditions the field cannot spell -- the dialog's own
 				// fields, the time range -- open from the field's end, so the
 				// search is the one way to narrow the list.
@@ -513,9 +519,14 @@ func (a *app) captureToolbar(t *ui.Theme, listWidth float32) {
 			// toolbar keeps it, rather than in the window's status bar. The
 			// timeline folds in here as the last thing that moved: a narrow
 			// list hides the sparkline before it crowds the actions.
-			if showActivity {
+			// The timeline yields to a condition the field holds, so it is
+			// drawn or dropped as the conditions change: the field keeps
+			// the room the chips need.
+			ui.Show(see(func() bool {
+				return rowWidth >= 760 && !a.captureConditionsBeyondTime() && a.activityDrawn()
+			}), func() {
 				ui.Row().Key("activity-toolbar").Style(style.Width(activityWidth), style.NoShrink(true)).Children(func() { a.activityInline(compactActivity) })
-			}
+			})
 			a.followButton(t)
 			uikit.IconButton(locales.Clear(), locales.ClearRecords(), clearIcon).
 				Disabled(see(func() bool { return len(a.flows) == 0 })).
@@ -577,10 +588,12 @@ func (a *app) followButton(t *ui.Theme) {
 func (a *app) captureConditions() {
 	c := ui.Current()
 	t := c.Theme()
-	note := locales.ConditionsMatchAll()
-	if a.filterAny {
-		note = locales.ConditionsMatchAny()
-	}
+	note := see(func() string {
+		if a.filterAny {
+			return locales.ConditionsMatchAny()
+		}
+		return locales.ConditionsMatchAll()
+	})
 	uikit.Tip(ui.Row().Style(style.Gap(t.Space(uikit.SpaceXS)), style.Align(style.Center)), note).Children(func() {
 		changed := func() {
 			a.views.capture(a)
@@ -589,54 +602,81 @@ func (a *app) captureConditions() {
 		chip := func(label string, clear func()) {
 			uikit.QueryChip(label, nil, func() { clear(); changed() })
 		}
-		if a.filterAny {
-			uikit.QueryChip(locales.ChipContentOr(), a.openFilter, func() { a.filterAny = false; changed() })
-		}
-		if a.filter != "all" {
-			label := locales.ChipTraffic(a.filter)
-			if host, ok := strings.CutPrefix(a.filter, "host:"); ok {
-				label = locales.ChipHost(host)
-			} else if client, ok := strings.CutPrefix(a.filter, "client:"); ok {
-				label = locales.ChipApp(client)
+		// The chips are the conditions, so they are made again when one is
+		// added, changed or removed, as they were drawn each frame before.
+		ui.DynamicOn(see(a.conditionsKey), func(string) {
+			if a.filterAny {
+				uikit.QueryChip(locales.ChipContentOr(), a.openFilter, func() { a.filterAny = false; changed() })
 			}
-			chip(label, func() { a.filter = "all" })
-		}
-		if a.chip != 0 {
-			chip(captureKinds[a.chip], func() { a.chip = 0 })
-		}
-		if a.activity.active() {
-			chip(locales.ChipTime(a.activity.label()), func() { a.activity = activityRange{} })
-		}
-		for _, key := range queryKeys {
-			field := key.field(a)
-			if field == nil || *field == "" {
-				continue
-			}
-			if key.text {
-				// Each condition of a text field is its own chip, so one can be
-				// removed or edited without the others.
-				for _, t := range tokenizeQuery(*field) {
-					text := key.name + ":" + t.raw
-					uikit.QueryChip(text, func() {
-						*field = removeTextCondition(*field, t.raw)
-						a.query = strings.TrimSpace(strings.TrimSpace(a.query) + " " + text)
-						a.queryCaret = new(utf8.RuneCountInString(a.query))
-						changed()
-						a.search.Focus()
-					}, func() { *field = removeTextCondition(*field, t.raw); changed() })
+			if a.filter != "all" {
+				label := locales.ChipTraffic(a.filter)
+				if host, ok := strings.CutPrefix(a.filter, "host:"); ok {
+					label = locales.ChipHost(host)
+				} else if client, ok := strings.CutPrefix(a.filter, "client:"); ok {
+					label = locales.ChipApp(client)
 				}
-				continue
+				chip(label, func() { a.filter = "all" })
 			}
-			text := queryChip(key.name, *field)
-			uikit.QueryChip(text, func() {
-				*field = ""
-				a.query = strings.TrimSpace(strings.TrimSpace(a.query) + " " + text)
-				a.queryCaret = new(utf8.RuneCountInString(a.query))
-				changed()
-				a.search.Focus()
-			}, func() { *field = ""; changed() })
-		}
+			if a.chip != 0 {
+				chip(captureKinds[a.chip], func() { a.chip = 0 })
+			}
+			// The strip writes the brush as the reader drags it: the chip names
+			// the window it keeps, so it is made again when that changes.
+			ui.DynamicOn(see(func() string {
+				if !a.activity.active() {
+					return ""
+				}
+				return a.activity.label()
+			}), func(label string) {
+				if label == "" {
+					return
+				}
+				chip(locales.ChipTime(label), func() { a.activity = activityRange{} })
+			})
+			for _, key := range queryKeys {
+				field := key.field(a)
+				if field == nil || *field == "" {
+					continue
+				}
+				if key.text {
+					// Each condition of a text field is its own chip, so one can be
+					// removed or edited without the others.
+					for _, t := range tokenizeQuery(*field) {
+						text := key.name + ":" + t.raw
+						uikit.QueryChip(text, func() {
+							*field = removeTextCondition(*field, t.raw)
+							a.query = strings.TrimSpace(strings.TrimSpace(a.query) + " " + text)
+							a.queryCaret = new(utf8.RuneCountInString(a.query))
+							changed()
+							a.search.Focus()
+						}, func() { *field = removeTextCondition(*field, t.raw); changed() })
+					}
+					continue
+				}
+				text := queryChip(key.name, *field)
+				uikit.QueryChip(text, func() {
+					*field = ""
+					a.query = strings.TrimSpace(strings.TrimSpace(a.query) + " " + text)
+					a.queryCaret = new(utf8.RuneCountInString(a.query))
+					changed()
+					a.search.Focus()
+				}, func() { *field = ""; changed() })
+			}
+		})
 	})
+}
+
+// conditionsKey says which chips the search field shows: the scope, the time
+// range and each condition the query spells.
+func (a *app) conditionsKey() string {
+	var b strings.Builder
+	fmt.Fprintf(&b, "%t|%s|%d|%t|%s|", a.filterAny, a.filter, a.chip, a.activity.active(), a.activity.label())
+	for _, key := range queryKeys {
+		if field := key.field(a); field != nil {
+			fmt.Fprintf(&b, "%s=%q;", key.name, *field)
+		}
+	}
+	return b.String()
 }
 
 // kindActions are the type filters from first on, for the strip's More menu

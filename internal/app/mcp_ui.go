@@ -892,9 +892,18 @@ func (a *app) mcpCatalog(t *ui.Theme, d *requestDocument, u *mcpDocument, s mcpS
 			}
 			// A list, not a column of rows: it builds the rows on screen, and
 			// the pointer, the keyboard and a screen reader all reach them.
+			// A click chooses the tool, as a picker's row does; Enter and a
+			// double click are the list's own activation.
+			chooseTool := func(i int) {
+				d.mcpConfig.Tool = s.tools[i].Name
+				u.tab, u.toolTab, u.problem = mcpTabTools, 0, ""
+				changed()
+			}
 			list := uikit.DataListIndexed(len(s.tools), func(i int) {
 				tool := s.tools[i]
-				ui.Row().Style(style.Padding(t.Space(uikit.SpaceM), t.Space(uikit.SpaceM)), style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center), style.Radius(uikit.RadiusControl)).Children(func() {
+				row := ui.Row().Style(style.Padding(t.Space(uikit.SpaceM), t.Space(uikit.SpaceM)), style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center), style.Radius(uikit.RadiusControl))
+				row.OnClick(func() { selectRow.Set(i); chooseTool(i) })
+				row.Children(func() {
 					ui.Column().Style(style.Grow(1), style.MinWidth(0)).Children(func() {
 						uikit.Body(cmp.Or(tool.Title, tool.Name))
 						if tool.Description != "" {
@@ -905,15 +914,20 @@ func (a *app) mcpCatalog(t *ui.Theme, d *requestDocument, u *mcpDocument, s mcpS
 				})
 			}).Select(selectRow).RowStyle(style.Hover(style.Background(uikit.P.MutedHover))).Style(style.Grow(1), style.MinHeight(0), style.Padding(0, t.Space(uikit.SpaceM)))
 			list.Label(locales.Tools())
-			list.OnActivate(func(i int) {
-				d.mcpConfig.Tool = s.tools[i].Name
-				u.tab, u.toolTab, u.problem = mcpTabTools, 0, ""
-				changed()
-			})
+			list.OnActivate(chooseTool)
 		case 1:
 			if len(s.resources) == 0 && len(s.templates) == 0 {
 				uikit.EmptyState(locales.NoResourcesListed(), locales.TheServerDidNotAdvertise2(), nil)
 				return
+			}
+			chooseResource := func(i int) {
+				if i < len(s.resources) {
+					d.mcpConfig.ResourceURI = s.resources[i].URI
+				} else {
+					d.mcpConfig.ResourceURI = s.templates[max(0, i-len(s.resources))].URITemplate
+				}
+				u.tab, u.problem = mcpTabResources, ""
+				changed()
 			}
 			list := uikit.DataListIndexed(len(s.resources)+len(s.templates), func(i int) {
 				title, note, kind := "", "", ""
@@ -924,7 +938,9 @@ func (a *app) mcpCatalog(t *ui.Theme, d *requestDocument, u *mcpDocument, s mcpS
 					template := s.templates[i-len(s.resources)]
 					title, note, kind = cmp.Or(template.Title, template.Name, template.URITemplate), template.URITemplate+" · "+cmp.Or(template.MIMEType, locales.UnknownType()), "template"
 				}
-				ui.Row().Style(style.Padding(t.Space(uikit.SpaceM), t.Space(uikit.SpaceM)), style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center), style.Radius(uikit.RadiusControl)).Children(func() {
+				row := ui.Row().Style(style.Padding(t.Space(uikit.SpaceM), t.Space(uikit.SpaceM)), style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center), style.Radius(uikit.RadiusControl))
+				row.OnClick(func() { selectRow.Set(i); chooseResource(i) })
+				row.Children(func() {
 					ui.Column().Style(style.Grow(1), style.MinWidth(0)).Children(func() {
 						uikit.Body(title)
 						uikit.Meta(note).Style(style.SingleLine(true))
@@ -933,23 +949,22 @@ func (a *app) mcpCatalog(t *ui.Theme, d *requestDocument, u *mcpDocument, s mcpS
 				})
 			}).Select(selectRow).RowStyle(style.Hover(style.Background(uikit.P.MutedHover))).Style(style.Grow(1), style.MinHeight(0), style.Padding(0, t.Space(uikit.SpaceM)))
 			list.Label(locales.Resources())
-			list.OnActivate(func(i int) {
-				if i < len(s.resources) {
-					d.mcpConfig.ResourceURI = s.resources[i].URI
-				} else {
-					d.mcpConfig.ResourceURI = s.templates[max(0, i-len(s.resources))].URITemplate
-				}
-				u.tab, u.problem = mcpTabResources, ""
-				changed()
-			})
+			list.OnActivate(chooseResource)
 		case 2:
 			if len(s.prompts) == 0 {
 				uikit.EmptyState(locales.NoPromptsListed(), locales.TheServerDidNotAdvertise3(), nil)
 				return
 			}
+			choosePrompt := func(i int) {
+				d.mcpConfig.Prompt = s.prompts[i].Name
+				u.tab, u.problem = mcpTabPrompts, ""
+				changed()
+			}
 			list := uikit.DataListIndexed(len(s.prompts), func(i int) {
 				prompt := s.prompts[i]
-				ui.Row().Style(style.Padding(t.Space(uikit.SpaceM), t.Space(uikit.SpaceM)), style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center), style.Radius(uikit.RadiusControl)).Children(func() {
+				row := ui.Row().Style(style.Padding(t.Space(uikit.SpaceM), t.Space(uikit.SpaceM)), style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center), style.Radius(uikit.RadiusControl))
+				row.OnClick(func() { selectRow.Set(i); choosePrompt(i) })
+				row.Children(func() {
 					ui.Column().Style(style.Grow(1), style.MinWidth(0)).Children(func() {
 						uikit.Body(cmp.Or(prompt.Title, prompt.Name))
 						if prompt.Description != "" {
@@ -960,11 +975,7 @@ func (a *app) mcpCatalog(t *ui.Theme, d *requestDocument, u *mcpDocument, s mcpS
 				})
 			}).Select(selectRow).RowStyle(style.Hover(style.Background(uikit.P.MutedHover))).Style(style.Grow(1), style.MinHeight(0), style.Padding(0, t.Space(uikit.SpaceM)))
 			list.Label(locales.Prompts())
-			list.OnActivate(func(i int) {
-				d.mcpConfig.Prompt = s.prompts[i].Name
-				u.tab, u.problem = mcpTabPrompts, ""
-				changed()
-			})
+			list.OnActivate(choosePrompt)
 		}
 	})
 }

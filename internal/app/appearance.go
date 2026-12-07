@@ -81,8 +81,8 @@ func (a *app) openSettings(tab int) {
 	a.settingsChoice = strconv.Itoa(a.settingsTab)
 	switch a.settingsTab {
 	case 1:
-		// Let the panel start the entry check, even when the tab is already
-		// open. Starting here too races with its first build.
+		// The next tick starts the entry check: the panel may already be
+		// open, and only the tick runs whether or not it builds again.
 		a.systemProxy.shown = false
 	case 2:
 		a.checkCertificate(false)
@@ -222,7 +222,7 @@ func (a *app) settingsContent(t *ui.Theme, active func() bool, footer func(), se
 				return
 			}
 			ui.Row().Style(s.Grow(1), s.Width(s.Fill), s.MinHeight(0), s.Align(s.Stretch)).Children(func() {
-				uikit.SidebarList("settings-categories", locales.Settings(), bound(&a.settingsChoice), a.chooseSettingsCategory, func() {
+				uikit.SidebarList("settings-categories", locales.Settings(), bound(&a.settingsChoice), act1(a.chooseSettingsCategory), func() {
 					// Two groups in one list: what the app is set to, then the
 					// debugging tools that change traffic, as VS Code keeps its
 					// settings and its editors behind one gear.
@@ -275,6 +275,12 @@ func (a *app) settingsContent(t *ui.Theme, active func() bool, footer func(), se
 						bottom += 64
 					}
 					ui.ScrollView().Style(s.Grow(1), s.MinHeight(0), s.MinWidth(0), s.Padding(top, t.Space(uikit.Space2XL), bottom, t.Space(uikit.Space2XL))).Children(func() {
+						// Leaving the system proxy panel ends its visit, so
+						// coming back reads the OS again as it did when every
+						// frame asked.
+						if shape.tab != 1 {
+							a.systemProxy.shown = false
+						}
 						switch shape.tab {
 						case 0:
 							a.generalSettings(t)

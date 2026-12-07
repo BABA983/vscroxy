@@ -284,11 +284,15 @@ func TestWhatsNewLeavesUnreadableSettingsUntouched(t *testing.T) {
 }
 
 func TestWhatsNewActionOpensTheReleasePageThroughTheWindow(t *testing.T) {
-	a, _ := whatsNewApp(t, "0.0.9")
+	a := workspaceApp()
+	a.settingsPath = filepath.Join(t.TempDir(), "settings.json")
+	a.settingsReadable = true
+	a.lastRunVersion = "0.0.9"
 	a.offerWhatsNew()
 	label := locales.In("en-US").ViewReleaseNotes()
-	tt := ui.NewTester(func() { a.showNotices() }, 800, 600)
+	tt := ui.NewTester(a.view, 1280, 800)
 	tt.SetLocale("en-US")
+	tt.Frame()
 	tt.Frame()
 	if err := tt.Click(label); err != nil {
 		t.Fatalf("click %q: %v (texts %v)", label, err, tt.Texts())
@@ -465,8 +469,9 @@ func TestUpdateDialogCancelsTheDownloadOnly(t *testing.T) {
 		t.Fatal(err)
 	}
 	until("Cancel did not stop the download", func() bool { return !a.updateInstalling })
+	tt.Advance(300 * time.Millisecond) // the dialog's exit
 	if a.updateRun.open || tt.HasText(locales.InstallingUpdate("999.0.0")) || a.relaunchAfterQuit {
-		t.Fatalf("a cancelled download left %+v", a.updateRun)
+		t.Fatalf("a cancelled download left %+v; texts %v", a.updateRun, tt.Texts())
 	}
 
 	a.installUpdate(found)

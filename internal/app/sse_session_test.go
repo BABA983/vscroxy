@@ -212,7 +212,7 @@ func TestSSESessionUIRetentionAndEvictedSelection(t *testing.T) {
 	}
 	tt.Frame()
 	if !tt.HasText("Selected event was evicted. Select a retained event.") || a.sse.reader != nil {
-		t.Fatal("evicted selection still offered a stale payload")
+		t.Fatalf("evicted selection still offered a stale payload: reader=%v texts=%v", a.sse.reader != nil, tt.Texts())
 	}
 	state, finished, events, evicted := a.sse.session.snapshot()
 	if state != "Ended" || !finished || len(events) != 200 || evicted != 8 {
@@ -231,10 +231,13 @@ func TestSSESessionUIRetentionAndEvictedSelection(t *testing.T) {
 	if err := tt.Click(fmt.Sprintf("SSE event %d", payload.seq)); err != nil {
 		t.Fatal(err)
 	}
+	// The copy button is enabled by the reader the chosen event makes.
+	tt.Frame()
 	if err := tt.Click("Copy shown SSE data"); err != nil {
 		t.Fatal(err)
 	}
 	if tt.Clipboard() != payload.data {
-		t.Fatal("copied payload was not the displayed bounded preview")
+		t.Fatalf("copied payload was not the displayed bounded preview: reader=%v picked=%d got %d bytes, want %d", a.sse.reader != nil, a.sse.picked,
+			len(tt.Clipboard()), len(payload.data))
 	}
 }

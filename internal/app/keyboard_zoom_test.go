@@ -103,13 +103,15 @@ func TestZoomCommandsPersist(t *testing.T) {
 	a.settingsPath = filepath.Join(dir, "settings.json")
 	a.backupDir = dir
 	a.saved = a.currentSettings()
-	var zoom float32
-	tt := ui.NewTester(func() { c := ui.Current(); a.view(); zoom = c.Zoom() }, 1280, 800)
+	// The window's zoom is read from the window after each command: the view
+	// runs once, so a value read in it would keep the level it opened at.
+	var ctx *ui.Context
+	tt := ui.NewTester(func() { ctx = ui.Current(); a.view() }, 1280, 800)
 	tt.SetLocale("en-US")
 	tt.Frame()
 	tt.Key(ui.Cmd, ui.KeyEqual)
 	tt.Frame()
-	if got := zoom; got != 1.1 {
+	if got := ctx.Zoom(); got != 1.1 {
 		t.Fatalf("Ctrl+= left zoom at %v, want 1.1", got)
 	}
 	data, err := os.ReadFile(a.settingsPath)
@@ -132,7 +134,7 @@ func TestZoomCommandsPersist(t *testing.T) {
 	}
 	tt.Key(ui.Cmd, ui.Key0)
 	tt.Frame()
-	if got := zoom; got != 1 {
+	if got := ctx.Zoom(); got != 1 {
 		t.Fatalf("Ctrl+0 left zoom at %v, want 1", got)
 	}
 }
@@ -146,13 +148,13 @@ func TestRequestEditorKeepsItsHeightAt200Percent(t *testing.T) {
 		t.Fatal("the captured request did not open")
 	}
 	a.inspect.tab[0] = composeTabHeaders
-	var zoom float32
-	tt := ui.NewTester(func() { a.view(); zoom = ui.Current().Zoom() }, 1280, 800)
+	var ctx *ui.Context
+	tt := ui.NewTester(func() { ctx = ui.Current(); a.view() }, 1280, 800)
 	tt.SetLocale("en-US")
 	tt.SetZoom(2)
 	tt.Frame()
 	tt.Frame()
-	if got := zoom; got != 2 {
+	if got := ctx.Zoom(); got != 2 {
 		t.Fatalf("the tester is at zoom %v, want 2", got)
 	}
 	if h := a.editorReqPane.Bounds().H; h < requestPaneMinHeight {

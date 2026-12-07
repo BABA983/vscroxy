@@ -193,14 +193,18 @@ func (a *app) trustPromptModal(t *ui.Theme) {
 		}
 	})
 	uikit.Modal(open, locales.WorkspaceTrustPrompt(), func() {
-		dir := a.currentTrustAsk()
-		uikit.DialogColumn(uikit.DialogSmall).Children(func() {
-			uikit.DialogTitle(locales.WorkspaceTrustPrompt())
-			uikit.Callout(uikit.CalloutWarning, locales.WorkspaceTrustPromptDetail(dir), nil)
-			uikit.DialogFooter().Children(func() {
-				uikit.SecondaryButton(locales.DontTrust()).OnClick(act(func() { a.answerTrust(false) }))
-				ui.Spacer()
-				uikit.PrimaryButton(locales.Trust()).OnClick(act(func() { a.answerTrust(true) }))
+		// The prompt stays open from one project to the next, so its words
+		// follow the project being asked about rather than the one that was
+		// waiting when the dialog was made.
+		ui.DynamicOn(seeing(a.currentTrustAsk).Get, func(dir string) {
+			uikit.DialogColumn(uikit.DialogSmall).Children(func() {
+				uikit.DialogTitle(locales.WorkspaceTrustPrompt())
+				uikit.Callout(uikit.CalloutWarning, locales.WorkspaceTrustPromptDetail(dir), nil)
+				uikit.DialogFooter().Children(func() {
+					uikit.SecondaryButton(locales.DontTrust()).OnClick(act(func() { a.answerTrust(false) }))
+					ui.Spacer()
+					uikit.PrimaryButton(locales.Trust()).OnClick(act(func() { a.answerTrust(true) }))
+				})
 			})
 		})
 	})

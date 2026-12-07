@@ -194,7 +194,18 @@ func (a *app) sseModal(t *ui.Theme) {
 				})
 				uikit.Panel().Style(style.Grow(1), style.MinWidth(0), style.MinHeight(0), style.Padding(t.Space(uikit.SpaceM))).Children(func() {
 					ui.Column().Style(style.Grow(1), style.MinWidth(0), style.MinHeight(0), style.Gap(t.Space(uikit.SpaceM))).Children(func() {
-						ui.DynamicOn(seeing(func() int { return s.picked }).Get, func(seq int) {
+						// The pane is remade when the picked event leaves the
+						// retained tail too, so its reader goes with it rather
+						// than keeping a payload the session dropped.
+						ui.DynamicOn(seeing(func() int {
+							_, _, events, _ := snapshot()
+							for _, e := range events {
+								if e.seq == s.picked {
+									return s.picked
+								}
+							}
+							return 0
+						}).Get, func(seq int) {
 							_, _, events, _ := snapshot()
 							for _, e := range events {
 								if e.seq != seq {
@@ -227,7 +238,22 @@ func (a *app) sseModal(t *ui.Theme) {
 			uikit.DialogFooter().Children(func() {
 				uikit.Tip(ui.Icon(infoIcon).Style(style.Width(uikit.IconInline), style.Height(uikit.IconInline), style.TextColor(t.TextMuted)), locales.Latest200Events64Kib())
 				ui.Spacer()
-				uikit.SecondaryButton(locales.CopyShownSseData()).Disabled(see(func() bool { return s.reader == nil })).OnClick(func() {
+				// Enabled for the event the pane is about, not for the reader
+				// the pane makes: that lands a binding after the choice, and
+				// a click in between found the button still disabled.
+				copyShown := uikit.SecondaryButton(locales.CopyShownSseData()).Disabled(see(func() bool {
+					if s.reader != nil {
+						return false
+					}
+					_, _, events, _ := snapshot()
+					for _, e := range events {
+						if e.seq == s.picked {
+							return false
+						}
+					}
+					return true
+				}))
+				copyShown.OnClick(func() {
 					if s.reader != nil {
 						ui.Current().WriteClipboard(s.reader.Buffer.String())
 					}

@@ -346,7 +346,12 @@ func (a *app) requestFieldsEditor(rows *[]request.Field, opts fieldsOptions, nou
 		return left >= uikit.WidthNarrow+cellInset
 	}
 	descriptionGrow, descriptionMin := float32(2), float32(uikit.WidthNarrow)
-	ui.DynamicOn(seeing(showDescription).Get, func(showDescription bool) {
+	ui.DynamicOn(seeing(func() string {
+		// The Content type column is one of the table's columns, so the table
+		// is made again when the menu turns it on or off.
+		return fmt.Sprintf("%t|%t", showDescription(), a.showFieldContentTypes)
+	}).Get, func(string) {
+		showDescription := showDescription()
 		// The rows are made again when one is added or removed: a cell keeps
 		// the field it edits while the count is the same.
 		ui.DynamicOn(see(func() int { return len(*rows) }), func(int) {
@@ -505,7 +510,7 @@ func (a *app) requestFieldsEditor(rows *[]request.Field, opts fieldsOptions, nou
 						r := &(*rows)[row-auto]
 						ui.Row().Style(style.Width(style.Fill), style.Height(style.Fill), style.Align(style.Center), style.Gap(t.Space(uikit.SpaceXS))).Children(func() {
 							key := fieldsKey(opts, noun, "content-type", row-auto+1)
-							sig, in, el := a.gridField(key, &r.ContentType, locales.Auto(), locales.ContentType(), opts.collection, false, false)
+							sig, in, el := a.gridField(key, &r.ContentType, locales.Auto(), locales.ContentTypeOfRow(noun, row-auto+1), opts.collection, false, false)
 							if opts.focus != nil {
 								if f := opts.focus(key); f != nil {
 									el.Ref(f)
@@ -1932,7 +1937,7 @@ func requestCodeEditor(state *editor.State, focus ...*ui.Element) ui.Element {
 	state.Theme = uikit.EditorThemeFor(t, state.Focused())
 	// The editor sits on the panel itself: an input is a well or a field on
 	// chrome, and this is neither, so it draws no box of its own.
-	return ui.Box().Style(style.Grow(1), style.MinHeight(0), style.Width(style.Fill)).Children(func() {
+	return ui.Box().Style(style.Grow(1), style.MinHeight(0), style.Width(style.Fill), style.Height(style.Fill)).Children(func() {
 		view := editor.View(state).Style(style.Grow(1), style.Width(style.Fill)).FocusRing(true)
 		if len(focus) > 0 && focus[0] != nil {
 			view.Ref(focus[0])

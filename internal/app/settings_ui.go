@@ -377,7 +377,7 @@ func (a *app) captureSettings(t *ui.Theme) {
 						a.srv.SetNoCaching(on)
 					}
 				})
-				return uikit.SettingsSwitch(on, locales.DisableCaching()).Disabled(see(running))
+				return uikit.SettingsSwitch(on, locales.DisableCaching()).Disabled(see(func() bool { return !running() }))
 			}, func() string {
 				description := locales.StripCachingHeadersBothWays()
 				if a.srv == nil || !a.srv.Running() {

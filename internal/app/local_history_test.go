@@ -93,8 +93,9 @@ func TestLocalHistoryListsNewestBackupFirstRatherThanReadDirOrder(t *testing.T) 
 			t.Fatalf("history list is missing: %v", tt.Texts())
 		}
 	}
-	newLabel := historyEntryLabel(a.history.entries[0])
-	oldLabel := historyEntryLabel(a.history.entries[1])
+	// The rows read the age of each version; the absolute stamp is the tip.
+	newLabel := historyEntryAge(a.history.entries[0].At)
+	oldLabel := historyEntryAge(a.history.entries[1].At)
 	texts := tt.Texts()
 	text := strings.Join(texts, "\n")
 	if !strings.Contains(text, newLabel) || !strings.Contains(text, oldLabel) ||
@@ -174,18 +175,16 @@ func TestRequestAndFolderMenusOfferLocalHistory(t *testing.T) {
 	if err := tt.RightClick("List projects"); err != nil {
 		t.Fatalf("right-click the request: %v", err)
 	}
-	requestMenu := tt.Menu()
-	if !slices.Contains(requestMenu, locales.LocalHistoryEllipsis()) {
-		t.Fatalf("request menu has no History: %q", requestMenu)
+	if _, ok := tt.Find(locales.LocalHistoryEllipsis()); !ok {
+		t.Fatalf("request menu has no History: %q", tt.Texts())
 	}
 	tt.Key(0, ui.KeyEscape)
 	tt.Frame()
 	if err := tt.RightClick("Shop"); err != nil {
 		t.Fatalf("right-click the folder: %v", err)
 	}
-	folderMenu := tt.Menu()
-	if !slices.Contains(folderMenu, locales.LocalHistoryEllipsis()) {
-		t.Fatalf("folder menu has no History: %q", folderMenu)
+	if _, ok := tt.Find(locales.LocalHistoryEllipsis()); !ok {
+		t.Fatalf("folder menu has no History: %q", tt.Texts())
 	}
 }
 

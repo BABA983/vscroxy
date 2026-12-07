@@ -317,6 +317,15 @@ func (a *app) profileEditor(t *ui.Theme, i int) {
 		h.editors[p.Name] = st
 	}
 	st.ReadOnly = p.URL != ""
+	// The editor outlives a rename, so the profile's name is asked of the set
+	// as it is now rather than kept from the frame that made the row: Escape
+	// and the switch must name the profile that is there.
+	savedName := func() string {
+		if name := h.profileName(i); name != "" {
+			return name
+		}
+		return p.Name
+	}
 	uikit.FormRow(locales.ProfileName(), "", "", func() {
 		ui.Row().Style(style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
 			name := bound(&h.name)
@@ -324,13 +333,13 @@ func (a *app) profileEditor(t *ui.Theme, i int) {
 			// Escape puts the saved name back; Enter or leaving the field
 			// renames the profile when the text changed.
 			uikit.Committed(in, func() {
-				if strings.TrimSpace(h.name) != p.Name {
+				if strings.TrimSpace(h.name) != savedName() {
 					a.renameProfile(i, strings.TrimSpace(h.name))
 				}
 			})
-			uikit.Reverted(in.Element, name, p.Name)
+			uikit.Reverted(in.Element, name, see(savedName))
 			in.Label(locales.ProfileName()).Style(style.Grow(1), style.MaxWidth(320), style.Height(uikit.HeightControl))
-			on := following(func() bool { return profileOn(h, p.Name) }, func(on bool) {
+			on := following(func() bool { return profileOn(h, savedName()) }, func(on bool) {
 				a.switchProfile(i, on)
 			})
 			uikit.Switch(on).Label(locales.ProfileOn())

@@ -60,7 +60,7 @@ func TestActivityBrushFiltersWithoutLosingContext(t *testing.T) {
 	tt.Release(ui.Point{X: x(10.2), Y: y})
 	check(3, 4)
 	if !tt.HasText("Time: "+clock(50*time.Second)+"–"+clock(150*time.Second)) || !a.filtersActive() {
-		t.Fatal("range summary or active filter was lost")
+		t.Fatalf("range summary or active filter was lost: %q active=%v", tt.Texts(), a.filtersActive())
 	}
 	// Both handles resize rather than starting a new selection.
 	tt.Press(ui.Point{X: x(10), Y: y}, 0)

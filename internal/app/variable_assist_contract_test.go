@@ -372,6 +372,8 @@ func TestVariableHoverQuickFixesAppearInEditorCard(t *testing.T) {
 	d := a.requestDocument
 	d.composeTab, d.bodyMode, d.composeBody = composeTabBody, "Raw", "{{tenant_idd}}"
 	tt := ui.NewTester(a.view, 1280, 800)
+	// The editor fills the pane on the first tick's layout, not the build's.
+	step(tt)
 	if err := tt.Click("Request body"); err != nil {
 		t.Fatal(err)
 	}

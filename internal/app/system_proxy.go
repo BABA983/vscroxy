@@ -167,6 +167,26 @@ func (a *app) checkSystemProxy(recoverInterrupted bool) {
 	})
 }
 
+// checkProxyTarget reads the OS again when the system proxy panel would
+// describe a stale machine: it is on screen for the first time since it was
+// left, no verdict was read, or the address this app listens on changed.
+func (a *app) checkProxyTarget() {
+	s := &a.systemProxy
+	if a.page != pageSettings || !a.settingsOpen || a.settingsTab != 1 {
+		return
+	}
+	if s.checking || s.applying {
+		return
+	}
+	if s.shown && s.checked && s.check.Target == a.systemProxyTarget() {
+		return
+	}
+	// The visit is answered here; the panel's build marks the same flag, for
+	// a tab that is opened afresh.
+	s.shown = true
+	a.checkSystemProxy(true)
+}
+
 func (a *app) proxyRecoveryPath() string {
 	if a.settingsPath == "" {
 		return ""
@@ -592,16 +612,9 @@ func systemProxyHint(detail string, running bool) string {
 // actions that change it. It verifies the OS setting, not whether applications
 // use the proxy.
 func (a *app) systemProxySettings(t *ui.Theme) {
-	s := &a.systemProxy
-	target := a.systemProxyTarget()
-	// Check on every visit to the panel and when the address this app listens
-	// on changes, so a verdict never describes a stale address or a stale
-	// machine.
-	entered := !s.shown
-	s.shown = true
-	if !s.checking && !s.applying && (entered || !s.checked || s.check.Target != target) {
-		a.checkSystemProxy(true)
-	}
+	// The panel's visit begins here; checkProxyTarget, on the next tick,
+	// reads the OS for it, as it does when the address changes.
+	a.systemProxy.shown = true
 	running := func() bool { return a.srv != nil && a.srv.Running() }
 	busy := func() bool { p := &a.systemProxy; return p.checking || p.applying || a.quitting() }
 	uikit.SettingsCard(locales.SystemProxy(), func() {

@@ -391,61 +391,75 @@ func (a *app) stackedSplitKey(key string, percent *float32, reset float32, req, 
 // as they were recorded, in the same row the editor uses.
 func (a *app) requestPane(f flow) {
 	t := ui.Current().Theme()
-	width := a.paneWidthAt(&a.inspectorReqPane)
-	ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill), s.MinHeight(requestPaneMinHeight), s.Background(s.Palette.Background), s.Overflow(s.Clip)).Ref(&a.inspectorReqPane).Children(func() {
-		ui.DynamicOn(seeing(func() int { return a.inspect.tab[0] }).Get, func(tab int) {
-			tools := paneTools{format: -1, width: width}
-			if tab == composeTabBody {
-				tools.format = 1
-			}
-			a.requestPaneHeader(t, &a.inspect.tab[0], nil, f, tools)
-			switch tab {
-			case composeTabParams:
-				a.paramsSide(f)
-			case composeTabBody:
-				a.bodySideView(f, 1)
-			case composeTabRaw:
-				a.rawSide(f, 1)
-			case composeTabCookies:
-				a.cookieView(f.reqHeader, false, &a.inspect.reveal[1], func() { a.saveFlowCookies(f) }, width)
-			default:
-				a.headersSide(f, 1)
-			}
+	pane := ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill), s.MinHeight(requestPaneMinHeight), s.Background(s.Palette.Background), s.Overflow(s.Clip)).Ref(&a.inspectorReqPane)
+	paneSize, estimate := pane.Size(), a.paneWidthAt(&pane)
+	pane.Children(func() {
+		// The row and its view fit the pane they are laid out in: the first
+		// frame measures it, and a dragged divider remakes them in steps.
+		key, measured := paneWidth(paneSize, estimate)
+		ui.DynamicOn(seeing(key).Get, func(int) {
+			width := measured()
+			ui.DynamicOn(seeing(func() int { return a.inspect.tab[0] }).Get, func(tab int) {
+				tools := paneTools{format: -1, width: width}
+				if tab == composeTabBody {
+					tools.format = 1
+				}
+				a.requestPaneHeader(t, &a.inspect.tab[0], nil, f, tools)
+				switch tab {
+				case composeTabParams:
+					a.paramsSide(f)
+				case composeTabBody:
+					a.bodySideView(f, 1)
+				case composeTabRaw:
+					a.rawSide(f, 1)
+				case composeTabCookies:
+					a.cookieView(f.reqHeader, false, &a.inspect.reveal[1], func() { a.saveFlowCookies(f) }, width)
+				default:
+					a.headersSide(f, 1)
+				}
+			})
 		})
 	})
 }
 
 func (a *app) responsePane(f flow) {
 	t := ui.Current().Theme()
-	width := a.paneWidthAt(&a.inspectorRespPane)
-	ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill), s.MinHeight(0), s.Background(s.Palette.Background), s.Overflow(s.Clip)).Ref(&a.inspectorRespPane).Children(func() {
-		ui.DynamicOn(seeing(func() int { return a.inspect.tab[1] }).Get, func(tab int) {
-			more := a.responseViews(&a.inspect.tab[1], true, false)
-			tools := paneTools{format: -1, width: width}
-			if tab == resViewBody {
-				more = append(more, a.bodyPaneActions(0)...)
-				if !captureBodyMissing(f) {
-					tools.view = func(compact bool) { a.bodyFormatView(t, 0, compact) }
-					tools.body = func() { a.capturedResponseBodyTools(f) }
+	pane := ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill), s.MinHeight(0), s.Background(s.Palette.Background), s.Overflow(s.Clip)).Ref(&a.inspectorRespPane)
+	paneSize, estimate := pane.Size(), a.paneWidthAt(&pane)
+	pane.Children(func() {
+		// The row and its view fit the pane they are laid out in, as the
+		// request side does.
+		key, measured := paneWidth(paneSize, estimate)
+		ui.DynamicOn(seeing(key).Get, func(int) {
+			width := measured()
+			ui.DynamicOn(seeing(func() int { return a.inspect.tab[1] }).Get, func(tab int) {
+				more := a.responseViews(&a.inspect.tab[1], true, false)
+				tools := paneTools{format: -1, width: width}
+				if tab == resViewBody {
+					more = append(more, a.bodyPaneActions(0)...)
+					if !captureBodyMissing(f) {
+						tools.view = func(compact bool) { a.bodyFormatView(t, 0, compact) }
+						tools.body = func() { a.capturedResponseBodyTools(f) }
+					}
 				}
-			}
-			a.responsePaneHeader(t, &a.inspect.tab[1], responseSummaryOf(t, f), more, tools)
-			switch tab {
-			case resViewBody:
-				a.bodySideView(f, 0)
-			case resViewRaw:
-				a.rawSide(f, 0)
-			case resViewTiming:
-				a.timingView(f)
-			case resViewCookies:
-				a.cookieView(f.respHeader, true, &a.inspect.reveal[0], func() { a.saveFlowCookies(f) }, width)
-			case resViewContract:
-				a.contractView(t, fmt.Sprintf("capture:%d:%s:%d", f.id, f.url, f.status), a.flowExchange(f))
-			case resViewMessages:
-				a.messages(f)
-			default:
-				a.headersSide(f, 0)
-			}
+				a.responsePaneHeader(t, &a.inspect.tab[1], responseSummaryOf(t, f), more, tools)
+				switch tab {
+				case resViewBody:
+					a.bodySideView(f, 0)
+				case resViewRaw:
+					a.rawSide(f, 0)
+				case resViewTiming:
+					a.timingView(f)
+				case resViewCookies:
+					a.cookieView(f.respHeader, true, &a.inspect.reveal[0], func() { a.saveFlowCookies(f) }, width)
+				case resViewContract:
+					a.contractView(t, fmt.Sprintf("capture:%d:%s:%d", f.id, f.url, f.status), a.flowExchange(f))
+				case resViewMessages:
+					a.messages(f)
+				default:
+					a.headersSide(f, 0)
+				}
+			})
 		})
 	})
 }
@@ -789,9 +803,12 @@ func (a *app) requestPaneHeader(t *ui.Theme, selected *int, d *requestDocument, 
 		// header's own 8-point gap is what separates that unit from the
 		// tabs, and 4 points is all there is inside it.
 		ui.Row().Style(s.NoShrink(true), s.Gap(t.Space(uikit.SpaceXS)), s.Align(s.Center)).Children(func() {
-			manage := uikit.LinkButton(manageLabel).Label(manageLabel)
+			// One control, made once: the row's words or the 24-point icon,
+			// whichever the row has room for. Making one and then the other
+			// would leave both in the row, and only the second with a click.
+			var manage ui.Element
 			if showManageText {
-				manage.Style(s.Height(uikit.HeightControlSmall))
+				manage = uikit.LinkButton(manageLabel).Label(manageLabel).Style(s.Height(uikit.HeightControlSmall))
 			} else {
 				manage = uikit.RowIconButton(manageLabel, manageLabel, cookieIcon).Style(s.Width(24), s.Height(24))
 			}

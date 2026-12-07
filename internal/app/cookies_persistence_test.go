@@ -675,7 +675,7 @@ func TestCookieManagerEntryPoints(t *testing.T) {
 	tt.Frame()
 	cookieManagerClick(t, tt, locales.ManageCookies())
 	if !a.cookieUI.open {
-		t.Fatal("Manage cookies did not open the manager")
+		t.Fatalf("Manage cookies did not open the manager: %v", tt.Texts())
 	}
 	a.cookieUI.open = false
 	d.responseTab = resViewBody
@@ -730,9 +730,13 @@ func TestRequestCookiesViewShowsCapturedCookieHeader(t *testing.T) {
 	a := workspaceApp()
 	a.flows[0].reqHeader["Cookie"] = []string{"sid=request-one; theme=paper"}
 	a.inspect.ready, a.inspect.tab[0], a.inspect.tab[1] = true, composeTabCookies, resViewBody
-	tt := ui.NewTester(a.view, 960, 800)
+	// The window is tall enough for the inspector's detail to show both of
+	// its panes; the width stays narrow, which is what the row is about.
+	tt := ui.NewTester(a.view, 960, 1000)
 	tt.SetLocale("en-US")
 	tt.Frame()
+	// The panes fit their views to the width the first frame measured.
+	step(tt)
 	if !tt.HasText("2 cookies") || !tt.HasText("sid") || !tt.HasText("theme") {
 		t.Fatalf("the captured Cookie header did not render: %v", tt.Texts())
 	}
@@ -897,8 +901,9 @@ func TestCookieToolbarStaysOneRow(t *testing.T) {
 			if err := tt.Click(locales.MoreCookieActions()); err != nil {
 				t.Fatal(err)
 			}
-			if !slices.Contains(tt.Menu(), locales.SaveCookiesToJar()) {
-				t.Errorf("the ⋯ menu lacks Save to jar: %v", tt.Menu())
+			// The app draws its menus in the window, so the item is a text.
+			if !tt.HasExactText(locales.SaveCookiesToJar()) {
+				t.Errorf("the ⋯ menu lacks Save to jar: %v", tt.Texts())
 			}
 		})
 	}

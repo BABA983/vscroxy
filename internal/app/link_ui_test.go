@@ -32,6 +32,18 @@ func capturedLinkTester(t *testing.T, contentType, body, mode string) (*app, *ui
 	return a, tt
 }
 
+// openLink runs openCapturedLink from the window's queue, as a click handler
+// does: it reads the window it opens the URL in.
+func openLink(t *testing.T, a *app, tt *ui.Tester, raw string) {
+	t.Helper()
+	c := a.uiContext.Load()
+	if c == nil {
+		t.Fatal("the app has no window context")
+	}
+	c.Post(func() { a.openCapturedLink(raw) })
+	tt.Frame()
+}
+
 // clickBodyRichtextLink finds a link by the pointer cursor the rich text
 // editor sets over it. Its document is one accessible text node, so there is
 // no per-link label for a tester to click by name.
@@ -113,8 +125,7 @@ func TestBlockedCapturedLinkShowsWhy(t *testing.T) {
 	a, tt := capturedLinkTester(t, "text/markdown", "[the action](javascript:alert(1))", "Markdown")
 	// MyGo does not make a dangerous Markdown href clickable at all. The
 	// guard also refuses one handed to it from any other content surface.
-	a.openCapturedLink("javascript:alert(1)")
-	step(tt)
+	openLink(t, a, tt, "javascript:alert(1)")
 	if a.linkPrompt.target.block == linkBlockNone || !a.linkPrompt.open {
 		t.Fatalf("javascript: link was not blocked: %+v", a.linkPrompt)
 	}
@@ -189,8 +200,7 @@ func TestImportedDescriptionLinkAsksBeforeOpening(t *testing.T) {
 
 func TestMalformedNumericHostShowsWhy(t *testing.T) {
 	a, tt := capturedLinkTester(t, "text/markdown", "[report](https://example.com/report)", "Markdown")
-	a.openCapturedLink("http://1.2.3.4.5/x")
-	step(tt)
+	openLink(t, a, tt, "http://1.2.3.4.5/x")
 	if !tt.HasText(locales.ExternalLinkNumericHostWarning()) {
 		t.Errorf("a numeric host that cannot parse has no warning: %q", tt.Texts())
 	}
@@ -204,8 +214,7 @@ func TestMalformedNumericHostShowsWhy(t *testing.T) {
 
 func TestUnusualLinkCannotBeTrusted(t *testing.T) {
 	a, tt := capturedLinkTester(t, "text/markdown", "[report](https://example.com/report)", "Markdown")
-	a.openCapturedLink("http://user@evil.com@good.com/report")
-	step(tt)
+	openLink(t, a, tt, "http://user@evil.com@good.com/report")
 	if !tt.HasText(locales.ExternalLinkUnusual()) || !tt.HasText(locales.ExternalLinkUserinfoWarning()) {
 		t.Errorf("the disguised host has no warning: %q", tt.Texts())
 	}

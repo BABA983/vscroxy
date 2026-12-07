@@ -31,7 +31,9 @@ func TestTabQuickPickFiltersAndActivates(t *testing.T) {
 	tt.SetLocale("en-US")
 	tt.Frame()
 	tt.Frame()
-	if !tt.HasText(locales.SearchTabs()) {
+	// The picker's field is labeled with its placeholder; a placeholder is
+	// not a text, so the field itself says the picker is open.
+	if !tt.Focused(locales.SearchTabs()) {
 		t.Fatalf("the tab picker is missing: %v", tt.Texts())
 	}
 	tt.Type("order")
@@ -165,7 +167,7 @@ func TestTabQuickPickCommandHasAKey(t *testing.T) {
 	}
 	command.run()
 	tt.Frame()
-	if !a.tabPicker.open || !tt.HasText(locales.SearchTabs()) {
+	if !a.tabPicker.open || !tt.Focused(locales.SearchTabs()) {
 		t.Fatalf("the command did not open the picker: %v", tt.Texts())
 	}
 }
@@ -480,6 +482,7 @@ func TestReplaceAllConfirmsBeforeWriting(t *testing.T) {
 	if !a.searchAll.replace.confirmOpen {
 		t.Fatal("Replace All wrote without asking")
 	}
+	tt.Frame()
 	if !tt.HasText(locales.ReplaceSearchConfirm("2", "1", "scope")) {
 		t.Fatalf("the confirmation does not name the change: %v", tt.Texts())
 	}

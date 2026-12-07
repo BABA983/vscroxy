@@ -23,7 +23,7 @@ import (
 // no empty slot between them.
 func treeRow(depth int) ui.Element {
 	t := ui.Current().Theme()
-	return ui.Row().Style(
+	return ui.Row().Group().Role(ui.RoleTreeItem).Level(depth+1).Style(
 		s.Height(uikit.HeightRow), s.Margin(0, t.Space(uikit.SpaceS)),
 		s.Padding(0, t.Space(uikit.SpaceS)),
 		s.PaddingStart(t.Space(uikit.SpaceS)+float32(depth)*t.Space(uikit.SpaceM)),
