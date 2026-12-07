@@ -101,6 +101,9 @@ func chooseMenu(tt *ui.Tester, path ...string) error {
 	// The app draws its menus in the window, a frame after the click that
 	// opens them, one level per step of the path: click the item itself.
 	for _, label := range path {
+		// A menu is made the frame it opens and sized the one after: the
+		// item is found and can be clicked a frame later.
+		tt.Frame()
 		tt.Frame()
 		if _, found := tt.Find(label); !found {
 			return fmt.Errorf("menu item %q is not shown", label)
@@ -148,8 +151,14 @@ func choosePaneView(t *testing.T, tt *ui.Tester, pane, label string) {
 // own says "Examples 2". Look only at the menu, not at page text that happens
 // to start with the same word, such as a request named "Console request".
 func menuLabel(tt *ui.Tester, label string) string {
-	for _, s := range tt.Menu() {
-		if s == label || strings.HasPrefix(s, label+" ") {
+	// The app draws its menus in the window: an item that carries a count,
+	// as "Examples 2", is found among what the window shows. A name that
+	// is the label itself wins over one that only starts with it.
+	if _, ok := tt.Find(label); ok {
+		return label
+	}
+	for _, info := range tt.AccessAll() {
+		if s := info.Name; strings.HasPrefix(s, label+" ") {
 			return s
 		}
 	}
@@ -279,6 +288,8 @@ func TestActiveToolChipsChangeConfigurationInBothWorkspaces(t *testing.T) {
 			if !a.toolsOpen || a.toolsPage != "rules" {
 				t.Fatal("breakpoint chip did not open the rules")
 			}
+			// The tab strip takes its size on the frame the page opens.
+			tt.Frame()
 			click("Close tab: Settings")
 			click("Disable Scenario: Offline")
 			if capture.ActiveScenario(a.rules) != "Offline" || capture.ActiveScenario(a.srv.Rules()) != "Offline" || !tt.HasText("Could not disable scenario") {
@@ -1311,6 +1322,7 @@ func TestRequestResourcesPreserveDraftAndTreeExpansion(t *testing.T) {
 		t.Fatal("search did not reveal only matching ancestors and requests")
 	}
 	click("List projects")
+	tt.Frame()
 	click("URL")
 	tt.Key(ui.Cmd, ui.KeyA)
 	tt.Type("https://api.example.com/unsent")
@@ -1978,10 +1990,15 @@ func TestCaptureSearchAndFilterFailuresAreRecoverable(t *testing.T) {
 func TestRequestBodyEditorKeepsTheDraftInSync(t *testing.T) {
 	a := workspaceApp()
 	tt := ui.NewTester(a.view, 1280, 800)
+	// The first frame lays the window out; the body tab below is built by a
+	// tick after it, with a window to subscribe in.
+	tt.Frame()
 	a.openCompose()
 	d := a.requestDocument
 	d.composeTab = composeTabBody
 	step(tt)
+	// The tab's editor is laid out on the frame after it appears.
+	tt.Frame()
 	if err := tt.Click("Request body"); err != nil {
 		t.Fatal(err)
 	}
@@ -2405,6 +2422,9 @@ func TestResponseHeaderShowsTheExchangeWithoutInventingAStatus(t *testing.T) {
 func TestCapturedRequestOpensInItsOwnTabsAndKeepsItsOriginal(t *testing.T) {
 	a := workspaceApp()
 	tt := ui.NewTester(a.view, 1280, 800)
+	// The inspector's panes take their sizes on the first frame: click the
+	// row the frame after it.
+	tt.Frame()
 	// The capture is the document: its parts are the pane's own tabs, and
 	// the capture itself is nowhere else to go until it changes.
 	if !tt.HasText("Request pane: Headers") || !tt.HasText("Request pane: Auth") {
@@ -2422,6 +2442,9 @@ func TestCapturedRequestOpensInItsOwnTabsAndKeepsItsOriginal(t *testing.T) {
 	a.editCapture(a.flows[0])
 	a.composeURL += "?page=2"
 	step(tt)
+	// The edited document replaces the capture's panes: they size on its
+	// first frame, so the row is clicked the frame after.
+	tt.Frame()
 	if err := tt.Click("Request pane options"); err != nil {
 		t.Fatal(err)
 	}
@@ -2442,6 +2465,7 @@ func TestSourcesListsTheBusiestAndShowsTheRest(t *testing.T) {
 	a := workspaceApp()
 	snapshotSidebar(a, 8, 0, 0)
 	tt := ui.NewTester(a.view, 1280, 800)
+	tt.Frame()
 	// The five busiest hosts, and one row for the three the region keeps.
 	// The traffic table lists the same hosts: only what is left of the
 	// sidebar's edge counts.
@@ -4545,6 +4569,7 @@ func TestCurlImportAndCopyKeepExistingDrafts(t *testing.T) {
 	}
 	tt.Key(ui.Cmd, ui.Key2)
 	click("List projects")
+	tt.Frame()
 	click("Collection options")
 	if err := chooseMenu(tt, "Import cURL…"); err != nil {
 		t.Fatal(err)
@@ -4628,6 +4653,7 @@ func TestBodyTabFormatIndentsTheDraftBody(t *testing.T) {
 	}
 	tt.Key(ui.Cmd, ui.Key2)
 	click("List projects")
+	tt.Frame()
 	click("Request pane: Body")
 	click("Request body")
 	tt.Key(ui.Cmd, ui.KeyA)
@@ -4670,6 +4696,7 @@ func TestHeaderCellsLineUpWithRows(t *testing.T) {
 	}
 	tt.Key(ui.Cmd, ui.Key2)
 	click("List projects")
+	tt.Frame()
 	click("Request pane: Headers")
 	header, ok := tt.Find("Key")
 	if !ok {
@@ -4737,6 +4764,7 @@ func TestEmptyTableRowAddsARow(t *testing.T) {
 	}
 	tt.Key(ui.Cmd, ui.Key2)
 	click("List projects")
+	tt.Frame()
 	click("Request pane: Headers")
 	edit("header key 1", "X-New")
 	d := a.requestDocument
@@ -4899,6 +4927,7 @@ func TestHeaderTableKeepsOrderDuplicatesAndDisabledRows(t *testing.T) {
 	}
 	tt.Key(ui.Cmd, ui.Key2)
 	click("List projects")
+	tt.Frame()
 	click("Request pane: Headers")
 	edit("header key 1", "X-Tag")
 	edit("header value 1", "first")
@@ -4957,6 +4986,7 @@ func TestHeaderRowKeyboardRevealAndCustomMethod(t *testing.T) {
 	}
 	tt.Key(ui.Cmd, ui.Key2)
 	click("List projects")
+	tt.Frame()
 	click("Request pane: Headers")
 	// Ordinary and credential values occupy the same columns, including
 	// after resizing; the reveal control must not move the value's start.
@@ -4969,6 +4999,8 @@ func TestHeaderRowKeyboardRevealAndCustomMethod(t *testing.T) {
 			t.Fatalf("header columns diverge at width %d: %v %v", width, secret, ordinary)
 		}
 	}
+	// The resized table lays its rows out a frame after the pane it remade.
+	tt.Frame()
 	click("header key 1")
 	tt.Key(0, ui.KeyTab)
 	if !tt.Focused("header value 1") {
@@ -5083,6 +5115,7 @@ func TestBulkEditAsksBeforeShowingCredentials(t *testing.T) {
 	}
 	tt.Key(ui.Cmd, ui.Key2)
 	click("List projects")
+	tt.Frame()
 	click("Request pane: Headers")
 	click("Bulk edit")
 	if !tt.HasText("Bulk edit shows credentials") {
@@ -7665,6 +7698,7 @@ func TestRequestsWorkspaceDoesNotCreateUnrequestedDrafts(t *testing.T) {
 	}
 	click("New request")
 	click("List projects")
+	tt.Frame()
 	click("Unsaved: Untitled request")
 	if readField(t, tt, "URL") != "https://" {
 		t.Fatal("opening a saved request discarded a user-created blank draft")
@@ -8061,7 +8095,9 @@ func TestAppIconsAreLookedUpOncePerPath(t *testing.T) {
 // rowCenter is where a table row is drawn: the header sits above the rows, and
 // every row is one line high.
 func rowCenter(table ui.Rect, row int) (float32, float32) {
-	return table.X + 300, table.Y + 32 + float32(row)*24
+	// The 32-point header, then the middle of each 24-point row: a click on
+	// the boundary between two rows belongs to neither.
+	return table.X + 300, table.Y + 32 + float32(row)*24 + 12
 }
 
 // The row the inspector shows is the row a person is reading, so the table

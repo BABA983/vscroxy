@@ -801,7 +801,13 @@ func (a *app) composeDocument(t *ui.Theme, d *requestDocument) {
 			}
 			d.splitTouched, d.splitSeen = true, v
 		})
-		request := func() { a.requestEditor(t, d, flow{}, &d.composeTab) }
+		// The request tab shows the capture it came from, so its row can
+		// offer the way back once the draft differs from it.
+		source := flow{}
+		if d.source != nil {
+			source = *d.source
+		}
+		request := func() { a.requestEditor(t, d, source, &d.composeTab) }
 		response := func() {
 			if r := a.experiments.record(d.historyPick); r != nil {
 				a.historyResponse(t, d, r)
@@ -957,24 +963,27 @@ func (d *requestDocument) responseArrived() {
 // headerWarnModal asks before the Key: Value block puts every credential on
 // the screen: the table masks them one by one, the block cannot.
 func (a *app) headerWarnModal(t *ui.Theme) {
-	d := a.requestDocument
-	if d == nil || !d.headerWarn {
-		return
-	}
-	uikit.ConfirmDialog(bound(&d.headerWarn), func() uikit.ConfirmOptions {
-		return uikit.ConfirmOptions{
-			Title:    locales.BulkEditShowsCredentials(),
-			Message:  locales.TheKeyValueBlockWrites(),
-			Detail:   locales.SwitchingModesDoesNotSend(),
-			Severity: uikit.SeverityWarning,
-			Primary:  locales.ShowValues(),
-			Cancel:   locales.Cancel(),
-			OnPrimary: act(func() {
-				d.headerWarn = false
-				toggleHeaderMode(d)
-			}),
-			OnCancel: act(func() { d.headerWarn = false }),
+	// The prompt belongs to the document on screen: a view runs once, so it
+	// is made again as the document changes rather than only while open.
+	ui.DynamicOn(seeing(func() *requestDocument { return a.requestDocument }).Get, func(d *requestDocument) {
+		if d == nil {
+			return
 		}
+		uikit.ConfirmDialog(bound(&d.headerWarn), func() uikit.ConfirmOptions {
+			return uikit.ConfirmOptions{
+				Title:    locales.BulkEditShowsCredentials(),
+				Message:  locales.TheKeyValueBlockWrites(),
+				Detail:   locales.SwitchingModesDoesNotSend(),
+				Severity: uikit.SeverityWarning,
+				Primary:  locales.ShowValues(),
+				Cancel:   locales.Cancel(),
+				OnPrimary: act(func() {
+					d.headerWarn = false
+					toggleHeaderMode(d)
+				}),
+				OnCancel: act(func() { d.headerWarn = false }),
+			}
+		})
 	})
 }
 
@@ -1930,7 +1939,7 @@ func (a *app) requestEditor(t *ui.Theme, d *requestDocument, f flow, selected *i
 	// and one select when they do not. The view select for Raw follows it on
 	// the same row, with Format at the row's end.
 	width := a.editorPaneWidthAt(a.editorReqPane, draftPercent)
-	bodyTools := func() {
+	bodyTools := func(width float32) {
 		// The type row is radios while its choices fit on one line, as
 		// Postman shows them; a narrow pane takes one select instead of a
 		// wrapped second row.
@@ -2074,13 +2083,29 @@ func (a *app) requestEditor(t *ui.Theme, d *requestDocument, f flow, selected *i
 		key, measured := paneWidth(paneSize, width)
 		ui.DynamicOn(seeing(key).Get, func(int) {
 			width := measured()
-			a.requestPaneHeader(t, selected, d, f, paneTools{format: -1, width: width})
+			// The row follows the tab and the draft: a tab with actions of
+			// its own (Body's format) adds More, and a view that appears as
+			// the draft changes (Original, Scripts' dot) is a new row. The
+			// editors below keep their own key, so the row remaking never
+			// rebuilds them.
+			ui.DynamicOn(seeing(func() string {
+				shape := strconv.Itoa(*selected) + "|" + d.protocol
+				for _, v := range a.requestPaneViews(d, f) {
+					shape += "|" + v.label + ":" + v.count
+					if v.dot {
+						shape += "*"
+					}
+				}
+				return shape
+			}).Get, func(string) {
+				a.requestPaneHeader(t, selected, d, f, paneTools{format: -1, width: width})
+			})
 			// The pane follows the tab and the protocol: a protocol swaps
 			// the whole editor for its own.
 			ui.DynamicOn(seeing(func() string { return strconv.Itoa(*selected) + "|" + d.protocol }).Get, func(string) {
 				tab := *selected
 				if tab == composeTabBody && !a.isWebSocket(d) {
-					ui.Column().Style(style.Width(style.Fill), style.Padding(t.Space(uikit.SpaceM), t.Space(uikit.SpaceL)), style.Gap(t.Space(uikit.SpaceM))).Children(bodyTools)
+					ui.Column().Style(style.Width(style.Fill), style.Padding(t.Space(uikit.SpaceM), t.Space(uikit.SpaceL)), style.Gap(t.Space(uikit.SpaceM))).Children(func() { bodyTools(width) })
 				}
 				// Settings is one Scroll of its own: it keeps the pane's padding
 				// inside, so its scroll bar sits at the pane's edge as VS Code's

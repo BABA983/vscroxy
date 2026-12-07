@@ -387,11 +387,6 @@ func (a *app) captureSettings(t *ui.Theme) {
 			}())
 		})
 		uikit.SettingsCard(locales.AllowList(), func() {
-			empty := len(splitHosts(a.allowText))+len(splitHosts(a.allowAppsText)) == 0
-			problem := ""
-			if a.allowOn && empty {
-				problem = locales.NothingShownUntilAdd()
-			}
 			settingsCardRow(locales.AllowList(), func() ui.Element {
 				on := following(func() bool { return a.allowOn }, func(on bool) {
 					a.allowOn = on
@@ -399,11 +394,22 @@ func (a *app) captureSettings(t *ui.Theme) {
 				})
 				return uikit.SettingsSwitch(on, locales.OnlyShowAllowedTraffic())
 			}, locales.ShowOnlyTheHostsAnd())
-			if problem != "" {
-				settingsCardBlock("", func() ui.Element {
-					return uikit.ErrorText(problem)
-				}, "")
-			}
+			// The warning follows the switch and the lists, not the card's
+			// first frame: an allow list turned on with nothing in it says
+			// that nothing shows.
+			problem := seeing(func() string {
+				if a.allowOn && len(splitHosts(a.allowText))+len(splitHosts(a.allowAppsText)) == 0 {
+					return locales.NothingShownUntilAdd()
+				}
+				return ""
+			})
+			ui.DynamicOn(problem.Get, func(problem string) {
+				if problem != "" {
+					settingsCardBlock("", func() ui.Element {
+						return uikit.ErrorText(problem)
+					}, "")
+				}
+			})
 			list(locales.AllowedHosts(), func() string { return a.allowText }, locales.HostsCount, "Each host with its subdomains.", &a.allowOpen)
 			list(locales.AllowedApps(), func() string { return a.allowAppsText }, locales.AppsCount, "As the sidebar's Apps names them.", &a.allowAppsOpen)
 		})

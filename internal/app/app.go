@@ -1075,11 +1075,15 @@ type domain struct {
 
 func newApp() *app {
 	a := &app{
-		responseRefs:   &request.Responses{},
-		filter:         "all",
-		sidebarChoice:  "all",
-		icons:          make(map[string]ui.ImageSource),
-		sidebarWidth:   220,
+		responseRefs:  &request.Responses{},
+		filter:        "all",
+		sidebarChoice: "all",
+		icons:         make(map[string]ui.ImageSource),
+		sidebarWidth:  220,
+		// The first frame is laid out before the window has a width; a
+		// usual one starts the width-keyed panes at their shapes rather
+		// than remaking them from zero.
+		windowWidth:    1280,
 		tablePercent:   44,
 		rightSidebar:   rightSidebarState{width: 280},
 		collectionOpen: make(map[string]*ui.Signal[bool]),
@@ -2673,6 +2677,14 @@ func (a *app) beforeTick() {
 		a.diffSplit = a.diff.SplitPercent
 	}
 	a.inspectorEditing = a.workbench.inspector.FocusWithin()
+	// The inspector's detail follows the choice: a capture that arrives or a
+	// row a test picks between frames must read the same as a click's.
+	a.syncDetail()
+	// The guide completes from what the app observes, which changes on a
+	// tick that does not reshape the screen.
+	if a.guide {
+		a.advanceGuide()
+	}
 	a.applyPendingMove()
 	a.drain()
 	a.drainSearch()

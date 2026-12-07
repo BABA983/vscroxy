@@ -50,7 +50,7 @@ func PaneHeader(content, trailing func()) ui.Element {
 	t := c.Theme()
 	// A pane header is a row, not a band: the regions around it are told
 	// apart by the split and by space, never by a rule of its own.
-	return ui.Row().Style(s.Height(HeightTabs), s.Padding(0, PanelPadding), s.Gap(t.Space(SpaceM)), s.Align(s.Center)).Children(func() {
+	return ui.Row().Style(s.Width(s.Fill), s.Height(HeightTabs), s.Padding(0, PanelPadding), s.Gap(t.Space(SpaceM)), s.Align(s.Center)).Children(func() {
 		content()
 		if trailing != nil {
 			trailing()

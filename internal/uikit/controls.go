@@ -103,5 +103,7 @@ func radioMark[T comparable](selected *ui.Signal[T], value T, size float32) {
 // the kit's gap between them. Make it a row with Row for a short choice.
 func RadioGroup(fn func()) ui.Element {
 	c := ui.Current()
-	return ui.RadioGroup(fn).Style(s.Gap(c.Theme().Space(SpaceS)))
+	// The choices sit on one line, as they did before MyGo 1.0 made a
+	// group's default direction vertical.
+	return ui.RadioGroup(fn).Style(s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(c.Theme().Space(SpaceS)))
 }

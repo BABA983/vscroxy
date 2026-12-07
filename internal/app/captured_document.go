@@ -334,20 +334,24 @@ func (a *app) capturedDocument(t *ui.Theme, f flow, d *requestDocument) {
 			}
 			percent, reset = &a.inspect.protobufPercent, 25
 		}
-		// The split is named for the exchange too: its panes are made when
-		// the split is, so another flow needs its own to read the new one.
+		// The column's width decides side by side or stacked, and the width
+		// arrives a frame after the pane is made: the shape follows it. The
+		// split is named for the exchange too: its panes are made when the
+		// split is, so another flow needs its own to read the new one.
 		key := "inspector-sides" + a.detailKeySuffix + ":" + strconv.Itoa(f.id)
-		if a.sidesStacked() {
-			resp := &a.inspectorRespPane
-			if sent {
-				resp = &a.editorRespPane
+		ui.DynamicOn(seeing(func() bool { return a.sidesStacked() }).Get, func(stacked bool) {
+			if stacked {
+				resp := &a.inspectorRespPane
+				if sent {
+					resp = &a.editorRespPane
+				}
+				a.stackedSplitKey(key, percent, reset, &a.editorReqPane, resp, request, response)
+				return
 			}
-			a.stackedSplitKey(key, percent, reset, &a.editorReqPane, resp, request, response)
-			return
-		}
-		split := uikit.SplitPercent(bound(percent), request, response)
-		split.Reset(reset)
-		split.Key(key).Style(s.Grow(1), s.MinHeight(0))
+			split := uikit.SplitPercent(bound(percent), request, response)
+			split.Reset(reset)
+			split.Key(key).Style(s.Grow(1), s.MinHeight(0))
+		})
 	})
 }
 

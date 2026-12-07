@@ -103,7 +103,9 @@ func (a *app) detailWith(detached bool) {
 		a.inspect.ready = true
 	}
 	t := c.Theme()
-	col := ui.Column().Focusable().Label(locales.RequestInspector())
+	// The pane fills the split it sits in: a column takes its content's
+	// height otherwise, and the panes below would run past the window.
+	col := ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill), s.Grow(1), s.MinHeight(0)).Focusable().Label(locales.RequestInspector())
 	if !detached {
 		col.Ref(&a.workbench.inspector)
 	}
@@ -150,11 +152,15 @@ func (a *app) detailBody(t *ui.Theme) {
 		connect bool
 		pane    int
 		doc     *requestDocument
+		// live says the exchange is open as a document rather than read as
+		// the capture: editing it flips the pane from reader to editor.
+		live bool
 	}
 	shape := seeing(func() detailShape {
 		shape := detailShape{chosen: a.chosen.Len(), pane: a.inspect.pane, doc: a.requestDocument}
 		if f, ok := a.current(); ok {
 			shape.ok, shape.flow, shape.connect = true, f.id, f.kind == "connect"
+			shape.live = a.flowDrafts[f.id] != nil || (a.liveFor == f.id && a.live != nil)
 		}
 		return shape
 	})
@@ -413,6 +419,14 @@ func (a *app) stackedSplitKey(key string, percent *float32, reset float32, req, 
 // it belongs to, and how its body is read.
 type inspectorPaneKey struct {
 	tab, flow, mode int
+	// shown is the body format the pane's header names.
+	shown string
+}
+
+// shownFormat is the body format side shows, for the keys of the panes.
+func shownFormat(a *app, side int) string {
+	shown, _ := a.bodyFormatShown(side)
+	return shown
 }
 
 // requestPane is the request of a capture the editor cannot take: its parts
@@ -430,7 +444,7 @@ func (a *app) requestPane(f flow) {
 			// The pane follows the exchange it shows as well as its tab:
 			// another flow reads another body.
 			ui.DynamicOn(seeing(func() inspectorPaneKey {
-				return inspectorPaneKey{tab: a.inspect.tab[0], flow: f.id, mode: a.bodyMode[1]}
+				return inspectorPaneKey{tab: a.inspect.tab[0], flow: f.id, mode: a.bodyMode[1], shown: shownFormat(a, 1)}
 			}).Get, func(pane inspectorPaneKey) {
 				tab := pane.tab
 				tools := paneTools{format: -1, width: width}
@@ -466,7 +480,7 @@ func (a *app) responsePane(f flow) {
 		ui.DynamicOn(seeing(key).Get, func(int) {
 			width := measured()
 			ui.DynamicOn(seeing(func() inspectorPaneKey {
-				return inspectorPaneKey{tab: a.inspect.tab[1], flow: f.id, mode: a.bodyMode[0]}
+				return inspectorPaneKey{tab: a.inspect.tab[1], flow: f.id, mode: a.bodyMode[0], shown: shownFormat(a, 0)}
 			}).Get, func(pane inspectorPaneKey) {
 				tab := pane.tab
 				more := a.responseViews(&a.inspect.tab[1], true, false)
@@ -920,7 +934,7 @@ func (a *app) collapsedRequestTabs(t *ui.Theme, selected *int, views []paneView,
 			break
 		}
 	}
-	ui.Row().Style(s.Height(uikit.HeightTabs), s.Padding(0, t.Space(uikit.SpaceL)), s.Gap(t.Space(uikit.SpaceM)), s.Align(s.Center)).Children(func() {
+	ui.Row().Style(s.Width(s.Fill), s.Height(uikit.HeightTabs), s.Padding(0, t.Space(uikit.SpaceL)), s.Gap(t.Space(uikit.SpaceM)), s.Align(s.Center)).Children(func() {
 		uikit.ToolbarSelect(current, func(m *ui.Menu) {
 			for _, v := range views {
 				v := v
@@ -1954,62 +1968,66 @@ func (a *app) headersSide(f flow, side int) {
 		}
 		note = statusDoc(f.status)
 	}
-	ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill)).Children(func() {
-		ui.Row().Style(s.Padding(t.Space(uikit.SpaceM), t.Space(uikit.SpaceL)), s.Gap(t.Space(uikit.SpaceM)), s.Align(s.Center)).Children(func() {
-			// The response pane names its status already; the request's start
-			// line is the one thing the row adds.
-			if side == 1 {
-				ui.Row().Style(s.Gap(t.Space(uikit.SpaceXS)), s.Align(s.Center), s.Grow(1), s.MinWidth(0)).Children(func() {
-					label := uikit.Mono(line).Style(s.TextColor(s.Palette.TextMuted), s.SingleLine(true), s.Shrink(1)).Selectable()
-					uikit.Tip(label, strings.TrimSpace(line+"\n"+note))
-					a.unicodeMarker("request-line", f.path, false)
-				})
-			}
-			if len(headers) > 0 {
-				count := locales.RequestHeadersCount(headerLineCount(headers))
-				if side == 0 {
-					count = locales.ResponseHeadersCount(headerLineCount(headers))
-				}
-				uikit.Meta(count).Style(s.FontFeatures("tnum"))
-			}
-			if hasSensitiveHeader(headers) {
-				label := locales.Reveal()
-				if a.inspect.reveal[side] {
-					label = locales.Hide()
-				}
-				uikit.Tip(uikit.CompactButton(label).Label(locales.RevealCredentials()), locales.CredentialsAreMaskedSoA()).OnClick(act(func() {
-					revealed.Set(!revealed.Peek())
-				}))
-			}
-		})
-		ui.ScrollView().TrackScroll(a.headerScroll[side]).Style(s.Grow(1), s.MinHeight(0), s.Width(s.Fill)).Children(func() {
-			if len(headers) == 0 {
-				if raw == "" {
-					uikit.Hint(locales.NoHeadersRecorded()).Style(s.Padding(t.Space(uikit.SpaceL)))
-				} else {
-					ui.Row().Style(s.Gap(t.Space(uikit.SpaceXS)), s.Padding(t.Space(uikit.SpaceL)), s.Align(s.Start)).Children(func() {
-						uikit.DataBody(raw).Style(s.TextColor(s.Palette.Text), s.Shrink(1)).Selectable()
-						a.unicodeMarker(fmt.Sprintf("raw-block-%d", side), raw, false)
+	// Revealing is the pane's own state: the label and the reader's values
+	// follow the eye, so the body is made again when it flips.
+	ui.DynamicOn(seeing(func() bool { return a.inspect.reveal[side] }).Get, func(shown bool) {
+		ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill)).Children(func() {
+			ui.Row().Style(s.Padding(t.Space(uikit.SpaceM), t.Space(uikit.SpaceL)), s.Gap(t.Space(uikit.SpaceM)), s.Align(s.Center)).Children(func() {
+				// The response pane names its status already; the request's start
+				// line is the one thing the row adds.
+				if side == 1 {
+					ui.Row().Style(s.Gap(t.Space(uikit.SpaceXS)), s.Align(s.Center), s.Grow(1), s.MinWidth(0)).Children(func() {
+						label := uikit.Mono(line).Style(s.TextColor(s.Palette.TextMuted), s.SingleLine(true), s.Shrink(1)).Selectable()
+						uikit.Tip(label, strings.TrimSpace(line+"\n"+note))
+						a.unicodeMarker("request-line", f.path, false)
 					})
 				}
-			}
-			a.headerTable(headers, a.inspect.reveal[side], fmt.Sprintf("capture-%d", side), a.headerFilterMenu)
-			if len(trailers) > 0 {
-				uikit.Label(locales.Trailers()).Style(s.Padding(t.Space(uikit.SpaceM), t.Space(uikit.SpaceL), t.Space(uikit.SpaceXS)), s.Width(s.Fill))
-				for _, key := range slices.Sorted(maps.Keys(trailers)) {
-					value := strings.Join(trailers[key], "\n")
-					uikit.KVRow(func() {
-						ui.Row().Style(s.Width(124), s.Gap(t.Space(uikit.SpaceXS)), s.Align(s.Start)).Children(func() {
-							uikit.Hint(key).Style(s.Font(uikit.FontMono), s.SingleLine(true), s.Shrink(1))
-							a.unicodeMarker(fmt.Sprintf("trailer-%d-key-%s", side, key), key, false)
-						})
-						ui.Row().Style(s.Grow(1), s.MinWidth(0), s.Gap(t.Space(uikit.SpaceXS)), s.Align(s.Start)).Children(func() {
-							uikit.DataBody(value).Style(s.TextColor(s.Palette.Text), s.Grow(1), s.MinWidth(0)).Selectable()
-							a.unicodeMarker(fmt.Sprintf("trailer-%d-value-%s", side, key), value, false)
-						})
-					})
+				if len(headers) > 0 {
+					count := locales.RequestHeadersCount(headerLineCount(headers))
+					if side == 0 {
+						count = locales.ResponseHeadersCount(headerLineCount(headers))
+					}
+					uikit.Meta(count).Style(s.FontFeatures("tnum"))
 				}
-			}
+				if hasSensitiveHeader(headers) {
+					label := locales.Reveal()
+					if shown {
+						label = locales.Hide()
+					}
+					uikit.Tip(uikit.CompactButton(label).Label(locales.RevealCredentials()), locales.CredentialsAreMaskedSoA()).OnClick(act(func() {
+						revealed.Set(!revealed.Peek())
+					}))
+				}
+			})
+			ui.ScrollView().TrackScroll(a.headerScroll[side]).Style(s.Grow(1), s.MinHeight(0), s.Width(s.Fill)).Children(func() {
+				if len(headers) == 0 {
+					if raw == "" {
+						uikit.Hint(locales.NoHeadersRecorded()).Style(s.Padding(t.Space(uikit.SpaceL)))
+					} else {
+						ui.Row().Style(s.Gap(t.Space(uikit.SpaceXS)), s.Padding(t.Space(uikit.SpaceL)), s.Align(s.Start)).Children(func() {
+							uikit.DataBody(raw).Style(s.TextColor(s.Palette.Text), s.Shrink(1)).Selectable()
+							a.unicodeMarker(fmt.Sprintf("raw-block-%d", side), raw, false)
+						})
+					}
+				}
+				a.headerTable(headers, shown, fmt.Sprintf("capture-%d", side), a.headerFilterMenu)
+				if len(trailers) > 0 {
+					uikit.Label(locales.Trailers()).Style(s.Padding(t.Space(uikit.SpaceM), t.Space(uikit.SpaceL), t.Space(uikit.SpaceXS)), s.Width(s.Fill))
+					for _, key := range slices.Sorted(maps.Keys(trailers)) {
+						value := strings.Join(trailers[key], "\n")
+						uikit.KVRow(func() {
+							ui.Row().Style(s.Width(124), s.Gap(t.Space(uikit.SpaceXS)), s.Align(s.Start)).Children(func() {
+								uikit.Hint(key).Style(s.Font(uikit.FontMono), s.SingleLine(true), s.Shrink(1))
+								a.unicodeMarker(fmt.Sprintf("trailer-%d-key-%s", side, key), key, false)
+							})
+							ui.Row().Style(s.Grow(1), s.MinWidth(0), s.Gap(t.Space(uikit.SpaceXS)), s.Align(s.Start)).Children(func() {
+								uikit.DataBody(value).Style(s.TextColor(s.Palette.Text), s.Grow(1), s.MinWidth(0)).Selectable()
+								a.unicodeMarker(fmt.Sprintf("trailer-%d-value-%s", side, key), value, false)
+							})
+						})
+					}
+				}
+			})
 		})
 	})
 }
