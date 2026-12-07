@@ -647,8 +647,8 @@ func (a *app) commitRequestRename() {
 // stays put while the name changes.
 func (a *app) requestTitle(t *ui.Theme, d *requestDocument) {
 	ui.Show(see(func() bool { return a.titleEdit.id == d.id }), func() {
-		// Bare: the inline rename is the breadcrumb itself, at row height and with the accent edge, not the kit's field face.
 		name := bound(&a.titleEdit.name)
+		// Bare: the inline rename is the breadcrumb itself, at row height and with the accent edge, not the kit's field face.
 		input := ui.TextInput(name)
 		input.Label(locales.RenameRequest())
 		input.AutoFocus()
@@ -1676,6 +1676,7 @@ func (a *app) requestMethodButton(t *ui.Theme, d *requestDocument) {
 			// the dropdown first.
 			m.Item(locales.Method()).Content(func(ui.MenuItemContent) {
 				typed := bound(&d.methodTyped)
+				// Bare: a menu row's field: control height, mono, without the kit field's face.
 				in := ui.TextInput(typed)
 				in.OnChange(act(func() { d.methodTyped = strings.ToUpper(strings.TrimSpace(d.methodTyped)) }))
 				in.Label(locales.Method()).Style(style.Height(uikit.HeightControl), style.Font(uikit.FontMono))

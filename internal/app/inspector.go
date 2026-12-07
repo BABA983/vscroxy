@@ -10,6 +10,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"sync"
 	"unicode/utf8"
 
 	"github.com/baba983/vscroxy/internal/capture"
@@ -122,17 +123,19 @@ func (a *app) detailWith(detached bool) {
 		h := size.Get().Height
 		return c.Zoom() > 1 && h > 0 && h < inspectorDetailMinHeight
 	})
-	ui.DynamicOn(scroll.Get, func(scroll bool) {
-		if scroll {
-			ui.ScrollView().Key("inspector-detail-scroll").Style(s.Grow(1), s.MinHeight(0), s.Width(s.Fill)).
-				Label(locales.RequestInspector()).Children(func() {
-				ui.Column().Key("inspector-detail-page").Style(s.Width(s.Fill), s.Height(inspectorDetailMinHeight)).Children(func() {
-					a.detailBody(t)
+	col.Children(func() {
+		ui.DynamicOn(scroll.Get, func(scroll bool) {
+			if scroll {
+				ui.ScrollView().Key("inspector-detail-scroll").Style(s.Grow(1), s.MinHeight(0), s.Width(s.Fill)).
+					Label(locales.RequestInspector()).Children(func() {
+					ui.Column().Key("inspector-detail-page").Style(s.Width(s.Fill), s.Height(inspectorDetailMinHeight)).Children(func() {
+						a.detailBody(t)
+					})
 				})
-			})
-			return
-		}
-		a.detailBody(t)
+				return
+			}
+			a.detailBody(t)
+		})
 	})
 }
 
@@ -383,8 +386,24 @@ func (a *app) stackedSplit(percent *float32, reset float32, req, resp *ui.Elemen
 // heights keep the divider from closing either of them; the stored share is
 // what the reader left it at.
 func (a *app) stackedSplitKey(key string, percent *float32, reset float32, req, resp *ui.Element, request, response func()) {
-	uikit.SplitVerticalPercent(bound(percent), request, response).
-		Reset(reset).Style(s.Grow(1), s.MinHeight(0)).Key(key)
+	// Each pane keeps the room for its header and table, and the share
+	// moves the divider only between those floors. A window too short for
+	// both lets the share decide alone, so neither header leaves it. The
+	// floors wait for the first measure too: a split's first layout has no
+	// room to take its share of, so the request's floor alone would push
+	// the response out of the window.
+	split := uikit.SplitVerticalPercent(bound(percent), request, response).Reset(reset)
+	split.Element.Style(s.Grow(1), s.MinHeight(0)).Key(key)
+	size := split.Element.Size()
+	ui.Watch(func() bool {
+		return size.Get().Height >= requestPaneMinHeight+responsePaneMinHeight
+	}, func(fits, _ bool) {
+		limits := ui.SplitLimits{}
+		if fits {
+			limits = ui.SplitLimits{FirstMin: requestPaneMinHeight, SecondMin: responsePaneMinHeight}
+		}
+		split.Limits(limits)
+	})
 }
 
 // requestPane is the request of a capture the editor cannot take: its parts
@@ -519,16 +538,22 @@ func (r *paneRoom) fits(width float32) bool {
 	return true
 }
 
-// paneTextWidth measures text as a pane's row prints it.
+// paneTextWidth measures text as a pane's row prints it: in the window's own
+// font, at the given size and weight.
 func paneTextWidth(text string, size float32, weight int) float32 {
-	return ui.ShapeText(text, s.Of(s.FontSize(size), s.FontWeight(s.Weight(weight))), 0).Width
+	return ui.ShapeText(text, s.Of(s.FontSize(size), s.FontWeight(s.Weight(weight)), s.Font(paneFont())), 0).Width
 }
+
+// paneFont is the theme's font, the same in light and dark. It is read from
+// uikit's theme rather than the window's, so a binding may measure while a
+// tick runs outside the window, as a test's does.
+var paneFont = sync.OnceValue(func() string { return uikit.Theme(false).Font })
 
 // paneCountWidth measures a tab's count as tabs draw it: Meta sets tabular
 // figures, and a plain measurement calls "1" 1.8 points narrower than it
 // prints, which is room a full row does not have.
 func paneCountWidth(count string) float32 {
-	return ui.ShapeText(count, s.Of(s.FontSize(uikit.TextMeta), s.FontWeight(400), s.FontFeatures("tnum")), 0).Width
+	return ui.ShapeText(count, s.Of(s.FontSize(uikit.TextMeta), s.FontWeight(400), s.FontFeatures("tnum"), s.Font(paneFont())), 0).Width
 }
 
 // paneTitleWidth is the room a pane's title takes: its status dot when it has

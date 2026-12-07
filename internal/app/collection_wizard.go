@@ -684,6 +684,9 @@ func (a *app) saveCollection(list []savedRequest, folders []request.Folder, vars
 	if w.generateAPI {
 		a.addAPI(spec, false)
 	}
+	// Create closes the dialog for good: the modal's watcher puts it back
+	// when a press outside closes it, so say this close is the app's own.
+	w.closing = true
 	w.open = false
 	a.done(locales.CollectionCreated(root, len(list)))
 }

@@ -142,6 +142,7 @@ func (a *app) fieldMarks(ranges func(func() []ui.TextRange), el ui.Element, valu
 	}
 	// The tip's text names it, and an empty text hides it; its body is made
 	// as it shows, from the value then.
+	// Bare: the tip's text and body follow the live value; uikit.Tip takes a fixed body.
 	ui.TooltipBase(el, see(text), func(tip ui.Element) {
 		raw := value()
 		if h := highlights(); len(h) > 0 {

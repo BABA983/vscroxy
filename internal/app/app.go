@@ -181,7 +181,11 @@ type app struct {
 	// frame so the click's own focus handling has finished.
 	treeFocus        string
 	treeFocusPending bool
-	requestQuery     string
+	// treeFocusID is the tree row a rebuild must put the keyboard back on:
+	// a fold or an unfold makes the rows anew, so the row that asked keeps
+	// its focus by name.
+	treeFocusID  string
+	requestQuery string
 	// folderRename is the collection or folder being renamed in place, with
 	// its draft name. A path that is empty means no row is editing.
 	folderRename folderRenameState
@@ -2702,6 +2706,9 @@ func (a *app) beforeTick() {
 	a.drainRunner()
 	a.drainLoadRunner()
 	a.drainHosts()
+	// The Messages tab's search reads spill files off the thread; a tick
+	// takes what they found, as the tab's other drains do.
+	a.messageUI.drainSearch()
 	a.showNotices()
 	a.mu.Lock()
 	replays := a.replayResults
@@ -3895,6 +3902,14 @@ func (a *app) emptyCapture(t *ui.Theme) {
 	})
 }
 
+// trafficTableKey is what the table is made for: the room that decides
+// which columns fit, and the columns the header menu added, hid or brought
+// back.
+type trafficTableKey struct {
+	fit   uint32
+	shape string
+}
+
 // captureTable is the traffic table. Its columns follow the room it has, so
 // they are made again when the room changes the set that fits; the cells
 // follow the model, as a row's status, timing and marks change after it
@@ -3903,7 +3918,9 @@ func (a *app) trafficTable(t *ui.Theme) {
 	c := ui.Current()
 	size := c.Size()
 	room := func(w float32) float32 {
-		if !a.workbench.sidebarHidden {
+		// The sidebar steps aside in a narrow window, as sidebarShown says:
+		// subtracting it anyway measured room the list never had.
+		if a.sidebarShown() {
 			w -= a.sidebarWidth + 6
 		}
 		if a.workbench.sideBySide {
@@ -3945,7 +3962,29 @@ func (a *app) trafficTable(t *ui.Theme) {
 		}
 		return mask
 	}
-	ui.DynamicOn(seeing(fit).Get, func(uint32) {
+	// The columns the header menu adds, hides or brings back are the table's
+	// shape, not a value in it: making it again is how a column appears or
+	// goes. Order and widths are the layout signal's, below, so they need no
+	// rebuild.
+	shape := func() string {
+		var b strings.Builder
+		for _, cc := range a.customColumns {
+			b.WriteString(cc.id())
+			b.WriteByte(0)
+		}
+		b.WriteByte(1)
+		for _, id := range a.hiddenColumns {
+			b.WriteString(id)
+			b.WriteByte(0)
+		}
+		b.WriteByte(1)
+		for _, id := range a.shownColumns {
+			b.WriteString(id)
+			b.WriteByte(0)
+		}
+		return b.String()
+	}
+	ui.DynamicOn(seeing(func() trafficTableKey { return trafficTableKey{fit: fit(), shape: shape()} }).Get, func(trafficTableKey) {
 		a.trafficTableAt(t, peeked())
 	})
 }
@@ -4774,9 +4813,21 @@ func (a *app) headerBlock(t *ui.Theme, title, line, note string, headers http.He
 	})
 }
 
-// messages lists the WebSocket messages or SSE events of a flow.
+// messages lists the WebSocket messages or SSE events of a flow. The panel
+// reads its list once, so it is made again when the flow's messages change: a
+// live stream shows what arrived, and a paused one keeps its frozen window
+// while the note counts the newer messages.
 func (a *app) messages(f flow) {
-	a.messageUI.view(a, f, a.frames[f.id])
+	shape := seeing(func() [2]int {
+		list := a.frames[f.id]
+		if len(list) == 0 {
+			return [2]int{}
+		}
+		return [2]int{len(list), list[len(list)-1].seq}
+	})
+	ui.DynamicOn(shape.Get, func([2]int) {
+		a.messageUI.view(a, f, a.frames[f.id])
+	})
 }
 
 // firstLaunch reports whether this is the first start: no settings file has
@@ -5501,7 +5552,10 @@ func (a *app) varsModal(t *ui.Theme) {
 			Primary:       locales.Delete(),
 			Cancel:        locales.Cancel(),
 			PrimaryDanger: true,
-			OnPrimary:     act(func() { a.deleteEnvironment(a.varsDeleteName) }),
+			OnPrimary: act(func() {
+				deleteOpen.Set(false)
+				a.deleteEnvironment(a.varsDeleteName)
+			}),
 		}
 	})
 }

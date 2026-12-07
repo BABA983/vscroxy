@@ -771,8 +771,10 @@ func TestRequestCookiesViewShowsCapturedCookieHeader(t *testing.T) {
 		t.Fatal(err)
 	}
 	tt.Frame()
-	if !slices.Contains(tt.Menu(), "Cookies 2") {
-		t.Fatalf("the collapsed request menu lacks Cookies 2: %v", tt.Menu())
+	// The menu is drawn in the window, so its rows are texts; the count
+	// travels with the view's name.
+	if !tt.HasExactText("Cookies 2") {
+		t.Fatalf("the collapsed request menu lacks Cookies 2: %v", tt.Texts())
 	}
 }
 

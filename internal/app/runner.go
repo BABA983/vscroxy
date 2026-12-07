@@ -769,7 +769,14 @@ func (a *app) runnerModal(t *ui.Theme) {
 						}
 						ui.Row().Style(style.Padding(t.Space(uikit.SpaceM), t.Space(uikit.SpaceM), 0, t.Space(uikit.SpaceM)), style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
 							uikit.Label(locales.IterationName(row.iteration, row.name)).Style(style.FontFeatures("tnum"), style.Grow(1), style.SingleLine(true))
-							uikit.SecondaryButton(locales.InspectRetainedRun()).Disabled(see(func() bool { return r.rows[picked].recordID == 0 })).OnClick(act(func() {
+							uikit.SecondaryButton(locales.InspectRetainedRun()).Disabled(see(func() bool {
+								// A rerun replaces the rows while this detail is
+								// on screen: the chosen index can be past them.
+								return picked >= len(r.rows) || r.rows[picked].recordID == 0
+							})).OnClick(act(func() {
+								if picked >= len(r.rows) {
+									return
+								}
 								a.experiments.scope, a.experiments.draftKey = nil, ""
 								a.experiments.pick(r.rows[picked].recordID)
 								a.experiments.open, r.open = true, false

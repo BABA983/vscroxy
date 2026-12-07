@@ -121,6 +121,8 @@ func TestInspectorCookiesPreserveScopeAndMaskValues(t *testing.T) {
 	a.flows[0].respHeader["Set-Cookie"] = []string{"sid=top-secret; Path=/; Secure; HttpOnly; SameSite=None; Partitioned; Expires=Wed, 21 Oct 2037 07:28:00 GMT", "sid=other-secret; Path=/admin; Max-Age=0", "invalid"}
 	a.inspect.ready, a.inspect.tab[1] = true, resViewCookies
 	tt := ui.NewTester(a.view, 1280, 800)
+	// The panes take their room on the first tick, not in the build.
+	step(tt)
 	if tt.HasText("top-secret") || !tt.HasText("2 cookies · captured headers") || !tt.HasText("1 invalid cookie headers; inspect Raw for original bytes") {
 		t.Fatal(tt.Texts())
 	}
@@ -458,6 +460,7 @@ func TestInspectorStructuredErrorsRemainVisibleAndResetOnNewFlow(t *testing.T) {
 	a.flows[0].resBody, a.flows[0].respHeader = "\x08\x01", http.Header{"Content-Type": {"application/msgpack"}}
 	t.Cleanup(a.structured[0].stop)
 	tt := ui.NewTester(a.view, 960, 600)
+	step(tt)
 	waitInspection(t, tt, func() bool { return a.structured[0].job.answers == nil })
 	if !tt.HasText("MessagePack requires exactly one value") {
 		t.Fatal(tt.Texts())

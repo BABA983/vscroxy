@@ -232,7 +232,9 @@ func TestNavigationCommandsFollowTheStack(t *testing.T) {
 	navigationOpenRequest(a, "saved:one")
 	a.workbench.navigation.observe(a)
 	a.workbench.navigation.step(a, -1)
-	a.builds++
+	// The command list is the model's as of a tick: Go Forward reads the
+	// stack again after the one that moved it.
+	changed()
 	if again := a.actions(); !pick(again, "navigation.forward").enabled {
 		t.Fatal("Go Forward stayed disabled with a forward stop")
 	}

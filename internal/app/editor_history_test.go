@@ -125,10 +125,9 @@ func TestTabContextMenuClosesOthers(t *testing.T) {
 	}
 	tt.RightClickAt(ui.Point{X: tab.Bounds.X + 20, Y: tab.Bounds.Y + tab.Bounds.H/2})
 	tt.Frame()
-	menu := tt.Menu()
 	for _, want := range []string{locales.Close(), locales.CloseOtherTabs(), locales.CloseTabsToTheRight(), locales.CloseAllTabs(), locales.PinTab(), locales.CopyUrl(), locales.RevealInSidebar()} {
-		if !slices.Contains(menu, want) {
-			t.Fatalf("tab menu lacks %q: %v", want, menu)
+		if _, ok := tt.AccessNamed(want); !ok {
+			t.Fatalf("tab menu lacks %q: %v", want, tt.Texts())
 		}
 	}
 	if err := pickMenu(tt, locales.CloseOtherTabs()); err != nil {
@@ -149,12 +148,14 @@ func TestTabContextMenuClosesOthers(t *testing.T) {
 	}
 	tt.RightClickAt(ui.Point{X: liveTab.Bounds.X + 20, Y: liveTab.Bounds.Y + liveTab.Bounds.H/2})
 	tt.Frame()
-	live := tt.Menu()
-	if slices.Contains(live, locales.Close()) || slices.Contains(live, locales.PinTab()) {
-		t.Fatalf("the fixed Live tab offers Close or Pin: %v", live)
+	if _, ok := tt.AccessNamed(locales.Close()); ok {
+		t.Fatalf("the fixed Live tab offers Close: %v", tt.Texts())
 	}
-	if !slices.Contains(live, locales.CloseAllTabs()) {
-		t.Fatalf("the fixed Live tab lost Close All: %v", live)
+	if _, ok := tt.AccessNamed(locales.PinTab()); ok {
+		t.Fatalf("the fixed Live tab offers Pin: %v", tt.Texts())
+	}
+	if _, ok := tt.AccessNamed(locales.CloseAllTabs()); !ok {
+		t.Fatalf("the fixed Live tab lost Close All: %v", tt.Texts())
 	}
 }
 
@@ -335,7 +336,7 @@ func TestMRUQuickSwitchWalksUntilTheChordEnds(t *testing.T) {
 	}
 	// Releasing Ctrl commits C, so the next separate chord starts there.
 	tt.HoldModifiers(0)
-	tt.Frame()
+	step(tt)
 	if a.mruPending {
 		t.Fatal("the quick-switch pick was not committed on Ctrl release")
 	}
@@ -358,6 +359,9 @@ func TestMRUQuickSwitchCommitsPickOnEdit(t *testing.T) {
 	b := a.requestDocument
 	if b.title() != "B" {
 		t.Fatalf("Ctrl+Tab switched to %q, want B", b.title())
+	}
+	if err := tt.Click(locales.Url()); err != nil {
+		t.Fatal(err)
 	}
 	before := b.composeURL
 	tt.Type("?edited=1")

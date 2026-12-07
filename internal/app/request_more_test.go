@@ -1,7 +1,6 @@
 package app
 
 import (
-	"slices"
 	"testing"
 
 	"github.com/baba983/vscroxy/locales"
@@ -24,8 +23,8 @@ func TestMoreClickAreaFillsTheHeader(t *testing.T) {
 	// is outside the old 22-point control but inside the 32-point row.
 	tt.ClickAt(ui.Point{X: more.X + more.W/2, Y: more.Y + more.H/2 - 14})
 	tt.Frame()
-	if !slices.Contains(tt.Menu(), locales.Checks()) {
-		t.Fatalf("a click at the header's edge did not open More: %q", tt.Menu())
+	if _, ok := tt.AccessNamed(locales.Checks()); !ok {
+		t.Fatalf("a click at the header's edge did not open More: %v", tt.Texts())
 	}
 }
 
@@ -42,11 +41,14 @@ func TestMoreOpensOnTheFirstClickAfterOpeningARequest(t *testing.T) {
 	if err := tt.Click("List projects"); err != nil {
 		t.Fatal(err)
 	}
+	// The editor lays its panes out in the frame after the one that opened
+	// it; the reader's next click comes after that frame.
+	tt.Frame()
 	if err := tt.Click(locales.More()); err != nil {
 		t.Fatal(err)
 	}
 	tt.Frame()
-	if !slices.Contains(tt.Menu(), locales.Checks()) {
-		t.Fatalf("the first More click did not open the menu: %q", tt.Menu())
+	if _, ok := tt.AccessNamed(locales.Checks()); !ok {
+		t.Fatalf("the first More click did not open the menu: %v", tt.Texts())
 	}
 }

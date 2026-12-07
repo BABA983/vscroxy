@@ -178,15 +178,20 @@ func (a *app) sessionsOpen(t *ui.Theme, item *savedSession) {
 	})
 }
 
-// sessionDetailKey names what the chosen exchange shows: the exchange, the
-// side of it, the part of that side, and whether credentials are revealed.
+// sessionDetailKey names what the chosen exchange shows: the session it
+// belongs to, the exchange, the side of it, the part of that side, and
+// whether credentials are revealed. The session is part of the key because
+// two sessions read alike at their first exchange: without it, choosing
+// another session kept the first one's detail, and its annotations landed
+// in that session's file.
 type sessionDetailKey struct {
+	session         string
 	flow, side, tab int
 	reveal          bool
 }
 
 func (item *savedSession) detailKey() sessionDetailKey {
-	return sessionDetailKey{flow: item.picked, side: item.side, tab: item.tab, reveal: item.reveal}
+	return sessionDetailKey{session: item.key, flow: item.picked, side: item.side, tab: item.tab, reveal: item.reveal}
 }
 
 // sessionExchangeRows are the exchanges the query leaves, pinned first and

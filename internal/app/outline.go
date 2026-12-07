@@ -202,38 +202,50 @@ func (a *app) outlinePane(p *outlinePanel, view *editor.State, draw func()) {
 				changed()
 			}
 		})
-		ui.DynamicOn(seeing(func() outlineMode {
+		mode := seeing(func() outlineMode {
 			width := paneSize.Get().Width
 			return outlineMode{
 				open:      a.outline.open,
 				compact:   width < outlineCompactWidth,
 				collapsed: width > 0 && width < outlineCollapseWidth && !p.expandedNarrow,
 			}
-		}).Get, func(mode outlineMode) {
-			p.compact, p.collapsed = mode.compact, mode.collapsed
-			if !mode.open {
-				draw()
-				return
+		})
+		// The shape's own values are read by the section below; the watch
+		// keeps them in step without making the editor anew for a hint.
+		width := paneSize.Peek().Width
+		p.compact, p.collapsed = width < outlineCompactWidth, width > 0 && width < outlineCollapseWidth && !p.expandedNarrow
+		ui.Watch(mode.Get, func(m outlineMode, _ outlineMode) {
+			if p.compact != m.compact || p.collapsed != m.collapsed {
+				p.compact, p.collapsed = m.compact, m.collapsed
+				changed()
 			}
-			if p.collapsed {
-				ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Height(s.Fill)).Children(draw)
-				// The collapsed outline keeps a way back in without taking a
-				// column from the editor: the same icon and tip as the section.
-				t := ui.Current().Theme()
-				// It sits in the breadcrumb row, left of Copy path. The editor's
-				// find bar and scrollbar both start below that row.
-				ui.Box().Style(s.Position(s.Absolute), s.Top(-uikit.Scaled(uikit.HeightControl)),
-					s.Right(t.Space(uikit.SpaceM)+uikit.Scaled(uikit.WidthNumber))).Children(func() {
-					uikit.IconButton(locales.Outline(), locales.ToggleOutline(), lucide.List()).OnClick(act(func() {
-						p.expandedNarrow = true
-					}))
-				})
-				return
-			}
+		})
+		// Show makes the new branch after the old one is gone, so the
+		// editor remounts cleanly when the pane crosses a threshold: its own
+		// parts, such as the find bar, keep working.
+		ui.Show(func() bool {
+			m := mode.Get()
+			return m.open && m.collapsed
+		}, func() {
+			ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Height(s.Fill)).Children(draw)
+			// The collapsed outline keeps a way back in without taking a
+			// column from the editor: the same icon and tip as the section.
 			t := ui.Current().Theme()
-			uikit.SplitPercent(bound(&p.split), draw, func() {
-				a.outlineSection(p, view, t)
-			}).Reset(73).Style(s.Width(s.Fill))
+			// It sits in the breadcrumb row, left of Copy path. The editor's
+			// find bar and scrollbar both start below that row.
+			ui.Box().Style(s.Position(s.Absolute), s.Top(-uikit.Scaled(uikit.HeightControl)),
+				s.Right(t.Space(uikit.SpaceM)+uikit.Scaled(uikit.WidthNumber))).Children(func() {
+				uikit.IconButton(locales.Outline(), locales.ToggleOutline(), lucide.List()).OnClick(act(func() {
+					p.expandedNarrow = true
+				}))
+			})
+		}, func() {
+			ui.Show(func() bool { return mode.Get().open }, func() {
+				t := ui.Current().Theme()
+				uikit.SplitPercent(bound(&p.split), draw, func() {
+					a.outlineSection(p, view, t)
+				}).Reset(73).Style(s.Width(s.Fill))
+			}, draw)
 		})
 	})
 }
@@ -256,7 +268,7 @@ func (a *app) outlineSection(p *outlinePanel, view *editor.State, t *ui.Theme) {
 		// The symbols follow the buffer and the filter: a new version or a
 		// typed query makes the rows anew, while the field itself stays.
 		ui.DynamicOn(see(func() string {
-			return strconv.FormatUint(view.Buffer.Version(), 10) + "\x00" + p.query
+			return strconv.FormatUint(view.Buffer.Version(), 10) + "\x00" + p.query + "\x00" + strconv.FormatBool(p.compact)
 		}), func(version string) {
 			loaded := a.outlineLoad(view, outlineTarget{key: p.key, kind: p.kind, crumbs: p.crumbs, crumb: p.crumb, focus: p.focus})
 			if loaded.tooLarge {

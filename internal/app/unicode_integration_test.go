@@ -103,8 +103,11 @@ func TestUnicodeSendWarnsOnceAndStillSends(t *testing.T) {
 	if warning.run == nil || warning.valid == nil {
 		t.Fatal("warning has no action or target check")
 	}
-	warning.run()
 	focus := ui.NewTester(a.view, 1280, 800)
+	focus.Frame()
+	// The notice's action focuses the field in the mounted window, as a click
+	// on it does; before the window exists there is no element to focus.
+	warning.run()
 	focus.Frame()
 	if !focus.Focused(locales.Url()) {
 		t.Fatalf("Open field did not focus the URL: %q", focus.Texts())

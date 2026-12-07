@@ -219,13 +219,24 @@ func outlineScene(t *testing.T, body string, setup ...func(*app)) (*app, *ui.Tes
 	for _, fn := range setup {
 		fn(a)
 	}
+	prevWindow, prevTick := lastWindow.Load(), beforeTick
 	tt := ui.NewTester(func() {
+		// This bare view is the window the app shows, as app.view would be:
+		// register it so step's tick runs in it, not in a test before this one.
+		c := ui.Current()
+		a.uiContext.Store(c)
+		lastWindow.Store(c)
+		beforeTick = a.beforeTick
 		ui.Box().Style(s.Width(s.Fill), s.Height(s.Fill), s.Padding(8)).Children(func() {
 			ui.Row().Style(s.Width(1180)).Children(func() { a.bodySideView(a.flows[0], 0) })
 		})
 	}, 2400, 1280)
 	tt.SetScale(1)
 	tt.Frame()
+	t.Cleanup(func() {
+		lastWindow.Store(prevWindow)
+		beforeTick = prevTick
+	})
 	return a, tt, a.bodyText[0].Buffer.String()
 }
 
@@ -240,13 +251,23 @@ func outlinePaneScene(t *testing.T, body string, pane float32) (*app, *ui.Tester
 	a.bodyModes(a.flows[0], 0)
 	a.bodyMode[0] = 1
 	a.outline.open = true
+	a.showJSONPath = true // the restore button sits in the breadcrumb row
+	prevWindow, prevTick := lastWindow.Load(), beforeTick
 	tt := ui.NewTester(func() {
 		ctx := ui.Current()
 		ctx.SetTheme(uikit.Theme(false))
+		// The bare view is the window the app shows; register it for step.
+		a.uiContext.Store(ctx)
+		lastWindow.Store(ctx)
+		beforeTick = a.beforeTick
 		ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill), s.Padding(8)).Children(func() { a.bodySideView(a.flows[0], 0) })
 	}, pane+16, 540)
 	tt.SetLocale("en-US")
 	tt.Frame()
+	t.Cleanup(func() {
+		lastWindow.Store(prevWindow)
+		beforeTick = prevTick
+	})
 	panel := a.outline.active
 	if panel == nil {
 		t.Fatal("no outline panel for the body")
@@ -270,20 +291,23 @@ func TestOutlineClickRevealAndFollowCursor(t *testing.T) {
 	if p == nil || len(p.roots) == 0 {
 		t.Fatalf("no outline: %+v", p)
 	}
-	if !tt.HasText(locales.Outline()) || !tt.HasText(locales.FilterOutline()) {
+	if !tt.HasText(locales.Outline()) {
 		t.Fatalf("outline section did not render: %v", tt.Texts())
+	}
+	if _, ok := tt.AccessByRole(ui.RoleTextField, locales.FilterOutline()); !ok {
+		t.Fatalf("outline has no filter field: %v", tt.Texts())
 	}
 
 	// Follow the caret: an open child is chosen while its parent stays in
 	// the path. Clicking another row moves the caret and reveals its text.
 	at := strings.Index(text, `"sku"`) + 4
 	a.bodyText[0].Select(at, at)
-	tt.Frame()
+	step(tt)
 	if row, found := tt.AccessByRole(ui.RoleTreeItem, "sku"); !found || !row.Selected {
 		t.Fatalf("the caret did not choose sku in the outline: %+v, found %t", row, found)
 	}
 	a.bodyText[0].Select(0, 0)
-	tt.Frame()
+	step(tt)
 	view := a.bodyText[0]
 	if _, found := tt.AccessByRole(ui.RoleTreeItem, "omegaOnly"); !found {
 		t.Fatal("no outline tree item for omegaOnly")
@@ -442,9 +466,22 @@ func TestOutlineNarrowLayout(t *testing.T) {
 			t.Fatalf("no tree row for %q", label)
 		}
 		tt.MoveTo(ui.Point{X: row.Bounds.X + row.Bounds.W/2, Y: row.Bounds.Y + row.Bounds.H/2})
-		tt.Advance(300 * time.Millisecond)
-		if _, found := tt.AccessByRole(ui.RoleTooltip, label); !found {
-			t.Fatal("the truncated label has no tooltip with its full text")
+		tt.Advance(700 * time.Millisecond)
+		tip, found := tt.AccessByRole(ui.RoleTooltip, "")
+		if !found {
+			t.Fatal("the truncated label has no tooltip")
+		}
+		shown := false
+		for _, info := range tt.AccessAll() {
+			if info.Role == ui.RoleText && info.Name == label &&
+				info.Bounds.X >= tip.Bounds.X && info.Bounds.Y >= tip.Bounds.Y &&
+				info.Bounds.X+info.Bounds.W <= tip.Bounds.X+tip.Bounds.W &&
+				info.Bounds.Y+info.Bounds.H <= tip.Bounds.Y+tip.Bounds.H {
+				shown = true
+			}
+		}
+		if !shown {
+			t.Fatalf("the tooltip does not show the whole label: %+v", tip.Bounds)
 		}
 	})
 	t.Run("collapsed", func(t *testing.T) {
@@ -511,7 +548,7 @@ func TestOutlineNarrowLayout(t *testing.T) {
 		if !found || button.Bounds.Y+button.Bounds.H > body.Y {
 			t.Fatalf("restore button reached into the editor: button=%+v body=%+v", button.Bounds, body)
 		}
-		bar, found := tt.AccessByRole(ui.RoleToolbar, "Find")
+		bar, found := tt.AccessByRole(ui.RoleGroup, "Find")
 		if !found {
 			t.Fatal("no find bar in the collapsed pane")
 		}

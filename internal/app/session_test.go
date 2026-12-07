@@ -562,8 +562,11 @@ func TestSessionsAnnotateCompareAndReopenWithoutChangingLiveTraffic(t *testing.T
 		}
 	}
 	click("Before")
+	// Choosing a session makes its tab the active one on the next tick, and
+	// the exchange view follows that tab: settle it before reading it.
+	step(tt)
 	click("Session actions")
-	if err := chooseMenu(tt, "Pin"); err != nil {
+	if err := pickMenu(tt, "Pin"); err != nil {
 		t.Fatal(err)
 	}
 	note, ok := tt.AccessByRole(ui.RoleTextField, locales.SessionExchangeNote())
@@ -573,7 +576,7 @@ func TestSessionsAnnotateCompareAndReopenWithoutChangingLiveTraffic(t *testing.T
 	tt.ClickAt(ui.Point{X: note.Bounds.X + note.Bounds.W/2, Y: note.Bounds.Y + note.Bounds.H/2})
 	tt.Type("Observed once")
 	click("Session color")
-	if err := chooseMenu(tt, "Purple"); err != nil {
+	if err := pickMenu(tt, "Purple"); err != nil {
 		t.Fatal(err)
 	}
 	click("Set as comparison base")
@@ -590,6 +593,7 @@ func TestSessionsAnnotateCompareAndReopenWithoutChangingLiveTraffic(t *testing.T
 	click("Back to session")
 	click("Close tab: After")
 	click("Before")
+	step(tt)
 	click("Response")
 	click("Body")
 	click("Session payload")

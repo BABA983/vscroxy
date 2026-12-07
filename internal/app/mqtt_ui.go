@@ -127,11 +127,13 @@ func (u *mqttDocument) stop() {
 
 func (u *mqttDocument) sync(c *request.MQTTConfig) {
 	u.version = request.MQTTVersionLabel(c.Version)
-	u.keepAlive, u.connectTimeout = float64(c.KeepAlive), float64(c.ConnectTimeoutMs)
-	u.sessionExpiry, u.receiveMaximum = float64(c.Properties.SessionExpiry), float64(c.Properties.ReceiveMaximum)
-	u.maximumPacketSize = float64(c.Properties.MaximumPacketSize)
-	u.willDelay, u.willExpiry = float64(c.Will.Properties.WillDelay), float64(c.Will.Properties.MessageExpiry)
 	if !u.synced {
+		// The form's numbers are the reader's draft once they can type in
+		// it: a tick must not put the saved value back under their caret.
+		u.keepAlive, u.connectTimeout = float64(c.KeepAlive), float64(c.ConnectTimeoutMs)
+		u.sessionExpiry, u.receiveMaximum = float64(c.Properties.SessionExpiry), float64(c.Properties.ReceiveMaximum)
+		u.maximumPacketSize = float64(c.Properties.MaximumPacketSize)
+		u.willDelay, u.willExpiry = float64(c.Will.Properties.WillDelay), float64(c.Will.Properties.MessageExpiry)
 		u.cleanStart, u.autoReconnect = c.CleanStartEnabled(), c.AutoReconnects()
 		u.willType = cmp.Or(c.Will.Type, "text")
 		u.keepAliveText, u.connectTimeoutText = strconv.Itoa(c.KeepAlive), strconv.Itoa(c.ConnectTimeoutMs)
@@ -157,8 +159,8 @@ func (u *mqttDocument) sync(c *request.MQTTConfig) {
 		if row.retainHandling == "" {
 			row.retainHandling = strconv.Itoa(int(c.Topics[i].RetainHandling))
 		}
-		row.subscriptionID = float64(c.Topics[i].SubscriptionIdentifier)
 		if !u.synced {
+			row.subscriptionID = float64(c.Topics[i].SubscriptionIdentifier)
 			u.topicSubscribe[i] = c.Topics[i].Subscribe == nil || *c.Topics[i].Subscribe
 		}
 	}
@@ -384,10 +386,7 @@ func (a *app) mqttConnectionTab(t *ui.Theme, d *requestDocument, u *mqttDocument
 			uikit.SettingsRow(locales.Session(), func() ui.Element {
 				return ui.Row().Style(style.Gap(t.Space(uikit.SpaceL)), style.Align(style.Center)).Children(func() {
 					clean := ui.NewSignal(u.cleanStart)
-					ui.Watch(clean.Get, func(value, before bool) {
-						if value == before {
-							return
-						}
+					settingWatch(clean, func(value bool) {
 						u.cleanStart = value
 						cleanStart := value
 						c1.CleanStart = &cleanStart
@@ -395,10 +394,7 @@ func (a *app) mqttConnectionTab(t *ui.Theme, d *requestDocument, u *mqttDocument
 					})
 					uikit.Checkbox(clean, locales.CleanStartSession())
 					reconnect := ui.NewSignal(u.autoReconnect)
-					ui.Watch(reconnect.Get, func(value, before bool) {
-						if value == before {
-							return
-						}
+					settingWatch(reconnect, func(value bool) {
 						u.autoReconnect = value
 						autoReconnect := value
 						c1.AutoReconnect = &autoReconnect
@@ -409,21 +405,21 @@ func (a *app) mqttConnectionTab(t *ui.Theme, d *requestDocument, u *mqttDocument
 				})
 			}, "")
 			uikit.SettingsRow(locales.KeepAlive(), func() ui.Element {
-				return uikit.NumberField(bound(&u.keepAliveText), bound(&u.keepAlive), 0, 65535, 1, "s", locales.KeepAliveInSeconds(), "",
-					func() { c1.KeepAlive = int(u.keepAlive) })
+				keepAlive := bound(&u.keepAlive)
+				return uikit.NumberField(bound(&u.keepAliveText), keepAlive, 0, 65535, 1, "s", locales.KeepAliveInSeconds(), "",
+					func() { c1.KeepAlive = int(keepAlive.Peek()) })
 			}, locales.Seconds0DisablesKeepAlive())
 			uikit.SettingsRow(locales.ConnectTimeout(), func() ui.Element {
-				return uikit.NumberField(bound(&u.connectTimeoutText), bound(&u.connectTimeout), 0, 600000, 100, "ms",
+				connectTimeout := bound(&u.connectTimeout)
+				return uikit.NumberField(bound(&u.connectTimeoutText), connectTimeout, 0, 600000, 100, "ms",
 					locales.ConnectTimeoutInMilliseconds(), locales.MsForTcpTlsWebsocket(),
-					func() { c1.ConnectTimeoutMs = int(u.connectTimeout) })
+					func() { c1.ConnectTimeoutMs = int(connectTimeout.Peek()) })
 			}, "")
 			uikit.SettingsRow(locales.Tls(), func() ui.Element {
 				verify := ui.NewSignal(a.inheritance(d.composeCollection).InheritSettings(d.settings).Verifies())
-				ui.Watch(verify.Get, func(value, before bool) {
-					if value != before {
-						d.setVerify(value)
-						changed()
-					}
+				settingWatch(verify, func(value bool) {
+					d.setVerify(value)
+					changed()
 				})
 				sw := uikit.Switch(verify).Label(locales.VerifyBrokerCertificate())
 				uikit.Tip(sw, locales.MqttsAndWssVerifyThe())
@@ -442,19 +438,22 @@ func (a *app) mqttConnectionTab(t *ui.Theme, d *requestDocument, u *mqttDocument
 func mqttConnectPropertiesEditor(t *ui.Theme, u *mqttDocument, c1 *request.MQTTConfig) {
 	uikit.SettingsGroup(locales.Mqtt50ConnectProperties(), func() {
 		uikit.SettingsRow(locales.SessionExpiry(), func() ui.Element {
-			return uikit.NumberField(bound(&u.sessionExpiryText), bound(&u.sessionExpiry), 0, 4294967295, 1, "s",
+			sessionExpiry := bound(&u.sessionExpiry)
+			return uikit.NumberField(bound(&u.sessionExpiryText), sessionExpiry, 0, 4294967295, 1, "s",
 				locales.MqttSessionExpiryInSeconds(), "",
-				func() { c1.Properties.SessionExpiry = int(u.sessionExpiry) })
+				func() { c1.Properties.SessionExpiry = int(sessionExpiry.Peek()) })
 		}, locales.Seconds0EndsTheSession())
 		uikit.SettingsRow(locales.ReceiveMaximum(), func() ui.Element {
-			return uikit.NumberField(bound(&u.receiveMaximumText), bound(&u.receiveMaximum), 0, 65535, 1, "",
+			receiveMaximum := bound(&u.receiveMaximum)
+			return uikit.NumberField(bound(&u.receiveMaximumText), receiveMaximum, 0, 65535, 1, "",
 				locales.MqttReceiveMaximum(), locales.N0LeavesTheBrokerS(),
-				func() { c1.Properties.ReceiveMaximum = int(u.receiveMaximum) })
+				func() { c1.Properties.ReceiveMaximum = int(receiveMaximum.Peek()) })
 		}, "")
 		uikit.SettingsRow(locales.MaximumPacket(), func() ui.Element {
-			return uikit.NumberField(bound(&u.maximumPacketText), bound(&u.maximumPacketSize), 0, 268435455, 1, "B",
+			maximumPacketSize := bound(&u.maximumPacketSize)
+			return uikit.NumberField(bound(&u.maximumPacketText), maximumPacketSize, 0, 268435455, 1, "B",
 				locales.MqttMaximumPacketSizeIn(), "",
-				func() { c1.Properties.MaximumPacketSize = int(u.maximumPacketSize) })
+				func() { c1.Properties.MaximumPacketSize = int(maximumPacketSize.Peek()) })
 		}, locales.Bytes0Advertises1Mib())
 		uikit.SettingsRow(locales.ResponseInformation(), func() ui.Element {
 			return uikit.Checkbox(bound(&c1.Properties.RequestResponseInformation), locales.RequestResponseInformation())
@@ -534,8 +533,9 @@ func (a *app) mqttSubscriptionsTab(t *ui.Theme, d *requestDocument, u *mqttDocum
 					})
 					ui.Row().Style(style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
 						uikit.Label(locales.SubscriptionId())
-						uikit.NumberField(bound(&row.idText), bound(&row.subscriptionID), 0, 268435455, 1, "",
-							locales.SubscriptionIdentifier(), "", func() { topic.SubscriptionIdentifier = int(row.subscriptionID) })
+						subscriptionID := bound(&row.subscriptionID)
+						uikit.NumberField(bound(&row.idText), subscriptionID, 0, 268435455, 1, "",
+							locales.SubscriptionIdentifier(), "", func() { topic.SubscriptionIdentifier = int(subscriptionID.Peek()) })
 					})
 					if c1.Version == request.MQTT5 {
 						uikit.Meta(locales.UserProperties()).Style(style.Padding(0, t.Space(uikit.SpaceM)), style.SingleLine(true))
@@ -647,14 +647,16 @@ func (a *app) mqttPublishPropertiesEditor(t *ui.Theme, u *mqttDocument, collecti
 			return uikit.Input(bound(&u.publish.message.Properties.CorrelationData)).Placeholder(locales.OpaqueReplyCorrelationValue()).Label(locales.CorrelationData())
 		}, "")
 		uikit.SettingsRow(locales.Expiry(), func() ui.Element {
-			return uikit.NumberField(bound(&u.publish.expiryText), bound(&u.publish.expiry), 0, 4294967295, 1, "s",
+			expiry := bound(&u.publish.expiry)
+			return uikit.NumberField(bound(&u.publish.expiryText), expiry, 0, 4294967295, 1, "s",
 				locales.MessageExpiryInSeconds(), "",
-				func() { u.publish.message.Properties.MessageExpiry = int(u.publish.expiry) })
+				func() { u.publish.message.Properties.MessageExpiry = int(expiry.Peek()) })
 		}, "")
 		uikit.SettingsRow(locales.TopicAlias(), func() ui.Element {
-			return uikit.NumberField(bound(&u.publish.aliasText), bound(&u.publish.alias), 0, 65535, 1, "",
+			alias := bound(&u.publish.alias)
+			return uikit.NumberField(bound(&u.publish.aliasText), alias, 0, 65535, 1, "",
 				locales.TopicAlias(), "",
-				func() { u.publish.message.Properties.TopicAlias = int(u.publish.alias) })
+				func() { u.publish.message.Properties.TopicAlias = int(alias.Peek()) })
 		}, "")
 		uikit.SettingsRowMultiline(locales.UserProperties(), func() ui.Element {
 			return ui.Column().Children(func() { mqttPropertyEditor(t, &u.publish.message.Properties.UserProperties) })
@@ -715,14 +717,16 @@ func (a *app) mqttWillPropertiesEditor(t *ui.Theme, d *requestDocument, u *mqttD
 	c1 := &d.mqttConfig
 	uikit.SettingsGroup(locales.Mqtt50WillProperties(), func() {
 		uikit.SettingsRow(locales.Delay(), func() ui.Element {
-			return uikit.NumberField(bound(&u.willDelayText), bound(&u.willDelay), 0, 4294967295, 1, "s",
+			willDelay := bound(&u.willDelay)
+			return uikit.NumberField(bound(&u.willDelayText), willDelay, 0, 4294967295, 1, "s",
 				locales.WillDelayInSeconds(), "",
-				func() { c1.Will.Properties.WillDelay = int(u.willDelay) })
+				func() { c1.Will.Properties.WillDelay = int(willDelay.Peek()) })
 		}, "")
 		uikit.SettingsRow(locales.Expiry(), func() ui.Element {
-			return uikit.NumberField(bound(&u.willExpiryText), bound(&u.willExpiry), 0, 4294967295, 1, "s",
+			willExpiry := bound(&u.willExpiry)
+			return uikit.NumberField(bound(&u.willExpiryText), willExpiry, 0, 4294967295, 1, "s",
 				locales.WillMessageExpiryInSeconds(), "",
-				func() { c1.Will.Properties.MessageExpiry = int(u.willExpiry) })
+				func() { c1.Will.Properties.MessageExpiry = int(willExpiry.Peek()) })
 		}, "")
 		uikit.SettingsRow(locales.Format(), func() ui.Element {
 			return uikit.Checkbox(bound(&c1.Will.Properties.PayloadFormat), locales.PayloadIsUtf8())

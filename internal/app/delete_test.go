@@ -30,7 +30,9 @@ func TestDeletingAFolderRemovesItsTreeOnly(t *testing.T) {
 	edited.composeURL = "https://shop.example/refunds"
 	tt := ui.NewTester(a.view, 1280, 760)
 
-	if err := tt.RightClick("Shop/Orders"); err != nil {
+	// The tree row, not the breadcrumb of the open request that names the
+	// same collection.
+	if err := tt.RightClick("Collection: Shop/Orders"); err != nil {
 		t.Fatal(err)
 	}
 	if err := pickMenu(tt, "Delete “Shop/Orders”…"); err != nil {

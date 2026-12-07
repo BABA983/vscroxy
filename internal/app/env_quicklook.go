@@ -163,10 +163,15 @@ func (a *app) envQuickLookRows(t *ui.Theme, key string, rows *[]variableRow) {
 				})
 				envQuickLookColumn(t, 4, func() {
 					ui.Row().Style(style.Width(style.Fill), style.Height(style.Fill), style.Align(style.Center)).Children(func() {
-						field := uikit.GridInput(bound(&r.Current)).Placeholder(locales.UseInitial()).Password(see(func() bool { return secret && !r.Revealed }))
+						value := bound(&r.Current)
+						field := uikit.GridInput(value).Placeholder(locales.UseInitial()).Password(see(func() bool { return secret && !r.Revealed }))
 						field.Label(locales.VariableCurrentValue(i+1)).
 							Style(style.Width(style.Fill), style.MinWidth(0)).
 							OnChange(act(func() {
+								// The input committed its text to the signal;
+								// the field follows when the writes settle, so
+								// take the row's value from the signal now.
+								r.Current = value.Peek()
 								r.HasCurrent = true
 								a.saveEnvQuickLook()
 							}))

@@ -99,8 +99,10 @@ func (a *app) saveConflictModal(t *ui.Theme) {
 		uikit.DialogColumn(uikit.DialogLarge).Style(style.Height(func() float32 { return min(620, size.Get().Height-80) })).Children(func() {
 			uikit.DialogTitle(locales.SaveConflictTitle())
 			uikit.Meta(locales.SaveConflictDetail(conflictNames(s.files)))
-			ui.DynamicOn(seeing(func() bool { return s.confirm }).Get, func(confirm bool) {
-				if confirm {
+			// The chosen file is part of the shape: a diff rebuilt only for
+			// the confirmation would keep the first file's versions.
+			ui.DynamicOn(seeing(func() saveConflictKey { return saveConflictKey{confirm: s.confirm, file: s.shown} }).Get, func(key saveConflictKey) {
+				if key.confirm {
 					uikit.Hint(locales.OverwriteConfirmDetail())
 					uikit.DialogFooter().Children(func() {
 						uikit.SecondaryButton(locales.Cancel()).OnClick(act(func() { s.confirm = false }))
@@ -116,6 +118,13 @@ func (a *app) saveConflictModal(t *ui.Theme) {
 			})
 		})
 	})
+}
+
+// saveConflictKey is what the dialog shows: whether it asks to overwrite,
+// and the file whose two versions it compares.
+type saveConflictKey struct {
+	confirm bool
+	file    string
 }
 
 func conflictNames(files []libraryConflict) string {

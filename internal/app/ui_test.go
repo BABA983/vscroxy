@@ -2197,12 +2197,6 @@ func TestBodyWarningsStayOutsideStructuredPayloadAndClipboard(t *testing.T) {
 	if tt.HasText("Body is not JSON; showing it as text") || !tt.HasText("9007199254740993") {
 		t.Fatal("warning text corrupted the JSON reader or it rounded the captured ID")
 	}
-	for _, info := range tt.AccessAll() {
-		b := info.Bounds
-		if b.Y < 530 && b.Y+b.H > 470 {
-			t.Logf("access %q role=%v bounds=%v", info.Name, info.Role, b)
-		}
-	}
 	if err := tt.Click("Response pane options"); err != nil {
 		t.Fatal(err)
 	}
@@ -6447,7 +6441,8 @@ func TestStackedInspectorSplitStopsAtTheRequestMinimum(t *testing.T) {
 		t.Helper()
 		var top, divider ui.AccessInfo
 		for _, info := range tt.AccessAll() {
-			if info.Role != ui.RoleSplitter || info.Bounds.W <= 400 || info.Bounds.H > 6 {
+			if info.Role != ui.RoleSplitter || info.Bounds.W <= 400 || info.Bounds.H > 6.5 {
+				// A laid-out 6 pt divider can measure 6.00006.
 				continue
 			}
 			if top.Bounds.H == 0 || info.Bounds.Y < top.Bounds.Y {

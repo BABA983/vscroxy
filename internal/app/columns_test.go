@@ -13,9 +13,9 @@ import (
 
 // The header menu is the table's column manager: the traffic's headers become
 // columns in one click, a column hides without losing its definition, and the
-// reset puts the default table back. Submenu items are chosen through the
-// tester's menu tree: a drawn submenu of a table header is laid out in more
-// than one place, so clicking its label by rectangle picks the wrong one.
+// reset puts the default table back. Submenu items are chosen by label, as
+// pickMenu does: the menu is drawn in the window, where a tester clicks what
+// it shows.
 func TestHeaderMenuAddsATrafficHeaderColumnAndHidesIt(t *testing.T) {
 	a := workspaceApp()
 	a.flows[0].reqHeader.Set("X-Trace", "trace-1")
@@ -55,15 +55,19 @@ func TestHeaderMenuAddsATrafficHeaderColumnAndHidesIt(t *testing.T) {
 	if slices.ContainsFunc(a.captureColumns(), func(col captureColumn) bool { return col.id == column.id() }) {
 		t.Fatal("CSV export kept a hidden column")
 	}
-	// The column's own header still removes it for good.
+	// The column's own header still removes it for good. The table lays the
+	// column out past its right edge, so click the part of the header the
+	// table shows rather than its middle, which the inspector covers.
 	open()
 	if err := pickMenu(tt, "Request headers", "X-Trace"); err != nil {
 		t.Fatal(err)
 	}
 	tt.Frame()
-	if err := tt.RightClick("X-Trace (request)"); err != nil {
-		t.Fatal(err)
+	header, ok := tt.Find("X-Trace (request)")
+	if !ok {
+		t.Fatalf("the column shown again has no header: %v", tt.Texts())
 	}
+	tt.RightClickAt(ui.Point{X: header.X + 20, Y: header.Y + header.H/2})
 	if err := chooseMenu(tt, "Remove “X-Trace (request)” column"); err != nil {
 		t.Fatal(err)
 	}

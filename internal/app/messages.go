@@ -581,14 +581,16 @@ func (p *messagePanel) view(a *app, f flow, list []messageView) {
 		}))
 	})
 	ui.Show(seeing(func() bool { return p.paused }), func() {
-		newer := 0
-		if len(list) > 0 {
-			newer = list[len(list)-1].seq
-		}
-		if len(p.frozen) > 0 {
-			newer -= p.frozen[len(p.frozen)-1].seq
-		}
-		note := locales.PausedViewNote(max(newer, 0))
+		note := see(func() string {
+			newer := 0
+			if len(list) > 0 {
+				newer = list[len(list)-1].seq
+			}
+			if len(p.frozen) > 0 {
+				newer -= p.frozen[len(p.frozen)-1].seq
+			}
+			return locales.PausedViewNote(max(newer, 0))
+		})
 		uikit.Tip(uikit.Meta(note).Style(s.FontFeatures("tnum"), s.Background(uikit.P.Window), s.SingleLine(true), s.Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceL))), note)
 	})
 	// The search and the direction filter are built first: they change what
@@ -622,9 +624,13 @@ func (p *messagePanel) view(a *app, f flow, list []messageView) {
 		query     string
 		direction int
 		paused    bool
+		// found counts the search's answers, so a reply that arrives while
+		// the query is unchanged makes the body again and shows it.
+		found int
 	}
 	shape := seeing(func() messageBody {
-		body := messageBody{flow: p.flowID, count: len(list), query: p.query, direction: p.direction, paused: p.paused}
+		body := messageBody{flow: p.flowID, count: len(list), query: p.query, direction: p.direction, paused: p.paused,
+			found: len(p.searchCache.matches) + len(p.searchCache.errs)}
 		if len(list) > 0 {
 			body.last = list[len(list)-1].seq
 		}
@@ -792,6 +798,10 @@ func (e messageExport) write(path string, list []messageView) error {
 }
 
 func (p *messagePanel) exportModal(a *app, f flow, list []messageView) {
+	// A paused panel exports the window it shows, as the dialog says.
+	if p.paused {
+		list = p.frozen
+	}
 	open := bound(&p.exportOpen)
 	uikit.Modal(open, locales.ExportRetainedMessages(), func() {
 		t := ui.Current().Theme()
@@ -883,6 +893,20 @@ func (p *messagePanel) stopSearch() {
 	p.searchCancel, p.searchResults, p.searchPending = nil, nil, nil
 }
 
+// drainSearch takes what the search's workers read. It runs before each tick
+// the tab schedules, and at the top of searchMessages for a request body that
+// changed under its tab.
+func (p *messagePanel) drainSearch() {
+	for p.searchResults != nil && len(p.searchResults) > 0 {
+		r := <-p.searchResults
+		delete(p.searchPending, r.id)
+		p.searchCache.matches[r.id] = r.matched
+		if r.err != "" {
+			p.searchCache.errs[r.id] = r.err
+		}
+	}
+}
+
 // Search spill files lazily with at most four outstanding reads. Caches stay
 // bounded to the visible retention window even on a long-running live stream.
 func (p *messagePanel) searchMessages(a *app, list []messageView) {
@@ -895,14 +919,7 @@ func (p *messagePanel) searchMessages(a *app, list []messageView) {
 		p.searchResults = make(chan bodyResult, bodyWorkers)
 		p.searchPending = make(map[int]bool)
 	}
-	for len(p.searchResults) > 0 {
-		r := <-p.searchResults
-		delete(p.searchPending, r.id)
-		p.searchCache.matches[r.id] = r.matched
-		if r.err != "" {
-			p.searchCache.errs[r.id] = r.err
-		}
-	}
+	p.drainSearch()
 	live := make(map[int]bool, len(list))
 	for _, m := range list {
 		live[m.seq] = true

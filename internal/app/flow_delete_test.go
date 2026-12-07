@@ -101,6 +101,8 @@ func TestDeleteLastFlowSelectsThePreviousRow(t *testing.T) {
 	}
 }
 
+// TestDeleteActionIsLastInTheRowMenuAndUsesTheShortcut reads the row menu the
+// window draws, as a screen reader does: the items are the menu's in order.
 func TestDeleteActionIsLastInTheRowMenuAndUsesTheShortcut(t *testing.T) {
 	a := deleteTestApp()
 	tt := ui.NewTester(a.view, 1440, 800)
@@ -108,15 +110,22 @@ func TestDeleteActionIsLastInTheRowMenuAndUsesTheShortcut(t *testing.T) {
 	if err := tt.RightClick("api.example.com/projects"); err != nil {
 		t.Fatal(err)
 	}
-	menu := tt.Menu()
-	last := ""
-	for _, label := range menu {
-		if label != "-" {
-			last = label
+	var items []string
+	inMenu := false
+	for _, n := range tt.AccessAll() {
+		switch {
+		case n.Role == ui.RoleMenu:
+			inMenu = true
+		case inMenu && n.Role == ui.RoleMenuItem && n.Bounds.W > 0:
+			items = append(items, n.Name)
 		}
 	}
+	last := ""
+	if len(items) > 0 {
+		last = items[len(items)-1]
+	}
 	if last != locales.Delete() {
-		t.Fatalf("last row-menu item = %q, want Delete; menu %q", last, menu)
+		t.Fatalf("last row-menu item = %q, want Delete; menu %q", last, items)
 	}
 	tt.Key(0, ui.KeyEscape)
 	tt.Frame()
