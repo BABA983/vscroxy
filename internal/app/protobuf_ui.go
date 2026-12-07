@@ -258,7 +258,7 @@ func (p *protoInspector) resultView(a *app) {
 				note += " · gzip"
 			}
 			uikit.Caption(note).Style(s.TextColor(s.Palette.Text), s.Padding(t.Space(uikit.SpaceM), t.Space(uikit.SpaceL)), s.SingleLine(true)).
-				Label(fmt.Sprintf("Message %d", visible[i]+1))
+				Label(locales.MessageIndexName(visible[i]+1, humanBytes(message.size)))
 		}).Select(selected).Style(s.Grow(1))
 	}
 	detail := func() {

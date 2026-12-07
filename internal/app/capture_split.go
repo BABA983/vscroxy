@@ -591,14 +591,27 @@ func (v *captureViews) reconcileSelection(a *app) {
 // draws. It reads the app's mirrored fields, which belong to the group being
 // built at that moment.
 func (a *app) captureTableRegion() {
+	a.captureTableRegionFor(a.views.activeView())
+}
+
+// captureTableRegionFor draws one group's list. The view is handed in so a
+// later width or focus tick rebuilds this group's table for this group, not
+// for whichever group the app's mirrored fields happen to hold then.
+func (a *app) captureTableRegionFor(view *captureView) {
 	c := ui.Current()
+	// One list draws from the app's own set, as its table does; only a
+	// split group's list keeps its view's.
+	chosen := a.chosen
+	if a.views.split && view != nil && view.chosen != nil {
+		chosen = view.chosen
+	}
 	ui.Column().Style(style.Width(style.Fill), style.Height(style.Fill)).Children(func() {
 		// The bulk bar appears with the second chosen row and goes with it;
 		// Compare needs exactly two.
-		ui.Show(seeing(func() bool { return a.chosen.Len() > 1 }), func() {
+		ui.Show(seeing(func() bool { return chosen.Len() > 1 }), func() {
 			ui.Row().Style(style.Height(uikit.HeightControl), style.Padding(0, c.Theme().Space(uikit.SpaceM)), style.Gap(c.Theme().Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
-				uikit.Caption(see(func() string { return locales.SelectedCount(a.chosen.Len()) })).Style(style.FontWeight(500), style.Grow(1))
-				ui.Show(seeing(func() bool { return a.chosen.Len() == 2 }), func() {
+				uikit.Caption(see(func() string { return locales.SelectedCount(chosen.Len()) })).Style(style.FontWeight(500), style.Grow(1))
+				ui.Show(seeing(func() bool { return chosen.Len() == 2 }), func() {
 					uikit.SecondaryButton(locales.Compare()).Disabled(see(func() bool { return !pick(a.actions(), "compare.two").enabled })).
 						OnClick(act(func() { a.runAction("compare.two") }))
 				})
@@ -613,7 +626,7 @@ func (a *app) captureTableRegion() {
 				uikit.LinkButton(locales.ClearSelection()).OnClick(act(func() { a.chosen.Clear() }))
 			})
 		})
-		a.table()
+		a.tableFor(view)
 	})
 }
 
@@ -657,7 +670,7 @@ func (a *app) captureSplitView(available float32) {
 				}
 				listWidth = groupWidth * share / 100
 			}
-			table := func() { a.captureTableRegion() }
+			table := func() { a.captureTableRegionFor(view) }
 			chrome := func(width float32) {
 				a.captureToolbar(c.Theme(), width)
 				a.guideBanner(c.Theme())

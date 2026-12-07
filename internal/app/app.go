@@ -2698,6 +2698,7 @@ func (a *app) beforeTick() {
 	a.drainSocketIO()
 	a.drainMQTT()
 	a.drainMCP()
+	a.drainReplay()
 	a.scripts.setEnv(a.globals, a.activeVars(), a.addons.sources())
 	a.drainCertificate()
 	a.checkProxyTarget()
@@ -2752,8 +2753,11 @@ func (a *app) beforeTick() {
 		// In a split the group owns the choice; carry the pruning back to it
 		// so a draw pass cannot restore a row the filters now hide.
 		if a.views.split {
-			if view := a.views.activeView(); view != nil {
-				view.chosen = cloneSelection(a.chosen)
+			// Prune in place: the table that draws the group holds this set,
+			// and swapping it would leave the table on a set whose rows are
+			// no longer the view's choice.
+			if view := a.views.activeView(); view != nil && view.chosen != nil {
+				view.chosen.Replace(a.chosen.PeekKeys()...)
 			}
 		}
 	}
@@ -3809,12 +3813,19 @@ func captureCard(f flow) uikit.HoverCard {
 // table is the capture list: the empty states while it has nothing to show,
 // and the traffic itself.
 func (a *app) table() {
+	a.tableFor(a.views.activeView())
+}
+
+// tableFor draws the list of one capture group. In a split the group's own
+// rows decide between the list and its empty state, even when the app's
+// mirror belongs to the other group.
+func (a *app) tableFor(view *captureView) {
 	c := ui.Current()
 	t := c.Theme()
 	ui.Show(seeing(func() bool { return len(a.visible) == 0 }), func() {
 		a.emptyCapture(t)
 	}, func() {
-		a.trafficTable(t)
+		a.trafficTableFor(t, view)
 	})
 }
 
@@ -3915,6 +3926,12 @@ type trafficTableKey struct {
 // follow the model, as a row's status, timing and marks change after it
 // arrived.
 func (a *app) trafficTable(t *ui.Theme) {
+	a.trafficTableFor(t, a.views.activeView())
+}
+
+// trafficTableFor draws the traffic table of one capture group, whose view it
+// keeps through the width-triggered rebuilds below.
+func (a *app) trafficTableFor(t *ui.Theme, view *captureView) {
 	c := ui.Current()
 	size := c.Size()
 	room := func(w float32) float32 {
@@ -3985,13 +4002,13 @@ func (a *app) trafficTable(t *ui.Theme) {
 		return b.String()
 	}
 	ui.DynamicOn(seeing(func() trafficTableKey { return trafficTableKey{fit: fit(), shape: shape()} }).Get, func(trafficTableKey) {
-		a.trafficTableAt(t, peeked())
+		a.trafficTableAt(t, peeked(), view)
 	})
 }
 
 // trafficTableAt builds the table with the columns the room at build time
 // leaves.
-func (a *app) trafficTableAt(t *ui.Theme, width float32) {
+func (a *app) trafficTableAt(t *ui.Theme, width float32, view *captureView) {
 	cols := []ui.TableColumn{
 		// The number names the row, so it keeps the left edge: the marker
 		// for a chosen row sits on it and no column can take its place.
@@ -4090,14 +4107,18 @@ func (a *app) trafficTableAt(t *ui.Theme, width float32) {
 	}
 	remoteShown := slices.ContainsFunc(cols, func(col ui.TableColumn) bool { return col.ID == "remote" })
 	cols = append(cols, ui.TableColumn{Title: "", ID: "filler", Width: 14, Fixed: true})
-	view := a.views.activeView()
 	// The table chooses by flow id, so the choice survives a sort or a filter;
 	// the app keeps the row it is on, which follows the id both ways. In a
 	// split each group owns its choice and order rather than the app's mirror.
 	row, id, sortPtr := &a.picked, &a.pickedID, &a.sort
+	// The rows a table shows are its group's own: in a split the app's mirror
+	// belongs to whichever group was built last, and the table's bindings run
+	// after that pass.
+	visible := func() []int { return a.visible }
 	chosen := a.chosen
 	if a.views.split && view != nil {
 		row, id, sortPtr = &view.picked, &view.pickedID, &view.sort
+		visible = func() []int { return view.visible }
 		if view.chosen != nil {
 			chosen = view.chosen
 		}
@@ -4110,7 +4131,7 @@ func (a *app) trafficTableAt(t *ui.Theme, width float32) {
 		}
 		*id = v
 		*row = -1
-		for i, at := range a.visible {
+		for i, at := range visible() {
 			if at >= 0 && at < len(a.flows) && a.flows[at].id == v {
 				*row = i
 				break
@@ -4149,24 +4170,42 @@ func (a *app) trafficTableAt(t *ui.Theme, width float32) {
 	// own edge below it, drawn per cell.
 	selectionTheme.Border = style.Color{}
 	ui.Themed(selectionTheme).Style(style.Grow(1), style.MinHeight(0)).Children(func() {
-		// A row is a flow's index in a.flows, the item the table was given:
-		// its id keys it through a sort or a filter.
-		table := ui.Table(see(func() []int { return a.visible }), func(row int) int {
-			if row < 0 || row >= len(a.flows) {
-				return row
+		table := ui.Table(see(visible), func(at int) int {
+			if at < 0 || at >= len(a.flows) {
+				return at
 			}
-			return a.flows[row].id
-		}, cols, func(row, col int) {
+			return a.flows[at].id
+		}, cols, func(at, col int) {
 			id := 0
-			if row >= 0 && row < len(a.flows) {
-				id = a.flows[row].id
+			if at >= 0 && at < len(a.flows) {
+				id = a.flows[at].id
 			}
-			a.captureCell(t, cols, remoteShown, row, col, id)
+			a.captureCell(t, cols, remoteShown, at, col, id)
 		})
 		// 24-point rows: MyGo's table takes a height of its own, 32 by
 		// default, and this list is the density of a macOS table.
 		table.RowHeight(24)
 		table.Select(picked).SelectMany(chosen)
+		// A press on a group's table gives that group the keyboard, even when
+		// it presses the row already chosen there: no choice signal changes
+		// then, so the focus itself must move the app's mirrored group.
+		// A row reads as the request it is: its number, answer and method,
+		// then the address reached. MyGo 1.0 names rows through RowLabel
+		// rather than joining their cells, as 0.11 did.
+		table.RowLabel(func(at int) string {
+			// The item is the flow's index, not its place in the list: the
+			// two groups of a split read their labels after another group's
+			// rows have taken the app's mirrors.
+			if at < 0 || at >= len(a.flows) {
+				return ""
+			}
+			f := a.flows[at]
+			url := f.url
+			if url == "" {
+				url = f.host + f.path
+			}
+			return fmt.Sprintf("%d %d %s %s", f.id, f.status, f.method, url)
+		})
 		// Enter on a row puts the keyboard in the inspector, where the
 		// exchange is read.
 		table.OnActivate(func(int) { a.workbench.inspector.Focus() })
@@ -4211,6 +4250,11 @@ func (a *app) trafficTableAt(t *ui.Theme, width float32) {
 		table.Style(style.Padding(0, 0, t.Space(4.5), 0), style.Grow(1), style.MinHeight(0))
 		table.Label(locales.CapturedRequests())
 		table.Ref(&a.captureTable)
+		// The view keeps its table for the focus a click gives it and for
+		// the scroll a reveal asks for; a split's groups each keep their own.
+		if view != nil {
+			view.list = table.Element
+		}
 	})
 }
 
@@ -4231,13 +4275,12 @@ func (a *app) sortSignal(order *ui.SortOrder) *ui.Signal[ui.SortOrder] {
 
 // captureCell draws one cell of the traffic table. It is made again as the
 // flow behind its row changes, which happens while a capture streams.
-func (a *app) captureCell(t *ui.Theme, cols []ui.TableColumn, remoteShown bool, row, col, id int) {
+func (a *app) captureCell(t *ui.Theme, cols []ui.TableColumn, remoteShown bool, at, col, id int) {
 	ui.Dynamic(func() {
 		modelRev.Get()
-		if row < 0 || row >= len(a.flows) || col < 0 || col >= len(cols) {
+		if at < 0 || at >= len(a.flows) || col < 0 || col >= len(cols) {
 			return
 		}
-		at := row
 		// A split's other group shows its own rows: this cell belongs to the
 		// flow it was made for, and keeps what it shows until that row is
 		// the one at its place again.

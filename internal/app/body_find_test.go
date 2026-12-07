@@ -13,12 +13,13 @@ import (
 func settleBodyFind(t *testing.T, a *app, tt *ui.Tester) *editor.FindBar {
 	t.Helper()
 	for range 6 {
-		tt.Frame()
+		step(tt)
 		state := &a.bodyFind[0]
 		if state.find != nil && state.handle.FocusWithin() {
 			return state.find
 		}
 		a.bodyText[0].Run(editor.Find)
+		a.bodyText[0].Refresh()
 	}
 	t.Fatalf("find bar never took focus: %v", tt.Texts())
 	return nil
@@ -59,9 +60,8 @@ func openBodyFind(t *testing.T, body string) (*app, *ui.Tester, *editor.FindBar)
 	a := snapshotApp()
 	a.flows[0].resBody = body
 	a.bodyModes(a.flows[0], 0)
-	a.bodyMode[0] = 1
 	tt := ui.NewTester(a.view, 1440, 900)
-	tt.Frame()
+	step(tt)
 	if a.bodyText[0] == nil {
 		t.Fatal("the response body has no reader")
 	}
@@ -172,7 +172,7 @@ func TestBodyFindSurvivesReformattedAnswer(t *testing.T) {
 	// set, without depending on when the parsing goroutine finishes.
 	a.jsonReader[0] = jsonReader{key: "1:0", body: body, contentType: "application/json", pending: true}
 	tt := ui.NewTester(a.view, 1440, 900)
-	tt.Frame()
+	step(tt)
 	if a.bodyText[0] == nil {
 		t.Fatal("the response body has no reader")
 	}

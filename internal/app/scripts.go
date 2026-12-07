@@ -715,9 +715,9 @@ func scriptListKey(a *app, s *scriptStore) string {
 // scriptList is the scripts, with their hooks and how many rules run them,
 // or the addons, with how many scripts require them.
 func (a *app) scriptList(t *ui.Theme, s *scriptStore) {
-	label := "Scripts"
+	label := locales.Scripts()
 	if s.addon {
-		label = "Addons"
+		label = locales.Addons()
 	}
 	ui.DynamicOn(seeing(func() string { return scriptListKey(a, s) }).Get, func(string) {
 		uikit.DataList(see(func() []string { return s.names }), func(name string) string { return name }, func(name string, _ ui.ListRow) {

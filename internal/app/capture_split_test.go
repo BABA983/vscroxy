@@ -251,6 +251,7 @@ func TestSplitRightAndCloseGroupCommands(t *testing.T) {
 	a := workspaceApp()
 	a.views.init(a, filepath.Join(t.TempDir(), "views.json"))
 	pick(a.actions(), "capture.split-right").run()
+	changed() // the action list reads the model as of a tick
 	a.workbench.commandList = nil
 	if !a.views.split || len(a.views.groupViews()) != 2 {
 		t.Fatal("Split Right did not open two groups")
@@ -259,6 +260,7 @@ func TestSplitRightAndCloseGroupCommands(t *testing.T) {
 		t.Fatal("Split Right stayed enabled with two groups")
 	}
 	pick(a.actions(), "capture.close-group").run()
+	changed()
 	if a.views.split || len(a.views.groupViews()) != 1 {
 		t.Fatal("Close Group did not leave one group")
 	}
@@ -285,7 +287,7 @@ func TestCaptureSplitShowsDataRowsInBothGroups(t *testing.T) {
 	// Each group's own divider state decides how much room its table gets.
 	view1.tablePercent, view2.tablePercent = 20, 80
 	tt := ui.NewTester(a.view, 1500, 900)
-	tt.Frame()
+	step(tt)
 	tt.Frame()
 	dividers := groupDividers(tt)
 	if dividers.second.Bounds.Y-dividers.first.Bounds.Y < 120 {
@@ -396,7 +398,7 @@ func TestCaptureSplitRowClickSelectsAndFocusesItsGroup(t *testing.T) {
 	groupFilter(a, 0, "errors", "")
 	groupFilter(a, 1, "host:other.test", "")
 	tt := ui.NewTester(a.view, 1500, 900)
-	tt.Frame()
+	step(tt)
 	tt.Frame()
 	row := func(prefix string) ui.AccessInfo {
 		for _, info := range tt.AccessAll() {

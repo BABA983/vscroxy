@@ -177,7 +177,8 @@ func (a *app) socketModal(t *ui.Theme) {
 							if err != nil {
 								s.problem = err.Error()
 							}
-							changed()
+							// A worker: the tick is posted to the window.
+							a.invalidate()
 						})
 					})
 				}))
@@ -241,7 +242,8 @@ func (a *app) socketModal(t *ui.Theme) {
 								if err != nil {
 									s.problem = err.Error()
 								}
-								changed()
+								// A worker: the tick is posted to the window.
+								a.invalidate()
 							})
 						})
 					}))

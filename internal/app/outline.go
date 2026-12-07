@@ -206,8 +206,8 @@ func (a *app) outlinePane(p *outlinePanel, view *editor.State, draw func()) {
 			width := paneSize.Get().Width
 			return outlineMode{
 				open:      a.outline.open,
-				compact:   width < outlineCompactWidth,
-				collapsed: width > 0 && width < outlineCollapseWidth && !p.expandedNarrow,
+				compact:   a.outline.open && width > 0 && width < outlineCompactWidth,
+				collapsed: a.outline.open && width > 0 && width < outlineCollapseWidth && !p.expandedNarrow,
 			}
 		})
 		// The shape's own values are read by the section below; the watch

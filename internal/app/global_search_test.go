@@ -125,21 +125,21 @@ func TestGlobalSearchOptionsChangeMatches(t *testing.T) {
 		t.Fatalf("case-insensitive matches = %d, want 5", len(plain.results))
 	}
 
-	a.searchAll.matchCase = true
+	a.searchAll.caseOption().Set(true)
 	strict := scanQuery(t, a, "error")
 	if len(strict.results) != 4 {
 		t.Errorf("match case = %d, want 4", len(strict.results))
 	}
-	a.searchAll.matchCase = false
+	a.searchAll.caseOption().Set(false)
 
-	a.searchAll.wholeWord = true
+	a.searchAll.wordOption().Set(true)
 	whole := scanQuery(t, a, "error")
 	if len(whole.results) != 4 {
 		t.Errorf("whole word = %d, want 4", len(whole.results))
 	}
-	a.searchAll.wholeWord = false
+	a.searchAll.wordOption().Set(false)
 
-	a.searchAll.regexpQuery = true
+	a.searchAll.regexpOption().Set(true)
 	regex := scanQuery(t, a, "err(or|ors)")
 	if len(regex.results) != 5 {
 		t.Errorf("regexp matches = %d, want 5", len(regex.results))
@@ -304,7 +304,7 @@ func TestGlobalSearchCommandsAreRegistered(t *testing.T) {
 	}
 	tt.Key(ui.Alt, ui.KeyC)
 	tt.Frame()
-	if !a.searchAll.matchCase {
+	if !a.searchAll.caseOption().Peek() {
 		t.Fatal("Alt+C did not toggle the Search view's case option through the shared command")
 	}
 	if x := pick(a.actions(), "find.match-case"); !x.enabled {

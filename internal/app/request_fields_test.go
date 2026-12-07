@@ -725,6 +725,7 @@ func TestCollectionSettingsGiveRequestsTheirAuth(t *testing.T) {
 	a.library.root = filepath.Join(t.TempDir(), "collections")
 	a.page = pageRequest
 	tt := ui.NewTester(a.view, 1280, 760)
+	showCollections(t, tt)
 	click := func(label string) {
 		t.Helper()
 		if err := tt.Click(label); err != nil {
@@ -870,6 +871,7 @@ func TestRenamingAFolderFromItsSettings(t *testing.T) {
 	}
 	a.page = pageRequest
 	tt := ui.NewTester(a.view, 1280, 760)
+	showCollections(t, tt)
 	if err := tt.Click("List projects"); err != nil {
 		t.Fatal(err)
 	}

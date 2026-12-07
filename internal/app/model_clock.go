@@ -101,7 +101,8 @@ func shared[T comparable](p *T, sig **ui.Signal[T]) *ui.Signal[T] {
 
 // sizeReader keeps the size reader of an element a field refers to. Each
 // Element.Size call makes a new reader, zero until the next frame, so a
-// binding that called it every run would never see a size.
+// binding that called it every run would never see a size and would leave
+// the old reader behind on each tick.
 type sizeReader struct {
 	el   ui.Element
 	size ui.Reader[ui.Size]

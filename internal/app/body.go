@@ -8,6 +8,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"math"
 	"mime"
 	"slices"
 	"strconv"
@@ -1171,7 +1172,7 @@ func (a *app) prettyBody(crumbs *jsonBreadcrumbs, key, body string, side int, js
 	a.jsonPathBar(crumbs, key, view, func() { a.bodyReader[side].Focus() }, provided)
 	a.outlineEditor(view, outlineTarget{key: key, kind: outlineJSON,
 		crumbs: crumbs, crumb: provided, focus: func() { a.bodyReader[side].Focus() }}, func() {
-		editor.View(view).Ref(&a.bodyReader[side]).Style(s.Width(s.Fill), s.Grow(1))
+		editor.View(view).Ref(&a.bodyReader[side]).Style(s.Width(s.Fill), s.Height(s.Fill), s.Grow(1))
 	})
 }
 
@@ -1190,6 +1191,9 @@ func (a *app) bodyFindBar(bar ui.Element, find *editor.FindBar, side int) {
 		queryField.Style(s.Width(uikit.WidthWide), s.Shrink(1))
 		bindFindOptionKeys(query.Element, state)
 		find.QueryInput(query)
+		// The bar opens with its query selected, as VS Code's: typing asks a
+		// new question rather than appending to the word it seeded.
+		query.SetTextSelection(0, math.MaxInt)
 		uikit.Meta(find.Status()).Style(s.FontFeatures("tnum"), s.MinWidth(40)).Role(ui.RoleStatus)
 		uikit.IconButton(locales.PreviousBodyMatch(), locales.PreviousMatchShiftEnter(), lucide.ArrowUp()).KeepFocus().
 			OnClick(find.Previous)
@@ -1197,9 +1201,17 @@ func (a *app) bodyFindBar(bar ui.Element, find *editor.FindBar, side int) {
 			OnClick(find.Next)
 		uikit.IconButton(locales.CloseBodySearch(), locales.CloseSearchEsc(), lucide.X()).KeepFocus().
 			OnClick(find.Close)
-		if err := find.Err(); err != nil {
-			uikit.ErrorText(err.Error()).Style(s.Shrink(1))
-		}
+		// The error follows the query as it is typed: the finder's invalid
+		// flag changes with it, and the message is read only while it is set.
+		ui.Show(seeing(func() bool { return find.Invalid().Get() }), func() {
+			uikit.ErrorText(see(func() string {
+				find.Invalid().Get()
+				if err := find.Err(); err != nil {
+					return err.Error()
+				}
+				return ""
+			})).Style(s.Shrink(1))
+		}, func() {})
 	})
 }
 

@@ -92,7 +92,7 @@ func (s *globalSearch) regexpOption() *ui.Signal[bool] {
 }
 
 func (s *globalSearch) request() searchRequest {
-	return searchRequest{s.input, s.matchCase, s.wholeWord, s.regexpQuery, s.scopes()}
+	return searchRequest{s.input, s.caseOption().Peek(), s.wordOption().Peek(), s.regexpOption().Peek(), s.scopes()}
 }
 
 // step moves the selected result. The next and previous commands are in the

@@ -2,6 +2,7 @@ package app
 
 import (
 	"fmt"
+	"math"
 	"strconv"
 	"strings"
 
@@ -93,6 +94,7 @@ func (a *app) searchInputs(t *ui.Theme) {
 			if s.focusPending {
 				s.focusPending = false
 				query.Element.AutoFocus()
+				query.SetTextSelection(0, math.MaxInt)
 			}
 			bindFindOptionKeys(query.Element, s)
 			query.OnShortcut(0, ui.KeyEnter, act(func() { s.step(1) }))

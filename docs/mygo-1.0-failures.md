@@ -1,18 +1,15 @@
 # MyGo 1.0 port: failing internal/app tests
 
-Third full run on `mygo-1.0` (phase 3, after groups 6, 7 and 8 round 2 merged): 1391 pass, 136 fail. Each test ran in its own process. Delete this file with docs/mygo-1.0-port.md once the port is done.
+Fourth full run on `mygo-1.0` (phase 3, after group 3 merged): 1414 pass, 113 fail. Each test ran in its own process. Delete this file with docs/mygo-1.0-port.md once the port is done.
 
-## Group 1 (66)
+## Group 1 (63)
 
 - TestAPIWorkflowPreservesIndependentContracts — panic: runtime error: invalid memory address or nil pointer dereference [recovered, repanicked]
 - TestAWidenedChoiceStaysChosen — ui_test.go:8130: Shift-click chose 1 rows, holds 1 and 2: true false
-- TestActiveToolChipsChangeConfigurationInBothWorkspaces — ui_test.go:282: ui: no element labeled "Close tab: Settings" among ["Main window" "Hide sidebar" "Commands" "Search requests, traffic and commands" "C
 - TestAllowListFromSettingsAndToolbar — ui_test.go:1565: an empty allow list was not flagged
-- TestBatchReplaySendsChosenRequestsInOrder — ui_test.go:5723: the batch replay did not finish
 - TestBodyAutomaticallyChoosesAUsableMode — ui_test.go:2135: switching requests kept an unusable body mode
 - TestBodyModeSurvivesIncomingTraffic — ui_test.go:2235: manual body mode was not selected
 - TestBodyTabFormatIndentsTheDraftBody — ui_test.go:4631: ui: no element labeled "Request pane: Body" takes a click at its middle: another or a scroll bar covers it, it has no size, or it is 
-- TestBodyTextFindKeepsContextAndCannotEditCapture — ui_test.go:2161: search did not count matches: ["Main window" "Hide sidebar" "Commands" "Search requests, traffic and commands" "Ctrl K" "Show right s
 - TestBreakpointDialogValidatesEditsAndKeepsOriginalActionReachable — ui_test.go:756: Escape aborted a live request
 - TestBreakpointTemplatesSaveAMessageAndApplyItAtALaterPauseOfThatPhase — ui_test.go:986: ui: no element labeled "Breakpoint template" among ["Main window" "Hide sidebar" "Commands" "Search requests, traffic and commands" "C
 - TestBulkEditAsksBeforeShowingCredentials — ui_test.go:5086: ui: no element labeled "Request pane: Headers" takes a click at its middle: another or a scroll bar covers it, it has no size, or it 
@@ -47,11 +44,11 @@ Third full run on `mygo-1.0` (phase 3, after groups 6, 7 and 8 round 2 merged): 
 - TestHeaderTableKeepsOrderDuplicatesAndDisabledRows — ui_test.go:4902: ui: no element labeled "Request pane: Headers" takes a click at its middle: another or a scroll bar covers it, it has no size, or it 
 - TestHeaderValueColumnFitsACommonMediaType — ui_test.go:2846: the value cell is 16 wide, "application/json" needs 128 plus its padding
 - TestJSONExpansionSurvivesIncomingTraffic — ui_test.go:2278: Space did not collapse the focused JSON node
-- TestKeyboardDebuggingLoopDoesNotSendThroughDialogsOrRepeatWhileWaiting — ui_test.go:6660: search submission did not move focus to the request list
+- TestKeyboardDebuggingLoopDoesNotSendThroughDialogsOrRepeatWhileWaiting — ui_test.go:6666: list Enter did not inspect the focused request
 - TestMethodMenuTypesACustomMethod — ui_test.go:5028: no method field in the menu: [Main window Hide sidebar Commands Search requests, traffic and commands Ctrl K Show right sidebar Stack
 - TestNativeCommandsRespectModalScopeAndDraftCloseProtection — ui_test.go:6810: native command flow.edit unavailable
 - TestOpenRequestsKeepDraftsAndConfirmClose — ui_test.go:4119: save-and-close failed to persist Draft A or move it into its collection
-- TestQueryAutocompleteCompletesKeysAndValuesWithoutTakingEnterOrDown — ui_test.go:7183: Enter after free text: query "lo"
+- TestQueryAutocompleteCompletesKeysAndValuesWithoutTakingEnterOrDown — ui_test.go:7194: key completion: query "sta"
 - TestQuerySyntaxTurnsFinishedTokensIntoChips — ui_test.go:7136: finished token: status "", query "login status:4xx ", visible [2]
 - TestReplayResultDoesNotStealFocusAndKeepsItsSource — ui_test.go:3813: inspect did not retain the exact replay response and source
 - TestRequestBodyEditorKeepsTheDraftInSync — ui_test.go:1986: ui: no element labeled "Request body" takes a click at its middle: another or a scroll bar covers it, it has no size, or it is outsid
@@ -68,7 +65,7 @@ Third full run on `mygo-1.0` (phase 3, after groups 6, 7 and 8 round 2 merged): 
 - TestSidebarRegionsScrollApart — ui_test.go:2699: the traffic region did not scroll: 275 → 275
 - TestSourcesListsTheBusiestAndShowsTheRest — ui_test.go:2461: ui: no element labeled "Show all domains" takes a click at its middle: another or a scroll bar covers it, it has no size, or it is ou
 - TestSplitDoubleClickRestoresInspectorSplitters — ui_test.go:6427: table percent after double click = 56, want 44
-- TestTheTrafficListTakesTheKeysOnLaunch — ui_test.go:8149: the arrow key did not move the inspector: {id:1 debugKey:bee8ba39-a6dc-4761-bd59-cd5db7a8cb34 debugRun: live:false replayOf:0 actions
+- TestTheTrafficListTakesTheKeysOnLaunch — ui_test.go:8149: the arrow key did not move the inspector: {id:1 debugKey:0d09f4c6-be7d-4b3c-b4d8-63619949d088 debugRun: live:false replayOf:0 actions
 - TestWebSocketBreakpointOverSessionAndPayloadValidation — ui_test.go:900: expired message pause remains actionable
 
 ## Group 2 (19)
@@ -93,29 +90,9 @@ Third full run on `mygo-1.0` (phase 3, after groups 6, 7 and 8 round 2 merged): 
 - TestTableRowMenuIsInTheInspectorMenu — menu_test.go:333: the row's menu is empty
 - TestTableRowMenuOpensFromADurationCell — menu_test.go:302: right-clicking Duration opened [], want the row menu
 
-## Group 3 (21)
+## Group 3 (1)
 
-- TestAdvancedReplayCountsCompletedAndCanceledSends — replay_test.go:201: replay did not finish
-- TestAdvancedReplayIntervalSpacesStarts — replay_test.go:322: replay did not finish
-- TestAdvancedReplayRunsConcurrentlyAndSummarizesStatuses — replay_test.go:150: replay did not finish
-- TestAutoSelectHeapStaysFlatAtTheLimit — steady_state_test.go:68: 500 arrivals: 35.2 MiB, 500 rows, 0 open documents
-- TestBodyFindBadRegexShowsTheErrorAndNoMatches — body_find_test.go:252: invalid regex error is not inline: [Main window Hide sidebar Commands Search requests, traffic and commands Ctrl K Show right s
-- TestBodyFindCaseSensitiveNeedsFindFocus — body_find_test.go:144: find command find.match-case is unavailable while the bar is focused
-- TestBodyFindOptionKeysPressOnce — body_find_test.go:118: press 1 did not flip match-case exactly once: got false, want true
-- TestBodyFindSurvivesReformattedAnswer — body_find_test.go:185: typed query = "{\"\"a\": 1", want "\"a\": 1"
-- TestCaptureSplitRowClickSelectsAndFocusesItsGroup — capture_split_test.go:407: row "3 500 POST" is not drawn
-- TestCaptureSplitShowsDataRowsInBothGroups — capture_split_test.go:310: group 1 owns no visible, marked data row: {Role:0 Name: Value: Description: Placeholder: RoleDescription: Bounds:{X:0 Y:0 W
-- TestCodeMockEditorAndSavedRuleLifecycle — scripts_test.go:522: mock script editor = [Main window Hide sidebar Commands Search requests, traffic and commands Ctrl K Show right sidebar Stacked l
-- TestCollectionRecordingUIReflectsRemoteScopeAndGuardsRunningForm — collection_recording_ui_test.go:72: disabled form shows stale local scope: {open:true reviewed:false collection:Local draft environment:Other hosts:dr
-- TestCollectionRecordingUIStartStopAndDismiss — collection_recording_ui_test.go:45: running counters not visible
-- TestContextMenuOpensAtThePointerAndMarksItsRow — menu_position_test.go:34: the tree menu did not open: []
-- TestGlobalSearchCommandsAreRegistered — global_search_test.go:303: typing after search.focus left the query "findmex", want the selected text replaced
-- TestGlobalSearchOptionsChangeMatches — global_search_test.go:131: match case = 5, want 4
-- TestHeaderGridCompletesNamesAndValues — httpdocs_test.go:70: header name completion did not open: {field: kind:0 header: open:false selected:0 start:0 caret:0 dismissed: pending:<nil>}
-- TestHeaderGridKeepsVariableCompletion — httpdocs_test.go:112: variable completion did not win over the header value: {field: kind:0 header: open:false selected:0 start:0 caret:0 dismissed: p
-- TestReplayDialogSingleSendRestoresInspectNotification — replay_test.go:275: replay did not finish
-- TestSplitRightAndCloseGroupCommands — capture_split_test.go:259: Split Right stayed enabled with two groups
-- TestUIScreensUseTheCatalog — i18n_test.go:136: not a catalog message: protobuf_ui.go: "Message %d"
+- TestCaptureSplitRowClickSelectsAndFocusesItsGroup — capture_split_test.go:433: clicking group 2 gave picked=3 focus=0, row selected=true
 
 ## Group 4 (0)
 
@@ -140,12 +117,12 @@ Third full run on `mygo-1.0` (phase 3, after groups 6, 7 and 8 round 2 merged): 
 - TestRulesFilterHidesNonMatchingRows — rules_compose_raw_test.go:34: rules did not list before filtering: ["Main window" "Hide sidebar" "Commands" "Search requests, traffic and commands" "C
 - TestRulesMultiSelectDisablesEveryChosenRule — rules_compose_raw_test.go:79: ui: no element labeled "Rule 1: Alpha" among ["Main window" "Hide sidebar" "Commands" "Search requests, traffic and comm
 - TestSaveResponseMenuDisablesExampleForUnsavedDraft — polish_response_ui_test.go:70: saved request: Save as example = {Role:40 Name:Save as example Value: Description:Save as example · Save the request fi
-- TestSavedCaptureFilterWriteFailureIsVisible — capture_views_test.go:531: a failed write was not reported: "Could not save filters: open /tmp/TestSavedCaptureFilterWriteFailureIsVisible1382128959/0
+- TestSavedCaptureFilterWriteFailureIsVisible — capture_views_test.go:531: a failed write was not reported: "Could not save filters: open /tmp/TestSavedCaptureFilterWriteFailureIsVisible1852567331/0
 - TestSavedCaptureFiltersSurviveRestart — capture_views_test.go:447: saving did not report what it did: [Views New view Capture view: Failing calls Failing calls Quick filter: Failing calls Fa
 - TestSavedSendOffersAddCheckHint — polish_response_ui_test.go:228: Add check left the focus outside the new check's Expected status: [Main window Hide sidebar Commands Search requests, 
 - TestScenarioRulesUIControlsSavedAndRunningConfiguration — scenarios_ui_test.go:312: the test did not number the global rule alone: ["Main window" "Hide sidebar" "Commands" "Search requests, traffic and comman
 - TestSendFailureOffersCertificateAllowThenSendAgain — send_failure_ui_test.go:39: Send again missing after allowing: [Main window Hide sidebar Commands Search requests, traffic and commands Ctrl K Show ri
-- TestVariableCompletionInHeaderAndAuthFields — variables_test.go:543: no header completion: [Main window Hide sidebar Commands Search requests, traffic and commands Ctrl K Show right sidebar Stacke
+- TestVariableCompletionInHeaderAndAuthFields — variables_test.go:549: header value = "{{ba"
 - TestViewsAreNamedByWhatTheyShowAndCanBeRenamed — capture_views_test.go:835: ui: no element labeled "Filter name" among ["Views" "New view" "Capture view: api.example.com · 4xx" "api.example.com · 4xx
 - TestWebSocketMessageProtobufViews — ws_session_test.go:68: ui: no element labeled "Session message 1" among ["Main window" "Hide sidebar" "Commands" "Search requests, traffic and command
 - TestWebSocketSessionKeepsConnectionAndRecordsPeerClose — ws_session_test.go:302: ui: no element labeled "Session message 210" among ["Main window" "Hide sidebar" "Commands" "Search requests, traffic and comm

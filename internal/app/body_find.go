@@ -23,6 +23,7 @@ type findTarget interface {
 // flip turns one option of a find target on or off.
 func flipFindOption(option *ui.Signal[bool]) {
 	option.Set(!option.Peek())
+	ui.Flush()
 	changed()
 }
 

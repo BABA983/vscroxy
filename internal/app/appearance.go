@@ -188,10 +188,17 @@ type settingsShape struct {
 	search bool
 	tools  bool
 	tab    int
+	page   string
 }
 
 func (a *app) settingsShape() settingsShape {
-	return settingsShape{search: a.settingsQuery != "", tools: a.toolsOpen, tab: a.settingsTab}
+	shape := settingsShape{search: a.settingsQuery != "", tools: a.toolsOpen, tab: a.settingsTab}
+	if a.toolsOpen {
+		// A tool's page is one of several behind the same list: the surface
+		// is made again when the page changes, as it is when a category does.
+		shape.page = a.toolsPage
+	}
+	return shape
 }
 
 // settingsContent is Settings itself: categories on the left, the chosen

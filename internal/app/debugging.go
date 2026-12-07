@@ -280,26 +280,8 @@ func (r *replaySetup) summary() string {
 }
 
 func (a *app) replayModal(t *ui.Theme) {
-	c := ui.Current()
 	r := &a.replayUI
 	open := bound(&r.open)
-	// The replay's reports arrive on its workers' channel; while it runs, the
-	// dialog drains them ten times a second and redraws, as the frame it
-	// replaced did.
-	var poll func()
-	poll = func() {
-		if !r.open {
-			return
-		}
-		a.drainReplay()
-		changed()
-		if r.updates != nil {
-			c.After(100*time.Millisecond, poll)
-		}
-	}
-	if r.updates != nil {
-		c.After(100*time.Millisecond, poll)
-	}
 	timeoutProblem := see(func() string {
 		seconds, err := strconv.Atoi(strings.TrimSpace(r.timeout))
 		if err == nil && seconds >= 0 && seconds <= 86400 {

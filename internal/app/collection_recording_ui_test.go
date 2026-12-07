@@ -1,6 +1,8 @@
 package app
 
 import (
+	"image/png"
+	"os"
 	"reflect"
 	"slices"
 	"strings"
@@ -42,9 +44,19 @@ func TestCollectionRecordingUIStartStopAndDismiss(t *testing.T) {
 		t.Fatal(err)
 	}
 	if !tt.HasText("1 added · 0 updated · 0 skipped · 0 discarded · 0 queued") {
+		println("COUNTERS", a.collectionRecording.Added, a.collectionRecording.Updated, a.collectionRecording.Skipped, a.collectionRecording.Discarded, len(a.collectionRecording.queue))
+		for _, x := range tt.Texts() {
+			if strings.Contains(x, "added") || strings.Contains(x, "Recording") {
+				println("TEXT", x)
+			}
+		}
 		t.Fatal("running counters not visible")
 	}
 	if err := tt.Click("Stop collection recording"); err != nil {
+		if f, e := os.Create("/tmp/rec.png"); e == nil {
+			_ = png.Encode(f, tt.Image())
+			f.Close()
+		}
 		t.Fatal(err)
 	}
 	if a.collectionRecording.Active || len(a.requests) != 1 {
@@ -66,7 +78,7 @@ func TestCollectionRecordingUIReflectsRemoteScopeAndGuardsRunningForm(t *testing
 	a.openCollectionRecording("Local draft", "draft.example.com", "Draft")
 	tt := ui.NewTester(a.view, 1280, 800)
 	startRecording(t, client, map[string]any{"collection": "Remote scope", "hosts": []string{"api.example.com"}, "apps": []string{"Browser"}})
-	tt.Frame()
+	step(tt)
 	w := a.recordCollectionUI
 	if w.collection != "Remote scope" || w.environment != "Local" || w.hosts != "api.example.com" || w.apps != "Browser" {
 		t.Fatalf("disabled form shows stale local scope: %+v", w)

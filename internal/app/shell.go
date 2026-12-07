@@ -769,11 +769,11 @@ func footerChipRow(t *ui.Theme, chip footerChip) {
 		label.Style(style.TextColor(ink))
 		if chip.panel != nil {
 			if chip.open != nil {
-				label.OnClick(chip.open)
+				label.OnClick(act(chip.open))
 			}
 			chip.panel(label)
 		} else if chip.open != nil {
-			label.OnClick(chip.open)
+			label.OnClick(act(chip.open))
 		}
 		if chip.off == nil {
 			return

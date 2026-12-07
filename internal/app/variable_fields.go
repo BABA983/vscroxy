@@ -24,11 +24,20 @@ const (
 	completeHeaderValue
 )
 
-// headerCompletion asks a field for header suggestions. header is the row's
-// own name for a value cell, and empty for a name cell.
+// headerCompletion asks a field for header suggestions. header points at the
+// row's own name for a value cell, nil for a name cell: the name is read as
+// it is now, so a value cell learns the name the key cell just took.
 type headerCompletion struct {
 	kind   completionKind
-	header string
+	header *string
+}
+
+// name is the row's header name, or "" for a name cell.
+func (h *headerCompletion) name() string {
+	if h == nil || h.header == nil {
+		return ""
+	}
+	return *h.header
 }
 
 // variableCompletion is the one completion open in the window: a variable, a
@@ -120,6 +129,16 @@ func (a *app) attachVariables(in *ui.TextInputElement, key string, value *string
 	in.Ref(a.variableHandle(value))
 	a.syncVariableCompletion(in, key, value, header)
 	in.OnChange(act(func() { a.syncVariableCompletion(in, key, value, header) }))
+	// The field's value reaches the model on the tick after the edit, when
+	// bound writes it back: sync again then, as the URL bar does, so the
+	// completion sees the text the user typed rather than the one before it.
+	ui.Watch(see(func() string { return *value }), func(v, prev string) {
+		if v == prev || !in.Focused() {
+			return
+		}
+		a.syncVariableCompletion(in, key, value, header)
+		a.invalidate()
+	})
 	in.OnKey(func(ui.KeyEvent) bool {
 		a.syncFieldCompletion(in, key, value, header)
 		return false
@@ -238,7 +257,7 @@ func (a *app) syncVariableCompletion(in *ui.TextInputElement, key string, value 
 	}
 	row := ""
 	if header != nil {
-		row = header.header
+		row = header.name()
 	}
 	if a.varsComplete.field != key || a.varsComplete.kind != kind || a.varsComplete.header != row ||
 		a.varsComplete.start != start || a.varsComplete.caret != caret {
@@ -280,7 +299,7 @@ func headerSuggestions(header *headerCompletion, prefix string) []string {
 		return nil
 	}
 	if header.kind == completeHeaderValue {
-		return headerValueSuggestions(header.header, prefix, variableCompletionLimit)
+		return headerValueSuggestions(header.name(), prefix, variableCompletionLimit)
 	}
 	return headerNameSuggestions(prefix, variableCompletionLimit)
 }
@@ -313,7 +332,10 @@ func (a *app) variablePopover(anchor *ui.TextInputElement, key string, value *st
 			changed()
 			return true
 		case ui.KeyEnter, ui.KeyTab:
-			a.queueCompletion(k.Text(), items[a.varsComplete.selected].text)
+			// The field is here as the key arrives, so the choice replaces
+			// the typed prefix now: a cell is not remade after the key, and
+			// a queued edit would never reach it.
+			a.acceptCompletion(anchor, value, items[a.varsComplete.selected].text)
 			changed()
 			return true
 		case ui.KeyEscape:

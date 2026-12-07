@@ -429,8 +429,8 @@ func (a *app) requestFieldsEditor(rows *[]request.Field, opts fieldsOptions, nou
 						ui.Row().Style(style.Width(style.Fill), style.Height(style.Fill), style.Align(style.Center), style.Gap(t.Space(uikit.SpaceXS))).Children(func() {
 							valueKey := fieldsKey(opts, noun, "value", row-auto+1)
 							var headers []headerCompletion
-							if opts.header && strings.TrimSpace(r.Name) != "" {
-								headers = append(headers, headerCompletion{kind: completeHeaderValue, header: r.Name})
+							if opts.header {
+								headers = append(headers, headerCompletion{kind: completeHeaderValue, header: &r.Name})
 							}
 							sig, in, el := a.gridField(valueKey, &r.Value, locales.Value(), locales.ValueOfRow(noun, row-auto+1), opts.collection, masked, false, headers...)
 							if opts.focus != nil {

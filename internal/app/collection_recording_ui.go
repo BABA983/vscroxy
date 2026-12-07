@@ -73,7 +73,13 @@ func (a *app) collectionRecordingModal(t *ui.Theme) {
 			// never the traffic its counters report.
 			ui.DynamicOn(seeing(func() bool { return running() }).Get, func(isRunning bool) {
 				s := record()
-				ui.ScrollView().Style(style.MinHeight(0), style.Shrink(1), style.Gap(t.Space(uikit.SpaceL)), style.Padding(0, t.Space(uikit.SpaceXS))).Children(func() {
+				// The form is taller than a short window: the scroll takes
+				// the room the title and the footer leave, and the footer
+				// stays in reach.
+				size := ui.Current().Size()
+				ui.ScrollView().Style(style.MinHeight(0), style.Grow(1), style.Shrink(1),
+					style.MaxHeight(func() float32 { return max(160, size.Get().Height*0.55) }),
+					style.Gap(t.Space(uikit.SpaceL)), style.Padding(0, t.Space(uikit.SpaceXS))).Children(func() {
 					if s != nil {
 						uikit.Body(see(func() string {
 							s := record()
