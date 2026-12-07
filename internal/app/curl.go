@@ -287,42 +287,42 @@ func (a *app) openCurlImport() {
 }
 
 func (a *app) curlImportModal(t *ui.Theme) {
-	if !a.curlOpen {
-		return
-	}
-	uikit.Modal(&a.curlOpen, locales.ImportCurl2(), func() {
+	open := bound(&a.curlOpen)
+	uikit.Modal(open, locales.ImportCurl2(), func() {
 		uikit.DialogColumn(uikit.DialogMedium).Children(func() {
 			uikit.DialogTitle(locales.ImportCurl2())
-			// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceXL)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-			// TODO(mygo 1.0): .Padding(t.Space(uikit.SpaceXS)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 			ui.ScrollView().Style(style.MinHeight(0), style.Shrink(1), style.Gap(t.Space(uikit.SpaceXL)), style.Padding(0, t.Space(uikit.SpaceXS))).Children(func() {
 				uikit.Hint(locales.PasteOneCurlCommandBash())
-				uikit.FormRow(locales.CurlCommand(), "", a.curlProblem, func() {
-					if uikit.TextArea(&a.curlInput).Height(190).Font(uikit.FontMono).Radius(uikit.RadiusControl).Label(locales.CurlCommand()).Placeholder("curl 'https://api.example.com/projects' \\\\\\n  -H 'Accept: application/json'").AutoFocus().Changed() {
-						a.curlProblem = ""
-					}
+				uikit.FormRow(locales.CurlCommand(), "", see(func() string { return a.curlProblem }), func() {
+					uikit.TextArea(bound(&a.curlInput)).Placeholder("curl 'https://api.example.com/projects' \\\\\\n  -H 'Accept: application/json'").
+						OnChange(act(func() { a.curlProblem = "" })).
+						Label(locales.CurlCommand()).
+						Style(style.Height(190), style.Font(uikit.FontMono), style.Radius(uikit.RadiusControl)).
+						AutoFocus()
 				})
 			})
 			uikit.DialogFooter().Children(func() {
-				if uikit.SecondaryButton(locales.Cancel()).Clicked() {
+				uikit.SecondaryButton(locales.Cancel()).OnClick(act(func() {
 					a.curlOpen, a.curlInput = false, ""
-				}
-				if uikit.PrimaryButton(locales.ImportRequest()).Disabled(strings.TrimSpace(a.curlInput) == "").Clicked() {
-					requests, warnings, err := imports.ParseCurlCommands(a.curlInput)
-					if err != nil {
-						a.curlProblem = strings.Join(append([]string{err.Error()}, warnings...), "; ")
-						return
-					}
-					for _, r := range requests {
-						a.addDocument(savedRequest{Request: r}, "")
-					}
-					a.curlOpen, a.curlInput = false, ""
-					if len(requests) == 1 && len(warnings) == 0 {
-						a.done(locales.ImportedCurlAsAnUnsent())
-						return
-					}
-					a.reportImport(locales.ImportedCurlRequests(len(requests)), warnings)
-				}
+				}))
+				uikit.PrimaryButton(locales.ImportRequest()).
+					Disabled(see(func() bool { return strings.TrimSpace(a.curlInput) == "" })).
+					OnClick(act(func() {
+						requests, warnings, err := imports.ParseCurlCommands(a.curlInput)
+						if err != nil {
+							a.curlProblem = strings.Join(append([]string{err.Error()}, warnings...), "; ")
+							return
+						}
+						for _, r := range requests {
+							a.addDocument(savedRequest{Request: r}, "")
+						}
+						a.curlOpen, a.curlInput = false, ""
+						if len(requests) == 1 && len(warnings) == 0 {
+							a.done(locales.ImportedCurlAsAnUnsent())
+							return
+						}
+						a.reportImport(locales.ImportedCurlRequests(len(requests)), warnings)
+					}))
 			})
 		})
 	})

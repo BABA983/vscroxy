@@ -4,12 +4,13 @@ import (
 	"github.com/baba983/vscroxy/internal/inspect"
 	"github.com/baba983/vscroxy/internal/uikit"
 	"github.com/baba983/vscroxy/locales"
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 )
 
-// bodyDisplayCache keeps one decoded form per pane. A build pass may draw the
-// same body many times, and decoding 8 MiB is far more expensive than
-// comparing the captured string it came from.
+// bodyDisplayCache keeps one decoded form per pane. The same body may be
+// drawn many times, as panes are remade, and decoding 8 MiB is far more
+// expensive than comparing the captured string it came from.
 type bodyDisplayCache struct {
 	flow        int
 	body        string
@@ -57,5 +58,5 @@ func (a *app) encodingLabel(side int) {
 	}
 	t := c.Theme()
 	uikit.Meta(locales.EncodingLabel(a.bodyDisplayCache[side].encoding)).
-		Padding(0, t.Space(uikit.SpaceL), t.Space(uikit.SpaceM))
+		Style(s.Padding(0, t.Space(uikit.SpaceL), t.Space(uikit.SpaceM)))
 }

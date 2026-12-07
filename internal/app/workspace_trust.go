@@ -186,29 +186,24 @@ func (a *app) revokeTrust(dir string) {
 // trustPromptModal is queued by autoDialogs. Dismissing or Escape answers
 // "Don't trust", so a script is never dropped without a visible decision.
 func (a *app) trustPromptModal(t *ui.Theme) {
-	dir := a.currentTrustAsk()
-	if dir == "" {
-		a.trustAskOpen = false
-		return
-	}
-	uikit.Modal(&a.trustAskOpen, locales.WorkspaceTrustPrompt(), func() {
+	open := bound(&a.trustAskOpen)
+	ui.Watch(open.Get, func(v, prev bool) {
+		if prev && !v && a.currentTrustAsk() != "" {
+			a.answerTrust(false)
+		}
+	})
+	uikit.Modal(open, locales.WorkspaceTrustPrompt(), func() {
+		dir := a.currentTrustAsk()
 		uikit.DialogColumn(uikit.DialogSmall).Children(func() {
 			uikit.DialogTitle(locales.WorkspaceTrustPrompt())
 			uikit.Callout(uikit.CalloutWarning, locales.WorkspaceTrustPromptDetail(dir), nil)
 			uikit.DialogFooter().Children(func() {
-				if uikit.SecondaryButton(locales.DontTrust()).Clicked() {
-					a.answerTrust(false)
-				}
+				uikit.SecondaryButton(locales.DontTrust()).OnClick(act(func() { a.answerTrust(false) }))
 				ui.Spacer()
-				if uikit.PrimaryButton(locales.Trust()).Clicked() {
-					a.answerTrust(true)
-				}
+				uikit.PrimaryButton(locales.Trust()).OnClick(act(func() { a.answerTrust(true) }))
 			})
 		})
 	})
-	if !a.trustAskOpen {
-		a.answerTrust(false)
-	}
 }
 
 // openWorkspaceTrust is the workbench.trust.manage command's action.

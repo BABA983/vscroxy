@@ -602,70 +602,73 @@ func (a *app) systemProxySettings(t *ui.Theme) {
 	if !s.checking && !s.applying && (entered || !s.checked || s.check.Target != target) {
 		a.checkSystemProxy(true)
 	}
-	running := a.srv != nil && a.srv.Running()
-	busy := s.checking || s.applying || a.quitting()
-	status, statusColor := a.systemProxyStatus(t)
-	detail, detailTip := a.systemProxyDetail(target)
+	running := func() bool { return a.srv != nil && a.srv.Running() }
+	busy := func() bool { p := &a.systemProxy; return p.checking || p.applying || a.quitting() }
 	uikit.SettingsCard(locales.SystemProxy(), func() {
 		// The switch stays at the row's trailing edge like every other
 		// card row. The status and its check share the second line; the
 		// OS's own summary follows as the quiet third line. The lines keep
 		// SettingsCardRow's own padding and no gap: the title and the first
 		// description line sit as close here as in every other row.
-		// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceXL)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-		// TODO(mygo 1.0): .BorderColor(t.Border) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.BorderColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 		ui.Row().Style(style.Width(style.Fill), style.MinHeight(uikit.SettingsRowHeight), style.Padding(uikit.CardRowPaddingY, uikit.CardPaddingX), style.Gap(t.Space(uikit.SpaceXL)), style.Align(style.Center), style.BorderColor(t.Border), style.BorderWidth(0, 0, 1, 0)).
 			Children(func() {
 				left := ui.Column().Style(style.Grow(1), style.MinWidth(0), style.Gap(0))
 				left.Children(func() {
 					uikit.Body(locales.UseSystemProxy())
-					if !running {
+					ui.Show(see(func() bool { return !running() }), func() {
 						// Stopped, one sentence says why the switch cannot be
 						// used: the status and the check would only repeat it.
-						uikit.Small(locales.StartCaptureToChangeThis()).TextColor(t.TextMuted)
-						return
-					}
-					// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-					ui.Row().Style(style.Gap(t.Space(uikit.SpaceM)), style.Wrap(true), style.Align(style.Center)).Children(func() {
-						uikit.Small(status).TextColor(statusColor)
-						if busy {
-							uikit.Spinner(locales.SystemProxy())
-						}
-						// The status keeps the one spinner while a check
-						// runs; Check again waits until it answers.
-						if !busy {
-							if uikit.SecondaryButton(locales.CheckAgain()).Clicked() {
-								a.checkSystemProxy(true)
+						uikit.Small(locales.StartCaptureToChangeThis()).Style(style.TextColor(t.TextMuted))
+					}, func() {
+						ui.Row().Style(style.Gap(t.Space(uikit.SpaceM)), style.Wrap(true), style.Align(style.Center)).Children(func() {
+							uikit.Small(see(func() string {
+								status, _ := a.systemProxyStatus(t)
+								return status
+							})).Style(style.Dynamic(func() style.Attr {
+								_, ink := a.systemProxyStatus(t)
+								return style.TextColor(ink)
+							}))
+							// The status keeps the one spinner while a check
+							// runs; Check again waits until it answers.
+							ui.Show(see(busy), func() {
+								uikit.Spinner(locales.SystemProxy())
+							}, func() {
+								uikit.SecondaryButton(locales.CheckAgain()).OnClick(act(func() { a.checkSystemProxy(true) }))
+							})
+						})
+						detailLine := uikit.Small(see(func() string {
+							detail, _ := a.systemProxyDetail(a.systemProxyTarget())
+							return systemProxyHint(detail, running())
+						})).Style(style.TextColor(t.TextMuted))
+						uikit.Tip(detailLine, see(func() string {
+							_, tip := a.systemProxyDetail(a.systemProxyTarget())
+							if tip == "" {
+								return ""
 							}
-						}
+							return systemProxyHint(tip, running())
+						}))
 					})
-					detailLine := uikit.Small(systemProxyHint(detail, running)).TextColor(t.TextMuted)
-					if detailTip != "" {
-						uikit.Tip(detailLine, systemProxyHint(detailTip, running))
-					}
 				})
 				// One switch, not a pair of buttons that has to be read
 				// to tell which way is left: the switch shows what the OS
 				// holds, and turning it over is the change.
-				on := s.check.Status == system.ProxyMatches
-				toggle := uikit.SettingsSwitch(&on, locales.UseThisAppsProxy()).Disabled(!running || busy)
-				if !running {
-					uikit.Tip(toggle, locales.StartCaptureFirst())
-				}
-				if toggle.Changed() {
-					a.setSystemProxy(on)
-				}
+				on := following(func() bool { return a.systemProxy.check.Status == system.ProxyMatches }, a.setSystemProxy)
+				toggle := uikit.SettingsSwitch(on, locales.UseThisAppsProxy()).Disabled(see(func() bool { return !running() || busy() }))
+				uikit.Tip(toggle, see(func() string {
+					if running() {
+						return ""
+					}
+					return locales.StartCaptureFirst()
+				}))
 			})
 		a.settingBlock("proxy.systemBypass", locales.BypassList(), func() ui.Element {
-			// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 			return ui.Column().Style(style.Gap(t.Space(uikit.SpaceM))).Children(func() {
-				uikit.Checkbox(&a.systemProxyBypassSet, locales.ReplaceSystemBypassList())
-				uikit.TextArea(&a.systemProxyBypassText).Label(locales.SystemProxyBypassList()).Placeholder("localhost, *.internal.test, 10.0.0.0/8").Height(64).Font(uikit.FontMono).Radius(uikit.RadiusControl).Disabled(!a.systemProxyBypassSet)
-				// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+				uikit.Checkbox(bound(&a.systemProxyBypassSet), locales.ReplaceSystemBypassList())
+				uikit.TextArea(bound(&a.systemProxyBypassText)).Placeholder("localhost, *.internal.test, 10.0.0.0/8").Label(locales.SystemProxyBypassList()).
+					Style(style.Height(64), style.Font(uikit.FontMono), style.Radius(uikit.RadiusControl)).
+					Disabled(see(func() bool { return !a.systemProxyBypassSet }))
 				ui.Row().Style(style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
-					if uikit.SecondaryButton(locales.SaveBypassList()).Clicked() {
-						a.saveSystemProxyBypass()
-					}
+					uikit.SecondaryButton(locales.SaveBypassList()).OnClick(act(a.saveSystemProxyBypass))
 					uikit.Hint(locales.RestoredWhenTheSystemProxy())
 				})
 			})

@@ -336,38 +336,50 @@ func (a *app) cancelDocumentCloses() {
 }
 
 func (a *app) closeRequestModal() {
-	d := a.closingDocument
-	if d == nil {
-		return
-	}
-	open := true
-	switch uikit.ConfirmDialog(&open, uikit.ConfirmOptions{
-		Title:     locales.DraftUnsavedTitle(d.title()),
-		Message:   locales.DraftUnsavedDetail(),
-		Severity:  uikit.SeverityWarning,
-		Primary:   locales.Save(),
-		Secondary: locales.DontSave(),
-		Cancel:    locales.Cancel(),
-	}) {
-	case uikit.ConfirmCancel:
-		// Cancel ends the whole close, not just this tab.
-		a.cancelDocumentCloses()
-	case uikit.ConfirmSecondary:
-		if !a.quitAfterDocuments {
-			a.closeDocument(d)
+	// The prompt is one document's: a new question remakes it, and the
+	// prompt whose tab was closed goes with its own.
+	ui.DynamicOn(seeing(func() *requestDocument { return a.closingDocument }).Get, func(d *requestDocument) {
+		if d == nil {
+			return
 		}
-		a.finishDocumentClose()
-	case uikit.ConfirmPrimary:
-		a.activateDocument(d)
-		if a.saveComposed() {
-			if !a.quitAfterDocuments {
-				a.closeDocument(d)
+		open := ui.NewSignal(true)
+		uikit.ConfirmDialog(open, func() uikit.ConfirmOptions {
+			return uikit.ConfirmOptions{
+				Title:     locales.DraftUnsavedTitle(d.title()),
+				Message:   locales.DraftUnsavedDetail(),
+				Severity:  uikit.SeverityWarning,
+				Primary:   locales.Save(),
+				Secondary: locales.DontSave(),
+				Cancel:    locales.Cancel(),
+				OnCancel: act(func() {
+					open.Set(false)
+					// Cancel ends the whole close, not just this tab.
+					a.cancelDocumentCloses()
+				}),
+				OnSecondary: act(func() {
+					open.Set(false)
+					if !a.quitAfterDocuments {
+						a.closeDocument(d)
+					}
+					a.finishDocumentClose()
+				}),
+				OnPrimary: act(func() {
+					a.activateDocument(d)
+					if !a.saveComposed() {
+						// A failed save leaves the question up so the reader
+						// can retry or cancel, rather than dropping the prompt
+						// with the tab unsaved.
+						return
+					}
+					open.Set(false)
+					if !a.quitAfterDocuments {
+						a.closeDocument(d)
+					}
+					a.finishDocumentClose()
+				}),
 			}
-			a.finishDocumentClose()
-		}
-		// A failed save leaves the question up so the reader can retry or
-		// cancel, rather than dropping the prompt with the tab unsaved.
-	}
+		})
+	})
 }
 
 // commitMRUPick makes the quick switch's current tab the most recently used

@@ -149,19 +149,17 @@ func readBodyFile(path string) []byte {
 // contractView shows one exchange's drift against every saved contract.
 func (a *app) contractView(t *ui.Theme, key string, ex openapi.Exchange) {
 	if !slices.ContainsFunc(a.apis, func(d *apiDocument) bool { return d.saved != nil }) {
-		uikit.Hint(locales.ContractNoSpecs()).Padding(t.Space(uikit.SpaceL))
+		uikit.Hint(locales.ContractNoSpecs()).Style(s.Padding(t.Space(uikit.SpaceL)))
 		return
 	}
 	result := a.contractCheck(key, ex)
-	// TODO(mygo 1.0): .Padding(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 	ui.ScrollView().Style(s.Grow(1), s.MinHeight(0), s.Padding(t.Space(uikit.SpaceM), t.Space(uikit.SpaceL))).Children(func() {
-		// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 		ui.Column().Style(s.Gap(t.Space(uikit.SpaceM))).Children(func() {
 			if result.Checked > 0 {
 				uikit.Meta(locales.ContractChecked(result.Checked))
 			}
 			for _, failure := range result.Failures {
-				uikit.Caption(failure).TextColor(t.Warning).Selectable()
+				uikit.Caption(failure).Style(s.TextColor(uikit.P.Warning)).Selectable()
 			}
 			if result.NotCovered {
 				uikit.Hint(locales.ContractNotCovered())
@@ -174,13 +172,13 @@ func (a *app) contractView(t *ui.Theme, key string, ex openapi.Exchange) {
 				}
 			}
 			if clean {
-				uikit.Body(locales.ContractMatches()).TextColor(t.Success)
+				uikit.Body(locales.ContractMatches()).Style(s.TextColor(uikit.P.Success))
 			}
 			for _, drift := range result.Drifts {
 				if len(drift.Problems) == 0 {
 					continue
 				}
-				uikit.Mono(drift.Endpoint).FontWeight(500)
+				uikit.Mono(drift.Endpoint).Style(s.FontWeight(s.Weight(500)))
 				if len(drift.Servers) > 0 {
 					uikit.Meta(locales.ContractMatchedByPath(drift.MatchedBase, strings.Join(drift.Servers, ", ")))
 				}

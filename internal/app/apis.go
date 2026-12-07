@@ -186,115 +186,127 @@ func (a *app) apiView(t *ui.Theme) {
 	if d == nil {
 		uikit.EmptyState(locales.FromTrafficToAnApi(), locales.SaveCapturedRequestsInA(), func() {
 			uikit.Hint(locales.OrCreateOrImportA())
-			if uikit.SecondaryButton(locales.CreateApi()).Clicked() {
-				a.newAPI()
-			}
+			uikit.SecondaryButton(locales.CreateApi()).OnClick(act(a.newAPI))
 		})
 		return
 	}
-	current := d.code.Buffer.String() == d.checked
-	valid := current && d.parsed != nil
+	// The source is an editor, which types without ticking the model: every
+	// edit asks for a tick, so the status and the actions follow the text.
+	if d.code.OnInput == nil {
+		d.code.OnInput = func(editor.InputEvent) bool {
+			ui.Current().Post(changed)
+			return false
+		}
+	}
+	state := func() (current, valid bool) {
+		current = d.code.Buffer.String() == d.checked
+		valid = current && d.parsed != nil
+		return current, valid
+	}
 	ui.Column().Key(d.spec.ID).Style(s.Grow(1), s.Width(s.Fill), s.MinHeight(0)).Children(func() {
-		// TODO(mygo 1.0): .Padding(t.Space(uikit.SpaceL)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-		// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 		ui.Row().Style(s.Height(uikit.HeightTabs), s.Padding(0, t.Space(uikit.SpaceL)), s.Gap(t.Space(uikit.SpaceM)), s.Align(s.Center)).Children(func() {
-			uikit.Body(d.title()).FontWeight(500).Grow(1).MinWidth(0).SingleLine()
-			if uikit.SecondaryButton(locales.Validate()).Clicked() {
-				d.validate()
-			}
+			uikit.Body(d.title()).Style(s.FontWeight(500), s.Grow(1), s.MinWidth(0), s.SingleLine(true))
+			uikit.SecondaryButton(locales.Validate()).OnClick(act(func() { d.validate() }))
 			if d.spec.Collection != "" {
-				if uikit.SecondaryButton(locales.Sync()).Clicked() {
-					a.openAPISync(d)
-				}
+				uikit.SecondaryButton(locales.Sync()).OnClick(act(func() { a.openAPISync(d) }))
 			}
-			if uikit.SecondaryButton(locales.Export()).Label(locales.ExportOpenapi()).Disabled(!valid).Clicked() {
-				a.exportOpenAPI(d)
-			}
-			if uikit.SecondaryButton(locales.CreateCollection2()).Label(locales.CreateCollectionFromOpenapi()).Disabled(!valid).Clicked() {
-				a.importOpenAPICollection(d.parsed, d.title(), nil, "")
-			}
+			uikit.SecondaryButton(locales.Export()).Label(locales.ExportOpenapi()).
+				Disabled(see(func() bool { _, valid := state(); return !valid })).
+				OnClick(act(func() { a.exportOpenAPI(d) }))
+			uikit.SecondaryButton(locales.CreateCollection2()).Label(locales.CreateCollectionFromOpenapi()).
+				Disabled(see(func() bool { _, valid := state(); return !valid })).
+				OnClick(act(func() { a.importOpenAPICollection(d.parsed, d.title(), nil, "") }))
 			// On the endpoint reader the one primary action is opening the
 			// operation as a request. Saving belongs to the source tabs.
-			if d.tab == 0 {
-				if uikit.SecondaryButton(locales.SaveApi()).Clicked() {
-					a.saveAPI(d)
+			ui.DynamicOn(seeing(func() int { return d.tab }).Get, func(tab int) {
+				if tab == 0 {
+					uikit.SecondaryButton(locales.SaveApi()).OnClick(act(func() { a.saveAPI(d) }))
+					return
 				}
-			} else if uikit.PrimaryButton(locales.SaveApi()).Clicked() {
-				a.saveAPI(d)
-			}
-		})
-		status, color := locales.UnvalidatedChangesValidateBeforeUsing(), t.TextMuted
-		if current && d.problem != "" {
-			status, color = locales.ValidationFailedFixTheSource(), t.Danger
-		} else if valid {
-			state := locales.SavedLocally()
-			if d.dirty() {
-				state = locales.UnsavedDraft()
-			}
-			status = locales.OpenAPIEndpoints(state, d.parsed.OpenAPI, len(apiOperations(d.parsed)))
-			if len(d.lint) > 0 {
-				status += locales.LintCount(len(d.lint))
-			}
-		}
-		uikit.Caption(status).FontFeatures("tnum").TextColor(color).Padding(0, t.Space(uikit.SpaceL), t.Space(uikit.SpaceM), t.Space(uikit.SpaceL))
-		// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
-		if d.spec.Fingerprint != "" {
-			changed := d.spec.Fingerprint != collectionFingerprint(collectionRequests(a.requests, d.spec.Collection))
-			// TODO(mygo 1.0): .Padding(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-			// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-			// TODO(mygo 1.0): .Border(t.Border) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Border(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-			ui.Row().Style(s.Padding(t.Space(uikit.SpaceM), t.Space(uikit.SpaceL)), s.Gap(t.Space(uikit.SpaceM)), s.Align(s.Center), s.BorderWidth(0), s.BorderWidth(1, 0, 1, 0), s.BorderColor(t.Border)).Children(func() {
-				message := locales.ApiDraftSource(cmp.Or(d.spec.Collection, locales.Saved()))
-				if changed {
-					message = locales.ApiSourceChanged()
-				}
-				uikit.Meta(message).Grow(1)
-				if uikit.SecondaryButton(locales.GenerateNewDraft()).Clicked() {
-					a.generateAPI(d.spec.Collection)
-				}
+				uikit.PrimaryButton(locales.SaveApi()).OnClick(act(func() { a.saveAPI(d) }))
 			})
-		}
-		// TODO(mygo 1.0): .Padding(t.Space(uikit.SpaceXS)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-		// TODO(mygo 1.0): .Border(t.Border) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Border(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-		ui.Row().Style(s.Height(uikit.HeightTabs), s.Padding(0, t.Space(uikit.SpaceXS)), s.Align(s.Center), s.BorderWidth(0), s.BorderWidth(0, 0, 1, 0), s.BorderColor(t.Border)).Children(func() {
-			uikit.Tabs(&d.tab, "API", locales.Endpoints(), locales.Openapi(), locales.ReviewNotes())
 		})
-		// TODO(mygo 1.0): this switch runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
-		switch d.tab {
-		case 0:
-			if valid {
-				a.apiEndpoints(t, d)
-			} else {
-				uikit.EmptyState(locales.EndpointsUnavailable(), cmp.Or(d.problem, locales.ValidateTheEditedSourceTo()), func() {
-					if uikit.SecondaryButton(locales.EditOpenapi()).Clicked() {
-						d.tab = 1
-					}
-				})
-			}
-		case 1:
+		uikit.Caption(see(func() string {
+			current, valid := state()
+			status := locales.UnvalidatedChangesValidateBeforeUsing()
 			if current && d.problem != "" {
-				// TODO(mygo 1.0): .Padding(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-				ui.ScrollView().Style(s.Height(90), s.Padding(t.Space(uikit.SpaceM), t.Space(uikit.SpaceL))).Children(func() {
-					uikit.ErrorText(d.problem)
-				})
-				ui.Divider()
-			}
-			// TODO(mygo 1.0): .Padding(t.Space(uikit.SpaceL)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-			ui.Column().Style(s.Grow(1), s.MinHeight(0), s.Padding(t.Space(uikit.SpaceL))).Children(func() {
-				requestCodeEditor(d.code)
-			})
-		case 2:
-			// TODO(mygo 1.0): .Padding(t.Space(uikit.SpaceXL)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-			// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceXL)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-			ui.ScrollView().Style(s.Grow(1), s.MinHeight(0), s.Padding(t.Space(uikit.SpaceXL)), s.Gap(t.Space(uikit.SpaceXL))).Children(func() {
-				uikit.Heading(locales.ReviewBeforePublishing())
-				uikit.Hint(locales.ValidationChecksOpenapiStructureNot())
-				for _, note := range d.spec.Notes {
-					uikit.Body("• " + note)
+				status = locales.ValidationFailedFixTheSource()
+			} else if valid {
+				state := locales.SavedLocally()
+				if d.dirty() {
+					state = locales.UnsavedDraft()
 				}
-				uikit.Hint(locales.OnlyStandaloneJsonYamlIs())
+				status = locales.OpenAPIEndpoints(state, d.parsed.OpenAPI, len(apiOperations(d.parsed)))
+				if len(d.lint) > 0 {
+					status += locales.LintCount(len(d.lint))
+				}
+			}
+			return status
+		})).Style(s.FontFeatures("tnum"), s.Dynamic(func() s.Attr {
+			current, valid := state()
+			switch {
+			case current && d.problem != "":
+				return s.TextColor(t.Danger)
+			case valid:
+				return s.TextColor(t.TextMuted)
+			}
+			return s.TextColor(t.TextMuted)
+		}), s.Padding(0, t.Space(uikit.SpaceL), t.Space(uikit.SpaceM), t.Space(uikit.SpaceL)))
+		if d.spec.Fingerprint != "" {
+			ui.Row().Style(s.Padding(t.Space(uikit.SpaceM), t.Space(uikit.SpaceL)), s.Gap(t.Space(uikit.SpaceM)),
+				s.Align(s.Center), s.BorderWidth(1, 0, 1, 0), s.BorderColor(t.Border)).Children(func() {
+				uikit.Meta(see(func() string {
+					if d.spec.Fingerprint != collectionFingerprint(collectionRequests(a.requests, d.spec.Collection)) {
+						return locales.ApiSourceChanged()
+					}
+					return locales.ApiDraftSource(cmp.Or(d.spec.Collection, locales.Saved()))
+				})).Style(s.Grow(1))
+				uikit.SecondaryButton(locales.GenerateNewDraft()).OnClick(act(func() { a.generateAPI(d.spec.Collection) }))
 			})
 		}
+		ui.Row().Style(s.Height(uikit.HeightTabs), s.Padding(0, t.Space(uikit.SpaceXS)), s.Align(s.Center),
+			s.BorderWidth(0, 0, 1, 0), s.BorderColor(t.Border)).Children(func() {
+			uikit.Tabs(bound(&d.tab), "API", locales.Endpoints(), locales.Openapi(), locales.ReviewNotes())
+		})
+		// Each tab is its own page, made as the tab changes or as a
+		// validation replaces the contract the reader shows.
+		type apiPageKey struct {
+			tab    int
+			parsed *openapi3.T
+		}
+		ui.DynamicOn(seeing(func() apiPageKey { return apiPageKey{d.tab, d.parsed} }).Get, func(key apiPageKey) {
+			switch key.tab {
+			case 0:
+				_, valid := state()
+				if valid {
+					a.apiEndpoints(t, d)
+					return
+				}
+				uikit.EmptyState(locales.EndpointsUnavailable(), cmp.Or(d.problem, locales.ValidateTheEditedSourceTo()), func() {
+					uikit.SecondaryButton(locales.EditOpenapi()).OnClick(act(func() { d.tab = 1 }))
+				})
+			case 1:
+				current, _ := state()
+				if current && d.problem != "" {
+					ui.ScrollView().Style(s.Height(90), s.Padding(t.Space(uikit.SpaceM), t.Space(uikit.SpaceL))).Children(func() {
+						uikit.ErrorText(d.problem)
+					})
+					ui.Divider()
+				}
+				ui.Column().Style(s.Grow(1), s.MinHeight(0), s.Padding(t.Space(uikit.SpaceL))).Children(func() {
+					requestCodeEditor(d.code)
+				})
+			case 2:
+				ui.ScrollView().Style(s.Grow(1), s.MinHeight(0), s.Padding(t.Space(uikit.SpaceXL)), s.Gap(t.Space(uikit.SpaceXL))).Children(func() {
+					uikit.Heading(locales.ReviewBeforePublishing())
+					uikit.Hint(locales.ValidationChecksOpenapiStructureNot())
+					for _, note := range d.spec.Notes {
+						uikit.Body("• " + note)
+					}
+					uikit.Hint(locales.OnlyStandaloneJsonYamlIs())
+				})
+			}
+		})
 		a.apiSyncModal(t, d)
 	})
 }
@@ -305,67 +317,61 @@ func (a *app) apiEndpoints(t *ui.Theme, d *apiDocument) {
 		uikit.EmptyState(locales.NoHttpEndpointsYet(), locales.DefinePathsInOpenapiOr(), nil)
 		return
 	}
-	if d.endpoint == "" {
-		d.endpoint = endpoints[0].method + " " + endpoints[0].path
-	}
 	ui.Row().Style(s.Grow(1), s.Align(s.Stretch)).Children(func() {
-		// TODO(mygo 1.0): .Padding(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-		// TODO(mygo 1.0): .Background(uikit.Colors(t).Window) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 		ui.ScrollView().Style(s.Width(210), s.Height(s.Fill), s.Padding(t.Space(uikit.SpaceM)), s.Background(uikit.Colors(t).Window)).Children(func() {
-			uikit.SidebarList("api-endpoints", locales.Endpoints(), &d.endpoint, func(id string) { d.endpoint = id }, func() {
+			uikit.SidebarList("api-endpoints", locales.Endpoints(), bound(&d.endpoint), func(id string) {
+				d.endpoint = id
+				changed()
+			}, func() {
 				for _, endpoint := range endpoints {
 					label := endpoint.method + " " + endpoint.path
-					uikit.SidebarItem(label, nil, endpoint.path, d.endpoint == label, !a.windowBehind).Label(locales.EndpointLabelNamed(label)).Children(func() {
-						method := uikit.DataMeta(endpoint.method).SingleLine().Width(48)
+					uikit.SidebarItem(label, nil, endpoint.path, see(func() bool { return d.endpoint == label }),
+						see(func() bool { return !a.windowBehind })).Label(locales.EndpointLabelNamed(label)).Children(func() {
+						method := uikit.DataMeta(endpoint.method).Style(s.SingleLine(true), s.Width(48))
 						if d.endpoint != label {
-							method.TextColor(uikit.MethodColor(endpoint.method, t))
+							method.Style(s.TextColor(uikit.MethodColor(endpoint.method, t)))
 						}
 					})
 				}
 			})
 		})
 		ui.Divider()
-		selected := 0
-		for i, endpoint := range endpoints {
-			if endpoint.method+" "+endpoint.path == d.endpoint {
-				selected = i
-			}
-		}
-		endpoint := endpoints[selected]
-		d.endpoint = endpoint.method + " " + endpoint.path
-		// TODO(mygo 1.0): .Padding(t.Space(uikit.SpaceL)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-		// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceL)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-		ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Height(s.Fill), s.Padding(t.Space(uikit.SpaceL)), s.Gap(t.Space(uikit.SpaceL))).Children(func() {
-			// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-			ui.Row().Style(s.Height(uikit.HeightTabs), s.Gap(t.Space(uikit.SpaceM)), s.Align(s.Center)).Children(func() {
-				uikit.MethodLabel(endpoint.method)
-				uikit.Heading(endpoint.path).Font(uikit.FontMono).SingleLine().Grow(1).MinWidth(0)
-				open := uikit.Tip(uikit.PrimaryButton(locales.OpenInRequests()).Width(uikit.WidthField), locales.UsesTheFirstEffectiveServer())
-				if open.Clicked() {
-					a.openAPIRequest(d, endpoint)
+		// The chosen endpoint's page follows the list's choice.
+		ui.DynamicOn(seeing(func() string { return d.endpoint }).Get, func(chosen string) {
+			selected := 0
+			for i, endpoint := range endpoints {
+				if endpoint.method+" "+endpoint.path == chosen {
+					selected = i
 				}
-			})
-			if summary := cmp.Or(endpoint.op.Summary, endpoint.op.OperationID); summary != "" && summary != endpoint.method+" "+endpoint.path {
-				uikit.Body(summary)
 			}
-			uikit.SubTabs(&d.detailTab, "API endpoint", locales.Overview(), locales.Raw())
-			if d.detailTab == 1 {
-				a.apiRawOperation(d, endpoint)
-				return
-			}
-			// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceXL)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-			ui.ScrollView().Style(s.Grow(1), s.MinHeight(0), s.Gap(t.Space(uikit.SpaceXL))).Children(func() {
-				// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceS)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-				ui.Column().Style(s.Gap(t.Space(uikit.SpaceS))).Children(func() {
-					apiParameterSections(t, endpoint)
+			endpoint := endpoints[selected]
+			ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Height(s.Fill), s.Padding(t.Space(uikit.SpaceL)), s.Gap(t.Space(uikit.SpaceL))).Children(func() {
+				ui.Row().Style(s.Height(uikit.HeightTabs), s.Gap(t.Space(uikit.SpaceM)), s.Align(s.Center)).Children(func() {
+					uikit.MethodLabel(endpoint.method)
+					uikit.Heading(endpoint.path).Style(s.Font(uikit.FontMono), s.SingleLine(true), s.Grow(1), s.MinWidth(0))
+					uikit.Tip(uikit.PrimaryButton(locales.OpenInRequests()).Style(s.Width(uikit.WidthField)), locales.UsesTheFirstEffectiveServer()).
+						OnClick(act(func() { a.openAPIRequest(d, endpoint) }))
 				})
-				// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceS)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-				ui.Column().Style(s.Gap(t.Space(uikit.SpaceS))).Children(func() {
-					apiRequestBodySection(t, endpoint.op.RequestBody)
-				})
-				// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceS)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-				ui.Column().Style(s.Gap(t.Space(uikit.SpaceS))).Children(func() {
-					apiResponsesSection(t, endpoint.op.Responses)
+				if summary := cmp.Or(endpoint.op.Summary, endpoint.op.OperationID); summary != "" && summary != endpoint.method+" "+endpoint.path {
+					uikit.Body(summary)
+				}
+				uikit.SubTabs(bound(&d.detailTab), "API endpoint", locales.Overview(), locales.Raw())
+				ui.DynamicOn(seeing(func() int { return d.detailTab }).Get, func(tab int) {
+					if tab == 1 {
+						a.apiRawOperation(d, endpoint)
+						return
+					}
+					ui.ScrollView().Style(s.Grow(1), s.MinHeight(0), s.Gap(t.Space(uikit.SpaceXL))).Children(func() {
+						ui.Column().Style(s.Gap(t.Space(uikit.SpaceS))).Children(func() {
+							apiParameterSections(t, endpoint)
+						})
+						ui.Column().Style(s.Gap(t.Space(uikit.SpaceS))).Children(func() {
+							apiRequestBodySection(t, endpoint.op.RequestBody)
+						})
+						ui.Column().Style(s.Gap(t.Space(uikit.SpaceS))).Children(func() {
+							apiResponsesSection(t, endpoint.op.Responses)
+						})
+					})
 				})
 			})
 		})
@@ -451,7 +457,6 @@ func apiParameterGroup(in string) string {
 // declares. It does not synthesize a payload when the contract only names a
 // schema; Open in Requests is where a draft is made.
 func apiRequestBodySection(t *ui.Theme, body *openapi3.RequestBodyRef) {
-	// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 	ui.Row().Style(s.Gap(t.Space(uikit.SpaceM)), s.Align(s.Center)).Children(func() {
 		uikit.Heading(locales.RequestBody())
 		if body != nil && body.Value != nil && body.Value.Required {
@@ -482,7 +487,6 @@ func apiResponsesSection(t *ui.Theme, responses *openapi3.Responses) {
 		uikit.Hint(locales.NoResponses())
 		return
 	}
-	// TODO(mygo 1.0): this loop runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 	for _, code := range slices.Sorted(maps.Keys(responses.Map())) {
 		ref := responses.Value(code)
 		if ref == nil || ref.Value == nil {
@@ -492,10 +496,9 @@ func apiResponsesSection(t *ui.Theme, responses *openapi3.Responses) {
 		if ref.Value.Description != nil {
 			description = *ref.Value.Description
 		}
-		// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 		ui.Row().Style(s.Gap(t.Space(uikit.SpaceM)), s.Align(s.Start)).Children(func() {
-			uikit.Mono(code).Width(72).TextColor(uikit.StatusColor(apiStatus(code), t))
-			uikit.Hint(description).Grow(1)
+			uikit.Mono(code).Style(s.Width(72), s.TextColor(uikit.StatusColor(apiStatus(code), t)))
+			uikit.Hint(description).Style(s.Grow(1))
 		})
 		for _, media := range slices.Sorted(maps.Keys(ref.Value.Content)) {
 			if mt := ref.Value.Content[media]; mt != nil {
@@ -517,10 +520,9 @@ func apiSchemaLine(media string, ref *openapi3.SchemaRef) {
 	if typ := apiTypeName(ref); typ != "—" {
 		value += " · " + typ
 	}
-	// TODO(mygo 1.0): .Gap(c.Theme().Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 	ui.Row().Style(s.Gap(c.Theme().Space(uikit.SpaceM)), s.Align(s.Center)).Children(func() {
 		uikit.Label(locales.Schema2())
-		uikit.Mono(value).Grow(1).MinWidth(0)
+		uikit.Mono(value).Style(s.Grow(1), s.MinWidth(0))
 	})
 }
 
@@ -532,27 +534,23 @@ func apiStatus(code string) int {
 }
 
 func apiFieldHeader(t *ui.Theme) {
-	// TODO(mygo 1.0): .Padding(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 	ui.Row().Style(s.Height(uikit.HeightRow), s.Padding(0, t.Space(uikit.SpaceM)), s.Gap(t.Space(uikit.SpaceM)), s.Align(s.Center)).Children(func() {
-		uikit.Label(locales.Name()).Width(uikit.WidthField)
-		uikit.Label(locales.TypeText()).Width(uikit.WidthNarrow)
-		uikit.Label(locales.Required()).Width(80)
-		uikit.Label(locales.Description()).Grow(1)
+		uikit.Label(locales.Name()).Style(s.Width(uikit.WidthField))
+		uikit.Label(locales.TypeText()).Style(s.Width(uikit.WidthNarrow))
+		uikit.Label(locales.Required()).Style(s.Width(80))
+		uikit.Label(locales.Description()).Style(s.Grow(1))
 	})
 }
 
 // apiDataRow is one read-only field line. Descriptions wrap rather than
 // truncate, because a schema's prose is part of what the reader came for.
 func apiDataRow(t *ui.Theme, name, typ, description string, required bool, indent float32) {
-	// TODO(mygo 1.0): .Padding(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 	ui.Row().Style(s.MinHeight(uikit.HeightRow), s.Padding(0, t.Space(uikit.SpaceM)), s.Gap(t.Space(uikit.SpaceM)), s.Align(s.Start)).Children(func() {
 		if indent > 0 {
 			ui.Box().Style(s.Width(indent), s.NoShrink(true))
 		}
-		uikit.Mono(name).Width(uikit.WidthField).SingleLine()
-		uikit.Mono(typ).Width(uikit.WidthNarrow).SingleLine()
+		uikit.Mono(name).Style(s.Width(uikit.WidthField), s.SingleLine(true))
+		uikit.Mono(typ).Style(s.Width(uikit.WidthNarrow), s.SingleLine(true))
 		ui.Box().Style(s.Width(80), s.NoShrink(true)).Children(func() {
 			if required {
 				uikit.Label(locales.Required())
@@ -561,7 +559,7 @@ func apiDataRow(t *ui.Theme, name, typ, description string, required bool, inden
 			}
 		})
 		if description != "" {
-			uikit.Hint(description).Grow(1)
+			uikit.Hint(description).Style(s.Grow(1))
 		} else {
 			ui.Box().Style(s.Grow(1))
 		}
@@ -661,33 +659,27 @@ func (a *app) openAPIGeneration() {
 }
 
 func (a *app) apiGenerationModal(t *ui.Theme) {
-	if !a.apiGenerateOpen {
-		return
-	}
-	uikit.Modal(&a.apiGenerateOpen, locales.GenerateOpenapiDraft(), func() {
+	uikit.Modal(bound(&a.apiGenerateOpen), locales.GenerateOpenapiDraft(), func() {
 		uikit.DialogColumn(uikit.DialogMedium).Children(func() {
 			uikit.DialogTitle(locales.GenerateOpenapiDraft())
-			// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceXL)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 			ui.ScrollView().Style(s.MinHeight(0), s.Shrink(1), s.Gap(t.Space(uikit.SpaceXL))).Children(func() {
 				uikit.Hint(locales.ChooseASavedCollectionUnsaved())
-				uikit.MenuSelect(cmp.Or(a.apiCollection, locales.SavedUngrouped()), func(m *ui.Menu) {
+				uikit.MenuSelect(see(func() string { return cmp.Or(a.apiCollection, locales.SavedUngrouped()) }), func(m *ui.Menu) {
 					for _, name := range slices.Sorted(maps.Keys(groupRequests(a.requests))) {
-						if m.Item(cmp.Or(name, locales.SavedUngrouped())).Checked(name == a.apiCollection).Chosen() {
-							a.apiCollection = name
-						}
+						name := name
+						m.Item(cmp.Or(name, locales.SavedUngrouped())).Checked(name == a.apiCollection).
+							OnClick(act(func() { a.apiCollection = name }))
 					}
 				}).
-					Label(locales.SourceCollection()).FillWidth()
+					Label(locales.SourceCollection()).Style(s.Width(s.Fill))
 				uikit.Hint(locales.HeaderQueryBodyValuesAnd())
 			})
 			uikit.DialogFooter().Children(func() {
-				if uikit.SecondaryButton(locales.Cancel()).Clicked() {
-					a.apiGenerateOpen = false
-				}
-				if uikit.PrimaryButton(locales.GenerateDraft()).Clicked() {
+				uikit.SecondaryButton(locales.Cancel()).OnClick(act(func() { a.apiGenerateOpen = false }))
+				uikit.PrimaryButton(locales.GenerateDraft()).OnClick(act(func() {
 					a.generateAPI(a.apiCollection)
 					a.apiGenerateOpen = false
-				}
+				}))
 			})
 		})
 	})

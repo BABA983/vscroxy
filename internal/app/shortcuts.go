@@ -155,24 +155,21 @@ func shortcutSections(actions []action) []shortcutSection {
 // reads the same registry as the palette, the menus and the shortcut
 // dispatcher, so a new keybinding appears here without a second table.
 func (a *app) shortcutsModal(t *ui.Theme) {
-	if !a.shortcutsOpen {
-		return
-	}
-	uikit.Modal(&a.shortcutsOpen, locales.KeyboardShortcuts(), func() {
+	uikit.Modal(bound(&a.shortcutsOpen), locales.KeyboardShortcuts(), func() {
 		uikit.DialogColumn(uikit.DialogLarge).Children(func() {
 			uikit.DialogTitle(locales.KeyboardShortcuts())
 			uikit.Hint(locales.KeyboardShortcutsHint())
 			ui.ScrollView().Style(s.Grow(1), s.MinHeight(0)).Children(func() {
-				// TODO(mygo 1.0): this loop runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
+				// The registry is read as the dialog opens; it does not
+				// change while the reference shows.
 				for i, section := range shortcutSections(a.actions()) {
 					if i > 0 {
 						ui.Divider()
 					}
 					uikit.Meta(section.title)
 					for _, row := range section.rows {
-						// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 						ui.Row().Style(s.Width(s.Fill), s.Height(uikit.HeightRow), s.Gap(t.Space(uikit.SpaceM)), s.Align(s.Center)).Label(row.label).Children(func() {
-							uikit.Body(row.label).Grow(1).SingleLine()
+							uikit.Body(row.label).Style(s.Grow(1), s.SingleLine(true))
 							for _, key := range row.keys {
 								uikit.Kbd(key.keycap())
 							}
@@ -181,9 +178,7 @@ func (a *app) shortcutsModal(t *ui.Theme) {
 				}
 			})
 			uikit.DialogFooter().Children(func() {
-				if uikit.PrimaryButton(locales.Close()).Clicked() {
-					a.shortcutsOpen = false
-				}
+				uikit.PrimaryButton(locales.Close()).OnClick(act(func() { a.shortcutsOpen = false }))
 			})
 		})
 	})

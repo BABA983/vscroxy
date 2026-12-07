@@ -271,11 +271,6 @@ func (a *app) resetColumns() {
 	a.hiddenColumns = nil
 	a.shownColumns = nil
 	a.setColumns(ui.TableLayout{})
-	// The table copies the layout back when its frame ends, and this menu is
-	// drawn inside that frame, so the live copy goes too.
-	if view := a.views.activeView(); view != nil {
-		view.list.Columns = ui.TableLayout{}
-	}
 	a.setCustomColumns(nil)
 }
 
@@ -287,76 +282,88 @@ func (a *app) openColumn() {
 
 // columnModal adds a column from a header or a query parameter.
 func (a *app) columnModal(t *ui.Theme) {
-	if !a.columnOpen {
-		return
-	}
 	draft := &a.columnDraft
-	name := strings.TrimSpace(draft.Name)
-	if draft.Source == sourceGraphQL {
-		name = "operation"
-	}
-	problem := ""
-	if draft.body() {
-		if err := inspect.ValidatePointer(name); err != nil {
-			problem = err.Error()
+	// The name the column takes, and what stops it: both follow the draft as
+	// the reader edits it, so the form and its button are never stale.
+	name := func() string {
+		if draft.Source == sourceGraphQL {
+			return "operation"
 		}
+		return strings.TrimSpace(draft.Name)
 	}
-	if len(a.customColumns) >= maxCustomColumns {
-		problem = locales.AtMostCustomColumns()
+	problem := func() string {
+		n := name()
+		bad := ""
+		if draft.body() {
+			if err := inspect.ValidatePointer(n); err != nil {
+				bad = err.Error()
+			}
+		}
+		if len(a.customColumns) >= maxCustomColumns {
+			bad = locales.AtMostCustomColumns()
+		}
+		if n != "" && slices.ContainsFunc(a.customColumns, func(cc customColumn) bool {
+			return cc.id() == (customColumn{Source: draft.Source, Name: n}).id()
+		}) {
+			bad = locales.TableHasColumn()
+		}
+		return bad
 	}
-	if name != "" && slices.ContainsFunc(a.customColumns, func(cc customColumn) bool {
-		return cc.id() == (customColumn{Source: draft.Source, Name: name}).id()
-	}) {
-		problem = locales.TableHasColumn()
-	}
-	uikit.Modal(&a.columnOpen, locales.AddColumn2(), func() {
+	uikit.Modal(bound(&a.columnOpen), locales.AddColumn2(), func() {
 		uikit.DialogColumn(uikit.DialogSmall).Children(func() {
 			uikit.DialogTitle(locales.AddColumn2())
-			// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceL)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-			// TODO(mygo 1.0): .Padding(t.Space(uikit.SpaceXS)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 			ui.ScrollView().Style(s.MinHeight(0), s.Gap(t.Space(uikit.SpaceL)), s.Padding(0, t.Space(uikit.SpaceXS))).Children(func() {
-				ui.Form(func() {
-					ui.Field(locales.From(), func() {
-						uikit.SelectLabels(&draft.Source, columnSources, optionLabel).Label(locales.ColumnSource()).Width(uikit.WidthFieldWide)
-					}).
-						Description(map[string]string{
-							sourceHeader:         "The response's header, or the request's when the response has none.",
-							sourceRequestHeader:  "What the client sent.",
-							sourceResponseHeader: "What the server answered.",
-							sourceQuery:          "A parameter of the URL's query.",
-							sourceRequestJSON:    "Scalar request field. JSON pointer, case-sensitive; ~1 escapes / and ~0 escapes ~.",
-							sourceResponseJSON:   "Scalar response field. JSON pointer, case-sensitive; ~1 escapes / and ~0 escapes ~.",
-							sourceGraphQL:        "Selected operations from GET parameters or complete POST bodies. Names are case-sensitive; batches keep request order.",
-						}[draft.Source])
-					placeholder := "x-request-id"
-					if draft.Source == sourceQuery {
-						placeholder = "page"
-					}
+				// A body column reads a JSON pointer, and the GraphQL column
+				// names no field: the form's shape follows the source, so it
+				// is made anew when the source changes and not while typing.
+				ui.DynamicOn(seeing(func() string { return draft.Source }).Get, func(source string) {
+					ui.Form(func() {
+						ui.Field(locales.From(), func() {
+							uikit.SelectLabels(bound(&draft.Source), columnSources, optionLabel).Label(locales.ColumnSource()).
+								Style(s.Width(uikit.WidthFieldWide))
+						}).
+							Description(map[string]string{
+								sourceHeader:         "The response's header, or the request's when the response has none.",
+								sourceRequestHeader:  "What the client sent.",
+								sourceResponseHeader: "What the server answered.",
+								sourceQuery:          "A parameter of the URL's query.",
+								sourceRequestJSON:    "Scalar request field. JSON pointer, case-sensitive; ~1 escapes / and ~0 escapes ~.",
+								sourceResponseJSON:   "Scalar response field. JSON pointer, case-sensitive; ~1 escapes / and ~0 escapes ~.",
+								sourceGraphQL:        "Selected operations from GET parameters or complete POST bodies. Names are case-sensitive; batches keep request order.",
+							}[source])
+						placeholder := "x-request-id"
+						if source == sourceQuery {
+							placeholder = "page"
+						}
+						if draft.body() {
+							placeholder = "/data/user/id"
+						}
+						if source != sourceGraphQL {
+							ui.Field(locales.Name(), func() {
+								uikit.Input(bound(&draft.Name)).Placeholder(placeholder).AutoFocus().
+									Style(s.Width(s.Fill)).Label(locales.ColumnNameOrJsonPointer())
+							}).Error(see(problem))
+						} else {
+							ui.Show(seeing(func() bool { return problem() != "" }), func() {
+								uikit.Hint(see(problem))
+							})
+						}
+					})
 					if draft.body() {
-						placeholder = "/data/user/id"
+						uikit.Hint(locales.ReadsCompleteRetainedJsonOff()).Style(s.Width(s.Fill))
 					}
-					// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
-					if draft.Source != sourceGraphQL {
-						ui.Field(locales.Name(), func() {
-							uikit.Input(&draft.Name).Label(locales.ColumnNameOrJsonPointer()).Placeholder(placeholder).AutoFocus()
-						}).Error(problem)
-					} else if problem != "" {
-						uikit.Hint(problem)
-					}
+					uikit.Meta(locales.RightClickTheTableS())
 				})
-				if draft.body() {
-					uikit.Hint(locales.ReadsCompleteRetainedJsonOff()).FillWidth()
-				}
-				uikit.Meta(locales.RightClickTheTableS())
 			})
 			uikit.DialogFooter().Children(func() {
-				if uikit.SecondaryButton(locales.Cancel()).Clicked() {
-					a.columnOpen = false
-				}
-				if uikit.PrimaryButton(locales.AddColumn2()).Disabled(name == "" || problem != "").Clicked() {
-					a.setCustomColumns(append(slices.Clone(a.customColumns), customColumn{Source: draft.Source, Name: name}))
-					a.columnOpen = false
-				}
+				uikit.SecondaryButton(locales.Cancel()).OnClick(act(func() { a.columnOpen = false }))
+				add := uikit.PrimaryButton(locales.AddColumn2()).OnClick(act(func() {
+					if n := name(); n != "" && problem() == "" {
+						a.setCustomColumns(append(slices.Clone(a.customColumns), customColumn{Source: draft.Source, Name: n}))
+						a.columnOpen = false
+					}
+				}))
+				add.Disabled(see(func() bool { return name() == "" || problem() != "" }))
 			})
 		})
 	})

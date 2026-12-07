@@ -7,6 +7,7 @@ package app
 import (
 	"fmt"
 	"net"
+	"slices"
 	"strings"
 	"time"
 	"unicode"
@@ -97,67 +98,72 @@ var mocksIcon = lucide.Server()
 // hosts file.
 func (a *app) hostProfilesPage(t *ui.Theme, top float32) {
 	c := ui.Current()
+	size := c.Size()
 	h := &a.profiles
-	// TODO(mygo 1.0): c.Size() returns a ui.Reader[ui.Size] (.Get().Width, .Get().Height) in 1.0: read it with Get in a binding to follow it
-	width, _ := c.Size()
-	listWidth := float32(268)
-	if width < 1000 {
-		listWidth = 220
+	listWidth := func() float32 {
+		if size.Get().Width < 1000 {
+			return 220
+		}
+		return 268
 	}
-	// TODO(mygo 1.0): .Padding(t.Space(uikit.SpaceL)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 	ui.Column().Style(style.Width(listWidth), style.MinHeight(0), style.Padding(top, t.Space(uikit.SpaceL), t.Space(uikit.SpaceL), t.Space(uikit.SpaceL)), style.Gap(t.Space(uikit.SpaceM))).Children(func() {
-		// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceXS)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 		ui.Row().Style(style.Gap(t.Space(uikit.SpaceXS)), style.Align(style.Center)).Children(func() {
-			uikit.Heading(locales.HostProfiles()).TextColor(t.Text).Grow(1)
-			if uikit.RowIconButton(locales.NewProfile(), locales.NewProfile(), plusIcon).Clicked() {
+			uikit.Heading(locales.HostProfiles()).Style(style.TextColor(t.Text), style.Grow(1))
+			uikit.RowIconButton(locales.NewProfile(), locales.NewProfile(), plusIcon).OnClick(act(func() {
 				if a.newProfile("Untitled", "", "") {
 					h.nameFor = "" // the name field takes the new one
 				}
-			}
+			}))
 		})
 		ui.Row().Children(func() { a.hostsMode() })
-		caption := locales.HigherProfilesWin()
-		if h.set.Exclusive {
-			caption = locales.TurningOneOn()
-		}
-		uikit.Meta(caption)
-		if h.problem != nil {
-			uikit.ErrorText(locales.ReadOnlyReason(h.problem.Error())).MaxLines(3)
-		}
-		a.profileList(t)
-		// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-		ui.Row().Style(style.Gap(t.Space(uikit.SpaceM)), style.Wrap(true)).Children(func() {
-			if uikit.Tip(uikit.CompactButton(locales.ImportSystemHosts()), locales.CopySystemHosts(hosts.SystemFile())).Clicked() {
-				a.importSystemHosts()
+		ui.DynamicOn(seeing(func() bool { return h.set.Exclusive }).Get, func(exclusive bool) {
+			caption := locales.HigherProfilesWin()
+			if exclusive {
+				caption = locales.TurningOneOn()
 			}
-			if uikit.Tip(uikit.CompactButton(locales.SubscribeToUrl()), locales.AProfileFetchedFromA()).Clicked() {
+			uikit.Meta(caption)
+		})
+		ui.Show(see(func() bool { return h.problem != nil }), func() {
+			ui.DynamicOn(seeing(func() string {
+				if h.problem == nil {
+					return ""
+				}
+				return h.problem.Error()
+			}).Get, func(problem string) {
+				uikit.ErrorText(locales.ReadOnlyReason(problem)).Style(style.MaxLines(3))
+			})
+		})
+		a.profileList(t)
+		ui.Row().Style(style.Gap(t.Space(uikit.SpaceM)), style.Wrap(true)).Children(func() {
+			uikit.Tip(uikit.CompactButton(locales.ImportSystemHosts()), locales.CopySystemHosts(hosts.SystemFile())).OnClick(act(a.importSystemHosts))
+			uikit.Tip(uikit.CompactButton(locales.SubscribeToUrl()), locales.AProfileFetchedFromA()).OnClick(act(func() {
 				a.newProfile("Subscription", "", "https://")
 				h.nameFor, h.urlFor = "", ""
-			}
+			}))
 		})
 	})
 	ui.Divider()
-	// TODO(mygo 1.0): .Padding(t.Space(uikit.SpaceXL)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceL)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 	ui.Column().Style(style.Grow(1), style.MinWidth(0), style.MinHeight(0), style.Padding(top, t.Space(uikit.SpaceXL), t.Space(uikit.SpaceL), t.Space(uikit.SpaceXL)), style.Gap(t.Space(uikit.SpaceL))).Children(func() {
-		i, ok := h.chosen()
-		// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
-		if !ok {
-			uikit.EmptyState(locales.NoHostProfiles(), locales.PointHostsAtOtherMachines(), func() {
-				// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-				ui.Row().Style(style.Gap(t.Space(uikit.SpaceM))).Children(func() {
-					if uikit.PrimaryButton(locales.NewProfile()).Clicked() {
-						a.newProfile("Default", "# address host…, or host = address; add @ App to limit a line to an app\n", "")
-					}
-					if uikit.SecondaryButton(locales.ImportSystemHosts()).Clicked() {
-						a.importSystemHosts()
-					}
+		ui.DynamicOn(seeing(func() int {
+			i, ok := h.chosen()
+			if ok {
+				return i
+			}
+			return -1
+		}).Get, func(i int) {
+			if i < 0 || i >= len(h.set.Profiles) {
+				uikit.EmptyState(locales.NoHostProfiles(), locales.PointHostsAtOtherMachines(), func() {
+					ui.Row().Style(style.Gap(t.Space(uikit.SpaceM))).Children(func() {
+						uikit.PrimaryButton(locales.NewProfile()).OnClick(act(func() {
+							a.newProfile("Default", "# address host…, or host = address; add @ App to limit a line to an app\n", "")
+						}))
+						uikit.SecondaryButton(locales.ImportSystemHosts()).OnClick(act(a.importSystemHosts))
+					})
 				})
-			})
-			return
-		}
-		a.profileEditor(t, i)
+				return
+			}
+			a.profileEditor(t, i)
+		})
 	})
 }
 
@@ -165,26 +171,31 @@ func (a *app) hostProfilesPage(t *ui.Theme, top float32) {
 // them, which decides which wins.
 func (a *app) profileList(t *ui.Theme) {
 	h := &a.profiles
-	conflicts := a.profileConflicts()
-	h.list.Selected = &h.choice
-	h.list.Key = func(i int) any { return h.set.Profiles[i].Name }
-	h.list.Label = func(i int) string { return h.set.Profiles[i].Name }
-	h.list.Reorder = a.moveProfiles
-	var run func()
-	uikit.DataList(&h.list, len(h.set.Profiles), func(row ui.ListRow) {
-		p := h.set.Profiles[row.Index]
-		// TODO(mygo 1.0): .Padding(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-		// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	chosen := following(func() string {
+		if i, ok := h.chosen(); ok {
+			return h.set.Profiles[i].Name
+		}
+		return ""
+	}, func(name string) {
+		if i := slices.IndexFunc(h.set.Profiles, func(p hosts.Profile) bool { return p.Name == name }); i >= 0 {
+			h.choice = i
+		}
+	})
+	list := uikit.DataList(see(func() []hosts.Profile { return h.set.Profiles }), func(p hosts.Profile) string { return p.Name }, func(p hosts.Profile, row ui.ListRow) {
+		name := p.Name
 		r := ui.Row().Style(style.Height(uikit.HeightTabs), style.Padding(0, t.Space(uikit.SpaceM)), style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center))
 		r.Children(func() {
-			on := p.On
-			if uikit.Switch(&on).Label(locales.HostProfileNamed(p.Name)).Changed() {
-				a.switchProfile(row.Index, on)
-			}
+			on := following(func() bool { return profileOn(h, name) }, func(on bool) {
+				if i := slices.IndexFunc(h.set.Profiles, func(p hosts.Profile) bool { return p.Name == name }); i >= 0 {
+					a.switchProfile(i, on)
+				}
+			})
+			uikit.Switch(on).Label(locales.HostProfileNamed(name))
 			ui.Column().Style(style.Grow(1), style.MinWidth(0)).Children(func() {
-				uikit.Body(p.Name).TextColor(t.Text).SingleLine()
+				uikit.Body(name).Style(style.TextColor(t.Text), style.SingleLine(true))
 				if p.URL != "" {
-					uikit.Meta(profileFreshness(p, h.fetching[p.Name])).SingleLine()
+					uikit.Meta(see(func() string { return profileFreshness(profileByName(h, name), h.fetching[name]) })).
+						Style(style.SingleLine(true))
 				}
 			})
 			// The subscription mark sits with the trailing marks, so only the
@@ -192,27 +203,59 @@ func (a *app) profileList(t *ui.Theme) {
 			if p.URL != "" {
 				uikit.Tip(uikit.Glyph(subscribeIcon), locales.SubscribedUrl(p.URL))
 			}
-			// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
-			if n := conflicts[p.Name]; n > 0 && p.On {
-				// TODO(mygo 1.0): .Background(t.Warning) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-				uikit.Tip(ui.Box().Size(7, 7).Style(style.Radius(uikit.RadiusControl), style.Background(t.Warning)).
-					Label(locales.ConflictCount(n)), locales.AHigherProfileMapsThe())
-			}
-			uikit.Tip(uikit.Meta(fmt.Sprint(profileHosts(p))).Font(uikit.FontMono).FontFeatures("tnum"), locales.HostsMapped())
-			uikit.MoreMenu(locales.ProfileActions(p.Name), func(m *ui.Menu) {
+			ui.Show(see(func() bool {
+				n := a.profileConflicts()[name]
+				return n > 0 && profileOn(h, name)
+			}), func() {
+				// A conflict is a state of the row, so the mark follows the
+				// profile's switch.
+				ui.DynamicOn(seeing(func() int { return a.profileConflicts()[name] }).Get, func(n int) {
+					uikit.Tip(ui.Box().Style(style.Width(7), style.Height(7), style.Radius(uikit.RadiusControl), style.Background(t.Warning)).
+						Label(locales.ConflictCount(n)), locales.AHigherProfileMapsThe())
+				})
+			})
+			uikit.Tip(uikit.Meta(fmt.Sprint(profileHosts(profileByName(h, name)))).Style(style.Font(uikit.FontMono), style.FontFeatures("tnum")), locales.HostsMapped())
+			uikit.MoreMenu(locales.ProfileActions(name), func(m *ui.Menu) {
 				actionMenu(m, []action{
-					do("hosts.duplicate", locales.Duplicate(), func() { run = func() { a.duplicateProfile(row.Index) } }).in("edit"),
-					do("hosts.refresh", locales.RefreshNow(), func() { run = func() { a.refreshProfile(row.Index) } }).
-						when(p.URL != "" && !h.fetching[p.Name], locales.OnlySubscribedRefresh()).in("edit"),
-					do("hosts.delete", locales.Delete(), func() { run = func() { a.deleteProfile(row.Index) } }).in("danger"),
+					do("hosts.duplicate", locales.Duplicate(), func() {
+						if i := profileIndex(h, name); i >= 0 {
+							a.duplicateProfile(i)
+						}
+					}).in("edit"),
+					do("hosts.refresh", locales.RefreshNow(), func() {
+						if i := profileIndex(h, name); i >= 0 {
+							a.refreshProfile(i)
+						}
+					}).when(p.URL != "" && !h.fetching[name], locales.OnlySubscribedRefresh()).in("edit"),
+					do("hosts.delete", locales.Delete(), func() {
+						if i := profileIndex(h, name); i >= 0 {
+							a.deleteProfile(i)
+						}
+					}).in("danger"),
 				})
 			})
 		})
-	}).Label(locales.HostProfiles()).Grow(1).MinHeight(0).Gap(t.Space(uikit.SpaceHair))
-	// Insertion and deletion change the rows the list is building.
-	if run != nil {
-		run()
+	})
+	list.Label(locales.HostProfiles()).Style(style.Grow(1), style.MinHeight(0), style.Gap(t.Space(uikit.SpaceHair)))
+	list.Select(chosen)
+	list.Reorder(a.moveProfiles)
+}
+
+// profileIndex is the current place of a profile by name: a menu action holds
+// the name, not a place that another change may have moved.
+func profileIndex(h *hostsState, name string) int {
+	return slices.IndexFunc(h.set.Profiles, func(p hosts.Profile) bool { return p.Name == name })
+}
+
+func profileByName(h *hostsState, name string) hosts.Profile {
+	if i := profileIndex(h, name); i >= 0 {
+		return h.set.Profiles[i]
 	}
+	return hosts.Profile{Name: name}
+}
+
+func profileOn(h *hostsState, name string) bool {
+	return profileByName(h, name).On
 }
 
 // profileFreshness says when a subscription was last fetched.
@@ -238,10 +281,22 @@ func sinceLabel(d time.Duration) string {
 	return fmt.Sprintf("%d days ago", int(d.Hours()/24))
 }
 
+// profileToSave is the profile Save writes: the chosen one, when it is local
+// and its draft has changed.
+func (a *app) profileToSave() (int, bool) {
+	h := &a.profiles
+	i, ok := h.chosen()
+	if !ok {
+		return 0, false
+	}
+	p := h.set.Profiles[i]
+	st := h.editors[p.Name]
+	return i, p.URL == "" && st != nil && st.Buffer.String() != p.Text
+}
+
 // profileEditor is the chosen profile: its name and switch, the hosts
 // file with its problems and conflicts, and Save.
 func (a *app) profileEditor(t *ui.Theme, i int) {
-	c := ui.Current()
 	h := &a.profiles
 	p := h.set.Profiles[i]
 	if h.nameFor != p.Name {
@@ -263,133 +318,118 @@ func (a *app) profileEditor(t *ui.Theme, i int) {
 	}
 	st.ReadOnly = p.URL != ""
 	uikit.FormRow(locales.ProfileName(), "", "", func() {
-		// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 		ui.Row().Style(style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
-			name := uikit.Input(&h.name).Label(locales.ProfileName()).Grow(1).MaxWidth(320).Height(uikit.HeightControl)
-			switch {
-			case uikit.Reverted(name, &h.name, p.Name):
-			case uikit.Committed(name):
-				a.renameProfile(i, strings.TrimSpace(h.name))
-			}
-			on := p.On
-			if uikit.Switch(&on).Label(locales.ProfileOn()).Changed() {
+			name := bound(&h.name)
+			in := uikit.Input(name)
+			// Escape puts the saved name back; Enter or leaving the field
+			// renames the profile when the text changed.
+			uikit.Committed(in, func() {
+				if strings.TrimSpace(h.name) != p.Name {
+					a.renameProfile(i, strings.TrimSpace(h.name))
+				}
+			})
+			uikit.Reverted(in.Element, name, p.Name)
+			in.Label(locales.ProfileName()).Style(style.Grow(1), style.MaxWidth(320), style.Height(uikit.HeightControl))
+			on := following(func() bool { return profileOn(h, p.Name) }, func(on bool) {
 				a.switchProfile(i, on)
-			}
+			})
+			uikit.Switch(on).Label(locales.ProfileOn())
 		})
 	})
 	a.hostTest(t)
-	// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
-	if p.URL != "" {
+	ui.Show(see(func() bool { return p.URL != "" }), func() {
 		uikit.FormRow(locales.SubscriptionUrl(), "", "", func() {
-			// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 			ui.Row().Style(style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
-				in := uikit.Input(&h.url).Label(locales.SubscriptionUrl()).Placeholder("https://example.com/hosts").Font(uikit.FontMono).Grow(1)
-				refresh := uikit.SecondaryButtonBusy(locales.Refresh(), h.fetching[p.Name])
-				if in.Submitted() || refresh.Clicked() {
-					url := strings.TrimSpace(h.url)
-					if url != p.URL && a.changeHosts(func(s *hosts.Set) { s.Profiles[i].URL, s.Profiles[i].Updated = url, time.Time{} }) {
-						p.URL = url
+				url := bound(&h.url)
+				apply := func() {
+					u := strings.TrimSpace(h.url)
+					if u != p.URL && a.changeHosts(func(s *hosts.Set) { s.Profiles[i].URL, s.Profiles[i].Updated = u, time.Time{} }) {
+						p.URL = u
 					}
 					a.refreshProfile(i)
 				}
-				uikit.Meta(profileFreshness(p, h.fetching[p.Name])).SingleLine()
+				in := uikit.Input(url).Placeholder("https://example.com/hosts")
+				uikit.Committed(in, apply)
+				uikit.SecondaryButtonBusy(locales.Refresh(), see(func() bool { return h.fetching[p.Name] })).OnClick(act(apply))
+				in.Label(locales.SubscriptionUrl()).Style(style.Font(uikit.FontMono), style.Grow(1))
+				uikit.Meta(see(func() string { return profileFreshness(p, h.fetching[p.Name]) })).Style(style.SingleLine(true))
 			})
 		})
-	}
+	})
 	a.profileDiagnostics(st, i)
 	theme := uikit.EditorThemeFor(t, st.Focused())
 	pal := uikit.Colors(t)
 	theme.Tokens[editor.TokenNumber] = editor.TokenStyle{Color: pal.Info}
 	theme.Tokens[editor.TokenKeyword] = editor.TokenStyle{Color: pal.MethodPatch}
-	st.Font = ui.Font{Family: uikit.FontMono, Size: uikit.TextBody}
+	st.Font = editor.Font{Family: uikit.FontMono, Size: uikit.TextBody}
 	st.Theme = theme
 	// The editor is as tall as its hosts, up to a point: a short file leaves
 	// its annotations right below it instead of at the bottom of a large
 	// empty box, and a long one still scrolls inside the cap.
 	lines := max(1, st.Buffer.LineCount())
 	height := min(float32(lines)*uikit.Scaled(uikit.TextBody)*1.5+16, 320)
-	// TODO(mygo 1.0): .Height(height) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Height(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	// TODO(mygo 1.0): .Border(t.Border) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Border(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 	ui.Box().Style(style.Height(height), style.Width(style.Fill), style.BorderWidth(1), style.BorderColor(t.Border), style.Radius(uikit.RadiusControl)).Children(func() {
-		editor.View(st).Grow(1).FillWidth().FocusRing(true)
+		editor.View(st).Style(style.Grow(1), style.Width(style.Fill)).FocusRing(true)
 	})
-	// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
-	if len(h.diag) > 0 {
-		// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceXS)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	ui.Show(see(func() bool { return len(h.diag) > 0 }), func() {
 		ui.Column().Style(style.Gap(t.Space(uikit.SpaceXS))).Children(func() {
-			for _, d := range h.diag {
+			ui.For(see(func() []editor.Diagnostic { return h.diag }), func(d editor.Diagnostic) string {
+				return fmt.Sprint(d.Start, d.End, d.Severity, d.Message)
+			}, func(d editor.Diagnostic) {
 				color, icon := t.Warning, checkWarnIcon
 				if d.Severity == editor.SeverityError {
 					color, icon = t.Danger, checkFailIcon
 				}
 				line := st.Buffer.Pos(d.Start).Line + 1
 				message := locales.LineName(line, d.Message)
-				// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 				ui.Row().Style(style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Start)).Children(func() {
-					// TODO(mygo 1.0): .TextColor(color) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-					ui.Icon(icon).Size(uikit.IconInline, uikit.IconInline).Style(style.TextColor(color))
-					uikit.Tip(uikit.Caption(message).TextColor(color).MaxLines(2), message)
+					ui.Icon(icon).Style(style.Width(uikit.IconInline), style.Height(uikit.IconInline), style.TextColor(color))
+					uikit.Tip(uikit.Caption(message).Style(style.TextColor(color), style.MaxLines(2)), message)
 				})
-			}
+			})
 		})
-	}
+	})
 	ui.Spacer()
-	_, modified := a.profileToSave()
-	// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 	ui.Row().Style(style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
 		note := locales.ChangesApplyNewConnections()
 		if p.URL != "" {
 			note = locales.SubscriptionReadOnly()
 		}
-		uikit.Tip(uikit.Meta(note).Grow(1).SingleLine(), note)
+		uikit.Tip(uikit.Meta(note).Style(style.Grow(1), style.SingleLine(true)), note)
 		ui.Row().Disabled(a.srv == nil).Children(func() {
-			if uikit.Tip(uikit.SecondaryButton(locales.DropOpenConnections()), locales.CloseTheClientsOpenConnections()).Clicked() {
-				a.dropConnections()
-			}
+			uikit.Tip(uikit.SecondaryButton(locales.DropOpenConnections()), locales.CloseTheClientsOpenConnections()).OnClick(act(a.dropConnections))
 		})
-		// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
-		if p.URL == "" {
-			ui.Row().Disabled(!modified).Children(func() {
+		ui.Show(see(func() bool { return p.URL == "" }), func() {
+			ui.Row().Disabled(see(func() bool { _, modified := a.profileToSave(); return !modified })).Children(func() {
 				save := uikit.TipKeys(uikit.PrimaryButton(locales.Save()), locales.Save(), saveKeys()...)
-				save.OnClick(func() { a.saveProfile(i) })
+				save.OnClick(act(func() { a.saveProfile(i) }))
 			})
-		}
+		})
 	})
-	if modified {
-		// In the Tools window the menu's Save takes the key first.
-		// TODO(mygo 1.0): c.OnShortcut is gone: ui.Shortcut(mods, key, fn), for as long as the component is shown; for the keys while the focus is inside an element, el.OnShortcut(mods, key, fn)
-		c.OnShortcut(ui.Cmd, ui.KeyS, func() { a.saveProfile(i) })
-	}
-}
-
-// profileToSave is the profile Save writes: the chosen one, when it is local
-// and its draft has changed.
-func (a *app) profileToSave() (int, bool) {
-	h := &a.profiles
-	i, ok := h.chosen()
-	if !ok {
-		return 0, false
-	}
-	p := h.set.Profiles[i]
-	st := h.editors[p.Name]
-	return i, p.URL == "" && st != nil && st.Buffer.String() != p.Text
+	// In the Tools window the menu's Save takes the key first.
+	ui.Shortcut(ui.Cmd, ui.KeyS, act(func() {
+		if _, modified := a.profileToSave(); modified {
+			a.saveProfile(i)
+		}
+	}))
 }
 
 // hostTest asks the profiles that are on where a host goes.
 func (a *app) hostTest(t *ui.Theme) {
 	h := &a.profiles
-	// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceHair)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 	ui.Column().Style(style.Width(uikit.WidthWide), style.Gap(t.Space(uikit.SpaceHair))).Children(func() {
-		uikit.Input(&h.test).Label(locales.TestAHost()).Placeholder(locales.TestAHostApiExample()).Font(uikit.FontMono).FillWidth()
-		host := strings.TrimSpace(h.test)
-		if host == "" {
-			return
-		}
-		if r, ok := hosts.Lookup(h.set.Rules(), host, ""); ok {
-			uikit.Meta(locales.MappedRule(r.IP.String(), r.Profile, r.Line)).Font(uikit.FontMono).SingleLine()
-			return
-		}
-		uikit.Meta(locales.NotMappedResolvedAsUsual()).SingleLine()
+		uikit.Input(bound(&h.test)).Placeholder(locales.TestAHostApiExample()).Label(locales.TestAHost()).
+			Style(style.Font(uikit.FontMono), style.Width(style.Fill))
+		host := see(func() string { return strings.TrimSpace(h.test) })
+		ui.Show(see(func() bool { return host() != "" }), func() {
+			ui.DynamicOn(seeing(host).Get, func(host string) {
+				if r, ok := hosts.Lookup(h.set.Rules(), host, ""); ok {
+					uikit.Meta(locales.MappedRule(r.IP.String(), r.Profile, r.Line)).Style(style.Font(uikit.FontMono), style.SingleLine(true))
+					return
+				}
+				uikit.Meta(locales.NotMappedResolvedAsUsual()).Style(style.SingleLine(true))
+			})
+		})
 	})
 }
 

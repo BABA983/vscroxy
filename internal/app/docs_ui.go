@@ -21,9 +21,13 @@ import (
 func markdownOptions(a *app, opts *markdown.Options) *markdown.Options {
 	c := ui.Current()
 	opts.Theme = uikit.MarkdownTheme(c.Theme())
+	// The anchor the reader last followed: the view scrolls to it as it
+	// changes, so a heading link in the text moves the page.
+	anchor := ui.NewSignal("")
+	opts.Anchor = anchor.Get
 	opts.OnLink = func(dest string) {
 		if after, ok := strings.CutPrefix(dest, "#"); ok {
-			opts.Anchor, opts.AnchorVersion = after, opts.AnchorVersion+1
+			anchor.Set(after)
 			return
 		}
 		a.openCapturedLink(dest)
@@ -45,9 +49,7 @@ func (a *app) openDocs(path string) {
 // self-contained HTML page.
 func (a *app) docsModal(t *ui.Theme) {
 	c := ui.Current()
-	if !a.docsOpen {
-		return
-	}
+	open := bound(&a.docsOpen)
 	path := a.docsPath
 	var description string
 	for _, f := range a.folders {
@@ -57,14 +59,11 @@ func (a *app) docsModal(t *ui.Theme) {
 		}
 	}
 	entries := docEntries(a.requests, path)
-	// TODO(mygo 1.0): c.Size() returns a ui.Reader[ui.Size] (.Get().Width, .Get().Height) in 1.0: read it with Get in a binding to follow it
-	_, height := c.Size()
-	uikit.Modal(&a.docsOpen, locales.DocumentationPath(path), func() {
-		uikit.DialogColumn(uikit.DialogLarge).Height(min(680, height-80)).Children(func() {
+	size := c.Size()
+	uikit.Modal(open, locales.DocumentationPath(path), func() {
+		uikit.DialogColumn(uikit.DialogLarge).Style(s.Height(func() float32 { return min(680, size.Get().Height-80) })).Children(func() {
 			uikit.DialogTitle(locales.DocumentationPath(path))
 			uikit.Meta(locales.ReadOnlyMarkdownFromThe())
-			// TODO(mygo 1.0): .PaddingY(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.PaddingY(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-			// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceL)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 			ui.ScrollView().Style(s.Grow(1), s.MinHeight(0), s.Padding(t.Space(uikit.SpaceM), 0, t.Space(uikit.SpaceM), 0), s.Gap(t.Space(uikit.SpaceL))).Children(func() {
 				if strings.TrimSpace(description) == "" {
 					uikit.Hint(locales.NoDescriptionYet(docsLevel(path)))
@@ -82,15 +81,15 @@ func (a *app) docsModal(t *ui.Theme) {
 				}
 			})
 			uikit.DialogFooter().Children(func() {
-				if uikit.SecondaryButton(locales.ExportMarkdown()).Clicked() {
+				uikit.SecondaryButton(locales.ExportMarkdown()).OnClick(act(func() {
 					a.exportDocs(path, description, entries, "md")
-				}
-				if uikit.SecondaryButton(locales.ExportHtml()).Clicked() {
+				}))
+				uikit.SecondaryButton(locales.ExportHtml()).OnClick(act(func() {
 					a.exportDocs(path, description, entries, "html")
-				}
-				if uikit.SecondaryButton(locales.Close()).Clicked() {
+				}))
+				uikit.SecondaryButton(locales.Close()).OnClick(act(func() {
 					a.docsOpen = false
-				}
+				}))
 			})
 		})
 	})
@@ -98,18 +97,15 @@ func (a *app) docsModal(t *ui.Theme) {
 
 // docsEntryView is one request's entry in the documentation view.
 func (a *app) docsEntryView(t *ui.Theme, entry docsEntry) {
-	// TODO(mygo 1.0): .Padding(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceXS)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 	ui.Column().Style(s.Padding(t.Space(uikit.SpaceM), 0), s.Gap(t.Space(uikit.SpaceXS))).Children(func() {
-		// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 		ui.Row().Style(s.Gap(t.Space(uikit.SpaceM)), s.Align(s.Center)).Children(func() {
-			uikit.MethodLabel(entry.Method).MinWidth(38).Shrink(0).Height(16)
-			uikit.Body(entry.Name).FontWeight(500).Grow(1)
+			uikit.MethodLabel(entry.Method).Style(s.MinWidth(38), s.NoShrink(true), s.Height(16))
+			uikit.Body(entry.Name).Style(s.FontWeight(s.Weight(500)), s.Grow(1))
 			if entry.Collection != "" {
 				uikit.Meta(entry.Collection)
 			}
 		})
-		uikit.Mono(entry.URL).TextColor(t.TextMuted).Selectable()
+		uikit.Mono(entry.URL).Style(s.TextColor(s.Palette.TextMuted)).Selectable()
 		if strings.TrimSpace(entry.Description) != "" {
 			markdown.View(entry.Description, markdownOptions(a, &a.docsMarkdown))
 		}
@@ -117,10 +113,9 @@ func (a *app) docsEntryView(t *ui.Theme, entry docsEntry) {
 		if len(entry.Headers) > 0 {
 			uikit.Label(locales.Headers())
 			for _, header := range entry.Headers {
-				// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 				ui.Row().Style(s.Gap(t.Space(uikit.SpaceM)), s.Align(s.Start)).Children(func() {
-					uikit.Mono(header.Name).TextColor(t.TextMuted).MinWidth(uikit.WidthNarrow).Shrink(0)
-					uikit.Mono(header.Value).Selectable().Grow(1)
+					uikit.Mono(header.Name).Style(s.TextColor(s.Palette.TextMuted), s.MinWidth(uikit.WidthNarrow), s.NoShrink(true))
+					uikit.Mono(header.Value).Selectable().Style(s.Grow(1))
 				})
 			}
 		}
@@ -144,7 +139,7 @@ func (a *app) docsEntryView(t *ui.Theme, entry docsEntry) {
 				}
 				uikit.Meta(label)
 				for _, header := range example.Headers {
-					uikit.Mono(header.Name + ": " + header.Value).TextColor(t.TextMuted).Selectable()
+					uikit.Mono(header.Name + ": " + header.Value).Style(s.TextColor(s.Palette.TextMuted)).Selectable()
 				}
 				if example.Body != "" {
 					uikit.Mono(example.Body).Selectable()
@@ -154,22 +149,23 @@ func (a *app) docsEntryView(t *ui.Theme, entry docsEntry) {
 		if len(entry.Samples) > 0 {
 			uikit.Label(locales.CodeSamples())
 			key := entry.Collection + "\x00" + entry.Name
-			chosen := a.docsSampleLang[key]
-			if chosen < 0 || chosen >= len(entry.Samples) {
-				chosen = 0
+			chosen := func() int {
+				i := a.docsSampleLang[key]
+				if i < 0 || i >= len(entry.Samples) {
+					return 0
+				}
+				return i
 			}
-			// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceXS)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 			ui.Row().Style(s.Gap(t.Space(uikit.SpaceXS)), s.Wrap(true)).Children(func() {
 				for i, sample := range entry.Samples {
-					button := uikit.ToolbarButton(sample.Language, sample.Language, i == chosen).Children(func() {
+					uikit.ToolbarButton(sample.Language, sample.Language, see(func() bool { return chosen() == i })).Children(func() {
 						uikit.Caption(sample.Language)
-					})
-					if button.Clicked() {
+					}).OnClick(act(func() {
 						a.docsSampleLang[key] = i
-					}
+					}))
 				}
 			})
-			uikit.Mono(entry.Samples[chosen].Code).Selectable()
+			uikit.Mono(see(func() string { return entry.Samples[chosen()].Code })).Selectable()
 		}
 	})
 }

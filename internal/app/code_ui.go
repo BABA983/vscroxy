@@ -18,6 +18,8 @@ type codeDialog struct {
 	problem  string
 	ntlm     bool
 	view     *editor.State
+	// built is the language view shows, so choosing another makes it anew.
+	built string
 }
 
 // codeLanguages are cURL, which curl.go writes, then the snippet languages.
@@ -69,71 +71,70 @@ func (a *app) codeText(d *requestDocument) (string, error) {
 
 func (a *app) codeModal(t *ui.Theme) {
 	c := ui.Current()
-	s, d := &a.code, a.requestDocument
-	if !s.open || d == nil {
-		s.open = false
-		return
-	}
-	if s.view == nil {
-		r := d.draft()
-		r.Auth, _ = a.inheritance(r.Collection).InheritAuth(r.Auth)
-		s.ntlm = r.Auth.Type == request.AuthNTLM
-		text, err := a.codeText(d)
-		s.problem = ""
-		if err != nil {
-			s.problem = err.Error()
+	s := &a.code
+	size := c.Size()
+	uikit.Modal(bound(&s.open), locales.Code(), func() {
+		// The dialog is made as it opens, so it reads the document and the
+		// language of that moment; choosing another language makes it anew.
+		d := a.requestDocument
+		if d == nil {
+			return
 		}
-		buf := editor.NewBuffer(text)
-		if language := codeLanguage(s.language); language != "" {
-			buf.SetLanguage(editor.LanguageNamed(language))
-		}
-		s.view = &editor.State{Buffer: buf, ReadOnly: true, NoScrollPastEnd: true, SoftWrap: true, Label: locales.CodeNamed(s.language)}
-	}
-	// TODO(mygo 1.0): c.Size() returns a ui.Reader[ui.Size] (.Get().Width, .Get().Height) in 1.0: read it with Get in a binding to follow it
-	_, h := c.Size()
-	uikit.Modal(&s.open, locales.Code(), func() {
-		uikit.DialogColumn(uikit.DialogLarge).Height(min(520, h-80)).Children(func() {
-			// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-			ui.Row().Style(style.Gap(t.Space(uikit.SpaceM)), style.Wrap(true), style.Align(style.Center)).Children(func() {
-				uikit.DialogTitle(locales.Code()).Grow(1)
-				if uikit.Select(&s.language, codeLanguages).Label(locales.CodeLanguage()).Width(uikit.WidthFieldWide).Changed() {
-					s.view = nil
+		ui.DynamicOn(seeing(func() string { return s.language }).Get, func(language string) {
+			if s.view == nil || s.built != language {
+				s.built = language
+				r := d.draft()
+				r.Auth, _ = a.inheritance(r.Collection).InheritAuth(r.Auth)
+				s.ntlm = r.Auth.Type == request.AuthNTLM
+				text, err := a.codeText(d)
+				s.problem = ""
+				if err != nil {
+					s.problem = err.Error()
 				}
-			})
-			// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-			ui.ScrollView().Style(style.MinHeight(0), style.Shrink(1), style.MaxHeight(100), style.Gap(t.Space(uikit.SpaceM))).Children(func() {
-				uikit.Hint(locales.VariablesStayAsWrittenAnd())
-				if s.language == "JavaScript (fetch)" {
-					uikit.Hint(locales.BrowserFetchFollowsBrowserCookie())
+				buf := editor.NewBuffer(text)
+				if l := codeLanguage(language); l != "" {
+					buf.SetLanguage(editor.LanguageNamed(l))
 				}
-				if s.language == "cURL (CMD)" {
-					uikit.Hint(locales.PasteIntoInteractiveWindowsCmd())
-				}
-				if s.language != "cURL" && s.language != "cURL (CMD)" {
-					uikit.Hint(locales.NativeSnippetsLeaveRedirectTimeout())
-				}
-				if s.ntlm {
-					uikit.Hint(locales.NtlmCodeHint())
-				}
-				if hint := codeHints[s.language]; hint != "" {
-					uikit.Hint(hint)
-				}
-				if s.problem != "" {
-					uikit.Callout(uikit.CalloutDanger, s.problem, nil)
-				}
-			})
-			if s.view != nil {
-				requestCodeEditor(s.view)
+				s.view = &editor.State{Buffer: buf, ReadOnly: true, NoScrollPastEnd: true, SoftWrap: true, Label: locales.CodeNamed(language)}
 			}
-			uikit.DialogFooter().Children(func() {
-				if uikit.SecondaryButton(locales.Close()).Clicked() {
-					s.open = false
+			uikit.DialogColumn(uikit.DialogLarge).Style(style.Height(func() float32 { return min(520, size.Get().Height-80) })).Children(func() {
+				ui.Row().Style(style.Gap(t.Space(uikit.SpaceM)), style.Wrap(true), style.Align(style.Center)).Children(func() {
+					uikit.DialogTitle(locales.Code()).Style(style.Grow(1))
+					uikit.Select(bound(&s.language), codeLanguages).Label(locales.CodeLanguage()).
+						Style(style.Width(uikit.WidthFieldWide))
+				})
+				ui.ScrollView().Style(style.MinHeight(0), style.Shrink(1), style.MaxHeight(100), style.Gap(t.Space(uikit.SpaceM))).Children(func() {
+					uikit.Hint(locales.VariablesStayAsWrittenAnd())
+					if language == "JavaScript (fetch)" {
+						uikit.Hint(locales.BrowserFetchFollowsBrowserCookie())
+					}
+					if language == "cURL (CMD)" {
+						uikit.Hint(locales.PasteIntoInteractiveWindowsCmd())
+					}
+					if language != "cURL" && language != "cURL (CMD)" {
+						uikit.Hint(locales.NativeSnippetsLeaveRedirectTimeout())
+					}
+					if s.ntlm {
+						uikit.Hint(locales.NtlmCodeHint())
+					}
+					if hint := codeHints[language]; hint != "" {
+						uikit.Hint(hint)
+					}
+					if s.problem != "" {
+						uikit.Callout(uikit.CalloutDanger, s.problem, nil)
+					}
+				})
+				if s.view != nil {
+					requestCodeEditor(s.view)
 				}
-				if uikit.PrimaryButton(locales.Copy()).Disabled(s.problem != "").Clicked() {
-					// TODO(mygo 1.0): c.Services is gone: take c := ui.Current() before a goroutine starts and change signals in c.Post
-					c.Services().WriteClipboard(s.view.Buffer.String())
-					a.done(locales.CopiedCode(s.language))
-				}
+				uikit.DialogFooter().Children(func() {
+					uikit.SecondaryButton(locales.Close()).OnClick(act(func() { s.open = false }))
+					copyButton := uikit.PrimaryButton(locales.Copy()).OnClick(act(func() {
+						c.WriteClipboard(s.view.Buffer.String())
+						a.done(locales.CopiedCode(language))
+					}))
+					copyButton.Disabled(see(func() bool { return s.problem != "" }))
+				})
 			})
 		})
 	})

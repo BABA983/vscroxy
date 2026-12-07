@@ -2,6 +2,7 @@ package app
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 	"unicode/utf8"
 
@@ -65,133 +66,125 @@ type completionItem struct {
 // variableInput is uikit.Input with {{}} highlighting, a hover preview and
 // completion. key names the field for the one open completion.
 func (a *app) variableInput(key string, value *string, label, collection string) ui.Element {
-	in := uikit.InputControl(value).Label(label)
+	in := uikit.InputControl(bound(value))
 	a.attachVariables(in, key, value, label, collection, false, nil)
-	return uikit.FieldFace(in, in.Focused())
+	return uikit.FieldFace(in.Label(label))
 }
 
 // variablePasswordInput is variableInput for a field that hides its text. The
 // hover preview masks every value, not only credential-like names.
 func (a *app) variablePasswordInput(key string, value *string, label, collection string) ui.Element {
-	in := uikit.InputControl(value).Label(label).Password()
+	in := uikit.InputControl(bound(value)).Password(true)
 	a.attachVariables(in, key, value, label, collection, true, nil)
-	return uikit.FieldFace(in, in.Focused())
+	return uikit.FieldFace(in.Label(label))
 }
 
 // variableTextArea is ui.TextArea with the same variable help.
 func (a *app) variableTextArea(key string, value *string, label, collection string) ui.Element {
-	in := uikit.TextArea(value).Label(label)
-	a.attachVariables(in, key, value, label, collection, false, nil)
-	return in
+	in := uikit.TextArea(bound(value))
+	a.attachVariablesArea(in, value, label, collection, false)
+	return in.Label(label)
 }
 
 // variableSensitiveTextArea is variableTextArea whose hover masks values, for
 // private keys and similar credentials.
 func (a *app) variableSensitiveTextArea(key string, value *string, label, collection string) ui.Element {
-	in := uikit.TextArea(value).Label(label)
-	a.attachVariables(in, key, value, label, collection, true, nil)
-	return in
+	in := uikit.TextArea(bound(value))
+	a.attachVariablesArea(in, value, label, collection, true)
+	return in.Label(label)
 }
 
 // variableGridInput is requestGridInput with the same variable help, for the
 // Params, Headers and form tables. mask hides every hover value. A header
 // cell passes its header completion as the last argument.
 func (a *app) variableGridInput(key string, value *string, placeholder, label, collection string, mask, mono bool, headers ...headerCompletion) ui.Element {
-	in := uikit.GridInput(value).Label(label).Placeholder(placeholder).MinWidth(0)
+	in := uikit.GridInput(bound(value)).Placeholder(placeholder)
 	if mono {
-		in.Font(uikit.FontMono)
+		in.Style(s.Font(uikit.FontMono))
 	}
+	in.Style(s.MinWidth(0))
 	var header *headerCompletion
 	if len(headers) > 0 {
 		header = &headers[0]
 	}
 	a.attachVariables(in, key, value, label, collection, mask, header)
-	return in
+	return in.Label(label)
 }
 
 // attachVariables paints defined references in the accent color and undefined
 // ones in danger, then adds the hover preview and completion. It builds the
 // hint set once for the field. header adds header suggestions to a table cell
 // that has no open {{token.
-func (a *app) attachVariables(in ui.Element, key string, value *string, label, collection string, mask bool, header *headerCompletion) {
-	handle := a.variableHandle(value)
-	in.Bind(handle)
+func (a *app) attachVariables(in *ui.TextInputElement, key string, value *string, label, collection string, mask bool, header *headerCompletion) {
 	a.applyPendingCompletion(in, key, value)
-	a.bindQuickFixShortcut(handle)
-	var set variableSet
-	if strings.Contains(*value, "{{") {
-		set = a.variableHintSet(collection)
-
-		marks := variableMarksWith(set, *value)
-		for _, mark := range marks {
-			color := s.Palette.Accent
-			if !mark.Defined {
-				color = s.Palette.Danger
-			}
-			in.TextRanges(ui.TextRange{Start: mark.Start, End: mark.End, Color: color, Weight: 500})
+	in.Ref(a.variableHandle(value))
+	a.syncVariableCompletion(in, key, value, header)
+	in.OnChange(act(func() { a.syncVariableCompletion(in, key, value, header) }))
+	in.OnKey(func(ui.KeyEvent) bool {
+		a.syncFieldCompletion(in, key, value, header)
+		return false
+	})
+	in.OnFocusLeave(act(func() {
+		if a.varsComplete.field == key {
+			a.varsComplete.open, a.varsComplete.dismissed = false, ""
 		}
-		a.variableTooltip(in, marks, mask, set, collection)
-	}
-	// Invisible and look-alike characters get warning ranges and a tip at
-	// their own offsets, beside the variable styling. Masking still applies:
-	// the tip names code points, never the value that contained them.
-	a.unicodeInputMarks(in, *value, mask)
+	}))
+	valueNow := see(func() string { return *value })
+	a.fieldMarks(func(r func() []ui.TextRange) { in.TextRanges(r) }, in.Element, valueNow, func() string { return collection }, mask)
+	set := a.variableHintSet(collection)
 	a.syncVariableCompletion(in, key, value, header)
 	a.variablePopover(in, key, value, set, nil, header)
 	a.trackInputQuickFix(a.requestDocument, quickFixFieldCode(key), value, in)
-	a.quickFixContextMenu(in, value)
+	a.quickFixContextMenu(in.Element, value)
 }
 
-// variableTooltip lists the field's references, each with its resolved value
+// attachVariablesArea gives a text area the same variable painting and hover
+// preview as a field, without the completion only a one-line field has.
+func (a *app) attachVariablesArea(in *ui.TextAreaElement, value *string, label, collection string, mask bool) {
+	in.Ref(a.variableHandle(value))
+	a.fieldMarks(func(r func() []ui.TextRange) { in.TextRanges(r) }, in.Element, see(func() string { return *value }), func() string { return collection }, mask)
+}
+
+// variableTipBody lists the field's references, each with its resolved value
 // and scope. Text inputs have no per-run hover in MyGo, so the preview covers
 // the field rather than the rune under the pointer; editor hovers are exact.
 // mask hides every value, for a password or private-key field. An unresolved
 // name also carries the quick fixes offered by the Problems panel.
-func (a *app) variableTooltip(anchor ui.Element, marks []variableMark, mask bool, set variableSet, collection string) {
-	c := ui.Current()
-	if len(marks) == 0 || a.problems.fixMenuOpen {
-		return // a code-action menu must not sit behind a value preview
-	}
-	t := c.Theme()
-	// Bare: the tip is a custom list of variable references, which uikit.TipSurface styles but no uikit tip wrapper builds.
-	// TODO(mygo 1.0): ui.TooltipBase takes the tip's text in 1.0, which also names the anchor for assistive technology: ui.TooltipBase(anchor, text, fn)
-	ui.TooltipBase(anchor, func(tip ui.Element) {
-		uikit.TipSurface(tip)
-		tip.Width(360).Children(func() {
-			for i, mark := range marks {
-				if i > 0 {
-					// TODO(mygo 1.0): .Background(uikit.Colors(t).Border) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-					ui.Box().Style(s.Height(1), s.Width(s.Fill), s.Background(uikit.Colors(t).Border))
-				}
-				// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceXS)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-				ui.Row().Style(s.Gap(t.Space(uikit.SpaceXS)), s.Align(s.Center)).Children(func() {
-					uikit.DataMeta("{{" + mark.Ref.Name + "}}").TextColor(s.Palette.Text)
-					if mark.Defined {
-						uikit.Meta(mark.Hint.source()).Grow(1).MinWidth(0).SingleLine().Ellipsis("…")
-					} else {
-						uikit.ErrorText(locales.VariableUndefined()).Grow(1)
-					}
-				})
-				value := locales.StaysLiteralWhenSent()
+func (a *app) variableTipBody(tip ui.Element, marks []variableMark, mask bool, set variableSet, collection string) {
+	t := ui.Current().Theme()
+	uikit.TipSurface(tip)
+	tip.Style(s.Width(360)).Children(func() {
+		for i, mark := range marks {
+			if i > 0 {
+				ui.Box().Style(s.Height(1), s.Width(s.Fill), s.Background(uikit.Colors(t).Border))
+			}
+			ui.Row().Style(s.Gap(t.Space(uikit.SpaceXS)), s.Align(s.Center)).Children(func() {
+				uikit.DataMeta("{{" + mark.Ref.Name + "}}").Style(s.TextColor(s.Palette.Text))
 				if mark.Defined {
-					if mask {
-						value = "••••••"
-					} else {
-						value = mark.Hint.display()
-					}
+					uikit.Meta(mark.Hint.source()).Style(s.Grow(1), s.MinWidth(0), s.SingleLine(true), s.Ellipsis("…"))
+				} else {
+					uikit.ErrorText(locales.VariableUndefined()).Style(s.Grow(1))
 				}
-				uikit.DataMeta(value).TextColor(s.Palette.Text).SingleLine().Ellipsis("…")
-				if !mark.Defined {
-					proposals := a.variableFixProposals(set, collection, mark.Ref.Name)
-					if len(proposals) > 0 {
-						uikit.Meta(locales.VariableQuickFixesTitle()).TextColor(s.Palette.Text).FontWeight(uikit.WeightMedium)
-						for _, proposal := range proposals {
-							uikit.Meta(proposal.label).TextColor(s.Palette.TextMuted)
-						}
+			})
+			value := locales.StaysLiteralWhenSent()
+			if mark.Defined {
+				if mask {
+					value = "••••••"
+				} else {
+					value = mark.Hint.display()
+				}
+			}
+			uikit.DataMeta(value).Style(s.TextColor(s.Palette.Text), s.SingleLine(true), s.Ellipsis("…"))
+			if !mark.Defined {
+				proposals := a.variableFixProposals(set, collection, mark.Ref.Name)
+				if len(proposals) > 0 {
+					uikit.Meta(locales.VariableQuickFixesTitle()).Style(s.TextColor(s.Palette.Text), s.FontWeight(uikit.WeightMedium))
+					for _, proposal := range proposals {
+						uikit.Meta(proposal.label).Style(s.TextColor(s.Palette.TextMuted))
 					}
 				}
 			}
-		})
+		}
 	})
 }
 
@@ -204,7 +197,7 @@ func variableCompletionToken(field string, start int) string {
 // syncVariableCompletion reads the caret and opens or closes the completion
 // for this field. An open {{token always offers variables; a header cell with
 // no such token offers header names or values instead.
-func (a *app) syncVariableCompletion(in ui.Element, key string, value *string, header *headerCompletion) {
+func (a *app) syncVariableCompletion(in *ui.TextInputElement, key string, value *string, header *headerCompletion) {
 	if !in.Focused() {
 		// Views build more than once per frame; a pass without the focus must
 		// not close a completion the focused pass opened. Leaving the field
@@ -295,72 +288,85 @@ func headerSuggestions(header *headerCompletion, prefix string) []string {
 // variablePopover shows the filtered completions below the field and handles
 // Up/Down/Enter/Tab/Escape while the field keeps the keyboard. next receives
 // the keys the completion does not own, so a field can also have history.
-func (a *app) variablePopover(anchor ui.Element, key string, value *string, set variableSet, next func(ui.TextKey) bool, header *headerCompletion) {
+func (a *app) variablePopover(anchor *ui.TextInputElement, key string, value *string, set variableSet, next func(ui.TextKey) bool, header *headerCompletion) {
 	c := ui.Current()
-	anchor.OnTextKey(next)
-	if a.varsComplete.field != key || !a.varsComplete.open {
-		return
-	}
-	items, ok := a.completionItems(value, set, header)
-	if !ok || len(items) == 0 {
-		return
-	}
-	if a.varsComplete.selected >= len(items) {
-		a.varsComplete.selected = len(items) - 1
-	}
 	t := c.Theme()
 	token := variableCompletionToken(key, a.varsComplete.start)
 	anchor.OnTextKey(func(k ui.TextKey) bool {
 		if !a.varsComplete.open || a.varsComplete.field != key {
-			return false
+			return next != nil && next(k)
+		}
+		items, ok := a.completionItems(value, set, header)
+		if !ok || len(items) == 0 {
+			return next != nil && next(k)
+		}
+		if a.varsComplete.selected >= len(items) {
+			a.varsComplete.selected = len(items) - 1
 		}
 		switch k.Key {
 		case ui.KeyUp:
 			a.varsComplete.selected = (a.varsComplete.selected - 1 + len(items)) % len(items)
+			changed()
 			return true
 		case ui.KeyDown:
 			a.varsComplete.selected = (a.varsComplete.selected + 1) % len(items)
+			changed()
 			return true
 		case ui.KeyEnter, ui.KeyTab:
 			a.queueCompletion(k.Text(), items[a.varsComplete.selected].text)
+			changed()
 			return true
 		case ui.KeyEscape:
 			a.varsComplete.open, a.varsComplete.dismissed = false, token
+			changed()
 			return true
 		}
 		// A key the completion does not use belongs to the field, such as
 		// Up/Down walking the request URL history once {{ is closed.
 		return next != nil && next(k)
 	})
-	// TODO(mygo 1.0): ui.PopoverBase takes a signal in 1.0, not a pointer: keep a.varsComplete.open in a *ui.Signal and pass it
-	panel := ui.PopoverBase(anchor, &a.varsComplete.open, func(panel ui.Element) {
-		uikit.PopoverPanel(panel).Width(320).Padding(t.Space(uikit.SpaceXS))
+	// The popover is installed for the field's whole life; its open signal
+	// shows it as the caret enters and leaves a token. Its rows follow the
+	// query as it is typed and the key that highlights one.
+	ui.PopoverBase(anchor.Element, bound(&a.varsComplete.open), func(panel ui.Element) {
+		uikit.PopoverPanel(panel).Style(s.Width(320), s.Padding(t.Space(uikit.SpaceXS)))
 		ui.ScrollView().Style(s.MaxHeight(300)).Children(func() {
-			for i, item := range items {
-				row := uikit.RowButton(a.completionLabel(item)).Justify(s.Start).Gap(t.Space(uikit.SpaceXS)).AlignItems(s.Center)
-				// The keyboard's row takes the menus' 7% ink wash, not the
-				// primary fill: a suggestion list is a menu, and a solid
-				// ink row reads as a pressed button.
-				if i == a.varsComplete.selected {
-					row.Background(uikit.Colors(t).Accent)
-				} else if row.Hovered() {
-					row.Background(s.Palette.SurfaceHover)
-				}
+			ui.For(see(func() []completionItem {
+				items, _ := a.completionItems(value, set, header)
+				return items
+			}), func(item completionItem) string { return item.text }, func(item completionItem) {
+				row := uikit.RowButton(a.completionLabel(item)).Style(s.Justify(s.Start), s.Gap(t.Space(uikit.SpaceXS)), s.Align(s.Center),
+					// The keyboard's row takes the menus' 7% ink wash, not the
+					// primary fill: a suggestion list is a menu, and a solid
+					// ink row reads as a pressed button.
+					s.Hover(s.Background(uikit.P.MutedHover)),
+					s.When(see(func() bool {
+						items, _ := a.completionItems(value, set, header)
+						at := slices.IndexFunc(items, func(candidate completionItem) bool { return candidate.text == item.text })
+						return at >= 0 && at == a.varsComplete.selected
+					}), s.Background(uikit.P.Accent)))
 				row.Children(func() {
-					uikit.DataBody(item.text).TextColor(s.Palette.Text)
+					uikit.DataBody(item.text).Style(s.TextColor(s.Palette.Text))
 					if item.detail != "" {
-						uikit.Meta(item.detail).TextColor(s.Palette.TextMuted).Grow(1).MinWidth(0).SingleLine().Ellipsis("…")
+						uikit.Meta(item.detail).Style(s.TextColor(s.Palette.TextMuted), s.Grow(1), s.MinWidth(0), s.SingleLine(true), s.Ellipsis("…"))
 					}
 				})
-				if row.Clicked() {
-					a.acceptCompletion(anchor, value, item.text)
-				}
-			}
+				choice := item.text
+				row.OnClick(act(func() { a.acceptCompletion(anchor, value, choice) }))
+			})
 		})
 	})
-	if panel.Dismissed() {
-		a.varsComplete.open, a.varsComplete.dismissed = false, token
-	}
+}
+
+// syncFieldCompletion re-reads a field's caret after an edit or a move and
+// opens, moves or closes its completion. A key is applied after its handler,
+// so the re-read waits a turn on the window's queue.
+func (a *app) syncFieldCompletion(in *ui.TextInputElement, key string, value *string, header *headerCompletion) {
+	c := ui.Current()
+	c.Post(func() {
+		a.syncVariableCompletion(in, key, value, header)
+		changed()
+	})
 }
 
 // completionItems is what the open completion offers now: variables for an
@@ -404,7 +410,7 @@ func (a *app) completionLabel(item completionItem) string {
 }
 
 // acceptCompletion inserts a clicked row.
-func (a *app) acceptCompletion(field ui.Element, value *string, text string) {
+func (a *app) acceptCompletion(field *ui.TextInputElement, value *string, text string) {
 	if a.varsComplete.kind == completeVariable {
 		a.acceptVariableCompletion(field, value, text)
 		return
@@ -430,7 +436,7 @@ func (a *app) queueCompletion(text, insert string) {
 }
 
 // applyPendingCompletion makes the queued edit on the field being built now.
-func (a *app) applyPendingCompletion(in ui.Element, key string, value *string) {
+func (a *app) applyPendingCompletion(in *ui.TextInputElement, key string, value *string) {
 	pending := a.varsComplete.pending
 	if pending == nil || pending.field != key {
 		return
@@ -445,7 +451,7 @@ func (a *app) applyPendingCompletion(in ui.Element, key string, value *string) {
 
 // replaceCompletionPrefix replaces the typed header text before the caret with
 // insert, as an edit of its own so Undo brings back the typed prefix.
-func (a *app) replaceCompletionPrefix(field ui.Element, text, insert string) bool {
+func (a *app) replaceCompletionPrefix(field *ui.TextInputElement, text, insert string) bool {
 	caret, _ := field.TextSelection()
 	start := min(a.varsComplete.start, len(text))
 	startRune := utf8.RuneCountInString(text[:start])
@@ -459,7 +465,7 @@ func (a *app) replaceCompletionPrefix(field ui.Element, text, insert string) boo
 // acceptVariableCompletion replaces the open {{prefix with {{name}}, as an
 // edit of its own: Undo brings back what the user typed before it, and the caret
 // lands after the reference without a frame putting it there.
-func (a *app) acceptVariableCompletion(field ui.Element, value *string, name string) {
+func (a *app) acceptVariableCompletion(field *ui.TextInputElement, value *string, name string) {
 	if !a.replaceVariableToken(field, *value, name) {
 		return
 	}
@@ -468,7 +474,7 @@ func (a *app) acceptVariableCompletion(field ui.Element, value *string, name str
 
 // replaceVariableToken replaces the unterminated {{prefix ending at the caret
 // with {{name}}, keeping a closing brace pair the text already has.
-func (a *app) replaceVariableToken(field ui.Element, text, name string) bool {
+func (a *app) replaceVariableToken(field *ui.TextInputElement, text, name string) bool {
 	caret, _ := field.TextSelection()
 	start, end, ok := variableTokenRunes(text, caret)
 	if !ok {

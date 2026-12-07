@@ -99,8 +99,7 @@ func (a *app) copyJSONPath(path string) {
 	if c == nil || path == "" {
 		return
 	}
-	// TODO(mygo 1.0): c.Services is gone: take c := ui.Current() before a goroutine starts and change signals in c.Post
-	c.Services().WriteClipboard(path)
+	c.WriteClipboard(path)
 	a.notify(notice{level: noticeSuccess, text: locales.JsonPathCopied()})
 }
 
@@ -131,53 +130,49 @@ func (a *app) jsonPathBar(crumbs *jsonBreadcrumbs, key string, view *editor.Stat
 	// body first parses as JSON must not move the editor among its siblings
 	// and take the keyboard focus away from it.
 	bar := ui.Box().Key("json-path-bar")
-	if !a.showJSONPath || len(path.Segments) == 0 {
-		return
-	}
 	t := c.Theme()
 	bar.Children(func() {
-		// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceS)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-		// TODO(mygo 1.0): .Padding is an attribute now: put s.Padding(…) in the element's Style, given a signal or a function of the state
-		ui.Row().Label(locales.JsonBreadcrumbBar()).Role(ui.RoleNavigation).Style(s.Align(s.Center), s.Gap(t.Space(uikit.SpaceS)), s.Width(s.Fill), s.MinHeight(uikit.HeightControlSmall)).
-			Padding(0, t.Space(uikit.SpaceL), t.Space(uikit.SpaceS)).Children(func() {
-			// TODO(mygo 1.0): this loop runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
-			for i, crumb := range path.Segments {
-				if i > 0 {
-					ui.Text("›").Style(s.TextColor(s.Palette.TextMuted), s.NoShrink(true))
-				}
-				jump := func() {
-					view.Select(crumb.Start, crumb.End)
-					if focus != nil {
-						focus()
+		ui.Show(see(func() bool { return a.showJSONPath && len(path.Segments) > 0 }), func() {
+			ui.Row().Label(locales.JsonBreadcrumbBar()).Role(ui.RoleNavigation).Style(s.Align(s.Center), s.Gap(t.Space(uikit.SpaceS)), s.Width(s.Fill), s.MinHeight(uikit.HeightControlSmall),
+				s.Padding(0, t.Space(uikit.SpaceL), t.Space(uikit.SpaceS))).Children(func() {
+				for i, crumb := range path.Segments {
+					if i > 0 {
+						ui.Text("›").Style(s.TextColor(s.Palette.TextMuted), s.NoShrink(true))
 					}
-				}
-				last := i == len(path.Segments)-1
-				if last {
-					uikit.DataBody(crumb.Label).Current(ui.CurrentPage).Shrink(1)
-				} else if link := uikit.LinkButton(crumb.Label); link.Clicked() {
-					jump()
-				}
-				menu := func(m *ui.Menu) {
-					if len(crumb.Siblings) == 0 {
-						m.Item(locales.JsonBreadcrumbNoSiblings()).Disabled(true)
-					}
-					for _, sibling := range crumb.Siblings {
-						item := m.Item(sibling.Label).ID(strconv.Itoa(sibling.Start)).
-							Radio(sibling.Segment == crumb.Segment)
-						if item.Chosen() {
-							view.Select(sibling.Start, sibling.End)
-							if focus != nil {
-								focus()
-							}
+					jump := func() {
+						view.Select(crumb.Start, crumb.End)
+						if focus != nil {
+							focus()
 						}
 					}
-					if crumb.More {
-						m.Separator()
-						m.Item(locales.JsonBreadcrumbMore(jsonc.BreadcrumbSiblingLimit)).Disabled(true)
+					last := i == len(path.Segments)-1
+					if last {
+						uikit.DataBody(crumb.Label).Current(ui.CurrentPage).Style(s.Shrink(1))
+					} else {
+						uikit.LinkButton(crumb.Label).OnClick(jump)
 					}
+					menu := func(m *ui.Menu) {
+						if len(crumb.Siblings) == 0 {
+							m.Item(locales.JsonBreadcrumbNoSiblings()).Disabled(true)
+						}
+						for _, sibling := range crumb.Siblings {
+							m.Item(sibling.Label).ID(strconv.Itoa(sibling.Start)).
+								Radio(sibling.Segment == crumb.Segment).
+								OnClick(func() {
+									view.Select(sibling.Start, sibling.End)
+									if focus != nil {
+										focus()
+									}
+								})
+						}
+						if crumb.More {
+							m.Separator()
+							m.Item(locales.JsonBreadcrumbMore(jsonc.BreadcrumbSiblingLimit)).Disabled(true)
+						}
+					}
+					uikit.PopoverMenuButton(uikit.LinkButton("▾").Label(locales.JsonBreadcrumbSiblingFor(crumb.Label)), menu)
 				}
-				uikit.PopoverMenuButton(uikit.LinkButton("▾").Label(locales.JsonBreadcrumbSiblingFor(crumb.Label)), menu)
-			}
+			})
 		})
 	})
 }

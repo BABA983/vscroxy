@@ -45,8 +45,6 @@ const (
 	outlineCollapseWidth = 560
 )
 
-// TODO(mygo 1.0): ui.Handle is gone: an ui.Element lasts as long as the element; keep it with .Ref(&el)
-// TODO(mygo 1.0): ui.OutlineState is gone: ui.Tree and ui.OutlineTable take the items, a key and their children; what is open is .Expanded(set), a *ui.Set of keys
 type outlinePanel struct {
 	key, query string
 	kind       outlineKind
@@ -54,11 +52,12 @@ type outlinePanel struct {
 	crumbs     *jsonBreadcrumbs
 	crumb      jsonCrumbSource
 	split      float32
-	pane       ui.Handle
-	input      ui.Handle
-	tree       ui.OutlineState[string]
-	followRow  int
-	followKey  string
+	pane       ui.Element
+	input      ui.Element
+	// expanded is the tree's open rows: the user's own arrows and the path
+	// to the symbol under the caret both change it.
+	expanded  *ui.Set[string]
+	followKey string
 
 	compact        bool
 	collapsed      bool
@@ -85,7 +84,7 @@ func (a *app) outlinePanelFor(view *editor.State) *outlinePanel {
 	}
 	p := a.outline.panels[view]
 	if p == nil {
-		p = &outlinePanel{split: 73}
+		p = &outlinePanel{split: 73, expanded: ui.NewSet[string]()}
 		a.outline.panels[view] = p
 	}
 	return p
@@ -160,147 +159,153 @@ func (p *outlinePanel) setSymbols(symbols []*outlineSymbol) {
 	p.ready = true
 }
 
-// setPaneWidth reads the body pane's width from the frame before this one. A
-// zero width means the pane was just built, so the last mode stays for one
-// frame rather than flickering between layouts. Expanding the outline by hand
-// in a narrow pane lasts until the pane is wide enough again.
-func (p *outlinePanel) setPaneWidth(width float32) {
-	if width <= 0 {
-		return
-	}
-	p.compact = width < outlineCompactWidth
-	if width >= outlineCollapseWidth {
-		p.expandedNarrow = false
-	}
-	p.collapsed = width < outlineCollapseWidth && !p.expandedNarrow
+// outlineMode is the shape the outline takes for the pane width: full beside
+// the editor, compact without value hints, or a button in the breadcrumb row
+// while the pane is too narrow for a column.
+type outlineMode struct {
+	open      bool
+	compact   bool
+	collapsed bool
 }
 
 // outlineView places the outline beside the editor rather than in a separate
 // panel: the body already has one pane per side and its own header row, so a
 // split keeps the caret, breadcrumbs and find bar with the text they describe.
 func (a *app) outlineView(view *editor.State, target outlineTarget, draw func()) {
-	c := ui.Current()
-	if !a.outline.open {
-		draw()
-		return
-	}
 	p := a.outlineLoad(view, target)
 	a.outline.active = p
-	p.setPaneWidth(p.pane.Bounds().W)
-	// TODO(mygo 1.0): Bind is gone: keep the element with .Ref(&el)
-	ui.Row().Style(s.Grow(1), s.Width(s.Fill), s.MinHeight(0)).Bind(&p.pane).Children(func() {
-		// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
-		if p.collapsed {
-			ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Height(s.Fill)).Children(draw)
-			// The collapsed outline keeps a way back in without taking a
-			// column from the editor: the same icon and tip as the section.
-			t := c.Theme()
-			// It sits in the breadcrumb row, left of Copy path. The editor's
-			// find bar and scrollbar both start below that row.
-			// TODO(mygo 1.0): c.Key is gone: give an element its key with .Key(k), and keyed rows with ui.For
-			if uikit.IconButton(c.Key("outline-restore-"+target.key), locales.Outline(), locales.ToggleOutline(), lucide.List()).
-				Absolute().Top(-uikit.Scaled(uikit.HeightControl)).
-				Right(t.Space(uikit.SpaceM) + uikit.Scaled(uikit.WidthNumber)).Clicked() {
-				p.expandedNarrow = true
-				p.collapsed = false
+	ui.Row().Style(s.Grow(1), s.Width(s.Fill), s.MinHeight(0)).Ref(&p.pane).Children(func() {
+		// The pane's width decides the shape. A zero width means the pane is
+		// not laid out yet, so the full one shows until it is. Expanding the
+		// outline by hand in a narrow pane lasts until the pane is wide
+		// enough again.
+		paneSize := p.pane.Size()
+		ui.DynamicOn(seeing(func() outlineMode {
+			width := paneSize.Get().Width
+			return outlineMode{
+				open:      a.outline.open,
+				compact:   width < outlineCompactWidth,
+				collapsed: width > 0 && width < outlineCollapseWidth && !p.expandedNarrow,
 			}
-			return
-		}
-		uikit.SplitPercent(c.Key("outline-"+target.key), &p.split, draw, func() {
-			a.outlineSection(p, view)
-		}).FillWidth().SplitReset(73)
+		}).Get, func(mode outlineMode) {
+			p.compact, p.collapsed = mode.compact, mode.collapsed
+			if !mode.open {
+				draw()
+				return
+			}
+			if p.collapsed {
+				ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Height(s.Fill)).Children(draw)
+				// The collapsed outline keeps a way back in without taking a
+				// column from the editor: the same icon and tip as the section.
+				t := ui.Current().Theme()
+				// It sits in the breadcrumb row, left of Copy path. The editor's
+				// find bar and scrollbar both start below that row.
+				ui.Box().Style(s.Position(s.Absolute), s.Top(-uikit.Scaled(uikit.HeightControl)),
+					s.Right(t.Space(uikit.SpaceM)+uikit.Scaled(uikit.WidthNumber))).Children(func() {
+					uikit.IconButton(locales.Outline(), locales.ToggleOutline(), lucide.List()).OnClick(act(func() {
+						p.expandedNarrow = true
+					}))
+				})
+				return
+			}
+			t := ui.Current().Theme()
+			uikit.SplitPercent(bound(&p.split), draw, func() {
+				a.outlineSection(p, view, t)
+			}).Reset(73).Style(s.Width(s.Fill))
+		})
 	})
 }
 
-func (a *app) outlineSection(p *outlinePanel, view *editor.State) {
-	c := ui.Current()
-	t := c.Theme()
-	// TODO(mygo 1.0): .Background(uikit.Colors(t).Window) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	ui.Column().Style(s.MinWidth(0), s.Width(s.Fill), s.Height(s.Fill), s.Background(uikit.Colors(t).Window)).Children(func() {
-		// TODO(mygo 1.0): .Padding(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-		// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceXS)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+func (a *app) outlineSection(p *outlinePanel, view *editor.State, t *ui.Theme) {
+	ui.Column().Style(s.MinWidth(0), s.Width(s.Fill), s.Height(s.Fill), s.Background(uikit.P.Window)).Children(func() {
 		ui.Row().Style(s.Height(uikit.HeightControl), s.Padding(0, t.Space(uikit.SpaceM)), s.Gap(t.Space(uikit.SpaceXS)), s.Align(s.Center)).Children(func() {
-			ui.Icon(lucide.List()).Size(uikit.IconInline, uikit.IconInline).Style(s.TextColor(s.Palette.TextMuted), s.NoShrink(true))
-			uikit.BodyStrong(locales.Outline()).Shrink(0)
+			ui.Icon(lucide.List()).Style(s.Width(uikit.IconInline), s.Height(uikit.IconInline), s.TextColor(s.Palette.TextMuted), s.NoShrink(true))
+			uikit.BodyStrong(locales.Outline()).Style(s.Shrink(0))
 			ui.Box().Style(s.Grow(1))
-			if uikit.IconButton(locales.HideOutline(), locales.ToggleOutline(), lucide.PanelRightClose()).Clicked() {
+			uikit.IconButton(locales.HideOutline(), locales.ToggleOutline(), lucide.PanelRightClose()).OnClick(act(func() {
 				a.outline.open = false
-			}
+			}))
 		})
-		// TODO(mygo 1.0): .Padding is an attribute now: put s.Padding(…) in the element's Style, given a signal or a function of the state
-		ui.Row().Padding(0, t.Space(uikit.SpaceM), t.Space(uikit.SpaceS)).Children(func() {
-			uikit.Input(&p.query).Bind(&p.input).Label(locales.FilterOutline()).
-				Placeholder(locales.FilterOutline()).Height(uikit.HeightRow).Grow(1).MinWidth(0)
+		ui.Row().Style(s.Padding(0, t.Space(uikit.SpaceM), t.Space(uikit.SpaceXS))).Children(func() {
+			uikit.Input(bound(&p.query)).Placeholder(locales.FilterOutline()).
+				Ref(&p.input).Label(locales.FilterOutline()).Style(s.Height(uikit.HeightRow), s.Grow(1), s.MinWidth(0))
 		})
 		ui.Divider()
-		if p.tooLarge {
-			uikit.Hint(locales.OutlineTooLarge()).Padding(t.Space(uikit.SpaceM))
-			return
-		}
-		if len(p.roots) == 0 {
-			uikit.Hint(locales.NoOutlineSymbols()).Padding(t.Space(uikit.SpaceM))
-			return
-		}
-		p.refreshFilter(a, view)
-		p.followKey = p.symbolAtCursor(view.Cursor())
-		p.openAncestors(p.followKey)
-		p.followRow = p.rowOf(p.followKey)
-		beforeKey := p.followKey
-		p.tree.List.Selected = &p.followRow
-		// Each level keeps a full theme step, so depth still reads when the
-		// value hints have to go. Zero lets the outline choose its default.
-		p.tree.Indent = 0
-		if p.compact {
-			p.tree.Indent = t.Space(uikit.SpaceL)
-		}
-		p.tree.List.Label = func(row int) string {
-			if sym := p.symbol(p.tree.Item(row)); sym != nil {
-				return sym.label
-			}
-			return ""
-		}
-		// The outline is a list: its rows' selection fill and arrows come
-		// from the list theme, so a chosen row is the kit's 7% wash with
-		// ordinary text, never the primary ink.
-		c.SetTheme(uikit.ListTheme(t, view.Focused()))
-		// TODO(mygo 1.0): ui.Outline is ui.Tree in 1.0: ui.Tree(roots, key, children, func(it T, r ui.TreeRow) { … }); what is open is .Expanded(set), a *ui.Set of keys
-		ui.Outline(&p.tree, p.rootKeys(), p.childKeys, func(key string) {
-			sym := p.symbol(key)
-			if sym == nil {
+		// The symbols follow the buffer and the filter: a new version or a
+		// typed query makes the rows anew, while the field itself stays.
+		ui.DynamicOn(see(func() string {
+			return strconv.FormatUint(view.Buffer.Version(), 10) + "\x00" + p.query
+		}), func(version string) {
+			loaded := a.outlineLoad(view, outlineTarget{key: p.key, kind: p.kind, crumbs: p.crumbs, crumb: p.crumb, focus: p.focus})
+			if loaded.tooLarge {
+				uikit.Hint(locales.OutlineTooLarge()).Style(s.Padding(t.Space(uikit.SpaceM)))
 				return
 			}
-			// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceXS)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-			// TODO(mygo 1.0): .Padding(t.Space(uikit.SpaceS)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-			row := ui.Row().Label(sym.label).Style(s.Gap(t.Space(uikit.SpaceXS)), s.Align(s.Center), s.Width(s.Fill), s.Padding(0, t.Space(uikit.SpaceS)), s.MinHeight(uikit.HeightRow), s.Overflow(s.Clip))
-			row.Children(func() {
-				ui.Icon(outlineIconSVG(p.kind, sym)).Size(uikit.IconInline, uikit.IconInline).
-					Style(s.TextColor(s.Palette.TextMuted), s.NoShrink(true))
-				if sym.key != "" && strings.HasSuffix(sym.key, "/more") {
-					uikit.Tip(uikit.Hint(sym.label).TextColor(s.Palette.Text).SingleLine().MinWidth(0).Shrink(1), sym.label)
-				} else {
-					uikit.Tip(fuzzyListBody(sym.label, p.matches[key]).Style(s.SingleLine(true), s.MinWidth(0), s.Shrink(1)), sym.label)
-				}
-				// Hints are useful context at full width, but a label must
-				// not lose what is left of its row to a value preview.
-				// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
-				if sym.hint != "" && !p.compact {
-					ui.Box().Style(s.Grow(1))
-					uikit.DataMeta(sym.hint).TextColor(s.Palette.TextMuted).SingleLine().Shrink(0)
-				}
-				// A label that shrinks to its minimum still ends inside the
-				// row's padding, not against the section's edge.
-				// TODO(mygo 1.0): .Width(t.Space(uikit.SpaceS)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Width(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-				ui.Box().Style(s.Width(t.Space(uikit.SpaceS)), s.NoShrink(true))
-			})
-		}).Style(s.Grow(1), s.MinHeight(0))
-		c.SetTheme(t)
-		// A click writes the row it chose into List.Selected; follow-cursor
-		// sets the same row from the caret. Only a different row is a click.
-		if p.followRow >= 0 && p.followRow < p.tree.Rows() {
-			if key := p.tree.Item(p.followRow); key != "" && key != beforeKey {
-				p.reveal(view, key)
+			if len(loaded.roots) == 0 {
+				uikit.Hint(locales.NoOutlineSymbols()).Style(s.Padding(t.Space(uikit.SpaceM)))
+				return
 			}
-		}
+			p.refreshFilter(a, view)
+			follow := p.symbolAtCursor(view.Cursor())
+			p.followKey = follow
+			p.openAncestors(follow)
+			selected := ui.NewSignal(follow)
+			// The caret moves the choice with it; a row the user picks moves
+			// the caret to the symbol it names.
+			ui.Watch(see(func() string { return p.symbolAtCursor(view.Cursor()) }), func(key, _ string) {
+				if key != selected.Peek() {
+					p.openAncestors(key)
+					selected.Set(key)
+				}
+			})
+			ui.Watch(selected.Get, func(key, _ string) {
+				if key == "" || key == p.symbolAtCursor(view.Cursor()) {
+					return
+				}
+				p.reveal(view, key)
+			})
+			var tree *ui.TreeElement[string, string]
+			// The outline is a list: its rows' selection fill and arrows come
+			// from the list theme, so a chosen row is the kit's 7% wash with
+			// ordinary text, never the primary ink.
+			ui.Themed(func() *ui.Theme {
+				focused := tree != nil && tree.FocusWithin()
+				return uikit.ListTheme(t, focused)
+			}).Style(s.Background(s.Transparent), s.Grow(1), s.MinHeight(0)).Children(func() {
+				tree = ui.Tree(p.rootKeys(), func(key string) string { return key }, p.childKeys, func(key string, _ ui.TreeRow) {
+					sym := p.symbol(key)
+					if sym == nil {
+						return
+					}
+					row := ui.Row().Label(sym.label).Style(s.Gap(t.Space(uikit.SpaceXS)), s.Align(s.Center), s.Width(s.Fill),
+						s.Padding(0, t.Space(uikit.SpaceS)), s.MinHeight(uikit.HeightRow), s.Overflow(s.Clip))
+					row.Children(func() {
+						ui.Icon(outlineIconSVG(p.kind, sym)).Style(s.Width(uikit.IconInline), s.Height(uikit.IconInline),
+							s.TextColor(s.Palette.TextMuted), s.NoShrink(true))
+						if sym.key != "" && strings.HasSuffix(sym.key, "/more") {
+							uikit.Tip(uikit.Hint(sym.label).Style(s.TextColor(s.Palette.Text), s.SingleLine(true), s.MinWidth(0), s.Shrink(1)), sym.label)
+						} else {
+							uikit.Tip(fuzzyListBody(sym.label, p.matches[key]).Style(s.SingleLine(true), s.MinWidth(0), s.Shrink(1)), sym.label)
+						}
+						// Hints are useful context at full width, but a label must
+						// not lose what is left of its row to a value preview. The
+						// narrow mode is part of what made this tree, so it reads
+						// plainly here.
+						if sym.hint != "" && !p.compact {
+							ui.Box().Style(s.Grow(1))
+							uikit.DataMeta(sym.hint).Style(s.TextColor(s.Palette.TextMuted), s.SingleLine(true), s.Shrink(0))
+						}
+						// A label that shrinks to its minimum still ends inside the
+						// row's padding, not against the section's edge.
+						ui.Box().Style(s.Width(t.Space(uikit.SpaceS)), s.NoShrink(true))
+					})
+				})
+				if p.compact {
+					tree.Indent(t.Space(uikit.SpaceL))
+				}
+				tree.Expanded(p.expanded).Select(selected)
+			})
+		})
 	})
 }
 
@@ -402,7 +407,7 @@ func (p *outlinePanel) refreshFilter(a *app, view *editor.State) {
 			p.filterRoots = append(p.filterRoots, sym.key)
 		}
 		if sym.parent != "" {
-			p.tree.Open.Add(sym.parent)
+			p.expanded.Add(sym.parent)
 		}
 	}
 }
@@ -432,18 +437,9 @@ func (p *outlinePanel) symbolAtCursor(cursor int) string {
 
 func (p *outlinePanel) openAncestors(key string) {
 	for parent := p.symbol(key); parent != nil && parent.parent != ""; {
-		p.tree.Open.Add(parent.parent)
+		p.expanded.Add(parent.parent)
 		parent = p.symbol(parent.parent)
 	}
-}
-
-func (p *outlinePanel) rowOf(key string) int {
-	for row := range p.tree.Rows() {
-		if p.tree.Item(row) == key {
-			return row
-		}
-	}
-	return -1
 }
 
 func (p *outlinePanel) reveal(view *editor.State, key string) {

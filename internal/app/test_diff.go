@@ -30,31 +30,30 @@ func (a *app) openTestDiff(result request.TestResult) {
 // the right, as the script reported them.
 func (a *app) testDiffModal(t *ui.Theme) {
 	c := ui.Current()
-	if !a.testDiffOpen {
-		return
-	}
-	title := locales.TestDiffNamed(a.testDiffName)
-	// TODO(mygo 1.0): c.Size() returns a ui.Reader[ui.Size] (.Get().Width, .Get().Height) in 1.0: read it with Get in a binding to follow it
-	_, height := c.Size()
-	uikit.Modal(&a.testDiffOpen, title, func() {
-		uikit.DialogColumn(uikit.DialogLarge).Height(min(620, height-80)).Children(func() {
-			uikit.DialogTitle(title)
-			// TODO(mygo 1.0): .Padding(t.Space(uikit.SpaceL)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-			// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceL)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	size := c.Size()
+	open := bound(&a.testDiffOpen)
+	// Keep the share of the width the reader dragged the divider to, for
+	// the next failure this session.
+	ui.Watch(open.Get, func(v, prev bool) {
+		if prev && !v && a.testDiff != nil {
+			a.testDiffSplit = a.testDiff.SplitPercent
+		}
+	})
+	title := see(func() string { return locales.TestDiffNamed(a.testDiffName) })
+	uikit.Modal(open, title, func() {
+		uikit.DialogColumn(uikit.DialogLarge).Style(s.Height(func() float32 { return min(620, size.Get().Height-80) })).Children(func() {
+			uikit.Heading(title).Style(s.TextColor(s.Palette.Text))
 			ui.Row().Style(s.Padding(0, t.Space(uikit.SpaceL)), s.Gap(t.Space(uikit.SpaceL))).Children(func() {
-				uikit.Meta(locales.ExpectedValue()).Grow(1)
-				uikit.Meta(locales.ActualValue()).Grow(1)
+				uikit.Meta(locales.ExpectedValue()).Style(s.Grow(1))
+				uikit.Meta(locales.ActualValue()).Style(s.Grow(1))
 			})
-			if a.testDiff != nil {
-				a.testDiff.Font = ui.Font{Family: uikit.FontMono, Size: uikit.TextBody}
-				a.testDiff.Theme = uikit.EditorThemeFor(t, false)
-				editor.DiffView(a.testDiff).Grow(1).MinHeight(0).FillWidth()
-				a.testDiffSplit = a.testDiff.SplitPercent
+			if diff := a.testDiff; diff != nil {
+				diff.Font = editor.Font{Family: uikit.FontMono, Size: uikit.TextBody}
+				diff.Theme = uikit.EditorThemeFor(t, false)
+				editor.DiffView(diff).Style(s.Grow(1), s.MinHeight(0), s.Width(s.Fill))
 			}
 			uikit.DialogFooter().Children(func() {
-				if uikit.PrimaryButton(locales.Close()).Clicked() {
-					a.testDiffOpen = false
-				}
+				uikit.PrimaryButton(locales.Close()).OnClick(act(func() { a.testDiffOpen = false }))
 			})
 		})
 	})

@@ -95,15 +95,15 @@ func (a *app) certificateStatus(t *ui.Theme) (string, style.Color) {
 	}
 	switch {
 	case s.installing:
-		return locales.InstallingCertificate(), t.TextMuted
+		return locales.InstallingCertificate(), style.Palette.TextMuted
 	case s.checking:
-		return locales.CheckingSystemTrust(), t.TextMuted
+		return locales.CheckingSystemTrust(), style.Palette.TextMuted
 	case s.cert == nil:
-		return locales.LocalCaUnavailable(), t.Warning
+		return locales.LocalCaUnavailable(), style.Palette.Warning
 	case s.err != nil:
-		return locales.TrustNotVerifiedOnThis(), t.Warning
+		return locales.TrustNotVerifiedOnThis(), style.Palette.Warning
 	default:
-		return locales.TrustedByThisSystem(), t.Success
+		return locales.TrustedByThisSystem(), style.Palette.Success
 	}
 }
 
@@ -134,63 +134,92 @@ func (a *app) recomputeDecryptedHTTPS() {
 // one place on the capture screen that says so, and it can be put away; the
 // connection's own pane keeps its facts, not this app's.
 func (a *app) certificateBanner(t *ui.Theme) {
-	s := &a.certificate
-	if a.certBannerOff || a.guide || a.decryptedHTTPS() {
-		return
-	}
 	// Nothing to say until the launch's trust check has answered, and
 	// nothing to say while it trusts the CA.
-	if !s.checked || s.cert != nil && s.err == nil {
-		return
-	}
-	// TODO(mygo 1.0): .Padding(t.Space(uikit.SpaceL)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	// TODO(mygo 1.0): .Background(t.Warning.Alpha(0.12)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	ui.Row().Style(style.Height(uikit.HeightControl), style.Padding(0, t.Space(uikit.SpaceL)), style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center), style.Background(t.Warning.Alpha(0.12))).Children(func() {
-		// TODO(mygo 1.0): .TextColor(t.Warning) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-		ui.Icon(warningIcon).Size(uikit.IconInline, uikit.IconInline).Style(style.TextColor(t.Warning))
-		uikit.Caption(locales.HttpsStaysEncryptedWithoutTrust()).
-			TextColor(t.Warning).Grow(1).SingleLine()
-		if uikit.CompactButton(locales.InstallCertificate()).Clicked() {
-			a.openSettings(2)
-			a.checkCertificate(false)
-		}
-		if uikit.IconButton(locales.DismissCertificateBanner(), locales.DismissCertificateBanner(), closeIcon).Clicked() {
-			a.certBannerOff = true
-		}
+	show := see(func() bool {
+		s := &a.certificate
+		return !a.certBannerOff && !a.guide && !a.decryptedHTTPS() &&
+			s.checked && (s.cert == nil || s.err != nil)
+	})
+	ui.Show(show, func() {
+		ui.Row().Style(style.Height(uikit.HeightControl), style.Padding(0, t.Space(uikit.SpaceL)), style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center), style.Background(style.Palette.Warning.Alpha(0.12))).Children(func() {
+			ui.Icon(warningIcon).Style(style.Width(uikit.IconInline), style.Height(uikit.IconInline), style.TextColor(style.Palette.Warning))
+			uikit.Caption(locales.HttpsStaysEncryptedWithoutTrust()).
+				Style(style.TextColor(style.Palette.Warning), style.Grow(1), style.SingleLine(true))
+			uikit.CompactButton(locales.InstallCertificate()).OnClick(act(func() {
+				a.openSettings(2)
+				a.checkCertificate(false)
+			}))
+			uikit.IconButton(locales.DismissCertificateBanner(), locales.DismissCertificateBanner(), closeIcon).OnClick(act(func() {
+				a.certBannerOff = true
+			}))
+		})
 	})
 }
 
 func (a *app) httpsSettings(t *ui.Theme) {
-	status, color := a.certificateStatus(t)
 	s := &a.certificate
+	status := see(func() string { text, _ := a.certificateStatus(t); return text })
+	statusColor := see(func() style.Color { _, color := a.certificateStatus(t); return color })
+	domains := func() []string { return splitHosts(a.sslHosts) }
+	excluded := func() []string { return splitHosts(a.sslExclude) }
+	allowed := func() []string { return splitHosts(a.sslUntrusted) }
+	summary := func() string {
+		switch {
+		case len(a.sslApps) > 0:
+			return locales.DomainAndLocalRules(len(domains()), len(a.sslApps))
+		case len(domains()) > 0:
+			return strings.Join(domains(), ", ")
+		}
+		return locales.None()
+	}
+	summaryHint := func() string {
+		switch {
+		case len(a.sslApps) > 0:
+			return locales.ListedDomainsOrExactLocal()
+		case len(domains()) > 0:
+			return locales.TheseDomainsAndTheirSubdomains()
+		}
+		return locales.EnableADomainOrA2()
+	}
+	joined := func(hosts func() []string) func() string {
+		return func() string {
+			if list := hosts(); len(list) > 0 {
+				return strings.Join(list, ", ")
+			}
+			return locales.None()
+		}
+	}
 	uikit.SettingsCardPage(locales.HttpsDecryption(), locales.TrustingTheCaMakesDecryption(), func() {
 		uikit.SettingsCard(locales.Certificate(), func() {
 			settingsCardBlock(locales.Trust(), func() ui.Element {
-				// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceXS)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 				return ui.Column().Style(style.Gap(t.Space(uikit.SpaceXS))).Children(func() {
-					uikit.BodyStrong(status).TextColor(color)
-					if s.cert != nil {
-						uikit.Body(cmp.Or(s.cert.Subject.CommonName, s.cert.Subject.String()))
-						uikit.Meta(locales.CertValid(s.cert.NotBefore.Local().Format("2006-01-02"), s.cert.NotAfter.Local().Format("2006-01-02")))
-						fingerprint := fmt.Sprintf("%X", sha256.Sum256(s.cert.Raw))
-						uikit.Tip(uikit.Meta(locales.Sha256Fingerprint(fingerprint)).Font(uikit.FontMono).SingleLine(), fingerprint).Selectable()
-					}
-					if s.installing {
+					uikit.BodyStrong(status).Style(style.TextColor(statusColor))
+					ui.Show(see(func() bool { return a.certificate.cert != nil }), func() {
+						cert := a.certificate.cert
+						uikit.Body(cmp.Or(cert.Subject.CommonName, cert.Subject.String()))
+						uikit.Meta(locales.CertValid(cert.NotBefore.Local().Format("2006-01-02"), cert.NotAfter.Local().Format("2006-01-02")))
+						fingerprint := fmt.Sprintf("%X", sha256.Sum256(cert.Raw))
+						uikit.Tip(uikit.Meta(locales.Sha256Fingerprint(fingerprint)).Style(style.Font(uikit.FontMono), style.SingleLine(true)), fingerprint).Selectable()
+					})
+					ui.Show(see(func() bool { return a.certificate.installing }), func() {
 						uikit.Meta(locales.IfTheSystemAsksFor())
-					}
-					if s.checked && !s.checking && s.err != nil {
+					})
+					ui.Show(see(func() bool {
+						s := &a.certificate
+						return s.checked && !s.checking && s.err != nil
+					}), func() {
 						problem := s.err.Error()
 						if errors.Is(s.err, os.ErrNotExist) {
 							problem = locales.CaFileNotFoundStart()
 						}
-						uikit.Tip(uikit.Caption(problem).TextColor(t.Warning).SingleLine(), s.err.Error())
-					}
-					if s.installErr != nil {
+						uikit.Tip(uikit.Caption(problem).Style(style.TextColor(style.Palette.Warning), style.SingleLine(true)), s.err.Error())
+					})
+					ui.Show(see(func() bool { return a.certificate.installErr != nil }), func() {
 						if errors.Is(s.installErr, system.ErrInstallCancelled) {
 							uikit.Meta(locales.InstallationCancelledYouCanTry())
 						} else {
-							uikit.Tip(uikit.ErrorText(locales.InstallationFailed(s.installErr.Error())).MaxLines(2), s.installErr.Error())
+							uikit.Tip(uikit.ErrorText(locales.InstallationFailed(s.installErr.Error())).Style(style.MaxLines(2)), s.installErr.Error())
 							switch runtime.GOOS {
 							case "darwin":
 								uikit.Meta(locales.ManualFallbackUseShowCertificate())
@@ -200,96 +229,79 @@ func (a *app) httpsSettings(t *ui.Theme) {
 								uikit.Meta(locales.ManualFallbackUseShowCertificate3())
 							}
 						}
-					}
+					})
 				})
 			}, "")
 			// The buttons are their own row, so a disabled one does not
 			// gray the Trust label.
 			settingsCardBlock("", func() ui.Element {
-				// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 				return ui.Row().Style(style.Gap(t.Space(uikit.SpaceM)), style.Wrap(true)).Children(func() {
-					if uikit.Tip(uikit.PrimaryButton(locales.InstallTrust()), locales.TrustTheLocalCaOn()).Disabled(s.checking || s.cert == nil || s.checked && s.err == nil).Clicked() {
+					installDisabled := see(func() bool {
+						s := &a.certificate
+						return s.checking || s.cert == nil || s.checked && s.err == nil
+					})
+					uikit.Tip(uikit.PrimaryButton(locales.InstallTrust()), locales.TrustTheLocalCaOn()).Disabled(installDisabled).OnClick(act(func() {
 						a.checkCertificate(true)
-					}
-					if uikit.SecondaryButtonBusy(locales.CheckAgain(), s.checking).Clicked() {
+					}))
+					uikit.SecondaryButtonBusy(locales.CheckAgain(), see(func() bool { return a.certificate.checking })).OnClick(act(func() {
 						a.checkCertificate(false)
-					}
-					if uikit.Tip(uikit.SecondaryButton(locales.ShowCertificate()), a.caPath).Disabled(a.caPath == "").Clicked() {
+					}))
+					uikit.Tip(uikit.SecondaryButton(locales.ShowCertificate()), a.caPath).Disabled(a.caPath == "").OnClick(act(func() {
 						a.revealCA()
-					}
+					}))
 				})
 			}, certificateScope())
 		})
 		uikit.SettingsCard(locales.Decryption(), func() {
 			a.settingRow("https.allDomains", locales.EveryDomain(), func() ui.Element {
-				all := a.sslAll
-				toggle := uikit.SettingsSwitch(&all, locales.DecryptEveryDomain())
-				if toggle.Changed() {
-					cfg := a.inspectionConfig()
-					cfg.All = all
-					a.saveSSL(cfg)
-				}
-				return toggle
-			}, locales.DecryptEveryNewHttpsConnection())
-			domains := splitHosts(a.sslHosts)
-			summary := locales.None()
-			hint := locales.EnableADomainOrA2()
-			switch {
-			case len(a.sslApps) > 0:
-				summary = locales.DomainAndLocalRules(len(domains), len(a.sslApps))
-				hint = locales.ListedDomainsOrExactLocal()
-			case len(domains) > 0:
-				summary = strings.Join(domains, ", ")
-				hint = locales.TheseDomainsAndTheirSubdomains()
-			}
-			a.settingBlock("https.domains", locales.DomainsAndApps(), func() ui.Element {
-				// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceL)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-				return ui.Row().Style(style.Gap(t.Space(uikit.SpaceL)), style.Align(style.Center)).Children(func() {
-					if uikit.SecondaryButton(locales.ManageDomains()).Clicked() {
-						a.sslOpen = true
+				all := ui.NewSignal(a.sslAll)
+				ui.Watch(all.Get, func(on, before bool) {
+					if on == before {
+						return
 					}
-					uikit.Tip(uikit.Hint(summary).SingleLine().Shrink(1).MinWidth(0), summary)
+					cfg := a.inspectionConfig()
+					cfg.All = on
+					a.saveSSL(cfg)
+					changed()
 				})
-			}, hint)
-			excluded := splitHosts(a.sslExclude)
-			excludedSummary := locales.None()
-			if len(excluded) > 0 {
-				excludedSummary = strings.Join(excluded, ", ")
-			}
+				return uikit.SettingsSwitch(all, locales.DecryptEveryDomain())
+			}, locales.DecryptEveryNewHttpsConnection())
+			a.settingBlock("https.domains", locales.DomainsAndApps(), func() ui.Element {
+				return ui.Row().Style(style.Gap(t.Space(uikit.SpaceL)), style.Align(style.Center)).Children(func() {
+					uikit.SecondaryButton(locales.ManageDomains()).OnClick(act(func() {
+						a.sslOpen = true
+					}))
+					uikit.Tip(uikit.Hint(summary).Style(style.SingleLine(true), style.Shrink(1), style.MinWidth(0)), summary)
+				})
+			}, summaryHint())
 			// A card block like its neighbours: the label-column SettingsRow
 			// ignored the card's inset, so its label sat on the card's edge.
+			excludedSummary := joined(excluded)
 			a.settingBlock("https.neverDecrypt", locales.NeverDecrypt(), func() ui.Element {
-				// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceL)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 				return ui.Row().Style(style.Gap(t.Space(uikit.SpaceL)), style.Align(style.Center)).Children(func() {
-					if uikit.SecondaryButton(locales.ManageExclusions()).Clicked() {
+					uikit.SecondaryButton(locales.ManageExclusions()).OnClick(act(func() {
 						a.sslOpen = true
-					}
-					uikit.Tip(uikit.Hint(excludedSummary).SingleLine().Shrink(1).MinWidth(0), excludedSummary)
+					}))
+					uikit.Tip(uikit.Hint(excludedSummary).Style(style.SingleLine(true), style.Shrink(1), style.MinWidth(0)), excludedSummary)
 				})
 			}, locales.NeverDecryptHint(), locales.NeverDecryptHint())
-			allowed := splitHosts(a.sslUntrusted)
-			allowedSummary := locales.None()
-			if len(allowed) > 0 {
-				allowedSummary = strings.Join(allowed, ", ")
-			}
+			allowedSummary := joined(allowed)
 			a.settingBlock("https.allowUntrusted", locales.AllowUntrustedUpstream(), func() ui.Element {
-				// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceL)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 				return ui.Row().Style(style.Gap(t.Space(uikit.SpaceL)), style.Align(style.Center)).Children(func() {
-					if uikit.SecondaryButton(locales.ManageExceptions()).Clicked() {
+					uikit.SecondaryButton(locales.ManageExceptions()).OnClick(act(func() {
 						a.sslOpen = true
-					}
-					uikit.Tip(uikit.Hint(allowedSummary).SingleLine().Shrink(1).MinWidth(0), allowedSummary)
+					}))
+					uikit.Tip(uikit.Hint(allowedSummary).Style(style.SingleLine(true), style.Shrink(1), style.MinWidth(0)), allowedSummary)
 				})
 			}, locales.AllowUntrustedUpstreamHint())
 		})
 		uikit.SettingsCard(locales.Wireshark(), func() {
 			a.settingBlock("https.keyLog", locales.TlsKeyLog(), func() ui.Element {
-				// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 				return ui.Row().Style(style.Gap(t.Space(uikit.SpaceM)), style.Wrap(true), style.Align(style.Center)).Children(func() {
-					if uikit.SecondaryButton(locales.TlsKeyLog2()).Clicked() {
+					uikit.SecondaryButton(locales.TlsKeyLog2()).OnClick(act(func() {
 						a.openKeyLog()
-					}
-					uikit.Tip(uikit.Mono(cmp.Or(a.keyLogPath, "Off")).TextColor(t.TextMuted).SingleLine().MaxWidth(260), a.keyLogPath)
+					}))
+					uikit.Tip(uikit.Mono(cmp.Or(a.keyLogPath, "Off")).Style(style.TextColor(style.Palette.TextMuted), style.SingleLine(true), style.MaxWidth(260)), a.keyLogPath)
 				})
 			}, locales.WriteTlsSecretsToA())
 		})
@@ -369,14 +381,29 @@ func httpsDecryptionMenu(a *app, f flow) []action {
 func (a *app) connectPanel(f flow) {
 	c := ui.Current()
 	t := c.Theme()
-	// TODO(mygo 1.0): c.Size() returns a ui.Reader[ui.Size] (.Get().Width, .Get().Height) in 1.0: read it with Get in a binding to follow it
-	width, height := c.Size()
-	domainEnabled := a.inspectionConfig().Decrypts(f.host)
+	size := c.Size()
+	domainEnabled := func() bool { return a.inspectionConfig().Decrypts(f.host) }
 	e := f.conn.explanation()
 	failed := f.conn.error != ""
-	inspection := func() {
+	// The panel's shape follows the window's width and height and the host's
+	// rule: a remake only when one of those crosses, so a resize within a
+	// tier keeps what the pointer and the keyboard hold.
+	type panelShape struct {
+		side    bool
+		short   bool
+		decrypt bool
+	}
+	shape := seeing(func() panelShape {
+		sz := size.Get()
+		return panelShape{
+			side:    !a.workbench.sideBySide && sz.Width >= 1100 && (len(f.reqHeader) > 0 || f.reqHeaders != ""),
+			short:   sz.Height <= 760,
+			decrypt: domainEnabled(),
+		}
+	})
+	inspection := func(shape panelShape) {
 		padding, gap := float32(16), float32(10)
-		if height <= 760 {
+		if shape.short {
 			padding, gap = 10, 6
 		}
 		// One scroll: at a short window the whole explanation moves, rather
@@ -384,7 +411,6 @@ func (a *app) connectPanel(f flow) {
 		// reads in a column of a comfortable measure, not the full width of a
 		// wide window.
 		ui.ScrollView().Style(style.Grow(1), style.MinHeight(0), style.Width(style.Fill)).Children(func() {
-			// TODO(mygo 1.0): .Padding(t.Space(uikit.SpaceXL)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 			ui.Column().Style(style.MaxWidth(880), style.Padding(padding, t.Space(uikit.SpaceXL)), style.Gap(gap)).Children(func() {
 				// One line says what this row is, and the button beside it
 				// is the way out: everything else about why the tunnel is
@@ -393,32 +419,27 @@ func (a *app) connectPanel(f flow) {
 				if failed {
 					title = e.title
 				}
-				// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 				ui.Row().Style(style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
-					ui.Icon(lockIcon).Size(uikit.IconLarge, uikit.IconLarge).Style(style.TextColor(style.Palette.Text))
-					uikit.Heading(title).Label(locales.EncryptedNotIndividual()).Grow(1).SingleLine()
+					ui.Icon(lockIcon).Style(style.Width(uikit.IconLarge), style.Height(uikit.IconLarge), style.TextColor(style.Palette.Text))
+					uikit.Heading(title).Label(locales.EncryptedNotIndividual()).Style(style.Grow(1), style.SingleLine(true))
 				})
 				if failed {
 					uikit.Hint(e.summary)
 				}
 				if failed {
 					// What happened: the stage and the raw error, copyable.
-					// TODO(mygo 1.0): .Padding(t.Space(uikit.SpaceL)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-					// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceXS)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 					ui.Column().Style(style.Width(style.Fill), style.Padding(0, t.Space(uikit.SpaceL)), style.Gap(t.Space(uikit.SpaceXS)), style.BorderColor(style.Palette.Danger), style.BorderWidth(0, 0, 0, 2)).Children(func() {
-						// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 						ui.Row().Style(style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
-							uikit.Label(locales.RecordedFailure(cmp.Or(f.conn.errorStage, locales.UnknownStage()))).Grow(1)
-							if uikit.ToolbarButton(locales.CopyError(), locales.CopyTheRecordedError(), false).Gap(t.Space(uikit.SpaceXS)).Children(func() {
-								ui.Icon(copyIcon).Size(uikit.IconInline, uikit.IconInline)
+							uikit.Label(locales.RecordedFailure(cmp.Or(f.conn.errorStage, locales.UnknownStage()))).Style(style.Grow(1))
+							uikit.ToolbarButton(locales.CopyError(), locales.CopyTheRecordedError(), false).Style(style.Gap(t.Space(uikit.SpaceXS))).Children(func() {
+								ui.Icon(copyIcon).Style(style.Width(uikit.IconInline), style.Height(uikit.IconInline))
 								uikit.Caption(locales.Copy())
-							}).Clicked() {
-								// TODO(mygo 1.0): c.Services is gone: take c := ui.Current() before a goroutine starts and change signals in c.Post
-								c.Services().WriteClipboard(f.conn.error)
+							}).OnClick(act(func() {
+								c.WriteClipboard(f.conn.error)
 								a.done(locales.CopiedTheRecordedError())
-							}
+							}))
 						})
-						uikit.Tip(uikit.DataMeta(f.conn.error).TextColor(style.Palette.Danger).Selectable().SingleLine(), f.conn.error)
+						uikit.Tip(uikit.DataMeta(f.conn.error).Selectable().Style(style.TextColor(style.Palette.Danger), style.SingleLine(true)), f.conn.error)
 					})
 				}
 				// What to do next. A failure is read before anything is
@@ -426,22 +447,20 @@ func (a *app) connectPanel(f flow) {
 				// is an independent configuration step; a healthy tunnel
 				// leads with the rule that would decrypt it.
 				if !failed {
-					if domainEnabled {
-						// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceS)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+					if shape.decrypt {
 						ui.Row().Style(style.Gap(t.Space(uikit.SpaceS)), style.Align(style.Center)).Children(func() {
-							ui.Icon(checkIcon).Size(uikit.IconInline, uikit.IconInline).Style(style.TextColor(style.Palette.Success))
-							uikit.Caption(locales.DecryptingNewConnectionsTo(f.host)).TextColor(style.Palette.Success)
+							ui.Icon(checkIcon).Style(style.Width(uikit.IconInline), style.Height(uikit.IconInline), style.TextColor(style.Palette.Success))
+							uikit.Caption(locales.DecryptingNewConnectionsTo(f.host)).Style(style.TextColor(style.Palette.Success))
 						})
 					} else {
-						uikit.Caption(locales.NewConnectionsToHostDecrypted(f.host)).TextColor(style.Palette.TextMuted)
+						uikit.Caption(locales.NewConnectionsToHostDecrypted(f.host)).Style(style.TextColor(style.Palette.TextMuted))
 					}
 				}
-				// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 				ui.Row().Style(style.Gap(t.Space(uikit.SpaceM)), style.Wrap(true), style.Align(style.Center)).Children(func() {
 					record := func() {
-						if uikit.LinkButton(locales.ViewConnectionRecord(), lucide.ChevronRight()).Clicked() {
+						uikit.LinkButton(locales.ViewConnectionRecord(), lucide.ChevronRight()).OnClick(act(func() {
 							a.inspect.pane = inspectorConnection
-						}
+						}))
 					}
 					switch {
 					case failed:
@@ -451,7 +470,7 @@ func (a *app) connectPanel(f flow) {
 					default:
 						x := a.decryptHostAction(f.host)
 						var button ui.Element
-						if domainEnabled {
+						if shape.decrypt {
 							button = uikit.SecondaryButton(x.label)
 						} else {
 							button = uikit.PrimaryButton(x.label)
@@ -460,19 +479,19 @@ func (a *app) connectPanel(f flow) {
 						// host and port: name it in full, and follow the
 						// action's state, for assistive technology.
 						label := locales.DecryptHost(f.host)
-						if domainEnabled {
+						if shape.decrypt {
 							label = locales.StopDecryptingHost(f.host)
 						}
 						button.Label(label)
-						if uikit.Tip(button, locales.ConfigurationForNewConnectionsA()).Clicked() {
+						uikit.Tip(button, locales.ConfigurationForNewConnectionsA()).OnClick(act(func() {
 							x.run()
-						}
+						}))
 						// An open tunnel keeps the rules it was made with;
 						// only a new connection is decrypted.
-						if domainEnabled && a.srv != nil && a.srv.Running() {
-							if uikit.Tip(uikit.SecondaryButton(locales.DropOpenConnections()), locales.CloseTheClientsOpenConnections()).Clicked() {
+						if shape.decrypt && a.srv != nil && a.srv.Running() {
+							uikit.Tip(uikit.SecondaryButton(locales.DropOpenConnections()), locales.CloseTheClientsOpenConnections()).OnClick(act(func() {
 								a.dropConnections()
-							}
+							}))
 						}
 						record()
 					}
@@ -483,17 +502,17 @@ func (a *app) connectPanel(f flow) {
 			})
 		})
 	}
-	// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
-	if !a.workbench.sideBySide && width >= 1100 && (len(f.reqHeader) > 0 || f.reqHeaders != "") {
-		ui.Row().Style(style.Grow(1)).Children(func() {
-			// TODO(mygo 1.0): .Padding(t.Space(uikit.SpaceXL)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-			ui.Column().Style(style.Width(style.Percent(44)), style.Height(style.Fill), style.Padding(t.Space(uikit.SpaceXL), t.Space(uikit.SpaceXL))).Children(func() {
-				a.headerBlock(t, locales.Request(), strings.TrimSpace("CONNECT "+f.host+" "+f.conn.proto), "", f.reqHeader, f.reqHeaders, nil)
+	ui.DynamicOn(shape.Get, func(shape panelShape) {
+		if shape.side {
+			ui.Row().Style(style.Grow(1)).Children(func() {
+				ui.Column().Style(style.Width(style.Percent(44)), style.Height(style.Fill), style.Padding(t.Space(uikit.SpaceXL), t.Space(uikit.SpaceXL))).Children(func() {
+					a.headerBlock(t, locales.Request(), strings.TrimSpace("CONNECT "+f.host+" "+f.conn.proto), "", f.reqHeader, f.reqHeaders, nil)
+				})
+				ui.Box().Style(style.Width(1), style.Height(style.Fill), style.Background(style.Palette.Border))
+				ui.Column().Style(style.Grow(1), style.Height(style.Fill)).Children(func() { inspection(shape) })
 			})
-			ui.Box().Style(style.Width(1), style.Height(style.Fill), style.Background(style.Palette.Border))
-			ui.Column().Style(style.Grow(1), style.Height(style.Fill)).Children(inspection)
-		})
-	} else {
-		ui.Column().Style(style.Grow(1), style.Width(style.Fill)).Children(inspection)
-	}
+		} else {
+			ui.Column().Style(style.Grow(1), style.Width(style.Fill)).Children(func() { inspection(shape) })
+		}
+	})
 }

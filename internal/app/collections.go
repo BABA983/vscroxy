@@ -379,65 +379,63 @@ func (a *app) writeFolders(folders []request.Folder) error {
 func (a *app) folderModal(t *ui.Theme) {
 	c := ui.Current()
 	f := &a.folderUI
-	if !f.open {
-		return
+	size := c.Size()
+	kind := func() string {
+		if strings.Contains(f.draft.Path, "/") {
+			return locales.FolderName()
+		}
+		return locales.Collection()
 	}
-	// TODO(mygo 1.0): c.Size() returns a ui.Reader[ui.Size] (.Get().Width, .Get().Height) in 1.0: read it with Get in a binding to follow it
-	_, height := c.Size()
-	kind := locales.Collection()
-	if strings.Contains(f.draft.Path, "/") {
-		kind = locales.FolderName()
-	}
-	uikit.Modal(&f.open, locales.KindPath(kind, f.draft.Path), func() {
-		uikit.DialogColumn(uikit.DialogLarge).Height(min(560, height-80)).Children(func() {
-			uikit.DialogTitle(locales.KindPath(kind, f.draft.Path))
+	title := func() string { return locales.KindPath(kind(), f.draft.Path) }
+	uikit.Modal(bound(&f.open), title, func() {
+		uikit.DialogColumn(uikit.DialogLarge).Style(style.Height(func() float32 { return min(560, size.Get().Height-80) })).Children(func() {
+			uikit.DialogTitle(title())
 			uikit.Meta(locales.EveryRequestSavedUnderIt())
 			ui.Form(func() {
-				uikit.FormRow(locales.Name(), "", f.problem, func() {
-					uikit.InputState(&f.name, f.problem != "").Label(locales.KindName(kind))
+				uikit.FormRow(locales.Name(), "", see(func() string { return f.problem }), func() {
+					uikit.InputState(bound(&f.name), see(func() bool { return f.problem != "" })).Label(locales.KindName(kind()))
 				})
 			})
 			uikit.Meta(locales.RenamingMovesItsRequestsFolders())
-			uikit.Tabs(&f.tab, "", locales.Auth(), locales.Scripts(), locales.Variables(), locales.Description(), locales.RequestDefaults())
-			// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			uikit.Tabs(bound(&f.tab), "", locales.Auth(), locales.Scripts(), locales.Variables(), locales.Description(), locales.RequestDefaults())
 			ui.Column().Style(style.Grow(1), style.MinHeight(0), style.Gap(t.Space(uikit.SpaceM))).Children(func() {
-				// TODO(mygo 1.0): this switch runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
-				switch f.tab {
-				case 0:
-					// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-					// TODO(mygo 1.0): .Padding(t.Space(uikit.SpaceXS)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-					ui.ScrollView().Style(style.Grow(1), style.MinHeight(0), style.Gap(t.Space(uikit.SpaceM)), style.Padding(0, t.Space(uikit.SpaceXS))).Children(func() {
-						a.authFields(&f.draft.Auth, a.folderAuthTypes(f.draft.Path), f.draft.Path, &f.asapExpiryText)
-					})
-					uikit.Meta(locales.RequestsWhoseAuthIsInherit())
-				case 1:
-					uikit.SubTabs(&f.script, "Folder script", locales.PreRequest(), locales.PostResponse())
-					uikit.Meta(locales.RunsBeforeTheRequestS())
-					if f.script == 0 {
-						authoredText(&f.draft.Pre, &f.pre, &f.preFor, locales.PreRequestScriptOf(kind), "JavaScript")
-					} else {
-						authoredText(&f.draft.Post, &f.post, &f.postFor, locales.PostResponseScriptOf(kind), "JavaScript")
+				// A tab holds its own fields, and the scripts one its own
+				// tab: the page is made anew as either changes, never while
+				// a field in it is typed in.
+				key := func() [2]int { return [2]int{f.tab, f.script} }
+				ui.DynamicOn(seeing(key).Get, func(key [2]int) {
+					switch key[0] {
+					case 0:
+						ui.ScrollView().Style(style.Grow(1), style.MinHeight(0), style.Gap(t.Space(uikit.SpaceM)), style.Padding(0, t.Space(uikit.SpaceXS))).Children(func() {
+							a.authFields(&f.draft.Auth, a.folderAuthTypes(f.draft.Path), f.draft.Path, &f.asapExpiryText)
+						})
+						uikit.Meta(locales.RequestsWhoseAuthIsInherit())
+					case 1:
+						uikit.SubTabs(bound(&f.script), "Folder script", locales.PreRequest(), locales.PostResponse())
+						uikit.Meta(locales.RunsBeforeTheRequestS())
+						if key[1] == 0 {
+							authoredText(&f.draft.Pre, &f.pre, &f.preFor, locales.PreRequestScriptOf(kind()), "JavaScript")
+						} else {
+							authoredText(&f.draft.Post, &f.post, &f.postFor, locales.PostResponseScriptOf(kind()), "JavaScript")
+						}
+					case 2:
+						uikit.Meta(locales.EnvironmentValuesOverrideTheseA())
+						uikit.Hint(locales.InitialValuesAreSharedAnd2())
+						a.variableTable(&f.variables, variableTableOptions{
+							enable: true, scope: folderScope(f.draft.Path), reveal: a.variableRefs.reveal.name, focus: f.focus,
+						})
+						f.focus = ""
+					case 3:
+						uikit.TextArea(bound(&f.draft.Description)).Placeholder(locales.WhatTheseRequestsAreFor()).Label(locales.Description()).
+							Style(style.Font(uikit.FontMono), style.Radius(uikit.RadiusControl), style.Grow(1), style.MinHeight(0))
+					case 4:
+						a.folderSettingsEditor(f, t)
 					}
-				case 2:
-					uikit.Meta(locales.EnvironmentValuesOverrideTheseA())
-					uikit.Hint(locales.InitialValuesAreSharedAnd2())
-					a.variableTable(&f.variables, variableTableOptions{
-						enable: true, scope: folderScope(f.draft.Path), reveal: a.variableRefs.reveal.name, focus: f.focus,
-					})
-					f.focus = ""
-				case 3:
-					uikit.TextArea(&f.draft.Description).Label(locales.Description()).Placeholder(locales.WhatTheseRequestsAreFor()).Font(uikit.FontMono).Radius(uikit.RadiusControl).Grow(1).MinHeight(0)
-				case 4:
-					a.folderSettingsEditor(f, t)
-				}
+				})
 			})
 			uikit.DialogFooter().Children(func() {
-				if uikit.SecondaryButton(locales.Cancel()).Clicked() {
-					f.open = false
-				}
-				if uikit.PrimaryButton(locales.Save()).Label(locales.SaveSettings()).Clicked() {
-					a.saveFolder()
-				}
+				uikit.SecondaryButton(locales.Cancel()).OnClick(act(func() { f.open = false }))
+				uikit.PrimaryButton(locales.Save()).Label(locales.SaveSettings()).OnClick(act(a.saveFolder))
 			})
 		})
 	})

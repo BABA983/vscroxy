@@ -16,26 +16,24 @@ import (
 	"github.com/egoist/mygo/ui"
 )
 
-// TODO(mygo 1.0): ui.TreeItemParts is gone: ui.TreeBase(roots, key, children, row) is a Tree without its look
 // treeRow gives one row of the sidebar's tree the rows' metrics: a control
 // high, inset like the sidebar's other rows, indented by its depth, with the
 // quiet face under the pointer. A branch puts its arrow in the row's slot; a
 // leaf starts with what it holds, so a request's name follows its method with
 // no empty slot between them.
-func treeRow(item ui.TreeItemParts, depth int) ui.Element {
-	c := ui.Current()
-	t := c.Theme()
-	row := item.Row.Height(uikit.HeightRow).Margin(0, t.Space(uikit.SpaceS)).Padding(0, t.Space(uikit.SpaceS)).
-		PaddingStart(t.Space(uikit.SpaceS) + float32(depth)*t.Space(uikit.SpaceM)).Gap(t.Space(uikit.SpaceM)).Radius(uikit.RadiusControl).AlignItems(s.Center)
-	if row.Hovered() {
-		row.Background(s.Palette.SurfaceHover)
-	}
-	// TreeBase leaves the keyboard's ring to the row it builds; without it a
-	// Tab into the collection tree moves the focus with nothing on screen.
-	if row.FocusVisible() {
-		row.Border(max(float32(2), t.FocusRingWidth), uikit.Colors(t).Primary)
-	}
-	return row
+func treeRow(depth int) ui.Element {
+	t := ui.Current().Theme()
+	return ui.Row().Style(
+		s.Height(uikit.HeightRow), s.Margin(0, t.Space(uikit.SpaceS)),
+		s.Padding(0, t.Space(uikit.SpaceS)),
+		s.PaddingStart(t.Space(uikit.SpaceS)+float32(depth)*t.Space(uikit.SpaceM)),
+		s.Gap(t.Space(uikit.SpaceM)), s.Radius(uikit.RadiusControl), s.Align(s.Center),
+		s.Hover(s.Background(s.Palette.SurfaceHover)),
+		// TreeBase leaves the keyboard's ring to the row it builds; without
+		// it a Tab into the collection tree moves the focus with nothing on
+		// screen.
+		s.FocusVisible(s.BorderWidth(max(float32(2), t.FocusRingWidth)), s.BorderColor(s.Palette.Accent)),
+	)
 }
 
 // treeRowShortcuts gives a focused collection-tree row the desktop's rename
@@ -97,14 +95,17 @@ func (a *app) treeMethodSlot() float32 {
 
 // branchArrow is a branch row's disclosure: it says whether the row is open
 // and toggles it. A leaf has none, so its own content starts the row.
-func branchArrow(open *bool) {
+func branchArrow(open *ui.Signal[bool]) {
 	icon := statusMoreIcon
-	if *open {
+	if open.Peek() {
 		icon = chevronIcon
 	}
-	arrow := ui.Box().Size(uikit.HeightRow-8, uikit.HeightRow-8).Style(s.NoShrink(true)).OnClick(func() { *open = !*open })
+	arrow := ui.Box().Style(s.Width(uikit.HeightRow-8), s.Height(uikit.HeightRow-8), s.NoShrink(true)).OnClick(func() {
+		open.Set(!open.Peek())
+		changed()
+	})
 	arrow.Children(func() {
-		ui.Icon(icon).Size(uikit.IconInline, uikit.IconInline).Style(s.TextColor(s.Palette.TextMuted))
+		ui.Icon(icon).Style(s.Width(uikit.IconInline), s.Height(uikit.IconInline), s.TextColor(s.Palette.TextMuted))
 	})
 }
 
@@ -172,39 +173,29 @@ func (a *app) commitFolderRename(path string) {
 // Rename starts it; Enter or leaving it commits, and Escape leaves the saved
 // name alone. A plain click still belongs to the tree row, not to renaming.
 func (a *app) folderName(path, name string, matches []fuzzy.Match) {
-	c := ui.Current()
-	t := c.Theme()
-	// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
+	t := ui.Current().Theme()
 	if a.folderRename.path == path {
 		// Bare: the inline rename is the tree row itself, at row height and with the accent edge, not the kit's field face.
-		// TODO(mygo 1.0): ui.TextInput takes a signal in 1.0, not a pointer: keep a.folderRename.name in a *ui.Signal and pass it
-		// TODO(mygo 1.0): .Padding(t.Space(uikit.SpaceS)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-		input := ui.TextInput(&a.folderRename.name).
+		input := ui.TextInput(bound(&a.folderRename.name)).
+			OnSubmit(act(func() { a.commitFolderRename(path) })).
+			OnKey(func(ev ui.KeyEvent) bool {
+				if ev.Key == ui.KeyEscape {
+					a.cancelFolderRename(path)
+					return true
+				}
+				return false
+			}).
+			// Leaving the field commits, as it did when the view noticed the
+			// focus had gone.
+			OnFocusLeave(func() { a.commitFolderRename(path) }).
 			Label(locales.RenameNamed(name)).
 			Style(s.Height(uikit.HeightRow), s.Grow(1), s.MinWidth(0), s.FontSize(uikit.Scaled(uikit.TextBody)), s.Padding(0, t.Space(uikit.SpaceS)), s.Radius(uikit.RadiusInner), s.Background(s.Palette.
 				Background), s.BorderWidth(uikit.HairlineWidth), s.BorderColor(s.Palette.
-				Accent)).FocusRing(false)
+				Accent))
 
 		if a.folderRename.focus {
 			input.AutoFocus()
 			a.folderRename.focus = false
-		}
-		// TODO(mygo 1.0): HandleInput is gone: use OnPointer, OnPointerMove, OnKey, OnScroll and OnTouch
-		input.HandleInput(func(ev ui.InputEvent) bool {
-			if ev.Kind == ui.InputKeyDown && ev.Key == ui.KeyEscape {
-				a.cancelFolderRename(path)
-				return true
-			}
-			return false
-		})
-		// TODO(mygo 1.0): Submitted() is gone: run the code in .OnSubmit(func() { … })
-		switch {
-		case input.Submitted():
-			a.commitFolderRename(path)
-		case input.Focused() || input.FocusWithin():
-			a.folderRename.focused = true
-		case a.folderRename.focused:
-			a.commitFolderRename(path)
 		}
 		return
 	}
@@ -264,6 +255,40 @@ func (a *app) duplicateSaved(r savedRequest) {
 // scores in place, so matching requests and folders stay in their path order
 // and only the label's matched runes are highlighted.
 func (a *app) collectionTree() {
+	// The tree is a snapshot of the library: it is made again when the
+	// library, the search, the folds or the choice change, and holds the
+	// only field in it, a folder's name being renamed, through a binding
+	// that leaves the row alone while it is typed in.
+	ui.DynamicOn(see(a.collectionTreeKey), func(string) {
+		a.collectionTreeRows()
+	})
+}
+
+// collectionTreeKey changes when the tree's rows do. A name being typed in
+// the rename field is not part of it: that field must keep the focus.
+func (a *app) collectionTreeKey() string {
+	var b strings.Builder
+	fmt.Fprintf(&b, "%s|%d|%d|%s|%t|%s|", strings.TrimSpace(a.requestQuery), a.requestGen, a.page, a.requestChoice, a.windowBehind, a.folderRename.path)
+	for _, f := range a.folders {
+		fmt.Fprintf(&b, "f:%s:%t;", f.Path, a.collectionShown(f.Path).Get())
+	}
+	for _, r := range a.requests {
+		open := ""
+		if len(r.Examples) > 0 {
+			open = strconv.FormatBool(a.exampleShown(r.key()).Get())
+		}
+		fmt.Fprintf(&b, "r:%s:%s:%s:%s:%d:%s;", r.key(), r.Name, r.Collection, cmp.Or(r.Protocol, r.Method), len(r.Examples), open)
+	}
+	for _, d := range a.documents {
+		if d.savedKey == "" {
+			fmt.Fprintf(&b, "d:%s:%s;", d.title(), cmp.Or(d.protocol, d.composeMethod))
+		}
+	}
+	fmt.Fprintf(&b, "u:%t", a.collectionShown(unsavedGroup).Get())
+	return b.String()
+}
+
+func (a *app) collectionTreeRows() {
 	c := ui.Current()
 	query := strings.TrimSpace(a.requestQuery)
 	source := strconv.Itoa(a.requestGen)
@@ -301,18 +326,16 @@ func (a *app) collectionTree() {
 		folderMatches[path] = hit.matches
 		addPath(path)
 	}
-	tree := ui.TreeBase()
 	var branch func(string, int)
 	branch = func(parent string, depth int) {
-		children := folderOrder(parent, paths, a.library.folderOrder)
-		for _, path := range children {
+		for _, path := range folderOrder(parent, paths, a.library.folderOrder) {
 			_, name, found := strings.CutLast(path, "/")
 			if !found {
 				name = path
 			}
 			open := a.collectionShown(path)
 			if query != "" {
-				open = new(true)
+				open = ui.NewSignal(true)
 			}
 			folderDrag := libraryDrag{kind: folderItem, id: path}
 			menu := func(m *ui.Menu) {
@@ -340,13 +363,18 @@ func (a *app) collectionTree() {
 					do("library.move", locales.MoveToEllipsis(), func() { a.openMoveTo(folderDrag) }).in("edit"),
 					do("collection.delete", locales.DeletePathEllipsis(path), func() { a.confirmDeleteFolder(path) }).in("danger")))
 			}
-			parts := tree.Item(open)
-			treeRowShortcuts(parts.Row, func() { a.startFolderRename(path) }, func() { a.confirmDeleteFolder(path) })
-			row := uikit.ContextMenu(treeRow(parts, depth).Label(locales.CollectionPath(path)).
-				Drag(folderDrag), menu)
-			if row.Dragging() {
-				row.Style(ui.LiveOpacity(0.5))
-			}
+			base := treeRow(depth).Label(locales.CollectionPath(path)).Drag(folderDrag)
+			base = treeRowShortcuts(base, func() { a.startFolderRename(path) }, func() { a.confirmDeleteFolder(path) })
+			row := uikit.ContextMenu(base, menu)
+			hovered, dragging := ui.NewSignal(false), ui.NewSignal(false)
+			row.OnHover(hovered.Set)
+			row.OnDragging(dragging.Set)
+			row.Style(s.Dynamic(func() s.Attr {
+				if dragging.Get() {
+					return s.Opacity(0.5)
+				}
+				return s.Attr{}
+			}))
 			a.queueTreeDrop(row, folderDrag, true, parent, paths)
 			row.Children(func() {
 				branchArrow(open)
@@ -360,28 +388,34 @@ func (a *app) collectionTree() {
 				// ends in an ellipsis before them, as Postman's tree does, so
 				// the cluster needs no face of its own over the row's wash.
 				clusterWidth := uikit.HeightRowAction*2 + c.Theme().Space(uikit.SpaceHair)
-				shown := row.Hovered() || row.FocusWithin()
+				shown := func() bool { return hovered.Get() || row.FocusWithin() }
 				// Always built, so the menu after it keeps its identity (and
 				// an open menu stays open) as the row's hover changes.
-				room := ui.Box().Style(s.Width(0), s.NoShrink(true))
-				if shown {
-					// TODO(mygo 1.0): .Width is an attribute now: put s.Width(…) in the element's Style, given a signal or a function of the state
-					room.Width(clusterWidth)
-				}
-				// TODO(mygo 1.0): .Gap(c.Theme().Space(uikit.SpaceHair)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-				actions := ui.Row().Style(s.Position(s.Absolute), s.Right(uikit.RowActionInset), s.Top(uikit.RowActionInset), s.Gap(c.Theme().Space(uikit.SpaceHair))).Size(clusterWidth, uikit.HeightRowAction)
-				if !shown {
-					// TODO(mygo 1.0): .Opacity is an attribute now: put s.Opacity(…) in the element's Style, given a signal or a function of the state
-					actions.Style(ui.LiveOpacity(0))
-				}
-				actions.Children(func() {
-					if uikit.RowIconButton(locales.NewRequest(), locales.NewRequest(), plusIcon).Clicked() {
-						a.newRequestIn(path)
+				room := ui.Box().Style(s.Width(func() float32 {
+					if shown() {
+						return clusterWidth
 					}
+					return 0
+				}), s.NoShrink(true))
+				_ = room
+				actions := ui.Row().Style(s.Position(s.Absolute), s.Right(uikit.RowActionInset), s.Top(uikit.RowActionInset),
+					s.Gap(c.Theme().Space(uikit.SpaceHair)), s.Width(clusterWidth), s.Height(uikit.HeightRowAction),
+					s.Dynamic(func() s.Attr {
+						if shown() {
+							return s.Attr{}
+						}
+						return s.Opacity(0)
+					}))
+				actions.Children(func() {
+					uikit.RowIconButton(locales.NewRequest(), locales.NewRequest(), plusIcon).OnClick(act(func() {
+						a.newRequestIn(path)
+					}))
 					uikit.MoreMenu(locales.CollectionActionsPrefix(path), menu)
 				})
 			})
-			parts.Group(func() { branch(path, depth+1) })
+			if open.Peek() {
+				branch(path, depth+1)
+			}
 		}
 		for _, r := range a.requests {
 			requestMatch, shown := requestMatches[r.key()]
@@ -422,39 +456,34 @@ func (a *app) collectionTree() {
 			edited := slices.ContainsFunc(a.documents, func(d *requestDocument) bool { return d.savedKey == r.key() && d.dirty() })
 			// Search filters request rows as before; it never opens their
 			// example groups.
-			var examplesOpen *bool
+			var examplesOpen *ui.Signal[bool]
 			if len(r.Examples) > 0 {
 				examplesOpen = a.exampleShown(r.key())
-			}
-			item := tree.Item(examplesOpen)
-			treeRowShortcuts(item.Row, func() {
-				a.openSaved(r.key())
-				a.startRequestRename(a.requestDocument)
-			}, func() { a.confirmDeleteRequest(r.key(), r.Name) })
-			if a.treeFocus == r.key() {
-				if a.treeFocusPending {
-					a.treeFocusPending = false
-					// TODO(mygo 1.0): c.AnimationFrame is gone: an animated value (ui.NewAnimated, ui.Spring) or ui.OnFrame asks for frames while it moves; in a Draw, p.RepaintNext()
-					c.AnimationFrame()
-				} else {
-					// The row already exists, so AutoFocus (new elements
-					// only) would do nothing. Give it the keyboard now, a
-					// frame after the preview's editor focus has run.
-					item.Row.Focus()
-					a.treeFocus = ""
-				}
 			}
 			label := r.Name
 			if len(r.Examples) > 0 {
 				label += " · " + locales.ExamplesCountLabel(len(r.Examples))
 			}
-			base := treeRow(item, depth).Label(label).Selected(chosen).
-				Drag(requestDrag)
-			// TODO(mygo 1.0): Dragging() is gone: use .OnDragging(func(bool) { … })
-			if base.Dragging() {
-				// TODO(mygo 1.0): .Opacity is an attribute now: put s.Opacity(…) in the element's Style, given a signal or a function of the state
-				base.Style(ui.LiveOpacity(0.5))
+			base := treeRow(depth).Label(label).Drag(requestDrag)
+			base = treeRowShortcuts(base, func() {
+				a.openSaved(r.key())
+				a.startRequestRename(a.requestDocument)
+			}, func() { a.confirmDeleteRequest(r.key(), r.Name) })
+			if a.treeFocus == r.key() {
+				// The row already exists, so it takes the keyboard now rather
+				// than through AutoFocus, which is for new elements. Opening
+				// the tab moved the focus to the editor; this puts it back.
+				base.Focus()
+				a.treeFocus, a.treeFocusPending = "", false
 			}
+			dragging := ui.NewSignal(false)
+			base.OnDragging(dragging.Set)
+			base.Style(s.Dynamic(func() s.Attr {
+				if dragging.Get() {
+					return s.Opacity(0.5)
+				}
+				return s.Attr{}
+			}))
 			a.queueTreeDrop(base, requestDrag, false, parent, paths)
 			// The row shows the name and method; the card carries the whole
 			// address and where the request lives.
@@ -471,41 +500,38 @@ func (a *app) collectionTree() {
 					a.previewSaved(r.key())
 				}
 			}
-			// The row keeps the keyboard after opening a preview: a click
-			// selects the tree item, and its F2/Delete gestures act on it
-			// rather than on the editor that preview opened. The focus is
-			// applied on the next tree build, after opening the tab has
-			// moved it to the editor.
 			row := uikit.ContextMenuOn(uikit.CardTipBeside(base, card).
-				OnClick(func() {
+				OnClick(act(func() {
 					a.previewSaved(r.key())
 					// Opening an unopened saved request assigns its ID, so read
 					// the key back from the active choice rather than the row's
 					// pre-open copy.
 					a.treeFocus, a.treeFocusPending = a.requestChoice, true
-				}), mark, menu)
+				})), mark, menu)
 			// A single click browses in the preview tab; a double click pins
 			// it, as opening the request from its menu does.
-			if row.DoubleClicked() {
-				a.openSaved(r.key())
-			}
+			row.OnPointer(func(ev ui.PointerEvent) {
+				if ev.Kind == ui.PointerPress && ev.Clicks == 2 {
+					a.openSaved(r.key())
+				}
+			})
 			if chosen {
-				uikit.Selected(row, !a.windowBehind)
+				uikit.Selected(row, see(func() bool { return !a.windowBehind }))
 			}
+			hovered := ui.NewSignal(false)
+			row.OnHover(hovered.Set)
 			row.Children(func() {
 				// The arrow's slot is empty for a leaf, so a request's method
 				// and name start where a folder's name does, at every depth.
 				if examplesOpen != nil {
 					branchArrow(examplesOpen)
 				} else {
-					ui.Box().Size(uikit.IconLarge, uikit.IconLarge).Style(s.NoShrink(true))
+					ui.Box().Style(s.Width(uikit.IconLarge), s.Height(uikit.IconLarge), s.NoShrink(true))
 				}
-				// TODO(mygo 1.0): .Gap(c.Theme().Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 				ui.Row().Style(s.Grow(1), s.Height(s.Fill), s.Gap(c.Theme().Space(uikit.SpaceM)), s.Align(s.Center)).Label(method + "  " + r.Name).Children(func() {
 					// The tag is smaller than the name, so the two share a
 					// baseline rather than a box centre: the name decides
 					// where the line sits, and the tag follows it down.
-					// TODO(mygo 1.0): .Gap(c.Theme().Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 					ui.Row().Style(s.Grow(1), s.MinWidth(0), s.Gap(c.Theme().Space(uikit.SpaceM)), s.Align(s.Baseline)).Children(func() {
 						methodCell(method, a.treeMethodSlot())
 						fuzzyListBody(r.Name, requestMatch).Style(s.SingleLine(true), s.Grow(1))
@@ -517,75 +543,70 @@ func (a *app) collectionTree() {
 						// The row being edited reserves the action slot in its
 						// flow: the name ends at an ellipsis before ⋯, and the
 						// unsaved dot never sits under the menu.
-						uikit.MoreMenu(locales.RequestActionsPrefix(r.Name), menu).Shrink(0)
+						uikit.MoreMenu(locales.RequestActionsPrefix(r.Name), menu).Style(s.Shrink(0))
 						return
 					}
 					action := uikit.MoreMenu(locales.RequestActionsPrefix(r.Name), menu).
-						Absolute().Right(uikit.RowActionInset).Top(uikit.RowActionInset).Background(uikit.Colors(c.Theme()).Window)
+						Style(s.Position(s.Absolute), s.Right(uikit.RowActionInset), s.Top(uikit.RowActionInset), s.Background(uikit.P.Window))
 					// The other requests wait for the pointer or for focus to
 					// enter the row.
-					// TODO(mygo 1.0): Hovered() is gone: style the hover with s.Hover(…), or follow it with .OnHover(func(in bool) { … })
-					if !base.Hovered() && !row.FocusWithin() {
-						action.Style(ui.LiveOpacity(0))
-					}
+					action.Style(s.Dynamic(func() s.Attr {
+						if hovered.Get() || row.FocusWithin() {
+							return s.Attr{}
+						}
+						return s.Opacity(0)
+					}))
 				})
 			})
-			if examplesOpen != nil {
-				item.Group(func() { a.treeExamples(tree, r, depth+1) })
+			if examplesOpen != nil && examplesOpen.Peek() {
+				a.treeExamples(r, depth+1)
 			}
 		}
 	}
-	tree.Root.Gap(0).Children(func() {
-		a.unsavedRequests(tree, query)
+	ui.Column().Style(s.Width(s.Fill), s.Gap(0)).Children(func() {
+		a.unsavedRequests(query)
 		branch("", 0)
 		// Nothing saved yet: the tree offers the one thing a collection
 		// needs, a request, instead of a sentence about where one would go.
-		// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 		if len(a.requests) == 0 && len(paths) == 0 {
-			item := tree.Item(nil)
-			row := treeRow(item, 0).Label(locales.NewRequest()).OnClick(a.openCompose)
+			row := treeRow(0).Label(locales.NewRequest()).OnClick(act(a.openCompose))
 			row.Children(func() {
 				ui.Row().Style(s.Width(uikit.IconLarge), s.NoShrink(true), s.Justify(s.Center)).Children(func() {
-					ui.Icon(plusIcon).Size(uikit.IconInline, uikit.IconInline).Style(s.TextColor(s.Palette.TextMuted))
+					ui.Icon(plusIcon).Style(s.Width(uikit.IconInline), s.Height(uikit.IconInline), s.TextColor(s.Palette.TextMuted))
 				})
-				uikit.Body(locales.NewRequest()).SingleLine().Grow(1)
+				uikit.Body(locales.NewRequest()).Style(s.SingleLine(true), s.Grow(1))
 			})
 		}
 	})
 }
 
-// TODO(mygo 1.0): ui.TreeParts is gone: ui.TreeBase(roots, key, children, row) is a Tree without its look
 // treeExamples lists one saved request's examples under its expanded row.
 // Choosing one opens the request on that example, exactly as the sidebar's
 // Examples panel does.
-func (a *app) treeExamples(tree ui.TreeParts, r savedRequest, depth int) {
-	c := ui.Current()
-	t := c.Theme()
+func (a *app) treeExamples(r savedRequest, depth int) {
+	t := ui.Current().Theme()
 	for i, e := range r.Examples {
-		// TODO(mygo 1.0): c.Key is gone: give an element its key with .Key(k), and keyed rows with ui.For
-		c.Key("example:" + r.key() + ":" + e.ID)
-		row := treeRow(tree.Item(nil), depth).Label(locales.OpenExampleNamed(e.Name))
+		row := treeRow(depth).Label(locales.OpenExampleNamed(e.Name))
 		row.Children(func() {
 			// Examples are leaves in a request's branch, one level in; the
 			// empty slot keeps their status under the parent's method.
-			ui.Box().Size(uikit.IconLarge, uikit.IconLarge).Style(s.NoShrink(true))
-			uikit.DataMeta(strconv.Itoa(e.Status)).TextColor(uikit.StatusColor(e.Status, t)).Width(28)
-			uikit.Body(e.Name).SingleLine().Grow(1).MinWidth(0)
+			ui.Box().Style(s.Width(uikit.IconLarge), s.Height(uikit.IconLarge), s.NoShrink(true))
+			uikit.DataMeta(strconv.Itoa(e.Status)).Style(s.TextColor(uikit.StatusColor(e.Status, t)), s.Width(28))
+			uikit.Body(e.Name).Style(s.SingleLine(true), s.Grow(1), s.MinWidth(0))
 		})
-		row.OnClick(func() {
+		row.OnClick(act(func() {
 			a.openSavedExample(r, i)
-		})
+		}))
 	}
 }
 
 // unsavedGroup keys the Unsaved group's open state among the collections'.
 const unsavedGroup = "\x00unsaved"
 
-// TODO(mygo 1.0): ui.TreeParts is gone: ui.TreeBase(roots, key, children, row) is a Tree without its look
 // unsavedRequests lists the open requests no collection holds yet, above the
 // collections: with one request on screen at a time, this is where a new
 // one waits while another is shown.
-func (a *app) unsavedRequests(tree ui.TreeParts, query string) {
+func (a *app) unsavedRequests(query string) {
 	c := ui.Current()
 	hits := a.fuzzyList(query, "collection-tree-unsaved", strconv.Itoa(len(a.documents))+":"+strconv.Itoa(a.requestGen), len(a.documents), func(i int) fuzzyListItem {
 		d := a.documents[i]
@@ -605,36 +626,37 @@ func (a *app) unsavedRequests(tree ui.TreeParts, query string) {
 		return
 	}
 	open := a.collectionShown(unsavedGroup)
-	group := tree.Item(open)
-	row := treeRow(group, 0).Label(locales.UnsavedRequests())
-	row.Children(func() {
+	group := treeRow(0).Label(locales.UnsavedRequests())
+	group.Children(func() {
 		branchArrow(open)
-		uikit.Body(locales.Unsaved()).SingleLine().Grow(1)
-		uikit.Meta(fmt.Sprint(len(unsaved))).FontFeatures("tnum")
+		uikit.Body(locales.Unsaved()).Style(s.SingleLine(true), s.Grow(1))
+		uikit.Meta(fmt.Sprint(len(unsaved))).Style(s.FontFeatures("tnum"))
 	})
-	group.Group(func() {
-		// TODO(mygo 1.0): this loop runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
-		for _, d := range unsaved {
-			method := cmp.Or(d.protocol, d.composeMethod)
-			chosen := a.page == pageRequest && a.requestDocument == d
-			item := uikit.Tip(treeRow(tree.Item(nil), 1).Label(locales.UnsavedPrefix(d.title())).
-				Selected(chosen), method+" "+d.composeURL).
-				OnClick(func() { a.activateDocument(d) })
-			if chosen {
-				uikit.Selected(item, !a.windowBehind)
-			}
-			item.Children(func() {
-				// TODO(mygo 1.0): .Gap(c.Theme().Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-				ui.Row().Style(s.Grow(1), s.MinWidth(0), s.Gap(c.Theme().Space(uikit.SpaceM)), s.Align(s.Baseline)).Children(func() {
-					methodCell(method, a.treeMethodSlot())
-					fuzzyListBody(d.title(), matches[d]).Style(s.SingleLine(true), s.Grow(1))
-				})
-			})
+	group.OnClick(act(func() {
+		open.Set(!open.Peek())
+	}))
+	if !open.Peek() {
+		return
+	}
+	for _, d := range unsaved {
+		method := cmp.Or(d.protocol, d.composeMethod)
+		chosen := a.page == pageRequest && a.requestDocument == d
+		item := uikit.Tip(treeRow(1).Label(locales.UnsavedPrefix(d.title())),
+			method+" "+d.composeURL).
+			OnClick(act(func() { a.activateDocument(d) }))
+		if chosen {
+			uikit.Selected(item, see(func() bool { return !a.windowBehind }))
 		}
-	})
+		item.Children(func() {
+			ui.Row().Style(s.Grow(1), s.MinWidth(0), s.Gap(c.Theme().Space(uikit.SpaceM)), s.Align(s.Baseline)).Children(func() {
+				methodCell(method, a.treeMethodSlot())
+				fuzzyListBody(d.title(), matches[d]).Style(s.SingleLine(true), s.Grow(1))
+			})
+		})
+	}
 }
 
 // unsavedDot marks a request whose open document has changes to save.
 func unsavedDot() {
-	ui.Box().Size(6, 6).Style(s.Radius(uikit.RadiusControl), s.Background(s.Palette.Accent)).Label(locales.UnsavedChanges())
+	ui.Box().Style(s.Width(6), s.Height(6), s.Radius(uikit.RadiusControl), s.Background(s.Palette.Accent)).Label(locales.UnsavedChanges())
 }

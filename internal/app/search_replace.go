@@ -11,14 +11,15 @@ import (
 	"github.com/egoist/mygo/ui"
 )
 
-// TODO(mygo 1.0): ui.Handle is gone: an ui.Element lasts as long as the element; keep it with .Ref(&el)
 // searchReplaceState is VS Code's Search view Replace field and its bulk edit.
 // The preview is the same bulkPreviewState the variable rename uses; this
-// state adds only the replacement template and its input handle.
+// state adds only the replacement template.
 type searchReplaceState struct {
 	bulkPreviewState
-	input       string
-	handle      ui.Handle
+	input string
+	// handle is the Replace field, which the global search focuses when
+	// Replace All is asked for from a command.
+	handle      ui.Element
 	preserve    bool
 	confirmOpen bool
 }
@@ -361,19 +362,15 @@ func (a *app) searchPreviewModal(t *ui.Theme) {
 	if !s.open || !s.preview {
 		return // an open Replace field is not the bulk-edit preview
 	}
-	uikit.Modal(&s.open, locales.ReplaceAll(), func() {
+	uikit.Modal(bound(&s.open), locales.ReplaceAll(), func() {
 		a.bulkPreviewDialog(t, &s.bulkPreviewState, locales.ReplaceAll(),
 			locales.SearchReplaceCount(a.replaceableSearchCount()),
 			nil,
 			func(checked int) {
 				uikit.DialogFooter().Children(func() {
-					if uikit.SecondaryButton(locales.Cancel()).Clicked() {
-						s.open = false
-					}
+					uikit.SecondaryButton(locales.Cancel()).OnClick(act(func() { s.open = false }))
 					ui.Spacer()
-					if uikit.PrimaryButton(locales.ReplaceAll()).Disabled(checked == 0).Clicked() {
-						a.applySearchReplace()
-					}
+					uikit.PrimaryButton(locales.ReplaceAll()).Disabled(checked == 0).OnClick(act(func() { a.applySearchReplace() }))
 				})
 			})
 	})
@@ -386,18 +383,20 @@ func (a *app) searchReplaceConfirm() {
 	if !s.confirmOpen {
 		return
 	}
-	result := uikit.ConfirmDialog(&s.confirmOpen, uikit.ConfirmOptions{
-		Title:    locales.ReplaceAll(),
-		Message:  locales.ReplaceSearchConfirm(fmt.Sprint(a.replaceableSearchCount()), fmt.Sprint(searchReplaceableResources(a.searchAll.results)), s.input),
-		Severity: uikit.SeverityWarning,
-		Primary:  locales.Replace(),
-		Cancel:   locales.Cancel(),
-	})
-	if result == uikit.ConfirmPrimary {
-		if !a.applySearchReplace() {
-			s.confirmOpen = false
+	uikit.ConfirmDialog(bound(&s.confirmOpen), func() uikit.ConfirmOptions {
+		return uikit.ConfirmOptions{
+			Title:    locales.ReplaceAll(),
+			Message:  locales.ReplaceSearchConfirm(fmt.Sprint(a.replaceableSearchCount()), fmt.Sprint(searchReplaceableResources(a.searchAll.results)), s.input),
+			Severity: uikit.SeverityWarning,
+			Primary:  locales.Replace(),
+			Cancel:   locales.Cancel(),
+			OnPrimary: act(func() {
+				if !a.applySearchReplace() {
+					s.confirmOpen = false
+				}
+			}),
 		}
-	}
+	})
 }
 
 // replaceOneSearchMatch is a row's Replace command: one match, the same path

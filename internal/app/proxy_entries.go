@@ -153,66 +153,81 @@ func (a *app) saveSOCKS() {
 
 func (a *app) socksSettings(t *ui.Theme) {
 	uikit.SettingsCard(locales.Socks5(), func() {
-		// TODO(mygo 1.0): .Padding(t.Space(uikit.SpaceXS)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-		// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceXL)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-		// TODO(mygo 1.0): .BorderColor(t.Border) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.BorderColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 		ui.Row().Style(s.Width(s.Fill), s.MinHeight(uikit.SettingsRowHeight), s.Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceXL)), s.Gap(t.Space(uikit.SpaceXL)), s.Align(s.Center), s.BorderColor(t.Border), s.BorderWidth(0, 0, 1, 0)).
 			Children(func() {
-				// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceXS)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 				left := ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(t.Space(uikit.SpaceXS)))
 				left.Children(func() {
 					uikit.Body(locales.Enable())
-					uikit.Small(locales.ASecondEntryForClients()).TextColor(t.TextMuted)
-					err := a.srvError()
-					switch {
-					case a.srv != nil && a.srv.SOCKSAddr() != "":
-						uikit.Mono(a.srv.SOCKSAddr()).Selectable().TextColor(t.TextMuted)
-					case err != nil:
-						uikit.ErrorText(err.Error())
-					case a.socksDraft() != a.socksEntry():
-						uikit.Hint(locales.NotSaved())
-					case a.socksEntry() != a.launchSOCKS:
-						uikit.Hint(locales.RestartToApply())
-					default:
-						uikit.Hint(locales.Off())
-					}
+					uikit.Small(locales.ASecondEntryForClients()).Style(s.TextColor(s.Palette.TextMuted))
+					// The listener's state settles after the save and after a
+					// restart, so the line follows it.
+					ui.DynamicOn(see(func() [2]string { return a.socksState() }), func(state [2]string) {
+						switch state[0] {
+						case "listening":
+							uikit.Mono(state[1]).Selectable().Style(s.TextColor(s.Palette.TextMuted))
+						case "error":
+							uikit.ErrorText(state[1])
+						case "unsaved":
+							uikit.Hint(locales.NotSaved())
+						case "restart":
+							uikit.Hint(locales.RestartToApply())
+						default:
+							uikit.Hint(locales.Off())
+						}
+					})
 				})
-				uikit.SettingsSwitch(&a.socksOnDraft, locales.EnableSocks5Proxy())
+				uikit.SettingsSwitch(bound(&a.socksOnDraft), locales.EnableSocks5Proxy())
 			})
-		// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
-		if a.socksOnDraft {
+		ui.Show(seeing(func() bool { return a.socksOnDraft }), func() {
 			a.settingBlock("proxy.socks.port", locales.Port(), func() ui.Element {
-				// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceXS)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 				return ui.Column().Style(s.Gap(t.Space(uikit.SpaceXS))).Children(func() {
-					uikit.Input(&a.socksPortInput).Label(locales.Socks5Port()).Placeholder(locales.Automatic()).Width(100).
-						Invalid(a.socksProblem != "")
-					if a.socksProblem != "" {
-						uikit.ErrorText(a.socksProblem)
-					}
+					uikit.Input(bound(&a.socksPortInput)).Placeholder(locales.Automatic()).
+						Label(locales.Socks5Port()).Style(s.Width(100)).Invalid(see(func() bool { return a.socksProblem != "" }))
+					ui.Show(seeing(func() bool { return a.socksProblem != "" }), func() {
+						uikit.ErrorText(see(func() string { return a.socksProblem }))
+					})
 				})
 			}, locales.BlankIsAutomaticAnOs())
 			a.settingRow("proxy.socks.auth", locales.Authentication(), func() ui.Element {
-				return uikit.SettingsSwitch(&a.socksAuthDraft, locales.RequireUsernameAndPassword())
+				return uikit.SettingsSwitch(bound(&a.socksAuthDraft), locales.RequireUsernameAndPassword())
 			}, locales.Rfc1929WithoutItThe())
-			if a.socksAuthDraft {
+			ui.Show(seeing(func() bool { return a.socksAuthDraft }), func() {
 				a.settingRow("proxy.socks.username", locales.Username(), func() ui.Element {
-					return uikit.Input(&a.socksUserDraft).Label(locales.Socks5Username()).Width(220)
+					return uikit.Input(bound(&a.socksUserDraft)).Label(locales.Socks5Username()).Style(s.Width(220))
 				}, "")
 				a.settingRow("proxy.socks.password", locales.Password(), func() ui.Element {
-					return uikit.Input(&a.socksPassDraft).Label(locales.Socks5Password()).Password().Width(220)
+					return uikit.Input(bound(&a.socksPassDraft)).Password(true).Label(locales.Socks5Password()).Style(s.Width(220))
 				}, "")
-			}
-		}
+			})
+		})
 		settingsCardBlock("", func() ui.Element {
-			// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 			return ui.Row().Style(s.Gap(t.Space(uikit.SpaceM)), s.Align(s.Center)).Children(func() {
-				if uikit.SecondaryButton(locales.SaveSocks5Settings()).Clicked() {
-					a.saveSOCKS()
-				}
-				restartPending(a.socksEntry() != a.launchSOCKS)
+				uikit.SecondaryButton(locales.SaveSocks5Settings()).OnClick(act(func() { a.saveSOCKS() }))
+				ui.DynamicOn(see(func() bool { return a.socksEntry() != a.launchSOCKS }), restartPending)
 			})
 		}, "")
 	})
+}
+
+// socksState says what the SOCKS5 section's line under the switch shows: the
+// running address, the listener's error, or how the saved settings differ
+// from what runs and launches.
+func (a *app) socksState() [2]string {
+	if a.srv != nil {
+		if addr := a.srv.SOCKSAddr(); addr != "" {
+			return [2]string{"listening", addr}
+		}
+	}
+	if err := a.srvError(); err != nil {
+		return [2]string{"error", err.Error()}
+	}
+	if a.socksDraft() != a.socksEntry() {
+		return [2]string{"unsaved", ""}
+	}
+	if a.socksEntry() != a.launchSOCKS {
+		return [2]string{"restart", ""}
+	}
+	return [2]string{"off", ""}
 }
 
 // srvError reports a configured SOCKS5 listener that could not start.
@@ -356,74 +371,93 @@ func portOfAddr(addr string) string {
 
 func (a *app) reverseProxySettings(t *ui.Theme) {
 	uikit.SettingsCard(locales.ReverseProxies(), func() {
-		status := map[string]capture.ReverseProxyStatus{}
-		if a.srv != nil {
-			status = a.srv.ReverseProxyStatus()
-		}
-		if len(a.reverses) == 0 {
+		ui.Show(seeing(func() bool { return len(a.reverses) == 0 }), func() {
 			settingsCardBlock("", func() ui.Element {
 				return uikit.Hint(locales.NoReverseProxiesALocal())
 			}, "")
-		}
-		// TODO(mygo 1.0): this loop runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
-		for _, r := range slices.Clone(a.reverses) {
-			st := status[r.ID]
-			mode := locales.RemoteHost()
-			if r.KeepHost {
-				mode = locales.KeepOriginalHost()
+		})
+		// The listener's status settles as the capture server starts and
+		// stops, so a change in it makes the entries anew. Their rows hold
+		// no field the reader types in.
+		ui.DynamicOn(see(func() string { return a.reverseProxySignature() }), func(string) {
+			status := map[string]capture.ReverseProxyStatus{}
+			if a.srv != nil {
+				status = a.srv.ReverseProxyStatus()
 			}
-			tlsMode := locales.VerifyTls()
-			if r.Insecure {
-				tlsMode = locales.SelfSignedAllowed()
-			}
-			state := "Off"
-			if r.Enabled {
-				switch {
-				case st.Error != "":
-					state = locales.NotListening()
-				case st.Addr != "":
-					state = locales.ListeningOnAddress(st.Addr)
-				case a.srv == nil || !a.srv.Running():
-					state = locales.CaptureIsNotRunning()
-				default:
-					state = "Starting…"
+			for _, r := range slices.Clone(a.reverses) {
+				st := status[r.ID]
+				mode := locales.RemoteHost()
+				if r.KeepHost {
+					mode = locales.KeepOriginalHost()
 				}
-			}
-			settingsCardBlock(locales.PortNumber(r.Port), func() ui.Element {
-				// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceXS)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-				return ui.Column().Style(s.Gap(t.Space(uikit.SpaceXS))).Children(func() {
-					// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-					ui.Row().Style(s.Gap(t.Space(uikit.SpaceM)), s.Wrap(true), s.Align(s.Center)).Children(func() {
-						enabled := r.Enabled
-						if uikit.SettingsSwitch(&enabled, locales.ReverseProxyOnPort(strconv.Itoa(r.Port))).Changed() {
-							a.setReverseEnabled(r.ID, enabled)
-						}
-						uikit.Tip(uikit.Mono(r.Target).SingleLine().MaxWidth(280).TextColor(t.TextMuted), r.Target)
-						if uikit.SecondaryButton(locales.Edit()).Clicked() {
-							a.openReverseProxy(r.ID)
-						}
-						uikit.MoreMenu(locales.ReverseProxyActions(), func(m *ui.Menu) {
-							actionMenu(m, []action{do("proxy.reverse.remove", locales.Remove(), func() { a.removeReverseProxy(r.ID) }).in("danger")})
-						})
-					})
-					if st.Error != "" && r.Enabled {
-						uikit.ErrorText(st.Error)
+				tlsMode := locales.VerifyTls()
+				if r.Insecure {
+					tlsMode = locales.SelfSignedAllowed()
+				}
+				state := "Off"
+				if r.Enabled {
+					switch {
+					case st.Error != "":
+						state = locales.NotListening()
+					case st.Addr != "":
+						state = locales.ListeningOnAddress(st.Addr)
+					case a.srv == nil || !a.srv.Running():
+						state = locales.CaptureIsNotRunning()
+					default:
+						state = "Starting…"
 					}
-				})
-			}, mode+" · "+tlsMode+" · "+state)
-		}
+				}
+				settingsCardBlock(locales.PortNumber(r.Port), func() ui.Element {
+					return ui.Column().Style(s.Gap(t.Space(uikit.SpaceXS))).Children(func() {
+						ui.Row().Style(s.Gap(t.Space(uikit.SpaceM)), s.Wrap(true), s.Align(s.Center)).Children(func() {
+							enabled := ui.NewSignal(r.Enabled)
+							first := true
+							ui.Watch(enabled.Get, func(v, _ bool) {
+								if first {
+									first = false
+									return
+								}
+								a.setReverseEnabled(r.ID, v)
+								changed()
+							})
+							uikit.SettingsSwitch(enabled, locales.ReverseProxyOnPort(strconv.Itoa(r.Port)))
+							uikit.Tip(uikit.Mono(r.Target).Style(s.SingleLine(true), s.MaxWidth(280), s.TextColor(s.Palette.TextMuted)), r.Target)
+							uikit.SecondaryButton(locales.Edit()).OnClick(act(func() { a.openReverseProxy(r.ID) }))
+							uikit.MoreMenu(locales.ReverseProxyActions(), func(m *ui.Menu) {
+								actionMenu(m, []action{do("proxy.reverse.remove", locales.Remove(), func() { a.removeReverseProxy(r.ID) }).in("danger")})
+							})
+						})
+						if st.Error != "" && r.Enabled {
+							uikit.ErrorText(st.Error)
+						}
+					})
+				}, mode+" · "+tlsMode+" · "+state)
+			}
+		})
 		settingsCardBlock("", func() ui.Element {
-			// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 			return ui.Row().Style(s.Gap(t.Space(uikit.SpaceM)), s.Align(s.Center)).Children(func() {
-				if uikit.SecondaryButton(locales.AddReverseProxy()).Clicked() {
-					a.openReverseProxy("")
-				}
-				if a.reverseProblem != "" {
-					uikit.ErrorText(a.reverseProblem)
-				}
+				uikit.SecondaryButton(locales.AddReverseProxy()).OnClick(act(func() { a.openReverseProxy("") }))
+				ui.Show(seeing(func() bool { return a.reverseProblem != "" }), func() {
+					uikit.ErrorText(see(func() string { return a.reverseProblem }))
+				})
 			})
 		}, locales.TheLocalPathIsAppended())
 	})
+}
+
+// reverseProxySignature changes whenever an entry or a listener's status
+// does, so the entries are made again with it.
+func (a *app) reverseProxySignature() string {
+	var b strings.Builder
+	status := map[string]capture.ReverseProxyStatus{}
+	if a.srv != nil {
+		status = a.srv.ReverseProxyStatus()
+	}
+	for _, r := range a.reverses {
+		st := status[r.ID]
+		fmt.Fprintf(&b, "%s\x00%d\x00%s\x00%t%t%t\x00%s\x00%s\x01", r.ID, r.Port, r.Target, r.KeepHost, r.Enabled, r.Insecure, st.Addr, st.Error)
+	}
+	return b.String()
 }
 
 func (a *app) setReverseEnabled(id string, on bool) {
@@ -447,44 +481,40 @@ func (a *app) removeReverseProxy(id string) {
 
 func (a *app) reverseProxyModal(t *ui.Theme) {
 	d := &a.reverseDraft
-	if !d.open {
-		return
+	open := bound(&d.open)
+	title := see(func() string {
+		if d.editing != "" {
+			return locales.EditReverseProxy()
+		}
+		return locales.AddReverseProxyItem()
+	})
+	keep := ui.NewSignal(0)
+	if d.keepHost {
+		keep.Set(1)
 	}
-	title := locales.AddReverseProxyItem()
-	if d.editing != "" {
-		title = locales.EditReverseProxy()
-	}
-	uikit.Modal(&d.open, title, func() {
+	ui.Watch(keep.Get, func(v, _ int) { d.keepHost = v == 1 })
+	uikit.Modal(open, title, func() {
 		uikit.DialogColumn(uikit.DialogMedium).Children(func() {
-			uikit.DialogTitle(title)
-			// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceL)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			ui.DynamicOn(title, func(name string) { uikit.DialogTitle(name) })
 			ui.ScrollView().Style(s.MinHeight(0), s.Gap(t.Space(uikit.SpaceL))).Children(func() {
-				uikit.FormRow(locales.LocalPort(), locales.TheLoopbackPortClientsConnect(), d.problem, func() {
-					uikit.InputState(&d.port, d.problem != "").Label(locales.LocalPort()).Placeholder("9000").Width(uikit.WidthNarrow)
+				uikit.FormRow(locales.LocalPort(), locales.TheLoopbackPortClientsConnect(), see(func() string { return d.problem }), func() {
+					uikit.InputState(bound(&d.port), see(func() bool { return d.problem != "" })).Placeholder("9000").
+						Label(locales.LocalPort()).Style(s.Width(uikit.WidthNarrow))
 				})
 				ui.Field(locales.RemoteUrl(), func() {
-					uikit.Input(&d.target).Label(locales.RemoteUrl()).Placeholder("https://api.example.com")
+					uikit.Input(bound(&d.target)).Placeholder("https://api.example.com").Label(locales.RemoteUrl())
 				}).Description(locales.TheBaseUrlRequestsAre())
 				ui.Field(locales.HostHeader(), func() {
-					choice := 0
-					if d.keepHost {
-						choice = 1
-					}
-					uikit.Segmented(&choice, locales.RemoteHost(), locales.KeepOriginal()).Label(locales.HostHeader())
-					d.keepHost = choice == 1
+					uikit.Segmented(keep, locales.RemoteHost(), locales.KeepOriginal()).Label(locales.HostHeader())
 				})
 				uikit.Meta(locales.RemoteHostSendsTheTarget())
 				ui.Field(locales.RemoteCertificate(), func() {
-					uikit.Switch(&d.insecure).Label(locales.AllowSelfSignedCertificates())
+					uikit.Switch(bound(&d.insecure)).Label(locales.AllowSelfSignedCertificates())
 				}).Description(locales.OffByDefaultTheApp())
 			})
 			uikit.DialogFooter().Children(func() {
-				if uikit.SecondaryButton(locales.Cancel()).Clicked() {
-					d.open = false
-				}
-				if uikit.PrimaryButton(locales.Save()).Clicked() {
-					a.saveReverseProxy()
-				}
+				uikit.SecondaryButton(locales.Cancel()).OnClick(act(func() { d.open = false }))
+				uikit.PrimaryButton(locales.Save()).OnClick(act(func() { a.saveReverseProxy() }))
 			})
 		})
 	})

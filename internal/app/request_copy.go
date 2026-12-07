@@ -189,9 +189,7 @@ func (a *app) copyHAR(flows []flow, details bool) {
 // No Context or editor state escapes to a worker. Only a successful export
 // changes the clipboard; all OS clipboard writes return to the UI thread.
 func (a *app) copyText(label string, generate func() (string, error)) {
-	c := ui.Current()
-	// TODO(mygo 1.0): c.Services is gone: take c := ui.Current() before a goroutine starts and change signals in c.Post
-	services, win := c.Services(), a.win
+	clipboard, win := ui.Current().Clipboard(), a.win
 	work := func() {
 		text, err := generate()
 		finish := func() {
@@ -205,7 +203,7 @@ func (a *app) copyText(label string, generate func() (string, error)) {
 				// there.
 				_ = mygo.Clipboard.Write(transfer.TextData(text), mygo.ClipboardOptions{Concealed: true})
 			} else {
-				services.WriteClipboard(text)
+				clipboard.SetText(text)
 			}
 			a.done(locales.CopiedFormat(label))
 		}

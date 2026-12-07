@@ -369,6 +369,7 @@ func (a *app) startConfigImport(b configBundle, parts [3]bool, label string) {
 		cancellable: true,
 		settle: func() {
 			a.configImport.importing, a.configImport.open = false, false
+			changed()
 		},
 		finish: func() (string, error) {
 			if err := a.importConfigPrepared(b, parts, prepared); err != nil {
@@ -652,25 +653,29 @@ func (a *app) readConfigImport(path string, data []byte) {
 // what this computer has.
 func (a *app) configImportDialog(t *ui.Theme) {
 	in := &a.configImport
-	if !in.open {
-		return
-	}
-	b := in.bundle
-	uikit.Modal(&in.open, locales.ImportConfiguration(), func() {
+	open := bound(&in.open)
+	uikit.Modal(open, locales.ImportConfiguration(), func() {
+		// The dialog is made as it opens, so it shows the file just read.
+		b := in.bundle
+		// A part is chosen before the import starts; the signals are read
+		// once Replace is pressed.
+		var parts [3]*ui.Signal[bool]
+		for i := range parts {
+			parts[i] = ui.NewSignal(in.parts[i])
+		}
+		chosen := func() bool { return parts[0].Peek() || parts[1].Peek() || parts[2].Peek() }
 		uikit.DialogColumn(520).Children(func() {
 			uikit.DialogTitle(locales.ImportConfiguration())
 			uikit.Meta(locales.ExportedFile(filepath.Base(in.path), b.Exported.Local().Format("2006-01-02 15:04")))
 			uikit.Prose(locales.ThePartsYouChooseReplace())
-			// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 			ui.Column().Style(style.Gap(t.Space(uikit.SpaceM))).Children(func() {
 				part := func(i int, available bool, label, detail string) {
-					// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceHair)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 					ui.Column().Style(style.Gap(t.Space(uikit.SpaceHair))).Disabled(!available).Children(func() {
-						uikit.Checkbox(&in.parts[i], label)
-						uikit.Meta(detail).Padding(0, 0, 0, t.Space(uikit.Space2XL))
+						uikit.Checkbox(parts[i], label)
+						uikit.Meta(detail).Style(style.Padding(0, 0, 0, t.Space(uikit.Space2XL)))
 					})
 					if !available {
-						in.parts[i] = false
+						parts[i].Set(false)
 					}
 				}
 				part(partRules, len(b.Rules)+len(b.Scripts)+len(b.Addons)+len(b.Templates) > 0, "Rules, mocks and scripts",
@@ -685,23 +690,27 @@ func (a *app) configImportDialog(t *ui.Theme) {
 				part(partSettings, b.Settings != nil, "Settings and lists", "Appearance, layout, proxy port, upstream proxy and system proxy bypass, HTTPS decryption, certificates, and the ignore and allow lists.")
 			})
 			uikit.DialogFooter().Children(func() {
-				if uikit.SecondaryButton(locales.Cancel()).Disabled(in.importing).Clicked() {
-					in.open = false
-				}
-				ui.Row().Disabled(in.parts == [3]bool{} || in.importing).Children(func() {
-					if uikit.PrimaryButtonBusy(locales.Replace(), in.importing).Clicked() {
-						if a.win == nil {
-							if err := a.importConfig(b, in.parts); err != nil {
-								a.fail(locales.ImportConfiguration(), err)
-							} else {
-								a.done(locales.ImportedLabel(filepath.Base(in.path)))
+				cancel := uikit.SecondaryButton(locales.Cancel()).OnClick(act(func() { in.open = false }))
+				cancel.Disabled(see(func() bool { return in.importing }))
+				ui.Row().Disabled(see(func() bool { return in.importing || !chosen() })).Children(func() {
+					uikit.PrimaryButtonBusy(locales.Replace(), see(func() bool { return in.importing })).
+						OnClick(act(func() {
+							var selected [3]bool
+							for i := range parts {
+								selected[i] = parts[i].Peek()
 							}
-							in.open = false
-							return
-						}
-						in.importing = true
-						a.startConfigImport(b, in.parts, filepath.Base(in.path))
-					}
+							if a.win == nil {
+								if err := a.importConfig(b, selected); err != nil {
+									a.fail(locales.ImportConfiguration(), err)
+								} else {
+									a.done(locales.ImportedLabel(filepath.Base(in.path)))
+								}
+								in.open = false
+								return
+							}
+							in.importing = true
+							a.startConfigImport(b, selected, filepath.Base(in.path))
+						}))
 				})
 			})
 		})

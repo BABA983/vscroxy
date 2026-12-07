@@ -23,7 +23,6 @@ import (
 	"github.com/baba983/vscroxy/internal/version"
 	"github.com/baba983/vscroxy/locales"
 	"github.com/egoist/mygo"
-	"github.com/egoist/mygo/ui"
 )
 
 // harFile is the HAR 1.2 document the Export HAR command writes.
@@ -820,8 +819,6 @@ func (a *app) replaceSession(flows []flow, frames map[int][]frame) {
 		view.cache = bodyCache{}
 		view.picked, view.pickedID = 0, 0
 		view.activity = activityRange{}
-		// TODO(mygo 1.0): ui.ListState is gone: List takes items, a key and a row function; selection is a *ui.Signal[K] or a *ui.Set[K]
-		view.list = ui.ListState{}
 	}
 	a.messageUI = messagePanel{}
 	// An unchanged draft is its capture: read the replaced session's flow

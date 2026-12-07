@@ -184,101 +184,90 @@ func (a *app) answerDeviceAsk(verdict lan.Verdict) {
 	a.deviceAskOpen = false
 }
 
+// deviceAskWaiting reports whether a device is waiting for an answer: the
+// gateway's request, not the prompt's own flag, is what opens it.
+func (a *app) deviceAskWaiting() bool {
+	a.deviceAskMu.Lock()
+	defer a.deviceAskMu.Unlock()
+	return a.deviceAskPending != nil
+}
+
 // deviceAskModal asks about one unknown device. Dismissing the dialog denies,
 // as does the timeout in askDevice.
 func (a *app) deviceAskModal(t *ui.Theme) {
-	a.deviceAskMu.Lock()
-	request := a.deviceAskPending
-	a.deviceAskMu.Unlock()
-	if request == nil {
-		a.deviceAskOpen = false
-		return
-	}
-	a.deviceAskOpen = true
-	// Only one dialog stacks above the window at a time; the connection
-	// prompt is urgent, so the device setup dialog steps aside.
-	a.deviceUI.open = false
-	uikit.Modal(&a.deviceAskOpen, locales.DeviceWantsToConnect(), func() {
-		uikit.DialogColumn(uikit.DialogSmall).Children(func() {
-			uikit.DialogTitle(locales.DeviceWantsToConnect())
-			uikit.Body(locales.DeviceNotAllowed(request.addr))
-			uikit.Hint(locales.DeviceAskTimeout())
-			uikit.DialogFooter().Children(func() {
-				if uikit.SecondaryButton(locales.Deny()).Clicked() {
-					a.answerDeviceAsk(lan.VerdictDeny)
-				}
-				ui.Spacer()
-				if uikit.PrimaryButton(locales.Allow()).Clicked() {
-					a.answerDeviceAsk(lan.VerdictAllow)
-				}
+	// A new request makes a new question; the one it replaces is answered.
+	ui.DynamicOn(seeing(func() *deviceAskRequest {
+		a.deviceAskMu.Lock()
+		defer a.deviceAskMu.Unlock()
+		return a.deviceAskPending
+	}).Get, func(request *deviceAskRequest) {
+		if request == nil {
+			a.deviceAskOpen = false
+			return
+		}
+		a.deviceAskOpen = true
+		// Only one dialog stacks above the window at a time; the connection
+		// prompt is urgent, so the device setup dialog steps aside.
+		a.deviceUI.open = false
+		open := ui.NewSignal(true)
+		// Dismissing or Escape denies: the answer is given before the dialog
+		// closes, so the device never waits out its timeout.
+		ui.Watch(open.Get, func(open, _ bool) {
+			if !open {
+				a.answerDeviceAsk(lan.VerdictUndecided)
+			}
+		})
+		uikit.Modal(open, locales.DeviceWantsToConnect(), func() {
+			uikit.DialogColumn(uikit.DialogSmall).Children(func() {
+				uikit.DialogTitle(locales.DeviceWantsToConnect())
+				uikit.Body(locales.DeviceNotAllowed(request.addr))
+				uikit.Hint(locales.DeviceAskTimeout())
+				uikit.DialogFooter().Children(func() {
+					uikit.SecondaryButton(locales.Deny()).OnClick(act(func() {
+						a.answerDeviceAsk(lan.VerdictDeny)
+						open.Set(false)
+					}))
+					ui.Spacer()
+					uikit.PrimaryButton(locales.Allow()).OnClick(act(func() {
+						a.answerDeviceAsk(lan.VerdictAllow)
+						open.Set(false)
+					}))
+				})
 			})
 		})
 	})
-	if !a.deviceAskOpen {
-		a.answerDeviceAsk(lan.VerdictUndecided)
-	}
 }
 
 func (a *app) devicesModal(t *ui.Theme) {
 	c := ui.Current()
 	d := &a.deviceUI
-	if !d.open {
-		return
-	}
-	if d.gateway != nil {
-		// TODO(mygo 1.0): c.After(d) asked for a frame later; c.After(d, fn) runs fn then (returning a cancel func): change state in fn
-		c.After(time.Second)
-	}
-	// TODO(mygo 1.0): c.Size() returns a ui.Reader[ui.Size] (.Get().Width, .Get().Height) in 1.0: read it with Get in a binding to follow it
-	_, height := c.Size()
-	uikit.Modal(&d.open, locales.ConnectADevice2(), func() {
-		uikit.DialogColumn(uikit.DialogLarge).Height(min(510, height-80)).Children(func() {
+	open := bound(&d.open)
+	// The setup form and the running listener are two different dialogs:
+	// starting or stopping device access remakes that side, and nothing
+	// inside a field is remade while it is typed in.
+	connected := seeing(func() bool { return d.gateway != nil })
+	platform := seeing(func() int { return d.platform })
+	uikit.Modal(open, locales.ConnectADevice2(), func() {
+		size := c.Size()
+		uikit.DialogColumn(uikit.DialogLarge).Style(s.Height(func() float32 { return min(510, size.Get().Height-80) })).Children(func() {
 			ui.Row().Style(s.Align(s.Center)).Children(func() {
 				uikit.DialogTitle(locales.ConnectADevice2())
 				ui.Spacer()
-				if d.gateway == nil {
-					uikit.Badge(locales.LanOff(), t.TextMuted)
-				} else {
-					uikit.Badge(locales.LanEnabled(), t.Accent)
-				}
+				ui.Show(connected, func() {
+					uikit.Badge(locales.LanEnabled(), uikit.P.Accent)
+				}, func() {
+					uikit.Badge(locales.LanOff(), s.Palette.TextMuted)
+				})
 			})
 			uikit.Hint(locales.SameWiFiLanOnly())
-			// TODO(mygo 1.0): .Gap(t.Space(uikit.Space2XL)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 			ui.Row().Style(s.Grow(1), s.MinHeight(0), s.Gap(t.Space(uikit.Space2XL)), s.Align(s.Stretch)).Children(func() {
-				// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceL)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-				// TODO(mygo 1.0): .Padding(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 				ui.ScrollView().Style(s.Basis(s.Percent(44)), s.Grow(1), s.MinHeight(0), s.MinWidth(0), s.Gap(t.Space(uikit.SpaceL)), s.Padding(0, t.Space(uikit.SpaceM), 0, t.Space(uikit.SpaceXS))).Children(func() {
-					// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
-					if d.gateway == nil {
-						uikit.Body(locales.N1ChooseANetworkAddress()).FontWeight(500)
-						ui.Form(func() {
-							ui.Field(locales.Address(), func() {
-								uikit.Select(&d.ip, d.ips).Label(locales.DeviceFacingAddress())
-							})
-							ui.Field(locales.Port(), func() {
-								uikit.Input(&d.port).Width(82).Label(locales.LanProxyPort()).Placeholder("7891")
-							})
-						})
-						if len(d.ips) == 0 {
-							uikit.Callout(uikit.CalloutDanger, locales.NoActiveLanAddressConnect(), nil)
-						}
-						if ip, err := netip.ParseAddr(d.ip); err == nil && ip.IsLinkLocalUnicast() {
-							uikit.Meta(locales.LinkLocalAddressTheDevice())
-						}
-						uikit.Meta(locales.ProxyPortAboveTheCertificate())
-						uikit.Body(locales.N2AllowYourDeviceS()).FontWeight(500)
-						uikit.TextArea(&d.allowed).Height(74).Font(uikit.FontMono).Radius(uikit.RadiusControl).Label(locales.AllowedDeviceAddresses()).Placeholder("192.168.1.42\nOne IP or CIDR per line")
-						uikit.Meta(locales.FindItInTheDevice())
-						uikit.Checkbox(&d.consent, locales.TrustNetworkAndDevices())
-						uikit.Checkbox(&d.askUnknown, locales.AskWhenUnknownDevice())
-						uikit.Meta(locales.AskUnknownDeviceHint())
-					} else {
+					ui.Show(connected, func() {
 						uikit.Hint(locales.ProxyAddress())
-						uikit.Heading(d.gateway.Addr()).Font(uikit.FontMono)
-						if uikit.SecondaryButton(locales.CopyProxyAddress()).Clicked() {
-							// TODO(mygo 1.0): c.Services is gone: take c := ui.Current() before a goroutine starts and change signals in c.Post
-							c.Services().WriteClipboard(d.gateway.Addr())
-						}
+						uikit.Heading(d.gateway.Addr()).Style(s.Font(uikit.FontMono))
+						uikit.SecondaryButton(locales.CopyProxyAddress()).OnClick(func() {
+							c.Clipboard().SetText(d.gateway.Addr())
+						})
 						if a.srv != nil && a.srv.SOCKSAddr() != "" {
 							uikit.Meta(locales.ThisAddressAcceptsHttpAnd())
 						} else {
@@ -288,70 +277,93 @@ func (a *app) devicesModal(t *ui.Theme) {
 						uikit.Hint(locales.OpenOnYourDeviceTo())
 						certificateURL := "http://" + d.gateway.CertificateAddr() + "/" + brand.CACertDownload
 						uikit.Mono(certificateURL)
-						if uikit.SecondaryButton(locales.CopyCertificateUrl()).Clicked() {
-							c.Services().WriteClipboard(certificateURL)
-						}
+						uikit.SecondaryButton(locales.CopyCertificateUrl()).OnClick(func() {
+							c.Clipboard().SetText(certificateURL)
+						})
 						uikit.Meta(locales.PublicCertificateOnlyTheSigning())
 						ui.Divider()
-						uikit.Body(locales.AllowedSources()).FontWeight(500)
-						uikit.Hint(d.allowed).Font(uikit.FontMono)
+						uikit.Body(locales.AllowedSources()).Style(s.FontWeight(s.Weight(500)))
+						uikit.Hint(see(func() string { return d.allowed })).Style(s.Font(uikit.FontMono))
 						uikit.Meta(locales.DisableAccessBeforeChangingThe())
-					}
-				})
-				// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceL)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-				ui.Column().Style(s.Basis(s.Percent(56)), s.Grow(1), s.MinWidth(0), s.Gap(t.Space(uikit.SpaceL))).Children(func() {
-					uikit.Tabs(&d.platform, "Device platform", locales.Ios(), locales.Android())
-					// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-					// TODO(mygo 1.0): .Padding(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-					ui.ScrollView().Style(s.Grow(1), s.MinHeight(0), s.Gap(t.Space(uikit.SpaceM)), s.Padding(0, t.Space(uikit.SpaceM), 0, 0)).Children(func() {
-						switch d.platform {
-						case 0:
-							uikit.Heading(locales.SetUpIphoneIpad())
-							uikit.Prose(locales.N1WiFiYourNetwork())
-							uikit.Prose(locales.N2OpenTheCertificateUrl())
-							uikit.Prose(locales.N3GeneralAboutCertificateTrust())
-							uikit.Prose(locales.N4EnableSslProxyingFor())
-						case 1:
-							uikit.Heading(locales.SetUpAndroid())
-							uikit.Prose(locales.N1EditYourWiFi())
-							uikit.Prose(locales.N2DownloadTheCertificateUrl())
-							uikit.Prose(locales.N3EnableSslProxyingFor())
-							uikit.Hint(locales.ManyAndroid7AppsDo())
+					}, func() {
+						uikit.Body(locales.N1ChooseANetworkAddress()).Style(s.FontWeight(s.Weight(500)))
+						ui.Form(func() {
+							ui.Field(locales.Address(), func() {
+								uikit.Select(bound(&d.ip), d.ips).Label(locales.DeviceFacingAddress())
+							})
+							ui.Field(locales.Port(), func() {
+								uikit.Input(bound(&d.port)).Placeholder("7891").Label(locales.LanProxyPort()).Style(s.Width(82))
+							})
+						})
+						if len(d.ips) == 0 {
+							uikit.Callout(uikit.CalloutDanger, locales.NoActiveLanAddressConnect(), nil)
 						}
+						if ip, err := netip.ParseAddr(d.ip); err == nil && ip.IsLinkLocalUnicast() {
+							uikit.Meta(locales.LinkLocalAddressTheDevice())
+						}
+						uikit.Meta(locales.ProxyPortAboveTheCertificate())
+						uikit.Body(locales.N2AllowYourDeviceS()).Style(s.FontWeight(s.Weight(500)))
+						uikit.TextArea(bound(&d.allowed)).Placeholder("192.168.1.42\nOne IP or CIDR per line").Label(locales.AllowedDeviceAddresses()).
+							Style(s.Height(74), s.Font(uikit.FontMono), s.Radius(uikit.RadiusControl))
+						uikit.Meta(locales.FindItInTheDevice())
+						uikit.Checkbox(bound(&d.consent), locales.TrustNetworkAndDevices())
+						uikit.Checkbox(bound(&d.askUnknown), locales.AskWhenUnknownDevice())
+						uikit.Meta(locales.AskUnknownDeviceHint())
 					})
-					if uikit.SecondaryButton(locales.ConfigureHttpsInspection()).Clicked() {
+				})
+				ui.Column().Style(s.Basis(s.Percent(56)), s.Grow(1), s.MinWidth(0), s.Gap(t.Space(uikit.SpaceL))).Children(func() {
+					uikit.Tabs(bound(&d.platform), "Device platform", locales.Ios(), locales.Android())
+					ui.ScrollView().Style(s.Grow(1), s.MinHeight(0), s.Gap(t.Space(uikit.SpaceM)), s.Padding(0, t.Space(uikit.SpaceM), 0, 0)).Children(func() {
+						ui.DynamicOn(platform.Get, func(platform int) {
+							switch platform {
+							case 0:
+								uikit.Heading(locales.SetUpIphoneIpad())
+								uikit.Prose(locales.N1WiFiYourNetwork())
+								uikit.Prose(locales.N2OpenTheCertificateUrl())
+								uikit.Prose(locales.N3GeneralAboutCertificateTrust())
+								uikit.Prose(locales.N4EnableSslProxyingFor())
+							case 1:
+								uikit.Heading(locales.SetUpAndroid())
+								uikit.Prose(locales.N1EditYourWiFi())
+								uikit.Prose(locales.N2DownloadTheCertificateUrl())
+								uikit.Prose(locales.N3EnableSslProxyingFor())
+								uikit.Hint(locales.ManyAndroid7AppsDo())
+							}
+						})
+					})
+					uikit.SecondaryButton(locales.ConfigureHttpsInspection()).OnClick(act(func() {
 						d.open, a.sslOpen = false, true
-					}
+					}))
 				})
 			})
-			if d.problem != "" {
-				uikit.Callout(uikit.CalloutDanger, d.problem, nil)
-			}
+			ui.Show(seeing(func() bool { return d.problem != "" }), func() {
+				uikit.Callout(uikit.CalloutDanger, see(func() string { return d.problem }), nil)
+			})
 			uikit.DialogFooter().Children(func() {
-				if d.gateway == nil {
-					uikit.Meta(locales.OffByDefaultOnEvery())
-				} else {
+				ui.Show(connected, func() {
 					uikit.Meta(locales.ClosingThisDialogKeepsAccess())
-				}
+				}, func() {
+					uikit.Meta(locales.OffByDefaultOnEvery())
+				})
 				ui.Spacer()
-				if uikit.SecondaryButton(locales.Diagnose()).Clicked() {
+				uikit.SecondaryButton(locales.Diagnose()).OnClick(act(func() {
 					d.open = false
 					a.openDiagnostics(nil, diagnoseDevice)
-				}
-				if uikit.SecondaryButton(locales.LocalClientSetup()).Clicked() {
+				}))
+				uikit.SecondaryButton(locales.LocalClientSetup()).OnClick(act(func() {
 					d.open = false
 					a.openClientSetup()
-				}
-				if uikit.SecondaryButton(locales.Close()).Clicked() {
+				}))
+				uikit.SecondaryButton(locales.Close()).OnClick(act(func() {
 					d.open = false
-				}
-				if d.gateway == nil {
-					if uikit.PrimaryButton(locales.EnableDeviceAccess()).Disabled(a.srv == nil || !d.consent || d.ip == "" || strings.TrimSpace(d.allowed) == "").Clicked() {
-						a.enableDevices()
-					}
-				} else if uikit.SecondaryButton(locales.DisableDeviceAccess()).Clicked() {
-					a.disableDevices()
-				}
+				}))
+				ui.Show(connected, func() {
+					uikit.SecondaryButton(locales.DisableDeviceAccess()).OnClick(act(a.disableDevices))
+				}, func() {
+					uikit.PrimaryButton(locales.EnableDeviceAccess()).
+						Disabled(see(func() bool { return a.srv == nil || !d.consent || d.ip == "" || strings.TrimSpace(d.allowed) == "" })).
+						OnClick(act(a.enableDevices))
+				})
 			})
 		})
 	})

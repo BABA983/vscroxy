@@ -30,7 +30,6 @@ var (
 	subscribeIcon = lucide.Cloud()
 )
 
-// TODO(mygo 1.0): ui.ListState is gone: List takes items, a key and a row function; selection is a *ui.Signal[K] or a *ui.Set[K]
 // hostsState is the profiles, and the title bar's menu and the Tools page
 // that show them.
 type hostsState struct {
@@ -45,14 +44,16 @@ type hostsState struct {
 
 	menuOpen bool // the title bar's popover
 
-	choice  int // the profile Tools shows
-	list    ui.ListState
-	editors map[string]*editor.State // each profile's draft, by name
-	name    string                   // the chosen profile's name, as being edited
-	nameFor string                   // the profile name holds
-	url     string                   // a subscription's URL, as being edited
-	urlFor  string
-	test    string // Test a host
+	choice int // the profile Tools shows
+	// selected is the Tools list's selection. The list keys its rows by name,
+	// so a drag that reorders them keeps the same profile chosen.
+	selected *ui.Signal[string]
+	editors  map[string]*editor.State // each profile's draft, by name
+	name     string                   // the chosen profile's name, as being edited
+	nameFor  string                   // the profile name holds
+	url      string                   // a subscription's URL, as being edited
+	urlFor   string
+	test     string // Test a host
 
 	diagFor struct {
 		name    string
@@ -236,68 +237,71 @@ func (a *app) hostsLabel() string {
 // Tools.
 func (a *app) hostsMenu(t *ui.Theme) {
 	h := &a.profiles
-	// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	// TODO(mygo 1.0): .Padding(t.Space(uikit.SpaceXS)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 	ui.Row().Style(style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center), style.Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceXS), t.Space(uikit.SpaceXS), t.Space(uikit.SpaceM))).Children(func() {
-		uikit.BodyStrong(locales.HostProfiles()).TextColor(t.Text).Grow(1)
+		uikit.BodyStrong(locales.HostProfiles()).Style(style.TextColor(style.Palette.Text), style.Grow(1))
 		a.hostsMode()
 	})
-	if len(h.set.Profiles) == 0 {
-		uikit.Meta(locales.NoProfilesYetMapHosts()).Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceM))
-	}
-	conflicts := a.profileConflicts()
-	// TODO(mygo 1.0): this loop runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
-	for i, p := range h.set.Profiles {
-		// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-		// TODO(mygo 1.0): .Padding(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-		ui.Row().Key("hosts-menu-"+p.Name).Style(style.Height(uikit.HeightControl), style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center), style.Padding(0, t.Space(uikit.SpaceM))).Children(func() {
-			on := p.On
-			if uikit.Switch(&on).Label(locales.HostProfileNamed(p.Name)).Changed() {
-				a.switchProfile(i, on)
-			}
-			uikit.Body(p.Name).TextColor(t.Text).SingleLine().MinWidth(0)
-			if p.URL != "" {
-				uikit.Tip(uikit.Glyph(subscribeIcon), locales.SubscribedURL(p.URL))
-			}
-			if n := conflicts[p.Name]; n > 0 && p.On {
-				uikit.Tip(uikit.Caption(locales.ConflictsCount(n)).TextColor(t.Warning).SingleLine(),
-					locales.AHigherProfileMapsThe())
-			}
-			ui.Spacer()
-			n := profileHosts(p)
-			uikit.Meta(locales.HostsCount(n)).Font(uikit.FontMono).FontFeatures("tnum").SingleLine()
-		})
-	}
-	// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	// TODO(mygo 1.0): .Padding(t.Space(uikit.SpaceXS)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	ui.Show(seeing(func() bool { return len(h.set.Profiles) == 0 }), func() {
+		uikit.Meta(locales.NoProfilesYetMapHosts()).Style(style.Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceM)))
+	})
+	// A switch saves and applies the profiles, so the rows are made anew as
+	// the set changes rather than following a field of their own.
+	ui.DynamicOn(seeing(func() int { return h.rev }).Get, func(int) {
+		conflicts := a.profileConflicts()
+		for i := range h.set.Profiles {
+			p := &h.set.Profiles[i]
+			on := ui.NewSignal(p.On)
+			ui.Watch(on.Get, func(v, _ bool) {
+				if v != p.On {
+					act(func() { a.switchProfile(i, v) })()
+				}
+			})
+			ui.Row().Key("hosts-menu-"+p.Name).Style(style.Height(uikit.HeightControl), style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center), style.Padding(0, t.Space(uikit.SpaceM))).Children(func() {
+				uikit.Switch(on).Label(locales.HostProfileNamed(p.Name))
+				uikit.Body(p.Name).Style(style.TextColor(style.Palette.Text), style.SingleLine(true), style.MinWidth(0))
+				if p.URL != "" {
+					uikit.Tip(uikit.Glyph(subscribeIcon), locales.SubscribedURL(p.URL))
+				}
+				if n := conflicts[p.Name]; n > 0 && p.On {
+					uikit.Tip(uikit.Caption(locales.ConflictsCount(n)).Style(style.TextColor(uikit.P.Warning), style.SingleLine(true)),
+						locales.AHigherProfileMapsThe())
+				}
+				ui.Spacer()
+				n := profileHosts(*p)
+				uikit.Meta(locales.HostsCount(n)).Style(style.Font(uikit.FontMono), style.FontFeatures("tnum"), style.SingleLine(true))
+			})
+		}
+	})
 	ui.Row().Style(style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center), style.Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceM))).Children(func() {
-		uikit.Meta(locales.AppliesToNewConnections()).Grow(1).SingleLine()
-		ui.Row().Disabled(a.srv == nil).Children(func() {
-			if uikit.Tip(uikit.CompactButton(locales.DropOpenConnections()), locales.CloseTheClientsOpenConnections()).Clicked() {
-				a.dropConnections()
-			}
+		uikit.Meta(locales.AppliesToNewConnections()).Style(style.Grow(1), style.SingleLine(true))
+		ui.Row().Disabled(see(func() bool { return a.srv == nil })).Children(func() {
+			uikit.Tip(uikit.CompactButton(locales.DropOpenConnections()), locales.CloseTheClientsOpenConnections()).
+				OnClick(act(a.dropConnections))
 		})
 	})
 	ui.Divider()
 	manage := pick(a.hostsActions(), "hosts.manage")
-	if uikit.RowButton(locales.ManageProfiles()).Children(func() {
-		uikit.Body(locales.ManageProfiles()).Grow(1)
+	uikit.RowButton(locales.ManageProfiles()).Children(func() {
+		uikit.Body(locales.ManageProfiles()).Style(style.Grow(1))
 		uikit.Meta(manage.shortcut.String())
-	}).Clicked() {
+	}).OnClick(act(func() {
 		h.menuOpen = false
 		a.openTools("hosts")
-	}
+	}))
 }
 
 // hostsMode chooses whether profiles combine or one is on at a time.
 func (a *app) hostsMode() {
-	mode := 0
+	mode := ui.NewSignal(0)
 	if a.profiles.set.Exclusive {
-		mode = 1
+		mode.Set(1)
 	}
-	if uikit.Segmented(&mode, locales.Combine(), locales.OneAtATime()).Label(locales.HostProfileMode()).Changed() {
-		a.setHostsExclusive(mode == 1)
-	}
+	ui.Watch(mode.Get, func(v, _ int) {
+		if (v == 1) != a.profiles.set.Exclusive {
+			act(func() { a.setHostsExclusive(v == 1) })()
+		}
+	})
+	uikit.Segmented(mode, locales.Combine(), locales.OneAtATime()).Label(locales.HostProfileMode())
 }
 
 // hostsActions are the profiles' commands for the palette, menus and keys.
@@ -577,7 +581,25 @@ func (a *app) duplicateProfile(i int) {
 // selection to the profile that was chosen before this one.
 func (h *hostsState) choose(i int) {
 	h.choice = i
-	h.list.Choose(i)
+	h.selection().Set(h.profileName(i))
+}
+
+// selection is the Tools list's chosen profile, keyed by name. It is made on
+// first use, so the page that shows the list and the commands that move the
+// choice share it.
+func (h *hostsState) selection() *ui.Signal[string] {
+	if h.selected == nil {
+		h.selected = ui.NewSignal(h.profileName(h.choice))
+	}
+	return h.selected
+}
+
+// profileName is the name at index i, or "" when there is no such profile.
+func (h *hostsState) profileName(i int) string {
+	if i < 0 || i >= len(h.set.Profiles) {
+		return ""
+	}
+	return h.set.Profiles[i].Name
 }
 
 // moveProfiles reorders the profiles, which changes which wins.

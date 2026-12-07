@@ -108,39 +108,35 @@ func (a *app) deleteAssets(del deletion) (*undo.Handle, error) {
 // deleteModal confirms a deletion.
 func (a *app) deleteModal(t *ui.Theme) {
 	del := &a.deleting
-	if !del.open {
-		return
-	}
-	hint := locales.DeleteCanBeUndone(del.detail)
-	if del.session != "" {
-		hint = locales.DeleteCannotBeUndone(del.detail)
-	}
-	result := uikit.ConfirmDialog(&del.open, uikit.ConfirmOptions{
-		Title:         locales.DeleteConfirm(del.name),
-		Message:       hint,
-		Severity:      uikit.SeverityDanger,
-		Primary:       locales.DeleteKind(del.kind),
-		Cancel:        locales.Cancel(),
-		PrimaryDanger: true,
-	})
-	if result == uikit.ConfirmNone {
-		return
-	}
-	del.open = false
-	if result != uikit.ConfirmPrimary {
-		return
-	}
-	deleteAll := a.deleteAssets
-	if del.session != "" {
-		deleteAll = func(del deletion) (*undo.Handle, error) {
-			return nil, a.sessions.remove(del.session)
+	open := bound(&del.open)
+	uikit.ConfirmDialog(open, func() uikit.ConfirmOptions {
+		hint := locales.DeleteCanBeUndone(del.detail)
+		if del.session != "" {
+			hint = locales.DeleteCannotBeUndone(del.detail)
 		}
-	}
-	if handle, err := deleteAll(*del); err != nil {
-		a.fail(locales.Delete(), err)
-	} else if del.session == "" {
-		a.undoNotice(locales.DeletedQuoted(del.name), handle)
-	} else {
-		a.done(locales.DeletedQuoted(del.name))
-	}
+		return uikit.ConfirmOptions{
+			Title:         locales.DeleteConfirm(del.name),
+			Message:       hint,
+			Severity:      uikit.SeverityDanger,
+			Primary:       locales.DeleteKind(del.kind),
+			Cancel:        locales.Cancel(),
+			PrimaryDanger: true,
+			OnPrimary: act(func() {
+				del.open = false
+				deleteAll := a.deleteAssets
+				if del.session != "" {
+					deleteAll = func(del deletion) (*undo.Handle, error) {
+						return nil, a.sessions.remove(del.session)
+					}
+				}
+				if handle, err := deleteAll(*del); err != nil {
+					a.fail(locales.Delete(), err)
+				} else if del.session == "" {
+					a.undoNotice(locales.DeletedQuoted(del.name), handle)
+				} else {
+					a.done(locales.DeletedQuoted(del.name))
+				}
+			}),
+		}
+	})
 }

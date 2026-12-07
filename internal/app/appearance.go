@@ -139,13 +139,13 @@ func (a *app) settingsClosed() {
 func (a *app) settingsPage(t *ui.Theme) {
 	// Window keys, as the tab is front wherever the focus is: Find goes to
 	// the settings search, not the traffic search, and Close closes the tab.
-	c := ui.Current()
-	// TODO(mygo 1.0): c.OnWindowShortcut is gone: ui.Shortcut(mods, key, fn), for as long as the component is shown
-	c.OnWindowShortcut(ui.Cmd, ui.KeyF, func() { a.settingsFocusSearch++ })
-	c.OnWindowShortcut(ui.Cmd, ui.KeyW, a.closeSettings)
-	// TODO(mygo 1.0): .Background(t.Background) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	// Window keys, as the tab is front wherever the focus is: Find goes to
+	// the settings search, not the traffic search, and Close closes the tab.
+	// They last as long as the page the tab draws.
+	ui.Shortcut(ui.Cmd, ui.KeyF, act(func() { a.settingsFocusSearch++ }))
+	ui.Shortcut(ui.Cmd, ui.KeyW, act(a.closeSettings))
 	ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill), s.MinHeight(0), s.Background(t.Background)).Label(locales.Settings()).Children(func() {
-		a.settingsContent(t, !a.windowBehind, nil, true)
+		a.settingsContent(t, see(func() bool { return !a.windowBehind }), nil, true)
 	})
 	a.systemProxy.shown = !a.toolsOpen && a.settingsTab == 1
 }
@@ -178,114 +178,131 @@ func (a *app) chooseSettingsCategory(id string) {
 	a.toolsOpen, a.toolsPage = true, id
 }
 
+// certificateSettingsTab is the Certificates category of Settings.
+const certificateSettingsTab = 6
+
+// settingsShape is what the Settings surface shows beside its categories:
+// the search results, a tool's page, or one category's page. It is the key
+// the surface is made anew for.
+type settingsShape struct {
+	search bool
+	tools  bool
+	tab    int
+}
+
+func (a *app) settingsShape() settingsShape {
+	return settingsShape{search: a.settingsQuery != "", tools: a.toolsOpen, tab: a.settingsTab}
+}
+
 // settingsContent is Settings itself: categories on the left, the chosen
 // one on the right. active draws the chosen category as in a window in
 // front; search says whether the search bar is drawn here, as in the dialog,
 // or in the window's title bar. The editors it opens own their values and
 // persistence.
-func (a *app) settingsContent(t *ui.Theme, active bool, footer func(), search bool) {
-	c := ui.Current()
-	if a.settingsQuery != "" {
-		// The window's Escape while a query shows: it clears the query
-		// wherever the focus is on the Settings tab.
-		// TODO(mygo 1.0): c.OnWindowShortcut is gone: ui.Shortcut(mods, key, fn), for as long as the component is shown
-		c.OnWindowShortcut(0, ui.KeyEscape, func() { a.settingsQuery = "" })
-	}
+func (a *app) settingsContent(t *ui.Theme, active func() bool, footer func(), search bool) {
+	// The window's Escape while a query shows clears it wherever the focus
+	// is on the Settings tab; with no query it is left to the rest.
+	ui.Shortcut(0, ui.KeyEscape, act(func() {
+		if a.settingsQuery != "" {
+			a.settingsQuery = ""
+		}
+	}))
 	ui.Column().Style(s.Grow(1), s.Width(s.Fill), s.MinHeight(0)).Children(func() {
 		if search {
 			a.settingsSearchBar(t)
 		}
-		// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
-		if a.settingsQuery != "" {
-			// TODO(mygo 1.0): .Padding(t.Space(uikit.Space2XL)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-			ui.ScrollView().Style(s.Grow(1), s.MinHeight(0), s.MinWidth(0), s.Padding(0, t.Space(uikit.Space2XL))).Children(func() {
-				a.settingsSearchResults(t)
-			})
-			return
-		}
-		ui.Row().Style(s.Grow(1), s.Width(s.Fill), s.MinHeight(0), s.Align(s.Stretch)).Children(func() {
-			uikit.SidebarList("settings-categories", locales.Settings(), &a.settingsChoice, a.chooseSettingsCategory, func() {
-				// Two groups in one list: what the app is set to, then the
-				// debugging tools that change traffic, as VS Code keeps its
-				// settings and its editors behind one gear.
-				uikit.Label(locales.Settings()).Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceS))
-				for _, item := range []struct {
-					id    string
-					icon  *ui.SVG
-					label string
-				}{
-					{"0", settingsIcon, locales.General()},
-					{"7", lucide.Bot(), locales.AiAgents()},
-					{"3", lucide.SunMoon(), locales.Appearance()},
-					{"1", upstreamIcon, locales.Proxy()},
-					{"2", lockIcon, locales.HttpsDecryption()},
-					{"4", captureIcon, locales.Capture()},
-					{"5", lucide.MonitorSmartphone(), locales.Devices()},
-					{"6", lucide.KeyRound(), locales.Certificates()},
-				} {
-					uikit.SidebarItem(item.id, item.icon, item.label, a.settingsChoice == item.id, active).Label(locales.SettingsCategory(item.label))
-				}
-				uikit.Label(locales.Tools()).Padding(t.Space(uikit.SpaceL), t.Space(uikit.SpaceS), t.Space(uikit.SpaceXS), t.Space(uikit.SpaceS))
-				for _, page := range toolPages() {
-					uikit.SidebarItem(page.id, page.icon, page.label, a.settingsChoice == page.id, active).Label(locales.ToolsCategory(page.label))
-				}
-			}).Width(188).Padding(t.Space(uikit.SpaceM)).Gap(t.Space(uikit.SpaceHair))
-			// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
-			if a.toolsOpen {
-				// A tool's page is a list beside its editor, each scrolling
-				// on its own: no page scroll or padding around it.
-				ui.Divider()
-				ui.Column().Style(s.Grow(1), s.MinWidth(0), s.MinHeight(0)).Children(func() {
-					ui.Row().Style(s.Grow(1), s.Width(s.Fill), s.MinHeight(0), s.Align(s.Stretch)).Children(func() {
-						a.toolsPageContent(t, active)
+		// The search results, a tool and a category are three shapes of one
+		// surface: the shape is made anew as the choice changes, while the
+		// search field above it keeps the focus.
+		ui.DynamicOn(seeing(func() settingsShape { return a.settingsShape() }).Get, func(shape settingsShape) {
+			if shape.search {
+				ui.ScrollView().Style(s.Grow(1), s.MinHeight(0), s.MinWidth(0), s.Padding(0, t.Space(uikit.Space2XL))).Children(func() {
+					a.settingsSearchResults(t)
+				})
+				return
+			}
+			ui.Row().Style(s.Grow(1), s.Width(s.Fill), s.MinHeight(0), s.Align(s.Stretch)).Children(func() {
+				uikit.SidebarList("settings-categories", locales.Settings(), bound(&a.settingsChoice), a.chooseSettingsCategory, func() {
+					// Two groups in one list: what the app is set to, then the
+					// debugging tools that change traffic, as VS Code keeps its
+					// settings and its editors behind one gear.
+					uikit.Label(locales.Settings()).Style(s.Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceS)))
+					for _, item := range []struct {
+						id    string
+						icon  *ui.SVG
+						label string
+					}{
+						{"0", settingsIcon, locales.General()},
+						{"7", lucide.Bot(), locales.AiAgents()},
+						{"3", lucide.SunMoon(), locales.Appearance()},
+						{"1", upstreamIcon, locales.Proxy()},
+						{"2", lockIcon, locales.HttpsDecryption()},
+						{"4", captureIcon, locales.Capture()},
+						{"5", lucide.MonitorSmartphone(), locales.Devices()},
+						{"6", lucide.KeyRound(), locales.Certificates()},
+					} {
+						uikit.SidebarItem(item.id, item.icon, item.label, see(func() bool { return a.settingsChoice == item.id }), active).Label(locales.SettingsCategory(item.label))
+					}
+					uikit.Label(locales.Tools()).Style(s.Padding(t.Space(uikit.SpaceL), t.Space(uikit.SpaceS), t.Space(uikit.SpaceXS), t.Space(uikit.SpaceS)))
+					for _, page := range toolPages() {
+						uikit.SidebarItem(page.id, page.icon, page.label, see(func() bool { return a.settingsChoice == page.id }), active).Label(locales.ToolsCategory(page.label))
+					}
+				}).Style(s.Width(188), s.Padding(t.Space(uikit.SpaceM)), s.Gap(t.Space(uikit.SpaceHair)))
+				if shape.tools {
+					// A tool's page is a list beside its editor, each scrolling
+					// on its own: no page scroll or padding around it.
+					ui.Divider()
+					ui.Column().Style(s.Grow(1), s.MinWidth(0), s.MinHeight(0)).Children(func() {
+						ui.Row().Style(s.Grow(1), s.Width(s.Fill), s.MinHeight(0), s.Align(s.Stretch)).Children(func() {
+							a.toolsPageContent(t, active())
+						})
+						if footer != nil {
+							footer()
+						}
 					})
+					return
+				}
+				// The categories and the page are one surface: the chosen one's
+				// wash and the space between the two columns say where each is.
+				ui.Column().Style(s.Grow(1), s.MinWidth(0), s.MinHeight(0)).Children(func() {
+					// The search bar above replaces the page's old top inset.
+					top := float32(0)
+					bottom := t.Space(uikit.Space2XL)
+					if shape.tab == certificateSettingsTab {
+						// The certificates footer is fixed under the scroll: leave
+						// its height as content padding so the last client card can
+						// scroll clear of it.
+						bottom += 64
+					}
+					ui.ScrollView().Style(s.Grow(1), s.MinHeight(0), s.MinWidth(0), s.Padding(top, t.Space(uikit.Space2XL), bottom, t.Space(uikit.Space2XL))).Children(func() {
+						switch shape.tab {
+						case 0:
+							a.generalSettings(t)
+						case 1:
+							a.proxySettings(t)
+						case 2:
+							a.httpsSettings(t)
+						case 3:
+							a.appearanceSettings(t)
+						case 4:
+							a.captureSettings(t)
+						case 5:
+							a.deviceSettings(t)
+						case 6:
+							a.certificateSettings(t)
+						case 7:
+							a.agentsSettings(t)
+						}
+					})
+					if shape.tab == certificateSettingsTab {
+						a.certificateFooter(t)
+					}
+					// The dialog's actions belong to the page, not to the dialog:
+					// the categories run to the window's bottom edge beside them.
 					if footer != nil {
 						footer()
 					}
 				})
-				return
-			}
-			// The categories and the page are one surface: the chosen one's
-			// wash and the space between the two columns say where each is.
-			ui.Column().Style(s.Grow(1), s.MinWidth(0), s.MinHeight(0)).Children(func() {
-				// The search bar above replaces the page's old top inset.
-				top := float32(0)
-				bottom := t.Space(uikit.Space2XL)
-				if a.settingsTab == 6 {
-					// The certificates footer is fixed under the scroll: leave
-					// its height as content padding so the last client card can
-					// scroll clear of it.
-					bottom += 64
-				}
-				// TODO(mygo 1.0): .Padding(t.Space(uikit.Space2XL)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-				ui.ScrollView().Style(s.Grow(1), s.MinHeight(0), s.MinWidth(0), s.Padding(top, t.Space(uikit.Space2XL), bottom, t.Space(uikit.Space2XL))).Children(func() {
-					switch a.settingsTab {
-					case 0:
-						a.generalSettings(t)
-					case 1:
-						a.proxySettings(t)
-					case 2:
-						a.httpsSettings(t)
-					case 3:
-						a.appearanceSettings(t)
-					case 4:
-						a.captureSettings(t)
-					case 5:
-						a.deviceSettings(t)
-					case 6:
-						a.certificateSettings(t)
-					case 7:
-						a.agentsSettings(t)
-					}
-				})
-				if a.settingsTab == 6 {
-					a.certificateFooter(t)
-				}
-				// The dialog's actions belong to the page, not to the dialog:
-				// the categories run to the window's bottom edge beside them.
-				if footer != nil {
-					footer()
-				}
 			})
 		})
 	})

@@ -17,7 +17,6 @@ func (a *app) checksEditor(d *requestDocument, t *ui.Theme, width float32) {
 	// too thin to read, so these rows put the control under its title
 	// instead. The label keeps WidthField once the pane's padding, control
 	// and gap are taken out.
-	c := ui.Current()
 	label := width - 2*t.Space(uikit.SpaceL) - 2*t.Space(uikit.SpaceXS) - uikit.WidthFieldWide - t.Space(uikit.SpaceXL)
 	stacked := width > 0 && label < uikit.WidthField
 	row := func(title, description string, control func()) {
@@ -25,7 +24,6 @@ func (a *app) checksEditor(d *requestDocument, t *ui.Theme, width float32) {
 			uikit.PropertyRow(title, description, control)
 			return
 		}
-		// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceS)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 		ui.Column().Style(s.Width(s.Fill), s.Gap(t.Space(uikit.SpaceS))).Children(func() {
 			uikit.BodyStrong(title)
 			if description != "" {
@@ -34,85 +32,131 @@ func (a *app) checksEditor(d *requestDocument, t *ui.Theme, width float32) {
 			control()
 		})
 	}
-	// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceL)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	// TODO(mygo 1.0): .Padding(t.Space(uikit.SpaceXS)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	// sized gives a control the room its row leaves: the whole width when
+	// the label sits above it, the field's own width beside it.
+	sized := func(field ui.Element, width float32) ui.Element {
+		if stacked {
+			return field.Style(s.Width(s.Fill))
+		}
+		return field.Style(s.Width(width))
+	}
 	ui.ScrollView().Style(s.Grow(1), s.MinHeight(0), s.Width(s.Fill), s.Gap(t.Space(uikit.SpaceL)), s.Padding(0, t.Space(uikit.SpaceXS))).Children(func() {
-		// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceL)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 		ui.Column().Style(s.Width(s.Fill), s.Gap(t.Space(uikit.SpaceL))).Children(func() {
 			row(locales.ExpectedStatus(), locales.EmptyNoStatusAssertion(), func() {
-				field := uikit.Input(&d.checks.Status).Label(locales.ExpectedStatus()).Placeholder("200").Bind(&d.checksStatus)
-				if stacked {
-					field.FillWidth()
-				} else {
-					field.Width(90)
-				}
+				field := uikit.Input(bound(&d.checks.Status)).Placeholder("200").Ref(&d.checksStatus).Label(locales.ExpectedStatus())
+				sized(field, 90)
 			})
 			row(locales.ResponseHeaders(), locales.ResponseHeadersExactValueAny(), func() {
-				// TODO(mygo 1.0): c.Key is gone: give an element its key with .Key(k), and keyed rows with ui.For
-				field := uikit.TextArea(c.Key("check-headers"), &d.checks.Headers).Height(72).Font(uikit.FontMono).
-					Radius(uikit.RadiusControl).Label(locales.ExpectedResponseHeaders()).Placeholder("Content-Type: application/json")
-				if stacked {
-					field.FillWidth()
-				} else {
-					field.Width(uikit.WidthFieldWide)
-				}
+				field := uikit.TextArea(bound(&d.checks.Headers)).Placeholder("Content-Type: application/json").
+					Style(s.Font(uikit.FontMono)).Label(locales.ExpectedResponseHeaders())
+				sized(field.Style(s.Height(72), s.Radius(uikit.RadiusControl)), uikit.WidthFieldWide)
 			})
 			row(locales.JsonScalarFields(), locales.JsonScalarFieldsRfc6901(), func() {
-				field := uikit.TextArea(c.Key("check-json"), &d.checks.JSON).Height(96).Font(uikit.FontMono).
-					Radius(uikit.RadiusControl).Label(locales.JsonResponseChecks()).Placeholder("/data/id = 42\n/items/0/name = \"example\"\n/ok = true")
-				if stacked {
-					field.FillWidth()
-				} else {
-					field.Width(uikit.WidthFieldWide)
-				}
+				field := uikit.TextArea(bound(&d.checks.JSON)).Placeholder("/data/id = 42\n/items/0/name = \"example\"\n/ok = true").
+					Style(s.Font(uikit.FontMono)).Label(locales.JsonResponseChecks())
+				sized(field.Style(s.Height(96), s.Radius(uikit.RadiusControl)), uikit.WidthFieldWide)
 			})
 		})
-		if _, _, _, err := d.checks.Parse(); err != nil {
-			uikit.ErrorText(err.Error())
-		}
-		// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
-		if snapshot := d.checks.Snapshot; snapshot != nil {
-			ui.Divider()
-			uikit.Label(locales.ResponseSnapshot())
-			preview := snapshot.Body
-			if len(preview) > 2000 {
-				preview = preview[:2000] + "\n…"
-			}
-			uikit.Mono(preview).Selectable()
-			uikit.Hint(locales.SnapshotHint())
-			if len(snapshot.Vary) > 0 {
-				uikit.Label(locales.SnapshotVaryCount(len(snapshot.Vary)))
-				mode := 0
-				if snapshot.VaryMode == request.SnapshotVaryType {
-					mode = 1
+		ui.Show(seeing(func() bool {
+			_, _, _, err := d.checks.Parse()
+			return err != nil
+		}), func() {
+			uikit.ErrorText(see(func() string {
+				_, _, _, err := d.checks.Parse()
+				if err != nil {
+					return err.Error()
 				}
-				if uikit.Segmented(&mode, locales.SnapshotIgnoreValues(), locales.SnapshotTypesOnly()).Changed() {
-					snapshot.VaryMode = request.SnapshotVaryIgnore
-					if mode == 1 {
-						snapshot.VaryMode = request.SnapshotVaryType
-					}
-				}
-				for i, path := range snapshot.Vary {
-					if i >= 40 {
-						uikit.Meta(fmt.Sprintf("+%d", len(snapshot.Vary)-40))
-						break
-					}
-					uikit.Mono(path).Selectable()
-				}
-			}
-			// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-			ui.Row().Style(s.Gap(t.Space(uikit.SpaceM)), s.Align(s.Center)).Children(func() {
-				if uikit.SecondaryButton(locales.LearnSnapshotVary()).Clicked() {
-					a.learnSnapshotVary(d)
-				}
-				if uikit.SecondaryButton(locales.RemoveSnapshot()).Clicked() {
-					d.checks.Snapshot = nil
-				}
-			})
-		}
-		if names := d.value().Variables(); len(names) > 0 {
-			uikit.Meta(locales.RequiredVariables(strings.Join(names, ", ")))
-		}
+				return ""
+			}))
+		})
+		ui.Show(seeing(func() bool { return d.checks.Snapshot != nil }), func() {
+			a.checksSnapshot(d, t)
+		})
+		ui.Show(seeing(func() bool { return len(d.value().Variables()) > 0 }), func() {
+			uikit.Meta(see(func() string {
+				return locales.RequiredVariables(strings.Join(d.value().Variables(), ", "))
+			}))
+		})
 		uikit.Meta(locales.JsonTypesMatterMissingIs())
+	})
+}
+
+// checksSnapshot is the captured response under the checks: its body, how
+// its values vary, and what learns or removes it. It is made when a
+// snapshot first exists and goes when it is removed.
+func (a *app) checksSnapshot(d *requestDocument, t *ui.Theme) {
+	ui.Divider()
+	uikit.Label(locales.ResponseSnapshot())
+	uikit.Mono(see(func() string {
+		s := d.checks.Snapshot
+		if s == nil {
+			return ""
+		}
+		preview := s.Body
+		if len(preview) > 2000 {
+			preview = preview[:2000] + "\n…"
+		}
+		return preview
+	})).Selectable()
+	uikit.Hint(locales.SnapshotHint())
+	ui.Show(seeing(func() bool {
+		s := d.checks.Snapshot
+		return s != nil && len(s.Vary) > 0
+	}), func() {
+		uikit.Label(see(func() string {
+			return locales.SnapshotVaryCount(len(d.checks.Snapshot.Vary))
+		}))
+		// The mode is stored as the snapshot's own value; the segmented
+		// control works in indexes, so each side follows the other.
+		mode := ui.NewSignal(0)
+		ui.Watch(see(func() int {
+			if s := d.checks.Snapshot; s != nil && s.VaryMode == request.SnapshotVaryType {
+				return 1
+			}
+			return 0
+		}), func(v, _ int) {
+			if v != mode.Peek() {
+				mode.Set(v)
+			}
+		})
+		ui.Watch(mode.Get, func(v, _ int) {
+			s := d.checks.Snapshot
+			if s == nil {
+				return
+			}
+			want := request.SnapshotVaryIgnore
+			if v == 1 {
+				want = request.SnapshotVaryType
+			}
+			if s.VaryMode != want {
+				s.VaryMode = want
+				changed()
+			}
+		})
+		uikit.Segmented(mode, locales.SnapshotIgnoreValues(), locales.SnapshotTypesOnly())
+		ui.For(see(func() []string {
+			s := d.checks.Snapshot
+			if s == nil {
+				return nil
+			}
+			if len(s.Vary) > 40 {
+				return s.Vary[:40]
+			}
+			return s.Vary
+		}), func(path string) string { return path }, func(path string) {
+			uikit.Mono(path).Selectable()
+		})
+		ui.Show(seeing(func() bool {
+			s := d.checks.Snapshot
+			return s != nil && len(s.Vary) > 40
+		}), func() {
+			uikit.Meta(see(func() string {
+				return fmt.Sprintf("+%d", len(d.checks.Snapshot.Vary)-40)
+			}))
+		})
+	})
+	ui.Row().Style(s.Gap(t.Space(uikit.SpaceM)), s.Align(s.Center)).Children(func() {
+		uikit.SecondaryButton(locales.LearnSnapshotVary()).OnClick(act(func() { a.learnSnapshotVary(d) }))
+		uikit.SecondaryButton(locales.RemoveSnapshot()).OnClick(act(func() { d.checks.Snapshot = nil }))
 	})
 }

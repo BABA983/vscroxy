@@ -130,28 +130,40 @@ func (a *app) activityDrawn() bool {
 // counts and reads the same brush as the strip, in the toolbar's row; the
 // toolbar places it only when activityDrawn.
 func (a *app) activityInline(compact bool) {
-	c := ui.Current()
 	cache := a.currentActivity()
-	end, start, band := cache.end, cache.start, cache.selection
-	buckets, used, total := cache.buckets, cache.used, cache.total
 	key := 0
 	if view := a.views.activeView(); view != nil {
 		key = view.id
 	}
-	selection := band
-	// TODO(mygo 1.0): c.Key is gone: give an element its key with .Key(k), and keyed rows with ui.For
-	uikit.ActivityInline(c.Key(key), buckets[:used], &selection, end.Local().Format("15:04:05"), compact, func() {
-		if selection.To > selection.From {
-			a.activity = activityRange{
-				end:    end,
-				from:   start.Add(time.Duration(selection.From) * activityStep),
-				to:     start.Add(time.Duration(selection.To) * activityStep),
-				frozen: true,
+	// The strip owns the brush while the reader drags it, and the model owns
+	// it otherwise (a saved filter, Clear): the signal follows the model, and
+	// the strip writes it back.
+	selection := ui.NewSignal(a.activity.band(cache.start))
+	ui.Watch(see(func() uikit.ActivityRange { return a.activity.band(a.currentActivity().start) }),
+		func(band, _ uikit.ActivityRange) { selection.Set(band) })
+	uikit.ActivityInline(
+		see(func() []uikit.ActivityBucket { c := a.currentActivity(); return c.buckets[:c.used] }),
+		selection,
+		func() string { return a.currentActivity().end.Local().Format("15:04:05") },
+		compact,
+		act(func() {
+			band := selection.Peek()
+			if band.To > band.From {
+				// The band indexes the axis the strip drew, counted for
+				// this change of the model.
+				now := a.currentActivity()
+				end, start := now.end, now.start
+				a.activity = activityRange{
+					end:    end,
+					from:   start.Add(time.Duration(band.From) * activityStep),
+					to:     start.Add(time.Duration(band.To) * activityStep),
+					frozen: true,
+				}
+			} else {
+				a.activity = activityRange{}
 			}
-		} else {
-			a.activity = activityRange{}
-		}
-		a.views.capture(a)
-		a.applyFilter()
-	}).Disabled(total == 0 && !a.activity.active())
+			a.views.capture(a)
+			a.applyFilter()
+		}),
+	).Key(key).Disabled(see(func() bool { return a.currentActivity().total == 0 && !a.activity.active() }))
 }

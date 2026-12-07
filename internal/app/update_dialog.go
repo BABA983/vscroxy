@@ -99,45 +99,43 @@ func (r updateRun) status() string {
 // the install is doing, and Cancel while the download can still stop.
 func (a *app) updateDialog() {
 	c := ui.Current()
-	r := &a.updateRun
-	if !r.open {
-		return
-	}
-	open := true
-	title := locales.InstallingUpdate(r.version)
-	uikit.Modal(&open, title, func() {
+	open := bound(&a.updateRun.open)
+	// Escape cancels while the download can stop; afterwards the dialog
+	// stays, as the install finishes either way.
+	ui.Watch(open.Get, func(v, prev bool) {
+		if prev && !v && !a.updateRun.downloaded() && a.updateRun.cancel != nil {
+			a.updateRun.cancel()
+		}
+	})
+	title := see(func() string { return locales.InstallingUpdate(a.updateRun.version) })
+	uikit.Modal(open, title, func() {
 		t := c.Theme()
-		// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceXL)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 		content := ui.Column().Style(s.Width(uikit.DialogConfirm-2*uikit.DialogPadding), s.Gap(t.Space(uikit.SpaceXL)))
-		uikit.Iridescence(content, r.restarting).Children(func() {
-			// TODO(mygo 1.0): .Padding(t.Space(uikit.SpaceL)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		uikit.Iridescence(content, see(func() bool { return a.updateRun.restarting })).Children(func() {
 			ui.Row().Style(s.Width(s.Fill), s.Justify(s.Center), s.Padding(t.Space(uikit.SpaceL), 0, 0, 0)).Children(func() {
-				level := float32(0)
-				if r.total > 0 {
-					level = float32(r.done) / float32(r.total)
-				}
-				if r.downloaded() {
-					level = 1
-				}
-				uikit.InkCat(168, level, r.restarting).Label(title)
+				uikit.InkCat(168, see(func() float64 {
+					r := a.updateRun
+					if r.downloaded() {
+						return 1
+					}
+					if r.total > 0 {
+						return float64(r.done) / float64(r.total)
+					}
+					return 0
+				}), see(func() bool { return a.updateRun.restarting })).Label(title)
 			})
-			// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 			ui.Row().Style(s.Width(s.Fill), s.Gap(t.Space(uikit.SpaceM)), s.Align(s.End)).Children(func() {
-				// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceXS)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 				ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(t.Space(uikit.SpaceXS))).Children(func() {
 					uikit.BodyStrong(title)
-					uikit.Hint(r.status()).Role(ui.RoleStatus)
+					uikit.Hint(see(func() string { return a.updateRun.status() })).Role(ui.RoleStatus)
 				})
-				cancel := uikit.SecondaryButton(locales.Cancel()).Disabled(r.downloaded())
-				if cancel.Clicked() && r.cancel != nil {
-					r.cancel()
-				}
+				uikit.SecondaryButton(locales.Cancel()).Disabled(see(func() bool { return a.updateRun.downloaded() })).
+					OnClick(act(func() {
+						if cancel := a.updateRun.cancel; cancel != nil {
+							cancel()
+						}
+					}))
 			})
 		})
 	})
-	// Escape cancels while the download can stop; afterwards the dialog
-	// stays, as the install finishes either way.
-	if !open && !r.downloaded() && r.cancel != nil {
-		r.cancel()
-	}
 }

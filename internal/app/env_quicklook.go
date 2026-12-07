@@ -40,31 +40,33 @@ func (a *app) refreshEnvQuickLook() {
 // rest of the app's lists use.
 func (a *app) envQuickLookButton(t *ui.Theme) {
 	s := &a.envLook
-	eye := uikit.IconButton(locales.EnvironmentQuickLook(), locales.EnvironmentQuickLook(), lucide.Eye()).Size(24, 24)
-	if eye.Clicked() {
+	open := bound(&s.open)
+	eye := uikit.IconButton(locales.EnvironmentQuickLook(), locales.EnvironmentQuickLook(), lucide.Eye()).Style(style.Width(24), style.Height(24))
+	eye.OnClick(act(func() {
 		s.open = !s.open
 		if s.open {
 			a.refreshEnvQuickLook()
 		}
-	}
-	// TODO(mygo 1.0): ui.PopoverBase takes a signal in 1.0, not a pointer: keep s.open in a *ui.Signal and pass it
-	ui.PopoverBase(eye, &s.open, func(panel ui.Element) {
-		uikit.PopoverPanel(panel).Width(420).Padding(t.Space(uikit.SpaceL)).
-			Margin(t.Space(uikit.SpaceS), 0, 0, 0)
-		if s.forEnv != a.activeEnv {
-			a.refreshEnvQuickLook()
-		}
-		ui.ScrollView().Style(style.MaxHeight(480), style.PaddingEnd(uikit.ScrollbarInset(t))).ScrollbarStyle(uikit.OverlayScrollbar(t)).
-			Children(func() {
-				a.envQuickLookActive(t)
-				// TODO(mygo 1.0): .MarginY(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.MarginY(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-				// TODO(mygo 1.0): .Background(t.Border) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-				ui.Box().Style(style.Height(uikit.HairlineWidth), style.Margin(t.Space(uikit.SpaceM), 0, t.Space(uikit.SpaceM), 0), style.Background(t.Border))
-				a.envQuickLookGlobals(t)
-				if s.problem != "" {
-					uikit.ErrorText(s.problem)
-				}
-			})
+	}))
+	ui.PopoverBase(eye, open, func(panel ui.Element) {
+		uikit.PopoverPanel(panel).Style(style.Width(420), style.Padding(t.Space(uikit.SpaceL)),
+			style.Margin(t.Space(uikit.SpaceS), 0, 0, 0))
+		// The rows are a copy taken when the popover opens and whenever the
+		// active environment changes under it.
+		ui.DynamicOn(seeing(func() string { return s.forEnv + "\x00" + a.activeEnv }).Get, func(string) {
+			if s.forEnv != a.activeEnv {
+				a.refreshEnvQuickLook()
+			}
+			ui.ScrollView().Style(style.MaxHeight(480), style.PaddingEnd(uikit.ScrollbarInset(t))).ScrollbarStyle(uikit.OverlayScrollbar(t)).
+				Children(func() {
+					a.envQuickLookActive(t)
+					ui.Box().Style(style.Height(uikit.HairlineWidth), style.Margin(t.Space(uikit.SpaceM), 0, t.Space(uikit.SpaceM), 0), style.Background(uikit.P.Border))
+					a.envQuickLookGlobals(t)
+					ui.Show(seeing(func() bool { return s.problem != "" }), func() {
+						uikit.ErrorText(see(func() string { return s.problem }))
+					})
+				})
+		})
 	})
 }
 
@@ -73,43 +75,46 @@ func (a *app) envQuickLookButton(t *ui.Theme) {
 func (a *app) envQuickLookActive(t *ui.Theme) {
 	s := &a.envLook
 	names := a.envNames()
-	env := a.activeEnvironment()
 	header := ui.Row().Style(style.Height(26), style.Align(style.Center))
 	header.Children(func() {
-		uikit.Label(locales.ActiveEnvironment()).SingleLine()
+		uikit.Label(locales.ActiveEnvironment()).Style(style.SingleLine(true))
 		ui.Spacer()
-		if uikit.LinkButton(locales.Edit()).Clicked() {
+		uikit.LinkButton(locales.Edit()).OnClick(act(func() {
 			s.open = false
 			a.openVars()
-		}
+		}))
 	})
-	// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
-	if env.Name == "" {
-		// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	ui.Show(seeing(func() bool { return a.activeEnvironment().Name == "" }), func() {
 		ui.Row().Style(style.Height(26), style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
-			uikit.Body(locales.NoEnvironmentSelected()).Grow(1).SingleLine()
+			uikit.Body(locales.NoEnvironmentSelected()).Style(style.Grow(1), style.SingleLine(true))
 			if len(names) > 0 {
-				before := a.activeEnv
-				select_ := uikit.Select(&a.activeEnv, names).Width(uikit.WidthField).Label(locales.Environment())
-				if select_.Changed() {
-					if err := a.saveLocalEnvs(); err != nil {
-						a.activeEnv = before
-						s.problem = locales.VariablesNotSaved(err.Error())
-					} else {
-						a.refreshEnvQuickLook()
+				uikit.Select(bound(&a.activeEnv), names).Style(style.Width(uikit.WidthField)).Label(locales.Environment())
+				ui.Watch(see(func() string { return a.activeEnv }), func(name, before string) {
+					if name == before {
+						return
 					}
-				}
-			} else if uikit.SecondaryButton(locales.ManageEnvironments2()).Clicked() {
-				s.open = false
-				a.openVars()
+					act(func() {
+						if err := a.saveLocalEnvs(); err != nil {
+							a.activeEnv = before
+							s.problem = locales.VariablesNotSaved(err.Error())
+						} else {
+							a.refreshEnvQuickLook()
+						}
+					})()
+				})
+			} else {
+				uikit.SecondaryButton(locales.ManageEnvironments2()).OnClick(act(func() {
+					s.open = false
+					a.openVars()
+				}))
 			}
 		})
-		return
-	}
-	ui.Row().Style(style.Height(26), style.Align(style.Center)).Children(func() {
-		uikit.Body(env.Name).Grow(1).SingleLine()
+	}, func() {
+		ui.Row().Style(style.Height(26), style.Align(style.Center)).Children(func() {
+			uikit.Body(see(func() string { return a.activeEnvironment().Name })).Style(style.Grow(1), style.SingleLine(true))
+		})
+		a.envQuickLookRows(t, "env", &s.envRows)
 	})
-	a.envQuickLookRows(t, "env", &s.envRows)
 }
 
 // envQuickLookGlobals draws the globals beneath every environment.
@@ -117,13 +122,13 @@ func (a *app) envQuickLookGlobals(t *ui.Theme) {
 	s := &a.envLook
 	header := ui.Row().Style(style.Height(26), style.Align(style.Center))
 	header.Children(func() {
-		uikit.Label(locales.Globals()).SingleLine()
+		uikit.Label(locales.Globals()).Style(style.SingleLine(true))
 		ui.Spacer()
-		if uikit.LinkButton(locales.Edit()).Clicked() {
+		uikit.LinkButton(locales.Edit()).OnClick(act(func() {
 			s.open = false
 			a.editGlobals()
 			a.varsOpen = true
-		}
+		}))
 	})
 	a.envQuickLookRows(t, "global", &s.globals)
 }
@@ -132,65 +137,69 @@ func (a *app) envQuickLookGlobals(t *ui.Theme) {
 // value and Current value, 26 points a row. The Current cell is the only
 // editable one; a secret row masks both values until its eye is pressed.
 func (a *app) envQuickLookRows(t *ui.Theme, key string, rows *[]variableRow) {
-	if len(*rows) == 0 {
-		uikit.Hint(locales.NoVariables()).Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceM))
-		return
-	}
+	ui.Show(seeing(func() bool { return len(*rows) == 0 }), func() {
+		uikit.Hint(locales.NoVariables()).Style(style.Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceM)))
+	}, func() {
+		ui.Row().Style(style.Height(26), style.Align(style.Center)).Children(func() {
+			envQuickLookColumn(t, 3, func() { uikit.Label(locales.VariableColumn()) })
+			envQuickLookColumn(t, 3, func() { uikit.Label(locales.InitialValue()) })
+			envQuickLookColumn(t, 4, func() { uikit.Label(locales.CurrentValue()) })
+		})
+		for i := range *rows {
+			r := &(*rows)[i]
+			secret := r.secret()
+			row := ui.Row().Key(key+"\x00"+r.Name).Style(style.Height(26), style.Align(style.Center))
+			row.Children(func() {
+				envQuickLookColumn(t, 3, func() {
+					uikit.Small(r.Name).Style(style.SingleLine(true), style.Ellipsis("…"), style.Margin(0, uikit.Scaled(3)))
+				})
+				envQuickLookColumn(t, 3, func() {
+					uikit.Small(see(func() string {
+						if secret && !r.Revealed {
+							return strings.Repeat("•", 8)
+						}
+						return r.Initial
+					})).Style(style.TextColor(style.Palette.TextMuted), style.SingleLine(true), style.Ellipsis("…"), style.Margin(0, uikit.Scaled(3)))
+				})
+				envQuickLookColumn(t, 4, func() {
+					ui.Row().Style(style.Width(style.Fill), style.Height(style.Fill), style.Align(style.Center)).Children(func() {
+						field := uikit.GridInput(bound(&r.Current)).Placeholder(locales.UseInitial()).Password(see(func() bool { return secret && !r.Revealed }))
+						field.Label(locales.VariableCurrentValue(i+1)).
+							Style(style.Width(style.Fill), style.MinWidth(0)).
+							OnChange(act(func() {
+								r.HasCurrent = true
+								a.saveEnvQuickLook()
+							}))
+						if secret {
+							ui.Box().Style(style.Width(20), style.Height(26), style.NoShrink(true), style.Align(style.Center), style.Justify(style.Center)).Children(func() {
+								ui.Show(see(func() bool { return r.Revealed }), func() {
+									uikit.RowIconButton(locales.HideCookieValues(), locales.RevealOrHideBothValues(), lucide.EyeOff()).
+										OnClick(act(func() { r.Revealed = false }))
+								}, func() {
+									uikit.RowIconButton(locales.RevealVariable(i+1), locales.RevealOrHideBothValues(), lucide.Eye()).
+										OnClick(act(func() { r.Revealed = true }))
+								})
+							})
+						}
+					})
+				})
+			})
+		}
+	})
+}
+
+// envQuickLookHeader names the three columns once, above the rows.
+func envQuickLookHeader(t *ui.Theme) {
 	ui.Row().Style(style.Height(26), style.Align(style.Center)).Children(func() {
 		envQuickLookColumn(t, 3, func() { uikit.Label(locales.VariableColumn()) })
 		envQuickLookColumn(t, 3, func() { uikit.Label(locales.InitialValue()) })
 		envQuickLookColumn(t, 4, func() { uikit.Label(locales.CurrentValue()) })
 	})
-	// TODO(mygo 1.0): this loop runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
-	for i := range *rows {
-		r := &(*rows)[i]
-		secret := r.secret()
-		row := ui.Row().Key(key+"\x00"+r.Name).Style(style.Height(26), style.Align(style.Center))
-		row.Children(func() {
-			envQuickLookColumn(t, 3, func() {
-				uikit.Small(r.Name).SingleLine().Ellipsis("…").MarginY(uikit.Scaled(3))
-			})
-			envQuickLookColumn(t, 3, func() {
-				value := r.Initial
-				if secret && !r.Revealed {
-					value = strings.Repeat("•", 8)
-				}
-				uikit.Small(value).TextColor(t.TextMuted).SingleLine().Ellipsis("…").MarginY(uikit.Scaled(3))
-			})
-			envQuickLookColumn(t, 4, func() {
-				ui.Row().Style(style.Width(style.Fill), style.Height(style.Fill), style.Align(style.Center)).Children(func() {
-					field := uikit.GridInput(&r.Current).Label(locales.VariableCurrentValue(i + 1)).
-						Placeholder(locales.UseInitial()).FillWidth().MinWidth(0)
-					if secret && !r.Revealed {
-						field.Password()
-					}
-					if field.Changed() {
-						r.HasCurrent = true
-						a.saveEnvQuickLook()
-					}
-					ui.Box().Size(20, 26).Style(style.NoShrink(true), style.Align(style.Center), style.Justify(style.Center)).Children(func() {
-						if !secret {
-							return
-						}
-						label := locales.RevealVariable(i + 1)
-						icon := lucide.Eye()
-						if r.Revealed {
-							label, icon = locales.HideCookieValues(), lucide.EyeOff()
-						}
-						if uikit.RowIconButton(label, locales.RevealOrHideBothValues(), icon).Clicked() {
-							r.Revealed = !r.Revealed
-						}
-					})
-				})
-			})
-		})
-	}
 }
 
 // envQuickLookColumn is one grid cell: the columns grow in the same ratio on
 // the header and every row, so their text starts on one line.
 func envQuickLookColumn(t *ui.Theme, grow int, draw func()) {
-	// TODO(mygo 1.0): .PaddingEnd(t.Space(uikit.SpaceS)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.PaddingEnd(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 	ui.Box().Style(style.Basis(0), style.Grow(float32(grow)), style.MinWidth(0), style.Height(style.Fill), style.PaddingEnd(t.Space(uikit.SpaceS))).Children(draw)
 }
 

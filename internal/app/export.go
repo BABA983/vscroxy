@@ -70,44 +70,38 @@ func (a *app) reviewCSV(title, file string, table captureTable, warnings []strin
 func (a *app) exportModal(t *ui.Theme) {
 	c := ui.Current()
 	s := &a.exportUI
-	if !s.open {
-		return
-	}
-	c.CloseToast("")
-	uikit.Modal(&s.open, s.title, func() {
+	open := bound(&s.open)
+	uikit.Modal(open, see(func() string { return s.title }), func() {
+		if s.open {
+			c.CloseToast("")
+		}
 		uikit.DialogColumn(uikit.DialogMedium).Children(func() {
 			uikit.DialogTitle(s.title)
-			// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 			ui.ScrollView().Style(style.MinHeight(0), style.Shrink(1), style.Gap(t.Space(uikit.SpaceM))).Children(func() {
 				uikit.Hint(locales.RedactTheExportedCopyYour())
-				before, raw := s.options, s.unredacted
-				// TODO(mygo 1.0): c.Key is gone: give an element its key with .Key(k), and keyed rows with ui.For
-				uikit.Checkbox(c.Key("export-unredacted"), &s.unredacted, locales.ExportUnredacted())
-				if !s.unredacted {
+				uikit.Checkbox(bound(&s.unredacted), locales.ExportUnredacted()).Key("export-unredacted")
+				ui.Show(seeing(func() bool { return !s.unredacted }), func() {
 					headersLabel := locales.HeadersAndTrailers()
 					headersTip := locales.ReplaceHeadersExceptTypeAccept()
 					if s.csv != nil {
 						headersLabel = locales.HeaderColumns()
 						headersTip = locales.ReplaceHeaderCellsExceptTypeAccept()
 					}
-					uikit.Tip(uikit.Checkbox(c.Key("export-headers"), &s.options.Headers, headersLabel), headersTip)
-					uikit.Tip(uikit.Checkbox(c.Key("export-query"), &s.options.Query, locales.UrlQueryValues()), locales.ReplaceAllQueryValuesIncluding())
-					uikit.Tip(uikit.Checkbox(c.Key("export-auth"), &s.options.Auth, locales.AuthorizationAndUrlCredentials()), locales.RemoveStructuredAuthUrlUserinfo())
+					uikit.Tip(uikit.Checkbox(bound(&s.options.Headers), headersLabel), headersTip).Key("export-headers")
+					uikit.Tip(uikit.Checkbox(bound(&s.options.Query), locales.UrlQueryValues()), locales.ReplaceAllQueryValuesIncluding()).Key("export-query")
+					uikit.Tip(uikit.Checkbox(bound(&s.options.Auth), locales.AuthorizationAndUrlCredentials()), locales.RemoveStructuredAuthUrlUserinfo()).Key("export-auth")
 					if s.csv == nil {
-						uikit.Tip(uikit.Checkbox(c.Key("export-variables"), &s.options.Variables, locales.CollectionFolderEnvironmentVariables()), locales.ReplaceEveryVariableValueIncluding())
+						uikit.Tip(uikit.Checkbox(bound(&s.options.Variables), locales.CollectionFolderEnvironmentVariables()), locales.ReplaceEveryVariableValueIncluding()).Key("export-variables")
 					}
 					bodyLabel, bodyTip := locales.BodiesAndStreamMessages(), locales.RemoveBodiesAndStreams()
 					if s.csv != nil {
 						bodyLabel, bodyTip = locales.BodyDerivedColumns(), locales.ReplaceBodyJSONCells()
 					}
-					uikit.Tip(uikit.Checkbox(c.Key("export-bodies"), &s.options.Bodies, bodyLabel), bodyTip)
+					uikit.Tip(uikit.Checkbox(bound(&s.options.Bodies), bodyLabel), bodyTip).Key("export-bodies")
 					if s.csv == nil {
-						uikit.Tip(uikit.Checkbox(c.Key("export-notes"), &s.options.ScriptsNotes, locales.ScriptsChecksPrivateNotes()), locales.RemoveScriptsIncludingExportedChecks())
+						uikit.Tip(uikit.Checkbox(bound(&s.options.ScriptsNotes), locales.ScriptsChecksPrivateNotes()), locales.RemoveScriptsIncludingExportedChecks()).Key("export-notes")
 					}
-				}
-				if before != s.options || raw != s.unredacted {
-					s.reviewed = false
-				}
+				})
 				uikit.Tip(uikit.Callout(uikit.CalloutWarning, locales.FieldBasedRedactionIsNot(), nil),
 					locales.PathsHostsNamesParameterNames())
 				for _, warning := range s.warnings {
@@ -117,19 +111,34 @@ func (a *app) exportModal(t *ui.Theme) {
 					uikit.Meta(locales.CsvUsesTheTableS())
 				}
 			})
-			uikit.Checkbox(c.Key("export-review"), &s.reviewed, locales.UnderstandExportScope())
+			uikit.Checkbox(bound(&s.reviewed), locales.UnderstandExportScope()).Key("export-review")
 			uikit.DialogFooter().Children(func() {
-				if uikit.SecondaryButton(locales.Cancel()).Clicked() {
+				uikit.SecondaryButton(locales.Cancel()).OnClick(act(func() {
 					s.open = false
-				}
-				if uikit.PrimaryButton(locales.SaveExport()).Disabled(!s.reviewed).Clicked() {
+				}))
+				uikit.PrimaryButton(locales.SaveExport()).Disabled(see(func() bool { return !s.reviewed })).OnClick(act(func() {
 					job := *s
 					s.open = false
 					reviewedJob := job
 					go guarded(func() { a.writeReviewedExport(reviewedJob) })
-				}
+				}))
 			})
 		})
+	})
+	// An option that changes the redaction means the review must be given
+	// again, as each checkbox used to say when it was ticked.
+	initial := s.options
+	ui.Watch(see(func() exportOptions { return s.options }), func(options, _ exportOptions) {
+		if options != initial && s.reviewed {
+			s.reviewed = false
+			changed()
+		}
+	})
+	ui.Watch(see(func() bool { return s.unredacted }), func(raw, _ bool) {
+		if raw && s.reviewed {
+			s.reviewed = false
+			changed()
+		}
 	})
 }
 

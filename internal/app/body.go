@@ -415,7 +415,10 @@ func (a *app) jsonReaderFor(side int, key, body, contentType string) *jsonReader
 			return
 		}
 		if a.win != nil {
-			a.win.Update(func() { a.finishJSONRead(side, key, body, contentType, result) })
+			a.win.Update(func() {
+				a.finishJSONRead(side, key, body, contentType, result)
+				changed()
+			})
 			return
 		}
 		// In a Tester there is no window to schedule the handoff. Publish
@@ -430,6 +433,15 @@ func (a *app) jsonReaderFor(side int, key, body, contentType string) *jsonReader
 	return r
 }
 
+// bodyScrollState is the pane's scroll state, made the first time the pane
+// shows.
+func bodyScrollState(state **ui.ScrollState) *ui.ScrollState {
+	if *state == nil {
+		*state = ui.NewScrollState()
+	}
+	return *state
+}
+
 // takeJSONAnswer moves a worker result into app state while building a
 // frame. With a window the worker's win.Update callback does this instead.
 func (a *app) takeJSONAnswer(side int) {
@@ -441,9 +453,12 @@ func (a *app) takeJSONAnswer(side int) {
 	select {
 	case result := <-r.answers:
 		a.finishJSONRead(side, r.key, r.body, r.contentType, result)
+		// The pane reads the answer in the next pass: its rows are made
+		// anew from it then.
+		a.invalidate()
 	default:
-		// TODO(mygo 1.0): c.After(d) asked for a frame later; c.After(d, fn) runs fn then (returning a cancel func): change state in fn
-		c.After(50 * time.Millisecond)
+		// The answer is still being computed: look again shortly.
+		c.After(50*time.Millisecond, changed)
 	}
 }
 
@@ -733,7 +748,7 @@ func (a *app) protobufReadElsewhere(side int) bool {
 		if a.protoOwner == 1 {
 			name = "request"
 		}
-		uikit.Hint(locales.ProtobufReadInPane(name)).Padding(c.Theme().Space(uikit.SpaceXL))
+		uikit.Hint(locales.ProtobufReadInPane(name)).Style(s.Padding(c.Theme().Space(uikit.SpaceXL)))
 	}
 	return true
 }
@@ -777,25 +792,26 @@ func (a *app) protobufReader(f flow, side int) {
 	// the whole reader.
 	c := ui.Current()
 	p := &a.protobuf
-	h := p.readerHeight
 	scroll := ui.ScrollView().Label(locales.ProtobufReader()).Style(s.Grow(1), s.MinHeight(0), s.Width(s.Fill))
+	measured := scroll.Size()
+	// The last viewport is kept, so the reader holds its height from one
+	// pane to the next while the layout has not measured the new one.
+	ui.Watch(measured.Get, func(size ui.Size, _ ui.Size) {
+		if size.Height > 0 {
+			p.readerHeight = size.Height
+		}
+	})
 	scroll.Children(func() {
-		// TODO(mygo 1.0): .Height(max(h, 320)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Height(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-		// TODO(mygo 1.0): .Padding(c.Theme().Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-		ui.Column().Style(s.Height(max(h, 320)), s.Padding(0, 0, c.Theme().Space(uikit.SpaceM), 0)).Children(func() {
+		ui.Column().Style(s.Height(func() float32 {
+			h := p.readerHeight
+			if size := measured.Get(); size.Height > 0 {
+				h = size.Height
+			}
+			return max(h, 320)
+		}), s.Padding(0, 0, c.Theme().Space(uikit.SpaceM), 0)).Children(func() {
 			a.protobuf.view(a, f, side)
 		})
 	})
-	if bh := scroll.Bounds().H; bh > 0 {
-		if bh != h {
-			p.readerHeight = bh
-			// TODO(mygo 1.0): c.Invalidate is gone: change a signal, and what reads it updates (from a goroutine, in c.Post)
-			c.Invalidate()
-		}
-	} else if h == 0 && !p.readerAsked {
-		p.readerAsked = true
-		c.Invalidate()
-	}
 }
 
 // emptyResponseBody reports a response that carried no bytes, when its method
@@ -814,13 +830,27 @@ func captureBodyMissing(f flow) bool {
 // emptyBodyHint says a response carried no bytes, 24 points under the body
 // row's top, instead of opening an editor on a single empty line.
 func emptyBodyHint(t *ui.Theme) {
-	// TODO(mygo 1.0): .Padding(t.Space(uikit.Space2XL)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 	ui.Column().Style(s.Width(s.Fill), s.Padding(t.Space(uikit.Space2XL), 0, 0, 0), s.Align(s.Center)).Children(func() {
 		uikit.Hint(locales.ThisResponseHasNoBody())
 	})
 }
 
 func (a *app) bodySideView(f flow, side int) {
+	// The flow, how its bytes are read and a reader's late warning decide
+	// what the pane shows: it is made anew when any changes, never while its
+	// filter is typed.
+	type bodyPaneKey struct {
+		flow, side, mode int
+		notice           string
+	}
+	ui.DynamicOn(seeing(func() bodyPaneKey {
+		return bodyPaneKey{f.id, side, a.bodyMode[side], a.bodyNotice[side]}
+	}).Get, func(key bodyPaneKey) {
+		a.bodySide(f, side)
+	})
+}
+
+func (a *app) bodySide(f flow, side int) {
 	c := ui.Current()
 	t := c.Theme()
 	if a.detailFor != f.id {
@@ -869,14 +899,9 @@ func (a *app) bodySideView(f flow, side int) {
 		mode = bodyModeHex
 	}
 	key := fmt.Sprintf("%d:%d", f.id, side)
-	if key != a.protoFor[side] {
-		// TODO(mygo 1.0): c.Invalidate is gone: change a signal, and what reads it updates (from a goroutine, in c.Post)
-		c.Invalidate()
-		return // rebuild the chosen side before parsing or copying its bytes
-	}
 	if notice := strings.TrimSpace(a.bodyNotice[side]); notice != "" {
-		uikit.Tip(uikit.Caption(notice).TextColor(s.Palette.Warning).Background(s.Palette.Warning.Alpha(0.12)).
-			Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceL)).FillWidth(), notice)
+		uikit.Tip(uikit.Caption(notice).Style(s.TextColor(s.Palette.Warning), s.Background(s.Palette.Warning.Alpha(0.12)),
+			s.Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceL)), s.Width(s.Fill)), notice)
 	}
 	if binary && (mode == bodyModeHex || mode == bodyModeBase64 || mode == bodyModePreview) {
 		a.binaryBodyLine(f, side, body)
@@ -899,13 +924,13 @@ func (a *app) bodySideView(f flow, side int) {
 	if body == "" {
 		switch {
 		case a.bodyNotice[side] != "":
-			uikit.Hint(locales.NoBodyBytes()).Padding(t.Space(uikit.SpaceXL))
+			uikit.Hint(locales.NoBodyBytes()).Style(s.Padding(t.Space(uikit.SpaceXL)))
 		case side == 0 && (f.method == "HEAD" || f.status == 204 || f.status == 304):
-			uikit.Hint(locales.NoResponseBodyExpected(f.method, strconv.Itoa(f.status))).Padding(t.Space(uikit.SpaceXL))
+			uikit.Hint(locales.NoResponseBodyExpected(f.method, strconv.Itoa(f.status))).Style(s.Padding(t.Space(uikit.SpaceXL)))
 		case side == 0:
 			emptyBodyHint(t)
 		default:
-			uikit.Hint(locales.EmptyBody()).Padding(t.Space(uikit.SpaceXL))
+			uikit.Hint(locales.EmptyBody()).Style(s.Padding(t.Space(uikit.SpaceXL)))
 		}
 		return
 	}
@@ -914,40 +939,59 @@ func (a *app) bodySideView(f flow, side int) {
 		if mode == bodyModeHex {
 			placeholder = locales.FilterHexRows()
 		}
-		uikit.Tip(uikit.Input(&a.bodyQuery[side]).Label(locales.SearchBody()).Placeholder(placeholder), placeholder).
-			Height(uikit.HeightRow).Radius(uikit.RadiusControl).Margin(0, t.Space(uikit.SpaceL), t.Space(uikit.SpaceM)).FillWidth()
+		uikit.Tip(uikit.Input(bound(&a.bodyQuery[side])).Placeholder(placeholder).Label(locales.SearchBody()), placeholder).
+			Style(s.Height(uikit.HeightRow), s.Radius(uikit.RadiusControl), s.Margin(0, t.Space(uikit.SpaceL), t.Space(uikit.SpaceM)), s.Width(s.Fill))
 	}
-	switch mode {
-	case bodyModeJSON:
-		reader := a.jsonReaderFor(side, key, shown, f.contentType(side == 0))
-		if !reader.ready {
-			a.prettyBody(&a.jsonCrumbs[side], key, shown, side, reader)
-			return
+	// The filter and the open nodes decide which rows show: the pane is
+	// made anew as either changes, while the field above keeps the focus.
+	ui.DynamicOn(seeing(func() bodyRowsKey {
+		if mode != bodyModeJSON && mode != bodyModeHex {
+			return bodyRowsKey{}
 		}
-		if len(reader.result.tree.roots) == 0 {
-			uikit.Meta(locales.BodyIsNotJsonShowing()).Padding(t.Space(uikit.SpaceL))
-			a.prettyBody(&a.jsonCrumbs[side], key, shown, side, reader)
-			return
-		}
-		a.jsonBody(side)
-	case bodyModeHex:
-		a.hexBody(body, side)
-	case bodyModeBase64:
-		a.base64Body(side, body)
-	case bodyModePreview:
-		a.previewBody(f, shown, side)
-	default:
-		switch modes[mode] {
-		case "JavaScript", "CSS":
-			a.codeBody(f, shown, side, modes[mode])
-		case "Markdown":
-			a.markdownBody(f, shown, side)
-		case "Merged stream":
-			a.mergedBody(f, shown, side)
+		return bodyRowsKey{filter: a.bodyQuery[side], expanded: len(a.jsonExpanded[side]), narrow: a.paneWidth() < 620}
+	}).Get, func(rows bodyRowsKey) {
+		switch mode {
+		case bodyModeJSON:
+			reader := a.jsonReaderFor(side, key, shown, f.contentType(side == 0))
+			if !reader.ready {
+				a.prettyBody(&a.jsonCrumbs[side], key, shown, side, reader)
+				return
+			}
+			if len(reader.result.tree.roots) == 0 {
+				uikit.Meta(locales.BodyIsNotJsonShowing()).Style(s.Padding(t.Space(uikit.SpaceL)))
+				a.prettyBody(&a.jsonCrumbs[side], key, shown, side, reader)
+				return
+			}
+			a.jsonBody(side, rows.narrow)
+		case bodyModeHex:
+			a.hexBody(body, side)
+		case bodyModeBase64:
+			a.base64Body(side, body)
+		case bodyModePreview:
+			a.previewBody(f, shown, side)
 		default:
-			a.prettyBody(&a.jsonCrumbs[side], key, shown, side, a.jsonReaderFor(side, key, shown, f.contentType(side == 0)))
+			switch modes[mode] {
+			case "JavaScript", "CSS":
+				a.codeBody(f, shown, side, modes[mode])
+			case "Markdown":
+				a.markdownBody(f, shown, side)
+			case "Merged stream":
+				a.mergedBody(f, shown, side)
+			default:
+				a.prettyBody(&a.jsonCrumbs[side], key, shown, side, a.jsonReaderFor(side, key, shown, f.contentType(side == 0)))
+			}
 		}
-	}
+	})
+}
+
+// bodyRowsKey is the filter a rows view reads and how many JSON nodes are
+// open: the rows are made anew as either changes.
+type bodyRowsKey struct {
+	filter   string
+	expanded int
+	// narrow says the tree and the query panel stack, rather than sit
+	// side by side.
+	narrow bool
 }
 
 // previewBody shows a body the way it is meant to be seen: an image at its
@@ -963,13 +1007,11 @@ func (a *app) previewBody(f flow, body string, side int) {
 	case ct == "text/html" || ct == "application/xhtml+xml":
 		a.htmlPreview(key, body, side)
 	default:
-		uikit.Hint(locales.NoPreviewFor(cmp.Or(ct, "this body"))).Padding(t.Space(uikit.SpaceXL))
-		if uikit.SecondaryButton(locales.ShowAsText()).Margin(0, t.Space(uikit.SpaceL)).Clicked() {
-			a.bodyMode[side] = bodyModePretty
-		}
-		if uikit.SecondaryButton(locales.ShowAsHex()).Margin(0, t.Space(uikit.SpaceL)).Clicked() {
-			a.bodyMode[side] = bodyModeHex
-		}
+		uikit.Hint(locales.NoPreviewFor(cmp.Or(ct, "this body"))).Style(s.Padding(t.Space(uikit.SpaceXL)))
+		uikit.SecondaryButton(locales.ShowAsText()).Style(s.Margin(0, t.Space(uikit.SpaceL))).
+			OnClick(act(func() { a.bodyMode[side] = bodyModePretty }))
+		uikit.SecondaryButton(locales.ShowAsHex()).Style(s.Margin(0, t.Space(uikit.SpaceL))).
+			OnClick(act(func() { a.bodyMode[side] = bodyModeHex }))
 	}
 }
 
@@ -1000,12 +1042,12 @@ func (a *app) imagePreviewView(bmp *ui.Bitmap, problem string, onText, onHex fun
 	c := ui.Current()
 	t := c.Theme()
 	if problem != "" {
-		uikit.Hint(problem).Padding(t.Space(uikit.SpaceXL))
-		if uikit.SecondaryButton(locales.ShowAsText()).Margin(0, t.Space(uikit.SpaceL)).Clicked() && onText != nil {
-			onText()
+		uikit.Hint(problem).Style(s.Padding(t.Space(uikit.SpaceXL)))
+		if onText != nil {
+			uikit.SecondaryButton(locales.ShowAsText()).Style(s.Margin(0, t.Space(uikit.SpaceL))).OnClick(act(onText))
 		}
-		if uikit.SecondaryButton(locales.ShowAsHex()).Margin(0, t.Space(uikit.SpaceL)).Clicked() && onHex != nil {
-			onHex()
+		if onHex != nil {
+			uikit.SecondaryButton(locales.ShowAsHex()).Style(s.Margin(0, t.Space(uikit.SpaceL))).OnClick(act(onHex))
 		}
 		return
 	}
@@ -1014,12 +1056,9 @@ func (a *app) imagePreviewView(bmp *ui.Bitmap, problem string, onText, onHex fun
 	}
 	w, h := bmp.Size()
 	ui.ScrollView().Style(s.Grow(1), s.MinHeight(0), s.Width(s.Fill)).Children(func() {
-		// TODO(mygo 1.0): .Padding(t.Space(uikit.SpaceXL)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-		// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 		ui.Column().Style(s.MinHeight(s.Percent(100)), s.Width(s.Fill), s.Justify(s.Center), s.Align(s.Center), s.Padding(t.Space(uikit.SpaceXL)), s.Gap(t.Space(uikit.SpaceM))).Children(func() {
-			uikit.Meta(fmt.Sprintf("%d × %d px", w, h)).FontFeatures("tnum")
+			uikit.Meta(fmt.Sprintf("%d × %d px", w, h)).Style(s.FontFeatures("tnum"))
 			// Natural size, scaled down only as far as the pane needs.
-			// TODO(mygo 1.0): .AspectRatio(float32(w) / float32(h)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.AspectRatio(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 			ui.Image(bmp).Style(s.MaxWidth(s.Percent(100)), s.MaxHeight(s.Percent(100)), s.AspectRatio(float32(w)/float32(h)))
 		})
 	})
@@ -1038,10 +1077,9 @@ func (a *app) htmlPreview(key, body string, side int) {
 	// its own origin and ignores the element's padding, so the room comes from
 	// the box around it.
 	t := c.Theme()
-	// TODO(mygo 1.0): .Padding(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 	ui.Column().Style(s.Grow(1), s.MinHeight(0), s.Padding(t.Space(uikit.SpaceM), t.Space(uikit.SpaceL))).Children(func() {
 		richtext.EditorBase(a.htmlDoc[side], richtext.EditorOptions{ReadOnly: true,
-			OnLink: func(raw string) { a.openCapturedLink(raw) }}).Grow(1)
+			OnLink: func(raw string) { a.openCapturedLink(raw) }}).Style(s.Grow(1))
 	})
 }
 
@@ -1109,7 +1147,7 @@ func (a *app) prettyBody(crumbs *jsonBreadcrumbs, key, body string, side int, js
 	c := ui.Current()
 	if json != nil && json.ready && json.result.tree.stop != "" {
 		t := c.Theme()
-		uikit.Meta(json.result.tree.stop).Padding(0, t.Space(uikit.SpaceL), t.Space(uikit.SpaceM))
+		uikit.Meta(json.result.tree.stop).Style(s.Padding(0, t.Space(uikit.SpaceL), t.Space(uikit.SpaceM)))
 	}
 	view := a.bodyText[side]
 	if view == nil {
@@ -1122,7 +1160,7 @@ func (a *app) prettyBody(crumbs *jsonBreadcrumbs, key, body string, side int, js
 			RenderFindBar: func(bar ui.Element, find *editor.FindBar) { a.bodyFindBar(bar, find, side) }}
 		a.bodyText[side] = view
 	}
-	view.Font = ui.Font{Family: uikit.FontMono, Size: uikit.TextBody}
+	view.Font = editor.Font{Family: uikit.FontMono, Size: uikit.TextBody}
 	view.SoftWrap = !a.bodyNoWrap[side]
 	view.Theme = uikit.EditorThemeFor(c.Theme(), view.Focused())
 	var provided jsonCrumbSource
@@ -1133,7 +1171,7 @@ func (a *app) prettyBody(crumbs *jsonBreadcrumbs, key, body string, side int, js
 	a.jsonPathBar(crumbs, key, view, func() { a.bodyReader[side].Focus() }, provided)
 	a.outlineEditor(view, outlineTarget{key: key, kind: outlineJSON,
 		crumbs: crumbs, crumb: provided, focus: func() { a.bodyReader[side].Focus() }}, func() {
-		editor.View(view).Bind(&a.bodyReader[side]).FillWidth().Grow(1)
+		editor.View(view).Ref(&a.bodyReader[side]).Style(s.Width(s.Fill), s.Grow(1))
 	})
 }
 
@@ -1141,28 +1179,26 @@ func (a *app) prettyBody(crumbs *jsonBreadcrumbs, key, body string, side int, js
 func (a *app) bodyFindBar(bar ui.Element, find *editor.FindBar, side int) {
 	c := ui.Current()
 	state := &a.bodyFind[side]
-	bar.Bind(&state.handle)
+	bar.Ref(&state.handle)
 	state.find = find
 	t := c.Theme()
-	bar.Row().Gap(t.Space(uikit.SpaceS)).Padding(t.Space(uikit.SpaceS)).AlignItems(s.Center).Background(uikit.Colors(t).Window).Border(1, s.Palette.Border).Radius(uikit.RadiusControl)
+	bar.Style(s.Gap(t.Space(uikit.SpaceS)), s.Padding(t.Space(uikit.SpaceS)), s.Align(s.Center),
+		s.Background(uikit.Colors(t).Window), s.BorderWidth(1), s.BorderColor(s.Palette.Border), s.Radius(uikit.RadiusControl))
 	bar.Children(func() {
 		// The query and its three options share one field, as in VS Code.
 		queryField, query := uikit.FindField(find.Query(), locales.SearchBody(), locales.FindInBody(), findToggles(state)...)
-		queryField.Width(uikit.WidthWide).Shrink(1)
-		bindFindOptionKeys(query, state)
+		queryField.Style(s.Width(uikit.WidthWide), s.Shrink(1))
+		bindFindOptionKeys(query.Element, state)
 		find.QueryInput(query)
-		uikit.Meta(find.Status()).FontFeatures("tnum").MinWidth(40).Role(ui.RoleStatus)
-		if uikit.IconButton(locales.PreviousBodyMatch(), locales.PreviousMatchShiftEnter(), lucide.ArrowUp()).KeepFocus().Clicked() {
-			find.Previous()
-		}
-		if uikit.IconButton(locales.NextBodyMatch(), locales.NextMatchEnter(), lucide.ArrowDown()).KeepFocus().Clicked() {
-			find.Next()
-		}
-		if uikit.IconButton(locales.CloseBodySearch(), locales.CloseSearchEsc(), lucide.X()).KeepFocus().Clicked() {
-			find.Close()
-		}
+		uikit.Meta(find.Status()).Style(s.FontFeatures("tnum"), s.MinWidth(40)).Role(ui.RoleStatus)
+		uikit.IconButton(locales.PreviousBodyMatch(), locales.PreviousMatchShiftEnter(), lucide.ArrowUp()).KeepFocus().
+			OnClick(find.Previous)
+		uikit.IconButton(locales.NextBodyMatch(), locales.NextMatchEnter(), lucide.ArrowDown()).KeepFocus().
+			OnClick(find.Next)
+		uikit.IconButton(locales.CloseBodySearch(), locales.CloseSearchEsc(), lucide.X()).KeepFocus().
+			OnClick(find.Close)
 		if err := find.Err(); err != nil {
-			uikit.ErrorText(err.Error()).Shrink(1)
+			uikit.ErrorText(err.Error()).Style(s.Shrink(1))
 		}
 	})
 }
@@ -1182,9 +1218,9 @@ func (a *app) codeBody(f flow, body string, side int, kind string) {
 		buf.SetLanguage(editor.LanguageNamed(language))
 		a.formattedCode[side] = &editor.State{Buffer: buf, ReadOnly: true, NoScrollPastEnd: true, SoftWrap: true, Label: locales.FormattedBody()}
 	}
-	a.formattedCode[side].Font = ui.Font{Family: uikit.FontMono, Size: uikit.TextBody}
+	a.formattedCode[side].Font = editor.Font{Family: uikit.FontMono, Size: uikit.TextBody}
 	a.formattedCode[side].Theme = uikit.EditorThemeFor(c.Theme(), a.formattedCode[side].Focused())
-	editor.View(a.formattedCode[side]).Grow(1)
+	editor.View(a.formattedCode[side]).Style(s.Grow(1))
 }
 
 // markdownBody renders a Markdown body as rich text.
@@ -1196,10 +1232,9 @@ func (a *app) markdownBody(f flow, body string, side int) {
 		a.markdownDoc[side] = richtext.NewDocument(richtext.ParseMarkdown(body))
 	}
 	t := c.Theme()
-	// TODO(mygo 1.0): .Padding(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 	ui.Column().Style(s.Grow(1), s.MinHeight(0), s.Padding(t.Space(uikit.SpaceM), t.Space(uikit.SpaceL))).Children(func() {
 		richtext.EditorBase(a.markdownDoc[side], richtext.EditorOptions{ReadOnly: true,
-			OnLink: func(raw string) { a.openCapturedLink(raw) }}).Grow(1)
+			OnLink: func(raw string) { a.openCapturedLink(raw) }}).Style(s.Grow(1))
 	})
 }
 
@@ -1217,20 +1252,20 @@ func (a *app) mergedBody(f flow, body string, side int) {
 		}
 	}
 	if a.mergedText[side] == nil {
-		uikit.Hint(locales.NoMergeableStream()).Padding(c.Theme().Space(uikit.SpaceXL))
+		uikit.Hint(locales.NoMergeableStream()).Style(s.Padding(c.Theme().Space(uikit.SpaceXL)))
 		return
 	}
-	a.mergedText[side].Font = ui.Font{Family: uikit.FontMono, Size: uikit.TextBody}
+	a.mergedText[side].Font = editor.Font{Family: uikit.FontMono, Size: uikit.TextBody}
 	a.mergedText[side].Theme = uikit.EditorThemeFor(c.Theme(), a.mergedText[side].Focused())
-	editor.View(a.mergedText[side]).Grow(1)
+	editor.View(a.mergedText[side]).Style(s.Grow(1))
 }
 
-func (a *app) jsonBody(side int) {
+func (a *app) jsonBody(side int, narrow bool) {
 	c := ui.Current()
 	t := c.Theme()
 	theme := uikit.EditorTheme(t)
 	if stop := a.jsonTrees[side].stop; stop != "" {
-		uikit.Meta(stop).Padding(0, t.Space(uikit.SpaceL), t.Space(uikit.SpaceM))
+		uikit.Meta(stop).Style(s.Padding(0, t.Space(uikit.SpaceL), t.Space(uikit.SpaceM)))
 	}
 	var rows []jsonRow
 	if a.bodyQuery[side] != "" {
@@ -1239,11 +1274,10 @@ func (a *app) jsonBody(side int) {
 		rows = a.visibleJSON(side)
 	}
 	if len(rows) == 0 {
-		uikit.Hint(locales.NoMatches()).Padding(t.Space(uikit.SpaceXL))
+		uikit.Hint(locales.NoMatches()).Style(s.Padding(t.Space(uikit.SpaceXL)))
 		return
 	}
-	// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
-	if a.paneWidth() < 620 {
+	if narrow {
 		ui.Column().Style(s.Grow(1), s.MinHeight(0), s.Overflow(s.Clip)).Children(func() {
 			ui.Column().Style(s.Grow(1), s.MinHeight(80)).Children(func() { a.jsonTree(side, rows, theme, t) })
 			ui.Box().Style(s.Height(200), s.Width(s.Fill)).Children(func() { a.jsonQueryPanel(side) })
@@ -1265,15 +1299,10 @@ func (a *app) jsonTree(side int, rows []jsonRow, theme *editor.Theme, t *ui.Them
 	keyColor := theme.Tokens[editor.TokenProperty].Color
 	stringColor := theme.Tokens[editor.TokenString].Color
 	constantColor := theme.Tokens[editor.TokenConstant].Color
-	// TODO(mygo 1.0): ui.List takes the items and a key in 1.0, not a *ListState: ui.List(items, func(it T) K { … }, func(it T, r ui.ListRow) { … }); what ListState held are the list's methods (.Select, .SelectMany, .FollowEnd, .RowHeight…)
-	ui.List(&a.jsonScroll[side], len(rows), func(i int) {
+	uikit.DataListIndexed(len(rows), func(i int) {
 		row := rows[i]
-		// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-		// TODO(mygo 1.0): .Padding(t.Space(uikit.SpaceL)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 		ui.Row().Style(s.Gap(t.Space(uikit.SpaceM)), s.Padding(0, t.Space(uikit.SpaceL)), s.MinHeight(uikit.HeightRow), s.Align(s.Center)).Children(func() {
-			// TODO(mygo 1.0): .Width(float32(row.depth) * 16) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Width(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 			ui.Box().Style(s.Width(float32(row.depth) * 16))
-			// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 			if len(row.node.children) > 0 && a.bodyQuery[side] == "" {
 				expanded := a.jsonExpanded[side][row.node.id]
 				arrow, action := "▸", locales.ExpandAction()
@@ -1281,9 +1310,9 @@ func (a *app) jsonTree(side int, rows []jsonRow, theme *editor.Theme, t *ui.Them
 					arrow, action = "▾", locales.CollapseAction()
 				}
 				label := locales.ToggleJSON(action, []string{locales.SideResponse(), locales.SideRequest()}[side], nodePath(row.node))
-				if uikit.Tip(uikit.SecondaryButton(arrow).Label(label), label).Expanded(expanded).Size(uikit.HeightRow, uikit.HeightRow).Padding(0).Clicked() {
-					a.jsonExpanded[side][row.node.id] = !expanded
-				}
+				uikit.Tip(uikit.SecondaryButton(arrow).Label(label), label).Expanded(expanded).
+					Style(s.Width(uikit.HeightRow), s.Height(uikit.HeightRow), s.Padding(0)).
+					OnClick(act(func() { a.jsonExpanded[side][row.node.id] = !expanded }))
 			} else {
 				ui.Box().Style(s.Width(uikit.HeightRow))
 			}
@@ -1294,23 +1323,23 @@ func (a *app) jsonTree(side int, rows []jsonRow, theme *editor.Theme, t *ui.Them
 						name = locales.JsonLineRecord(line)
 					}
 				}
-				uikit.Tip(uikit.DataBody(name).TextColor(keyColor).SingleLine(), nodePath(row.node))
+				uikit.Tip(uikit.DataBody(name).Style(s.TextColor(keyColor), s.SingleLine(true)), nodePath(row.node))
 				uikit.Hint(":")
 			}
 			switch row.node.kind {
 			case "object":
-				uikit.Hint(fmt.Sprintf("{%d}", len(row.node.children))).FontFeatures("tnum")
+				uikit.Hint(fmt.Sprintf("{%d}", len(row.node.children))).Style(s.FontFeatures("tnum"))
 			case "array":
-				uikit.Hint(fmt.Sprintf("[%d]", len(row.node.children))).FontFeatures("tnum")
+				uikit.Hint(fmt.Sprintf("[%d]", len(row.node.children))).Style(s.FontFeatures("tnum"))
 			default:
 				valueColor := constantColor
 				if row.node.kind == "string" {
 					valueColor = stringColor
 				}
-				uikit.DataBody(row.node.value).TextColor(valueColor).SingleLine()
+				uikit.DataBody(row.node.value).Style(s.TextColor(valueColor), s.SingleLine(true))
 			}
 		})
-	}).Style(s.Grow(1))
+	}).TrackScroll(bodyScrollState(&a.jsonScroll[side])).Style(s.Grow(1))
 }
 
 func (a *app) hexBody(body string, side int) {
@@ -1318,14 +1347,13 @@ func (a *app) hexBody(body string, side int) {
 	t := c.Theme()
 	rows := hexRows(body, a.bodyQuery[side])
 	if len(rows) == 0 {
-		uikit.Hint(locales.NoMatches()).Padding(t.Space(uikit.SpaceXL))
+		uikit.Hint(locales.NoMatches()).Style(s.Padding(t.Space(uikit.SpaceXL)))
 		return
 	}
-	// TODO(mygo 1.0): ui.List takes the items and a key in 1.0, not a *ListState: ui.List(items, func(it T) K { … }, func(it T, r ui.ListRow) { … }); what ListState held are the list's methods (.Select, .SelectMany, .FollowEnd, .RowHeight…)
-	ui.List(&a.hexScroll[side], len(rows), func(i int) {
-		uikit.DataMeta(hexLine(body, rows[i])).TextColor(s.Palette.Text).
-			Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceL)).SingleLine()
-	}).Style(s.Grow(1))
+	uikit.DataListIndexed(len(rows), func(i int) {
+		uikit.DataMeta(hexLine(body, rows[i])).Style(s.TextColor(s.Palette.Text),
+			s.Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceL)), s.SingleLine(true))
+	}).TrackScroll(bodyScrollState(&a.hexScroll[side])).Style(s.Grow(1))
 }
 
 // binaryBodyLine says what a binary body is before its hex view or image
@@ -1341,22 +1369,22 @@ func (a *app) binaryBodyLine(f flow, side int, body string) {
 	} else {
 		size = max(f.reqSize, size)
 	}
-	// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	// TODO(mygo 1.0): .Padding is an attribute now: put s.Padding(…) in the element's Style, given a signal or a function of the state
-	ui.Row().Style(s.Align(s.Center), s.Gap(t.Space(uikit.SpaceM))).
-		Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceL), t.Space(uikit.SpaceS)).Children(func() {
+	ui.Row().Style(s.Align(s.Center), s.Gap(t.Space(uikit.SpaceM)),
+		s.Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceL), t.Space(uikit.SpaceS))).Children(func() {
 		uikit.Meta(locales.BinaryBodySummary(size, cmp.Or(contentType, locales.BinaryBodyUnknownContentType()))).
-			TextColor(s.Palette.TextMuted).SingleLine().Shrink(1)
+			Style(s.TextColor(s.Palette.TextMuted), s.SingleLine(true), s.Shrink(1))
 		ui.Spacer()
-		if side == 0 && uikit.CompactButton(locales.SaveBody()).Clicked() {
-			a.saveResponseBody(capture.Flow{Status: f.status, ResponseBody: f.resBody,
-				ResponseBodyFile: f.resFile, ResponseBodySize: f.resSize, ResponseBodyError: f.resError})
+		if side == 0 {
+			uikit.CompactButton(locales.SaveBody()).OnClick(act(func() {
+				a.saveResponseBody(capture.Flow{Status: f.status, ResponseBody: f.resBody,
+					ResponseBodyFile: f.resFile, ResponseBodySize: f.resSize, ResponseBodyError: f.resError})
+			}))
 		}
 	})
 	if side == 0 && f.resBinary {
 		if encoding := f.respHeader.Get("Content-Encoding"); encoding != "" {
 			uikit.Hint(locales.BinaryBodyEncodingUndecoded(encoding)).
-				Padding(0, t.Space(uikit.SpaceL), t.Space(uikit.SpaceS))
+				Style(s.Padding(0, t.Space(uikit.SpaceL), t.Space(uikit.SpaceS)))
 		}
 	}
 }
@@ -1396,12 +1424,11 @@ func (a *app) base64Body(side int, body string) {
 	text := base64Text(&a.bodyB64[side], body)
 	rows := base64Rows(text)
 	if rows == 0 {
-		uikit.Hint(locales.EmptyBody()).Padding(c.Theme().Space(uikit.SpaceL))
+		uikit.Hint(locales.EmptyBody()).Style(s.Padding(c.Theme().Space(uikit.SpaceL)))
 		return
 	}
-	// TODO(mygo 1.0): ui.List takes the items and a key in 1.0, not a *ListState: ui.List(items, func(it T) K { … }, func(it T, r ui.ListRow) { … }); what ListState held are the list's methods (.Select, .SelectMany, .FollowEnd, .RowHeight…)
-	ui.List(&a.base64Scroll[side], rows, func(i int) {
-		uikit.DataMeta(base64Line(text, i)).TextColor(s.Palette.Text).
-			Padding(c.Theme().Space(uikit.SpaceXS), c.Theme().Space(uikit.SpaceL)).SingleLine()
-	}).Style(s.Grow(1))
+	uikit.DataListIndexed(rows, func(i int) {
+		uikit.DataMeta(base64Line(text, i)).Style(s.TextColor(s.Palette.Text),
+			s.Padding(c.Theme().Space(uikit.SpaceXS), c.Theme().Space(uikit.SpaceL)), s.SingleLine(true))
+	}).TrackScroll(bodyScrollState(&a.base64Scroll[side])).Style(s.Grow(1))
 }

@@ -193,10 +193,7 @@ func (a *app) capturedHeader(t *ui.Theme, f flow, d *requestDocument) {
 		// The row fills the pane: the icons after the spacer end at the
 		// pane's own 12-point padding, on the response pane's ⋯. Within the
 		// group they keep 4 apart, and the group starts 8 after the source.
-		// TODO(mygo 1.0): .Padding(t.Space(uikit.SpaceL)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-		// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceXS)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-		// TODO(mygo 1.0): Bind is gone: keep the element with .Ref(&el)
-		ui.Row().Style(s.Height(titleHeight), s.Width(s.Fill), s.Padding(0, t.Space(uikit.SpaceL)), s.Gap(t.Space(uikit.SpaceXS)), s.Align(s.Center)).Bind(&a.capturedRowHandlesFor(d).headRow).Children(func() {
+		ui.Row().Style(s.Height(titleHeight), s.Width(s.Fill), s.Padding(0, t.Space(uikit.SpaceL)), s.Gap(t.Space(uikit.SpaceXS)), s.Align(s.Center)).Ref(&a.capturedRowHandlesFor(d).headRow).Children(func() {
 			// The capture's own line is the title. Its card carries the
 			// whole exchange: the table's columns cut a long URL, and this
 			// one does not.
@@ -207,23 +204,21 @@ func (a *app) capturedHeader(t *ui.Theme, f flow, d *requestDocument) {
 			} else {
 				card.Meta = source
 			}
-			uikit.CardTip(uikit.Meta(source).Label(title).FontFeatures("tnum").SingleLine().MinWidth(0), card)
+			uikit.CardTip(uikit.Meta(source).Label(title).Style(s.FontFeatures("tnum"), s.SingleLine(true), s.MinWidth(0)), card)
 			if d == nil {
 				// Streams and tunnels read as they were; the path names them.
-				uikit.Tip(uikit.Mono(f.method+" "+cmp.Or(f.path, "/")).SingleLine().MinWidth(48), f.url)
+				uikit.Tip(uikit.Mono(f.method+" "+cmp.Or(f.path, "/")).Style(s.SingleLine(true), s.MinWidth(48)), f.url)
 			}
 			if a.edited(f.id) {
 				// The source names give way first; the mark and the status stay.
-				uikit.Caption(locales.Edited()).TextColor(t.Accent).SingleLine().Shrink(0)
+				uikit.Caption(locales.Edited()).Style(s.TextColor(t.Accent), s.SingleLine(true), s.NoShrink(true))
 			}
 			if f.dns != "" {
 				// Which Host profile sent it elsewhere, as the Remote IP says.
-				uikit.Tip(uikit.Caption(mappedToLabel(f)).TextColor(uikit.Colors(t).Primary).
-					SingleLine().MinWidth(0), mappedBy(f))
+				uikit.Tip(uikit.Caption(mappedToLabel(f)).Style(s.TextColor(uikit.Colors(t).Primary),
+					s.SingleLine(true), s.MinWidth(0)), mappedBy(f))
 			}
 			ui.Spacer()
-			// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceXS)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-			// TODO(mygo 1.0): .MarginStart(t.Space(uikit.SpaceXS)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.MarginStart(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 			ui.Row().Style(s.NoShrink(true), s.Gap(t.Space(uikit.SpaceXS)), s.MarginStart(t.Space(uikit.SpaceXS))).Children(func() {
 				// The original response names its result in the pane. Keep the
 				// capture's summary when reading another view or a later send.
@@ -231,29 +226,27 @@ func (a *app) capturedHeader(t *ui.Theme, f flow, d *requestDocument) {
 					a.exchangeResult(t, f, compact)
 				}
 				if f.conn.error != "" {
-					if uikit.Tip(uikit.SecondaryButton(locales.Explain()), locales.DiagnoseThisConnection()).Clicked() {
-						a.openDiagnostics(&f, diagnoseMac)
-					}
+					uikit.Tip(uikit.SecondaryButton(locales.Explain()), locales.DiagnoseThisConnection()).
+						OnClick(act(func() { a.openDiagnostics(&f, diagnoseMac) }))
 				}
 				copy := uikit.ToolbarButton(locales.CopyAs(), locales.CopyTheOriginalCapturedRequest(), false)
 				uikit.PopoverMenuButton(copy, func(m *ui.Menu) {
 					actionMenu(m, copyAsMenu(append(a.requestCopyActions(f, nil), a.captureCopyActions([]flow{f})...)).items)
 				})
 				copy.Children(func() {
-					ui.Icon(copyIcon).Size(uikit.IconInline, uikit.IconInline)
-					if !compact {
+					ui.Icon(copyIcon).Style(s.Width(uikit.IconInline), s.Height(uikit.IconInline))
+					ui.Show(seeing(func() bool { return a.inspectorWidth() >= 600 }), func() {
 						uikit.Body(locales.CopyAs())
-					}
+					})
 				})
-				copy.Shrink(0)
+				copy.Style(s.NoShrink(true))
 				info := uikit.IconButton(locales.ConnectionDetails(), locales.ConnectionAddressesDnsAndTls(), infoIcon)
-				info.OnClick(func() { a.connOpen = !a.connOpen })
-				// TODO(mygo 1.0): ui.Popover takes a signal in 1.0, not a pointer: keep a.connOpen in a *ui.Signal and pass it
-				ui.Popover(info, &a.connOpen, func() { a.connPanel(t, f) })
+				connOpen := bound(&a.connOpen)
+				info.OnClick(act(func() { a.connOpen = !a.connOpen }))
+				ui.Popover(info, connOpen, func(panel ui.Element) { a.connPanel(t, f) })
 				if !a.inspectorDetached {
-					if uikit.IconButton(locales.DetachInspector(), locales.DetachInspectorHint(), detachIcon).Clicked() {
-						a.openInspectorWindow()
-					}
+					uikit.IconButton(locales.DetachInspector(), locales.DetachInspectorHint(), detachIcon).
+						OnClick(act(a.openInspectorWindow))
 				}
 				a.inspectorMenu(t, f)
 			})
@@ -266,80 +259,80 @@ func (a *app) capturedHeader(t *ui.Theme, f flow, d *requestDocument) {
 // request bar, the request's parts with the capture's own reader beside
 // them, and the captured response until the document is sent.
 func (a *app) capturedDocument(t *ui.Theme, f flow, d *requestDocument) {
-	c := ui.Current()
 	a.protoOwner = a.protobufOwnerForDocument(f, d)
 	// The URL line is the mock's 40-point row: the saved request above it
 	// already takes a row, and the request table below needs the room. The
 	// row starts 8 under the Saved link, or 4 under the header when there is
 	// no match, so the saved name never crowds the URL.
-	gap := float32(uikit.SpaceXS)
-	if a.matchUI.shown {
-		gap = uikit.SpaceM
-	}
-	// TODO(mygo 1.0): .Height(t.Space(gap)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Height(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	ui.Box().Style(s.Height(t.Space(gap)), s.NoShrink(true))
-	// TODO(mygo 1.0): Bind is gone: keep the element with .Ref(&el)
+	ui.Box().Style(s.Height(see(func() float32 {
+		if a.matchUI.shown {
+			return t.Space(uikit.SpaceM)
+		}
+		return t.Space(uikit.SpaceXS)
+	})), s.NoShrink(true))
 	a.requestBar(t, d, func() {
 		// A narrow inspector keeps its width for the URL.
-		var save ui.Element
-		if a.inspectorWidth() < 600 {
-			save = uikit.IconButton(locales.SaveToCollection(), locales.SaveThisRequestToA(), saveIcon)
-		} else {
-			save = uikit.SecondaryButton(locales.SaveToCollection())
-			uikit.Tip(save, locales.SaveThisRequestToA())
-		}
-		save.Shrink(0)
-		if save.Clicked() {
-			// A capture has no name or collection yet: ask for both.
-			d.composeName = cmp.Or(d.composeName, d.composeMethod+" "+f.path)
-			a.renameOpen, a.saveAfterRename = true, true
-		}
-	}, true).Bind(&a.capturedRowHandlesFor(d).urlRow)
-	// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
-	if d.comparing {
-		// A comparison takes the whole document, as in a request tab.
+		ui.DynamicOn(seeing(func() bool { return a.inspectorWidth() < 600 }).Get, func(narrow bool) {
+			var save ui.Element
+			if narrow {
+				save = uikit.IconButton(locales.SaveToCollection(), locales.SaveThisRequestToA(), saveIcon)
+			} else {
+				save = uikit.SecondaryButton(locales.SaveToCollection())
+				uikit.Tip(save, locales.SaveThisRequestToA())
+			}
+			save.Style(s.NoShrink(true))
+			save.OnClick(act(func() {
+				// A capture has no name or collection yet: ask for both.
+				d.composeName = cmp.Or(d.composeName, d.composeMethod+" "+f.path)
+				a.renameOpen, a.saveAfterRename = true, true
+			}))
+		})
+	}, true).Ref(&a.capturedRowHandlesFor(d).urlRow)
+	// A comparison takes the whole document, as in a request tab; the rest
+	// is the capture's own reader beside the request's.
+	ui.Show(seeing(func() bool { return d.comparing }), func() {
 		ui.Column().Style(s.Grow(1), s.MinHeight(0)).Children(func() { a.requestResponse(t, d) })
-		return
-	}
-	// The tab row under the URL starts 8 below it, as the response pane's
-	// tabs do beside it.
-	// TODO(mygo 1.0): .Height(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Height(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	ui.Box().Style(s.Height(t.Space(uikit.SpaceM)), s.NoShrink(true))
-	if a.inspect.percent == 0 {
-		a.inspect.percent = splitShare
-	}
-	// The capture's panes keep their own tab: moving to another request and
-	// back should land where the reader was.
-	request := func() { a.requestEditor(t, d, f, &a.inspect.tab[0]) }
-	sent := d.sentSet || d.composeWaiting || d.response != nil
-	response := func() {
-		// Sent, the document's response is what it got back; until then it
-		// is what the capture got.
-		if sent {
-			a.requestResponse(t, d)
+	}, func() {
+		// The tab row under the URL starts 8 below it, as the response pane's
+		// tabs do beside it.
+		ui.Box().Style(s.Height(t.Space(uikit.SpaceM)), s.NoShrink(true))
+		if a.inspect.percent == 0 {
+			a.inspect.percent = splitShare
+		}
+		// The capture's panes keep their own tab: moving to another request and
+		// back should land where the reader was.
+		request := func() { a.requestEditor(t, d, f, &a.inspect.tab[0]) }
+		sent := d.sentSet || d.composeWaiting || d.response != nil
+		response := func() {
+			// Sent, the document's response is what it got back; until then it
+			// is what the capture got.
+			if sent {
+				a.requestResponse(t, d)
+				return
+			}
+			a.responsePane(f)
+		}
+		percent, reset := &a.inspect.percent, float32(splitShare)
+		if a.currentShowsProtobuf() && a.inspect.tab[0] != composeTabBody {
+			// The request's headers need one table, not half the inspector; the
+			// decoded protobuf message needs the room.
+			if a.inspect.protobufPercent == 0 {
+				a.inspect.protobufPercent = 25
+			}
+			percent, reset = &a.inspect.protobufPercent, 25
+		}
+		if a.sidesStacked() {
+			resp := &a.inspectorRespPane
+			if sent {
+				resp = &a.editorRespPane
+			}
+			a.stackedSplit(percent, reset, &a.editorReqPane, resp, request, response)
 			return
 		}
-		a.responsePane(f)
-	}
-	percent, reset := &a.inspect.percent, float32(splitShare)
-	if a.currentShowsProtobuf() && a.inspect.tab[0] != composeTabBody {
-		// The request's headers need one table, not half the inspector; the
-		// decoded protobuf message needs the room.
-		if a.inspect.protobufPercent == 0 {
-			a.inspect.protobufPercent = 25
-		}
-		percent, reset = &a.inspect.protobufPercent, 25
-	}
-	if a.sidesStacked() {
-		resp := &a.inspectorRespPane
-		if sent {
-			resp = &a.editorRespPane
-		}
-		a.stackedSplit(percent, reset, &a.editorReqPane, resp, request, response)
-		return
-	}
-	// TODO(mygo 1.0): c.Key is gone: give an element its key with .Key(k), and keyed rows with ui.For
-	uikit.SplitPercent(c.Key("inspector-sides"+a.detailKeySuffix), percent, request, response).SplitReset(reset).Grow(1).MinHeight(0)
+		split := uikit.SplitPercent(bound(percent), request, response)
+		split.Reset(reset)
+		split.Key("inspector-sides"+a.detailKeySuffix).Style(s.Grow(1), s.MinHeight(0))
+	})
 }
 
 // capturedReadOnly says why a captured HTTP request shows only its readers,
@@ -348,25 +341,21 @@ func (a *app) capturedReadOnly(t *ui.Theme, f flow, problem string) {
 	if problem == "" {
 		return
 	}
-	// TODO(mygo 1.0): .Padding(t.Space(uikit.SpaceL)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 	ui.Row().Style(s.Height(uikit.HeightControl), s.Padding(0, t.Space(uikit.SpaceL)), s.Gap(t.Space(uikit.SpaceM)), s.Align(s.Center)).Children(func() {
 		if problem == "spilled" {
-			uikit.Hint(locales.LargeRequestBodyKeptOn()).Grow(1)
-			if uikit.Tip(uikit.SecondaryButton(locales.EditRequest()), locales.ReadTheBodyFromDisk()).Clicked() {
-				a.editCapture(f)
-			}
+			uikit.Hint(locales.LargeRequestBodyKeptOn()).Style(s.Grow(1))
+			uikit.Tip(uikit.SecondaryButton(locales.EditRequest()), locales.ReadTheBodyFromDisk()).
+				OnClick(act(func() { a.editCapture(f) }))
 			return
 		}
-		uikit.Tip(uikit.Hint(problem).SingleLine().Grow(1), problem)
+		uikit.Tip(uikit.Hint(problem).Style(s.SingleLine(true), s.Grow(1)), problem)
 	})
 }
 
-// TODO(mygo 1.0): ui.Handle is gone: an ui.Element lasts as long as the element; keep it with .Ref(&el)
 // capturedRowHandles are the three rows of one captured document's header:
 // its title, the Saved link under it and the URL row below that.
 type capturedRowHandles struct {
-	headRow, savedRow, urlRow ui.Handle
+	headRow, savedRow, urlRow ui.Element
 }
 
 // capturedRowHandlesFor is the handle set of one captured document. A split

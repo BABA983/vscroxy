@@ -46,33 +46,36 @@ func (a *app) bulkChangeList(t *ui.Theme, changes []variableMatch) {
 		if m.Resource != resource {
 			resource, field = m.Resource, ""
 			ui.Row().Key("resource-"+resource).Style(style.Height(uikit.HeightRow), style.Width(style.Fill), style.Align(style.Center)).Children(func() {
-				uikit.BodyStrong(resource).Grow(1).MinWidth(0).SingleLine()
+				uikit.BodyStrong(resource).Style(style.Grow(1), style.MinWidth(0), style.SingleLine(true))
 			})
 		}
 		if m.Field != field {
 			field = m.Field
 			ui.Row().Key(fmt.Sprintf("field-%s-%s", resource, field)).Style(style.Height(uikit.HeightControlSmall), style.Width(style.Fill)).Children(func() {
-				uikit.Meta(field).SingleLine()
+				uikit.Meta(field).Style(style.SingleLine(true))
 			})
 		}
-		// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-		// TODO(mygo 1.0): .Padding(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-		row := ui.Row().Key(fmt.Sprintf("bulk-change-%d", i)).Style(style.Height(uikit.HeightRow), style.Width(style.Fill), style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center), style.Padding(0, t.Space(uikit.SpaceM)))
-		// TODO(mygo 1.0): Hovered() is gone: style the hover with s.Hover(…), or follow it with .OnHover(func(in bool) { … })
-		if row.Hovered() {
-			// TODO(mygo 1.0): .Background is an attribute now: put s.Background(…) in the element's Style, given a signal or a function of the state
-			row.Background(t.SurfaceHover)
-		}
+		row := ui.Row().Key(fmt.Sprintf("bulk-change-%d", i)).Style(style.Height(uikit.HeightRow), style.Width(style.Fill), style.Gap(t.Space(uikit.SpaceM)),
+			style.Align(style.Center), style.Padding(0, t.Space(uikit.SpaceM)), style.Hover(style.Background(style.Palette.SurfaceHover)))
 		row.Children(func() {
-			uikit.Checkbox(&m.Checked, m.location()).Shrink(0)
+			// A checked change is the reader's: it writes back to the change
+			// the dialog counts and applies.
+			checked := ui.NewSignal(m.Checked)
+			ui.Watch(checked.Get, func(v, _ bool) {
+				if m.Checked != v {
+					m.Checked = v
+					changed()
+				}
+			})
+			uikit.Checkbox(checked, m.location()).Style(style.NoShrink(true))
 			ui.Row().Style(style.Width(48), style.NoShrink(true), style.Justify(style.End)).Children(func() {
 				if m.Line > 0 {
-					uikit.Meta(fmt.Sprint(m.Line)).FontFeatures("tnum")
+					uikit.Meta(fmt.Sprint(m.Line)).Style(style.FontFeatures("tnum"))
 				}
 			})
 			bulkChangeLine(*m).Style(style.Grow(1), style.MinWidth(0))
 			if m.ScopeLabel != "" {
-				uikit.Meta(m.ScopeLabel).Width(160).SingleLine().Ellipsis("…").Shrink(0)
+				uikit.Meta(m.ScopeLabel).Style(style.Width(160), style.SingleLine(true), style.NoShrink(true))
 			}
 		})
 	}
@@ -322,12 +325,13 @@ func (a *app) commitBulkEdits(fields []*plannedField, values []variableMatch, st
 // first step in the same modal; search replacement opens straight here.
 func (a *app) bulkPreviewDialog(t *ui.Theme, s *bulkPreviewState, title, subtitle string, extra func(), footer func(int)) {
 	c := ui.Current()
-	// TODO(mygo 1.0): c.Size() returns a ui.Reader[ui.Size] (.Get().Width, .Get().Height) in 1.0: read it with Get in a binding to follow it
-	_, height := c.Size()
+	size := c.Size()
 	// A small preview should not leave a page of empty space below the last
 	// change. Keep the old ceiling for a large rename or Replace All.
 	wanted := float32(200 + min(len(s.changes), 12)*28)
-	uikit.DialogColumn(uikit.DialogLarge).Height(min(max(wanted, 200), height-80)).Children(func() {
+	uikit.DialogColumn(uikit.DialogLarge).Style(style.Height(func() float32 {
+		return min(max(wanted, 200), size.Get().Height-80)
+	})).Children(func() {
 		uikit.DialogTitle(title)
 		uikit.Meta(subtitle)
 		if s.warning != "" {
@@ -339,14 +343,14 @@ func (a *app) bulkPreviewDialog(t *ui.Theme, s *bulkPreviewState, title, subtitl
 		if extra != nil {
 			extra()
 		}
-		checked := s.checkedCount()
-		uikit.Caption(locales.RenameChangeCount(checked, len(s.changes)))
-		// TODO(mygo 1.0): .Padding(t.Space(uikit.SpaceXS)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		uikit.Caption(see(func() string { return locales.RenameChangeCount(s.checkedCount(), len(s.changes)) }))
 		ui.ScrollView().Style(style.Grow(1), style.MinHeight(0), style.Padding(0, t.Space(uikit.SpaceXS))).Children(func() {
 			a.bulkChangeList(t, s.changes)
 		})
 		if footer != nil {
-			footer(checked)
+			// The actions say how many changes they make: they are made
+			// anew as the boxes change, never while a field is typed in.
+			ui.DynamicOn(seeing(func() int { return s.checkedCount() }).Get, footer)
 		}
 	})
 }

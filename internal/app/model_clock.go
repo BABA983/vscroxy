@@ -80,3 +80,20 @@ func bound[T comparable](p *T) *ui.Signal[T] {
 	})
 	return sig
 }
+
+// shared is bound for a field that lives as long as the app, made once and
+// kept in *sig: the signal is the field's only writer from then on, and a
+// change to it writes the field and ticks the model.
+func shared[T comparable](p *T, sig **ui.Signal[T]) *ui.Signal[T] {
+	if *sig == nil {
+		s := ui.NewSignal(*p)
+		*sig = s
+		ui.Watch(s.Get, func(v, _ T) {
+			if *p != v {
+				*p = v
+				changed()
+			}
+		})
+	}
+	return *sig
+}

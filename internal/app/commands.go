@@ -1,6 +1,7 @@
 package app
 
 import (
+	"math"
 	"runtime"
 	"slices"
 	"sync"
@@ -115,7 +116,12 @@ func commandSnapshot(a *app, target *requestDocument) *commandContext {
 	}
 	if x.find == nil && c != nil && a.sidebarMode == sidebarSearch &&
 		(a.searchAll.handle.FocusWithin() || a.searchAll.replace.handle.FocusWithin()) {
-		x.find = &a.searchAll
+		// The Search view's find bar owns the same three options once they
+		// are signals, as the body's are: until then its own toggles work
+		// and the shared Alt+C/W/R keys have no target here.
+		if target, ok := any(&a.searchAll).(findTarget); ok {
+			x.find = target
+		}
 	}
 	if d != nil {
 		x.collectionRoot = collectionRoot(d.composeCollection)
@@ -138,7 +144,7 @@ type command struct {
 	key, altKey              shortcut
 	textOwned                bool
 	run                      func(*commandContext)
-	source                   func(*commandContext, *ui.Context) []action
+	source                   func(*commandContext) []action
 }
 
 type commandRegistry struct {
@@ -177,8 +183,19 @@ func (r *commandRegistry) add(id, label string, run func(*commandContext)) *comm
 // source contributes a group whose ids belong to one target-specific
 // builder, such as the open protocol's commands. They are still global
 // commands: ids are checked for duplicates when the list is built.
-func (r *commandRegistry) source(name string, build func(*commandContext, *ui.Context) []action) {
+func (r *commandRegistry) source(name string, build func(*commandContext) []action) {
 	r.add("@"+name, "", nil).source = build
+}
+
+// openSidebarRegion opens a sidebar region, whether the app keeps it as a
+// flag or, as the ported app does, as a signal the sidebar follows.
+func openSidebarRegion(region any, open bool) {
+	switch v := region.(type) {
+	case *bool:
+		*v = open
+	case *ui.Signal[bool]:
+		v.Set(open)
+	}
 }
 
 func (c *command) in(group string) *command { c.group = group; return c }
@@ -275,18 +292,27 @@ func (x *commandContext) build() []action {
 	return actions
 }
 
-// actions returns the active global commands. They are built once per view
-// pass: the menu bar, ⋯ menus, buttons, palette and shortcut dispatcher all
-// read the same list, rather than each rebuilding it from app state.
+// actionPass caches the actions built for one tick of the model: the menu
+// bar, ⋯ menus, buttons, the palette and bindings that read an action's
+// enabled state all ask within a tick, and each rebuild reads the whole app.
+var actionPass struct {
+	app  *app
+	rev  uint64
+	list []action
+}
+
+// actions returns the active global commands, as of this tick of the model:
+// the menu bar, ⋯ menus, buttons, palette and shortcut dispatcher all read
+// the same list rather than each rebuilding it from app state.
 func (a *app) actions() []action {
-	c := ui.Current()
-	w := &a.workbench
-	// TODO(mygo 1.0): c.Services is gone: take c := ui.Current() before a goroutine starts and change signals in c.Post
-	if w.commandList != nil && w.commandFrame == a.builds && w.commandFor == c.Services() {
-		return w.commandList
+	rev := modelRev.Peek()
+	if actionPass.app == a && actionPass.rev == rev && actionPass.list != nil {
+		return actionPass.list
 	}
-	list := commandSnapshot(a, nil).build()
-	w.commandList, w.commandFrame, w.commandFor = list, a.builds, c.Services()
+	// The list is the model's as of this tick: a binding that shows it
+	// follows the clock, not each field the commands happen to read.
+	list := ui.Untrack(func() []action { return commandSnapshot(a, nil).build() })
+	actionPass.app, actionPass.rev, actionPass.list = a, rev, list
 	return list
 }
 
@@ -551,7 +577,8 @@ func registerGlobalCommands() *commandRegistry {
 	// keyboard as VS Code's Open Editor.
 	r.add("tabs.search", locales.SearchOpenTabs(), func(x *commandContext) {
 		x.a.tabPicker.open = true
-		x.a.tabPicker.state.Query, x.a.tabPicker.state.Selected = "", 0
+		x.a.tabPicker.state.Query.Set("")
+		x.a.tabPicker.state.Selected.Set(0)
 		x.a.invalidate()
 	}).when(func(x *commandContext) bool {
 		return slices.ContainsFunc(x.a.tabsGroup().tabs(), func(e tabEntry) bool { return !e.fixed })
@@ -593,7 +620,8 @@ func registerGlobalCommands() *commandRegistry {
 		when(func(x *commandContext) bool { return x.a.inspectorDetached }, "").keys(ui.Cmd|ui.Shift, ui.KeyI)
 	r.add("view.follow-end", locales.FollowListEnd(), func(x *commandContext) {
 		x.a.workbench.focused = false
-		x.a.views.activeView().list.ScrollToEnd()
+		// The whole way down, as the list's own FollowEnd does as it grows.
+		x.a.views.activeView().list.ScrollTo(0, math.MaxFloat32)
 	}).when(func(x *commandContext) bool { return x.capturing && len(x.a.visible) > 0 }, "")
 	r.add("capture.filter", locales.EditCaptureFilters(), func(x *commandContext) { x.a.openFilter() }).
 		when(func(x *commandContext) bool { return x.capturing }, "")
@@ -847,19 +875,13 @@ func registerGlobalCommands() *commandRegistry {
 	r.add("app.open-backup-folder", locales.OpenBackupFolder(), func(x *commandContext) {
 		x.a.openDataFolder(x.a.backupDir)
 	})
-	// Opening the browser needs the window's services, which a command does
-	// not receive. Capture them for this build so the id stays the same in
+	// Opening the browser needs the window's context, which a command does
+	// not receive. Capture it for this build so the id stays the same in
 	// the palette and the Help menu.
 	r.source("help", func(x *commandContext) []action {
 		c := ui.Current()
-		// TODO(mygo 1.0): ui.Services is gone: take c := ui.Current() before a goroutine starts and change signals in c.Post
-		var services ui.Services
-		if c != nil {
-			// TODO(mygo 1.0): c.Services is gone: take c := ui.Current() before a goroutine starts and change signals in c.Post
-			services = c.Services()
-		}
 		report := do("help.report-issue", locales.ReportIssue(), func() {
-			x.a.reportIssue(services)
+			x.a.reportIssue(func(u string) { c.OpenURL(u) })
 		})
 		// The palette shows an action's reason as its description; this
 		// command is always available, so it describes what follows.
@@ -873,12 +895,12 @@ func registerGlobalCommands() *commandRegistry {
 		a := x.a
 		a.openPageTab(pageLive, tabOpen{})
 		a.sidebarMode = sidebarTraffic
-		*a.regionOpen("traffic") = true
+		openSidebarRegion(a.regionOpen("traffic"), true)
 		x.focusTraffic()
 	}).keys(ui.Cmd, ui.Key1)
 	r.add("go.collections", locales.GoToCollections(), func(x *commandContext) {
 		a := x.a
-		*a.regionOpen("collections") = true
+		openSidebarRegion(a.regionOpen("collections"), true)
 		a.sidebarMode = sidebarCollections
 		a.showRequestWorkspace()
 		if x.d != nil {
@@ -888,7 +910,7 @@ func registerGlobalCommands() *commandRegistry {
 	r.add("go.sessions", locales.GoToSessions(), func(x *commandContext) {
 		a := x.a
 		a.openPageTab(pageSession, tabOpen{})
-		*a.regionOpen("sessions") = true
+		openSidebarRegion(a.regionOpen("sessions"), true)
 	}).keys(ui.Cmd, ui.Key3)
 	r.add("go.apis", locales.ApiContracts(), func(x *commandContext) {
 		a := x.a

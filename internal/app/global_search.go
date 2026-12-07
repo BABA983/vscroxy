@@ -128,13 +128,13 @@ type searchQuery struct {
 func compileSearchQuery(input string, target findTarget) (searchQuery, error) {
 	q := searchQuery{
 		text:      input,
-		caseSens:  target != nil && *target.caseOption(),
-		wholeWord: target != nil && *target.wordOption(),
+		caseSens:  target != nil && target.caseOption().Peek(),
+		wholeWord: target != nil && target.wordOption().Peek(),
 	}
 	if input == "" {
 		return q, nil
 	}
-	if target != nil && *target.regexpOption() {
+	if target != nil && target.regexpOption().Peek() {
 		pattern := input
 		if !q.caseSens {
 			pattern = "(?i)" + pattern

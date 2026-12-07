@@ -308,18 +308,30 @@ func (a *app) approveMCPConsent() {
 
 func (a *app) mcpConsentModal(t *ui.Theme) {
 	s := &a.mcpConsent
-	if !s.open || s.d == nil {
-		return
-	}
-	plan := s.plan
-	uikit.Modal(&s.open, locales.RunLocalMcpServer(), func() {
+	open := bound(&s.open)
+	// Escape, a press outside or Cancel leaves the question unanswered: its
+	// attention goes and the next start asks again.
+	ui.Watch(open.Get, func(on, before bool) {
+		if on || !before {
+			return
+		}
+		if a.attention != nil {
+			a.attention.clear(consentAttentionID(a.mcpConsent.shape))
+		}
+		a.mcpConsent = mcpConsentState{}
+	})
+	uikit.Modal(open, locales.RunLocalMcpServer(), func() {
+		if s.d == nil {
+			return
+		}
+		plan := s.plan
 		uikit.DialogColumn(uikit.DialogSmall).Children(func() {
 			uikit.DialogTitle(locales.RunLocalMcpServer())
 			uikit.Hint(locales.ThisStartsALocalCommand())
 			if s.valuesChanged {
 				uikit.Hint(locales.EnvironmentValuesChangedSinceYou())
 				if len(s.changed) > 0 {
-					uikit.Meta(locales.ChangedValues(strings.Join(s.changed, ", "))).SingleLine()
+					uikit.Meta(locales.ChangedValues(strings.Join(s.changed, ", "))).Style(style.SingleLine(true))
 				}
 			}
 			uikit.Meta(locales.Command())
@@ -347,22 +359,11 @@ func (a *app) mcpConsentModal(t *ui.Theme) {
 				names = []string{"(none)"}
 			}
 			uikit.DataBody(strings.Join(names, ", ")).Selectable()
-			// TODO(mygo 1.0): .Height(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Height(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 			ui.Spacer().Style(style.Height(t.Space(uikit.SpaceM)))
 			uikit.DialogFooter().Children(func() {
-				if uikit.SecondaryButton(locales.Cancel()).Clicked() {
-					s.open = false
-				}
-				if uikit.PrimaryButton(locales.StartServer()).Clicked() {
-					a.approveMCPConsent()
-				}
+				uikit.SecondaryButton(locales.Cancel()).OnClick(func() { open.Set(false) })
+				uikit.PrimaryButton(locales.StartServer()).OnClick(act(a.approveMCPConsent))
 			})
 		})
 	})
-	if !s.open {
-		if a.attention != nil {
-			a.attention.clear(consentAttentionID(s.shape))
-		}
-		*s = mcpConsentState{}
-	}
 }

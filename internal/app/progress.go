@@ -166,7 +166,7 @@ func (a *app) publishProgress(fn func()) {
 }
 
 // reportProgress edits the one notice in place. Old queued copies with the
-// same id are dropped, so a rebuilding window shows the latest state once.
+// same id are dropped, so the next tick shows the latest state once.
 func (a *app) reportProgress(id uint64, update progressReport) {
 	a.mu.Lock()
 	i := a.noticeIndex(id)
@@ -270,8 +270,8 @@ func (a *app) progressPhase(id uint64) progressPhase {
 	return a.notices[i].progress.phase
 }
 
-// queueNoticeLocked replaces any pending copy of n, keeping a rebuilding
-// frame from stacking two versions of the same notice. The caller holds a.mu.
+// queueNoticeLocked replaces any pending copy of n, keeping one tick from
+// stacking two versions of the same notice. The caller holds a.mu.
 func queueNoticeLocked(center *noticeCenter, n notice) {
 	for i, v := range slices.Backward(center.pending) {
 		if v.id == n.id {
@@ -338,7 +338,7 @@ func (a *app) resultNotice(fn func()) (string, error) {
 }
 
 // progressSnapshot is the latest running task in one location, read under
-// a.mu so a worker cannot change it while the view builds.
+// a.mu so a worker cannot change it while a binding reads it.
 func (a *app) progressSnapshot(location progressLocation) progressSnapshot {
 	a.mu.Lock()
 	defer a.mu.Unlock()
@@ -357,56 +357,57 @@ func (a *app) progressSnapshot(location progressLocation) progressSnapshot {
 // progressStatus is the Window location: one live row in the status bar. It
 // stays out of the way while no task is running there.
 func (a *app) progressStatus(t *ui.Theme) {
-	p := a.progressSnapshot(progressWindow)
-	if !p.active {
-		return
-	}
-	// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceXS)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	// TODO(mygo 1.0): .Padding(t.Space(uikit.SpaceS)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	ui.Row().Key("progress-status").Style(s.NoShrink(true), s.Gap(t.Space(uikit.SpaceXS)), s.Align(s.Center), s.Padding(0, t.Space(uikit.SpaceS))).Children(func() {
-		fraction := 0.0
-		if p.percentage >= 0 {
-			fraction = float64(p.percentage) / 100
-		} else {
-			fraction = -1
-		}
-		uikit.ProgressBar(fraction, p.text).Width(120)
-		uikit.Small(p.text).TextColor(t.TextMuted).SingleLine()
-		if p.percentage >= 0 {
-			uikit.Small(locales.ProgressPercent(p.percentage)).TextColor(t.TextMuted).FontFeatures("tnum").SingleLine()
-		}
-		if p.cancellable {
-			if uikit.FooterButton(locales.Cancel(), locales.Cancel(), false).Clicked() {
-				a.cancelProgress(p.id)
-			}
-		}
+	ui.Show(seeing(func() bool { return a.progressSnapshot(progressWindow).active }), func() {
+		ui.Row().Key("progress-status").Style(s.NoShrink(true), s.Gap(t.Space(uikit.SpaceXS)), s.Align(s.Center), s.Padding(0, t.Space(uikit.SpaceS))).Children(func() {
+			text := see(func() string { return a.progressSnapshot(progressWindow).text })
+			fraction := see(func() float64 {
+				if p := a.progressSnapshot(progressWindow); p.percentage >= 0 {
+					return float64(p.percentage) / 100
+				}
+				return -1
+			})
+			ui.DynamicOn(text, func(name string) {
+				uikit.ProgressBar(fraction, name).Style(s.Width(120))
+			})
+			uikit.Small(text).Style(s.TextColor(s.Palette.TextMuted), s.SingleLine(true))
+			ui.Show(seeing(func() bool { return a.progressSnapshot(progressWindow).percentage >= 0 }), func() {
+				uikit.Small(see(func() string {
+					return locales.ProgressPercent(a.progressSnapshot(progressWindow).percentage)
+				})).Style(s.TextColor(s.Palette.TextMuted), s.FontFeatures("tnum"), s.SingleLine(true))
+			})
+			ui.Show(seeing(func() bool { return a.progressSnapshot(progressWindow).cancellable }), func() {
+				uikit.FooterButton(locales.Cancel(), locales.Cancel(), false).OnClick(act(func() {
+					a.cancelProgress(a.progressSnapshot(progressWindow).id)
+				}))
+			})
+		})
 	})
 }
 
 // progressDialog is the Dialog location: the same live state in a modal,
 // including the one Cancel action.
 func (a *app) progressDialog(t *ui.Theme) {
-	if !a.progressDialogOpen {
-		return
-	}
-	p := a.progressSnapshot(progressDialog)
-	if !p.active {
-		return
-	}
-	uikit.Modal(&a.progressDialogOpen, p.text, func() {
-		uikit.DialogColumn(uikit.DialogSmall).Children(func() {
-			uikit.DialogTitle(p.text)
-			fraction := -1.0
-			if p.percentage >= 0 {
-				fraction = float64(p.percentage) / 100
-			}
-			uikit.ProgressBar(fraction, p.text)
-			uikit.DialogFooter().Children(func() {
-				if p.cancellable {
-					if uikit.SecondaryButton(locales.Cancel()).Clicked() {
-						a.cancelProgress(p.id)
-					}
-				}
+	open := bound(&a.progressDialogOpen)
+	ui.Show(seeing(func() bool { return a.progressSnapshot(progressDialog).active }), func() {
+		text := see(func() string { return a.progressSnapshot(progressDialog).text })
+		uikit.Modal(open, text, func() {
+			uikit.DialogColumn(uikit.DialogSmall).Children(func() {
+				ui.DynamicOn(text, func(name string) {
+					uikit.DialogTitle(name)
+					uikit.ProgressBar(see(func() float64 {
+						if p := a.progressSnapshot(progressDialog); p.percentage >= 0 {
+							return float64(p.percentage) / 100
+						}
+						return -1
+					}), name)
+				})
+				uikit.DialogFooter().Children(func() {
+					ui.Show(seeing(func() bool { return a.progressSnapshot(progressDialog).cancellable }), func() {
+						uikit.SecondaryButton(locales.Cancel()).OnClick(act(func() {
+							a.cancelProgress(a.progressSnapshot(progressDialog).id)
+						}))
+					})
+				})
 			})
 		})
 	})

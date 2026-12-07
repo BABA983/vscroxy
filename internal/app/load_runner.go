@@ -241,87 +241,79 @@ func loadRunnerReason(reason string) string {
 func (a *app) loadRunnerModal(t *ui.Theme) {
 	c := ui.Current()
 	r := &a.loadRunner
-	if !r.open {
-		return
-	}
-	// TODO(mygo 1.0): c.Size() returns a ui.Reader[ui.Size] (.Get().Width, .Get().Height) in 1.0: read it with Get in a binding to follow it
-	width, height := c.Size()
-	uikit.Modal(&r.open, locales.CollectionLoadTest(), func() {
-		// TODO(mygo 1.0): .Width(min(820, width-100)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Width(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-		// TODO(mygo 1.0): .Height(min(570, height-100)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Height(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-		// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-		ui.Column().Style(s.Width(min(820, width-100)), s.Height(min(570, height-100)), s.Gap(t.Space(uikit.SpaceM))).Children(func() {
+	open := bound(&r.open)
+	size := c.Size()
+	busy := see(func() bool { return r.running })
+	uikit.Modal(open, locales.CollectionLoadTest(), func() {
+		users := bound(&r.users)
+		duration := bound(&r.duration)
+		collection := bound(&r.collection)
+		environment := bound(&r.environment)
+		stopOnFailure := bound(&r.stopOnFailure)
+		ui.Column().Style(
+			s.Width(see(func() float32 { return min(820, size.Get().Width-100) })),
+			s.Height(see(func() float32 { return min(570, size.Get().Height-100) })),
+			s.Gap(t.Space(uikit.SpaceM))).Children(func() {
 			uikit.DialogTitle(locales.CollectionLoadTest())
 			uikit.Meta(locales.FixedConcurrentUsersClosedModel())
-			// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceL)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-			// TODO(mygo 1.0): .Padding(t.Space(uikit.SpaceXS)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 			ui.ScrollView().Style(s.Grow(1), s.MinHeight(0), s.Gap(t.Space(uikit.SpaceL)), s.Padding(0, t.Space(uikit.SpaceXS))).Children(func() {
-				// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceL)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 				ui.Row().Style(s.Gap(t.Space(uikit.SpaceL))).Children(func() {
-					// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceXS)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 					ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(t.Space(uikit.SpaceXS))).Children(func() {
 						uikit.Label(locales.SavedCollection())
 						names := runnableCollections(a.requests)
 						if len(names) == 0 {
 							names = []string{""}
 						}
-						uikit.Select(&r.collection, names).Label(locales.LoadCollection()).FillWidth().Disabled(r.running)
+						uikit.Select(collection, names).Label(locales.LoadCollection()).Style(s.Width(s.Fill)).Disabled(busy)
 					})
-					// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceXS)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 					ui.Column().Style(s.Width(220), s.Gap(t.Space(uikit.SpaceXS))).Children(func() {
 						uikit.Label(locales.Environment())
 						names := append([]string{""}, a.envNames()...)
-						uikit.Select(&r.environment, names).Label(locales.LoadEnvironment()).FillWidth().Disabled(r.running)
+						uikit.Select(environment, names).Label(locales.LoadEnvironment()).Style(s.Width(s.Fill)).Disabled(busy)
 					})
 				})
-				// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceL)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 				ui.Row().Style(s.Gap(t.Space(uikit.SpaceL)), s.Align(s.End)).Children(func() {
-					// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceXS)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 					ui.Column().Style(s.Width(110), s.Gap(t.Space(uikit.SpaceXS))).Children(func() {
 						uikit.Label(locales.Users164())
-						uikit.Input(&r.users).Label(locales.LoadUsers()).FillWidth().Disabled(r.running)
+						uikit.Input(users).Label(locales.LoadUsers()).Style(s.Width(s.Fill)).Disabled(busy)
 					})
-					// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceXS)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 					ui.Column().Style(s.Width(uikit.WidthField), s.Gap(t.Space(uikit.SpaceXS))).Children(func() {
 						uikit.Label(locales.Duration1s10m())
-						uikit.Input(&r.duration).Label(locales.LoadDuration()).FillWidth().Disabled(r.running)
+						uikit.Input(duration).Label(locales.LoadDuration()).Style(s.Width(s.Fill)).Disabled(busy)
 					})
-					uikit.Checkbox(&r.stopOnFailure, locales.StopOnFailure()).Disabled(r.running)
+					uikit.Checkbox(stopOnFailure, locales.StopOnFailure()).Disabled(busy)
 				})
 				uikit.Meta(locales.Budget30SPerExecution())
-				// TODO(mygo 1.0): .Padding(t.Space(uikit.SpaceL)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-				// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-				// TODO(mygo 1.0): .Border(t.Border) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Border(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-				ui.Column().Style(s.Padding(t.Space(uikit.SpaceL)), s.Gap(t.Space(uikit.SpaceM)), s.BorderWidth(1), s.BorderColor(t.Border), s.Radius(uikit.RadiusControl)).Children(func() {
+				ui.Column().Style(s.Padding(t.Space(uikit.SpaceL)), s.Gap(t.Space(uikit.SpaceM)), s.BorderWidth(1), s.BorderColor(s.Palette.Border), s.Radius(uikit.RadiusControl)).Children(func() {
 					uikit.Label(locales.VolatileAggregatesExecutionTimeIn())
-					m := r.report.Total
-					loadMetricRow(t, [][2]string{{"Completed", fmt.Sprint(m.Completed)}, {"Failed", fmt.Sprint(m.Failed)}, {"Skipped", fmt.Sprint(m.Skipped)}, {"Interrupted", fmt.Sprint(m.Interrupted)}, {"Executions/s", fmt.Sprintf("%.1f", m.RequestsPerSec)}})
-					loadMetricRow(t, [][2]string{{"Mean ms", fmt.Sprintf("%.2f", m.MeanMillis)}, {"P50 ms", fmt.Sprintf("%.2f", m.P50Millis)}, {"P95 ms", fmt.Sprintf("%.2f", m.P95Millis)}, {"P99 ms", fmt.Sprintf("%.2f", m.P99Millis)}, {"Max ms", fmt.Sprintf("%.2f", m.MaxMillis)}})
+					ui.DynamicOn(seeing(func() runner.LoadMetrics { return r.report.Total }).Get, func(m runner.LoadMetrics) {
+						loadMetricRow(t, [][2]string{{"Completed", fmt.Sprint(m.Completed)}, {"Failed", fmt.Sprint(m.Failed)}, {"Skipped", fmt.Sprint(m.Skipped)}, {"Interrupted", fmt.Sprint(m.Interrupted)}, {"Executions/s", fmt.Sprintf("%.1f", m.RequestsPerSec)}})
+						loadMetricRow(t, [][2]string{{"Mean ms", fmt.Sprintf("%.2f", m.MeanMillis)}, {"P50 ms", fmt.Sprintf("%.2f", m.P50Millis)}, {"P95 ms", fmt.Sprintf("%.2f", m.P95Millis)}, {"P99 ms", fmt.Sprintf("%.2f", m.P99Millis)}, {"Max ms", fmt.Sprintf("%.2f", m.MaxMillis)}})
+					})
 				})
 				uikit.Prose(locales.RealRequestsMayHaveSide())
 				uikit.Meta(locales.EachUserHasIsolatedVariables())
 			})
-			status := cmp.Or(r.status, locales.ReadyClosingKeepsLoad())
-			uikit.Tip(uikit.Body(status).TextColor(t.Text).SingleLine(), status)
-			// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			status := see(func() string { return cmp.Or(r.status, locales.ReadyClosingKeepsLoad()) })
+			uikit.Tip(uikit.Body(status).Style(s.TextColor(s.Palette.Text), s.SingleLine(true)), status)
 			ui.Row().Style(s.Gap(t.Space(uikit.SpaceM)), s.Align(s.Center)).Children(func() {
-				uikit.Meta(locales.CloseKeepsRunningQuitCancels()).Grow(1)
-				uikit.SecondaryButton(locales.Close()).OnClick(func() { r.open = false })
-				uikit.SecondaryButton(locales.Stop()).Disabled(!r.running || r.stopping).OnClick(a.stopLoadRunner)
-				uikit.PrimaryButtonBusy(locales.StartLoadTest(), r.running).Disabled(r.running || a.runner.running || a.remoteRunActive() || len(a.requests) == 0).OnClick(a.startLoadRunner)
+				uikit.Meta(locales.CloseKeepsRunningQuitCancels()).Style(s.Grow(1))
+				uikit.SecondaryButton(locales.Close()).OnClick(func() { open.Set(false) })
+				uikit.SecondaryButton(locales.Stop()).Disabled(see(func() bool { return !r.running || r.stopping })).OnClick(act(a.stopLoadRunner))
+				uikit.PrimaryButtonBusy(locales.StartLoadTest(), busy).Disabled(see(func() bool {
+					return r.running || a.runner.running || a.remoteRunActive() || len(a.requests) == 0
+				})).OnClick(act(a.startLoadRunner))
 			})
 		})
 	})
 }
 
 func loadMetricRow(t *ui.Theme, metrics [][2]string) {
-	// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 	ui.Row().Style(s.Gap(t.Space(uikit.SpaceM))).Children(func() {
 		for _, metric := range metrics {
-			// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceXS)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 			ui.Column().Style(s.Grow(1), s.Basis(0), s.MinWidth(0), s.Gap(t.Space(uikit.SpaceXS))).Children(func() {
 				uikit.Meta(metric[0])
-				uikit.Heading(metric[1]).FontFeatures("tnum").SingleLine()
+				uikit.Heading(metric[1]).Style(s.FontFeatures("tnum"), s.SingleLine(true))
 			})
 		}
 	})

@@ -288,6 +288,7 @@ func (a *app) openCollectionSave(flows []flow) {
 		hosts[f.host] = true
 	}
 	a.bulkSaveUI = collectionSave{open: true, flows: flows, perHost: len(hosts) > 1}
+	a.invalidate()
 	switch {
 	case len(flows) == 1:
 		// One request starts where the last save went, or at the root.
@@ -338,47 +339,46 @@ func (a *app) saveFlowsToCollection(flows []flow, name string, perHost bool) {
 
 func (a *app) collectionSaveModal(t *ui.Theme) {
 	s := &a.bulkSaveUI
-	if !s.open {
-		return
-	}
-	uikit.Modal(&s.open, locales.SaveRequestsToCollection(len(s.flows)), func() {
+	open := bound(&s.open)
+	title := see(func() string { return locales.SaveRequestsToCollection(len(a.bulkSaveUI.flows)) })
+	uikit.Modal(open, title, func() {
 		uikit.DialogColumn(uikit.DialogSmall).Children(func() {
+			// The dialog is made as it opens, so its title has this save's count.
 			uikit.DialogTitle(locales.SaveRequestsToCollection(len(s.flows)))
 			names := a.collectionPaths()
-			name := cleanPath(s.name)
-			hint := locales.CreatesNewCollection()
-			switch {
-			case name == "" && len(s.flows) == 1:
-				hint = locales.SavesOutsideACollection()
-			case slices.Contains(names, name):
-				hint = locales.AddsToCollectionEnd()
-			}
-			// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceXL)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-			// TODO(mygo 1.0): .Padding(t.Space(uikit.SpaceXS)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			name := bound(&s.name)
+			perHost := bound(&s.perHost)
+			hint := see(func() string {
+				clean := cleanPath(name.Get())
+				switch {
+				case clean == "" && len(s.flows) == 1:
+					return locales.SavesOutsideACollection()
+				case slices.Contains(names, clean):
+					return locales.AddsToCollectionEnd()
+				}
+				return locales.CreatesNewCollection()
+			})
 			ui.ScrollView().Style(style.MinHeight(0), style.Shrink(1), style.Gap(t.Space(uikit.SpaceXL)), style.Padding(0, t.Space(uikit.SpaceXS))).Children(func() {
 				uikit.Hint(locales.SavedInCaptureOrderNot())
 				ui.Form(func() {
 					ui.Field(locales.Collection(), func() {
 						// Bare: a collection name is free text with suggestions; uikit.Combobox only takes one of its options.
-						// TODO(mygo 1.0): ui.Autocomplete takes a signal in 1.0, not a pointer: keep s.name in a *ui.Signal and pass it
-						ui.Autocomplete(&s.name, names).Label(locales.CollectionName()).Style(style.Height(uikit.HeightRow), style.FontSize(uikit.Scaled(uikit.TextBody)))
+						ui.Autocomplete(name, names).Label(locales.CollectionName()).Style(style.Height(uikit.HeightRow), style.FontSize(uikit.Scaled(uikit.TextBody)))
 					}).Description(hint)
-					// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 					if len(s.flows) > 1 {
 						ui.Field(locales.Folders(), func() {
-							uikit.Checkbox(&s.perHost, locales.OnePerHost())
+							uikit.Checkbox(perHost, locales.OnePerHost())
 						})
 					}
 				})
 			})
 			uikit.DialogFooter().Children(func() {
-				if uikit.SecondaryButton(locales.Cancel()).Clicked() {
-					s.open = false
-				}
-				if uikit.PrimaryButton(locales.SaveRequests()).Disabled(name == "" && len(s.flows) != 1).Clicked() {
-					s.open = false
-					a.saveFlowsToCollection(s.flows, s.name, s.perHost)
-				}
+				uikit.SecondaryButton(locales.Cancel()).OnClick(func() { open.Set(false) })
+				saveDisabled := see(func() bool { return cleanPath(name.Get()) == "" && len(s.flows) != 1 })
+				uikit.PrimaryButton(locales.SaveRequests()).Disabled(saveDisabled).OnClick(act(func() {
+					open.Set(false)
+					a.saveFlowsToCollection(s.flows, name.Get(), perHost.Get())
+				}))
 			})
 		})
 	})

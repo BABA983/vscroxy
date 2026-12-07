@@ -31,8 +31,6 @@ import (
 	"github.com/oneo-me/onevra/source/icons/lucide"
 )
 
-// TODO(mygo 1.0): ui.Handle is gone: an ui.Element lasts as long as the element; keep it with .Ref(&el)
-// TODO(mygo 1.0): ui.ListState is gone: List takes items, a key and a row function; selection is a *ui.Signal[K] or a *ui.Set[K]
 // requestDocument owns both the editable draft and the last send. Neither is
 // borrowed from the selected capture row or another request tab.
 type requestDocument struct {
@@ -113,7 +111,7 @@ type requestDocument struct {
 	// fieldTablePane is the row table's last laid-out width. The Description
 	// column hides from this measured width, so moving the request/response
 	// divider changes it without waiting for the window to resize.
-	fieldTablePane ui.Handle
+	fieldTablePane ui.Element
 	// fieldTableWidth remembers that width while no table is laid out, as on
 	// the Binary body mode: the first frame after switching back uses the
 	// same budget instead of the window's width, so a column cannot appear
@@ -127,7 +125,7 @@ type requestDocument struct {
 	checks      request.Checks
 	// checksStatus is the Checks tab's Expected status field: Add check asks
 	// it for the keyboard on the frame the tab opens.
-	checksStatus ui.Handle
+	checksStatus ui.Element
 	// description is the request's Markdown documentation; settings are its
 	// transport choices. timeout and maxRedirects are the settings tab's
 	// inputs, seeded from the effective values.
@@ -198,11 +196,9 @@ type requestDocument struct {
 	comparing      bool
 	responseView   int
 	responseEditor *editor.State
-	responseList   ui.ListState
 	// responseB64 and responseBase64List keep the Base64 representation and
 	// its scroll while this response is shown; neither is saved.
-	responseB64        base64BodyCache
-	responseBase64List ui.ListState
+	responseB64 base64BodyCache
 	// responseImageBody, responseImageBmp and responseImageErr cache the
 	// preview of an image response; none is saved.
 	responseImageBody string
@@ -227,10 +223,10 @@ type requestDocument struct {
 	splitSeen float32
 	// splitTouched is set once the reader drags the divider.
 	splitTouched bool
-	urlInput     ui.Handle
-	// unicodeFocus holds the handles of fields a pre-send character warning
-	// can open. They are created on demand and bound on each frame.
-	unicodeFocus map[string]*ui.Handle
+	urlInput     ui.Element
+	// unicodeFocus holds the fields a pre-send character warning can open.
+	// They are created on demand and kept as long as the document.
+	unicodeFocus map[string]*ui.Element
 }
 
 // requestResult is handed back to the UI thread; workers never mutate tabs,
@@ -354,8 +350,7 @@ func (d *requestDocument) load(a *app, r savedRequest, key string) {
 		d.headerBulk, d.headerWarn, d.headerOff = false, false, nil
 		d.methodCustom, d.methodTyped = false, ""
 		d.scriptTab, d.checksFilter, d.responseView = 0, 0, 0
-		// TODO(mygo 1.0): ui.ListState is gone: List takes items, a key and a row function; selection is a *ui.Signal[K] or a *ui.Set[K]
-		d.responseB64, d.responseBase64List = base64BodyCache{}, ui.ListState{}
+		d.responseB64 = base64BodyCache{}
 		d.responseImageBody, d.responseImageBmp, d.responseImageErr = "", nil, ""
 	}
 	d.savedKey, d.assetID = key, r.ID
@@ -596,12 +591,9 @@ func (a *app) cycleDocument(step int) {
 // The draft stays here until Enter or leaving the field, so Escape can leave
 // the saved name untouched.
 type requestTitleEdit struct {
-	id             int
-	name           string
-	focus, focused bool
-	// refocus repeats the focus one frame later: a tree-row shortcut can
-	// have a focus change queued behind the one that opens this input.
-	refocus bool
+	id      int
+	name    string
+	focused bool
 }
 
 // startRequestRename turns the breadcrumb's request name into an input in
@@ -614,7 +606,7 @@ func (a *app) startRequestRename(d *requestDocument) {
 	if a.titleEdit.id != 0 && a.titleEdit.id != d.id {
 		a.commitRequestRename()
 	}
-	a.titleEdit = requestTitleEdit{id: d.id, name: d.composeName, focus: true}
+	a.titleEdit = requestTitleEdit{id: d.id, name: d.composeName}
 	a.invalidate()
 }
 
@@ -654,82 +646,54 @@ func (a *app) commitRequestRename() {
 // then the inline editor. The collection prefix is not part of the name and
 // stays put while the name changes.
 func (a *app) requestTitle(t *ui.Theme, d *requestDocument) {
-	c := ui.Current()
-	// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
-	if a.titleEdit.id == d.id {
+	ui.Show(see(func() bool { return a.titleEdit.id == d.id }), func() {
 		// Bare: the inline rename is the breadcrumb itself, at row height and with the accent edge, not the kit's field face.
-		// TODO(mygo 1.0): ui.TextInput takes a signal in 1.0, not a pointer: keep a.titleEdit.name in a *ui.Signal and pass it
-		// TODO(mygo 1.0): .Padding(t.Space(uikit.SpaceS)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-		// TODO(mygo 1.0): .Background(t.Background) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-		// TODO(mygo 1.0): .Border(t.Accent) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Border(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-		input := ui.TextInput(&a.titleEdit.name).
-			Label(locales.RenameRequest()).
-			Style(style.Height(uikit.HeightSecondary), style.Grow(1), style.MinWidth(0), style.FontSize(uikit.Scaled(uikit.TextBody)), style.Padding(0, t.Space(uikit.SpaceS)), style.Radius(uikit.RadiusControl), style.Background(t.Background), style.BorderWidth(uikit.HairlineWidth), style.BorderColor(t.Accent)).FocusRing(false)
-
-		switch {
-		case a.titleEdit.focus:
-			// Focus, not AutoFocus: the title row reuses its controls, so
-			// AutoFocus (new elements only) can leave the rename unfocused
-			// and the next frame commits it.
-			// TODO(mygo 1.0): .Focus() gives the focus once and returns nothing in 1.0 (called every frame, it kept it): in a view, .AutoFocus(); from a handler, el.Focus()
-			input.Focus()
-			a.titleEdit.focus, a.titleEdit.refocus = false, true
-			// TODO(mygo 1.0): c.AnimationFrame is gone: an animated value (ui.NewAnimated, ui.Spring) or ui.OnFrame asks for frames while it moves; in a Draw, p.RepaintNext()
-			c.AnimationFrame()
-		case a.titleEdit.refocus:
-			// TODO(mygo 1.0): .Focus() gives the focus once and returns nothing in 1.0 (called every frame, it kept it): in a view, .AutoFocus(); from a handler, el.Focus()
-			input.Focus()
-			a.titleEdit.refocus = false
-		}
-		// TODO(mygo 1.0): HandleInput is gone: use OnPointer, OnPointerMove, OnKey, OnScroll and OnTouch
-		input.HandleInput(func(ev ui.InputEvent) bool {
-			if ev.Kind == ui.InputKeyDown && ev.Key == ui.KeyEscape {
-				a.cancelRequestRename(d.id)
+		name := bound(&a.titleEdit.name)
+		input := ui.TextInput(name)
+		input.Label(locales.RenameRequest())
+		input.AutoFocus()
+		input.OnKey(func(ev ui.KeyEvent) bool {
+			if ev.Key == ui.KeyEscape {
+				act(func() { a.cancelRequestRename(d.id) })()
 				return true
 			}
 			return false
 		})
-		// TODO(mygo 1.0): Submitted() is gone: run the code in .OnSubmit(func() { … })
-		switch {
-		case input.Submitted():
-			a.commitRequestRename()
-		case input.Focused() || input.FocusWithin():
-			a.titleEdit.focused = true
-		case a.titleEdit.focused:
-			a.commitRequestRename()
-		}
-		return
-	}
-	button := uikit.ToolbarButton(locales.RenameRequest(), locales.RenameRequest(), false).
-		Height(uikit.HeightSecondary).Padding(0, t.Space(uikit.SpaceXS)).Grow(1).MinWidth(0).Justify(style.Start)
-	// The document tab's dot and the sidebar's Unsaved group already say a
-	// draft differs; the breadcrumb names the request alone. The name is the
-	// row's one flexible part: a long one ends in an ellipsis and makes room
-	// for Save and ⋯ instead of pushing them past the pane's edge. Its ink is
-	// the window's own, not the muted face a ToolbarButton draws by default:
-	// the name is the strongest text on the row, above the muted path.
-	button.Children(func() {
-		uikit.Body(d.title()).FontWeight(uikit.WeightMedium).TextColor(t.Text).SingleLine().MinWidth(0).Grow(1)
+		input.OnSubmit(act(func() { a.commitRequestRename() }))
+		input.OnFocus(act1(func(on bool) {
+			if on {
+				a.titleEdit.focused = true
+				return
+			}
+			if a.titleEdit.focused {
+				a.commitRequestRename()
+			}
+		}))
+		input.Style(style.Height(uikit.HeightSecondary), style.Grow(1), style.MinWidth(0), style.FontSize(uikit.Scaled(uikit.TextBody)), style.Padding(0, t.Space(uikit.SpaceS)), style.Radius(uikit.RadiusControl), style.Background(uikit.P.Background), style.BorderWidth(uikit.HairlineWidth), style.BorderColor(style.Palette.Accent)).FocusRing(false)
+	}, func() {
+		button := uikit.ToolbarButton(locales.RenameRequest(), locales.RenameRequest(), false).
+			Style(style.Height(uikit.HeightSecondary), style.Padding(0, t.Space(uikit.SpaceXS)), style.Grow(1), style.MinWidth(0), style.Justify(style.Start))
+		// The document tab's dot and the sidebar's Unsaved group already say a
+		// draft differs; the breadcrumb names the request alone. The name is the
+		// row's one flexible part: a long one ends in an ellipsis and makes room
+		// for Save and ⋯ instead of pushing them past the pane's edge. Its ink is
+		// the window's own, not the muted face a ToolbarButton draws by default:
+		// the name is the strongest text on the row, above the muted path.
+		button.Children(func() {
+			uikit.Body(d.title()).Style(style.FontWeight(uikit.WeightMedium), style.TextColor(style.Palette.Text), style.SingleLine(true), style.MinWidth(0), style.Grow(1))
+		})
+		button.OnClick(act(func() { a.startRequestRename(d) }))
 	})
-	if button.Clicked() {
-		a.startRequestRename(d)
-	}
 }
 
 // collectionBreadcrumb draws the open request's collection as the path back to
-// it in the sidebar: every segment is a link to its folder, the chevrons
-// between them only separate, and the last one leads on to the request's name.
-// The path gives way first when the row is narrow — it shrinks and ends in an
-// ellipsis — so the name and the actions keep their room.
+// it in the sidebar: every segment is a link to its folder, the chevrons tell
+// them apart, so the segments, chevrons and name share one line and one
+// centre rather than a small line sitting beside a large one.
 func (a *app) collectionBreadcrumb(t *ui.Theme, path string) {
-	// The path is the name's size, as in Postman: only colour and weight set
-	// them apart, so the segments, chevrons and name share one line and one
-	// centre rather than a small line sitting beside a large one.
-	// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceXS)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 	ui.Row().Style(style.Gap(t.Space(uikit.SpaceXS)), style.Align(style.Center), style.Shrink(1), style.MinWidth(0)).Children(func() {
 		chevron := func() {
-			// TODO(mygo 1.0): .TextColor(t.TextMuted) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-			ui.Icon(lucide.ChevronRight()).Size(12, 12).Style(style.NoShrink(true), style.TextColor(t.TextMuted))
+			ui.Icon(lucide.ChevronRight()).Style(style.Width(12), style.Height(12), style.NoShrink(true), style.TextColor(style.Palette.TextMuted))
 		}
 		for i, prefix := range pathPrefixes(path) {
 			if i > 0 {
@@ -741,11 +705,8 @@ func (a *app) collectionBreadcrumb(t *ui.Theme, path string) {
 			}
 			// The label is the folder's whole path, which is what a reader
 			// follows, while the row shows the one segment there is room for.
-			segment := uikit.Body(name).TextColor(t.TextMuted).Label(prefix).SingleLine().Shrink(1).MinWidth(0).
-				Focusable().Role(ui.RoleLink).Cursor(style.CursorPointer).OnClick(func() { a.revealCollection(prefix) })
-			if segment.Hovered() {
-				segment.TextColor(t.Text)
-			}
+			segment := uikit.Body(name).Label(prefix).Style(style.TextColor(style.Palette.TextMuted), style.SingleLine(true), style.Shrink(1), style.MinWidth(0), style.Hover(style.TextColor(style.Palette.Text)))
+			segment.Focusable().Role(ui.RoleLink).Style(style.Cursor(style.CursorPointer)).OnClick(act(func() { a.revealCollection(prefix) }))
 		}
 		chevron()
 	})
@@ -756,59 +717,69 @@ func (a *app) collectionBreadcrumb(t *ui.Theme, path string) {
 // environment it sends in is at the document strip's end. Other open requests
 // are in the sidebar: saved ones in their collection, new ones under Unsaved.
 func (a *app) documentHeader(t *ui.Theme) {
-	d := a.requestDocument
-	// The editor's first row is the panel's, as the capture screen's filter
-	// bar is: chrome only frames the window, never a line inside the panel.
-	// Every control in it is the Save button's height, so the crumb and the
-	// actions share one centre line. The row keeps a grid step above them,
-	// away from the tab strip's rule, and only a hair below: the URL bar's
-	// own top padding makes the gap down to it the same step.
-	top, bottom := t.Space(uikit.SpaceM), t.Space(uikit.SpaceHair)
-	// TODO(mygo 1.0): .Height(uikit.HeightControl + top + bottom) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Height(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	// TODO(mygo 1.0): .Padding(top) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceXS)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	// TODO(mygo 1.0): .Background(t.Background) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	ui.Row().Style(style.Height(uikit.HeightControl+top+bottom), style.Padding(top, t.Space(uikit.SpaceL), bottom, t.Space(uikit.SpaceL)), style.Gap(t.Space(uikit.SpaceXS)), style.Align(style.Center), style.Background(t.Background)).Children(func() {
-		if d != nil {
-			// While the name is renamed in place, the collection prefix gives
-			// its room to the field: a 220-point request column is not wide
-			// enough for both, and the field is what the reader is editing.
-			if d.composeCollection != "" && a.titleEdit.id != d.id {
-				a.collectionBreadcrumb(t, d.composeCollection)
+	// The header follows the open document: another one is another crumb and
+	// another name field.
+	ui.DynamicOn(seeing(func() int {
+		if a.requestDocument == nil {
+			return 0
+		}
+		return a.requestDocument.id
+	}).Get, func(int) {
+		d := a.requestDocument
+		// The editor's first row is the panel's, as the capture screen's filter
+		// bar is: chrome only frames the window, never a line inside the panel.
+		// Every control in it is the Save button's height, so the crumb and the
+		// actions share one centre line. The row keeps a grid step above them,
+		// away from the tab strip's rule, and only a hair below: the URL bar's
+		// own top padding makes the gap down to it the same step.
+		top, bottom := t.Space(uikit.SpaceM), t.Space(uikit.SpaceHair)
+		ui.Row().Style(style.Height(uikit.HeightControl+top+bottom), style.Padding(top, t.Space(uikit.SpaceL), bottom, t.Space(uikit.SpaceL)), style.Gap(t.Space(uikit.SpaceXS)), style.Align(style.Center), style.Background(uikit.P.Background)).Children(func() {
+			if d != nil {
+				// While the name is renamed in place, the collection prefix gives
+				// its room to the field: a 220-point request column is not wide
+				// enough for both, and the field is what the reader is editing.
+				if d.composeCollection != "" && a.titleEdit.id != d.id {
+					a.collectionBreadcrumb(t, d.composeCollection)
+				}
+				a.requestTitle(t, d)
 			}
-			a.requestTitle(t, d)
-		}
-		if d != nil {
-			// The tab's own × closes the request; the header does not repeat it.
-			// The actions keep their size while the name gives up its room.
-			a.requestDocumentActions(t, d).Style(style.NoShrink(true))
-		}
+			if d != nil {
+				// The tab's own × closes the request; the header does not repeat it.
+				// The actions keep their size while the name gives up its room.
+				a.requestDocumentActions(t, d).Style(style.NoShrink(true))
+			}
+		})
 	})
 }
 
 // composeView is the debugging screen: the request as it will be sent on top,
 // what came back below, and the provenance of both always visible.
 func (a *app) composeView(t *ui.Theme) {
-	c := ui.Current()
-	d := a.requestDocument
-	// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
-	if d == nil {
-		uikit.EmptyState(locales.OpenASavedRequestOr(), locales.KeepDraftsVariablesAndResponses(), func() {
-			// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-			ui.Row().Style(style.Gap(t.Space(uikit.SpaceM)), style.Wrap(true), style.Justify(style.Center), style.Align(style.Center)).Children(func() {
-				if uikit.PrimaryButton(locales.CreateRequest()).Clicked() {
-					a.openCompose()
-				}
-				if uikit.SecondaryButton(locales.PasteCurl()).Clicked() {
-					a.openCurlImport()
-				}
-				if uikit.SecondaryButton(locales.OpenPlayground()).Clicked() {
-					a.openPlayground()
-				}
+	ui.DynamicOn(seeing(func() int {
+		if a.requestDocument == nil {
+			return 0
+		}
+		return a.requestDocument.id
+	}).Get, func(int) {
+		d := a.requestDocument
+		if d == nil {
+			uikit.EmptyState(locales.OpenASavedRequestOr(), locales.KeepDraftsVariablesAndResponses(), func() {
+				ui.Row().Style(style.Gap(t.Space(uikit.SpaceM)), style.Wrap(true), style.Justify(style.Center), style.Align(style.Center)).Children(func() {
+					uikit.PrimaryButton(locales.CreateRequest()).OnClick(act(func() { a.openCompose() }))
+					uikit.SecondaryButton(locales.PasteCurl()).OnClick(act(func() { a.openCurlImport() }))
+					uikit.SecondaryButton(locales.OpenPlayground()).OnClick(act(func() { a.openPlayground() }))
+				})
 			})
-		})
-		return
-	}
+			return
+		}
+		a.composeDocument(t, d)
+	})
+}
+
+// composeDocument is one request's debugging screen: its bar, its variables
+// line, and the editor over the response.
+func (a *app) composeDocument(t *ui.Theme, d *requestDocument) {
+	c := ui.Current()
 	a.protoOwner = -1
 	if a.draftShowsProtobuf(d) {
 		a.protoOwner = 1
@@ -816,57 +787,81 @@ func (a *app) composeView(t *ui.Theme) {
 	ui.Column().Key(d.id).Style(style.Grow(1), style.Width(style.Fill), style.MinHeight(0)).Children(func() {
 		a.requestBar(t, d, nil, true)
 		a.requestVariablesPanel(t, d)
+		if d.requestPercent == 0 {
+			d.requestPercent = a.draftShare()
+		}
+		// A share the reader set is theirs; the app only moves the divider it
+		// still owns.
+		if d.splitSeen != 0 && d.requestPercent != d.splitSeen {
+			d.splitTouched = true
+		}
+		d.splitSeen = d.requestPercent
+		percent := bound(&d.requestPercent)
+		ui.Watch(percent.Get, func(v, was float32) {
+			if v == was {
+				return
+			}
+			d.splitTouched, d.splitSeen = true, v
+		})
+		request := func() { a.requestEditor(t, d, flow{}, &d.composeTab) }
+		response := func() {
+			if r := a.experiments.record(d.historyPick); r != nil {
+				a.historyResponse(t, d, r)
+				return
+			}
+			a.requestResponse(t, d)
+		}
 		area := func() {
 			if d.comparing {
 				ui.Column().Style(style.Grow(1)).Children(func() { a.requestResponse(t, d) })
 				return
 			}
-			if d.requestPercent == 0 {
-				d.requestPercent = a.draftShare()
-			}
-			// A share the reader set is theirs; the app only moves the divider it
-			// still owns.
-			if d.splitSeen != 0 && d.requestPercent != d.splitSeen {
-				d.splitTouched = true
-			}
-			d.splitSeen = d.requestPercent
-			request := func() { a.requestEditor(t, d, flow{}, &d.composeTab) }
-			response := func() {
-				if r := a.experiments.record(d.historyPick); r != nil {
-					a.historyResponse(t, d, r)
-					return
-				}
-				a.requestResponse(t, d)
-			}
 			// The same rule as the inspector's panes: side by side while there is
 			// room for both, stacked in a narrow column.
 			if a.requestSidesStacked() {
 				split := func() {
-					a.stackedSplitKey("request-editor", &d.requestPercent, a.draftShare(), &a.editorReqPane, &a.editorRespPane, request, response)
+					uikit.SplitVerticalPercent(percent, request, response).Reset(a.draftShare()).
+						Limits(ui.SplitLimits{FirstMin: requestPaneMinHeight, SecondMin: responsePaneMinHeight}).Element.
+						Key("request-editor").Style(style.Grow(1), style.MinHeight(0))
 				}
 				// A zoomed window too short for both panes scrolls the page
-				// rather than squeezing the request editor to its tab row.
-				if h := a.editorSplit.Bounds().H; c.Zoom() > 1 && h > 0 && h < requestPaneMinHeight+responsePaneMinHeight {
-					// TODO(mygo 1.0): Bind is gone: keep the element with .Ref(&el)
-					ui.ScrollView().Key("request-editor-scroll").Style(style.Grow(1), style.MinHeight(0), style.Width(style.Fill)).
-						Label(locales.RequestInspector()).Bind(&a.editorSplit).Children(func() {
-						ui.Column().Key("request-editor-page").Style(style.Width(style.Fill), style.Height(requestPaneMinHeight+responsePaneMinHeight)).Children(split)
+				// rather than squeezing the request editor to its tab row. The
+				// room is measured on a holder both faces fill, so the choice
+				// does not move what it measures.
+				holder := ui.Column().Style(style.Grow(1), style.MinHeight(0), style.Width(style.Fill))
+				holder.Children(func() {
+					ui.Show(see(func() bool {
+						h := holder.Size().Get().Height
+						return c.Zoom() > 1 && h > 0 && h < requestPaneMinHeight+responsePaneMinHeight
+					}), func() {
+						ui.ScrollView().Key("request-editor-scroll").Style(style.Grow(1), style.MinHeight(0), style.Width(style.Fill)).
+							Label(locales.RequestInspector()).Children(func() {
+							ui.Column().Key("request-editor-page").Style(style.Width(style.Fill), style.Height(requestPaneMinHeight+responsePaneMinHeight)).Children(split)
+						})
+					}, func() {
+						uikit.SplitVerticalPercent(percent, request, response).Reset(a.draftShare()).Element.
+							Style(style.Grow(1))
 					})
-					return
-				}
-				ui.Column().Style(style.Grow(1), style.MinHeight(0), style.Width(style.Fill)).Bind(&a.editorSplit).Children(func() {
-					// TODO(mygo 1.0): c.Key is gone: give an element its key with .Key(k), and keyed rows with ui.For
-					uikit.SplitVerticalPercent(c.Key("request-editor"), &d.requestPercent, request, response).SplitReset(a.draftShare()).Grow(1)
 				})
 				return
 			}
 			// Side by side, the divider runs up to a rule under the URL bar, so
 			// it meets a line instead of stopping in the air.
-			uikit.SplitPercent(c.Key("request-editor"), &d.requestPercent, request, response).SplitReset(a.draftShare()).Grow(1).
-				Border(0, t.Border).BorderWidth(1, 0, 0, 0)
+			uikit.SplitPercent(percent, request, response).Reset(a.draftShare()).Element.
+				Style(style.Grow(1), style.BorderWidth(1, 0, 0, 0), style.BorderColor(uikit.P.Border))
 		}
-		area()
+		ui.DynamicOn(seeing(func() composeAreaKey {
+			return composeAreaKey{comparing: d.comparing, stacked: a.requestSidesStacked()}
+		}).Get, func(composeAreaKey) { area() })
 	})
+}
+
+// composeAreaKey names how the debugging screen lays its two panes: the
+// comparison taking the area, or the editor over the response while the
+// column is narrow.
+type composeAreaKey struct {
+	comparing bool
+	stacked   bool
 }
 
 // responseFormatsOf is what the response body can be read as, and the format
@@ -893,8 +888,7 @@ func (a *app) responseFormatActions(d *requestDocument) []action {
 	items := make([]action, 0, len(formats)+1)
 	for i, name := range formats {
 		items = append(items, do("response.format", name, func() {
-			// TODO(mygo 1.0): ui.ListState is gone: List takes items, a key and a row function; selection is a *ui.Signal[K] or a *ui.Set[K]
-			d.responseView, d.responseEditor, d.responseList = i, nil, ui.ListState{}
+			d.responseView, d.responseEditor = i, nil
 		}).checked(checkbox(i == d.responseView)).in(responseFormatGroup(name)).withIcon(responseFormatIcon(name)))
 	}
 	return append(items, do("response.query", locales.QueryJson(), func() {
@@ -967,19 +961,21 @@ func (a *app) headerWarnModal(t *ui.Theme) {
 	if d == nil || !d.headerWarn {
 		return
 	}
-	if result := uikit.ConfirmDialog(&d.headerWarn, uikit.ConfirmOptions{
-		Title:    locales.BulkEditShowsCredentials(),
-		Message:  locales.TheKeyValueBlockWrites(),
-		Detail:   locales.SwitchingModesDoesNotSend(),
-		Severity: uikit.SeverityWarning,
-		Primary:  locales.ShowValues(),
-		Cancel:   locales.Cancel(),
-	}); result != uikit.ConfirmNone {
-		d.headerWarn = false
-		if result == uikit.ConfirmPrimary {
-			toggleHeaderMode(d)
+	uikit.ConfirmDialog(bound(&d.headerWarn), func() uikit.ConfirmOptions {
+		return uikit.ConfirmOptions{
+			Title:    locales.BulkEditShowsCredentials(),
+			Message:  locales.TheKeyValueBlockWrites(),
+			Detail:   locales.SwitchingModesDoesNotSend(),
+			Severity: uikit.SeverityWarning,
+			Primary:  locales.ShowValues(),
+			Cancel:   locales.Cancel(),
+			OnPrimary: act(func() {
+				d.headerWarn = false
+				toggleHeaderMode(d)
+			}),
+			OnCancel: act(func() { d.headerWarn = false }),
 		}
-	}
+	})
 }
 
 // requestRenameModal edits the document's name and collection, so neither
@@ -993,27 +989,25 @@ func (a *app) requestRenameModal(t *ui.Theme) {
 	if a.saveAfterRename {
 		title = locales.SaveToCollection()
 	}
-	uikit.Modal(&a.renameOpen, title, func() {
+	uikit.Modal(bound(&a.renameOpen), title, func() {
 		uikit.DialogColumn(uikit.DialogSmall).Children(func() {
 			uikit.DialogTitle(title)
-			uikit.Input(&d.composeName).Label(locales.Name()).Placeholder(locales.UntitledRequest()).FillWidth().
-				Height(uikit.HeightRow).Padding(0, t.Space(uikit.SpaceM)).Radius(uikit.RadiusControl)
-			uikit.Input(&d.composeCollection).Label(locales.Collection()).Placeholder(locales.Collection()).FillWidth().
-				Height(uikit.HeightRow).Padding(0, t.Space(uikit.SpaceM)).Radius(uikit.RadiusControl)
+			uikit.Input(bound(&d.composeName)).Placeholder(locales.UntitledRequest()).Label(locales.Name()).
+				Style(style.Width(style.Fill), style.Height(uikit.HeightRow), style.Padding(0, t.Space(uikit.SpaceM)), style.Radius(uikit.RadiusControl))
+			uikit.Input(bound(&d.composeCollection)).Placeholder(locales.Collection()).Label(locales.Collection()).
+				Style(style.Width(style.Fill), style.Height(uikit.HeightRow), style.Padding(0, t.Space(uikit.SpaceM)), style.Radius(uikit.RadiusControl))
 			uikit.Meta(locales.TheCollectionGroupsSavedRequests())
 			uikit.DialogFooter().Children(func() {
-				if uikit.SecondaryButton(locales.Cancel()).Clicked() {
-					a.renameOpen = false
-				}
-				if a.saveAfterRename {
-					if uikit.PrimaryButton(locales.Save()).Clicked() && a.saveComposed() {
-						a.renameOpen = false
-					}
-					return
-				}
-				if uikit.PrimaryButton(locales.Done()).Clicked() {
-					a.renameOpen = false
-				}
+				uikit.SecondaryButton(locales.Cancel()).OnClick(act(func() { a.renameOpen = false }))
+				ui.Show(see(func() bool { return a.saveAfterRename }), func() {
+					uikit.PrimaryButton(locales.Save()).OnClick(act(func() {
+						if a.saveComposed() {
+							a.renameOpen = false
+						}
+					}))
+				}, func() {
+					uikit.PrimaryButton(locales.Done()).OnClick(act(func() { a.renameOpen = false }))
+				})
 			})
 		})
 	})
@@ -1021,14 +1015,12 @@ func (a *app) requestRenameModal(t *ui.Theme) {
 
 // requestDocumentActions never scrolls away with a long document tab strip.
 func (a *app) requestDocumentActions(t *ui.Theme, d *requestDocument) ui.Element {
-	// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceXS)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 	return ui.Row().Key(d.id).Style(style.NoShrink(true), style.Gap(t.Space(uikit.SpaceXS)), style.Align(style.Center)).Children(func() {
 		if d.sourceAPI != "" {
-			if uikit.ToolbarButton(locales.SourceApi(), locales.OpenTheApiThisRequest(), false).Children(func() {
-				uikit.Body(locales.SourceApi()).TextColor(t.Accent)
-			}).Clicked() {
-				a.openAPITab(d.sourceAPI)
-			}
+			source := uikit.ToolbarButton(locales.SourceApi(), locales.OpenTheApiThisRequest(), false).Children(func() {
+				uikit.Body(locales.SourceApi()).Style(style.TextColor(style.Palette.Accent))
+			})
+			source.OnClick(act(func() { a.openAPITab(d.sourceAPI) }))
 		}
 		a.actionButton("request.save", locales.Save())
 		uikit.MoreMenu(locales.RequestOptions(), func(m *ui.Menu) { actionMenu(m, a.documentActions(d)) })
@@ -1090,13 +1082,10 @@ func (a *app) requestVariablesPanel(t *ui.Theme, d *requestDocument) {
 	if missing == 0 {
 		return
 	}
-	// TODO(mygo 1.0): .Padding(t.Space(uikit.SpaceL)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 	ui.Row().Style(style.Height(uikit.HeightRow), style.Padding(0, t.Space(uikit.SpaceL)), style.Align(style.Center)).Children(func() {
 		chip := uikit.CompactButton(locales.VariablesUnresolved(missing)).Label(locales.RequestVariables()).
-			TextColor(t.Warning)
-		if chip.Clicked() {
-			a.showRightSidebarVariables()
-		}
+			Style(style.TextColor(style.Palette.Warning))
+		chip.OnClick(act(func() { a.showRightSidebarVariables() }))
 	})
 }
 
@@ -1117,27 +1106,34 @@ func (a *app) showRightSidebarRuns() {
 func (a *app) variableRows(rows []request.ResolvedVariable, reveal *bool, target func(request.ResolvedVariable) *variableTarget) {
 	c := ui.Current()
 	t := c.Theme()
-	uikit.Checkbox(reveal, locales.RevealPlaintextValues())
-	// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	shown := bound(reveal)
+	uikit.Checkbox(shown, locales.RevealPlaintextValues())
 	ui.ScrollView().Style(style.Grow(1), style.MinHeight(0), style.Width(style.Fill), style.Gap(t.Space(uikit.SpaceM))).Children(func() {
-		if len(rows) == 0 {
+		ui.Show(see(func() bool { return len(rows) == 0 }), func() {
 			uikit.Meta(locales.NoReferencedVariablesInThis())
-		}
+		})
 		for _, row := range rows {
-			// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			row := row
 			ui.Row().Style(style.Gap(t.Space(uikit.SpaceM))).Children(func() {
-				uikit.DataMeta(row.Name).Width(uikit.WidthPicker)
-				value, color := "••••••", style.Palette.Text
-				if row.Missing {
-					value, color = "Unresolved", style.Palette.Warning
-				} else if *reveal {
-					value = row.Value
-					if value == "" {
-						value = locales.EmptyValue()
+				uikit.DataMeta(row.Name).Style(style.Width(uikit.WidthPicker))
+				value := see(func() string {
+					if row.Missing {
+						return "Unresolved"
 					}
+					if shown.Peek() {
+						if row.Value == "" {
+							return locales.EmptyValue()
+						}
+						return row.Value
+					}
+					return "••••••"
+				})
+				ink := style.Palette.Text
+				if row.Missing {
+					ink = style.Palette.Warning
 				}
-				uikit.Caption(value).TextColor(color).Grow(1).Selectable()
-				uikit.Meta(row.Source).Width(180)
+				uikit.Caption(value).Style(style.TextColor(ink), style.Grow(1)).Selectable()
+				uikit.Meta(row.Source).Style(style.Width(180))
 				if target != nil {
 					a.variableRowActions(*target(row), row.Name)
 				}
@@ -1173,10 +1169,9 @@ func (a *app) requestSidesStacked() bool {
 	return a.sidesStacked()
 }
 
-// TODO(mygo 1.0): ui.Handle is gone: an ui.Element lasts as long as the element; keep it with .Ref(&el)
 // editorPaneWidthAt is how wide one pane of the editor was laid out, from the
 // frame before, or the share it expects before the first layout.
-func (a *app) editorPaneWidthAt(h *ui.Handle, share float32) float32 {
+func (a *app) editorPaneWidthAt(h ui.Element, share float32) float32 {
 	if r := h.Bounds(); r.W > 0 {
 		return r.W
 	}
@@ -1207,10 +1202,6 @@ func requestMethodWidth() float32 {
 
 // requestBar is the line a person edits and sends: method, URL, and the one
 // prominent action.
-// requestBar is the method, URL and Send; more adds what follows Send.
-// protocolDefaultURL gives a new protocol a URL that its editor can use,
-// but only while the URL is still the untouched https:// a new request
-// starts with.
 func protocolDefaultURL(protocol, current string) string {
 	if current != "https://" {
 		return current
@@ -1354,8 +1345,7 @@ func (a *app) fillDraftFromCurl(d *requestDocument, r request.Request) {
 // existing cURL importer reads; a command it cannot read is reported as it is.
 func (a *app) pasteCurlIntoDraft(d *requestDocument) {
 	c := ui.Current()
-	// TODO(mygo 1.0): c.ReadClipboard is gone: c.Clipboard().Text() (Data for other formats)
-	source := c.ReadClipboard()
+	source := c.Clipboard().Text()
 	if strings.TrimSpace(source) == "" {
 		a.warn(locales.ClipboardEmpty())
 		return
@@ -1374,13 +1364,15 @@ func (a *app) pasteCurlIntoDraft(d *requestDocument) {
 // startFromMenu offers the shapes a new request usually starts with, and the
 // clipboard's cURL command. It is drawn only while composeStartAvailable says
 // the draft is untouched.
+// startFromMenu offers the shapes a new request usually starts with, and the
+// clipboard's cURL command. It is drawn only while composeStartAvailable says
+// the draft is untouched.
 func (a *app) startFromMenu(t *ui.Theme, d *requestDocument) {
-	b := uikit.ToolbarButton(locales.StartFrom(), locales.StartFrom(), false).Height(uikit.HeightRow).
-		Padding(0, t.Space(uikit.SpaceXS)).Gap(t.Space(uikit.SpaceHair)).Shrink(0)
+	b := uikit.ToolbarButton(locales.StartFrom(), locales.StartFrom(), false).
+		Style(style.Height(uikit.HeightRow), style.Padding(0, t.Space(uikit.SpaceXS)), style.Gap(t.Space(uikit.SpaceHair)), style.NoShrink(true))
 	b.Children(func() {
-		uikit.Body(locales.StartFrom()).TextColor(t.TextMuted).SingleLine()
-		// TODO(mygo 1.0): .TextColor(t.TextMuted) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-		ui.Icon(chevronIcon).Size(uikit.IconInline, uikit.IconInline).Style(style.TextColor(t.TextMuted))
+		uikit.Body(locales.StartFrom()).Style(style.TextColor(style.Palette.TextMuted), style.SingleLine(true))
+		ui.Icon(chevronIcon).Style(style.Width(uikit.IconInline), style.Height(uikit.IconInline), style.TextColor(style.Palette.TextMuted))
 	})
 	uikit.PopoverMenuButton(b, func(m *ui.Menu) {
 		for _, item := range []struct {
@@ -1393,14 +1385,10 @@ func (a *app) startFromMenu(t *ui.Theme, d *requestDocument) {
 			{composeTemplateWebSocket, locales.StartFromWebSocket()},
 		} {
 			kind := item.kind
-			if m.Item(item.label).Chosen() {
-				a.applyComposeTemplate(d, kind)
-			}
+			m.Item(item.label).OnClick(act(func() { a.applyComposeTemplate(d, kind) }))
 		}
 		m.Separator()
-		if m.Item(locales.PasteCurl()).Chosen() {
-			a.pasteCurlIntoDraft(d)
-		}
+		m.Item(locales.PasteCurl()).OnClick(act(func() { a.pasteCurlIntoDraft(d) }))
 	})
 }
 
@@ -1413,98 +1401,82 @@ func (a *app) requestBar(t *ui.Theme, d *requestDocument, more func(), compact b
 	if compact {
 		height = uikit.HeightBar
 	}
-	// TODO(mygo 1.0): .Padding(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 	return ui.Row().Style(style.Height(height), style.Padding(t.Space(uikit.SpaceM), t.Space(uikit.SpaceL)), style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
 		field := ui.Row().Style(style.Grow(1), style.Height(uikit.HeightControl), style.Align(style.Center), style.MinWidth(0))
-		field.Disabled(d.protocol != "" && d.composeWaiting)
-		uikit.FieldFace(field, field.FocusWithin()).Children(func() {
-			// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
+		field.Disabled(see(func() bool { return d.protocol != "" && d.composeWaiting }))
+		uikit.FieldFace(field).Children(func() {
 			if !a.page.capture() {
 				a.requestTargetControl(t, d)
 				// The method and the URL are one field, told apart by a rule
 				// that reads on the well: the panel hairline disappears there.
-				// TODO(mygo 1.0): .Background(t.TextMuted.Alpha(0.35)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-				ui.Box().Style(style.Width(1), style.Height(18), style.Background(t.TextMuted.Alpha(0.35)))
+				ui.Box().Style(style.Width(1), style.Height(18), style.Background(uikit.P.Faint.Alpha(0.35)))
 			}
-			// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
-			if d.protocol == "MCP" && d.mcpConfig.Transport == request.MCPTransportStdio {
-				// TODO(mygo 1.0): .Padding(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			ui.Show(see(func() bool { return d.protocol == "MCP" && d.mcpConfig.Transport == request.MCPTransportStdio }), func() {
 				ui.Row().Style(style.Grow(1), style.Height(uikit.HeightRow), style.Align(style.Center), style.Padding(0, t.Space(uikit.SpaceM))).Children(func() {
-					uikit.Meta(locales.StdioCommand(cmp.Or(d.mcpConfig.Command, locales.LocalCommand()))).Font(uikit.FontMono).SingleLine()
+					uikit.Meta(locales.StdioCommand(cmp.Or(d.mcpConfig.Command, locales.LocalCommand()))).Style(style.Font(uikit.FontMono), style.SingleLine(true))
 				})
-				return
-			}
-			placeholder := locales.EnterUrlOrPasteCurl()
-			if d.protocol == "MQTT" {
-				placeholder = "mqtts://broker.example.com:8883"
-			}
-			if d.protocol == "Socket.IO" {
-				placeholder = "https://host/socket.io"
-			}
-			a.takeURLPaste(d)
-			// Bare: the URL bar is one face with the method and Send beside it, which the kit's field face does not cover.
-			// TODO(mygo 1.0): ui.TextInputBase takes a signal in 1.0, not a pointer: keep d.composeURL in a *ui.Signal and pass it
-			// TODO(mygo 1.0): Bind is gone: keep the element with .Ref(&el)
-			input := uikit.TextInset(ui.TextInputBase(&d.composeURL).
-				Placeholder(placeholder).OnPaste(func(text string) bool {
-				return a.pasteURLImport(d, text)
-			}).Bind(&d.urlInput).Style(style.Grow(1), style.MinWidth(0), style.Height(uikit.HeightRow), style.Font(uikit.FontMono)).Label(locales.Url()),
-
-				t.Space(uikit.SpaceM))
-			start, end := input.TextSelection()
-			a.urlPasteSelection = [2]int{start, end}
-			caret := [2]int{start, end}
-			var set variableSet
-			var marks []variableMark
-			if strings.Contains(d.composeURL, "{{") {
-				set = a.variableHintSet(d.composeCollection)
-				marks = variableMarksWith(set, d.composeURL)
-			}
-			for _, mark := range marks {
-				color := t.Accent
-				if !mark.Defined {
-					color = t.Danger
+			}, func() {
+				placeholder := locales.EnterUrlOrPasteCurl()
+				if d.protocol == "MQTT" {
+					placeholder = "mqtts://broker.example.com:8883"
 				}
-				input.TextRanges(ui.TextRange{Start: mark.Start, End: mark.End, Color: color, Weight: 500})
-			}
-			a.variableTooltip(input, marks, false, set, d.composeCollection)
-			a.syncVariableCompletion(input, "URL", &d.composeURL, nil)
-			a.variablePopover(input, "URL", &d.composeURL, set, func(k ui.TextKey) bool {
-				return a.urlHistory.textKey(k, caret)
-			}, nil)
-			spans := urlSpans(d.composeURL, t, marks)
-			hasVariables := len(marks) > 0
-			if !input.Focused() && d.composeURL != "" {
-				// Paint chips only at rest. The same native input always owns
-				// selection, undo, clipboard and IME; editing shows styled text.
+				if d.protocol == "Socket.IO" {
+					placeholder = "https://host/socket.io"
+				}
+				a.takeURLPaste(d)
+				// Bare: the URL bar is one face with the method and Send beside it, which the kit's field face does not cover.
+				input := ui.TextInputBase(bound(&d.composeURL))
+				input.Placeholder(placeholder).OnPaste(func(text string) bool { return a.pasteURLImport(d, text) })
+				input.Ref(&d.urlInput)
+				a.fieldMarks(func(r func() []ui.TextRange) { input.TextRanges(r) }, input.Element,
+					see(func() string { return d.composeURL }), see(func() string { return d.composeCollection }), false)
+				input.Style(style.Grow(1), style.MinWidth(0), style.Height(uikit.HeightRow), style.Font(uikit.FontMono)).Label(locales.Url())
+				uikit.TextInset(input.Element, t.Space(uikit.SpaceM))
+				start, end := input.TextSelection()
+				a.urlPasteSelection = [2]int{start, end}
+				caret := [2]int{start, end}
+				a.syncVariableCompletion(input, "URL", &d.composeURL, nil)
+				a.variablePopover(input, "URL", &d.composeURL, a.variableHintSet(d.composeCollection), func(k ui.TextKey) bool {
+					return a.urlHistory.textKey(k, caret)
+				}, nil)
+				input.OnFocus(func(bool) { input.Repaint() })
+				ui.Watch(see(func() string { return d.composeURL }), func(_, _ string) { input.Repaint() })
 				input.DrawOver(func(p *ui.Painter, r ui.Rect) {
+					// The right band TextInset keeps clear for the caret, which
+					// this overlay owns now.
+					if band := t.Space(uikit.SpaceM); band > 0 {
+						p.Fill(ui.Rect{X: r.X + r.W - band, Y: r.Y, W: band, H: r.H}, uikit.P.Background, 0)
+					}
+					// Paint chips only at rest. The same native input always owns
+					// selection, undo, clipboard and IME; editing shows styled text.
+					if input.Focused() || d.composeURL == "" {
+						return
+					}
 					// Cover only the text room: the input runs to the
 					// field's right edge, and a fill over its whole box
 					// painted out that side of the field's border.
 					r.X, r.W = r.X+t.Space(uikit.SpaceM), max(0, r.W-2*t.Space(uikit.SpaceM))
-					p.Fill(r, t.Background, 0)
+					p.Fill(r, uikit.P.Background, 0)
 					p.Clip(r, 0, func() {
-						if !hasVariables {
+						set := a.variableHintSet(d.composeCollection)
+						spans := urlSpans(d.composeURL, t, variableMarksWith(set, d.composeURL))
+						if len(spans) == 0 {
 							// The host is the part that says where the
 							// request goes, so a narrow field keeps it and
 							// elides the end of the path.
-							text := urlEllipsized(d.composeURL, r.W)
-							if _, h := p.MeasureText(0, ui.Span{Text: text, Style: style.Of(style.Font(uikit.FontMono), style.FontSize(uikit.TextBody))}); h > 0 {
-								p.RichText(r.X, r.Y+(r.H-h)/2, 0, ui.Span{Text: text, Style: style.Of(style.Font(uikit.FontMono), style.FontSize(uikit.TextBody), style.TextColor(t.Text))})
-							}
-							return
+							spans = urlSpans(urlEllipsized(d.composeURL, r.W), t, nil)
 						}
-						_, h := p.MeasureText(0, spans...)
-						p.RichText(r.X, r.Y+(r.H-h)/2, 0, spans...)
+						st := style.Of(style.Font(uikit.FontMono), style.FontSize(uikit.TextBody))
+						if layout := ui.ShapeRichText(spans, st, r.W); layout.Height > 0 {
+							p.RichText(r.X, r.Y+(r.H-layout.Height)/2, r.W, spans...)
+						}
 					})
 				})
-			}
-			a.unicodeMarker("request-url", d.composeURL, false)
-			a.unicodeInputMarks(input, d.composeURL, false)
-			a.bindQuickFixShortcut(&d.urlInput)
-			a.trackInputQuickFix(d, problemFieldURL, &d.composeURL, input)
-			a.quickFixContextMenu(input, &d.composeURL)
+				a.unicodeMarker("request-url", d.composeURL, false)
+				a.bindQuickFixShortcut(&d.urlInput)
+				a.trackInputQuickFix(d, problemFieldURL, &d.composeURL, input)
+				a.quickFixContextMenu(input.Element, &d.composeURL)
+			})
 		})
 		if a.composeStartAvailable(d) {
 			a.startFromMenu(t, d)
@@ -1513,23 +1485,20 @@ func (a *app) requestBar(t *ui.Theme, d *requestDocument, more func(), compact b
 		// and leaves the primary action to the tab that does something with
 		// the connection: Publish, Emit event or Call tool. A disabled
 		// "Active" button only repeated the status and took that place.
-		// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
-		if d.protocol != "" && d.composeWaiting {
+		ui.Show(see(func() bool { return d.protocol != "" && d.composeWaiting }), func() {
 			state, connected := a.protocolConnectionState(d)
 			if state == "" {
 				state = stateLabel("Connecting")
 			}
-			dot := t.TextMuted
+			dot := style.Palette.TextMuted
 			if connected {
-				dot = t.Success
+				dot = style.Palette.Success
 			}
-			// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceS)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 			ui.Row().Style(style.NoShrink(true), style.Gap(t.Space(uikit.SpaceS)), style.Align(style.Center)).Children(func() {
-				// TODO(mygo 1.0): .Background(dot) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-				ui.Box().Size(7, 7).Style(style.Radius(uikit.RadiusControl), style.Background(dot), style.NoShrink(true))
-				uikit.Small(state).TextColor(t.TextMuted).SingleLine()
+				ui.Box().Style(style.Width(7), style.Height(7), style.Radius(uikit.RadiusControl), style.Background(dot), style.NoShrink(true))
+				uikit.Small(state).Style(style.TextColor(style.Palette.TextMuted), style.SingleLine(true))
 			})
-		} else {
+		}, func() {
 			sendLabel := locales.Send()
 			if d.composeWaiting {
 				sendLabel = locales.Sending()
@@ -1550,8 +1519,8 @@ func (a *app) requestBar(t *ui.Theme, d *requestDocument, more func(), compact b
 			} else {
 				a.primaryActionButton("request.send", sendLabel).Style(style.Width(sendWidth), style.NoShrink(true))
 			}
-		}
-		if d.composeWaiting {
+		})
+		ui.Show(see(func() bool { return d.composeWaiting }), func() {
 			narrow := a.page.capture() && a.inspectorWidth() < 600
 			cancelWidth := float32(96)
 			if narrow {
@@ -1566,7 +1535,7 @@ func (a *app) requestBar(t *ui.Theme, d *requestDocument, more func(), compact b
 			}
 			cancel := a.actionButton("request.cancel-send", label).Label(locales.CancelSend()).Style(style.Width(cancelWidth), style.NoShrink(true))
 			uikit.Tip(cancel, locales.StopWaitingCancellingDoesNot())
-		}
+		})
 		if more != nil {
 			more()
 		}
@@ -1592,23 +1561,20 @@ func (a *app) sendSplitButton(d *requestDocument, label string, width float32) {
 		if needsHost {
 			text, keys = locales.SendNeedsHost(), nil
 		}
-		main := uikit.TipKeys(uikit.PrimaryButton(label).Disabled(!send.enabled || needsHost).Width(width).Shrink(0).
-			Radius(uikit.RadiusControl, 0, 0, uikit.RadiusControl), text, keys...)
-		if main.Clicked() {
-			send.run()
-		}
-		// TODO(mygo 1.0): .Background(style.Palette.AccentText.Alpha(0.3)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		main := uikit.TipKeys(uikit.PrimaryButton(label).Disabled(!send.enabled || needsHost).
+			Style(style.Width(width), style.NoShrink(true), style.Radius(uikit.RadiusControl, 0, 0, uikit.RadiusControl)), text, keys...)
+		main.OnClick(act(func() { send.run() }))
 		ui.Box().Style(style.Width(uikit.HairlineWidth), style.Background(style.Palette.AccentText.Alpha(0.3)), style.NoShrink(true))
-		arrow := uikit.PrimaryButton("").Label(locales.MoreSendOptions()).Width(24).Shrink(0).
-			Padding(0).Radius(0, uikit.RadiusControl, uikit.RadiusControl, 0).Justify(style.Center).AlignItems(style.Center).
+		arrow := uikit.PrimaryButton("").Label(locales.MoreSendOptions()).
+			Style(style.Width(24), style.NoShrink(true), style.Padding(0), style.Radius(0, uikit.RadiusControl, uikit.RadiusControl, 0), style.Justify(style.Center), style.Align(style.Center)).
 			Children(func() {
-				ui.Icon(chevronIcon).Size(uikit.IconInline, uikit.IconInline).Style(style.TextColor(style.Palette.AccentText))
+				ui.Icon(chevronIcon).Style(style.Width(uikit.IconInline), style.Height(uikit.IconInline), style.TextColor(style.Palette.AccentText))
 			})
 		uikit.Tip(arrow, locales.SendAndDownload())
 		if download.id != "" {
 			uikit.PopoverMenuButton(arrow, func(m *ui.Menu) {
 				actionMenu(m, []action{download})
-			}, ui.PopoverMenuButtonOptions{At: style.AnchorBottomEnd, Self: style.AnchorTopEnd})
+			}, ui.PopoverMenuButtonOptions{Placement: ui.Placement{Side: ui.SideBottom, Align: style.End}})
 		}
 	})
 }
@@ -1663,12 +1629,11 @@ func (a *app) requestTargetControl(t *ui.Theme, d *requestDocument) {
 // chevron, and the menu that changes it. It is as wide as its word, so the URL
 // starts right after it, as Postman's method does.
 func requestTargetButton(t *ui.Theme, name, tip, word string, ink style.Color, menu func(*ui.Menu)) ui.Element {
-	b := uikit.ToolbarButton(name, tip, false).Height(uikit.HeightRow).
-		Padding(0, t.Space(uikit.SpaceXS)).Gap(t.Space(uikit.SpaceHair)).Shrink(0)
+	b := uikit.ToolbarButton(name, tip, false).
+		Style(style.Height(uikit.HeightRow), style.Padding(0, t.Space(uikit.SpaceXS)), style.Gap(t.Space(uikit.SpaceHair)), style.NoShrink(true))
 	b.Children(func() {
-		uikit.BodyStrong(word).TextColor(ink).SingleLine()
-		// TODO(mygo 1.0): .TextColor(t.TextMuted) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-		ui.Icon(chevronIcon).Size(uikit.IconInline, uikit.IconInline).Style(style.TextColor(t.TextMuted))
+		uikit.BodyStrong(word).Style(style.TextColor(ink), style.SingleLine(true))
+		ui.Icon(chevronIcon).Style(style.Width(uikit.IconInline), style.Height(uikit.IconInline), style.TextColor(style.Palette.TextMuted))
 	})
 	uikit.PopoverMenuButton(b, menu)
 	return b
@@ -1684,36 +1649,28 @@ func (a *app) requestMethodButton(t *ui.Theme, d *requestDocument) {
 			// The menu holds a field as well as the list: typing a method
 			// Postman lacks offers Use “X”, and applies it without leaving
 			// the dropdown first.
-			m.Item(locales.Method()).Content(func(x ui.MenuItemContent) {
-				in := uikit.Input(x.Context, &d.methodTyped).Label(locales.Method()).
-					Height(uikit.HeightControl).Font(uikit.FontMono)
-				if in.Changed() {
-					d.methodTyped = strings.ToUpper(strings.TrimSpace(d.methodTyped))
-					x.Context.Invalidate()
-				}
+			m.Item(locales.Method()).Content(func(ui.MenuItemContent) {
+				typed := bound(&d.methodTyped)
+				in := ui.TextInput(typed)
+				in.OnChange(act(func() { d.methodTyped = strings.ToUpper(strings.TrimSpace(d.methodTyped)) }))
+				in.Label(locales.Method()).Style(style.Height(uikit.HeightControl), style.Font(uikit.FontMono))
 			})
 			if typed := strings.ToUpper(strings.TrimSpace(d.methodTyped)); typed != "" && !slices.Contains(requestMethods, typed) {
-				if m.Item(locales.UseMethod(typed)).Chosen() {
+				m.Item(locales.UseMethod(typed)).OnClick(act(func() {
 					d.composeMethod, d.methodTyped = typed, ""
-				}
+				}))
 			}
 			for _, method := range requestMethods {
-				if m.Item(method).Radio(d.composeMethod == method).Chosen() {
-					d.composeMethod = method
-				}
+				m.Item(method).Radio(d.composeMethod == method).OnClick(act(func() { d.composeMethod = method }))
 			}
 			m.Separator()
 			m.Submenu(locales.Protocol(), func(m *ui.Menu) {
 				for _, protocol := range requestProtocols {
-					if m.Item(protocol).Radio(cmp.Or(d.protocol, "HTTP") == protocol).Chosen() {
-						a.switchProtocol(d, protocol)
-					}
+					m.Item(protocol).Radio(cmp.Or(d.protocol, "HTTP") == protocol).OnClick(act(func() { a.switchProtocol(d, protocol) }))
 				}
 			})
 			m.Separator()
-			if m.Item(locales.CustomMethod()).Chosen() {
-				d.methodCustom, d.methodFocus = true, true
-			}
+			m.Item(locales.CustomMethod()).OnClick(act(func() { d.methodCustom, d.methodFocus = true, true }))
 		})
 	b.ObserveInput(func(ev ui.InputEvent) {
 		if ev.Kind != ui.InputKeyDown || ev.Mods != 0 || ev.Repeat {
@@ -1721,6 +1678,7 @@ func (a *app) requestMethodButton(t *ui.Theme, d *requestDocument) {
 		}
 		if r, ok := methodKeyRune(ev.Key); ok {
 			d.composeMethod, d.methodCustom, d.methodFocus = string(r), true, true
+			changed()
 		}
 	})
 }
@@ -1742,44 +1700,33 @@ func methodKeyRune(key ui.Key) (rune, bool) {
 // typed, and Enter, leaving the field or "Use 'X'" puts the button back.
 func (a *app) requestMethodInput(t *ui.Theme, d *requestDocument) {
 	// Bare: the method's width follows its text, which the kit's fixed-width fields do not do.
-	// TODO(mygo 1.0): ui.TextInputBase takes a signal in 1.0, not a pointer: keep d.composeMethod in a *ui.Signal and pass it
-	// TODO(mygo 1.0): .Width(requestMethodWidth()) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Width(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	// TODO(mygo 1.0): .Padding(t.Space(uikit.SpaceXS)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	// TODO(mygo 1.0): .TextColor(uikit.MethodColor(d.composeMethod, t)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	// TODO(mygo 1.0): .Border(t.Border) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Border(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	in := ui.TextInputBase(&d.composeMethod).Style(style.Width(requestMethodWidth()), style.Height(uikit.HeightRow), style.Padding(0, t.Space(uikit.SpaceXS)), style.FontWeight(500), style.TextColor(uikit.MethodColor(d.composeMethod, t)), style.BorderWidth(0), style.BorderColor(t.Border)).Label(locales.Method())
-
-	if d.methodFocus {
-		// TODO(mygo 1.0): .Focus() gives the focus once and returns nothing in 1.0 (called every frame, it kept it): in a view, .AutoFocus(); from a handler, el.Focus()
-		in.Focus()
-		d.methodFocus = false
-	} else if !in.Focused() {
-		d.methodCustom = false
-	}
-	// TODO(mygo 1.0): Changed() is gone: .OnChange(fn) runs after the user changes the widget's value; ui.Watch or ui.Effect on its signal follow the app's writes too
-	if in.Changed() {
-		d.composeMethod = strings.ToUpper(strings.TrimSpace(d.composeMethod))
-	}
-	// TODO(mygo 1.0): this handler changes d.methodCustom, which the view now reads once: keep it in a signal (ui.NewSignal) and give the elements showing it the signal or a function
-	in.OnSubmit(func() {
-		d.methodCustom = false
+	method := bound(&d.composeMethod)
+	in := ui.TextInputBase(method)
+	in.OnChange(act(func() { d.composeMethod = strings.ToUpper(strings.TrimSpace(d.composeMethod)) }))
+	in.OnSubmit(func() { d.methodCustom = false })
+	in.OnFocus(func(on bool) {
+		if !on && !in.Focused() {
+			d.methodCustom = false
+		}
 	})
+	in.AutoFocus()
+	in.Style(style.Width(requestMethodWidth()), style.Height(uikit.HeightRow), style.Padding(0, t.Space(uikit.SpaceXS)),
+		style.FontWeight(uikit.WeightMedium), style.TextColor(uikit.MethodColor(d.composeMethod, t)), style.BorderWidth(0), style.BorderColor(uikit.P.Border)).
+		Label(locales.Method())
 	if !slices.Contains(requestMethods, d.composeMethod) && d.composeMethod != "" {
-		if uikit.SecondaryButton(locales.UseMethod(d.composeMethod)).Clicked() {
+		uikit.SecondaryButton(locales.UseMethod(d.composeMethod)).OnClick(act(func() {
 			d.methodCustom = false
 			d.urlInput.Focus()
-		}
+		}))
 	}
 }
 
 // requestProtocolButton is the same button for a document that is not HTTP:
 // it names the protocol it speaks, and its menu switches it, HTTP included.
 func (a *app) requestProtocolButton(t *ui.Theme, d *requestDocument) {
-	b := requestTargetButton(t, locales.RequestProtocol(), locales.RequestProtocol(), d.protocol, t.Text, func(m *ui.Menu) {
+	b := requestTargetButton(t, locales.RequestProtocol(), locales.RequestProtocol(), d.protocol, style.Palette.Text, func(m *ui.Menu) {
 		for _, protocol := range requestProtocols {
-			if m.Item(protocol).Radio(d.protocol == protocol).Chosen() {
-				a.switchProtocol(d, protocol)
-			}
+			m.Item(protocol).Radio(d.protocol == protocol).OnClick(act(func() { a.switchProtocol(d, protocol) }))
 		}
 	})
 	b.Disabled(d.composeWaiting || d.grpcUI != nil && d.grpcUI.loading != nil)
@@ -1792,11 +1739,9 @@ func (a *app) requestProtocolButton(t *ui.Theme, d *requestDocument) {
 // the host, keeping its last labels (the TLD) and the start of the path. The
 // caller measures with the same face the field draws.
 func urlEllipsized(raw string, width float32) string {
-	c := ui.Current()
 	return elideURL(raw, width, func(s string) float32 {
-		// TODO(mygo 1.0): c.MeasureText is gone: lay the text out with ui.ShapeText, or its spans with ui.ShapeRichText, and read its Width and Height
-		w, _ := c.MeasureText(0, ui.Span{Text: s, Style: style.Of(style.Font(uikit.FontMono), style.FontSize(uikit.TextBody))})
-		return w
+		layout := ui.ShapeText(s, style.Of(style.Font(uikit.FontMono), style.FontSize(uikit.TextBody)), 0)
+		return layout.Width
 	})
 }
 
@@ -1920,6 +1865,13 @@ func formatRequestJSON(text string) (string, bool) {
 	return formatted, true
 }
 
+// bodyToolsKey names the Body tab's controls: the body mode, and the
+// GraphQL sub-tab whose text Format and its view read.
+type bodyToolsKey struct {
+	mode       string
+	graphqlTab int
+}
+
 // requestEditor is the draft's own body: parameters, auth, headers, body and
 // scripts, each a tab of the same document.
 // requestEditor edits the request's parts; original, when set, reads the
@@ -1948,7 +1900,7 @@ func (a *app) requestEditor(t *ui.Theme, d *requestDocument, f flow, selected *i
 	// The body type is radios while they fit on one line, as Postman has it,
 	// and one select when they do not. The view select for Raw follows it on
 	// the same row, with Format at the row's end.
-	width := a.editorPaneWidthAt(&a.editorReqPane, draftPercent)
+	width := a.editorPaneWidthAt(a.editorReqPane, draftPercent)
 	bodyTools := func() {
 		// The type row is radios while its choices fit on one line, as
 		// Postman shows them; a narrow pane takes one select instead of a
@@ -1978,29 +1930,22 @@ func (a *app) requestEditor(t *ui.Theme, d *requestDocument, f flow, selected *i
 				// and a filled field would be the one heavy control here.
 				uikit.ToolbarSelect(optionLabel(d.bodyMode), func(m *ui.Menu) {
 					for _, kind := range bodyTypes {
-						if m.Item(optionLabel(kind)).Checked(d.bodyMode == kind).Chosen() && d.bodyMode != kind {
-							d.bodyMode = kind
-							// The table below changes with the mode, and its
-							// column budget is read from the previous frame.
-							// TODO(mygo 1.0): c.Invalidate is gone: change a signal, and what reads it updates (from a goroutine, in c.Post)
-							c.Invalidate()
-						}
+						kind := kind
+						m.Item(optionLabel(kind)).Checked(d.bodyMode == kind).OnClick(act(func() {
+							if d.bodyMode != kind {
+								d.bodyMode = kind
+							}
+						}))
 					}
 				}).Label(locales.RequestBodyType())
 				return
 			}
-			before := d.bodyMode
+			mode := bound(&d.bodyMode)
 			uikit.RadioGroup(func() {
 				for _, kind := range bodyTypes {
-					uikit.CompactRadio(&d.bodyMode, kind, optionLabel(kind))
+					uikit.CompactRadio(mode, kind, optionLabel(kind))
 				}
-			}).Row().Gap(t.Space(uikit.SpaceS)).Label(locales.RequestBodyType()).Shrink(0)
-			if d.bodyMode != before {
-				// The table below changes with the mode, and its column
-				// budget is read from the previous frame. Ask for that frame
-				// now instead of waiting for the pointer to move.
-				c.Invalidate()
-			}
+			}).Style(style.Gap(t.Space(uikit.SpaceS))).Label(locales.RequestBodyType()).Style(style.NoShrink(true))
 		}
 		// Reading the bytes is a view of the same draft: the formats a
 		// capture's readers used to offer, without leaving the Body tab.
@@ -2008,26 +1953,27 @@ func (a *app) requestEditor(t *ui.Theme, d *requestDocument, f flow, selected *i
 			if d.bodyMode != "Raw" {
 				return
 			}
-			shown := draftBodyFormat(d)
-			uikit.Tip(uikit.ToolbarSelect(shown, func(m *ui.Menu) {
-				for _, name := range []string{locales.Json(), locales.Text(), locales.Xml()} {
-					if m.Item(name).Checked(shown == name).Chosen() {
-						a.setDraftBodyFormat(d, name)
+			ui.DynamicOn(seeing(func() string { return draftBodyFormat(d) }).Get, func(shown string) {
+				uikit.Tip(uikit.ToolbarSelect(shown, func(m *ui.Menu) {
+					for _, name := range []string{locales.Json(), locales.Text(), locales.Xml()} {
+						name := name
+						m.Item(name).Checked(shown == name).OnClick(act(func() { a.setDraftBodyFormat(d, name) }))
 					}
-				}
-			}).Label(locales.ContentType()), locales.ContentType())
+				}).Label(locales.ContentType()), locales.ContentType())
+			})
 		}
 		reader := func() {
 			if d.bodyMode != "Raw" {
 				return
 			}
-			uikit.Tip(uikit.ToolbarSelect(locales.ReadBodyAs()+": "+shown, func(m *ui.Menu) {
-				for i, name := range formats {
-					if m.Item(name).Checked(i == d.bodyRead).Chosen() {
-						d.bodyRead = i
+			ui.DynamicOn(seeing(func() string { return formats[min(max(d.bodyRead, 0), len(formats)-1)] }).Get, func(shown string) {
+				uikit.Tip(uikit.ToolbarSelect(locales.ReadBodyAs()+": "+shown, func(m *ui.Menu) {
+					for i, name := range formats {
+						i, name := i, name
+						m.Item(name).Checked(i == d.bodyRead).OnClick(act(func() { d.bodyRead = i }))
 					}
-				}
-			}).Label(locales.ReadBodyAs()), locales.ReadBodyAsHelp())
+				}).Label(locales.ReadBodyAs()), locales.ReadBodyAsHelp())
+			})
 		}
 		text, seen := &d.composeBody, &d.bodyFor
 		formatLabel := locales.FormatBody()
@@ -2037,18 +1983,17 @@ func (a *app) requestEditor(t *ui.Theme, d *requestDocument, f flow, selected *i
 			text, seen = &d.graphql.Variables, &d.varsFor
 			formatLabel, canFormat = locales.FormatGraphqlVariables(), true
 		}
-		formatted, isJSON := formatRequestJSON(*text)
 		query := d.bodyMode == "GraphQL" && d.graphqlTab == 0
 		if query {
 			formatLabel, formatHelp = locales.FormatGraphQLQuery(), locales.FormatTheGraphqlDocumentWithout()
 		}
 		format := func() {
-			ui.Row().Disabled(!query && (!isJSON || !canFormat)).Children(func() {
-				clicked := uikit.ToolbarButton(formatLabel, formatHelp, false).Children(func() {
-					ui.Icon(formatIcon).Size(uikit.IconInline, uikit.IconInline)
+			ui.Row().Disabled(!query && !canFormat).Children(func() {
+				button := uikit.ToolbarButton(formatLabel, formatHelp, false).Children(func() {
+					ui.Icon(formatIcon).Style(style.Width(uikit.IconInline), style.Height(uikit.IconInline))
 					uikit.Caption(locales.Format())
-				}).Clicked()
-				if clicked {
+				})
+				button.OnClick(act(func() {
 					if query {
 						value, err := graphql.Format(d.graphql.Query)
 						if err != nil {
@@ -2058,56 +2003,57 @@ func (a *app) requestEditor(t *ui.Theme, d *requestDocument, f flow, selected *i
 						d.graphql.Query, d.queryFor = value, ""
 						return
 					}
+					// The text as it is now: the button is made once, the
+					// editor is not.
+					formatted, ok := formatRequestJSON(*text)
+					if !ok {
+						return
+					}
 					// Rebuild the editor rather than writing its old buffer back.
 					*text, *seen = formatted, ""
-				}
+				}))
 			})
 		}
 		// Raw keeps its view select immediately after the type control, and
 		// Format closes the row: the same order Postman's Body row has, with
 		// 4 between the controls as a toolbar keeps.
-		// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceXS)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-		ui.Row().Style(style.Width(style.Fill), style.Height(uikit.HeightControl), style.Gap(t.Space(uikit.SpaceXS)), style.Align(style.Center)).Children(func() {
-			typeRow()
-			if d.bodyMode != "None" {
-				bodyFormat()
-				reader()
-				format()
-			}
+		ui.DynamicOn(seeing(func() bodyToolsKey { return bodyToolsKey{mode: d.bodyMode, graphqlTab: d.graphqlTab} }).Get, func(key bodyToolsKey) {
+			mode := key.mode
+			ui.Row().Style(style.Width(style.Fill), style.Height(uikit.HeightControl), style.Gap(t.Space(uikit.SpaceXS)), style.Align(style.Center)).Children(func() {
+				typeRow()
+				if mode != "None" {
+					bodyFormat()
+					reader()
+					format()
+				}
+			})
 		})
 	}
-	// TODO(mygo 1.0): Bind is gone: keep the element with .Ref(&el)
-	pane := ui.Column().Style(style.Width(style.Fill), style.Height(style.Fill)).Bind(&a.editorReqPane)
+	pane := ui.Column().Style(style.Width(style.Fill), style.Height(style.Fill)).Ref(&a.editorReqPane)
 	// A zoomed window keeps the editor's table room even when the split
 	// around it is short; at 100% the pane takes the share it always did.
 	if c.Zoom() > 1 {
-		// TODO(mygo 1.0): .MinHeight is an attribute now: put s.MinHeight(…) in the element's Style, given a signal or a function of the state
-		pane.MinHeight(requestPaneMinHeight)
+		pane.Style(style.MinHeight(requestPaneMinHeight))
 	} else {
-		// TODO(mygo 1.0): .MinHeight is an attribute now: put s.MinHeight(…) in the element's Style, given a signal or a function of the state
-		pane.MinHeight(0)
+		pane.Style(style.MinHeight(0))
 	}
 	pane.Children(func() {
 		a.requestPaneHeader(t, selected, d, f, paneTools{format: -1, width: width})
-		// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
-		if *selected == composeTabBody && !a.isWebSocket(d) {
-			// TODO(mygo 1.0): .Padding(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-			// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-			ui.Column().Style(style.Width(style.Fill), style.Padding(t.Space(uikit.SpaceM), t.Space(uikit.SpaceL)), style.Gap(t.Space(uikit.SpaceM))).Children(bodyTools)
-		}
-		// Settings is one Scroll of its own: it keeps the pane's padding
-		// inside, so its scroll bar sits at the pane's edge as VS Code's
-		// does, rather than a side padding away from the divider.
-		// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
-		if *selected == composeTabSettings {
-			ui.Column().Style(style.Grow(1), style.MinHeight(0), style.Width(style.Fill)).Children(func() {
-				a.requestSettingsEditor(d, t)
-			})
-		} else {
-			// TODO(mygo 1.0): .Padding(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-			// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		ui.DynamicOn(seeing(func() int { return *selected }).Get, func(tab int) {
+			if tab == composeTabBody && !a.isWebSocket(d) {
+				ui.Column().Style(style.Width(style.Fill), style.Padding(t.Space(uikit.SpaceM), t.Space(uikit.SpaceL)), style.Gap(t.Space(uikit.SpaceM))).Children(bodyTools)
+			}
+			// Settings is one Scroll of its own: it keeps the pane's padding
+			// inside, so its scroll bar sits at the pane's edge as VS Code's
+			// does, rather than a side padding away from the divider.
+			if tab == composeTabSettings {
+				ui.Column().Style(style.Grow(1), style.MinHeight(0), style.Width(style.Fill)).Children(func() {
+					a.requestSettingsEditor(d, t)
+				})
+				return
+			}
 			ui.Column().Style(style.Grow(1), style.MinHeight(0), style.Width(style.Fill), style.Padding(t.Space(uikit.SpaceM), t.Space(uikit.SpaceL)), style.Gap(t.Space(uikit.SpaceM))).Children(func() {
-				switch *selected {
+				switch tab {
 				case composeTabParams:
 					a.paramsEditor(d, t)
 				case composeTabHeaders:
@@ -2130,7 +2076,7 @@ func (a *app) requestEditor(t *ui.Theme, d *requestDocument, f flow, selected *i
 					a.cookieView(f.reqHeader, false, &a.inspect.reveal[1], func() { a.saveFlowCookies(f) }, width)
 				}
 			})
-		}
+		})
 		// The response pane's own row says how the draft relates to the last
 		// attempt, so the request pane does not repeat it under the editor.
 	})
@@ -2156,184 +2102,207 @@ func (a *app) requestResponse(t *ui.Theme, d *requestDocument) {
 		a.mcpResponse(t, d)
 		return
 	}
+	width := a.editorPaneWidthAt(a.editorRespPane, 100-draftPercent)
+	ui.Column().Style(style.Width(style.Fill), style.Height(style.Fill)).Ref(&a.editorRespPane).Children(func() {
+		ui.DynamicOn(seeing(func() responsePaneKey { return responsePaneKeyOf(d) }).Get, func(responsePaneKey) {
+			a.requestResponsePane(t, d, width)
+		})
+	})
+}
+
+// responsePaneKey names what the response pane shows: the tab, whether the
+// response is being compared or is still awaited, and the response itself, so
+// the pane is made again when one arrives and kept as it is read otherwise.
+type responsePaneKey struct {
+	tab       int
+	comparing bool
+	waiting   bool
+	sent      bool
+	lastOpen  bool
+	response  int
+	body      int
+	replies   int
+	console   int
+	tests     int
+	outcome   string
+}
+
+func responsePaneKeyOf(d *requestDocument) responsePaneKey {
+	key := responsePaneKey{tab: d.responseTab, comparing: d.comparing, waiting: d.composeWaiting,
+		sent: d.sentSet, lastOpen: d.lastAttemptOpen, replies: len(d.composeReplies),
+		console: len(d.console), tests: len(d.composeTests), outcome: d.sendOutcome}
+	if r := d.response; r != nil {
+		key.response, key.body = r.ID, len(r.ResponseBody)
+	}
+	return key
+}
+
+// requestResponsePane is what came back: the result first, then the body with
+// its own format, headers, cookies and timing, tied to the send that produced
+// it.
+func (a *app) requestResponsePane(t *ui.Theme, d *requestDocument, width float32) {
 	outcome, detail := d.sendOutcome, d.composeResult
 	if r := a.experiments.record(d.experimentID); r != nil && r.RunKey == d.sentRun && r.Outcome == "Network error" {
 		outcome, detail = r.Outcome, r.Summary
 	}
-	width := a.editorPaneWidthAt(&a.editorRespPane, 100-draftPercent)
-	// TODO(mygo 1.0): Bind is gone: keep the element with .Ref(&el)
-	ui.Column().Style(style.Width(style.Fill), style.Height(style.Fill)).Bind(&a.editorRespPane).Children(func() {
-		if a.showsResponseCheckHint(d) {
-			a.responseCheckHint(t, d)
+	if a.showsResponseCheckHint(d) {
+		a.responseCheckHint(t, d)
+	}
+	// Nothing came back yet, so the row says nothing about a response:
+	// the pane's tabs already name what it would show.
+	sum := responseSummary{}
+	if r := d.response; r != nil {
+		sum = sentSummaryOf(t, r, outcome)
+	}
+	if d.composeWaiting {
+		sum.title = locales.Sending()
+	}
+	// The pane's actions that are not among the body's five tools wait
+	// in ⋯; history stays on the bar as its own icon.
+	var leftOut []action
+	if d.source != nil && d.response != nil && !d.comparing {
+		leftOut = append(leftOut, do("response.compare", locales.CompareWithSource(), func() { d.comparing = true }))
+	}
+	if d.response != nil {
+		leftOut = append(leftOut, do("response.decode", locales.DecodeDialog(), func() {
+			a.openDecoder(d.responseEditor, d.response.ResponseBody)
+		}))
+	}
+	// A request's runs live in the right sidebar with Variables, Code and
+	// Info, so the response keeps its full width. The icon is the way
+	// there; without a send or a saved request there is nothing to read,
+	// so it stays disabled rather than opening an empty list.
+	history := do("response.history", locales.OpenRequestHistory(), func() { a.showRightSidebarRuns() }).
+		when(d.assetID != "" || d.origin != nil || d.experimentID != 0, locales.NotSentYet())
+	drawHistory := func(room *paneRoom) {
+		if !room.fits(uikit.HeightControlSmall) {
+			leftOut = append(leftOut, history)
+			return
 		}
-		// Nothing came back yet, so the row says nothing about a response:
-		// the pane's tabs already name what it would show.
-		sum := responseSummary{}
-		if r := d.response; r != nil {
-			sum = sentSummaryOf(t, r, outcome)
-		}
-		if d.composeWaiting {
-			sum.title = locales.Sending()
-		}
-		// The pane's actions that are not among the body's five tools wait
-		// in ⋯; history stays on the bar as its own icon.
-		var leftOut []action
-		if d.source != nil && d.response != nil && !d.comparing {
-			leftOut = append(leftOut, do("response.compare", locales.CompareWithSource(), func() { d.comparing = true }))
-		}
-		if d.response != nil {
-			leftOut = append(leftOut, do("response.decode", locales.DecodeDialog(), func() {
-				a.openDecoder(d.responseEditor, d.response.ResponseBody)
-			}))
-		}
-		// A request's runs live in the right sidebar with Variables, Code and
-		// Info, so the response keeps its full width. The icon is the way
-		// there; without a send or a saved request there is nothing to read,
-		// so it stays disabled rather than opening an empty list.
-		history := do("response.history", locales.OpenRequestHistory(), func() { a.showRightSidebarRuns() }).
-			when(d.assetID != "" || d.origin != nil || d.experimentID != 0, locales.NotSentYet())
-		drawHistory := func(room *paneRoom) {
-			if !room.fits(uikit.HeightControlSmall) {
-				leftOut = append(leftOut, history)
-				return
-			}
-			b := uikit.ToolbarButton(history.label, history.label, false).
-				Size(uikit.HeightControlSmall, uikit.HeightControlSmall).Padding(0).
-				Radius(uikit.RadiusInner).Justify(style.Center).AlignItems(style.Center)
-			if !history.enabled {
-				b.Disabled(true)
-			}
-			b.Children(func() { ui.Icon(sendHistoryIcon).Size(uikit.IconInline, uikit.IconInline) })
-			if b.Clicked() && history.enabled {
+		b := uikit.ToolbarButton(history.label, history.label, false).
+			Style(style.Width(uikit.HeightControlSmall), style.Height(uikit.HeightControlSmall), style.Padding(0),
+				style.Radius(uikit.RadiusInner), style.Justify(style.Center), style.Align(style.Center))
+		b.Disabled(!history.enabled)
+		b.Children(func() { ui.Icon(sendHistoryIcon).Style(style.Width(uikit.IconInline), style.Height(uikit.IconInline)) })
+		b.OnClick(act(func() {
+			if history.enabled {
 				history.run()
 			}
+		}))
+	}
+	var view func(bool)
+	var body func()
+	if d.responseTab == resViewBody && d.response != nil && !d.composeWaiting && !d.responseBodyMissing() {
+		view = func(compact bool) { a.responseViewMenu(d, compact) }
+		body = func() { a.editorResponseBodyTools(d) }
+	}
+	if d.composeWaiting {
+		uikit.Hint(locales.Sending())
+	}
+	// A body past the retained limit is a preview of a larger one. The
+	// last-attempt row below carries the note when there is one; without
+	// a send the header does, beside the status.
+	previewLimited := d.response != nil && d.response.ResponseBodySize > maxBodyView
+	sum.limited = previewLimited && !d.sentSet
+	sum.checks = checksLabel(d)
+	passed := 0
+	for _, check := range d.composeTests {
+		if check.Pass {
+			passed++
 		}
-		var view func(bool)
-		var body func()
-		if d.responseTab == resViewBody && d.response != nil && !d.composeWaiting && !d.responseBodyMissing() {
-			view = func(compact bool) { a.responseViewMenu(d, compact) }
-			body = func() { a.editorResponseBodyTools(d) }
-		}
-		if d.composeWaiting {
-			uikit.Hint(locales.Sending())
-		}
-		// A body past the retained limit is a preview of a larger one. The
-		// last-attempt row below carries the note when there is one; without
-		// a send the header does, beside the status.
-		previewLimited := d.response != nil && d.response.ResponseBodySize > maxBodyView
-		sum.limited = previewLimited && !d.sentSet
-		sum.checks = checksLabel(d)
-		passed := 0
-		for _, check := range d.composeTests {
-			if check.Pass {
-				passed++
+	}
+	sum.checksPassed = len(d.composeTests) > 0 && passed == len(d.composeTests)
+	sum.checksFailed = slices.ContainsFunc(d.composeTests, func(check request.TestResult) bool { return !check.Pass && !check.Skipped })
+	var saveResponse []action
+	if d.response != nil {
+		saveResponse = a.saveResponseActions(d, outcome)
+	}
+	tab := d.responseTab
+	a.responsePaneHeader(t, &d.responseTab, sum,
+		a.responseViews(&d.responseTab, d.response != nil,
+			d.response != nil || len(d.composeReplies) > 0 || len(d.console) > 0),
+		paneTools{format: -1, width: width, draw: drawHistory, view: view, body: body, saveResponse: saveResponse,
+			overflow: func(items []action) []action { return append(leftOut, items...) }})
+	// Choosing a view leaves the comparison: it belongs to the response,
+	// not to a tab.
+	if d.comparing && d.responseTab != tab {
+		d.comparing = false
+	}
+	if d.experimentID != 0 && !d.composeWaiting {
+		uikit.Tip(uikit.Meta(locales.RecordedRun(d.experimentID)).Style(style.Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceL))),
+			locales.RetainedResultFromThisExperiment())
+	}
+	if !d.composeWaiting && outcome != "" && outcome != "Response received" {
+		uikit.Caption(outcome).Style(style.TextColor(style.Palette.Warning), style.Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceL)))
+	}
+	// One row says how the response relates to the draft: the last
+	// attempt opens from the left; the draft's state and a truncated body
+	// are short marks at the right, each with the whole sentence in its
+	// tip. Three stacked lines spent the body's room on provenance.
+	if d.sentSet && d.sent.Method != "" {
+		ui.Row().Style(style.Height(uikit.HeightRow), style.Padding(0, t.Space(uikit.SpaceL)), style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
+			path := d.sent.URL
+			if u, err := url.Parse(path); err == nil && u.Host != "" {
+				path = cmp.Or(u.EscapedPath(), "/")
 			}
-		}
-		sum.checksPassed = len(d.composeTests) > 0 && passed == len(d.composeTests)
-		sum.checksFailed = slices.ContainsFunc(d.composeTests, func(check request.TestResult) bool { return !check.Pass && !check.Skipped })
-		var saveResponse []action
-		if d.response != nil {
-			saveResponse = a.saveResponseActions(d, outcome)
-		}
-		tab := d.responseTab
-		a.responsePaneHeader(t, &d.responseTab, sum,
-			a.responseViews(&d.responseTab, d.response != nil,
-				d.response != nil || len(d.composeReplies) > 0 || len(d.console) > 0),
-			paneTools{format: -1, width: width, draw: drawHistory, view: view, body: body, saveResponse: saveResponse,
-				overflow: func(items []action) []action { return append(leftOut, items...) }})
-		// Choosing a view leaves the comparison: it belongs to the response,
-		// not to a tab.
-		if d.comparing && d.responseTab != tab {
-			d.comparing = false
-		}
-		if d.experimentID != 0 && !d.composeWaiting {
-			uikit.Tip(uikit.Meta(locales.RecordedRun(d.experimentID)).Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceL)),
-				locales.RetainedResultFromThisExperiment())
-		}
-		if !d.composeWaiting && outcome != "" && outcome != "Response received" {
-			uikit.Caption(outcome).TextColor(t.Warning).Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceL))
-		}
-		// One row says how the response relates to the draft: the last
-		// attempt opens from the left; the draft's state and a truncated body
-		// are short marks at the right, each with the whole sentence in its
-		// tip. Three stacked lines spent the body's room on provenance.
-		// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
-		if d.sentSet && d.sent.Method != "" {
-			// TODO(mygo 1.0): .Padding(t.Space(uikit.SpaceL)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-			// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-			ui.Row().Style(style.Height(uikit.HeightRow), style.Padding(0, t.Space(uikit.SpaceL)), style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
-				path := d.sent.URL
-				if u, err := url.Parse(path); err == nil && u.Host != "" {
-					path = cmp.Or(u.EscapedPath(), "/")
+			label := locales.LastAttempt(d.sentAt.Local().Format("15:04:05"), d.sent.Method+" "+path)
+			attempt := uikit.ToolbarButton(locales.LastSendDetails(), locales.ShowTheFullDraftUrl(), false).
+				Style(style.Grow(1), style.MinWidth(0), style.Justify(style.Start)).Children(func() {
+				arrow := "›"
+				if d.lastAttemptOpen {
+					arrow = "⌄"
 				}
-				label := locales.LastAttempt(d.sentAt.Local().Format("15:04:05"), d.sent.Method+" "+path)
-				if uikit.ToolbarButton(locales.LastSendDetails(), locales.ShowTheFullDraftUrl(), false).Grow(1).MinWidth(0).
-					Justify(style.Start).Children(func() {
-					arrow := "›"
-					if d.lastAttemptOpen {
-						arrow = "⌄"
-					}
-					uikit.Heading(arrow)
-					uikit.Caption(label).SingleLine()
-				}).Clicked() {
-					d.lastAttemptOpen = !d.lastAttemptOpen
-				}
-				if !reflect.DeepEqual(d.draft(), d.sent) {
-					uikit.Caption(locales.DraftChangedNotSent()).TextColor(t.Warning)
-				} else if !d.composeWaiting {
-					uikit.Tip(uikit.Meta(locales.DraftMatchesLastAttempt()),
-						locales.TheDraftSnapshotMatchesVariables())
-				}
-				if previewLimited {
-					uikit.Tip(uikit.Caption(locales.PreviewLimited()).TextColor(t.TextMuted),
-						locales.PreviewLimitedTo8Mib())
+				uikit.Heading(arrow)
+				uikit.Caption(label).Style(style.SingleLine(true))
+			})
+			attempt.OnClick(act(func() { d.lastAttemptOpen = !d.lastAttemptOpen }))
+			if !reflect.DeepEqual(d.draft(), d.sent) {
+				uikit.Caption(locales.DraftChangedNotSent()).Style(style.TextColor(style.Palette.Warning))
+			} else if !d.composeWaiting {
+				uikit.Tip(uikit.Meta(locales.DraftMatchesLastAttempt()),
+					locales.TheDraftSnapshotMatchesVariables())
+			}
+			if previewLimited {
+				uikit.Tip(uikit.Caption(locales.PreviewLimited()).Style(style.TextColor(style.Palette.TextMuted)),
+					locales.PreviewLimitedTo8Mib())
+			}
+		})
+		if d.lastAttemptOpen {
+			ui.Column().Style(style.Padding(t.Space(uikit.SpaceM), t.Space(uikit.SpaceL)), style.Gap(t.Space(uikit.SpaceM)), style.Background(uikit.Colors(t).Window)).Children(func() {
+				ui.Row().Style(style.Gap(t.Space(uikit.SpaceXS)), style.Align(style.Start)).Children(func() {
+					uikit.Body(d.sent.Method + " " + d.sent.URL).Label(locales.LastSentDraftUrl()).Selectable().Style(style.Shrink(1))
+					a.unicodeMarker("last-sent-url", d.sent.URL, false)
+				})
+				uikit.Meta(locales.DraftSnapshotVariablesScriptsRedirects())
+				if d.response != nil {
+					uikit.Meta(locales.ResponseFromTime(d.response.At.Local().Format("15:04:05")))
 				}
 			})
-			if d.lastAttemptOpen {
-				// TODO(mygo 1.0): .Padding(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-				// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-				// TODO(mygo 1.0): .Background(uikit.Colors(t).Window) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-				ui.Column().Style(style.Padding(t.Space(uikit.SpaceM), t.Space(uikit.SpaceL)), style.Gap(t.Space(uikit.SpaceM)), style.Background(uikit.Colors(t).Window)).Children(func() {
-					// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceXS)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-					ui.Row().Style(style.Gap(t.Space(uikit.SpaceXS)), style.Align(style.Start)).Children(func() {
-						uikit.Body(d.sent.Method + " " + d.sent.URL).Label(locales.LastSentDraftUrl()).Selectable().Shrink(1)
-						a.unicodeMarker("last-sent-url", d.sent.URL, false)
-					})
-					uikit.Meta(locales.DraftSnapshotVariablesScriptsRedirects())
-					if d.response != nil {
-						uikit.Meta(locales.ResponseFromTime(d.response.At.Local().Format("15:04:05")))
-					}
-				})
-			}
 		}
-		// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
-		if outcome == "Cancelled" && (d.response != nil || len(d.composeReplies) > 0 || d.responseTab == resViewConsole) {
-			// TODO(mygo 1.0): .Padding(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-			// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-			ui.Column().Style(style.Padding(t.Space(uikit.SpaceM), t.Space(uikit.SpaceL)), style.Gap(t.Space(uikit.SpaceM))).Children(func() { a.cancelledResult(t, d) })
-		} else if outcome == "Network error" && d.response != nil || outcome == request.StagePostResponseScript || outcome == "Timed out" && d.response != nil {
-			a.sendFailureLine(t, d, outcome, detail)
-		}
-		if d.response == nil && len(d.composeReplies) == 0 && len(d.console) == 0 {
-			// Nothing has come back yet: the empty state says what to do, and
-			// the tabs wait for something to read.
-			a.responseBody(t, d)
-			return
-		}
-		if d.comparing {
-			a.responseBody(t, d)
-			a.responseProvenance(t, d)
-			return
-		}
+	}
+	if outcome == "Cancelled" && (d.response != nil || len(d.composeReplies) > 0 || d.responseTab == resViewConsole) {
+		ui.Column().Style(style.Padding(t.Space(uikit.SpaceM), t.Space(uikit.SpaceL)), style.Gap(t.Space(uikit.SpaceM))).Children(func() { a.cancelledResult(t, d) })
+	} else if outcome == "Network error" && d.response != nil || outcome == request.StagePostResponseScript || outcome == "Timed out" && d.response != nil {
+		a.sendFailureLine(t, d, outcome, detail)
+	}
+	if d.response == nil && len(d.composeReplies) == 0 && len(d.console) == 0 {
+		// Nothing has come back yet: the empty state says what to do, and
+		// the tabs wait for something to read.
 		a.responseBody(t, d)
-	})
+		return
+	}
+	if d.comparing {
+		a.responseBody(t, d)
+		a.responseProvenance(t, d)
+		return
+	}
+	a.responseBody(t, d)
 }
 
 func (a *app) cancelledResult(t *ui.Theme, d *requestDocument) {
-	uikit.Body(locales.WaitingCancelledTheServerMay()).TextColor(t.Text)
-	// TODO(mygo 1.0): ui.Collapsible takes a signal in 1.0, not a pointer: keep d.sendDetails in a *ui.Signal and pass it
-	ui.Collapsible("Technical details", &d.sendDetails, func() {
-		uikit.Meta(d.composeResult).Selectable().FillWidth()
+	uikit.Body(locales.WaitingCancelledTheServerMay()).Style(style.TextColor(style.Palette.Text))
+	ui.Collapsible("Technical details", bound(&d.sendDetails), func() {
+		uikit.Meta(d.composeResult).Selectable().Style(style.Width(style.Fill))
 	})
 }
 
@@ -2358,11 +2327,10 @@ func (a *app) sendFailureOf(d *requestDocument) *sendFailure {
 // reached, the certificate exception when that is the cause, and the Console
 // for the exchange in full.
 func (a *app) sendFailurePanel(t *ui.Theme, d *requestDocument) {
-	c := ui.Current()
 	f := a.sendFailureOf(d)
 	if f == nil {
-		uikit.Body(d.sendOutcome).TextColor(t.Warning)
-		uikit.Body(d.composeResult).TextColor(t.Text).Selectable().FillWidth()
+		uikit.Body(d.sendOutcome).Style(style.TextColor(style.Palette.Warning))
+		uikit.Body(d.composeResult).Style(style.TextColor(style.Palette.Text)).Selectable().Style(style.Width(style.Fill))
 		return
 	}
 	// A transport failure has no message of its own worth showing; the
@@ -2373,27 +2341,18 @@ func (a *app) sendFailurePanel(t *ui.Theme, d *requestDocument) {
 	if !transport && strings.TrimSpace(d.composeResult) != "" {
 		text = d.composeResult
 	}
-	// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 	ui.Column().Style(style.MaxWidth(560), style.Width(style.Fill), style.Gap(t.Space(uikit.SpaceM))).Children(func() {
 		if !transport && d.sendOutcome != "" {
-			uikit.Body(d.sendOutcome).TextColor(t.Warning)
+			uikit.Body(d.sendOutcome).Style(style.TextColor(style.Palette.Warning))
 		}
-		uikit.Tip(uikit.Callout(uikit.CalloutDanger, text, nil), f.raw).FillWidth()
+		uikit.Tip(uikit.Callout(uikit.CalloutDanger, text, nil), f.raw).Style(style.Width(style.Fill))
 		allowed := f.tls() && f.host != "" && a.inspectionConfig().AllowsUntrusted(f.host)
-		// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 		ui.Row().Style(style.Wrap(true), style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
 			switch {
 			case f.tls() && f.host != "" && !allowed:
-				if uikit.SecondaryButton(locales.AllowUntrustedCertificateFor(f.host)).Clicked() {
-					a.allowUntrustedHost(f.host)
-					// TODO(mygo 1.0): c.Invalidate is gone: change a signal, and what reads it updates (from a goroutine, in c.Post)
-					c.Invalidate()
-				}
+				uikit.SecondaryButton(locales.AllowUntrustedCertificateFor(f.host)).OnClick(act(func() { a.allowUntrustedHost(f.host) }))
 			case f.tls() && f.host != "":
-				if uikit.PrimaryButton(locales.SendAgain()).Clicked() {
-					a.sendComposed()
-					c.Invalidate()
-				}
+				uikit.PrimaryButton(locales.SendAgain()).OnClick(act(func() { a.sendComposed() }))
 			}
 			a.sendFailureActions(d, f)
 		})
@@ -2414,23 +2373,21 @@ func (a *app) sendFailureLine(t *ui.Theme, d *requestDocument, outcome, detail s
 	}
 	uikit.Tip(uikit.Callout(uikit.CalloutDanger, text, func() {
 		a.sendFailureActions(d, f)
-	}), tip).Padding(t.Space(uikit.SpaceM), t.Space(uikit.SpaceL)).FillWidth()
+	}), tip).Style(style.Padding(t.Space(uikit.SpaceM), t.Space(uikit.SpaceL))).Style(style.Width(style.Fill))
 }
 
 // sendFailureActions are the actions every failed send offers: the Console
 // that keeps the error and what its scripts printed, and the error itself on
 // the clipboard.
 func (a *app) sendFailureActions(d *requestDocument, f *sendFailure) {
-	c := ui.Current()
-	if uikit.SecondaryButton(locales.OpenConsole()).Clicked() {
+	uikit.SecondaryButton(locales.OpenConsole()).OnClick(act(func() {
 		d.comparing = false
 		d.responseTab = resViewConsole
-		// TODO(mygo 1.0): c.Invalidate is gone: change a signal, and what reads it updates (from a goroutine, in c.Post)
-		c.Invalidate()
-	}
-	if f != nil && uikit.RowIconButton(locales.CopyError(), locales.CopyError(), copyIcon).Clicked() {
-		// TODO(mygo 1.0): c.Services is gone: take c := ui.Current() before a goroutine starts and change signals in c.Post
-		c.Services().WriteClipboard(f.raw)
+	}))
+	if f != nil {
+		uikit.RowIconButton(locales.CopyError(), locales.CopyError(), copyIcon).OnClick(act(func() {
+			ui.Current().WriteClipboard(f.raw)
+		}))
 	}
 }
 
@@ -2441,7 +2398,7 @@ func (a *app) responseProvenance(t *ui.Theme, d *requestDocument) {
 		return
 	}
 	provenance := locales.ResponseFromTime(d.response.At.Local().Format("15:04:05"))
-	uikit.Tip(uikit.Meta(provenance).Padding(t.Space(uikit.SpaceM), t.Space(uikit.SpaceL)),
+	uikit.Tip(uikit.Meta(provenance).Style(style.Padding(t.Space(uikit.SpaceM), t.Space(uikit.SpaceL))),
 		locales.RedirectsCookiesAndProxyRules())
 }
 
@@ -2451,7 +2408,6 @@ func (a *app) responseBody(t *ui.Theme, d *requestDocument) {
 		runConsole(d.console)
 		return
 	}
-	// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 	if d.response == nil && len(d.composeReplies) == 0 {
 		ui.ScrollView().Style(style.Grow(1), style.MinHeight(0), style.Width(style.Fill)).Children(func() {
 			if !d.composeWaiting && d.sendOutcome == "" {
@@ -2461,8 +2417,6 @@ func (a *app) responseBody(t *ui.Theme, d *requestDocument) {
 				a.responseNextSteps(t)
 				return
 			}
-			// TODO(mygo 1.0): .Padding(t.Space(uikit.SpaceXL)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-			// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceXS)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 			ui.Column().Style(style.Width(style.Fill), style.Height(style.Fill), style.Align(style.Center), style.Justify(style.Center), style.Padding(t.Space(uikit.SpaceXL)), style.Gap(t.Space(uikit.SpaceXS))).Children(func() {
 				if d.composeWaiting {
 					uikit.Spinner(locales.WaitingForRequestResult())
@@ -2487,11 +2441,9 @@ func (a *app) responseBody(t *ui.Theme, d *requestDocument) {
 		a.responseCompare(t, d)
 		return
 	}
-	// TODO(mygo 1.0): this switch runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 	switch d.responseTab {
 	case resViewBody:
-		// TODO(mygo 1.0): ui.Handle is gone: an ui.Element lasts as long as the element; keep it with .Ref(&el)
-		var responseFocus ui.Handle
+		var responseFocus ui.Element
 		outline := outlineTarget{key: "draft:response", kind: outlineJSON,
 			crumbs: &a.responseCrumbs, focus: func() { responseFocus.Focus() }}
 		body := strings.Join(d.composeReplies, "\n\n")
@@ -2558,29 +2510,26 @@ func (a *app) responseBody(t *ui.Theme, d *requestDocument) {
 		}
 	case resViewContract:
 		if d.response == nil {
-			uikit.Hint(locales.NoResponseYet()).Padding(t.Space(uikit.SpaceL))
+			uikit.Hint(locales.NoResponseYet()).Style(style.Padding(t.Space(uikit.SpaceL)))
 			return
 		}
 		a.contractView(t, fmt.Sprintf("send:%d:%s:%d", d.response.ID, d.response.URL, d.response.Status), a.captureExchange(d.response))
 	case resViewHeaders:
 		if d.response == nil {
-			uikit.Hint(locales.NoResponseYet()).Padding(t.Space(uikit.SpaceL))
+			uikit.Hint(locales.NoResponseYet()).Style(style.Padding(t.Space(uikit.SpaceL)))
 			return
 		}
 		headers := d.response.ResponseHeader
 		ui.Column().Style(style.Width(style.Fill), style.Height(style.Fill)).Children(func() {
-			// TODO(mygo 1.0): .Padding(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-			// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 			ui.Row().Style(style.Padding(t.Space(uikit.SpaceM), t.Space(uikit.SpaceL)), style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
-				uikit.Meta(locales.ResponseHeadersCount(headerLineCount(headers))).FontFeatures("tnum").Grow(1)
+				uikit.Meta(locales.ResponseHeadersCount(headerLineCount(headers))).Style(style.FontFeatures("tnum")).Style(style.Grow(1))
 				if hasSensitiveHeader(headers) {
 					label := locales.Reveal()
 					if d.headerReveal {
 						label = locales.Hide()
 					}
-					if uikit.Tip(uikit.CompactButton(label).Label(locales.RevealCredentials()), locales.CredentialsAreMaskedSoA()).Clicked() {
-						d.headerReveal = !d.headerReveal
-					}
+					uikit.Tip(uikit.CompactButton(label).Label(locales.RevealCredentials()), locales.CredentialsAreMaskedSoA()).
+						OnClick(act(func() { d.headerReveal = !d.headerReveal }))
 				}
 			})
 			ui.ScrollView().Style(style.Grow(1), style.MinHeight(0), style.Width(style.Fill)).Children(func() {
@@ -2590,8 +2539,6 @@ func (a *app) responseBody(t *ui.Theme, d *requestDocument) {
 	case resViewCookies:
 		a.responseCookies(t, d)
 	case resViewTiming:
-		// TODO(mygo 1.0): .Padding(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-		// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 		ui.Column().Style(style.Grow(1), style.Width(style.Fill), style.Padding(t.Space(uikit.SpaceM), t.Space(uikit.SpaceL)), style.Gap(t.Space(uikit.SpaceM))).Children(func() {
 			if d.response == nil {
 				uikit.Hint(locales.NoResponseYet())
@@ -2603,14 +2550,14 @@ func (a *app) responseBody(t *ui.Theme, d *requestDocument) {
 			if index < 0 {
 				uikit.Body(locales.TotalMsBytes(d.response.Millis, humanBytes(d.response.Bytes)))
 			}
-			if uikit.CompactButton(locales.InspectTimingInCapture()).Disabled(index < 0).Clicked() {
+			uikit.CompactButton(locales.InspectTimingInCapture()).Disabled(index < 0).OnClick(act(func() {
 				if index >= 0 {
 					a.inspectCapture(a.flows[index].id)
 					a.syncDetail()
 					a.inspect.pane, a.inspect.ready = inspectorSplit, true
 					a.inspect.tab[1] = resViewTiming
 				}
-			}
+			}))
 			if index < 0 {
 				uikit.Meta(locales.ThisSendSWireCapture())
 			} else {
@@ -2626,17 +2573,9 @@ func (a *app) responseBody(t *ui.Theme, d *requestDocument) {
 // actions a person takes from here, alone. Postman shows no icon or heading
 // above them, so the actions are the whole empty state.
 func (a *app) responseNextSteps(t *ui.Theme) {
-	c := ui.Current()
-	// TODO(mygo 1.0): .Padding(t.Space(uikit.Space3XL)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceXS)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 	ui.Column().Style(style.Width(style.Fill), style.Padding(t.Space(uikit.Space3XL), 0, 0, 0), style.Align(style.Center), style.Gap(t.Space(uikit.SpaceXS))).Children(func() {
 		step := func(label string, icon *ui.SVG, run func()) {
-			b := uikit.NextStepRow(label, icon)
-			if b.Clicked() {
-				run()
-				// TODO(mygo 1.0): c.Invalidate is gone: change a signal, and what reads it updates (from a goroutine, in c.Post)
-				c.Invalidate()
-			}
+			uikit.NextStepRow(label, icon).OnClick(act(run))
 		}
 		step(locales.ResponseEmptySend(), sendIcon, func() { a.sendComposed() })
 		step(locales.ResponseEmptySendCheck(), checkIcon, func() {
@@ -2668,12 +2607,9 @@ func (a *app) showsResponseCheckHint(d *requestDocument) bool {
 // responseCheckHint is the one next step after such a send: add a status check
 // for the response, keep it as an example, or dismiss the line.
 func (a *app) responseCheckHint(t *ui.Theme, d *requestDocument) {
-	c := ui.Current()
-	// TODO(mygo 1.0): .Padding(t.Space(uikit.SpaceL)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceS)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 	ui.Row().Style(style.Width(style.Fill), style.Height(uikit.HeightRow), style.Padding(0, t.Space(uikit.SpaceL)), style.Gap(t.Space(uikit.SpaceS)), style.Align(style.Center)).Children(func() {
-		uikit.Body(locales.AddCheckForResponse()).TextColor(t.TextMuted).Grow(1).MinWidth(0).SingleLine()
-		if uikit.LinkButton(locales.AddCheck()).Clicked() {
+		uikit.Body(locales.AddCheckForResponse()).Style(style.TextColor(style.Palette.TextMuted), style.Grow(1), style.MinWidth(0), style.SingleLine(true))
+		uikit.LinkButton(locales.AddCheck()).OnClick(act(func() {
 			d.composeTab = composeTabChecks
 			if d.response.Status != 0 {
 				d.checks.Status = strconv.Itoa(d.response.Status)
@@ -2682,20 +2618,14 @@ func (a *app) responseCheckHint(t *ui.Theme, d *requestDocument) {
 			// person came here to fill in. A request made before its first
 			// binding waits for the Checks tab to build it.
 			d.checksStatus.Focus()
-			// TODO(mygo 1.0): c.Invalidate is gone: change a signal, and what reads it updates (from a goroutine, in c.Post)
-			c.Invalidate()
-		}
-		if uikit.LinkButton(locales.SaveAsExample()).Clicked() {
-			a.saveExample(d)
-			c.Invalidate()
-		}
-		if uikit.RowIconButton(locales.DismissNotification(), locales.DismissNotification(), closeIcon).Clicked() {
+		}))
+		uikit.LinkButton(locales.SaveAsExample()).OnClick(act(func() { a.saveExample(d) }))
+		uikit.RowIconButton(locales.DismissNotification(), locales.DismissNotification(), closeIcon).OnClick(act(func() {
 			if a.checkHintDismissed == nil {
 				a.checkHintDismissed = map[string]bool{}
 			}
 			a.checkHintDismissed[d.savedKey] = true
-			c.Invalidate()
-		}
+		}))
 	})
 }
 
@@ -2733,42 +2663,39 @@ func (a *app) checksView(t *ui.Theme, d *requestDocument) {
 	if d.checksFilter >= len(labels) {
 		d.checksFilter = checksAll
 	}
-	// TODO(mygo 1.0): .Padding(t.Space(uikit.SpaceL)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 	ui.Row().Style(style.Height(uikit.HeightControl), style.Padding(0, t.Space(uikit.SpaceL)), style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
-		uikit.Segmented(&d.checksFilter, labels...).Label(locales.Checks())
+		uikit.Segmented(bound(&d.checksFilter), labels...).Label(locales.Checks())
 		ui.Spacer()
 		if failed > 0 {
-			if uikit.Tip(uikit.CompactButton(locales.RerunFailed()).Height(uikit.HeightControl), locales.RerunFailedChecksTip()).Clicked() {
-				a.rerunFailedChecks()
-			}
+			uikit.Tip(uikit.CompactButton(locales.RerunFailed()).Style(style.Height(uikit.HeightControl)), locales.RerunFailedChecksTip()).
+				OnClick(act(func() { a.rerunFailedChecks() }))
 		}
 	})
-	// TODO(mygo 1.0): .Padding(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	ui.ScrollView().Style(style.Grow(1), style.MinHeight(0), style.Padding(t.Space(uikit.SpaceM), t.Space(uikit.SpaceL)), style.Gap(t.Space(uikit.SpaceM))).Children(func() {
-		if len(d.composeTests) == 0 {
-			uikit.Hint(locales.NoAssertionsAddResponseChecks())
-			return
-		}
-		shown := 0
-		for _, result := range d.composeTests {
-			if !checksFilterShows(d.checksFilter, result) {
-				continue
+	ui.DynamicOn(seeing(func() int { return d.checksFilter }).Get, func(filter int) {
+		ui.ScrollView().Style(style.Grow(1), style.MinHeight(0), style.Padding(t.Space(uikit.SpaceM), t.Space(uikit.SpaceL)), style.Gap(t.Space(uikit.SpaceM))).Children(func() {
+			if len(d.composeTests) == 0 {
+				uikit.Hint(locales.NoAssertionsAddResponseChecks())
+				return
 			}
-			testResultRow(result, a.openTestDiff)
-			shown++
-		}
-		if shown == 0 {
-			switch d.checksFilter {
-			case checksPassed:
-				uikit.Hint(locales.NoPassedChecks())
-			case checksFailed:
-				uikit.Hint(locales.NoFailedChecks())
-			case checksSkipped:
-				uikit.Hint(locales.NoSkippedChecks())
+			shown := 0
+			for _, result := range d.composeTests {
+				if !checksFilterShows(filter, result) {
+					continue
+				}
+				testResultRow(result, a.openTestDiff)
+				shown++
 			}
-		}
+			if shown == 0 {
+				switch filter {
+				case checksPassed:
+					uikit.Hint(locales.NoPassedChecks())
+				case checksFailed:
+					uikit.Hint(locales.NoFailedChecks())
+				case checksSkipped:
+					uikit.Hint(locales.NoSkippedChecks())
+				}
+			}
+		})
 	})
 }
 
@@ -2816,15 +2743,11 @@ func testResultRow(result request.TestResult, showDiff func(request.TestResult))
 	if result.Skipped {
 		name = locales.SkippedNamed(name)
 	}
-	// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceHair)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 	ui.Column().Style(style.Gap(t.Space(uikit.SpaceHair))).Children(func() {
-		// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceS)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 		ui.Row().Style(style.Gap(t.Space(uikit.SpaceS)), style.Align(style.Center)).Children(func() {
-			uikit.Body(name).TextColor(color).Grow(1).MinWidth(0)
+			uikit.Body(name).Style(style.TextColor(color)).Style(style.Grow(1)).Style(style.MinWidth(0))
 			if !result.Pass && result.HasDiff && showDiff != nil {
-				if uikit.LinkButton(locales.ShowDiff()).Clicked() {
-					showDiff(result)
-				}
+				uikit.LinkButton(locales.ShowDiff()).OnClick(act(func() { showDiff(result) }))
 			}
 		})
 		if !result.Pass && !result.Skipped && (result.Expected != "" || result.Actual != "") {
@@ -2840,10 +2763,10 @@ func testResultRow(result request.TestResult, showDiff func(request.TestResult))
 				}
 			}
 			uikit.Meta(locales.ExpectedReceived(oneLine(result.Expected), oneLine(actual))).
-				Padding(0, 0, 0, t.Space(uikit.SpaceL)).SingleLine()
+				Style(style.Padding(0, 0, 0, t.Space(uikit.SpaceL)), style.SingleLine(true))
 		}
 		if result.Error != "" {
-			uikit.Meta(result.Error).Padding(0, 0, 0, t.Space(uikit.SpaceL)).Selectable()
+			uikit.Meta(result.Error).Style(style.Padding(0, 0, 0, t.Space(uikit.SpaceL))).Selectable()
 		}
 	})
 }
@@ -2851,8 +2774,6 @@ func testResultRow(result request.TestResult, showDiff func(request.TestResult))
 func runConsole(entries []request.ConsoleMessage) {
 	c := ui.Current()
 	t := c.Theme()
-	// TODO(mygo 1.0): .Padding(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 	ui.ScrollView().Style(style.Grow(1), style.MinHeight(0), style.Width(style.Fill), style.Padding(t.Space(uikit.SpaceM), t.Space(uikit.SpaceL)), style.Gap(t.Space(uikit.SpaceM))).Children(func() {
 		if len(entries) == 0 {
 			uikit.Hint(locales.NoOutputCallConsoleLog())
@@ -2862,7 +2783,7 @@ func runConsole(entries []request.ConsoleMessage) {
 			if entry.Kind == "error" {
 				color = style.Palette.Danger
 			}
-			uikit.DataBody(entry.Phase + " · " + entry.Kind + " · " + entry.Text).TextColor(color).Selectable().FillWidth()
+			uikit.DataBody(entry.Phase + " · " + entry.Kind + " · " + entry.Text).Style(style.TextColor(color)).Selectable().Style(style.Width(style.Fill))
 		}
 	})
 }
@@ -2870,20 +2791,16 @@ func runConsole(entries []request.ConsoleMessage) {
 // responseCompare fills the response area with the last send beside the
 // capture it came from, and puts the response tabs back when it closes.
 func (a *app) responseCompare(t *ui.Theme, d *requestDocument) {
-	// TODO(mygo 1.0): .Padding(t.Space(uikit.SpaceL)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 	ui.Row().Style(style.Height(uikit.HeightRow), style.Padding(0, t.Space(uikit.SpaceL)), style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
-		// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
-		if uikit.ToolbarButton(locales.BackToResponse(), locales.BackToTheResponse(), false).Gap(t.Space(uikit.SpaceXS)).Children(func() {
-			ui.Icon(backIcon).Size(uikit.IconInline, uikit.IconInline)
+		back := uikit.ToolbarButton(locales.BackToResponse(), locales.BackToTheResponse(), false).Style(style.Gap(t.Space(uikit.SpaceXS))).Children(func() {
+			ui.Icon(backIcon).Style(style.Width(uikit.IconInline), style.Height(uikit.IconInline))
 			uikit.Caption(locales.BackToResponse())
-		}).Clicked() {
-			d.comparing = false
-		}
+		})
+		back.OnClick(act(func() { d.comparing = false }))
 		uikit.Meta(locales.ComparingWithTheSourceCapture())
 	})
 	if d.source == nil || d.response == nil {
-		uikit.Hint(locales.TheSourceCaptureIsNo()).Padding(t.Space(uikit.SpaceL))
+		uikit.Hint(locales.TheSourceCaptureIsNo()).Style(style.Padding(t.Space(uikit.SpaceL)))
 		return
 	}
 	r := d.response
@@ -2896,17 +2813,17 @@ func (a *app) responseCompare(t *ui.Theme, d *requestDocument) {
 	if r.ResponseBodySize > len(r.ResponseBody) {
 		right.resError = locales.PreviewLimitedTo8Mib2()
 	}
-	uikit.Meta(locales.LastSendClientRequestAnd()).Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceL))
+	uikit.Meta(locales.LastSendClientRequestAnd()).Style(style.Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceL)))
 	d.comparison.compare(*d.source, right, [2]string{fmt.Sprintf("Source #%d", d.sourceFlow), "Last send"}, &a.diffSplit, nil, nil)
 }
 
 // responseCookies lists what the response asked the client to store.
 func (a *app) responseCookies(t *ui.Theme, d *requestDocument) {
 	if d.response == nil {
-		uikit.Hint(locales.NoResponseYet()).Padding(t.Space(uikit.SpaceL))
+		uikit.Hint(locales.NoResponseYet()).Style(style.Padding(t.Space(uikit.SpaceL)))
 		return
 	}
-	a.cookieView(d.response.ResponseHeader, true, &d.cookieReveal, nil, a.editorPaneWidthAt(&a.editorRespPane, 100-draftPercent))
+	a.cookieView(d.response.ResponseHeader, true, &d.cookieReveal, nil, a.editorPaneWidthAt(a.editorRespPane, 100-draftPercent))
 }
 
 // responseFormat names the response body's selected representation.
@@ -2973,13 +2890,13 @@ func (a *app) responsePreview(d *requestDocument, body string) {
 			func() { d.responseView = responseFormatIndex("Hex") })
 		return
 	}
-	uikit.Hint(locales.NoPreviewFor(cmp.Or(ct, "this body"))).Padding(c.Theme().Space(uikit.SpaceXL))
-	if uikit.SecondaryButton(locales.ShowAsText()).Margin(0, c.Theme().Space(uikit.SpaceL)).Clicked() {
+	uikit.Hint(locales.NoPreviewFor(cmp.Or(ct, "this body"))).Style(style.Padding(c.Theme().Space(uikit.SpaceXL)))
+	uikit.SecondaryButton(locales.ShowAsText()).Style(style.Margin(0, c.Theme().Space(uikit.SpaceL))).OnClick(act(func() {
 		d.responseView = responseFormatIndex("Pretty")
-	}
-	if uikit.SecondaryButton(locales.ShowAsHex()).Margin(0, c.Theme().Space(uikit.SpaceL)).Clicked() {
+	}))
+	uikit.SecondaryButton(locales.ShowAsHex()).Style(style.Margin(0, c.Theme().Space(uikit.SpaceL))).OnClick(act(func() {
 		d.responseView = responseFormatIndex("Hex")
-	}
+	}))
 }
 
 // responseFormatIndex is a response format's place in the menu, for the views
@@ -3012,13 +2929,15 @@ func (a *app) responseHex(d *requestDocument, body string) {
 	}
 	rows := hexRows(body, "")
 	if len(rows) == 0 {
-		uikit.Hint(locales.EmptyBody()).Padding(c.Theme().Space(uikit.SpaceL))
+		uikit.Hint(locales.EmptyBody()).Style(style.Padding(c.Theme().Space(uikit.SpaceL)))
 		return
 	}
-	// TODO(mygo 1.0): ui.List takes the items and a key in 1.0, not a *ListState: ui.List(items, func(it T) K { … }, func(it T, r ui.ListRow) { … }); what ListState held are the list's methods (.Select, .SelectMany, .FollowEnd, .RowHeight…)
-	ui.List(&d.responseList, len(rows), func(i int) {
-		uikit.DataMeta(hexLine(body, rows[i])).TextColor(style.Palette.Text).Padding(c.Theme().Space(uikit.SpaceXS), c.Theme().Space(uikit.SpaceL)).SingleLine()
-	}).Style(style.Grow(1))
+	ui.ScrollView().Style(style.Grow(1), style.MinHeight(0)).Children(func() {
+		for _, i := range rows {
+			uikit.DataMeta(hexLine(body, i)).Style(style.TextColor(style.Palette.Text),
+				style.Padding(c.Theme().Space(uikit.SpaceXS), c.Theme().Space(uikit.SpaceL)), style.SingleLine(true))
+		}
+	})
 }
 
 // responseBase64 fills the response body with its exact bytes as Base64,
@@ -3031,14 +2950,15 @@ func (a *app) responseBase64(d *requestDocument, body string) {
 	text := base64Text(&d.responseB64, body)
 	rows := base64Rows(text)
 	if rows == 0 {
-		uikit.Hint(locales.EmptyBody()).Padding(c.Theme().Space(uikit.SpaceL))
+		uikit.Hint(locales.EmptyBody()).Style(style.Padding(c.Theme().Space(uikit.SpaceL)))
 		return
 	}
-	// TODO(mygo 1.0): ui.List takes the items and a key in 1.0, not a *ListState: ui.List(items, func(it T) K { … }, func(it T, r ui.ListRow) { … }); what ListState held are the list's methods (.Select, .SelectMany, .FollowEnd, .RowHeight…)
-	ui.List(&d.responseBase64List, rows, func(i int) {
-		uikit.DataMeta(base64Line(text, i)).TextColor(style.Palette.Text).
-			Padding(c.Theme().Space(uikit.SpaceXS), c.Theme().Space(uikit.SpaceL)).SingleLine()
-	}).Style(style.Grow(1))
+	ui.ScrollView().Style(style.Grow(1), style.MinHeight(0)).Children(func() {
+		for i := range rows {
+			uikit.DataMeta(base64Line(text, i)).Style(style.TextColor(style.Palette.Text),
+				style.Padding(c.Theme().Space(uikit.SpaceXS), c.Theme().Space(uikit.SpaceL)), style.SingleLine(true))
+		}
+	})
 }
 
 // responseBinaryHeader names a binary response: its size and content type, the
@@ -3053,20 +2973,15 @@ func (a *app) responseBinaryHeader(d *requestDocument, body string) {
 	t := c.Theme()
 	size := max(r.ResponseBodySize, len(body))
 	contentType := cmp.Or(r.ResponseHeader.Get("Content-Type"), locales.BinaryBodyUnknownContentType())
-	// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	// TODO(mygo 1.0): .Padding is an attribute now: put s.Padding(…) in the element's Style, given a signal or a function of the state
-	ui.Row().Style(style.Align(style.Center), style.Gap(t.Space(uikit.SpaceM))).
-		Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceL), t.Space(uikit.SpaceS)).Children(func() {
-		uikit.Meta(locales.BinaryBodySummary(size, contentType)).TextColor(style.Palette.TextMuted).SingleLine().Shrink(1)
+	ui.Row().Style(style.Align(style.Center), style.Gap(t.Space(uikit.SpaceM)), style.Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceL), t.Space(uikit.SpaceS))).Children(func() {
+		uikit.Meta(locales.BinaryBodySummary(size, contentType)).Style(style.TextColor(style.Palette.TextMuted), style.SingleLine(true), style.Shrink(1))
 		ui.Spacer()
-		if uikit.CompactButton(locales.SaveBody()).Clicked() {
-			a.saveResponseBody(*r)
-		}
+		uikit.CompactButton(locales.SaveBody()).OnClick(act(func() { a.saveResponseBody(*r) }))
 	})
 	if r.ResponseBodyBinary {
 		if encoding := r.ResponseHeader.Get("Content-Encoding"); encoding != "" {
 			uikit.Hint(locales.BinaryBodyEncodingUndecoded(encoding)).
-				Padding(0, t.Space(uikit.SpaceL), t.Space(uikit.SpaceS))
+				Style(style.Padding(0, t.Space(uikit.SpaceL), t.Space(uikit.SpaceS)))
 		}
 	}
 }

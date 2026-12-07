@@ -3,8 +3,10 @@ package app
 import (
 	"fmt"
 	"strconv"
+	"strings"
 	"time"
 
+	"github.com/baba983/vscroxy/internal/request"
 	"github.com/baba983/vscroxy/internal/uikit"
 	"github.com/baba983/vscroxy/locales"
 	s "github.com/egoist/mygo/style"
@@ -29,15 +31,9 @@ func (r experimentRecord) matchesHistory(status, source string) bool {
 	return len(status) != 3 || status[1:] != "xx" || code/100 == int(status[0]-'0')
 }
 
-func historyFilters(status, source *string) {
-	if *status == "" {
-		*status = historyStatuses[0]
-	}
-	if *source == "" {
-		*source = historySources[0]
-	}
-	uikit.SelectLabels(status, historyStatuses, optionLabel).Label(locales.HistoryStatus()).FillWidth().Shrink(1).MinWidth(0)
-	uikit.SelectLabels(source, historySources, optionLabel).Label(locales.HistorySource()).FillWidth().Shrink(1).MinWidth(0)
+func historyFilters(status, source *ui.Signal[string]) {
+	uikit.SelectLabels(status, historyStatuses, optionLabel).Label(locales.HistoryStatus()).Style(s.Width(s.Fill), s.Shrink(1), s.MinWidth(0))
+	uikit.SelectLabels(source, historySources, optionLabel).Label(locales.HistorySource()).Style(s.Width(s.Fill), s.Shrink(1), s.MinWidth(0))
 }
 
 // historyRecords are the retained runs of the request d edits, newest first:
@@ -57,120 +53,132 @@ func (a *app) historyRecords(d *requestDocument) []experimentRecord {
 // it was sent as, newest first, with the status and source filters above them.
 // Choosing a run shows it read-only in place of the response.
 func (a *app) rightSidebarRuns(t *ui.Theme) {
-	c := ui.Current()
 	d := a.requestDocument
 	if d == nil {
 		return
 	}
 	uikit.BodyStrong(locales.RequestHistory())
-	records := a.historyRecords(d)
 	// The filters are only worth their room once there are runs to narrow,
 	// and they stay while a filter is set: a filter that hides everything
 	// must stay in reach to be undone.
-	// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
-	if len(records) > 0 || d.historyStatus != "" || d.historySource != "" {
-		// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceS)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	ui.Show(seeing(func() bool {
+		return len(a.historyRecords(d)) > 0 || d.historyStatus != "" || d.historySource != ""
+	}), func() {
 		ui.Row().Style(s.Width(s.Fill), s.Gap(t.Space(uikit.SpaceS))).Children(func() {
-			historyFilters(&d.historyStatus, &d.historySource)
+			status, source := bound(&d.historyStatus), bound(&d.historySource)
+			historyFilters(status, source)
 		})
-	}
-	if len(records) == 0 {
+	})
+	ui.Show(seeing(func() bool { return len(a.historyRecords(d)) == 0 }), func() {
 		uikit.Hint(locales.NotSentYet())
-		return
-	}
-	for _, r := range records {
-		status, millis := 0, 0
-		if f := r.Exchange; f != nil {
-			status, millis = f.Status, f.Millis
+	})
+	// The chosen run, the baseline and the runs themselves tint and mark the
+	// rows, so a change to any makes the list anew; its rows hold no field
+	// the reader types in.
+	ui.DynamicOn(see(func() string {
+		var b strings.Builder
+		fmt.Fprintf(&b, "%d:%d:%s:%s:", d.historyPick, a.experiments.log.Baseline, d.historyStatus, d.historySource)
+		for _, r := range a.historyRecords(d) {
+			fmt.Fprintf(&b, "%d:%s;", r.ID, r.Summary)
 		}
-		// TODO(mygo 1.0): c.Key is gone: give an element its key with .Key(k), and keyed rows with ui.For
-		row := uikit.ContextMenu(uikit.Tip(uikit.RowButton(c.Key(strconv.Itoa(r.ID)), locales.RunNumberLabel(r.ID)), r.Summary),
-			func(m *ui.Menu) { actionMenu(m, a.runCompareActions(runTarget(r))) })
-		if r.ID == d.historyPick {
-			uikit.Selected(row, !a.windowBehind)
-		}
-		row.Children(func() {
-			shown := "—"
-			if status != 0 {
-				shown = strconv.Itoa(status)
+		return b.String()
+	}), func(string) {
+		records := a.historyRecords(d)
+		ui.For(records, func(r experimentRecord) int { return r.ID }, func(r experimentRecord) {
+			status, millis := 0, 0
+			if f := r.Exchange; f != nil {
+				status, millis = f.Status, f.Millis
 			}
-			uikit.DataMeta(shown).TextColor(uikit.StatusColor(status, t)).Width(28)
-			uikit.Body(runTime(r.At)).FontFeatures("tnum").SingleLine().Grow(1).MinWidth(0)
-			if r.ID == a.experiments.log.Baseline {
-				uikit.Tip(uikit.Glyph(pinIcon), locales.Baseline())
+			row := uikit.ContextMenu(uikit.Tip(uikit.RowButton(locales.RunNumberLabel(r.ID)), r.Summary),
+				func(m *ui.Menu) { actionMenu(m, a.runCompareActions(runTarget(r))) })
+			if r.ID == d.historyPick {
+				uikit.Selected(row, see(func() bool { return !a.windowBehind }))
 			}
-			if status != 0 {
-				uikit.Meta(fmt.Sprintf("%d ms", millis)).FontFeatures("tnum")
-			}
+			row.Children(func() {
+				shown := "—"
+				if status != 0 {
+					shown = strconv.Itoa(status)
+				}
+				uikit.DataMeta(shown).Style(s.TextColor(uikit.StatusColor(status, t)), s.Width(28))
+				uikit.Body(runTime(r.At)).Style(s.FontFeatures("tnum"), s.SingleLine(true), s.Grow(1), s.MinWidth(0))
+				if r.ID == a.experiments.log.Baseline {
+					uikit.Tip(uikit.Glyph(pinIcon), locales.Baseline())
+				}
+				if status != 0 {
+					uikit.Meta(fmt.Sprintf("%d ms", millis)).Style(s.FontFeatures("tnum"))
+				}
+			})
+			row.OnClick(act(func() {
+				d.historyPick, d.historyReader = r.ID, nil
+			}))
 		})
-		if row.Clicked() {
-			d.historyPick, d.historyReader = r.ID, nil
-		}
-	}
+	})
 }
 
 // rightSidebarExamples lists the examples saved with a request. Choosing one
 // opens it in the request's Examples tab, where it can be edited, mocked or
 // sent.
 func (a *app) rightSidebarExamples(t *ui.Theme) {
-	c := ui.Current()
 	d := a.requestDocument
 	if d == nil {
 		return
 	}
 	uikit.BodyStrong(locales.Examples())
-	if len(d.examples) == 0 {
+	ui.Show(seeing(func() bool { return len(d.examples) == 0 }), func() {
 		uikit.Hint(locales.SendTheRequestThenSave())
-		return
-	}
-	for i, e := range d.examples {
-		// TODO(mygo 1.0): c.Key is gone: give an element its key with .Key(k), and keyed rows with ui.For
-		row := uikit.RowButton(c.Key(e.ID), locales.OpenExampleNamed(e.Name))
-		if d.composeTab == composeTabExamples && i == d.example {
-			uikit.Selected(row, !a.windowBehind)
-		}
-		row.Children(func() {
-			uikit.DataMeta(strconv.Itoa(e.Status)).TextColor(uikit.StatusColor(e.Status, t)).Width(28)
-			uikit.Body(e.Name).SingleLine().Grow(1).MinWidth(0)
+	})
+	// The chosen example is tinted, so the list is made anew when it changes.
+	ui.DynamicOn(see(func() [2]int { return [2]int{d.composeTab, d.example} }), func([2]int) {
+		ui.For(see(func() []request.Example { return d.examples }), func(e request.Example) string { return e.ID }, func(e request.Example) {
+			row := uikit.RowButton(locales.OpenExampleNamed(e.Name))
+			if d.composeTab == composeTabExamples && d.example >= 0 && d.example < len(d.examples) && d.examples[d.example].ID == e.ID {
+				uikit.Selected(row, see(func() bool { return !a.windowBehind }))
+			}
+			row.Children(func() {
+				uikit.DataMeta(strconv.Itoa(e.Status)).Style(s.TextColor(uikit.StatusColor(e.Status, t)), s.Width(28))
+				uikit.Body(e.Name).Style(s.SingleLine(true), s.Grow(1), s.MinWidth(0))
+			})
+			row.OnClick(act(func() {
+				d.composeTab = composeTabExamples
+				for i := range d.examples {
+					if d.examples[i].ID == e.ID {
+						d.example = i
+						break
+					}
+				}
+				d.exampleEditor = nil
+			}))
 		})
-		if row.Clicked() {
-			d.composeTab, d.example, d.exampleEditor = composeTabExamples, i, nil
-		}
-	}
+	})
 }
 
 // historyResponse shows a retained run where the response goes, read-only,
 // until the reader goes back to the latest response or sends again.
 func (a *app) historyResponse(t *ui.Theme, d *requestDocument, r *experimentRecord) {
 	ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill)).Children(func() {
-		// TODO(mygo 1.0): .Padding(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-		// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-		// TODO(mygo 1.0): .Border(t.Border) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Border(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 		ui.Row().Style(s.Height(uikit.HeightTabs), s.Padding(0, t.Space(uikit.SpaceM)), s.Gap(t.Space(uikit.SpaceM)), s.Align(s.Center), s.BorderWidth(0), s.BorderWidth(0, 0, 1, 0), s.BorderColor(t.Border)).Children(func() {
-			uikit.Body(locales.RunNumber(r.ID, runTime(r.At))).FontWeight(500).FontFeatures("tnum").SingleLine()
-			uikit.Meta(locales.ReadOnly()).Grow(1)
+			uikit.Body(locales.RunNumber(r.ID, runTime(r.At))).Style(s.FontWeight(500), s.FontFeatures("tnum"), s.SingleLine(true))
+			uikit.Meta(locales.ReadOnly()).Style(s.Grow(1))
 			if f := r.Exchange; f != nil && f.Status != 0 {
 				uikit.StatusPill(strconv.Itoa(f.Status), uikit.StatusColor(f.Status, t))
-				uikit.Meta(fmt.Sprintf("%d ms", f.Millis)).FontFeatures("tnum")
-				uikit.Meta(humanBytes(f.Bytes)).FontFeatures("tnum")
+				uikit.Meta(fmt.Sprintf("%d ms", f.Millis)).Style(s.FontFeatures("tnum"))
+				uikit.Meta(humanBytes(f.Bytes)).Style(s.FontFeatures("tnum"))
 			}
-			if uikit.Tip(uikit.CompactButton(locales.OpenAsDraft()), locales.OpenThisRunAsA()).Clicked() {
+			uikit.Tip(uikit.CompactButton(locales.OpenAsDraft()), locales.OpenThisRunAsA()).OnClick(act(func() {
 				a.openRecord(*r)
-				return
-			}
-			if uikit.RowIconButton(locales.ShowLatestResponse(), locales.BackToThisRequestS(), closeIcon).Clicked() {
+			}))
+			uikit.RowIconButton(locales.ShowLatestResponse(), locales.BackToThisRequestS(), closeIcon).OnClick(act(func() {
 				d.historyPick, d.historyReader = 0, nil
-			}
+			}))
 		})
-		// TODO(mygo 1.0): .Padding(t.Space(uikit.SpaceXS)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 		ui.Row().Style(s.Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceL))).Children(func() {
-			if uikit.Tip(uikit.CompactButton(locales.RunDetails()), locales.NotesBaselineAndComparisonIn()).Clicked() {
+			uikit.Tip(uikit.CompactButton(locales.RunDetails()), locales.NotesBaselineAndComparisonIn()).OnClick(act(func() {
 				a.openSendHistory(d)
 				a.experiments.pick(r.ID)
-			}
+			}))
 		})
 		if r.Outcome != "" || r.Summary != "" {
-			uikit.Tip(uikit.Meta(r.Summary).Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceL)).SingleLine(), r.Summary)
+			uikit.Tip(uikit.Meta(r.Summary).Style(s.Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceL)), s.SingleLine(true)), r.Summary)
 		}
 		if d.historyReader == nil {
 			d.historyReader = &editor.State{Buffer: editor.NewBuffer(r.resultText()), ReadOnly: true, NoScrollPastEnd: true, SoftWrap: true, Label: locales.RunNumberResult(r.ID)}

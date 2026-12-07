@@ -34,7 +34,7 @@ func currentNavigationLocation(a *app) navigationLocation {
 // exists is the skip rule: a flow that was deleted, a tab that was closed and
 // an API contract that was removed have no location to return to. VS Code
 // drops disposed editors from its stack; here validity is also checked at
-// navigation time, in case the app changed between two frames.
+// navigation time, in case the app changed between two updates.
 func (loc navigationLocation) exists(a *app) bool {
 	if a.tabsGroup().indexOf(loc.tab) < 0 {
 		return false
@@ -129,8 +129,8 @@ func (s *navigationStack) canGo(a *app, step int) bool {
 	return false
 }
 
-// observe records the location a frame committed. It is called once per view
-// pass, after the app reconciled its documents, so no other screen has to
+// observe records the location the app committed. It is called once per
+// change, after the app reconciled its documents, so no other screen has to
 // know the history exists.
 func (s *navigationStack) observe(a *app) {
 	if s.navigating {
@@ -153,7 +153,7 @@ func (s *navigationStack) observe(a *app) {
 }
 
 // go moves one stop in VS Code's direction: -1 back, +1 forward. The stack
-// records no jump of its own; the next frame's observe sees the same place
+// records no jump of its own; the next observe sees the same place
 // and replaces the entry instead of clearing the forward half.
 func (s *navigationStack) step(a *app, step int) bool {
 	if s.navigating || !s.canGo(a, step) {

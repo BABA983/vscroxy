@@ -15,7 +15,6 @@ import (
 	"github.com/egoist/mygo/ui/editor"
 )
 
-// TODO(mygo 1.0): ui.ListState is gone: List takes items, a key and a row function; selection is a *ui.Signal[K] or a *ui.Set[K]
 type socketIODocument struct {
 	session *socketIOSession
 	// recorded is the session whose summary History already holds.
@@ -26,7 +25,6 @@ type socketIODocument struct {
 	authEditor, attachmentEditor, reader *editor.State
 	authFor, attachmentsFor              string
 	split                                float32
-	list                                 ui.ListState
 }
 
 func (d *requestDocument) socketIOState() *socketIODocument {
@@ -67,8 +65,6 @@ func (a *app) connectSocketIO(d *requestDocument) {
 	u.session = openSocketIOSession(a.srv.Addr(), a.srv.CACertificate(), a.certificates, a.requestCookies(), r, in, vars, prepared, cfg, a.invalidate)
 	u.fuzzyGen++
 	u.problem, u.query, u.readerKey, u.reader, u.selected = "", "", "", nil, 0
-	// TODO(mygo 1.0): ui.ListState is gone: List takes items, a key and a row function; selection is a *ui.Signal[K] or a *ui.Set[K]
-	u.list = ui.ListState{}
 	d.composeWaiting, d.sendCancel, d.sendCancelling = true, u.session.cancel, false
 	d.historyPick, d.comparing = 0, false
 }
@@ -128,172 +124,216 @@ func (a *app) socketIOActions(d *requestDocument, editing bool) []action {
 
 func (a *app) socketIOEditor(t *ui.Theme, d *requestDocument) {
 	u := d.socketIOState()
-	s := u.session.snapshot()
-	sent := u.session.sentMessages()
-	width := a.editorPaneWidthAt(&a.editorReqPane, draftPercent)
+	snapshot := func() socketIOSnapshot { return u.session.snapshot() }
+	width := a.editorPaneWidthAt(a.editorReqPane, draftPercent)
 	ui.Column().Style(style.Width(style.Fill), style.Height(style.Fill)).Children(func() {
 		protocolTabRow(&u.tab, locales.SocketIOEditorTabPrefix(), []string{
 			locales.Event(), locales.Attachments(), locales.Connection(), locales.RequestHeadersLabel(), locales.HttpAuth(), locales.Saved(),
 		}, width)
-		if u.problem != "" {
-			uikit.ErrorText(u.problem).MaxHeight(55).Padding(0, t.Space(uikit.SpaceL))
-		}
-		// TODO(mygo 1.0): .Padding(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-		// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		ui.Show(see(func() bool { return u.problem != "" }), func() {
+			uikit.ErrorText(see(func() string { return u.problem })).Style(style.MaxHeight(55), style.Padding(0, t.Space(uikit.SpaceL)))
+		})
 		ui.Column().Style(style.Grow(1), style.MinHeight(0), style.Padding(t.Space(uikit.SpaceM), t.Space(uikit.SpaceL)), style.Gap(t.Space(uikit.SpaceM))).Children(func() {
-			// TODO(mygo 1.0): this switch runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
-			switch u.tab {
-			case 0:
-				// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-				ui.Row().Style(style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
-					uikit.Input(&d.socketIOConfig.Event).Label(locales.SocketIoEventName()).Placeholder(locales.EventNameEGEcho()).Grow(1).MinWidth(0)
-					uikit.Checkbox(&d.socketIOConfig.WantACK, locales.RequestAck())
-					a.primaryActionButton("request.socketio-emit", locales.EmitEvent())
-				})
-				if len(s.owed) > 0 {
-					// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			ui.DynamicOn(seeing(func() int { return u.tab }).Get, func(tab int) {
+				switch tab {
+				case 0:
 					ui.Row().Style(style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
-						uikit.Label(locales.SocketIoAckRequest())
-						if !slices.Contains(s.owed, u.ackID) {
-							u.ackID = s.owed[0]
-						}
-						uikit.Select(&u.ackID, s.owed).Label(locales.SocketIoAckRequest()).Width(88).Disabled(!s.ready || s.busy)
-						a.actionButton("request.socketio-ack", locales.ReplyAck())
+						uikit.Input(bound(&d.socketIOConfig.Event)).Placeholder(locales.EventNameEGEcho()).Label(locales.SocketIoEventName()).
+							Style(style.Grow(1), style.MinWidth(0))
+						uikit.Checkbox(bound(&d.socketIOConfig.WantACK), locales.RequestAck())
+						a.primaryActionButton("request.socketio-emit", locales.EmitEvent())
 					})
+					ui.Show(see(func() bool { return len(snapshot().owed) > 0 }), func() {
+						ui.Row().Style(style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
+							uikit.Label(locales.SocketIoAckRequest())
+							owed := see(func() []string { return snapshot().owed })
+							ack := following(func() string {
+								ids := snapshot().owed
+								if slices.Contains(ids, u.ackID) {
+									return u.ackID
+								}
+								if len(ids) > 0 {
+									return ids[0]
+								}
+								return ""
+							}, func(id string) { u.ackID = id })
+							uikit.Select(ack, owed).Label(locales.SocketIoAckRequest()).Style(style.Width(88)).
+								Disabled(see(func() bool { s := snapshot(); return !s.ready || s.busy }))
+							a.actionButton("request.socketio-ack", locales.ReplyAck())
+						})
+					})
+					uikit.Panel().Style(style.Grow(1), style.MinHeight(0), style.Padding(t.Space(uikit.SpaceM))).Children(func() {
+						authoredText(&d.composeBody, &d.bodyEditor, &d.bodyFor, locales.SocketIoArgumentsJson(), "json")
+					})
+					ui.Row().Style(style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
+						namespace := cmp.Or(d.socketIOConfig.Namespace, "/")
+						uikit.Meta(see(func() string {
+							s := snapshot()
+							return locales.SocketIoSessionLine(stateLabel(s.state), namespace)
+						})).Style(style.Grow(1), style.SingleLine(true))
+						ui.Show(see(func() bool { return len(snapshot().owed) > 0 }), func() {
+							uikit.Meta(see(func() string { return locales.SocketIoPendingAck(fmt.Sprint(len(snapshot().owed))) })).
+								Style(style.SingleLine(true))
+						})
+					})
+				case 1:
+					uikit.Tip(uikit.Meta(locales.AttachmentsHelp()), locales.BinaryAttachmentsJsonArrayOf())
+					authoredText(&d.socketIOConfig.Attachments, &u.attachmentEditor, &u.attachmentsFor, locales.SocketIoAttachmentsJson(), "json")
+				case 2:
+					ui.ScrollView().Style(style.Grow(1), style.MinHeight(0), style.Gap(t.Space(uikit.SpaceXL)), style.Padding(0, t.Space(uikit.SpaceXS))).
+						Disabled(see(func() bool { return d.composeWaiting })).Children(func() {
+						uikit.SettingsGroup(locales.Handshake(), func() {
+							uikit.SettingsRow(locales.Namespace(), func() ui.Element {
+								in := uikit.Input(bound(&d.socketIOConfig.Namespace)).Placeholder(locales.DefaultText()).Label(locales.SocketIoNamespace())
+								uikit.Tip(in, locales.SocketIoNamespaceHelp())
+								return in
+							}, "")
+							uikit.SettingsRowMultiline(locales.NamespaceAuth(), func() ui.Element {
+								return ui.Box().Style(style.Height(180), style.Width(style.Fill)).Children(func() {
+									authoredText(&d.socketIOConfig.Auth, &u.authEditor, &u.authFor, locales.SocketIoNamespaceAuthJson(), "json")
+								})
+							}, locales.NamespaceAuthJsonObjectVariables())
+						})
+					})
+				case 3:
+					ui.Column().Style(style.Width(style.Fill), style.Height(style.Fill)).Disabled(see(func() bool { return d.composeWaiting })).Children(func() { a.headerEditor(d, t) })
+				case 4:
+					ui.Column().Style(style.Width(style.Fill), style.Height(style.Fill)).Disabled(see(func() bool { return d.composeWaiting })).Children(func() { a.authEditor(d, t) })
+				case 5:
+					a.socketIOSavedEditor(t, d)
 				}
-				uikit.Panel().Grow(1).MinHeight(0).Padding(t.Space(uikit.SpaceM)).Children(func() {
-					authoredText(&d.composeBody, &d.bodyEditor, &d.bodyFor, locales.SocketIoArgumentsJson(), "json")
-				})
-				// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-				ui.Row().Style(style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
-					namespace := cmp.Or(d.socketIOConfig.Namespace, "/")
-					uikit.Meta(locales.SocketIoSessionLine(stateLabel(s.state), namespace)).Grow(1).SingleLine()
-					if len(s.owed) > 0 {
-						uikit.Meta(locales.SocketIoPendingAck(fmt.Sprint(len(s.owed)))).SingleLine()
-					}
-				})
-			case 1:
-				uikit.Tip(uikit.Meta(locales.AttachmentsHelp()), locales.BinaryAttachmentsJsonArrayOf())
-				authoredText(&d.socketIOConfig.Attachments, &u.attachmentEditor, &u.attachmentsFor, locales.SocketIoAttachmentsJson(), "json")
-			case 2:
-				// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceXL)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-				// TODO(mygo 1.0): .Padding(t.Space(uikit.SpaceXS)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-				ui.ScrollView().Style(style.Grow(1), style.MinHeight(0), style.Gap(t.Space(uikit.SpaceXL)), style.Padding(0, t.Space(uikit.SpaceXS))).Disabled(d.composeWaiting).Children(func() {
-					uikit.SettingsGroup(locales.Handshake(), func() {
-						uikit.SettingsRow(locales.Namespace(), func() ui.Element {
-							in := uikit.Input(&d.socketIOConfig.Namespace).Label(locales.SocketIoNamespace()).Placeholder(locales.DefaultText())
-							uikit.Tip(in, locales.SocketIoNamespaceHelp())
-							return in
-						}, "")
-						uikit.SettingsRowMultiline(locales.NamespaceAuth(), func() ui.Element {
-							return ui.Box().Style(style.Height(180), style.Width(style.Fill)).Children(func() {
-								authoredText(&d.socketIOConfig.Auth, &u.authEditor, &u.authFor, locales.SocketIoNamespaceAuthJson(), "json")
-							})
-						}, locales.NamespaceAuthJsonObjectVariables())
-					})
-				})
-			case 3:
-				ui.Column().Style(style.Width(style.Fill), style.Height(style.Fill)).Disabled(d.composeWaiting).Children(func() { a.headerEditor(d, t) })
-			case 4:
-				ui.Column().Style(style.Width(style.Fill), style.Height(style.Fill)).Disabled(d.composeWaiting).Children(func() { a.authEditor(d, t) })
-			case 5:
-				a.socketIOSavedEditor(t, d, sent)
-			}
+			})
 		})
 	})
 }
 
+// sioListEvent is a message with the query that highlights its row: the row
+// keeps its key, the message's sequence, and is made anew as the query
+// changes.
+type sioListEvent struct {
+	socketIOEvent
+	query string
+}
+
 func (a *app) socketIOResponse(t *ui.Theme, d *requestDocument) {
-	c := ui.Current()
 	u := d.socketIOState()
-	s := u.session.snapshot()
-	ui.Column().Style(style.Width(style.Fill), style.Height(style.Fill)).Children(func() {
-		// TODO(mygo 1.0): .Padding(t.Space(uikit.SpaceL)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-		// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-		ui.Row().Style(style.Height(uikit.HeightTabs), style.Padding(0, t.Space(uikit.SpaceL)), style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
-			uikit.Body(locales.SocketIoMessages()).Grow(1)
-			if u.session != nil {
-				uikit.Meta(stateLabel(s.state)).SingleLine()
-			}
-		})
-		if u.session == nil {
-			uikit.EmptyState(locales.NoSocketIoConnectionYet(), locales.ConnectToEmitAndReceive(), nil)
-			return
-		}
-		if s.problem != "" {
-			uikit.ErrorText(s.problem).MaxHeight(55).Padding(0, t.Space(uikit.SpaceL))
-		}
-		// TODO(mygo 1.0): .Padding(t.Space(uikit.SpaceXS)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-		// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-		ui.Row().Style(style.Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceL)), style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
-			uikit.Input(&u.query).Label(locales.SearchSocketIoMessages()).Placeholder(locales.SearchEventOrPayload()).Grow(1).MinWidth(0)
-			uikit.Meta(locales.RetainedPreview2(len(s.events), s.evicted)).SingleLine()
-		})
+	snapshot := func() socketIOSnapshot { return u.session.snapshot() }
+	shown := see(func() []sioListEvent {
+		s := snapshot()
 		events, _ := filterSocketIOEvents(a, u, s.events, u.query)
-		if len(events) == 0 {
-			if strings.TrimSpace(u.query) != "" {
-				uikit.EmptyState(locales.NoMatchingSocketIoMessages(), locales.ChangeTheSearchOrWait3(), nil)
-			} else {
-				uikit.EmptyState(locales.NoSocketIoEventsYet(), locales.EmitOrWaitForTheServer(), nil)
-			}
-			return
+		out := make([]sioListEvent, len(events))
+		for i, e := range events {
+			out[i] = sioListEvent{e, u.query}
 		}
-		uikit.Split(&u.split, func() {
-			u.list.Selected = &u.selected
-			u.list.Key = func(i int) any { return events[i].seq }
-			u.list.Label = func(i int) string { return fmt.Sprintf("Socket.IO message %d %s", events[i].seq, events[i].name) }
-			uikit.DataListIndexed(&u.list, len(events), func(i int) {
-				e := events[i]
-				direction := eventLifecycle
-				switch {
-				case e.failed:
-					direction = eventError
-				case e.direction == "In":
-					direction = eventIn
-				case e.direction == "Out":
-					direction = eventOut
-				}
-				payload, fallback := e.text, e.name
-				if e.direction == "System" {
-					payload = ""
-					if e.text != "" {
-						fallback += " · " + e.text
-					}
-				}
-				meta := locales.EventLineSize(e.seq, e.at.Format("15:04:05.000"), e.size)
-				if e.direction != "System" && e.name != "" {
-					meta = locales.EventLineNameSize(e.seq, e.name, e.at.Format("15:04:05.000"), e.size)
-				}
-				eventRow(direction, payload, fallback, meta, u.query)
-			}).Grow(1)
-		}, func() {
-			// A selected key the list no longer has comes back as -1: the event
-			// went away, and the detail says nothing is selected rather than
-			// showing the oldest one left.
-			settleEvent(&u.selected, len(events))
-			e := events[u.selected]
-			key := fmt.Sprint(e.seq)
-			if u.readerKey != key {
-				u.readerKey = key
-				u.reader = &editor.State{Buffer: editor.NewBuffer(e.text), ReadOnly: true, NoScrollPastEnd: true, SoftWrap: true, Label: locales.SocketIoMessagePayload()}
-			}
-			ui.Column().Style(style.Width(style.Fill), style.Height(style.Fill)).Children(func() {
-				// TODO(mygo 1.0): .Padding(t.Space(uikit.SpaceXS)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-				// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-				ui.Row().Style(style.Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceM)), style.Gap(t.Space(uikit.SpaceM))).Children(func() {
-					uikit.Meta(e.direction + " · " + e.name).Grow(1).SingleLine()
-					// TODO(mygo 1.0): c.Services is gone: take c := ui.Current() before a goroutine starts and change signals in c.Post
-					services, text := c.Services(), e.text
-					uikit.SecondaryButton(locales.CopyShownMessage()).OnClick(func() { services.WriteClipboard(text) })
-				})
-				if e.note != "" {
-					// Attachments and other payload notes describe the message
-					// above its editor; Copy keeps only the payload.
-					uikit.Meta(e.note).Padding(0, t.Space(uikit.SpaceM)).SingleLine()
-				}
-				requestCodeEditor(u.reader)
+		return out
+	})
+	ui.Column().Style(style.Width(style.Fill), style.Height(style.Fill)).Children(func() {
+		ui.Row().Style(style.Height(uikit.HeightTabs), style.Padding(0, t.Space(uikit.SpaceL)), style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
+			uikit.Body(locales.SocketIoMessages()).Style(style.Grow(1))
+			ui.Show(see(func() bool { return u.session != nil }), func() {
+				uikit.Meta(see(func() string { return stateLabel(snapshot().state) })).Style(style.SingleLine(true))
 			})
-		}).Grow(1)
+		})
+		ui.Show(see(func() bool { return u.session == nil }), func() {
+			uikit.EmptyState(locales.NoSocketIoConnectionYet(), locales.ConnectToEmitAndReceive(), nil)
+		}, func() {
+			ui.Show(see(func() bool { return snapshot().problem != "" }), func() {
+				uikit.ErrorText(see(func() string { return snapshot().problem })).Style(style.MaxHeight(55), style.Padding(0, t.Space(uikit.SpaceL)))
+			})
+			ui.Row().Style(style.Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceL)), style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
+				uikit.Input(bound(&u.query)).Placeholder(locales.SearchEventOrPayload()).Label(locales.SearchSocketIoMessages()).
+					Style(style.Grow(1), style.MinWidth(0))
+				uikit.Meta(see(func() string {
+					s := snapshot()
+					return locales.RetainedPreview2(len(s.events), s.evicted)
+				})).Style(style.SingleLine(true))
+			})
+			ui.Show(see(func() bool { return len(shown()) == 0 }), func() {
+				ui.DynamicOn(seeing(func() bool { return strings.TrimSpace(u.query) != "" }).Get, func(searching bool) {
+					if searching {
+						uikit.EmptyState(locales.NoMatchingSocketIoMessages(), locales.ChangeTheSearchOrWait3(), nil)
+					} else {
+						uikit.EmptyState(locales.NoSocketIoEventsYet(), locales.EmitOrWaitForTheServer(), nil)
+					}
+				})
+			}, func() {
+				// A selected key the list no longer has comes back as none: the
+				// event went away, and the detail falls back to the newest one
+				// still there rather than the oldest.
+				choice := following(func() int {
+					events := shown()
+					if slices.ContainsFunc(events, func(e sioListEvent) bool { return e.seq == u.selected }) {
+						return u.selected
+					}
+					if len(events) > 0 {
+						return events[len(events)-1].seq
+					}
+					return 0
+				}, func(seq int) {
+					u.selected = seq
+					u.readerKey = ""
+				})
+				uikit.Split(bound(&u.split), func() {
+					uikit.DataList(shown, func(e sioListEvent) int { return e.seq }, func(e sioListEvent, row ui.ListRow) {
+						direction := eventLifecycle
+						switch {
+						case e.failed:
+							direction = eventError
+						case e.direction == "In":
+							direction = eventIn
+						case e.direction == "Out":
+							direction = eventOut
+						}
+						payload, fallback := e.text, e.name
+						if e.direction == "System" {
+							payload = ""
+							if e.text != "" {
+								fallback += " · " + e.text
+							}
+						}
+						meta := locales.EventLineSize(e.seq, e.at.Format("15:04:05.000"), e.size)
+						if e.direction != "System" && e.name != "" {
+							meta = locales.EventLineNameSize(e.seq, e.name, e.at.Format("15:04:05.000"), e.size)
+						}
+						eventRow(direction, payload, fallback, meta, e.query)
+					}).Style(style.Grow(1)).Select(choice).
+						RowLabel(func(e sioListEvent) string { return fmt.Sprintf("Socket.IO message %d %s", e.seq, e.name) })
+				}, func() {
+					ui.DynamicOn(choice.Get, func(seq int) {
+						var e socketIOEvent
+						found := false
+						for _, candidate := range shown() {
+							if candidate.seq == seq {
+								e, found = candidate.socketIOEvent, true
+								break
+							}
+						}
+						if !found {
+							return
+						}
+						key := fmt.Sprint(e.seq)
+						if u.readerKey != key {
+							u.readerKey = key
+							u.reader = &editor.State{Buffer: editor.NewBuffer(e.text), ReadOnly: true, NoScrollPastEnd: true, SoftWrap: true, Label: locales.SocketIoMessagePayload()}
+						}
+						ui.Column().Style(style.Width(style.Fill), style.Height(style.Fill)).Children(func() {
+							ui.Row().Style(style.Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceM)), style.Gap(t.Space(uikit.SpaceM))).Children(func() {
+								uikit.Meta(e.direction+" · "+e.name).Style(style.Grow(1), style.SingleLine(true))
+								text := e.text
+								uikit.SecondaryButton(locales.CopyShownMessage()).OnClick(func() { ui.Current().WriteClipboard(text) })
+							})
+							if e.note != "" {
+								// Attachments and other payload notes describe the
+								// message above its editor; Copy keeps only the
+								// payload.
+								uikit.Meta(e.note).Style(style.Padding(0, t.Space(uikit.SpaceM)), style.SingleLine(true))
+							}
+							requestCodeEditor(u.reader)
+						})
+					})
+				}).Style(style.Grow(1))
+			})
+		})
 	})
 }
 
@@ -315,54 +355,48 @@ func (a *app) emitSocketIOSaved(d *requestDocument) {
 
 // socketIOSavedEditor is the Saved tab: the request's emit list, which the
 // session replays in order.
-func (a *app) socketIOSavedEditor(t *ui.Theme, d *requestDocument, sent []request.SocketIOMessageDoc) {
-	remove := -1
+func (a *app) socketIOSavedEditor(t *ui.Theme, d *requestDocument) {
+	sent := func() []request.SocketIOMessageDoc { return d.socketIOState().session.sentMessages() }
 	uikit.Meta(locales.SocketIOSavedMessagesHelp())
-	// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 	ui.Row().Style(style.Gap(t.Space(uikit.SpaceM)), style.Wrap(true), style.Align(style.Center)).Children(func() {
-		if uikit.SecondaryButton(locales.AddCurrentEvent()).Clicked() {
+		uikit.SecondaryButton(locales.AddCurrentEvent()).OnClick(act(func() {
 			d.socketIOConfig.Messages = append(d.socketIOConfig.Messages, request.SocketIOMessageDoc{
 				Event: d.socketIOConfig.Event, Args: d.composeBody,
 				Attachments: d.socketIOConfig.Attachments, WantACK: d.socketIOConfig.WantACK,
 			})
-		}
+		}))
 		a.actionButton("request.socketio-emit-saved", locales.EmitSaved())
-		if uikit.SecondaryButton(locales.SaveSentMessages()).Disabled(len(sent) == 0).Clicked() {
-			d.socketIOConfig.Messages = slices.Clone(sent)
-			a.done(locales.SavedTheSessionMessages(len(sent)))
-		}
-		uikit.Meta(locales.SavedMessagesCount(len(d.socketIOConfig.Messages)))
+		uikit.SecondaryButton(locales.SaveSentMessages()).Disabled(see(func() bool { return len(sent()) == 0 })).OnClick(act(func() {
+			if sent := sent(); len(sent) > 0 {
+				d.socketIOConfig.Messages = slices.Clone(sent)
+				a.done(locales.SavedTheSessionMessages(len(sent)))
+			}
+		}))
+		uikit.Meta(see(func() string { return locales.SavedMessagesCount(len(d.socketIOConfig.Messages)) }))
 	})
-	// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 	ui.ScrollView().Style(style.Grow(1), style.MinHeight(0), style.Gap(t.Space(uikit.SpaceM))).Children(func() {
-		// TODO(mygo 1.0): this loop runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
-		for i := range d.socketIOConfig.Messages {
-			message := &d.socketIOConfig.Messages[i]
-			// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-			row := ui.Row().Key(i).Style(style.Align(style.Start), style.Gap(t.Space(uikit.SpaceM)))
-			row.Children(func() {
-				uikit.Caption(strconv.Itoa(i+1)).
-					TextColor(t.TextMuted).Width(t.Space(uikit.SpaceL)).Padding(t.Space(uikit.SpaceM), 0)
-				// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceXS)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-				ui.Column().Style(style.Grow(1), style.MinWidth(0), style.Gap(t.Space(uikit.SpaceXS))).Children(func() {
-					uikit.Input(&message.Event).Label(locales.SocketIoEventName()).
-						Placeholder(locales.EventNameEGEcho()).Font(uikit.FontMono)
-					uikit.TextArea(&message.Args).Label(locales.SocketIoArgumentsOf(i + 1)).
-						Placeholder("[]").Height(54).Font(uikit.FontMono).
-						Grow(1).MinWidth(0)
+		ui.DynamicOn(seeing(func() int { return len(d.socketIOConfig.Messages) }).Get, func(n int) {
+			for i := 0; i < n; i++ {
+				message := &d.socketIOConfig.Messages[i]
+				row := ui.Row().Key(i).Style(style.Align(style.Start), style.Gap(t.Space(uikit.SpaceM)))
+				row.Children(func() {
+					uikit.Caption(strconv.Itoa(i+1)).
+						Style(style.TextColor(t.TextMuted), style.Width(t.Space(uikit.SpaceL)), style.Padding(t.Space(uikit.SpaceM), 0))
+					ui.Column().Style(style.Grow(1), style.MinWidth(0), style.Gap(t.Space(uikit.SpaceXS))).Children(func() {
+						uikit.Input(bound(&message.Event)).Placeholder(locales.EventNameEGEcho()).Label(locales.SocketIoEventName()).
+							Style(style.Font(uikit.FontMono))
+						uikit.TextArea(bound(&message.Args)).Placeholder("[]").Label(locales.SocketIoArgumentsOf(i+1)).
+							Style(style.Height(54), style.Font(uikit.FontMono), style.Grow(1), style.MinWidth(0), style.Width(style.Fill))
+					})
+					ui.Box().Style(style.Width(uikit.WidthPicker), style.Padding(t.Space(uikit.SpaceM), 0)).Children(func() {
+						uikit.Checkbox(bound(&message.WantACK), locales.RequestAck())
+					})
+					label := locales.RemoveMessage(i + 1)
+					uikit.RowIconButton(label, label, closeIcon).OnClick(act(func() {
+						d.socketIOConfig.Messages = slices.Delete(d.socketIOConfig.Messages, i, i+1)
+					}))
 				})
-				// TODO(mygo 1.0): .Padding(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-				ui.Box().Style(style.Width(uikit.WidthPicker), style.Padding(t.Space(uikit.SpaceM), 0)).Children(func() {
-					uikit.Checkbox(&message.WantACK, locales.RequestAck())
-				})
-				label := locales.RemoveMessage(i + 1)
-				if uikit.RowIconButton(label, label, closeIcon).Clicked() {
-					remove = i
-				}
-			})
-		}
+			}
+		})
 	})
-	if remove >= 0 {
-		d.socketIOConfig.Messages = slices.Delete(d.socketIOConfig.Messages, remove, remove+1)
-	}
 }

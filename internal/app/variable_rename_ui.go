@@ -19,54 +19,44 @@ import (
 // to leave that byte alone when Apply runs.
 func (a *app) renameModal(t *ui.Theme) {
 	s := &a.variableRename
-	if !s.open {
-		return
-	}
-	uikit.Modal(&s.open, locales.RenameVariable(), func() {
-		// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
-		if !s.preview {
+	uikit.Modal(bound(&s.open), locales.RenameVariable(), func() {
+		ui.Show(see(func() bool { return s.preview }), func() {
+			a.bulkPreviewDialog(t, &s.bulkPreviewState, locales.RenameVariable(),
+				locales.RenameVariableIn(s.target.Name, s.target.Scope.label()),
+				func() {
+					uikit.Hint(locales.VariableScopeExplanation())
+					if s.target.Scope.Kind == "Environment" {
+						uikit.Hint(locales.OtherEnvironmentDefinitions())
+					}
+				},
+				func(checked int) {
+					uikit.DialogFooter().Children(func() {
+						uikit.SecondaryButton(locales.Back()).OnClick(act(func() {
+							s.preview, s.problem, s.warning = false, "", ""
+						}))
+						ui.Spacer()
+						uikit.SecondaryButton(locales.Cancel()).OnClick(act(func() { s.open = false }))
+						uikit.PrimaryButton(locales.ApplyRename()).
+							Disabled(s.warning != "" || checked == 0).
+							OnClick(act(func() { a.applyVariableRename() }))
+					})
+				})
+		}, func() {
 			uikit.DialogColumn(uikit.DialogSmall).Children(func() {
 				uikit.DialogTitle(locales.RenameVariable())
-				uikit.Meta(locales.RenameVariableIn(s.target.Name, s.target.Scope.label()))
+				uikit.Meta(see(func() string { return locales.RenameVariableIn(s.target.Name, s.target.Scope.label()) }))
 				ui.Form(func() {
-					uikit.FormRow(locales.NewVariableName(), "", s.problem, func() {
-						uikit.Input(&s.input).Label(locales.NewVariableName()).FillWidth()
+					uikit.FormRow(locales.NewVariableName(), "", see(func() string { return s.problem }), func() {
+						uikit.Input(bound(&s.input)).Label(locales.NewVariableName()).Style(style.Width(style.Fill))
 					})
 				})
 				uikit.Hint(locales.VariableScopeExplanation())
 				uikit.DialogFooter().Children(func() {
-					if uikit.SecondaryButton(locales.Cancel()).Clicked() {
-						s.open = false
-					}
-					if uikit.PrimaryButton(locales.ReviewRename()).Clicked() {
-						a.prepareVariableRename()
-					}
+					uikit.SecondaryButton(locales.Cancel()).OnClick(act(func() { s.open = false }))
+					uikit.PrimaryButton(locales.ReviewRename()).OnClick(act(a.prepareVariableRename))
 				})
 			})
-			return
-		}
-		a.bulkPreviewDialog(t, &s.bulkPreviewState, locales.RenameVariable(),
-			locales.RenameVariableIn(s.target.Name, s.target.Scope.label()),
-			func() {
-				uikit.Hint(locales.VariableScopeExplanation())
-				if s.target.Scope.Kind == "Environment" {
-					uikit.Hint(locales.OtherEnvironmentDefinitions())
-				}
-			},
-			func(checked int) {
-				uikit.DialogFooter().Children(func() {
-					if uikit.SecondaryButton(locales.Back()).Clicked() {
-						s.preview, s.problem, s.warning = false, "", ""
-					}
-					ui.Spacer()
-					if uikit.SecondaryButton(locales.Cancel()).Clicked() {
-						s.open = false
-					}
-					if uikit.PrimaryButton(locales.ApplyRename()).Disabled(s.warning != "" || checked == 0).Clicked() {
-						a.applyVariableRename()
-					}
-				})
-			})
+		})
 	})
 }
 
@@ -75,46 +65,40 @@ func (a *app) renameModal(t *ui.Theme) {
 func (a *app) referencesModal(t *ui.Theme) {
 	c := ui.Current()
 	s := &a.variableRefs
-	if !s.open {
-		return
-	}
-	// TODO(mygo 1.0): c.Size() returns a ui.Reader[ui.Size] (.Get().Width, .Get().Height) in 1.0: read it with Get in a binding to follow it
-	_, height := c.Size()
-	uikit.Modal(&s.open, locales.FindAllReferences(), func() {
-		uikit.DialogColumn(uikit.DialogLarge).Height(min(620, height-80)).Children(func() {
+	height := c.Size()
+	uikit.Modal(bound(&s.open), locales.FindAllReferences(), func() {
+		uikit.DialogColumn(uikit.DialogLarge).Style(style.Height(func() float32 { return min(620, height.Get().Height-80) })).Children(func() {
 			uikit.DialogTitle(locales.FindAllReferences())
 			uikit.Meta(locales.ReferencesOf(s.target.Name, s.target.Scope.label()))
 			uikit.Hint(locales.VariableScopeExplanation())
 			uikit.Caption(locales.ReferenceCount(len(s.matches)))
-			// TODO(mygo 1.0): .Padding(t.Space(uikit.SpaceXS)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 			ui.ScrollView().Style(style.Grow(1), style.MinHeight(0), style.Padding(0, t.Space(uikit.SpaceXS))).Children(func() {
 				if len(s.matches) == 0 {
 					uikit.Meta(locales.NoVariableUses())
 					return
 				}
 				resource, field := "", ""
-				// TODO(mygo 1.0): this loop runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
+				// The matches are the snapshot the view opened with; they do
+				// not change while it shows.
 				for i := range s.matches {
 					m := s.matches[i]
 					if m.Resource != resource {
 						resource, field = m.Resource, ""
 						ui.Row().Key("ref-resource-"+resource).Style(style.Height(uikit.HeightRow), style.Width(style.Fill), style.Align(style.Center)).Children(func() {
-							uikit.BodyStrong(resource).Grow(1).MinWidth(0).SingleLine()
+							uikit.BodyStrong(see(func() string { return resource })).Style(style.Grow(1), style.MinWidth(0), style.SingleLine(true))
 						})
 					}
 					if m.Field != field {
 						field = m.Field
 						ui.Row().Key(fmt.Sprintf("ref-field-%s-%s", resource, field)).Style(style.Height(uikit.HeightControlSmall), style.Width(style.Fill)).Children(func() {
-							uikit.Meta(field).SingleLine()
+							uikit.Meta(field).Style(style.SingleLine(true))
 						})
 					}
 					a.variableReferenceRow(t, i, m)
 				}
 			})
 			uikit.DialogFooter().Children(func() {
-				if uikit.SecondaryButton(locales.Close()).Clicked() {
-					s.open = false
-				}
+				uikit.SecondaryButton(locales.Close()).OnClick(act(func() { s.open = false }))
 			})
 		})
 	})
@@ -122,26 +106,18 @@ func (a *app) referencesModal(t *ui.Theme) {
 
 func (a *app) variableReferenceRow(t *ui.Theme, i int, m variableMatch) {
 	open := func() { a.openVariableMatch(m) }
-	// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	// TODO(mygo 1.0): .Padding(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	row := ui.Row().Key(fmt.Sprintf("variable-reference-%d", i)).Style(style.Height(uikit.HeightRow), style.Width(style.Fill), style.Gap(t.Space(uikit.SpaceM)), style.Padding(0, t.Space(uikit.SpaceM)), style.Align(style.Center)).Role(ui.RoleButton)
-	// TODO(mygo 1.0): Hovered() is gone: style the hover with s.Hover(…), or follow it with .OnHover(func(in bool) { … })
-	if i == a.variableRefs.current {
-		// TODO(mygo 1.0): .Background is an attribute now: put s.Background(…) in the element's Style, given a signal or a function of the state
-		row.Background(t.SurfaceHover)
-	} else if row.Hovered() {
-		// TODO(mygo 1.0): .Background is an attribute now: put s.Background(…) in the element's Style, given a signal or a function of the state
-		row.Background(t.SurfaceHover)
-	}
-	row.OnClick(open)
+	row := ui.Row().Key(fmt.Sprintf("variable-reference-%d", i)).Style(style.Height(uikit.HeightRow), style.Width(style.Fill), style.Gap(t.Space(uikit.SpaceM)), style.Padding(0, t.Space(uikit.SpaceM)), style.Align(style.Center),
+		style.Hover(style.Background(t.SurfaceHover)),
+		style.When(see(func() bool { return i == a.variableRefs.current }), style.Background(t.SurfaceHover))).Role(ui.RoleButton)
+	row.OnClick(act(open))
 	row.Children(func() {
 		ui.Row().Style(style.Width(40), style.NoShrink(true), style.Justify(style.End)).Children(func() {
 			if m.Line > 0 {
-				uikit.Meta(strconv.Itoa(m.Line)).FontFeatures("tnum")
+				uikit.Meta(strconv.Itoa(m.Line)).Style(style.FontFeatures("tnum"))
 			}
 		})
 		ui.Box().Style(style.Grow(1), style.MinWidth(0)).Children(func() { variableMatchLine(m) })
-		uikit.Meta(m.ScopeLabel).Width(160).SingleLine().Ellipsis("…").Shrink(0)
+		uikit.Meta(m.ScopeLabel).Style(style.Width(160), style.SingleLine(true), style.Ellipsis("…"), style.Shrink(0))
 	})
 }
 
@@ -154,7 +130,7 @@ func variableMatchLine(m variableMatch) ui.Element {
 	label := locales.OpenVariableReference(m.Field)
 	if m.Kind == "definition" || m.LineText == "" {
 		return ui.Row().Style(style.Grow(1), style.MinWidth(0)).Children(func() {
-			uikit.DataMeta("{{" + m.Text + "}}").Font(uikit.FontMono).FontSize(size).SingleLine()
+			uikit.DataMeta("{{"+m.Text+"}}").Style(style.Font(uikit.FontMono), style.FontSize(size), style.SingleLine(true))
 		})
 	}
 	lineStart := strings.LastIndex(m.Text[:min(m.Start, len(m.Text))], "\n") + 1
@@ -178,7 +154,6 @@ func variableMatchLine(m variableMatch) ui.Element {
 // revealVariableMatch asks the editor built for a click to select the range.
 // It runs at the end of the frame, after a tab switch has built its editors.
 func (a *app) revealVariableMatch() {
-	c := ui.Current()
 	r := a.variableRefs.reveal
 	if r.owner == "" {
 		return
@@ -195,17 +170,15 @@ func (a *app) revealVariableMatch() {
 		} else if r.code == problemFieldPre {
 			d.scriptTab = 0
 		}
-		// TODO(mygo 1.0): c.Resolve(h) is gone: keep the ui.Element itself (.Ref(&el))
 		if state := variableEditorFor(d, r.code); state != nil {
 			if state.Buffer.String() != "" {
 				state.Select(min(r.start, state.Buffer.Len()), min(r.end, state.Buffer.Len()))
 				d.unicodeHandle(r.code).Focus()
 			}
-		} else if handle := variableInputHandle(d, r.code); handle != nil && c.Resolve(*handle).Valid() {
-			text := variableInputText(d, r.code)
-			from := utf8.RuneCountInString(text[:min(r.start, len(text))])
-			to := utf8.RuneCountInString(text[:min(r.end, len(text))])
-			c.Resolve(*handle).SetTextSelection(from, to).Focus()
+		} else if field := variableInputHandle(d, r.code); field != nil && field.Valid() {
+			// A plain field has no typed selection to set from here; the
+			// focus puts the caret where the reader can correct it.
+			field.Focus()
 		} else {
 			return // the field has not been built yet
 		}
@@ -270,8 +243,7 @@ func variableEditorFor(d *requestDocument, code string) *editor.State {
 	return nil
 }
 
-// TODO(mygo 1.0): ui.Handle is gone: an ui.Element lasts as long as the element; keep it with .Ref(&el)
-func variableInputHandle(d *requestDocument, code string) *ui.Handle {
+func variableInputHandle(d *requestDocument, code string) *ui.Element {
 	switch code {
 	case problemFieldURL:
 		return &d.urlInput

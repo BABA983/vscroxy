@@ -156,58 +156,55 @@ func (a *app) visibleConsoleEntries() []consoleEntry {
 // the panel's close live in the bottom panel's tab row.
 func (a *app) consoleView(t *ui.Theme) {
 	p := &a.requestConsole
-	entries := a.visibleConsoleEntries()
-	// TODO(mygo 1.0): .Background(t.Background) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 	ui.ScrollView().Style(s.Grow(1), s.MinHeight(0), s.Width(s.Fill), s.Background(t.Background)).Children(func() {
-		if len(entries) == 0 {
-			message := locales.ConsoleEmpty()
-			if p.level != "" {
-				message = locales.ConsoleNoLevelEntries()
-			}
-			uikit.Hint(message).Padding(t.Space(uikit.SpaceM), t.Space(uikit.SpaceL))
-			return
-		}
-		for _, entry := range entries {
+		// The rows are the log, filtered; an empty log says why it is empty.
+		ui.Show(seeing(func() bool { return len(a.visibleConsoleEntries()) == 0 }), func() {
+			uikit.Hint(see(func() string {
+				if p.level != "" {
+					return locales.ConsoleNoLevelEntries()
+				}
+				return locales.ConsoleEmpty()
+			})).Style(s.Padding(t.Space(uikit.SpaceM), t.Space(uikit.SpaceL)))
+		})
+		ui.For(see(func() []consoleEntry { return a.visibleConsoleEntries() }), func(e consoleEntry) int { return e.id }, func(entry consoleEntry) {
 			if entry.request {
 				a.consoleRequestRow(t, entry)
 			} else {
 				consoleMessageRow(t, entry)
 			}
-		}
+		})
 	})
+}
+
+// consoleOpen reports whether one request row shows its headers.
+func (a *app) consoleOpen(id int) bool {
+	return a.requestConsole.expanded[id]
 }
 
 // consoleRequestRow is one sent request: its disclosure, method, URL, status
 // and duration on one line, and its headers and sizes when open.
 func (a *app) consoleRequestRow(t *ui.Theme, entry consoleEntry) {
 	p := &a.requestConsole
-	open := p.expanded[entry.id]
-	// TODO(mygo 1.0): .Padding(t.Space(uikit.SpaceL)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceS)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	row := ui.Row().Key(fmt.Sprintf("console-request-%d", entry.id)).Style(s.Width(s.Fill), s.MinHeight(uikit.HeightRow), s.Padding(0, t.Space(uikit.SpaceL)), s.Gap(t.Space(uikit.SpaceS)), s.Align(s.Center))
-	// TODO(mygo 1.0): Hovered() is gone: style the hover with s.Hover(…), or follow it with .OnHover(func(in bool) { … })
-	if row.Hovered() {
-		// TODO(mygo 1.0): .Background is an attribute now: put s.Background(…) in the element's Style, given a signal or a function of the state
-		row.Background(t.SurfaceHover)
-	}
+	row := ui.Row().Style(s.Width(s.Fill), s.MinHeight(uikit.HeightRow), s.Padding(0, t.Space(uikit.SpaceL)),
+		s.Gap(t.Space(uikit.SpaceS)), s.Align(s.Center), s.Hover(s.Background(s.Palette.SurfaceHover)))
 	toggle := func() {
 		if p.expanded == nil {
 			p.expanded = map[int]bool{}
 		}
-		p.expanded[entry.id] = !open
-	}
-	arrow := lucide.ChevronRight()
-	if open {
-		arrow = lucide.ChevronDown()
+		p.expanded[entry.id] = !p.expanded[entry.id]
 	}
 	row.Children(func() {
-		if uikit.RowIconButton(locales.ConsoleRequestDetails(),
-			locales.ConsoleRequestDetails(), arrow).Clicked() {
-			toggle()
-		}
+		// The arrow turns with the row; a changed arrow is a new button.
+		ui.DynamicOn(seeing(func() bool { return a.consoleOpen(entry.id) }).Get, func(open bool) {
+			arrow := lucide.ChevronRight()
+			if open {
+				arrow = lucide.ChevronDown()
+			}
+			uikit.RowIconButton(locales.ConsoleRequestDetails(), locales.ConsoleRequestDetails(), arrow).OnClick(act(toggle))
+		})
 		consoleStamp(entry.at)
-		uikit.MethodLabel(entry.method).Width(46).Shrink(0)
-		uikit.Mono(entry.url).FontSize(uikit.Scaled(uikit.TextData)).Grow(1).MinWidth(0).SingleLine()
+		uikit.MethodLabel(entry.method).Style(s.Width(46), s.NoShrink(true))
+		uikit.Mono(entry.url).Style(s.FontSize(uikit.Scaled(uikit.TextData)), s.Grow(1), s.MinWidth(0), s.SingleLine(true))
 		status := strconv.Itoa(entry.status)
 		ink := consoleStatusColor(entry.status, t)
 		if entry.status == 0 {
@@ -215,27 +212,23 @@ func (a *app) consoleRequestRow(t *ui.Theme, entry consoleEntry) {
 			ink = t.Danger
 		}
 		ui.Row().Style(s.Width(58), s.NoShrink(true), s.Justify(s.End)).Children(func() {
-			uikit.Caption(status).FontFeatures("tnum").TextColor(ink).SingleLine()
+			uikit.Caption(status).Style(s.FontFeatures("tnum"), s.TextColor(ink), s.SingleLine(true))
 		})
 		ui.Row().Style(s.Width(88), s.NoShrink(true), s.Justify(s.End)).Children(func() {
 			if entry.millis > 0 {
-				uikit.Meta(fmt.Sprintf("%d ms", entry.millis)).Font(uikit.FontMono).FontFeatures("tnum").SingleLine()
+				uikit.Meta(fmt.Sprintf("%d ms", entry.millis)).Style(s.Font(uikit.FontMono), s.FontFeatures("tnum"), s.SingleLine(true))
 			}
 		})
 	})
-	if !open {
-		return
-	}
-	// TODO(mygo 1.0): .Padding(t.Space(uikit.SpaceXS)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	// TODO(mygo 1.0): .PaddingStart(t.Space(uikit.SpaceL) + 20 + 92 + t.Space(uikit.SpaceS)*2) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.PaddingStart(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceXS)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	ui.Column().Style(s.Width(s.Fill), s.Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceL)), s.PaddingStart(t.Space(uikit.SpaceL)+20+92+t.Space(uikit.SpaceS)*2), s.Gap(t.Space(uikit.SpaceXS))).Children(func() {
-		consoleHeaderBlock(t, locales.ConsoleRequestHeaders(), entry.requestHeaders)
-		consoleHeaderBlock(t, locales.ConsoleResponseHeaders(), entry.responseHeaders)
-		// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceL)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-		ui.Row().Style(s.Gap(t.Space(uikit.SpaceL))).Children(func() {
-			uikit.Meta(locales.RequestSize() + " · " + humanBytes(entry.requestSize))
-			uikit.Meta(locales.ConsoleResponseSize() + " · " + humanBytes(entry.responseSize))
+	ui.Show(seeing(func() bool { return a.consoleOpen(entry.id) }), func() {
+		ui.Column().Style(s.Width(s.Fill), s.Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceL)),
+			s.PaddingStart(t.Space(uikit.SpaceL)+20+92+t.Space(uikit.SpaceS)*2), s.Gap(t.Space(uikit.SpaceXS))).Children(func() {
+			consoleHeaderBlock(t, locales.ConsoleRequestHeaders(), entry.requestHeaders)
+			consoleHeaderBlock(t, locales.ConsoleResponseHeaders(), entry.responseHeaders)
+			ui.Row().Style(s.Gap(t.Space(uikit.SpaceL))).Children(func() {
+				uikit.Meta(locales.RequestSize() + " · " + humanBytes(entry.requestSize))
+				uikit.Meta(locales.ConsoleResponseSize() + " · " + humanBytes(entry.responseSize))
+			})
 		})
 	})
 }
@@ -251,40 +244,37 @@ func consoleMessageRow(t *ui.Theme, entry consoleEntry) {
 	case "error":
 		ink, icon = t.Danger, lucide.CircleAlert()
 	}
-	// TODO(mygo 1.0): .Padding(t.Space(uikit.SpaceL)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceS)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	ui.Row().Style(s.Width(s.Fill), s.MinHeight(uikit.HeightRow), s.Padding(0, t.Space(uikit.SpaceL)), s.Gap(t.Space(uikit.SpaceS)), s.Align(s.Start)).Children(func() {
+	ui.Row().Style(s.Width(s.Fill), s.MinHeight(uikit.HeightRow), s.Padding(0, t.Space(uikit.SpaceL)),
+		s.Gap(t.Space(uikit.SpaceS)), s.Align(s.Start)).Children(func() {
 		// The request row's disclosure occupies this gutter, so every row's
 		// timestamp starts at the same x whether or not it expands.
-		ui.Box().Size(uikit.HeightRowAction, uikit.HeightRowAction).Style(s.NoShrink(true))
+		ui.Box().Style(s.Width(uikit.HeightRowAction), s.Height(uikit.HeightRowAction), s.NoShrink(true))
 		consoleStamp(entry.at)
 		ui.Row().Style(s.Width(14), s.NoShrink(true), s.Justify(s.Center), s.Align(s.Center)).Children(func() {
 			if icon != nil {
-				// TODO(mygo 1.0): .TextColor(ink) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-				ui.Icon(icon).Size(uikit.IconInline, uikit.IconInline).Style(s.TextColor(ink))
+				ui.Icon(icon).Style(s.Width(uikit.IconInline), s.Height(uikit.IconInline), s.TextColor(ink))
 			}
 		})
-		// TODO(mygo 1.0): .TextColor(ink) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-		ui.Text(entry.text).Style(s.Font(uikit.FontMono), s.FontSize(uikit.Scaled(uikit.TextData)), s.TextColor(ink), s.Grow(1), s.MinWidth(0)).Selectable()
+		ui.Text(entry.text).Style(s.Font(uikit.FontMono), s.FontSize(uikit.Scaled(uikit.TextData)), s.TextColor(ink),
+			s.Grow(1), s.MinWidth(0)).Selectable()
 	})
 }
 
 // consoleStamp is the same-width time at every row's start.
 func consoleStamp(at time.Time) {
-	uikit.Meta(at.Local().Format("15:04:05.000")).Font(uikit.FontMono).FontFeatures("tnum").
-		Width(92).Shrink(0).SingleLine()
+	uikit.Meta(at.Local().Format("15:04:05.000")).Style(s.Font(uikit.FontMono), s.FontFeatures("tnum"),
+		s.Width(92), s.NoShrink(true), s.SingleLine(true))
 }
 
 func consoleHeaderBlock(t *ui.Theme, label, block string) {
-	// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceS)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 	ui.Row().Style(s.Gap(t.Space(uikit.SpaceS)), s.Align(s.Start)).Children(func() {
-		uikit.Meta(label).Width(112).Shrink(0).SingleLine()
+		uikit.Meta(label).Style(s.Width(112), s.NoShrink(true), s.SingleLine(true))
 		if strings.TrimSpace(block) == "" {
 			uikit.Meta("—")
 			return
 		}
-		uikit.Mono(strings.TrimRight(block, "\n")).FontSize(uikit.Scaled(uikit.TextMeta)).
-			TextColor(t.TextMuted).Selectable().Grow(1).MinWidth(0)
+		uikit.Mono(strings.TrimRight(block, "\n")).Style(s.FontSize(uikit.Scaled(uikit.TextMeta)),
+			s.TextColor(t.TextMuted), s.Grow(1), s.MinWidth(0)).Selectable()
 	})
 }
 
@@ -325,21 +315,19 @@ func (a *app) consoleText() string {
 func (a *app) consolePanelActions() {
 	c := ui.Current()
 	p := &a.requestConsole
-	uikit.ToolbarSelect(consoleLevelLabel(p.level), func(m *ui.Menu) {
+	uikit.ToolbarSelect(see(func() string { return consoleLevelLabel(p.level) }), func(m *ui.Menu) {
 		for _, level := range consoleLevels {
-			if m.Item(consoleLevelLabel(level)).Checked(level == p.level).Chosen() {
-				p.level = level
-			}
+			l := level
+			m.Item(consoleLevelLabel(level)).Checked(level == p.level).OnClick(act(func() { p.level = l }))
 		}
 	}).Label(locales.ConsoleLevelFilter())
-	if uikit.Tip(uikit.CompactButton(locales.Clear()).Disabled(len(p.entries) == 0), locales.Clear()).Clicked() {
-		p.entries, p.expanded = nil, nil
-	}
+	uikit.Tip(uikit.CompactButton(locales.Clear()), locales.Clear()).
+		Disabled(see(func() bool { return len(p.entries) == 0 })).
+		OnClick(act(func() { p.entries, p.expanded = nil, nil }))
 	copy := uikit.RowIconButton(locales.CopyAllLogs(), locales.CopyAllLogs(), lucide.Copy()).
-		Disabled(len(p.entries) == 0)
-	if uikit.Tip(copy, locales.CopyAllLogs()).Clicked() {
-		// TODO(mygo 1.0): c.Services is gone: take c := ui.Current() before a goroutine starts and change signals in c.Post
-		c.Services().WriteClipboard(a.consoleText())
+		Disabled(see(func() bool { return len(p.entries) == 0 }))
+	uikit.Tip(copy, locales.CopyAllLogs()).OnClick(act(func() {
+		c.WriteClipboard(a.consoleText())
 		a.done(locales.ConsoleCopied())
-	}
+	}))
 }

@@ -3,6 +3,7 @@ package app
 import (
 	"cmp"
 	"fmt"
+	"math"
 	"net"
 	"net/http"
 	"runtime"
@@ -23,24 +24,21 @@ import (
 // (the proxy, the tools that are on, notifications) is the footer's.
 func (a *app) shell(t *ui.Theme) {
 	c := ui.Current()
-	// TODO(mygo 1.0): c.TitleBar() returns a ui.Reader[ui.TitleBar] in 1.0: read it with Get in a binding to follow it
 	bar := c.TitleBar()
 	// The bar is the shell's own surface. On macOS the window's root is clear
 	// so the sidebar's material can show, and without this the bar would show
 	// the desktop behind it instead of chrome.
-	// TODO(mygo 1.0): .Height(max(bar.Height, uikit.HeightBar)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Height(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	// TODO(mygo 1.0): .Background(uikit.Colors(t).Window) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	ui.Row().Style(style.Height(max(bar.Height, uikit.HeightBar)), style.Background(uikit.Colors(t).Window), style.Align(style.Center)).DragWindow().Children(func() {
+	ui.Row().Style(style.Height(func() float32 { return max(bar.Get().Height, uikit.HeightBar) }), style.Background(uikit.Colors(t).Window), style.Align(style.Center)).DragWindow().Children(func() {
 		// The two ends share the room left by the search equally, so the
 		// search sits on the window's center line, not between the groups.
 		a.barLeading(t)
 		a.commandButton(t)
-		end := t.Space(uikit.SpaceL)
-		if bar.Right > 0 {
-			end = bar.Right + t.Space(uikit.SpaceM)
+		end := func() float32 {
+			if right := bar.Get().Right; right > 0 {
+				return right + t.Space(uikit.SpaceM)
+			}
+			return t.Space(uikit.SpaceL)
 		}
-		// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceHair)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-		// TODO(mygo 1.0): .PaddingEnd(end) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.PaddingEnd(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 		ui.Row().Style(style.Grow(1), style.Basis(0), style.Justify(style.End), style.Gap(t.Space(uikit.SpaceHair)), style.Align(style.Center), style.PaddingEnd(end)).Children(func() {
 			// The layout switches pair across the bar: the sidebar's at the
 			// start, the request workspace's third column and the screen's
@@ -61,16 +59,14 @@ func (a *app) shell(t *ui.Theme) {
 // keep it, rather than at the far end of the bar with the tools.
 func (a *app) barLeading(t *ui.Theme) {
 	c := ui.Current()
-	// TODO(mygo 1.0): c.TitleBar() returns a ui.Reader[ui.TitleBar] in 1.0: read it with Get in a binding to follow it
 	bar := c.TitleBar()
-	start := t.Space(uikit.SpaceL)
-	if bar.Left > 0 {
-		start = bar.Left + t.Space(uikit.SpaceM)
+	start := func() float32 {
+		if left := bar.Get().Left; left > 0 {
+			return left + t.Space(uikit.SpaceM)
+		}
+		return t.Space(uikit.SpaceL)
 	}
-	// TODO(mygo 1.0): .Height(max(bar.Height, uikit.HeightBar)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Height(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	// TODO(mygo 1.0): .PaddingStart(start) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.PaddingStart(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceXS)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	ui.Row().Style(style.Grow(1), style.Basis(0), style.Height(max(bar.Height, uikit.HeightBar)), style.PaddingStart(start), style.Gap(t.Space(uikit.SpaceXS)), style.Align(style.Center)).
+	ui.Row().Style(style.Grow(1), style.Basis(0), style.Height(func() float32 { return max(bar.Get().Height, uikit.HeightBar) }), style.PaddingStart(start), style.Gap(t.Space(uikit.SpaceXS)), style.Align(style.Center)).
 		DragWindow().Children(func() {
 		a.sidebarToggle()
 	})
@@ -79,27 +75,31 @@ func (a *app) barLeading(t *ui.Theme) {
 // recordButton starts capture, or pauses what it keeps: the switch that sits
 // beside the proxy state in the footer.
 func (a *app) recordButton(t *ui.Theme) {
-	running := a.srv != nil && a.srv.Running()
-	if !running {
-		return
-	}
-	label, icon := locales.PauseCapture(), pauseIcon
-	switch {
-	case a.recordingPaused:
-		label, icon = locales.ResumeCapture(), resumeIcon
-	}
-	if uikit.IconButton(label, label, icon).Clicked() {
+	state := func() string {
 		switch {
-		case !running:
-			// The listener runs until it is closed, as it does from the
-			// launch: never on the thread that draws.
-			go guarded(func() { a.startCapture() })
+		case a.srv == nil || !a.srv.Running():
+			return "stopped"
 		case a.recordingPaused:
-			a.setRecordingPaused(false)
-		default:
-			a.setRecordingPaused(true)
+			return "paused"
 		}
+		return "recording"
 	}
+	ui.DynamicOn(seeing(state).Get, func(state string) {
+		if state == "stopped" {
+			return
+		}
+		label, icon := locales.PauseCapture(), pauseIcon
+		if state == "paused" {
+			label, icon = locales.ResumeCapture(), resumeIcon
+		}
+		uikit.IconButton(label, label, icon).OnClick(act(func() {
+			if a.recordingPaused {
+				a.setRecordingPaused(false)
+			} else {
+				a.setRecordingPaused(true)
+			}
+		}))
+	})
 }
 
 // commandButton is the title bar's way to every command, request and flow:
@@ -108,20 +108,15 @@ func (a *app) recordButton(t *ui.Theme) {
 func (a *app) commandButton(t *ui.Theme) {
 	p := uikit.Colors(t)
 	b := uikit.ChipButton(locales.Commands2(), locales.SearchEveryActionCtrlCmd()).
-		Width(320).Shrink(1).MinWidth(t.Space(uikit.SpaceXXL)*3).Gap(t.Space(uikit.SpaceS)).
-		Background(p.Background).InsetShadow(0, 0, 0, uikit.HairlineWidth, p.Border)
-	if b.Hovered() {
-		b.Background(p.MutedHover)
-	}
+		Style(style.Width(320), style.Shrink(1), style.MinWidth(t.Space(uikit.SpaceXXL)*3), style.Gap(t.Space(uikit.SpaceS)),
+			style.Background(p.Background), style.Shadow(style.BoxShadow{Spread: uikit.HairlineWidth, Color: p.Border, Inset: true}),
+			style.Hover(style.Background(p.MutedHover)))
 	b.Children(func() {
-		// TODO(mygo 1.0): .TextColor(t.TextMuted) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-		ui.Icon(searchIcon).Size(uikit.IconInline, uikit.IconInline).Style(style.TextColor(t.TextMuted), style.NoShrink(true))
-		uikit.Meta(locales.SearchRequestsTrafficAndCommands()).SingleLine().MinWidth(0).Grow(1)
-		uikit.Meta(commandShortcut()).NoWrap().Shrink(0)
+		ui.Icon(searchIcon).Style(style.Width(uikit.IconInline), style.Height(uikit.IconInline), style.TextColor(t.TextMuted), style.NoShrink(true))
+		uikit.Meta(locales.SearchRequestsTrafficAndCommands()).Style(style.SingleLine(true), style.MinWidth(0), style.Grow(1))
+		uikit.Meta(commandShortcut()).Style(style.NoWrap(true), style.Shrink(0))
 	})
-	if b.Clicked() {
-		a.workbench.openPalette()
-	}
+	b.OnClick(act(a.workbench.openPalette))
 }
 
 // sidebarToggle hides the sidebar or brings it back: the same choice Cmd+B
@@ -129,31 +124,30 @@ func (a *app) commandButton(t *ui.Theme) {
 // the choice, not what the window has room for: a window too narrow for the
 // sidebar puts it aside by itself, and says so.
 func (a *app) sidebarToggle() {
-	label, icon := locales.HideSidebar(), sidebarCloseIcon
-	if a.workbench.sidebarHidden {
-		label, icon = locales.ShowSidebar(), sidebarOpenIcon
-	}
-	b := uikit.IconButton(label, label, icon, sidebarKeys()...)
-	if a.windowWidth < sidebarMinWidth {
-		uikit.Tip(b.Disabled(true), locales.WindowTooNarrowForTheSidebar(int(sidebarMinWidth)))
-		return
-	}
-	if b.Clicked() {
-		a.workbench.sidebarHidden = !a.workbench.sidebarHidden
-	}
+	ui.DynamicOn(seeing(func() bool { return a.workbench.sidebarHidden }).Get, func(hidden bool) {
+		label, icon := locales.HideSidebar(), sidebarCloseIcon
+		if hidden {
+			label, icon = locales.ShowSidebar(), sidebarOpenIcon
+		}
+		b := uikit.IconButton(label, label, icon, sidebarKeys()...)
+		if a.windowWidth < sidebarMinWidth {
+			uikit.Tip(b.Disabled(true), locales.WindowTooNarrowForTheSidebar(int(sidebarMinWidth)))
+			return
+		}
+		b.OnClick(act(func() { a.workbench.sidebarHidden = !a.workbench.sidebarHidden }))
+	})
 }
 
 // rightSidebarToggle opens or closes the request workspace's third column.
 // It keeps its place on every screen; the column itself belongs to requests.
 func (a *app) rightSidebarToggle() {
-	label, icon := locales.ShowRightSidebar(), rightOpenIcon
-	if a.rightSidebar.open {
-		label, icon = locales.HideRightSidebar(), rightCloseIcon
-	}
-	b := uikit.IconButton(label, label, icon)
-	if b.Clicked() {
-		a.toggleRightSidebar()
-	}
+	ui.DynamicOn(seeing(func() bool { return a.rightSidebar.open }).Get, func(open bool) {
+		label, icon := locales.ShowRightSidebar(), rightOpenIcon
+		if open {
+			label, icon = locales.HideRightSidebar(), rightCloseIcon
+		}
+		uikit.IconButton(label, label, icon).OnClick(act(a.toggleRightSidebar))
+	})
 }
 
 func (a *app) toggleRightSidebar() {
@@ -166,38 +160,48 @@ func (a *app) toggleRightSidebar() {
 // above it. One button shows the layout it switches to, so the footer carries
 // one control rather than a pair that has to be read to tell which is on.
 func (a *app) layoutToggle() {
-	c := ui.Current()
 	w := &a.workbench
-	if a.page == pageRequest {
-		d := a.requestDocument
-		if d == nil {
+	state := func() string {
+		if a.page == pageRequest {
+			if a.requestDocument == nil {
+				return "none"
+			}
+			if a.requestSidesStacked() {
+				return "request-stacked"
+			}
+			return "request-side"
+		}
+		if w.layout == "right" {
+			return "stacked"
+		}
+		return "side"
+	}
+	ui.DynamicOn(seeing(state).Get, func(state string) {
+		switch state {
+		case "none":
 			return
+		case "request-stacked", "request-side":
+			side := state == "request-side"
+			label, icon := locales.StackedLayout(), stackedLayoutIcon
+			if side {
+				label, icon = locales.SideBySideLayout(), sideLayoutIcon
+			}
+			uikit.IconButton(label, label, icon).OnClick(act(func() {
+				if d := a.requestDocument; d != nil {
+					next := !side
+					d.split = &next
+				}
+			}))
+		default:
+			next, label, icon := "bottom", locales.StackedLayout(), stackedLayoutIcon
+			if state == "stacked" {
+				next, label, icon = "right", locales.SideBySideLayout(), sideLayoutIcon
+			}
+			uikit.IconButton(label, label, icon).OnClick(act(func() {
+				w.layout, w.focused = next, false
+			}))
 		}
-		side := !a.requestSidesStacked()
-		label, icon := locales.StackedLayout(), stackedLayoutIcon
-		if !side {
-			label, icon = locales.SideBySideLayout(), sideLayoutIcon
-		}
-		if uikit.IconButton(label, label, icon).Clicked() {
-			next := !side
-			d.split = &next
-			// The split is a layout change, not a repaint of the old tree:
-			// ask for the next frame here so the panes move on the click,
-			// not on the next pointer move.
-			// TODO(mygo 1.0): c.Invalidate is gone: change a signal, and what reads it updates (from a goroutine, in c.Post)
-			c.Invalidate()
-		}
-		return
-	}
-	next, label, icon := "bottom", locales.StackedLayout(), stackedLayoutIcon
-	if w.layout != "right" {
-		next, label, icon = "right", locales.SideBySideLayout(), sideLayoutIcon
-	}
-	b := uikit.IconButton(label, label, icon)
-	if b.Clicked() {
-		w.layout, w.focused = next, false
-		c.Invalidate()
-	}
+	})
 }
 
 // proxyIndicator is the footer's lamp: a dot and one word for whether traffic
@@ -206,16 +210,34 @@ func (a *app) layoutToggle() {
 // instead of taking the footer's width. Listening is never presented as proof
 // of HTTPS inspection, and a stopped proxy has no green dot to mistake for one.
 func (a *app) proxyIndicator(t *ui.Theme) {
+	// The lamp follows capture as it starts, stops and pauses: its word, dot
+	// and menu are made anew as that state changes, never on a tick.
+	state := func() string {
+		switch {
+		case a.srv != nil && a.srv.Running() && a.recordingPaused:
+			return "paused"
+		case a.srv != nil && a.srv.Running() || a.diagnostics.demoRunning:
+			return "recording"
+		}
+		return "stopped"
+	}
+	ui.DynamicOn(seeing(state).Get, func(state string) {
+		a.proxyIndicatorNow(t, state)
+	})
+}
+
+// proxyIndicatorNow draws the lamp in one of its states.
+func (a *app) proxyIndicatorNow(t *ui.Theme, stateName string) {
 	pal := uikit.Colors(t)
-	running := a.srv != nil && a.srv.Running() || a.diagnostics.demoRunning
+	running := stateName != "stopped"
 	// Red is a signal, not a resting state: a stopped capture keeps a muted
 	// dot, and only a capture that is recording takes a live one. The word
 	// says what stopped, and the address says where clients send traffic.
 	state, dot := locales.ProxyStopped(), pal.Faint
-	switch {
-	case running && a.recordingPaused:
+	switch stateName {
+	case "paused":
 		state, dot = locales.PausedState(), pal.Faint
-	case running:
+	case "recording":
 		state, dot = locales.RecordingState(), t.Success
 	}
 	label := state
@@ -229,16 +251,14 @@ func (a *app) proxyIndicator(t *ui.Theme) {
 		}
 	}
 	b := uikit.ToolbarButton(locales.ProxyStatus(), "", false).
-		Height(uikit.HeightControlSmall).Padding(0, t.Space(uikit.SpaceCompact)).
-		Gap(t.Space(uikit.SpaceS)).Radius(uikit.RadiusInner).FontSize(uikit.Scaled(uikit.TextSmall)).
-		TextColor(t.TextMuted)
+		Style(style.Height(uikit.HeightControlSmall), style.Padding(0, t.Space(uikit.SpaceCompact)),
+			style.Gap(t.Space(uikit.SpaceS)), style.Radius(uikit.RadiusInner), style.FontSize(uikit.Scaled(uikit.TextSmall)),
+			style.TextColor(t.TextMuted))
 	card := uikit.HoverCard{Title: state, Meta: locales.ProxyTipOff()}
 	if running {
 		card.Meta = locales.ProxyTipOn()
-	}
-	// The addresses are read only while the card can show: listing the
-	// network interfaces every frame would cost the footer for nothing.
-	if running && (b.Hovered() || b.Focused()) {
+		// The addresses are read when the card is made, for the state it
+		// shows; a stopped proxy has none to list.
 		card.Rows = a.proxyCardRows()
 	}
 	uikit.CardTip(b, card)
@@ -247,9 +267,8 @@ func (a *app) proxyIndicator(t *ui.Theme) {
 		// pulse would ask the window for frames while it records. A drawing
 		// that animates with p.AnimationFrameRate also lowers the display's
 		// own refresh rate on macOS, which paced every scroll at 30 fps.
-		// TODO(mygo 1.0): .Background(dot) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-		ui.Box().Size(7, 7).Style(style.Radius(uikit.RadiusControl), style.Background(dot), style.NoShrink(true))
-		uikit.Small(label).TextColor(t.TextMuted).SingleLine()
+		ui.Box().Style(style.Width(7), style.Height(7), style.Radius(uikit.RadiusControl), style.Background(dot), style.NoShrink(true))
+		uikit.Small(label).Style(style.TextColor(t.TextMuted), style.SingleLine(true))
 	})
 	uikit.PopoverMenuButton(b, func(m *ui.Menu) {
 		global := a.actions()
@@ -357,11 +376,7 @@ func (a *app) footer(t *ui.Theme) {
 	// The footer has no window controls, so both ends keep SpaceL whatever
 	// the title bar reports: its first item shares the sidebar's column and
 	// its last stays clear of the window edge.
-	// TODO(mygo 1.0): .Padding(t.Space(uikit.SpaceL)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	// TODO(mygo 1.0): .Background(p.Window) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 	ui.Row().Style(style.Height(uikit.HeightFooter), style.Padding(0, t.Space(uikit.SpaceL)), style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center), style.Background(p.Window)).Children(func() {
-		// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceXS)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 		ui.Row().Style(style.NoShrink(true), style.Gap(t.Space(uikit.SpaceXS)), style.Align(style.Center)).Children(func() {
 			a.proxyIndicator(t)
 			a.recordButton(t)
@@ -369,28 +384,26 @@ func (a *app) footer(t *ui.Theme) {
 		// The tools that are on follow the window, not one screen: a
 		// breakpoint or a throttle is on everywhere.
 		a.footerTools(t)
-		if uikit.FooterButton(locales.Console(), locales.ToggleConsoleTip(),
-			a.bottom.open && a.bottom.tab == bottomConsole).Clicked() {
-			a.toggleConsole()
-		}
+		uikit.FooterButton(locales.Console(), locales.ToggleConsoleTip(),
+			see(func() bool { return a.bottom.open && a.bottom.tab == bottomConsole })).
+			OnClick(act(a.toggleConsole))
 		ui.Spacer()
 		// A Window progress task takes its place in the status bar, before
 		// the counts, so its Cancel stays reachable.
 		a.progressStatus(t)
-		// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 		ui.Row().Style(style.Shrink(1), style.MinWidth(0), style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
-			if text := a.footerCountsText(); text != "" {
-				counts := uikit.Small(text).TextColor(t.TextMuted).FontFeatures("tnum").SingleLine()
-				if tip := a.footerCountsTip(); tip != "" {
-					uikit.Tip(counts, tip)
-				}
-			}
-			if a.dropped > 0 {
-				uikit.Small(locales.DroppedCount(int(a.dropped))).FontFeatures("tnum").TextColor(t.Warning).SingleLine()
-			}
-			if a.scriptErrs > 0 {
-				uikit.Small(locales.ScriptErrors(int(a.scriptErrs))).FontFeatures("tnum").TextColor(t.Warning).SingleLine()
-			}
+			ui.Show(see(func() bool { return a.footerCountsText() != "" }), func() {
+				counts := uikit.Small(see(a.footerCountsText)).Style(style.TextColor(t.TextMuted), style.FontFeatures("tnum"), style.SingleLine(true))
+				uikit.Tip(counts, see(a.footerCountsTip))
+			})
+			ui.Show(see(func() bool { return a.dropped > 0 }), func() {
+				uikit.Small(see(func() string { return locales.DroppedCount(int(a.dropped)) })).
+					Style(style.FontFeatures("tnum"), style.TextColor(t.Warning), style.SingleLine(true))
+			})
+			ui.Show(see(func() bool { return a.scriptErrs > 0 }), func() {
+				uikit.Small(see(func() string { return locales.ScriptErrors(int(a.scriptErrs)) })).
+					Style(style.FontFeatures("tnum"), style.TextColor(t.Warning), style.SingleLine(true))
+			})
 		})
 		a.notificationButton(t)
 	})
@@ -482,7 +495,7 @@ func (a *app) selectNewest() {
 	a.picked = len(a.visible) - 1
 	a.pickedID = a.flows[a.visible[a.picked]].id
 	a.choosePicked()
-	view.list.ScrollToEnd()
+	view.list.ScrollTo(0, math.MaxFloat32)
 	a.lastPicked = a.picked
 	a.newRows = 0
 	a.autoSelecting = false
@@ -602,16 +615,14 @@ func (a *app) footerChips() []footerChip {
 	}
 	// A Host profile that is on says which one, and nothing is said while none
 	// is: a chip that reads "Off" is a switch for a feature nobody turned on.
-	// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 	if hostsLabel := a.hostsLabel(); hostsLabel != "" {
 		hosts := footerChip{id: "hosts", label: hostsLabel, openLabel: locales.HostProfiles(),
 			tip: locales.SwitchHostProfiles(), keys: hostsKeys(), icon: hostsIcon, off: a.hostsOff}
 		hosts.open = func() { a.profiles.menuOpen = !a.profiles.menuOpen }
 		hosts.panel = func(anchor ui.Element) {
-			// TODO(mygo 1.0): ui.PopoverBase takes a signal in 1.0, not a pointer: keep a.profiles.menuOpen in a *ui.Signal and pass it
-			ui.PopoverBase(anchor, &a.profiles.menuOpen, func(panel ui.Element) {
-				uikit.PopoverPanel(panel).Width(320).Padding(c.Theme().Space(uikit.SpaceM)).Gap(c.Theme().Space(uikit.SpaceXS)).
-					Margin(c.Theme().Space(uikit.SpaceS), 0, 0, 0)
+			ui.PopoverBase(anchor, bound(&a.profiles.menuOpen), func(panel ui.Element) {
+				uikit.PopoverPanel(panel).Style(style.Width(320), style.Padding(c.Theme().Space(uikit.SpaceM)), style.Gap(c.Theme().Space(uikit.SpaceXS)),
+					style.Margin(c.Theme().Space(uikit.SpaceS), 0, 0, 0))
 				a.hostsMenu(c.Theme())
 			})
 		}
@@ -635,6 +646,28 @@ func (a *app) footerChips() []footerChip {
 // does not fit folds into a count, which opens the same chips as a menu: the
 // bar never scrolls sideways or hides what is on behind a fade.
 func (a *app) footerTools(t *ui.Theme) {
+	// The tools that are on change as the reader turns them on and off; the
+	// strip is made anew when the set does, never on a clock tick.
+	key := seeing(func() string {
+		var b strings.Builder
+		for _, chip := range a.footerChips() {
+			b.WriteString(chip.id)
+			b.WriteByte(0)
+			b.WriteString(chip.label)
+			b.WriteByte(0)
+			if chip.danger {
+				b.WriteByte('!')
+			}
+		}
+		return b.String()
+	})
+	ui.DynamicOn(key.Get, func(string) {
+		a.footerToolsNow(t)
+	})
+}
+
+// footerToolsNow draws the chips footerTools found in the room it has.
+func (a *app) footerToolsNow(t *ui.Theme) {
 	chips := a.footerChips()
 	if len(chips) == 0 {
 		return
@@ -659,7 +692,6 @@ func (a *app) footerTools(t *ui.Theme) {
 			break
 		}
 	}
-	// TODO(mygo 1.0): .Gap(gap) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 	ui.Row().Style(style.NoShrink(true), style.Gap(gap), style.Align(style.Center)).Children(func() {
 		for _, chip := range chips[:show] {
 			footerChipRow(t, chip)
@@ -715,27 +747,24 @@ func footerChipRow(t *ui.Theme, chip footerChip) {
 	if chip.danger {
 		ink = t.Danger
 	}
-	row := ui.Row().Key(chip.id).Style(style.Height(uikit.HeightControlSmall), style.Align(style.Center), style.Radius(uikit.RadiusInner))
-	// TODO(mygo 1.0): Hovered() is gone: style the hover with s.Hover(…), or follow it with .OnHover(func(in bool) { … })
-	if row.Hovered() {
-		// TODO(mygo 1.0): .Background is an attribute now: put s.Background(…) in the element's Style, given a signal or a function of the state
-		row.Background(p.MutedHover)
-	}
+	row := ui.Row().Key(chip.id).Style(style.Height(uikit.HeightControlSmall), style.Align(style.Center), style.Radius(uikit.RadiusInner),
+		style.Hover(style.Background(p.MutedHover)))
 	row.Children(func() {
 		open := chip.openLabel
 		if open == "" {
 			open = locales.ActiveTool(chip.label)
 		}
-		label := uikit.ToolbarButton(open, chip.tip, false, chip.keys...).Height(uikit.HeightControlSmall).
-			PaddingStart(t.Space(uikit.SpaceS)).PaddingEnd(t.Space(uikit.SpaceHair)).FontSize(uikit.Scaled(uikit.TextSmall)).
+		label := uikit.ToolbarButton(open, chip.tip, false, chip.keys...).
+			Style(style.Height(uikit.HeightControlSmall),
+				style.PaddingStart(t.Space(uikit.SpaceS)), style.PaddingEnd(t.Space(uikit.SpaceHair)), style.FontSize(uikit.Scaled(uikit.TextSmall))).
 			Children(func() {
-				ui.Icon(chip.icon).Size(uikit.IconInline, uikit.IconInline)
-				uikit.Small(chip.label).MaxWidth(260).SingleLine()
+				ui.Icon(chip.icon).Style(style.Width(uikit.IconInline), style.Height(uikit.IconInline))
+				uikit.Small(chip.label).Style(style.MaxWidth(260), style.SingleLine(true))
 				if chip.panel != nil {
-					ui.Icon(chevronIcon).Size(uikit.IconInline, uikit.IconInline)
+					ui.Icon(chevronIcon).Style(style.Width(uikit.IconInline), style.Height(uikit.IconInline))
 				}
 			})
-		label.TextColor(ink)
+		label.Style(style.TextColor(ink))
 		if chip.panel != nil {
 			if chip.open != nil {
 				label.OnClick(chip.open)
@@ -752,11 +781,11 @@ func footerChipRow(t *ui.Theme, chip footerChip) {
 			offLabel, offTip = locales.DisableTool(chip.label), locales.TurnOffTool(chip.label)
 		}
 		close := uikit.IconButton(offLabel, offTip, closeIcon).
-			Size(uikit.HeightControlSmall-4, uikit.HeightControlSmall-4).Radius(uikit.RadiusInner)
+			Style(style.Width(uikit.HeightControlSmall-4), style.Height(uikit.HeightControlSmall-4), style.Radius(uikit.RadiusInner))
 		if chip.danger {
-			close.TextColor(ink)
+			close.Style(style.TextColor(ink))
 		}
-		close.OnClick(chip.off)
+		close.OnClick(act(chip.off))
 	})
 }
 
@@ -801,7 +830,7 @@ func (a *app) moreActions() []action {
 			}
 			a.inform(locales.ChosenCount(a.chosen.Len()))
 		}).in("files"),
-		do("capture.clear-choice", locales.ClearChoice(), a.chosen.Clear).in("files"),
+		do("capture.clear-choice", locales.ClearChoice(), func() { a.chosen.Clear() }).in("files"),
 		do("session.save-as", locales.SaveSession(), func() { a.saveSession() }).in("files"),
 		pick(global, "session.open").in("files"),
 		pick(global, "capture.import-har").in("files"),

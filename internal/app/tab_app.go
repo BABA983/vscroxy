@@ -215,16 +215,16 @@ func (a *app) revealDocumentInSidebar(d *requestDocument) {
 	}
 	a.workbench.sidebarHidden = false
 	a.sidebarMode = sidebarCollections
-	*a.regionOpen("collections") = true
+	a.regionOpen("collections").Set(true)
 	a.requestQuery = ""
 	if d.savedKey != "" {
 		for _, prefix := range pathPrefixes(d.composeCollection) {
-			*a.collectionShown(prefix) = true
+			a.collectionShown(prefix).Set(true)
 		}
 		a.requestChoice = d.savedKey
 		return
 	}
-	*a.collectionShown(unsavedGroup) = true
+	a.collectionShown(unsavedGroup).Set(true)
 }
 
 // showRequestWorkspace brings COLLECTIONS to the front: its most recently

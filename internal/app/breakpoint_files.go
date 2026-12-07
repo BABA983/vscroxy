@@ -30,19 +30,19 @@ func (a *app) syncBreakpointBodyFile() {
 // (raw bytes when it could not be decoded) for an outside editor.
 func (a *app) breakpointFileActions() {
 	c := ui.Current()
-	// TODO(mygo 1.0): .Gap(c.Theme().Space(uikit.SpaceS)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 	ui.Row().Style(s.Gap(c.Theme().Space(uikit.SpaceS)), s.Wrap(true)).Children(func() {
-		if uikit.SecondaryButton(locales.ReplaceBodyFromFile()).Clicked() {
-			a.chooseBreakpointBodyFile()
-		}
-		if uikit.SecondaryButton(locales.SaveBodyToFile()).Clicked() {
-			a.saveBreakpointBodyToFile()
-		}
+		uikit.SecondaryButton(locales.ReplaceBodyFromFile()).OnClick(act(a.chooseBreakpointBodyFile))
+		uikit.SecondaryButton(locales.SaveBodyToFile()).OnClick(act(a.saveBreakpointBodyToFile))
 	})
-	if a.bpReplaceFile != "" {
+	// The choice a reader makes shows here, and goes when the text changes
+	// under it: the key is the chosen path, so the hint is remade for it.
+	ui.DynamicOn(seeing(func() string { return a.bpReplaceFile }).Get, func(path string) {
+		if path == "" {
+			return
+		}
 		size := strconv.FormatInt(a.bpReplaceSize, 10)
-		uikit.Hint(locales.BodyFromFile(filepath.Base(a.bpReplaceFile), size))
-	}
+		uikit.Hint(locales.BodyFromFile(filepath.Base(path), size))
+	})
 }
 
 func (a *app) chooseBreakpointBodyFile() {
@@ -69,6 +69,7 @@ func (a *app) chooseBreakpointBodyFile() {
 			}
 			a.bpReplaceFile, a.bpReplaceSize = paths[0], info.Size()
 			a.syncBreakpointBodyFile()
+			changed()
 		})
 	})
 }

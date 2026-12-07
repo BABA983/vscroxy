@@ -14,22 +14,22 @@ import (
 // everything, then the next launch moves the data folder aside, so nothing is
 // deleted and the old folder can be moved back.
 func (a *app) factoryResetConfirm() {
-	result := uikit.ConfirmDialog(&a.factoryResetOpen, uikit.ConfirmOptions{
-		Title:         locales.FactoryResetTitle(),
-		Message:       locales.FactoryResetMessage(shortenHome(a.dataDir)),
-		Detail:        locales.FactoryResetDetail(),
-		Severity:      uikit.SeverityDanger,
-		Primary:       locales.FactoryResetAndRestart(),
-		Cancel:        locales.Cancel(),
-		PrimaryDanger: true,
+	open := bound(&a.factoryResetOpen)
+	uikit.ConfirmDialog(open, func() uikit.ConfirmOptions {
+		return uikit.ConfirmOptions{
+			Title:         locales.FactoryResetTitle(),
+			Message:       locales.FactoryResetMessage(shortenHome(a.dataDir)),
+			Detail:        locales.FactoryResetDetail(),
+			Severity:      uikit.SeverityDanger,
+			Primary:       locales.FactoryResetAndRestart(),
+			Cancel:        locales.Cancel(),
+			PrimaryDanger: true,
+			OnPrimary: act(func() {
+				a.factoryResetOpen = false
+				a.startFactoryReset()
+			}),
+		}
 	})
-	if result == uikit.ConfirmNone {
-		return
-	}
-	a.factoryResetOpen = false
-	if result == uikit.ConfirmPrimary {
-		a.startFactoryReset()
-	}
 }
 
 func (a *app) startFactoryReset() {

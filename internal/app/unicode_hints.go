@@ -86,8 +86,7 @@ func (a *app) unicodeMarker(key, raw string, masked bool) bool {
 	}
 
 	marker := ui.Icon(warningIcon).Key(key).
-		Size(uikit.IconInline, uikit.IconInline).
-		Style(s.TextColor(s.Palette.Warning)).
+		Style(s.Width(uikit.IconInline), s.Height(uikit.IconInline), s.TextColor(s.Palette.Warning)).
 		Label(unicodeMarkerText + " " + locales.UnicodeHint())
 	a.unicodeTip(marker, raw, highlights, masked)
 	return true
@@ -98,36 +97,43 @@ func (a *app) unicodeMarker(key, raw string, masked bool) bool {
 // glyphs that could be mistaken for parentheses in the value. A masked value
 // gets only code points, kinds and positions.
 func (a *app) unicodeTip(marker ui.Element, raw string, highlights []unicodechars.Highlight, masked bool) {
-	c := ui.Current()
-	t := c.Theme()
-	details := unicodeTipDetails(raw, highlights, masked)
 	// Bare: the tip reveals the masked characters as rich text, which uikit.TipSurface styles but no uikit tip wrapper builds.
-	// TODO(mygo 1.0): ui.TooltipBase takes the tip's text in 1.0, which also names the anchor for assistive technology: ui.TooltipBase(anchor, text, fn)
-	ui.TooltipBase(marker, func(tip ui.Element) {
-		uikit.TipSurface(tip)
-		tip.Children(func() {
-			// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceXS)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-			ui.Column().Style(s.Gap(t.Space(uikit.SpaceXS))).Children(func() {
-				for _, line := range details {
-					uikit.Small(line).TextColor(s.Palette.Text)
-				}
-				if !masked {
-					// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceS)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-					ui.Row().Style(s.Gap(t.Space(uikit.SpaceS)), s.Align(s.Center)).Children(func() {
-						uikit.Small(locales.Reveal())
-						ui.Spans(unicodeRevealSpans(raw, highlights, t)).
-							Label(unicodechars.Reveal(raw)).
-							Style(s.LineHeight(uikit.LineSmall), s.Shrink(1), s.MinWidth(0))
-					})
-				}
-			})
+	ui.TooltipBase(marker, locales.UnicodeHint(), func(tip ui.Element) {
+		unicodeTipBody(tip, raw, highlights, masked)
+	})
+	marker.Description(unicodeTipDescription(raw, highlights, masked))
+}
+
+// unicodeTipBody fills a tip with what the flagged characters are and, for a
+// value that is not masked, the value with each of them shown as a chip.
+func unicodeTipBody(tip ui.Element, raw string, highlights []unicodechars.Highlight, masked bool) {
+	t := ui.Current().Theme()
+	details := unicodeTipDetails(raw, highlights, masked)
+	uikit.TipSurface(tip)
+	tip.Children(func() {
+		ui.Column().Style(s.Gap(t.Space(uikit.SpaceXS))).Children(func() {
+			for _, line := range details {
+				uikit.Small(line).Style(s.TextColor(s.Palette.Text))
+			}
+			if !masked {
+				ui.Row().Style(s.Gap(t.Space(uikit.SpaceS)), s.Align(s.Center)).Children(func() {
+					uikit.Small(locales.Reveal())
+					ui.Spans(unicodeRevealSpans(raw, highlights, t)).
+						Label(unicodechars.Reveal(raw)).
+						Style(s.LineHeight(uikit.LineSmall), s.Shrink(1), s.MinWidth(0))
+				})
+			}
 		})
 	})
-	description := strings.Join(details, ". ")
+}
+
+// unicodeTipDescription is the tip's text for assistive technology.
+func unicodeTipDescription(raw string, highlights []unicodechars.Highlight, masked bool) string {
+	description := strings.Join(unicodeTipDetails(raw, highlights, masked), ". ")
 	if !masked {
 		description += ". " + locales.Reveal() + " " + unicodechars.Reveal(raw)
 	}
-	marker.Description(description)
+	return description
 }
 
 // unicodeRevealSpans keeps the value's own bytes visible and replaces each

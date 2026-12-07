@@ -13,7 +13,6 @@ import (
 	"github.com/egoist/mygo/ui/editor"
 )
 
-// TODO(mygo 1.0): ui.ListState is gone: List takes items, a key and a row function; selection is a *ui.Signal[K] or a *ui.Set[K]
 type sseWorkbench struct {
 	open                         bool
 	url, headers, query, problem string
@@ -24,7 +23,6 @@ type sseWorkbench struct {
 	// new session's worker can publish into the workbench.
 	stream         lifecycle.MutableDisposable
 	picked, choice int
-	list           ui.ListState
 	reader         *editor.State
 }
 
@@ -47,16 +45,19 @@ func (a *app) openSSE() {
 func (a *app) sseModal(t *ui.Theme) {
 	c := ui.Current()
 	s := &a.sse
-	if !s.open {
-		return
-	}
-	state, finished, events, evicted := s.session.snapshot()
-	// TODO(mygo 1.0): c.Size() returns a ui.Reader[ui.Size] (.Get().Width, .Get().Height) in 1.0: read it with Get in a binding to follow it
-	w, h := c.Size()
+	size := c.Size()
+	open := bound(&s.open)
+	// Dismissing the dialog stops the stream it was watching.
+	ui.Watch(open.Get, func(v, prev bool) {
+		if prev && !v && s.session != nil {
+			s.session.stop()
+		}
+	})
 	start := func(reconnect bool) {
 		u, err := url.Parse(s.url)
 		if err != nil || u.Hostname() == "" || u.Scheme != "http" && u.Scheme != "https" || u.User != nil {
 			s.problem = locales.EnterAbsoluteURLNoCredentials()
+			changed()
 			return
 		}
 		s.stream.Clear()
@@ -65,165 +66,186 @@ func (a *app) sseModal(t *ui.Theme) {
 		s.fuzzyGen++
 		s.stream.Set(next)
 		s.problem, s.query, s.picked, s.reader = "", "", 0, nil
-		// TODO(mygo 1.0): ui.ListState is gone: List takes items, a key and a row function; selection is a *ui.Signal[K] or a *ui.Set[K]
-		s.list, s.choice = ui.ListState{}, 0
+		s.choice = 0
 	}
-	stateColor := t.TextMuted
-	switch state {
-	case "Connected":
-		stateColor = t.Success
-	case "Connecting", "Reconnecting":
-		stateColor = t.Warning
-	case "Failed":
-		stateColor = t.Danger
+	snapshot := func() (string, bool, []sseSessionEvent, int) {
+		if s.session == nil {
+			return "Not connected", true, nil, 0
+		}
+		return s.session.snapshot()
 	}
-	connected := !finished
-	// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
-	if uikit.Modal(&s.open, locales.SseSessionTitle(), func() {
-		dialogWidth := max(0, min(float32(uikit.DialogLarge), w-64))
-		uikit.DialogColumn(dialogWidth).Height(h - 100).Children(func() {
-			// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	state := func() string { st, _, _, _ := snapshot(); return st }
+	stateInk := func(st string) style.Color {
+		switch st {
+		case "Connected":
+			return t.Success
+		case "Connecting", "Reconnecting":
+			return t.Warning
+		case "Failed":
+			return t.Danger
+		}
+		return t.TextMuted
+	}
+	uikit.Modal(open, locales.SseSessionTitle(), func() {
+		uikit.DialogColumn(uikit.DialogLarge).
+			Style(style.Height(func() float32 { return size.Get().Height - 100 })).Children(func() {
 			ui.Row().Style(style.Width(style.Fill), style.Align(style.Center), style.Gap(t.Space(uikit.SpaceM))).Children(func() {
 				uikit.DialogTitle(locales.SseSessionTitle())
-				uikit.StatusPill(stateLabel(state), stateColor)
+				ui.DynamicOn(seeing(state).Get, func(st string) {
+					uikit.StatusPill(stateLabel(st), stateInk(st))
+				})
 			})
+			finished := see(func() bool { _, f, _, _ := snapshot(); return f })
+			var list *ui.ListElement[sseListEvent, int]
 			// The connection form is fixed above the stream: its URL, headers
 			// and search stay in reach while the event list and payload take
 			// the room the window has.
-			// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 			ui.Column().Style(style.NoShrink(true), style.Gap(t.Space(uikit.SpaceM))).Children(func() {
 				// The intro is prose: it takes the dialog's width and wraps
 				// there, so a long sentence never widens the panel.
 				ui.Row().Style(style.Width(style.Fill)).Children(func() {
-					uikit.Hint(locales.GetEventStreamsThroughThe()).Grow(1).MinWidth(0)
+					uikit.Hint(locales.GetEventStreamsThroughThe()).Style(style.Grow(1), style.MinWidth(0))
 				})
-				// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 				ui.Row().Style(style.Gap(t.Space(uikit.SpaceM))).Children(func() {
-					uikit.Input(&s.url).Label(locales.SseUrl()).Placeholder("https://api.example.com/events").Grow(1).MinWidth(0).Font(uikit.FontMono).Disabled(connected)
-					if finished {
-						if uikit.PrimaryButton(locales.ConnectSse()).Disabled(a.srv == nil || !a.srv.Running() || strings.TrimSpace(s.url) == "").Clicked() {
-							start(false)
-						}
-					} else {
+					uikit.Input(bound(&s.url)).Placeholder("https://api.example.com/events").Label(locales.SseUrl()).
+						Style(style.Grow(1), style.MinWidth(0), style.Font(uikit.FontMono)).
+						Disabled(see(func() bool { _, f, _, _ := snapshot(); return !f }))
+					ui.Show(finished, func() {
+						uikit.PrimaryButton(locales.ConnectSse()).
+							Disabled(see(func() bool {
+								return a.srv == nil || !a.srv.Running() || strings.TrimSpace(s.url) == ""
+							})).
+							OnClick(act(func() { start(false) }))
+					}, func() {
 						// A live session has no primary action: Stop is the
 						// way out, Reconnect is the exception. Only a finished
 						// session offers Connect/Reconnect as the main action.
-						if uikit.SecondaryButton(locales.Reconnect()).Clicked() {
-							start(true)
-						}
-						if uikit.PrimaryButton(locales.StopSse()).Clicked() {
-							s.session.stop()
-						}
-					}
+						uikit.SecondaryButton(locales.Reconnect()).OnClick(act(func() { start(true) }))
+						uikit.PrimaryButton(locales.StopSse()).OnClick(act(func() {
+							if s.session != nil {
+								s.session.stop()
+							}
+						}))
+					})
 				})
-				uikit.TextArea(&s.headers).Label(locales.SseRequestHeaders()).Placeholder("Authorization: Bearer …\nLast-Event-ID: …").Height(54).Font(uikit.FontMono).Radius(uikit.RadiusControl).Disabled(connected)
-				uikit.Checkbox(&s.reconnect, locales.ReconnectOnEofOrNetworkFailure()).Disabled(connected)
-				if s.problem != "" {
-					uikit.Callout(uikit.CalloutDanger, s.problem, nil)
-				}
-				// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+				uikit.TextArea(bound(&s.headers)).Placeholder("Authorization: Bearer …\nLast-Event-ID: …").Label(locales.SseRequestHeaders()).
+					Style(style.Height(54), style.Font(uikit.FontMono), style.Radius(uikit.RadiusControl)).
+					Disabled(see(func() bool { _, f, _, _ := snapshot(); return !f }))
+				uikit.Checkbox(bound(&s.reconnect), locales.ReconnectOnEofOrNetworkFailure()).
+					Disabled(see(func() bool { _, f, _, _ := snapshot(); return !f }))
+				ui.Show(see(func() bool { return s.problem != "" }), func() {
+					uikit.Callout(uikit.CalloutDanger, see(func() string { return s.problem }), nil)
+				})
 				ui.Row().Style(style.Gap(t.Space(uikit.SpaceM))).Children(func() {
-					uikit.Input(&s.query).Label(locales.SearchSseEvents()).Placeholder(locales.SearchTypeIdPayloadAnd()).Grow(1).MinWidth(0)
-					uikit.Tip(uikit.Meta(locales.RetainedEvicted(len(events), evicted)).FontFeatures("tnum"), locales.Latest200Events64Kib())
-					if uikit.SecondaryButton(locales.LatestEvent()).Clicked() {
-						s.list.ScrollToEnd()
-					}
+					uikit.Input(bound(&s.query)).Placeholder(locales.SearchTypeIdPayloadAnd()).Label(locales.SearchSseEvents()).
+						Style(style.Grow(1), style.MinWidth(0))
+					uikit.Tip(uikit.Meta(see(func() string {
+						_, _, events, evicted := snapshot()
+						return locales.RetainedEvicted(len(events), evicted)
+					})).Style(style.FontFeatures("tnum")), locales.Latest200Events64Kib())
+					uikit.SecondaryButton(locales.LatestEvent()).OnClick(act(func() {
+						if list != nil {
+							list.ScrollToEnd()
+						}
+					}))
 				})
 			})
-			// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceXL)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 			ui.Row().Style(style.Grow(1), style.MinHeight(84), style.Gap(t.Space(uikit.SpaceXL)), style.Align(style.Stretch)).Children(func() {
-				shown, _ := filterSSESessionEvents(a, s, events, s.query)
-				uikit.Panel().Width(280).MinWidth(0).Shrink(1).Grow(1).MinHeight(0).Padding(t.Space(uikit.SpaceM)).Children(func() {
-					if len(shown) == 0 {
-						uikit.Hint(locales.NoMatchingEventsYet())
-						return
+				shown := see(func() []sseListEvent {
+					_, _, events, _ := snapshot()
+					matches, _ := filterSSESessionEvents(a, s, events, s.query)
+					out := make([]sseListEvent, len(matches))
+					for i, e := range matches {
+						out[i] = sseListEvent{e, s.query}
 					}
-					// The events are data, not a column of buttons: the
-					// selected row gets the list fill and its marker, and
-					// every row starts at the leading edge.
-					previous := s.picked
-					s.choice = -1
-					for i, e := range shown {
-						if e.seq == s.picked {
-							s.choice = i
-							break
-						}
-					}
-					s.list.Selected = &s.choice
-					s.list.Key = func(i int) any { return shown[i].seq }
-					s.list.Label = func(i int) string { return locales.SseEventLabel(shown[i].seq) }
-					uikit.DataListIndexed(&s.list, len(shown), func(i int) {
-						e := shown[i]
-						direction := eventIn
-						switch {
-						case e.failed:
-							direction = eventError
-						case e.eventType == "" && e.data == "":
-							direction = eventLifecycle
-						}
-						fallback := e.detail
-						if fallback == "" {
-							fallback = e.eventType
-						}
-						meta := locales.EventLineSize(e.seq, e.at.Format("15:04:05.000"), e.size)
-						if e.eventType != "" && e.eventType != "message" {
-							meta = locales.EventLineNameSize(e.seq, e.eventType, e.at.Format("15:04:05.000"), e.size)
-						}
-						eventRow(direction, e.data, fallback, meta, s.query)
-					}).Grow(1).MinHeight(0)
-					if s.choice >= 0 && s.choice < len(shown) && shown[s.choice].seq != previous {
-						s.picked = shown[s.choice].seq
-						s.reader = nil
-					}
+					return out
 				})
-				uikit.Panel().Grow(1).MinWidth(0).MinHeight(0).Padding(t.Space(uikit.SpaceM)).Children(func() {
-					// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+				uikit.Panel().Style(style.Width(280), style.MinWidth(0), style.Shrink(1), style.Grow(1), style.MinHeight(0), style.Padding(t.Space(uikit.SpaceM))).Children(func() {
+					ui.Show(see(func() bool { return len(shown()) == 0 }), func() {
+						uikit.Hint(locales.NoMatchingEventsYet())
+					}, func() {
+						// The events are data, not a column of buttons: the
+						// selected row gets the list fill and its marker, and
+						// every row starts at the leading edge.
+						choice := following(func() int { return s.picked }, func(seq int) {
+							s.picked = seq
+							s.reader = nil
+						})
+						list = uikit.DataList(shown, func(e sseListEvent) int { return e.seq }, func(e sseListEvent, row ui.ListRow) {
+							direction := eventIn
+							switch {
+							case e.failed:
+								direction = eventError
+							case e.eventType == "" && e.data == "":
+								direction = eventLifecycle
+							}
+							fallback := e.detail
+							if fallback == "" {
+								fallback = e.eventType
+							}
+							meta := locales.EventLineSize(e.seq, e.at.Format("15:04:05.000"), e.size)
+							if e.eventType != "" && e.eventType != "message" {
+								meta = locales.EventLineNameSize(e.seq, e.eventType, e.at.Format("15:04:05.000"), e.size)
+							}
+							eventRow(direction, e.data, fallback, meta, e.query)
+						}).Style(style.Grow(1), style.MinHeight(0))
+						list.Select(choice).RowLabel(func(e sseListEvent) string { return locales.SseEventLabel(e.seq) })
+					})
+				})
+				uikit.Panel().Style(style.Grow(1), style.MinWidth(0), style.MinHeight(0), style.Padding(t.Space(uikit.SpaceM))).Children(func() {
 					ui.Column().Style(style.Grow(1), style.MinWidth(0), style.MinHeight(0), style.Gap(t.Space(uikit.SpaceM))).Children(func() {
-						for _, e := range events {
-							if e.seq != s.picked {
-								continue
-							}
-							text := e.detail
-							if e.detail == "" {
-								text = e.data
-								// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-								ui.Row().Style(style.Width(style.Fill), style.Align(style.Center), style.Gap(t.Space(uikit.SpaceM))).Children(func() {
-									uikit.Meta(locales.TypeAndID(clamp(e.eventType, 80), clamp(e.id, 80))).Grow(1).MinWidth(0)
-									if uikit.IconButton(locales.CopyEventId(), locales.CopyEventId(), copyIcon).Clicked() {
-										// TODO(mygo 1.0): c.Services is gone: take c := ui.Current() before a goroutine starts and change signals in c.Post
-										c.Services().WriteClipboard(e.id)
-									}
-								})
-							}
-							if s.reader == nil {
+						ui.DynamicOn(seeing(func() int { return s.picked }).Get, func(seq int) {
+							_, _, events, _ := snapshot()
+							for _, e := range events {
+								if e.seq != seq {
+									continue
+								}
+								text := e.detail
+								if e.detail == "" {
+									text = e.data
+									ui.Row().Style(style.Width(style.Fill), style.Align(style.Center), style.Gap(t.Space(uikit.SpaceM))).Children(func() {
+										uikit.Meta(locales.TypeAndID(clamp(e.eventType, 80), clamp(e.id, 80))).Style(style.Grow(1), style.MinWidth(0))
+										uikit.IconButton(locales.CopyEventId(), locales.CopyEventId(), copyIcon).OnClick(func() {
+											ui.Current().WriteClipboard(e.id)
+										})
+									})
+								}
 								s.reader = &editor.State{Buffer: editor.NewBuffer(text), ReadOnly: true, SoftWrap: true, NoScrollPastEnd: true, Label: locales.SseEventPayload()}
+								requestCodeEditor(s.reader)
+								return
 							}
-							requestCodeEditor(s.reader)
-							return
-						}
-						s.reader = nil
-						if s.picked != 0 {
-							uikit.Hint(locales.SelectedEventWasEvictedSelect())
-						} else {
-							uikit.Hint(locales.SelectAnEventToInspect())
-						}
+							s.reader = nil
+							if s.picked != 0 {
+								uikit.Hint(locales.SelectedEventWasEvictedSelect())
+							} else {
+								uikit.Hint(locales.SelectAnEventToInspect())
+							}
+						})
 					})
 				})
 			})
 			uikit.DialogFooter().Children(func() {
-				// TODO(mygo 1.0): .TextColor(t.TextMuted) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-				uikit.Tip(ui.Icon(infoIcon).Size(uikit.IconInline, uikit.IconInline).Style(style.TextColor(t.TextMuted)), locales.Latest200Events64Kib())
+				uikit.Tip(ui.Icon(infoIcon).Style(style.Width(uikit.IconInline), style.Height(uikit.IconInline), style.TextColor(t.TextMuted)), locales.Latest200Events64Kib())
 				ui.Spacer()
-				if uikit.SecondaryButton(locales.CopyShownSseData()).Disabled(s.reader == nil).Clicked() {
-					c.Services().WriteClipboard(s.reader.Buffer.String())
-				}
-				if uikit.SecondaryButton(locales.StopClose()).Clicked() {
-					s.session.stop()
+				uikit.SecondaryButton(locales.CopyShownSseData()).Disabled(see(func() bool { return s.reader == nil })).OnClick(func() {
+					if s.reader != nil {
+						ui.Current().WriteClipboard(s.reader.Buffer.String())
+					}
+				})
+				uikit.SecondaryButton(locales.StopClose()).OnClick(act(func() {
+					if s.session != nil {
+						s.session.stop()
+					}
 					s.open = false
-				}
+				}))
 			})
 		})
-	}).Dismissed() {
-		s.session.stop()
-	}
+	})
+}
+
+// sseListEvent is an event with the query that highlights its row: the row
+// keeps its key, the event's sequence, and is made anew as the query changes.
+type sseListEvent struct {
+	sseSessionEvent
+	query string
 }

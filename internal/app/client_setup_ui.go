@@ -16,60 +16,62 @@ import (
 func (a *app) clientSetupModal(t *ui.Theme) {
 	c := ui.Current()
 	s := &a.clientUI
-	if !s.open {
-		return
-	}
-	// TODO(mygo 1.0): c.Size() returns a ui.Reader[ui.Size] (.Get().Width, .Get().Height) in 1.0: read it with Get in a binding to follow it
-	_, height := c.Size()
-	uikit.Modal(&s.open, locales.SetUpALocalClient2(), func() {
+	size := c.Size()
+	running := func() bool { return a.srv != nil && a.srv.Running() }
+	uikit.Modal(bound(&s.open), locales.SetUpALocalClient2(), func() {
 		// The dialog is as tall as its content, up to the window: a short
 		// panel does not leave a block of empty canvas under the last card.
-		uikit.DialogColumn(uikit.SettingsWidth).MaxHeight(min(700, height-80)).Children(func() {
-			// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		uikit.DialogColumn(uikit.SettingsWidth).Style(style.MaxHeight(func() float32 {
+			return min(700, size.Get().Height-80)
+		})).Children(func() {
 			ui.Row().Style(style.Align(style.Center), style.Gap(t.Space(uikit.SpaceM))).Children(func() {
 				uikit.DialogTitle(locales.SetUpALocalClient2())
 				ui.Spacer()
 				a.clientSetupBadge(t)
 			})
-			uikit.Tabs(&s.tab, "Client setup", locales.OneClick(), locales.Examples())
-			if s.tab == 0 {
-				a.clientSetupOneClick(t)
-			} else {
-				a.clientSetupExamples(t)
-			}
-			if s.problem != "" {
-				uikit.Tip(uikit.ErrorText(s.problem).MaxLines(2), s.problem)
-			}
-			uikit.DialogFooter().Children(func() {
-				if s.tab == 0 && s.target == clientTargetJava && s.javaConfirm {
-					uikit.Hint(locales.ReplaceOnlyThisAppS()).Grow(1)
-					if uikit.SecondaryButton(locales.Cancel()).Clicked() {
-						s.javaConfirm = false
-					}
-					// TODO(mygo 1.0): this handler changes s.javaConfirm, which the view now reads once: keep it in a signal (ui.NewSignal) and give the elements showing it the signal or a function
-					clientActionButton(locales.ImportCa(), a.srv != nil && a.srv.Running()).OnClick(func() {
-						s.javaConfirm = false
-						a.importJavaCA()
-					})
+			tab := bound(&s.tab)
+			uikit.Tabs(tab, "Client setup", locales.OneClick(), locales.Examples())
+			// Each page is its own set of cards, made as the tab changes.
+			ui.DynamicOn(tab.Get, func(tab int) {
+				if tab == 0 {
+					a.clientSetupOneClick(t)
 					return
 				}
-				if uikit.SecondaryButton(locales.PhoneTabletSetup()).Clicked() {
-					s.open = false
-					a.openDevices()
-				}
-				if uikit.SecondaryButton(locales.Diagnose()).Clicked() {
-					s.open = false
-					a.diagnostics.target = s.url
-					a.openDiagnostics(nil, diagnoseProcess)
-				}
-				if uikit.SecondaryButton(locales.Close()).Clicked() {
-					s.open = false
-				}
-				if a.srv == nil || !a.srv.Running() {
-					if uikit.PrimaryButton(locales.StartCapture()).Disabled(a.srv == nil).Clicked() {
-						go guarded(func() { a.startCapture() })
-					}
-				}
+				a.clientSetupExamples(t)
+			})
+			ui.Show(seeing(func() bool { return s.problem != "" }), func() {
+				uikit.Tip(uikit.ErrorText(see(func() string { return s.problem })).Style(style.MaxLines(2)), s.problem)
+			})
+			uikit.DialogFooter().Children(func() {
+				// Importing into Java's truststore asks first, and says what
+				// the import replaces.
+				ui.Show(seeing(func() bool { return s.tab == 0 && s.target == clientTargetJava && s.javaConfirm }), func() {
+					uikit.Hint(locales.ReplaceOnlyThisAppS()).Style(style.Grow(1))
+					uikit.SecondaryButton(locales.Cancel()).OnClick(act(func() { s.javaConfirm = false }))
+					clientActionButton(locales.ImportCa(), running()).
+						Disabled(see(func() bool { return a.srv == nil || !a.srv.Running() })).
+						OnClick(act(func() {
+							s.javaConfirm = false
+							a.importJavaCA()
+						}))
+				})
+				ui.Show(seeing(func() bool { return !(s.tab == 0 && s.target == clientTargetJava && s.javaConfirm) }), func() {
+					uikit.SecondaryButton(locales.PhoneTabletSetup()).OnClick(act(func() {
+						s.open = false
+						a.openDevices()
+					}))
+					uikit.SecondaryButton(locales.Diagnose()).OnClick(act(func() {
+						s.open = false
+						a.diagnostics.target = s.url
+						a.openDiagnostics(nil, diagnoseProcess)
+					}))
+					uikit.SecondaryButton(locales.Close()).OnClick(act(func() { s.open = false }))
+					ui.Show(seeing(func() bool { return a.srv == nil || !a.srv.Running() }), func() {
+						uikit.PrimaryButton(locales.StartCapture()).
+							Disabled(see(func() bool { return a.srv == nil })).
+							OnClick(act(func() { go guarded(func() { a.startCapture() }) }))
+					})
+				})
 			})
 		})
 	})
@@ -82,9 +84,9 @@ func clientActionButton(label string, running bool) ui.Element {
 	// A panel action hugs its label: a column would otherwise stretch it to
 	// the card's width, which reads as a second full-width field.
 	if running {
-		return uikit.PrimaryButton(label).AlignSelf(style.Start)
+		return uikit.PrimaryButton(label).Style(style.AlignSelf(style.Start))
 	}
-	return uikit.SecondaryButton(label).AlignSelf(style.Start)
+	return uikit.SecondaryButton(label).Style(style.AlignSelf(style.Start))
 }
 
 func (a *app) clientSetupBadge(t *ui.Theme) {
@@ -103,39 +105,61 @@ func (a *app) clientSetupOneClick(t *ui.Theme) {
 	if s.target == clientTargetAndroid && !s.androidLoaded && !s.androidLoading {
 		a.loadAndroidDevices()
 	}
-	// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceL)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 	ui.ScrollView().Style(style.Shrink(1), style.MinHeight(0), style.Gap(t.Space(uikit.SpaceL))).Children(func() {
 		uikit.SettingsCard("", func() {
 			uikit.SettingsCardRow(locales.Client(), "", func() {
-				uikit.Select(&s.target, clientTargets).Label(locales.Client()).Width(220)
+				uikit.Select(bound(&s.target), clientTargets).Label(locales.Client()).Style(style.Width(220))
 			})
 		})
-		uikit.SettingsCard("", func() {
-			uikit.SettingsCardBlock("", "", func() {
-				switch s.target {
-				case clientTargetChrome:
-					a.clientChromePanel(t, p, running)
-				case clientTargetFirefox:
-					a.clientFirefoxPanel(t, p, running)
-				case clientTargetAndroid:
-					a.clientAndroidPanel(t, p, running)
-				case clientTargetIOS:
-					a.clientIOSPanel(t, p, running)
-				case clientTargetJava:
-					a.clientJavaPanel(t, p, running)
-				case clientTargetElectron:
-					a.clientElectronPanel(t, p, running)
-				case clientTargetContainer:
-					a.clientContainerPanel(t, p, running)
-				default:
-					a.clientTerminalPanel(t, p, running)
-				}
+		// The client's panel is what its own state makes of it: another
+		// client, or a device list or truststore that arrived, makes it anew.
+		type panelKey struct {
+			target         string
+			running        bool
+			androidLoading bool
+			androidCount   int
+			androidSerial  string
+			androidSnippet bool
+			androidProblem string
+			javaCACerts    string
+			javaProblem    string
+			javaConfirm    bool
+		}
+		key := func() panelKey {
+			return panelKey{target: s.target, running: running,
+				androidLoading: s.androidLoading, androidCount: len(s.android),
+				androidSerial: s.androidSerial, androidSnippet: s.androidSnippet,
+				androidProblem: s.androidProblem, javaCACerts: s.javaCACerts,
+				javaProblem: s.javaProblem, javaConfirm: s.javaConfirm}
+		}
+		ui.DynamicOn(seeing(key).Get, func(key panelKey) {
+			uikit.SettingsCard("", func() {
+				uikit.SettingsCardBlock("", "", func() {
+					switch key.target {
+					case clientTargetChrome:
+						a.clientChromePanel(t, p, running)
+					case clientTargetFirefox:
+						a.clientFirefoxPanel(t, p, running)
+					case clientTargetAndroid:
+						a.clientAndroidPanel(t, p, running)
+					case clientTargetIOS:
+						a.clientIOSPanel(t, p, running)
+					case clientTargetJava:
+						a.clientJavaPanel(t, p, running)
+					case clientTargetElectron:
+						a.clientElectronPanel(t, p, running)
+					case clientTargetContainer:
+						a.clientContainerPanel(t, p, running)
+					default:
+						a.clientTerminalPanel(t, p, running)
+					}
+				})
 			})
 		})
 		if s.last != "" {
 			uikit.SettingsCard("", func() {
 				uikit.SettingsCardBlock(locales.LastCommand(), "", func() {
-					uikit.Code(s.last).Selectable().MaxLines(3)
+					uikit.Code(s.last).Style(style.MaxLines(3)).Selectable()
 				})
 			})
 		}
@@ -153,15 +177,13 @@ func (a *app) clientTerminalPanel(t *ui.Theme, p clientsetup.Proxy, running bool
 			preview = append(preview, entry)
 		}
 	}
-	uikit.Code(strings.Join(preview, "\n")).Selectable().MaxLines(7)
+	uikit.Code(strings.Join(preview, "\n")).Style(style.MaxLines(7)).Selectable()
 	if p.BundlePath == "" {
 		uikit.Callout(uikit.CalloutWarning, locales.SystemCaBundleUnavailableOnly(), nil)
 	} else {
 		uikit.Meta(locales.SslCABundleNote(p.BundlePath))
 	}
-	clientActionButton(locales.OpenTerminal(), running).Disabled(!running).OnClick(func() {
-		a.openProxiedTerminal()
-	})
+	clientActionButton(locales.OpenTerminal(), running).Disabled(!running).OnClick(act(a.openProxiedTerminal))
 	uikit.Meta(locales.NodeExtraCaCertsAdds())
 }
 
@@ -169,7 +191,7 @@ func (a *app) clientContainerPanel(t *ui.Theme, p clientsetup.Proxy, running boo
 	s := &a.clientUI
 	uikit.Hint(locales.RunsANewContainerFrom())
 	uikit.FormRow(locales.Container(), "", "", func() {
-		uikit.Input(&s.container).Label(locales.Container()).Placeholder(locales.ContainerPlaceholder()).FillWidth()
+		uikit.Input(bound(&s.container)).Placeholder(locales.ContainerPlaceholder()).Style(style.Width(style.Fill)).Label(locales.Container())
 	})
 	host := "host.docker.internal"
 	if runtime.GOOS == "linux" {
@@ -182,19 +204,16 @@ func (a *app) clientContainerPanel(t *ui.Theme, p clientsetup.Proxy, running boo
 		uikit.Meta(locales.ContainerCaMounted())
 	}
 	clientActionButton(locales.InterceptContainer(), running).
-		Disabled(!running || strings.TrimSpace(s.container) == "").OnClick(func() {
-		a.openInterceptContainer()
-	})
+		Disabled(see(func() bool { return !running || strings.TrimSpace(s.container) == "" })).
+		OnClick(act(a.openInterceptContainer))
 	uikit.Meta(locales.ContainerLimitations())
 }
 
 func (a *app) clientChromePanel(t *ui.Theme, p clientsetup.Proxy, running bool) {
 	addr := cmp.Or(p.Addr, "127.0.0.1:7890")
 	uikit.Hint(locales.OpensChromeWithATemporary())
-	uikit.Code("--user-data-dir=<temporary profile>\n--proxy-server=http://" + addr).Selectable().MaxLines(2)
-	clientActionButton(locales.OpenChrome(), running).Disabled(!running).OnClick(func() {
-		a.openProxiedChrome()
-	})
+	uikit.Code("--user-data-dir=<temporary profile>\n--proxy-server=http://" + addr).Style(style.MaxLines(2)).Selectable()
+	clientActionButton(locales.OpenChrome(), running).Disabled(!running).OnClick(act(a.openProxiedChrome))
 	switch runtime.GOOS {
 	case "linux":
 		uikit.Meta(locales.ChromeOnLinuxReadsNss())
@@ -206,10 +225,8 @@ func (a *app) clientChromePanel(t *ui.Theme, p clientsetup.Proxy, running bool) 
 func (a *app) clientFirefoxPanel(t *ui.Theme, p clientsetup.Proxy, running bool) {
 	addr := cmp.Or(p.Addr, "127.0.0.1:7890")
 	uikit.Hint(locales.OpensFirefoxWithATemporary())
-	uikit.Code("network.proxy.type=1 · HTTP/SSL " + addr + "\nsecurity.enterprise_roots.enabled=true").Selectable().MaxLines(2)
-	clientActionButton(locales.OpenFirefox(), running).Disabled(!running).OnClick(func() {
-		a.openProxiedFirefox()
-	})
+	uikit.Code("network.proxy.type=1 · HTTP/SSL " + addr + "\nsecurity.enterprise_roots.enabled=true").Style(style.MaxLines(2)).Selectable()
+	clientActionButton(locales.OpenFirefox(), running).Disabled(!running).OnClick(act(a.openProxiedFirefox))
 	if runtime.GOOS == "windows" {
 		uikit.Meta(locales.FirefoxUsesTheWindowsRoot())
 	} else {
@@ -220,63 +237,59 @@ func (a *app) clientFirefoxPanel(t *ui.Theme, p clientsetup.Proxy, running bool)
 func (a *app) clientAndroidPanel(t *ui.Theme, p clientsetup.Proxy, running bool) {
 	c := ui.Current()
 	s := &a.clientUI
-	// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 	ui.Row().Style(style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center), style.Wrap(true)).Children(func() {
 		if len(s.android) > 0 {
-			choice := s.androidChoice()
-			uikit.Select(&choice, s.androidLabels()).Label(locales.AndroidDevice()).Width(280)
-			s.setAndroidChoice(choice)
+			choice := ui.NewSignal(s.androidChoice())
+			ui.Watch(choice.Get, func(v, prev string) {
+				if v != prev && v != s.androidChoice() {
+					s.setAndroidChoice(v)
+					changed()
+				}
+			})
+			uikit.Select(choice, s.androidLabels()).Label(locales.AndroidDevice()).Style(style.Width(280))
 		} else {
 			uikit.Meta(locales.NoAndroidDeviceOrEmulator())
 		}
-		if uikit.SecondaryButton(locales.Refresh()).Clicked() {
+		uikit.SecondaryButton(locales.Refresh()).OnClick(act(func() {
 			s.androidLoaded = false
 			a.loadAndroidDevices()
-		}
+		}))
 	})
 	switch {
 	case s.androidLoading:
 		uikit.Meta(locales.LookingForAdbDevices())
 	case s.androidProblem != "":
-		uikit.Tip(uikit.ErrorText(s.androidProblem).MaxLines(2), s.androidProblem)
+		uikit.Tip(uikit.ErrorText(s.androidProblem).Style(style.MaxLines(2)), s.androidProblem)
 	case len(s.android) == 0:
 		uikit.Meta(locales.StartAnEmulatorOrConnect())
 	}
 	_, applied := s.androidApplied[s.androidSerial]
-	// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 	ui.Row().Style(style.Gap(t.Space(uikit.SpaceM)), style.Wrap(true)).Children(func() {
-		clientActionButton(locales.SetProxy(), running).Disabled(!running || s.androidSerial == "" || s.androidPending).OnClick(func() {
-			a.applyAndroidProxy()
-		})
-		if uikit.SecondaryButton(locales.UndoProxy()).Disabled(s.androidSerial == "" || (!applied && p.Addr == "")).Clicked() {
-			a.clearAndroidProxy()
-		}
-		if uikit.SecondaryButton(locales.ForgetSavedProxy()).Disabled(!applied).Clicked() {
-			a.forgetAndroidProxy()
-		}
-		if uikit.SecondaryButton(locales.CopyCaToDevice()).Disabled(!running || s.androidSerial == "").Clicked() {
-			a.pushAndroidCA()
-		}
-		if uikit.SecondaryButton(locales.InstallSystemCa()).Disabled(!running || s.androidSerial == "" || s.androidPending).Clicked() {
-			a.installAndroidSystemCA()
-		}
-		if uikit.SecondaryButton(locales.NetworkSecurityConfig()).Clicked() {
-			s.androidSnippet = !s.androidSnippet
-		}
+		clientActionButton(locales.SetProxy(), running).
+			Disabled(see(func() bool { return !running || s.androidSerial == "" || s.androidPending })).
+			OnClick(act(a.applyAndroidProxy))
+		uikit.SecondaryButton(locales.UndoProxy()).
+			Disabled(see(func() bool { return s.androidSerial == "" || !applied && p.Addr == "" })).
+			OnClick(act(a.clearAndroidProxy))
+		uikit.SecondaryButton(locales.ForgetSavedProxy()).Disabled(!applied).OnClick(act(a.forgetAndroidProxy))
+		uikit.SecondaryButton(locales.CopyCaToDevice()).
+			Disabled(see(func() bool { return !running || s.androidSerial == "" })).
+			OnClick(act(a.pushAndroidCA))
+		uikit.SecondaryButton(locales.InstallSystemCa()).
+			Disabled(see(func() bool { return !running || s.androidSerial == "" || s.androidPending })).
+			OnClick(act(a.installAndroidSystemCA))
+		uikit.SecondaryButton(locales.NetworkSecurityConfig()).OnClick(act(func() { s.androidSnippet = !s.androidSnippet }))
 	})
 	uikit.Meta(locales.UsesAdbReverseSo127())
-	// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 	if s.androidSnippet {
-		// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 		ui.Row().Style(style.Gap(t.Space(uikit.SpaceM))).Children(func() {
-			if uikit.SecondaryButton(locales.CopySnippet()).Clicked() {
-				// TODO(mygo 1.0): c.Services is gone: take c := ui.Current() before a goroutine starts and change signals in c.Post
-				c.Services().WriteClipboard(clientsetup.AndroidNetworkSecurityConfig())
+			uikit.SecondaryButton(locales.CopySnippet()).OnClick(act(func() {
+				c.WriteClipboard(clientsetup.AndroidNetworkSecurityConfig())
 				a.done(locales.CopiedTheNetworkSecurityConfig())
-			}
+			}))
 		})
 		uikit.Meta(locales.TheSnippetTrustsTheCaOnlyIn())
-		uikit.Code(clientsetup.AndroidNetworkSecurityConfig()).Selectable().MaxLines(12)
+		uikit.Code(clientsetup.AndroidNetworkSecurityConfig()).Style(style.MaxLines(12)).Selectable()
 	}
 	uikit.Meta(locales.TheCaIsCopiedTo())
 	uikit.Meta(locales.InstallingASystemCaRebootBehavior())
@@ -288,10 +301,8 @@ func (a *app) clientIOSPanel(t *ui.Theme, p clientsetup.Proxy, running bool) {
 		return
 	}
 	uikit.Hint(locales.AddsThePublicCaTo())
-	uikit.Code("xcrun simctl keychain booted add-root-cert " + cmp.Or(p.CAPath, "<CA>")).Selectable().MaxLines(2)
-	clientActionButton(locales.InstallCaInBootedSimulator(), running).Disabled(!running).OnClick(func() {
-		a.installSimulatorCA()
-	})
+	uikit.Code("xcrun simctl keychain booted add-root-cert " + cmp.Or(p.CAPath, "<CA>")).Style(style.MaxLines(2)).Selectable()
+	clientActionButton(locales.InstallCaInBootedSimulator(), running).Disabled(!running).OnClick(act(a.installSimulatorCA))
 }
 
 func (a *app) clientJavaPanel(t *ui.Theme, p clientsetup.Proxy, running bool) {
@@ -309,32 +320,31 @@ func (a *app) clientJavaPanel(t *ui.Theme, p clientsetup.Proxy, running bool) {
 		} else {
 			s.javaCACerts = plan.CACerts
 		}
+		// The plan is what the panel shows: the next pass draws it.
+		a.invalidate()
 	}
 	if s.javaCACerts == "" {
-		uikit.Tip(uikit.ErrorText(cmp.Or(s.javaProblem, locales.JdkCacertsAreUnavailable())).MaxLines(3), s.javaProblem)
+		uikit.Tip(uikit.ErrorText(cmp.Or(s.javaProblem, locales.JdkCacertsAreUnavailable())).Style(style.MaxLines(3)), s.javaProblem)
 		return
 	}
 	commands, err := clientsetup.JavaTruststoreCommands(p, keystore, s.javaCACerts)
 	if err != nil {
-		uikit.Tip(uikit.ErrorText(err.Error()).MaxLines(3), err.Error())
+		uikit.Tip(uikit.ErrorText(err.Error()).Style(style.MaxLines(3)), err.Error())
 		return
 	}
 	command := clientsetup.JoinCommands(commands, runtime.GOOS == "windows")
 	uikit.Hint(locales.CopiesTheJdkSCacerts())
-	uikit.Tip(uikit.Meta(locales.JdkCACerts(s.javaCACerts)).Font(uikit.FontMono).Selectable().MaxLines(2), s.javaCACerts)
-	uikit.Tip(uikit.Meta(locales.Truststore(keystore)).Font(uikit.FontMono).Selectable().MaxLines(2), keystore)
-	uikit.Code(command).Selectable().MaxLines(8)
-	// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	uikit.Tip(uikit.Meta(locales.JdkCACerts(s.javaCACerts)).Style(style.Font(uikit.FontMono), style.MaxLines(2)).Selectable(), s.javaCACerts)
+	uikit.Tip(uikit.Meta(locales.Truststore(keystore)).Style(style.Font(uikit.FontMono), style.MaxLines(2)).Selectable(), keystore)
+	uikit.Code(command).Style(style.MaxLines(8)).Selectable()
 	ui.Row().Style(style.Gap(t.Space(uikit.SpaceM)), style.Wrap(true)).Children(func() {
-		if uikit.SecondaryButton(locales.CopyCommands()).Clicked() {
-			// TODO(mygo 1.0): c.Services is gone: take c := ui.Current() before a goroutine starts and change signals in c.Post
-			c.Services().WriteClipboard(command)
+		uikit.SecondaryButton(locales.CopyCommands()).OnClick(act(func() {
+			c.WriteClipboard(command)
 			a.done(locales.CopiedKeytoolCommands())
-		}
-		// TODO(mygo 1.0): this handler changes s.javaConfirm, which the view now reads once: keep it in a signal (ui.NewSignal) and give the elements showing it the signal or a function
-		clientActionButton(locales.ImportText(), running).Disabled(!running).OnClick(func() {
+		}))
+		clientActionButton(locales.ImportText(), running).Disabled(!running).OnClick(act(func() {
 			s.javaConfirm = true
-		})
+		}))
 	})
 	uikit.Meta(locales.TheTruststoreStartsAsA())
 	args, err := clientsetup.JVMArgs(p, keystore)
@@ -343,17 +353,19 @@ func (a *app) clientJavaPanel(t *ui.Theme, p clientsetup.Proxy, running bool) {
 		if runtime.GOOS == "windows" {
 			argsText = clientsetup.WindowsCommandLine("java", args)
 		}
-		uikit.Code(argsText).Selectable().MaxLines(3)
+		uikit.Code(argsText).Style(style.MaxLines(3)).Selectable()
 	}
 }
 
 func (a *app) clientElectronPanel(t *ui.Theme, p clientsetup.Proxy, running bool) {
 	s := &a.clientUI
 	uikit.FormRow(locales.App(), "", "", func() {
-		// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 		ui.Row().Style(style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
-			uikit.Input(&s.electronPath).Label(locales.ElectronApp()).Placeholder("/Applications/Slack.app or /usr/bin/app").Font(uikit.FontMono).Grow(1).MinWidth(uikit.WidthField)
-			if uikit.SecondaryButton(locales.ChooseApp()).Clicked() && a.win != nil {
+			uikit.Input(bound(&s.electronPath)).Placeholder("/Applications/Slack.app or /usr/bin/app").Style(style.Font(uikit.FontMono), style.Grow(1), style.MinWidth(uikit.WidthField)).Label(locales.ElectronApp())
+			uikit.SecondaryButton(locales.ChooseApp()).OnClick(act(func() {
+				if a.win == nil {
+					return
+				}
 				win := a.win
 				go guarded(func() {
 					paths, err := mygo.Dialog.Open(mygo.OpenDialogOptions{
@@ -366,17 +378,18 @@ func (a *app) clientElectronPanel(t *ui.Theme, p clientsetup.Proxy, running bool
 							a.fail(locales.ChooseElectronApp(), err)
 						} else if len(paths) > 0 {
 							s.electronPath = paths[0]
+							changed()
 						}
 					})
 				})
-			}
+			}))
 		})
 	})
 	addr := cmp.Or(p.Addr, "127.0.0.1:7890")
-	uikit.Code("--proxy-server=http://" + addr).Selectable().MaxLines(1)
-	clientActionButton(locales.LaunchWithProxy(), running).Disabled(!running || strings.TrimSpace(s.electronPath) == "").OnClick(func() {
-		a.launchElectronApp()
-	})
+	uikit.Code("--proxy-server=http://" + addr).Style(style.MaxLines(1)).Selectable()
+	clientActionButton(locales.LaunchWithProxy(), running).
+		Disabled(see(func() bool { return !running || strings.TrimSpace(s.electronPath) == "" })).
+		OnClick(act(a.launchElectronApp))
 	uikit.Meta(locales.NeverDisablesCertificateVerificationCertificate())
 }
 
@@ -385,33 +398,36 @@ func (a *app) clientSetupExamples(t *ui.Theme) {
 	s := &a.clientUI
 	p := a.clientProxy()
 	running := a.srv != nil && a.srv.Running()
-	// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceL)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 	ui.ScrollView().Style(style.Shrink(1), style.MinHeight(0), style.Gap(t.Space(uikit.SpaceL))).Children(func() {
 		uikit.SettingsCard("", func() {
 			uikit.SettingsCardBlock("", "", func() {
 				ui.Form(func() {
 					uikit.FormRow(locales.ClientRuntime(), "", "", func() {
-						uikit.Select(&s.runtime, []string{"cURL", "Node.js", "Python", "Go"}).Label(locales.ClientRuntime()).Width(uikit.WidthField)
+						uikit.Select(bound(&s.runtime), []string{"cURL", "Node.js", "Python", "Go"}).Label(locales.ClientRuntime()).Style(style.Width(uikit.WidthField))
 					})
 					uikit.FormRow(locales.SetupHttpsUrl(), "", "", func() {
-						uikit.Input(&s.url).Label(locales.SetupHttpsUrl()).FillWidth()
+						uikit.Input(bound(&s.url)).Style(style.Width(style.Fill)).Label(locales.SetupHttpsUrl())
 					})
 				})
 			})
 		})
-		uikit.SettingsCard("", func() {
-			uikit.SettingsCardBlock("", "", func() {
-				addr := p.Addr
-				uikit.Body(locales.ProxyListener(cmp.Or(addr, locales.NotRunning())))
-				uikit.Meta(locales.TheExampleTrustsOnlyThe())
-				example := clientExample(s.runtime, addr, p.CAPath, s.url)
-				clientActionButton(locales.CopyClientExample(), running).Disabled(addr == "" || p.CAPath == "").OnClick(func() {
-					// TODO(mygo 1.0): c.Services is gone: take c := ui.Current() before a goroutine starts and change signals in c.Post
-					c.Services().WriteClipboard(example)
-					a.done(locales.CopiedClientSetup(s.runtime))
+		// The example is made from the runtime and URL above it, so it is
+		// made anew as either changes; the fields themselves stay mounted.
+		type exampleKey struct{ runtime, url string }
+		ui.DynamicOn(seeing(func() exampleKey { return exampleKey{s.runtime, s.url} }).Get, func(key exampleKey) {
+			uikit.SettingsCard("", func() {
+				uikit.SettingsCardBlock("", "", func() {
+					addr := p.Addr
+					uikit.Body(locales.ProxyListener(cmp.Or(addr, locales.NotRunning())))
+					uikit.Meta(locales.TheExampleTrustsOnlyThe())
+					example := clientExample(key.runtime, addr, p.CAPath, key.url)
+					clientActionButton(locales.CopyClientExample(), running).Disabled(addr == "" || p.CAPath == "").OnClick(act(func() {
+						c.WriteClipboard(example)
+						a.done(locales.CopiedClientSetup(key.runtime))
+					}))
+					uikit.Code(example).Selectable()
+					uikit.Meta(locales.RunItThenUseDiagnose())
 				})
-				uikit.Code(example).Selectable()
-				uikit.Meta(locales.RunItThenUseDiagnose())
 			})
 		})
 	})

@@ -34,33 +34,32 @@ func numberText(text *string, value float64) {
 // from the URL, so there are no rows to add or remove; a blank value is sent as
 // {{name}}.
 func (a *app) pathEditor(d *requestDocument, t *ui.Theme) {
-	d.pathRows = pathRowsFor(d.composeURL, d.pathRows)
-	if len(d.pathRows) == 0 {
-		return
-	}
-	noun := locales.Parameter()
-	// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	ui.Column().Style(style.Gap(t.Space(uikit.SpaceM))).Children(func() {
-		uikit.Label(locales.PathParameters())
-		// TODO(mygo 1.0): this loop runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
-		for i := range d.pathRows {
-			r := &d.pathRows[i]
-			// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-			ui.Row().Key(fmt.Sprintf("path-row-%d", i)).Style(style.Height(uikit.HeightRow), style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
-				// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceXS)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-				ui.Row().Style(style.Width(uikit.WidthNarrow), style.Gap(t.Space(uikit.SpaceXS)), style.Align(style.Center)).Children(func() {
-					uikit.DataBody(":" + r.Name).SingleLine().Shrink(1)
-					a.unicodeMarker(fmt.Sprintf("path-name-hint-%d", i), r.Name, false)
-				})
-				ui.Box().Style(style.Basis(0), style.Grow(1), style.MinWidth(0), style.Height(style.Fill)).Children(func() {
-					// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceXS)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-					ui.Row().Style(style.Width(style.Fill), style.Align(style.Center), style.Gap(t.Space(uikit.SpaceXS))).Children(func() {
-						a.variableGridInput(fmt.Sprintf("path-value-%d", i), &r.Value, locales.Value(), locales.ValueOfRow(noun, i+1), d.composeCollection, false, true).Style(style.Grow(1), style.MinWidth(0))
-						a.unicodeMarker(fmt.Sprintf("path-value-hint-%d", i), r.Value, false)
+	// The names come from the URL; a name added or removed makes the rows
+	// anew, while a value typed into one is bound.
+	ui.DynamicOn(see(func() string { return strings.Join(request.PathNames(d.composeURL), "\x00") }), func(string) {
+		d.pathRows = pathRowsFor(d.composeURL, d.pathRows)
+		if len(d.pathRows) == 0 {
+			return
+		}
+		noun := locales.Parameter()
+		ui.Column().Style(style.Gap(t.Space(uikit.SpaceM))).Children(func() {
+			uikit.Label(locales.PathParameters())
+			for i := range d.pathRows {
+				r := &d.pathRows[i]
+				ui.Row().Key(fmt.Sprintf("path-row-%d", i)).Style(style.Height(uikit.HeightRow), style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
+					ui.Row().Style(style.Width(uikit.WidthNarrow), style.Gap(t.Space(uikit.SpaceXS)), style.Align(style.Center)).Children(func() {
+						uikit.DataBody(":"+r.Name).Style(style.SingleLine(true), style.Shrink(1))
+						a.unicodeMarker(fmt.Sprintf("path-name-hint-%d", i), r.Name, false)
+					})
+					ui.Box().Style(style.Basis(0), style.Grow(1), style.MinWidth(0), style.Height(style.Fill)).Children(func() {
+						ui.Row().Style(style.Width(style.Fill), style.Align(style.Center), style.Gap(t.Space(uikit.SpaceXS))).Children(func() {
+							a.variableGridInput(fmt.Sprintf("path-value-%d", i), &r.Value, locales.Value(), locales.ValueOfRow(noun, i+1), d.composeCollection, false, true).Style(style.Grow(1), style.MinWidth(0))
+							a.unicodeMarker(fmt.Sprintf("path-value-hint-%d", i), r.Value, false)
+						})
 					})
 				})
-			})
-		}
+			}
+		})
 	})
 }
 
@@ -84,6 +83,12 @@ func pathRowsFor(url string, rows []request.Field) []request.Field {
 
 func (a *app) paramsEditor(d *requestDocument, t *ui.Theme) {
 	a.pathEditor(d, t)
+	// The rows follow a URL changed elsewhere, as the address bar's edits.
+	// The table's own edits write the URL and mark it as read, so they never
+	// remake the rows the reader is typing in.
+	revision := ui.NewSignal(0)
+	// The first mount reads a URL that no table has read yet; later edits
+	// elsewhere follow the same way, while an edit here marks the URL read.
 	if d.querySource != d.composeURL {
 		rows, err := queryRowsFor(d.composeURL, d.queryRows)
 		d.querySource, d.queryRows, d.queryError = d.composeURL, rows, ""
@@ -91,36 +96,58 @@ func (a *app) paramsEditor(d *requestDocument, t *ui.Theme) {
 			d.queryError = err.Error()
 		}
 	}
-	if d.queryError != "" {
-		uikit.ErrorText(d.queryError)
-	}
+	first := true
+	ui.Watch(see(func() string { return d.composeURL }), func(v, _ string) {
+		if first {
+			first = false
+			return
+		}
+		if d.querySource == v {
+			return
+		}
+		rows, err := queryRowsFor(v, d.queryRows)
+		d.querySource, d.queryRows, d.queryError = v, rows, ""
+		if err != nil {
+			d.queryError = err.Error()
+		}
+		revision.Set(revision.Peek() + 1)
+		changed()
+	})
+	ui.Show(seeing(func() bool { return d.queryError != "" }), func() {
+		uikit.ErrorText(see(func() string { return d.queryError }))
+	})
 	// Query params heads its table only when Path variables stands above it:
 	// on its own, the Params tab already says what the table holds.
 	queryCaption := ""
 	if len(d.pathRows) > 0 {
 		queryCaption = locales.QueryParams()
 	}
-	if a.requestFieldsEditor(&d.queryRows, fieldsOptions{collection: d.composeCollection, caption: queryCaption,
-		key: "parameter", focus: d.unicodeHandle, description: true, measure: &d.fieldTablePane, seen: &d.fieldTableWidth}, locales.Parameter()) {
+	update := func() {
 		u, err := url.Parse(d.composeURL)
-		if err == nil {
-			encode := a.inheritance(d.composeCollection).InheritSettings(d.settings).EncodesURL()
-			var parts []string
-			for _, row := range d.queryRows {
-				if row.Disabled || row.Name == "" && row.Value == "" {
-					continue
-				}
-				if encode {
-					parts = append(parts, url.QueryEscape(row.Name)+"="+url.QueryEscape(row.Value))
-				} else {
-					parts = append(parts, row.Name+"="+row.Value)
-				}
-			}
-			u.RawQuery, u.ForceQuery = strings.Join(parts, "&"), false
-			d.composeURL = u.String()
-			d.querySource = d.composeURL
+		if err != nil {
+			return
 		}
+		encode := a.inheritance(d.composeCollection).InheritSettings(d.settings).EncodesURL()
+		var parts []string
+		for _, row := range d.queryRows {
+			if row.Disabled || row.Name == "" && row.Value == "" {
+				continue
+			}
+			if encode {
+				parts = append(parts, url.QueryEscape(row.Name)+"="+url.QueryEscape(row.Value))
+			} else {
+				parts = append(parts, row.Name+"="+row.Value)
+			}
+		}
+		u.RawQuery, u.ForceQuery = strings.Join(parts, "&"), false
+		d.composeURL = u.String()
+		d.querySource = d.composeURL
 	}
+	ui.DynamicOn(see(revision.Get), func(int) {
+		a.requestFieldsEditor(&d.queryRows, fieldsOptions{collection: d.composeCollection, caption: queryCaption,
+			key: "parameter", focus: d.unicodeHandle, description: true, measure: &d.fieldTablePane, seen: &d.fieldTableWidth,
+			onChange: update}, locales.Parameter())
+	})
 }
 
 // queryRowsFor reads a URL's query rows in their written order and carries a
@@ -203,7 +230,6 @@ func queryDescriptionsFor(raw string, rows []request.Field) []string {
 	return out
 }
 
-// TODO(mygo 1.0): ui.Handle is gone: an ui.Element lasts as long as the element; keep it with .Ref(&el)
 // fieldsOptions says what a row table edits: file parts carry a File flag,
 // and header values are masked while their key is a credential.
 type fieldsOptions struct {
@@ -231,12 +257,12 @@ type fieldsOptions struct {
 	// key is the locale-independent name used for row focus handles and the
 	// table's own empty-row state.
 	key string
-	// focus hands a row cell its handle, so a send warning can open it.
-	focus func(string) *ui.Handle
+	// focus hands a row cell its element, so a send warning can open it.
+	focus func(string) *ui.Element
 	// measure receives the table's laid-out width, which decides whether the
 	// Description column fits. seen keeps the last non-zero width while the
 	// table is not mounted, so a mode switch does not flash a column.
-	measure *ui.Handle
+	measure *ui.Element
 	seen    *float32
 	// filters are the captured values a row's context menu offers, by name.
 	filters map[string][]string
@@ -247,6 +273,10 @@ type fieldsOptions struct {
 	// user's rows. override adds one as an editable header.
 	generated []request.GeneratedHeader
 	override  func(name string)
+	// onChange runs after a cell's edit, an add or a remove, so the screen
+	// that owns the rows can write what they now say: the URL's query, the
+	// headers block. It runs on the UI thread, in the handler.
+	onChange func()
 }
 
 // fieldsKey is stable across languages: a localized noun labels the row, but
@@ -259,9 +289,11 @@ func fieldsKey(opts fieldsOptions, noun, part string, row int) string {
 // parts all survive saving. Only Send/export reads a selected file. The table
 // itself is the kit's grid: its trailing empty row adds a row when typed into.
 func (a *app) requestFieldsEditor(rows *[]request.Field, opts fieldsOptions, noun string) bool {
-	c := ui.Current()
-	t := c.Theme()
-	changed, remove := false, -1
+	t := ui.Current().Theme()
+	edit := opts.onChange
+	if edit == nil {
+		edit = func() {}
+	}
 	auto := len(opts.generated)
 	// A grid cell's minimum describes its content; each editable titled
 	// column also keeps GridCellPadding at both sides.
@@ -283,294 +315,323 @@ func (a *app) requestFieldsEditor(rows *[]request.Field, opts fieldsOptions, nou
 	if opts.file || opts.fileRoom || opts.secret && slices.ContainsFunc(*rows, func(r request.Field) bool { return sensitiveHeader(r.Name) }) {
 		valueMin += uikit.HeightRowAction + t.Space(uikit.SpaceXS)
 	}
-	showDescription := false
-	if opts.description {
-		// The table's own width from the frame before, as the pane's tab row
-		// measures itself. Moving the divider or stacking the panes changes it
-		// on the next frame.
+	window := ui.Current().Size()
+	// The table's own width decides whether the Description column fits, and
+	// follows the pane as it is resized or the divider moves. The readers are
+	// made once here, not in the memo: each one a binding reads follows the
+	// element.
+	var tableSize ui.Reader[ui.Size]
+	if opts.measure != nil {
+		tableSize = opts.measure.Size()
+	}
+	paneSize := a.editorReqPane.Size()
+	showDescription := func() bool {
+		if !opts.description {
+			return false
+		}
 		tableWidth := float32(0)
-		if opts.measure != nil {
-			tableWidth = opts.measure.Bounds().W
-		}
-		if tableWidth > 0 && opts.seen != nil {
-			*opts.seen = tableWidth
-		}
-		if tableWidth == 0 && opts.seen != nil {
-			tableWidth = *opts.seen
+		if tableSize != nil {
+			tableWidth = tableSize.Get().Width
 		}
 		if tableWidth == 0 {
-			// No table has been laid out yet in this pane: use the request
-			// pane's committed width, less the content's side padding, and
-			// only fall back to the window before the first frame.
-			if b := a.editorReqPane.Bounds(); b.W > 0 {
-				tableWidth = b.W - 2*t.Space(uikit.SpaceL)
-			}
+			tableWidth = paneSize.Get().Width - 2*t.Space(uikit.SpaceL)
 		}
-		if tableWidth > 0 {
-			left := tableWidth - uikit.HeightControl - keyMin - valueMin - 2*cellInset
-			if opts.contentType && a.showFieldContentTypes {
-				left -= contentTypeMin + cellInset
-			}
-			showDescription = left >= uikit.WidthNarrow+cellInset
-		} else {
-			// No layout yet: use the window so the first frame at a wide size
-			// does not flash the narrow layout.
-			// TODO(mygo 1.0): c.Size() returns a ui.Reader[ui.Size] (.Get().Width, .Get().Height) in 1.0: read it with Get in a binding to follow it
-			width, _ := c.Size()
-			showDescription = width >= uikit.WidthWide*6+uikit.HeightControl*2
+		if tableWidth <= 0 {
+			return window.Get().Width >= uikit.WidthWide*6+uikit.HeightControl*2
 		}
+		left := tableWidth - uikit.HeightControl - keyMin - valueMin - 2*cellInset
+		if opts.contentType && a.showFieldContentTypes {
+			left -= contentTypeMin + cellInset
+		}
+		return left >= uikit.WidthNarrow+cellInset
 	}
 	descriptionGrow, descriptionMin := float32(2), float32(uikit.WidthNarrow)
-	columns := []uikit.KeyValueColumn{
-		{
-			Width: uikit.HeightControl,
-			Cell: func(row int, _, _ ui.Element) {
-				if row < auto {
-					// A generated row has no switch: overriding it is the
-					// only way to make it the user's own.
-					return
-				}
-				r := &(*rows)[row-auto]
-				enabled := !r.Disabled
-				ui.Box().Style(style.Width(style.Fill), style.Height(style.Fill), style.Align(style.Center), style.Justify(style.Center)).Children(func() {
-					if uikit.Tip(uikit.OutlineCheckbox(&enabled, "").Label(locales.EnableRow(noun, row-auto+1)), locales.UncheckedRowsStayHereAnd()).Changed() {
-						r.Disabled, changed = !enabled, true
-					}
-				})
-			},
-		},
-		{
-			Title: locales.Key(), Grow: keyGrow, MinWidth: keyMin,
-			Cell: func(row int, _ ui.Element, cell ui.Element) {
-				if row < auto {
-					a.generatedHeaderKey(t, opts, row)
-					return
-				}
-				r := &(*rows)[row-auto]
-				// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceXS)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-				ui.Row().Style(style.Width(style.Fill), style.Height(style.Fill), style.Align(style.Center), style.Gap(t.Space(uikit.SpaceXS))).Children(func() {
-					keyName := fieldsKey(opts, noun, "key", row-auto+1)
-					var headers []headerCompletion
-					if opts.header {
-						headers = append(headers, headerCompletion{kind: completeHeaderName})
-					}
-					field := a.variableGridInput(keyName, &r.Name, locales.Key(), locales.KeyOfRow(noun, row-auto+1), opts.collection, false, false, headers...).
-						Style(style.Grow(1), style.MinWidth(0))
-					if opts.focus != nil {
-						// TODO(mygo 1.0): Bind is gone: keep the element with .Ref(&el)
-						field.Bind(opts.focus(keyName))
-					}
-					field = uikit.TruncatedCell(field, r.Name, false, t.Space(uikit.GridCellPadding), style.Palette.Background)
-					cellBorder(t, cell, field, false, false)
-					if values, ok := opts.filters[r.Name]; ok {
-						// The capture's own values are what a filter can
-						// search for, as the reader offers them.
-						uikit.ContextMenu(field, a.headerFilterMenu(r.Name, values))
-					}
-					a.unicodeMarker(fmt.Sprintf("%s-key-hint-%d", noun, row-auto+1), r.Name, false)
-					// TODO(mygo 1.0): Changed() is gone: .OnChange(fn) runs after the user changes the widget's value; ui.Watch or ui.Effect on its signal follow the app's writes too
-					if field.Changed() {
-						changed = true
-					}
-				})
-			},
-		},
-		{
-			Title: locales.Value(), Grow: valueGrow, MinWidth: valueMin,
-			Cell: func(row int, line, cell ui.Element) {
-				if row < auto {
-					a.generatedHeaderValue(t, opts, row)
-					return
-				}
-				r := &(*rows)[row-auto]
-				// Masked until the reader reveals this row with its eye: the
-				// keyboard alone never shows a credential, so tabbing
-				// through a table cannot put one on a shared screen.
-				secret := opts.secret && sensitiveHeader(r.Name)
-				masked := secret && !r.Revealed
-				// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceXS)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-				ui.Row().Style(style.Width(style.Fill), style.Height(style.Fill), style.Align(style.Center), style.Gap(t.Space(uikit.SpaceXS))).Children(func() {
-					valueKey := fieldsKey(opts, noun, "value", row-auto+1)
-					var headers []headerCompletion
-					if opts.header && strings.TrimSpace(r.Name) != "" {
-						headers = append(headers, headerCompletion{kind: completeHeaderValue, header: r.Name})
-					}
-					value := a.variableGridInput(valueKey, &r.Value, locales.Value(), locales.ValueOfRow(noun, row-auto+1), opts.collection, masked, false, headers...).
-						Style(style.Grow(1), style.MinWidth(0))
-					if opts.focus != nil {
-						value.Bind(opts.focus(valueKey))
-					}
-					if masked {
-						value.Password()
-					}
-					fill := style.Palette.Background
-					if secret && r.Revealed {
-						// The cell tint is composited the same way under the
-						// ellipsis patch, so the cut leaves no seam.
-						fill = style.Palette.Accent.Alpha(0.06).Over(t.Background)
-						// TODO(mygo 1.0): .Background is an attribute now: put s.Background(…) in the element's Style, given a signal or a function of the state
-						value.Background(style.Palette.Accent.Alpha(0.06))
-					}
-					// A long value reads in full on hover, without the click
-					// that would move the keyboard into it.
-					value = uikit.TruncatedCell(value, r.Value, masked, t.Space(uikit.GridCellPadding), fill)
-					cellBorder(t, cell, value, masked, secret && r.Revealed)
-					// Scan the raw value even when masked; the hint then names
-					// only code points, kinds and positions.
-					a.unicodeMarker(fmt.Sprintf("%s-value-hint-%d", noun, row-auto+1), r.Value, masked)
-					// TODO(mygo 1.0): Changed() is gone: .OnChange(fn) runs after the user changes the widget's value; ui.Watch or ui.Effect on its signal follow the app's writes too
-					if value.Changed() {
-						changed = true
-					}
-					if opts.file {
-						toggle := uikit.RowIconButton(locales.FilePartLabel(row-auto+1), locales.SendAsFile(), fileInputIcon)
-						if r.File {
-							toggle.Background(style.Palette.Accent.Alpha(0.18)).TextColor(style.Palette.Accent)
+	ui.DynamicOn(seeing(showDescription).Get, func(showDescription bool) {
+		// The rows are made again when one is added or removed: a cell keeps
+		// the field it edits while the count is the same.
+		ui.DynamicOn(see(func() int { return len(*rows) }), func(int) {
+			columns := []uikit.KeyValueColumn{
+				{
+					Width: uikit.HeightControl,
+					Cell: func(row int, _, _ ui.Element) {
+						if row < auto {
+							// A generated row has no switch: overriding it is the
+							// only way to make it the user's own.
+							return
 						}
-						if toggle.Clicked() {
-							r.File = !r.File
-							changed = true
+						r := &(*rows)[row-auto]
+						on := ui.NewSignal(!r.Disabled)
+						settingWatch(on, func(v bool) {
+							r.Disabled = !v
+							edit()
+							changed()
+						})
+						ui.Box().Style(style.Width(style.Fill), style.Height(style.Fill), style.Align(style.Center), style.Justify(style.Center)).Children(func() {
+							uikit.Tip(uikit.OutlineCheckbox(on, "").Label(locales.EnableRow(noun, row-auto+1)), locales.UncheckedRowsStayHereAnd())
+						})
+					},
+				},
+				{
+					Title: locales.Key(), Grow: keyGrow, MinWidth: keyMin,
+					Cell: func(row int, _ ui.Element, cell ui.Element) {
+						if row < auto {
+							a.generatedHeaderKey(t, opts, row)
+							return
 						}
-					}
-					if secret {
-						label := locales.RevealRow(noun, row-auto+1)
-						if r.Revealed {
-							label = locales.HideRow(noun, row-auto+1)
+						r := &(*rows)[row-auto]
+						ui.Row().Style(style.Width(style.Fill), style.Height(style.Fill), style.Align(style.Center), style.Gap(t.Space(uikit.SpaceXS))).Children(func() {
+							keyName := fieldsKey(opts, noun, "key", row-auto+1)
+							var headers []headerCompletion
+							if opts.header {
+								headers = append(headers, headerCompletion{kind: completeHeaderName})
+							}
+							sig, in, el := a.gridField(keyName, &r.Name, locales.Key(), locales.KeyOfRow(noun, row-auto+1), opts.collection, false, false, headers...)
+							if opts.focus != nil {
+								if f := opts.focus(keyName); f != nil {
+									el.Ref(f)
+								}
+							}
+							settingWatch(sig, func(string) {
+								edit()
+								changed()
+							})
+							field := uikit.TruncatedCell(in, see(func() string { return r.Name }), false, t.Space(uikit.GridCellPadding), style.Palette.Background)
+							cellBorder(t, cell, field, false, false)
+							if values, ok := opts.filters[r.Name]; ok {
+								// The capture's own values are what a filter can
+								// search for, as the reader offers them.
+								uikit.ContextMenu(field, a.headerFilterMenu(r.Name, values))
+							}
+							a.unicodeMarker(fmt.Sprintf("%s-key-hint-%d", noun, row-auto+1), r.Name, false)
+						})
+					},
+				},
+				{
+					Title: locales.Value(), Grow: valueGrow, MinWidth: valueMin,
+					Cell: func(row int, line, cell ui.Element) {
+						if row < auto {
+							a.generatedHeaderValue(t, opts, row)
+							return
 						}
-						reveal := uikit.RowIconButton(label, locales.CredentialsAreMaskedByDefault(), eyeIcon).Shrink(0)
-						if r.Revealed {
-							reveal.TextColor(style.Palette.Accent)
+						r := &(*rows)[row-auto]
+						// Masked until the reader reveals this row with its eye: the
+						// keyboard alone never shows a credential, so tabbing
+						// through a table cannot put one on a shared screen.
+						secret := opts.secret && sensitiveHeader(r.Name)
+						masked := secret && !r.Revealed
+						hovered := ui.NewSignal(false)
+						line.OnHover(hovered.Set)
+						ui.Row().Style(style.Width(style.Fill), style.Height(style.Fill), style.Align(style.Center), style.Gap(t.Space(uikit.SpaceXS))).Children(func() {
+							valueKey := fieldsKey(opts, noun, "value", row-auto+1)
+							var headers []headerCompletion
+							if opts.header && strings.TrimSpace(r.Name) != "" {
+								headers = append(headers, headerCompletion{kind: completeHeaderValue, header: r.Name})
+							}
+							sig, in, el := a.gridField(valueKey, &r.Value, locales.Value(), locales.ValueOfRow(noun, row-auto+1), opts.collection, masked, false, headers...)
+							if opts.focus != nil {
+								if f := opts.focus(valueKey); f != nil {
+									el.Ref(f)
+								}
+							}
+							in.Password(masked)
+							settingWatch(sig, func(string) {
+								edit()
+								changed()
+							})
+							fill := style.Palette.Background
+							if secret && r.Revealed {
+								// The cell tint is composited the same way under the
+								// ellipsis patch, so the cut leaves no seam.
+								fill = style.Palette.Accent.Alpha(0.06).Over(t.Background)
+								el.Style(style.Background(style.Palette.Accent.Alpha(0.06)))
+							}
+							// A long value reads in full on hover, without the click
+							// that would move the keyboard into it.
+							value := uikit.TruncatedCell(in, see(func() string { return r.Value }), masked, t.Space(uikit.GridCellPadding), fill)
+							cellBorder(t, cell, value, masked, secret && r.Revealed)
+							// Scan the raw value even when masked; the hint then names
+							// only code points, kinds and positions.
+							a.unicodeMarker(fmt.Sprintf("%s-value-hint-%d", noun, row-auto+1), r.Value, masked)
+							if opts.file {
+								toggle := uikit.RowIconButton(locales.FilePartLabel(row-auto+1), locales.SendAsFile(), fileInputIcon)
+								if r.File {
+									toggle.Style(style.Background(style.Palette.Accent.Alpha(0.18)), style.TextColor(style.Palette.Accent))
+								}
+								toggle.OnClick(act(func() {
+									r.File = !r.File
+									edit()
+								}))
+							}
+							if secret {
+								label := locales.RevealRow(noun, row-auto+1)
+								if r.Revealed {
+									label = locales.HideRow(noun, row-auto+1)
+								}
+								reveal := uikit.RowIconButton(label, locales.CredentialsAreMaskedByDefault(), eyeIcon).Style(style.Shrink(0))
+								if r.Revealed {
+									reveal.Style(style.TextColor(style.Palette.Accent))
+								}
+								reveal.OnClick(act(func() {
+									r.Revealed = !r.Revealed
+								}))
+							}
+							label := locales.RemoveRow(noun, row-auto+1)
+							button := uikit.RowIconButton(label, label, closeIcon).Style(style.Shrink(0))
+							// Keep the control mounted, named and in the Tab order even
+							// while quiet. Any focus in the row reveals its action.
+							button.Style(style.Dynamic(func() style.Attr {
+								if hovered.Get() || line.FocusWithin() {
+									return style.Attr{}
+								}
+								return style.Opacity(0)
+							}))
+							button.OnClick(act(func() {
+								*rows = slices.Delete(*rows, row-auto, row-auto+1)
+								edit()
+							}))
+						})
+					},
+				},
+			}
+			contentTypeColumn := -1
+			if opts.contentType && a.showFieldContentTypes {
+				contentTypeColumn = len(columns)
+				columns = append(columns, uikit.KeyValueColumn{
+					Title: locales.ContentType(), Grow: 1, MinWidth: contentTypeMin,
+					Cell: func(row int, _ ui.Element, cell ui.Element) {
+						if row < auto {
+							return
 						}
-						if reveal.Clicked() {
-							r.Revealed = !r.Revealed
-						}
-					}
-					label := locales.RemoveRow(noun, row-auto+1)
-					button := uikit.RowIconButton(label, label, closeIcon).FocusRingOffset(-2).Shrink(0)
-					// Keep the control mounted, named and in the Tab order even while
-					// quiet. Any focus in the row reveals its action.
-					if !line.Hovered() && !line.FocusWithin() {
-						button.Style(ui.LiveOpacity(0))
-					}
-					if button.Clicked() {
-						remove = row - auto
-					}
+						r := &(*rows)[row-auto]
+						ui.Row().Style(style.Width(style.Fill), style.Height(style.Fill), style.Align(style.Center), style.Gap(t.Space(uikit.SpaceXS))).Children(func() {
+							key := fieldsKey(opts, noun, "content-type", row-auto+1)
+							sig, in, el := a.gridField(key, &r.ContentType, locales.Auto(), locales.ContentType(), opts.collection, false, false)
+							if opts.focus != nil {
+								if f := opts.focus(key); f != nil {
+									el.Ref(f)
+								}
+							}
+							settingWatch(sig, func(string) {
+								edit()
+								changed()
+							})
+							field := uikit.TruncatedCell(in, see(func() string { return r.ContentType }), false, t.Space(uikit.GridCellPadding), style.Palette.Background)
+							cellBorder(t, cell, field, false, false)
+							a.unicodeMarker(fmt.Sprintf("%s-content-type-hint-%d", noun, row-auto+1), r.ContentType, false)
+						})
+					},
 				})
-			},
-		},
-	}
-	contentTypeColumn := -1
-	// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
-	if opts.contentType && a.showFieldContentTypes {
-		contentTypeColumn = len(columns)
-		columns = append(columns, uikit.KeyValueColumn{
-			Title: locales.ContentType(), Grow: 1, MinWidth: contentTypeMin,
-			Cell: func(row int, _ ui.Element, cell ui.Element) {
-				if row < auto {
-					return
-				}
-				r := &(*rows)[row-auto]
-				// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceXS)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-				ui.Row().Style(style.Width(style.Fill), style.Height(style.Fill), style.Align(style.Center), style.Gap(t.Space(uikit.SpaceXS))).Children(func() {
-					field := a.variableGridInput(fieldsKey(opts, noun, "content-type", row-auto+1), &r.ContentType,
-						locales.ContentType(), locales.ContentTypeOfRow(noun, row-auto+1), opts.collection, false, false).
-						Placeholder(locales.Auto()).Style(style.Grow(1), style.MinWidth(0))
-					if opts.focus != nil {
-						field.Bind(opts.focus(fieldsKey(opts, noun, "content-type", row-auto+1)))
-					}
-					field = uikit.TruncatedCell(field, r.ContentType, false, t.Space(uikit.GridCellPadding), style.Palette.Background)
-					cellBorder(t, cell, field, false, false)
-					a.unicodeMarker(fmt.Sprintf("%s-content-type-hint-%d", noun, row-auto+1), r.ContentType, false)
-					// TODO(mygo 1.0): Changed() is gone: .OnChange(fn) runs after the user changes the widget's value; ui.Watch or ui.Effect on its signal follow the app's writes too
-					if field.Changed() {
-						changed = true
-					}
+			}
+			descriptionColumn := -1
+			if showDescription {
+				descriptionColumn = len(columns)
+				columns = append(columns, uikit.KeyValueColumn{
+					Title: locales.Description(), Grow: descriptionGrow, MinWidth: descriptionMin,
+					Cell: func(row int, _ ui.Element, cell ui.Element) {
+						if row < auto {
+							return
+						}
+						r := &(*rows)[row-auto]
+						ui.Row().Style(style.Width(style.Fill), style.Height(style.Fill), style.Align(style.Center), style.Gap(t.Space(uikit.SpaceXS))).Children(func() {
+							key := fieldsKey(opts, noun, "description", row-auto+1)
+							sig, in, el := a.gridField(key, &r.Description, locales.Description(), locales.DescriptionOfRow(noun, row-auto+1), opts.collection, false, false)
+							if opts.focus != nil {
+								if f := opts.focus(key); f != nil {
+									el.Ref(f)
+								}
+							}
+							settingWatch(sig, func(string) {
+								edit()
+								changed()
+							})
+							field := uikit.TruncatedCell(in, see(func() string { return r.Description }), false, t.Space(uikit.GridCellPadding), style.Palette.Background)
+							cellBorder(t, cell, field, false, false)
+							a.unicodeMarker(fmt.Sprintf("%s-description-hint-%d", noun, row-auto+1), r.Description, false)
+						})
+					},
 				})
-			},
-		})
-	}
-	descriptionColumn := -1
-	if showDescription {
-		descriptionColumn = len(columns)
-		columns = append(columns, uikit.KeyValueColumn{
-			Title: locales.Description(), Grow: descriptionGrow, MinWidth: descriptionMin,
-			Cell: func(row int, _ ui.Element, cell ui.Element) {
-				if row < auto {
-					return
+			}
+			var emptyRowText map[int]string
+			if descriptionColumn >= 0 || contentTypeColumn >= 0 {
+				emptyRowText = map[int]string{}
+				if contentTypeColumn >= 0 {
+					emptyRowText[contentTypeColumn] = locales.Auto()
 				}
-				r := &(*rows)[row-auto]
-				// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceXS)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-				ui.Row().Style(style.Width(style.Fill), style.Height(style.Fill), style.Align(style.Center), style.Gap(t.Space(uikit.SpaceXS))).Children(func() {
-					field := a.variableGridInput(fieldsKey(opts, noun, "description", row-auto+1), &r.Description,
-						locales.Description(), locales.DescriptionOfRow(noun, row-auto+1), opts.collection, false, false).
-						Style(style.Grow(1), style.MinWidth(0))
-					if opts.focus != nil {
-						field.Bind(opts.focus(fieldsKey(opts, noun, "description", row-auto+1)))
-					}
-					field = uikit.TruncatedCell(field, r.Description, false, t.Space(uikit.GridCellPadding), style.Palette.Background)
-					cellBorder(t, cell, field, false, false)
-					a.unicodeMarker(fmt.Sprintf("%s-description-hint-%d", noun, row-auto+1), r.Description, false)
-					// TODO(mygo 1.0): Changed() is gone: .OnChange(fn) runs after the user changes the widget's value; ui.Watch or ui.Effect on its signal follow the app's writes too
-					if field.Changed() {
-						changed = true
-					}
-				})
-			},
-		})
-	}
-	var emptyRowText map[int]string
-	if descriptionColumn >= 0 || contentTypeColumn >= 0 {
-		emptyRowText = map[int]string{}
-		if contentTypeColumn >= 0 {
-			emptyRowText[contentTypeColumn] = locales.Auto()
-		}
-		if descriptionColumn >= 0 {
-			emptyRowText[descriptionColumn] = locales.Description()
-		}
-	}
-	uikit.KeyValueTable(uikit.KeyValueTableOptions{
-		Key:              "kv:" + cmp.Or(opts.key, noun),
-		Caption:          opts.caption,
-		CaptionEnd:       opts.captionEnd,
-		HeaderEnd:        opts.headerEnd,
-		Columns:          columns,
-		Rows:             auto + len(*rows),
-		KeyColumn:        1,
-		ValueColumn:      2,
-		KeyPlaceholder:   locales.Key(),
-		ValuePlaceholder: locales.Value(),
-		KeyLabel:         locales.KeyOfRow(noun, len(*rows)+1),
-		ValueLabel:       locales.ValueOfRow(noun, len(*rows)+1),
-		EmptyRowText:     emptyRowText,
-		Measure:          opts.measure,
-		OnAdd: func(key, value string, valueCell bool) {
-			*rows = append(*rows, request.Field{Name: key, Value: value})
-			changed = true
-			if opts.focus != nil {
-				part := "key"
-				if valueCell {
-					part = "value"
-				}
-				if handle := opts.focus(fieldsKey(opts, noun, part, len(*rows))); handle != nil {
-					handle.Focus()
+				if descriptionColumn >= 0 {
+					emptyRowText[descriptionColumn] = locales.Description()
 				}
 			}
-		},
+			uikit.KeyValueTable(uikit.KeyValueTableOptions{
+				Key:              "kv:" + cmp.Or(opts.key, noun),
+				Caption:          opts.caption,
+				CaptionEnd:       opts.captionEnd,
+				HeaderEnd:        opts.headerEnd,
+				Columns:          columns,
+				Rows:             func() int { return auto + len(*rows) },
+				KeyColumn:        1,
+				ValueColumn:      2,
+				KeyPlaceholder:   locales.Key(),
+				ValuePlaceholder: locales.Value(),
+				KeyLabel:         locales.KeyOfRow(noun, len(*rows)+1),
+				ValueLabel:       locales.ValueOfRow(noun, len(*rows)+1),
+				EmptyRowText:     emptyRowText,
+				Measure:          opts.measure,
+				OnAdd: func(key, value string, valueCell bool) {
+					*rows = append(*rows, request.Field{Name: key, Value: value})
+					edit()
+					changed()
+					if opts.focus != nil {
+						part := "key"
+						if valueCell {
+							part = "value"
+						}
+						if el := opts.focus(fieldsKey(opts, noun, part, len(*rows))); el != nil {
+							el.Focus()
+						}
+					}
+				},
+			})
+		})
 	})
-	if remove >= 0 {
-		*rows = slices.Delete(*rows, remove, remove+1)
-		changed = true
+	return false
+}
+
+// placeholderInput is a field with the variables' help and a placeholder, for
+// the screens that are not the auth form.
+func (a *app) placeholderInput(key string, value *string, placeholder, label, collection string, mono bool) ui.Element {
+	in := uikit.InputControl(bound(value)).Placeholder(placeholder)
+	if mono {
+		in.Style(style.Font(uikit.FontMono))
 	}
-	return changed
+	el := in.Label(label)
+	a.attachVariables(in, key, value, label, collection, false, nil)
+	return uikit.FieldFace(el)
+}
+
+// gridField builds a table cell's input with the variables' help, and returns
+// its signal, the text input and the element the cell truncates and outlines.
+func (a *app) gridField(key string, value *string, placeholder, label, collection string, mask, mono bool, headers ...headerCompletion) (*ui.Signal[string], *ui.TextInputElement, ui.Element) {
+	sig := bound(value)
+	in := uikit.GridInput(sig).Placeholder(placeholder)
+	if mono {
+		in.Style(style.Font(uikit.FontMono))
+	}
+	var header *headerCompletion
+	if len(headers) > 0 {
+		header = &headers[0]
+	}
+	el := in.Label(label)
+	a.attachVariables(in, key, value, label, collection, mask, header)
+	return sig, in, el
 }
 
 // Base inputs keep the grid's cells borderless at rest without losing native
 // text editing, password handling, accessibility or keyboard focus rings.
 func requestGridInput(value *string, placeholder, label string) ui.Element {
 	c := ui.Current()
-	return uikit.InputControl(value).Label(label).Placeholder(placeholder).FillWidth().MinWidth(0).
-		FillHeight().Padding(0, c.Theme().Space(uikit.SpaceM)).Font(uikit.FontMono).
-		Border(1, style.Color{})
+	return uikit.InputControl(bound(value)).Placeholder(placeholder).Label(label).
+		Style(style.Width(style.Fill), style.MinWidth(0), style.Height(style.Fill),
+			style.Padding(0, c.Theme().Space(uikit.SpaceM)), style.Font(uikit.FontMono), style.BorderWidth(1))
 }
 
 // cellBorder lights the grid cell around a focused input, so the outline
@@ -578,17 +639,14 @@ func requestGridInput(value *string, placeholder, label string) ui.Element {
 // credential is the one cell that says so with a tint; at rest a cell is only
 // its text.
 func cellBorder(t *ui.Theme, cell, field ui.Element, masked, revealed bool) {
-	switch {
-	case revealed:
-		field.Background(t.Accent.Alpha(0.06))
-	case field.Focused():
-		// A border on the cell, not a stroke over it: the cell's own box is
-		// the grid's line, row actions included.
-		cell.BorderWidth(uikit.HairlineWidth, uikit.HairlineWidth, uikit.HairlineWidth, uikit.HairlineWidth).
-			BorderColor(t.Accent)
+	if revealed {
+		field.Style(style.Background(style.Palette.Accent.Alpha(0.06)))
 	}
+	// A border on the cell, not a stroke over it: the cell's own box is the
+	// grid's line, row actions included. It follows the focus inside it.
+	cell.Style(style.FocusWithin(style.BorderWidth(uikit.HairlineWidth), style.BorderColor(style.Palette.Accent)))
 	if masked {
-		field.TextColor(t.TextMuted)
+		field.Style(style.TextColor(style.Palette.TextMuted))
 	}
 }
 
@@ -735,9 +793,9 @@ func autoHeaderHelp(source request.GeneratedHeaderSource) string {
 
 // autoHeadersChip opens or closes the generated rows. It is 22 high with six
 // points of side padding, meta type and a 12-point eye.
-func autoHeadersChip(expanded bool, count int) bool {
+func (a *app) autoHeadersChip(expanded bool, count int) ui.Element {
 	c := ui.Current()
-	t, p := c.Theme(), uikit.Colors(c.Theme())
+	t := c.Theme()
 	label, icon := locales.HiddenHeaders(count), lucide.EyeOff()
 	if expanded {
 		label, icon = locales.HideAutoGeneratedHeaders(), lucide.Eye()
@@ -746,16 +804,15 @@ func autoHeadersChip(expanded bool, count int) bool {
 	b := uikit.Tip(ui.ButtonBase().Label(label), locales.AutoGeneratedHeaders())
 	// The chip's inset hangs into the pane's padding, so its eye lines up
 	// with the table's edge below it rather than six points inside it.
-	b.Height(uikit.HeightControlSmall).Padding(0, t.Space(uikit.SpaceS)).MarginStart(-t.Space(uikit.SpaceS)).Gap(t.Space(uikit.SpaceXS)).
-		Radius(uikit.RadiusControl).AlignItems(style.Center).FontSize(uikit.Scaled(uikit.TextMeta)).TextColor(style.Palette.TextMuted)
+	b.Style(style.Height(uikit.HeightControlSmall), style.Padding(0, t.Space(uikit.SpaceS)), style.MarginStart(-t.Space(uikit.SpaceS)), style.Gap(t.Space(uikit.SpaceXS)),
+		style.Radius(uikit.RadiusControl), style.Align(style.Center), style.FontSize(uikit.Scaled(uikit.TextMeta)), style.TextColor(style.Palette.TextMuted),
+		style.Hover(style.Background(uikit.P.MutedHover), style.TextColor(style.Palette.Text)))
 	b.Children(func() {
-		ui.Icon(icon).Size(12, 12)
+		ui.Icon(icon).Style(style.Width(12), style.Height(12))
 		ui.Text(label).Style(style.FontSize(uikit.Scaled(uikit.TextMeta)))
 	})
-	if b.Hovered() {
-		b.Background(p.MutedHover).TextColor(style.Palette.Text)
-	}
-	return b.Clicked()
+	b.OnClick(act(func() { a.showAutoHeaders = !a.showAutoHeaders }))
+	return b
 }
 
 // generatedHeaderKey draws a generated row's name and its info button. The
@@ -764,13 +821,10 @@ func (a *app) generatedHeaderKey(t *ui.Theme, opts fieldsOptions, row int) {
 	header := opts.generated[row]
 	// The same face and inset as an editable cell, so a generated name
 	// lines up with the user's names below it.
-	// TODO(mygo 1.0): .PaddingX(t.Space(uikit.GridCellPadding)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.PaddingX(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceXS)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 	line := ui.Row().Style(style.Width(style.Fill), style.Height(style.Fill), style.Padding(0, t.Space(uikit.GridCellPadding), 0, t.Space(uikit.GridCellPadding)), style.Align(style.Center), style.Gap(t.Space(uikit.SpaceXS))).Children(func() {
-		key := uikit.Body(header.Name).TextColor(t.TextMuted).SingleLine().Shrink(1)
+		key := uikit.Body(header.Name).Style(style.TextColor(style.Palette.TextMuted), style.SingleLine(true), style.Shrink(1))
 		uikit.Tip(key, header.Name)
-		// TODO(mygo 1.0): .TextColor(t.TextMuted) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-		info := ui.Icon(lucide.Info()).Size(uikit.IconInline, uikit.IconInline).Style(style.TextColor(t.TextMuted)).
+		info := ui.Icon(lucide.Info()).Style(style.Width(uikit.IconInline), style.Height(uikit.IconInline), style.TextColor(style.Palette.TextMuted)).
 			Label(autoHeaderHelp(header.Source))
 		uikit.Tip(info, autoHeaderHelp(header.Source))
 	})
@@ -785,9 +839,8 @@ func (a *app) generatedHeaderValue(t *ui.Theme, opts fieldsOptions, row int) {
 	if header.Source == request.GeneratedContentLength {
 		value = locales.CalculatedWhenRequestIsSent()
 	}
-	// TODO(mygo 1.0): .PaddingX(t.Space(uikit.GridCellPadding)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.PaddingX(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 	line := ui.Row().Style(style.Width(style.Fill), style.Height(style.Fill), style.Padding(0, t.Space(uikit.GridCellPadding), 0, t.Space(uikit.GridCellPadding)), style.Align(style.Center)).Children(func() {
-		text := uikit.Body(value).TextColor(t.TextMuted).SingleLine().Grow(1).MinWidth(0)
+		text := uikit.Body(value).Style(style.TextColor(style.Palette.TextMuted), style.SingleLine(true), style.Grow(1), style.MinWidth(0))
 		if value != "" {
 			uikit.Tip(text, value)
 		}
@@ -801,86 +854,94 @@ func generatedHeaderMenu(opts fieldsOptions, element ui.Element, name string) {
 		return
 	}
 	uikit.ContextMenu(element, func(m *ui.Menu) {
-		if m.Item(locales.Override()).Chosen() {
-			opts.override(name)
-		}
+		m.Item(locales.Override()).OnClick(act(func() { opts.override(name) }))
 	})
 }
 
 // headerEditor edits headers as rows, so order, duplicates, empty values and
 // disabled rows all survive. Bulk edit shows the Key: Value block for pasting.
 func (a *app) headerEditor(d *requestDocument, t *ui.Theme) {
-	c := ui.Current()
-	if d.composeHeaders != d.headerFor {
-		// The block changed elsewhere: an import, a script or the bulk editor.
-		// Reuse the row slice so a live document's fields keep their addresses,
-		// and with them the variable handles keyed by those addresses.
+	// The rows follow a block changed elsewhere: an import, a script or the
+	// bulk editor. The table's own edits write the block and mark it read.
+	revision := ui.NewSignal(0)
+	if d.headerFor != d.composeHeaders {
 		rows := parseHeaderRows(d.composeHeaders)
 		d.headerRows = append(d.headerRows[:0], rows...)
 		d.headerFor = d.composeHeaders
 	}
-	// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
-	if d.headerBulk {
-		ui.Row().Style(style.Height(uikit.HeightControl), style.Align(style.Center)).Children(func() {
-			uikit.Small(locales.Headers()).TextColor(t.Text)
-			ui.Spacer()
-			if uikit.LinkButton(locales.BulkEdit()).Clicked() {
-				a.toggleHeaderBulk(d)
-			}
-		})
-		// The editor keeps the block verbatim; the marker reads the raw text
-		// rather than its soft-wrapped display.
-		a.unicodeMarker("bulk-headers", d.composeHeaders, false)
-		// The block reads in the same editor as the body: line numbers,
-		// find and undo, one Key: Value per line.
-		if d.bulkEditor == nil || d.bulkFor != d.composeHeaders {
-			d.bulkEditor = &editor.State{Buffer: editor.NewBuffer(d.composeHeaders), NoScrollPastEnd: true, SoftWrap: true, Label: locales.RequestHeaders()}
-			d.bulkFor = d.composeHeaders
+	first := true
+	ui.Watch(see(func() string { return d.composeHeaders }), func(v, _ string) {
+		if first {
+			first = false
+			return
 		}
-		a.installUnicodeHover(d.bulkEditor)
-		a.wireVariableEditor(d.bulkEditor, d.composeCollection)
-		a.appendUnicodeDiagnostics(d.bulkEditor, d.composeHeaders)
-		requestCodeEditor(d.bulkEditor, d.unicodeHandle("header-bulk"))
-		a.bindQuickFixShortcut(d.unicodeHandle("header-bulk"))
-		a.trackEditorQuickFix(d, problemFieldHeaderRaw, d.bulkEditor)
-		a.quickFixHandleMenu(d.unicodeHandle("header-bulk"), d.bulkEditor)
-		if text := d.bulkEditor.Buffer.String(); text != d.composeHeaders {
-			d.composeHeaders, d.bulkFor = text, text
+		if d.headerFor == v {
+			return
 		}
-		return
-	}
-	generated := a.generatedHeaders(d)
-	options := fieldsOptions{secret: true, description: true, collection: d.composeCollection, header: true,
-		measure: &d.fieldTablePane, seen: &d.fieldTableWidth, headerEnd: func() {
-			if uikit.LinkButton(locales.BulkEdit()).Clicked() {
-				a.toggleHeaderBulk(d)
-			}
-		}, key: "header", focus: d.unicodeHandle, filters: a.capturedHeaders()}
-	var changed bool
-	// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
-	if len(generated) == 0 {
-		changed = a.requestFieldsEditor(&d.headerRows, options, locales.NounHeader())
-	} else {
-		options.override = func(name string) { a.overrideGeneratedHeader(d, name) }
-		// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-		ui.Column().Style(style.Width(style.Fill), style.Grow(1), style.MinHeight(0), style.Gap(t.Space(uikit.SpaceM))).Children(func() {
-			ui.Row().Style(style.Height(uikit.HeightControlSmall), style.Align(style.Center)).Children(func() {
-				if autoHeadersChip(a.showAutoHeaders, len(generated)) {
-					a.showAutoHeaders = !a.showAutoHeaders
-					// TODO(mygo 1.0): c.Invalidate is gone: change a signal, and what reads it updates (from a goroutine, in c.Post)
-					c.Invalidate()
-				}
+		// Reuse the row slice so a live document's fields keep their
+		// addresses, and with them the variable handles keyed by them.
+		rows := parseHeaderRows(v)
+		d.headerRows = append(d.headerRows[:0], rows...)
+		d.headerFor = v
+		revision.Set(revision.Peek() + 1)
+		changed()
+	})
+	ui.DynamicOn(see(func() bool { return d.headerBulk }), func(bulk bool) {
+		if bulk {
+			ui.Row().Style(style.Height(uikit.HeightControl), style.Align(style.Center)).Children(func() {
+				uikit.Small(locales.Headers()).Style(style.TextColor(style.Palette.Text))
+				ui.Spacer()
+				uikit.LinkButton(locales.BulkEdit()).OnClick(act(func() { a.toggleHeaderBulk(d) }))
 			})
-			if a.showAutoHeaders {
-				options.generated = generated
+			// The editor keeps the block verbatim; the marker reads the raw text
+			// rather than its soft-wrapped display.
+			a.unicodeMarker("bulk-headers", d.composeHeaders, false)
+			// The block reads in the same editor as the body: line numbers,
+			// find and undo, one Key: Value per line.
+			if d.bulkEditor == nil {
+				d.bulkEditor = &editor.State{Buffer: editor.NewBuffer(d.composeHeaders), NoScrollPastEnd: true, SoftWrap: true, Label: locales.RequestHeaders()}
+				d.bulkFor = d.composeHeaders
 			}
-			changed = a.requestFieldsEditor(&d.headerRows, options, locales.NounHeader())
+			followEditor(&d.composeHeaders, &d.bulkEditor, &d.bulkFor, nil)
+			a.installUnicodeHover(d.bulkEditor)
+			a.wireVariableEditor(d.bulkEditor, d.composeCollection)
+			a.appendUnicodeDiagnostics(d.bulkEditor, d.composeHeaders)
+			requestCodeEditor(d.bulkEditor, d.unicodeHandle("header-bulk"))
+			a.bindQuickFixShortcut(d.unicodeHandle("header-bulk"))
+			a.trackEditorQuickFix(d, problemFieldHeaderRaw, d.bulkEditor)
+			a.quickFixHandleMenu(d.unicodeHandle("header-bulk"), d.bulkEditor)
+			return
+		}
+		write := func() {
+			d.composeHeaders = headerRowsText(d.headerRows)
+			d.headerFor = d.composeHeaders
+		}
+		// The generated rows and the chip come and go with the request's
+		// headers and body, so the table is made again when they do.
+		ui.DynamicOn(see(func() string {
+			return strconv.Itoa(revision.Get()) + ":" + strconv.FormatBool(a.showAutoHeaders)
+		}), func(string) {
+			generated := a.generatedHeaders(d)
+			options := fieldsOptions{secret: true, description: true, collection: d.composeCollection, header: true,
+				measure: &d.fieldTablePane, seen: &d.fieldTableWidth, headerEnd: func() {
+					uikit.LinkButton(locales.BulkEdit()).OnClick(act(func() { a.toggleHeaderBulk(d) }))
+				}, key: "header", focus: d.unicodeHandle, filters: a.capturedHeaders(), onChange: write}
+			if len(generated) == 0 {
+				a.requestFieldsEditor(&d.headerRows, options, locales.NounHeader())
+				return
+			}
+			options.override = func(name string) { a.overrideGeneratedHeader(d, name) }
+			ui.Column().Style(style.Width(style.Fill), style.Grow(1), style.MinHeight(0), style.Gap(t.Space(uikit.SpaceM))).Children(func() {
+				ui.Row().Style(style.Height(uikit.HeightControlSmall), style.Align(style.Center)).Children(func() {
+					a.autoHeadersChip(a.showAutoHeaders, len(generated))
+				})
+				if a.showAutoHeaders {
+					options.generated = generated
+				}
+				a.requestFieldsEditor(&d.headerRows, options, locales.NounHeader())
+			})
 		})
-	}
-	if changed {
-		d.composeHeaders = headerRowsText(d.headerRows)
-		d.headerFor = d.composeHeaders
-	}
+	})
 }
 
 // toggleHeaderBulk opens the block, asking first when it would put a
@@ -893,316 +954,464 @@ func (a *app) toggleHeaderBulk(d *requestDocument) {
 	d.headerWarn = true
 }
 
-func (a *app) authEditor(d *requestDocument, t *ui.Theme) {
-	inherited := d.auth.Type == request.AuthInherit
-	resolved, from := a.inheritance(d.composeCollection).InheritAuth(d.auth)
-	shown, typeName := &d.auth, optionLabel(d.auth.Type)
-	if inherited {
-		shown, typeName = &resolved, optionLabel(resolved.Type)
-	}
-	// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceL)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	// TODO(mygo 1.0): .Padding(t.Space(uikit.SpaceXS)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	ui.ScrollView().Style(style.Grow(1), style.MinHeight(0), style.Width(style.Fill), style.Gap(t.Space(uikit.SpaceL)), style.Padding(0, t.Space(uikit.SpaceXS))).Children(func() {
-		// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-		columns := ui.Row().Style(style.Width(style.Fill), style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Start))
-		// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
-		if a.editorPaneWidthAt(&a.editorReqPane, draftPercent) < 460 {
-			// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceL)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-			columns = ui.Column().Style(style.Width(style.Fill), style.Gap(t.Space(uikit.SpaceL)))
-		}
-		columns.Children(func() {
-			// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-			ui.Column().Style(style.Width(uikit.WidthFieldWide), style.NoShrink(true), style.Gap(t.Space(uikit.SpaceM))).Children(func() {
-				uikit.Label(locales.AuthType())
-				uikit.Select(&d.auth.Type, append([]string{request.AuthInherit}, authTypes...)).
-					Label(locales.AuthorizationType()).FillWidth()
-				uikit.Hint(locales.PreferVariablesOrVaultName())
-			})
-			// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-			ui.Column().Style(style.Grow(1), style.MinWidth(0), style.Gap(t.Space(uikit.SpaceM))).Children(func() {
-				// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceS)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-				ui.Row().Style(style.Gap(t.Space(uikit.SpaceS)), style.Align(style.Center)).Children(func() {
-					uikit.BodyStrong(typeName)
-					if inherited {
-						uikit.Badge(locales.Inherited(), t.TextMuted)
-					}
-				})
-				// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
-				if inherited {
-					ui.Column().Disabled(true).Children(func() {
-						ui.Form(func() { a.authFieldRows(shown, d.composeCollection, &d.asapExpiryText, d.unicodeHandle) })
-					})
-					text := locales.NoAuthSet()
-					if from != "" {
-						text = locales.UsesAuthFrom(resolved.Type, from)
-					}
-					// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-					ui.Row().Style(style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
-						uikit.Hint(text)
-						if path := cmp.Or(from, d.composeCollection); path != "" && uikit.SecondaryButton(settingsLabel(path)).Clicked() {
-							a.openFolder(path)
-						}
-					})
-				} else {
-					ui.Form(func() { a.authFieldRows(shown, d.composeCollection, &d.asapExpiryText, d.unicodeHandle) })
-				}
-			})
-		})
-		if d.auth.Type == request.AuthOAuth2 {
-			a.savedOAuthTokens()
-		}
-	})
-}
-
 // authTypes are the auth a request or folder sets itself.
 var authTypes = []string{"None", "Bearer", "Basic", "API key", request.AuthOAuth2, request.AuthOAuth1,
 	request.AuthDigest, request.AuthNTLM, request.AuthAWS, request.AuthJWT, request.AuthHawk, request.AuthEdgeGrid, request.AuthASAP}
 
-// TODO(mygo 1.0): ui.Handle is gone: an ui.Element lasts as long as the element; keep it with .Ref(&el)
+// authEditor edits the request's own authorization, or shows the one it
+// inherits from its collection or folder read-only.
+func (a *app) authEditor(d *requestDocument, t *ui.Theme) {
+	ui.ScrollView().Style(style.Grow(1), style.MinHeight(0), style.Width(style.Fill), style.Gap(t.Space(uikit.SpaceL)), style.Padding(0, t.Space(uikit.SpaceXS))).Children(func() {
+		columns := func() ui.Element {
+			if a.editorPaneWidthAt(a.editorReqPane, draftPercent) < 460 {
+				return ui.Column().Style(style.Width(style.Fill), style.Gap(t.Space(uikit.SpaceL)))
+			}
+			return ui.Row().Style(style.Width(style.Fill), style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Start))
+		}()
+		columns.Children(func() {
+			ui.Column().Style(style.Width(uikit.WidthFieldWide), style.NoShrink(true), style.Gap(t.Space(uikit.SpaceM))).Children(func() {
+				uikit.Label(locales.AuthType())
+				uikit.Select(bound(&d.auth.Type), append([]string{request.AuthInherit}, authTypes...)).
+					Label(locales.AuthorizationType()).Style(style.Width(style.Fill))
+				uikit.Hint(locales.PreferVariablesOrVaultName())
+			})
+			ui.Column().Style(style.Grow(1), style.MinWidth(0), style.Gap(t.Space(uikit.SpaceM))).Children(func() {
+				// The chosen type names the form, and the inherited one names
+				// the type it resolves to and where it comes from.
+				ui.DynamicOn(see(func() string {
+					if d.auth.Type == request.AuthInherit {
+						resolved, from := a.inheritance(d.composeCollection).InheritAuth(d.auth)
+						return "inherit:" + optionLabel(resolved.Type) + ":" + from
+					}
+					return d.auth.Type + ":" + optionLabel(d.auth.Type)
+				}), func(key string) {
+					inherited := d.auth.Type == request.AuthInherit
+					resolved, from := a.inheritance(d.composeCollection).InheritAuth(d.auth)
+					shown, typeName := &d.auth, optionLabel(d.auth.Type)
+					if inherited {
+						shown, typeName = &resolved, optionLabel(resolved.Type)
+					}
+					ui.Row().Style(style.Gap(t.Space(uikit.SpaceS)), style.Align(style.Center)).Children(func() {
+						uikit.BodyStrong(typeName)
+						if inherited {
+							uikit.Badge(locales.Inherited(), t.TextMuted)
+						}
+					})
+					if inherited {
+						ui.Column().Disabled(true).Children(func() {
+							ui.Form(func() { a.authFieldRows(shown, d.composeCollection, &d.asapExpiryText, d.unicodeHandle) })
+						})
+						text := locales.NoAuthSet()
+						if from != "" {
+							text = locales.UsesAuthFrom(resolved.Type, from)
+						}
+						ui.Row().Style(style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
+							uikit.Hint(text)
+							if path := cmp.Or(from, d.composeCollection); path != "" {
+								uikit.SecondaryButton(settingsLabel(path)).OnClick(act(func() { a.openFolder(path) }))
+							}
+						})
+					} else {
+						ui.Form(func() { a.authFieldRows(shown, d.composeCollection, &d.asapExpiryText, d.unicodeHandle) })
+					}
+				})
+			})
+		})
+		ui.Show(seeing(func() bool { return d.auth.Type == request.AuthOAuth2 }), func() {
+			a.savedOAuthTokens()
+		})
+	})
+}
+
 // authFields edits one Auth in a Form: its type, then the fields that type
 // uses. The request tab puts the type beside the fields instead.
-func (a *app) authFields(auth *request.Auth, types []string, collection string, asapExpiryText *string, focus ...func(string) *ui.Handle) {
-	c := ui.Current()
-	t := c.Theme()
+func (a *app) authFields(auth *request.Auth, types []string, collection string, asapExpiryText *string, focus ...func(string) *ui.Element) {
+	t := ui.Current().Theme()
 	if auth.Type != request.AuthInherit {
 		uikit.Meta(locales.PreferVariablesOrVaultName())
 	}
-	// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceL)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 	ui.Form(func() {
 		ui.Field(locales.TypeText(), func() {
-			uikit.Select(&auth.Type, types).Label(locales.AuthorizationType()).Width(uikit.WidthWide)
+			uikit.Select(bound(&auth.Type), types).Label(locales.AuthorizationType()).Style(style.Width(uikit.WidthWide))
 		})
 		a.authFieldRows(auth, collection, asapExpiryText, focus...)
 	}).Style(style.Gap(t.Space(uikit.SpaceL)))
 }
 
-// TODO(mygo 1.0): ui.Handle is gone: an ui.Element lasts as long as the element; keep it with .Ref(&el)
+// authInput, authPassword and authArea are the auth form's fields with the
+// variables' help and, for the password and private key fields, a masked
+// hover. They pin placeholder text where the field has one.
+func (a *app) authInput(value *string, placeholder, label, collection string) ui.Element {
+	in := uikit.InputControl(bound(value)).Placeholder(placeholder)
+	el := in.Label(label)
+	a.attachVariables(in, "auth-"+label, value, label, collection, false, nil)
+	return uikit.FieldFace(el)
+}
+
+func (a *app) authPassword(value *string, placeholder, label, collection string) ui.Element {
+	in := uikit.InputControl(bound(value)).Placeholder(placeholder).Password(true)
+	el := in.Label(label)
+	a.attachVariables(in, "auth-"+label, value, label, collection, true, nil)
+	return uikit.FieldFace(el)
+}
+
+func (a *app) authArea(value *string, placeholder, label, collection string) ui.Element {
+	in := uikit.TextArea(bound(value)).Placeholder(placeholder)
+	el := in.Label(label)
+	a.attachVariablesArea(in, value, label, collection, false)
+	return el
+}
+
+func (a *app) authSensitiveArea(value *string, placeholder, label, collection string) ui.Element {
+	in := uikit.TextArea(bound(value)).Placeholder(placeholder)
+	el := in.Label(label)
+	a.attachVariablesArea(in, value, label, collection, true)
+	return el
+}
+
 // authFieldRows draws the fields the chosen type uses, inside a Form so their
 // labels line up with the control beside them.
-func (a *app) authFieldRows(auth *request.Auth, collection string, asapExpiryText *string, focus ...func(string) *ui.Handle) {
+func (a *app) authFieldRows(auth *request.Auth, collection string, asapExpiryText *string, focus ...func(string) *ui.Element) {
 	bind := func(element ui.Element, label string) ui.Element {
 		if len(focus) > 0 && focus[0] != nil {
-			if handle := focus[0]("auth-" + label); handle != nil {
-				element.Bind(handle)
+			if el := focus[0]("auth-" + label); el != nil {
+				element.Ref(el)
 			}
 		}
 		return element
 	}
-	input := func(value *string, label string) ui.Element {
-		return bind(a.variableInput("auth-"+label, value, label, collection), label).FillWidth()
+	input := func(value *string, placeholder, label string) ui.Element {
+		return bind(a.authInput(value, placeholder, label, collection), label).Style(style.Width(style.Fill))
 	}
-	area := func(value *string, label string) ui.Element {
-		return bind(a.variableTextArea("auth-"+label, value, label, collection), label).FillWidth()
+	area := func(value *string, placeholder, label string) ui.Element {
+		return bind(a.authArea(value, placeholder, label, collection), label).Style(style.Width(style.Fill))
 	}
-	password := func(value *string, label string) ui.Element {
-		return bind(a.variablePasswordInput("auth-"+label, value, label, collection), label).FillWidth()
+	password := func(value *string, placeholder, label string) ui.Element {
+		return bind(a.authPassword(value, placeholder, label, collection), label).Style(style.Width(style.Fill))
 	}
-	sensitiveArea := func(value *string, label string) ui.Element {
-		return bind(a.variableSensitiveTextArea("auth-"+label, value, label, collection), label).FillWidth()
+	sensitiveArea := func(value *string, placeholder, label string) ui.Element {
+		return bind(a.authSensitiveArea(value, placeholder, label, collection), label).Style(style.Width(style.Fill))
 	}
-	// TODO(mygo 1.0): this switch runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
-	switch auth.Type {
-	case "Bearer":
-		ui.Field(locales.BearerToken(), func() {
-			password(&auth.Token, "Bearer token").Placeholder(locales.Token())
-		})
-	case "Basic":
-		ui.Field(locales.Username(), func() { input(&auth.Username, "Username") })
-		ui.Field(locales.Password(), func() { password(&auth.Password, "Password") })
-	case "API key":
-		ui.Field(locales.ApiKeyName(), func() { input(&auth.Key, "API key name") })
-		ui.Field(locales.ApiKeyValue(), func() { password(&auth.Value, "API key value") })
-		ui.Field(locales.Location(), func() {
-			uikit.SelectLabels(&auth.Location, []string{"Header", "Query"}, optionLabel).Label(locales.ApiKeyLocation()).FillWidth()
-		})
-	case request.AuthOAuth2:
-		a.oauthFields(auth, collection)
-	case request.AuthOAuth1:
-		o := &auth.OAuth1
-		if o.SignatureMethod == "" {
-			o.SignatureMethod = request.OAuth1Methods[0]
+	// The fields a type uses depend on the type and, in a few, on what was
+	// chosen inside them; each such change makes the form anew. The text in
+	// the fields is bound, so typing in one keeps it.
+	ui.DynamicOn(see(func() string {
+		key := auth.Type
+		switch auth.Type {
+		case request.AuthOAuth1:
+			key += ":" + auth.OAuth1.SignatureMethod
+		case request.AuthJWT:
+			key += ":" + auth.JWT.Algorithm + ":" + auth.JWT.AddTo
+		case request.AuthHawk:
+			key += ":" + auth.Hawk.Algorithm + ":" + strconv.FormatBool(auth.Hawk.User != "")
 		}
-		addTo := cmp.Or(o.AddTo, "Header")
-		if addTo == "Auto" {
-			addTo = "Automatic"
-		}
-		ui.Field(locales.ConsumerKey(), func() { input(&o.ConsumerKey, "Consumer key") })
-		ui.Field(locales.ConsumerSecret(), func() {
-			password(&o.ConsumerSecret, "Consumer secret").Placeholder("{{vault:oauth1_secret}}")
-		})
-		ui.Field(locales.Token2(), func() { input(&o.Token, "Token").Placeholder(locales.OptionalForTwoLeggedAuth()) })
-		ui.Field(locales.TokenSecret(), func() { password(&o.TokenSecret, "Token secret") })
-		ui.Field(locales.SignatureMethod(), func() {
-			uikit.Select(&o.SignatureMethod, request.OAuth1Methods).Width(180)
-		})
-		if strings.HasPrefix(o.SignatureMethod, "RSA-") {
-			ui.Field(locales.PrivateKey(), func() {
-				sensitiveArea(&o.PrivateKey, "Private key").Height(72).Font(uikit.FontMono).Radius(uikit.RadiusControl).Placeholder("-----BEGIN PRIVATE KEY----- … or {{vault:oauth1_key}}")
+		return key
+	}), func(kind string) {
+		switch auth.Type {
+		case "Bearer":
+			ui.Field(locales.BearerToken(), func() {
+				password(&auth.Token, locales.Token(), "Bearer token")
 			})
-		}
-		ui.Field(locales.AddAuthorizationTo(), func() {
-			if uikit.SelectLabels(&addTo, []string{"Header", "Query", "Body", "Automatic"}, optionLabel).Width(180).Changed() {
-				o.AddTo = addTo
-				if addTo == "Header" {
-					o.AddTo = ""
-				} else if addTo == "Automatic" {
-					o.AddTo = "Auto"
-				}
+		case "Basic":
+			ui.Field(locales.Username(), func() { input(&auth.Username, "", "Username") })
+			ui.Field(locales.Password(), func() { password(&auth.Password, "", "Password") })
+		case "API key":
+			ui.Field(locales.ApiKeyName(), func() { input(&auth.Key, "", "API key name") })
+			ui.Field(locales.ApiKeyValue(), func() { password(&auth.Value, "", "API key value") })
+			ui.Field(locales.Location(), func() {
+				location := bound(&auth.Location)
+				settingWatch(location, func(v string) {
+					auth.Location = v
+					changed()
+				})
+				uikit.SelectLabels(location, []string{"Header", "Query"}, optionLabel).Label(locales.ApiKeyLocation()).Style(style.Width(style.Fill))
+			})
+		case request.AuthOAuth2:
+			a.oauthFields(auth, collection)
+		case request.AuthOAuth1:
+			o := &auth.OAuth1
+			if o.SignatureMethod == "" {
+				o.SignatureMethod = request.OAuth1Methods[0]
 			}
-		}).Description(locales.AutomaticUsesAFormBody())
-		ui.Field(locales.BodyHash(), func() {
-			uikit.Checkbox(&o.IncludeBodyHash, locales.HashNonFormBody())
-		}).Description(locales.AddsOauthBodyHashForm())
-		ui.Field(locales.EmptyParameters(), func() {
-			uikit.Checkbox(&o.AddEmptyParamsToSign, locales.IncludeInSignature())
-		})
-		ui.Field(locales.Timestamp(), func() { input(&o.Timestamp, "Timestamp").Placeholder(locales.Now()).Width(uikit.WidthFieldWide) })
-		ui.Field(locales.Nonce(), func() { input(&o.Nonce, "Nonce").Placeholder(locales.Random()).Width(uikit.WidthFieldWide) })
-		ui.Field(locales.Version(), func() { input(&o.Version, "Version").Placeholder("1.0").Width(uikit.WidthNarrow) })
-		ui.Field(locales.Realm(), func() { input(&o.Realm, "Realm").Placeholder(locales.Optional()) })
-		ui.Field(locales.CallbackUrl(), func() { input(&o.Callback, "Callback URL").Placeholder(locales.OptionalOauthCallback()) })
-		ui.Field(locales.Verifier(), func() { input(&o.Verifier, "Verifier").Placeholder(locales.OptionalOauthVerifier()) })
-	case request.AuthDigest:
-		ui.Field(locales.Username(), func() { input(&auth.Username, "Username") })
-		ui.Field(locales.Password(), func() { password(&auth.Password, "Password") }).
-			Description(locales.TheFirstSendGetsThe())
-	case request.AuthNTLM:
-		n := &auth.NTLM
-		ui.Field(locales.Username(), func() { input(&n.Username, "Username") }).
-			Description(locales.NtlmUsernameHint())
-		ui.Field(locales.Password(), func() {
-			password(&n.Password, "Password").Placeholder("{{vault:ntlm_password}}")
-		})
-		ui.Field(locales.Domain(), func() { input(&n.Domain, "Domain").Placeholder(locales.Optional()) })
-		ui.Field(locales.Workstation(), func() { input(&n.Workstation, "Workstation").Placeholder(locales.OptionalWorkstationExample()) })
-		ui.Field(locales.Retry(), func() {
-			uikit.Checkbox(&n.DisableRetry, locales.DisableRetryingTheRequest())
-		}).Description(locales.NtlmDisableRetryHint())
-	case request.AuthAWS:
-		aws := &auth.AWS
-		ui.Field(locales.AccessKey(), func() { input(&aws.AccessKey, "Access key") })
-		ui.Field(locales.SecretKey(), func() {
-			password(&aws.SecretKey, "Secret key").Placeholder("{{vault:aws_secret}}")
-		})
-		ui.Field(locales.Region(), func() { input(&aws.Region, "Region").Placeholder("us-east-1").Width(260) })
-		ui.Field(locales.Service(), func() {
-			input(&aws.Service, "Service").Placeholder("e.g. execute-api or s3").Width(260)
-		})
-		ui.Field(locales.SessionToken(), func() {
-			password(&aws.SessionToken, "Session token").Placeholder(locales.Optional())
-		})
-	case request.AuthJWT:
-		jwt := &auth.JWT
-		if jwt.Algorithm == "" {
-			jwt.Algorithm = request.JWTAlgorithms[0]
-		}
-		addTo := "Header"
-		if jwt.AddTo == "Query" {
-			addTo = "Query"
-		}
-		ui.Field(locales.Algorithm(), func() { uikit.Select(&jwt.Algorithm, request.JWTAlgorithms).Width(uikit.WidthField) })
-		if strings.HasPrefix(jwt.Algorithm, "HS") {
-			ui.Field(locales.Secret(), func() {
-				password(&jwt.Secret, "Secret").Placeholder("{{vault:jwt_secret}}")
+			ui.Field(locales.ConsumerKey(), func() { input(&o.ConsumerKey, "", "Consumer key") })
+			ui.Field(locales.ConsumerSecret(), func() {
+				password(&o.ConsumerSecret, "{{vault:oauth1_secret}}", "Consumer secret")
 			})
-			ui.Field("", func() { uikit.Checkbox(&jwt.SecretBase64, locales.SecretIsBase64()) })
-		} else {
-			ui.Field(locales.PrivateKey(), func() {
-				sensitiveArea(&jwt.PrivateKey, "Private key").Height(72).Font(uikit.FontMono).Radius(uikit.RadiusControl).Placeholder("-----BEGIN PRIVATE KEY----- … or {{vault:jwt_key}}")
+			ui.Field(locales.Token2(), func() { input(&o.Token, locales.OptionalForTwoLeggedAuth(), "Token") })
+			ui.Field(locales.TokenSecret(), func() { password(&o.TokenSecret, "", "Token secret") })
+			ui.Field(locales.SignatureMethod(), func() {
+				sig := bound(&o.SignatureMethod)
+				settingWatch(sig, func(v string) {
+					o.SignatureMethod = v
+					changed()
+				})
+				uikit.Select(sig, request.OAuth1Methods).Style(style.Width(180))
 			})
-		}
-		ui.Field(locales.Payload(), func() {
-			area(&jwt.Payload, "Payload").Height(72).Font(uikit.FontMono).Radius(uikit.RadiusControl).Placeholder("{\"sub\": \"{{user_id}}\"}")
-		})
-		ui.Field(locales.ExtraHeader(), func() {
-			input(&jwt.Header, "Extra header").Placeholder(locales.OptionalEGKidKey()).Font(uikit.FontMono)
-		})
-		ui.Field(locales.AddTokenTo(), func() {
-			if uikit.SelectLabels(&addTo, []string{"Header", "Query"}, optionLabel).Width(uikit.WidthField).Changed() {
-				jwt.AddTo = ""
-				if addTo == "Query" {
-					jwt.AddTo = "Query"
-				}
+			if strings.HasPrefix(o.SignatureMethod, "RSA-") {
+				ui.Field(locales.PrivateKey(), func() {
+					sensitiveArea(&o.PrivateKey, "-----BEGIN PRIVATE KEY----- … or {{vault:oauth1_key}}", "Private key").Style(style.Height(72), style.Font(uikit.FontMono), style.Radius(uikit.RadiusControl))
+				})
 			}
-		})
-		if jwt.AddTo == "Query" {
-			ui.Field(locales.QueryParameter(), func() { input(&jwt.QueryParam, "Query parameter").Placeholder("token").Width(uikit.WidthFieldWide) })
-		} else {
-			ui.Field(locales.HeaderPrefix(), func() { input(&jwt.Prefix, "Header prefix").Placeholder(locales.Bearer()).Width(150) })
-		}
-	case request.AuthHawk:
-		h := &auth.Hawk
-		if h.Algorithm == "" {
-			h.Algorithm = request.HawkAlgorithms[0]
-		}
-		ui.Field(locales.AuthId(), func() { input(&h.AuthID, "Auth ID") })
-		ui.Field(locales.AuthKey(), func() {
-			password(&h.AuthKey, "Auth key").Placeholder("{{vault:hawk_key}}")
-		})
-		ui.Field(locales.Algorithm(), func() {
-			uikit.Select(&h.Algorithm, request.HawkAlgorithms).Width(uikit.WidthField)
-		})
-		ui.Field(locales.PayloadHash(), func() {
-			uikit.Checkbox(&h.IncludePayloadHash, locales.IncludePayloadHash())
-		}).Description(locales.CoversContentTypeAndThe())
-		ui.Field(locales.Timestamp(), func() { input(&h.Timestamp, "Timestamp").Placeholder(locales.Now()).Width(uikit.WidthFieldWide) })
-		ui.Field(locales.Nonce(), func() { input(&h.Nonce, "Nonce").Placeholder(locales.Random()).Width(uikit.WidthFieldWide) })
-		ui.Field(locales.Ext(), func() { input(&h.ExtraData, "ext").Placeholder(locales.ApplicationSpecificDataOptional()) })
-		ui.Field(locales.App(), func() { input(&h.App, "App").Placeholder(locales.OzApplicationIdOptional()) })
-		ui.Field(locales.Delegation(), func() { input(&h.Delegation, "Delegation").Placeholder(locales.OzDelegatedByIdOptional()) })
-		if h.User != "" {
-			ui.Field(locales.User(), func() { input(&h.User, "User") }).
-				Description(locales.KeptForPostmanTheRequest())
-		}
-	case request.AuthASAP:
-		s := &auth.ASAP
-		if s.Algorithm == "" {
-			s.Algorithm = request.ASAPAlgorithms[0]
-		}
-		ui.Field(locales.Algorithm(), func() { uikit.Select(&s.Algorithm, request.ASAPAlgorithms).Width(uikit.WidthField) })
-		ui.Field(locales.Issuer(), func() { input(&s.Issuer, "Issuer") })
-		ui.Field(locales.Audience(), func() { input(&s.Audience, "Audience") })
-		ui.Field(locales.KeyId(), func() { input(&s.KeyID, "Key ID") })
-		ui.Field(locales.PrivateKey(), func() {
-			sensitiveArea(&s.PrivateKey, "Private key").Height(72).Font(uikit.FontMono).Radius(uikit.RadiusControl).Placeholder("-----BEGIN PRIVATE KEY----- … or {{vault:asap_key}}")
-		})
-		ui.Field(locales.Subject(), func() { input(&s.Subject, "Subject").Placeholder(locales.OptionalDefaultsToTheIssuer()) })
-		ui.Field(locales.AdditionalClaims(), func() {
-			area(&s.Claims, "Additional claims").Height(72).Font(uikit.FontMono).Radius(uikit.RadiusControl).Placeholder(`{"custom": "{{value}}"}`)
-		})
-		ui.Field(locales.Expiry(), func() {
-			expiry := float64(cmp.Or(s.Expiry, 3600))
-			numberText(asapExpiryText, expiry)
-			uikit.NumberField(asapExpiryText, &expiry, 1, 86400, 1, "s", locales.Expiry(), "", func() {
-				s.Expiry = int(expiry)
+			ui.Field(locales.AddAuthorizationTo(), func() {
+				addTo := ui.NewSignal(oAuth1AddToLabel(o.AddTo))
+				settingWatch(addTo, func(v string) {
+					o.AddTo = oAuth1AddToValue(v)
+					changed()
+				})
+				uikit.SelectLabels(addTo, []string{"Header", "Query", "Body", "Automatic"}, optionLabel).Style(style.Width(180))
+			}).Description(locales.AutomaticUsesAFormBody())
+			ui.Field(locales.BodyHash(), func() {
+				uikit.Checkbox(bound(&o.IncludeBodyHash), locales.HashNonFormBody())
+			}).Description(locales.AddsOauthBodyHashForm())
+			ui.Field(locales.EmptyParameters(), func() {
+				uikit.Checkbox(bound(&o.AddEmptyParamsToSign), locales.IncludeInSignature())
 			})
-			uikit.Meta(locales.AsapExpiryHint())
-		})
-	case request.AuthEdgeGrid:
-		e := &auth.EdgeGrid
-		ui.Field(locales.AccessToken(), func() { input(&e.AccessToken, "Access token") })
-		ui.Field(locales.ClientToken(), func() { input(&e.ClientToken, "Client token") })
-		ui.Field(locales.ClientSecret(), func() {
-			password(&e.ClientSecret, "Client secret").Placeholder("{{vault:edgegrid_secret}}")
-		})
-		ui.Field(locales.BaseUrl(), func() {
-			input(&e.BaseURL, "Base URL").Placeholder(locales.RequestHostByDefault())
-		}).Description(locales.TheHostTheSignatureCovers())
-		ui.Field(locales.Timestamp(), func() { input(&e.Timestamp, "Timestamp").Placeholder(locales.Now()).Width(uikit.WidthWide) })
-		ui.Field(locales.Nonce(), func() { input(&e.Nonce, "Nonce").Placeholder(locales.RandomUuid()).Width(uikit.WidthWide) })
-		ui.Field(locales.HeadersToSign(), func() {
-			input(&e.HeadersToSign, "Headers to sign").Placeholder(locales.CommaSeparatedEGX())
-		}).Description(locales.NamesAreSignedInThis())
+			ui.Field(locales.Timestamp(), func() {
+				input(&o.Timestamp, locales.Now(), "Timestamp").Style(style.Width(uikit.WidthFieldWide))
+			})
+			ui.Field(locales.Nonce(), func() {
+				input(&o.Nonce, locales.Random(), "Nonce").Style(style.Width(uikit.WidthFieldWide))
+			})
+			ui.Field(locales.Version(), func() {
+				input(&o.Version, "1.0", "Version").Style(style.Width(uikit.WidthNarrow))
+			})
+			ui.Field(locales.Realm(), func() { input(&o.Realm, locales.Optional(), "Realm") })
+			ui.Field(locales.CallbackUrl(), func() { input(&o.Callback, locales.OptionalOauthCallback(), "Callback URL") })
+			ui.Field(locales.Verifier(), func() { input(&o.Verifier, locales.OptionalOauthVerifier(), "Verifier") })
+		case request.AuthDigest:
+			ui.Field(locales.Username(), func() { input(&auth.Username, "", "Username") })
+			ui.Field(locales.Password(), func() { password(&auth.Password, "", "Password") }).
+				Description(locales.TheFirstSendGetsThe())
+		case request.AuthNTLM:
+			n := &auth.NTLM
+			ui.Field(locales.Username(), func() { input(&n.Username, "", "Username") }).
+				Description(locales.NtlmUsernameHint())
+			ui.Field(locales.Password(), func() {
+				password(&n.Password, "{{vault:ntlm_password}}", "Password")
+			})
+			ui.Field(locales.Domain(), func() { input(&n.Domain, locales.Optional(), "Domain") })
+			ui.Field(locales.Workstation(), func() { input(&n.Workstation, locales.OptionalWorkstationExample(), "Workstation") })
+			ui.Field(locales.Retry(), func() {
+				uikit.Checkbox(bound(&n.DisableRetry), locales.DisableRetryingTheRequest())
+			}).Description(locales.NtlmDisableRetryHint())
+		case request.AuthAWS:
+			aws := &auth.AWS
+			ui.Field(locales.AccessKey(), func() { input(&aws.AccessKey, "", "Access key") })
+			ui.Field(locales.SecretKey(), func() {
+				password(&aws.SecretKey, "{{vault:aws_secret}}", "Secret key")
+			})
+			ui.Field(locales.Region(), func() {
+				input(&aws.Region, "us-east-1", "Region").Style(style.Width(260))
+			})
+			ui.Field(locales.Service(), func() {
+				input(&aws.Service, "e.g. execute-api or s3", "Service").Style(style.Width(260))
+			})
+			ui.Field(locales.SessionToken(), func() {
+				password(&aws.SessionToken, locales.Optional(), "Session token")
+			})
+		case request.AuthJWT:
+			jwt := &auth.JWT
+			if jwt.Algorithm == "" {
+				jwt.Algorithm = request.JWTAlgorithms[0]
+			}
+			ui.Field(locales.Algorithm(), func() {
+				algorithm := bound(&jwt.Algorithm)
+				settingWatch(algorithm, func(v string) {
+					jwt.Algorithm = v
+					changed()
+				})
+				uikit.Select(algorithm, request.JWTAlgorithms).Style(style.Width(uikit.WidthField))
+			})
+			if strings.HasPrefix(jwt.Algorithm, "HS") {
+				ui.Field(locales.Secret(), func() {
+					password(&jwt.Secret, "{{vault:jwt_secret}}", "Secret")
+				})
+				ui.Field("", func() { uikit.Checkbox(bound(&jwt.SecretBase64), locales.SecretIsBase64()) })
+			} else {
+				ui.Field(locales.PrivateKey(), func() {
+					sensitiveArea(&jwt.PrivateKey, "-----BEGIN PRIVATE KEY----- … or {{vault:jwt_key}}", "Private key").Style(style.Height(72), style.Font(uikit.FontMono), style.Radius(uikit.RadiusControl))
+				})
+			}
+			ui.Field(locales.Payload(), func() {
+				area(&jwt.Payload, "{\"sub\": \"{{user_id}}\"}", "Payload").Style(style.Height(72), style.Font(uikit.FontMono), style.Radius(uikit.RadiusControl))
+			})
+			ui.Field(locales.ExtraHeader(), func() {
+				input(&jwt.Header, locales.OptionalEGKidKey(), "Extra header").Style(style.Font(uikit.FontMono))
+			})
+			ui.Field(locales.AddTokenTo(), func() {
+				addTo := ui.NewSignal(jwtAddToLabel(jwt.AddTo))
+				settingWatch(addTo, func(v string) {
+					jwt.AddTo = jwtAddToValue(v)
+					changed()
+				})
+				uikit.SelectLabels(addTo, []string{"Header", "Query"}, optionLabel).Style(style.Width(uikit.WidthField))
+			})
+			if jwt.AddTo == "Query" {
+				ui.Field(locales.QueryParameter(), func() {
+					input(&jwt.QueryParam, "token", "Query parameter").Style(style.Width(uikit.WidthFieldWide))
+				})
+			} else {
+				ui.Field(locales.HeaderPrefix(), func() {
+					input(&jwt.Prefix, locales.Bearer(), "Header prefix").Style(style.Width(150))
+				})
+			}
+		case request.AuthHawk:
+			h := &auth.Hawk
+			if h.Algorithm == "" {
+				h.Algorithm = request.HawkAlgorithms[0]
+			}
+			ui.Field(locales.AuthId(), func() { input(&h.AuthID, "", "Auth ID") })
+			ui.Field(locales.AuthKey(), func() {
+				password(&h.AuthKey, "{{vault:hawk_key}}", "Auth key")
+			})
+			ui.Field(locales.Algorithm(), func() {
+				algorithm := bound(&h.Algorithm)
+				settingWatch(algorithm, func(v string) {
+					h.Algorithm = v
+					changed()
+				})
+				uikit.Select(algorithm, request.HawkAlgorithms).Style(style.Width(uikit.WidthField))
+			})
+			ui.Field(locales.PayloadHash(), func() {
+				uikit.Checkbox(bound(&h.IncludePayloadHash), locales.IncludePayloadHash())
+			}).Description(locales.CoversContentTypeAndThe())
+			ui.Field(locales.Timestamp(), func() {
+				input(&h.Timestamp, locales.Now(), "Timestamp").Style(style.Width(uikit.WidthFieldWide))
+			})
+			ui.Field(locales.Nonce(), func() {
+				input(&h.Nonce, locales.Random(), "Nonce").Style(style.Width(uikit.WidthFieldWide))
+			})
+			ui.Field(locales.Ext(), func() { input(&h.ExtraData, locales.ApplicationSpecificDataOptional(), "ext") })
+			ui.Field(locales.App(), func() { input(&h.App, locales.OzApplicationIdOptional(), "App") })
+			ui.Field(locales.Delegation(), func() { input(&h.Delegation, locales.OzDelegatedByIdOptional(), "Delegation") })
+			if h.User != "" {
+				ui.Field(locales.User(), func() { input(&h.User, "", "User") }).
+					Description(locales.KeptForPostmanTheRequest())
+			}
+		case request.AuthASAP:
+			s := &auth.ASAP
+			if s.Algorithm == "" {
+				s.Algorithm = request.ASAPAlgorithms[0]
+			}
+			ui.Field(locales.Algorithm(), func() {
+				algorithm := bound(&s.Algorithm)
+				settingWatch(algorithm, func(v string) {
+					s.Algorithm = v
+					changed()
+				})
+				uikit.Select(algorithm, request.ASAPAlgorithms).Style(style.Width(uikit.WidthField))
+			})
+			ui.Field(locales.Issuer(), func() { input(&s.Issuer, "", "Issuer") })
+			ui.Field(locales.Audience(), func() { input(&s.Audience, "", "Audience") })
+			ui.Field(locales.KeyId(), func() { input(&s.KeyID, "", "Key ID") })
+			ui.Field(locales.PrivateKey(), func() {
+				sensitiveArea(&s.PrivateKey, "-----BEGIN PRIVATE KEY----- … or {{vault:asap_key}}", "Private key").Style(style.Height(72), style.Font(uikit.FontMono), style.Radius(uikit.RadiusControl))
+			})
+			ui.Field(locales.Subject(), func() {
+				input(&s.Subject, locales.OptionalDefaultsToTheIssuer(), "Subject")
+			})
+			ui.Field(locales.AdditionalClaims(), func() {
+				area(&s.Claims, `{"custom": "{{value}}"}`, "Additional claims").Style(style.Height(72), style.Font(uikit.FontMono), style.Radius(uikit.RadiusControl))
+			})
+			ui.Field(locales.Expiry(), func() {
+				expiry := ui.NewSignal(float64(cmp.Or(s.Expiry, 3600)))
+				numberText(asapExpiryText, expiry.Peek())
+				text := bound(asapExpiryText)
+				uikit.NumberField(text, expiry, 1, 86400, 1, "s", locales.Expiry(), "", func() {
+					s.Expiry = int(expiry.Peek())
+					changed()
+				})
+				uikit.Meta(locales.AsapExpiryHint())
+			})
+		case request.AuthEdgeGrid:
+			e := &auth.EdgeGrid
+			ui.Field(locales.AccessToken(), func() { input(&e.AccessToken, "", "Access token") })
+			ui.Field(locales.ClientToken(), func() { input(&e.ClientToken, "", "Client token") })
+			ui.Field(locales.ClientSecret(), func() {
+				password(&e.ClientSecret, "{{vault:edgegrid_secret}}", "Client secret")
+			})
+			ui.Field(locales.BaseUrl(), func() {
+				input(&e.BaseURL, locales.RequestHostByDefault(), "Base URL")
+			}).Description(locales.TheHostTheSignatureCovers())
+			ui.Field(locales.Timestamp(), func() {
+				input(&e.Timestamp, locales.Now(), "Timestamp").Style(style.Width(uikit.WidthWide))
+			})
+			ui.Field(locales.Nonce(), func() {
+				input(&e.Nonce, locales.RandomUuid(), "Nonce").Style(style.Width(uikit.WidthWide))
+			})
+			ui.Field(locales.HeadersToSign(), func() {
+				input(&e.HeadersToSign, locales.CommaSeparatedEGX(), "Headers to sign")
+			}).Description(locales.NamesAreSignedInThis())
+		}
+	})
+}
+
+// oAuth1AddToLabel and its value translate the stored place to the select's
+// words, and back.
+func oAuth1AddToLabel(value string) string {
+	switch value {
+	case "":
+		return "Header"
+	case "Auto":
+		return "Automatic"
+	case "Body", "Query":
+		return value
 	}
+	return "Header"
+}
+
+func oAuth1AddToValue(label string) string {
+	switch label {
+	case "Header":
+		return ""
+	case "Automatic":
+		return "Auto"
+	}
+	return label
+}
+
+// jwtAddToLabel and jwtAddToValue are the same for a JWT's place.
+func jwtAddToLabel(value string) string {
+	if value == "Query" {
+		return "Query"
+	}
+	return "Header"
+}
+
+func jwtAddToValue(label string) string {
+	if label == "Query" {
+		return "Query"
+	}
+	return ""
+}
+
+// bodyEditorKey changes when the Body tab shows a different editor: another
+// mode, another GraphQL tab, or a subscription that adds the transport row.
+func (a *app) bodyEditorKey(d *requestDocument) string {
+	if a.isWebSocket(d) {
+		return "ws"
+	}
+	subscription := false
+	if d.bodyMode == "GraphQL" {
+		ops, _ := d.graphqlOperations()
+		for _, op := range ops {
+			subscription = subscription || op.Type == "subscription"
+		}
+	}
+	return fmt.Sprintf("%s:%d:%d:%s:%t", d.bodyMode, d.bodyRead, d.graphqlTab, d.graphql.Transport, subscription)
 }
 
 func (a *app) requestBodyEditor(d *requestDocument, t *ui.Theme) {
-	c := ui.Current()
+	ui.DynamicOn(see(func() string { return a.bodyEditorKey(d) }), func(string) {
+		a.requestBodyEditorBody(d, t)
+	})
+}
+
+func (a *app) requestBodyEditorBody(d *requestDocument, t *ui.Theme) {
 	if a.isWebSocket(d) {
 		a.webSocketMessagesEditor(d, t)
 		return
 	}
-	// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 	if d.bodyMode == "None" {
 		ui.Column().Style(style.Grow(1), style.Width(style.Fill), style.Align(style.Center), style.Justify(style.Center)).Children(func() {
 			uikit.Hint(locales.ThisRequestDoesNotHaveABody())
@@ -1211,7 +1420,6 @@ func (a *app) requestBodyEditor(d *requestDocument, t *ui.Theme) {
 	}
 	// The body type and JSON formatting sit on the editor's tab row, which
 	// already names the Body tab they belong to.
-	// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 	if d.bodyMode == "Raw" {
 		// Reading is a view of the same bytes: the editor is the default,
 		// and the rest are what the capture's readers used to show.
@@ -1222,7 +1430,7 @@ func (a *app) requestBodyEditor(d *requestDocument, t *ui.Theme) {
 		a.requestBodyText(d)
 	} else if d.bodyMode == "GraphQL" {
 		ui.Row().Children(func() {
-			uikit.SubTabs(&d.graphqlTab, locales.Body(), locales.Query(), locales.Variables())
+			uikit.SubTabs(bound(&d.graphqlTab), locales.Body(), locales.Query(), locales.Variables())
 		})
 		a.graphqlSchemaRow(d)
 		ops, _ := d.graphqlOperations()
@@ -1236,21 +1444,25 @@ func (a *app) requestBodyEditor(d *requestDocument, t *ui.Theme) {
 			if transport != "" {
 				label = transport
 			}
-			// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 			ui.Row().Style(style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
-				uikit.Meta(locales.GraphqlTransport()).Grow(1)
-				if uikit.Select(&label, []string{"HTTP POST", "graphql-ws", "graphql-transport-ws"}).Width(190).Changed() {
-					if label == "HTTP POST" {
+				uikit.Meta(locales.GraphqlTransport()).Style(style.Grow(1))
+				transportChoice := ui.NewSignal(label)
+				settingWatch(transportChoice, func(v string) {
+					if v == "HTTP POST" {
 						d.graphql.Transport = ""
 					} else {
-						d.graphql.Transport = label
+						d.graphql.Transport = v
 					}
-				}
+					changed()
+				})
+				uikit.Select(transportChoice, []string{"HTTP POST", "graphql-ws", "graphql-transport-ws"}).Style(style.Width(190))
 				if d.graphql.Transport != "" {
-					wait := float64(cmp.Or(d.graphql.WaitMS, 5000))
-					numberText(&d.graphqlWaitText, wait)
-					uikit.NumberField(&d.graphqlWaitText, &wait, 100, 60000, 100, "ms", locales.WaitMilliseconds(), "", func() {
-						d.graphql.WaitMS = int(wait)
+					wait := ui.NewSignal(float64(cmp.Or(d.graphql.WaitMS, 5000)))
+					numberText(&d.graphqlWaitText, wait.Peek())
+					text := bound(&d.graphqlWaitText)
+					uikit.NumberField(text, wait, 100, 60000, 100, "ms", locales.WaitMilliseconds(), "", func() {
+						d.graphql.WaitMS = int(wait.Peek())
+						changed()
 					})
 				}
 			})
@@ -1260,13 +1472,11 @@ func (a *app) requestBodyEditor(d *requestDocument, t *ui.Theme) {
 		}
 		if d.graphqlTab == 1 {
 			uikit.Hint(locales.JsonObjectVariablesSupportedBlank())
-			// TODO(mygo 1.0): authoredText no longer takes a context: give the key to the element it makes with .Key
 			authoredText(&d.graphql.Variables, &d.varsEditor, &d.varsFor, locales.GraphqlVariables(), "json")
 			a.wireVariableEditor(d.varsEditor, d.composeCollection)
 			a.setVariableDiagnostics(d.varsEditor, d.graphql.Variables, d.composeCollection)
 		} else {
 			uikit.Hint(locales.QueryOrMutationVariablesSupported())
-			// TODO(mygo 1.0): authoredTextOutlined no longer takes a context: give the key to the element it makes with .Key
 			a.authoredTextOutlined(&d.graphql.Query, &d.queryEditor, &d.queryFor,
 				locales.GraphqlQuery(), "GraphQL", outlineTarget{key: "draft:graphql", kind: outlineGraphQL},
 				d.unicodeHandle("graphql-query"))
@@ -1277,10 +1487,13 @@ func (a *app) requestBodyEditor(d *requestDocument, t *ui.Theme) {
 		}
 	} else if d.bodyMode == "Binary" {
 		uikit.Meta(locales.BinaryFileUpTo16())
-		// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 		ui.Row().Style(style.Gap(t.Space(uikit.SpaceM)), style.Wrap(true), style.Align(style.Center)).Children(func() {
-			a.variableInput("body-file", &d.bodyFile, locales.BinaryBodyFile(), d.composeCollection).Placeholder(locales.LocalPathOrUploadPath()).Style(style.Font(uikit.FontMono), style.Grow(1), style.MinWidth(uikit.WidthNarrow))
-			if uikit.SecondaryButton(locales.ChooseFile()).Label(locales.ChooseBinaryBodyFile()).Clicked() && a.win != nil {
+			a.placeholderInput("body-file", &d.bodyFile, locales.LocalPathOrUploadPath(), locales.BinaryBodyFile(), d.composeCollection, true).
+				Style(style.Grow(1), style.MinWidth(uikit.WidthNarrow))
+			uikit.SecondaryButton(locales.ChooseFile()).Label(locales.ChooseBinaryBodyFile()).OnClick(act(func() {
+				if a.win == nil {
+					return
+				}
 				win, before := a.win, d.bodyFile
 				go guarded(func() {
 					paths, err := mygo.Dialog.Open(mygo.OpenDialogOptions{Title: locales.ChooseBinaryBodyFile()})
@@ -1289,10 +1502,11 @@ func (a *app) requestBodyEditor(d *requestDocument, t *ui.Theme) {
 							a.fail(locales.ChooseBinaryBodyFile(), err)
 						} else if len(paths) > 0 && slices.Contains(a.documents, d) && d.bodyMode == "Binary" && d.bodyFile == before {
 							d.bodyFile = paths[0]
+							changed()
 						}
 					})
 				})
-			}
+			}))
 		})
 		uikit.Hint(locales.OnlyThePathIsSaved())
 	} else {
@@ -1302,25 +1516,29 @@ func (a *app) requestBodyEditor(d *requestDocument, t *ui.Theme) {
 		if d.bodyMode == "Multipart" {
 			opts.caption = locales.FormData()
 			opts.captionEnd = func() {
-				// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceXS)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 				ui.Row().Style(style.Gap(t.Space(uikit.SpaceXS)), style.Align(style.Center)).Children(func() {
-					if uikit.ToolbarButton(locales.AttachFile(), locales.AddAFilePartOnly(), false).Children(func() {
-						ui.Icon(fileInputIcon).Size(uikit.IconInline, uikit.IconInline)
+					attach := uikit.ToolbarButton(locales.AttachFile(), locales.AddAFilePartOnly(), false).Children(func() {
+						ui.Icon(fileInputIcon).Style(style.Width(uikit.IconInline), style.Height(uikit.IconInline))
 						uikit.Body(locales.AttachFile())
-					}).Clicked() && a.win != nil {
+					})
+					attach.OnClick(act(func() {
+						if a.win == nil {
+							return
+						}
 						go guarded(func() {
 							paths, err := mygo.Dialog.Open(mygo.OpenDialogOptions{Title: locales.AttachRequestFile()})
 							if err == nil && len(paths) > 0 {
-								a.win.Update(func() { d.formFields = append(d.formFields, request.Field{Name: "file", Value: paths[0], File: true}) })
+								a.win.Update(func() {
+									d.formFields = append(d.formFields, request.Field{Name: "file", Value: paths[0], File: true})
+									changed()
+								})
 							}
 						})
-					}
+					}))
 					uikit.MoreMenu(locales.TableOptions(), func(m *ui.Menu) {
-						if m.Item(locales.ContentType()).Checked(a.showFieldContentTypes).Chosen() {
+						m.Item(locales.ContentType()).Checked(a.showFieldContentTypes).OnClick(act(func() {
 							a.showFieldContentTypes = !a.showFieldContentTypes
-							// TODO(mygo 1.0): c.Invalidate is gone: change a signal, and what reads it updates (from a goroutine, in c.Post)
-							c.Invalidate()
-						}
+						}))
 					})
 				})
 			}
@@ -1332,51 +1550,53 @@ func (a *app) requestBodyEditor(d *requestDocument, t *ui.Theme) {
 // webSocketMessagesEditor is the Body tab of a ws/wss request: the messages the
 // saved request sends, in order, and the reply window after each one.
 func (a *app) webSocketMessagesEditor(d *requestDocument, t *ui.Theme) {
-	remove := -1
 	ui.Column().Style(style.Grow(1), style.MinHeight(0)).Children(func() {
-		// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 		ui.Row().Style(style.Gap(t.Space(uikit.SpaceM)), style.Wrap(true), style.Align(style.Center)).Children(func() {
-			uikit.Meta(locales.WebSocketMessagesHelp()).Grow(1).MinWidth(uikit.WidthFieldWide)
+			uikit.Meta(locales.WebSocketMessagesHelp()).Style(style.Grow(1), style.MinWidth(uikit.WidthFieldWide))
 			numberText(&d.wsWaitText, d.wsWait)
-			uikit.NumberField(&d.wsWaitText, &d.wsWait, 0, 60000, 100, "ms", locales.WebSocketReplyWindowMs(), "", nil)
+			text, value := bound(&d.wsWaitText), bound(&d.wsWait)
+			uikit.NumberField(text, value, 0, 60000, 100, "ms", locales.WebSocketReplyWindowMs(), "", func() {
+				d.wsWait = value.Peek()
+				changed()
+			})
 		})
-		// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-		ui.ScrollView().Style(style.Grow(1), style.MinHeight(0), style.Gap(t.Space(uikit.SpaceM))).Children(func() {
-			// TODO(mygo 1.0): this loop runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
-			for i := range d.wsMessages {
-				message := &d.wsMessages[i]
-				// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-				row := ui.Row().Key(i).Style(style.Align(style.Start), style.Gap(t.Space(uikit.SpaceM)))
-				row.Children(func() {
-					uikit.Caption(strconv.Itoa(i+1)).
-						TextColor(t.TextMuted).Width(t.Space(uikit.SpaceL)).Padding(t.Space(uikit.SpaceM), 0)
-					if message.Encoding == "" {
-						message.Encoding = "Text"
-					}
-					uikit.SelectLabels(&message.Encoding, []string{"Text", "Hex", "Base64"}, optionLabel).
-						Label(locales.WebsocketMessageEncoding()).Width(104)
-					uikit.TextArea(&message.Payload).Label(locales.WebSocketMessageOf(i + 1)).
-						Placeholder(locales.TextHexBytesOrPadded()).Height(54).Font(uikit.FontMono).
-						Grow(1).MinWidth(0)
-					label := locales.RemoveMessage(i + 1)
-					if uikit.RowIconButton(label, label, closeIcon).Clicked() {
-						remove = i
-					}
-				})
-			}
-			ui.Row().Style(style.MinHeight(uikit.HeightRow)).Children(func() {
-				if uikit.ToolbarButton(locales.AddMessage(), locales.AddMessage(), false).Children(func() {
-					ui.Icon(plusIcon).Size(uikit.IconInline, uikit.IconInline)
-					uikit.Body(locales.AddMessage())
-				}).Clicked() {
-					d.wsMessages = append(d.wsMessages, request.WebSocketMessage{})
+		// A message row holds the fields the reader types in; only adding or
+		// removing one makes the list anew.
+		ui.DynamicOn(see(func() int { return len(d.wsMessages) }), func(int) {
+			ui.ScrollView().Style(style.Grow(1), style.MinHeight(0), style.Gap(t.Space(uikit.SpaceM))).Children(func() {
+				for i := range d.wsMessages {
+					message := &d.wsMessages[i]
+					row := ui.Row().Key(i).Style(style.Align(style.Start), style.Gap(t.Space(uikit.SpaceM)))
+					row.Children(func() {
+						uikit.Caption(strconv.Itoa(i+1)).
+							Style(style.TextColor(style.Palette.TextMuted), style.Width(t.Space(uikit.SpaceL)), style.Padding(t.Space(uikit.SpaceM), 0))
+						if message.Encoding == "" {
+							message.Encoding = "Text"
+						}
+						encoding := bound(&message.Encoding)
+						uikit.SelectLabels(encoding, []string{"Text", "Hex", "Base64"}, optionLabel).
+							Label(locales.WebsocketMessageEncoding()).Style(style.Width(104))
+						uikit.TextArea(bound(&message.Payload)).Placeholder(locales.TextHexBytesOrPadded()).
+							Label(locales.WebSocketMessageOf(i+1)).
+							Style(style.Height(54), style.Font(uikit.FontMono), style.Grow(1), style.MinWidth(0))
+						label := locales.RemoveMessage(i + 1)
+						uikit.RowIconButton(label, label, closeIcon).OnClick(act(func() {
+							d.wsMessages = slices.Delete(d.wsMessages, i, i+1)
+						}))
+					})
 				}
+				ui.Row().Style(style.MinHeight(uikit.HeightRow)).Children(func() {
+					add := uikit.ToolbarButton(locales.AddMessage(), locales.AddMessage(), false).Children(func() {
+						ui.Icon(plusIcon).Style(style.Width(uikit.IconInline), style.Height(uikit.IconInline))
+						uikit.Body(locales.AddMessage())
+					})
+					add.OnClick(act(func() {
+						d.wsMessages = append(d.wsMessages, request.WebSocketMessage{})
+					}))
+				})
 			})
 		})
 	})
-	if remove >= 0 {
-		d.wsMessages = slices.Delete(d.wsMessages, remove, remove+1)
-	}
 }
 
 // draftBodyFormats are the ways the Body view can show the draft's bytes: the
@@ -1518,56 +1738,45 @@ func (a *app) draftBodyView(d *requestDocument) {
 // scripts, the snippet menu under them as Postman keeps its snippets at the
 // side, and the chosen script's editor.
 func (a *app) requestScriptsEditor(d *requestDocument, t *ui.Theme) {
-	c := ui.Current()
-	p := uikit.Colors(t)
-	st := d.preEditor
-	if d.scriptTab == 1 {
-		st = d.postEditor
-	}
-	ui.Row().Style(style.Grow(1), style.Width(style.Fill), style.Height(style.Fill), style.MinHeight(0), style.Gap(0), style.Align(style.Start)).Children(func() {
-		// TODO(mygo 1.0): .Padding(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-		// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceXS)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-		ui.Column().Style(style.Width(160), style.NoShrink(true), style.MinHeight(0), style.Padding(0, t.Space(uikit.SpaceM)), style.Gap(t.Space(uikit.SpaceXS))).Children(func() {
-			// TODO(mygo 1.0): this loop runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
-			for i, item := range []struct {
-				label   string
-				content string
-			}{
-				{locales.PreRequest(), d.composePre},
-				{locales.PostResponse(), d.composePost},
-			} {
-				row := uikit.RowButton(item.label).Height(uikit.HeightGridRow).FontSize(uikit.Scaled(uikit.TextSmall)).
-					Padding(0, t.Space(uikit.SpaceM)).Justify(style.Start).TextColor(t.TextMuted)
-				switch {
-				case d.scriptTab == i:
-					row.Background(p.Accent).TextColor(t.Text)
-				case row.Hovered():
-					row.Background(p.MutedHover)
-				}
-				row.Children(func() {
-					ui.Text(item.label).Style(style.FontSize(uikit.Scaled(uikit.TextSmall)), style.SingleLine(true))
-					if strings.TrimSpace(item.content) != "" {
-						// TODO(mygo 1.0): .Background(t.Success) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-						ui.Box().Size(uikit.DotSize, uikit.DotSize).Style(style.Radius(uikit.DotSize/2), style.Background(t.Success), style.NoShrink(true)).Label(locales.HasContent())
+	ui.DynamicOn(see(func() int { return d.scriptTab }), func(tab int) {
+		st := d.preEditor
+		if d.scriptTab == 1 {
+			st = d.postEditor
+		}
+		ui.Row().Style(style.Grow(1), style.Width(style.Fill), style.Height(style.Fill), style.MinHeight(0), style.Gap(0), style.Align(style.Start)).Children(func() {
+			ui.Column().Style(style.Width(160), style.NoShrink(true), style.MinHeight(0), style.Padding(0, t.Space(uikit.SpaceM)), style.Gap(t.Space(uikit.SpaceXS))).Children(func() {
+				for i, item := range []struct {
+					label   string
+					content string
+				}{
+					{locales.PreRequest(), d.composePre},
+					{locales.PostResponse(), d.composePost},
+				} {
+					row := uikit.RowButton(item.label).Style(style.Height(uikit.HeightGridRow), style.FontSize(uikit.Scaled(uikit.TextSmall)),
+						style.Padding(0, t.Space(uikit.SpaceM)), style.Justify(style.Start), style.TextColor(style.Palette.TextMuted),
+						style.Hover(style.Background(uikit.P.MutedHover)))
+					if d.scriptTab == i {
+						row.Style(style.Background(uikit.P.Accent), style.TextColor(style.Palette.Text))
 					}
-				})
-				if row.Clicked() {
-					d.scriptTab = i
-					// TODO(mygo 1.0): c.Invalidate is gone: change a signal, and what reads it updates (from a goroutine, in c.Post)
-					c.Invalidate()
+					row.OnClick(act(func() { d.scriptTab = i }))
+					row.Children(func() {
+						ui.Text(item.label).Style(style.FontSize(uikit.Scaled(uikit.TextSmall)), style.SingleLine(true))
+						if strings.TrimSpace(item.content) != "" {
+							ui.Box().Style(style.Width(uikit.DotSize), style.Height(uikit.DotSize), style.Radius(uikit.DotSize/2), style.Background(uikit.P.Success), style.NoShrink(true)).Label(locales.HasContent())
+						}
+					})
 				}
-			}
-			if st != nil {
-				// A quiet control under the list: the snippets belong to the
-				// script the list chose, and the code keeps its full width.
-				uikit.ToolbarSelect(locales.InsertSnippet(), scriptSnippetMenu(st, "request")).Label(locales.InsertSnippet()).
-					FillWidth().Justify(style.Start).Margin(0, 0, t.Space(uikit.SpaceM), 0).TextColor(t.TextMuted)
-			}
-		})
-		// TODO(mygo 1.0): .Background(t.Border) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-		ui.Box().Style(style.Width(uikit.HairlineWidth), style.Height(style.Fill), style.NoShrink(true), style.Background(t.Border))
-		ui.Box().Style(style.Grow(1), style.MinWidth(0), style.MinHeight(0), style.Height(style.Fill)).Children(func() {
-			a.requestScriptText(d)
+				if st != nil {
+					// A quiet control under the list: the snippets belong to the
+					// script the list chose, and the code keeps its full width.
+					uikit.ToolbarSelect(locales.InsertSnippet(), scriptSnippetMenu(st, "request")).Label(locales.InsertSnippet()).
+						Style(style.Width(style.Fill), style.Justify(style.Start), style.Margin(0, 0, t.Space(uikit.SpaceM), 0), style.TextColor(style.Palette.TextMuted))
+				}
+			})
+			ui.Box().Style(style.Width(uikit.HairlineWidth), style.Height(style.Fill), style.NoShrink(true), style.Background(uikit.P.Border))
+			ui.Box().Style(style.Grow(1), style.MinWidth(0), style.MinHeight(0), style.Height(style.Fill)).Children(func() {
+				a.requestScriptText(d)
+			})
 		})
 	})
 }
@@ -1599,42 +1808,60 @@ func (a *app) requestScriptText(d *requestDocument) {
 	}
 }
 
-// TODO(mygo 1.0): ui.Handle is gone: an ui.Element lasts as long as the element; keep it with .Ref(&el)
 // authoredText edits a template in the body's reader; *text stays the source of
 // truth, and seen is what the reader was last built from.
-func authoredText(text *string, state **editor.State, seen *string, label, language string, focus ...*ui.Handle) {
-	c := ui.Current()
-	if *state == nil || *seen != *text {
+func authoredText(text *string, state **editor.State, seen *string, label, language string, focus ...*ui.Element) {
+	if *state == nil {
 		buf := editor.NewBuffer(*text)
 		buf.SetLanguage(editor.LanguageNamed(language))
 		*state = &editor.State{Buffer: buf, NoScrollPastEnd: true, SoftWrap: true, Label: label}
 		*seen = *text
 	}
+	followEditor(text, state, seen, nil)
 	requestCodeEditor(*state, focus...)
-	if current := (*state).Buffer.String(); current != *text {
-		*text, *seen = current, current
-		// Tools built above the editor must see the new text next frame.
-		// TODO(mygo 1.0): c.Invalidate is gone: change a signal, and what reads it updates (from a goroutine, in c.Post)
-		c.Invalidate()
-	}
 }
 
-// TODO(mygo 1.0): ui.Handle is gone: an ui.Element lasts as long as the element; keep it with .Ref(&el)
+// followEditor keeps an editor's buffer and the document's text together: an
+// edit in the reader writes the text and ticks the model, and a text changed
+// elsewhere replaces the buffer. edited runs after an edit, for the work the
+// screen does with the new text.
+func followEditor(text *string, state **editor.State, seen *string, edited func()) {
+	st := *state
+	ui.Watch(func() uint64 {
+		// Reading the selection follows the editor's edits, which write the
+		// buffer's new version.
+		_ = st.Selection()
+		return st.Buffer.Version()
+	}, func(version, _ uint64) {
+		if current := st.Buffer.String(); current != *text {
+			*text, *seen = current, current
+			if edited != nil {
+				edited()
+			}
+			changed()
+		}
+	})
+	ui.Watch(see(func() string { return *text }), func(v, _ string) {
+		if st.Buffer.String() != v {
+			st.Buffer.Set(v)
+			*seen = v
+		}
+	})
+}
+
 // authoredTextOutlined is authoredText for the three bodies with document
 // symbols. The outline reads the same editor state, so editing the buffer is
 // the only thing that recomputes its symbols.
 func (a *app) authoredTextOutlined(text *string, state **editor.State, seen *string,
-	label, language string, target outlineTarget, focus ...*ui.Handle) {
+	label, language string, target outlineTarget, focus ...*ui.Element) {
 	a.authoredTextOutlinedHint(text, state, seen, label, language, "", target, focus...)
 }
 
-// TODO(mygo 1.0): ui.Handle is gone: an ui.Element lasts as long as the element; keep it with .Ref(&el)
 // authoredTextOutlinedHint is authoredTextOutlined with a placeholder for an
 // empty document, as a script editor shows before the first line is typed.
 func (a *app) authoredTextOutlinedHint(text *string, state **editor.State, seen *string,
-	label, language, placeholder string, target outlineTarget, focus ...*ui.Handle) {
-	c := ui.Current()
-	if *state == nil || *seen != *text {
+	label, language, placeholder string, target outlineTarget, focus ...*ui.Element) {
+	if *state == nil {
 		buf := editor.NewBuffer(*text)
 		buf.SetLanguage(editor.LanguageNamed(language))
 		*state = &editor.State{Buffer: buf, NoScrollPastEnd: true, SoftWrap: true, Label: label, Placeholder: placeholder}
@@ -1642,15 +1869,11 @@ func (a *app) authoredTextOutlinedHint(text *string, state **editor.State, seen 
 	}
 	(*state).Placeholder = placeholder
 	if len(focus) > 0 && focus[0] != nil && target.focus == nil {
-		handle := focus[0]
-		target.focus = func() { handle.Focus() }
+		el := focus[0]
+		target.focus = func() { el.Focus() }
 	}
+	followEditor(text, state, seen, nil)
 	a.outlineEditor(*state, target, func() { requestCodeEditor(*state, focus...) })
-	if current := (*state).Buffer.String(); current != *text {
-		*text, *seen = current, current
-		// TODO(mygo 1.0): c.Invalidate is gone: change a signal, and what reads it updates (from a goroutine, in c.Post)
-		c.Invalidate()
-	}
 }
 
 // requestBodyText edits the raw body in the same reader the inspector uses:
@@ -1671,6 +1894,12 @@ func (a *app) requestBodyText(d *requestDocument) {
 	a.jsonPathTrack(&d.jsonCrumbs, "draft", d.bodyEditor, jsonCrumbSource{})
 	a.bodyMenu(d.bodyEditor, &d.jsonCrumbs, "draft", jsonCrumbSource{})
 	bodyFocus := d.unicodeHandle("body")
+	followEditor(&d.composeBody, &d.bodyEditor, &d.bodyFor, func() {
+		d.problemBodyGen++
+		if looksJSON(d.composeBody) && d.bodyEditor.Buffer.Language() == nil {
+			d.bodyEditor.Buffer.SetLanguage(editor.LanguageNamed("json"))
+		}
+	})
 	a.outlineEditor(d.bodyEditor, outlineTarget{key: "draft", kind: outlineJSON,
 		crumbs: &d.jsonCrumbs, focus: func() { bodyFocus.Focus() }}, func() {
 		requestCodeEditor(d.bodyEditor, bodyFocus)
@@ -1680,32 +1909,23 @@ func (a *app) requestBodyText(d *requestDocument) {
 	a.quickFixHandleMenu(d.unicodeHandle("body"), d.bodyEditor)
 	a.wireVariableEditor(d.bodyEditor, d.composeCollection)
 	a.setVariableDiagnostics(d.bodyEditor, d.composeBody, d.composeCollection)
-	if text := d.bodyEditor.Buffer.String(); text != d.composeBody {
-		d.composeBody = text
-		d.bodyFor = text
-		d.problemBodyGen++
-		if looksJSON(text) && d.bodyEditor.Buffer.Language() == nil {
-			d.bodyEditor.Buffer.SetLanguage(editor.LanguageNamed("json"))
-		}
-	}
 }
 
-// TODO(mygo 1.0): ui.Handle is gone: an ui.Element lasts as long as the element; keep it with .Ref(&el)
 // Authored body, scripts, bulk headers and saved examples share one editor
 // surface. The editor still owns editing, scrolling, find and accessibility.
-func requestCodeEditor(state *editor.State, focus ...*ui.Handle) ui.Element {
+func requestCodeEditor(state *editor.State, focus ...*ui.Element) ui.Element {
 	c := ui.Current()
 	t := c.Theme()
-	state.Font = ui.Font{Family: uikit.FontMono, Size: uikit.TextBody}
-	// The caret's own marks belong to the keyboard; the last frame's focus
-	// is what the options can read, and a focus change paints once more.
+	state.Font = editor.Font{Family: uikit.FontMono, Size: uikit.TextBody}
+	// The caret's own marks belong to the keyboard; the focus as the editor is
+	// made is what the options can read, and a focus change paints once more.
 	state.Theme = uikit.EditorThemeFor(t, state.Focused())
 	// The editor sits on the panel itself: an input is a well or a field on
 	// chrome, and this is neither, so it draws no box of its own.
 	return ui.Box().Style(style.Grow(1), style.MinHeight(0), style.Width(style.Fill)).Children(func() {
-		view := editor.View(state).Grow(1).FillWidth().FocusRing(true)
+		view := editor.View(state).Style(style.Grow(1), style.Width(style.Fill)).FocusRing(true)
 		if len(focus) > 0 && focus[0] != nil {
-			view.Bind(focus[0])
+			view.Ref(focus[0])
 		}
 	})
 }

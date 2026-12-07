@@ -93,32 +93,26 @@ func (a *app) saveConflictModal(t *ui.Theme) {
 	if s == nil || !s.open || len(s.files) == 0 {
 		return
 	}
-	// TODO(mygo 1.0): c.Size() returns a ui.Reader[ui.Size] (.Get().Width, .Get().Height) in 1.0: read it with Get in a binding to follow it
-	_, height := c.Size()
-	uikit.Modal(&s.open, locales.SaveConflictTitle(), func() {
-		uikit.DialogColumn(uikit.DialogLarge).Height(min(620, height-80)).Children(func() {
+	size := c.Size()
+	open := bound(&s.open)
+	uikit.Modal(open, locales.SaveConflictTitle(), func() {
+		uikit.DialogColumn(uikit.DialogLarge).Style(style.Height(func() float32 { return min(620, size.Get().Height-80) })).Children(func() {
 			uikit.DialogTitle(locales.SaveConflictTitle())
 			uikit.Meta(locales.SaveConflictDetail(conflictNames(s.files)))
-			if s.confirm {
-				uikit.Hint(locales.OverwriteConfirmDetail())
+			ui.DynamicOn(seeing(func() bool { return s.confirm }).Get, func(confirm bool) {
+				if confirm {
+					uikit.Hint(locales.OverwriteConfirmDetail())
+					uikit.DialogFooter().Children(func() {
+						uikit.SecondaryButton(locales.Cancel()).OnClick(act(func() { s.confirm = false }))
+						uikit.DestructiveButton(locales.OverwriteFile()).OnClick(act(func() { a.overwriteSaveConflict() }))
+					})
+					return
+				}
+				a.saveConflictDiff(t, s)
 				uikit.DialogFooter().Children(func() {
-					if uikit.SecondaryButton(locales.Cancel()).Clicked() {
-						s.confirm = false
-					}
-					if uikit.DestructiveButton(locales.OverwriteFile()).Clicked() {
-						a.overwriteSaveConflict()
-					}
+					uikit.SecondaryButton(locales.Cancel()).OnClick(act(func() { s.open = false }))
+					uikit.PrimaryButton(locales.OverwriteWithDraft()).OnClick(act(func() { s.confirm = true }))
 				})
-				return
-			}
-			a.saveConflictDiff(t, s)
-			uikit.DialogFooter().Children(func() {
-				if uikit.SecondaryButton(locales.Cancel()).Clicked() {
-					s.open = false
-				}
-				if uikit.PrimaryButton(locales.OverwriteWithDraft()).Clicked() {
-					s.confirm = true
-				}
 			})
 		})
 	})
@@ -141,7 +135,7 @@ func (a *app) saveConflictDiff(t *ui.Theme, s *saveConflict) {
 		for i, file := range s.files {
 			names[i] = file.Name
 		}
-		uikit.SelectLabels(&s.shown, names, func(name string) string { return name }).Label(locales.SaveConflictFile())
+		uikit.SelectLabels(bound(&s.shown), names, func(name string) string { return name }).Label(locales.SaveConflictFile())
 	}
 	var file libraryConflict
 	for _, candidate := range s.files {
@@ -159,16 +153,14 @@ func (a *app) saveConflictDiff(t *ui.Theme, s *saveConflict) {
 		s.diff = &editor.DiffState{Old: old, New: draft, Editable: true, Layout: editor.DiffSplit, SplitPercent: a.diffSplit}
 		s.diffFor = file.Name
 	}
-	// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceL)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	// TODO(mygo 1.0): .Padding(t.Space(uikit.SpaceXS)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 	ui.Row().Style(style.Gap(t.Space(uikit.SpaceL)), style.Padding(0, 0, t.Space(uikit.SpaceXS), 0)).Children(func() {
-		uikit.Caption(locales.DiskVersion()).Grow(1)
-		uikit.Caption(locales.YourDraft()).Grow(1)
+		uikit.Caption(locales.DiskVersion()).Style(style.Grow(1))
+		uikit.Caption(locales.YourDraft()).Style(style.Grow(1))
 	})
-	s.diff.Font = ui.Font{Family: uikit.FontMono, Size: uikit.TextBody}
+	s.diff.Font = editor.Font{Family: uikit.FontMono, Size: uikit.TextBody}
 	// MyGo's DiffState has no focus query, so even this editable merge diff
 	// keeps its caret marks quiet rather than guessing that it has the keys.
 	s.diff.Theme = uikit.EditorThemeFor(t, false)
-	editor.DiffView(s.diff).Grow(1).MinHeight(0).FillWidth()
+	editor.DiffView(s.diff).Style(style.Grow(1), style.MinHeight(0))
 	a.diffSplit = s.diff.SplitPercent
 }

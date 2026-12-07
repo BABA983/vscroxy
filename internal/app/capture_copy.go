@@ -359,8 +359,7 @@ func (a *app) copyCaptureBody(f flow, response bool) {
 		a.warn(locales.BinaryBytesCannotBeCopied())
 		return
 	}
-	// TODO(mygo 1.0): c.Services is gone: take c := ui.Current() before a goroutine starts and change signals in c.Post
-	c.Services().WriteClipboard(body)
+	c.WriteClipboard(body)
 	if response {
 		a.done(locales.CopiedResponseBody())
 		return
@@ -379,8 +378,7 @@ func (a *app) copyCaptureHeaders(f flow, response bool) {
 		}
 		return
 	}
-	// TODO(mygo 1.0): c.Services is gone: take c := ui.Current() before a goroutine starts and change signals in c.Post
-	c.Services().WriteClipboard(headers)
+	c.WriteClipboard(headers)
 	if response {
 		a.done(locales.CopiedResponseHeaders())
 		return
@@ -405,8 +403,7 @@ func (a *app) copyCellAction(f flow, column string) action {
 	c := ui.Current()
 	value, ok := a.captureCellText(f, column)
 	return do("flow.copy-cell", locales.CopyCellValue(), func() {
-		// TODO(mygo 1.0): c.Services is gone: take c := ui.Current() before a goroutine starts and change signals in c.Post
-		c.Services().WriteClipboard(value)
+		c.WriteClipboard(value)
 		a.done(locales.CopiedCellValue())
 	}).when(ok && value != "", locales.CellHasNoValue())
 }

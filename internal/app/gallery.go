@@ -110,7 +110,7 @@ func (g *Gallery) Close() {
 func galleryApp() *app {
 	a := &app{
 		filter: "all", sidebarWidth: 220, tablePercent: 56,
-		collectionOpen: make(map[string]*bool), icons: make(map[string]ui.ImageSource),
+		collectionOpen: make(map[string]*ui.Signal[bool]), icons: make(map[string]ui.ImageSource),
 		detailFor: -1, frames: make(map[int][]frame), workbench: desktopWorkbench{layout: "right"},
 		sort: ui.SortOrder{Column: "id"},
 		envs: []environment{
@@ -218,8 +218,8 @@ func (g *Gallery) setup(screen string) bool {
 		a.addDocument(savedRequest{
 			Name: "Create project", Collection: "Workspace/API", Method: "POST", URL: "https://api.example.com/v1/projects"}, "")
 		a.sidebarMode = sidebarCollections
-		*a.collectionShown("Workspace") = true
-		*a.collectionShown("Workspace/API") = true
+		a.collectionShown("Workspace").Set(true)
+		a.collectionShown("Workspace/API").Set(true)
 	case "editor-http-narrow":
 		a.addDocument(savedRequest{Name: "Create project", Collection: "Workspace/API", Method: "POST",
 			URL: "https://api.example.com/v1/projects", Headers: "Content-Type: application/json", Body: `{"name":"Demo project"}`}, "")
@@ -338,7 +338,6 @@ func (g *Gallery) setup(screen string) bool {
 		u := a.requestDocument.mqttUI
 		u.tab = 1
 		u.selected = 2
-		u.list.Selected = &u.selected
 		u.session.events[2].size = 101
 	case "editor-mqtt-narrow":
 		galleryMQTT(a)
@@ -523,7 +522,6 @@ func galleryMQTT(a *app) {
 	}
 	d.mqttUI.tab = 1
 	d.mqttUI.selected = 2
-	d.mqttUI.list.Selected = &d.mqttUI.selected
 	a.composeWaiting, a.sendCancel = true, func() {}
 }
 
@@ -1104,7 +1102,6 @@ func gallerySocketIO(a *app) {
 	}}
 	a.composeWaiting, a.sendCancel = true, func() {}
 	u.selected = 2
-	u.list.Selected = &u.selected
 }
 
 // galleryCookieManager seeds the request jar the Cookies dialog lists, then

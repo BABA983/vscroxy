@@ -54,7 +54,7 @@ func (r *columnReader) stop() {
 func (a *app) syncColumnValues() {
 	c := ui.Current()
 	r := &a.columnRead
-	changed := false
+	updated := false
 	if r.answers != nil {
 		select {
 		case answers := <-r.answers:
@@ -64,7 +64,7 @@ func (a *app) syncColumnValues() {
 				answer.cell.value, answer.cell.problem, answer.cell.pending = answer.value, answer.problem, false
 				answer.cell.operations = answer.operations
 			}
-			changed = true
+			updated = true
 		default:
 		}
 	}
@@ -108,8 +108,6 @@ func (a *app) syncColumnValues() {
 		ctx, cancel := context.WithCancel(context.Background())
 		answers := make(chan []columnAnswer, 1)
 		r.cancel, r.answers = cancel, answers
-		// TODO(mygo 1.0): c.Services is gone: take c := ui.Current() before a goroutine starts and change signals in c.Post
-		services := c.Services()
 		go guarded(func() {
 			results := make([]columnAnswer, 0, len(jobs))
 			for _, job := range jobs {
@@ -144,16 +142,17 @@ func (a *app) syncColumnValues() {
 			}
 			select {
 			case answers <- results:
-				services.Invalidate()
+				a.invalidate()
 			case <-ctx.Done():
 			}
 		})
 	}
 	if r.answers != nil {
-		// TODO(mygo 1.0): c.After(d) asked for a frame later; c.After(d, fn) runs fn then (returning a cancel func): change state in fn
-		c.After(50 * time.Millisecond)
+		// Look again while a worker has the batch: the tick shows what it
+		// brought, and this keeps asking until it answers.
+		c.After(50*time.Millisecond, changed)
 	}
-	if changed {
+	if updated {
 		a.applyFilter() // sorting follows the values, not worker completion order
 	}
 }

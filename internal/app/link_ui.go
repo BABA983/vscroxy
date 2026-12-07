@@ -30,6 +30,7 @@ func (a *app) openCapturedLink(raw string) {
 		return
 	}
 	a.linkPrompt = linkPrompt{open: true, raw: raw, target: target}
+	a.invalidate()
 }
 
 // linkModal shows the whole destination before anything opens it. Blocked
@@ -38,19 +39,20 @@ func (a *app) openCapturedLink(raw string) {
 func (a *app) linkModal() {
 	c := ui.Current()
 	p := &a.linkPrompt
-	if !p.open {
-		return
+	open := bound(&p.open)
+	title := func() string {
+		if p.target.block != linkBlockNone {
+			return locales.BlockedLinkTitle()
+		}
+		return locales.ExternalLinkConfirmationTitle()
 	}
-	title := locales.ExternalLinkConfirmationTitle()
-	blocked := p.target.block != linkBlockNone
-	if blocked {
-		title = locales.BlockedLinkTitle()
-	}
-	uikit.Modal(&p.open, title, func() {
+	uikit.Modal(open, see(title), func() {
+		blocked := p.target.block != linkBlockNone
+		trust := bound(&p.trust)
 		uikit.DialogColumn(uikit.DialogMedium).Children(func() {
-			uikit.DialogTitle(title)
+			uikit.DialogTitle(title())
 			ui.ScrollView().Style(s.MinHeight(0), s.MaxHeight(130)).Children(func() {
-				uikit.Mono(p.raw).Selectable().Grow(1)
+				uikit.Mono(p.raw).Selectable().Style(s.Grow(1))
 			})
 			if blocked {
 				uikit.Callout(uikit.CalloutDanger, blockedLinkMessage(p.target.block), nil)
@@ -75,26 +77,26 @@ func (a *app) linkModal() {
 				}
 			}
 			if p.target.trustKey != "" {
-				uikit.Checkbox(&p.trust, locales.TrustThisHost())
+				uikit.Checkbox(trust, locales.TrustThisHost())
 			}
 			uikit.DialogFooter().Children(func() {
-				if !blocked && uikit.PrimaryButton(locales.OpenExternalLink()).AutoFocus().Clicked() {
-					if p.trust && p.target.trustKey != "" && !slices.Contains(a.trustedLinkHosts, p.target.trustKey) {
-						a.trustedLinkHosts = append(a.trustedLinkHosts, p.target.trustKey)
-						a.persistSettings()
-						a.done(locales.TrustedLinkHosts())
-					}
-					target := p.raw
-					p.open = false
-					c.OpenURL(target)
+				if !blocked {
+					uikit.PrimaryButton(locales.OpenExternalLink()).AutoFocus().OnClick(act(func() {
+						if trust.Get() && p.target.trustKey != "" && !slices.Contains(a.trustedLinkHosts, p.target.trustKey) {
+							a.trustedLinkHosts = append(a.trustedLinkHosts, p.target.trustKey)
+							a.persistSettings()
+							a.done(locales.TrustedLinkHosts())
+						}
+						target := p.raw
+						open.Set(false)
+						c.OpenURL(target)
+					}))
 				}
-				if uikit.SecondaryButton(locales.CopyLink()).Clicked() {
+				uikit.SecondaryButton(locales.CopyLink()).OnClick(act(func() {
 					c.WriteClipboard(p.raw)
 					a.done(locales.LinkCopied())
-				}
-				if uikit.SecondaryButton(locales.Cancel()).Clicked() {
-					p.open = false
-				}
+				}))
+				uikit.SecondaryButton(locales.Cancel()).OnClick(func() { open.Set(false) })
 			})
 		})
 	})

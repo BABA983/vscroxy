@@ -22,18 +22,15 @@ func (a *app) timingView(f flow) {
 	}
 	t := c.Theme()
 	if f.wait == 0 && f.download == 0 {
-		uikit.Hint(locales.NoTimingForThisFlow()).Padding(t.Space(uikit.SpaceXL))
+		uikit.Hint(locales.NoTimingForThisFlow()).Style(s.Padding(t.Space(uikit.SpaceXL)))
 		return
 	}
 	timing := aggregateTiming(t, f)
-	// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	// TODO(mygo 1.0): .Padding(t.Space(uikit.SpaceXL)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 	ui.ScrollView().Style(s.Grow(1), s.MinHeight(0), s.Width(s.Fill), s.Gap(t.Space(uikit.SpaceM)), s.Padding(t.Space(uikit.SpaceXL))).Children(func() {
 		uikit.Hint(locales.AggregateTimingOnlyNoRequest())
-		// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 		ui.Row().Style(s.Width(s.Fill), s.Gap(t.Space(uikit.SpaceM)), s.Align(s.Center)).Children(func() {
-			uikit.BodyStrong(locales.Total()).TextColor(s.Palette.Text).Grow(1)
-			uikit.BodyStrong(uikit.FormatTiming(timing.Total, false)).FontFeatures("tnum").TextColor(s.Palette.Text)
+			uikit.BodyStrong(locales.Total()).Style(s.TextColor(s.Palette.Text), s.Grow(1))
+			uikit.BodyStrong(uikit.FormatTiming(timing.Total, false)).Style(s.FontFeatures("tnum"), s.TextColor(s.Palette.Text))
 		})
 		uikit.TimingWaterfall(timing, timingTabLabelWidth, timingTabValueWidth)
 		ui.Divider()
@@ -183,7 +180,7 @@ func timingWaterfall(timing *capture.Timing) {
 		valid = valid && p.StartNS >= 0 && p.StartNS <= timing.TotalNS && p.DurationNS >= 0 && p.DurationNS <= timing.TotalNS-p.StartNS && len(p.Name) <= 64 && len(p.Detail) <= 1024
 	}
 	if !valid {
-		uikit.Hint(locales.InvalidTimingDataRecordedOffsets()).Padding(t.Space(uikit.SpaceXL))
+		uikit.Hint(locales.InvalidTimingDataRecordedOffsets()).Style(s.Padding(t.Space(uikit.SpaceXL)))
 		return
 	}
 	total := time.Duration(timing.TotalNS)
@@ -207,24 +204,20 @@ func timingWaterfall(timing *capture.Timing) {
 			Failed:   p.Failed, Incomplete: p.Incomplete,
 		})
 	}
-	// TODO(mygo 1.0): .Padding(t.Space(uikit.SpaceL)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceXS)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 	ui.ScrollView().Style(s.Grow(1), s.MinHeight(0), s.Width(s.Fill), s.Padding(t.Space(uikit.SpaceL)), s.Gap(t.Space(uikit.SpaceXS))).Children(func() {
-		// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 		ui.Row().Style(s.Width(s.Fill), s.Align(s.Center), s.Gap(t.Space(uikit.SpaceM))).Children(func() {
-			uikit.Body(locales.TimingWaterfall()).Grow(1)
-			uikit.Small(uikit.FormatTiming(total, true)).FontWeight(uikit.WeightMedium).FontFeatures("tnum").TextColor(s.Palette.Text)
+			uikit.Body(locales.TimingWaterfall()).Style(s.Grow(1))
+			uikit.Small(uikit.FormatTiming(total, true)).Style(s.FontWeight(uikit.WeightMedium), s.FontFeatures("tnum"), s.TextColor(s.Palette.Text))
 			// The two readings of the numbers live behind the info button
 			// instead of under the waterfall, where they pushed the rows
 			// up and read as part of the trace.
-			info := uikit.ToolbarButton(locales.Info(), "", false).Size(24, 24).Padding(0).Justify(s.Center).Shrink(0)
-			info.Children(func() { ui.Icon(infoIcon).Size(uikit.IconInline, uikit.IconInline) })
+			info := uikit.ToolbarButton(locales.Info(), "", false).Style(s.Width(24), s.Height(24), s.Padding(0), s.Justify(s.Center), s.Shrink(0))
+			info.Children(func() { ui.Icon(infoIcon).Style(s.Width(uikit.IconInline), s.Height(uikit.IconInline)) })
 			uikit.DetailTip(info, locales.Info(), 320, func(panel ui.Element) {
 				panel.Children(func() {
-					// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 					ui.Column().Style(s.Gap(t.Space(uikit.SpaceM))).Children(func() {
-						uikit.Small(locales.PhasesMayOverlapDoNot()).TextColor(s.Palette.TextMuted)
-						uikit.Small(locales.ProxyObservedOnlyPreRequest()).TextColor(s.Palette.TextMuted)
+						uikit.Small(locales.PhasesMayOverlapDoNot()).Style(s.TextColor(s.Palette.TextMuted))
+						uikit.Small(locales.ProxyObservedOnlyPreRequest()).Style(s.TextColor(s.Palette.TextMuted))
 					})
 				})
 			})

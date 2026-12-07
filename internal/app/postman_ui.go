@@ -313,40 +313,32 @@ func (a *app) reportImport(title string, warnings []string, review ...string) {
 
 func (a *app) importReportModal(t *ui.Theme) {
 	r := &a.importReport
-	if !r.open {
-		return
-	}
-	uikit.Modal(&r.open, locales.ImportReview(), func() {
+	// The report is a snapshot taken when the import ends; the dialog lists
+	// it each time it opens.
+	uikit.Modal(bound(&r.open), locales.ImportReview(), func() {
 		uikit.DialogColumn(uikit.DialogMedium).Children(func() {
 			uikit.DialogTitle(locales.ImportReview())
 			uikit.Hint(r.title)
-			// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 			ui.ScrollView().Style(s.MinHeight(0), s.Shrink(1), s.Gap(t.Space(uikit.SpaceM))).Children(func() {
 				uikit.Hint(r.intro)
-				// TODO(mygo 1.0): this loop runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 				for _, line := range r.lines {
 					// The bullet hangs: a wrapped line starts under the text, not the dot.
-					// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceS)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 					ui.Row().Style(s.Gap(t.Space(uikit.SpaceS)), s.Align(s.Start)).Children(func() {
 						uikit.Body("•")
-						uikit.Body(line).Selectable().Grow(1).MinWidth(0)
+						uikit.Body(line).Selectable().Style(s.Grow(1), s.MinWidth(0))
 					})
 				}
 			})
 			uikit.DialogFooter().Children(func() {
 				if r.review != "" {
-					if uikit.PrimaryButton(locales.ReviewCollection()).Clicked() {
+					uikit.PrimaryButton(locales.ReviewCollection()).OnClick(act(func() {
 						r.open = false
 						a.openSaved(r.review)
-					}
-					if uikit.SecondaryButton(locales.Done()).Clicked() {
-						r.open = false
-					}
+					}))
+					uikit.SecondaryButton(locales.Done()).OnClick(act(func() { r.open = false }))
 					return
 				}
-				if uikit.PrimaryButton(locales.Ok()).Clicked() {
-					r.open = false
-				}
+				uikit.PrimaryButton(locales.Ok()).OnClick(act(func() { r.open = false }))
 			})
 		})
 	})

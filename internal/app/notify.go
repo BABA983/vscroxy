@@ -182,8 +182,6 @@ func (a *app) showNotices() {
 	queued := center.pending
 	center.pending = nil
 	a.mu.Unlock()
-	// TODO(mygo 1.0): c.Services is gone: take c := ui.Current() before a goroutine starts and change signals in c.Post
-	services := c.Services()
 	for _, n := range queued {
 		if n.progress != nil && n.progress.location != progressNotification {
 			// Window lives in the status bar and Dialog in its modal; a
@@ -209,7 +207,7 @@ func (a *app) showNotices() {
 					n.run()
 				}
 				if n.openURL != "" {
-					services.OpenURL(n.openURL)
+					c.OpenURL(n.openURL)
 				}
 			}}
 		if n.action != "" {

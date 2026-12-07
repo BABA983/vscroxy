@@ -423,93 +423,98 @@ func (s *compareState) partTexts(e compareExchange) (string, string) {
 func (a *app) compareModal(t *ui.Theme) {
 	c := ui.Current()
 	s := &a.compare
-	if !s.open {
-		return
-	}
+	size := c.Size()
 	title := locales.CompareExchanges()
-	// TODO(mygo 1.0): c.Size() returns a ui.Reader[ui.Size] (.Get().Width, .Get().Height) in 1.0: read it with Get in a binding to follow it
-	_, height := c.Size()
-	uikit.Modal(&s.open, title, func() {
-		uikit.DialogColumn(uikit.DialogLarge).Height(min(700, height-80)).Children(func() {
+	uikit.Modal(bound(&s.open), title, func() {
+		uikit.DialogColumn(uikit.DialogLarge).Style(style.Height(func() float32 { return min(700, size.Get().Height-80) })).Children(func() {
 			uikit.DialogTitle(title)
-			if !s.ready {
-				uikit.Hint(locales.CompareReadingBodies()).Padding(t.Space(uikit.SpaceXL))
-				uikit.DialogFooter().Children(func() {
-					if uikit.PrimaryButton(locales.Close()).Clicked() {
-						s.open = false
+			// Reading the bodies is a wait; the diff takes the dialog once
+			// both sides are here.
+			ui.DynamicOn(seeing(func() bool { return s.ready }).Get, func(ready bool) {
+				footer := func() {
+					uikit.DialogFooter().Children(func() {
+						uikit.PrimaryButton(locales.Close()).OnClick(act(func() {
+							if s.diff != nil {
+								a.diffSplit = s.diff.SplitPercent
+							}
+							s.open = false
+						}))
+					})
+				}
+				if !ready {
+					uikit.Hint(locales.CompareReadingBodies()).Style(style.Padding(t.Space(uikit.SpaceXL)))
+					footer()
+					return
+				}
+				// The part, the face of the text and the sides decide what
+				// the diff shows: another of either makes the view anew.
+				key := func() string {
+					left, right := s.sides[0], s.sides[1]
+					layout := editor.DiffSplit
+					if s.diff != nil {
+						layout = s.diff.Layout
 					}
-				})
-				return
-			}
-			// TODO(mygo 1.0): .Padding(t.Space(uikit.SpaceL)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-			// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-			ui.Row().Style(style.Padding(0, t.Space(uikit.SpaceL)), style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center), style.Wrap(true)).Children(func() {
-				uikit.MenuSelect(s.part.label(), func(m *ui.Menu) {
-					for _, part := range comparePartOptions {
-						if m.Item(part.label()).Chosen() {
-							s.part = part
-							s.diffKey = ""
+					return strings.Join([]string{strconv.Itoa(int(s.part)), strconv.FormatBool(s.raw), left.target.label(),
+						right.target.label(), strconv.FormatBool(s.swapped), strconv.Itoa(int(layout))}, "|")
+				}
+				ui.DynamicOn(seeing(key).Get, func(key string) {
+					ui.Row().Style(style.Padding(0, t.Space(uikit.SpaceL)), style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center), style.Wrap(true)).Children(func() {
+						uikit.MenuSelect(s.part.label(), func(m *ui.Menu) {
+							for _, part := range comparePartOptions {
+								m.Item(part.label()).OnClick(act(func() {
+									s.part = part
+								}))
+							}
+						}).Label(locales.CompareContent()).Style(style.Width(165), style.Height(uikit.HeightRow), style.Radius(uikit.RadiusControl))
+						label, tip := locales.CompareNormalized(), locales.CompareNormalizedTip()
+						if s.raw {
+							label, tip = locales.CompareRaw(), locales.CompareRawTip()
 						}
+						uikit.Tip(uikit.SecondaryButton(label), tip).OnClick(act(func() { s.raw = !s.raw }))
+						uikit.SecondaryButton(locales.SwapSides()).OnClick(act(func() { s.swapped = !s.swapped }))
+						uikit.SecondaryButton(locales.Split()).OnClick(act(func() {
+							if s.diff != nil {
+								s.diff.Layout = editor.DiffSplit
+							}
+						}))
+						uikit.SecondaryButton(locales.Unified()).OnClick(act(func() {
+							if s.diff != nil {
+								s.diff.Layout = editor.DiffUnified
+							}
+						}))
+					})
+					ui.Row().Style(style.Padding(0, t.Space(uikit.SpaceL)), style.Gap(t.Space(uikit.SpaceL))).Children(func() {
+						for i := range 2 {
+							e := s.exchange(i)
+							side := locales.LeftSide()
+							if i == 1 {
+								side = locales.RightSide()
+							}
+							uikit.Tip(uikit.Caption(locales.CompareExchangeLine(side, e.label, e.method, e.url,
+								strconv.Itoa(e.status))).Style(style.FontFeatures("tnum"), style.SingleLine(true), style.Grow(1)), e.url)
+						}
+					})
+					left, right := s.exchange(0), s.exchange(1)
+					oldRaw, oldNormalized := s.partTexts(left)
+					newRaw, newNormalized := s.partTexts(right)
+					oldText, newText := oldNormalized, newNormalized
+					if s.raw {
+						oldText, newText = oldRaw, newRaw
 					}
-				}).Label(locales.CompareContent()).Width(165).Height(uikit.HeightRow).Radius(uikit.RadiusControl)
-				label, tip := locales.CompareNormalized(), locales.CompareNormalizedTip()
-				if s.raw {
-					label, tip = locales.CompareRaw(), locales.CompareRawTip()
-				}
-				if uikit.Tip(uikit.SecondaryButton(label), tip).Clicked() {
-					s.raw = !s.raw
-					s.diffKey = ""
-				}
-				if uikit.SecondaryButton(locales.SwapSides()).Clicked() {
-					s.swapped = !s.swapped
-				}
-				if uikit.SecondaryButton(locales.Split()).Clicked() && s.diff != nil {
-					s.diff.Layout = editor.DiffSplit
-				}
-				if uikit.SecondaryButton(locales.Unified()).Clicked() && s.diff != nil {
-					s.diff.Layout = editor.DiffUnified
-				}
-			})
-			// TODO(mygo 1.0): .Padding(t.Space(uikit.SpaceL)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-			// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceL)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-			ui.Row().Style(style.Padding(0, t.Space(uikit.SpaceL)), style.Gap(t.Space(uikit.SpaceL))).Children(func() {
-				for i := range 2 {
-					e := s.exchange(i)
-					side := locales.LeftSide()
-					if i == 1 {
-						side = locales.RightSide()
+					layout := editor.DiffSplit
+					percent := a.diffSplit
+					if s.diff != nil {
+						layout, percent = s.diff.Layout, s.diff.SplitPercent
 					}
-					uikit.Tip(uikit.Caption(locales.CompareExchangeLine(side, e.label, e.method, e.url,
-						strconv.Itoa(e.status))).FontFeatures("tnum").SingleLine().Grow(1), e.url)
-				}
-			})
-			left, right := s.exchange(0), s.exchange(1)
-			oldRaw, oldNormalized := s.partTexts(left)
-			newRaw, newNormalized := s.partTexts(right)
-			oldText, newText := oldNormalized, newNormalized
-			if s.raw {
-				oldText, newText = oldRaw, newRaw
-			}
-			key := strings.Join([]string{strconv.Itoa(int(s.part)), strconv.FormatBool(s.raw), left.target.label(),
-				right.target.label(), strconv.FormatBool(s.swapped)}, "|")
-			if s.diff == nil || s.diffKey != key {
-				layout := editor.DiffSplit
-				if s.diff != nil {
-					layout = s.diff.Layout
-				}
-				s.diff = &editor.DiffState{Old: editor.NewBuffer(oldText), New: editor.NewBuffer(newText),
-					Layout: layout, SplitPercent: a.diffSplit}
-				s.diffKey = key
-			}
-			s.diff.Font = ui.Font{Family: uikit.FontMono, Size: uikit.TextBody}
-			s.diff.Theme = uikit.EditorThemeFor(t, false)
-			editor.DiffView(s.diff).Grow(1).MinHeight(0).FillWidth()
-			a.diffSplit = s.diff.SplitPercent
-			uikit.Meta(locales.CompareReadOnlyNote()).Padding(0, t.Space(uikit.SpaceL))
-			uikit.DialogFooter().Children(func() {
-				if uikit.PrimaryButton(locales.Close()).Clicked() {
-					s.open = false
-				}
+					s.diff = &editor.DiffState{Old: editor.NewBuffer(oldText), New: editor.NewBuffer(newText),
+						Layout: layout, SplitPercent: percent}
+					s.diffKey = key
+					s.diff.Font = editor.Font{Family: uikit.FontMono, Size: uikit.TextBody}
+					s.diff.Theme = uikit.EditorThemeFor(t, false)
+					editor.DiffView(s.diff).Style(style.Grow(1), style.MinHeight(0), style.Width(style.Fill))
+					uikit.Meta(locales.CompareReadOnlyNote()).Style(style.Padding(0, t.Space(uikit.SpaceL)))
+					footer()
+				})
 			})
 		})
 	})

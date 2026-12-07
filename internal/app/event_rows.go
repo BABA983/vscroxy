@@ -32,19 +32,20 @@ const eventPayloadWidth = 160
 // eventIconOffset centers the 14-point mark on the preview's 20-point line.
 const eventIconOffset = (uikit.LineBody*uikit.TextBody - uikit.IconInline) / 2
 
-// eventMark is the leading icon and its ink for one direction.
+// eventMark is the leading icon and its ink for one direction. The ink is the
+// palette's, so it follows a theme change without a binding.
 func eventMark(t *ui.Theme, dir eventDirection) (*ui.SVG, s.Color) {
 	switch dir {
 	case eventIn:
-		return lucide.ArrowDownLeft(), t.Success
+		return lucide.ArrowDownLeft(), uikit.P.Success
 	case eventOut:
 		// Info rather than Accent: a list may restyle Accent for its own
 		// selection, which left the sent mark nearly invisible.
-		return lucide.ArrowUpRight(), uikit.Colors(t).Info
+		return lucide.ArrowUpRight(), uikit.P.Info
 	case eventError:
-		return lucide.CircleAlert(), t.Danger
+		return lucide.CircleAlert(), uikit.P.Danger
 	default:
-		return lucide.Plug(), t.TextMuted
+		return lucide.Plug(), s.Palette.TextMuted
 	}
 }
 
@@ -74,15 +75,12 @@ func eventRow(dir eventDirection, payload, fallback, meta, query string) {
 	t := c.Theme()
 	icon, ink := eventMark(t, dir)
 	title := eventPreview(payload, fallback)
-	// TODO(mygo 1.0): .Padding(t.Space(uikit.SpaceS)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 	row := ui.Row().Style(s.Width(s.Fill), s.Padding(t.Space(uikit.SpaceS), t.Space(uikit.SpaceM)), s.Gap(t.Space(uikit.SpaceM)), s.Radius(uikit.RadiusControl), s.Align(s.Start))
 	row.Children(func() {
-		// TODO(mygo 1.0): .TextColor(ink) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-		ui.Icon(icon).Size(uikit.IconInline, uikit.IconInline).Style(s.TextColor(ink), s.NoShrink(true), s.Margin(eventIconOffset, 0, 0, 0))
+		ui.Icon(icon).Style(s.Width(uikit.IconInline), s.Height(uikit.IconInline), s.TextColor(ink), s.NoShrink(true), s.Margin(eventIconOffset, 0, 0, 0))
 		ui.Column().Style(s.Grow(1), s.MinWidth(0)).Children(func() {
 			eventPreviewText(title, fuzzyRowMatches(query, title))
-			uikit.Meta(meta).TextColor(s.Palette.TextMuted).SingleLine()
+			uikit.Meta(meta).Style(s.TextColor(s.Palette.TextMuted), s.SingleLine(true))
 		})
 	})
 }
@@ -95,12 +93,6 @@ func eventPreviewText(text string, matches []fuzzy.Match) {
 		spans := paletteSpans(text, matches, paletteHighlightInk(true), uikit.Scaled(uikit.TextBody))
 		e = ui.Spans(spans).Label(text)
 	}
-	// TODO(mygo 1.0): .MinWidth is an attribute now: put s.MinWidth(…) in the element's Style, given a signal or a function of the state
-	// TODO(mygo 1.0): .TextColor is an attribute now: put s.TextColor(…) in the element's Style, given a signal or a function of the state
-	// TODO(mygo 1.0): .Ellipsis is an attribute now: put s.Ellipsis(…) in the element's Style, given a signal or a function of the state
-	// TODO(mygo 1.0): .SingleLine is an attribute now: put s.SingleLine(…) in the element's Style, given a signal or a function of the state
-	// TODO(mygo 1.0): .FontSize is an attribute now: put s.FontSize(…) in the element's Style, given a signal or a function of the state
-	// TODO(mygo 1.0): .Font is an attribute now: put s.Font(…) in the element's Style, given a signal or a function of the state
-	e.Font(uikit.FontMono).FontSize(uikit.Scaled(uikit.TextBody)).SingleLine().Ellipsis("…").
-		TextColor(s.Palette.Text).MinWidth(0)
+	e.Style(s.Font(uikit.FontMono), s.FontSize(uikit.Scaled(uikit.TextBody)), s.SingleLine(true), s.Ellipsis("…"),
+		s.TextColor(s.Palette.Text), s.MinWidth(0))
 }

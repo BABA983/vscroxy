@@ -34,8 +34,18 @@ func (a *app) openInspectorWindow() {
 		Content:         ui.View(a.inspectorWindowView),
 	})
 	a.inspectorWin, a.inspectorFocused = w, true
-	w.OnFocus(func() { w.Update(func() { a.inspectorFocused = true }) })
-	w.OnBlur(func() { w.Update(func() { a.inspectorFocused = false }) })
+	w.OnFocus(func() {
+		w.Update(func() {
+			a.inspectorFocused = true
+			changed()
+		})
+	})
+	w.OnBlur(func() {
+		w.Update(func() {
+			a.inspectorFocused = false
+			changed()
+		})
+	})
 	w.OnClosed(func() {
 		if a.win != nil {
 			a.win.Update(func() {
@@ -77,16 +87,19 @@ func (a *app) inspectorWindowView() {
 	c.SetMenuPresentation(ui.PopoverMenus)
 	t := c.Theme()
 	a.inspectorInWindow = true
-	defer func() { a.inspectorInWindow = false }()
+	// The flag says the detached window draws these panes, for as long as it
+	// is open; closing it docks them again.
+	ui.OnCleanup(func() {
+		a.inspectorInWindow = false
+		changed()
+	})
 	ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill), s.Background(s.Palette.Background)).Role(ui.RoleMain).Label(locales.RequestInspector()).Children(func() {
-		// TODO(mygo 1.0): .Padding(t.Space(uikit.SpaceL)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-		// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 		ui.Row().Style(s.Height(uikit.HeightBar), s.Padding(0, t.Space(uikit.SpaceL)), s.Gap(t.Space(uikit.SpaceM)), s.Align(s.Center)).Children(func() {
 			uikit.Glyph(detachIcon)
-			uikit.Body(locales.RequestInspector()).Grow(1)
-			if uikit.Tip(uikit.SecondaryButton(locales.DockInspector()).Label(locales.DockInspector()), locales.DockInspectorHint()).Clicked() {
+			uikit.Body(locales.RequestInspector()).Style(s.Grow(1))
+			uikit.Tip(uikit.SecondaryButton(locales.DockInspector()).Label(locales.DockInspector()), locales.DockInspectorHint()).OnClick(act(func() {
 				a.closeInspectorWindow()
-			}
+			}))
 		})
 		ui.Divider()
 		a.detailInWindow()

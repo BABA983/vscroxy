@@ -102,22 +102,21 @@ func PrimaryButtonState(label string, state ButtonState) ui.Element {
 // disabled and a spinner turns where its label is. The label keeps its space,
 // so the button is the same width busy or idle.
 func PrimaryButtonBusy[B ui.BoolValue](label string, busy B) ui.Element {
-	return busyButton(PrimaryButton(label), label, busy, 500, s.Palette.AccentText)
+	return busyButton(PrimaryButton(label), label, busy, s.Palette.AccentText)
 }
 
 // SecondaryButtonBusy is SecondaryButton while work runs under it: the same
 // disabled face and spinner as PrimaryButtonBusy, in the text color.
 func SecondaryButtonBusy[B ui.BoolValue](label string, busy B) ui.Element {
-	return busyButton(SecondaryButton(label), label, busy, 400, s.Palette.Text)
+	return busyButton(SecondaryButton(label), label, busy, s.Palette.Text)
 }
 
 // busyButton disables b and turns a spinner where its label is while busy
-// holds. b keeps its label, invisible while busy, so it holds its width.
-func busyButton[B ui.BoolValue](b ui.Element, label string, busy B, weight int, ink s.Color) ui.Element {
+// holds. b's own label turns clear while busy, so the button holds its width.
+func busyButton[B ui.BoolValue](b ui.Element, label string, busy B, ink s.Color) ui.Element {
 	working := Bool(busy)
-	b = b.Label(label).Disabled(working)
+	b = b.Label(label).Disabled(working).Style(s.When(working, s.TextColor(s.Transparent)))
 	b.Children(func() {
-		ui.Text(label).Style(s.FontSize(Scaled(TextBody)), s.FontWeight(s.Weight(weight)), s.When(working, s.Opacity(0)))
 		ui.Show(working, func() {
 			ui.Box().Style(s.Position(s.Absolute), s.Left(0), s.Top(0), s.Right(0), s.Bottom(0), s.Align(s.Center), s.Justify(s.Center)).Children(func() {
 				ui.Spinner().Label(label).Style(s.TextColor(ink))

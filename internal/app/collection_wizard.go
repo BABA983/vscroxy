@@ -22,7 +22,10 @@ import (
 // collectionWizard owns a draft, never live library assets. Back and Cancel
 // cannot change requests, environments or the vault.
 type collectionWizard struct {
-	open                           bool
+	open bool
+	// closing is set by the dialog's own actions, so a press outside it
+	// reopens it instead of discarding the draft.
+	closing                        bool
 	step, active, grouping         int
 	flows                          []flow
 	static, tunnels, failed        bool

@@ -40,6 +40,48 @@ func (a *app) chooseCertificateFile(target *string, title string, extensions []s
 func (a *app) certificateSettings(t *ui.Theme) {
 	e := &a.certificateUI
 	e.load(a)
+	// A field the reader edits marks the page to save; the mark is set from
+	// the field's own signal, once, not on the pass that shows the saved one.
+	dirtyString := func(sig *ui.Signal[string]) {
+		first := true
+		ui.Watch(sig.Get, func(_, _ string) {
+			if first {
+				first = false
+				return
+			}
+			if !e.dirty {
+				e.dirty = true
+				changed()
+			}
+		})
+	}
+	dirtyBool := func(sig *ui.Signal[bool]) {
+		first := true
+		ui.Watch(sig.Get, func(_, _ bool) {
+			if first {
+				first = false
+				return
+			}
+			if !e.dirty {
+				e.dirty = true
+				changed()
+			}
+		})
+	}
+	caRow := func() string {
+		state := locales.SigningCaGenerated()
+		switch {
+		case e.signingClear:
+			state = locales.SigningCaAfterSave()
+		case e.signingSaved:
+			subject := e.signingSubject
+			if subject == "" {
+				subject = e.signingCert
+			}
+			state = locales.CustomCaSubject(subject)
+		}
+		return state
+	}
 	uikit.SettingsCardPage(locales.Certificates(), locales.ClientCertificatesAndExtraRoots(), func() {
 		if a.certProblem != "" {
 			uikit.Callout(uikit.CalloutDanger, a.certProblem, nil)
@@ -51,196 +93,116 @@ func (a *app) certificateSettings(t *ui.Theme) {
 			settingsCardBlock("", func() ui.Element {
 				return uikit.Meta(locales.SigningCaHint())
 			}, "")
-			state := locales.SigningCaGenerated()
-			switch {
-			case e.signingClear:
-				state = locales.SigningCaAfterSave()
-			case e.signingSaved:
-				subject := e.signingSubject
-				if subject == "" {
-					subject = e.signingCert
-				}
-				state = locales.CustomCaSubject(subject)
-			}
 			settingsCardBlock("", func() ui.Element {
-				// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceXS)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 				return ui.Column().Style(s.Gap(t.Space(uikit.SpaceXS))).Children(func() {
-					uikit.Body(state).TextColor(t.Text)
-					if e.signingSaved && !e.signingClear {
-						uikit.Tip(uikit.Meta(e.signingCert).SingleLine(), e.signingCert)
-					}
+					uikit.Body(see(caRow)).Style(s.TextColor(t.Text))
+					ui.Show(seeing(func() bool { return e.signingSaved && !e.signingClear }), func() {
+						uikit.Tip(uikit.Meta(see(func() string { return e.signingCert })).Style(s.SingleLine(true)), e.signingCert)
+					})
 				})
 			}, "")
 			settingsCardBlock(locales.SigningCaCertificate(), func() ui.Element {
-				// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 				return ui.Row().Style(s.Gap(t.Space(uikit.SpaceM)), s.Align(s.End)).Children(func() {
-					if uikit.Input(&e.signingCert).Label(locales.CertificateFile()).Placeholder(locales.PemRootCertificate()).Grow(1).Changed() {
-						e.dirty = true
-					}
-					if uikit.SecondaryButton(locales.Choose()).Clicked() {
+					cert := bound(&e.signingCert)
+					dirtyString(cert)
+					uikit.Input(cert).Placeholder(locales.PemRootCertificate()).Style(s.Grow(1)).Label(locales.CertificateFile())
+					uikit.SecondaryButton(locales.Choose()).OnClick(act(func() {
 						a.chooseCertificateFile(&e.signingCert, locales.SigningCaCertificateFile(), []string{"pem", "crt", "cer"})
-					}
+					}))
 				})
 			}, "")
 			settingsCardBlock(locales.SigningCaPrivateKey(), func() ui.Element {
-				// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 				return ui.Row().Style(s.Gap(t.Space(uikit.SpaceM)), s.Align(s.End)).Children(func() {
-					if uikit.Input(&e.signingKey).Label(locales.SigningCaPrivateKey()).Placeholder(locales.PemPrivateKey()).Grow(1).Changed() {
-						e.dirty = true
-					}
-					if uikit.SecondaryButton(locales.Choose()).Clicked() {
+					key := bound(&e.signingKey)
+					dirtyString(key)
+					uikit.Input(key).Placeholder(locales.PemPrivateKey()).Style(s.Grow(1)).Label(locales.SigningCaPrivateKey())
+					uikit.SecondaryButton(locales.Choose()).OnClick(act(func() {
 						a.chooseCertificateFile(&e.signingKey, locales.SigningCaPrivateKeyFile(), []string{"pem", "key"})
-					}
+					}))
 				})
 			}, locales.SigningCaKeyHint())
-			showActions := !e.signingClear && (e.signingSaved || e.signingCert != "" || e.signingKey != "") ||
-				e.signingClear && a.certificates.SigningCA != nil
-			// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
-			if showActions {
+			// The way back to a generated CA, or to the custom one saved
+			// before, shows only while there is one to go back to.
+			ui.Show(seeing(func() bool {
+				return !e.signingClear && (e.signingSaved || e.signingCert != "" || e.signingKey != "") ||
+					e.signingClear && a.certificates.SigningCA != nil
+			}), func() {
 				settingsCardBlock("", func() ui.Element {
-					// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 					return ui.Row().Style(s.Gap(t.Space(uikit.SpaceM)), s.Wrap(true)).Children(func() {
-						if !e.signingClear && (e.signingSaved || e.signingCert != "" || e.signingKey != "") {
-							if uikit.SecondaryButton(locales.UseGeneratedCa()).Clicked() {
+						ui.Show(seeing(func() bool {
+							return !e.signingClear && (e.signingSaved || e.signingCert != "" || e.signingKey != "")
+						}), func() {
+							uikit.SecondaryButton(locales.UseGeneratedCa()).OnClick(act(func() {
 								e.signingClear, e.signingSaved = true, false
 								e.signingCert, e.signingKey, e.signingSubject = "", "", ""
 								e.dirty = true
-							}
-						}
-						if e.signingClear && a.certificates.SigningCA != nil {
-							if uikit.SecondaryButton(locales.KeepCustomCa()).Clicked() {
+							}))
+						})
+						ui.Show(seeing(func() bool { return e.signingClear && a.certificates.SigningCA != nil }), func() {
+							uikit.SecondaryButton(locales.KeepCustomCa()).OnClick(act(func() {
 								e.signingClear, e.signingSaved = false, true
 								e.signingCert = a.certificates.SigningCA.CertFile
 								e.signingSubject = certs.CertificateSubject(e.signingCert)
 								e.dirty = true
-							}
-						}
+							}))
+						})
 					})
 				}, "")
-			}
+			})
 		})
 		uikit.SettingsCard(locales.ClientCertificates(), func() {
 			settingsCardBlock("", func() ui.Element {
 				return uikit.Meta(locales.PresentedToAMatchingHost())
 			}, "")
-			if len(e.rows) == 0 {
+			ui.Show(seeing(func() bool { return len(e.rows) == 0 }), func() {
 				settingsCardBlock("", func() ui.Element {
 					return uikit.Hint(locales.NoClientCertificates())
 				}, "")
-			}
-			remove := -1
-			// TODO(mygo 1.0): this loop runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
-			for i := range e.rows {
-				row := &e.rows[i]
-				if e.open == nil {
-					e.open = map[string]bool{}
+			})
+			// One row per certificate, keyed by its id: adding or removing
+			// one leaves the others and the field being typed in alone.
+			ui.For(see(func() []string {
+				ids := make([]string, len(e.rows))
+				for i := range e.rows {
+					ids[i] = e.rows[i].ID
 				}
-				expanded := e.open[row.ID]
+				return ids
+			}), func(id string) string { return id }, func(id string) {
+				row := e.rowByID(id)
+				if row == nil {
+					return
+				}
+				expanded := seeing(func() bool { return e.openID(row.ID) })
 				settingsCardBlock("", func() ui.Element {
-					// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 					return ui.Column().Style(s.Gap(t.Space(uikit.SpaceM))).Children(func() {
-						// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 						ui.Row().Style(s.Gap(t.Space(uikit.SpaceM)), s.Align(s.Center)).Children(func() {
-							if uikit.Input(&row.Host).Label(locales.Host()).Placeholder("api.example.com or *.example.com:8443").Grow(1).MinWidth(0).Changed() {
-								e.dirty = true
-							}
-							summary := certificateRowSummary(*row)
+							host := bound(&row.Host)
+							dirtyString(host)
+							uikit.Input(host).Placeholder("api.example.com or *.example.com:8443").
+								Style(s.Grow(1), s.MinWidth(0)).Label(locales.Host())
 							if row.CertFile != "" {
-								uikit.Tip(uikit.Meta(summary).SingleLine(), row.CertFile)
+								uikit.Tip(uikit.Meta(certificateRowSummary(*row)).Style(s.SingleLine(true)), row.CertFile)
 							} else {
-								uikit.Meta(summary).SingleLine()
+								uikit.Meta(certificateRowSummary(*row)).Style(s.SingleLine(true))
 							}
-							label := locales.Edit2()
-							if expanded {
-								label = locales.Done()
-							}
-							if uikit.CompactButton(label).Clicked() {
-								e.open[row.ID] = !expanded
-							}
-							if uikit.RowIconButton(locales.Remove(), locales.Remove(), closeIcon).Clicked() {
-								remove = i
-							}
-						})
-						if !expanded {
-							return
-						}
-						format := 0
-						if row.Format == certs.FormatPKCS12 {
-							format = 1
-						}
-						// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-						ui.Row().Style(s.Gap(t.Space(uikit.SpaceM)), s.Align(s.Center)).Children(func() {
-							uikit.Meta(locales.CertificateFormat()).Grow(1)
-							if uikit.Segmented(&format, locales.Pem(), locales.Pkcs12()).Label(locales.CertificateFormat()).Changed() {
-								row.Format = certs.FormatPEM
-								if format == 1 {
-									row.Format, row.KeyFile = certs.FormatPKCS12, ""
-								}
-								e.dirty = true
-							}
-						})
-						// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-						ui.Row().Style(s.Gap(t.Space(uikit.SpaceM)), s.Align(s.End)).Children(func() {
-							if uikit.Input(&row.CertFile).Label(locales.CertificateFile()).Placeholder(locales.PemChainOrP12Pfx()).Grow(1).Changed() {
-								e.dirty = true
-							}
-							if uikit.SecondaryButton(locales.Choose()).Clicked() {
-								a.chooseCertificateFile(&row.CertFile, locales.CertificateFile(), []string{"pem", "crt", "cer", "p12", "pfx"})
-							}
-						})
-						if row.Format != certs.FormatPKCS12 {
-							// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-							ui.Row().Style(s.Gap(t.Space(uikit.SpaceM)), s.Align(s.End)).Children(func() {
-								if uikit.Input(&row.KeyFile).Label(locales.KeyFile()).Placeholder(locales.PemPrivateKey()).Grow(1).Changed() {
-									e.dirty = true
-								}
-								if uikit.SecondaryButton(locales.Choose()).Clicked() {
-									a.chooseCertificateFile(&row.KeyFile, locales.PrivateKeyFile(), []string{"key", "pem"})
-								}
+							ui.Show(expanded.Get, func() {
+								uikit.CompactButton(locales.Done()).OnClick(act(func() { e.toggleOpen(row.ID) }))
+							}, func() {
+								uikit.CompactButton(locales.Edit2()).OnClick(act(func() { e.toggleOpen(row.ID) }))
 							})
-						}
-						// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-						ui.Row().Style(s.Gap(t.Space(uikit.SpaceM)), s.Align(s.End)).Children(func() {
-							if uikit.Input(&row.Passphrase).Password().Label(locales.Passphrase()).Placeholder(locales.Optional()).Grow(1).Changed() {
-								row.Clear, e.dirty = false, true
-							}
+							uikit.RowIconButton(locales.Remove(), locales.Remove(), closeIcon).OnClick(act(func() {
+								e.removeRow(row.ID)
+							}))
 						})
-						// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-						ui.Row().Style(s.Gap(t.Space(uikit.SpaceM)), s.Align(s.Center)).Children(func() {
-							switch {
-							case row.Clear:
-								uikit.Hint(locales.SavedPassphraseWillBeRemoved()).Grow(1)
-								if uikit.SecondaryButton(locales.Keep()).Clicked() {
-									row.Clear, e.dirty = false, true
-								}
-							case row.Saved && row.Passphrase == "":
-								uikit.Hint(locales.SavedPassphraseInUse()).Grow(1)
-								if uikit.SecondaryButton(locales.Clear()).Clicked() {
-									row.Clear, e.dirty = true, true
-								}
-							default:
-								uikit.Hint(locales.SealedLocallyNeverExported())
-							}
+						ui.Show(expanded.Get, func() {
+							a.certificateRowFields(t, row)
 						})
 					})
 				}, "")
-			}
-			if remove >= 0 {
-				e.rows = slices.Delete(e.rows, remove, remove+1)
-				e.dirty = true
-			}
+			})
 			settingsCardBlock("", func() ui.Element {
 				return ui.Row().Children(func() {
-					b := uikit.SecondaryButton(locales.AddClientCertificate())
-					if b.Clicked() {
-						id := uuid.NewString()
-						e.rows = append(e.rows, certificateRow{ID: id, Format: certs.FormatPEM})
-						if e.open == nil {
-							e.open = map[string]bool{}
-						}
-						e.open[id] = true
-						e.dirty = true
-					}
+					uikit.SecondaryButton(locales.AddClientCertificate()).OnClick(act(func() { e.addRow() }))
 				})
 			}, "")
 		})
@@ -248,167 +210,256 @@ func (a *app) certificateSettings(t *ui.Theme) {
 			settingsCardBlock("", func() ui.Element {
 				return uikit.Meta(locales.ServerCertificatesHint() + " " + locales.ServerCertificateSanHint())
 			}, "")
-			if len(e.serverRows) == 0 {
+			ui.Show(seeing(func() bool { return len(e.serverRows) == 0 }), func() {
 				settingsCardBlock("", func() ui.Element {
 					return uikit.Hint(locales.NoServerCertificates())
 				}, "")
-			}
-			remove := -1
-			// TODO(mygo 1.0): this loop runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
-			for i := range e.serverRows {
-				row := &e.serverRows[i]
-				if e.open == nil {
-					e.open = map[string]bool{}
+			})
+			ui.For(see(func() []string {
+				ids := make([]string, len(e.serverRows))
+				for i := range e.serverRows {
+					ids[i] = e.serverRows[i].ID
 				}
-				key := "certificates.server." + row.ID
-				expanded := e.open[key]
+				return ids
+			}), func(id string) string { return id }, func(id string) {
+				row := e.serverRowByID(id)
+				if row == nil {
+					return
+				}
+				expanded := seeing(func() bool { return e.openID("certificates.server." + row.ID) })
 				settingsCardBlock("", func() ui.Element {
-					// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 					return ui.Column().Style(s.Gap(t.Space(uikit.SpaceM))).Children(func() {
-						// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 						ui.Row().Style(s.Gap(t.Space(uikit.SpaceM)), s.Align(s.Center)).Children(func() {
-							if uikit.Input(&row.Host).Label(locales.Host()).Placeholder("api.example.com or *.example.com:8443").Grow(1).MinWidth(0).Changed() {
-								e.dirty = true
-							}
+							host := bound(&row.Host)
+							dirtyString(host)
+							uikit.Input(host).Placeholder("api.example.com or *.example.com:8443").
+								Style(s.Grow(1), s.MinWidth(0)).Label(locales.Host())
 							if row.CertFile != "" {
-								uikit.Tip(uikit.Meta(serverCertificateRowSummary(*row)).SingleLine(), row.CertFile)
+								uikit.Tip(uikit.Meta(serverCertificateRowSummary(*row)).Style(s.SingleLine(true)), row.CertFile)
 							} else {
-								uikit.Meta(serverCertificateRowSummary(*row)).SingleLine()
+								uikit.Meta(serverCertificateRowSummary(*row)).Style(s.SingleLine(true))
 							}
-							label := locales.Edit2()
-							if expanded {
-								label = locales.Done()
-							}
-							if uikit.CompactButton(label).Clicked() {
-								e.open[key] = !expanded
-							}
-							if uikit.RowIconButton(locales.Remove(), locales.Remove(), closeIcon).Clicked() {
-								remove = i
-							}
-						})
-						if !expanded {
-							return
-						}
-						format := 0
-						if row.Format == certs.FormatPKCS12 {
-							format = 1
-						}
-						// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-						ui.Row().Style(s.Gap(t.Space(uikit.SpaceM)), s.Align(s.Center)).Children(func() {
-							uikit.Meta(locales.CertificateFormat()).Grow(1)
-							if uikit.Segmented(&format, locales.Pem(), locales.Pkcs12()).Label(locales.CertificateFormat()).Changed() {
-								row.Format = certs.FormatPEM
-								if format == 1 {
-									row.Format, row.KeyFile = certs.FormatPKCS12, ""
-								}
-								e.dirty = true
-							}
-						})
-						// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-						ui.Row().Style(s.Gap(t.Space(uikit.SpaceM)), s.Align(s.End)).Children(func() {
-							if uikit.Input(&row.CertFile).Label(locales.CertificateFile()).Placeholder(locales.PemChainOrP12Pfx()).Grow(1).Changed() {
-								e.dirty = true
-							}
-							if uikit.SecondaryButton(locales.Choose()).Clicked() {
-								a.chooseCertificateFile(&row.CertFile, locales.CertificateFile(), []string{"pem", "crt", "cer", "p12", "pfx"})
-							}
-						})
-						if row.Format != certs.FormatPKCS12 {
-							// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-							ui.Row().Style(s.Gap(t.Space(uikit.SpaceM)), s.Align(s.End)).Children(func() {
-								if uikit.Input(&row.KeyFile).Label(locales.KeyFile()).Placeholder(locales.PemPrivateKey()).Grow(1).Changed() {
-									e.dirty = true
-								}
-								if uikit.SecondaryButton(locales.Choose()).Clicked() {
-									a.chooseCertificateFile(&row.KeyFile, locales.PrivateKeyFile(), []string{"key", "pem"})
-								}
+							ui.Show(expanded.Get, func() {
+								uikit.CompactButton(locales.Done()).OnClick(act(func() { e.toggleOpen("certificates.server." + row.ID) }))
+							}, func() {
+								uikit.CompactButton(locales.Edit2()).OnClick(act(func() { e.toggleOpen("certificates.server." + row.ID) }))
 							})
-						}
-						// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-						ui.Row().Style(s.Gap(t.Space(uikit.SpaceM)), s.Align(s.End)).Children(func() {
-							if uikit.Input(&row.Passphrase).Password().Label(locales.Passphrase()).Placeholder(locales.Optional()).Grow(1).Changed() {
-								row.Clear, e.dirty = false, true
-							}
+							uikit.RowIconButton(locales.Remove(), locales.Remove(), closeIcon).OnClick(act(func() {
+								e.removeServerRow(row.ID)
+							}))
 						})
-						// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-						ui.Row().Style(s.Gap(t.Space(uikit.SpaceM)), s.Align(s.Center)).Children(func() {
-							switch {
-							case row.Clear:
-								uikit.Hint(locales.SavedPassphraseWillBeRemoved()).Grow(1)
-								if uikit.SecondaryButton(locales.Keep()).Clicked() {
-									row.Clear, e.dirty = false, true
-								}
-							case row.Saved && row.Passphrase == "":
-								uikit.Hint(locales.SavedPassphraseInUse()).Grow(1)
-								if uikit.SecondaryButton(locales.Clear()).Clicked() {
-									row.Clear, e.dirty = true, true
-								}
-							default:
-								uikit.Hint(locales.SealedLocallyNeverExported())
-							}
+						ui.Show(expanded.Get, func() {
+							a.serverCertificateRowFields(t, row)
 						})
 					})
 				}, "")
-			}
-			if remove >= 0 {
-				e.serverRows = slices.Delete(e.serverRows, remove, remove+1)
-				e.dirty = true
-			}
+			})
 			settingsCardBlock("", func() ui.Element {
 				return ui.Row().Children(func() {
-					if uikit.SecondaryButton(locales.AddServerCertificate()).Clicked() {
-						id := uuid.NewString()
-						e.serverRows = append(e.serverRows, serverCertificateRow{ID: id, Format: certs.FormatPEM})
-						if e.open == nil {
-							e.open = map[string]bool{}
-						}
-						e.open[id] = true
-						e.dirty = true
-					}
+					uikit.SecondaryButton(locales.AddServerCertificate()).OnClick(act(func() { e.addServerRow() }))
 				})
 			}, "")
 		})
 		uikit.SettingsCard(locales.TrustedRoots(), func() {
 			a.settingRow("certificates.trustSystemRoots", locales.TrustSystemRoots(), func() ui.Element {
-				toggle := uikit.SettingsSwitch(&e.trustSystem, locales.TrustSystemRoots())
-				if toggle.Changed() {
-					e.dirty = true
-				}
-				return toggle
+				trusted := bound(&e.trustSystem)
+				dirtyBool(trusted)
+				return uikit.SettingsSwitch(trusted, locales.TrustSystemRoots())
 			}, locales.ExtraPemRootsAreAdded())
-			remove := -1
-			// TODO(mygo 1.0): this loop runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
-			for i := range e.roots {
-				root := &e.roots[i]
-				settingsCardBlock("", func() ui.Element {
-					// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-					return ui.Row().Style(s.Gap(t.Space(uikit.SpaceM)), s.Align(s.End)).Children(func() {
-						if uikit.Input(&root.Path).Label(locales.CustomCaFile()).Placeholder(locales.PemRootCertificate()).Grow(1).Changed() {
-							e.dirty = true
-						}
-						if uikit.SecondaryButton(locales.Choose()).Clicked() {
-							a.chooseCertificateFile(&root.Path, locales.CustomCaFile(), []string{"pem", "crt", "cer"})
-						}
-						if uikit.SecondaryButton(locales.Remove()).Clicked() {
-							remove = i
-						}
-					})
-				}, "")
-			}
-			if remove >= 0 {
-				e.roots = slices.Delete(e.roots, remove, remove+1)
-				e.dirty = true
-			}
+			ui.For(see(func() []int {
+				indices := make([]int, len(e.roots))
+				for i := range e.roots {
+					indices[i] = i
+				}
+				return indices
+			}), func(i int) int { return i }, func(i int) {
+				if i < len(e.roots) {
+					root := &e.roots[i]
+					settingsCardBlock("", func() ui.Element {
+						return ui.Row().Style(s.Gap(t.Space(uikit.SpaceM)), s.Align(s.End)).Children(func() {
+							value := bound(&root.Path)
+							dirtyString(value)
+							uikit.Input(value).Placeholder(locales.PemRootCertificate()).Style(s.Grow(1)).Label(locales.CustomCaFile())
+							uikit.SecondaryButton(locales.Choose()).OnClick(act(func() {
+								a.chooseCertificateFile(&root.Path, locales.CustomCaFile(), []string{"pem", "crt", "cer"})
+							}))
+							uikit.SecondaryButton(locales.Remove()).OnClick(act(func() { e.removeRoot(i) }))
+						})
+					}, "")
+				}
+			})
 			settingsCardBlock("", func() ui.Element {
 				return ui.Row().Children(func() {
-					b := uikit.SecondaryButton(locales.AddCaFile())
-					if b.Clicked() {
+					uikit.SecondaryButton(locales.AddCaFile()).OnClick(act(func() {
 						e.roots = append(e.roots, certificateRoot{})
 						e.dirty = true
-					}
+					}))
 				})
 			}, "")
 		})
+	})
+}
+
+// certificateRowFields draws the open client certificate's fields: its
+// format, its files and the passphrase sealed for it.
+func (a *app) certificateRowFields(t *ui.Theme, row *certificateRow) {
+	e := &a.certificateUI
+	format := ui.NewSignal(0)
+	if row.Format == certs.FormatPKCS12 {
+		format.Set(1)
+	}
+	first := true
+	ui.Watch(format.Get, func(v, _ int) {
+		if first {
+			first = false
+			return
+		}
+		row.Format = certs.FormatPEM
+		if v == 1 {
+			row.Format, row.KeyFile = certs.FormatPKCS12, ""
+		}
+		e.dirty = true
+		changed()
+	})
+	ui.Row().Style(s.Gap(t.Space(uikit.SpaceM)), s.Align(s.Center)).Children(func() {
+		uikit.Meta(locales.CertificateFormat()).Style(s.Grow(1))
+		uikit.Segmented(format, locales.Pem(), locales.Pkcs12()).Label(locales.CertificateFormat())
+	})
+	ui.Row().Style(s.Gap(t.Space(uikit.SpaceM)), s.Align(s.End)).Children(func() {
+		cert := bound(&row.CertFile)
+		dirtyStringSignal(e, cert)
+		uikit.Input(cert).Placeholder(locales.PemChainOrP12Pfx()).Style(s.Grow(1)).Label(locales.CertificateFile())
+		uikit.SecondaryButton(locales.Choose()).OnClick(act(func() {
+			a.chooseCertificateFile(&row.CertFile, locales.CertificateFile(), []string{"pem", "crt", "cer", "p12", "pfx"})
+		}))
+	})
+	ui.Show(seeing(func() bool { return row.Format != certs.FormatPKCS12 }), func() {
+		ui.Row().Style(s.Gap(t.Space(uikit.SpaceM)), s.Align(s.End)).Children(func() {
+			key := bound(&row.KeyFile)
+			dirtyStringSignal(e, key)
+			uikit.Input(key).Placeholder(locales.PemPrivateKey()).Style(s.Grow(1)).Label(locales.KeyFile())
+			uikit.SecondaryButton(locales.Choose()).OnClick(act(func() {
+				a.chooseCertificateFile(&row.KeyFile, locales.PrivateKeyFile(), []string{"key", "pem"})
+			}))
+		})
+	})
+	ui.Row().Style(s.Gap(t.Space(uikit.SpaceM)), s.Align(s.End)).Children(func() {
+		pass := bound(&row.Passphrase)
+		first := true
+		ui.Watch(pass.Get, func(_, _ string) {
+			if first {
+				first = false
+				return
+			}
+			row.Clear, e.dirty = false, true
+			changed()
+		})
+		uikit.Input(pass).Password(true).Placeholder(locales.Optional()).Style(s.Grow(1)).Label(locales.Passphrase())
+	})
+	ui.Row().Style(s.Gap(t.Space(uikit.SpaceM)), s.Align(s.Center)).Children(func() {
+		switch {
+		case row.Clear:
+			uikit.Hint(locales.SavedPassphraseWillBeRemoved()).Style(s.Grow(1))
+			uikit.SecondaryButton(locales.Keep()).OnClick(act(func() {
+				row.Clear, e.dirty = false, true
+			}))
+		case row.Saved && row.Passphrase == "":
+			uikit.Hint(locales.SavedPassphraseInUse()).Style(s.Grow(1))
+			uikit.SecondaryButton(locales.Clear()).OnClick(act(func() {
+				row.Clear, e.dirty = true, true
+			}))
+		default:
+			uikit.Hint(locales.SealedLocallyNeverExported())
+		}
+	})
+}
+
+// serverCertificateRowFields draws the open server certificate's fields.
+func (a *app) serverCertificateRowFields(t *ui.Theme, row *serverCertificateRow) {
+	e := &a.certificateUI
+	format := ui.NewSignal(0)
+	if row.Format == certs.FormatPKCS12 {
+		format.Set(1)
+	}
+	first := true
+	ui.Watch(format.Get, func(v, _ int) {
+		if first {
+			first = false
+			return
+		}
+		row.Format = certs.FormatPEM
+		if v == 1 {
+			row.Format, row.KeyFile = certs.FormatPKCS12, ""
+		}
+		e.dirty = true
+		changed()
+	})
+	ui.Row().Style(s.Gap(t.Space(uikit.SpaceM)), s.Align(s.Center)).Children(func() {
+		uikit.Meta(locales.CertificateFormat()).Style(s.Grow(1))
+		uikit.Segmented(format, locales.Pem(), locales.Pkcs12()).Label(locales.CertificateFormat())
+	})
+	ui.Row().Style(s.Gap(t.Space(uikit.SpaceM)), s.Align(s.End)).Children(func() {
+		cert := bound(&row.CertFile)
+		dirtyStringSignal(e, cert)
+		uikit.Input(cert).Placeholder(locales.PemChainOrP12Pfx()).Style(s.Grow(1)).Label(locales.CertificateFile())
+		uikit.SecondaryButton(locales.Choose()).OnClick(act(func() {
+			a.chooseCertificateFile(&row.CertFile, locales.CertificateFile(), []string{"pem", "crt", "cer", "p12", "pfx"})
+		}))
+	})
+	ui.Show(seeing(func() bool { return row.Format != certs.FormatPKCS12 }), func() {
+		ui.Row().Style(s.Gap(t.Space(uikit.SpaceM)), s.Align(s.End)).Children(func() {
+			key := bound(&row.KeyFile)
+			dirtyStringSignal(e, key)
+			uikit.Input(key).Placeholder(locales.PemPrivateKey()).Style(s.Grow(1)).Label(locales.KeyFile())
+			uikit.SecondaryButton(locales.Choose()).OnClick(act(func() {
+				a.chooseCertificateFile(&row.KeyFile, locales.PrivateKeyFile(), []string{"key", "pem"})
+			}))
+		})
+	})
+	ui.Row().Style(s.Gap(t.Space(uikit.SpaceM)), s.Align(s.End)).Children(func() {
+		pass := bound(&row.Passphrase)
+		first := true
+		ui.Watch(pass.Get, func(_, _ string) {
+			if first {
+				first = false
+				return
+			}
+			row.Clear, e.dirty = false, true
+			changed()
+		})
+		uikit.Input(pass).Password(true).Placeholder(locales.Optional()).Style(s.Grow(1)).Label(locales.Passphrase())
+	})
+	ui.Row().Style(s.Gap(t.Space(uikit.SpaceM)), s.Align(s.Center)).Children(func() {
+		switch {
+		case row.Clear:
+			uikit.Hint(locales.SavedPassphraseWillBeRemoved()).Style(s.Grow(1))
+			uikit.SecondaryButton(locales.Keep()).OnClick(act(func() {
+				row.Clear, e.dirty = false, true
+			}))
+		case row.Saved && row.Passphrase == "":
+			uikit.Hint(locales.SavedPassphraseInUse()).Style(s.Grow(1))
+			uikit.SecondaryButton(locales.Clear()).OnClick(act(func() {
+				row.Clear, e.dirty = true, true
+			}))
+		default:
+			uikit.Hint(locales.SealedLocallyNeverExported())
+		}
+	})
+}
+
+// dirtyStringSignal marks the page to save when a field changed after it
+// was shown.
+func dirtyStringSignal(e *certificateEditor, sig *ui.Signal[string]) {
+	first := true
+	ui.Watch(sig.Get, func(_, _ string) {
+		if first {
+			first = false
+			return
+		}
+		if !e.dirty {
+			e.dirty = true
+			changed()
+		}
 	})
 }
 
@@ -417,15 +468,109 @@ func (a *app) certificateSettings(t *ui.Theme) {
 // roots, where a 560-point Settings window cut it off.
 func (a *app) certificateFooter(t *ui.Theme) {
 	e := &a.certificateUI
-	uikit.DialogFooter().Shrink(0).Padding(t.Space(uikit.SpaceM), t.Space(uikit.Space2XL)).Children(func() {
-		uikit.Meta(locales.PassphrasesAreSealedInA()).Grow(1).MinWidth(0)
-		if e.dirty && uikit.SecondaryButton(locales.DiscardChanges()).Clicked() {
+	uikit.DialogFooter().Style(s.NoShrink(true), s.Padding(t.Space(uikit.SpaceM), t.Space(uikit.Space2XL))).Children(func() {
+		uikit.Meta(locales.PassphrasesAreSealedInA()).Style(s.Grow(1), s.MinWidth(0))
+		uikit.SecondaryButton(locales.DiscardChanges()).OnClick(act(func() {
 			e.loaded, e.dirty, e.problem = false, false, ""
-		}
-		if uikit.PrimaryButton(locales.SaveCertificates()).Disabled(!e.dirty).Clicked() {
+			// The page reads the persisted settings again at once; it is
+			// not rebuilt as a whole.
+			e.load(a)
+		}))
+		save := uikit.PrimaryButton(locales.SaveCertificates()).Disabled(see(func() bool { return !e.dirty }))
+		save.OnClick(act(func() {
 			a.saveCertificates()
-		}
+			if !e.loaded {
+				// Saving normalizes the draft: read it back as saved.
+				e.load(a)
+			}
+		}))
 	})
+}
+
+// rowByID finds a client certificate row by its stable id.
+func (e *certificateEditor) rowByID(id string) *certificateRow {
+	for i := range e.rows {
+		if e.rows[i].ID == id {
+			return &e.rows[i]
+		}
+	}
+	return nil
+}
+
+// serverRowByID finds a server certificate row by its stable id.
+func (e *certificateEditor) serverRowByID(id string) *serverCertificateRow {
+	for i := range e.serverRows {
+		if e.serverRows[i].ID == id {
+			return &e.serverRows[i]
+		}
+	}
+	return nil
+}
+
+// openID reports whether a row shows its fields.
+func (e *certificateEditor) openID(key string) bool {
+	return e.open[key]
+}
+
+// toggleOpen folds or unfolds one row's fields.
+func (e *certificateEditor) toggleOpen(key string) {
+	if e.open == nil {
+		e.open = map[string]bool{}
+	}
+	e.open[key] = !e.open[key]
+}
+
+// removeRow drops a client certificate row.
+func (e *certificateEditor) removeRow(id string) {
+	for i := range e.rows {
+		if e.rows[i].ID == id {
+			e.rows = slices.Delete(e.rows, i, i+1)
+			e.dirty = true
+			return
+		}
+	}
+}
+
+// removeServerRow drops a server certificate row.
+func (e *certificateEditor) removeServerRow(id string) {
+	for i := range e.serverRows {
+		if e.serverRows[i].ID == id {
+			e.serverRows = slices.Delete(e.serverRows, i, i+1)
+			e.dirty = true
+			return
+		}
+	}
+}
+
+// addRow adds an empty client certificate row, open for its host.
+func (e *certificateEditor) addRow() {
+	id := uuid.NewString()
+	e.rows = append(e.rows, certificateRow{ID: id, Format: certs.FormatPEM})
+	if e.open == nil {
+		e.open = map[string]bool{}
+	}
+	e.open[id] = true
+	e.dirty = true
+}
+
+// addServerRow adds an empty server certificate row, open for its host.
+func (e *certificateEditor) addServerRow() {
+	id := uuid.NewString()
+	e.serverRows = append(e.serverRows, serverCertificateRow{ID: id, Format: certs.FormatPEM})
+	if e.open == nil {
+		e.open = map[string]bool{}
+	}
+	e.open[id] = true
+	e.dirty = true
+}
+
+// removeRoot drops the root at index i.
+func (e *certificateEditor) removeRoot(i int) {
+	if i < 0 || i >= len(e.roots) {
+		return
+	}
+	e.roots = slices.Delete(e.roots, i, i+1)
+	e.dirty = true
 }
 
 // certificateRowSummary is the one line a client certificate shows while it

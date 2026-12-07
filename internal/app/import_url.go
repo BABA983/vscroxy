@@ -22,33 +22,39 @@ const maxURLImport = 32 << 20
 
 func (a *app) openImportURL() {
 	a.urlImportOpen, a.urlImportText, a.urlImportProblem, a.urlImportBusy = true, "", "", false
+	a.invalidate()
 }
 
 func (a *app) urlImportModal(t *ui.Theme) {
-	if !a.urlImportOpen {
-		return
-	}
-	uikit.Modal(&a.urlImportOpen, locales.ImportFromUrl2(), func() {
+	open := bound(&a.urlImportOpen)
+	uikit.Modal(open, locales.ImportFromUrl2(), func() {
 		uikit.DialogColumn(uikit.DialogMedium).Children(func() {
 			uikit.DialogTitle(locales.ImportFromUrl2())
-			// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceXL)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-			// TODO(mygo 1.0): .Padding(t.Space(uikit.SpaceXS)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			text := bound(&a.urlImportText)
+			// A problem belongs to the document that caused it; typing a new
+			// one clears it.
+			ui.Watch(text.Get, func(value, before string) {
+				if value != before && a.urlImportProblem != "" {
+					a.urlImportProblem = ""
+					changed()
+				}
+			})
 			ui.ScrollView().Style(s.MinHeight(0), s.Shrink(1), s.Gap(t.Space(uikit.SpaceXL)), s.Padding(0, t.Space(uikit.SpaceXS))).Children(func() {
 				uikit.Hint(locales.ImportUrlHint())
-				uikit.FormRow(locales.Url(), "", a.urlImportProblem, func() {
-					if uikit.Input(&a.urlImportText).Label(locales.Url()).Placeholder("https://example.com/collection.json").
-						AutoFocus().Changed() {
-						a.urlImportProblem = ""
-					}
+				uikit.FormRow(locales.Url(), "", see(func() string { return a.urlImportProblem }), func() {
+					uikit.Input(text).Placeholder("https://example.com/collection.json").
+						Label(locales.Url()).AutoFocus()
 				})
 			})
 			uikit.DialogFooter().Children(func() {
-				if uikit.SecondaryButton(locales.Cancel()).Clicked() {
-					a.urlImportOpen = false
-				}
-				if uikit.PrimaryButtonBusy(locales.ImportAction(), a.urlImportBusy).Disabled(a.urlImportBusy || strings.TrimSpace(a.urlImportText) == "").Clicked() {
+				uikit.SecondaryButton(locales.Cancel()).OnClick(func() { open.Set(false) })
+				busy := see(func() bool { return a.urlImportBusy })
+				disabled := see(func() bool {
+					return a.urlImportBusy || strings.TrimSpace(text.Get()) == ""
+				})
+				uikit.PrimaryButtonBusy(locales.ImportAction(), busy).Disabled(disabled).OnClick(act(func() {
 					a.fetchImportURL()
-				}
+				}))
 			})
 		})
 	})

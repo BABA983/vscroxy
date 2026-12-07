@@ -1,8 +1,10 @@
 package app
 
 import (
+	"fmt"
 	"slices"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/baba983/vscroxy/internal/uikit"
@@ -20,17 +22,17 @@ const noticeHistoryLimit = 50
 var notificationIcon = lucide.Bell()
 
 // noticeCenter holds the queue of notices waiting for a toast, and the list's
-// own UI state. Its fields are guarded by the app's mu except expanded,
-// which belongs to the UI thread like MyGo's other widget state.
+// own UI state. Its fields are guarded by the app's mu except expanded, whose
+// signals are made and read on the UI thread.
 type noticeCenter struct {
 	open     bool
 	pending  []notice
 	nextID   uint64
-	expanded map[uint64]*bool
+	expanded map[uint64]*ui.Signal[bool]
 }
 
 // noticeCenter is the app's own notification state. Its fields are read and
-// written under a.mu, except expanded, which MyGo's disclosure owns on the UI
+// written under a.mu, except expanded, which the notice rows own on the UI
 // thread.
 func (a *app) noticeCenter() *noticeCenter { return &a.noticeUI }
 
@@ -188,8 +190,7 @@ func (a *app) notificationAction(id uint64) {
 		n.run()
 	}
 	if n.openURL != "" {
-		// TODO(mygo 1.0): c.Services is gone: take c := ui.Current() before a goroutine starts and change signals in c.Post
-		c.Services().OpenURL(n.openURL)
+		c.OpenURL(n.openURL)
 	}
 	a.invalidate()
 }
@@ -222,36 +223,48 @@ func (a *app) noticeIndex(id uint64) int {
 // unread errors and warnings, tinted by the worse of the two.
 func (a *app) notificationButton(t *ui.Theme) {
 	center := a.noticeCenter()
-	open := a.notificationOpen()
-	errors, warnings := a.noticeUnread()
-	ink := t.Warning
-	if errors > 0 {
-		ink = uikit.Colors(t).Danger
-	}
+	open := bound(&center.open)
 	b := uikit.ToolbarButton(locales.Notifications(), locales.Notifications(), false).
-		Gap(t.Space(uikit.SpaceXS)).Padding(0, t.Space(uikit.SpaceS))
+		Style(s.Gap(t.Space(uikit.SpaceXS)), s.Padding(0, t.Space(uikit.SpaceS)))
 	b.Children(func() {
-		ui.Icon(notificationIcon).Size(uikit.IconInline, uikit.IconInline)
-		// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
-		if n := errors + warnings; n > 0 {
-			// TODO(mygo 1.0): .Background(ink.Alpha(0.14)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-			// TODO(mygo 1.0): .Padding(t.Space(uikit.SpaceXS)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		ui.Icon(notificationIcon).Style(s.Width(uikit.IconInline), s.Height(uikit.IconInline))
+		// The badge alone follows the history; the button and its list stay
+		// mounted, so a notice arriving does not close an open list.
+		ui.DynamicOn(see(func() string {
+			errors, warnings := a.noticeUnread()
+			return strconv.Itoa(errors) + ":" + strconv.Itoa(warnings)
+		}), func(count string) {
+			n, ink := a.noticeUnreadTotal()
+			if n == 0 {
+				return
+			}
 			ui.Row().Style(s.NoShrink(true), s.Height(uikit.HeightStatus-6), s.Radius(uikit.RadiusControl), s.Background(ink.Alpha(0.14)), s.Align(s.Center), s.Padding(0, t.Space(uikit.SpaceXS))).Children(func() {
-				uikit.Caption(strconv.Itoa(n)).TextColor(ink).FontFeatures("tnum").SingleLine()
+				uikit.Caption(strconv.Itoa(n)).Style(s.TextColor(ink), s.FontFeatures("tnum"), s.SingleLine(true))
 			})
-		}
+		})
 	})
-	if b.Clicked() {
-		if open {
+	b.OnClick(act(func() {
+		if a.notificationOpen() {
 			a.closeNotifications()
 		} else {
 			a.openNotifications()
 		}
-	}
-	// TODO(mygo 1.0): ui.PopoverBase takes a signal in 1.0, not a pointer: keep center.open in a *ui.Signal and pass it
-	ui.PopoverBase(b, &center.open, func(panel ui.Element) {
+	}))
+	// The bell is at the footer's end, so the list opens above it.
+	ui.PopoverBase(b, open, func(panel ui.Element) {
 		a.notificationList(t, b, panel)
-	})
+	}, ui.Placement{Side: ui.SideTop, Align: s.End, Offset: t.Space(uikit.SpaceS)})
+}
+
+// noticeUnreadTotal is the badge's number and the ink of the worse level in
+// it.
+func (a *app) noticeUnreadTotal() (int, s.Color) {
+	errors, warnings := a.noticeUnread()
+	if errors > 0 {
+		t := ui.Current().Theme()
+		return errors + warnings, uikit.Colors(t).Danger
+	}
+	return warnings, uikit.Colors(ui.Current().Theme()).Warning
 }
 
 func (a *app) closeNotifications() {
@@ -264,38 +277,45 @@ func (a *app) closeNotifications() {
 // separated by hairlines. Nothing inside the panel is a card of its own.
 func (a *app) notificationList(t *ui.Theme, anchor, panel ui.Element) {
 	c := ui.Current()
-	items := a.notificationItems()
-	// TODO(mygo 1.0): c.Size() returns a ui.Reader[ui.Size] (.Get().Width, .Get().Height) in 1.0: read it with Get in a binding to follow it
-	width, height := c.Size()
-	// The bell is at the footer's end, so the list opens above it.
-	panelWidth := min(420, width-32)
-	uikit.PopoverPanel(panel).AttachTo(anchor, s.AnchorTopRight, s.AnchorBottomRight).
-		Margin(0, 0, t.Space(uikit.SpaceS), 0).Padding(0).
-		Width(panelWidth).MaxHeight(min(520, height-80)).
-		Gap(0)
-
-	// TODO(mygo 1.0): .Padding(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceS)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	size := c.Size()
+	uikit.PopoverPanel(panel).Style(
+		s.Margin(0, 0, t.Space(uikit.SpaceS), 0), s.Padding(0),
+		s.Width(func() float32 { return min(420, size.Get().Width-32) }),
+		s.MaxHeight(func() float32 { return min(520, size.Get().Height-80) }),
+		s.Gap(0),
+	)
 	ui.Row().Style(s.Width(s.Fill), s.Padding(t.Space(uikit.SpaceM), t.Space(uikit.SpaceL)), s.Align(s.Center), s.Gap(t.Space(uikit.SpaceS))).Children(func() {
-		uikit.BodyStrong(locales.Notifications()).Grow(1)
+		uikit.BodyStrong(locales.Notifications()).Style(s.Grow(1))
 		uikit.RowIconButton(locales.ClearAllNotifications(), locales.ClearAllNotifications(), lucide.BrushCleaning()).
-			Disabled(len(items) == 0).OnClick(a.clearNotifications)
+			Disabled(see(func() bool { return len(a.notificationItems()) == 0 })).OnClick(act(a.clearNotifications))
 		uikit.RowIconButton(locales.HideNotifications(), locales.HideNotifications(), lucide.ChevronDown()).
-			OnClick(a.closeNotifications)
+			OnClick(act(a.closeNotifications))
 	})
-	center := a.noticeCenter()
-	if len(items) == 0 {
-		uikit.Hint(locales.NoNewNotifications()).FillWidth().Padding(t.Space(uikit.SpaceL), t.Space(uikit.SpaceL))
-		return
-	}
-	// TODO(mygo 1.0): .MaxHeight(min(440, height-160)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.MaxHeight(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	ui.ScrollView().Style(s.Width(s.Fill), s.MinHeight(0), s.MaxHeight(min(440, height-160))).Children(func() {
-		ui.Column().Style(s.Width(s.Fill)).Children(func() {
-			for _, item := range slices.Backward(items) {
-				a.noticeRow(t, center, item)
-			}
+	ui.Show(seeing(func() bool { return len(a.notificationItems()) == 0 }), func() {
+		uikit.Hint(locales.NoNewNotifications()).Style(s.Width(s.Fill), s.Padding(t.Space(uikit.SpaceL), t.Space(uikit.SpaceL)))
+	})
+	ui.ScrollView().Style(s.Width(s.Fill), s.MinHeight(0), s.MaxHeight(func() float32 { return min(440, size.Get().Height-160) })).Children(func() {
+		// A notice is acted on or spent in place; its row follows that and
+		// the history, and the folds keep their own signals.
+		ui.DynamicOn(see(a.noticeListKey), func(string) {
+			center := a.noticeCenter()
+			ui.Column().Style(s.Width(s.Fill)).Children(func() {
+				for _, item := range slices.Backward(a.notificationItems()) {
+					a.noticeRow(t, center, item)
+				}
+			})
 		})
 	})
+}
+
+// noticeListKey changes when the history or a notice's choices do; the
+// panel's rows are made again then.
+func (a *app) noticeListKey() string {
+	var b strings.Builder
+	for _, n := range a.notificationItems() {
+		fmt.Fprintf(&b, "%d|%d|%t|%t|%s|%s|%s|%s|%s|%t;", n.id, n.level, n.read, n.spent, n.text, n.detail, n.action, n.alternate, n.neverShowAgain, n.valid == nil || n.valid())
+	}
+	return b.String()
 }
 
 // noticeRow draws one notice as a row of a flat list: the level icon, the
@@ -303,9 +323,6 @@ func (a *app) notificationList(t *ui.Theme, anchor, panel ui.Element) {
 // at the right. The disclosure and dismiss marks wait for the pointer, keeping
 // their room so nothing moves when they appear.
 func (a *app) noticeRow(t *ui.Theme, center *noticeCenter, n notice) {
-	if center.expanded == nil {
-		center.expanded = make(map[uint64]*bool)
-	}
 	p := uikit.Colors(t)
 	icon, ink := infoIcon, p.Info
 	switch n.level {
@@ -318,11 +335,7 @@ func (a *app) noticeRow(t *ui.Theme, center *noticeCenter, n notice) {
 	case noticeCancelled:
 		icon, ink = infoIcon, p.Faint
 	}
-	expanded := center.expanded[n.id]
-	if expanded == nil {
-		expanded = new(false)
-		center.expanded[n.id] = expanded
-	}
+	expanded := center.expandedSignal(n.id)
 	pad := t.Space(uikit.SpaceM)
 	// The title starts after the level icon; the detail and the action row
 	// start on that same edge, not one panel inset further right.
@@ -330,68 +343,72 @@ func (a *app) noticeRow(t *ui.Theme, center *noticeCenter, n notice) {
 	// The dismiss mark keeps its slot on the row's first line whether or not
 	// the pointer shows it, so the time and the chevron do not move on hover.
 	markSlot := float32(uikit.HeightRowAction)
-	// TODO(mygo 1.0): .Padding(pad) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceXS)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	// TODO(mygo 1.0): .BorderColor(p.Border) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.BorderColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	hovered := ui.NewSignal(false)
 	row := ui.Column().Key("notification-"+strconv.FormatUint(n.id, 10)).Style(s.Width(s.Fill), s.Padding(pad, t.Space(uikit.SpaceL)), s.Gap(t.Space(uikit.SpaceXS)), s.BorderColor(p.Border), s.BorderWidth(0, 0, 1, 0))
+	row.OnHover(hovered.Set)
+	// The marks appear for the pointer or the keyboard focus, as before.
+	marksShown := func() s.Attr {
+		if hovered.Get() || row.FocusWithin() {
+			return s.Attr{}
+		}
+		return s.Opacity(0)
+	}
 	row.Children(func() {
-		summary := func(chevron float32) {
-			// TODO(mygo 1.0): .TextColor(ink) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-			// TODO(mygo 1.0): .Margin(t.Space(uikit.SpaceXS)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Margin(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-			ui.Icon(icon).Size(uikit.IconInline, uikit.IconInline).Style(s.TextColor(ink), s.NoShrink(true), s.Margin(t.Space(uikit.SpaceXS), 0, 0, 0))
+		summary := func() {
+			ui.Icon(icon).Style(s.Width(uikit.IconInline), s.Height(uikit.IconInline), s.TextColor(ink), s.NoShrink(true), s.Margin(t.Space(uikit.SpaceXS), 0, 0, 0))
 			ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(0)).Children(func() {
-				// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceS)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 				ui.Row().Style(s.Width(s.Fill), s.Gap(t.Space(uikit.SpaceS)), s.Align(s.Center)).Children(func() {
-					uikit.Body(n.text).Grow(1).MinWidth(0)
-					uikit.Meta(noticeTime(n.at)).TextColor(t.TextMuted).Shrink(0).SingleLine()
+					uikit.Body(n.text).Style(s.Grow(1), s.MinWidth(0))
+					uikit.Meta(noticeTime(n.at)).Style(s.TextColor(s.Palette.TextMuted), s.Shrink(0), s.SingleLine(true))
 				})
-				if n.detail != "" && !*expanded {
-					uikit.Small(n.detail).TextColor(t.TextMuted).SingleLine()
-				}
+				ui.Show(seeing(func() bool { return n.detail != "" && !expanded.Get() }), func() {
+					uikit.Small(n.detail).Style(s.TextColor(s.Palette.TextMuted), s.SingleLine(true))
+				})
 			})
 			if n.detail != "" {
-				slot := ui.Box().Size(markSlot, uikit.HeightRowAction).Style(s.NoShrink(true), s.Align(s.Center), s.Justify(s.Center))
+				slot := ui.Box().Style(s.Width(markSlot), s.Height(uikit.HeightRowAction), s.NoShrink(true), s.Align(s.Center), s.Justify(s.Center), s.Dynamic(marksShown))
 				slot.Children(func() {
-					// TODO(mygo 1.0): .TextColor(p.Faint) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-					// TODO(mygo 1.0): transforms are attributes in 1.0 (s.X, s.Y, s.Scale, s.Rotate…, or s.Pose(s.Transform{…})), animated with ui.Animate(…); ui.Transforms([]s.Transform{…}) composes them in the order given, as the calls did
-					ui.Icon(chevronIcon).Size(uikit.IconInline, uikit.IconInline).
-						Style(s.TextColor(p.Faint), s.NoShrink(true)).Rotate(180 * chevron)
+					ui.Icon(chevronIcon).Style(s.Width(uikit.IconInline), s.Height(uikit.IconInline),
+						s.TextColor(p.Faint), s.NoShrink(true), s.Rotate(func() float32 {
+							if expanded.Get() {
+								return 180
+							}
+							return 0
+						}))
 				})
-				// TODO(mygo 1.0): Hovered() is gone: style the hover with s.Hover(…), or follow it with .OnHover(func(in bool) { … })
-				if !row.Hovered() && !row.FocusWithin() {
-					// TODO(mygo 1.0): .Opacity is an attribute now: put s.Opacity(…) in the element's Style, given a signal or a function of the state
-					slot.Style(ui.LiveOpacity(0))
-				}
 			}
 		}
 		if n.detail != "" {
 			col := ui.CollapsibleBase(expanded)
-			col.Trigger.FillWidth().MinWidth(0).PaddingEnd(markSlot).Gap(t.Space(uikit.SpaceS)).
-				AlignItems(s.Start).Children(func() {
-				// TODO(mygo 1.0): .Progress is not in 1.0: see docs/ui/migration.md
-				summary(col.Progress())
-			})
-			col.Panel(func() {
-				uikit.Small(n.detail).TextColor(t.TextMuted).FillWidth().MinWidth(0).Selectable().
-					Padding(0, markSlot, 0, inset)
+			col.Trigger.Style(s.Width(s.Fill), s.MinWidth(0), s.PaddingEnd(markSlot), s.Gap(t.Space(uikit.SpaceS)), s.Align(s.Start)).
+				Children(summary)
+			col.Panel(func(panel ui.Element) {
+				panel.Children(func() {
+					uikit.Small(n.detail).Style(s.TextColor(s.Palette.TextMuted), s.Width(s.Fill), s.MinWidth(0), s.Padding(0, markSlot, 0, inset)).Selectable()
+				})
 			})
 		} else {
-			// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceS)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-			ui.Row().Style(s.Width(s.Fill), s.MinWidth(0), s.PaddingEnd(markSlot), s.Gap(t.Space(uikit.SpaceS)), s.Align(s.Start)).Children(func() {
-				summary(-1)
-			})
+			ui.Row().Style(s.Width(s.Fill), s.MinWidth(0), s.PaddingEnd(markSlot), s.Gap(t.Space(uikit.SpaceS)), s.Align(s.Start)).Children(summary)
 		}
 		a.noticeActions(n, inset)
 		// Absolute children are placed from the row's border edge, so the
 		// inner padding puts the mark on the first line's center.
 		dismiss := uikit.RowIconButton(locales.DismissNotification(), locales.DismissNotification(), closeIcon)
-		dismiss.Absolute().Top(pad).Right(t.Space(uikit.SpaceL))
-		// TODO(mygo 1.0): Hovered() is gone: style the hover with s.Hover(…), or follow it with .OnHover(func(in bool) { … })
-		if !row.Hovered() && !row.FocusWithin() {
-			dismiss.Style(ui.LiveOpacity(0))
-		}
-		dismiss.OnClick(func() { a.dismissNotice(n.id) })
+		dismiss.Style(s.Position(s.Absolute), s.Top(pad), s.Right(t.Space(uikit.SpaceL)), s.Dynamic(marksShown))
+		dismiss.OnClick(act(func() { a.dismissNotice(n.id) }))
 	})
+}
+
+// expandedSignal is one notice's disclosure, kept for as long as the center
+// holds it, so a new notice does not fold the others.
+func (c *noticeCenter) expandedSignal(id uint64) *ui.Signal[bool] {
+	if c.expanded == nil {
+		c.expanded = make(map[uint64]*ui.Signal[bool])
+	}
+	if c.expanded[id] == nil {
+		c.expanded[id] = ui.NewSignal(false)
+	}
+	return c.expanded[id]
 }
 
 // noticeActions draws the notice's choices as quiet links at the row's end,
@@ -399,24 +416,22 @@ func (a *app) noticeRow(t *ui.Theme, center *noticeCenter, n notice) {
 // so it reads as the one the notice is for without a filled button inside the
 // list.
 func (a *app) noticeActions(n notice, inset float32) {
-	c := ui.Current()
 	hasAction := n.action != "" && (n.run != nil || n.openURL != "") && !n.spent && (n.valid == nil || n.valid())
 	hasAlternate := n.alternate != "" && n.alternateRun != nil && !n.spent && (n.valid == nil || n.valid())
 	if !hasAction && !hasAlternate && n.neverShowAgain == "" {
 		return
 	}
-	t := c.Theme()
+	t := ui.Current().Theme()
 	markSlot := float32(uikit.HeightRowAction)
-	// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceS)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 	ui.Row().Style(s.Width(s.Fill), s.PaddingStart(inset), s.PaddingEnd(markSlot), s.Justify(s.End), s.Align(s.Center), s.Gap(t.Space(uikit.SpaceS))).Children(func() {
 		if hasAlternate {
-			uikit.LinkButton(n.alternate).OnClick(func() { a.notificationAlternate(n.id) })
+			uikit.LinkButton(n.alternate).OnClick(act(func() { a.notificationAlternate(n.id) }))
 		}
 		if n.neverShowAgain != "" {
-			uikit.LinkButton(locales.DontShowAgain()).OnClick(func() { a.suppressNotice(n.id) })
+			uikit.LinkButton(locales.DontShowAgain()).OnClick(act(func() { a.suppressNotice(n.id) }))
 		}
 		if hasAction {
-			uikit.LinkButton(n.action).TextColor(s.Palette.Text).OnClick(func() { a.notificationAction(n.id) })
+			uikit.LinkButton(n.action).Style(s.TextColor(s.Palette.Text)).OnClick(act(func() { a.notificationAction(n.id) }))
 		}
 	})
 }

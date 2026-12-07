@@ -4,6 +4,7 @@ import (
 	"github.com/baba983/vscroxy/internal/applog"
 	"github.com/baba983/vscroxy/internal/uikit"
 	"github.com/baba983/vscroxy/locales"
+	s "github.com/egoist/mygo/style"
 )
 
 func logLevelHint() string {
@@ -17,28 +18,24 @@ func logLevelHint() string {
 // select inline; this dialog is for workbench.action.setLogLevel, which is
 // reachable without opening Settings.
 func (a *app) logLevelModal() {
-	if !a.logLevelPickerOpen {
-		return
-	}
 	title := locales.SetLogLevel()
-	uikit.Modal(&a.logLevelPickerOpen, title, func() {
+	open := bound(&a.logLevelPickerOpen)
+	uikit.Modal(open, title, func() {
 		uikit.DialogColumn(uikit.DialogSmall).Children(func() {
 			uikit.DialogTitle(title)
 			uikit.Hint(logLevelHint())
-			selected := a.logLevelPicker
-			control := uikit.SelectLabels(&selected, applog.LevelNames(), logLevelLabel).
-				Label(locales.LogLevel()).FillWidth().Disabled(applog.FlagLevelOverridden())
-			if control.Changed() {
-				a.logLevelPicker = selected
-			}
+			selected := bound(&a.logLevelPicker)
+			uikit.SelectLabels(selected, applog.LevelNames(), logLevelLabel).
+				Label(locales.LogLevel()).Style(s.Width(s.Fill)).Disabled(applog.FlagLevelOverridden())
 			uikit.DialogFooter().Children(func() {
-				if uikit.SecondaryButton(locales.Cancel()).Clicked() {
-					a.logLevelPickerOpen = false
-				}
-				if uikit.PrimaryButton(locales.Done()).Clicked() && !applog.FlagLevelOverridden() {
-					a.setLogLevel(a.logLevelPicker)
-					a.logLevelPickerOpen = false
-				}
+				uikit.SecondaryButton(locales.Cancel()).OnClick(func() { open.Set(false) })
+				uikit.PrimaryButton(locales.Done()).OnClick(act(func() {
+					if applog.FlagLevelOverridden() {
+						return
+					}
+					a.setLogLevel(selected.Get())
+					open.Set(false)
+				}))
 			})
 		})
 	})

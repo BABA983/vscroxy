@@ -25,7 +25,7 @@ type captureDiagnostics struct {
 	client int  // diagnoseMac, diagnoseDevice or diagnoseProcess
 	flowID int  // the exchange Explain was opened from; 0 uses the latest match
 	open   int  // the step whose failure evidence is open; diagnoseAuto follows the first failing one
-	reveal bool // scroll the expanded step into view next frame, once
+	reveal bool // scroll the expanded step into view on the next build, once
 	// demoRunning and demoAddr let the gallery draw the all-pass plate
 	// without starting a listener. The app always uses a.srv.
 	demoRunning bool
@@ -71,7 +71,7 @@ type diagnosticCheck struct {
 	state   checkState
 	detail  []string
 	fix     string
-	run     func(c *ui.Context)
+	run     func()
 	failure *flow // a recorded connection failure, explained in place
 }
 
@@ -215,9 +215,7 @@ func (a *app) diagnosticChecks(t *ui.Theme, target *url.URL) []diagnosticCheck {
 			cert.detail = []string{"CA SHA-256 " + fingerprint}
 			cert.fix = "Copy CA fingerprint"
 			cert.run = func() {
-				c := ui.Current()
-				// TODO(mygo 1.0): c.Services is gone: take c := ui.Current() before a goroutine starts and change signals in c.Post
-				c.Services().WriteClipboard(fingerprint)
+				ui.Current().Clipboard().SetText(fingerprint)
 				a.done(locales.CopiedCaFingerprint())
 			}
 		}
@@ -320,55 +318,61 @@ func (a *app) trafficCheck(target *url.URL, https bool) diagnosticCheck {
 
 func (a *app) diagnosticsView(t *ui.Theme) {
 	d := &a.diagnostics
-	// TODO(mygo 1.0): .Padding(t.Space(uikit.Space2XL)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 	ui.ScrollView().Style(style.Grow(1), style.MinHeight(0), style.Padding(t.Space(uikit.Space2XL))).Children(func() {
-		// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceXL)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 		ui.Column().Style(style.Width(style.Fill), style.MaxWidth(uikit.SettingsWidth), style.Gap(t.Space(uikit.SpaceXL))).Children(func() {
-			// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceXS)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 			ui.Column().Style(style.Gap(t.Space(uikit.SpaceXS))).Children(func() {
 				uikit.Display(locales.ConnectionDiagnostics())
 				uikit.Hint(locales.ChecksWhatLiesBetweenA())
 			})
-			// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceL)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 			ui.Row().Style(style.Gap(t.Space(uikit.SpaceL)), style.Align(style.Center), style.Wrap(true)).Children(func() {
-				if uikit.Segmented(&d.client, locales.ThisMac(), locales.PhoneOrTablet(), locales.OneProcess()).Changed() {
+				client := bound(&d.client)
+				ui.Watch(client.Get, func(v, _ int) {
 					d.open = diagnoseAuto
-				}
+					changed()
+				})
+				uikit.Segmented(client, locales.ThisMac(), locales.PhoneOrTablet(), locales.OneProcess())
 			})
-			// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 			ui.Row().Style(style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
-				if uikit.Input(&d.target).Label(locales.TargetUrl()).Placeholder("https://api.example.com/").Grow(1).MinWidth(uikit.WidthFieldWide).Changed() {
-					d.flowID, d.open = 0, diagnoseAuto
-				}
-				if uikit.SecondaryButtonBusy(locales.CheckAgain(), a.systemProxy.checking || a.systemProxy.applying || a.certificate.checking).Clicked() {
-					a.refreshDiagnostics()
-				}
-				if uikit.SecondaryButton(locales.ExportDiagnostics()).Clicked() {
+				uikit.Input(bound(&d.target)).Placeholder("https://api.example.com/").Label(locales.TargetUrl()).
+					Style(style.Grow(1), style.MinWidth(uikit.WidthFieldWide)).
+					OnChange(act(func() {
+						d.flowID, d.open = 0, diagnoseAuto
+					}))
+				uikit.SecondaryButtonBusy(locales.CheckAgain(), see(func() bool {
+					return a.systemProxy.checking || a.systemProxy.applying || a.certificate.checking
+				})).OnClick(act(a.refreshDiagnostics))
+				uikit.SecondaryButton(locales.ExportDiagnostics()).OnClick(act(func() {
 					if u, err := url.Parse(strings.TrimSpace(d.target)); err == nil {
 						a.chooseDiagnosticsExport(t, u)
 					}
+				}))
+			})
+			// The checks read the live session — the listener, the OS proxy,
+			// the certificate, the rules and what was captured — so they are
+			// made anew as the model ticks, below the field they are for.
+			ui.Dynamic(func() {
+				modelRev.Get()
+				u, err := url.Parse(strings.TrimSpace(d.target))
+				if err != nil || u.Hostname() == "" || u.User != nil || (u.Scheme != "http" && u.Scheme != "https") {
+					uikit.Body(locales.EnterAnHttpOrHttps()).Style(style.TextColor(uikit.P.Warning))
+					return
+				}
+				checks := a.diagnosticChecks(t, u)
+				first := -1 // the first problem step: its fix is the one to press
+				for i, check := range checks {
+					if check.state == checkFail || check.state == checkWarn {
+						first = i
+						break
+					}
+				}
+				open := d.open
+				if open == diagnoseAuto {
+					open = first
+				}
+				for i, check := range checks {
+					a.diagnosticRow(t, i, check, i == first, i == open)
 				}
 			})
-			u, err := url.Parse(strings.TrimSpace(d.target))
-			if err != nil || u.Hostname() == "" || u.User != nil || (u.Scheme != "http" && u.Scheme != "https") {
-				uikit.Body(locales.EnterAnHttpOrHttps()).TextColor(t.Warning)
-				return
-			}
-			checks := a.diagnosticChecks(t, u)
-			first := -1 // the first problem step: its fix is the one to press
-			for i, check := range checks {
-				if check.state == checkFail || check.state == checkWarn {
-					first = i
-					break
-				}
-			}
-			open := d.open
-			if open == diagnoseAuto {
-				open = first
-			}
-			for i, check := range checks {
-				a.diagnosticRow(t, i, check, i == first, i == open)
-			}
 		})
 	})
 }
@@ -376,14 +380,14 @@ func (a *app) diagnosticsView(t *ui.Theme) {
 func (a *app) diagnosticRow(t *ui.Theme, i int, check diagnosticCheck, primary, expanded bool) {
 	c := ui.Current()
 	d := &a.diagnostics
-	icon, color := checkWaitIcon, t.TextMuted
+	icon, color := checkWaitIcon, style.Palette.TextMuted
 	switch check.state {
 	case checkPass:
-		icon, color = checkPassIcon, t.Success
+		icon, color = checkPassIcon, uikit.P.Success
 	case checkWarn:
-		icon, color = checkWarnIcon, t.Warning
+		icon, color = checkWarnIcon, uikit.P.Warning
 	case checkFail:
-		icon, color = checkFailIcon, t.Danger
+		icon, color = checkFailIcon, uikit.P.Danger
 	}
 	var tipParts []string
 	if len(check.detail) > 0 {
@@ -396,7 +400,7 @@ func (a *app) diagnosticRow(t *ui.Theme, i int, check diagnosticCheck, primary, 
 	tip := strings.Join(tipParts, "\n\n")
 	expandable := check.failure != nil || len(check.detail) > 0
 	uikit.SettingsCard("", func() {
-		row := uikit.RowButton(check.title).FillWidth().Height(uikit.SettingsRowHeight).Padding(0, t.Space(uikit.SpaceXL)).Gap(t.Space(uikit.SpaceL))
+		row := uikit.RowButton(check.title).Style(style.Width(style.Fill), style.Height(uikit.SettingsRowHeight), style.Padding(0, t.Space(uikit.SpaceXL)), style.Gap(t.Space(uikit.SpaceL)))
 		row.Children(func() {
 			// A row that does not expand keeps the disclosure's slot empty, so
 			// its status mark and title sit where the other rows' do.
@@ -405,16 +409,14 @@ func (a *app) diagnosticRow(t *ui.Theme, i int, check diagnosticCheck, primary, 
 				if expanded {
 					arrow = chevronIcon
 				}
-				// TODO(mygo 1.0): .TextColor(t.TextMuted) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-				ui.Icon(arrow).Size(uikit.IconInline, uikit.IconInline).Style(style.TextColor(t.TextMuted))
+				ui.Icon(arrow).Style(style.Width(uikit.IconInline), style.Height(uikit.IconInline), style.TextColor(style.Palette.TextMuted))
 			} else {
-				ui.Box().Size(uikit.IconInline, uikit.IconInline)
+				ui.Box().Style(style.Width(uikit.IconInline), style.Height(uikit.IconInline))
 			}
-			// TODO(mygo 1.0): .TextColor(color) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-			ui.Icon(icon).Size(uikit.IconLarge, uikit.IconLarge).Style(style.TextColor(color))
+			ui.Icon(icon).Style(style.Width(uikit.IconLarge), style.Height(uikit.IconLarge), style.TextColor(color))
 			ui.Column().Style(style.Grow(1), style.MinWidth(0), style.Gap(0)).Children(func() {
-				uikit.Body(strconv.Itoa(i+1) + ".  " + check.title).FontWeight(500)
-				status := uikit.Small(check.result).TextColor(color).SingleLine()
+				uikit.Body(strconv.Itoa(i+1) + ".  " + check.title).Style(style.FontWeight(style.Weight(500)))
+				status := uikit.Small(check.result).Style(style.TextColor(color), style.SingleLine(true))
 				if tip != "" {
 					uikit.Tip(status, tip)
 				}
@@ -424,36 +426,36 @@ func (a *app) diagnosticRow(t *ui.Theme, i int, check diagnosticCheck, primary, 
 				if primary {
 					button = uikit.PrimaryButton
 				}
-				if button(check.fix).Clicked() && check.run != nil {
-					check.run()
-				}
+				button(check.fix).OnClick(act(func() {
+					if check.run != nil {
+						check.run()
+					}
+				}))
 			}
 		})
-		if row.Clicked() && expandable {
-			if expanded {
-				d.open = diagnoseNone
-			} else {
-				d.open, d.reveal = i, true
-			}
+		if expandable {
+			row.OnClick(act(func() {
+				if expanded {
+					d.open = diagnoseNone
+				} else {
+					d.open, d.reveal = i, true
+				}
+			}))
 		}
 		if !expanded || !expandable {
 			return
 		}
 		// The details take the row's disclosure and status slots, so their
 		// column starts where the title's does.
-		// TODO(mygo 1.0): .Padding(t.Space(uikit.SpaceXL)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-		// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceL)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 		details := ui.Row().Style(style.Padding(0, t.Space(uikit.SpaceXL), t.Space(uikit.SpaceL), t.Space(uikit.SpaceXL)), style.Gap(t.Space(uikit.SpaceL)))
 		if d.reveal {
 			c.CloseToast("") // an earlier toast would cover the fix buttons
-			// TODO(mygo 1.0): .ScrollIntoView takes ui.ScrollIntoViewOptions{Align: …} in 1.0 (zero: as little as shows it) and returns nothing
-			details.ScrollIntoView()
+			details.ScrollIntoView(ui.ScrollIntoViewOptions{})
 			d.reveal = false
 		}
 		details.Children(func() {
-			ui.Box().Size(uikit.IconInline, uikit.IconInline).Style(style.NoShrink(true))
-			ui.Box().Size(uikit.IconLarge, uikit.IconLarge).Style(style.NoShrink(true))
-			// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			ui.Box().Style(style.Width(uikit.IconInline), style.Height(uikit.IconInline), style.NoShrink(true))
+			ui.Box().Style(style.Width(uikit.IconLarge), style.Height(uikit.IconLarge), style.NoShrink(true))
 			ui.Column().Style(style.Grow(1), style.MinWidth(0), style.Gap(t.Space(uikit.SpaceM))).Children(func() {
 				if check.failure != nil {
 					a.explainFailure(t, *check.failure)
@@ -472,27 +474,21 @@ func (a *app) diagnosticRow(t *ui.Theme, i int, check diagnosticCheck, primary, 
 func (a *app) explainFailure(t *ui.Theme, f flow) {
 	c := ui.Current()
 	e := f.conn.explanation()
-	// TODO(mygo 1.0): .Padding(t.Space(uikit.SpaceL)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	// TODO(mygo 1.0): .Background(t.Danger.Alpha(0.06)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	// TODO(mygo 1.0): .Border(t.Danger.Alpha(0.2)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Border(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	ui.Column().Style(style.Padding(t.Space(uikit.SpaceL)), style.Gap(t.Space(uikit.SpaceM)), style.Radius(uikit.RadiusPanel), style.Background(t.Danger.Alpha(0.06)), style.BorderWidth(1), style.BorderColor(t.Danger.Alpha(0.2))).Children(func() {
+	ui.Column().Style(style.Padding(t.Space(uikit.SpaceL)), style.Gap(t.Space(uikit.SpaceM)), style.Radius(uikit.RadiusPanel), style.Background(uikit.P.Danger.Alpha(0.06)), style.BorderWidth(1), style.BorderColor(uikit.P.Danger.Alpha(0.2))).Children(func() {
 		uikit.Label(locales.ObservedFailure(cmp.Or(f.conn.errorStage, locales.UnknownStage())))
-		uikit.Body(e.title).FontWeight(500)
-		uikit.DataMeta(f.conn.error).TextColor(t.Danger).Selectable()
+		uikit.Body(e.title).Style(style.FontWeight(style.Weight(500)))
+		uikit.DataMeta(f.conn.error).Style(style.TextColor(uikit.P.Danger)).Selectable()
 		uikit.Hint(e.summary)
-		uikit.Body(locales.PossibleCausesNotConfirmed()).FontWeight(500)
+		uikit.Body(locales.PossibleCausesNotConfirmed()).Style(style.FontWeight(style.Weight(500)))
 		uikit.Hint(e.causes)
-		uikit.Body(locales.WhatToTry()).FontWeight(500)
+		uikit.Body(locales.WhatToTry()).Style(style.FontWeight(style.Weight(500)))
 		uikit.Body(e.steps)
-		// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 		ui.Row().Style(style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
-			uikit.Meta(locales.ReviewUrlsAddressesAndRaw()).Grow(1)
-			if uikit.SecondaryButton(locales.CopyDiagnostics()).Clicked() {
-				// TODO(mygo 1.0): c.Services is gone: take c := ui.Current() before a goroutine starts and change signals in c.Post
-				c.Services().WriteClipboard(f.connectionDiagnostics())
+			uikit.Meta(locales.ReviewUrlsAddressesAndRaw()).Style(style.Grow(1))
+			uikit.SecondaryButton(locales.CopyDiagnostics()).OnClick(act(func() {
+				c.Clipboard().SetText(f.connectionDiagnostics())
 				a.done(locales.CopiedConnectionDiagnostics())
-			}
+			}))
 		})
 	})
 }

@@ -16,6 +16,7 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -39,7 +40,6 @@ type scriptLog struct {
 	text                      string
 }
 
-// TODO(mygo 1.0): ui.ListState is gone: List takes items, a key and a row function; selection is a *ui.Signal[K] or a *ui.Set[K]
 // scriptStore is the rule scripts. The proxy calls Hooks and Run from its
 // goroutines, under mu; the rest is the UI thread's.
 type scriptStore struct {
@@ -66,7 +66,6 @@ type scriptStore struct {
 	problem  error             // why the folder could not be read
 
 	choice   string
-	list     ui.ListState
 	editors  map[string]*editor.State
 	name     string // the chosen script's name, as being edited
 	nameFor  string
@@ -587,13 +586,13 @@ func scriptSnippets(kind string) [][2]string {
 func scriptSnippetMenu(st *editor.State, kind string) func(*ui.Menu) {
 	return func(m *ui.Menu) {
 		for _, s := range scriptSnippets(kind) {
-			if m.Item(s[0]).Chosen() {
+			m.Item(s[0]).OnClick(func() {
 				// The templates are parsed once at the click: a bad one
 				// leaves the editor alone rather than inserting its syntax.
 				if snippet, err := editor.ParseSnippet(s[1]); err == nil {
 					st.InsertSnippet(snippet)
 				}
-			}
+			})
 		}
 	}
 }
@@ -608,131 +607,138 @@ func snippetMenu(st *editor.State, kind string) {
 }
 
 func (a *app) scriptsPage(t *ui.Theme, top float32, active bool) {
-	s := a.shownScripts()
-	if !slices.Contains(s.names, s.choice) {
-		s.choice = ""
-		if len(s.names) > 0 {
-			s.choice = s.names[0]
+	// The store the page shows: the rule scripts or the addons. Switching
+	// them shows the other store's choice and editors.
+	ui.DynamicOn(seeing(func() bool { return a.addonsShown }).Get, func(addon bool) {
+		s := a.shownScripts()
+		if !slices.Contains(s.names, s.choice) {
+			s.choice = ""
+			if len(s.names) > 0 {
+				s.choice = s.names[0]
+			}
 		}
-	}
+		a.scriptLeftColumn(t, top, s)
+		deleting := bound(&s.deleting)
+		message := locales.DeleteScriptMessage()
+		deleteTitle := locales.DeleteScript()
+		if s.addon {
+			message = locales.DeleteAddonMessage()
+			deleteTitle = locales.DeleteAddon()
+		}
+		uikit.ConfirmDialog(deleting, func() uikit.ConfirmOptions {
+			return uikit.ConfirmOptions{
+				Title:         deleteTitle,
+				Message:       message,
+				Severity:      uikit.SeverityDanger,
+				Primary:       locales.Delete(),
+				Cancel:        locales.Cancel(),
+				PrimaryDanger: true,
+				OnPrimary:     act(func() { a.dropScript(s, s.choice) }),
+			}
+		})
+	})
+	ui.Divider()
+	ui.DynamicOn(seeing(func() string {
+		if a.addonsShown {
+			return "a\x00" + a.addons.choice
+		}
+		return "r\x00" + a.scripts.choice
+	}).Get, func(string) {
+		s := a.shownScripts()
+		ui.Column().Style(style.Grow(1), style.MinWidth(0), style.MinHeight(0), style.Padding(top, t.Space(uikit.SpaceXL), t.Space(uikit.SpaceL), t.Space(uikit.SpaceXL)), style.Gap(t.Space(uikit.SpaceL))).Children(func() {
+			if s.choice == "" {
+				title, hint, newLabel := locales.NoScripts(), locales.ScriptsEmptyHint(), locales.NewScript()
+				base := "Untitled"
+				if s.addon {
+					title, hint, newLabel, base = locales.NoAddons(), locales.AddonsEmptyHint(), locales.NewAddon(), "helpers"
+				}
+				uikit.EmptyState(title, hint, func() {
+					uikit.PrimaryButton(newLabel).OnClick(act(func() { a.newScript(s, base, newScriptText) }))
+				})
+				return
+			}
+			a.scriptEditor(t, s, s.choice)
+		})
+	})
+}
+
+// scriptLeftColumn is the scripts' list beside their editors: the heading,
+// the choice between scripts and addons, the store's read problem and the
+// list itself.
+func (a *app) scriptLeftColumn(t *ui.Theme, top float32, s *scriptStore) {
 	base, about := "Untitled", locales.ScriptRulesAbout()
 	newLabel := locales.NewScript()
 	if s.addon {
 		base, about = "helpers", locales.ScriptModulesAbout()
 		newLabel = locales.NewAddon()
 	}
-	// TODO(mygo 1.0): .Padding(t.Space(uikit.SpaceL)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 	ui.Column().Style(style.Width(268), style.MinHeight(0), style.Padding(top, t.Space(uikit.SpaceL), t.Space(uikit.SpaceL), t.Space(uikit.SpaceL)), style.Gap(t.Space(uikit.SpaceM))).Children(func() {
-		// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceXS)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 		ui.Row().Style(style.Gap(t.Space(uikit.SpaceXS)), style.Align(style.Center)).Children(func() {
-			uikit.Heading(locales.Scripts()).TextColor(t.Text).Grow(1)
-			if uikit.RowIconButton(newLabel, newLabel, plusIcon).Clicked() {
-				a.newScript(s, base, newScriptText)
-			}
+			uikit.Heading(locales.Scripts()).Style(style.Grow(1))
+			uikit.RowIconButton(newLabel, newLabel, plusIcon).OnClick(act(func() { a.newScript(s, base, newScriptText) }))
 		})
 		ui.Row().Children(func() {
-			shown := 0
-			if a.addonsShown {
-				shown = 1
-			}
-			uikit.Segmented(&shown, locales.RuleScripts(), locales.Addons()).Label(locales.Show())
-			a.addonsShown = shown == 1
+			shown := ui.NewSignal(map[bool]int{false: 0, true: 1}[a.addonsShown])
+			uikit.Segmented(shown, locales.RuleScripts(), locales.Addons()).Label(locales.Show()).
+				OnChange(act(func() { a.addonsShown = shown.Peek() == 1 }))
 		})
 		uikit.Meta(about)
-		if s.problem != nil {
-			uikit.ErrorText(locales.ReadOnlyReason(s.problem.Error())).MaxLines(3)
-		}
-		a.scriptList(t, s, active)
+		ui.Show(see(func() bool { return s.problem != nil }), func() {
+			uikit.ErrorText(see(func() string { return s.problem.Error() })).Style(style.MaxLines(3))
+		})
+		a.scriptList(t, s)
 	})
-	ui.Divider()
-	// TODO(mygo 1.0): .Padding(t.Space(uikit.SpaceXL)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceL)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	ui.Column().Style(style.Grow(1), style.MinWidth(0), style.MinHeight(0), style.Padding(top, t.Space(uikit.SpaceXL), t.Space(uikit.SpaceL), t.Space(uikit.SpaceXL)), style.Gap(t.Space(uikit.SpaceL))).Children(func() {
-		if s.choice == "" {
-			title, hint := locales.NoScripts(), locales.ScriptsEmptyHint()
-			if s.addon {
-				title, hint = locales.NoAddons(), locales.AddonsEmptyHint()
-			}
-			uikit.EmptyState(title, hint, func() {
-				if uikit.PrimaryButton(newLabel).Clicked() {
-					a.newScript(s, base, newScriptText)
-				}
-			})
-			return
+}
+
+// scriptListKey names what the list of scripts shows, so the list is made
+// again when a script's name, parse problem, hooks or users change, and kept
+// as the choice moves otherwise.
+func scriptListKey(a *app, s *scriptStore) string {
+	var b strings.Builder
+	for _, name := range s.names {
+		b.WriteString(name)
+		b.WriteString("\x00")
+		if err := s.problems[name]; err != nil {
+			b.WriteString(err.Error())
+		} else {
+			b.WriteString(scriptHooks(s, name))
+			b.WriteString("\x00")
 		}
-		a.scriptEditor(t, s, s.choice)
-	})
-	message := locales.DeleteScriptMessage()
-	deleteTitle := locales.DeleteScript()
-	if s.addon {
-		message = locales.DeleteAddonMessage()
-		deleteTitle = locales.DeleteAddon()
+		if n, _ := a.scriptUsers(s, name); n > 0 {
+			b.WriteString(strconv.Itoa(n))
+		}
+		b.WriteString("\n")
 	}
-	switch uikit.ConfirmDialog(&s.deleting, uikit.ConfirmOptions{
-		Title:         deleteTitle,
-		Message:       message,
-		Severity:      uikit.SeverityDanger,
-		Primary:       locales.Delete(),
-		Cancel:        locales.Cancel(),
-		PrimaryDanger: true,
-	}) {
-	case uikit.ConfirmPrimary:
-		s.deleting = false
-		a.dropScript(s, s.choice)
-	case uikit.ConfirmCancel:
-		s.deleting = false
-	}
+	return b.String()
 }
 
 // scriptList is the scripts, with their hooks and how many rules run them,
 // or the addons, with how many scripts require them.
-func (a *app) scriptList(t *ui.Theme, s *scriptStore, active bool) {
-	c := ui.Current()
-	choice := slices.Index(s.names, s.choice)
-	s.list.Selected = &choice
-	s.list.Key = func(i int) any { return s.names[i] }
-	s.list.Label = func(i int) string { return s.names[i] }
-	pick := *t
-	pick.Accent, pick.AccentText = style.Color{}, t.Text
-	// Only the chosen row may look selected: the pointer's hover is a
-	// transient hint, not a second selection.
-	pick.SurfaceHover = style.Color{}
-	c.SetTheme(&pick)
-	// TODO(mygo 1.0): ui.List takes the items and a key in 1.0, not a *ListState: ui.List(items, func(it T) K { … }, func(it T, r ui.ListRow) { … }); what ListState held are the list's methods (.Select, .SelectMany, .FollowEnd, .RowHeight…)
-	// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceHair)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	// TODO(mygo 1.0): .Rows is not in 1.0: see docs/ui/migration.md
-	ui.List(&s.list, len(s.names)).Label(map[bool]string{false: "Scripts", true: "Addons"}[s.addon]).Style(style.Grow(1), style.MinHeight(0), style.Gap(t.Space(uikit.SpaceHair))).Rows(func(row ui.ListRow) {
-		c := row.Context
-		c.SetTheme(t)
-		name := s.names[row.Index]
-		// TODO(mygo 1.0): .Padding(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-		// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-		r := ui.Row(c).Style(style.Height(uikit.HeightControl+12), style.Padding(0, t.Space(uikit.SpaceM)), style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center), style.Radius(uikit.RadiusControl))
-		if row.Selected() {
-			uikit.Selected(c, r, active)
-		}
-		r.Children(func() {
-			uikit.Glyph(c, scriptsIcon)
-			ui.Column(c).Style(style.Grow(1), style.MinWidth(0)).Children(func() {
-				uikit.Body(c, name).TextColor(t.Text).SingleLine()
-				if err := s.problems[name]; err != nil {
-					uikit.ErrorText(c, err.Error()).SingleLine()
-				} else if s.addon {
-					uikit.Meta(c, `from "`+name+`"`).Font(uikit.FontMono).SingleLine()
-				} else {
-					uikit.Meta(c, scriptHooks(s, name)).Font(uikit.FontMono).SingleLine()
+func (a *app) scriptList(t *ui.Theme, s *scriptStore) {
+	label := "Scripts"
+	if s.addon {
+		label = "Addons"
+	}
+	ui.DynamicOn(seeing(func() string { return scriptListKey(a, s) }).Get, func(string) {
+		uikit.DataList(see(func() []string { return s.names }), func(name string) string { return name }, func(name string, _ ui.ListRow) {
+			ui.Row().Style(style.Height(uikit.HeightControl+12), style.Padding(0, t.Space(uikit.SpaceM)), style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center), style.Radius(uikit.RadiusControl)).Children(func() {
+				uikit.Glyph(scriptsIcon)
+				ui.Column().Style(style.Grow(1), style.MinWidth(0)).Children(func() {
+					uikit.Body(name).Style(style.SingleLine(true))
+					if err := s.problems[name]; err != nil {
+						uikit.ErrorText(err.Error()).Style(style.SingleLine(true))
+					} else if s.addon {
+						uikit.Meta(`from "`+name+`"`).Style(style.Font(uikit.FontMono), style.SingleLine(true))
+					} else {
+						uikit.Meta(scriptHooks(s, name)).Style(style.Font(uikit.FontMono), style.SingleLine(true))
+					}
+				})
+				if n, tip := a.scriptUsers(s, name); n > 0 {
+					uikit.Tip(uikit.Meta(fmt.Sprint(n)).Style(style.Font(uikit.FontMono), style.FontFeatures("tnum")), tip)
 				}
 			})
-			if n, tip := a.scriptUsers(s, name); n > 0 {
-				uikit.Tip(c, uikit.Meta(c, fmt.Sprint(n)).Font(uikit.FontMono).FontFeatures("tnum"), tip)
-			}
-		})
+		}).Select(bound(&s.choice)).Label(label).RowHeight(uikit.HeightControl+12).Style(style.Grow(1), style.MinHeight(0))
 	})
-	c.SetTheme(t)
-	if choice >= 0 && choice < len(s.names) && s.names[choice] != s.choice {
-		s.choice = s.names[choice]
-	}
 }
 
 func scriptHooks(s *scriptStore, name string) string {
@@ -759,7 +765,6 @@ func scriptHooks(s *scriptStore, name string) string {
 // scriptEditor is the chosen script: its name, menu, the code, the Console
 // and Save.
 func (a *app) scriptEditor(t *ui.Theme, s *scriptStore, name string) {
-	c := ui.Current()
 	if s.nameFor != name {
 		s.name, s.nameFor = name, name
 	}
@@ -778,14 +783,12 @@ func (a *app) scriptEditor(t *ui.Theme, s *scriptStore, name string) {
 	if s.addon {
 		nameLabel, actionsLabel = locales.AddonName(), locales.AddonActions()
 	}
-	// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 	ui.Row().Style(style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
-		in := uikit.Input(&s.name).Label(nameLabel).Grow(1).MaxWidth(320).Height(uikit.HeightControl)
-		switch {
-		case uikit.Reverted(in, &s.name, name):
-		case uikit.Committed(in):
-			a.renameScript(s, name, strings.TrimSpace(s.name))
-		}
+		typed := bound(&s.name)
+		in := uikit.Input(typed)
+		uikit.Committed(in, act(func() { a.renameScript(s, name, strings.TrimSpace(s.name)) }))
+		uikit.Reverted(in.Element, typed, name)
+		in.Label(nameLabel).Style(style.Grow(1), style.MaxWidth(320), style.Height(uikit.HeightControl))
 		ui.Spacer()
 		snippetMenu(st, map[bool]string{false: "rule", true: "addon"}[s.addon])
 		uikit.MoreMenu(actionsLabel, func(m *ui.Menu) {
@@ -811,17 +814,18 @@ func (a *app) scriptEditor(t *ui.Theme, s *scriptStore, name string) {
 	} else {
 		st.SetDiagnostics(version, nil)
 	}
-	st.Font = ui.Font{Family: uikit.FontMono, Size: uikit.TextBody}
+	st.Font = editor.Font{Family: uikit.FontMono, Size: uikit.TextBody}
 	st.Theme = uikit.EditorThemeFor(t, st.Focused())
-	// TODO(mygo 1.0): .Border(t.Border) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Border(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	ui.Box().Style(style.Grow(1), style.MinHeight(120), style.Width(style.Fill), style.BorderWidth(1), style.BorderColor(t.Border), style.Radius(uikit.RadiusControl), style.Overflow(style.Clip)).Children(func() {
-		editor.View(st).Grow(1).FillWidth().FocusRing(true)
+	ui.Box().Style(style.Grow(1), style.MinHeight(120), style.Width(style.Fill), style.BorderWidth(1), style.BorderColor(uikit.P.Border), style.Radius(uikit.RadiusControl), style.Overflow(style.Clip)).Children(func() {
+		view := editor.View(st).Style(style.Grow(1), style.Width(style.Fill)).FocusRing(true)
+		view.OnFocus(func(on bool) {
+			st.Theme = uikit.EditorThemeFor(t, on)
+			st.Refresh()
+		})
 	})
 	if !s.addon {
 		a.scriptConsole(t, name)
 	}
-	_, modified := a.scriptToSave()
-	// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 	ui.Row().Style(style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
 		note := locales.NoRuleRunsYet()
 		switch {
@@ -832,60 +836,73 @@ func (a *app) scriptEditor(t *ui.Theme, s *scriptStore, name string) {
 		case users > 0:
 			note = locales.UsedByChanges(usedBy)
 		}
-		uikit.Meta(note).Grow(1).SingleLine()
-		ui.Row().Disabled(!modified).Children(func() {
-			if uikit.TipKeys(uikit.PrimaryButton(locales.Save()), locales.Save(), saveKeys()...).Clicked() {
-				a.saveScript(name)
-			}
-		})
+		uikit.Meta(note).Style(style.Grow(1), style.SingleLine(true))
+		save := uikit.TipKeys(uikit.PrimaryButton(locales.Save()), locales.Save(), saveKeys()...)
+		save.Disabled(see(func() bool {
+			_, modified := a.scriptToSave()
+			return !modified
+		}))
+		save.OnClick(act(func() { a.saveScript(name) }))
 	})
-	if modified {
-		// TODO(mygo 1.0): c.OnShortcut is gone: ui.Shortcut(mods, key, fn), for as long as the component is shown; for the keys while the focus is inside an element, el.OnShortcut(mods, key, fn)
-		c.OnShortcut(ui.Cmd, ui.KeyS, func() { a.saveScript(name) })
+	ui.Shortcut(ui.Cmd, ui.KeyS, act(func() {
+		if _, modified := a.scriptToSave(); modified {
+			a.saveScript(name)
+		}
+	}))
+}
+
+// scriptConsoleKey names the console's lines, so the console is made again
+// when a script prints and kept as the person scrolls it otherwise.
+func scriptConsoleKey(lines []scriptLog) string {
+	var b strings.Builder
+	for _, l := range lines {
+		fmt.Fprintf(&b, "%d\x00%s\x00%s\x00%s\n", l.at.UnixNano(), l.rule, l.phase, l.text)
 	}
+	return b.String()
 }
 
 // scriptConsole is what the chosen script printed, newest last.
 func (a *app) scriptConsole(t *ui.Theme, name string) {
 	s := &a.scripts
-	s.mu.RLock()
-	var lines []scriptLog
-	for _, l := range s.console {
-		if l.script == name {
-			lines = append(lines, l)
+	lines := func() []scriptLog {
+		s.mu.RLock()
+		defer s.mu.RUnlock()
+		var out []scriptLog
+		for _, l := range s.console {
+			if l.script == name {
+				out = append(out, l)
+			}
 		}
+		return out
 	}
-	s.mu.RUnlock()
-	// TODO(mygo 1.0): .Border(t.Border) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Border(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	ui.Column().Style(style.Height(150), style.Width(style.Fill), style.BorderWidth(1), style.BorderColor(t.Border), style.Radius(uikit.RadiusControl)).Children(func() {
-		// TODO(mygo 1.0): .Padding(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-		// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	ui.Column().Style(style.Height(150), style.Width(style.Fill), style.BorderWidth(1), style.BorderColor(uikit.P.Border), style.Radius(uikit.RadiusControl)).Children(func() {
 		ui.Row().Style(style.Height(uikit.HeightRow+4), style.Padding(0, t.Space(uikit.SpaceM)), style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
-			uikit.Label(locales.Console()).Grow(1)
-			if uikit.CompactButton(locales.Clear()).Disabled(len(lines) == 0).Clicked() {
+			uikit.Label(locales.Console()).Style(style.Grow(1))
+			uikit.CompactButton(locales.Clear()).Disabled(see(func() bool { return len(lines()) == 0 })).OnClick(act(func() {
 				s.mu.Lock()
 				s.console = slices.DeleteFunc(s.console, func(l scriptLog) bool { return l.script == name })
 				s.mu.Unlock()
-			}
+			}))
 		})
 		ui.Divider()
-		// TODO(mygo 1.0): .Padding(t.Space(uikit.SpaceXS)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-		// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceXS)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-		ui.ScrollView().Key("script-console-"+name).Style(style.Grow(1), style.MinHeight(0), style.Width(style.Fill), style.Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceM)), style.Gap(t.Space(uikit.SpaceXS))).Children(func() {
-			if len(lines) == 0 {
-				uikit.Hint(locales.ConsoleLogAndErrorsShow())
-			}
-			for _, l := range lines {
-				color := t.Text
-				switch l.kind {
-				case "error":
-					color = t.Danger
-				case "warning":
-					color = t.Warning
+		ui.DynamicOn(seeing(func() string { return scriptConsoleKey(lines()) }).Get, func(string) {
+			entries := lines()
+			ui.ScrollView().Style(style.Grow(1), style.MinHeight(0), style.Width(style.Fill), style.Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceM)), style.Gap(t.Space(uikit.SpaceXS))).Children(func() {
+				if len(entries) == 0 {
+					uikit.Hint(locales.ConsoleLogAndErrorsShow())
 				}
-				text := fmt.Sprintf("%s  %s · %s  %s", l.at.Format("15:04:05"), l.rule, l.phase, l.text)
-				uikit.DataMeta(text).TextColor(color).Selectable().FillWidth()
-			}
+				for _, l := range entries {
+					color := style.Palette.Text
+					switch l.kind {
+					case "error":
+						color = style.Palette.Danger
+					case "warning":
+						color = style.Palette.Warning
+					}
+					text := fmt.Sprintf("%s  %s · %s  %s", l.at.Format("15:04:05"), l.rule, l.phase, l.text)
+					uikit.DataMeta(text).Selectable().Style(style.TextColor(color), style.Width(style.Fill))
+				}
+			})
 		})
 	})
 }

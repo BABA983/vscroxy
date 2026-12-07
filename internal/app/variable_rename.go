@@ -9,7 +9,6 @@ import (
 
 	"github.com/baba983/vscroxy/internal/request"
 	"github.com/baba983/vscroxy/locales"
-	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/editor"
 )
 
@@ -21,14 +20,12 @@ type variableRenameState struct {
 	input  string
 }
 
-// TODO(mygo 1.0): ui.ListState is gone: List takes items, a key and a row function; selection is a *ui.Signal[K] or a *ui.Set[K]
 // variableReferencesState is the References view of one variable name.
 type variableReferencesState struct {
 	open    bool
 	target  variableTarget
 	matches []variableMatch
 	current int
-	list    ui.ListState
 	reveal  variableReveal
 }
 
@@ -57,8 +54,6 @@ func (a *app) openVariableReferences(target variableTarget) {
 	s.open, s.target = true, target
 	s.matches, s.current = a.variableMatches(target.Name), 0
 	s.reveal = variableReveal{}
-	s.list.Selected = &s.current
-	s.list.Key = func(i int) any { return s.matches[i].key() }
 	a.invalidate()
 }
 

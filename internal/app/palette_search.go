@@ -748,7 +748,6 @@ func (a *app) paletteHelp(q paletteQuery) paletteSearch {
 			}
 			w := &a.workbench
 			w.query, w.command = prefix, 0
-			w.commands.ScrollTo(0, style.Start)
 		}
 		result.entries = append(result.entries, entry)
 	}
@@ -947,7 +946,7 @@ func paletteSpans(plain string, matches []fuzzy.Match, ink style.Color, size flo
 // keeps one readable label for the tester and assistive technology.
 func paletteLabel(item paletteEntry, color style.Color) ui.Element {
 	if len(item.matches) == 0 {
-		return uikit.Body(item.label).TextColor(color)
+		return uikit.Body(item.label).Style(style.TextColor(color))
 	}
 	spans := paletteSpans(item.label, item.matches, paletteHighlightInk(item.enabled), uikit.Scaled(uikit.TextBody))
 	return ui.Spans(spans).Style(style.TextColor(color)).Label(item.label)
@@ -958,7 +957,7 @@ func paletteLabel(item paletteEntry, color style.Color) ui.Element {
 func paletteDetail(item paletteEntry) ui.Element {
 	muted := style.Palette.TextMuted
 	if len(item.detailMatches) == 0 {
-		return uikit.Small(item.detail).TextColor(muted)
+		return uikit.Small(item.detail).Style(style.TextColor(muted))
 	}
 	spans := paletteSpans(item.detail, item.detailMatches, paletteHighlightInk(item.enabled), uikit.Scaled(uikit.TextSmall))
 	return ui.Spans(spans).Style(style.TextColor(muted), style.LineHeight(uikit.LineSmall)).Label(item.detail)
@@ -969,11 +968,11 @@ func paletteDetail(item paletteEntry) ui.Element {
 // that would hide it is cleared.
 func (a *app) revealCollection(path string) {
 	a.showRequestWorkspace()
-	*a.regionOpen("collections") = true
+	a.regionOpen("collections").Set(true)
 	a.workbench.sidebarHidden = false
 	a.requestQuery = ""
 	for _, prefix := range pathPrefixes(path) {
-		*a.collectionShown(prefix) = true
+		a.collectionShown(prefix).Set(true)
 	}
 }
 

@@ -2,6 +2,7 @@ package app
 
 import (
 	"context"
+	"math"
 	"slices"
 	"sync"
 	"time"
@@ -18,7 +19,6 @@ const (
 	globalSearchLimit     = 200
 )
 
-// TODO(mygo 1.0): ui.Handle is gone: an ui.Element lasts as long as the element; keep it with .Ref(&el)
 // globalSearch is the Search view's state. The runner and worker own no UI
 // elements; batches are applied on the UI thread, and a generation check
 // drops anything a superseded query left in the channel.
@@ -26,18 +26,20 @@ type globalSearch struct {
 	input       string
 	armed       searchRequest
 	query       searchQuery
-	handle      ui.Handle
+	handle      *ui.TextInputElement
 	matchCase   bool
 	wholeWord   bool
 	regexpQuery bool
-	results     []searchResult
-	current     int
-	limited     int
-	running     bool
-	problem     string
-	reveal      searchReveal
-	runner      *globalSearchRunner
-	replace     searchReplaceState
+	// optionSigs are the three options as the find toggles bind them.
+	optionSigs [3]*ui.Signal[bool]
+	results    []searchResult
+	current    int
+	limited    int
+	running    bool
+	problem    string
+	reveal     searchReveal
+	runner     *globalSearchRunner
+	replace    searchReplaceState
 	// collapsedSources and collapsedResources keep the result tree's folded
 	// branches while the query is unchanged. A new query searches new rows,
 	// so it starts with everything open.
@@ -81,9 +83,11 @@ type searchRequest struct {
 	scopes      searchScopes
 }
 
-func (s *globalSearch) caseOption() *bool   { return &s.matchCase }
-func (s *globalSearch) wordOption() *bool   { return &s.wholeWord }
-func (s *globalSearch) regexpOption() *bool { return &s.regexpQuery }
+func (s *globalSearch) caseOption() *ui.Signal[bool] { return shared(&s.matchCase, &s.optionSigs[0]) }
+func (s *globalSearch) wordOption() *ui.Signal[bool] { return shared(&s.wholeWord, &s.optionSigs[1]) }
+func (s *globalSearch) regexpOption() *ui.Signal[bool] {
+	return shared(&s.regexpQuery, &s.optionSigs[2])
+}
 
 func (s *globalSearch) request() searchRequest {
 	return searchRequest{s.input, s.matchCase, s.wholeWord, s.regexpQuery, s.scopes()}
@@ -198,9 +202,9 @@ func (a *app) setSearchQuery(input string) {
 }
 
 // syncSearchQuery notices edits to the query and to the shared find options.
-// MyGo binds fields before the frame's change notices, so one comparison per
-// pass is enough; option toggles reach this through the same target interface
-// Alt+C/W/R uses.
+// It compares the request with the one armed, so it is safe to call on every
+// tick; option toggles reach it through the same target interface Alt+C/W/R
+// uses.
 func (a *app) syncSearchQuery() {
 	s := &a.searchAll
 	req := s.request()
@@ -288,12 +292,12 @@ func (s *globalSearch) armedGen() uint64 {
 // focusSearch switches the sidebar to Search, brings it back if hidden, and
 // hands the keyboard to the query with its text selected, as VS Code does.
 func (a *app) focusSearch() {
-	c := ui.Current()
 	a.sidebarMode = sidebarSearch
 	a.workbench.sidebarHidden = false
 	a.invalidate()
-	if c != nil {
-		a.searchAll.handle.SelectAll()
+	if query := a.searchAll.handle; query != nil {
+		query.Focus()
+		query.SetTextSelection(0, math.MaxInt)
 	}
 }
 
@@ -389,7 +393,7 @@ func (a *app) revealSearchMatch() {
 		}
 		state := a.bodyText[reveal.side]
 		if state == nil {
-			return // the body reader is built later in the frame
+			return // the body reader is built later in the view
 		}
 		a.requestFind(state, reveal)
 		s.reveal = searchReveal{}
