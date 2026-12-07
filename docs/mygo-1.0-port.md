@@ -199,3 +199,71 @@ bools and strings a caller may change are `ui.BoolValue` / `ui.StringValue`
   causes it. Do not run it from a binding, a memo or an Effect.
 - Phase 1 (now): port the non-test `.go` files only. Test files are phase 2,
   once the package builds, because most tests drive the whole app.
+
+## Phase 2: internal/app tests (and internal/gallery)
+
+Every non-test file of internal/app builds on MyGo 1.0 and the app runs
+(branch `mygo-1.0`). Now the `*_test.go` files are ported, in groups, one
+group per thread. Edit only the files of your group. Do not commit.
+
+**Checking your files.** The test binary only builds once every group is
+done, so check your own files with the type checker:
+
+    go test -c -gcflags=-e -o /dev/null ./internal/app 2>&1 | rg -F -f <(sed 's|^|internal/app/|' LIST)
+
+where LIST is your group's file list. Your group is done when that prints
+nothing and `gofmt -l` your files prints nothing. Tests cannot run yet;
+the orchestrator merges every group, runs them and sends failures back.
+
+**How a test shows a change it made.** The model is plain fields of `app`
+behind one clock (internal/app/model_clock.go). Handlers tick it; a test
+that writes fields of `a` by hand must tick it too, or the window keeps
+showing the old values:
+
+- after writing fields of `a` (or calling a method that does, outside a
+  handler) and before looking at the window: `step(tt)` (step_test.go:
+  `changed()` then `tt.Frame()`), instead of `tt.Frame()`.
+- after clicks, keys and typing through `tt`: `tt.Frame()` as before.
+- a test that never builds a window (no Tester) needs neither.
+
+**Tester API (docs/ui/testing.md has all of it).** `ui.NewTester(a.view,
+w, h)` takes float32 sizes. Points are `ui.Point{X: x, Y: y}`:
+`tt.ClickAt(p)`, `tt.RightClickAt(p)`, `tt.MoveTo(p)` (was `Move`),
+`tt.Press(p, mods)`, `tt.Release(p)`, `tt.Scroll(p, dx, dy)`.
+`tt.Resize(w, h)` (was `SetSize`). Modifier clicks: `tt.HoldModifiers(mods)`
+then `tt.ClickAt(p)`, then `tt.HoldModifiers(0)` (was `ClickWith`).
+Accessibility: `tt.AccessNamed(name)`, `tt.AccessByRole(role, name)`,
+`tt.AccessAll()`. `tt.Untracked()` lists reads outside bindings.
+
+**App API changes the tests meet.** `a.actions()` lost its Context.
+`a.chosen` is a `*ui.Set[int]` (`Keys`, `Has`, `Len`, `Add`, `Replace`;
+`ui.Selection` is gone). Fields that became signals (a few inputs' state)
+are read with `.Peek()` in tests and written with `.Set()`. Element refs
+read their size with `el.Size().Peek()` and bounds with `el.Bounds()`
+(no Context). When the non-test code changed shape (a helper that took
+`c`, a field that moved), read it and follow it; do not change non-test
+files. If a test needs something the app no longer offers, or you believe
+the app is wrong, say so in your report rather than editing app code.
+
+**Keep what tests check.** Do not delete a test or weaken an assertion to
+make it compile. A test of a mechanism that is gone (a per-frame poll,
+`FrameEnd`, a `c` parameter) tests the same behavior through the Tester.
+Only when that is impossible, `t.Skip("mygo 1.0: <why>")` and list it in
+your report.
+
+**Shared helpers.** Helpers used across groups keep their signatures; the
+group owning the file ports their bodies, everyone else calls them as
+they are: `workspaceApp`, `chooseMenu`, `openDraft`, `clickLabel`,
+`appearanceOf`, `showCollections`, `openResponseBody` (ui_test.go),
+`watchApp`, `waitAppSignal`, `awaitChan`, `waitSignal` (wait_test.go),
+`snapshotApp` (snapshots_test.go), `libraryApp`, `loadLibraryRequests`
+(library_test.go), `writeFeatureScreenshot`
+(vscode_features_screenshot_test.go), `requestProxy`
+(request_fields_test.go), `useTempHome` (data_root_test.go),
+`openCleanTab` (editor_history_test.go). If one of them must change
+signature, say so in your report; do not add a second copy.
+
+**Report** with send_thread_message to the orchestrator thread named in
+your prompt: files done, every `t.Skip` you added and why, anything you
+believe is wrong in the app, and any shared helper whose signature you
+had to change.
