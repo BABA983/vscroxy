@@ -57,7 +57,9 @@ type commandContext struct {
 }
 
 func commandSnapshot(a *app, target *requestDocument) *commandContext {
-	c := ui.Current()
+	// The window's context, not ui.Current: a test asks for the actions
+	// between frames, and every use below allows a window not made yet.
+	c := a.uiContext.Load()
 	w := &a.workbench
 	f, current := a.current()
 	d := a.requestDocument

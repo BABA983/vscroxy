@@ -180,6 +180,14 @@ func (a *app) outlineView(view *editor.State, target outlineTarget, draw func())
 		// outline by hand in a narrow pane lasts until the pane is wide
 		// enough again.
 		paneSize := p.pane.Size()
+		// A pane wide enough again forgets that the outline was opened by
+		// hand: the next narrowing collapses it again.
+		ui.Watch(func() bool { return paneSize.Get().Width >= outlineCollapseWidth }, func(wide, _ bool) {
+			if wide && p.expandedNarrow {
+				p.expandedNarrow = false
+				changed()
+			}
+		})
 		ui.DynamicOn(seeing(func() outlineMode {
 			width := paneSize.Get().Width
 			return outlineMode{

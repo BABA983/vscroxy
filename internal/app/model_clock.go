@@ -32,19 +32,52 @@ var beforeTick func()
 // ticking keeps a beforeTick that changes the model from ticking again.
 var ticking bool
 
+// tickRequest carries changed() to the window that shows the model, whose
+// Watch runs the tick with that window current: beforeTick's work may ask
+// for ui.Current wherever changed was called from, a test's body included.
+// tickWindow is the window whose Watch answers; before one is made, as in
+// a test with no Tester, changed ticks in place.
+var (
+	tickRequest = ui.NewSignal(uint64(0))
+	tickWindow  *ui.Context
+)
+
 // changed ticks the model's clock, after beforeTick. It runs on the UI
-// thread: in a handler, in a Post or Window.Update, or in a test driving a
-// Tester.
+// thread: in a handler, in a Post or Window.Update, or in a test.
 func changed() {
 	if ticking {
 		return
 	}
+	if tickWindow != nil {
+		tickRequest.Set(tickRequest.Peek() + 1)
+		return
+	}
+	tick()
+}
+
+func tick() {
 	ticking = true
 	if beforeTick != nil {
 		beforeTick()
 	}
 	ticking = false
 	modelRev.Set(modelRev.Peek() + 1)
+}
+
+// watchTicks makes the window being made the one that runs the ticks.
+func watchTicks() {
+	c := ui.Current()
+	tickWindow = c
+	mounted := false
+	ui.Watch(tickRequest.Get, func(_, _ uint64) {
+		if !mounted {
+			mounted = true
+			return
+		}
+		if tickWindow == c {
+			tick()
+		}
+	})
 }
 
 // act is a handler that changes the model: fn, then a tick.
