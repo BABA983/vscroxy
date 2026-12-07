@@ -2394,6 +2394,9 @@ func (a *app) applyTheme(c *ui.Context, light, dark *ui.Theme) {
 func (a *app) view() {
 	c := ui.Current()
 	a.uiContext.Store(c)
+	// The clock's work belongs to the app this window shows, also when a
+	// test builds the app without newApp.
+	beforeTick = a.beforeTick
 	// A table changes the chosen rows itself, without a handler of ours, and
 	// what the actions allow follows them, so a change to the set ticks the
 	// model. The set is followed again whenever the model swaps it.
