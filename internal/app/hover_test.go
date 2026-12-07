@@ -99,13 +99,13 @@ func TestRequestActionsFollowThePointer(t *testing.T) {
 		t.Fatalf("the request row is missing: %q", tt.Texts())
 	}
 	label := locales.RequestActionsPrefix("List projects")
-	tt.Move(row.X+row.W/2, row.Y+row.H/2)
+	tt.MoveTo(ui.Point{X: row.X + row.W/2, Y: row.Y + row.H/2})
 	tt.Frame()
 	face, bg := actionFace(t, tt, label)
 	if face == bg {
 		t.Fatal("hovering the request row did not reveal its actions")
 	}
-	tt.Move(900, 700)
+	tt.MoveTo(ui.Point{X: 900, Y: 700})
 	tt.Frame()
 	face, bg = actionFace(t, tt, label)
 	if face != bg {

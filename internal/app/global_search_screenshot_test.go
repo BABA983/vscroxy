@@ -62,7 +62,7 @@ func TestGlobalSearchViewGroupsResults(t *testing.T) {
 		}
 	}
 	a.searchAll.limited = 1
-	tt.Frame()
+	step(tt)
 	if !tt.HasText(locales.SearchResultsLimited(globalSearchLimit)) {
 		t.Errorf("the capped-search note is missing: %v", tt.Texts())
 	}
@@ -100,7 +100,7 @@ func TestGlobalSearchTreeCollapsesSourcesAndResources(t *testing.T) {
 	a.setSearchQuery("other")
 	a.setSearchQuery("findme")
 	a.searchAll.results = searchScreenshotResults(a)
-	tt.Frame()
+	step(tt)
 	if !tt.HasText(echo) {
 		t.Fatal("a new query kept the old collapsed resource")
 	}

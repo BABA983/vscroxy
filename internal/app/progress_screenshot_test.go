@@ -79,7 +79,7 @@ func TestProgressScreenshots(t *testing.T) {
 			tt.SetDark(dark)
 			tt.SetScale(2)
 			tt.Frame()
-			tt.Scroll(800, 500, 0, 700)
+			tt.Scroll(ui.Point{X: 800, Y: 500}, 0, 700)
 			tt.Frame()
 			label, ok := tt.Find(locales.DismissedNotices())
 			if !ok {

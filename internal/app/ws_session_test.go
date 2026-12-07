@@ -45,7 +45,7 @@ func TestWebSocketMessageProtobufViews(t *testing.T) {
 				a := workspaceApp()
 				a.protobuf.schema = schema
 				m := messageView{seq: 1, kind: "binary", direction: "in", data: tc.data, file: tc.file, size: tc.size, kept: tc.size}
-				var view func(*ui.Context)
+				var view func()
 				if surface == "session" {
 					a.socket = websocketWorkbench{open: true, session: &wsSession{state: "Disconnected", events: []wsSessionEvent{{Sequence: 1, Direction: "In", Kind: websocket.BinaryMessage, Data: []byte(tc.data), Size: tc.size}}}}
 					view = a.view

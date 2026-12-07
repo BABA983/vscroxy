@@ -508,8 +508,8 @@ func TestCodeMockEditorAndSavedRuleLifecycle(t *testing.T) {
 	for _, dark := range []bool{false, true} {
 		a.appearance = appearanceOf(dark)
 		for _, width := range []int{960, 1280} {
-			tt.SetSize(width, 600)
-			tt.Frame()
+			tt.Resize(float32(width), 600)
+			step(tt)
 			if !tt.HasText("Edit script") || !tt.HasText("Code Mock") || !tt.HasText("Save rule") {
 				t.Fatalf("mock editor missing controls at width=%d dark=%v: %v", width, dark, tt.Texts())
 			}

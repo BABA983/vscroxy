@@ -31,7 +31,7 @@ func TestChecksTabShowsItsCountBesideTheStatusSlot(t *testing.T) {
 			d.sendOutcome = "Response received"
 			d.composeTests = []request.TestResult{{Name: "Created", Pass: true}, {Name: "Project active", Pass: false}}
 			d.responseArrived()
-			tt := ui.NewTester(a.view, width, 800)
+			tt := ui.NewTester(a.view, float32(width), 800)
 			tt.Frame()
 			checks, ok := tt.Find("Response pane: Checks")
 			if !ok {
@@ -71,7 +71,7 @@ func TestChecksEditorStacksInANarrowPane(t *testing.T) {
 			a.rightSidebar.width = 280
 		}
 		openCleanTab(a, "Checks layout", "https://api.example.com/projects").composeTab = composeTabChecks
-		tt := ui.NewTester(a.view, width, 800)
+		tt := ui.NewTester(a.view, float32(width), 800)
 		tt.SetLocale("en-US")
 		tt.Frame()
 		tt.Frame()
@@ -179,7 +179,7 @@ func TestChecksTabFiltersTheResultsByKind(t *testing.T) {
 	}
 	// A filter with no results says so rather than showing a blank page.
 	d.composeTests = []request.TestResult{{Name: "Created", Pass: true}}
-	tt.Frame()
+	step(tt)
 	if err := tt.Click("Failed 0"); err != nil {
 		t.Fatal(err)
 	}

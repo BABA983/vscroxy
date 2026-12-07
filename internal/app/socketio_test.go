@@ -27,9 +27,9 @@ func waitSocketIO(t *testing.T, tt *ui.Tester, ready func() bool) {
 			t.Fatalf("Socket.IO did not settle: %v", tt.Texts())
 		}
 		runtime.Gosched()
-		tt.Frame()
+		step(tt)
 	}
-	tt.Frame()
+	step(tt)
 }
 
 func TestSocketIODocumentEmitACKScopeAndPersistence(t *testing.T) {
@@ -124,7 +124,7 @@ func TestSocketIODocumentEmitACKScopeAndPersistence(t *testing.T) {
 		t.Fatal("Socket.IO config lost on disk")
 	}
 	a.addDocument(loaded[0], loaded[0].key())
-	tt.Frame()
+	step(tt)
 	if a.requestDocument.dirty() || a.requestDocument.socketIOUI.session != nil {
 		t.Fatal("restore dirtied or reconnected the document")
 	}
@@ -163,7 +163,7 @@ func TestSocketIODocumentCloseCancelsHandshake(t *testing.T) {
 		t.Fatal("closing document leaked a dialing session")
 	}
 	for range 3 {
-		tt.Frame()
+		step(tt)
 	}
 	if s.snapshot().state != "Disconnected" {
 		t.Fatal(s.snapshot().state)
@@ -188,7 +188,7 @@ func TestSocketIOProtocolSelectorAndReturnToHTTP(t *testing.T) {
 		t.Fatalf("protocol choice %q: %v", a.protocol, tt.Texts())
 	}
 	a.socketIOState().session = &socketIOSession{finished: true, state: "Disconnected", cancel: func() {}}
-	tt.Frame()
+	step(tt)
 	// The same control now names the protocol, and its menu goes back.
 	if err := tt.Click("Request protocol"); err != nil {
 		t.Fatal(err)
@@ -253,7 +253,7 @@ func TestSocketIOSavedMessagesTabAddsTheComposer(t *testing.T) {
 	d.composeBody = `["room-1"]`
 	d.socketIOState().tab = 5
 	tt := ui.NewTester(a.view, 1280, 800)
-	tt.Frame()
+	step(tt)
 	for _, want := range []string{"Add current", "Emit saved", "Save sent", "Saved"} {
 		if !tt.HasText(want) {
 			t.Fatalf("missing %q: %v", want, tt.Texts())
@@ -318,7 +318,7 @@ func TestSocketIOEmitsTheSavedListInOrder(t *testing.T) {
 	}
 	waitSocketIO(t, tt, func() bool { return d.socketIOState().session.snapshot().ready })
 	d.socketIOState().tab = 5
-	tt.Frame()
+	step(tt)
 	if err := tt.Click("Emit saved"); err != nil {
 		t.Fatal(err)
 	}

@@ -61,26 +61,22 @@ var paletteFields = []struct {
 func palettePlate() {
 	c := ui.Current()
 	t := c.Theme()
-	// TODO(mygo 1.0): .Gap(t.Space(uikit.Space2XL)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 	ui.Row().Style(style.Gap(t.Space(uikit.Space2XL)), style.Align(style.Start)).Children(func() {
 		for _, theme := range []struct {
 			name string
 			dark bool
 		}{{"Light", false}, {"Dark", true}} {
-			// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceXS)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-			// TODO(mygo 1.0): .Padding(t.Space(uikit.SpaceL)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 			ui.Themed(uikit.Theme(theme.dark)).Style(style.Grow(1), style.MinWidth(0), style.Gap(t.Space(uikit.SpaceXS)), style.Padding(t.Space(uikit.SpaceL)), style.Radius(uikit.RadiusPanel)).Children(func() {
 				uikit.Label(theme.name)
 				ui.Column().Style(style.Gap(0), style.BorderColor(style.Palette.Border), style.BorderWidth(1, 0, 0, 0)).Children(func() {
-					// TODO(mygo 1.0): this loop runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 					for _, field := range paletteFields {
+						// Inside Themed, the context's theme is the column's,
+						// so each palette shows its own concrete colors.
 						pal := uikit.Colors(c.Theme())
-						// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceL)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-						ui.Row().Style(style.Height(32), style.Gap(t.Space(uikit.SpaceL)), style.Align(style.Center), style.BorderColor(style.Palette.
-							Border), style.BorderWidth(0, 0, 1, 0)).Children(func() {
+						ui.Row().Style(style.Height(32), style.Gap(t.Space(uikit.SpaceL)), style.Align(style.Center), style.BorderColor(style.Palette.Border), style.BorderWidth(0, 0, 1, 0)).Children(func() {
 							ui.Text(field.name).Style(style.FontSize(uikit.Scaled(uikit.TextBody)), style.Grow(1), style.SingleLine(true))
 							swatch(field.color(pal), pal)
-							uikit.Mono(colorHex(field.color(pal))).Width(150).TextColor(style.Palette.TextMuted)
+							uikit.Mono(colorHex(field.color(pal))).Style(style.Width(150), style.TextColor(style.Palette.TextMuted))
 						})
 					}
 				})
@@ -92,9 +88,7 @@ func palettePlate() {
 // swatch is one color over the surface it is used on, edged so a light color
 // on a light canvas still has an edge.
 func swatch(color style.Color, pal *uikit.Palette) {
-	// TODO(mygo 1.0): .Background(pal.Background) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	// TODO(mygo 1.0): .Border(pal.Border) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Border(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	ui.Box().Size(20, 20).Style(style.NoShrink(true), style.Radius(uikit.RadiusInner), style.Background(pal.Background), style.BorderWidth(1), style.BorderColor(pal.Border)).Children(func() {
+	ui.Box().Style(style.Width(20), style.Height(20), style.NoShrink(true), style.Radius(uikit.RadiusInner), style.Background(pal.Background), style.BorderWidth(1), style.BorderColor(pal.Border)).Children(func() {
 		ui.Box().Style(style.Width(style.Fill), style.Height(style.Fill), style.Radius(uikit.RadiusInner), style.Background(color))
 	})
 }
@@ -114,109 +108,87 @@ func typePlate() {
 	rows := []struct {
 		role   string
 		size   float32
-		sample func(*ui.Context, string) ui.Element
+		sample func(string) ui.Element
 		text   string
 	}{
-		{"Meta", uikit.TextMeta, uikit.Meta, "12 ms · 4.2 KB · 15:04:05 · 1,159 requests"},
-		{"Data", uikit.TextData, uikit.Mono, "GET /v1/projects?page=2&limit=50"},
-		{"Small", uikit.TextSmall, uikit.Small, "The certificate is checked against the system roots."},
-		{"Body", uikit.TextBody, uikit.Body, "The request was replayed with the draft's headers."},
-		{"Title", uikit.TextTitle, uikit.Heading, "Request editor"},
-		{"Display", uikit.TextDisplay, uikit.Display, "Choose where to start"},
+		{"Meta", uikit.TextMeta, uikit.Meta[string], "12 ms · 4.2 KB · 15:04:05 · 1,159 requests"},
+		{"Data", uikit.TextData, uikit.Mono[string], "GET /v1/projects?page=2&limit=50"},
+		{"Small", uikit.TextSmall, uikit.Small[string], "The certificate is checked against the system roots."},
+		{"Body", uikit.TextBody, uikit.Body[string], "The request was replayed with the draft's headers."},
+		{"Title", uikit.TextTitle, uikit.Heading[string], "Request editor"},
+		{"Display", uikit.TextDisplay, uikit.Display[string], "Choose where to start"},
 	}
-	// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceXS)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 	ui.Column().Style(style.Gap(t.Space(uikit.SpaceXS))).Children(func() {
 		for _, row := range rows {
-			// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceXL)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-			ui.Row().Style(style.MinHeight(44), style.Gap(t.Space(uikit.SpaceXL)), style.Align(style.Center), style.BorderColor(style.Palette.
-				Border), style.BorderWidth(0, 0, 1, 0)).Children(func() {
+			ui.Row().Style(style.MinHeight(44), style.Gap(t.Space(uikit.SpaceXL)), style.Align(style.Center), style.BorderColor(style.Palette.Border), style.BorderWidth(0, 0, 1, 0)).Children(func() {
 				ui.Column().Style(style.Width(uikit.WidthNarrow), style.Gap(0)).Children(func() {
 					uikit.Label(row.role)
 					uikit.Meta(fmt.Sprintf("%g px · %g at 1.35×", row.size, uikit.Scaled(row.size)))
 				})
-				row.sample(row.text).Grow(1).SingleLine()
+				row.sample(row.text).Style(style.Grow(1), style.SingleLine(true))
 			})
 		}
 	})
-	// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceXL)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 	ui.Row().Style(style.Gap(t.Space(uikit.SpaceXL))).Children(func() {
-		uikit.Body("Body 400").Grow(1)
+		uikit.Body("Body 400").Style(style.Grow(1))
 		ui.Text("Body 500").Style(style.FontSize(uikit.Scaled(uikit.TextBody)), style.FontWeight(500), style.Grow(1))
-		uikit.Mono("Mono 400 · 0O1lI").Grow(1)
+		uikit.Mono("Mono 400 · 0O1lI").Style(style.Grow(1))
 	})
 }
 
 func spacePlate() {
 	c := ui.Current()
 	t := c.Theme()
-	// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 	ui.Column().Style(style.Gap(t.Space(uikit.SpaceM))).Children(func() {
 		uikit.Label("Spacing · each name is a multiple of the 4-point grid")
 		for _, s := range []struct {
 			name string
 			n    float32
 		}{{"SpaceHair", uikit.SpaceHair}, {"SpaceXS", uikit.SpaceXS}, {"SpaceS", uikit.SpaceS}, {"SpaceM", uikit.SpaceM}, {"SpaceCompact", uikit.SpaceCompact}, {"SpaceL", uikit.SpaceL}, {"SpaceXL", uikit.SpaceXL}, {"SpaceXXL", uikit.SpaceXXL}, {"Space2XL", uikit.Space2XL}, {"Space3XL", uikit.Space3XL}} {
-			// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceL)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 			ui.Row().Style(style.Gap(t.Space(uikit.SpaceL)), style.Align(style.Center)).Children(func() {
-				uikit.Meta(s.name).Width(uikit.WidthNarrow)
-				// TODO(mygo 1.0): .Width(t.Space(s.n)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Width(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-				// TODO(mygo 1.0): .Background(uikit.Colors(t).MutedPressed) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-				ui.Box().Style(style.Height(12), style.Width(t.Space(s.n)), style.Radius(2), style.Background(uikit.Colors(t).MutedPressed))
+				uikit.Meta(s.name).Style(style.Width(uikit.WidthNarrow))
+				ui.Box().Style(style.Height(12), style.Width(t.Space(s.n)), style.Radius(2), style.Background(uikit.P.MutedPressed))
 				uikit.Meta(fmt.Sprintf("%g px", t.Space(s.n)))
 			})
 		}
 	})
-	// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 	ui.Column().Style(style.Gap(t.Space(uikit.SpaceM))).Children(func() {
 		uikit.Label("Corners")
-		// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceXL)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 		ui.Row().Style(style.Gap(t.Space(uikit.SpaceXL))).Children(func() {
 			for _, r := range []struct {
 				name   string
 				radius float32
 			}{{"RadiusInner", uikit.RadiusInner}, {"RadiusControl", uikit.RadiusControl}, {"RadiusPanel", uikit.RadiusPanel}, {"RadiusMenu", uikit.RadiusMenu}, {"RadiusCard", uikit.RadiusCard}, {"RadiusDialog", uikit.RadiusDialog}} {
-				// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceXS)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 				ui.Column().Style(style.Gap(t.Space(uikit.SpaceXS))).Children(func() {
-					// TODO(mygo 1.0): .Radius(r.radius) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Radius(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-					// TODO(mygo 1.0): .Background(uikit.Colors(t).Muted) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-					ui.Box().Size(96, 56).Style(style.Radius(r.radius), style.Background(uikit.Colors(t).Muted), style.BorderWidth(uikit.HairlineWidth), style.BorderColor(style.Palette.
-						Border))
+					ui.Box().Style(style.Width(96), style.Height(56), style.Radius(r.radius), style.Background(uikit.P.Muted), style.BorderWidth(uikit.HairlineWidth), style.BorderColor(style.Palette.Border))
 					uikit.Label(r.name)
 					uikit.Meta(fmt.Sprintf("%g px", r.radius))
 				})
 			}
 		})
 	})
-	// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 	ui.Column().Style(style.Gap(t.Space(uikit.SpaceM))).Children(func() {
 		uikit.Label("Bars, controls and rows")
 		for _, h := range []struct {
 			name   string
 			height float32
 		}{{"HeightBar", uikit.HeightBar}, {"HeightTabs", uikit.HeightTabs}, {"HeightStatus", uikit.HeightStatus}, {"HeightFooter", uikit.HeightFooter}, {"HeightControl", uikit.HeightControl}, {"HeightControlSmall", uikit.HeightControlSmall}, {"HeightRow", uikit.HeightRow}} {
-			// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceL)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 			ui.Row().Style(style.Gap(t.Space(uikit.SpaceL)), style.Align(style.Center)).Children(func() {
-				uikit.Meta(h.name).Width(uikit.WidthNarrow)
-				// TODO(mygo 1.0): .Height(h.height) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Height(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-				// TODO(mygo 1.0): .Background(uikit.Colors(t).Muted) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-				ui.Box().Style(style.Height(h.height), style.Width(uikit.WidthField), style.Radius(2), style.Background(uikit.Colors(t).Muted))
+				uikit.Meta(h.name).Style(style.Width(uikit.WidthNarrow))
+				ui.Box().Style(style.Height(h.height), style.Width(uikit.WidthField), style.Radius(2), style.Background(uikit.P.Muted))
 				uikit.Meta(fmt.Sprintf("%g px", h.height))
 			})
 		}
 	})
-	// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 	ui.Column().Style(style.Gap(t.Space(uikit.SpaceM))).Children(func() {
 		uikit.Label("Widths for fields and pickers")
 		for _, w := range []struct {
 			name  string
 			width float32
 		}{{"WidthNarrow", uikit.WidthNarrow}, {"WidthPicker", uikit.WidthPicker}, {"WidthField", uikit.WidthField}, {"WidthFieldWide", uikit.WidthFieldWide}, {"WidthWide", uikit.WidthWide}} {
-			// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceL)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 			ui.Row().Style(style.Gap(t.Space(uikit.SpaceL)), style.Align(style.Center)).Children(func() {
-				uikit.Meta(w.name).Width(uikit.WidthNarrow)
-				// TODO(mygo 1.0): .Width(w.width) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Width(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-				// TODO(mygo 1.0): .Background(uikit.Colors(t).Muted) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-				ui.Box().Style(style.Height(uikit.HeightControlSmall), style.Width(w.width), style.Radius(2), style.Background(uikit.Colors(t).Muted))
+				uikit.Meta(w.name).Style(style.Width(uikit.WidthNarrow))
+				ui.Box().Style(style.Height(uikit.HeightControlSmall), style.Width(w.width), style.Radius(2), style.Background(uikit.P.Muted))
 				uikit.Meta(fmt.Sprintf("%g px", w.width))
 			})
 		}
@@ -227,7 +199,7 @@ func spacePlate() {
 // as the surface with a block of content inside it.
 func insetPlate() {
 	c := ui.Current()
-	t, p := c.Theme(), uikit.Colors(c.Theme())
+	t := c.Theme()
 	insets := []struct {
 		name string
 		x, y float32
@@ -242,19 +214,13 @@ func insetPlate() {
 		{"ToastPadding · toast", uikit.ToastPaddingX, uikit.ToastPaddingY},
 		{"CardPadding · settings row", uikit.CardPaddingX, uikit.CardRowPaddingY},
 	}
-	// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 	ui.Column().Style(style.Gap(t.Space(uikit.SpaceM))).Children(func() {
 		uikit.Label("Insets · the padding a surface gives its content, in points")
 		for _, in := range insets {
-			// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceL)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 			ui.Row().Style(style.Gap(t.Space(uikit.SpaceL)), style.Align(style.Center)).Children(func() {
-				uikit.Meta(fmt.Sprintf("%s · %g × %g", in.name, in.x, in.y)).Width(300)
-				// TODO(mygo 1.0): .Padding(in.y) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-				// TODO(mygo 1.0): .Background(p.Window) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-				// TODO(mygo 1.0): .InsetShadow(p.Border) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.InsetShadow(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-				ui.Row().Style(style.Padding(in.y, in.x), style.Background(p.Window), style.Radius(uikit.RadiusPanel), style.Shadow(style.BoxShadow{X: 0, Y: 0, Blur: 0, Spread: uikit.HairlineWidth, Color: p.Border, Inset: true})).Children(func() {
-					// TODO(mygo 1.0): .Background(p.Muted) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-					ui.Box().Size(72, 12).Style(style.Radius(uikit.RadiusInner), style.Background(p.Muted))
+				uikit.Meta(fmt.Sprintf("%s · %g × %g", in.name, in.x, in.y)).Style(style.Width(300))
+				ui.Row().Style(style.Padding(in.y, in.x), style.Background(uikit.P.Window), style.Radius(uikit.RadiusPanel), style.Shadow(style.BoxShadow{X: 0, Y: 0, Blur: 0, Spread: uikit.HairlineWidth, Color: uikit.P.Border, Inset: true})).Children(func() {
+					ui.Box().Style(style.Width(72), style.Height(12), style.Radius(uikit.RadiusInner), style.Background(uikit.P.Muted))
 				})
 			})
 		}
@@ -265,17 +231,15 @@ func insetPlate() {
 // themes, each on the canvas it would cover.
 func elevationPlate() {
 	c := ui.Current()
-	// TODO(mygo 1.0): .Gap(c.Theme().Space(uikit.Space2XL)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 	ui.Row().Style(style.Gap(c.Theme().Space(uikit.Space2XL)), style.Align(style.Start)).Children(func() {
 		for _, theme := range []struct {
 			name string
 			dark bool
 		}{{"Light", false}, {"Dark", true}} {
-			// TODO(mygo 1.0): .Padding(c.Theme().Space(uikit.Space2XL)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-			// TODO(mygo 1.0): .Gap(c.Theme().Space(uikit.SpaceXL)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 			ui.Themed(uikit.Theme(theme.dark)).Style(style.Width(480), style.Padding(c.Theme().Space(uikit.Space2XL)), style.Gap(c.Theme().Space(uikit.SpaceXL)), style.Radius(uikit.RadiusCard)).Children(func() {
 				uikit.Label(theme.name)
-				for _, s := range []struct {
+				pal := uikit.Colors(c.Theme())
+				for _, shadow := range []struct {
 					name   string
 					shadow uikit.Shadow
 					radius float32
@@ -283,17 +247,12 @@ func elevationPlate() {
 					{"ShadowPopover · RadiusCard", uikit.ShadowPopover, uikit.RadiusCard},
 					{"ShadowDialog · RadiusDialog", uikit.ShadowDialog, uikit.RadiusDialog},
 				} {
-					// TODO(mygo 1.0): .Padding(c.Theme().Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-					// TODO(mygo 1.0): .Radius(s.radius) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Radius(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-					// TODO(mygo 1.0): .Background(uikit.Colors(c.Theme()).Background) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-					// TODO(mygo 1.0): .Border(uikit.Colors(c.Theme()).Border) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Border(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-					s.shadow.Apply(ui.Column().Style(style.Height(58), style.Padding(c.Theme().Space(uikit.SpaceM), c.Theme().Space(uikit.SpaceL)), style.Radius(s.radius), style.Background(uikit.Colors(c.Theme()).Background), style.BorderWidth(1), style.BorderColor(uikit.Colors(c.Theme()).Border)), theme.dark).Children(func() {
-						uikit.Meta(s.name).SingleLine()
+					ui.Column().Style(style.Height(58), style.Padding(c.Theme().Space(uikit.SpaceM), c.Theme().Space(uikit.SpaceL)), style.Radius(shadow.radius), style.Background(pal.Background), style.BorderWidth(1), style.BorderColor(pal.Border), shadow.shadow.Attr()).Children(func() {
+						uikit.Meta(shadow.name).Style(style.SingleLine(true))
 					})
 				}
-				// TODO(mygo 1.0): .Gap(c.Theme().Space(uikit.SpaceL)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 				ui.Row().Style(style.Gap(c.Theme().Space(uikit.SpaceL)), style.Align(style.Center)).Children(func() {
-					swatch(uikit.Colors(c.Theme()).Scrim, uikit.Colors(c.Theme()))
+					swatch(pal.Scrim, pal)
 					uikit.Mono("Scrim · black 35%")
 					uikit.Hint("dims the screen under a dialog")
 				})
@@ -317,28 +276,24 @@ func iconPlate() {
 		{"ChevronDown", lucide.ChevronDown()},
 		{"X", lucide.X()},
 	}
-	// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 	ui.Row().Style(style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
-		uikit.Label("Size").Width(uikit.WidthNarrow)
-		uikit.Label("16 · IconLarge").Width(uikit.WidthField)
-		uikit.Label("14 · IconInline").Width(uikit.WidthField)
+		uikit.Label("Size").Style(style.Width(uikit.WidthNarrow))
+		uikit.Label("16 · IconLarge").Style(style.Width(uikit.WidthField))
+		uikit.Label("14 · IconInline").Style(style.Width(uikit.WidthField))
 	})
 	ui.Column().Style(style.Gap(0)).Children(func() {
 		for _, i := range icons {
-			// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-			ui.Row().Style(style.Height(36), style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center), style.BorderColor(style.Palette.
-				Border), style.BorderWidth(0, 0, 1, 0)).Children(func() {
-				uikit.Mono(i.name).Width(uikit.WidthNarrow)
-				ui.Icon(i.icon).Size(uikit.IconLarge, uikit.IconLarge).Style(style.Width(uikit.WidthField), style.TextColor(style.Palette.Text))
-				ui.Icon(i.icon).Size(uikit.IconInline, uikit.IconInline).Style(style.Width(uikit.WidthField), style.TextColor(style.Palette.Text))
+			ui.Row().Style(style.Height(36), style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center), style.BorderColor(style.Palette.Border), style.BorderWidth(0, 0, 1, 0)).Children(func() {
+				uikit.Mono(i.name).Style(style.Width(uikit.WidthNarrow))
+				ui.Icon(i.icon).Style(style.Width(uikit.IconLarge), style.Height(uikit.IconLarge), style.TextColor(style.Palette.Text))
+				ui.Icon(i.icon).Style(style.Width(uikit.IconInline), style.Height(uikit.IconInline), style.TextColor(style.Palette.Text))
 			})
 		}
 	})
-	// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 	ui.Row().Style(style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
-		uikit.Hint("An icon takes the ink of the text it sits in:").Width(uikit.WidthFieldWide)
-		uikit.Body("Search").TextColor(style.Palette.Text)
-		ui.Icon(lucide.Search()).Size(uikit.IconInline, uikit.IconInline)
+		uikit.Hint("An icon takes the ink of the text it sits in:").Style(style.Width(uikit.WidthFieldWide))
+		uikit.Body("Search").Style(style.TextColor(style.Palette.Text))
+		ui.Icon(lucide.Search()).Style(style.Width(uikit.IconInline), style.Height(uikit.IconInline))
 		uikit.Meta("12 results")
 	})
 }
@@ -346,15 +301,10 @@ func iconPlate() {
 func motionPlate() {
 	c := ui.Current()
 	t := c.Theme()
-	// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceL)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 	ui.Column().Style(style.Gap(t.Space(uikit.SpaceL))).Children(func() {
 		uikit.Heading("No decorative motion")
 		uikit.Prose("A hover face, a tip, a menu, a toast, a dialog and a sidebar region arrive and leave at once. The kit has no transition tokens: a screen cannot name a duration, because there is none to name.")
-		// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-		// TODO(mygo 1.0): .Padding(t.Space(uikit.SpaceL)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-		// TODO(mygo 1.0): .Background(uikit.Colors(t).Background) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-		// TODO(mygo 1.0): .Border(uikit.Colors(t).Border) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Border(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-		ui.Column().Style(style.Gap(t.Space(uikit.SpaceM)), style.Padding(t.Space(uikit.SpaceL)), style.Radius(uikit.RadiusPanel), style.Background(uikit.Colors(t).Background), style.BorderWidth(1), style.BorderColor(uikit.Colors(t).Border)).Children(func() {
+		ui.Column().Style(style.Gap(t.Space(uikit.SpaceM)), style.Padding(t.Space(uikit.SpaceL)), style.Radius(uikit.RadiusPanel), style.Background(uikit.P.Background), style.BorderWidth(1), style.BorderColor(uikit.P.Border)).Children(func() {
 			for _, line := range []string{
 				"Removed: hover fades, popover rises, toast entrances, dialog fades, region collapse and pane springs.",
 				"Kept: the recording dot's pulse, which reports a state rather than a transition.",

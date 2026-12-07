@@ -34,12 +34,12 @@ func TestDeleteSelectedFlowMovesToNextAndUndoRestores(t *testing.T) {
 		t.Fatalf("flows after delete = %v, want [2 3]", got)
 	}
 	if a.pickedID != 2 || !a.chosen.Has(2) {
-		t.Fatalf("selection after delete = id %d, chosen %v; want 2", a.pickedID, a.chosen.All())
+		t.Fatalf("selection after delete = id %d, chosen %v; want 2", a.pickedID, a.chosen.Keys())
 	}
 	if len(a.notices) != 1 || a.notices[0].action != locales.Undo() {
 		t.Fatalf("delete toast = %+v, want an Undo action", a.notices)
 	}
-	if x := pick(a.actions(nil), "edit.undo"); !x.enabled || x.shortcut.key != ui.KeyZ {
+	if x := pick(a.actions(), "edit.undo"); !x.enabled || x.shortcut.key != ui.KeyZ {
 		t.Fatalf("undo action = %+v, want an enabled Cmd-Z", x)
 	}
 	a.undo()
@@ -47,7 +47,7 @@ func TestDeleteSelectedFlowMovesToNextAndUndoRestores(t *testing.T) {
 		t.Fatalf("flows after undo = %v, want [1 2 3]", got)
 	}
 	if a.pickedID != 1 || !a.chosen.Has(1) {
-		t.Fatalf("selection after undo = id %d, chosen %v; want 1", a.pickedID, a.chosen.All())
+		t.Fatalf("selection after undo = id %d, chosen %v; want 1", a.pickedID, a.chosen.Keys())
 	}
 }
 
@@ -63,9 +63,9 @@ func TestDeleteMultipleFlowsRestoresTheirPositions(t *testing.T) {
 		t.Fatalf("flows after multi-delete = %v, want [2]", got)
 	}
 	if a.pickedID != 2 || !a.chosen.Has(2) {
-		t.Fatalf("selection after multi-delete = id %d, chosen %v; want 2", a.pickedID, a.chosen.All())
+		t.Fatalf("selection after multi-delete = id %d, chosen %v; want 2", a.pickedID, a.chosen.Keys())
 	}
-	if x := pick(a.actions(nil), "edit.undo"); !x.enabled || x.shortcut.key != ui.KeyZ {
+	if x := pick(a.actions(), "edit.undo"); !x.enabled || x.shortcut.key != ui.KeyZ {
 		t.Fatalf("undo action = %+v, want an enabled Cmd-Z", x)
 	}
 	a.undo()
@@ -73,7 +73,7 @@ func TestDeleteMultipleFlowsRestoresTheirPositions(t *testing.T) {
 		t.Fatalf("flows after undo = %v, want [1 2 3]", got)
 	}
 	if a.pickedID != 1 || !a.chosen.Has(1) {
-		t.Fatalf("selection after undo = id %d, chosen %v; want 1", a.pickedID, a.chosen.All())
+		t.Fatalf("selection after undo = id %d, chosen %v; want 1", a.pickedID, a.chosen.Keys())
 	}
 }
 
@@ -97,7 +97,7 @@ func TestDeleteLastFlowSelectsThePreviousRow(t *testing.T) {
 	a.picked = len(a.visible) - 1
 	a.deleteFlows([]flow{a.flows[2]})
 	if a.pickedID != 2 || !a.chosen.Has(2) {
-		t.Fatalf("selection after deleting the last row = id %d, chosen %v; want 2", a.pickedID, a.chosen.All())
+		t.Fatalf("selection after deleting the last row = id %d, chosen %v; want 2", a.pickedID, a.chosen.Keys())
 	}
 }
 

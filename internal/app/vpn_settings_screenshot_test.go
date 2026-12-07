@@ -46,7 +46,7 @@ func TestVPNSettingsScreenshots(t *testing.T) {
 			tt.SetDark(dark)
 			tt.SetScale(2)
 			tt.Frame()
-			tt.Scroll(550, 500, 0, 900)
+			tt.Scroll(ui.Point{X: 550, Y: 500}, 0, 900)
 			tt.Frame()
 			for _, label := range []string{
 				locales.Upstream2(), locales.DefaultUpstream(), locales.HostRules(),
@@ -71,7 +71,7 @@ func TestVPNSettingsScreenshots(t *testing.T) {
 			tt.SetDark(dark)
 			tt.SetScale(2)
 			tt.Frame()
-			tt.Scroll(450, 350, 0, 1200)
+			tt.Scroll(ui.Point{X: 450, Y: 350}, 0, 1200)
 			tt.Frame()
 			for _, label := range []string{locales.TrustedRoots(), locales.TrustSystemRoots(), locales.SaveCertificates()} {
 				if !tt.HasText(label) {

@@ -52,7 +52,7 @@ func TestTunnelPanelHasOneDecryptToggle(t *testing.T) {
 	}
 
 	a.sslHosts = "api.example.com"
-	tt.Frame()
+	step(tt)
 	if names := toggles(); len(names) != 1 || names[0] != "Stop decrypting api.example.com:443" {
 		t.Fatalf("on tunnel toggle = %v, want exactly Stop decrypting api.example.com:443", names)
 	}
@@ -194,7 +194,7 @@ func TestBreakpointModalDropsOnlyWhenTheButtonExists(t *testing.T) {
 	a.bp.Phase = capture.PhaseMessage
 	a.bp.MessageType = "text"
 	a.bpBody = "hello"
-	tt.Frame()
+	step(tt)
 	tt.Key(ui.Cmd, ui.KeyBackslash)
 	if a.bp == nil {
 		t.Fatal("Cmd+\\ dropped a paused WebSocket message, which has no Drop button")

@@ -151,7 +151,7 @@ func TestToolShortcutKeysAreUnique(t *testing.T) {
 			walk(act.items)
 		}
 	}
-	walk(workspaceApp().actions(nil))
+	walk(workspaceApp().actions())
 }
 
 // reciprocalShortcuts are one control in two states: exactly one of the pair
@@ -214,7 +214,7 @@ func TestCompareInDiffPaletteCommandWithTwoRows(t *testing.T) {
 func TestToolShortcutsShowInPaletteAndMenu(t *testing.T) {
 	a := workspaceApp()
 	a.menu()
-	actions := a.actions(nil)
+	actions := a.actions()
 	for id, want := range toolShortcutKeys {
 		if got := pick(actions, id).shortcut; got != want {
 			t.Fatalf("palette %s has %q, want %q", id, got.String(), want.String())

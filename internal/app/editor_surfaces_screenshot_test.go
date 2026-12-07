@@ -29,7 +29,6 @@ func TestEditorSurfacesScreenshots(t *testing.T) {
 	for _, dark := range []bool{false, true} {
 		appearance := appearanceOf(dark)
 		t.Run(appearance, func(t *testing.T) {
-			var c *ui.Context
 			crop := func(img *image.RGBA, r image.Rectangle) *image.RGBA {
 				r = r.Intersect(img.Bounds())
 				if r.Empty() {
@@ -47,17 +46,16 @@ func TestEditorSurfacesScreenshots(t *testing.T) {
 				t.Helper()
 				writeFeatureScreenshot(t, dir, name+"-"+appearance+".png", crop(img, r))
 			}
-			tester := func(a *app, width, height float32) (*ui.Tester, *ui.Context) {
+			tester := func(a *app, width, height float32) *ui.Tester {
 				t.Helper()
 				a.appearance = appearance
-				var c *ui.Context
-				tt := ui.NewTester(func() { ctx := ui.Current(); c = ctx; a.view() }, int(width), int(height))
+				tt := ui.NewTester(a.view, width, height)
 				tt.SetLocale("en-US")
 				tt.SetDark(dark)
 				tt.SetScale(scale)
 				tt.Frame()
 				tt.Frame()
-				return tt, c
+				return tt
 			}
 
 			// 1. Settings' number fields: a valid redirect limit and an
@@ -68,7 +66,7 @@ func TestEditorSurfacesScreenshots(t *testing.T) {
 			d.composeTab = composeTabSettings
 			d.maxRedirects, d.maxRedirectsText = 5, "5"
 			d.timeout, d.timeoutText = 30, "9999"
-			tt, _ := tester(a, 1600, 1100)
+			tt := tester(a, 1600, 1100)
 			write("settings-number-fields", tt.Image(), tt.Image().Bounds())
 			if !tt.HasText(locales.MaximumRedirects()) || !tt.HasText(locales.Hops()) {
 				t.Fatalf("the settings number fields are not drawn: %v", tt.Texts())
@@ -78,13 +76,13 @@ func TestEditorSurfacesScreenshots(t *testing.T) {
 			// folded resource, and Replace open over a hovered match.
 			empty := globalSearchTestApp()
 			empty.sidebarMode = sidebarSearch
-			tt, _ = tester(empty, 1400, 900)
+			tt = tester(empty, 1400, 900)
 			sidebar := image.Rect(0, 0, 300*scale, 900*scale)
 			write("search-empty", tt.Image(), sidebar)
 
 			results := searchScreenshotApp()
 			t.Cleanup(results.stopSearch)
-			tt, _ = tester(results, 1400, 900)
+			tt = tester(results, 1400, 900)
 			if err := tt.Click("findme_var"); err != nil {
 				t.Fatal(err)
 			}
@@ -99,9 +97,9 @@ func TestEditorSurfacesScreenshots(t *testing.T) {
 			replace.searchAll.replace.open = true
 			replace.searchAll.replace.input = "found"
 			replace.searchAll.collapsedResources = map[string]bool{searchResultKey(searchEnvironments, "findme_var"): true}
-			tt, _ = tester(replace, 1400, 900)
+			tt = tester(replace, 1400, 900)
 			if row, ok := tt.Find(locales.OpenSearchResult("Findme Request")); ok {
-				tt.Move(row.X+row.W/2, row.Y+row.H/2)
+				tt.MoveTo(ui.Point{X: row.X + row.W/2, Y: row.Y + row.H/2})
 			}
 			tt.Frame()
 			write("search-replace-hover", tt.Image(), sidebar)
@@ -135,7 +133,7 @@ func TestEditorSurfacesScreenshots(t *testing.T) {
 					a.requestConsole.expanded = map[int]bool{entry.id: true}
 				}
 			}
-			tt, _ = tester(a, 1600, 1050)
+			tt = tester(a, 1600, 1050)
 			write("console", tt.Image(), tt.Image().Bounds())
 			if err := tt.Click(locales.AllLogs()); err != nil {
 				t.Fatal(err)
@@ -158,14 +156,15 @@ func TestEditorSurfacesScreenshots(t *testing.T) {
 				d.responseTab, d.responseView = resViewBody, 0
 			}
 			setResponse(200, `{"projects":[{"id":73,"name":"Demo project"}],"total":1}`)
-			tt, c = tester(a, 1600, 1000)
-			write("response-bar-200", tt.Image(), scaled(a.editorRespPane.Bounds(c)))
+			tt = tester(a, 1600, 1000)
+			write("response-bar-200", tt.Image(), scaled(a.editorRespPane.Bounds()))
 			setResponse(404, `{"error":"Not found"}`)
 			d.responseView, d.responseEditor = responseFormatIndex("Raw"), nil
-			for range 10 {
+			step(tt)
+			for range 9 {
 				tt.Frame()
 			}
-			write("response-bar-404", tt.Image(), scaled(a.editorRespPane.Bounds(c)))
+			write("response-bar-404", tt.Image(), scaled(a.editorRespPane.Bounds()))
 			if !tt.HasText("404 Not Found") {
 				t.Fatalf("the 4xx response bar is not drawn: %v", tt.Texts())
 			}

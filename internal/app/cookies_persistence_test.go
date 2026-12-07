@@ -641,13 +641,13 @@ func TestCookieEmptyStateWithoutAHostAsksForTheDomain(t *testing.T) {
 	}
 
 	domain, _ = tt.AccessByRole(ui.RoleTextField, locales.CookieDomain())
-	tt.ClickAt(domain.Bounds.X+domain.Bounds.W/2, domain.Bounds.Y+domain.Bounds.H/2)
+	tt.ClickAt(ui.Point{X: domain.Bounds.X + domain.Bounds.W/2, Y: domain.Bounds.Y + domain.Bounds.H/2})
 	tt.Type("example.test")
 	line, ok := tt.AccessByRole(ui.RoleTextField, locales.SetCookieLine())
 	if !ok {
 		t.Fatalf("the form has no Set-Cookie line: %v", tt.Texts())
 	}
-	tt.ClickAt(line.Bounds.X+line.Bounds.W/2, line.Bounds.Y+line.Bounds.H/2)
+	tt.ClickAt(ui.Point{X: line.Bounds.X + line.Bounds.W/2, Y: line.Bounds.Y + line.Bounds.H/2})
 	tt.Key(ui.Cmd, ui.KeyA)
 	tt.Type("token=abc; Path=/")
 	cookieManagerClick(t, tt, "Save")
@@ -669,7 +669,8 @@ func TestCookieManagerEntryPoints(t *testing.T) {
 	d.response = &capture.Flow{Status: 200, ResponseHeader: http.Header{"Set-Cookie": {"session=abc; Path=/"}}}
 	d.sent, d.sentSet = d.draft(), true
 	d.responseTab = resViewCookies
-	tt := ui.NewTester(a.view, 1280, 800)
+	var actions []action
+	tt := ui.NewTester(func() { a.view(); actions = a.actions() }, 1280, 800)
 	tt.SetLocale("en-US")
 	tt.Frame()
 	cookieManagerClick(t, tt, locales.ManageCookies())
@@ -678,19 +679,18 @@ func TestCookieManagerEntryPoints(t *testing.T) {
 	}
 	a.cookieUI.open = false
 	d.responseTab = resViewBody
-	tt.Frame()
+	step(tt)
 	cookieManagerClick(t, tt, locales.ManageCookies())
 	if !a.cookieUI.open {
 		t.Fatal("the request row's Manage cookies entry did not open the manager")
 	}
 
-	entries := globalCommands().entries
-	at := slices.IndexFunc(entries, func(c *command) bool { return c.id == "cookies.manage" })
+	at := slices.IndexFunc(actions, func(x action) bool { return x.id == "cookies.manage" })
 	if at < 0 {
 		t.Fatal("cookies.manage is not in the command registry")
 	}
 	a.cookieUI.open = false
-	entries[at].run(commandSnapshot(a, nil, nil))
+	actions[at].run()
 	if !a.cookieUI.open {
 		t.Fatal("cookies.manage did not open the manager")
 	}
@@ -859,7 +859,7 @@ func TestCookieManagerInlineUndoClearsOnChangeAndClose(t *testing.T) {
 		t.Fatal("closing the dialog did not commit the deletion")
 	}
 	a.openCookies()
-	tt.Frame()
+	step(tt)
 	if tt.HasText("Deleted cookies for localhost") || len(a.requestCookies().snapshot()) != 0 {
 		t.Fatalf("reopening the dialog kept the committed delete: %v", tt.Texts())
 	}
@@ -877,19 +877,15 @@ func TestCookieToolbarStaysOneRow(t *testing.T) {
 		t.Run(fmt.Sprint(tc.width), func(t *testing.T) {
 			a := workspaceApp()
 			reveal := false
-			var ctx *ui.Context
 			tt := ui.NewTester(func() {
-				c := ui.Current()
-				ctx = c
-				// TODO(mygo 1.0): .Width(tc.width) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Width(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 				ui.Column().Style(style.Width(tc.width), style.Height(style.Fill)).Children(func() {
 					a.cookieView(header, false, &reveal, func() {}, tc.width)
 				})
-			}, int(tc.width)+40, 300)
+			}, tc.width+40, 300)
 			tt.SetLocale("en-US")
 			tt.Frame()
 			tt.Frame()
-			if bar := a.cookieBar.Bounds(ctx); bar.H != uikit.HeightControl {
+			if bar := a.cookieBar.Bounds(); bar.H != uikit.HeightControl {
 				t.Fatalf("the toolbar is %.1f high, want %d", bar.H, uikit.HeightControl)
 			}
 			if got := tt.HasText(locales.SaveCookiesToJar()); got != tc.saveInRow {

@@ -340,7 +340,7 @@ func TestUpstreamSettingsEditorAppliesRulesAndBypass(t *testing.T) {
 		if !ok {
 			t.Fatalf("no element shows %q", label)
 		}
-		tt.Scroll(850, 400, 0, r.Y-250)
+		tt.Scroll(ui.Point{X: 850, Y: 400}, 0, r.Y-250)
 		tt.Frame()
 	}
 	scrollTo("Default upstream")

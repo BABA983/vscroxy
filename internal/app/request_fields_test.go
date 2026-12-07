@@ -369,7 +369,7 @@ func TestParamsEditorUpdatesURLWithoutLosingDuplicateKeysOrEscapedPath(t *testin
 		t.Fatalf("URL: %q %v", a.composeURL, err)
 	}
 	a.composeURL = "https://example.com/new?fresh=7"
-	tt.Frame()
+	step(tt)
 	if len(a.queryRows) != 1 || a.queryRows[0].Name != "fresh" {
 		t.Fatal("URL edits did not refresh Params")
 	}
@@ -954,7 +954,7 @@ func TestNTLMAuthEditor(t *testing.T) {
 	// The field's row carries its description, which wraps in a narrow pane:
 	// click the field itself rather than the row's center.
 	if field, ok := tt.Find("Username"); ok {
-		tt.ClickAt(field.X+field.W-30, field.Y+12)
+		tt.ClickAt(ui.Point{X: field.X + field.W - 30, Y: field.Y + 12})
 	} else {
 		t.Fatal("missing Username field")
 	}

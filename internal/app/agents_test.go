@@ -360,7 +360,7 @@ func TestAgentSkillRowInstallsAndRefreshes(t *testing.T) {
 			visible = true
 			break
 		}
-		tt.Scroll(540, 340, 0, 200)
+		tt.Scroll(ui.Point{X: 540, Y: 340}, 0, 200)
 		tt.Frame()
 	}
 	if !visible {
@@ -383,7 +383,7 @@ func TestAgentSkillRowInstallsAndRefreshes(t *testing.T) {
 		t.Fatal(err)
 	}
 	a.openSettings(7)
-	tt.Frame()
+	step(tt)
 	tt.Frame()
 	if !tt.HasText(locales.AgentSkillOlder()) {
 		t.Fatalf("reopened page kept the old skill state: %v", tt.Texts())

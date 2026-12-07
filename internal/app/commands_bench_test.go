@@ -11,12 +11,12 @@ func BenchmarkActionsInFrame(b *testing.B) {
 	all := []string{"request.send", "request.save", "capture.stop", "capture.start", "app.palette"}
 	for b.Loop() {
 		a.builds++
-		_ = a.pickActions(nil, all...)
-		for _, x := range a.actions(nil) {
+		_ = a.pickActions(all...)
+		for _, x := range a.actions() {
 			if x.enabled && x.shortcut.key != 0 {
 				_ = x.shortcut.accelerator()
 			}
 		}
-		_ = a.actions(nil)
+		_ = a.actions()
 	}
 }

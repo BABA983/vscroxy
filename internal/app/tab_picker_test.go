@@ -48,7 +48,7 @@ func TestTabPickerHighlightsOnlyTheKeyboardSelection(t *testing.T) {
 		t.Fatalf("the keyboard's row is not highlighted: both read %v", selected)
 	}
 
-	tt.Move(second.X+20, second.Y+second.H/2)
+	tt.MoveTo(ui.Point{X: second.X + 20, Y: second.Y + second.H/2})
 	tt.Frame()
 	tt.Frame()
 	if got := rowColor(second); got != rest {

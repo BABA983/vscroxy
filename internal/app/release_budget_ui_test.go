@@ -56,10 +56,10 @@ func TestSetupGuideExpandedLastStepClearsTheViewport(t *testing.T) {
 		t.Fatalf("the expanded guide has no first step: %v", tt.Texts())
 	}
 	for range 4 {
-		tt.Scroll(first.X+first.W/2, first.Y+first.H/2, 0, 10000)
+		tt.Scroll(ui.Point{X: first.X + first.W/2, Y: first.Y + first.H/2}, 0, 10000)
 		tt.Frame()
 	}
-	viewport, ok := tt.Access("Setup guide")
+	viewport, ok := tt.AccessNamed("Setup guide")
 	if !ok || viewport.Bounds.H <= 0 {
 		t.Fatalf("no guide viewport: %+v %v", viewport.Bounds, ok)
 	}

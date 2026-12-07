@@ -47,7 +47,7 @@ func TestServerCertificateScreenshots(t *testing.T) {
 				if hasTitle && hasRow && title.Y >= 40 && row.Y+row.H < 590 {
 					break
 				}
-				tt.Scroll(450, 350, 0, 180)
+				tt.Scroll(ui.Point{X: 450, Y: 350}, 0, 180)
 				tt.Frame()
 			}
 			if _, ok := tt.Find(locales.ServerCertificates()); !ok {

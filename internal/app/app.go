@@ -2394,6 +2394,11 @@ func (a *app) applyTheme(c *ui.Context, light, dark *ui.Theme) {
 func (a *app) view() {
 	c := ui.Current()
 	a.uiContext.Store(c)
+	if a.chosen == nil {
+		// An app made without newApp, as a test's, still has a selection
+		// for the tables to keep.
+		a.chosen = ui.NewSet[int]()
+	}
 	// The clock's work belongs to the app this window shows, also when a
 	// test builds the app without newApp.
 	beforeTick = a.beforeTick
@@ -2642,6 +2647,11 @@ func (a *app) beforeTick() {
 		a.deleteFlows(pending)
 	}
 	a.builds++
+	// A dragged diff divider tells no one; the next tick keeps where it
+	// was left, for the settings and the next comparison.
+	if a.diff != nil && a.diff.SplitPercent > 0 {
+		a.diffSplit = a.diff.SplitPercent
+	}
 	a.inspectorEditing = a.workbench.inspector.FocusWithin()
 	a.applyPendingMove()
 	a.drain()

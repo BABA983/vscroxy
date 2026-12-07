@@ -46,7 +46,7 @@ func TestHTTPSDialogFooterFitsAShortWindow(t *testing.T) {
 	}
 	a.sslHosts, a.sslExclude, a.sslUntrusted = strings.Join(hosts, "\n"), "", ""
 	a.sslApps = nil
-	tt := ui.NewTester(a.view, 1280, height)
+	tt := ui.NewTester(a.view, 1280, float32(height))
 	tt.SetLocale("en-US")
 	tt.Frame()
 	var saves, cancels []ui.AccessInfo

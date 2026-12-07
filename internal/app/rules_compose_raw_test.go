@@ -79,9 +79,11 @@ func TestRulesMultiSelectDisablesEveryChosenRule(t *testing.T) {
 		t.Fatal(err)
 	}
 	tt.Frame()
-	if err := tt.ClickWith(ui.Cmd, "Rule 2: Beta"); err != nil {
+	tt.HoldModifiers(ui.Cmd)
+	if err := tt.Click("Rule 2: Beta"); err != nil {
 		t.Fatalf("Cmd-click did not add the second rule: %v", err)
 	}
+	tt.HoldModifiers(0)
 	tt.Frame()
 	if !tt.HasText(locales.RulesChosen(2)) || !tt.HasText(locales.DisableSelectedRules()) {
 		t.Fatalf("two chosen rules did not show the bulk bar: %q", tt.Texts())
@@ -124,7 +126,7 @@ func TestComposeTemplateFillsAnEmptyDraftAndIsGoneOnceDirty(t *testing.T) {
 		t.Fatalf("POST JSON filled %+v (method %q, url %q, headers %q, body %q)", d, d.composeMethod, d.composeURL, d.composeHeaders, d.composeBody)
 	}
 	a.openCompose()
-	tt.Frame()
+	step(tt)
 	if err := tt.Click("URL"); err != nil {
 		t.Fatal(err)
 	}
@@ -180,7 +182,7 @@ func TestSendIsDisabledWithoutAHost(t *testing.T) {
 	if send.Description != locales.SendNeedsHost() {
 		t.Fatalf("Send does not say why it is disabled: %q", send.Description)
 	}
-	tt.ClickAt(send.Bounds.X+send.Bounds.W/2, send.Bounds.Y+send.Bounds.H/2)
+	tt.ClickAt(ui.Point{X: send.Bounds.X + send.Bounds.W/2, Y: send.Bounds.Y + send.Bounds.H/2})
 	tt.Frame()
 	if a.requestDocument.composeWaiting || a.requestDocument.sentSet || tt.HasText(locales.NoProxyRunningStartCapture()) {
 		t.Fatalf("the disabled Send still started a request: waiting=%v sent=%v", a.requestDocument.composeWaiting, a.requestDocument.sentSet)
@@ -201,7 +203,7 @@ func TestRawJoinsThePaneRowsOnlyWithRoom(t *testing.T) {
 		t.Fatal(err)
 	}
 	a.workbench.focused = true
-	tt.Frame()
+	step(tt)
 	if _, ok := tt.Find("Request pane: Raw"); !ok {
 		t.Fatalf("Raw is not a request tab at the wide width: %q", tt.Texts())
 	}
@@ -220,7 +222,7 @@ func TestRawJoinsThePaneRowsOnlyWithRoom(t *testing.T) {
 	tt.Key(0, ui.KeyEscape)
 	tt.Frame()
 	a.workbench.focused = false
-	tt.Frame()
+	step(tt)
 	if _, ok := tt.Find("Request pane: Raw"); ok {
 		t.Fatal("Raw stayed in the request row at the narrow width")
 	}

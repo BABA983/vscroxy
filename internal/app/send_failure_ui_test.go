@@ -67,7 +67,7 @@ func TestSendFailureNamesDNSAndKeepsTheRawError(t *testing.T) {
 	if !ok {
 		t.Fatal("DNS sentence has no bounds")
 	}
-	tt.Move(rect.X+4, rect.Y+rect.H/2)
+	tt.MoveTo(ui.Point{X: rect.X + 4, Y: rect.Y + rect.H/2})
 	tt.Advance(700 * time.Millisecond)
 	tt.Frame()
 	if !tt.HasText(raw) {

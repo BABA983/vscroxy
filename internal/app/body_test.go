@@ -121,7 +121,6 @@ func TestJSONTreeUsesEditorTokenColors(t *testing.T) {
 		tt := ui.NewTester(func() {
 			c := ui.Current()
 			c.SetTheme(th)
-			// TODO(mygo 1.0): .Background(th.Background) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 			ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill), s.Background(th.Background), s.Padding(20)).Children(func() {
 				a.jsonTree(0, rows, editorTheme, th)
 			})

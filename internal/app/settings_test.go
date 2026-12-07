@@ -542,7 +542,7 @@ func TestProjectFolderAppliesOnBlurAndKeepsTheOldValueOnError(t *testing.T) {
 		if !ok {
 			t.Fatalf("no project folder field: %v", tt.Texts())
 		}
-		tt.ClickAt(field.Bounds.X+field.Bounds.W/2, field.Bounds.Y+field.Bounds.H/2)
+		tt.ClickAt(ui.Point{X: field.Bounds.X + field.Bounds.W/2, Y: field.Bounds.Y + field.Bounds.H/2})
 	}
 	focus()
 	tt.Key(ui.Cmd, ui.KeyA)

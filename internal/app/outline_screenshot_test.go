@@ -68,19 +68,18 @@ const total = () => 42;`
 				buf := editor.NewBuffer(scene.text)
 				view := &editor.State{Buffer: buf, ReadOnly: true, SoftWrap: true, Label: "Body"}
 				target := outlineTarget{key: "screenshot:" + scene.name, kind: scene.kind}
+				theme := uikit.Theme(dark)
 				var panel *outlinePanel
 				tt := ui.NewTester(func() {
-					c := ui.Current()
-					c.SetTheme(uikit.Theme(dark))
 					panel = a.outlineLoad(view, target)
 					a.outline.active = panel
 					ui.Box().Style(s.Width(s.Fill), s.Height(s.Fill), s.Padding(12)).Children(func() {
 						ui.Row().Style(s.Width(1156)).Children(func() {
-							ui.Box().Size(780, 560).Style(s.MinWidth(0)).Children(func() {
-								view.Font, view.Theme = ui.Font{Family: uikit.FontMono, Size: uikit.TextBody}, uikit.EditorTheme(c.Theme())
-								editor.View(view).Size(780, 560)
+							ui.Box().Style(s.Width(780), s.Height(560), s.MinWidth(0)).Children(func() {
+								view.Font, view.Theme = editor.Font{Family: uikit.FontMono, Size: uikit.TextBody}, uikit.EditorTheme(theme)
+								editor.View(view).Style(s.Width(780), s.Height(560))
 							})
-							ui.Box().Size(360, 560).Children(func() { a.outlineSection(panel, view) })
+							ui.Box().Style(s.Width(360), s.Height(560)).Children(func() { a.outlineSection(panel, view, theme) })
 						})
 					})
 				}, 1180, 620)
@@ -95,7 +94,7 @@ const total = () => 42;`
 				}
 				for _, sym := range panel.all {
 					if sym.branch() {
-						panel.tree.Open.Add(sym.key)
+						panel.expanded.Add(sym.key)
 					}
 				}
 				tt.Frame()

@@ -61,7 +61,7 @@ func TestSaveResponseMenuDisablesExampleForUnsavedDraft(t *testing.T) {
 	tt.Key(0, ui.KeyEscape)
 	tt.Frame()
 	d.savedKey = "saved-order"
-	tt.Frame()
+	step(tt)
 	if err := tt.Click(locales.SaveResponse()); err != nil {
 		t.Fatal(err)
 	}

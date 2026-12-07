@@ -86,7 +86,7 @@ func settleProxy(t *testing.T, a *app, tt *ui.Tester) {
 			t.Fatal("system proxy operation did not finish")
 		}
 	}
-	tt.Frame()
+	step(tt)
 }
 
 // openProxySettings opens the Settings window on the Proxy tab the way a user
@@ -200,7 +200,7 @@ func TestProxySettingsFastChecksReadOncePerVisit(t *testing.T) {
 	}
 	// Opening Settings on the active Proxy tab must still refresh it.
 	a.openSettings(1)
-	tt.Frame()
+	step(tt)
 	settleProxy(t, a, tt)
 	if fake.reads != len(visits)+1 || fake.writes != 0 {
 		t.Fatalf("opening the active tab: reads = %d, writes = %d; want one additional read and no writes", fake.reads, fake.writes)
@@ -273,7 +273,7 @@ func TestSystemProxyTakeBackChipFollowsTheInjectedCheck(t *testing.T) {
 	s.checked = true
 	s.check = system.ProxyCheck{Status: system.ProxyMatches, Target: a.srv.Addr()}
 	tt := ui.NewTester(a.view, 1280, 800)
-	tt.Frame()
+	step(tt)
 	if tt.HasText(locales.SystemProxyChangedTakeBack()) {
 		t.Fatal("a matching owned proxy showed the take-back chip")
 	}
@@ -306,7 +306,7 @@ func TestSystemProxyTakeBackChipFollowsTheInjectedCheck(t *testing.T) {
 
 // chipTip is the take-back chip's tooltip, the same reason the tray shows.
 func chipTip(a *app) string {
-	for _, chip := range a.footerChips(nil) {
+	for _, chip := range a.footerChips() {
 		if chip.id == "system-proxy-changed" {
 			return chip.tip
 		}
@@ -538,7 +538,7 @@ func TestProxySettingsRecheckWhenTheAddressChanges(t *testing.T) {
 		t.Fatal(err)
 	}
 	a.srv = srv
-	tt.Frame()
+	step(tt)
 	settleProxy(t, a, tt)
 	if fake.reads != 2 {
 		t.Fatalf("read the OS %d times, want a check for the new address", fake.reads)

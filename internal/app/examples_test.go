@@ -35,7 +35,7 @@ func TestSaveAsExampleKeepsTheResponseWithTheAuthoredRequest(t *testing.T) {
 			"Content-Type": {"application/json"}, "Content-Encoding": {"gzip"}, "Content-Length": {"28"}, "Connection": {"close"},
 		}}
 		d.responseArrived()
-		tt.Frame()
+		step(tt)
 	}
 	saved := func() []string {
 		t.Helper()
@@ -98,7 +98,7 @@ func TestExampleBodyAndHeadersEditInPlace(t *testing.T) {
 		Headers: "Content-Type: text/plain", Body: "kept",
 		Request: request.ExampleRequest{Method: "GET", URL: "{{base}}/projects"}}}
 	choosePaneView(t, tt, "Request pane", "Examples")
-	tt.Frame()
+	step(tt)
 	// focus clicks the example's editor, found by its accessible name.
 	// segment picks the example's Body, Headers or Request view; the prefix
 	// names the row so it is not confused with the request pane's tabs.
@@ -106,7 +106,7 @@ func TestExampleBodyAndHeadersEditInPlace(t *testing.T) {
 		t.Helper()
 		for _, n := range tt.AccessAll() {
 			if n.Name == "Examples: "+name {
-				tt.ClickAt(n.Bounds.X+n.Bounds.W/2, n.Bounds.Y+n.Bounds.H/2)
+				tt.ClickAt(n.Bounds.Center())
 				tt.Frame()
 				return
 			}
@@ -119,7 +119,7 @@ func TestExampleBodyAndHeadersEditInPlace(t *testing.T) {
 		if !ok {
 			t.Fatal("no editor for the example")
 		}
-		tt.ClickAt(info.Bounds.X+info.Bounds.W/2, info.Bounds.Y+info.Bounds.H/2)
+		tt.ClickAt(info.Bounds.Center())
 		tt.Frame()
 	}
 
@@ -163,7 +163,7 @@ func TestExampleStatusNewAndDuplicateByHand(t *testing.T) {
 		Headers: "Content-Type: text/plain", Body: "kept",
 		Request: request.ExampleRequest{Method: "GET", URL: "{{base}}/projects"}}}
 	choosePaneView(t, tt, "Request pane", "Examples")
-	tt.Frame()
+	step(tt)
 
 	typeInto := func(name, text string) {
 		t.Helper()
@@ -171,7 +171,7 @@ func TestExampleStatusNewAndDuplicateByHand(t *testing.T) {
 		if !ok {
 			t.Fatalf("no %s field: %q", name, tt.Texts())
 		}
-		tt.ClickAt(info.Bounds.X+info.Bounds.W/2, info.Bounds.Y+info.Bounds.H/2)
+		tt.ClickAt(info.Bounds.Center())
 		tt.Frame()
 		tt.Key(ui.Cmd, ui.KeyA)
 		tt.Type(text)
@@ -246,7 +246,7 @@ func TestCollectionTreeExpandsExamples(t *testing.T) {
 	if !ok {
 		t.Fatalf("the request row does not describe its examples as %q", label)
 	}
-	if count, ok := tt.Find("2"); ok && row.Bounds.Contains(count.X+count.W/2, count.Y+count.H/2) {
+	if count, ok := tt.Find("2"); ok && row.Bounds.Contains(ui.Point{X: count.X + count.W/2, Y: count.Y + count.H/2}) {
 		t.Fatalf("the request row still draws a bare example count at %v", count)
 	}
 	for _, text := range tt.Texts() {
@@ -255,7 +255,7 @@ func TestCollectionTreeExpandsExamples(t *testing.T) {
 		}
 	}
 	before, beforePage := a.requestDocument, a.page
-	tt.ClickAt(row.Bounds.X+34, row.Bounds.Y+row.Bounds.H/2)
+	tt.ClickAt(ui.Point{X: row.Bounds.X + 34, Y: row.Bounds.Y + row.Bounds.H/2})
 	tt.Frame()
 	if !tt.HasText(locales.OpenExampleNamed("201 Created")) {
 		t.Fatalf("the arrow did not expand the examples: %v", tt.Texts())
@@ -301,7 +301,7 @@ func TestCollectionTreeExpandsExamples(t *testing.T) {
 	tt.Key(0, ui.KeyLeft)
 	tt.Frame()
 	a.requestQuery = "List"
-	tt.Frame()
+	step(tt)
 	if !tt.HasText("List projects") {
 		t.Fatalf("search lost the matching request: %v", tt.Texts())
 	}

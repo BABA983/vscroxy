@@ -167,7 +167,7 @@ func TestMapThisHostAddsToAProfileAndDeleteCanBeUndone(t *testing.T) {
 	tt := ui.NewTester(a.view, 1280, 800)
 	a.openDNSRule("api.example.com", "Browser")
 	a.dnsRuleAddr = "10.0.3.21"
-	tt.Frame()
+	step(tt)
 	if err := tt.Click("Save"); err != nil {
 		t.Fatal(err)
 	}
@@ -184,7 +184,7 @@ func TestMapThisHostAddsToAProfileAndDeleteCanBeUndone(t *testing.T) {
 		t.Fatal("could not create Staging profile")
 	}
 	a.openTools("hosts")
-	tt.Frame()
+	step(tt)
 	if err := tt.Click("Profile actions: Lab"); err != nil {
 		t.Fatal(err)
 	}
@@ -231,8 +231,8 @@ func TestNewHostProfileTakesTheSelection(t *testing.T) {
 	if got := h.set.Profiles[h.choice].Name; got == h.set.Profiles[0].Name {
 		t.Fatalf("the selection stayed on %q after a second profile", got)
 	}
-	if *h.list.Selected != h.choice {
-		t.Fatalf("the list shows row %d, the app chose %d", *h.list.Selected, h.choice)
+	if got, want := h.selection().Peek(), h.set.Profiles[h.choice].Name; got != want {
+		t.Fatalf("the list shows %q, the app chose %q", got, want)
 	}
 }
 
@@ -296,6 +296,6 @@ func clickProfileName(t *testing.T, tt *ui.Tester) {
 	if !ok {
 		t.Fatal("no Profile name field")
 	}
-	tt.ClickAt(info.Bounds.X+info.Bounds.W/2, info.Bounds.Y+info.Bounds.H/2)
+	tt.ClickAt(ui.Point{X: info.Bounds.X + info.Bounds.W/2, Y: info.Bounds.Y + info.Bounds.H/2})
 	tt.Frame()
 }

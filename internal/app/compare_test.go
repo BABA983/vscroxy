@@ -134,11 +134,10 @@ func TestCompareSelectionPersistsAcrossTheTwoCommands(t *testing.T) {
 	a.chosen.Add(a.flows[0].id)
 	a.syncDocument()
 	a.builds++
-	var c *ui.Context
-	tt := ui.NewTester(func() { ctx := ui.Current(); c = ctx; a.view() }, 1200, 780)
+	tt := ui.NewTester(a.view, 1200, 780)
 	tt.Frame()
 
-	selectAction := pick(a.actions(c), "compare.select")
+	selectAction := pick(actionsInWindow(t, a, tt), "compare.select")
 	if !selectAction.enabled {
 		t.Fatal("Select for Compare is unavailable for the focused capture")
 	}
@@ -149,7 +148,7 @@ func TestCompareSelectionPersistsAcrossTheTwoCommands(t *testing.T) {
 	a.picked, a.pickedID = 1, a.flows[1].id
 	a.syncDocument()
 	a.builds++
-	withAction := pick(a.actions(c), "compare.with-selected")
+	withAction := pick(actionsInWindow(t, a, tt), "compare.with-selected")
 	if !withAction.enabled {
 		t.Fatal("Compare with Selected is unavailable for a second capture")
 	}

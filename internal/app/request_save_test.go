@@ -9,9 +9,9 @@ import (
 	"github.com/egoist/mygo/ui"
 )
 
-// A click on Save arrives before the text just typed has been published to
-// the field's bound value. Save waits for the build after the click, so the
-// last keystroke in every tab is part of what it writes.
+// A click on Save can arrive in the same input batch as the last keystroke.
+// Releasing the button asks for the save, and every field that batch wrote
+// is part of what it writes.
 func TestRequestSavePicksUpEveryTabsPendingEdit(t *testing.T) {
 	for _, tc := range []struct {
 		name string
@@ -80,26 +80,19 @@ func TestRequestSavePicksUpEveryTabsPendingEdit(t *testing.T) {
 			d := a.requestDocument
 			d.baseline = d.value()
 
-			var late func()
-			view := func() {
-				a.view()
-				if late != nil {
-					late()
-					late = nil
-				}
-			}
-			tt := ui.NewTester(view, 1280, 800)
+			tt := ui.NewTester(a.view, 1280, 800)
 			tt.Frame()
 			save, ok := tt.Find(locales.Save())
 			if !ok {
 				t.Fatalf("no Save button: %v", tt.Texts())
 			}
-			x, y := save.X+save.W/2, save.Y+save.H/2
-			tt.Press(x, y)
-			// The last keystroke reaches the bound field in the build after
-			// the click, as the native text input publishes it.
-			late = func() { tc.set(d) }
-			tt.Release(x, y)
+			at := ui.Point{X: save.X + save.W/2, Y: save.Y + save.H/2}
+			tt.Press(at, 0)
+			// The last keystroke reaches the document while the click is
+			// in the same input batch, before the release asks for the
+			// save.
+			tc.set(d)
+			tt.Release(at)
 			tt.Frame()
 			loaded, err := loadLibraryRequests(a.library.root)
 			if err != nil {
@@ -113,9 +106,9 @@ func TestRequestSavePicksUpEveryTabsPendingEdit(t *testing.T) {
 	}
 }
 
-// Save is scheduled for the document that asked for it. Ctrl+S followed by a
-// switch to another request in the same input batch must save A with the text
-// typed there, and must not write B's unsaved edit.
+// Save is scheduled for the document that asked for it. The save command
+// followed by a switch to another request in the same input batch must save A
+// with the text typed there, and must not write B's unsaved edit.
 func TestRequestSaveKeepsTheDocumentItWasRequestedFor(t *testing.T) {
 	app := libraryApp(t)
 	app.requests = []savedRequest{
@@ -133,30 +126,24 @@ func TestRequestSaveKeepsTheDocumentItWasRequestedFor(t *testing.T) {
 	second.checks.Status = "500" // an unsaved edit that must stay in B
 	app.openSaved("saved:a")
 
-	var switchToB func()
-	view := func() {
-		app.view()
-		// Switch in the same input batch, right after Ctrl+S scheduled the
-		// save and before the deferred build runs it.
-		if switchToB != nil && app.requestSavePending > 0 {
-			f := switchToB
-			switchToB = nil
-			f()
-		}
-	}
-	tt := ui.NewTester(view, 1280, 800)
+	tt := ui.NewTester(app.view, 1280, 800)
 	tt.Frame()
 	field, ok := tt.AccessByRole(ui.RoleTextField, locales.ExpectedStatus())
 	if !ok {
 		t.Fatalf("no status field: %v", tt.Texts())
 	}
-	tt.ClickAt(field.Bounds.X+field.Bounds.W/2, field.Bounds.Y+field.Bounds.H/2)
+	tt.ClickAt(ui.Point{X: field.Bounds.X + field.Bounds.W/2, Y: field.Bounds.Y + field.Bounds.H/2})
 	tt.Type("200")
-	// Ctrl+S and the switch belong to one input batch: the deferred save
-	// must still target A after B becomes the open tab.
-	switchToB = func() { app.openRequestTab(second, tabOpen{}) }
-	tt.Key(ui.Cmd, ui.KeyS)
-	tt.Frame()
+	// The save Ctrl+S queues and the switch belong to one input batch: no
+	// change of the model runs between them, and the deferred save must
+	// still target A after B becomes the open tab.
+	save := pick(actionsInWindow(t, app, tt), "request.save")
+	if save.id == "" || !save.enabled {
+		t.Fatalf("Save is unavailable: %+v", save)
+	}
+	save.run()
+	app.openRequestTab(second, tabOpen{})
+	step(tt)
 
 	loaded, err := loadLibraryRequests(app.library.root)
 	if err != nil {

@@ -253,19 +253,19 @@ func TestJSONPathBarIsHiddenUntilShown(t *testing.T) {
 	}
 	a.showJSONPath = false
 	a.activateDocument(nil)
-	tt.Frame()
+	step(tt)
 	if tt.HasText(locales.JsonBreadcrumbBar()) {
 		t.Fatal("the response body drew a JSON path bar by default")
 	}
 	if a.activeJSONPath.path == "" {
 		t.Fatal("the response body stopped tracking the path under its caret")
 	}
-	toggle := pick(a.actions(nil), "view.json-path")
+	toggle := pick(a.actions(), "view.json-path")
 	if toggle.id == "" || !toggle.enabled {
 		t.Fatal("the View menu has no Show JSON path")
 	}
 	toggle.run()
-	tt.Frame()
+	step(tt)
 	if !a.showJSONPath || !tt.HasText(locales.JsonBreadcrumbBar()) {
 		t.Fatalf("Show JSON path did not bring the bar back: %v", tt.Texts())
 	}
@@ -294,7 +294,7 @@ func openBodyMenuAtCaret(t *testing.T, a *app, tt *ui.Tester, side int) {
 		t.Fatal("the body editor has no line height")
 	}
 	y := box.Y + float32(top-view.ScrollY()) + height/2
-	tt.RightClickAt(box.X+500, y)
+	tt.RightClickAt(ui.Point{X: box.X + 500, Y: y})
 	tt.Frame()
 }
 

@@ -26,7 +26,7 @@ func TestSaveConflictAndHistoryScreenshots(t *testing.T) {
 			appearance = "dark"
 		}
 		theme := uikit.Theme(dark)
-		view := func(a *app) func(*ui.Context) {
+		view := func(a *app) func() {
 			return func() {
 				c := ui.Current()
 				c.SetTheme(theme)
@@ -37,7 +37,7 @@ func TestSaveConflictAndHistoryScreenshots(t *testing.T) {
 			a, _, _, _ := saveConflictFixture(t)
 			a.openNotifications()
 			notice := a.notices[len(a.notices)-1]
-			a.noticeUI.expanded = map[uint64]*bool{notice.id: new(true)}
+			a.noticeUI.expanded = map[uint64]*ui.Signal[bool]{notice.id: ui.NewSignal(true)}
 			tt := ui.NewTester(view(a), 1300, 820)
 			tt.SetLocale("en-US")
 			tt.SetScale(2)

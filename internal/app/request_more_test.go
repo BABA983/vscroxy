@@ -22,7 +22,7 @@ func TestMoreClickAreaFillsTheHeader(t *testing.T) {
 	}
 	// The text sits in the header's middle; a point near the header's top
 	// is outside the old 22-point control but inside the 32-point row.
-	tt.ClickAt(more.X+more.W/2, more.Y+more.H/2-14)
+	tt.ClickAt(ui.Point{X: more.X + more.W/2, Y: more.Y + more.H/2 - 14})
 	tt.Frame()
 	if !slices.Contains(tt.Menu(), locales.Checks()) {
 		t.Fatalf("a click at the header's edge did not open More: %q", tt.Menu())

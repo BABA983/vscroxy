@@ -43,8 +43,7 @@ func TestRequestEditorScreenshots(t *testing.T) {
 			d.settings.FollowOriginalMethod = &yes
 			d.composeTab, d.scriptTab = composeTabParams, 0
 
-			var c *ui.Context
-			tt := ui.NewTester(func() { cx := ui.Current(); c = cx; a.view() }, 1600, 1000)
+			tt := ui.NewTester(a.view, 1600, 1000)
 			tt.SetLocale("en-US")
 			tt.SetDark(dark)
 			tt.SetScale(scale)
@@ -69,7 +68,7 @@ func TestRequestEditorScreenshots(t *testing.T) {
 					int(r.X+r.W)*scale, int(r.Y+r.H)*scale)
 			}
 			requestPane := func(height float32) image.Rectangle {
-				pane := a.editorReqPane.Bounds(c)
+				pane := a.editorReqPane.Bounds()
 				pane.H = min(height, pane.H)
 				return scaled(pane)
 			}
@@ -80,20 +79,20 @@ func TestRequestEditorScreenshots(t *testing.T) {
 			// drops "Query params" when it is the only one.
 			d.composeURL = "https://api.example.com/projects/:id?page=1"
 			d.querySource = ""
-			tt.Frame()
+			step(tt)
 			write("params", requestPane(320))
 			if !tt.HasText(locales.PathParameters()) || !tt.HasText(locales.QueryParams()) {
 				t.Fatalf("Params lost a table heading: %v", tt.Texts())
 			}
 			d.composeURL = "https://api.example.com/projects?type=json&page=1"
 			d.querySource = ""
-			tt.Frame()
+			step(tt)
 			if tt.HasText(locales.QueryParams()) {
 				t.Fatalf("Params repeats its own name above the only table: %v", tt.Texts())
 			}
 
 			d.composeTab = composeTabSettings
-			tt.Frame()
+			step(tt)
 			write("settings", requestPane(1000))
 			if !tt.HasText(locales.Reset()) {
 				t.Fatalf("the overridden setting has no Reset: %v", tt.Texts())
@@ -103,7 +102,7 @@ func TestRequestEditorScreenshots(t *testing.T) {
 			}
 
 			d.composeTab = composeTabScripts
-			tt.Frame()
+			step(tt)
 			write("scripts", requestPane(1000))
 			if !tt.HasText(locales.PreRequest()) {
 				t.Fatalf("the Scripts list is not drawn: %v", tt.Texts())
@@ -111,7 +110,7 @@ func TestRequestEditorScreenshots(t *testing.T) {
 
 			d.composeTab = composeTabBody
 			d.bodyMode = "None"
-			tt.Frame()
+			step(tt)
 			write("body-none", requestPane(1000))
 			if !tt.HasText(locales.ThisRequestDoesNotHaveABody()) {
 				t.Fatalf("the body's none state is not drawn: %v", tt.Texts())
@@ -126,7 +125,7 @@ func TestRequestEditorScreenshots(t *testing.T) {
 				{Name: "Authorization", Value: "Bearer abcdefghijklmnopqrstuvwxyz0123456789abcdefghijklmnopqrstuvwxyz"},
 				{Name: "X-Api-Key", Value: "zyxwvutsrqponmlkjihgfedcba987654", Revealed: true},
 			}
-			tt.Frame()
+			step(tt)
 			tt.Frame()
 			write("headers-secrets", requestPane(160))
 
@@ -138,7 +137,7 @@ func TestRequestEditorScreenshots(t *testing.T) {
 			// The first row is overridden too, so the dialog's top shows the
 			// one Reset the capture can see without scrolling.
 			a.folderUI.settings.HTTPVersion = "2"
-			tt.Frame()
+			step(tt)
 			write("folder-settings", tt.Image().Bounds())
 			if !tt.HasText(locales.EnableStrictHttpParser()) {
 				t.Fatalf("the folder's strict parser setting is not drawn: %v", tt.Texts())
@@ -146,25 +145,25 @@ func TestRequestEditorScreenshots(t *testing.T) {
 			if !tt.HasText(locales.Reset()) {
 				t.Fatalf("an overridden folder setting has no Reset: %v", tt.Texts())
 			}
-			tt.Wheel(800, 500, 0, 400)
+			tt.Wheel(ui.Point{X: 800, Y: 500}, 0, 400, false, 0)
 			tt.Advance(time.Second)
 			tt.Frame()
 			write("folder-settings-scrolled", tt.Image().Bounds())
 			a.folderUI.open = false
-			tt.Frame()
+			step(tt)
 
 			a.sidebarMode = sidebarSearch
 			a.searchAll.input, a.searchAll.results = "", nil
 			a.searchAll.matchCase = true
-			tt.Frame()
+			step(tt)
 			write("search-empty", tt.Image().Bounds())
 
 			a.page, a.sidebarChoice = pageRequest, "request:"+a.requests[0].key()
 			a.showRequestWorkspace()
 			d.composeTab, d.response = composeTabParams, nil
 			d.composeReplies, d.console, d.sendOutcome = nil, nil, ""
-			tt.Frame()
-			write("response-empty", scaled(a.editorRespPane.Bounds(c)))
+			step(tt)
+			write("response-empty", scaled(a.editorRespPane.Bounds()))
 
 			// Send while capture is stopped: the primary button keeps its
 			// face, and the toast says why nothing went out and offers the
@@ -185,34 +184,34 @@ func TestRequestEditorScreenshots(t *testing.T) {
 			write("footer", image.Rect(0, tt.Image().Bounds().Dy()-uikit.HeightFooter*scale,
 				tt.Image().Bounds().Dx(), tt.Image().Bounds().Dy()))
 			if proxy, ok := tt.Find(locales.ProxyStatus()); ok {
-				tt.Move(proxy.X+proxy.W/2, proxy.Y+proxy.H/2)
+				tt.MoveTo(ui.Point{X: proxy.X + proxy.W/2, Y: proxy.Y + proxy.H/2})
 				tt.Frame()
 				write("footer-hover", image.Rect(0, tt.Image().Bounds().Dy()-uikit.HeightFooter*scale,
 					tt.Image().Bounds().Dx(), tt.Image().Bounds().Dy()))
-				tt.Move(0, 0)
+				tt.MoveTo(ui.Point{})
 				tt.Frame()
 			}
 			// A recording capture is the one state with a live dot; Stopped
 			// keeps a muted one.
 			a.diagnostics.demoRunning = true
-			tt.Frame()
+			step(tt)
 			write("footer-recording", image.Rect(0, tt.Image().Bounds().Dy()-uikit.HeightFooter*scale,
 				tt.Image().Bounds().Dx(), tt.Image().Bounds().Dy()))
 			a.diagnostics.demoRunning = false
-			tt.Frame()
+			step(tt)
 
 			// A document tab's menu, with one item under the pointer.
 			openCleanTab(a, "Keep", "https://example.test/keep")
 			openCleanTab(a, "Last", "https://example.test/last")
-			tt.Frame()
+			step(tt)
 			tab, ok := tt.AccessByRole(ui.RoleButton, "Keep")
 			if !ok {
 				t.Fatalf("the Keep tab is not drawn: %v", tt.Texts())
 			}
-			tt.RightClickAt(tab.Bounds.X+20, tab.Bounds.Y+tab.Bounds.H/2)
+			tt.RightClickAt(ui.Point{X: tab.Bounds.X + 20, Y: tab.Bounds.Y + tab.Bounds.H/2})
 			tt.Frame()
 			item := menuItemBounds(t, tt, locales.CloseOtherTabs())
-			tt.Move(item.X+item.W/2, item.Y+item.H/2)
+			tt.MoveTo(item.Center())
 			tt.Frame()
 			write("tab-menu", tt.Image().Bounds())
 			tt.Key(0, ui.KeyEscape)
@@ -220,15 +219,15 @@ func TestRequestEditorScreenshots(t *testing.T) {
 
 			// The collection tree's request menu, with one item under the pointer.
 			a.openSaved(a.requests[0].key())
-			tt.Frame()
+			step(tt)
 			row, ok := tt.Find("List projects")
 			if !ok {
 				t.Fatalf("the saved request is not in the tree: %v", tt.Texts())
 			}
-			tt.RightClickAt(row.X+12, row.Y+row.H/2)
+			tt.RightClickAt(ui.Point{X: row.X + 12, Y: row.Y + row.H/2})
 			tt.Frame()
 			item = menuItemBounds(t, tt, locales.Open())
-			tt.Move(item.X+item.W/2, item.Y+item.H/2)
+			tt.MoveTo(item.Center())
 			tt.Frame()
 			write("tree-menu", tt.Image().Bounds())
 		})

@@ -148,7 +148,7 @@ func TestPasteAsTextActionExpiresWhenTheDraftChanges(t *testing.T) {
 	// A later header edit changes the draft the cURL paste produced; the
 	// action must not undo it, even when invoked from the notice history.
 	d.headerRows = append(d.headerRows, request.Field{Name: "X-Later", Value: "yes"})
-	tt.Frame()
+	step(tt)
 	afterEdit, afterBaseline := d.value(), d.baseline
 	if first.valid() || a.urlPaste != nil {
 		t.Fatalf("a stale action is still valid: valid=%t pending=%v", first.valid(), a.urlPaste != nil)
@@ -161,7 +161,7 @@ func TestPasteAsTextActionExpiresWhenTheDraftChanges(t *testing.T) {
 
 	dismissToasts(t, tt)
 	a.openNotifications()
-	tt.Frame()
+	step(tt)
 	if _, offered := tt.AccessByRole(ui.RoleButton, locales.CurlPasteAsTextAction()); offered {
 		t.Errorf("the notification center still offers an expired action: %v", tt.Texts())
 	}

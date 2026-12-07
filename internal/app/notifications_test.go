@@ -65,7 +65,7 @@ func TestNotificationsActionRunsFromTheCenter(t *testing.T) {
 		t.Fatalf("notice not listed: %v", tt.Texts())
 	}
 	box := row.Bounds
-	tt.ClickAt(box.X+box.W/2, box.Y+box.H/2) // expand the detail and action
+	tt.ClickAt(ui.Point{X: box.X + box.W/2, Y: box.Y + box.H/2}) // expand the detail and action
 	tt.Advance(300 * time.Millisecond)
 	tt.Frame()
 	if _, ok := tt.AccessByRole(ui.RoleButton, locales.DismissNotification()); !ok {
@@ -186,7 +186,6 @@ func notificationTester(t *testing.T, a *app, dark bool) *ui.Tester {
 	tt := ui.NewTester(func() {
 		c := ui.Current()
 		c.SetTheme(th)
-		// TODO(mygo 1.0): .Background(th.Background) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 		ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill), s.Background(th.Background)).Children(func() {
 			ui.Spacer()
 			a.footer(th)

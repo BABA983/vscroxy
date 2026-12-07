@@ -15,12 +15,12 @@ func TestRecordingLampDoesNotAnimate(t *testing.T) {
 	a.srv = requestProxy(t)
 	a.lastFlow.Store(time.Now().Unix())
 	tt := ui.NewTester(a.view, 1280, 800)
-	tt.Frame()
+	step(tt)
 	tt.Frame()
 	if !tt.HasText("Recording") {
 		t.Fatalf("the recording lamp is not drawn: %v", tt.Texts())
 	}
-	if tt.FramePending() {
+	if tt.FrameRequested() {
 		t.Fatal("an idle capture screen with traffic asks for another frame; the lamp must not animate")
 	}
 }

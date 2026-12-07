@@ -570,7 +570,7 @@ func TestSessionsAnnotateCompareAndReopenWithoutChangingLiveTraffic(t *testing.T
 	if !ok {
 		t.Fatal("no exchange note field")
 	}
-	tt.ClickAt(note.Bounds.X+note.Bounds.W/2, note.Bounds.Y+note.Bounds.H/2)
+	tt.ClickAt(ui.Point{X: note.Bounds.X + note.Bounds.W/2, Y: note.Bounds.Y + note.Bounds.H/2})
 	tt.Type("Observed once")
 	click("Session color")
 	if err := chooseMenu(tt, "Purple"); err != nil {
@@ -691,7 +691,7 @@ func TestSessionsSidebarOffersSaveBesideOpen(t *testing.T) {
 	if !openOK || !saveOK || button.Y <= open.Y {
 		t.Fatalf("Save session… is not beside Open session…: open %v (%t), save %v (%t)", open, openOK, button, saveOK)
 	}
-	tt.ClickAt(button.X+button.W/2, button.Y+button.H/2)
+	tt.ClickAt(ui.Point{X: button.X + button.W/2, Y: button.Y + button.H/2})
 	if len(a.sessions.items) != 0 {
 		t.Fatal("a disabled Save session… saved an empty capture")
 	}
@@ -718,7 +718,7 @@ func TestSessionsEmptyStateOffersSaveSession(t *testing.T) {
 	if !openOK || !saveOK || button.X <= open.X {
 		t.Fatalf("the Sessions empty state lacks Open/Save buttons: open %v (%t), save %v (%t)", open, openOK, button, saveOK)
 	}
-	tt.ClickAt(button.X+button.W/2, button.Y+button.H/2)
+	tt.ClickAt(ui.Point{X: button.X + button.W/2, Y: button.Y + button.H/2})
 	if len(a.sessions.items) != 0 {
 		t.Fatal("a disabled Save session… saved an empty capture")
 	}

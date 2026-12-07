@@ -60,7 +60,7 @@ func TestCollectionRequestMenuSendsCopiesAndGeneratesCode(t *testing.T) {
 		t.Fatal("Generate code did not open the code dialog")
 	}
 	a.code.open = false
-	tt.Frame()
+	step(tt)
 	showCollections(t, tt)
 	if err := tt.RightClick("Menu request"); err != nil {
 		t.Fatal(err)
@@ -128,7 +128,7 @@ func TestRunnerKeepsItsCollectionWhenOpenedFromADraft(t *testing.T) {
 	}
 	a.runner.open = false
 	a.openCompose()
-	tt.Frame()
+	step(tt)
 	if err := tt.Click("Collection options"); err != nil {
 		t.Fatal(err)
 	}
@@ -295,7 +295,7 @@ func TestTableRowMenuOpensFromADurationCell(t *testing.T) {
 	}
 	// The second row, whose duration cell holds no menu of its own.
 	target := rows[1]
-	tt.RightClickAt(target.X+target.W/2, target.Y+target.H/2)
+	tt.RightClickAt(ui.Point{X: target.X + target.W/2, Y: target.Y + target.H/2})
 	tt.Frame()
 	menu := tt.Menu()
 	if !slices.Contains(menu, locales.Replay()) {
@@ -307,7 +307,7 @@ func TestTableRowMenuOpensFromADurationCell(t *testing.T) {
 	tt.Key(0, ui.KeyEscape)
 	tt.Frame()
 	// The empty part of the cell, beside its text, opens it too.
-	tt.RightClickAt(target.X-16, target.Y+target.H/2)
+	tt.RightClickAt(ui.Point{X: target.X - 16, Y: target.Y + target.H/2})
 	tt.Frame()
 	if menu := tt.Menu(); !slices.Contains(menu, locales.Replay()) {
 		t.Fatalf("right-clicking beside the Duration text opened %q, want the row menu", menu)

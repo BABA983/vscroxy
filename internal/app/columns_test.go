@@ -163,7 +163,7 @@ func TestCaptureTableNarrowListGivesUpRemoteThenClient(t *testing.T) {
 		{520, false, false},
 	} {
 		a := workspaceApp()
-		tt := ui.NewTester(a.view, tc.width, 800)
+		tt := ui.NewTester(a.view, float32(tc.width), 800)
 		tt.Frame()
 		if got := tt.HasText("Remote IP"); got != tc.remote {
 			t.Errorf("at %d px: Remote IP shown = %v, want %v (%v)", tc.width, got, tc.remote, tt.Texts())

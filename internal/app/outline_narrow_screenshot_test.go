@@ -69,7 +69,7 @@ func TestOutlineNarrowScreenshots(t *testing.T) {
 					ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill), s.Padding(8)).Children(func() {
 						a.bodySideView(a.flows[0], 0)
 					})
-				}, int(scene.pane)+16, 540)
+				}, scene.pane+16, 540)
 				tt.SetLocale("en-US")
 				tt.SetDark(dark)
 				tt.SetScale(2)
@@ -80,7 +80,7 @@ func TestOutlineNarrowScreenshots(t *testing.T) {
 				}
 				for _, sym := range panel.all {
 					if sym.branch() {
-						panel.tree.Open.Add(sym.key)
+						panel.expanded.Add(sym.key)
 					}
 				}
 				at := strings.Index(body, `"sku"`)
@@ -98,7 +98,7 @@ func TestOutlineNarrowScreenshots(t *testing.T) {
 					if !found {
 						t.Fatal("no truncated label to hover")
 					}
-					tt.Move(bounds.X+bounds.W/2, bounds.Y+bounds.H/2)
+					tt.MoveTo(ui.Point{X: bounds.X + bounds.W/2, Y: bounds.Y + bounds.H/2})
 					tt.Advance(300 * time.Millisecond)
 					if _, found := tt.AccessByRole(ui.RoleTooltip, "shippingAddressPostalCode"); !found {
 						t.Fatal("the truncated label has no tooltip with its full text")
@@ -165,11 +165,8 @@ func TestOutlineCollapsedChromeScreenshots(t *testing.T) {
 			a.bodyModes(a.flows[0], 0)
 			a.bodyMode[0] = 1
 			a.outline.open = true
-			var c *ui.Context
 			tt := ui.NewTester(func() {
-				ctx := ui.Current()
-				c = ctx
-				ctx.SetTheme(uikit.Theme(dark))
+				ui.Current().SetTheme(uikit.Theme(dark))
 				ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill), s.Padding(8)).Children(func() { a.bodySideView(a.flows[0], 0) })
 			}, 516, 540)
 			tt.SetLocale("en-US")
@@ -177,8 +174,8 @@ func TestOutlineCollapsedChromeScreenshots(t *testing.T) {
 			tt.SetScale(2)
 			tt.Frame()
 			a.bodyText[0].Run(editor.Find)
-			find := settleBodyFind(t, a, tt, c)
-			*find.Query() = "sku"
+			find := settleBodyFind(t, a, tt)
+			find.Query().Set("sku")
 			tt.Frame()
 			button, found := tt.AccessByRole(ui.RoleButton, locales.Outline())
 			t.Logf("button=%+v found=%t", button.Bounds, found)

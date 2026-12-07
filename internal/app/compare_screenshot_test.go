@@ -4,7 +4,6 @@ import (
 	"os"
 	"testing"
 
-	"github.com/baba983/vscroxy/internal/uikit"
 	"github.com/baba983/vscroxy/locales"
 	"github.com/egoist/mygo/ui"
 )
@@ -43,13 +42,9 @@ func TestCompareScreenshots(t *testing.T) {
 		}
 		t.Run(appearance, func(t *testing.T) {
 			a := compareScreenshotApp(t)
-			theme := uikit.Theme(dark)
-			tt := ui.NewTester(func() {
-				c := ui.Current()
-				c.SetTheme(theme)
-				a.view()
-			}, 1300, 820)
+			tt := ui.NewTester(a.view, 1300, 820)
 			tt.SetLocale("en-US")
+			tt.SetDark(dark)
 			tt.SetScale(2)
 			tt.Frame()
 			if err := tt.Click(locales.Compare()); err != nil {

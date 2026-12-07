@@ -26,7 +26,7 @@ func TestCollectionRecordingUIStartStopAndDismiss(t *testing.T) {
 		t.Fatal("recording started without acknowledgment")
 	}
 	// Scroll the form, not the nested multi-line text editor near its footer.
-	tt.Scroll(480, 400, 0, 2000)
+	tt.Scroll(ui.Point{X: 480, Y: 400}, 0, 2000)
 	if err := tt.Click("I understand captured content will be saved locally"); err != nil {
 		t.Fatal(err)
 	}
@@ -37,7 +37,7 @@ func TestCollectionRecordingUIStartStopAndDismiss(t *testing.T) {
 		t.Fatalf("start failed: %s", a.recordCollectionUI.problem)
 	}
 	a.recordCollection([]flow{recordingFlow("/users/42")})
-	tt.Frame()
+	step(tt)
 	if err := tt.Click("Collection recording status"); err != nil {
 		t.Fatal(err)
 	}
@@ -73,7 +73,7 @@ func TestCollectionRecordingUIReflectsRemoteScopeAndGuardsRunningForm(t *testing
 	}
 	// Opening another sidebar entry cannot silently widen a running scope.
 	a.openCollectionRecording("Other", "other.example.com", "Other")
-	tt.Frame()
+	step(tt)
 	if a.recordCollectionUI.collection != "Remote scope" || a.recordCollectionUI.hosts != "api.example.com" {
 		t.Fatal("opening another entry changed a running scope")
 	}
@@ -106,20 +106,20 @@ func TestCollectionRecordingUIReviewsOnlyStoppedEvidence(t *testing.T) {
 		}
 		before := slices.Clone(a.requests)
 		a.openCollectionRecording("", "", "")
-		tt := ui.NewTester(a.view, size[0], size[1])
+		tt := ui.NewTester(a.view, float32(size[0]), float32(size[1]))
 		if tt.HasText("Review recorded token links") {
 			t.Fatal("review offered while recording is active")
 		}
 		a.collectionRecording.Busy = true
 		a.stopCollectionRecording("")
-		tt.Frame()
+		step(tt)
 		if tt.HasText("Review recorded token links") {
 			t.Fatal("review offered before the last worker finished")
 		}
 		a.collectionRecording.Busy = false
 		a.flows = nil // entry must use recorder evidence, not LIVE selection
 		a.applyFilter()
-		tt.Frame()
+		step(tt)
 		button, ok := tt.Find("Review recorded token links")
 		if !ok || button.Y < 0 || button.Y+button.H > float32(size[1]) {
 			t.Fatalf("review entry outside window: %+v", button)
@@ -147,7 +147,7 @@ func TestCollectionRecordingUIReviewsOnlyStoppedEvidence(t *testing.T) {
 		}
 		tt.Frame()
 		a.openCollectionRecording("", "", "")
-		tt.Frame()
+		step(tt)
 		if a.collectionRecording != nil || tt.HasText("Review recorded token links") {
 			t.Fatal("dismissed evidence returned")
 		}

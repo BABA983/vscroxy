@@ -3,6 +3,8 @@ package app
 import (
 	"testing"
 	"time"
+
+	"github.com/egoist/mygo/ui"
 )
 
 // watchApp installs the app's test signal. Construction starts workers before
@@ -74,4 +76,20 @@ func waitAppSignal(t *testing.T, a *app, done func() bool, settle func(), what f
 			t.Fatal(what())
 		}
 	}
+}
+
+// actionsInWindow reads the app's command list from the window's queue. Building
+// the list reads the window's own state (ui.Current), which exists only while
+// a view, handler, effect or posted function runs, so a test asks from there
+// rather than between frames.
+func actionsInWindow(t *testing.T, a *app, tt *ui.Tester) []action {
+	t.Helper()
+	c := a.uiContext.Load()
+	if c == nil {
+		t.Fatal("the app has no window context")
+	}
+	var list []action
+	c.Post(func() { list = a.actions() })
+	tt.Frame()
+	return list
 }

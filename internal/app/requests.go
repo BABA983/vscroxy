@@ -2102,10 +2102,18 @@ func (a *app) requestResponse(t *ui.Theme, d *requestDocument) {
 		a.mcpResponse(t, d)
 		return
 	}
-	width := a.editorPaneWidthAt(a.editorRespPane, 100-draftPercent)
-	ui.Column().Style(style.Width(style.Fill), style.Height(style.Fill)).Ref(&a.editorRespPane).Children(func() {
-		ui.DynamicOn(seeing(func() responsePaneKey { return responsePaneKeyOf(d) }).Get, func(responsePaneKey) {
-			a.requestResponsePane(t, d, width)
+	pane := ui.Column().Style(style.Width(style.Fill), style.Height(style.Fill)).Ref(&a.editorRespPane)
+	pane.Children(func() {
+		// The pane's header fits what it shows to the pane's width, so the
+		// width is part of what makes it again, in steps of widthStep so a
+		// dragged divider does not remake it on every point.
+		const widthStep = 40
+		ui.DynamicOn(seeing(func() responsePaneKey {
+			key := responsePaneKeyOf(d)
+			key.width = int(pane.Size().Get().Width) / widthStep
+			return key
+		}).Get, func(responsePaneKey) {
+			a.requestResponsePane(t, d, a.editorPaneWidthAt(pane, 100-d.requestPercent))
 		})
 	})
 }
@@ -2125,6 +2133,7 @@ type responsePaneKey struct {
 	console   int
 	tests     int
 	outcome   string
+	width     int
 }
 
 func responsePaneKeyOf(d *requestDocument) responsePaneKey {
@@ -2823,7 +2832,7 @@ func (a *app) responseCookies(t *ui.Theme, d *requestDocument) {
 		uikit.Hint(locales.NoResponseYet()).Style(style.Padding(t.Space(uikit.SpaceL)))
 		return
 	}
-	a.cookieView(d.response.ResponseHeader, true, &d.cookieReveal, nil, a.editorPaneWidthAt(a.editorRespPane, 100-draftPercent))
+	a.cookieView(d.response.ResponseHeader, true, &d.cookieReveal, nil, a.editorPaneWidthAt(a.editorRespPane, 100-d.requestPercent))
 }
 
 // responseFormat names the response body's selected representation.

@@ -419,16 +419,15 @@ func TestSearchReplaceExcludesMultiLineVaultValue(t *testing.T) {
 func TestSearchReplaceCommandsAreRegistered(t *testing.T) {
 	a, _ := searchReplaceFixture(t)
 	prepareSearch(t, a, "token", "scope")
-	var c *ui.Context
-	tt := ui.NewTester(func() { ctx := ui.Current(); c = ctx; a.view() }, 1100, 800)
+	tt := ui.NewTester(a.view, 1100, 800)
 	tt.Frame()
 	for _, id := range []string{"search.action.replaceAll", "search.action.replace", "search.action.toggleReplace"} {
-		x := pick(a.actions(c), id)
+		x := pick(a.actions(), id)
 		if x.id != id || !x.enabled {
 			t.Errorf("command %s = %+v", id, x)
 		}
 	}
-	pick(a.actions(c), "search.action.replaceAll").run()
+	pick(a.actions(), "search.action.replaceAll").run()
 	if !a.searchAll.replace.confirmOpen || a.searchAll.replace.preview {
 		t.Fatalf("Replace All did not ask first: %+v", a.searchAll.replace)
 	}

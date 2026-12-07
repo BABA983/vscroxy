@@ -60,7 +60,7 @@ func (a *app) requestSettingsKey(d *requestDocument) string {
 // for the three the reader types in: timeout, redirects and socket path.
 func settingsKey(v request.Settings) string {
 	var b strings.Builder
-	fmt.Fprintf(&b, "%s|%v|%v|%v|%v|%v|%v|%v|%v|", v.HTTPVersion,
+	fmt.Fprintf(&b, "%s|%v|%v|%v|%v|%v|%v|%v|", v.HTTPVersion,
 		v.VerifyTLS != nil && *v.VerifyTLS, v.FollowRedirects != nil && *v.FollowRedirects,
 		v.FollowOriginalMethod != nil && *v.FollowOriginalMethod,
 		v.KeepAuthorization != nil && *v.KeepAuthorization,

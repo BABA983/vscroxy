@@ -47,7 +47,7 @@ func TestDeviceAskPromptAllowsAndDismissingDenies(t *testing.T) {
 	a.answerDeviceAsk(lan.VerdictUndecided)
 	deny := &deviceAskRequest{addr: "192.168.1.10", reply: make(chan lan.Verdict, 1)}
 	a.deviceAskPending = deny
-	tt.Frame()
+	step(tt)
 	tt.Key(0, ui.KeyEscape)
 	tt.Frame()
 	select {

@@ -82,7 +82,7 @@ func TestSetLogLevelCommandOffersThePicker(t *testing.T) {
 	a := workspaceApp()
 	current := applog.EffectiveLevel()
 
-	command := pick(a.actions(nil), "workbench.action.setLogLevel")
+	command := pick(a.actions(), "workbench.action.setLogLevel")
 	if command.id == "" || !command.enabled {
 		t.Fatal("the command registry has no enabled workbench.action.setLogLevel")
 	}

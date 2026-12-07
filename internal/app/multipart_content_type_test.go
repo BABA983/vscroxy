@@ -45,7 +45,7 @@ func TestMultipartContentTypeColumnTogglesFromTheTableMenu(t *testing.T) {
 	if err := tt.ChooseMenuItem(locales.ContentType()); err != nil {
 		t.Fatalf("choose the Content type column: %v", err)
 	}
-	tt.Frame()
+	step(tt)
 	if !a.showFieldContentTypes {
 		t.Fatal("the menu did not turn on the Content type column")
 	}
@@ -83,18 +83,17 @@ func TestMultipartContentTypeScreenshots(t *testing.T) {
 			t.Run(fmt.Sprintf("%s-%dx", appearance, scale), func(t *testing.T) {
 				a := multipartContentTypeApp(t)
 				a.showFieldContentTypes = true
-				var ctx *ui.Context
-				tt := ui.NewTester(func() { c := ui.Current(); ctx = c; a.view() }, 1440, 900)
+				tt := ui.NewTester(a.view, 1440, 900)
 				tt.SetLocale("en-US")
 				tt.SetDark(dark)
 				tt.SetScale(float32(scale))
-				tt.Move(1, 1)
+				tt.MoveTo(ui.Point{X: 1, Y: 1})
 				tt.Frame()
 				tt.Frame()
 				if !tt.HasText(locales.ContentTypeOfRow(locales.Field(), 2)) {
 					t.Fatalf("the Content type column is not shown: %v", tt.Texts())
 				}
-				pane := a.editorReqPane.Bounds(ctx)
+				pane := a.editorReqPane.Bounds()
 				crop := image.Rect(int(pane.X)*scale, int(pane.Y)*scale,
 					int(pane.X+pane.W)*scale, int(pane.Y+pane.H)*scale).Intersect(tt.Image().Bounds())
 				out := image.NewRGBA(image.Rect(0, 0, crop.Dx(), crop.Dy()))

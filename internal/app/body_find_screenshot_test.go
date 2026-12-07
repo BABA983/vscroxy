@@ -29,19 +29,18 @@ func TestBodyFindToggleScreenshots(t *testing.T) {
 			a.flows[0].resBody = "error Error error"
 			a.bodyModes(a.flows[0], 0)
 			a.bodyMode[0] = 1
-			var c *ui.Context
-			tt := ui.NewTester(func() { ctx := ui.Current(); c = ctx; a.view() }, 1440, 900)
+			tt := ui.NewTester(a.view, 1440, 900)
 			tt.SetLocale("en-US")
 			tt.SetDark(dark)
 			tt.SetScale(2)
 			tt.Frame()
 			a.bodyText[0].Run(editor.Find)
-			find := settleBodyFind(t, a, tt, c)
-			*find.Query() = "error"
-			*find.CaseSensitive() = true
+			find := settleBodyFind(t, a, tt)
+			find.Query().Set("error")
+			find.CaseSensitive().Set(true)
 			tt.Frame()
 			toggle, ok := tt.AccessByRole(ui.RoleToggleButton, locales.FindMatchCase())
-			if !*find.CaseSensitive() || !ok || !toggle.Checked {
+			if !find.CaseSensitive().Peek() || !ok || !toggle.Checked {
 				t.Fatalf("case toggle is not active: %v, %+v", ok, toggle)
 			}
 			writeFeatureScreenshot(t, dir, "find-toggles-"+appearance+".png", tt.Image())

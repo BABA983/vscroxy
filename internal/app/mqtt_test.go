@@ -205,7 +205,7 @@ func TestMQTTSubscriptionFormStaysInsideItsPane(t *testing.T) {
 				t.Fatalf("%s is not a gallery screen", size.screen)
 			}
 			defer g.Close()
-			tt := ui.NewTester(g.View, size.width, size.height)
+			tt := ui.NewTester(g.View, float32(size.width), float32(size.height))
 			tt.SetLocale("en-US")
 			tt.Frame()
 			tab, ok := tt.Find("MQTT editor: Connection")

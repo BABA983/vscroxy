@@ -21,24 +21,16 @@ func TestDropOnRowRefusesFolderDescendant(t *testing.T) {
 	paths := map[string]bool{"Shop": true, "Shop/Orders": true}
 	source := libraryDrag{kind: folderItem, id: "Shop"}
 	target := libraryDrag{kind: folderItem, id: "Shop/Orders"}
-	var visual treeDropVisual
-	var valid bool
-	check := false
+	var row ui.Element
 	tt := ui.NewTester(func() {
-		row := ui.Row().Style(s.Height(32)).Label("descendant target")
-		if check {
-			_, visual, valid = a.libraryDropOnRow(row, source, target, true, "Shop", paths)
-		}
+		ui.Row().Style(s.Height(32)).Label("descendant target").Ref(&row)
 	}, 240, 120)
 	r, ok := tt.Find("descendant target")
 	if !ok {
 		t.Fatal("no target row")
 	}
-	check = true
 	for _, y := range []float32{r.Y + r.H/2, r.Y + 2} {
-		visual, valid = dropNoVisual, false
-		tt.Move(r.X+r.W/2, y)
-		tt.Frame()
+		_, visual, valid := a.libraryDropOnRow(row, ui.Point{X: r.X + r.W/2, Y: y}, source, target, true, "Shop", paths)
 		if valid || visual != dropNoVisual {
 			t.Fatalf("drop at y=%v offered %v (valid %v), want none", y, visual, valid)
 		}
@@ -84,10 +76,10 @@ func TestTreeDragArtifacts(t *testing.T) {
 	}
 	save("tree-light.png")
 	a.appearance = "dark"
-	tt.Frame()
+	step(tt)
 	save("tree-dark.png")
 	a.appearance = "light"
-	tt.Frame()
+	step(tt)
 
 	from, ok := tt.Find("req2")
 	if !ok {
@@ -100,21 +92,21 @@ func TestTreeDragArtifacts(t *testing.T) {
 	x0, y0 := from.X+from.W/2, from.Y+from.H/2
 	x1, y1 := to.X+to.W/2, to.Y+to.H/2
 	save("drag-00-idle.png")
-	tt.Press(x0, y0)
+	tt.Press(ui.Point{X: x0, Y: y0}, 0)
 	save("drag-01-press.png")
 	for step := range 8 {
 		p := float32(step+1) / 8
-		tt.Move(x0+(x1-x0)*p, y0+(y1-y0)*p)
+		tt.MoveTo(ui.Point{X: x0 + (x1-x0)*p, Y: y0 + (y1-y0)*p})
 		save(fmt.Sprintf("drag-%02d-moving.png", step+2))
 	}
 	// The middle of a folder row is the "move into" target.
-	tt.Move(x1, y1)
+	tt.MoveTo(ui.Point{X: x1, Y: y1})
 	save("drag-10-into-folder.png")
 	// Its top edge is the gap before it: the insertion line replaces the wash.
-	tt.Move(x1, to.Y+2)
+	tt.MoveTo(ui.Point{X: x1, Y: to.Y + 2})
 	save("drag-11-insert-before.png")
-	tt.Move(x1, to.Y+to.H-2)
+	tt.MoveTo(ui.Point{X: x1, Y: to.Y + to.H - 2})
 	save("drag-12-insert-after.png")
-	tt.Release(x1, y1)
+	tt.Release(ui.Point{X: x1, Y: y1})
 	save("drag-13-dropped.png")
 }

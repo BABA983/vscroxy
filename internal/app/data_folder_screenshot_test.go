@@ -38,7 +38,6 @@ func TestDataFolderScreenshots(t *testing.T) {
 			tt := ui.NewTester(func() {
 				c := ui.Current()
 				c.SetTheme(th)
-				// TODO(mygo 1.0): .Background(uikit.Colors(th).Window) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 				ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill), s.Background(uikit.Colors(th).Window), s.Padding(24)).Children(func() {
 					uikit.SettingsCard(locales.AboutVscroxy(), func() {
 						a.dataFolderRow(th)

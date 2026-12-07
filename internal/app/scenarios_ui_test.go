@@ -32,7 +32,7 @@ func TestEditingACaptureOpensExactBytesWithoutSending(t *testing.T) {
 			}
 			a.flows[0].reqHeader = http.Header{"Content-Encoding": {"gzip"}, "Content-Length": {"123"}, "X-Tag": {"one", "two"}}
 			a.flows[0].reqFile, a.flows[0].reqSize = spill, len(body)
-			tt := ui.NewTester(a.view, width, 600)
+			tt := ui.NewTester(a.view, float32(width), 600)
 			click := func(label string) {
 				t.Helper()
 				if err := tt.Click(label); err != nil {
@@ -59,7 +59,7 @@ func TestEditingACaptureOpensExactBytesWithoutSending(t *testing.T) {
 			}
 			originalID := a.assetID
 			a.openSaved(a.savedKey)
-			tt.Frame()
+			step(tt)
 			click("Request options")
 			if err := chooseMenu(tt, "Duplicate as new request"); err != nil {
 				t.Fatal(err)
@@ -451,7 +451,7 @@ func TestMockingAnExampleOpensARuleThatAnswersWithIt(t *testing.T) {
 		t.Fatal(err)
 	}
 	a.rightSidebar.open, a.rightSidebar.tab = true, rightExamples
-	tt.Frame()
+	step(tt)
 	for _, label := range []string{"Open example: Empty", "Mock this example"} {
 		if err := tt.Click(label); err != nil {
 			t.Fatal(label, err)

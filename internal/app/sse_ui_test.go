@@ -43,7 +43,7 @@ func TestSSEDialogActionsStayInsideTheWindow(t *testing.T) {
 			a.sse.open = true
 			a.sse.url = "https://api.example.com/events"
 			a.sse.session = &sseSession{state: "Connected"}
-			tt := ui.NewTester(a.view, size[0], size[1])
+			tt := ui.NewTester(a.view, float32(size[0]), float32(size[1]))
 			tt.Frame()
 			tt.Frame()
 			for _, label := range []string{"Reconnect", "Stop SSE", "Copy shown SSE data", "Stop & close"} {

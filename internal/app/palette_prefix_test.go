@@ -21,7 +21,7 @@ func paletteFindEntry(entries []paletteEntry, label string) (paletteEntry, bool)
 // provider by its leading prefix and scores only the text after it.
 func TestQuickAccessPrefixesLimitScope(t *testing.T) {
 	a := paletteTestApp()
-	actions := a.actions(nil)
+	actions := a.actions()
 	if got := paletteLabels(a.paletteRankedResults("order", nil).entries); !slices.Equal(got, []string{"Orders", "Create order"}) {
 		t.Fatalf("unprefixed order = %v", got)
 	}
@@ -88,7 +88,7 @@ func TestQuickAccessPrefixesLimitScope(t *testing.T) {
 // field with it, as VS Code's '?' provider does.
 func TestQuickAccessHelp(t *testing.T) {
 	a := paletteTestApp()
-	help := a.paletteRankedResults("?", a.actions(nil))
+	help := a.paletteRankedResults("?", a.actions())
 	if len(help.entries) != len(paletteHelpItems()) {
 		t.Fatalf("help = %v, want all prefixes", paletteLabels(help.entries))
 	}
@@ -102,7 +102,7 @@ func TestQuickAccessHelp(t *testing.T) {
 			t.Fatalf("help is missing %q: %v", item.label, paletteLabels(help.entries))
 		}
 	}
-	if got := paletteLabels(a.paletteRankedResults("?comm", a.actions(nil)).entries); len(got) != 1 || !slices.Contains(got, paletteHelpItems()[0].label) {
+	if got := paletteLabels(a.paletteRankedResults("?comm", a.actions()).entries); len(got) != 1 || !slices.Contains(got, paletteHelpItems()[0].label) {
 		t.Fatalf("filtered help = %v", got)
 	}
 	entry, ok := paletteFindEntry(help.entries, ">  Commands")
@@ -121,7 +121,7 @@ func TestQuickAccessHelp(t *testing.T) {
 // to the same search without the prefix.
 func TestQuickAccessPrefixKeepsFuzzyContract(t *testing.T) {
 	a := paletteTestApp()
-	actions := a.actions(nil)
+	actions := a.actions()
 	mixed := a.paletteRankedResults("create order", actions)
 	scoped := a.paletteRankedResults("#create order", actions)
 	plain, plainOK := paletteFindEntry(mixed.entries, "Create order")

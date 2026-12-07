@@ -302,7 +302,7 @@ func TestCLIPackageLinkShowsAsPackageInstalled(t *testing.T) {
 	a.cliTool.installer = i
 	a.showSettings()
 	tt := ui.NewTester(a.view, 760, 1200)
-	tt.Frame()
+	step(tt)
 	if want := locales.CliInstalledByPackage(link); !tt.HasText(want) {
 		t.Fatalf("Settings does not show %q: %v", want, tt.Texts())
 	}

@@ -46,7 +46,7 @@ func TestSSLDialogAddsDomainThroughListAndPersists(t *testing.T) {
 	if !tt.HasText("new.example.com") {
 		t.Fatalf("the added domain is not in the list: %v", tt.Texts())
 	}
-	if _, ok := tt.Access("Remove domain: new.example.com"); !ok {
+	if _, ok := tt.AccessNamed("Remove domain: new.example.com"); !ok {
 		t.Fatal("the added domain has no named remove control")
 	}
 	if err := tt.Click("Save"); err != nil {
@@ -95,7 +95,7 @@ func TestSSLDialogRefusesInvalidAndDuplicateDomains(t *testing.T) {
 	if !ok {
 		t.Fatalf("the add field disappeared after an invalid entry: %v", tt.Texts())
 	}
-	tt.ClickAt(field.Bounds.X+field.Bounds.W/2, field.Bounds.Y+field.Bounds.H/2)
+	tt.ClickAt(ui.Point{X: field.Bounds.X + field.Bounds.W/2, Y: field.Bounds.Y + field.Bounds.H/2})
 	tt.Key(ui.Cmd, ui.KeyA)
 	tt.Type("keep.example")
 	tt.Key(0, ui.KeyEnter)

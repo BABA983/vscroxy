@@ -360,11 +360,12 @@ func (a *app) captureToolbar(t *ui.Theme, listWidth float32) {
 						a.captureConditions()
 					})
 				})
-				placeholder := a.searchPlaceholder()
 				// The query field carries its own tokens and completion popup,
 				// so it takes the combobox base rather than the ready-made field.
 				cb := uikit.ComboboxBase(bound(&a.query))
-				in := cb.Input.Placeholder(placeholder)
+				// The long placeholder steps down to the short one once the
+				// field is laid out too narrow for it.
+				in := cb.Input.Placeholder(see(a.searchPlaceholder))
 				in.Label(locales.SearchHostOrPath())
 				search := uikit.Tip(in.Element, cmp.Or(a.queryProblem, a.searchProblem, locales.SearchHostAndPathIncluding())).
 					Style(style.Height(uikit.HeightRow), style.Padding(0, t.Space(uikit.SpaceXS)), style.Grow(1), style.MinWidth(min(120, width/6)), style.BorderWidth(0)).

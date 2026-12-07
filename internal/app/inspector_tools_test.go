@@ -23,10 +23,21 @@ func TestTimingWaterfallUsesOffsetsAndPreservesEvidence(t *testing.T) {
 	a := workspaceApp()
 	snapshotTiming(a)
 	var tcpColor s.Color
+	// The view is built once, so the waterfall is remade when the flow's
+	// timing evidence changes, as the app's own view keys it.
+	type timingKey struct {
+		at             *capture.Timing
+		wait, download int
+	}
 	tt := ui.NewTester(func() {
 		c := ui.Current()
 		tcpColor = uikit.Colors(c.Theme()).MethodPost
-		ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill)).Children(func() { a.timingView(a.flows[0]) })
+		ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill)).Children(func() {
+			ui.DynamicOn(seeing(func() timingKey {
+				f := a.flows[0]
+				return timingKey{at: f.timing, wait: f.wait, download: f.download}
+			}).Get, func(timingKey) { a.timingView(a.flows[0]) })
+		})
 	}, 800, 1000)
 	r, ok := tt.Find("Timing phase 4: TCP handshake")
 	if !ok {
@@ -43,29 +54,29 @@ func TestTimingWaterfallUsesOffsetsAndPreservesEvidence(t *testing.T) {
 	a.flows[0].timing = &capture.Timing{TotalNS: 450_000, Reused: true, Truncated: true, Phases: []capture.TimingPhase{
 		{Name: "TCP", StartNS: 50_000, DurationNS: 400_000, Failed: true, Incomplete: true},
 	}}
-	tt.Frame()
+	step(tt)
 	for _, text := range []string{"Timing waterfall", "0.45 ms", "0.40 ms", "Failed", "Open", "Upstream connection reused", "Trace limit reached"} {
 		if !tt.HasText(text) {
 			t.Fatalf("lost %q: %v", text, tt.Texts())
 		}
 	}
 	a.flows[0].timing = &capture.Timing{Phases: []capture.TimingPhase{{Name: "Proxy"}}}
-	tt.Frame()
+	step(tt)
 	if !tt.HasText("Timing waterfall") || !tt.HasText("0.00 ms") {
 		t.Fatal("a real zero-duration observation was treated as missing")
 	}
 	a.flows[0].timing = &capture.Timing{TotalNS: 1, Phases: []capture.TimingPhase{{Name: "TCP", StartNS: 1, DurationNS: 1}}}
-	tt.Frame()
+	step(tt)
 	if !tt.HasText("Invalid timing data") {
 		t.Fatal("out-of-range imported timing was rendered as evidence")
 	}
 	a.flows[0].timing, a.flows[0].wait, a.flows[0].download = nil, 0, 0
-	tt.Frame()
+	step(tt)
 	if !tt.HasText("No timing for this flow") {
 		t.Fatal("missing trace was fabricated")
 	}
 	a.flows[0].wait, a.flows[0].download = 250, 50
-	tt.Frame()
+	step(tt)
 	if !tt.HasText("Aggregate timing only") || tt.HasText("Timing waterfall") {
 		t.Fatal("aggregate imports were presented as measured phase traces")
 	}
@@ -136,7 +147,7 @@ func TestInspectorCookiesPreserveScopeAndMaskValues(t *testing.T) {
 		t.Fatal(err)
 	}
 	a.picked = 1
-	tt.Frame()
+	step(tt)
 	if a.inspect.reveal != [2]bool{} {
 		t.Fatal("cookie reveal survived changing exchange")
 	}
@@ -194,9 +205,9 @@ func waitInspection(t *testing.T, tt *ui.Tester, ready func() bool) {
 			t.Fatal("inspection did not settle: ", tt.Texts())
 		}
 		runtime.Gosched()
-		tt.Frame()
+		step(tt)
 	}
-	tt.Frame()
+	step(tt)
 }
 
 func TestInspectorJSONQueryReadsCompleteSideAndKeepsSource(t *testing.T) {
@@ -289,7 +300,7 @@ func TestInspectorJSONQueryErrorsCancellationAndNewSource(t *testing.T) {
 	}
 	a.openJSONQuery(inspectionBody{text: `null`})
 	a.jsonQuery.dialect, a.jsonQuery.expression = "jq", "last(repeat(empty))"
-	tt.Frame()
+	step(tt)
 	if err := tt.Click("Run query"); err != nil {
 		t.Fatal(err)
 	}
@@ -310,7 +321,7 @@ func TestInspectorJSONQueryErrorsCancellationAndNewSource(t *testing.T) {
 	}
 	a.openJSONQuery(inspectionBody{text: `{"new":73}`})
 	a.jsonQuery.dialect, a.jsonQuery.expression = "jq", ".new"
-	tt.Frame()
+	step(tt)
 	if err := tt.Click("Run query"); err != nil {
 		t.Fatal(err)
 	}
@@ -462,7 +473,7 @@ func TestInspectorStructuredErrorsRemainVisibleAndResetOnNewFlow(t *testing.T) {
 	}
 	a.flows[1].resBody, a.flows[1].respHeader = "x=next", http.Header{"Content-Type": {"application/x-www-form-urlencoded"}}
 	a.picked = 1
-	tt.Frame()
+	step(tt)
 	waitInspection(t, tt, func() bool { return a.structured[0].job.answers == nil })
 	if !tt.HasText("1 form fields · original order") || tt.HasText("MessagePack requires exactly one value") {
 		t.Fatal("new flow retained the old decoder/error: ", tt.Texts())
@@ -497,13 +508,13 @@ func TestInspectorJSONColumnsReadCompleteBodiesSortAndReplace(t *testing.T) {
 	// A changed body cannot keep a prior answer; malformed data is visible.
 	a.flows[1].resBody = `{"ID":1,"ID":2}`
 	a.applyFilter()
-	tt.Frame()
+	step(tt)
 	settle()
 	if !tt.HasText("Unavailable") || a.columnValue(large, a.flows[1]) != "" {
 		t.Fatal("malformed source kept old value", tt.Texts())
 	}
 	a.setCustomColumns([]customColumn{{Source: sourceQuery, Name: "page"}})
-	tt.Frame()
+	step(tt)
 	if tt.HasText("Unavailable") || tt.HasText("9007199254740993") || a.flows[0].resBody != "preview is not JSON" {
 		t.Fatal("removed column persisted, or capture was changed")
 	}
@@ -536,7 +547,7 @@ func TestInspectorGraphQLOperationsSelectFilterAndInvalidate(t *testing.T) {
 	a.setCustomColumns(nil)
 	a.filterTriage.Operation = "Save"
 	a.applyFilter()
-	tt.Frame()
+	step(tt)
 	settle()
 	if got := visibleIDs(a); len(got) != 1 || got[0] != a.flows[0].id {
 		t.Fatal("operation filter depends on visible column: ", got)
@@ -558,7 +569,7 @@ func TestInspectorGraphQLOperationsSelectFilterAndInvalidate(t *testing.T) {
 	if len(a.visible) != 0 {
 		t.Fatal("stale operation matched changed metadata")
 	}
-	tt.Frame()
+	step(tt)
 	settle()
 	a.filterTriage.Operation = "Renamed"
 	a.applyFilter()
@@ -570,21 +581,21 @@ func TestInspectorGraphQLOperationsSelectFilterAndInvalidate(t *testing.T) {
 	a.flows[1].reqHeader = http.Header{"Content-Type": {"application/json"}}
 	a.flows[1].reqBody = `[{"query":"query Renamed { a }"},{"query":"{ b }"}]`
 	a.applyFilter()
-	tt.Frame()
+	step(tt)
 	settle()
 	if len(a.visible) != 1 {
 		t.Fatal("selected batch member did not match")
 	}
 	a.flows[1].reqBody = `[{"query":"query Renamed { a }"},{"query":"not GraphQL"}]`
 	a.setCustomColumns([]customColumn{graphqlColumn})
-	tt.Frame()
+	step(tt)
 	settle()
 	if len(a.visible) != 0 {
 		t.Fatal("partial batch result matched")
 	}
 	a.filterTriage.Operation = ""
 	a.applyFilter()
-	tt.Frame()
+	step(tt)
 	if !tt.HasText("Unavailable") || a.flows[0].reqBody != "incomplete preview" {
 		t.Fatal("parse failure not visible, or inspection changed the capture")
 	}

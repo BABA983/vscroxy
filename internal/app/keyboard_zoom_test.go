@@ -24,7 +24,7 @@ func TestSettingsTabClosesWithCloseNotEscape(t *testing.T) {
 	tt.SetLocale("en-US")
 	tt.Frame()
 	a.openSettings(0)
-	tt.Frame()
+	step(tt)
 	if a.page != pageSettings || a.tabsGroup().indexOf(settingsTabID()) < 0 {
 		t.Fatalf("Settings did not open as a tab: page %v", a.page)
 	}
@@ -49,7 +49,7 @@ func TestSettingsSearchResultEnterRevealsSetting(t *testing.T) {
 	tt.Frame()
 	a.openSettings(0) // focuses the search
 	a.settingsQuery = "proxy.port"
-	tt.Frame()
+	step(tt)
 	if !tt.HasText(locales.SettingsSettingID("proxy.port")) {
 		t.Fatalf("the proxy.port result is missing: %v", tt.Texts())
 	}
@@ -146,9 +146,8 @@ func TestRequestEditorKeepsItsHeightAt200Percent(t *testing.T) {
 		t.Fatal("the captured request did not open")
 	}
 	a.inspect.tab[0] = composeTabHeaders
-	var ctx *ui.Context
 	var zoom float32
-	tt := ui.NewTester(func() { c := ui.Current(); a.view(); ctx, zoom = c, c.Zoom() }, 1280, 800)
+	tt := ui.NewTester(func() { a.view(); zoom = ui.Current().Zoom() }, 1280, 800)
 	tt.SetLocale("en-US")
 	tt.SetZoom(2)
 	tt.Frame()
@@ -156,7 +155,7 @@ func TestRequestEditorKeepsItsHeightAt200Percent(t *testing.T) {
 	if got := zoom; got != 2 {
 		t.Fatalf("the tester is at zoom %v, want 2", got)
 	}
-	if h := a.editorReqPane.Bounds(ctx).H; h < requestPaneMinHeight {
+	if h := a.editorReqPane.Bounds().H; h < requestPaneMinHeight {
 		t.Fatalf("the request editor is %.0f DIPs high at 200%%, want at least %d", h, requestPaneMinHeight)
 	}
 }

@@ -21,6 +21,19 @@ func progressTestApp() *app {
 	return &app{quitOnMain: func(fn func()) { fn() }}
 }
 
+// progressTester mounts the toast stack alone. A worker's report asks for a
+// tick that the tester runs, and the toasts are drained from the notices anew
+// on every tick, as the app's beforeTick does for the whole window.
+func progressTester(a *app) *ui.Tester {
+	return ui.NewTester(func() {
+		a.uiContext.Store(ui.Current())
+		// The app's own beforeTick belongs to a full window; this one shows
+		// the toasts alone and drains them here.
+		beforeTick = nil
+		ui.Watch(modelRev.Get, func(uint64, uint64) { a.showNotices() })
+	}, 640, 320)
+}
+
 // awaitProgressSignal waits for a worker's channel without sleeping or polling.
 func awaitProgressSignal[T any](t *testing.T, done <-chan T) T {
 	t.Helper()
@@ -57,7 +70,7 @@ func TestProgressUpdatesOneNoticeInPlace(t *testing.T) {
 	if got := a.notices[0].text; got != "Reading file" || a.notices[0].detail != locales.ProgressPercent(20) {
 		t.Fatalf("first report = %q, %q", got, a.notices[0].detail)
 	}
-	tt := ui.NewTester(func() { a.showNotices() }, 640, 320)
+	tt := progressTester(a)
 	tt.Frame()
 
 	close(release)
@@ -190,7 +203,7 @@ func TestProgressCancelCancelsTaskAndEndsCancelled(t *testing.T) {
 			}
 		})
 	taskCtx := awaitProgressSignal(t, started)
-	tt := ui.NewTester(func() { a.showNotices() }, 640, 320)
+	tt := progressTester(a)
 	tt.Frame()
 	if err := tt.Click(locales.Cancel()); err != nil {
 		t.Fatalf("Cancel action is not on the progress toast: %v (%v)", err, tt.Texts())

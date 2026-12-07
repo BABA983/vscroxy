@@ -23,7 +23,7 @@ func TestSidebarHalvesShareTheMiddle(t *testing.T) {
 		})
 	}
 	tt := ui.NewTester(a.view, 1280, 800)
-	tt.Frame()
+	step(tt)
 	if _, ok := tt.Find("Search collections"); ok {
 		t.Fatal("the Traffic half shows the collections")
 	}
@@ -33,7 +33,7 @@ func TestSidebarHalvesShareTheMiddle(t *testing.T) {
 		}
 		tt.Frame()
 	}
-	if *a.regionOpen("sources") || *a.regionOpen("sessions") {
+	if a.regionOpen("sources").Get() || a.regionOpen("sessions").Get() {
 		t.Fatal("clicking a heading did not fold its region")
 	}
 	if !slices.Contains(a.closedRegions(), "sources") || !slices.Contains(a.closedRegions(), "sessions") {
@@ -54,7 +54,7 @@ func TestSidebarHalvesShareTheMiddle(t *testing.T) {
 		t.Fatal(err)
 	}
 	tt.Frame()
-	if *a.regionOpen("sources") {
+	if a.regionOpen("sources").Get() {
 		t.Fatal("switching halves reopened a folded region")
 	}
 }
@@ -66,7 +66,7 @@ func TestSidebarHalvesShareTheMiddle(t *testing.T) {
 func TestSidebarTrafficStaysVisibleInShortWindow(t *testing.T) {
 	a := workspaceApp()
 	tt := ui.NewTester(a.view, 960, 600)
-	tt.Frame()
+	step(tt)
 	tt.Frame()
 	for _, label := range []string{"All requests", "Errors", "Slow", "Pinned", "Overview"} {
 		row, ok := tt.Find(label)

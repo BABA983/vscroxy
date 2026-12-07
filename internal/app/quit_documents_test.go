@@ -33,7 +33,7 @@ func TestQuitAsksForDirtyDocumentsBeforeShutdown(t *testing.T) {
 	if !event.DefaultPrevented() {
 		t.Fatal("quit was not postponed for the dirty documents")
 	}
-	tt.Frame()
+	step(tt)
 	if a.closingDocument != first || !tt.HasText(locales.DraftUnsavedTitle(first.title())) {
 		t.Fatalf("first quit prompt = %v, want %q: %v", a.closingDocument, first.title(), tt.Texts())
 	}
@@ -64,7 +64,7 @@ func TestQuitAsksForDirtyDocumentsBeforeShutdown(t *testing.T) {
 
 	// Answer both prompts on a second attempt.
 	a.requestQuit(&mygo.QuitEvent{})
-	tt.Frame()
+	step(tt)
 	if a.closingDocument != first {
 		t.Fatalf("second quit prompt = %v, want %q", a.closingDocument, first.title())
 	}

@@ -134,7 +134,7 @@ func TestResponseRefsProposalIsPreviewOnlyUntilConfirmed(t *testing.T) {
 func TestResponseRefsNeedExplicitReviewInTheSuggestionUI(t *testing.T) {
 	a := responseRefPlanApp(t)
 	tt := ui.NewTester(a.view, 1180, 760)
-	tt.Scroll(500, 350, 0, 10000)
+	tt.Scroll(ui.Point{X: 500, Y: 350}, 0, 10000)
 	if err := tt.Click("Preview response reference"); err != nil {
 		t.Fatal(err)
 	}
@@ -144,14 +144,14 @@ func TestResponseRefsNeedExplicitReviewInTheSuggestionUI(t *testing.T) {
 	if before := a.requests[1].Auth.Token; before != "{{preview}}" {
 		t.Fatalf("preview changed the request to %q", before)
 	}
-	tt.Scroll(500, 350, 0, 10000)
+	tt.Scroll(ui.Point{X: 500, Y: 350}, 0, 10000)
 	if err := tt.Click("Apply response references"); err != nil {
 		t.Fatal(err)
 	}
 	if !a.responseRefsRefusalHeld(t) {
 		t.Fatal("the proposal was applied without an explicit review")
 	}
-	tt.Scroll(500, 350, 0, 10000)
+	tt.Scroll(ui.Point{X: 500, Y: 350}, 0, 10000)
 	if err := tt.Click("I reviewed the response reference changes"); err != nil {
 		t.Fatal(err)
 	}

@@ -39,7 +39,7 @@ func TestReopenDiscardedDraftRestoresExactDraftAtItsPosition(t *testing.T) {
 		t.Fatal("the draft to close is not dirty")
 	}
 	a.requestClose(draft)
-	tt.Frame()
+	step(tt)
 	if !tt.HasText(locales.DraftUnsavedTitle(draft.title())) {
 		t.Fatalf("closing a dirty draft did not ask: %v", tt.Texts())
 	}
@@ -123,7 +123,7 @@ func TestTabContextMenuClosesOthers(t *testing.T) {
 	if !ok {
 		t.Fatalf("the Keep tab is not drawn: %v", tt.Texts())
 	}
-	tt.RightClickAt(tab.Bounds.X+20, tab.Bounds.Y+tab.Bounds.H/2)
+	tt.RightClickAt(ui.Point{X: tab.Bounds.X + 20, Y: tab.Bounds.Y + tab.Bounds.H/2})
 	tt.Frame()
 	menu := tt.Menu()
 	for _, want := range []string{locales.Close(), locales.CloseOtherTabs(), locales.CloseTabsToTheRight(), locales.CloseAllTabs(), locales.PinTab(), locales.CopyUrl(), locales.RevealInSidebar()} {
@@ -147,7 +147,7 @@ func TestTabContextMenuClosesOthers(t *testing.T) {
 	if !ok {
 		t.Fatal("the fixed Live tab is not drawn")
 	}
-	tt.RightClickAt(liveTab.Bounds.X+20, liveTab.Bounds.Y+liveTab.Bounds.H/2)
+	tt.RightClickAt(ui.Point{X: liveTab.Bounds.X + 20, Y: liveTab.Bounds.Y + liveTab.Bounds.H/2})
 	tt.Frame()
 	live := tt.Menu()
 	if slices.Contains(live, locales.Close()) || slices.Contains(live, locales.PinTab()) {
@@ -159,7 +159,7 @@ func TestTabContextMenuClosesOthers(t *testing.T) {
 }
 
 // TestPreviewReplacementForgetsTheOldDocument checks that the single preview
-// slot is truly one document: the next frame must not adopt the replaced
+// slot is truly one document: the tab set must not adopt the replaced
 // preview as a background tab.
 func TestPreviewReplacementForgetsTheOldDocument(t *testing.T) {
 	a := workspaceApp()
@@ -252,7 +252,7 @@ func TestCloseOthersPromptsEachDirtyTabAndKeepsTheActiveOne(t *testing.T) {
 	tt := ui.NewTester(a.view, 1280, 800)
 	tt.Frame()
 	a.closeOtherDocuments(keep)
-	tt.Frame()
+	step(tt)
 	if a.closingDocument != first || !tt.HasText(locales.DraftUnsavedTitle(first.title())) {
 		t.Fatalf("first prompt was for %v: %v", a.closingDocument, tt.Texts())
 	}

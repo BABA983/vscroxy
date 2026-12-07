@@ -325,7 +325,8 @@ func TestSettingsIndexBuildsOncePerLanguageAndChange(t *testing.T) {
 	tt.Frame() // the first frame writes a fresh app's settings
 	a.settingsQuery = "language"
 	a.openSettings(0)
-	for range 12 {
+	step(tt)
+	for range 11 {
 		tt.Frame()
 	}
 	if got := a.settingsIndex.builds; got != 1 {
@@ -333,7 +334,7 @@ func TestSettingsIndexBuildsOncePerLanguageAndChange(t *testing.T) {
 	}
 
 	i18n.SetLocaleFunc(func() string { return "zh-Hans" })
-	tt.Frame()
+	step(tt)
 	if got := a.settingsIndex.builds; got != 2 {
 		t.Fatalf("language change built the index %d times, want 2", got)
 	}

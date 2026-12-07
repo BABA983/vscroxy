@@ -52,7 +52,7 @@ func groupChosen(a *app, group int) []int {
 		return nil
 	}
 	var ids []int
-	for id := range view.chosen.All() {
+	for _, id := range view.chosen.Keys() {
 		ids = append(ids, id)
 	}
 	slices.Sort(ids)
@@ -110,11 +110,10 @@ func TestCaptureGroupsKeepSelectionAndDeleteSeparate(t *testing.T) {
 	view1, view2 := a.views.viewByID(a.views.groups[0]), a.views.viewByID(a.views.groups[1])
 
 	a.views.focusCaptureGroup(a, 0)
-	// TODO(mygo 1.0): ui.Selection is gone: a multiple selection is a *ui.Set[K] (ui.NewSet[K]()) given to the collection's .SelectMany, one row a *ui.Signal[K] given to .Select
-	a.pickedID, a.chosen = 2, func() (s ui.Selection[int]) { s.Add(2); return }()
+	a.pickedID, a.chosen = 2, ui.NewSet(2)
 	a.views.captureGroupFields(a, view1)
 	a.views.focusCaptureGroup(a, 1)
-	a.pickedID, a.chosen = 4, func() (s ui.Selection[int]) { s.Add(4); return }()
+	a.pickedID, a.chosen = 4, ui.NewSet(4)
 	a.views.captureGroupFields(a, view2)
 
 	if got := groupChosen(a, 0); !slices.Equal(got, []int{2}) {
@@ -157,15 +156,15 @@ func TestCaptureGroupFocusCommandsAndShortcuts(t *testing.T) {
 	if a.views.focus != 0 || a.query != "first" {
 		t.Fatalf("focus group 1 command gave group %d and %q", a.views.focus, a.query)
 	}
-	pick(a.actions(nil), "capture.focus-next-group").run()
+	pick(a.actions(), "capture.focus-next-group").run()
 	if a.views.focus != 1 || a.query != "second" {
 		t.Fatalf("next group command gave group %d and %q", a.views.focus, a.query)
 	}
-	pick(a.actions(nil), "capture.focus-previous-group").run()
+	pick(a.actions(), "capture.focus-previous-group").run()
 	if a.views.focus != 0 || a.query != "first" {
 		t.Fatalf("previous group command gave group %d and %q", a.views.focus, a.query)
 	}
-	pick(a.actions(nil), "capture.close-group").run()
+	pick(a.actions(), "capture.close-group").run()
 	if a.views.split || a.views.groups[1] != 0 || a.query != "first" {
 		t.Fatalf("close group left split=%v group2=%d query=%q", a.views.split, a.views.groups[1], a.query)
 	}
@@ -251,15 +250,15 @@ func TestCaptureSplitAndFiltersSurviveReload(t *testing.T) {
 func TestSplitRightAndCloseGroupCommands(t *testing.T) {
 	a := workspaceApp()
 	a.views.init(a, filepath.Join(t.TempDir(), "views.json"))
-	pick(a.actions(nil), "capture.split-right").run()
+	pick(a.actions(), "capture.split-right").run()
 	a.workbench.commandList = nil
 	if !a.views.split || len(a.views.groupViews()) != 2 {
 		t.Fatal("Split Right did not open two groups")
 	}
-	if got := pick(a.actions(nil), "capture.split-right"); got.enabled {
+	if got := pick(a.actions(), "capture.split-right"); got.enabled {
 		t.Fatal("Split Right stayed enabled with two groups")
 	}
-	pick(a.actions(nil), "capture.close-group").run()
+	pick(a.actions(), "capture.close-group").run()
 	if a.views.split || len(a.views.groupViews()) != 1 {
 		t.Fatal("Close Group did not leave one group")
 	}
@@ -278,11 +277,10 @@ func TestCaptureSplitShowsDataRowsInBothGroups(t *testing.T) {
 	a.applyFilter()
 	view1, view2 := a.views.viewByID(a.views.groups[0]), a.views.viewByID(a.views.groups[1])
 	a.views.focusCaptureGroup(a, 0)
-	// TODO(mygo 1.0): ui.Selection is gone: a multiple selection is a *ui.Set[K] (ui.NewSet[K]()) given to the collection's .SelectMany, one row a *ui.Signal[K] given to .Select
-	a.pickedID, a.chosen = 2, func() (s ui.Selection[int]) { s.Add(2); return }()
+	a.pickedID, a.chosen = 2, ui.NewSet(2)
 	a.views.captureGroupFields(a, view1)
 	a.views.focusCaptureGroup(a, 1)
-	a.pickedID, a.chosen = 4, func() (s ui.Selection[int]) { s.Add(4); return }()
+	a.pickedID, a.chosen = 4, ui.NewSet(4)
 	a.views.captureGroupFields(a, view2)
 	// Each group's own divider state decides how much room its table gets.
 	view1.tablePercent, view2.tablePercent = 20, 80
@@ -370,8 +368,7 @@ func TestUnfocusedGroupBodySearchRebuildsOnlyItsRows(t *testing.T) {
 	a.views.focusCaptureGroup(a, 0)
 	view1 := a.views.activeView()
 	beforeRows, beforeChosen := groupIDs(a, 0), groupChosen(a, 0)
-	// TODO(mygo 1.0): ui.Selection is gone: a multiple selection is a *ui.Set[K] (ui.NewSet[K]()) given to the collection's .SelectMany, one row a *ui.Signal[K] given to .Select
-	a.pickedID, a.chosen = 3, func() (s ui.Selection[int]) { s.Add(3); return }()
+	a.pickedID, a.chosen = 3, ui.NewSet(3)
 	a.views.captureGroupFields(a, view1)
 	close(release)
 	waitAppSignal(t, a,
@@ -413,7 +410,7 @@ func TestCaptureSplitRowClickSelectsAndFocusesItsGroup(t *testing.T) {
 	clickRow := func(prefix string) {
 		t.Helper()
 		r := row(prefix)
-		tt.ClickAt(r.Bounds.X+80, r.Bounds.Y+r.Bounds.H/2)
+		tt.ClickAt(ui.Point{X: r.Bounds.X + 80, Y: r.Bounds.Y + r.Bounds.H/2})
 		tt.Frame()
 		tt.Frame()
 	}

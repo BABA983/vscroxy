@@ -65,7 +65,7 @@ func TestNotificationScreenshots(t *testing.T) {
 					if row.W == 0 {
 						t.Fatalf("notice not listed: %v", tt.Texts())
 					}
-					tt.ClickAt(row.X+row.W/2, row.Y+row.H/2)
+					tt.ClickAt(row.Center())
 					tt.Advance(300 * time.Millisecond)
 					tt.Frame()
 				}

@@ -11,14 +11,12 @@ import (
 	"github.com/egoist/mygo/ui"
 )
 
-func queuedModal(open *bool, title string) {
+func queuedModal(open *ui.Signal[bool], title string) {
 	uikit.Modal(open, title, func() {
 		uikit.DialogColumn(uikit.DialogSmall).Children(func() {
 			uikit.DialogTitle(title)
 			uikit.DialogFooter().Children(func() {
-				if uikit.SecondaryButton(locales.Done()).Clicked() {
-					*open = false
-				}
+				uikit.SecondaryButton(locales.Done()).OnClick(func() { open.Set(false) })
 			})
 		})
 	})
@@ -26,28 +24,40 @@ func queuedModal(open *bool, title string) {
 
 func TestAutoDialogsShowOneAtATimeInArrivalOrder(t *testing.T) {
 	a := workspaceApp()
-	first, second := false, false
+	first, second := ui.NewSignal(false), ui.NewSignal(false)
+	candidates := func() []autoDialog {
+		return []autoDialog{
+			{id: "first", open: first.Get, draw: func() { queuedModal(first, "First queued dialog") }},
+			{id: "second", open: second.Get, draw: func() { queuedModal(second, "Second queued dialog") }},
+		}
+	}
 	tt := ui.NewTester(func() {
-		a.dialogs.draw([]autoDialog{
-			{id: "first", open: &first, draw: func() { queuedModal(&first, "First queued dialog") }},
-			{id: "second", open: &second, draw: func() { queuedModal(&second, "Second queued dialog") }},
+		queue := seeing(func() string { return a.dialogs.front(candidates()) })
+		ui.DynamicOn(queue.Get, func(id string) {
+			for _, d := range candidates() {
+				if d.id == id {
+					d.draw()
+					return
+				}
+			}
 		})
 	}, 1000, 700)
-	first = true
+	first.Set(true)
 	a.dialogs.arrive("first")
 	tt.Frame()
 	if !tt.HasText("First queued dialog") || tt.HasText("Second queued dialog") {
 		t.Fatalf("first frame texts = %v", tt.Texts())
 	}
-	second = true
+	second.Set(true)
 	a.dialogs.arrive("second")
 	tt.Frame()
 	if !tt.HasText("First queued dialog") || tt.HasText("Second queued dialog") {
 		t.Fatalf("second arrival texts = %v", tt.Texts())
 	}
 	// Answering the first dialog promotes the second without an idle frame.
-	first = false
-	tt.Frame()
+	if err := tt.Click(locales.Done()); err != nil {
+		t.Fatal(err)
+	}
 	if tt.HasText("First queued dialog") || !tt.HasText("Second queued dialog") {
 		t.Fatalf("after answer texts = %v", tt.Texts())
 	}

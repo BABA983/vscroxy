@@ -170,7 +170,7 @@ func TestWebSocketSessionSendAllUsesTheSavedOrder(t *testing.T) {
 		func() string { return fmt.Sprintf("did not connect: %v", tt.Texts()) })
 	a.socket.saved = []request.WebSocketMessage{{Payload: "one"}, {Payload: "two"}}
 	a.socket.wait = 10 * time.Millisecond
-	tt.Frame()
+	step(tt)
 	if err := tt.Click("Send saved"); err != nil {
 		t.Fatal(err)
 	}

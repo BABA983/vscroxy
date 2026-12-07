@@ -27,7 +27,7 @@ func TestDiffPoolComparesAnyTwoOfMoreThanTwoCaptures(t *testing.T) {
 		t.Fatalf("pool chips missing: %q", tt.Texts())
 	}
 	a.analysis.poolLeft, a.analysis.poolRight = "#3 GET /third", "#1 GET /projects"
-	tt.Frame()
+	step(tt)
 	if a.analysis.pair != [2]int{3, 1} {
 		t.Fatalf("compared %v, want the pool's chosen sides", a.analysis.pair)
 	}

@@ -45,7 +45,7 @@ func TestRequestCopyCapturedMenu(t *testing.T) {
 			// A failed export must not replace the previous clipboard contents.
 			a.flows[0].reqFile = path + ".missing"
 			a.liveFor = 0
-			tt.Frame()
+			step(tt)
 			if err := tt.Click("Copy as…"); err != nil {
 				t.Fatal(err)
 			}
@@ -235,7 +235,10 @@ func TestCaptureCanGenerateCodeWithoutOpeningADraft(t *testing.T) {
 	if a.requestDocument == nil {
 		t.Fatal("the selected capture did not open as a request document")
 	}
-	if x := pick(a.actions(nil), "request.code"); !x.enabled {
+	// The commands are built in the window, as its menus and shortcuts read
+	// them; a window is made so the same list can be asked here.
+	ui.NewTester(a.view, 1280, 800)
+	if x := pick(a.actions(), "request.code"); !x.enabled {
 		t.Fatalf("Generate code is unavailable for a capture: %s", x.why())
 	}
 }

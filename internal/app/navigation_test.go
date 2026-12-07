@@ -216,8 +216,8 @@ func TestNavigationKeysAreSpelled(t *testing.T) {
 // TestNavigationCommandsFollowTheStack checks the ids the palette and native
 // menu share with the registry, and that their keys do not collide.
 func TestNavigationCommandsFollowTheStack(t *testing.T) {
-	a, c := commandTestApp(t, commandTestStates()[0])
-	back, forward := pick(a.actions(c), "navigation.back"), pick(a.actions(c), "navigation.forward")
+	a, _ := commandTestApp(t, commandTestStates()[0])
+	back, forward := pick(a.actions(), "navigation.back"), pick(a.actions(), "navigation.forward")
 	if back.id == "" || forward.id == "" || back.shortcut == forward.shortcut {
 		t.Fatalf("navigation commands or keys missing: %+v / %+v", back, forward)
 	}
@@ -233,7 +233,7 @@ func TestNavigationCommandsFollowTheStack(t *testing.T) {
 	a.workbench.navigation.observe(a)
 	a.workbench.navigation.step(a, -1)
 	a.builds++
-	if again := a.actions(c); !pick(again, "navigation.forward").enabled {
+	if again := a.actions(); !pick(again, "navigation.forward").enabled {
 		t.Fatal("Go Forward stayed disabled with a forward stop")
 	}
 }

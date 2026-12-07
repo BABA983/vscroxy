@@ -171,7 +171,10 @@ func TestDismissedUpdateNoticeStillAppearsForManualCheck(t *testing.T) {
 
 func TestManualUpdateCheckHasAStableCommand(t *testing.T) {
 	a := workspaceApp()
-	x := pick(a.actions(nil), "app.checkForUpdates")
+	// The commands are built in the window, as its menus and shortcuts read
+	// them; a window is made so the same list can be asked here.
+	ui.NewTester(a.view, 1280, 800)
+	x := pick(a.actions(), "app.checkForUpdates")
 	if x.id != "app.checkForUpdates" || !x.enabled || x.label != locales.CheckForUpdatesNow() {
 		t.Fatalf("command = %+v", x)
 	}

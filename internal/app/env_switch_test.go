@@ -17,15 +17,16 @@ func environmentShortcutApp(t *testing.T) (*app, *requestDocument, *ui.Tester, f
 	a.activeEnv = "Local"
 	d := openCleanTab(a, "Request", "https://example.test/")
 	d.composeTab, d.bodyMode, d.composeBody = composeTabBody, "Raw", `{"a":1}`
-	var takesText bool
+	// The window's context lasts as long as the tester, so the answer stays
+	// live even though the view is built once.
+	var c *ui.Context
 	tt := ui.NewTester(func() {
-		c := ui.Current()
+		c = ui.Current()
 		a.view()
-		takesText = c.FocusTakesText()
 	}, 1280, 800)
 	tt.SetLocale("en-US")
 	tt.Frame()
-	return a, d, tt, func() bool { return takesText }
+	return a, d, tt, func() bool { return c.FocusTakesText() }
 }
 
 // TestEnvironmentShortcutOpensThePicker checks Postman's Environment Selector:
@@ -64,12 +65,12 @@ func TestEnvironmentShortcutYieldsToTextFocus(t *testing.T) {
 	}{
 		{"text field", func(d *requestDocument, tt *ui.Tester) {
 			d.urlInput.Focus()
-			tt.Frame()
+			step(tt)
 			tt.Frame()
 		}},
 		{"code editor", func(d *requestDocument, tt *ui.Tester) {
 			d.unicodeHandle("body").Focus()
-			tt.Frame()
+			step(tt)
 			tt.Frame()
 		}},
 	}
@@ -94,14 +95,9 @@ func TestEnvironmentShortcutYieldsToTextFocus(t *testing.T) {
 func TestEnvironmentShortcutNeedsARequestTab(t *testing.T) {
 	a := workspaceApp()
 	a.envs = []environment{{Name: "Local"}, {Name: "Staging"}}
-	var c *ui.Context
-	tt := ui.NewTester(func() {
-		ctx := ui.Current()
-		c = ctx
-		a.view()
-	}, 1280, 800)
-	tt.Frame()
-	x := pick(a.actions(c), "environment.pick")
+	tt := ui.NewTester(a.view, 1280, 800)
+	step(tt)
+	x := pick(a.actions(), "environment.pick")
 	if x.enabled || x.reason == "" {
 		t.Fatalf("environment.pick = enabled %t reason %q, want disabled with a reason", x.enabled, x.reason)
 	}
@@ -118,14 +114,9 @@ func TestEnvironmentShortcutNeedsARequestTab(t *testing.T) {
 func TestEnvironmentShortcutOpensTheEditorWithoutAnEnvironment(t *testing.T) {
 	a := workspaceApp()
 	openCleanTab(a, "Request", "https://example.test/")
-	var c *ui.Context
-	tt := ui.NewTester(func() {
-		ctx := ui.Current()
-		c = ctx
-		a.view()
-	}, 1280, 800)
-	tt.Frame()
-	if x := pick(a.actions(c), "environment.pick"); !x.enabled {
+	tt := ui.NewTester(a.view, 1280, 800)
+	step(tt)
+	if x := pick(a.actions(), "environment.pick"); !x.enabled {
 		t.Fatalf("environment.pick is disabled on a request tab: %q", x.reason)
 	}
 	tt.Key(ui.Alt, ui.KeyE)

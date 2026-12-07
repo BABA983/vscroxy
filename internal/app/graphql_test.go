@@ -204,7 +204,7 @@ func TestGraphQLSchemaCompletionHoverAndDiagnostics(t *testing.T) {
 	}
 
 	d.graphql.Query = "query Q {\n  viewer {\n    na\n  }\n}"
-	tt.Frame()
+	step(tt)
 	d.queryEditor.OnCompletion(editor.CompletionRequest{Offset: strings.Index(d.graphql.Query, "na") + 2})
 	tt.Frame()
 	if !tt.HasText("name") {
@@ -212,7 +212,7 @@ func TestGraphQLSchemaCompletionHoverAndDiagnostics(t *testing.T) {
 	}
 
 	d.graphql.Query = "query Q { viewer { name } }"
-	tt.Frame()
+	step(tt)
 	d.queryEditor.OnHover(editor.HoverRequest{Offset: strings.Index(d.graphql.Query, "name") + 1})
 	tt.Frame()
 	if !tt.HasText("name: String!") {
@@ -220,7 +220,7 @@ func TestGraphQLSchemaCompletionHoverAndDiagnostics(t *testing.T) {
 	}
 
 	d.graphql.Query = "query Q { viewer { nope } }"
-	tt.Frame()
+	step(tt)
 	diagnostics := d.queryEditor.Diagnostics()
 	if len(diagnostics) != 1 || !strings.Contains(diagnostics[0].Message, "nope") {
 		t.Fatalf("diagnostics = %+v", diagnostics)
@@ -276,7 +276,7 @@ func TestGraphQLOperationAutoSelectsSingle(t *testing.T) {
 		t.Fatalf("single-operation body = %s, %v", prepared.Body, err)
 	}
 	d.graphql.Query = "{ viewer { id } }"
-	tt.Frame()
+	step(tt)
 	prepared, err = d.draft().Prepare(nil)
 	if err != nil || strings.Contains(prepared.Body, "operationName") {
 		t.Fatalf("anonymous body = %s, %v", prepared.Body, err)
@@ -422,7 +422,7 @@ func TestGraphQLOperationSelectionSurvivesEditing(t *testing.T) {
 		t.Fatalf("a matching selection showed the placeholder: %v", tt.Texts())
 	}
 	d.graphql.Query = "query Writ { viewer { id } }"
-	tt.Frame()
+	step(tt)
 	if d.graphql.OperationName != "Write" {
 		t.Fatalf("editing cleared the saved operation: %q", d.graphql.OperationName)
 	}
@@ -430,7 +430,7 @@ func TestGraphQLOperationSelectionSurvivesEditing(t *testing.T) {
 		t.Fatalf("a stale selection did not show the placeholder: %v", tt.Texts())
 	}
 	d.graphql.Query = multi
-	tt.Frame()
+	step(tt)
 	if d.graphql.OperationName != "Write" || tt.HasText("Select operation") {
 		t.Fatalf("the selection did not return: %q, %v", d.graphql.OperationName, tt.Texts())
 	}
@@ -439,7 +439,7 @@ func TestGraphQLOperationSelectionSurvivesEditing(t *testing.T) {
 		t.Fatalf("send body = %s, %v", prepared.Body, err)
 	}
 	d.graphql.Query = "query Write {"
-	tt.Frame()
+	step(tt)
 	if d.graphql.OperationName != "Write" {
 		t.Fatalf("a malformed edit cleared the saved operation: %q", d.graphql.OperationName)
 	}

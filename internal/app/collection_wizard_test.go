@@ -389,9 +389,9 @@ func TestCollectionWizardStructureDragAndKeyboard(t *testing.T) {
 	if !ok {
 		t.Fatal("missing root")
 	}
-	tt.Press(from.X+12, from.Y+from.H/2)
-	tt.Move(to.X+12, to.Y+to.H/2)
-	tt.Release(to.X+12, to.Y+to.H/2)
+	tt.Press(ui.Point{X: from.X + 12, Y: from.Y + from.H/2}, 0)
+	tt.MoveTo(ui.Point{X: to.X + 12, Y: to.Y + to.H/2})
+	tt.Release(ui.Point{X: to.X + 12, Y: to.Y + to.H/2})
 	if w.groups[0].folder != "" {
 		t.Fatal("drag did not move request to collection root")
 	}

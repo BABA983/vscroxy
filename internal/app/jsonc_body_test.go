@@ -173,6 +173,7 @@ func TestBodyJSONTreeShowsStopLineInTheViewer(t *testing.T) {
 	tt.SetLocale("en-US")
 	tt.Frame()
 	a.bodyMode[0] = 2 // choose JSON after the first frame syncs the selection
+	step(tt)
 	waitInspection(t, tt, func() bool { return a.jsonReader[0].ready })
 	want := parseJSON(body).stop
 	if !tt.HasText(want) {
@@ -272,6 +273,7 @@ func TestNonJSONBodiesStayStrictOnly(t *testing.T) {
 			tt.SetLocale("en-US")
 			tt.Frame()
 			a.bodyMode[0] = 1 // Pretty
+			step(tt)
 			waitInspection(t, tt, func() bool { return a.jsonReader[0].ready })
 			if got := a.bodyText[0].Buffer.String(); got != tc.body {
 				t.Fatalf("Pretty mangled %q into %q", tc.body, got)
@@ -280,6 +282,7 @@ func TestNonJSONBodiesStayStrictOnly(t *testing.T) {
 				t.Fatal("a fault-tolerant worker started for non-JSON bytes")
 			}
 			a.bodyMode[0] = 2 // JSON
+			step(tt)
 			waitInspection(t, tt, func() bool { return a.jsonReader[0].ready })
 			if !tt.HasText(locales.BodyIsNotJsonShowing()) || tt.HasText("Parsing stopped at") {
 				t.Fatalf("JSON mode changed the notice: %q", tt.Texts())
@@ -318,6 +321,7 @@ func TestBodyJSONPlainTextKeepsOldNotice(t *testing.T) {
 		tt.SetLocale("en-US")
 		tt.Frame()
 		a.bodyMode[0] = 2
+		step(tt)
 		waitInspection(t, tt, func() bool { return a.jsonReader[0].ready })
 		if !tt.HasText(locales.BodyIsNotJsonShowing()) {
 			t.Fatalf("%q lost the old notice: %q", body, tt.Texts())
@@ -337,6 +341,7 @@ func TestBodyPrettyShowsStopLineForPartialTree(t *testing.T) {
 	tt.SetLocale("en-US")
 	tt.Frame()
 	a.bodyMode[0] = 1
+	step(tt)
 	waitInspection(t, tt, func() bool { return a.jsonReader[0].ready })
 	want := parseJSON(body).stop
 	if !tt.HasText(want) {

@@ -69,7 +69,7 @@ func TestEnvQuickLookEditsCurrentInline(t *testing.T) {
 	if !ok {
 		t.Fatalf("the Current cell is not editable: %v", tt.Texts())
 	}
-	tt.ClickAt(field.Bounds.X+20, field.Bounds.Y+field.Bounds.H/2)
+	tt.ClickAt(ui.Point{X: field.Bounds.X + 20, Y: field.Bounds.Y + field.Bounds.H/2})
 	tt.Key(ui.Cmd, ui.KeyA)
 	tt.Type("https://inline.example")
 	tt.Frame()

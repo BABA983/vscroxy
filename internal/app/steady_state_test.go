@@ -60,7 +60,7 @@ func TestAutoSelectHeapStaysFlatAtTheLimit(t *testing.T) {
 		a.pending = append(a.pending, steadyCaptureFlow(i))
 		a.mu.Unlock()
 		a.drain()
-		tt.Frame()
+		step(tt)
 		switch i + 1 {
 		case 500, 1000, 1500, 2000:
 			heap := heapInUseMiB()

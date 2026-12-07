@@ -303,7 +303,7 @@ func TestProtobufReaderHasOneOwnerWhenRequestAndResponseBothRead(t *testing.T) {
 	// still reads as protobuf and must not build a second List over it.
 	a.inspect.focus = 0
 	a.inspect.tab[0], a.inspect.tab[1] = composeTabBody, resViewBody
-	tt.Frame()
+	step(tt)
 	readers := 0
 	for _, text := range tt.Texts() {
 		if text == "Protobuf reader" {
@@ -339,7 +339,7 @@ func TestProtobufInspectorLoadsSchemaAndSelectsMessages(t *testing.T) {
 		// decoded messages; the editor's Body view is a plain column.
 		if r, ok := tt.Find("Protobuf reader"); ok &&
 			(label == "Message 2" || label == "Copy decoded" || label == "Search protobuf messages" || label == "Protobuf message type" || label == "Schema…") {
-			tt.Scroll(r.X+4, r.Y+r.H/2, 0, -320)
+			tt.Scroll(ui.Point{X: r.X + 4, Y: r.Y + r.H/2}, 0, -320)
 			if label == "Message 2" || label == "Copy decoded" {
 				// Stop when the action is wholly inside the reader: scrolling
 				// straight to the bottom can take a decoded message's header
@@ -348,7 +348,7 @@ func TestProtobufInspectorLoadsSchemaAndSelectsMessages(t *testing.T) {
 					if target, ok := tt.Find(label); ok && target.H > 0 && target.Y >= r.Y && target.Y+target.H <= r.Y+r.H {
 						break
 					}
-					tt.Scroll(r.X+4, r.Y+r.H/2, 0, 24)
+					tt.Scroll(ui.Point{X: r.X + 4, Y: r.Y + r.H/2}, 0, 24)
 				}
 			}
 		}
@@ -392,7 +392,7 @@ func TestProtobufInspectorLoadsSchemaAndSelectsMessages(t *testing.T) {
 		t.Fatalf("copied selected named message: %q", text)
 	}
 	a.pending = []capture.Flow{{ID: 5, Method: "GET", Host: "other.example.com", Path: "/new", Kind: "http"}}
-	tt.Frame()
+	step(tt)
 	click("Copy decoded")
 	if text := strings.Join(strings.Fields(tt.Clipboard()), " "); text != `title: "beta"` {
 		t.Fatalf("incoming traffic changed the selected protobuf message: %q", text)
@@ -403,7 +403,7 @@ func TestProtobufInspectorLoadsSchemaAndSelectsMessages(t *testing.T) {
 		t.Fatal("search must keep the matching message and safely remap selection")
 	}
 	a.pending = []capture.Flow{{ID: 6, Method: "GET", Host: "other.example.com", Path: "/another", Kind: "http"}}
-	tt.Frame()
+	step(tt)
 	if !tt.HasText("1 of 2 messages") || !tt.HasText("alpha") {
 		t.Fatal("incoming traffic reset protobuf search")
 	}
@@ -427,7 +427,7 @@ func TestProtobufInspectorLoadsSchemaAndSelectsMessages(t *testing.T) {
 	// The old async result must not stay cached under that reused ID.
 	a.flows[0].reqBody = string(pbMessage(pbBytes(1, []byte("replacement"))))
 	a.replaceSession(a.flows, a.frames)
-	tt.Frame()
+	step(tt)
 	wait("query:")
 	click("Copy decoded")
 	if !strings.Contains(tt.Clipboard(), "replacement") {

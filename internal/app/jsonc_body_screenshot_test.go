@@ -62,7 +62,6 @@ func TestBodyJSONCScreenshots(t *testing.T) {
 					c := ui.Current()
 					th := uikit.Theme(dark)
 					c.SetTheme(th)
-					// TODO(mygo 1.0): .Background(th.Background) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 					ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill), s.Background(th.Background), s.Padding(16)).Children(func() {
 						a.bodySideView(a.flows[0], 0)
 					})

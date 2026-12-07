@@ -23,11 +23,11 @@ func TestSettingsScrollReachesItsLastRow(t *testing.T) {
 	}
 	tt.Frame()
 	a.workbench.focused = true
-	tt.Frame()
+	step(tt)
 	a.inspect.tab[0] = composeTabSettings
+	step(tt)
 	tt.Frame()
-	tt.Frame()
-	tt.Scroll(300, 500, 0, 1e6)
+	tt.Scroll(ui.Point{X: 300, Y: 500}, 0, 1e6)
 	tt.Frame()
 
 	title, ok := tt.Find(locales.SocketPath())
@@ -104,7 +104,7 @@ func TestCapturedHeaderRowsStayOneLineWithTheWholeValueOnHover(t *testing.T) {
 	}
 	tt.Frame()
 	a.inspect.tab[0], a.inspect.tab[1] = composeTabRaw, resViewHeaders
-	tt.Frame()
+	step(tt)
 	tt.Frame()
 
 	keyText, ok := tt.Find("Access-Control-Allow-Headers")
@@ -159,7 +159,7 @@ func TestCapturedHeaderRowsStayOneLineWithTheWholeValueOnHover(t *testing.T) {
 func TestResponseTabsFitTheirStrip(t *testing.T) {
 	for _, width := range []int{1280, 960} {
 		g := NewGallery("capture-traffic")
-		tt := ui.NewTester(g.View, width, 800)
+		tt := ui.NewTester(g.View, float32(width), 800)
 		tt.SetLocale("en-US")
 		tt.Frame()
 

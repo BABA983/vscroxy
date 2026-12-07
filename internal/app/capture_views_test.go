@@ -35,25 +35,25 @@ func captureViewsApp(t *testing.T, flows ...flow) (*app, *captureViews) {
 
 // captureViewsFrame draws what this file owns, the way the app wires it: the
 // results come in, the widgets' edits go to the view, the controls draw, and
-// the frame's edits go back to the view.
-func captureViewsFrame(a *app, v *captureViews) func(*ui.Context) {
+// the frame's edits go back to the view. The view is drawn once; what ran
+// every frame runs on the model's clock, as beforeTick does for the app.
+func captureViewsFrame(a *app, v *captureViews) func() {
 	return func() {
 		c := ui.Current()
 		c.SetTheme(uikit.Theme(a.dark))
 		t := c.Theme()
+		beforeTick = func() {
+			v.drain(a)
+			v.sync(a)
+			v.capture(a)
+		}
 		v.drain(a)
 		v.sync(a)
 		ui.Column().Style(style.Width(style.Fill), style.Height(style.Fill), style.Background(style.Palette.Background)).Children(func() {
 			v.sidebar(t, a)
-			// The app's Traffic heading carries this action; the harness
-			// draws it here so the views model stays testable on its own.
-			if uikit.SidebarButton(locales.NewView(), locales.ANewViewWithIts(), plusIcon, false).Clicked() {
-				v.capture(a)
-				v.newView(a)
-			}
-			ui.Textf("rows: %d", len(a.visible))
-			ui.Text("search: " + a.query)
-			ui.Text("filter: " + a.filter)
+			ui.Text(see(func() string { return fmt.Sprintf("rows: %d", len(a.visible)) }))
+			ui.Text(see(func() string { return "search: " + a.query }))
+			ui.Text(see(func() string { return "filter: " + a.filter }))
 		})
 		v.modals(t, a)
 		v.capture(a)
@@ -380,7 +380,7 @@ func TestCaptureViewsKeepTheirOwnConditions(t *testing.T) {
 	// The first view narrows to the failing exchange, which it keeps while
 	// another view shows everything.
 	a.filter = "errors"
-	tt.Frame()
+	step(tt)
 	if got := visibleIDs(a); len(got) != 1 || got[0] != 2 {
 		t.Fatalf("the error filter showed %v", got)
 	}
@@ -393,7 +393,7 @@ func TestCaptureViewsKeepTheirOwnConditions(t *testing.T) {
 	}
 	// The second view gets its own search.
 	a.query = "login"
-	tt.Frame()
+	step(tt)
 	if got := visibleIDs(a); len(got) != 1 || got[0] != 2 {
 		t.Fatalf("the search showed %v", got)
 	}
@@ -433,9 +433,9 @@ func TestSavedCaptureFiltersSurviveRestart(t *testing.T) {
 	a.filter = "errors"
 	a.filterStatus = "4xx"
 	a.filterTriage = captureTriage{Host: "api.example.com", Client: "Browser"}
-	tt.Frame()
+	step(tt)
 	v.openSaved(a)
-	tt.Frame()
+	step(tt)
 	click("Filter name")
 	tt.Key(ui.Cmd, ui.KeyA)
 	tt.Type("Failing calls")
@@ -471,7 +471,7 @@ func TestSavedCaptureFiltersSurviveRestart(t *testing.T) {
 		}
 	}
 	v2.openSaved(a2)
-	tt2.Frame()
+	step(tt2)
 	click2(`Apply "Failing calls"`)
 	if a2.filter != "errors" || a2.filterStatus != "4xx" || a2.filterTriage != a.filterTriage {
 		t.Fatalf("applying gave %q, %q and %+v", a2.filter, a2.filterStatus, a2.filterTriage)
@@ -522,7 +522,7 @@ func TestSavedCaptureFilterWriteFailureIsVisible(t *testing.T) {
 		}
 	}
 	v.openSaved(a)
-	tt.Frame()
+	step(tt)
 	click("Filter name")
 	tt.Key(ui.Cmd, ui.KeyA)
 	tt.Type("Lost")
@@ -582,9 +582,9 @@ func TestCaptureViewBodyFilterSearchesWholeSpilledBodies(t *testing.T) {
 		t.Fatalf("the app's own pass showed %v", got)
 	}
 	tt := ui.NewTester(captureViewsFrame(a, v), 1100, 620)
-	tt.Frame()
+	step(tt)
 	if got := visibleIDs(a); len(got) != 2 || got[0] != 1 || got[1] != 2 {
-		t.Fatalf("the frame after the app's own pass showed %v", got)
+		t.Fatalf("the tick after the app's own pass showed %v", got)
 	}
 	// Hooked at the end of the app's filter, the same pass keeps the body
 	// condition without waiting for a frame.
@@ -655,7 +655,7 @@ func TestCaptureViewControlsAreWiredIntoTheWorkspace(t *testing.T) {
 	tt.Type("projects")
 	click("Apply")
 	settle(t, a, &a.views)
-	tt.Frame()
+	step(tt)
 	if got := visibleIDs(a); len(got) != 1 || got[0] != 1 || !a.filtersActive() {
 		t.Fatalf("workspace body filter: %v", got)
 	}
@@ -665,7 +665,7 @@ func TestCaptureViewControlsAreWiredIntoTheWorkspace(t *testing.T) {
 	}
 	click("Capture view: projects")
 	settle(t, a, &a.views)
-	tt.Frame()
+	step(tt)
 	if len(a.visible) != 1 || !strings.Contains(a.views.bodyFilter(), "projects") {
 		t.Fatal("returning to a view lost its body condition")
 	}
@@ -792,13 +792,13 @@ func TestLoneDefaultViewDrawsNoRow(t *testing.T) {
 		t.Fatalf("the lone default view drew a row: %q", tt.Texts())
 	}
 	v.views[0].name = "Mine"
-	tt.Frame()
+	step(tt)
 	if !tt.HasText(locales.CaptureViewNamed("Mine")) {
 		t.Fatalf("a named single view drew no row: %q", tt.Texts())
 	}
 	v.views[0].name = ""
 	v.newView(a)
-	tt.Frame()
+	step(tt)
 	for _, name := range []string{"View 1", "View 2"} {
 		if !tt.HasText(locales.CaptureViewNamed(name)) {
 			t.Fatalf("two views left %s without a row: %q", name, tt.Texts())
@@ -818,7 +818,7 @@ func TestViewsAreNamedByWhatTheyShowAndCanBeRenamed(t *testing.T) {
 	}
 	a.filter = "host:api.example.com"
 	a.filterStatus = "4xx"
-	tt.Frame()
+	step(tt)
 	if !tt.HasText("Capture view: api.example.com · 4xx") {
 		t.Fatalf("the narrowed view is not named by its conditions: %q", tt.Texts())
 	}

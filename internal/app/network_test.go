@@ -361,7 +361,7 @@ func TestNetworkModalEditsAndConfirmsDeletionAt960(t *testing.T) {
 		tt.Frame()
 	}
 	a.openNetwork()
-	tt.Frame()
+	step(tt)
 	edit("Preset name", "Reopened")
 	click("Save & apply")
 	if a.throttle.Name != "Reopened" {
@@ -456,7 +456,7 @@ func TestNetworkRuleEditorCopiesConditionsAndPersists(t *testing.T) {
 	}
 	// A preview describes the probabilistic branch, not guaranteed later steps.
 	a.ruleUI.test = "GET https://example.test/api"
-	tt.Frame()
+	step(tt)
 	if !tt.HasText("25% chance of disconnect; later steps assume the request continues") {
 		t.Fatal("preview concealed the conditional network failure", tt.Texts())
 	}
@@ -495,6 +495,7 @@ func TestNetworkOffPersistsAllRuleDisablesOrLeavesConditionsAlone(t *testing.T) 
 		t.Fatal("failed Off modified the running configuration")
 	}
 	a.rulesPath = filepath.Join(t.TempDir(), "rules.json")
+	step(tt)
 	if err := tt.Click("Manage"); err != nil {
 		t.Fatal(err)
 	}

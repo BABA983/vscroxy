@@ -313,7 +313,7 @@ func TestVariablesTablePersistsAndResetsCurrent(t *testing.T) {
 		t.Fatalf("persist = %+v", a.envs[0])
 	}
 	a.openVars()
-	tt.Frame()
+	step(tt)
 	if err := tt.Click("Reset current value 1"); err != nil {
 		t.Fatal(err)
 	}
@@ -490,12 +490,12 @@ func TestVariableCompletionAndHoverInURL(t *testing.T) {
 		t.Fatalf("completion wrote %q", a.composeURL)
 	}
 	a.composeURL = "{{baseUrl}}/projects?q={{missing}}"
-	tt.Frame()
+	step(tt)
 	rect, ok := tt.Find("URL")
 	if !ok {
 		t.Fatal("URL field missing")
 	}
-	tt.Move(rect.X+24, rect.Y+rect.H/2)
+	tt.MoveTo(ui.Point{X: rect.X + 24, Y: rect.Y + rect.H/2})
 	tt.Advance(700 * time.Millisecond)
 	tt.Frame()
 	if !tt.HasText("https://api.example.com") || !tt.HasText("undefined") {
@@ -550,7 +550,7 @@ func TestVariableCompletionInHeaderAndAuthFields(t *testing.T) {
 	}
 
 	d.composeTab, d.auth.Type, d.auth.Token = composeTabAuth, "Bearer", ""
-	tt.Frame()
+	step(tt)
 	if err := clickLabel(tt, "Bearer token"); err != nil {
 		t.Fatal(err)
 	}

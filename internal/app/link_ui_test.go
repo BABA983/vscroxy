@@ -13,7 +13,7 @@ import (
 
 // capturedLinkTester opens a response body in the mode a captured content
 // type selects, so tests click the same richtext links a person would.
-func capturedLinkTester(t *testing.T, contentType, body, mode string) (*app, *ui.Tester, *ui.Context) {
+func capturedLinkTester(t *testing.T, contentType, body, mode string) (*app, *ui.Tester) {
 	t.Helper()
 	a := snapshotApp()
 	a.flows[0].respHeader = http.Header{"Content-Type": {contentType}}
@@ -26,11 +26,10 @@ func capturedLinkTester(t *testing.T, contentType, body, mode string) (*app, *ui
 	a.bodyMode[0] = index
 	a.bodyFormatByType = map[string]string{contentType: mode}
 	openResponseBody(a)
-	var c *ui.Context
-	tt := ui.NewTester(func() { ctx := ui.Current(); c = ctx; a.view() }, 1440, 900)
+	tt := ui.NewTester(a.view, 1440, 900)
 	tt.SetLocale("en-US")
 	tt.Frame()
-	return a, tt, c
+	return a, tt
 }
 
 // clickBodyRichtextLink finds a link by the pointer cursor the rich text
@@ -45,9 +44,9 @@ func clickBodyRichtextLink(t *testing.T, tt *ui.Tester) {
 		r := node.Bounds
 		for y := r.Y + 3; y < min(r.Y+48, r.Y+r.H-3); y += 4 {
 			for x := r.X + 3; x < min(r.X+360, r.X+r.W-3); x += 5 {
-				tt.Move(x, y)
+				tt.MoveTo(ui.Point{X: x, Y: y})
 				if tt.Cursor() == s.CursorPointer {
-					tt.ClickAt(x, y)
+					tt.ClickAt(ui.Point{X: x, Y: y})
 					return
 				}
 			}
@@ -58,9 +57,9 @@ func clickBodyRichtextLink(t *testing.T, tt *ui.Tester) {
 
 func TestCapturedMarkdownLinkAsksBeforeOpening(t *testing.T) {
 	target := "https://example.com/report"
-	a, tt, _ := capturedLinkTester(t, "text/markdown", "[the report]("+target+")", "Markdown")
+	a, tt := capturedLinkTester(t, "text/markdown", "[the report]("+target+")", "Markdown")
 	clickBodyRichtextLink(t, tt)
-	tt.Frame()
+	step(tt)
 	if !a.linkPrompt.open || a.linkPrompt.raw != target {
 		t.Fatalf("no confirmation for %q: %+v", target, a.linkPrompt)
 	}
@@ -92,9 +91,9 @@ func TestCapturedMarkdownLinkAsksBeforeOpening(t *testing.T) {
 
 func TestCapturedHTMLLinkCanOpenAfterConfirmation(t *testing.T) {
 	target := "https://example.com/page?item=42"
-	a, tt, _ := capturedLinkTester(t, "text/html", `<p>Read <a href="`+target+`">the page</a></p>`, "Preview")
+	a, tt := capturedLinkTester(t, "text/html", `<p>Read <a href="`+target+`">the page</a></p>`, "Preview")
 	clickBodyRichtextLink(t, tt)
-	tt.Frame()
+	step(tt)
 	if !a.linkPrompt.open || a.linkPrompt.raw != target {
 		t.Fatalf("no confirmation for %q: %+v", target, a.linkPrompt)
 	}
@@ -111,11 +110,11 @@ func TestCapturedHTMLLinkCanOpenAfterConfirmation(t *testing.T) {
 }
 
 func TestBlockedCapturedLinkShowsWhy(t *testing.T) {
-	a, tt, c := capturedLinkTester(t, "text/markdown", "[the action](javascript:alert(1))", "Markdown")
+	a, tt := capturedLinkTester(t, "text/markdown", "[the action](javascript:alert(1))", "Markdown")
 	// MyGo does not make a dangerous Markdown href clickable at all. The
 	// guard also refuses one handed to it from any other content surface.
-	a.openCapturedLink(c, "javascript:alert(1)")
-	tt.Frame()
+	a.openCapturedLink("javascript:alert(1)")
+	step(tt)
 	if a.linkPrompt.target.block == linkBlockNone || !a.linkPrompt.open {
 		t.Fatalf("javascript: link was not blocked: %+v", a.linkPrompt)
 	}
@@ -133,9 +132,9 @@ func TestBlockedCapturedLinkShowsWhy(t *testing.T) {
 func TestTrustedHostIsSavedAndClearable(t *testing.T) {
 	target := "https://example.com/second-page"
 	trusted := classifyLink(target).trustKey
-	a, tt, _ := capturedLinkTester(t, "text/markdown", "[first]("+target+")", "Markdown")
+	a, tt := capturedLinkTester(t, "text/markdown", "[first]("+target+")", "Markdown")
 	clickBodyRichtextLink(t, tt)
-	tt.Frame()
+	step(tt)
 	if err := tt.Click(locales.TrustThisHost()); err != nil {
 		t.Fatalf("click Trust this host: %v; texts: %q", err, tt.Texts())
 	}
@@ -151,13 +150,13 @@ func TestTrustedHostIsSavedAndClearable(t *testing.T) {
 	}
 
 	clickBodyRichtextLink(t, tt)
-	tt.Frame()
+	step(tt)
 	if a.linkPrompt.open {
 		t.Fatal("the trusted host opened the confirmation again")
 	}
 
 	a.settingsOpen, a.settingsTab, a.settingsChoice = true, 0, "0"
-	tt.Frame()
+	step(tt)
 	if err := clickVisible(tt, 800, 500, locales.ClearTrustedLinkHosts()); err != nil {
 		t.Fatalf("click Clear trusted hosts: %v; texts: %q", err, tt.Texts())
 	}
@@ -178,7 +177,7 @@ func TestImportedDescriptionLinkAsksBeforeOpening(t *testing.T) {
 	if !ok {
 		t.Fatalf("the description's link is not in the dialog: %q", tt.Texts())
 	}
-	tt.ClickAt(link.Bounds.X+link.Bounds.W/2, link.Bounds.Y+link.Bounds.H/2)
+	tt.ClickAt(link.Bounds.Center())
 	tt.Frame()
 	if !a.linkPrompt.open || a.linkPrompt.raw != raw {
 		t.Fatalf("an imported description's link was not confirmed: %+v", a.linkPrompt)
@@ -189,9 +188,9 @@ func TestImportedDescriptionLinkAsksBeforeOpening(t *testing.T) {
 }
 
 func TestMalformedNumericHostShowsWhy(t *testing.T) {
-	a, tt, c := capturedLinkTester(t, "text/markdown", "[report](https://example.com/report)", "Markdown")
-	a.openCapturedLink(c, "http://1.2.3.4.5/x")
-	tt.Frame()
+	a, tt := capturedLinkTester(t, "text/markdown", "[report](https://example.com/report)", "Markdown")
+	a.openCapturedLink("http://1.2.3.4.5/x")
+	step(tt)
 	if !tt.HasText(locales.ExternalLinkNumericHostWarning()) {
 		t.Errorf("a numeric host that cannot parse has no warning: %q", tt.Texts())
 	}
@@ -204,9 +203,9 @@ func TestMalformedNumericHostShowsWhy(t *testing.T) {
 }
 
 func TestUnusualLinkCannotBeTrusted(t *testing.T) {
-	a, tt, c := capturedLinkTester(t, "text/markdown", "[report](https://example.com/report)", "Markdown")
-	a.openCapturedLink(c, "http://user@evil.com@good.com/report")
-	tt.Frame()
+	a, tt := capturedLinkTester(t, "text/markdown", "[report](https://example.com/report)", "Markdown")
+	a.openCapturedLink("http://user@evil.com@good.com/report")
+	step(tt)
 	if !tt.HasText(locales.ExternalLinkUnusual()) || !tt.HasText(locales.ExternalLinkUserinfoWarning()) {
 		t.Errorf("the disguised host has no warning: %q", tt.Texts())
 	}

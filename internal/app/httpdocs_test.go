@@ -80,7 +80,7 @@ func TestHeaderGridCompletesNamesAndValues(t *testing.T) {
 
 	d.headerRows[0].Name = "Content-Type"
 	d.unicodeHandle("header-value-1").Focus()
-	tt.Frame()
+	step(tt)
 	tt.Type("app")
 	tt.Frame()
 	if !a.varsComplete.open || a.varsComplete.kind != completeHeaderValue {

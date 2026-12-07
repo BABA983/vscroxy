@@ -67,7 +67,7 @@ func TestTokenLinksConfirmedApplication(t *testing.T) {
 	if a.tokenLinks.applied || a.requests[0].Post != before {
 		t.Fatal("applied without acknowledgment")
 	}
-	tt.Scroll(500, 350, 0, 10000)
+	tt.Scroll(ui.Point{X: 500, Y: 350}, 0, 10000)
 	if err := tt.Click("I reviewed these script and credential changes"); err != nil {
 		t.Fatal(err)
 	}

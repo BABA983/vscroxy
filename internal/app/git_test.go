@@ -262,7 +262,7 @@ func TestGitPanelCommitsTheSelectedFile(t *testing.T) {
 	if !ok {
 		t.Fatal("no commit message field")
 	}
-	tt.ClickAt(info.Bounds.X+info.Bounds.W/2, info.Bounds.Y+info.Bounds.H/2)
+	tt.ClickAt(ui.Point{X: info.Bounds.X + info.Bounds.W/2, Y: info.Bounds.Y + info.Bounds.H/2})
 	tt.Frame()
 	tt.Type("add a")
 	tt.Frame()

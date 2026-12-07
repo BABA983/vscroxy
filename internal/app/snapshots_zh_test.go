@@ -145,7 +145,7 @@ func TestUISnapshotsChinese(t *testing.T) {
 					if state.setup != nil {
 						state.setup(a)
 					}
-					tt := ui.NewTester(func() { a.view() }, width, 800)
+					tt := ui.NewTester(func() { a.view() }, float32(width), 800)
 					tt.SetLocale("zh-Hans")
 					tt.Frame()
 					if state.act != nil {

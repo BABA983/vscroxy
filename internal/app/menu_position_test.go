@@ -27,7 +27,7 @@ func TestContextMenuOpensAtThePointerAndMarksItsRow(t *testing.T) {
 		t.Fatalf("the second request is not in the tree: %v", tt.Texts())
 	}
 	x, y := row.X+row.W/2, row.Y+row.H/2
-	tt.RightClickAt(x, y)
+	tt.RightClickAt(ui.Point{X: x, Y: y})
 	tt.Frame()
 	// Send is the tree menu's first item: the run actions come before Open.
 	if !slices.Contains(tt.Menu(), locales.SendRequest()) {

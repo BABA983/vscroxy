@@ -227,14 +227,13 @@ func TestCapturedHeaderRhythm(t *testing.T) {
 				}
 				a.inspectCapture(a.flows[0].id)
 				a.page = pageLive
-				var ctx *ui.Context
-				tt := ui.NewTester(func() { c := ui.Current(); ctx = c; a.view() }, width, 760)
+				tt := ui.NewTester(a.view, float32(width), 760)
 				tt.Frame()
 				tt.Frame()
 				rows := a.capturedRowHandlesFor(a.live)
-				head := rows.headRow.Bounds(ctx)
-				urlRow := rows.urlRow.Bounds(ctx)
-				pane := a.workbench.inspector.Bounds(ctx)
+				head := rows.headRow.Bounds()
+				urlRow := rows.urlRow.Bounds()
+				pane := a.workbench.inspector.Bounds()
 				if head.H <= 0 || urlRow.H <= 0 || pane.W <= 0 {
 					t.Fatalf("the captured pane did not lay out: head %v, url %v, pane %v", head, urlRow, pane)
 				}
@@ -242,7 +241,7 @@ func TestCapturedHeaderRhythm(t *testing.T) {
 					t.Errorf("header row %v does not fill the pane %v", head, pane)
 				}
 				if matched {
-					saved := rows.savedRow.Bounds(ctx)
+					saved := rows.savedRow.Bounds()
 					if !near(saved.H, 20) {
 						t.Errorf("Saved row height = %v, want 20", saved.H)
 					}
@@ -279,15 +278,14 @@ func TestCapturedSavedLinkFitsALongName(t *testing.T) {
 	a.requests[0].Name = name
 	a.inspectCapture(a.flows[0].id)
 	a.page = pageLive
-	var ctx *ui.Context
-	tt := ui.NewTester(func() { c := ui.Current(); ctx = c; a.view() }, 1280, 760)
+	tt := ui.NewTester(a.view, 1280, 760)
 	tt.Frame()
 	tt.Frame()
 	link, ok := tt.Find(locales.SavedRequest(name))
 	if !ok {
 		t.Fatalf("no Saved link: %v", tt.Texts())
 	}
-	pane := a.workbench.inspector.Bounds(ctx)
+	pane := a.workbench.inspector.Bounds()
 	if right := link.X + link.W; right > pane.X+pane.W-12+0.01 {
 		t.Errorf("the Saved link ends at %.1f, past the pane's 12-point padding at %.1f", right, pane.X+pane.W-12)
 	}

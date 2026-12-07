@@ -158,13 +158,13 @@ func TestResponseBodySaveAvailability(t *testing.T) {
 	d.response = &capture.Flow{Status: 200, ResponseBody: `{"n":1}`}
 	for format := range responseFormats {
 		d.responseView = format
-		tt.Frame()
+		step(tt)
 		if save, ok := tt.AccessByRole(ui.RoleButton, "Save body…"); !ok || save.Disabled {
 			t.Fatalf("save is missing or disabled in response format %d", format)
 		}
 	}
 	d.composeWaiting = true
-	tt.Frame()
+	step(tt)
 	if _, ok := tt.Find("Save body…"); ok {
 		t.Fatal("save is available while a response is pending")
 	}
@@ -401,7 +401,7 @@ func TestExportReviewOwnsCopyAndRequiresFreshConsent(t *testing.T) {
 	}
 	tt.Frame()
 	a.reviewExport("Again", "variables.json", []byte(`{"values":[]}`), nil)
-	tt.Frame()
+	step(tt)
 	if a.exportUI.unredacted || a.exportUI.reviewed {
 		t.Fatal("a new export reused unredacted mode or consent")
 	}

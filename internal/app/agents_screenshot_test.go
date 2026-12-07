@@ -40,7 +40,7 @@ func TestAgentsSettingsScreenshots(t *testing.T) {
 			tt.SetDark(dark)
 			tt.SetScale(2)
 			tt.Frame()
-			tt.Scroll(550, 550, 0, 330)
+			tt.Scroll(ui.Point{X: 550, Y: 550}, 0, 330)
 			tt.Frame()
 			for _, want := range []string{
 				locales.AiAgents(), locales.McpClient(), locales.Pi(), locales.Codex(),

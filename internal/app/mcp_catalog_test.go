@@ -23,7 +23,7 @@ func TestMCPCatalogFollowsTheRequestTab(t *testing.T) {
 	}
 
 	u.tab = mcpTabTools
-	tt.Frame()
+	step(tt)
 	tt.Frame()
 	if !tt.HasText("Echo") || tt.HasText("Welcome") {
 		t.Fatalf("tools tab did not show the tools catalog: %v", tt.Texts())
@@ -36,7 +36,7 @@ func TestMCPCatalogFollowsTheRequestTab(t *testing.T) {
 		t.Fatalf("clicking a tool chose row %d, tool %q", u.catalogRow, a.requestDocument.mcpConfig.Tool)
 	}
 	u.tab = mcpTabResources
-	tt.Frame()
+	step(tt)
 	tt.Frame()
 	if err := tt.Click("Welcome"); err != nil {
 		t.Fatal(err)
@@ -46,7 +46,7 @@ func TestMCPCatalogFollowsTheRequestTab(t *testing.T) {
 		t.Fatalf("clicking a resource chose row %d, URI %q", u.catalogRow, a.requestDocument.mcpConfig.ResourceURI)
 	}
 	u.tab = mcpTabPrompts
-	tt.Frame()
+	step(tt)
 	tt.Frame()
 	if err := tt.Click("Greet"); err != nil {
 		t.Fatal(err)

@@ -77,12 +77,9 @@ func TestVSCodeFeaturesScreenshots(t *testing.T) {
 				// The native menu bar is outside the window image, so render
 				// its View entries in a tester panel using the real menu.
 				tt := ui.NewTester(func() {
-					c := ui.Current()
-					c.SetTheme(uikit.Theme(dark).WithPreferences(c.Preferences()))
 					ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill), s.Padding(24), s.Gap(8)).Children(func() {
 						uikit.Heading(locales.View())
-						// TODO(mygo 1.0): .Border(uikit.Colors(c.Theme()).Border) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Border(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-						ui.Column().Style(s.Width(340), s.Background(s.Palette.Surface), s.BorderWidth(1), s.BorderColor(uikit.Colors(c.Theme()).Border), s.Radius(uikit.RadiusControl)).Children(func() {
+						ui.Column().Style(s.Width(340), s.Background(s.Palette.Surface), s.BorderWidth(1), s.BorderColor(uikit.P.Border), s.Radius(uikit.RadiusControl)).Children(func() {
 							for _, item := range view {
 								if item.Type == mygo.MenuItemSeparator {
 									ui.Divider()
@@ -91,9 +88,9 @@ func TestVSCodeFeaturesScreenshots(t *testing.T) {
 								ui.Row().Style(s.Height(34), s.Padding(0, 14), s.Gap(10), s.Align(s.Center)).Children(func() {
 									color := s.Palette.Text
 									if item.ID == "navigation.back" || item.ID == "navigation.forward" {
-										color = uikit.Colors(c.Theme()).Primary
+										color = uikit.P.Primary
 									}
-									uikit.Body(item.Label).TextColor(color).Grow(1)
+									uikit.Body(item.Label).Style(s.TextColor(color), s.Grow(1))
 									if item.Accelerator != "" {
 										uikit.Kbd(item.Accelerator)
 									}
@@ -102,6 +99,7 @@ func TestVSCodeFeaturesScreenshots(t *testing.T) {
 						})
 					})
 				}, 620, 860)
+				tt.SetDark(dark)
 				tt.SetScale(2)
 				tt.Frame()
 				if !tt.HasText(locales.GoBack()) || !tt.HasText(locales.GoForward()) {

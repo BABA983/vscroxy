@@ -21,7 +21,7 @@ func TestCaptureCellsShowTheRowCard(t *testing.T) {
 	if !ok {
 		t.Fatalf("no GET cell: %v", tt.Texts())
 	}
-	tt.Move(cell.X+cell.W/2, cell.Y+cell.H/2)
+	tt.MoveTo(ui.Point{X: cell.X + cell.W/2, Y: cell.Y + cell.H/2})
 	tt.Advance(700 * time.Millisecond)
 	tt.Frame()
 	tt.Frame()

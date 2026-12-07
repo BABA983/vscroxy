@@ -72,13 +72,13 @@ func TestLoadRunnerEntryDefaultsAndValidation(t *testing.T) {
 		t.Fatal("Escape did not dismiss load modal")
 	}
 	a.openRunner()
-	tt.Frame()
+	step(tt)
 	if err := tt.Click("Load test…"); err != nil {
 		t.Fatal(err)
 	}
 	tt.Frame()
 	if !tt.HasText("Collection load test") {
-		t.Fatal("load modal did not return after extra frames")
+		t.Fatal("load modal did not return when reopened")
 	}
 }
 
@@ -101,7 +101,7 @@ func TestLoadRunnerLayouts(t *testing.T) {
 					case "invalid":
 						a.loadRunner.status = "Duration must be between 1s and 10m (for example, 30s)"
 					}
-					tt := ui.NewTester(a.view, size[0], size[1])
+					tt := ui.NewTester(a.view, float32(size[0]), float32(size[1]))
 					for _, label := range []string{"Collection load test", "Load collection", "Load environment", "Load users", "Load duration", "Completed", "P99 ms", "Max ms", "Close", "Stop", "Start load test"} {
 						r, ok := tt.Find(label)
 						if !ok || r.W <= 0 || r.H <= 0 || r.X < 0 || r.Y < 0 || r.X+r.W > float32(size[0]) || r.Y+r.H > float32(size[1]) {

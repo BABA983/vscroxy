@@ -51,6 +51,7 @@ func TestOverviewPageShowsSessionAndSelection(t *testing.T) {
 	}
 	a.chosen.Clear()
 	a.chosen.Add(2)
+	step(tt)
 	if err := tt.Click("Selection"); err != nil {
 		t.Fatal(err)
 	}
