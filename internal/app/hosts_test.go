@@ -180,8 +180,18 @@ func TestMapThisHostAddsToAProfileAndDeleteCanBeUndone(t *testing.T) {
 		t.Fatalf("lookup = %+v, %v", r, ok)
 	}
 
-	a.deleteProfile(0)
-	if _, err := os.Stat(filepath.Join(dir, "Lab.hosts")); !os.IsNotExist(err) || len(a.profiles.set.Profiles) != 0 {
+	if !a.newProfile("Staging", "127.0.0.1 staging.test\n", "") {
+		t.Fatal("could not create Staging profile")
+	}
+	a.openTools("hosts")
+	tt.Frame()
+	if err := tt.Click("Profile actions: Lab"); err != nil {
+		t.Fatal(err)
+	}
+	if err := tt.ChooseMenuItem("Delete"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(filepath.Join(dir, "Lab.hosts")); !os.IsNotExist(err) || a.profiles.set.Index("Lab") != -1 || a.profiles.set.Index("Staging") != 0 {
 		t.Fatalf("delete left %+v, %v", a.profiles.set.Profiles, err)
 	}
 	tt.Frame()

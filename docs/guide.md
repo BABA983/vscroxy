@@ -1789,7 +1789,8 @@ palette lists every profile too.
 
 **Manage profiles…** (Cmd/Ctrl+Shift+H) opens **Tools → Host profiles**: drag
 profiles to reorder them, add one with **+**, and edit the selected one's
-hosts. Each line is the standard `address host…` (several hosts, `#` comments,
+hosts. Use **⋯ → Delete** on a profile's row to remove the whole profile;
+the notification offers **Undo**. Each line is the standard `address host…` (several hosts, `#` comments,
 IPv6) or `host = address`, optionally followed by `@ App, other app` to map
 the hosts for those apps only (app patterns as in the ignore lists, with `.exe`
 optional). A host matches its subdomains, `.example.com`

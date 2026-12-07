@@ -6922,7 +6922,7 @@
   "previousResponseLeft": "Previous response (left)",
   "privateKey": "Private key",
   "privateLocalSnapshotsMayContain": "Private local snapshots may contain credentials. Up to 100 runs / 32 MiB; baseline retained. Payloads keep up to 256 KiB per side. Opening or comparing never sends.",
-  "profileActions": "Profile actions",
+  "profileActions": "Profile actions: {name}",
   "profileName": "Profile name",
   "profileOn": "Profile on",
   "prompts": "Prompts",

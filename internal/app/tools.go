@@ -159,6 +159,7 @@ func (a *app) profileList(c *ui.Context, t *ui.Theme) {
 	h.list.Key = func(i int) any { return h.set.Profiles[i].Name }
 	h.list.Label = func(i int) string { return h.set.Profiles[i].Name }
 	h.list.Reorder = a.moveProfiles
+	var run func()
 	uikit.DataList(c, &h.list, len(h.set.Profiles), func(row ui.ListRow) {
 		p := h.set.Profiles[row.Index]
 		r := ui.Row(c).Height(uikit.HeightTabs).Padding(0, t.Space(uikit.SpaceM)).Gap(t.Space(uikit.SpaceM)).AlignItems(ui.Center)
@@ -183,8 +184,20 @@ func (a *app) profileList(c *ui.Context, t *ui.Theme) {
 					Label(locales.ConflictCount(n)), locales.AHigherProfileMapsThe())
 			}
 			uikit.Tip(c, uikit.Meta(c, fmt.Sprint(profileHosts(p))).Font(uikit.FontMono).FontFeatures("tnum"), locales.HostsMapped())
+			uikit.MoreMenu(c, locales.ProfileActions(p.Name), func(m *ui.Menu) {
+				actionMenu(m, []action{
+					do("hosts.duplicate", locales.Duplicate(), func() { run = func() { a.duplicateProfile(row.Index) } }).in("edit"),
+					do("hosts.refresh", locales.RefreshNow(), func() { run = func() { a.refreshProfile(row.Index) } }).
+						when(p.URL != "" && !h.fetching[p.Name], locales.OnlySubscribedRefresh()).in("edit"),
+					do("hosts.delete", locales.Delete(), func() { run = func() { a.deleteProfile(row.Index) } }).in("danger"),
+				})
+			})
 		})
 	}).Label(locales.HostProfiles()).Grow(1).MinHeight(0).Gap(t.Space(uikit.SpaceHair))
+	// Insertion and deletion change the rows the list is building.
+	if run != nil {
+		run()
+	}
 }
 
 // profileFreshness says when a subscription was last fetched.
@@ -210,7 +223,7 @@ func sinceLabel(d time.Duration) string {
 	return fmt.Sprintf("%d days ago", int(d.Hours()/24))
 }
 
-// profileEditor is the chosen profile: its name, switch and menu, the hosts
+// profileEditor is the chosen profile: its name and switch, the hosts
 // file with its problems and conflicts, and Save.
 func (a *app) profileEditor(c *ui.Context, t *ui.Theme, i int) {
 	h := &a.profiles
@@ -247,19 +260,7 @@ func (a *app) profileEditor(c *ui.Context, t *ui.Theme, i int) {
 			}
 		})
 	})
-	ui.Row(c).Gap(t.Space(uikit.SpaceM)).AlignItems(ui.Start).Children(func() {
-		a.hostTest(c, t)
-		ui.Spacer(c)
-		uikit.MoreMenu(c, locales.ProfileActions(), func(m *ui.Menu) {
-			actions := []action{
-				do("hosts.duplicate", locales.Duplicate(), func() { a.duplicateProfile(i) }).in("edit"),
-				do("hosts.refresh", locales.RefreshNow(), func() { a.refreshProfile(i) }).
-					when(p.URL != "" && !h.fetching[p.Name], locales.OnlySubscribedRefresh()).in("edit"),
-				do("hosts.delete", locales.Delete(), func() { a.deleteProfile(i) }).in("danger"),
-			}
-			actionMenu(m, actions)
-		})
-	})
+	a.hostTest(c, t)
 	if p.URL != "" {
 		uikit.FormRow(c, locales.SubscriptionUrl(), "", "", func() {
 			ui.Row(c).Gap(t.Space(uikit.SpaceM)).AlignItems(ui.Center).Children(func() {

@@ -27058,14 +27058,14 @@ func (msgs Messages) PrivateLocalSnapshotsMayContain() string {
 	return Catalog.Format(msgs.locale, "privateLocalSnapshotsMayContain", nil)
 }
 
-// ProfileActions says "Profile actions"
+// ProfileActions says "Profile actions: {name}"
 // in the language the app shows.
-func ProfileActions() string { return In(i18n.Locale()).ProfileActions() }
+func ProfileActions(name string) string { return In(i18n.Locale()).ProfileActions(name) }
 
-// ProfileActions says "Profile actions"
+// ProfileActions says "Profile actions: {name}"
 // in the language of msgs.
-func (msgs Messages) ProfileActions() string {
-	return Catalog.Format(msgs.locale, "profileActions", nil)
+func (msgs Messages) ProfileActions(name string) string {
+	return Catalog.Format(msgs.locale, "profileActions", map[string]any{"name": name})
 }
 
 // ProfileName says "Profile name"

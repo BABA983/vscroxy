@@ -2621,7 +2621,7 @@
   "previousResponseLeft": "先前的响应（左）",
   "privateKey": "私钥",
   "privateLocalSnapshotsMayContain": "私有本地快照可能包含凭据。最多 100 次运行 / 32 MiB；保留基线。每侧载荷保留上限 256 KiB。打开或比较绝不会发送。",
-  "profileActions": "方案操作",
+  "profileActions": "方案操作：{name}",
   "profileName": "方案名称",
   "profileOn": "方案启用",
   "prompts": "提示词",
