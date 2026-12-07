@@ -113,10 +113,9 @@ func (a *app) desktopContent() {
 	// the capture page the shape its list and inspector take. Everything
 	// inside follows the model on its own.
 	key := seeing(func() contentKey {
-		empty := len(a.visible) == 0 && !a.activity.active()
 		return contentKey{
 			page: a.page, focused: w.focused, detached: a.inspectorDetached,
-			guide: a.guide, noFlows: len(a.flows) == 0, split: a.views.split, empty: empty,
+			guide: a.guide, noFlows: len(a.flows) == 0, split: a.views.split,
 			sideBySide: w.layout == "right" && a.contentWidth() >= 1000, protobuf: a.currentShowsProtobuf(),
 		}
 	})
@@ -175,7 +174,10 @@ func (a *app) desktopContent() {
 					a.guideBanner(c.Theme())
 					a.certificateBanner(c.Theme())
 				}
-				empty := len(a.visible) == 0 && !a.activity.active()
+				// A filter that hides every row must not remake the screen: the
+				// search field would lose the keyboard being typed into it, and
+				// with it the suggestions. Only a capture that never had a row
+				// turns the list empty on its own, and that is keyed above.
 				// Keep the plot and its pointer capture in the same split while
 				// a brush passes through an interval with no matching requests.
 				if a.inspectorDetached {
@@ -183,7 +185,7 @@ func (a *app) desktopContent() {
 					// room the split would have given it.
 					chrome(0)
 					table()
-				} else if empty && len(a.flows) == 0 {
+				} else if len(a.flows) == 0 {
 					// No capture at all: there is no inspector to show, and a
 					// split keeps its second pane's minimum width beside the
 					// table, which left the empty screen short of the window
@@ -199,23 +201,8 @@ func (a *app) desktopContent() {
 					// instead of under an empty band.
 					listWidth := available * w.sidePercent / 100
 					percent := following(func() float32 { return w.sidePercent }, func(v float32) { w.sidePercent = v })
-					split := uikit.SplitPercent
-					if empty {
-						// A filter hides every row: keep the split, so the
-						// search field keeps its identity and its suggestions,
-						// but let it collapse to its divider.
-						a.syncDetail()
-						listWidth = available
-						percent = ui.NewSignal(float32(100))
-						split = uikit.SplitPercentCollapsed
-					}
 					list := func() { chrome(listWidth); table() }
-					detail := func() {
-						if !empty {
-							a.detail()
-						}
-					}
-					split(percent, list, detail).Reset(64).Style(style.Grow(1), style.Width(style.Fill), style.MinHeight(0))
+					uikit.SplitPercent(percent, list, a.detail).Reset(64).Style(style.Grow(1), style.Width(style.Fill), style.MinHeight(0))
 				} else {
 					chrome(0)
 					percent, reset := &a.tablePercent, float32(44)
@@ -225,18 +212,8 @@ func (a *app) desktopContent() {
 						}
 						percent, reset = &a.protobufTablePercent, 34
 					}
-					split := uikit.SplitVerticalPercent
-					var pct = following(func() float32 { return *percent }, func(v float32) { *percent = v })
-					if empty {
-						a.syncDetail()
-						pct = ui.NewSignal(float32(100))
-						split = uikit.SplitVerticalPercentCollapsed
-					}
-					split(pct, table, func() {
-						if !empty {
-							a.detail()
-						}
-					}).Reset(reset).Style(style.Grow(1), style.Width(style.Fill), style.MinHeight(0))
+					pct := following(func() float32 { return *percent }, func(v float32) { *percent = v })
+					uikit.SplitVerticalPercent(pct, table, a.detail).Reset(reset).Style(style.Grow(1), style.Width(style.Fill), style.MinHeight(0))
 				}
 			})
 		}
@@ -253,9 +230,9 @@ func (a *app) desktopContent() {
 
 // contentKey is what the main screen's shape follows.
 type contentKey struct {
-	page                                            page
-	focused, detached, guide, noFlows, split, empty bool
-	sideBySide, protobuf                            bool
+	page                                     page
+	focused, detached, guide, noFlows, split bool
+	sideBySide, protobuf                     bool
 }
 
 var captureKinds = []string{"All", "HTTP", "HTTPS", "WebSocket", "SSE", "JSON", "Images", "HTML", "Form", "XML", "JS", "CSS", "Media", "h1", "h2"}
@@ -384,7 +361,8 @@ func (a *app) captureToolbar(t *ui.Theme, listWidth float32) {
 				})
 				// The query field carries its own tokens and completion popup,
 				// so it takes the combobox base rather than the ready-made field.
-				cb := uikit.ComboboxBase(bound(&a.query))
+				query := bound(&a.query)
+				cb := uikit.ComboboxBase(query)
 				// The long placeholder steps down to the short one once the
 				// field is laid out too narrow for it.
 				in := cb.Input.Placeholder(see(a.searchPlaceholder))
@@ -450,13 +428,21 @@ func (a *app) captureToolbar(t *ui.Theme, listWidth float32) {
 					})
 				})
 				in.OnChange(act(func() {
+					// The field's signal holds what was typed; the model
+					// follows it on the next tick, after this handler.
+					a.query = query.Peek()
 					if !a.commitQuery(false) {
 						a.applyFilter()
 					}
+					// commitQuery keeps only the tokens still to commit;
+					// the field shows that text, not what was typed.
+					query.Set(a.query)
 				}))
 				in.OnSubmit(act(func() {
+					a.query = query.Peek()
 					a.rememberFilterHistory(a.query)
 					a.commitQuery(true)
+					query.Set(a.query)
 					if a.queryProblem == "" && a.searchProblem == "" {
 						a.focusTraffic()
 					}

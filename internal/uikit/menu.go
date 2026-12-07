@@ -48,7 +48,10 @@ func toolbarSelect[S ui.StringValue](current S, icon *ui.SVG, menu func(*ui.Menu
 // the pointer and the press; a disabled one keeps no face and mutes its ink.
 func toolbarSelectSized[S ui.StringValue](current S, icon *ui.SVG, menu func(*ui.Menu), height, padX float32) ui.Element {
 	t := ui.Current().Theme()
-	b := ui.ButtonBase().Label(current)
+	// The choice is the button's text, and so its accessible name when a
+	// caller gives it none; a caller that names the control (its prefix, as
+	// a protocol editor's "gRPC editor") keeps that name.
+	b := ui.ButtonBase()
 	PopoverMenuButton(b, menu)
 	b.Children(func() {
 		if icon != nil {

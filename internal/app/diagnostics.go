@@ -326,7 +326,12 @@ func (a *app) diagnosticsView(t *ui.Theme) {
 			})
 			ui.Row().Style(style.Gap(t.Space(uikit.SpaceL)), style.Align(style.Center), style.Wrap(true)).Children(func() {
 				client := bound(&d.client)
-				ui.Watch(client.Get, func(v, _ int) {
+				ui.Watch(client.Get, func(v, prev int) {
+					// The first run is the signal's own value, not a choice:
+					// resetting there would close the step Explain opened.
+					if v == prev {
+						return
+					}
 					d.open = diagnoseAuto
 					changed()
 				})

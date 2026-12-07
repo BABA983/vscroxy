@@ -234,7 +234,7 @@ func TestBottomPanelTabsSwitchAndClose(t *testing.T) {
 // itself instead of opening a page.
 func TestRequestRunsKeepTheirOwnEmptyState(t *testing.T) {
 	a := workspaceApp()
-	a.page = pageRequest
+	a.showRequestWorkspace()
 	tt := ui.NewTester(a.view, 1440, 900)
 	tt.SetLocale("en-US")
 	if err := tt.Click("List projects"); err != nil {
@@ -300,7 +300,7 @@ func TestFooterConsoleOpensThePanel(t *testing.T) {
 // body past the retained limit says so even without a last-attempt row.
 func TestPreviewLimitedOnlyWhenTheBodyWasCut(t *testing.T) {
 	a := workspaceApp()
-	a.page = pageRequest
+	a.showRequestWorkspace()
 	tt := ui.NewTester(a.view, 1440, 900)
 	tt.SetLocale("en-US")
 	if err := tt.Click("List projects"); err != nil {

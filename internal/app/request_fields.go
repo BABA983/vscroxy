@@ -423,7 +423,10 @@ func (a *app) requestFieldsEditor(rows *[]request.Field, opts fieldsOptions, nou
 						// keyboard alone never shows a credential, so tabbing
 						// through a table cannot put one on a shared screen.
 						secret := opts.secret && sensitiveHeader(r.Name)
-						masked := secret && !r.Revealed
+						// The eye changes the row without remaking it: the cell
+						// is made once and follows a signal.
+						revealed := ui.NewSignal(r.Revealed)
+						masked := func() bool { return secret && !revealed.Get() }
 						hovered := ui.NewSignal(false)
 						line.OnHover(hovered.Set)
 						ui.Row().Style(style.Width(style.Fill), style.Height(style.Fill), style.Align(style.Center), style.Gap(t.Space(uikit.SpaceXS))).Children(func() {
@@ -432,13 +435,13 @@ func (a *app) requestFieldsEditor(rows *[]request.Field, opts fieldsOptions, nou
 							if opts.header {
 								headers = append(headers, headerCompletion{kind: completeHeaderValue, header: &r.Name})
 							}
-							sig, in, el := a.gridField(valueKey, &r.Value, locales.Value(), locales.ValueOfRow(noun, row-auto+1), opts.collection, masked, false, headers...)
+							sig, in, el := a.gridField(valueKey, &r.Value, locales.Value(), locales.ValueOfRow(noun, row-auto+1), opts.collection, masked(), false, headers...)
 							if opts.focus != nil {
 								if f := opts.focus(valueKey); f != nil {
 									el.Ref(f)
 								}
 							}
-							in.Password(masked)
+							in.Password(see(masked))
 							settingWatch(sig, func(string) {
 								edit()
 								changed()
@@ -448,15 +451,26 @@ func (a *app) requestFieldsEditor(rows *[]request.Field, opts fieldsOptions, nou
 								// The cell tint is composited the same way under the
 								// ellipsis patch, so the cut leaves no seam.
 								fill = style.Palette.Accent.Alpha(0.06).Over(t.Background)
-								el.Style(style.Background(style.Palette.Accent.Alpha(0.06)))
 							}
+							el.Style(style.Dynamic(func() style.Attr {
+								if secret && revealed.Get() {
+									return style.Background(style.Palette.Accent.Alpha(0.06))
+								}
+								return style.Attr{}
+							}))
 							// A long value reads in full on hover, without the click
 							// that would move the keyboard into it.
-							value := uikit.TruncatedCell(in, see(func() string { return r.Value }), masked, t.Space(uikit.GridCellPadding), fill)
-							cellBorder(t, cell, value, masked, secret && r.Revealed)
+							value := uikit.TruncatedCell(in, see(func() string { return r.Value }), see(masked), t.Space(uikit.GridCellPadding), fill)
+							cellBorder(t, cell, value, false, false)
+							value.Style(style.Dynamic(func() style.Attr {
+								if masked() {
+									return style.TextColor(style.Palette.TextMuted)
+								}
+								return style.Attr{}
+							}))
 							// Scan the raw value even when masked; the hint then names
 							// only code points, kinds and positions.
-							a.unicodeMarker(fmt.Sprintf("%s-value-hint-%d", noun, row-auto+1), r.Value, masked)
+							a.unicodeMarker(fmt.Sprintf("%s-value-hint-%d", noun, row-auto+1), r.Value, masked())
 							if opts.file {
 								toggle := uikit.RowIconButton(locales.FilePartLabel(row-auto+1), locales.SendAsFile(), fileInputIcon)
 								if r.File {
@@ -468,16 +482,22 @@ func (a *app) requestFieldsEditor(rows *[]request.Field, opts fieldsOptions, nou
 								}))
 							}
 							if secret {
-								label := locales.RevealRow(noun, row-auto+1)
-								if r.Revealed {
-									label = locales.HideRow(noun, row-auto+1)
-								}
-								reveal := uikit.RowIconButton(label, locales.CredentialsAreMaskedByDefault(), eyeIcon).Style(style.Shrink(0))
-								if r.Revealed {
-									reveal.Style(style.TextColor(style.Palette.Accent))
-								}
+								reveal := uikit.RowIconButton(locales.RevealRow(noun, row-auto+1), locales.CredentialsAreMaskedByDefault(), eyeIcon).Style(style.Shrink(0))
+								reveal.Label(see(func() string {
+									if revealed.Get() {
+										return locales.HideRow(noun, row-auto+1)
+									}
+									return locales.RevealRow(noun, row-auto+1)
+								}))
+								reveal.Style(style.Dynamic(func() style.Attr {
+									if revealed.Get() {
+										return style.TextColor(style.Palette.Accent)
+									}
+									return style.Attr{}
+								}))
 								reveal.OnClick(act(func() {
 									r.Revealed = !r.Revealed
+									revealed.Set(r.Revealed)
 								}))
 							}
 							label := locales.RemoveRow(noun, row-auto+1)
@@ -1946,7 +1966,7 @@ func requestCodeEditor(state *editor.State, focus ...*ui.Element) ui.Element {
 	// The editor sits on the panel itself: an input is a well or a field on
 	// chrome, and this is neither, so it draws no box of its own.
 	return ui.Box().Style(style.Grow(1), style.MinHeight(0), style.Width(style.Fill), style.Height(style.Fill)).Children(func() {
-		view := editor.View(state).Style(style.Grow(1), style.Width(style.Fill)).FocusRing(true)
+		view := editor.View(state).Style(style.Grow(1), style.Width(style.Fill), style.Height(style.Fill)).FocusRing(true)
 		if len(focus) > 0 && focus[0] != nil {
 			view.Ref(focus[0])
 		}

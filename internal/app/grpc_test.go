@@ -323,8 +323,8 @@ func TestGRPCEditorTabsCollapseIntoOneMenu(t *testing.T) {
 	}
 	tt.Frame()
 	for _, label := range []string{"Message", "Metadata", "Auth", "Schema", "Checks", "Examples"} {
-		if !slices.Contains(tt.Menu(), label) {
-			t.Fatalf("the select does not list %s: %q", label, tt.Menu())
+		if !slices.Contains(drawnMenu(tt), label) {
+			t.Fatalf("the select does not list %s: %q", label, drawnMenu(tt))
 		}
 	}
 	if err := chooseMenu(tt, "Examples"); err != nil {

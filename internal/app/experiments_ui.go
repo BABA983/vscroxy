@@ -315,28 +315,33 @@ func (a *app) experimentRuns() []experimentRecord {
 	return visible
 }
 
+// syncExperimentSelection keeps the reader on a run the list shows: the
+// filters can hide the picked one, and nothing is picked before the first
+// look. It settles with the model, before the view, so the page is not made
+// and remade around a choice changed while it was being built.
+func (a *app) syncExperimentSelection() {
+	s := &a.experiments
+	visible := a.experimentRuns()
+	if len(visible) == 0 {
+		return
+	}
+	for _, r := range visible {
+		if r.ID == s.picked {
+			return
+		}
+	}
+	// The picked run may be gone from the log the filters search, as before
+	// anything is picked: it cannot say whether it is included.
+	if r := s.record(s.picked); r == nil || !s.includes(*r) {
+		s.pick(visible[0].ID)
+	}
+}
+
 // The retained-run reader is shared by the resource page and scoped history.
 func (a *app) experimentsView(t *ui.Theme, inline bool) {
 	c := ui.Current()
 	s := &a.experiments
 	runs := see(func() []experimentRecord { return a.experimentRuns() })
-	// The reader follows the list: a run the filters hide hands the page to
-	// the first one they show.
-	ui.WatchFunc(runs, func(visible []experimentRecord, _ []experimentRecord) {
-		for _, r := range visible {
-			if r.ID == s.picked {
-				return
-			}
-		}
-		if len(visible) > 0 {
-			// The first run picks itself when no run was picked before, or
-			// when the filters hid the picked one.
-			if r := s.record(s.picked); r == nil || !s.includes(*r) {
-				s.pick(visible[0].ID)
-				changed()
-			}
-		}
-	}, nil)
 	sel := s.selection()
 	ui.Watch(sel.Get, func(id, _ int) {
 		if r := s.record(id); r != nil && id != s.picked && s.includes(*r) {
@@ -392,7 +397,7 @@ func (a *app) experimentsView(t *ui.Theme, inline bool) {
 						uikit.Meta(see(func() string { return a.experimentSummary(r.ID) })).Style(style.SingleLine(true))
 					}), see(func() string { return a.experimentSummary(r.ID) })),
 						func(m *ui.Menu) { actionMenu(m, a.runCompareActions(runTarget(r))) })
-				}).Select(sel).Style(style.Width(style.Fill))
+				}).Select(sel).RowLabel(func(r experimentRecord) string { return locales.ExperimentNumber(r.ID) }).Style(style.Width(style.Fill))
 			})
 			ui.Divider()
 			ui.Column().Style(style.Grow(1), style.MinWidth(0), style.Padding(t.Space(uikit.SpaceM)), style.Gap(t.Space(uikit.SpaceM))).Children(func() {

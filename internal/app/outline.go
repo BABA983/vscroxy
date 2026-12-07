@@ -204,6 +204,11 @@ func (a *app) outlinePane(p *outlinePanel, view *editor.State, draw func()) {
 		})
 		mode := seeing(func() outlineMode {
 			width := paneSize.Get().Width
+			if width == 0 {
+				// Before the first layout the pane has no width to choose a
+				// shape by; the wide one is what a real pane gets.
+				width = outlineCompactWidth
+			}
 			return outlineMode{
 				open:      a.outline.open,
 				compact:   a.outline.open && width > 0 && width < outlineCompactWidth,

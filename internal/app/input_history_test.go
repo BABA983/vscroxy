@@ -262,7 +262,9 @@ func TestFilterHistoryYieldsToOpenSuggestions(t *testing.T) {
 	}
 	tt.Type("sta")
 	tt.Frame()
-	if !a.queryOpen {
+	// The list is the field's own suggestion panel: "status:" is what "sta"
+	// completes to in this app's query language.
+	if !tt.HasText("status:") {
 		t.Fatalf("the filter suggestion list did not open: %v", tt.Texts())
 	}
 	for _, key := range []ui.Key{ui.KeyUp, ui.KeyDown} {

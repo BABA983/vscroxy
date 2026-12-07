@@ -282,13 +282,13 @@ func TestShortcutHelpYieldsToTextFocus(t *testing.T) {
 	}{
 		{"text field", func(_ *app, d *requestDocument, tt *ui.Tester) {
 			d.urlInput.Focus()
-			tt.Frame()
-			tt.Frame()
+			// The menu bar follows the model's clock: the next tick
+			// clears the accelerator the focus now makes wrong.
+			step(tt)
 		}},
 		{"code editor", func(_ *app, d *requestDocument, tt *ui.Tester) {
 			d.unicodeHandle("body").Focus()
-			tt.Frame()
-			tt.Frame()
+			step(tt)
 		}},
 	}
 	for _, tc := range cases {

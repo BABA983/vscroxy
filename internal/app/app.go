@@ -2747,6 +2747,9 @@ func (a *app) beforeTick() {
 	a.syncColumnValues()
 	a.views.drain(a)
 	a.views.sync(a)
+	// The run reader follows its filters the same way, before the page reads
+	// the choice.
+	a.syncExperimentSelection()
 	// Bulk actions must never include requests hidden by this view's filters.
 	if a.chosen.Len() > 0 {
 		a.pruneChosen()
@@ -3717,15 +3720,20 @@ func (a *app) clientRow(d domain) {
 }
 
 // sourcesAllRow opens the rest of the Sources list, or puts it away again.
+// The row stays mounted while the list grows, so its label and arrow follow
+// the state that the click changes.
 func (a *app) sourcesAllRow(t *ui.Theme, apps bool) {
-	label, icon := locales.ShowAllDomains(), statusMoreIcon
-	if apps {
-		label = locales.ShowAllApps()
-	}
-	if a.sourcesAll {
-		label, icon = locales.ShowFewer(), chevronIcon
-	}
-	uikit.SidebarButton(label, label, icon, false).Style(style.TextColor(uikit.P.MutedForeground)).OnClick(act(func() { a.sourcesAll = !a.sourcesAll }))
+	type allRowKey struct{ all, apps bool }
+	ui.DynamicOn(seeing(func() allRowKey { return allRowKey{a.sourcesAll, apps} }).Get, func(k allRowKey) {
+		label, icon := locales.ShowAllDomains(), statusMoreIcon
+		if k.apps {
+			label = locales.ShowAllApps()
+		}
+		if k.all {
+			label, icon = locales.ShowFewer(), chevronIcon
+		}
+		uikit.SidebarButton(label, label, icon, false).Style(style.TextColor(uikit.P.MutedForeground)).OnClick(act(func() { a.sourcesAll = !a.sourcesAll }))
+	})
 }
 
 // clientActions are a sidebar app's: HTTPS inspection of its executables
@@ -3825,6 +3833,17 @@ func (a *app) table() {
 	a.tableFor(a.views.activeView())
 }
 
+// emptyCaptureKey is everything emptyCapture shows.
+func (a *app) emptyCaptureKey() string {
+	note, failure := a.views.status()
+	addr := ""
+	running := a.srv != nil && a.srv.Running()
+	if running {
+		addr = a.srv.Addr()
+	}
+	return fmt.Sprint(len(a.visible) == 0, len(a.flows), a.searchProblem, note, failure, running, addr, a.srv == nil, a.errText)
+}
+
 // tableFor draws the list of one capture group. In a split the group's own
 // rows decide between the list and its empty state, even when the app's
 // mirror belongs to the other group.
@@ -3839,10 +3858,11 @@ func (a *app) tableFor(view *captureView) {
 }
 
 // emptyCapture says why the list has no rows and offers what can change that.
-// It is display only, so it is made again as its reasons change.
+// It is made again only as its reasons change: a tick that changes none of
+// them, as the search field's blur under a press on one of its buttons,
+// must not take the button away before the press is released.
 func (a *app) emptyCapture(t *ui.Theme) {
-	ui.Dynamic(func() {
-		modelRev.Get()
+	ui.DynamicOn(seeing(a.emptyCaptureKey).Get, func(string) {
 		if len(a.visible) != 0 {
 			return
 		}

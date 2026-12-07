@@ -335,13 +335,16 @@ func (a *app) grpcEditor(t *ui.Theme, d *requestDocument) {
 			ui.DynamicOn(tab.Get, func(tab int) {
 				switch tab {
 				case 0:
-					if d.composeWaiting {
+					// A running call adds the message row: the waiting state
+					// changes while the editor stays, so it is a binding, not
+					// a read made once when the tab was made.
+					ui.Show(see(func() bool { return d.composeWaiting }), func() {
 						ui.Row().Style(style.Gap(t.Space(uikit.SpaceM))).Children(func() {
 							ui.Spacer().Style(style.Grow(1))
 							a.actionButton("request.grpc-send-message", locales.SendMessage())
 							a.actionButton("request.grpc-finish", locales.FinishSending())
 						})
-					}
+					})
 					if method, err := g.schema.method(d.grpcConfig.Method); err == nil && method.IsStreamingClient() {
 						a.grpcSavedMessages(t, d, g)
 					}

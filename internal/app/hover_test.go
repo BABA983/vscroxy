@@ -71,7 +71,7 @@ func TestChosenViewKeepsItsCloseAction(t *testing.T) {
 // tree, so the ⋯ and the unsaved dot never cover the name.
 func TestOpenRequestKeepsItsActions(t *testing.T) {
 	a := workspaceApp()
-	a.page = pageRequest
+	a.openSaved(a.requests[0].key())
 	a.requestChoice = a.requests[0].key()
 	tt := ui.NewTester(a.view, 1440, 800)
 	tt.Frame()

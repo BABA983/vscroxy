@@ -195,7 +195,9 @@ func (a *app) debugWire(r experimentRecord) {
 		}
 		return locales.NoneRecordedOnExchange()
 	})
-	uikit.Tip(uikit.Body(effects).Style(style.SingleLine(true)), effects)
+	// The line names what the rules did to the exchange; the tip repeats the
+	// effects alone, without the sentence around them.
+	uikit.Tip(uikit.Body(see(func() string { return locales.RecordedInterventions(effects()) })).Style(style.SingleLine(true)), effects)
 	uikit.Meta(locales.WireEvidenceNotCurrentRules())
 }
 

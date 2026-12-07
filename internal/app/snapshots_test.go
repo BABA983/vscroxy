@@ -230,6 +230,9 @@ func snapshotTester(t *testing.T, state snapshot, dark bool, width, height int, 
 		a.view()
 	}, float32(width), float32(height))
 	tt.SetLocale("en-US")
+	// The first frame decides the sidebar's regions from their measured
+	// room; a second one lays them out before the scene is clicked.
+	tt.Frame()
 	if state.act != nil {
 		state.act(t, tt)
 	}
@@ -545,7 +548,7 @@ func snapshotStates(t *testing.T) []snapshot {
 				{seq: 3, at: snapshotTime.Add(2 * time.Second), direction: "In", name: "bytes-back", text: "[\n  {\n    \"nested\": [{\"_placeholder\": true, \"num\": 0}]\n  }\n]", note: "Attachment 0 · 5 B · base64 /wBJwyg=", size: 62},
 			}}
 			a.composeWaiting, a.sendCancel = true, func() {}
-			a.socketIOState().selected = 2
+			a.socketIOState().selected = 3
 		}, want: "In · bytes-back"},
 		{name: "requests-socketio-error", setup: func(a *app) {
 			a.addDocument(savedRequest{Protocol: "Socket.IO", Name: "Denied namespace", URL: "https://api.example.com/socket.io/", SocketIO: request.SocketIOConfig{Namespace: "/admin"}}, "")

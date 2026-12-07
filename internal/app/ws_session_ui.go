@@ -271,7 +271,9 @@ func (a *app) socketModal(t *ui.Theme) {
 						found, _ := filterWSSessionEvents(a, s, events, s.query)
 						out := make([]wsListEvent, 0, len(found))
 						for _, e := range found {
-							if s.direction != "All" && !(s.direction == e.Direction || s.direction == "Events" && e.Direction == "") {
+							// A session opened from the app sets All; one made
+							// without a choice shows every direction.
+							if s.direction != "" && s.direction != "All" && !(s.direction == e.Direction || s.direction == "Events" && e.Direction == "") {
 								continue
 							}
 							out = append(out, wsListEvent{e, s.query})

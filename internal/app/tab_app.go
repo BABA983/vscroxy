@@ -290,6 +290,7 @@ func (a *app) applyActiveTab() {
 	g := a.tabsGroup()
 	id := g.active()
 	a.page = id.kind
+	a.followActiveTab()
 	switch id.kind {
 	case pageRequest:
 		d := a.documentForTab(id)
