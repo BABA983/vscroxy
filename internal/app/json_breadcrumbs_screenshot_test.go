@@ -46,6 +46,8 @@ func TestBreadcrumbScreenshots(t *testing.T) {
 				a.bodyMode[0] = 1
 				view := func() {
 					c := ui.Current()
+					lastWindow.Store(c)
+					c.SetMenuPresentation(ui.PopoverMenus)
 					th := uikit.Theme(dark)
 					c.SetTheme(th)
 					ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill), s.Background(th.Background), s.Padding(16)).Children(func() {
@@ -62,7 +64,7 @@ func TestBreadcrumbScreenshots(t *testing.T) {
 					t.Fatalf("no key in %q", text)
 				}
 				a.bodyText[0].Select(pos+3, pos+3)
-				tt.Frame()
+				step(tt)
 				if menu {
 					if err := tt.Click(locales.JsonBreadcrumbSiblingFor("[0]")); err != nil {
 						t.Fatal(err)

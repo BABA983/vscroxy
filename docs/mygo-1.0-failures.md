@@ -1,20 +1,17 @@
 # MyGo 1.0 port: failing internal/app tests
 
-Fourth full run on `mygo-1.0` (phase 3, after group 3 merged): 1414 pass, 113 fail. Each test ran in its own process. Delete this file with docs/mygo-1.0-port.md once the port is done.
+Fifth full run on `mygo-1.0` (phase 3, after groups 5 and 8 merged): 1448 pass, 79 fail. Each test ran in its own process. Delete this file with docs/mygo-1.0-port.md once the port is done.
 
-## Group 1 (63)
+## Group 1 (58)
 
 - TestAPIWorkflowPreservesIndependentContracts — panic: runtime error: invalid memory address or nil pointer dereference [recovered, repanicked]
 - TestAWidenedChoiceStaysChosen — ui_test.go:8130: Shift-click chose 1 rows, holds 1 and 2: true false
 - TestAllowListFromSettingsAndToolbar — ui_test.go:1565: an empty allow list was not flagged
-- TestBodyAutomaticallyChoosesAUsableMode — ui_test.go:2135: switching requests kept an unusable body mode
-- TestBodyModeSurvivesIncomingTraffic — ui_test.go:2235: manual body mode was not selected
 - TestBodyTabFormatIndentsTheDraftBody — ui_test.go:4631: ui: no element labeled "Request pane: Body" takes a click at its middle: another or a scroll bar covers it, it has no size, or it is 
 - TestBreakpointDialogValidatesEditsAndKeepsOriginalActionReachable — ui_test.go:756: Escape aborted a live request
 - TestBreakpointTemplatesSaveAMessageAndApplyItAtALaterPauseOfThatPhase — ui_test.go:986: ui: no element labeled "Breakpoint template" among ["Main window" "Hide sidebar" "Commands" "Search requests, traffic and commands" "C
 - TestBulkEditAsksBeforeShowingCredentials — ui_test.go:5086: ui: no element labeled "Request pane: Headers" takes a click at its middle: another or a scroll bar covers it, it has no size, or it 
 - TestCaptureCompactLayoutKeepsSearchUsableAcrossEmptyResults — ui_test.go:6875: empty results lost input focus or left the full inspector open
-- TestCaptureDetailSurvivesUnrelatedTraffic — ui_test.go:3675: diff did not move to the later change
 - TestCaptureDraftComparisonKeepsTheTrafficContextAndLastSend — ui_test.go:4207: menu item "Compare with source" is not shown
 - TestCaptureFacetsIntersectAndResetOnlyTheActiveView — ui_test.go:7476: ui: no element labeled "Remove condition: app:Browser" takes a click at its middle: another or a scroll bar covers it, it has no size
 - TestCapturePatternSearchSyntax — ui_test.go:7087: an invalid regular expression was not explained or stole editing focus
@@ -32,12 +29,10 @@ Fourth full run on `mygo-1.0` (phase 3, after group 3 merged): 1414 pass, 113 fa
 - TestCredentialsAreMaskedUntilRevealed — ui_test.go:2107: reveal did not show the captured header
 - TestCurlImportAndCopyKeepExistingDrafts — ui_test.go:4582: ui: no element labeled "Bulk edit" takes a click at its middle: another or a scroll bar covers it, it has no size, or it is outside t
 - TestDeviceOnboardingCertificateHTTPSAndLiveTunnelRevocation — ui_test.go:5496: ui: no element labeled "Connect a device…" takes a click at its middle: another or a scroll bar covers it, it has no size, or it is o
-- TestDiffDistinguishesAnEmptyBaselineFromNoBaseline — ui_test.go:3832: an empty HTTP response was incorrectly treated as no baseline
 - TestEmptyTableRowAddsARow — ui_test.go:4740: ui: no element labeled "Request pane: Headers" takes a click at its middle: another or a scroll bar covers it, it has no size, or it 
-- TestExperimentWorkbenchComparesIndependentRunsAndReopensWithoutSending — panic: runtime error: invalid memory address or nil pointer dereference [recovered, repanicked]
+- TestExperimentWorkbenchComparesIndependentRunsAndReopensWithoutSending — ui_test.go:7348: ui: no element labeled "Experiment #1" among ["Main window" "Hide sidebar" "Commands" "Search requests, traffic and commands" "Ctrl K
 - TestFilterTokensRemoveOnlyTheirOwnCondition — ui_test.go:7029: removing status cleared other conditions or left a stale token
 - TestFirstResponseMovesOnlyAnUntouchedDivider — ui_test.go:5063: the first response left the request 45%
-- TestGraphQLRuleEditorPersistsAndPreviewsSelection — ui_test.go:5156: selected operation preview did not match [Main window Hide sidebar Commands Search requests, traffic and commands Ctrl K Show right s
 - TestHeaderCellsLineUpWithRows — ui_test.go:4673: ui: no element labeled "Request pane: Headers" takes a click at its middle: another or a scroll bar covers it, it has no size, or it 
 - TestHeaderContextFilterUsesEitherSideContainsWithoutLeakingCredentials — ui_test.go:7516: ui: no element labeled "header key 1" opens its own menu at its middle: another covers it, it has no size, or it is outside the windo
 - TestHeaderRowKeyboardRevealAndCustomMethod — ui_test.go:4960: ui: no element labeled "Request pane: Headers" takes a click at its middle: another or a scroll bar covers it, it has no size, or it 
@@ -65,7 +60,7 @@ Fourth full run on `mygo-1.0` (phase 3, after group 3 merged): 1414 pass, 113 fa
 - TestSidebarRegionsScrollApart — ui_test.go:2699: the traffic region did not scroll: 275 → 275
 - TestSourcesListsTheBusiestAndShowsTheRest — ui_test.go:2461: ui: no element labeled "Show all domains" takes a click at its middle: another or a scroll bar covers it, it has no size, or it is ou
 - TestSplitDoubleClickRestoresInspectorSplitters — ui_test.go:6427: table percent after double click = 56, want 44
-- TestTheTrafficListTakesTheKeysOnLaunch — ui_test.go:8149: the arrow key did not move the inspector: {id:1 debugKey:0d09f4c6-be7d-4b3c-b4d8-63619949d088 debugRun: live:false replayOf:0 actions
+- TestTheTrafficListTakesTheKeysOnLaunch — ui_test.go:8149: the arrow key did not move the inspector: {id:1 debugKey:7350c1e7-2b61-4142-966b-352077f997a6 debugRun: live:false replayOf:0 actions
 - TestWebSocketBreakpointOverSessionAndPayloadValidation — ui_test.go:900: expired message pause remains actionable
 
 ## Group 2 (19)
@@ -86,46 +81,20 @@ Fourth full run on `mygo-1.0` (phase 3, after group 3 merged): 1414 pass, 113 fa
 - TestPasteCurlShowsParserWarningsOnTheNotice — url_paste_test.go:109: Chrome PowerShell command was not imported: "GET" "https://api.example.com/projects"
 - TestSecondPasteInvalidatesTheFirstPasteAsTextAction — panic: runtime error: index out of range [-1] [recovered, repanicked]
 - TestShortcutHelpYieldsToTextFocus — command_registry_test.go:303: Help › Keyboard Shortcuts kept its menu accelerator while the text field has focus: &{ID:app.shortcuts Label:Keyboard Sh
-- TestSnapshotText — snapshots_test.go:184: missing "In · bytes-back": [Main window Hide sidebar Commands Search requests, traffic and commands Ctrl K Show right sidebar S
+- TestSnapshotText — panic: test timed out after 1m50s
 - TestTableRowMenuIsInTheInspectorMenu — menu_test.go:333: the row's menu is empty
 - TestTableRowMenuOpensFromADurationCell — menu_test.go:302: right-clicking Duration opened [], want the row menu
 
-## Group 3 (1)
+## Group 3 (0)
 
-- TestCaptureSplitRowClickSelectsAndFocusesItsGroup — capture_split_test.go:433: clicking group 2 gave picked=3 focus=0, row selected=true
 
 ## Group 4 (0)
 
 
-## Group 5 (27)
+## Group 5 (2)
 
-- TestACapturedRequestIsEditedInPlaceAndDiscardedBackToTheCapture — scenarios_ui_test.go:120: discarding edits did not reopen the capture as it was
-- TestAutoGeneratedHeadersRespectUserHeadersAndCount — auto_headers_test.go:89: the chip does not count the remaining generated rows: [Main window Hide sidebar Commands Search requests, traffic and command
-- TestBodyMenuCopiesJSONAtCaret — json_breadcrumbs_test.go:314: ui: no element labeled "Copy JSONPath" among ["JSON path" "$" "Sibling keys and indices: $" "▾" "›" "data" "Sibling keys
-- TestBreadcrumbBarSegmentsAndClipboard — json_breadcrumbs_test.go:53: bar = "$"
-- TestBreadcrumbSegmentsMoveTheCaret — panic: runtime error: index out of range [1] with length 1 [recovered, repanicked]
-- TestBreadcrumbSiblingMenuJumps — panic: runtime error: index out of range [-1] [recovered, repanicked]
-- TestBreakpointModalKeysResolveThePause — https_test.go:183: the pause was not resolved
-- TestComposeTemplateFillsAnEmptyDraftAndIsGoneOnceDirty — rules_compose_raw_test.go:137: Start from stayed on a dirty draft: ["Main window" "Hide sidebar" "Commands" "Search requests, traffic and commands" "C
-- TestNetworkModalEditsAndConfirmsDeletionAt960 — network_test.go:343: ui: no element labeled "Custom preset" among ["Custom network presets" "Custom network presets" "HTTP, inspected HTTPS, SSE and W
-- TestNetworkRuleEditorCopiesConditionsAndPersists — network_test.go:439: preset values were not copied: &{Name:Rule DownPerSec:0 UpPerSec:0 Latency:0s FailurePercent:0}
-- TestProtobufInspectorLoadsSchemaAndSelectsMessages — protobuf_test.go:365: missing "2 of 2 messages": [Main window Hide sidebar Commands Search requests, traffic and commands Ctrl K Show right sidebar Si
-- TestQuickFixShortcutOnAndOffAVariable — quickfix_test.go:301: Cmd+. did not open fixes on the variable
-- TestRawJoinsThePaneRowsOnlyWithRoom — rules_compose_raw_test.go:214: the wide response row has no More menu: ui: no element labeled "Response pane options" takes a click at its middle: ano
-- TestRequestConsoleAndRunsAreVisibleWithoutReexecution — panic: runtime error: invalid memory address or nil pointer dereference [recovered, repanicked]
-- TestResponseCheckHintDismissalLastsForTheSession — polish_response_ui_test.go:259: the hint stayed after it was dismissed
-- TestRulesFilterHidesNonMatchingRows — rules_compose_raw_test.go:34: rules did not list before filtering: ["Main window" "Hide sidebar" "Commands" "Search requests, traffic and commands" "C
-- TestRulesMultiSelectDisablesEveryChosenRule — rules_compose_raw_test.go:79: ui: no element labeled "Rule 1: Alpha" among ["Main window" "Hide sidebar" "Commands" "Search requests, traffic and comm
-- TestSaveResponseMenuDisablesExampleForUnsavedDraft — polish_response_ui_test.go:70: saved request: Save as example = {Role:40 Name:Save as example Value: Description:Save as example · Save the request fi
-- TestSavedCaptureFilterWriteFailureIsVisible — capture_views_test.go:531: a failed write was not reported: "Could not save filters: open /tmp/TestSavedCaptureFilterWriteFailureIsVisible1852567331/0
-- TestSavedCaptureFiltersSurviveRestart — capture_views_test.go:447: saving did not report what it did: [Views New view Capture view: Failing calls Failing calls Quick filter: Failing calls Fa
-- TestSavedSendOffersAddCheckHint — polish_response_ui_test.go:228: Add check left the focus outside the new check's Expected status: [Main window Hide sidebar Commands Search requests, 
-- TestScenarioRulesUIControlsSavedAndRunningConfiguration — scenarios_ui_test.go:312: the test did not number the global rule alone: ["Main window" "Hide sidebar" "Commands" "Search requests, traffic and comman
-- TestSendFailureOffersCertificateAllowThenSendAgain — send_failure_ui_test.go:39: Send again missing after allowing: [Main window Hide sidebar Commands Search requests, traffic and commands Ctrl K Show ri
+- TestProtobufInspectorLoadsSchemaAndSelectsMessages — protobuf_test.go:453: missing "read FileDescriptorSet": [Main window Hide sidebar Commands Search requests, traffic and commands Ctrl K Show right sid
 - TestVariableCompletionInHeaderAndAuthFields — variables_test.go:549: header value = "{{ba"
-- TestViewsAreNamedByWhatTheyShowAndCanBeRenamed — capture_views_test.go:835: ui: no element labeled "Filter name" among ["Views" "New view" "Capture view: api.example.com · 4xx" "api.example.com · 4xx
-- TestWebSocketMessageProtobufViews — ws_session_test.go:68: ui: no element labeled "Session message 1" among ["Main window" "Hide sidebar" "Commands" "Search requests, traffic and command
-- TestWebSocketSessionKeepsConnectionAndRecordsPeerClose — ws_session_test.go:302: ui: no element labeled "Session message 210" among ["Main window" "Hide sidebar" "Commands" "Search requests, traffic and comm
 
 ## Group 6 (0)
 
@@ -133,8 +102,4 @@ Fourth full run on `mygo-1.0` (phase 3, after group 3 merged): 1414 pass, 113 fa
 ## Group 7 (0)
 
 
-## Group 8 (3)
-
-- TestBodyViewReadsTheDraftAsAFormOrProtobuf — inspector_tools_test.go:369: reading the draft as Protobuf changed it or showed nothing: ["Main window" "Hide sidebar" "Commands" "Search requests, tr
-- TestInspectorStructuredErrorsRemainVisibleAndResetOnNewFlow — inspector_tools_test.go:482: new flow retained the old decoder/error:  [Main window Hide sidebar Commands Search requests, traffic and commands Ctrl K
-- TestSocketIODocumentEmitACKScopeAndPersistence — socketio_test.go:98: Socket.IO did not settle: [Main window Hide sidebar Commands Search requests, traffic and commands Ctrl K Show right sidebar Stac
+## Group 8 (0)

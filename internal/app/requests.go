@@ -124,8 +124,10 @@ type requestDocument struct {
 	composePost string
 	checks      request.Checks
 	// checksStatus is the Checks tab's Expected status field: Add check asks
-	// it for the keyboard on the frame the tab opens.
+	// it for the keyboard on the frame the tab opens. checksFocus carries that
+	// request until the field exists.
 	checksStatus ui.Element
+	checksFocus  bool
 	// description is the request's Markdown documentation; settings are its
 	// transport choices. timeout and maxRedirects are the settings tab's
 	// inputs, seeded from the effective values.
@@ -780,10 +782,6 @@ func (a *app) composeView(t *ui.Theme) {
 // line, and the editor over the response.
 func (a *app) composeDocument(t *ui.Theme, d *requestDocument) {
 	c := ui.Current()
-	a.protoOwner = -1
-	if a.draftShowsProtobuf(d) {
-		a.protoOwner = 1
-	}
 	ui.Column().Key(d.id).Style(style.Grow(1), style.Width(style.Fill), style.MinHeight(0)).Children(func() {
 		a.requestBar(t, d, nil, true)
 		a.requestVariablesPanel(t, d)
@@ -1450,6 +1448,11 @@ func (a *app) requestBar(t *ui.Theme, d *requestDocument, more func(), compact b
 					return a.urlHistory.textKey(k, caret)
 				}, nil)
 				input.OnFocus(func(bool) { input.Repaint() })
+				input.OnKeyUp(func(ui.KeyEvent) bool {
+					a.trackInputQuickFix(d, problemFieldURL, &d.composeURL, input)
+					return false
+				})
+				input.OnChange(act(func() { a.trackInputQuickFix(d, problemFieldURL, &d.composeURL, input) }))
 				// The field's own text drives the completion as it is typed:
 				// the caret enters and leaves a {{token}} without a key.
 				ui.Watch(see(func() string { return d.composeURL }), func(_, _ string) {
@@ -1496,9 +1499,9 @@ func (a *app) requestBar(t *ui.Theme, d *requestDocument, more func(), compact b
 				a.quickFixContextMenu(input.Element, &d.composeURL)
 			})
 		})
-		if a.composeStartAvailable(d) {
+		ui.Show(see(func() bool { return a.composeStartAvailable(d) }), func() {
 			a.startFromMenu(t, d)
-		}
+		})
 		// A live protocol says whether it is connected beside the address,
 		// and leaves the primary action to the tab that does something with
 		// the connection: Publish, Emit event or Call tool. A disabled
@@ -2192,9 +2195,9 @@ func (a *app) requestResponsePane(t *ui.Theme, d *requestDocument, width float32
 	if r := a.experiments.record(d.experimentID); r != nil && r.RunKey == d.sentRun && r.Outcome == "Network error" {
 		outcome, detail = r.Outcome, r.Summary
 	}
-	if a.showsResponseCheckHint(d) {
+	ui.Show(see(func() bool { return a.showsResponseCheckHint(d) }), func() {
 		a.responseCheckHint(t, d)
-	}
+	})
 	// Nothing came back yet, so the row says nothing about a response:
 	// the pane's tabs already name what it would show.
 	sum := responseSummary{}
@@ -2269,7 +2272,8 @@ func (a *app) requestResponsePane(t *ui.Theme, d *requestDocument, width float32
 		a.responseViews(&d.responseTab, d.response != nil,
 			d.response != nil || len(d.composeReplies) > 0 || len(d.console) > 0),
 		paneTools{format: -1, width: width, draw: drawHistory, view: view, body: body, saveResponse: saveResponse,
-			overflow: func(items []action) []action { return append(leftOut, items...) }})
+			saveResponseBuild: func() []action { return a.saveResponseActions(d, outcome) },
+			overflow:          func(items []action) []action { return append(leftOut, items...) }})
 	// Choosing a view leaves the comparison: it belongs to the response,
 	// not to a tab.
 	if d.comparing && d.responseTab != tab {
@@ -2393,14 +2397,14 @@ func (a *app) sendFailurePanel(t *ui.Theme, d *requestDocument) {
 			uikit.Body(d.sendOutcome).Style(style.TextColor(style.Palette.Warning))
 		}
 		uikit.Tip(uikit.Callout(uikit.CalloutDanger, text, nil), f.raw).Style(style.Width(style.Fill))
-		allowed := f.tls() && f.host != "" && a.inspectionConfig().AllowsUntrusted(f.host)
 		ui.Row().Style(style.Wrap(true), style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
-			switch {
-			case f.tls() && f.host != "" && !allowed:
+			switchable := func() bool { return f.tls() && f.host != "" }
+			ui.Show(seeing(func() bool { return switchable() && !a.inspectionConfig().AllowsUntrusted(f.host) }), func() {
 				uikit.SecondaryButton(locales.AllowUntrustedCertificateFor(f.host)).OnClick(act(func() { a.allowUntrustedHost(f.host) }))
-			case f.tls() && f.host != "":
+			})
+			ui.Show(seeing(func() bool { return switchable() && a.inspectionConfig().AllowsUntrusted(f.host) }), func() {
 				uikit.PrimaryButton(locales.SendAgain()).OnClick(act(func() { a.sendComposed() }))
-			}
+			})
 			a.sendFailureActions(d, f)
 		})
 	})
@@ -2662,9 +2666,8 @@ func (a *app) responseCheckHint(t *ui.Theme, d *requestDocument) {
 				d.checks.Status = strconv.Itoa(d.response.Status)
 			}
 			// The new check, not the response result: the field is what the
-			// person came here to fill in. A request made before its first
-			// binding waits for the Checks tab to build it.
-			d.checksStatus.Focus()
+			// person came here to fill in. The Checks tab builds it next frame.
+			d.checksFocus = true
 		}))
 		uikit.LinkButton(locales.SaveAsExample()).OnClick(act(func() { a.saveExample(d) }))
 		uikit.RowIconButton(locales.DismissNotification(), locales.DismissNotification(), closeIcon).OnClick(act(func() {

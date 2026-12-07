@@ -10,6 +10,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/baba983/vscroxy/internal/capture"
 	"github.com/baba983/vscroxy/locales"
@@ -327,7 +328,7 @@ func TestProtobufInspectorLoadsSchemaAndSelectsMessages(t *testing.T) {
 	t.Cleanup(a.protobuf.stop)
 	a.protobuf.store = filepath.Join(t.TempDir(), "protobuf.pb")
 	a.workbench.layout = "bottom" // Room for the request and response readers side by side.
-	tt := ui.NewTester(a.view, 1240, 850)
+	tt := ui.NewTester(a.view, 1240, 1400)
 	click := func(label string) {
 		t.Helper()
 		// Clear prior confirmations before operating the short pane beneath
@@ -338,9 +339,9 @@ func TestProtobufInspectorLoadsSchemaAndSelectsMessages(t *testing.T) {
 		// The captured request's reader scrolls between its controls and the
 		// decoded messages; the editor's Body view is a plain column.
 		if r, ok := tt.Find("Protobuf reader"); ok &&
-			(label == "Message 2" || label == "Copy decoded" || label == "Search protobuf messages" || label == "Protobuf message type" || label == "Schema…") {
+			(label == "Message 2 · 6 B" || label == "Copy decoded" || label == "Search protobuf messages" || label == "Protobuf message type" || label == "Schema…") {
 			tt.Scroll(ui.Point{X: r.X + 4, Y: r.Y + r.H/2}, 0, -320)
-			if label == "Message 2" || label == "Copy decoded" {
+			if label == "Message 2 · 6 B" || label == "Copy decoded" {
 				// Stop when the action is wholly inside the reader: scrolling
 				// straight to the bottom can take a decoded message's header
 				// past the viewport.
@@ -369,6 +370,9 @@ func TestProtobufInspectorLoadsSchemaAndSelectsMessages(t *testing.T) {
 	click("Load schema")
 	wait("Loaded: 3 message types") // Input, Output and imported Timestamp.
 	click("Close")
+	// The schema dialog's exit must finish before the reader's list takes
+	// clicks again.
+	tt.Advance(300 * time.Millisecond)
 	wait("Message type: api.Output")
 	// The editable type picker must still filter and accept a keyboard
 	// choice at the compact field height, then restore automatic inference.
@@ -386,7 +390,7 @@ func TestProtobufInspectorLoadsSchemaAndSelectsMessages(t *testing.T) {
 	tt.Type("Auto")
 	tt.Key(0, ui.KeyEnter)
 	wait("Message type: api.Output")
-	click("Message 2")
+	click("Message 2 · 6 B")
 	click("Copy decoded")
 	if text := strings.Join(strings.Fields(tt.Clipboard()), " "); text != `title: "beta"` {
 		t.Fatalf("copied selected named message: %q", text)
@@ -428,6 +432,10 @@ func TestProtobufInspectorLoadsSchemaAndSelectsMessages(t *testing.T) {
 	a.flows[0].reqBody = string(pbMessage(pbBytes(1, []byte("replacement"))))
 	a.replaceSession(a.flows, a.frames)
 	step(tt)
+	// The reader belongs to the body view; remaking it after the replacement
+	// starts the read for the new bytes.
+	click("Request pane: Headers")
+	click("Request pane: Body")
 	wait("query:")
 	click("Copy decoded")
 	if !strings.Contains(tt.Clipboard(), "replacement") {
@@ -444,6 +452,7 @@ func TestProtobufInspectorLoadsSchemaAndSelectsMessages(t *testing.T) {
 	click("Load schema")
 	wait("read FileDescriptorSet")
 	click("Close")
+	tt.Advance(300 * time.Millisecond)
 	click("Copy decoded")
 	if !strings.Contains(tt.Clipboard(), "query:") || !strings.Contains(tt.Clipboard(), "replacement") {
 		t.Fatal("a failed import discarded the previous schema")

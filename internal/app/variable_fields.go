@@ -149,6 +149,9 @@ func (a *app) attachVariables(in *ui.TextInputElement, key string, value *string
 		}
 	}))
 	valueNow := see(func() string { return *value })
+	// The text reaches the model after the input's own change, so the
+	// completion follows the value on the tick rather than the change.
+	ui.Watch(valueNow, func(_, _ string) { a.syncVariableCompletion(in, key, value, header) })
 	a.fieldMarks(func(r func() []ui.TextRange) { in.TextRanges(r) }, in.Element, valueNow, func() string { return collection }, mask)
 	set := a.variableHintSet(collection)
 	a.syncVariableCompletion(in, key, value, header)

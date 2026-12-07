@@ -2930,6 +2930,7 @@
   "rightClickTheTableS": "右键单击表头可隐藏列或移除此列。",
   "ruleActions": "规则操作",
   "ruleEnabled": "规则已启用",
+  "ruleIndexName": "规则 {index}：{name}",
   "ruleName": "规则名称",
   "ruleScenario": "规则场景",
   "ruleScript": "规则脚本",

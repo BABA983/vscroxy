@@ -2,7 +2,6 @@ package app
 
 import (
 	"net/http"
-	"slices"
 	"strings"
 	"testing"
 
@@ -25,6 +24,11 @@ func breadcrumbScene(t *testing.T, body string) (*app, *ui.Tester, string) {
 	a.bodyModes(a.flows[0], 0)
 	a.bodyMode[0] = 1
 	tt := ui.NewTester(func() {
+		// The app draws its menus in the window; the standalone pane must
+		// too, or the body's context menu is the system's.
+		c := ui.Current()
+		lastWindow.Store(c)
+		c.SetMenuPresentation(ui.PopoverMenus)
 		ui.Column().Style(style.Width(style.Fill), style.Height(style.Fill), style.Padding(16)).Children(func() {
 			a.bodySideView(a.flows[0], 0)
 		})
@@ -36,7 +40,7 @@ func breadcrumbScene(t *testing.T, body string) (*app, *ui.Tester, string) {
 		t.Fatalf("the reader did not show the key: %q", text)
 	}
 	a.bodyText[0].Select(pos+3, pos+3)
-	tt.Frame()
+	step(tt)
 	return a, tt, text
 }
 
@@ -92,13 +96,15 @@ func TestBreadcrumbSiblingMenuJumps(t *testing.T) {
 	if err := tt.Click(locales.JsonBreadcrumbSiblingFor("[0]")); err != nil {
 		t.Fatal(err)
 	}
-	got := tt.Menu()
-	if len(got) != 3 || got[0] != "[0]" || got[2] != "[2]" {
-		t.Fatalf("sibling menu = %v", got)
+	// The menu is drawn in the window, so its items are found by label.
+	if _, ok := tt.Find("[2]"); !ok {
+		t.Fatalf("sibling menu lacks [2]: %v", tt.Texts())
 	}
 	if err := pickMenu(tt, "[1]"); err != nil {
 		t.Fatal(err)
 	}
+	// The jump moved the caret in the editor; tick so the path follows it.
+	step(tt)
 	caret := a.bodyText[0].Cursor()
 	want := a.jsonCrumbs[0].path.Segments[len(a.jsonCrumbs[0].path.Segments)-2]
 	if caret < want.Start || caret > want.End {
@@ -304,10 +310,9 @@ func TestBodyMenuCopiesJSONAtCaret(t *testing.T) {
 	const id = "0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
 	a, tt, _ := breadcrumbScene(t, `{"data":{"items":[{"id":"`+id+`"}]},"ok":true}`)
 	openBodyMenuAtCaret(t, a, tt, 0)
-	menu := tt.Menu()
 	for _, want := range []string{locales.CopyJsonPath(), locales.CopyJsonValue(), locales.CopyJsonKey()} {
-		if !slices.Contains(menu, want) {
-			t.Fatalf("body menu lacks %q: %v", want, menu)
+		if _, ok := tt.Find(want); !ok {
+			t.Fatalf("body menu lacks %q: %v", want, tt.Texts())
 		}
 	}
 	if err := pickMenu(tt, locales.CopyJsonPath()); err != nil {

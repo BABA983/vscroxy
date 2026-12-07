@@ -89,8 +89,8 @@ func (a *app) detailInWindow() { a.detailWith(true) }
 const inspectorDetailMinHeight = 600
 
 func (a *app) detailWith(detached bool) {
-	// The table may change the choice during this frame. Sync after it draws,
-	// so all detail widgets see the same selected request immediately.
+	// The tick syncs the detail before anything draws; the detached window
+	// draws on its own pass, so it syncs again before its widgets are made.
 	c := ui.Current()
 	a.syncDetail()
 	if !a.inspect.ready {
@@ -149,9 +149,10 @@ func (a *app) detailBody(t *ui.Theme) {
 		ok      bool
 		connect bool
 		pane    int
+		doc     *requestDocument
 	}
 	shape := seeing(func() detailShape {
-		shape := detailShape{chosen: a.chosen.Len(), pane: a.inspect.pane}
+		shape := detailShape{chosen: a.chosen.Len(), pane: a.inspect.pane, doc: a.requestDocument}
 		if f, ok := a.current(); ok {
 			shape.ok, shape.flow, shape.connect = true, f.id, f.kind == "connect"
 		}
@@ -354,9 +355,11 @@ func (a *app) splitInspector(f flow) {
 	if a.inspect.percent == 0 {
 		a.inspect.percent = splitShare
 	}
-	a.protoOwner = a.protobufOwner(f)
 	request := func() { a.requestPane(f) }
 	response := func() { a.responsePane(f) }
+	// The split is named for the exchange too: its panes are made when they
+	// are created, so another flow needs its own split to read the new one.
+	key := "inspector-sides" + a.detailKeySuffix + ":" + strconv.Itoa(f.id)
 	percent, reset := &a.inspect.percent, float32(splitShare)
 	if a.currentShowsProtobuf() && a.inspect.tab[0] != composeTabBody {
 		if a.inspect.protobufPercent == 0 {
@@ -365,10 +368,10 @@ func (a *app) splitInspector(f flow) {
 		percent, reset = &a.inspect.protobufPercent, 25
 	}
 	if a.sidesStacked() {
-		a.stackedSplit(percent, reset, &a.inspectorReqPane, &a.inspectorRespPane, request, response)
+		a.stackedSplitKey(key, percent, reset, &a.inspectorReqPane, &a.inspectorRespPane, request, response)
 		return
 	}
-	uikit.SplitPercent(bound(percent), request, response).Reset(reset).Style(s.Grow(1), s.MinHeight(0)).Key("inspector-sides" + a.detailKeySuffix)
+	uikit.SplitPercent(bound(percent), request, response).Reset(reset).Style(s.Grow(1), s.MinHeight(0)).Key(key)
 }
 
 // stackedSplit draws the request above the response with the same draggable
@@ -406,6 +409,12 @@ func (a *app) stackedSplitKey(key string, percent *float32, reset float32, req, 
 	})
 }
 
+// inspectorPaneKey names what one inspector pane shows: its tab, the exchange
+// it belongs to, and how its body is read.
+type inspectorPaneKey struct {
+	tab, flow, mode int
+}
+
 // requestPane is the request of a capture the editor cannot take: its parts
 // as they were recorded, in the same row the editor uses.
 func (a *app) requestPane(f flow) {
@@ -418,7 +427,12 @@ func (a *app) requestPane(f flow) {
 		key, measured := paneWidth(paneSize, estimate)
 		ui.DynamicOn(seeing(key).Get, func(int) {
 			width := measured()
-			ui.DynamicOn(seeing(func() int { return a.inspect.tab[0] }).Get, func(tab int) {
+			// The pane follows the exchange it shows as well as its tab:
+			// another flow reads another body.
+			ui.DynamicOn(seeing(func() inspectorPaneKey {
+				return inspectorPaneKey{tab: a.inspect.tab[0], flow: f.id, mode: a.bodyMode[1]}
+			}).Get, func(pane inspectorPaneKey) {
+				tab := pane.tab
 				tools := paneTools{format: -1, width: width}
 				if tab == composeTabBody {
 					tools.format = 1
@@ -451,7 +465,10 @@ func (a *app) responsePane(f flow) {
 		key, measured := paneWidth(paneSize, estimate)
 		ui.DynamicOn(seeing(key).Get, func(int) {
 			width := measured()
-			ui.DynamicOn(seeing(func() int { return a.inspect.tab[1] }).Get, func(tab int) {
+			ui.DynamicOn(seeing(func() inspectorPaneKey {
+				return inspectorPaneKey{tab: a.inspect.tab[1], flow: f.id, mode: a.bodyMode[0]}
+			}).Get, func(pane inspectorPaneKey) {
+				tab := pane.tab
 				more := a.responseViews(&a.inspect.tab[1], true, false)
 				tools := paneTools{format: -1, width: width}
 				if tab == resViewBody {
@@ -518,8 +535,10 @@ type paneTools struct {
 	body func()
 	// saveResponse are the editor response's save actions, drawn as the Save
 	// Response menu before the pane's ⋯ when the row has room. A narrow row
-	// keeps them in ⋯ instead.
-	saveResponse []action
+	// keeps them in ⋯ instead. saveResponseBuild computes them as the menu
+	// opens, so a save that happens while it is closed reaches the menu.
+	saveResponse      []action
+	saveResponseBuild func() []action
 	// overflow adds to the pane's menu what the row left out.
 	overflow func([]action) []action
 }
@@ -1510,7 +1529,7 @@ func (a *app) responsePaneHeader(t *ui.Theme, selected *int, sum responseSummary
 			}
 			items = append(head, items...)
 			if len(tools.saveResponse) > 0 && len(saveOverflow) == 0 {
-				saveResponseButton(t, tools.saveResponse, saveCompact)
+				saveResponseButton(t, tools.saveResponseBuild, saveCompact)
 			}
 			items = append(saveOverflow, items...)
 			if len(items) > 0 {
@@ -1711,7 +1730,7 @@ func (a *app) saveResponseActions(d *requestDocument, outcome string) []action {
 
 // saveResponseButton is the response header's Save Response ▾: the two save
 // commands behind one menu, before the pane's ⋯.
-func saveResponseButton(t *ui.Theme, items []action, compact bool) {
+func saveResponseButton(t *ui.Theme, items func() []action, compact bool) {
 	b := uikit.ToolbarButton(locales.SaveResponse(), locales.SaveResponse(), false).
 		Style(s.Height(uikit.HeightControlSmall), s.Padding(0, t.Space(uikit.SpaceXS)), s.Gap(t.Space(uikit.SpaceHair)), s.Radius(uikit.RadiusInner), s.NoShrink(true))
 	b.Children(func() {
@@ -1723,7 +1742,7 @@ func saveResponseButton(t *ui.Theme, items []action, compact bool) {
 		ui.Icon(chevronIcon).Style(s.Width(12), s.Height(12), s.TextColor(s.Palette.TextMuted))
 	})
 	uikit.PopoverMenuButton(b, func(m *ui.Menu) {
-		actionMenu(m, items)
+		actionMenu(m, items())
 	}, ui.PopoverMenuButtonOptions{Placement: ui.Placement{Side: ui.SideTop, Align: s.End}})
 }
 

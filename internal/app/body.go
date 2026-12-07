@@ -737,20 +737,46 @@ func (a *app) protobufOwnerForDocument(f flow, d *requestDocument) int {
 	return -1
 }
 
+// syncProtobufOwner settles the one pane that draws the shared protobuf
+// reader on the screen being shown. Each layout is made once, so the choice
+// is read on the tick from the bodies that show protobuf now: the request
+// page's draft is alone there, while a capture's document also has its
+// response, which claims the reader before the draft when it shows one.
+func (a *app) syncProtobufOwner() {
+	a.protoOwner = -1
+	if a.page == pageRequest {
+		if a.draftShowsProtobuf(a.requestDocument) {
+			a.protoOwner = 1
+		}
+		return
+	}
+	if a.page != pageLive && !a.inspectorInWindow {
+		return
+	}
+	f, ok := a.current()
+	if !ok {
+		return
+	}
+	if d := a.draftFor(f); d != nil {
+		a.protoOwner = a.protobufOwnerForDocument(f, d)
+		return
+	}
+	a.protoOwner = a.protobufOwner(f)
+}
+
 // protobufReadElsewhere says this side must not draw the shared reader. The
-// pane that owns it is named, so the other side still says where to read.
+// pane that owns it is named, so the other side still says where to read. A
+// reader no pane claims is this side's to draw.
 func (a *app) protobufReadElsewhere(side int) bool {
 	c := ui.Current()
-	if a.protoOwner == side {
+	if a.protoOwner == side || a.protoOwner < 0 {
 		return false
 	}
-	if a.protoOwner >= 0 {
-		name := "response"
-		if a.protoOwner == 1 {
-			name = "request"
-		}
-		uikit.Hint(locales.ProtobufReadInPane(name)).Style(s.Padding(c.Theme().Space(uikit.SpaceXL)))
+	name := "response"
+	if a.protoOwner == 1 {
+		name = "request"
 	}
+	uikit.Hint(locales.ProtobufReadInPane(name)).Style(s.Padding(c.Theme().Space(uikit.SpaceXL)))
 	return true
 }
 

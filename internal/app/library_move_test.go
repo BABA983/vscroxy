@@ -316,6 +316,7 @@ func TestTreeDropQueuesMove(t *testing.T) {
 		t.Fatal(err)
 	}
 	tt := ui.NewTester(a.view, 1100, 700)
+	showCollections(t, tt)
 	from, ok := tt.Find(locales.CollectionPath("Shop"))
 	if !ok {
 		t.Fatal("no Shop row")
@@ -348,6 +349,7 @@ func TestEscapeCancelsTreeDrag(t *testing.T) {
 		t.Fatal(err)
 	}
 	tt := ui.NewTester(a.view, 1100, 700)
+	showCollections(t, tt)
 	from, ok := tt.Find(locales.CollectionPath("Shop"))
 	if !ok {
 		t.Fatal("no Shop row")
@@ -381,6 +383,7 @@ func TestMoveToCommandOpensDialog(t *testing.T) {
 		t.Fatal(err)
 	}
 	tt := ui.NewTester(a.view, 1100, 700)
+	showCollections(t, tt)
 	if err := tt.RightClick("One"); err != nil {
 		t.Fatal(err)
 	}

@@ -41,6 +41,10 @@ type protoInspector struct {
 
 	// waiting says a poll for the pane's answer is scheduled.
 	waiting bool
+	// viewID names the view that asked for the read. A pane remade for a
+	// measured width cleans up after the new view has started one: only the
+	// view still on screen may stop it.
+	viewID uint64
 
 	open    bool
 	source  string
@@ -72,11 +76,29 @@ func (p *protoInspector) stop() {
 	if p.cancel != nil {
 		p.cancel()
 	}
-	p.cancel, p.answers = nil, nil
+	p.cancel, p.answers, p.waiting = nil, nil, false
 	p.key = ""
 }
 
-func (p *protoInspector) inspect(a *app, key string, read func(context.Context) protoResult) {
+// stopView stops the read only while id is still the view showing. A view
+// remade with a new width is made before the old one is cleaned up, so the
+// old cleanup must not cancel the read the new view started.
+func (p *protoInspector) stopView(id uint64) {
+	if p.viewID == id {
+		p.stop()
+	}
+}
+
+// inspect starts the read the pane shows, and starts it again when the key
+// changes under the same pane: a schema loaded, or a type chosen, while the
+// reader is on screen must decode what it now names.
+func (p *protoInspector) inspect(a *app, key func() string, read func(context.Context) protoResult) {
+	ui.Watch(see(key), func(string, string) {
+		p.runInspect(a, key(), read)
+	})
+}
+
+func (p *protoInspector) runInspect(a *app, key string, read func(context.Context) protoResult) {
 	if key != p.key {
 		p.stop()
 		p.key, p.selected, p.query = key, 0, ""
@@ -143,11 +165,13 @@ func (p *protoInspector) resultKey(a *app) string {
 func (p *protoInspector) view(a *app, f flow, side int) {
 	// The read stops with the view that asked for it, rather than the window
 	// working out from the inspector's state whether this pane is showing.
-	ui.OnCleanup(p.stop)
+	p.viewID++
+	viewID := p.viewID
+	ui.OnCleanup(func() { p.stopView(viewID) })
 	response := side == 0
 	p.applyURLRule(a, f.url)
 	p.url = f.url
-	p.inspect(a, fmt.Sprintf("%d:%t:%s:%p", f.id, response, p.name, p.schema), func(ctx context.Context) protoResult {
+	p.inspect(a, func() string { return fmt.Sprintf("%d:%t:%s:%p", f.id, response, p.name, p.schema) }, func(ctx context.Context) protoResult {
 		return inspectProto(ctx, f, response, p.schema, p.name)
 	})
 	ui.Column().Style(s.Grow(1), s.Width(s.Fill), s.MinHeight(0)).Children(func() {
@@ -166,7 +190,7 @@ func (p *protoInspector) message(a *app, key string, m messageView) {
 		ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill), s.MinHeight(320)).Children(func() {
 			p.applyURLRule(a, p.url)
 			p.controls(a, &a.protobuf)
-			p.inspect(a, fmt.Sprintf("message:%s:%s:%p", key, p.name, p.schema), func(ctx context.Context) protoResult {
+			p.inspect(a, func() string { return fmt.Sprintf("message:%s:%s:%p", key, p.name, p.schema) }, func(ctx context.Context) protoResult {
 				return inspectProtoMessage(ctx, m, p.schema, p.name)
 			})
 			ui.DynamicOn(see(func() string { return p.resultKey(a) }), func(string) { p.resultView(a) })
@@ -357,6 +381,12 @@ func (p *protoInspector) loadSchema(a *app) {
 		}
 		if a.win != nil {
 			a.win.Update(apply)
+			return
+		}
+		// A Tester has a window context but no native window: the apply must
+		// reach the UI thread there too, or it ticks the graph from a worker.
+		if c := a.uiContext.Load(); c != nil {
+			c.Post(apply)
 			return
 		}
 		apply()

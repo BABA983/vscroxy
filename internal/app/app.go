@@ -2762,6 +2762,11 @@ func (a *app) beforeTick() {
 		}
 	}
 	a.choosePicked()
+	// The inspector is built once, so the sync that led its frame runs here,
+	// before anything draws: a row click lands after the last tick's choice.
+	a.syncDetail()
+	// The panes are made once; this picks the one that reads protobuf now.
+	a.syncProtobufOwner()
 	// The keys belong to the traffic list when LIVE opens: the window's own
 	// column takes the focus first, so the arrows, Home, End and Enter did
 	// nothing until the list was clicked. It is asked once per visit, not
@@ -3031,16 +3036,20 @@ func (a *app) breakpointBody(t *ui.Theme, c *ui.Context) {
 	}
 	message := a.bp.Phase == capture.PhaseMessage
 	applyKey, originalKey, dropKey := shortcut{ui.Cmd, ui.KeyEnter}, shortcut{ui.Cmd, ui.KeyPeriod}, shortcut{ui.Cmd, ui.KeyBackslash}
-	column := uikit.DialogColumn(uikit.DialogLarge)
+	column := uikit.DialogColumn(uikit.DialogLarge).Focusable().AutoFocus()
 	column.Style(style.Height(see(func() float32 { return min(640, c.Size().Get().Height-80) })))
 	// The dialog keeps the keyboard, so the window's Cmd/Ctrl+. capture
 	// toggle waits while this is open. These three keys belong to the
 	// pause; Cmd/Ctrl+Enter validates before it applies, as the button.
 	column.OnShortcut(applyKey.mods, applyKey.key, act(func() { a.resolveBreak(false, false, false) }))
 	column.OnShortcut(originalKey.mods, originalKey.key, act(func() { a.resolveBreak(false, true, false) }))
-	if !message {
-		column.OnShortcut(dropKey.mods, dropKey.key, act(func() { a.resolveBreak(false, false, true) }))
-	}
+	// Drop is the button only an exchange has; the pause asks as the key
+	// arrives, since the next pause may be a message in the same dialog.
+	column.OnShortcut(dropKey.mods, dropKey.key, act(func() {
+		if a.bp != nil && a.bp.Phase != capture.PhaseMessage {
+			a.resolveBreak(false, false, true)
+		}
+	}))
 	column.Children(func() {
 		uikit.DialogTitle(a.breakpointTitle())
 		a.mu.Lock()

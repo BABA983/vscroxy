@@ -45,6 +45,12 @@ func (a *app) checksEditor(d *requestDocument, t *ui.Theme, width float32) {
 			row(locales.ExpectedStatus(), locales.EmptyNoStatusAssertion(), func() {
 				field := uikit.Input(bound(&d.checks.Status)).Placeholder("200").Ref(&d.checksStatus).Label(locales.ExpectedStatus())
 				sized(field, 90)
+				ui.Watch(see(func() bool { return d.checksFocus }), func(on, _ bool) {
+					if on {
+						d.checksFocus = false
+						field.Focus()
+					}
+				})
 			})
 			row(locales.ResponseHeaders(), locales.ResponseHeadersExactValueAny(), func() {
 				field := uikit.TextArea(bound(&d.checks.Headers)).Placeholder("Content-Type: application/json").

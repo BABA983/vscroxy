@@ -401,10 +401,15 @@ func TestCaptureSplitRowClickSelectsAndFocusesItsGroup(t *testing.T) {
 	step(tt)
 	tt.Frame()
 	row := func(prefix string) ui.AccessInfo {
-		for _, info := range tt.AccessAll() {
-			if info.Role == ui.RoleRow && strings.HasPrefix(info.Name, prefix) {
-				return info
+		for range 5 {
+			for _, info := range tt.AccessAll() {
+				if info.Role == ui.RoleRow && strings.HasPrefix(info.Name, prefix) {
+					return info
+				}
 			}
+			// A focus change can rebuild the group's table for a tick before
+			// it draws its rows again.
+			step(tt)
 		}
 		t.Fatalf("row %q is not drawn", prefix)
 		return ui.AccessInfo{}
@@ -418,6 +423,10 @@ func TestCaptureSplitRowClickSelectsAndFocusesItsGroup(t *testing.T) {
 	}
 	// Give group 2 a real click first, so both groups start with a choice.
 	clickRow("4 200 GET")
+	// The row is already group 2's choice, so the click moves the keyboard
+	// without changing a selection signal: tick the model so the split
+	// focus mirror reads the group that now holds it.
+	step(tt)
 	if a.pickedID != 4 || a.views.focus != 1 || !row("4 200 GET").Selected {
 		t.Fatalf("clicking group 2 gave picked=%d focus=%d, row selected=%v", a.pickedID, a.views.focus, row("4 200 GET").Selected)
 	}
@@ -429,6 +438,10 @@ func TestCaptureSplitRowClickSelectsAndFocusesItsGroup(t *testing.T) {
 		t.Fatal("group 2 lost its row when group 1 took the focus")
 	}
 	clickRow("4 200 GET")
+	// The row is already group 2's choice, so the click moves the keyboard
+	// without changing a selection signal: tick the model so the split
+	// focus mirror reads the group that now holds it.
+	step(tt)
 	if a.pickedID != 4 || a.views.focus != 1 || !row("4 200 GET").Selected {
 		t.Fatalf("clicking group 2 gave picked=%d focus=%d, row selected=%v", a.pickedID, a.views.focus, row("4 200 GET").Selected)
 	}

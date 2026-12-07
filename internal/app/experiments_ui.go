@@ -328,9 +328,13 @@ func (a *app) experimentsView(t *ui.Theme, inline bool) {
 				return
 			}
 		}
-		if len(visible) > 0 && !s.includes(*s.record(s.picked)) {
-			s.pick(visible[0].ID)
-			changed()
+		if len(visible) > 0 {
+			// The first run picks itself when no run was picked before, or
+			// when the filters hid the picked one.
+			if r := s.record(s.picked); r == nil || !s.includes(*r) {
+				s.pick(visible[0].ID)
+				changed()
+			}
 		}
 	}, nil)
 	sel := s.selection()

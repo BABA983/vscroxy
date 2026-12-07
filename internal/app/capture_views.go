@@ -1457,12 +1457,12 @@ func (v *captureViews) savedModal(t *ui.Theme, a *app) {
 			ui.Show(seeing(func() bool { return v.renaming != "" }), func() {
 				uikit.Meta(locales.RenamingFilter(strconv.Quote(v.renaming)))
 			})
-			if v.problem != "" {
-				uikit.ErrorText(v.problem)
-			}
-			if v.note != "" {
-				uikit.Meta(v.note)
-			}
+			ui.Show(see(func() bool { return v.problem != "" }), func() {
+				uikit.ErrorText(see(func() string { return v.problem }))
+			})
+			ui.Show(see(func() bool { return v.note != "" }), func() {
+				uikit.Meta(see(func() string { return v.note }))
+			})
 			ui.Row().Style(style.Gap(t.Space(uikit.SpaceM)), style.Justify(style.End)).Children(func() {
 				uikit.SecondaryButton(locales.Close()).OnClick(act(func() {
 					v.savedOpen = false

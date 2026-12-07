@@ -3,6 +3,7 @@ package app
 import (
 	"cmp"
 	"slices"
+	"strconv"
 
 	"github.com/baba983/vscroxy/internal/uikit"
 	"github.com/baba983/vscroxy/locales"
@@ -64,6 +65,19 @@ func (a *app) liveDocument(f flow) (*requestDocument, string) {
 	d.composeTab = composeTabFor(r)
 	a.live, a.liveFor, a.liveProblem = d, f.id, ""
 	return d, ""
+}
+
+// draftFor is the document the inspector shows for f, when it already has
+// one: unlike liveDocument it makes none, so a tick can ask without loading a
+// capture it is not showing.
+func (a *app) draftFor(f flow) *requestDocument {
+	if d := a.flowDrafts[f.id]; d != nil {
+		return d
+	}
+	if a.liveFor == f.id {
+		return a.live
+	}
+	return nil
 }
 
 // keepLiveDraft makes the unchanged capture's document its draft once it is
@@ -259,7 +273,6 @@ func (a *app) capturedHeader(t *ui.Theme, f flow, d *requestDocument) {
 // request bar, the request's parts with the capture's own reader beside
 // them, and the captured response until the document is sent.
 func (a *app) capturedDocument(t *ui.Theme, f flow, d *requestDocument) {
-	a.protoOwner = a.protobufOwnerForDocument(f, d)
 	// The URL line is the mock's 40-point row: the saved request above it
 	// already takes a row, and the request table below needs the room. The
 	// row starts 8 under the Saved link, or 4 under the header when there is
@@ -321,17 +334,20 @@ func (a *app) capturedDocument(t *ui.Theme, f flow, d *requestDocument) {
 			}
 			percent, reset = &a.inspect.protobufPercent, 25
 		}
+		// The split is named for the exchange too: its panes are made when
+		// the split is, so another flow needs its own to read the new one.
+		key := "inspector-sides" + a.detailKeySuffix + ":" + strconv.Itoa(f.id)
 		if a.sidesStacked() {
 			resp := &a.inspectorRespPane
 			if sent {
 				resp = &a.editorRespPane
 			}
-			a.stackedSplit(percent, reset, &a.editorReqPane, resp, request, response)
+			a.stackedSplitKey(key, percent, reset, &a.editorReqPane, resp, request, response)
 			return
 		}
 		split := uikit.SplitPercent(bound(percent), request, response)
 		split.Reset(reset)
-		split.Key("inspector-sides"+a.detailKeySuffix).Style(s.Grow(1), s.MinHeight(0))
+		split.Key(key).Style(s.Grow(1), s.MinHeight(0))
 	})
 }
 

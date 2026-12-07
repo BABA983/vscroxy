@@ -7238,6 +7238,17 @@
   "rightClickTheTableS": "Right-click the table's header to hide columns or remove this one.",
   "ruleActions": "Rule actions",
   "ruleEnabled": "Rule enabled",
+  "@ruleIndexName": {
+    "placeholders": {
+      "index": {
+        "type": "int"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "ruleIndexName": "Rule {index}: {name}",
   "ruleName": "Rule name",
   "ruleScenario": "Rule scenario",
   "ruleScript": "Rule script",

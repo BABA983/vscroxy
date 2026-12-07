@@ -340,7 +340,7 @@ func TestNetworkModalEditsAndConfirmsDeletionAt960(t *testing.T) {
 	if len(a.network.presets) != 2 || a.throttle.Name != "Second" {
 		t.Fatal("New preset replaced the existing preset")
 	}
-	click("Custom preset")
+	click("Second")
 	click("Mobile test")
 	click("Save & apply")
 	if a.throttle != want {
@@ -423,8 +423,9 @@ func TestNetworkRuleEditorCopiesConditionsAndPersists(t *testing.T) {
 	if err := tt.Click("Network rule preset"); err != nil {
 		t.Fatal(err)
 	}
-	tt.Key(0, ui.KeyEnd)
-	tt.Key(0, ui.KeyEnter)
+	if err := tt.Click("Mobile"); err != nil {
+		t.Fatalf("the preset menu lacks Mobile: %v", err)
+	}
 	tt.Frame()
 	if err := tt.Click("Save rule"); err != nil {
 		t.Fatal(err)

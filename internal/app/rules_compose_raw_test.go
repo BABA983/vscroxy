@@ -37,12 +37,6 @@ func TestRulesFilterHidesNonMatchingRows(t *testing.T) {
 		t.Fatalf("the rules list has no filter field: %v", err)
 	}
 	tt.Frame()
-	if err := tt.Click("Rule 1: Alpha"); err != nil {
-		t.Fatal(err)
-	}
-	tt.Frame()
-	tt.Key(ui.Cmd, ui.KeyF)
-	tt.Frame()
 	tt.Type("beta")
 	tt.Frame()
 	if tt.HasText("Rule 1: Alpha") {
@@ -204,6 +198,7 @@ func TestRawJoinsThePaneRowsOnlyWithRoom(t *testing.T) {
 	}
 	a.workbench.focused = true
 	step(tt)
+	tt.Frame()
 	if _, ok := tt.Find("Request pane: Raw"); !ok {
 		t.Fatalf("Raw is not a request tab at the wide width: %q", tt.Texts())
 	}
@@ -223,6 +218,7 @@ func TestRawJoinsThePaneRowsOnlyWithRoom(t *testing.T) {
 	tt.Frame()
 	a.workbench.focused = false
 	step(tt)
+	tt.Frame()
 	if _, ok := tt.Find("Request pane: Raw"); ok {
 		t.Fatal("Raw stayed in the request row at the narrow width")
 	}

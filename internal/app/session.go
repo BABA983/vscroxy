@@ -821,6 +821,9 @@ func (a *app) replaceSession(flows []flow, frames map[int][]frame) {
 		view.activity = activityRange{}
 	}
 	a.messageUI = messagePanel{}
+	// The protobuf reader's result belongs to the old capture: its key is a
+	// flow id a new session may reuse.
+	a.protobuf.stop()
 	// An unchanged draft is its capture: read the replaced session's flow
 	// into it in place, so what the reader was showing stays chosen.
 	if d := a.live; d != nil && !d.dirty() && !d.sentSet && !d.composeWaiting {

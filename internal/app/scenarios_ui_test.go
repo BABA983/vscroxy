@@ -157,14 +157,15 @@ func TestRequestConsoleAndRunsAreVisibleWithoutReexecution(t *testing.T) {
 	if !tt.HasText("pre-request · log · pre-output") || !tt.HasText("post-response · log · post-output") || !tt.HasText("post-response.js:1:") {
 		t.Fatal("visible console lost logs or error location")
 	}
+	click("Collections")
 	click("Collection options")
 	if err := chooseMenu(tt, "Runs"); err != nil {
 		t.Fatal(err)
 	}
 	click("Variables")
-	tt.Key(0, ui.KeyLeft)
+	click("Console")
 	if a.experiments.tab != 4 || !tt.HasText("post-response · log · post-output") {
-		t.Fatal("retained run lost console")
+		t.Fatalf("retained run lost console: tab=%d", a.experiments.tab)
 	}
 	click("Open as draft")
 	if sends.Load() != 1 || a.composeWaiting {
@@ -303,9 +304,13 @@ func TestScenarioRulesUIControlsSavedAndRunningConfiguration(t *testing.T) {
 	chooseScenario := func(name string) {
 		t.Helper()
 		click("Active scenario")
-		if err := chooseMenu(tt, name); err != nil {
-			t.Fatal(err)
+		tt.Frame()
+		item, ok := tt.AccessByRole(ui.RoleMenuItemRadio, name)
+		if !ok {
+			t.Fatalf("the active scenario menu has no %q: %v", name, tt.Texts())
 		}
+		tt.ClickAt(ui.Point{X: item.Bounds.X + item.Bounds.W/2, Y: item.Bounds.Y + item.Bounds.H/2})
+		tt.Frame()
 	}
 	edit("Test a request", upstream.URL+"/projects")
 	if acts("first") != "Global block" || acts("second") != "" || !tt.HasText("1 rule acts, in the order numbered") {

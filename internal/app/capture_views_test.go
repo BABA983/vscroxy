@@ -40,6 +40,7 @@ func captureViewsApp(t *testing.T, flows ...flow) (*app, *captureViews) {
 func captureViewsFrame(a *app, v *captureViews) func() {
 	return func() {
 		c := ui.Current()
+		lastWindow.Store(c)
 		c.SetTheme(uikit.Theme(a.dark))
 		t := c.Theme()
 		beforeTick = func() {
@@ -824,13 +825,20 @@ func TestViewsAreNamedByWhatTheyShowAndCanBeRenamed(t *testing.T) {
 	}
 	// A double click opens the name dialog; the name given wins over the
 	// conditions, and an empty one hands the row back to them.
-	// Two clicks in a row are a double click, which names the view.
-	for range 2 {
-		if err := tt.Click("Capture view: api.example.com · 4xx"); err != nil {
-			t.Fatal(err)
+	doubleClick := func(label string) {
+		t.Helper()
+		r, ok := tt.Find(label)
+		if !ok {
+			t.Fatalf("no row %q: %v", label, tt.Texts())
 		}
+		at := ui.Point{X: r.X + r.W/2, Y: r.Y + r.H/2}
+		// The engine counts a double click from the target's last press: a
+		// first click on the row makes the next one its second.
+		tt.ClickAt(at)
+		tt.ClickCount(at, 2)
+		tt.Frame()
 	}
-	tt.Frame()
+	doubleClick("Capture view: api.example.com · 4xx")
 	if err := tt.Click("Filter name"); err != nil {
 		t.Fatal(err)
 	}
@@ -842,12 +850,7 @@ func TestViewsAreNamedByWhatTheyShowAndCanBeRenamed(t *testing.T) {
 	if v.label(0) != "Failing API calls" || !tt.HasText("Capture view: Failing API calls") {
 		t.Fatalf("the view is called %q", v.label(0))
 	}
-	for range 2 {
-		if err := tt.Click("Capture view: Failing API calls"); err != nil {
-			t.Fatal(err)
-		}
-	}
-	tt.Frame()
+	doubleClick("Capture view: Failing API calls")
 	if err := tt.Click("Filter name"); err != nil {
 		t.Fatal(err)
 	}

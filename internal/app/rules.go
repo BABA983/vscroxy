@@ -627,6 +627,7 @@ func (a *app) rulesPage(t *ui.Theme, top float32, active bool) {
 		return tested
 	}, sameRuleTest)
 	preview := ui.NewMemoFunc(func() []capture.RulePreview {
+		modelRev.Get()
 		req, testing := ruleTest(e.test)
 		if !testing {
 			return nil
@@ -635,6 +636,7 @@ func (a *app) rulesPage(t *ui.Theme, top float32, active bool) {
 		return capture.PreviewRules(a.rules, req, a.breakOn)
 	}, slices.Equal)
 	testing := ui.NewMemo(func() bool {
+		modelRev.Get()
 		_, ok := ruleTest(e.test)
 		return ok
 	})
@@ -828,15 +830,14 @@ func (a *app) selectedRuleIndexes() []int {
 // chosen, as the capture table's selection bar does.
 func (a *app) ruleBulkBar(t *ui.Theme) {
 	e := &a.ruleUI
-	indices := a.selectedRuleIndexes()
-	if len(indices) < 2 {
-		return
-	}
-	ui.Row().Style(style.Gap(t.Space(uikit.SpaceS)), style.Align(style.Center)).Children(func() {
-		uikit.Caption(locales.RulesChosen(len(indices))).Style(style.Grow(1), style.SingleLine(true))
-		uikit.CompactButton(locales.EnableSelectedRules()).OnClick(act(func() { a.setSelectedRulesDisabled(indices, false) }))
-		uikit.CompactButton(locales.DisableSelectedRules()).OnClick(act(func() { a.setSelectedRulesDisabled(indices, true) }))
-		uikit.CompactButton(locales.DeleteSelectedRules()).OnClick(act(func() { e.deletingSelected = true }))
+	ui.Show(seeing(func() bool { return len(a.selectedRuleIndexes()) >= 2 }), func() {
+		indices := a.selectedRuleIndexes()
+		ui.Row().Style(style.Gap(t.Space(uikit.SpaceS)), style.Align(style.Center)).Children(func() {
+			uikit.Caption(locales.RulesChosen(len(indices))).Style(style.Grow(1), style.SingleLine(true))
+			uikit.CompactButton(locales.EnableSelectedRules()).OnClick(act(func() { a.setSelectedRulesDisabled(indices, false) }))
+			uikit.CompactButton(locales.DisableSelectedRules()).OnClick(act(func() { a.setSelectedRulesDisabled(indices, true) }))
+			uikit.CompactButton(locales.DeleteSelectedRules()).OnClick(act(func() { e.deletingSelected = true }))
+		})
 	})
 }
 
@@ -887,13 +888,18 @@ func (a *app) deleteSelectedRules(indices []int) {
 
 // ruleScenario chooses the one scenario whose rules apply, if any.
 func (a *app) ruleScenario() {
-	var names []string
-	for _, r := range a.rules {
-		if r.Scenario != "" && !slices.Contains(names, r.Scenario) {
-			names = append(names, r.Scenario)
+	// The menu is built as it opens, so it lists the scenarios the rules
+	// name now, not the ones they named when the row was made.
+	names := func() []string {
+		var names []string
+		for _, r := range a.rules {
+			if r.Scenario != "" && !slices.Contains(names, r.Scenario) {
+				names = append(names, r.Scenario)
+			}
 		}
+		return names
 	}
-	if len(names) == 0 {
+	if len(names()) == 0 {
 		return
 	}
 	ui.DynamicOn(seeing(func() string { return capture.ActiveScenario(a.rules) }).Get, func(active string) {
@@ -904,7 +910,7 @@ func (a *app) ruleScenario() {
 		uikit.Tip(uikit.MenuSelect(current, func(m *ui.Menu) {
 			m.Item(locales.NoScenario()).Radio(active == "").OnClick(act(func() { a.selectRuleScenario("") }))
 			m.Separator()
-			for _, name := range names {
+			for _, name := range names() {
 				m.Item(name).Radio(active == name).OnClick(act(func() { a.selectRuleScenario(name) }))
 			}
 		}).Label(locales.ActiveScenario()), locales.OnlyTheActiveScenarioS()).Style(style.Width(style.Fill))
@@ -1037,7 +1043,7 @@ func (a *app) ruleList(t *ui.Theme, preview *ui.Memo[[]capture.RulePreview], tes
 		}
 		i := row.index
 		r := a.rules[i]
-		line := ui.Row().Style(
+		line := ui.Row().Label(locales.RuleIndexName(i+1, cmp.Or(r.Name, r.Match))).Style(
 			style.MinHeight(uikit.HeightControl+12), style.Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceM)),
 			style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center), style.Radius(uikit.RadiusControl),
 			style.Opacity(see(func() float32 {
@@ -1098,8 +1104,24 @@ func (a *app) ruleList(t *ui.Theme, preview *ui.Memo[[]capture.RulePreview], tes
 			})
 		})
 		uikit.Tip(line, ruleSummary(r))
-		line.OnClick(act(func() { a.editRule(i, r) }))
 	}).SelectMany(e.chosen).Label(locales.Rules()).Style(style.Grow(1), style.MinHeight(0))
+	// A click chooses the row and, alone, shows it: a handler on the row's
+	// own content would take the press the list chooses with.
+	ui.Watch(func() int {
+		keys := e.chosen.Keys()
+		if len(keys) != 1 {
+			return -1
+		}
+		i, ok := keys[0].(int)
+		if !ok {
+			return -1
+		}
+		return i
+	}, func(i, _ int) {
+		if i >= 0 && i < len(a.rules) && (i != e.index || !e.open) {
+			a.editRule(i, a.rules[i])
+		}
+	})
 }
 
 func ordinal(n int) string {
@@ -1171,10 +1193,13 @@ func (a *app) ruleDetail(t *ui.Theme) {
 					for _, p := range presets {
 						names = append(names, p.Name)
 					}
-					uikit.Select(bound(&e.networkPreset), names).Label(locales.NetworkRulePreset()).
+					preset := bound(&e.networkPreset)
+					// The handler reads the signal: the field it mirrors is written
+					// on the next tick, after this choice has been acted on.
+					uikit.Select(preset, names).Label(locales.NetworkRulePreset()).
 						Style(style.Width(uikit.WidthWide)).OnChange(act(func() {
 						for _, p := range a.networkPresets() {
-							if p.Name == e.networkPreset {
+							if p.Name == preset.Peek() {
 								e.network = newNetworkDraft(p)
 								break
 							}

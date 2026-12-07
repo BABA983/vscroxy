@@ -40,10 +40,20 @@ func (u *socketIODocument) stop() {
 	}
 }
 
+// drainSocketIO settles a session's sends and picks the reply target while it
+// is still owed: the button and the action both read the settled id.
 func (a *app) drainSocketIO() {
 	for _, d := range a.documents {
-		if u := d.socketIOUI; d.protocol == "Socket.IO" && u != nil && u.session != nil && u.session.snapshot().finished {
+		u := d.socketIOUI
+		if d.protocol != "Socket.IO" || u == nil || u.session == nil {
+			continue
+		}
+		s := u.session.snapshot()
+		if s.finished {
 			d.composeWaiting, d.sendCancel, d.sendCancelling = false, nil, false
+		}
+		if len(s.owed) > 0 && !slices.Contains(s.owed, u.ackID) {
+			u.ackID = s.owed[0]
 		}
 	}
 }
