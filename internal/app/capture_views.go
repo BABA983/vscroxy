@@ -1159,7 +1159,11 @@ func (v *captureViews) sidebar(t *ui.Theme, a *app) {
 			return nil
 		}
 		return v.views
-	}), func(view *captureView) int { return view.id }, func(view *captureView) {
+	}), func(view *captureView) string {
+		// The name is part of the key: a renamed view, or one whose
+		// default name moved with its place, makes its row again.
+		return strconv.Itoa(view.id) + ":" + v.label(v.index(view))
+	}, func(view *captureView) {
 		name := v.label(v.index(view))
 		chosen := see(func() bool { return v.activeView() == view })
 		b := uikit.SidebarButton(name, locales.IndependentFiltersSelectionAndScroll(), layersIcon, chosen).
