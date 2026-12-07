@@ -26,7 +26,7 @@ func TestDataFolderScreenshots(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	a := &app{dataDir: filepath.Join(home, "portable-data")}
+	a := &app{chosen: ui.NewSet[int](), dataDir: filepath.Join(home, "portable-data")}
 
 	for _, dark := range []bool{false, true} {
 		appearance := "light"

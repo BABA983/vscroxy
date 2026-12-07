@@ -119,7 +119,11 @@ func (s *experimentWorkbench) close() {
 }
 
 func (a *app) checkpointExperiments() {
-	c := ui.Current()
+	// It runs before a tick, also one a test starts outside the window.
+	c := a.uiContext.Load()
+	if c == nil {
+		return
+	}
 	s := &a.experiments
 	if s.path == "" || s.readOnly || s.closed {
 		return

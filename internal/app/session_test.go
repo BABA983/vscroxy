@@ -448,21 +448,21 @@ func TestSessionKeepsTunnelStatusFromOldAndNewFiles(t *testing.T) {
 		if f.kind != "connect" || f.failed() {
 			t.Fatalf("tunnel read as something else: %+v", f)
 		}
-		if got := (&app{}).captureCellValue(f, captureColumn{id: "status"}).value; got != locales.Tunnel() {
+		if got := (&app{chosen: ui.NewSet[int]()}).captureCellValue(f, captureColumn{id: "status"}).value; got != locales.Tunnel() {
 			t.Fatalf("tunnel status cell = %q, want %q", got, locales.Tunnel())
 		}
 	}
 }
 
 func TestSelectedFlows(t *testing.T) {
-	a := &app{flows: []flow{{id: 1, path: "/a"}, {id: 2, path: "/b"}, {id: 3, path: "/c"}}}
+	a := &app{chosen: ui.NewSet[int](), flows: []flow{{id: 1, path: "/a"}, {id: 2, path: "/b"}, {id: 3, path: "/c"}}}
 	a.chosen.Add(3)
 	a.chosen.Add(1)
 	got := a.selectedFlows()
 	if len(got) != 2 || got[0].id != 1 || got[1].id != 3 {
 		t.Fatalf("selected = %+v, want 1 then 3 in capture order", got)
 	}
-	if all := (&app{flows: a.flows}).selectedFlows(); all != nil {
+	if all := (&app{chosen: ui.NewSet[int](), flows: a.flows}).selectedFlows(); all != nil {
 		t.Fatalf("selected with nothing chosen = %+v, want none", all)
 	}
 }

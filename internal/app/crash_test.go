@@ -1,6 +1,7 @@
 package app
 
 import (
+	"github.com/egoist/mygo/ui"
 	"os"
 	"path/filepath"
 	"testing"
@@ -19,7 +20,7 @@ func TestPreviousCrashWarnsOnceAndOffersDiagnostics(t *testing.T) {
 	if err := os.WriteFile(path, []byte(report), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	a := &app{}
+	a := &app{chosen: ui.NewSet[int]()}
 	a.reportPreviousCrash(root)
 	if len(a.notices) != 1 {
 		t.Fatalf("%d notices, want one", len(a.notices))

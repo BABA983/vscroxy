@@ -8,7 +8,6 @@ import (
 
 	"github.com/baba983/vscroxy/internal/graphql"
 	"github.com/baba983/vscroxy/internal/inspect"
-	"github.com/egoist/mygo/ui"
 )
 
 type columnSource struct {
@@ -52,7 +51,11 @@ func (r *columnReader) stop() {
 }
 
 func (a *app) syncColumnValues() {
-	c := ui.Current()
+	// It runs before a tick, also one a test starts outside the window.
+	c := a.uiContext.Load()
+	if c == nil {
+		return
+	}
 	r := &a.columnRead
 	updated := false
 	if r.answers != nil {

@@ -29,7 +29,7 @@ func TestHeaderMenuAddsATrafficHeaderColumnAndHidesIt(t *testing.T) {
 		}
 	}
 	open()
-	if err := tt.ChooseMenuItem("Request headers", "X-Trace"); err != nil {
+	if err := pickMenu(tt, "Request headers", "X-Trace"); err != nil {
 		t.Fatal(err)
 	}
 	tt.Frame()
@@ -42,7 +42,7 @@ func TestHeaderMenuAddsATrafficHeaderColumnAndHidesIt(t *testing.T) {
 	// The same header again hides its column and keeps the definition, so a
 	// column is never lost by unchecking it.
 	open()
-	if err := tt.ChooseMenuItem("Request headers", "X-Trace"); err != nil {
+	if err := pickMenu(tt, "Request headers", "X-Trace"); err != nil {
 		t.Fatal(err)
 	}
 	tt.Frame()
@@ -57,7 +57,7 @@ func TestHeaderMenuAddsATrafficHeaderColumnAndHidesIt(t *testing.T) {
 	}
 	// The column's own header still removes it for good.
 	open()
-	if err := tt.ChooseMenuItem("Request headers", "X-Trace"); err != nil {
+	if err := pickMenu(tt, "Request headers", "X-Trace"); err != nil {
 		t.Fatal(err)
 	}
 	tt.Frame()
@@ -194,7 +194,7 @@ func TestHeaderMenuAddsOptionalColumns(t *testing.T) {
 	if err := tt.RightClick("Host"); err != nil {
 		t.Fatal(err)
 	}
-	if err := tt.ChooseMenuItem("Timing", "Latency"); err != nil {
+	if err := pickMenu(tt, "Timing", "Latency"); err != nil {
 		t.Fatal(err)
 	}
 	tt.Frame()

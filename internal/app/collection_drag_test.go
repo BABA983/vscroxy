@@ -17,7 +17,7 @@ import (
 // refuses a folder dropped onto its own descendant. A later guard in the
 // move path is not enough: the tree must not promise an impossible drop.
 func TestDropOnRowRefusesFolderDescendant(t *testing.T) {
-	a := &app{}
+	a := &app{chosen: ui.NewSet[int]()}
 	paths := map[string]bool{"Shop": true, "Shop/Orders": true}
 	source := libraryDrag{kind: folderItem, id: "Shop"}
 	target := libraryDrag{kind: folderItem, id: "Shop/Orders"}

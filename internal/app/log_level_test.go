@@ -32,7 +32,7 @@ func TestLoadSettingsReadsTheSavedLogLevel(t *testing.T) {
 func TestSetLogLevelAppliesAtOnceAndSavesTheChoice(t *testing.T) {
 	restoreLogLevel(t)
 	path := filepath.Join(t.TempDir(), "settings.json")
-	a := &app{settingsPath: path}
+	a := &app{chosen: ui.NewSet[int](), settingsPath: path}
 
 	a.setLogLevel(applog.LevelDebug)
 

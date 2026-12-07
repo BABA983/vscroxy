@@ -96,7 +96,7 @@ func TestBodyJSONPathsAreUniquePointers(t *testing.T) {
 	// Expansion follows identity, not the visible pointer: expanding the
 	// nested /a/b node cannot expand a different /a/b from a dotted key.
 	dup := parseJSON(`{"a.b":{"x":1},"a":{"b":2}}`)
-	a := &app{jsonTrees: [2]jsonTreeResult{dup}}
+	a := &app{chosen: ui.NewSet[int](), jsonTrees: [2]jsonTreeResult{dup}}
 	nested = dup.roots[0].children[1]
 	a.jsonExpanded[0] = map[nodeID]bool{dup.roots[0].id: true, nested.id: true}
 	rows := a.visibleJSON(0)
@@ -188,7 +188,7 @@ func TestBodyJSONTreeShowsStopLineInTheViewer(t *testing.T) {
 }
 
 func TestJSONReaderDropsStaleAnswer(t *testing.T) {
-	a := &app{}
+	a := &app{chosen: ui.NewSet[int]()}
 	a.jsonReader[0] = jsonReader{key: "1:0", body: "old body", contentType: "text/plain", pending: true}
 	a.finishJSONRead(0, "2:0", "new body", "text/plain", jsonBodyResult{
 		tree:     jsonTreeResult{roots: []*jsonNode{{key: "stale"}}},
@@ -208,7 +208,7 @@ func TestJSONReaderKeepsReaderWhenTextIsUnchanged(t *testing.T) {
 		t.Fatalf("the fixture body got formatted to %q", result.pretty)
 	}
 	buffer := editor.NewBuffer(body)
-	a := &app{}
+	a := &app{chosen: ui.NewSet[int]()}
 	a.bodyText[0] = &editor.State{Buffer: buffer}
 	a.jsonReader[0] = jsonReader{key: "1:0", body: body, contentType: "application/json", pending: true}
 	a.finishJSONRead(0, "1:0", body, "application/json", result)

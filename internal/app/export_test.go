@@ -371,7 +371,7 @@ func TestExportHeaderBlocksAndURLScopes(t *testing.T) {
 }
 
 func TestExportReviewOwnsCopyAndRequiresFreshConsent(t *testing.T) {
-	a := &app{}
+	a := &app{chosen: ui.NewSet[int]()}
 	data := []byte(`{"values":[]}`)
 	warnings := []string{"An export warning"}
 	a.reviewExport("Export variables", "variables.json", data, warnings)

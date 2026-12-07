@@ -103,15 +103,25 @@ func (a *app) sidebarShown() bool {
 func (a *app) desktopContent() {
 	c := ui.Current()
 	w := &a.workbench
-	available := a.contentWidth()
 	// Even an explicitly requested side inspector yields on small windows.
 	// It returns, with its own divider position, when there is room again.
-	w.sideBySide = w.layout == "right" && available >= 1000
 	if w.sidePercent == 0 {
 		w.sidePercent = 64
 	}
-	content := func() {
-		a.tabBar(c.Theme())
+	// The screen is made again when what it is changes: the page, and for
+	// the capture page the shape its list and inspector take. Everything
+	// inside follows the model on its own.
+	key := seeing(func() contentKey {
+		empty := len(a.visible) == 0 && !a.activity.active()
+		return contentKey{
+			page: a.page, focused: w.focused, detached: a.inspectorDetached,
+			guide: a.guide, noFlows: len(a.flows) == 0, split: a.views.split, empty: empty,
+			sideBySide: w.layout == "right" && a.contentWidth() >= 1000, protobuf: a.currentShowsProtobuf(),
+		}
+	})
+	screen := func(contentKey) {
+		available := a.contentWidth()
+		w.sideBySide = w.layout == "right" && available >= 1000
 		switch a.page {
 		case pageRuns:
 			if !a.experiments.open {
@@ -229,11 +239,22 @@ func (a *app) desktopContent() {
 				}
 			})
 		}
+	}
+	content := func() {
+		a.tabBar(c.Theme())
+		ui.DynamicOn(key.Get, screen)
 		// The panel shares this page's column: wrapping the page in another
 		// Column would perturb committed focus between frames.
 		a.bottomPanelView()
 	}
 	ui.Column().Style(style.Grow(1), style.Width(style.Fill), style.MinHeight(0)).Children(content)
+}
+
+// contentKey is what the main screen's shape follows.
+type contentKey struct {
+	page                                            page
+	focused, detached, guide, noFlows, split, empty bool
+	sideBySide, protobuf                            bool
 }
 
 var captureKinds = []string{"All", "HTTP", "HTTPS", "WebSocket", "SSE", "JSON", "Images", "HTML", "Form", "XML", "JS", "CSS", "Media", "h1", "h2"}

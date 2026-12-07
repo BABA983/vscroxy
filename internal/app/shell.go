@@ -536,7 +536,6 @@ type footerChip struct {
 // the footer shows them. A tool is in this list exactly when it is doing
 // something, so the bar says what is on rather than what exists.
 func (a *app) footerChips() []footerChip {
-	c := ui.Current()
 	var chips []footerChip
 	s := &a.systemProxy
 	// A proxy this app took over can be changed behind its back. The tray and
@@ -621,9 +620,9 @@ func (a *app) footerChips() []footerChip {
 		hosts.open = func() { a.profiles.menuOpen = !a.profiles.menuOpen }
 		hosts.panel = func(anchor ui.Element) {
 			ui.PopoverBase(anchor, bound(&a.profiles.menuOpen), func(panel ui.Element) {
-				uikit.PopoverPanel(panel).Style(style.Width(320), style.Padding(c.Theme().Space(uikit.SpaceM)), style.Gap(c.Theme().Space(uikit.SpaceXS)),
-					style.Margin(c.Theme().Space(uikit.SpaceS), 0, 0, 0))
-				a.hostsMenu(c.Theme())
+				uikit.PopoverPanel(panel).Style(style.Width(320), style.Padding(ui.Current().Theme().Space(uikit.SpaceM)), style.Gap(ui.Current().Theme().Space(uikit.SpaceXS)),
+					style.Margin(ui.Current().Theme().Space(uikit.SpaceS), 0, 0, 0))
+				a.hostsMenu(ui.Current().Theme())
 			})
 		}
 		chips = append(chips, hosts)

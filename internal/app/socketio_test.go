@@ -178,7 +178,7 @@ func TestSocketIOProtocolSelectorAndReturnToHTTP(t *testing.T) {
 	if err := tt.Click("Method"); err != nil {
 		t.Fatal(err)
 	}
-	if err := tt.ChooseMenuItem("Protocol", "Socket.IO"); err != nil {
+	if err := pickMenu(tt, "Protocol", "Socket.IO"); err != nil {
 		t.Fatal(err)
 	}
 	for range 3 {

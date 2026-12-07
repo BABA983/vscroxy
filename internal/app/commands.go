@@ -117,7 +117,8 @@ func commandSnapshot(a *app, target *requestDocument) *commandContext {
 		}
 	}
 	if x.find == nil && c != nil && a.sidebarMode == sidebarSearch &&
-		(a.searchAll.handle.FocusWithin() || a.searchAll.replace.handle.FocusWithin()) {
+		(a.searchAll.handle != nil && a.searchAll.handle.FocusWithin() ||
+			a.searchAll.replace.handle.FocusWithin()) {
 		// The Search view's find bar owns the same three options once they
 		// are signals, as the body's are: until then its own toggles work
 		// and the shared Alt+C/W/R keys have no target here.
@@ -878,12 +879,14 @@ func registerGlobalCommands() *commandRegistry {
 		x.a.openDataFolder(x.a.backupDir)
 	})
 	// Opening the browser needs the window's context, which a command does
-	// not receive. Capture it for this build so the id stays the same in
-	// the palette and the Help menu.
+	// not receive; it reads the app's own.
 	r.source("help", func(x *commandContext) []action {
-		c := ui.Current()
 		report := do("help.report-issue", locales.ReportIssue(), func() {
-			x.a.reportIssue(func(u string) { c.OpenURL(u) })
+			x.a.reportIssue(func(u string) {
+				if c := x.a.uiContext.Load(); c != nil {
+					c.OpenURL(u)
+				}
+			})
 		})
 		// The palette shows an action's reason as its description; this
 		// command is always available, so it describes what follows.

@@ -188,7 +188,7 @@ func TestMapThisHostAddsToAProfileAndDeleteCanBeUndone(t *testing.T) {
 	if err := tt.Click("Profile actions: Lab"); err != nil {
 		t.Fatal(err)
 	}
-	if err := tt.ChooseMenuItem("Delete"); err != nil {
+	if err := pickMenu(tt, "Delete"); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := os.Stat(filepath.Join(dir, "Lab.hosts")); !os.IsNotExist(err) || a.profiles.set.Index("Lab") != -1 || a.profiles.set.Index("Staging") != 0 {

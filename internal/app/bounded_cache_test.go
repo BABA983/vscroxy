@@ -2,6 +2,7 @@ package app
 
 import (
 	"fmt"
+	"github.com/egoist/mygo/ui"
 	"testing"
 
 	"github.com/baba983/vscroxy/internal/fuzzy"
@@ -51,7 +52,7 @@ func TestPaletteAssetsEvictOnlyLeastRecent(t *testing.T) {
 }
 
 func TestContractCacheEvictsOnlyLeastRecent(t *testing.T) {
-	a := &app{}
+	a := &app{chosen: ui.NewSet[int]()}
 	a.addAPI(apiSpec{ID: "cache-contract", Source: "openapi: 3.0.3\ninfo: [invalid\n"}, true)
 	ex := a.flowExchange(flow{id: 1, method: "GET", url: "https://api.example.com/projects"})
 	const firstMark, secondMark = "first-contract-mark", "second-contract-mark"
@@ -82,7 +83,7 @@ func TestContractCacheEvictsOnlyLeastRecent(t *testing.T) {
 }
 
 func TestTextExprCacheEvictsOnlyLeastRecent(t *testing.T) {
-	a := &app{}
+	a := &app{chosen: ui.NewSet[int]()}
 	const firstMark, secondMark = "first-text-mark", "second-text-mark"
 
 	for i := range 256 {

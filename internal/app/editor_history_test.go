@@ -131,7 +131,7 @@ func TestTabContextMenuClosesOthers(t *testing.T) {
 			t.Fatalf("tab menu lacks %q: %v", want, menu)
 		}
 	}
-	if err := tt.ChooseMenuItem(locales.CloseOtherTabs()); err != nil {
+	if err := pickMenu(tt, locales.CloseOtherTabs()); err != nil {
 		t.Fatal(err)
 	}
 	tt.Frame()

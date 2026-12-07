@@ -346,7 +346,11 @@ func (a *app) actionShortcuts() {
 // Native menu callbacks enter the next build, rather than retaining a Context
 // or invoking commands behind a modal. Modal focus is outside content.
 func (a *app) nativeMenuActions() {
-	c := ui.Current()
+	// It runs before a tick, also one a test starts outside the window.
+	c := a.uiContext.Load()
+	if c == nil {
+		return
+	}
 	w := &a.workbench
 	pending := w.menuAction
 	w.menuAction = ""

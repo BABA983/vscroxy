@@ -35,7 +35,7 @@ func TestRequestBarKeepsProtocolsInTheMethodMenu(t *testing.T) {
 		t.Fatal(err)
 	}
 	tt.Frame()
-	if err := tt.ChooseMenuItem("Protocol", "gRPC"); err != nil {
+	if err := pickMenu(tt, "Protocol", "gRPC"); err != nil {
 		t.Fatalf("the method menu does not list the protocols: %v", err)
 	}
 	tt.Frame()
@@ -48,7 +48,7 @@ func TestRequestBarKeepsProtocolsInTheMethodMenu(t *testing.T) {
 	if err := tt.Click("Request protocol"); err != nil {
 		t.Fatal(err)
 	}
-	if err := tt.ChooseMenuItem("HTTP"); err != nil {
+	if err := pickMenu(tt, "HTTP"); err != nil {
 		t.Fatal(err)
 	}
 	tt.Frame()

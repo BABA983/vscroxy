@@ -110,7 +110,7 @@ func TestJSONTreeUsesEditorTokenColors(t *testing.T) {
 	if len(parsed.roots) == 0 {
 		t.Fatalf("fixture did not parse: %+v", parsed)
 	}
-	a := &app{}
+	a := &app{chosen: ui.NewSet[int]()}
 	rows := make([]jsonRow, 0, len(parsed.roots[0].children))
 	for _, n := range parsed.roots[0].children {
 		rows = append(rows, jsonRow{node: n, depth: n.depth})

@@ -18,7 +18,7 @@ import (
 // progressTestApp runs published notice changes on the calling thread, as a
 // Tester has no native main loop to dispatch them to.
 func progressTestApp() *app {
-	return &app{quitOnMain: func(fn func()) { fn() }}
+	return &app{chosen: ui.NewSet[int](), quitOnMain: func(fn func()) { fn() }}
 }
 
 // progressTester mounts the toast stack alone. A worker's report asks for a
@@ -223,7 +223,7 @@ func TestProgressCancelCancelsTaskAndEndsCancelled(t *testing.T) {
 
 func TestNeverShowAgainSurvivesReloadAndReset(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "settings.json")
-	a := &app{settingsPath: path, quitOnMain: func(fn func()) { fn() }}
+	a := &app{chosen: ui.NewSet[int](), settingsPath: path, quitOnMain: func(fn func()) { fn() }}
 	a.offerUpdate(update.Release{Tag: "v99.0.0", URL: "https://example.com/release"}, true)
 	if len(a.notices) != 1 || a.notices[0].neverShowAgain != updateNoticeID {
 		t.Fatalf("update notice = %+v", a.notices)
@@ -245,7 +245,7 @@ func TestNeverShowAgainSurvivesReloadAndReset(t *testing.T) {
 	}
 
 	// A new app takes the saved ids at startup, as newApp does.
-	reloaded := &app{settingsPath: path, quitOnMain: func(fn func()) { fn() }}
+	reloaded := &app{chosen: ui.NewSet[int](), settingsPath: path, quitOnMain: func(fn func()) { fn() }}
 	reloaded.dismissedNotices = slices.Clone(saved.DismissedNotices)
 	reloaded.offerUpdate(update.Release{Tag: "v99.0.0", URL: "https://example.com/release"}, true)
 	if len(reloaded.notices) != 0 {

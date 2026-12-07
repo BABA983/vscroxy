@@ -176,7 +176,11 @@ func (a *app) spendConflictNotices(source *libraryConflictError) {
 // The Settings window shows them while it has the focus; otherwise the main
 // window does.
 func (a *app) showNotices() {
-	c := ui.Current()
+	// It runs before a tick, also one a test starts outside the window.
+	c := a.uiContext.Load()
+	if c == nil {
+		return
+	}
 	center := a.noticeCenter()
 	a.mu.Lock()
 	queued := center.pending

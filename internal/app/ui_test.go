@@ -153,7 +153,7 @@ func choosePaneView(t *testing.T, tt *ui.Tester, pane, label string) {
 		}
 	}
 	tt.Frame()
-	if err := tt.ChooseMenuItem(menuLabel(tt, label)); err != nil {
+	if err := pickMenu(tt, menuLabel(tt, label)); err != nil {
 		t.Fatal(err)
 	}
 }
@@ -354,7 +354,7 @@ func openSettingsFromBar(t *testing.T, tt *ui.Tester) {
 	if err := tt.Click(locales.Manage()); err != nil {
 		t.Fatal(err)
 	}
-	if err := tt.ChooseMenuItem("Open settings…"); err != nil {
+	if err := pickMenu(tt, "Open settings…"); err != nil {
 		t.Fatal(err)
 	}
 	tt.Frame()
@@ -407,7 +407,7 @@ func TestTitleBarKeepsGlobalControlsBehindOneGear(t *testing.T) {
 		}
 	}
 	// Debugging rules open in the Settings window, on Rules.
-	if err := tt.ChooseMenuItem(locales.DebuggingRules2()); err != nil {
+	if err := pickMenu(tt, locales.DebuggingRules2()); err != nil {
 		t.Fatal(err)
 	}
 	tt.Frame()
@@ -710,7 +710,7 @@ func TestCertificateBannerFollowsTheDecryptedFlagAfterClear(t *testing.T) {
 }
 
 func workspaceApp() *app {
-	a := &app{
+	a := &app{chosen: ui.NewSet[int](),
 		filter: "all", sidebarWidth: 220, tablePercent: 56,
 		// Tester builds have no native main loop for MyGo.RunOnMain to
 		// dispatch to; run the deferred work here instead of stranding it.

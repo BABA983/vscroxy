@@ -3,6 +3,7 @@ package app
 import (
 	"bytes"
 	"errors"
+	"github.com/egoist/mygo/ui"
 	"os"
 	"path/filepath"
 	"testing"
@@ -39,7 +40,7 @@ func vaultApp(t *testing.T, store *fakeCredentials) *app {
 	credentials = store
 	t.Cleanup(func() { credentials = old })
 	dir := t.TempDir()
-	a := &app{}
+	a := &app{chosen: ui.NewSet[int]()}
 	a.vault.path, a.vault.keyPath = filepath.Join(dir, "vault.json"), filepath.Join(dir, "vault.key")
 	return a
 }

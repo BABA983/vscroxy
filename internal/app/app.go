@@ -553,6 +553,8 @@ type app struct {
 	// uiContext is the main window's context once its view runs, for
 	// workers to post model ticks to (invalidate).
 	uiContext atomic.Pointer[ui.Context]
+	// tickPosted coalesces the ticks workers ask for into one.
+	tickPosted atomic.Bool
 	// tray is the menu bar icon and its menu; nil when the platform has no
 	// tray library. anim draws its cat frames; trayAnimation is the live
 	// "Animate the menu bar cat" setting.
@@ -1471,9 +1473,9 @@ func (a *app) invalidate() {
 	}
 	// The model changed off the clock: tick it on the UI thread, once for
 	// however many workers asked meanwhile.
-	if c := a.uiContext.Load(); c != nil && modelTickPosted.CompareAndSwap(false, true) {
+	if c := a.uiContext.Load(); c != nil && a.tickPosted.CompareAndSwap(false, true) {
 		c.Post(func() {
-			modelTickPosted.Store(false)
+			a.tickPosted.Store(false)
 			changed()
 		})
 	}
@@ -2235,7 +2237,13 @@ func (a *app) current() (flow, bool) {
 	if len(a.visible) == 0 || a.picked < 0 || a.picked >= len(a.visible) {
 		return flow{}, false
 	}
-	return a.flows[a.visible[a.picked]], true
+	// A binding may read the list halfway through a change that removes
+	// flows, before the visible indexes follow.
+	i := a.visible[a.picked]
+	if i >= len(a.flows) {
+		return flow{}, false
+	}
+	return a.flows[i], true
 }
 
 // pruneChosen drops chosen ids the table no longer shows. The usual one or
@@ -2394,6 +2402,7 @@ func (a *app) applyTheme(c *ui.Context, light, dark *ui.Theme) {
 func (a *app) view() {
 	c := ui.Current()
 	a.uiContext.Store(c)
+	lastWindow.Store(c)
 	if a.chosen == nil {
 		// An app made without newApp, as a test's, still has a selection
 		// for the tables to keep.
@@ -2402,7 +2411,10 @@ func (a *app) view() {
 	// The clock's work belongs to the app this window shows, also when a
 	// test builds the app without newApp.
 	beforeTick = a.beforeTick
-	watchTicks()
+	// The first build sees the model as a tick would leave it: what was
+	// set before the window was made (a tab to open, a page to show) is
+	// settled as every change of it is. It is read once, on purpose.
+	ui.Untrack(func() struct{} { a.beforeTick(); return struct{}{} })
 	// A table changes the chosen rows itself, without a handler of ours, and
 	// what the actions allow follows them, so a change to the set ticks the
 	// model. The set is followed again whenever the model swaps it.
@@ -2415,8 +2427,10 @@ func (a *app) view() {
 		slices.Sort(keys)
 		return chosenRows{a.chosen, keys}
 	}), func(_, prev chosenRows) {
+		// Posted, not ticked here: the set may change halfway through a
+		// change of the model, as rows are deleted.
 		if prev.set != nil {
-			changed()
+			a.invalidate()
 		}
 	}, func(x, y chosenRows) bool {
 		return x.set == y.set && slices.Equal(x.keys, y.keys)
@@ -5151,7 +5165,6 @@ func (a *app) flowActions(f flow) []action {
 // flowActionsForCell is the row menu opened on one cell: Copy also offers that
 // cell's value. The row's actions are the same wherever it was clicked.
 func (a *app) flowActionsForCell(f flow, cell string) []action {
-	c := ui.Current()
 	requests := a.requestActions(f, true)
 	target := flowTarget(f)
 	held := a.compare.selected
@@ -5170,7 +5183,7 @@ func (a *app) flowActionsForCell(f flow, cell string) []action {
 		}).in("open"))
 	}
 	if f.kind == "" && f.url != "" {
-		actions = append(actions, do("flow.open-browser", locales.OpenInBrowser(), func() { c.OpenURL(f.url) }).in("open"))
+		actions = append(actions, do("flow.open-browser", locales.OpenInBrowser(), func() { ui.Current().OpenURL(f.url) }).in("open"))
 	}
 	var formats []action
 	for _, format := range requestCopyFormats {

@@ -30,7 +30,7 @@ func presetNamed(name string) capture.Throttle {
 
 func networkTestApp(t *testing.T) *app {
 	t.Helper()
-	a := &app{throttle: capture.Presets[0], srv: &capture.Server{}}
+	a := &app{chosen: ui.NewSet[int](), throttle: capture.Presets[0], srv: &capture.Server{}}
 	a.network.path = filepath.Join(t.TempDir(), "network.json")
 	a.loadNetworkPresets()
 	return a
@@ -77,7 +77,7 @@ func TestNetworkPresetsSaveUpdateDeleteAndRestart(t *testing.T) {
 		t.Fatal("returned menu presets alias saved state")
 	}
 	// A fresh session loads only profiles, not the previous active choice.
-	b := &app{throttle: capture.Presets[0]}
+	b := &app{chosen: ui.NewSet[int](), throttle: capture.Presets[0]}
 	b.network.path = a.network.path
 	b.loadNetworkPresets()
 	if !slices.Equal(b.network.presets, []capture.Throttle{p}) || b.throttle != capture.Presets[0] {
@@ -163,7 +163,7 @@ func TestNetworkConflictsLeaveFilePresetsAndRuntimeAlone(t *testing.T) {
 	if !a.saveNetworkPreset("", p) {
 		t.Fatal(a.message)
 	}
-	b := &app{throttle: capture.Presets[0]}
+	b := &app{chosen: ui.NewSet[int](), throttle: capture.Presets[0]}
 	b.network.path = a.network.path
 	b.loadNetworkPresets()
 	if !b.saveNetworkPreset("", capture.Throttle{Name: "External"}) {
@@ -240,7 +240,7 @@ func TestNetworkSaveWithoutStartupLoadPreservesExistingProfiles(t *testing.T) {
 	if !a.saveNetworkPreset("", capture.Throttle{Name: "Existing"}) {
 		t.Fatal(a.message)
 	}
-	b := &app{}
+	b := &app{chosen: ui.NewSet[int]()}
 	b.network.path = a.network.path
 	before := networkFileBytes(t, a.network.path)
 	if b.saveNetworkPreset("", capture.Throttle{Name: "Invalid", FailurePercent: 101}) || len(b.network.presets) != 0 || b.throttle != (capture.Throttle{}) || !bytes.Equal(before, networkFileBytes(t, a.network.path)) {
@@ -253,7 +253,7 @@ func TestNetworkSaveWithoutStartupLoadPreservesExistingProfiles(t *testing.T) {
 	if err := os.WriteFile(a.network.path, []byte("broken"), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	c := &app{}
+	c := &app{chosen: ui.NewSet[int]()}
 	c.network.path = a.network.path
 	if c.saveNetworkPreset("", capture.Throttle{Name: "New"}) || string(networkFileBytes(t, a.network.path)) != "broken" {
 		t.Fatal("save before load overwrote a damaged file")
@@ -317,7 +317,7 @@ func TestNetworkModalEditsAndConfirmsDeletionAt960(t *testing.T) {
 		t.Fatalf("edited fields were not retained/applied: %+v; %s", a.throttle, a.message)
 	}
 	// Check persistence through the app's load contract, not implementation order.
-	b := &app{}
+	b := &app{chosen: ui.NewSet[int]()}
 	b.network.path = a.network.path
 	b.loadNetworkPresets()
 	if !slices.Equal(b.network.presets, []capture.Throttle{want}) {

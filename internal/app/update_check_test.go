@@ -195,7 +195,7 @@ func whatsNewApp(t *testing.T, previous string) (*app, string) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	return &app{settingsPath: path, saved: saved, lastRunVersion: saved.LastRunVersion, settingsReadable: true}, path
+	return &app{chosen: ui.NewSet[int](), settingsPath: path, saved: saved, lastRunVersion: saved.LastRunVersion, settingsReadable: true}, path
 }
 
 func TestWhatsNewShowsOnceAndRecordsTheRunningVersion(t *testing.T) {
@@ -220,7 +220,7 @@ func TestWhatsNewShowsOnceAndRecordsTheRunningVersion(t *testing.T) {
 
 	// The next launch has this version as its last known one: the notice
 	// does not come back, and the file keeps the same value.
-	next := &app{settingsPath: path, saved: saved, lastRunVersion: saved.LastRunVersion, settingsReadable: true}
+	next := &app{chosen: ui.NewSet[int](), settingsPath: path, saved: saved, lastRunVersion: saved.LastRunVersion, settingsReadable: true}
 	next.offerWhatsNew()
 	if len(next.notices) != 0 {
 		t.Fatalf("the same version showed a notice: %+v", next.notices)
@@ -272,7 +272,7 @@ func TestWhatsNewLeavesUnreadableSettingsUntouched(t *testing.T) {
 	if err := os.WriteFile(path, []byte(damaged), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	a := &app{settingsPath: path}
+	a := &app{chosen: ui.NewSet[int](), settingsPath: path}
 	a.offerWhatsNew()
 	data, err := os.ReadFile(path)
 	if err != nil || string(data) != damaged {

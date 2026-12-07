@@ -4,6 +4,7 @@ import (
 	"encoding/base64"
 	"encoding/json/jsontext"
 	"encoding/json/v2"
+	"github.com/egoist/mygo/ui"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -48,7 +49,7 @@ func TestFlowsGetTextBodyMode(t *testing.T) {
 	}
 	binary := "\xff\x00\x01"
 	at := time.Date(2026, 11, 27, 10, 0, 0, 0, time.UTC)
-	a := &app{flows: []flow{
+	a := &app{chosen: ui.NewSet[int](), flows: []flow{
 		{
 			id: 1, live: true, method: "GET", host: "api.example.com", path: "/items", at: at,
 			url:     "https://user:password@api.example.com/items?token=query-secret#fragment",
@@ -212,7 +213,7 @@ func flowJSON(t *testing.T, value any) []byte {
 
 func TestFlowsListAfterCursorExactLimitAndFilters(t *testing.T) {
 	at := time.Date(2026, 11, 27, 10, 0, 0, 0, time.UTC)
-	a := &app{flows: []flow{
+	a := &app{chosen: ui.NewSet[int](), flows: []flow{
 		{id: 1, live: true, method: "GET", host: "api.example.com", path: "/v1/items", process: "Browser", at: at},
 		{id: 3, live: true, method: "POST", host: "api.example.com", path: "/v1/items/3", process: "Browser", at: at.Add(time.Minute)},
 		{id: 5, live: true, method: "GET", host: "other.test", path: "/v1/other", process: "curl", at: at.Add(2 * time.Minute)},
@@ -309,7 +310,7 @@ func TestStatusReportsHelperPaths(t *testing.T) {
 		}
 	}
 	t.Setenv("PATH", dir+string(os.PathListSeparator)+os.Getenv("PATH"))
-	a := &app{}
+	a := &app{chosen: ui.NewSet[int]()}
 	client := desktopClient(t, a)
 	var status struct {
 		CLIPath string `json:"cliPath"`
@@ -322,7 +323,7 @@ func TestStatusReportsHelperPaths(t *testing.T) {
 }
 
 func TestControlActionCatalogCoversDispatch(t *testing.T) {
-	a := &app{}
+	a := &app{chosen: ui.NewSet[int]()}
 	for _, action := range control.Actions() {
 		if action.Name == "system-proxy.get" {
 			// A real read-only OS check; not part of the dispatch coverage test.

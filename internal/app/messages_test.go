@@ -158,7 +158,7 @@ func TestMessageSearchAndDirection(t *testing.T) {
 // messagesApp is the app a messages test drives: one WebSocket flow, chosen, so
 // its detail pane shows the Messages tab.
 func messagesApp(frames map[int][]frame) *app {
-	a := &app{
+	a := &app{chosen: ui.NewSet[int](),
 		filter: "all", sidebarWidth: 220, tablePercent: 56,
 		collectionOpen: make(map[string]*ui.Signal[bool]), icons: make(map[string]ui.ImageSource),
 		detailFor: -1, frames: frames,

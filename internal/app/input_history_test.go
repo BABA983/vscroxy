@@ -139,7 +139,7 @@ func TestSentURLIsAuthoredAndRedactedInHistory(t *testing.T) {
 
 func TestInputHistorySurvivesSettingsSaveAndReload(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "settings.json")
-	a := &app{settingsPath: path}
+	a := &app{chosen: ui.NewSet[int](), settingsPath: path}
 	a.urlHistory.add("https://older.example")
 	a.urlHistory.add("https://newer.example")
 	a.filterHistory.add("status:5xx")
@@ -299,7 +299,7 @@ func TestFilterHistoryIgnoresASuggestionPick(t *testing.T) {
 }
 
 func TestClearInputHistoryActionEmptiesBothHistories(t *testing.T) {
-	a := &app{settingsPath: filepath.Join(t.TempDir(), "settings.json")}
+	a := &app{chosen: ui.NewSet[int](), settingsPath: filepath.Join(t.TempDir(), "settings.json")}
 	a.urlHistory.add("https://example.test")
 	a.filterHistory.add("status:2xx")
 	a.clearInputHistory()

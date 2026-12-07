@@ -313,7 +313,6 @@ func (a *app) consoleText() string {
 // end: the level filter, Clear and Copy all. Closing the panel is the row's
 // shared action.
 func (a *app) consolePanelActions() {
-	c := ui.Current()
 	p := &a.requestConsole
 	uikit.ToolbarSelect(see(func() string { return consoleLevelLabel(p.level) }), func(m *ui.Menu) {
 		for _, level := range consoleLevels {
@@ -327,7 +326,7 @@ func (a *app) consolePanelActions() {
 	copy := uikit.RowIconButton(locales.CopyAllLogs(), locales.CopyAllLogs(), lucide.Copy()).
 		Disabled(see(func() bool { return len(p.entries) == 0 }))
 	uikit.Tip(copy, locales.CopyAllLogs()).OnClick(act(func() {
-		c.WriteClipboard(a.consoleText())
+		ui.Current().WriteClipboard(a.consoleText())
 		a.done(locales.ConsoleCopied())
 	}))
 }

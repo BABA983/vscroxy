@@ -42,7 +42,7 @@ func TestCollectionRequestMenuSendsCopiesAndGeneratesCode(t *testing.T) {
 		}
 	}
 	tt.Frame()
-	if err := tt.ChooseMenuItem(locales.CopyAsCurl()); err != nil {
+	if err := pickMenu(tt, locales.CopyAsCurl()); err != nil {
 		t.Fatal(err)
 	}
 	tt.Frame()
@@ -53,7 +53,7 @@ func TestCollectionRequestMenuSendsCopiesAndGeneratesCode(t *testing.T) {
 	if err := tt.RightClick("Menu request"); err != nil {
 		t.Fatal(err)
 	}
-	if err := tt.ChooseMenuItem(locales.GenerateCode()); err != nil {
+	if err := pickMenu(tt, locales.GenerateCode()); err != nil {
 		t.Fatal(err)
 	}
 	if !a.code.open {
@@ -65,7 +65,7 @@ func TestCollectionRequestMenuSendsCopiesAndGeneratesCode(t *testing.T) {
 	if err := tt.RightClick("Menu request"); err != nil {
 		t.Fatal(err)
 	}
-	if err := tt.ChooseMenuItem(locales.SendRequest()); err != nil {
+	if err := pickMenu(tt, locales.SendRequest()); err != nil {
 		t.Fatal(err)
 	}
 	waitAppSignal(t, a, func() bool { return !a.composeWaiting }, a.drain,
@@ -196,7 +196,7 @@ func TestCollectionFolderMenuCreatesRequestsAndFolders(t *testing.T) {
 			t.Fatalf("the folder menu is missing %q: %q", label, menu)
 		}
 	}
-	if err := tt.ChooseMenuItem(locales.NewRequest()); err != nil {
+	if err := pickMenu(tt, locales.NewRequest()); err != nil {
 		t.Fatal(err)
 	}
 	tt.Frame()
@@ -214,7 +214,7 @@ func TestCollectionFolderMenuCreatesRequestsAndFolders(t *testing.T) {
 	if err := tt.RightClick("API"); err != nil {
 		t.Fatal(err)
 	}
-	if err := tt.ChooseMenuItem(locales.NewFolder()); err != nil {
+	if err := pickMenu(tt, locales.NewFolder()); err != nil {
 		t.Fatal(err)
 	}
 	if !a.folderUI.open || a.folderUI.draft.Path != "Workspace/API/New folder" {
@@ -257,7 +257,7 @@ func TestCollectionFolderRenamesInline(t *testing.T) {
 	if err := tt.RightClick("Shop"); err != nil {
 		t.Fatalf("right-click the folder name: %v", err)
 	}
-	if err := tt.ChooseMenuItem(locales.RenameNamed("Shop")); err != nil {
+	if err := pickMenu(tt, locales.RenameNamed("Shop")); err != nil {
 		t.Fatalf("choose Rename: %v", err)
 	}
 	tt.Frame()
@@ -378,7 +378,7 @@ func TestTableHeaderMenuChoosesAColumn(t *testing.T) {
 	if err := tt.RightClick("Status"); err != nil {
 		t.Fatalf("right-click the header: %v", err)
 	}
-	if err := tt.ChooseMenuItem("Status"); err != nil {
+	if err := pickMenu(tt, "Status"); err != nil {
 		t.Fatalf("choose the column: %v", err)
 	}
 	tt.Frame()

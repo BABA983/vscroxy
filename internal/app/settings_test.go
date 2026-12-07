@@ -160,7 +160,7 @@ func TestCertificatePassphrasesNeverReachSettingsOrExports(t *testing.T) {
 			t.Fatalf("settings.json contains the passphrase %q: %s", secret, data)
 		}
 	}
-	a := &app{certificates: settingsValue.Certificates}
+	a := &app{chosen: ui.NewSet[int](), certificates: settingsValue.Certificates}
 	bundle, _ := a.exportConfig()
 	data, err = json.Marshal(bundle)
 	if err != nil {
@@ -296,7 +296,7 @@ func TestStartupFailureKeepsLocalAssetsUsable(t *testing.T) {
 	if err := writeSettings(filepath.Join(dir, "settings.json"), settings{ProxyPort: 80}, ""); err != nil {
 		t.Fatal(err)
 	}
-	library := &app{}
+	library := &app{chosen: ui.NewSet[int]()}
 	library.library.root = filepath.Join(dir, "collections")
 	if err := library.persistRequests([]savedRequest{{ID: "kept", Name: "kept", Method: "GET", URL: "https://example.test"}}); err != nil {
 		t.Fatal(err)

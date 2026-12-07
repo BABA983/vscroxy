@@ -5,6 +5,7 @@ import (
 	"encoding/json/v2"
 	"errors"
 	"fmt"
+	"github.com/egoist/mygo/ui"
 	"os"
 	"path/filepath"
 	"strings"
@@ -57,7 +58,7 @@ func TestSavedFilesCarryTheirFormatVersion(t *testing.T) {
 	}
 
 	listPath := filepath.Join(dir, "ignore.txt")
-	a := &app{ignorePath: listPath}
+	a := &app{chosen: ui.NewSet[int](), ignorePath: listPath}
 	if err := a.writeList(listPath, []string{"telemetry.test"}); err != nil {
 		t.Fatal(err)
 	}

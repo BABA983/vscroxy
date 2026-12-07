@@ -4,6 +4,7 @@ import (
 	"encoding/json/jsontext"
 	"encoding/json/v2"
 	"errors"
+	"github.com/egoist/mygo/ui"
 	"os"
 	"path/filepath"
 	"strings"
@@ -122,7 +123,7 @@ func proxyControlPublished(t *testing.T, a *app) {
 }
 
 func TestDesktopControlSystemProxyReadOnlyPolling(t *testing.T) {
-	a := &app{srv: requestProxy(t), settingsPath: filepath.Join(t.TempDir(), "settings.json")}
+	a := &app{chosen: ui.NewSet[int](), srv: requestProxy(t), settingsPath: filepath.Join(t.TempDir(), "settings.json")}
 	client, f := proxyControlClient(t, a)
 	// Even with a recovery file present, diagnostics must not recover it.
 	const recovery = "private interrupted-session recovery data"
@@ -176,7 +177,7 @@ func TestDesktopControlSystemProxyReadOnlyPolling(t *testing.T) {
 }
 
 func TestDesktopControlSystemProxyChangedTargetNeedsRefresh(t *testing.T) {
-	a := &app{srv: requestProxy(t)}
+	a := &app{chosen: ui.NewSet[int](), srv: requestProxy(t)}
 	client, f := proxyControlClient(t, a)
 	proxyControlGet(t, client, nil)
 	<-f.reads
@@ -206,7 +207,7 @@ func TestDesktopControlSystemProxyChangedTargetNeedsRefresh(t *testing.T) {
 }
 
 func TestDesktopControlSystemProxyAcceptedThenVerified(t *testing.T) {
-	a := &app{srv: requestProxy(t)}
+	a := &app{chosen: ui.NewSet[int](), srv: requestProxy(t)}
 	client, f := proxyControlClient(t, a)
 	initial := proxyControlSet(t, client, true)
 	if initial.Checked || initial.Status != "unknown" || initial.Checking || initial.Target != a.srv.Addr() {
@@ -254,7 +255,7 @@ func TestDesktopControlSystemProxyAcceptedThenVerified(t *testing.T) {
 }
 
 func TestDesktopControlSystemProxyClosedParametersAndGuards(t *testing.T) {
-	a := &app{}
+	a := &app{chosen: ui.NewSet[int]()}
 	client, f := proxyControlClient(t, a)
 	for _, params := range []any{
 		nil, map[string]bool{"confirm": true}, map[string]bool{"enabled": false},
@@ -322,7 +323,7 @@ func TestDesktopControlSystemProxyOutcomesExcludeSensitiveDiagnostics(t *testing
 		{"write and read failure", system.ProxyUnknown, errors.New(secret), errors.New(secret), "unknown", "System proxy change failed"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			a := &app{srv: requestProxy(t)}
+			a := &app{chosen: ui.NewSet[int](), srv: requestProxy(t)}
 			client, f := proxyControlClient(t, a)
 			proxyControlSet(t, client, true)
 			<-f.writes
@@ -365,7 +366,7 @@ func TestDesktopControlSystemProxyOutcomesExcludeSensitiveDiagnostics(t *testing
 }
 
 func TestDesktopControlSystemProxyQuitOwnsUndrainedWrite(t *testing.T) {
-	a := &app{srv: requestProxy(t)}
+	a := &app{chosen: ui.NewSet[int](), srv: requestProxy(t)}
 	client, f := proxyControlClient(t, a)
 	proxyControlSet(t, client, true)
 	<-f.writes // change holds the ownership lock before the OS helper returns

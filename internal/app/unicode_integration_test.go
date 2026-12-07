@@ -19,7 +19,7 @@ import (
 
 func TestUnicodeHeaderValueGetsOneDiagnosticWithItsRange(t *testing.T) {
 	value := "Bearer ab\u200bcd"
-	diags := (&app{}).unicodeDiagnostics(value)
+	diags := (&app{chosen: ui.NewSet[int]()}).unicodeDiagnostics(value)
 	if len(diags) != 1 {
 		t.Fatalf("want one character diagnostic, got %+v", diags)
 	}
@@ -49,7 +49,7 @@ func TestUnicodeHeaderValueGetsOneDiagnosticWithItsRange(t *testing.T) {
 
 func TestUnicodeMaskedValueDiagnosticNeverShowsItsContents(t *testing.T) {
 	secret := "Bearer ab\u200bcd-secret"
-	highlights := (&app{}).unicodeHighlights(secret)
+	highlights := (&app{chosen: ui.NewSet[int]()}).unicodeHighlights(secret)
 	if len(highlights) != 1 {
 		t.Fatalf("want one flagged rune, got %+v", highlights)
 	}

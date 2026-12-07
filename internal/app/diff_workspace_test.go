@@ -24,7 +24,7 @@ func diffWorkspaceOpenFromRows(t *testing.T, tt *ui.Tester) {
 	if err := tt.RightClick("api.example.com/projects"); err != nil {
 		t.Fatal(err)
 	}
-	if err := tt.ChooseMenuItem(locales.CompareInDiff()); err != nil {
+	if err := pickMenu(tt, locales.CompareInDiff()); err != nil {
 		t.Fatal(err)
 	}
 	tt.Frame()

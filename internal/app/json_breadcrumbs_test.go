@@ -96,7 +96,7 @@ func TestBreadcrumbSiblingMenuJumps(t *testing.T) {
 	if len(got) != 3 || got[0] != "[0]" || got[2] != "[2]" {
 		t.Fatalf("sibling menu = %v", got)
 	}
-	if err := tt.ChooseMenuItem("[1]"); err != nil {
+	if err := pickMenu(tt, "[1]"); err != nil {
 		t.Fatal(err)
 	}
 	caret := a.bodyText[0].Cursor()
@@ -310,21 +310,21 @@ func TestBodyMenuCopiesJSONAtCaret(t *testing.T) {
 			t.Fatalf("body menu lacks %q: %v", want, menu)
 		}
 	}
-	if err := tt.ChooseMenuItem(locales.CopyJsonPath()); err != nil {
+	if err := pickMenu(tt, locales.CopyJsonPath()); err != nil {
 		t.Fatal(err)
 	}
 	if got := tt.Clipboard(); got != "$.data.items[0].id" {
 		t.Fatalf("Copy JSONPath = %q", got)
 	}
 	openBodyMenuAtCaret(t, a, tt, 0)
-	if err := tt.ChooseMenuItem(locales.CopyJsonValue()); err != nil {
+	if err := pickMenu(tt, locales.CopyJsonValue()); err != nil {
 		t.Fatal(err)
 	}
 	if got := tt.Clipboard(); got != `"`+id+`"` {
 		t.Fatalf("Copy value = %q, want the id", got)
 	}
 	openBodyMenuAtCaret(t, a, tt, 0)
-	if err := tt.ChooseMenuItem(locales.CopyJsonKey()); err != nil {
+	if err := pickMenu(tt, locales.CopyJsonKey()); err != nil {
 		t.Fatal(err)
 	}
 	if got := tt.Clipboard(); got != "id" {

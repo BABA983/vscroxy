@@ -2,6 +2,7 @@ package app
 
 import (
 	"bytes"
+	"github.com/egoist/mygo/ui"
 	"os"
 	"path/filepath"
 	"testing"
@@ -15,7 +16,7 @@ import (
 func TestOAuthTokensAreSealedAndReloaded(t *testing.T) {
 	dir := t.TempDir()
 	key := vault.NewKey()
-	a := &app{}
+	a := &app{chosen: ui.NewSet[int]()}
 	a.vault.loaded, a.vault.key = true, key
 	a.oauthTokens.path = filepath.Join(dir, "oauth-tokens.json")
 	a.tokens.SetSave(a.saveOAuthTokens)
@@ -32,7 +33,7 @@ func TestOAuthTokensAreSealedAndReloaded(t *testing.T) {
 		t.Fatalf("the token file is plaintext: %q", data)
 	}
 
-	b := &app{}
+	b := &app{chosen: ui.NewSet[int]()}
 	b.vault.loaded, b.vault.key = true, key
 	b.oauthTokens.path = a.oauthTokens.path
 	if err := b.ensureOAuthTokens(); err != nil {
@@ -43,7 +44,7 @@ func TestOAuthTokensAreSealedAndReloaded(t *testing.T) {
 		t.Fatalf("reloaded tokens = %+v", list)
 	}
 
-	c := &app{}
+	c := &app{chosen: ui.NewSet[int]()}
 	c.vault.loaded, c.vault.key = true, vault.NewKey()
 	c.oauthTokens.path = a.oauthTokens.path
 	if err := c.ensureOAuthTokens(); err == nil {
@@ -52,7 +53,7 @@ func TestOAuthTokensAreSealedAndReloaded(t *testing.T) {
 }
 
 func TestOAuthTokenDeletePersists(t *testing.T) {
-	a := &app{}
+	a := &app{chosen: ui.NewSet[int]()}
 	a.vault.loaded, a.vault.key = true, vault.NewKey()
 	a.oauthTokens.path = filepath.Join(t.TempDir(), "oauth-tokens.json")
 	a.tokens.SetSave(a.saveOAuthTokens)
@@ -60,7 +61,7 @@ func TestOAuthTokenDeletePersists(t *testing.T) {
 	if !a.tokens.Delete("k1") {
 		t.Fatal("delete missed the token")
 	}
-	b := &app{}
+	b := &app{chosen: ui.NewSet[int]()}
 	b.vault.loaded, b.vault.key = true, a.vault.key
 	b.oauthTokens.path = a.oauthTokens.path
 	if err := b.ensureOAuthTokens(); err != nil {

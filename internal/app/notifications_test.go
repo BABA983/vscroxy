@@ -15,7 +15,7 @@ import (
 )
 
 func TestNoticeHistoryKeepsTheNewestFifty(t *testing.T) {
-	a := &app{}
+	a := &app{chosen: ui.NewSet[int]()}
 	for i := range 60 {
 		a.notify(notice{level: noticeInfo, text: fmt.Sprintf("notice %d", i)})
 	}
@@ -38,7 +38,7 @@ func TestNoticeHistoryKeepsTheNewestFifty(t *testing.T) {
 }
 
 func TestOpeningNotificationsClearsUnread(t *testing.T) {
-	a := &app{}
+	a := &app{chosen: ui.NewSet[int]()}
 	a.inform("Saved the collection")
 	a.warn("Project changed on disk")
 	a.fail("Import", errors.New("unsupported format"))
@@ -55,7 +55,7 @@ func TestOpeningNotificationsClearsUnread(t *testing.T) {
 }
 
 func TestNotificationsActionRunsFromTheCenter(t *testing.T) {
-	a := &app{}
+	a := &app{chosen: ui.NewSet[int]()}
 	runs := 0
 	a.notify(notice{text: "Import failed", detail: "unsupported format", action: "Retry", run: func() { runs++ }})
 	a.openNotifications()
@@ -133,7 +133,7 @@ func TestStaleDeleteUndoIsRefusedUntilItIsNewestAgain(t *testing.T) {
 // itself wraps across the card and is never cut, so a long one needs no
 // chevron and opening nothing is never offered.
 func TestNotificationCenterChevronOnlyWhenThereIsMore(t *testing.T) {
-	a := &app{}
+	a := &app{chosen: ui.NewSet[int]()}
 	a.inform("Saved the collection")
 	a.notify(notice{level: noticeError, text: "Import failed", detail: "unsupported export format"})
 	long := strings.Repeat("A long message about a task that cannot finish. ", 4)
@@ -155,7 +155,7 @@ func TestNotificationCenterChevronOnlyWhenThereIsMore(t *testing.T) {
 }
 
 func TestClearNotificationsEmptiesTheCenter(t *testing.T) {
-	a := &app{}
+	a := &app{chosen: ui.NewSet[int]()}
 	a.warn("Project changed on disk")
 	a.fail("Import", errors.New("unsupported format"))
 	a.openNotifications()

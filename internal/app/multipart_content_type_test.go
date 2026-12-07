@@ -42,7 +42,7 @@ func TestMultipartContentTypeColumnTogglesFromTheTableMenu(t *testing.T) {
 		t.Fatalf("open the table menu: %v", err)
 	}
 	tt.Frame()
-	if err := tt.ChooseMenuItem(locales.ContentType()); err != nil {
+	if err := pickMenu(tt, locales.ContentType()); err != nil {
 		t.Fatalf("choose the Content type column: %v", err)
 	}
 	step(tt)

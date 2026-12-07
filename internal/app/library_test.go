@@ -1,6 +1,7 @@
 package app
 
 import (
+	"github.com/egoist/mygo/ui"
 	"io/fs"
 	"os"
 	"path/filepath"
@@ -23,7 +24,7 @@ func loadLibraryRequests(root string) ([]savedRequest, error) {
 // libraryRoundTrip saves list as a library and reads it back, as a restart does.
 func libraryRoundTrip(t *testing.T, list []savedRequest) []savedRequest {
 	t.Helper()
-	a := &app{library: libraryState{root: filepath.Join(t.TempDir(), "collections")}}
+	a := &app{chosen: ui.NewSet[int](), library: libraryState{root: filepath.Join(t.TempDir(), "collections")}}
 	if err := a.persistRequests(list); err != nil {
 		t.Fatal(err)
 	}
