@@ -15,10 +15,12 @@ import (
 	"github.com/baba983/vscroxy/internal/capture"
 	"github.com/baba983/vscroxy/internal/uikit"
 	"github.com/baba983/vscroxy/locales"
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/oneo-me/onevra/source/icons/lucide"
 )
 
+// TODO(mygo 1.0): ui.ListState is gone: List takes items, a key and a row function; selection is a *ui.Signal[K] or a *ui.Set[K]
 // scenarioUI is the scenario the page shows and its name as being edited.
 type scenarioUI struct {
 	choice, name, nameFor string
@@ -113,7 +115,8 @@ func (a *app) deleteScenario(name string) {
 	a.done(locales.ScenarioDeleted(name, len(gone)))
 }
 
-func (a *app) scenariosPage(c *ui.Context, t *ui.Theme, top float32, active bool) {
+func (a *app) scenariosPage(t *ui.Theme, top float32, active bool) {
+	c := ui.Current()
 	s := &a.scenarioUI
 	names := a.scenarioNames()
 	if !slices.Contains(names, s.choice) {
@@ -123,21 +126,28 @@ func (a *app) scenariosPage(c *ui.Context, t *ui.Theme, top float32, active bool
 		}
 	}
 	current := capture.ActiveScenario(a.rules)
-	ui.Column(c).Width(268).MinHeight(0).Padding(top, t.Space(uikit.SpaceL), t.Space(uikit.SpaceL), t.Space(uikit.SpaceL)).Gap(t.Space(uikit.SpaceM)).Children(func() {
-		uikit.Heading(c, locales.Scenarios()).TextColor(t.Text)
-		uikit.Meta(c, locales.OneAtATimeIts())
+	// TODO(mygo 1.0): .Padding(t.Space(uikit.SpaceL)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	ui.Column().Style(style.Width(268), style.MinHeight(0), style.Padding(top, t.Space(uikit.SpaceL), t.Space(uikit.SpaceL), t.Space(uikit.SpaceL)), style.Gap(t.Space(uikit.SpaceM))).Children(func() {
+		uikit.Heading(locales.Scenarios()).TextColor(t.Text)
+		uikit.Meta(locales.OneAtATimeIts())
 		choice := slices.Index(names, s.choice)
 		s.list.Selected = &choice
 		s.list.Key = func(i int) any { return names[i] }
 		s.list.Label = func(i int) string { return names[i] }
 		pick := *t
-		pick.Accent, pick.AccentText = ui.Color{}, t.Text
+		pick.Accent, pick.AccentText = style.Color{}, t.Text
 		c.SetTheme(&pick)
-		ui.List(c, &s.list, len(names)).Label(locales.Scenarios()).Grow(1).MinHeight(0).Gap(t.Space(uikit.SpaceHair)).Rows(func(row ui.ListRow) {
+		// TODO(mygo 1.0): ui.List takes the items and a key in 1.0, not a *ListState: ui.List(items, func(it T) K { … }, func(it T, r ui.ListRow) { … }); what ListState held are the list's methods (.Select, .SelectMany, .FollowEnd, .RowHeight…)
+		// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceHair)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		// TODO(mygo 1.0): .Rows is not in 1.0: see docs/ui/migration.md
+		ui.List(&s.list, len(names)).Label(locales.Scenarios()).Style(style.Grow(1), style.MinHeight(0), style.Gap(t.Space(uikit.SpaceHair))).Rows(func(row ui.ListRow) {
 			c := row.Context
 			c.SetTheme(t)
 			name := names[row.Index]
-			r := ui.Row(c).Height(uikit.HeightTabs).Padding(0, t.Space(uikit.SpaceM)).Gap(t.Space(uikit.SpaceM)).AlignItems(ui.Center).Radius(uikit.RadiusControl)
+			// TODO(mygo 1.0): .Padding(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			r := ui.Row(c).Style(style.Height(uikit.HeightTabs), style.Padding(0, t.Space(uikit.SpaceM)), style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center), style.Radius(uikit.RadiusControl))
 			if row.Selected() {
 				uikit.Selected(c, r, active)
 			}
@@ -161,19 +171,21 @@ func (a *app) scenariosPage(c *ui.Context, t *ui.Theme, top float32, active bool
 			s.choice = names[choice]
 		}
 	})
-	ui.Divider(c)
-	ui.Column(c).Grow(1).MinWidth(0).MinHeight(0).Padding(top, t.Space(uikit.SpaceXL), t.Space(uikit.SpaceL), t.Space(uikit.SpaceXL)).Gap(t.Space(uikit.SpaceL)).Children(func() {
+	ui.Divider()
+	// TODO(mygo 1.0): .Padding(t.Space(uikit.SpaceXL)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceL)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	ui.Column().Style(style.Grow(1), style.MinWidth(0), style.MinHeight(0), style.Padding(top, t.Space(uikit.SpaceXL), t.Space(uikit.SpaceL), t.Space(uikit.SpaceXL)), style.Gap(t.Space(uikit.SpaceL))).Children(func() {
 		if s.choice == "" {
-			uikit.EmptyState(c, locales.NoScenarios(), locales.AScenarioIsRulesSwitched(), func() {
-				if uikit.PrimaryButton(c, locales.OpenRules()).Clicked() {
+			uikit.EmptyState(locales.NoScenarios(), locales.AScenarioIsRulesSwitched(), func() {
+				if uikit.PrimaryButton(locales.OpenRules()).Clicked() {
 					a.openRules()
 				}
 			})
 			return
 		}
-		a.scenarioDetail(c, t, s.choice, current)
+		a.scenarioDetail(t, s.choice, current)
 	})
-	switch uikit.ConfirmDialog(c, &s.deleting, uikit.ConfirmOptions{
+	switch uikit.ConfirmDialog(&s.deleting, uikit.ConfirmOptions{
 		Title:         locales.DeleteScenarioTitle(),
 		Message:       locales.DeleteScenarioMessage(),
 		Severity:      uikit.SeverityDanger,
@@ -190,23 +202,24 @@ func (a *app) scenariosPage(c *ui.Context, t *ui.Theme, top float32, active bool
 }
 
 // scenarioDetail is a scenario's name, switch, actions and rules.
-func (a *app) scenarioDetail(c *ui.Context, t *ui.Theme, name, current string) {
+func (a *app) scenarioDetail(t *ui.Theme, name, current string) {
 	s := &a.scenarioUI
 	if s.nameFor != name {
 		s.name, s.nameFor = name, name
 	}
 	// The name is a field like any other page's, with its label above it,
 	// not a title that happens to accept typing.
-	uikit.FormRow(c, locales.ScenarioName(), "", "", func() {
-		ui.Row(c).Gap(t.Space(uikit.SpaceM)).AlignItems(ui.Center).Children(func() {
-			in := uikit.Input(c, &s.name).Label(locales.ScenarioName()).Grow(1).MaxWidth(360).Height(uikit.HeightControl)
+	uikit.FormRow(locales.ScenarioName(), "", "", func() {
+		// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		ui.Row().Style(style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
+			in := uikit.Input(&s.name).Label(locales.ScenarioName()).Grow(1).MaxWidth(360).Height(uikit.HeightControl)
 			switch {
-			case uikit.Reverted(c, in, &s.name, name):
+			case uikit.Reverted(in, &s.name, name):
 			case uikit.Committed(in):
 				a.renameScenario(name, strings.TrimSpace(s.name))
 			}
 			on := name == current
-			if uikit.Switch(c, &on).Label(locales.ScenarioActive()).Changed() {
+			if uikit.Switch(&on).Label(locales.ScenarioActive()).Changed() {
 				a.selectRuleScenario(map[bool]string{true: name}[on])
 			}
 		})
@@ -215,9 +228,10 @@ func (a *app) scenarioDetail(c *ui.Context, t *ui.Theme, name, current string) {
 	if name == current {
 		status = locales.ScenarioOn()
 	}
-	ui.Row(c).Gap(t.Space(uikit.SpaceM)).AlignItems(ui.Center).Children(func() {
-		uikit.Meta(c, status).Grow(1).SingleLine()
-		uikit.MoreMenu(c, locales.ScenarioActions(), func(m *ui.Menu) {
+	// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	ui.Row().Style(style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
+		uikit.Meta(status).Grow(1).SingleLine()
+		uikit.MoreMenu(locales.ScenarioActions(), func(m *ui.Menu) {
 			actionMenu(m, []action{
 				do("scenarios.rebuild", locales.RebuildFromExamples(), func() { a.scenarioFromExamples(name) }).
 					when(a.examplesUnder(name), locales.OnlyAScenarioNamedFor()).in("edit"),
@@ -228,27 +242,32 @@ func (a *app) scenarioDetail(c *ui.Context, t *ui.Theme, name, current string) {
 			})
 		})
 	})
-	uikit.Meta(c, locales.RulesKeepTheirPlaceIn()).SingleLine()
-	ui.Scroll(c).Grow(1).MinHeight(0).Gap(t.Space(uikit.SpaceHair)).Children(func() {
+	uikit.Meta(locales.RulesKeepTheirPlaceIn()).SingleLine()
+	// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceHair)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	ui.ScrollView().Style(style.Grow(1), style.MinHeight(0), style.Gap(t.Space(uikit.SpaceHair))).Children(func() {
+		// TODO(mygo 1.0): this loop runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 		for i, r := range a.rules {
 			if r.Scenario != name {
 				continue
 			}
-			row := ui.Row(c.Key(fmt.Sprint("scenario-rule", i))).Height(uikit.HeightControl+12).Padding(0, t.Space(uikit.SpaceM)).Gap(t.Space(uikit.SpaceM)).AlignItems(ui.Center).Radius(uikit.RadiusControl)
+			// TODO(mygo 1.0): .Padding(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			row := ui.Row().Key(fmt.Sprint("scenario-rule", i)).Style(style.Height(uikit.HeightControl+12), style.Padding(0, t.Space(uikit.SpaceM)), style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center), style.Radius(uikit.RadiusControl))
 			if name != current || r.Disabled {
-				row.Opacity(0.6)
+				// TODO(mygo 1.0): .Opacity is an attribute now: put s.Opacity(…) in the element's Style, given a signal or a function of the state
+				row.Style(ui.LiveOpacity(0.6))
 			}
 			row.Children(func() {
 				on := !r.Disabled
-				if uikit.Switch(c, &on).Label(locales.EnableRule(i + 1)).Changed() {
+				if uikit.Switch(&on).Label(locales.EnableRule(i + 1)).Changed() {
 					a.switchRule(i, on)
 				}
-				uikit.Tip(c, uikit.Glyph(c, ruleIcons[max(slices.Index(ruleTypes, r.Type), 0)]), ruleLabel(r.Type))
-				ui.Column(c).Grow(1).MinWidth(0).Children(func() {
-					uikit.Body(c, cmp.Or(r.Name, r.Match)).TextColor(t.Text).SingleLine()
-					uikit.Meta(c, ruleSummary(r)).Font(uikit.FontMono).SingleLine()
+				uikit.Tip(uikit.Glyph(ruleIcons[max(slices.Index(ruleTypes, r.Type), 0)]), ruleLabel(r.Type))
+				ui.Column().Style(style.Grow(1), style.MinWidth(0)).Children(func() {
+					uikit.Body(cmp.Or(r.Name, r.Match)).TextColor(t.Text).SingleLine()
+					uikit.Meta(ruleSummary(r)).Font(uikit.FontMono).SingleLine()
 				})
-				if uikit.RowIconButton(c, locales.EditRule(i+1), locales.Edit2(), lucide.Pencil()).Clicked() {
+				if uikit.RowIconButton(locales.EditRule(i+1), locales.Edit2(), lucide.Pencil()).Clicked() {
 					a.editRule(i, r)
 					a.openTools("rules")
 				}

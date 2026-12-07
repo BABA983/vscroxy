@@ -12,6 +12,7 @@ import (
 	"github.com/baba983/vscroxy/internal/uikit"
 	"github.com/baba983/vscroxy/internal/unicodechars"
 	"github.com/baba983/vscroxy/locales"
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 )
 
@@ -102,7 +103,7 @@ func TestUnicodeRevealSpansUseBracketlessChips(t *testing.T) {
 		t.Fatalf("visible reveal text = %q", shown.String())
 	}
 	chip := spans[1]
-	if chip.Text != "U+200B" || chip.Color != theme.Warning || chip.Background == (ui.Color{}) || chip.Size >= spans[0].Size {
+	if chip.Text != "U+200B" || chip.Color != theme.Warning || chip.Background == (s.Color{}) || chip.Size >= spans[0].Size {
 		t.Fatalf("chip is not a small warning-tinted span: %+v", chip)
 	}
 }

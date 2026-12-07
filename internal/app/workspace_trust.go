@@ -185,22 +185,22 @@ func (a *app) revokeTrust(dir string) {
 
 // trustPromptModal is queued by autoDialogs. Dismissing or Escape answers
 // "Don't trust", so a script is never dropped without a visible decision.
-func (a *app) trustPromptModal(c *ui.Context, t *ui.Theme) {
+func (a *app) trustPromptModal(t *ui.Theme) {
 	dir := a.currentTrustAsk()
 	if dir == "" {
 		a.trustAskOpen = false
 		return
 	}
-	uikit.Modal(c, &a.trustAskOpen, locales.WorkspaceTrustPrompt(), func() {
-		uikit.DialogColumn(c, uikit.DialogSmall).Children(func() {
-			uikit.DialogTitle(c, locales.WorkspaceTrustPrompt())
-			uikit.Callout(c, uikit.CalloutWarning, locales.WorkspaceTrustPromptDetail(dir), nil)
-			uikit.DialogFooter(c).Children(func() {
-				if uikit.SecondaryButton(c, locales.DontTrust()).Clicked() {
+	uikit.Modal(&a.trustAskOpen, locales.WorkspaceTrustPrompt(), func() {
+		uikit.DialogColumn(uikit.DialogSmall).Children(func() {
+			uikit.DialogTitle(locales.WorkspaceTrustPrompt())
+			uikit.Callout(uikit.CalloutWarning, locales.WorkspaceTrustPromptDetail(dir), nil)
+			uikit.DialogFooter().Children(func() {
+				if uikit.SecondaryButton(locales.DontTrust()).Clicked() {
 					a.answerTrust(false)
 				}
-				ui.Spacer(c)
-				if uikit.PrimaryButton(c, locales.Trust()).Clicked() {
+				ui.Spacer()
+				if uikit.PrimaryButton(locales.Trust()).Clicked() {
 					a.answerTrust(true)
 				}
 			})

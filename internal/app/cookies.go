@@ -21,6 +21,7 @@ import (
 	"github.com/baba983/vscroxy/internal/store"
 	"github.com/baba983/vscroxy/internal/uikit"
 	"github.com/baba983/vscroxy/locales"
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/oneo-me/onevra/source/icons/lucide"
 	"golang.org/x/net/idna"
@@ -962,84 +963,94 @@ func (a *app) clearCookieJar() {
 // cookieUndoRow is the one deletion this dialog can still take back. It sits
 // at the top of the list, in place of the toast the screen behind it would
 // otherwise show.
-func (a *app) cookieUndoRow(c *ui.Context, t *ui.Theme) {
+func (a *app) cookieUndoRow(t *ui.Theme) {
 	pending := a.cookieUI.undo
 	if pending == nil {
 		return
 	}
 	p := uikit.Colors(t)
-	ui.Row(c).FillWidth().Gap(t.Space(uikit.SpaceS)).AlignItems(ui.Center).
-		Padding(t.Space(uikit.SpaceS), t.Space(uikit.SpaceL)).Radius(uikit.RadiusInner).
-		Background(p.Window).Border(uikit.HairlineWidth, p.Border).Children(func() {
-		uikit.Caption(c, locales.DeletedCookiesForDomain(pending.domain)).Grow(1).MinWidth(0).SingleLine()
-		if uikit.LinkButton(c, locales.Undo()).Clicked() {
+	// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceS)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	// TODO(mygo 1.0): .Padding(t.Space(uikit.SpaceS)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	// TODO(mygo 1.0): .Background(p.Window) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	// TODO(mygo 1.0): .Border(p.Border) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Border(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	ui.Row().Style(style.Width(style.Fill), style.Gap(t.Space(uikit.SpaceS)), style.Align(style.Center), style.Padding(t.Space(uikit.SpaceS), t.Space(uikit.SpaceL)), style.Radius(uikit.RadiusInner), style.Background(p.Window), style.BorderWidth(uikit.HairlineWidth), style.BorderColor(p.Border)).Children(func() {
+		uikit.Caption(locales.DeletedCookiesForDomain(pending.domain)).Grow(1).MinWidth(0).SingleLine()
+		if uikit.LinkButton(locales.Undo()).Clicked() {
 			a.undoCookieDomain()
 		}
 	})
 }
 
-func (a *app) cookiesModal(c *ui.Context, t *ui.Theme) {
+func (a *app) cookiesModal(t *ui.Theme) {
+	c := ui.Current()
 	m := &a.cookieUI
 	if !m.open {
 		m.confirm, m.undo = false, nil
 		return
 	}
 	p := uikit.Colors(t)
+	// TODO(mygo 1.0): c.Size() returns a ui.Reader[ui.Size] (.Get().Width, .Get().Height) in 1.0: read it with Get in a binding to follow it
 	_, height := c.Size()
-	uikit.Modal(c, &m.open, locales.Cookies2(), func() {
-		uikit.DialogColumn(c, uikit.DialogLarge).Height(min(540, height-80)).Children(func() {
-			uikit.DialogTitle(c, locales.Cookies2())
-			uikit.Meta(c, locales.SharedByRequestsRunnerScripts())
+	uikit.Modal(&m.open, locales.Cookies2(), func() {
+		uikit.DialogColumn(uikit.DialogLarge).Height(min(540, height-80)).Children(func() {
+			uikit.DialogTitle(locales.Cookies2())
+			uikit.Meta(locales.SharedByRequestsRunnerScripts())
 			keep := a.cookiePersistence
-			if uikit.Checkbox(c, &keep, locales.KeepCookiesAfterQuitting()).Changed() {
+			if uikit.Checkbox(&keep, locales.KeepCookiesAfterQuitting()).Changed() {
 				a.setCookiePersistence(keep)
 			}
 			hint := locales.CookiesInMemory()
 			if a.cookiePersistence {
 				hint = locales.CookiesPersistentSaved()
 			}
-			uikit.Hint(c, hint)
+			uikit.Hint(hint)
 			if problem := a.requestCookies().problemText(); problem != "" {
-				uikit.ErrorText(c, locales.CookieFileUnavailable(problem))
+				uikit.ErrorText(locales.CookieFileUnavailable(problem))
 			}
-			ui.Row(c).FillWidth().Gap(t.Space(uikit.SpaceM)).AlignItems(ui.Center).Children(func() {
-				if uikit.Input(c, &m.domainText).Label(locales.Domain()).Placeholder(locales.TypeADomainName()).
+			// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			ui.Row().Style(style.Width(style.Fill), style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
+				if uikit.Input(&m.domainText).Label(locales.Domain()).Placeholder(locales.TypeADomainName()).
 					AutoFocus().Changed() {
 					m.domainProblem = ""
 				}
-				ui.Row(c).Shrink(0).Disabled(strings.TrimSpace(m.domainText) == "").Children(func() {
-					if uikit.LinkButton(c, locales.AddDomain(), plusIcon).Clicked() {
+				ui.Row().Style(style.NoShrink(true)).Disabled(strings.TrimSpace(m.domainText) == "").Children(func() {
+					if uikit.LinkButton(locales.AddDomain(), plusIcon).Clicked() {
 						a.addCookieDomain()
 					}
 				})
 			})
 			if m.domainProblem != "" {
-				uikit.ErrorText(c, m.domainProblem)
+				uikit.ErrorText(m.domainProblem)
 			}
+			// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 			if m.editing {
 				showDomain := m.editKey == "" && m.editDomain == ""
-				ui.Column(c).FillWidth().Gap(t.Space(uikit.SpaceM)).Padding(t.Space(uikit.SpaceM), t.Space(uikit.SpaceL)).
-					Radius(uikit.RadiusCard).Background(p.Window).Border(uikit.HairlineWidth, p.Border).Children(func() {
+				// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+				// TODO(mygo 1.0): .Padding(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+				// TODO(mygo 1.0): .Background(p.Window) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+				// TODO(mygo 1.0): .Border(p.Border) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Border(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+				ui.Column().Style(style.Width(style.Fill), style.Gap(t.Space(uikit.SpaceM)), style.Padding(t.Space(uikit.SpaceM), t.Space(uikit.SpaceL)), style.Radius(uikit.RadiusCard), style.Background(p.Window), style.BorderWidth(uikit.HairlineWidth), style.BorderColor(p.Border)).Children(func() {
 					title := locales.EditCookie()
 					if m.editKey == "" {
 						title = locales.AddCookie()
 					}
-					ui.Row(c).FillWidth().Gap(t.Space(uikit.SpaceM)).AlignItems(ui.Center).Children(func() {
-						uikit.BodyStrong(c, title).Grow(1)
+					// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+					ui.Row().Style(style.Width(style.Fill), style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
+						uikit.BodyStrong(title).Grow(1)
 						if m.editDomain != "" {
-							uikit.Meta(c, m.editDomain).SingleLine()
+							uikit.Meta(m.editDomain).SingleLine()
 						}
 					})
 					if showDomain {
-						uikit.FormRow(c, locales.CookieDomain(), "", m.editDomainProblem, func() {
-							if uikit.Input(c, &m.editDomain).Label(locales.CookieDomain()).Placeholder(locales.TypeADomainName()).
+						uikit.FormRow(locales.CookieDomain(), "", m.editDomainProblem, func() {
+							if uikit.Input(&m.editDomain).Label(locales.CookieDomain()).Placeholder(locales.TypeADomainName()).
 								AutoFocus().Changed() {
 								m.editDomainProblem = ""
 							}
 						})
 					}
-					uikit.FormRow(c, locales.SetCookieLine(), "", m.problem, func() {
-						area := uikit.TextArea(c, &m.draft).Height(64).Font(uikit.FontMono).Radius(uikit.RadiusControl).
+					uikit.FormRow(locales.SetCookieLine(), "", m.problem, func() {
+						area := uikit.TextArea(&m.draft).Height(64).Font(uikit.FontMono).Radius(uikit.RadiusControl).
 							Label(locales.SetCookieLine())
 						if !showDomain {
 							area.AutoFocus()
@@ -1048,30 +1059,32 @@ func (a *app) cookiesModal(c *ui.Context, t *ui.Theme) {
 							m.problem = ""
 						}
 					})
-					uikit.Hint(c, locales.CookieLineHint())
-					ui.Row(c).FillWidth().Gap(t.Space(uikit.SpaceM)).AlignItems(ui.Center).Children(func() {
-						if m.editKey != "" && uikit.SecondaryButton(c, locales.Delete()).Clicked() {
+					uikit.Hint(locales.CookieLineHint())
+					// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+					ui.Row().Style(style.Width(style.Fill), style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
+						if m.editKey != "" && uikit.SecondaryButton(locales.Delete()).Clicked() {
 							a.deleteEditedCookie()
 						}
-						ui.Spacer(c)
-						if uikit.SecondaryButton(c, locales.Cancel()).Clicked() {
+						ui.Spacer()
+						if uikit.SecondaryButton(locales.Cancel()).Clicked() {
 							a.cancelCookieEdit()
 						}
-						ui.Row(c).Shrink(0).Disabled(strings.TrimSpace(m.draft) == "").Children(func() {
-							if uikit.PrimaryButton(c, locales.Save()).Clicked() {
+						ui.Row().Style(style.NoShrink(true)).Disabled(strings.TrimSpace(m.draft) == "").Children(func() {
+							if uikit.PrimaryButton(locales.Save()).Clicked() {
 								a.saveCookieDraft()
 							}
 						})
 					})
 				})
 			}
-			a.cookieUndoRow(c, t)
+			a.cookieUndoRow(t)
 			items := a.requestCookies().snapshot()
 			groups := visibleCookieGroups(a.cookieGroups(items), m.domainText)
+			// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 			if len(groups) == 0 {
-				ui.Column(c).Grow(1).MinHeight(0).Children(func() {
+				ui.Column().Style(style.Grow(1), style.MinHeight(0)).Children(func() {
 					if strings.TrimSpace(m.domainText) != "" {
-						uikit.EmptyState(c, locales.NoMatchingDomains(), locales.NoDomainsMatch(strings.TrimSpace(m.domainText)), nil)
+						uikit.EmptyState(locales.NoMatchingDomains(), locales.NoDomainsMatch(strings.TrimSpace(m.domainText)), nil)
 						return
 					}
 					// The form already is the way to add one: a second Add
@@ -1079,37 +1092,43 @@ func (a *app) cookiesModal(c *ui.Context, t *ui.Theme) {
 					var addCookie func()
 					if !m.editing {
 						addCookie = func() {
-							if uikit.PrimaryButton(c, locales.AddCookie()).Clicked() {
+							if uikit.PrimaryButton(locales.AddCookie()).Clicked() {
 								a.startCookieAdd(a.cookieDialogHost())
 							}
 						}
 					}
-					uikit.EmptyState(c, locales.NoCookiesYet(), locales.NoCookiesYetHint(), addCookie)
+					uikit.EmptyState(locales.NoCookiesYet(), locales.NoCookiesYetHint(), addCookie)
 				})
 			} else {
-				ui.Scroll(c).Grow(1).MinHeight(0).Gap(t.Space(uikit.SpaceL)).Padding(0, t.Space(uikit.SpaceXS)).Children(func() {
+				// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceL)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+				// TODO(mygo 1.0): .Padding(t.Space(uikit.SpaceXS)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+				ui.ScrollView().Style(style.Grow(1), style.MinHeight(0), style.Gap(t.Space(uikit.SpaceL)), style.Padding(0, t.Space(uikit.SpaceXS))).Children(func() {
 					for _, group := range groups {
-						ui.Column(c.Key("cookie-domain:"+group.domain)).FillWidth().Gap(t.Space(uikit.SpaceM)).
-							Padding(t.Space(uikit.SpaceM), t.Space(uikit.SpaceL)).Radius(uikit.RadiusCard).
-							Background(p.Window).Border(uikit.HairlineWidth, p.Border).Children(func() {
-							ui.Row(c).FillWidth().Gap(t.Space(uikit.SpaceM)).AlignItems(ui.Center).Children(func() {
-								uikit.BodyStrong(c, group.domain).SingleLine().Grow(1).MinWidth(0)
-								uikit.Meta(c, locales.CookieCount(len(group.items))).Shrink(0)
-								if uikit.RowIconButton(c, locales.ClearCookiesForDomain(group.domain), locales.ClearCookiesForDomain(group.domain), lucide.Trash()).Clicked() {
+						// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+						// TODO(mygo 1.0): .Padding(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+						// TODO(mygo 1.0): .Background(p.Window) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+						// TODO(mygo 1.0): .Border(p.Border) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Border(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+						ui.Column().Key("cookie-domain:"+group.domain).Style(style.Width(style.Fill), style.Gap(t.Space(uikit.SpaceM)), style.Padding(t.Space(uikit.SpaceM), t.Space(uikit.SpaceL)), style.Radius(uikit.RadiusCard), style.Background(p.Window), style.BorderWidth(uikit.HairlineWidth), style.BorderColor(p.Border)).Children(func() {
+							// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+							ui.Row().Style(style.Width(style.Fill), style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
+								uikit.BodyStrong(group.domain).SingleLine().Grow(1).MinWidth(0)
+								uikit.Meta(locales.CookieCount(len(group.items))).Shrink(0)
+								if uikit.RowIconButton(locales.ClearCookiesForDomain(group.domain), locales.ClearCookiesForDomain(group.domain), lucide.Trash()).Clicked() {
 									a.deleteCookieDomain(group.domain)
 								}
 							})
-							ui.Row(c).FillWidth().Wrap().Gap(t.Space(uikit.SpaceS)).AlignItems(ui.Center).Children(func() {
+							// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceS)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+							ui.Row().Style(style.Width(style.Fill), style.Wrap(true), style.Gap(t.Space(uikit.SpaceS)), style.Align(style.Center)).Children(func() {
 								for _, item := range group.items {
 									tip := locales.CookieChipTip(item.cookie.Name, cookieDots(item.cookie.Value), item.cookie.Path)
-									chip := uikit.ChipButton(c, item.cookie.Name, tip).Key(item.key).Children(func() {
-										uikit.Caption(c, item.cookie.Name)
+									chip := uikit.ChipButton(item.cookie.Name, tip).Key(item.key).Children(func() {
+										uikit.Caption(item.cookie.Name)
 									})
 									if chip.Clicked() {
 										a.startCookieEdit(item)
 									}
 								}
-								if uikit.LinkButton(c, locales.AddCookie(), plusIcon).Clicked() {
+								if uikit.LinkButton(locales.AddCookie(), plusIcon).Clicked() {
 									a.startCookieAdd(group.domain)
 								}
 							})
@@ -1117,20 +1136,20 @@ func (a *app) cookiesModal(c *ui.Context, t *ui.Theme) {
 					}
 				})
 			}
-			uikit.DialogFooter(c).Children(func() {
-				ui.Row(c).Shrink(0).Disabled(len(items) == 0).Children(func() {
-					if uikit.SecondaryButton(c, locales.ClearAllCookies()).Clicked() {
+			uikit.DialogFooter().Children(func() {
+				ui.Row().Style(style.NoShrink(true)).Disabled(len(items) == 0).Children(func() {
+					if uikit.SecondaryButton(locales.ClearAllCookies()).Clicked() {
 						m.confirm = true
 					}
 				})
-				ui.Spacer(c)
-				if uikit.SecondaryButton(c, locales.Close()).Clicked() {
+				ui.Spacer()
+				if uikit.SecondaryButton(locales.Close()).Clicked() {
 					m.open = false
 				}
 			})
 		})
 	})
-	if result := uikit.ConfirmDialog(c, &m.confirm, uikit.ConfirmOptions{
+	if result := uikit.ConfirmDialog(&m.confirm, uikit.ConfirmOptions{
 		Title:         locales.ClearAllCookiesQuestion(),
 		Message:       locales.ClearAllCookiesMessage(),
 		Severity:      uikit.SeverityDanger,

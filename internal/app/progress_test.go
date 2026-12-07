@@ -57,7 +57,7 @@ func TestProgressUpdatesOneNoticeInPlace(t *testing.T) {
 	if got := a.notices[0].text; got != "Reading file" || a.notices[0].detail != locales.ProgressPercent(20) {
 		t.Fatalf("first report = %q, %q", got, a.notices[0].detail)
 	}
-	tt := ui.NewTester(func(c *ui.Context) { a.showNotices(c) }, 640, 320)
+	tt := ui.NewTester(func() { a.showNotices() }, 640, 320)
 	tt.Frame()
 
 	close(release)
@@ -190,7 +190,7 @@ func TestProgressCancelCancelsTaskAndEndsCancelled(t *testing.T) {
 			}
 		})
 	taskCtx := awaitProgressSignal(t, started)
-	tt := ui.NewTester(func(c *ui.Context) { a.showNotices(c) }, 640, 320)
+	tt := ui.NewTester(func() { a.showNotices() }, 640, 320)
 	tt.Frame()
 	if err := tt.Click(locales.Cancel()); err != nil {
 		t.Fatalf("Cancel action is not on the progress toast: %v (%v)", err, tt.Texts())

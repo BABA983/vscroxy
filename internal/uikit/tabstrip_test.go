@@ -5,6 +5,7 @@ import (
 	"slices"
 	"testing"
 
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 )
 
@@ -12,8 +13,8 @@ import (
 // aside while the fixed Live tab is all there is to list.
 func TestTabStripOverflowShowsItsCount(t *testing.T) {
 	strip := func(tabs []DocumentTab) *ui.Tester {
-		tt := ui.NewTester(func(c *ui.Context) {
-			DocumentTabs(c, DocumentTabsOptions{Tabs: tabs, OnOverflow: func(ui.Element) {}})
+		tt := ui.NewTester(func() {
+			DocumentTabs(DocumentTabsOptions{Tabs: tabs, OnOverflow: func(ui.Element) {}})
 		}, 400, 32)
 		tt.Frame()
 		return tt
@@ -44,8 +45,8 @@ func TestTabStripDragReordersWithoutMovingLive(t *testing.T) {
 		{Title: "B"},
 		{Title: "C"},
 	}
-	tt := ui.NewTester(func(c *ui.Context) {
-		DocumentTabs(c, DocumentTabsOptions{Tabs: tabs, OnMove: func(from, to int) {
+	tt := ui.NewTester(func() {
+		DocumentTabs(DocumentTabsOptions{Tabs: tabs, OnMove: func(from, to int) {
 			if from < 0 || from >= len(tabs) || to < 1 || to >= len(tabs) {
 				t.Fatalf("move %d -> %d out of range", from, to)
 			}
@@ -86,13 +87,13 @@ func TestTabStripDragReordersWithoutMovingLive(t *testing.T) {
 // A tab strip is one row, so a mouse wheel's vertical notch moves it
 // sideways rather than doing nothing.
 func TestTabStripWheelMovesSideways(t *testing.T) {
-	tt := ui.NewTester(func(c *ui.Context) {
-		ui.Row(c).Fill().Children(func() {
-			tabStripOn(c, ui.Color{}, func() {
+	tt := ui.NewTester(func() {
+		ui.Row().Style(s.Width(s.Fill), s.Height(s.Fill)).Children(func() {
+			tabStripOn(s.Color{}, func() {
 				for i := range 10 {
-					ui.Box(c).Width(100).Height(32).Label(fmt.Sprintf("tab %d", i))
+					ui.Box().Style(s.Width(100), s.Height(32)).Label(fmt.Sprintf("tab %d", i))
 				}
-			}).Fill()
+			}).Style(s.Width(s.Fill), s.Height(s.Fill))
 		})
 	}, 300, 32)
 	tt.Frame()

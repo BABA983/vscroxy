@@ -164,7 +164,7 @@ func TestProxySettingsFastChecksReadOncePerVisit(t *testing.T) {
 	view := a.view
 	// Opening Settings again after closing its tab reopens it on Proxy.
 	visits := [][]string{{"Settings", "Proxy"}, {"General", "Proxy"}, {"Close tab: Settings", "Settings"}}
-	tt := ui.NewTester(func(c *ui.Context) {
+	tt := ui.NewTester(func() {
 		// Force the worker to finish before the next build drains its
 		// result, even if the panel has not drawn for this visit yet.
 		if a.systemProxy.checking {
@@ -175,7 +175,7 @@ func TestProxySettingsFastChecksReadOncePerVisit(t *testing.T) {
 				t.Fatal("system proxy check did not finish")
 			}
 		}
-		view(c)
+		view()
 	}, 1280, 800)
 	for visit, labels := range visits {
 		for _, label := range labels {

@@ -11,6 +11,7 @@ import (
 
 	"github.com/baba983/vscroxy/internal/uikit"
 	"github.com/baba983/vscroxy/locales"
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 )
 
@@ -112,7 +113,8 @@ func (w *tokenLinkPreview) close() {
 	w.refAnalysis, w.refPlan = responseRefAnalysis{}, nil
 }
 
-func (a *app) tokenLinksModal(c *ui.Context, t *ui.Theme) {
+func (a *app) tokenLinksModal(t *ui.Theme) {
+	c := ui.Current()
 	w := a.tokenLinks
 	if w == nil || !w.open {
 		return
@@ -121,91 +123,99 @@ func (a *app) tokenLinksModal(c *ui.Context, t *ui.Theme) {
 		w.close()
 		return
 	}
+	// TODO(mygo 1.0): c.Size() returns a ui.Reader[ui.Size] (.Get().Width, .Get().Height) in 1.0: read it with Get in a binding to follow it
 	_, height := c.Size()
-	uikit.Modal(c, &w.open, locales.TokenLinks(), func() {
-		uikit.DialogColumn(c, 820).Height(min(560, height-80)).Children(func() {
-			uikit.DialogTitle(c, locales.TokenLinks())
-			uikit.Hint(c, locales.TokenLinksSelected(len(w.flows)))
-			uikit.Hint(c, locales.EvidenceNotProofOfAuthentication())
-			ui.Scroll(c).Grow(1).MinHeight(0).Gap(t.Space(uikit.SpaceL)).Padding(0, t.Space(uikit.SpaceXS)).Children(func() {
+	uikit.Modal(&w.open, locales.TokenLinks(), func() {
+		uikit.DialogColumn(820).Height(min(560, height-80)).Children(func() {
+			uikit.DialogTitle(locales.TokenLinks())
+			uikit.Hint(locales.TokenLinksSelected(len(w.flows)))
+			uikit.Hint(locales.EvidenceNotProofOfAuthentication())
+			// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceL)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			// TODO(mygo 1.0): .Padding(t.Space(uikit.SpaceXS)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			ui.ScrollView().Style(style.Grow(1), style.MinHeight(0), style.Gap(t.Space(uikit.SpaceL)), style.Padding(0, t.Space(uikit.SpaceXS))).Children(func() {
 				if w.busy {
-					uikit.Spinner(c, locales.AnalyzingCompleteJsonResponses())
-					uikit.Body(c, locales.AnalyzingCompleteJsonResponses())
+					uikit.Spinner(locales.AnalyzingCompleteJsonResponses())
+					uikit.Body(locales.AnalyzingCompleteJsonResponses())
 					return
 				}
 				if w.problem != "" {
-					uikit.Callout(c, uikit.CalloutDanger, w.problem, nil)
+					uikit.Callout(uikit.CalloutDanger, w.problem, nil)
 					return
 				}
 				if w.applied && !w.refApplied {
-					uikit.Body(c, locales.TokenLinkApplied()).FontWeight(500)
-					uikit.Hint(c, locales.SelectTheTargetEnvironmentThen())
+					uikit.Body(locales.TokenLinkApplied()).FontWeight(500)
+					uikit.Hint(locales.SelectTheTargetEnvironmentThen())
 					return
 				}
 				if p := w.plan; p != nil {
-					uikit.Body(c, locales.ReviewGeneratedChanges()).FontWeight(500)
-					uikit.Body(c, locales.SourceRequestLabel(p.Source))
-					uikit.Body(c, locales.ConsumerRequestsLabel(strings.Join(p.Consumers, ", "))).Wrap()
-					uikit.Body(c, locales.EnvironmentNewCurrent(p.Environment, p.Variable))
-					uikit.Hint(c, locales.ExistingScriptsAreKeptClear())
-					uikit.Hint(c, locales.NativeSourceBindingClearsThe())
-					uikit.Hint(c, locales.CurrentIsPlaintextLocalStorage())
+					uikit.Body(locales.ReviewGeneratedChanges()).FontWeight(500)
+					uikit.Body(locales.SourceRequestLabel(p.Source))
+					uikit.Body(locales.ConsumerRequestsLabel(strings.Join(p.Consumers, ", "))).Wrap()
+					uikit.Body(locales.EnvironmentNewCurrent(p.Environment, p.Variable))
+					uikit.Hint(locales.ExistingScriptsAreKeptClear())
+					uikit.Hint(locales.NativeSourceBindingClearsThe())
+					uikit.Hint(locales.CurrentIsPlaintextLocalStorage())
 					for _, script := range []struct{ label, text string }{{"Source · pre-request", p.SourcePre}, {"Source · post-response", p.SourcePost}, {"Consumers · pre-request", p.ConsumerPre}} {
-						uikit.Body(c, script.label).FontWeight(500)
-						uikit.Mono(c, script.text).Wrap()
+						uikit.Body(script.label).FontWeight(500)
+						uikit.Mono(script.text).Wrap()
 					}
-					uikit.Checkbox(c, &w.reviewed, locales.ReviewedScriptAndCredentialChanges())
+					uikit.Checkbox(&w.reviewed, locales.ReviewedScriptAndCredentialChanges())
 					return
 				}
 				if len(w.analysis.Links) == 0 {
-					uikit.Body(c, locales.NoUnambiguousTokenLinksFound())
-					uikit.Hint(c, locales.SelectALoginResponseAnd())
+					uikit.Body(locales.NoUnambiguousTokenLinksFound())
+					uikit.Hint(locales.SelectALoginResponseAnd())
 				}
+				// TODO(mygo 1.0): this loop runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 				for i, link := range w.analysis.Links {
-					ui.Column(c.Key(i)).Padding(t.Space(uikit.SpaceL)).Gap(t.Space(uikit.SpaceM)).Border(1, t.Border).Radius(uikit.RadiusPanel).Children(func() {
-						uikit.Body(c, locales.TokenLinkRow(link.Source, len(link.Consumers))).FontWeight(500)
+					// TODO(mygo 1.0): .Padding(t.Space(uikit.SpaceL)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+					// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+					// TODO(mygo 1.0): .Border(t.Border) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Border(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+					ui.Column().Key(i).Style(style.Padding(t.Space(uikit.SpaceL)), style.Gap(t.Space(uikit.SpaceM)), style.BorderWidth(1), style.BorderColor(t.Border), style.Radius(uikit.RadiusPanel)).Children(func() {
+						uikit.Body(locales.TokenLinkRow(link.Source, len(link.Consumers))).FontWeight(500)
 						path, _ := json.Marshal(link.Path)
-						uikit.Mono(c, locales.JsonPathSegments(string(path))).Wrap()
+						uikit.Mono(locales.JsonPathSegments(string(path))).Wrap()
 						ids := make([]string, len(link.Consumers))
 						for j, id := range link.Consumers {
 							ids[j] = "#" + strconv.Itoa(id)
 						}
-						uikit.Body(c, locales.ConsumersLabel(strings.Join(ids, ", "))).Wrap()
-						uikit.Meta(c, locales.ExactValueMatchTokenCapture())
+						uikit.Body(locales.ConsumersLabel(strings.Join(ids, ", "))).Wrap()
+						uikit.Meta(locales.ExactValueMatchTokenCapture())
 						if len(w.analysis.Links) > 1 {
-							uikit.SecondaryButton(c, locales.SelectTokenLink(i+1)).Disabled(w.active == i).OnClick(func() { w.active = i })
+							uikit.SecondaryButton(locales.SelectTokenLink(i + 1)).Disabled(w.active == i).OnClick(func() { w.active = i })
 						}
 					})
 				}
 				if w.analysis.Skipped > 0 {
-					uikit.Hint(c, locales.TokenLinksSkipped(w.analysis.Skipped))
+					uikit.Hint(locales.TokenLinksSkipped(w.analysis.Skipped))
 				}
-				a.responseRefsView(c, t, w)
+				a.responseRefsView(t, w)
+				// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 				if len(w.analysis.Links) > 0 {
-					uikit.Body(c, locales.ApplyToSavedRequests()).FontWeight(500)
-					uikit.Hint(c, locales.SaveTheSourceAndConsumers())
-					ui.Field(c, locales.CollectionFolder(), func() {
-						uikit.Select(c, &w.config.Collection, a.collectionNames()).Label(locales.TokenLinkCollection())
+					uikit.Body(locales.ApplyToSavedRequests()).FontWeight(500)
+					uikit.Hint(locales.SaveTheSourceAndConsumers())
+					ui.Field(locales.CollectionFolder(), func() {
+						uikit.Select(&w.config.Collection, a.collectionNames()).Label(locales.TokenLinkCollection())
 					})
-					ui.Field(c, locales.Environment(), func() { uikit.Select(c, &w.config.Environment, a.envNames()).Label(locales.TokenLinkEnvironment()) })
-					ui.Field(c, locales.NewLocalCurrentVariable(), func() { uikit.Input(c, &w.config.Variable).Label(locales.TokenLinkVariable()) })
+					ui.Field(locales.Environment(), func() { uikit.Select(&w.config.Environment, a.envNames()).Label(locales.TokenLinkEnvironment()) })
+					ui.Field(locales.NewLocalCurrentVariable(), func() { uikit.Input(&w.config.Variable).Label(locales.TokenLinkVariable()) })
 				}
 			})
 			if w.applyError != "" {
-				uikit.ErrorText(c, w.applyError).MaxHeight(64)
+				uikit.ErrorText(w.applyError).MaxHeight(64)
 			}
-			uikit.DialogFooter(c).Children(func() {
+			uikit.DialogFooter().Children(func() {
 				state := locales.PreviewOnlyNothingChanged()
 				if w.applied || w.refApplied {
 					state = locales.SavedNoRequestsSent()
 				} else if w.plan != nil && w.plan.reserved {
 					state = locales.PrivateSlotSavedReview()
 				}
-				uikit.Meta(c, state).Grow(1).MinWidth(0)
-				uikit.SecondaryButton(c, locales.CloseTokenLinks()).OnClick(w.close)
+				uikit.Meta(state).Grow(1).MinWidth(0)
+				uikit.SecondaryButton(locales.CloseTokenLinks()).OnClick(w.close)
 				if !w.busy && w.problem == "" && !w.applied && len(w.analysis.Links) > 0 {
 					if w.plan == nil {
-						uikit.PrimaryButton(c, locales.ReviewTokenLinkChanges()).OnClick(func() {
+						uikit.PrimaryButton(locales.ReviewTokenLinkChanges()).OnClick(func() {
 							p, err := a.planTokenLink(w, w.active, w.config)
 							if err != nil {
 								w.applyError = err.Error()
@@ -214,8 +224,8 @@ func (a *app) tokenLinksModal(c *ui.Context, t *ui.Theme) {
 							}
 						})
 					} else {
-						uikit.SecondaryButton(c, locales.BackToTokenEvidence()).OnClick(func() { w.plan, w.applyError, w.reviewed = nil, "", false })
-						uikit.PrimaryButton(c, locales.ApplyTokenLink()).Disabled(!w.reviewed).OnClick(func() {
+						uikit.SecondaryButton(locales.BackToTokenEvidence()).OnClick(func() { w.plan, w.applyError, w.reviewed = nil, "", false })
+						uikit.PrimaryButton(locales.ApplyTokenLink()).Disabled(!w.reviewed).OnClick(func() {
 							if err := a.applyTokenLink(w.plan); err != nil {
 								w.applyError = err.Error()
 								return

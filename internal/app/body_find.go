@@ -76,6 +76,7 @@ func findToggles(target findTarget) []uikit.FindToggle {
 	}
 }
 
+// TODO(mygo 1.0): ui.Handle is gone: an ui.Element lasts as long as the element; keep it with .Ref(&el)
 // bodyFindState is the find bar of one body pane, kept across builds so the
 // command registry can tell whether a find shortcut belongs to the focused
 // bar. The bar binds its handle on every pass it is shown.

@@ -4,6 +4,7 @@ import (
 	"image"
 	"testing"
 
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 )
 
@@ -15,8 +16,8 @@ func TestActivityCanceledPressKeepsSelection(t *testing.T) {
 	for i := range buckets {
 		buckets[i][0] = 1
 	}
-	tt := ui.NewTester(func(c *ui.Context) {
-		ActivityStrip(c, buckets, &selected, "10:30:05", func() {})
+	tt := ui.NewTester(func() {
+		ActivityStrip(buckets, &selected, "10:30:05", func() {})
 	}, 600, 120)
 	plot, ok := tt.Find("Activity time range")
 	if !ok {
@@ -46,8 +47,8 @@ func TestActivityStripDrawsReadableBarsAndABand(t *testing.T) {
 	buckets[10][0] = 1
 	buckets[30][0] = 20
 	var selected ActivityRange
-	tt := ui.NewTester(func(c *ui.Context) {
-		ActivityStrip(c, buckets, &selected, "10:30:05", func() {})
+	tt := ui.NewTester(func() {
+		ActivityStrip(buckets, &selected, "10:30:05", func() {})
 	}, 600, 120)
 	plot, ok := tt.Find("Activity time range")
 	if !ok {
@@ -90,10 +91,10 @@ func TestActivityStripDrawsReadableBarsAndABand(t *testing.T) {
 // The pane's menu and its extra tab are drawn, not empty strips: ButtonBase
 // has no look of its own, so both have to draw their icon or label.
 func TestPaneMenusDrawTheirWords(t *testing.T) {
-	tt := ui.NewTester(func(c *ui.Context) {
-		ui.Row(c).Gap(8).Children(func() {
-			MoreMenu(c, "Inspector options", func(*ui.Menu) {})
-			TabMenu(c, "More", "Pane options", func(*ui.Menu) {})
+	tt := ui.NewTester(func() {
+		ui.Row().Style(s.Gap(8)).Children(func() {
+			MoreMenu("Inspector options", func(*ui.Menu) {})
+			TabMenu("More", "Pane options", func(*ui.Menu) {})
 		})
 	}, 300, 60)
 	tt.Frame()

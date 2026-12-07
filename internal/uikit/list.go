@@ -1,6 +1,7 @@
 package uikit
 
 import (
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 )
 
@@ -18,15 +19,18 @@ func ListTheme(t *ui.Theme, focused bool) *ui.Theme {
 	return &list
 }
 
+// TODO(mygo 1.0): ui.ListState is gone: List takes items, a key and a row function; selection is a *ui.Signal[K] or a *ui.Set[K]
 // DataList is a list of data: the selection is the app's tint plus a marker,
 // never the solid accent a menu uses. It applies ListTheme and draws RowMarker
 // for the selected row, so a caller cannot forget either. Build rows with
 // Rows, and do not reset the row context's theme inside the callback.
-func DataList(c *ui.Context, state *ui.ListState, count int, rows func(ui.ListRow)) ui.Element {
+func DataList(state *ui.ListState, count int, rows func(ui.ListRow)) ui.Element {
+	c := ui.Current()
 	t := c.Theme()
-	focused := state != nil && state.Handle.Focused(c)
+	focused := state != nil && state.Handle.Focused()
 	c.SetTheme(ListTheme(t, focused))
-	list := ui.List(c, state, count).Rows(func(row ui.ListRow) {
+	// TODO(mygo 1.0): .Rows is not in 1.0: see docs/ui/migration.md
+	list := ui.List(state, count).Rows(func(row ui.ListRow) {
 		if row.Selected() {
 			RowMarker(row.Context, focused)
 		}
@@ -36,15 +40,17 @@ func DataList(c *ui.Context, state *ui.ListState, count int, rows func(ui.ListRo
 	return list
 }
 
+// TODO(mygo 1.0): ui.ListState is gone: List takes items, a key and a row function; selection is a *ui.Signal[K] or a *ui.Set[K]
 // DataListIndexed is DataList for the original index callback. It draws the
 // marker from the state's selected index, which the list keeps current.
-func DataListIndexed(c *ui.Context, state *ui.ListState, count int, row func(int)) ui.Element {
+func DataListIndexed(state *ui.ListState, count int, row func(int)) ui.Element {
+	c := ui.Current()
 	t := c.Theme()
-	focused := state != nil && state.Handle.Focused(c)
+	focused := state != nil && state.Handle.Focused()
 	c.SetTheme(ListTheme(t, focused))
-	list := ui.List(c, state, count, func(i int) {
+	list := ui.List(state, count, func(i int) {
 		if state != nil && state.Selected != nil && *state.Selected == i {
-			RowMarker(c, focused)
+			RowMarker(focused)
 		}
 		row(i)
 	})
@@ -68,12 +74,14 @@ func marker(t *ui.Theme, focused bool) func(p *ui.Painter, r ui.Rect) {
 
 // RowMarker adds the marker to the row being built by a MyGo list or table,
 // whose own selection fill comes from ListTheme.
-func RowMarker(c *ui.Context, focused bool) {
-	ui.Box(c).Absolute().Left(0).Top(0).Bottom(0).Width(rowMarkerBox).Draw(marker(c.Theme(), focused))
+func RowMarker(focused bool) {
+	c := ui.Current()
+	ui.Box().Style(s.Position(s.Absolute), s.Left(0), s.Top(0), s.Bottom(0), s.Width(rowMarkerBox)).Draw(marker(c.Theme(), focused))
 }
 
 // Selected gives a rounded row the selection look.
-func Selected(c *ui.Context, e ui.Element, focused bool) ui.Element {
+func Selected(e ui.Element, focused bool) ui.Element {
+	c := ui.Current()
 	t, p := c.Theme(), Colors(c.Theme())
 	// MyGo paints its own selection for list rows, with the solid Accent.
 	// Composite our wash on the surface before painting it, so the softer
@@ -82,5 +90,5 @@ func Selected(c *ui.Context, e ui.Element, focused bool) ui.Element {
 	if !focused {
 		fill = p.Muted.Over(p.Background)
 	}
-	return e.Background(fill).TextColor(t.Text)
+	return e.Background(fill).TextColor(s.Palette.Text)
 }

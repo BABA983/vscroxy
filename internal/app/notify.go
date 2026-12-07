@@ -175,12 +175,14 @@ func (a *app) spendConflictNotices(source *libraryConflictError) {
 // in-memory history: a toast goes away, the notification center does not.
 // The Settings window shows them while it has the focus; otherwise the main
 // window does.
-func (a *app) showNotices(c *ui.Context) {
+func (a *app) showNotices() {
+	c := ui.Current()
 	center := a.noticeCenter()
 	a.mu.Lock()
 	queued := center.pending
 	center.pending = nil
 	a.mu.Unlock()
+	// TODO(mygo 1.0): c.Services is gone: take c := ui.Current() before a goroutine starts and change signals in c.Post
 	services := c.Services()
 	for _, n := range queued {
 		if n.progress != nil && n.progress.location != progressNotification {

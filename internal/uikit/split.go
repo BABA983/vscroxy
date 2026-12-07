@@ -1,40 +1,42 @@
 package uikit
 
-import "github.com/egoist/mygo/ui"
-
-// MyGo paints a split's divider with the theme's Border, and its hover and
-// drag line with the theme's Accent. This app spends Accent on the primary
-// button's fill, so an unhushed split draws a near-black rule across the pane
-// the moment the pointer touches it. These wrappers give the split a quiet
-// accent for its own chrome and hand the full theme back to each pane, so a
-// primary button inside one keeps its ink.
+import (
+	s "github.com/egoist/mygo/style"
+	"github.com/egoist/mygo/ui"
+	// MyGo paints a split's divider with the theme's Border, and its hover and
+	// drag line with the theme's Accent. This app spends Accent on the primary
+	// button's fill, so an unhushed split draws a near-black rule across the pane
+	// the moment the pointer touches it. These wrappers give the split a quiet
+	// accent for its own chrome and hand the full theme back to each pane, so a
+	// primary button inside one keeps its ink.
+)
 
 // Split is ui.Split with the divider's hover line kept quiet.
-func Split(c *ui.Context, size *float32, first, second func()) ui.Element {
-	return splitQuiet(c, func(first, second func()) ui.Element {
-		return ui.Split(c, size, first, second)
+func Split(size *float32, first, second func()) ui.Element {
+	return splitQuiet(func(first, second func()) ui.Element {
+		return ui.Split(size, first, second)
 	}, first, second)
 }
 
 // SplitVertical is ui.SplitVertical with the divider's hover line kept quiet.
-func SplitVertical(c *ui.Context, size *float32, first, second func()) ui.Element {
-	return splitQuiet(c, func(first, second func()) ui.Element {
-		return ui.SplitVertical(c, size, first, second)
+func SplitVertical(size *float32, first, second func()) ui.Element {
+	return splitQuiet(func(first, second func()) ui.Element {
+		return ui.SplitVertical(size, first, second)
 	}, first, second)
 }
 
 // SplitPercent is ui.SplitPercent with the divider's hover line kept quiet.
-func SplitPercent(c *ui.Context, percent *float32, first, second func()) ui.Element {
-	return splitQuiet(c, func(first, second func()) ui.Element {
-		return ui.SplitPercent(c, percent, first, second)
+func SplitPercent(percent *float32, first, second func()) ui.Element {
+	return splitQuiet(func(first, second func()) ui.Element {
+		return ui.SplitPercent(percent, first, second)
 	}, first, second)
 }
 
 // SplitVerticalPercent is ui.SplitVerticalPercent with the divider's hover
 // line kept quiet.
-func SplitVerticalPercent(c *ui.Context, percent *float32, first, second func()) ui.Element {
-	return splitQuiet(c, func(first, second func()) ui.Element {
-		return ui.SplitVerticalPercent(c, percent, first, second)
+func SplitVerticalPercent(percent *float32, first, second func()) ui.Element {
+	return splitQuiet(func(first, second func()) ui.Element {
+		return ui.SplitVerticalPercent(percent, first, second)
 	}, first, second)
 }
 
@@ -43,28 +45,29 @@ func SplitVerticalPercent(c *ui.Context, percent *float32, first, second func())
 // split at 100 percent still left an empty second pane beside the table; this
 // gives the split's own chrome no spacing and no rule, so the second pane
 // shrinks to the divider. Both panes draw with the full theme.
-func SplitPercentCollapsed(c *ui.Context, percent *float32, first, second func()) ui.Element {
-	return splitCollapsing(c, func(first, second func()) ui.Element {
-		return ui.SplitPercent(c, percent, first, second)
+func SplitPercentCollapsed(percent *float32, first, second func()) ui.Element {
+	return splitCollapsing(func(first, second func()) ui.Element {
+		return ui.SplitPercent(percent, first, second)
 	}, first, second)
 }
 
 // SplitVerticalPercentCollapsed is SplitVerticalPercent's collapsing split.
-func SplitVerticalPercentCollapsed(c *ui.Context, percent *float32, first, second func()) ui.Element {
-	return splitCollapsing(c, func(first, second func()) ui.Element {
-		return ui.SplitVerticalPercent(c, percent, first, second)
+func SplitVerticalPercentCollapsed(percent *float32, first, second func()) ui.Element {
+	return splitCollapsing(func(first, second func()) ui.Element {
+		return ui.SplitVerticalPercent(percent, first, second)
 	}, first, second)
 }
 
-func splitCollapsing(c *ui.Context, build func(first, second func()) ui.Element, first, second func()) ui.Element {
+func splitCollapsing(build func(first, second func()) ui.Element, first, second func()) ui.Element {
+	c := ui.Current()
 	t := c.Theme()
 	squeeze := *t
 	// A zero spacing would make Theme.Space fall back to its default 4, so
 	// the split's own spacing is a sliver: its minimum pane is a tenth of a
 	// point, and only the divider's own width remains.
 	squeeze.Spacing = 0.1
-	squeeze.Border = ui.Color{}
-	squeeze.Accent = ui.Color{}
+	squeeze.Border = s.Color{}
+	squeeze.Accent = s.Color{}
 	c.SetTheme(&squeeze)
 	// The split reads the theme before it runs either pane: the divider and
 	// the minimum pane take the squeezed one, and the panes the full one.
@@ -73,7 +76,8 @@ func splitCollapsing(c *ui.Context, build func(first, second func()) ui.Element,
 	return e
 }
 
-func splitQuiet(c *ui.Context, build func(first, second func()) ui.Element, first, second func()) ui.Element {
+func splitQuiet(build func(first, second func()) ui.Element, first, second func()) ui.Element {
+	c := ui.Current()
 	t := c.Theme()
 	quiet := *t
 	quiet.Accent = Colors(t).Faint

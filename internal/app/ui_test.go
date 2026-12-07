@@ -34,6 +34,7 @@ import (
 	"github.com/baba983/vscroxy/internal/store"
 	"github.com/baba983/vscroxy/internal/system"
 	"github.com/baba983/vscroxy/internal/upstream"
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/gorilla/websocket"
 )
@@ -2836,9 +2837,11 @@ func TestInspectorWithoutTheSidebarKeepsItsTabsAndDuration(t *testing.T) {
 func TestHeaderValueColumnFitsACommonMediaType(t *testing.T) {
 	a := workspaceApp()
 	var needed float32
-	tt := ui.NewTester(func(c *ui.Context) {
-		a.view(c)
-		needed, _ = c.MeasureText(0, ui.Span{Text: "application/json", Size: uikit.TextBody, Font: uikit.FontMono})
+	tt := ui.NewTester(func() {
+		c := ui.Current()
+		a.view()
+		// TODO(mygo 1.0): c.MeasureText is gone: lay the text out with ui.ShapeText, or its spans with ui.ShapeRichText, and read its Width and Height
+		needed, _ = c.MeasureText(0, ui.Span{Text: "application/json", Style: style.Of(style.FontSize(uikit.TextBody), style.Font(uikit.FontMono))})
 	}, 1280, 800)
 	tt.Key(ui.Cmd, ui.Key2)
 	if err := tt.Click("List projects"); err != nil {
@@ -2892,10 +2895,10 @@ func TestSearchPlaceholderYieldsToANarrowField(t *testing.T) {
 		a := workspaceApp()
 		var got string
 		var field ui.Rect
-		tt := ui.NewTester(func(c *ui.Context) {
-			a.view(c)
-			got = a.searchPlaceholder(c)
-			field = a.search.Bounds(c)
+		tt := ui.NewTester(func() {
+			a.view()
+			got = a.searchPlaceholder()
+			field = a.search.Bounds()
 		}, tc.width, 800)
 		tt.Frame()
 		tt.Frame()
@@ -2910,7 +2913,7 @@ func TestSearchPlaceholderYieldsToANarrowField(t *testing.T) {
 func TestSearchFieldFillsAnEmptyActivitySlot(t *testing.T) {
 	a := workspaceApp() // its flows are outside the five-minute window
 	var field ui.Rect
-	tt := ui.NewTester(func(c *ui.Context) { a.view(c); field = a.search.Bounds(c) }, 1500, 800)
+	tt := ui.NewTester(func() { a.view(); field = a.search.Bounds() }, 1500, 800)
 	tt.SetLocale("en-US")
 	tt.Frame()
 	tt.Frame()
@@ -3457,10 +3460,11 @@ func TestRequestBodyToolsLayout(t *testing.T) {
 func TestEditorRequestTabsStayWholeWords(t *testing.T) {
 	a := workspaceApp()
 	labelWidth := map[string]float32{}
-	tt := ui.NewTester(func(c *ui.Context) {
-		a.view(c)
+	tt := ui.NewTester(func() {
+		c := ui.Current()
+		a.view()
 		for _, label := range []string{"Headers", "Params", "Body", "Auth"} {
-			labelWidth[label] = paneTextWidth(c, label, uikit.TextSmall, 400) + 2*c.Theme().Space(uikit.SpaceS)
+			labelWidth[label] = paneTextWidth(label, uikit.TextSmall, 400) + 2*c.Theme().Space(uikit.SpaceS)
 		}
 	}, 1280, 800)
 	openEditorResponse(t, tt, a)
@@ -3635,7 +3639,7 @@ func TestDiffSplitRemembersWidth(t *testing.T) {
 		t.Fatalf("new diff split = %+v, want 61", a.diff)
 	}
 	a.diffBaseline = true
-	tt := ui.NewTester(func(c *ui.Context) { a.diffPane(c, flow{}) }, 900, 600)
+	tt := ui.NewTester(func() { a.diffPane(flow{}) }, 900, 600)
 	tt.Frame()
 	a.diff.SplitPercent = 57
 	tt.Frame()
@@ -8337,13 +8341,13 @@ func TestCaptureToolbarActionsReadAsActions(t *testing.T) {
 	if !ok || clear.Y > float32(uikit.HeightBar+uikit.HeightTabs*2) {
 		t.Fatalf("the capture toolbar has no Clear: %v", clear)
 	}
-	at := func() ui.Color {
+	at := func() style.Color {
 		p := tt.Image().RGBAAt(int(clear.X+2), int(clear.Y+2))
-		return ui.RGB(p.R, p.G, p.B)
+		return style.RGB(p.R, p.G, p.B)
 	}
 	// The toolbar's own surface, just outside the button.
 	p := tt.Image().RGBAAt(int(clear.X-1), int(clear.Y+clear.H/2))
-	chrome := ui.RGB(p.R, p.G, p.B)
+	chrome := style.RGB(p.R, p.G, p.B)
 	if at() != chrome {
 		t.Fatalf("Clear wears a face at rest: %v, want the bar's %v", at(), chrome)
 	}

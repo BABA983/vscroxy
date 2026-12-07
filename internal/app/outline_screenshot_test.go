@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"github.com/baba983/vscroxy/internal/uikit"
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/editor"
 )
@@ -68,17 +69,18 @@ const total = () => 42;`
 				view := &editor.State{Buffer: buf, ReadOnly: true, SoftWrap: true, Label: "Body"}
 				target := outlineTarget{key: "screenshot:" + scene.name, kind: scene.kind}
 				var panel *outlinePanel
-				tt := ui.NewTester(func(c *ui.Context) {
+				tt := ui.NewTester(func() {
+					c := ui.Current()
 					c.SetTheme(uikit.Theme(dark))
 					panel = a.outlineLoad(view, target)
 					a.outline.active = panel
-					ui.Box(c).Fill().Padding(12).Children(func() {
-						ui.Row(c).Width(1156).Children(func() {
-							ui.Box(c).Size(780, 560).MinWidth(0).Children(func() {
+					ui.Box().Style(s.Width(s.Fill), s.Height(s.Fill), s.Padding(12)).Children(func() {
+						ui.Row().Style(s.Width(1156)).Children(func() {
+							ui.Box().Size(780, 560).Style(s.MinWidth(0)).Children(func() {
 								view.Font, view.Theme = ui.Font{Family: uikit.FontMono, Size: uikit.TextBody}, uikit.EditorTheme(c.Theme())
-								editor.View(c, view).Size(780, 560)
+								editor.View(view).Size(780, 560)
 							})
-							ui.Box(c).Size(360, 560).Children(func() { a.outlineSection(c, panel, view) })
+							ui.Box().Size(360, 560).Children(func() { a.outlineSection(panel, view) })
 						})
 					})
 				}, 1180, 620)

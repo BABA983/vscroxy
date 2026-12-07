@@ -259,8 +259,9 @@ func shortcutHelpApp(t *testing.T) (*app, *requestDocument, *ui.Tester, func() b
 	d := openCleanTab(a, "Request", "https://example.test/")
 	d.composeTab, d.bodyMode, d.composeBody = composeTabBody, "Raw", `{"a":1}`
 	var takesText bool
-	tt := ui.NewTester(func(c *ui.Context) {
-		a.view(c)
+	tt := ui.NewTester(func() {
+		c := ui.Current()
+		a.view()
 		takesText = c.FocusTakesText()
 	}, 1280, 800)
 	tt.SetLocale("en-US")

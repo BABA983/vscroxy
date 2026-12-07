@@ -379,9 +379,10 @@ func TestExportReviewOwnsCopyAndRequiresFreshConsent(t *testing.T) {
 	if a.exportUI.options != safeExportOptions() || a.exportUI.reviewed || a.exportUI.unredacted || a.exportUI.data[0] != '{' || a.exportUI.warnings[0] != "An export warning" {
 		t.Fatalf("review did not isolate source/defaults: %+v", a.exportUI)
 	}
-	tt := ui.NewTester(func(c *ui.Context) {
+	tt := ui.NewTester(func() {
+		c := ui.Current()
 		c.SetTheme(uikit.Theme(false))
-		a.exportModal(c, c.Theme())
+		a.exportModal(c.Theme())
 	}, 960, 600)
 	if err := tt.Click("I understand the scope and will review the exported file before sharing"); err != nil {
 		t.Fatal(err)

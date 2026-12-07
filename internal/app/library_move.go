@@ -12,7 +12,6 @@ import (
 	"github.com/baba983/vscroxy/internal/request"
 	"github.com/baba983/vscroxy/internal/uikit"
 	"github.com/baba983/vscroxy/locales"
-	"github.com/egoist/mygo/ui"
 )
 
 type libraryKind uint8
@@ -626,22 +625,22 @@ func (a *app) commitMoveTo() bool {
 
 // moveToModal is the pointer-free path to the same library writes a drop
 // makes. A Select keeps the destination in the keyboard flow.
-func (a *app) moveToModal(c *ui.Context) {
+func (a *app) moveToModal() {
 	s := &a.moveTo
 	if !s.open || !s.item.valid() {
 		return
 	}
-	uikit.Modal(c, &s.open, locales.MoveToEllipsis(), func() {
-		uikit.DialogColumn(c, uikit.DialogSmall).Children(func() {
-			uikit.DialogTitle(c, locales.MoveToEllipsis())
-			uikit.Meta(c, locales.MoveItemTo(a.libraryItemName(s.item)))
-			uikit.Meta(c, locales.MoveHereHint())
+	uikit.Modal(&s.open, locales.MoveToEllipsis(), func() {
+		uikit.DialogColumn(uikit.DialogSmall).Children(func() {
+			uikit.DialogTitle(locales.MoveToEllipsis())
+			uikit.Meta(locales.MoveItemTo(a.libraryItemName(s.item)))
+			uikit.Meta(locales.MoveHereHint())
 			choices := append([]string{locales.NoCollection()}, a.moveToChoices()...)
 			selected := s.destination
 			if selected == "" {
 				selected = choices[0]
 			}
-			selectDestination := uikit.Select(c, &selected, choices).Label(locales.MoveDestination()).FillWidth()
+			selectDestination := uikit.Select(&selected, choices).Label(locales.MoveDestination()).FillWidth()
 			if selectDestination.Changed() {
 				if selected == choices[0] {
 					s.destination = ""
@@ -649,11 +648,11 @@ func (a *app) moveToModal(c *ui.Context) {
 					s.destination = selected
 				}
 			}
-			uikit.DialogFooter(c).Children(func() {
-				if uikit.SecondaryButton(c, locales.Cancel()).Clicked() {
+			uikit.DialogFooter().Children(func() {
+				if uikit.SecondaryButton(locales.Cancel()).Clicked() {
 					s.open = false
 				}
-				if uikit.PrimaryButton(c, locales.Move()).Clicked() {
+				if uikit.PrimaryButton(locales.Move()).Clicked() {
 					a.commitMoveTo()
 				}
 			})

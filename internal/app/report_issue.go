@@ -96,6 +96,7 @@ func (a *app) issueInfo() issueInfo {
 	return issueInfoFrom(a.diagnosticSettings(), version.OSVersion())
 }
 
+// TODO(mygo 1.0): ui.Services is gone: take c := ui.Current() before a goroutine starts and change signals in c.Post
 // reportIssue runs the OS lookup and URL building off the UI thread. It
 // snapshots only settings first, on this thread, so the worker never reads
 // widgets or app state. URL services run on the UI thread, so the link goes

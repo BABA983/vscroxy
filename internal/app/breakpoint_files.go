@@ -12,6 +12,7 @@ import (
 	"github.com/baba983/vscroxy/internal/uikit"
 	"github.com/baba983/vscroxy/locales"
 	"github.com/egoist/mygo"
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 )
 
@@ -27,18 +28,20 @@ func (a *app) syncBreakpointBodyFile() {
 // breakpointFileActions offers a way forward for a binary, undecodable or
 // oversized body: load exact bytes from a file, or save the decoded body
 // (raw bytes when it could not be decoded) for an outside editor.
-func (a *app) breakpointFileActions(c *ui.Context) {
-	ui.Row(c).Gap(c.Theme().Space(uikit.SpaceS)).Wrap().Children(func() {
-		if uikit.SecondaryButton(c, locales.ReplaceBodyFromFile()).Clicked() {
+func (a *app) breakpointFileActions() {
+	c := ui.Current()
+	// TODO(mygo 1.0): .Gap(c.Theme().Space(uikit.SpaceS)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	ui.Row().Style(s.Gap(c.Theme().Space(uikit.SpaceS)), s.Wrap(true)).Children(func() {
+		if uikit.SecondaryButton(locales.ReplaceBodyFromFile()).Clicked() {
 			a.chooseBreakpointBodyFile()
 		}
-		if uikit.SecondaryButton(c, locales.SaveBodyToFile()).Clicked() {
+		if uikit.SecondaryButton(locales.SaveBodyToFile()).Clicked() {
 			a.saveBreakpointBodyToFile()
 		}
 	})
 	if a.bpReplaceFile != "" {
 		size := strconv.FormatInt(a.bpReplaceSize, 10)
-		uikit.Hint(c, locales.BodyFromFile(filepath.Base(a.bpReplaceFile), size))
+		uikit.Hint(locales.BodyFromFile(filepath.Base(a.bpReplaceFile), size))
 	}
 }
 

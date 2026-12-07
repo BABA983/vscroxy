@@ -284,7 +284,7 @@ func TestWhatsNewActionOpensTheReleasePageThroughTheWindow(t *testing.T) {
 	a, _ := whatsNewApp(t, "0.0.9")
 	a.offerWhatsNew()
 	label := locales.In("en-US").ViewReleaseNotes()
-	tt := ui.NewTester(func(c *ui.Context) { a.showNotices(c) }, 800, 600)
+	tt := ui.NewTester(func() { a.showNotices() }, 800, 600)
 	tt.SetLocale("en-US")
 	tt.Frame()
 	if err := tt.Click(label); err != nil {

@@ -6,6 +6,7 @@ import (
 
 	"github.com/baba983/vscroxy/internal/request"
 	"github.com/baba983/vscroxy/locales"
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/editor"
 )
@@ -66,7 +67,8 @@ func (a *app) codeText(d *requestDocument) (string, error) {
 	return requestCopyTextPrepared(req, a.code.language, &effective)
 }
 
-func (a *app) codeModal(c *ui.Context, t *ui.Theme) {
+func (a *app) codeModal(t *ui.Theme) {
+	c := ui.Current()
 	s, d := &a.code, a.requestDocument
 	if !s.open || d == nil {
 		s.open = false
@@ -87,44 +89,48 @@ func (a *app) codeModal(c *ui.Context, t *ui.Theme) {
 		}
 		s.view = &editor.State{Buffer: buf, ReadOnly: true, NoScrollPastEnd: true, SoftWrap: true, Label: locales.CodeNamed(s.language)}
 	}
+	// TODO(mygo 1.0): c.Size() returns a ui.Reader[ui.Size] (.Get().Width, .Get().Height) in 1.0: read it with Get in a binding to follow it
 	_, h := c.Size()
-	uikit.Modal(c, &s.open, locales.Code(), func() {
-		uikit.DialogColumn(c, uikit.DialogLarge).Height(min(520, h-80)).Children(func() {
-			ui.Row(c).Gap(t.Space(uikit.SpaceM)).Wrap().AlignItems(ui.Center).Children(func() {
-				uikit.DialogTitle(c, locales.Code()).Grow(1)
-				if uikit.Select(c, &s.language, codeLanguages).Label(locales.CodeLanguage()).Width(uikit.WidthFieldWide).Changed() {
+	uikit.Modal(&s.open, locales.Code(), func() {
+		uikit.DialogColumn(uikit.DialogLarge).Height(min(520, h-80)).Children(func() {
+			// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			ui.Row().Style(style.Gap(t.Space(uikit.SpaceM)), style.Wrap(true), style.Align(style.Center)).Children(func() {
+				uikit.DialogTitle(locales.Code()).Grow(1)
+				if uikit.Select(&s.language, codeLanguages).Label(locales.CodeLanguage()).Width(uikit.WidthFieldWide).Changed() {
 					s.view = nil
 				}
 			})
-			ui.Scroll(c).MinHeight(0).Shrink(1).MaxHeight(100).Gap(t.Space(uikit.SpaceM)).Children(func() {
-				uikit.Hint(c, locales.VariablesStayAsWrittenAnd())
+			// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			ui.ScrollView().Style(style.MinHeight(0), style.Shrink(1), style.MaxHeight(100), style.Gap(t.Space(uikit.SpaceM))).Children(func() {
+				uikit.Hint(locales.VariablesStayAsWrittenAnd())
 				if s.language == "JavaScript (fetch)" {
-					uikit.Hint(c, locales.BrowserFetchFollowsBrowserCookie())
+					uikit.Hint(locales.BrowserFetchFollowsBrowserCookie())
 				}
 				if s.language == "cURL (CMD)" {
-					uikit.Hint(c, locales.PasteIntoInteractiveWindowsCmd())
+					uikit.Hint(locales.PasteIntoInteractiveWindowsCmd())
 				}
 				if s.language != "cURL" && s.language != "cURL (CMD)" {
-					uikit.Hint(c, locales.NativeSnippetsLeaveRedirectTimeout())
+					uikit.Hint(locales.NativeSnippetsLeaveRedirectTimeout())
 				}
 				if s.ntlm {
-					uikit.Hint(c, locales.NtlmCodeHint())
+					uikit.Hint(locales.NtlmCodeHint())
 				}
 				if hint := codeHints[s.language]; hint != "" {
-					uikit.Hint(c, hint)
+					uikit.Hint(hint)
 				}
 				if s.problem != "" {
-					uikit.Callout(c, uikit.CalloutDanger, s.problem, nil)
+					uikit.Callout(uikit.CalloutDanger, s.problem, nil)
 				}
 			})
 			if s.view != nil {
-				requestCodeEditor(c, s.view)
+				requestCodeEditor(s.view)
 			}
-			uikit.DialogFooter(c).Children(func() {
-				if uikit.SecondaryButton(c, locales.Close()).Clicked() {
+			uikit.DialogFooter().Children(func() {
+				if uikit.SecondaryButton(locales.Close()).Clicked() {
 					s.open = false
 				}
-				if uikit.PrimaryButton(c, locales.Copy()).Disabled(s.problem != "").Clicked() {
+				if uikit.PrimaryButton(locales.Copy()).Disabled(s.problem != "").Clicked() {
+					// TODO(mygo 1.0): c.Services is gone: take c := ui.Current() before a goroutine starts and change signals in c.Post
 					c.Services().WriteClipboard(s.view.Buffer.String())
 					a.done(locales.CopiedCode(s.language))
 				}

@@ -27,9 +27,10 @@ func TestSaveConflictAndHistoryScreenshots(t *testing.T) {
 		}
 		theme := uikit.Theme(dark)
 		view := func(a *app) func(*ui.Context) {
-			return func(c *ui.Context) {
+			return func() {
+				c := ui.Current()
 				c.SetTheme(theme)
-				a.view(c)
+				a.view()
 			}
 		}
 		t.Run("conflict-notice-"+appearance, func(t *testing.T) {

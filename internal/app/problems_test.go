@@ -323,7 +323,7 @@ func TestClickingProblemOpensItsRequest(t *testing.T) {
 func TestProblemCommandsAreRegistered(t *testing.T) {
 	a := workspaceApp()
 	var c *ui.Context
-	tt := ui.NewTester(func(ctx *ui.Context) { c = ctx; a.view(ctx) }, 1000, 700)
+	tt := ui.NewTester(func() { ctx := ui.Current(); c = ctx; a.view() }, 1000, 700)
 	tt.Frame()
 	for _, id := range []string{"problems.focus", "problems.next", "problems.previous"} {
 		action := pick(a.actions(c), id)

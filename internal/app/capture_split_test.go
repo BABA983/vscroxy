@@ -110,6 +110,7 @@ func TestCaptureGroupsKeepSelectionAndDeleteSeparate(t *testing.T) {
 	view1, view2 := a.views.viewByID(a.views.groups[0]), a.views.viewByID(a.views.groups[1])
 
 	a.views.focusCaptureGroup(a, 0)
+	// TODO(mygo 1.0): ui.Selection is gone: a multiple selection is a *ui.Set[K] (ui.NewSet[K]()) given to the collection's .SelectMany, one row a *ui.Signal[K] given to .Select
 	a.pickedID, a.chosen = 2, func() (s ui.Selection[int]) { s.Add(2); return }()
 	a.views.captureGroupFields(a, view1)
 	a.views.focusCaptureGroup(a, 1)
@@ -277,6 +278,7 @@ func TestCaptureSplitShowsDataRowsInBothGroups(t *testing.T) {
 	a.applyFilter()
 	view1, view2 := a.views.viewByID(a.views.groups[0]), a.views.viewByID(a.views.groups[1])
 	a.views.focusCaptureGroup(a, 0)
+	// TODO(mygo 1.0): ui.Selection is gone: a multiple selection is a *ui.Set[K] (ui.NewSet[K]()) given to the collection's .SelectMany, one row a *ui.Signal[K] given to .Select
 	a.pickedID, a.chosen = 2, func() (s ui.Selection[int]) { s.Add(2); return }()
 	a.views.captureGroupFields(a, view1)
 	a.views.focusCaptureGroup(a, 1)
@@ -368,6 +370,7 @@ func TestUnfocusedGroupBodySearchRebuildsOnlyItsRows(t *testing.T) {
 	a.views.focusCaptureGroup(a, 0)
 	view1 := a.views.activeView()
 	beforeRows, beforeChosen := groupIDs(a, 0), groupChosen(a, 0)
+	// TODO(mygo 1.0): ui.Selection is gone: a multiple selection is a *ui.Set[K] (ui.NewSet[K]()) given to the collection's .SelectMany, one row a *ui.Signal[K] given to .Select
 	a.pickedID, a.chosen = 3, func() (s ui.Selection[int]) { s.Add(3); return }()
 	a.views.captureGroupFields(a, view1)
 	close(release)

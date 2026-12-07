@@ -23,6 +23,7 @@ import (
 	"github.com/baba983/vscroxy/locales"
 	"github.com/baba983/vscroxy/skills"
 	"github.com/egoist/mygo"
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 )
 
@@ -75,30 +76,32 @@ type mcpConfig struct {
 	Servers map[string]mcpServerConfig `json:"mcpServers"`
 }
 
-func (a *app) agentsSettings(c *ui.Context, t *ui.Theme) {
-	uikit.SettingsCardPage(c, locales.AiAgents(), locales.AiAgentsHint(), func() {
-		uikit.SettingsCard(c, locales.LocalAutomation(), func() {
-			a.settingRow(c, "general.localControl", locales.AllowAgentsToControl(), func() ui.Element {
+func (a *app) agentsSettings(t *ui.Theme) {
+	c := ui.Current()
+	uikit.SettingsCardPage(locales.AiAgents(), locales.AiAgentsHint(), func() {
+		uikit.SettingsCard(locales.LocalAutomation(), func() {
+			a.settingRow("general.localControl", locales.AllowAgentsToControl(), func() ui.Element {
 				on := a.controlRunning()
-				toggle := uikit.SettingsSwitch(c, &on, locales.AllowAgentsToControl())
+				toggle := uikit.SettingsSwitch(&on, locales.AllowAgentsToControl())
 				if toggle.Changed() {
 					a.setLocalControl(on)
 				}
 				return toggle
 			}, locales.AllowAgentsToControlHint())
-			settingsCardRow(c, locales.ControlStatus(), func() ui.Element {
-				return uikit.Meta(c, a.controlStatusText()).SingleLine()
+			settingsCardRow(locales.ControlStatus(), func() ui.Element {
+				return uikit.Meta(a.controlStatusText()).SingleLine()
 			}, "")
 			if a.controlRunning() {
-				uikit.SettingsCardBlock(c, locales.DiscoveryFile(), "", func() {
-					uikit.Tip(c, uikit.Mono(c, shortenHome(a.controlPath)).Selectable().MaxLines(2), a.controlPath)
+				uikit.SettingsCardBlock(locales.DiscoveryFile(), "", func() {
+					uikit.Tip(uikit.Mono(shortenHome(a.controlPath)).Selectable().MaxLines(2), a.controlPath)
 				})
 			}
 		})
-		a.agentsMCPSettings(c, t)
-		a.agentsTerminalSettings(c, t)
-		ui.Row(c).Children(func() {
-			if uikit.LinkButton(c, locales.LearnMore()).Clicked() {
+		a.agentsMCPSettings(t)
+		a.agentsTerminalSettings(t)
+		ui.Row().Children(func() {
+			if uikit.LinkButton(locales.LearnMore()).Clicked() {
+				// TODO(mygo 1.0): c.Services is gone: take c := ui.Current() before a goroutine starts and change signals in c.Post
 				c.Services().OpenURL("https://github.com/" + update.Repository + "/blob/main/docs/automation.md#connect-an-ai-agent")
 			}
 		})
@@ -149,51 +152,56 @@ func (a *app) cliExecutable() (string, bool) {
 	return a.agents.cliPath, a.agents.cliFound
 }
 
-func (a *app) agentsMCPSettings(c *ui.Context, t *ui.Theme) {
+func (a *app) agentsMCPSettings(t *ui.Theme) {
+	c := ui.Current()
 	path, found := a.mcpExecutable()
-	uikit.SettingsCard(c, locales.McpServer(), func() {
-		uikit.SettingsCardBlock(c, locales.McpExecutable(), "", func() {
+	uikit.SettingsCard(locales.McpServer(), func() {
+		uikit.SettingsCardBlock(locales.McpExecutable(), "", func() {
 			if found {
-				uikit.Tip(c, uikit.Mono(c, path).Selectable().MaxLines(2), path)
+				uikit.Tip(uikit.Mono(path).Selectable().MaxLines(2), path)
 			} else {
-				uikit.Hint(c, locales.McpExecutableMissing())
-				uikit.CodeBlock(c, "go build -o bin/"+brand.MCPName+" ./cmd/"+brand.MCPName, nil, nil)
+				uikit.Hint(locales.McpExecutableMissing())
+				uikit.CodeBlock("go build -o bin/"+brand.MCPName+" ./cmd/"+brand.MCPName, nil, nil)
 			}
+			// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 			if !found {
-				ui.Row(c).Gap(t.Space(uikit.SpaceM)).Children(func() {
-					if uikit.LinkButton(c, locales.CheckAgain()).Clicked() {
+				// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+				ui.Row().Style(s.Gap(t.Space(uikit.SpaceM))).Children(func() {
+					if uikit.LinkButton(locales.CheckAgain()).Clicked() {
 						a.agents.mcpChecked = false
 					}
-					if uikit.LinkButton(c, locales.DownloadRelease()).Clicked() {
+					if uikit.LinkButton(locales.DownloadRelease()).Clicked() {
+						// TODO(mygo 1.0): c.Services is gone: take c := ui.Current() before a goroutine starts and change signals in c.Post
 						c.Services().OpenURL("https://github.com/" + update.Repository + "/releases")
 					}
 				})
 			}
 		})
-		uikit.SettingsCardBlock(c, locales.McpClient(), "", func() {
+		uikit.SettingsCardBlock(locales.McpClient(), "", func() {
 			// Access first, then the client: the reader chooses what the
 			// snippet may do before choosing where it goes.
-			ui.Column(c).Gap(t.Space(uikit.SpaceXS)).Children(func() {
-				uikit.Hint(c, locales.AgentSnippetRestartHint())
-				uikit.Checkbox(c, &a.agents.allowWrite, locales.AllowChanges())
+			// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceXS)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			ui.Column().Style(s.Gap(t.Space(uikit.SpaceXS))).Children(func() {
+				uikit.Hint(locales.AgentSnippetRestartHint())
+				uikit.Checkbox(&a.agents.allowWrite, locales.AllowChanges())
 				if !a.agents.allowWrite {
 					a.agents.fullAccess = false
 				}
-				uikit.Hint(c, locales.AllowChangesHint())
+				uikit.Hint(locales.AllowChangesHint())
 				if a.agents.allowWrite {
-					uikit.Checkbox(c, &a.agents.fullAccess, locales.FullAccess())
-					uikit.Hint(c, locales.FullAccessHint())
+					uikit.Checkbox(&a.agents.fullAccess, locales.FullAccess())
+					uikit.Hint(locales.FullAccessHint())
 				}
-				uikit.Checkbox(c, &a.agents.allowSensitive, locales.AllowRawAgentData())
-				uikit.Hint(c, locales.AllowRawAgentDataHint())
-				uikit.Hint(c, locales.AgentTextBodiesHint())
+				uikit.Checkbox(&a.agents.allowSensitive, locales.AllowRawAgentData())
+				uikit.Hint(locales.AllowRawAgentDataHint())
+				uikit.Hint(locales.AgentTextBodiesHint())
 			})
 			labels := []string{locales.ClaudeCode(), locales.Codex(), locales.Cursor(), locales.Pi(), locales.OtherMcpClient()}
 			selected := a.agents.client
 			if selected < 0 || selected >= len(labels) {
 				selected = 0
 			}
-			uikit.Segmented(c, &selected, labels...).Label(locales.McpClient())
+			uikit.Segmented(&selected, labels...).Label(locales.McpClient())
 			if selected != a.agents.client {
 				a.agents.client = selected
 				a.resetAgentSkill()
@@ -204,21 +212,21 @@ func (a *app) agentsMCPSettings(c *ui.Context, t *ui.Theme) {
 			}
 			kind := mcpClientKind(a.agents.client)
 			snippet := mcpClientSnippet(kind, snippetPath, a.agents.allowWrite, a.agents.fullAccess, a.agents.allowSensitive, runtime.GOOS == "windows")
-			uikit.Hint(c, agentsSnippetHint(kind))
-			uikit.CodeBlock(c, snippet, func() {
+			uikit.Hint(agentsSnippetHint(kind))
+			uikit.CodeBlock(snippet, func() {
 				c.Services().WriteClipboard(snippet)
 				a.done(locales.CopiedAgentSetup())
 			}, &a.agents.mcpFlash)
 			if kind == mcpCodex {
 				toml := codexTomlSnippet(snippetPath, a.agents.allowWrite, a.agents.fullAccess, a.agents.allowSensitive)
-				uikit.Hint(c, locales.AgentCodexTomlHint())
-				uikit.CodeBlock(c, toml, func() {
+				uikit.Hint(locales.AgentCodexTomlHint())
+				uikit.CodeBlock(toml, func() {
 					c.Services().WriteClipboard(toml)
 					a.done(locales.CopiedAgentSetup())
 				}, &a.agents.codexFlash)
 			}
 		})
-		a.agentSkillSettings(c)
+		a.agentSkillSettings()
 	})
 }
 
@@ -236,9 +244,11 @@ func agentsSnippetHint(kind mcpClientKind) string {
 
 // agentSkillSettings installs the bundled skill for the selected client, or
 // copies it when there is no confirmed user skills directory.
-func (a *app) agentSkillSettings(c *ui.Context) {
+func (a *app) agentSkillSettings() {
+	c := ui.Current()
 	status, installable := a.currentAgentSkill()
 	copySkill := func() {
+		// TODO(mygo 1.0): c.Services is gone: take c := ui.Current() before a goroutine starts and change signals in c.Post
 		c.Services().WriteClipboard(skills.Text())
 		a.done(locales.AgentSkillCopied())
 	}
@@ -251,8 +261,8 @@ func (a *app) agentSkillSettings(c *ui.Context) {
 		a.done(locales.AgentSkillInstalledNotice())
 	}
 	if !installable {
-		uikit.SettingsCardRow(c, locales.AgentSkill(), "", func() {
-			if uikit.SecondaryButton(c, locales.Copy()).Clicked() {
+		uikit.SettingsCardRow(locales.AgentSkill(), "", func() {
+			if uikit.SecondaryButton(locales.Copy()).Clicked() {
 				copySkill()
 			}
 		})
@@ -260,59 +270,63 @@ func (a *app) agentSkillSettings(c *ui.Context) {
 	}
 	switch status.state {
 	case skillMissing:
-		uikit.SettingsCardRow(c, locales.AgentSkill(), "", func() {
-			if uikit.SecondaryButton(c, locales.AgentSkillInstall()).Clicked() {
+		uikit.SettingsCardRow(locales.AgentSkill(), "", func() {
+			if uikit.SecondaryButton(locales.AgentSkillInstall()).Clicked() {
 				install()
 			}
 		})
 	case skillCurrent:
-		uikit.SettingsCardRow(c, locales.AgentSkill(), locales.AgentSkillInstalled(shortenHome(status.path)), func() {
-			if uikit.LinkButton(c, locales.Copy()).Clicked() {
+		uikit.SettingsCardRow(locales.AgentSkill(), locales.AgentSkillInstalled(shortenHome(status.path)), func() {
+			if uikit.LinkButton(locales.Copy()).Clicked() {
 				copySkill()
 			}
 		})
 	case skillOlder:
-		uikit.SettingsCardRow(c, locales.AgentSkill(), locales.AgentSkillOlder(), func() {
-			if uikit.SecondaryButton(c, locales.AgentSkillUpdate()).Clicked() {
+		uikit.SettingsCardRow(locales.AgentSkill(), locales.AgentSkillOlder(), func() {
+			if uikit.SecondaryButton(locales.AgentSkillUpdate()).Clicked() {
 				install()
 			}
 		})
 	case skillModified:
-		uikit.SettingsCardRow(c, locales.AgentSkill(), locales.AgentSkillModified(), func() {
-			if uikit.SecondaryButton(c, locales.AgentSkillReplace()).Clicked() {
+		uikit.SettingsCardRow(locales.AgentSkill(), locales.AgentSkillModified(), func() {
+			if uikit.SecondaryButton(locales.AgentSkillReplace()).Clicked() {
 				install()
 			}
 		})
 	default:
-		uikit.SettingsCardRow(c, locales.AgentSkill(), locales.AgentSkillUnreadable(), func() {
-			if uikit.LinkButton(c, locales.Copy()).Clicked() {
+		uikit.SettingsCardRow(locales.AgentSkill(), locales.AgentSkillUnreadable(), func() {
+			if uikit.LinkButton(locales.Copy()).Clicked() {
 				copySkill()
 			}
 		})
 	}
 }
 
-func (a *app) agentsTerminalSettings(c *ui.Context, t *ui.Theme) {
+func (a *app) agentsTerminalSettings(t *ui.Theme) {
+	c := ui.Current()
 	path, found := a.cliExecutable()
 	windows := runtime.GOOS == "windows"
-	uikit.SettingsCard(c, locales.CaptureAgentCommands(), func() {
-		uikit.SettingsCardBlock(c, "", locales.CaptureAgentCommandsHint(), func() {
+	uikit.SettingsCard(locales.CaptureAgentCommands(), func() {
+		uikit.SettingsCardBlock("", locales.CaptureAgentCommandsHint(), func() {
+			// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 			if !found {
-				uikit.Hint(c, locales.CliExecutableMissing())
-				uikit.CodeBlock(c, "go build -o bin/"+brand.CLIName+" ./cmd/"+brand.CLIName, nil, nil)
-				ui.Row(c).Gap(t.Space(uikit.SpaceM)).Children(func() {
-					if uikit.LinkButton(c, locales.CheckAgain()).Clicked() {
+				uikit.Hint(locales.CliExecutableMissing())
+				uikit.CodeBlock("go build -o bin/"+brand.CLIName+" ./cmd/"+brand.CLIName, nil, nil)
+				// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+				ui.Row().Style(s.Gap(t.Space(uikit.SpaceM))).Children(func() {
+					if uikit.LinkButton(locales.CheckAgain()).Clicked() {
 						a.agents.cliChecked = false
 					}
-					if uikit.LinkButton(c, locales.DownloadRelease()).Clicked() {
+					if uikit.LinkButton(locales.DownloadRelease()).Clicked() {
+						// TODO(mygo 1.0): c.Services is gone: take c := ui.Current() before a goroutine starts and change signals in c.Post
 						c.Services().OpenURL("https://github.com/" + update.Repository + "/releases")
 					}
 				})
 				path = cliPlaceholderPath(windows)
 			}
 			commands := cliCommands(path, windows)
-			uikit.Hint(c, locales.CaptureAgentCommandsShellHint())
-			uikit.CodeBlock(c, commands, func() {
+			uikit.Hint(locales.CaptureAgentCommandsShellHint())
+			uikit.CodeBlock(commands, func() {
 				c.Services().WriteClipboard(commands)
 				a.done(locales.CopiedAgentSetup())
 			}, &a.agents.cliFlash)

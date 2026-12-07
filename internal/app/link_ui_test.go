@@ -7,6 +7,7 @@ import (
 
 	"github.com/baba983/vscroxy/internal/request"
 	"github.com/baba983/vscroxy/locales"
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 )
 
@@ -26,7 +27,7 @@ func capturedLinkTester(t *testing.T, contentType, body, mode string) (*app, *ui
 	a.bodyFormatByType = map[string]string{contentType: mode}
 	openResponseBody(a)
 	var c *ui.Context
-	tt := ui.NewTester(func(ctx *ui.Context) { c = ctx; a.view(ctx) }, 1440, 900)
+	tt := ui.NewTester(func() { ctx := ui.Current(); c = ctx; a.view() }, 1440, 900)
 	tt.SetLocale("en-US")
 	tt.Frame()
 	return a, tt, c
@@ -45,7 +46,7 @@ func clickBodyRichtextLink(t *testing.T, tt *ui.Tester) {
 		for y := r.Y + 3; y < min(r.Y+48, r.Y+r.H-3); y += 4 {
 			for x := r.X + 3; x < min(r.X+360, r.X+r.W-3); x += 5 {
 				tt.Move(x, y)
-				if tt.Cursor() == ui.CursorPointer {
+				if tt.Cursor() == s.CursorPointer {
 					tt.ClickAt(x, y)
 					return
 				}

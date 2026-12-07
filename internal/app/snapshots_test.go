@@ -219,14 +219,15 @@ func snapshotTester(t *testing.T, state snapshot, dark bool, width, height int, 
 		state.setup(a)
 	}
 	announced := false
-	tt := ui.NewTester(func(c *ui.Context) {
+	tt := ui.NewTester(func() {
+		c := ui.Current()
 		if !announced {
 			for _, toast := range state.toasts {
 				c.AddToast(toast)
 			}
 			announced = true
 		}
-		a.view(c)
+		a.view()
 	}, width, height)
 	tt.SetLocale("en-US")
 	if state.act != nil {

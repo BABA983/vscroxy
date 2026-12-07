@@ -9,6 +9,7 @@ import (
 
 	"github.com/baba983/vscroxy/internal/request"
 	"github.com/baba983/vscroxy/locales"
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 )
 
@@ -23,8 +24,8 @@ func TestDropOnRowRefusesFolderDescendant(t *testing.T) {
 	var visual treeDropVisual
 	var valid bool
 	check := false
-	tt := ui.NewTester(func(c *ui.Context) {
-		row := ui.Row(c).Height(32).Label("descendant target")
+	tt := ui.NewTester(func() {
+		row := ui.Row().Style(s.Height(32)).Label("descendant target")
 		if check {
 			_, visual, valid = a.libraryDropOnRow(row, source, target, true, "Shop", paths)
 		}

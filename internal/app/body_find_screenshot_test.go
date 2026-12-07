@@ -30,7 +30,7 @@ func TestBodyFindToggleScreenshots(t *testing.T) {
 			a.bodyModes(a.flows[0], 0)
 			a.bodyMode[0] = 1
 			var c *ui.Context
-			tt := ui.NewTester(func(ctx *ui.Context) { c = ctx; a.view(ctx) }, 1440, 900)
+			tt := ui.NewTester(func() { ctx := ui.Current(); c = ctx; a.view() }, 1440, 900)
 			tt.SetLocale("en-US")
 			tt.SetDark(dark)
 			tt.SetScale(2)

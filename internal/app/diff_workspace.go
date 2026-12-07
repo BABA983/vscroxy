@@ -7,6 +7,7 @@ import (
 
 	"github.com/baba983/vscroxy/internal/uikit"
 	"github.com/baba983/vscroxy/locales"
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/editor"
 	"github.com/oneo-me/onevra/source/icons/lucide"
@@ -61,39 +62,45 @@ func (a *app) openDiffTabPool() {
 // diffWorkspaceTabID is the one Diff tab's identity.
 func diffWorkspaceTabID() tabID { return tabID{kind: pageDiff, key: "diff"} }
 
-func (a *app) diffWorkspaceView(c *ui.Context, t *ui.Theme) {
+func (a *app) diffWorkspaceView(t *ui.Theme) {
 	s := &a.analysis
 	flows := a.poolFlows()
-	col := ui.Column(c).Fill().MinHeight(0).Focusable().Label(locales.Diff())
+	col := ui.Column().Style(style.Width(style.Fill), style.Height(style.Fill), style.MinHeight(0)).Focusable().Label(locales.Diff())
+	// TODO(mygo 1.0): Bind is gone: keep the element with .Ref(&el)
 	col.Bind(&s.diffFocus)
-	col.OnShortcut(0, ui.KeyEscape, func() { s.diffFocus.Focus(c) })
+	col.OnShortcut(0, ui.KeyEscape, func() { s.diffFocus.Focus() })
 	col.OnShortcut(ui.Cmd, ui.KeyW, func() { a.closeTab(diffWorkspaceTabID(), false) })
 	col.Children(func() {
 		if len(flows) < 2 {
-			a.diffWorkspaceEmpty(c, t, flows)
+			a.diffWorkspaceEmpty(t, flows)
 			return
 		}
-		ui.Column(c).Fill().MinHeight(0).Children(func() {
-			ui.Column(c).Padding(0, t.Space(uikit.SpaceL)).Height(a.diffPoolTableHeight(c, len(flows))).Children(func() {
-				a.diffPoolTable(c, t, flows)
+		ui.Column().Style(style.Width(style.Fill), style.Height(style.Fill), style.MinHeight(0)).Children(func() {
+			// TODO(mygo 1.0): .Padding(t.Space(uikit.SpaceL)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			// TODO(mygo 1.0): .Height(a.diffPoolTableHeight(len(flows))) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Height(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			ui.Column().Style(style.Padding(0, t.Space(uikit.SpaceL)), style.Height(a.diffPoolTableHeight(len(flows)))).Children(func() {
+				a.diffPoolTable(t, flows)
 			})
-			a.diffWorkspace(c, t, flows)
+			a.diffWorkspace(t, flows)
 		})
 	})
 }
 
 // diffWorkspaceEmpty is the two numbered steps from the capture table to a
 // comparison. The button is the shortcut for the rows already chosen.
-func (a *app) diffWorkspaceEmpty(c *ui.Context, t *ui.Theme, flows []flow) {
+func (a *app) diffWorkspaceEmpty(t *ui.Theme, flows []flow) {
 	s := &a.analysis
-	ui.Column(c).Fill().Center().Padding(t.Space(uikit.Space2XL)).Gap(t.Space(uikit.SpaceM)).Children(func() {
-		ui.Icon(c, lucide.Diff()).Size(uikit.IconLarge, uikit.IconLarge).TextColor(t.TextMuted)
-		uikit.Heading(c, locales.Diff())
-		uikit.Body(c, locales.DiffEmptyStepOne())
-		uikit.Body(c, locales.DiffEmptyStepTwo())
+	// TODO(mygo 1.0): .Padding(t.Space(uikit.Space2XL)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	ui.Column().Style(style.Width(style.Fill), style.Height(style.Fill), style.Align(style.Center), style.Justify(style.Center), style.Padding(t.Space(uikit.Space2XL)), style.Gap(t.Space(uikit.SpaceM))).Children(func() {
+		// TODO(mygo 1.0): .TextColor(t.TextMuted) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		ui.Icon(lucide.Diff()).Size(uikit.IconLarge, uikit.IconLarge).Style(style.TextColor(t.TextMuted))
+		uikit.Heading(locales.Diff())
+		uikit.Body(locales.DiffEmptyStepOne())
+		uikit.Body(locales.DiffEmptyStepTwo())
 		selected := a.selectedFlows()
 		if len(selected) > 0 {
-			if uikit.PrimaryButton(c, locales.AddSelectedRows()).Clicked() {
+			if uikit.PrimaryButton(locales.AddSelectedRows()).Clicked() {
 				s.addToPool(selected)
 				ts := a.poolFlows()
 				if len(ts) >= 2 {
@@ -101,9 +108,9 @@ func (a *app) diffWorkspaceEmpty(c *ui.Context, t *ui.Theme, flows []flow) {
 				}
 			}
 		}
-		uikit.Hint(c, locales.DiffPoolCount(len(flows)))
+		uikit.Hint(locales.DiffPoolCount(len(flows)))
 		if len(flows) > 0 {
-			if uikit.SecondaryButton(c, locales.ClearPool()).Clicked() {
+			if uikit.SecondaryButton(locales.ClearPool()).Clicked() {
 				s.pool, s.poolLeft, s.poolRight = nil, "", ""
 				s.diffTextKey = ""
 			}
@@ -119,10 +126,10 @@ func diffPoolColumns() []ui.TableColumn {
 		{Title: locales.Method(), Width: 76},
 		{Title: locales.Host(), Width: 190},
 		{Title: locales.Path()},
-		{Title: locales.Status(), Width: 62, Align: ui.End},
-		{Title: locales.Duration(), Width: 76, Align: ui.End},
-		{Title: locales.LeftShort(), Width: 20, Align: ui.Center},
-		{Title: locales.RightShort(), Width: 20, Align: ui.Center},
+		{Title: locales.Status(), Width: 62, Align: style.End},
+		{Title: locales.Duration(), Width: 76, Align: style.End},
+		{Title: locales.LeftShort(), Width: 20, Align: style.Center},
+		{Title: locales.RightShort(), Width: 20, Align: style.Center},
 	}
 }
 
@@ -130,72 +137,80 @@ func diffPoolColumns() []ui.TableColumn {
 // drawn here rather than as a ui.Table because the pane's 12-point inset and
 // the table's cell padding would otherwise put #, Part and Left side on three
 // different edges.
-func (a *app) diffPoolTable(c *ui.Context, t *ui.Theme, flows []flow) {
+func (a *app) diffPoolTable(t *ui.Theme, flows []flow) {
 	s := &a.analysis
 	cols := diffPoolColumns()
-	ui.Row(c).Height(t.Space(8)).FillWidth().AlignItems(ui.Center).Children(func() {
+	// TODO(mygo 1.0): .Height(t.Space(8)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Height(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	ui.Row().Style(style.Height(t.Space(8)), style.Width(style.Fill), style.Align(style.Center)).Children(func() {
 		for _, col := range cols {
-			a.diffPoolCell(c, t, col, func() {
-				uikit.Meta(c, col.Title).FontWeight(uikit.WeightMedium).SingleLine().TextColor(t.TextMuted)
+			a.diffPoolCell(t, col, func() {
+				uikit.Meta(col.Title).FontWeight(uikit.WeightMedium).SingleLine().TextColor(t.TextMuted)
 			})
 		}
 	})
-	ui.Divider(c)
+	ui.Divider()
 	s.diffTable.Key = func(i int) any { return flows[i].id }
-	ui.List(c, &s.diffTable, len(flows), func(i int) {
+	// TODO(mygo 1.0): ui.List takes the items and a key in 1.0, not a *ListState: ui.List(items, func(it T) K { … }, func(it T, r ui.ListRow) { … }); what ListState held are the list's methods (.Select, .SelectMany, .FollowEnd, .RowHeight…)
+	ui.List(&s.diffTable, len(flows), func(i int) {
 		f := flows[i]
-		ui.Row(c).Height(uikit.HeightRow).FillWidth().AlignItems(ui.Center).Children(func() {
+		ui.Row().Style(style.Height(uikit.HeightRow), style.Width(style.Fill), style.Align(style.Center)).Children(func() {
 			for j, col := range cols {
-				a.diffPoolCell(c, t, col, func() { a.diffPoolCellValue(c, t, f, j) })
+				a.diffPoolCell(t, col, func() { a.diffPoolCellValue(t, f, j) })
 			}
 		})
-	}).Grow(1).MinHeight(0)
+	}).Style(style.Grow(1), style.MinHeight(0))
 }
 
 // diffPoolCell places one cell on the row grid. A column without a width
 // takes the room the others leave.
-func (a *app) diffPoolCell(c *ui.Context, t *ui.Theme, col ui.TableColumn, build func()) {
-	cell := ui.Row(c).AlignItems(ui.Center).Shrink(0)
+func (a *app) diffPoolCell(t *ui.Theme, col ui.TableColumn, build func()) {
+	cell := ui.Row().Style(style.Align(style.Center), style.NoShrink(true))
 	if col.Width == 0 {
+		// TODO(mygo 1.0): .MinWidth is an attribute now: put s.MinWidth(…) in the element's Style, given a signal or a function of the state
+		// TODO(mygo 1.0): .Shrink is an attribute now: put s.Shrink(…) in the element's Style, given a signal or a function of the state
+		// TODO(mygo 1.0): .Grow is an attribute now: put s.Grow(…) in the element's Style, given a signal or a function of the state
 		cell.Grow(1).Shrink(1).MinWidth(0)
 	} else {
+		// TODO(mygo 1.0): .Width is an attribute now: put s.Width(…) in the element's Style, given a signal or a function of the state
 		cell.Width(col.Width)
 	}
 	switch col.Align {
-	case ui.Center:
-		cell.Justify(ui.Center)
-	case ui.End:
-		cell.Justify(ui.End)
+	case style.Center:
+		// TODO(mygo 1.0): .Justify is an attribute now: put s.Justify(…) in the element's Style, given a signal or a function of the state
+		cell.Justify(style.Center)
+	case style.End:
+		// TODO(mygo 1.0): .Justify is an attribute now: put s.Justify(…) in the element's Style, given a signal or a function of the state
+		cell.Justify(style.End)
 	}
 	cell.Children(build)
 }
 
-func (a *app) diffPoolCellValue(c *ui.Context, t *ui.Theme, f flow, col int) {
+func (a *app) diffPoolCellValue(t *ui.Theme, f flow, col int) {
 	switch col {
 	case 0:
-		uikit.DataMeta(c, strconv.Itoa(f.id)).TextColor(t.TextMuted)
+		uikit.DataMeta(strconv.Itoa(f.id)).TextColor(t.TextMuted)
 	case 1:
-		uikit.DataBody(c, f.method).SingleLine()
+		uikit.DataBody(f.method).SingleLine()
 	case 2:
-		uikit.Body(c, f.host).SingleLine()
+		uikit.Body(f.host).SingleLine()
 	case 3:
-		uikit.Body(c, f.path).SingleLine()
+		uikit.Body(f.path).SingleLine()
 	case 4:
 		status := locales.None()
 		if f.status != 0 {
 			status = strconv.Itoa(f.status)
 		}
-		uikit.DataMeta(c, status).SingleLine()
+		uikit.DataMeta(status).SingleLine()
 	case 5:
-		uikit.DataMeta(c, locales.Millis(f.millis)).SingleLine()
+		uikit.DataMeta(locales.Millis(f.millis)).SingleLine()
 	case 6:
-		a.diffSideButton(c, f, true)
+		a.diffSideButton(f, true)
 	case 7:
-		a.diffSideButton(c, f, false)
+		a.diffSideButton(f, false)
 	}
 }
 
-func (a *app) diffSideButton(c *ui.Context, f flow, left bool) {
+func (a *app) diffSideButton(f flow, left bool) {
 	s := &a.analysis
 	label, accessible := locales.RightShort(), locales.RightSide()
 	on := s.poolRight == poolLabel(f)
@@ -203,9 +218,9 @@ func (a *app) diffSideButton(c *ui.Context, f flow, left bool) {
 		label, accessible = locales.LeftShort(), locales.LeftSide()
 		on = s.poolLeft == poolLabel(f)
 	}
-	b := uikit.FilterChip(c, label, on).Width(20)
+	b := uikit.FilterChip(label, on).Width(20)
 	b.Label(accessible + " " + locales.CaptureNumber(f.id))
-	uikit.Tip(c, b, accessible)
+	uikit.Tip(b, accessible)
 	if b.Clicked() {
 		if s.poolRight == poolLabel(f) && !left {
 			return
@@ -228,69 +243,82 @@ func (a *app) diffSideButton(c *ui.Context, f flow, left bool) {
 
 // diffPoolTableHeight is the table's own height: as tall as its rows, up to
 // 30 percent of the tab. A bigger pool scrolls under the header.
-func (a *app) diffPoolTableHeight(c *ui.Context, rows int) float32 {
+func (a *app) diffPoolTableHeight(rows int) float32 {
+	c := ui.Current()
+	// TODO(mygo 1.0): c.Size() returns a ui.Reader[ui.Size] (.Get().Width, .Get().Height) in 1.0: read it with Get in a binding to follow it
 	_, height := c.Size()
 	return min(float32(rows)*uikit.HeightRow+40, height*0.3)
 }
 
 // diffWorkspace is the full-width editor: the part controls above, the two
 // sides' labels, and the same editor.DiffState the inspector uses.
-func (a *app) diffWorkspace(c *ui.Context, t *ui.Theme, flows []flow) {
+func (a *app) diffWorkspace(t *ui.Theme, flows []flow) {
 	s := &a.analysis
 	if !s.diffReady {
 		s.diffSide, s.diffSection, s.diffReady = 1, 1, true // Response body
 	}
 	_, li, ri := s.ensurePoolSides(flows)
 	left, right := flows[li], flows[ri]
-	ui.Column(c).Fill().MinHeight(0).Background(t.Background).Children(func() {
-		ui.Row(c).Padding(t.Space(uikit.SpaceS), t.Space(uikit.SpaceL)).Gap(t.Space(uikit.SpaceM)).AlignItems(ui.Center).Wrap().Children(func() {
-			uikit.Label(c, locales.Part())
-			ui.Segmented(c, &s.diffSide, locales.Request(), locales.Response()).Label(locales.Part())
-			ui.Segmented(c, &s.diffSection, locales.Headers(), locales.Body(), locales.Both()).Label(locales.CompareContent())
-			uikit.Label(c, locales.View())
+	// TODO(mygo 1.0): .Background(t.Background) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	ui.Column().Style(style.Width(style.Fill), style.Height(style.Fill), style.MinHeight(0), style.Background(t.Background)).Children(func() {
+		// TODO(mygo 1.0): .Padding(t.Space(uikit.SpaceS)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		ui.Row().Style(style.Padding(t.Space(uikit.SpaceS), t.Space(uikit.SpaceL)), style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center), style.Wrap(true)).Children(func() {
+			uikit.Label(locales.Part())
+			// TODO(mygo 1.0): ui.Segmented takes a signal in 1.0, not a pointer: keep s.diffSide in a *ui.Signal and pass it
+			ui.Segmented(&s.diffSide, locales.Request(), locales.Response()).Label(locales.Part())
+			// TODO(mygo 1.0): ui.Segmented takes a signal in 1.0, not a pointer: keep s.diffSection in a *ui.Signal and pass it
+			ui.Segmented(&s.diffSection, locales.Headers(), locales.Body(), locales.Both()).Label(locales.CompareContent())
+			uikit.Label(locales.View())
 			view := s.diffView
-			if !s.diffViewManual && a.workspaceWidth(c) < diffWorkspaceSplitWidth {
+			if !s.diffViewManual && a.workspaceWidth() < diffWorkspaceSplitWidth {
 				view = 1
 			}
-			layout := ui.Segmented(c, &view, locales.SideBySide(), locales.Unified()).Label(locales.View())
+			// TODO(mygo 1.0): ui.Segmented takes a signal in 1.0, not a pointer: keep view in a *ui.Signal and pass it
+			layout := ui.Segmented(&view, locales.SideBySide(), locales.Unified()).Label(locales.View())
+			// TODO(mygo 1.0): Changed() is gone: .OnChange(fn) runs after the user changes the widget's value; ui.Watch or ui.Effect on its signal follow the app's writes too
+			// TODO(mygo 1.0): Clicked() is gone: run the code in .OnClick(func() { … })
 			if layout.Changed() || layout.Clicked() {
 				s.diffView, s.diffViewManual = view, true
 			}
-			if uikit.SecondaryButton(c, locales.SwapSides()).Clicked() {
+			if uikit.SecondaryButton(locales.SwapSides()).Clicked() {
 				s.poolLeft, s.poolRight = s.poolRight, s.poolLeft
 				s.swapped = false
 				s.diffTextKey = ""
 				_, li, ri = s.ensurePoolSides(flows)
 				left, right = flows[li], flows[ri]
 			}
-			if uikit.SecondaryButton(c, locales.ExportUnifiedDiff()).Clicked() {
+			if uikit.SecondaryButton(locales.ExportUnifiedDiff()).Clicked() {
 				a.exportWorkspaceDiff(left, right)
 			}
 		})
-		ui.Row(c).Padding(0, t.Space(uikit.SpaceL)).Gap(t.Space(uikit.SpaceL)).Children(func() {
+		// TODO(mygo 1.0): .Padding(t.Space(uikit.SpaceL)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceL)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		ui.Row().Style(style.Padding(0, t.Space(uikit.SpaceL)), style.Gap(t.Space(uikit.SpaceL))).Children(func() {
 			for i, f := range []flow{left, right} {
 				side := locales.LeftSide()
 				if i == 1 {
 					side = locales.RightSide()
 				}
-				uikit.Tip(c, uikit.Caption(c, locales.AnalysisLine(side, fmt.Sprintf("#%d", f.id), f.method, f.path,
+				uikit.Tip(uikit.Caption(locales.AnalysisLine(side, fmt.Sprintf("#%d", f.id), f.method, f.path,
 					strconv.Itoa(f.status), strconv.Itoa(f.millis))).FontFeatures("tnum").SingleLine().Grow(1), f.url)
 			}
 		})
-		syncWorkspaceDiff(a, c, t, left, right)
-		ui.Column(c).Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceL)).Grow(1).MinHeight(0).FillWidth().Children(func() {
-			editor.DiffView(c, s.diffText).Grow(1).MinHeight(0).FillWidth()
+		syncWorkspaceDiff(a, t, left, right)
+		// TODO(mygo 1.0): .Padding(t.Space(uikit.SpaceXS)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		ui.Column().Style(style.Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceL)), style.Grow(1), style.MinHeight(0), style.Width(style.Fill)).Children(func() {
+			editor.DiffView(s.diffText).Grow(1).MinHeight(0).FillWidth()
 		})
 	})
 }
 
 // syncWorkspaceDiff builds the editor state only when the pair, part or view
 // changes, so scrolling and expanded separators survive incoming traffic.
-func syncWorkspaceDiff(a *app, c *ui.Context, t *ui.Theme, left, right flow) {
+func syncWorkspaceDiff(a *app, t *ui.Theme, left, right flow) {
 	s := &a.analysis
 	part := s.diffWorkspacePart()
 	view := s.diffView
-	if !s.diffViewManual && a.workspaceWidth(c) < diffWorkspaceSplitWidth {
+	if !s.diffViewManual && a.workspaceWidth() < diffWorkspaceSplitWidth {
 		view = 1
 	}
 	layout := editor.DiffSplit

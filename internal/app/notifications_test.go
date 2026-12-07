@@ -10,6 +10,7 @@ import (
 
 	"github.com/baba983/vscroxy/internal/uikit"
 	"github.com/baba983/vscroxy/locales"
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 )
 
@@ -29,7 +30,7 @@ func TestNoticeHistoryKeepsTheNewestFifty(t *testing.T) {
 	}
 	// Showing the toasts must not empty the history: the notifications
 	// center has the notices after their toasts are gone.
-	tt := ui.NewTester(func(c *ui.Context) { a.showNotices(c) }, 800, 600)
+	tt := ui.NewTester(func() { a.showNotices() }, 800, 600)
 	tt.Frame()
 	if len(a.notices) != noticeHistoryLimit {
 		t.Errorf("history after toasts = %d, want %d", len(a.notices), noticeHistoryLimit)
@@ -182,11 +183,13 @@ func TestClearNotificationsEmptiesTheCenter(t *testing.T) {
 func notificationTester(t *testing.T, a *app, dark bool) *ui.Tester {
 	t.Helper()
 	th := uikit.Theme(dark)
-	tt := ui.NewTester(func(c *ui.Context) {
+	tt := ui.NewTester(func() {
+		c := ui.Current()
 		c.SetTheme(th)
-		ui.Column(c).Fill().Background(th.Background).Children(func() {
-			ui.Spacer(c)
-			a.footer(c, th)
+		// TODO(mygo 1.0): .Background(th.Background) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill), s.Background(th.Background)).Children(func() {
+			ui.Spacer()
+			a.footer(th)
 		})
 	}, 1200, 640)
 	tt.SetLocale("en-US")

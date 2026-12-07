@@ -9,11 +9,13 @@ import (
 	"github.com/baba983/vscroxy/internal/capture"
 	"github.com/baba983/vscroxy/internal/uikit"
 	"github.com/baba983/vscroxy/locales"
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 )
 
 const sslRuleListHeight = 228
 
+// TODO(mygo 1.0): ui.ListState is gone: List takes items, a key and a row function; selection is a *ui.Signal[K] or a *ui.Set[K]
 // sslRulesEditor is the HTTPS decryption dialog's staged list editor. The
 // lists are UI-only until Save copies them into its SSLConfig; Cancel drops
 // this state with the dialog. The three tabs are the three lists the settings
@@ -64,38 +66,41 @@ func sslRuleTabLabel(tab int) string {
 	}
 }
 
-func (a *app) sslRulesDialog(c *ui.Context, t *ui.Theme, draft *capture.SSLConfig) {
+func (a *app) sslRulesDialog(t *ui.Theme, draft *capture.SSLConfig) {
+	c := ui.Current()
 	s := &a.sslRules
-	uikit.Modal(c, &a.sslOpen, locales.HttpsDecryption(), func() {
+	uikit.Modal(&a.sslOpen, locales.HttpsDecryption(), func() {
+		// TODO(mygo 1.0): c.OnShortcut is gone: ui.Shortcut(mods, key, fn), for as long as the component is shown; for the keys while the focus is inside an element, el.OnShortcut(mods, key, fn)
 		c.OnShortcut(ui.Cmd, ui.KeyF, func() {
 			s.focusSearch++
 			a.invalidate()
 		})
 		// The dialog is as tall as its contents, up to what the window leaves it:
 		// a fixed height left an empty band above the footer.
-		uikit.DialogColumn(c, uikit.SettingsWidth).Children(func() {
-			uikit.DialogTitle(c, locales.HttpsDecryption())
-			ui.Scroll(c).Grow(1).MinHeight(0).FillWidth().Gap(t.Space(uikit.SpaceL)).Children(func() {
-				uikit.SettingsCard(c, "", func() {
-					uikit.SettingsCardRow(c, locales.DecryptEveryDomain(), locales.DecryptEveryNewHttpsConnection(), func() {
-						uikit.Switch(c, &draft.All)
+		uikit.DialogColumn(uikit.SettingsWidth).Children(func() {
+			uikit.DialogTitle(locales.HttpsDecryption())
+			// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceL)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			ui.ScrollView().Style(style.Grow(1), style.MinHeight(0), style.Width(style.Fill), style.Gap(t.Space(uikit.SpaceL))).Children(func() {
+				uikit.SettingsCard("", func() {
+					uikit.SettingsCardRow(locales.DecryptEveryDomain(), locales.DecryptEveryNewHttpsConnection(), func() {
+						uikit.Switch(&draft.All)
 					})
 				})
-				uikit.SettingsCard(c, locales.DecryptionDomains(), func() {
-					s.sslRuleTabs(c, t)
-					s.sslRuleSearch(c, t)
+				uikit.SettingsCard(locales.DecryptionDomains(), func() {
+					s.sslRuleTabs(t)
+					s.sslRuleSearch(t)
 					if s.adding {
-						s.sslRuleAdd(c, t)
+						s.sslRuleAdd(t)
 					}
-					s.sslRuleList(c, t)
+					s.sslRuleList(t)
 				})
-				a.sslLocalApps(c, t, draft)
+				a.sslLocalApps(t, draft)
 			})
-			uikit.DialogFooter(c).Children(func() {
-				if uikit.SecondaryButton(c, locales.Cancel()).Clicked() {
+			uikit.DialogFooter().Children(func() {
+				if uikit.SecondaryButton(locales.Cancel()).Clicked() {
 					a.sslOpen = false
 				}
-				if uikit.PrimaryButton(c, locales.Save()).Clicked() {
+				if uikit.PrimaryButton(locales.Save()).Clicked() {
 					if !a.commitSSLAdd() {
 						return
 					}
@@ -111,7 +116,7 @@ func (a *app) sslRulesDialog(c *ui.Context, t *ui.Theme, draft *capture.SSLConfi
 	})
 }
 
-func (s *sslRulesEditor) sslRuleTabs(c *ui.Context, t *ui.Theme) {
+func (s *sslRulesEditor) sslRuleTabs(t *ui.Theme) {
 	labels := []string{
 		fmt.Sprintf("%s %d", locales.DecryptDomainsTab(), len(s.lists[0])),
 		fmt.Sprintf("%s %d", locales.NeverDecrypt(), len(s.lists[1])),
@@ -119,17 +124,19 @@ func (s *sslRulesEditor) sslRuleTabs(c *ui.Context, t *ui.Theme) {
 	}
 	// The card's rows keep its 16-point side inset, as the Decrypt every
 	// domain card above them does, so both cards' contents start on one line.
-	ui.Row(c).Padding(uikit.CardRowPaddingY, uikit.CardPaddingX, t.Space(uikit.SpaceS), uikit.CardPaddingX).Children(func() {
-		if uikit.Tabs(c, &s.tab, locales.HttpsDecryption(), labels...).Changed() {
+	// TODO(mygo 1.0): .Padding(t.Space(uikit.SpaceS)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	ui.Row().Style(style.Padding(uikit.CardRowPaddingY, uikit.CardPaddingX, t.Space(uikit.SpaceS), uikit.CardPaddingX)).Children(func() {
+		if uikit.Tabs(&s.tab, locales.HttpsDecryption(), labels...).Changed() {
 			s.adding, s.addText, s.addError, s.focusAdd = false, "", "", false
 		}
 	})
 }
 
-func (s *sslRulesEditor) sslRuleSearch(c *ui.Context, t *ui.Theme) {
-	ui.Row(c).Padding(0, uikit.CardPaddingX, t.Space(uikit.SpaceS), uikit.CardPaddingX).
-		Gap(t.Space(uikit.SpaceM)).AlignItems(ui.Center).Children(func() {
-		field, input := uikit.SearchFieldInput(c, &s.query, locales.SearchDomains(), locales.SearchDomains(), false)
+func (s *sslRulesEditor) sslRuleSearch(t *ui.Theme) {
+	// TODO(mygo 1.0): .Padding(t.Space(uikit.SpaceS)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	ui.Row().Style(style.Padding(0, uikit.CardPaddingX, t.Space(uikit.SpaceS), uikit.CardPaddingX), style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
+		field, input := uikit.SearchFieldInput(&s.query, locales.SearchDomains(), locales.SearchDomains(), false)
 		field.Grow(1).MinWidth(0)
 		input.FocusBind(&s.focusSearch, s.focusSearch)
 		if input.Changed() {
@@ -141,17 +148,19 @@ func (s *sslRulesEditor) sslRuleSearch(c *ui.Context, t *ui.Theme) {
 				s.selected[s.tab] = -1
 			})
 		}
-		if uikit.SecondaryButton(c, locales.AddDomain()).Clicked() {
+		if uikit.SecondaryButton(locales.AddDomain()).Clicked() {
 			s.adding, s.addError, s.focusAdd = true, "", true
 		}
 	})
 }
 
-func (s *sslRulesEditor) sslRuleAdd(c *ui.Context, t *ui.Theme) {
-	ui.Row(c).Padding(0, uikit.CardPaddingX, t.Space(uikit.SpaceS), uikit.CardPaddingX).
-		Gap(t.Space(uikit.SpaceM)).AlignItems(ui.Start).Children(func() {
-		ui.Column(c).Grow(1).MinWidth(0).Gap(t.Space(uikit.SpaceXS)).Children(func() {
-			in := uikit.InputState(c, &s.addText, s.addError != "").FillWidth()
+func (s *sslRulesEditor) sslRuleAdd(t *ui.Theme) {
+	// TODO(mygo 1.0): .Padding(t.Space(uikit.SpaceS)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	ui.Row().Style(style.Padding(0, uikit.CardPaddingX, t.Space(uikit.SpaceS), uikit.CardPaddingX), style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Start)).Children(func() {
+		// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceXS)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		ui.Column().Style(style.Grow(1), style.MinWidth(0), style.Gap(t.Space(uikit.SpaceXS))).Children(func() {
+			in := uikit.InputState(&s.addText, s.addError != "").FillWidth()
 			in.Label(locales.AddDomain()).Placeholder(locales.DomainExample())
 			if s.focusAdd {
 				in.Focus()
@@ -167,10 +176,10 @@ func (s *sslRulesEditor) sslRuleAdd(c *ui.Context, t *ui.Theme) {
 				s.adding, s.addText, s.addError, s.focusAdd = false, "", "", false
 			})
 			if s.addError != "" {
-				in.ErrorMessage(uikit.ErrorText(c, s.addError))
+				in.ErrorMessage(uikit.ErrorText(s.addError))
 			}
 		})
-		if uikit.SecondaryButton(c, locales.Add()).Clicked() {
+		if uikit.SecondaryButton(locales.Add()).Clicked() {
 			s.commitSSLAdd()
 		}
 	})
@@ -212,15 +221,17 @@ func validSSLPattern(pattern string) bool {
 	return err == nil
 }
 
-func (s *sslRulesEditor) sslRuleList(c *ui.Context, t *ui.Theme) {
+func (s *sslRulesEditor) sslRuleList(t *ui.Theme) {
 	visible := s.visible()
+	// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 	if len(visible) == 0 {
-		ui.Column(c).Height(sslRuleListHeight).Justify(ui.Center).AlignItems(ui.Center).Padding(t.Space(uikit.SpaceL)).Children(func() {
-			ui.Column(c).MaxWidth(440).Children(func() {
+		// TODO(mygo 1.0): .Padding(t.Space(uikit.SpaceL)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		ui.Column().Style(style.Height(sslRuleListHeight), style.Justify(style.Center), style.Align(style.Center), style.Padding(t.Space(uikit.SpaceL))).Children(func() {
+			ui.Column().Style(style.MaxWidth(440)).Children(func() {
 				if s.query != "" {
-					uikit.Hint(c, locales.NoDomainsMatch(s.query))
+					uikit.Hint(locales.NoDomainsMatch(s.query))
 				} else {
-					uikit.Hint(c, locales.NoDomainsYet()).TextAlign(ui.Center)
+					uikit.Hint(locales.NoDomainsYet()).TextAlign(style.Center)
 				}
 			})
 		})
@@ -230,14 +241,14 @@ func (s *sslRulesEditor) sslRuleList(c *ui.Context, t *ui.Theme) {
 	st.Selected = &s.selected[s.tab]
 	st.Key = func(i int) any { return visible[i] }
 	st.Label = func(i int) string { return visible[i] }
-	list := uikit.DataList(c, st, len(visible), func(row ui.ListRow) {
+	list := uikit.DataList(st, len(visible), func(row ui.ListRow) {
 		pattern := visible[row.Index]
-		ui.Row(row.Context).Height(uikit.HeightControl).Padding(0, uikit.CardPaddingX).
-			Gap(t.Space(uikit.SpaceS)).AlignItems(ui.Center).Children(func() {
+		// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceS)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		ui.Row(row.Context).Style(style.Height(uikit.HeightControl), style.Padding(0, uikit.CardPaddingX), style.Gap(t.Space(uikit.SpaceS)), style.Align(style.Center)).Children(func() {
 			uikit.Body(row.Context, pattern).Grow(1).MinWidth(0).SingleLine()
 			remove := uikit.RowIconButton(row.Context, locales.RemoveDomain(pattern), locales.RemoveDomain(pattern), closeIcon)
 			if !row.Hovered() && !remove.Focused() && !remove.FocusWithin() {
-				remove.Opacity(0)
+				remove.Style(ui.LiveOpacity(0))
 			}
 			if remove.Clicked() {
 				s.remove(pattern)
@@ -245,8 +256,8 @@ func (s *sslRulesEditor) sslRuleList(c *ui.Context, t *ui.Theme) {
 		})
 	}).Height(sslRuleListHeight).FillWidth().KeepScrollbars(true)
 	list.Label(sslRuleTabLabel(s.tab))
-	st.Handle.OnShortcut(c, 0, ui.KeyDelete, func() { s.removeSelected() })
-	st.Handle.OnShortcut(c, 0, ui.KeyBackspace, func() { s.removeSelected() })
+	st.Handle.OnShortcut(0, ui.KeyDelete, func() { s.removeSelected() })
+	st.Handle.OnShortcut(0, ui.KeyBackspace, func() { s.removeSelected() })
 }
 
 func (s *sslRulesEditor) visible() []string {
@@ -289,8 +300,8 @@ func (a *app) commitSSLAdd() bool {
 
 // sslLocalApps keeps the existing local-executable list in the dialog. It is
 // independent of the domain lists; Save writes the bytes it already carries.
-func (a *app) sslLocalApps(c *ui.Context, t *ui.Theme, draft *capture.SSLConfig) {
-	uikit.SettingsCard(c, locales.LocalApps(), func() {
+func (a *app) sslLocalApps(t *ui.Theme, draft *capture.SSLConfig) {
+	uikit.SettingsCard(locales.LocalApps(), func() {
 		// The way in stays above the rows: a list tall enough to fill the
 		// dialog must not push it below the footer. It is one card row, its
 		// state on the left and the action on the right, with the card's own
@@ -299,14 +310,17 @@ func (a *app) sslLocalApps(c *ui.Context, t *ui.Theme, draft *capture.SSLConfig)
 		if len(draft.Apps) > 0 {
 			rule = 1
 		}
-		ui.Row(c).FillWidth().MinHeight(uikit.SettingsRowHeight).Padding(t.Space(uikit.SpaceM), uikit.CardPaddingX).
-			Gap(t.Space(uikit.SpaceM)).AlignItems(ui.Center).BorderWidth(0, 0, rule, 0).BorderColor(t.Border).Children(func() {
+		// TODO(mygo 1.0): .Padding(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		// TODO(mygo 1.0): .BorderColor(t.Border) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.BorderColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		ui.Row().Style(style.Width(style.Fill), style.MinHeight(uikit.SettingsRowHeight), style.Padding(t.Space(uikit.SpaceM), uikit.CardPaddingX), style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center), style.BorderColor(t.Border), style.BorderWidth(0, 0, rule, 0)).Children(func() {
+			// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 			if len(draft.Apps) == 0 {
-				uikit.Hint(c, locales.NoAppRulesEnabled()).Grow(1).MinWidth(0)
+				uikit.Hint(locales.NoAppRulesEnabled()).Grow(1).MinWidth(0)
 			} else {
-				ui.Box(c).Grow(1)
+				ui.Box().Style(style.Grow(1))
 			}
-			if uikit.SecondaryButton(c, locales.AddAppEllipsis()).Clicked() {
+			if uikit.SecondaryButton(locales.AddAppEllipsis()).Clicked() {
 				a.chooseSSLApp()
 			}
 		})
@@ -315,8 +329,9 @@ func (a *app) sslLocalApps(c *ui.Context, t *ui.Theme, draft *capture.SSLConfig)
 		}
 		remove := -1
 		listHeight := min(float32(180), float32(len(draft.Apps))*uikit.SettingsRowHeight+2)
-		ui.Column(c).Height(listHeight).Children(func() {
-			uikit.DataListIndexed(c, &a.sslList, len(draft.Apps), func(i int) {
+		// TODO(mygo 1.0): .Height(listHeight) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Height(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		ui.Column().Style(style.Height(listHeight)).Children(func() {
+			uikit.DataListIndexed(&a.sslList, len(draft.Apps), func(i int) {
 				app := draft.Apps[i]
 				// Rows divide from each other; the last one has no rule of
 				// its own, or it doubles the card's bottom edge.
@@ -324,13 +339,15 @@ func (a *app) sslLocalApps(c *ui.Context, t *ui.Theme, draft *capture.SSLConfig)
 				if i == len(draft.Apps)-1 {
 					rule = 0
 				}
-				ui.Row(c).Height(uikit.SettingsRowHeight).Padding(t.Space(uikit.SpaceXS), uikit.CardPaddingX).Gap(t.Space(uikit.SpaceL)).AlignItems(ui.Center).
-					BorderWidth(0, 0, rule, 0).BorderColor(t.Border).Children(func() {
-					ui.Column(c).Grow(1).MinWidth(0).Gap(0).Children(func() {
-						uikit.Body(c, app.Name).SingleLine()
-						uikit.Tip(c, uikit.Meta(c, app.Path).SingleLine(), app.Path)
+				// TODO(mygo 1.0): .Padding(t.Space(uikit.SpaceXS)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+				// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceL)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+				// TODO(mygo 1.0): .BorderColor(t.Border) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.BorderColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+				ui.Row().Style(style.Height(uikit.SettingsRowHeight), style.Padding(t.Space(uikit.SpaceXS), uikit.CardPaddingX), style.Gap(t.Space(uikit.SpaceL)), style.Align(style.Center), style.BorderColor(t.Border), style.BorderWidth(0, 0, rule, 0)).Children(func() {
+					ui.Column().Style(style.Grow(1), style.MinWidth(0), style.Gap(0)).Children(func() {
+						uikit.Body(app.Name).SingleLine()
+						uikit.Tip(uikit.Meta(app.Path).SingleLine(), app.Path)
 					})
-					if uikit.RowIconButton(c, locales.RemoveHttpsApp(app.Path), app.Path, closeIcon).Clicked() {
+					if uikit.RowIconButton(locales.RemoveHttpsApp(app.Path), app.Path, closeIcon).Clicked() {
 						remove = i
 					}
 				})

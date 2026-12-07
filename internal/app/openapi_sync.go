@@ -12,6 +12,7 @@ import (
 	"github.com/baba983/vscroxy/internal/openapi"
 	"github.com/baba983/vscroxy/internal/uikit"
 	"github.com/baba983/vscroxy/locales"
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/editor"
 	"github.com/google/uuid"
@@ -243,31 +244,31 @@ func (a *app) replanAPISync(d *apiDocument) {
 }
 
 // apiSyncModal shows the reviewed diff and applies it only on Apply.
-func (a *app) apiSyncModal(c *ui.Context, t *ui.Theme, d *apiDocument) {
+func (a *app) apiSyncModal(t *ui.Theme, d *apiDocument) {
 	s := &d.sync
 	direction := map[int]string{0: "to-collection", 1: "to-spec"}[s.direction]
 	if s.open && s.plan.Direction != direction {
 		a.replanAPISync(d)
 	}
-	uikit.Modal(c, &s.open, locales.SyncWithCollection(), func() {
-		uikit.DialogColumn(c, uikit.DialogMedium).Children(func() {
-			uikit.DialogTitle(c, locales.SyncWithCollection())
-			uikit.Segmented(c, &s.direction, locales.SpecToCollection(), locales.CollectionToSpec())
+	uikit.Modal(&s.open, locales.SyncWithCollection(), func() {
+		uikit.DialogColumn(uikit.DialogMedium).Children(func() {
+			uikit.DialogTitle(locales.SyncWithCollection())
+			uikit.Segmented(&s.direction, locales.SpecToCollection(), locales.CollectionToSpec())
 			if s.problem != "" {
-				uikit.ErrorText(c, s.problem)
+				uikit.ErrorText(s.problem)
 			} else {
-				uikit.Meta(c, locales.AddedUpdatedUnchanged(s.plan.Added, s.plan.Updated, s.plan.Unchanged))
+				uikit.Meta(locales.AddedUpdatedUnchanged(s.plan.Added, s.plan.Updated, s.plan.Unchanged))
 			}
-			ui.Box(c).Height(360).Children(func() {
-				requestCodeEditor(c, s.reader)
+			ui.Box().Style(style.Height(360)).Children(func() {
+				requestCodeEditor(s.reader)
 			})
-			uikit.DialogFooter(c).Children(func() {
-				if uikit.SecondaryButton(c, locales.Cancel()).Clicked() {
+			uikit.DialogFooter().Children(func() {
+				if uikit.SecondaryButton(locales.Cancel()).Clicked() {
 					s.open = false
 				}
 				noChange := s.plan.Direction == "to-collection" && s.plan.Added+s.plan.Updated == 0 ||
 					s.plan.Direction == "to-spec" && s.plan.Source == d.spec.Source
-				if uikit.PrimaryButton(c, locales.Apply()).Disabled(s.problem != "" || noChange).Clicked() {
+				if uikit.PrimaryButton(locales.Apply()).Disabled(s.problem != "" || noChange).Clicked() {
 					if err := a.applyOpenAPISync(d, s.plan); err != nil {
 						s.problem = err.Error()
 						return

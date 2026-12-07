@@ -335,13 +335,13 @@ func (a *app) cancelDocumentCloses() {
 	a.closingDocument, a.closingQueue, a.closingReturnTo = nil, nil, nil
 }
 
-func (a *app) closeRequestModal(c *ui.Context) {
+func (a *app) closeRequestModal() {
 	d := a.closingDocument
 	if d == nil {
 		return
 	}
 	open := true
-	switch uikit.ConfirmDialog(c, &open, uikit.ConfirmOptions{
+	switch uikit.ConfirmDialog(&open, uikit.ConfirmOptions{
 		Title:     locales.DraftUnsavedTitle(d.title()),
 		Message:   locales.DraftUnsavedDetail(),
 		Severity:  uikit.SeverityWarning,

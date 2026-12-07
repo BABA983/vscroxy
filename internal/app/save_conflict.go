@@ -6,6 +6,7 @@ import (
 
 	"github.com/baba983/vscroxy/internal/uikit"
 	"github.com/baba983/vscroxy/locales"
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/editor"
 )
@@ -86,34 +87,36 @@ func (a *app) overwriteSaveConflict() {
 
 // saveConflictModal is the compare and overwrite view of the notice's
 // choices. The draft side uses the app's shared diff view and stays editable.
-func (a *app) saveConflictModal(c *ui.Context, t *ui.Theme) {
+func (a *app) saveConflictModal(t *ui.Theme) {
+	c := ui.Current()
 	s := a.conflict
 	if s == nil || !s.open || len(s.files) == 0 {
 		return
 	}
+	// TODO(mygo 1.0): c.Size() returns a ui.Reader[ui.Size] (.Get().Width, .Get().Height) in 1.0: read it with Get in a binding to follow it
 	_, height := c.Size()
-	uikit.Modal(c, &s.open, locales.SaveConflictTitle(), func() {
-		uikit.DialogColumn(c, uikit.DialogLarge).Height(min(620, height-80)).Children(func() {
-			uikit.DialogTitle(c, locales.SaveConflictTitle())
-			uikit.Meta(c, locales.SaveConflictDetail(conflictNames(s.files)))
+	uikit.Modal(&s.open, locales.SaveConflictTitle(), func() {
+		uikit.DialogColumn(uikit.DialogLarge).Height(min(620, height-80)).Children(func() {
+			uikit.DialogTitle(locales.SaveConflictTitle())
+			uikit.Meta(locales.SaveConflictDetail(conflictNames(s.files)))
 			if s.confirm {
-				uikit.Hint(c, locales.OverwriteConfirmDetail())
-				uikit.DialogFooter(c).Children(func() {
-					if uikit.SecondaryButton(c, locales.Cancel()).Clicked() {
+				uikit.Hint(locales.OverwriteConfirmDetail())
+				uikit.DialogFooter().Children(func() {
+					if uikit.SecondaryButton(locales.Cancel()).Clicked() {
 						s.confirm = false
 					}
-					if uikit.DestructiveButton(c, locales.OverwriteFile()).Clicked() {
+					if uikit.DestructiveButton(locales.OverwriteFile()).Clicked() {
 						a.overwriteSaveConflict()
 					}
 				})
 				return
 			}
-			a.saveConflictDiff(c, t, s)
-			uikit.DialogFooter(c).Children(func() {
-				if uikit.SecondaryButton(c, locales.Cancel()).Clicked() {
+			a.saveConflictDiff(t, s)
+			uikit.DialogFooter().Children(func() {
+				if uikit.SecondaryButton(locales.Cancel()).Clicked() {
 					s.open = false
 				}
-				if uikit.PrimaryButton(c, locales.OverwriteWithDraft()).Clicked() {
+				if uikit.PrimaryButton(locales.OverwriteWithDraft()).Clicked() {
 					s.confirm = true
 				}
 			})
@@ -132,13 +135,13 @@ func conflictNames(files []libraryConflict) string {
 // saveConflictDiff builds the diff for the chosen file. The buffers live in
 // the conflict state, so switching files or rebuilding the view keeps both
 // the scroll position and what the reader typed into the draft.
-func (a *app) saveConflictDiff(c *ui.Context, t *ui.Theme, s *saveConflict) {
+func (a *app) saveConflictDiff(t *ui.Theme, s *saveConflict) {
 	if len(s.files) > 1 {
 		names := make([]string, len(s.files))
 		for i, file := range s.files {
 			names[i] = file.Name
 		}
-		uikit.SelectLabels(c, &s.shown, names, func(name string) string { return name }).Label(locales.SaveConflictFile())
+		uikit.SelectLabels(&s.shown, names, func(name string) string { return name }).Label(locales.SaveConflictFile())
 	}
 	var file libraryConflict
 	for _, candidate := range s.files {
@@ -156,14 +159,16 @@ func (a *app) saveConflictDiff(c *ui.Context, t *ui.Theme, s *saveConflict) {
 		s.diff = &editor.DiffState{Old: old, New: draft, Editable: true, Layout: editor.DiffSplit, SplitPercent: a.diffSplit}
 		s.diffFor = file.Name
 	}
-	ui.Row(c).Gap(t.Space(uikit.SpaceL)).Padding(0, 0, t.Space(uikit.SpaceXS), 0).Children(func() {
-		uikit.Caption(c, locales.DiskVersion()).Grow(1)
-		uikit.Caption(c, locales.YourDraft()).Grow(1)
+	// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceL)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	// TODO(mygo 1.0): .Padding(t.Space(uikit.SpaceXS)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	ui.Row().Style(style.Gap(t.Space(uikit.SpaceL)), style.Padding(0, 0, t.Space(uikit.SpaceXS), 0)).Children(func() {
+		uikit.Caption(locales.DiskVersion()).Grow(1)
+		uikit.Caption(locales.YourDraft()).Grow(1)
 	})
 	s.diff.Font = ui.Font{Family: uikit.FontMono, Size: uikit.TextBody}
 	// MyGo's DiffState has no focus query, so even this editable merge diff
 	// keeps its caret marks quiet rather than guessing that it has the keys.
 	s.diff.Theme = uikit.EditorThemeFor(t, false)
-	editor.DiffView(c, s.diff).Grow(1).MinHeight(0).FillWidth()
+	editor.DiffView(s.diff).Grow(1).MinHeight(0).FillWidth()
 	a.diffSplit = s.diff.SplitPercent
 }

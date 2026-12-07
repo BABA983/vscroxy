@@ -20,6 +20,7 @@ import (
 	"github.com/baba983/vscroxy/internal/store"
 	"github.com/baba983/vscroxy/internal/uikit"
 	"github.com/baba983/vscroxy/locales"
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 )
 
@@ -305,35 +306,35 @@ func (a *app) approveMCPConsent() {
 	a.startMCP(d, plan)
 }
 
-func (a *app) mcpConsentModal(c *ui.Context, t *ui.Theme) {
+func (a *app) mcpConsentModal(t *ui.Theme) {
 	s := &a.mcpConsent
 	if !s.open || s.d == nil {
 		return
 	}
 	plan := s.plan
-	uikit.Modal(c, &s.open, locales.RunLocalMcpServer(), func() {
-		uikit.DialogColumn(c, uikit.DialogSmall).Children(func() {
-			uikit.DialogTitle(c, locales.RunLocalMcpServer())
-			uikit.Hint(c, locales.ThisStartsALocalCommand())
+	uikit.Modal(&s.open, locales.RunLocalMcpServer(), func() {
+		uikit.DialogColumn(uikit.DialogSmall).Children(func() {
+			uikit.DialogTitle(locales.RunLocalMcpServer())
+			uikit.Hint(locales.ThisStartsALocalCommand())
 			if s.valuesChanged {
-				uikit.Hint(c, locales.EnvironmentValuesChangedSinceYou())
+				uikit.Hint(locales.EnvironmentValuesChangedSinceYou())
 				if len(s.changed) > 0 {
-					uikit.Meta(c, locales.ChangedValues(strings.Join(s.changed, ", "))).SingleLine()
+					uikit.Meta(locales.ChangedValues(strings.Join(s.changed, ", "))).SingleLine()
 				}
 			}
-			uikit.Meta(c, locales.Command())
-			uikit.DataBody(c, plan.Command).Selectable()
+			uikit.Meta(locales.Command())
+			uikit.DataBody(plan.Command).Selectable()
 			if len(plan.Args) > 0 {
-				uikit.Meta(c, locales.Arguments())
-				uikit.DataBody(c, strings.Join(plan.Args, "\n")).Selectable()
+				uikit.Meta(locales.Arguments())
+				uikit.DataBody(strings.Join(plan.Args, "\n")).Selectable()
 			}
 			dir := plan.WorkingDir
 			if dir == "" {
 				dir = locales.AppWorkingDirectory()
 			}
-			uikit.Meta(c, locales.WorkingDirectory())
-			uikit.DataBody(c, dir).Selectable()
-			uikit.Meta(c, locales.EnvironmentVariablesNamesOnlyValues())
+			uikit.Meta(locales.WorkingDirectory())
+			uikit.DataBody(dir).Selectable()
+			uikit.Meta(locales.EnvironmentVariablesNamesOnlyValues())
 			names := make([]string, 0, len(plan.Env))
 			for _, entry := range plan.Env {
 				name, _, _ := strings.Cut(entry, "=")
@@ -345,13 +346,14 @@ func (a *app) mcpConsentModal(c *ui.Context, t *ui.Theme) {
 			if len(names) == 0 {
 				names = []string{"(none)"}
 			}
-			uikit.DataBody(c, strings.Join(names, ", ")).Selectable()
-			ui.Spacer(c).Height(t.Space(uikit.SpaceM))
-			uikit.DialogFooter(c).Children(func() {
-				if uikit.SecondaryButton(c, locales.Cancel()).Clicked() {
+			uikit.DataBody(strings.Join(names, ", ")).Selectable()
+			// TODO(mygo 1.0): .Height(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Height(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			ui.Spacer().Style(style.Height(t.Space(uikit.SpaceM)))
+			uikit.DialogFooter().Children(func() {
+				if uikit.SecondaryButton(locales.Cancel()).Clicked() {
 					s.open = false
 				}
-				if uikit.PrimaryButton(c, locales.StartServer()).Clicked() {
+				if uikit.PrimaryButton(locales.StartServer()).Clicked() {
 					a.approveMCPConsent()
 				}
 			})

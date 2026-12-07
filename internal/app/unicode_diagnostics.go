@@ -10,6 +10,7 @@ import (
 	"github.com/baba983/vscroxy/internal/uikit"
 	"github.com/baba983/vscroxy/internal/unicodechars"
 	"github.com/baba983/vscroxy/locales"
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/editor"
 )
@@ -92,20 +93,20 @@ func (a *app) appendUnicodeDiagnostics(state *editor.State, text string) {
 // unicodeInputMarks flags characters in a native text input: ranges underline
 // them at their rune offsets, and a tip names them. A masked input gets the
 // same code points and positions but never a reveal of the value.
-func (a *app) unicodeInputMarks(c *ui.Context, in ui.Element, raw string, masked bool) {
+func (a *app) unicodeInputMarks(in ui.Element, raw string, masked bool) {
 	highlights := a.unicodeHighlights(raw)
 	if len(highlights) == 0 || !in.Valid() {
 		return
 	}
-	t := c.Theme()
+
 	for _, highlight := range highlights[:min(len(highlights), 64)] {
 		in.TextRanges(ui.TextRange{
 			Start: utf8.RuneCountInString(raw[:highlight.Start]),
 			End:   utf8.RuneCountInString(raw[:highlight.End]),
-			Color: t.Warning, Weight: 600,
+			Color: s.Palette.Warning, Weight: 600,
 		})
 	}
-	a.unicodeTip(c, in, raw, highlights, masked)
+	a.unicodeTip(in, raw, highlights, masked)
 }
 
 // installUnicodeHover offers a fix on a diagnostic's hover. MyGo's editor has
@@ -115,8 +116,9 @@ func (a *app) installUnicodeHover(state *editor.State) {
 	if state == nil || state.RenderHover != nil {
 		return
 	}
-	state.RenderHover = func(c *ui.Context, panel ui.Element, hover *editor.HoverCard) {
-		editor.DefaultHover(c, panel, hover)
+	state.RenderHover = func(panel ui.Element, hover *editor.HoverCard) {
+		c := ui.Current()
+		editor.DefaultHover(panel, hover)
 		for _, diagnostic := range hover.Diagnostics() {
 			if diagnostic.Source != unicodeDiagnosticSource || diagnostic.Start >= diagnostic.End {
 				continue
@@ -134,8 +136,9 @@ func (a *app) installUnicodeHover(state *editor.State) {
 				continue
 			}
 			panel.Children(func() {
-				if uikit.SecondaryButton(c, label).Clicked() {
+				if uikit.SecondaryButton(label).Clicked() {
 					state.Buffer.Edit(editor.Edit{Start: start, End: end, Text: replacement})
+					// TODO(mygo 1.0): c.Invalidate is gone: change a signal, and what reads it updates (from a goroutine, in c.Post)
 					c.Invalidate()
 				}
 			})
@@ -164,6 +167,7 @@ type unicodeField struct {
 	tab  int
 }
 
+// TODO(mygo 1.0): ui.Handle is gone: an ui.Element lasts as long as the element; keep it with .Ref(&el)
 func (d *requestDocument) unicodeHandle(key string) *ui.Handle {
 	if d.unicodeFocus == nil {
 		d.unicodeFocus = make(map[string]*ui.Handle)

@@ -8,6 +8,7 @@ import (
 
 	"github.com/baba983/vscroxy/internal/uikit"
 	"github.com/baba983/vscroxy/locales"
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 )
 
@@ -26,19 +27,19 @@ func (a *app) responseRefSourceName(flowID int, w *tokenLinkPreview) string {
 	return fmt.Sprintf("#%d", flowID)
 }
 
-func (a *app) responseRefsView(c *ui.Context, t *ui.Theme, w *tokenLinkPreview) {
-	uikit.Body(c, locales.ResponseReferenceSuggestions()).FontWeight(500)
-	uikit.Hint(c, locales.ResponseReferencePreviewHint())
+func (a *app) responseRefsView(t *ui.Theme, w *tokenLinkPreview) {
+	uikit.Body(locales.ResponseReferenceSuggestions()).FontWeight(500)
+	uikit.Hint(locales.ResponseReferencePreviewHint())
 	if w.refError != "" {
-		uikit.ErrorText(c, w.refError).MaxHeight(64)
+		uikit.ErrorText(w.refError).MaxHeight(64)
 	}
 	if w.refApplied {
-		uikit.Body(c, locales.ResponseReferenceApplied()).FontWeight(500)
+		uikit.Body(locales.ResponseReferenceApplied()).FontWeight(500)
 		return
 	}
 	if p := w.refPlan; p != nil {
-		uikit.Body(c, locales.ReviewResponseReferences()).FontWeight(500)
-		uikit.Body(c, locales.ResponseReferenceExpression(p.Expression)).Wrap()
+		uikit.Body(locales.ReviewResponseReferences()).FontWeight(500)
+		uikit.Body(locales.ResponseReferenceExpression(p.Expression)).Wrap()
 		names := make([]string, len(p.Consumers))
 		for i, id := range p.Consumers {
 			names[i] = id
@@ -46,13 +47,13 @@ func (a *app) responseRefsView(c *ui.Context, t *ui.Theme, w *tokenLinkPreview) 
 				names[i] = a.requests[at].Name
 			}
 		}
-		uikit.Body(c, locales.ConsumerRequestsLabel(strings.Join(names, ", "))).Wrap()
-		uikit.Hint(c, locales.ExistingScriptsAreKeptClear())
-		uikit.Checkbox(c, &w.refReviewed, locales.ReviewedResponseReferences())
-		uikit.SecondaryButton(c, locales.BackToResponseReferences()).OnClick(func() {
+		uikit.Body(locales.ConsumerRequestsLabel(strings.Join(names, ", "))).Wrap()
+		uikit.Hint(locales.ExistingScriptsAreKeptClear())
+		uikit.Checkbox(&w.refReviewed, locales.ReviewedResponseReferences())
+		uikit.SecondaryButton(locales.BackToResponseReferences()).OnClick(func() {
 			w.refPlan, w.refReviewed, w.refError = nil, false, ""
 		})
-		uikit.PrimaryButton(c, locales.ApplyResponseReferences()).Disabled(!w.refReviewed).OnClick(func() {
+		uikit.PrimaryButton(locales.ApplyResponseReferences()).Disabled(!w.refReviewed).OnClick(func() {
 			if err := a.applyResponseRefs(w.refPlan); err != nil {
 				w.refError = err.Error()
 				return
@@ -63,17 +64,21 @@ func (a *app) responseRefsView(c *ui.Context, t *ui.Theme, w *tokenLinkPreview) 
 		return
 	}
 	if len(w.refAnalysis.Suggestions) == 0 {
-		uikit.Body(c, locales.NoResponseReferencesFound())
+		uikit.Body(locales.NoResponseReferencesFound())
 		return
 	}
+	// TODO(mygo 1.0): this loop runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 	for i, suggestion := range w.refAnalysis.Suggestions {
-		ui.Column(c.Key("ref-"+strconv.Itoa(i))).Padding(t.Space(uikit.SpaceL)).Gap(t.Space(uikit.SpaceM)).Border(1, t.Border).Radius(uikit.RadiusPanel).Children(func() {
+		// TODO(mygo 1.0): .Padding(t.Space(uikit.SpaceL)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		// TODO(mygo 1.0): .Border(t.Border) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Border(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		ui.Column().Key("ref-"+strconv.Itoa(i)).Style(s.Padding(t.Space(uikit.SpaceL)), s.Gap(t.Space(uikit.SpaceM)), s.BorderWidth(1), s.BorderColor(t.Border), s.Radius(uikit.RadiusPanel)).Children(func() {
 			name := a.responseRefSourceName(suggestion.Source, w)
-			uikit.Body(c, locales.ResponseReferenceSourceLabel(suggestion.Source, len(suggestion.Consumers))).FontWeight(500)
-			uikit.Mono(c, responseRefExpression(name, suggestion.Path)).Wrap()
-			uikit.Meta(c, locales.MaskedResponseValue(len(suggestion.token)))
-			uikit.Meta(c, locales.ExactValueMatchTokenCapture())
-			uikit.SecondaryButton(c, locales.PreviewResponseReference()).OnClick(func() {
+			uikit.Body(locales.ResponseReferenceSourceLabel(suggestion.Source, len(suggestion.Consumers))).FontWeight(500)
+			uikit.Mono(responseRefExpression(name, suggestion.Path)).Wrap()
+			uikit.Meta(locales.MaskedResponseValue(len(suggestion.token)))
+			uikit.Meta(locales.ExactValueMatchTokenCapture())
+			uikit.SecondaryButton(locales.PreviewResponseReference()).OnClick(func() {
 				p, err := a.planResponseRefs(w, i)
 				if err != nil {
 					w.refError = err.Error()

@@ -81,9 +81,10 @@ func commandTestApp(t *testing.T, s commandTestState) (*app, *ui.Context) {
 	t.Helper()
 	a := workspaceApp()
 	var c *ui.Context
-	tt := ui.NewTester(func(ctx *ui.Context) {
+	tt := ui.NewTester(func() {
+		ctx := ui.Current()
 		c = ctx
-		a.view(ctx)
+		a.view()
 	}, 1280, 800)
 	tt.Frame()
 	s.setup(t, a)
@@ -212,7 +213,7 @@ func TestSendOffersToStartCaptureWhenStopped(t *testing.T) {
 	a := workspaceApp()
 	d := openTestDraft(a)
 	var c *ui.Context
-	tt := ui.NewTester(func(ctx *ui.Context) { c = ctx; a.view(ctx) }, 1280, 800)
+	tt := ui.NewTester(func() { ctx := ui.Current(); c = ctx; a.view() }, 1280, 800)
 	tt.SetLocale("en-US")
 	tt.Frame()
 	send := pick(a.actions(c), "request.send")

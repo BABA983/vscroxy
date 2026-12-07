@@ -106,7 +106,7 @@ func (a *app) deleteAssets(del deletion) (*undo.Handle, error) {
 }
 
 // deleteModal confirms a deletion.
-func (a *app) deleteModal(c *ui.Context, t *ui.Theme) {
+func (a *app) deleteModal(t *ui.Theme) {
 	del := &a.deleting
 	if !del.open {
 		return
@@ -115,7 +115,7 @@ func (a *app) deleteModal(c *ui.Context, t *ui.Theme) {
 	if del.session != "" {
 		hint = locales.DeleteCannotBeUndone(del.detail)
 	}
-	result := uikit.ConfirmDialog(c, &del.open, uikit.ConfirmOptions{
+	result := uikit.ConfirmDialog(&del.open, uikit.ConfirmOptions{
 		Title:         locales.DeleteConfirm(del.name),
 		Message:       hint,
 		Severity:      uikit.SeverityDanger,

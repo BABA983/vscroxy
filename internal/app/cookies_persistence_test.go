@@ -20,6 +20,7 @@ import (
 	"github.com/baba983/vscroxy/internal/request"
 	"github.com/baba983/vscroxy/internal/uikit"
 	"github.com/baba983/vscroxy/locales"
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 )
 
@@ -877,10 +878,12 @@ func TestCookieToolbarStaysOneRow(t *testing.T) {
 			a := workspaceApp()
 			reveal := false
 			var ctx *ui.Context
-			tt := ui.NewTester(func(c *ui.Context) {
+			tt := ui.NewTester(func() {
+				c := ui.Current()
 				ctx = c
-				ui.Column(c).Width(tc.width).FillHeight().Children(func() {
-					a.cookieView(c, header, false, &reveal, func() {}, tc.width)
+				// TODO(mygo 1.0): .Width(tc.width) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Width(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+				ui.Column().Style(style.Width(tc.width), style.Height(style.Fill)).Children(func() {
+					a.cookieView(header, false, &reveal, func() {}, tc.width)
 				})
 			}, int(tc.width)+40, 300)
 			tt.SetLocale("en-US")

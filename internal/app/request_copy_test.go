@@ -94,8 +94,8 @@ func TestRequestCopyHAR(t *testing.T) {
 	a := workspaceApp()
 	flows := []flow{{id: 7, method: "POST", url: "https://user:password@example.test/a?secret=query-value", reqHeader: http.Header{"Authorization": {"Bearer synthetic-secret"}}, reqBody: "request-secret", respHeader: http.Header{"Set-Cookie": {"session=synthetic-cookie"}}, resFile: path, resBody: "preview", resSize: len(body), status: 201}, a.flows[0]}
 	// The same menu supports imported/session flows, not just live IDs.
-	tt := ui.NewTester(func(c *ui.Context) {
-		ui.Button(c, "Copy").PopoverMenuButton(func(m *ui.Menu) { actionMenu(m, copyAsMenu(a.captureCopyActions(c, flows)).items) })
+	tt := ui.NewTester(func() {
+		ui.Button("Copy").PopoverMenuButton(func(m *ui.Menu) { actionMenu(m, copyAsMenu(a.captureCopyActions(flows)).items) })
 	}, 960, 600)
 	for _, raw := range []bool{false, true} {
 		if err := tt.Click("Copy"); err != nil {

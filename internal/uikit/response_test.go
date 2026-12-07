@@ -6,6 +6,7 @@ import (
 	"testing"
 	"time"
 
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/oneo-me/onevra/source/icons/lucide"
 )
@@ -53,7 +54,7 @@ func TestStatusClassIconAndInk(t *testing.T) {
 		status int
 		class  StatusClass
 		icon   *ui.SVG
-		ink    ui.Color
+		ink    s.Color
 	}{
 		{200, StatusSuccess, lucide.CircleCheck(), th.Success},
 		{301, StatusRedirect, lucide.Info(), th.Accent},
@@ -145,10 +146,12 @@ func TestNetworkCardKeySharesFirstLine(t *testing.T) {
 		TLSProtocol: "TLSv1.3",
 		Cipher:      "TLS_AES_256_GCM_SHA384",
 	}
-	tt := ui.NewTester(func(c *ui.Context) {
+	tt := ui.NewTester(func() {
+		c := ui.Current()
 		c.SetTheme(theme)
-		ui.Column(c).Fill().Background(theme.Background).Padding(24).Children(func() {
-			ResponseNetwork(c, "HTTP/2", facts)
+		// TODO(mygo 1.0): .Background(theme.Background) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill), s.Background(theme.Background), s.Padding(24)).Children(func() {
+			ResponseNetwork("HTTP/2", facts)
 		})
 	}, 420, 520)
 	tt.SetLocale("en-US")

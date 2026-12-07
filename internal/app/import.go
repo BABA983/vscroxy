@@ -17,6 +17,7 @@ import (
 	"github.com/baba983/vscroxy/internal/imports"
 	"github.com/baba983/vscroxy/internal/request"
 	"github.com/baba983/vscroxy/locales"
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/getkin/kin-openapi/openapi3"
 )
@@ -335,14 +336,14 @@ func (a *app) saveFlowsToCollection(flows []flow, name string, perHost bool) {
 	a.reportImport(locales.SavedRequestsNotSent(len(incoming), name), warnings)
 }
 
-func (a *app) collectionSaveModal(c *ui.Context, t *ui.Theme) {
+func (a *app) collectionSaveModal(t *ui.Theme) {
 	s := &a.bulkSaveUI
 	if !s.open {
 		return
 	}
-	uikit.Modal(c, &s.open, locales.SaveRequestsToCollection(len(s.flows)), func() {
-		uikit.DialogColumn(c, uikit.DialogSmall).Children(func() {
-			uikit.DialogTitle(c, locales.SaveRequestsToCollection(len(s.flows)))
+	uikit.Modal(&s.open, locales.SaveRequestsToCollection(len(s.flows)), func() {
+		uikit.DialogColumn(uikit.DialogSmall).Children(func() {
+			uikit.DialogTitle(locales.SaveRequestsToCollection(len(s.flows)))
 			names := a.collectionPaths()
 			name := cleanPath(s.name)
 			hint := locales.CreatesNewCollection()
@@ -352,25 +353,29 @@ func (a *app) collectionSaveModal(c *ui.Context, t *ui.Theme) {
 			case slices.Contains(names, name):
 				hint = locales.AddsToCollectionEnd()
 			}
-			ui.Scroll(c).MinHeight(0).Shrink(1).Gap(t.Space(uikit.SpaceXL)).Padding(0, t.Space(uikit.SpaceXS)).Children(func() {
-				uikit.Hint(c, locales.SavedInCaptureOrderNot())
-				ui.Form(c, func() {
-					ui.Field(c, locales.Collection(), func() {
+			// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceXL)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			// TODO(mygo 1.0): .Padding(t.Space(uikit.SpaceXS)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			ui.ScrollView().Style(style.MinHeight(0), style.Shrink(1), style.Gap(t.Space(uikit.SpaceXL)), style.Padding(0, t.Space(uikit.SpaceXS))).Children(func() {
+				uikit.Hint(locales.SavedInCaptureOrderNot())
+				ui.Form(func() {
+					ui.Field(locales.Collection(), func() {
 						// Bare: a collection name is free text with suggestions; uikit.Combobox only takes one of its options.
-						ui.Autocomplete(c, &s.name, names).Label(locales.CollectionName()).Height(uikit.HeightRow).FontSize(uikit.Scaled(uikit.TextBody))
+						// TODO(mygo 1.0): ui.Autocomplete takes a signal in 1.0, not a pointer: keep s.name in a *ui.Signal and pass it
+						ui.Autocomplete(&s.name, names).Label(locales.CollectionName()).Style(style.Height(uikit.HeightRow), style.FontSize(uikit.Scaled(uikit.TextBody)))
 					}).Description(hint)
+					// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 					if len(s.flows) > 1 {
-						ui.Field(c, locales.Folders(), func() {
-							uikit.Checkbox(c, &s.perHost, locales.OnePerHost())
+						ui.Field(locales.Folders(), func() {
+							uikit.Checkbox(&s.perHost, locales.OnePerHost())
 						})
 					}
 				})
 			})
-			uikit.DialogFooter(c).Children(func() {
-				if uikit.SecondaryButton(c, locales.Cancel()).Clicked() {
+			uikit.DialogFooter().Children(func() {
+				if uikit.SecondaryButton(locales.Cancel()).Clicked() {
 					s.open = false
 				}
-				if uikit.PrimaryButton(c, locales.SaveRequests()).Disabled(name == "" && len(s.flows) != 1).Clicked() {
+				if uikit.PrimaryButton(locales.SaveRequests()).Disabled(name == "" && len(s.flows) != 1).Clicked() {
 					s.open = false
 					a.saveFlowsToCollection(s.flows, s.name, s.perHost)
 				}

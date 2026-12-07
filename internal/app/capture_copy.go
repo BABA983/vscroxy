@@ -344,7 +344,8 @@ func captureHeaderText(f flow, response bool) string {
 // copyCaptureBody puts a body on the clipboard the way the Body tab shows it:
 // the captured or spilled bytes, bounded at the display limit with that limit
 // named, and never binary bytes in a text clipboard.
-func (a *app) copyCaptureBody(c *ui.Context, f flow, response bool) {
+func (a *app) copyCaptureBody(f flow, response bool) {
+	c := ui.Current()
 	body := f.body(response)
 	if body == "" {
 		if response {
@@ -358,6 +359,7 @@ func (a *app) copyCaptureBody(c *ui.Context, f flow, response bool) {
 		a.warn(locales.BinaryBytesCannotBeCopied())
 		return
 	}
+	// TODO(mygo 1.0): c.Services is gone: take c := ui.Current() before a goroutine starts and change signals in c.Post
 	c.Services().WriteClipboard(body)
 	if response {
 		a.done(locales.CopiedResponseBody())
@@ -366,7 +368,8 @@ func (a *app) copyCaptureBody(c *ui.Context, f flow, response bool) {
 	a.done(locales.CopiedRequestBody())
 }
 
-func (a *app) copyCaptureHeaders(c *ui.Context, f flow, response bool) {
+func (a *app) copyCaptureHeaders(f flow, response bool) {
+	c := ui.Current()
 	headers := captureHeaderText(f, response)
 	if headers == "" {
 		if response {
@@ -376,6 +379,7 @@ func (a *app) copyCaptureHeaders(c *ui.Context, f flow, response bool) {
 		}
 		return
 	}
+	// TODO(mygo 1.0): c.Services is gone: take c := ui.Current() before a goroutine starts and change signals in c.Post
 	c.Services().WriteClipboard(headers)
 	if response {
 		a.done(locales.CopiedResponseHeaders())
@@ -397,9 +401,11 @@ func (a *app) captureCellText(f flow, column string) (string, bool) {
 
 // copyCellAction copies the cell a row menu was opened on. The menu only
 // offers it when that cell is a table column with a value.
-func (a *app) copyCellAction(c *ui.Context, f flow, column string) action {
+func (a *app) copyCellAction(f flow, column string) action {
+	c := ui.Current()
 	value, ok := a.captureCellText(f, column)
 	return do("flow.copy-cell", locales.CopyCellValue(), func() {
+		// TODO(mygo 1.0): c.Services is gone: take c := ui.Current() before a goroutine starts and change signals in c.Post
 		c.Services().WriteClipboard(value)
 		a.done(locales.CopiedCellValue())
 	}).when(ok && value != "", locales.CellHasNoValue())
@@ -408,7 +414,7 @@ func (a *app) copyCellAction(c *ui.Context, f flow, column string) action {
 // captureCopyActions adds the table-shaped formats to the existing Copy as
 // menu. Raw HTTP is bounded more tightly than a table because each row carries
 // both messages.
-func (a *app) captureCopyActions(c *ui.Context, flows []flow) []action {
+func (a *app) captureCopyActions(flows []flow) []action {
 	ok := len(flows) > 0 && len(flows) <= captureTableFlowLimit
 	for _, f := range flows {
 		ok = ok && f.kind == ""
@@ -417,22 +423,22 @@ func (a *app) captureCopyActions(c *ui.Context, flows []flow) []action {
 	reason := locales.SelectHttpRequests(captureTableFlowLimit)
 	rawReason := locales.SelectHttpRequests(rawCopyFlowLimit)
 	return []action{
-		do("flow.copy-markdown", locales.CopyAsMarkdownTable(), func() { a.copyMarkdown(c, flows) }).when(ok, reason),
-		do("flow.copy-csv", locales.CopyAsCsv(), func() { a.copyCSV(c, flows) }).when(ok, reason),
-		do("flow.copy-raw", locales.CopyAsRawHttp(), func() { a.copyRaw(c, flows) }).when(rawOK, rawReason),
-		do("flow.copy-har", locales.CopyAsHarSanitized(), func() { a.copyHAR(c, flows, false) }).when(ok, reason),
-		do("flow.copy-har-raw", locales.CopyAsHarWithSensitive(), func() { a.copyHAR(c, flows, true) }).when(ok, reason),
+		do("flow.copy-markdown", locales.CopyAsMarkdownTable(), func() { a.copyMarkdown(flows) }).when(ok, reason),
+		do("flow.copy-csv", locales.CopyAsCsv(), func() { a.copyCSV(flows) }).when(ok, reason),
+		do("flow.copy-raw", locales.CopyAsRawHttp(), func() { a.copyRaw(flows) }).when(rawOK, rawReason),
+		do("flow.copy-har", locales.CopyAsHarSanitized(), func() { a.copyHAR(flows, false) }).when(ok, reason),
+		do("flow.copy-har-raw", locales.CopyAsHarWithSensitive(), func() { a.copyHAR(flows, true) }).when(ok, reason),
 	}
 }
 
-func (a *app) copyMarkdown(c *ui.Context, flows []flow) {
+func (a *app) copyMarkdown(flows []flow) {
 	table, _ := a.snapshotCaptureTable(flows)
-	a.copyText(c, "Markdown table", func() (string, error) { return table.markdown(), nil })
+	a.copyText("Markdown table", func() (string, error) { return table.markdown(), nil })
 }
 
-func (a *app) copyCSV(c *ui.Context, flows []flow) {
+func (a *app) copyCSV(flows []flow) {
 	table, _ := a.snapshotCaptureTable(flows)
-	a.copyText(c, "CSV", func() (string, error) {
+	a.copyText("CSV", func() (string, error) {
 		data, err := table.csv(exportOptions{})
 		if err != nil {
 			return "", err
@@ -441,14 +447,14 @@ func (a *app) copyCSV(c *ui.Context, flows []flow) {
 	})
 }
 
-func (a *app) copyRaw(c *ui.Context, flows []flow) {
+func (a *app) copyRaw(flows []flow) {
 	snapshot := make([]flow, len(flows))
 	for i, f := range flows {
 		f.reqHeader, f.respHeader = f.reqHeader.Clone(), f.respHeader.Clone()
 		f.reqTrailer, f.resTrailer = f.reqTrailer.Clone(), f.resTrailer.Clone()
 		snapshot[i] = f
 	}
-	a.copyText(c, "Raw HTTP", func() (string, error) { return rawHTTP(snapshot) })
+	a.copyText("Raw HTTP", func() (string, error) { return rawHTTP(snapshot) })
 }
 
 type rawHeader struct{ name, value string }

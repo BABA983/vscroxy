@@ -13,6 +13,7 @@ import (
 	"github.com/baba983/vscroxy/internal/request"
 	"github.com/baba983/vscroxy/internal/uikit"
 	"github.com/baba983/vscroxy/locales"
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/editor"
 )
@@ -605,7 +606,8 @@ func (a *app) addQuickFixFolderVariable(path, name string) error {
 // quickFixContextMenu is the editor's Cmd/Ctrl+. action list. It hangs off
 // the focused input or code editor, so the menu opens beside the field the
 // caret is in. The Problems panel offers the same fixes from its lightbulb.
-func (a *app) quickFixContextMenu(c *ui.Context, anchor ui.Element, owner any) {
+func (a *app) quickFixContextMenu(anchor ui.Element, owner any) {
+	c := ui.Current()
 	target := a.problems.caret
 	if !a.problems.fixMenuOpen || target == nil || !anchor.Valid() {
 		return
@@ -628,14 +630,14 @@ func (a *app) quickFixContextMenu(c *ui.Context, anchor ui.Element, owner any) {
 		return
 	}
 	t := c.Theme()
-	uikit.ContextMenuBase(c, anchor, &a.problems.fixMenuOpen, func(menu ui.MenuParts, panel ui.Element) {
+	uikit.ContextMenuBase(anchor, &a.problems.fixMenuOpen, func(menu ui.MenuParts, panel ui.Element) {
 		panel.Width(360)
 		for i := range fixes {
 			item := menu.Item().Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceM)).Radius(uikit.RadiusInner)
 			if item.Highlighted() {
-				item.Background(uikit.Colors(t).Accent).TextColor(t.Text)
+				item.Background(uikit.Colors(t).Accent).TextColor(s.Palette.Text)
 			}
-			item.Children(func() { uikit.Small(c, fixes[i].label).SingleLine() })
+			item.Children(func() { uikit.Small(fixes[i].label).SingleLine() })
 			if item.Clicked() {
 				fix := fixes[i]
 				a.problems.fixMenuOpen = false
@@ -645,6 +647,7 @@ func (a *app) quickFixContextMenu(c *ui.Context, anchor ui.Element, owner any) {
 	})
 }
 
+// TODO(mygo 1.0): ui.Handle is gone: an ui.Element lasts as long as the element; keep it with .Ref(&el)
 // variableHandle gives an authoring field a stable identity for the
 // focus-scoped shortcut, keyed by the string it edits.
 func (a *app) variableHandle(value *string) *ui.Handle {
@@ -657,13 +660,15 @@ func (a *app) variableHandle(value *string) *ui.Handle {
 	return a.variableHandles[value]
 }
 
+// TODO(mygo 1.0): ui.Handle is gone: an ui.Element lasts as long as the element; keep it with .Ref(&el)
 // bindQuickFixShortcut binds Cmd/Ctrl+. inside one field, so Start/Stop
 // capture keeps the global key everywhere else.
-func (a *app) bindQuickFixShortcut(c *ui.Context, handle *ui.Handle) {
+func (a *app) bindQuickFixShortcut(handle *ui.Handle) {
+	c := ui.Current()
 	if handle == nil || c == nil {
 		return
 	}
-	handle.OnShortcut(c, ui.Cmd, ui.KeyPeriod, func() { a.openQuickFixMenuFromCaret() })
+	handle.OnShortcut(ui.Cmd, ui.KeyPeriod, func() { a.openQuickFixMenuFromCaret() })
 }
 
 // trackInputQuickFix remembers the variable under a native input's caret.
@@ -697,9 +702,12 @@ func (a *app) setVariableCaret(target quickFixTarget) {
 	a.problems.caret, a.problems.caretFixes = &copied, a.quickFixes(copied)
 }
 
-func (a *app) quickFixHandleMenu(c *ui.Context, handle *ui.Handle, state *editor.State) {
+// TODO(mygo 1.0): ui.Handle is gone: an ui.Element lasts as long as the element; keep it with .Ref(&el)
+func (a *app) quickFixHandleMenu(handle *ui.Handle, state *editor.State) {
+	c := ui.Current()
 	if c != nil && handle != nil {
-		a.quickFixContextMenu(c, c.Resolve(*handle), state)
+		// TODO(mygo 1.0): c.Resolve(h) is gone: keep the ui.Element itself (.Ref(&el))
+		a.quickFixContextMenu(c.Resolve(*handle), state)
 	}
 }
 

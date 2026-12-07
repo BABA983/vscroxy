@@ -6,6 +6,7 @@ import (
 
 	"github.com/baba983/vscroxy/internal/uikit"
 	"github.com/baba983/vscroxy/locales"
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 )
 
@@ -34,7 +35,7 @@ func (a *app) openCollectionRecording(collection, host, process string) {
 	}
 }
 
-func (a *app) collectionRecordingModal(c *ui.Context, t *ui.Theme) {
+func (a *app) collectionRecordingModal(t *ui.Theme) {
 	w := &a.recordCollectionUI
 	if !w.open {
 		return
@@ -45,12 +46,14 @@ func (a *app) collectionRecordingModal(c *ui.Context, t *ui.Theme) {
 		w.collection, w.environment = s.Collection, s.Environment
 		w.hosts, w.apps = strings.Join(s.Hosts, "\n"), strings.Join(s.Apps, "\n")
 	}
-	uikit.Modal(c, &w.open, locales.RecordIntoCollection2(), func() {
-		uikit.DialogColumn(c, uikit.DialogMedium).Children(func() {
-			uikit.DialogTitle(c, locales.RecordIntoCollection2())
+	uikit.Modal(&w.open, locales.RecordIntoCollection2(), func() {
+		uikit.DialogColumn(uikit.DialogMedium).Children(func() {
+			uikit.DialogTitle(locales.RecordIntoCollection2())
 			s := a.collectionRecording
 			running := s != nil && (s.Active || s.Busy)
-			ui.Scroll(c).MinHeight(0).Shrink(1).Gap(t.Space(uikit.SpaceL)).Padding(0, t.Space(uikit.SpaceXS)).Children(func() {
+			// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceL)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			// TODO(mygo 1.0): .Padding(t.Space(uikit.SpaceXS)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			ui.ScrollView().Style(style.MinHeight(0), style.Shrink(1), style.Gap(t.Space(uikit.SpaceL)), style.Padding(0, t.Space(uikit.SpaceXS))).Children(func() {
 				if s != nil {
 					state := locales.Stopped()
 					if s.Active {
@@ -58,24 +61,26 @@ func (a *app) collectionRecordingModal(c *ui.Context, t *ui.Theme) {
 					} else if s.Busy {
 						state = locales.StoppingWaitingForBody()
 					}
-					uikit.Body(c, state+" · "+s.Collection).FontWeight(500)
-					uikit.Meta(c, locales.RecordingSummary(s.Added, s.Updated, s.Skipped, s.Discarded, len(s.queue)))
+					uikit.Body(state + " · " + s.Collection).FontWeight(500)
+					uikit.Meta(locales.RecordingSummary(s.Added, s.Updated, s.Skipped, s.Discarded, len(s.queue)))
 					if s.Problem != "" {
-						uikit.Callout(c, uikit.CalloutDanger, s.Problem, nil)
+						uikit.Callout(uikit.CalloutDanger, s.Problem, nil)
 					}
 					if !running {
-						uikit.SecondaryButton(c, locales.ReviewRecordedTokenLinks()).Disabled(len(s.evidence) == 0).OnClick(func() {
+						uikit.SecondaryButton(locales.ReviewRecordedTokenLinks()).Disabled(len(s.evidence) == 0).OnClick(func() {
 							w.open = false
 							a.openTokenLinks(s.evidence)
 						})
 					}
-					uikit.Hint(c, locales.TokenLinkEvidenceIsBounded())
+					uikit.Hint(locales.TokenLinkEvidenceIsBounded())
 				}
-				ui.Column(c).Gap(t.Space(uikit.SpaceL)).Disabled(running).Children(func() {
-					ui.Field(c, locales.DestinationCollection(), func() {
-						ui.Row(c).Gap(t.Space(uikit.SpaceM)).Children(func() {
-							uikit.Input(c, &w.collection).Label(locales.RecordingCollection()).Grow(1).MinWidth(0)
-							uikit.MenuSelect(c, locales.ChooseExisting(), func(m *ui.Menu) {
+				// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceL)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+				ui.Column().Style(style.Gap(t.Space(uikit.SpaceL))).Disabled(running).Children(func() {
+					ui.Field(locales.DestinationCollection(), func() {
+						// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+						ui.Row().Style(style.Gap(t.Space(uikit.SpaceM))).Children(func() {
+							uikit.Input(&w.collection).Label(locales.RecordingCollection()).Grow(1).MinWidth(0)
+							uikit.MenuSelect(locales.ChooseExisting(), func(m *ui.Menu) {
 								for _, name := range a.collectionNames() {
 									if name != "" && m.Item(name).Chosen() {
 										w.collection = name
@@ -84,36 +89,36 @@ func (a *app) collectionRecordingModal(c *ui.Context, t *ui.Theme) {
 							})
 						})
 					}).Description(locales.NewOrExistingCollectionFolder())
-					ui.Field(c, locales.VariableEnvironment(), func() {
-						uikit.Select(c, &w.environment, a.envNames()).Label(locales.RecordingEnvironment())
+					ui.Field(locales.VariableEnvironment(), func() {
+						uikit.Select(&w.environment, a.envNames()).Label(locales.RecordingEnvironment())
 					}).Description(locales.ExistingEnvironmentRecordingDoesNot())
 					if len(a.envs) == 0 {
-						uikit.Hint(c, locales.CreateAnEnvironmentBeforeStarting())
+						uikit.Hint(locales.CreateAnEnvironmentBeforeStarting())
 					}
-					uikit.SecondaryButton(c, locales.ManageEnvironments()).OnClick(func() { w.open = false; a.openVars() })
-					ui.Field(c, locales.HostsOnePerLine(), func() {
-						uikit.TextArea(c, &w.hosts).Label(locales.RecordingHosts()).Height(60).Placeholder("api.example.com\nlocalhost:3000")
+					uikit.SecondaryButton(locales.ManageEnvironments()).OnClick(func() { w.open = false; a.openVars() })
+					ui.Field(locales.HostsOnePerLine(), func() {
+						uikit.TextArea(&w.hosts).Label(locales.RecordingHosts()).Height(60).Placeholder("api.example.com\nlocalhost:3000")
 					}).Description(locales.ExactHostnameAnyPortOr())
-					ui.Field(c, locales.AppsOnePerLine(), func() {
-						uikit.TextArea(c, &w.apps).Label(locales.RecordingApps()).Height(60).Placeholder(locales.Browser())
+					ui.Field(locales.AppsOnePerLine(), func() {
+						uikit.TextArea(&w.apps).Label(locales.RecordingApps()).Height(60).Placeholder(locales.Browser())
 					}).Description(locales.ExactSidebarAppLabelsEmpty())
 				})
-				uikit.Hint(c, locales.NewAmbientHttpTrafficOnly())
-				uikit.Hint(c, locales.AuthCookieApiKeyHeaders())
+				uikit.Hint(locales.NewAmbientHttpTrafficOnly())
+				uikit.Hint(locales.AuthCookieApiKeyHeaders())
 				if !running {
-					uikit.Checkbox(c, &w.reviewed, locales.UnderstandCaptureSavedLocally())
+					uikit.Checkbox(&w.reviewed, locales.UnderstandCaptureSavedLocally())
 				}
 				if w.problem != "" {
-					uikit.Callout(c, uikit.CalloutDanger, w.problem, nil)
+					uikit.Callout(uikit.CalloutDanger, w.problem, nil)
 				}
 			})
-			uikit.DialogFooter(c).Children(func() {
-				uikit.Meta(c, locales.StopDiscardsUnsavedWorkSaved()).Grow(1).MinWidth(0)
-				uikit.SecondaryButton(c, locales.Close()).OnClick(func() { w.open = false })
+			uikit.DialogFooter().Children(func() {
+				uikit.Meta(locales.StopDiscardsUnsavedWorkSaved()).Grow(1).MinWidth(0)
+				uikit.SecondaryButton(locales.Close()).OnClick(func() { w.open = false })
 				if s != nil && s.Active {
-					uikit.PrimaryButton(c, locales.StopCollectionRecording()).OnClick(func() { a.stopCollectionRecording("") })
+					uikit.PrimaryButton(locales.StopCollectionRecording()).OnClick(func() { a.stopCollectionRecording("") })
 				} else {
-					uikit.PrimaryButton(c, locales.StartCollectionRecording()).Disabled(running || !w.reviewed || w.environment == "").OnClick(func() {
+					uikit.PrimaryButton(locales.StartCollectionRecording()).Disabled(running || !w.reviewed || w.environment == "").OnClick(func() {
 						err := a.startCollectionRecording(collectionRecordingConfig{Collection: cleanPath(w.collection), Environment: w.environment, Hosts: captureLines(w.hosts), Apps: captureLines(w.apps)})
 						if err != nil {
 							w.problem = err.Error()

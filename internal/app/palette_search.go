@@ -12,6 +12,7 @@ import (
 	"github.com/baba983/vscroxy/internal/linkedmap"
 	"github.com/baba983/vscroxy/internal/uikit"
 	"github.com/baba983/vscroxy/locales"
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 )
 
@@ -747,7 +748,7 @@ func (a *app) paletteHelp(q paletteQuery) paletteSearch {
 			}
 			w := &a.workbench
 			w.query, w.command = prefix, 0
-			w.commands.ScrollTo(0, ui.Start)
+			w.commands.ScrollTo(0, style.Start)
 		}
 		result.entries = append(result.entries, entry)
 	}
@@ -907,7 +908,8 @@ func (a *app) paletteRankedScoped(q paletteQuery, actions []action) paletteSearc
 // highlight keeps its own weight constant. The theme supplies all colors.
 const paletteMatchWeight = 600
 
-func paletteHighlightInk(c *ui.Context, enabled bool) ui.Color {
+func paletteHighlightInk(enabled bool) style.Color {
+	c := ui.Current()
 	palette := uikit.Colors(c.Theme())
 	if !enabled {
 		return palette.Faint
@@ -918,7 +920,7 @@ func paletteHighlightInk(c *ui.Context, enabled bool) ui.Color {
 // paletteSpans splits plain into spans that always concatenate back to plain.
 // The matched runs are ink at semibold weight: no background chip, so the
 // selected row's tint shows through.
-func paletteSpans(plain string, matches []fuzzy.Match, ink ui.Color, size float32) []ui.Span {
+func paletteSpans(plain string, matches []fuzzy.Match, ink style.Color, size float32) []ui.Span {
 	runes := []rune(plain)
 	spans := make([]ui.Span, 0, len(matches)*2+1)
 	at := 0
@@ -927,39 +929,39 @@ func paletteSpans(plain string, matches []fuzzy.Match, ink ui.Color, size float3
 			continue
 		}
 		if match.Start > at {
-			spans = append(spans, ui.Span{Text: string(runes[at:match.Start]), Size: size})
+			spans = append(spans, ui.Span{Text: string(runes[at:match.Start]), Style: style.FontSize(size)})
 		}
 		spans = append(spans, ui.Span{
-			Text: string(runes[match.Start:match.End]), Size: size,
-			Color: ink, Weight: paletteMatchWeight,
+			Text: string(runes[match.Start:match.End]), Style: style.Of(style.FontSize(size), style.TextColor(ink), style.FontWeight(style.Weight(
+				paletteMatchWeight))),
 		})
 		at = match.End
 	}
 	if at < len(runes) {
-		spans = append(spans, ui.Span{Text: string(runes[at:]), Size: size})
+		spans = append(spans, ui.Span{Text: string(runes[at:]), Style: style.FontSize(size)})
 	}
 	return spans
 }
 
 // paletteLabel draws the row label with fuzzy's rune-offset matches. RichText
 // keeps one readable label for the tester and assistive technology.
-func paletteLabel(c *ui.Context, item paletteEntry, color ui.Color) ui.Element {
+func paletteLabel(item paletteEntry, color style.Color) ui.Element {
 	if len(item.matches) == 0 {
-		return uikit.Body(c, item.label).TextColor(color)
+		return uikit.Body(item.label).TextColor(color)
 	}
-	spans := paletteSpans(item.label, item.matches, paletteHighlightInk(c, item.enabled), uikit.Scaled(uikit.TextBody))
-	return ui.RichText(c, spans...).TextColor(color).Label(item.label)
+	spans := paletteSpans(item.label, item.matches, paletteHighlightInk(item.enabled), uikit.Scaled(uikit.TextBody))
+	return ui.Spans(spans).Style(style.TextColor(color)).Label(item.label)
 }
 
 // paletteDetail keeps the muted small style for unmatched text. Only rows
 // whose scored description is exactly this detail carry detailMatches.
-func paletteDetail(c *ui.Context, item paletteEntry) ui.Element {
-	muted := c.Theme().TextMuted
+func paletteDetail(item paletteEntry) ui.Element {
+	muted := style.Palette.TextMuted
 	if len(item.detailMatches) == 0 {
-		return uikit.Small(c, item.detail).TextColor(muted)
+		return uikit.Small(item.detail).TextColor(muted)
 	}
-	spans := paletteSpans(item.detail, item.detailMatches, paletteHighlightInk(c, item.enabled), uikit.Scaled(uikit.TextSmall))
-	return ui.RichText(c, spans...).TextColor(muted).LineHeight(uikit.LineSmall).Label(item.detail)
+	spans := paletteSpans(item.detail, item.detailMatches, paletteHighlightInk(item.enabled), uikit.Scaled(uikit.TextSmall))
+	return ui.Spans(spans).Style(style.TextColor(muted), style.LineHeight(uikit.LineSmall)).Label(item.detail)
 }
 
 // revealCollection shows a collection or folder in the sidebar without

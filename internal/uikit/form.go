@@ -1,6 +1,7 @@
 package uikit
 
 import (
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 )
 
@@ -9,8 +10,8 @@ import (
 // description and error are read with it; the error also marks the control
 // invalid. A text field should use InputState(c, &value, err != "") for the
 // visible danger edge, since the face is drawn by this kit rather than MyGo.
-func FormRow(c *ui.Context, label, description, errText string, control func()) ui.Element {
-	field := ui.Field(c, label, control)
+func FormRow(label, description, errText string, control func()) ui.Element {
+	field := ui.Field(label, control)
 	if description != "" {
 		field.Description(description)
 	}
@@ -24,10 +25,12 @@ func FormRow(c *ui.Context, label, description, errText string, control func()) 
 // than a line under the control: for a tall field whose description would
 // otherwise sit below it, away from the name it explains. The label still
 // names the control for assistive technology.
-func FormRowTip(c *ui.Context, label, tip string, control func() ui.Element) ui.Element {
+func FormRowTip(label, tip string, control func() ui.Element) ui.Element {
+	c := ui.Current()
 	t := c.Theme()
-	return ui.Column(c).FillWidth().Gap(t.Space(SpaceXS)).Children(func() {
-		name := Tip(c, ui.Text(c, label).FontSize(Scaled(TextBody)).TextColor(t.Text), tip)
+	// TODO(mygo 1.0): .Gap(t.Space(SpaceXS)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	return ui.Column().Style(s.Width(s.Fill), s.Gap(t.Space(SpaceXS))).Children(func() {
+		name := Tip(ui.Text(label).Style(s.FontSize(Scaled(TextBody)), s.TextColor(s.Palette.Text)), tip)
 		field := control()
 		field.LabelledBy(name)
 	})
@@ -38,12 +41,15 @@ func FormRowTip(c *ui.Context, label, tip string, control func() ui.Element) ui.
 // on the whole box. It names the control, and binds the description and error
 // directly, since MyGo's Field aligns a form row's first text line and a tall
 // editor has none. Use it inside a ui.Form, beside FormRow fields.
-func FormRowTall(c *ui.Context, label, description, errText string, control func() ui.Element) ui.Element {
+func FormRowTall(label, description, errText string, control func() ui.Element) ui.Element {
+	c := ui.Current()
 	t := c.Theme()
-	row := ui.Row(c).FillWidth().Gap(t.Space(SpaceL)).AlignItems(ui.Start)
+	// TODO(mygo 1.0): .Gap(t.Space(SpaceL)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	row := ui.Row().Style(s.Width(s.Fill), s.Gap(t.Space(SpaceL)), s.Align(s.Start))
 	row.Children(func() {
-		lab := ui.Text(c, label).Width(Scaled(formTallLabelWidth)).TextAlign(ui.End).TextColor(t.Text)
-		col := ui.Column(c).Grow(1).MinWidth(0).Gap(t.Space(SpaceXS))
+		lab := ui.Text(label).Style(s.Width(Scaled(formTallLabelWidth)), s.TextAlign(s.End), s.TextColor(s.Palette.Text))
+		// TODO(mygo 1.0): .Gap(t.Space(SpaceXS)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		col := ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(t.Space(SpaceXS)))
 		col.Children(func() {
 			ctrl := control()
 			ctrl.LabelledBy(lab).Invalid(errText != "")
@@ -53,9 +59,9 @@ func FormRowTall(c *ui.Context, label, description, errText string, control func
 			if errText != "" {
 				// The error is drawn once, and named as the control's error for
 				// assistive technology.
-				ctrl.ErrorMessage(ui.Text(c, errText).FontSize(Scaled(TextMeta)).TextColor(t.Danger))
+				ctrl.ErrorMessage(ui.Text(errText).Style(s.FontSize(Scaled(TextMeta)), s.TextColor(s.Palette.Danger)))
 			} else if description != "" {
-				Meta(c, description)
+				Meta(description)
 			}
 		})
 	})

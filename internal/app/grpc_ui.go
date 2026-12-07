@@ -18,12 +18,14 @@ import (
 	"github.com/baba983/vscroxy/internal/request"
 	"github.com/baba983/vscroxy/internal/uikit"
 	"github.com/baba983/vscroxy/locales"
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/editor"
 	"google.golang.org/grpc/metadata"
 	"google.golang.org/protobuf/reflect/protoreflect"
 )
 
+// TODO(mygo 1.0): ui.ListState is gone: List takes items, a key and a row function; selection is a *ui.Signal[K] or a *ui.Set[K]
 type grpcDocument struct {
 	schema                 *protoSchema
 	loaded                 bool
@@ -256,7 +258,7 @@ func (a *app) grpcActions(d *requestDocument, editing bool) []action {
 	}
 }
 
-func (a *app) grpcEditor(c *ui.Context, t *ui.Theme, d *requestDocument) {
+func (a *app) grpcEditor(t *ui.Theme, d *requestDocument) {
 	g := d.grpcState()
 	if !g.loaded {
 		g.loaded = true
@@ -264,29 +266,30 @@ func (a *app) grpcEditor(c *ui.Context, t *ui.Theme, d *requestDocument) {
 			a.loadGRPCSchema(d, false, true)
 		}
 	}
-	width := a.editorPaneWidthAt(c, &a.editorReqPane, draftPercent)
-	ui.Column(c).Fill().Children(func() {
-		protocolTabRow(c, &g.tab, locales.GrpcEditorTabPrefix(), []string{
+	width := a.editorPaneWidthAt(&a.editorReqPane, draftPercent)
+	ui.Column().Style(style.Width(style.Fill), style.Height(style.Fill)).Children(func() {
+		protocolTabRow(&g.tab, locales.GrpcEditorTabPrefix(), []string{
 			locales.Message(), locales.Metadata(), locales.Auth(), locales.Schema2(), locales.Checks(), locales.Examples(),
 		}, width)
-		ui.Column(c).Padding(t.Space(uikit.SpaceM), t.Space(uikit.SpaceL)).Children(func() {
-			uikit.SettingsGroup(c, locales.Call(), func() {
-				uikit.SettingsRow(c, locales.Method(), func() ui.Element {
+		// TODO(mygo 1.0): .Padding(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		ui.Column().Style(style.Padding(t.Space(uikit.SpaceM), t.Space(uikit.SpaceL))).Children(func() {
+			uikit.SettingsGroup(locales.Call(), func() {
+				uikit.SettingsRow(locales.Method(), func() ui.Element {
 					var methods []string
 					if g.schema != nil {
 						methods = g.schema.methods
 					}
-					field := uikit.Combobox(c, &d.grpcConfig.Method, methods).Label(locales.GrpcMethod()).Placeholder(locales.SelectServiceMethod()).
+					field := uikit.Combobox(&d.grpcConfig.Method, methods).Label(locales.GrpcMethod()).Placeholder(locales.SelectServiceMethod()).
 						Grow(1).MinWidth(0).Disabled(d.composeWaiting || g.loading != nil)
-					uikit.Tip(c, field, locales.GrpcTransportHelp())
+					uikit.Tip(field, locales.GrpcTransportHelp())
 					return field
 				}, "")
-				uikit.SettingsRow(c, locales.Deadline(), func() ui.Element {
+				uikit.SettingsRow(locales.Deadline(), func() ui.Element {
 					deadline := strconv.Itoa(cmp.Or(d.grpcConfig.TimeoutSeconds, 30))
-					sel := uikit.SelectLabels(c, &deadline, []string{"10", "30", "60", "300", "3600"},
+					sel := uikit.SelectLabels(&deadline, []string{"10", "30", "60", "300", "3600"},
 						func(value string) string { return value + " s" }).Label(locales.GrpcDeadlineSeconds()).Width(uikit.WidthNarrow).
 						Height(uikit.HeightControl).Disabled(d.composeWaiting)
-					uikit.Tip(c, sel, locales.CallDeadlineInSecondsCancelling())
+					uikit.Tip(sel, locales.CallDeadlineInSecondsCancelling())
 					if sel.Changed() {
 						d.grpcConfig.TimeoutSeconds, _ = strconv.Atoi(deadline)
 					}
@@ -294,61 +297,71 @@ func (a *app) grpcEditor(c *ui.Context, t *ui.Theme, d *requestDocument) {
 				}, "")
 				if method, err := g.schema.method(d.grpcConfig.Method); err == nil {
 					kind := grpcMethodKind(method)
-					uikit.Meta(c, kind+" · "+string(method.Input().FullName())+" → "+string(method.Output().FullName())).SingleLine()
+					uikit.Meta(kind + " · " + string(method.Input().FullName()) + " → " + string(method.Output().FullName())).SingleLine()
 				}
 			})
 		})
 		if g.problem != "" {
-			uikit.ErrorText(c, g.problem).Padding(0, t.Space(uikit.SpaceL)).MaxHeight(55)
+			uikit.ErrorText(g.problem).Padding(0, t.Space(uikit.SpaceL)).MaxHeight(55)
 		}
+		// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 		if g.loading != nil {
-			ui.Row(c).Padding(0, t.Space(uikit.SpaceL)).Gap(t.Space(uikit.SpaceM)).Children(func() {
-				uikit.Meta(c, locales.LoadingSchema()).Grow(1)
-				a.actionButton(c, "request.grpc-cancel-discovery", locales.CancelDiscovery())
+			// TODO(mygo 1.0): .Padding(t.Space(uikit.SpaceL)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			ui.Row().Style(style.Padding(0, t.Space(uikit.SpaceL)), style.Gap(t.Space(uikit.SpaceM))).Children(func() {
+				uikit.Meta(locales.LoadingSchema()).Grow(1)
+				a.actionButton("request.grpc-cancel-discovery", locales.CancelDiscovery())
 			})
 		}
-		ui.Column(c).Grow(1).MinHeight(0).Padding(t.Space(uikit.SpaceM), t.Space(uikit.SpaceL)).Gap(t.Space(uikit.SpaceM)).Children(func() {
+		// TODO(mygo 1.0): .Padding(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		ui.Column().Style(style.Grow(1), style.MinHeight(0), style.Padding(t.Space(uikit.SpaceM), t.Space(uikit.SpaceL)), style.Gap(t.Space(uikit.SpaceM))).Children(func() {
+			// TODO(mygo 1.0): this switch runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 			switch g.tab {
 			case 0:
 				if d.composeWaiting {
-					ui.Row(c).Gap(t.Space(uikit.SpaceM)).Children(func() {
-						ui.Spacer(c).Grow(1)
-						a.actionButton(c, "request.grpc-send-message", locales.SendMessage())
-						a.actionButton(c, "request.grpc-finish", locales.FinishSending())
+					// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+					ui.Row().Style(style.Gap(t.Space(uikit.SpaceM))).Children(func() {
+						ui.Spacer().Style(style.Grow(1))
+						a.actionButton("request.grpc-send-message", locales.SendMessage())
+						a.actionButton("request.grpc-finish", locales.FinishSending())
 					})
 				}
 				if method, err := g.schema.method(d.grpcConfig.Method); err == nil && method.IsStreamingClient() {
-					a.grpcSavedMessages(c, t, d, g)
+					a.grpcSavedMessages(t, d, g)
 				}
-				authoredText(c, &d.composeBody, &d.bodyEditor, &d.bodyFor, locales.GrpcRequestJson(), "json")
+				authoredText(&d.composeBody, &d.bodyEditor, &d.bodyFor, locales.GrpcRequestJson(), "json")
 			case 1:
-				ui.Column(c).Fill().Disabled(d.composeWaiting).Children(func() { a.headerEditor(c, d, t) })
+				ui.Column().Style(style.Width(style.Fill), style.Height(style.Fill)).Disabled(d.composeWaiting).Children(func() { a.headerEditor(d, t) })
 			case 2:
-				ui.Column(c).Fill().Disabled(d.composeWaiting).Children(func() { a.authEditor(c, d, t) })
+				ui.Column().Style(style.Width(style.Fill), style.Height(style.Fill)).Disabled(d.composeWaiting).Children(func() { a.authEditor(d, t) })
 			case 3:
-				ui.Scroll(c).Grow(1).MinHeight(0).Gap(t.Space(uikit.SpaceM)).Disabled(d.composeWaiting).Padding(0, t.Space(uikit.SpaceXS)).Children(func() {
-					uikit.Meta(c, locales.ImportProtoDescriptorSetOr())
-					uikit.SettingsGroup(c, locales.Schema2(), func() {
-						uikit.SettingsRow(c, locales.SchemaFile(), func() ui.Element {
-							return uikit.Input(c, &g.source).Label(locales.GrpcSchemaFile()).Placeholder("/path/to/service.proto").Disabled(g.loading != nil)
+				// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+				// TODO(mygo 1.0): .Padding(t.Space(uikit.SpaceXS)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+				ui.ScrollView().Style(style.Grow(1), style.MinHeight(0), style.Gap(t.Space(uikit.SpaceM)), style.Padding(0, t.Space(uikit.SpaceXS))).Disabled(d.composeWaiting).Children(func() {
+					uikit.Meta(locales.ImportProtoDescriptorSetOr())
+					uikit.SettingsGroup(locales.Schema2(), func() {
+						uikit.SettingsRow(locales.SchemaFile(), func() ui.Element {
+							return uikit.Input(&g.source).Label(locales.GrpcSchemaFile()).Placeholder("/path/to/service.proto").Disabled(g.loading != nil)
 						}, "")
-						uikit.SettingsRowMultiline(c, locales.IncludeRoots(), func() ui.Element {
-							return uikit.TextArea(c, &g.roots).Label(locales.GrpcIncludeRoots()).Placeholder(locales.IncludeRootsOnePerLine()).Height(50).Disabled(g.loading != nil)
+						uikit.SettingsRowMultiline(locales.IncludeRoots(), func() ui.Element {
+							return uikit.TextArea(&g.roots).Label(locales.GrpcIncludeRoots()).Placeholder(locales.IncludeRootsOnePerLine()).Height(50).Disabled(g.loading != nil)
 						}, "")
 					})
-					ui.Row(c).Gap(t.Space(uikit.SpaceM)).Children(func() {
-						a.actionButton(c, "request.grpc-import", locales.ImportSchema())
-						a.actionButton(c, "request.grpc-reflect", locales.ReflectServices())
+					// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+					ui.Row().Style(style.Gap(t.Space(uikit.SpaceM))).Children(func() {
+						a.actionButton("request.grpc-import", locales.ImportSchema())
+						a.actionButton("request.grpc-reflect", locales.ReflectServices())
 					})
 					if g.schema != nil {
 						n := len(g.schema.methods)
-						uikit.Meta(c, locales.GrpcMethods(n))
+						uikit.Meta(locales.GrpcMethods(n))
 					}
 				})
 			case 4:
-				ui.Column(c).Fill().Disabled(d.composeWaiting).Children(func() { a.checksEditor(c, d, t, width) })
+				ui.Column().Style(style.Width(style.Fill), style.Height(style.Fill)).Disabled(d.composeWaiting).Children(func() { a.checksEditor(d, t, width) })
 			case 5:
-				ui.Column(c).Fill().Disabled(d.composeWaiting).Children(func() { a.examplesEditor(c, d, t) })
+				ui.Column().Style(style.Width(style.Fill), style.Height(style.Fill)).Disabled(d.composeWaiting).Children(func() { a.examplesEditor(d, t) })
 			}
 		})
 	})
@@ -380,52 +393,57 @@ func grpcMetadataText(md metadata.MD) string {
 	return b.String()
 }
 
-func (a *app) grpcResponse(c *ui.Context, t *ui.Theme, d *requestDocument) {
+func (a *app) grpcResponse(t *ui.Theme, d *requestDocument) {
+	c := ui.Current()
 	g := d.grpcState()
 	s := g.session.snapshot()
-	ui.Column(c).Fill().Children(func() {
-		ui.Row(c).Height(uikit.HeightTabs).Padding(0, t.Space(uikit.SpaceL)).Gap(t.Space(uikit.SpaceM)).Children(func() {
+	ui.Column().Style(style.Width(style.Fill), style.Height(style.Fill)).Children(func() {
+		// TODO(mygo 1.0): .Padding(t.Space(uikit.SpaceL)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		ui.Row().Style(style.Height(uikit.HeightTabs), style.Padding(0, t.Space(uikit.SpaceL)), style.Gap(t.Space(uikit.SpaceM))).Children(func() {
 			// The tabs scroll rather than clip when the pane is narrow: the
 			// response pane's own row does the same.
-			uikit.TabStrip(c, func() {
-				uikit.Tabs(c, &g.responseTab, locales.GrpcResponse(), locales.MessagesTab(), locales.Metadata(), locales.Status())
+			uikit.TabStrip(func() {
+				uikit.Tabs(&g.responseTab, locales.GrpcResponse(), locales.MessagesTab(), locales.Metadata(), locales.Status())
 			}).Grow(1).FillHeight()
 			if d.response != nil {
-				if uikit.SecondaryButton(c, locales.SaveAsExample()).Clicked() {
+				if uikit.SecondaryButton(locales.SaveAsExample()).Clicked() {
 					a.saveExample(d)
 				}
 			}
 			if g.session != nil {
-				uikit.Meta(c, stateLabel(s.state)).SingleLine()
+				uikit.Meta(stateLabel(s.state)).SingleLine()
 			}
 		})
 		if g.session == nil {
-			uikit.EmptyState(c, locales.NoGrpcCallYet(), locales.LoadASchemaSelectA(), nil)
+			uikit.EmptyState(locales.NoGrpcCallYet(), locales.LoadASchemaSelectA(), nil)
 			return
 		}
+		// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 		if g.responseTab != 0 {
 			text := stateLabel(s.state) + "\n" + s.problem + "\n\n" + s.details
 			if g.responseTab == 1 {
 				text = locales.GrpcMetadataSections(grpcMetadataText(s.header), grpcMetadataText(s.trailer))
 			}
-			ui.Scroll(c).Grow(1).MinHeight(0).Padding(t.Space(uikit.SpaceL)).Children(func() { uikit.DataBody(c, text) })
+			// TODO(mygo 1.0): .Padding(t.Space(uikit.SpaceL)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			ui.ScrollView().Style(style.Grow(1), style.MinHeight(0), style.Padding(t.Space(uikit.SpaceL))).Children(func() { uikit.DataBody(text) })
 			return
 		}
 		if s.problem != "" {
-			uikit.ErrorText(c, s.problem).MaxHeight(55).Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceL))
+			uikit.ErrorText(s.problem).MaxHeight(55).Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceL))
 		}
-		uikit.Meta(c, locales.RetainedPreviewMethods(len(s.events), s.evicted)).Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceL))
-		uikit.Split(c, &g.split, func() {
+		uikit.Meta(locales.RetainedPreviewMethods(len(s.events), s.evicted)).Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceL))
+		uikit.Split(&g.split, func() {
 			g.list.Selected = &g.selected
 			g.list.Key = func(i int) any { return s.events[i].seq }
 			g.list.Label = func(i int) string { return fmt.Sprintf("gRPC message %d", s.events[i].seq) }
-			uikit.DataListIndexed(c, &g.list, len(s.events), func(i int) {
+			uikit.DataListIndexed(&g.list, len(s.events), func(i int) {
 				e := s.events[i]
-				uikit.Caption(c, locales.GrpcEventLine(e.seq, e.at.Format("15:04:05.000"), e.direction, e.size)).TextColor(t.Text).Padding(t.Space(uikit.SpaceM)).SingleLine()
+				uikit.Caption(locales.GrpcEventLine(e.seq, e.at.Format("15:04:05.000"), e.direction, e.size)).TextColor(t.Text).Padding(t.Space(uikit.SpaceM)).SingleLine()
 			}).Grow(1)
 		}, func() {
 			if len(s.events) == 0 {
-				uikit.Hint(c, locales.WaitingForMessages()).Padding(t.Space(uikit.SpaceL))
+				uikit.Hint(locales.WaitingForMessages()).Padding(t.Space(uikit.SpaceL))
 				return
 			}
 			// The list maps a selected key it no longer has to -1: the event
@@ -439,18 +457,22 @@ func (a *app) grpcResponse(c *ui.Context, t *ui.Theme, d *requestDocument) {
 				g.readerKey = key
 				g.reader = &editor.State{Buffer: editor.NewBuffer(text), ReadOnly: true, NoScrollPastEnd: true, SoftWrap: true, Label: locales.GrpcMessagePayload()}
 			}
-			ui.Column(c).Fill().Children(func() {
-				ui.Row(c).Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceM)).Children(func() {
-					uikit.Meta(c, locales.ProtobufJSONDirection(e.direction)).Grow(1)
-					uikit.SecondaryButton(c, locales.CopyShownMessage()).OnClick(func() { c.Services().WriteClipboard(g.reader.Buffer.String()) })
+			ui.Column().Style(style.Width(style.Fill), style.Height(style.Fill)).Children(func() {
+				// TODO(mygo 1.0): .Padding(t.Space(uikit.SpaceXS)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+				ui.Row().Style(style.Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceM))).Children(func() {
+					uikit.Meta(locales.ProtobufJSONDirection(e.direction)).Grow(1)
+					uikit.SecondaryButton(locales.CopyShownMessage()).OnClick(func() {
+						// TODO(mygo 1.0): c.Services is gone: take c := ui.Current() before a goroutine starts and change signals in c.Post
+						c.Services().WriteClipboard(g.reader.Buffer.String())
+					})
 				})
 				if len(e.text) < e.size {
 					// The cap describes the payload above its editor; Copy and
 					// the editor keep only the bytes that arrived.
-					uikit.Meta(c, strings.TrimSpace(locales.RetainedOfBytes(len(e.text), e.size))).
+					uikit.Meta(strings.TrimSpace(locales.RetainedOfBytes(len(e.text), e.size))).
 						Padding(0, t.Space(uikit.SpaceM)).SingleLine()
 				}
-				requestCodeEditor(c, g.reader)
+				requestCodeEditor(g.reader)
 			})
 		}).Grow(1)
 	})
@@ -534,32 +556,36 @@ func grpcSessionFromExecution(got request.Execution) *grpcSession {
 // request messages, in order: Runner and the CLI replay them, and a session
 // can save what it actually sent. The list is stored with the request, so it
 // travels through Git and exports like the body.
-func (a *app) grpcSavedMessages(c *ui.Context, t *ui.Theme, d *requestDocument, g *grpcDocument) {
+func (a *app) grpcSavedMessages(t *ui.Theme, d *requestDocument, g *grpcDocument) {
 	remove := -1
 	sent := g.session.sentMessages()
-	uikit.Meta(c, locales.GrpcSavedMessagesHelp())
-	ui.Row(c).Gap(t.Space(uikit.SpaceM)).Wrap().AlignItems(ui.Center).Children(func() {
-		if uikit.SecondaryButton(c, locales.AddCurrentMessage()).Clicked() {
+	uikit.Meta(locales.GrpcSavedMessagesHelp())
+	// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	ui.Row().Style(style.Gap(t.Space(uikit.SpaceM)), style.Wrap(true), style.Align(style.Center)).Children(func() {
+		if uikit.SecondaryButton(locales.AddCurrentMessage()).Clicked() {
 			d.grpcConfig.Messages = append(d.grpcConfig.Messages, d.composeBody)
 		}
-		if uikit.SecondaryButton(c, locales.SaveSentMessages()).Disabled(len(sent) == 0).Clicked() {
+		if uikit.SecondaryButton(locales.SaveSentMessages()).Disabled(len(sent) == 0).Clicked() {
 			d.grpcConfig.Messages = slices.Clone(sent)
 			a.done(locales.SavedTheSessionMessages(len(sent)))
 		}
-		uikit.Meta(c, locales.SavedMessagesCount(len(d.grpcConfig.Messages)))
+		uikit.Meta(locales.SavedMessagesCount(len(d.grpcConfig.Messages)))
 	})
-	ui.Scroll(c).MinHeight(0).MaxHeight(140).Gap(t.Space(uikit.SpaceXS)).Children(func() {
+	// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceXS)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	ui.ScrollView().Style(style.MinHeight(0), style.MaxHeight(140), style.Gap(t.Space(uikit.SpaceXS))).Children(func() {
+		// TODO(mygo 1.0): this loop runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 		for i := range d.grpcConfig.Messages {
 			message := &d.grpcConfig.Messages[i]
-			row := ui.Row(c.Key(i)).AlignItems(ui.Start).Gap(t.Space(uikit.SpaceM))
+			// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			row := ui.Row().Key(i).Style(style.Align(style.Start), style.Gap(t.Space(uikit.SpaceM)))
 			row.Children(func() {
-				uikit.Caption(c, strconv.Itoa(i+1)).
+				uikit.Caption(strconv.Itoa(i+1)).
 					TextColor(t.TextMuted).Width(t.Space(uikit.SpaceL)).Padding(t.Space(uikit.SpaceM), 0)
-				uikit.TextArea(c, message).Label(locales.GrpcMessagePayload()).
+				uikit.TextArea(message).Label(locales.GrpcMessagePayload()).
 					Placeholder("{}").Height(48).Font(uikit.FontMono).
 					Grow(1).MinWidth(0)
 				label := locales.RemoveMessage(i + 1)
-				if uikit.RowIconButton(c, label, label, closeIcon).Clicked() {
+				if uikit.RowIconButton(label, label, closeIcon).Clicked() {
 					remove = i
 				}
 			})

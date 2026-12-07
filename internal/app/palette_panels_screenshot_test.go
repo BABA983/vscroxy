@@ -46,7 +46,7 @@ func TestPalettePanelsScreenshots(t *testing.T) {
 				t.Helper()
 				a.appearance = appearance
 				var c *ui.Context
-				tt := ui.NewTester(func(ctx *ui.Context) { c = ctx; a.view(ctx) }, int(width), int(height))
+				tt := ui.NewTester(func() { ctx := ui.Current(); c = ctx; a.view() }, int(width), int(height))
 				tt.SetLocale("en-US")
 				tt.SetDark(dark)
 				tt.SetScale(scale)

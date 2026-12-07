@@ -18,6 +18,7 @@ const (
 	globalSearchLimit     = 200
 )
 
+// TODO(mygo 1.0): ui.Handle is gone: an ui.Element lasts as long as the element; keep it with .Ref(&el)
 // globalSearch is the Search view's state. The runner and worker own no UI
 // elements; batches are applied on the UI thread, and a generation check
 // drops anything a superseded query left in the channel.
@@ -286,12 +287,13 @@ func (s *globalSearch) armedGen() uint64 {
 
 // focusSearch switches the sidebar to Search, brings it back if hidden, and
 // hands the keyboard to the query with its text selected, as VS Code does.
-func (a *app) focusSearch(c *ui.Context) {
+func (a *app) focusSearch() {
+	c := ui.Current()
 	a.sidebarMode = sidebarSearch
 	a.workbench.sidebarHidden = false
 	a.invalidate()
 	if c != nil {
-		a.searchAll.handle.SelectAll(c)
+		a.searchAll.handle.SelectAll()
 	}
 }
 

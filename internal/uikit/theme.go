@@ -3,6 +3,7 @@ package uikit
 import (
 	"time"
 
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/editor"
 )
@@ -15,49 +16,49 @@ type Palette struct {
 	// the content card. Background holds data. Input is a field set into the
 	// content; a field on the shell is Background with a hairline instead.
 	// Border separates two regions of the same surface, never two surfaces.
-	Window, Background, Input, Border ui.Color
+	Window, Background, Input, Border s.Color
 	// Muted, MutedHover and MutedPressed are the text color laid thinly over
 	// whatever is beneath: the face of a control at rest, hovered and
 	// pressed, so one button reads the same on every surface.
-	Muted, MutedHover, MutedPressed    ui.Color
-	Foreground, MutedForeground, Faint ui.Color
+	Muted, MutedHover, MutedPressed    s.Color
+	Foreground, MutedForeground, Faint s.Color
 	// Primary fills the one action a screen is for. Hover and pressed share
 	// one face: Light lifts the ink, Dark lowers it.
 	// A disabled primary is the same face at MyGo's half opacity, so none of
 	// the four states moves the button's text, border or geometry.
-	Primary, PrimaryHover, PrimaryPressed, PrimaryForeground ui.Color
+	Primary, PrimaryHover, PrimaryPressed, PrimaryForeground s.Color
 	// Accent is Foreground at 7%: the accent, sidebar accent and highlighted
 	// menu item are the same wash of ink over any surface.
-	Accent ui.Color
+	Accent s.Color
 	// Ring is the keyboard focus color: a quiet, readable neutral that is
 	// distinct from Primary, so a focused control and the screen's one main
 	// action never look like the same thing.
-	Ring ui.Color
+	Ring s.Color
 	// SwitchOn is the track of an on switch. In Light it is the ink Primary;
 	// in Dark the ink is nearly white, so it would disappear under the white
 	// thumb. The Dark value keeps a 3:1 edge against the thumb and still
 	// separates clearly from the disabled half-opacity face.
-	SwitchOn ui.Color
+	SwitchOn s.Color
 	// Success is green only for status: a check that passed, a capture that
 	// is recording. Syntax and diff use their own colors; syntax classes and
 	// added lines being green does not make green a status signal there.
-	Success                                    ui.Color
-	Info, Warning, Danger                      ui.Color
-	MethodGet, MethodPost, MethodPatch, Socket ui.Color
+	Success                                    s.Color
+	Info, Warning, Danger                      s.Color
+	MethodGet, MethodPost, MethodPatch, Socket s.Color
 	// Editor is the GitHub Light/Dark token palette @pierre/diffs emits as
 	// --diffs-token-light/dark. It is a different family from the syntax
 	// colors that style prose in Markdown.
-	EditorForeground, EditorKeyword, EditorEntity, EditorTag, EditorVariable, EditorConstant, EditorString, EditorRegexp, EditorComment, EditorInvalid ui.Color
+	EditorForeground, EditorKeyword, EditorEntity, EditorTag, EditorVariable, EditorConstant, EditorString, EditorRegexp, EditorComment, EditorInvalid s.Color
 	// Diff is the --diff-* override palette for added, removed and meta lines.
-	DiffAdded, DiffRemoved, DiffMeta ui.Color
+	DiffAdded, DiffRemoved, DiffMeta s.Color
 	// Inverse fills tooltips, so they stand out from what they cover.
-	Inverse, InverseText ui.Color
+	Inverse, InverseText s.Color
 	// Scrim dims what a dialog covers: black at 35% in both themes, enough
 	// to put the dialog forward without hiding the screen behind it.
-	Scrim ui.Color
+	Scrim s.Color
 	// Shadow is the soft lift under a popover or a dialog; the hairline
 	// draws its edge. The three Shadow tokens carry the exact elevations.
-	Shadow ui.Color
+	Shadow s.Color
 }
 
 // fills derives the three control faces from the palette's text color.
@@ -74,25 +75,25 @@ func fills(p Palette, rest, hover, pressed float32) Palette {
 // so the panel's edge reads without a heavier line. Faint is only for
 // icons and placeholders; it carries no information.
 var Light = fills(Palette{
-	Window: ui.Hex("#eff3ee"), Background: ui.Hex("#f7fbf6"), Input: ui.Hex("#e8ede5"),
-	Border:     ui.Hex("#dde4d9"),
-	Foreground: ui.Hex("#0b0d0b"), MutedForeground: ui.Hex("#595959"), Faint: ui.Hex("#8a8f88"),
-	Primary: ui.Hex("#171917"), PrimaryHover: ui.Hex("#2f312f"), PrimaryPressed: ui.Hex("#2f312f"),
-	PrimaryForeground: ui.Hex("#fafaf8"),
-	Ring:              ui.Hex("#636e61"),
-	SwitchOn:          ui.Hex("#171917"),
-	Success:           ui.Hex("#2c784d"),
-	Info:              ui.Hex("#2f6ea5"), Warning: ui.Hex("#86600f"), Danger: ui.Hex("#b9423c"),
-	MethodGet: ui.Hex("#2f6ea5"), MethodPost: ui.Hex("#5b6b1c"), MethodPatch: ui.Hex("#7a3e6d"),
-	Socket:           ui.Hex("#2b6868"),
-	EditorForeground: ui.Hex("#24292e"), EditorKeyword: ui.Hex("#d73a49"), EditorEntity: ui.Hex("#6f42c1"),
-	EditorTag: ui.Hex("#22863a"), EditorVariable: ui.Hex("#e36209"), EditorConstant: ui.Hex("#005cc5"),
-	EditorString: ui.Hex("#032f62"), EditorRegexp: ui.Hex("#032f62"), EditorComment: ui.Hex("#6a737d"),
-	EditorInvalid: ui.Hex("#b31d28"),
-	DiffAdded:     ui.Hex("#2f8052"), DiffRemoved: ui.Hex("#c44f4a"), DiffMeta: ui.Hex("#a07013"),
-	Inverse: ui.Hex("#0b0d0b"), InverseText: ui.Hex("#f7fbf6"),
-	Scrim:  ui.RGBA(0, 0, 0, 0.35),
-	Shadow: ui.RGBA(11, 13, 11, 0.16),
+	Window: s.Hex("#eff3ee"), Background: s.Hex("#f7fbf6"), Input: s.Hex("#e8ede5"),
+	Border:     s.Hex("#dde4d9"),
+	Foreground: s.Hex("#0b0d0b"), MutedForeground: s.Hex("#595959"), Faint: s.Hex("#8a8f88"),
+	Primary: s.Hex("#171917"), PrimaryHover: s.Hex("#2f312f"), PrimaryPressed: s.Hex("#2f312f"),
+	PrimaryForeground: s.Hex("#fafaf8"),
+	Ring:              s.Hex("#636e61"),
+	SwitchOn:          s.Hex("#171917"),
+	Success:           s.Hex("#2c784d"),
+	Info:              s.Hex("#2f6ea5"), Warning: s.Hex("#86600f"), Danger: s.Hex("#b9423c"),
+	MethodGet: s.Hex("#2f6ea5"), MethodPost: s.Hex("#5b6b1c"), MethodPatch: s.Hex("#7a3e6d"),
+	Socket:           s.Hex("#2b6868"),
+	EditorForeground: s.Hex("#24292e"), EditorKeyword: s.Hex("#d73a49"), EditorEntity: s.Hex("#6f42c1"),
+	EditorTag: s.Hex("#22863a"), EditorVariable: s.Hex("#e36209"), EditorConstant: s.Hex("#005cc5"),
+	EditorString: s.Hex("#032f62"), EditorRegexp: s.Hex("#032f62"), EditorComment: s.Hex("#6a737d"),
+	EditorInvalid: s.Hex("#b31d28"),
+	DiffAdded:     s.Hex("#2f8052"), DiffRemoved: s.Hex("#c44f4a"), DiffMeta: s.Hex("#a07013"),
+	Inverse: s.Hex("#0b0d0b"), InverseText: s.Hex("#f7fbf6"),
+	Scrim:  s.RGBA(0, 0, 0, 0.35),
+	Shadow: s.RGBA(11, 13, 11, 0.16),
 }, 0.07, 0.11, 0.15)
 
 // Dark is the dark theme: the same warm neutral structure on a black board,
@@ -103,25 +104,25 @@ var Dark = fills(Palette{
 	// The shell is the darker of the two in Dark: the cards are raised, so
 	// they are the lighter surfaces, as they are in Light. It keeps a little
 	// of the panel's green, so the window is one material in two depths.
-	Window: ui.Hex("#070a08"), Background: ui.Hex("#101612"), Input: ui.Hex("#171f1a"),
-	Border:     ui.Hex("#1b2324"),
-	Foreground: ui.Hex("#f6fff5"), MutedForeground: ui.Hex("#9ca49c"), Faint: ui.Hex("#6d766e"),
-	Primary: ui.Hex("#eaf3e9"), PrimaryHover: ui.Hex("#d3dbd2"), PrimaryPressed: ui.Hex("#d3dbd2"),
-	PrimaryForeground: ui.Hex("#0b0d0b"),
-	Ring:              ui.Hex("#9aa89a"),
-	SwitchOn:          ui.Hex("#8a998a"),
-	Success:           ui.Hex("#54b879"),
-	Info:              ui.Hex("#8fb3d1"), Warning: ui.Hex("#d6a038"), Danger: ui.Hex("#d67670"),
-	MethodGet: ui.Hex("#8fb3d1"), MethodPost: ui.Hex("#b5c27a"), MethodPatch: ui.Hex("#c99abd"),
-	Socket:           ui.Hex("#6fc3d6"),
-	EditorForeground: ui.Hex("#e1e4e8"), EditorKeyword: ui.Hex("#f97583"), EditorEntity: ui.Hex("#b392f0"),
-	EditorTag: ui.Hex("#85e89d"), EditorVariable: ui.Hex("#ffab70"), EditorConstant: ui.Hex("#79b8ff"),
-	EditorString: ui.Hex("#9ecbff"), EditorRegexp: ui.Hex("#dbedff"), EditorComment: ui.Hex("#6a737d"),
-	EditorInvalid: ui.Hex("#fdaeb7"),
-	DiffAdded:     ui.Hex("#4ba86e"), DiffRemoved: ui.Hex("#d67670"), DiffMeta: ui.Hex("#d6a038"),
-	Inverse: ui.Hex("#f6fff5"), InverseText: ui.Hex("#101612"),
-	Scrim:  ui.RGBA(0, 0, 0, 0.35),
-	Shadow: ui.RGBA(0, 0, 0, 0.5),
+	Window: s.Hex("#070a08"), Background: s.Hex("#101612"), Input: s.Hex("#171f1a"),
+	Border:     s.Hex("#1b2324"),
+	Foreground: s.Hex("#f6fff5"), MutedForeground: s.Hex("#9ca49c"), Faint: s.Hex("#6d766e"),
+	Primary: s.Hex("#eaf3e9"), PrimaryHover: s.Hex("#d3dbd2"), PrimaryPressed: s.Hex("#d3dbd2"),
+	PrimaryForeground: s.Hex("#0b0d0b"),
+	Ring:              s.Hex("#9aa89a"),
+	SwitchOn:          s.Hex("#8a998a"),
+	Success:           s.Hex("#54b879"),
+	Info:              s.Hex("#8fb3d1"), Warning: s.Hex("#d6a038"), Danger: s.Hex("#d67670"),
+	MethodGet: s.Hex("#8fb3d1"), MethodPost: s.Hex("#b5c27a"), MethodPatch: s.Hex("#c99abd"),
+	Socket:           s.Hex("#6fc3d6"),
+	EditorForeground: s.Hex("#e1e4e8"), EditorKeyword: s.Hex("#f97583"), EditorEntity: s.Hex("#b392f0"),
+	EditorTag: s.Hex("#85e89d"), EditorVariable: s.Hex("#ffab70"), EditorConstant: s.Hex("#79b8ff"),
+	EditorString: s.Hex("#9ecbff"), EditorRegexp: s.Hex("#dbedff"), EditorComment: s.Hex("#6a737d"),
+	EditorInvalid: s.Hex("#fdaeb7"),
+	DiffAdded:     s.Hex("#4ba86e"), DiffRemoved: s.Hex("#d67670"), DiffMeta: s.Hex("#d6a038"),
+	Inverse: s.Hex("#f6fff5"), InverseText: s.Hex("#101612"),
+	Scrim:  s.RGBA(0, 0, 0, 0.35),
+	Shadow: s.RGBA(0, 0, 0, 0.5),
 }, 0.07, 0.11, 0.15)
 
 // Theme is MyGo's theme for a palette. Background is the content surface and
@@ -204,7 +205,7 @@ func OverlayScrollbar(t *ui.Theme) ui.ScrollbarStyle {
 }
 
 // MethodColor is the ink an HTTP method is printed in.
-func MethodColor(method string, t *ui.Theme) ui.Color {
+func MethodColor(method string, t *ui.Theme) s.Color {
 	p := Colors(t)
 	switch method {
 	case "GET":
@@ -226,7 +227,7 @@ func MethodColor(method string, t *ui.Theme) ui.Color {
 
 // StatusColor keeps normal responses quiet: only redirects, client errors
 // and server errors are colored. 0 is no response yet.
-func StatusColor(status int, t *ui.Theme) ui.Color {
+func StatusColor(status int, t *ui.Theme) s.Color {
 	p := Colors(t)
 	switch {
 	case status < 300 || status == 304:
@@ -248,7 +249,7 @@ func StatusColor(status int, t *ui.Theme) ui.Color {
 func EditorThemeFor(t *ui.Theme, focused bool) *editor.Theme {
 	theme := EditorTheme(t)
 	if !focused {
-		hidden := ui.RGBA(255, 255, 255, 0)
+		hidden := s.RGBA(255, 255, 255, 0)
 		theme.ActiveLine = hidden
 		theme.ActiveLineNumber = theme.LineNumber
 		theme.MatchingBracket = hidden
@@ -265,7 +266,7 @@ func EditorTheme(t *ui.Theme) *editor.Theme {
 	p := Colors(t)
 	theme := editor.DefaultTheme(t)
 	theme.Text = p.EditorForeground
-	set := func(kind editor.TokenKind, color ui.Color) {
+	set := func(kind editor.TokenKind, color s.Color) {
 		theme.Tokens[kind] = editor.TokenStyle{Color: color}
 	}
 	set(editor.TokenKeyword, p.EditorKeyword)
@@ -297,17 +298,17 @@ func EditorTheme(t *ui.Theme) *editor.Theme {
 // saturated value in both themes and always carry SwatchText.
 type Swatch struct {
 	Name  string
-	Color ui.Color
+	Color s.Color
 }
 
-var SwatchText = ui.Hex("#ffffff")
+var SwatchText = s.Hex("#ffffff")
 
 // MarkColors are the colors a request can be marked with, in menu order.
 var MarkColors = []Swatch{
-	{"Red", ui.Hex("#dc2626")},
-	{"Orange", ui.Hex("#ea580c")},
-	{"Yellow", ui.Hex("#ca8a04")},
-	{"Green", ui.Hex("#16a34a")},
-	{"Blue", ui.Hex("#2563eb")},
-	{"Purple", ui.Hex("#7c3aed")},
+	{"Red", s.Hex("#dc2626")},
+	{"Orange", s.Hex("#ea580c")},
+	{"Yellow", s.Hex("#ca8a04")},
+	{"Green", s.Hex("#16a34a")},
+	{"Blue", s.Hex("#2563eb")},
+	{"Purple", s.Hex("#7c3aed")},
 }

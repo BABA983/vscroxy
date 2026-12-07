@@ -11,12 +11,12 @@ import (
 	"github.com/egoist/mygo/ui"
 )
 
-func queuedModal(c *ui.Context, open *bool, title string) {
-	uikit.Modal(c, open, title, func() {
-		uikit.DialogColumn(c, uikit.DialogSmall).Children(func() {
-			uikit.DialogTitle(c, title)
-			uikit.DialogFooter(c).Children(func() {
-				if uikit.SecondaryButton(c, locales.Done()).Clicked() {
+func queuedModal(open *bool, title string) {
+	uikit.Modal(open, title, func() {
+		uikit.DialogColumn(uikit.DialogSmall).Children(func() {
+			uikit.DialogTitle(title)
+			uikit.DialogFooter().Children(func() {
+				if uikit.SecondaryButton(locales.Done()).Clicked() {
 					*open = false
 				}
 			})
@@ -27,10 +27,10 @@ func queuedModal(c *ui.Context, open *bool, title string) {
 func TestAutoDialogsShowOneAtATimeInArrivalOrder(t *testing.T) {
 	a := workspaceApp()
 	first, second := false, false
-	tt := ui.NewTester(func(c *ui.Context) {
-		a.dialogs.draw(c, []autoDialog{
-			{id: "first", open: &first, draw: func(c *ui.Context) { queuedModal(c, &first, "First queued dialog") }},
-			{id: "second", open: &second, draw: func(c *ui.Context) { queuedModal(c, &second, "Second queued dialog") }},
+	tt := ui.NewTester(func() {
+		a.dialogs.draw([]autoDialog{
+			{id: "first", open: &first, draw: func() { queuedModal(&first, "First queued dialog") }},
+			{id: "second", open: &second, draw: func() { queuedModal(&second, "Second queued dialog") }},
 		})
 	}, 1000, 700)
 	first = true

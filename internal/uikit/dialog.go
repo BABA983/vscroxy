@@ -1,26 +1,33 @@
 package uikit
 
 import (
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 )
 
 // Dialog content uses three width tiers inside Modal's shared padding.
 // Callers choose the height; long content scrolls without moving the footer.
-func DialogColumn(c *ui.Context, width float32) ui.Element {
+func DialogColumn(width float32) ui.Element {
+	c := ui.Current()
+	// TODO(mygo 1.0): c.Size() returns a ui.Reader[ui.Size] (.Get().Width, .Get().Height) in 1.0: read it with Get in a binding to follow it
 	w, h := c.Size()
 	// The panel keeps 16 points at each edge, then its own 24-point inset.
 	innerW := max(0, w-2*DialogPadding-2*WindowMargin)
 	innerH := max(0, h-2*DialogPadding-2*WindowMargin)
-	return ui.Column(c).Width(min(width, innerW)).MaxHeight(innerH).MinHeight(0).Gap(DialogGap)
+	// TODO(mygo 1.0): .Width(min(width, innerW)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Width(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	// TODO(mygo 1.0): .MaxHeight(innerH) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.MaxHeight(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	return ui.Column().Style(s.Width(min(width, innerW)), s.MaxHeight(innerH), s.MinHeight(0), s.Gap(DialogGap))
 }
 
 // DialogFooter holds a dialog's actions at its end. It has no rule above it:
 // the dialog's own gap and the actions' inset carry the separation, as they do
 // between every other pair of groups on the surface.
-func DialogFooter(c *ui.Context) ui.Element {
+func DialogFooter() ui.Element {
+	c := ui.Current()
 	t := c.Theme()
-	return ui.Row(c).FillWidth().Gap(t.Space(SpaceM)).Wrap().AlignItems(ui.Center).Justify(ui.End).
-		Padding(t.Space(SpaceL), 0, 0, 0)
+	// TODO(mygo 1.0): .Gap(t.Space(SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	// TODO(mygo 1.0): .Padding(t.Space(SpaceL)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	return ui.Row().Style(s.Width(s.Fill), s.Gap(t.Space(SpaceM)), s.Wrap(true), s.Align(s.Center), s.Justify(s.End), s.Padding(t.Space(SpaceL), 0, 0, 0))
 }
 
 // ModalFlush is a modal with no inset: its content owns the whole panel.
@@ -28,20 +35,25 @@ func DialogFooter(c *ui.Context) ui.Element {
 // the panel hangs near the window's top as VS Code's quick open does, rather
 // than sitting in the middle of the window. The title still names the dialog
 // for assistive technology.
-func ModalFlush(c *ui.Context, open *bool, title string, content func()) ui.Element {
+func ModalFlush(open *bool, title string, content func()) ui.Element {
+	c := ui.Current()
 	t, p := c.Theme(), Colors(c.Theme())
+	// TODO(mygo 1.0): c.Size() returns a ui.Reader[ui.Size] (.Get().Width, .Get().Height) in 1.0: read it with Get in a binding to follow it
 	width, height := c.Size()
-	dialog := ui.DialogBase(c, open, func(backdrop, panel ui.Element) {
+	dialog := ui.DialogBase(open, func(backdrop, panel ui.Element) {
 		backdrop.Background(p.Scrim)
 		// The library centers a dialog's panel. A palette is a search that
 		// opens where the eye starts reading, so its backdrop puts the panel
 		// at the top edge with room to grow down.
-		backdrop.Justify(ui.Start).AlignItems(ui.Center).Padding(max(WindowMargin*2, height*0.08), 0, 0, 0)
-		panel.Label(title).Padding(0).Radius(RadiusCard).Background(p.Background).Clip().
-			InsetShadow(0, 0, 0, HairlineWidth, p.Border).
-			MaxWidth(max(0, width-2*WindowMargin)).MaxHeight(max(0, height-2*WindowMargin)).
-			MaxHeight(max(0, height*0.5))
+		backdrop.Justify(s.Start).AlignItems(s.Center).Padding(max(WindowMargin*2, height*0.08), 0, 0, 0)
+		// TODO(mygo 1.0): .Background(p.Background) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		// TODO(mygo 1.0): .InsetShadow(p.Border) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.InsetShadow(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		// TODO(mygo 1.0): .MaxWidth(max(0, width-2*WindowMargin)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.MaxWidth(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		// TODO(mygo 1.0): .MaxHeight(max(0, height-2*WindowMargin)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.MaxHeight(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		// TODO(mygo 1.0): .MaxHeight(max(0, height*0.5)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.MaxHeight(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		panel.Label(title).Style(s.Padding(0), s.Radius(RadiusCard), s.Background(p.Background), s.Overflow(s.Clip), s.Shadow(s.BoxShadow{X: 0, Y: 0, Blur: 0, Spread: HairlineWidth, Color: p.Border, Inset: true}), s.MaxWidth(max(0, width-2*WindowMargin)), s.MaxHeight(max(0, height*0.5)))
 		ShadowPopover.Apply(panel, t.Dark)
+		// TODO(mygo 1.0): ui.Local is gone: make the state in the component with ui.NewSignal, and clean up with ui.OnCleanup
 		seen := ui.Local(panel, "modal-in", func() bool { return false })
 		if !*seen {
 			panel.Jump("modal-in", 0)
@@ -51,6 +63,7 @@ func ModalFlush(c *ui.Context, open *bool, title string, content func()) ui.Elem
 		content()
 	})
 	if dialog.Dismissed() {
+		// TODO(mygo 1.0): c.Invalidate is gone: change a signal, and what reads it updates (from a goroutine, in c.Post)
 		c.Invalidate()
 	}
 	return dialog
@@ -58,28 +71,33 @@ func ModalFlush(c *ui.Context, open *bool, title string, content func()) ui.Elem
 
 // DialogBase retains the library's modal focus and dismissal rules; only
 // the shared desktop chrome is ours.
-func Modal(c *ui.Context, open *bool, title string, content func()) ui.Element {
+func Modal(open *bool, title string, content func()) ui.Element {
+	c := ui.Current()
 	t, p := c.Theme(), Colors(c.Theme())
+	// TODO(mygo 1.0): c.Size() returns a ui.Reader[ui.Size] (.Get().Width, .Get().Height) in 1.0: read it with Get in a binding to follow it
 	width, height := c.Size()
-	dialog := ui.DialogBase(c, open, func(backdrop, panel ui.Element) {
+	dialog := ui.DialogBase(open, func(backdrop, panel ui.Element) {
 		backdrop.Background(p.Scrim)
-		panel.Label(title).Padding(DialogPadding).Gap(DialogGap).Radius(RadiusDialog).Background(p.Background).
-			InsetShadow(0, 0, 0, HairlineWidth, p.Border).
-			MaxWidth(max(0, width-2*WindowMargin)).MaxHeight(max(0, height-2*WindowMargin))
+		// TODO(mygo 1.0): .Background(p.Background) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		// TODO(mygo 1.0): .InsetShadow(p.Border) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.InsetShadow(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		// TODO(mygo 1.0): .MaxWidth(max(0, width-2*WindowMargin)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.MaxWidth(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		// TODO(mygo 1.0): .MaxHeight(max(0, height-2*WindowMargin)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.MaxHeight(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		panel.Label(title).Style(s.Padding(DialogPadding), s.Gap(DialogGap), s.Radius(RadiusDialog), s.Background(p.Background), s.Shadow(s.BoxShadow{X: 0, Y: 0, Blur: 0, Spread: HairlineWidth, Color: p.Border, Inset: true}), s.MaxWidth(max(0, width-2*WindowMargin)), s.MaxHeight(max(0, height-2*WindowMargin)))
 		ShadowDialog.Apply(panel, t.Dark)
 		content()
 	})
 	if dialog.Dismissed() {
 		// MyGo v0.7.3 restores the opener after painting. Render its focus
 		// ring even when no hover or animation would request another frame.
+		// TODO(mygo 1.0): c.Invalidate is gone: change a signal, and what reads it updates (from a goroutine, in c.Post)
 		c.Invalidate()
 	}
 	return dialog
 }
 
 // DialogTitle names a dialog: the heading role in the body text color.
-func DialogTitle(c *ui.Context, title string) ui.Element {
-	return Heading(c, title).TextColor(c.Theme().Text)
+func DialogTitle(title string) ui.Element {
+	return Heading(title).Style(s.TextColor(s.Palette.Text))
 }
 
 // ConfirmSeverity is what a confirmation's icon, if any, says about the
@@ -130,13 +148,15 @@ type ConfirmOptions struct {
 // chooses it. Escape cancels and a press outside does nothing. A choice is
 // returned in the frame it is made; the caller closes the dialog by setting
 // *open to false, so one whose action fails can leave the question up.
-func ConfirmDialog(c *ui.Context, open *bool, o ConfirmOptions) ConfirmResult {
+func ConfirmDialog(open *bool, o ConfirmOptions) ConfirmResult {
+	c := ui.Current()
 	if open == nil {
 		return ConfirmNone
 	}
 	// The root ages this question's frames so the focus moves to its default
 	// button as it opens, after MyGo's modal focus has settled too, and never
 	// again while the reader Tabs or clicks elsewhere in it.
+	// TODO(mygo 1.0): ui.Local is gone: make the state in the component with ui.NewSignal, and clean up with ui.OnCleanup
 	age := ui.Local(c.Root(), "confirm-age:"+o.Title+"\x00"+o.Primary+"\x00"+o.Secondary+"\x00"+o.Cancel, func() int { return 0 })
 	if !*open {
 		*age = 0
@@ -145,49 +165,57 @@ func ConfirmDialog(c *ui.Context, open *bool, o ConfirmOptions) ConfirmResult {
 	*age++
 	focusDefault := *age <= 2
 	t, p := c.Theme(), Colors(c.Theme())
+	// TODO(mygo 1.0): c.Size() returns a ui.Reader[ui.Size] (.Get().Width, .Get().Height) in 1.0: read it with Get in a binding to follow it
 	width, height := c.Size()
 	chosen := ConfirmNone
 	var target ui.Element
-	ui.Overlay(c, func() {
-		backdrop := ui.Box(c).Absolute().Left(0).Top(0).Right(0).Bottom(0).Center().
-			Background(p.Scrim).Modal()
+	ui.Overlay(func() {
+		// TODO(mygo 1.0): .Background(p.Scrim) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		backdrop := ui.Box().Style(s.Position(s.Absolute), s.Left(0), s.Top(0), s.Right(0), s.Bottom(0), s.Align(s.Center), s.Justify(s.Center), s.Background(p.Scrim)).Modal()
 		backdrop.Children(func() {
-			panel := ui.Column(c).Role(ui.RoleAlertDialog).Label(o.Title).Description(confirmDescription(o)).
-				Width(min(DialogConfirm, max(0, width-2*WindowMargin))).
-				MaxHeight(max(0, height-2*WindowMargin)).Clip().
-				Padding(t.Space(SpaceL), t.Space(SpaceXL)).Gap(t.Space(SpaceM)).
-				Radius(RadiusCard).Background(p.Background).
-				InsetShadow(0, 0, 0, HairlineWidth, p.Border)
+			// TODO(mygo 1.0): .Width(min(DialogConfirm, max(0, width-2*WindowMargin))) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Width(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			// TODO(mygo 1.0): .MaxHeight(max(0, height-2*WindowMargin)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.MaxHeight(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			// TODO(mygo 1.0): .Padding(t.Space(SpaceL)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			// TODO(mygo 1.0): .Gap(t.Space(SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			// TODO(mygo 1.0): .Background(p.Background) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			// TODO(mygo 1.0): .InsetShadow(p.Border) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.InsetShadow(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			panel := ui.Column().Role(ui.RoleAlertDialog).Label(o.Title).Description(confirmDescription(o)).
+				Style(s.Width(min(DialogConfirm, max(0, width-2*WindowMargin))), s.MaxHeight(max(0, height-2*WindowMargin)), s.Overflow(s.Clip), s.Padding(t.Space(SpaceL), t.Space(SpaceXL)), s.Gap(t.Space(SpaceM)), s.Radius(RadiusCard), s.Background(p.Background), s.Shadow(s.BoxShadow{X: 0, Y: 0, Blur: 0, Spread: HairlineWidth, Color: p.Border, Inset: true}))
 			ShadowDialog.Apply(panel, t.Dark)
 			panel.Children(func() {
-				head := ui.Row(c).FillWidth().Gap(t.Space(SpaceM)).AlignItems(ui.Start)
+				// TODO(mygo 1.0): .Gap(t.Space(SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+				head := ui.Row().Style(s.Width(s.Fill), s.Gap(t.Space(SpaceM)), s.Align(s.Start))
 				head.Children(func() {
-					if icon, ink, ok := confirmIcon(c, o.Severity); ok {
-						ui.Icon(c, icon).Size(IconLarge, IconLarge).Shrink(0).TextColor(ink).
-							Margin(t.Space(SpaceHair), 0, 0, 0)
+					// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
+					if icon, ink, ok := confirmIcon(o.Severity); ok {
+						// TODO(mygo 1.0): .TextColor(ink) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+						// TODO(mygo 1.0): .Margin(t.Space(SpaceHair)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Margin(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+						ui.Icon(icon).Size(IconLarge, IconLarge).Style(s.NoShrink(true), s.TextColor(ink), s.Margin(t.Space(SpaceHair), 0, 0, 0))
 					}
-					BodyStrong(c, o.Title).Grow(1).MinWidth(0)
+					BodyStrong(o.Title).Style(s.Grow(1), s.MinWidth(0))
 				})
 				if o.Message != "" {
-					Body(c, o.Message).TextColor(t.Text)
+					Body(o.Message).Style(s.TextColor(s.Palette.Text))
 				}
 				if o.Detail != "" {
-					Hint(c, o.Detail)
+					Hint(o.Detail)
 				}
-				footer := ui.Row(c).FillWidth().Gap(t.Space(SpaceM)).Wrap().
-					AlignItems(ui.Center).Justify(ui.End).Padding(t.Space(SpaceS), 0, 0, 0)
+				// TODO(mygo 1.0): .Gap(t.Space(SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+				// TODO(mygo 1.0): .Padding(t.Space(SpaceS)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+				footer := ui.Row().Style(s.Width(s.Fill), s.Gap(t.Space(SpaceM)), s.Wrap(true), s.Align(s.Center), s.Justify(s.End), s.Padding(t.Space(SpaceS), 0, 0, 0))
 				footer.Children(func() {
-					if o.Secondary != "" && SecondaryButton(c, o.Secondary).Clicked() {
+					// TODO(mygo 1.0): Clicked() is gone: run the code in .OnClick(func() { … })
+					if o.Secondary != "" && SecondaryButton(o.Secondary).Clicked() {
 						chosen = ConfirmSecondary
 					}
 					if o.Cancel != "" {
-						cancel := confirmCancelButton(c, o.Cancel)
+						cancel := confirmCancelButton(o.Cancel)
 						if o.PrimaryDanger {
 							target = cancel
 						}
-						if cancel.Clicked() {
+						cancel.OnClick(func() {
 							chosen = ConfirmCancel
-						}
+						})
 					}
 					if o.Primary != "" {
 						// Build one button: a MyGo constructor already adds the
@@ -195,9 +223,9 @@ func ConfirmDialog(c *ui.Context, open *bool, o ConfirmOptions) ConfirmResult {
 						// it would leave both in the dialog.
 						var primary ui.Element
 						if o.PrimaryDanger {
-							primary = DestructiveButton(c, o.Primary)
+							primary = DestructiveButton(o.Primary)
 						} else {
-							primary = PrimaryButton(c, o.Primary)
+							primary = PrimaryButton(o.Primary)
 							target = primary
 						}
 						if primary.Clicked() {
@@ -207,9 +235,10 @@ func ConfirmDialog(c *ui.Context, open *bool, o ConfirmOptions) ConfirmResult {
 				})
 			})
 		})
-		if backdrop.OverlayShortcut(0, ui.KeyEscape) {
+		// TODO(mygo 1.0): this handler changes chosen, which the view now reads once: keep it in a signal (ui.NewSignal) and give the elements showing it the signal or a function
+		backdrop.OverlayShortcut(0, ui.KeyEscape, func() {
 			chosen = ConfirmCancel
-		}
+		})
 	})
 	if focusDefault && chosen == ConfirmNone {
 		// Moving the focus after the overlay is built leaves MyGo's note of
@@ -222,6 +251,7 @@ func ConfirmDialog(c *ui.Context, open *bool, o ConfirmOptions) ConfirmResult {
 		*age = 0
 		// MyGo gives the opener its focus back after the painting that takes
 		// this overlay away; ask for that frame so its ring is drawn then.
+		// TODO(mygo 1.0): c.Invalidate is gone: change a signal, and what reads it updates (from a goroutine, in c.Post)
 		c.Invalidate()
 	}
 	return chosen
@@ -241,30 +271,35 @@ func confirmDescription(o ConfirmOptions) string {
 
 // confirmIcon is the signal an icon carries, if the severity has one: info is
 // the dialog's own question and needs no mark.
-func confirmIcon(c *ui.Context, severity ConfirmSeverity) (*ui.SVG, ui.Color, bool) {
-	t := c.Theme()
+func confirmIcon(severity ConfirmSeverity) (*ui.SVG, s.Color, bool) {
 	switch severity {
 	case SeverityWarning:
-		return warningIcon, t.Warning, true
+		return warningIcon, s.Palette.Warning, true
 	case SeverityDanger:
-		return errorIcon, t.Danger, true
+		return errorIcon, s.Palette.Danger, true
 	}
-	return nil, ui.Color{}, false
+	return nil, s.Color{}, false
 }
 
 // confirmCancelButton is a confirmation's quiet third choice: ink text with a
 // wash under the pointer, lighter than the outlined secondary action. It is
 // how Cancel stays distinct from a secondary such as "Don't Save".
-func confirmCancelButton(c *ui.Context, label string) ui.Element {
+func confirmCancelButton(label string) ui.Element {
+	c := ui.Current()
 	t, p := c.Theme(), Colors(c.Theme())
-	b := ui.ButtonBase(c).Label(label).Height(HeightControl).Padding(0, Scaled(ControlPaddingX)).
-		Radius(RadiusControl).AlignItems(ui.Center).TextColor(t.Text)
-	b.Children(func() { ui.Text(c, label).FontSize(Scaled(TextBody)).FontWeight(WeightMedium) })
+	b := ui.ButtonBase().Label(label).Style(s.Height(HeightControl), s.Padding(0, Scaled(ControlPaddingX)), s.Radius(RadiusControl), s.Align(s.Center), s.TextColor(s.Palette.
+		Text))
+	b.Children(func() { ui.Text(label).Style(s.FontSize(Scaled(TextBody)), s.FontWeight(s.Weight(WeightMedium))) })
+	// TODO(mygo 1.0): IsDisabled is gone: a drawing reads p.Disabled(), true while the element or one it is inside is disabled
+	// TODO(mygo 1.0): Pressed() is gone: style the press with s.Pressed(…), or use .OnPointer
+	// TODO(mygo 1.0): Hovered() is gone: style the hover with s.Hover(…), or follow it with .OnHover(func(in bool) { … })
 	switch {
 	case b.IsDisabled():
 	case b.Pressed():
+		// TODO(mygo 1.0): .Background is an attribute now: put s.Background(…) in the element's Style, given a signal or a function of the state
 		b.Background(p.MutedPressed)
 	case b.Hovered():
+		// TODO(mygo 1.0): .Background is an attribute now: put s.Background(…) in the element's Style, given a signal or a function of the state
 		b.Background(p.MutedHover)
 	}
 	return b

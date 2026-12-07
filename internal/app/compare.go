@@ -16,6 +16,7 @@ import (
 	"github.com/baba983/vscroxy/internal/request"
 	"github.com/baba983/vscroxy/internal/uikit"
 	"github.com/baba983/vscroxy/locales"
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/editor"
 )
@@ -419,27 +420,31 @@ func (s *compareState) partTexts(e compareExchange) (string, string) {
 // compareModal is a read-only, side-by-side view of the two retained
 // exchanges. It owns its buffers, so the traffic table's own diffs keep their
 // scroll position while this dialog is open.
-func (a *app) compareModal(c *ui.Context, t *ui.Theme) {
+func (a *app) compareModal(t *ui.Theme) {
+	c := ui.Current()
 	s := &a.compare
 	if !s.open {
 		return
 	}
 	title := locales.CompareExchanges()
+	// TODO(mygo 1.0): c.Size() returns a ui.Reader[ui.Size] (.Get().Width, .Get().Height) in 1.0: read it with Get in a binding to follow it
 	_, height := c.Size()
-	uikit.Modal(c, &s.open, title, func() {
-		uikit.DialogColumn(c, uikit.DialogLarge).Height(min(700, height-80)).Children(func() {
-			uikit.DialogTitle(c, title)
+	uikit.Modal(&s.open, title, func() {
+		uikit.DialogColumn(uikit.DialogLarge).Height(min(700, height-80)).Children(func() {
+			uikit.DialogTitle(title)
 			if !s.ready {
-				uikit.Hint(c, locales.CompareReadingBodies()).Padding(t.Space(uikit.SpaceXL))
-				uikit.DialogFooter(c).Children(func() {
-					if uikit.PrimaryButton(c, locales.Close()).Clicked() {
+				uikit.Hint(locales.CompareReadingBodies()).Padding(t.Space(uikit.SpaceXL))
+				uikit.DialogFooter().Children(func() {
+					if uikit.PrimaryButton(locales.Close()).Clicked() {
 						s.open = false
 					}
 				})
 				return
 			}
-			ui.Row(c).Padding(0, t.Space(uikit.SpaceL)).Gap(t.Space(uikit.SpaceM)).AlignItems(ui.Center).Wrap().Children(func() {
-				uikit.MenuSelect(c, s.part.label(), func(m *ui.Menu) {
+			// TODO(mygo 1.0): .Padding(t.Space(uikit.SpaceL)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			ui.Row().Style(style.Padding(0, t.Space(uikit.SpaceL)), style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center), style.Wrap(true)).Children(func() {
+				uikit.MenuSelect(s.part.label(), func(m *ui.Menu) {
 					for _, part := range comparePartOptions {
 						if m.Item(part.label()).Chosen() {
 							s.part = part
@@ -451,28 +456,30 @@ func (a *app) compareModal(c *ui.Context, t *ui.Theme) {
 				if s.raw {
 					label, tip = locales.CompareRaw(), locales.CompareRawTip()
 				}
-				if uikit.Tip(c, uikit.SecondaryButton(c, label), tip).Clicked() {
+				if uikit.Tip(uikit.SecondaryButton(label), tip).Clicked() {
 					s.raw = !s.raw
 					s.diffKey = ""
 				}
-				if uikit.SecondaryButton(c, locales.SwapSides()).Clicked() {
+				if uikit.SecondaryButton(locales.SwapSides()).Clicked() {
 					s.swapped = !s.swapped
 				}
-				if uikit.SecondaryButton(c, locales.Split()).Clicked() && s.diff != nil {
+				if uikit.SecondaryButton(locales.Split()).Clicked() && s.diff != nil {
 					s.diff.Layout = editor.DiffSplit
 				}
-				if uikit.SecondaryButton(c, locales.Unified()).Clicked() && s.diff != nil {
+				if uikit.SecondaryButton(locales.Unified()).Clicked() && s.diff != nil {
 					s.diff.Layout = editor.DiffUnified
 				}
 			})
-			ui.Row(c).Padding(0, t.Space(uikit.SpaceL)).Gap(t.Space(uikit.SpaceL)).Children(func() {
+			// TODO(mygo 1.0): .Padding(t.Space(uikit.SpaceL)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceL)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			ui.Row().Style(style.Padding(0, t.Space(uikit.SpaceL)), style.Gap(t.Space(uikit.SpaceL))).Children(func() {
 				for i := range 2 {
 					e := s.exchange(i)
 					side := locales.LeftSide()
 					if i == 1 {
 						side = locales.RightSide()
 					}
-					uikit.Tip(c, uikit.Caption(c, locales.CompareExchangeLine(side, e.label, e.method, e.url,
+					uikit.Tip(uikit.Caption(locales.CompareExchangeLine(side, e.label, e.method, e.url,
 						strconv.Itoa(e.status))).FontFeatures("tnum").SingleLine().Grow(1), e.url)
 				}
 			})
@@ -496,11 +503,11 @@ func (a *app) compareModal(c *ui.Context, t *ui.Theme) {
 			}
 			s.diff.Font = ui.Font{Family: uikit.FontMono, Size: uikit.TextBody}
 			s.diff.Theme = uikit.EditorThemeFor(t, false)
-			editor.DiffView(c, s.diff).Grow(1).MinHeight(0).FillWidth()
+			editor.DiffView(s.diff).Grow(1).MinHeight(0).FillWidth()
 			a.diffSplit = s.diff.SplitPercent
-			uikit.Meta(c, locales.CompareReadOnlyNote()).Padding(0, t.Space(uikit.SpaceL))
-			uikit.DialogFooter(c).Children(func() {
-				if uikit.PrimaryButton(c, locales.Close()).Clicked() {
+			uikit.Meta(locales.CompareReadOnlyNote()).Padding(0, t.Space(uikit.SpaceL))
+			uikit.DialogFooter().Children(func() {
+				if uikit.PrimaryButton(locales.Close()).Clicked() {
 					s.open = false
 				}
 			})

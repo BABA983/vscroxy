@@ -19,6 +19,7 @@ import (
 	"github.com/baba983/vscroxy/internal/store"
 	"github.com/baba983/vscroxy/locales"
 	"github.com/egoist/mygo"
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/oneo-me/onevra/source/icons/lucide"
 	"google.golang.org/grpc/codes"
@@ -198,6 +199,7 @@ type runOutcome struct {
 	err     error
 }
 
+// TODO(mygo 1.0): ui.ListState is gone: List takes items, a key and a row function; selection is a *ui.Signal[K] or a *ui.Set[K]
 type collectionRunner struct {
 	open, running, cancelled                    bool
 	collection, iterations, environment, status string
@@ -556,43 +558,52 @@ func (a *app) exportRunReport(junit bool) {
 	})
 }
 
-func (a *app) runnerModal(c *ui.Context, t *ui.Theme) {
+func (a *app) runnerModal(t *ui.Theme) {
+	c := ui.Current()
 	r := &a.runner
 	if r.running {
+		// TODO(mygo 1.0): c.After(d) asked for a frame later; c.After(d, fn) runs fn then (returning a cancel func): change state in fn
 		c.After(100 * time.Millisecond)
 	}
 	if !r.open {
 		return
 	}
+	// TODO(mygo 1.0): c.Size() returns a ui.Reader[ui.Size] (.Get().Width, .Get().Height) in 1.0: read it with Get in a binding to follow it
 	width, height := c.Size()
-	uikit.Modal(c, &r.open, locales.CollectionRunner(), func() {
-		ui.Column(c).Width(min(840, width-80)).Height(min(560, height-100)).Gap(t.Space(uikit.SpaceM)).Children(func() {
-			uikit.DialogTitle(c, locales.CollectionRunner())
-			uikit.Meta(c, locales.RunsSavedRequestsInOrder())
-			ui.Row(c).Gap(t.Space(uikit.SpaceM)).AlignItems(ui.Start).Children(func() {
-				uikit.FormRow(c, locales.RunnerCollection(), "", "", func() {
+	uikit.Modal(&r.open, locales.CollectionRunner(), func() {
+		// TODO(mygo 1.0): .Width(min(840, width-80)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Width(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		// TODO(mygo 1.0): .Height(min(560, height-100)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Height(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		ui.Column().Style(style.Width(min(840, width-80)), style.Height(min(560, height-100)), style.Gap(t.Space(uikit.SpaceM))).Children(func() {
+			uikit.DialogTitle(locales.CollectionRunner())
+			uikit.Meta(locales.RunsSavedRequestsInOrder())
+			// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			ui.Row().Style(style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Start)).Children(func() {
+				uikit.FormRow(locales.RunnerCollection(), "", "", func() {
 					names := runnableCollections(a.requests)
 					if len(names) == 0 {
 						names = []string{""}
 					}
-					if uikit.Select(c, &r.collection, names).Label(locales.RunnerCollection()).FillWidth().Disabled(r.running).Changed() {
+					if uikit.Select(&r.collection, names).Label(locales.RunnerCollection()).FillWidth().Disabled(r.running).Changed() {
 						r.load(a.requests)
 					}
 				}).Grow(1)
-				uikit.FormRow(c, locales.Iterations(), "", "", func() {
-					uikit.Input(c, &r.iterations).FillWidth().Disabled(r.running)
+				uikit.FormRow(locales.Iterations(), "", "", func() {
+					uikit.Input(&r.iterations).FillWidth().Disabled(r.running)
 				}).Width(uikit.WidthNarrow)
-				uikit.FormRow(c, locales.DelayMs(), "", "", func() {
-					uikit.Tip(c, uikit.Input(c, &r.delay).FillWidth().Disabled(r.running), locales.RunnerDelay())
+				uikit.FormRow(locales.DelayMs(), "", "", func() {
+					uikit.Tip(uikit.Input(&r.delay).FillWidth().Disabled(r.running), locales.RunnerDelay())
 				}).Width(uikit.WidthNarrow)
 			})
-			ui.Row(c).Gap(t.Space(uikit.SpaceL)).AlignItems(ui.Center).Children(func() {
-				uikit.Checkbox(c, &r.stopOnFailure, locales.StopOnFailure()).Disabled(r.running)
+			// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceL)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			ui.Row().Style(style.Gap(t.Space(uikit.SpaceL)), style.Align(style.Center)).Children(func() {
+				uikit.Checkbox(&r.stopOnFailure, locales.StopOnFailure()).Disabled(r.running)
 				keep := !r.discardVars
-				uikit.Checkbox(c, &keep, locales.KeepVariableValues()).Disabled(r.running)
+				uikit.Checkbox(&keep, locales.KeepVariableValues()).Disabled(r.running)
 				r.discardVars = !keep
 			})
-			ui.Row(c).Gap(t.Space(uikit.SpaceM)).AlignItems(ui.Center).Children(func() {
+			// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			ui.Row().Style(style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
 				text, color := locales.NoDataFile(), t.TextMuted
 				switch {
 				case r.dataProblem != "":
@@ -600,40 +611,45 @@ func (a *app) runnerModal(c *ui.Context, t *ui.Theme) {
 				case len(r.data) > 0:
 					text, color = locales.DataRunSummary(r.dataName, len(r.data), strings.Join(request.DataColumns(r.data), ", ")), t.Text
 				}
-				uikit.Tip(c, uikit.Caption(c, text).TextColor(color).Grow(1).MinWidth(0).SingleLine(), text)
-				if len(r.data) > 0 && uikit.SecondaryButton(c, locales.Remove()).Label(locales.RemoveDataFile()).Disabled(r.running).Clicked() {
+				uikit.Tip(uikit.Caption(text).TextColor(color).Grow(1).MinWidth(0).SingleLine(), text)
+				if len(r.data) > 0 && uikit.SecondaryButton(locales.Remove()).Label(locales.RemoveDataFile()).Disabled(r.running).Clicked() {
 					r.data, r.dataName, r.iterations = nil, "", "1"
 				}
-				if uikit.Tip(c, uikit.SecondaryButton(c, locales.DataFile()), locales.CsvWithAHeaderRow()).Disabled(r.running).Clicked() {
+				if uikit.Tip(uikit.SecondaryButton(locales.DataFile()), locales.CsvWithAHeaderRow()).Disabled(r.running).Clicked() {
 					a.chooseRunnerData()
 				}
 			})
-			ui.Row(c).Grow(1).MinHeight(0).Border(1, t.Border).Radius(uikit.RadiusControl).AlignItems(ui.Stretch).Children(func() {
-				ui.Column(c).Width(300).Children(func() {
+			// TODO(mygo 1.0): .Border(t.Border) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Border(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			ui.Row().Style(style.Grow(1), style.MinHeight(0), style.BorderWidth(1), style.BorderColor(t.Border), style.Radius(uikit.RadiusControl), style.Align(style.Stretch)).Children(func() {
+				ui.Column().Style(style.Width(300)).Children(func() {
 					// The header row centres its label: a text given the height
 					// alone sits at the top of it.
-					ui.Row(c).FillWidth().Height(uikit.HeightTabs).Padding(0, t.Space(uikit.SpaceM)).AlignItems(ui.Center).
-						Border(0, t.Border).BorderWidth(0, 0, 1, 0).Children(func() {
-						uikit.Label(c, locales.ExecutionOrder())
+					// TODO(mygo 1.0): .Padding(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+					// TODO(mygo 1.0): .Border(t.Border) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Border(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+					ui.Row().Style(style.Width(style.Fill), style.Height(uikit.HeightTabs), style.Padding(0, t.Space(uikit.SpaceM)), style.Align(style.Center), style.BorderWidth(0), style.BorderWidth(0, 0, 1, 0), style.BorderColor(t.Border)).Children(func() {
+						uikit.Label(locales.ExecutionOrder())
 					})
 					move, delta := -1, 0
-					ui.Scroll(c).Grow(1).MinHeight(0).Children(func() {
+					ui.ScrollView().Style(style.Grow(1), style.MinHeight(0)).Children(func() {
 						if len(r.steps) == 0 {
-							uikit.EmptyState(c, locales.NoSavedRequests(), locales.ChooseACollectionWithSaved(), func() {
-								if uikit.SecondaryButton(c, locales.OpenPlayground()).Clicked() {
+							uikit.EmptyState(locales.NoSavedRequests(), locales.ChooseACollectionWithSaved(), func() {
+								if uikit.SecondaryButton(locales.OpenPlayground()).Clicked() {
 									a.openPlayground()
 								}
 							})
 						}
+						// TODO(mygo 1.0): this loop runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 						for i := range r.steps {
 							step := &r.steps[i]
-							ui.Row(c.Key(i)).Height(uikit.HeightRow).Padding(0, t.Space(uikit.SpaceM)).Gap(t.Space(uikit.SpaceXS)).AlignItems(ui.Center).
-								Border(0, t.Border).BorderWidth(0, 0, 1, 0).Children(func() {
-								uikit.Checkbox(c, &step.enabled, step.request.Name).Label(locales.RunRequest(i + 1)).Grow(1).Disabled(r.running)
-								if uikit.RowIconButton(c, locales.MoveRequestUp(i+1), locales.MoveRequestUp(i+1), lucide.ArrowUp()).Disabled(r.running || i == 0).Clicked() {
+							// TODO(mygo 1.0): .Padding(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+							// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceXS)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+							// TODO(mygo 1.0): .Border(t.Border) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Border(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+							ui.Row().Key(i).Style(style.Height(uikit.HeightRow), style.Padding(0, t.Space(uikit.SpaceM)), style.Gap(t.Space(uikit.SpaceXS)), style.Align(style.Center), style.BorderWidth(0), style.BorderWidth(0, 0, 1, 0), style.BorderColor(t.Border)).Children(func() {
+								uikit.Checkbox(&step.enabled, step.request.Name).Label(locales.RunRequest(i + 1)).Grow(1).Disabled(r.running)
+								if uikit.RowIconButton(locales.MoveRequestUp(i+1), locales.MoveRequestUp(i+1), lucide.ArrowUp()).Disabled(r.running || i == 0).Clicked() {
 									move, delta = i, -1
 								}
-								if uikit.RowIconButton(c, locales.MoveRequestDown(i+1), locales.MoveRequestDown(i+1), lucide.ArrowDown()).Disabled(r.running || i == len(r.steps)-1).Clicked() {
+								if uikit.RowIconButton(locales.MoveRequestDown(i+1), locales.MoveRequestDown(i+1), lucide.ArrowDown()).Disabled(r.running || i == len(r.steps)-1).Clicked() {
 									move, delta = i, 1
 								}
 							})
@@ -643,28 +659,32 @@ func (a *app) runnerModal(c *ui.Context, t *ui.Theme) {
 						r.steps[move], r.steps[move+delta] = r.steps[move+delta], r.steps[move]
 					}
 				})
-				ui.Divider(c)
-				ui.Column(c).Grow(1).MinWidth(0).Children(func() {
-					ui.Row(c).FillWidth().Height(uikit.HeightTabs).Padding(0, t.Space(uikit.SpaceM)).AlignItems(ui.Center).
-						Border(0, t.Border).BorderWidth(0, 0, 1, 0).Children(func() {
-						label := uikit.Label(c, locales.RunnerResults(r.completed, r.failures)).FontFeatures("tnum")
+				ui.Divider()
+				ui.Column().Style(style.Grow(1), style.MinWidth(0)).Children(func() {
+					// TODO(mygo 1.0): .Padding(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+					// TODO(mygo 1.0): .Border(t.Border) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Border(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+					ui.Row().Style(style.Width(style.Fill), style.Height(uikit.HeightTabs), style.Padding(0, t.Space(uikit.SpaceM)), style.Align(style.Center), style.BorderWidth(0), style.BorderWidth(0, 0, 1, 0), style.BorderColor(t.Border)).Children(func() {
+						label := uikit.Label(locales.RunnerResults(r.completed, r.failures)).FontFeatures("tnum")
 						if tip := runnerFailureBreakdown(r.rows); tip != "" {
-							uikit.Tip(c, label, tip)
+							uikit.Tip(label, tip)
 						}
 					})
+					// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 					if r.running {
 						// A run cannot be switched while it runs, so its name is
 						// status, not a picker that reads as a control.
-						ui.Row(c).Padding(t.Space(uikit.SpaceM), t.Space(uikit.SpaceM)).Gap(t.Space(uikit.SpaceS)).AlignItems(ui.Center).Children(func() {
-							uikit.Spinner(c, locales.RunningCollection())
-							uikit.Body(c, locales.RunningCollection()).TextColor(t.TextMuted)
+						// TODO(mygo 1.0): .Padding(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+						// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceS)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+						ui.Row().Style(style.Padding(t.Space(uikit.SpaceM), t.Space(uikit.SpaceM)), style.Gap(t.Space(uikit.SpaceS)), style.Align(style.Center)).Children(func() {
+							uikit.Spinner(locales.RunningCollection())
+							uikit.Body(locales.RunningCollection()).TextColor(t.TextMuted)
 						})
 					} else if len(r.history) > 0 {
 						keys := make([]string, 0, len(r.history))
 						for i := range r.history {
 							keys = append(keys, strconv.Itoa(i))
 						}
-						if uikit.SelectLabels(c, &r.viewKey, keys, r.runLabel).Label(locales.PastRuns()).FillWidth().Changed() {
+						if uikit.SelectLabels(&r.viewKey, keys, r.runLabel).Label(locales.PastRuns()).FillWidth().Changed() {
 							if i, err := strconv.Atoi(r.viewKey); err == nil && i < len(r.history) {
 								r.showRun(i)
 								r.picked = 0
@@ -672,15 +692,17 @@ func (a *app) runnerModal(c *ui.Context, t *ui.Theme) {
 						}
 					}
 					r.results.Selected = &r.picked
-					uikit.DataList(c, &r.results, len(r.rows), func(item ui.ListRow) {
+					uikit.DataList(&r.results, len(r.rows), func(item ui.ListRow) {
 						c := item.Context
 						row := r.rows[item.Index]
 						color := t.Success
 						if row.failed {
 							color = t.Danger
 						}
-						uikit.Tip(c, ui.Row(c).Height(uikit.HeightRow).Padding(0, t.Space(uikit.SpaceM)).Gap(t.Space(uikit.SpaceM)).AlignItems(ui.Center).
-							Border(0, t.Border).BorderWidth(0, 0, 1, 0), row.summary).Children(func() {
+						// TODO(mygo 1.0): .Padding(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+						// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+						// TODO(mygo 1.0): .Border(t.Border) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Border(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+						uikit.Tip(c, ui.Row(c).Style(style.Height(uikit.HeightRow), style.Padding(0, t.Space(uikit.SpaceM)), style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center), style.BorderWidth(0), style.BorderWidth(0, 0, 1, 0), style.BorderColor(t.Border)), row.summary).Children(func() {
 							uikit.Body(c, locales.IterationName(row.iteration, row.name)).FontFeatures("tnum").Grow(1).MinWidth(0).SingleLine()
 							summary := uikit.Caption(c, row.summary).FontFeatures("tnum").SingleLine().MaxWidth(uikit.WidthWide)
 							summary.TextColor(color)
@@ -691,22 +713,25 @@ func (a *app) runnerModal(c *ui.Context, t *ui.Theme) {
 					}).Grow(1).Label(locales.RunnerResults(r.completed, r.failures)).Children(func() {
 						if len(r.rows) == 0 {
 							if r.running {
-								uikit.EmptyState(c, locales.RunningCollection(), locales.CompletedRequestsWillAppearHere(), nil)
+								uikit.EmptyState(locales.RunningCollection(), locales.CompletedRequestsWillAppearHere(), nil)
 							} else {
-								uikit.EmptyState(c, locales.NoResultsYet(), locales.RunTheSelectedRequestsTo(), nil)
+								uikit.EmptyState(locales.NoResultsYet(), locales.RunTheSelectedRequestsTo(), nil)
 							}
 						}
 					})
-					ui.Divider(c)
+					ui.Divider()
+					// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 					if r.picked >= 0 && r.picked < len(r.rows) {
 						row := r.rows[r.picked]
 						color := t.Success
 						if row.failed {
 							color = t.Danger
 						}
-						ui.Row(c).Padding(t.Space(uikit.SpaceM), t.Space(uikit.SpaceM), 0).Gap(t.Space(uikit.SpaceM)).AlignItems(ui.Center).Children(func() {
-							uikit.Label(c, locales.IterationName(row.iteration, row.name)).FontFeatures("tnum").Grow(1).SingleLine()
-							if uikit.SecondaryButton(c, locales.InspectRetainedRun()).Disabled(row.recordID == 0).Clicked() {
+						// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+						// TODO(mygo 1.0): .Padding is an attribute now: put s.Padding(…) in the element's Style, given a signal or a function of the state
+						ui.Row().Padding(t.Space(uikit.SpaceM), t.Space(uikit.SpaceM), 0).Style(style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
+							uikit.Label(locales.IterationName(row.iteration, row.name)).FontFeatures("tnum").Grow(1).SingleLine()
+							if uikit.SecondaryButton(locales.InspectRetainedRun()).Disabled(row.recordID == 0).Clicked() {
 								a.experiments.scope, a.experiments.draftKey = nil, ""
 								a.experiments.pick(row.recordID)
 								a.experiments.open, r.open = true, false
@@ -716,22 +741,26 @@ func (a *app) runnerModal(c *ui.Context, t *ui.Theme) {
 						if row.failed && row.failure.label() != "" {
 							detail += " · " + row.failure.label()
 						}
-						uikit.Meta(c, detail).TextColor(color).Padding(0, t.Space(uikit.SpaceM)).SingleLine()
-						ui.Scroll(c).MaxHeight(150).Padding(0, t.Space(uikit.SpaceM)).Gap(t.Space(uikit.SpaceXS)).Children(func() {
+						uikit.Meta(detail).TextColor(color).Padding(0, t.Space(uikit.SpaceM)).SingleLine()
+						// TODO(mygo 1.0): .Padding(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+						// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceXS)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+						ui.ScrollView().Style(style.MaxHeight(150), style.Padding(0, t.Space(uikit.SpaceM)), style.Gap(t.Space(uikit.SpaceXS))).Children(func() {
 							for _, test := range row.tests {
-								testResultRow(c, test, a.openTestDiff)
+								testResultRow(test, a.openTestDiff)
 							}
 							for _, entry := range row.console {
-								uikit.Body(c, entry.Phase+" · "+entry.Kind+" · "+entry.Text).Selectable()
+								uikit.Body(entry.Phase + " · " + entry.Kind + " · " + entry.Text).Selectable()
 							}
 						})
 					}
-					ui.Row(c).Padding(t.Space(uikit.SpaceM)).Gap(t.Space(uikit.SpaceM)).Children(func() {
+					// TODO(mygo 1.0): .Padding(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+					// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+					ui.Row().Style(style.Padding(t.Space(uikit.SpaceM)), style.Gap(t.Space(uikit.SpaceM))).Children(func() {
 						disabled := r.running || r.report.StartedAt.IsZero()
-						if uikit.SecondaryButton(c, locales.ExportRunJSON()).Disabled(disabled).Clicked() {
+						if uikit.SecondaryButton(locales.ExportRunJSON()).Disabled(disabled).Clicked() {
 							a.exportRunReport(false)
 						}
-						if uikit.SecondaryButton(c, locales.ExportRunJUnit()).Disabled(disabled).Clicked() {
+						if uikit.SecondaryButton(locales.ExportRunJUnit()).Disabled(disabled).Clicked() {
 							a.exportRunReport(true)
 						}
 					})
@@ -747,27 +776,28 @@ func (a *app) runnerModal(c *ui.Context, t *ui.Theme) {
 				}
 				status = locales.RequestsSelected(selected)
 			}
-			uikit.Tip(c, uikit.Meta(c, status), locales.RunResultsLimitTip())
-			ui.Row(c).Gap(t.Space(uikit.SpaceM)).Justify(ui.End).Children(func() {
-				uikit.SecondaryButton(c, locales.LoadTest()).Disabled(r.running || a.remoteRunActive()).OnClick(a.openLoadRunner)
+			uikit.Tip(uikit.Meta(status), locales.RunResultsLimitTip())
+			// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			ui.Row().Style(style.Gap(t.Space(uikit.SpaceM)), style.Justify(style.End)).Children(func() {
+				uikit.SecondaryButton(locales.LoadTest()).Disabled(r.running || a.remoteRunActive()).OnClick(a.openLoadRunner)
 				if !r.running {
 					hasFailed := slices.ContainsFunc(r.rows, func(row runnerRow) bool { return row.failed })
-					if uikit.Tip(c, uikit.SecondaryButton(c, locales.RerunFailed()).Disabled(!hasFailed || a.loadRunner.running || a.remoteRunActive()), locales.RerunFailedRunnerTip()).Clicked() {
+					if uikit.Tip(uikit.SecondaryButton(locales.RerunFailed()).Disabled(!hasFailed || a.loadRunner.running || a.remoteRunActive()), locales.RerunFailedRunnerTip()).Clicked() {
 						a.rerunFailedRequests()
 					}
 				}
-				if uikit.SecondaryButton(c, locales.Close()).Clicked() {
+				if uikit.SecondaryButton(locales.Close()).Clicked() {
 					r.open = false
 				}
 				if r.running {
-					if uikit.PrimaryButton(c, locales.CancelRun()).Clicked() {
+					if uikit.PrimaryButton(locales.CancelRun()).Clicked() {
 						r.cancelled = true
 						r.cancel()
 						r.status = locales.StoppingStatus()
 					}
 					return
 				}
-				if uikit.PrimaryButton(c, locales.RunCollection()).Disabled(a.loadRunner.running || a.remoteRunActive() || len(r.steps) == 0).Clicked() {
+				if uikit.PrimaryButton(locales.RunCollection()).Disabled(a.loadRunner.running || a.remoteRunActive() || len(r.steps) == 0).Clicked() {
 					a.startRunner()
 				}
 			})

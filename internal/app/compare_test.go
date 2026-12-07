@@ -135,7 +135,7 @@ func TestCompareSelectionPersistsAcrossTheTwoCommands(t *testing.T) {
 	a.syncDocument()
 	a.builds++
 	var c *ui.Context
-	tt := ui.NewTester(func(ctx *ui.Context) { c = ctx; a.view(ctx) }, 1200, 780)
+	tt := ui.NewTester(func() { ctx := ui.Current(); c = ctx; a.view() }, 1200, 780)
 	tt.Frame()
 
 	selectAction := pick(a.actions(c), "compare.select")

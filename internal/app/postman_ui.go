@@ -15,6 +15,7 @@ import (
 	"github.com/baba983/vscroxy/internal/request"
 	"github.com/baba983/vscroxy/locales"
 	"github.com/egoist/mygo"
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 )
 
@@ -310,37 +311,40 @@ func (a *app) reportImport(title string, warnings []string, review ...string) {
 	a.dialogs.arrive(dialogImportReport)
 }
 
-func (a *app) importReportModal(c *ui.Context, t *ui.Theme) {
+func (a *app) importReportModal(t *ui.Theme) {
 	r := &a.importReport
 	if !r.open {
 		return
 	}
-	uikit.Modal(c, &r.open, locales.ImportReview(), func() {
-		uikit.DialogColumn(c, uikit.DialogMedium).Children(func() {
-			uikit.DialogTitle(c, locales.ImportReview())
-			uikit.Hint(c, r.title)
-			ui.Scroll(c).MinHeight(0).Shrink(1).Gap(t.Space(uikit.SpaceM)).Children(func() {
-				uikit.Hint(c, r.intro)
+	uikit.Modal(&r.open, locales.ImportReview(), func() {
+		uikit.DialogColumn(uikit.DialogMedium).Children(func() {
+			uikit.DialogTitle(locales.ImportReview())
+			uikit.Hint(r.title)
+			// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			ui.ScrollView().Style(s.MinHeight(0), s.Shrink(1), s.Gap(t.Space(uikit.SpaceM))).Children(func() {
+				uikit.Hint(r.intro)
+				// TODO(mygo 1.0): this loop runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 				for _, line := range r.lines {
 					// The bullet hangs: a wrapped line starts under the text, not the dot.
-					ui.Row(c).Gap(t.Space(uikit.SpaceS)).AlignItems(ui.Start).Children(func() {
-						uikit.Body(c, "•")
-						uikit.Body(c, line).Selectable().Grow(1).MinWidth(0)
+					// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceS)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+					ui.Row().Style(s.Gap(t.Space(uikit.SpaceS)), s.Align(s.Start)).Children(func() {
+						uikit.Body("•")
+						uikit.Body(line).Selectable().Grow(1).MinWidth(0)
 					})
 				}
 			})
-			uikit.DialogFooter(c).Children(func() {
+			uikit.DialogFooter().Children(func() {
 				if r.review != "" {
-					if uikit.PrimaryButton(c, locales.ReviewCollection()).Clicked() {
+					if uikit.PrimaryButton(locales.ReviewCollection()).Clicked() {
 						r.open = false
 						a.openSaved(r.review)
 					}
-					if uikit.SecondaryButton(c, locales.Done()).Clicked() {
+					if uikit.SecondaryButton(locales.Done()).Clicked() {
 						r.open = false
 					}
 					return
 				}
-				if uikit.PrimaryButton(c, locales.Ok()).Clicked() {
+				if uikit.PrimaryButton(locales.Ok()).Clicked() {
 					r.open = false
 				}
 			})

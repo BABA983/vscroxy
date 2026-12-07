@@ -81,8 +81,8 @@ func TestRequestSavePicksUpEveryTabsPendingEdit(t *testing.T) {
 			d.baseline = d.value()
 
 			var late func()
-			view := func(c *ui.Context) {
-				a.view(c)
+			view := func() {
+				a.view()
 				if late != nil {
 					late()
 					late = nil
@@ -134,8 +134,8 @@ func TestRequestSaveKeepsTheDocumentItWasRequestedFor(t *testing.T) {
 	app.openSaved("saved:a")
 
 	var switchToB func()
-	view := func(c *ui.Context) {
-		app.view(c)
+	view := func() {
+		app.view()
 		// Switch in the same input batch, right after Ctrl+S scheduled the
 		// save and before the deferred build runs it.
 		if switchToB != nil && app.requestSavePending > 0 {

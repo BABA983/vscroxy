@@ -272,9 +272,10 @@ func TestTestDiffScreenshots(t *testing.T) {
 			a := workspaceApp()
 			testDiffFixture(t, a)
 			theme := uikit.Theme(dark)
-			tt := ui.NewTester(func(c *ui.Context) {
+			tt := ui.NewTester(func() {
+				c := ui.Current()
 				c.SetTheme(theme)
-				a.view(c)
+				a.view()
 			}, 1300, 820)
 			tt.SetLocale("en-US")
 			tt.SetScale(2)

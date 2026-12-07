@@ -12,6 +12,7 @@ import (
 	"github.com/baba983/vscroxy/internal/uikit"
 	"github.com/baba983/vscroxy/locales"
 	"github.com/egoist/mygo"
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 )
 
@@ -166,65 +167,75 @@ func (a *app) openOverview() {
 	a.sidebarChoice = "overview"
 }
 
-func (a *app) overviewView(c *ui.Context, t *ui.Theme) {
+func (a *app) overviewView(t *ui.Theme) {
+	c := ui.Current()
 	flows := a.overviewFlows()
 	stats := a.cachedOverview()
 	p := uikit.Colors(t)
-	ui.Column(c).Grow(1).FillWidth().MinHeight(0).Children(func() {
-		ui.Row(c).Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceL)).Gap(t.Space(uikit.SpaceM)).MinHeight(uikit.HeightControl).AlignItems(ui.Center).Wrap().Children(func() {
-			uikit.Heading(c, locales.Overview()).NoWrap()
-			uikit.Segmented(c, (*int)(&a.overviewScope), locales.Session(), locales.Selection())
-			ui.Spacer(c)
+	ui.Column().Style(style.Grow(1), style.Width(style.Fill), style.MinHeight(0)).Children(func() {
+		// TODO(mygo 1.0): .Padding(t.Space(uikit.SpaceXS)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		ui.Row().Style(style.Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceL)), style.Gap(t.Space(uikit.SpaceM)), style.MinHeight(uikit.HeightControl), style.Align(style.Center), style.Wrap(true)).Children(func() {
+			uikit.Heading(locales.Overview()).NoWrap()
+			uikit.Segmented((*int)(&a.overviewScope), locales.Session(), locales.Selection())
+			ui.Spacer()
 			disabled := len(flows) == 0
-			if uikit.SecondaryButton(c, locales.CopyReport()).Disabled(disabled).Clicked() {
+			if uikit.SecondaryButton(locales.CopyReport()).Disabled(disabled).Clicked() {
+				// TODO(mygo 1.0): c.Services is gone: take c := ui.Current() before a goroutine starts and change signals in c.Post
 				c.Services().WriteClipboard(a.overviewReport(stats))
 				a.done(locales.CopiedReport())
 			}
-			if uikit.SecondaryButton(c, locales.ExportMarkdownReport()).Disabled(disabled).Clicked() {
+			if uikit.SecondaryButton(locales.ExportMarkdownReport()).Disabled(disabled).Clicked() {
 				a.exportOverviewReport(stats)
 			}
 		})
-		ui.Divider(c)
+		ui.Divider()
 		if len(flows) == 0 {
-			uikit.Hint(c, locales.OverviewEmpty()).Padding(t.Space(uikit.SpaceXL))
+			uikit.Hint(locales.OverviewEmpty()).Padding(t.Space(uikit.SpaceXL))
 			return
 		}
-		ui.Scroll(c).Grow(1).MinHeight(0).Padding(t.Space(uikit.SpaceL)).Gap(t.Space(uikit.SpaceXL)).Children(func() {
-			uikit.Meta(c, a.overviewScopeLine(len(flows))).FontFeatures("tnum")
-			ui.Row(c).Gap(t.Space(uikit.SpaceL)).Wrap().Children(func() {
-				overviewStat(c, t, locales.Captures(), fmt.Sprint(stats.captures))
-				overviewStat(c, t, locales.ResponseBytesLabel(), fmt.Sprint(stats.resBytes))
-				overviewStat(c, t, locales.Errors(), fmt.Sprint(stats.errors))
-				overviewStat(c, t, locales.IncompleteBodiesLabel(), fmt.Sprint(stats.incomplete))
+		// TODO(mygo 1.0): .Padding(t.Space(uikit.SpaceL)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceXL)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		ui.ScrollView().Style(style.Grow(1), style.MinHeight(0), style.Padding(t.Space(uikit.SpaceL)), style.Gap(t.Space(uikit.SpaceXL))).Children(func() {
+			uikit.Meta(a.overviewScopeLine(len(flows))).FontFeatures("tnum")
+			// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceL)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			ui.Row().Style(style.Gap(t.Space(uikit.SpaceL)), style.Wrap(true)).Children(func() {
+				overviewStat(t, locales.Captures(), fmt.Sprint(stats.captures))
+				overviewStat(t, locales.ResponseBytesLabel(), fmt.Sprint(stats.resBytes))
+				overviewStat(t, locales.Errors(), fmt.Sprint(stats.errors))
+				overviewStat(t, locales.IncompleteBodiesLabel(), fmt.Sprint(stats.incomplete))
 			})
-			overviewSection(c, t, locales.TopApps())
-			overviewBars(c, t, stats.apps, 8, false, false, p.Primary)
-			overviewSection(c, t, locales.TopDomains())
-			overviewBars(c, t, stats.domains, 8, true, true, p.Info)
-			overviewSection(c, t, locales.StatusCodes())
-			overviewStatuses(c, t, stats)
-			overviewSection(c, t, locales.Bandwidth())
-			overviewBandwidth(c, t, stats)
+			overviewSection(t, locales.TopApps())
+			overviewBars(t, stats.apps, 8, false, false, p.Primary)
+			overviewSection(t, locales.TopDomains())
+			overviewBars(t, stats.domains, 8, true, true, p.Info)
+			overviewSection(t, locales.StatusCodes())
+			overviewStatuses(t, stats)
+			overviewSection(t, locales.Bandwidth())
+			overviewBandwidth(t, stats)
 		})
 	})
 }
 
-func overviewStat(c *ui.Context, t *ui.Theme, label, value string) {
-	ui.Column(c).Padding(t.Space(uikit.SpaceM), t.Space(uikit.SpaceL)).Gap(t.Space(uikit.SpaceHair)).MinWidth(uikit.WidthPicker).Radius(uikit.RadiusControl).Background(uikit.Colors(t).Window).Children(func() {
-		uikit.Heading(c, value).FontFeatures("tnum")
-		uikit.Meta(c, label).FontFeatures("tnum")
+func overviewStat(t *ui.Theme, label, value string) {
+	// TODO(mygo 1.0): .Padding(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceHair)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	// TODO(mygo 1.0): .Background(uikit.Colors(t).Window) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	ui.Column().Style(style.Padding(t.Space(uikit.SpaceM), t.Space(uikit.SpaceL)), style.Gap(t.Space(uikit.SpaceHair)), style.MinWidth(uikit.WidthPicker), style.Radius(uikit.RadiusControl), style.Background(uikit.Colors(t).Window)).Children(func() {
+		uikit.Heading(value).FontFeatures("tnum")
+		uikit.Meta(label).FontFeatures("tnum")
 	})
 }
 
-func overviewSection(c *ui.Context, t *ui.Theme, title string) {
-	uikit.BodyStrong(c, title).Margin(t.Space(uikit.SpaceXS), 0, 0, 0)
+func overviewSection(t *ui.Theme, title string) {
+	uikit.BodyStrong(title).Margin(t.Space(uikit.SpaceXS), 0, 0, 0)
 }
 
 // overviewBars lists the busiest rows with a share bar; zero counts draw
 // nothing, so a quiet session does not show empty tracks.
-func overviewBars(c *ui.Context, t *ui.Theme, rows []overviewCount, limit int, withBytes, byBytes bool, color ui.Color) {
+func overviewBars(t *ui.Theme, rows []overviewCount, limit int, withBytes, byBytes bool, color style.Color) {
 	if len(rows) == 0 {
-		uikit.Hint(c, locales.None())
+		uikit.Hint(locales.None())
 		return
 	}
 	var total int64
@@ -235,24 +246,27 @@ func overviewBars(c *ui.Context, t *ui.Theme, rows []overviewCount, limit int, w
 		}
 		total += int64(row.count)
 	}
-	ui.Column(c).Gap(t.Space(uikit.SpaceS)).Children(func() {
+	// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceS)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	ui.Column().Style(style.Gap(t.Space(uikit.SpaceS))).Children(func() {
 		for _, row := range rows[:min(limit, len(rows))] {
 			name := row.name
 			if name == "" {
 				name = locales.UnknownApp()
 			}
-			ui.Column(c).Gap(t.Space(uikit.SpaceHair)).Children(func() {
-				ui.Row(c).Gap(t.Space(uikit.SpaceM)).AlignItems(ui.Center).Children(func() {
-					uikit.Body(c, name).SingleLine().Grow(1)
-					uikit.Meta(c, fmt.Sprint(row.count)).FontFeatures("tnum")
+			// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceHair)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			ui.Column().Style(style.Gap(t.Space(uikit.SpaceHair))).Children(func() {
+				// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+				ui.Row().Style(style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
+					uikit.Body(name).SingleLine().Grow(1)
+					uikit.Meta(fmt.Sprint(row.count)).FontFeatures("tnum")
 					if withBytes {
-						uikit.Meta(c, locales.ResponseBytes(int(row.bytes))).FontFeatures("tnum").Width(150)
+						uikit.Meta(locales.ResponseBytes(int(row.bytes))).FontFeatures("tnum").Width(150)
 					}
 					share := float64(row.count)
 					if byBytes {
 						share = float64(row.bytes)
 					}
-					uikit.Meta(c, fmt.Sprintf("%.0f%%", 100*share/float64(total))).FontFeatures("tnum").Width(45)
+					uikit.Meta(fmt.Sprintf("%.0f%%", 100*share/float64(total))).FontFeatures("tnum").Width(45)
 				})
 				if total > 0 {
 					share := float32(row.count)
@@ -260,9 +274,12 @@ func overviewBars(c *ui.Context, t *ui.Theme, rows []overviewCount, limit int, w
 						share = float32(row.bytes)
 					}
 					if share > 0 {
-						ui.Row(c).Height(4).Radius(2).Background(uikit.Colors(t).Muted).Children(func() {
-							ui.Box(c).Grow(share).Height(4).Radius(2).Background(color)
-							ui.Box(c).Grow(float32(total) - share).Height(4)
+						// TODO(mygo 1.0): .Background(uikit.Colors(t).Muted) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+						ui.Row().Style(style.Height(4), style.Radius(2), style.Background(uikit.Colors(t).Muted)).Children(func() {
+							// TODO(mygo 1.0): .Grow(share) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Grow(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+							ui.Box().Style(style.Grow(share), style.Height(4), style.Radius(2), style.Background(color))
+							// TODO(mygo 1.0): .Grow(float32(total) - share) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Grow(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+							ui.Box().Style(style.Grow(float32(total)-share), style.Height(4))
 						})
 					}
 				}
@@ -271,13 +288,14 @@ func overviewBars(c *ui.Context, t *ui.Theme, rows []overviewCount, limit int, w
 	})
 }
 
-func overviewStatuses(c *ui.Context, t *ui.Theme, stats overviewStats) {
+func overviewStatuses(t *ui.Theme, stats overviewStats) {
 	p := uikit.Colors(t)
 	total := 0
 	for _, count := range stats.statuses {
 		total += count
 	}
-	ui.Column(c).Gap(t.Space(uikit.SpaceS)).Children(func() {
+	// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceS)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	ui.Column().Style(style.Gap(t.Space(uikit.SpaceS))).Children(func() {
 		for i, count := range stats.statuses {
 			if count == 0 {
 				continue
@@ -295,28 +313,35 @@ func overviewStatuses(c *ui.Context, t *ui.Theme, stats overviewStats) {
 			case 5:
 				label, color = locales.NoResponse(), p.Danger
 			}
-			ui.Column(c).Gap(t.Space(uikit.SpaceHair)).Children(func() {
-				ui.Row(c).Gap(t.Space(uikit.SpaceM)).AlignItems(ui.Center).Children(func() {
-					uikit.Mono(c, label).Width(90)
-					uikit.Meta(c, fmt.Sprint(count)).FontFeatures("tnum").Grow(1)
-					uikit.Meta(c, fmt.Sprintf("%.0f%%", 100*float64(count)/float64(total))).FontFeatures("tnum").Width(45)
+			// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceHair)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			ui.Column().Style(style.Gap(t.Space(uikit.SpaceHair))).Children(func() {
+				// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+				ui.Row().Style(style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
+					uikit.Mono(label).Width(90)
+					uikit.Meta(fmt.Sprint(count)).FontFeatures("tnum").Grow(1)
+					uikit.Meta(fmt.Sprintf("%.0f%%", 100*float64(count)/float64(total))).FontFeatures("tnum").Width(45)
 				})
-				ui.Row(c).Height(4).Radius(2).Background(p.Muted).Children(func() {
-					ui.Box(c).Grow(float32(count)).Height(4).Radius(2).Background(color)
-					ui.Box(c).Grow(float32(total - count)).Height(4)
+				// TODO(mygo 1.0): .Background(p.Muted) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+				ui.Row().Style(style.Height(4), style.Radius(2), style.Background(p.Muted)).Children(func() {
+					// TODO(mygo 1.0): .Grow(float32(count)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Grow(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+					// TODO(mygo 1.0): .Background(color) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+					ui.Box().Style(style.Grow(float32(count)), style.Height(4), style.Radius(2), style.Background(color))
+					// TODO(mygo 1.0): .Grow(float32(total - count)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Grow(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+					ui.Box().Style(style.Grow(float32(total-count)), style.Height(4))
 				})
 			})
 		}
 	})
 }
 
-func overviewBandwidth(c *ui.Context, t *ui.Theme, stats overviewStats) {
-	ui.Column(c).Gap(t.Space(uikit.SpaceXS)).Children(func() {
-		uikit.Body(c, locales.RequestBytes(int(stats.reqBytes))).FontFeatures("tnum")
-		uikit.Body(c, locales.ResponseBytes(int(stats.resBytes))).FontFeatures("tnum")
-		uikit.Body(c, locales.TotalBytes(int(stats.reqBytes+stats.resBytes))).FontFeatures("tnum").FontWeight(500)
+func overviewBandwidth(t *ui.Theme, stats overviewStats) {
+	// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceXS)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	ui.Column().Style(style.Gap(t.Space(uikit.SpaceXS))).Children(func() {
+		uikit.Body(locales.RequestBytes(int(stats.reqBytes))).FontFeatures("tnum")
+		uikit.Body(locales.ResponseBytes(int(stats.resBytes))).FontFeatures("tnum")
+		uikit.Body(locales.TotalBytes(int(stats.reqBytes + stats.resBytes))).FontFeatures("tnum").FontWeight(500)
 	})
-	ui.Divider(c)
+	ui.Divider()
 }
 
 func (a *app) overviewScopeLine(captures int) string {

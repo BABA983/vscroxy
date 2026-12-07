@@ -11,9 +11,13 @@ import (
 	"github.com/baba983/vscroxy/internal/uikit"
 	"github.com/baba983/vscroxy/locales"
 	"github.com/egoist/mygo"
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 )
 
+// TODO(mygo 1.0): ui.ListState is gone: List takes items, a key and a row function; selection is a *ui.Signal[K] or a *ui.Set[K]
+// TODO(mygo 1.0): ui.Handle is gone: an ui.Element lasts as long as the element; keep it with .Ref(&el)
+// TODO(mygo 1.0): ui.Services is gone: take c := ui.Current() before a goroutine starts and change signals in c.Post
 // desktopWorkbench owns presentation, not the capture view's filters or choice.
 // Focusing an inspector is temporary; only the normal layout is persisted.
 type desktopWorkbench struct {
@@ -62,12 +66,14 @@ type desktopWorkbench struct {
 
 func (w *desktopWorkbench) openPalette() {
 	w.paletteOpen, w.query, w.command = true, "", 0
-	w.commands.ScrollTo(0, ui.Start)
+	w.commands.ScrollTo(0, style.Start)
 }
 
 // workspaceWidth is the room the main column has beside the sidebar, before
 // the request workspace's own right sidebar takes its share.
-func (a *app) workspaceWidth(c *ui.Context) float32 {
+func (a *app) workspaceWidth() float32 {
+	c := ui.Current()
+	// TODO(mygo 1.0): c.Size() returns a ui.Reader[ui.Size] (.Get().Width, .Get().Height) in 1.0: read it with Get in a binding to follow it
 	width, _ := c.Size()
 	if a.inspectorInWindow {
 		return width
@@ -80,8 +86,8 @@ func (a *app) workspaceWidth(c *ui.Context) float32 {
 
 // contentWidth is the room the request editor itself has: the main column
 // less the right sidebar when it is open.
-func (a *app) contentWidth(c *ui.Context) float32 {
-	width := a.workspaceWidth(c)
+func (a *app) contentWidth() float32 {
+	width := a.workspaceWidth()
 	if a.rightSidebarShown() {
 		width -= clampRightSidebar(cmp.Or(a.rightSidebar.width, 280)) + 1
 	}
@@ -103,9 +109,10 @@ func (a *app) sidebarShown() bool {
 		a.windowWidth >= sidebarMinWidth && a.page != pageRuns && a.page != pageSettings
 }
 
-func (a *app) desktopContent(c *ui.Context) {
+func (a *app) desktopContent() {
+	c := ui.Current()
 	w := &a.workbench
-	available := a.contentWidth(c)
+	available := a.contentWidth()
 	// Even an explicitly requested side inspector yields on small windows.
 	// It returns, with its own divider position, when there is room again.
 	w.sideBySide = w.layout == "right" && available >= 1000
@@ -113,37 +120,39 @@ func (a *app) desktopContent(c *ui.Context) {
 		w.sidePercent = 64
 	}
 	content := func() {
-		a.tabBar(c, c.Theme())
+		a.tabBar(c.Theme())
 		switch a.page {
 		case pageRuns:
 			if !a.experiments.open {
-				a.experimentsView(c, c.Theme(), true)
+				a.experimentsView(c.Theme(), true)
 			}
 		case pageAPI:
-			a.apiView(c, c.Theme())
+			a.apiView(c.Theme())
 		case pageRequest:
-			ui.Column(c).Grow(1).FillWidth().MinHeight(0).Children(func() {
-				a.documentHeader(c, c.Theme())
-				a.composeView(c, c.Theme())
+			ui.Column().Style(style.Grow(1), style.Width(style.Fill), style.MinHeight(0)).Children(func() {
+				a.documentHeader(c.Theme())
+				a.composeView(c.Theme())
 			})
 		case pageSession:
-			a.sessionsView(c, c.Theme())
+			a.sessionsView(c.Theme())
 		case pageDiagnostics:
-			a.diagnosticsView(c, c.Theme())
+			a.diagnosticsView(c.Theme())
 		case pageOverview:
-			a.overviewView(c, c.Theme())
+			a.overviewView(c.Theme())
 		case pageDiff:
-			a.diffWorkspaceView(c, c.Theme())
+			a.diffWorkspaceView(c.Theme())
 		case pageSettings:
-			a.settingsPage(c, c.Theme())
+			a.settingsPage(c.Theme())
 		default:
-			ui.Column(c).Grow(1).FillWidth().MinHeight(0).Children(func() {
+			ui.Column().Style(style.Grow(1), style.Width(style.Fill), style.MinHeight(0)).Children(func() {
 				if w.focused && !a.inspectorDetached {
-					ui.Row(c).Height(uikit.HeightControl).Padding(0, c.Theme().Space(uikit.SpaceL)).Gap(c.Theme().Space(uikit.SpaceM)).AlignItems(ui.Center).Children(func() {
-						a.actionButton(c, "view.focus-inspector", locales.BackToList())
-						uikit.Meta(c, locales.InspectorFocusCtrlCmdShift())
+					// TODO(mygo 1.0): .Padding(c.Theme().Space(uikit.SpaceL)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+					// TODO(mygo 1.0): .Gap(c.Theme().Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+					ui.Row().Style(style.Height(uikit.HeightControl), style.Padding(0, c.Theme().Space(uikit.SpaceL)), style.Gap(c.Theme().Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
+						a.actionButton("view.focus-inspector", locales.BackToList())
+						uikit.Meta(locales.InspectorFocusCtrlCmdShift())
 					})
-					a.detail(c)
+					a.detail()
 					return
 				}
 				if a.guide {
@@ -152,19 +161,19 @@ func (a *app) desktopContent(c *ui.Context) {
 					// no traffic, the banner once there is.
 					a.advanceGuide()
 					if a.guide && len(a.flows) == 0 {
-						a.setupGuide(c)
+						a.setupGuide()
 						return
 					}
 				}
 				if a.views.split && !w.focused && !a.inspectorDetached {
-					a.captureSplitView(c, available)
+					a.captureSplitView(available)
 					return
 				}
-				table := func() { a.captureTableRegion(c) }
+				table := func() { a.captureTableRegion() }
 				chrome := func(width float32) {
-					a.captureToolbar(c, c.Theme(), width)
-					a.guideBanner(c, c.Theme())
-					a.certificateBanner(c, c.Theme())
+					a.captureToolbar(c.Theme(), width)
+					a.guideBanner(c.Theme())
+					a.certificateBanner(c.Theme())
 				}
 				empty := len(a.visible) == 0 && !a.activity.active()
 				// Keep the plot and its pointer capture in the same split while
@@ -204,9 +213,10 @@ func (a *app) desktopContent(c *ui.Context) {
 					list := func() { chrome(listWidth); table() }
 					detail := func() {
 						if !empty {
-							a.detail(c)
+							a.detail()
 						}
 					}
+					// TODO(mygo 1.0): c.Key is gone: give an element its key with .Key(k), and keyed rows with ui.For
 					split(c.Key("right-inspector"), percent, list, detail).SplitReset(64).Grow(1).FillWidth().MinHeight(0)
 				} else {
 					chrome(0)
@@ -226,7 +236,7 @@ func (a *app) desktopContent(c *ui.Context) {
 					}
 					split(c.Key("bottom-inspector"), percent, table, func() {
 						if !empty {
-							a.detail(c)
+							a.detail()
 						}
 					}).SplitReset(reset).Grow(1).FillWidth().MinHeight(0)
 				}
@@ -234,9 +244,9 @@ func (a *app) desktopContent(c *ui.Context) {
 		}
 		// The panel shares this page's column: wrapping the page in another
 		// Column would perturb committed focus between frames.
-		a.bottomPanelView(c)
+		a.bottomPanelView()
 	}
-	ui.Column(c).Grow(1).FillWidth().MinHeight(0).Children(content)
+	ui.Column().Style(style.Grow(1), style.Width(style.Fill), style.MinHeight(0)).Children(content)
 }
 
 var captureKinds = []string{"All", "HTTP", "HTTPS", "WebSocket", "SSE", "JSON", "Images", "HTML", "Form", "XML", "JS", "CSS", "Media", "h1", "h2"}
@@ -256,14 +266,15 @@ func protocolChipLabel(name string) string {
 
 // protocolChipsWidth is the room the six type chips need with every label
 // whole: its text, the padding on both sides, and the gaps between.
-func protocolChipsWidth(c *ui.Context) float32 {
+func protocolChipsWidth() float32 {
+	c := ui.Current()
 	t := c.Theme()
 	var width float32
 	for i, name := range captureProtocols {
 		if i > 0 {
 			width += t.Space(uikit.SpaceHair)
 		}
-		width += 2*t.Space(uikit.SpaceS) + paneTextWidth(c, protocolChipLabel(name), uikit.TextMeta, 400)
+		width += 2*t.Space(uikit.SpaceS) + paneTextWidth(protocolChipLabel(name), uikit.TextMeta, 400)
 	}
 	return width
 }
@@ -271,9 +282,9 @@ func protocolChipsWidth(c *ui.Context) float32 {
 // searchPlaceholder is what the search field says it searches. The whole
 // sentence names the operators the field takes; a field too narrow for it says
 // only what it searches, because a cut-off word reads as a broken field.
-func (a *app) searchPlaceholder(c *ui.Context) string {
+func (a *app) searchPlaceholder() string {
 	placeholder := locales.SearchPlaceholder()
-	if w := a.search.Bounds(c).W; w > 0 && paneTextWidth(c, placeholder, uikit.TextBody, 400) > w-12 {
+	if w := a.search.Bounds().W; w > 0 && paneTextWidth(placeholder, uikit.TextBody, 400) > w-12 {
 		placeholder = locales.SearchHostOrPath()
 	}
 	return placeholder
@@ -288,16 +299,17 @@ func (a *app) captureConditionsBeyondTime() bool {
 		a.filterTriage != (captureTriage{}) || a.filterAny
 }
 
-func (a *app) captureToolbar(c *ui.Context, t *ui.Theme, listWidth float32) {
+func (a *app) captureToolbar(t *ui.Theme, listWidth float32) {
 	// Leaving the search field applies what was typed, just as Enter does.
 	// Once the field is gone its text can still hold a filter that nothing
 	// will commit, so remember it at the moment focus leaves.
-	focused := a.search.Focused(c)
+	c := ui.Current()
+	focused := a.search.Focused()
 	if a.searchFocused && !focused {
 		a.rememberFilterHistory(a.query)
 	}
 	a.searchFocused = focused
-	width := a.contentWidth(c)
+	width := a.contentWidth()
 	// The list's own width, not the window's: with the inspector beside the
 	// table, the toolbar ends at the table's edge.
 	rowWidth := width
@@ -333,7 +345,7 @@ func (a *app) captureToolbar(c *ui.Context, t *ui.Theme, listWidth float32) {
 		protocolReserve += activityWidth
 	}
 	stripRoom := min(302, max(120, rowWidth-136-16-protocolReserve))
-	chipsWidth := protocolChipsWidth(c)
+	chipsWidth := protocolChipsWidth()
 	showChips := rowWidth >= 460 && (!a.captureConditionsBeyondTime() || rowWidth >= 900) && chipsWidth <= stripRoom
 	// When the six chips cannot sit whole, one compact type control replaces
 	// them and keeps every kind in its menu. Below 460 points, or while the
@@ -345,40 +357,49 @@ func (a *app) captureToolbar(c *ui.Context, t *ui.Theme, listWidth float32) {
 	}
 	a.captureChipsShown = showChips
 	// A filter bar is the pane header's height: 32, with the controls at 24.
-	ui.Row(c).Height(uikit.HeightTabs).Padding(0, t.Space(uikit.SpaceL)).AlignItems(ui.Center).
-		Border(0, t.Border).BorderWidth(0, 0, 1, 0).Children(func() {
+	// TODO(mygo 1.0): .Padding(t.Space(uikit.SpaceL)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	// TODO(mygo 1.0): .Border(t.Border) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Border(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	ui.Row().Style(style.Height(uikit.HeightTabs), style.Padding(0, t.Space(uikit.SpaceL)), style.Align(style.Center), style.BorderWidth(0), style.BorderWidth(0, 0, 1, 0), style.BorderColor(t.Border)).Children(func() {
 		// The bar belongs to the table, not to the window: with the inspector
 		// beside it, its search, protocol filters and actions end at the
 		// table's own edge instead of reaching over the inspector.
-		row := ui.Row(c).Gap(t.Space(uikit.SpaceM)).AlignItems(ui.Center)
+		// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		row := ui.Row().Style(style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center))
 		if listWidth > 0 {
+			// TODO(mygo 1.0): .MinWidth is an attribute now: put s.MinWidth(…) in the element's Style, given a signal or a function of the state
+			// TODO(mygo 1.0): .Width is an attribute now: put s.Width(…) in the element's Style, given a signal or a function of the state
 			row.Width(max(0, listWidth-2*t.Space(uikit.SpaceL))).MinWidth(0)
 		} else {
+			// TODO(mygo 1.0): .Grow is an attribute now: put s.Grow(…) in the element's Style, given a signal or a function of the state
 			row.Grow(1)
 		}
 		row.Children(func() {
 			// The field's sides take SearchField's inset, so chips and the
 			// placeholder clear its edge.
-			box := ui.Row(c).Grow(1).MinWidth(uikit.WidthField).Height(uikit.HeightRow).Gap(t.Space(uikit.SpaceXS)).Padding(0, t.Space(uikit.SpaceM)).AlignItems(ui.Center)
-			uikit.FieldFace(c, box, a.search.Focused(c)).Children(func() {
+			// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceXS)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			// TODO(mygo 1.0): .Padding(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			box := ui.Row().Style(style.Grow(1), style.MinWidth(uikit.WidthField), style.Height(uikit.HeightRow), style.Gap(t.Space(uikit.SpaceXS)), style.Padding(0, t.Space(uikit.SpaceM)), style.Align(style.Center))
+			uikit.FieldFace(box, a.search.Focused()).Children(func() {
 				// Chips first, then the input: a condition is narrowed one
 				// token at a time and stays where it was put.
+				// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 				if a.conditionsActive() {
 					// The strip takes the room its chips need, down to what the
 					// input leaves it; its thumb sits on the field's edge, under
 					// the chips' text rather than over their buttons.
-					ui.ScrollHorizontal(c).Shrink(1).MinWidth(0).FillHeight().ScrollbarInsets(0, 0, -4).Children(func() {
-						a.captureConditions(c)
+					ui.ScrollView().Style(style.Direction(style.Horizontal), style.Overflow(style.ScrollX), style.Shrink(1), style.MinWidth(0), style.Height(style.Fill)).ScrollbarInsets(0, 0, -4).Children(func() {
+						a.captureConditions()
 					})
 				}
-				placeholder := a.searchPlaceholder(c)
+				placeholder := a.searchPlaceholder()
 				// The query field carries its own tokens and completion popup,
 				// so it takes the combobox base rather than the ready-made field.
+				// TODO(mygo 1.0): c.Key is gone: give an element its key with .Key(k), and keyed rows with ui.For
 				cb := uikit.ComboboxBase(c.Key("capture-search"+a.captureSearchKey), &a.query)
-				search := uikit.Tip(c, cb.Input.Bind(&a.search).Label(locales.SearchHostOrPath()).Placeholder(placeholder),
+				search := uikit.Tip(cb.Input.Bind(&a.search).Label(locales.SearchHostOrPath()).Placeholder(placeholder),
 					cmp.Or(a.queryProblem, a.searchProblem, locales.SearchHostAndPathIncluding())).
-					Height(uikit.HeightRow).Padding(0, t.Space(uikit.SpaceXS)).Grow(1).MinWidth(min(120, width/6)).FocusRing(false).Border(0, ui.Color{}).
-					OnShortcut(0, ui.KeyEscape, func() { a.clearQuery(c) })
+					Height(uikit.HeightRow).Padding(0, t.Space(uikit.SpaceXS)).Grow(1).MinWidth(min(120, width/6)).FocusRing(false).Border(0, style.Color{}).
+					OnShortcut(0, ui.KeyEscape, func() { a.clearQuery() })
 				if a.queryProblem != "" || a.searchProblem != "" {
 					search.TextColor(t.Danger)
 				}
@@ -399,17 +420,17 @@ func (a *app) captureToolbar(c *ui.Context, t *ui.Theme, listWidth float32) {
 				_, _, prefix := queryTokenAt(a.query, caret)
 				suggestions := a.querySuggestions(prefix, !cb.Filtering())
 				first := false
-				uikit.ComboboxPopup(c, cb, func(panel ui.Element) {
+				uikit.ComboboxPopup(cb, func(panel ui.Element) {
 					panel.Padding(t.Space(uikit.SpaceXS)).Margin(t.Space(uikit.SpaceS), 0, 0, 0)
 					for _, s := range suggestions[:min(len(suggestions), maxQuerySuggestions)] {
-						item := cb.Item(s.text).Label(s.text).Height(uikit.HeightRow).Padding(0, t.Space(uikit.SpaceM)).Gap(t.Space(uikit.SpaceL)).Radius(uikit.RadiusInner).AlignItems(ui.Center)
+						item := cb.Item(s.text).Label(s.text).Height(uikit.HeightRow).Padding(0, t.Space(uikit.SpaceM)).Gap(t.Space(uikit.SpaceL)).Radius(uikit.RadiusInner).AlignItems(style.Center)
 						if item.Highlighted() {
 							item.Background(uikit.Colors(t).Accent).TextColor(t.Text)
 							first = first || s == suggestions[0]
 						}
 						item.Children(func() {
-							uikit.Mono(c, s.text).TextColor(t.Text).SingleLine().Grow(1)
-							uikit.Meta(c, s.hint).SingleLine()
+							uikit.Mono(s.text).TextColor(t.Text).SingleLine().Grow(1)
+							uikit.Meta(s.hint).SingleLine()
 						})
 					}
 				})
@@ -432,7 +453,7 @@ func (a *app) captureToolbar(c *ui.Context, t *ui.Theme, listWidth float32) {
 				// anything. Up opens it on its last option.
 				case cb.Open() && !a.queryOpen && !cb.Filtering() && !search.Clicked() && (first || len(suggestions) == 0):
 					cb.SetOpen(false)
-					a.focusTraffic(c)
+					a.focusTraffic()
 				// Closed rather than open with nothing in it, so that Down
 				// opening it again can be told apart.
 				case cb.Open() && len(suggestions) == 0:
@@ -452,34 +473,43 @@ func (a *app) captureToolbar(c *ui.Context, t *ui.Theme, listWidth float32) {
 					a.rememberFilterHistory(a.query)
 					a.commitQuery(true)
 					if a.queryProblem == "" && a.searchProblem == "" {
-						a.focusTraffic(c)
+						a.focusTraffic()
 					}
 				}
 				if a.filtersActive() {
-					if uikit.RowIconButton(c, locales.ResetAll(), locales.ResetAllConditions(), closeIcon).Clicked() {
+					if uikit.RowIconButton(locales.ResetAll(), locales.ResetAllConditions(), closeIcon).Clicked() {
 						a.views.resetFilters(a)
 					}
 				}
 				// The conditions the field cannot spell -- the dialog's own
 				// fields, the time range -- open from the field's end, so the
 				// search is the one way to narrow the list.
-				if uikit.RowIconButton(c, locales.Filters(), locales.StatusHeaderBodyMethodDuration(), filterIcon).Clicked() {
+				if uikit.RowIconButton(locales.Filters(), locales.StatusHeaderBodyMethodDuration(), filterIcon).Clicked() {
 					a.openFilter()
 				}
 			})
+			// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 			if showChips {
-				ui.ScrollHorizontal(c).Width(protocolWidth).Height(uikit.HeightRow).Children(func() {
+				// TODO(mygo 1.0): .Width(protocolWidth) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Width(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+				ui.ScrollView().Style(style.Direction(style.Horizontal), style.Overflow(style.ScrollX), style.Width(protocolWidth), style.Height(uikit.HeightRow)).Children(func() {
 					// Images and HTML live in the menu but remain valid selections.
 					// The kinds read as tabs over the list: the chosen one is the
 					// tabs' tinted chip, with no track behind them.
 					p := uikit.Colors(t)
 					// Bare: each protocol chip has a count and a short label, which uikit.Segmented does not take.
-					segments := ui.SegmentedBase(c, &a.chip, len(captureKinds))
+					// TODO(mygo 1.0): ui.SegmentedBase takes a signal in 1.0, not a pointer: keep a.chip in a *ui.Signal and pass it
+					segments := ui.SegmentedBase(&a.chip)
 					segments.Track.Label(locales.ProtocolAndContentTypeLabel()).Height(uikit.HeightRow).Gap(t.Space(uikit.SpaceHair)).Children(func() {
 						for i, name := range captureProtocols {
 							label := protocolChipLabel(name)
-							segment := segments.Segment(i).Label(locales.ProtocolAndContentType(name)).Height(uikit.HeightRow).
-								Padding(0, t.Space(uikit.SpaceS)).Radius(uikit.RadiusControl).AlignItems(ui.Center).TextColor(t.TextMuted)
+							// TODO(mygo 1.0): .Segment() takes no index in 1.0: the first call makes segment 0, the next segment 1, so call it in their order (it was i)
+							// TODO(mygo 1.0): .TextColor is an attribute now: put s.TextColor(…) in the element's Style, given a signal or a function of the state
+							// TODO(mygo 1.0): .AlignItems is an attribute now: put s.AlignItems(…) in the element's Style, given a signal or a function of the state
+							// TODO(mygo 1.0): .Radius is an attribute now: put s.Radius(…) in the element's Style, given a signal or a function of the state
+							// TODO(mygo 1.0): .Padding is an attribute now: put s.Padding(…) in the element's Style, given a signal or a function of the state
+							// TODO(mygo 1.0): .Height is an attribute now: put s.Height(…) in the element's Style, given a signal or a function of the state
+							segment := segments.Segment().Label(locales.ProtocolAndContentType(name)).Height(uikit.HeightRow).
+								Padding(0, t.Space(uikit.SpaceS)).Radius(uikit.RadiusControl).AlignItems(style.Center).TextColor(t.TextMuted)
 							switch {
 							case a.chip == i:
 								// A filter's chosen tab is a neutral face: green is
@@ -491,7 +521,7 @@ func (a *app) captureToolbar(c *ui.Context, t *ui.Theme, listWidth float32) {
 								segment.Background(t.SurfaceHover)
 							}
 							segment.Children(func() {
-								uikit.Caption(c, label)
+								uikit.Caption(label)
 							})
 						}
 					})
@@ -503,8 +533,8 @@ func (a *app) captureToolbar(c *ui.Context, t *ui.Theme, listWidth float32) {
 				// The strip cannot show six chips whole: one control carries
 				// the chosen type and opens every kind, so none is lost.
 				active := captureKinds[a.chip]
-				ui.Row(c).Label(locales.ProtocolAndContentTypeLabel()).Shrink(0).Children(func() {
-					control := uikit.ToolbarSelect(c, protocolChipLabel(active), func(m *ui.Menu) {
+				ui.Row().Label(locales.ProtocolAndContentTypeLabel()).Style(style.NoShrink(true)).Children(func() {
+					control := uikit.ToolbarSelect(protocolChipLabel(active), func(m *ui.Menu) {
 						actionMenu(m, a.kindActions(0))
 					})
 					control.Label(locales.ProtocolAndContentType(active))
@@ -514,37 +544,38 @@ func (a *app) captureToolbar(c *ui.Context, t *ui.Theme, listWidth float32) {
 			// toolbar keeps it, rather than in the window's status bar. The
 			// timeline folds in here as the last thing that moved: a narrow
 			// list hides the sparkline before it crowds the actions.
+			// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 			if showActivity {
-				ui.Row(c.Key("activity-toolbar")).Width(activityWidth).Shrink(0).Children(func() { a.activityInline(c, compactActivity) })
+				ui.Row().Key("activity-toolbar").Style(style.Width(activityWidth), style.NoShrink(true)).Children(func() { a.activityInline(compactActivity) })
 			}
-			a.followButton(c, t)
-			if uikit.IconButton(c, locales.Clear(), locales.ClearRecords(), clearIcon).Disabled(len(a.flows) == 0).Clicked() {
+			a.followButton(t)
+			if uikit.IconButton(locales.Clear(), locales.ClearRecords(), clearIcon).Disabled(len(a.flows) == 0).Clicked() {
 				a.clearOpen = true
 			}
 			breakTip := locales.BreakpointsOffTip()
 			if a.breakOn {
 				breakTip = locales.BreakpointsOnTip()
 			}
-			breakButton := uikit.ToolbarButton(c, locales.Breakpoints(), breakTip, a.breakOn).
-				Size(uikit.HeightControl, uikit.HeightControl).Padding(0).Justify(ui.Center)
+			breakButton := uikit.ToolbarButton(locales.Breakpoints(), breakTip, a.breakOn).
+				Size(uikit.HeightControl, uikit.HeightControl).Padding(0).Justify(style.Center)
 			breakButton.Children(func() {
-				ui.Icon(c, breakIcon).Size(uikit.IconInline, uikit.IconInline)
+				ui.Icon(breakIcon).Size(uikit.IconInline, uikit.IconInline)
 			})
 			if breakButton.Clicked() && a.srv != nil {
 				a.breakOn = !a.breakOn
 				a.srv.SetBreak(a.breakOn)
 			}
-			uikit.MoreButton(c, locales.MoreCaptureOptions(), locales.MoreCaptureOptions(), func(m *ui.Menu) { actionMenu(m, a.captureActions(c)) })
+			uikit.MoreButton(locales.MoreCaptureOptions(), locales.MoreCaptureOptions(), func(m *ui.Menu) { actionMenu(m, a.captureActions()) })
 		})
 	})
-	ui.Divider(c)
+	ui.Divider()
 }
 
 // followButton turns Auto-select on or off: while on, the newest request is
 // chosen as it arrives. It is an icon toggle, as Breakpoints is, so the
 // toolbar keeps its room for the traffic; the count of paused arrivals goes
 // in the tip rather than on the button.
-func (a *app) followButton(c *ui.Context, t *ui.Theme) {
+func (a *app) followButton(t *ui.Theme) {
 	on := a.following()
 	tip := locales.AutoSelectOnTip()
 	if !on {
@@ -553,10 +584,10 @@ func (a *app) followButton(c *ui.Context, t *ui.Theme) {
 	if n := a.newRows; n > 0 {
 		tip += " · " + locales.AutoSelectCount(n)
 	}
-	b := uikit.ToolbarButton(c, locales.AutoSelect(), tip, on).
-		Size(uikit.HeightControl, uikit.HeightControl).Padding(0).Justify(ui.Center)
+	b := uikit.ToolbarButton(locales.AutoSelect(), tip, on).
+		Size(uikit.HeightControl, uikit.HeightControl).Padding(0).Justify(style.Center)
 	b.Children(func() {
-		ui.Icon(c, followIcon).Size(uikit.IconInline, uikit.IconInline)
+		ui.Icon(followIcon).Size(uikit.IconInline, uikit.IconInline)
 	})
 	if b.Clicked() {
 		a.autoSelect = !a.autoSelect
@@ -570,22 +601,24 @@ func (a *app) followButton(c *ui.Context, t *ui.Theme) {
 // than adding another toolbar row. Content fields use the view's AND/OR mode;
 // scope conditions always narrow. A chip the query syntax can write turns back
 // into text at the end of the field, so it can be changed and committed again.
-func (a *app) captureConditions(c *ui.Context) {
+func (a *app) captureConditions() {
+	c := ui.Current()
 	t := c.Theme()
 	note := locales.ConditionsMatchAll()
 	if a.filterAny {
 		note = locales.ConditionsMatchAny()
 	}
-	uikit.Tip(c, ui.Row(c).Gap(t.Space(uikit.SpaceXS)).AlignItems(ui.Center), note).Children(func() {
+	// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceXS)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	uikit.Tip(ui.Row().Style(style.Gap(t.Space(uikit.SpaceXS)), style.Align(style.Center)), note).Children(func() {
 		changed := func() {
 			a.views.capture(a)
 			a.applyFilter()
 		}
 		chip := func(label string, clear func()) {
-			uikit.QueryChip(c, label, nil, func() { clear(); changed() })
+			uikit.QueryChip(label, nil, func() { clear(); changed() })
 		}
 		if a.filterAny {
-			uikit.QueryChip(c, locales.ChipContentOr(), a.openFilter, func() { a.filterAny = false; changed() })
+			uikit.QueryChip(locales.ChipContentOr(), a.openFilter, func() { a.filterAny = false; changed() })
 		}
 		if a.filter != "all" {
 			label := locales.ChipTraffic(a.filter)
@@ -612,23 +645,23 @@ func (a *app) captureConditions(c *ui.Context) {
 				// removed or edited without the others.
 				for _, t := range tokenizeQuery(*field) {
 					text := key.name + ":" + t.raw
-					uikit.QueryChip(c, text, func() {
+					uikit.QueryChip(text, func() {
 						*field = removeTextCondition(*field, t.raw)
 						a.query = strings.TrimSpace(strings.TrimSpace(a.query) + " " + text)
 						a.queryCaret = new(utf8.RuneCountInString(a.query))
 						changed()
-						a.search.Focus(c)
+						a.search.Focus()
 					}, func() { *field = removeTextCondition(*field, t.raw); changed() })
 				}
 				continue
 			}
 			text := queryChip(key.name, *field)
-			uikit.QueryChip(c, text, func() {
+			uikit.QueryChip(text, func() {
 				*field = ""
 				a.query = strings.TrimSpace(strings.TrimSpace(a.query) + " " + text)
 				a.queryCaret = new(utf8.RuneCountInString(a.query))
 				changed()
-				a.search.Focus(c)
+				a.search.Focus()
 			}, func() { *field = ""; changed() })
 		}
 	})
@@ -650,8 +683,8 @@ func (a *app) kindActions(first int) []action {
 // captureActions are the capture toolbar's ⋯ menu. Commands already in the
 // registry are looked up by id; only the toolbar's own view choices are built
 // here. The menu keeps its shorter labels for the shared commands.
-func (a *app) captureActions(c *ui.Context) []action {
-	global := a.actions(c)
+func (a *app) captureActions() []action {
+	global := a.actions()
 	actions := []action{
 		pick(global, "capture.stop"),
 		pick(global, "capture.start"),
@@ -694,7 +727,8 @@ func inspectOne() string { return locales.InspectOneHttpRequestBulk() }
 // Row menus and global commands share these target rules. Single-row actions
 // use the inspected/clicked request; bulk actions use the same target set as
 // Delete: the whole choice when the row is part of it, otherwise just the row.
-func (a *app) requestActions(c *ui.Context, f flow, current bool) []action {
+func (a *app) requestActions(f flow, current bool) []action {
+	c := ui.Current()
 	selected := a.deleteTargets(f)
 	if len(selected) == 0 {
 		selected = []flow{f}
@@ -710,8 +744,10 @@ func (a *app) requestActions(c *ui.Context, f flow, current bool) []action {
 		copyable = true
 		draft = d
 	}
+	// TODO(mygo 1.0): ui.Services is gone: take c := ui.Current() before a goroutine starts and change signals in c.Post
 	var services ui.Services
 	if c != nil {
+		// TODO(mygo 1.0): c.Services is gone: take c := ui.Current() before a goroutine starts and change signals in c.Post
 		services = c.Services()
 	}
 	actions := []action{
@@ -730,16 +766,16 @@ func (a *app) requestActions(c *ui.Context, f flow, current bool) []action {
 			a.done(locales.CopiedUrl())
 		}).when(current && !bulk && f.url != "", inspectOne()).keys(ui.Cmd|ui.Alt, ui.KeyU),
 		do("flow.copy-request-body", locales.RequestBody(), func() {
-			a.copyCaptureBody(c, f, false)
+			a.copyCaptureBody(f, false)
 		}).when(current && !bulk && (f.reqBody != "" || f.reqFile != "" || f.reqSize > 0), locales.RequestHasNoBody()),
 		do("flow.copy-request-headers", locales.RequestHeaders(), func() {
-			a.copyCaptureHeaders(c, f, false)
+			a.copyCaptureHeaders(f, false)
 		}).when(current && !bulk && captureHeaderText(f, false) != "", locales.RequestHasNoHeaders()),
 		do("flow.copy-response", locales.CopyResponseBody(), func() {
-			a.copyCaptureBody(c, f, true)
+			a.copyCaptureBody(f, true)
 		}).when(current && !bulk && (f.resBody != "" || f.resFile != "" || f.resSize > 0), locales.ResponseHasNoBody()),
 		do("flow.copy-response-headers", locales.ResponseHeaders(), func() {
-			a.copyCaptureHeaders(c, f, true)
+			a.copyCaptureHeaders(f, true)
 		}).when(current && !bulk && captureHeaderText(f, true) != "", locales.ResponseHasNoHeaders()),
 		do("flow.pin", pinLabel(selected), func() { a.togglePinFlows(selected) }).
 			when(current && len(selected) > 0, locales.SelectCapturedRequestsFirst()).in("keep").
@@ -750,13 +786,13 @@ func (a *app) requestActions(c *ui.Context, f flow, current bool) []action {
 		marks[i] = marks[i].when(current && len(selected) > 0, locales.SelectCapturedRequestsFirst())
 	}
 	actions = append(actions, marks...)
-	for _, item := range a.requestCopyActions(c, f, draft) {
+	for _, item := range a.requestCopyActions(f, draft) {
 		if item.id == "flow.copy-curl" {
 			item = item.keys(ui.Cmd|ui.Alt, ui.KeyC)
 		}
 		actions = append(actions, item.when(copyable, inspectOne()))
 	}
-	for _, item := range a.captureCopyActions(c, selected) {
+	for _, item := range a.captureCopyActions(selected) {
 		actions = append(actions, item.when(current && a.page.capture(), locales.InspectCapturedRequestsFirst()))
 	}
 	del := flowDeleteShortcut()
@@ -778,26 +814,29 @@ func (a *app) breakActionLabel() string {
 	return locales.PauseOnMatchingRequests()
 }
 
-func (a *app) focusTraffic(c *ui.Context) {
+func (a *app) focusTraffic() {
 	a.workbench.focused = false
 	if view := a.views.activeView(); view != nil && len(a.visible) > 0 {
-		view.list.Handle.Focus(c)
+		view.list.Handle.Focus()
 	}
 }
 
 // clearQuery takes back what was typed in the search field, leaving its chips,
 // the view and the focus where they are: Escape in the field clears the search.
-func (a *app) clearQuery(c *ui.Context) {
+func (a *app) clearQuery() {
+	c := ui.Current()
 	if a.query == "" && a.queryProblem == "" {
 		return
 	}
 	a.query, a.queryProblem = "", ""
 	a.views.capture(a)
 	a.applyFilter()
+	// TODO(mygo 1.0): c.Invalidate is gone: change a signal, and what reads it updates (from a goroutine, in c.Post)
 	c.Invalidate()
 }
 
-func (a *app) commandPalette(c *ui.Context) {
+func (a *app) commandPalette() {
+	c := ui.Current()
 	w := &a.workbench
 	// The one place history is recorded: every screen change has already
 	// been committed by this point in the frame. navigate() suppresses its
@@ -806,33 +845,36 @@ func (a *app) commandPalette(c *ui.Context) {
 	if !w.paletteOpen {
 		return
 	}
-	uikit.ModalFlush(c, &w.paletteOpen, locales.Commands2(), func() {
+	uikit.ModalFlush(&w.paletteOpen, locales.Commands2(), func() {
+		// TODO(mygo 1.0): c.Size() returns a ui.Reader[ui.Size] (.Get().Width, .Get().Height) in 1.0: read it with Get in a binding to follow it
 		width, height := c.Size()
 		t := c.Theme()
-		ui.Column(c).Width(min(uikit.CommandPaletteWidth, width-32)).Gap(0).Children(func() {
+		// TODO(mygo 1.0): .Width(min(uikit.CommandPaletteWidth, width-32)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Width(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		ui.Column().Style(style.Width(min(uikit.CommandPaletteWidth, width-32)), style.Gap(0)).Children(func() {
 			var input ui.Element
-			ui.Row(c).Height(uikit.CommandPaletteInputRow).Padding(0, t.Space(uikit.SpaceXL)).Gap(t.Space(uikit.SpaceM)).
-				AlignItems(ui.Center).Children(func() {
-				ui.Icon(c, searchIcon).Size(uikit.IconLarge, uikit.IconLarge).TextColor(t.TextMuted)
+			// TODO(mygo 1.0): .Padding(t.Space(uikit.SpaceXL)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			ui.Row().Style(style.Height(uikit.CommandPaletteInputRow), style.Padding(0, t.Space(uikit.SpaceXL)), style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
+				ui.Icon(searchIcon).Size(uikit.IconLarge, uikit.IconLarge).Style(style.TextColor(style.Palette.TextMuted))
 				// Modal focuses its first input after remembering the opener.
 				// An explicit AutoFocus here would replace that focus.
 				// Bare: the palette's input is 48 points in its own row, taller than the kit's 28-point field.
-				input = ui.TextInput(c, &w.query).Height(uikit.CommandPaletteInputRow).Padding(0).
-					FontSize(uikit.Scaled(uikit.CommandPaletteInputSize)).Grow(1).MinWidth(0).
-					FocusRing(false).Background(ui.Color{}).Border(0, ui.Color{}).
-					Label(locales.FindCommand()).Placeholder(locales.SearchCommandsRequestsEnvironments())
-				uikit.Kbd(c, "esc")
+				// TODO(mygo 1.0): ui.TextInput takes a signal in 1.0, not a pointer: keep w.query in a *ui.Signal and pass it
+				input = ui.TextInput(&w.query).
+					Placeholder(locales.SearchCommandsRequestsEnvironments()).Style(style.Height(uikit.CommandPaletteInputRow), style.Padding(0), style.FontSize(uikit.Scaled(uikit.CommandPaletteInputSize)), style.Grow(1), style.MinWidth(0), style.Background(style.Transparent), style.BorderWidth(0), style.BorderColor(style.Transparent)).FocusRing(false).
+					Label(locales.FindCommand())
+				uikit.Kbd("esc")
 			})
-			ui.Divider(c)
+			ui.Divider()
 			if input.Changed() {
 				w.command = 0
-				w.commands.ScrollTo(0, ui.Start)
+				w.commands.ScrollTo(0, style.Start)
 			}
 			// Empty queries list what can run now. A search scores commands
 			// and saved entries with VS Code's fuzzy scorer, puts recently
 			// used rows first, and leaves unavailable commands at the end so
 			// asking for one explains why it cannot run.
-			results := a.paletteRankedResults(w.query, a.actions(c))
+			results := a.paletteRankedResults(w.query, a.actions())
 			matches := results.entries
 			more := results.more
 			w.command = paletteInitialSelection(matches, w.command)
@@ -843,6 +885,7 @@ func (a *app) commandPalette(c *ui.Context) {
 				}
 			}
 			for _, key := range []ui.Key{ui.KeyDown, ui.KeyUp} {
+				// TODO(mygo 1.0): c.OnShortcut is gone: ui.Shortcut(mods, key, fn), for as long as the component is shown; for the keys while the focus is inside an element, el.OnShortcut(mods, key, fn)
 				c.OnShortcut(0, key, func() {
 					step := 1
 					if key == ui.KeyUp {
@@ -856,7 +899,7 @@ func (a *app) commandPalette(c *ui.Context) {
 				run()
 			}
 			w.commands.Selected = &w.command
-			focused := w.commands.Handle.Focused(c)
+			focused := w.commands.Handle.Focused()
 			// The highlighted command is a menu highlight: the tint without a
 			// marker, as menus have no selection to keep.
 			c.SetTheme(uikit.ListTheme(t, focused))
@@ -873,55 +916,62 @@ func (a *app) commandPalette(c *ui.Context) {
 			rows := min(len(matches), 9)
 			listHeight := min(float32(rows)*uikit.CommandPaletteRow+2*uikit.CommandPaletteRowInset, maxList)
 			var list ui.Element
+			// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 			if len(matches) > 0 {
-				ui.Column(c).Padding(uikit.CommandPaletteRowInset).Gap(0).Children(func() {
-					list = ui.List(c, &w.commands, len(matches), func(i int) {
+				ui.Column().Style(style.Padding(uikit.CommandPaletteRowInset), style.Gap(0)).Children(func() {
+					// TODO(mygo 1.0): ui.List takes the items and a key in 1.0, not a *ListState: ui.List(items, func(it T) K { … }, func(it T, r ui.ListRow) { … }); what ListState held are the list's methods (.Select, .SelectMany, .FollowEnd, .RowHeight…)
+					// TODO(mygo 1.0): .Height(listHeight) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Height(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+					list = ui.List(&w.commands, len(matches), func(i int) {
 						item := matches[i]
 						if item.header {
-							ui.Row(c).Height(uikit.CommandPaletteRow).Padding(0, t.Space(uikit.SpaceL)).AlignItems(ui.End).Children(func() {
-								uikit.Meta(c, item.label).SingleLine()
+							// TODO(mygo 1.0): .Padding(t.Space(uikit.SpaceL)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+							ui.Row().Style(style.Height(uikit.CommandPaletteRow), style.Padding(0, t.Space(uikit.SpaceL)), style.Align(style.End)).Children(func() {
+								uikit.Meta(item.label).SingleLine()
 							})
 							return
 						}
-						b := uikit.RowButton(c, item.label).Disabled(!item.enabled).
+						b := uikit.RowButton(item.label).Disabled(!item.enabled).
 							Height(uikit.CommandPaletteRow).Padding(0, t.Space(uikit.SpaceL))
 						if !item.enabled {
-							b.Background(ui.Transparent)
+							b.Background(style.Transparent)
 						}
 						b.Children(func() {
-							color := t.Text
+							color := style.Palette.Text
 							if !item.enabled {
 								color = uikit.Colors(t).Faint
 							}
-							ui.Column(c).Grow(1).MinWidth(0).Gap(0).Children(func() {
-								paletteLabel(c, item, color).
-									LineHeight(20.0 / 14.0).SingleLine().MinWidth(0)
+							ui.Column().Style(style.Grow(1), style.MinWidth(0), style.Gap(0)).Children(func() {
+								paletteLabel(item, color).
+									Style(style.LineHeight(20.0/14.0), style.SingleLine(true), style.MinWidth(0))
 								if item.detail != "" {
-									paletteDetail(c, item).SingleLine()
+									paletteDetail(item).Style(style.SingleLine(true))
 								}
 							})
 							if item.action && item.meta != "" {
-								uikit.Kbd(c, item.meta)
+								uikit.Kbd(item.meta)
 							}
 						})
 						if b.Clicked() {
 							w.command = i
 							run()
 						}
-					}).Height(listHeight).FillWidth()
+					}).Style(style.Height(listHeight), style.Width(style.Fill))
 				})
 			} else {
-				ui.Row(c).Padding(t.Space(uikit.SpaceXL)).Children(func() {
-					uikit.Hint(c, locales.NoMatchingCommandsRequestsOr())
+				// TODO(mygo 1.0): .Padding(t.Space(uikit.SpaceXL)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+				ui.Row().Style(style.Padding(t.Space(uikit.SpaceXL))).Children(func() {
+					uikit.Hint(locales.NoMatchingCommandsRequestsOr())
 				})
 			}
 			c.SetTheme(t)
 			if len(matches) > 0 && list.Submitted() {
 				run()
 			}
+			// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 			if more > 0 {
-				ui.Row(c).Padding(0, t.Space(uikit.SpaceXL)).Children(func() {
-					uikit.Meta(c, locales.MoreResults(more)).SingleLine()
+				// TODO(mygo 1.0): .Padding(t.Space(uikit.SpaceXL)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+				ui.Row().Style(style.Padding(0, t.Space(uikit.SpaceXL))).Children(func() {
+					uikit.Meta(locales.MoreResults(more)).SingleLine()
 				})
 			}
 			context := ""
@@ -940,23 +990,25 @@ func (a *app) commandPalette(c *ui.Context) {
 					context = locales.DraftTitled(a.title())
 				}
 			}
-			ui.Divider(c)
+			ui.Divider()
 			enter := "Enter"
 			if runtime.GOOS == "darwin" {
 				enter = "↩"
 			}
-			ui.Row(c).Height(40).Padding(0, t.Space(uikit.SpaceXL)).Gap(t.Space(uikit.SpaceM)).AlignItems(ui.Center).Children(func() {
+			// TODO(mygo 1.0): .Padding(t.Space(uikit.SpaceXL)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			ui.Row().Style(style.Height(40), style.Padding(0, t.Space(uikit.SpaceXL)), style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
 				if context != "" {
-					uikit.Meta(c, context).SingleLine().MinWidth(0).Shrink(1)
+					uikit.Meta(context).SingleLine().MinWidth(0).Shrink(1)
 				}
-				ui.Spacer(c)
-				uikit.Kbd(c, "↑")
-				uikit.Kbd(c, "↓")
-				uikit.Small(c, locales.SelectHint())
-				uikit.Kbd(c, enter)
-				uikit.Small(c, locales.Open())
-				uikit.Kbd(c, "esc")
-				uikit.Small(c, locales.Close())
+				ui.Spacer()
+				uikit.Kbd("↑")
+				uikit.Kbd("↓")
+				uikit.Small(locales.SelectHint())
+				uikit.Kbd(enter)
+				uikit.Small(locales.Open())
+				uikit.Kbd("esc")
+				uikit.Small(locales.Close())
 			})
 		})
 	})
@@ -978,35 +1030,40 @@ const (
 // bottomPanelView is the panel under the workbench's content, as VS Code's
 // panel: one tab row with the view's own actions at its end, then the chosen
 // view. Problems and Console share the room, so only one of them is open.
-func (a *app) bottomPanelView(c *ui.Context) {
+func (a *app) bottomPanelView() {
+	c := ui.Current()
 	if !a.bottom.open {
 		return
 	}
 	t := c.Theme()
+	// TODO(mygo 1.0): c.Size() returns a ui.Reader[ui.Size] (.Get().Width, .Get().Height) in 1.0: read it with Get in a binding to follow it
 	_, windowHeight := c.Size()
 	height := min(max(windowHeight*0.36, 190), 300)
-	ui.Column(c.Key("bottom-panel")).Height(height).FillWidth().Shrink(0).
-		Border(1, t.Border).BorderWidth(1, 0, 0, 0).Children(func() {
-		ui.Row(c).Height(uikit.HeightTabs+t.Space(uikit.SpaceXS)).Padding(0, t.Space(uikit.SpaceM)).
-			Gap(t.Space(uikit.SpaceM)).AlignItems(ui.Center).Children(func() {
+	// TODO(mygo 1.0): .Height(height) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Height(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	ui.Column().Key("bottom-panel").Style(style.Height(height), style.Width(style.Fill), style.NoShrink(true), style.BorderWidth(1), style.BorderWidth(1, 0, 0, 0), style.BorderColor(style.Palette.
+		Border)).Children(func() {
+		// TODO(mygo 1.0): .Height(uikit.HeightTabs + t.Space(uikit.SpaceXS)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Height(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		// TODO(mygo 1.0): .Padding(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		ui.Row().Style(style.Height(uikit.HeightTabs+t.Space(uikit.SpaceXS)), style.Padding(0, t.Space(uikit.SpaceM)), style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
 			labels := []string{locales.Problems(), locales.Console()}
 			counts := []string{strconv.Itoa(a.problemCount()), ""}
-			uikit.TabStrip(c, func() {
-				uikit.CountedSubTabsWithDotsAndLink(c, &a.bottom.tab, locales.BottomPanelName(), labels, counts, nil, -1)
+			uikit.TabStrip(func() {
+				uikit.CountedSubTabsWithDotsAndLink(&a.bottom.tab, locales.BottomPanelName(), labels, counts, nil, -1)
 			}).Grow(1).FillHeight()
 			if a.bottom.tab == bottomProblems {
-				a.problemsPanelActions(c, t)
+				a.problemsPanelActions(t)
 			} else {
-				a.consolePanelActions(c)
+				a.consolePanelActions()
 			}
-			if uikit.RowIconButton(c, locales.Close(), locales.Close(), closeIcon).Clicked() {
+			if uikit.RowIconButton(locales.Close(), locales.Close(), closeIcon).Clicked() {
 				a.bottom.open = false
 			}
 		})
 		if a.bottom.tab == bottomProblems {
-			a.problemsView(c, t)
+			a.problemsView(t)
 			return
 		}
-		a.consoleView(c, t)
+		a.consoleView(t)
 	})
 }

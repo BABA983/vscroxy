@@ -15,16 +15,18 @@ import (
 	"github.com/baba983/vscroxy/internal/capture"
 	"github.com/baba983/vscroxy/internal/uikit"
 	"github.com/baba983/vscroxy/locales"
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 )
 
 func TestTimingWaterfallUsesOffsetsAndPreservesEvidence(t *testing.T) {
 	a := workspaceApp()
 	snapshotTiming(a)
-	var tcpColor ui.Color
-	tt := ui.NewTester(func(c *ui.Context) {
+	var tcpColor s.Color
+	tt := ui.NewTester(func() {
+		c := ui.Current()
 		tcpColor = uikit.Colors(c.Theme()).MethodPost
-		ui.Column(c).Fill().Children(func() { a.timingView(c, a.flows[0]) })
+		ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill)).Children(func() { a.timingView(a.flows[0]) })
 	}, 800, 1000)
 	r, ok := tt.Find("Timing phase 4: TCP handshake")
 	if !ok {

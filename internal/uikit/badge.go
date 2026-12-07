@@ -2,6 +2,7 @@ package uikit
 
 import (
 	"github.com/baba983/vscroxy/locales"
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 )
 
@@ -11,11 +12,12 @@ import (
 // The text sits in a row that centres it: MyGo draws text from the top of a
 // text box, so a text given the height alone sat a few points high beside
 // another line, as the SSE dialog's title did.
-func StatusPill(c *ui.Context, label string, foreground ui.Color) ui.Element {
+func StatusPill(label string, foreground s.Color) ui.Element {
+	c := ui.Current()
 	t := c.Theme()
-	return ui.Row(c).Height(HeightControlSmall).Padding(0, t.Space(SpaceS)).AlignItems(ui.Center).
-		Radius(HeightControlSmall / 2).Children(func() {
-		ui.Text(c, label).FontSize(Scaled(TextSmall)).FontFeatures("tnum").SingleLine().TextColor(foreground)
+	// TODO(mygo 1.0): .Padding(t.Space(SpaceS)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	return ui.Row().Style(s.Height(HeightControlSmall), s.Padding(0, t.Space(SpaceS)), s.Align(s.Center), s.Radius(HeightControlSmall/2)).Children(func() {
+		ui.Text(label).Style(s.FontSize(Scaled(TextSmall)), s.FontFeatures("tnum"), s.SingleLine(true), s.TextColor(foreground))
 	})
 }
 
@@ -24,44 +26,54 @@ func StatusPill(c *ui.Context, label string, foreground ui.Color) ui.Element {
 // click on its text runs edit, which turns it back into text to change; a
 // condition with no syntax passes nil and has no such button. The × runs
 // remove. Both run after the chip is built.
-func QueryChip(c *ui.Context, text string, edit, remove func()) ui.Element {
+func QueryChip(text string, edit, remove func()) ui.Element {
+	c := ui.Current()
 	t, p := c.Theme(), Colors(c.Theme())
-	return ui.Row(c.Key("query-chip:"+text)).Height(HeightChip).Shrink(0).Padding(0, t.Space(SpaceHair)).Gap(0).
-		AlignItems(ui.Center).Radius(RadiusInner).Background(p.Muted).Children(func() {
+	// TODO(mygo 1.0): .Padding(t.Space(SpaceHair)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	// TODO(mygo 1.0): .Background(p.Muted) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	return ui.Row().Key("query-chip:"+text).Style(s.Height(HeightChip), s.NoShrink(true), s.Padding(0, t.Space(SpaceHair)), s.Gap(0), s.Align(s.Center), s.Radius(RadiusInner), s.Background(p.Muted)).Children(func() {
 		label := func() {
-			ui.Text(c, text).Font(FontMono).FontSize(Scaled(TextData)).TextColor(t.Text).SingleLine()
+			ui.Text(text).Style(s.Font(FontMono), s.FontSize(Scaled(TextData)), s.TextColor(s.Palette.Text), s.SingleLine(true))
 		}
+		// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 		if edit == nil {
-			ui.Row(c).Padding(0, t.Space(SpaceXS)).Children(label)
+			// TODO(mygo 1.0): .Padding(t.Space(SpaceXS)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			ui.Row().Style(s.Padding(0, t.Space(SpaceXS))).Children(label)
 		} else {
-			b := Tip(c, ui.ButtonBase(c).Label(locales.QueryEditLabel(text)), locales.QueryEditTip(text)).
-				Height(HeightChip).Padding(0, t.Space(SpaceXS)).Radius(RadiusInner).AlignItems(ui.Center)
+			// TODO(mygo 1.0): .Padding(t.Space(SpaceXS)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			b := Tip(ui.ButtonBase().Label(locales.QueryEditLabel(text)), locales.QueryEditTip(text)).
+				Style(s.Height(HeightChip), s.Padding(0, t.Space(SpaceXS)), s.Radius(RadiusInner), s.Align(s.Center))
+			// TODO(mygo 1.0): Hovered() is gone: style the hover with s.Hover(…), or follow it with .OnHover(func(in bool) { … })
 			if b.Hovered() {
+				// TODO(mygo 1.0): .Background is an attribute now: put s.Background(…) in the element's Style, given a signal or a function of the state
 				b.Background(p.MutedHover)
 			}
 			b.Children(label)
-			if b.Clicked() {
+			b.OnClick(func() {
 				edit()
-			}
+			})
 		}
-		x := Tip(c, ui.ButtonBase(c).Label(locales.QueryRemoveLabel(text)), locales.QueryRemoveTip(text)).
-			Size(HeightChip, HeightChip).Radius(RadiusInner).Justify(ui.Center).AlignItems(ui.Center).TextColor(t.TextMuted)
+		x := Tip(ui.ButtonBase().Label(locales.QueryRemoveLabel(text)), locales.QueryRemoveTip(text)).
+			Size(HeightChip, HeightChip).Style(s.Radius(RadiusInner), s.Justify(s.Center), s.Align(s.Center), s.TextColor(s.Palette.TextMuted))
+		// TODO(mygo 1.0): Hovered() is gone: style the hover with s.Hover(…), or follow it with .OnHover(func(in bool) { … })
 		if x.Hovered() {
+			// TODO(mygo 1.0): .Background is an attribute now: put s.Background(…) in the element's Style, given a signal or a function of the state
 			x.Background(p.MutedHover)
 		}
-		x.Children(func() { ui.Icon(c, closeIcon).Size(IconInline, IconInline) })
-		if x.Clicked() {
+		x.Children(func() { ui.Icon(closeIcon).Size(IconInline, IconInline) })
+		x.OnClick(func() {
 			remove()
-		}
+		})
 	})
 }
 
 // MethodLabel is a method where it names the row's data: the URL bar, a tab
 // or a table cell. It stays at the data size, so it reads as the row's own
 // text.
-func MethodLabel(c *ui.Context, method string) ui.Element {
-	return ui.Text(c, method).Font(FontMono).FontSize(Scaled(TextData)).FontWeight(WeightMedium).
-		TextColor(MethodColor(method, c.Theme())).SingleLine()
+func MethodLabel(method string) ui.Element {
+	c := ui.Current()
+	// TODO(mygo 1.0): .TextColor(MethodColor(method, c.Theme())) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	return ui.Text(method).Style(s.Font(FontMono), s.FontSize(Scaled(TextData)), s.FontWeight(s.Weight(WeightMedium)), s.TextColor(MethodColor(method, c.Theme())), s.SingleLine(true))
 }
 
 // MethodTagSize is a method tag's size in the collection tree: much smaller
@@ -72,7 +84,8 @@ const MethodTagSize = 10
 // MethodTag is a method as the collection tree's short column names it:
 // monospace at weight 600 in the method's colour. Use MethodLabel everywhere
 // the method is the row's own data.
-func MethodTag(c *ui.Context, method string) ui.Element {
-	return ui.Text(c, method).Font(FontMono).FontSize(Scaled(MethodTagSize)).FontWeight(600).
-		TextColor(MethodColor(method, c.Theme())).SingleLine()
+func MethodTag(method string) ui.Element {
+	c := ui.Current()
+	// TODO(mygo 1.0): .TextColor(MethodColor(method, c.Theme())) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	return ui.Text(method).Style(s.Font(FontMono), s.FontSize(Scaled(MethodTagSize)), s.FontWeight(600), s.TextColor(MethodColor(method, c.Theme())), s.SingleLine(true))
 }

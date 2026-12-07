@@ -32,7 +32,7 @@ func consoleFixture(t *testing.T) (*app, *ui.Tester, *ui.Context) {
 		}})
 	a.bottom.open, a.bottom.tab = true, bottomConsole
 	var c *ui.Context
-	tt := ui.NewTester(func(ctx *ui.Context) { c = ctx; a.view(ctx) }, 1400, 900)
+	tt := ui.NewTester(func() { ctx := ui.Current(); c = ctx; a.view() }, 1400, 900)
 	tt.Frame()
 	return a, tt, c
 }

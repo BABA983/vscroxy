@@ -36,7 +36,7 @@ func TestSearchReplaceScreenshots(t *testing.T) {
 				if view == "preview" {
 					a.openSearchReplace()
 				}
-				tt := ui.NewTester(func(c *ui.Context) { a.view(c) }, 1100, 800)
+				tt := ui.NewTester(func() { a.view() }, 1100, 800)
 				tt.SetLocale("en-US")
 				tt.SetScale(2)
 				tt.Frame()

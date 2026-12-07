@@ -10,6 +10,7 @@ import (
 
 	"github.com/baba983/vscroxy/internal/uikit"
 	"github.com/baba983/vscroxy/locales"
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 )
 
@@ -43,11 +44,13 @@ func TestBreadcrumbScreenshots(t *testing.T) {
 				a.syncDetail()
 				a.bodyModes(a.flows[0], 0)
 				a.bodyMode[0] = 1
-				view := func(c *ui.Context) {
+				view := func() {
+					c := ui.Current()
 					th := uikit.Theme(dark)
 					c.SetTheme(th)
-					ui.Column(c).Fill().Background(th.Background).Padding(16).Children(func() {
-						a.bodySideView(c, a.flows[0], 0)
+					// TODO(mygo 1.0): .Background(th.Background) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+					ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill), s.Background(th.Background), s.Padding(16)).Children(func() {
+						a.bodySideView(a.flows[0], 0)
 					})
 				}
 				tt := ui.NewTester(view, 1100, 640)

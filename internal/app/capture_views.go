@@ -33,6 +33,7 @@ import (
 	"github.com/baba983/vscroxy/internal/lifecycle"
 	"github.com/baba983/vscroxy/internal/store"
 	"github.com/baba983/vscroxy/locales"
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 )
 
@@ -216,6 +217,8 @@ type captureConditions struct {
 	sort     ui.SortOrder
 }
 
+// TODO(mygo 1.0): ui.Selection is gone: a multiple selection is a *ui.Set[K] (ui.NewSet[K]()) given to the collection's .SelectMany, one row a *ui.Signal[K] given to .Select
+// TODO(mygo 1.0): ui.Handle is gone: an ui.Element lasts as long as the element; keep it with .Ref(&el)
 // captureColumns is the part of a group's app state that follows its rows
 // rather than its conditions: the row indices, the choice and the reader's
 // position. It is copied in and out of the app when the group is drawn.
@@ -241,6 +244,7 @@ type captureColumns struct {
 	detail        captureInspectorState
 }
 
+// TODO(mygo 1.0): ui.ListState is gone: List takes items, a key and a row function; selection is a *ui.Signal[K] or a *ui.Set[K]
 // captureView is one tab over the capture list: the same traffic, its own
 // conditions.
 type captureView struct {
@@ -1066,13 +1070,15 @@ func (v *captureViews) resetFilters(a *app) {
 
 // Header filtering has the same case-insensitive contains contract as the
 // dialog. Never move a credential into the always-visible, saveable chips.
-func (a *app) headerFilterMenu(c *ui.Context, name string, values []string) func(*ui.Menu) {
+func (a *app) headerFilterMenu(name string, values []string) func(*ui.Menu) {
+	c := ui.Current()
 	return func(m *ui.Menu) {
 		m.EditItems()
 		actions := []action{
 			note(locales.MatchesRequestOrResponseHeaders()),
 			do("capture.filter-header", locales.HeaderExistsNamed(name), func() {
 				a.filterHeader = name
+				// TODO(mygo 1.0): c.AnimationFrame is gone: an animated value (ui.NewAnimated, ui.Spring) or ui.OnFrame asks for frames while it moves; in a Draw, p.RepaintNext()
 				c.AnimationFrame()
 			}),
 		}
@@ -1137,7 +1143,7 @@ func (v *captureViews) openSaved(a *app) {
 // views of this session, the filters saved by name, and the two actions that
 // manage them. They narrow the list above rather than choose a place in the
 // window, so the view that is on carries an accent mark and no selection.
-func (v *captureViews) sidebar(c *ui.Context, t *ui.Theme, a *app) {
+func (v *captureViews) sidebar(t *ui.Theme, a *app) {
 	if v.activeView() == nil {
 		v.init(a, v.path)
 	}
@@ -1145,8 +1151,8 @@ func (v *captureViews) sidebar(c *ui.Context, t *ui.Theme, a *app) {
 	// one action that adds another at its end. The rows below it choose a
 	// view and take the source rows' height; there is no "New view" row
 	// that reads like a view.
-	uikit.SidebarHeading(c, locales.Views(), nil, func() {
-		if uikit.RowIconButton(c, locales.NewView(), locales.ANewViewWithIts(), plusIcon).Clicked() {
+	uikit.SidebarHeading(locales.Views(), nil, func() {
+		if uikit.RowIconButton(locales.NewView(), locales.ANewViewWithIts(), plusIcon).Clicked() {
 			v.capture(a)
 			v.newView(a)
 		}
@@ -1159,7 +1165,7 @@ func (v *captureViews) sidebar(c *ui.Context, t *ui.Theme, a *app) {
 		}
 		name := v.label(i)
 		active := i == v.active
-		b := uikit.SidebarButton(c, name, locales.IndependentFiltersSelectionAndScroll(), layersIcon, active).
+		b := uikit.SidebarButton(name, locales.IndependentFiltersSelectionAndScroll(), layersIcon, active).
 			Label(locales.CaptureViewNamed(name))
 		// The way out of a view is the row's own: it shows under the
 		// pointer or the keyboard's focus, and keeps its room so the
@@ -1167,7 +1173,7 @@ func (v *captureViews) sidebar(c *ui.Context, t *ui.Theme, a *app) {
 		var close ui.Element
 		if len(v.views) > 1 {
 			b.Children(func() {
-				close = uikit.RowIconButton(c, locales.CloseViewNamed(name), locales.CloseThisView(), closeIcon)
+				close = uikit.RowIconButton(locales.CloseViewNamed(name), locales.CloseThisView(), closeIcon)
 			})
 		}
 		if b.Clicked() {
@@ -1188,7 +1194,7 @@ func (v *captureViews) sidebar(c *ui.Context, t *ui.Theme, a *app) {
 			// one being worked in, and a control that waits for the pointer
 			// would hide from the keyboard until the button itself was found.
 			if !active && !b.Hovered() && !b.FocusWithin() {
-				close.Opacity(0)
+				close.Style(ui.LiveOpacity(0))
 			}
 			if close.Clicked() {
 				closing = i
@@ -1196,11 +1202,11 @@ func (v *captureViews) sidebar(c *ui.Context, t *ui.Theme, a *app) {
 		}
 	}
 	if len(v.filters) > 0 {
-		uikit.Label(c, locales.SavedFilters2()).Padding(t.Space(uikit.SpaceL), t.Space(uikit.SpaceM), t.Space(uikit.SpaceXS), t.Space(uikit.SpaceM))
+		uikit.Label(locales.SavedFilters2()).Padding(t.Space(uikit.SpaceL), t.Space(uikit.SpaceM), t.Space(uikit.SpaceXS), t.Space(uikit.SpaceM))
 	}
 	for _, f := range v.filters {
 		active := v.activeView().saved(f.Name) == f
-		b := uikit.SidebarButton(c, f.Name, locales.ApplySavedConditions(), filterIcon, active).
+		b := uikit.SidebarButton(f.Name, locales.ApplySavedConditions(), filterIcon, active).
 			Label(locales.QuickFilterNamed(f.Name))
 		if b.Clicked() {
 			if active {
@@ -1215,7 +1221,7 @@ func (v *captureViews) sidebar(c *ui.Context, t *ui.Theme, a *app) {
 		if failure {
 			color = t.Danger
 		}
-		uikit.Tip(c, uikit.Caption(c, note).TextColor(color), v.statusDetail()).Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceL))
+		uikit.Tip(uikit.Caption(note).TextColor(color), v.statusDetail()).Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceL))
 	}
 	if closing >= 0 {
 		v.closeView(a, closing)
@@ -1225,37 +1231,39 @@ func (v *captureViews) sidebar(c *ui.Context, t *ui.Theme, a *app) {
 // modals draws the view's two dialogs: the conditions of the view being
 // filtered, and the filters saved by name. Call it once a frame, beside the
 // app's other dialogs.
-func (v *captureViews) modals(c *ui.Context, t *ui.Theme, a *app) {
-	v.filterModal(c, t, a)
-	v.savedModal(c, t, a)
-	v.renameViewModal(c, t)
+func (v *captureViews) modals(t *ui.Theme, a *app) {
+	v.filterModal(t, a)
+	v.savedModal(t, a)
+	v.renameViewModal(t)
 }
 
 // filterModal narrows the active view by status, header and body, beside the
 // search box which matches the URL. The body is searched in full, on both
 // sides, spilled bodies included.
-func (v *captureViews) filterModal(c *ui.Context, t *ui.Theme, a *app) {
+func (v *captureViews) filterModal(t *ui.Theme, a *app) {
 	if !v.filterOpen {
 		return
 	}
-	uikit.Modal(c, &v.filterOpen, locales.FilterNamed(v.label(v.active)), func() {
-		ui.Column(c).Width(560).Gap(t.Space(uikit.SpaceM)).Children(func() {
-			uikit.DialogTitle(c, locales.FilterNamed(v.label(v.active)))
-			ui.Field(c, locales.MatchPopulatedFields(), func() {
-				uikit.SelectLabels(c, &v.editMatch, []string{"All (AND)", "Any (OR)"}, optionLabel).Label(locales.FilterCombination())
+	uikit.Modal(&v.filterOpen, locales.FilterNamed(v.label(v.active)), func() {
+		// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		ui.Column().Style(style.Width(560), style.Gap(t.Space(uikit.SpaceM))).Children(func() {
+			uikit.DialogTitle(locales.FilterNamed(v.label(v.active)))
+			ui.Field(locales.MatchPopulatedFields(), func() {
+				uikit.SelectLabels(&v.editMatch, []string{"All (AND)", "Any (OR)"}, optionLabel).Label(locales.FilterCombination())
 			}).Description(locales.SearchSidebarProtocolAndTime())
-			uikit.Meta(c, locales.HostAndAppMatchExactly())
+			uikit.Meta(locales.HostAndAppMatchExactly())
 			problem := ""
-			ui.Row(c).Gap(t.Space(uikit.SpaceL)).Children(func() {
-				ui.Field(c, locales.HostExactIncludingPort(), func() {
-					uikit.Input(c, &v.editTriage.Host).Label(locales.FilterHost()).Placeholder("api.example.com")
-				}).Grow(1)
-				ui.Field(c, locales.AppExactName(), func() {
-					uikit.Input(c, &v.editTriage.Client).Label(locales.FilterApp()).Placeholder(locales.Browser())
-				}).Grow(1)
+			// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceL)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			ui.Row().Style(style.Gap(t.Space(uikit.SpaceL))).Children(func() {
+				ui.Field(locales.HostExactIncludingPort(), func() {
+					uikit.Input(&v.editTriage.Host).Label(locales.FilterHost()).Placeholder("api.example.com")
+				}).Style(style.Grow(1))
+				ui.Field(locales.AppExactName(), func() {
+					uikit.Input(&v.editTriage.Client).Label(locales.FilterApp()).Placeholder(locales.Browser())
+				}).Style(style.Grow(1))
 			})
-			ui.Field(c, locales.GraphqlOperationExactCaseSensitive(), func() {
-				uikit.Input(c, &v.editTriage.Operation).Label(locales.FilterGraphqlOperation()).Placeholder(locales.Search2())
+			ui.Field(locales.GraphqlOperationExactCaseSensitive(), func() {
+				uikit.Input(&v.editTriage.Operation).Label(locales.FilterGraphqlOperation()).Placeholder(locales.Search2())
 			}).Description(locales.OnlyVerifiedSelectedOperationsMatch())
 			if operation := strings.TrimSpace(v.editTriage.Operation); operation != "" {
 				problem = checkOperation(operation)
@@ -1265,25 +1273,28 @@ func (v *captureViews) filterModal(c *ui.Context, t *ui.Theme, a *app) {
 					problem = text
 				}
 			}
-			ui.Row(c).Gap(t.Space(uikit.SpaceL)).Children(func() {
-				ui.Field(c, locales.MethodCommaSeparated(), func() {
-					uikit.Input(c, &v.editTriage.Method).Label(locales.FilterMethod()).Placeholder("GET, POST")
-				}).Grow(1)
-				ui.Field(c, locales.Color(), func() {
+			// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceL)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			ui.Row().Style(style.Gap(t.Space(uikit.SpaceL))).Children(func() {
+				ui.Field(locales.MethodCommaSeparated(), func() {
+					uikit.Input(&v.editTriage.Method).Label(locales.FilterMethod()).Placeholder("GET, POST")
+				}).Style(style.Grow(1))
+				ui.Field(locales.Color(), func() {
 					colors := []string{"Any", "Marked"}
 					for _, color := range uikit.MarkColors {
 						colors = append(colors, color.Name)
 					}
 					color := cmp.Or(v.editTriage.Color, "Any")
-					if uikit.SelectLabels(c, &color, colors, optionLabel).Label(locales.FilterColor()).Changed() {
+					if uikit.SelectLabels(&color, colors, optionLabel).Label(locales.FilterColor()).Changed() {
 						v.editTriage.Color = color
 						if color == "Any" {
 							v.editTriage.Color = ""
 						}
 					}
-				}).Width(150)
+				}).Style(style.Width(150))
 			})
-			ui.Row(c).Gap(t.Space(uikit.SpaceL)).Children(func() {
+			// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceL)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			ui.Row().Style(style.Gap(t.Space(uikit.SpaceL))).Children(func() {
+				// TODO(mygo 1.0): this loop runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 				for _, field := range []struct {
 					label string
 					value *string
@@ -1293,9 +1304,9 @@ func (v *captureViews) filterModal(c *ui.Context, t *ui.Theme, a *app) {
 					if _, valid := numericCondition(0, *field.value); !valid {
 						problem = locales.UseANonNegativeInteger()
 					}
-					ui.Field(c, field.label, func() {
-						uikit.Input(c, field.value).Label(field.label).Placeholder(">=500")
-					}).Grow(1)
+					ui.Field(field.label, func() {
+						uikit.Input(field.value).Label(field.label).Placeholder(">=500")
+					}).Style(style.Grow(1))
 				}
 			})
 			if strings.TrimSpace(v.editStatus) != "" {
@@ -1306,45 +1317,48 @@ func (v *captureViews) filterModal(c *ui.Context, t *ui.Theme, a *app) {
 					}
 				}
 			}
-			ui.Row(c).Gap(t.Space(uikit.SpaceL)).Children(func() {
-				ui.Column(c).Grow(1).MinWidth(0).Children(func() {
-					uikit.FormRow(c, locales.Status(), "", problem, func() {
-						uikit.InputState(c, &v.editStatus, problem != "").Label(locales.FilterStatus()).Placeholder(locales.N4xx5xx())
+			// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceL)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			ui.Row().Style(style.Gap(t.Space(uikit.SpaceL))).Children(func() {
+				ui.Column().Style(style.Grow(1), style.MinWidth(0)).Children(func() {
+					uikit.FormRow(locales.Status(), "", problem, func() {
+						uikit.InputState(&v.editStatus, problem != "").Label(locales.FilterStatus()).Placeholder(locales.N4xx5xx())
 					})
 				})
-				ui.Column(c).Grow(1).MinWidth(0).Children(func() {
-					uikit.FormRow(c, locales.Header(), "", "", func() {
-						uikit.Input(c, &v.editHeader).Placeholder("content-type: json")
+				ui.Column().Style(style.Grow(1), style.MinWidth(0)).Children(func() {
+					uikit.FormRow(locales.Header(), "", "", func() {
+						uikit.Input(&v.editHeader).Placeholder("content-type: json")
 					})
 				})
 			})
-			ui.Row(c).Gap(t.Space(uikit.SpaceL)).Children(func() {
-				ui.Field(c, locales.NoteContains(), func() {
-					uikit.Input(c, &v.editTriage.Note).Label(locales.FilterNote()).Placeholder(locales.CaseInsensitiveText())
-				}).Grow(1)
-				ui.Field(c, locales.Body(), func() {
-					uikit.Input(c, &v.editBody).Label(locales.BodyContains()).Placeholder("\"error\":")
-				}).Grow(1)
+			// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceL)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			ui.Row().Style(style.Gap(t.Space(uikit.SpaceL))).Children(func() {
+				ui.Field(locales.NoteContains(), func() {
+					uikit.Input(&v.editTriage.Note).Label(locales.FilterNote()).Placeholder(locales.CaseInsensitiveText())
+				}).Style(style.Grow(1))
+				ui.Field(locales.Body(), func() {
+					uikit.Input(&v.editBody).Label(locales.BodyContains()).Placeholder("\"error\":")
+				}).Style(style.Grow(1))
 			})
 			if note, failure := v.status(); note != "" {
 				color := t.TextMuted
 				if failure {
 					color = t.Danger
 				}
-				uikit.Tip(c, uikit.Caption(c, note).TextColor(color), v.statusDetail())
+				uikit.Tip(uikit.Caption(note).TextColor(color), v.statusDetail())
 			}
-			ui.Row(c).Gap(t.Space(uikit.SpaceM)).Justify(ui.End).Children(func() {
-				if uikit.SecondaryButton(c, locales.Clear()).Clicked() {
+			// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			ui.Row().Style(style.Gap(t.Space(uikit.SpaceM)), style.Justify(style.End)).Children(func() {
+				if uikit.SecondaryButton(locales.Clear()).Clicked() {
 					v.editStatus, v.editHeader, v.editBody = "", "", ""
 					v.editTriage = captureTriage{}
 					v.editMatch = "All (AND)"
 					v.commitFilter(a)
 					v.filterOpen = false
 				}
-				if uikit.SecondaryButton(c, locales.Cancel()).Clicked() {
+				if uikit.SecondaryButton(locales.Cancel()).Clicked() {
 					v.filterOpen = false
 				}
-				if uikit.PrimaryButton(c, locales.Apply()).Disabled(problem != "").Clicked() {
+				if uikit.PrimaryButton(locales.Apply()).Disabled(problem != "").Clicked() {
 					v.commitFilter(a)
 					v.filterOpen = false
 				}
@@ -1379,56 +1393,60 @@ func (v *captureViews) commitFilter(a *app) {
 // savedModal lists the filters saved by name: each can be applied to the
 // active view, renamed or deleted, and the active view's conditions can be
 // saved under the name typed.
-func (v *captureViews) savedModal(c *ui.Context, t *ui.Theme, a *app) {
+func (v *captureViews) savedModal(t *ui.Theme, a *app) {
 	if !v.savedOpen {
 		return
 	}
-	uikit.Modal(c, &v.savedOpen, locales.SavedCaptureFilters(), func() {
-		ui.Column(c).Width(560).Gap(t.Space(uikit.SpaceM)).Children(func() {
-			uikit.DialogTitle(c, locales.SavedCaptureFilters())
-			uikit.Meta(c, locales.AFilterKeepsThisView())
+	uikit.Modal(&v.savedOpen, locales.SavedCaptureFilters(), func() {
+		// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		ui.Column().Style(style.Width(560), style.Gap(t.Space(uikit.SpaceM))).Children(func() {
+			uikit.DialogTitle(locales.SavedCaptureFilters())
+			uikit.Meta(locales.AFilterKeepsThisView())
 			if len(v.filters) == 0 {
-				uikit.Meta(c, locales.NoSavedFiltersYet())
+				uikit.Meta(locales.NoSavedFiltersYet())
 			}
+			// TODO(mygo 1.0): this loop runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 			for _, f := range v.filters {
 				name := f.Name
-				ui.Row(c).Gap(t.Space(uikit.SpaceM)).AlignItems(ui.Center).Children(func() {
-					uikit.Tip(c, uikit.Body(c, name).Grow(1).SingleLine(), name)
-					if uikit.CompactButton(c, locales.Apply()).Label(locales.ApplyNamed(strconv.Quote(name))).Clicked() {
+				// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+				ui.Row().Style(style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
+					uikit.Tip(uikit.Body(name).Grow(1).SingleLine(), name)
+					if uikit.CompactButton(locales.Apply()).Label(locales.ApplyNamed(strconv.Quote(name))).Clicked() {
 						v.applySaved(a, name)
 					}
-					if uikit.CompactButton(c, locales.Rename()).Label(locales.RenameNamed(strconv.Quote(name))).Clicked() {
+					if uikit.CompactButton(locales.Rename()).Label(locales.RenameNamed(strconv.Quote(name))).Clicked() {
 						v.renaming = name
 						v.savedName = name
 					}
-					if uikit.CompactButton(c, locales.Delete()).Label(locales.DeleteNamed(strconv.Quote(name))).Clicked() {
+					if uikit.CompactButton(locales.Delete()).Label(locales.DeleteNamed(strconv.Quote(name))).Clicked() {
 						v.deleteSaved(a, name)
 					}
 				})
 			}
-			ui.Field(c, locales.FilterName(), func() {
-				uikit.Input(c, &v.savedName).Placeholder(locales.NameThisViewSConditions())
+			ui.Field(locales.FilterName(), func() {
+				uikit.Input(&v.savedName).Placeholder(locales.NameThisViewSConditions())
 			})
 			if v.renaming != "" {
-				uikit.Meta(c, locales.RenamingFilter(strconv.Quote(v.renaming)))
+				uikit.Meta(locales.RenamingFilter(strconv.Quote(v.renaming)))
 			}
 			if v.problem != "" {
-				uikit.ErrorText(c, v.problem)
+				uikit.ErrorText(v.problem)
 			}
 			if v.note != "" {
-				uikit.Meta(c, v.note)
+				uikit.Meta(v.note)
 			}
-			ui.Row(c).Gap(t.Space(uikit.SpaceM)).Justify(ui.End).Children(func() {
-				if uikit.SecondaryButton(c, locales.Close()).Clicked() {
+			// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			ui.Row().Style(style.Gap(t.Space(uikit.SpaceM)), style.Justify(style.End)).Children(func() {
+				if uikit.SecondaryButton(locales.Close()).Clicked() {
 					v.savedOpen = false
 					v.renaming = ""
 				}
 				if v.renaming != "" {
-					if uikit.SecondaryButton(c, locales.RenameFilter()).Clicked() {
+					if uikit.SecondaryButton(locales.RenameFilter()).Clicked() {
 						v.renameSaved(a)
 					}
 				}
-				if uikit.PrimaryButton(c, locales.SaveFilter2()).Clicked() {
+				if uikit.PrimaryButton(locales.SaveFilter2()).Clicked() {
 					v.saveCurrent(a)
 				}
 			})
@@ -1441,25 +1459,27 @@ func (v *captureViews) savedModal(c *ui.Context, t *ui.Theme, a *app) {
 
 // renameViewModal names the view whose row was double-clicked. An empty name
 // takes the user's name away, and the row says what the view narrows to again.
-func (v *captureViews) renameViewModal(c *ui.Context, t *ui.Theme) {
+func (v *captureViews) renameViewModal(t *ui.Theme) {
 	if v.renamingView < 0 {
 		return
 	}
 	open := true
-	uikit.Modal(c, &open, locales.RenameView(), func() {
-		ui.Column(c).Width(420).Gap(t.Space(uikit.SpaceM)).Children(func() {
-			uikit.DialogTitle(c, locales.RenameView())
-			ui.Field(c, locales.FilterName(), func() {
-				input := uikit.Input(c, &v.viewName).Label(locales.FilterName()).Placeholder(locales.NameThisViewSConditions())
+	uikit.Modal(&open, locales.RenameView(), func() {
+		// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		ui.Column().Style(style.Width(420), style.Gap(t.Space(uikit.SpaceM))).Children(func() {
+			uikit.DialogTitle(locales.RenameView())
+			ui.Field(locales.FilterName(), func() {
+				input := uikit.Input(&v.viewName).Label(locales.FilterName()).Placeholder(locales.NameThisViewSConditions())
 				if input.Submitted() {
 					v.nameView("")
 				}
 			})
-			ui.Row(c).Gap(t.Space(uikit.SpaceM)).Justify(ui.End).Children(func() {
-				if uikit.SecondaryButton(c, locales.Cancel()).Clicked() {
+			// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			ui.Row().Style(style.Gap(t.Space(uikit.SpaceM)), style.Justify(style.End)).Children(func() {
+				if uikit.SecondaryButton(locales.Cancel()).Clicked() {
 					v.renamingView = -1
 				}
-				if uikit.PrimaryButton(c, locales.Rename()).Clicked() {
+				if uikit.PrimaryButton(locales.Rename()).Clicked() {
 					v.nameView("")
 				}
 			})

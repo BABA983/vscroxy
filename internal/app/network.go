@@ -17,6 +17,7 @@ import (
 	"github.com/baba983/vscroxy/internal/store"
 	"github.com/baba983/vscroxy/internal/uikit"
 	"github.com/baba983/vscroxy/locales"
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 )
 
@@ -77,7 +78,8 @@ func (d networkDraft) value() (capture.Throttle, error) {
 	return t, t.Validate()
 }
 
-func (d *networkDraft) fields(c *ui.Context) {
+func (d *networkDraft) fields() {
+	// TODO(mygo 1.0): this loop runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 	for _, field := range []struct {
 		label string
 		value *string
@@ -85,9 +87,10 @@ func (d *networkDraft) fields(c *ui.Context) {
 		{"Download (bytes/s)", &d.down}, {"Upload (bytes/s)", &d.up},
 		{"Latency (ms)", &d.latency}, {"Failure (%)", &d.failure},
 	} {
-		ui.Field(c.Key(field.label), field.label, func() {
-			uikit.Input(c, field.value).Label(field.label).FillWidth()
-		}).Grow(1).MinWidth(0)
+		ui.Field(field.label, func() {
+			uikit.Input(field.value).Label(field.label).FillWidth()
+		}).Key(field.label).
+			Style(s.Grow(1), s.MinWidth(0))
 	}
 }
 
@@ -373,43 +376,50 @@ func (a *app) openNetwork() {
 	n.open = true
 }
 
-func (a *app) networkModal(c *ui.Context, t *ui.Theme) {
+func (a *app) networkModal(t *ui.Theme) {
+	c := ui.Current()
 	n := &a.network
 	if !n.open {
 		return
 	}
+	// TODO(mygo 1.0): c.Key is gone: give an element its key with .Key(k), and keyed rows with ui.For
 	uikit.Modal(c.Key("network-presets"), &n.open, locales.CustomNetworkPresets(), func() {
-		ui.Column(c).Width(560).Gap(t.Space(uikit.SpaceM)).Children(func() {
-			uikit.DialogTitle(c, locales.CustomNetworkPresets())
-			uikit.Meta(c, locales.HttpInspectedHttpsAndSse())
-			uikit.Meta(c, locales.RatesLimitEachBodyBy())
-			ui.Row(c).Gap(t.Space(uikit.SpaceM)).Children(func() {
-				uikit.SecondaryButton(c, locales.NewPreset()).OnClick(func() { n.selectPreset("") })
+		// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		ui.Column().Style(s.Width(560), s.Gap(t.Space(uikit.SpaceM))).Children(func() {
+			uikit.DialogTitle(locales.CustomNetworkPresets())
+			uikit.Meta(locales.HttpInspectedHttpsAndSse())
+			uikit.Meta(locales.RatesLimitEachBodyBy())
+			// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			ui.Row().Style(s.Gap(t.Space(uikit.SpaceM))).Children(func() {
+				uikit.SecondaryButton(locales.NewPreset()).OnClick(func() { n.selectPreset("") })
 				names := make([]string, 0, len(n.presets))
 				for _, p := range n.presets {
 					names = append(names, p.Name)
 				}
-				uikit.Select(c, &n.selection, names).Label(locales.CustomPreset()).Placeholder(locales.ChooseACustomPreset()).Grow(1).
+				uikit.Select(&n.selection, names).Label(locales.CustomPreset()).Placeholder(locales.ChooseACustomPreset()).Grow(1).
 					Disabled(len(names) == 0).OnChange(func() { n.selectPreset(n.selection) })
 			})
-			uikit.FormRow(c, locales.PresetName(), "", n.problem, func() {
-				uikit.InputState(c, &n.name, n.problem != "").Label(locales.PresetName()).Placeholder("e.g. Unreliable mobile")
+			uikit.FormRow(locales.PresetName(), "", n.problem, func() {
+				uikit.InputState(&n.name, n.problem != "").Label(locales.PresetName()).Placeholder("e.g. Unreliable mobile")
 			})
-			n.draft.fields(c)
-			uikit.Meta(c, locales.WholeNumbersRates01073741824())
+			n.draft.fields()
+			uikit.Meta(locales.WholeNumbersRates01073741824())
+			// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 			if n.deleting {
-				uikit.Meta(c, locales.DeleteConditionConfirm(n.editing))
-				ui.Row(c).Gap(t.Space(uikit.SpaceM)).Justify(ui.End).Children(func() {
-					uikit.SecondaryButton(c, locales.CancelDelete()).OnClick(func() { n.deleting = false })
-					uikit.SecondaryButton(c, locales.ConfirmDelete()).OnClick(func() { a.deleteNetworkPreset(n.editing) })
+				uikit.Meta(locales.DeleteConditionConfirm(n.editing))
+				// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+				ui.Row().Style(s.Gap(t.Space(uikit.SpaceM)), s.Justify(s.End)).Children(func() {
+					uikit.SecondaryButton(locales.CancelDelete()).OnClick(func() { n.deleting = false })
+					uikit.SecondaryButton(locales.ConfirmDelete()).OnClick(func() { a.deleteNetworkPreset(n.editing) })
 				})
 			} else {
-				ui.Row(c).Gap(t.Space(uikit.SpaceM)).Children(func() {
-					uikit.SecondaryButton(c, locales.CopyActiveConditions()).OnClick(func() { n.draft = newNetworkDraft(a.throttle) })
-					uikit.SecondaryButton(c, locales.Delete()).Disabled(n.editing == "").OnClick(func() { n.deleting = true })
-					ui.Spacer(c)
-					uikit.SecondaryButton(c, locales.Close()).OnClick(func() { n.open = false })
-					uikit.PrimaryButton(c, locales.SaveApply()).OnClick(func() {
+				// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+				ui.Row().Style(s.Gap(t.Space(uikit.SpaceM))).Children(func() {
+					uikit.SecondaryButton(locales.CopyActiveConditions()).OnClick(func() { n.draft = newNetworkDraft(a.throttle) })
+					uikit.SecondaryButton(locales.Delete()).Disabled(n.editing == "").OnClick(func() { n.deleting = true })
+					ui.Spacer()
+					uikit.SecondaryButton(locales.Close()).OnClick(func() { n.open = false })
+					uikit.PrimaryButton(locales.SaveApply()).OnClick(func() {
 						p, err := n.draft.value()
 						if err != nil {
 							a.networkProblem(locales.CouldNotSaveNetworkPreset(), err)

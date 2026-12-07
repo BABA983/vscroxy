@@ -12,9 +12,11 @@ import (
 
 	"github.com/baba983/vscroxy/locales"
 	"github.com/egoist/mygo"
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 )
 
+// TODO(mygo 1.0): ui.ListState is gone: List takes items, a key and a row function; selection is a *ui.Signal[K] or a *ui.Set[K]
 // protoInspector owns one off-thread inspection and the local schema registry.
 // Changing a flow, side, type or schema cancels the old answer, so a late decode
 // can never appear under another request.
@@ -74,7 +76,8 @@ func (p *protoInspector) stop() {
 	p.key = ""
 }
 
-func (p *protoInspector) inspect(c *ui.Context, a *app, key string, read func(context.Context) protoResult) {
+func (p *protoInspector) inspect(a *app, key string, read func(context.Context) protoResult) {
+	c := ui.Current()
 	if key != p.key {
 		p.stop()
 		p.key, p.selected, p.query = key, 0, ""
@@ -99,52 +102,59 @@ func (p *protoInspector) inspect(c *ui.Context, a *app, key string, read func(co
 		case p.result = <-p.answers:
 			p.answers = nil
 		default:
+			// TODO(mygo 1.0): c.After(d) asked for a frame later; c.After(d, fn) runs fn then (returning a cancel func): change state in fn
 			c.After(50 * time.Millisecond)
 		}
 	}
 }
 
-func (p *protoInspector) view(c *ui.Context, a *app, f flow, side int) {
+func (p *protoInspector) view(a *app, f flow, side int) {
 	// The read stops with the view that asked for it, rather than the window
 	// working out from the inspector's state whether this pane is showing.
-	defer ui.Column(c).OnUnmount(p.stop)
+	c := ui.Current()
+	// TODO(mygo 1.0): OnUnmount is gone: call ui.OnCleanup(fn) in the component
+	defer ui.Column().OnUnmount(p.stop)
 	response := side == 0
 	p.applyURLRule(a, f.url)
 	p.url = f.url
-	p.controls(c, a, p)
+	p.controls(a, p)
 	schema, name := p.schema, p.name
-	p.inspect(c, a, fmt.Sprintf("%d:%t:%s:%p", f.id, response, name, schema), func(ctx context.Context) protoResult {
+	p.inspect(a, fmt.Sprintf("%d:%t:%s:%p", f.id, response, name, schema), func(ctx context.Context) protoResult {
 		return inspectProto(ctx, f, response, schema, name)
 	})
 	if grpcContentType(f.contentType(response)) {
-		uikit.Meta(c, grpcStatus(f)).Padding(0, c.Theme().Space(uikit.SpaceL), c.Theme().Space(uikit.SpaceM), c.Theme().Space(uikit.SpaceL))
+		uikit.Meta(grpcStatus(f)).Padding(0, c.Theme().Space(uikit.SpaceL), c.Theme().Space(uikit.SpaceM), c.Theme().Space(uikit.SpaceL))
 	}
-	p.resultView(c, a)
+	p.resultView(a)
 }
 
-func (p *protoInspector) message(c *ui.Context, a *app, key string, m messageView) {
+func (p *protoInspector) message(a *app, key string, m messageView) {
 	p.schema = a.protobuf.schema
-	ui.Scroll(c).Label(locales.MessageProtobufReader()).Grow(1).MinHeight(0).FillWidth().Children(func() {
-		ui.Column(c).Fill().MinHeight(320).Children(func() {
+	ui.ScrollView().Label(locales.MessageProtobufReader()).Style(s.Grow(1), s.MinHeight(0), s.Width(s.Fill)).Children(func() {
+		ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill), s.MinHeight(320)).Children(func() {
 			p.applyURLRule(a, p.url)
-			p.controls(c, a, &a.protobuf)
+			p.controls(a, &a.protobuf)
 			schema, name := p.schema, p.name
-			p.inspect(c, a, fmt.Sprintf("message:%s:%s:%p", key, name, schema), func(ctx context.Context) protoResult {
+			p.inspect(a, fmt.Sprintf("message:%s:%s:%p", key, name, schema), func(ctx context.Context) protoResult {
 				return inspectProtoMessage(ctx, m, schema, name)
 			})
-			p.resultView(c, a)
+			p.resultView(a)
 		})
 	})
 }
 
-func (p *protoInspector) controls(c *ui.Context, a *app, registry *protoInspector) {
+func (p *protoInspector) controls(a *app, registry *protoInspector) {
+	c := ui.Current()
 	t := c.Theme()
 	// Keep the type and its schema together; only search wraps in a narrow
 	// inspector. Both fields share the surrounding controls' density.
-	ui.Row(c).Padding(t.Space(uikit.SpaceM), t.Space(uikit.SpaceL)).Gap(t.Space(uikit.SpaceM)).Wrap().AlignItems(ui.Center).Children(func() {
+	// TODO(mygo 1.0): .Padding(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	ui.Row().Style(s.Padding(t.Space(uikit.SpaceM), t.Space(uikit.SpaceL)), s.Gap(t.Space(uikit.SpaceM)), s.Wrap(true), s.Align(s.Center)).Children(func() {
 		// The tip is on the row, not the combobox: a tip wrapped round the
 		// combobox clipped the decoded text below it (paint only, same bounds).
-		uikit.Tip(c, ui.Row(c).Grow(1).Basis(280).MinWidth(0).Gap(t.Space(uikit.SpaceM)).AlignItems(ui.Center).Children(func() {
+		// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		uikit.Tip(ui.Row().Style(s.Grow(1), s.Basis(280), s.MinWidth(0), s.Gap(t.Space(uikit.SpaceM)), s.Align(s.Center)).Children(func() {
 			options := []string{"Auto"}
 			if p.schema != nil {
 				options = append(options, p.schema.names...)
@@ -152,36 +162,40 @@ func (p *protoInspector) controls(c *ui.Context, a *app, registry *protoInspecto
 			if p.name == "" {
 				p.name = "Auto"
 			}
-			uikit.Combobox(c, &p.name, options).Label(locales.ProtobufMessageType()).Grow(1).MinWidth(0)
-			if uikit.SecondaryButton(c, locales.Schema()).Shrink(0).Clicked() {
+			uikit.Combobox(&p.name, options).Label(locales.ProtobufMessageType()).Grow(1).MinWidth(0)
+			if uikit.SecondaryButton(locales.Schema()).Shrink(0).Clicked() {
 				registry.open = true
 			}
 		}), locales.AutoResolvesHttpGrpcMethods())
-		uikit.SearchField(c, &p.query, locales.SearchProtobufMessages(), locales.SearchMessages2(), false).Grow(1).Basis(180).MinWidth(0)
+		uikit.SearchField(&p.query, locales.SearchProtobufMessages(), locales.SearchMessages2(), false).Grow(1).Basis(180).MinWidth(0)
 	})
+	// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 	if p.url != "" && p.name != "" && p.name != "Auto" {
-		ui.Row(c).Padding(0, t.Space(uikit.SpaceL), t.Space(uikit.SpaceXS), t.Space(uikit.SpaceL)).Gap(t.Space(uikit.SpaceM)).Wrap().Children(func() {
-			if uikit.SecondaryButton(c, locales.SaveForThisUrl()).Clicked() && a.saveProtoTypeRule(p.url, p.name) {
+		// TODO(mygo 1.0): .Padding(t.Space(uikit.SpaceL)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		ui.Row().Style(s.Padding(0, t.Space(uikit.SpaceL), t.Space(uikit.SpaceXS), t.Space(uikit.SpaceL)), s.Gap(t.Space(uikit.SpaceM)), s.Wrap(true)).Children(func() {
+			if uikit.SecondaryButton(locales.SaveForThisUrl()).Clicked() && a.saveProtoTypeRule(p.url, p.name) {
 				a.done(locales.SavedProtobufTypeForUrl())
 			}
 			if a.protoTypeRuleFor(p.url) != "" {
-				if uikit.SecondaryButton(c, locales.ForgetUrlRule()).Clicked() {
+				if uikit.SecondaryButton(locales.ForgetUrlRule()).Clicked() {
 					a.forgetProtoTypeRule(p.url)
 				}
 			}
-			uikit.Meta(c, p.url).Font(uikit.FontMono).SingleLine().MaxWidth(320)
+			uikit.Meta(p.url).Font(uikit.FontMono).SingleLine().MaxWidth(320)
 		})
 	}
 }
 
-func (p *protoInspector) resultView(c *ui.Context, a *app) {
+func (p *protoInspector) resultView(a *app) {
+	c := ui.Current()
 	t := c.Theme()
 	if p.answers != nil {
-		uikit.Hint(c, locales.ReadingCompleteRetainedPayload()).Padding(t.Space(uikit.SpaceL))
+		uikit.Hint(locales.ReadingCompleteRetainedPayload()).Padding(t.Space(uikit.SpaceL))
 		return
 	}
 	if p.result.problem != "" {
-		uikit.ErrorText(c, p.result.problem).Padding(0, t.Space(uikit.SpaceL), t.Space(uikit.SpaceM), t.Space(uikit.SpaceL))
+		uikit.ErrorText(p.result.problem).Padding(0, t.Space(uikit.SpaceL), t.Space(uikit.SpaceM), t.Space(uikit.SpaceL))
 		if len(p.result.messages) == 0 {
 			return
 		}
@@ -190,15 +204,15 @@ func (p *protoInspector) resultView(c *ui.Context, a *app) {
 	if p.result.typeName != "" {
 		note = locales.MessageTypeNamed(p.result.typeName)
 	}
-	uikit.Tip(c, uikit.Meta(c, note).SingleLine(), note).Padding(0, t.Space(uikit.SpaceL), t.Space(uikit.SpaceM), t.Space(uikit.SpaceL))
+	uikit.Tip(uikit.Meta(note).SingleLine(), note).Padding(0, t.Space(uikit.SpaceL), t.Space(uikit.SpaceM), t.Space(uikit.SpaceL))
 	visible := filterProtoMessages(a, p.result.messages, p.query, p.key)
-	uikit.Meta(c, locales.ProtobufMessages(len(visible), len(p.result.messages))).Padding(0, t.Space(uikit.SpaceL), t.Space(uikit.SpaceM), t.Space(uikit.SpaceL))
+	uikit.Meta(locales.ProtobufMessages(len(visible), len(p.result.messages))).Padding(0, t.Space(uikit.SpaceL), t.Space(uikit.SpaceM), t.Space(uikit.SpaceL))
 	if len(visible) == 0 {
 		note := locales.NoMessageMatches()
 		if len(p.result.messages) == 0 && p.result.problem == "" {
 			note = locales.NoMessagesInBody()
 		}
-		uikit.Hint(c, note).Padding(t.Space(uikit.SpaceL))
+		uikit.Hint(note).Padding(t.Space(uikit.SpaceL))
 		return
 	}
 	if p.selected >= len(visible) {
@@ -208,13 +222,13 @@ func (p *protoInspector) resultView(c *ui.Context, a *app) {
 		p.list.Selected = &p.selected
 		p.list.Key = func(i int) any { return visible[i] }
 		p.list.Label = func(i int) string { return fmt.Sprintf("Message %d", visible[i]+1) }
-		uikit.DataListIndexed(c, &p.list, len(visible), func(i int) {
+		uikit.DataListIndexed(&p.list, len(visible), func(i int) {
 			message := p.result.messages[visible[i]]
 			note := fmt.Sprintf("#%d · %s", visible[i]+1, humanBytes(message.size))
 			if message.compressed {
 				note += " · gzip"
 			}
-			uikit.Caption(c, note).TextColor(t.Text).Padding(t.Space(uikit.SpaceM), t.Space(uikit.SpaceL)).SingleLine()
+			uikit.Caption(note).TextColor(s.Palette.Text).Padding(t.Space(uikit.SpaceM), t.Space(uikit.SpaceL)).SingleLine()
 		}).Grow(1)
 	}
 	detail := func() {
@@ -222,11 +236,14 @@ func (p *protoInspector) resultView(c *ui.Context, a *app) {
 		// away, and the detail says so rather than showing the oldest one.
 		settleEvent(&p.selected, len(visible))
 		message := p.result.messages[visible[p.selected]]
-		ui.Column(c).Fill().MinHeight(0).Children(func() {
+		ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill), s.MinHeight(0)).Children(func() {
 			detail := locales.MessageIndexName(visible[p.selected]+1, humanBytes(message.size))
-			ui.Row(c).Padding(0, t.Space(uikit.SpaceL), t.Space(uikit.SpaceXS), t.Space(uikit.SpaceL)).AlignItems(ui.Center).Gap(t.Space(uikit.SpaceM)).Children(func() {
-				uikit.Tip(c, uikit.Meta(c, detail).Grow(1).MinWidth(0).SingleLine(), detail)
-				if uikit.IconButton(c, locales.CopyDecoded(), locales.CopyDecoded(), copyIcon).Clicked() {
+			// TODO(mygo 1.0): .Padding(t.Space(uikit.SpaceL)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			ui.Row().Style(s.Padding(0, t.Space(uikit.SpaceL), t.Space(uikit.SpaceXS), t.Space(uikit.SpaceL)), s.Align(s.Center), s.Gap(t.Space(uikit.SpaceM))).Children(func() {
+				uikit.Tip(uikit.Meta(detail).Grow(1).MinWidth(0).SingleLine(), detail)
+				if uikit.IconButton(locales.CopyDecoded(), locales.CopyDecoded(), copyIcon).Clicked() {
+					// TODO(mygo 1.0): c.Services is gone: take c := ui.Current() before a goroutine starts and change signals in c.Post
 					c.Services().WriteClipboard(message.text)
 					a.done(locales.CopiedDecodedProtobufMessage())
 				}
@@ -235,9 +252,11 @@ func (p *protoInspector) resultView(c *ui.Context, a *app) {
 			if len(text) > maxMessageText {
 				text = text[:maxMessageText] + locales.TextPreviewLimited64KiB()
 			}
-			ui.Scroll(c).Grow(1).MinHeight(0).Padding(t.Space(uikit.SpaceL)).Children(func() {
-				ui.Column(c).Padding(0, 0, t.Space(uikit.SpaceM), 0).Children(func() {
-					uikit.DataBody(c, text).TextColor(t.Text)
+			// TODO(mygo 1.0): .Padding(t.Space(uikit.SpaceL)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			ui.ScrollView().Style(s.Grow(1), s.MinHeight(0), s.Padding(t.Space(uikit.SpaceL))).Children(func() {
+				// TODO(mygo 1.0): .Padding(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+				ui.Column().Style(s.Padding(0, 0, t.Space(uikit.SpaceM), 0)).Children(func() {
+					uikit.DataBody(text).TextColor(s.Palette.Text)
 				})
 			})
 		})
@@ -245,17 +264,17 @@ func (p *protoInspector) resultView(c *ui.Context, a *app) {
 	// A narrow inspector gives the decoded text the full width: a long field
 	// such as "Studio headphones" should not wrap into a second line. Wide
 	// panes keep the list beside the reader.
-	if a.inspectorWidth(c) < 560 {
+	if a.inspectorWidth() < 560 {
 		if p.splitV == 0 {
 			p.splitV = 96
 		}
-		uikit.SplitVertical(c, &p.splitV, list, detail).SplitReset(96).Grow(1).MinHeight(0)
+		uikit.SplitVertical(&p.splitV, list, detail).SplitReset(96).Grow(1).MinHeight(0)
 		return
 	}
 	if p.split == 0 {
 		p.split = 180
 	}
-	uikit.Split(c, &p.split, list, detail).SplitReset(180).Grow(1).MinHeight(0)
+	uikit.Split(&p.split, list, detail).SplitReset(180).Grow(1).MinHeight(0)
 }
 
 // Schema loading is explicit and transactional: errors keep the previous
@@ -297,7 +316,8 @@ func (p *protoInspector) loadSchema(a *app) {
 	})
 }
 
-func (p *protoInspector) modal(c *ui.Context, a *app) {
+func (p *protoInspector) modal(a *app) {
+	c := ui.Current()
 	if p.loading {
 		select {
 		case result := <-p.imports:
@@ -310,6 +330,7 @@ func (p *protoInspector) modal(c *ui.Context, a *app) {
 				a.done(locales.LoadedProtobufSchema())
 			}
 		default:
+			// TODO(mygo 1.0): c.After(d) asked for a frame later; c.After(d, fn) runs fn then (returning a cancel func): change state in fn
 			c.After(50 * time.Millisecond)
 		}
 	}
@@ -317,17 +338,20 @@ func (p *protoInspector) modal(c *ui.Context, a *app) {
 		return
 	}
 	t := c.Theme()
-	uikit.Modal(c, &p.open, locales.ProtobufSchema2(), func() {
-		uikit.DialogColumn(c, uikit.DialogMedium).Children(func() {
-			uikit.DialogTitle(c, locales.ProtobufSchema2())
-			ui.Scroll(c).MinHeight(0).Shrink(1).Gap(t.Space(uikit.SpaceXL)).Padding(0, t.Space(uikit.SpaceXS)).Children(func() {
-				uikit.Hint(c, locales.ImportAProtoSourceOr())
+	uikit.Modal(&p.open, locales.ProtobufSchema2(), func() {
+		uikit.DialogColumn(uikit.DialogMedium).Children(func() {
+			uikit.DialogTitle(locales.ProtobufSchema2())
+			// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceXL)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			// TODO(mygo 1.0): .Padding(t.Space(uikit.SpaceXS)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			ui.ScrollView().Style(s.MinHeight(0), s.Shrink(1), s.Gap(t.Space(uikit.SpaceXL)), s.Padding(0, t.Space(uikit.SpaceXS))).Children(func() {
+				uikit.Hint(locales.ImportAProtoSourceOr())
 				if p.schema != nil {
-					uikit.Meta(c, locales.ProtobufLoaded(len(p.schema.names)))
+					uikit.Meta(locales.ProtobufLoaded(len(p.schema.names)))
 				}
-				ui.Row(c).Gap(t.Space(uikit.SpaceM)).Children(func() {
-					uikit.Input(c, &p.source).Label(locales.SchemaFile()).Placeholder("/path/to/service.proto or descriptors.pb").Grow(1).MinWidth(0)
-					if uikit.SecondaryButton(c, locales.Browse()).Disabled(p.loading).Clicked() && a.win != nil {
+				// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+				ui.Row().Style(s.Gap(t.Space(uikit.SpaceM))).Children(func() {
+					uikit.Input(&p.source).Label(locales.SchemaFile()).Placeholder("/path/to/service.proto or descriptors.pb").Grow(1).MinWidth(0)
+					if uikit.SecondaryButton(locales.Browse()).Disabled(p.loading).Clicked() && a.win != nil {
 						go guarded(func() {
 							paths, err := mygo.Dialog.Open(mygo.OpenDialogOptions{Title: locales.ImportProtobufSchema(), Filters: []mygo.FileFilter{{Name: "Protobuf", Extensions: []string{"proto", "pb", "protoset", "desc"}}}})
 							if err == nil && len(paths) > 0 {
@@ -336,17 +360,17 @@ func (p *protoInspector) modal(c *ui.Context, a *app) {
 						})
 					}
 				})
-				uikit.Hint(c, locales.IncludeRootsOptionalOnePer())
-				uikit.TextArea(c, &p.roots).Height(70).Font(uikit.FontMono).Radius(uikit.RadiusControl).Label(locales.ProtobufIncludeRoots())
+				uikit.Hint(locales.IncludeRootsOptionalOnePer())
+				uikit.TextArea(&p.roots).Height(70).Font(uikit.FontMono).Radius(uikit.RadiusControl).Label(locales.ProtobufIncludeRoots())
 				if p.problem != "" {
-					uikit.Callout(c, uikit.CalloutDanger, p.problem, nil)
+					uikit.Callout(uikit.CalloutDanger, p.problem, nil)
 				}
 				if p.loading {
-					uikit.Meta(c, locales.CompilingAndLinkingSchema())
+					uikit.Meta(locales.CompilingAndLinkingSchema())
 				}
 			})
-			uikit.DialogFooter(c).Children(func() {
-				if uikit.SecondaryButton(c, locales.ClearSchema()).Disabled(p.schema == nil || p.loading).Clicked() {
+			uikit.DialogFooter().Children(func() {
+				if uikit.SecondaryButton(locales.ClearSchema()).Disabled(p.schema == nil || p.loading).Clicked() {
 					err := error(nil)
 					if p.store != "" {
 						err = os.Remove(p.store)
@@ -358,10 +382,10 @@ func (p *protoInspector) modal(c *ui.Context, a *app) {
 						p.schema, p.name, p.problem = nil, "Auto", ""
 					}
 				}
-				if uikit.SecondaryButton(c, locales.Close()).Clicked() {
+				if uikit.SecondaryButton(locales.Close()).Clicked() {
 					p.open = false
 				}
-				if uikit.PrimaryButton(c, locales.LoadSchema2()).Disabled(p.loading || strings.TrimSpace(p.source) == "").Clicked() {
+				if uikit.PrimaryButton(locales.LoadSchema2()).Disabled(p.loading || strings.TrimSpace(p.source) == "").Clicked() {
 					p.loadSchema(a)
 				}
 			})

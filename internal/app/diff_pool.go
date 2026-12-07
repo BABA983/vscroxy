@@ -9,6 +9,7 @@ import (
 	"github.com/baba983/vscroxy/internal/uikit"
 	"github.com/baba983/vscroxy/locales"
 	"github.com/egoist/mygo"
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 )
 
@@ -59,32 +60,39 @@ func poolLabel(f flow) string {
 
 // diffPool compares any two captures kept in the pool. The pool survives
 // table selections and row changes until a new pool is started.
-func (a *app) diffPool(c *ui.Context, selected []flow) {
+func (a *app) diffPool(selected []flow) {
+	c := ui.Current()
 	t := c.Theme()
 	s := &a.analysis
 	flows := a.poolFlows()
-	ui.Row(c).Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceL)).Gap(t.Space(uikit.SpaceM)).AlignItems(ui.Center).Wrap().Children(func() {
-		uikit.Meta(c, locales.DiffPoolCount(len(flows))).Grow(1)
-		if uikit.SecondaryButton(c, locales.OpenInDiff()).Clicked() {
+	// TODO(mygo 1.0): .Padding(t.Space(uikit.SpaceXS)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	ui.Row().Style(style.Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceL)), style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center), style.Wrap(true)).Children(func() {
+		uikit.Meta(locales.DiffPoolCount(len(flows))).Grow(1)
+		if uikit.SecondaryButton(locales.OpenInDiff()).Clicked() {
 			a.openDiffTabPool()
 		}
-		if uikit.Tip(c, uikit.SecondaryButton(c, locales.AddToDiffPool()).Disabled(len(flows) == diffPoolLimit), locales.DiffPoolLimit(diffPoolLimit)).Clicked() {
+		if uikit.Tip(uikit.SecondaryButton(locales.AddToDiffPool()).Disabled(len(flows) == diffPoolLimit), locales.DiffPoolLimit(diffPoolLimit)).Clicked() {
 			s.addToPool(selected)
 		}
-		if uikit.SecondaryButton(c, locales.ClearPool()).Clicked() {
+		if uikit.SecondaryButton(locales.ClearPool()).Clicked() {
 			s.pool, s.poolLeft, s.poolRight = nil, "", ""
 		}
 	})
 	if len(flows) < 2 {
-		uikit.Hint(c, locales.DiffPoolNeedsTwo()).Padding(t.Space(uikit.SpaceXL))
+		uikit.Hint(locales.DiffPoolNeedsTwo()).Padding(t.Space(uikit.SpaceXL))
 		return
 	}
-	ui.Row(c).Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceL)).Gap(t.Space(uikit.SpaceM)).AlignItems(ui.Center).Wrap().Children(func() {
+	// TODO(mygo 1.0): .Padding(t.Space(uikit.SpaceXS)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	ui.Row().Style(style.Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceL)), style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center), style.Wrap(true)).Children(func() {
+		// TODO(mygo 1.0): this loop runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 		for _, f := range flows {
 			label := poolLabel(f)
-			ui.Row(c).Gap(t.Space(uikit.SpaceXS)).AlignItems(ui.Center).Children(func() {
-				uikit.Caption(c, label).TextColor(uikit.Colors(t).MutedForeground)
-				if uikit.RowIconButton(c, locales.RemoveFromPool(), locales.RemoveFromPool(), closeIcon).Clicked() {
+			// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceXS)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			ui.Row().Style(style.Gap(t.Space(uikit.SpaceXS)), style.Align(style.Center)).Children(func() {
+				uikit.Caption(label).TextColor(uikit.Colors(t).MutedForeground)
+				if uikit.RowIconButton(locales.RemoveFromPool(), locales.RemoveFromPool(), closeIcon).Clicked() {
 					s.pool = slices.DeleteFunc(s.pool, func(id int) bool { return id == f.id })
 					if s.poolLeft == label || s.poolRight == label {
 						s.poolLeft, s.poolRight = "", ""
@@ -106,18 +114,22 @@ func (a *app) diffPool(c *ui.Context, selected []flow) {
 			s.poolRight = labels[0]
 		}
 	}
-	ui.Column(c).Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceL)).Gap(t.Space(uikit.SpaceXS)).Children(func() {
+	// TODO(mygo 1.0): .Padding(t.Space(uikit.SpaceXS)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceXS)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	ui.Column().Style(style.Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceL)), style.Gap(t.Space(uikit.SpaceXS))).Children(func() {
+		// TODO(mygo 1.0): this loop runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 		for _, side := range []struct {
 			label string
 			value *string
 		}{{locales.LeftSide(), &s.poolLeft}, {locales.RightSide(), &s.poolRight}} {
-			ui.Row(c).Gap(t.Space(uikit.SpaceM)).AlignItems(ui.Center).Children(func() {
-				uikit.Meta(c, side.label).Width(70)
-				uikit.SelectLabels(c, side.value, labels, optionLabel).Label(side.label).Grow(1)
+			// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			ui.Row().Style(style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
+				uikit.Meta(side.label).Width(70)
+				uikit.SelectLabels(side.value, labels, optionLabel).Label(side.label).Grow(1)
 			})
 		}
 	})
-	a.compareCapturesWith(c, flows[slices.Index(labels, s.poolLeft)], flows[slices.Index(labels, s.poolRight)], nil)
+	a.compareCapturesWith(flows[slices.Index(labels, s.poolLeft)], flows[slices.Index(labels, s.poolRight)], nil)
 }
 
 // exportCaptureDiff writes the current inspector comparison as a unified

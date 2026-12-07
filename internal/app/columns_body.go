@@ -51,7 +51,8 @@ func (r *columnReader) stop() {
 	r.cancel, r.answers, r.queue = nil, nil, nil
 }
 
-func (a *app) syncColumnValues(c *ui.Context) {
+func (a *app) syncColumnValues() {
+	c := ui.Current()
 	r := &a.columnRead
 	changed := false
 	if r.answers != nil {
@@ -107,6 +108,7 @@ func (a *app) syncColumnValues(c *ui.Context) {
 		ctx, cancel := context.WithCancel(context.Background())
 		answers := make(chan []columnAnswer, 1)
 		r.cancel, r.answers = cancel, answers
+		// TODO(mygo 1.0): c.Services is gone: take c := ui.Current() before a goroutine starts and change signals in c.Post
 		services := c.Services()
 		go guarded(func() {
 			results := make([]columnAnswer, 0, len(jobs))
@@ -148,6 +150,7 @@ func (a *app) syncColumnValues(c *ui.Context) {
 		})
 	}
 	if r.answers != nil {
+		// TODO(mygo 1.0): c.After(d) asked for a frame later; c.After(d, fn) runs fn then (returning a cancel func): change state in fn
 		c.After(50 * time.Millisecond)
 	}
 	if changed {

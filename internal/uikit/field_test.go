@@ -9,8 +9,8 @@ import (
 func TestNumberFieldShowsItsUnit(t *testing.T) {
 	text := "60"
 	value := 60.0
-	tt := ui.NewTester(func(c *ui.Context) {
-		NumberField(c, &text, &value, 0, 65535, 1, "s", "Keep alive", "", nil)
+	tt := ui.NewTester(func() {
+		NumberField(&text, &value, 0, 65535, 1, "s", "Keep alive", "", nil)
 	}, 320, 80)
 	tt.Frame()
 	if !tt.HasText("s") || !tt.HasText("Keep alive") {
@@ -21,8 +21,8 @@ func TestNumberFieldShowsItsUnit(t *testing.T) {
 func TestNumberFieldStepsWithArrowKeys(t *testing.T) {
 	text := "5"
 	value := 5.0
-	tt := ui.NewTester(func(c *ui.Context) {
-		NumberField(c, &text, &value, 1, 6, 2, "hops", "Redirects", "", nil)
+	tt := ui.NewTester(func() {
+		NumberField(&text, &value, 1, 6, 2, "hops", "Redirects", "", nil)
 	}, 320, 80)
 	tt.Frame()
 	if err := tt.Click("Redirects"); err != nil {
@@ -53,8 +53,8 @@ func TestNumberFieldStepsWithArrowKeys(t *testing.T) {
 func TestNumberFieldKeepsOutOfRangeOut(t *testing.T) {
 	text := "3"
 	value := 3.0
-	tt := ui.NewTester(func(c *ui.Context) {
-		NumberField(c, &text, &value, 1, 6, 1, "hops", "Redirects", "", nil)
+	tt := ui.NewTester(func() {
+		NumberField(&text, &value, 1, 6, 1, "hops", "Redirects", "", nil)
 	}, 320, 80)
 	tt.Frame()
 	if err := tt.Click("Redirects"); err != nil {

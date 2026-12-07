@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/baba983/vscroxy/locales"
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/oneo-me/onevra/source/icons/lucide"
 )
@@ -23,7 +24,7 @@ type TimingPhase struct {
 	// Precise is whether the source measured below a millisecond: its value
 	// then reads 96.14 ms, where a whole-millisecond source reads 96 ms.
 	Precise bool
-	Color   ui.Color
+	Color   style.Color
 	// Failed and Incomplete are a trace's marks: a phase that failed, and one
 	// that was still running when the capture ended.
 	Failed, Incomplete bool
@@ -61,20 +62,21 @@ func FormatTiming(d time.Duration, precise bool) string {
 // the row: how long it took, then its size and type. Narrow panes elide it,
 // with the full text on hover; the duration's hover card splits it into its
 // phases.
-func ResponseMeta(c *ui.Context, duration, detail string, timing Timing) ui.Element {
+func ResponseMeta(duration, detail string, timing Timing) ui.Element {
+	c := ui.Current()
 	t := c.Theme()
-	return ui.Row(c).MinWidth(0).Shrink(1).AlignItems(ui.Center).Label(locales.ResponseResult()).Children(func() {
-		d := Tip(c, Meta(c, duration).FontFeatures("tnum").FixedLineHeight(responseMetaLine).Shrink(0), duration)
+	return ui.Row().Style(style.MinWidth(0), style.Shrink(1), style.Align(style.Center)).Label(locales.ResponseResult()).Children(func() {
+		d := Tip(Meta(duration).Style(style.FontFeatures("tnum"), style.FixedLineHeight(responseMetaLine), style.NoShrink(true)), duration)
 		if len(timing.Phases) > 0 {
 			d.Description(locales.TimingHoverHelp())
-			ui.TooltipBase(c, d, func(tip ui.Element) {
-				tip.AttachTo(d, ui.AnchorBottomStart, ui.AnchorTopStart).Margin(t.Space(SpaceS), 0, 0, 0)
-				timingCard(c, tip, duration, timing)
+			// TODO(mygo 1.0): ui.TooltipBase takes the tip's text in 1.0, which also names the anchor for assistive technology: ui.TooltipBase(anchor, text, fn)
+			ui.TooltipBase(d, func(tip ui.Element) {
+				tip.AttachTo(d, style.AnchorBottomStart, style.AnchorTopStart).Margin(t.Space(SpaceS), 0, 0, 0)
+				timingCard(tip, duration, timing)
 			})
 		}
 		if detail != "" {
-			Tip(c, Meta(c, " · "+detail).FontFeatures("tnum").FixedLineHeight(responseMetaLine).
-				SingleLine().Shrink(1).MinWidth(0), detail)
+			Tip(Meta(" · "+detail).Style(style.FontFeatures("tnum"), style.FixedLineHeight(responseMetaLine), style.SingleLine(true), style.Shrink(1), style.MinWidth(0)), detail)
 		}
 	})
 }
@@ -82,14 +84,14 @@ func ResponseMeta(c *ui.Context, duration, detail string, timing Timing) ui.Elem
 // ResponseTime is the duration item of Postman's status row, with the timing
 // breakdown under it: DNS, the TCP and TLS handshakes, the upload, the wait
 // for the first byte and the download, as a staircase across the exchange.
-func ResponseTime(c *ui.Context, duration string, timing Timing) ui.Element {
-	e := Small(c, duration).Label(locales.ResponseTimeValue(duration)).FontFeatures("tnum").SingleLine().Shrink(0)
+func ResponseTime(duration string, timing Timing) ui.Element {
+	e := Small(duration).Label(locales.ResponseTimeValue(duration)).Style(style.FontFeatures("tnum"), style.SingleLine(true), style.NoShrink(true))
 	if len(timing.Phases) == 0 {
-		return Tip(c, e, duration)
+		return Tip(e, duration)
 	}
 	e.Description(locales.TimingHoverHelp())
-	return DetailTip(c, e, timeCardWidth, func(panel ui.Element) {
-		timeCard(c, panel, totalText(duration, timing), timing)
+	return DetailTip(e, timeCardWidth, func(panel ui.Element) {
+		timeCard(panel, totalText(duration, timing), timing)
 	})
 }
 
@@ -112,14 +114,14 @@ type SizeFacts struct {
 
 // ResponseSize is the size item of Postman's status row, with the response's
 // and the request's headers and bodies under it.
-func ResponseSize(c *ui.Context, size string, facts SizeFacts) ui.Element {
-	e := Small(c, size).Label(locales.ResponseSizeValue(size)).FontFeatures("tnum").SingleLine().Shrink(0)
-	return DetailTip(c, e, sizeCardWidth, func(panel ui.Element) {
+func ResponseSize(size string, facts SizeFacts) ui.Element {
+	e := Small(size).Label(locales.ResponseSizeValue(size)).Style(style.FontFeatures("tnum"), style.SingleLine(true), style.NoShrink(true))
+	return DetailTip(e, sizeCardWidth, func(panel ui.Element) {
 		panel.Children(func() {
-			sizeRows(c, lucide.ArrowDown(), c.Theme().Accent, locales.ResponseSize(),
+			sizeRows(lucide.ArrowDown(), style.Palette.Accent, locales.ResponseSize(),
 				facts.ResponseHeaders, facts.ResponseBody, facts.ResponseUncompressed)
-			cardDivider(c)
-			sizeRows(c, lucide.ArrowUp(), c.Theme().Warning, locales.RequestSize(),
+			cardDivider()
+			sizeRows(lucide.ArrowUp(), style.Palette.Warning, locales.RequestSize(),
 				facts.RequestHeaders, facts.RequestBody, 0)
 		})
 	})
@@ -128,13 +130,13 @@ func ResponseSize(c *ui.Context, size string, facts SizeFacts) ui.Element {
 // sizeRows is one side of the size card: its icon, name and total, then its
 // header and body bytes and, when it differs, the body after its content
 // encoding was undone.
-func sizeRows(c *ui.Context, icon *ui.SVG, ink ui.Color, title string, headers, body, uncompressed int) {
-	cardHeader(c, icon, ink, title, ByteSize(headers+body))
-	cardRows(c, func() {
-		detailRow(c, locales.Headers(), ByteSize(headers))
-		detailRow(c, locales.Body(), ByteSize(body))
+func sizeRows(icon *ui.SVG, ink style.Color, title string, headers, body, uncompressed int) {
+	cardHeader(icon, ink, title, ByteSize(headers+body))
+	cardRows(func() {
+		detailRow(locales.Headers(), ByteSize(headers))
+		detailRow(locales.Body(), ByteSize(body))
 		if uncompressed > 0 && uncompressed != body {
-			detailRow(c, locales.Uncompressed(), ByteSize(uncompressed))
+			detailRow(locales.Uncompressed(), ByteSize(uncompressed))
 		}
 	})
 }
@@ -159,56 +161,61 @@ func (f NetworkFacts) HasAny() bool {
 // it ran over, or Network when only the addresses were kept, with a danger dot
 // when the certificate was not trusted. Its card lists the protocol and
 // addresses, then TLS and the peer certificate, and ends with the warning.
-func ResponseNetwork(c *ui.Context, label string, facts NetworkFacts) ui.Element {
+func ResponseNetwork(label string, facts NetworkFacts) ui.Element {
+	c := ui.Current()
 	t, p := c.Theme(), Colors(c.Theme())
-	item := ui.Row(c).Shrink(0).AlignItems(ui.Center).Gap(t.Space(SpaceXS))
+	// TODO(mygo 1.0): .Gap(t.Space(SpaceXS)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	item := ui.Row().Style(style.NoShrink(true), style.Align(style.Center), style.Gap(t.Space(SpaceXS)))
 	var labelEl ui.Element
 	item.Children(func() {
 		if facts.Warning != "" {
-			ui.Box(c).Size(DotSize, DotSize).Radius(DotSize / 2).Background(p.Danger).Shrink(0)
+			// TODO(mygo 1.0): .Background(p.Danger) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			ui.Box().Size(DotSize, DotSize).Style(style.Radius(DotSize/2), style.Background(p.Danger), style.NoShrink(true))
 		}
-		labelEl = Small(c, label).Label(locales.NetworkValue(label)).FontFeatures("tnum").SingleLine().Shrink(0)
+		labelEl = Small(label).Label(locales.NetworkValue(label)).Style(style.FontFeatures("tnum"), style.SingleLine(true), style.NoShrink(true))
 	})
-	DetailTip(c, labelEl, networkCardWidth, func(panel ui.Element) {
+	DetailTip(labelEl, networkCardWidth, func(panel ui.Element) {
 		panel.Children(func() {
-			cardHeader(c, lucide.Globe(), t.TextMuted, locales.Network(), "")
-			cardRows(c, func() {
+			cardHeader(lucide.Globe(), style.Palette.TextMuted, locales.Network(), "")
+			cardRows(func() {
 				if facts.Version != "" {
-					networkRow(c, locales.HttpVersion(), facts.Version, false)
+					networkRow(locales.HttpVersion(), facts.Version, false)
 				}
 				if facts.Local != "" {
-					networkRow(c, locales.LocalAddress(), facts.Local, true)
+					networkRow(locales.LocalAddress(), facts.Local, true)
 				}
 				if facts.Remote != "" {
-					networkRow(c, locales.RemoteAddress(), facts.Remote, true)
+					networkRow(locales.RemoteAddress(), facts.Remote, true)
 				}
 				if facts.TLSProtocol != "" || facts.Cipher != "" {
-					cardDivider(c)
+					cardDivider()
 					if facts.TLSProtocol != "" {
-						networkRow(c, locales.TlsProtocol(), facts.TLSProtocol, false)
+						networkRow(locales.TlsProtocol(), facts.TLSProtocol, false)
 					}
 					if facts.Cipher != "" {
-						networkRow(c, locales.CipherName(), facts.Cipher, true)
+						networkRow(locales.CipherName(), facts.Cipher, true)
 					}
 				}
 				if facts.CertCN != "" || facts.Issuer != "" || facts.ValidUntil != "" {
-					cardDivider(c)
+					cardDivider()
 					if facts.CertCN != "" {
-						networkRow(c, locales.CertificateCN(), facts.CertCN, false)
+						networkRow(locales.CertificateCN(), facts.CertCN, false)
 					}
 					if facts.Issuer != "" {
-						networkRow(c, locales.IssuerCN(), facts.Issuer, false)
+						networkRow(locales.IssuerCN(), facts.Issuer, false)
 					}
 					if facts.ValidUntil != "" {
-						networkRow(c, locales.ValidUntil(), facts.ValidUntil, false)
+						networkRow(locales.ValidUntil(), facts.ValidUntil, false)
 					}
 				}
 				if facts.Warning != "" {
-					cardDivider(c)
-					ui.Row(c).FillWidth().Gap(t.Space(SpaceS)).AlignItems(ui.Start).Radius(RadiusControl).
-						Background(p.Warning.Alpha(0.12)).Padding(t.Space(SpaceS), t.Space(SpaceM)).Children(func() {
-						ui.Icon(c, lucide.TriangleAlert()).Size(IconInline, IconInline).TextColor(t.Warning).Shrink(0)
-						Small(c, facts.Warning).TextColor(t.Warning).Grow(1).MinWidth(0)
+					cardDivider()
+					// TODO(mygo 1.0): .Gap(t.Space(SpaceS)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+					// TODO(mygo 1.0): .Background(p.Warning.Alpha(0.12)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+					// TODO(mygo 1.0): .Padding(t.Space(SpaceS)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+					ui.Row().Style(style.Width(style.Fill), style.Gap(t.Space(SpaceS)), style.Align(style.Start), style.Radius(RadiusControl), style.Background(p.Warning.Alpha(0.12)), style.Padding(t.Space(SpaceS), t.Space(SpaceM))).Children(func() {
+						ui.Icon(lucide.TriangleAlert()).Size(IconInline, IconInline).Style(style.TextColor(style.Palette.Warning), style.NoShrink(true))
+						Small(facts.Warning).Style(style.TextColor(style.Palette.Warning), style.Grow(1), style.MinWidth(0))
 					})
 				}
 			})
@@ -219,37 +226,42 @@ func ResponseNetwork(c *ui.Context, label string, facts NetworkFacts) ui.Element
 
 // cardHeader is the first row of a response card: the section's icon and name,
 // then its total at the far edge.
-func cardHeader(c *ui.Context, icon *ui.SVG, ink ui.Color, title, total string) {
+func cardHeader(icon *ui.SVG, ink style.Color, title, total string) {
+	c := ui.Current()
 	t := c.Theme()
-	ui.Row(c).FillWidth().Height(cardHeaderHeight).AlignItems(ui.Center).Gap(t.Space(SpaceM)).Children(func() {
-		ui.Icon(c, icon).Size(IconInline, IconInline).TextColor(ink).Shrink(0)
-		Body(c, title).FontWeight(WeightMedium).TextColor(t.Text).SingleLine().Grow(1).MinWidth(0)
+	// TODO(mygo 1.0): .Gap(t.Space(SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	ui.Row().Style(style.Width(style.Fill), style.Height(cardHeaderHeight), style.Align(style.Center), style.Gap(t.Space(SpaceM))).Children(func() {
+		ui.Icon(icon).Size(IconInline, IconInline).Style(style.TextColor(ink), style.NoShrink(true))
+		Body(title).Style(style.FontWeight(style.Weight(WeightMedium)), style.TextColor(style.Palette.Text), style.SingleLine(true), style.Grow(1), style.MinWidth(0))
 		if total != "" {
-			Body(c, total).FontWeight(WeightMedium).TextColor(t.Text).FontFeatures("tnum").SingleLine().Shrink(0)
+			Body(total).Style(style.FontWeight(style.Weight(WeightMedium)), style.TextColor(style.Palette.Text), style.FontFeatures("tnum"), style.SingleLine(true), style.NoShrink(true))
 		}
 	})
 }
 
 // cardRows sets a section's rows down 6 points from its header.
-func cardRows(c *ui.Context, build func()) {
-	ui.Column(c).FillWidth().Padding(c.Theme().Space(SpaceS), 0, 0, 0).Children(build)
+func cardRows(build func()) {
+	c := ui.Current()
+	// TODO(mygo 1.0): .Padding(c.Theme().Space(SpaceS)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	ui.Column().Style(style.Width(style.Fill), style.Padding(c.Theme().Space(SpaceS), 0, 0, 0)).Children(build)
 }
 
 // cardDivider parts two sections of a card, 8 points above and below.
-func cardDivider(c *ui.Context) {
-	ui.Column(c).FillWidth().Padding(c.Theme().Space(SpaceM), 0).Children(func() {
-		ui.Divider(c)
+func cardDivider() {
+	c := ui.Current()
+	// TODO(mygo 1.0): .Padding(c.Theme().Space(SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	ui.Column().Style(style.Width(style.Fill), style.Padding(c.Theme().Space(SpaceM), 0)).Children(func() {
+		ui.Divider()
 	})
 }
 
 // detailRow is one key and value of a response card: the key quiet and the
 // value in tabular type at the far edge, both indented under the title.
-func detailRow(c *ui.Context, key, value string) {
-	t := c.Theme()
-	ui.Row(c).FillWidth().Height(detailRowHeight).Padding(0, 0, 0, detailIndent).AlignItems(ui.Center).Children(func() {
-		Small(c, key).TextColor(t.TextMuted).SingleLine().Shrink(0)
-		ui.Spacer(c)
-		Small(c, value).TextColor(t.Text).FontFeatures("tnum").SingleLine().Shrink(1).MinWidth(0)
+func detailRow(key, value string) {
+	ui.Row().Style(style.Width(style.Fill), style.Height(detailRowHeight), style.Padding(0, 0, 0, detailIndent), style.Align(style.Center)).Children(func() {
+		Small(key).Style(style.TextColor(style.Palette.TextMuted), style.SingleLine(true), style.NoShrink(true))
+		ui.Spacer()
+		Small(value).Style(style.TextColor(style.Palette.Text), style.FontFeatures("tnum"), style.SingleLine(true), style.Shrink(1), style.MinWidth(0))
 	})
 }
 
@@ -259,18 +271,20 @@ func detailRow(c *ui.Context, key, value string) {
 // texts start at the row's top, so the key reads beside the value's first
 // line rather than against the middle of the two it wrapped to; the padding
 // keeps a one-line row where centring put it.
-func networkRow(c *ui.Context, key, value string, wrap bool) {
-	t := c.Theme()
+func networkRow(key, value string, wrap bool) {
 	pad := max(0, (detailRowHeight-Scaled(TextSmall)*LineSmall)/2)
-	row := ui.Row(c).FillWidth().MinHeight(detailRowHeight).Padding(0, 0, 0, detailIndent).AlignItems(ui.Start)
+	row := ui.Row().Style(style.Width(style.Fill), style.MinHeight(detailRowHeight), style.Padding(0, 0, 0, detailIndent), style.Align(style.Start))
 	row.Children(func() {
-		Small(c, key).TextColor(t.TextMuted).Width(detailKeyWidth).Shrink(0).SingleLine().Padding(pad, 0, 0, 0)
+		// TODO(mygo 1.0): .Padding(pad) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		Small(key).Style(style.TextColor(style.Palette.TextMuted), style.Width(detailKeyWidth), style.NoShrink(true), style.SingleLine(true), style.Padding(pad, 0, 0, 0))
 		text := value
 		if wrap {
 			text = breakNetwork(value)
 		}
-		v := Small(c, text).TextColor(t.Text).FontFeatures("tnum").Grow(1).MinWidth(0).Padding(pad, 0, 0, 0)
+		// TODO(mygo 1.0): .Padding(pad) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		v := Small(text).Style(style.TextColor(style.Palette.Text), style.FontFeatures("tnum"), style.Grow(1), style.MinWidth(0), style.Padding(pad, 0, 0, 0))
 		if !wrap {
+			// TODO(mygo 1.0): .SingleLine is an attribute now: put s.SingleLine(…) in the element's Style, given a signal or a function of the state
 			v.SingleLine()
 		}
 	})
@@ -320,21 +334,23 @@ func ByteSize(n int) string {
 
 // timeCard is the inside of the time card: its header, the waterfall of the
 // phases, and what the phases leave out.
-func timeCard(c *ui.Context, panel ui.Element, total string, timing Timing) {
+func timeCard(panel ui.Element, total string, timing Timing) {
 	panel.Children(func() {
-		cardHeader(c, lucide.Clock(), c.Theme().TextMuted, locales.ResponseTime(), total)
-		cardRows(c, func() { TimingWaterfall(c, timing, waterfallLabel, waterfallValue) })
+		cardHeader(lucide.Clock(), style.Palette.TextMuted, locales.ResponseTime(), total)
+		cardRows(func() { TimingWaterfall(timing, waterfallLabel, waterfallValue) })
 		if timing.Note != "" {
-			cardDivider(c)
-			Meta(c, timing.Note).MaxLines(2)
+			cardDivider()
+			Meta(timing.Note).Style(style.MaxLines(2))
 		}
 	})
 }
 
 // timingCard is the time card for a caller that owns its tooltip, as the
 // response meta's duration does.
-func timingCard(c *ui.Context, card ui.Element, total string, timing Timing) {
-	card = PopoverPanel(c, card)
+func timingCard(card ui.Element, total string, timing Timing) {
+	c := ui.Current()
+	card = PopoverPanel(card)
+	// TODO(mygo 1.0): c.Size() returns a ui.Reader[ui.Size] (.Get().Width, .Get().Height) in 1.0: read it with Get in a binding to follow it
 	width, _ := c.Size()
 	if width > 0 {
 		card.Width(max(1, min(timeCardWidth, width-2*WindowMargin)))
@@ -342,14 +358,15 @@ func timingCard(c *ui.Context, card ui.Element, total string, timing Timing) {
 		card.Width(timeCardWidth)
 	}
 	card.Padding(c.Theme().Space(SpaceL))
-	timeCard(c, card, totalText(total, timing), timing)
+	timeCard(card, totalText(total, timing), timing)
 }
 
 // TimingWaterfall draws a timing's phases as Postman's waterfall: one row per
 // phase, its name at a fixed column, its bar at its place in the exchange, and
 // its value at the far edge. The card and the Timing tab share it with the
 // widths each has room for; the track's two edge guides run through every row.
-func TimingWaterfall(c *ui.Context, timing Timing, labelWidth, valueWidth float32) ui.Element {
+func TimingWaterfall(timing Timing, labelWidth, valueWidth float32) ui.Element {
+	c := ui.Current()
 	t := c.Theme()
 	total := timing.Total
 	if total <= 0 {
@@ -357,16 +374,18 @@ func TimingWaterfall(c *ui.Context, timing Timing, labelWidth, valueWidth float3
 			total += phase.Duration
 		}
 	}
-	return ui.Column(c).FillWidth().Children(func() {
+	return ui.Column().Style(style.Width(style.Fill)).Children(func() {
 		for i, phase := range timing.Phases {
+			// TODO(mygo 1.0): c.Key is gone: give an element its key with .Key(k), and keyed rows with ui.For
 			c.Key(i)
-			ui.Row(c).FillWidth().Height(waterfallRowHeight).Gap(t.Space(SpaceM)).AlignItems(ui.Center).Children(func() {
+			// TODO(mygo 1.0): .Gap(t.Space(SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			ui.Row().Style(style.Width(style.Fill), style.Height(waterfallRowHeight), style.Gap(t.Space(SpaceM)), style.Align(style.Center)).Children(func() {
 				label := phase.Name
-				labelInk := t.TextMuted
+				labelInk := style.Palette.TextMuted
 				if phase.Failed {
-					labelInk = t.Danger
+					labelInk = style.Palette.Danger
 				}
-				Small(c, label).TextColor(labelInk).Width(labelWidth).Shrink(0).SingleLine()
+				Small(label).Style(style.TextColor(labelInk), style.Width(labelWidth), style.NoShrink(true), style.SingleLine(true))
 				rowLabel := locales.TimingPhaseLabel(i+1, phase.Name)
 				if phase.Failed {
 					rowLabel += " · " + locales.Failed()
@@ -374,22 +393,21 @@ func TimingWaterfall(c *ui.Context, timing Timing, labelWidth, valueWidth float3
 				if phase.Incomplete {
 					rowLabel += " · " + locales.Open()
 				}
-				track := ui.Box(c).Grow(1).Height(waterfallRowHeight).Label(rowLabel)
+				track := ui.Box().Style(style.Grow(1), style.Height(waterfallRowHeight)).Label(rowLabel)
 				track.Draw(func(p *ui.Painter, r ui.Rect) {
-					p.Line(r.X+HairlineWidth/2, r.Y, r.X+HairlineWidth/2, r.Y+r.H, HairlineWidth, t.Border)
-					p.Line(r.X+r.W-HairlineWidth/2, r.Y, r.X+r.W-HairlineWidth/2, r.Y+r.H, HairlineWidth, t.Border)
+					p.Line(r.X+HairlineWidth/2, r.Y, r.X+HairlineWidth/2, r.Y+r.H, HairlineWidth, style.Palette.Border)
+					p.Line(r.X+r.W-HairlineWidth/2, r.Y, r.X+r.W-HairlineWidth/2, r.Y+r.H, HairlineWidth, style.Palette.Border)
 					x, width := timingBar(phase, total, r.W)
 					bar := ui.Rect{X: r.X + x, Y: r.Y + (r.H-waterfallBarHeight)/2, W: width, H: waterfallBarHeight}
 					p.Fill(bar, phase.Color, waterfallBarRadius)
 					if phase.Incomplete {
-						p.Line(bar.X+bar.W-1, bar.Y, bar.X+bar.W-1, bar.Y+bar.H, 2, t.Text)
+						p.Line(bar.X+bar.W-1, bar.Y, bar.X+bar.W-1, bar.Y+bar.H, 2, style.Palette.Text)
 					}
 				})
 				if detail := phaseTip(phase); detail != "" {
-					Tip(c, track, detail)
+					Tip(track, detail)
 				}
-				Small(c, FormatTiming(phase.Duration, phase.Precise)).TextColor(t.Text).FontFeatures("tnum").
-					Width(valueWidth).TextAlign(ui.End).Shrink(0).SingleLine()
+				Small(FormatTiming(phase.Duration, phase.Precise)).Style(style.TextColor(style.Palette.Text), style.FontFeatures("tnum"), style.Width(valueWidth), style.TextAlign(style.End), style.NoShrink(true), style.SingleLine(true))
 			})
 		}
 	})
@@ -485,7 +503,7 @@ func (class StatusClass) Icon() *ui.SVG {
 
 // Ink is the class's color: success, accent, warning or danger, and the quiet
 // ink for a status that is not one of the classes.
-func (class StatusClass) Ink(t *ui.Theme) ui.Color {
+func (class StatusClass) Ink(t *ui.Theme) style.Color {
 	switch class {
 	case StatusSuccess:
 		return t.Success
@@ -503,8 +521,10 @@ func (class StatusClass) Ink(t *ui.Theme) ui.Color {
 // ResponseStatusWidth is the width a status pill takes for title: its text in
 // the pill's size and weight, and its padding. A caller that has room only for
 // the code can measure both and choose before the pill ever has to cut a word.
-func ResponseStatusWidth(c *ui.Context, title string) float32 {
-	w, _ := c.MeasureText(0, ui.Span{Text: title, Size: Scaled(TextSmall), Weight: WeightMedium})
+func ResponseStatusWidth(title string) float32 {
+	c := ui.Current()
+	// TODO(mygo 1.0): c.MeasureText is gone: lay the text out with ui.ShapeText, or its spans with ui.ShapeRichText, and read its Width and Height
+	w, _ := c.MeasureText(0, ui.Span{Text: title, Style: style.Of(style.FontSize(Scaled(TextSmall)), style.FontWeight(style.Weight(WeightMedium)))})
 	return w + 2*statusPillPadX
 }
 
@@ -512,24 +532,26 @@ func ResponseStatusWidth(c *ui.Context, title string) float32 {
 // class's color on a tint of it, with the code's meaning in a card under it.
 // label is what the pill prints, which the caller may narrow to the code; the
 // card keeps title, the whole status.
-func ResponseStatus(c *ui.Context, status int, label, title, meaning string) ui.Element {
+func ResponseStatus(status int, label, title, meaning string) ui.Element {
+	c := ui.Current()
 	t := c.Theme()
 	class := ClassifyStatus(status)
 	ink := class.Ink(t)
 	var text ui.Element
-	pill := ui.Row(c).Shrink(0).AlignItems(ui.Center).Radius(RadiusInner).
-		Background(ink.Alpha(0.12)).Padding(statusPillPadY, statusPillPadX).Children(func() {
-		text = Small(c, label).FontWeight(WeightMedium).TextColor(ink).SingleLine().Shrink(0)
+	// TODO(mygo 1.0): .Background(ink.Alpha(0.12)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	pill := ui.Row().Style(style.NoShrink(true), style.Align(style.Center), style.Radius(RadiusInner), style.Background(ink.Alpha(0.12)), style.Padding(statusPillPadY, statusPillPadX)).Children(func() {
+		// TODO(mygo 1.0): .TextColor(ink) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		text = Small(label).Style(style.FontWeight(style.Weight(WeightMedium)), style.TextColor(ink), style.SingleLine(true), style.NoShrink(true))
 	})
 	if meaning == "" {
 		return pill
 	}
 	text.Description(meaning)
-	DetailTip(c, text, statusCardWidth, func(panel ui.Element) {
+	DetailTip(text, statusCardWidth, func(panel ui.Element) {
 		panel.Children(func() {
-			cardHeader(c, class.Icon(), ink, title, "")
-			Small(c, meaning).TextColor(t.TextMuted).FixedLineHeight(statusMeaningLine).
-				Padding(t.Space(SpaceXS), 0, 0, detailIndent)
+			cardHeader(class.Icon(), ink, title, "")
+			// TODO(mygo 1.0): .Padding(t.Space(SpaceXS)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			Small(meaning).Style(style.TextColor(style.Palette.TextMuted), style.FixedLineHeight(statusMeaningLine), style.Padding(t.Space(SpaceXS), 0, 0, detailIndent))
 		})
 	})
 	return pill
@@ -538,12 +560,12 @@ func ResponseStatus(c *ui.Context, status int, label, title, meaning string) ui.
 // Sparkline draws counts oldest first as a smooth line over a soft shade
 // that fades to the baseline, scaled to the largest, in a box the size of
 // a line of meta text; no counts draws it flat.
-func Sparkline(c *ui.Context, counts []int, ink ui.Color) ui.Element {
+func Sparkline(counts []int, ink style.Color) ui.Element {
 	peak := 1
 	for _, n := range counts {
 		peak = max(peak, n)
 	}
-	return ui.Box(c).Size(sparklineWidth, sparklineHeight).Shrink(0).Draw(func(p *ui.Painter, r ui.Rect) {
+	return ui.Box().Size(sparklineWidth, sparklineHeight).Style(style.NoShrink(true)).Draw(func(p *ui.Painter, r ui.Rect) {
 		const stroke = 1.25
 		bottom, height := r.Y+r.H-stroke/2, r.H-stroke
 		if len(counts) < 2 {

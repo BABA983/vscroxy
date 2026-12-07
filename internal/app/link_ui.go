@@ -5,6 +5,7 @@ import (
 
 	"github.com/baba983/vscroxy/internal/uikit"
 	"github.com/baba983/vscroxy/locales"
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 )
 
@@ -21,7 +22,8 @@ type linkPrompt struct {
 // openCapturedLink is the entry point for every URL a captured body or an
 // imported description put in front of the person. A previous approval for
 // this exact scheme, host and port is the only way past the dialog.
-func (a *app) openCapturedLink(c *ui.Context, raw string) {
+func (a *app) openCapturedLink(raw string) {
+	c := ui.Current()
 	target := classifyLink(raw)
 	if target.trusted(a.trustedLinkHosts) {
 		c.OpenURL(raw)
@@ -33,7 +35,8 @@ func (a *app) openCapturedLink(c *ui.Context, raw string) {
 // linkModal shows the whole destination before anything opens it. Blocked
 // schemes get an explanation instead of an Open button; unusual destinations
 // get a stronger warning and never offer a trust shortcut.
-func (a *app) linkModal(c *ui.Context) {
+func (a *app) linkModal() {
+	c := ui.Current()
 	p := &a.linkPrompt
 	if !p.open {
 		return
@@ -43,39 +46,39 @@ func (a *app) linkModal(c *ui.Context) {
 	if blocked {
 		title = locales.BlockedLinkTitle()
 	}
-	uikit.Modal(c, &p.open, title, func() {
-		uikit.DialogColumn(c, uikit.DialogMedium).Children(func() {
-			uikit.DialogTitle(c, title)
-			ui.Scroll(c).MinHeight(0).MaxHeight(130).Children(func() {
-				uikit.Mono(c, p.raw).Selectable().Grow(1)
+	uikit.Modal(&p.open, title, func() {
+		uikit.DialogColumn(uikit.DialogMedium).Children(func() {
+			uikit.DialogTitle(title)
+			ui.ScrollView().Style(s.MinHeight(0), s.MaxHeight(130)).Children(func() {
+				uikit.Mono(p.raw).Selectable().Grow(1)
 			})
 			if blocked {
-				uikit.Callout(c, uikit.CalloutDanger, blockedLinkMessage(p.target.block), nil)
+				uikit.Callout(uikit.CalloutDanger, blockedLinkMessage(p.target.block), nil)
 			} else if p.target.risk == 0 {
-				uikit.Prose(c, locales.ExternalLinkFromContent())
+				uikit.Prose(locales.ExternalLinkFromContent())
 			} else {
-				uikit.Callout(c, uikit.CalloutDanger, locales.ExternalLinkUnusual(), nil)
+				uikit.Callout(uikit.CalloutDanger, locales.ExternalLinkUnusual(), nil)
 				if p.target.risk&linkRiskUserinfo != 0 {
-					uikit.Callout(c, uikit.CalloutDanger, locales.ExternalLinkUserinfoWarning(), nil)
+					uikit.Callout(uikit.CalloutDanger, locales.ExternalLinkUserinfoWarning(), nil)
 				}
 				if p.target.risk&linkRiskScheme != 0 {
-					uikit.Callout(c, uikit.CalloutDanger, locales.ExternalLinkSchemeWarning(), nil)
+					uikit.Callout(uikit.CalloutDanger, locales.ExternalLinkSchemeWarning(), nil)
 				}
 				if p.target.risk&linkRiskAddress != 0 {
-					uikit.Callout(c, uikit.CalloutDanger, locales.ExternalLinkAddressWarning(), nil)
+					uikit.Callout(uikit.CalloutDanger, locales.ExternalLinkAddressWarning(), nil)
 				}
 				if p.target.risk&linkRiskNoHost != 0 {
-					uikit.Callout(c, uikit.CalloutDanger, locales.ExternalLinkNoHostWarning(), nil)
+					uikit.Callout(uikit.CalloutDanger, locales.ExternalLinkNoHostWarning(), nil)
 				}
 				if p.target.risk&linkRiskMalformedHost != 0 {
-					uikit.Callout(c, uikit.CalloutDanger, locales.ExternalLinkNumericHostWarning(), nil)
+					uikit.Callout(uikit.CalloutDanger, locales.ExternalLinkNumericHostWarning(), nil)
 				}
 			}
 			if p.target.trustKey != "" {
-				uikit.Checkbox(c, &p.trust, locales.TrustThisHost())
+				uikit.Checkbox(&p.trust, locales.TrustThisHost())
 			}
-			uikit.DialogFooter(c).Children(func() {
-				if !blocked && uikit.PrimaryButton(c, locales.OpenExternalLink()).AutoFocus().Clicked() {
+			uikit.DialogFooter().Children(func() {
+				if !blocked && uikit.PrimaryButton(locales.OpenExternalLink()).AutoFocus().Clicked() {
 					if p.trust && p.target.trustKey != "" && !slices.Contains(a.trustedLinkHosts, p.target.trustKey) {
 						a.trustedLinkHosts = append(a.trustedLinkHosts, p.target.trustKey)
 						a.persistSettings()
@@ -85,11 +88,11 @@ func (a *app) linkModal(c *ui.Context) {
 					p.open = false
 					c.OpenURL(target)
 				}
-				if uikit.SecondaryButton(c, locales.CopyLink()).Clicked() {
+				if uikit.SecondaryButton(locales.CopyLink()).Clicked() {
 					c.WriteClipboard(p.raw)
 					a.done(locales.LinkCopied())
 				}
-				if uikit.SecondaryButton(c, locales.Cancel()).Clicked() {
+				if uikit.SecondaryButton(locales.Cancel()).Clicked() {
 					p.open = false
 				}
 			})

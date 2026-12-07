@@ -12,6 +12,7 @@ import (
 
 	"github.com/baba983/vscroxy/internal/request"
 	"github.com/baba983/vscroxy/locales"
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 )
 
@@ -90,11 +91,12 @@ func TestCapturedRequestMatchControlsShowAmbiguityAndOpenTheChosenRequest(t *tes
 	}
 	f := a.flows[0]
 	f.path, f.url = "/projects/73", "https://api.example.com/projects/73"
-	tt := ui.NewTester(func(c *ui.Context) {
-		ui.Column(c).Fill().Children(func() {
-			ui.Box(c).Height(400)
-			a.capturedHeader(c, c.Theme(), f, a.newDocument(savedRequest{}, ""))
-			ui.Text(c, "URL and Send remain below")
+	tt := ui.NewTester(func() {
+		c := ui.Current()
+		ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill)).Children(func() {
+			ui.Box().Style(s.Height(400))
+			a.capturedHeader(c.Theme(), f, a.newDocument(savedRequest{}, ""))
+			ui.Text("URL and Send remain below")
 		})
 	}, 1000, 720)
 	if !tt.HasText("Saved: 2 matches") {
@@ -226,7 +228,7 @@ func TestCapturedHeaderRhythm(t *testing.T) {
 				a.inspectCapture(a.flows[0].id)
 				a.page = pageLive
 				var ctx *ui.Context
-				tt := ui.NewTester(func(c *ui.Context) { ctx = c; a.view(c) }, width, 760)
+				tt := ui.NewTester(func() { c := ui.Current(); ctx = c; a.view() }, width, 760)
 				tt.Frame()
 				tt.Frame()
 				rows := a.capturedRowHandlesFor(a.live)
@@ -278,7 +280,7 @@ func TestCapturedSavedLinkFitsALongName(t *testing.T) {
 	a.inspectCapture(a.flows[0].id)
 	a.page = pageLive
 	var ctx *ui.Context
-	tt := ui.NewTester(func(c *ui.Context) { ctx = c; a.view(c) }, 1280, 760)
+	tt := ui.NewTester(func() { c := ui.Current(); ctx = c; a.view() }, 1280, 760)
 	tt.Frame()
 	tt.Frame()
 	link, ok := tt.Find(locales.SavedRequest(name))

@@ -16,6 +16,7 @@ import (
 	"github.com/baba983/vscroxy/internal/uikit"
 	"github.com/baba983/vscroxy/locales"
 	"github.com/egoist/mygo"
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/editor"
 )
@@ -268,12 +269,14 @@ func loadGraphQLSchemaFile(path string) (*graphql.Schema, error) {
 // graphqlSchemaRow is the compact toolbar under the Query/Variables switch:
 // schema state, fetch/load actions, the operation selector and, on Variables,
 // the skeleton action.
-func (a *app) graphqlSchemaRow(c *ui.Context, d *requestDocument) {
+func (a *app) graphqlSchemaRow(d *requestDocument) {
+	c := ui.Current()
 	g := d.graphqlState()
 	t := c.Theme()
 	ops, opsErr := d.graphqlOperations()
 	matchesSaved := slices.ContainsFunc(ops, func(op graphql.Operation) bool { return op.Name == d.graphql.OperationName })
-	ui.Row(c).Gap(t.Space(uikit.SpaceM)).Wrap().AlignItems(ui.Center).Children(func() {
+	// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	ui.Row().Style(s.Gap(t.Space(uikit.SpaceM)), s.Wrap(true), s.Align(s.Center)).Children(func() {
 		schema := d.graphqlSchema()
 		statusText, statusTip, statusDanger := locales.NoSchema(), locales.FetchSchemaHint(), false
 		switch {
@@ -289,28 +292,28 @@ func (a *app) graphqlSchemaRow(c *ui.Context, d *requestDocument) {
 		case g.parsedError != "":
 			statusText, statusTip, statusDanger = locales.SchemaInvalid(), g.parsedError, true
 		}
-		status := uikit.Meta(c, statusText).Grow(1).MinWidth(0).SingleLine().Ellipsis("…")
+		status := uikit.Meta(statusText).Grow(1).MinWidth(0).SingleLine().Ellipsis("…")
 		if statusTip != "" {
-			uikit.Tip(c, status, statusTip)
+			uikit.Tip(status, statusTip)
 		}
 		if statusDanger {
-			status.TextColor(t.Danger)
+			status.TextColor(s.Palette.Danger)
 		}
 		fetchLabel := locales.FetchSchema()
 		if schema != nil && d.graphql.SchemaSource == d.composeURL {
 			fetchLabel = locales.RefreshSchema()
 		}
-		fetch := uikit.SecondaryButtonBusy(c, fetchLabel, g.loading != nil).Disabled(g.loading != nil || d.composeWaiting)
+		fetch := uikit.SecondaryButtonBusy(fetchLabel, g.loading != nil).Disabled(g.loading != nil || d.composeWaiting)
 		if fetch.Clicked() {
 			a.fetchGraphQLSchema(d)
 		}
-		if uikit.SecondaryButtonBusy(c, locales.LoadSchema(), g.loading != nil).Clicked() {
+		if uikit.SecondaryButtonBusy(locales.LoadSchema(), g.loading != nil).Clicked() {
 			a.chooseGraphQLSchema(d)
 		}
 		if opsErr == nil {
 			switch {
 			case len(ops) > 1:
-				uikit.Meta(c, locales.Operation())
+				uikit.Meta(locales.Operation())
 				names := make([]string, len(ops))
 				for i, op := range ops {
 					names[i] = op.Name
@@ -319,31 +322,33 @@ func (a *app) graphqlSchemaRow(c *ui.Context, d *requestDocument) {
 				if choice == "" || !slices.Contains(names, choice) {
 					choice = "Select operation"
 				}
-				selectElement := uikit.Select(c, &choice, names).Label(locales.GraphqlOperation()).Width(170)
+				selectElement := uikit.Select(&choice, names).Label(locales.GraphqlOperation()).Width(170)
 				if selectElement.Changed() && choice != "Select operation" {
 					d.graphql.OperationName = choice
 				}
 			case len(ops) == 1 && d.graphql.OperationName != "" && !matchesSaved:
-				uikit.Tip(c, uikit.Meta(c, locales.SelectOperation()), locales.TheSavedOperationNoLonger())
+				uikit.Tip(uikit.Meta(locales.SelectOperation()), locales.TheSavedOperationNoLonger())
 			case len(ops) == 1 && ops[0].Name != "":
-				uikit.Tip(c, uikit.Meta(c, locales.OperationNamed(ops[0].Name)), locales.TheDocumentSOnlyOperation())
+				uikit.Tip(uikit.Meta(locales.OperationNamed(ops[0].Name)), locales.TheDocumentSOnlyOperation())
 			case len(ops) == 1:
-				uikit.Meta(c, locales.AnonymousOperation())
+				uikit.Meta(locales.AnonymousOperation())
 			}
 		}
 		if d.graphqlTab == 1 {
 			validChoice := len(ops) == 1 || matchesSaved
-			generate := uikit.SecondaryButton(c, locales.GenerateVariables()).Disabled(
+			generate := uikit.SecondaryButton(locales.GenerateVariables()).Disabled(
 				g.loading != nil || schema == nil || strings.TrimSpace(d.graphql.Variables) != "" || !validChoice)
-			uikit.Tip(c, generate, locales.FillAnEmptyVariablesEditor())
+			uikit.Tip(generate, locales.FillAnEmptyVariablesEditor())
 			if generate.Clicked() {
 				a.generateGraphQLVariables(d, schema, ops)
 			}
 		}
 	})
+	// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 	if g.problem != "" {
-		ui.Row(c).Gap(t.Space(uikit.SpaceM)).AlignItems(ui.Center).Children(func() {
-			uikit.Tip(c, uikit.ErrorText(c, locales.SchemaProblem(oneLine(g.problem))).SingleLine().MinWidth(0).Ellipsis("…"), g.problem)
+		// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		ui.Row().Style(s.Gap(t.Space(uikit.SpaceM)), s.Align(s.Center)).Children(func() {
+			uikit.Tip(uikit.ErrorText(locales.SchemaProblem(oneLine(g.problem))).SingleLine().MinWidth(0).Ellipsis("…"), g.problem)
 		})
 	}
 }

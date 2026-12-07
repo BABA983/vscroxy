@@ -12,6 +12,7 @@ import (
 
 	"github.com/baba983/vscroxy/internal/app"
 	"github.com/baba983/vscroxy/internal/uikit"
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 )
 
@@ -48,15 +49,17 @@ func plateView(t *testing.T, e *Entry, dark bool) (view func(*ui.Context), settl
 		s.SetDark(dark)
 		return s.View, s.Settled, s.Close
 	}
-	view = func(c *ui.Context) {
+	view = func() {
+		c := ui.Current()
 		uikit.SetTextScale(1)
 		c.SetTheme(uikit.Theme(dark))
-		ui.Column(c).Fill().Background(uikit.Colors(c.Theme()).Background).Padding(28).Children(func() {
-			e.build(c)
+		// TODO(mygo 1.0): .Background(uikit.Colors(c.Theme()).Background) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		ui.Column().Style(style.Width(style.Fill), style.Height(style.Fill), style.Background(uikit.Colors(c.Theme()).Background), style.Padding(28)).Children(func() {
+			e.build()
 		})
 		// A component plate that adds toasts gets the kit's look, not MyGo's
 		// default inverse one, as the window does.
-		uikit.Toasts(c)
+		uikit.Toasts()
 	}
 	return view, func() bool { return true }, func() {}
 }

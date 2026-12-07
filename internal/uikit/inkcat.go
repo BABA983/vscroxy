@@ -4,6 +4,7 @@ import (
 	"math"
 	"time"
 
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/shader"
 )
@@ -19,9 +20,11 @@ const InkFinish = 1500 * time.Millisecond
 // over InkFinish. The cat stands on the surface itself, in the theme's ink:
 // black on Light, white on Dark. With the desktop asking for less motion
 // the ink stands still at its level and the sweep does not run.
-func InkCat(c *ui.Context, size, level float32, finished bool) ui.Element {
+func InkCat(size, level float32, finished bool) ui.Element {
+	c := ui.Current()
 	pal := Colors(c.Theme())
-	box := ui.Box(c).Size(size, size).Shrink(0).Role(ui.RoleImage)
+	box := ui.Box().Size(size, size).Style(style.NoShrink(true)).Role(ui.RoleImage)
+	// TODO(mygo 1.0): animations keyed on an element are gone: make an animated value once (ui.AnimateTo, ui.Spring) or animate the element's style with ui.Animate(…)
 	shown := box.AnimateTo("level", min(max(level, 0), 1), ui.Animation{Spring: ui.SpringOptions{Duration: 900 * time.Millisecond}})
 	sweep := finishProgress(box, finished)
 	box.Draw(func(p *ui.Painter, r ui.Rect) {
@@ -50,7 +53,8 @@ func finishProgress(e ui.Element, finished bool) float32 {
 // true: pastel light spreads from the cat over the whole card, then fades
 // over InkFinish. e is the content of a Modal, so the card is e grown by
 // DialogPadding; the bloom starts where an InkCat at the top of e sits.
-func Iridescence(c *ui.Context, e ui.Element, on bool) ui.Element {
+func Iridescence(e ui.Element, on bool) ui.Element {
+	c := ui.Current()
 	dark := float32(0)
 	if c.Theme().Dark {
 		dark = 1

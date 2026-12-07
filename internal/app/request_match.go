@@ -11,10 +11,12 @@ import (
 	"github.com/baba983/vscroxy/internal/request"
 	"github.com/baba983/vscroxy/internal/uikit"
 	"github.com/baba983/vscroxy/locales"
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/oneo-me/onevra/source/icons/lucide"
 )
 
+// TODO(mygo 1.0): ui.Handle is gone: an ui.Element lasts as long as the element; keep it with .Ref(&el)
 // requestMatchState belongs to the capture header, not to its editable draft.
 type requestMatchState struct {
 	open   bool
@@ -143,7 +145,8 @@ func matchPath(template, actual string) bool {
 // capturedRequestLink draws the saved request a capture matched as a link of
 // its own under the source. The capture's title stays the capture: a saved
 // request answers what this traffic was, not where it came from.
-func (a *app) capturedRequestLink(c *ui.Context, t *ui.Theme, f flow, d *requestDocument) bool {
+func (a *app) capturedRequestLink(t *ui.Theme, f flow, d *requestDocument) bool {
+	c := ui.Current()
 	if a.matchUI.forID != f.id {
 		a.matchUI = requestMatchState{forID: f.id}
 	}
@@ -158,22 +161,31 @@ func (a *app) capturedRequestLink(c *ui.Context, t *ui.Theme, f flow, d *request
 		label = locales.SavedRequestMatches(len(matches))
 	}
 	card := savedRequestCard(f, matches)
-	ui.Row(c).Height(uikit.HeightRowAction).FillWidth().Justify(ui.Start).
-		Padding(0, t.Space(uikit.SpaceL)).Bind(&a.capturedRowHandlesFor(d).savedRow).Children(func() {
+	// TODO(mygo 1.0): .Padding(t.Space(uikit.SpaceL)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	// TODO(mygo 1.0): Bind is gone: keep the element with .Ref(&el)
+	ui.Row().Style(s.Height(uikit.HeightRowAction), s.Width(s.Fill), s.Justify(s.Start), s.Padding(0, t.Space(uikit.SpaceL))).Bind(&a.capturedRowHandlesFor(d).savedRow).Children(func() {
 		// The link is its own control: the card is the one hover surface, so
 		// no plain tip repeats the label. A long saved name gives up its room
 		// and ends in an ellipsis inside the row rather than running past the
 		// pane, and the arrow keeps its 12 points.
 
 		// Bare: a link has no chip face; its text is the control, and the card is its only tip.
-		link := ui.ButtonBase(c).Label(label)
+		link := ui.ButtonBase().Label(label)
+		// TODO(mygo 1.0): .MinWidth is an attribute now: put s.MinWidth(…) in the element's Style, given a signal or a function of the state
+		// TODO(mygo 1.0): .Shrink is an attribute now: put s.Shrink(…) in the element's Style, given a signal or a function of the state
+		// TODO(mygo 1.0): .AlignItems is an attribute now: put s.AlignItems(…) in the element's Style, given a signal or a function of the state
+		// TODO(mygo 1.0): .Radius is an attribute now: put s.Radius(…) in the element's Style, given a signal or a function of the state
+		// TODO(mygo 1.0): .Gap is an attribute now: put s.Gap(…) in the element's Style, given a signal or a function of the state
+		// TODO(mygo 1.0): .Padding is an attribute now: put s.Padding(…) in the element's Style, given a signal or a function of the state
+		// TODO(mygo 1.0): .Height is an attribute now: put s.Height(…) in the element's Style, given a signal or a function of the state
 		link.Height(uikit.HeightRowAction).Padding(0, 0).Gap(t.Space(uikit.SpaceXS)).
-			Radius(uikit.RadiusInner).AlignItems(ui.Center).Shrink(1).MinWidth(0)
+			Radius(uikit.RadiusInner).AlignItems(s.Center).Shrink(1).MinWidth(0)
 		link.Children(func() {
-			uikit.Small(c, label).TextColor(t.Accent).SingleLine().Shrink(1).MinWidth(0)
-			ui.Icon(c, lucide.ArrowUpRight()).Size(12, 12).TextColor(t.Accent).Shrink(0)
+			uikit.Small(label).TextColor(t.Accent).SingleLine().Shrink(1).MinWidth(0)
+			// TODO(mygo 1.0): .TextColor(t.Accent) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			ui.Icon(lucide.ArrowUpRight()).Size(12, 12).Style(s.TextColor(t.Accent), s.NoShrink(true))
 		})
-		anchor := uikit.CardTip(c, link, card)
+		anchor := uikit.CardTip(link, card)
 		anchor.Bind(&a.matchUI.anchor)
 		if len(matches) == 1 {
 			if anchor.Clicked() {
@@ -188,33 +200,40 @@ func (a *app) capturedRequestLink(c *ui.Context, t *ui.Theme, f flow, d *request
 			// row exposed. Read committed geometry in the action, not an element
 			// from the previous build. The same gap is harmless above the header.
 			if d := a.requestDocument; d != nil {
-				bar := d.urlInput.Bounds(c)
-				link := a.matchUI.anchor.Bounds(c)
+				bar := d.urlInput.Bounds()
+				link := a.matchUI.anchor.Bounds()
 				if bar.H > 0 && link.H > 0 {
 					a.matchUI.gap = max(a.matchUI.gap, bar.Y+bar.H-link.Y-link.H+t.Space(uikit.SpaceL))
 				}
 			}
 		})
-		ui.PopoverBase(c, anchor, &a.matchUI.open, func(panel ui.Element) {
+		// TODO(mygo 1.0): ui.PopoverBase takes a signal in 1.0, not a pointer: keep a.matchUI.open in a *ui.Signal and pass it
+		ui.PopoverBase(anchor, &a.matchUI.open, func(panel ui.Element) {
 			// Above, left-aligned: the URL and Send controls below remain visible.
 			// MyGo flips only when there is insufficient room above the anchor.
+			// TODO(mygo 1.0): c.Size() returns a ui.Reader[ui.Size] (.Get().Width, .Get().Height) in 1.0: read it with Get in a binding to follow it
 			width, height := c.Size()
-			uikit.PopoverPanel(c, panel).AttachTo(anchor, ui.AnchorTopLeft, ui.AnchorBottomLeft).
+			uikit.PopoverPanel(panel).AttachTo(anchor, s.AnchorTopLeft, s.AnchorBottomLeft).
 				Margin(0, 0, a.matchUI.gap, 0).Padding(t.Space(uikit.SpaceL)).Width(min(400, width-32)).MaxHeight(height - 32).Gap(t.Space(uikit.SpaceM))
-			uikit.Meta(c, locales.MatchesMethodFullPathSegments())
-			ui.Scroll(c).MaxHeight(min(280, height-120)).MinHeight(0).Children(func() {
-				ui.Column(c).Gap(t.Space(uikit.SpaceL)).Children(func() {
+			uikit.Meta(locales.MatchesMethodFullPathSegments())
+			// TODO(mygo 1.0): .MaxHeight(min(280, height-120)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.MaxHeight(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			ui.ScrollView().Style(s.MaxHeight(min(280, height-120)), s.MinHeight(0)).Children(func() {
+				// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceL)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+				ui.Column().Style(s.Gap(t.Space(uikit.SpaceL))).Children(func() {
+					// TODO(mygo 1.0): this loop runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 					for _, r := range matches {
-						ui.Column(c.Key(r.key())).Gap(t.Space(uikit.SpaceXS)).Children(func() {
-							uikit.Body(c, r.Name)
-							uikit.Tip(c, uikit.Meta(c, locales.CollectionPath(cmp.Or(r.Collection, locales.Unfiled()))).SingleLine(), r.Collection)
-							uikit.Tip(c, uikit.Mono(c, cmp.Or(r.Method, "GET")+" "+r.URL).SingleLine(), r.URL)
-							ui.Row(c).Gap(t.Space(uikit.SpaceM)).Wrap().Children(func() {
-								uikit.SecondaryButton(c, locales.OpenRequest()).Label(locales.OpenRequestNamed(r.Name)).OnClick(func() {
+						// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceXS)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+						ui.Column().Key(r.key()).Style(s.Gap(t.Space(uikit.SpaceXS))).Children(func() {
+							uikit.Body(r.Name)
+							uikit.Tip(uikit.Meta(locales.CollectionPath(cmp.Or(r.Collection, locales.Unfiled()))).SingleLine(), r.Collection)
+							uikit.Tip(uikit.Mono(cmp.Or(r.Method, "GET")+" "+r.URL).SingleLine(), r.URL)
+							// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+							ui.Row().Style(s.Gap(t.Space(uikit.SpaceM)), s.Wrap(true)).Children(func() {
+								uikit.SecondaryButton(locales.OpenRequest()).Label(locales.OpenRequestNamed(r.Name)).OnClick(func() {
 									a.matchUI.open = false
 									a.openSaved(r.key())
 								})
-								uikit.SecondaryButton(c, locales.SaveResponseAsExample()).Label(locales.SaveResponseAsExampleNamed(r.Name)).
+								uikit.SecondaryButton(locales.SaveResponseAsExample()).Label(locales.SaveResponseAsExampleNamed(r.Name)).
 									Disabled(f.status == 0 || f.resError != "").OnClick(func() {
 									if a.saveCapturedExample(f, r.key()) {
 										a.matchUI.open = false

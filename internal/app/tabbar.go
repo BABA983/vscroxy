@@ -8,6 +8,7 @@ import (
 
 	"github.com/baba983/vscroxy/internal/uikit"
 	"github.com/baba983/vscroxy/locales"
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/oneo-me/onevra/source/icons/lucide"
 )
@@ -15,7 +16,7 @@ import (
 // tabBar draws the window's document strip. The model supplies order, active,
 // preview and dirty state; this maps each descriptor to the label, method and
 // icon its page shows.
-func (a *app) tabBar(c *ui.Context, t *ui.Theme) {
+func (a *app) tabBar(t *ui.Theme) {
 	g := a.tabsGroup()
 	entries := g.tabs()
 	active := g.active()
@@ -57,8 +58,8 @@ func (a *app) tabBar(c *ui.Context, t *ui.Theme) {
 		OnClose:    func(i int) { a.closeTab(ids[i], false) },
 		OnPin:      func(i int) { a.promoteTab(ids[i]) },
 		OnNew:      a.openCompose,
-		OnOverflow: func(anchor ui.Element) { a.openTabsPicker(c, t, anchor) },
-		TabMenu:    func(i int) func(*ui.Menu) { return a.tabContextMenu(c, ids[i]) },
+		OnOverflow: func(anchor ui.Element) { a.openTabsPicker(t, anchor) },
+		TabMenu:    func(i int) func(*ui.Menu) { return a.tabContextMenu(ids[i]) },
 		OnMove: func(from, to int) {
 			if from >= 0 && from < len(ids) {
 				g.move(ids[from], to)
@@ -68,12 +69,12 @@ func (a *app) tabBar(c *ui.Context, t *ui.Theme) {
 	// The environment belongs to the request being edited, so it appears
 	// with a request tab and steps aside for Live, a session or a contract.
 	if active.kind == pageRequest {
-		opts.Trailing = func() { a.environmentSelect(c, t) }
+		opts.Trailing = func() { a.environmentSelect(t) }
 	} else {
 		// A picker opened for one request does not reopen on another tab.
 		a.envSelectOpen, a.envPickerFocus = false, false
 	}
-	uikit.DocumentTabs(c, opts)
+	uikit.DocumentTabs(opts)
 	// The strip takes room from the list. When LIVE becomes active, a list
 	// that follows traffic scrolls to its new end, as it would after a resize.
 	if active.kind == pageLive && a.tabShown != active && a.autoSelect {
@@ -88,18 +89,22 @@ func (a *app) tabBar(c *ui.Context, t *ui.Theme) {
 // at the document strip's right end, with the eye that shows what the next
 // send reads. It reads as chrome rather than a field: the name and chevron
 // take a face only under the pointer, as Postman's environment switcher does.
-func (a *app) environmentSelect(c *ui.Context, t *ui.Theme) {
-	ui.Row(c).Gap(t.Space(uikit.SpaceXS)).AlignItems(ui.Center).Children(func() {
-		a.environmentControl(c, t)
-		a.envQuickLookButton(c, t)
+func (a *app) environmentSelect(t *ui.Theme) {
+	// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceXS)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	ui.Row().Style(style.Gap(t.Space(uikit.SpaceXS)), style.Align(style.Center)).Children(func() {
+		a.environmentControl(t)
+		a.envQuickLookButton(t)
 	})
 }
 
 // environmentControl is the environment name itself: the select, or the way
 // to make one when none exists.
-func (a *app) environmentControl(c *ui.Context, t *ui.Theme) {
+func (a *app) environmentControl(t *ui.Theme) {
+	c := ui.Current()
+	// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 	if names := a.envNames(); len(names) > 0 {
 		before := a.activeEnv
+		// TODO(mygo 1.0): c.Key is gone: give an element its key with .Key(k), and keyed rows with ui.For
 		env := uikit.SelectBaseOpen(c.Key("active-environment"), &a.activeEnv, &a.envSelectOpen)
 		if a.envPickerFocus {
 			// The shortcut opens the picker as a click would: the trigger
@@ -113,25 +118,26 @@ func (a *app) environmentControl(c *ui.Context, t *ui.Theme) {
 				a.fail(locales.Variables(), err)
 			}
 		}
-		trigger := uikit.Tip(c, env.Trigger.Label(locales.ActiveEnvironment()), locales.ActiveEnvironment())
+		trigger := uikit.Tip(env.Trigger.Label(locales.ActiveEnvironment()), locales.ActiveEnvironment())
 		trigger.MaxWidth(uikit.WidthWide).Height(uikit.HeightControlSmall).
 			Padding(0, t.Space(uikit.SpaceS), 0, t.Space(uikit.SpaceCompact)).Gap(t.Space(uikit.SpaceXS)).
-			Radius(uikit.RadiusControl).AlignItems(ui.Center).Background(ui.Color{})
+			Radius(uikit.RadiusControl).AlignItems(style.Center).Background(style.Color{})
 		if trigger.Hovered() {
 			// The selector is chrome, not a field: its face appears under the
 			// pointer, as Postman's environment switcher does.
 			trigger.Background(t.Border)
 		}
 		trigger.Children(func() {
-			uikit.Caption(c, cmp.Or(a.activeEnv, locales.NoEnvironment())).
+			uikit.Caption(cmp.Or(a.activeEnv, locales.NoEnvironment())).
 				TextColor(t.TextMuted).SingleLine().MinWidth(0).Grow(1)
-			ui.Icon(c, chevronIcon).Size(uikit.IconLarge, uikit.IconLarge).TextColor(t.TextMuted)
+			// TODO(mygo 1.0): .TextColor(t.TextMuted) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			ui.Icon(chevronIcon).Size(uikit.IconLarge, uikit.IconLarge).Style(style.TextColor(t.TextMuted))
 		})
-		uikit.SelectPopup(c, env, func(panel ui.Element) {
+		uikit.SelectPopup(env, func(panel ui.Element) {
 			panel.Padding(t.Space(uikit.SpaceXS))
 			for _, name := range names {
 				item := env.Item(name).Label(name).Height(uikit.HeightRow).Padding(0, t.Space(uikit.SpaceM)).
-					Gap(t.Space(uikit.SpaceM)).Radius(uikit.RadiusInner).AlignItems(ui.Center)
+					Gap(t.Space(uikit.SpaceM)).Radius(uikit.RadiusInner).AlignItems(style.Center)
 				item.OnClick(func() {
 					if err := a.saveLocalEnvs(); err != nil {
 						a.activeEnv = before
@@ -146,16 +152,17 @@ func (a *app) environmentControl(c *ui.Context, t *ui.Theme) {
 					if name == a.activeEnv {
 						color = uikit.Colors(t).Primary
 					}
-					ui.Box(c).Size(uikit.DotSize, uikit.DotSize).Radius(uikit.DotSize / 2).Background(color)
-					uikit.Small(c, name)
+					// TODO(mygo 1.0): .Background(color) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+					ui.Box().Size(uikit.DotSize, uikit.DotSize).Style(style.Radius(uikit.DotSize/2), style.Background(color))
+					uikit.Small(name)
 				})
 			}
 		})
 		return
 	}
-	uikit.ToolbarButton(c, locales.ManageEnvironments2(), locales.AddAnEnvironmentForRequest(), false).
+	uikit.ToolbarButton(locales.ManageEnvironments2(), locales.AddAnEnvironmentForRequest(), false).
 		Height(uikit.HeightControlSmall).TextColor(t.TextMuted).Children(func() {
-		uikit.Caption(c, locales.NoEnvironment())
+		uikit.Caption(locales.NoEnvironment())
 	}).OnClick(a.openVars)
 }
 
@@ -219,9 +226,9 @@ func parseTabPickID(value string) (tabID, bool) {
 // openTabsPicker is the strip's ⌄: a searchable list of the open tabs in
 // recency order and the tabs closed before, as VS Code's open-editor quick
 // pick. The popover is anchored to the strip's own button.
-func (a *app) openTabsPicker(c *ui.Context, t *ui.Theme, anchor ui.Element) {
+func (a *app) openTabsPicker(t *ui.Theme, anchor ui.Element) {
 	s := &a.tabPicker
-	uikit.QuickPick(c, anchor, uikit.QuickPickOptions{
+	uikit.QuickPick(anchor, uikit.QuickPickOptions{
 		Open:        &s.open,
 		State:       &s.state,
 		Placeholder: locales.SearchTabs(),
@@ -308,7 +315,8 @@ func (a *app) fillTabPickItem(item *uikit.QuickPickItem, id tabID, e tab) {
 // tabContextMenu is a tab's own right-click menu, as VS Code's editor tab
 // menu: closes, the pin, and the request's address and place in the sidebar.
 // Fixed tabs such as Live get only the closes that keep them.
-func (a *app) tabContextMenu(c *ui.Context, id tabID) func(*ui.Menu) {
+func (a *app) tabContextMenu(id tabID) func(*ui.Menu) {
+	c := ui.Current()
 	return func(m *ui.Menu) {
 		g := a.tabsGroup()
 		e, ok := g.find(id)
@@ -351,6 +359,7 @@ func (a *app) tabContextMenu(c *ui.Context, id tabID) func(*ui.Menu) {
 			if d := a.documentForTab(id); d != nil {
 				if d.composeURL != "" {
 					items = append(items, do("tab.copy-url", locales.CopyUrl(), func() {
+						// TODO(mygo 1.0): c.Services is gone: take c := ui.Current() before a goroutine starts and change signals in c.Post
 						c.Services().WriteClipboard(d.composeURL)
 						a.done(locales.CopiedUrl())
 					}).in("nav"))

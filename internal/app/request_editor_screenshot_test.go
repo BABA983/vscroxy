@@ -44,7 +44,7 @@ func TestRequestEditorScreenshots(t *testing.T) {
 			d.composeTab, d.scriptTab = composeTabParams, 0
 
 			var c *ui.Context
-			tt := ui.NewTester(func(cx *ui.Context) { c = cx; a.view(cx) }, 1600, 1000)
+			tt := ui.NewTester(func() { cx := ui.Current(); c = cx; a.view() }, 1600, 1000)
 			tt.SetLocale("en-US")
 			tt.SetDark(dark)
 			tt.SetScale(scale)

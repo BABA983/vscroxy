@@ -7,6 +7,7 @@ import (
 
 	"github.com/baba983/vscroxy/internal/uikit"
 	"github.com/baba983/vscroxy/locales"
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 )
 
@@ -38,37 +39,40 @@ func (s *bulkPreviewState) checkedChanges() []variableMatch {
 // bulkChangeList is the #44 bulk-edit preview: one group per resource, one
 // label per field, one checkbox per change. Search replacement renders the
 // very same list, with its expansion and any secret mask already in the change.
-func (a *app) bulkChangeList(c *ui.Context, t *ui.Theme, changes []variableMatch) {
+func (a *app) bulkChangeList(t *ui.Theme, changes []variableMatch) {
 	resource, field := "", ""
 	for i := range changes {
 		m := &changes[i]
 		if m.Resource != resource {
 			resource, field = m.Resource, ""
-			ui.Row(c.Key("resource-" + resource)).Height(uikit.HeightRow).FillWidth().AlignItems(ui.Center).Children(func() {
-				uikit.BodyStrong(c, resource).Grow(1).MinWidth(0).SingleLine()
+			ui.Row().Key("resource-"+resource).Style(style.Height(uikit.HeightRow), style.Width(style.Fill), style.Align(style.Center)).Children(func() {
+				uikit.BodyStrong(resource).Grow(1).MinWidth(0).SingleLine()
 			})
 		}
 		if m.Field != field {
 			field = m.Field
-			ui.Row(c.Key(fmt.Sprintf("field-%s-%s", resource, field))).Height(uikit.HeightControlSmall).FillWidth().Children(func() {
-				uikit.Meta(c, field).SingleLine()
+			ui.Row().Key(fmt.Sprintf("field-%s-%s", resource, field)).Style(style.Height(uikit.HeightControlSmall), style.Width(style.Fill)).Children(func() {
+				uikit.Meta(field).SingleLine()
 			})
 		}
-		row := ui.Row(c.Key(fmt.Sprintf("bulk-change-%d", i))).Height(uikit.HeightRow).FillWidth().
-			Gap(t.Space(uikit.SpaceM)).AlignItems(ui.Center).Padding(0, t.Space(uikit.SpaceM))
+		// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		// TODO(mygo 1.0): .Padding(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		row := ui.Row().Key(fmt.Sprintf("bulk-change-%d", i)).Style(style.Height(uikit.HeightRow), style.Width(style.Fill), style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center), style.Padding(0, t.Space(uikit.SpaceM)))
+		// TODO(mygo 1.0): Hovered() is gone: style the hover with s.Hover(…), or follow it with .OnHover(func(in bool) { … })
 		if row.Hovered() {
+			// TODO(mygo 1.0): .Background is an attribute now: put s.Background(…) in the element's Style, given a signal or a function of the state
 			row.Background(t.SurfaceHover)
 		}
 		row.Children(func() {
-			uikit.Checkbox(c, &m.Checked, m.location()).Shrink(0)
-			ui.Row(c).Width(48).Shrink(0).Justify(ui.End).Children(func() {
+			uikit.Checkbox(&m.Checked, m.location()).Shrink(0)
+			ui.Row().Style(style.Width(48), style.NoShrink(true), style.Justify(style.End)).Children(func() {
 				if m.Line > 0 {
-					uikit.Meta(c, fmt.Sprint(m.Line)).FontFeatures("tnum")
+					uikit.Meta(fmt.Sprint(m.Line)).FontFeatures("tnum")
 				}
 			})
-			bulkChangeLine(c, *m).Grow(1).MinWidth(0)
+			bulkChangeLine(*m).Style(style.Grow(1), style.MinWidth(0))
 			if m.ScopeLabel != "" {
-				uikit.Meta(c, m.ScopeLabel).Width(160).SingleLine().Ellipsis("…").Shrink(0)
+				uikit.Meta(m.ScopeLabel).Width(160).SingleLine().Ellipsis("…").Shrink(0)
 			}
 		})
 	}
@@ -76,17 +80,18 @@ func (a *app) bulkChangeList(c *ui.Context, t *ui.Theme, changes []variableMatch
 
 // bulkChangeLine shows one change with the matched bytes struck through and
 // the replacement beside them, as a search result shows its inline replace.
-func bulkChangeLine(c *ui.Context, m variableMatch) ui.Element {
-	return bulkEditLine(c, m.Text, m.Start, m.End, m.Replacement, m.Line, locales.OpenVariableReference(m.Field))
+func bulkChangeLine(m variableMatch) ui.Element {
+	return bulkEditLine(m.Text, m.Start, m.End, m.Replacement, m.Line, locales.OpenVariableReference(m.Field))
 }
 
 // bulkEditLine draws a line with its changed range struck through and the
 // replacement added after it. It is used by the preview and by Search rows.
-func bulkEditLine(c *ui.Context, text string, start, end int, replacement string, line int, label string) ui.Element {
+func bulkEditLine(text string, start, end int, replacement string, line int, label string) ui.Element {
+	c := ui.Current()
 	size := uikit.Scaled(uikit.TextData)
 	if start < 0 || end < start || end > len(text) || replacement == "" {
-		return ui.RichText(c, ui.Span{Text: text, Size: size}).
-			Font(uikit.FontMono).FontSize(size).Label(label).Grow(1).MinWidth(0).SingleLine()
+		return ui.RichText(func() { ui.Text(text).Style(style.FontSize(size)) }).
+			Style(style.Font(uikit.FontMono), style.FontSize(size), style.Grow(1), style.MinWidth(0), style.SingleLine(true)).Label(label)
 	}
 	lineStart := strings.LastIndex(text[:start], "\n") + 1
 	lineEnd := strings.IndexByte(text[end:], '\n')
@@ -98,19 +103,19 @@ func bulkEditLine(c *ui.Context, text string, start, end int, replacement string
 	from, to := max(lineStart, end-48), min(lineEnd, start+48)
 	spans := make([]ui.Span, 0, 6)
 	if from > lineStart {
-		spans = append(spans, ui.Span{Text: "…", Size: size, Color: uikit.Colors(c.Theme()).Faint})
+		spans = append(spans, ui.Span{Text: "…", Style: style.Of(style.FontSize(size), style.TextColor(uikit.Colors(c.Theme()).Faint))})
 	}
 	spans = append(spans,
-		ui.Span{Text: text[from:start], Size: size},
-		ui.Span{Text: text[start:end], Size: size, Strikethrough: true,
-			Color: uikit.Colors(c.Theme()).Faint},
-		ui.Span{Text: replacement, Size: size, Color: uikit.Colors(c.Theme()).DiffAdded},
-		ui.Span{Text: text[end:to], Size: size},
+		ui.Span{Text: text[from:start], Style: style.FontSize(size)},
+		ui.Span{Text: text[start:end], Style: style.Of(style.FontSize(size), style.Strikethrough(true),
+			style.TextColor(uikit.Colors(c.Theme()).Faint))},
+		ui.Span{Text: replacement, Style: style.Of(style.FontSize(size), style.TextColor(uikit.Colors(c.Theme()).DiffAdded))},
+		ui.Span{Text: text[end:to], Style: style.FontSize(size)},
 	)
 	if to < lineEnd {
-		spans = append(spans, ui.Span{Text: "…", Size: size, Color: uikit.Colors(c.Theme()).Faint})
+		spans = append(spans, ui.Span{Text: "…", Style: style.Of(style.FontSize(size), style.TextColor(uikit.Colors(c.Theme()).Faint))})
 	}
-	return ui.RichText(c, spans...).Font(uikit.FontMono).FontSize(size).Label(label).Grow(1).MinWidth(0).SingleLine()
+	return ui.Spans(spans).Style(style.Font(uikit.FontMono), style.FontSize(size), style.Grow(1), style.MinWidth(0), style.SingleLine(true)).Label(label)
 }
 
 type plannedUse struct {
@@ -315,27 +320,30 @@ func (a *app) commitBulkEdits(fields []*plannedField, values []variableMatch, st
 
 // bulkPreviewDialog is the shared bulk-edit dialog body. Rename wraps its
 // first step in the same modal; search replacement opens straight here.
-func (a *app) bulkPreviewDialog(c *ui.Context, t *ui.Theme, s *bulkPreviewState, title, subtitle string, extra func(), footer func(int)) {
+func (a *app) bulkPreviewDialog(t *ui.Theme, s *bulkPreviewState, title, subtitle string, extra func(), footer func(int)) {
+	c := ui.Current()
+	// TODO(mygo 1.0): c.Size() returns a ui.Reader[ui.Size] (.Get().Width, .Get().Height) in 1.0: read it with Get in a binding to follow it
 	_, height := c.Size()
 	// A small preview should not leave a page of empty space below the last
 	// change. Keep the old ceiling for a large rename or Replace All.
 	wanted := float32(200 + min(len(s.changes), 12)*28)
-	uikit.DialogColumn(c, uikit.DialogLarge).Height(min(max(wanted, 200), height-80)).Children(func() {
-		uikit.DialogTitle(c, title)
-		uikit.Meta(c, subtitle)
+	uikit.DialogColumn(uikit.DialogLarge).Height(min(max(wanted, 200), height-80)).Children(func() {
+		uikit.DialogTitle(title)
+		uikit.Meta(subtitle)
 		if s.warning != "" {
-			uikit.ErrorText(c, s.warning)
+			uikit.ErrorText(s.warning)
 		}
 		if s.problem != "" {
-			uikit.ErrorText(c, s.problem)
+			uikit.ErrorText(s.problem)
 		}
 		if extra != nil {
 			extra()
 		}
 		checked := s.checkedCount()
-		uikit.Caption(c, locales.RenameChangeCount(checked, len(s.changes)))
-		ui.Scroll(c).Grow(1).MinHeight(0).Padding(0, t.Space(uikit.SpaceXS)).Children(func() {
-			a.bulkChangeList(c, t, s.changes)
+		uikit.Caption(locales.RenameChangeCount(checked, len(s.changes)))
+		// TODO(mygo 1.0): .Padding(t.Space(uikit.SpaceXS)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		ui.ScrollView().Style(style.Grow(1), style.MinHeight(0), style.Padding(0, t.Space(uikit.SpaceXS))).Children(func() {
+			a.bulkChangeList(t, s.changes)
 		})
 		if footer != nil {
 			footer(checked)

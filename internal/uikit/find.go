@@ -1,6 +1,7 @@
 package uikit
 
 import (
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 )
 
@@ -20,28 +21,32 @@ type FindToggle struct {
 // trailing edge of its field, as VS Code does. They keep the keyboard in the
 // query, so typing continues after a click. An option that is on takes a
 // faint accent wash and an accent edge; the icon alone marks its meaning.
-func FindToggles(c *ui.Context, toggles ...FindToggle) ui.Element {
+func FindToggles(toggles ...FindToggle) ui.Element {
+	c := ui.Current()
 	t, p := c.Theme(), Colors(c.Theme())
-	row := ui.Row(c).Shrink(0).Gap(t.Space(SpaceHair)).AlignItems(ui.Center)
+	// TODO(mygo 1.0): .Gap(t.Space(SpaceHair)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	row := ui.Row().Style(s.NoShrink(true), s.Gap(t.Space(SpaceHair)), s.Align(s.Center))
 	row.Children(func() {
 		for _, option := range toggles {
 			if option.On == nil {
 				continue
 			}
-			toggle := ui.ToggleBase(c, option.On).Label(option.Label).KeepFocus().
+			toggle := ui.ToggleBase(option.On).Label(option.Label).KeepFocus().
 				KeyShortcuts(ui.Alt, option.Key).Size(HeightControlSmall, HeightControlSmall).
-				Padding(0).Shrink(0).Justify(ui.Center).AlignItems(ui.Center).Radius(RadiusInner)
+				Style(s.Padding(0), s.NoShrink(true), s.Justify(s.Center), s.Align(s.Center), s.Radius(RadiusInner))
 			if *option.On {
+				// TODO(mygo 1.0): .Border is an attribute now: put s.Border(…) in the element's Style, given a signal or a function of the state
+				// TODO(mygo 1.0): .Background is an attribute now: put s.Background(…) in the element's Style, given a signal or a function of the state
 				toggle.Background(p.Accent).Border(HairlineWidth, p.Foreground.Alpha(0.28))
 			}
-			ink := t.TextMuted
+			ink := s.Palette.TextMuted
 			if *option.On {
-				ink = t.Text
+				ink = s.Palette.Text
 			}
 			toggle.Children(func() {
-				ui.Icon(c, option.Icon).Size(IconInline, IconInline).TextColor(ink)
+				ui.Icon(option.Icon).Size(IconInline, IconInline).Style(s.TextColor(ink))
 			})
-			TipKeys(c, toggle, option.Tip, "Alt", option.Shortcut)
+			TipKeys(toggle, option.Tip, "Alt", option.Shortcut)
 		}
 	})
 	return row
@@ -50,17 +55,20 @@ func FindToggles(c *ui.Context, toggles ...FindToggle) ui.Element {
 // FindField is a find bar's query field with its option toggles inside the
 // field's trailing edge. The field carries the focus edge; the returned input
 // is what the bar binds and focuses.
-func FindField(c *ui.Context, value *string, label, placeholder string, toggles ...FindToggle) (ui.Element, ui.Element) {
+func FindField(value *string, label, placeholder string, toggles ...FindToggle) (ui.Element, ui.Element) {
+	c := ui.Current()
 	t, p := c.Theme(), Colors(c.Theme())
-	row := ui.Row(c).Height(HeightControl).AlignItems(ui.Center).Gap(t.Space(SpaceXS)).
-		Padding(0, t.Space(SpaceXS)).Radius(RadiusControl)
+	// TODO(mygo 1.0): .Gap(t.Space(SpaceXS)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	// TODO(mygo 1.0): .Padding(t.Space(SpaceXS)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	row := ui.Row().Style(s.Height(HeightControl), s.Align(s.Center), s.Gap(t.Space(SpaceXS)), s.Padding(0, t.Space(SpaceXS)), s.Radius(RadiusControl))
 	var input ui.Element
 	row.Children(func() {
-		input = ui.TextInputBase(c, value).Height(HeightControl).FontSize(Scaled(TextSmall)).
-			Padding(0, t.Space(SpaceM)).Grow(1).MinWidth(0).FocusRing(false).
-			Label(label).Placeholder(placeholder)
+		// TODO(mygo 1.0): .Padding(t.Space(SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		input = ui.TextInputBase(value).
+			Placeholder(placeholder).Style(s.Height(HeightControl), s.FontSize(Scaled(TextSmall)), s.Padding(0, t.Space(SpaceM)), s.Grow(1), s.MinWidth(0)).FocusRing(false).
+			Label(label)
 		if len(toggles) > 0 {
-			FindToggles(c, toggles...)
+			FindToggles(toggles...)
 		}
 	})
 	fieldFaceRadius(p, row, input.Focused(), false, RadiusControl)

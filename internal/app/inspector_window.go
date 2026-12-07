@@ -4,6 +4,7 @@ import (
 	"github.com/baba983/vscroxy/internal/uikit"
 	"github.com/baba983/vscroxy/locales"
 	"github.com/egoist/mygo"
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 )
 
@@ -68,23 +69,26 @@ func (a *app) dockInspector() {
 
 // inspectorWindowView is the detached inspector: the same panes as the docked
 // one, with its own Dock action in the header.
-func (a *app) inspectorWindowView(c *ui.Context) {
-	a.applyZoom(c)
+func (a *app) inspectorWindowView() {
+	c := ui.Current()
+	a.applyZoom()
 	dark := a.appearance == "dark" || a.appearance == "" && c.Theme().Dark
 	c.SetTheme(uikit.Theme(dark))
 	c.SetMenuPresentation(ui.PopoverMenus)
 	t := c.Theme()
 	a.inspectorInWindow = true
 	defer func() { a.inspectorInWindow = false }()
-	ui.Column(c).Fill().Background(t.Background).Role(ui.RoleMain).Label(locales.RequestInspector()).Children(func() {
-		ui.Row(c).Height(uikit.HeightBar).Padding(0, t.Space(uikit.SpaceL)).Gap(t.Space(uikit.SpaceM)).AlignItems(ui.Center).Children(func() {
-			uikit.Glyph(c, detachIcon)
-			uikit.Body(c, locales.RequestInspector()).Grow(1)
-			if uikit.Tip(c, uikit.SecondaryButton(c, locales.DockInspector()).Label(locales.DockInspector()), locales.DockInspectorHint()).Clicked() {
+	ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill), s.Background(s.Palette.Background)).Role(ui.RoleMain).Label(locales.RequestInspector()).Children(func() {
+		// TODO(mygo 1.0): .Padding(t.Space(uikit.SpaceL)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		ui.Row().Style(s.Height(uikit.HeightBar), s.Padding(0, t.Space(uikit.SpaceL)), s.Gap(t.Space(uikit.SpaceM)), s.Align(s.Center)).Children(func() {
+			uikit.Glyph(detachIcon)
+			uikit.Body(locales.RequestInspector()).Grow(1)
+			if uikit.Tip(uikit.SecondaryButton(locales.DockInspector()).Label(locales.DockInspector()), locales.DockInspectorHint()).Clicked() {
 				a.closeInspectorWindow()
 			}
 		})
-		ui.Divider(c)
-		a.detailInWindow(c)
+		ui.Divider()
+		a.detailInWindow()
 	})
 }

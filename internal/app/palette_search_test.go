@@ -488,7 +488,7 @@ func TestPaletteHighlightSnapshots(t *testing.T) {
 					a.appearance = appearance
 					scene.setup(a)
 					a.requestGen++
-					tt := ui.NewTester(func(c *ui.Context) { a.view(c) }, 1100, 800)
+					tt := ui.NewTester(func() { a.view() }, 1100, 800)
 					tt.SetScale(2)
 					tt.Key(ui.Cmd, ui.KeyK)
 					tt.Type(scene.query)

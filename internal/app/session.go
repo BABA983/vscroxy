@@ -820,6 +820,7 @@ func (a *app) replaceSession(flows []flow, frames map[int][]frame) {
 		view.cache = bodyCache{}
 		view.picked, view.pickedID = 0, 0
 		view.activity = activityRange{}
+		// TODO(mygo 1.0): ui.ListState is gone: List takes items, a key and a row function; selection is a *ui.Signal[K] or a *ui.Set[K]
 		view.list = ui.ListState{}
 	}
 	a.messageUI = messagePanel{}

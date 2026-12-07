@@ -4,6 +4,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 )
 
@@ -37,26 +38,26 @@ func numberTip(tip string, invalid bool, lo, hi float64) string {
 // under the caret. Up and Down step it by step, clamped to lo and hi, as
 // MyGo's number input does without its buttons. It is the protocol editors'
 // number control.
-func NumberField(c *ui.Context, text *string, value *float64, lo, hi, step float64, unit, label, tip string, changed func()) ui.Element {
+func NumberField(text *string, value *float64, lo, hi, step float64, unit, label, tip string, changed func()) ui.Element {
+	c := ui.Current()
 	t := c.Theme()
 	invalid := numberInvalid(*text, lo, hi)
 	// The unit is the field's muted suffix, inside the same face: a settings
 	// column then sizes the whole control, not the text box plus whatever
 	// word follows it.
-	row := ui.Row(c).Height(HeightControl).AlignItems(ui.Center).Gap(t.Space(SpaceXS)).
-		Padding(0, Scaled(ControlPaddingX))
+	// TODO(mygo 1.0): .Gap(t.Space(SpaceXS)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	row := ui.Row().Style(style.Height(HeightControl), style.Align(style.Center), style.Gap(t.Space(SpaceXS)), style.Padding(0, Scaled(ControlPaddingX)))
 	var in ui.Element
 	row.Children(func() {
 		quiet := *t
-		quiet.Accent, quiet.Border, quiet.Text, quiet.Danger = ui.Color{}, ui.Color{}, ui.Color{}, ui.Color{}
+		quiet.Accent, quiet.Border, quiet.Text, quiet.Danger = style.Color{}, style.Color{}, style.Color{}, style.Color{}
 		c.SetTheme(&quiet)
-		in = ui.TextInput(c, text).Height(HeightControl).FontSize(Scaled(TextBody)).Radius(RadiusControl).
-			FocusRing(false).Background(ui.Color{}).Border(0, ui.Color{}).Padding(0).
-			Label(label).Grow(1).MinWidth(WidthNumber).Font(FontMono)
+		in = ui.TextInput(text).Style(style.Height(HeightControl), style.FontSize(Scaled(TextBody)), style.Radius(RadiusControl), style.Background(style.Transparent), style.BorderWidth(0), style.BorderColor(style.Transparent), style.Padding(0), style.Grow(1), style.MinWidth(WidthNumber), style.Font(FontMono)).FocusRing(false).
+			Label(label)
 		c.SetTheme(t)
 		in.Invalid(invalid)
 		if tip := numberTip(tip, invalid, lo, hi); tip != "" {
-			in = Tip(c, in, tip)
+			in = Tip(in, tip)
 		}
 		valid := !invalid
 		if in.Changed() {
@@ -97,7 +98,7 @@ func NumberField(c *ui.Context, text *string, value *float64, lo, hi, step float
 			*text = strconv.Itoa(int(*value))
 		}
 		if unit != "" {
-			Meta(c, unit).TextColor(t.TextMuted).Shrink(0)
+			Meta(unit).Style(style.TextColor(style.Palette.TextMuted), style.NoShrink(true))
 		}
 	})
 	return fieldFace(Colors(t), row, in.Focused(), invalid)
@@ -111,12 +112,14 @@ func Committed(in ui.Element) bool { return in.Submitted() || in.FocusLeft() }
 // Reverted restores saved when Escape is pressed in an always-visible name
 // field, and reports it: the caller writes nothing then. It is Committed's
 // other half, so Escape never reaches the commit.
-func Reverted(c *ui.Context, in ui.Element, name *string, saved string) bool {
+func Reverted(in ui.Element, name *string, saved string) bool {
+	c := ui.Current()
 	if !in.Shortcut(0, ui.KeyEscape) {
 		return false
 	}
 	if *name != saved {
 		*name = saved
+		// TODO(mygo 1.0): c.Invalidate is gone: change a signal, and what reads it updates (from a goroutine, in c.Post)
 		c.Invalidate()
 	}
 	return true
@@ -125,15 +128,16 @@ func Reverted(c *ui.Context, in ui.Element, name *string, saved string) bool {
 // Input is a single-line text field at control height: a near-white
 // Background face with a 15% ink edge at rest and one Ring point outside it
 // while focused.
-func Input(c *ui.Context, value *string) ui.Element {
-	return InputState(c, value, false)
+func Input(value *string) ui.Element {
+	return InputState(value, false)
 }
 
 // InputState is Input with an invalid face: a Danger edge, and one Danger
 // point outside it while focused. FormRow sets the accessible error; this is
 // the visual half, so a caller passes err != "" here.
-func InputState(c *ui.Context, value *string, invalid bool) ui.Element {
-	in := InputControl(c, value)
+func InputState(value *string, invalid bool) ui.Element {
+	c := ui.Current()
+	in := InputControl(value)
 	if invalid {
 		in.Invalid(true)
 	}
@@ -143,16 +147,17 @@ func InputState(c *ui.Context, value *string, invalid bool) ui.Element {
 // InputControl is Input's text input without the field face, for a field that
 // styles runs of its text before wrapping it with FieldFace. It keeps the
 // control's height, padding and font, so the field looks like Input.
-func InputControl(c *ui.Context, value *string) ui.Element {
+func InputControl(value *string) ui.Element {
 	// MyGo paints a text field's border from the theme it was built with, in
 	// Accent when focused, Border or Text when hovered, Danger when invalid.
 	// The inset border below must stay clear in every state, so the field is
 	// built with those colors clear, and the caller's theme comes back after.
+	c := ui.Current()
 	t := c.Theme()
 	quiet := *t
-	quiet.Accent, quiet.Border, quiet.Text, quiet.Danger = ui.Color{}, ui.Color{}, ui.Color{}, ui.Color{}
+	quiet.Accent, quiet.Border, quiet.Text, quiet.Danger = style.Color{}, style.Color{}, style.Color{}, style.Color{}
 	c.SetTheme(&quiet)
-	e := TextInset(ui.TextInput(c, value).Height(HeightControl).FontSize(Scaled(TextBody)).Radius(RadiusControl).FocusRing(false), Scaled(ControlPaddingX))
+	e := TextInset(ui.TextInput(value).Style(style.Height(HeightControl), style.FontSize(Scaled(TextBody)), style.Radius(RadiusControl)).FocusRing(false), Scaled(ControlPaddingX))
 	c.SetTheme(t)
 	return e
 }
@@ -161,13 +166,14 @@ func InputControl(c *ui.Context, value *string) ui.Element {
 // radius, the grid's row height and the small type. Its own padding keeps the
 // text clear of the cell's dividers, so the table can outline the whole cell
 // on focus instead of drawing a box around the input.
-func GridInput(c *ui.Context, value *string) ui.Element {
+func GridInput(value *string) ui.Element {
+	c := ui.Current()
 	t := c.Theme()
 	quiet := *t
-	quiet.Accent, quiet.Border, quiet.Text, quiet.Danger = ui.Color{}, ui.Color{}, ui.Color{}, ui.Color{}
+	quiet.Accent, quiet.Border, quiet.Text, quiet.Danger = style.Color{}, style.Color{}, style.Color{}, style.Color{}
 	c.SetTheme(&quiet)
-	e := ui.TextInputBase(c, value).Height(HeightGridRow).FontSize(Scaled(TextSmall)).
-		Padding(0, t.Space(GridCellPadding)).FocusRing(false).Clip()
+	// TODO(mygo 1.0): .Padding(t.Space(GridCellPadding)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	e := ui.TextInputBase(value).Style(style.Height(HeightGridRow), style.FontSize(Scaled(TextSmall)), style.Padding(0, t.Space(GridCellPadding)), style.Overflow(style.Clip)).FocusRing(false)
 	c.SetTheme(t)
 	return e
 }
@@ -179,7 +185,7 @@ func GridInput(c *ui.Context, value *string) ui.Element {
 // border MyGo restyles by state, as Input's, is built with clear colors too
 // (see InputControl).
 func TextInset(e ui.Element, inset float32) ui.Element {
-	return e.Padding(0, 0, 0, inset).BorderWidth(0, inset, 0, 0).BorderColor(ui.Color{})
+	return e.Padding(0, 0, 0, inset).BorderWidth(0, inset, 0, 0).BorderColor(style.Color{})
 }
 
 // Combobox is MyGo's text field with a suggestion popup, in the select face:
@@ -187,14 +193,15 @@ func TextInset(e ui.Element, inset float32) ui.Element {
 // one Ring point on focus. Its focus edge is Ring, and the one edge it draws
 // is the face's, so callers add no face of their own. The popup's highlight is
 // the menus' 7% wash with ink text, not the theme's solid Accent.
-func Combobox(c *ui.Context, value *string, options []string) ui.Element {
+func Combobox(value *string, options []string) ui.Element {
+	c := ui.Current()
 	t, p := c.Theme(), Colors(c.Theme())
 	face := *t
-	face.Accent, face.AccentText = p.Accent, t.Text
+	face.Accent, face.AccentText = p.Accent, style.Palette.Text
 	c.SetTheme(&face)
 	// The field's gap sits between the text and the arrow, so a long value
 	// stops ControlPaddingX short of the arrow, as an Input's stops at its inset.
-	e := ui.Combobox(c, value, options).Border(0, ui.Color{}).Height(HeightControl).Padding(0, Scaled(ControlPaddingX)).Gap(Scaled(ControlPaddingX)).FontSize(Scaled(TextBody))
+	e := ui.Combobox(value, options).Style(style.BorderWidth(0), style.BorderColor(style.Transparent), style.Height(HeightControl), style.Padding(0, Scaled(ControlPaddingX)), style.Gap(Scaled(ControlPaddingX)), style.FontSize(Scaled(TextBody)))
 	c.SetTheme(t)
 	return fieldFaceRadius(p, e, e.Focused(), false, RadiusPanel)
 }
@@ -202,12 +209,13 @@ func Combobox(c *ui.Context, value *string, options []string) ui.Element {
 // TextArea is MyGo's multiline text field with the kit's focus edge: its
 // border takes Ring while it has the focus, not the ink accent a primary
 // action uses. The rest of its face stays MyGo's.
-func TextArea(c *ui.Context, value *string) ui.Element {
+func TextArea(value *string) ui.Element {
+	c := ui.Current()
 	t, p := c.Theme(), Colors(c.Theme())
 	face := *t
 	face.Accent = p.Ring
 	c.SetTheme(&face)
-	e := ui.TextArea(c, value).Padding(Scaled(ControlPaddingXSmall), Scaled(ControlPaddingX))
+	e := ui.TextArea(value).Style(style.Padding(Scaled(ControlPaddingXSmall), Scaled(ControlPaddingX)))
 	c.SetTheme(t)
 	return e
 }
@@ -220,37 +228,42 @@ func TextArea(c *ui.Context, value *string) ui.Element {
 // action, so it reads quieter than the button beside it while staying above
 // 3:1 against both the field and the surface around it. A scroll container
 // around a field leaves Space(1) at each side for that point.
-func FieldFace(c *ui.Context, field ui.Element, focused bool) ui.Element {
+func FieldFace(field ui.Element, focused bool) ui.Element {
+	c := ui.Current()
 	return fieldFace(Colors(c.Theme()), field, focused, false)
 }
 
 // ChromeFieldFace is FieldFace for a field on chrome: the canvas face with
 // a hairline, so it stays lighter than the bar it sits in.
-func ChromeFieldFace(c *ui.Context, field ui.Element, focused bool) ui.Element {
+func ChromeFieldFace(field ui.Element, focused bool) ui.Element {
+	c := ui.Current()
 	return fieldFace(Colors(c.Theme()), field, focused, false)
 }
 
 // SearchField is a one-line field that finds something in a list, with the
 // magnifier that says so. onChrome draws it as a field on chrome: the canvas
 // with a hairline rather than the well it is on the canvas.
-func SearchField(c *ui.Context, value *string, label, placeholder string, onChrome bool) ui.Element {
-	field, _ := SearchFieldInput(c, value, label, placeholder, onChrome)
+func SearchField(value *string, label, placeholder string, onChrome bool) ui.Element {
+	field, _ := SearchFieldInput(value, label, placeholder, onChrome)
 	return field
 }
 
 // SearchFieldInput is SearchField with its text input, for a field a screen
 // focuses from elsewhere.
-func SearchFieldInput(c *ui.Context, value *string, label, placeholder string, onChrome bool) (ui.Element, ui.Element) {
+func SearchFieldInput(value *string, label, placeholder string, onChrome bool) (ui.Element, ui.Element) {
+	c := ui.Current()
 	t := c.Theme()
-	field := ui.Row(c).Height(HeightSearchField).AlignItems(ui.Center).Gap(t.Space(SpaceXS)).Padding(0, t.Space(SpaceM))
+	// TODO(mygo 1.0): .Gap(t.Space(SpaceXS)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	// TODO(mygo 1.0): .Padding(t.Space(SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	field := ui.Row().Style(style.Height(HeightSearchField), style.Align(style.Center), style.Gap(t.Space(SpaceXS)), style.Padding(0, t.Space(SpaceM)))
 	var in ui.Element
 	field.Children(func() {
-		ui.Icon(c, searchIcon).Size(IconInline, IconInline).TextColor(t.TextMuted)
+		ui.Icon(searchIcon).Size(IconInline, IconInline).Style(style.TextColor(style.Palette.TextMuted))
 		// The face is the row's: the input inside carries no border or fill
 		// of its own, so a hairline is drawn once.
-		in = ui.TextInput(c, value).Height(HeightSearchField).Padding(0).FontSize(Scaled(TextSmall)).Grow(1).MinWidth(0).
-			FocusRing(false).Background(ui.Color{}).Border(0, ui.Color{}).
-			Label(label).Placeholder(placeholder)
+		in = ui.TextInput(value).
+			Placeholder(placeholder).Style(style.Height(HeightSearchField), style.Padding(0), style.FontSize(Scaled(TextSmall)), style.Grow(1), style.MinWidth(0), style.Background(style.Transparent), style.BorderWidth(0), style.BorderColor(style.Transparent)).FocusRing(false).
+			Label(label)
 	})
 	var radius float32 = RadiusPanel
 	if onChrome {
@@ -297,16 +310,16 @@ func fieldFaceRadius(p *Palette, field ui.Element, focused, invalid bool, radius
 // at the padding edge, so a field whose text room is a transparent right
 // border (TextInset) would leave that border's side bare; a stroke on the
 // box does not.
-func fieldEdge(field ui.Element, color ui.Color, radius float32) {
+func fieldEdge(field ui.Element, color style.Color, radius float32) {
 	field.Draw(func(p *ui.Painter, r ui.Rect) {
-		p.Stroke(r, color, radius, HairlineWidth)
+		p.Border(r, color, HairlineWidth, radius)
 	})
 }
 
 // Select picks one of a few options at control height, with a button's face.
 // It is SelectLabels with each option named as itself.
-func Select(c *ui.Context, selected *string, options []string) ui.Element {
-	return SelectLabels(c, selected, options, func(option string) string { return option })
+func Select(selected *string, options []string) ui.Element {
+	return SelectLabels(selected, options, func(option string) string { return option })
 }
 
 // SelectLabels is Select for values a screen names in its own language: the
@@ -314,33 +327,40 @@ func Select(c *ui.Context, selected *string, options []string) ui.Element {
 // it. The app uses it where an option is an identifier it compares, such as
 // "Raw" or "In", and the screen says "原始" or "入". Every select on a surface
 // shares this trigger and popup, so they read alike.
-func SelectLabels(c *ui.Context, selected *string, options []string, label func(string) string) ui.Element {
+func SelectLabels(selected *string, options []string, label func(string) string) ui.Element {
+	c := ui.Current()
 	t, p := c.Theme(), Colors(c.Theme())
-	sel := ui.SelectBase(c, selected)
-	trigger := selectTrigger(c, sel.Trigger, sel.Open()).Justify(ui.SpaceBetween).TextColor(t.Text)
+	sel := ui.SelectBase(selected)
+	trigger := selectTrigger(sel.Trigger, sel.Open()).Style(style.Justify(style.SpaceBetween), style.TextColor(style.Palette.Text))
 	trigger.Children(func() {
-		ui.Text(c, label(*selected)).SingleLine()
-		chevron(c)
+		ui.Text(label(*selected)).Style(style.SingleLine(true))
+		chevron()
 	})
 	sel.Popup(func(panel ui.Element) {
-		menuTheme(c, func() {
+		menuTheme(func() {
 			// MyGo's popover helper attaches a Select panel flush to its
 			// trigger. Select and Menu poppers keep sideOffset 4.
 			panel.Margin(t.Space(SpaceXS), 0, 0, 0)
-			popoverFace(c, panel.Padding(t.Space(SpaceXS)).Gap(t.Space(SpaceHair)))
+			popoverFace(panel.Padding(t.Space(SpaceXS)).Gap(t.Space(SpaceHair)))
 			for _, option := range options {
 				// Menu item: one 7% wash while highlighted, the
 				// chosen option marked with a check in the same ink.
+				// TODO(mygo 1.0): .Gap is an attribute now: put s.Gap(…) in the element's Style, given a signal or a function of the state
+				// TODO(mygo 1.0): .AlignItems is an attribute now: put s.AlignItems(…) in the element's Style, given a signal or a function of the state
+				// TODO(mygo 1.0): .Radius is an attribute now: put s.Radius(…) in the element's Style, given a signal or a function of the state
+				// TODO(mygo 1.0): .Padding is an attribute now: put s.Padding(…) in the element's Style, given a signal or a function of the state
+				// TODO(mygo 1.0): .Height is an attribute now: put s.Height(…) in the element's Style, given a signal or a function of the state
 				item := sel.Item(option).Height(MenuRowHeight).Padding(0, t.Space(SpaceM)).
-					Radius(RadiusInner).AlignItems(ui.Center).Gap(t.Space(SpaceS))
-				ink := t.Text
+					Radius(RadiusInner).AlignItems(style.Center).Gap(t.Space(SpaceS))
+				ink := style.Palette.Text
 				if item.Highlighted() {
-					item.Background(p.Accent).TextColor(t.Text)
+					item.Background(p.Accent).TextColor(style.Palette.Text)
 				}
 				item.Children(func() {
-					ui.Text(c, label(option)).FontSize(Scaled(TextSmall)).SingleLine().Grow(1).MinWidth(0)
+					ui.Text(label(option)).Style(style.FontSize(Scaled(TextSmall)), style.SingleLine(true), style.Grow(1), style.MinWidth(0))
+					// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 					if option == *selected {
-						ui.Icon(c, checkIcon).Size(IconInline, IconInline).TextColor(ink).Shrink(0)
+						ui.Icon(checkIcon).Size(IconInline, IconInline).Style(style.TextColor(ink), style.NoShrink(true))
 					}
 				})
 			}
@@ -353,19 +373,21 @@ func SelectLabels(c *ui.Context, selected *string, options []string, label func(
 // color in an 8-point field, with a 15% ink edge that does not react to the
 // pointer and one Ring point outside it while focused. A select's trigger is
 // a button with no look of its own, so the face is painted here.
-func selectTrigger(c *ui.Context, b ui.Element, _ bool) ui.Element {
+func selectTrigger(b ui.Element, _ bool) ui.Element {
+	c := ui.Current()
 	p := Colors(c.Theme())
 	b = fieldFaceRadius(p, b, b.Focused(), false, RadiusPanel)
 	return b.Height(HeightControl).Padding(0, Scaled(ControlPaddingX)).FontSize(Scaled(TextBody)).
-		AlignItems(ui.Center).MinWidth(WidthPicker)
+		AlignItems(style.Center).MinWidth(WidthPicker)
 }
 
 // chevron draws the arrow of a control that opens something below it.
-func chevron(c *ui.Context) {
+func chevron() {
+	c := ui.Current()
 	t := c.Theme()
-	ui.Box(c).Size(t.Space(SpaceCompact), t.Space(SpaceCompact)).Shrink(0).Draw(func(p *ui.Painter, r ui.Rect) {
+	ui.Box().Size(t.Space(SpaceCompact), t.Space(SpaceCompact)).Style(style.NoShrink(true)).Draw(func(p *ui.Painter, r ui.Rect) {
 		var path ui.Path
 		path.MoveTo(r.X+r.W*0.1, r.Y+r.H*0.3).LineTo(r.X+r.W*0.5, r.Y+r.H*0.7).LineTo(r.X+r.W*0.9, r.Y+r.H*0.3)
-		p.StrokePath(&path, 1.5, t.TextMuted)
+		p.StrokePath(&path, 1.5, style.Palette.TextMuted)
 	})
 }

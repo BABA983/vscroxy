@@ -15,6 +15,7 @@ import (
 	"github.com/baba983/vscroxy/internal/uikit"
 	"github.com/baba983/vscroxy/locales"
 	"github.com/egoist/mygo"
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 )
 
@@ -420,7 +421,7 @@ type cliInstallOutcome struct {
 // when installed, or the Install button, and Uninstall beside it. A link the
 // deb or rpm owns says so and has no buttons; a package without the helper
 // says so and keeps Install disabled.
-func (a *app) cliSettingsRow(c *ui.Context, t *ui.Theme) {
+func (a *app) cliSettingsRow(t *ui.Theme) {
 	s := a.cliToolState()
 	installed := s.installed
 	packaged := s.installer.packageOwned(installed)
@@ -431,8 +432,9 @@ func (a *app) cliSettingsRow(c *ui.Context, t *ui.Theme) {
 	if s.missing {
 		hint = locales.CliNotInAppBundle()
 	}
-	settingsCardBlock(c, locales.CommandLineTool(), func() ui.Element {
-		return ui.Row(c).Gap(t.Space(uikit.SpaceM)).AlignItems(ui.Center).Children(func() {
+	settingsCardBlock(locales.CommandLineTool(), func() ui.Element {
+		// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		return ui.Row().Style(style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
 			state := locales.CliNotInstalled()
 			if installed != "" {
 				state = locales.CliInstalledAt(shortenHome(installed))
@@ -440,12 +442,12 @@ func (a *app) cliSettingsRow(c *ui.Context, t *ui.Theme) {
 					state = locales.CliInstalledByPackage(shortenHome(installed))
 				}
 			}
-			uikit.Meta(c, state).Grow(1).MinWidth(0).SingleLine().Ellipsis("…")
+			uikit.Meta(state).Grow(1).MinWidth(0).SingleLine().Ellipsis("…")
 			if installed != "" {
-				if !packaged && uikit.SecondaryButton(c, locales.UninstallCli()).Disabled(s.busy).Clicked() {
+				if !packaged && uikit.SecondaryButton(locales.UninstallCli()).Disabled(s.busy).Clicked() {
 					a.startCLIUninstall()
 				}
-			} else if uikit.SecondaryButton(c, locales.InstallCliInPath()).Disabled(s.busy || s.missing).Clicked() {
+			} else if uikit.SecondaryButton(locales.InstallCliInPath()).Disabled(s.busy || s.missing).Clicked() {
 				a.startCLIInstall()
 			}
 		})
@@ -471,7 +473,7 @@ func (a *app) finishCLIOutcome(o *cliInstallOutcome) {
 // cliInstallModal asks before the installer uses administrator privileges.
 // Declining an install falls back to ~/.local/bin; declining an uninstall
 // leaves the link where it is.
-func (a *app) cliInstallModal(c *ui.Context) {
+func (a *app) cliInstallModal() {
 	s := &a.cliTool
 	if !s.askAdmin {
 		return
@@ -481,7 +483,7 @@ func (a *app) cliInstallModal(c *ui.Context) {
 	if s.uninstall {
 		action = locales.CliUninstallAdminMessage()
 	}
-	result := uikit.ConfirmDialog(c, &s.askAdmin, uikit.ConfirmOptions{
+	result := uikit.ConfirmDialog(&s.askAdmin, uikit.ConfirmOptions{
 		Title: title, Message: action, Primary: locales.ContinueAsAdmin(), Cancel: locales.Cancel(),
 	})
 	if result == uikit.ConfirmCancel {

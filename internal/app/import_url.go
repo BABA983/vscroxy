@@ -12,6 +12,7 @@ import (
 
 	"github.com/baba983/vscroxy/internal/uikit"
 	"github.com/baba983/vscroxy/locales"
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 )
 
@@ -23,27 +24,29 @@ func (a *app) openImportURL() {
 	a.urlImportOpen, a.urlImportText, a.urlImportProblem, a.urlImportBusy = true, "", "", false
 }
 
-func (a *app) urlImportModal(c *ui.Context, t *ui.Theme) {
+func (a *app) urlImportModal(t *ui.Theme) {
 	if !a.urlImportOpen {
 		return
 	}
-	uikit.Modal(c, &a.urlImportOpen, locales.ImportFromUrl2(), func() {
-		uikit.DialogColumn(c, uikit.DialogMedium).Children(func() {
-			uikit.DialogTitle(c, locales.ImportFromUrl2())
-			ui.Scroll(c).MinHeight(0).Shrink(1).Gap(t.Space(uikit.SpaceXL)).Padding(0, t.Space(uikit.SpaceXS)).Children(func() {
-				uikit.Hint(c, locales.ImportUrlHint())
-				uikit.FormRow(c, locales.Url(), "", a.urlImportProblem, func() {
-					if uikit.Input(c, &a.urlImportText).Label(locales.Url()).Placeholder("https://example.com/collection.json").
+	uikit.Modal(&a.urlImportOpen, locales.ImportFromUrl2(), func() {
+		uikit.DialogColumn(uikit.DialogMedium).Children(func() {
+			uikit.DialogTitle(locales.ImportFromUrl2())
+			// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceXL)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			// TODO(mygo 1.0): .Padding(t.Space(uikit.SpaceXS)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			ui.ScrollView().Style(s.MinHeight(0), s.Shrink(1), s.Gap(t.Space(uikit.SpaceXL)), s.Padding(0, t.Space(uikit.SpaceXS))).Children(func() {
+				uikit.Hint(locales.ImportUrlHint())
+				uikit.FormRow(locales.Url(), "", a.urlImportProblem, func() {
+					if uikit.Input(&a.urlImportText).Label(locales.Url()).Placeholder("https://example.com/collection.json").
 						AutoFocus().Changed() {
 						a.urlImportProblem = ""
 					}
 				})
 			})
-			uikit.DialogFooter(c).Children(func() {
-				if uikit.SecondaryButton(c, locales.Cancel()).Clicked() {
+			uikit.DialogFooter().Children(func() {
+				if uikit.SecondaryButton(locales.Cancel()).Clicked() {
 					a.urlImportOpen = false
 				}
-				if uikit.PrimaryButtonBusy(c, locales.ImportAction(), a.urlImportBusy).Disabled(a.urlImportBusy || strings.TrimSpace(a.urlImportText) == "").Clicked() {
+				if uikit.PrimaryButtonBusy(locales.ImportAction(), a.urlImportBusy).Disabled(a.urlImportBusy || strings.TrimSpace(a.urlImportText) == "").Clicked() {
 					a.fetchImportURL()
 				}
 			})

@@ -8,6 +8,7 @@ import (
 	"github.com/baba983/vscroxy/internal/request"
 	"github.com/baba983/vscroxy/locales"
 	"github.com/egoist/mygo"
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 )
 
@@ -30,7 +31,8 @@ func (a *app) oauthConfig(auth request.Auth, collection string) (request.Context
 
 // oauthFields adds OAuth 2.0 fields to the authorization form and shows the
 // token it has; the common form keeps all authorization labels aligned.
-func (a *app) oauthFields(c *ui.Context, auth *request.Auth, collection string) {
+func (a *app) oauthFields(auth *request.Auth, collection string) {
+	c := ui.Current()
 	t := c.Theme()
 	o := &auth.OAuth2
 	if o.Grant == "" {
@@ -42,63 +44,67 @@ func (a *app) oauthFields(c *ui.Context, auth *request.Auth, collection string) 
 		clientAuth = "In body"
 	}
 	input := func(value *string, label string) ui.Element {
-		return a.variableInput(c, "oauth-"+label, value, label, collection)
+		return a.variableInput("oauth-"+label, value, label, collection)
 	}
 	password := func(value *string, label string) ui.Element {
-		return a.variablePasswordInput(c, "oauth-"+label, value, label, collection)
+		return a.variablePasswordInput("oauth-"+label, value, label, collection)
 	}
-	ui.Field(c, locales.GrantType(), func() { uikit.SelectLabels(c, &o.Grant, request.Grants, optionLabel).Width(uikit.WidthWide) })
+	ui.Field(locales.GrantType(), func() { uikit.SelectLabels(&o.Grant, request.Grants, optionLabel).Width(uikit.WidthWide) })
+	// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 	if interactive {
-		ui.Field(c, locales.AuthorizationUrl(), func() {
+		ui.Field(locales.AuthorizationUrl(), func() {
 			input(&o.AuthURL, "Authorization URL").Placeholder("https://login.example.com/authorize")
 		})
 	}
+	// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 	if o.Grant != request.GrantImplicit {
-		ui.Field(c, locales.AccessTokenUrl(), func() {
+		ui.Field(locales.AccessTokenUrl(), func() {
 			input(&o.TokenURL, "Access token URL").Placeholder("https://login.example.com/token")
 		})
 	}
-	ui.Field(c, locales.ClientId(), func() { input(&o.ClientID, "Client ID") })
-	ui.Field(c, locales.ClientSecret(), func() {
+	ui.Field(locales.ClientId(), func() { input(&o.ClientID, "Client ID") })
+	ui.Field(locales.ClientSecret(), func() {
 		password(&o.ClientSecret, "Client secret").Placeholder("{{vault:client_secret}}, empty for a public client")
 	})
-	ui.Field(c, locales.Scope(), func() { input(&o.Scope, "Scope").Placeholder(locales.SpaceSeparatedOptional()) })
+	ui.Field(locales.Scope(), func() { input(&o.Scope, "Scope").Placeholder(locales.SpaceSeparatedOptional()) })
+	// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 	if o.Grant == request.GrantPassword {
-		ui.Field(c, locales.Username(), func() { input(&o.Username, "Username") })
-		ui.Field(c, locales.Password(), func() { password(&o.Password, "Password") })
+		ui.Field(locales.Username(), func() { input(&o.Username, "Username") })
+		ui.Field(locales.Password(), func() { password(&o.Password, "Password") })
 	}
+	// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 	if interactive {
-		ui.Field(c, locales.CallbackUrl(), func() {
+		ui.Field(locales.CallbackUrl(), func() {
 			input(&o.RedirectURL, "Callback URL").Placeholder("http://127.0.0.1 on any free port")
 		}).Description(locales.RegisterItWithTheProvider())
 	}
-	ui.Field(c, locales.ClientAuthentication(), func() {
-		if uikit.SelectLabels(c, &clientAuth, []string{"Basic header", "In body"}, optionLabel).Width(uikit.WidthField).Changed() {
+	ui.Field(locales.ClientAuthentication(), func() {
+		if uikit.SelectLabels(&clientAuth, []string{"Basic header", "In body"}, optionLabel).Width(uikit.WidthField).Changed() {
 			o.ClientAuth = ""
 			if clientAuth == "In body" {
 				o.ClientAuth = "Body"
 			}
 		}
 	})
-	ui.Field(c, locales.HeaderPrefix(), func() { input(&o.HeaderPrefix, "Header prefix").Placeholder(locales.Bearer()).Width(150) })
+	ui.Field(locales.HeaderPrefix(), func() { input(&o.HeaderPrefix, "Header prefix").Placeholder(locales.Bearer()).Width(150) })
 
 	in, cfg, err := a.oauthConfig(*auth, collection)
 	s := &a.oauth
-	status, color := locales.NoAccessTokenYet(), t.TextMuted
+	status, color := locales.NoAccessTokenYet(), style.Palette.TextMuted
 	if err != nil {
-		status, color = err.Error(), t.Danger
+		status, color = err.Error(), style.Palette.Danger
 	} else if tok, ok := in.Tokens.Peek(cfg); ok {
 		switch {
 		case tok.Fresh(time.Now()) && tok.Expiry.IsZero():
-			status, color = locales.AccessTokenReady(), t.Success
+			status, color = locales.AccessTokenReady(), style.Palette.Success
 		case tok.Fresh(time.Now()):
-			status, color = locales.AccessTokenReadyExpires(tok.Expiry.Format("15:04:05")), t.Success
+			status, color = locales.AccessTokenReadyExpires(tok.Expiry.Format("15:04:05")), style.Palette.Success
 		case tok.Refresh != "":
 			status = locales.AccessTokenExpiredTheNext2()
 		case !interactive:
 			status = locales.AccessTokenExpiredTheNext()
 		default:
-			status, color = locales.AccessTokenExpiredGetA(), t.Danger
+			status, color = locales.AccessTokenExpiredGetA(), style.Palette.Danger
 		}
 		if tok.Scope != "" {
 			status += locales.ScopeNote(tok.Scope)
@@ -107,25 +113,26 @@ func (a *app) oauthFields(c *ui.Context, auth *request.Auth, collection string) 
 		status = locales.NoAccessTokenYetThe()
 	}
 	if s.key == cfg.Key() && s.busy {
-		status, color = locales.GettingAnAccessToken(), t.TextMuted
+		status, color = locales.GettingAnAccessToken(), style.Palette.TextMuted
 		if interactive {
 			status = locales.WaitingForTheSignIn()
 		}
 	} else if s.key == cfg.Key() && s.problem != "" {
-		status, color = s.problem, t.Danger
+		status, color = s.problem, style.Palette.Danger
 	}
-	ui.Field(c, locales.AccessToken(), func() {
-		uikit.Caption(c, status).TextColor(color).Selectable()
-		ui.Row(c).Gap(t.Space(uikit.SpaceM)).AlignItems(ui.Center).Children(func() {
+	ui.Field(locales.AccessToken(), func() {
+		uikit.Caption(status).TextColor(color).Selectable()
+		// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		ui.Row().Style(style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
 			busy := s.key == cfg.Key() && s.busy
-			if busy && uikit.SecondaryButton(c, locales.Cancel()).Clicked() {
+			if busy && uikit.SecondaryButton(locales.Cancel()).Clicked() {
 				s.cancel()
 			}
-			if uikit.SecondaryButton(c, locales.ClearToken()).Disabled(err != nil || busy).Clicked() {
+			if uikit.SecondaryButton(locales.ClearToken()).Disabled(err != nil || busy).Clicked() {
 				in.Tokens.Clear(cfg)
 				s.problem = ""
 			}
-			if uikit.SecondaryButton(c, locales.GetNewAccessToken()).Disabled(err != nil || busy).Clicked() {
+			if uikit.SecondaryButton(locales.GetNewAccessToken()).Disabled(err != nil || busy).Clicked() {
 				a.newAccessToken(in, cfg)
 			}
 		})
@@ -134,33 +141,41 @@ func (a *app) oauthFields(c *ui.Context, auth *request.Auth, collection string) 
 
 // savedOAuthTokens lists the tokens kept sealed on this machine. A refresh
 // uses the token's saved configuration; delete removes only the token.
-func (a *app) savedOAuthTokens(c *ui.Context) {
+func (a *app) savedOAuthTokens() {
+	c := ui.Current()
 	t := c.Theme()
-	ui.Column(c).FillWidth().Gap(t.Space(uikit.SpaceXS)).Children(func() {
-		uikit.BodyStrong(c, locales.SavedAccessTokens()).TextColor(t.Text)
+	// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceXS)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	ui.Column().Style(style.Width(style.Fill), style.Gap(t.Space(uikit.SpaceXS))).Children(func() {
+		uikit.BodyStrong(locales.SavedAccessTokens()).TextColor(style.Palette.Text)
 		if err := a.ensureOAuthTokens(); err != nil {
-			uikit.ErrorText(c, locales.TokenStoreProblem(err.Error())).MaxLines(3)
+			uikit.ErrorText(locales.TokenStoreProblem(err.Error())).MaxLines(3)
 			return
 		}
 		tokens := a.tokens.All()
 		if len(tokens) == 0 {
-			uikit.Meta(c, locales.NoSavedAccessTokens())
+			uikit.Meta(locales.NoSavedAccessTokens())
 			return
 		}
+		// TODO(mygo 1.0): this loop runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 		for _, tok := range tokens {
+			// TODO(mygo 1.0): c.Key is gone: give an element its key with .Key(k), and keyed rows with ui.For
 			c.Key("oauth-token-" + tok.Key)
-			ui.Column(c).FillWidth().Gap(t.Space(uikit.SpaceHair)).Padding(t.Space(uikit.SpaceXS), 0).Children(func() {
-				ui.Row(c).Gap(t.Space(uikit.SpaceM)).AlignItems(ui.Center).Children(func() {
-					uikit.Body(c, cmpOr(tok.Label, tok.Key)).TextColor(t.Text).Grow(1).SingleLine()
-					uikit.Meta(c, maskToken(tok.Access)).Font(uikit.FontMono)
+			// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceHair)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			// TODO(mygo 1.0): .Padding(t.Space(uikit.SpaceXS)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			ui.Column().Style(style.Width(style.Fill), style.Gap(t.Space(uikit.SpaceHair)), style.Padding(t.Space(uikit.SpaceXS), 0)).Children(func() {
+				// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+				ui.Row().Style(style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
+					uikit.Body(cmpOr(tok.Label, tok.Key)).TextColor(style.Palette.Text).Grow(1).SingleLine()
+					uikit.Meta(maskToken(tok.Access)).Font(uikit.FontMono)
 				})
-				ui.Row(c).Gap(t.Space(uikit.SpaceM)).AlignItems(ui.Center).Children(func() {
-					uikit.Meta(c, tokenStatus(tok)).Grow(1).SingleLine()
+				// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+				ui.Row().Style(style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
+					uikit.Meta(tokenStatus(tok)).Grow(1).SingleLine()
 					busy := a.oauth.key == tok.Key && a.oauth.busy
-					if uikit.SecondaryButton(c, locales.Refresh()).Disabled(busy).Clicked() {
+					if uikit.SecondaryButton(locales.Refresh()).Disabled(busy).Clicked() {
 						a.refreshSavedToken(tok.Key)
 					}
-					if uikit.SecondaryButton(c, locales.Delete()).Disabled(busy).Clicked() {
+					if uikit.SecondaryButton(locales.Delete()).Disabled(busy).Clicked() {
 						a.deleteSavedToken(tok.Key)
 					}
 				})

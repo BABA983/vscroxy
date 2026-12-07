@@ -50,11 +50,12 @@ func (a *app) displayedBodyText(side int, body string) (string, bool) {
 
 // encodingLabel names the character set only when the viewer decoded the
 // body; a plain UTF-8 or hex body needs no badge.
-func (a *app) encodingLabel(c *ui.Context, side int) {
+func (a *app) encodingLabel(side int) {
+	c := ui.Current()
 	if !a.bodyDisplayCache[side].decoded {
 		return
 	}
 	t := c.Theme()
-	uikit.Meta(c, locales.EncodingLabel(a.bodyDisplayCache[side].encoding)).
+	uikit.Meta(locales.EncodingLabel(a.bodyDisplayCache[side].encoding)).
 		Padding(0, t.Space(uikit.SpaceL), t.Space(uikit.SpaceM))
 }

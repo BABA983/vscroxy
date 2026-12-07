@@ -14,6 +14,7 @@ import (
 
 	"github.com/baba983/vscroxy/internal/store"
 	"github.com/baba983/vscroxy/locales"
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 )
 
@@ -36,24 +37,25 @@ func captureViewsApp(t *testing.T, flows ...flow) (*app, *captureViews) {
 // results come in, the widgets' edits go to the view, the controls draw, and
 // the frame's edits go back to the view.
 func captureViewsFrame(a *app, v *captureViews) func(*ui.Context) {
-	return func(c *ui.Context) {
+	return func() {
+		c := ui.Current()
 		c.SetTheme(uikit.Theme(a.dark))
 		t := c.Theme()
 		v.drain(a)
 		v.sync(a)
-		ui.Column(c).Fill().Background(t.Background).Children(func() {
-			v.sidebar(c, t, a)
+		ui.Column().Style(style.Width(style.Fill), style.Height(style.Fill), style.Background(style.Palette.Background)).Children(func() {
+			v.sidebar(t, a)
 			// The app's Traffic heading carries this action; the harness
 			// draws it here so the views model stays testable on its own.
-			if uikit.SidebarButton(c, locales.NewView(), locales.ANewViewWithIts(), plusIcon, false).Clicked() {
+			if uikit.SidebarButton(locales.NewView(), locales.ANewViewWithIts(), plusIcon, false).Clicked() {
 				v.capture(a)
 				v.newView(a)
 			}
-			ui.Text(c, fmt.Sprintf("rows: %d", len(a.visible)))
-			ui.Text(c, "search: "+a.query)
-			ui.Text(c, "filter: "+a.filter)
+			ui.Textf("rows: %d", len(a.visible))
+			ui.Text("search: " + a.query)
+			ui.Text("filter: " + a.filter)
 		})
-		v.modals(c, t, a)
+		v.modals(t, a)
 		v.capture(a)
 	}
 }

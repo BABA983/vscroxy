@@ -53,7 +53,7 @@ func (q *dialogQueue) arrive(id string) {
 // frame. view() draws the queue last: an event-driven prompt is never hidden
 // beneath a modal the reader opened. Precedence is ordering alone, with no
 // second list of user-modal flags to keep in sync.
-func (q *dialogQueue) draw(c *ui.Context, candidates []autoDialog) {
+func (q *dialogQueue) draw(candidates []autoDialog) {
 	q.mu.Lock()
 	flags := make(map[string]*bool, len(candidates))
 	for _, d := range candidates {
@@ -80,15 +80,16 @@ func (q *dialogQueue) draw(c *ui.Context, candidates []autoDialog) {
 	}
 	q.mu.Unlock()
 	if first != nil {
-		first.draw(c)
+		first.draw()
 	}
 }
 
 // autoDialogs is the queue's only render call. The modal functions stay as
 // they are; they still own their flags, focus, answers and dismissal.
-func (a *app) autoDialogs(c *ui.Context) {
+func (a *app) autoDialogs() {
 	// The gateway sets the pending request off the UI thread; bring the
 	// flag onto this frame before the queue reads it.
+	c := ui.Current()
 	a.deviceAskMu.Lock()
 	devicePending := a.deviceAskPending != nil
 	a.deviceAskMu.Unlock()
@@ -106,12 +107,12 @@ func (a *app) autoDialogs(c *ui.Context) {
 	if a.conflict != nil {
 		conflict = &a.conflict.open
 	}
-	a.dialogs.draw(c, []autoDialog{
-		{id: dialogBreakpoint, open: &a.bpOpen, draw: func(c *ui.Context) { a.breakpointModal(c, c.Theme()) }},
-		{id: dialogDeviceAsk, open: &a.deviceAskOpen, draw: func(c *ui.Context) { a.deviceAskModal(c, c.Theme()) }},
-		{id: dialogMCPConsent, open: &a.mcpConsent.open, draw: func(c *ui.Context) { a.mcpConsentModal(c, c.Theme()) }},
-		{id: dialogSaveConflict, open: conflict, draw: func(c *ui.Context) { a.saveConflictModal(c, c.Theme()) }},
-		{id: dialogImportReport, open: &a.importReport.open, draw: func(c *ui.Context) { a.importReportModal(c, c.Theme()) }},
-		{id: dialogWorkspaceTrust, open: &a.trustAskOpen, draw: func(c *ui.Context) { a.trustPromptModal(c, c.Theme()) }},
+	a.dialogs.draw([]autoDialog{
+		{id: dialogBreakpoint, open: &a.bpOpen, draw: func() { c := ui.Current(); a.breakpointModal(c.Theme()) }},
+		{id: dialogDeviceAsk, open: &a.deviceAskOpen, draw: func() { c := ui.Current(); a.deviceAskModal(c.Theme()) }},
+		{id: dialogMCPConsent, open: &a.mcpConsent.open, draw: func() { c := ui.Current(); a.mcpConsentModal(c.Theme()) }},
+		{id: dialogSaveConflict, open: conflict, draw: func() { c := ui.Current(); a.saveConflictModal(c.Theme()) }},
+		{id: dialogImportReport, open: &a.importReport.open, draw: func() { c := ui.Current(); a.importReportModal(c.Theme()) }},
+		{id: dialogWorkspaceTrust, open: &a.trustAskOpen, draw: func() { c := ui.Current(); a.trustPromptModal(c.Theme()) }},
 	})
 }

@@ -19,6 +19,7 @@ import (
 	"github.com/baba983/vscroxy/internal/uikit"
 	"github.com/baba983/vscroxy/locales"
 	"github.com/egoist/mygo/i18n"
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 )
 
@@ -164,20 +165,22 @@ func settingsFind(a *app, input string) []settingsSearchHit {
 // settingsSearchBar is the dialog's search row. The window keeps the same
 // field in its title bar instead, so Cmd/Ctrl+, can focus one field in either
 // shell.
-func (a *app) settingsSearchBar(c *ui.Context, t *ui.Theme) {
-	ui.Row(c.Key("settings-search")).FillWidth().Height(uikit.HeightBar+t.Space(uikit.SpaceM)).AlignItems(ui.Center).
-		Padding(0, t.Space(uikit.SpaceXL)).Gap(t.Space(uikit.SpaceS)).Children(func() {
-		a.settingsSearchField(c)
+func (a *app) settingsSearchBar(t *ui.Theme) {
+	// TODO(mygo 1.0): .Height(uikit.HeightBar + t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Height(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	// TODO(mygo 1.0): .Padding(t.Space(uikit.SpaceXL)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceS)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	ui.Row().Key("settings-search").Style(s.Width(s.Fill), s.Height(uikit.HeightBar+t.Space(uikit.SpaceM)), s.Align(s.Center), s.Padding(0, t.Space(uikit.SpaceXL)), s.Gap(t.Space(uikit.SpaceS))).Children(func() {
+		a.settingsSearchField()
 	})
 }
 
 // settingsSearchField adds Settings' search field, and its Clear action when
 // there is a query, to the row being built. The hint is the field's tooltip:
 // a second run beside it crowded the title bar and the categories alike.
-func (a *app) settingsSearchField(c *ui.Context) {
+func (a *app) settingsSearchField() {
 	// The field is the app's own search field, not a text field with a
 	// magnifier beside it: Settings is one more list to find something in.
-	field, input := uikit.SearchFieldInput(c, &a.settingsQuery, locales.SettingsSearchLabel(), locales.SettingsSearchPlaceholder(), false)
+	field, input := uikit.SearchFieldInput(&a.settingsQuery, locales.SettingsSearchLabel(), locales.SettingsSearchPlaceholder(), false)
 	field.Grow(1).MinWidth(240)
 	input.Bind(&a.settingsSearchHandle)
 	input.FocusBind(&a.settingsFocusSearch, a.settingsFocusSearch)
@@ -198,8 +201,8 @@ func (a *app) settingsSearchField(c *ui.Context) {
 			return false
 		})
 	}
-	uikit.Tip(c, field, locales.SettingsSearchHint())
-	if a.settingsQuery != "" && uikit.SecondaryButton(c, locales.Clear()).KeepFocus().Clicked() {
+	uikit.Tip(field, locales.SettingsSearchHint())
+	if a.settingsQuery != "" && uikit.SecondaryButton(locales.Clear()).KeepFocus().Clicked() {
 		a.settingsQuery = ""
 	}
 }
@@ -209,7 +212,7 @@ func (a *app) settingsSearchField(c *ui.Context) {
 // row gets the same edge marker and menu as a row on a Settings page. The rows
 // are one focus group: Down in the search field enters them, the arrows move
 // among them, and Enter reveals the setting, as a click does.
-func (a *app) settingsSearchResults(c *ui.Context, t *ui.Theme) {
+func (a *app) settingsSearchResults(t *ui.Theme) {
 	_, modifiedOnly := settingsSearchQuery(a.settingsQuery)
 	hits := settingsFind(a, a.settingsQuery)
 	var tools []toolSearchHit
@@ -219,30 +222,31 @@ func (a *app) settingsSearchResults(c *ui.Context, t *ui.Theme) {
 	focusResults := a.settingsFocusResults
 	a.settingsFocusResults = false
 	if modifiedOnly {
-		uikit.Hint(c, locales.SettingsModifiedCount(len(hits))).Padding(0, t.Space(uikit.SpaceXL))
+		uikit.Hint(locales.SettingsModifiedCount(len(hits))).Padding(0, t.Space(uikit.SpaceXL))
 		if len(hits) == 0 {
-			uikit.Hint(c, locales.SettingsNoModified()).Padding(t.Space(uikit.SpaceM), t.Space(uikit.SpaceXL))
+			uikit.Hint(locales.SettingsNoModified()).Padding(t.Space(uikit.SpaceM), t.Space(uikit.SpaceXL))
 			return
 		}
 	} else if len(hits) == 0 && len(tools) == 0 {
-		uikit.Hint(c, locales.SettingsSearchNoMatches(a.settingsQuery)).Padding(t.Space(uikit.SpaceM), t.Space(uikit.SpaceXL))
+		uikit.Hint(locales.SettingsSearchNoMatches(a.settingsQuery)).Padding(t.Space(uikit.SpaceM), t.Space(uikit.SpaceXL))
 		return
 	}
 	first := true
-	ui.Column(c).FillWidth().FocusGroup(ui.Vertical).Role(ui.RoleGroup).Label(locales.SettingsSearchResults()).Children(func() {
+	ui.Column().Style(s.Width(s.Fill)).FocusGroup(ui.Vertical).Role(ui.RoleGroup).Label(locales.SettingsSearchResults()).Children(func() {
 		var section settingsSection = -1
 		for _, hit := range hits {
 			if hit.entry.spec.section != section {
 				section = hit.entry.spec.section
-				uikit.Label(c, section.title()).Padding(t.Space(uikit.SpaceL), t.Space(uikit.SpaceXL))
+				uikit.Label(section.title()).Padding(t.Space(uikit.SpaceL), t.Space(uikit.SpaceXL))
 			}
-			row := a.settingsSearchResultRow(c, t, hit)
+			row := a.settingsSearchResultRow(t, hit)
 			if first {
+				// TODO(mygo 1.0): Bind is gone: keep the element with .Ref(&el)
 				row.Bind(&a.settingsResultFocus)
 				first = false
 			}
 		}
-		if row := a.toolSearchResults(c, t, tools); first && row.Valid() {
+		if row := a.toolSearchResults(t, tools); first && row.Valid() {
 			row.Bind(&a.settingsResultFocus)
 			first = false
 		}
@@ -254,41 +258,43 @@ func (a *app) settingsSearchResults(c *ui.Context, t *ui.Theme) {
 	}
 }
 
-func (a *app) settingsSearchResultRow(c *ui.Context, t *ui.Theme, hit settingsSearchHit) ui.Element {
+func (a *app) settingsSearchResultRow(t *ui.Theme, hit settingsSearchHit) ui.Element {
 	id := hit.entry.spec.id
-	row := ui.Row(c.Key("settings-result:"+id)).FillWidth().MinHeight(uikit.SettingsRowHeight).
-		Padding(t.Space(uikit.SpaceS), t.Space(uikit.SpaceXL)).Gap(t.Space(uikit.SpaceM)).
-		AlignItems(ui.Center).Focusable().Role(ui.RoleButton).Label(hit.entry.title)
+	// TODO(mygo 1.0): .Padding(t.Space(uikit.SpaceS)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	row := ui.Row().Key("settings-result:"+id).Style(s.Width(s.Fill), s.MinHeight(uikit.SettingsRowHeight), s.Padding(t.Space(uikit.SpaceS), t.Space(uikit.SpaceXL)), s.Gap(t.Space(uikit.SpaceM)), s.Align(s.Center)).Focusable().Role(ui.RoleButton).Label(hit.entry.title)
 	reveal := func() { a.revealSetting(id) }
 	row.OnClick(reveal)
 	if row.Focused() {
 		// Down hands the row the keyboard from the field; its own ring is
 		// for a focus the keyboard moved, so show where the keys are even
 		// for an app-requested focus.
+		// TODO(mygo 1.0): .Border is an attribute now: put s.Border(…) in the element's Style, given a signal or a function of the state
 		row.Border(2, uikit.Colors(t).Primary)
 	}
 	row.Children(func() {
 		if hit.modified {
-			ui.Box(c).Width(3).Height(uikit.SettingsRowHeight - t.Space(uikit.SpaceL)).Shrink(0).
-				Radius(2).Background(uikit.Colors(t).Info)
+			// TODO(mygo 1.0): .Height(uikit.SettingsRowHeight - t.Space(uikit.SpaceL)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Height(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			// TODO(mygo 1.0): .Background(uikit.Colors(t).Info) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			ui.Box().Style(s.Width(3), s.Height(uikit.SettingsRowHeight-t.Space(uikit.SpaceL)), s.NoShrink(true), s.Radius(2), s.Background(uikit.Colors(t).Info))
 		} else {
-			ui.Box(c).Width(3).Shrink(0)
+			ui.Box().Style(s.Width(3), s.NoShrink(true))
 		}
 		// The whole row acts as the button, so the text takes no click of
 		// its own: a press on the ⋯ menu is the menu's, and does not rebuild
 		// the row under it.
-		head := ui.Column(c).Grow(1).MinWidth(0).Gap(0)
+		head := ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(0))
 		head.Children(func() {
-			settingsHighlighted(c, hit.entry.title, hit.titleMatches, uikit.Scaled(uikit.TextBody), false, t.Text)
-			settingsHighlighted(c, hit.entry.description, hit.descriptionMatches, uikit.Scaled(uikit.TextSmall), false, t.TextMuted)
-			ui.Row(c).Gap(0).Children(func() {
-				uikit.Meta(c, locales.SettingsSettingID(""))
-				settingsHighlighted(c, id, hit.idMatches, uikit.Scaled(uikit.TextMeta), true, t.TextMuted).
+			settingsHighlighted(hit.entry.title, hit.titleMatches, uikit.Scaled(uikit.TextBody), false, t.Text)
+			settingsHighlighted(hit.entry.description, hit.descriptionMatches, uikit.Scaled(uikit.TextSmall), false, t.TextMuted)
+			ui.Row().Style(s.Gap(0)).Children(func() {
+				uikit.Meta(locales.SettingsSettingID(""))
+				settingsHighlighted(id, hit.idMatches, uikit.Scaled(uikit.TextMeta), true, t.TextMuted).
 					Label(locales.SettingsSettingID(id))
 			})
 		})
 		if hit.modified {
-			uikit.MoreMenu(c, locales.SettingsSettingActions(hit.entry.title), func(m *ui.Menu) {
+			uikit.MoreMenu(locales.SettingsSettingActions(hit.entry.title), func(m *ui.Menu) {
 				if m.Item(locales.SettingsResetToDefault()).Chosen() {
 					a.resetSetting(id)
 				}
@@ -300,18 +306,20 @@ func (a *app) settingsSearchResultRow(c *ui.Context, t *ui.Theme, hit settingsSe
 
 // settingsHighlighted adds the fuzzy spans to a title, description or id and
 // keeps the plain text as the accessible label, as the palette does.
-func settingsHighlighted(c *ui.Context, text string, matches []fuzzy.Match, size float32, mono bool, ink ui.Color) ui.Element {
+func settingsHighlighted(text string, matches []fuzzy.Match, size float32, mono bool, ink s.Color) ui.Element {
+	c := ui.Current()
 	if text == "" {
-		return ui.Box(c)
+		return ui.Box()
 	}
 	if len(matches) == 0 {
 		if mono {
-			return uikit.Mono(c, text).FontSize(size).TextColor(ink)
+			return uikit.Mono(text).FontSize(size).TextColor(ink)
 		}
-		return uikit.Body(c, text).FontSize(size).TextColor(ink)
+		return uikit.Body(text).FontSize(size).TextColor(ink)
 	}
-	element := ui.RichText(c, paletteSpans(text, matches, uikit.Colors(c.Theme()).Info, size)...).TextColor(ink)
+	element := ui.Spans(paletteSpans(text, matches, uikit.Colors(c.Theme()).Info, size)).Style(s.TextColor(ink))
 	if mono {
+		// TODO(mygo 1.0): .Font is an attribute now: put s.Font(…) in the element's Style, given a signal or a function of the state
 		element = element.Font(uikit.FontMono)
 	}
 	return element.Label(text)
@@ -386,23 +394,27 @@ func (a *app) toolSearch(input string) []toolSearchHit {
 // toolSearchResults lists the tools' hits under the settings: a row names
 // what it found and where, and opens it there. It returns the first row, for
 // the search field's Down to focus when no setting matched.
-func (a *app) toolSearchResults(c *ui.Context, t *ui.Theme, hits []toolSearchHit) ui.Element {
+func (a *app) toolSearchResults(t *ui.Theme, hits []toolSearchHit) ui.Element {
 	if len(hits) == 0 {
 		return ui.Element{}
 	}
-	uikit.Label(c, locales.Tools()).Padding(t.Space(uikit.SpaceL), t.Space(uikit.SpaceXL))
+	uikit.Label(locales.Tools()).Padding(t.Space(uikit.SpaceL), t.Space(uikit.SpaceXL))
 	var first ui.Element
 	for _, hit := range hits {
-		row := ui.Row(c.Key("tool-result:"+hit.key)).FillWidth().MinHeight(uikit.HeightRow).
-			Padding(t.Space(uikit.SpaceS), t.Space(uikit.SpaceXL)).Gap(t.Space(uikit.SpaceM)).AlignItems(ui.Center).
+		// TODO(mygo 1.0): .Padding(t.Space(uikit.SpaceS)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		row := ui.Row().Key("tool-result:"+hit.key).Style(s.Width(s.Fill), s.MinHeight(uikit.HeightRow), s.Padding(t.Space(uikit.SpaceS), t.Space(uikit.SpaceXL)), s.Gap(t.Space(uikit.SpaceM)), s.Align(s.Center)).
 			Focusable().Role(ui.RoleButton).Label(hit.kind + ": " + hit.name)
 		if !first.Valid() {
 			first = row
 		}
 		if row.Focused() {
+			// TODO(mygo 1.0): .Border is an attribute now: put s.Border(…) in the element's Style, given a signal or a function of the state
 			row.Border(2, uikit.Colors(t).Primary)
 		}
+		// TODO(mygo 1.0): Hovered() is gone: style the hover with s.Hover(…), or follow it with .OnHover(func(in bool) { … })
 		if row.Hovered() {
+			// TODO(mygo 1.0): .Background is an attribute now: put s.Background(…) in the element's Style, given a signal or a function of the state
 			row.Background(t.SurfaceHover)
 		}
 		row.OnClick(func() {
@@ -410,9 +422,9 @@ func (a *app) toolSearchResults(c *ui.Context, t *ui.Theme, hits []toolSearchHit
 			hit.open()
 		})
 		row.Children(func() {
-			ui.Box(c).Width(3).Shrink(0)
-			settingsHighlighted(c, hit.name, hit.matches, uikit.Scaled(uikit.TextBody), false, t.Text).SingleLine().Grow(1).MinWidth(0)
-			uikit.Meta(c, hit.kind).SingleLine()
+			ui.Box().Style(s.Width(3), s.NoShrink(true))
+			settingsHighlighted(hit.name, hit.matches, uikit.Scaled(uikit.TextBody), false, t.Text).Style(s.SingleLine(true), s.Grow(1), s.MinWidth(0))
+			uikit.Meta(hit.kind).SingleLine()
 		})
 	}
 	return first

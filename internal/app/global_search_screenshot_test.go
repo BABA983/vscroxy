@@ -50,7 +50,7 @@ func searchScreenshotApp() *app {
 func TestGlobalSearchViewGroupsResults(t *testing.T) {
 	a := searchScreenshotApp()
 	a.sidebarWidth = 360 // wide enough for resource names and their locations
-	tt := ui.NewTester(func(c *ui.Context) { a.view(c) }, 1100, 800)
+	tt := ui.NewTester(func() { a.view() }, 1100, 800)
 	tt.Frame()
 	for _, text := range []string{
 		locales.SearchSourceRequests(), locales.Variables(), locales.Traffic(),
@@ -71,7 +71,7 @@ func TestGlobalSearchViewGroupsResults(t *testing.T) {
 func TestGlobalSearchTreeCollapsesSourcesAndResources(t *testing.T) {
 	a := searchScreenshotApp()
 	t.Cleanup(a.stopSearch)
-	tt := ui.NewTester(func(c *ui.Context) { a.view(c) }, 1100, 800)
+	tt := ui.NewTester(func() { a.view() }, 1100, 800)
 	tt.Frame()
 	const request = "Findme Request"
 	echo := locales.OpenSearchResult("findme_var")
@@ -124,7 +124,7 @@ func TestGlobalSearchScreenshots(t *testing.T) {
 		t.Run(appearance, func(t *testing.T) {
 			a := searchScreenshotApp()
 			a.appearance = appearance
-			tt := ui.NewTester(func(c *ui.Context) { a.view(c) }, 1100, 800)
+			tt := ui.NewTester(func() { a.view() }, 1100, 800)
 			tt.SetScale(2)
 			tt.Frame()
 			writeFeatureScreenshot(t, dir, "global-search-"+appearance+".png", tt.Image())

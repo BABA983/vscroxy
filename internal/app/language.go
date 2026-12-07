@@ -43,11 +43,11 @@ func languageNames() []string {
 }
 
 // languageSettings is Settings → General → Language.
-func (a *app) languageSettings(c *ui.Context) {
-	a.settingRow(c, "general.language", locales.Language(), func() ui.Element {
+func (a *app) languageSettings() {
+	a.settingRow("general.language", locales.Language(), func() ui.Element {
 		names := languageNames()
 		choice := max(slices.Index(languages, a.language), 0)
-		sel := uikit.Select(c, &names[choice], names).Label(locales.Language()).Width(uikit.WidthField)
+		sel := uikit.Select(&names[choice], names).Label(locales.Language()).Width(uikit.WidthField)
 		if sel.Changed() {
 			if i := slices.Index(names, names[choice]); i >= 0 && languages[i] != a.language {
 				a.setLanguage(languages[i])
@@ -107,6 +107,7 @@ func (a *app) watchLocale() {
 		// The tray's labels say themselves in the language the app shows.
 		a.syncTray(true)
 		if a.win != nil {
+			// TODO(mygo 1.0): w.Invalidate() only repaints in 1.0, and runs no view again: keep what the view shows in signals, and set them (from a goroutine, in c.Post or w.Update)
 			a.win.Invalidate()
 		}
 	})

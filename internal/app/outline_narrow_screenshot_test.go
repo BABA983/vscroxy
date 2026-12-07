@@ -11,6 +11,7 @@ import (
 
 	"github.com/baba983/vscroxy/internal/uikit"
 	"github.com/baba983/vscroxy/locales"
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/editor"
 )
@@ -62,10 +63,11 @@ func TestOutlineNarrowScreenshots(t *testing.T) {
 				a.bodyModes(a.flows[0], 0)
 				a.bodyMode[0] = 1
 				a.outline.open = true
-				tt := ui.NewTester(func(c *ui.Context) {
+				tt := ui.NewTester(func() {
+					c := ui.Current()
 					c.SetTheme(uikit.Theme(dark))
-					ui.Column(c).Fill().Padding(8).Children(func() {
-						a.bodySideView(c, a.flows[0], 0)
+					ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill), s.Padding(8)).Children(func() {
+						a.bodySideView(a.flows[0], 0)
 					})
 				}, int(scene.pane)+16, 540)
 				tt.SetLocale("en-US")
@@ -164,10 +166,11 @@ func TestOutlineCollapsedChromeScreenshots(t *testing.T) {
 			a.bodyMode[0] = 1
 			a.outline.open = true
 			var c *ui.Context
-			tt := ui.NewTester(func(ctx *ui.Context) {
+			tt := ui.NewTester(func() {
+				ctx := ui.Current()
 				c = ctx
 				ctx.SetTheme(uikit.Theme(dark))
-				ui.Column(ctx).Fill().Padding(8).Children(func() { a.bodySideView(ctx, a.flows[0], 0) })
+				ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill), s.Padding(8)).Children(func() { a.bodySideView(a.flows[0], 0) })
 			}, 516, 540)
 			tt.SetLocale("en-US")
 			tt.SetDark(dark)

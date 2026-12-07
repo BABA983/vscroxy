@@ -4,6 +4,7 @@ import (
 	"math"
 	"testing"
 
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 )
 
@@ -18,8 +19,8 @@ func TestMenuRowsUseTheWashNotThePrimaryInk(t *testing.T) {
 		}
 		return math.Pow((s+0.055)/1.055, 2.4)
 	}
-	lum := func(c ui.Color) float64 { return 0.2126*line(c.R) + 0.7152*line(c.G) + 0.0722*line(c.B) }
-	ratio := func(a, b ui.Color) float64 {
+	lum := func(c style.Color) float64 { return 0.2126*line(c.R) + 0.7152*line(c.G) + 0.0722*line(c.B) }
+	ratio := func(a, b style.Color) float64 {
 		lo, hi := lum(a), lum(b)
 		return (max(lo, hi) + 0.05) / (min(lo, hi) + 0.05)
 	}
@@ -30,15 +31,17 @@ func TestMenuRowsUseTheWashNotThePrimaryInk(t *testing.T) {
 		if got := ratio(th.TextMuted, wash); got < 4.5 {
 			t.Errorf("dark=%t: the shortcut on the wash reads %.2f:1, want at least 4.5:1", dark, got)
 		}
-		tt := ui.NewTester(func(c *ui.Context) {
+		tt := ui.NewTester(func() {
+			c := ui.Current()
 			c.SetTheme(th)
-			ui.Column(c).Fill().Background(p.Background).Padding(20).Children(func() {
-				b := ui.ButtonBase(c).Label("Choose").Padding(6, 10)
-				PopoverMenuButton(c, b, func(m *ui.Menu) {
+			// TODO(mygo 1.0): .Background(p.Background) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			ui.Column().Style(style.Width(style.Fill), style.Height(style.Fill), style.Background(p.Background), style.Padding(20)).Children(func() {
+				b := ui.ButtonBase().Label("Choose").Style(style.Padding(6, 10))
+				PopoverMenuButton(b, func(m *ui.Menu) {
 					m.Item("Copy").Shortcut(ui.Cmd, ui.KeyC)
 					m.Item("Delete")
 				})
-				b.Children(func() { ui.Text(c, "Choose") })
+				b.Children(func() { ui.Text("Choose") })
 			})
 		}, 360, 240)
 		tt.Frame()

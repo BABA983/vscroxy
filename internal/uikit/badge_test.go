@@ -4,6 +4,7 @@ import (
 	"math"
 	"testing"
 
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 )
 
@@ -12,11 +13,12 @@ import (
 func TestBadgeTint(t *testing.T) {
 	theme := Theme(false)
 	p := Colors(theme)
-	tt := ui.NewTester(func(c *ui.Context) {
+	tt := ui.NewTester(func() {
+		c := ui.Current()
 		c.SetTheme(theme)
-		ui.Row(c).Gap(8).Padding(8).Children(func() {
-			Badge(c, "Error", p.Danger)
-			StatusPill(c, "Running", p.Success)
+		ui.Row().Style(s.Gap(8), s.Padding(8)).Children(func() {
+			Badge("Error", p.Danger)
+			StatusPill("Running", p.Success)
 		})
 	}, 320, 80)
 	tt.Frame()
@@ -55,10 +57,11 @@ func TestStatusPillCentresItsLabel(t *testing.T) {
 	theme := Theme(false)
 	p := Colors(theme)
 	// The row's 40-point content starts 8 points down, so its centre is 28.
-	tt := ui.NewTester(func(c *ui.Context) {
+	tt := ui.NewTester(func() {
+		c := ui.Current()
 		c.SetTheme(theme)
-		ui.Row(c).Padding(8).Height(56).AlignItems(ui.Center).Children(func() {
-			StatusPill(c, "Running", p.Success)
+		ui.Row().Style(s.Padding(8), s.Height(56), s.Align(s.Center)).Children(func() {
+			StatusPill("Running", p.Success)
 		})
 	}, 320, 80)
 	tt.Frame()

@@ -57,8 +57,8 @@ func NewGallery(screen string) *Gallery {
 
 // View draws the screen. Settings screens are the Settings window's content,
 // as its own window draws it; every other screen is the main window.
-func (g *Gallery) View(c *ui.Context) {
-	g.a.view(c)
+func (g *Gallery) View() {
+	g.a.view()
 }
 
 // SetDark chooses the appearance the screen draws in.

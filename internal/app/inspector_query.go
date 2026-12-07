@@ -12,6 +12,7 @@ import (
 	"github.com/baba983/vscroxy/internal/inspect"
 	"github.com/baba983/vscroxy/internal/uikit"
 	"github.com/baba983/vscroxy/locales"
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/editor"
 )
@@ -86,6 +87,7 @@ func (j *bodyInspection) stop() {
 	j.cancel, j.answers = nil, nil
 }
 
+// TODO(mygo 1.0): ui.Services is gone: take c := ui.Current() before a goroutine starts and change signals in c.Post
 func (j *bodyInspection) start(services ui.Services, read func(context.Context) inspectionResult) {
 	j.stop()
 	j.result, j.problem, j.body = nil, "", nil
@@ -102,7 +104,8 @@ func (j *bodyInspection) start(services ui.Services, read func(context.Context) 
 	})
 }
 
-func (j *bodyInspection) poll(c *ui.Context) {
+func (j *bodyInspection) poll() {
+	c := ui.Current()
 	if j.answers == nil {
 		return
 	}
@@ -116,6 +119,7 @@ func (j *bodyInspection) poll(c *ui.Context) {
 			j.result = &editor.State{Buffer: editor.NewBuffer(result.text), ReadOnly: true, SoftWrap: true, NoScrollPastEnd: true, Label: locales.InspectionResult()}
 		}
 	default:
+		// TODO(mygo 1.0): c.After(d) asked for a frame later; c.After(d, fn) runs fn then (returning a cancel func): change state in fn
 		c.After(50 * time.Millisecond)
 	}
 }
@@ -134,67 +138,71 @@ func (a *app) openJSONQuery(source inspectionBody) {
 	a.jsonQuery = jsonQueryInspector{open: true, dialect: "JSONPath", expression: "$", source: source}
 }
 
-func (a *app) jsonQueryModal(c *ui.Context) {
+func (a *app) jsonQueryModal() {
+	c := ui.Current()
 	u := &a.jsonQuery
 	if !u.open {
 		u.job.stop()
 		return
 	}
-	u.job.poll(c)
+	u.job.poll()
 	t := c.Theme()
+	// TODO(mygo 1.0): c.Size() returns a ui.Reader[ui.Size] (.Get().Width, .Get().Height) in 1.0: read it with Get in a binding to follow it
 	_, height := c.Size()
-	uikit.Modal(c, &u.open, locales.QueryJson2(), func() {
-		uikit.DialogColumn(c, uikit.DialogLarge).Height(min(570, height-70)).Children(func() {
-			uikit.DialogTitle(c, locales.QueryJson2())
-			ui.Row(c).Gap(t.Space(uikit.SpaceM)).AlignItems(ui.Center).Children(func() {
+	uikit.Modal(&u.open, locales.QueryJson2(), func() {
+		uikit.DialogColumn(uikit.DialogLarge).Height(min(570, height-70)).Children(func() {
+			uikit.DialogTitle(locales.QueryJson2())
+			// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			ui.Row().Style(s.Gap(t.Space(uikit.SpaceM)), s.Align(s.Center)).Children(func() {
 				before := u.dialect
-				uikit.Select(c, &u.dialect, []string{"JSONPath", "jq"}).Label(locales.QueryDialect()).Width(uikit.WidthPicker)
+				uikit.Select(&u.dialect, []string{"JSONPath", "jq"}).Label(locales.QueryDialect()).Width(uikit.WidthPicker)
 				if before != u.dialect {
 					u.job.stop()
 					u.job.result, u.job.problem = nil, ""
 				}
-				uikit.Meta(c, locales.ReadOnlySnapshot1Mib()).Grow(1)
+				uikit.Meta(locales.ReadOnlySnapshot1Mib()).Grow(1)
 			})
-			uikit.Meta(c, locales.JsonpathItemsPrice10Jq()).FillWidth()
-			ui.Column(c).Height(76).Children(func() {
+			uikit.Meta(locales.JsonpathItemsPrice10Jq()).FillWidth()
+			ui.Column().Style(s.Height(76)).Children(func() {
 				before := u.expression
-				authoredText(c, &u.expression, &u.expressionEditor, &u.seen, locales.JsonQueryExpression(), "")
+				authoredText(&u.expression, &u.expressionEditor, &u.seen, locales.JsonQueryExpression(), "")
 				if before != u.expression {
 					u.job.stop()
 					u.job.result, u.job.problem = nil, ""
 				}
 			})
 			if u.job.problem != "" {
-				uikit.ErrorText(c, u.job.problem).FillWidth()
+				uikit.ErrorText(u.job.problem).FillWidth()
 			}
 			if u.job.result != nil {
 				if u.job.result.Buffer.Len() == 0 {
-					uikit.Hint(c, locales.NoResultsEmptyJqStream())
+					uikit.Hint(locales.NoResultsEmptyJqStream())
 				}
-				requestCodeEditor(c, u.job.result)
+				requestCodeEditor(u.job.result)
 			} else {
 				hint := locales.QueryPreviewHint()
 				if u.job.answers != nil {
 					hint = locales.RunningQuery()
 				}
-				uikit.Hint(c, hint).Grow(1).FillWidth()
+				uikit.Hint(hint).Grow(1).FillWidth()
 			}
-			uikit.Meta(c, locales.SafeSubsetNoModulesExternal()).FillWidth()
-			uikit.DialogFooter(c).Children(func() {
-				ui.Row(c).Disabled(u.job.result == nil).Children(func() {
-					if uikit.SecondaryButton(c, locales.CopyResults()).Clicked() {
+			uikit.Meta(locales.SafeSubsetNoModulesExternal()).FillWidth()
+			uikit.DialogFooter().Children(func() {
+				ui.Row().Disabled(u.job.result == nil).Children(func() {
+					if uikit.SecondaryButton(locales.CopyResults()).Clicked() {
+						// TODO(mygo 1.0): c.Services is gone: take c := ui.Current() before a goroutine starts and change signals in c.Post
 						c.Services().WriteClipboard(u.job.result.Buffer.String())
 					}
 				})
-				ui.Spacer(c)
-				if u.job.answers != nil && uikit.SecondaryButton(c, locales.CancelQuery()).Clicked() {
+				ui.Spacer()
+				if u.job.answers != nil && uikit.SecondaryButton(locales.CancelQuery()).Clicked() {
 					u.job.stop()
 					u.job.problem = locales.QueryCancelled()
 				}
-				if uikit.SecondaryButton(c, locales.Close()).Clicked() {
+				if uikit.SecondaryButton(locales.Close()).Clicked() {
 					u.open = false
 				}
-				if uikit.PrimaryButton(c, locales.RunQuery()).Clicked() {
+				if uikit.PrimaryButton(locales.RunQuery()).Clicked() {
 					source, dialect, expression := u.source, u.dialect, u.expression
 					u.job.start(c.Services(), func(ctx context.Context) inspectionResult {
 						input, err := source.read(ctx)
@@ -215,7 +223,8 @@ func (a *app) jsonQueryModal(c *ui.Context) {
 
 // jsonQueryPanel is the query bar beside the JSON tree: the expression, its
 // results and saved queries, without leaving the tree.
-func (a *app) jsonQueryPanel(c *ui.Context, side int) {
+func (a *app) jsonQueryPanel(side int) {
+	c := ui.Current()
 	f, ok := a.current()
 	if !ok {
 		return
@@ -227,35 +236,42 @@ func (a *app) jsonQueryPanel(c *ui.Context, side int) {
 		u.source = source
 		u.job.result, u.job.problem = nil, ""
 	}
-	u.job.poll(c)
+	u.job.poll()
 	t := c.Theme()
-	panel := ui.Column(c).MinHeight(0).Gap(t.Space(uikit.SpaceXS)).Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceM)).Background(uikit.Colors(t).Window)
-	if a.paneWidth(c) >= 620 {
+	// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceXS)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	// TODO(mygo 1.0): .Padding(t.Space(uikit.SpaceXS)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	// TODO(mygo 1.0): .Background(uikit.Colors(t).Window) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	panel := ui.Column().Style(s.MinHeight(0), s.Gap(t.Space(uikit.SpaceXS)), s.Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceM)), s.Background(uikit.Colors(t).Window))
+	if a.paneWidth() >= 620 {
+		// TODO(mygo 1.0): .Width is an attribute now: put s.Width(…) in the element's Style, given a signal or a function of the state
 		panel.Width(300)
 	} else {
+		// TODO(mygo 1.0): .FillWidth is an attribute now: put s.FillWidth(…) in the element's Style, given a signal or a function of the state
 		panel.FillWidth()
 	}
 	panel.Children(func() {
-		ui.Row(c).Gap(t.Space(uikit.SpaceXS)).AlignItems(ui.Center).Children(func() {
+		// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceXS)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		ui.Row().Style(s.Gap(t.Space(uikit.SpaceXS)), s.Align(s.Center)).Children(func() {
 			before := u.dialect
-			uikit.Select(c, &u.dialect, []string{"JSONPath", "jq"}).Label(locales.QueryDialect()).Width(uikit.WidthNarrow)
+			uikit.Select(&u.dialect, []string{"JSONPath", "jq"}).Label(locales.QueryDialect()).Width(uikit.WidthNarrow)
 			if before != u.dialect {
 				u.job.stop()
 				u.job.result, u.job.problem = nil, ""
 			}
-			ui.Spacer(c)
-			if uikit.PrimaryButton(c, locales.RunQuery()).Clicked() {
-				a.runTreeQuery(c)
+			ui.Spacer()
+			if uikit.PrimaryButton(locales.RunQuery()).Clicked() {
+				a.runTreeQuery()
 			}
 		})
 		before := u.expression
-		uikit.Input(c, &u.expression).Label(locales.Query()).Placeholder(locales.QueryPlaceholder()).Font(uikit.FontMono).FillWidth()
+		uikit.Input(&u.expression).Label(locales.Query()).Placeholder(locales.QueryPlaceholder()).Font(uikit.FontMono).FillWidth()
 		if before != u.expression {
 			u.job.stop()
 			u.job.result, u.job.problem = nil, ""
 		}
-		ui.Row(c).Gap(t.Space(uikit.SpaceXS)).AlignItems(ui.Center).Children(func() {
-			uikit.MenuSelect(c, cmp.Or(u.saved, locales.SavedQuery()), func(m *ui.Menu) {
+		// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceXS)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		ui.Row().Style(s.Gap(t.Space(uikit.SpaceXS)), s.Align(s.Center)).Children(func() {
+			uikit.MenuSelect(cmp.Or(u.saved, locales.SavedQuery()), func(m *ui.Menu) {
 				for _, q := range a.queries {
 					if m.Item(q.Name).Radio(q.Name == u.saved).Chosen() {
 						u.saved, u.dialect, u.expression = q.Name, q.Dialect, q.Expression
@@ -264,42 +280,46 @@ func (a *app) jsonQueryPanel(c *ui.Context, side int) {
 					}
 				}
 			}).Grow(1)
-			if uikit.SecondaryButton(c, locales.Delete()).Disabled(u.saved == "").Clicked() {
+			if uikit.SecondaryButton(locales.Delete()).Disabled(u.saved == "").Clicked() {
 				a.deleteQuery(u.saved)
 				u.saved = ""
 			}
 		})
-		ui.Row(c).Gap(t.Space(uikit.SpaceXS)).AlignItems(ui.Center).Children(func() {
-			uikit.Input(c, &u.name).Label(locales.QueryName()).Placeholder(locales.Name()).Width(uikit.WidthPicker)
-			if uikit.SecondaryButton(c, locales.Save()).Disabled(u.name == "" || u.expression == "").Clicked() {
+		// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceXS)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		ui.Row().Style(s.Gap(t.Space(uikit.SpaceXS)), s.Align(s.Center)).Children(func() {
+			uikit.Input(&u.name).Label(locales.QueryName()).Placeholder(locales.Name()).Width(uikit.WidthPicker)
+			if uikit.SecondaryButton(locales.Save()).Disabled(u.name == "" || u.expression == "").Clicked() {
 				if a.saveQuery(u.name, u.dialect, u.expression) {
 					u.saved, u.name = strings.TrimSpace(u.name), ""
 				}
 			}
 		})
 		if a.queriesProblem != "" {
-			uikit.ErrorText(c, a.queriesProblem).MaxLines(3)
+			uikit.ErrorText(a.queriesProblem).MaxLines(3)
 		}
 		if u.job.problem != "" {
-			uikit.ErrorText(c, u.job.problem).MaxLines(3)
+			uikit.ErrorText(u.job.problem).MaxLines(3)
 		}
+		// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 		if u.job.result != nil {
-			ui.Box(c).Grow(1).MinHeight(80).FillWidth().Children(func() { requestCodeEditor(c, u.job.result) })
+			ui.Box().Style(s.Grow(1), s.MinHeight(80), s.Width(s.Fill)).Children(func() { requestCodeEditor(u.job.result) })
 		} else if u.job.answers != nil {
-			uikit.Hint(c, locales.RunningQuery())
+			uikit.Hint(locales.RunningQuery())
 		} else {
-			uikit.Hint(c, locales.RunToPreviewResults())
+			uikit.Hint(locales.RunToPreviewResults())
 		}
 	})
 }
 
 // runTreeQuery runs the inline panel's expression on its immutable body.
-func (a *app) runTreeQuery(c *ui.Context) {
+func (a *app) runTreeQuery() {
+	c := ui.Current()
 	u := &a.treeQuery
 	if u.source.text == "" && u.source.file == "" && u.source.size == 0 {
 		return
 	}
 	source, dialect, expression := u.source, u.dialect, u.expression
+	// TODO(mygo 1.0): c.Services is gone: take c := ui.Current() before a goroutine starts and change signals in c.Post
 	u.job.start(c.Services(), func(ctx context.Context) inspectionResult {
 		input, err := source.read(ctx)
 		if err != nil {

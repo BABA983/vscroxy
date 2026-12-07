@@ -8,31 +8,36 @@ import (
 	"github.com/baba983/vscroxy/internal/capture"
 	"github.com/baba983/vscroxy/internal/uikit"
 	"github.com/baba983/vscroxy/locales"
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 )
 
 // timingView draws the Timing tab: the phases a request went through as the
 // same waterfall rows the status row's time card uses, at the pane's width.
-func (a *app) timingView(c *ui.Context, f flow) {
+func (a *app) timingView(f flow) {
+	c := ui.Current()
 	if f.timing != nil {
-		timingWaterfall(c, f.timing)
+		timingWaterfall(f.timing)
 		return
 	}
 	t := c.Theme()
 	if f.wait == 0 && f.download == 0 {
-		uikit.Hint(c, locales.NoTimingForThisFlow()).Padding(t.Space(uikit.SpaceXL))
+		uikit.Hint(locales.NoTimingForThisFlow()).Padding(t.Space(uikit.SpaceXL))
 		return
 	}
 	timing := aggregateTiming(t, f)
-	ui.Scroll(c).Grow(1).MinHeight(0).FillWidth().Gap(t.Space(uikit.SpaceM)).Padding(t.Space(uikit.SpaceXL)).Children(func() {
-		uikit.Hint(c, locales.AggregateTimingOnlyNoRequest())
-		ui.Row(c).FillWidth().Gap(t.Space(uikit.SpaceM)).AlignItems(ui.Center).Children(func() {
-			uikit.BodyStrong(c, locales.Total()).TextColor(t.Text).Grow(1)
-			uikit.BodyStrong(c, uikit.FormatTiming(timing.Total, false)).FontFeatures("tnum").TextColor(t.Text)
+	// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	// TODO(mygo 1.0): .Padding(t.Space(uikit.SpaceXL)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	ui.ScrollView().Style(s.Grow(1), s.MinHeight(0), s.Width(s.Fill), s.Gap(t.Space(uikit.SpaceM)), s.Padding(t.Space(uikit.SpaceXL))).Children(func() {
+		uikit.Hint(locales.AggregateTimingOnlyNoRequest())
+		// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		ui.Row().Style(s.Width(s.Fill), s.Gap(t.Space(uikit.SpaceM)), s.Align(s.Center)).Children(func() {
+			uikit.BodyStrong(locales.Total()).TextColor(s.Palette.Text).Grow(1)
+			uikit.BodyStrong(uikit.FormatTiming(timing.Total, false)).FontFeatures("tnum").TextColor(s.Palette.Text)
 		})
-		uikit.TimingWaterfall(c, timing, timingTabLabelWidth, timingTabValueWidth)
-		ui.Divider(c)
-		uikit.Meta(c, timing.Note)
+		uikit.TimingWaterfall(timing, timingTabLabelWidth, timingTabValueWidth)
+		ui.Divider()
+		uikit.Meta(timing.Note)
 	})
 }
 
@@ -101,7 +106,7 @@ func tracedTiming(t *ui.Theme, timing *capture.Timing) (uikit.Timing, bool) {
 	pal := uikit.Colors(t)
 	order := []struct {
 		name, label string
-		ink         ui.Color
+		ink         s.Color
 	}{
 		{"DNS", locales.TimingDNSLookup(), pal.MethodPatch},
 		{"TCP", locales.TimingTCPHandshake(), pal.MethodPost},
@@ -170,14 +175,15 @@ func aggregateTiming(t *ui.Theme, f flow) uikit.Timing {
 // and individual dial attempts can overlap, as can a duplex send and receive.
 // Geometry uses the recorded offsets, never a cumulative sum of durations;
 // the rows and their track are the card's own.
-func timingWaterfall(c *ui.Context, timing *capture.Timing) {
+func timingWaterfall(timing *capture.Timing) {
+	c := ui.Current()
 	t := c.Theme()
 	valid := timing.TotalNS >= 0 && len(timing.Phases) <= 129
 	for _, p := range timing.Phases {
 		valid = valid && p.StartNS >= 0 && p.StartNS <= timing.TotalNS && p.DurationNS >= 0 && p.DurationNS <= timing.TotalNS-p.StartNS && len(p.Name) <= 64 && len(p.Detail) <= 1024
 	}
 	if !valid {
-		uikit.Hint(c, locales.InvalidTimingDataRecordedOffsets()).Padding(t.Space(uikit.SpaceXL))
+		uikit.Hint(locales.InvalidTimingDataRecordedOffsets()).Padding(t.Space(uikit.SpaceXL))
 		return
 	}
 	total := time.Duration(timing.TotalNS)
@@ -201,33 +207,37 @@ func timingWaterfall(c *ui.Context, timing *capture.Timing) {
 			Failed:   p.Failed, Incomplete: p.Incomplete,
 		})
 	}
-	ui.Scroll(c).Grow(1).MinHeight(0).FillWidth().Padding(t.Space(uikit.SpaceL)).Gap(t.Space(uikit.SpaceXS)).Children(func() {
-		ui.Row(c).FillWidth().AlignItems(ui.Center).Gap(t.Space(uikit.SpaceM)).Children(func() {
-			uikit.Body(c, locales.TimingWaterfall()).Grow(1)
-			uikit.Small(c, uikit.FormatTiming(total, true)).FontWeight(uikit.WeightMedium).FontFeatures("tnum").TextColor(t.Text)
+	// TODO(mygo 1.0): .Padding(t.Space(uikit.SpaceL)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceXS)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	ui.ScrollView().Style(s.Grow(1), s.MinHeight(0), s.Width(s.Fill), s.Padding(t.Space(uikit.SpaceL)), s.Gap(t.Space(uikit.SpaceXS))).Children(func() {
+		// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		ui.Row().Style(s.Width(s.Fill), s.Align(s.Center), s.Gap(t.Space(uikit.SpaceM))).Children(func() {
+			uikit.Body(locales.TimingWaterfall()).Grow(1)
+			uikit.Small(uikit.FormatTiming(total, true)).FontWeight(uikit.WeightMedium).FontFeatures("tnum").TextColor(s.Palette.Text)
 			// The two readings of the numbers live behind the info button
 			// instead of under the waterfall, where they pushed the rows
 			// up and read as part of the trace.
-			info := uikit.ToolbarButton(c, locales.Info(), "", false).Size(24, 24).Padding(0).Justify(ui.Center).Shrink(0)
-			info.Children(func() { ui.Icon(c, infoIcon).Size(uikit.IconInline, uikit.IconInline) })
-			uikit.DetailTip(c, info, 320, func(panel ui.Element) {
+			info := uikit.ToolbarButton(locales.Info(), "", false).Size(24, 24).Padding(0).Justify(s.Center).Shrink(0)
+			info.Children(func() { ui.Icon(infoIcon).Size(uikit.IconInline, uikit.IconInline) })
+			uikit.DetailTip(info, 320, func(panel ui.Element) {
 				panel.Children(func() {
-					ui.Column(c).Gap(t.Space(uikit.SpaceM)).Children(func() {
-						uikit.Small(c, locales.PhasesMayOverlapDoNot()).TextColor(t.TextMuted)
-						uikit.Small(c, locales.ProxyObservedOnlyPreRequest()).TextColor(t.TextMuted)
+					// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+					ui.Column().Style(s.Gap(t.Space(uikit.SpaceM))).Children(func() {
+						uikit.Small(locales.PhasesMayOverlapDoNot()).TextColor(s.Palette.TextMuted)
+						uikit.Small(locales.ProxyObservedOnlyPreRequest()).TextColor(s.Palette.TextMuted)
 					})
 				})
 			})
 		})
-		uikit.Meta(c, locales.RequestHeadersCapturePublicationOffsets())
-		uikit.TimingWaterfall(c, uikit.Timing{Total: total, Precise: true, Phases: phases},
+		uikit.Meta(locales.RequestHeadersCapturePublicationOffsets())
+		uikit.TimingWaterfall(uikit.Timing{Total: total, Precise: true, Phases: phases},
 			timingTabLabelWidth, timingTabValueWidth)
-		ui.Divider(c)
+		ui.Divider()
 		if timing.Reused {
-			uikit.Meta(c, locales.UpstreamConnectionReusedPreviousSetup())
+			uikit.Meta(locales.UpstreamConnectionReusedPreviousSetup())
 		}
 		if timing.Truncated {
-			uikit.Hint(c, locales.TraceLimitReachedSomeObservations())
+			uikit.Hint(locales.TraceLimitReachedSomeObservations())
 		}
 	})
 }
@@ -255,7 +265,7 @@ func timingPhaseName(name string) string {
 
 // timingPhaseColor is a phase's hue: the same six colors the status card uses,
 // with a trace's setup and its failures their own.
-func timingPhaseColor(t *ui.Theme, p capture.TimingPhase) ui.Color {
+func timingPhaseColor(t *ui.Theme, p capture.TimingPhase) s.Color {
 	pal := uikit.Colors(t)
 	color := pal.Info
 	switch p.Name {

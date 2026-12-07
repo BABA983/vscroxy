@@ -11,11 +11,15 @@ import (
 
 	"github.com/baba983/vscroxy/internal/uikit"
 	"github.com/baba983/vscroxy/locales"
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/editor"
 	"github.com/egoist/mygo/ui/richtext"
 )
 
+// TODO(mygo 1.0): a ui.ScrollState is made with ui.NewScrollState() and bound with .TrackScroll(state); read its X(), Y(), MaxX() and MaxY(), and scroll with state.ScrollTo(x, y) (math.MaxFloat32 is the end)
+// TODO(mygo 1.0): ui.Handle is gone: an ui.Element lasts as long as the element; keep it with .Ref(&el)
+// TODO(mygo 1.0): ui.ListState is gone: List takes items, a key and a row function; selection is a *ui.Signal[K] or a *ui.Set[K]
 // captureInspectorState is the reader's state that belongs to one capture
 // group. The detail panes build it from the group's selected flow; keeping a
 // copy per group lets both inspectors stay where their reader left them.
@@ -163,6 +167,7 @@ func (v *captureViews) captureGroupFields(a *app, view *captureView) {
 	}
 }
 
+// TODO(mygo 1.0): ui.Selection is gone: a multiple selection is a *ui.Set[K] (ui.NewSet[K]()) given to the collection's .SelectMany, one row a *ui.Signal[K] given to .Select
 // cloneSelection keeps one group's choice from changing another's when the
 // table later edits the app's own selection set.
 func cloneSelection(from ui.Selection[int]) ui.Selection[int] {
@@ -319,25 +324,29 @@ func (v *captureViews) index(view *captureView) int {
 
 // groupHeader draws the group's name, its focused state and its close action.
 // Buttons name the group they act on, never a localized label.
-func (v *captureViews) groupHeader(c *ui.Context, t *ui.Theme, a *app, group int, view *captureView) {
+func (v *captureViews) groupHeader(t *ui.Theme, a *app, group int, view *captureView) {
 	name := v.label(v.index(view))
 	focused := group == v.focusedGroup()
-	row := ui.Row(c).Height(uikit.HeightControl).Gap(t.Space(uikit.SpaceS)).Padding(0, t.Space(uikit.SpaceM)).
-		AlignItems(ui.Center).Border(0, t.Border).BorderWidth(0, 0, 1, 0)
+	// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceS)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	// TODO(mygo 1.0): .Padding(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	// TODO(mygo 1.0): .Border(t.Border) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Border(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	row := ui.Row().Style(style.Height(uikit.HeightControl), style.Gap(t.Space(uikit.SpaceS)), style.Padding(0, t.Space(uikit.SpaceM)), style.Align(style.Center), style.BorderWidth(0), style.BorderWidth(0, 0, 1, 0), style.BorderColor(t.Border))
 	if focused {
+		// TODO(mygo 1.0): .Background is an attribute now: put s.Background(…) in the element's Style, given a signal or a function of the state
 		row.Background(t.SurfaceHover)
 	}
 	row.Children(func() {
-		uikit.Caption(c, locales.CaptureGroup(group+1)).FontWeight(500)
+		uikit.Caption(locales.CaptureGroup(group + 1)).FontWeight(500)
+		// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 		if name != "" {
-			uikit.Meta(c, name).Grow(1).SingleLine()
+			uikit.Meta(name).Grow(1).SingleLine()
 		} else {
-			ui.Box(c).Grow(1)
+			ui.Box().Style(style.Grow(1))
 		}
-		if !focused && uikit.LinkButton(c, locales.FocusCaptureGroup(group+1)).Clicked() {
+		if !focused && uikit.LinkButton(locales.FocusCaptureGroup(group+1)).Clicked() {
 			v.focusCaptureGroup(a, group)
 		}
-		if focused && v.split && uikit.RowIconButton(c, locales.CloseCaptureGroup(), locales.CloseSecondCaptureView(), closeIcon).Clicked() {
+		if focused && v.split && uikit.RowIconButton(locales.CloseCaptureGroup(), locales.CloseSecondCaptureView(), closeIcon).Clicked() {
 			v.closeGroup(a)
 		}
 	})
@@ -553,40 +562,45 @@ func (v *captureViews) reconcileSelection(a *app) {
 // captureTableRegion is the same bulk-action bar and table the single view
 // draws. It reads the app's mirrored fields, which belong to the group being
 // built at that moment.
-func (a *app) captureTableRegion(c *ui.Context) {
-	ui.Column(c).Fill().Children(func() {
+func (a *app) captureTableRegion() {
+	c := ui.Current()
+	ui.Column().Style(style.Width(style.Fill), style.Height(style.Fill)).Children(func() {
+		// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 		if a.chosen.Len() > 1 {
-			ui.Row(c).Height(uikit.HeightControl).Padding(0, c.Theme().Space(uikit.SpaceM)).Gap(c.Theme().Space(uikit.SpaceM)).AlignItems(ui.Center).Children(func() {
-				uikit.Caption(c, locales.SelectedCount(a.chosen.Len())).FontWeight(500).Grow(1)
+			// TODO(mygo 1.0): .Padding(c.Theme().Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			// TODO(mygo 1.0): .Gap(c.Theme().Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			ui.Row().Style(style.Height(uikit.HeightControl), style.Padding(0, c.Theme().Space(uikit.SpaceM)), style.Gap(c.Theme().Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
+				uikit.Caption(locales.SelectedCount(a.chosen.Len())).FontWeight(500).Grow(1)
 				if a.chosen.Len() == 2 {
-					compare := pick(a.actions(c), "compare.two")
-					if uikit.SecondaryButton(c, locales.Compare()).Disabled(!compare.enabled).Clicked() {
+					compare := pick(a.actions(), "compare.two")
+					if uikit.SecondaryButton(locales.Compare()).Disabled(!compare.enabled).Clicked() {
 						compare.run()
 					}
 				}
-				replay := pick(a.actions(c), "flow.replay-advanced")
-				if uikit.PrimaryButton(c, locales.ReplaySelected()).Disabled(!replay.enabled).Clicked() {
+				replay := pick(a.actions(), "flow.replay-advanced")
+				if uikit.PrimaryButton(locales.ReplaySelected()).Disabled(!replay.enabled).Clicked() {
 					replay.run()
 				}
-				uikit.MoreMenu(c, locales.Export(), func(m *ui.Menu) {
+				uikit.MoreMenu(locales.Export(), func(m *ui.Menu) {
 					actionMenu(m, []action{
-						pick(a.actions(c), "capture.export-chosen"),
-						pick(a.actions(c), "capture.export-chosen-csv"),
+						pick(a.actions(), "capture.export-chosen"),
+						pick(a.actions(), "capture.export-chosen-csv"),
 					})
 				})
-				if uikit.LinkButton(c, locales.ClearSelection()).Clicked() {
+				if uikit.LinkButton(locales.ClearSelection()).Clicked() {
 					a.chosen.Clear()
 				}
 			})
 		}
-		a.table(c)
+		a.table()
 	})
 }
 
 // captureSplitView builds both groups in one pass. One group at a time owns
 // the app's mirrored fields, so every toolbar, table and inspector widget is
 // the same one the single view uses. Their widget ids carry the view id.
-func (a *app) captureSplitView(c *ui.Context, available float32) {
+func (a *app) captureSplitView(available float32) {
+	c := ui.Current()
 	v := &a.views
 	views := v.groupViews()
 	if len(views) < 2 {
@@ -608,8 +622,8 @@ func (a *app) captureSplitView(c *ui.Context, available float32) {
 		key := "-" + strconv.Itoa(view.id)
 		a.captureSearchKey, a.detailKeySuffix = key, key
 		defer func() { a.captureSearchKey, a.detailKeySuffix = "", "" }()
-		ui.Column(c).Grow(1).MinWidth(0).MinHeight(0).Children(func() {
-			v.groupHeader(c, c.Theme(), a, group, view)
+		ui.Column().Style(style.Grow(1), style.MinWidth(0), style.MinHeight(0)).Children(func() {
+			v.groupHeader(c.Theme(), a, group, view)
 			// The list owns the group's width, or its share while the
 			// group's inspector sits beside it.
 			groupWidth := (available - 1) / 2
@@ -622,11 +636,11 @@ func (a *app) captureSplitView(c *ui.Context, available float32) {
 				}
 				listWidth = groupWidth * share / 100
 			}
-			table := func() { a.captureTableRegion(c) }
+			table := func() { a.captureTableRegion() }
 			chrome := func(width float32) {
-				a.captureToolbar(c, c.Theme(), width)
-				a.guideBanner(c, c.Theme())
-				a.certificateBanner(c, c.Theme())
+				a.captureToolbar(c.Theme(), width)
+				a.guideBanner(c.Theme())
+				a.certificateBanner(c.Theme())
 			}
 			empty := len(a.visible) == 0 && !a.activity.active()
 			switch {
@@ -660,18 +674,19 @@ func (a *app) captureSplitView(c *ui.Context, available float32) {
 				list := func() { chrome(listWidth); table() }
 				detail := func() {
 					if !empty {
-						a.detail(c)
+						a.detail()
 					}
 				}
+				// TODO(mygo 1.0): c.Key is gone: give an element its key with .Key(k), and keyed rows with ui.For
 				split(c.Key("capture-group-side"+key), percent, list, detail).
 					SplitReset(58).Grow(1).FillWidth().MinHeight(0)
 			case !wide:
 				// In a narrow window the group keeps the table readable and
 				// its inspector collapses to the exchange it holds.
 				chrome(0)
-				ui.Column(c).Fill().MinHeight(0).Children(func() {
+				ui.Column().Style(style.Width(style.Fill), style.Height(style.Fill), style.MinHeight(0)).Children(func() {
 					table()
-					a.compactCaptureDetail(c)
+					a.compactCaptureDetail()
 				})
 			default:
 				chrome(0)
@@ -694,7 +709,7 @@ func (a *app) captureSplitView(c *ui.Context, available float32) {
 				}
 				split(c.Key("capture-group-stack"+key), percent, table, func() {
 					if !empty {
-						a.detail(c)
+						a.detail()
 					}
 				}).SplitReset(reset).Grow(1).FillWidth().MinHeight(0)
 			}
@@ -708,12 +723,14 @@ func (a *app) captureSplitView(c *ui.Context, available float32) {
 
 // compactCaptureDetail names the flow a narrow group inspects. It is a status
 // line, not a second inspector: the full panes come back with the room.
-func (a *app) compactCaptureDetail(c *ui.Context) {
-	ui.Row(c).Height(uikit.HeightControl).Padding(0, c.Theme().Space(uikit.SpaceM)).AlignItems(ui.Center).Children(func() {
+func (a *app) compactCaptureDetail() {
+	c := ui.Current()
+	// TODO(mygo 1.0): .Padding(c.Theme().Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	ui.Row().Style(style.Height(uikit.HeightControl), style.Padding(0, c.Theme().Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
 		if f, ok := a.current(); ok {
-			uikit.Meta(c, locales.ReadExchange(f.id)+" · "+f.method+" "+f.host+f.path).SingleLine()
+			uikit.Meta(locales.ReadExchange(f.id) + " · " + f.method + " " + f.host + f.path).SingleLine()
 		} else {
-			uikit.Meta(c, locales.NoRequestChosen()).SingleLine()
+			uikit.Meta(locales.NoRequestChosen()).SingleLine()
 		}
 	})
 }

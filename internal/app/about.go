@@ -14,6 +14,7 @@ import (
 	"github.com/baba983/vscroxy/internal/version"
 	"github.com/baba983/vscroxy/locales"
 	"github.com/egoist/mygo"
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/markdown"
 )
@@ -49,43 +50,44 @@ func shippedText(name string) string {
 	return ""
 }
 
-func (a *app) aboutModal(c *ui.Context, t *ui.Theme) {
+func (a *app) aboutModal(t *ui.Theme) {
 	if !a.aboutOpen {
 		return
 	}
-	uikit.Modal(c, &a.aboutOpen, locales.AboutVscroxy(), func() {
+	uikit.Modal(&a.aboutOpen, locales.AboutVscroxy(), func() {
 		// A license reads at 60–75 characters a line, so the sheet is the
 		// narrow tier: a wider one leaves the text running across the dialog.
-		uikit.DialogColumn(c, uikit.DialogSmall).Children(func() {
-			uikit.DialogTitle(c, locales.AboutVscroxy())
-			uikit.Tabs(c, &a.aboutTab, "About "+brand.DisplayName, locales.License(), locales.ThirdPartyNotices())
-			ui.Scroll(c).Grow(1).MinHeight(0).Gap(t.Space(uikit.SpaceL)).Children(func() {
+		uikit.DialogColumn(uikit.DialogSmall).Children(func() {
+			uikit.DialogTitle(locales.AboutVscroxy())
+			uikit.Tabs(&a.aboutTab, "About "+brand.DisplayName, locales.License(), locales.ThirdPartyNotices())
+			// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceL)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			ui.ScrollView().Style(s.Grow(1), s.MinHeight(0), s.Gap(t.Space(uikit.SpaceL))).Children(func() {
 				if a.aboutTab == 1 {
-					uikit.Meta(c, locales.AboutNoticesHint())
+					uikit.Meta(locales.AboutNoticesHint())
 					if a.aboutNotices == "" {
-						uikit.Hint(c, locales.AboutNoticesMissing())
+						uikit.Hint(locales.AboutNoticesMissing())
 					} else {
-						markdown.View(c, withoutComments(a.aboutNotices), markdownOptions(a, c, &a.aboutMarkdown))
+						markdown.View(withoutComments(a.aboutNotices), markdownOptions(a, &a.aboutMarkdown))
 					}
 					return
 				}
 				row := func(label, value string) {
-					uikit.SettingsRow(c, label, func() ui.Element { return uikit.Body(c, value) }, "")
+					uikit.SettingsRow(label, func() ui.Element { return uikit.Body(value) }, "")
 				}
 				row(locales.Version(), version.String())
 				row(locales.Commit(), valueOrUnknown(version.CommitString()))
 				row(locales.Platform(), version.Platform())
 				row(locales.License(), "MIT")
-				uikit.Meta(c, locales.AboutLicenseLine())
-				ui.Divider(c)
+				uikit.Meta(locales.AboutLicenseLine())
+				ui.Divider()
 				if a.aboutLicense == "" {
-					uikit.Hint(c, locales.AboutLicenseMissing())
+					uikit.Hint(locales.AboutLicenseMissing())
 				} else {
-					markdown.View(c, a.aboutLicense, markdownOptions(a, c, &a.aboutMarkdown))
+					markdown.View(a.aboutLicense, markdownOptions(a, &a.aboutMarkdown))
 				}
 			})
-			uikit.DialogFooter(c).Children(func() {
-				if uikit.SecondaryButton(c, locales.Close()).Clicked() {
+			uikit.DialogFooter().Children(func() {
+				if uikit.SecondaryButton(locales.Close()).Clicked() {
 					a.aboutOpen = false
 				}
 			})

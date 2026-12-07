@@ -8,6 +8,7 @@ import (
 
 	"github.com/baba983/vscroxy/internal/jsonc"
 	"github.com/baba983/vscroxy/locales"
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/editor"
 )
@@ -23,9 +24,9 @@ func breadcrumbScene(t *testing.T, body string) (*app, *ui.Tester, string) {
 	a.syncDetail()
 	a.bodyModes(a.flows[0], 0)
 	a.bodyMode[0] = 1
-	tt := ui.NewTester(func(c *ui.Context) {
-		ui.Column(c).Fill().Padding(16).Children(func() {
-			a.bodySideView(c, a.flows[0], 0)
+	tt := ui.NewTester(func() {
+		ui.Column().Style(style.Width(style.Fill), style.Height(style.Fill), style.Padding(16)).Children(func() {
+			a.bodySideView(a.flows[0], 0)
 		})
 	}, 1100, 640)
 	tt.Frame()
@@ -340,8 +341,8 @@ func TestBreadcrumbLargeBodyHasNoBar(t *testing.T) {
 	a.syncDetail()
 	a.bodyModes(a.flows[0], 0)
 	a.bodyMode[0] = 1
-	tt := ui.NewTester(func(c *ui.Context) {
-		ui.Column(c).Fill().Children(func() { a.bodySideView(c, a.flows[0], 0) })
+	tt := ui.NewTester(func() {
+		ui.Column().Style(style.Width(style.Fill), style.Height(style.Fill)).Children(func() { a.bodySideView(a.flows[0], 0) })
 	}, 900, 520)
 	tt.Frame()
 	if len(a.jsonCrumbs[0].path.Segments) != 0 || tt.HasText("Copy path") {

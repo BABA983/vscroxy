@@ -15,6 +15,7 @@ import (
 	"github.com/baba983/vscroxy/internal/applog"
 	"github.com/baba983/vscroxy/internal/uikit"
 	"github.com/baba983/vscroxy/locales"
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 )
 
@@ -343,7 +344,6 @@ func (a *app) progressSnapshot(location progressLocation) progressSnapshot {
 	defer a.mu.Unlock()
 	var out progressSnapshot
 	for _, n := range slices.Backward(a.notices) {
-
 		if n.progress == nil || n.progress.phase != progressRunning || n.progress.location != location {
 			continue
 		}
@@ -356,25 +356,27 @@ func (a *app) progressSnapshot(location progressLocation) progressSnapshot {
 
 // progressStatus is the Window location: one live row in the status bar. It
 // stays out of the way while no task is running there.
-func (a *app) progressStatus(c *ui.Context, t *ui.Theme) {
+func (a *app) progressStatus(t *ui.Theme) {
 	p := a.progressSnapshot(progressWindow)
 	if !p.active {
 		return
 	}
-	ui.Row(c.Key("progress-status")).Shrink(0).Gap(t.Space(uikit.SpaceXS)).AlignItems(ui.Center).Padding(0, t.Space(uikit.SpaceS)).Children(func() {
+	// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceXS)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	// TODO(mygo 1.0): .Padding(t.Space(uikit.SpaceS)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	ui.Row().Key("progress-status").Style(s.NoShrink(true), s.Gap(t.Space(uikit.SpaceXS)), s.Align(s.Center), s.Padding(0, t.Space(uikit.SpaceS))).Children(func() {
 		fraction := 0.0
 		if p.percentage >= 0 {
 			fraction = float64(p.percentage) / 100
 		} else {
 			fraction = -1
 		}
-		uikit.ProgressBar(c, fraction, p.text).Width(120)
-		uikit.Small(c, p.text).TextColor(t.TextMuted).SingleLine()
+		uikit.ProgressBar(fraction, p.text).Width(120)
+		uikit.Small(p.text).TextColor(t.TextMuted).SingleLine()
 		if p.percentage >= 0 {
-			uikit.Small(c, locales.ProgressPercent(p.percentage)).TextColor(t.TextMuted).FontFeatures("tnum").SingleLine()
+			uikit.Small(locales.ProgressPercent(p.percentage)).TextColor(t.TextMuted).FontFeatures("tnum").SingleLine()
 		}
 		if p.cancellable {
-			if uikit.FooterButton(c, locales.Cancel(), locales.Cancel(), false).Clicked() {
+			if uikit.FooterButton(locales.Cancel(), locales.Cancel(), false).Clicked() {
 				a.cancelProgress(p.id)
 			}
 		}
@@ -383,7 +385,7 @@ func (a *app) progressStatus(c *ui.Context, t *ui.Theme) {
 
 // progressDialog is the Dialog location: the same live state in a modal,
 // including the one Cancel action.
-func (a *app) progressDialog(c *ui.Context, t *ui.Theme) {
+func (a *app) progressDialog(t *ui.Theme) {
 	if !a.progressDialogOpen {
 		return
 	}
@@ -391,17 +393,17 @@ func (a *app) progressDialog(c *ui.Context, t *ui.Theme) {
 	if !p.active {
 		return
 	}
-	uikit.Modal(c, &a.progressDialogOpen, p.text, func() {
-		uikit.DialogColumn(c, uikit.DialogSmall).Children(func() {
-			uikit.DialogTitle(c, p.text)
+	uikit.Modal(&a.progressDialogOpen, p.text, func() {
+		uikit.DialogColumn(uikit.DialogSmall).Children(func() {
+			uikit.DialogTitle(p.text)
 			fraction := -1.0
 			if p.percentage >= 0 {
 				fraction = float64(p.percentage) / 100
 			}
-			uikit.ProgressBar(c, fraction, p.text)
-			uikit.DialogFooter(c).Children(func() {
+			uikit.ProgressBar(fraction, p.text)
+			uikit.DialogFooter().Children(func() {
 				if p.cancellable {
-					if uikit.SecondaryButton(c, locales.Cancel()).Clicked() {
+					if uikit.SecondaryButton(locales.Cancel()).Clicked() {
 						a.cancelProgress(p.id)
 					}
 				}

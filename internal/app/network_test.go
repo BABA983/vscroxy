@@ -14,6 +14,7 @@ import (
 
 	"github.com/baba983/vscroxy/internal/capture"
 	"github.com/baba983/vscroxy/internal/uikit"
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 )
 
@@ -282,9 +283,10 @@ func TestNetworkDraftValidation(t *testing.T) {
 func TestNetworkModalEditsAndConfirmsDeletionAt960(t *testing.T) {
 	a := networkTestApp(t)
 	a.openNetwork()
-	tt := ui.NewTester(func(c *ui.Context) {
+	tt := ui.NewTester(func() {
+		c := ui.Current()
 		c.SetTheme(uikit.Theme(false))
-		a.networkModal(c, c.Theme())
+		a.networkModal(c.Theme())
 	}, 960, 600)
 	click := func(label string) {
 		t.Helper()
@@ -524,10 +526,11 @@ func TestNetworkSnapshots(t *testing.T) {
 			t.Fatal(a.message)
 		}
 		a.openNetwork()
-		tt := ui.NewTester(func(c *ui.Context) {
+		tt := ui.NewTester(func() {
+			c := ui.Current()
 			c.SetTheme(uikit.Theme(dark))
-			ui.Column(c).Fill().Background(c.Theme().Background)
-			a.networkModal(c, c.Theme())
+			ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill), s.Background(s.Palette.Background))
+			a.networkModal(c.Theme())
 		}, 960, 600)
 		tt.SetScale(2)
 		for _, state := range []string{"preset", "invalid", "delete"} {

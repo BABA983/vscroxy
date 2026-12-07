@@ -14,6 +14,7 @@ import (
 	"github.com/baba983/vscroxy/internal/request"
 	"github.com/baba983/vscroxy/internal/uikit"
 	"github.com/baba983/vscroxy/locales"
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/editor"
 	"github.com/oneo-me/onevra/source/icons/lucide"
@@ -75,9 +76,9 @@ func clampRightSidebar(w float32) float32 {
 // rightSidebarSplit lays the request beside the third column. The split's
 // first pane is the request, so its size is derived from the sidebar width;
 // a drag updates the width that settings carries.
-func (a *app) rightSidebarSplit(c *ui.Context, main func()) {
+func (a *app) rightSidebarSplit(main func()) {
 	s := &a.rightSidebar
-	available := a.workspaceWidth(c)
+	available := a.workspaceWidth()
 	width := clampRightSidebar(cmp.Or(s.width, 280))
 	// The sidebar keeps its width: the request pane takes or gives the room
 	// when the window changes. A drag is what moves the sidebar itself.
@@ -85,7 +86,7 @@ func (a *app) rightSidebarSplit(c *ui.Context, main func()) {
 		s.split, s.splitReady = available-width-1, true
 	}
 	before := s.split
-	uikit.Split(c, &s.split, main, func() { a.rightSidebarView(c) }).Grow(1).FillHeight()
+	uikit.Split(&s.split, main, func() { a.rightSidebarView() }).Grow(1).FillHeight()
 	if s.splitWidth == available && s.split != before {
 		s.width = clampRightSidebar(available - s.split - 1)
 		s.split = available - s.width - 1
@@ -109,7 +110,8 @@ func (a *app) defaultRightSidebarPanel() {
 }
 
 // rightSidebarView is the column's own surface and its icon tabs.
-func (a *app) rightSidebarView(c *ui.Context) {
+func (a *app) rightSidebarView() {
+	c := ui.Current()
 	t, p := c.Theme(), uikit.Colors(c.Theme())
 	s := &a.rightSidebar
 	a.defaultRightSidebarPanel()
@@ -120,36 +122,44 @@ func (a *app) rightSidebarView(c *ui.Context) {
 		{Icon: sendHistoryIcon, Label: locales.RequestHistory()},
 		{Icon: exampleIcon, Label: locales.Examples()},
 	}
-	ui.Column(c).FillHeight().Clip().Background(p.Window).BorderWidth(0, 0, 0, 1).BorderColor(p.Border).Children(func() {
-		ui.Row(c).Height(uikit.HeightTabs).Padding(0, t.Space(uikit.SpaceM)).AlignItems(ui.Center).Children(func() {
+	// TODO(mygo 1.0): .Background(p.Window) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	// TODO(mygo 1.0): .BorderColor(p.Border) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.BorderColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	ui.Column().Style(style.Height(style.Fill), style.Overflow(style.Clip), style.Background(p.Window), style.BorderColor(p.Border), style.BorderWidth(0, 0, 0, 1)).Children(func() {
+		// TODO(mygo 1.0): .Padding(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		ui.Row().Style(style.Height(uikit.HeightTabs), style.Padding(0, t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
 			before := s.tab
-			uikit.ModeSwitch(c, &s.tab, items...)
+			uikit.ModeSwitch(&s.tab, items...)
 			if s.tab != before {
 				s.chosen = true
 			}
 		})
+		// TODO(mygo 1.0): this switch runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 		switch s.tab {
 		case rightCode:
-			a.rightSidebarCode(c, t)
+			a.rightSidebarCode(t)
 			return
 		case rightInfo:
-			a.rightSidebarInfo(c, t)
+			a.rightSidebarInfo(t)
 			return
 		case rightRuns, rightExamples:
-			ui.Scroll(c).Grow(1).MinHeight(0).FillWidth().Padding(t.Space(uikit.SpaceS), t.Space(uikit.SpaceM)).Children(func() {
-				ui.Column(c).FillWidth().Gap(t.Space(uikit.SpaceM)).Children(func() {
+			// TODO(mygo 1.0): .Padding(t.Space(uikit.SpaceS)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			ui.ScrollView().Style(style.Grow(1), style.MinHeight(0), style.Width(style.Fill), style.Padding(t.Space(uikit.SpaceS), t.Space(uikit.SpaceM))).Children(func() {
+				// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+				ui.Column().Style(style.Width(style.Fill), style.Gap(t.Space(uikit.SpaceM))).Children(func() {
 					if s.tab == rightRuns {
-						a.rightSidebarRuns(c, t)
+						a.rightSidebarRuns(t)
 					} else {
-						a.rightSidebarExamples(c, t)
+						a.rightSidebarExamples(t)
 					}
 				})
 			})
 			return
 		}
-		ui.Scroll(c).Grow(1).MinHeight(0).FillWidth().Padding(t.Space(uikit.SpaceS), t.Space(uikit.SpaceM)).Children(func() {
-			ui.Column(c).FillWidth().Gap(t.Space(uikit.SpaceM)).Children(func() {
-				a.rightSidebarVariables(c, t)
+		// TODO(mygo 1.0): .Padding(t.Space(uikit.SpaceS)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		ui.ScrollView().Style(style.Grow(1), style.MinHeight(0), style.Width(style.Fill), style.Padding(t.Space(uikit.SpaceS), t.Space(uikit.SpaceM))).Children(func() {
+			// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			ui.Column().Style(style.Width(style.Fill), style.Gap(t.Space(uikit.SpaceM))).Children(func() {
+				a.rightSidebarVariables(t)
 			})
 		})
 	})
@@ -157,13 +167,15 @@ func (a *app) rightSidebarView(c *ui.Context) {
 
 // scopeBadge is a scope's one-letter mark: E environment, C collection,
 // F folder, G globals, V vault, D dynamic.
-func scopeBadge(c *ui.Context, letter, label string) {
+func scopeBadge(letter, label string) {
+	c := ui.Current()
 	t, p := c.Theme(), uikit.Colors(c.Theme())
-	box := ui.Box(c).Size(14, 14).Radius(3).Background(p.Muted).Shrink(0).Center()
+	// TODO(mygo 1.0): .Background(p.Muted) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	box := ui.Box().Size(14, 14).Style(style.Radius(3), style.Background(p.Muted), style.NoShrink(true), style.Align(style.Center), style.Justify(style.Center))
 	box.Children(func() {
-		uikit.Meta(c, letter).FontSize(uikit.Scaled(uikit.TextMeta)).TextColor(t.TextMuted)
+		uikit.Meta(letter).FontSize(uikit.Scaled(uikit.TextMeta)).TextColor(style.Palette.TextMuted)
 	})
-	uikit.Tip(c, box, label)
+	uikit.Tip(box, label)
 }
 
 // scopeOfSource maps a resolved variable's source onto the badge and the
@@ -195,7 +207,7 @@ func (a *app) scopeOfSource(source string) (letter, label string) {
 // rightSidebarVariables lists what the request uses and every variable the
 // request's scopes offer. A missing name can be added where a send would
 // look for it, then its editor opens on that value.
-func (a *app) rightSidebarVariables(c *ui.Context, t *ui.Theme) {
+func (a *app) rightSidebarVariables(t *ui.Theme) {
 	d := a.requestDocument
 	if d == nil {
 		return
@@ -204,80 +216,93 @@ func (a *app) rightSidebarVariables(c *ui.Context, t *ui.Theme) {
 	in := a.inheritance(r.Collection)
 	set := a.variableHintSet(r.Collection)
 	rows := r.ResolveVariables(in, a.activeVars(), nil)
-	uikit.BodyStrong(c, locales.VariablesInRequest())
-	ui.Column(c).FillWidth().Gap(t.Space(uikit.SpaceXS)).Children(func() {
+	uikit.BodyStrong(locales.VariablesInRequest())
+	// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceXS)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	ui.Column().Style(style.Width(style.Fill), style.Gap(t.Space(uikit.SpaceXS))).Children(func() {
 		if len(rows) == 0 {
-			uikit.Hint(c, locales.NoReferencedVariablesInThis())
+			uikit.Hint(locales.NoReferencedVariablesInThis())
 			return
 		}
+		// TODO(mygo 1.0): this loop runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 		for _, row := range rows {
 			letter, label := a.scopeOfSource(row.Source)
 			undefined := row.Missing || row.Source == "Missing"
-			ui.Row(c).FillWidth().Padding(0, t.Space(uikit.SpaceXS)).Gap(t.Space(uikit.SpaceS)).AlignItems(ui.Center).Children(func() {
+			// TODO(mygo 1.0): .Padding(t.Space(uikit.SpaceXS)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceS)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			ui.Row().Style(style.Width(style.Fill), style.Padding(0, t.Space(uikit.SpaceXS)), style.Gap(t.Space(uikit.SpaceS)), style.Align(style.Center)).Children(func() {
 				if undefined {
-					warn := ui.Box(c).Size(14, 14).Shrink(0).Center()
+					warn := ui.Box().Size(14, 14).Style(style.NoShrink(true), style.Align(style.Center), style.Justify(style.Center))
 					warn.Children(func() {
-						uikit.Meta(c, "!").TextColor(t.Warning)
+						uikit.Meta("!").TextColor(t.Warning)
 					})
 				} else {
-					scopeBadge(c, letter, label)
+					scopeBadge(letter, label)
 				}
-				uikit.DataMeta(c, row.Name).Shrink(0).MaxWidth(120).SingleLine()
+				uikit.DataMeta(row.Name).Shrink(0).MaxWidth(120).SingleLine()
 				if undefined {
-					uikit.Tip(c, uikit.Meta(c, locales.NotDefinedInAnyScope()).TextColor(t.Warning).SingleLine().Grow(1).MinWidth(0), locales.NotDefinedInAnyScope())
-					if uikit.LinkButton(c, locales.Add()).Clicked() {
+					uikit.Tip(uikit.Meta(locales.NotDefinedInAnyScope()).TextColor(t.Warning).SingleLine().Grow(1).MinWidth(0), locales.NotDefinedInAnyScope())
+					if uikit.LinkButton(locales.Add()).Clicked() {
 						a.addVariableFromSidebar(row.Name)
 					}
 					return
 				}
-				value, ink := a.hintValueText(c, set, row.Name, row.Value)
-				uikit.Tip(c, uikit.DataMeta(c, value).TextColor(ink).SingleLine().Grow(1).MinWidth(0), value)
+				value, ink := a.hintValueText(set, row.Name, row.Value)
+				uikit.Tip(uikit.DataMeta(value).TextColor(ink).SingleLine().Grow(1).MinWidth(0), value)
 			})
 		}
 	})
 
-	uikit.BodyStrong(c, locales.AllVariables())
+	uikit.BodyStrong(locales.AllVariables())
 	groups := a.rightSidebarVariableGroups(set)
-	ui.Column(c).FillWidth().Gap(t.Space(uikit.SpaceXS)).Children(func() {
+	// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceXS)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	ui.Column().Style(style.Width(style.Fill), style.Gap(t.Space(uikit.SpaceXS))).Children(func() {
 		if len(groups) == 0 {
-			uikit.Hint(c, locales.NoReferencedVariablesInThis())
+			uikit.Hint(locales.NoReferencedVariablesInThis())
 			return
 		}
+		// TODO(mygo 1.0): this loop runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 		for _, group := range groups {
 			open := a.rightSidebar.varsExpanded[group.key]
 			arrow := statusMoreIcon
 			if open {
 				arrow = chevronIcon
 			}
-			row := ui.Row(c).Height(uikit.HeightRow).Padding(0, t.Space(uikit.SpaceXS)).Gap(t.Space(uikit.SpaceS)).
-				Radius(uikit.RadiusControl).AlignItems(ui.Center)
+			// TODO(mygo 1.0): .Padding(t.Space(uikit.SpaceXS)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceS)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			row := ui.Row().Style(style.Height(uikit.HeightRow), style.Padding(0, t.Space(uikit.SpaceXS)), style.Gap(t.Space(uikit.SpaceS)), style.Radius(uikit.RadiusControl), style.Align(style.Center))
+			// TODO(mygo 1.0): Hovered() is gone: style the hover with s.Hover(…), or follow it with .OnHover(func(in bool) { … })
 			if row.Hovered() {
+				// TODO(mygo 1.0): .Background is an attribute now: put s.Background(…) in the element's Style, given a signal or a function of the state
 				row.Background(t.SurfaceHover)
 			}
 			row.Children(func() {
-				ui.Box(c).Size(14, 14).Shrink(0).Children(func() {
-					ui.Icon(c, arrow).Size(uikit.IconInline, uikit.IconInline).TextColor(t.TextMuted)
+				ui.Box().Size(14, 14).Style(style.NoShrink(true)).Children(func() {
+					// TODO(mygo 1.0): .TextColor(t.TextMuted) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+					ui.Icon(arrow).Size(uikit.IconInline, uikit.IconInline).Style(style.TextColor(t.TextMuted))
 				})
-				scopeBadge(c, group.letter, group.label)
-				uikit.Caption(c, group.label).Grow(1).MinWidth(0).SingleLine()
-				uikit.Meta(c, fmt.Sprint(len(group.hints))).FontFeatures("tnum").Shrink(0)
+				scopeBadge(group.letter, group.label)
+				uikit.Caption(group.label).Grow(1).MinWidth(0).SingleLine()
+				uikit.Meta(fmt.Sprint(len(group.hints))).FontFeatures("tnum").Shrink(0)
 				if group.edit != nil {
-					if uikit.LinkButton(c, locales.EditScope()).Clicked() {
+					if uikit.LinkButton(locales.EditScope()).Clicked() {
 						group.edit()
 					}
 				}
 			})
-			if row.Clicked() {
+			row.OnClick(func() {
 				a.toggleVarsGroup(group.key)
-			}
+			})
 			if open {
-				ui.Column(c).FillWidth().PaddingStart(t.Space(uikit.SpaceL)).BorderWidth(0, 0, 0, 1).
-					BorderColor(t.Border).Gap(t.Space(uikit.SpaceXS)).Children(func() {
+				// TODO(mygo 1.0): .PaddingStart(t.Space(uikit.SpaceL)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.PaddingStart(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+				// TODO(mygo 1.0): .BorderColor(t.Border) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.BorderColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+				// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceXS)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+				ui.Column().Style(style.Width(style.Fill), style.PaddingStart(t.Space(uikit.SpaceL)), style.BorderColor(t.Border), style.Gap(t.Space(uikit.SpaceXS)), style.BorderWidth(0, 0, 0, 1)).Children(func() {
 					for _, hint := range group.hints {
-						ui.Row(c).FillWidth().Gap(t.Space(uikit.SpaceS)).AlignItems(ui.Center).Children(func() {
-							uikit.DataMeta(c, hint.Name).Shrink(0).MaxWidth(110).SingleLine()
-							value, ink := a.hintValueText(c, set, hint.Name, hint.Value)
-							uikit.Tip(c, uikit.DataMeta(c, value).TextColor(ink).SingleLine().Grow(1).MinWidth(0), value)
+						// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceS)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+						ui.Row().Style(style.Width(style.Fill), style.Gap(t.Space(uikit.SpaceS)), style.Align(style.Center)).Children(func() {
+							uikit.DataMeta(hint.Name).Shrink(0).MaxWidth(110).SingleLine()
+							value, ink := a.hintValueText(set, hint.Name, hint.Value)
+							uikit.Tip(uikit.DataMeta(value).TextColor(ink).SingleLine().Grow(1).MinWidth(0), value)
 						})
 					}
 				})
@@ -295,21 +320,20 @@ func (a *app) toggleVarsGroup(key string) {
 
 // hintValueText is what a variable's value reads as in the sidebar: masked
 // for a credential or the vault, empty as a dash, and otherwise the value.
-func (a *app) hintValueText(c *ui.Context, set variableSet, name, fallback string) (string, ui.Color) {
-	t := c.Theme()
+func (a *app) hintValueText(set variableSet, name, fallback string) (string, style.Color) {
 	hint, ok := set.hint(name)
 	if ok {
 		if hint.Vault || hint.Sensitive {
-			return "••••••", t.TextMuted
+			return "••••••", style.Palette.TextMuted
 		}
 		if hint.Value != "" {
-			return oneLine(hint.Value), t.TextMuted
+			return oneLine(hint.Value), style.Palette.TextMuted
 		}
 	}
 	if fallback != "" {
-		return oneLine(fallback), t.TextMuted
+		return oneLine(fallback), style.Palette.TextMuted
 	}
-	return locales.EmptyValue(), t.TextMuted
+	return locales.EmptyValue(), style.Palette.TextMuted
 }
 
 type rightSidebarGroup struct {
@@ -438,7 +462,7 @@ func (a *app) addVariableFromSidebar(name string) {
 
 // rightSidebarCode is the generated snippet: its format, a copy action and
 // the request rendered in the editor's syntax colors.
-func (a *app) rightSidebarCode(c *ui.Context, t *ui.Theme) {
+func (a *app) rightSidebarCode(t *ui.Theme) {
 	d := a.requestDocument
 	if d == nil {
 		return
@@ -448,10 +472,12 @@ func (a *app) rightSidebarCode(c *ui.Context, t *ui.Theme) {
 		s.codeFormat = requestCopyFormats[0].format
 	}
 	short := strings.TrimPrefix(formatLabel(s.codeFormat), "Copy as ")
-	ui.Column(c).Grow(1).MinHeight(0).FillWidth().Padding(t.Space(uikit.SpaceS), t.Space(uikit.SpaceM)).
-		Gap(t.Space(uikit.SpaceS)).Children(func() {
-		ui.Row(c).FillWidth().Gap(t.Space(uikit.SpaceS)).AlignItems(ui.Center).Children(func() {
-			uikit.MenuSelect(c, short, func(m *ui.Menu) {
+	// TODO(mygo 1.0): .Padding(t.Space(uikit.SpaceS)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceS)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	ui.Column().Style(style.Grow(1), style.MinHeight(0), style.Width(style.Fill), style.Padding(t.Space(uikit.SpaceS), t.Space(uikit.SpaceM)), style.Gap(t.Space(uikit.SpaceS))).Children(func() {
+		// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceS)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		ui.Row().Style(style.Width(style.Fill), style.Gap(t.Space(uikit.SpaceS)), style.Align(style.Center)).Children(func() {
+			uikit.MenuSelect(short, func(m *ui.Menu) {
 				for _, format := range requestCopyFormats {
 					item := m.Item(formatLabel(format.format))
 					if format.format == s.codeFormat {
@@ -462,20 +488,22 @@ func (a *app) rightSidebarCode(c *ui.Context, t *ui.Theme) {
 					}
 				}
 			}).Width(180).Grow(0)
-			ui.Spacer(c)
-			copy := uikit.ToolbarButton(c, locales.Copy(), locales.Copy(), false).
-				Size(uikit.HeightControl, uikit.HeightControl).Padding(0).Justify(ui.Center)
+			ui.Spacer()
+			copy := uikit.ToolbarButton(locales.Copy(), locales.Copy(), false).
+				Size(uikit.HeightControl, uikit.HeightControl).Padding(0).Justify(style.Center)
 			copy.Children(func() {
-				if s.copyFlash.Showing(c) {
-					ui.Icon(c, lucide.Check()).Size(uikit.IconInline, uikit.IconInline).TextColor(uikit.Colors(t).Success)
+				// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
+				if s.copyFlash.Showing() {
+					// TODO(mygo 1.0): .TextColor(uikit.Colors(t).Success) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+					ui.Icon(lucide.Check()).Size(uikit.IconInline, uikit.IconInline).Style(style.TextColor(uikit.Colors(t).Success))
 					return
 				}
-				ui.Icon(c, lucide.Copy()).Size(uikit.IconInline, uikit.IconInline)
+				ui.Icon(lucide.Copy()).Size(uikit.IconInline, uikit.IconInline)
 			})
 			if copy.Clicked() {
 				if s.codeCopy != "" {
-					a.copyText(c, s.codeFormat, func() (string, error) { return s.codeCopy, nil })
-					s.copyFlash.Copied(c)
+					a.copyText(s.codeFormat, func() (string, error) { return s.codeCopy, nil })
+					s.copyFlash.Copied()
 				}
 			}
 		})
@@ -483,7 +511,7 @@ func (a *app) rightSidebarCode(c *ui.Context, t *ui.Theme) {
 		display, copyText, problem := a.rightSidebarSnippet(d)
 		s.codeCopy = copyText
 		if problem != "" {
-			uikit.ErrorText(c, problem)
+			uikit.ErrorText(problem)
 			return
 		}
 		if s.codeView == nil || s.codeView.Label != locales.CodeNamed(s.codeFormat) || s.codeView.Buffer.String() != display {
@@ -494,18 +522,19 @@ func (a *app) rightSidebarCode(c *ui.Context, t *ui.Theme) {
 			s.codeView = &editor.State{Buffer: buf, ReadOnly: true, NoScrollPastEnd: true, SoftWrap: false,
 				LineNumbers: editor.LineNumbersOff, NoFolding: true, NoIndentGuides: true, Label: locales.CodeNamed(s.codeFormat)}
 		}
-		requestCodeEditor(c, s.codeView).Grow(1).MinHeight(0)
-		ui.Row(c).FillWidth().Gap(t.Space(uikit.SpaceM)).AlignItems(ui.Center).Children(func() {
-			if uikit.Switch(c, &s.codeKeep).Label(locales.KeepVariables()).Changed() {
+		requestCodeEditor(s.codeView).Style(style.Grow(1), style.MinHeight(0))
+		// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		ui.Row().Style(style.Width(style.Fill), style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
+			if uikit.Switch(&s.codeKeep).Label(locales.KeepVariables()).Changed() {
 				s.codeView = nil
 			}
-			uikit.Small(c, locales.KeepVariables()).TextColor(t.Text).Grow(1).MinWidth(0)
+			uikit.Small(locales.KeepVariables()).TextColor(t.Text).Grow(1).MinWidth(0)
 		})
 		caption := locales.CodeKeepCaption()
 		if !s.codeKeep {
 			caption = locales.CodeCopyResolvedCaption(cmp.Or(a.activeEnv, locales.NoEnvironment()))
 		}
-		uikit.Hint(c, caption)
+		uikit.Hint(caption)
 	})
 }
 
@@ -704,29 +733,32 @@ func (a *app) secretValues(d *requestDocument) []string {
 // its file, its last send and its identity. It is a panel like Variables and
 // Code, with the same inset and its own scroll, so its first line does not sit
 // on the column's edge.
-func (a *app) rightSidebarInfo(c *ui.Context, t *ui.Theme) {
+func (a *app) rightSidebarInfo(t *ui.Theme) {
 	d := a.requestDocument
 	if d == nil {
 		return
 	}
 	r := d.value()
-	ui.Scroll(c).Grow(1).MinHeight(0).FillWidth().Padding(t.Space(uikit.SpaceS), t.Space(uikit.SpaceM)).Children(func() {
-		ui.Column(c).FillWidth().Gap(t.Space(uikit.SpaceM)).Children(func() {
-			uikit.BodyStrong(c, locales.Details())
-			ui.Column(c).FillWidth().Gap(t.Space(uikit.SpaceS)).Children(func() {
-				infoRow(c, locales.Name(), d.title(), false)
+	// TODO(mygo 1.0): .Padding(t.Space(uikit.SpaceS)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	ui.ScrollView().Style(style.Grow(1), style.MinHeight(0), style.Width(style.Fill), style.Padding(t.Space(uikit.SpaceS), t.Space(uikit.SpaceM))).Children(func() {
+		// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		ui.Column().Style(style.Width(style.Fill), style.Gap(t.Space(uikit.SpaceM))).Children(func() {
+			uikit.BodyStrong(locales.Details())
+			// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceS)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			ui.Column().Style(style.Width(style.Fill), style.Gap(t.Space(uikit.SpaceS))).Children(func() {
+				infoRow(locales.Name(), d.title(), false)
 				if r.Collection != "" {
-					infoRow(c, locales.Collection(), strings.ReplaceAll(r.Collection, "/", " / "), false)
+					infoRow(locales.Collection(), strings.ReplaceAll(r.Collection, "/", " / "), false)
 				}
 				if d.savedKey != "" {
 					file := path.Join(dirOf(r.Collection), escapeName(r.Name)+requestFileSuffix)
-					infoRowMiddle(c, locales.File(), file, file, true)
+					infoRowMiddle(locales.File(), file, file, true)
 				}
 				// The draft's target is what the URL resolves to before scripts can
 				// change it; the request panel's line above the editor used to say
 				// it, and the sidebar keeps it out of the editor's way.
 				target, tip := a.draftTarget(d)
-				infoRowMiddle(c, locales.Target(), target, tip, true)
+				infoRowMiddle(locales.Target(), target, tip, true)
 				if d.sentSet && d.sent.Method != "" {
 					sent := d.sentAt.Local().Format("15:04:05")
 					if res := d.response; res != nil && res.Status != 0 {
@@ -735,10 +767,10 @@ func (a *app) rightSidebarInfo(c *ui.Context, t *ui.Theme) {
 					if res := d.response; res != nil && res.Millis > 0 {
 						sent += " · " + (time.Duration(res.Millis) * time.Millisecond).Round(time.Millisecond).String()
 					}
-					infoRow(c, locales.LastSent(), sent, false)
+					infoRow(locales.LastSent(), sent, false)
 				}
 				if r.ID != "" {
-					a.requestIDField(c, t, r.ID)
+					a.requestIDField(t, r.ID)
 				}
 			})
 		})
@@ -748,16 +780,19 @@ func (a *app) rightSidebarInfo(c *ui.Context, t *ui.Theme) {
 // requestIDField shows the request's identity in a read-only field box, as
 // Postman's Details shows its ID: the whole value selectable, and a copy
 // action at its end.
-func (a *app) requestIDField(c *ui.Context, t *ui.Theme, id string) {
-	ui.Column(c).FillWidth().Gap(t.Space(uikit.SpaceXS)).Children(func() {
-		uikit.Meta(c, locales.RequestId())
-		field := ui.Row(c).FillWidth().Height(uikit.HeightControl).AlignItems(ui.Center).
-			Padding(0, t.Space(uikit.SpaceS))
-		uikit.FieldFace(c, field, false)
+func (a *app) requestIDField(t *ui.Theme, id string) {
+	c := ui.Current()
+	// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceXS)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	ui.Column().Style(style.Width(style.Fill), style.Gap(t.Space(uikit.SpaceXS))).Children(func() {
+		uikit.Meta(locales.RequestId())
+		// TODO(mygo 1.0): .Padding(t.Space(uikit.SpaceS)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		field := ui.Row().Style(style.Width(style.Fill), style.Height(uikit.HeightControl), style.Align(style.Center), style.Padding(0, t.Space(uikit.SpaceS)))
+		uikit.FieldFace(field, false)
 		field.Children(func() {
-			uikit.Tip(c, uikit.DataMeta(c, id).Selectable().Grow(1).MinWidth(0).SingleLine(), id)
-			copy := uikit.RowIconButton(c, locales.Copy(), locales.Copy(), lucide.Copy()).Shrink(0)
+			uikit.Tip(uikit.DataMeta(id).Selectable().Grow(1).MinWidth(0).SingleLine(), id)
+			copy := uikit.RowIconButton(locales.Copy(), locales.Copy(), lucide.Copy()).Shrink(0)
 			if copy.Clicked() {
+				// TODO(mygo 1.0): c.Services is gone: take c := ui.Current() before a goroutine starts and change signals in c.Post
 				c.Services().WriteClipboard(id)
 				a.done(locales.CopiedRequestId())
 			}
@@ -797,35 +832,35 @@ func (a *app) draftTarget(d *requestDocument) (string, string) {
 // values line up down the panel.
 const infoLabelWidth float32 = 72
 
-func infoRow(c *ui.Context, label, value string, mono bool) {
-	infoRowTip(c, label, value, value, mono)
+func infoRow(label, value string, mono bool) {
+	infoRowTip(label, value, value, mono)
 }
 
 // infoRowTip is infoRow whose tip says more than the value it shows, as a
 // target's sentence explains when it is taken. Each row is one fixed-height
 // line, its label and value centered on the same baseline.
-func infoRowTip(c *ui.Context, label, value, tip string, mono bool) {
-	ui.Row(c).FillWidth().Height(uikit.HeightRow).AlignItems(ui.Center).Gap(0).Children(func() {
-		uikit.Meta(c, label).Width(infoLabelWidth).Shrink(0)
-		box := ui.Row(c).Grow(1).MinWidth(0).Height(uikit.HeightRow).AlignItems(ui.Center).Clip()
+func infoRowTip(label, value, tip string, mono bool) {
+	ui.Row().Style(style.Width(style.Fill), style.Height(uikit.HeightRow), style.Align(style.Center), style.Gap(0)).Children(func() {
+		uikit.Meta(label).Width(infoLabelWidth).Shrink(0)
+		box := ui.Row().Style(style.Grow(1), style.MinWidth(0), style.Height(uikit.HeightRow), style.Align(style.Center), style.Overflow(style.Clip))
 		box.Children(func() {
 			var element ui.Element
 			if mono {
-				element = uikit.DataMeta(c, value)
+				element = uikit.DataMeta(value)
 			} else {
-				element = uikit.Body(c, value)
+				element = uikit.Body(value)
 			}
 			element.SingleLine()
 		})
-		uikit.Tip(c, box, tip)
+		uikit.Tip(box, tip)
 	})
 }
 
 // infoRowMiddle is infoRowTip for a value that lives at both of its ends, as
 // a file path and a URL do: the middle is cut instead of the end, and the tip
 // still carries the whole value.
-func infoRowMiddle(c *ui.Context, label, value, tip string, mono bool) {
-	infoRowTip(c, label, middleEllipsis(value, 31), tip, mono)
+func infoRowMiddle(label, value, tip string, mono bool) {
+	infoRowTip(label, middleEllipsis(value, 31), tip, mono)
 }
 
 // middleEllipsis cuts s in the middle to max runes, keeping both the start

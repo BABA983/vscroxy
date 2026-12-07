@@ -129,7 +129,8 @@ func (a *app) activityDrawn() bool {
 // activityInline folds the strip into the capture toolbar. It draws the same
 // counts and reads the same brush as the strip, in the toolbar's row; the
 // toolbar places it only when activityDrawn.
-func (a *app) activityInline(c *ui.Context, compact bool) {
+func (a *app) activityInline(compact bool) {
+	c := ui.Current()
 	cache := a.currentActivity()
 	end, start, band := cache.end, cache.start, cache.selection
 	buckets, used, total := cache.buckets, cache.used, cache.total
@@ -138,6 +139,7 @@ func (a *app) activityInline(c *ui.Context, compact bool) {
 		key = view.id
 	}
 	selection := band
+	// TODO(mygo 1.0): c.Key is gone: give an element its key with .Key(k), and keyed rows with ui.For
 	uikit.ActivityInline(c.Key(key), buckets[:used], &selection, end.Local().Format("15:04:05"), compact, func() {
 		if selection.To > selection.From {
 			a.activity = activityRange{

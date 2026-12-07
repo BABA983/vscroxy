@@ -10,6 +10,7 @@ import (
 	"github.com/baba983/vscroxy/internal/jsonc"
 	"github.com/baba983/vscroxy/internal/uikit"
 	"github.com/baba983/vscroxy/locales"
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/editor"
 )
@@ -218,9 +219,9 @@ func outlineScene(t *testing.T, body string, setup ...func(*app)) (*app, *ui.Tes
 	for _, fn := range setup {
 		fn(a)
 	}
-	tt := ui.NewTester(func(c *ui.Context) {
-		ui.Box(c).Fill().Padding(8).Children(func() {
-			ui.Row(c).Width(1180).Children(func() { a.bodySideView(c, a.flows[0], 0) })
+	tt := ui.NewTester(func() {
+		ui.Box().Style(s.Width(s.Fill), s.Height(s.Fill), s.Padding(8)).Children(func() {
+			ui.Row().Style(s.Width(1180)).Children(func() { a.bodySideView(a.flows[0], 0) })
 		})
 	}, 2400, 1280)
 	tt.SetScale(1)
@@ -240,10 +241,11 @@ func outlinePaneScene(t *testing.T, body string, pane float32) (*app, *ui.Tester
 	a.bodyMode[0] = 1
 	a.outline.open = true
 	var c *ui.Context
-	tt := ui.NewTester(func(ctx *ui.Context) {
+	tt := ui.NewTester(func() {
+		ctx := ui.Current()
 		c = ctx
 		ctx.SetTheme(uikit.Theme(false))
-		ui.Column(ctx).Fill().Padding(8).Children(func() { a.bodySideView(ctx, a.flows[0], 0) })
+		ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill), s.Padding(8)).Children(func() { a.bodySideView(a.flows[0], 0) })
 	}, int(pane)+16, 540)
 	tt.SetLocale("en-US")
 	tt.Frame()
@@ -398,8 +400,8 @@ func TestOutlineScanCap(t *testing.T) {
 	if !p.tooLarge || parses != 1 {
 		t.Fatalf("body over the cap: tooLarge=%v parses=%d", p.tooLarge, parses)
 	}
-	tt := ui.NewTester(func(c *ui.Context) {
-		a.outlineSection(c, p, view)
+	tt := ui.NewTester(func() {
+		a.outlineSection(p, view)
 	}, 900, 400)
 	tt.Frame()
 	if !tt.HasText(locales.OutlineTooLarge()) {

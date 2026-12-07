@@ -11,10 +11,11 @@ import (
 // and an invalid input says so to assistive technology.
 func TestFormRowBindsDescriptionAndError(t *testing.T) {
 	value := "70000"
-	tt := ui.NewTester(func(c *ui.Context) {
+	tt := ui.NewTester(func() {
+		c := ui.Current()
 		c.SetTheme(Theme(false))
-		FormRow(c, "Port", "Blank is automatic; 1024–65535.", "Port must be 1024–65535.", func() {
-			InputState(c, &value, true)
+		FormRow("Port", "Blank is automatic; 1024–65535.", "Port must be 1024–65535.", func() {
+			InputState(&value, true)
 		})
 	}, 480, 160)
 	tt.Frame()
@@ -38,10 +39,11 @@ func TestFormRowBindsDescriptionAndError(t *testing.T) {
 func TestFormRowTallDrawsItsErrorOnce(t *testing.T) {
 	const message = "Syntax error on line 3."
 	value := "{"
-	tt := ui.NewTester(func(c *ui.Context) {
+	tt := ui.NewTester(func() {
+		c := ui.Current()
 		c.SetTheme(Theme(false))
-		FormRowTall(c, "Script", "", message, func() ui.Element {
-			return TextArea(c, &value)
+		FormRowTall("Script", "", message, func() ui.Element {
+			return TextArea(&value)
 		})
 	}, 480, 200)
 	tt.Frame()

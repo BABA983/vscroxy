@@ -462,12 +462,12 @@ func fuzzyScoreHits(query string, count int, item func(int) fuzzyListItem, seq f
 // The row labels use the same highlight ink and the palette's span builder,
 // so Light and Dark follow the theme and the text stays one readable label
 // for assistive technology.
-func fuzzyListBody(c *ui.Context, text string, matches []fuzzy.Match) ui.Element {
+func fuzzyListBody(text string, matches []fuzzy.Match) ui.Element {
 	if len(matches) == 0 {
-		return uikit.Body(c, text)
+		return uikit.Body(text)
 	}
-	spans := paletteSpans(text, matches, paletteHighlightInk(c, true), uikit.Scaled(uikit.TextBody))
-	return ui.RichText(c, spans...).Label(text)
+	spans := paletteSpans(text, matches, paletteHighlightInk(true), uikit.Scaled(uikit.TextBody))
+	return ui.Spans(spans).Label(text)
 }
 
 // fuzzyRowMatches scores the text a row now draws, which is not always the

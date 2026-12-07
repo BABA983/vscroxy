@@ -8,6 +8,7 @@ import (
 	"github.com/baba983/vscroxy/internal/request"
 	"github.com/baba983/vscroxy/internal/uikit"
 	"github.com/baba983/vscroxy/locales"
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/editor"
 )
@@ -63,40 +64,40 @@ type completionItem struct {
 
 // variableInput is uikit.Input with {{}} highlighting, a hover preview and
 // completion. key names the field for the one open completion.
-func (a *app) variableInput(c *ui.Context, key string, value *string, label, collection string) ui.Element {
-	in := uikit.InputControl(c, value).Label(label)
-	a.attachVariables(c, in, key, value, label, collection, false, nil)
-	return uikit.FieldFace(c, in, in.Focused())
+func (a *app) variableInput(key string, value *string, label, collection string) ui.Element {
+	in := uikit.InputControl(value).Label(label)
+	a.attachVariables(in, key, value, label, collection, false, nil)
+	return uikit.FieldFace(in, in.Focused())
 }
 
 // variablePasswordInput is variableInput for a field that hides its text. The
 // hover preview masks every value, not only credential-like names.
-func (a *app) variablePasswordInput(c *ui.Context, key string, value *string, label, collection string) ui.Element {
-	in := uikit.InputControl(c, value).Label(label).Password()
-	a.attachVariables(c, in, key, value, label, collection, true, nil)
-	return uikit.FieldFace(c, in, in.Focused())
+func (a *app) variablePasswordInput(key string, value *string, label, collection string) ui.Element {
+	in := uikit.InputControl(value).Label(label).Password()
+	a.attachVariables(in, key, value, label, collection, true, nil)
+	return uikit.FieldFace(in, in.Focused())
 }
 
 // variableTextArea is ui.TextArea with the same variable help.
-func (a *app) variableTextArea(c *ui.Context, key string, value *string, label, collection string) ui.Element {
-	in := uikit.TextArea(c, value).Label(label)
-	a.attachVariables(c, in, key, value, label, collection, false, nil)
+func (a *app) variableTextArea(key string, value *string, label, collection string) ui.Element {
+	in := uikit.TextArea(value).Label(label)
+	a.attachVariables(in, key, value, label, collection, false, nil)
 	return in
 }
 
 // variableSensitiveTextArea is variableTextArea whose hover masks values, for
 // private keys and similar credentials.
-func (a *app) variableSensitiveTextArea(c *ui.Context, key string, value *string, label, collection string) ui.Element {
-	in := uikit.TextArea(c, value).Label(label)
-	a.attachVariables(c, in, key, value, label, collection, true, nil)
+func (a *app) variableSensitiveTextArea(key string, value *string, label, collection string) ui.Element {
+	in := uikit.TextArea(value).Label(label)
+	a.attachVariables(in, key, value, label, collection, true, nil)
 	return in
 }
 
 // variableGridInput is requestGridInput with the same variable help, for the
 // Params, Headers and form tables. mask hides every hover value. A header
 // cell passes its header completion as the last argument.
-func (a *app) variableGridInput(c *ui.Context, key string, value *string, placeholder, label, collection string, mask, mono bool, headers ...headerCompletion) ui.Element {
-	in := uikit.GridInput(c, value).Label(label).Placeholder(placeholder).MinWidth(0)
+func (a *app) variableGridInput(key string, value *string, placeholder, label, collection string, mask, mono bool, headers ...headerCompletion) ui.Element {
+	in := uikit.GridInput(value).Label(label).Placeholder(placeholder).MinWidth(0)
 	if mono {
 		in.Font(uikit.FontMono)
 	}
@@ -104,7 +105,7 @@ func (a *app) variableGridInput(c *ui.Context, key string, value *string, placeh
 	if len(headers) > 0 {
 		header = &headers[0]
 	}
-	a.attachVariables(c, in, key, value, label, collection, mask, header)
+	a.attachVariables(in, key, value, label, collection, mask, header)
 	return in
 }
 
@@ -112,33 +113,33 @@ func (a *app) variableGridInput(c *ui.Context, key string, value *string, placeh
 // ones in danger, then adds the hover preview and completion. It builds the
 // hint set once for the field. header adds header suggestions to a table cell
 // that has no open {{token.
-func (a *app) attachVariables(c *ui.Context, in ui.Element, key string, value *string, label, collection string, mask bool, header *headerCompletion) {
+func (a *app) attachVariables(in ui.Element, key string, value *string, label, collection string, mask bool, header *headerCompletion) {
 	handle := a.variableHandle(value)
 	in.Bind(handle)
 	a.applyPendingCompletion(in, key, value)
-	a.bindQuickFixShortcut(c, handle)
+	a.bindQuickFixShortcut(handle)
 	var set variableSet
 	if strings.Contains(*value, "{{") {
 		set = a.variableHintSet(collection)
-		t := c.Theme()
+
 		marks := variableMarksWith(set, *value)
 		for _, mark := range marks {
-			color := t.Accent
+			color := s.Palette.Accent
 			if !mark.Defined {
-				color = t.Danger
+				color = s.Palette.Danger
 			}
 			in.TextRanges(ui.TextRange{Start: mark.Start, End: mark.End, Color: color, Weight: 500})
 		}
-		a.variableTooltip(c, in, marks, mask, set, collection)
+		a.variableTooltip(in, marks, mask, set, collection)
 	}
 	// Invisible and look-alike characters get warning ranges and a tip at
 	// their own offsets, beside the variable styling. Masking still applies:
 	// the tip names code points, never the value that contained them.
-	a.unicodeInputMarks(c, in, *value, mask)
+	a.unicodeInputMarks(in, *value, mask)
 	a.syncVariableCompletion(in, key, value, header)
-	a.variablePopover(c, in, key, value, set, nil, header)
+	a.variablePopover(in, key, value, set, nil, header)
 	a.trackInputQuickFix(a.requestDocument, quickFixFieldCode(key), value, in)
-	a.quickFixContextMenu(c, in, value)
+	a.quickFixContextMenu(in, value)
 }
 
 // variableTooltip lists the field's references, each with its resolved value
@@ -146,25 +147,29 @@ func (a *app) attachVariables(c *ui.Context, in ui.Element, key string, value *s
 // the field rather than the rune under the pointer; editor hovers are exact.
 // mask hides every value, for a password or private-key field. An unresolved
 // name also carries the quick fixes offered by the Problems panel.
-func (a *app) variableTooltip(c *ui.Context, anchor ui.Element, marks []variableMark, mask bool, set variableSet, collection string) {
+func (a *app) variableTooltip(anchor ui.Element, marks []variableMark, mask bool, set variableSet, collection string) {
+	c := ui.Current()
 	if len(marks) == 0 || a.problems.fixMenuOpen {
 		return // a code-action menu must not sit behind a value preview
 	}
 	t := c.Theme()
 	// Bare: the tip is a custom list of variable references, which uikit.TipSurface styles but no uikit tip wrapper builds.
-	ui.TooltipBase(c, anchor, func(tip ui.Element) {
-		uikit.TipSurface(c, tip)
+	// TODO(mygo 1.0): ui.TooltipBase takes the tip's text in 1.0, which also names the anchor for assistive technology: ui.TooltipBase(anchor, text, fn)
+	ui.TooltipBase(anchor, func(tip ui.Element) {
+		uikit.TipSurface(tip)
 		tip.Width(360).Children(func() {
 			for i, mark := range marks {
 				if i > 0 {
-					ui.Box(c).Height(1).FillWidth().Background(uikit.Colors(t).Border)
+					// TODO(mygo 1.0): .Background(uikit.Colors(t).Border) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+					ui.Box().Style(s.Height(1), s.Width(s.Fill), s.Background(uikit.Colors(t).Border))
 				}
-				ui.Row(c).Gap(t.Space(uikit.SpaceXS)).AlignItems(ui.Center).Children(func() {
-					uikit.DataMeta(c, "{{"+mark.Ref.Name+"}}").TextColor(t.Text)
+				// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceXS)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+				ui.Row().Style(s.Gap(t.Space(uikit.SpaceXS)), s.Align(s.Center)).Children(func() {
+					uikit.DataMeta("{{" + mark.Ref.Name + "}}").TextColor(s.Palette.Text)
 					if mark.Defined {
-						uikit.Meta(c, mark.Hint.source()).Grow(1).MinWidth(0).SingleLine().Ellipsis("…")
+						uikit.Meta(mark.Hint.source()).Grow(1).MinWidth(0).SingleLine().Ellipsis("…")
 					} else {
-						uikit.ErrorText(c, locales.VariableUndefined()).Grow(1)
+						uikit.ErrorText(locales.VariableUndefined()).Grow(1)
 					}
 				})
 				value := locales.StaysLiteralWhenSent()
@@ -175,13 +180,13 @@ func (a *app) variableTooltip(c *ui.Context, anchor ui.Element, marks []variable
 						value = mark.Hint.display()
 					}
 				}
-				uikit.DataMeta(c, value).TextColor(t.Text).SingleLine().Ellipsis("…")
+				uikit.DataMeta(value).TextColor(s.Palette.Text).SingleLine().Ellipsis("…")
 				if !mark.Defined {
 					proposals := a.variableFixProposals(set, collection, mark.Ref.Name)
 					if len(proposals) > 0 {
-						uikit.Meta(c, locales.VariableQuickFixesTitle()).TextColor(t.Text).FontWeight(uikit.WeightMedium)
+						uikit.Meta(locales.VariableQuickFixesTitle()).TextColor(s.Palette.Text).FontWeight(uikit.WeightMedium)
 						for _, proposal := range proposals {
-							uikit.Meta(c, proposal.label).TextColor(t.TextMuted)
+							uikit.Meta(proposal.label).TextColor(s.Palette.TextMuted)
 						}
 					}
 				}
@@ -290,7 +295,8 @@ func headerSuggestions(header *headerCompletion, prefix string) []string {
 // variablePopover shows the filtered completions below the field and handles
 // Up/Down/Enter/Tab/Escape while the field keeps the keyboard. next receives
 // the keys the completion does not own, so a field can also have history.
-func (a *app) variablePopover(c *ui.Context, anchor ui.Element, key string, value *string, set variableSet, next func(ui.TextKey) bool, header *headerCompletion) {
+func (a *app) variablePopover(anchor ui.Element, key string, value *string, set variableSet, next func(ui.TextKey) bool, header *headerCompletion) {
+	c := ui.Current()
 	anchor.OnTextKey(next)
 	if a.varsComplete.field != key || !a.varsComplete.open {
 		return
@@ -326,23 +332,24 @@ func (a *app) variablePopover(c *ui.Context, anchor ui.Element, key string, valu
 		// Up/Down walking the request URL history once {{ is closed.
 		return next != nil && next(k)
 	})
-	panel := ui.PopoverBase(c, anchor, &a.varsComplete.open, func(panel ui.Element) {
-		uikit.PopoverPanel(c, panel).Width(320).Padding(t.Space(uikit.SpaceXS))
-		ui.Scroll(c).MaxHeight(300).Children(func() {
+	// TODO(mygo 1.0): ui.PopoverBase takes a signal in 1.0, not a pointer: keep a.varsComplete.open in a *ui.Signal and pass it
+	panel := ui.PopoverBase(anchor, &a.varsComplete.open, func(panel ui.Element) {
+		uikit.PopoverPanel(panel).Width(320).Padding(t.Space(uikit.SpaceXS))
+		ui.ScrollView().Style(s.MaxHeight(300)).Children(func() {
 			for i, item := range items {
-				row := uikit.RowButton(c, a.completionLabel(item)).Justify(ui.Start).Gap(t.Space(uikit.SpaceXS)).AlignItems(ui.Center)
+				row := uikit.RowButton(a.completionLabel(item)).Justify(s.Start).Gap(t.Space(uikit.SpaceXS)).AlignItems(s.Center)
 				// The keyboard's row takes the menus' 7% ink wash, not the
 				// primary fill: a suggestion list is a menu, and a solid
 				// ink row reads as a pressed button.
 				if i == a.varsComplete.selected {
 					row.Background(uikit.Colors(t).Accent)
 				} else if row.Hovered() {
-					row.Background(t.SurfaceHover)
+					row.Background(s.Palette.SurfaceHover)
 				}
 				row.Children(func() {
-					uikit.DataBody(c, item.text).TextColor(t.Text)
+					uikit.DataBody(item.text).TextColor(s.Palette.Text)
 					if item.detail != "" {
-						uikit.Meta(c, item.detail).TextColor(t.TextMuted).Grow(1).MinWidth(0).SingleLine().Ellipsis("…")
+						uikit.Meta(item.detail).TextColor(s.Palette.TextMuted).Grow(1).MinWidth(0).SingleLine().Ellipsis("…")
 					}
 				})
 				if row.Clicked() {

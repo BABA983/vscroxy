@@ -14,6 +14,7 @@ import (
 	"github.com/baba983/vscroxy/internal/openapi"
 	"github.com/baba983/vscroxy/internal/uikit"
 	"github.com/baba983/vscroxy/locales"
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/getkin/kin-openapi/openapi3"
 )
@@ -146,22 +147,24 @@ func readBodyFile(path string) []byte {
 }
 
 // contractView shows one exchange's drift against every saved contract.
-func (a *app) contractView(c *ui.Context, t *ui.Theme, key string, ex openapi.Exchange) {
+func (a *app) contractView(t *ui.Theme, key string, ex openapi.Exchange) {
 	if !slices.ContainsFunc(a.apis, func(d *apiDocument) bool { return d.saved != nil }) {
-		uikit.Hint(c, locales.ContractNoSpecs()).Padding(t.Space(uikit.SpaceL))
+		uikit.Hint(locales.ContractNoSpecs()).Padding(t.Space(uikit.SpaceL))
 		return
 	}
 	result := a.contractCheck(key, ex)
-	ui.Scroll(c).Grow(1).MinHeight(0).Padding(t.Space(uikit.SpaceM), t.Space(uikit.SpaceL)).Children(func() {
-		ui.Column(c).Gap(t.Space(uikit.SpaceM)).Children(func() {
+	// TODO(mygo 1.0): .Padding(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	ui.ScrollView().Style(s.Grow(1), s.MinHeight(0), s.Padding(t.Space(uikit.SpaceM), t.Space(uikit.SpaceL))).Children(func() {
+		// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		ui.Column().Style(s.Gap(t.Space(uikit.SpaceM))).Children(func() {
 			if result.Checked > 0 {
-				uikit.Meta(c, locales.ContractChecked(result.Checked))
+				uikit.Meta(locales.ContractChecked(result.Checked))
 			}
 			for _, failure := range result.Failures {
-				uikit.Caption(c, failure).TextColor(t.Warning).Selectable()
+				uikit.Caption(failure).TextColor(t.Warning).Selectable()
 			}
 			if result.NotCovered {
-				uikit.Hint(c, locales.ContractNotCovered())
+				uikit.Hint(locales.ContractNotCovered())
 				return
 			}
 			clean := true
@@ -171,19 +174,19 @@ func (a *app) contractView(c *ui.Context, t *ui.Theme, key string, ex openapi.Ex
 				}
 			}
 			if clean {
-				uikit.Body(c, locales.ContractMatches()).TextColor(t.Success)
+				uikit.Body(locales.ContractMatches()).TextColor(t.Success)
 			}
 			for _, drift := range result.Drifts {
 				if len(drift.Problems) == 0 {
 					continue
 				}
-				uikit.Mono(c, drift.Endpoint).FontWeight(500)
+				uikit.Mono(drift.Endpoint).FontWeight(500)
 				if len(drift.Servers) > 0 {
-					uikit.Meta(c, locales.ContractMatchedByPath(drift.MatchedBase, strings.Join(drift.Servers, ", ")))
+					uikit.Meta(locales.ContractMatchedByPath(drift.MatchedBase, strings.Join(drift.Servers, ", ")))
 				}
-				uikit.Meta(c, locales.ContractDriftCount(len(drift.Problems)))
+				uikit.Meta(locales.ContractDriftCount(len(drift.Problems)))
 				for _, problem := range drift.Problems {
-					uikit.ErrorText(c, "• "+problem).Selectable()
+					uikit.ErrorText("• " + problem).Selectable()
 				}
 			}
 		})

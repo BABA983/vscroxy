@@ -15,6 +15,7 @@ import (
 	"github.com/baba983/vscroxy/internal/request"
 	"github.com/baba983/vscroxy/internal/uikit"
 	"github.com/baba983/vscroxy/locales"
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/editor"
 )
@@ -28,6 +29,7 @@ const (
 	mcpTabAuth
 )
 
+// TODO(mygo 1.0): ui.ListState is gone: List takes items, a key and a row function; selection is a *ui.Signal[K] or a *ui.Set[K]
 type mcpDocument struct {
 	session *mcpSession
 	// recorded is the session whose summary History already holds.
@@ -254,99 +256,114 @@ func mcpSchemaValue(property map[string]any) any {
 	return nil
 }
 
-func (a *app) mcpEditor(c *ui.Context, t *ui.Theme, d *requestDocument) {
+func (a *app) mcpEditor(t *ui.Theme, d *requestDocument) {
 	u := d.mcpState()
 	s := u.session.snapshot()
-	width := a.editorPaneWidthAt(c, &a.editorReqPane, draftPercent)
-	ui.Column(c).Fill().Children(func() {
-		protocolTabRow(c, &u.tab, locales.McpEditorTabPrefix(), []string{
+	width := a.editorPaneWidthAt(&a.editorReqPane, draftPercent)
+	ui.Column().Style(style.Width(style.Fill), style.Height(style.Fill)).Children(func() {
+		protocolTabRow(&u.tab, locales.McpEditorTabPrefix(), []string{
 			locales.Connection(), locales.Tools(), locales.Resources(), locales.Prompts(), locales.RequestHeadersLabel(), locales.Auth(),
 		}, width)
 		if u.problem != "" {
-			uikit.ErrorText(c, u.problem).MaxHeight(55).Padding(0, t.Space(uikit.SpaceL))
+			uikit.ErrorText(u.problem).MaxHeight(55).Padding(0, t.Space(uikit.SpaceL))
 		}
+		// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 		if s.catalogNotice != "" && !s.busy {
-			ui.Row(c).Padding(0, t.Space(uikit.SpaceL)).Gap(t.Space(uikit.SpaceM)).AlignItems(ui.Center).Children(func() {
-				uikit.Meta(c, s.catalogNotice).Grow(1).SingleLine()
-				a.actionButton(c, "request.mcp-refresh", locales.Refresh())
+			// TODO(mygo 1.0): .Padding(t.Space(uikit.SpaceL)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			ui.Row().Style(style.Padding(0, t.Space(uikit.SpaceL)), style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
+				uikit.Meta(s.catalogNotice).Grow(1).SingleLine()
+				a.actionButton("request.mcp-refresh", locales.Refresh())
 			})
 		}
-		ui.Column(c).Grow(1).MinHeight(0).Padding(t.Space(uikit.SpaceM), t.Space(uikit.SpaceL)).Gap(t.Space(uikit.SpaceM)).Children(func() {
+		// TODO(mygo 1.0): .Padding(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		ui.Column().Style(style.Grow(1), style.MinHeight(0), style.Padding(t.Space(uikit.SpaceM), t.Space(uikit.SpaceL)), style.Gap(t.Space(uikit.SpaceM))).Children(func() {
+			// TODO(mygo 1.0): this switch runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 			switch u.tab {
 			case mcpTabConnection:
-				a.mcpConnectionEditor(c, t, d, s)
+				a.mcpConnectionEditor(t, d, s)
 			case mcpTabTools:
-				a.mcpToolsEditor(c, t, d, u, s)
+				a.mcpToolsEditor(t, d, u, s)
 			case mcpTabResources:
-				a.mcpResourcesEditor(c, t, d, s)
+				a.mcpResourcesEditor(t, d, s)
 			case mcpTabPrompts:
-				a.mcpPromptsEditor(c, t, d, u, s)
+				a.mcpPromptsEditor(t, d, u, s)
 			case mcpTabHeaders:
 				if d.mcpConfig.Transport == request.MCPTransportStdio {
-					uikit.Hint(c, locales.StdioMcpServersReceiveCredentials())
+					uikit.Hint(locales.StdioMcpServersReceiveCredentials())
 					return
 				}
-				ui.Column(c).Fill().Disabled(d.composeWaiting).Children(func() { a.headerEditor(c, d, t) })
+				ui.Column().Style(style.Width(style.Fill), style.Height(style.Fill)).Disabled(d.composeWaiting).Children(func() { a.headerEditor(d, t) })
 			case mcpTabAuth:
 				if d.mcpConfig.Transport == request.MCPTransportStdio {
-					uikit.Hint(c, locales.StdioMcpServersReceiveCredentials2())
+					uikit.Hint(locales.StdioMcpServersReceiveCredentials2())
 					return
 				}
-				ui.Column(c).Fill().Disabled(d.composeWaiting).Children(func() { a.authEditor(c, d, t) })
+				ui.Column().Style(style.Width(style.Fill), style.Height(style.Fill)).Disabled(d.composeWaiting).Children(func() { a.authEditor(d, t) })
 			}
 		})
 	})
 }
 
-func (a *app) mcpConnectionEditor(c *ui.Context, t *ui.Theme, d *requestDocument, s mcpSnapshot) {
-	ui.Scroll(c).Grow(1).MinHeight(0).Gap(t.Space(uikit.SpaceM)).Padding(0, t.Space(uikit.SpaceXS)).Disabled(d.composeWaiting).Children(func() {
-		ui.Row(c).Gap(t.Space(uikit.SpaceM)).Wrap().AlignItems(ui.Center).Children(func() {
-			uikit.Select(c, &d.mcpConfig.Transport, []string{request.MCPTransportStreamableHTTP, request.MCPTransportSSE, request.MCPTransportStdio}).
+func (a *app) mcpConnectionEditor(t *ui.Theme, d *requestDocument, s mcpSnapshot) {
+	// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	// TODO(mygo 1.0): .Padding(t.Space(uikit.SpaceXS)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	ui.ScrollView().Style(style.Grow(1), style.MinHeight(0), style.Gap(t.Space(uikit.SpaceM)), style.Padding(0, t.Space(uikit.SpaceXS))).Disabled(d.composeWaiting).Children(func() {
+		// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		ui.Row().Style(style.Gap(t.Space(uikit.SpaceM)), style.Wrap(true), style.Align(style.Center)).Children(func() {
+			uikit.Select(&d.mcpConfig.Transport, []string{request.MCPTransportStreamableHTTP, request.MCPTransportSSE, request.MCPTransportStdio}).
 				Label(locales.McpTransport()).Width(190)
 			timeout := strconv.Itoa(a.mcpEffectiveTimeout(d))
-			uikit.Tip(c, uikit.Select(c, &timeout, []string{"10", "30", "60", "300", "3600"}).Label(locales.McpTimeoutSeconds()).Width(96),
+			uikit.Tip(uikit.Select(&timeout, []string{"10", "30", "60", "300", "3600"}).Label(locales.McpTimeoutSeconds()).Width(96),
 				locales.ConnectAndEachRequestUse()).OnChange(func() {
 				d.mcpConfig.TimeoutSeconds, _ = strconv.Atoi(timeout)
 			})
 		})
 		version := cmp.Or(d.mcpConfig.ProtocolVersion, "auto")
-		uikit.Tip(c, uikit.Select(c, &version, []string{"auto", "2025-06-18", "2025-11-25", "2026-07-28"}).Label(locales.McpProtocolVersion()).Width(180),
+		uikit.Tip(uikit.Select(&version, []string{"auto", "2025-06-18", "2025-11-25", "2026-07-28"}).Label(locales.McpProtocolVersion()).Width(180),
 			locales.AutoNegotiatesTheLatestVersion()).OnChange(func() {
 			d.mcpConfig.ProtocolVersion = version
 		})
+		// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 		if d.mcpConfig.Transport == request.MCPTransportStdio {
-			a.variableInput(c, "mcp-command", &d.mcpConfig.Command, locales.Command(), d.composeCollection).
-				Placeholder("/path/to/mcp-server").Font(uikit.FontMono)
-			ui.Row(c).Gap(t.Space(uikit.SpaceM)).AlignItems(ui.Center).Children(func() {
-				uikit.Meta(c, locales.ArgumentsOnePerLineVariables()).Grow(1)
+			a.variableInput("mcp-command", &d.mcpConfig.Command, locales.Command(), d.composeCollection).
+				Placeholder("/path/to/mcp-server").Style(style.Font(uikit.FontMono))
+			// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			ui.Row().Style(style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
+				uikit.Meta(locales.ArgumentsOnePerLineVariables()).Grow(1)
 			})
-			a.variableTextArea(c, "mcp-args", &d.mcpConfig.Args, locales.CommandArguments(), d.composeCollection).Height(64).Font(uikit.FontMono)
-			a.variableInput(c, "mcp-dir", &d.mcpConfig.WorkingDir, locales.WorkingDirectory(), d.composeCollection).
-				Placeholder(locales.OptionalTheAppSDirectory()).Font(uikit.FontMono)
-			uikit.Meta(c, locales.EnvironmentValuesMayUseVariables()).Padding(0, t.Space(uikit.SpaceXS))
-			a.requestFieldsEditor(c, &d.mcpConfig.Env, fieldsOptions{secret: true, collection: d.composeCollection, key: "mcp-env"}, locales.EnvironmentVariable())
-			uikit.Hint(c, locales.TheCommandStartsOnlyWhen())
+			a.variableTextArea("mcp-args", &d.mcpConfig.Args, locales.CommandArguments(), d.composeCollection).Style(style.Height(64), style.Font(uikit.FontMono))
+			a.variableInput("mcp-dir", &d.mcpConfig.WorkingDir, locales.WorkingDirectory(), d.composeCollection).
+				Placeholder(locales.OptionalTheAppSDirectory()).Style(style.Font(uikit.FontMono))
+			uikit.Meta(locales.EnvironmentValuesMayUseVariables()).Padding(0, t.Space(uikit.SpaceXS))
+			a.requestFieldsEditor(&d.mcpConfig.Env, fieldsOptions{secret: true, collection: d.composeCollection, key: "mcp-env"}, locales.EnvironmentVariable())
+			uikit.Hint(locales.TheCommandStartsOnlyWhen())
 		} else {
-			uikit.Hint(c, locales.TheAddressBarIsThe())
-			ui.Row(c).Gap(t.Space(uikit.SpaceM)).AlignItems(ui.Center).Children(func() {
+			uikit.Hint(locales.TheAddressBarIsThe())
+			// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			ui.Row().Style(style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
 				verify := a.inheritance(d.composeCollection).InheritSettings(d.settings).Verifies()
-				if uikit.Switch(c, &verify).Label(locales.VerifyTlsCertificate()).Changed() {
+				if uikit.Switch(&verify).Label(locales.VerifyTlsCertificate()).Changed() {
 					d.setVerify(verify)
 				}
-				uikit.Meta(c, locales.SystemRootsPlusSettingsCertificates()).Grow(1).SingleLine()
+				uikit.Meta(locales.SystemRootsPlusSettingsCertificates()).Grow(1).SingleLine()
 			})
 			if !a.inheritance(d.composeCollection).InheritSettings(d.settings).Verifies() {
-				ui.Row(c).Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceM)).Gap(t.Space(uikit.SpaceM)).Radius(uikit.RadiusControl).
-					Background(t.Warning.Alpha(0.12)).AlignItems(ui.Start).Children(func() {
-					ui.Icon(c, warningIcon).Size(uikit.IconInline, uikit.IconInline).TextColor(t.Warning)
-					uikit.Caption(c, locales.CertificateVerificationIsOffThis2()).TextColor(t.Warning).Grow(1)
+				// TODO(mygo 1.0): .Padding(t.Space(uikit.SpaceXS)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+				// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+				// TODO(mygo 1.0): .Background(t.Warning.Alpha(0.12)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+				ui.Row().Style(style.Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceM)), style.Gap(t.Space(uikit.SpaceM)), style.Radius(uikit.RadiusControl), style.Background(t.Warning.Alpha(0.12)), style.Align(style.Start)).Children(func() {
+					// TODO(mygo 1.0): .TextColor(t.Warning) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+					ui.Icon(warningIcon).Size(uikit.IconInline, uikit.IconInline).Style(style.TextColor(t.Warning))
+					uikit.Caption(locales.CertificateVerificationIsOffThis2()).TextColor(t.Warning).Grow(1)
 				})
 			}
 			if s.connected {
-				uikit.Meta(c, locales.ConnectedTo(s.connection.Endpoint)).Padding(0, t.Space(uikit.SpaceXS)).SingleLine()
+				uikit.Meta(locales.ConnectedTo(s.connection.Endpoint)).Padding(0, t.Space(uikit.SpaceXS)).SingleLine()
 			}
 		}
-		uikit.Hint(c, locales.McpDocumentsDoNotRun())
+		uikit.Hint(locales.McpDocumentsDoNotRun())
 	})
 }
 
@@ -380,27 +397,29 @@ func mcpToolNames(tools []request.MCPTool) []string {
 	return out
 }
 
-func (a *app) mcpToolsEditor(c *ui.Context, t *ui.Theme, d *requestDocument, u *mcpDocument, s mcpSnapshot) {
+func (a *app) mcpToolsEditor(t *ui.Theme, d *requestDocument, u *mcpDocument, s mcpSnapshot) {
 	tool := mcpToolByName(s.tools, d.mcpConfig.Tool)
-	ui.Row(c).Gap(t.Space(uikit.SpaceM)).AlignItems(ui.Center).Children(func() {
-		uikit.Combobox(c, &d.mcpConfig.Tool, mcpToolNames(s.tools)).Label(locales.McpTool()).Placeholder(locales.ChooseATool()).
+	// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	ui.Row().Style(style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
+		uikit.Combobox(&d.mcpConfig.Tool, mcpToolNames(s.tools)).Label(locales.McpTool()).Placeholder(locales.ChooseATool()).
 			Grow(1).MinWidth(0).Disabled(d.composeWaiting)
-		a.primaryActionButton(c, "request.mcp-call", locales.CallTool())
+		a.primaryActionButton("request.mcp-call", locales.CallTool())
 	})
 	if tool == nil {
-		uikit.Hint(c, locales.ConnectAndRefreshTheCatalog())
+		uikit.Hint(locales.ConnectAndRefreshTheCatalog())
 		return
 	}
 	description := cmp.Or(tool.Description, tool.Title, locales.NoDescription())
-	uikit.Meta(c, description).MaxLines(2)
+	uikit.Meta(description).MaxLines(2)
 	if tool.Annotations != "" && tool.Annotations != "null" {
-		uikit.Tip(c, uikit.Meta(c, tool.Annotations).SingleLine(), locales.ToolAnnotations())
+		uikit.Tip(uikit.Meta(tool.Annotations).SingleLine(), locales.ToolAnnotations())
 	}
-	ui.Row(c).Gap(t.Space(uikit.SpaceM)).AlignItems(ui.Center).Children(func() {
-		uikit.SubTabs(c, &u.toolTab, "MCP tool", locales.Arguments(), locales.InputSchema())
-		ui.Spacer(c)
+	// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	ui.Row().Style(style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
+		uikit.SubTabs(&u.toolTab, "MCP tool", locales.Arguments(), locales.InputSchema())
+		ui.Spacer()
 		if u.toolTab == 0 {
-			a.actionButton(c, "request.mcp-fill-args", locales.FillFromSchema())
+			a.actionButton("request.mcp-fill-args", locales.FillFromSchema())
 		}
 	})
 	if u.toolTab == 1 {
@@ -414,13 +433,14 @@ func (a *app) mcpToolsEditor(c *ui.Context, t *ui.Theme, d *requestDocument, u *
 			u.schemaReader = &editor.State{Buffer: editor.NewBuffer(text), ReadOnly: true, NoScrollPastEnd: true, SoftWrap: true, Label: locales.McpToolInputSchema()}
 			u.schemaReader.Buffer.SetLanguage(editor.LanguageNamed("json"))
 		}
-		requestCodeEditor(c, u.schemaReader)
+		requestCodeEditor(u.schemaReader)
 		return
 	}
-	ui.Row(c).Gap(t.Space(uikit.SpaceM)).AlignItems(ui.Center).Children(func() {
-		uikit.Meta(c, locales.ArgumentsJsonObjectVariablesSupported()).Grow(1).SingleLine()
+	// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	ui.Row().Style(style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
+		uikit.Meta(locales.ArgumentsJsonObjectVariablesSupported()).Grow(1).SingleLine()
 	})
-	authoredText(c, &d.mcpConfig.ToolArgs, &u.argsEditor, &u.argsFor, locales.McpToolArguments(), "json")
+	authoredText(&d.mcpConfig.ToolArgs, &u.argsEditor, &u.argsFor, locales.McpToolArguments(), "json")
 	a.wireVariableEditor(u.argsEditor, d.composeCollection)
 	a.setVariableDiagnostics(u.argsEditor, d.mcpConfig.ToolArgs, d.composeCollection)
 }
@@ -454,26 +474,27 @@ func mcpTemplateByURI(templates []request.MCPResourceTemplate, uri string) *requ
 	return nil
 }
 
-func (a *app) mcpResourcesEditor(c *ui.Context, t *ui.Theme, d *requestDocument, s mcpSnapshot) {
-	ui.Row(c).Gap(t.Space(uikit.SpaceM)).AlignItems(ui.Center).Children(func() {
-		uikit.Combobox(c, &d.mcpConfig.ResourceURI, mcpResourceOptions(s.resources, s.templates)).Label(locales.McpResourceUri()).
+func (a *app) mcpResourcesEditor(t *ui.Theme, d *requestDocument, s mcpSnapshot) {
+	// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	ui.Row().Style(style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
+		uikit.Combobox(&d.mcpConfig.ResourceURI, mcpResourceOptions(s.resources, s.templates)).Label(locales.McpResourceUri()).
 			Placeholder("memo://welcome").Grow(1).MinWidth(0).Font(uikit.FontMono).Disabled(d.composeWaiting)
-		a.actionButton(c, "request.mcp-read", locales.ReadResource())
+		a.actionButton("request.mcp-read", locales.ReadResource())
 	})
 	if resource := mcpResourceByURI(s.resources, d.mcpConfig.ResourceURI); resource != nil {
-		uikit.Meta(c, cmp.Or(resource.Title, resource.Name, resource.URI)+" · "+cmp.Or(resource.MIMEType, locales.UnknownType())).MaxLines(2)
+		uikit.Meta(cmp.Or(resource.Title, resource.Name, resource.URI) + " · " + cmp.Or(resource.MIMEType, locales.UnknownType())).MaxLines(2)
 		if resource.Description != "" {
-			uikit.Meta(c, resource.Description).MaxLines(2)
+			uikit.Meta(resource.Description).MaxLines(2)
 		}
 	} else if template := mcpTemplateByURI(s.templates, d.mcpConfig.ResourceURI); template != nil {
-		uikit.Meta(c, locales.TemplateEditBeforeReading(template.URITemplate)).MaxLines(2)
+		uikit.Meta(locales.TemplateEditBeforeReading(template.URITemplate)).MaxLines(2)
 		if template.Description != "" {
-			uikit.Meta(c, template.Description).MaxLines(2)
+			uikit.Meta(template.Description).MaxLines(2)
 		}
 	} else {
-		uikit.Hint(c, locales.ChooseAnAdvertisedResourceOr())
+		uikit.Hint(locales.ChooseAnAdvertisedResourceOr())
 	}
-	uikit.Hint(c, locales.ResourcesReadReturnsTextBlob())
+	uikit.Hint(locales.ResourcesReadReturnsTextBlob())
 }
 
 func mcpPromptNames(prompts []request.MCPPrompt) []string {
@@ -493,19 +514,20 @@ func mcpPromptByName(prompts []request.MCPPrompt, name string) *request.MCPPromp
 	return nil
 }
 
-func (a *app) mcpPromptsEditor(c *ui.Context, t *ui.Theme, d *requestDocument, u *mcpDocument, s mcpSnapshot) {
+func (a *app) mcpPromptsEditor(t *ui.Theme, d *requestDocument, u *mcpDocument, s mcpSnapshot) {
 	prompt := mcpPromptByName(s.prompts, d.mcpConfig.Prompt)
-	ui.Row(c).Gap(t.Space(uikit.SpaceM)).AlignItems(ui.Center).Children(func() {
-		uikit.Combobox(c, &d.mcpConfig.Prompt, mcpPromptNames(s.prompts)).Label(locales.McpPrompt()).Placeholder(locales.ChooseAPrompt()).
+	// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	ui.Row().Style(style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
+		uikit.Combobox(&d.mcpConfig.Prompt, mcpPromptNames(s.prompts)).Label(locales.McpPrompt()).Placeholder(locales.ChooseAPrompt()).
 			Grow(1).MinWidth(0).Disabled(d.composeWaiting)
-		a.actionButton(c, "request.mcp-prompt", locales.GetPrompt())
+		a.actionButton("request.mcp-prompt", locales.GetPrompt())
 	})
 	if prompt == nil {
-		uikit.Hint(c, locales.ConnectAndRefreshTheCatalog2())
+		uikit.Hint(locales.ConnectAndRefreshTheCatalog2())
 		return
 	}
 	if prompt.Description != "" {
-		uikit.Meta(c, prompt.Description).MaxLines(2)
+		uikit.Meta(prompt.Description).MaxLines(2)
 	}
 	if len(prompt.Arguments) > 0 {
 		var parts []string
@@ -516,24 +538,27 @@ func (a *app) mcpPromptsEditor(c *ui.Context, t *ui.Theme, d *requestDocument, u
 			}
 			parts = append(parts, name)
 		}
-		uikit.Meta(c, locales.ArgumentsList(strings.Join(parts, ", "))).MaxLines(2)
+		uikit.Meta(locales.ArgumentsList(strings.Join(parts, ", "))).MaxLines(2)
 	}
-	ui.Row(c).Gap(t.Space(uikit.SpaceM)).AlignItems(ui.Center).Children(func() {
-		uikit.Meta(c, locales.ArgumentsJsonObjectStringValues()).Grow(1).SingleLine()
+	// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	ui.Row().Style(style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
+		uikit.Meta(locales.ArgumentsJsonObjectStringValues()).Grow(1).SingleLine()
 	})
-	authoredText(c, &d.mcpConfig.PromptArgs, &u.argsEditor, &u.argsFor, locales.McpPromptArguments(), "json")
+	authoredText(&d.mcpConfig.PromptArgs, &u.argsEditor, &u.argsFor, locales.McpPromptArguments(), "json")
 	a.wireVariableEditor(u.argsEditor, d.composeCollection)
 	a.setVariableDiagnostics(u.argsEditor, d.mcpConfig.PromptArgs, d.composeCollection)
 }
 
-func (a *app) mcpResponse(c *ui.Context, t *ui.Theme, d *requestDocument) {
+func (a *app) mcpResponse(t *ui.Theme, d *requestDocument) {
 	u := d.mcpState()
 	s := u.session.snapshot()
-	ui.Column(c).Fill().Children(func() {
-		ui.Row(c).Height(uikit.HeightTabs).Padding(0, t.Space(uikit.SpaceL)).Gap(t.Space(uikit.SpaceM)).AlignItems(ui.Center).Children(func() {
-			uikit.Tabs(c, &u.responseTab, "MCP response", locales.Timeline(), locales.Result(), locales.CatalogTab(), locales.Session()).Grow(1)
+	ui.Column().Style(style.Width(style.Fill), style.Height(style.Fill)).Children(func() {
+		// TODO(mygo 1.0): .Padding(t.Space(uikit.SpaceL)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		ui.Row().Style(style.Height(uikit.HeightTabs), style.Padding(0, t.Space(uikit.SpaceL)), style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
+			uikit.Tabs(&u.responseTab, "MCP response", locales.Timeline(), locales.Result(), locales.CatalogTab(), locales.Session()).Grow(1)
 			if s.busy {
-				a.actionButton(c, "request.mcp-cancel", locales.CancelRequest())
+				a.actionButton("request.mcp-cancel", locales.CancelRequest())
 			}
 			state := stateLabel(s.state)
 			if s.connected && s.server.Name != "" {
@@ -542,53 +567,57 @@ func (a *app) mcpResponse(c *ui.Context, t *ui.Theme, d *requestDocument) {
 			if s.progress != "" {
 				state += " · " + s.progress
 			}
-			uikit.Meta(c, state).SingleLine()
+			uikit.Meta(state).SingleLine()
 		})
 		if u.session == nil {
-			uikit.EmptyState(c, locales.NoMcpSessionYet(), locales.ChooseATransportThenConnect(), nil)
+			uikit.EmptyState(locales.NoMcpSessionYet(), locales.ChooseATransportThenConnect(), nil)
 			return
 		}
 		if u.problem != "" {
-			uikit.ErrorText(c, u.problem).MaxHeight(55).Padding(0, t.Space(uikit.SpaceL))
+			uikit.ErrorText(u.problem).MaxHeight(55).Padding(0, t.Space(uikit.SpaceL))
 		}
 		if s.problem != "" {
-			uikit.ErrorText(c, s.problem).MaxHeight(55).Padding(0, t.Space(uikit.SpaceL))
+			uikit.ErrorText(s.problem).MaxHeight(55).Padding(0, t.Space(uikit.SpaceL))
 		}
 		switch u.responseTab {
 		case 0:
-			a.mcpTimeline(c, t, u, s)
+			a.mcpTimeline(t, u, s)
 		case 1:
-			a.mcpResult(c, t, u, s)
+			a.mcpResult(t, u, s)
 		case 2:
-			a.mcpCatalog(c, t, d, u, s)
+			a.mcpCatalog(t, d, u, s)
 		case 3:
-			a.mcpSessionPane(c, t, u, s)
+			a.mcpSessionPane(t, u, s)
 		}
 	})
 }
 
-func (a *app) mcpTimeline(c *ui.Context, t *ui.Theme, u *mcpDocument, s mcpSnapshot) {
-	ui.Row(c).Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceL)).Gap(t.Space(uikit.SpaceM)).AlignItems(ui.Center).Children(func() {
-		uikit.Input(c, &u.query).Label(locales.SearchMcpTimeline()).Placeholder(locales.SearchKindNameOrPayload()).Grow(1).MinWidth(0)
-		uikit.Meta(c, locales.RetainedPreview2(len(s.events), s.evicted)).SingleLine()
+func (a *app) mcpTimeline(t *ui.Theme, u *mcpDocument, s mcpSnapshot) {
+	c := ui.Current()
+	// TODO(mygo 1.0): .Padding(t.Space(uikit.SpaceXS)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	ui.Row().Style(style.Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceL)), style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
+		uikit.Input(&u.query).Label(locales.SearchMcpTimeline()).Placeholder(locales.SearchKindNameOrPayload()).Grow(1).MinWidth(0)
+		uikit.Meta(locales.RetainedPreview2(len(s.events), s.evicted)).SingleLine()
 	})
 	events, matches := filterMCPEvents(a, u, s.events, u.query)
 	if len(events) == 0 {
-		uikit.EmptyState(c, locales.NoMatchingMcpEvents(), locales.ChangeTheSearchOrWait(), nil)
+		uikit.EmptyState(locales.NoMatchingMcpEvents(), locales.ChangeTheSearchOrWait(), nil)
 		return
 	}
-	uikit.Split(c, &u.split, func() {
+	uikit.Split(&u.split, func() {
 		u.list.Selected = &u.selected
 		u.list.Key = func(i int) any { return events[i].seq }
 		u.list.Label = func(i int) string {
 			return fmt.Sprintf("MCP event %d %s %s", events[i].seq, events[i].kind, events[i].name)
 		}
-		uikit.DataListIndexed(c, &u.list, len(events), func(i int) {
+		uikit.DataListIndexed(&u.list, len(events), func(i int) {
 			event := events[i]
-			ui.Column(c).Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceM)).Children(func() {
+			// TODO(mygo 1.0): .Padding(t.Space(uikit.SpaceXS)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			ui.Column().Style(style.Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceM))).Children(func() {
 				label := event.kind + " · " + event.name
-				fuzzyListBody(c, label, matches[event.seq]).SingleLine()
-				uikit.Meta(c, locales.EventLineSize(event.seq, event.at.Format("15:04:05.000"), event.size)).SingleLine()
+				fuzzyListBody(label, matches[event.seq]).Style(style.SingleLine(true))
+				uikit.Meta(locales.EventLineSize(event.seq, event.at.Format("15:04:05.000"), event.size)).SingleLine()
 			})
 		}).Grow(1)
 	}, func() {
@@ -602,45 +631,59 @@ func (a *app) mcpTimeline(c *ui.Context, t *ui.Theme, u *mcpDocument, s mcpSnaps
 			u.readerKey = key
 			u.reader = &editor.State{Buffer: editor.NewBuffer(event.text), ReadOnly: true, NoScrollPastEnd: true, SoftWrap: true, Label: locales.McpEventPayload()}
 		}
-		ui.Column(c).Fill().Children(func() {
-			ui.Row(c).Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceM)).Gap(t.Space(uikit.SpaceM)).Children(func() {
-				uikit.Meta(c, locales.EventLineKind(event.seq, event.kind, event.name, event.at.Format("15:04:05.000"))).Grow(1).SingleLine()
-				uikit.SecondaryButton(c, locales.CopyShownEvent()).OnClick(func() { c.Services().WriteClipboard(u.reader.Buffer.String()) })
+		ui.Column().Style(style.Width(style.Fill), style.Height(style.Fill)).Children(func() {
+			// TODO(mygo 1.0): .Padding(t.Space(uikit.SpaceXS)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			ui.Row().Style(style.Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceM)), style.Gap(t.Space(uikit.SpaceM))).Children(func() {
+				uikit.Meta(locales.EventLineKind(event.seq, event.kind, event.name, event.at.Format("15:04:05.000"))).Grow(1).SingleLine()
+				uikit.SecondaryButton(locales.CopyShownEvent()).OnClick(func() {
+					// TODO(mygo 1.0): c.Services is gone: take c := ui.Current() before a goroutine starts and change signals in c.Post
+					c.Services().WriteClipboard(u.reader.Buffer.String())
+				})
 			})
-			requestCodeEditor(c, u.reader)
+			requestCodeEditor(u.reader)
 		})
 	}).Grow(1)
 }
 
-func (a *app) mcpResult(c *ui.Context, t *ui.Theme, u *mcpDocument, s mcpSnapshot) {
+func (a *app) mcpResult(t *ui.Theme, u *mcpDocument, s mcpSnapshot) {
+	c := ui.Current()
 	if s.result == nil {
-		uikit.EmptyState(c, locales.NoMcpResultYet(), locales.CallAToolReadA(), nil)
+		uikit.EmptyState(locales.NoMcpResultYet(), locales.CallAToolReadA(), nil)
 		return
 	}
 	result := s.result
 	key := fmt.Sprint(s.resultSeq)
 	a.startMCPImageDecode(u, result, key)
 	if s.progress != "" {
-		uikit.Meta(c, locales.ProgressNamed(s.progress)).Padding(0, t.Space(uikit.SpaceL)).SingleLine()
+		uikit.Meta(locales.ProgressNamed(s.progress)).Padding(0, t.Space(uikit.SpaceL)).SingleLine()
 	}
-	ui.Row(c).Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceL)).Gap(t.Space(uikit.SpaceM)).AlignItems(ui.Center).Children(func() {
-		uikit.Body(c, result.Kind+" · "+cmp.Or(result.Title, "result")).Grow(1).SingleLine()
+	// TODO(mygo 1.0): .Padding(t.Space(uikit.SpaceXS)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	ui.Row().Style(style.Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceL)), style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
+		uikit.Body(result.Kind + " · " + cmp.Or(result.Title, "result")).Grow(1).SingleLine()
 		if result.IsError {
-			uikit.ErrorText(c, "isError")
+			uikit.ErrorText("isError")
 		} else {
-			uikit.Meta(c, locales.Ok()).SingleLine()
+			uikit.Meta(locales.Ok()).SingleLine()
 		}
-		uikit.Meta(c, locales.ResultSize(int(result.Bytes), len(result.Content))).SingleLine()
-		uikit.SecondaryButton(c, locales.CopyResult()).OnClick(func() { c.Services().WriteClipboard(result.Text) })
+		uikit.Meta(locales.ResultSize(int(result.Bytes), len(result.Content))).SingleLine()
+		uikit.SecondaryButton(locales.CopyResult()).OnClick(func() {
+			// TODO(mygo 1.0): c.Services is gone: take c := ui.Current() before a goroutine starts and change signals in c.Post
+			c.Services().WriteClipboard(result.Text)
+		})
 	})
-	ui.Scroll(c).Grow(1).MinHeight(0).Padding(0, t.Space(uikit.SpaceL)).Children(func() {
-		ui.Column(c).Selectable().Gap(t.Space(uikit.SpaceM)).Children(func() {
+	// TODO(mygo 1.0): .Padding(t.Space(uikit.SpaceL)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	ui.ScrollView().Style(style.Grow(1), style.MinHeight(0), style.Padding(0, t.Space(uikit.SpaceL))).Children(func() {
+		// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		ui.Column().Selectable().Style(style.Gap(t.Space(uikit.SpaceM))).Children(func() {
 			if result.Description != "" {
-				uikit.Meta(c, locales.Description()).Padding(0, 0, t.Space(uikit.SpaceXS), 0)
-				uikit.Body(c, request.MCPPreview(result.Description, 64<<10))
+				uikit.Meta(locales.Description()).Padding(0, 0, t.Space(uikit.SpaceXS), 0)
+				uikit.Body(request.MCPPreview(result.Description, 64<<10))
 			}
 			for i, block := range result.Content {
-				ui.Row(c).Gap(t.Space(uikit.SpaceM)).AlignItems(ui.Center).Children(func() {
+				// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+				ui.Row().Style(style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
 					label := block.Kind
 					if block.Role != "" {
 						label = block.Role + " · " + label
@@ -654,41 +697,42 @@ func (a *app) mcpResult(c *ui.Context, t *ui.Theme, u *mcpDocument, s mcpSnapsho
 					if block.URI != "" {
 						label += " · " + block.URI
 					}
-					uikit.Meta(c, label).SingleLine()
+					uikit.Meta(label).SingleLine()
 				})
+				// TODO(mygo 1.0): this switch runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 				switch {
 				case block.Kind == "image" && i < len(u.resultBmp) && u.resultBmp[i] != nil:
-					ui.Image(c, u.resultBmp[i]).MaxWidth(200).MaxHeight(120)
+					ui.Image(u.resultBmp[i]).Style(style.MaxWidth(200), style.MaxHeight(120))
 				case block.Kind == "image" || block.Kind == "audio" || block.Kind == "blob":
 					if i < len(u.resultErr) && u.resultErr[i] != "" {
-						uikit.Hint(c, locales.CannotDecodeKind(block.Kind, u.resultErr[i]))
+						uikit.Hint(locales.CannotDecodeKind(block.Kind, u.resultErr[i]))
 					} else if len(block.Data) == 0 {
-						uikit.Hint(c, locales.MediaLimitOmitted(block.Kind))
+						uikit.Hint(locales.MediaLimitOmitted(block.Kind))
 					} else if block.Kind == "image" && u.imageJob != nil {
-						uikit.Hint(c, locales.DecodingKind(block.Kind))
+						uikit.Hint(locales.DecodingKind(block.Kind))
 					} else {
-						uikit.Hint(c, locales.BlockData(block.Kind, len(block.Data)))
-						uikit.DataMeta(c, base64Preview(block.Data))
+						uikit.Hint(locales.BlockData(block.Kind, len(block.Data)))
+						uikit.DataMeta(base64Preview(block.Data))
 					}
 				case block.Kind == "resource_link":
-					uikit.DataBody(c, cmp.Or(block.Name, block.URI))
+					uikit.DataBody(cmp.Or(block.Name, block.URI))
 					if block.Description != "" {
-						uikit.Meta(c, block.Description)
+						uikit.Meta(block.Description)
 					}
 				default:
 					text := request.MCPPreview(block.Text, 64<<10)
 					if text == "" {
 						text = locales.EmptyPlaceholder()
 					}
-					uikit.DataBody(c, text)
+					uikit.DataBody(text)
 				}
 			}
 			if result.Structured != "" {
-				uikit.Meta(c, "structuredContent").Padding(0, 0, t.Space(uikit.SpaceXS), 0)
-				uikit.DataBody(c, request.MCPPreview(result.Structured, 64<<10))
+				uikit.Meta("structuredContent").Padding(0, 0, t.Space(uikit.SpaceXS), 0)
+				uikit.DataBody(request.MCPPreview(result.Structured, 64<<10))
 			}
 			if result.Truncated {
-				uikit.Hint(c, locales.ResultTruncated(request.MCPMaxResultBytes>>20, int(result.Bytes)))
+				uikit.Hint(locales.ResultTruncated(request.MCPMaxResultBytes>>20, int(result.Bytes)))
 			}
 		})
 	})
@@ -759,7 +803,7 @@ func base64Preview(data []byte) string {
 	return text
 }
 
-func (a *app) mcpCatalog(c *ui.Context, t *ui.Theme, d *requestDocument, u *mcpDocument, s mcpSnapshot) {
+func (a *app) mcpCatalog(t *ui.Theme, d *requestDocument, u *mcpDocument, s mcpSnapshot) {
 	// The request's own Tools/Resources/Prompts tab is the one navigation:
 	// the catalog follows it instead of adding a second segmented control.
 	catalog, title := 0, locales.Tools()
@@ -769,31 +813,36 @@ func (a *app) mcpCatalog(c *ui.Context, t *ui.Theme, d *requestDocument, u *mcpD
 	case mcpTabPrompts:
 		catalog, title = 2, locales.Prompts()
 	}
-	ui.Row(c).Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceL)).Gap(t.Space(uikit.SpaceM)).AlignItems(ui.Center).Children(func() {
-		uikit.Label(c, title)
-		ui.Spacer(c)
-		uikit.Meta(c, locales.CatalogSummary(len(s.tools), len(s.resources), len(s.templates), len(s.prompts))).SingleLine()
-		a.actionButton(c, "request.mcp-refresh", locales.Refresh())
+	// TODO(mygo 1.0): .Padding(t.Space(uikit.SpaceXS)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	ui.Row().Style(style.Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceL)), style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
+		uikit.Label(title)
+		ui.Spacer()
+		uikit.Meta(locales.CatalogSummary(len(s.tools), len(s.resources), len(s.templates), len(s.prompts))).SingleLine()
+		a.actionButton("request.mcp-refresh", locales.Refresh())
 	})
 	switch catalog {
 	case 0:
 		if len(s.tools) == 0 {
-			uikit.EmptyState(c, locales.NoToolsListed(), locales.TheServerDidNotAdvertise(), nil)
+			uikit.EmptyState(locales.NoToolsListed(), locales.TheServerDidNotAdvertise(), nil)
 			return
 		}
 		// A list, not a column of rows: it builds the rows on screen, and the
 		// pointer, the keyboard and a screen reader all reach them.
 		u.catalog.Selected = &u.catalogRow
 		clicked := false
-		uikit.DataList(c, &u.catalog, len(s.tools), func(row ui.ListRow) {
+		uikit.DataList(&u.catalog, len(s.tools), func(row ui.ListRow) {
 			c := row.Context
 			tool := s.tools[row.Index]
-			r := ui.Row(c).Padding(t.Space(uikit.SpaceM), t.Space(uikit.SpaceM)).Gap(t.Space(uikit.SpaceM)).AlignItems(ui.Center).Radius(uikit.RadiusControl)
+			// TODO(mygo 1.0): .Padding(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			r := ui.Row(c).Style(style.Padding(t.Space(uikit.SpaceM), t.Space(uikit.SpaceM)), style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center), style.Radius(uikit.RadiusControl))
 			if row.Hovered() {
+				// TODO(mygo 1.0): .Background is an attribute now: put s.Background(…) in the element's Style, given a signal or a function of the state
 				r.Background(t.SurfaceHover)
 			}
 			r.Children(func() {
-				ui.Column(c).Grow(1).MinWidth(0).Children(func() {
+				ui.Column(c).Style(style.Grow(1), style.MinWidth(0)).Children(func() {
 					uikit.Body(c, cmp.Or(tool.Title, tool.Name))
 					if tool.Description != "" {
 						uikit.Meta(c, tool.Description).MaxLines(2)
@@ -801,6 +850,7 @@ func (a *app) mcpCatalog(c *ui.Context, t *ui.Theme, d *requestDocument, u *mcpD
 				})
 				uikit.Meta(c, tool.Name).SingleLine()
 			})
+			// TODO(mygo 1.0): RowClicked() is gone: use the collection's OnActivate or a row's OnClick
 			clicked = clicked || r.RowClicked()
 		}).Label(locales.Tools()).Grow(1).MinHeight(0).Padding(0, t.Space(uikit.SpaceM))
 		if clicked {
@@ -810,12 +860,12 @@ func (a *app) mcpCatalog(c *ui.Context, t *ui.Theme, d *requestDocument, u *mcpD
 		}
 	case 1:
 		if len(s.resources) == 0 && len(s.templates) == 0 {
-			uikit.EmptyState(c, locales.NoResourcesListed(), locales.TheServerDidNotAdvertise2(), nil)
+			uikit.EmptyState(locales.NoResourcesListed(), locales.TheServerDidNotAdvertise2(), nil)
 			return
 		}
 		u.catalog.Selected = &u.catalogRow
 		clicked := false
-		uikit.DataList(c, &u.catalog, len(s.resources)+len(s.templates), func(row ui.ListRow) {
+		uikit.DataList(&u.catalog, len(s.resources)+len(s.templates), func(row ui.ListRow) {
 			c := row.Context
 			title, note, kind := "", "", ""
 			if row.Index < len(s.resources) {
@@ -825,17 +875,21 @@ func (a *app) mcpCatalog(c *ui.Context, t *ui.Theme, d *requestDocument, u *mcpD
 				template := s.templates[row.Index-len(s.resources)]
 				title, note, kind = cmp.Or(template.Title, template.Name, template.URITemplate), template.URITemplate+" · "+cmp.Or(template.MIMEType, locales.UnknownType()), "template"
 			}
-			r := ui.Row(c).Padding(t.Space(uikit.SpaceM), t.Space(uikit.SpaceM)).Gap(t.Space(uikit.SpaceM)).AlignItems(ui.Center).Radius(uikit.RadiusControl)
+			// TODO(mygo 1.0): .Padding(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			r := ui.Row(c).Style(style.Padding(t.Space(uikit.SpaceM), t.Space(uikit.SpaceM)), style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center), style.Radius(uikit.RadiusControl))
 			if row.Hovered() {
+				// TODO(mygo 1.0): .Background is an attribute now: put s.Background(…) in the element's Style, given a signal or a function of the state
 				r.Background(t.SurfaceHover)
 			}
 			r.Children(func() {
-				ui.Column(c).Grow(1).MinWidth(0).Children(func() {
+				ui.Column(c).Style(style.Grow(1), style.MinWidth(0)).Children(func() {
 					uikit.Body(c, title)
 					uikit.Meta(c, note).SingleLine()
 				})
 				uikit.Meta(c, kind).SingleLine()
 			})
+			// TODO(mygo 1.0): RowClicked() is gone: use the collection's OnActivate or a row's OnClick
 			clicked = clicked || r.RowClicked()
 		}).Label(locales.Resources()).Grow(1).MinHeight(0).Padding(0, t.Space(uikit.SpaceM))
 		if clicked {
@@ -848,20 +902,23 @@ func (a *app) mcpCatalog(c *ui.Context, t *ui.Theme, d *requestDocument, u *mcpD
 		}
 	case 2:
 		if len(s.prompts) == 0 {
-			uikit.EmptyState(c, locales.NoPromptsListed(), locales.TheServerDidNotAdvertise3(), nil)
+			uikit.EmptyState(locales.NoPromptsListed(), locales.TheServerDidNotAdvertise3(), nil)
 			return
 		}
 		u.catalog.Selected = &u.catalogRow
 		clicked := false
-		uikit.DataList(c, &u.catalog, len(s.prompts), func(row ui.ListRow) {
+		uikit.DataList(&u.catalog, len(s.prompts), func(row ui.ListRow) {
 			c := row.Context
 			prompt := s.prompts[row.Index]
-			r := ui.Row(c).Padding(t.Space(uikit.SpaceM), t.Space(uikit.SpaceM)).Gap(t.Space(uikit.SpaceM)).AlignItems(ui.Center).Radius(uikit.RadiusControl)
+			// TODO(mygo 1.0): .Padding(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			r := ui.Row(c).Style(style.Padding(t.Space(uikit.SpaceM), t.Space(uikit.SpaceM)), style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center), style.Radius(uikit.RadiusControl))
 			if row.Hovered() {
+				// TODO(mygo 1.0): .Background is an attribute now: put s.Background(…) in the element's Style, given a signal or a function of the state
 				r.Background(t.SurfaceHover)
 			}
 			r.Children(func() {
-				ui.Column(c).Grow(1).MinWidth(0).Children(func() {
+				ui.Column(c).Style(style.Grow(1), style.MinWidth(0)).Children(func() {
 					uikit.Body(c, cmp.Or(prompt.Title, prompt.Name))
 					if prompt.Description != "" {
 						uikit.Meta(c, prompt.Description).MaxLines(2)
@@ -869,6 +926,7 @@ func (a *app) mcpCatalog(c *ui.Context, t *ui.Theme, d *requestDocument, u *mcpD
 				})
 				uikit.Meta(c, prompt.Name).SingleLine()
 			})
+			// TODO(mygo 1.0): RowClicked() is gone: use the collection's OnActivate or a row's OnClick
 			clicked = clicked || r.RowClicked()
 		}).Label(locales.Prompts()).Grow(1).MinHeight(0).Padding(0, t.Space(uikit.SpaceM))
 		if clicked {
@@ -878,18 +936,21 @@ func (a *app) mcpCatalog(c *ui.Context, t *ui.Theme, d *requestDocument, u *mcpD
 	}
 }
 
-func (a *app) mcpSessionPane(c *ui.Context, t *ui.Theme, u *mcpDocument, s mcpSnapshot) {
+func (a *app) mcpSessionPane(t *ui.Theme, u *mcpDocument, s mcpSnapshot) {
+	c := ui.Current()
 	info := s.connection
-	ui.Scroll(c).Grow(1).MinHeight(0).Padding(0, t.Space(uikit.SpaceL)).Children(func() {
-		ui.Column(c).Selectable().Gap(t.Space(uikit.SpaceM)).Children(func() {
+	// TODO(mygo 1.0): .Padding(t.Space(uikit.SpaceL)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	ui.ScrollView().Style(style.Grow(1), style.MinHeight(0), style.Padding(0, t.Space(uikit.SpaceL))).Children(func() {
+		// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		ui.Column().Selectable().Style(style.Gap(t.Space(uikit.SpaceM))).Children(func() {
 			server := cmp.Or(s.server.Title, s.server.Name, locales.McpServer())
-			uikit.Body(c, server+" "+s.server.Version).FontWeight(500)
-			uikit.Meta(c, locales.McpVersion(cmp.Or(s.server.ProtocolVersion, locales.UnknownLower()), info.Transport)).SingleLine()
+			uikit.Body(server + " " + s.server.Version).FontWeight(500)
+			uikit.Meta(locales.McpVersion(cmp.Or(s.server.ProtocolVersion, locales.UnknownLower()), info.Transport)).SingleLine()
 			if info.Endpoint != "" {
-				uikit.Meta(c, locales.EndpointValue(info.Endpoint)).SingleLine()
+				uikit.Meta(locales.EndpointValue(info.Endpoint)).SingleLine()
 			}
 			if info.Command != "" {
-				uikit.Meta(c, locales.McpCommandSummary(info.Command, info.ArgsCount, info.EnvCount)).MaxLines(2)
+				uikit.Meta(locales.McpCommandSummary(info.Command, info.ArgsCount, info.EnvCount)).MaxLines(2)
 			}
 			var settings []string
 			settings = append(settings, "timeout "+cmp.Or(info.Timeout, "none"))
@@ -901,15 +962,19 @@ func (a *app) mcpSessionPane(c *ui.Context, t *ui.Theme, u *mcpDocument, s mcpSn
 			if info.Proxied {
 				settings = append(settings, "through capture proxy")
 			}
-			uikit.Meta(c, strings.Join(settings, " · ")).MaxLines(2)
-			ui.Row(c).Gap(t.Space(uikit.SpaceM)).AlignItems(ui.Center).Children(func() {
-				uikit.Meta(c, locales.Capabilities()).Grow(1)
-				uikit.SecondaryButton(c, locales.CopyCapabilities()).OnClick(func() { c.Services().WriteClipboard(s.server.Capabilities) })
+			uikit.Meta(strings.Join(settings, " · ")).MaxLines(2)
+			// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			ui.Row().Style(style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
+				uikit.Meta(locales.Capabilities()).Grow(1)
+				uikit.SecondaryButton(locales.CopyCapabilities()).OnClick(func() {
+					// TODO(mygo 1.0): c.Services is gone: take c := ui.Current() before a goroutine starts and change signals in c.Post
+					c.Services().WriteClipboard(s.server.Capabilities)
+				})
 			})
-			uikit.DataBody(c, s.server.Capabilities)
+			uikit.DataBody(s.server.Capabilities)
 			if s.server.Instructions != "" {
-				uikit.Meta(c, locales.ServerInstructions()).Padding(t.Space(uikit.SpaceM), 0, 0, 0)
-				uikit.Body(c, s.server.Instructions)
+				uikit.Meta(locales.ServerInstructions()).Padding(t.Space(uikit.SpaceM), 0, 0, 0)
+				uikit.Body(s.server.Instructions)
 			}
 		})
 	})

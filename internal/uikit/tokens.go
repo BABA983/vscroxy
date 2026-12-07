@@ -6,6 +6,7 @@ package uikit
 import (
 	"math"
 
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 )
 
@@ -183,7 +184,7 @@ const (
 // workspace has no shadow.
 type shadowLayer struct {
 	x, y, blur, spread float32
-	light, dark        ui.Color
+	light, dark        style.Color
 }
 
 type Shadow struct {
@@ -192,27 +193,27 @@ type Shadow struct {
 
 var (
 	ShadowSmall = Shadow{layers: []shadowLayer{
-		{0, 1, 3, 0, ui.RGBA(0, 0, 0, 0.1), ui.RGBA(0, 0, 0, 0.1)},
-		{0, 1, 2, -1, ui.RGBA(0, 0, 0, 0.1), ui.RGBA(0, 0, 0, 0.1)},
+		{0, 1, 3, 0, style.RGBA(0, 0, 0, 0.1), style.RGBA(0, 0, 0, 0.1)},
+		{0, 1, 2, -1, style.RGBA(0, 0, 0, 0.1), style.RGBA(0, 0, 0, 0.1)},
 	}}
 	ShadowKbd = Shadow{layers: []shadowLayer{
-		{0, 0, 0, HairlineWidth, ui.RGBA(0, 0, 0, 0.1), ui.RGBA(255, 255, 255, 0.1)},
-		{0, 1, 3, 0, ui.RGBA(0, 0, 0, 0.1), ui.RGBA(0, 0, 0, 0.1)},
-		{0, 1, 2, -1, ui.RGBA(0, 0, 0, 0.1), ui.RGBA(0, 0, 0, 0.1)},
+		{0, 0, 0, HairlineWidth, style.RGBA(0, 0, 0, 0.1), style.RGBA(255, 255, 255, 0.1)},
+		{0, 1, 3, 0, style.RGBA(0, 0, 0, 0.1), style.RGBA(0, 0, 0, 0.1)},
+		{0, 1, 2, -1, style.RGBA(0, 0, 0, 0.1), style.RGBA(0, 0, 0, 0.1)},
 	}}
 	ShadowPopover = Shadow{layers: []shadowLayer{
-		{0, 0, 0, HairlineWidth, ui.RGBA(0, 0, 0, 0.08), ui.RGBA(255, 255, 255, 0.1)},
-		{0, 4, 6, -1, ui.RGBA(0, 0, 0, 0.1), ui.RGBA(0, 0, 0, 0.1)},
-		{0, 2, 4, -2, ui.RGBA(0, 0, 0, 0.1), ui.RGBA(0, 0, 0, 0.1)},
+		{0, 0, 0, HairlineWidth, style.RGBA(0, 0, 0, 0.08), style.RGBA(255, 255, 255, 0.1)},
+		{0, 4, 6, -1, style.RGBA(0, 0, 0, 0.1), style.RGBA(0, 0, 0, 0.1)},
+		{0, 2, 4, -2, style.RGBA(0, 0, 0, 0.1), style.RGBA(0, 0, 0, 0.1)},
 	}}
 	ShadowDialog = Shadow{layers: []shadowLayer{
-		{0, 10, 15, -3, ui.RGBA(0, 0, 0, 0.1), ui.RGBA(0, 0, 0, 0.1)},
-		{0, 4, 6, -4, ui.RGBA(0, 0, 0, 0.1), ui.RGBA(0, 0, 0, 0.1)},
+		{0, 10, 15, -3, style.RGBA(0, 0, 0, 0.1), style.RGBA(0, 0, 0, 0.1)},
+		{0, 4, 6, -4, style.RGBA(0, 0, 0, 0.1), style.RGBA(0, 0, 0, 0.1)},
 	}}
 	ShadowMenu = Shadow{layers: []shadowLayer{
-		{0, 0, 0, HairlineWidth, ui.RGBA(0, 0, 0, 0.08), ui.RGBA(255, 255, 255, 0.1)},
-		{0, 4, 6, -1, ui.RGBA(0, 0, 0, 0.1), ui.RGBA(0, 0, 0, 0.8)},
-		{0, 2, 4, -2, ui.RGBA(0, 0, 0, 0.1), ui.RGBA(0, 0, 0, 0.6)},
+		{0, 0, 0, HairlineWidth, style.RGBA(0, 0, 0, 0.08), style.RGBA(255, 255, 255, 0.1)},
+		{0, 4, 6, -1, style.RGBA(0, 0, 0, 0.1), style.RGBA(0, 0, 0, 0.8)},
+		{0, 2, 4, -2, style.RGBA(0, 0, 0, 0.1), style.RGBA(0, 0, 0, 0.6)},
 	}}
 )
 

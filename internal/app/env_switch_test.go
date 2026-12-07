@@ -18,8 +18,9 @@ func environmentShortcutApp(t *testing.T) (*app, *requestDocument, *ui.Tester, f
 	d := openCleanTab(a, "Request", "https://example.test/")
 	d.composeTab, d.bodyMode, d.composeBody = composeTabBody, "Raw", `{"a":1}`
 	var takesText bool
-	tt := ui.NewTester(func(c *ui.Context) {
-		a.view(c)
+	tt := ui.NewTester(func() {
+		c := ui.Current()
+		a.view()
 		takesText = c.FocusTakesText()
 	}, 1280, 800)
 	tt.SetLocale("en-US")
@@ -94,9 +95,10 @@ func TestEnvironmentShortcutNeedsARequestTab(t *testing.T) {
 	a := workspaceApp()
 	a.envs = []environment{{Name: "Local"}, {Name: "Staging"}}
 	var c *ui.Context
-	tt := ui.NewTester(func(ctx *ui.Context) {
+	tt := ui.NewTester(func() {
+		ctx := ui.Current()
 		c = ctx
-		a.view(ctx)
+		a.view()
 	}, 1280, 800)
 	tt.Frame()
 	x := pick(a.actions(c), "environment.pick")
@@ -117,9 +119,10 @@ func TestEnvironmentShortcutOpensTheEditorWithoutAnEnvironment(t *testing.T) {
 	a := workspaceApp()
 	openCleanTab(a, "Request", "https://example.test/")
 	var c *ui.Context
-	tt := ui.NewTester(func(ctx *ui.Context) {
+	tt := ui.NewTester(func() {
+		ctx := ui.Current()
 		c = ctx
-		a.view(ctx)
+		a.view()
 	}, 1280, 800)
 	tt.Frame()
 	if x := pick(a.actions(c), "environment.pick"); !x.enabled {

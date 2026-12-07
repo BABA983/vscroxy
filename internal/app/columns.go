@@ -10,6 +10,7 @@ import (
 	"github.com/baba983/vscroxy/internal/inspect"
 	"github.com/baba983/vscroxy/internal/uikit"
 	"github.com/baba983/vscroxy/locales"
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 )
 
@@ -285,7 +286,7 @@ func (a *app) openColumn() {
 }
 
 // columnModal adds a column from a header or a query parameter.
-func (a *app) columnModal(c *ui.Context, t *ui.Theme) {
+func (a *app) columnModal(t *ui.Theme) {
 	if !a.columnOpen {
 		return
 	}
@@ -308,13 +309,15 @@ func (a *app) columnModal(c *ui.Context, t *ui.Theme) {
 	}) {
 		problem = locales.TableHasColumn()
 	}
-	uikit.Modal(c, &a.columnOpen, locales.AddColumn2(), func() {
-		uikit.DialogColumn(c, uikit.DialogSmall).Children(func() {
-			uikit.DialogTitle(c, locales.AddColumn2())
-			ui.Scroll(c).MinHeight(0).Gap(t.Space(uikit.SpaceL)).Padding(0, t.Space(uikit.SpaceXS)).Children(func() {
-				ui.Form(c, func() {
-					ui.Field(c, locales.From(), func() {
-						uikit.SelectLabels(c, &draft.Source, columnSources, optionLabel).Label(locales.ColumnSource()).Width(uikit.WidthFieldWide)
+	uikit.Modal(&a.columnOpen, locales.AddColumn2(), func() {
+		uikit.DialogColumn(uikit.DialogSmall).Children(func() {
+			uikit.DialogTitle(locales.AddColumn2())
+			// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceL)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			// TODO(mygo 1.0): .Padding(t.Space(uikit.SpaceXS)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			ui.ScrollView().Style(s.MinHeight(0), s.Gap(t.Space(uikit.SpaceL)), s.Padding(0, t.Space(uikit.SpaceXS))).Children(func() {
+				ui.Form(func() {
+					ui.Field(locales.From(), func() {
+						uikit.SelectLabels(&draft.Source, columnSources, optionLabel).Label(locales.ColumnSource()).Width(uikit.WidthFieldWide)
 					}).
 						Description(map[string]string{
 							sourceHeader:         "The response's header, or the request's when the response has none.",
@@ -332,24 +335,25 @@ func (a *app) columnModal(c *ui.Context, t *ui.Theme) {
 					if draft.body() {
 						placeholder = "/data/user/id"
 					}
+					// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 					if draft.Source != sourceGraphQL {
-						ui.Field(c, locales.Name(), func() {
-							uikit.Input(c, &draft.Name).Label(locales.ColumnNameOrJsonPointer()).Placeholder(placeholder).AutoFocus()
+						ui.Field(locales.Name(), func() {
+							uikit.Input(&draft.Name).Label(locales.ColumnNameOrJsonPointer()).Placeholder(placeholder).AutoFocus()
 						}).Error(problem)
 					} else if problem != "" {
-						uikit.Hint(c, problem)
+						uikit.Hint(problem)
 					}
 				})
 				if draft.body() {
-					uikit.Hint(c, locales.ReadsCompleteRetainedJsonOff()).FillWidth()
+					uikit.Hint(locales.ReadsCompleteRetainedJsonOff()).FillWidth()
 				}
-				uikit.Meta(c, locales.RightClickTheTableS())
+				uikit.Meta(locales.RightClickTheTableS())
 			})
-			uikit.DialogFooter(c).Children(func() {
-				if uikit.SecondaryButton(c, locales.Cancel()).Clicked() {
+			uikit.DialogFooter().Children(func() {
+				if uikit.SecondaryButton(locales.Cancel()).Clicked() {
 					a.columnOpen = false
 				}
-				if uikit.PrimaryButton(c, locales.AddColumn2()).Disabled(name == "" || problem != "").Clicked() {
+				if uikit.PrimaryButton(locales.AddColumn2()).Disabled(name == "" || problem != "").Clicked() {
 					a.setCustomColumns(append(slices.Clone(a.customColumns), customColumn{Source: draft.Source, Name: name}))
 					a.columnOpen = false
 				}

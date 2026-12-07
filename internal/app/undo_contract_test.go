@@ -235,7 +235,7 @@ func TestTextFieldKeepsUndoShortcutWhileFocused(t *testing.T) {
 	a.deleteFlows([]flow{a.flows[0]})
 	var c *ui.Context
 	var focusInFrame bool
-	tt := ui.NewTester(func(ctx *ui.Context) { c = ctx; focusInFrame = ctx.FocusTakesText(); a.view(ctx) }, 1280, 800)
+	tt := ui.NewTester(func() { ctx := ui.Current(); c = ctx; focusInFrame = ctx.FocusTakesText(); a.view() }, 1280, 800)
 	tt.Frame()
 	// The palette's field is a text field with its own undo history. Its
 	// focus is set by the frame itself, unlike a label a click may miss.

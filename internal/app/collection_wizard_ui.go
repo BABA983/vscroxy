@@ -10,25 +10,37 @@ import (
 
 	"github.com/baba983/vscroxy/internal/uikit"
 	"github.com/baba983/vscroxy/locales"
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/oneo-me/onevra/source/icons/lucide"
 )
 
 var collectionSteps = []string{"Scope", "Endpoints", "Variables", "Structure", "Examples", "Done"}
 
-func (a *app) collectionWizardModal(c *ui.Context, t *ui.Theme) {
+func (a *app) collectionWizardModal(t *ui.Theme) {
+	c := ui.Current()
 	w := &a.collectionUI
 	if !w.open {
 		return
 	}
+	// TODO(mygo 1.0): c.Size() returns a ui.Reader[ui.Size] (.Get().Width, .Get().Height) in 1.0: read it with Get in a binding to follow it
 	_, height := c.Size()
-	dialog := uikit.Modal(c, &w.open, locales.CreateCollection2(), func() {
+	dialog := uikit.Modal(&w.open, locales.CreateCollection2(), func() {
+		// TODO(mygo 1.0): c.OnShortcut is gone: ui.Shortcut(mods, key, fn), for as long as the component is shown; for the keys while the focus is inside an element, el.OnShortcut(mods, key, fn)
 		c.OnShortcut(0, ui.KeyEscape, func() { w.open = false })
-		uikit.DialogColumn(c, 1080).Height(min(620, height-100)).Gap(t.Space(uikit.SpaceL)).Children(func() {
-			uikit.DialogTitle(c, locales.CreateCollection2())
-			ui.Row(c).Gap(t.Space(uikit.SpaceM)).FillWidth().Children(func() {
+		uikit.DialogColumn(1080).Height(min(620, height-100)).Gap(t.Space(uikit.SpaceL)).Children(func() {
+			uikit.DialogTitle(locales.CreateCollection2())
+			// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			ui.Row().Style(s.Gap(t.Space(uikit.SpaceM)), s.Width(s.Fill)).Children(func() {
+				// TODO(mygo 1.0): this loop runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 				for i, label := range collectionSteps {
-					ui.Row(c.Key(label)).Grow(1).Gap(t.Space(uikit.SpaceM)).Height(36).AlignItems(ui.Center).BorderWidth(0, 0, 1, 0).BorderColor(t.Border).Children(func() {
+					underline := t.Border
+					if i == w.step {
+						underline = t.Accent
+					}
+					// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+					// TODO(mygo 1.0): .BorderColor(underline) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.BorderColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+					ui.Row().Key(label).Style(s.Grow(1), s.Gap(t.Space(uikit.SpaceM)), s.Height(36), s.Align(s.Center), s.BorderColor(underline), s.BorderWidth(0, 0, 1, 0)).Children(func() {
 						mark := strconv.Itoa(i + 1)
 						if i < w.step {
 							mark = "✓"
@@ -41,34 +53,33 @@ func (a *app) collectionWizardModal(c *ui.Context, t *ui.Theme) {
 						} else if i == w.step {
 							color, background = t.AccentText, t.Accent
 						}
-						ui.Box(c).Size(22, 22).Radius(11).Background(background).Border(1, t.Border).Center().Children(func() { uikit.Caption(c, mark).TextColor(color) })
-						text := uikit.Body(c, label).SingleLine()
+						// TODO(mygo 1.0): .Background(background) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+						// TODO(mygo 1.0): .Border(t.Border) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Border(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+						ui.Box().Size(22, 22).Style(s.Radius(11), s.Background(background), s.BorderWidth(1), s.BorderColor(t.Border), s.Align(s.Center), s.Justify(s.Center)).Children(func() { uikit.Caption(mark).TextColor(color) })
+						text := uikit.Body(label).SingleLine()
 						if i == w.step {
 							text.TextColor(t.Accent).FontWeight(500)
 						}
-					}).BorderColor(func() ui.Color {
-						if i == w.step {
-							return t.Accent
-						}
-						return t.Border
-					}())
+					})
 				}
 			})
-			ui.Row(c).Grow(1).MinHeight(0).Gap(t.Space(uikit.SpaceXL)).AlignItems(ui.Stretch).Disabled(w.building != nil).Children(func() {
-				ui.Scroll(c.Key("settings-" + strconv.Itoa(w.step))).Basis(0).Grow(1).MinWidth(0).MinHeight(0).Gap(t.Space(uikit.SpaceL)).Children(func() {
+			// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceXL)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			ui.Row().Style(s.Grow(1), s.MinHeight(0), s.Gap(t.Space(uikit.SpaceXL)), s.Align(s.Stretch)).Disabled(w.building != nil).Children(func() {
+				// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceL)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+				ui.ScrollView().Key("settings-"+strconv.Itoa(w.step)).Style(s.Basis(0), s.Grow(1), s.MinWidth(0), s.MinHeight(0), s.Gap(t.Space(uikit.SpaceL))).Children(func() {
 					switch w.step {
 					case 0:
-						a.collectionScopeEditor(c, t)
+						a.collectionScopeEditor(t)
 					case 1:
-						a.collectionEndpointsEditor(c, t)
+						a.collectionEndpointsEditor(t)
 					case 2:
-						a.collectionVariablesEditor(c, t)
+						a.collectionVariablesEditor(t)
 					case 3:
-						a.collectionStructureEditor(c, t)
+						a.collectionStructureEditor(t)
 					case 4:
-						a.collectionExamplesEditor(c, t)
+						a.collectionExamplesEditor(t)
 					case 5:
-						uikit.DialogTitle(c, locales.ReadyToCreate())
+						uikit.DialogTitle(locales.ReadyToCreate())
 						n, examples := 0, 0
 						for _, g := range w.groups {
 							if g.include {
@@ -80,44 +91,53 @@ func (a *app) collectionWizardModal(c *ui.Context, t *ui.Theme) {
 								}
 							}
 						}
-						uikit.Body(c, locales.RequestsAndExamples(n, examples))
-						uikit.Body(c, locales.CollectionLabel(cmp.Or(w.destination, w.name)))
-						uikit.Body(c, locales.EnvironmentLabel(w.environmentLabel()))
-						uikit.Checkbox(c, &w.generateAPI, locales.AlsoGenerateOpenApiDraft())
-						uikit.Hint(c, locales.TheApiDraftOpensIn())
-						uikit.Hint(c, locales.RequestsAndExamplesMayContain())
+						uikit.Body(locales.RequestsAndExamples(n, examples))
+						uikit.Body(locales.CollectionLabel(cmp.Or(w.destination, w.name)))
+						uikit.Body(locales.EnvironmentLabel(w.environmentLabel()))
+						uikit.Checkbox(&w.generateAPI, locales.AlsoGenerateOpenApiDraft())
+						uikit.Hint(locales.TheApiDraftOpensIn())
+						uikit.Hint(locales.RequestsAndExamplesMayContain())
 					}
 				})
-				ui.Column(c.Key("preview-"+strconv.Itoa(w.step))).Basis(0).Grow(1.15).MinWidth(0).MinHeight(0).Padding(t.Space(uikit.SpaceL)).Gap(t.Space(uikit.SpaceL)).Background(uikit.Colors(t).Window).Border(1, t.Border).Radius(uikit.RadiusPanel).Children(func() {
+				// TODO(mygo 1.0): .Padding(t.Space(uikit.SpaceL)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+				// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceL)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+				// TODO(mygo 1.0): .Background(uikit.Colors(t).Window) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+				// TODO(mygo 1.0): .Border(t.Border) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Border(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+				ui.Column().Key("preview-"+strconv.Itoa(w.step)).Style(s.Basis(0), s.Grow(1.15), s.MinWidth(0), s.MinHeight(0), s.Padding(t.Space(uikit.SpaceL)), s.Gap(t.Space(uikit.SpaceL)), s.Background(uikit.Colors(t).Window), s.BorderWidth(1), s.BorderColor(t.Border), s.Radius(uikit.RadiusPanel)).Children(func() {
 					if w.step == 3 || w.step == 5 {
-						a.collectionWizardTree(c, t)
+						a.collectionWizardTree(t)
 						return
 					}
+					// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 					if w.step == 0 {
-						uikit.DialogTitle(c, locales.HostsInScope())
-						ui.Scroll(c).Grow(1).MinHeight(0).Gap(t.Space(uikit.SpaceM)).Children(func() {
+						uikit.DialogTitle(locales.HostsInScope())
+						// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+						ui.ScrollView().Style(s.Grow(1), s.MinHeight(0), s.Gap(t.Space(uikit.SpaceM))).Children(func() {
 							for _, h := range w.hosts {
-								uikit.Mono(c, h.origin).SingleLine()
+								uikit.Mono(h.origin).SingleLine()
 							}
 						})
 						return
 					}
 					if len(w.groups) == 0 {
-						uikit.Hint(c, locales.NoEndpointsInThisScope())
+						uikit.Hint(locales.NoEndpointsInThisScope())
 						return
 					}
 					w.active = min(w.active, len(w.groups)-1)
 					g := w.groups[w.active]
-					uikit.DialogTitle(c, g.method+" "+g.template).Font(uikit.FontMono).SingleLine()
-					uikit.Meta(c, locales.OriginCapturedRequests(g.origin, len(g.flows))).SingleLine()
+					uikit.DialogTitle(g.method + " " + g.template).Font(uikit.FontMono).SingleLine()
+					uikit.Meta(locales.OriginCapturedRequests(g.origin, len(g.flows))).SingleLine()
+					// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 					if w.step == 4 {
-						ui.Scroll(c).Grow(1).MinHeight(0).Gap(t.Space(uikit.SpaceM)).Children(func() {
+						// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+						ui.ScrollView().Style(s.Grow(1), s.MinHeight(0), s.Gap(t.Space(uikit.SpaceM))).Children(func() {
 							for _, i := range g.flows {
 								f := w.flows[i]
-								ui.Row(c.Key(i)).Gap(t.Space(uikit.SpaceM)).Height(uikit.HeightControl).Children(func() {
-									uikit.Tip(c, uikit.Mono(c, cmp.Or(f.path, f.url)).Grow(1).MinWidth(0).SingleLine(), f.url)
-									uikit.Mono(c, strconv.Itoa(f.status)).TextColor(uikit.StatusColor(f.status, t)).Width(32)
-									uikit.Meta(c, fmt.Sprintf("%d ms", f.millis)).Width(52)
+								// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+								ui.Row().Key(i).Style(s.Gap(t.Space(uikit.SpaceM)), s.Height(uikit.HeightControl)).Children(func() {
+									uikit.Tip(uikit.Mono(cmp.Or(f.path, f.url)).Grow(1).MinWidth(0).SingleLine(), f.url)
+									uikit.Mono(strconv.Itoa(f.status)).TextColor(uikit.StatusColor(f.status, t)).Width(32)
+									uikit.Meta(fmt.Sprintf("%d ms", f.millis)).Width(52)
 								})
 							}
 						})
@@ -126,48 +146,49 @@ func (a *app) collectionWizardModal(c *ui.Context, t *ui.Theme) {
 					// Never read a spilled request just to paint a preview.
 					f := w.latest(g)
 					if f.reqFile != "" {
-						uikit.Hint(c, locales.RequestBodyIsOnDisk())
+						uikit.Hint(locales.RequestBodyIsOnDisk())
 						return
 					}
 					r, err := w.requestFor(g)
 					if err != nil {
-						uikit.Hint(c, err.Error())
+						uikit.Hint(err.Error())
 						return
 					}
-					uikit.Meta(c, r.Name+" · "+r.Collection).SingleLine()
+					uikit.Meta(r.Name + " · " + r.Collection).SingleLine()
 					preview := r.Method + " " + r.URL + "\n\n" + r.Headers
 					// Do not echo credentials even when Leave in requests is selected.
 					for _, credential := range w.credentials {
 						preview = strings.ReplaceAll(preview, credential.value, "••••")
 					}
-					ui.Scroll(c).Grow(1).MinHeight(0).Children(func() {
-						uikit.Mono(c, preview+"\n\n"+r.Body).Selectable()
+					ui.ScrollView().Style(s.Grow(1), s.MinHeight(0)).Children(func() {
+						uikit.Mono(preview + "\n\n" + r.Body).Selectable()
+						// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 						if body, notice := f.bodyPreview(true); body != "" {
-							ui.Divider(c)
-							uikit.Meta(c, locales.CapturedResponseDetail(f.status, cmp.Or(f.contentType(true), locales.UnknownType()))).SingleLine()
-							uikit.Mono(c, body+notice).Selectable().MaxLines(12)
+							ui.Divider()
+							uikit.Meta(locales.CapturedResponseDetail(f.status, cmp.Or(f.contentType(true), locales.UnknownType()))).SingleLine()
+							uikit.Mono(body + notice).Selectable().MaxLines(12)
 						}
 					})
-					uikit.Meta(c, locales.EnvironmentLabel(w.environmentLabel()))
+					uikit.Meta(locales.EnvironmentLabel(w.environmentLabel()))
 				})
 			})
 			if w.problem != "" {
-				uikit.ErrorText(c, w.problem)
+				uikit.ErrorText(w.problem)
 			}
-			uikit.DialogFooter(c).Children(func() {
+			uikit.DialogFooter().Children(func() {
 				message := locales.NothingSavedUntilCreate()
 				if w.building != nil {
 					message = locales.PreparingRequests()
 				}
-				uikit.Meta(c, message).Grow(1)
-				uikit.SecondaryButton(c, locales.Cancel()).OnClick(func() { w.open = false })
+				uikit.Meta(message).Grow(1)
+				uikit.SecondaryButton(locales.Cancel()).OnClick(func() { w.open = false })
 				if w.step > 0 {
-					uikit.SecondaryButton(c, locales.Back()).Disabled(w.building != nil).OnClick(func() { w.step--; w.problem = "" })
+					uikit.SecondaryButton(locales.Back()).Disabled(w.building != nil).OnClick(func() { w.step--; w.problem = "" })
 				}
 				if w.step < 5 {
-					uikit.PrimaryButton(c, locales.NextStep(collectionSteps[w.step+1])).Disabled(len(w.groups) == 0).OnClick(func() { w.step++; w.problem = "" })
+					uikit.PrimaryButton(locales.NextStep(collectionSteps[w.step+1])).Disabled(len(w.groups) == 0).OnClick(func() { w.step++; w.problem = "" })
 				} else {
-					uikit.PrimaryButton(c, locales.Create()).Disabled(w.building != nil).OnClick(a.createCollection)
+					uikit.PrimaryButton(locales.Create()).Disabled(w.building != nil).OnClick(a.createCollection)
 				}
 			})
 		})
@@ -186,28 +207,30 @@ func (w *collectionWizard) environmentLabel() string {
 	return w.environment
 }
 
-func (a *app) collectionScopeEditor(c *ui.Context, t *ui.Theme) {
+func (a *app) collectionScopeEditor(t *ui.Theme) {
 	w := &a.collectionUI
-	uikit.DialogTitle(c, locales.ChooseScope())
-	uikit.Body(c, locales.CapturedRequestsCount(len(w.flows)))
-	uikit.Checkbox(c, &w.static, locales.ExcludeStaticResources()).OnChange(w.regroup)
-	uikit.Checkbox(c, &w.tunnels, locales.ExcludeConnectTunnels()).OnChange(w.regroup)
-	uikit.Checkbox(c, &w.failed, locales.ExcludeNetworkFailures()).OnChange(w.regroup)
-	uikit.Hint(c, locales.Http4xxAnd5xxResponses())
-	uikit.Body(c, locales.ScopeSummary(len(w.scope()), len(w.flows)-len(w.scope()), len(w.groups)))
+	uikit.DialogTitle(locales.ChooseScope())
+	uikit.Body(locales.CapturedRequestsCount(len(w.flows)))
+	uikit.Checkbox(&w.static, locales.ExcludeStaticResources()).OnChange(w.regroup)
+	uikit.Checkbox(&w.tunnels, locales.ExcludeConnectTunnels()).OnChange(w.regroup)
+	uikit.Checkbox(&w.failed, locales.ExcludeNetworkFailures()).OnChange(w.regroup)
+	uikit.Hint(locales.Http4xxAnd5xxResponses())
+	uikit.Body(locales.ScopeSummary(len(w.scope()), len(w.flows)-len(w.scope()), len(w.groups)))
 }
 
-func (a *app) collectionEndpointsEditor(c *ui.Context, t *ui.Theme) {
+func (a *app) collectionEndpointsEditor(t *ui.Theme) {
 	w := &a.collectionUI
-	uikit.DialogTitle(c, locales.MergeEndpoints())
-	uikit.Hint(c, locales.SameMethodHostAndPath())
+	uikit.DialogTitle(locales.MergeEndpoints())
+	uikit.Hint(locales.SameMethodHostAndPath())
+	// TODO(mygo 1.0): this loop runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 	for i, g := range w.groups {
-		ui.Row(c.Key(g.id)).Gap(t.Space(uikit.SpaceM)).Height(uikit.HeightControl).Children(func() {
-			uikit.Checkbox(c, &g.include, "").Label(locales.IncludeRequest(g.method, g.template))
-			uikit.ToolbarButton(c, locales.EndpointNamed(g.method+" "+g.template), g.origin, i == w.active).Grow(1).MinWidth(0).Children(func() {
-				uikit.Mono(c, g.method).TextColor(uikit.MethodColor(g.method, t)).Width(46)
-				uikit.Mono(c, g.template).Grow(1).MinWidth(0).SingleLine()
-				uikit.Meta(c, locales.TimesCount(len(g.flows)))
+		// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		ui.Row().Key(g.id).Style(s.Gap(t.Space(uikit.SpaceM)), s.Height(uikit.HeightControl)).Children(func() {
+			uikit.Checkbox(&g.include, "").Label(locales.IncludeRequest(g.method, g.template))
+			uikit.ToolbarButton(locales.EndpointNamed(g.method+" "+g.template), g.origin, i == w.active).Grow(1).MinWidth(0).Children(func() {
+				uikit.Mono(g.method).TextColor(uikit.MethodColor(g.method, t)).Width(46)
+				uikit.Mono(g.template).Grow(1).MinWidth(0).SingleLine()
+				uikit.Meta(locales.TimesCount(len(g.flows)))
 			}).OnClick(func() { w.active = i })
 		})
 	}
@@ -215,13 +238,14 @@ func (a *app) collectionEndpointsEditor(c *ui.Context, t *ui.Theme) {
 		return
 	}
 	g := w.groups[min(w.active, len(w.groups)-1)]
-	ui.Divider(c)
-	uikit.Body(c, locales.PathTemplate())
-	uikit.Input(c, &g.template).Label(locales.PathTemplate()).Font(uikit.FontMono)
-	uikit.Hint(c, locales.UseIdForAWhole())
-	ui.Row(c).Gap(t.Space(uikit.SpaceM)).Wrap().Children(func() {
-		uikit.SecondaryButton(c, locales.Split()).Disabled(len(g.flows) < 2).OnClick(func() { w.split(w.active) })
-		uikit.MenuSelect(c, locales.MergeWith(), func(m *ui.Menu) {
+	ui.Divider()
+	uikit.Body(locales.PathTemplate())
+	uikit.Input(&g.template).Label(locales.PathTemplate()).Font(uikit.FontMono)
+	uikit.Hint(locales.UseIdForAWhole())
+	// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	ui.Row().Style(s.Gap(t.Space(uikit.SpaceM)), s.Wrap(true)).Children(func() {
+		uikit.SecondaryButton(locales.Split()).Disabled(len(g.flows) < 2).OnClick(func() { w.split(w.active) })
+		uikit.MenuSelect(locales.MergeWith(), func(m *ui.Menu) {
 			for i, other := range w.groups {
 				if other != g && other.origin == g.origin && other.method == g.method {
 					if m.Item(other.template).Chosen() {
@@ -236,40 +260,45 @@ func (a *app) collectionEndpointsEditor(c *ui.Context, t *ui.Theme) {
 	})
 }
 
-func (a *app) collectionVariablesEditor(c *ui.Context, t *ui.Theme) {
+func (a *app) collectionVariablesEditor(t *ui.Theme) {
 	w := &a.collectionUI
-	uikit.DialogTitle(c, locales.HostsEnvironment())
-	uikit.SelectLabels(c, &w.environment, append([]string{"New environment"}, a.envNames()...), optionLabel).Label(locales.TargetEnvironment())
+	uikit.DialogTitle(locales.HostsEnvironment())
+	uikit.SelectLabels(&w.environment, append([]string{"New environment"}, a.envNames()...), optionLabel).Label(locales.TargetEnvironment())
 	if w.environment == "New environment" {
-		uikit.Input(c, &w.environmentName).Label(locales.NewEnvironmentName())
+		uikit.Input(&w.environmentName).Label(locales.NewEnvironmentName())
 	}
+	// TODO(mygo 1.0): this loop runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 	for i := range w.hosts {
 		h := &w.hosts[i]
-		ui.Row(c.Key(h.origin)).Gap(t.Space(uikit.SpaceM)).Children(func() {
-			uikit.Input(c, &h.variable).Label(locales.HostVariable(h.origin)).Width(uikit.WidthPicker).Font(uikit.FontMono)
-			uikit.Tip(c, uikit.Mono(c, h.origin).SingleLine().Grow(1).MinWidth(0), h.origin)
+		// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		ui.Row().Key(h.origin).Style(s.Gap(t.Space(uikit.SpaceM))).Children(func() {
+			uikit.Input(&h.variable).Label(locales.HostVariable(h.origin)).Width(uikit.WidthPicker).Font(uikit.FontMono)
+			uikit.Tip(uikit.Mono(h.origin).SingleLine().Grow(1).MinWidth(0), h.origin)
 		})
 	}
-	ui.Divider(c)
-	uikit.DialogTitle(c, locales.Credentials())
-	uikit.Hint(c, locales.MatchingAuthorizationIsInheritedFrom())
+	ui.Divider()
+	uikit.DialogTitle(locales.Credentials())
+	uikit.Hint(locales.MatchingAuthorizationIsInheritedFrom())
+	// TODO(mygo 1.0): this loop runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 	for i := range w.credentials {
 		credential := &w.credentials[i]
-		ui.Column(c.Key(i)).Gap(t.Space(uikit.SpaceM)).Padding(0, 0, t.Space(uikit.SpaceM), 0).Children(func() {
-			uikit.Body(c, locales.CredentialSummary(credential.header, credential.count))
-			uikit.Input(c, &credential.variable).Label(locales.CredentialVariable(i + 1)).Font(uikit.FontMono)
-			uikit.SelectLabels(c, &credential.storage, []string{credentialCurrent, credentialVault, credentialKeep}, optionLabel).Label(locales.StoreCredential(i + 1))
+		// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		// TODO(mygo 1.0): .Padding(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		ui.Column().Key(i).Style(s.Gap(t.Space(uikit.SpaceM)), s.Padding(0, 0, t.Space(uikit.SpaceM), 0)).Children(func() {
+			uikit.Body(locales.CredentialSummary(credential.header, credential.count))
+			uikit.Input(&credential.variable).Label(locales.CredentialVariable(i + 1)).Font(uikit.FontMono)
+			uikit.SelectLabels(&credential.storage, []string{credentialCurrent, credentialVault, credentialKeep}, optionLabel).Label(locales.StoreCredential(i + 1))
 			if credential.storage == credentialKeep {
-				uikit.Caption(c, locales.OriginalCredentialWillBeWritten()).TextColor(t.Warning)
+				uikit.Caption(locales.OriginalCredentialWillBeWritten()).TextColor(t.Warning)
 			}
 		})
 	}
 	if len(w.credentials) == 0 {
-		uikit.Meta(c, locales.NoAuthorizationCookieOrApi())
+		uikit.Meta(locales.NoAuthorizationCookieOrApi())
 	}
-	uikit.Hint(c, locales.CurrentValuesStayLocalAnd())
-	ui.Divider(c)
-	uikit.DialogTitle(c, locales.PathParameters())
+	uikit.Hint(locales.CurrentValuesStayLocalAnd())
+	ui.Divider()
+	uikit.DialogTitle(locales.PathParameters())
 	seen := map[string]bool{}
 	for _, g := range w.groups {
 		if !g.include {
@@ -279,20 +308,20 @@ func (a *app) collectionVariablesEditor(c *ui.Context, t *ui.Theme) {
 		actual := strings.Split(u.EscapedPath(), "/")
 		for i, part := range strings.Split(g.template, "/") {
 			if name, ok := strings.CutPrefix(part, ":"); ok && !seen[name] && i < len(actual) {
-				uikit.Mono(c, "{{"+name+"}} = "+actual[i]).SingleLine()
+				uikit.Mono("{{" + name + "}} = " + actual[i]).SingleLine()
 				seen[name] = true
 			}
 		}
 	}
-	uikit.Hint(c, locales.SameNamedParametersShareAn())
+	uikit.Hint(locales.SameNamedParametersShareAn())
 }
 
-func (a *app) collectionStructureEditor(c *ui.Context, t *ui.Theme) {
+func (a *app) collectionStructureEditor(t *ui.Theme) {
 	w := &a.collectionUI
-	uikit.Body(c, locales.CollectionName())
-	uikit.Input(c, &w.name).Label(locales.CollectionName()).Disabled(w.destination != "")
-	uikit.Body(c, locales.SaveTo())
-	uikit.MenuSelect(c, cmp.Or(w.destination, locales.NewCollectionMenu()), func(m *ui.Menu) {
+	uikit.Body(locales.CollectionName())
+	uikit.Input(&w.name).Label(locales.CollectionName()).Disabled(w.destination != "")
+	uikit.Body(locales.SaveTo())
+	uikit.MenuSelect(cmp.Or(w.destination, locales.NewCollectionMenu()), func(m *ui.Menu) {
 		if m.Item(locales.NewCollectionMenu()).Chosen() {
 			w.destination = ""
 		}
@@ -302,36 +331,41 @@ func (a *app) collectionStructureEditor(c *ui.Context, t *ui.Theme) {
 			}
 		}
 	}).Label(locales.SaveTo())
-	uikit.Body(c, locales.GroupBy())
-	uikit.Segmented(c, &w.grouping, locales.Host(), locales.PathPrefix(), locales.Flat()).OnChange(w.organize)
-	uikit.Hint(c, locales.DragOntoAFolderTo())
+	uikit.Body(locales.GroupBy())
+	uikit.Segmented(&w.grouping, locales.Host(), locales.PathPrefix(), locales.Flat()).OnChange(w.organize)
+	uikit.Hint(locales.DragOntoAFolderTo())
 	if len(w.groups) == 0 {
 		return
 	}
 	g := w.groups[min(w.active, len(w.groups)-1)]
-	uikit.Body(c, locales.SelectedRequest())
-	uikit.Mono(c, g.method+" "+g.template).SingleLine()
-	uikit.Input(c, &g.name).Label(locales.RequestName())
-	uikit.Input(c, &g.folder).Label(locales.RequestFolder()).Placeholder(locales.CollectionRoot())
-	ui.Row(c).Gap(t.Space(uikit.SpaceM)).Children(func() {
-		uikit.SecondaryButton(c, locales.MoveUp()).Disabled(w.active == 0).OnClick(func() { i := w.active; w.groups[i-1], w.groups[i] = w.groups[i], w.groups[i-1]; w.active-- })
-		uikit.SecondaryButton(c, locales.MoveDown()).Disabled(w.active == len(w.groups)-1).OnClick(func() { i := w.active; w.groups[i+1], w.groups[i] = w.groups[i], w.groups[i+1]; w.active++ })
+	uikit.Body(locales.SelectedRequest())
+	uikit.Mono(g.method + " " + g.template).SingleLine()
+	uikit.Input(&g.name).Label(locales.RequestName())
+	uikit.Input(&g.folder).Label(locales.RequestFolder()).Placeholder(locales.CollectionRoot())
+	// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	ui.Row().Style(s.Gap(t.Space(uikit.SpaceM))).Children(func() {
+		uikit.SecondaryButton(locales.MoveUp()).Disabled(w.active == 0).OnClick(func() { i := w.active; w.groups[i-1], w.groups[i] = w.groups[i], w.groups[i-1]; w.active-- })
+		uikit.SecondaryButton(locales.MoveDown()).Disabled(w.active == len(w.groups)-1).OnClick(func() { i := w.active; w.groups[i+1], w.groups[i] = w.groups[i], w.groups[i+1]; w.active++ })
 	})
 }
 
-func (a *app) collectionExamplesEditor(c *ui.Context, t *ui.Theme) {
+func (a *app) collectionExamplesEditor(t *ui.Theme) {
+	c := ui.Current()
 	w := &a.collectionUI
-	uikit.DialogTitle(c, locales.ChooseExamples())
-	uikit.Hint(c, locales.DefaultLatestSuccessfulResponseAnd())
+	uikit.DialogTitle(locales.ChooseExamples())
+	uikit.Hint(locales.DefaultLatestSuccessfulResponseAnd())
+	// TODO(mygo 1.0): this loop runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 	for index, g := range w.groups {
 		if !g.include {
 			continue
 		}
-		ui.Column(c.Key(g.id)).Gap(t.Space(uikit.SpaceM)).Children(func() {
-			uikit.ToolbarButton(c, locales.ExamplesFor(g.name), g.template, w.active == index).FillWidth().Children(func() { uikit.Mono(c, g.method+" "+g.template).SingleLine() }).OnClick(func() { w.active = index })
+		// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		ui.Column().Key(g.id).Style(s.Gap(t.Space(uikit.SpaceM))).Children(func() {
+			uikit.ToolbarButton(locales.ExamplesFor(g.name), g.template, w.active == index).FillWidth().Children(func() { uikit.Mono(g.method + " " + g.template).SingleLine() }).OnClick(func() { w.active = index })
 			for _, i := range g.flows {
 				f := w.flows[i]
 				selected := w.examples[i]
+				// TODO(mygo 1.0): c.Key is gone: give an element its key with .Key(k), and keyed rows with ui.For
 				uikit.Checkbox(c.Key(i), &selected, locales.StatusTimePath(f.status, f.at.Format("15:04:05"), cmp.Or(f.path, "/"))).
 					Label(locales.ExampleCapture(i)).Disabled(f.status < 200 || f.status > 599 || f.conn.error != "").OnClick(func() { w.examples[i] = selected })
 			}
@@ -339,9 +373,10 @@ func (a *app) collectionExamplesEditor(c *ui.Context, t *ui.Theme) {
 	}
 }
 
-func (a *app) collectionWizardTree(c *ui.Context, t *ui.Theme) {
+func (a *app) collectionWizardTree(t *ui.Theme) {
+	c := ui.Current()
 	w := &a.collectionUI
-	uikit.DialogTitle(c, cmp.Or(w.destination, w.name, locales.Collection()))
+	uikit.DialogTitle(cmp.Or(w.destination, w.name, locales.Collection()))
 	folders := []string{""}
 	for _, g := range w.groups {
 		if g.include && !slices.Contains(folders, g.folder) {
@@ -349,23 +384,32 @@ func (a *app) collectionWizardTree(c *ui.Context, t *ui.Theme) {
 		}
 	}
 	moveID, targetID, folder := "", "", ""
-	ui.Scroll(c).Grow(1).MinHeight(0).Gap(t.Space(uikit.SpaceXS)).Children(func() {
+	// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceXS)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	ui.ScrollView().Style(s.Grow(1), s.MinHeight(0), s.Gap(t.Space(uikit.SpaceXS))).Children(func() {
 		for _, name := range folders {
-			heading := ui.Row(c.Key("folder-" + name)).Gap(t.Space(uikit.SpaceM)).Height(uikit.HeightControl).AlignItems(ui.Center)
+			// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			heading := ui.Row().Key("folder-"+name).Style(s.Gap(t.Space(uikit.SpaceM)), s.Height(uikit.HeightControl), s.Align(s.Center))
+			// TODO(mygo 1.0): ui.DragOver is gone: use el.OnDragOver(func(v T, over bool) { … })
+			// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 			if _, over := ui.DragOver[string](heading); over {
+				// TODO(mygo 1.0): .Background is an attribute now: put s.Background(…) in the element's Style, given a signal or a function of the state
 				heading.Background(t.SurfaceHover)
 			}
+			// TODO(mygo 1.0): ui.Drop is gone: use el.OnDrop(func(v T, at ui.Point) { … })
+			// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 			if id, dropped := ui.Drop[string](heading); dropped {
 				moveID, folder = id, name
 			}
 			heading.Children(func() {
-				ui.Icon(c, lucide.Folder()).Size(uikit.IconInline, uikit.IconInline)
-				uikit.Body(c, cmp.Or(name, locales.CollectionRoot()))
+				ui.Icon(lucide.Folder()).Size(uikit.IconInline, uikit.IconInline)
+				uikit.Body(cmp.Or(name, locales.CollectionRoot()))
 			})
+			// TODO(mygo 1.0): this loop runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 			for i, g := range w.groups {
 				if !g.include || g.folder != name {
 					continue
 				}
+				// TODO(mygo 1.0): c.Key is gone: give an element its key with .Key(k), and keyed rows with ui.For
 				row := uikit.ToolbarButton(c.Key(g.id), locales.OrganizeNamed(g.name), g.method+" "+g.template, i == w.active).FillWidth().Drag(g.id)
 				if _, over := ui.DragOver[string](row); over {
 					row.BorderWidth(2, 0, 0, 0).BorderColor(t.Accent)
@@ -374,16 +418,16 @@ func (a *app) collectionWizardTree(c *ui.Context, t *ui.Theme) {
 					moveID, targetID, folder = id, g.id, name
 				}
 				row.Children(func() {
-					uikit.Meta(c, "⠿")
-					uikit.Mono(c, g.method).TextColor(uikit.MethodColor(g.method, t)).Width(46)
-					uikit.Body(c, g.name).Grow(1).MinWidth(0).SingleLine()
+					uikit.Meta("⠿")
+					uikit.Mono(g.method).TextColor(uikit.MethodColor(g.method, t)).Width(46)
+					uikit.Body(g.name).Grow(1).MinWidth(0).SingleLine()
 					n := 0
 					for _, j := range g.flows {
 						if w.examples[j] {
 							n++
 						}
 					}
-					uikit.Meta(c, locales.ExamplesCount(n))
+					uikit.Meta(locales.ExamplesCount(n))
 				}).OnClick(func() { w.active = i })
 			}
 		}

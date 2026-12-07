@@ -305,7 +305,7 @@ func TestSettingsSearchNeverIndexesSecretValues(t *testing.T) {
 			}
 		}
 	}
-	tt := ui.NewTester(func(c *ui.Context) { a.view(c) }, 900, 700)
+	tt := ui.NewTester(func() { a.view() }, 900, 700)
 	tt.Frame()
 	for _, text := range tt.Texts() {
 		for _, secret := range []string{socksSecret, upstreamSecret, "cert-passphrase-do-not-show", "server-passphrase-do-not-show", "token-do-not-show"} {

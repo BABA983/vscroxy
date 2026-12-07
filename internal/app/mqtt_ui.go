@@ -14,6 +14,7 @@ import (
 	"github.com/baba983/vscroxy/internal/request"
 	"github.com/baba983/vscroxy/internal/uikit"
 	"github.com/baba983/vscroxy/locales"
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/editor"
 	"github.com/google/uuid"
@@ -34,6 +35,7 @@ type mqttPublishDraft struct {
 	aliasText     string
 }
 
+// TODO(mygo 1.0): ui.ListState is gone: List takes items, a key and a row function; selection is a *ui.Signal[K] or a *ui.Set[K]
 type mqttDocument struct {
 	session *mqttSession
 	// recorded is the session whose summary History already holds.
@@ -293,38 +295,42 @@ func mqttRetainLabel(value string) string {
 
 // mqttEditor is the document's own tabs: connection, subscriptions, publish
 // drafts and the last will.
-func (a *app) mqttEditor(c *ui.Context, t *ui.Theme, d *requestDocument) {
+func (a *app) mqttEditor(t *ui.Theme, d *requestDocument) {
 	u := d.mqttState()
-	width := a.editorPaneWidthAt(c, &a.editorReqPane, draftPercent)
-	ui.Column(c).Fill().Children(func() {
-		protocolTabRow(c, &u.tab, locales.MqttEditorTabPrefix(), []string{
+	width := a.editorPaneWidthAt(&a.editorReqPane, draftPercent)
+	ui.Column().Style(style.Width(style.Fill), style.Height(style.Fill)).Children(func() {
+		protocolTabRow(&u.tab, locales.MqttEditorTabPrefix(), []string{
 			locales.Connection(), locales.Subscriptions(), locales.Publish(), locales.LastWill(),
 		}, width)
 		if u.problem != "" {
-			uikit.ErrorText(c, u.problem).MaxHeight(55).Padding(0, t.Space(uikit.SpaceL))
+			uikit.ErrorText(u.problem).MaxHeight(55).Padding(0, t.Space(uikit.SpaceL))
 		}
-		ui.Column(c).Grow(1).MinHeight(0).Padding(t.Space(uikit.SpaceM), t.Space(uikit.SpaceL)).Gap(t.Space(uikit.SpaceM)).Children(func() {
+		// TODO(mygo 1.0): .Padding(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		ui.Column().Style(style.Grow(1), style.MinHeight(0), style.Padding(t.Space(uikit.SpaceM), t.Space(uikit.SpaceL)), style.Gap(t.Space(uikit.SpaceM))).Children(func() {
 			switch u.tab {
 			case 0:
-				a.mqttConnectionTab(c, t, d, u)
+				a.mqttConnectionTab(t, d, u)
 			case 1:
-				a.mqttSubscriptionsTab(c, t, d, u)
+				a.mqttSubscriptionsTab(t, d, u)
 			case 2:
-				a.mqttPublishTab(c, t, d, u)
+				a.mqttPublishTab(t, d, u)
 			case 3:
-				a.mqttWillTab(c, t, d, u)
+				a.mqttWillTab(t, d, u)
 			}
 		})
 	})
 }
 
-func (a *app) mqttConnectionTab(c *ui.Context, t *ui.Theme, d *requestDocument, u *mqttDocument) {
+func (a *app) mqttConnectionTab(t *ui.Theme, d *requestDocument, u *mqttDocument) {
 	c1 := &d.mqttConfig
-	ui.Scroll(c).Grow(1).MinHeight(0).Gap(t.Space(uikit.SpaceXL)).Padding(0, t.Space(uikit.SpaceXS)).Children(func() {
-		uikit.SettingsGroup(c, locales.Broker(), func() {
-			uikit.SettingsRow(c, locales.Protocol(), func() ui.Element {
-				sel := uikit.Select(c, &u.version, []string{"MQTT 3.1.1", "MQTT 5.0"}).Label(locales.Protocol()).Width(uikit.WidthField)
-				uikit.Tip(c, sel, locales.PropertiesAndSubscriptionOptionsNeed())
+	// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceXL)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	// TODO(mygo 1.0): .Padding(t.Space(uikit.SpaceXS)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	ui.ScrollView().Style(style.Grow(1), style.MinHeight(0), style.Gap(t.Space(uikit.SpaceXL)), style.Padding(0, t.Space(uikit.SpaceXS))).Children(func() {
+		uikit.SettingsGroup(locales.Broker(), func() {
+			uikit.SettingsRow(locales.Protocol(), func() ui.Element {
+				sel := uikit.Select(&u.version, []string{"MQTT 3.1.1", "MQTT 5.0"}).Label(locales.Protocol()).Width(uikit.WidthField)
+				uikit.Tip(sel, locales.PropertiesAndSubscriptionOptionsNeed())
 				if sel.Changed() {
 					c1.Version = request.MQTT5
 					if u.version == "MQTT 3.1.1" {
@@ -333,160 +339,173 @@ func (a *app) mqttConnectionTab(c *ui.Context, t *ui.Theme, d *requestDocument, 
 				}
 				return sel
 			}, "")
-			uikit.SettingsRow(c, locales.ClientId(), func() ui.Element {
-				return ui.Row(c).Gap(t.Space(uikit.SpaceM)).AlignItems(ui.Center).Children(func() {
-					in := a.variableInput(c, "mqtt-client-id", &c1.ClientID, locales.MqttClientId(), d.composeCollection).
-						Placeholder(locales.BrokerAssignsOne()).Grow(1).MinWidth(0)
-					uikit.Tip(c, in, locales.Mqtt50MayLeave())
-					if uikit.SecondaryButton(c, locales.Generate()).Clicked() {
+			uikit.SettingsRow(locales.ClientId(), func() ui.Element {
+				// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+				return ui.Row().Style(style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
+					in := a.variableInput("mqtt-client-id", &c1.ClientID, locales.MqttClientId(), d.composeCollection).
+						Placeholder(locales.BrokerAssignsOne()).Style(style.Grow(1), style.MinWidth(0))
+					uikit.Tip(in, locales.Mqtt50MayLeave())
+					if uikit.SecondaryButton(locales.Generate()).Clicked() {
 						c1.ClientID = newMQTTClientID()
 					}
 				})
 			}, "")
-			uikit.SettingsRow(c, locales.Credentials(), func() ui.Element {
-				sel := uikit.SelectLabels(c, &u.authType, []string{"None", "Basic", "Inherit"}, optionLabel).
+			uikit.SettingsRow(locales.Credentials(), func() ui.Element {
+				sel := uikit.SelectLabels(&u.authType, []string{"None", "Basic", "Inherit"}, optionLabel).
 					Label(locales.MqttCredentials()).Width(uikit.WidthField).Height(uikit.HeightControl)
-				uikit.Tip(c, sel, locales.BasicBecomesTheMqttUsername())
+				uikit.Tip(sel, locales.BasicBecomesTheMqttUsername())
 				if sel.Changed() {
 					d.auth.Type = u.authType
 				}
 				return sel
 			}, "")
 			if d.auth.Type == "Basic" {
-				uikit.SettingsRow(c, locales.Username(), func() ui.Element {
-					return a.variableInput(c, "mqtt-username", &d.auth.Username, locales.MqttUsername(), d.composeCollection).Grow(1).MinWidth(0)
+				uikit.SettingsRow(locales.Username(), func() ui.Element {
+					return a.variableInput("mqtt-username", &d.auth.Username, locales.MqttUsername(), d.composeCollection).Style(style.Grow(1), style.MinWidth(0))
 				}, "")
-				uikit.SettingsRow(c, locales.Password(), func() ui.Element {
-					return a.variablePasswordInput(c, "mqtt-password", &d.auth.Password, locales.MqttPassword(), d.composeCollection).Grow(1).MinWidth(0)
+				uikit.SettingsRow(locales.Password(), func() ui.Element {
+					return a.variablePasswordInput("mqtt-password", &d.auth.Password, locales.MqttPassword(), d.composeCollection).Style(style.Grow(1), style.MinWidth(0))
 				}, "")
 			}
-			uikit.SettingsRow(c, locales.Session(), func() ui.Element {
-				return ui.Row(c).Gap(t.Space(uikit.SpaceL)).AlignItems(ui.Center).Children(func() {
-					if uikit.Checkbox(c, &u.cleanStart, locales.CleanStartSession()).Changed() {
+			uikit.SettingsRow(locales.Session(), func() ui.Element {
+				// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceL)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+				return ui.Row().Style(style.Gap(t.Space(uikit.SpaceL)), style.Align(style.Center)).Children(func() {
+					if uikit.Checkbox(&u.cleanStart, locales.CleanStartSession()).Changed() {
 						value := u.cleanStart
 						c1.CleanStart = &value
 					}
-					reconnect := uikit.Checkbox(c, &u.autoReconnect, locales.ReconnectAfterDrop())
-					uikit.Tip(c, reconnect, locales.AReconnectReAppliesThe())
+					reconnect := uikit.Checkbox(&u.autoReconnect, locales.ReconnectAfterDrop())
+					uikit.Tip(reconnect, locales.AReconnectReAppliesThe())
 					if reconnect.Changed() {
 						value := u.autoReconnect
 						c1.AutoReconnect = &value
 					}
 				})
 			}, "")
-			uikit.SettingsRow(c, locales.KeepAlive(), func() ui.Element {
-				return uikit.NumberField(c, &u.keepAliveText, &u.keepAlive, 0, 65535, 1, "s", locales.KeepAliveInSeconds(), "",
+			uikit.SettingsRow(locales.KeepAlive(), func() ui.Element {
+				return uikit.NumberField(&u.keepAliveText, &u.keepAlive, 0, 65535, 1, "s", locales.KeepAliveInSeconds(), "",
 					func() { c1.KeepAlive = int(u.keepAlive) })
 			}, locales.Seconds0DisablesKeepAlive())
-			uikit.SettingsRow(c, locales.ConnectTimeout(), func() ui.Element {
-				return uikit.NumberField(c, &u.connectTimeoutText, &u.connectTimeout, 0, 600000, 100, "ms",
+			uikit.SettingsRow(locales.ConnectTimeout(), func() ui.Element {
+				return uikit.NumberField(&u.connectTimeoutText, &u.connectTimeout, 0, 600000, 100, "ms",
 					locales.ConnectTimeoutInMilliseconds(), locales.MsForTcpTlsWebsocket(),
 					func() { c1.ConnectTimeoutMs = int(u.connectTimeout) })
 			}, "")
-			uikit.SettingsRow(c, locales.Tls(), func() ui.Element {
+			uikit.SettingsRow(locales.Tls(), func() ui.Element {
 				verify := a.inheritance(d.composeCollection).InheritSettings(d.settings).Verifies()
-				sw := uikit.Switch(c, &verify).Label(locales.VerifyBrokerCertificate())
-				uikit.Tip(c, sw, locales.MqttsAndWssVerifyThe())
+				sw := uikit.Switch(&verify).Label(locales.VerifyBrokerCertificate())
+				uikit.Tip(sw, locales.MqttsAndWssVerifyThe())
 				if sw.Changed() {
 					d.setVerify(verify)
 				}
 				return sw
 			}, "")
 			if !a.inheritance(d.composeCollection).InheritSettings(d.settings).Verifies() {
-				uikit.Callout(c, uikit.CalloutWarning, locales.CertificateVerificationIsOffThis3(), nil)
+				uikit.Callout(uikit.CalloutWarning, locales.CertificateVerificationIsOffThis3(), nil)
 			}
 		})
 		if c1.Version == request.MQTT5 {
-			mqttConnectPropertiesEditor(c, t, u, c1)
+			mqttConnectPropertiesEditor(t, u, c1)
 		}
 	})
 }
 
-func mqttConnectPropertiesEditor(c *ui.Context, t *ui.Theme, u *mqttDocument, c1 *request.MQTTConfig) {
-	uikit.SettingsGroup(c, locales.Mqtt50ConnectProperties(), func() {
-		uikit.SettingsRow(c, locales.SessionExpiry(), func() ui.Element {
-			return uikit.NumberField(c, &u.sessionExpiryText, &u.sessionExpiry, 0, 4294967295, 1, "s",
+func mqttConnectPropertiesEditor(t *ui.Theme, u *mqttDocument, c1 *request.MQTTConfig) {
+	uikit.SettingsGroup(locales.Mqtt50ConnectProperties(), func() {
+		uikit.SettingsRow(locales.SessionExpiry(), func() ui.Element {
+			return uikit.NumberField(&u.sessionExpiryText, &u.sessionExpiry, 0, 4294967295, 1, "s",
 				locales.MqttSessionExpiryInSeconds(), "",
 				func() { c1.Properties.SessionExpiry = int(u.sessionExpiry) })
 		}, locales.Seconds0EndsTheSession())
-		uikit.SettingsRow(c, locales.ReceiveMaximum(), func() ui.Element {
-			return uikit.NumberField(c, &u.receiveMaximumText, &u.receiveMaximum, 0, 65535, 1, "",
+		uikit.SettingsRow(locales.ReceiveMaximum(), func() ui.Element {
+			return uikit.NumberField(&u.receiveMaximumText, &u.receiveMaximum, 0, 65535, 1, "",
 				locales.MqttReceiveMaximum(), locales.N0LeavesTheBrokerS(),
 				func() { c1.Properties.ReceiveMaximum = int(u.receiveMaximum) })
 		}, "")
-		uikit.SettingsRow(c, locales.MaximumPacket(), func() ui.Element {
-			return uikit.NumberField(c, &u.maximumPacketText, &u.maximumPacketSize, 0, 268435455, 1, "B",
+		uikit.SettingsRow(locales.MaximumPacket(), func() ui.Element {
+			return uikit.NumberField(&u.maximumPacketText, &u.maximumPacketSize, 0, 268435455, 1, "B",
 				locales.MqttMaximumPacketSizeIn(), "",
 				func() { c1.Properties.MaximumPacketSize = int(u.maximumPacketSize) })
 		}, locales.Bytes0Advertises1Mib())
-		uikit.SettingsRow(c, locales.ResponseInformation(), func() ui.Element {
-			return uikit.Checkbox(c, &c1.Properties.RequestResponseInformation, locales.RequestResponseInformation())
+		uikit.SettingsRow(locales.ResponseInformation(), func() ui.Element {
+			return uikit.Checkbox(&c1.Properties.RequestResponseInformation, locales.RequestResponseInformation())
 		}, "")
-		uikit.SettingsRowMultiline(c, locales.UserProperties(), func() ui.Element {
-			return ui.Column(c).Children(func() { mqttPropertyEditor(c, t, &c1.Properties.UserProperties) })
+		uikit.SettingsRowMultiline(locales.UserProperties(), func() ui.Element {
+			return ui.Column().Children(func() { mqttPropertyEditor(t, &c1.Properties.UserProperties) })
 		}, "")
 	})
 }
 
-func (a *app) mqttSubscriptionsTab(c *ui.Context, t *ui.Theme, d *requestDocument, u *mqttDocument) {
+func (a *app) mqttSubscriptionsTab(t *ui.Theme, d *requestDocument, u *mqttDocument) {
 	c1 := &d.mqttConfig
 	s := u.session.snapshot()
 	// The count stays one line: a row with no room for it beside the three
 	// actions wraps it below them rather than breaking "2 active" in two.
-	ui.Row(c).Gap(t.Space(uikit.SpaceM)).GapY(t.Space(uikit.SpaceM)).AlignItems(ui.Center).Wrap().Children(func() {
-		if uikit.LinkButton(c, locales.AddTopic()).Clicked() {
+	// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	// TODO(mygo 1.0): .GapY(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.GapY(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	ui.Row().Style(style.Gap(t.Space(uikit.SpaceM)), style.GapY(t.Space(uikit.SpaceM)), style.Align(style.Center), style.Wrap(true)).Children(func() {
+		if uikit.LinkButton(locales.AddTopic()).Clicked() {
 			u.appendTopic(c1)
 		}
-		a.actionButton(c, "request.mqtt-subscribe", locales.SubscribeListed())
-		a.actionButton(c, "request.mqtt-unsubscribe", locales.UnsubscribeAll())
-		uikit.Meta(c, locales.ActiveSubscriptions(len(s.subscriptions))).SingleLine().Shrink(0)
+		a.actionButton("request.mqtt-subscribe", locales.SubscribeListed())
+		a.actionButton("request.mqtt-unsubscribe", locales.UnsubscribeAll())
+		uikit.Meta(locales.ActiveSubscriptions(len(s.subscriptions))).SingleLine().Shrink(0)
 	})
-	ui.Scroll(c).Grow(1).MinHeight(0).Gap(t.Space(uikit.SpaceM)).Children(func() {
+	// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	ui.ScrollView().Style(style.Grow(1), style.MinHeight(0), style.Gap(t.Space(uikit.SpaceM))).Children(func() {
 		if len(c1.Topics) == 0 {
-			uikit.Meta(c, locales.NoTopicFiltersYet())
+			uikit.Meta(locales.NoTopicFiltersYet())
 		}
 		removeTopic := -1
+		// TODO(mygo 1.0): this loop runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 		for i := range c1.Topics {
 			topic := &c1.Topics[i]
 			row := &u.topicRows[i]
-			ui.Column(c).Gap(t.Space(uikit.SpaceXS)).Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceM)).Radius(uikit.RadiusControl).Background(t.Surface).Children(func() {
-				ui.Row(c).Gap(t.Space(uikit.SpaceM)).AlignItems(ui.Center).Wrap().Children(func() {
-					in := a.variableInput(c, fmt.Sprintf("mqtt-topic-%d", i), &topic.Name, locales.TopicFilter(), d.composeCollection).
-						Placeholder(locales.MqttTopicExample()).Grow(1).Basis(uikit.WidthField).MinWidth(uikit.WidthField)
-					uikit.Tip(c, in, locales.TopicFiltersAcceptForOne())
+			// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceXS)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			// TODO(mygo 1.0): .Padding(t.Space(uikit.SpaceXS)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			// TODO(mygo 1.0): .Background(t.Surface) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			ui.Column().Style(style.Gap(t.Space(uikit.SpaceXS)), style.Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceM)), style.Radius(uikit.RadiusControl), style.Background(t.Surface)).Children(func() {
+				// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+				ui.Row().Style(style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center), style.Wrap(true)).Children(func() {
+					in := a.variableInput(fmt.Sprintf("mqtt-topic-%d", i), &topic.Name, locales.TopicFilter(), d.composeCollection).
+						Placeholder(locales.MqttTopicExample()).Style(style.Grow(1), style.Basis(uikit.WidthField), style.MinWidth(uikit.WidthField))
+					uikit.Tip(in, locales.TopicFiltersAcceptForOne())
 					// The select's own 140-point minimum would keep the row
 					// from fitting beside its four controls at 1280, so this
 					// one takes the 84 its labels need.
-					if uikit.SelectLabels(c, &row.qos, []string{"0", "1", "2"}, mqttQoSLabel).Label(locales.TopicQos()).Width(84).MinWidth(84).Changed() {
+					if uikit.SelectLabels(&row.qos, []string{"0", "1", "2"}, mqttQoSLabel).Label(locales.TopicQos()).Width(84).MinWidth(84).Changed() {
 						topic.QoS = mqttQoS(row.qos)
 					}
 					if i < len(u.topicSubscribe) {
-						if uikit.Checkbox(c, &u.topicSubscribe[i], locales.OnConnect()).Changed() {
+						if uikit.Checkbox(&u.topicSubscribe[i], locales.OnConnect()).Changed() {
 							value := u.topicSubscribe[i]
 							topic.Subscribe = &value
 						}
 					}
-					if uikit.RowIconButton(c, locales.RemoveTopic(i+1), locales.RemoveThisTopicFilter(), closeIcon).Clicked() {
+					if uikit.RowIconButton(locales.RemoveTopic(i+1), locales.RemoveThisTopicFilter(), closeIcon).Clicked() {
 						removeTopic = i
 					}
 				})
-				ui.Row(c).Gap(t.Space(uikit.SpaceL)).GapY(t.Space(uikit.SpaceM)).AlignItems(ui.Center).Wrap().Children(func() {
-					uikit.Checkbox(c, &topic.NoLocal, locales.NoLocal())
-					uikit.Checkbox(c, &topic.RetainAsPublished, locales.RetainAsPublished())
+				// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceL)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+				// TODO(mygo 1.0): .GapY(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.GapY(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+				ui.Row().Style(style.Gap(t.Space(uikit.SpaceL)), style.GapY(t.Space(uikit.SpaceM)), style.Align(style.Center), style.Wrap(true)).Children(func() {
+					uikit.Checkbox(&topic.NoLocal, locales.NoLocal())
+					uikit.Checkbox(&topic.RetainAsPublished, locales.RetainAsPublished())
 					if c1.Version == request.MQTT5 {
-						if uikit.SelectLabels(c, &row.retainHandling, []string{"0", "1", "2"}, mqttRetainLabel).Label(locales.RetainHandling()).Width(180).Changed() {
+						if uikit.SelectLabels(&row.retainHandling, []string{"0", "1", "2"}, mqttRetainLabel).Label(locales.RetainHandling()).Width(180).Changed() {
 							topic.RetainHandling = mqttQoS(row.retainHandling)
 						}
 					}
 				})
-				ui.Row(c).Gap(t.Space(uikit.SpaceM)).AlignItems(ui.Center).Children(func() {
-					uikit.Label(c, locales.SubscriptionId())
-					uikit.NumberField(c, &row.idText, &row.subscriptionID, 0, 268435455, 1, "",
+				// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+				ui.Row().Style(style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
+					uikit.Label(locales.SubscriptionId())
+					uikit.NumberField(&row.idText, &row.subscriptionID, 0, 268435455, 1, "",
 						locales.SubscriptionIdentifier(), "", func() { topic.SubscriptionIdentifier = int(row.subscriptionID) })
 				})
 				if c1.Version == request.MQTT5 {
-					uikit.Meta(c, locales.UserProperties()).Padding(0, t.Space(uikit.SpaceM)).SingleLine()
-					mqttPropertyEditor(c, t, &topic.UserProperties)
+					uikit.Meta(locales.UserProperties()).Padding(0, t.Space(uikit.SpaceM)).SingleLine()
+					mqttPropertyEditor(t, &topic.UserProperties)
 				}
 			})
 		}
@@ -496,7 +515,7 @@ func (a *app) mqttSubscriptionsTab(c *ui.Context, t *ui.Theme, d *requestDocumen
 	})
 }
 
-func (a *app) mqttPublishTab(c *ui.Context, t *ui.Theme, d *requestDocument, u *mqttDocument) {
+func (a *app) mqttPublishTab(t *ui.Theme, d *requestDocument, u *mqttDocument) {
 	c1 := &d.mqttConfig
 	labels := []string{"New message"}
 	for i := range c1.Messages {
@@ -511,36 +530,41 @@ func (a *app) mqttPublishTab(c *ui.Context, t *ui.Theme, d *requestDocument, u *
 			u.loadMessage(c1.Messages[index-1], index-1)
 		}
 	}
-	ui.Row(c).Gap(t.Space(uikit.SpaceM)).AlignItems(ui.Center).Wrap().Children(func() {
-		uikit.Select(c, &u.messagePick, labels).Label(locales.SavedMqttMessage()).Width(180)
-		if uikit.CompactButton(c, locales.New()).Clicked() {
+	// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	ui.Row().Style(style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center), style.Wrap(true)).Children(func() {
+		uikit.Select(&u.messagePick, labels).Label(locales.SavedMqttMessage()).Width(180)
+		if uikit.CompactButton(locales.New()).Clicked() {
 			u.newMessage()
 		}
-		if uikit.CompactButton(c, locales.Save()).Clicked() {
+		if uikit.CompactButton(locales.Save()).Clicked() {
 			u.saveMessage(c1)
 		}
-		if uikit.CompactButton(c, locales.Delete()).Clicked() {
+		if uikit.CompactButton(locales.Delete()).Clicked() {
 			u.deleteMessage(c1)
 		}
-		ui.Spacer(c)
-		a.primaryActionButton(c, "request.mqtt-publish", locales.Publish())
+		ui.Spacer()
+		a.primaryActionButton("request.mqtt-publish", locales.Publish())
 	})
-	ui.Scroll(c).Grow(1).MinHeight(0).Gap(t.Space(uikit.SpaceXL)).Padding(0, t.Space(uikit.SpaceXS)).Children(func() {
-		uikit.SettingsGroup(c, locales.Message(), func() {
-			uikit.SettingsRow(c, locales.Name(), func() ui.Element {
-				return uikit.Input(c, &u.publish.message.Name).Placeholder(locales.SavedMessageName()).Label(locales.MessageName())
+	// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceXL)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	// TODO(mygo 1.0): .Padding(t.Space(uikit.SpaceXS)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	ui.ScrollView().Style(style.Grow(1), style.MinHeight(0), style.Gap(t.Space(uikit.SpaceXL)), style.Padding(0, t.Space(uikit.SpaceXS))).Children(func() {
+		uikit.SettingsGroup(locales.Message(), func() {
+			uikit.SettingsRow(locales.Name(), func() ui.Element {
+				return uikit.Input(&u.publish.message.Name).Placeholder(locales.SavedMessageName()).Label(locales.MessageName())
 			}, "")
-			uikit.SettingsRow(c, locales.Topic(), func() ui.Element {
-				return a.variableInput(c, "mqtt-publish-topic", &u.publish.message.Topic, locales.PublishTopic(), d.composeCollection)
+			uikit.SettingsRow(locales.Topic(), func() ui.Element {
+				return a.variableInput("mqtt-publish-topic", &u.publish.message.Topic, locales.PublishTopic(), d.composeCollection)
 			}, "")
-			uikit.SettingsRowMultiline(c, locales.Payload(), func() ui.Element {
-				return ui.Column(c).Gap(t.Space(uikit.SpaceM)).Children(func() {
-					ui.Row(c).Gap(t.Space(uikit.SpaceM)).AlignItems(ui.Center).Children(func() {
-						if uikit.SelectLabels(c, &u.publish.message.Type, []string{"text", "json", "hex", "base64"}, optionLabel).Label(locales.PayloadEncoding()).Width(uikit.WidthNarrow).Changed() {
+			uikit.SettingsRowMultiline(locales.Payload(), func() ui.Element {
+				// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+				return ui.Column().Style(style.Gap(t.Space(uikit.SpaceM))).Children(func() {
+					// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+					ui.Row().Style(style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
+						if uikit.SelectLabels(&u.publish.message.Type, []string{"text", "json", "hex", "base64"}, optionLabel).Label(locales.PayloadEncoding()).Width(uikit.WidthNarrow).Changed() {
 							u.payloadEditor, u.payloadType = nil, ""
 						}
-						uikit.SelectLabels(c, &u.publish.qos, []string{"0", "1", "2"}, mqttQoSLabel).Label(locales.PublishQos()).Width(90)
-						uikit.Checkbox(c, &u.publish.message.Retain, locales.RetainMessage())
+						uikit.SelectLabels(&u.publish.qos, []string{"0", "1", "2"}, mqttQoSLabel).Label(locales.PublishQos()).Width(90)
+						uikit.Checkbox(&u.publish.message.Retain, locales.RetainMessage())
 					})
 					language := "text"
 					if u.publish.message.Type == "json" {
@@ -549,66 +573,71 @@ func (a *app) mqttPublishTab(c *ui.Context, t *ui.Theme, d *requestDocument, u *
 					if u.payloadType != language {
 						u.payloadType, u.payloadEditor = language, nil
 					}
-					mqttPayloadEditor(c, &u.publish.message.Payload, &u.payloadEditor, &u.payloadFor, locales.MqttPublishPayload(), language, 160)
+					mqttPayloadEditor(&u.publish.message.Payload, &u.payloadEditor, &u.payloadFor, locales.MqttPublishPayload(), language, 160)
 				})
 			}, locales.N1MibMaximum())
 		})
 		if c1.Version == request.MQTT5 {
-			a.mqttPublishPropertiesEditor(c, t, u, d.composeCollection)
+			a.mqttPublishPropertiesEditor(t, u, d.composeCollection)
 		}
 	})
 }
 
-func (a *app) mqttPublishPropertiesEditor(c *ui.Context, t *ui.Theme, u *mqttDocument, collection string) {
-	uikit.SettingsGroup(c, locales.Mqtt50PublishProperties(), func() {
-		uikit.SettingsRow(c, locales.Format(), func() ui.Element {
-			return uikit.Checkbox(c, &u.publish.message.Properties.PayloadFormat, locales.PayloadIsUtf8())
+func (a *app) mqttPublishPropertiesEditor(t *ui.Theme, u *mqttDocument, collection string) {
+	uikit.SettingsGroup(locales.Mqtt50PublishProperties(), func() {
+		uikit.SettingsRow(locales.Format(), func() ui.Element {
+			return uikit.Checkbox(&u.publish.message.Properties.PayloadFormat, locales.PayloadIsUtf8())
 		}, "")
-		uikit.SettingsRow(c, locales.ContentType(), func() ui.Element {
-			return uikit.Input(c, &u.publish.message.Properties.ContentType).Placeholder("application/json").Label(locales.MimeContentType())
+		uikit.SettingsRow(locales.ContentType(), func() ui.Element {
+			return uikit.Input(&u.publish.message.Properties.ContentType).Placeholder("application/json").Label(locales.MimeContentType())
 		}, "")
-		uikit.SettingsRow(c, locales.ResponseTopic(), func() ui.Element {
-			return a.variableInput(c, "mqtt-response-topic", &u.publish.message.Properties.ResponseTopic, locales.MqttResponseTopic(), collection)
+		uikit.SettingsRow(locales.ResponseTopic(), func() ui.Element {
+			return a.variableInput("mqtt-response-topic", &u.publish.message.Properties.ResponseTopic, locales.MqttResponseTopic(), collection)
 		}, "")
-		uikit.SettingsRow(c, locales.CorrelationData(), func() ui.Element {
-			return uikit.Input(c, &u.publish.message.Properties.CorrelationData).Placeholder(locales.OpaqueReplyCorrelationValue()).Label(locales.CorrelationData())
+		uikit.SettingsRow(locales.CorrelationData(), func() ui.Element {
+			return uikit.Input(&u.publish.message.Properties.CorrelationData).Placeholder(locales.OpaqueReplyCorrelationValue()).Label(locales.CorrelationData())
 		}, "")
-		uikit.SettingsRow(c, locales.Expiry(), func() ui.Element {
-			return uikit.NumberField(c, &u.publish.expiryText, &u.publish.expiry, 0, 4294967295, 1, "s",
+		uikit.SettingsRow(locales.Expiry(), func() ui.Element {
+			return uikit.NumberField(&u.publish.expiryText, &u.publish.expiry, 0, 4294967295, 1, "s",
 				locales.MessageExpiryInSeconds(), "",
 				func() { u.publish.message.Properties.MessageExpiry = int(u.publish.expiry) })
 		}, "")
-		uikit.SettingsRow(c, locales.TopicAlias(), func() ui.Element {
-			return uikit.NumberField(c, &u.publish.aliasText, &u.publish.alias, 0, 65535, 1, "",
+		uikit.SettingsRow(locales.TopicAlias(), func() ui.Element {
+			return uikit.NumberField(&u.publish.aliasText, &u.publish.alias, 0, 65535, 1, "",
 				locales.TopicAlias(), "",
 				func() { u.publish.message.Properties.TopicAlias = int(u.publish.alias) })
 		}, "")
-		uikit.SettingsRowMultiline(c, locales.UserProperties(), func() ui.Element {
-			return ui.Column(c).Children(func() { mqttPropertyEditor(c, t, &u.publish.message.Properties.UserProperties) })
+		uikit.SettingsRowMultiline(locales.UserProperties(), func() ui.Element {
+			return ui.Column().Children(func() { mqttPropertyEditor(t, &u.publish.message.Properties.UserProperties) })
 		}, "")
 	})
 }
 
-func (a *app) mqttWillTab(c *ui.Context, t *ui.Theme, d *requestDocument, u *mqttDocument) {
+func (a *app) mqttWillTab(t *ui.Theme, d *requestDocument, u *mqttDocument) {
 	c1 := &d.mqttConfig
-	ui.Scroll(c).Grow(1).MinHeight(0).Gap(t.Space(uikit.SpaceXL)).Padding(0, t.Space(uikit.SpaceXS)).Children(func() {
-		uikit.Checkbox(c, &c1.Will.Enabled, locales.PublishLastWill())
-		ui.Column(c).Disabled(!c1.Will.Enabled).Gap(t.Space(uikit.SpaceXL)).Children(func() {
-			uikit.SettingsGroup(c, locales.LastWill(), func() {
-				uikit.SettingsRow(c, locales.Topic(), func() ui.Element {
-					return a.variableInput(c, "mqtt-will-topic", &c1.Will.Topic, locales.LastWillTopic(), d.composeCollection)
+	// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceXL)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	// TODO(mygo 1.0): .Padding(t.Space(uikit.SpaceXS)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	ui.ScrollView().Style(style.Grow(1), style.MinHeight(0), style.Gap(t.Space(uikit.SpaceXL)), style.Padding(0, t.Space(uikit.SpaceXS))).Children(func() {
+		uikit.Checkbox(&c1.Will.Enabled, locales.PublishLastWill())
+		// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceXL)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		ui.Column().Disabled(!c1.Will.Enabled).Style(style.Gap(t.Space(uikit.SpaceXL))).Children(func() {
+			uikit.SettingsGroup(locales.LastWill(), func() {
+				uikit.SettingsRow(locales.Topic(), func() ui.Element {
+					return a.variableInput("mqtt-will-topic", &c1.Will.Topic, locales.LastWillTopic(), d.composeCollection)
 				}, "")
-				uikit.SettingsRowMultiline(c, locales.Payload(), func() ui.Element {
-					return ui.Column(c).Gap(t.Space(uikit.SpaceM)).Children(func() {
-						ui.Row(c).Gap(t.Space(uikit.SpaceM)).AlignItems(ui.Center).Children(func() {
-							if uikit.SelectLabels(c, &u.willType, []string{"text", "json", "hex", "base64"}, optionLabel).Label(locales.WillPayloadEncoding()).Width(uikit.WidthNarrow).Changed() {
+				uikit.SettingsRowMultiline(locales.Payload(), func() ui.Element {
+					// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+					return ui.Column().Style(style.Gap(t.Space(uikit.SpaceM))).Children(func() {
+						// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+						ui.Row().Style(style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
+							if uikit.SelectLabels(&u.willType, []string{"text", "json", "hex", "base64"}, optionLabel).Label(locales.WillPayloadEncoding()).Width(uikit.WidthNarrow).Changed() {
 								c1.Will.Type = u.willType
 								u.willPayloadEditor, u.willPayloadType = nil, ""
 							}
-							if uikit.Select(c, &u.willQoS, []string{"0", "1", "2"}).Label(locales.WillQos()).Width(64).Changed() {
+							if uikit.Select(&u.willQoS, []string{"0", "1", "2"}).Label(locales.WillQos()).Width(64).Changed() {
 								c1.Will.QoS = mqttQoS(u.willQoS)
 							}
-							uikit.Checkbox(c, &c1.Will.Retain, locales.RetainMessage())
+							uikit.Checkbox(&c1.Will.Retain, locales.RetainMessage())
 						})
 						language := "text"
 						if c1.Will.Type == "json" {
@@ -617,57 +646,59 @@ func (a *app) mqttWillTab(c *ui.Context, t *ui.Theme, d *requestDocument, u *mqt
 						if u.willPayloadType != language {
 							u.willPayloadType, u.willPayloadEditor = language, nil
 						}
-						mqttPayloadEditor(c, &c1.Will.Payload, &u.willPayloadEditor, &u.willPayloadFor, locales.MqttLastWillPayload(), language, 140)
+						mqttPayloadEditor(&c1.Will.Payload, &u.willPayloadEditor, &u.willPayloadFor, locales.MqttLastWillPayload(), language, 140)
 					})
 				}, "")
 			})
 			if c1.Version == request.MQTT5 {
-				a.mqttWillPropertiesEditor(c, t, d, u)
+				a.mqttWillPropertiesEditor(t, d, u)
 			}
 		})
 	})
 }
 
-func (a *app) mqttWillPropertiesEditor(c *ui.Context, t *ui.Theme, d *requestDocument, u *mqttDocument) {
+func (a *app) mqttWillPropertiesEditor(t *ui.Theme, d *requestDocument, u *mqttDocument) {
 	c1 := &d.mqttConfig
-	uikit.SettingsGroup(c, locales.Mqtt50WillProperties(), func() {
-		uikit.SettingsRow(c, locales.Delay(), func() ui.Element {
-			return uikit.NumberField(c, &u.willDelayText, &u.willDelay, 0, 4294967295, 1, "s",
+	uikit.SettingsGroup(locales.Mqtt50WillProperties(), func() {
+		uikit.SettingsRow(locales.Delay(), func() ui.Element {
+			return uikit.NumberField(&u.willDelayText, &u.willDelay, 0, 4294967295, 1, "s",
 				locales.WillDelayInSeconds(), "",
 				func() { c1.Will.Properties.WillDelay = int(u.willDelay) })
 		}, "")
-		uikit.SettingsRow(c, locales.Expiry(), func() ui.Element {
-			return uikit.NumberField(c, &u.willExpiryText, &u.willExpiry, 0, 4294967295, 1, "s",
+		uikit.SettingsRow(locales.Expiry(), func() ui.Element {
+			return uikit.NumberField(&u.willExpiryText, &u.willExpiry, 0, 4294967295, 1, "s",
 				locales.WillMessageExpiryInSeconds(), "",
 				func() { c1.Will.Properties.MessageExpiry = int(u.willExpiry) })
 		}, "")
-		uikit.SettingsRow(c, locales.Format(), func() ui.Element {
-			return uikit.Checkbox(c, &c1.Will.Properties.PayloadFormat, locales.PayloadIsUtf8())
+		uikit.SettingsRow(locales.Format(), func() ui.Element {
+			return uikit.Checkbox(&c1.Will.Properties.PayloadFormat, locales.PayloadIsUtf8())
 		}, "")
-		uikit.SettingsRow(c, locales.ContentType(), func() ui.Element {
-			return uikit.Input(c, &c1.Will.Properties.ContentType).Placeholder("application/json").Label(locales.WillMimeContentType())
+		uikit.SettingsRow(locales.ContentType(), func() ui.Element {
+			return uikit.Input(&c1.Will.Properties.ContentType).Placeholder("application/json").Label(locales.WillMimeContentType())
 		}, "")
-		uikit.SettingsRow(c, locales.ResponseTopic(), func() ui.Element {
-			return a.variableInput(c, "mqtt-will-response", &c1.Will.Properties.ResponseTopic, locales.WillResponseTopic(), d.composeCollection)
+		uikit.SettingsRow(locales.ResponseTopic(), func() ui.Element {
+			return a.variableInput("mqtt-will-response", &c1.Will.Properties.ResponseTopic, locales.WillResponseTopic(), d.composeCollection)
 		}, "")
-		uikit.SettingsRow(c, locales.CorrelationData(), func() ui.Element {
-			return uikit.Input(c, &c1.Will.Properties.CorrelationData).Placeholder(locales.OpaqueReplyCorrelationValue()).Label(locales.WillCorrelationData())
+		uikit.SettingsRow(locales.CorrelationData(), func() ui.Element {
+			return uikit.Input(&c1.Will.Properties.CorrelationData).Placeholder(locales.OpaqueReplyCorrelationValue()).Label(locales.WillCorrelationData())
 		}, "")
-		uikit.SettingsRowMultiline(c, locales.UserProperties(), func() ui.Element {
-			return ui.Column(c).Children(func() { mqttPropertyEditor(c, t, &c1.Will.Properties.UserProperties) })
+		uikit.SettingsRowMultiline(locales.UserProperties(), func() ui.Element {
+			return ui.Column().Children(func() { mqttPropertyEditor(t, &c1.Will.Properties.UserProperties) })
 		}, "")
 	})
 }
 
 // mqttPropertyEditor edits ordered key/value user properties.
-func mqttPropertyEditor(c *ui.Context, t *ui.Theme, props *[]request.MQTTProperty) {
+func mqttPropertyEditor(t *ui.Theme, props *[]request.MQTTProperty) {
+	// TODO(mygo 1.0): this loop runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 	for i := 0; i < len(*props); i++ {
 		property := &(*props)[i]
 		removed := false
-		ui.Row(c).Gap(t.Space(uikit.SpaceXS)).AlignItems(ui.Center).Children(func() {
-			uikit.Input(c, &property.Key).Placeholder("key").Label(locales.PropertyKey()).Grow(1).MinWidth(0)
-			uikit.Input(c, &property.Value).Placeholder("value").Label(locales.PropertyValue()).Grow(1).MinWidth(0)
-			if uikit.RowIconButton(c, locales.RemoveProperty(i+1), locales.RemoveThisUserProperty(), closeIcon).Clicked() {
+		// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceXS)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		ui.Row().Style(style.Gap(t.Space(uikit.SpaceXS)), style.Align(style.Center)).Children(func() {
+			uikit.Input(&property.Key).Placeholder("key").Label(locales.PropertyKey()).Grow(1).MinWidth(0)
+			uikit.Input(&property.Value).Placeholder("value").Label(locales.PropertyValue()).Grow(1).MinWidth(0)
+			if uikit.RowIconButton(locales.RemoveProperty(i+1), locales.RemoveThisUserProperty(), closeIcon).Clicked() {
 				*props = slices.Delete(*props, i, i+1)
 				removed = true
 			}
@@ -676,9 +707,10 @@ func mqttPropertyEditor(c *ui.Context, t *ui.Theme, props *[]request.MQTTPropert
 			break
 		}
 	}
+	// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 	if len(*props) < 64 {
-		ui.Row(c).AlignItems(ui.Center).Children(func() {
-			if uikit.LinkButton(c, locales.AddProperty(), plusIcon).Clicked() {
+		ui.Row().Style(style.Align(style.Center)).Children(func() {
+			if uikit.LinkButton(locales.AddProperty(), plusIcon).Clicked() {
 				*props = append(*props, request.MQTTProperty{})
 			}
 		})
@@ -687,33 +719,38 @@ func mqttPropertyEditor(c *ui.Context, t *ui.Theme, props *[]request.MQTTPropert
 
 // mqttResponse is the live timeline: connection events, sent and received
 // messages, their properties and a bounded payload view.
-func (a *app) mqttResponse(c *ui.Context, t *ui.Theme, d *requestDocument) {
+func (a *app) mqttResponse(t *ui.Theme, d *requestDocument) {
+	c := ui.Current()
 	u := d.mqttState()
 	s := u.session.snapshot()
-	width := a.editorPaneWidthAt(c, &a.editorRespPane, 100-draftPercent)
-	ui.Column(c).Fill().Bind(&a.editorRespPane).Children(func() {
+	width := a.editorPaneWidthAt(&a.editorRespPane, 100-draftPercent)
+	// TODO(mygo 1.0): Bind is gone: keep the element with .Ref(&el)
+	ui.Column().Style(style.Width(style.Fill), style.Height(style.Fill)).Bind(&a.editorRespPane).Children(func() {
 		// A row centres the title in the pane header: text given the height
 		// alone is drawn from the top of its box.
-		ui.Row(c).FillWidth().Height(uikit.HeightTabs).Padding(0, t.Space(uikit.SpaceL)).AlignItems(ui.Center).Children(func() {
-			uikit.Body(c, locales.MqttMessages()).SingleLine()
+		// TODO(mygo 1.0): .Padding(t.Space(uikit.SpaceL)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		ui.Row().Style(style.Width(style.Fill), style.Height(uikit.HeightTabs), style.Padding(0, t.Space(uikit.SpaceL)), style.Align(style.Center)).Children(func() {
+			uikit.Body(locales.MqttMessages()).SingleLine()
 		})
 		if u.session == nil {
-			uikit.EmptyState(c, locales.NoMqttConnectionYet(), locales.ConnectToPublishAndSubscribe(), nil)
+			uikit.EmptyState(locales.NoMqttConnectionYet(), locales.ConnectToPublishAndSubscribe(), nil)
 			return
 		}
 		if s.problem != "" {
-			uikit.ErrorText(c, s.problem).MaxHeight(55).Padding(0, t.Space(uikit.SpaceL))
+			uikit.ErrorText(s.problem).MaxHeight(55).Padding(0, t.Space(uikit.SpaceL))
 		}
-		ui.Row(c).Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceL)).Gap(t.Space(uikit.SpaceM)).AlignItems(ui.Center).Children(func() {
-			uikit.Input(c, &u.query).Label(locales.SearchMqttMessages()).Placeholder(locales.SearchTopicPayloadOrProperties()).Grow(1).MinWidth(0)
-			uikit.Meta(c, locales.RetainedPreview3(len(s.events), s.evicted, s.dropped)).SingleLine()
+		// TODO(mygo 1.0): .Padding(t.Space(uikit.SpaceXS)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		ui.Row().Style(style.Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceL)), style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
+			uikit.Input(&u.query).Label(locales.SearchMqttMessages()).Placeholder(locales.SearchTopicPayloadOrProperties()).Grow(1).MinWidth(0)
+			uikit.Meta(locales.RetainedPreview3(len(s.events), s.evicted, s.dropped)).SingleLine()
 		})
 		events, _ := filterMQTTEvents(a, u, s.events, u.query)
 		if len(events) == 0 {
 			if strings.TrimSpace(u.query) != "" {
-				uikit.EmptyState(c, locales.NoMatchingMqttMessages(), locales.ChangeTheSearchOrWait2(), nil)
+				uikit.EmptyState(locales.NoMatchingMqttMessages(), locales.ChangeTheSearchOrWait2(), nil)
 			} else {
-				uikit.EmptyState(c, locales.NoMqttMessagesYet(), locales.PublishOrWaitForThe(), nil)
+				uikit.EmptyState(locales.NoMqttMessagesYet(), locales.PublishOrWaitForThe(), nil)
 			}
 			return
 		}
@@ -721,7 +758,7 @@ func (a *app) mqttResponse(c *ui.Context, t *ui.Theme, d *requestDocument) {
 			u.list.Selected = &u.selected
 			u.list.Key = func(i int) any { return events[i].seq }
 			u.list.Label = func(i int) string { return locales.MqttEvent(events[i].seq, events[i].name) }
-			uikit.DataListIndexed(c, &u.list, len(events), func(i int) {
+			uikit.DataListIndexed(&u.list, len(events), func(i int) {
 				e := events[i]
 				direction := eventLifecycle
 				switch {
@@ -740,7 +777,7 @@ func (a *app) mqttResponse(c *ui.Context, t *ui.Theme, d *requestDocument) {
 				} else {
 					payload = eventText(e.payload)
 				}
-				eventRow(c, direction, payload, fallback, mqttEventMeta(e), u.query)
+				eventRow(direction, payload, fallback, mqttEventMeta(e), u.query)
 			}).Grow(1)
 		}
 		detail := func() {
@@ -755,44 +792,48 @@ func (a *app) mqttResponse(c *ui.Context, t *ui.Theme, d *requestDocument) {
 				u.readerText = mqttEventText(e, u.payloadView)
 				u.reader = &editor.State{Buffer: editor.NewBuffer(u.readerText), ReadOnly: true, NoScrollPastEnd: true, SoftWrap: true, Label: locales.MqttMessage()}
 			}
-			ui.Column(c).Fill().Children(func() {
-				ui.Row(c).Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceM)).Gap(t.Space(uikit.SpaceM)).AlignItems(ui.Center).Children(func() {
-					uikit.Meta(c, e.direction+" · "+e.name).Grow(1).SingleLine()
+			ui.Column().Style(style.Width(style.Fill), style.Height(style.Fill)).Children(func() {
+				// TODO(mygo 1.0): .Padding(t.Space(uikit.SpaceXS)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+				// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+				ui.Row().Style(style.Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceM)), style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
+					uikit.Meta(e.direction + " · " + e.name).Grow(1).SingleLine()
 					if e.direction != "System" {
-						uikit.Tabs(c, &u.payloadView, "MQTT payload view", locales.Text(), locales.Json(), locales.Hex()).Width(170)
+						uikit.Tabs(&u.payloadView, "MQTT payload view", locales.Text(), locales.Json(), locales.Hex()).Width(170)
 					}
 					// The payload tabs keep their width beside the copy, so the
 					// copy is its icon, as in the protobuf and SSE views.
+					// TODO(mygo 1.0): c.Services is gone: take c := ui.Current() before a goroutine starts and change signals in c.Post
 					services, text := c.Services(), u.readerText
-					if uikit.IconButton(c, locales.CopyShownMessage(), locales.CopyShownMessage(), copyIcon).Clicked() {
+					if uikit.IconButton(locales.CopyShownMessage(), locales.CopyShownMessage(), copyIcon).Clicked() {
 						services.WriteClipboard(text)
 					}
 				})
 				if e.properties != "" {
-					uikit.DataMeta(c, e.properties).TextColor(t.TextMuted).MaxHeight(90).Padding(0, t.Space(uikit.SpaceM))
+					uikit.DataMeta(e.properties).TextColor(t.TextMuted).MaxHeight(90).Padding(0, t.Space(uikit.SpaceM))
 				}
 				if note := mqttEventNote(e, u.payloadView); note != "" {
 					// The retained cap and a non-UTF-8 fallback describe the
 					// payload above it; the editor and Copy keep the bytes.
-					uikit.Meta(c, note).Padding(0, t.Space(uikit.SpaceM)).SingleLine()
+					uikit.Meta(note).Padding(0, t.Space(uikit.SpaceM)).SingleLine()
 				}
-				requestCodeEditor(c, u.reader)
+				requestCodeEditor(u.reader)
 			})
 		}
 		// The 240-point list leaves the detail too little room under 600: a
 		// JSON payload soft-wraps inside its numbers. There the list goes
 		// above the detail at 40% of the height, as other narrow panes stack.
 		if width > 0 && width < 600 {
-			uikit.SplitVerticalPercent(c, &u.stackShare, list, detail).SplitReset(40).Grow(1).MinHeight(0)
+			uikit.SplitVerticalPercent(&u.stackShare, list, detail).SplitReset(40).Grow(1).MinHeight(0)
 			return
 		}
-		uikit.Split(c, &u.split, list, detail).Grow(1)
+		uikit.Split(&u.split, list, detail).Grow(1)
 	})
 }
 
 // mqttPayloadEditor is the authored payload editor with a fixed height, for a
 // form that scrolls instead of giving its children the remaining height.
-func mqttPayloadEditor(c *ui.Context, text *string, state **editor.State, seen *string, label, language string, height float32) {
+func mqttPayloadEditor(text *string, state **editor.State, seen *string, label, language string, height float32) {
+	c := ui.Current()
 	if *state == nil || *seen != *text {
 		buf := editor.NewBuffer(*text)
 		if language == "json" {
@@ -801,9 +842,10 @@ func mqttPayloadEditor(c *ui.Context, text *string, state **editor.State, seen *
 		*state = &editor.State{Buffer: buf, NoScrollPastEnd: true, SoftWrap: true, Label: label}
 		*seen = *text
 	}
-	ui.Box(c).Height(height).FillWidth().Children(func() { requestCodeEditor(c, *state) })
+	ui.Box().Style(style.Height(height), style.Width(style.Fill)).Children(func() { requestCodeEditor(*state) })
 	if current := (*state).Buffer.String(); current != *text {
 		*text, *seen = current, current
+		// TODO(mygo 1.0): c.Invalidate is gone: change a signal, and what reads it updates (from a goroutine, in c.Post)
 		c.Invalidate()
 	}
 }
@@ -946,6 +988,7 @@ func (a *app) connectMQTT(d *requestDocument) {
 	u.session = openMQTTSession(prepared.URL, r, in, vars, cfg, proxy, verify, tlsConfig, a.invalidate)
 	u.fuzzyGen++
 	u.problem, u.query, u.readerKey, u.reader, u.selected = "", "", "", nil, 0
+	// TODO(mygo 1.0): ui.ListState is gone: List takes items, a key and a row function; selection is a *ui.Signal[K] or a *ui.Set[K]
 	u.list = ui.ListState{}
 	d.composeWaiting, d.sendCancel, d.sendCancelling = true, u.session.cancel, false
 	d.historyPick, d.comparing = 0, false

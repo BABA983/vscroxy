@@ -10,12 +10,12 @@ import (
 
 // settleBodyFind draws until the bar owns the focus and the commands read
 // that binding. A first pass can hand the focus to the workbench instead.
-func settleBodyFind(t *testing.T, a *app, tt *ui.Tester, c *ui.Context) *editor.FindBar {
+func settleBodyFind(t *testing.T, a *app, tt *ui.Tester) *editor.FindBar {
 	t.Helper()
 	for range 6 {
 		tt.Frame()
 		state := &a.bodyFind[0]
-		if state.find != nil && state.handle.FocusWithin(c) {
+		if state.find != nil && state.handle.FocusWithin() {
 			return state.find
 		}
 		a.bodyText[0].Run(editor.Find)
@@ -29,11 +29,11 @@ func settleBodyFind(t *testing.T, a *app, tt *ui.Tester, c *ui.Context) *editor.
 // key in a tester is not the contract; the registry's owner and its focus
 // precondition are. Focus can move for a frame while a tester builds, so let
 // the bar settle before asking the registry as the tests do when opening it.
-func runFindToggle(t *testing.T, a *app, tt *ui.Tester, c *ui.Context, id string) {
+func runFindToggle(t *testing.T, a *app, tt *ui.Tester, id string) {
 	t.Helper()
 	var found action
 	for range 6 {
-		found = pick(a.actions(c), id)
+		found = pick(a.actions(), id)
 		if found.id != "" && found.enabled {
 			break
 		}
@@ -61,7 +61,7 @@ func openBodyFind(t *testing.T, body string) (*app, *ui.Tester, *ui.Context, *ed
 	a.bodyModes(a.flows[0], 0)
 	a.bodyMode[0] = 1
 	var c *ui.Context
-	tt := ui.NewTester(func(ctx *ui.Context) { c = ctx; a.view(ctx) }, 1440, 900)
+	tt := ui.NewTester(func() { ctx := ui.Current(); c = ctx; a.view() }, 1440, 900)
 	tt.Frame()
 	if a.bodyText[0] == nil {
 		t.Fatal("the response body has no reader")
@@ -173,7 +173,7 @@ func TestBodyFindSurvivesReformattedAnswer(t *testing.T) {
 	// set, without depending on when the parsing goroutine finishes.
 	a.jsonReader[0] = jsonReader{key: "1:0", body: body, contentType: "application/json", pending: true}
 	var c *ui.Context
-	tt := ui.NewTester(func(ctx *ui.Context) { c = ctx; a.view(ctx) }, 1440, 900)
+	tt := ui.NewTester(func() { ctx := ui.Current(); c = ctx; a.view() }, 1440, 900)
 	tt.Frame()
 	if a.bodyText[0] == nil {
 		t.Fatal("the response body has no reader")

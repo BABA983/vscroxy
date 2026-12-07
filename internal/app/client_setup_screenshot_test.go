@@ -31,9 +31,10 @@ func TestClientSetupAndroidScreenshots(t *testing.T) {
 			a.clientUI.androidLoaded = true
 			a.clientUI.android = []clientsetup.AndroidDevice{{Serial: "emulator-5554", State: "device", Model: "Pixel_7"}}
 			a.clientUI.androidSerial = "emulator-5554"
-			tt := ui.NewTester(func(c *ui.Context) {
+			tt := ui.NewTester(func() {
+				c := ui.Current()
 				c.SetTheme(uikit.Theme(dark))
-				a.view(c)
+				a.view()
 			}, 1100, 760)
 			tt.SetLocale("en-US")
 			tt.SetScale(2)

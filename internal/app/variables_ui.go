@@ -9,6 +9,7 @@ import (
 	"github.com/baba983/vscroxy/internal/request"
 	"github.com/baba983/vscroxy/internal/uikit"
 	"github.com/baba983/vscroxy/locales"
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/oneo-me/onevra/source/icons/lucide"
 )
@@ -96,79 +97,86 @@ func (r variableRow) secret() bool {
 // variableTable edits one scope's rows: name, Initial value, Current value,
 // and the actions that persist a Current value as Initial or reset it. It
 // reports whether any row changed.
-func (a *app) variableTable(c *ui.Context, rows *[]variableRow, opts variableTableOptions) bool {
+func (a *app) variableTable(rows *[]variableRow, opts variableTableOptions) bool {
+	c := ui.Current()
 	t := c.Theme()
 	changed, remove := false, -1
-	ui.Column(c).Grow(1).MinHeight(0).Border(1, t.Border).Radius(uikit.RadiusControl).Children(func() {
-		ui.Row(c).Height(uikit.HeightRow).AlignItems(ui.Center).BorderWidth(0, 0, 1, 0).BorderColor(t.Border).Children(func() {
+	ui.Column().Style(s.Grow(1), s.MinHeight(0), s.BorderWidth(1), s.BorderColor(s.Palette.Border), s.Radius(uikit.RadiusControl)).Children(func() {
+		ui.Row().Style(s.Height(uikit.HeightRow), s.Align(s.Center), s.BorderColor(s.Palette.Border), s.BorderWidth(0, 0, 1, 0)).Children(func() {
 			if opts.enable {
-				ui.Box(c).Width(uikit.HeightControl).FillHeight().BorderWidth(0, 1, 0, 0).BorderColor(t.Border)
+				ui.Box().Style(s.Width(uikit.HeightControl), s.Height(s.Fill), s.BorderColor(s.Palette.Border), s.BorderWidth(0, 1, 0, 0))
 			}
 			// Keep the padding inside each column so the title's flex base
 			// matches the rows' cells.
-			ui.Box(c).Basis(0).Grow(1).MinWidth(0).FillHeight().BorderWidth(0, 1, 0, 0).BorderColor(t.Border).Children(func() {
-				uikit.Label(c, locales.Name()).FillWidth().Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceM))
+			ui.Box().Style(s.Basis(0), s.Grow(1), s.MinWidth(0), s.Height(s.Fill), s.BorderColor(s.Palette.Border), s.BorderWidth(0, 1, 0, 0)).Children(func() {
+				uikit.Label(locales.Name()).FillWidth().Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceM))
 			})
-			ui.Box(c).Basis(0).Grow(2).MinWidth(0).FillHeight().BorderWidth(0, 1, 0, 0).BorderColor(t.Border).Children(func() {
-				uikit.Label(c, locales.Initial()).FillWidth().Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceM))
+			ui.Box().Style(s.Basis(0), s.Grow(2), s.MinWidth(0), s.Height(s.Fill), s.BorderColor(s.Palette.Border), s.BorderWidth(0, 1, 0, 0)).Children(func() {
+				uikit.Label(locales.Initial()).FillWidth().Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceM))
 			})
-			ui.Box(c).Basis(0).Grow(2).MinWidth(0).FillHeight().BorderWidth(0, 1, 0, 0).BorderColor(t.Border).Children(func() {
-				uikit.Label(c, locales.Current()).FillWidth().Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceM))
+			ui.Box().Style(s.Basis(0), s.Grow(2), s.MinWidth(0), s.Height(s.Fill), s.BorderColor(s.Palette.Border), s.BorderWidth(0, 1, 0, 0)).Children(func() {
+				uikit.Label(locales.Current()).FillWidth().Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceM))
 			})
-			ui.Box(c).Width(uikit.HeightRow*4 + t.Space(uikit.SpaceXS))
+			// TODO(mygo 1.0): .Width(uikit.HeightRow*4 + t.Space(uikit.SpaceXS)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Width(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			ui.Box().Style(s.Width(uikit.HeightRow*4 + t.Space(uikit.SpaceXS)))
 		})
 		// The app's thin overlay bar: MyGo's default track is a square block
 		// that covered the row actions at the table's end.
-		ui.Scroll(c).Grow(1).MinHeight(0).ScrollbarStyle(uikit.OverlayScrollbar(t)).
-			ScrollbarInsets(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceXS), t.Space(uikit.SpaceXS), 0).Children(func() {
+		ui.ScrollView().Style(s.Grow(1), s.MinHeight(0)).ScrollbarStyle(uikit.OverlayScrollbar(t)).
+			ScrollbarInsets(s.Pad(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceXS), t.Space(uikit.SpaceXS), 0)).Children(func() {
+			// TODO(mygo 1.0): this loop runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 			for i := range *rows {
 				r := &(*rows)[i]
-				row := ui.Row(c.Key(i)).Height(uikit.HeightRow).AlignItems(ui.Center).BorderWidth(0, 0, 1, 0).BorderColor(t.Border)
+				row := ui.Row().Key(i).Style(s.Height(uikit.HeightRow), s.Align(s.Center), s.BorderColor(s.Palette.Border), s.BorderWidth(0, 0, 1, 0))
 				row.Children(func() {
 					// A row's actions are about the row under the pointer or
 					// the keyboard, not about every row at once. The secret
 					// eye and a reset that reports an override stay visible;
 					// the rest keep their space at zero opacity, so the
 					// columns never move between rows.
+					// TODO(mygo 1.0): Hovered() is gone: style the hover with s.Hover(…), or follow it with .OnHover(func(in bool) { … })
 					showActions := row.Hovered() || row.FocusWithin()
 					if opts.enable {
-						ui.Box(c).Width(uikit.HeightControl).FillHeight().Center().BorderWidth(0, 1, 0, 0).BorderColor(t.Border).Children(func() {
+						ui.Box().Style(s.Width(uikit.HeightControl), s.Height(s.Fill), s.Align(s.Center), s.Justify(s.Center), s.BorderColor(s.Palette.Border), s.BorderWidth(0, 1, 0, 0)).Children(func() {
 							enabled := !r.Disabled
-							if uikit.Tip(c, uikit.Checkbox(c, &enabled, "").Label(locales.EnableVariable(i+1)), locales.UncheckedRowsStayHereAnd()).Changed() {
+							if uikit.Tip(uikit.Checkbox(&enabled, "").Label(locales.EnableVariable(i+1)), locales.UncheckedRowsStayHereAnd()).Changed() {
 								r.Disabled, changed = !enabled, true
 							}
 						})
 					}
-					ui.Box(c).Basis(0).Grow(1).MinWidth(0).FillHeight().BorderWidth(0, 1, 0, 0).BorderColor(t.Border).Children(func() {
+					ui.Box().Style(s.Basis(0), s.Grow(1), s.MinWidth(0), s.Height(s.Fill), s.BorderColor(s.Palette.Border), s.BorderWidth(0, 1, 0, 0)).Children(func() {
 						if opts.reveal != "" && r.Name == opts.reveal {
-							ui.Box(c).Absolute().Left(0).Top(0).Right(0).Bottom(0).Background(uikit.Colors(t).MutedHover)
+							// TODO(mygo 1.0): .Background(uikit.Colors(t).MutedHover) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+							ui.Box().Style(s.Position(s.Absolute), s.Left(0), s.Top(0), s.Right(0), s.Bottom(0), s.Background(uikit.Colors(t).MutedHover))
 						}
-						field := requestGridInput(c, &r.Name, "name", locales.VariableName(i+1))
+						field := requestGridInput(&r.Name, "name", locales.VariableName(i+1))
 						cellBorder(t, field, field, false, false)
+						// TODO(mygo 1.0): Changed() is gone: .OnChange(fn) runs after the user changes the widget's value; ui.Watch or ui.Effect on its signal follow the app's writes too
 						if field.Changed() {
 							changed = true
 						}
 						if opts.scope.valid() && r.Name != "" {
 							// Overlay the symbol actions at the cell's right edge:
 							// the input keeps the column width the heading measures.
-							symbols := ui.Row(c).Absolute().Right(2).Top(0).Bottom(0).AlignItems(ui.Center)
+							symbols := ui.Row().Style(s.Position(s.Absolute), s.Right(2), s.Top(0), s.Bottom(0), s.Align(s.Center))
 							symbols.Children(func() {
 								target := variableTarget{Name: r.Name, Scope: opts.scope}
-								if uikit.RowIconButton(c, locales.FindAllReferencesForVariable(r.Name), locales.FindAllReferences(), searchIcon).Clicked() {
+								if uikit.RowIconButton(locales.FindAllReferencesForVariable(r.Name), locales.FindAllReferences(), searchIcon).Clicked() {
 									a.openVariableReferences(target)
 								}
-								if uikit.RowIconButton(c, locales.RenameVariableNamed(r.Name), locales.RenameVariable(), lucide.Pencil()).Clicked() {
+								if uikit.RowIconButton(locales.RenameVariableNamed(r.Name), locales.RenameVariable(), lucide.Pencil()).Clicked() {
 									a.openVariableRename(target)
 								}
 							})
 							if !showActions {
-								symbols.Opacity(0)
+								// TODO(mygo 1.0): .Opacity is an attribute now: put s.Opacity(…) in the element's Style, given a signal or a function of the state
+								symbols.Style(ui.LiveOpacity(0))
 							}
 						}
 					})
 					secret := r.secret()
-					ui.Box(c).Basis(0).Grow(2).MinWidth(0).FillHeight().BorderWidth(0, 1, 0, 0).BorderColor(t.Border).Children(func() {
-						field := requestGridInput(c, &r.Initial, locales.SharedValue(), locales.VariableInitialValue(i+1))
+					ui.Box().Style(s.Basis(0), s.Grow(2), s.MinWidth(0), s.Height(s.Fill), s.BorderColor(s.Palette.Border), s.BorderWidth(0, 1, 0, 0)).Children(func() {
+						field := requestGridInput(&r.Initial, locales.SharedValue(), locales.VariableInitialValue(i+1))
 						if opts.focus != "" && r.Name == opts.focus {
 							field.AutoFocus()
 						}
@@ -176,50 +184,55 @@ func (a *app) variableTable(c *ui.Context, rows *[]variableRow, opts variableTab
 							field.Password()
 						}
 						cellBorder(t, field, field, secret && !r.Revealed, secret && r.Revealed)
+						// TODO(mygo 1.0): Changed() is gone: .OnChange(fn) runs after the user changes the widget's value; ui.Watch or ui.Effect on its signal follow the app's writes too
 						if field.Changed() {
 							r.HasInitial, changed = true, true
 						}
 					})
-					ui.Box(c).Basis(0).Grow(2).MinWidth(0).FillHeight().BorderWidth(0, 1, 0, 0).BorderColor(t.Border).Children(func() {
-						field := requestGridInput(c, &r.Current, locales.UseInitial(), locales.VariableCurrentValue(i+1))
+					ui.Box().Style(s.Basis(0), s.Grow(2), s.MinWidth(0), s.Height(s.Fill), s.BorderColor(s.Palette.Border), s.BorderWidth(0, 1, 0, 0)).Children(func() {
+						field := requestGridInput(&r.Current, locales.UseInitial(), locales.VariableCurrentValue(i+1))
 						if secret && !r.Revealed {
 							field.Password()
 						}
 						cellBorder(t, field, field, secret && !r.Revealed, secret && r.Revealed)
+						// TODO(mygo 1.0): Changed() is gone: .OnChange(fn) runs after the user changes the widget's value; ui.Watch or ui.Effect on its signal follow the app's writes too
 						if field.Changed() {
 							r.HasCurrent, changed = true, true
 						}
 					})
 					// Four 20-point actions with a standard 4-point gap, and the
 					// Remove icon 8 points inside the column's edge on every row.
-					ui.Row(c).Width(uikit.HeightRow*4 + t.Space(uikit.SpaceXS)).Gap(t.Space(uikit.SpaceXS)).Children(func() {
+					// TODO(mygo 1.0): .Width(uikit.HeightRow*4 + t.Space(uikit.SpaceXS)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Width(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+					// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceXS)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+					ui.Row().Style(s.Width(uikit.HeightRow*4+t.Space(uikit.SpaceXS)), s.Gap(t.Space(uikit.SpaceXS))).Children(func() {
 						if secret {
-							if uikit.RowIconButton(c, locales.RevealVariable(i+1), locales.RevealOrHideBothValues(), eyeIcon).Clicked() {
+							if uikit.RowIconButton(locales.RevealVariable(i+1), locales.RevealOrHideBothValues(), eyeIcon).Clicked() {
 								r.Revealed = !r.Revealed
 							}
 						} else {
 							// Keep the action column's geometry steady when a
 							// row has no secret to reveal.
-							ui.Box(c).Size(uikit.HeightRowAction, uikit.HeightRowAction)
+							ui.Box().Size(uikit.HeightRowAction, uikit.HeightRowAction)
 						}
 						blocked := r.Credential || sensitiveVariable(r.Name)
 						persistTooltip := locales.PersistCurrentAsInitialWrites()
 						if blocked {
 							persistTooltip = locales.SensitiveValuesStayLocalEdit()
 						}
-						persist := ui.Row(c).Disabled(!r.HasCurrent || r.Current == "" || blocked)
+						persist := ui.Row().Disabled(!r.HasCurrent || r.Current == "" || blocked)
 						persist.Children(func() {
-							if uikit.RowIconButton(c, locales.PersistCurrentValue(i+1), persistTooltip, persistIcon).Clicked() {
+							if uikit.RowIconButton(locales.PersistCurrentValue(i+1), persistTooltip, persistIcon).Clicked() {
 								r.Initial, r.HasInitial, changed = r.Current, true, true
 							}
 						})
 						if !showActions {
-							persist.Opacity(0)
+							// TODO(mygo 1.0): .Opacity is an attribute now: put s.Opacity(…) in the element's Style, given a signal or a function of the state
+							persist.Style(ui.LiveOpacity(0))
 						}
 						showReset := r.HasCurrent && (!r.HasInitial || r.Current != r.Initial)
-						reset := ui.Row(c).Disabled(!r.HasCurrent)
+						reset := ui.Row().Disabled(!r.HasCurrent)
 						reset.Children(func() {
-							if uikit.RowIconButton(c, locales.ResetCurrentValue(i+1), locales.ResetCurrentUseTheInitial(), resetIcon).Clicked() {
+							if uikit.RowIconButton(locales.ResetCurrentValue(i+1), locales.ResetCurrentUseTheInitial(), resetIcon).Clicked() {
 								if !r.HasInitial && r.Initial == "" {
 									remove = i // nothing shared remains, so the local-only row goes
 								} else {
@@ -228,17 +241,18 @@ func (a *app) variableTable(c *ui.Context, rows *[]variableRow, opts variableTab
 							}
 						})
 						if !showReset && !showActions {
-							reset.Opacity(0)
+							// TODO(mygo 1.0): .Opacity is an attribute now: put s.Opacity(…) in the element's Style, given a signal or a function of the state
+							reset.Style(ui.LiveOpacity(0))
 						}
 						// The action column ends at the table's edge, so keep
 						// its focus ring inside the button instead of clipping
 						// it against the table border.
-						removeButton := uikit.RowIconButton(c, locales.RemoveVariableIndex(i+1), locales.RemoveVariable(), closeIcon).FocusRingOffset(-2)
+						removeButton := uikit.RowIconButton(locales.RemoveVariableIndex(i+1), locales.RemoveVariable(), closeIcon).FocusRingOffset(-2)
 						if removeButton.Clicked() {
 							remove = i
 						}
 						if !showActions {
-							removeButton.Opacity(0)
+							removeButton.Style(ui.LiveOpacity(0))
 						}
 					})
 				})
@@ -247,13 +261,13 @@ func (a *app) variableTable(c *ui.Context, rows *[]variableRow, opts variableTab
 				*rows = slices.Delete(*rows, remove, remove+1)
 				changed = true
 			}
-			ui.Row(c).Disabled(a.envsProblem != "").Children(func() {
+			ui.Row().Disabled(a.envsProblem != "").Children(func() {
 				// The add row sits on the scroll's bottom edge; keep the
 				// focus ring inside it instead of clipping it against the
 				// table border.
-				if uikit.ToolbarButton(c, locales.AddVariable(), locales.AddVariable(), false).FocusRingOffset(-2).Children(func() {
-					ui.Icon(c, plusIcon).Size(uikit.IconInline, uikit.IconInline)
-					uikit.Body(c, locales.AddVariable())
+				if uikit.ToolbarButton(locales.AddVariable(), locales.AddVariable(), false).FocusRingOffset(-2).Children(func() {
+					ui.Icon(plusIcon).Size(uikit.IconInline, uikit.IconInline)
+					uikit.Body(locales.AddVariable())
 				}).Clicked() {
 					*rows = append(*rows, variableRow{})
 					changed = true
@@ -266,14 +280,14 @@ func (a *app) variableTable(c *ui.Context, rows *[]variableRow, opts variableTab
 
 // variableRowActions offers both symbol actions on a resolved Variables panel
 // row. The target comes from the source the panel already resolved.
-func (a *app) variableRowActions(c *ui.Context, target variableTarget, name string) {
+func (a *app) variableRowActions(target variableTarget, name string) {
 	if name == "" {
 		return
 	}
-	if uikit.RowIconButton(c, locales.FindAllReferencesForVariable(name), locales.FindAllReferences(), searchIcon).Clicked() {
+	if uikit.RowIconButton(locales.FindAllReferencesForVariable(name), locales.FindAllReferences(), searchIcon).Clicked() {
 		a.openVariableReferences(target)
 	}
-	if target.Defined && uikit.RowIconButton(c, locales.RenameVariableNamed(name), locales.RenameVariable(), lucide.Pencil()).Clicked() {
+	if target.Defined && uikit.RowIconButton(locales.RenameVariableNamed(name), locales.RenameVariable(), lucide.Pencil()).Clicked() {
 		a.openVariableRename(target)
 	}
 }

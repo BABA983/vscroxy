@@ -6,6 +6,7 @@ import (
 	"github.com/baba983/vscroxy/internal/jsonc"
 	"github.com/baba983/vscroxy/internal/uikit"
 	"github.com/baba983/vscroxy/locales"
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/editor"
 )
@@ -93,10 +94,12 @@ type activeJSONPath struct {
 	key, path string
 }
 
-func (a *app) copyJSONPath(c *ui.Context, path string) {
+func (a *app) copyJSONPath(path string) {
+	c := ui.Current()
 	if c == nil || path == "" {
 		return
 	}
+	// TODO(mygo 1.0): c.Services is gone: take c := ui.Current() before a goroutine starts and change signals in c.Post
 	c.Services().WriteClipboard(path)
 	a.notify(notice{level: noticeSuccess, text: locales.JsonPathCopied()})
 }
@@ -121,23 +124,26 @@ func (a *app) jsonPathTrack(crumbs *jsonBreadcrumbs, key string, view *editor.St
 // clicked; its arrow opens the sibling keys or indices at that level. The
 // path itself is tracked whether or not the bar draws, so the body menu and
 // Copy JSONPath keep working at the caret.
-func (a *app) jsonPathBar(c *ui.Context, crumbs *jsonBreadcrumbs, key string, view *editor.State, focus func(), provided jsonCrumbSource) {
+func (a *app) jsonPathBar(crumbs *jsonBreadcrumbs, key string, view *editor.State, focus func(), provided jsonCrumbSource) {
+	c := ui.Current()
 	path := a.jsonPathTrack(crumbs, key, view, provided)
 	// The slot stays even when there is no path: adding it on the frame a
 	// body first parses as JSON must not move the editor among its siblings
 	// and take the keyboard focus away from it.
-	bar := ui.Box(c.Key("json-path-bar"))
+	bar := ui.Box().Key("json-path-bar")
 	if !a.showJSONPath || len(path.Segments) == 0 {
 		return
 	}
 	t := c.Theme()
 	bar.Children(func() {
-		ui.Row(c).Label(locales.JsonBreadcrumbBar()).Role(ui.RoleNavigation).AlignItems(ui.Center).
-			Gap(t.Space(uikit.SpaceS)).FillWidth().MinHeight(uikit.HeightControlSmall).
+		// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceS)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		// TODO(mygo 1.0): .Padding is an attribute now: put s.Padding(…) in the element's Style, given a signal or a function of the state
+		ui.Row().Label(locales.JsonBreadcrumbBar()).Role(ui.RoleNavigation).Style(s.Align(s.Center), s.Gap(t.Space(uikit.SpaceS)), s.Width(s.Fill), s.MinHeight(uikit.HeightControlSmall)).
 			Padding(0, t.Space(uikit.SpaceL), t.Space(uikit.SpaceS)).Children(func() {
+			// TODO(mygo 1.0): this loop runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 			for i, crumb := range path.Segments {
 				if i > 0 {
-					ui.Text(c, "›").TextColor(t.TextMuted).Shrink(0)
+					ui.Text("›").Style(s.TextColor(s.Palette.TextMuted), s.NoShrink(true))
 				}
 				jump := func() {
 					view.Select(crumb.Start, crumb.End)
@@ -147,8 +153,8 @@ func (a *app) jsonPathBar(c *ui.Context, crumbs *jsonBreadcrumbs, key string, vi
 				}
 				last := i == len(path.Segments)-1
 				if last {
-					uikit.DataBody(c, crumb.Label).Current(ui.CurrentPage).Shrink(1)
-				} else if link := uikit.LinkButton(c, crumb.Label); link.Clicked() {
+					uikit.DataBody(crumb.Label).Current(ui.CurrentPage).Shrink(1)
+				} else if link := uikit.LinkButton(crumb.Label); link.Clicked() {
 					jump()
 				}
 				menu := func(m *ui.Menu) {
@@ -170,7 +176,7 @@ func (a *app) jsonPathBar(c *ui.Context, crumbs *jsonBreadcrumbs, key string, vi
 						m.Item(locales.JsonBreadcrumbMore(jsonc.BreadcrumbSiblingLimit)).Disabled(true)
 					}
 				}
-				uikit.PopoverMenuButton(c, uikit.LinkButton(c, "▾").Label(locales.JsonBreadcrumbSiblingFor(crumb.Label)), menu)
+				uikit.PopoverMenuButton(uikit.LinkButton("▾").Label(locales.JsonBreadcrumbSiblingFor(crumb.Label)), menu)
 			}
 		})
 	})

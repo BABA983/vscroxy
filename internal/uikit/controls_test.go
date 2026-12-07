@@ -6,6 +6,7 @@ import (
 	"image/color"
 	"testing"
 
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 )
 
@@ -13,9 +14,9 @@ import (
 // disabled one keeps its value.
 func TestCheckboxTogglesAndNamesItself(t *testing.T) {
 	on, off := false, false
-	tt := ui.NewTester(func(c *ui.Context) {
-		Checkbox(c, &on, "Keep traffic")
-		Checkbox(c, &off, "Locked").Disabled(true)
+	tt := ui.NewTester(func() {
+		Checkbox(&on, "Keep traffic")
+		Checkbox(&off, "Locked").Disabled(true)
 	}, 320, 120)
 	tt.Frame()
 	if _, ok := tt.AccessByRole(ui.RoleCheckBox, "Keep traffic"); !ok {
@@ -40,10 +41,10 @@ func TestCheckboxTogglesAndNamesItself(t *testing.T) {
 // A radio button is named by its label, and a click chooses its value.
 func TestRadioChoosesItsValue(t *testing.T) {
 	selected := "alpha"
-	tt := ui.NewTester(func(c *ui.Context) {
-		RadioGroup(c, func() {
-			Radio(c, &selected, "alpha", "Alpha")
-			Radio(c, &selected, "beta", "Beta")
+	tt := ui.NewTester(func() {
+		RadioGroup(func() {
+			Radio(&selected, "alpha", "Alpha")
+			Radio(&selected, "beta", "Beta")
 		})
 	}, 320, 120)
 	tt.Frame()
@@ -63,8 +64,8 @@ func TestRadioChoosesItsValue(t *testing.T) {
 // row it sits in does not move when work starts.
 func TestBusyButtonKeepsWidthAndName(t *testing.T) {
 	busy := false
-	tt := ui.NewTester(func(c *ui.Context) {
-		PrimaryButtonBusy(c, "Save", busy)
+	tt := ui.NewTester(func() {
+		PrimaryButtonBusy("Save", busy)
 	}, 300, 60)
 	tt.Frame()
 	idle, ok := tt.AccessByRole(ui.RoleButton, "Save")
@@ -90,11 +91,11 @@ func TestBusyButtonKeepsWidthAndName(t *testing.T) {
 func TestSelectTypesShareTriggerHeight(t *testing.T) {
 	picked, labelled := "Pretty", "Pretty"
 	options := []string{"Pretty", "Raw"}
-	tt := ui.NewTester(func(c *ui.Context) {
-		ui.Row(c).Gap(8).Children(func() {
-			Select(c, &picked, options).Label("Plain select")
-			SelectLabels(c, &labelled, options, func(s string) string { return s }).Label("Labelled select")
-			MenuSelect(c, "Pretty", func(m *ui.Menu) {
+	tt := ui.NewTester(func() {
+		ui.Row().Style(style.Gap(8)).Children(func() {
+			Select(&picked, options).Label("Plain select")
+			SelectLabels(&labelled, options, func(s string) string { return s }).Label("Labelled select")
+			MenuSelect("Pretty", func(m *ui.Menu) {
 				m.Item("Pretty")
 				m.Item("Raw")
 			}).Label("Menu select")
@@ -125,7 +126,7 @@ func TestCalloutKindsShowIconAndText(t *testing.T) {
 	kinds := []struct {
 		name string
 		kind CalloutKind
-		ink  ui.Color
+		ink  style.Color
 	}{
 		{"info", CalloutInfo, p.Info},
 		{"success", CalloutSuccess, p.Success},
@@ -133,9 +134,10 @@ func TestCalloutKindsShowIconAndText(t *testing.T) {
 		{"danger", CalloutDanger, p.Danger},
 	}
 	for _, k := range kinds {
-		tt := ui.NewTester(func(c *ui.Context) {
+		tt := ui.NewTester(func() {
+			c := ui.Current()
 			c.SetTheme(Theme(false))
-			Callout(c, k.kind, sentence, nil)
+			Callout(k.kind, sentence, nil)
 		}, 480, 80)
 		tt.Frame()
 		text, ok := tt.Find(sentence)
@@ -160,7 +162,7 @@ func TestCalloutKindsShowIconAndText(t *testing.T) {
 
 // closeTo reports whether a pixel is the ink, within a few levels per channel,
 // as an icon's solid strokes are.
-func closeTo(px color.RGBA, ink ui.Color) bool {
+func closeTo(px color.RGBA, ink style.Color) bool {
 	near := func(a, b uint8) bool {
 		if a > b {
 			return a-b <= 6
@@ -173,10 +175,10 @@ func closeTo(px color.RGBA, ink ui.Color) bool {
 // A disabled radio button keeps the value it had, as a disabled check box does.
 func TestDisabledRadioKeepsItsValue(t *testing.T) {
 	selected := "alpha"
-	tt := ui.NewTester(func(c *ui.Context) {
-		RadioGroup(c, func() {
-			Radio(c, &selected, "alpha", "Alpha")
-			Radio(c, &selected, "beta", "Beta").Disabled(true)
+	tt := ui.NewTester(func() {
+		RadioGroup(func() {
+			Radio(&selected, "alpha", "Alpha")
+			Radio(&selected, "beta", "Beta").Disabled(true)
 		})
 	}, 320, 120)
 	tt.Frame()
@@ -194,10 +196,12 @@ func TestProgressBarReportsItsValue(t *testing.T) {
 	theme := Theme(false)
 	track := Colors(theme).MutedForeground.Alpha(0.2).Over(theme.Background)
 	fill := Colors(theme).Success.Alpha(0.7).Over(track)
-	tt := ui.NewTester(func(c *ui.Context) {
+	tt := ui.NewTester(func() {
+		c := ui.Current()
 		c.SetTheme(theme)
-		ui.Column(c).Fill().Background(theme.Background).Children(func() {
-			ProgressBar(c, 0.25, "Uploading")
+		// TODO(mygo 1.0): .Background(theme.Background) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		ui.Column().Style(style.Width(style.Fill), style.Height(style.Fill), style.Background(theme.Background)).Children(func() {
+			ProgressBar(0.25, "Uploading")
 		})
 	}, 240, 40)
 	tt.Frame()
@@ -225,10 +229,12 @@ func TestProgressBarReportsItsValue(t *testing.T) {
 	}
 	// A finished bar rounds its right cap with the track instead of keeping
 	// the flat edge a partial fill has.
-	full := ui.NewTester(func(c *ui.Context) {
+	full := ui.NewTester(func() {
+		c := ui.Current()
 		c.SetTheme(theme)
-		ui.Column(c).Fill().Background(theme.Background).Children(func() {
-			ProgressBar(c, 1, "Complete")
+		// TODO(mygo 1.0): .Background(theme.Background) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		ui.Column().Style(style.Width(style.Fill), style.Height(style.Fill), style.Background(theme.Background)).Children(func() {
+			ProgressBar(1, "Complete")
 		})
 	}, 240, 40)
 	full.Frame()
@@ -258,10 +264,11 @@ func TestProgressBarReportsItsValue(t *testing.T) {
 func TestSelectPopupInsetsItsOptions(t *testing.T) {
 	selected := "Pretty"
 	theme := Theme(false)
-	tt := ui.NewTester(func(c *ui.Context) {
+	tt := ui.NewTester(func() {
+		c := ui.Current()
 		c.SetTheme(theme)
-		ui.Column(c).Padding(20).Children(func() {
-			Select(c, &selected, []string{"Pretty", "Raw"}).Label("Format").Width(160)
+		ui.Column().Style(style.Padding(20)).Children(func() {
+			Select(&selected, []string{"Pretty", "Raw"}).Label("Format").Style(style.Width(160))
 		})
 	}, 320, 200)
 	tt.Frame()
@@ -298,9 +305,10 @@ func TestSelectPopupInsetsItsOptions(t *testing.T) {
 // still draws in the field.
 func TestInputTextStopsAtItsRightInset(t *testing.T) {
 	value := "https://api.example.com/v1/projects/a-path-that-does-not-fit-the-field"
-	tt := ui.NewTester(func(c *ui.Context) {
+	tt := ui.NewTester(func() {
+		c := ui.Current()
 		c.SetTheme(Theme(false))
-		Input(c, &value).Width(160)
+		Input(&value).Style(style.Width(160))
 	}, 160, 28)
 	tt.Frame()
 	checkTextStopsAtRightInset(t, tt.Image(), 160)
@@ -320,9 +328,10 @@ func TestFieldEdgeReachesItsRightSide(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			empty := ""
-			tt := ui.NewTester(func(c *ui.Context) {
+			tt := ui.NewTester(func() {
+				c := ui.Current()
 				c.SetTheme(Theme(false))
-				InputState(c, &empty, tc.invalid).Width(160)
+				InputState(&empty, tc.invalid).Style(style.Width(160))
 			}, 160, 40)
 			tt.Frame()
 			if tc.focus {
@@ -348,9 +357,10 @@ func TestFieldEdgeReachesItsRightSide(t *testing.T) {
 // arrow is the last run of columns and the text is the run before it.
 func TestComboboxTextStopsBeforeItsArrow(t *testing.T) {
 	value := "https://api.example.com/v1/projects/a-path-that-does-not-fit-the-field"
-	tt := ui.NewTester(func(c *ui.Context) {
+	tt := ui.NewTester(func() {
+		c := ui.Current()
 		c.SetTheme(Theme(false))
-		Combobox(c, &value, []string{value}).Width(160)
+		Combobox(&value, []string{value}).Style(style.Width(160))
 	}, 160, 28)
 	tt.Frame()
 	img := tt.Image()
@@ -415,12 +425,14 @@ func TestFieldsAndSwitchesStates(t *testing.T) {
 			p := Colors(theme)
 			text := ""
 			on, off := true, false
-			tt := ui.NewTester(func(c *ui.Context) {
+			tt := ui.NewTester(func() {
+				c := ui.Current()
 				c.SetTheme(theme)
-				ui.Column(c).Gap(12).Background(theme.Background).Padding(8).Children(func() {
-					Input(c, &text).Label("Host")
-					Switch(c, &off).Label("Off")
-					Switch(c, &on).Label("On")
+				// TODO(mygo 1.0): .Background(theme.Background) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+				ui.Column().Style(style.Gap(12), style.Background(theme.Background), style.Padding(8)).Children(func() {
+					Input(&text).Label("Host")
+					Switch(&off).Label("Off")
+					Switch(&on).Label("On")
 				})
 			}, 400, 260)
 			tt.Frame()
@@ -429,7 +441,7 @@ func TestFieldsAndSwitchesStates(t *testing.T) {
 				t.Fatal(err)
 			}
 			focused := tt.Image()
-			check := func(name string, img image.Image, x, y float32, want ui.Color) {
+			check := func(name string, img image.Image, x, y float32, want style.Color) {
 				t.Helper()
 				got := img.(*image.RGBA).RGBAAt(int(x), int(y))
 				for _, channel := range []struct {
@@ -466,7 +478,7 @@ func TestFieldsAndSwitchesStates(t *testing.T) {
 				knob := p.MutedForeground
 				track := p.MutedForeground.Alpha(0.2).Over(theme.Background)
 				if sw.on {
-					knob, track = ui.RGB(255, 255, 255), p.SwitchOn
+					knob, track = style.RGB(255, 255, 255), p.SwitchOn
 					if !dark {
 						knob = p.PrimaryForeground
 					}
@@ -492,28 +504,30 @@ func TestCheckboxAndSelectStates(t *testing.T) {
 			p := Colors(theme)
 			checked := true
 			selected := "A"
-			tt := ui.NewTester(func(c *ui.Context) {
+			tt := ui.NewTester(func() {
+				c := ui.Current()
 				c.SetTheme(theme)
-				ui.Column(c).Gap(8).Background(theme.Background).Padding(8).Children(func() {
-					Checkbox(c, &checked, "Checked")
-					Checkbox(c, new(bool), "Unchecked")
-					Select(c, &selected, []string{"A", "B"})
+				// TODO(mygo 1.0): .Background(theme.Background) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+				ui.Column().Style(style.Gap(8), style.Background(theme.Background), style.Padding(8)).Children(func() {
+					Checkbox(&checked, "Checked")
+					Checkbox(new(bool), "Unchecked")
+					Select(&selected, []string{"A", "B"})
 				})
 			}, 400, 220)
 			tt.Frame()
 			image := tt.Image()
-			sample := func(name string, x, y float32) ui.Color {
+			sample := func(name string, x, y float32) style.Color {
 				t.Helper()
 				a, ok := tt.Access(name)
 				if !ok {
 					t.Fatalf("%s is missing", name)
 				}
 				got := image.RGBAAt(int(a.Bounds.X+x), int(a.Bounds.Y+y))
-				return ui.RGB(got.R, got.G, got.B)
+				return style.RGB(got.R, got.G, got.B)
 			}
 			for _, box := range []struct {
 				name string
-				fill ui.Color
+				fill style.Color
 			}{
 				{"Checked", p.Primary},
 				{"Unchecked", theme.Background},

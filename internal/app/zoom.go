@@ -17,7 +17,8 @@ func (a *app) zoomFactor() float32 {
 // applyZoom gives the window's content the saved zoom. A window that never
 // chose one keeps what it has, so a Tester's SetZoom still measures a layout
 // no command has touched.
-func (a *app) applyZoom(c *ui.Context) {
+func (a *app) applyZoom() {
+	c := ui.Current()
 	if a.zoom > 0 {
 		c.SetZoom(a.zoom)
 	}

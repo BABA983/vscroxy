@@ -10,14 +10,15 @@ import (
 // technology announces what opened, not just an unnamed dialog.
 func TestModalNamesItsPanel(t *testing.T) {
 	open := true
-	tt := ui.NewTester(func(c *ui.Context) {
+	tt := ui.NewTester(func() {
+		c := ui.Current()
 		c.SetTheme(Theme(false))
-		Modal(c, &open, "Delete 3 requests?", func() {
-			DialogColumn(c, DialogSmall).Children(func() {
-				DialogTitle(c, "Delete 3 requests?")
-				DialogFooter(c).Children(func() {
-					SecondaryButton(c, "Cancel")
-					DestructiveButton(c, "Delete")
+		Modal(&open, "Delete 3 requests?", func() {
+			DialogColumn(DialogSmall).Children(func() {
+				DialogTitle("Delete 3 requests?")
+				DialogFooter().Children(func() {
+					SecondaryButton("Cancel")
+					DestructiveButton("Delete")
 				})
 			})
 		})
@@ -39,9 +40,10 @@ func TestModalNamesItsPanel(t *testing.T) {
 // dialog is an alert dialog named by its title and described by its message.
 func TestConfirmDialogKeyboardAndDangerFocus(t *testing.T) {
 	build := func(open *bool, got *ConfirmResult, o ConfirmOptions) func(*ui.Context) {
-		return func(c *ui.Context) {
+		return func() {
+			c := ui.Current()
 			c.SetTheme(Theme(false))
-			if r := ConfirmDialog(c, open, o); r != ConfirmNone {
+			if r := ConfirmDialog(open, o); r != ConfirmNone {
 				*got, *open = r, false
 			}
 		}
@@ -108,12 +110,14 @@ func TestConfirmDialogKeyboardAndDangerFocus(t *testing.T) {
 // it, so a keyboard user goes on where they were.
 func TestConfirmDialogRestoresTheOpenersFocus(t *testing.T) {
 	open := false
-	tt := ui.NewTester(func(c *ui.Context) {
+	tt := ui.NewTester(func() {
+		c := ui.Current()
 		c.SetTheme(Theme(false))
-		if PrimaryButton(c, "Delete").Clicked() {
+		// TODO(mygo 1.0): this handler changes open, which the view now reads once: keep it in a signal (ui.NewSignal) and give the elements showing it the signal or a function
+		PrimaryButton("Delete").OnClick(func() {
 			open = true
-		}
-		if ConfirmDialog(c, &open, ConfirmOptions{Title: "Delete it?", Primary: "Delete", Cancel: "Cancel"}) == ConfirmCancel {
+		})
+		if ConfirmDialog(&open, ConfirmOptions{Title: "Delete it?", Primary: "Delete", Cancel: "Cancel"}) == ConfirmCancel {
 			open = false
 		}
 	}, 640, 400)

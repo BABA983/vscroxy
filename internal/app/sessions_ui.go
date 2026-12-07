@@ -13,6 +13,7 @@ import (
 	"github.com/baba983/vscroxy/internal/brand"
 	"github.com/baba983/vscroxy/internal/uikit"
 	"github.com/baba983/vscroxy/locales"
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/editor"
 )
@@ -25,63 +26,71 @@ func (a *app) sessionSaveAction() action {
 		when(len(a.flows) > 0, locales.NoCapturedTrafficToSave())
 }
 
-func (a *app) sessionsView(c *ui.Context, t *ui.Theme) {
+func (a *app) sessionsView(t *ui.Theme) {
+	c := ui.Current()
 	s := &a.sessions
 	item := s.current()
-	ui.Column(c).Grow(1).FillWidth().MinHeight(0).Children(func() {
+	ui.Column().Style(style.Grow(1), style.Width(style.Fill), style.MinHeight(0)).Children(func() {
+		// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 		if item == nil || !item.open {
-			ui.Column(c).Grow(1).Center().Children(func() {
-				uikit.EmptyState(c, locales.Sessions(), locales.OpenASessionFileOr(), func() {
-					if uikit.PrimaryButton(c, locales.OpenSession()).Clicked() {
+			ui.Column().Style(style.Grow(1), style.Align(style.Center), style.Justify(style.Center)).Children(func() {
+				uikit.EmptyState(locales.Sessions(), locales.OpenASessionFileOr(), func() {
+					if uikit.PrimaryButton(locales.OpenSession()).Clicked() {
 						a.openSession()
 					}
 					save := a.sessionSaveAction()
-					if uikit.Tip(c, uikit.SecondaryButton(c, save.label).Disabled(!save.enabled), save.hint()).Clicked() && save.enabled {
+					if uikit.Tip(uikit.SecondaryButton(save.label).Disabled(!save.enabled), save.hint()).Clicked() && save.enabled {
 						save.run()
 					}
 				})
 			})
 			return
 		}
+		// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 		if !item.loaded {
-			ui.Column(c).Grow(1).Center().Children(func() {
+			ui.Column().Style(style.Grow(1), style.Align(style.Center), style.Justify(style.Center)).Children(func() {
 				if item.saveErr != "" {
-					uikit.ErrorText(c, item.saveErr)
+					uikit.ErrorText(item.saveErr)
 				} else {
-					uikit.Hint(c, locales.OpeningSession())
+					uikit.Hint(locales.OpeningSession())
 				}
 			})
 			return
 		}
-		ui.Row(c).Padding(t.Space(uikit.SpaceM), t.Space(uikit.SpaceL)).Gap(t.Space(uikit.SpaceL)).AlignItems(ui.End).Children(func() {
+		// TODO(mygo 1.0): .Padding(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceL)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		ui.Row().Style(style.Padding(t.Space(uikit.SpaceM), t.Space(uikit.SpaceL)), style.Gap(t.Space(uikit.SpaceL)), style.Align(style.End)).Children(func() {
 			// Labels above the fields: the title and the notes read as two
 			// named fields, not as unlabelled boxes side by side.
 			label := func(text string) {
-				uikit.Meta(c, text).SingleLine()
+				uikit.Meta(text).SingleLine()
 			}
-			title := ui.Column(c).Grow(1).MinWidth(0).Gap(t.Space(uikit.SpaceXS))
+			// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceXS)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			title := ui.Column().Style(style.Grow(1), style.MinWidth(0), style.Gap(t.Space(uikit.SpaceXS)))
 			title.Children(func() {
 				label(locales.Session())
-				if uikit.Input(c, &item.data.Title).Label(locales.SessionTitle()).Placeholder(locales.SessionTitle()).Changed() {
+				if uikit.Input(&item.data.Title).Label(locales.SessionTitle()).Placeholder(locales.SessionTitle()).Changed() {
 					item.persist(a.invalidate)
 				}
 			})
-			notes := ui.Column(c).Grow(1).MinWidth(0).Gap(t.Space(uikit.SpaceXS))
+			// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceXS)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			notes := ui.Column().Style(style.Grow(1), style.MinWidth(0), style.Gap(t.Space(uikit.SpaceXS)))
 			notes.Children(func() {
 				label(locales.SessionNotes2())
-				if uikit.Input(c, &item.data.Notes).Label(locales.SessionNotes2()).Placeholder(locales.SessionNotes()).Changed() {
+				if uikit.Input(&item.data.Notes).Label(locales.SessionNotes2()).Placeholder(locales.SessionNotes()).Changed() {
 					item.persist(a.invalidate)
 				}
 			})
-			ui.Row(c).Shrink(0).Gap(t.Space(uikit.SpaceS)).AlignItems(ui.Center).Children(func() {
-				uikit.Meta(c, locales.HistoricalReadOnlyPayloads())
-				if uikit.CompactButton(c, locales.Delete2()).Clicked() {
+			// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceS)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			ui.Row().Style(style.NoShrink(true), style.Gap(t.Space(uikit.SpaceS)), style.Align(style.Center)).Children(func() {
+				uikit.Meta(locales.HistoricalReadOnlyPayloads())
+				if uikit.CompactButton(locales.Delete2()).Clicked() {
 					a.confirmDeleteSession(item)
 				}
-				if uikit.Tip(c, uikit.CompactButton(c, locales.ReproBundle()).Label(locales.ReproBundleTip()), locales.ReproBundleTip()).Clicked() {
+				if uikit.Tip(uikit.CompactButton(locales.ReproBundle()).Label(locales.ReproBundleTip()), locales.ReproBundleTip()).Clicked() {
 					a.exportReproBundle(item)
 				}
-				if uikit.CompactButton(c, locales.ExportSession()).Clicked() {
+				if uikit.CompactButton(locales.ExportSession()).Clicked() {
 					data, err := json.Marshal(item.data)
 					if err != nil {
 						s.problem = err.Error()
@@ -93,23 +102,26 @@ func (a *app) sessionsView(c *ui.Context, t *ui.Theme) {
 		})
 		for _, problem := range []string{s.problem, item.saveErr} {
 			if problem != "" {
-				uikit.ErrorText(c, problem).Padding(t.Space(uikit.SpaceM))
+				uikit.ErrorText(problem).Padding(t.Space(uikit.SpaceM))
 			}
 		}
 		if s.comparing && s.left != nil && len(item.data.Flows) > 0 {
-			if uikit.CompactButton(c, locales.BackToSession()).Clicked() {
+			if uikit.CompactButton(locales.BackToSession()).Clicked() {
 				s.comparing = false
 			}
 			left, right := *s.left, item.data.Flows[item.picked].flow()
 			left.id, right.id = 1, 2
-			s.comparison.compare(c, left, right, [2]string{s.leftLabel, item.data.Title}, &a.diffSplit, nil, nil)
+			s.comparison.compare(left, right, [2]string{s.leftLabel, item.data.Title}, &a.diffSplit, nil, nil)
 			return
 		}
-		ui.Row(c).Grow(1).MinHeight(0).AlignItems(ui.Stretch).Children(func() {
-			ui.Column(c).Width(min(340, a.contentWidth(c)*0.36)).FillHeight().Padding(t.Space(uikit.SpaceM)).Gap(t.Space(uikit.SpaceXS)).Children(func() {
-				uikit.Input(c, &item.query).Label(locales.SearchSession()).Placeholder(locales.UrlStatusOrNote()).FillWidth()
-				uikit.Meta(c, locales.ExchangesCount(len(item.data.Flows)))
-				ui.Scroll(c).Grow(1).MinHeight(0).Children(func() {
+		ui.Row().Style(style.Grow(1), style.MinHeight(0), style.Align(style.Stretch)).Children(func() {
+			// TODO(mygo 1.0): .Width(min(340, a.contentWidth()*0.36)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Width(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			// TODO(mygo 1.0): .Padding(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceXS)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			ui.Column().Style(style.Width(min(340, a.contentWidth()*0.36)), style.Height(style.Fill), style.Padding(t.Space(uikit.SpaceM)), style.Gap(t.Space(uikit.SpaceXS))).Children(func() {
+				uikit.Input(&item.query).Label(locales.SearchSession()).Placeholder(locales.UrlStatusOrNote()).FillWidth()
+				uikit.Meta(locales.ExchangesCount(len(item.data.Flows)))
+				ui.ScrollView().Style(style.Grow(1), style.MinHeight(0)).Children(func() {
 					rows := make([]int, len(item.data.Flows))
 					for i := range rows {
 						rows[i] = i
@@ -124,25 +136,28 @@ func (a *app) sessionsView(c *ui.Context, t *ui.Theme) {
 						return 1
 					})
 					matched := 0
+					// TODO(mygo 1.0): this loop runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 					for _, i := range rows {
 						f := item.data.Flows[i]
 						if !f.matches(item.data.Notes, item.query) {
 							continue
 						}
 						matched++
-						row := uikit.Tip(c, uikit.RowButton(c.Key(strconv.Itoa(i)), locales.ReadExchange(f.ID)).Height(uikit.HeightBar).FillWidth(), f.URL)
+						// TODO(mygo 1.0): c.Key is gone: give an element its key with .Key(k), and keyed rows with ui.For
+						row := uikit.Tip(uikit.RowButton(c.Key(strconv.Itoa(i)), locales.ReadExchange(f.ID)).Height(uikit.HeightBar).FillWidth(), f.URL)
 						if item.picked == i {
-							uikit.Selected(c, row, !a.windowBehind)
+							uikit.Selected(row, !a.windowBehind)
 						}
 						row.Children(func() {
 							if f.Pinned {
-								uikit.Glyph(c, pinIcon)
+								uikit.Glyph(pinIcon)
 							}
-							uikit.DataMeta(c, cmp.Or(f.Method, "—")).Width(46).TextColor(uikit.MethodColor(f.Method, t))
-							uikit.Caption(c, strconv.Itoa(f.Status)).Width(30).TextColor(uikit.StatusColor(f.Status, t))
-							uikit.Meta(c, cmp.Or(f.URL, f.Path)).SingleLine().Grow(1).MinWidth(0)
+							uikit.DataMeta(cmp.Or(f.Method, "—")).Width(46).TextColor(uikit.MethodColor(f.Method, t))
+							uikit.Caption(strconv.Itoa(f.Status)).Width(30).TextColor(uikit.StatusColor(f.Status, t))
+							uikit.Meta(cmp.Or(f.URL, f.Path)).SingleLine().Grow(1).MinWidth(0)
 							if dot, ok := highlightColor(f.Color); ok {
-								uikit.Tip(c, ui.Box(c).Size(8, 8).Radius(uikit.RadiusControl).Background(dot), f.Color)
+								// TODO(mygo 1.0): .Background(dot) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+								uikit.Tip(ui.Box().Size(8, 8).Style(style.Radius(uikit.RadiusControl), style.Background(dot)), f.Color)
 							}
 						})
 						if row.Clicked() {
@@ -150,45 +165,47 @@ func (a *app) sessionsView(c *ui.Context, t *ui.Theme) {
 						}
 					}
 					if matched == 0 {
-						uikit.Hint(c, locales.NoMatchingExchanges())
+						uikit.Hint(locales.NoMatchingExchanges())
 					}
 				})
 			})
-			ui.Divider(c).Width(1).FillHeight()
-			ui.Column(c).Grow(1).MinWidth(0).FillHeight().Children(func() { a.sessionDetail(c, t, item) })
+			ui.Divider().Style(style.Width(1), style.Height(style.Fill))
+			ui.Column().Style(style.Grow(1), style.MinWidth(0), style.Height(style.Fill)).Children(func() { a.sessionDetail(t, item) })
 		})
 	})
 }
 
-func (a *app) sessionDetail(c *ui.Context, t *ui.Theme, item *savedSession) {
+func (a *app) sessionDetail(t *ui.Theme, item *savedSession) {
 	if len(item.data.Flows) == 0 {
-		if uikit.Input(c, &item.data.Notes).Label(locales.SessionNotes2()).Placeholder(locales.SessionNotes()).Changed() {
+		if uikit.Input(&item.data.Notes).Label(locales.SessionNotes2()).Placeholder(locales.SessionNotes()).Changed() {
 			item.persist(a.invalidate)
 		}
-		uikit.EmptyState(c, locales.EmptySession(), locales.ThisSavedSessionContainsNo(), nil)
+		uikit.EmptyState(locales.EmptySession(), locales.ThisSavedSessionContainsNo(), nil)
 		return
 	}
 	f := &item.data.Flows[item.picked]
 	s := &a.sessions
-	ui.Row(c).Padding(t.Space(uikit.SpaceM)).Gap(t.Space(uikit.SpaceM)).AlignItems(ui.Center).Children(func() {
+	// TODO(mygo 1.0): .Padding(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	ui.Row().Style(style.Padding(t.Space(uikit.SpaceM)), style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
 		useAsLeft := func() {
 			left := f.flow()
 			s.left, s.leftLabel = &left, item.data.Title
 			s.comparison = captureAnalysis{}
 		}
 		if s.left != nil {
-			if uikit.PrimaryButton(c, locales.CompareWithBase()).Clicked() {
+			if uikit.PrimaryButton(locales.CompareWithBase()).Clicked() {
 				s.comparing, s.comparison = true, captureAnalysis{}
 			}
-			if uikit.SecondaryButton(c, locales.SetAsComparisonBase()).Clicked() {
+			if uikit.SecondaryButton(locales.SetAsComparisonBase()).Clicked() {
 				useAsLeft()
 			}
 		} else {
-			if uikit.PrimaryButton(c, locales.SetAsComparisonBase()).Clicked() {
+			if uikit.PrimaryButton(locales.SetAsComparisonBase()).Clicked() {
 				useAsLeft()
 			}
 		}
-		uikit.MoreMenu(c, locales.SessionActions(), func(m *ui.Menu) {
+		uikit.MoreMenu(locales.SessionActions(), func(m *ui.Menu) {
 			label := locales.Pin()
 			if f.Pinned {
 				label = locales.Unpin()
@@ -206,18 +223,22 @@ func (a *app) sessionDetail(c *ui.Context, t *ui.Theme, item *savedSession) {
 			}
 		})
 	})
-	uikit.Tip(c, uikit.Meta(c, f.URL).Padding(0, t.Space(uikit.SpaceM)).SingleLine(), f.URL)
-	ui.Row(c).Padding(t.Space(uikit.SpaceM)).Gap(t.Space(uikit.SpaceM)).AlignItems(ui.End).Children(func() {
-		note := ui.Column(c).Grow(1).MinWidth(0).Gap(t.Space(uikit.SpaceXS))
+	uikit.Tip(uikit.Meta(f.URL).Padding(0, t.Space(uikit.SpaceM)).SingleLine(), f.URL)
+	// TODO(mygo 1.0): .Padding(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	ui.Row().Style(style.Padding(t.Space(uikit.SpaceM)), style.Gap(t.Space(uikit.SpaceM)), style.Align(style.End)).Children(func() {
+		// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceXS)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		note := ui.Column().Style(style.Grow(1), style.MinWidth(0), style.Gap(t.Space(uikit.SpaceXS)))
 		note.Children(func() {
-			uikit.Meta(c, locales.SessionExchangeNote()).SingleLine()
-			if uikit.Input(c, &f.Note).Label(locales.SessionExchangeNote()).Placeholder(locales.AddANote()).Changed() {
+			uikit.Meta(locales.SessionExchangeNote()).SingleLine()
+			if uikit.Input(&f.Note).Label(locales.SessionExchangeNote()).Placeholder(locales.AddANote()).Changed() {
 				item.persist(a.invalidate)
 			}
 		})
-		color := ui.Column(c).Shrink(0).Gap(t.Space(uikit.SpaceXS))
+		// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceXS)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		color := ui.Column().Style(style.NoShrink(true), style.Gap(t.Space(uikit.SpaceXS)))
 		color.Children(func() {
-			uikit.MenuSelect(c, cmp.Or(f.Color, "No color"), func(m *ui.Menu) {
+			uikit.MenuSelect(cmp.Or(f.Color, "No color"), func(m *ui.Menu) {
 				for _, color := range []string{"No color", "Red", "Orange", "Yellow", "Green", "Blue", "Purple"} {
 					if m.Item(color).Chosen() {
 						f.Color = color
@@ -234,19 +255,21 @@ func (a *app) sessionDetail(c *ui.Context, t *ui.Theme, item *savedSession) {
 	// choose which side of the exchange is shown, and the sub-tabs inside it
 	// choose the part of that side.
 	side := item.side
-	uikit.TabStrip(c, func() {
-		uikit.Tabs(c, &item.side, "", locales.Request(), locales.Response())
+	uikit.TabStrip(func() {
+		uikit.Tabs(&item.side, "", locales.Request(), locales.Response())
 	}).FillWidth().Padding(0, t.Space(uikit.SpaceM))
 	if item.side != side {
 		item.reader = nil
 	}
-	ui.Divider(c)
+	ui.Divider()
 	headers := locales.RequestHeadersLabel()
 	if item.side == 1 {
 		headers = locales.ResponseHeadersLabel()
 	}
-	ui.Row(c).Padding(t.Space(uikit.SpaceM), t.Space(uikit.SpaceM), t.Space(uikit.SpaceM)).Gap(t.Space(uikit.SpaceM)).Children(func() {
-		if uikit.SubTabs(c, &item.tab, "Session exchange", headers, locales.Body(), locales.MessagesTab(), locales.Connection()).Changed() {
+	// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	// TODO(mygo 1.0): .Padding is an attribute now: put s.Padding(…) in the element's Style, given a signal or a function of the state
+	ui.Row().Padding(t.Space(uikit.SpaceM), t.Space(uikit.SpaceM), t.Space(uikit.SpaceM)).Style(style.Gap(t.Space(uikit.SpaceM))).Children(func() {
+		if uikit.SubTabs(&item.tab, "Session exchange", headers, locales.Body(), locales.MessagesTab(), locales.Connection()).Changed() {
 			item.reader = nil
 		}
 	})
@@ -292,5 +315,5 @@ func (a *app) sessionDetail(c *ui.Context, t *ui.Theme, item *savedSession) {
 		}
 		item.reader = &editor.State{Buffer: editor.NewBuffer(text), ReadOnly: true, NoScrollPastEnd: true, SoftWrap: true, Label: locales.SessionPayload()}
 	}
-	requestCodeEditor(c, item.reader)
+	requestCodeEditor(item.reader)
 }

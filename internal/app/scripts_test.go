@@ -34,7 +34,7 @@ func TestScriptSnippetsParse(t *testing.T) {
 
 func TestSnippetMenuInsertsPlaceholderDefaults(t *testing.T) {
 	st := &editor.State{Buffer: editor.NewBuffer("")}
-	tt := ui.NewTester(func(c *ui.Context) { snippetMenu(c, st, "rule") }, 400, 200)
+	tt := ui.NewTester(func() { snippetMenu(st, "rule") }, 400, 200)
 	if err := tt.Click("Insert snippet"); err != nil {
 		t.Fatal(err)
 	}

@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/baba983/vscroxy/internal/uikit"
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/oneo-me/onevra/source/icons/lucide"
 )
@@ -116,28 +117,32 @@ func (g *Gallery) components() *Group {
 // stateRow is one state of a plate: its name in the margin, then the sample.
 // The sample that is hovered or focused carries the label the export finds,
 // so the pointer and the keyboard land on the control itself.
-func stateRow(c *ui.Context, state string, sample func()) {
+func stateRow(state string, sample func()) {
+	c := ui.Current()
 	t := c.Theme()
 	// A row reserves a control's height and a gap below it, so the controls of
 	// one state never overrun the next. The caption and the samples each take
 	// that height and centre their content, so a one-line caption shares the
 	// first control's centre line; a taller sample starts at the row's top.
-	ui.Row(c).MinHeight(uikit.HeightControl).Padding(0, 0, t.Space(uikit.SpaceS), 0).Gap(t.Space(uikit.SpaceL)).AlignItems(ui.Start).Children(func() {
-		ui.Row(c).MinHeight(uikit.HeightControl).AlignItems(ui.Center).Children(func() {
-			uikit.Meta(c, state).Width(96).Shrink(0).Padding(0, 0, 0, 0)
+	// TODO(mygo 1.0): .Padding(t.Space(uikit.SpaceS)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceL)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	ui.Row().Style(style.MinHeight(uikit.HeightControl), style.Padding(0, 0, t.Space(uikit.SpaceS), 0), style.Gap(t.Space(uikit.SpaceL)), style.Align(style.Start)).Children(func() {
+		ui.Row().Style(style.MinHeight(uikit.HeightControl), style.Align(style.Center)).Children(func() {
+			uikit.Meta(state).Width(96).Shrink(0).Padding(0, 0, 0, 0)
 		})
-		ui.Row(c).Grow(1).MinHeight(uikit.HeightControl).Gap(t.Space(uikit.SpaceM)).AlignItems(ui.Center).Children(sample)
+		// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		ui.Row().Style(style.Grow(1), style.MinHeight(uikit.HeightControl), style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(sample)
 	})
 }
 
 // link is the kit's LinkButton, which paints its own label.
-func link(c *ui.Context, label string) ui.Element {
-	return uikit.LinkButton(c, label)
+func link(label string) ui.Element {
+	return uikit.LinkButton(label)
 }
 
 // addLink is the LinkButton with the same plus a table's add row uses.
-func addLink(c *ui.Context, label string) ui.Element {
-	return uikit.LinkButton(c, label, lucide.Plus())
+func addLink(label string) ui.Element {
+	return uikit.LinkButton(label, lucide.Plus())
 }
 
 // labelled names a sample for the export's pointer and keyboard.
@@ -145,326 +150,344 @@ func labelled(e ui.Element, label string) ui.Element { return e.Label(label) }
 
 // tipRoom leaves the height a tooltip needs above the row under the pointer,
 // so the plate does not hide the row above it.
-func tipRoom(c *ui.Context) {
-	ui.Box(c).Height(uikit.HeightControl).Shrink(0)
+func tipRoom() {
+	ui.Box().Style(style.Height(uikit.HeightControl), style.NoShrink(true))
 }
 
-func caption(c *ui.Context, s string) {
-	uikit.Hint(c, s)
+func caption(s string) {
+	uikit.Hint(s)
 }
 
-func (k *components) textPlate(c *ui.Context) {
+func (k *components) textPlate() {
+	c := ui.Current()
 	rows := []struct {
 		role   string
 		sample func()
 	}{
-		{"Heading", func() { uikit.Heading(c, "POST /v1/projects") }},
-		{"Body", func() { uikit.Body(c, "The request was replayed with the draft's headers.") }},
+		{"Heading", func() { uikit.Heading("POST /v1/projects") }},
+		{"Body", func() { uikit.Body("The request was replayed with the draft's headers.") }},
 		{"Prose", func() {
-			uikit.Prose(c, "A paragraph takes the looser leading long sentences and Chinese need; a body label keeps the font's own.")
+			uikit.Prose("A paragraph takes the looser leading long sentences and Chinese need; a body label keeps the font's own.")
 		}},
-		{"Mono", func() { uikit.Mono(c, "https://api.example.com/v1/projects?id=42") }},
-		{"Hint", func() { uikit.Hint(c, "Captured traffic appears here once the proxy is on.") }},
-		{"Meta", func() { uikit.Meta(c, "12 ms · 4.2 KB · 15:04:05") }},
-		{"Label", func() { uikit.Label(c, "Headers") }},
-		{"ErrorText", func() { uikit.ErrorText(c, "The proxy could not bind 127.0.0.1:7890.") }},
-		{"Code", func() { uikit.Code(c, "Content-Type: application/json\nX-Request-Id: 7f3a9c") }},
+		{"Mono", func() { uikit.Mono("https://api.example.com/v1/projects?id=42") }},
+		{"Hint", func() { uikit.Hint("Captured traffic appears here once the proxy is on.") }},
+		{"Meta", func() { uikit.Meta("12 ms · 4.2 KB · 15:04:05") }},
+		{"Label", func() { uikit.Label("Headers") }},
+		{"ErrorText", func() { uikit.ErrorText("The proxy could not bind 127.0.0.1:7890.") }},
+		{"Code", func() { uikit.Code("Content-Type: application/json\nX-Request-Id: 7f3a9c") }},
 	}
 	for _, row := range rows {
-		ui.Row(c).MinHeight(40).Gap(c.Theme().Space(uikit.SpaceXL)).AlignItems(ui.Center).
-			BorderWidth(0, 0, 1, 0).BorderColor(c.Theme().Border).Children(func() {
-			uikit.Meta(c, row.role).Width(96)
+		// TODO(mygo 1.0): .Gap(c.Theme().Space(uikit.SpaceXL)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		ui.Row().Style(style.MinHeight(40), style.Gap(c.Theme().Space(uikit.SpaceXL)), style.Align(style.Center), style.BorderColor(style.Palette.
+			Border), style.BorderWidth(0, 0, 1, 0)).Children(func() {
+			uikit.Meta(row.role).Width(96)
 			row.sample()
 		})
 	}
-	caption(c, "No states: a text is a role, not a control.")
+	caption("No states: a text is a role, not a control.")
 }
 
-func (k *components) buttonPlate(c *ui.Context) {
-	stateRow(c, "Rest", func() {
-		uikit.PrimaryButton(c, "Send")
-		uikit.SecondaryButton(c, "Copy as cURL")
-		uikit.CompactButton(c, "Copy")
-		addLink(c, "Add property")
+func (k *components) buttonPlate() {
+	stateRow("Rest", func() {
+		uikit.PrimaryButton("Send")
+		uikit.SecondaryButton("Copy as cURL")
+		uikit.CompactButton("Copy")
+		addLink("Add property")
 	})
 	// The plate draws the pointer faces itself, so they are visible before the
 	// pointer arrives; the export still puts the pointer on Hover.
-	stateRow(c, "Hover", func() { labelled(uikit.PrimaryButtonState(c, "Send", uikit.ButtonHover), hoverButtons) })
-	stateRow(c, "Pressed", func() { uikit.PrimaryButtonState(c, "Send", uikit.ButtonPressed) })
-	stateRow(c, "Focus", func() { labelled(uikit.PrimaryButton(c, "Send"), focusButtons) })
-	stateRow(c, "Link", func() {
-		addLink(c, "Add property")
-		link(c, "Reset to the saved value")
+	stateRow("Hover", func() { labelled(uikit.PrimaryButtonState("Send", uikit.ButtonHover), hoverButtons) })
+	stateRow("Pressed", func() { uikit.PrimaryButtonState("Send", uikit.ButtonPressed) })
+	stateRow("Focus", func() { labelled(uikit.PrimaryButton("Send"), focusButtons) })
+	stateRow("Link", func() {
+		addLink("Add property")
+		link("Reset to the saved value")
 	})
-	stateRow(c, "Disabled", func() {
-		uikit.PrimaryButton(c, "Send").Disabled(true)
-		uikit.SecondaryButton(c, "Copy as cURL").Disabled(true)
-		uikit.CompactButton(c, "Copy").Disabled(true)
-		addLink(c, "Add property").Disabled(true)
+	stateRow("Disabled", func() {
+		uikit.PrimaryButton("Send").Disabled(true)
+		uikit.SecondaryButton("Copy as cURL").Disabled(true)
+		uikit.CompactButton("Copy").Disabled(true)
+		addLink("Add property").Disabled(true)
 	})
-	caption(c, "Three heights: 28 for forms, toolbars and the one primary action, 26 for the outlined secondary button, 22 for inline actions, chips and the footer. A secondary button is clear until a 5% ink hover; focus needs the keyboard (Tab). No loading state: the kit has none, so a screen disables the button and shows progress beside it.")
+	caption("Three heights: 28 for forms, toolbars and the one primary action, 26 for the outlined secondary button, 22 for inline actions, chips and the footer. A secondary button is clear until a 5% ink hover; focus needs the keyboard (Tab). No loading state: the kit has none, so a screen disables the button and shows progress beside it.")
 }
 
-func (k *components) quietPlate(c *ui.Context) {
-	stateRow(c, "Rest", func() {
-		uikit.ToolbarButton(c, "Breakpoints", "Pause matching requests", false).Children(func() { ui.Text(c, "Breakpoints") })
-		uikit.FooterButton(c, "Clear", "Clear the capture", false)
-		uikit.IconButton(c, "Settings", "Settings", lucide.Settings())
-		uikit.ChipButton(c, "Commands", "Search every action").Children(func() {
-			ui.Icon(c, lucide.Search()).Size(uikit.IconInline, uikit.IconInline).TextColor(c.Theme().TextMuted)
-			uikit.Meta(c, "⌘K")
+func (k *components) quietPlate() {
+	c := ui.Current()
+	stateRow("Rest", func() {
+		uikit.ToolbarButton("Breakpoints", "Pause matching requests", false).Children(func() { ui.Text("Breakpoints") })
+		uikit.FooterButton("Clear", "Clear the capture", false)
+		uikit.IconButton("Settings", "Settings", lucide.Settings())
+		uikit.ChipButton("Commands", "Search every action").Children(func() {
+			ui.Icon(lucide.Search()).Size(uikit.IconInline, uikit.IconInline).Style(style.TextColor(style.Palette.TextMuted))
+			uikit.Meta("⌘K")
 		})
-		ui.Column(c).Width(280).Children(func() {
-			uikit.RowButton(c, "List projects").Justify(ui.Start).Children(func() { uikit.Body(c, "List projects") })
+		ui.Column().Style(style.Width(280)).Children(func() {
+			uikit.RowButton("List projects").Justify(style.Start).Children(func() { uikit.Body("List projects") })
 		})
-		uikit.SwatchButton(c, "Mark red", uikit.MarkColors[0].Color, false)
+		uikit.SwatchButton("Mark red", uikit.MarkColors[0].Color, false)
 	})
-	tipRoom(c)
-	stateRow(c, "Hover", func() {
-		labelled(uikit.ToolbarButton(c, "Breakpoints", "Pause matching requests", false).Children(func() {
-			ui.Text(c, "Breakpoints")
+	tipRoom()
+	stateRow("Hover", func() {
+		labelled(uikit.ToolbarButton("Breakpoints", "Pause matching requests", false).Children(func() {
+			ui.Text("Breakpoints")
 		}), hoverQuiet)
 	})
-	stateRow(c, "Pressed", func() {
-		uikit.ToolbarButton(c, "Breakpoints", "Pause matching requests", false).Children(func() { ui.Text(c, "Breakpoints") })
+	stateRow("Pressed", func() {
+		uikit.ToolbarButton("Breakpoints", "Pause matching requests", false).Children(func() { ui.Text("Breakpoints") })
 	})
-	stateRow(c, "Focus", func() {
-		labelled(uikit.ToolbarButton(c, "Breakpoints", "Pause matching requests", false).Children(func() {
-			ui.Text(c, "Breakpoints")
+	stateRow("Focus", func() {
+		labelled(uikit.ToolbarButton("Breakpoints", "Pause matching requests", false).Children(func() {
+			ui.Text("Breakpoints")
 		}), focusQuiet)
 	})
-	stateRow(c, "On", func() {
-		uikit.ToolbarButton(c, "Breakpoints on", "Pause matching requests", true).Children(func() { ui.Text(c, "Breakpoints on") })
-		uikit.FooterButton(c, "Auto-follow", "Follow the newest request", true)
-		uikit.SidebarButton(c, "Show all domains", "", lucide.ChevronRight(), false)
+	stateRow("On", func() {
+		uikit.ToolbarButton("Breakpoints on", "Pause matching requests", true).Children(func() { ui.Text("Breakpoints on") })
+		uikit.FooterButton("Auto-follow", "Follow the newest request", true)
+		uikit.SidebarButton("Show all domains", "", lucide.ChevronRight(), false)
 	})
-	stateRow(c, "Selected", func() {
-		ui.Column(c).Width(280).Children(func() {
-			uikit.RowButton(c, "List projects").Justify(ui.Start).Children(func() { uikit.Body(c, "List projects") })
+	stateRow("Selected", func() {
+		ui.Column().Style(style.Width(280)).Children(func() {
+			uikit.RowButton("List projects").Justify(style.Start).Children(func() { uikit.Body("List projects") })
 		})
-		uikit.SwatchButton(c, "Mark red", uikit.MarkColors[0].Color, true)
-		uikit.SwatchButton(c, "Mark green", uikit.MarkColors[3].Color, false)
+		uikit.SwatchButton("Mark red", uikit.MarkColors[0].Color, true)
+		uikit.SwatchButton("Mark green", uikit.MarkColors[3].Color, false)
 	})
-	stateRow(c, "Disabled", func() {
-		ui.Row(c).Disabled(true).Gap(c.Theme().Space(uikit.SpaceM)).Children(func() {
-			uikit.ToolbarButton(c, "Breakpoints", "Unavailable", false).Children(func() { ui.Text(c, "Breakpoints") })
-			uikit.IconButton(c, "Settings", "Unavailable", lucide.Settings())
-			uikit.CompactButton(c, "Copy")
+	stateRow("Disabled", func() {
+		// TODO(mygo 1.0): .Gap(c.Theme().Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		ui.Row().Disabled(true).Style(style.Gap(c.Theme().Space(uikit.SpaceM))).Children(func() {
+			uikit.ToolbarButton("Breakpoints", "Unavailable", false).Children(func() { ui.Text("Breakpoints") })
+			uikit.IconButton("Settings", "Unavailable", lucide.Settings())
+			uikit.CompactButton("Copy")
 		})
 	})
-	caption(c, "A row button has no face at rest or under the pointer, as a macOS list row: it only shows the press. The swatch shows a check when chosen and an outline under the pointer.")
+	caption("A row button has no face at rest or under the pointer, as a macOS list row: it only shows the press. The swatch shows a check when chosen and an outline under the pointer.")
 }
 
-func (k *components) inputPlate(c *ui.Context) {
-	stateRow(c, "Rest", func() {
-		uikit.Input(c, &k.host).Label("Host").Placeholder("api.example.com").Width(uikit.WidthWide)
-		uikit.SearchField(c, &k.search, "Search host or path", "Search…", false).Width(uikit.WidthWide)
-		uikit.Select(c, &k.format, []string{"Pretty", "Raw", "Preview"}).Width(uikit.WidthPicker)
-		uikit.SelectLabels(c, &k.labels, []string{"Pretty", "Raw"}, func(s string) string { return s }).Width(uikit.WidthPicker)
+func (k *components) inputPlate() {
+	c := ui.Current()
+	stateRow("Rest", func() {
+		uikit.Input(&k.host).Label("Host").Placeholder("api.example.com").Width(uikit.WidthWide)
+		uikit.SearchField(&k.search, "Search host or path", "Search…", false).Width(uikit.WidthWide)
+		uikit.Select(&k.format, []string{"Pretty", "Raw", "Preview"}).Width(uikit.WidthPicker)
+		uikit.SelectLabels(&k.labels, []string{"Pretty", "Raw"}, func(s string) string { return s }).Width(uikit.WidthPicker)
 	})
-	stateRow(c, "Hover", func() {
-		labelled(uikit.Input(c, &k.host).Label("Host").Width(uikit.WidthWide), hoverInputs)
+	stateRow("Hover", func() {
+		labelled(uikit.Input(&k.host).Label("Host").Width(uikit.WidthWide), hoverInputs)
 	})
-	stateRow(c, "Focus", func() {
+	stateRow("Focus", func() {
 		// A field's focus face is uikit's, drawn from the field's own state:
 		// force it here so the plate shows the edge and ring without the
 		// keyboard, and Tab shows the same face when it reaches the field.
-		labelled(uikit.FieldFace(c, uikit.InputControl(c, &k.host).Label("Host"), true).Width(uikit.WidthWide), focusInputs)
+		labelled(uikit.FieldFace(uikit.InputControl(&k.host).Label("Host"), true).Width(uikit.WidthWide), focusInputs)
 	})
-	stateRow(c, "Empty", func() {
-		uikit.Input(c, &k.empty).Label("Empty").Placeholder("Search host or path").Width(uikit.WidthWide)
+	stateRow("Empty", func() {
+		uikit.Input(&k.empty).Label("Empty").Placeholder("Search host or path").Width(uikit.WidthWide)
 	})
-	stateRow(c, "Invalid", func() {
-		ui.Form(c, func() {
-			uikit.FormRow(c, "Port", "Blank is automatic; 1024–65535.", "Port must be 1024–65535.", func() {
-				uikit.InputState(c, &k.invalid, true).Width(uikit.WidthWide)
+	stateRow("Invalid", func() {
+		ui.Form(func() {
+			uikit.FormRow("Port", "Blank is automatic; 1024–65535.", "Port must be 1024–65535.", func() {
+				uikit.InputState(&k.invalid, true).Width(uikit.WidthWide)
 			})
 		})
 	})
-	stateRow(c, "Disabled", func() {
-		uikit.Input(c, &k.host).Label("Disabled").Width(uikit.WidthWide).Disabled(true)
-		uikit.Combobox(c, &k.combo, []string{"Medium", "High"}).Label("Disabled combobox").Width(uikit.WidthWide).Disabled(true)
-		uikit.TextArea(c, &k.disabledNotes).Label("Disabled notes").Height(64).Width(uikit.WidthWide).Disabled(true)
+	stateRow("Disabled", func() {
+		uikit.Input(&k.host).Label("Disabled").Width(uikit.WidthWide).Disabled(true)
+		uikit.Combobox(&k.combo, []string{"Medium", "High"}).Label("Disabled combobox").Width(uikit.WidthWide).Disabled(true)
+		uikit.TextArea(&k.disabledNotes).Label("Disabled notes").Height(64).Width(uikit.WidthWide).Disabled(true)
 	})
-	stateRow(c, "Text area", func() {
-		uikit.TextArea(c, &k.notes).Label("Notes").Placeholder("One host per line").Height(64).Width(uikit.WidthWide)
+	stateRow("Text area", func() {
+		uikit.TextArea(&k.notes).Label("Notes").Placeholder("One host per line").Height(64).Width(uikit.WidthWide)
 	})
-	stateRow(c, "Number", func() {
-		uikit.NumberField(c, &k.port, &k.portValue, 1024, 65535, 1, "", "Port", "", nil)
+	stateRow("Number", func() {
+		uikit.NumberField(&k.port, &k.portValue, 1024, 65535, 1, "", "Port", "", nil)
 	})
-	stateRow(c, "Number invalid", func() {
-		uikit.NumberField(c, &k.badPort, &k.badPortValue, 1024, 65535, 1, "", "Port", "", nil)
+	stateRow("Number invalid", func() {
+		uikit.NumberField(&k.badPort, &k.badPortValue, 1024, 65535, 1, "", "Port", "", nil)
 	})
-	stateRow(c, "On chrome", func() {
-		ui.Column(c).Width(280).Padding(c.Theme().Space(uikit.SpaceM)).Radius(uikit.RadiusPanel).
-			Background(uikit.Colors(c.Theme()).Window).Children(func() {
-			uikit.SearchField(c, &k.searchChrome, "Search collections", "Search…", true)
+	stateRow("On chrome", func() {
+		// TODO(mygo 1.0): .Padding(c.Theme().Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		// TODO(mygo 1.0): .Background(uikit.Colors(c.Theme()).Window) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		ui.Column().Style(style.Width(280), style.Padding(c.Theme().Space(uikit.SpaceM)), style.Radius(uikit.RadiusPanel), style.Background(uikit.Colors(c.Theme()).Window)).Children(func() {
+			uikit.SearchField(&k.searchChrome, "Search collections", "Search…", true)
 		})
 	})
-	caption(c, "A field is a near-white Background face on both canvas and chrome: 6-point corners for text, 8 for selects and search. Every field has a 15% ink edge; focus adds one Ring point outside it, and an invalid field uses Danger. FormRow binds its description and error to the control. A field has no hover face.")
+	caption("A field is a near-white Background face on both canvas and chrome: 6-point corners for text, 8 for selects and search. Every field has a 15% ink edge; focus adds one Ring point outside it, and an invalid field uses Danger. FormRow binds its description and error to the control. A field has no hover face.")
 }
 
-func (k *components) tabPlate(c *ui.Context) {
-	stateRow(c, "Rest", func() {
-		uikit.Tabs(c, &k.tab, "Request", "Params", "Headers", "Body", "Auth")
+func (k *components) tabPlate() {
+	c := ui.Current()
+	stateRow("Rest", func() {
+		uikit.Tabs(&k.tab, "Request", "Params", "Headers", "Body", "Auth")
 	})
-	stateRow(c, "Counted", func() {
-		uikit.CountedTabs(c, &k.counted, "Response", []string{"Body", "Headers", "Cookies", "Timing"}, []string{"", "5", "", ""})
+	stateRow("Counted", func() {
+		uikit.CountedTabs(&k.counted, "Response", []string{"Body", "Headers", "Cookies", "Timing"}, []string{"", "5", "", ""})
 	})
-	stateRow(c, "Sub-tabs", func() {
-		uikit.SubTabs(c, &k.sub, "Body", "Pretty", "Raw", "Preview")
+	stateRow("Sub-tabs", func() {
+		uikit.SubTabs(&k.sub, "Body", "Pretty", "Raw", "Preview")
 	})
-	stateRow(c, "Hover", func() {
-		labelled(uikit.Tabs(c, &k.tab, "Request", "Params", "Headers", "Body", "Auth"), hoverTabs)
+	stateRow("Hover", func() {
+		labelled(uikit.Tabs(&k.tab, "Request", "Params", "Headers", "Body", "Auth"), hoverTabs)
 	})
-	stateRow(c, "Pressed", func() {
-		uikit.Tabs(c, &k.tab, "Request", "Params", "Headers", "Body", "Auth")
+	stateRow("Pressed", func() {
+		uikit.Tabs(&k.tab, "Request", "Params", "Headers", "Body", "Auth")
 	})
-	stateRow(c, "Focus", func() {
-		labelled(uikit.Tabs(c, &k.tab, "Request", "Params", "Headers", "Body", "Auth"), focusTabs)
+	stateRow("Focus", func() {
+		labelled(uikit.Tabs(&k.tab, "Request", "Params", "Headers", "Body", "Auth"), focusTabs)
 	})
-	stateRow(c, "Scrolling", func() {
-		uikit.TabStrip(c, func() {
+	stateRow("Scrolling", func() {
+		uikit.TabStrip(func() {
 			for _, label := range []string{"Body", "Headers", "Cookies", "Timing", "Raw", "Checks", "Console"} {
-				uikit.Body(c, label).Padding(0, c.Theme().Space(uikit.SpaceM))
+				uikit.Body(label).Padding(0, c.Theme().Space(uikit.SpaceM))
 			}
 		}).Width(320)
 	})
-	caption(c, "Pane tabs are 24-point ink-washed chips: the chosen one takes a 5% ink wash, a 4-point inner corner and ink text, and the pointer lightens an unchosen one to 3%. A counted tab keeps the same face with a quiet number. A sub-tab is ink text with a rule only. The strip fades the edge that hides more tabs.")
+	caption("Pane tabs are 24-point ink-washed chips: the chosen one takes a 5% ink wash, a 4-point inner corner and ink text, and the pointer lightens an unchosen one to 3%. A counted tab keeps the same face with a quiet number. A sub-tab is ink text with a rule only. The strip fades the edge that hides more tabs.")
 }
 
-func (k *components) segmentedPlate(c *ui.Context) {
-	stateRow(c, "Rest", func() {
-		uikit.Segmented(c, &k.segment, "Apps", "Domains")
-		uikit.Segmented(c, &k.segment, "All", "HTTP", "HTTPS", "WS", "SSE")
+func (k *components) segmentedPlate() {
+	stateRow("Rest", func() {
+		uikit.Segmented(&k.segment, "Apps", "Domains")
+		uikit.Segmented(&k.segment, "All", "HTTP", "HTTPS", "WS", "SSE")
 	})
-	stateRow(c, "Hover", func() { labelled(uikit.Segmented(c, &k.segment, "Apps", "Domains"), hoverSegmented) })
-	stateRow(c, "Pressed", func() { uikit.Segmented(c, &k.segment, "Apps", "Domains") })
-	stateRow(c, "Focus", func() { labelled(uikit.Segmented(c, &k.segment, "Apps", "Domains"), focusSegmented) })
-	stateRow(c, "Large", func() {
-		uikit.SegmentedLarge(c, &k.segment, "Personal Settings", "Workspace Settings")
+	stateRow("Hover", func() { labelled(uikit.Segmented(&k.segment, "Apps", "Domains"), hoverSegmented) })
+	stateRow("Pressed", func() { uikit.Segmented(&k.segment, "Apps", "Domains") })
+	stateRow("Focus", func() { labelled(uikit.Segmented(&k.segment, "Apps", "Domains"), focusSegmented) })
+	stateRow("Large", func() {
+		uikit.SegmentedLarge(&k.segment, "Personal Settings", "Workspace Settings")
 	})
-	caption(c, "A segmented control chooses a mode; tabs switch what a pane shows. Small is the 24-point sidebar control, Large is the 38-point settings scope.")
+	caption("A segmented control chooses a mode; tabs switch what a pane shows. Small is the 24-point sidebar control, Large is the 38-point settings scope.")
 }
 
-func (k *components) menuPlate(c *ui.Context) {
-	stateRow(c, "Menu select", func() {
-		uikit.MenuSelect(c, "Pretty", func(m *ui.Menu) {
+func (k *components) menuPlate() {
+	c := ui.Current()
+	stateRow("Menu select", func() {
+		uikit.MenuSelect("Pretty", func(m *ui.Menu) {
 			m.Item("Pretty").ID("pretty")
 			m.Item("Raw").ID("raw")
 			m.Item("Preview").ID("preview")
 		}).Width(uikit.WidthPicker)
-		uikit.MenuSelect(c, "Local", func(m *ui.Menu) {
+		uikit.MenuSelect("Local", func(m *ui.Menu) {
 			m.Item("Local").ID("local")
 			m.Item("Staging").ID("staging")
 		}).Width(uikit.WidthPicker)
 	})
-	stateRow(c, "Open menu", func() {
-		uikit.MenuPanel(c, ui.Column(c)).Width(236).Padding(c.Theme().Space(uikit.SpaceXS)).Gap(0).Children(func() {
-			menuRow(c, "Copy as cURL", "⌘C", false, false)
-			menuRow(c, "Copy as fetch", "⇧⌘C", false, false)
-			menuRow(c, "Replay", "⌘R", true, false)
-			menuRow(c, "Delete", "⌫", false, true)
+	stateRow("Open menu", func() {
+		uikit.MenuPanel(ui.Column()).Width(236).Padding(c.Theme().Space(uikit.SpaceXS)).Gap(0).Children(func() {
+			menuRow("Copy as cURL", "⌘C", false, false)
+			menuRow("Copy as fetch", "⇧⌘C", false, false)
+			menuRow("Replay", "⌘R", true, false)
+			menuRow("Delete", "⌫", false, true)
 		})
 	})
-	stateRow(c, "Hover", func() {
-		uikit.MenuSelect(c, "Pretty", func(m *ui.Menu) { m.Item("Pretty").ID("pretty") }).Width(uikit.WidthPicker)
+	stateRow("Hover", func() {
+		uikit.MenuSelect("Pretty", func(m *ui.Menu) { m.Item("Pretty").ID("pretty") }).Width(uikit.WidthPicker)
 	})
-	stateRow(c, "Pressed", func() {
-		uikit.MenuSelect(c, "Pretty", func(m *ui.Menu) { m.Item("Pretty").ID("pretty") }).Width(uikit.WidthPicker)
+	stateRow("Pressed", func() {
+		uikit.MenuSelect("Pretty", func(m *ui.Menu) { m.Item("Pretty").ID("pretty") }).Width(uikit.WidthPicker)
 	})
-	stateRow(c, "Focus", func() {
-		labelled(uikit.MenuSelect(c, "Pretty", func(m *ui.Menu) { m.Item("Pretty").ID("pretty") }).Width(uikit.WidthPicker), focusMenus)
+	stateRow("Focus", func() {
+		labelled(uikit.MenuSelect("Pretty", func(m *ui.Menu) { m.Item("Pretty").ID("pretty") }).Width(uikit.WidthPicker), focusMenus)
 	})
-	stateRow(c, "⋯ buttons", func() {
-		uikit.MoreButton(c, "More actions", "More actions", func(m *ui.Menu) { m.Item("Export").ID("export") })
-		uikit.MoreMenu(c, "Pane options", func(m *ui.Menu) { m.Item("Copy").ID("copy") })
-		uikit.TabMenu(c, "More", "More tabs", func(m *ui.Menu) { m.Item("Raw").ID("raw") })
+	stateRow("⋯ buttons", func() {
+		uikit.MoreButton("More actions", "More actions", func(m *ui.Menu) { m.Item("Export").ID("export") })
+		uikit.MoreMenu("Pane options", func(m *ui.Menu) { m.Item("Copy").ID("copy") })
+		uikit.TabMenu("More", "More tabs", func(m *ui.Menu) { m.Item("Raw").ID("raw") })
 	})
-	tipRoom(c)
-	stateRow(c, "Tooltip", func() {
-		labelled(uikit.Tip(c, uikit.SecondaryButton(c, "Hover for a tip"), "Copy as cURL · Ctrl+C").Width(180), hoverMenus)
+	tipRoom()
+	stateRow("Tooltip", func() {
+		labelled(uikit.Tip(uikit.SecondaryButton("Hover for a tip"), "Copy as cURL · Ctrl+C").Width(180), hoverMenus)
 	})
-	caption(c, "A menu is a 6-point canvas panel on the three-layer shadow-popover; its rows are 28 points with 4-point corners and a 7% ink highlight. The shortcut is a Kbd, not plain muted text. Tooltips keep their inverse face and wait for the pointer.")
+	caption("A menu is a 6-point canvas panel on the three-layer shadow-popover; its rows are 28 points with 4-point corners and a 7% ink highlight. The shortcut is a Kbd, not plain muted text. Tooltips keep their inverse face and wait for the pointer.")
 }
 
 // longMenuPlate opens a menu taller than its plate. Its panel is MyGo's own
 // scroll container, as every drawn menu is, so the plate shows the bar the kit
 // chooses for menus: the thin overlay thumb, not the editor's square block.
-func (k *components) longMenuPlate(c *ui.Context) {
-	uikit.MoreMenu(c, "Long menu", func(m *ui.Menu) {
+func (k *components) longMenuPlate() {
+	uikit.MoreMenu("Long menu", func(m *ui.Menu) {
 		for i := 1; i <= 40; i++ {
 			m.Item(fmt.Sprintf("Command %d", i)).ID(fmt.Sprintf("command-%d", i))
 		}
 	})
-	caption(c, "A menu that outgrows the window scrolls its items under a 6-point overlay thumb: no square track at the panel's edge, and the panel's corners stay round.")
+	caption("A menu that outgrows the window scrolls its items under a 6-point overlay thumb: no square track at the panel's edge, and the panel's corners stay round.")
 }
 
 // menuRow is a drawn menu's row in the gallery: the real menus are MyGo's,
 // and this is the face their items take when the app draws them.
-func menuRow(c *ui.Context, label, shortcut string, selected, danger bool) {
+func menuRow(label, shortcut string, selected, danger bool) {
+	c := ui.Current()
 	t, p := c.Theme(), uikit.Colors(c.Theme())
-	row := ui.Row(c).Height(uikit.MenuRowHeight).FillWidth().Padding(0, t.Space(uikit.SpaceM)).Gap(t.Space(uikit.SpaceM)).
-		Radius(uikit.RadiusInner).AlignItems(ui.Center)
-	color := t.Text
+	// TODO(mygo 1.0): .Padding(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	row := ui.Row().Style(style.Height(uikit.MenuRowHeight), style.Width(style.Fill), style.Padding(0, t.Space(uikit.SpaceM)), style.Gap(t.Space(uikit.SpaceM)), style.Radius(uikit.RadiusInner), style.Align(style.Center))
+	color := style.Palette.Text
 	if danger {
 		color = p.Danger
 	}
 	if selected {
+		// TODO(mygo 1.0): .Background is an attribute now: put s.Background(…) in the element's Style, given a signal or a function of the state
 		row.Background(p.Accent)
 	}
 	row.Children(func() {
-		ui.Text(c, label).FontSize(uikit.Scaled(uikit.TextSmall)).TextColor(color).Grow(1).SingleLine()
-		uikit.Kbd(c, shortcut)
+		ui.Text(label).Style(style.FontSize(uikit.Scaled(uikit.TextSmall)), style.TextColor(color), style.Grow(1), style.SingleLine(true))
+		uikit.Kbd(shortcut)
 	})
 }
 
-func (k *components) kbdPlate(c *ui.Context) {
+func (k *components) kbdPlate() {
+	c := ui.Current()
 	t, p := c.Theme(), uikit.Colors(c.Theme())
-	stateRow(c, "On canvas", func() {
+	stateRow("On canvas", func() {
 		for _, key := range []string{"⌘K", "⇧⌘Z", "↩", "⌥←", "esc"} {
-			uikit.Kbd(c, key)
+			uikit.Kbd(key)
 		}
 	})
-	stateRow(c, "On chrome", func() {
-		ui.Row(c).Padding(t.Space(uikit.SpaceM), t.Space(uikit.SpaceL)).Radius(uikit.RadiusControl).Background(p.Window).Gap(t.Space(uikit.SpaceM)).Children(func() {
+	stateRow("On chrome", func() {
+		// TODO(mygo 1.0): .Padding(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		// TODO(mygo 1.0): .Background(p.Window) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		ui.Row().Style(style.Padding(t.Space(uikit.SpaceM), t.Space(uikit.SpaceL)), style.Radius(uikit.RadiusControl), style.Background(p.Window), style.Gap(t.Space(uikit.SpaceM))).Children(func() {
 			for _, key := range []string{"⌘K", "⇧⌘Z", "⌥←"} {
-				uikit.Kbd(c, key)
+				uikit.Kbd(key)
 			}
 		})
 	})
-	stateRow(c, "In a row", func() {
-		ui.Column(c).Width(300).Children(func() {
-			menuRow(c, "Open command palette", "⌘K", false, false)
-			menuRow(c, "Copy as cURL", "⌘C", true, false)
+	stateRow("In a row", func() {
+		ui.Column().Style(style.Width(300)).Children(func() {
+			menuRow("Open command palette", "⌘K", false, false)
+			menuRow("Copy as cURL", "⌘C", true, false)
 		})
 	})
-	caption(c, "A Kbd is 19 points high with 4-point corners, a transparent face, a 10% ring and shadow-sm. It carries an 11-point label with ss06/ss07 symbol features and sits beside a menu item or command.")
+	caption("A Kbd is 19 points high with 4-point corners, a transparent face, a 10% ring and shadow-sm. It carries an 11-point label with ss06/ss07 symbol features and sits beside a menu item or command.")
 }
 
-func (k *components) tooltipPlate(c *ui.Context) {
-	tipRoom(c)
-	stateRow(c, "Text", func() {
-		uikit.Tip(c, uikit.SecondaryButton(c, "Hover for a tip"), "Captured traffic appears here once the proxy is on.").Width(uikit.WidthWide)
+func (k *components) tooltipPlate() {
+	tipRoom()
+	stateRow("Text", func() {
+		uikit.Tip(uikit.SecondaryButton("Hover for a tip"), "Captured traffic appears here once the proxy is on.").Width(uikit.WidthWide)
 	})
-	stateRow(c, "Shortcut", func() {
-		labelled(uikit.TipKeys(c, uikit.SecondaryButton(c, "Hide sidebar"), "Hide sidebar", "⌘", "B"), hoverTooltip)
+	stateRow("Shortcut", func() {
+		labelled(uikit.TipKeys(uikit.SecondaryButton("Hide sidebar"), "Hide sidebar", "⌘", "B"), hoverTooltip)
 	})
-	stateRow(c, "Long URL", func() {
-		uikit.Tip(c, uikit.SecondaryButton(c, "Hover a long URL"), "https://api.example.com/v1/projects?include=members&page=2&per_page=50").Width(uikit.WidthWide)
+	stateRow("Long URL", func() {
+		uikit.Tip(uikit.SecondaryButton("Hover a long URL"), "https://api.example.com/v1/projects?include=members&page=2&per_page=50").Width(uikit.WidthWide)
 	})
-	caption(c, "A tip is a square canvas panel on the three-layer shadow-popover, 4×2 of padding: 12-point text at the normal ink, up to 450 wide, with a shortcut as muted text (⌘B). It waits 120ms and does not wait again when the pointer moves to its neighbour.")
+	caption("A tip is a square canvas panel on the three-layer shadow-popover, 4×2 of padding: 12-point text at the normal ink, up to 450 wide, with a shortcut as muted text (⌘B). It waits 120ms and does not wait again when the pointer moves to its neighbour.")
 }
 
-func (k *components) hoverCardPlate(c *ui.Context) {
-	tipRoom(c)
-	stateRow(c, "Capture row", func() {
-		row := ui.Row(c).Height(uikit.HeightRow).Padding(0, c.Theme().Space(uikit.SpaceM)).Gap(c.Theme().Space(uikit.SpaceM)).AlignItems(ui.Center).
-			Radius(uikit.RadiusControl).Background(uikit.Colors(c.Theme()).Muted).Children(func() {
-			uikit.MethodLabel(c, "GET")
-			uikit.Body(c, "List projects").SingleLine()
+func (k *components) hoverCardPlate() {
+	c := ui.Current()
+	tipRoom()
+	stateRow("Capture row", func() {
+		// TODO(mygo 1.0): .Padding(c.Theme().Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		// TODO(mygo 1.0): .Gap(c.Theme().Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		// TODO(mygo 1.0): .Background(uikit.Colors(c.Theme()).Muted) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		row := ui.Row().Style(style.Height(uikit.HeightRow), style.Padding(0, c.Theme().Space(uikit.SpaceM)), style.Gap(c.Theme().Space(uikit.SpaceM)), style.Align(style.Center), style.Radius(uikit.RadiusControl), style.Background(uikit.Colors(c.Theme()).Muted)).Children(func() {
+			uikit.MethodLabel("GET")
+			uikit.Body("List projects").SingleLine()
 		})
-		labelled(uikit.CardTip(c, row, uikit.HoverCard{
+		labelled(uikit.CardTip(row, uikit.HoverCard{
 			Title: "GET /v1/projects",
 			Meta:  "200 · 47 ms · 1.2 KB",
 			Rows: []uikit.HoverCardRow{
@@ -475,97 +498,105 @@ func (k *components) hoverCardPlate(c *ui.Context) {
 		}), hoverCard)
 	})
 	// The card hangs below the row; leave it room so the caption stays clear.
-	ui.Box(c).Height(uikit.WidthField).Shrink(0)
-	caption(c, "A rich card adds a title, one meta line and key/value rows to the 320-point hover-card face. It is still tooltip semantics, waits about 650ms, and is for what a row's width cannot show: the full URL, method, status and client of a captured request, or a saved request's address.")
+	ui.Box().Style(style.Height(uikit.WidthField), style.NoShrink(true))
+	caption("A rich card adds a title, one meta line and key/value rows to the 320-point hover-card face. It is still tooltip semantics, waits about 650ms, and is for what a row's width cannot show: the full URL, method, status and client of a captured request, or a saved request's address.")
 }
 
-func (k *components) sidebarCardPlate(c *ui.Context) {
+func (k *components) sidebarCardPlate() {
+	c := ui.Current()
 	t, p := c.Theme(), uikit.Colors(c.Theme())
-	stateRow(c, "Request row", func() {
-		ui.Column(c).Width(300).Padding(t.Space(uikit.SpaceXS)).Background(p.Window).Radius(uikit.RadiusPanel).Children(func() {
-			row := ui.Row(c).FillWidth().Height(uikit.HeightRow).Padding(0, t.Space(uikit.SpaceS)).Gap(t.Space(uikit.SpaceM)).
-				AlignItems(ui.Center).Radius(uikit.RadiusControl)
-			card := uikit.CardTipBeside(c, row, uikit.HoverCard{Title: "List projects", Meta: "GET · Workspace", Rows: []uikit.HoverCardRow{{Key: "URL", Value: "https://api.example.com/v1/projects?page=2"}}})
+	stateRow("Request row", func() {
+		// TODO(mygo 1.0): .Padding(t.Space(uikit.SpaceXS)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		// TODO(mygo 1.0): .Background(p.Window) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		ui.Column().Style(style.Width(300), style.Padding(t.Space(uikit.SpaceXS)), style.Background(p.Window), style.Radius(uikit.RadiusPanel)).Children(func() {
+			// TODO(mygo 1.0): .Padding(t.Space(uikit.SpaceS)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			row := ui.Row().Style(style.Width(style.Fill), style.Height(uikit.HeightRow), style.Padding(0, t.Space(uikit.SpaceS)), style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center), style.Radius(uikit.RadiusControl))
+			card := uikit.CardTipBeside(row, uikit.HoverCard{Title: "List projects", Meta: "GET · Workspace", Rows: []uikit.HoverCardRow{{Key: "URL", Value: "https://api.example.com/v1/projects?page=2"}}})
 			labelled(card, hoverSidebarCard)
 			card.Children(func() {
-				uikit.MethodLabel(c, "GET")
-				uikit.Body(c, "List projects").SingleLine().Grow(1)
-				uikit.MoreMenu(c, "List projects actions", func(m *ui.Menu) { m.Item("Copy as cURL").ID("curl") }).
+				uikit.MethodLabel("GET")
+				uikit.Body("List projects").SingleLine().Grow(1)
+				uikit.MoreMenu("List projects actions", func(m *ui.Menu) { m.Item("Copy as cURL").ID("curl") }).
 					Absolute().Right(uikit.RowActionInset).Top(uikit.RowActionInset).Background(p.Window)
 			})
 		})
 	})
-	ui.Box(c).Height(uikit.WidthField).Shrink(0)
-	caption(c, "Hover the row: its card opens to the right, beside the sidebar, and does not cover the rows above. The ⋯ is a 20-point row action with a 2-point inset in the 24-point row.")
+	ui.Box().Style(style.Height(uikit.WidthField), style.NoShrink(true))
+	caption("Hover the row: its card opens to the right, beside the sidebar, and does not cover the rows above. The ⋯ is a 20-point row action with a 2-point inset in the 24-point row.")
 }
 
 // queryField is the search field with three query chips in it, at the height
 // and side inset the capture bar gives it. hover names the first chip for the
 // export's pointer.
-func queryField(c *ui.Context, height, side float32, hover string) {
+func queryField(height, side float32, hover string) {
+	c := ui.Current()
 	t := c.Theme()
-	row := ui.Row(c).Width(uikit.WidthWide*2).Height(height).Padding(0, side).
-		Gap(t.Space(uikit.SpaceXS)).AlignItems(ui.Center)
-	uikit.FieldFace(c, row, false).Children(func() {
-		first := uikit.QueryChip(c, `app:"Spotify Helper"`, func() {}, func() {})
+	// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceXS)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	row := ui.Row().Style(style.Width(uikit.WidthWide*2), style.Height(height), style.Padding(0, side), style.Gap(t.Space(uikit.SpaceXS)), style.Align(style.Center))
+	uikit.FieldFace(row, false).Children(func() {
+		first := uikit.QueryChip(`app:"Spotify Helper"`, func() {}, func() {})
 		if hover != "" {
 			labelled(first, hover)
 		}
-		uikit.QueryChip(c, "status:>=400", func() {}, func() {})
-		uikit.QueryChip(c, "slow", nil, func() {})
+		uikit.QueryChip("status:>=400", func() {}, func() {})
+		uikit.QueryChip("slow", nil, func() {})
 	})
 }
 
-func (k *components) queryChipPlate(c *ui.Context) {
+func (k *components) queryChipPlate() {
+	c := ui.Current()
 	t := c.Theme()
-	stateRow(c, "Chips", func() { queryField(c, uikit.HeightRow, t.Space(uikit.SpaceM), "") })
-	stateRow(c, "Hover", func() { queryField(c, uikit.HeightRow, t.Space(uikit.SpaceM), hoverQueryChip) })
-	caption(c, "A chip is 18 points high with 4-point corners, centred in the field's 24 points, which leave 3 above and below. The field's sides are 8 points, SearchField's inset, so the first chip and the placeholder clear its edge. Its × is the same height as the chip.")
+	stateRow("Chips", func() { queryField(uikit.HeightRow, t.Space(uikit.SpaceM), "") })
+	stateRow("Hover", func() { queryField(uikit.HeightRow, t.Space(uikit.SpaceM), hoverQueryChip) })
+	caption("A chip is 18 points high with 4-point corners, centred in the field's 24 points, which leave 3 above and below. The field's sides are 8 points, SearchField's inset, so the first chip and the placeholder clear its edge. Its × is the same height as the chip.")
 }
 
 // queryChipOptionsPlate compares the three ways the design considered for the
 // chips' start room. The chosen one is the query chips plate's.
-func (k *components) queryChipOptionsPlate(c *ui.Context) {
+func (k *components) queryChipOptionsPlate() {
+	c := ui.Current()
 	t := c.Theme()
-	stateRow(c, "A: 4 from the edge (before)", func() { queryField(c, uikit.HeightRow, t.Space(uikit.SpaceXS), "") })
-	stateRow(c, "B: 8, SearchField's inset (chosen)", func() { queryField(c, uikit.HeightRow, t.Space(uikit.SpaceM), "") })
-	stateRow(c, "C: a 28-point field", func() { queryField(c, uikit.HeightControl, t.Space(uikit.SpaceXS), "") })
-	caption(c, "B gives the first chip and the placeholder 8 points of field before them, as SearchField does, and keeps the 24-point field beside the 24-point protocol tabs. A makes the chips cramped against the edge. C is taller than the tabs in the same bar, so the row would not line up.")
+	stateRow("A: 4 from the edge (before)", func() { queryField(uikit.HeightRow, t.Space(uikit.SpaceXS), "") })
+	stateRow("B: 8, SearchField's inset (chosen)", func() { queryField(uikit.HeightRow, t.Space(uikit.SpaceM), "") })
+	stateRow("C: a 28-point field", func() { queryField(uikit.HeightControl, t.Space(uikit.SpaceXS), "") })
+	caption("B gives the first chip and the placeholder 8 points of field before them, as SearchField does, and keeps the 24-point field beside the 24-point protocol tabs. A makes the chips cramped against the edge. C is taller than the tabs in the same bar, so the row would not line up.")
 }
 
-func (k *components) openSelectPlate(c *ui.Context) {
-	stateRow(c, "Open", func() {
-		uikit.Select(c, &k.format, []string{"Pretty", "Raw", "Preview"}).Label("Format").Width(uikit.WidthPicker)
+func (k *components) openSelectPlate() {
+	stateRow("Open", func() {
+		uikit.Select(&k.format, []string{"Pretty", "Raw", "Preview"}).Label("Format").Width(uikit.WidthPicker)
 	})
-	ui.Box(c).Height(uikit.WidthField).Shrink(0)
-	caption(c, "The popup opens under the trigger, on the popover shadow, with rows of 28 points. The chosen option carries a check; the highlight is a 7% ink wash and follows the keyboard.")
+	ui.Box().Style(style.Height(uikit.WidthField), style.NoShrink(true))
+	caption("The popup opens under the trigger, on the popover shadow, with rows of 28 points. The chosen option carries a check; the highlight is a 7% ink wash and follows the keyboard.")
 }
 
-func (k *components) openMenuSelectPlate(c *ui.Context) {
-	stateRow(c, "Open", func() {
-		uikit.MenuSelect(c, "Local", func(m *ui.Menu) {
+func (k *components) openMenuSelectPlate() {
+	stateRow("Open", func() {
+		uikit.MenuSelect("Local", func(m *ui.Menu) {
 			m.Item("Local").ID("local")
 			m.Item("Staging").ID("staging")
 		}).Label("Environment").Width(uikit.WidthPicker)
 	})
-	ui.Box(c).Height(uikit.WidthField).Shrink(0)
-	caption(c, "A menu select uses the same field face as Select: a 15% ink edge that does not change under the pointer, with a Ring point on keyboard focus.")
+	ui.Box().Style(style.Height(uikit.WidthField), style.NoShrink(true))
+	caption("A menu select uses the same field face as Select: a 15% ink edge that does not change under the pointer, with a Ring point on keyboard focus.")
 }
 
-func (k *components) panePlate(c *ui.Context) {
-	stateRow(c, "Pane header", func() {
-		ui.Column(c).Width(680).Border(1, c.Theme().Border).Radius(uikit.RadiusPanel).Children(func() {
-			uikit.PaneHeader(c, func() {
-				uikit.PaneTitle(c, "Request", "Request pane", ui.Color{}, c.Theme().Text, nil)
-				uikit.CountedTabs(c, &k.tab, "Request pane", []string{"Params", "Headers", "Body", "Auth"}, []string{"5"})
+func (k *components) panePlate() {
+	c := ui.Current()
+	stateRow("Pane header", func() {
+		ui.Column().Style(style.Width(680), style.BorderWidth(1), style.BorderColor(style.Palette.Border), style.Radius(uikit.RadiusPanel)).Children(func() {
+			uikit.PaneHeader(func() {
+				uikit.PaneTitle("Request", "Request pane", style.Color{}, style.Palette.Text, nil)
+				uikit.CountedTabs(&k.tab, "Request pane", []string{"Params", "Headers", "Body", "Auth"}, []string{"5"})
 			}, func() {
-				uikit.TabMenu(c, "More", "Request pane options", func(m *ui.Menu) { m.Item("Raw").ID("raw") })
+				uikit.TabMenu("More", "Request pane options", func(m *ui.Menu) { m.Item("Raw").ID("raw") })
 			})
-			uikit.PaneHeader(c, func() {
-				uikit.PaneTitle(c, "500 Internal Server Error", "Response pane", uikit.StatusColor(500, c.Theme()), c.Theme().Danger, nil)
-				uikit.CountedTabs(c, &k.counted, "Response pane", []string{"Body", "Headers", "Cookies", "Timing"}, nil)
+			uikit.PaneHeader(func() {
+				uikit.PaneTitle("500 Internal Server Error", "Response pane", uikit.StatusColor(500, c.Theme()), style.Palette.Danger, nil)
+				uikit.CountedTabs(&k.counted, "Response pane", []string{"Body", "Headers", "Cookies", "Timing"}, nil)
 			}, func() {
-				uikit.ResponseMeta(c, "1242 ms", "1.8 KB · JSON", uikit.Timing{Total: 1242 * time.Millisecond, Phases: []uikit.TimingPhase{
+				uikit.ResponseMeta("1242 ms", "1.8 KB · JSON", uikit.Timing{Total: 1242 * time.Millisecond, Phases: []uikit.TimingPhase{
 					{Name: "DNS", Start: 0, Duration: 3 * time.Millisecond, Color: uikit.Colors(c.Theme()).Info},
 					{Name: "Connect", Start: 3 * time.Millisecond, Duration: 41 * time.Millisecond, Color: uikit.Colors(c.Theme()).Socket},
 					{Name: "Waiting", Start: 44 * time.Millisecond, Duration: 1180 * time.Millisecond, Color: uikit.Colors(c.Theme()).Warning},
@@ -574,58 +605,62 @@ func (k *components) panePlate(c *ui.Context) {
 			})
 		})
 	})
-	tipRoom(c)
-	stateRow(c, "Hover", func() {
-		labelled(ui.Column(c).Width(680).Border(1, c.Theme().Border).Radius(uikit.RadiusPanel).Children(func() {
-			uikit.PaneHeader(c, func() {
-				uikit.PaneTitle(c, "Request", "Request pane", ui.Color{}, c.Theme().Text, func() {})
+	tipRoom()
+	stateRow("Hover", func() {
+		labelled(ui.Column().Style(style.Width(680), style.BorderWidth(1), style.BorderColor(style.Palette.Border), style.Radius(uikit.RadiusPanel)).Children(func() {
+			uikit.PaneHeader(func() {
+				uikit.PaneTitle("Request", "Request pane", style.Color{}, style.Palette.Text, func() {})
 			}, nil)
 		}), hoverPanes)
 	})
-	stateRow(c, "Focus", func() {
-		labelled(ui.Column(c).Width(680).Children(func() {
-			uikit.PaneHeader(c, func() {
-				uikit.PaneTitle(c, "Request", "Request pane", ui.Color{}, c.Theme().Text, nil)
+	stateRow("Focus", func() {
+		labelled(ui.Column().Style(style.Width(680)).Children(func() {
+			uikit.PaneHeader(func() {
+				uikit.PaneTitle("Request", "Request pane", style.Color{}, style.Palette.Text, nil)
 			}, nil)
 		}), focusPanes)
 	})
-	caption(c, "One row per pane: a title, its tabs, then what it reports at the far end. Hover the title to see its quiet face; a click focuses the pane.")
+	caption("One row per pane: a title, its tabs, then what it reports at the far end. Hover the title to see its quiet face; a click focuses the pane.")
 }
 
-func (k *components) sidebarPlate(c *ui.Context) {
+func (k *components) sidebarPlate() {
+	c := ui.Current()
 	open := true
-	ui.Row(c).Gap(c.Theme().Space(uikit.SpaceXL)).AlignItems(ui.Start).Children(func() {
-		ui.Column(c).Width(uikit.WidthWide).Padding(c.Theme().Space(uikit.SpaceXS)).Gap(0).Height(300).
-			Background(uikit.Colors(c.Theme()).Window).Children(func() {
-			uikit.SidebarList(c, "gallery-sidebar", "Traffic", &k.sidebar, func(string) {}, func() {
-				uikit.SidebarHeading(c, "Traffic", &open, nil)
-				uikit.SidebarItem(c, "projects", lucide.LayoutList(), "All requests", k.sidebar == "projects", true).Children(func() { uikit.Meta(c, "1,159") })
-				uikit.SidebarItem(c, "errors", lucide.CircleAlert(), "Errors", k.sidebar == "errors", true).Children(func() { uikit.Meta(c, "73") })
-				uikit.SidebarItem(c, "slow", lucide.Clock(), "Slow", k.sidebar == "slow", true).Children(func() { uikit.Meta(c, "35") })
-				uikit.SidebarItem(c, "api", lucide.Globe(), "api.example.com", k.sidebar == "api", true).Children(func() { uikit.Meta(c, "12") })
-				uikit.SidebarItemImage(c, "app", k.icon, "Safari", k.sidebar == "app", true)
-				uikit.SidebarHeading(c, "Sources", &open, nil)
-				uikit.SidebarButton(c, "Show all domains", "", lucide.ChevronRight(), false)
+	// TODO(mygo 1.0): .Gap(c.Theme().Space(uikit.SpaceXL)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	ui.Row().Style(style.Gap(c.Theme().Space(uikit.SpaceXL)), style.Align(style.Start)).Children(func() {
+		// TODO(mygo 1.0): .Padding(c.Theme().Space(uikit.SpaceXS)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		// TODO(mygo 1.0): .Background(uikit.Colors(c.Theme()).Window) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		ui.Column().Style(style.Width(uikit.WidthWide), style.Padding(c.Theme().Space(uikit.SpaceXS)), style.Gap(0), style.Height(300), style.Background(uikit.Colors(c.Theme()).Window)).Children(func() {
+			uikit.SidebarList("gallery-sidebar", "Traffic", &k.sidebar, func(string) {}, func() {
+				uikit.SidebarHeading("Traffic", &open, nil)
+				uikit.SidebarItem("projects", lucide.LayoutList(), "All requests", k.sidebar == "projects", true).Children(func() { uikit.Meta("1,159") })
+				uikit.SidebarItem("errors", lucide.CircleAlert(), "Errors", k.sidebar == "errors", true).Children(func() { uikit.Meta("73") })
+				uikit.SidebarItem("slow", lucide.Clock(), "Slow", k.sidebar == "slow", true).Children(func() { uikit.Meta("35") })
+				uikit.SidebarItem("api", lucide.Globe(), "api.example.com", k.sidebar == "api", true).Children(func() { uikit.Meta("12") })
+				uikit.SidebarItemImage("app", k.icon, "Safari", k.sidebar == "app", true)
+				uikit.SidebarHeading("Sources", &open, nil)
+				uikit.SidebarButton("Show all domains", "", lucide.ChevronRight(), false)
 			})
 		})
-		ui.Column(c).Grow(1).Gap(c.Theme().Space(uikit.SpaceM)).Children(func() {
-			caption(c, "Hover a row to see it take the body color; the chosen row keeps the tint when the window is behind, and the neutral fill when it is not.")
-			stateRow(c, "Chosen", func() {
-				ui.Column(c).Width(220).Children(func() {
-					uikit.SidebarItem(c, "row", lucide.LayoutList(), "All requests", true, false).Children(func() { uikit.Meta(c, "1,159") })
+		// TODO(mygo 1.0): .Gap(c.Theme().Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		ui.Column().Style(style.Grow(1), style.Gap(c.Theme().Space(uikit.SpaceM))).Children(func() {
+			caption("Hover a row to see it take the body color; the chosen row keeps the tint when the window is behind, and the neutral fill when it is not.")
+			stateRow("Chosen", func() {
+				ui.Column().Style(style.Width(220)).Children(func() {
+					uikit.SidebarItem("row", lucide.LayoutList(), "All requests", true, false).Children(func() { uikit.Meta("1,159") })
 				})
 			})
-			stateRow(c, "Hover", func() {
-				labelled(ui.Column(c).Width(220).Children(func() {
-					uikit.SidebarItem(c, "row2", lucide.LayoutList(), "All requests", false, true)
+			stateRow("Hover", func() {
+				labelled(ui.Column().Style(style.Width(220)).Children(func() {
+					uikit.SidebarItem("row2", lucide.LayoutList(), "All requests", false, true)
 				}), hoverSidebar)
 			})
-			caption(c, "The list moves with the arrows, Home, End and the first letters of a row; it scrolls with the region around it. No focus state: the list draws no ring, as in the sidebar, and the keyboard shows on the chosen row.")
+			caption("The list moves with the arrows, Home, End and the first letters of a row; it scrolls with the region around it. No focus state: the list draws no ring, as in the sidebar, and the keyboard shows on the chosen row.")
 		})
 	})
 }
 
-func (k *components) activityPlate(c *ui.Context) {
+func (k *components) activityPlate() {
 	buckets := make([]uikit.ActivityBucket, 60)
 	for i := range buckets {
 		switch {
@@ -639,135 +674,142 @@ func (k *components) activityPlate(c *ui.Context) {
 			buckets[i] = uikit.ActivityBucket{5, 0, 0, 0, 0}
 		}
 	}
-	stateRow(c, "Rest", func() {
-		ui.Column(c).Width(640).Children(func() {
+	stateRow("Rest", func() {
+		ui.Column().Style(style.Width(640)).Children(func() {
 			var none uikit.ActivityRange
-			uikit.ActivityStrip(c, buckets, &none, "20:09:30", func() {})
+			uikit.ActivityStrip(buckets, &none, "20:09:30", func() {})
 		})
 	})
-	stateRow(c, "Brushed", func() {
-		ui.Column(c).Width(640).Children(func() {
-			uikit.ActivityStrip(c, buckets, &k.range_, "20:09:30", func() {})
+	stateRow("Brushed", func() {
+		ui.Column().Style(style.Width(640)).Children(func() {
+			uikit.ActivityStrip(buckets, &k.range_, "20:09:30", func() {})
 		})
 	})
-	stateRow(c, "Hover", func() {
-		labelled(ui.Column(c).Width(640).Children(func() {
+	stateRow("Hover", func() {
+		labelled(ui.Column().Style(style.Width(640)).Children(func() {
 			var none uikit.ActivityRange
-			uikit.ActivityStrip(c, buckets, &none, "20:09:30", func() {})
+			uikit.ActivityStrip(buckets, &none, "20:09:30", func() {})
 		}), hoverActivity)
 	})
-	stateRow(c, "Focus", func() {
-		labelled(ui.Column(c).Width(640).Children(func() {
+	stateRow("Focus", func() {
+		labelled(ui.Column().Style(style.Width(640)).Children(func() {
 			var none uikit.ActivityRange
-			uikit.ActivityStrip(c, buckets, &none, "20:09:30", func() {})
+			uikit.ActivityStrip(buckets, &none, "20:09:30", func() {})
 		}), focusActivity)
 	})
-	caption(c, "The axis is always the last five minutes. Drag the plot to brush a range, drag a handle to resize it, and press Escape to clear it. The bars stack normal, 3xx, 4xx, 5xx and slow.")
+	caption("The axis is always the last five minutes. Drag the plot to brush a range, drag a handle to resize it, and press Escape to clear it. The bars stack normal, 3xx, 4xx, 5xx and slow.")
 }
 
-func (k *components) statusPlate(c *ui.Context) {
+func (k *components) statusPlate() {
+	c := ui.Current()
 	t := c.Theme()
-	stateRow(c, "Status", func() {
+	stateRow("Status", func() {
 		for _, s := range []struct {
 			label  string
 			status int
 		}{{"200 OK", 200}, {"304", 304}, {"302 Found", 302}, {"404 Not Found", 404}, {"500 Error", 500}} {
-			uikit.StatusPill(c, s.label, uikit.StatusColor(s.status, t))
+			uikit.StatusPill(s.label, uikit.StatusColor(s.status, t))
 		}
 	})
-	stateRow(c, "Methods", func() {
+	stateRow("Methods", func() {
 		for _, m := range []string{"GET", "POST", "PUT", "DELETE", "PATCH", "WS", "HEAD"} {
-			uikit.MethodLabel(c, m)
+			uikit.MethodLabel(m)
 		}
 	})
-	stateRow(c, "Response meta", func() {
-		ui.Column(c).Width(260).Children(func() { uikit.ResponseMeta(c, "1242 ms", "1.8 KB · JSON", uikit.Timing{}) })
-		ui.Column(c).Width(uikit.WidthField).Children(func() { uikit.ResponseMeta(c, "47 ms", "83 B", uikit.Timing{}) })
+	stateRow("Response meta", func() {
+		ui.Column().Style(style.Width(260)).Children(func() { uikit.ResponseMeta("1242 ms", "1.8 KB · JSON", uikit.Timing{}) })
+		ui.Column().Style(style.Width(uikit.WidthField)).Children(func() { uikit.ResponseMeta("47 ms", "83 B", uikit.Timing{}) })
 	})
-	stateRow(c, "Sparkline", func() {
-		uikit.Sparkline(c, []int{2, 5, 3, 8, 4, 6, 9, 3, 7}, t.TextMuted)
-		uikit.Sparkline(c, []int{1, 2, 2, 3, 5, 8, 13, 21, 34}, t.Success)
+	stateRow("Sparkline", func() {
+		uikit.Sparkline([]int{2, 5, 3, 8, 4, 6, 9, 3, 7}, style.Palette.TextMuted)
+		uikit.Sparkline([]int{1, 2, 2, 3, 5, 8, 13, 21, 34}, style.Palette.Success)
 	})
-	stateRow(c, "Glyph", func() {
-		uikit.Glyph(c, lucide.Search())
-		uikit.Glyph(c, lucide.CircleAlert())
-		uikit.Body(c, "a quiet mark beside a label")
+	stateRow("Glyph", func() {
+		uikit.Glyph(lucide.Search())
+		uikit.Glyph(lucide.CircleAlert())
+		uikit.Body("a quiet mark beside a label")
 	})
-	stateRow(c, "Chips", func() {
-		uikit.QueryChip(c, "host:api.example.com", func() {}, func() {})
-		uikit.QueryChip(c, "status:4xx", nil, func() {})
-		uikit.QueryChip(c, "method:POST", func() {}, func() {})
+	stateRow("Chips", func() {
+		uikit.QueryChip("host:api.example.com", func() {}, func() {})
+		uikit.QueryChip("status:4xx", nil, func() {})
+		uikit.QueryChip("method:POST", func() {}, func() {})
 	})
-	tipRoom(c)
-	stateRow(c, "Hover", func() {
-		labelled(uikit.QueryChip(c, "host:api.example.com", func() {}, func() {}), hoverStatus)
+	tipRoom()
+	stateRow("Hover", func() {
+		labelled(uikit.QueryChip("host:api.example.com", func() {}, func() {}), hoverStatus)
 	})
-	stateRow(c, "Focus", func() {
-		labelled(uikit.QueryChip(c, "method:POST", func() {}, func() {}), focusStatus)
+	stateRow("Focus", func() {
+		labelled(uikit.QueryChip("method:POST", func() {}, func() {}), focusStatus)
 	})
-	caption(c, "Status and method colors only ink text; nothing is filled. A query chip is a neutral face because a filter is not a selection.")
+	caption("Status and method colors only ink text; nothing is filled. A query chip is a neutral face because a filter is not a selection.")
 }
 
-func (k *components) emptyPlate(c *ui.Context) {
-	ui.Row(c).Children(func() {
-		ui.Column(c).Width(520).Height(240).Border(1, c.Theme().Border).Radius(uikit.RadiusPanel).Children(func() {
-			uikit.EmptyState(c, "No requests yet", "Enable the system proxy to start capturing.", func() {
-				ui.Row(c).Gap(c.Theme().Space(uikit.SpaceM)).Children(func() {
-					uikit.PrimaryButton(c, "Enable system proxy")
-					uikit.SecondaryButton(c, "Client setup")
+func (k *components) emptyPlate() {
+	c := ui.Current()
+	ui.Row().Children(func() {
+		ui.Column().Style(style.Width(520), style.Height(240), style.BorderWidth(1), style.BorderColor(style.Palette.Border), style.Radius(uikit.RadiusPanel)).Children(func() {
+			uikit.EmptyState("No requests yet", "Enable the system proxy to start capturing.", func() {
+				// TODO(mygo 1.0): .Gap(c.Theme().Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+				ui.Row().Style(style.Gap(c.Theme().Space(uikit.SpaceM))).Children(func() {
+					uikit.PrimaryButton("Enable system proxy")
+					uikit.SecondaryButton("Client setup")
 				})
 			})
 		})
 	})
-	caption(c, "The icon is 16 points and unframed; the title is a heading, the sentence a hint, and the actions are the screen's own.")
+	caption("The icon is 16 points and unframed; the title is a heading, the sentence a hint, and the actions are the screen's own.")
 }
 
-func (k *components) panelPlate(c *ui.Context) {
-	stateRow(c, "Popover", func() {
-		uikit.PopoverPanel(c, ui.Column(c)).Padding(uikit.PopoverPadding).Width(260).Gap(c.Theme().Space(uikit.SpaceXS)).Children(func() {
-			uikit.Body(c, "Popover panel")
-			uikit.Small(c, "12-point corners and a 16-point inset")
+func (k *components) panelPlate() {
+	c := ui.Current()
+	stateRow("Popover", func() {
+		uikit.PopoverPanel(ui.Column()).Padding(uikit.PopoverPadding).Width(260).Gap(c.Theme().Space(uikit.SpaceXS)).Children(func() {
+			uikit.Body("Popover panel")
+			uikit.Small("12-point corners and a 16-point inset")
 		})
 	})
-	stateRow(c, "Dialog", func() {
+	stateRow("Dialog", func() {
 		p := uikit.Colors(c.Theme())
-		panel := ui.Column(c).Width(420).Padding(uikit.DialogPadding).Gap(uikit.DialogGap).Radius(uikit.RadiusDialog).
-			Background(p.Background).InsetShadow(0, 0, 0, 1, p.Border)
+		// TODO(mygo 1.0): .Background(p.Background) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		// TODO(mygo 1.0): .InsetShadow(p.Border) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.InsetShadow(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		panel := ui.Column().Style(style.Width(420), style.Padding(uikit.DialogPadding), style.Gap(uikit.DialogGap), style.Radius(uikit.RadiusDialog), style.Background(p.Background), style.Shadow(style.BoxShadow{X: 0, Y: 0, Blur: 0, Spread: 1, Color: p.Border, Inset: true}))
 		uikit.ShadowDialog.Apply(panel, c.Theme().Dark).Children(func() {
-			uikit.DialogTitle(c, "Delete 3 requests?")
-			uikit.Hint(c, "They leave this collection; captured traffic is not touched.")
-			uikit.DialogFooter(c).Children(func() {
-				uikit.SecondaryButton(c, "Cancel")
-				uikit.DestructiveButton(c, "Delete")
+			uikit.DialogTitle("Delete 3 requests?")
+			uikit.Hint("They leave this collection; captured traffic is not touched.")
+			uikit.DialogFooter().Children(func() {
+				uikit.SecondaryButton("Cancel")
+				uikit.DestructiveButton("Delete")
 			})
 		})
 	})
-	stateRow(c, "Modal", func() {
-		labelled(uikit.SecondaryButton(c, "Open dialog"), hoverPanels).OnClick(func() { k.open = true })
-		uikit.Modal(c, &k.open, "Delete 3 requests?", func() {
-			uikit.DialogColumn(c, uikit.DialogSmall).Children(func() {
-				uikit.DialogTitle(c, "Delete 3 requests?")
-				uikit.Hint(c, "They leave this collection; captured traffic is not touched.")
-				uikit.DialogFooter(c).Children(func() {
-					uikit.SecondaryButton(c, "Cancel")
+	stateRow("Modal", func() {
+		labelled(uikit.SecondaryButton("Open dialog"), hoverPanels).OnClick(func() { k.open = true })
+		uikit.Modal(&k.open, "Delete 3 requests?", func() {
+			uikit.DialogColumn(uikit.DialogSmall).Children(func() {
+				uikit.DialogTitle("Delete 3 requests?")
+				uikit.Hint("They leave this collection; captured traffic is not touched.")
+				uikit.DialogFooter().Children(func() {
+					uikit.SecondaryButton("Cancel")
 				})
 			})
 		})
 	})
-	stateRow(c, "Focus", func() {
-		labelled(uikit.SecondaryButton(c, "Open dialog"), focusPanels)
+	stateRow("Focus", func() {
+		labelled(uikit.SecondaryButton("Open dialog"), focusPanels)
 	})
-	caption(c, "Modal adds the 35% scrim, the focus trap and Escape; the column, title and footer are the kit's. The dialog is 16-point cornered on the dialog shadow.")
+	caption("Modal adds the 35% scrim, the focus trap and Escape; the column, title and footer are the kit's. The dialog is 16-point cornered on the dialog shadow.")
 }
 
-func (k *components) dialogPlate(c *ui.Context) {
+func (k *components) dialogPlate() {
 	// The open state belongs to this tester, not to the plate's shared
 	// components: the light export must not leave the dark one with a
 	// dialog already open.
+	c := ui.Current()
+	// TODO(mygo 1.0): ui.Local is gone: make the state in the component with ui.NewSignal, and clean up with ui.OnCleanup
 	open := ui.Local(c.Root(), "dialog-open", func() bool { return false })
-	stateRow(c, "Confirm", func() {
-		labelled(uikit.SecondaryButton(c, "Open dialog"), "Open dialog").OnClick(func() { *open = true })
-		if uikit.ConfirmDialog(c, open, uikit.ConfirmOptions{
+	stateRow("Confirm", func() {
+		labelled(uikit.SecondaryButton("Open dialog"), "Open dialog").OnClick(func() { *open = true })
+		if uikit.ConfirmDialog(open, uikit.ConfirmOptions{
 			Title:     "Save changes to Draft A?",
 			Message:   "Your changes will be lost if you don't save them.",
 			Severity:  uikit.SeverityWarning,
@@ -778,10 +820,11 @@ func (k *components) dialogPlate(c *ui.Context) {
 			*open = false
 		}
 	})
-	caption(c, "ConfirmDialog asks one question: a severity icon, a body-strong title, the message and an optional muted detail. The primary is filled, a secondary is outlined and Cancel is quiet; Escape cancels.")
+	caption("ConfirmDialog asks one question: a severity icon, a body-strong title, the message and an optional muted detail. The primary is filled, a secondary is outlined and Cancel is quiet; Escape cancels.")
 }
 
-func (k *components) commandPalettePlate(c *ui.Context) {
+func (k *components) commandPalettePlate() {
+	c := ui.Current()
 	t, p := c.Theme(), uikit.Colors(c.Theme())
 	key := func(key string) string {
 		if runtime.GOOS == "darwin" {
@@ -793,17 +836,21 @@ func (k *components) commandPalettePlate(c *ui.Context) {
 	if runtime.GOOS == "darwin" {
 		enter, open = "⌘↩", "↩"
 	}
-	ui.Row(c).Children(func() {
-		uikit.PopoverPanel(c, ui.Column(c)).Width(uikit.CommandPaletteWidth).Padding(0).Gap(0).Children(func() {
-			ui.Row(c).Height(uikit.CommandPaletteInputRow).Padding(0, t.Space(uikit.SpaceXL)).Gap(t.Space(uikit.SpaceM)).AlignItems(ui.Center).Children(func() {
-				ui.Icon(c, lucide.Search()).Size(uikit.IconLarge, uikit.IconLarge).TextColor(t.TextMuted)
-				ui.TextInput(c, &k.query).Height(uikit.CommandPaletteInputRow).Padding(0).FontSize(uikit.Scaled(uikit.CommandPaletteInputSize)).
-					Grow(1).MinWidth(0).FocusRing(false).Background(ui.Color{}).Border(0, ui.Color{}).
-					Label("Find a command").Placeholder("Search commands, requests and environments")
-				uikit.Kbd(c, "esc")
+	ui.Row().Children(func() {
+		uikit.PopoverPanel(ui.Column()).Width(uikit.CommandPaletteWidth).Padding(0).Gap(0).Children(func() {
+			// TODO(mygo 1.0): .Padding(t.Space(uikit.SpaceXL)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			ui.Row().Style(style.Height(uikit.CommandPaletteInputRow), style.Padding(0, t.Space(uikit.SpaceXL)), style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
+				ui.Icon(lucide.Search()).Size(uikit.IconLarge, uikit.IconLarge).Style(style.TextColor(style.Palette.TextMuted))
+				// TODO(mygo 1.0): ui.TextInput takes a signal in 1.0, not a pointer: keep k.query in a *ui.Signal and pass it
+				ui.TextInput(&k.query).
+					Placeholder("Search commands, requests and environments").Style(style.Height(uikit.CommandPaletteInputRow), style.Padding(0), style.FontSize(uikit.Scaled(uikit.CommandPaletteInputSize)), style.Grow(1), style.MinWidth(0), style.Background(style.Transparent), style.BorderWidth(0), style.BorderColor(style.Transparent)).FocusRing(false).
+					Label("Find a command")
+				uikit.Kbd("esc")
 			})
-			ui.Divider(c)
-			ui.Column(c).Padding(uikit.CommandPaletteRowInset).Gap(0).Children(func() {
+			ui.Divider()
+			ui.Column().Style(style.Padding(uikit.CommandPaletteRowInset), style.Gap(0)).Children(func() {
+				// TODO(mygo 1.0): this loop runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 				for i, item := range []struct {
 					label, detail, key string
 				}{
@@ -812,86 +859,95 @@ func (k *components) commandPalettePlate(c *ui.Context) {
 					{"Copy as cURL", "The chosen capture, with its headers", key("C")},
 					{"Replay 3 requests", "The selection in the capture table", key("R")},
 				} {
-					row := ui.Row(c).Height(uikit.CommandPaletteRow).FillWidth().Padding(0, t.Space(uikit.SpaceL)).Gap(t.Space(uikit.SpaceM)).
-						Radius(uikit.RadiusControl).AlignItems(ui.Center)
+					// TODO(mygo 1.0): .Padding(t.Space(uikit.SpaceL)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+					// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+					row := ui.Row().Style(style.Height(uikit.CommandPaletteRow), style.Width(style.Fill), style.Padding(0, t.Space(uikit.SpaceL)), style.Gap(t.Space(uikit.SpaceM)), style.Radius(uikit.RadiusControl), style.Align(style.Center))
 					if i == 0 {
+						// TODO(mygo 1.0): .Background is an attribute now: put s.Background(…) in the element's Style, given a signal or a function of the state
 						row.Background(p.Accent)
 					}
 					row.Children(func() {
-						ui.Column(c).Grow(1).MinWidth(0).Gap(0).Children(func() {
-							ui.Text(c, item.label).FontSize(uikit.Scaled(uikit.CommandPaletteRowSize)).
-								LineHeight(20.0 / 14.0).TextColor(t.Text).SingleLine()
-							uikit.Small(c, item.detail).TextColor(t.TextMuted).SingleLine()
+						ui.Column().Style(style.Grow(1), style.MinWidth(0), style.Gap(0)).Children(func() {
+							ui.Text(item.label).Style(style.FontSize(uikit.Scaled(uikit.CommandPaletteRowSize)), style.LineHeight(20.0/14.0), style.TextColor(style.Palette.
+								Text), style.SingleLine(true))
+							uikit.Small(item.detail).TextColor(style.Palette.TextMuted).SingleLine()
 						})
-						uikit.Kbd(c, item.key)
+						uikit.Kbd(item.key)
 					})
 				}
 			})
-			ui.Divider(c)
-			ui.Row(c).Height(40).Padding(0, t.Space(uikit.SpaceXL)).Gap(t.Space(uikit.SpaceM)).AlignItems(ui.Center).Children(func() {
-				uikit.Kbd(c, "↑")
-				uikit.Kbd(c, "↓")
-				uikit.Small(c, "Choose")
-				uikit.Kbd(c, open)
-				uikit.Small(c, "Open")
-				uikit.Kbd(c, "esc")
-				uikit.Small(c, "Close")
+			ui.Divider()
+			// TODO(mygo 1.0): .Padding(t.Space(uikit.SpaceXL)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			ui.Row().Style(style.Height(40), style.Padding(0, t.Space(uikit.SpaceXL)), style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
+				uikit.Kbd("↑")
+				uikit.Kbd("↓")
+				uikit.Small("Choose")
+				uikit.Kbd(open)
+				uikit.Small("Open")
+				uikit.Kbd("esc")
+				uikit.Small("Close")
 			})
 		})
 	})
-	caption(c, "The command palette is 720 points wide: a 48-point input at 16 points, then 40-point rows at 14. The chosen row is inset 4 points and takes RadiusControl, so the highlight never touches the panel edge.")
+	caption("The command palette is 720 points wide: a 48-point input at 16 points, then 40-point rows at 14. The chosen row is inset 4 points and takes RadiusControl, so the highlight never touches the panel edge.")
 }
 
-func (k *components) settingsCardPlate(c *ui.Context) {
-	uikit.SettingsCardPage(c, "Capture", "What the proxy keeps and what it drops.", func() {
-		uikit.SettingsCard(c, "Storage", func() {
-			uikit.SettingsCardRow(c, "Flow limit", "Rows kept before the oldest spill to disk.", func() {
-				uikit.Input(c, &k.flow).Placeholder("20000").Width(uikit.WidthField)
+func (k *components) settingsCardPlate() {
+	uikit.SettingsCardPage("Capture", "What the proxy keeps and what it drops.", func() {
+		uikit.SettingsCard("Storage", func() {
+			uikit.SettingsCardRow("Flow limit", "Rows kept before the oldest spill to disk.", func() {
+				uikit.Input(&k.flow).Placeholder("20000").Width(uikit.WidthField)
 			})
-			uikit.SettingsCardRow(c, "Memory limit", "Bodies above this are read from disk.", func() {
-				uikit.Input(c, &k.empty).Placeholder("512 MB").Width(uikit.WidthField)
+			uikit.SettingsCardRow("Memory limit", "Bodies above this are read from disk.", func() {
+				uikit.Input(&k.empty).Placeholder("512 MB").Width(uikit.WidthField)
 			})
 		})
-		uikit.SettingsCard(c, "Behavior", func() {
-			uikit.SettingsCardRow(c, "Keep traffic", "Captured requests stay in this window.", func() {
-				uikit.SettingsSwitch(c, &k.on, "Keep traffic")
+		uikit.SettingsCard("Behavior", func() {
+			uikit.SettingsCardRow("Keep traffic", "Captured requests stay in this window.", func() {
+				uikit.SettingsSwitch(&k.on, "Keep traffic")
 			})
-			uikit.SettingsCardRow(c, "Pause on start", "Open with the proxy stopped until Send.", func() {
-				uikit.SettingsSwitch(c, &k.off, "Pause on start")
+			uikit.SettingsCardRow("Pause on start", "Open with the proxy stopped until Send.", func() {
+				uikit.SettingsSwitch(&k.off, "Pause on start")
 			})
 		})
 	})
-	caption(c, "The Settings skeleton is 620 points wide. Each group is one canvas card with a hairline, and each row is at least 44 points: title and one description line on the left, control on the right.")
+	caption("The Settings skeleton is 620 points wide. Each group is one canvas card with a hairline, and each row is at least 44 points: title and one description line on the left, control on the right.")
 }
 
-func (k *components) settingsPlate(c *ui.Context) {
-	uikit.SettingsPage(c, "Capture", "What the proxy keeps and what it drops.", func() {
-		uikit.SettingsGroup(c, "Storage", func() {
-			uikit.SettingsRow(c, "Flow limit", func() ui.Element {
-				return labelled(uikit.Input(c, &k.flow).Placeholder("20000").Width(uikit.WidthField), hoverSettings)
+func (k *components) settingsPlate() {
+	c := ui.Current()
+	uikit.SettingsPage("Capture", "What the proxy keeps and what it drops.", func() {
+		uikit.SettingsGroup("Storage", func() {
+			uikit.SettingsRow("Flow limit", func() ui.Element {
+				return labelled(uikit.Input(&k.flow).Placeholder("20000").Width(uikit.WidthField), hoverSettings)
 			}, "Rows kept before the oldest spill to disk.")
-			uikit.SettingsRow(c, "Memory limit", func() ui.Element {
-				return uikit.Input(c, &k.empty).Placeholder("512 MB").Width(uikit.WidthField)
+			uikit.SettingsRow("Memory limit", func() ui.Element {
+				return uikit.Input(&k.empty).Placeholder("512 MB").Width(uikit.WidthField)
 			}, "Bodies above this are read from disk.")
 		})
-		uikit.SettingsGroup(c, "Behavior", func() {
-			uikit.SettingsRow(c, "Keep traffic", func() ui.Element {
-				return uikit.Switch(c, &k.on).Label("Keep traffic")
+		uikit.SettingsGroup("Behavior", func() {
+			uikit.SettingsRow("Keep traffic", func() ui.Element {
+				return uikit.Switch(&k.on).Label("Keep traffic")
 			}, "")
-			uikit.SettingsRowMultiline(c, "Bypass list", func() ui.Element {
-				return ui.Column(c).Gap(c.Theme().Space(uikit.SpaceM)).Children(func() {
-					labelled(ui.Checkbox(c, &k.check, "Pause on start"), focusSettings)
-					uikit.TextArea(c, &k.bypass).Height(54).Font(uikit.FontMono).FontSize(uikit.Scaled(uikit.TextBody)).Radius(uikit.RadiusControl).Disabled(true)
+			uikit.SettingsRowMultiline("Bypass list", func() ui.Element {
+				// TODO(mygo 1.0): .Gap(c.Theme().Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+				return ui.Column().Style(style.Gap(c.Theme().Space(uikit.SpaceM))).Children(func() {
+					// TODO(mygo 1.0): ui.Checkbox takes a signal in 1.0, not a pointer: keep k.check in a *ui.Signal and pass it
+					labelled(ui.Checkbox(&k.check, "Pause on start"), focusSettings)
+					uikit.TextArea(&k.bypass).Height(54).Font(uikit.FontMono).FontSize(uikit.Scaled(uikit.TextBody)).Radius(uikit.RadiusControl).Disabled(true)
 				})
 			}, "One host per line; these connect directly.")
 		})
 	})
-	caption(c, "A settings page keeps a reading width; its groups are headings and rules, not cards. A row lines its label up with the control, and a multiline row with the control's first line.")
+	caption("A settings page keeps a reading width; its groups are headings and rules, not cards. A row lines its label up with the control, and a multiline row with the control's first line.")
 }
 
-func (k *components) toastPlate(c *ui.Context) {
+func (k *components) toastPlate() {
 	// Toasts belong to a window, not to the plate builder: the light and dark
 	// exports each get their own root and their own three toasts.
+	c := ui.Current()
+	// TODO(mygo 1.0): ui.Local is gone: make the state in the component with ui.NewSignal, and clean up with ui.OnCleanup
 	added := ui.Local(c.Root(), "gallery-toasts", func() bool { return false })
 	if !*added {
 		*added = true
@@ -899,58 +955,62 @@ func (k *components) toastPlate(c *ui.Context) {
 		c.AddToast(ui.Toast{Title: "Certificate is not trusted", Description: "Install it to read HTTPS.", Type: "warning"})
 		c.AddToast(ui.Toast{Title: "The proxy stopped", Description: "Port 7890 is in use.", Type: "error", Timeout: -1})
 	}
-	stateRow(c, "Add", func() {
-		labelled(uikit.SecondaryButton(c, "Show a toast"), hoverToasts).OnClick(func() {
+	stateRow("Add", func() {
+		labelled(uikit.SecondaryButton("Show a toast"), hoverToasts).OnClick(func() {
 			c.AddToast(ui.Toast{Title: "Saved to the collection", Type: "success"})
 		})
-		labelled(uikit.SecondaryButton(c, "Show an error"), focusToasts).OnClick(func() {
+		labelled(uikit.SecondaryButton("Show an error"), focusToasts).OnClick(func() {
 			c.AddToast(ui.Toast{Title: "The request failed", Description: "dial tcp: connection refused", Type: "error"})
 		})
 	})
-	caption(c, "A toast is a popover panel above the footer, with an icon in its kind's signal color. An action is a quiet link on the message's row; three show at once, and the pointer or the keyboard holds them.")
+	caption("A toast is a popover panel above the footer, with an icon in its kind's signal color. An action is a quiet link on the message's row; three show at once, and the pointer or the keyboard holds them.")
 }
 
-func (k *components) listPlate(c *ui.Context) {
+func (k *components) listPlate() {
+	c := ui.Current()
 	row := func(focused bool, label string) {
 		theme := uikit.ListTheme(c.Theme(), focused)
-		ui.Themed(c, theme).Background(ui.Transparent).FillWidth().Children(func() {
-			box := ui.Row(c).Height(uikit.HeightRow).FillWidth().Padding(0, c.Theme().Space(uikit.SpaceM)).AlignItems(ui.Center).Gap(c.Theme().Space(uikit.SpaceM)).
-				Background(c.Theme().Accent)
+		ui.Themed(theme).Style(style.Background(style.Transparent), style.Width(style.Fill)).Children(func() {
+			// TODO(mygo 1.0): .Padding(c.Theme().Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			// TODO(mygo 1.0): .Gap(c.Theme().Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			box := ui.Row().Style(style.Height(uikit.HeightRow), style.Width(style.Fill), style.Padding(0, c.Theme().Space(uikit.SpaceM)), style.Align(style.Center), style.Gap(c.Theme().Space(uikit.SpaceM)), style.Background(style.Palette.
+				Accent))
 			if label != "" {
 				box.Label(label)
 			}
-			uikit.RowMarker(c, focused)
+			uikit.RowMarker(focused)
 			box.Children(func() {
-				uikit.MethodLabel(c, "GET")
-				uikit.Mono(c, "/v1/projects").Grow(1)
-				uikit.Meta(c, "200 · 47 ms")
+				uikit.MethodLabel("GET")
+				uikit.Mono("/v1/projects").Grow(1)
+				uikit.Meta("200 · 47 ms")
 			})
 		})
 	}
-	stateRow(c, "Focused", func() {
-		ui.Column(c).Width(560).Children(func() {
+	stateRow("Focused", func() {
+		ui.Column().Style(style.Width(560)).Children(func() {
 			row(true, "")
-			ui.Column(c).FillWidth().Background(uikit.Colors(c.Theme()).Background).Children(func() {
-				uikit.KVRow(c, func() {
-					ui.Text(c, "Accept").Font(uikit.FontMono).Width(uikit.WidthPicker).TextColor(c.Theme().TextMuted)
-					ui.Text(c, "application/json").Font(uikit.FontMono)
+			// TODO(mygo 1.0): .Background(uikit.Colors(c.Theme()).Background) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			ui.Column().Style(style.Width(style.Fill), style.Background(uikit.Colors(c.Theme()).Background)).Children(func() {
+				uikit.KVRow(func() {
+					ui.Text("Accept").Style(style.Font(uikit.FontMono), style.Width(uikit.WidthPicker), style.TextColor(style.Palette.TextMuted))
+					ui.Text("application/json").Style(style.Font(uikit.FontMono))
 				})
 			})
 		})
 	})
-	stateRow(c, "Unfocused", func() {
-		ui.Column(c).Width(560).Children(func() { row(false, "") })
+	stateRow("Unfocused", func() {
+		ui.Column().Style(style.Width(560)).Children(func() { row(false, "") })
 	})
-	stateRow(c, "Hover", func() {
-		ui.Column(c).Width(560).Children(func() { row(true, hoverLists) })
+	stateRow("Hover", func() {
+		ui.Column().Style(style.Width(560)).Children(func() { row(true, hoverLists) })
 	})
-	stateRow(c, "Selected row", func() {
-		ui.Column(c).Width(uikit.WidthWide).Children(func() {
-			uikit.Selected(c, uikit.RowButton(c, "Row"), true).Children(func() { uikit.Body(c, "Chosen row") })
-			uikit.Selected(c, uikit.RowButton(c, "Row behind"), false).Children(func() { uikit.Body(c, "Chosen, window behind") })
+	stateRow("Selected row", func() {
+		ui.Column().Style(style.Width(uikit.WidthWide)).Children(func() {
+			uikit.Selected(uikit.RowButton("Row"), true).Children(func() { uikit.Body("Chosen row") })
+			uikit.Selected(uikit.RowButton("Row behind"), false).Children(func() { uikit.Body("Chosen, window behind") })
 		})
 	})
-	caption(c, "A data row takes a 2-point marker at its leading edge and the list's tint; a chosen place is a rounded block. Unfocused rows keep the shape and turn neutral.")
+	caption("A data row takes a 2-point marker at its leading edge and the list's tint; a chosen place is a rounded block. Unfocused rows keep the shape and turn neutral.")
 }
 
 // iconBitmap is a small app-icon stand-in for SidebarItemImage: a bitmap with
@@ -973,67 +1033,72 @@ func iconBitmap() ui.ImageSource {
 	return bmp
 }
 
-func (k *components) checkPlate(c *ui.Context) {
-	stateRow(c, "Rest", func() {
-		uikit.Checkbox(c, &k.off, "Sync across devices")
-		uikit.Checkbox(c, &k.on, "Checked")
+func (k *components) checkPlate() {
+	c := ui.Current()
+	stateRow("Rest", func() {
+		uikit.Checkbox(&k.off, "Sync across devices")
+		uikit.Checkbox(&k.on, "Checked")
 	})
-	stateRow(c, "Hover", func() {
-		labelled(uikit.Checkbox(c, &k.hovered, "Hover"), hoverChecks)
+	stateRow("Hover", func() {
+		labelled(uikit.Checkbox(&k.hovered, "Hover"), hoverChecks)
 	})
-	stateRow(c, "Focus", func() {
-		labelled(uikit.Checkbox(c, &k.focused, "Focus"), focusChecks)
+	stateRow("Focus", func() {
+		labelled(uikit.Checkbox(&k.focused, "Focus"), focusChecks)
 	})
-	stateRow(c, "Disabled", func() {
-		uikit.Checkbox(c, &k.off, "Disabled").Disabled(true)
-		uikit.Checkbox(c, &k.on, "Disabled and checked").Disabled(true)
+	stateRow("Disabled", func() {
+		uikit.Checkbox(&k.off, "Disabled").Disabled(true)
+		uikit.Checkbox(&k.on, "Disabled and checked").Disabled(true)
 	})
-	stateRow(c, "Radio", func() {
-		uikit.RadioGroup(c, func() {
+	stateRow("Radio", func() {
+		uikit.RadioGroup(func() {
 			for _, size := range []string{"Small", "Medium", "Large"} {
-				uikit.Radio(c, &k.choice, size, size)
+				uikit.Radio(&k.choice, size, size)
 			}
 		}).Row().Gap(c.Theme().Space(uikit.SpaceL))
 	})
-	caption(c, "A box is outlined: unchecked is clear with a Primary edge, checked is a Primary fill with a pale mark; hover and press leave it alone.")
+	caption("A box is outlined: unchecked is clear with a Primary edge, checked is a Primary fill with a pale mark; hover and press leave it alone.")
 }
 
-func (k *components) feedbackPlate(c *ui.Context) {
+func (k *components) feedbackPlate() {
+	c := ui.Current()
 	t := c.Theme()
-	stateRow(c, "Spinner", func() {
-		uikit.Spinner(c, "Loading messages")
-		uikit.Hint(c, "Work of unknown length")
+	stateRow("Spinner", func() {
+		uikit.Spinner("Loading messages")
+		uikit.Hint("Work of unknown length")
 	})
-	stateRow(c, "Progress", func() {
-		ui.Column(c).Gap(t.Space(uikit.SpaceM)).Width(uikit.WidthWide + uikit.WidthField).Children(func() {
+	stateRow("Progress", func() {
+		// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		ui.Column().Style(style.Gap(t.Space(uikit.SpaceM)), style.Width(uikit.WidthWide+uikit.WidthField)).Children(func() {
 			for _, bar := range []struct {
 				name  string
 				value float64
 			}{{"Uploading", 0.4}, {"Connecting", -1}} {
-				ui.Row(c).Gap(t.Space(uikit.SpaceL)).AlignItems(ui.Center).Children(func() {
-					uikit.Meta(c, bar.name).Width(uikit.WidthNarrow)
-					uikit.ProgressBar(c, bar.value, bar.name).Grow(1)
+				// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceL)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+				ui.Row().Style(style.Gap(t.Space(uikit.SpaceL)), style.Align(style.Center)).Children(func() {
+					uikit.Meta(bar.name).Width(uikit.WidthNarrow)
+					uikit.ProgressBar(bar.value, bar.name).Grow(1)
 				})
 			}
 		})
 	})
-	stateRow(c, "Callouts", func() {
-		ui.Column(c).Gap(t.Space(uikit.SpaceM)).Width(uikit.WidthWide + uikit.WidthField).Children(func() {
-			uikit.Callout(c, uikit.CalloutInfo, "Capture is paused; new requests are not recorded.", nil)
-			uikit.Callout(c, uikit.CalloutSuccess, "The certificate is trusted by this system.", nil)
-			uikit.Callout(c, uikit.CalloutWarning, "The export contains 3 unredacted headers.", nil)
-			uikit.Callout(c, uikit.CalloutDanger, "The proxy could not bind 127.0.0.1:7890.", func() {
-				uikit.LinkButton(c, "Try again")
+	stateRow("Callouts", func() {
+		// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		ui.Column().Style(style.Gap(t.Space(uikit.SpaceM)), style.Width(uikit.WidthWide+uikit.WidthField)).Children(func() {
+			uikit.Callout(uikit.CalloutInfo, "Capture is paused; new requests are not recorded.", nil)
+			uikit.Callout(uikit.CalloutSuccess, "The certificate is trusted by this system.", nil)
+			uikit.Callout(uikit.CalloutWarning, "The export contains 3 unredacted headers.", nil)
+			uikit.Callout(uikit.CalloutDanger, "The proxy could not bind 127.0.0.1:7890.", func() {
+				uikit.LinkButton("Try again")
 			})
 		})
 	})
-	stateRow(c, "Badges", func() {
-		uikit.Badge(c, "12", t.TextMuted)
-		uikit.Badge(c, "2xx", uikit.Colors(t).Success)
-		uikit.Badge(c, "5xx", uikit.Colors(t).Danger)
+	stateRow("Badges", func() {
+		uikit.Badge("12", style.Palette.TextMuted)
+		uikit.Badge("2xx", uikit.Colors(t).Success)
+		uikit.Badge("5xx", uikit.Colors(t).Danger)
 	})
-	stateRow(c, "Busy", func() {
-		uikit.PrimaryButton(c, "Save")
-		uikit.PrimaryButtonBusy(c, "Save", true)
+	stateRow("Busy", func() {
+		uikit.PrimaryButton("Save")
+		uikit.PrimaryButtonBusy("Save", true)
 	})
 }

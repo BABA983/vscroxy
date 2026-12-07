@@ -15,6 +15,7 @@ import (
 	"github.com/baba983/vscroxy/internal/capture"
 	"github.com/baba983/vscroxy/internal/request"
 	"github.com/baba983/vscroxy/locales"
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/editor"
 )
@@ -132,73 +133,81 @@ func (a *app) openSavedExample(r savedRequest, index int) {
 }
 
 // examplesEditor lists the request's examples and shows the chosen one.
-func (a *app) examplesEditor(c *ui.Context, d *requestDocument, t *ui.Theme) {
+func (a *app) examplesEditor(d *requestDocument, t *ui.Theme) {
+	c := ui.Current()
 	if len(d.examples) == 0 {
-		uikit.EmptyState(c, locales.NoExamplesYet(), locales.SendTheRequestThenChoose(), func() {
-			if uikit.SecondaryButton(c, locales.NewExample()).Clicked() {
+		uikit.EmptyState(locales.NoExamplesYet(), locales.SendTheRequestThenChoose(), func() {
+			if uikit.SecondaryButton(locales.NewExample()).Clicked() {
 				d.addExample(d.blankExample())
 			}
 		})
 		return
 	}
 	d.example = min(max(d.example, 0), len(d.examples)-1)
-	ui.Row(c).Grow(1).MinHeight(0).Gap(t.Space(uikit.SpaceL)).AlignItems(ui.Stretch).Children(func() {
-		ui.Column(c).Width(168).BorderWidth(0, 1, 0, 0).BorderColor(t.Border).Children(func() {
-			ui.Scroll(c).Grow(1).MinHeight(0).Padding(0, t.Space(uikit.SpaceM), 0, 0).Children(func() {
+	// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceL)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	ui.Row().Style(s.Grow(1), s.MinHeight(0), s.Gap(t.Space(uikit.SpaceL)), s.Align(s.Stretch)).Children(func() {
+		// TODO(mygo 1.0): .BorderColor(t.Border) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.BorderColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		ui.Column().Style(s.Width(168), s.BorderColor(t.Border), s.BorderWidth(0, 1, 0, 0)).Children(func() {
+			// TODO(mygo 1.0): .Padding(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			ui.ScrollView().Style(s.Grow(1), s.MinHeight(0), s.Padding(0, t.Space(uikit.SpaceM), 0, 0)).Children(func() {
 				for i, e := range d.examples {
+					// TODO(mygo 1.0): c.Key is gone: give an element its key with .Key(k), and keyed rows with ui.For
 					item := uikit.ToolbarButton(c.Key(e.ID), locales.ExampleNamed(e.Name), e.Name, false).FillWidth()
 					if i == d.example {
 						item.Background(t.SurfaceHover)
 					}
 					if item.Children(func() {
-						uikit.DataMeta(c, strconv.Itoa(e.Status)).FontWeight(500).TextColor(uikit.StatusColor(e.Status, t)).Width(28)
-						uikit.Body(c, e.Name).SingleLine().Grow(1).MinWidth(0).TextColor(t.Text)
+						uikit.DataMeta(strconv.Itoa(e.Status)).FontWeight(500).TextColor(uikit.StatusColor(e.Status, t)).Width(28)
+						uikit.Body(e.Name).SingleLine().Grow(1).MinWidth(0).TextColor(t.Text)
 					}).Clicked() {
 						d.example, d.exampleEditor = i, nil
 					}
 				}
 			})
-			ui.Column(c).Padding(t.Space(uikit.SpaceM)).Children(func() {
-				if uikit.SecondaryButton(c, locales.NewExample()).FillWidth().Clicked() {
+			// TODO(mygo 1.0): .Padding(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			ui.Column().Style(s.Padding(t.Space(uikit.SpaceM))).Children(func() {
+				if uikit.SecondaryButton(locales.NewExample()).FillWidth().Clicked() {
 					d.addExample(d.blankExample())
 				}
 			})
 		})
 		e := &d.examples[d.example]
-		ui.Column(c).Grow(1).MinWidth(0).MinHeight(0).Gap(t.Space(uikit.SpaceM)).Children(func() {
-			ui.Form(c, func() {
-				ui.Field(c, locales.ExampleName(), func() { uikit.Input(c, &e.Name).Label(locales.ExampleName()) })
+		// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		ui.Column().Style(s.Grow(1), s.MinWidth(0), s.MinHeight(0), s.Gap(t.Space(uikit.SpaceM))).Children(func() {
+			ui.Form(func() {
+				ui.Field(locales.ExampleName(), func() { uikit.Input(&e.Name).Label(locales.ExampleName()) })
 			})
 			// Beside the response the editor has half the width: the actions
 			// take their own line rather than run off the pane.
-			ui.Row(c).Gap(t.Space(uikit.SpaceM)).AlignItems(ui.Center).Wrap().Children(func() {
+			// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			ui.Row().Style(s.Gap(t.Space(uikit.SpaceM)), s.Align(s.Center), s.Wrap(true)).Children(func() {
 				// The status is typed; NumberField keeps values outside 100 to 599 out.
 				status := float64(e.Status)
-				uikit.NumberField(c, &d.exampleStatusText, &status, 100, 599, 1, "", locales.Status(), "", nil)
+				uikit.NumberField(&d.exampleStatusText, &status, 100, 599, 1, "", locales.Status(), "", nil)
 				e.Status = int(status)
 				delay := float64(e.DelayMS)
-				uikit.NumberField(c, &d.exampleDelayText, &delay, 0, 60000, 100, "", locales.DelayMs(), "", nil)
+				uikit.NumberField(&d.exampleDelayText, &delay, 0, 60000, 100, "", locales.DelayMs(), "", nil)
 				e.DelayMS = int(delay)
-				uikit.Meta(c, http.StatusText(e.Status))
-				uikit.Meta(c, humanBytes(len(e.Body))).FontFeatures("tnum")
-				ui.Spacer(c)
-				if uikit.SubTabs(c, &d.exampleView, locales.Examples(), locales.Body(), locales.RequestHeadersLabel(), locales.Request()).Changed() {
+				uikit.Meta(http.StatusText(e.Status))
+				uikit.Meta(humanBytes(len(e.Body))).FontFeatures("tnum")
+				ui.Spacer()
+				if uikit.SubTabs(&d.exampleView, locales.Examples(), locales.Body(), locales.RequestHeadersLabel(), locales.Request()).Changed() {
 					d.exampleEditor = nil
 				}
-				if uikit.Tip(c, uikit.SecondaryButton(c, locales.Mock()).Label(locales.MockThisExample()), locales.AnswerMatchingRequestsWithThis()).Clicked() {
+				if uikit.Tip(uikit.SecondaryButton(locales.Mock()).Label(locales.MockThisExample()), locales.AnswerMatchingRequestsWithThis()).Clicked() {
 					a.mockExample(d.value().Request, *e)
 				}
-				if uikit.SecondaryButton(c, locales.Snapshot()).Label(locales.UseAsSnapshot()).Clicked() {
+				if uikit.SecondaryButton(locales.Snapshot()).Label(locales.UseAsSnapshot()).Clicked() {
 					d.checks.Status = strconv.Itoa(e.Status)
 					d.checks.Headers = snapshotHeaders(e.Headers)
 					d.checks.Snapshot = &request.Snapshot{Body: e.Body}
 				}
-				if uikit.SecondaryButton(c, locales.Duplicate()).Label(locales.DuplicateExample()).Clicked() {
+				if uikit.SecondaryButton(locales.Duplicate()).Label(locales.DuplicateExample()).Clicked() {
 					dup := *e
 					dup.ID, dup.Name = uuid.New().String(), uniqueExampleName(d.examples, e.Name)
 					d.addExample(dup)
 				}
-				if uikit.SecondaryButton(c, locales.Delete()).Label(locales.DeleteExample()).Clicked() {
+				if uikit.SecondaryButton(locales.Delete()).Label(locales.DeleteExample()).Clicked() {
 					d.examples = slices.Delete(d.examples, d.example, d.example+1)
 					d.exampleEditor = nil
 				}
@@ -208,7 +217,7 @@ func (a *app) examplesEditor(c *ui.Context, d *requestDocument, t *ui.Theme) {
 			if d.example >= len(d.examples) || d.examples[d.example].ID != e.ID {
 				return
 			}
-			uikit.Meta(c, e.Request.Method+" "+e.Request.URL).Font(uikit.FontMono).SingleLine().Selectable()
+			uikit.Meta(e.Request.Method + " " + e.Request.URL).Font(uikit.FontMono).SingleLine().Selectable()
 			if d.exampleEditor == nil {
 				text, language := e.Body, ""
 				switch d.exampleView {
@@ -235,7 +244,7 @@ func (a *app) examplesEditor(c *ui.Context, d *requestDocument, t *ui.Theme) {
 			// back to the example, so the draft is dirty and Save keeps it. The
 			// request view is what was sent, so it stays read-only.
 			d.exampleEditor.ReadOnly = d.exampleView == 2
-			requestCodeEditor(c, d.exampleEditor)
+			requestCodeEditor(d.exampleEditor)
 			if current := d.exampleEditor.Buffer.String(); d.exampleView != 2 && current != d.exampleShown {
 				d.exampleShown = current
 				if d.exampleView == 1 {

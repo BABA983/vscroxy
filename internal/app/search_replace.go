@@ -11,6 +11,7 @@ import (
 	"github.com/egoist/mygo/ui"
 )
 
+// TODO(mygo 1.0): ui.Handle is gone: an ui.Element lasts as long as the element; keep it with .Ref(&el)
 // searchReplaceState is VS Code's Search view Replace field and its bulk edit.
 // The preview is the same bulkPreviewState the variable rename uses; this
 // state adds only the replacement template and its input handle.
@@ -355,22 +356,22 @@ func searchReplaceSavedCopy(state *variableStateCopy, plan *plannedField) bool {
 
 // searchPreviewModal is the shared bulk-edit dialog with Replace All in its
 // footer. It is the same list and checkbox widget #44 uses for a rename.
-func (a *app) searchPreviewModal(c *ui.Context, t *ui.Theme) {
+func (a *app) searchPreviewModal(t *ui.Theme) {
 	s := &a.searchAll.replace
 	if !s.open || !s.preview {
 		return // an open Replace field is not the bulk-edit preview
 	}
-	uikit.Modal(c, &s.open, locales.ReplaceAll(), func() {
-		a.bulkPreviewDialog(c, t, &s.bulkPreviewState, locales.ReplaceAll(),
+	uikit.Modal(&s.open, locales.ReplaceAll(), func() {
+		a.bulkPreviewDialog(t, &s.bulkPreviewState, locales.ReplaceAll(),
 			locales.SearchReplaceCount(a.replaceableSearchCount()),
 			nil,
 			func(checked int) {
-				uikit.DialogFooter(c).Children(func() {
-					if uikit.SecondaryButton(c, locales.Cancel()).Clicked() {
+				uikit.DialogFooter().Children(func() {
+					if uikit.SecondaryButton(locales.Cancel()).Clicked() {
 						s.open = false
 					}
-					ui.Spacer(c)
-					if uikit.PrimaryButton(c, locales.ReplaceAll()).Disabled(checked == 0).Clicked() {
+					ui.Spacer()
+					if uikit.PrimaryButton(locales.ReplaceAll()).Disabled(checked == 0).Clicked() {
 						a.applySearchReplace()
 					}
 				})
@@ -380,12 +381,12 @@ func (a *app) searchPreviewModal(c *ui.Context, t *ui.Theme) {
 
 // searchReplaceConfirm asks before Replace All writes. The same command
 // button, the footer's icon and the palette all land here.
-func (a *app) searchReplaceConfirm(c *ui.Context) {
+func (a *app) searchReplaceConfirm() {
 	s := &a.searchAll.replace
 	if !s.confirmOpen {
 		return
 	}
-	result := uikit.ConfirmDialog(c, &s.confirmOpen, uikit.ConfirmOptions{
+	result := uikit.ConfirmDialog(&s.confirmOpen, uikit.ConfirmOptions{
 		Title:    locales.ReplaceAll(),
 		Message:  locales.ReplaceSearchConfirm(fmt.Sprint(a.replaceableSearchCount()), fmt.Sprint(searchReplaceableResources(a.searchAll.results)), s.input),
 		Severity: uikit.SeverityWarning,

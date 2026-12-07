@@ -13,6 +13,7 @@ import (
 	"github.com/baba983/vscroxy/internal/request"
 	"github.com/baba983/vscroxy/internal/uikit"
 	"github.com/baba983/vscroxy/locales"
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 )
 
@@ -96,18 +97,21 @@ func (r updateRun) status() string {
 
 // updateDialog shows the install in progress: the cat, the version and what
 // the install is doing, and Cancel while the download can still stop.
-func (a *app) updateDialog(c *ui.Context) {
+func (a *app) updateDialog() {
+	c := ui.Current()
 	r := &a.updateRun
 	if !r.open {
 		return
 	}
 	open := true
 	title := locales.InstallingUpdate(r.version)
-	uikit.Modal(c, &open, title, func() {
+	uikit.Modal(&open, title, func() {
 		t := c.Theme()
-		content := ui.Column(c).Width(uikit.DialogConfirm - 2*uikit.DialogPadding).Gap(t.Space(uikit.SpaceXL))
-		uikit.Iridescence(c, content, r.restarting).Children(func() {
-			ui.Row(c).FillWidth().Justify(ui.Center).Padding(t.Space(uikit.SpaceL), 0, 0, 0).Children(func() {
+		// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceXL)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		content := ui.Column().Style(s.Width(uikit.DialogConfirm-2*uikit.DialogPadding), s.Gap(t.Space(uikit.SpaceXL)))
+		uikit.Iridescence(content, r.restarting).Children(func() {
+			// TODO(mygo 1.0): .Padding(t.Space(uikit.SpaceL)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			ui.Row().Style(s.Width(s.Fill), s.Justify(s.Center), s.Padding(t.Space(uikit.SpaceL), 0, 0, 0)).Children(func() {
 				level := float32(0)
 				if r.total > 0 {
 					level = float32(r.done) / float32(r.total)
@@ -115,14 +119,16 @@ func (a *app) updateDialog(c *ui.Context) {
 				if r.downloaded() {
 					level = 1
 				}
-				uikit.InkCat(c, 168, level, r.restarting).Label(title)
+				uikit.InkCat(168, level, r.restarting).Label(title)
 			})
-			ui.Row(c).FillWidth().Gap(t.Space(uikit.SpaceM)).AlignItems(ui.End).Children(func() {
-				ui.Column(c).Grow(1).MinWidth(0).Gap(t.Space(uikit.SpaceXS)).Children(func() {
-					uikit.BodyStrong(c, title)
-					uikit.Hint(c, r.status()).Role(ui.RoleStatus)
+			// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			ui.Row().Style(s.Width(s.Fill), s.Gap(t.Space(uikit.SpaceM)), s.Align(s.End)).Children(func() {
+				// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceXS)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+				ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(t.Space(uikit.SpaceXS))).Children(func() {
+					uikit.BodyStrong(title)
+					uikit.Hint(r.status()).Role(ui.RoleStatus)
 				})
-				cancel := uikit.SecondaryButton(c, locales.Cancel()).Disabled(r.downloaded())
+				cancel := uikit.SecondaryButton(locales.Cancel()).Disabled(r.downloaded())
 				if cancel.Clicked() && r.cancel != nil {
 					r.cancel()
 				}

@@ -10,6 +10,7 @@ import (
 
 	"github.com/baba983/vscroxy/internal/app"
 	"github.com/baba983/vscroxy/internal/uikit"
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 )
 
@@ -137,71 +138,83 @@ func (g *Gallery) Close() {
 }
 
 // View draws the window.
-func (g *Gallery) View(c *ui.Context) {
+func (g *Gallery) View() {
+	c := ui.Current()
 	uikit.SetTextScale(g.scale)
 	c.SetTheme(uikit.Theme(g.dark))
 	c.SetMenuPresentation(ui.PopoverMenus)
 	pal := uikit.Colors(c.Theme())
 	entry := g.Entry(g.choice)
 	screen := entry != nil && entry.Group == "screens"
+	// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 	if screen {
 		// The app's view is the screen, at the window's size: the bar above
 		// it takes height, and the catalog comes over it as a drawer.
-		ui.Column(c).Fill().Background(pal.Window).Children(func() {
-			g.bar(c)
-			g.canvas(c)
+		// TODO(mygo 1.0): .Background(pal.Window) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		ui.Column().Style(style.Width(style.Fill), style.Height(style.Fill), style.Background(pal.Window)).Children(func() {
+			g.bar()
+			g.canvas()
 		})
 		if g.catalogOpen {
-			g.drawer(c)
+			g.drawer()
 		}
 	} else {
-		ui.Row(c).Fill().Background(pal.Window).Children(func() {
-			g.catalog(c, false)
-			ui.Divider(c)
-			ui.Column(c).Grow(1).MinWidth(0).FillHeight().Children(func() {
-				g.bar(c)
-				g.canvas(c)
+		// TODO(mygo 1.0): .Background(pal.Window) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		ui.Row().Style(style.Width(style.Fill), style.Height(style.Fill), style.Background(pal.Window)).Children(func() {
+			g.catalog(false)
+			ui.Divider()
+			ui.Column().Style(style.Grow(1), style.MinWidth(0), style.Height(style.Fill)).Children(func() {
+				g.bar()
+				g.canvas()
 			})
 		})
 	}
-	uikit.Toasts(c)
+	uikit.Toasts()
 }
 
 // drawer is the catalog over a screen: the same rows, on the chrome, with a
 // shadow and a Close button, so the screen can have the whole window.
-func (g *Gallery) drawer(c *ui.Context) {
+func (g *Gallery) drawer() {
+	c := ui.Current()
 	pal := uikit.Colors(c.Theme())
-	ui.Box(c).Absolute().Left(0).Top(0).Bottom(0).Width(268).Shadow(8, 0, 28, 0, pal.Shadow).
-		Background(pal.Window).Children(func() { g.catalog(c, true) })
+	// TODO(mygo 1.0): .Shadow(pal.Shadow) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Shadow(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	// TODO(mygo 1.0): .Background(pal.Window) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	ui.Box().Style(style.Position(style.Absolute), style.Left(0), style.Top(0), style.Bottom(0), style.Width(268), style.Shadow(style.BoxShadow{X: 8, Y: 0, Blur: 28, Spread: 0, Color: pal.Shadow}), style.Background(pal.Window)).Children(func() { g.catalog(true) })
 }
 
 // catalog is the left column: the three groups and their plates. In the
 // drawer it takes the full width and offers its own Close button.
-func (g *Gallery) catalog(c *ui.Context, inDrawer bool) {
+func (g *Gallery) catalog(inDrawer bool) {
+	c := ui.Current()
 	t := c.Theme()
 	width := float32(248)
 	if inDrawer {
 		width = 268
 	}
-	ui.Column(c).Width(width).Shrink(0).FillHeight().Background(uikit.Colors(t).Window).Children(func() {
-		ui.Row(c).Padding(t.Space(uikit.SpaceXL), t.Space(uikit.SpaceL), t.Space(uikit.SpaceM), t.Space(uikit.SpaceL)).Gap(t.Space(uikit.SpaceM)).AlignItems(ui.Center).Children(func() {
-			ui.Column(c).Gap(t.Space(uikit.SpaceHair)).Children(func() {
-				ui.Text(c, "vscroxy").FontSize(uikit.Scaled(uikit.TextTitle)).FontWeight(500)
-				uikit.Meta(c, "design gallery")
+	// TODO(mygo 1.0): .Background(uikit.Colors(t).Window) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	ui.Column().Style(style.Width(width), style.NoShrink(true), style.Height(style.Fill), style.Background(uikit.Colors(t).Window)).Children(func() {
+		// TODO(mygo 1.0): .Padding(t.Space(uikit.SpaceXL)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		ui.Row().Style(style.Padding(t.Space(uikit.SpaceXL), t.Space(uikit.SpaceL), t.Space(uikit.SpaceM), t.Space(uikit.SpaceL)), style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
+			// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceHair)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			ui.Column().Style(style.Gap(t.Space(uikit.SpaceHair))).Children(func() {
+				ui.Text("vscroxy").Style(style.FontSize(uikit.Scaled(uikit.TextTitle)), style.FontWeight(500))
+				uikit.Meta("design gallery")
 			})
 			if inDrawer {
-				ui.Spacer(c)
-				if uikit.SecondaryButton(c, "Close").Clicked() {
+				ui.Spacer()
+				if uikit.SecondaryButton("Close").Clicked() {
 					g.catalogOpen = false
 				}
 			}
 		})
-		ui.Scroll(c).Grow(1).Padding(0, t.Space(uikit.SpaceM), t.Space(uikit.SpaceL), t.Space(uikit.SpaceM)).Children(func() {
-			uikit.SidebarList(c, "gallery", "Gallery", &g.choice, g.Choose, func() {
+		// TODO(mygo 1.0): .Padding(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		ui.ScrollView().Style(style.Grow(1), style.Padding(0, t.Space(uikit.SpaceM), t.Space(uikit.SpaceL), t.Space(uikit.SpaceM))).Children(func() {
+			uikit.SidebarList("gallery", "Gallery", &g.choice, g.Choose, func() {
 				for _, group := range g.groups {
-					uikit.SidebarHeading(c, group.Title, nil, func() { uikit.Meta(c, fmt.Sprint(len(group.Entries))) })
+					uikit.SidebarHeading(group.Title, nil, func() { uikit.Meta(fmt.Sprint(len(group.Entries))) })
 					for _, e := range group.Entries {
-						uikit.SidebarItem(c, e.ID, nil, e.Title, g.choice == e.ID, true)
+						uikit.SidebarItem(e.ID, nil, e.Title, g.choice == e.ID, true)
 					}
 				}
 			})
@@ -210,19 +223,22 @@ func (g *Gallery) catalog(c *ui.Context, inDrawer bool) {
 }
 
 // bar is the strip above the plate: what it is, and how it is drawn.
-func (g *Gallery) bar(c *ui.Context) {
+func (g *Gallery) bar() {
+	c := ui.Current()
 	t := c.Theme()
 	entry := g.Entry(g.choice)
 	title, note := "", ""
 	if entry != nil {
 		title, note = entry.Title, entry.Note
 	}
-	ui.Row(c).Height(48).Shrink(0).Padding(0, t.Space(uikit.SpaceXL)).Gap(t.Space(uikit.SpaceL)).AlignItems(ui.Center).
-		Background(uikit.Colors(t).Window).Children(func() {
-		ui.Column(c).Gap(0).MinWidth(0).Children(func() {
-			ui.Text(c, title).FontSize(uikit.Scaled(uikit.TextBody)).FontWeight(500).SingleLine()
+	// TODO(mygo 1.0): .Padding(t.Space(uikit.SpaceXL)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceL)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	// TODO(mygo 1.0): .Background(uikit.Colors(t).Window) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	ui.Row().Style(style.Height(48), style.NoShrink(true), style.Padding(0, t.Space(uikit.SpaceXL)), style.Gap(t.Space(uikit.SpaceL)), style.Align(style.Center), style.Background(uikit.Colors(t).Window)).Children(func() {
+		ui.Column().Style(style.Gap(0), style.MinWidth(0)).Children(func() {
+			ui.Text(title).Style(style.FontSize(uikit.Scaled(uikit.TextBody)), style.FontWeight(500), style.SingleLine(true))
 			if note != "" {
-				uikit.Meta(c, note).SingleLine()
+				uikit.Meta(note).SingleLine()
 			}
 		})
 		if entry != nil && entry.Group == "screens" {
@@ -230,27 +246,27 @@ func (g *Gallery) bar(c *ui.Context) {
 			if g.catalogOpen {
 				label = "Hide catalog"
 			}
-			if uikit.SecondaryButton(c, label).Clicked() {
+			if uikit.SecondaryButton(label).Clicked() {
 				g.catalogOpen = !g.catalogOpen
 			}
 		}
-		ui.Spacer(c)
-		uikit.Label(c, "Appearance")
+		ui.Spacer()
+		uikit.Label("Appearance")
 		dark := 0
 		if g.dark {
 			dark = 1
 		}
-		uikit.Segmented(c, &dark, "Light", "Dark").Width(uikit.WidthNarrow).Label("Appearance")
+		uikit.Segmented(&dark, "Light", "Dark").Width(uikit.WidthNarrow).Label("Appearance")
 		if (dark == 1) != g.dark {
 			g.SetDark(dark == 1)
 			g.syncScreens()
 		}
-		uikit.Label(c, "Text")
+		uikit.Label("Text")
 		scale := 0
 		if g.scale > 1 {
 			scale = 1
 		}
-		uikit.Segmented(c, &scale, "1.0×", "1.35×").Width(112).Label("Text size")
+		uikit.Segmented(&scale, "1.0×", "1.35×").Width(112).Label("Text size")
 		if (scale == 1) != (g.scale > 1) {
 			if scale == 1 {
 				g.SetTextScale(1.35)
@@ -263,28 +279,33 @@ func (g *Gallery) bar(c *ui.Context) {
 
 // canvas is the plate itself. A screen is the app's own view, drawn live; a
 // foundation or a component scrolls on the gallery's canvas.
-func (g *Gallery) canvas(c *ui.Context) {
+func (g *Gallery) canvas() {
+	c := ui.Current()
 	pal := uikit.Colors(c.Theme())
 	entry := g.Entry(g.choice)
-	ui.Column(c).Grow(1).MinWidth(0).MinHeight(0).Background(pal.Background).Children(func() {
+	// TODO(mygo 1.0): .Background(pal.Background) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	ui.Column().Style(style.Grow(1), style.MinWidth(0), style.MinHeight(0), style.Background(pal.Background)).Children(func() {
 		if entry == nil {
 			return
 		}
+		// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 		if entry.Group == "screens" {
 			screen := g.screen(entry.ID)
 			if screen == nil {
 				return
 			}
 			screen.SetDark(g.dark)
-			ui.Column(c).Grow(1).MinWidth(0).MinHeight(0).Children(func() { screen.View(c) })
+			ui.Column().Style(style.Grow(1), style.MinWidth(0), style.MinHeight(0)).Children(func() { screen.View() })
 			return
 		}
+		// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 		if entry.build == nil {
-			ui.Box(c).Fill()
+			ui.Box().Style(style.Width(style.Fill), style.Height(style.Fill))
 			return
 		}
-		ui.Scroll(c).Grow(1).Padding(32).Children(func() {
-			ui.Column(c).MaxWidth(1120).Gap(c.Theme().Space(uikit.Space2XL)).Children(func() { entry.build(c) })
+		ui.ScrollView().Style(style.Grow(1), style.Padding(32)).Children(func() {
+			// TODO(mygo 1.0): .Gap(c.Theme().Space(uikit.Space2XL)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			ui.Column().Style(style.MaxWidth(1120), style.Gap(c.Theme().Space(uikit.Space2XL))).Children(func() { entry.build() })
 		})
 	})
 }

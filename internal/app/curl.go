@@ -21,6 +21,7 @@ import (
 	"github.com/baba983/vscroxy/internal/request"
 	"github.com/baba983/vscroxy/internal/uikit"
 	"github.com/baba983/vscroxy/locales"
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"golang.org/x/net/http/httpguts"
 )
@@ -285,26 +286,28 @@ func (a *app) openCurlImport() {
 	a.curlOpen, a.curlInput, a.curlProblem = true, "", ""
 }
 
-func (a *app) curlImportModal(c *ui.Context, t *ui.Theme) {
+func (a *app) curlImportModal(t *ui.Theme) {
 	if !a.curlOpen {
 		return
 	}
-	uikit.Modal(c, &a.curlOpen, locales.ImportCurl2(), func() {
-		uikit.DialogColumn(c, uikit.DialogMedium).Children(func() {
-			uikit.DialogTitle(c, locales.ImportCurl2())
-			ui.Scroll(c).MinHeight(0).Shrink(1).Gap(t.Space(uikit.SpaceXL)).Padding(0, t.Space(uikit.SpaceXS)).Children(func() {
-				uikit.Hint(c, locales.PasteOneCurlCommandBash())
-				uikit.FormRow(c, locales.CurlCommand(), "", a.curlProblem, func() {
-					if uikit.TextArea(c, &a.curlInput).Height(190).Font(uikit.FontMono).Radius(uikit.RadiusControl).Label(locales.CurlCommand()).Placeholder("curl 'https://api.example.com/projects' \\\\\\n  -H 'Accept: application/json'").AutoFocus().Changed() {
+	uikit.Modal(&a.curlOpen, locales.ImportCurl2(), func() {
+		uikit.DialogColumn(uikit.DialogMedium).Children(func() {
+			uikit.DialogTitle(locales.ImportCurl2())
+			// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceXL)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			// TODO(mygo 1.0): .Padding(t.Space(uikit.SpaceXS)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			ui.ScrollView().Style(style.MinHeight(0), style.Shrink(1), style.Gap(t.Space(uikit.SpaceXL)), style.Padding(0, t.Space(uikit.SpaceXS))).Children(func() {
+				uikit.Hint(locales.PasteOneCurlCommandBash())
+				uikit.FormRow(locales.CurlCommand(), "", a.curlProblem, func() {
+					if uikit.TextArea(&a.curlInput).Height(190).Font(uikit.FontMono).Radius(uikit.RadiusControl).Label(locales.CurlCommand()).Placeholder("curl 'https://api.example.com/projects' \\\\\\n  -H 'Accept: application/json'").AutoFocus().Changed() {
 						a.curlProblem = ""
 					}
 				})
 			})
-			uikit.DialogFooter(c).Children(func() {
-				if uikit.SecondaryButton(c, locales.Cancel()).Clicked() {
+			uikit.DialogFooter().Children(func() {
+				if uikit.SecondaryButton(locales.Cancel()).Clicked() {
 					a.curlOpen, a.curlInput = false, ""
 				}
-				if uikit.PrimaryButton(c, locales.ImportRequest()).Disabled(strings.TrimSpace(a.curlInput) == "").Clicked() {
+				if uikit.PrimaryButton(locales.ImportRequest()).Disabled(strings.TrimSpace(a.curlInput) == "").Clicked() {
 					requests, warnings, err := imports.ParseCurlCommands(a.curlInput)
 					if err != nil {
 						a.curlProblem = strings.Join(append([]string{err.Error()}, warnings...), "; ")

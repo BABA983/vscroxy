@@ -5,6 +5,7 @@ import (
 	"unicode"
 	"unicode/utf8"
 
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 )
 
@@ -22,6 +23,7 @@ type KeyValueColumn struct {
 	Cell     func(row int, line, cell ui.Element)
 }
 
+// TODO(mygo 1.0): ui.Handle is gone: an ui.Element lasts as long as the element; keep it with .Ref(&el)
 // KeyValueTableOptions is the shared grid of key/value rows used by Params,
 // Headers and the form bodies. The grid draws the outer hairline, the header
 // row, the row and column rules, and the trailing empty row; the screen draws
@@ -66,20 +68,24 @@ type KeyValueTableOptions struct {
 // KeyValueTable draws the key/value grid. The caption sits above the outer
 // hairline; the header row keeps its place while the rows scroll, unless the
 // caller owns the scroll with NoScroll.
-func KeyValueTable(c *ui.Context, o KeyValueTableOptions) ui.Element {
+func KeyValueTable(o KeyValueTableOptions) ui.Element {
+	c := ui.Current()
 	t, p := c.Theme(), Colors(c.Theme())
-	column := ui.Column(c).FillWidth().Gap(t.Space(SpaceM))
+	// TODO(mygo 1.0): .Gap(t.Space(SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	column := ui.Column().Style(s.Width(s.Fill), s.Gap(t.Space(SpaceM)))
 	if !o.NoScroll {
+		// TODO(mygo 1.0): .MinHeight is an attribute now: put s.MinHeight(…) in the element's Style, given a signal or a function of the state
+		// TODO(mygo 1.0): .Grow is an attribute now: put s.Grow(…) in the element's Style, given a signal or a function of the state
 		column.Grow(1).MinHeight(0)
 	}
 	column.Children(func() {
 		if o.Caption != "" || o.CaptionEnd != nil {
-			ui.Row(c).FillWidth().AlignItems(ui.Center).Children(func() {
+			ui.Row().Style(s.Width(s.Fill), s.Align(s.Center)).Children(func() {
 				if o.Caption != "" {
-					Small(c, o.Caption).TextColor(t.Text)
+					Small(o.Caption).Style(s.TextColor(s.Palette.Text))
 				}
 				if o.CaptionEnd != nil {
-					ui.Spacer(c)
+					ui.Spacer()
 					o.CaptionEnd()
 				}
 			})
@@ -107,23 +113,24 @@ func KeyValueTable(c *ui.Context, o KeyValueTableOptions) ui.Element {
 					titleCell = i
 				}
 			}
-			table := ui.Column(c.Key(o.Key)).FillWidth().
-				BorderWidth(0, HairlineWidth, HairlineWidth, HairlineWidth).BorderColor(p.Border).
-				Radius(RadiusControl).Clip()
+			// TODO(mygo 1.0): .BorderColor(p.Border) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.BorderColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			table := ui.Column().Key(o.Key).Style(s.Width(s.Fill), s.BorderColor(p.Border), s.Radius(RadiusControl), s.Overflow(s.Clip), s.BorderWidth(0, HairlineWidth, HairlineWidth, HairlineWidth))
 			if o.Measure != nil {
+				// TODO(mygo 1.0): Bind is gone: keep the element with .Ref(&el)
 				table.Bind(o.Measure)
 			}
 			table.Children(func() {
-				header := ui.Row(c).FillWidth().Height(HeightGridRow).AlignItems(ui.Stretch).
-					BorderWidth(HairlineWidth, 0, HairlineWidth, 0).BorderColor(p.Border).
-					Background(t.Background).Sticky().Top(0)
+				// TODO(mygo 1.0): .BorderColor(p.Border) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.BorderColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+				header := ui.Row().Style(s.Width(s.Fill), s.Height(HeightGridRow), s.Align(s.Stretch), s.BorderColor(p.Border), s.Background(s.Palette.
+					Background), s.Position(s.Sticky), s.Top(0), s.BorderWidth(HairlineWidth, 0, HairlineWidth, 0))
 				header.Children(func() {
 					for i, col := range o.Columns {
-						cell := gridCell(c, col, i > 0, p.Border, false)
+						cell := gridCell(col, i > 0, p.Border, false)
 						cell.Children(func() {
 							if col.Title != "" {
-								ui.Row(c).FillWidth().FillHeight().AlignItems(ui.Center).Padding(0, t.Space(GridCellPadding)).Children(func() {
-									Small(c, col.Title).TextColor(t.TextMuted).Grow(1).MinWidth(0).SingleLine()
+								// TODO(mygo 1.0): .Padding(t.Space(GridCellPadding)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+								ui.Row().Style(s.Width(s.Fill), s.Height(s.Fill), s.Align(s.Center), s.Padding(0, t.Space(GridCellPadding))).Children(func() {
+									Small(col.Title).Style(s.TextColor(s.Palette.TextMuted), s.Grow(1), s.MinWidth(0), s.SingleLine(true))
 									if i == titleCell && o.HeaderEnd != nil {
 										o.HeaderEnd()
 									}
@@ -133,16 +140,18 @@ func KeyValueTable(c *ui.Context, o KeyValueTableOptions) ui.Element {
 					}
 				})
 				for row := 0; row < o.Rows; row++ {
-					line := ui.Row(c).FillWidth().AlignItems(ui.Stretch).
-						BorderWidth(0, 0, HairlineWidth, 0).BorderColor(p.Border)
+					// TODO(mygo 1.0): .BorderColor(p.Border) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.BorderColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+					line := ui.Row().Style(s.Width(s.Fill), s.Align(s.Stretch), s.BorderColor(p.Border), s.BorderWidth(0, 0, HairlineWidth, 0))
 					if readOnly {
+						// TODO(mygo 1.0): .MinHeight is an attribute now: put s.MinHeight(…) in the element's Style, given a signal or a function of the state
 						line.MinHeight(HeightGridRow)
 					} else {
+						// TODO(mygo 1.0): .Height is an attribute now: put s.Height(…) in the element's Style, given a signal or a function of the state
 						line.Height(HeightGridRow)
 					}
 					line.Children(func() {
 						for i, col := range o.Columns {
-							cell := gridCell(c, col, i > 0, p.Border, readOnly)
+							cell := gridCell(col, i > 0, p.Border, readOnly)
 							if col.Cell != nil {
 								cell.Children(func() { col.Cell(row, line, cell) })
 							}
@@ -150,7 +159,7 @@ func KeyValueTable(c *ui.Context, o KeyValueTableOptions) ui.Element {
 					})
 				}
 				if o.OnAdd != nil {
-					o.emptyRow(c, table)
+					o.emptyRow(table)
 				}
 			})
 		}
@@ -167,8 +176,10 @@ func KeyValueTable(c *ui.Context, o KeyValueTableOptions) ui.Element {
 		// The bar is the kit's thin overlay thumb, not the editor's square
 		// block: a dense row of values keeps its quiet edge.
 		bar := OverlayScrollbar(t)
-		ui.Scroll(c).Grow(1).MinHeight(0).ScrollbarStyle(bar).
-			MarginEnd(-bar.TrackWidth).PaddingEnd(bar.TrackWidth).Children(draw)
+		// TODO(mygo 1.0): .MarginEnd(-bar.TrackWidth) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.MarginEnd(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		// TODO(mygo 1.0): .PaddingEnd(bar.TrackWidth) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.PaddingEnd(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		ui.ScrollView().Style(s.Grow(1), s.MinHeight(0), s.MarginEnd(-bar.TrackWidth), s.PaddingEnd(bar.TrackWidth)).ScrollbarStyle(bar).
+			Children(draw)
 	})
 	return column
 }
@@ -176,32 +187,44 @@ func KeyValueTable(c *ui.Context, o KeyValueTableOptions) ui.Element {
 // gridCell is one column of a header or data row. Every cell after the first
 // carries the column's rule, so the grid is drawn by its cells rather than by
 // overlaid lines.
-func gridCell(c *ui.Context, col KeyValueColumn, rule bool, border ui.Color, readOnly bool) ui.Element {
+func gridCell(col KeyValueColumn, rule bool, border s.Color, readOnly bool) ui.Element {
 	// A dense cell's input carries the text inset itself, so the cell has no
 	// side padding and its focus outline lands on the grid lines. The narrow
 	// leading and action columns stay centered in their fixed width. MinWidth
 	// describes the content, so the column asks for room for the inset too.
+	c := ui.Current()
 	inset := float32(0)
 	if !readOnly && col.Title != "" {
 		inset = c.Theme().Space(GridCellPadding)
 	}
-	cell := ui.Box(c).FillHeight().MinWidth(col.MinWidth + 2*inset).AlignItems(ui.Center)
+	// TODO(mygo 1.0): .MinWidth(col.MinWidth + 2*inset) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.MinWidth(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	cell := ui.Box().Style(s.Height(s.Fill), s.MinWidth(col.MinWidth+2*inset), s.Align(s.Center))
 	if readOnly {
 		// A read-only cell starts at the row's top with the same vertical
 		// room a one-line control has, so its text can grow downward, and
 		// at the start of the row with the same horizontal inset as the
 		// column's title and its editable cells, so text lines up under
 		// the title instead of centering in its column.
-		cell.Justify(ui.Start).AlignItems(ui.Start).Padding(c.Theme().Space(SpaceXS), c.Theme().Space(SpaceM))
+		// TODO(mygo 1.0): .Padding is an attribute now: put s.Padding(…) in the element's Style, given a signal or a function of the state
+		// TODO(mygo 1.0): .AlignItems is an attribute now: put s.AlignItems(…) in the element's Style, given a signal or a function of the state
+		// TODO(mygo 1.0): .Justify is an attribute now: put s.Justify(…) in the element's Style, given a signal or a function of the state
+		cell.Justify(s.Start).AlignItems(s.Start).Padding(c.Theme().Space(SpaceXS), c.Theme().Space(SpaceM))
 	} else {
-		cell.Justify(ui.Center)
+		// TODO(mygo 1.0): .Justify is an attribute now: put s.Justify(…) in the element's Style, given a signal or a function of the state
+		cell.Justify(s.Center)
 	}
 	if col.Width > 0 {
+		// TODO(mygo 1.0): .Shrink is an attribute now: put s.Shrink(…) in the element's Style, given a signal or a function of the state
+		// TODO(mygo 1.0): .Width is an attribute now: put s.Width(…) in the element's Style, given a signal or a function of the state
 		cell.Width(col.Width).Shrink(0)
 	} else {
+		// TODO(mygo 1.0): .Grow is an attribute now: put s.Grow(…) in the element's Style, given a signal or a function of the state
+		// TODO(mygo 1.0): .Basis is an attribute now: put s.Basis(…) in the element's Style, given a signal or a function of the state
 		cell.Basis(0).Grow(col.Grow)
 	}
 	if rule {
+		// TODO(mygo 1.0): .BorderColor is an attribute now: put s.BorderColor(…) in the element's Style, given a signal or a function of the state
+		// TODO(mygo 1.0): .BorderWidth is an attribute now: put s.BorderWidth(…) in the element's Style, given a signal or a function of the state
 		cell.BorderWidth(0, 0, 0, HairlineWidth).BorderColor(border)
 	}
 	return cell
@@ -234,7 +257,8 @@ const truncateGap = 1.5
 // left as a sliver, and the patch stops inside the row's hairlines so it
 // never breaks a grid line. A masked value shows bullets and keeps its text
 // out of the tip.
-func TruncatedCell(c *ui.Context, field ui.Element, value string, masked bool, inset float32, fill ui.Color) ui.Element {
+func TruncatedCell(field ui.Element, value string, masked bool, inset float32, fill s.Color) ui.Element {
+	c := ui.Current()
 	if value == "" || field.Focused() {
 		return field
 	}
@@ -242,18 +266,20 @@ func TruncatedCell(c *ui.Context, field ui.Element, value string, masked bool, i
 	if avail <= 0 {
 		return field
 	}
-	t := c.Theme()
-	text, ink := value, t.Text
+
+	text, ink := value, s.Palette.Text
 	if masked {
-		text, ink = strings.Repeat("•", utf8.RuneCountInString(value)), t.TextMuted
+		text, ink = strings.Repeat("•", utf8.RuneCountInString(value)), s.Palette.TextMuted
 	}
 	size := Scaled(TextSmall)
+	// TODO(mygo 1.0): ui.Local is gone: make the state in the component with ui.NewSignal, and clean up with ui.OnCleanup
 	cut := ui.Local(field, "truncated-cell", func() truncatedCut { return truncatedCut{} })
 	if cut.text != text || cut.avail != avail {
 		*cut = truncatedCut{text: text, avail: avail}
-		fullW, _ := c.MeasureText(0, ui.Span{Text: text, Size: size})
+		// TODO(mygo 1.0): c.MeasureText is gone: lay the text out with ui.ShapeText, or its spans with ui.ShapeRichText, and read its Width and Height
+		fullW, _ := c.MeasureText(0, ui.Span{Text: text, Style: s.FontSize(size)})
 		if cut.truncated = fullW > avail; cut.truncated {
-			cut.ellipsisW, cut.ellipsisH = c.MeasureText(0, ui.Span{Text: "…", Size: size})
+			cut.ellipsisW, cut.ellipsisH = c.MeasureText(0, ui.Span{Text: "…", Style: s.FontSize(size)})
 			runes := []rune(text)
 			// The longest prefix whose width plus the ellipsis fits the text
 			// box. Widths grow with the prefix, so a binary search finds it
@@ -261,7 +287,7 @@ func TruncatedCell(c *ui.Context, field ui.Element, value string, masked bool, i
 			lo, hi := 0, len(runes)
 			for lo < hi {
 				mid := (lo + hi + 1) / 2
-				w, _ := c.MeasureText(0, ui.Span{Text: string(runes[:mid]), Size: size})
+				w, _ := c.MeasureText(0, ui.Span{Text: string(runes[:mid]), Style: s.FontSize(size)})
 				if w+truncateGap+cut.ellipsisW <= avail {
 					lo = mid
 				} else {
@@ -272,7 +298,7 @@ func TruncatedCell(c *ui.Context, field ui.Element, value string, masked bool, i
 				lo--
 			}
 			cut.lo = lo
-			cut.prefixW, _ = c.MeasureText(0, ui.Span{Text: string(runes[:lo]), Size: size})
+			cut.prefixW, _ = c.MeasureText(0, ui.Span{Text: string(runes[:lo]), Style: s.FontSize(size)})
 		}
 	}
 	if !cut.truncated {
@@ -306,36 +332,38 @@ func TruncatedCell(c *ui.Context, field ui.Element, value string, masked bool, i
 	if masked || !field.Hovered() {
 		return field
 	}
-	return Tip(c, field, value)
+	return Tip(field, value)
 }
 
 // emptyRow is the trailing row that adds a row when typed into. It keeps its
 // typed text in the table's own state, so no screen needs a draft row.
-func (o KeyValueTableOptions) emptyRow(c *ui.Context, table ui.Element) {
+func (o KeyValueTableOptions) emptyRow(table ui.Element) {
+	c := ui.Current()
 	t := c.Theme()
+	// TODO(mygo 1.0): ui.Local is gone: make the state in the component with ui.NewSignal, and clean up with ui.OnCleanup
 	newKey := ui.Local(table, "new-key", func() string { return "" })
 	newValue := ui.Local(table, "new-value", func() string { return "" })
-	line := ui.Row(c).FillWidth().Height(HeightGridRow).AlignItems(ui.Stretch)
+	line := ui.Row().Style(s.Width(s.Fill), s.Height(HeightGridRow), s.Align(s.Stretch))
 	var keyInput, valueInput ui.Element
 	haveKey, haveValue := false, false
 	line.Children(func() {
 		for i, col := range o.Columns {
-			cell := gridCell(c, col, i > 0, Colors(t).Border, false)
+			cell := gridCell(col, i > 0, Colors(t).Border, false)
 			switch i {
 			case o.KeyColumn:
 				cell.Children(func() {
-					keyInput = emptyGridInput(c, newKey, o.KeyPlaceholder, o.KeyLabel)
+					keyInput = emptyGridInput(newKey, o.KeyPlaceholder, o.KeyLabel)
 					haveKey = true
 				})
 			case o.ValueColumn:
 				cell.Children(func() {
-					valueInput = emptyGridInput(c, newValue, o.ValuePlaceholder, o.ValueLabel)
+					valueInput = emptyGridInput(newValue, o.ValuePlaceholder, o.ValueLabel)
 					haveValue = true
 				})
 			default:
 				if text := o.EmptyRowText[i]; text != "" {
 					cell.Children(func() {
-						emptyGridPlaceholder(c, text)
+						emptyGridPlaceholder(text)
 					})
 				}
 			}
@@ -353,21 +381,24 @@ func (o KeyValueTableOptions) emptyRow(c *ui.Context, table ui.Element) {
 	}
 	o.OnAdd(*newKey, *newValue, changedValue)
 	*newKey, *newValue = "", ""
+	// TODO(mygo 1.0): c.Invalidate is gone: change a signal, and what reads it updates (from a goroutine, in c.Post)
 	c.Invalidate()
 }
 
 // emptyGridInput is the placeholder cell of the trailing row. It is the
 // saved rows' face-less input, so the next row looks like the one above it.
-func emptyGridInput(c *ui.Context, value *string, placeholder, label string) ui.Element {
-	return GridInput(c, value).Label(label).Placeholder(placeholder).FillWidth().MinWidth(0)
+func emptyGridInput(value *string, placeholder, label string) ui.Element {
+	return GridInput(value).Label(label).Placeholder(placeholder).Style(s.Width(s.Fill), s.MinWidth(0))
 }
 
 // emptyGridPlaceholder is the trailing row's read-only cell. It uses the same
 // small type and vertical centering as emptyGridInput, so a Description
 // placeholder lines up with Key and Value without becoming an input that adds
 // a row.
-func emptyGridPlaceholder(c *ui.Context, text string) ui.Element {
-	return ui.Row(c).FillWidth().FillHeight().Padding(0, c.Theme().Space(GridCellPadding)).AlignItems(ui.Center).Children(func() {
-		Small(c, text).TextColor(c.Theme().TextMuted).SingleLine()
+func emptyGridPlaceholder(text string) ui.Element {
+	c := ui.Current()
+	// TODO(mygo 1.0): .Padding(c.Theme().Space(GridCellPadding)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	return ui.Row().Style(s.Width(s.Fill), s.Height(s.Fill), s.Padding(0, c.Theme().Space(GridCellPadding)), s.Align(s.Center)).Children(func() {
+		Small(text).Style(s.TextColor(s.Palette.TextMuted), s.SingleLine(true))
 	})
 }

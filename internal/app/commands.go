@@ -55,7 +55,8 @@ type commandContext struct {
 	collectionRoot string
 }
 
-func commandSnapshot(a *app, c *ui.Context, target *requestDocument) *commandContext {
+func commandSnapshot(a *app, target *requestDocument) *commandContext {
+	c := ui.Current()
 	w := &a.workbench
 	f, current := a.current()
 	d := a.requestDocument
@@ -69,15 +70,15 @@ func commandSnapshot(a *app, c *ui.Context, target *requestDocument) *commandCon
 	x := &commandContext{
 		a: a, d: d, f: f, current: current, capturing: capturing,
 		editing: editing, tab: editing && !capturing, proxyReady: proxyReady,
-		focusSearch:    func() { a.focusSearch(c) },
-		focusTraffic:   func() { a.focusTraffic(c) },
-		focusInspector: func() { a.workbench.inspector.Focus(c) },
+		focusSearch:    func() { a.focusSearch() },
+		focusTraffic:   func() { a.focusTraffic() },
+		focusInspector: func() { a.workbench.inspector.Focus() },
 		focusOutline: func() {
 			if p := a.outline.active; p != nil {
-				p.input.Focus(c)
+				p.input.Focus()
 			}
 		},
-		focusURL:       func() { d.urlInput.Focus(c) },
+		focusURL:       func() { d.urlInput.Focus() },
 		searchLabel:    locales.SearchHostOrPath(),
 		focusLabel:     locales.FocusInspector(),
 		primaryLabel:   locales.FocusRequestList(),
@@ -96,24 +97,24 @@ func commandSnapshot(a *app, c *ui.Context, target *requestDocument) *commandCon
 	if x.tab {
 		x.primaryLabel = locales.FocusRequestURL()
 	}
-	x.search = func() { a.search.Focus(c) }
+	x.search = func() { a.search.Focus() }
 	if path := a.activeJSONPath.path; path != "" && c != nil {
-		x.copyJSONPath = func() { a.copyJSONPath(c, path) }
+		x.copyJSONPath = func() { a.copyJSONPath(path) }
 	}
 	for side := range 2 {
-		if c != nil && capturing && a.bodyText[side] != nil && a.bodyReader[side].FocusWithin(c) {
+		if c != nil && capturing && a.bodyText[side] != nil && a.bodyReader[side].FocusWithin() {
 			x.searchLabel = locales.FindInBodyLabel()
 			x.search = func() { a.bodyText[side].Run(editor.Find) }
 		}
 		if c != nil {
 			state := &a.bodyFind[side]
-			if state.find != nil && state.handle.FocusWithin(c) {
+			if state.find != nil && state.handle.FocusWithin() {
 				x.find = state
 			}
 		}
 	}
 	if x.find == nil && c != nil && a.sidebarMode == sidebarSearch &&
-		(a.searchAll.handle.FocusWithin(c) || a.searchAll.replace.handle.FocusWithin(c)) {
+		(a.searchAll.handle.FocusWithin() || a.searchAll.replace.handle.FocusWithin()) {
 		x.find = &a.searchAll
 	}
 	if d != nil {
@@ -233,7 +234,7 @@ func keybindingOf(id string) shortcut {
 
 // build creates this pass's actions in registry order. Definitions occur once
 // in the table; grouped builders may contribute several actions for one id.
-func (x *commandContext) build(c *ui.Context) []action {
+func (x *commandContext) build() []action {
 	entries := globalCommands().entries
 	actions := make([]action, 0, len(entries))
 	for _, def := range entries {
@@ -241,7 +242,7 @@ func (x *commandContext) build(c *ui.Context) []action {
 			// A grouped builder may repeat an id for different targets,
 			// such as one per host profile. The ids themselves are each
 			// defined in exactly one place.
-			actions = append(actions, def.source(x, c)...)
+			actions = append(actions, def.source(x)...)
 			continue
 		}
 		ok := true
@@ -277,12 +278,14 @@ func (x *commandContext) build(c *ui.Context) []action {
 // actions returns the active global commands. They are built once per view
 // pass: the menu bar, ⋯ menus, buttons, palette and shortcut dispatcher all
 // read the same list, rather than each rebuilding it from app state.
-func (a *app) actions(c *ui.Context) []action {
+func (a *app) actions() []action {
+	c := ui.Current()
 	w := &a.workbench
+	// TODO(mygo 1.0): c.Services is gone: take c := ui.Current() before a goroutine starts and change signals in c.Post
 	if w.commandList != nil && w.commandFrame == a.builds && w.commandFor == c.Services() {
 		return w.commandList
 	}
-	list := commandSnapshot(a, c, nil).build(c)
+	list := commandSnapshot(a, nil).build()
 	w.commandList, w.commandFrame, w.commandFor = list, a.builds, c.Services()
 	return list
 }
@@ -290,15 +293,15 @@ func (a *app) actions(c *ui.Context) []action {
 // actionsFor builds commands for a particular document. A request tab's ⋯
 // menu can be open for a document other than the active one, so its target is
 // the tab, not the window's current draft.
-func (a *app) actionsFor(c *ui.Context, d *requestDocument) []action {
-	return commandSnapshot(a, c, d).build(c)
+func (a *app) actionsFor(d *requestDocument) []action {
+	return commandSnapshot(a, d).build()
 }
 
 func registerGlobalCommands() *commandRegistry {
 	r := newCommandRegistry()
 	// The inspected capture's row actions precede the app-wide ones.
-	r.source("selected flows", func(x *commandContext, c *ui.Context) []action {
-		return x.a.requestActions(c, x.f, x.capturing && x.current)
+	r.source("selected flows", func(x *commandContext) []action {
+		return x.a.requestActions(x.f, x.capturing && x.current)
 	})
 
 	r.add("app.palette", locales.Commands(), func(x *commandContext) { x.a.workbench.openPalette() }).
@@ -770,7 +773,7 @@ func registerGlobalCommands() *commandRegistry {
 		x.a.openRulesFiltered(ruleFilterNetwork)
 	}).keys(ui.Cmd|ui.Shift, ui.KeyN).in("tools")
 
-	r.source("hosts", func(x *commandContext, c *ui.Context) []action { return x.a.hostsActions() })
+	r.source("hosts", func(x *commandContext) []action { return x.a.hostsActions() })
 
 	r.add("vault.open", locales.Vault(), func(x *commandContext) { x.a.openVault() })
 	r.add("environment.manage", locales.ManageEnvironments(), func(x *commandContext) { x.a.openVars() })
@@ -847,9 +850,12 @@ func registerGlobalCommands() *commandRegistry {
 	// Opening the browser needs the window's services, which a command does
 	// not receive. Capture them for this build so the id stays the same in
 	// the palette and the Help menu.
-	r.source("help", func(x *commandContext, c *ui.Context) []action {
+	r.source("help", func(x *commandContext) []action {
+		c := ui.Current()
+		// TODO(mygo 1.0): ui.Services is gone: take c := ui.Current() before a goroutine starts and change signals in c.Post
 		var services ui.Services
 		if c != nil {
+			// TODO(mygo 1.0): c.Services is gone: take c := ui.Current() before a goroutine starts and change signals in c.Post
 			services = c.Services()
 		}
 		report := do("help.report-issue", locales.ReportIssue(), func() {
@@ -909,9 +915,9 @@ func registerGlobalCommands() *commandRegistry {
 	r.add("flow.save-evidence", locales.SaveEvidenceToSessions(), func(x *commandContext) { x.a.saveEvidence(x.f) }).
 		when(func(x *commandContext) bool { return x.capturing && x.current }, "")
 
-	r.source("gRPC", func(x *commandContext, c *ui.Context) []action { return x.a.grpcActions(x.d, x.editing) })
-	r.source("Socket.IO", func(x *commandContext, c *ui.Context) []action { return x.a.socketIOActions(x.d, x.editing) })
-	r.source("MQTT", func(x *commandContext, c *ui.Context) []action { return x.a.mqttActions(x.d, x.editing) })
-	r.source("MCP", func(x *commandContext, c *ui.Context) []action { return x.a.mcpActions(x.d, x.editing) })
+	r.source("gRPC", func(x *commandContext) []action { return x.a.grpcActions(x.d, x.editing) })
+	r.source("Socket.IO", func(x *commandContext) []action { return x.a.socketIOActions(x.d, x.editing) })
+	r.source("MQTT", func(x *commandContext) []action { return x.a.mqttActions(x.d, x.editing) })
+	r.source("MCP", func(x *commandContext) []action { return x.a.mcpActions(x.d, x.editing) })
 	return r
 }

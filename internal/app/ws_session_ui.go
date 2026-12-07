@@ -12,11 +12,13 @@ import (
 	"github.com/baba983/vscroxy/internal/request"
 	"github.com/baba983/vscroxy/internal/uikit"
 	"github.com/baba983/vscroxy/locales"
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/editor"
 	"github.com/gorilla/websocket"
 )
 
+// TODO(mygo 1.0): ui.ListState is gone: List takes items, a key and a row function; selection is a *ui.Signal[K] or a *ui.Set[K]
 type websocketWorkbench struct {
 	open                                             bool
 	url, headers, message, query, direction, problem string
@@ -69,7 +71,8 @@ func (a *app) openSocket() {
 	s.open = true
 }
 
-func (a *app) socketModal(c *ui.Context, t *ui.Theme) {
+func (a *app) socketModal(t *ui.Theme) {
+	c := ui.Current()
 	s := &a.socket
 	if !s.open {
 		return
@@ -89,8 +92,10 @@ func (a *app) socketModal(c *ui.Context, t *ui.Theme) {
 	}
 	state, events, evicted := s.session.snapshot()
 	active := state == "Connected" || state == "Connecting" || state == "Disconnecting"
+	// TODO(mygo 1.0): c.Size() returns a ui.Reader[ui.Size] (.Get().Width, .Get().Height) in 1.0: read it with Get in a binding to follow it
 	_, h := c.Size()
-	if uikit.Modal(c, &s.open, locales.WebsocketSessionState(stateLabel(state)), func() {
+	// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
+	if uikit.Modal(&s.open, locales.WebsocketSessionState(stateLabel(state)), func() {
 		connect := func() {
 			header := request.ParseHeaderBlock(s.headers)
 			if s.subprotocols != "" && header.Get("Sec-WebSocket-Protocol") != "" {
@@ -104,46 +109,48 @@ func (a *app) socketModal(c *ui.Context, t *ui.Theme) {
 			s.fuzzyGen++
 			s.problem = ""
 			s.picked, s.choice = 0, 0
+			// TODO(mygo 1.0): ui.ListState is gone: List takes items, a key and a row function; selection is a *ui.Signal[K] or a *ui.Set[K]
 			s.list = ui.ListState{}
 			s.reader = nil
 		}
 		canConnect := a.srv != nil && a.srv.Running() && request.IsWebSocket(s.url)
-		uikit.DialogColumn(c, uikit.DialogLarge).Height(h - 100).Children(func() {
-			uikit.DialogTitle(c, locales.WebsocketSessionState(stateLabel(state)))
+		uikit.DialogColumn(uikit.DialogLarge).Height(h - 100).Children(func() {
+			uikit.DialogTitle(locales.WebsocketSessionState(stateLabel(state)))
 			if active {
 				// The handshake is fixed while it is open; keep one line for
 				// the endpoint instead of three disabled fields, so the
 				// messages and the footer keep the dialog's height.
-				uikit.SettingsCard(c, "", func() {
-					uikit.SettingsCardRow(c, locales.Connection(), "", func() {
-						uikit.Tip(c, uikit.Meta(c, s.url).Font(uikit.FontMono).SingleLine(), s.url)
+				uikit.SettingsCard("", func() {
+					uikit.SettingsCardRow(locales.Connection(), "", func() {
+						uikit.Tip(uikit.Meta(s.url).Font(uikit.FontMono).SingleLine(), s.url)
 					}, s.url)
 				})
 			} else {
-				uikit.SettingsGroup(c, locales.Connection(), func() {
-					uikit.SettingsRow(c, locales.Url(), func() ui.Element {
-						in := uikit.Input(c, &s.url).Label(locales.WebsocketUrl()).Placeholder("ws://127.0.0.1:8080/socket").
+				uikit.SettingsGroup(locales.Connection(), func() {
+					uikit.SettingsRow(locales.Url(), func() ui.Element {
+						in := uikit.Input(&s.url).Label(locales.WebsocketUrl()).Placeholder("ws://127.0.0.1:8080/socket").
 							Font(uikit.FontMono)
-						uikit.Tip(c, in, locales.WebsocketUrlHelp())
+						uikit.Tip(in, locales.WebsocketUrlHelp())
 						return in
 					}, "")
-					uikit.SettingsRow(c, locales.Subprotocols(), func() ui.Element {
-						in := uikit.Input(c, &s.subprotocols).Label(locales.WebsocketSubprotocols()).
+					uikit.SettingsRow(locales.Subprotocols(), func() ui.Element {
+						in := uikit.Input(&s.subprotocols).Label(locales.WebsocketSubprotocols()).
 							Placeholder(locales.SubprotocolsInPreferenceOrderE())
-						uikit.Tip(c, in, locales.WebsocketSubprotocolsHelp())
+						uikit.Tip(in, locales.WebsocketSubprotocolsHelp())
 						return in
 					}, "")
-					uikit.SettingsRowMultiline(c, locales.Headers(), func() ui.Element {
-						return uikit.TextArea(c, &s.headers).Label(locales.WebsocketHandshakeHeaders()).Placeholder("Authorization: Bearer …").
+					uikit.SettingsRowMultiline(locales.Headers(), func() ui.Element {
+						return uikit.TextArea(&s.headers).Label(locales.WebsocketHandshakeHeaders()).Placeholder("Authorization: Bearer …").
 							Height(54).Font(uikit.FontMono).Radius(uikit.RadiusControl)
 					}, locales.WebsocketHeadersHelp())
 				})
 			}
 			if s.problem != "" {
-				uikit.Callout(c, uikit.CalloutDanger, s.problem, nil)
+				uikit.Callout(uikit.CalloutDanger, s.problem, nil)
 			}
-			ui.Row(c).Gap(t.Space(uikit.SpaceM)).AlignItems(ui.Center).Children(func() {
-				if uikit.Tip(c, uikit.SecondaryButton(c, locales.SendSavedMessages()).Disabled(state != "Connected" || len(s.saved) == 0 || s.sendingAll || s.sending), locales.SavedMessagesHelp()).Clicked() {
+			// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			ui.Row().Style(style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
+				if uikit.Tip(uikit.SecondaryButton(locales.SendSavedMessages()).Disabled(state != "Connected" || len(s.saved) == 0 || s.sendingAll || s.sending), locales.SavedMessagesHelp()).Clicked() {
 					s.sendingAll, s.problem = true, ""
 					s.sentAll = make(chan error, 1)
 					session, saved, wait, done := s.session, slices.Clone(s.saved), s.wait, s.sentAll
@@ -153,40 +160,41 @@ func (a *app) socketModal(c *ui.Context, t *ui.Theme) {
 					})
 				}
 				sent := s.session.sentMessages()
-				if uikit.Tip(c, uikit.SecondaryButton(c, locales.SaveSentMessages()).Disabled(len(sent) == 0 || s.document == nil), locales.SavedMessagesHelp()).Clicked() {
+				if uikit.Tip(uikit.SecondaryButton(locales.SaveSentMessages()).Disabled(len(sent) == 0 || s.document == nil), locales.SavedMessagesHelp()).Clicked() {
 					s.saved = savedWebSocketMessages(sent)
 					a.markWebSocketSaved(s.document, s.saved)
 					a.done(locales.SavedTheSessionMessages(len(s.saved)))
 				}
-				uikit.Meta(c, locales.SavedMessagesCount(len(s.saved)))
-				ui.Spacer(c)
+				uikit.Meta(locales.SavedMessagesCount(len(s.saved)))
+				ui.Spacer()
 				if active {
-					if uikit.SecondaryButton(c, locales.Disconnect()).Clicked() {
+					if uikit.SecondaryButton(locales.Disconnect()).Clicked() {
 						s.session.disconnect()
 					}
 				} else {
-					b := uikit.Tip(c, uikit.PrimaryButton(c, locales.Connect()).Disabled(!canConnect), locales.SocketConnectTip())
+					b := uikit.Tip(uikit.PrimaryButton(locales.Connect()).Disabled(!canConnect), locales.SocketConnectTip())
 					if b.Clicked() {
 						connect()
 					}
 				}
 			})
 			if active || len(events) > 0 {
-				ui.Row(c).Gap(t.Space(uikit.SpaceM)).Children(func() {
+				// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+				ui.Row().Style(style.Gap(t.Space(uikit.SpaceM))).Children(func() {
 					if s.encoding == "" {
 						s.encoding = "Text"
 					}
-					uikit.SelectLabels(c, &s.encoding, []string{"Text", "Hex", "Base64"}, optionLabel).Label(locales.WebsocketMessageEncoding()).Width(110)
-					uikit.Input(c, &s.message).Label(locales.WebsocketMessage()).Placeholder(locales.TextHexBytesOrPadded()).Grow(1).MinWidth(0).Font(uikit.FontMono)
+					uikit.SelectLabels(&s.encoding, []string{"Text", "Hex", "Base64"}, optionLabel).Label(locales.WebsocketMessageEncoding()).Width(110)
+					uikit.Input(&s.message).Label(locales.WebsocketMessage()).Placeholder(locales.TextHexBytesOrPadded()).Grow(1).MinWidth(0).Font(uikit.FontMono)
 					label := locales.SendText()
 					if s.encoding != "Text" {
 						label = locales.SendBinary()
 					}
 					var send ui.Element
 					if state == "Connected" {
-						send = uikit.PrimaryButton(c, label).Disabled(s.sending)
+						send = uikit.PrimaryButton(label).Disabled(s.sending)
 					} else {
-						send = uikit.SecondaryButton(c, label).Disabled(true)
+						send = uikit.SecondaryButton(label).Disabled(true)
 					}
 					if send.Clicked() {
 						kind, data, err := websocket.TextMessage, []byte(s.message), error(nil)
@@ -209,20 +217,21 @@ func (a *app) socketModal(c *ui.Context, t *ui.Theme) {
 						}
 					}
 				})
-				ui.Row(c).Gap(t.Space(uikit.SpaceM)).Wrap().Children(func() {
-					uikit.Input(c, &s.query).Label(locales.SearchSessionMessages()).Placeholder(locales.SearchRetainedPayloadsAndEvents()).Grow(1).MinWidth(uikit.WidthField)
+				// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+				ui.Row().Style(style.Gap(t.Space(uikit.SpaceM)), style.Wrap(true)).Children(func() {
+					uikit.Input(&s.query).Label(locales.SearchSessionMessages()).Placeholder(locales.SearchRetainedPayloadsAndEvents()).Grow(1).MinWidth(uikit.WidthField)
 					if s.direction == "" {
 						s.direction = "All"
 					}
-					uikit.SelectLabels(c, &s.direction, directions, optionLabel).Width(100).Label(locales.SessionDirection())
-					retained := uikit.Meta(c, locales.RetainedEvicted(len(events), evicted))
-					uikit.Tip(c, retained, locales.Latest200Events64Kib2())
-					if uikit.SecondaryButton(c, locales.LatestMessage()).Clicked() {
+					uikit.SelectLabels(&s.direction, directions, optionLabel).Width(100).Label(locales.SessionDirection())
+					retained := uikit.Meta(locales.RetainedEvicted(len(events), evicted))
+					uikit.Tip(retained, locales.Latest200Events64Kib2())
+					if uikit.SecondaryButton(locales.LatestMessage()).Clicked() {
 						s.list.ScrollToEnd()
 					}
 				})
 				if len(events) == 0 {
-					uikit.EmptyState(c, locales.Connected(), locales.WaitingForMessages(), nil)
+					uikit.EmptyState(locales.Connected(), locales.WaitingForMessages(), nil)
 				} else {
 					found, _ := filterWSSessionEvents(a, s, events, s.query)
 					var shown []wsSessionEvent
@@ -232,10 +241,11 @@ func (a *app) socketModal(c *ui.Context, t *ui.Theme) {
 						}
 						shown = append(shown, e)
 					}
-					ui.Row(c).Grow(1).MinHeight(84).Gap(t.Space(uikit.SpaceXL)).AlignItems(ui.Stretch).Children(func() {
-						ui.Box(c).Width(280).MinWidth(0).Shrink(1).MinHeight(0).Children(func() {
+					// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceXL)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+					ui.Row().Style(style.Grow(1), style.MinHeight(84), style.Gap(t.Space(uikit.SpaceXL)), style.Align(style.Stretch)).Children(func() {
+						ui.Box().Style(style.Width(280), style.MinWidth(0), style.Shrink(1), style.MinHeight(0)).Children(func() {
 							if len(shown) == 0 {
-								uikit.Hint(c, locales.NoMatchingWebSocketMessages()).Padding(t.Space(uikit.SpaceM))
+								uikit.Hint(locales.NoMatchingWebSocketMessages()).Padding(t.Space(uikit.SpaceM))
 								return
 							}
 							previous := s.picked
@@ -249,7 +259,7 @@ func (a *app) socketModal(c *ui.Context, t *ui.Theme) {
 							s.list.Selected = &s.choice
 							s.list.Key = func(i int) any { return shown[i].Sequence }
 							s.list.Label = func(i int) string { return locales.SessionMessageLabel(shown[i].Sequence) }
-							uikit.DataListIndexed(c, &s.list, len(shown), func(i int) {
+							uikit.DataListIndexed(&s.list, len(shown), func(i int) {
 								e := shown[i]
 								direction := eventLifecycle
 								switch {
@@ -269,7 +279,7 @@ func (a *app) socketModal(c *ui.Context, t *ui.Theme) {
 									fallback = e.Direction
 								}
 								meta := fmt.Sprintf("#%d · %s", e.Sequence, locales.TimeKindSize(e.At.Format("15:04:05.000"), kind, e.Size))
-								eventRow(c, direction, eventText(e.Data), fallback, meta, s.query)
+								eventRow(direction, eventText(e.Data), fallback, meta, s.query)
 							}).Grow(1).MinHeight(0)
 							if s.choice >= 0 && s.choice < len(shown) && shown[s.choice].Sequence != previous {
 								e := shown[s.choice]
@@ -281,17 +291,17 @@ func (a *app) socketModal(c *ui.Context, t *ui.Theme) {
 								s.reader = &editor.State{Buffer: editor.NewBuffer(e.Detail), ReadOnly: true, NoScrollPastEnd: true, Label: locales.SessionPayload()}
 							}
 						})
-						ui.Column(c).Grow(1).MinWidth(0).MinHeight(0).Children(func() {
+						ui.Column().Style(style.Grow(1), style.MinWidth(0), style.MinHeight(0)).Children(func() {
 							if s.reader == nil {
-								uikit.Hint(c, locales.SelectAMessage())
+								uikit.Hint(locales.SelectAMessage())
 							} else {
 								for _, e := range events {
 									if e.Sequence != s.picked || e.Direction == "" {
 										continue
 									}
-									uikit.Segmented(c, &s.viewMode, locales.Text(), locales.Hex(), locales.Protobuf()).Label(locales.SessionPayloadFormat())
+									uikit.Segmented(&s.viewMode, locales.Text(), locales.Hex(), locales.Protobuf()).Label(locales.SessionPayloadFormat())
 									if s.viewMode == 2 {
-										s.protobuf.message(c, a, fmt.Sprintf("socket:%p:%d", s.session, e.Sequence), messageView{data: string(e.Data), size: e.Size})
+										s.protobuf.message(a, fmt.Sprintf("socket:%p:%d", s.session, e.Sequence), messageView{data: string(e.Data), size: e.Size})
 										return
 									}
 									text := string(e.Data)
@@ -306,23 +316,24 @@ func (a *app) socketModal(c *ui.Context, t *ui.Theme) {
 									}
 									break
 								}
-								requestCodeEditor(c, s.reader)
+								requestCodeEditor(s.reader)
 							}
 						})
 					})
 				}
 			} else {
-				uikit.EmptyState(c, locales.NotConnected(), locales.ConnectToStartAFreshTimeline(), nil)
+				uikit.EmptyState(locales.NotConnected(), locales.ConnectToStartAFreshTimeline(), nil)
 			}
-			uikit.DialogFooter(c).Children(func() {
-				if uikit.Tip(c, uikit.SecondaryButton(c, locales.CopyShownPayload()).Disabled(s.reader == nil || s.viewMode == 2), locales.CopiesDisplayedTextHexUse()).Clicked() {
+			uikit.DialogFooter().Children(func() {
+				if uikit.Tip(uikit.SecondaryButton(locales.CopyShownPayload()).Disabled(s.reader == nil || s.viewMode == 2), locales.CopiesDisplayedTextHexUse()).Clicked() {
+					// TODO(mygo 1.0): c.Services is gone: take c := ui.Current() before a goroutine starts and change signals in c.Post
 					c.Services().WriteClipboard(s.reader.Buffer.String())
 				}
 				closeLabel := locales.DisconnectClose()
 				if !active {
 					closeLabel = locales.Close()
 				}
-				if uikit.SecondaryButton(c, closeLabel).Clicked() {
+				if uikit.SecondaryButton(closeLabel).Clicked() {
 					s.session.disconnect()
 					s.open = false
 				}

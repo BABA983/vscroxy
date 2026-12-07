@@ -10,6 +10,7 @@ import (
 	"github.com/baba983/vscroxy/internal/store"
 	"github.com/baba983/vscroxy/internal/uikit"
 	"github.com/baba983/vscroxy/locales"
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 )
 
@@ -137,7 +138,7 @@ func (a *app) applyBreakTemplate(t bpTemplate) {
 
 // breakTemplates is the dialog's line of template controls. With nothing
 // saved for this phase it is one quiet button.
-func (a *app) breakTemplates(c *ui.Context, t *ui.Theme, valid bool) {
+func (a *app) breakTemplates(t *ui.Theme, valid bool) {
 	phase := phaseLabel(a.bp.Phase)
 	var mine []bpTemplate
 	for _, o := range a.bpTemplates {
@@ -145,15 +146,16 @@ func (a *app) breakTemplates(c *ui.Context, t *ui.Theme, valid bool) {
 			mine = append(mine, o)
 		}
 	}
-	ui.Row(c).Gap(t.Space(uikit.SpaceM)).AlignItems(ui.Center).Children(func() {
+	// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	ui.Row().Style(s.Gap(t.Space(uikit.SpaceM)), s.Align(s.Center)).Children(func() {
 		if a.bpSaving {
-			input := uikit.Input(c, &a.bpName).Width(uikit.WidthFieldWide).Label(locales.TemplateName()).Placeholder(locales.TemplateName())
+			input := uikit.Input(&a.bpName).Width(uikit.WidthFieldWide).Label(locales.TemplateName()).Placeholder(locales.TemplateName())
 			name := strings.TrimSpace(a.bpName)
-			save := uikit.CompactButton(c, locales.Save()).Disabled(name == "" || !valid)
+			save := uikit.CompactButton(locales.Save()).Disabled(name == "" || !valid)
 			if save.Clicked() || (input.Submitted() && name != "" && valid) {
 				a.saveBreakTemplate(name)
 			}
-			if uikit.CompactButton(c, locales.Cancel()).Clicked() {
+			if uikit.CompactButton(locales.Cancel()).Clicked() {
 				a.bpSaving = false
 			}
 			return
@@ -163,7 +165,7 @@ func (a *app) breakTemplates(c *ui.Context, t *ui.Theme, valid bool) {
 			if a.bpTemplate != "" {
 				current = locales.TemplateNamed(a.bpTemplate)
 			}
-			uikit.Tip(c, uikit.MenuSelect(c, current, func(m *ui.Menu) {
+			uikit.Tip(uikit.MenuSelect(current, func(m *ui.Menu) {
 				for _, o := range mine {
 					if m.Item(o.Name).Radio(a.bpTemplate == o.Name).Chosen() {
 						a.applyBreakTemplate(o)
@@ -179,8 +181,8 @@ func (a *app) breakTemplates(c *ui.Context, t *ui.Theme, valid bool) {
 				})
 			}).Height(uikit.HeightRow).Label(locales.BreakpointTemplate()), locales.FillThisWithSaved(phase))
 		}
-		save := uikit.CompactButton(c, locales.SaveAsTemplate()).Disabled(!valid)
-		uikit.Tip(c, save, locales.KeepThisAsEdited(phase))
+		save := uikit.CompactButton(locales.SaveAsTemplate()).Disabled(!valid)
+		uikit.Tip(save, locales.KeepThisAsEdited(phase))
 		if save.Clicked() {
 			a.bpSaving, a.bpName = true, a.bpTemplate
 		}

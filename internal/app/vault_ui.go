@@ -16,6 +16,7 @@ import (
 	"github.com/baba983/vscroxy/internal/vault"
 	"github.com/baba983/vscroxy/locales"
 	"github.com/egoist/mygo"
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 )
 
@@ -219,29 +220,32 @@ func (a *app) resetVault() {
 	a.openVault()
 }
 
-func (a *app) vaultModal(c *ui.Context, t *ui.Theme) {
+func (a *app) vaultModal(t *ui.Theme) {
+	c := ui.Current()
 	v := &a.vault
 	if !v.open {
 		return
 	}
+	// TODO(mygo 1.0): c.Size() returns a ui.Reader[ui.Size] (.Get().Width, .Get().Height) in 1.0: read it with Get in a binding to follow it
 	_, height := c.Size()
-	uikit.Modal(c, &v.open, locales.Vault2(), func() {
-		uikit.DialogColumn(c, uikit.DialogLarge).Height(min(520, height-80)).Children(func() {
-			uikit.DialogTitle(c, locales.Vault2())
-			uikit.Meta(c, locales.UseVaultNameInA())
+	uikit.Modal(&v.open, locales.Vault2(), func() {
+		uikit.DialogColumn(uikit.DialogLarge).Height(min(520, height-80)).Children(func() {
+			uikit.DialogTitle(locales.Vault2())
+			uikit.Meta(locales.UseVaultNameInA())
+			// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 			if v.problem != "" {
-				ui.Scroll(c).Grow(1).MinHeight(0).Children(func() {
-					uikit.Callout(c, uikit.CalloutDanger, v.problem, nil)
+				ui.ScrollView().Style(style.Grow(1), style.MinHeight(0)).Children(func() {
+					uikit.Callout(uikit.CalloutDanger, v.problem, nil)
 				})
-				uikit.DialogFooter(c).Children(func() {
-					if uikit.SecondaryButton(c, locales.Close()).Clicked() {
+				uikit.DialogFooter().Children(func() {
+					if uikit.SecondaryButton(locales.Close()).Clicked() {
 						v.open = false
 					}
 					if !v.resetting {
-						if uikit.SecondaryButton(c, locales.ResetVault()).Clicked() {
+						if uikit.SecondaryButton(locales.ResetVault()).Clicked() {
 							v.resetting = true
 						}
-					} else if uikit.DestructiveButton(c, locales.DeleteAllSecretsAndStart()).Clicked() {
+					} else if uikit.DestructiveButton(locales.DeleteAllSecretsAndStart()).Clicked() {
 						a.resetVault()
 					}
 				})
@@ -251,45 +255,51 @@ func (a *app) vaultModal(c *ui.Context, t *ui.Theme) {
 			if v.keyInFile {
 				where = locales.EncryptedKeyNoStore(v.keyPath)
 			}
-			uikit.Meta(c, where)
+			uikit.Meta(where)
 			// The rows' scroll leaves the same side room for input focus rings.
-			ui.Row(c).Gap(t.Space(uikit.SpaceM)).Padding(0, t.Space(uikit.SpaceM), 0, t.Space(uikit.SpaceXS)).Children(func() {
+			// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			// TODO(mygo 1.0): .Padding(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			ui.Row().Style(style.Gap(t.Space(uikit.SpaceM)), style.Padding(0, t.Space(uikit.SpaceM), 0, t.Space(uikit.SpaceXS))).Children(func() {
 				for i, label := range []string{"NAME", "VALUE", "ALLOWED DOMAINS"} {
 					grow := float32(2)
 					if i == 0 {
 						grow = 1
 					}
-					ui.Box(c).Basis(0).Grow(grow).MinWidth(0).Children(func() {
-						uikit.Label(c, label).FillWidth().Padding(0, t.Space(uikit.SpaceM))
+					ui.Box().Style(style.Basis(0), style.Grow(grow), style.MinWidth(0)).Children(func() {
+						uikit.Label(label).FillWidth().Padding(0, t.Space(uikit.SpaceM))
 					})
 				}
-				ui.Box(c).Width(76) // the two row buttons and the gap between them
+				ui.Box().Style(style.Width(76)) // the two row buttons and the gap between them
 			})
-			ui.Scroll(c).Grow(1).MinHeight(0).FillWidth().Gap(t.Space(uikit.SpaceM)).Padding(0, t.Space(uikit.SpaceM), 0, t.Space(uikit.SpaceXS)).Children(func() {
+			// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			// TODO(mygo 1.0): .Padding(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			ui.ScrollView().Style(style.Grow(1), style.MinHeight(0), style.Width(style.Fill), style.Gap(t.Space(uikit.SpaceM)), style.Padding(0, t.Space(uikit.SpaceM), 0, t.Space(uikit.SpaceXS))).Children(func() {
 				remove := -1
+				// TODO(mygo 1.0): this loop runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 				for i := range v.rows {
 					r := &v.rows[i]
-					ui.Row(c.Key(i)).Gap(t.Space(uikit.SpaceM)).AlignItems(ui.Center).Children(func() {
-						ui.Box(c).Basis(0).Grow(1).MinWidth(0).Children(func() {
-							uikit.Input(c, &r.name).Label(locales.SecretName(i + 1)).Placeholder("api_token").FillWidth().MinWidth(0)
+					// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+					ui.Row().Key(i).Style(style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
+						ui.Box().Style(style.Basis(0), style.Grow(1), style.MinWidth(0)).Children(func() {
+							uikit.Input(&r.name).Label(locales.SecretName(i + 1)).Placeholder("api_token").FillWidth().MinWidth(0)
 						})
-						ui.Box(c).Basis(0).Grow(2).MinWidth(0).Children(func() {
-							value := uikit.Input(c, &r.value).Label(locales.SecretValue(i + 1)).Placeholder(locales.Value()).FillWidth().MinWidth(0)
+						ui.Box().Style(style.Basis(0), style.Grow(2), style.MinWidth(0)).Children(func() {
+							value := uikit.Input(&r.value).Label(locales.SecretValue(i + 1)).Placeholder(locales.Value()).FillWidth().MinWidth(0)
 							if !r.revealed {
 								value.Password()
 							}
 						})
-						ui.Box(c).Basis(0).Grow(2).MinWidth(0).Children(func() {
-							uikit.Input(c, &r.domains).Label(locales.AllowedDomains(i + 1)).Placeholder(locales.AnyHostOrApiExample()).FillWidth().MinWidth(0)
+						ui.Box().Style(style.Basis(0), style.Grow(2), style.MinWidth(0)).Children(func() {
+							uikit.Input(&r.domains).Label(locales.AllowedDomains(i + 1)).Placeholder(locales.AnyHostOrApiExample()).FillWidth().MinWidth(0)
 						})
 						label := locales.Reveal()
 						if r.revealed {
 							label = locales.Hide()
 						}
-						if uikit.Tip(c, uikit.SecondaryButton(c, "◉").Label(locales.SecretRow(label, i+1)), locales.SecretRow(label, i+1)).Width(34).Padding(0).Clicked() {
+						if uikit.Tip(uikit.SecondaryButton("◉").Label(locales.SecretRow(label, i+1)), locales.SecretRow(label, i+1)).Width(34).Padding(0).Clicked() {
 							r.revealed = !r.revealed
 						}
-						if uikit.Tip(c, uikit.SecondaryButton(c, "×").Label(locales.RemoveSecret(i+1)), locales.RemoveSecret(i+1)).Width(34).Padding(0).Clicked() {
+						if uikit.Tip(uikit.SecondaryButton("×").Label(locales.RemoveSecret(i+1)), locales.RemoveSecret(i+1)).Width(34).Padding(0).Clicked() {
 							remove = i
 						}
 					})
@@ -297,20 +307,20 @@ func (a *app) vaultModal(c *ui.Context, t *ui.Theme) {
 				if remove >= 0 {
 					v.rows = slices.Delete(v.rows, remove, remove+1)
 				}
-				if uikit.SecondaryButton(c, locales.AddSecret()).Clicked() {
+				if uikit.SecondaryButton(locales.AddSecret()).Clicked() {
 					v.rows = append(v.rows, vaultRow{})
 				}
 			})
-			uikit.Tip(c, uikit.Checkbox(c, &v.scriptsDraft, locales.LetScriptsUsePmVault()),
+			uikit.Tip(uikit.Checkbox(&v.scriptsDraft, locales.LetScriptsUsePmVault()),
 				locales.ScriptsCanThenReadAny())
 			if v.editProblem != "" {
-				uikit.ErrorText(c, v.editProblem)
+				uikit.ErrorText(v.editProblem)
 			}
-			uikit.DialogFooter(c).Children(func() {
-				if uikit.SecondaryButton(c, locales.Cancel()).Clicked() {
+			uikit.DialogFooter().Children(func() {
+				if uikit.SecondaryButton(locales.Cancel()).Clicked() {
 					v.open = false
 				}
-				if uikit.PrimaryButton(c, locales.Save()).Label(locales.SaveVault()).Clicked() {
+				if uikit.PrimaryButton(locales.Save()).Label(locales.SaveVault()).Clicked() {
 					a.saveVault()
 				}
 			})

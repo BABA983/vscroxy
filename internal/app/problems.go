@@ -16,6 +16,7 @@ import (
 	"github.com/baba983/vscroxy/internal/request"
 	"github.com/baba983/vscroxy/internal/uikit"
 	"github.com/baba983/vscroxy/locales"
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/editor"
 )
@@ -69,6 +70,7 @@ type problemInputKey struct {
 // the same request.Request.ResolveVariables the Variables panel uses.
 type variablesResolver func(savedRequest, request.Context, map[string]string) []request.ResolvedVariable
 
+// TODO(mygo 1.0): ui.Handle is gone: an ui.Element lasts as long as the element; keep it with .Ref(&el)
 // problemsState is the panel's view state. Signatures keep a producer from
 // firing an unchanged marker set every frame: MyGo rebuilds several times for
 // one edit, and Debug variables are read on each pass.
@@ -651,7 +653,7 @@ func severityLabel(severity markers.Severity) string {
 	}
 }
 
-func severityGlyph(severity markers.Severity, t *ui.Theme) (*ui.SVG, ui.Color) {
+func severityGlyph(severity markers.Severity, t *ui.Theme) (*ui.SVG, s.Color) {
 	palette := uikit.Colors(t)
 	switch severity {
 	case markers.Error:
@@ -669,27 +671,31 @@ func severityGlyph(severity markers.Severity, t *ui.Theme) (*ui.SVG, ui.Color) {
 // request, each group folding from its heading. The search field and the
 // severity filter sit in the panel's tab row, so the list owns the panel's
 // whole height.
-func (a *app) problemsView(c *ui.Context, t *ui.Theme) {
-	ui.Scroll(c).Grow(1).FillWidth().MinHeight(0).Children(func() {
+func (a *app) problemsView(t *ui.Theme) {
+	ui.ScrollView().Style(s.Grow(1), s.Width(s.Fill), s.MinHeight(0)).Children(func() {
 		list := a.visibleProblems()
+		// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 		if len(list) == 0 {
 			message, hint := locales.NoProblems(), locales.NoProblemsHint()
 			if a.problems.query != "" || slices.Contains(a.problems.show[:], false) {
 				message, hint = locales.NoMatchingProblems(), locales.NoProblemsHint()
 			}
-			ui.Column(c).Gap(t.Space(uikit.SpaceXS)).Padding(t.Space(uikit.SpaceM), t.Space(uikit.SpaceL)).Children(func() {
-				uikit.Body(c, message)
-				uikit.Hint(c, hint)
+			// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceXS)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			// TODO(mygo 1.0): .Padding(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			ui.Column().Style(s.Gap(t.Space(uikit.SpaceXS)), s.Padding(t.Space(uikit.SpaceM), t.Space(uikit.SpaceL))).Children(func() {
+				uikit.Body(message)
+				uikit.Hint(hint)
 			})
 			return
 		}
 		previous := ""
 		collapsed := false
+		// TODO(mygo 1.0): this loop runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 		for i, m := range list {
 			label := a.problemResourceLabel(m.Resource)
 			if label != previous {
 				if previous != "" {
-					ui.Divider(c)
+					ui.Divider()
 				}
 				previous = label
 				// A group is its heading, its method and its count. The
@@ -703,26 +709,29 @@ func (a *app) problemsView(c *ui.Context, t *ui.Theme) {
 					count++
 				}
 				open := !a.problems.collapsed[label]
-				row := ui.Row(c.Key("problem-group-"+strconv.Itoa(i))).FillWidth().
-					Height(uikit.HeightRow).Padding(0, t.Space(uikit.SpaceL)).
-					Gap(t.Space(uikit.SpaceS)).Radius(uikit.RadiusControl).AlignItems(ui.Center).
+				// TODO(mygo 1.0): .Padding(t.Space(uikit.SpaceL)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+				// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceS)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+				row := ui.Row().Key("problem-group-"+strconv.Itoa(i)).Style(s.Width(s.Fill), s.Height(uikit.HeightRow), s.Padding(0, t.Space(uikit.SpaceL)), s.Gap(t.Space(uikit.SpaceS)), s.Radius(uikit.RadiusControl), s.Align(s.Center)).
 					Label(locales.ProblemGroup(label))
+				// TODO(mygo 1.0): Hovered() is gone: style the hover with s.Hover(…), or follow it with .OnHover(func(in bool) { … })
 				if row.Hovered() {
+					// TODO(mygo 1.0): .Background is an attribute now: put s.Background(…) in the element's Style, given a signal or a function of the state
 					row.Background(t.SurfaceHover)
 				}
 				row.Children(func() {
-					branchArrow(c, &open)
+					branchArrow(&open)
 					if d := a.documentForProblem(m.Resource); d != nil {
 						if method := cmp.Or(d.protocol, d.composeMethod); method != "" {
-							uikit.MethodLabel(c, method).FontSize(uikit.Scaled(uikit.TextMeta)).Shrink(0)
+							uikit.MethodLabel(method).FontSize(uikit.Scaled(uikit.TextMeta)).Shrink(0)
 						}
 					}
-					uikit.Body(c, label).Grow(1).MinWidth(0).SingleLine()
-					searchCountBadge(c, count)
+					uikit.Body(label).Grow(1).MinWidth(0).SingleLine()
+					searchCountBadge(count)
 				})
-				if row.Clicked() {
+				// TODO(mygo 1.0): this handler changes open, which the view now reads once: keep it in a signal (ui.NewSignal) and give the elements showing it the signal or a function
+				row.OnClick(func() {
 					open = !open
-				}
+				})
 				if open == a.problems.collapsed[label] {
 					setCollapsed(&a.problems.collapsed, label, !open)
 				}
@@ -731,21 +740,23 @@ func (a *app) problemsView(c *ui.Context, t *ui.Theme) {
 			if collapsed {
 				continue
 			}
-			row := ui.Row(c.Key("problem-" + strconv.Itoa(i))).FillWidth().
-				Height(uikit.HeightRow).PaddingStart(t.Space(uikit.SpaceL) + uikit.HeightRowAction + t.Space(uikit.SpaceXL)).
-				PaddingEnd(t.Space(uikit.SpaceL)).
-				Gap(t.Space(uikit.SpaceS)).AlignItems(ui.Center)
+			// TODO(mygo 1.0): .PaddingStart(t.Space(uikit.SpaceL) + uikit.HeightRowAction + t.Space(uikit.SpaceXL)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.PaddingStart(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			// TODO(mygo 1.0): .PaddingEnd(t.Space(uikit.SpaceL)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.PaddingEnd(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceS)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			row := ui.Row().Key("problem-"+strconv.Itoa(i)).Style(s.Width(s.Fill), s.Height(uikit.HeightRow), s.PaddingStart(t.Space(uikit.SpaceL)+uikit.HeightRowAction+t.Space(uikit.SpaceXL)), s.PaddingEnd(t.Space(uikit.SpaceL)), s.Gap(t.Space(uikit.SpaceS)), s.Align(s.Center))
 			if i == a.problems.selection {
+				// TODO(mygo 1.0): .Background is an attribute now: put s.Background(…) in the element's Style, given a signal or a function of the state
 				row.Background(t.SurfaceHover)
 			}
 			row.Children(func() {
 				icon, ink := severityGlyph(m.Severity, t)
-				ui.Icon(c, icon).Size(uikit.IconInline, uikit.IconInline).TextColor(ink).Shrink(0).Label(severityLabel(m.Severity))
-				uikit.Body(c, m.Message).Grow(1).MinWidth(0).SingleLine()
+				// TODO(mygo 1.0): .TextColor(ink) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+				ui.Icon(icon).Size(uikit.IconInline, uikit.IconInline).Style(s.TextColor(ink), s.NoShrink(true)).Label(severityLabel(m.Severity))
+				uikit.Body(m.Message).Grow(1).MinWidth(0).SingleLine()
 				if fixes := a.quickFixesForMarker(m); len(fixes) > 0 {
 					rowIndex := i
-					quickFix := uikit.IconButton(c, locales.QuickFix(), locales.QuickFix(), hintIcon)
-					uikit.PopoverMenuButton(c, quickFix, func(menu *ui.Menu) {
+					quickFix := uikit.IconButton(locales.QuickFix(), locales.QuickFix(), hintIcon)
+					uikit.PopoverMenuButton(quickFix, func(menu *ui.Menu) {
 						for j := range fixes {
 							fix := fixes[j]
 							if menu.Item(fix.label).Chosen() {
@@ -757,13 +768,14 @@ func (a *app) problemsView(c *ui.Context, t *ui.Theme) {
 					quickFix.Shrink(0)
 				}
 				if m.Range != nil {
-					uikit.DataMeta(c, strconv.Itoa(m.Range.StartLineNumber)+":"+strconv.Itoa(m.Range.StartColumn)).Shrink(0)
+					uikit.DataMeta(strconv.Itoa(m.Range.StartLineNumber) + ":" + strconv.Itoa(m.Range.StartColumn)).Shrink(0)
 				}
 			})
-			if row.Clicked() {
+			// TODO(mygo 1.0): this handler changes a.problems.selection, which the view now reads once: keep it in a signal (ui.NewSignal) and give the elements showing it the signal or a function
+			row.OnClick(func() {
 				a.problems.selection = i
 				a.openProblem(m)
-			}
+			})
 		}
 	})
 }
@@ -777,8 +789,8 @@ func (a *app) problemCount() int {
 // problemsPanelActions are the Problems tab's own controls, at the panel tab
 // row's end: the filter field, the severity menu and its dot while a
 // severity is hidden. Closing the panel is the row's shared action.
-func (a *app) problemsPanelActions(c *ui.Context, t *ui.Theme) {
-	field, input := uikit.SearchFieldInput(c, &a.problems.query, locales.FilterProblems(), locales.FilterProblems(), false)
+func (a *app) problemsPanelActions(t *ui.Theme) {
+	field, input := uikit.SearchFieldInput(&a.problems.query, locales.FilterProblems(), locales.FilterProblems(), false)
 	field.Width(uikit.WidthFieldWide).Shrink(1).MinWidth(uikit.WidthNarrow)
 	input.Bind(&a.problems.filter)
 	if a.problems.focusNext {
@@ -788,14 +800,14 @@ func (a *app) problemsPanelActions(c *ui.Context, t *ui.Theme) {
 	input.OnShortcut(0, ui.KeyEscape, func() { a.problems.query = "" })
 	if a.problems.query != "" {
 		field.Children(func() {
-			if uikit.RowIconButton(c, locales.Clear(), locales.Clear(), closeIcon).Clicked() {
+			if uikit.RowIconButton(locales.Clear(), locales.Clear(), closeIcon).Clicked() {
 				a.problems.query = ""
-				a.problems.filter.Focus(c)
+				a.problems.filter.Focus()
 			}
 		})
 	}
-	filter := uikit.IconButton(c, locales.FilterProblemsBySeverity(), locales.FilterProblemsBySeverity(), filterIcon)
-	uikit.PopoverMenuButton(c, filter, func(m *ui.Menu) {
+	filter := uikit.IconButton(locales.FilterProblemsBySeverity(), locales.FilterProblemsBySeverity(), filterIcon)
+	uikit.PopoverMenuButton(filter, func(m *ui.Menu) {
 		for i, severity := range problemSeverities {
 			if m.Item(severityLabel(severity)).Checked(a.problems.show[i]).Chosen() {
 				a.problems.show[i] = !a.problems.show[i]

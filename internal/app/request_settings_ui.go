@@ -8,6 +8,7 @@ import (
 	"github.com/baba983/vscroxy/internal/request"
 	"github.com/baba983/vscroxy/internal/uikit"
 	"github.com/baba983/vscroxy/locales"
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 )
 
@@ -24,21 +25,22 @@ func (a *app) transferSettings(d *requestDocument) request.Settings {
 
 // requestDocsEditor edits the request's Markdown description, which the
 // collection's documentation view renders.
-func (a *app) requestDocsEditor(c *ui.Context, d *requestDocument, t *ui.Theme) {
-	ui.Column(c).Grow(1).MinHeight(0).Gap(t.Space(uikit.SpaceM)).Children(func() {
-		uikit.Meta(c, locales.MarkdownShownInTheCollection())
-		uikit.TextArea(c, &d.description).Label(locales.RequestDescription()).
+func (a *app) requestDocsEditor(d *requestDocument, t *ui.Theme) {
+	// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	ui.Column().Style(style.Grow(1), style.MinHeight(0), style.Gap(t.Space(uikit.SpaceM))).Children(func() {
+		uikit.Meta(locales.MarkdownShownInTheCollection())
+		uikit.TextArea(&d.description).Label(locales.RequestDescription()).
 			Placeholder(locales.WhatThisRequestDoesIts()).
 			Font(uikit.FontMono).Radius(uikit.RadiusControl).
 			Grow(1).MinHeight(0)
-		uikit.Meta(c, locales.SavedWithTheRequestAnd())
+		uikit.Meta(locales.SavedWithTheRequestAnd())
 	})
 }
 
 // requestSettingsEditor edits the request's transport choices. Unset fields
 // follow the collection and folder defaults, which each row names under its
 // control; a request's own value offers Reset for that one field.
-func (a *app) requestSettingsEditor(c *ui.Context, d *requestDocument, t *ui.Theme) {
+func (a *app) requestSettingsEditor(d *requestDocument, t *ui.Theme) {
 	inheritance := a.inheritance(d.composeCollection)
 	effective := inheritance.InheritSettings(d.settings)
 	type settingDefault struct {
@@ -61,12 +63,12 @@ func (a *app) requestSettingsEditor(c *ui.Context, d *requestDocument, t *ui.The
 		return out
 	}
 	switchRow := func(label string, value bool, set func(bool)) {
-		if uikit.Switch(c, &value).Label(label).Changed() {
+		if uikit.Switch(&value).Label(label).Changed() {
 			set(value)
 		}
 	}
 	settingRow := func(title, description string, control func(), inherited settingDefault) {
-		uikit.SettingRow(c, uikit.SettingRowOptions{
+		uikit.SettingRow(uikit.SettingRowOptions{
 			Title: title, Description: description, Control: control,
 			Default: inherited.scope, Overridden: inherited.overridden, OnReset: inherited.reset,
 		})
@@ -76,14 +78,16 @@ func (a *app) requestSettingsEditor(c *ui.Context, d *requestDocument, t *ui.The
 		d.timeout, d.maxRedirects = next.Timeout().Seconds(), float64(next.RedirectLimit())
 		d.timeoutText, d.maxRedirectsText = strconv.Itoa(int(d.timeout)), strconv.Itoa(int(d.maxRedirects))
 	}
-	ui.Scroll(c).Grow(1).MinHeight(0).FillWidth().Gap(t.Space(uikit.SpaceL)).
-		Padding(t.Space(uikit.SpaceM), t.Space(uikit.SpaceL)).PaddingEnd(uikit.ScrollbarInset(t) + t.Space(uikit.SpaceM)).Children(func() {
+	// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceL)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	// TODO(mygo 1.0): .Padding(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	// TODO(mygo 1.0): .PaddingEnd(uikit.ScrollbarInset(t) + t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.PaddingEnd(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	ui.ScrollView().Style(style.Grow(1), style.MinHeight(0), style.Width(style.Fill), style.Gap(t.Space(uikit.SpaceL)), style.Padding(t.Space(uikit.SpaceM), t.Space(uikit.SpaceL)), style.PaddingEnd(uikit.ScrollbarInset(t)+t.Space(uikit.SpaceM))).Children(func() {
 		if a.isWebSocket(d) {
-			uikit.Hint(c, locales.WebsocketSendsUseTheirOwn())
+			uikit.Hint(locales.WebsocketSendsUseTheirOwn())
 		}
 		settingRow(locales.HttpVersion(), locales.HttpVersionAutoHint(), func() {
 			choice := httpVersionChoice(effective.HTTPVersion)
-			if uikit.Select(c, &choice, httpVersionChoices()).Label(locales.HttpVersion()).FillWidth().Changed() {
+			if uikit.Select(&choice, httpVersionChoices()).Label(locales.HttpVersion()).FillWidth().Changed() {
 				d.settings.HTTPVersion = httpVersionFromChoice(choice)
 			}
 		}, defaultFor(func(s request.Settings) bool { return s.HTTPVersion != "" }, func() { d.settings.HTTPVersion = "" }))
@@ -115,7 +119,7 @@ func (a *app) requestSettingsEditor(c *ui.Context, d *requestDocument, t *ui.The
 		if effective.Follows() {
 			settingRow(locales.MaximumRedirects(), locales.HttpSHops(), func() {
 				numberText(&d.maxRedirectsText, d.maxRedirects)
-				uikit.NumberField(c, &d.maxRedirectsText, &d.maxRedirects, 1, 50, 1, locales.Hops(), locales.MaximumRedirects(), "", func() {
+				uikit.NumberField(&d.maxRedirectsText, &d.maxRedirects, 1, 50, 1, locales.Hops(), locales.MaximumRedirects(), "", func() {
 					value := int(d.maxRedirects)
 					d.settings.MaxRedirects = &value
 				}).Width(uikit.WidthField)
@@ -125,14 +129,14 @@ func (a *app) requestSettingsEditor(c *ui.Context, d *requestDocument, t *ui.The
 			}))
 		}
 		settingRow(locales.TlsProtocols(), locales.TlsProtocolsHint(), func() {
-			uikit.MenuSelect(c, tlsProtocolsLabel(effective), tlsProtocolsMenu(&d.settings, effective)).Label(locales.ChooseTlsProtocols()).FillWidth()
+			uikit.MenuSelect(tlsProtocolsLabel(effective), tlsProtocolsMenu(&d.settings, effective)).Label(locales.ChooseTlsProtocols()).FillWidth()
 		}, defaultFor(func(s request.Settings) bool { return s.DisabledTLSVersions != nil }, func() { d.settings.DisabledTLSVersions = nil }))
 		settingRow(locales.CipherSuites(), locales.CipherSuitesHint(), func() {
-			uikit.MenuSelect(c, cipherSuitesLabel(effective), cipherSuitesMenu(&d.settings, effective)).Label(locales.ChooseCipherSuites()).FillWidth()
+			uikit.MenuSelect(cipherSuitesLabel(effective), cipherSuitesMenu(&d.settings, effective)).Label(locales.ChooseCipherSuites()).FillWidth()
 		}, defaultFor(func(s request.Settings) bool { return s.CipherSuites != nil }, func() { d.settings.CipherSuites = nil }))
 		settingRow(locales.Timeout(), locales.Seconds0WaitsWithNo(), func() {
 			numberText(&d.timeoutText, d.timeout)
-			uikit.NumberField(c, &d.timeoutText, &d.timeout, 0, 3600, 1, "s", locales.RequestTimeoutInSeconds(), "", func() {
+			uikit.NumberField(&d.timeoutText, &d.timeout, 0, 3600, 1, "s", locales.RequestTimeoutInSeconds(), "", func() {
 				seconds := int(d.timeout)
 				d.settings.TimeoutSeconds = &seconds
 			}).Width(uikit.WidthField)
@@ -142,20 +146,26 @@ func (a *app) requestSettingsEditor(c *ui.Context, d *requestDocument, t *ui.The
 		}))
 		settingRow(locales.SocketPath(), locales.SocketPathHint(), func() {
 			socket := effective.SocketPath
-			if uikit.Input(c, &socket).Label(locales.SocketPath()).Placeholder("/var/run/app.sock").FillWidth().Changed() {
+			if uikit.Input(&socket).Label(locales.SocketPath()).Placeholder("/var/run/app.sock").FillWidth().Changed() {
 				d.settings.SocketPath = strings.TrimSpace(socket)
 			}
 		}, defaultFor(func(s request.Settings) bool { return s.SocketPath != "" }, func() { d.settings.SocketPath = "" }))
+		// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 		if !effective.Verifies() {
-			ui.Row(c).Padding(t.Space(uikit.SpaceM), t.Space(uikit.SpaceL)).Gap(t.Space(uikit.SpaceM)).Radius(uikit.RadiusControl).
-				Background(t.Warning.Alpha(0.12)).AlignItems(ui.Start).Children(func() {
-				ui.Icon(c, warningIcon).Size(uikit.IconInline, uikit.IconInline).TextColor(t.Warning)
-				uikit.Caption(c, locales.CertificateVerificationIsOffThis()).TextColor(t.Warning).Grow(1)
+			// TODO(mygo 1.0): .Padding(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			// TODO(mygo 1.0): .Background(t.Warning.Alpha(0.12)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			ui.Row().Style(style.Padding(t.Space(uikit.SpaceM), t.Space(uikit.SpaceL)), style.Gap(t.Space(uikit.SpaceM)), style.Radius(uikit.RadiusControl), style.Background(t.Warning.Alpha(0.12)), style.Align(style.Start)).Children(func() {
+				// TODO(mygo 1.0): .TextColor(t.Warning) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+				ui.Icon(warningIcon).Size(uikit.IconInline, uikit.IconInline).Style(style.TextColor(t.Warning))
+				uikit.Caption(locales.CertificateVerificationIsOffThis()).TextColor(t.Warning).Grow(1)
 			})
 		}
+		// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 		if !d.settings.IsZero() {
-			ui.Row(c).Gap(t.Space(uikit.SpaceM)).AlignItems(ui.Center).Children(func() {
-				if uikit.LinkButton(c, locales.UseCollectionDefaults()).Clicked() {
+			// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			ui.Row().Style(style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
+				if uikit.LinkButton(locales.UseCollectionDefaults()).Clicked() {
 					d.resetSettings(a)
 				}
 			})
@@ -345,7 +355,7 @@ func (d *requestDocument) resetSettings(a *app) {
 
 // folderSettingsEditor edits the transport defaults requests under a folder
 // or collection inherit. Unset fields keep inheriting from above.
-func (a *app) folderSettingsEditor(c *ui.Context, f *folderEditor, t *ui.Theme) {
+func (a *app) folderSettingsEditor(f *folderEditor, t *ui.Theme) {
 	ancestors := a.ancestorInheritance(f.draft.Path)
 	effective := ancestors.InheritSettings(f.settings)
 	type settingDefault struct {
@@ -369,12 +379,12 @@ func (a *app) folderSettingsEditor(c *ui.Context, f *folderEditor, t *ui.Theme) 
 	}
 	switchRow := func(label string, value bool, set func(bool)) {
 		on := value
-		if uikit.Switch(c, &on).Label(label).Changed() {
+		if uikit.Switch(&on).Label(label).Changed() {
 			set(on)
 		}
 	}
 	settingRow := func(title, description string, control func(), inherited settingDefault) {
-		uikit.SettingRow(c, uikit.SettingRowOptions{
+		uikit.SettingRow(uikit.SettingRowOptions{
 			Title: title, Description: description, Control: control,
 			Default: inherited.scope, Overridden: inherited.overridden, OnReset: inherited.reset,
 		})
@@ -384,12 +394,14 @@ func (a *app) folderSettingsEditor(c *ui.Context, f *folderEditor, t *ui.Theme) 
 		f.timeout, f.maxRedirects = next.Timeout().Seconds(), float64(next.RedirectLimit())
 		f.timeoutText, f.maxRedirectsText = strconv.Itoa(int(f.timeout)), strconv.Itoa(int(f.maxRedirects))
 	}
-	ui.Scroll(c).Grow(1).MinHeight(0).Gap(t.Space(uikit.SpaceL)).
-		Padding(t.Space(uikit.SpaceM), t.Space(uikit.SpaceL)).PaddingEnd(uikit.ScrollbarInset(t) + t.Space(uikit.SpaceM)).Children(func() {
-		uikit.Meta(c, locales.RequestsUnderItInheritThese())
+	// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceL)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	// TODO(mygo 1.0): .Padding(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	// TODO(mygo 1.0): .PaddingEnd(uikit.ScrollbarInset(t) + t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.PaddingEnd(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	ui.ScrollView().Style(style.Grow(1), style.MinHeight(0), style.Gap(t.Space(uikit.SpaceL)), style.Padding(t.Space(uikit.SpaceM), t.Space(uikit.SpaceL)), style.PaddingEnd(uikit.ScrollbarInset(t)+t.Space(uikit.SpaceM))).Children(func() {
+		uikit.Meta(locales.RequestsUnderItInheritThese())
 		settingRow(locales.HttpVersion(), locales.HttpVersionAutoHint(), func() {
 			choice := httpVersionChoice(effective.HTTPVersion)
-			if uikit.Select(c, &choice, httpVersionChoices()).Label(locales.HttpVersion()).FillWidth().Changed() {
+			if uikit.Select(&choice, httpVersionChoices()).Label(locales.HttpVersion()).FillWidth().Changed() {
 				f.settings.HTTPVersion = httpVersionFromChoice(choice)
 			}
 		}, defaultFor(func(s request.Settings) bool { return s.HTTPVersion != "" }, func() { f.settings.HTTPVersion = "" }))
@@ -436,7 +448,7 @@ func (a *app) folderSettingsEditor(c *ui.Context, f *folderEditor, t *ui.Theme) 
 		if effective.Follows() {
 			settingRow(locales.MaximumRedirects(), locales.HttpSHops(), func() {
 				numberText(&f.maxRedirectsText, f.maxRedirects)
-				uikit.NumberField(c, &f.maxRedirectsText, &f.maxRedirects, 1, 50, 1, locales.Hops(), locales.FolderMaximumRedirects(), "", func() {
+				uikit.NumberField(&f.maxRedirectsText, &f.maxRedirects, 1, 50, 1, locales.Hops(), locales.FolderMaximumRedirects(), "", func() {
 					value := int(f.maxRedirects)
 					f.settings.MaxRedirects = &value
 				}).Width(uikit.WidthField)
@@ -446,14 +458,14 @@ func (a *app) folderSettingsEditor(c *ui.Context, f *folderEditor, t *ui.Theme) 
 			}))
 		}
 		settingRow(locales.TlsProtocols(), locales.TlsProtocolsHint(), func() {
-			uikit.MenuSelect(c, tlsProtocolsLabel(effective), tlsProtocolsMenu(&f.settings, effective)).Label(locales.ChooseTlsProtocols()).FillWidth()
+			uikit.MenuSelect(tlsProtocolsLabel(effective), tlsProtocolsMenu(&f.settings, effective)).Label(locales.ChooseTlsProtocols()).FillWidth()
 		}, defaultFor(func(s request.Settings) bool { return s.DisabledTLSVersions != nil }, func() { f.settings.DisabledTLSVersions = nil }))
 		settingRow(locales.CipherSuites(), locales.CipherSuitesHint(), func() {
-			uikit.MenuSelect(c, cipherSuitesLabel(effective), cipherSuitesMenu(&f.settings, effective)).Label(locales.ChooseCipherSuites()).FillWidth()
+			uikit.MenuSelect(cipherSuitesLabel(effective), cipherSuitesMenu(&f.settings, effective)).Label(locales.ChooseCipherSuites()).FillWidth()
 		}, defaultFor(func(s request.Settings) bool { return s.CipherSuites != nil }, func() { f.settings.CipherSuites = nil }))
 		settingRow(locales.Timeout(), locales.Seconds0WaitsWithNo(), func() {
 			numberText(&f.timeoutText, f.timeout)
-			uikit.NumberField(c, &f.timeoutText, &f.timeout, 0, 3600, 1, "s", locales.FolderTimeoutInSeconds(), "", func() {
+			uikit.NumberField(&f.timeoutText, &f.timeout, 0, 3600, 1, "s", locales.FolderTimeoutInSeconds(), "", func() {
 				seconds := int(f.timeout)
 				f.settings.TimeoutSeconds = &seconds
 			}).Width(uikit.WidthField)
@@ -461,15 +473,19 @@ func (a *app) folderSettingsEditor(c *ui.Context, f *folderEditor, t *ui.Theme) 
 			f.settings.TimeoutSeconds = nil
 			refreshNumbers()
 		}))
+		// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 		if !effective.Verifies() {
-			ui.Row(c).Padding(t.Space(uikit.SpaceM), t.Space(uikit.SpaceL)).Gap(t.Space(uikit.SpaceM)).Radius(uikit.RadiusControl).
-				Background(t.Warning.Alpha(0.12)).AlignItems(ui.Start).Children(func() {
-				ui.Icon(c, warningIcon).Size(uikit.IconInline, uikit.IconInline).TextColor(t.Warning)
-				uikit.Caption(c, locales.CertificateVerificationIsOffFor()).TextColor(t.Warning).Grow(1)
+			// TODO(mygo 1.0): .Padding(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			// TODO(mygo 1.0): .Background(t.Warning.Alpha(0.12)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			ui.Row().Style(style.Padding(t.Space(uikit.SpaceM), t.Space(uikit.SpaceL)), style.Gap(t.Space(uikit.SpaceM)), style.Radius(uikit.RadiusControl), style.Background(t.Warning.Alpha(0.12)), style.Align(style.Start)).Children(func() {
+				// TODO(mygo 1.0): .TextColor(t.Warning) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+				ui.Icon(warningIcon).Size(uikit.IconInline, uikit.IconInline).Style(style.TextColor(t.Warning))
+				uikit.Caption(locales.CertificateVerificationIsOffFor()).TextColor(t.Warning).Grow(1)
 			})
 		}
 		if !f.settings.IsZero() {
-			if uikit.LinkButton(c, locales.ClearRequestDefaults()).Clicked() {
+			if uikit.LinkButton(locales.ClearRequestDefaults()).Clicked() {
 				f.settings = request.Settings{}
 				refreshNumbers()
 			}

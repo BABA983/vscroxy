@@ -8,6 +8,7 @@ import (
 
 	"github.com/baba983/vscroxy/internal/uikit"
 	"github.com/baba983/vscroxy/locales"
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/editor"
 )
@@ -50,6 +51,8 @@ func combinedPart(headers, body string) string {
 	return headers + "\n\n" + body
 }
 
+// TODO(mygo 1.0): ui.ListState is gone: List takes items, a key and a row function; selection is a *ui.Signal[K] or a *ui.Set[K]
+// TODO(mygo 1.0): ui.Handle is gone: an ui.Element lasts as long as the element; keep it with .Ref(&el)
 // captureAnalysis keeps the reader's comparison and scroll position while
 // unrelated traffic arrives. The pair is identified by capture IDs, not rows.
 type captureAnalysis struct {
@@ -101,27 +104,30 @@ func (a *app) inspectCapture(id int) {
 	}
 }
 
-func (a *app) replayLinks(c *ui.Context, f flow) {
+func (a *app) replayLinks(f flow) {
+	c := ui.Current()
 	replays := a.tally.replays[f.id]
 	if f.replayOf == 0 && len(replays) == 0 {
 		return
 	}
 	t := c.Theme()
-	ui.Row(c).Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceL)).Gap(t.Space(uikit.SpaceM)).AlignItems(ui.Center).Wrap().Children(func() {
+	// TODO(mygo 1.0): .Padding(t.Space(uikit.SpaceXS)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	ui.Row().Style(style.Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceL)), style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center), style.Wrap(true)).Children(func() {
 		if f.replayOf != 0 {
 			_, present := a.tally.known[f.replayOf]
-			if uikit.Tip(c, uikit.SecondaryButton(c, locales.ReplayOf(f.replayOf)).Disabled(!present),
+			if uikit.Tip(uikit.SecondaryButton(locales.ReplayOf(f.replayOf)).Disabled(!present),
 				locales.InspectSourceCaptureUnavailableIf()).Clicked() {
 				a.inspectCapture(f.replayOf)
 			}
-			if uikit.SecondaryButton(c, locales.CompareWithSource()).Disabled(!present).Clicked() {
+			if uikit.SecondaryButton(locales.CompareWithSource()).Disabled(!present).Clicked() {
 				a.inspectCapture(f.replayOf)
 				a.chosen.Add(f.id)
 				a.analysis = captureAnalysis{tab: 1}
 			}
 		}
 		if len(replays) > 0 {
-			uikit.MenuSelect(c, locales.ReplaysCount(len(replays)), func(m *ui.Menu) {
+			uikit.MenuSelect(locales.ReplaysCount(len(replays)), func(m *ui.Menu) {
 				for _, replay := range replays {
 					if m.Item(fmt.Sprintf("#%d · %s · %d · %d ms", replay.id, replay.path, replay.status, replay.millis)).Chosen() {
 						a.inspectCapture(replay.id)
@@ -132,14 +138,17 @@ func (a *app) replayLinks(c *ui.Context, f flow) {
 	})
 }
 
-func (a *app) analysisDetail(c *ui.Context, selected []flow) {
+func (a *app) analysisDetail(selected []flow) {
+	c := ui.Current()
 	t := c.Theme()
 	s := &a.analysis
-	ui.Column(c).Fill().Background(t.Background).Children(func() {
-		ui.Row(c).Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceL)).Gap(t.Space(uikit.SpaceM)).MinHeight(uikit.HeightControl).AlignItems(ui.Center).Wrap().Children(func() {
-			uikit.Body(c, locales.RequestsSelected(len(selected))).FontFeatures("tnum").FontWeight(500).NoWrap().Grow(1)
+	ui.Column().Style(style.Width(style.Fill), style.Height(style.Fill), style.Background(style.Palette.Background)).Children(func() {
+		// TODO(mygo 1.0): .Padding(t.Space(uikit.SpaceXS)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		ui.Row().Style(style.Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceL)), style.Gap(t.Space(uikit.SpaceM)), style.MinHeight(uikit.HeightControl), style.Align(style.Center), style.Wrap(true)).Children(func() {
+			uikit.Body(locales.RequestsSelected(len(selected))).FontFeatures("tnum").FontWeight(500).NoWrap().Grow(1)
 			before := s.tab
-			if uikit.Tabs(c, &s.tab, "", locales.Summary(), locales.CompareTwo(), locales.DiffPool()).Changed() {
+			if uikit.Tabs(&s.tab, "", locales.Summary(), locales.CompareTwo(), locales.DiffPool()).Changed() {
 				switch {
 				case s.tab == 1 && len(selected) != 2:
 					s.tab = before
@@ -148,26 +157,28 @@ func (a *app) analysisDetail(c *ui.Context, selected []flow) {
 					s.openPool(selected)
 				}
 			}
-			if uikit.PrimaryButton(c, locales.InspectFocused()).Disabled(len(selected) == 0).Clicked() {
+			if uikit.PrimaryButton(locales.InspectFocused()).Disabled(len(selected) == 0).Clicked() {
 				if f, ok := a.current(); ok {
 					a.inspectCapture(f.id)
 				}
 			}
 		})
-		ui.Divider(c)
+		ui.Divider()
 		if s.tab == 1 {
 			if len(selected) != 2 {
-				uikit.EmptyState(c, locales.CompareTwo(), locales.ChooseExactlyTwoRowsWith(), nil)
+				uikit.EmptyState(locales.CompareTwo(), locales.ChooseExactlyTwoRowsWith(), nil)
 				return
 			}
-			a.compareCaptures(c, selected[0], selected[1])
+			a.compareCaptures(selected[0], selected[1])
 			return
 		}
 		if s.tab == 2 {
-			a.diffPool(c, selected)
+			a.diffPool(selected)
 			return
 		}
-		ui.Scroll(c).Grow(1).MinHeight(0).Padding(t.Space(uikit.SpaceL)).Gap(t.Space(uikit.SpaceL)).Children(func() {
+		// TODO(mygo 1.0): .Padding(t.Space(uikit.SpaceL)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceL)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		ui.ScrollView().Style(style.Grow(1), style.MinHeight(0), style.Padding(t.Space(uikit.SpaceL)), style.Gap(t.Space(uikit.SpaceL))).Children(func() {
 			var bytes, duration int64
 			errors, incomplete := 0, 0
 			times := make([]int, 0, len(selected))
@@ -183,50 +194,53 @@ func (a *app) analysisDetail(c *ui.Context, selected []flow) {
 				}
 			}
 			slices.Sort(times)
-			ui.Row(c).Gap(t.Space(uikit.SpaceXL)).Wrap().Children(func() {
-				uikit.Body(c, locales.ResponseBytes(int(bytes))).FontFeatures("tnum").FontWeight(500)
-				uikit.Body(c, locales.ErrorsCount(errors)).FontFeatures("tnum").TextColor(t.Danger)
-				uikit.Hint(c, locales.IncompleteBodies(incomplete)).FontFeatures("tnum")
+			// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceXL)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			ui.Row().Style(style.Gap(t.Space(uikit.SpaceXL)), style.Wrap(true)).Children(func() {
+				uikit.Body(locales.ResponseBytes(int(bytes))).FontFeatures("tnum").FontWeight(500)
+				uikit.Body(locales.ErrorsCount(errors)).FontFeatures("tnum").TextColor(style.Palette.Danger)
+				uikit.Hint(locales.IncompleteBodies(incomplete)).FontFeatures("tnum")
 			})
-			uikit.Body(c, locales.AverageTiming(fmt.Sprintf("%.1f", float64(duration)/float64(len(selected))), times[(len(times)-1)/2], times[len(times)-1])).FontFeatures("tnum")
-			ui.Divider(c)
-			uikit.Body(c, locales.SlowestRequests()).FontWeight(500)
+			uikit.Body(locales.AverageTiming(fmt.Sprintf("%.1f", float64(duration)/float64(len(selected))), times[(len(times)-1)/2], times[len(times)-1])).FontFeatures("tnum")
+			ui.Divider()
+			uikit.Body(locales.SlowestRequests()).FontWeight(500)
 			slowest := slices.Clone(selected)
 			slices.SortStableFunc(slowest, func(a, b flow) int { return cmp.Compare(b.millis, a.millis) })
 			for _, f := range slowest[:min(5, len(slowest))] {
-				ui.Row(c).Gap(t.Space(uikit.SpaceM)).MinHeight(uikit.HeightRow).AlignItems(ui.Center).Children(func() {
-					if uikit.SecondaryButton(c, locales.InspectNumbered(f.id)).Clicked() {
+				// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+				ui.Row().Style(style.Gap(t.Space(uikit.SpaceM)), style.MinHeight(uikit.HeightRow), style.Align(style.Center)).Children(func() {
+					if uikit.SecondaryButton(locales.InspectNumbered(f.id)).Clicked() {
 						a.inspectCapture(f.id)
 					}
-					uikit.Tip(c, uikit.Body(c, f.method+" "+f.host+f.path).SingleLine().Grow(1), f.url)
-					uikit.Caption(c, locales.Millis(f.millis)).FontFeatures("tnum").FontWeight(500).Width(65)
+					uikit.Tip(uikit.Body(f.method+" "+f.host+f.path).SingleLine().Grow(1), f.url)
+					uikit.Caption(locales.Millis(f.millis)).FontFeatures("tnum").FontWeight(500).Width(65)
 				})
 			}
 			// The numbers come first; how they were recorded is one line,
 			// with the full method in its tip.
 			note := locales.RecordedPerCaptureDurationsNot()
-			uikit.Tip(c, uikit.Meta(c, note).SingleLine(), note)
+			uikit.Tip(uikit.Meta(note).SingleLine(), note)
 		})
 	})
 }
 
-func (a *app) compareCaptures(c *ui.Context, left, right flow) {
-	a.compareCapturesWith(c, left, right, func() {
+func (a *app) compareCaptures(left, right flow) {
+	a.compareCapturesWith(left, right, func() {
 		a.openDiffTabPair(left, right)
 	})
 }
 
 // compareCapturesWith draws the inspector's compact comparison. open is nil
 // when the view already has its own Open in Diff button, as the pool does.
-func (a *app) compareCapturesWith(c *ui.Context, left, right flow, open func()) {
+func (a *app) compareCapturesWith(left, right flow, open func()) {
 	s := &a.analysis
-	s.compare(c, left, right, [2]string{fmt.Sprintf("#%d", left.id), fmt.Sprintf("#%d", right.id)}, &a.diffSplit, open, func() {
+	s.compare(left, right, [2]string{fmt.Sprintf("#%d", left.id), fmt.Sprintf("#%d", right.id)}, &a.diffSplit, open, func() {
 		a.exportCaptureDiff(left, right)
 	})
 }
 
 // Each reader owns its diff buffers and position, including request documents.
-func (s *captureAnalysis) compare(c *ui.Context, left, right flow, labels [2]string, split *float32, open, export func()) {
+func (s *captureAnalysis) compare(left, right flow, labels [2]string, split *float32, open, export func()) {
+	c := ui.Current()
 	t := c.Theme()
 	if s.swapped {
 		left, right = right, left
@@ -235,24 +249,26 @@ func (s *captureAnalysis) compare(c *ui.Context, left, right flow, labels [2]str
 	if s.part == "" {
 		s.part = "Response body"
 	}
-	ui.Row(c).Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceL)).Gap(t.Space(uikit.SpaceM)).AlignItems(ui.Center).Wrap().Children(func() {
-		uikit.SelectLabels(c, &s.part, []string{"Response body", "Response headers", "Request body", "Request headers"}, optionLabel).
+	// TODO(mygo 1.0): .Padding(t.Space(uikit.SpaceXS)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	ui.Row().Style(style.Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceL)), style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center), style.Wrap(true)).Children(func() {
+		uikit.SelectLabels(&s.part, []string{"Response body", "Response headers", "Request body", "Request headers"}, optionLabel).
 			Label(locales.CompareContent()).Width(165).Height(uikit.HeightRow).Radius(uikit.RadiusControl)
-		if open != nil && uikit.SecondaryButton(c, locales.OpenInDiff()).Clicked() {
+		if open != nil && uikit.SecondaryButton(locales.OpenInDiff()).Clicked() {
 			open()
 		}
-		if uikit.SecondaryButton(c, locales.SwapSides()).Clicked() {
+		if uikit.SecondaryButton(locales.SwapSides()).Clicked() {
 			s.swapped = !s.swapped
 			left, right = right, left
 			labels[0], labels[1] = labels[1], labels[0]
 		}
-		if uikit.SecondaryButton(c, locales.Split()).Clicked() && s.diff != nil {
+		if uikit.SecondaryButton(locales.Split()).Clicked() && s.diff != nil {
 			s.diff.Layout = editor.DiffSplit
 		}
-		if uikit.SecondaryButton(c, locales.Unified()).Clicked() && s.diff != nil {
+		if uikit.SecondaryButton(locales.Unified()).Clicked() && s.diff != nil {
 			s.diff.Layout = editor.DiffUnified
 		}
-		if export != nil && uikit.SecondaryButton(c, locales.ExportUnifiedDiff()).Clicked() {
+		if export != nil && uikit.SecondaryButton(locales.ExportUnifiedDiff()).Clicked() {
 			export()
 		}
 	})
@@ -265,18 +281,20 @@ func (s *captureAnalysis) compare(c *ui.Context, left, right flow, labels [2]str
 		s.diff = &editor.DiffState{Old: editor.NewBuffer(diffContent(left, s.part)), New: editor.NewBuffer(diffContent(right, s.part)), Layout: layout, SplitPercent: *split}
 		s.pair, s.diffPart = pair, s.part
 	}
-	ui.Row(c).Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceL)).Gap(t.Space(uikit.SpaceL)).Children(func() {
+	// TODO(mygo 1.0): .Padding(t.Space(uikit.SpaceXS)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceL)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	ui.Row().Style(style.Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceL)), style.Gap(t.Space(uikit.SpaceL))).Children(func() {
 		for i, f := range []flow{left, right} {
 			label := "Left"
 			if i == 1 {
 				label = "Right"
 			}
-			uikit.Tip(c, uikit.Caption(c, locales.AnalysisLine(label, labels[i], f.method, f.path, fmt.Sprint(f.status), fmt.Sprint(f.millis))).FontFeatures("tnum").SingleLine().Grow(1), f.url)
+			uikit.Tip(uikit.Caption(locales.AnalysisLine(label, labels[i], f.method, f.path, fmt.Sprint(f.status), fmt.Sprint(f.millis))).FontFeatures("tnum").SingleLine().Grow(1), f.url)
 		}
 	})
-	uikit.Meta(c, locales.ReadOnlyComparisonBodiesLimited()).Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceL))
+	uikit.Meta(locales.ReadOnlyComparisonBodiesLimited()).Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceL))
 	s.diff.Font = ui.Font{Family: uikit.FontMono, Size: uikit.TextBody}
 	s.diff.Theme = uikit.EditorThemeFor(t, false)
-	editor.DiffView(c, s.diff).Grow(1).FillWidth()
+	editor.DiffView(s.diff).Grow(1).FillWidth()
 	*split = s.diff.SplitPercent
 }

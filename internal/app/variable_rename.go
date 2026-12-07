@@ -21,6 +21,7 @@ type variableRenameState struct {
 	input  string
 }
 
+// TODO(mygo 1.0): ui.ListState is gone: List takes items, a key and a row function; selection is a *ui.Signal[K] or a *ui.Set[K]
 // variableReferencesState is the References view of one variable name.
 type variableReferencesState struct {
 	open    bool

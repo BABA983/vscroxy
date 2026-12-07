@@ -98,56 +98,57 @@ func (s *experimentWorkbench) includes(r experimentRecord) bool {
 	return linked && r.matchesHistory(s.status, s.sourceFilter)
 }
 
-func (a *app) debugDrafts(c *ui.Context) {
+func (a *app) debugDrafts() {
+	c := ui.Current()
 	s := &a.experiments
 	t := c.Theme()
 	if s.scope == nil {
 		if s.draftKey != "" || s.assetID != "" {
-			uikit.Meta(c, locales.OnlyRunsLinkedToThis())
-			if uikit.SecondaryButton(c, locales.ShowAllHistory()).Clicked() {
+			uikit.Meta(locales.OnlyRunsLinkedToThis())
+			if uikit.SecondaryButton(locales.ShowAllHistory()).Clicked() {
 				s.draftKey, s.assetID = "", ""
 			}
 		}
 		return
 	}
-	uikit.Body(c, locales.SourceSnapshot(s.scope.Exchange.ID)).FontFeatures("tnum").FontWeight(500)
-	uikit.Meta(c, locales.OnlyExplicitlyLinkedDraftsAnd())
+	uikit.Body(locales.SourceSnapshot(s.scope.Exchange.ID)).FontFeatures("tnum").FontWeight(500)
+	uikit.Meta(locales.OnlyExplicitlyLinkedDraftsAnd())
 	index := slices.IndexFunc(a.flows, func(f flow) bool { return f.debugKey == s.scope.Key })
 	// The column's own padding does not reach a stretched control, so the
 	// buttons keep the text's edges instead of the panel's.
 	inset := t.Space(uikit.SpaceXS)
-	if uikit.SecondaryButton(c, locales.InspectSourceCapture()).Margin(0, inset).Disabled(index < 0).Clicked() {
+	if uikit.SecondaryButton(locales.InspectSourceCapture()).Margin(0, inset).Disabled(index < 0).Clicked() {
 		s.open = false
 		a.inspectCapture(a.flows[index].id)
 	}
 	if index < 0 {
-		uikit.Meta(c, locales.OriginalCaptureUnavailableSnapshotRetained())
+		uikit.Meta(locales.OriginalCaptureUnavailableSnapshotRetained())
 	}
-	if uikit.SecondaryButton(c, locales.ShowAllHistory()).Margin(0, inset).Clicked() {
+	if uikit.SecondaryButton(locales.ShowAllHistory()).Margin(0, inset).Clicked() {
 		s.scope, s.draftKey = nil, ""
 	}
 	// A section is a heading and its space, not a rule: the column is one
 	// surface, and a line under a sentence reads as an underline on it.
-	uikit.Body(c, locales.OpenDrafts()).FontWeight(500).Padding(t.Space(uikit.SpaceS), 0, 0, 0)
+	uikit.Body(locales.OpenDrafts()).FontWeight(500).Padding(t.Space(uikit.SpaceS), 0, 0, 0)
 	n := 0
 	for _, d := range a.documents {
 		if d.origin == nil || s.scope == nil || d.origin.Key != s.scope.Key {
 			continue
 		}
 		n++
-		if uikit.Tip(c, uikit.SecondaryButton(c, d.title()).Label(locales.OpenLinkedDraft(n)), d.composeMethod+" "+d.composeURL).Clicked() {
+		if uikit.Tip(uikit.SecondaryButton(d.title()).Label(locales.OpenLinkedDraft(n)), d.composeMethod+" "+d.composeURL).Clicked() {
 			a.activateDocument(d)
 			s.open = false
 			d.urlInput.Focus()
 		}
 	}
 	if n == 0 {
-		uikit.Caption(c, locales.NoOpenDraftsForThis())
+		uikit.Caption(locales.NoOpenDraftsForThis())
 	}
-	uikit.Body(c, locales.History()).FontWeight(500).Padding(t.Space(uikit.SpaceS), 0, 0, 0)
+	uikit.Body(locales.History()).FontWeight(500).Padding(t.Space(uikit.SpaceS), 0, 0, 0)
 }
 
-func (a *app) debugWire(c *ui.Context, r experimentRecord) {
+func (a *app) debugWire(r experimentRecord) {
 	s := &a.experiments
 	if len(r.Wire) == 0 {
 		// A run without wire evidence shows its result and nothing about rule
@@ -160,7 +161,7 @@ func (a *app) debugWire(c *ui.Context, r experimentRecord) {
 	}
 	s.wire = min(s.wire, len(options)-1)
 	choice := options[s.wire]
-	if uikit.Select(c, &choice, options).Label(locales.RecordedWireExchange()).FillWidth().
+	if uikit.Select(&choice, options).Label(locales.RecordedWireExchange()).FillWidth().
 		Height(uikit.HeightRow).Radius(uikit.RadiusControl).Changed() {
 		s.wire = slices.Index(options, choice)
 	}
@@ -169,18 +170,18 @@ func (a *app) debugWire(c *ui.Context, r experimentRecord) {
 	if len(wire.Actions) > 0 {
 		effects = strings.Join(wire.Actions, " · ")
 	}
-	uikit.Tip(c, uikit.Body(c, locales.RecordedInterventions(effects)).SingleLine(), effects)
-	uikit.Meta(c, locales.WireEvidenceNotCurrentRules())
+	uikit.Tip(uikit.Body(locales.RecordedInterventions(effects)).SingleLine(), effects)
+	uikit.Meta(locales.WireEvidenceNotCurrentRules())
 }
 
-func (s *experimentWorkbench) compareSource(c *ui.Context, r experimentRecord, split *float32) {
+func (s *experimentWorkbench) compareSource(r experimentRecord, split *float32) {
 	if r.Source == nil {
-		uikit.Body(c, locales.ThisRunHasNoRecorded())
+		uikit.Body(locales.ThisRunHasNoRecorded())
 		return
 	}
 	left, right := r.Source.Exchange.flow(), r.compared("")
 	left.id, right.id = 1, 2
-	s.sourceComparison.compare(c, left, right, [2]string{fmt.Sprintf("Source #%d · snapshot", r.Source.Exchange.ID), fmt.Sprintf("Experiment #%d", r.ID)}, split, nil, nil)
+	s.sourceComparison.compare(left, right, [2]string{fmt.Sprintf("Source #%d · snapshot", r.Source.Exchange.ID), fmt.Sprintf("Experiment #%d", r.ID)}, split, nil, nil)
 }
 
 func newDebugSource(f flow) *debugSource {

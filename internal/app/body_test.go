@@ -12,6 +12,7 @@ import (
 	"github.com/baba983/vscroxy/internal/capture"
 	"github.com/baba983/vscroxy/internal/uikit"
 	"github.com/baba983/vscroxy/locales"
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/editor"
 )
@@ -117,10 +118,12 @@ func TestJSONTreeUsesEditorTokenColors(t *testing.T) {
 	for _, dark := range []bool{false, true} {
 		th := uikit.Theme(dark)
 		editorTheme := uikit.EditorTheme(th)
-		tt := ui.NewTester(func(c *ui.Context) {
+		tt := ui.NewTester(func() {
+			c := ui.Current()
 			c.SetTheme(th)
-			ui.Column(c).Fill().Background(th.Background).Padding(20).Children(func() {
-				a.jsonTree(c, 0, rows, editorTheme, th)
+			// TODO(mygo 1.0): .Background(th.Background) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill), s.Background(th.Background), s.Padding(20)).Children(func() {
+				a.jsonTree(0, rows, editorTheme, th)
 			})
 		}, 600, 200)
 		tt.SetLocale("en-US")
@@ -128,7 +131,7 @@ func TestJSONTreeUsesEditorTokenColors(t *testing.T) {
 		img := tt.Image()
 		for _, tc := range []struct {
 			label string
-			want  ui.Color
+			want  s.Color
 		}{
 			{`"Demo project"`, editorTheme.Tokens[editor.TokenString].Color},
 			{"73", editorTheme.Tokens[editor.TokenConstant].Color},

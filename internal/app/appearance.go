@@ -6,6 +6,7 @@ import (
 	"strconv"
 
 	"github.com/egoist/mygo"
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/oneo-me/onevra/source/icons/lucide"
 )
@@ -135,13 +136,16 @@ func (a *app) settingsClosed() {
 
 // settingsPage is the Settings tab: the search field above the categories
 // and their content, as VS Code's settings editor.
-func (a *app) settingsPage(c *ui.Context, t *ui.Theme) {
+func (a *app) settingsPage(t *ui.Theme) {
 	// Window keys, as the tab is front wherever the focus is: Find goes to
 	// the settings search, not the traffic search, and Close closes the tab.
+	c := ui.Current()
+	// TODO(mygo 1.0): c.OnWindowShortcut is gone: ui.Shortcut(mods, key, fn), for as long as the component is shown
 	c.OnWindowShortcut(ui.Cmd, ui.KeyF, func() { a.settingsFocusSearch++ })
 	c.OnWindowShortcut(ui.Cmd, ui.KeyW, a.closeSettings)
-	ui.Column(c).Fill().MinHeight(0).Background(t.Background).Label(locales.Settings()).Children(func() {
-		a.settingsContent(c, t, !a.windowBehind, nil, true)
+	// TODO(mygo 1.0): .Background(t.Background) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill), s.MinHeight(0), s.Background(t.Background)).Label(locales.Settings()).Children(func() {
+		a.settingsContent(t, !a.windowBehind, nil, true)
 	})
 	a.systemProxy.shown = !a.toolsOpen && a.settingsTab == 1
 }
@@ -179,28 +183,32 @@ func (a *app) chooseSettingsCategory(id string) {
 // front; search says whether the search bar is drawn here, as in the dialog,
 // or in the window's title bar. The editors it opens own their values and
 // persistence.
-func (a *app) settingsContent(c *ui.Context, t *ui.Theme, active bool, footer func(), search bool) {
+func (a *app) settingsContent(t *ui.Theme, active bool, footer func(), search bool) {
+	c := ui.Current()
 	if a.settingsQuery != "" {
 		// The window's Escape while a query shows: it clears the query
 		// wherever the focus is on the Settings tab.
+		// TODO(mygo 1.0): c.OnWindowShortcut is gone: ui.Shortcut(mods, key, fn), for as long as the component is shown
 		c.OnWindowShortcut(0, ui.KeyEscape, func() { a.settingsQuery = "" })
 	}
-	ui.Column(c).Grow(1).FillWidth().MinHeight(0).Children(func() {
+	ui.Column().Style(s.Grow(1), s.Width(s.Fill), s.MinHeight(0)).Children(func() {
 		if search {
-			a.settingsSearchBar(c, t)
+			a.settingsSearchBar(t)
 		}
+		// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 		if a.settingsQuery != "" {
-			ui.Scroll(c).Grow(1).MinHeight(0).MinWidth(0).Padding(0, t.Space(uikit.Space2XL)).Children(func() {
-				a.settingsSearchResults(c, t)
+			// TODO(mygo 1.0): .Padding(t.Space(uikit.Space2XL)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			ui.ScrollView().Style(s.Grow(1), s.MinHeight(0), s.MinWidth(0), s.Padding(0, t.Space(uikit.Space2XL))).Children(func() {
+				a.settingsSearchResults(t)
 			})
 			return
 		}
-		ui.Row(c).Grow(1).FillWidth().MinHeight(0).AlignItems(ui.Stretch).Children(func() {
-			uikit.SidebarList(c, "settings-categories", locales.Settings(), &a.settingsChoice, a.chooseSettingsCategory, func() {
+		ui.Row().Style(s.Grow(1), s.Width(s.Fill), s.MinHeight(0), s.Align(s.Stretch)).Children(func() {
+			uikit.SidebarList("settings-categories", locales.Settings(), &a.settingsChoice, a.chooseSettingsCategory, func() {
 				// Two groups in one list: what the app is set to, then the
 				// debugging tools that change traffic, as VS Code keeps its
 				// settings and its editors behind one gear.
-				uikit.Label(c, locales.Settings()).Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceS))
+				uikit.Label(locales.Settings()).Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceS))
 				for _, item := range []struct {
 					id    string
 					icon  *ui.SVG
@@ -215,20 +223,21 @@ func (a *app) settingsContent(c *ui.Context, t *ui.Theme, active bool, footer fu
 					{"5", lucide.MonitorSmartphone(), locales.Devices()},
 					{"6", lucide.KeyRound(), locales.Certificates()},
 				} {
-					uikit.SidebarItem(c, item.id, item.icon, item.label, a.settingsChoice == item.id, active).Label(locales.SettingsCategory(item.label))
+					uikit.SidebarItem(item.id, item.icon, item.label, a.settingsChoice == item.id, active).Label(locales.SettingsCategory(item.label))
 				}
-				uikit.Label(c, locales.Tools()).Padding(t.Space(uikit.SpaceL), t.Space(uikit.SpaceS), t.Space(uikit.SpaceXS), t.Space(uikit.SpaceS))
+				uikit.Label(locales.Tools()).Padding(t.Space(uikit.SpaceL), t.Space(uikit.SpaceS), t.Space(uikit.SpaceXS), t.Space(uikit.SpaceS))
 				for _, page := range toolPages() {
-					uikit.SidebarItem(c, page.id, page.icon, page.label, a.settingsChoice == page.id, active).Label(locales.ToolsCategory(page.label))
+					uikit.SidebarItem(page.id, page.icon, page.label, a.settingsChoice == page.id, active).Label(locales.ToolsCategory(page.label))
 				}
 			}).Width(188).Padding(t.Space(uikit.SpaceM)).Gap(t.Space(uikit.SpaceHair))
+			// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 			if a.toolsOpen {
 				// A tool's page is a list beside its editor, each scrolling
 				// on its own: no page scroll or padding around it.
-				ui.Divider(c)
-				ui.Column(c).Grow(1).MinWidth(0).MinHeight(0).Children(func() {
-					ui.Row(c).Grow(1).FillWidth().MinHeight(0).AlignItems(ui.Stretch).Children(func() {
-						a.toolsPageContent(c, t, active)
+				ui.Divider()
+				ui.Column().Style(s.Grow(1), s.MinWidth(0), s.MinHeight(0)).Children(func() {
+					ui.Row().Style(s.Grow(1), s.Width(s.Fill), s.MinHeight(0), s.Align(s.Stretch)).Children(func() {
+						a.toolsPageContent(t, active)
 					})
 					if footer != nil {
 						footer()
@@ -238,7 +247,7 @@ func (a *app) settingsContent(c *ui.Context, t *ui.Theme, active bool, footer fu
 			}
 			// The categories and the page are one surface: the chosen one's
 			// wash and the space between the two columns say where each is.
-			ui.Column(c).Grow(1).MinWidth(0).MinHeight(0).Children(func() {
+			ui.Column().Style(s.Grow(1), s.MinWidth(0), s.MinHeight(0)).Children(func() {
 				// The search bar above replaces the page's old top inset.
 				top := float32(0)
 				bottom := t.Space(uikit.Space2XL)
@@ -248,28 +257,29 @@ func (a *app) settingsContent(c *ui.Context, t *ui.Theme, active bool, footer fu
 					// scroll clear of it.
 					bottom += 64
 				}
-				ui.Scroll(c).Grow(1).MinHeight(0).MinWidth(0).Padding(top, t.Space(uikit.Space2XL), bottom, t.Space(uikit.Space2XL)).Children(func() {
+				// TODO(mygo 1.0): .Padding(t.Space(uikit.Space2XL)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+				ui.ScrollView().Style(s.Grow(1), s.MinHeight(0), s.MinWidth(0), s.Padding(top, t.Space(uikit.Space2XL), bottom, t.Space(uikit.Space2XL))).Children(func() {
 					switch a.settingsTab {
 					case 0:
-						a.generalSettings(c, t)
+						a.generalSettings(t)
 					case 1:
-						a.proxySettings(c, t)
+						a.proxySettings(t)
 					case 2:
-						a.httpsSettings(c, t)
+						a.httpsSettings(t)
 					case 3:
-						a.appearanceSettings(c, t)
+						a.appearanceSettings(t)
 					case 4:
-						a.captureSettings(c, t)
+						a.captureSettings(t)
 					case 5:
-						a.deviceSettings(c, t)
+						a.deviceSettings(t)
 					case 6:
-						a.certificateSettings(c, t)
+						a.certificateSettings(t)
 					case 7:
-						a.agentsSettings(c, t)
+						a.agentsSettings(t)
 					}
 				})
 				if a.settingsTab == 6 {
-					a.certificateFooter(c, t)
+					a.certificateFooter(t)
 				}
 				// The dialog's actions belong to the page, not to the dialog:
 				// the categories run to the window's bottom edge beside them.

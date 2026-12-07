@@ -12,6 +12,7 @@ import (
 	"github.com/baba983/vscroxy/locales"
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/i18n"
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 )
 
@@ -38,7 +39,7 @@ func TestVSCodeFeaturesScreenshots(t *testing.T) {
 				t.Run(appearance+"-"+scene.name, func(t *testing.T) {
 					a := paletteTestApp()
 					a.appearance = appearance
-					tt := ui.NewTester(func(c *ui.Context) { a.view(c) }, 1100, 800)
+					tt := ui.NewTester(func() { a.view() }, 1100, 800)
 					tt.SetScale(2)
 					tt.Key(ui.Cmd, ui.KeyK)
 					tt.Type(scene.query)
@@ -75,24 +76,26 @@ func TestVSCodeFeaturesScreenshots(t *testing.T) {
 				}
 				// The native menu bar is outside the window image, so render
 				// its View entries in a tester panel using the real menu.
-				tt := ui.NewTester(func(c *ui.Context) {
+				tt := ui.NewTester(func() {
+					c := ui.Current()
 					c.SetTheme(uikit.Theme(dark).WithPreferences(c.Preferences()))
-					ui.Column(c).Fill().Padding(24).Gap(8).Children(func() {
-						uikit.Heading(c, locales.View())
-						ui.Column(c).Width(340).Background(c.Theme().Surface).Border(1, uikit.Colors(c.Theme()).Border).Radius(uikit.RadiusControl).Children(func() {
+					ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill), s.Padding(24), s.Gap(8)).Children(func() {
+						uikit.Heading(locales.View())
+						// TODO(mygo 1.0): .Border(uikit.Colors(c.Theme()).Border) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Border(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+						ui.Column().Style(s.Width(340), s.Background(s.Palette.Surface), s.BorderWidth(1), s.BorderColor(uikit.Colors(c.Theme()).Border), s.Radius(uikit.RadiusControl)).Children(func() {
 							for _, item := range view {
 								if item.Type == mygo.MenuItemSeparator {
-									ui.Divider(c)
+									ui.Divider()
 									continue
 								}
-								ui.Row(c).Height(34).Padding(0, 14).Gap(10).AlignItems(ui.Center).Children(func() {
-									color := c.Theme().Text
+								ui.Row().Style(s.Height(34), s.Padding(0, 14), s.Gap(10), s.Align(s.Center)).Children(func() {
+									color := s.Palette.Text
 									if item.ID == "navigation.back" || item.ID == "navigation.forward" {
 										color = uikit.Colors(c.Theme()).Primary
 									}
-									uikit.Body(c, item.Label).TextColor(color).Grow(1)
+									uikit.Body(item.Label).TextColor(color).Grow(1)
 									if item.Accelerator != "" {
-										uikit.Kbd(c, item.Accelerator)
+										uikit.Kbd(item.Accelerator)
 									}
 								})
 							}

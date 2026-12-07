@@ -7,10 +7,12 @@ import (
 
 	"github.com/baba983/vscroxy/internal/uikit"
 	"github.com/baba983/vscroxy/locales"
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/oneo-me/onevra/source/icons/lucide"
 )
 
+// TODO(mygo 1.0): ui.ListState is gone: List takes items, a key and a row function; selection is a *ui.Signal[K] or a *ui.Set[K]
 // gitPanel is Tools → Git: the project folder's status, one file's diff and a
 // commit of the selected files. Git runs off the UI thread; every result is
 // checked against the folder, root and path it was started for, so a late
@@ -227,10 +229,11 @@ func (a *app) initGit() {
 }
 
 // gitPage is Tools → Git.
-func (a *app) gitPage(c *ui.Context, t *ui.Theme, top float32, active bool) {
+func (a *app) gitPage(t *ui.Theme, top float32, active bool) {
+	c := ui.Current()
 	if a.projectDir == "" {
-		uikit.EmptyState(c, locales.GitNoProjectFolder(), locales.GitNoProjectFolderHint(), func() {
-			if uikit.SecondaryButton(c, locales.OpenSettings()).Clicked() {
+		uikit.EmptyState(locales.GitNoProjectFolder(), locales.GitNoProjectFolderHint(), func() {
+			if uikit.SecondaryButton(locales.OpenSettings()).Clicked() {
 				a.openSettings(0)
 			}
 		})
@@ -240,111 +243,124 @@ func (a *app) gitPage(c *ui.Context, t *ui.Theme, top float32, active bool) {
 		a.refreshGit()
 	}
 	if a.git.problem == "missing-git" || a.git.problem == "not-a-repo" {
-		a.gitProblem(c, t)
+		a.gitProblem(t)
 		return
 	}
-	ui.Column(c).Width(330).MinHeight(0).Padding(top, t.Space(uikit.SpaceL), t.Space(uikit.SpaceL), t.Space(uikit.SpaceL)).Gap(t.Space(uikit.SpaceM)).Children(func() {
-		ui.Row(c).Gap(t.Space(uikit.SpaceXS)).AlignItems(ui.Center).Children(func() {
-			uikit.Heading(c, locales.Git()).TextColor(t.Text).Grow(1)
-			if uikit.RowIconButton(c, locales.Refresh(), locales.Refresh(), lucide.RefreshCw()).Disabled(a.git.loading).Clicked() {
+	// TODO(mygo 1.0): .Padding(t.Space(uikit.SpaceL)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	ui.Column().Style(s.Width(330), s.MinHeight(0), s.Padding(top, t.Space(uikit.SpaceL), t.Space(uikit.SpaceL), t.Space(uikit.SpaceL)), s.Gap(t.Space(uikit.SpaceM))).Children(func() {
+		// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceXS)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		ui.Row().Style(s.Gap(t.Space(uikit.SpaceXS)), s.Align(s.Center)).Children(func() {
+			uikit.Heading(locales.Git()).TextColor(t.Text).Grow(1)
+			if uikit.RowIconButton(locales.Refresh(), locales.Refresh(), lucide.RefreshCw()).Disabled(a.git.loading).Clicked() {
 				a.refreshGit()
 			}
 		})
-		uikit.Meta(c, a.projectDir).SingleLine()
+		uikit.Meta(a.projectDir).SingleLine()
 		if a.git.loading && !a.git.loaded {
-			uikit.Meta(c, locales.GitLoadingChanges())
+			uikit.Meta(locales.GitLoadingChanges())
 			return
 		}
 		if a.git.problem != "" {
-			uikit.ErrorText(c, a.git.problem).MaxLines(4)
+			uikit.ErrorText(a.git.problem).MaxLines(4)
 			return
 		}
 		switch {
 		case a.git.branch != "":
-			uikit.Meta(c, locales.GitOnBranch(a.git.branch))
+			uikit.Meta(locales.GitOnBranch(a.git.branch))
 		case a.git.detached != "":
-			uikit.Meta(c, locales.GitDetachedAt(a.git.detached))
+			uikit.Meta(locales.GitDetachedAt(a.git.detached))
 		}
 		if a.git.more {
-			uikit.Meta(c, locales.GitOnlyTheFirstChangesAreShown(gitStatusLimit))
+			uikit.Meta(locales.GitOnlyTheFirstChangesAreShown(gitStatusLimit))
 		}
-		a.gitFileList(c, t, active)
+		a.gitFileList(t, active)
+		// TODO(mygo 1.0): c.Key is gone: give an element its key with .Key(k), and keyed rows with ui.For
 		c.Key("git-commit-message")
-		uikit.TextArea(c, &a.git.message).Label(locales.GitCommitMessage()).
+		uikit.TextArea(&a.git.message).Label(locales.GitCommitMessage()).
 			Placeholder(locales.GitCommitMessageHint()).Height(72).Disabled(a.git.committing)
-		if uikit.PrimaryButton(c, locales.GitCommitSelected()).Disabled(a.git.committing || !a.gitHasSelection()).Clicked() {
+		if uikit.PrimaryButton(locales.GitCommitSelected()).Disabled(a.git.committing || !a.gitHasSelection()).Clicked() {
 			a.commitGit()
 		}
 	})
-	ui.Divider(c)
-	ui.Column(c).Grow(1).MinWidth(0).MinHeight(0).Padding(top, t.Space(uikit.SpaceXL), t.Space(uikit.SpaceL), t.Space(uikit.SpaceXL)).Gap(t.Space(uikit.SpaceM)).Children(func() {
+	ui.Divider()
+	// TODO(mygo 1.0): .Padding(t.Space(uikit.SpaceXL)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	ui.Column().Style(s.Grow(1), s.MinWidth(0), s.MinHeight(0), s.Padding(top, t.Space(uikit.SpaceXL), t.Space(uikit.SpaceL), t.Space(uikit.SpaceXL)), s.Gap(t.Space(uikit.SpaceM))).Children(func() {
 		file, ok := a.gitChosenFile()
 		if !ok {
-			uikit.EmptyState(c, locales.GitSelectAChangedFile(), locales.GitSelectAChangedFileHint(), func() {})
+			uikit.EmptyState(locales.GitSelectAChangedFile(), locales.GitSelectAChangedFileHint(), func() {})
 			return
 		}
-		ui.Row(c).Gap(t.Space(uikit.SpaceM)).AlignItems(ui.Center).Children(func() {
-			uikit.Caption(c, gitStatusLabel(file.Code)).TextColor(gitStatusColor(t, file.Code))
-			uikit.DataBody(c, file.Path).TextColor(t.Text).Grow(1).SingleLine()
+		// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		ui.Row().Style(s.Gap(t.Space(uikit.SpaceM)), s.Align(s.Center)).Children(func() {
+			uikit.Caption(gitStatusLabel(file.Code)).TextColor(gitStatusColor(t, file.Code))
+			uikit.DataBody(file.Path).TextColor(t.Text).Grow(1).SingleLine()
 		})
 		if file.Orig != "" {
-			uikit.Meta(c, locales.GitRenamedFrom(file.Orig)).Font(uikit.FontMono).SingleLine()
+			uikit.Meta(locales.GitRenamedFrom(file.Orig)).Font(uikit.FontMono).SingleLine()
 		}
 		if a.git.diffProblem != "" {
-			uikit.ErrorText(c, a.git.diffProblem).MaxLines(4)
+			uikit.ErrorText(a.git.diffProblem).MaxLines(4)
 			return
 		}
 		if a.git.diffBusy {
-			uikit.Meta(c, locales.GitLoadingDiff())
+			uikit.Meta(locales.GitLoadingDiff())
 		}
 		if a.git.diffCut {
-			uikit.Meta(c, locales.GitDiffIsCutAt1Mib())
+			uikit.Meta(locales.GitDiffIsCutAt1Mib())
 		}
 		c.Key("git-diff-" + file.Path)
-		uikit.TextArea(c, &a.git.diff).ReadOnly(true).Font(uikit.FontMono).
+		uikit.TextArea(&a.git.diff).ReadOnly(true).Font(uikit.FontMono).
 			Label(locales.GitDiff()).Grow(1).MinHeight(0).FillWidth()
 	})
 }
 
 // gitProblem is the page without a repository: missing git, or a folder to
 // initialize.
-func (a *app) gitProblem(c *ui.Context, t *ui.Theme) {
+func (a *app) gitProblem(t *ui.Theme) {
 	title, hint := locales.GitNotInstalled(), locales.GitInstallGitAndRefresh()
 	actions := func() {
-		if uikit.SecondaryButton(c, locales.Refresh()).Clicked() {
+		if uikit.SecondaryButton(locales.Refresh()).Clicked() {
 			a.refreshGit()
 		}
 	}
 	if a.git.problem == "not-a-repo" {
 		title, hint = locales.GitThisFolderIsNotARepository(), locales.GitInitializeOneHereOrChoose()
 		actions = func() {
-			if uikit.PrimaryButtonBusy(c, locales.GitInitializeRepository(), a.git.loading).Clicked() {
+			if uikit.PrimaryButtonBusy(locales.GitInitializeRepository(), a.git.loading).Clicked() {
 				a.initGit()
 			}
-			if uikit.SecondaryButton(c, locales.Refresh()).Clicked() {
+			if uikit.SecondaryButton(locales.Refresh()).Clicked() {
 				a.refreshGit()
 			}
 		}
 	}
-	uikit.EmptyState(c, title, hint, actions)
+	uikit.EmptyState(title, hint, actions)
 }
 
 // gitFileList is the changed files with a checkbox for each one to commit.
-func (a *app) gitFileList(c *ui.Context, t *ui.Theme, active bool) {
+func (a *app) gitFileList(t *ui.Theme, active bool) {
+	c := ui.Current()
 	files := a.git.files
 	choice := slices.IndexFunc(files, func(f gitFile) bool { return f.Path == a.git.chosen })
 	a.git.list.Selected = &choice
 	a.git.list.Key = func(i int) any { return files[i].Path }
 	a.git.list.Label = func(i int) string { return files[i].Path }
 	pick := *t
-	pick.Accent, pick.AccentText = ui.Color{}, t.Text
-	pick.SurfaceHover = ui.Color{}
+	pick.Accent, pick.AccentText = s.Color{}, t.Text
+	pick.SurfaceHover = s.Color{}
 	c.SetTheme(&pick)
-	list := ui.List(c, &a.git.list, len(files)).Label(locales.GitChangedFiles()).Grow(1).MinHeight(0).Gap(t.Space(uikit.SpaceHair)).Rows(func(row ui.ListRow) {
+	// TODO(mygo 1.0): ui.List takes the items and a key in 1.0, not a *ListState: ui.List(items, func(it T) K { … }, func(it T, r ui.ListRow) { … }); what ListState held are the list's methods (.Select, .SelectMany, .FollowEnd, .RowHeight…)
+	// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceHair)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	// TODO(mygo 1.0): .Rows is not in 1.0: see docs/ui/migration.md
+	list := ui.List(&a.git.list, len(files)).Label(locales.GitChangedFiles()).Style(s.Grow(1), s.MinHeight(0), s.Gap(t.Space(uikit.SpaceHair))).Rows(func(row ui.ListRow) {
 		c := row.Context
 		c.SetTheme(t)
 		file := &a.git.files[row.Index]
-		r := ui.Row(c).Height(uikit.HeightControl).Padding(0, t.Space(uikit.SpaceS)).Gap(t.Space(uikit.SpaceS)).AlignItems(ui.Center).Radius(uikit.RadiusControl)
+		// TODO(mygo 1.0): .Padding(t.Space(uikit.SpaceS)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceS)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		r := ui.Row(c).Style(s.Height(uikit.HeightControl), s.Padding(0, t.Space(uikit.SpaceS)), s.Gap(t.Space(uikit.SpaceS)), s.Align(s.Center), s.Radius(uikit.RadiusControl))
 		if row.Selected() {
 			uikit.Selected(c, r, active)
 		}
@@ -352,7 +368,7 @@ func (a *app) gitFileList(c *ui.Context, t *ui.Theme, active bool) {
 			uikit.Checkbox(c, &file.Selected, "").Label(locales.GitSelectFile(file.Path))
 			uikit.DataMeta(c, gitLetter(file.Code)).
 				TextColor(gitStatusColor(t, file.Code)).Width(18)
-			ui.Column(c).Grow(1).MinWidth(0).Children(func() {
+			ui.Column(c).Style(s.Grow(1), s.MinWidth(0)).Children(func() {
 				uikit.Body(c, file.Path).TextColor(t.Text).SingleLine()
 				if file.Orig != "" {
 					uikit.Meta(c, locales.GitRenamedFrom(file.Orig)).SingleLine()
@@ -361,6 +377,7 @@ func (a *app) gitFileList(c *ui.Context, t *ui.Theme, active bool) {
 		})
 	})
 	c.SetTheme(t)
+	// TODO(mygo 1.0): Changed() is gone: .OnChange(fn) runs after the user changes the widget's value; ui.Watch or ui.Effect on its signal follow the app's writes too
 	if list.Changed() && choice >= 0 && choice < len(files) && files[choice].Path != a.git.chosen {
 		a.chooseGitFile(files[choice].Path)
 	}
@@ -419,7 +436,7 @@ func gitStatusLabel(code string) string {
 	}
 }
 
-func gitStatusColor(t *ui.Theme, code string) ui.Color {
+func gitStatusColor(t *ui.Theme, code string) s.Color {
 	p := uikit.Colors(t)
 	switch {
 	case code == "??" || gitLetter(code) == "A":

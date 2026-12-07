@@ -4,6 +4,7 @@ import (
 	"math"
 
 	"github.com/baba983/vscroxy/locales"
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 )
 
@@ -35,61 +36,79 @@ const activityMinBarWidth = 6
 // resize it. Arrows move a range, Shift+arrows extend it, and Escape clears it.
 // changed runs after pointer, keyboard and Clear edits, without retaining
 // build-scoped elements.
-func ActivityStrip(c *ui.Context, buckets []ActivityBucket, selected *ActivityRange, last string, changed func()) ui.Element {
-	return activityStrip(c, buckets, selected, last, changed, false, false)
+func ActivityStrip(buckets []ActivityBucket, selected *ActivityRange, last string, changed func()) ui.Element {
+	return activityStrip(buckets, selected, last, changed, false, false)
 }
 
 // ActivityInline is the same plot without its own row: no border, padding or
 // fill, at the tab bar's height and the words "Last request HH:MM:SS" after
 // the bars. A capture toolbar folds the strip in beside its actions with it.
-func ActivityInline(c *ui.Context, buckets []ActivityBucket, selected *ActivityRange, last string, compact bool, changed func()) ui.Element {
-	return activityStrip(c, buckets, selected, last, changed, true, compact)
+func ActivityInline(buckets []ActivityBucket, selected *ActivityRange, last string, compact bool, changed func()) ui.Element {
+	return activityStrip(buckets, selected, last, changed, true, compact)
 }
 
-func activityStrip(c *ui.Context, buckets []ActivityBucket, selected *ActivityRange, last string, changed func(), inline, compact bool) ui.Element {
+func activityStrip(buckets []ActivityBucket, selected *ActivityRange, last string, changed func(), inline, compact bool) ui.Element {
+	c := ui.Current()
 	t, palette := c.Theme(), Colors(c.Theme())
-	strip := ui.Row(c).Height(HeightStatus).Shrink(0).AlignItems(ui.Center).Label(locales.ActivityStrip())
+	strip := ui.Row().Style(s.Height(HeightStatus), s.NoShrink(true), s.Align(s.Center)).Label(locales.ActivityStrip())
 	if inline {
+		// TODO(mygo 1.0): .Grow is an attribute now: put s.Grow(…) in the element's Style, given a signal or a function of the state
+		// TODO(mygo 1.0): .Gap is an attribute now: put s.Gap(…) in the element's Style, given a signal or a function of the state
+		// TODO(mygo 1.0): .Height is an attribute now: put s.Height(…) in the element's Style, given a signal or a function of the state
 		strip.Height(HeightTabs).Gap(t.Space(SpaceS)).Grow(1)
 	} else {
+		// TODO(mygo 1.0): .Gap is an attribute now: put s.Gap(…) in the element's Style, given a signal or a function of the state
+		// TODO(mygo 1.0): .Padding is an attribute now: put s.Padding(…) in the element's Style, given a signal or a function of the state
+		// TODO(mygo 1.0): .FillWidth is an attribute now: put s.FillWidth(…) in the element's Style, given a signal or a function of the state
 		strip.FillWidth().Padding(0, t.Space(SpaceL)).Gap(t.Space(SpaceM))
-		strip.Border(0, t.Border).BorderWidth(0, 0, 1, 0)
+		// TODO(mygo 1.0): .BorderWidth is an attribute now: put s.BorderWidth(…) in the element's Style, given a signal or a function of the state
+		// TODO(mygo 1.0): .Border is an attribute now: put s.Border(…) in the element's Style, given a signal or a function of the state
+		strip.Border(0, s.Palette.Border).BorderWidth(0, 0, 1, 0)
 	}
 	strip.Children(func() {
-		plot := ui.Box(c.Key("plot")).Height(activityPlotHeight).Grow(1).MinWidth(activityPlotMinWidth).Focusable().Role(ui.RoleGroup).Label(locales.ActivityTimeRange()).
+		plot := ui.Box().Key("plot").Style(s.Height(activityPlotHeight), s.Grow(1), s.MinWidth(activityPlotMinWidth)).Focusable().Role(ui.RoleGroup).Label(locales.ActivityTimeRange()).
 			Description(locales.ActivityDragHelp())
 		if inline && compact {
 			// With no room for its words, the plot keeps the time on hover.
-			Tip(c, plot, locales.LastRequest(last))
+			Tip(plot, locales.LastRequest(last))
 			plot.Description(locales.ActivityDragHelp())
 		}
+		// TODO(mygo 1.0): ui.Local is gone: make the state in the component with ui.NewSignal, and clean up with ui.OnCleanup
 		state := ui.Local(plot, "brush", func() activityGesture { return activityGesture{} })
 		// The handle itself must survive a build, just as the gesture does.
+		// TODO(mygo 1.0): ui.Handle is gone: an ui.Element lasts as long as the element; keep it with .Ref(&el)
 		bound := ui.Local(plot, "handle", func() ui.Handle { return ui.Handle{} })
+		// TODO(mygo 1.0): Bind is gone: keep the element with .Ref(&el)
 		plot.Bind(bound)
 		// The way out of a range keeps its room whether or not one is
 		// chosen: a brush must never move the bars under the pointer that
 		// started it. The inline plot reserves it too, so its bars stay put
 		// beside the toolbar's actions.
 		clearWidth := float32(activityRangeWidth)
-		clear := ui.Row(c).Width(clearWidth).Shrink(0).AlignItems(ui.Center)
+		clear := ui.Row().Style(s.Width(clearWidth), s.NoShrink(true), s.Align(s.Center))
 		if inline && !compact {
 			// The full toolbar plot gives its words the row: the way out sits
 			// over the strip's end instead of taking a column of its own. The
 			// compact plot keeps the clear button in the row so every bucket
 			// stays under the pointer.
+			// TODO(mygo 1.0): .Top is an attribute now: put s.Top(…) in the element's Style, given a signal or a function of the state
+			// TODO(mygo 1.0): .Right is an attribute now: put s.Right(…) in the element's Style, given a signal or a function of the state
+			// TODO(mygo 1.0): .Absolute is an attribute now: put s.Absolute(…) in the element's Style, given a signal or a function of the state
 			clear.Absolute().Right(0).Top((HeightTabs - activityClearHeight) / 2)
 		}
 		clear.Children(func() {
-			clear := SecondaryButton(c.Key("clear"), locales.ClearX()).Label(locales.ClearActivityRange()).
-				Height(activityClearHeight).PaddingX(KbdPaddingX).FontSize(Scaled(TextMeta)).Shrink(0)
+			// TODO(mygo 1.0): SecondaryButton no longer takes a context: give the key to the element it makes with .Key
+			clear := SecondaryButton(locales.ClearX()).Label(locales.ClearActivityRange()).
+				Style(s.Height(activityClearHeight), s.Padding(0, KbdPaddingX, 0, KbdPaddingX), s.FontSize(Scaled(TextMeta)), s.NoShrink(true))
 			if selected.To > selected.From {
 				clear.OnClick(func() { *selected = ActivityRange{}; changed() })
 			} else {
-				clear.Disabled(true).Opacity(0)
+				// TODO(mygo 1.0): .Opacity is an attribute now: put s.Opacity(…) in the element's Style, given a signal or a function of the state
+				clear.Disabled(true).Style(ui.LiveOpacity(0))
 			}
 		})
 		n := len(buckets)
+		// TODO(mygo 1.0): HandleInput is gone: use OnPointer, OnPointerMove, OnKey, OnScroll and OnTouch
 		plot.HandleInput(func(ev ui.InputEvent) bool {
 			if n == 0 {
 				return false
@@ -100,6 +119,7 @@ func activityStrip(c *ui.Context, buckets []ActivityBucket, selected *ActivityRa
 					changed()
 				}
 			}()
+			// TODO(mygo 1.0): this ui.InputKind is gone: use OnPointer (ui.PointerEvent), OnPointerMove, OnKey (ui.KeyEvent), OnScroll, OnPinch and OnTouch
 			switch ev.Kind {
 			case ui.InputPointerDown, ui.InputPointerMove, ui.InputPointerUp:
 				// A canceled release ends the press without committing it:
@@ -111,7 +131,7 @@ func activityStrip(c *ui.Context, buckets []ActivityBucket, selected *ActivityRa
 				if ev.Button != 0 || ev.Kind != ui.InputPointerDown && !state.held {
 					return false
 				}
-				r := bound.Bounds(c)
+				r := bound.Bounds()
 				x := max(0, min(float64(n), float64(ev.X/max(r.W, 1))*float64(n)))
 				if ev.Kind == ui.InputPointerDown {
 					state.held, state.edge = true, 0
@@ -187,7 +207,7 @@ func activityStrip(c *ui.Context, buckets []ActivityBucket, selected *ActivityRa
 			// Normal traffic is a neutral face, dark enough to read on the
 			// canvas at a glance; redirects, client and server errors and
 			// slow requests carry their signal color.
-			inks := [5]ui.Color{palette.MutedForeground, palette.Info, palette.Warning, palette.Danger, palette.Danger}
+			inks := [5]s.Color{palette.MutedForeground, palette.Info, palette.Warning, palette.Danger, palette.Danger}
 			for i, bucket := range buckets {
 				total := 0
 				for _, count := range bucket {
@@ -230,9 +250,9 @@ func activityStrip(c *ui.Context, buckets []ActivityBucket, selected *ActivityRa
 			}
 		})
 		if !inline {
-			ui.Text(c, last).Font(FontMono).FontSize(Scaled(TextMeta)).TextColor(t.TextMuted).NoWrap()
+			ui.Text(last).Style(s.Font(FontMono), s.FontSize(Scaled(TextMeta)), s.TextColor(s.Palette.TextMuted), s.NoWrap(true))
 		} else if !compact {
-			ui.Text(c, locales.LastRequest(last)).FontSize(Scaled(TextMeta)).TextColor(t.TextMuted).NoWrap()
+			ui.Text(locales.LastRequest(last)).Style(s.FontSize(Scaled(TextMeta)), s.TextColor(s.Palette.TextMuted), s.NoWrap(true))
 		}
 	})
 	return strip

@@ -92,12 +92,17 @@ func drawTreeDrop(row ui.Element, visual treeDropVisual, t *ui.Theme) {
 // queueTreeDrop registers both the hover and the release on one tree row.
 // MyGo starts the drag and cancels it with Escape; the app only decides
 // where it may land.
-func (a *app) queueTreeDrop(c *ui.Context, row ui.Element, target libraryDrag, branch bool, parent string, paths map[string]bool) {
+func (a *app) queueTreeDrop(row ui.Element, target libraryDrag, branch bool, parent string, paths map[string]bool) {
+	c := ui.Current()
+	// TODO(mygo 1.0): ui.DragOver is gone: use el.OnDragOver(func(v T, over bool) { … })
+	// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 	if dragged, over := ui.DragOver[libraryDrag](row); over {
 		if _, visual, ok := a.libraryDropOnRow(row, dragged, target, branch, parent, paths); ok {
 			drawTreeDrop(row, visual, c.Theme())
 		}
 	}
+	// TODO(mygo 1.0): ui.Drop is gone: use el.OnDrop(func(v T, at ui.Point) { … })
+	// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 	if dragged, ok := ui.Drop[libraryDrag](row); ok {
 		if drop, _, valid := a.libraryDropOnRow(row, dragged, target, branch, parent, paths); valid {
 			a.pendingMove = &libraryMove{item: dragged, to: drop}

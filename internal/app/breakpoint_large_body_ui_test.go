@@ -96,9 +96,10 @@ func TestBreakpointLargeBodyScreenshots(t *testing.T) {
 					a.bpReplaceFile, a.bpReplaceSize = "/Users/demo/orders.json", 62
 				}
 				a.bpBodySeen = a.bpBody
-				tt := ui.NewTester(func(c *ui.Context) {
+				tt := ui.NewTester(func() {
+					c := ui.Current()
 					c.SetTheme(uikit.Theme(dark))
-					a.view(c)
+					a.view()
 				}, 1400, 900)
 				tt.SetLocale("en-US")
 				tt.SetScale(2)

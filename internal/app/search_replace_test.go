@@ -420,7 +420,7 @@ func TestSearchReplaceCommandsAreRegistered(t *testing.T) {
 	a, _ := searchReplaceFixture(t)
 	prepareSearch(t, a, "token", "scope")
 	var c *ui.Context
-	tt := ui.NewTester(func(ctx *ui.Context) { c = ctx; a.view(ctx) }, 1100, 800)
+	tt := ui.NewTester(func() { ctx := ui.Current(); c = ctx; a.view() }, 1100, 800)
 	tt.Frame()
 	for _, id := range []string{"search.action.replaceAll", "search.action.replace", "search.action.toggleReplace"} {
 		x := pick(a.actions(c), id)

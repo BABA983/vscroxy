@@ -146,7 +146,7 @@ func TestTabQuickPickCommandHasAKey(t *testing.T) {
 	a := workspaceApp()
 	openCleanTab(a, "Projects", "https://example.test/projects")
 	var c *ui.Context
-	tt := ui.NewTester(func(ctx *ui.Context) { c = ctx; a.view(ctx) }, 1200, 800)
+	tt := ui.NewTester(func() { ctx := ui.Current(); c = ctx; a.view() }, 1200, 800)
 	tt.Frame()
 	command := pick(a.actions(c), "tabs.search")
 	if command.id != "tabs.search" || !command.enabled {
@@ -518,7 +518,7 @@ func TestTabQuickPickScreenshots(t *testing.T) {
 				t.Helper()
 				a.appearance = appearance
 				var ctx *ui.Context
-				tt := ui.NewTester(func(ctx2 *ui.Context) { ctx = ctx2; a.view(ctx2) }, int(width), int(height))
+				tt := ui.NewTester(func() { ctx2 := ui.Current(); ctx = ctx2; a.view() }, int(width), int(height))
 				tt.SetLocale("en-US")
 				tt.SetDark(dark)
 				tt.SetScale(scale)

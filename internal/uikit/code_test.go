@@ -12,8 +12,8 @@ import (
 func TestCodeBlockCopyShowsCheckThenReturns(t *testing.T) {
 	var flash CopyFlash
 	clicks := 0
-	tt := ui.NewTester(func(c *ui.Context) {
-		CodeBlock(c, "go build ./...", func() { clicks++ }, &flash)
+	tt := ui.NewTester(func() {
+		CodeBlock("go build ./...", func() { clicks++ }, &flash)
 	}, 420, 120)
 	tt.SetLocale("en-US")
 	tt.Frame()

@@ -12,6 +12,7 @@ import (
 	"github.com/baba983/vscroxy/internal/inspect"
 	"github.com/baba983/vscroxy/internal/uikit"
 	"github.com/baba983/vscroxy/locales"
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/editor"
 	"github.com/oneo-me/onevra/source/icons/lucide"
@@ -40,14 +41,16 @@ func (a *app) openDecoder(reader *editor.State, fallback string) {
 // copied as its path, value or key, and Decode selection. The breadcrumb cache
 // is read here, so opening the menu walks a tree the frame already parsed
 // rather than parsing the body again.
-func (a *app) bodyMenu(c *ui.Context, reader *editor.State, crumbs *jsonBreadcrumbs, key string, provided jsonCrumbSource) {
+func (a *app) bodyMenu(reader *editor.State, crumbs *jsonBreadcrumbs, key string, provided jsonCrumbSource) {
+	c := ui.Current()
 	reader.ContextMenu = func(m *ui.Menu) {
 		path := a.jsonPathTrack(crumbs, key, reader, provided)
 		if len(path.Segments) > 0 {
 			if m.Item(locales.CopyJsonPath()).Chosen() {
-				a.copyJSONPath(c, path.JSONPath)
+				a.copyJSONPath(path.JSONPath)
 			}
 			if m.Item(locales.CopyJsonValue()).Disabled(path.Value == "").Chosen() {
+				// TODO(mygo 1.0): c.Services is gone: take c := ui.Current() before a goroutine starts and change signals in c.Post
 				c.Services().WriteClipboard(path.Value)
 				a.done(locales.JsonValueCopied())
 			}
@@ -63,47 +66,51 @@ func (a *app) bodyMenu(c *ui.Context, reader *editor.State, crumbs *jsonBreadcru
 	}
 }
 
-func (a *app) decoderModal(c *ui.Context) {
+func (a *app) decoderModal() {
+	c := ui.Current()
 	u := &a.decoder
 	if !u.open {
 		return
 	}
 	t := c.Theme()
+	// TODO(mygo 1.0): c.Size() returns a ui.Reader[ui.Size] (.Get().Width, .Get().Height) in 1.0: read it with Get in a binding to follow it
 	_, height := c.Size()
-	uikit.Modal(c, &u.open, locales.DecodeText2(), func() {
-		uikit.DialogColumn(c, uikit.DialogMedium).Height(min(530, height-70)).Children(func() {
-			uikit.DialogTitle(c, locales.DecodeText2())
-			ui.Row(c).Gap(t.Space(uikit.SpaceM)).AlignItems(ui.Center).Children(func() {
-				uikit.SelectLabels(c, &u.kind, []string{"Base64", "Base64 image", "JWT", "JSON", "XML", "Key-value", "URL component", "URL query", "Unix seconds", "Unix milliseconds"}, optionLabel).Label(locales.Decoder()).Width(185)
-				uikit.Meta(c, locales.LocalPreviewDoesNotChange()).Grow(1)
+	uikit.Modal(&u.open, locales.DecodeText2(), func() {
+		uikit.DialogColumn(uikit.DialogMedium).Height(min(530, height-70)).Children(func() {
+			uikit.DialogTitle(locales.DecodeText2())
+			// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			ui.Row().Style(s.Gap(t.Space(uikit.SpaceM)), s.Align(s.Center)).Children(func() {
+				uikit.SelectLabels(&u.kind, []string{"Base64", "Base64 image", "JWT", "JSON", "XML", "Key-value", "URL component", "URL query", "Unix seconds", "Unix milliseconds"}, optionLabel).Label(locales.Decoder()).Width(185)
+				uikit.Meta(locales.LocalPreviewDoesNotChange()).Grow(1)
 			})
-			ui.Column(c).Height(110).Children(func() {
-				authoredText(c, &u.input, &u.inputEditor, &u.inputFor, locales.DecodeInput(), "")
+			ui.Column().Style(s.Height(110)).Children(func() {
+				authoredText(&u.input, &u.inputEditor, &u.inputFor, locales.DecodeInput(), "")
 			})
 			if u.error != "" {
-				uikit.ErrorText(c, u.error)
+				uikit.ErrorText(u.error)
 			}
 			switch {
 			case len(u.fields) > 0:
-				decodedFields(c, u.fields)
+				decodedFields(u.fields)
 			case u.image != nil:
-				decodedImage(c, u.image, u.mediaType)
+				decodedImage(u.image, u.mediaType)
 			case u.result != nil:
-				requestCodeEditor(c, u.result)
+				requestCodeEditor(u.result)
 			default:
-				uikit.Hint(c, locales.ChooseAnEncodingAndDecode()).Grow(1)
+				uikit.Hint(locales.ChooseAnEncodingAndDecode()).Grow(1)
 			}
-			uikit.DialogFooter(c).Children(func() {
-				ui.Row(c).Disabled(u.result == nil || u.image != nil).Children(func() {
-					if uikit.SecondaryButton(c, locales.CopyResult()).Clicked() {
+			uikit.DialogFooter().Children(func() {
+				ui.Row().Disabled(u.result == nil || u.image != nil).Children(func() {
+					if uikit.SecondaryButton(locales.CopyResult()).Clicked() {
+						// TODO(mygo 1.0): c.Services is gone: take c := ui.Current() before a goroutine starts and change signals in c.Post
 						c.Services().WriteClipboard(u.result.Buffer.String())
 					}
 				})
-				ui.Spacer(c)
-				if uikit.SecondaryButton(c, locales.Close()).Clicked() {
+				ui.Spacer()
+				if uikit.SecondaryButton(locales.Close()).Clicked() {
 					u.open = false
 				}
-				if uikit.PrimaryButton(c, locales.Decode()).Clicked() {
+				if uikit.PrimaryButton(locales.Decode()).Clicked() {
 					decoded, err := inspect.DecodeValue(u.kind, u.input)
 					u.error, u.result, u.fields, u.image, u.mediaType = "", nil, nil, nil, ""
 					if err != nil {
@@ -141,13 +148,17 @@ func (a *app) decoderModal(c *ui.Context) {
 }
 
 // decodedFields shows key-value pairs as a table instead of one text blob.
-func decodedFields(c *ui.Context, fields []inspect.FormField) {
+func decodedFields(fields []inspect.FormField) {
+	c := ui.Current()
 	t := c.Theme()
-	ui.Scroll(c).Grow(1).MinHeight(0).Padding(t.Space(uikit.SpaceM)).Gap(t.Space(uikit.SpaceXS)).Children(func() {
+	// TODO(mygo 1.0): .Padding(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceXS)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	ui.ScrollView().Style(s.Grow(1), s.MinHeight(0), s.Padding(t.Space(uikit.SpaceM)), s.Gap(t.Space(uikit.SpaceXS))).Children(func() {
 		for _, field := range fields {
-			ui.Row(c).Gap(t.Space(uikit.SpaceM)).AlignItems(ui.Center).Children(func() {
-				uikit.Caption(c, field.Key).Width(uikit.WidthFieldWide).TextColor(uikit.Colors(t).MutedForeground)
-				uikit.Caption(c, field.Value).Grow(1)
+			// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			ui.Row().Style(s.Gap(t.Space(uikit.SpaceM)), s.Align(s.Center)).Children(func() {
+				uikit.Caption(field.Key).Width(uikit.WidthFieldWide).TextColor(uikit.Colors(t).MutedForeground)
+				uikit.Caption(field.Value).Grow(1)
 			})
 		}
 	})
@@ -155,12 +166,15 @@ func decodedFields(c *ui.Context, fields []inspect.FormField) {
 
 // decodedImage shows a Base64 picture at the dialog's width, never larger
 // than its source.
-func decodedImage(c *ui.Context, bitmap *ui.Bitmap, mediaType string) {
+func decodedImage(bitmap *ui.Bitmap, mediaType string) {
+	c := ui.Current()
 	t := c.Theme()
 	width, height := bitmap.Size()
-	ui.Column(c).Grow(1).AlignItems(ui.Center).Padding(t.Space(uikit.SpaceL)).Gap(t.Space(uikit.SpaceM)).Children(func() {
-		ui.Image(c, bitmap).MaxWidthPercent(100).MaxHeight(320)
-		uikit.Meta(c, fmt.Sprintf("%s · %d×%d", mediaType, width, height))
+	// TODO(mygo 1.0): .Padding(t.Space(uikit.SpaceL)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	ui.Column().Style(s.Grow(1), s.Align(s.Center), s.Padding(t.Space(uikit.SpaceL)), s.Gap(t.Space(uikit.SpaceM))).Children(func() {
+		ui.Image(bitmap).Style(s.MaxWidth(s.Percent(100)), s.MaxHeight(320))
+		uikit.Meta(fmt.Sprintf("%s · %d×%d", mediaType, width, height))
 	})
 }
 
@@ -185,7 +199,8 @@ func parseResponseCookies(headers http.Header) ([]*http.Cookie, int) {
 // The cookies are a read-only table like Postman's: request cookies name and
 // value, response cookies their attributes too. Values stay masked until the
 // reader reveals them, as dots alone.
-func (a *app) cookieView(c *ui.Context, headers http.Header, response bool, reveal *bool, save func(), width float32) {
+func (a *app) cookieView(headers http.Header, response bool, reveal *bool, save func(), width float32) {
+	c := ui.Current()
 	t := c.Theme()
 	var cookies []*http.Cookie
 	invalid := 0
@@ -201,7 +216,7 @@ func (a *app) cookieView(c *ui.Context, headers http.Header, response bool, reve
 			}
 		}
 	}
-	ui.Column(c).Fill().Children(func() {
+	ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill)).Children(func() {
 		// One row, never wrapped, as Postman puts its cookie table's actions
 		// above it: the count takes the room it needs and the actions keep
 		// their own. Under 360 points the save action moves into ⋯ so the
@@ -210,27 +225,34 @@ func (a *app) cookieView(c *ui.Context, headers http.Header, response bool, reve
 		if !response {
 			count = locales.CookieCount(len(cookies))
 		}
-		ui.Row(c).Height(uikit.HeightControl).FillWidth().Padding(0, t.Space(uikit.SpaceL)).Gap(t.Space(uikit.SpaceM)).AlignItems(ui.Center).Bind(&a.cookieBar).Children(func() {
-			uikit.Small(c, count).TextColor(t.TextMuted).Grow(1).MinWidth(0).SingleLine()
+		// TODO(mygo 1.0): .Padding(t.Space(uikit.SpaceL)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		// TODO(mygo 1.0): Bind is gone: keep the element with .Ref(&el)
+		ui.Row().Style(s.Height(uikit.HeightControl), s.Width(s.Fill), s.Padding(0, t.Space(uikit.SpaceL)), s.Gap(t.Space(uikit.SpaceM)), s.Align(s.Center)).Bind(&a.cookieBar).Children(func() {
+			uikit.Small(count).TextColor(s.Palette.TextMuted).Grow(1).MinWidth(0).SingleLine()
 
 			// Bare: a link has no chip face; the row's 8-point gap is its only chrome.
-			manage := ui.ButtonBase(c).Label(locales.ManageCookies())
-			manage.Height(uikit.HeightControlSmall).Padding(0).AlignItems(ui.Center).Shrink(0)
+			manage := ui.ButtonBase().Label(locales.ManageCookies())
+			// TODO(mygo 1.0): .Shrink is an attribute now: put s.Shrink(…) in the element's Style, given a signal or a function of the state
+			// TODO(mygo 1.0): .AlignItems is an attribute now: put s.AlignItems(…) in the element's Style, given a signal or a function of the state
+			// TODO(mygo 1.0): .Padding is an attribute now: put s.Padding(…) in the element's Style, given a signal or a function of the state
+			// TODO(mygo 1.0): .Height is an attribute now: put s.Height(…) in the element's Style, given a signal or a function of the state
+			manage.Height(uikit.HeightControlSmall).Padding(0).AlignItems(s.Center).Shrink(0)
 			manage.Children(func() {
-				uikit.Small(c, locales.ManageCookies()).TextColor(t.Accent).SingleLine()
+				uikit.Small(locales.ManageCookies()).TextColor(s.Palette.Accent).SingleLine()
 			})
-			if manage.Clicked() {
+			manage.OnClick(func() {
 				a.openCookies()
-			}
+			})
 			label, icon := locales.RevealCookieValues(), lucide.Eye()
 			if *reveal {
 				label, icon = locales.HideCookieValues(), lucide.EyeOff()
 			}
-			ui.Row(c).Shrink(0).Disabled(len(cookies) == 0).Children(func() {
-				revealButton := uikit.ToolbarButton(c, label, label, false).Size(24, 24).Padding(0).
-					Radius(uikit.RadiusInner).Justify(ui.Center).AlignItems(ui.Center)
+			ui.Row().Style(s.NoShrink(true)).Disabled(len(cookies) == 0).Children(func() {
+				revealButton := uikit.ToolbarButton(label, label, false).Size(24, 24).Padding(0).
+					Radius(uikit.RadiusInner).Justify(s.Center).AlignItems(s.Center)
 				revealButton.Children(func() {
-					ui.Icon(c, icon).Size(uikit.IconInline, uikit.IconInline)
+					ui.Icon(icon).Size(uikit.IconInline, uikit.IconInline)
 				})
 				if revealButton.Clicked() {
 					*reveal = !*reveal
@@ -240,14 +262,14 @@ func (a *app) cookieView(c *ui.Context, headers http.Header, response bool, reve
 				if save == nil || len(cookies) == 0 {
 					return
 				}
-				if uikit.SecondaryButton(c, locales.SaveCookiesToJar()).Height(uikit.HeightControlSmall).Clicked() {
+				if uikit.SecondaryButton(locales.SaveCookiesToJar()).Height(uikit.HeightControlSmall).Clicked() {
 					save()
 				}
 			}
 			switch {
 			case save == nil || len(cookies) == 0:
 			case width < 360:
-				uikit.MoreButton(c, locales.MoreCookieActions(), locales.MoreCookieActions(), func(m *ui.Menu) {
+				uikit.MoreButton(locales.MoreCookieActions(), locales.MoreCookieActions(), func(m *ui.Menu) {
 					if m.Item(locales.SaveCookiesToJar()).Chosen() {
 						save()
 					}
@@ -257,10 +279,10 @@ func (a *app) cookieView(c *ui.Context, headers http.Header, response bool, reve
 			}
 		})
 		if invalid > 0 {
-			uikit.Caption(c, locales.InvalidCookies(invalid)).TextColor(t.Warning).Padding(0, t.Space(uikit.SpaceL))
+			uikit.Caption(locales.InvalidCookies(invalid)).TextColor(s.Palette.Warning).Padding(0, t.Space(uikit.SpaceL))
 		}
 		if len(cookies) == 0 {
-			uikit.Hint(c, locales.NoCookiesRecordedOnThis()).Padding(t.Space(uikit.SpaceL))
+			uikit.Hint(locales.NoCookiesRecordedOnThis()).Padding(t.Space(uikit.SpaceL))
 			return
 		}
 		// The table scrolls under the pane's thin bar, which takes its own
@@ -296,7 +318,7 @@ func (a *app) cookieView(c *ui.Context, headers http.Header, response bool, reve
 		columns := []uikit.KeyValueColumn{
 			{Title: locales.Name(), Width: 100, Cell: func(row int, _, _ ui.Element) {
 				cookie := cookies[row]
-				uikit.Tip(c, uikit.Body(c, cookie.Name).TextColor(t.Text).SingleLine().MinWidth(0).Selectable(), cookie.Name)
+				uikit.Tip(uikit.Body(cookie.Name).TextColor(s.Palette.Text).SingleLine().MinWidth(0).Selectable(), cookie.Name)
 			}},
 			{Title: locales.Value(), Grow: 1, MinWidth: 80, Cell: func(row int, _, _ ui.Element) {
 				cookie := cookies[row]
@@ -304,53 +326,53 @@ func (a *app) cookieView(c *ui.Context, headers http.Header, response bool, reve
 				if !*reveal {
 					value = cookieDots(cookie.Value)
 				}
-				ink := t.TextMuted
+				ink := s.Palette.TextMuted
 				if *reveal {
-					ink = t.Text
+					ink = s.Palette.Text
 				}
-				text := uikit.Body(c, value).TextColor(ink).SingleLine().MinWidth(0).Selectable()
+				text := uikit.Body(value).TextColor(ink).SingleLine().MinWidth(0).Selectable()
 				if *reveal && cookie.Value != "" {
-					uikit.Tip(c, text, cookie.Value)
+					uikit.Tip(text, cookie.Value)
 				}
 			}},
 		}
 		if domain {
 			columns = append(columns, uikit.KeyValueColumn{Title: locales.Domain(), Grow: 1, MinWidth: 80, Cell: func(row int, _, _ ui.Element) {
-				cookieCell(c, cookies[row].Domain)
+				cookieCell(cookies[row].Domain)
 			}})
 		}
 		if path {
 			columns = append(columns, uikit.KeyValueColumn{Title: locales.Path(), Width: 56, Cell: func(row int, _, _ ui.Element) {
-				cookieCell(c, cookies[row].Path)
+				cookieCell(cookies[row].Path)
 			}})
 		}
 		if expires {
 			columns = append(columns, uikit.KeyValueColumn{Title: locales.CookieExpires(), Width: 100, Cell: func(row int, _, _ ui.Element) {
 				cookie := cookies[row]
 				if cookie.Expires.IsZero() {
-					cookieCell(c, locales.Session())
+					cookieCell(locales.Session())
 					return
 				}
 				at := cookie.Expires.UTC().Format("2006-01-02 15:04")
-				uikit.Tip(c, uikit.Body(c, at).TextColor(t.Text).SingleLine().MinWidth(0).Selectable(), cookie.Expires.UTC().Format(time.RFC3339))
+				uikit.Tip(uikit.Body(at).TextColor(s.Palette.Text).SingleLine().MinWidth(0).Selectable(), cookie.Expires.UTC().Format(time.RFC3339))
 			}})
 		}
 		if httpOnly {
 			columns = append(columns, uikit.KeyValueColumn{Title: locales.CookieHttpOnlyColumn(), Width: 68, Cell: func(row int, _, _ ui.Element) {
-				cookieFlag(c, cookies[row].HttpOnly)
+				cookieFlag(cookies[row].HttpOnly)
 			}})
 		}
 		if secure {
 			columns = append(columns, uikit.KeyValueColumn{Title: locales.CookieSecureColumn(), Width: 58, Cell: func(row int, _, _ ui.Element) {
-				cookieFlag(c, cookies[row].Secure)
+				cookieFlag(cookies[row].Secure)
 			}})
 		}
 		if sameSite {
 			columns = append(columns, uikit.KeyValueColumn{Title: locales.CookieSameSite(), Width: 74, Cell: func(row int, _, _ ui.Element) {
-				cookieCell(c, cookieSameSite(cookies[row].SameSite))
+				cookieCell(cookieSameSite(cookies[row].SameSite))
 			}})
 		}
-		uikit.KeyValueTable(c, uikit.KeyValueTableOptions{
+		uikit.KeyValueTable(uikit.KeyValueTableOptions{
 			Key: "cookies-" + strconv.FormatBool(response), Rows: len(cookies),
 			Columns: columns,
 		}).Padding(0, t.Space(uikit.SpaceL))
@@ -370,18 +392,18 @@ func cookieDots(value string) string {
 
 // cookieCell is one plain, selectable cell of the cookie table: an em dash
 // where the cookie has no value for it, and a tip with the whole text.
-func cookieCell(c *ui.Context, value string) {
+func cookieCell(value string) {
 	if value == "" {
-		uikit.Meta(c, "—").Selectable()
+		uikit.Meta("—").Selectable()
 		return
 	}
-	uikit.Tip(c, uikit.Body(c, value).TextColor(c.Theme().Text).SingleLine().MinWidth(0).Selectable(), value)
+	uikit.Tip(uikit.Body(value).TextColor(s.Palette.Text).SingleLine().MinWidth(0).Selectable(), value)
 }
 
 // cookieFlag is a boolean cookie attribute as the table reads it: true or
 // false, exactly as Postman shows HttpOnly and Secure.
-func cookieFlag(c *ui.Context, on bool) {
-	uikit.Body(c, strconv.FormatBool(on)).TextColor(c.Theme().Text).Selectable()
+func cookieFlag(on bool) {
+	uikit.Body(strconv.FormatBool(on)).TextColor(s.Palette.Text).Selectable()
 }
 
 // cookieSameSite is a cookie's SameSite attribute as a cell reads it. The

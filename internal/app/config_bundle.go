@@ -28,6 +28,7 @@ import (
 	"github.com/baba983/vscroxy/internal/upstream"
 	"github.com/baba983/vscroxy/locales"
 	"github.com/egoist/mygo"
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 )
 
@@ -649,22 +650,24 @@ func (a *app) readConfigImport(path string, data []byte) {
 
 // configImportDialog lists what the file holds; the parts chosen replace
 // what this computer has.
-func (a *app) configImportDialog(c *ui.Context, t *ui.Theme) {
+func (a *app) configImportDialog(t *ui.Theme) {
 	in := &a.configImport
 	if !in.open {
 		return
 	}
 	b := in.bundle
-	uikit.Modal(c, &in.open, locales.ImportConfiguration(), func() {
-		uikit.DialogColumn(c, 520).Children(func() {
-			uikit.DialogTitle(c, locales.ImportConfiguration())
-			uikit.Meta(c, locales.ExportedFile(filepath.Base(in.path), b.Exported.Local().Format("2006-01-02 15:04")))
-			uikit.Prose(c, locales.ThePartsYouChooseReplace())
-			ui.Column(c).Gap(t.Space(uikit.SpaceM)).Children(func() {
+	uikit.Modal(&in.open, locales.ImportConfiguration(), func() {
+		uikit.DialogColumn(520).Children(func() {
+			uikit.DialogTitle(locales.ImportConfiguration())
+			uikit.Meta(locales.ExportedFile(filepath.Base(in.path), b.Exported.Local().Format("2006-01-02 15:04")))
+			uikit.Prose(locales.ThePartsYouChooseReplace())
+			// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			ui.Column().Style(style.Gap(t.Space(uikit.SpaceM))).Children(func() {
 				part := func(i int, available bool, label, detail string) {
-					ui.Column(c).Gap(t.Space(uikit.SpaceHair)).Disabled(!available).Children(func() {
-						uikit.Checkbox(c, &in.parts[i], label)
-						uikit.Meta(c, detail).Padding(0, 0, 0, t.Space(uikit.Space2XL))
+					// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceHair)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+					ui.Column().Style(style.Gap(t.Space(uikit.SpaceHair))).Disabled(!available).Children(func() {
+						uikit.Checkbox(&in.parts[i], label)
+						uikit.Meta(detail).Padding(0, 0, 0, t.Space(uikit.Space2XL))
 					})
 					if !available {
 						in.parts[i] = false
@@ -681,12 +684,12 @@ func (a *app) configImportDialog(c *ui.Context, t *ui.Theme) {
 				part(partHosts, b.Hosts != nil, "Host profiles", fmt.Sprintf("%d %s, with their switches and order.", profiles, plural(profiles, "profile", "profiles")))
 				part(partSettings, b.Settings != nil, "Settings and lists", "Appearance, layout, proxy port, upstream proxy and system proxy bypass, HTTPS decryption, certificates, and the ignore and allow lists.")
 			})
-			uikit.DialogFooter(c).Children(func() {
-				if uikit.SecondaryButton(c, locales.Cancel()).Disabled(in.importing).Clicked() {
+			uikit.DialogFooter().Children(func() {
+				if uikit.SecondaryButton(locales.Cancel()).Disabled(in.importing).Clicked() {
 					in.open = false
 				}
-				ui.Row(c).Disabled(in.parts == [3]bool{} || in.importing).Children(func() {
-					if uikit.PrimaryButtonBusy(c, locales.Replace(), in.importing).Clicked() {
+				ui.Row().Disabled(in.parts == [3]bool{} || in.importing).Children(func() {
+					if uikit.PrimaryButtonBusy(locales.Replace(), in.importing).Clicked() {
 						if a.win == nil {
 							if err := a.importConfig(b, in.parts); err != nil {
 								a.fail(locales.ImportConfiguration(), err)

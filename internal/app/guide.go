@@ -18,6 +18,7 @@ import (
 	"github.com/baba983/vscroxy/internal/system"
 	"github.com/baba983/vscroxy/internal/uikit"
 	"github.com/baba983/vscroxy/locales"
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 )
 
@@ -110,34 +111,40 @@ func (a *app) advanceGuide() {
 	a.done(locales.SetupCompleteTheFirstDecrypted())
 }
 
-func (a *app) setupGuide(c *ui.Context) {
+func (a *app) setupGuide() {
+	c := ui.Current()
 	t := c.Theme()
 	a.guideChecks()
 	done, current := a.guideCurrentStep()
-	ui.Scroll(c).Fill().Padding(t.Space(uikit.Space3XL), t.Space(uikit.SpaceXL)).Children(func() {
-		ui.Column(c).Width(520).MaxWidth(520).AlignSelf(ui.Center).Gap(t.Space(uikit.SpaceL)).Label(locales.SetupGuide()).Children(func() {
-			a.guideRequestCard(c, t)
-			ui.Column(c).FillWidth().Border(1, t.Border).Radius(uikit.RadiusPanel).Background(t.Background).Children(func() {
-				ui.Row(c).FillWidth().Padding(t.Space(uikit.SpaceL), t.Space(uikit.SpaceXL)).Children(func() {
-					uikit.BodyStrong(c, locales.CaptureThisComputersTraffic())
+	// TODO(mygo 1.0): .Padding(t.Space(uikit.Space3XL)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	ui.ScrollView().Style(style.Width(style.Fill), style.Height(style.Fill), style.Padding(t.Space(uikit.Space3XL), t.Space(uikit.SpaceXL))).Children(func() {
+		// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceL)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		ui.Column().Style(style.Width(520), style.MaxWidth(520), style.AlignSelf(style.Center), style.Gap(t.Space(uikit.SpaceL))).Label(locales.SetupGuide()).Children(func() {
+			a.guideRequestCard(t)
+			ui.Column().Style(style.Width(style.Fill), style.BorderWidth(1), style.BorderColor(style.Palette.Border), style.Radius(uikit.RadiusPanel), style.Background(style.Palette.Background)).Children(func() {
+				// TODO(mygo 1.0): .Padding(t.Space(uikit.SpaceL)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+				ui.Row().Style(style.Width(style.Fill), style.Padding(t.Space(uikit.SpaceL), t.Space(uikit.SpaceXL))).Children(func() {
+					uikit.BodyStrong(locales.CaptureThisComputersTraffic())
 				})
-				ui.Divider(c)
+				ui.Divider()
+				// TODO(mygo 1.0): this loop runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 				for i, step := range guideStepTexts() {
 					if i > 0 {
-						ui.Divider(c)
+						ui.Divider()
 					}
 					// Step 3 stays open while waiting for the first request, so
 					// more apps and domains can still be ticked.
 					open := i == current || i == 2 && current == 3
-					a.guideStep(c, t, i, step.title, step.summary, done[i], i == current, open)
+					a.guideStep(t, i, step.title, step.summary, done[i], i == current, open)
 				}
-				ui.Divider(c)
-				ui.Row(c).FillWidth().Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceM)).AlignItems(ui.Center).Children(func() {
+				ui.Divider()
+				// TODO(mygo 1.0): .Padding(t.Space(uikit.SpaceXS)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+				ui.Row().Style(style.Width(style.Fill), style.Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
 					if n := len(a.flows); n > 0 {
-						uikit.Meta(c, locales.CapturedSoFar(n))
+						uikit.Meta(locales.CapturedSoFar(n))
 					}
-					ui.Spacer(c)
-					if uikit.LinkButton(c, locales.SkipGuide()).Clicked() {
+					ui.Spacer()
+					if uikit.LinkButton(locales.SkipGuide()).Clicked() {
 						a.closeGuide()
 					}
 				})
@@ -148,14 +155,18 @@ func (a *app) setupGuide(c *ui.Context) {
 
 // guideRequestCard is the request track of the first screen: one click opens
 // the built-in Playground, with no proxy or certificate setup.
-func (a *app) guideRequestCard(c *ui.Context, t *ui.Theme) {
-	ui.Row(c).FillWidth().Padding(t.Space(uikit.SpaceL), t.Space(uikit.SpaceXL)).Gap(t.Space(uikit.SpaceL)).
-		AlignItems(ui.Center).Border(1, t.Border).Radius(uikit.RadiusPanel).Background(t.Background).Children(func() {
-		ui.Column(c).Grow(1).MinWidth(0).Gap(t.Space(uikit.SpaceXS)).Children(func() {
-			uikit.BodyStrong(c, locales.SendYourFirstRequest())
-			uikit.Hint(c, locales.OpenPlaygroundNoSetup())
+func (a *app) guideRequestCard(t *ui.Theme) {
+	// TODO(mygo 1.0): .Padding(t.Space(uikit.SpaceL)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceL)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	// TODO(mygo 1.0): .Border(t.Border) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Border(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	// TODO(mygo 1.0): .Background(t.Background) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	ui.Row().Style(style.Width(style.Fill), style.Padding(t.Space(uikit.SpaceL), t.Space(uikit.SpaceXL)), style.Gap(t.Space(uikit.SpaceL)), style.Align(style.Center), style.BorderWidth(1), style.BorderColor(t.Border), style.Radius(uikit.RadiusPanel), style.Background(t.Background)).Children(func() {
+		// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceXS)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		ui.Column().Style(style.Grow(1), style.MinWidth(0), style.Gap(t.Space(uikit.SpaceXS))).Children(func() {
+			uikit.BodyStrong(locales.SendYourFirstRequest())
+			uikit.Hint(locales.OpenPlaygroundNoSetup())
 		})
-		if uikit.PrimaryButton(c, locales.OpenPlayground()).Clicked() {
+		if uikit.PrimaryButton(locales.OpenPlayground()).Clicked() {
 			a.openPlayground()
 		}
 	})
@@ -164,47 +175,51 @@ func (a *app) guideRequestCard(c *ui.Context, t *ui.Theme) {
 // guideBanner is the guide once traffic exists: the current step, its main
 // action, the full list on demand, and Skip. Completion is advanceGuide's job,
 // so this function only draws.
-func (a *app) guideBanner(c *ui.Context, t *ui.Theme) {
+func (a *app) guideBanner(t *ui.Theme) {
 	if !a.guide {
 		return
 	}
 	a.guideChecks()
 	done, current := a.guideCurrentStep()
 	steps := guideStepTexts()
-	ui.Column(c).Shrink(0).FillWidth().Children(func() {
-		ui.Row(c).MinHeight(uikit.HeightControl).Padding(0, t.Space(uikit.SpaceL)).Gap(t.Space(uikit.SpaceM)).
-			AlignItems(ui.Center).Background(uikit.Colors(t).Accent).Children(func() {
-			mark := ui.Row(c).Size(20, 20).Shrink(0).Radius(10).Justify(ui.Center).AlignItems(ui.Center).
-				Background(uikit.Colors(t).Primary).TextColor(uikit.Colors(t).PrimaryForeground)
+	ui.Column().Style(style.NoShrink(true), style.Width(style.Fill)).Children(func() {
+		// TODO(mygo 1.0): .Padding(t.Space(uikit.SpaceL)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		// TODO(mygo 1.0): .Background(uikit.Colors(t).Accent) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		ui.Row().Style(style.MinHeight(uikit.HeightControl), style.Padding(0, t.Space(uikit.SpaceL)), style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center), style.Background(uikit.Colors(t).Accent)).Children(func() {
+			// TODO(mygo 1.0): .Background(uikit.Colors(t).Primary) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			// TODO(mygo 1.0): .TextColor(uikit.Colors(t).PrimaryForeground) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			mark := ui.Row().Size(20, 20).Style(style.NoShrink(true), style.Radius(10), style.Justify(style.Center), style.Align(style.Center), style.Background(uikit.Colors(t).Primary), style.TextColor(uikit.Colors(t).PrimaryForeground))
 			mark.Children(func() {
-				uikit.Caption(c, fmt.Sprint(current+1)).FontWeight(500)
+				uikit.Caption(fmt.Sprint(current + 1)).FontWeight(500)
 			})
-			uikit.BodyStrong(c, locales.StepTitle(current+1, steps[current].title)).Grow(1).MinWidth(0).SingleLine()
-			a.guidePrimary(c, current)
+			uikit.BodyStrong(locales.StepTitle(current+1, steps[current].title)).Grow(1).MinWidth(0).SingleLine()
+			a.guidePrimary(current)
 			label := locales.ShowSteps()
 			if a.guideExpanded {
 				label = locales.HideSteps()
 			}
-			if uikit.LinkButton(c, label).Clicked() {
+			if uikit.LinkButton(label).Clicked() {
 				a.guideExpanded = !a.guideExpanded
 			}
-			if uikit.LinkButton(c, locales.SkipGuide()).Clicked() {
+			if uikit.LinkButton(locales.SkipGuide()).Clicked() {
 				a.closeGuide()
 			}
 		})
+		// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 		if a.guideExpanded {
-			ui.Divider(c)
+			ui.Divider()
 			// The bottom padding is scrollable content, so the last step can be
 			// scrolled clear of the viewport's edge and the table header below
 			// it instead of being cut in half there.
-			ui.Scroll(c).MaxHeight(12 * uikit.HeightControl).
-				PaddingBottom(t.Space(uikit.SpaceM)).Label(locales.SetupGuide()).Children(func() {
+			// TODO(mygo 1.0): .PaddingBottom(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.PaddingBottom(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			ui.ScrollView().Style(style.MaxHeight(12*uikit.HeightControl), style.Padding(0, 0, t.Space(uikit.SpaceM), 0)).Label(locales.SetupGuide()).Children(func() {
 				for i, step := range steps {
 					if i > 0 {
-						ui.Divider(c)
+						ui.Divider()
 					}
 					open := i == current || i == 2 && current == 3
-					a.guideStep(c, t, i, step.title, step.summary, done[i], i == current, open)
+					a.guideStep(t, i, step.title, step.summary, done[i], i == current, open)
 				}
 			})
 		}
@@ -213,24 +228,24 @@ func (a *app) guideBanner(c *ui.Context, t *ui.Theme) {
 
 // guidePrimary draws the one main action a step has. The full step and the
 // banner both use it, so they cannot drift apart.
-func (a *app) guidePrimary(c *ui.Context, step int) {
+func (a *app) guidePrimary(step int) {
 	switch step {
 	case 0:
 		if a.srv == nil || !a.srv.Running() {
 			// The step is called Start capturing, so its main action starts
 			// capture; Diagnostics stays available beside it in the full step.
-			if uikit.PrimaryButton(c, locales.StartCapture()).Disabled(a.srv == nil).Clicked() {
+			if uikit.PrimaryButton(locales.StartCapture()).Disabled(a.srv == nil).Clicked() {
 				go guarded(func() { a.startCapture() })
 			}
 			return
 		}
 		s := &a.systemProxy
-		if uikit.PrimaryButtonBusy(c, locales.TurnOnSystemProxy(), s.applying).Disabled(s.applying || s.checking).Clicked() {
+		if uikit.PrimaryButtonBusy(locales.TurnOnSystemProxy(), s.applying).Disabled(s.applying || s.checking).Clicked() {
 			a.setSystemProxy(true)
 		}
 	case 1:
 		s := &a.certificate
-		if uikit.PrimaryButton(c, locales.InstallAndTrust()).Disabled(s.checking).Clicked() {
+		if uikit.PrimaryButton(locales.InstallAndTrust()).Disabled(s.checking).Clicked() {
 			a.checkCertificate(true)
 		}
 	}
@@ -238,47 +253,59 @@ func (a *app) guidePrimary(c *ui.Context, step int) {
 
 // guideStep is one row of the checklist: its mark, title and summary, and
 // what it asks for while open.
-func (a *app) guideStep(c *ui.Context, t *ui.Theme, i int, title, summary string, done, current, open bool) {
+func (a *app) guideStep(t *ui.Theme, i int, title, summary string, done, current, open bool) {
 	p := uikit.Colors(t)
-	row := ui.Row(c.Key(fmt.Sprintf("guide-step-%d", i))).FillWidth().Gap(t.Space(uikit.SpaceL)).Padding(t.Space(uikit.SpaceL), t.Space(uikit.SpaceXL)).AlignItems(ui.Start)
+	// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceL)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	// TODO(mygo 1.0): .Padding(t.Space(uikit.SpaceL)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	row := ui.Row().Key(fmt.Sprintf("guide-step-%d", i)).Style(style.Width(style.Fill), style.Gap(t.Space(uikit.SpaceL)), style.Padding(t.Space(uikit.SpaceL), t.Space(uikit.SpaceXL)), style.Align(style.Start))
 	if current {
+		// TODO(mygo 1.0): .Background is an attribute now: put s.Background(…) in the element's Style, given a signal or a function of the state
 		row.Background(p.Accent)
 	}
 	row.Label(locales.StepTitle(i+1, title)).Children(func() {
-		mark := ui.Row(c).Size(20, 20).Shrink(0).Radius(10).Justify(ui.Center).AlignItems(ui.Center)
+		mark := ui.Row().Size(20, 20).Style(style.NoShrink(true), style.Radius(10), style.Justify(style.Center), style.Align(style.Center))
 		switch {
 		case done:
 			// A step that is behind you passed: green is that, and nothing
 			// else in the checklist is.
+			// TODO(mygo 1.0): .TextColor is an attribute now: put s.TextColor(…) in the element's Style, given a signal or a function of the state
+			// TODO(mygo 1.0): .Background is an attribute now: put s.Background(…) in the element's Style, given a signal or a function of the state
 			mark.Background(p.Success).TextColor(p.PrimaryForeground).Label(locales.Done()).Children(func() {
-				ui.Icon(c, checkIcon).Size(uikit.IconInline, uikit.IconInline)
+				ui.Icon(checkIcon).Size(uikit.IconInline, uikit.IconInline)
 			})
 		case current:
+			// TODO(mygo 1.0): .TextColor is an attribute now: put s.TextColor(…) in the element's Style, given a signal or a function of the state
+			// TODO(mygo 1.0): .Background is an attribute now: put s.Background(…) in the element's Style, given a signal or a function of the state
 			mark.Background(p.Primary).TextColor(p.PrimaryForeground).Children(func() {
-				uikit.Caption(c, fmt.Sprint(i+1)).FontWeight(500)
+				uikit.Caption(fmt.Sprint(i + 1)).FontWeight(500)
 			})
 		default:
+			// TODO(mygo 1.0): .TextColor is an attribute now: put s.TextColor(…) in the element's Style, given a signal or a function of the state
+			// TODO(mygo 1.0): .Background is an attribute now: put s.Background(…) in the element's Style, given a signal or a function of the state
 			mark.Background(t.Text.Alpha(0.08)).TextColor(t.TextMuted).Children(func() {
-				uikit.Caption(c, fmt.Sprint(i+1))
+				uikit.Caption(fmt.Sprint(i + 1))
 			})
 		}
-		ui.Column(c).Grow(1).MinWidth(0).Gap(t.Space(uikit.SpaceXS)).Children(func() {
-			heading := uikit.Body(c, title).TextColor(t.Text)
+		// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceXS)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		ui.Column().Style(style.Grow(1), style.MinWidth(0), style.Gap(t.Space(uikit.SpaceXS))).Children(func() {
+			heading := uikit.Body(title).TextColor(t.Text)
 			if current {
 				heading.FontWeight(500)
 			}
-			uikit.Meta(c, summary)
+			uikit.Meta(summary)
 			if open {
-				ui.Column(c).FillWidth().Gap(t.Space(uikit.SpaceM)).Padding(t.Space(uikit.SpaceXS), 0, 0, 0).Children(func() {
+				// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+				// TODO(mygo 1.0): .Padding(t.Space(uikit.SpaceXS)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+				ui.Column().Style(style.Width(style.Fill), style.Gap(t.Space(uikit.SpaceM)), style.Padding(t.Space(uikit.SpaceXS), 0, 0, 0)).Children(func() {
 					switch i {
 					case 0:
-						a.guideCapture(c, t)
+						a.guideCapture(t)
 					case 1:
-						a.guideCertificate(c, t)
+						a.guideCertificate(t)
 					case 2:
-						a.guideDecrypt(c, t)
+						a.guideDecrypt(t)
 					case 3:
-						uikit.Meta(c, locales.RulesApplyToNewConnections())
+						uikit.Meta(locales.RulesApplyToNewConnections())
 					}
 				})
 			}
@@ -286,86 +313,93 @@ func (a *app) guideStep(c *ui.Context, t *ui.Theme, i int, title, summary string
 	})
 }
 
-func (a *app) guideCapture(c *ui.Context, t *ui.Theme) {
+func (a *app) guideCapture(t *ui.Theme) {
+	// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 	if a.srv == nil || !a.srv.Running() {
-		uikit.Callout(c, uikit.CalloutWarning, locales.CaptureIsStopped(), nil)
-		ui.Row(c).Gap(t.Space(uikit.SpaceM)).Wrap().AlignItems(ui.Center).Children(func() {
+		uikit.Callout(uikit.CalloutWarning, locales.CaptureIsStopped(), nil)
+		// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		ui.Row().Style(style.Gap(t.Space(uikit.SpaceM)), style.Wrap(true), style.Align(style.Center)).Children(func() {
 			// The step is called Start capturing, so its main action starts
 			// capture; Diagnostics stays available beside it.
-			a.guidePrimary(c, 0)
-			if uikit.SecondaryButton(c, locales.DiagnoseCapture()).Clicked() {
+			a.guidePrimary(0)
+			if uikit.SecondaryButton(locales.DiagnoseCapture()).Clicked() {
 				a.openDiagnostics(nil, diagnoseMac)
 			}
 		})
 		return
 	}
-	ui.Row(c).Gap(t.Space(uikit.SpaceXS)).Children(func() {
-		uikit.Meta(c, locales.ListeningAt())
-		uikit.Meta(c, a.srv.Addr()).Font(uikit.FontMono).Selectable()
+	// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceXS)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	ui.Row().Style(style.Gap(t.Space(uikit.SpaceXS))).Children(func() {
+		uikit.Meta(locales.ListeningAt())
+		uikit.Meta(a.srv.Addr()).Font(uikit.FontMono).Selectable()
 	})
 	s := &a.systemProxy
-	ui.Row(c).Gap(t.Space(uikit.SpaceM)).Wrap().AlignItems(ui.Center).Children(func() {
-		a.guidePrimary(c, 0)
-		if uikit.SecondaryButton(c, locales.CaptureOneAppOnly()).Clicked() {
+	// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	ui.Row().Style(style.Gap(t.Space(uikit.SpaceM)), style.Wrap(true), style.Align(style.Center)).Children(func() {
+		a.guidePrimary(0)
+		if uikit.SecondaryButton(locales.CaptureOneAppOnly()).Clicked() {
 			a.openClientSetup()
 		}
 	})
 	if s.checked || s.applying {
 		status, color := a.systemProxyStatus(t)
-		uikit.Caption(c, status).TextColor(color)
+		uikit.Caption(status).TextColor(color)
 	}
 }
 
-func (a *app) guideCertificate(c *ui.Context, t *ui.Theme) {
+func (a *app) guideCertificate(t *ui.Theme) {
 	s := &a.certificate
 	status, color := a.certificateStatus(t)
-	ui.Column(c).FillWidth().Gap(t.Space(uikit.SpaceXS)).Children(func() {
-		ui.Row(c).FillWidth().Gap(t.Space(uikit.SpaceM)).AlignItems(ui.Center).Children(func() {
-			uikit.BodyStrong(c, locales.ThisComputer()).Grow(1)
-			a.guidePrimary(c, 1)
+	// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceXS)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	ui.Column().Style(style.Width(style.Fill), style.Gap(t.Space(uikit.SpaceXS))).Children(func() {
+		// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		ui.Row().Style(style.Width(style.Fill), style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
+			uikit.BodyStrong(locales.ThisComputer()).Grow(1)
+			a.guidePrimary(1)
 			// Until the check verifies trust, the Diagnostics page shows why
 			// and offers the same install fix.
 			if s.checked && (s.cert == nil || s.err != nil) {
-				if uikit.SecondaryButton(c, locales.Diagnose()).Clicked() {
+				if uikit.SecondaryButton(locales.Diagnose()).Clicked() {
 					a.openDiagnostics(nil, diagnoseMac)
 				}
 			}
 		})
-		uikit.Caption(c, status).TextColor(color)
-		a.guideCertificateRow(c, t, locales.Ios(), func() {
-			simulator := uikit.LinkButton(c, locales.Simulator())
+		uikit.Caption(status).TextColor(color)
+		a.guideCertificateRow(t, locales.Ios(), func() {
+			simulator := uikit.LinkButton(locales.Simulator())
 			if runtime.GOOS != "darwin" {
 				simulator.Disabled(true)
-				uikit.Tip(c, simulator, locales.IosSimulatorsOnlyOnMacOS())
+				uikit.Tip(simulator, locales.IosSimulatorsOnlyOnMacOS())
 			} else if simulator.Clicked() {
 				a.openClientSetupTarget(clientTargetIOS)
 			}
-			if uikit.LinkButton(c, locales.DeviceEllipsis()).Clicked() {
+			if uikit.LinkButton(locales.DeviceEllipsis()).Clicked() {
 				a.deviceUI.platform = 0
 				a.openDevices()
 			}
 		})
-		a.guideCertificateRow(c, t, locales.Android(), func() {
+		a.guideCertificateRow(t, locales.Android(), func() {
 			// The Android target lists every adb device, including the emulator,
 			// so one action covers both.
-			if uikit.LinkButton(c, locales.DeviceOrEmulatorEllipsis()).Clicked() {
+			if uikit.LinkButton(locales.DeviceOrEmulatorEllipsis()).Clicked() {
 				a.openClientSetupTarget(clientTargetAndroid)
 			}
 		})
-		a.guideCertificateRow(c, t, locales.Firefox(), func() {
-			if uikit.LinkButton(c, locales.SetUpEllipsis()).Clicked() {
+		a.guideCertificateRow(t, locales.Firefox(), func() {
+			if uikit.LinkButton(locales.SetUpEllipsis()).Clicked() {
 				a.openClientSetupTarget(clientTargetFirefox)
 			}
 		})
-		ui.Row(c).FillWidth().Gap(t.Space(uikit.SpaceM)).AlignItems(ui.Center).Wrap().Children(func() {
-			uikit.Meta(c, locales.DeveloperTools())
+		// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		ui.Row().Style(style.Width(style.Fill), style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center), style.Wrap(true)).Children(func() {
+			uikit.Meta(locales.DeveloperTools())
 			for _, tool := range []struct{ label, runtime string }{
 				{locales.NodeJs(), "Node.js"},
 				{locales.Python(), "Python"},
 				{locales.Curl(), "cURL"},
 				{locales.Java(), "Java"},
 			} {
-				if uikit.LinkButton(c, tool.label).Clicked() {
+				if uikit.LinkButton(tool.label).Clicked() {
 					if tool.runtime == clientTargetJava {
 						a.openClientSetupTarget(clientTargetJava)
 					} else {
@@ -375,21 +409,23 @@ func (a *app) guideCertificate(c *ui.Context, t *ui.Theme) {
 			}
 		})
 	})
-	uikit.Meta(c, locales.SomeAppsKeepTheirOwn())
+	uikit.Meta(locales.SomeAppsKeepTheirOwn())
 }
 
 // guideCertificateRow is one certificate target in step 2: its name and the
 // one or two ways the existing setup flows install or trust the CA.
-func (a *app) guideCertificateRow(c *ui.Context, t *ui.Theme, name string, actions func()) {
-	ui.Row(c).FillWidth().MinHeight(uikit.HeightRow).Gap(t.Space(uikit.SpaceM)).AlignItems(ui.Center).Children(func() {
-		uikit.Body(c, name).Grow(1)
+func (a *app) guideCertificateRow(t *ui.Theme, name string, actions func()) {
+	// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	ui.Row().Style(style.Width(style.Fill), style.MinHeight(uikit.HeightRow), style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
+		uikit.Body(name).Grow(1)
 		actions()
 	})
 }
 
 // guideDecrypt lists the apps and domains seen so far, each a check box
 // that adds or removes its decryption rule at once.
-func (a *app) guideDecrypt(c *ui.Context, t *ui.Theme) {
+func (a *app) guideDecrypt(t *ui.Theme) {
+	c := ui.Current()
 	cfg := a.inspectionConfig()
 	var apps []capture.SSLApp
 	for _, client := range a.clients {
@@ -413,10 +449,11 @@ func (a *app) guideDecrypt(c *ui.Context, t *ui.Theme) {
 		}
 	}
 	if len(apps) == 0 && len(hosts) == 0 {
-		uikit.Meta(c, locales.AppsAndDomainsShowHere())
+		uikit.Meta(locales.AppsAndDomainsShowHere())
 		return
 	}
 	box := func(key, label string, on bool, set func(bool)) {
+		// TODO(mygo 1.0): c.Key is gone: give an element its key with .Key(k), and keyed rows with ui.For
 		uikit.Checkbox(c.Key(key), &on, label).OnClick(func() { set(on) })
 	}
 	for _, app := range apps {
@@ -433,5 +470,5 @@ func (a *app) guideDecrypt(c *ui.Context, t *ui.Theme) {
 			a.saveSSL(next)
 		})
 	}
-	uikit.Meta(c, locales.HeadersCookiesAndBodiesOf())
+	uikit.Meta(locales.HeadersCookiesAndBodiesOf())
 }

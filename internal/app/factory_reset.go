@@ -7,15 +7,14 @@ import (
 	"github.com/baba983/vscroxy/internal/uikit"
 	"github.com/baba983/vscroxy/locales"
 	"github.com/egoist/mygo"
-	"github.com/egoist/mygo/ui"
 )
 
 // factoryResetConfirm asks before a factory reset. The reset itself is a quit
 // and a relaunch: the normal shutdown releases the system proxy and saves
 // everything, then the next launch moves the data folder aside, so nothing is
 // deleted and the old folder can be moved back.
-func (a *app) factoryResetConfirm(c *ui.Context) {
-	result := uikit.ConfirmDialog(c, &a.factoryResetOpen, uikit.ConfirmOptions{
+func (a *app) factoryResetConfirm() {
+	result := uikit.ConfirmDialog(&a.factoryResetOpen, uikit.ConfirmOptions{
 		Title:         locales.FactoryResetTitle(),
 		Message:       locales.FactoryResetMessage(shortenHome(a.dataDir)),
 		Detail:        locales.FactoryResetDetail(),

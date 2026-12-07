@@ -13,6 +13,7 @@ import (
 	"github.com/baba983/vscroxy/internal/async"
 	"github.com/baba983/vscroxy/internal/uikit"
 	"github.com/baba983/vscroxy/locales"
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 )
 
@@ -278,7 +279,8 @@ func (r *replaySetup) summary() string {
 	return strings.Join(parts, " · ")
 }
 
-func (a *app) replayModal(c *ui.Context, t *ui.Theme) {
+func (a *app) replayModal(t *ui.Theme) {
+	c := ui.Current()
 	r := &a.replayUI
 	for r.updates != nil {
 		select {
@@ -320,6 +322,7 @@ func (a *app) replayModal(c *ui.Context, t *ui.Theme) {
 	}
 drained:
 	if r.updates != nil {
+		// TODO(mygo 1.0): c.After(d) asked for a frame later; c.After(d, fn) runs fn then (returning a cancel func): change state in fn
 		c.After(100 * time.Millisecond)
 	}
 	if !r.open {
@@ -337,72 +340,75 @@ drained:
 	if r.total > 0 {
 		total = r.total
 	}
-	uikit.Modal(c, &r.open, locales.ReplayRequests(len(r.flows)), func() {
-		uikit.DialogColumn(c, uikit.DialogMedium).Children(func() {
-			uikit.DialogTitle(c, locales.ReplayRequests(len(r.flows)))
+	uikit.Modal(&r.open, locales.ReplayRequests(len(r.flows)), func() {
+		uikit.DialogColumn(uikit.DialogMedium).Children(func() {
+			uikit.DialogTitle(locales.ReplayRequests(len(r.flows)))
 			// Leave room for the input's focus ring: a scroll clips what
 			// reaches past its content edge.
-			ui.Scroll(c).MinHeight(0).Shrink(1).Gap(t.Space(uikit.SpaceXL)).Padding(0, t.Space(uikit.SpaceXS)).Children(func() {
-				uikit.Hint(c, locales.SendsInCaptureOrderThrough())
-				uikit.FormRow(c, locales.TimeoutPerRequestSeconds0(), "", timeoutProblem, func() {
-					uikit.InputState(c, &r.timeout, timeoutProblem != "").Label(locales.ReplayTimeout()).Disabled(r.updates != nil)
+			// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceXL)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			// TODO(mygo 1.0): .Padding(t.Space(uikit.SpaceXS)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			ui.ScrollView().Style(style.MinHeight(0), style.Shrink(1), style.Gap(t.Space(uikit.SpaceXL)), style.Padding(0, t.Space(uikit.SpaceXS))).Children(func() {
+				uikit.Hint(locales.SendsInCaptureOrderThrough())
+				uikit.FormRow(locales.TimeoutPerRequestSeconds0(), "", timeoutProblem, func() {
+					uikit.InputState(&r.timeout, timeoutProblem != "").Label(locales.ReplayTimeout()).Disabled(r.updates != nil)
 				})
-				uikit.FormRow(c, locales.RepeatEachRequest(), locales.RepeatDescription(replayMaxRepeat), "", func() {
-					uikit.Input(c, &r.repeat).Label(locales.ReplayRepeats()).Disabled(r.updates != nil)
+				uikit.FormRow(locales.RepeatEachRequest(), locales.RepeatDescription(replayMaxRepeat), "", func() {
+					uikit.Input(&r.repeat).Label(locales.ReplayRepeats()).Disabled(r.updates != nil)
 				})
-				ui.Row(c).Gap(t.Space(uikit.SpaceL)).Children(func() {
-					ui.Column(c).Grow(1).MinWidth(0).Children(func() {
-						uikit.FormRow(c, locales.Concurrency(), locales.ConcurrencyDescription(replayMaxConcurrency), "", func() {
-							uikit.Input(c, &r.concurrency).Label(locales.ReplayConcurrency()).Disabled(r.updates != nil)
+				// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceL)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+				ui.Row().Style(style.Gap(t.Space(uikit.SpaceL))).Children(func() {
+					ui.Column().Style(style.Grow(1), style.MinWidth(0)).Children(func() {
+						uikit.FormRow(locales.Concurrency(), locales.ConcurrencyDescription(replayMaxConcurrency), "", func() {
+							uikit.Input(&r.concurrency).Label(locales.ReplayConcurrency()).Disabled(r.updates != nil)
 						})
 					})
-					ui.Column(c).Grow(1).MinWidth(0).Children(func() {
-						uikit.FormRow(c, locales.IntervalBetweenStartsMs(), locales.IntervalDescription(replayMaxIntervalMS), "", func() {
-							uikit.Input(c, &r.interval).Label(locales.ReplayInterval()).Disabled(r.updates != nil)
+					ui.Column().Style(style.Grow(1), style.MinWidth(0)).Children(func() {
+						uikit.FormRow(locales.IntervalBetweenStartsMs(), locales.IntervalDescription(replayMaxIntervalMS), "", func() {
+							uikit.Input(&r.interval).Label(locales.ReplayInterval()).Disabled(r.updates != nil)
 						})
 					})
 				})
 				if inputProblem != "" {
-					uikit.Callout(c, uikit.CalloutDanger, inputProblem, nil)
+					uikit.Callout(uikit.CalloutDanger, inputProblem, nil)
 				} else {
-					uikit.Meta(c, locales.TotalSends(total))
+					uikit.Meta(locales.TotalSends(total))
 				}
 				if a.srv != nil && a.srv.NoCaching() {
-					uikit.Body(c, locales.NoCachingIsOnConditional()).TextColor(t.Accent)
+					uikit.Body(locales.NoCachingIsOnConditional()).TextColor(t.Accent)
 				}
 				if r.updates != nil || r.finished {
 					fraction := 0.0
 					if r.total > 0 {
 						fraction = float64(r.done) / float64(r.total)
 					}
-					uikit.ProgressBar(c, fraction, locales.ReplayProgress())
+					uikit.ProgressBar(fraction, locales.ReplayProgress())
 					if r.updates != nil {
 						line := locales.StartedFailed(r.done, r.total, r.failed)
 						if r.canceled > 0 {
 							line += locales.CanceledCount(r.canceled)
 						}
-						uikit.Body(c, line)
+						uikit.Body(line)
 						if r.stopped {
-							uikit.Hint(c, locales.StoppingNoNewSendsIn())
+							uikit.Hint(locales.StoppingNoNewSendsIn())
 						}
 					}
 				}
 				if r.finished {
-					uikit.Body(c, r.summary())
+					uikit.Body(r.summary())
 				}
 				if r.problem != "" {
-					uikit.Tip(c, uikit.ErrorText(c, r.problem).MaxLines(3), r.problem)
+					uikit.Tip(uikit.ErrorText(r.problem).MaxLines(3), r.problem)
 				}
 			})
-			uikit.DialogFooter(c).Children(func() {
-				if r.cancel != nil && uikit.SecondaryButton(c, locales.StopReplay()).Clicked() {
+			uikit.DialogFooter().Children(func() {
+				if r.cancel != nil && uikit.SecondaryButton(locales.StopReplay()).Clicked() {
 					r.stopped = true
 					r.cancel()
 				}
-				if uikit.SecondaryButton(c, locales.Close()).Clicked() {
+				if uikit.SecondaryButton(locales.Close()).Clicked() {
 					r.open = false
 				}
-				if uikit.PrimaryButton(c, locales.SendReplays()).Disabled(!valid || len(r.flows) == 0 || r.updates != nil || r.finished || r.done > 0 || a.srv == nil).Clicked() {
+				if uikit.PrimaryButton(locales.SendReplays()).Disabled(!valid || len(r.flows) == 0 || r.updates != nil || r.finished || r.done > 0 || a.srv == nil).Clicked() {
 					a.startReplay(seconds)
 				}
 			})

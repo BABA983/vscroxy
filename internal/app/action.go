@@ -8,6 +8,7 @@ import (
 
 	"github.com/baba983/vscroxy/internal/uikit"
 	"github.com/baba983/vscroxy/locales"
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 )
 
@@ -157,8 +158,8 @@ func pick(actions []action, id string) action {
 }
 
 // pickActions finds the global actions with ids, in that order.
-func (a *app) pickActions(c *ui.Context, ids ...string) []action {
-	all := a.actions(c)
+func (a *app) pickActions(ids ...string) []action {
+	all := a.actions()
 	picked := make([]action, 0, len(ids))
 	for _, id := range ids {
 		if x := pick(all, id); x.id != "" {
@@ -192,9 +193,11 @@ func actionMenu(m *ui.Menu, actions []action) {
 			// app's own icons use rather than the platform's 16-point box.
 			item.Content(func(content ui.MenuItemContent) {
 				ctx := content.Context
-				ui.Row(ctx).FillWidth().Gap(ctx.Theme().Space(uikit.SpaceM)).AlignItems(ui.Center).Children(func() {
+				// TODO(mygo 1.0): .Gap(ctx.Theme().Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+				ui.Row(ctx).Style(style.Width(style.Fill), style.Gap(ctx.Theme().Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
 					if x.icon != nil {
-						ui.Icon(ctx, x.icon).Size(uikit.IconInline, uikit.IconInline).TextColor(content.Muted).Shrink(0)
+						// TODO(mygo 1.0): .TextColor(content.Muted) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+						ui.Icon(ctx, x.icon).Size(uikit.IconInline, uikit.IconInline).Style(style.TextColor(content.Muted), style.NoShrink(true))
 					}
 					uikit.Body(ctx, x.label).TextColor(content.Text).Grow(1).SingleLine()
 					if key != "" {
@@ -224,26 +227,26 @@ func actionMenu(m *ui.Menu, actions []action) {
 // actionButton is a button for the global action id, labelled for its place.
 // primaryActionButton is the one filled action a screen is for, such as
 // Send. It keeps the same enabled state and hint as actionButton.
-func (a *app) primaryActionButton(c *ui.Context, id, label string) ui.Element {
-	x := pick(a.actions(c), id)
+func (a *app) primaryActionButton(id, label string) ui.Element {
+	x := pick(a.actions(), id)
 	if x.id == "" {
 		return ui.Element{}
 	}
 	text, keys := x.tip()
-	b := uikit.TipKeys(c, uikit.PrimaryButton(c, label).Disabled(!x.enabled), text, keys...)
+	b := uikit.TipKeys(uikit.PrimaryButton(label).Disabled(!x.enabled), text, keys...)
 	if b.Clicked() {
 		x.run()
 	}
 	return b
 }
 
-func (a *app) actionButton(c *ui.Context, id, label string) ui.Element {
-	x := pick(a.actions(c), id)
+func (a *app) actionButton(id, label string) ui.Element {
+	x := pick(a.actions(), id)
 	if x.id == "" {
 		return ui.Element{}
 	}
 	text, keys := x.tip()
-	b := uikit.TipKeys(c, uikit.SecondaryButton(c, label).Disabled(!x.enabled), text, keys...)
+	b := uikit.TipKeys(uikit.SecondaryButton(label).Disabled(!x.enabled), text, keys...)
 	if b.Clicked() {
 		x.run()
 	}
@@ -287,14 +290,15 @@ func nativeAccelerator(x action, takesText bool) string {
 // mutually exclusive commands, such as Start and Stop capture: only the first
 // enabled command in registry order is subscribed, so a key never runs two
 // handlers.
-func (a *app) actionShortcuts(c *ui.Context) {
+func (a *app) actionShortcuts() {
+	c := ui.Current()
 	type binding struct {
 		run      func()
 		shortcut shortcut
 	}
 	var bindings []binding
 	seen := make(map[shortcut]bool)
-	for _, x := range a.actions(c) {
+	for _, x := range a.actions() {
 		if !x.enabled {
 			continue
 		}
@@ -310,19 +314,21 @@ func (a *app) actionShortcuts(c *ui.Context) {
 		}
 	}
 	for _, b := range bindings {
+		// TODO(mygo 1.0): c.OnShortcut is gone: ui.Shortcut(mods, key, fn), for as long as the component is shown; for the keys while the focus is inside an element, el.OnShortcut(mods, key, fn)
 		c.OnShortcut(b.shortcut.mods, b.shortcut.key, b.run)
 	}
 }
 
 // Native menu callbacks enter the next build, rather than retaining a Context
 // or invoking commands behind a modal. Modal focus is outside content.
-func (a *app) nativeMenuActions(c *ui.Context) {
+func (a *app) nativeMenuActions() {
+	c := ui.Current()
 	w := &a.workbench
 	pending := w.menuAction
 	w.menuAction = ""
 	_, toolsSave := a.profileToSave()
-	for _, x := range a.actions(c) {
-		available := x.enabled && w.content.FocusWithin(c)
+	for _, x := range a.actions() {
+		available := x.enabled && w.content.FocusWithin()
 		if a.page == pageSettings && a.toolsOpen {
 			// A tool in front has one menu command of its own: Save.
 			available = x.id == "request.save" && toolsSave
@@ -337,6 +343,7 @@ func (a *app) nativeMenuActions(c *ui.Context) {
 		}
 		if pending == x.id && available {
 			x.run()
+			// TODO(mygo 1.0): c.Invalidate is gone: change a signal, and what reads it updates (from a goroutine, in c.Post)
 			c.Invalidate()
 		}
 	}

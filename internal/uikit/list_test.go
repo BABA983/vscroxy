@@ -3,6 +3,7 @@ package uikit
 import (
 	"testing"
 
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 )
 
@@ -10,13 +11,16 @@ import (
 // marker at its leading edge without the caller doing either.
 func TestDataListDrawsTheSelectionMarker(t *testing.T) {
 	selected := 1
+	// TODO(mygo 1.0): ui.ListState is gone: List takes items, a key and a row function; selection is a *ui.Signal[K] or a *ui.Set[K]
 	state := ui.ListState{Selected: &selected}
-	tt := ui.NewTester(func(c *ui.Context) {
+	tt := ui.NewTester(func() {
+		c := ui.Current()
 		c.SetTheme(Theme(false))
-		ui.Column(c).Fill().Background(Colors(c.Theme()).Background).Children(func() {
-			DataListIndexed(c, &state, 2, func(i int) {
-				ui.Text(c, []string{"First", "Second"}[i]).Height(HeightRow).Padding(0, 8)
-			}).Height(HeightRow * 2)
+		// TODO(mygo 1.0): .Background(Colors(c.Theme()).Background) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill), s.Background(Colors(c.Theme()).Background)).Children(func() {
+			DataListIndexed(&state, 2, func(i int) {
+				ui.Text([]string{"First", "Second"}[i]).Style(s.Height(HeightRow), s.Padding(0, 8))
+			}).Style(s.Height(HeightRow * 2))
 		})
 	}, 320, 120)
 	tt.Frame()

@@ -84,7 +84,7 @@ func TestMultipartContentTypeScreenshots(t *testing.T) {
 				a := multipartContentTypeApp(t)
 				a.showFieldContentTypes = true
 				var ctx *ui.Context
-				tt := ui.NewTester(func(c *ui.Context) { ctx = c; a.view(c) }, 1440, 900)
+				tt := ui.NewTester(func() { c := ui.Current(); ctx = c; a.view() }, 1440, 900)
 				tt.SetLocale("en-US")
 				tt.SetDark(dark)
 				tt.SetScale(float32(scale))

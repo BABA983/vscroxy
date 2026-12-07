@@ -16,10 +16,12 @@ import (
 
 	"github.com/baba983/vscroxy/internal/request"
 	"github.com/baba983/vscroxy/locales"
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/editor"
 )
 
+// TODO(mygo 1.0): ui.ListState is gone: List takes items, a key and a row function; selection is a *ui.Signal[K] or a *ui.Set[K]
 type experimentWorkbench struct {
 	// limits are the configured history caps, shared by the writer.
 	limits                           experimentLimits
@@ -115,7 +117,8 @@ func (s *experimentWorkbench) close() {
 	}
 }
 
-func (a *app) checkpointExperiments(c *ui.Context) {
+func (a *app) checkpointExperiments() {
+	c := ui.Current()
 	s := &a.experiments
 	if s.path == "" || s.readOnly || s.closed {
 		return
@@ -140,6 +143,7 @@ func (a *app) checkpointExperiments(c *ui.Context) {
 			s.persist()
 			s.changed = time.Time{}
 		} else {
+			// TODO(mygo 1.0): c.After(d) asked for a frame later; c.After(d, fn) runs fn then (returning a cancel func): change state in fn
 			c.After(500 * time.Millisecond)
 		}
 	}
@@ -263,7 +267,7 @@ func (r experimentRecord) compared(ignore string) flow {
 	return f
 }
 
-func (a *app) experimentsModal(c *ui.Context, t *ui.Theme) {
+func (a *app) experimentsModal(t *ui.Theme) {
 	s := &a.experiments
 	if !s.open {
 		return
@@ -274,11 +278,12 @@ func (a *app) experimentsModal(c *ui.Context, t *ui.Theme) {
 	} else if s.draftKey != "" {
 		title = locales.TitleDraft(title)
 	}
-	uikit.Modal(c, &s.open, title, func() { a.experimentsView(c, t, false) })
+	uikit.Modal(&s.open, title, func() { a.experimentsView(t, false) })
 }
 
 // The retained-run reader is shared by the resource page and scoped history.
-func (a *app) experimentsView(c *ui.Context, t *ui.Theme, inline bool) {
+func (a *app) experimentsView(t *ui.Theme, inline bool) {
+	c := ui.Current()
 	s := &a.experiments
 	if selected := s.record(s.picked); selected == nil || !s.includes(*selected) {
 		s.picked = 0
@@ -289,27 +294,36 @@ func (a *app) experimentsView(c *ui.Context, t *ui.Theme, inline bool) {
 			}
 		}
 	}
+	// TODO(mygo 1.0): c.Size() returns a ui.Reader[ui.Size] (.Get().Width, .Get().Height) in 1.0: read it with Get in a binding to follow it
 	width, height := c.Size()
-	panel := ui.Column(c).Gap(t.Space(uikit.SpaceM))
+	// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	panel := ui.Column().Style(style.Gap(t.Space(uikit.SpaceM)))
 	if inline {
+		// TODO(mygo 1.0): .Padding is an attribute now: put s.Padding(…) in the element's Style, given a signal or a function of the state
+		// TODO(mygo 1.0): .MinHeight is an attribute now: put s.MinHeight(…) in the element's Style, given a signal or a function of the state
+		// TODO(mygo 1.0): .FillWidth is an attribute now: put s.FillWidth(…) in the element's Style, given a signal or a function of the state
+		// TODO(mygo 1.0): .Grow is an attribute now: put s.Grow(…) in the element's Style, given a signal or a function of the state
 		panel.Grow(1).FillWidth().MinHeight(0).Padding(t.Space(uikit.SpaceL))
 	} else {
+		// TODO(mygo 1.0): .Height is an attribute now: put s.Height(…) in the element's Style, given a signal or a function of the state
+		// TODO(mygo 1.0): .Width is an attribute now: put s.Width(…) in the element's Style, given a signal or a function of the state
 		panel.Width(min(1200, width-80)).Height(height - 100)
 	}
 	panel.Children(func() {
-		ui.Row(c).Height(uikit.HeightTabs).Gap(t.Space(uikit.SpaceM)).AlignItems(ui.Center).Children(func() {
+		// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		ui.Row().Style(style.Height(uikit.HeightTabs), style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
 			title := locales.RunsPage()
 			if s.scope != nil {
 				title = locales.TitleSource(title)
 			} else if s.draftKey != "" {
 				title = locales.TitleDraft(title)
 			}
-			uikit.DialogTitle(c, title).Grow(1)
-			uikit.Tip(c, uikit.Glyph(c, infoIcon).TextColor(t.TextMuted), locales.PrivateLocalSnapshotsMayContain())
-			if uikit.SecondaryButton(c, locales.ClearHistory()).Disabled(s.readOnly || len(s.log.Records) == 0).Clicked() {
+			uikit.DialogTitle(title).Grow(1)
+			uikit.Tip(uikit.Glyph(infoIcon).TextColor(t.TextMuted), locales.PrivateLocalSnapshotsMayContain())
+			if uikit.SecondaryButton(locales.ClearHistory()).Disabled(s.readOnly || len(s.log.Records) == 0).Clicked() {
 				s.clearing = true
 			}
-			if uikit.SecondaryButton(c, locales.Close()).Clicked() {
+			if uikit.SecondaryButton(locales.Close()).Clicked() {
 				s.open = false
 				if inline {
 					a.showRequestWorkspace()
@@ -317,10 +331,11 @@ func (a *app) experimentsView(c *ui.Context, t *ui.Theme, inline bool) {
 			}
 		})
 		if s.problem != "" {
-			uikit.Callout(c, uikit.CalloutDanger, s.problem, nil)
+			uikit.Callout(uikit.CalloutDanger, s.problem, nil)
 		}
-		ui.Row(c).Gap(t.Space(uikit.SpaceM)).Children(func() {
-			historyFilters(c, &s.status, &s.sourceFilter)
+		// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		ui.Row().Style(style.Gap(t.Space(uikit.SpaceM))).Children(func() {
+			historyFilters(&s.status, &s.sourceFilter)
 		})
 		visible := make([]experimentRecord, 0, len(s.log.Records))
 		for _, r := range s.log.Records {
@@ -338,21 +353,25 @@ func (a *app) experimentsView(c *ui.Context, t *ui.Theme, inline bool) {
 		s.records.Selected = &selected
 		s.records.Key = func(i int) any { return visible[i].ID }
 		s.records.Label = func(i int) string { return locales.ExperimentNumber(visible[i].ID) }
-		ui.Row(c).Grow(1).MinHeight(0).Border(1, t.Border).Radius(uikit.RadiusControl).AlignItems(ui.Stretch).Children(func() {
-			ui.Scroll(c).Width(220).MinHeight(0).Padding(t.Space(uikit.SpaceXS)).Gap(t.Space(uikit.SpaceS)).Children(func() {
-				a.debugDrafts(c)
+		// TODO(mygo 1.0): .Border(t.Border) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Border(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		ui.Row().Style(style.Grow(1), style.MinHeight(0), style.BorderWidth(1), style.BorderColor(t.Border), style.Radius(uikit.RadiusControl), style.Align(style.Stretch)).Children(func() {
+			// TODO(mygo 1.0): .Padding(t.Space(uikit.SpaceXS)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceS)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			ui.ScrollView().Style(style.Width(220), style.MinHeight(0), style.Padding(t.Space(uikit.SpaceXS)), style.Gap(t.Space(uikit.SpaceS))).Children(func() {
+				a.debugDrafts()
 				if len(visible) == 0 {
-					uikit.Hint(c, locales.SendARequestToRecord())
+					uikit.Hint(locales.SendARequestToRecord())
 				}
-				uikit.DataList(c, &s.records, len(visible), func(row ui.ListRow) {
+				uikit.DataList(&s.records, len(visible), func(row ui.ListRow) {
 					r := visible[row.Index]
 					label := fmt.Sprintf("#%d · %s", r.ID, r.At.Local().Format("01-02 15:04:05"))
 					if r.ID == s.log.Baseline {
 						label += " · " + locales.Baseline()
 					}
-					uikit.ContextMenu(c, uikit.Tip(c, ui.Column(c).Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceM)).Children(func() {
-						uikit.Caption(c, label).FontFeatures("tnum").SingleLine()
-						uikit.Meta(c, r.Summary).SingleLine()
+					// TODO(mygo 1.0): .Padding(t.Space(uikit.SpaceXS)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+					uikit.ContextMenu(uikit.Tip(ui.Column().Style(style.Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceM))).Children(func() {
+						uikit.Caption(label).FontFeatures("tnum").SingleLine()
+						uikit.Meta(r.Summary).SingleLine()
 					}), r.Draft.Method+" "+r.Draft.URL+"\n"+r.Summary),
 						func(m *ui.Menu) { actionMenu(m, a.runCompareActions(runTarget(r))) })
 				}).FillWidth()
@@ -360,8 +379,10 @@ func (a *app) experimentsView(c *ui.Context, t *ui.Theme, inline bool) {
 					s.pick(visible[selected].ID)
 				}
 			})
-			ui.Divider(c)
-			ui.Column(c).Grow(1).MinWidth(0).Padding(t.Space(uikit.SpaceM)).Gap(t.Space(uikit.SpaceM)).Children(func() {
+			ui.Divider()
+			// TODO(mygo 1.0): .Padding(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			ui.Column().Style(style.Grow(1), style.MinWidth(0), style.Padding(t.Space(uikit.SpaceM)), style.Gap(t.Space(uikit.SpaceM))).Children(func() {
 				r := s.record(s.picked)
 				if r == nil {
 					message := locales.SendRequestForExperiment()
@@ -371,36 +392,37 @@ func (a *app) experimentsView(c *ui.Context, t *ui.Theme, inline bool) {
 						message = locales.ExperimentsNoRetainedDraft()
 					}
 					if s.scope == nil {
-						uikit.EmptyState(c, locales.NoRetainedRuns(), message, nil)
+						uikit.EmptyState(locales.NoRetainedRuns(), message, nil)
 					} else {
-						uikit.Body(c, message)
+						uikit.Body(message)
 					}
 					if s.scope != nil {
 						f := s.scope.Exchange.flow()
-						uikit.Tip(c, uikit.Body(c, locales.SourceNumber(f.id, f.method, f.url, f.status)).FontFeatures("tnum").SingleLine(), f.url)
+						uikit.Tip(uikit.Body(locales.SourceNumber(f.id, f.method, f.url, f.status)).FontFeatures("tnum").SingleLine(), f.url)
 						if s.reader == nil {
 							s.reader = &editor.State{Buffer: editor.NewBuffer(f.body(true)), ReadOnly: true, Label: locales.SourceSnapshotLabel(), NoScrollPastEnd: true}
 						}
-						requestCodeEditor(c, s.reader)
+						requestCodeEditor(s.reader)
 					}
 					return
 				}
-				uikit.Tip(c, uikit.Body(c, locales.RunDraft(r.ID, r.Draft.Method, r.Draft.URL)).FontFeatures("tnum").FontWeight(500).SingleLine(), r.Draft.URL)
-				uikit.Meta(c, locales.ExperimentEnvironment(r.Summary, cmp.Or(r.Environment, locales.NoneLower()))).FontFeatures("tnum")
+				uikit.Tip(uikit.Body(locales.RunDraft(r.ID, r.Draft.Method, r.Draft.URL)).FontFeatures("tnum").FontWeight(500).SingleLine(), r.Draft.URL)
+				uikit.Meta(locales.ExperimentEnvironment(r.Summary, cmp.Or(r.Environment, locales.NoneLower()))).FontFeatures("tnum")
 				if r.Outcome != "" {
-					uikit.Meta(c, r.Outcome)
+					uikit.Meta(r.Outcome)
 				}
 				origin := slices.IndexFunc(a.documents, func(d *requestDocument) bool { return r.DraftKey != "" && d.debugKey == r.DraftKey })
-				ui.Row(c).Gap(t.Space(uikit.SpaceXS)).Wrap().AlignItems(ui.Center).Children(func() {
-					if uikit.PrimaryButton(c, locales.OpenAsDraft()).Clicked() {
+				// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceXS)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+				ui.Row().Style(style.Gap(t.Space(uikit.SpaceXS)), style.Wrap(true), style.Align(style.Center)).Children(func() {
+					if uikit.PrimaryButton(locales.OpenAsDraft()).Clicked() {
 						a.openRecord(*r)
 						s.open = false
 					}
-					if uikit.SecondaryButton(c, locales.SetBaseline()).Clicked() {
+					if uikit.SecondaryButton(locales.SetBaseline()).Clicked() {
 						s.log.Baseline, s.left = r.ID, r.ID
 						s.persist()
 					}
-					uikit.MoreMenu(c, locales.RunActions(), func(m *ui.Menu) {
+					uikit.MoreMenu(locales.RunActions(), func(m *ui.Menu) {
 						var items []action
 						items = append(items,
 							do("run.trace", locales.TraceSource(), func() { a.openDebugHistory(r.Source) }).
@@ -424,33 +446,34 @@ func (a *app) experimentsView(c *ui.Context, t *ui.Theme, inline bool) {
 						actionMenu(m, items)
 					})
 				})
-				ui.Row(c).Gap(t.Space(uikit.SpaceM)).Children(func() {
-					uikit.Input(c, &s.note).Label(locales.ExperimentNote()).Placeholder(locales.WhatDidThisAttemptTest()).Grow(1)
-					if uikit.SecondaryButton(c, locales.SaveNote()).Clicked() {
+				// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+				ui.Row().Style(style.Gap(t.Space(uikit.SpaceM))).Children(func() {
+					uikit.Input(&s.note).Label(locales.ExperimentNote()).Placeholder(locales.WhatDidThisAttemptTest()).Grow(1)
+					if uikit.SecondaryButton(locales.SaveNote()).Clicked() {
 						r.Note = s.note
 						s.persist()
 					}
 				})
-				a.debugWire(c, *r)
-				uikit.TabStrip(c, func() {
-					if uikit.Tabs(c, &s.tab, "", locales.RecordedResult(), locales.CompareRuns(), locales.CompareSource(), locales.SentRequest(), locales.Console(), locales.Variables()).Gap(0).Changed() {
+				a.debugWire(*r)
+				uikit.TabStrip(func() {
+					if uikit.Tabs(&s.tab, "", locales.RecordedResult(), locales.CompareRuns(), locales.CompareSource(), locales.SentRequest(), locales.Console(), locales.Variables()).Gap(0).Changed() {
 						s.reader = nil
 					}
 				}).Height(uikit.HeightTabs).FillWidth()
 				if s.tab == 5 {
-					uikit.Meta(c, locales.ReferencedValuesAfterPreScript())
+					uikit.Meta(locales.ReferencedValuesAfterPreScript())
 					if r.Variables == nil {
-						uikit.Caption(c, locales.NoVariableSnapshotRetainedOlder())
+						uikit.Caption(locales.NoVariableSnapshotRetainedOlder())
 					}
-					a.variableRows(c, r.Variables, &s.revealVars, nil)
+					a.variableRows(r.Variables, &s.revealVars, nil)
 					return
 				}
 				if s.tab == 4 {
-					runConsole(c, r.Console)
+					runConsole(r.Console)
 					return
 				}
 				if s.tab == 3 {
-					uikit.Meta(c, locales.InitialClientRequestAfterVariables())
+					uikit.Meta(locales.InitialClientRequestAfterVariables())
 					if s.reader == nil {
 						text := "Request was not prepared. The editable draft snapshot is retained."
 						if f := r.Exchange; f != nil {
@@ -461,22 +484,23 @@ func (a *app) experimentsView(c *ui.Context, t *ui.Theme, inline bool) {
 						}
 						s.reader = &editor.State{Buffer: editor.NewBuffer(text), ReadOnly: true, NoScrollPastEnd: true, SoftWrap: true, Label: locales.SentRequestSnapshot()}
 					}
-					requestCodeEditor(c, s.reader)
+					requestCodeEditor(s.reader)
 					return
 				}
 				if s.tab == 2 {
-					s.compareSource(c, *r, &a.diffSplit)
+					s.compareSource(*r, &a.diffSplit)
 					return
 				}
+				// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 				if s.tab == 1 {
-					if uikit.Input(c, &s.ignore).Label(locales.IgnoreJsonKeys()).Placeholder(locales.IgnoreTopLevelResponseJson()).Changed() {
+					if uikit.Input(&s.ignore).Label(locales.IgnoreJsonKeys()).Placeholder(locales.IgnoreTopLevelResponseJson()).Changed() {
 						s.comparison.diffPart = ""
 					}
-					uikit.Meta(c, locales.ComparisonOnlyOriginalSnapshotsRemain())
+					uikit.Meta(locales.ComparisonOnlyOriginalSnapshotsRemain())
 					if left := s.record(cmp.Or(s.left, s.log.Baseline)); left != nil && left.ID != r.ID {
-						s.comparison.compare(c, left.compared(s.ignore), r.compared(s.ignore), [2]string{fmt.Sprintf("Run #%d", left.ID), fmt.Sprintf("Run #%d", r.ID)}, &a.diffSplit, nil, nil)
+						s.comparison.compare(left.compared(s.ignore), r.compared(s.ignore), [2]string{fmt.Sprintf("Run #%d", left.ID), fmt.Sprintf("Run #%d", r.ID)}, &a.diffSplit, nil, nil)
 					} else {
-						uikit.EmptyState(c, locales.ChooseABaseline(), locales.ChooseAnotherRunAsLeft(), nil)
+						uikit.EmptyState(locales.ChooseABaseline(), locales.ChooseAnotherRunAsLeft(), nil)
 					}
 				} else {
 					if s.reader == nil {
@@ -485,18 +509,20 @@ func (a *app) experimentsView(c *ui.Context, t *ui.Theme, inline bool) {
 					if len(r.Tests) > 0 {
 						// The checks read as the runner's rows: a mark and the
 						// assertion, with a failure's reason beneath it.
-						ui.Scroll(c).Shrink(0).MaxHeight(160).Padding(t.Space(uikit.SpaceM), t.Space(uikit.SpaceL)).Gap(t.Space(uikit.SpaceS)).Children(func() {
+						// TODO(mygo 1.0): .Padding(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+						// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceS)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+						ui.ScrollView().Style(style.NoShrink(true), style.MaxHeight(160), style.Padding(t.Space(uikit.SpaceM), t.Space(uikit.SpaceL)), style.Gap(t.Space(uikit.SpaceS))).Children(func() {
 							for _, result := range r.Tests {
-								testResultRow(c, result, a.openTestDiff)
+								testResultRow(result, a.openTestDiff)
 							}
 						})
 					}
-					requestCodeEditor(c, s.reader)
+					requestCodeEditor(s.reader)
 				}
 			})
 		})
 	})
-	if result := uikit.ConfirmDialog(c, &s.clearing, uikit.ConfirmOptions{
+	if result := uikit.ConfirmDialog(&s.clearing, uikit.ConfirmOptions{
 		Title:         locales.ClearHistory2(),
 		Message:       locales.ThisRemovesTheRetainedRuns(),
 		Severity:      uikit.SeverityDanger,

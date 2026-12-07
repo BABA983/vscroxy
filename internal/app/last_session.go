@@ -347,6 +347,7 @@ func (a *app) restoreLastSessionViews(state lastSessionState) {
 		if view.picked < 0 {
 			view.pickedID = 0
 		}
+		// TODO(mygo 1.0): ui.Selection is gone: a multiple selection is a *ui.Set[K] (ui.NewSet[K]()) given to the collection's .SelectMany, one row a *ui.Signal[K] given to .Select
 		var chosen ui.Selection[int]
 		for _, id := range saved.Chosen {
 			chosen.Add(id)

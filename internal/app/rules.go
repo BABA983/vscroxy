@@ -23,6 +23,7 @@ import (
 	"github.com/baba983/vscroxy/internal/uikit"
 	"github.com/baba983/vscroxy/locales"
 	"github.com/egoist/mygo"
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/editor"
 	"github.com/oneo-me/onevra/source/icons/lucide"
@@ -41,6 +42,8 @@ const (
 	ruleFilterNetwork
 )
 
+// TODO(mygo 1.0): ui.ListState is gone: List takes items, a key and a row function; selection is a *ui.Signal[K] or a *ui.Set[K]
+// TODO(mygo 1.0): ui.Selection is gone: a multiple selection is a *ui.Set[K] (ui.NewSet[K]()) given to the collection's .SelectMany, one row a *ui.Signal[K] given to .Select
 // ruleEditor is the Rules page of Tools: the rule being edited and the
 // request the rules are tested against.
 type ruleEditor struct {
@@ -543,10 +546,12 @@ func (a *app) ruleRows() []int {
 // edited. Testing a request numbers the rules that act on it in the order
 // they act, and fades the others. Mocks is the same page for the Map Local
 // rules alone.
-func (a *app) rulesPage(c *ui.Context, t *ui.Theme, top float32, active bool) {
+func (a *app) rulesPage(t *ui.Theme, top float32, active bool) {
+	c := ui.Current()
 	e := &a.ruleUI
 	mocks := a.toolsPage == "mocks"
 	if active {
+		// TODO(mygo 1.0): c.OnShortcut is gone: ui.Shortcut(mods, key, fn), for as long as the component is shown; for the keys while the focus is inside an element, el.OnShortcut(mods, key, fn)
 		c.OnShortcut(ui.Cmd, ui.KeyF, func() {
 			e.focusSearch++
 			a.invalidate()
@@ -598,37 +603,43 @@ func (a *app) rulesPage(c *ui.Context, t *ui.Theme, top float32, active bool) {
 	if testing {
 		preview = capture.PreviewRules(a.rules, req, a.breakOn)
 	}
-	ui.Column(c).Width(300).MinHeight(0).Padding(top, t.Space(uikit.SpaceL), t.Space(uikit.SpaceL), t.Space(uikit.SpaceL)).Gap(t.Space(uikit.SpaceM)).Children(func() {
-		ui.Row(c).Gap(t.Space(uikit.SpaceXS)).AlignItems(ui.Center).Children(func() {
-			uikit.Heading(c, title).TextColor(t.Text).Grow(1)
-			if uikit.RowIconButton(c, locales.NewRule(), locales.NewRule(), plusIcon).Clicked() {
+	// TODO(mygo 1.0): .Padding(t.Space(uikit.SpaceL)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	ui.Column().Style(style.Width(300), style.MinHeight(0), style.Padding(top, t.Space(uikit.SpaceL), t.Space(uikit.SpaceL), t.Space(uikit.SpaceL)), style.Gap(t.Space(uikit.SpaceM))).Children(func() {
+		// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceXS)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		ui.Row().Style(style.Gap(t.Space(uikit.SpaceXS)), style.Align(style.Center)).Children(func() {
+			uikit.Heading(title).TextColor(t.Text).Grow(1)
+			if uikit.RowIconButton(locales.NewRule(), locales.NewRule(), plusIcon).Clicked() {
 				a.editRule(-1, capture.Rule{Type: kind})
 			}
 		})
+		// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 		if !mocks && e.filter != ruleFilterAll {
-			ui.Row(c).AlignItems(ui.Center).Gap(t.Space(uikit.SpaceXS)).Children(func() {
-				uikit.Meta(c, locales.RulesShowingOnly(e.filter.label())).Grow(1).SingleLine()
-				if uikit.LinkButton(c, locales.Clear()).Clicked() {
+			// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceXS)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			ui.Row().Style(style.Align(style.Center), style.Gap(t.Space(uikit.SpaceXS))).Children(func() {
+				uikit.Meta(locales.RulesShowingOnly(e.filter.label())).Grow(1).SingleLine()
+				if uikit.LinkButton(locales.Clear()).Clicked() {
 					e.filter, e.open = ruleFilterAll, false
+					// TODO(mygo 1.0): c.Invalidate is gone: change a signal, and what reads it updates (from a goroutine, in c.Post)
 					c.Invalidate()
 				}
 			})
 		}
-		uikit.Tip(c, uikit.Input(c, &e.test).Label(locales.TestARequest()).Placeholder(locales.TestUrlPlaceholder()), locales.MethodUrlAppHeaderValue()+"\n"+locales.TestGetHttpsApiExample()).Font(uikit.FontMono).FillWidth()
+		uikit.Tip(uikit.Input(&e.test).Label(locales.TestARequest()).Placeholder(locales.TestUrlPlaceholder()), locales.MethodUrlAppHeaderValue()+"\n"+locales.TestGetHttpsApiExample()).Font(uikit.FontMono).FillWidth()
 		if e.draft.Operation != "" || slices.ContainsFunc(a.rules, func(r capture.Rule) bool { return r.Operation != "" }) {
-			uikit.Tip(c, uikit.TextArea(c, &e.testBody).Label(locales.TestGraphqlBody()).Placeholder(`{"query":"query Search { items { id } }"}`).Height(80).FillWidth().Font(uikit.FontMono),
+			uikit.Tip(uikit.TextArea(&e.testBody).Label(locales.TestGraphqlBody()).Placeholder(`{"query":"query Search { items { id } }"}`).Height(80).FillWidth().Font(uikit.FontMono),
 				locales.PostUsesJsonByDefault())
 			if testing && e.testProblem != "" {
-				uikit.Hint(c, locales.GraphqlNotVerified(e.testProblem))
+				uikit.Hint(locales.GraphqlNotVerified(e.testProblem))
 			}
 		}
 		switch {
 		case strings.TrimSpace(e.test) == "" && mocks:
-			uikit.Meta(c, locales.LocalFilesAndCodeMocks())
+			uikit.Meta(locales.LocalFilesAndCodeMocks())
 		case strings.TrimSpace(e.test) == "":
-			uikit.Meta(c, locales.RulesAreTriedFromThe())
+			uikit.Meta(locales.RulesAreTriedFromThe())
 		case !testing:
-			uikit.Meta(c, locales.EnterAUrlThenApp())
+			uikit.Meta(locales.EnterAUrlThenApp())
 		default:
 			acting := 0
 			for _, p := range preview {
@@ -638,20 +649,20 @@ func (a *app) rulesPage(c *ui.Context, t *ui.Theme, top float32, active bool) {
 			if acting > 0 {
 				summary = locales.RulesActInOrder(acting)
 			}
-			uikit.Meta(c, summary).SingleLine()
+			uikit.Meta(summary).SingleLine()
 			for _, p := range preview {
 				if p.Step > 0 && p.Reason != "" {
-					uikit.Meta(c, p.Reason)
+					uikit.Meta(p.Reason)
 				}
 			}
 		}
-		a.ruleScenario(c)
-		a.ruleSearch(c, t)
-		a.ruleBulkBar(c, t)
+		a.ruleScenario()
+		a.ruleSearch(t)
+		a.ruleBulkBar(t)
 		listed := a.ruleListRows()
 		if strings.TrimSpace(e.query) != "" && !slices.ContainsFunc(listed, func(row ruleListRow) bool { return row.index >= 0 }) {
-			uikit.EmptyState(c, locales.NoMatchingRules(), locales.NoRulesMatch(strings.TrimSpace(e.query)), func() {
-				if uikit.PrimaryButton(c, locales.ClearRuleFilter()).Clicked() {
+			uikit.EmptyState(locales.NoMatchingRules(), locales.NoRulesMatch(strings.TrimSpace(e.query)), func() {
+				if uikit.PrimaryButton(locales.ClearRuleFilter()).Clicked() {
 					e.query = ""
 					e.chosen.Clear()
 					e.focusSearch++
@@ -660,25 +671,27 @@ func (a *app) rulesPage(c *ui.Context, t *ui.Theme, top float32, active bool) {
 			})
 			return
 		}
-		a.ruleList(c, t, listed, preview, active)
+		a.ruleList(t, listed, preview, active)
 	})
-	ui.Divider(c)
-	ui.Column(c).Grow(1).MinWidth(0).MinHeight(0).Padding(top, t.Space(uikit.SpaceXL), t.Space(uikit.SpaceL), t.Space(uikit.SpaceXL)).Gap(t.Space(uikit.SpaceL)).Children(func() {
+	ui.Divider()
+	// TODO(mygo 1.0): .Padding(t.Space(uikit.SpaceXL)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceL)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	ui.Column().Style(style.Grow(1), style.MinWidth(0), style.MinHeight(0), style.Padding(top, t.Space(uikit.SpaceXL), t.Space(uikit.SpaceL), t.Space(uikit.SpaceXL)), style.Gap(t.Space(uikit.SpaceL))).Children(func() {
 		if !e.open {
 			empty, hint := locales.NoRules(), locales.RulesEmptyHint()
 			if mocks {
 				empty, hint = locales.NoMocks(), locales.MocksEmptyHint()
 			}
-			uikit.EmptyState(c, empty, hint, func() {
-				if uikit.PrimaryButton(c, locales.NewRule()).Clicked() {
+			uikit.EmptyState(empty, hint, func() {
+				if uikit.PrimaryButton(locales.NewRule()).Clicked() {
 					a.editRule(-1, capture.Rule{Type: kind})
 				}
 			})
 			return
 		}
-		a.ruleDetail(c, t)
+		a.ruleDetail(t)
 	})
-	switch uikit.ConfirmDialog(c, &e.deleting, uikit.ConfirmOptions{
+	switch uikit.ConfirmDialog(&e.deleting, uikit.ConfirmOptions{
 		Title:         locales.DeleteRuleTitle(),
 		Message:       locales.DeleteRuleMessage(),
 		Severity:      uikit.SeverityDanger,
@@ -701,7 +714,7 @@ func (a *app) rulesPage(c *ui.Context, t *ui.Theme, top float32, active bool) {
 		e.deleting = false
 	}
 	indices := a.selectedRuleIndexes()
-	switch uikit.ConfirmDialog(c, &e.deletingSelected, uikit.ConfirmOptions{
+	switch uikit.ConfirmDialog(&e.deletingSelected, uikit.ConfirmOptions{
 		Title:         locales.DeleteSelectedRulesTitle(len(indices)),
 		Message:       locales.DeleteSelectedRulesMessage(),
 		Severity:      uikit.SeverityDanger,
@@ -722,10 +735,10 @@ func (a *app) rulesPage(c *ui.Context, t *ui.Theme, top float32, active bool) {
 
 // ruleSearch filters the list by name, type or match URL. It is above the
 // list, so Ctrl/Cmd+F in this page reaches it without a global shortcut.
-func (a *app) ruleSearch(c *ui.Context, t *ui.Theme) {
+func (a *app) ruleSearch(t *ui.Theme) {
 	e := &a.ruleUI
-	ui.Row(c).Children(func() {
-		field, input := uikit.SearchFieldInput(c, &e.query, locales.SearchRules(), locales.SearchRules(), false)
+	ui.Row().Children(func() {
+		field, input := uikit.SearchFieldInput(&e.query, locales.SearchRules(), locales.SearchRules(), false)
 		field.FillWidth()
 		input.FocusBind(&e.focusSearch, e.focusSearch)
 		if input.Changed() {
@@ -760,21 +773,22 @@ func (a *app) selectedRuleIndexes() []int {
 
 // ruleBulkBar switches or deletes every chosen rule at once, once two are
 // chosen, as the capture table's selection bar does.
-func (a *app) ruleBulkBar(c *ui.Context, t *ui.Theme) {
+func (a *app) ruleBulkBar(t *ui.Theme) {
 	e := &a.ruleUI
 	indices := a.selectedRuleIndexes()
 	if len(indices) < 2 {
 		return
 	}
-	ui.Row(c).Gap(t.Space(uikit.SpaceS)).AlignItems(ui.Center).Children(func() {
-		uikit.Caption(c, locales.RulesChosen(len(indices))).Grow(1).SingleLine()
-		if uikit.CompactButton(c, locales.EnableSelectedRules()).Clicked() {
+	// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceS)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	ui.Row().Style(style.Gap(t.Space(uikit.SpaceS)), style.Align(style.Center)).Children(func() {
+		uikit.Caption(locales.RulesChosen(len(indices))).Grow(1).SingleLine()
+		if uikit.CompactButton(locales.EnableSelectedRules()).Clicked() {
 			a.setSelectedRulesDisabled(indices, false)
 		}
-		if uikit.CompactButton(c, locales.DisableSelectedRules()).Clicked() {
+		if uikit.CompactButton(locales.DisableSelectedRules()).Clicked() {
 			a.setSelectedRulesDisabled(indices, true)
 		}
-		if uikit.CompactButton(c, locales.DeleteSelectedRules()).Clicked() {
+		if uikit.CompactButton(locales.DeleteSelectedRules()).Clicked() {
 			e.deletingSelected = true
 		}
 	})
@@ -826,7 +840,7 @@ func (a *app) deleteSelectedRules(indices []int) {
 }
 
 // ruleScenario chooses the one scenario whose rules apply, if any.
-func (a *app) ruleScenario(c *ui.Context) {
+func (a *app) ruleScenario() {
 	var names []string
 	for _, r := range a.rules {
 		if r.Scenario != "" && !slices.Contains(names, r.Scenario) {
@@ -841,7 +855,7 @@ func (a *app) ruleScenario(c *ui.Context) {
 	if active != "" {
 		current = locales.ScenarioLabel(active)
 	}
-	uikit.Tip(c, uikit.MenuSelect(c, current, func(m *ui.Menu) {
+	uikit.Tip(uikit.MenuSelect(current, func(m *ui.Menu) {
 		if m.Item(locales.NoScenario()).Radio(active == "").Chosen() {
 			a.selectRuleScenario("")
 		}
@@ -942,7 +956,8 @@ func (a *app) folderCount(path string) int {
 
 // ruleList is the rules with their switches, in the order they are tried;
 // dragging a row moves it.
-func (a *app) ruleList(c *ui.Context, t *ui.Theme, rows []ruleListRow, preview []capture.RulePreview, active bool) {
+func (a *app) ruleList(t *ui.Theme, rows []ruleListRow, preview []capture.RulePreview, active bool) {
+	c := ui.Current()
 	e := &a.ruleUI
 	choice := -1
 	for i, row := range rows {
@@ -991,17 +1006,23 @@ func (a *app) ruleList(c *ui.Context, t *ui.Theme, rows []ruleListRow, preview [
 	}
 	// A pick list, as the Host profiles: the rows draw the rounded selection.
 	pick := *t
-	pick.Accent, pick.AccentText = ui.Color{}, t.Text
+	pick.Accent, pick.AccentText = style.Color{}, t.Text
 	c.SetTheme(&pick)
-	ui.List(c, &e.list, len(rows)).Label(locales.Rules()).Grow(1).MinHeight(0).Gap(t.Space(uikit.SpaceHair)).Rows(func(row ui.ListRow) {
+	// TODO(mygo 1.0): ui.List takes the items and a key in 1.0, not a *ListState: ui.List(items, func(it T) K { … }, func(it T, r ui.ListRow) { … }); what ListState held are the list's methods (.Select, .SelectMany, .FollowEnd, .RowHeight…)
+	// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceHair)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	// TODO(mygo 1.0): .Rows is not in 1.0: see docs/ui/migration.md
+	ui.List(&e.list, len(rows)).Label(locales.Rules()).Style(style.Grow(1), style.MinHeight(0), style.Gap(t.Space(uikit.SpaceHair))).Rows(func(row ui.ListRow) {
 		c := row.Context
 		c.SetTheme(t)
 		entry := rows[row.Index]
 		if entry.index < 0 {
 			collapsed := a.ruleUI.collapsed[entry.folder]
-			line := ui.Row(c).MinHeight(uikit.HeightTabs).Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceM)).Gap(t.Space(uikit.SpaceM)).AlignItems(ui.Center).Radius(uikit.RadiusControl)
+			// TODO(mygo 1.0): .Padding(t.Space(uikit.SpaceXS)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			line := ui.Row(c).Style(style.MinHeight(uikit.HeightTabs), style.Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceM)), style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center), style.Radius(uikit.RadiusControl))
 			line.Children(func() {
-				ui.Box(c).Width(float32(entry.depth-1) * 16)
+				// TODO(mygo 1.0): .Width(float32(entry.depth-1) * 16) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Width(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+				ui.Box(c).Style(style.Width(float32(entry.depth-1) * 16))
 				icon, label := chevronIcon, locales.CollapseFolder(entry.folder)
 				if collapsed {
 					icon, label = statusMoreIcon, locales.ExpandFolder(entry.folder)
@@ -1018,7 +1039,9 @@ func (a *app) ruleList(c *ui.Context, t *ui.Theme, rows []ruleListRow, preview [
 		}
 		i := entry.index
 		r := a.rules[i]
-		line := ui.Row(c).MinHeight(uikit.HeightControl+12).Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceM)).Gap(t.Space(uikit.SpaceM)).AlignItems(ui.Center).Radius(uikit.RadiusControl)
+		// TODO(mygo 1.0): .Padding(t.Space(uikit.SpaceXS)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		line := ui.Row(c).Style(style.MinHeight(uikit.HeightControl+12), style.Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceM)), style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center), style.Radius(uikit.RadiusControl))
 		if row.Selected() || entry.index == e.index {
 			uikit.Selected(c, line, active)
 		}
@@ -1029,12 +1052,14 @@ func (a *app) ruleList(c *ui.Context, t *ui.Theme, rows []ruleListRow, preview [
 				uikit.Tip(c, line, p.Reason)
 			}
 			if p.Step == 0 {
-				line.Opacity(0.45)
+				// TODO(mygo 1.0): .Opacity is an attribute now: put s.Opacity(…) in the element's Style, given a signal or a function of the state
+				line.Style(ui.LiveOpacity(0.45))
 			}
 		}
 		line.Children(func() {
 			if entry.depth > 0 {
-				ui.Box(c).Width(float32(entry.depth) * 16)
+				// TODO(mygo 1.0): .Width(float32(entry.depth) * 16) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Width(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+				ui.Box(c).Style(style.Width(float32(entry.depth) * 16))
 			}
 			on := !r.Disabled
 			if uikit.Switch(c, &on).Label(locales.EnableRule(i + 1)).Changed() {
@@ -1050,16 +1075,19 @@ func (a *app) ruleList(c *ui.Context, t *ui.Theme, rows []ruleListRow, preview [
 				kind = locales.BlockDropConnection()
 			}
 			uikit.Tip(c, uikit.Glyph(c, icon), kind)
-			ui.Column(c).Grow(1).MinWidth(0).Children(func() {
-				ui.Row(c).Gap(t.Space(uikit.SpaceM)).AlignItems(ui.Center).Children(func() {
+			ui.Column(c).Style(style.Grow(1), style.MinWidth(0)).Children(func() {
+				// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+				ui.Row(c).Style(style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
 					uikit.Body(c, cmp.Or(r.Name, r.Match)).TextColor(t.Text).Grow(1).SingleLine()
 					if r.Scenario != "" {
 						uikit.Tip(c, uikit.Meta(c, r.Scenario).MaxWidth(96).SingleLine(), locales.InScenario(r.Scenario))
 					}
+					// TODO(mygo 1.0): this switch runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 					switch {
 					case p.Step > 0:
 						pal := uikit.Colors(t)
-						ui.Box(c).Size(16, 16).Radius(8).Background(pal.Primary).AlignItems(ui.Center).Justify(ui.Center).
+						// TODO(mygo 1.0): .Background(pal.Primary) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+						ui.Box(c).Size(16, 16).Style(style.Radius(8), style.Background(pal.Primary), style.Align(style.Center), style.Justify(style.Center)).
 							Label(locales.ActsOrdinal(ordinal(p.Step))).Children(func() {
 							uikit.Caption(c, strconv.Itoa(p.Step)).FontWeight(500).TextColor(pal.PrimaryForeground).FontFeatures("tnum")
 						})
@@ -1070,7 +1098,8 @@ func (a *app) ruleList(c *ui.Context, t *ui.Theme, rows []ruleListRow, preview [
 						}
 					}
 				})
-				ui.Row(c).Gap(t.Space(uikit.SpaceM)).AlignItems(ui.Center).Children(func() {
+				// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+				ui.Row(c).Style(style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
 					summary := ruleSummary(r)
 					uikit.Tip(c, uikit.Meta(c, summary).Font(uikit.FontMono).Grow(1).MaxLines(2), summary)
 				})
@@ -1097,17 +1126,19 @@ func ordinal(n int) string {
 }
 
 // ruleDetail edits the chosen rule: what it matches, what it does, Save.
-func (a *app) ruleDetail(c *ui.Context, t *ui.Theme) {
+func (a *app) ruleDetail(t *ui.Theme) {
+	c := ui.Current()
 	e := &a.ruleUI
 	breakpoint := e.kind == "Request breakpoint" || e.kind == "Response breakpoint" || e.kind == "WebSocket message breakpoint"
-	ui.Row(c).Gap(t.Space(uikit.SpaceM)).AlignItems(ui.Center).Children(func() {
-		uikit.Input(c, &e.draft.Name).Label(locales.RuleName()).Placeholder(cmp.Or(e.draft.Match, locales.UntitledRule())).Grow(1).MaxWidth(360).Height(uikit.HeightControl)
+	// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	ui.Row().Style(style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
+		uikit.Input(&e.draft.Name).Label(locales.RuleName()).Placeholder(cmp.Or(e.draft.Match, locales.UntitledRule())).Grow(1).MaxWidth(360).Height(uikit.HeightControl)
 		on := !e.draft.Disabled
-		if uikit.Switch(c, &on).Label(locales.RuleEnabled()).Changed() {
+		if uikit.Switch(&on).Label(locales.RuleEnabled()).Changed() {
 			e.draft.Disabled = !on
 		}
-		ui.Spacer(c)
-		uikit.MoreMenu(c, locales.RuleActions(), func(m *ui.Menu) {
+		ui.Spacer()
+		uikit.MoreMenu(locales.RuleActions(), func(m *ui.Menu) {
 			i := e.index
 			actionMenu(m, []action{
 				do("rules.up", locales.MoveUp(), func() { a.moveRules([]int{i}, i-1) }).when(i > 0, locales.AlreadyTriedFirst()).in("order"),
@@ -1117,40 +1148,42 @@ func (a *app) ruleDetail(c *ui.Context, t *ui.Theme) {
 		})
 	})
 	// Each rule's form starts at its top, not where the last one was scrolled.
-	ui.Scroll(c.Key(fmt.Sprint("rule-form", e.index))).Grow(1).MinHeight(0).Children(func() {
-		ui.Form(c, func() {
-			uikit.FormRow(c, locales.TypeText(), "", "", func() {
+	ui.ScrollView().Key(fmt.Sprint("rule-form", e.index)).Style(style.Grow(1), style.MinHeight(0)).Children(func() {
+		ui.Form(func() {
+			uikit.FormRow(locales.TypeText(), "", "", func() {
 				labels := ruleLabels
 				if a.toolsPage == "mocks" {
 					labels = []string{"Map Local", "Code Mock"}
 				}
-				uikit.Select(c, &e.kind, labels).Label(locales.RuleType()).Width(uikit.WidthFieldWide)
+				uikit.Select(&e.kind, labels).Label(locales.RuleType()).Width(uikit.WidthFieldWide)
 			})
-			uikit.FormRow(c, locales.Method(), "", "", func() {
-				uikit.Input(c, &e.draft.Method).Width(95).Label(locales.MatchMethod()).Placeholder(locales.Any()).Font(uikit.FontMono)
+			uikit.FormRow(locales.Method(), "", "", func() {
+				uikit.Input(&e.draft.Method).Width(95).Label(locales.MatchMethod()).Placeholder(locales.Any()).Font(uikit.FontMono)
 			})
-			uikit.FormRow(c, locales.Url(), urlHelp()[max(slices.Index([]string{rules.URLContains, rules.URLWildcard, rules.URLRegex}, e.draft.MatchMode), 0)], "", func() {
-				ui.Row(c).Gap(t.Space(uikit.SpaceM)).FillWidth().Children(func() {
+			uikit.FormRow(locales.Url(), urlHelp()[max(slices.Index([]string{rules.URLContains, rules.URLWildcard, rules.URLRegex}, e.draft.MatchMode), 0)], "", func() {
+				// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+				ui.Row().Style(style.Gap(t.Space(uikit.SpaceM)), style.Width(style.Fill)).Children(func() {
 					modes := []string{rules.URLContains, rules.URLWildcard, rules.URLRegex}
 					mode := max(slices.Index(modes, e.draft.MatchMode), 0)
-					uikit.Segmented(c, &mode, locales.Contains(), locales.Wildcard(), locales.Regex()).Label(locales.UrlMatch())
+					uikit.Segmented(&mode, locales.Contains(), locales.Wildcard(), locales.Regex()).Label(locales.UrlMatch())
 					e.draft.MatchMode = modes[mode]
-					uikit.Input(c, &e.draft.Match).Label(locales.MatchUrl()).Placeholder(urlPlaceholders[mode]).Font(uikit.FontMono).Grow(1).MinWidth(0)
+					uikit.Input(&e.draft.Match).Label(locales.MatchUrl()).Placeholder(urlPlaceholders[mode]).Font(uikit.FontMono).Grow(1).MinWidth(0)
 				})
 			})
-			uikit.FormRow(c, locales.Apps(), locales.CommaSeparatedAppNamesMatches(), "", func() {
-				uikit.Input(c, &e.apps).Label(locales.MatchApps()).Placeholder(locales.Any()).FillWidth()
+			uikit.FormRow(locales.Apps(), locales.CommaSeparatedAppNamesMatches(), "", func() {
+				uikit.Input(&e.apps).Label(locales.MatchApps()).Placeholder(locales.Any()).FillWidth()
 			})
-			uikit.FormRow(c, locales.RequestHeadersLabel(), "", "", func() { a.ruleHeaderConditions(c, t) })
+			uikit.FormRow(locales.RequestHeadersLabel(), "", "", func() { a.ruleHeaderConditions(t) })
+			// TODO(mygo 1.0): this switch runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 			switch e.kind {
 			case "Network conditions":
-				uikit.FormRow(c, locales.CopyPreset(), locales.CopiesValuesLaterPresetEdits(), "", func() {
+				uikit.FormRow(locales.CopyPreset(), locales.CopiesValuesLaterPresetEdits(), "", func() {
 					presets := a.networkPresets()
 					names := make([]string, 0, len(presets))
 					for _, p := range presets {
 						names = append(names, p.Name)
 					}
-					uikit.Select(c, &e.networkPreset, names).Label(locales.NetworkRulePreset()).Placeholder(locales.ChooseAPreset()).Width(uikit.WidthWide).OnChange(func() {
+					uikit.Select(&e.networkPreset, names).Label(locales.NetworkRulePreset()).Placeholder(locales.ChooseAPreset()).Width(uikit.WidthWide).OnChange(func() {
 						for _, p := range a.networkPresets() {
 							if p.Name == e.networkPreset {
 								e.network = newNetworkDraft(p)
@@ -1159,117 +1192,123 @@ func (a *app) ruleDetail(c *ui.Context, t *ui.Theme) {
 						}
 					})
 				})
-				uikit.FormRow(c, locales.Conditions(), locales.FirstMatchingNetworkRuleReplaces(), "", func() { e.network.fields(c) })
-				uikit.FormRow(c, locales.Scope(), "", "", func() {
-					uikit.Meta(c, locales.HttpInspectedHttpsAndSse2())
+				uikit.FormRow(locales.Conditions(), locales.FirstMatchingNetworkRuleReplaces(), "", func() { e.network.fields() })
+				uikit.FormRow(locales.Scope(), "", "", func() {
+					uikit.Meta(locales.HttpInspectedHttpsAndSse2())
 				})
 			case "Map Local":
 				a.loadRuleBody()
-				uikit.FormRow(c, locales.ResponseFrom(), locales.AFileUpTo8(), "", func() {
-					ui.Column(c).Gap(t.Space(uikit.SpaceXS)).FillWidth().Children(func() {
-						ui.Row(c).Gap(t.Space(uikit.SpaceM)).FillWidth().Children(func() {
-							uikit.Input(c, &e.draft.Target).Label(locales.ResponseFile()).Placeholder(locales.AFileOrAFolder()).Font(uikit.FontMono).Grow(1)
-							if uikit.SecondaryButton(c, locales.File2()).Clicked() {
+				uikit.FormRow(locales.ResponseFrom(), locales.AFileUpTo8(), "", func() {
+					// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceXS)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+					ui.Column().Style(style.Gap(t.Space(uikit.SpaceXS)), style.Width(style.Fill)).Children(func() {
+						// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+						ui.Row().Style(style.Gap(t.Space(uikit.SpaceM)), style.Width(style.Fill)).Children(func() {
+							uikit.Input(&e.draft.Target).Label(locales.ResponseFile()).Placeholder(locales.AFileOrAFolder()).Font(uikit.FontMono).Grow(1)
+							if uikit.SecondaryButton(locales.File2()).Clicked() {
 								a.browseRuleFile(false)
 							}
-							if uikit.SecondaryButton(c, locales.Folder()).Clicked() {
+							if uikit.SecondaryButton(locales.Folder()).Clicked() {
 								a.browseRuleFile(true)
 							}
 						})
 						if e.draft.Target != "" {
-							uikit.Tip(c, uikit.Meta(c, e.draft.Target).Font(uikit.FontMono).SingleLine().TruncateMiddle().MinWidth(0), e.draft.Target)
+							uikit.Tip(uikit.Meta(e.draft.Target).Font(uikit.FontMono).SingleLine().TruncateMiddle().MinWidth(0), e.draft.Target)
 						}
 					})
 				})
-				uikit.FormRow(c, locales.DelayMs(), locales.DelayMapLocalHelp(), "", func() {
-					uikit.Input(c, &e.delay).Label(locales.DelayMs()).Placeholder("0").Font(uikit.FontMono).Width(uikit.WidthFieldWide)
+				uikit.FormRow(locales.DelayMs(), locales.DelayMapLocalHelp(), "", func() {
+					uikit.Input(&e.delay).Label(locales.DelayMs()).Placeholder("0").Font(uikit.FontMono).Width(uikit.WidthFieldWide)
 				})
 				if !e.bodyDir {
-					uikit.FormRowTall(c, locales.Body(), cmp.Or(e.bodyNote, locales.SaveRuleWritesItTo()), "", func() ui.Element {
+					uikit.FormRowTall(locales.Body(), cmp.Or(e.bodyNote, locales.SaveRuleWritesItTo()), "", func() ui.Element {
 						if e.body == nil {
-							return uikit.Hint(c, e.bodyNote)
+							return uikit.Hint(e.bodyNote)
 						}
 						e.body.Font = ui.Font{Family: uikit.FontMono, Size: uikit.TextBody}
 						e.body.Theme = uikit.EditorThemeFor(t, e.body.Focused())
-						return ui.Box(c).Height(180).FillWidth().Border(1, t.Border).Radius(uikit.RadiusControl).Children(func() {
-							editor.View(c, e.body).Grow(1).FillWidth().FocusRing(true)
+						// TODO(mygo 1.0): .Border(t.Border) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Border(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+						return ui.Box().Style(style.Height(180), style.Width(style.Fill), style.BorderWidth(1), style.BorderColor(t.Border), style.Radius(uikit.RadiusControl)).Children(func() {
+							editor.View(e.body).Grow(1).FillWidth().FocusRing(true)
 						})
 					})
 				}
 				if e.bodyDir {
-					uikit.FormRow(c, locales.StripPath(), locales.ApiUsers42JsonReads(), "", func() {
-						uikit.Input(c, &e.draft.PathFrom).Label(locales.StripPathPrefix()).Placeholder("/api").Font(uikit.FontMono).Width(uikit.WidthFieldWide)
+					uikit.FormRow(locales.StripPath(), locales.ApiUsers42JsonReads(), "", func() {
+						uikit.Input(&e.draft.PathFrom).Label(locales.StripPathPrefix()).Placeholder("/api").Font(uikit.FontMono).Width(uikit.WidthFieldWide)
 					})
 				}
-				uikit.FormRow(c, locales.Status(), "", "", func() {
-					uikit.NumberField(c, &e.status, &e.statusValue, 200, 599, 1, "", locales.ResponseStatus(), "", nil)
+				uikit.FormRow(locales.Status(), "", "", func() {
+					uikit.NumberField(&e.status, &e.statusValue, 200, 599, 1, "", locales.ResponseStatus(), "", nil)
 				})
-				uikit.FormRow(c, locales.RequestHeadersLabel(), locales.ConnectionHeadersAreRemovedThe(), "", func() {
-					uikit.TextArea(c, &e.headers).Height(76).FillWidth().Font(uikit.FontMono).Radius(uikit.RadiusControl).Label(locales.ResponseHeaders()).Placeholder("Content-Type: application/json")
+				uikit.FormRow(locales.RequestHeadersLabel(), locales.ConnectionHeadersAreRemovedThe(), "", func() {
+					uikit.TextArea(&e.headers).Height(76).FillWidth().Font(uikit.FontMono).Radius(uikit.RadiusControl).Label(locales.ResponseHeaders()).Placeholder("Content-Type: application/json")
 				})
 			case "Map Remote":
-				uikit.FormRow(c, locales.SendTo(), locales.SchemeHostAndPortA(), "", func() {
-					uikit.Input(c, &e.draft.Target).Label(locales.TargetBaseUrl()).Placeholder("http://127.0.0.1:8080").Font(uikit.FontMono).FillWidth()
+				uikit.FormRow(locales.SendTo(), locales.SchemeHostAndPortA(), "", func() {
+					uikit.Input(&e.draft.Target).Label(locales.TargetBaseUrl()).Placeholder("http://127.0.0.1:8080").Font(uikit.FontMono).FillWidth()
 				})
-				uikit.FormRow(c, locales.RewritePath(), locales.APathStartingWithThe(), "", func() {
-					ui.Row(c).Gap(t.Space(uikit.SpaceM)).AlignItems(ui.Center).FillWidth().Children(func() {
-						uikit.Input(c, &e.draft.PathFrom).Label(locales.RewritePathFrom()).Placeholder("/v1/").Font(uikit.FontMono).Grow(1)
-						uikit.Meta(c, "→")
-						uikit.Input(c, &e.draft.PathTo).Label(locales.RewritePathTo()).Placeholder("/api/v1/").Font(uikit.FontMono).Grow(1)
+				uikit.FormRow(locales.RewritePath(), locales.APathStartingWithThe(), "", func() {
+					// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+					ui.Row().Style(style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center), style.Width(style.Fill)).Children(func() {
+						uikit.Input(&e.draft.PathFrom).Label(locales.RewritePathFrom()).Placeholder("/v1/").Font(uikit.FontMono).Grow(1)
+						uikit.Meta("→")
+						uikit.Input(&e.draft.PathTo).Label(locales.RewritePathTo()).Placeholder("/api/v1/").Font(uikit.FontMono).Grow(1)
 					})
 				})
-				uikit.FormRow(c, locales.HostHeader(), locales.ForAServerThatServes(), "", func() {
-					uikit.Checkbox(c, &e.draft.KeepHost, locales.KeepOriginalHostHeader())
+				uikit.FormRow(locales.HostHeader(), locales.ForAServerThatServes(), "", func() {
+					uikit.Checkbox(&e.draft.KeepHost, locales.KeepOriginalHostHeader())
 				})
 			case "Block":
-				uikit.FormRow(c, locales.Action(), blockHelp[max(slices.Index(capture.BlockActions, e.draft.Block), 0)], "", func() {
-					ui.Row(c).Children(func() {
+				uikit.FormRow(locales.Action(), blockHelp[max(slices.Index(capture.BlockActions, e.draft.Block), 0)], "", func() {
+					ui.Row().Children(func() {
 						choice := max(slices.Index(capture.BlockActions, e.draft.Block), 0)
-						uikit.Segmented(c, &choice, locales.Refuse(), locales.DropConnection(), locales.Hide(), locales.BlockAndHide()).Label(locales.BlockAction())
+						uikit.Segmented(&choice, locales.Refuse(), locales.DropConnection(), locales.Hide(), locales.BlockAndHide()).Label(locales.BlockAction())
 						e.draft.Block = capture.BlockActions[choice]
 					})
 				})
 			case "Script":
-				uikit.FormRow(c, locales.Script(), locales.OnrequestOnresponseEditHttpOnmessage(), "", func() { a.ruleScriptField(c, t) })
+				uikit.FormRow(locales.Script(), locales.OnrequestOnresponseEditHttpOnmessage(), "", func() { a.ruleScriptField(t) })
 			case "Code Mock":
-				uikit.FormRow(c, locales.Script(), locales.OnmockReadsPmRequestAnd(), "", func() { a.ruleScriptField(c, t) })
+				uikit.FormRow(locales.Script(), locales.OnmockReadsPmRequestAnd(), "", func() { a.ruleScriptField(t) })
 			case "WebSocket message breakpoint":
-				uikit.FormRow(c, locales.Direction(), locales.WhileBreakpointsIsOnEdit(), "", func() {
+				uikit.FormRow(locales.Direction(), locales.WhileBreakpointsIsOnEdit(), "", func() {
 					labels := []string{"Both", "Server → client", "Client → server"}
 					values := []string{"", "in", "out"}
 					choice := max(0, slices.Index(values, e.draft.Direction))
-					uikit.Segmented(c, &choice, labels...).Label(locales.WebsocketBreakpointDirection())
+					uikit.Segmented(&choice, labels...).Label(locales.WebsocketBreakpointDirection())
 					e.draft.Direction = values[choice]
 				})
 			default:
-				uikit.FormRow(c, locales.Pauses(), locales.ContinueOrAbortInThe(), "", func() { uikit.Body(c, locales.WhileBreakpointsIsOn()) })
+				uikit.FormRow(locales.Pauses(), locales.ContinueOrAbortInThe(), "", func() { uikit.Body(locales.WhileBreakpointsIsOn()) })
 			}
 			if !breakpoint {
-				uikit.FormRow(c, locales.MarkColor(), "", "", func() {
-					uikit.Select(c, &e.color, append([]string{"None"}, capture.MarkColorNames...)).Label(locales.MarkColor()).Width(uikit.WidthFieldWide)
+				uikit.FormRow(locales.MarkColor(), "", "", func() {
+					uikit.Select(&e.color, append([]string{"None"}, capture.MarkColorNames...)).Label(locales.MarkColor()).Width(uikit.WidthFieldWide)
 				})
-				uikit.FormRow(c, locales.Scenario(), locales.ARuleInAScenario(), "", func() {
-					uikit.Input(c, &e.draft.Scenario).Label(locales.RuleScenario()).Placeholder(locales.None()).Width(uikit.WidthFieldWide)
+				uikit.FormRow(locales.Scenario(), locales.ARuleInAScenario(), "", func() {
+					uikit.Input(&e.draft.Scenario).Label(locales.RuleScenario()).Placeholder(locales.None()).Width(uikit.WidthFieldWide)
 				})
 			}
-			uikit.FormRow(c, locales.GraphqlOperation(), locales.ExactSelectedOperationNameCase(), "", func() {
-				uikit.Input(c, &e.draft.Operation).Label(locales.MatchGraphqlOperation()).Placeholder(locales.Any()).Font(uikit.FontMono).FillWidth()
+			uikit.FormRow(locales.GraphqlOperation(), locales.ExactSelectedOperationNameCase(), "", func() {
+				uikit.Input(&e.draft.Operation).Label(locales.MatchGraphqlOperation()).Placeholder(locales.Any()).Font(uikit.FontMono).FillWidth()
 			})
-			uikit.FormRow(c, locales.FolderName(), locales.FolderHelp(), "", func() {
-				uikit.Input(c, &e.draft.Folder).Label(locales.FolderName()).Placeholder(locales.FolderPlaceholder()).Width(260)
+			uikit.FormRow(locales.FolderName(), locales.FolderHelp(), "", func() {
+				uikit.Input(&e.draft.Folder).Label(locales.FolderName()).Placeholder(locales.FolderPlaceholder()).Width(260)
 			})
 		})
 	})
-	ui.Row(c).Gap(t.Space(uikit.SpaceM)).AlignItems(ui.Center).Children(func() {
+	// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	ui.Row().Style(style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
 		if e.problem != "" {
-			uikit.ErrorText(c, e.problem).Grow(1).MaxLines(2)
+			uikit.ErrorText(e.problem).Grow(1).MaxLines(2)
 		} else {
-			uikit.Meta(c, locales.ChangesApplyToNewRequests()).Grow(1).SingleLine()
+			uikit.Meta(locales.ChangesApplyToNewRequests()).Grow(1).SingleLine()
 		}
-		if uikit.TipKeys(c, uikit.PrimaryButton(c, locales.SaveRule()), locales.SaveRule(), saveKeys()...).Clicked() {
+		if uikit.TipKeys(uikit.PrimaryButton(locales.SaveRule()), locales.SaveRule(), saveKeys()...).Clicked() {
 			a.saveRule()
 		}
 	})
+	// TODO(mygo 1.0): c.OnShortcut is gone: ui.Shortcut(mods, key, fn), for as long as the component is shown; for the keys while the focus is inside an element, el.OnShortcut(mods, key, fn)
 	c.OnShortcut(ui.Cmd, ui.KeyS, a.saveRule) // the Tools window's menu takes it first
 }
 
@@ -1299,15 +1338,16 @@ func ruleSummary(r capture.Rule) string {
 }
 
 // ruleScriptField chooses the script a Script rule runs.
-func (a *app) ruleScriptField(c *ui.Context, t *ui.Theme) {
+func (a *app) ruleScriptField(t *ui.Theme) {
 	e := &a.ruleUI
-	ui.Row(c).Gap(t.Space(uikit.SpaceM)).AlignItems(ui.Center).FillWidth().Children(func() {
+	// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	ui.Row().Style(style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center), style.Width(style.Fill)).Children(func() {
 		current := strings.TrimSuffix(e.draft.Target, ".js")
 		label := cmp.Or(current, locales.ChooseAScript())
 		if current != "" && !slices.Contains(a.scripts.names, current) {
 			label = locales.MissingNamed(current)
 		}
-		uikit.MenuSelect(c, label, func(m *ui.Menu) {
+		uikit.MenuSelect(label, func(m *ui.Menu) {
 			for _, name := range a.scripts.names {
 				if m.Item(name).Radio(name == current).Chosen() {
 					e.draft.Target = scriptFile(name)
@@ -1327,7 +1367,7 @@ func (a *app) ruleScriptField(c *ui.Context, t *ui.Theme) {
 			}
 		}).Label(locales.RuleScript()).Width(uikit.WidthWide)
 		if current != "" && slices.Contains(a.scripts.names, current) {
-			if uikit.Tip(c, uikit.SecondaryButton(c, locales.EditScript()), locales.DefinesHooks(scriptHooks(&a.scripts, current))).Clicked() {
+			if uikit.Tip(uikit.SecondaryButton(locales.EditScript()), locales.DefinesHooks(scriptHooks(&a.scripts, current))).Clicked() {
 				a.openScript(current)
 			}
 		}
@@ -1335,23 +1375,26 @@ func (a *app) ruleScriptField(c *ui.Context, t *ui.Theme) {
 }
 
 // ruleHeaderConditions edits the request headers the draft needs.
-func (a *app) ruleHeaderConditions(c *ui.Context, t *ui.Theme) {
+func (a *app) ruleHeaderConditions(t *ui.Theme) {
 	e := &a.ruleUI
-	ui.Column(c).Gap(t.Space(uikit.SpaceM)).FillWidth().Children(func() {
+	// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	ui.Column().Style(style.Gap(t.Space(uikit.SpaceM)), style.Width(style.Fill)).Children(func() {
 		remove := -1
+		// TODO(mygo 1.0): this loop runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 		for i := range e.draft.When {
 			h := &e.draft.When[i]
-			ui.Row(c.Key(fmt.Sprint("when", i))).Gap(t.Space(uikit.SpaceM)).AlignItems(ui.Center).FillWidth().Children(func() {
-				uikit.Input(c, &h.Name).Label(locales.HeaderName(i + 1)).Placeholder(locales.Name()).Font(uikit.FontMono).Width(150)
+			// TODO(mygo 1.0): .Gap(t.Space(uikit.SpaceM)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			ui.Row().Key(fmt.Sprint("when", i)).Style(style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center), style.Width(style.Fill)).Children(func() {
+				uikit.Input(&h.Name).Label(locales.HeaderName(i + 1)).Placeholder(locales.Name()).Font(uikit.FontMono).Width(150)
 				op := cmp.Or(h.Op, rules.HeaderEquals)
-				uikit.SelectLabels(c, &op, rules.HeaderOps, optionLabel).Label(locales.HeaderComparison(i + 1)).Width(100)
+				uikit.SelectLabels(&op, rules.HeaderOps, optionLabel).Label(locales.HeaderComparison(i + 1)).Width(100)
 				h.Op = op
 				if op != rules.HeaderPresent {
-					uikit.Input(c, &h.Value).Label(locales.HeaderValue(i + 1)).Placeholder(locales.Value()).Font(uikit.FontMono).Grow(1)
+					uikit.Input(&h.Value).Label(locales.HeaderValue(i + 1)).Placeholder(locales.Value()).Font(uikit.FontMono).Grow(1)
 				} else {
-					ui.Spacer(c)
+					ui.Spacer()
 				}
-				if uikit.RowIconButton(c, locales.RemoveHeader(i+1), locales.RemoveCondition(), closeIcon).Clicked() {
+				if uikit.RowIconButton(locales.RemoveHeader(i+1), locales.RemoveCondition(), closeIcon).Clicked() {
 					remove = i
 				}
 			})
@@ -1359,8 +1402,8 @@ func (a *app) ruleHeaderConditions(c *ui.Context, t *ui.Theme) {
 		if remove >= 0 {
 			e.draft.When = slices.Delete(e.draft.When, remove, remove+1)
 		}
-		ui.Row(c).Children(func() {
-			if uikit.CompactButton(c, locales.AddHeaderCondition()).Clicked() {
+		ui.Row().Children(func() {
+			if uikit.CompactButton(locales.AddHeaderCondition()).Clicked() {
 				e.draft.When = append(e.draft.When, rules.HeaderCondition{Op: rules.HeaderEquals})
 			}
 		})

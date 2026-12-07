@@ -12,6 +12,7 @@ import (
 	"strings"
 	"time"
 
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 )
 
@@ -46,7 +47,9 @@ type sidebarCurrent struct {
 	active func(ui.Element)
 }
 
-func currentSidebarList(c *ui.Context) *sidebarCurrent {
+func currentSidebarList() *sidebarCurrent {
+	c := ui.Current()
+	// TODO(mygo 1.0): ui.Local is gone: make the state in the component with ui.NewSignal, and clean up with ui.OnCleanup
 	return ui.Local(c.Root(), "sidebar-list", func() sidebarCurrent { return sidebarCurrent{} })
 }
 
@@ -55,20 +58,26 @@ func currentSidebarList(c *ui.Context) *sidebarCurrent {
 // does not scroll: give it a Scroll, or a tree that scrolls inside it. label
 // names the list for assistive technology. rows builds the rows, and onChoose
 // runs once, with the id chosen, after the choice moved by a click or the keys.
-func SidebarList(c *ui.Context, key, label string, chosen *string, onChoose func(id string), rows func()) ui.Element {
+func SidebarList(key, label string, chosen *string, onChoose func(id string), rows func()) ui.Element {
+	c := ui.Current()
+	// TODO(mygo 1.0): ui.Local is gone: make the state in the component with ui.NewSignal, and clean up with ui.OnCleanup
 	list := ui.Local(c.Root(), "sidebar:"+key, func() sidebarList { return sidebarList{} })
 	list.chosen = chosen
 	list.ids, list.labels = nil, nil
 	var active ui.Element
-	cur := currentSidebarList(c)
+	cur := currentSidebarList()
 	savedList, savedActive := cur.list, cur.active
 	cur.list, cur.active = list, func(row ui.Element) { active = row }
 	// The choice is the row's tint, as a source list's is; the list itself
 	// draws no ring around the whole region. The chosen row shows the ring
 	// while the list has the keyboard, so Tab into it is visible.
-	el := ui.Column(c.Key(key)).Focusable().FocusRing(false).Role(ui.RoleTree).Label(label).Shrink(0).Gap(0)
+	el := ui.Column().Key(key).Focusable().FocusRing(false).Role(ui.RoleTree).Label(label).Style(s.NoShrink(true), s.Gap(0))
 	list.focusVisible = el.FocusVisible()
-	el.HandleInput(func(ev ui.InputEvent) bool { return list.key(ev) })
+	// TODO(mygo 1.0): HandleInput is gone: use OnPointer, OnPointerMove, OnKey, OnScroll and OnTouch
+	el.HandleInput(func(ev ui.InputEvent) bool {
+		// TODO(mygo 1.0): .key is not in 1.0: see docs/ui/migration.md
+		return list.key(ev)
+	})
 	el.Children(rows)
 	cur.list, cur.active = savedList, savedActive
 	if active.Valid() {
@@ -81,12 +90,13 @@ func SidebarList(c *ui.Context, key, label string, chosen *string, onChoose func
 		ring := Colors(c.Theme()).Primary
 		width := max(float32(2), c.Theme().FocusRingWidth)
 		el.DrawOver(func(p *ui.Painter, r ui.Rect) {
-			p.Stroke(ui.Rect{X: r.X + width/2, Y: r.Y + width/2, W: r.W - width, H: r.H - width}, ring, 0, width)
+			p.Border(ui.Rect{X: r.X + width/2, Y: r.Y + width/2, W: r.W - width, H: r.H - width}, ring, width, 0)
 		})
 	}
 	if list.changed {
 		list.changed = false
 		onChoose(list.pending)
+		// TODO(mygo 1.0): c.Invalidate is gone: change a signal, and what reads it updates (from a goroutine, in c.Post)
 		c.Invalidate()
 	}
 	return el
@@ -171,17 +181,17 @@ func typedRune(key ui.Key) (rune, bool) {
 // SidebarItem is a row of a SidebarList that chooses id: 24 high, inset from the
 // edge, a fixed icon slot, the label, and whatever the caller adds after it, as
 // a count.
-func SidebarItem(c *ui.Context, id string, icon *ui.SVG, label string, chosen, active bool) ui.Element {
-	return sidebarRow(c, id, label, chosen, active, func(ink ui.Color) {
-		ui.Icon(c, cmp.Or(icon, SidebarDot)).Size(IconLarge, IconLarge).TextColor(ink)
+func SidebarItem(id string, icon *ui.SVG, label string, chosen, active bool) ui.Element {
+	return sidebarRow(id, label, chosen, active, func(ink s.Color) {
+		ui.Icon(cmp.Or(icon, SidebarDot)).Size(IconLarge, IconLarge).Style(s.TextColor(ink))
 	})
 }
 
 // SidebarItemImage is SidebarItem whose icon is a bitmap, as an app's own icon
 // is.
-func SidebarItemImage(c *ui.Context, id string, src ui.ImageSource, label string, chosen, active bool) ui.Element {
-	return sidebarRow(c, id, label, chosen, active, func(ui.Color) {
-		ui.Image(c, src).Size(IconLarge, IconLarge)
+func SidebarItemImage(id string, src ui.ImageSource, label string, chosen, active bool) ui.Element {
+	return sidebarRow(id, label, chosen, active, func(s.Color) {
+		ui.Image(src).Size(IconLarge, IconLarge)
 	})
 }
 
@@ -189,15 +199,16 @@ func SidebarItemImage(c *ui.Context, id string, src ui.ImageSource, label string
 // would sit: the control face, not a color of its own, so an app the system
 // cannot picture and a host without a favicon look alike. size is the block's
 // edge; ink colors the letter.
-func LetterSquare(c *ui.Context, label string, size float32, ink ui.Color) ui.Element {
+func LetterSquare(label string, size float32, ink s.Color) ui.Element {
+	c := ui.Current()
 	t := c.Theme()
 	letter := "?"
 	if r := []rune(strings.TrimSpace(label)); len(r) > 0 {
 		letter = strings.ToUpper(string(r[0]))
 	}
-	return ui.Row(c).Size(size, size).Shrink(0).Justify(ui.Center).AlignItems(ui.Center).
-		Radius(RadiusControl).Background(Colors(t).Muted).Children(func() {
-		ui.Text(c, letter).FontSize(Scaled(TextMeta)).FontWeight(WeightMedium).TextColor(ink).SingleLine()
+	// TODO(mygo 1.0): .Background(Colors(t).Muted) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	return ui.Row().Size(size, size).Style(s.NoShrink(true), s.Justify(s.Center), s.Align(s.Center), s.Radius(RadiusControl), s.Background(Colors(t).Muted)).Children(func() {
+		ui.Text(letter).Style(s.FontSize(Scaled(TextMeta)), s.FontWeight(s.Weight(WeightMedium)), s.TextColor(ink), s.SingleLine(true))
 	})
 }
 
@@ -205,54 +216,62 @@ func LetterSquare(c *ui.Context, label string, size float32, ink ui.Color) ui.El
 // as the row is built, so the row keeps the pointer it had the frame before and
 // asks for one more frame to catch up: a hover is a color change, not a layout
 // change.
-func sidebarRow(c *ui.Context, id, label string, chosen, active bool, icon func(ink ui.Color)) ui.Element {
-	return sidebarRowSized(c, id, label, chosen, active, icon,
+func sidebarRow(id, label string, chosen, active bool, icon func(ink s.Color)) ui.Element {
+	return sidebarRowSized(id, label, chosen, active, icon,
 		HeightRow, RadiusControl, SpaceS, TextBody, false)
 }
 
 // SettingsSidebarItem is the settings navigation row: 32 points tall,
 // 8-point corners, 12-point text and a raised canvas face when selected.
-func SettingsSidebarItem(c *ui.Context, id string, icon *ui.SVG, label string, chosen, active bool) ui.Element {
-	return sidebarRowSized(c, id, label, chosen, active, func(ink ui.Color) {
-		ui.Icon(c, cmp.Or(icon, SidebarDot)).Size(IconLarge, IconLarge).TextColor(ink)
+func SettingsSidebarItem(id string, icon *ui.SVG, label string, chosen, active bool) ui.Element {
+	return sidebarRowSized(id, label, chosen, active, func(ink s.Color) {
+		ui.Icon(cmp.Or(icon, SidebarDot)).Size(IconLarge, IconLarge).Style(s.TextColor(ink))
 	}, HeightSidebarRow, RadiusPanel, SpaceCompact, TextSmall, true)
 }
 
-func sidebarRowSized(c *ui.Context, id, label string, chosen, active bool, icon func(ink ui.Color), height, radius, padX, textSize float32, nav bool) ui.Element {
+func sidebarRowSized(id, label string, chosen, active bool, icon func(ink s.Color), height, radius, padX, textSize float32, nav bool) ui.Element {
+	c := ui.Current()
 	t, p := c.Theme(), Colors(c.Theme())
 	key := id
 	if nav {
 		key = "settings-" + id
 	}
+	// TODO(mygo 1.0): ui.Local is gone: make the state in the component with ui.NewSignal, and clean up with ui.OnCleanup
 	hovered := ui.Local(c.Root(), "sidebar-hover:"+key, func() bool { return false })
-	ink, iconInk := t.TextMuted, p.Faint
+	ink, iconInk := s.Palette.TextMuted, p.Faint
 	if chosen || *hovered {
-		ink, iconInk = t.Text, t.TextMuted
+		ink, iconInk = s.Palette.Text, s.Palette.TextMuted
 	}
-	row := ui.Row(c.Key(id)).Height(height).Shrink(0).AlignItems(ui.Center).Gap(t.Space(SpaceS)).
-		Padding(0, t.Space(padX)).Margin(0, t.Space(SpaceS)).Radius(radius).
-		Role(ui.RoleTreeItem).Level(1).TextColor(ink)
+	// TODO(mygo 1.0): .Gap(t.Space(SpaceS)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	// TODO(mygo 1.0): .Padding(t.Space(padX)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	// TODO(mygo 1.0): .Margin(t.Space(SpaceS)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Margin(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	row := ui.Row().Key(id).Style(s.Height(height), s.NoShrink(true), s.Align(s.Center), s.Gap(t.Space(SpaceS)), s.Padding(0, t.Space(padX)), s.Margin(0, t.Space(SpaceS)), s.Radius(radius), s.TextColor(ink)).Role(ui.RoleTreeItem).Level(1)
 	if chosen {
 		// A chosen row takes the same wash in either list: Settings draws
 		// its categories on the page's own surface, so a lighter face would
 		// not show there.
-		Selected(c, row, active)
+		Selected(row, active)
 		// The keyboard's visit to the list is the theme's focus ring on the
 		// row. A click keeps the tint alone, as a source list's does.
-		if cur := currentSidebarList(c); cur.list != nil && cur.list.focusVisible {
+		if cur := currentSidebarList(); cur.list != nil && cur.list.focusVisible {
+			// TODO(mygo 1.0): .Border is an attribute now: put s.Border(…) in the element's Style, given a signal or a function of the state
 			row.Border(max(float32(2), t.FocusRingWidth), Colors(t).Primary)
 		}
 	}
 	row.Children(func() {
-		ui.Row(c).Width(IconLarge).Shrink(0).Justify(ui.Center).AlignItems(ui.Center).Children(func() { icon(iconInk) })
-		ui.Text(c, label).FontSize(Scaled(textSize)).TextColor(ink).SingleLine().Grow(1)
+		ui.Row().Style(s.Width(IconLarge), s.NoShrink(true), s.Justify(s.Center), s.Align(s.Center)).Children(func() { icon(iconInk) })
+		ui.Text(label).Style(s.FontSize(Scaled(textSize)), s.TextColor(ink), s.SingleLine(true), s.Grow(1))
 	})
+	// TODO(mygo 1.0): Hovered() is gone: style the hover with s.Hover(…), or follow it with .OnHover(func(in bool) { … })
 	if row.Hovered() != *hovered {
+		// TODO(mygo 1.0): Hovered() is gone: style the hover with s.Hover(…), or follow it with .OnHover(func(in bool) { … })
 		*hovered = row.Hovered()
+		// TODO(mygo 1.0): c.Invalidate is gone: change a signal, and what reads it updates (from a goroutine, in c.Post)
 		c.Invalidate()
 	}
-	if cur := currentSidebarList(c); cur.list != nil {
+	if cur := currentSidebarList(); cur.list != nil {
 		list := cur.list
+		// TODO(mygo 1.0): Clicked() is gone: run the code in .OnClick(func() { … })
 		if row.Clicked() && *list.chosen != id {
 			*list.chosen, list.pending, list.changed = id, id, true
 		}
@@ -301,7 +320,8 @@ type SidebarPane struct {
 // minimum and the whole middle scrolls, rather than a body being cut off by
 // the window. Each body also scrolls inside itself, so a list longer than
 // its region keeps its heading and the regions below it.
-func SidebarPanes(c *ui.Context, key string, available float32, panes []SidebarPane) ui.Element {
+func SidebarPanes(key string, available float32, panes []SidebarPane) ui.Element {
+	c := ui.Current()
 	t := c.Theme()
 	last := -1
 	for i, pane := range panes {
@@ -335,9 +355,10 @@ func SidebarPanes(c *ui.Context, key string, available float32, panes []SidebarP
 		minimum = compactLeast
 	}
 	stackH := max(available, minimum)
-	scroll := ui.Scroll(c.Key(key)).Grow(1).MinHeight(0)
+	scroll := ui.ScrollView().Key(key).Style(s.Grow(1), s.MinHeight(0))
 	scroll.Children(func() {
-		stack := ui.Column(c.Key(key + "-stack")).FillWidth().Height(stackH)
+		// TODO(mygo 1.0): .Height(stackH) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Height(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		stack := ui.Column().Key(key+"-stack").Style(s.Width(s.Fill), s.Height(stackH))
 		var handles, lines []ui.Element
 		var gaps [][2]int
 		bodies := make([]ui.Element, len(panes))
@@ -348,27 +369,31 @@ func SidebarPanes(c *ui.Context, key string, available float32, panes []SidebarP
 				// A folded region between two open ones keeps its heading,
 				// but the divider belongs to the two bodies it resizes, so
 				// it sits just above the next open heading.
+				// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 				if open && previous >= 0 {
-					handle := ui.Column(c.Key("divider:" + panes[previous].ID)).Height(splitterHandle).Shrink(0).FillWidth().
-						Justify(ui.Center).Cursor(ui.CursorResizeNS)
+					handle := ui.Column().Key("divider:"+panes[previous].ID).Style(s.Height(splitterHandle), s.NoShrink(true), s.Width(s.Fill), s.Justify(s.Center), s.Cursor(s.CursorResizeNS))
 					var line ui.Element
 					handle.Children(func() {
 						// The boundary is a drag handle, not a rule: the regions
 						// are told apart by their space, and the line appears
 						// under the pointer or while dragging.
-						line = ui.Box(c).Height(HairlineWidth).Background(ui.Color{})
+						line = ui.Box().Style(s.Height(HairlineWidth), s.Background(s.Transparent))
 					})
 					handles, lines = append(handles, handle), append(lines, line)
 					gaps = append(gaps, [2]int{previous, i})
 				}
-				SidebarHeading(c, pane.Title, pane.Open, pane.Trailing, compact)
+				SidebarHeading(pane.Title, pane.Open, pane.Trailing, compact)
 				if !open {
 					continue
 				}
-				body := ui.Column(c.Key(pane.ID + "-body")).MinHeight(max(pane.Min, HeightRow)).Clip()
+				// TODO(mygo 1.0): .MinHeight(max(pane.Min, HeightRow)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.MinHeight(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+				body := ui.Column().Key(pane.ID+"-body").Style(s.MinHeight(max(pane.Min, HeightRow)), s.Overflow(s.Clip))
 				if i == last {
+					// TODO(mygo 1.0): .Grow is an attribute now: put s.Grow(…) in the element's Style, given a signal or a function of the state
 					body.Grow(1)
 				} else {
+					// TODO(mygo 1.0): .Shrink is an attribute now: put s.Shrink(…) in the element's Style, given a signal or a function of the state
+					// TODO(mygo 1.0): .Height is an attribute now: put s.Height(…) in the element's Style, given a signal or a function of the state
 					body.Height(heightOf(pane)).Shrink(1)
 				}
 				body.Children(pane.Body)
@@ -380,7 +405,7 @@ func SidebarPanes(c *ui.Context, key string, available float32, panes []SidebarP
 			a, b := panes[gaps[i][0]], panes[gaps[i][1]]
 			_, dy, held := handle.Dragged()
 			if held || handle.Hovered() {
-				lines[i].Background(t.Text.Alpha(0.14))
+				lines[i].Background(s.Palette.Text.Alpha(0.14))
 			}
 			if handle.DoubleClicked() {
 				if a.Height != nil && a.Default > 0 {
@@ -389,6 +414,7 @@ func SidebarPanes(c *ui.Context, key string, available float32, panes []SidebarP
 				if b.Height != nil && b.Default > 0 {
 					*b.Height = b.Default
 				}
+				// TODO(mygo 1.0): c.Invalidate is gone: change a signal, and what reads it updates (from a goroutine, in c.Post)
 				c.Invalidate()
 				continue
 			}

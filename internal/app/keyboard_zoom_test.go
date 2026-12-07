@@ -104,7 +104,7 @@ func TestZoomCommandsPersist(t *testing.T) {
 	a.backupDir = dir
 	a.saved = a.currentSettings()
 	var zoom float32
-	tt := ui.NewTester(func(c *ui.Context) { a.view(c); zoom = c.Zoom() }, 1280, 800)
+	tt := ui.NewTester(func() { c := ui.Current(); a.view(); zoom = c.Zoom() }, 1280, 800)
 	tt.SetLocale("en-US")
 	tt.Frame()
 	tt.Key(ui.Cmd, ui.KeyEqual)
@@ -148,7 +148,7 @@ func TestRequestEditorKeepsItsHeightAt200Percent(t *testing.T) {
 	a.inspect.tab[0] = composeTabHeaders
 	var ctx *ui.Context
 	var zoom float32
-	tt := ui.NewTester(func(c *ui.Context) { a.view(c); ctx, zoom = c, c.Zoom() }, 1280, 800)
+	tt := ui.NewTester(func() { c := ui.Current(); a.view(); ctx, zoom = c, c.Zoom() }, 1280, 800)
 	tt.SetLocale("en-US")
 	tt.SetZoom(2)
 	tt.Frame()
