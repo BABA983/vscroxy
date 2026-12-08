@@ -23,6 +23,7 @@ func TestTimingWaterfallUsesOffsetsAndPreservesEvidence(t *testing.T) {
 	a := workspaceApp()
 	snapshotTiming(a)
 	var tcpColor s.Color
+	prevWindow, prevTick := lastWindow.Load(), beforeTick
 	// The view is built once, so the waterfall is remade when the flow's
 	// timing evidence changes, as the app's own view keys it.
 	type timingKey struct {
@@ -30,7 +31,11 @@ func TestTimingWaterfallUsesOffsetsAndPreservesEvidence(t *testing.T) {
 		wait, download int
 	}
 	tt := ui.NewTester(func() {
+		// This bare view is the window the app shows, as app.view would be:
+		// register it so step's tick runs in it, not in a test before this one.
 		c := ui.Current()
+		lastWindow.Store(c)
+		beforeTick = a.beforeTick
 		tcpColor = uikit.Colors(c.Theme()).MethodPost
 		ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill)).Children(func() {
 			ui.DynamicOn(seeing(func() timingKey {
@@ -39,6 +44,10 @@ func TestTimingWaterfallUsesOffsetsAndPreservesEvidence(t *testing.T) {
 			}).Get, func(timingKey) { a.timingView(a.flows[0]) })
 		})
 	}, 800, 1000)
+	t.Cleanup(func() {
+		lastWindow.Store(prevWindow)
+		beforeTick = prevTick
+	})
 	r, ok := tt.Find("Timing phase 4: TCP handshake")
 	if !ok {
 		t.Fatal("TCP bar missing: ", tt.Texts())
@@ -303,9 +312,15 @@ func TestInspectorJSONQueryErrorsCancellationAndNewSource(t *testing.T) {
 	a.openJSONQuery(inspectionBody{text: `null`})
 	a.jsonQuery.dialect, a.jsonQuery.expression = "jq", "last(repeat(empty))"
 	step(tt)
-	if err := tt.Click("Run query"); err != nil {
-		t.Fatal(err)
-	}
+	// A query the run button starts is bounded by its one-second budget, and
+	// a loaded runner can take longer than that to find and click Cancel, so
+	// the answer would remove the button first. Start a job that waits for
+	// its context instead: Cancel is then the only thing that can end it.
+	a.jsonQuery.job.start(a.invalidate, func(ctx context.Context) inspectionResult {
+		<-ctx.Done()
+		return inspectionResult{err: ctx.Err()}
+	})
+	step(tt)
 	if err := tt.Click("Cancel query"); err != nil {
 		t.Fatal(err)
 	}

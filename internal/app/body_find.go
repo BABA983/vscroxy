@@ -1,8 +1,6 @@
 package app
 
 import (
-	"runtime"
-
 	"github.com/baba983/vscroxy/internal/uikit"
 	"github.com/baba983/vscroxy/locales"
 	"github.com/egoist/mygo/ui"
@@ -49,9 +47,12 @@ func toggleFindRegexp(target findTarget) {
 }
 
 // bindFindOptionKeys lets Alt+C/W/R reach the options while typing in a find
-// field. On macOS an Option+letter arrives as text, so the keyup does it.
+// field. The field takes the keydown itself: MyGo 1.0 offers it to the focus
+// before the window's shortcuts, so claiming it there keeps the shared
+// command from toggling a second time, and on macOS keeps the input method
+// from typing the Option character instead.
 func bindFindOptionKeys(query ui.Element, target findTarget) {
-	press := func(ev ui.KeyEvent) bool {
+	query.OnKey(func(ev ui.KeyEvent) bool {
 		if ev.Mods != ui.Alt {
 			return false
 		}
@@ -66,12 +67,7 @@ func bindFindOptionKeys(query ui.Element, target findTarget) {
 			return false
 		}
 		return true
-	}
-	if runtime.GOOS == "darwin" {
-		query.OnKeyUp(press)
-		return
-	}
-	query.OnKey(press)
+	})
 }
 
 // findToggles are the three compact switches the body's find bar and the

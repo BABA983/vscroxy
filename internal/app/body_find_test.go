@@ -25,11 +25,10 @@ func settleBodyFind(t *testing.T, a *app, tt *ui.Tester) *editor.FindBar {
 	return nil
 }
 
-// runFindToggle uses the registry's command for the focused bar. MyGo turns
-// Option+letter into text on macOS before a shortcut sees it, so pressing a
-// key in a tester is not the contract; the registry's owner and its focus
-// precondition are. Focus can move for a frame while a tester builds, so let
-// the bar settle before asking the registry as the tests do when opening it.
+// runFindToggle uses the registry's command for the focused bar, so a test
+// checks the command's owner and its focus precondition rather than a key.
+// Focus can move for a frame while a tester builds, so let the bar settle
+// before asking the registry as the tests do when opening it.
 func runFindToggle(t *testing.T, a *app, tt *ui.Tester, id string) {
 	t.Helper()
 	var found action
