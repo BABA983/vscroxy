@@ -3,6 +3,7 @@ package uikit
 import (
 	"math"
 	"testing"
+	"time"
 
 	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
@@ -63,6 +64,48 @@ func TestMenuRowsUseTheWashNotThePrimaryInk(t *testing.T) {
 		}
 		if got.R == p.Primary.R && got.G == p.Primary.G && got.B == p.Primary.B {
 			t.Errorf("dark=%t: the highlighted row is the primary ink", dark)
+		}
+	}
+}
+
+// A drawn menu item's tip is a tip like the kit's others: the canvas under the
+// ink, not the theme turned over, so the one it explains shows in the same face
+// as the tips beside it.
+func TestDisabledMenuItemTipIsTheCanvas(t *testing.T) {
+	for _, dark := range []bool{false, true} {
+		th := Theme(dark)
+		p := Colors(th)
+		tt := ui.NewTester(func() {
+			c := ui.Current()
+			c.SetTheme(th)
+			ui.Column().Style(style.Width(style.Fill), style.Height(style.Fill), style.Background(p.Background), style.Padding(20)).Children(func() {
+				b := ui.ButtonBase().Label("Choose").Style(style.Padding(6, 10))
+				PopoverMenuButton(b, func(m *ui.Menu) {
+					m.Item("Run").Disabled(true).Tooltip("Only subscriptions refresh")
+				})
+				b.Children(func() { ui.Text("Choose") })
+			})
+		}, 360, 240)
+		tt.Frame()
+		if err := tt.Click("Choose"); err != nil {
+			t.Fatal(err)
+		}
+		tt.Frame()
+		item, ok := tt.Find("Run")
+		if !ok {
+			t.Fatalf("dark=%t: the menu's item is not drawn: %v", dark, tt.Menu())
+		}
+		tt.MoveTo(ui.Point{X: item.X + item.W/2, Y: item.Y + item.H/2})
+		tt.Advance(700 * time.Millisecond)
+		tt.Frame()
+		tip, ok := tt.Find("Only subscriptions refresh")
+		if !ok {
+			t.Fatalf("dark=%t: the disabled item has no tip: %v", dark, tt.Texts())
+		}
+		// The tip's face, to the left of its words and clear of its edge.
+		got := tt.Image().RGBAAt(int(tip.X)-4, int(tip.Y+tip.H/2))
+		if math.Abs(float64(got.R)-float64(p.Background.R)) > 2 || math.Abs(float64(got.G)-float64(p.Background.G)) > 2 || math.Abs(float64(got.B)-float64(p.Background.B)) > 2 {
+			t.Errorf("dark=%t: the tip is (%d, %d, %d), want the canvas %v", dark, got.R, got.G, got.B, p.Background)
 		}
 	}
 }

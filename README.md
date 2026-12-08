@@ -1,5 +1,7 @@
 # vscroxy
 
+[![License: GPL v3](https://img.shields.io/badge/License-GPL_v3-blue.svg)](LICENSE)
+
 A native desktop application for capturing, inspecting and replaying HTTP(S),
 built with Go and [MyGo](https://github.com/egoist/mygo). No Electron or webview;
 Node.js and a JavaScript package manager are not required to build or run it.
@@ -315,5 +317,5 @@ starts on its own is the update check, which can be turned off. See
 
 ## License
 
-[MIT](LICENSE). See [third-party notices](THIRD_PARTY_NOTICES.md) and the
+[GPL-3.0](LICENSE). See [third-party notices](THIRD_PARTY_NOTICES.md) and the
 [capture engine's license](third_party/go-mitmproxy/LICENSE).

@@ -51,8 +51,6 @@ type Palette struct {
 	EditorForeground, EditorKeyword, EditorEntity, EditorTag, EditorVariable, EditorConstant, EditorString, EditorRegexp, EditorComment, EditorInvalid s.Color
 	// Diff is the --diff-* override palette for added, removed and meta lines.
 	DiffAdded, DiffRemoved, DiffMeta s.Color
-	// Inverse fills tooltips, so they stand out from what they cover.
-	Inverse, InverseText s.Color
 	// Scrim dims what a dialog covers: black at 35% in both themes, enough
 	// to put the dialog forward without hiding the screen behind it.
 	Scrim s.Color
@@ -91,7 +89,6 @@ var Light = fills(Palette{
 	EditorString: s.Hex("#032f62"), EditorRegexp: s.Hex("#032f62"), EditorComment: s.Hex("#6a737d"),
 	EditorInvalid: s.Hex("#b31d28"),
 	DiffAdded:     s.Hex("#2f8052"), DiffRemoved: s.Hex("#c44f4a"), DiffMeta: s.Hex("#a07013"),
-	Inverse: s.Hex("#0b0d0b"), InverseText: s.Hex("#f7fbf6"),
 	Scrim:  s.RGBA(0, 0, 0, 0.35),
 	Shadow: s.RGBA(11, 13, 11, 0.16),
 }, 0.07, 0.11, 0.15)
@@ -120,7 +117,6 @@ var Dark = fills(Palette{
 	EditorString: s.Hex("#9ecbff"), EditorRegexp: s.Hex("#dbedff"), EditorComment: s.Hex("#6a737d"),
 	EditorInvalid: s.Hex("#fdaeb7"),
 	DiffAdded:     s.Hex("#4ba86e"), DiffRemoved: s.Hex("#d67670"), DiffMeta: s.Hex("#d6a038"),
-	Inverse: s.Hex("#f6fff5"), InverseText: s.Hex("#101612"),
 	Scrim:  s.RGBA(0, 0, 0, 0.35),
 	Shadow: s.RGBA(0, 0, 0, 0.5),
 }, 0.07, 0.11, 0.15)
@@ -146,7 +142,10 @@ func Theme(dark bool) *ui.Theme {
 	// Green is the success signal alone: 2xx stays quiet, and a pass or a
 	// recording is the only thing that is ever green.
 	t.Danger, t.Warning, t.Success = p.Danger, p.Warning, p.Success
-	t.Inverse, t.InverseText = p.Inverse, p.InverseText
+	// A tip MyGo draws itself, a menu item's explanation, reads on the
+	// canvas under the ink as the kit's tips do, instead of the theme
+	// turned over.
+	t.Inverse, t.InverseText = p.Background, p.Foreground
 	// A tip appears about 120ms after the pointer settles; MyGo's warm
 	// window, within which the next tip shows at once, follows that delay.
 	t.TooltipDelay = 120 * time.Millisecond

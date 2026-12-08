@@ -4379,7 +4379,7 @@ the security model.
 **Settings → General → Updates** asks GitHub once per launch for the latest
 release number and shows a notice when a newer version exists; turn it off
 here. vscroxy never downloads or installs an update. **Settings → General →
-About** shows the version, commit and platform, the MIT license and the
+About** shows the version, commit and platform, the GPL-3.0 license and the
 third-party notices the package ships.
 
 **Diagnostics → Export diagnostics…** saves a zip for a bug report: the

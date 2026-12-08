@@ -45094,13 +45094,13 @@ func (msgs Messages) ThirdPartyNotices() string {
 	return Catalog.Format(msgs.locale, "thirdPartyNotices", nil)
 }
 
-// AboutLicenseLine says "vscroxy is free software under the MIT license."
+// AboutLicenseLine says "vscroxy is free software under the GPL-3.0 license."
 // in the language the app shows.
 func AboutLicenseLine() string {
 	return i18n.Say(func(l string) string { return In(l).AboutLicenseLine() })
 }
 
-// AboutLicenseLine says "vscroxy is free software under the MIT license."
+// AboutLicenseLine says "vscroxy is free software under the GPL-3.0 license."
 // in the language of msgs.
 func (msgs Messages) AboutLicenseLine() string {
 	return Catalog.Format(msgs.locale, "aboutLicenseLine", nil)

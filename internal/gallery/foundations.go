@@ -52,8 +52,6 @@ var paletteFields = []struct {
 	{"MethodPost", func(p *uikit.Palette) style.Color { return p.MethodPost }},
 	{"MethodPatch", func(p *uikit.Palette) style.Color { return p.MethodPatch }},
 	{"Socket", func(p *uikit.Palette) style.Color { return p.Socket }},
-	{"Inverse", func(p *uikit.Palette) style.Color { return p.Inverse }},
-	{"InverseText", func(p *uikit.Palette) style.Color { return p.InverseText }},
 	{"Scrim", func(p *uikit.Palette) style.Color { return p.Scrim }},
 	{"Shadow", func(p *uikit.Palette) style.Color { return p.Shadow }},
 }

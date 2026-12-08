@@ -75,7 +75,7 @@ func (a *app) aboutModal(t *ui.Theme) {
 					row(locales.Version(), version.String())
 					row(locales.Commit(), valueOrUnknown(version.CommitString()))
 					row(locales.Platform(), version.Platform())
-					row(locales.License(), "MIT")
+					row(locales.License(), "GPL-3.0")
 					uikit.Meta(locales.AboutLicenseLine())
 					ui.Divider()
 					if a.aboutLicense == "" {
