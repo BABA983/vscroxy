@@ -95,14 +95,6 @@ func (a *app) variableTextArea(key string, value *string, label, collection stri
 	return in.Label(label)
 }
 
-// variableSensitiveTextArea is variableTextArea whose hover masks values, for
-// private keys and similar credentials.
-func (a *app) variableSensitiveTextArea(key string, value *string, label, collection string) ui.Element {
-	in := uikit.TextArea(bound(value))
-	a.attachVariablesArea(in, value, label, collection, true)
-	return in.Label(label)
-}
-
 // variableGridInput is requestGridInput with the same variable help, for the
 // Params, Headers and form tables. mask hides every hover value. A header
 // cell passes its header completion as the last argument.
@@ -471,20 +463,6 @@ func (a *app) acceptCompletion(field *ui.TextInputElement, value *string, text s
 		return
 	}
 	a.varsComplete.open, a.varsComplete.dismissed = false, ""
-}
-
-// queueCompletion records the row chosen with Enter or Tab for the field's
-// next build, where the field's own element is valid again.
-func (a *app) queueCompletion(text, insert string) {
-	if a.varsComplete.kind == completeVariable {
-		insert = "{{" + insert
-		if !strings.HasPrefix(text[min(a.varsComplete.caret, len(text)):], "}}") {
-			insert += "}}"
-		}
-	}
-	a.varsComplete.pending = &completionInsert{field: a.varsComplete.field,
-		start: a.varsComplete.start, caret: a.varsComplete.caret, text: insert}
-	a.varsComplete.open = false
 }
 
 // applyPendingCompletion makes the queued edit on the field being built now.

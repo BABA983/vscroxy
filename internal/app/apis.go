@@ -666,7 +666,6 @@ func (a *app) apiGenerationModal(t *ui.Theme) {
 				uikit.Hint(locales.ChooseASavedCollectionUnsaved())
 				uikit.MenuSelect(see(func() string { return cmp.Or(a.apiCollection, locales.SavedUngrouped()) }), func(m *ui.Menu) {
 					for _, name := range slices.Sorted(maps.Keys(groupRequests(a.requests))) {
-						name := name
 						m.Item(cmp.Or(name, locales.SavedUngrouped())).Checked(name == a.apiCollection).
 							OnClick(act(func() { a.apiCollection = name }))
 					}

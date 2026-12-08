@@ -250,9 +250,7 @@ type app struct {
 	logLevelPicker     string
 	// settingsChoice is the category list's id for settingsTab, which the list
 	// chooses by.
-	settingsChoice      string
-	appearanceChoice    int
-	appearanceChoiceSet bool
+	settingsChoice string
 	// inspectorWin is the detached inspector window while it is open;
 	// inspectorDetached keeps the main window from drawing the same panes.
 	// inspectorInWindow is true only while that window draws them, so the
@@ -921,8 +919,6 @@ type app struct {
 	// the document copies the model's descriptor-only reopen stack does not.
 	tabDocuments map[tabID]*requestDocument
 	closedDocs   map[tabID]closedDocument
-	// tabShown is the tab the strip scrolled into view last.
-	tabShown tabID
 	// markers is the VS Code-style MarkerService behind the Problems panel.
 	markers  *markers.Service
 	problems problemsState
@@ -3870,12 +3866,6 @@ func captureCard(f flow) uikit.HoverCard {
 	return uikit.NewHoverCard(title, strings.Join(meta, " · "), rows)
 }
 
-// table is the capture list: the empty states while it has nothing to show,
-// and the traffic itself.
-func (a *app) table() {
-	a.tableFor(a.views.activeView())
-}
-
 // emptyCaptureKey is everything emptyCapture shows.
 func (a *app) emptyCaptureKey() string {
 	note, failure := a.views.status()
@@ -3991,14 +3981,6 @@ func (a *app) emptyCapture(t *ui.Theme) {
 type trafficTableKey struct {
 	fit   uint32
 	shape string
-}
-
-// captureTable is the traffic table. Its columns follow the room it has, so
-// they are made again when the room changes the set that fits; the cells
-// follow the model, as a row's status, timing and marks change after it
-// arrived.
-func (a *app) trafficTable(t *ui.Theme) {
-	a.trafficTableFor(t, a.views.activeView())
 }
 
 // trafficTableFor draws the traffic table of one capture group, whose view it
@@ -5589,10 +5571,11 @@ func (a *app) varsModal(t *ui.Theme) {
 			ui.Show(seeing(func() bool { return a.envsProblem != "" }), func() {
 				uikit.ErrorText(locales.VariablesAreReadOnlyClose())
 			})
-			scope := ui.NewSignal(0)
+			initial := 0
 			if a.varsGlobals {
-				scope.Set(1)
+				initial = 1
 			}
+			scope := ui.NewSignal(initial)
 			uikit.Segmented(scope, locales.Environments2(), locales.Globals()).OnChange(func() {
 				if scope.Peek() == 1 {
 					a.editGlobals()

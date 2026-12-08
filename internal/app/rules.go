@@ -59,9 +59,6 @@ type ruleEditor struct {
 	unsavedMock    string
 	test           string // see ruleTest
 	testBody       string
-	testFor        [2]string
-	testOperations []string
-	testProblem    string
 	apps           string // the draft's Apps, comma-separated
 	network        networkDraft
 	networkPreset  string // copies values, never links a saved rule to a preset
@@ -73,7 +70,6 @@ type ruleEditor struct {
 	bodyDir, bodyFresh bool            // bodyFresh: the file does not exist yet
 	collapsed          map[string]bool // folder paths closed in the list
 	query              string
-	focusSearch        uint64
 	chosen             *ui.Set[any] // rule indices; folders are names
 	deletingSelected   bool
 	// draftRev counts the drafts seeded into the editor, so the form is

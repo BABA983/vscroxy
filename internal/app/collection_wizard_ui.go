@@ -49,7 +49,6 @@ func (a *app) collectionWizardModal(t *ui.Theme) {
 			// The steps above stay; the one on carries the accent.
 			ui.Row().Style(s.Gap(t.Space(uikit.SpaceM)), s.Width(s.Fill)).Children(func() {
 				for i, label := range collectionSteps {
-					i := i
 					ui.Row().Key(label).Style(s.Grow(1), s.Gap(t.Space(uikit.SpaceM)), s.Height(36), s.Align(s.Center),
 						s.Dynamic(func() s.Attr {
 							if i == w.step {
@@ -339,7 +338,6 @@ func (a *app) collectionVariablesEditor(t *ui.Theme) {
 	// Each credential's fields are the draft's own, bound by index: typing
 	// one never remakes the row.
 	for i := range w.credentials {
-		i := i
 		cred := &w.credentials[i]
 		ui.Column().Key(i).Style(s.Gap(t.Space(uikit.SpaceM)), s.Padding(0, 0, t.Space(uikit.SpaceM), 0)).Children(func() {
 			uikit.Body(locales.CredentialSummary(cred.header, cred.count))
@@ -387,7 +385,6 @@ func (a *app) collectionStructureEditor(t *ui.Theme) {
 	uikit.MenuSelect(see(func() string { return cmp.Or(w.destination, locales.NewCollectionMenu()) }), func(m *ui.Menu) {
 		m.Item(locales.NewCollectionMenu()).OnClick(act(func() { w.destination = "" }))
 		for _, name := range a.collectionNames() {
-			name := name
 			m.Item(name).OnClick(act(func() { w.destination = name }))
 		}
 	}).Label(locales.SaveTo())
@@ -442,7 +439,6 @@ func (a *app) collectionExamplesEditor(t *ui.Theme) {
 				uikit.Mono(see(func() string { return g.method + " " + g.template })).Style(s.SingleLine(true))
 			}).OnClick(act(func() { w.active = index }))
 			for _, i := range g.flows {
-				i := i
 				f := w.flows[i]
 				example := ui.NewSignal(w.examples[i])
 				ui.Watch(example.Get, func(v, _ bool) {
@@ -510,7 +506,6 @@ func (a *app) collectionWizardTree(t *ui.Theme) {
 		}
 		ui.ScrollView().Style(s.Grow(1), s.MinHeight(0), s.Gap(t.Space(uikit.SpaceXS))).Children(func() {
 			for _, name := range folders {
-				name := name
 				heading := ui.Row().Key("folder-"+name).Style(s.Gap(t.Space(uikit.SpaceM)), s.Height(uikit.HeightControl), s.Align(s.Center))
 				hover := ui.NewSignal(false)
 				heading.Style(s.Dynamic(func() s.Attr {

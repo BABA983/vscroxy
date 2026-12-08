@@ -491,7 +491,7 @@ func (a *app) upstreamSettingsGroup(t *ui.Theme) {
 		a.settingBlock("proxy.upstream.credentials", locales.Credentials(), func() ui.Element {
 			return ui.Column().Style(s.Gap(t.Space(uikit.SpaceXS))).Children(func() {
 				ui.DynamicOn(seeing(func() int { return len(u.credentials) }).Get, func(n int) {
-					for i := 0; i < n; i++ {
+					for i := range n {
 						a.upstreamCredentialRow(u, i, t)
 						ui.Divider()
 					}

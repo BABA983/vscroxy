@@ -48,9 +48,8 @@ type desktopWorkbench struct {
 	// menuQuit is the app menu's Quit item. Its role gives it the platform's
 	// accelerator, which the tray shows too.
 	menuQuit *mygo.MenuItem
-	// commandList holds the commands built in one view pass; commandFrame and
-	commandList  []action
-	commandFrame int
+	// commandList holds the commands built in one view pass.
+	commandList []action
 	// listFocusAsked is set once the traffic list took the keys for this
 	// visit to LIVE, so Tab can leave it again.
 	listFocusAsked bool
@@ -953,7 +952,7 @@ func (a *app) commandPalette() {
 					chrome += uikit.HeightRow // the overflow caption under the list
 				}
 				listHeight := min(float32(min(len(matches), 9))*uikit.CommandPaletteRow+2*uikit.CommandPaletteRowInset,
-					max(float32(uikit.CommandPaletteRow), size.Get().Height*0.5-float32(chrome)))
+					max(float32(uikit.CommandPaletteRow), size.Peek().Height*0.5-float32(chrome)))
 				ui.Show(see(func() bool { return len(matches) > 0 }), func() {
 					ui.Column().Style(style.Padding(uikit.CommandPaletteRowInset), style.Gap(0)).Children(func() {
 						// The highlighted command is a menu highlight: the tint

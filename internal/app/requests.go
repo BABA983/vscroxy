@@ -1142,7 +1142,6 @@ func (a *app) variableRows(rows []request.ResolvedVariable, reveal *bool, target
 			uikit.Meta(locales.NoReferencedVariablesInThis())
 		})
 		for _, row := range rows {
-			row := row
 			ui.Row().Style(style.Gap(t.Space(uikit.SpaceM))).Children(func() {
 				uikit.DataMeta(row.Name).Style(style.Width(uikit.WidthPicker))
 				value := see(func() string {
@@ -1625,7 +1624,7 @@ func (a *app) sendSplitButton(d *requestDocument, label string, width float32) {
 			return d == nil || d.composeWaiting || d.protocol == "" && requestURLNeedsHost(d.composeURL)
 		}))
 		main.OnClick(act(func() { send.run() }))
-		main = uikit.TipKeys(main, text, keys...)
+		uikit.TipKeys(main, text, keys...)
 		ui.Box().Style(style.Width(uikit.HairlineWidth), style.Background(style.Palette.AccentText.Alpha(0.3)), style.NoShrink(true))
 		arrow := uikit.PrimaryButton("").Label(locales.MoreSendOptions()).
 			Style(style.Width(24), style.NoShrink(true), style.Padding(0), style.Radius(0, uikit.RadiusControl, uikit.RadiusControl, 0), style.Justify(style.Center), style.Align(style.Center)).
@@ -2012,7 +2011,6 @@ func (a *app) requestEditor(t *ui.Theme, d *requestDocument, f flow, selected *i
 				// and a filled field would be the one heavy control here.
 				uikit.ToolbarSelect(optionLabel(d.bodyMode), func(m *ui.Menu) {
 					for _, kind := range bodyTypes {
-						kind := kind
 						m.Item(optionLabel(kind)).Checked(d.bodyMode == kind).OnClick(act(func() {
 							if d.bodyMode != kind {
 								d.bodyMode = kind
@@ -2038,7 +2036,6 @@ func (a *app) requestEditor(t *ui.Theme, d *requestDocument, f flow, selected *i
 			ui.DynamicOn(seeing(func() string { return draftBodyFormat(d) }).Get, func(shown string) {
 				uikit.Tip(uikit.ToolbarSelect(shown, func(m *ui.Menu) {
 					for _, name := range []string{locales.Json(), locales.Text(), locales.Xml()} {
-						name := name
 						m.Item(name).Checked(shown == name).OnClick(act(func() { a.setDraftBodyFormat(d, name) }))
 					}
 				}).Label(locales.ContentType()), locales.ContentType())
@@ -2051,7 +2048,6 @@ func (a *app) requestEditor(t *ui.Theme, d *requestDocument, f flow, selected *i
 			ui.DynamicOn(seeing(func() string { return formats[min(max(d.bodyRead, 0), len(formats)-1)] }).Get, func(shown string) {
 				uikit.Tip(uikit.ToolbarSelect(locales.ReadBodyAs()+": "+shown, func(m *ui.Menu) {
 					for i, name := range formats {
-						i, name := i, name
 						m.Item(name).Checked(i == d.bodyRead).OnClick(act(func() { d.bodyRead = i }))
 					}
 				}).Label(locales.ReadBodyAs()), locales.ReadBodyAsHelp())
@@ -2136,14 +2132,15 @@ func (a *app) requestEditor(t *ui.Theme, d *requestDocument, f flow, selected *i
 			// editors below keep their own key, so the row remaking never
 			// rebuilds them.
 			ui.DynamicOn(seeing(func() string {
-				shape := strconv.Itoa(*selected) + "|" + d.protocol
+				var shape strings.Builder
+				shape.WriteString(strconv.Itoa(*selected) + "|" + d.protocol)
 				for _, v := range a.requestPaneViews(d, f) {
-					shape += "|" + v.label + ":" + v.count
+					shape.WriteString("|" + v.label + ":" + v.count)
 					if v.dot {
-						shape += "*"
+						shape.WriteString("*")
 					}
 				}
-				return shape
+				return shape.String()
 			}).Get, func(string) {
 				a.requestPaneHeader(t, selected, d, f, paneTools{format: -1, width: width})
 			})

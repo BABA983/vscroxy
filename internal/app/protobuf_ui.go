@@ -37,7 +37,6 @@ type protoInspector struct {
 	// the pane fills it, and scrolls only when its controls and messages
 	// need more than it has.
 	readerHeight float32
-	readerAsked  bool
 
 	// waiting says a poll for the pane's answer is scheduled.
 	waiting bool

@@ -251,24 +251,3 @@ func variableInputHandle(d *requestDocument, code string) *ui.Element {
 		return d.unicodeHandle(code)
 	}
 }
-
-func variableInputText(d *requestDocument, code string) string {
-	switch code {
-	case problemFieldURL:
-		return d.composeURL
-	case problemFieldDescription:
-		return d.description
-	case problemFieldBody:
-		return d.composeBody
-	case problemFieldPre:
-		return d.composePre
-	case problemFieldPost:
-		return d.composePost
-	case problemFieldHeaderRaw:
-		return d.composeHeaders
-	}
-	if _, text, _, _, _, ok := d.quickFixField(code); ok {
-		return *text
-	}
-	return ""
-}

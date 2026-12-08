@@ -2,7 +2,6 @@ package app
 
 import (
 	"encoding/json/v2"
-	"fmt"
 	"maps"
 	"slices"
 	"strings"
@@ -55,10 +54,6 @@ func (a *app) openVariableReferences(target variableTarget) {
 	s.matches, s.current = a.variableMatches(target.Name), 0
 	s.reveal = variableReveal{}
 	a.invalidate()
-}
-
-func (m variableMatch) key() string {
-	return fmt.Sprintf("%s\x00%s\x00%s\x00%d\x00%d", m.Owner, m.Key, m.Code, m.Line, m.Start)
 }
 
 // prepareVariableRename validates the new name and builds the preview. The

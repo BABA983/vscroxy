@@ -650,15 +650,6 @@ func (a *app) gridField(key string, value *string, placeholder, label, collectio
 	return sig, in, el
 }
 
-// Base inputs keep the grid's cells borderless at rest without losing native
-// text editing, password handling, accessibility or keyboard focus rings.
-func requestGridInput(value *string, placeholder, label string) ui.Element {
-	c := ui.Current()
-	return uikit.InputControl(bound(value)).Placeholder(placeholder).Label(label).
-		Style(style.Width(style.Fill), style.MinWidth(0), style.Height(style.Fill),
-			style.Padding(0, c.Theme().Space(uikit.SpaceM)), style.Font(uikit.FontMono), style.BorderWidth(1))
-}
-
 // cellBorder lights the grid cell around a focused input, so the outline
 // lands on the table's own lines instead of around an inset field. A revealed
 // credential is the one cell that says so with a tint; at rest a cell is only

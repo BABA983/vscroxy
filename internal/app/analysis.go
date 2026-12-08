@@ -73,7 +73,6 @@ type captureAnalysis struct {
 	diffViewManual bool
 	diffText       *editor.DiffState
 	diffTextKey    string
-	diffFocus      ui.Element
 }
 
 func (a *app) inspectCapture(id int) {
@@ -122,7 +121,6 @@ func (a *app) replayLinks(f flow) {
 		if len(replays) > 0 {
 			uikit.MenuSelect(see(func() string { return locales.ReplaysCount(len(a.tally.replays[f.id])) }), func(m *ui.Menu) {
 				for _, replay := range a.tally.replays[f.id] {
-					replay := replay
 					m.Item(fmt.Sprintf("#%d · %s · %d · %d ms", replay.id, replay.path, replay.status, replay.millis)).
 						OnClick(act(func() { a.inspectCapture(replay.id) }))
 				}

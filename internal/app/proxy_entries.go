@@ -488,10 +488,11 @@ func (a *app) reverseProxyModal(t *ui.Theme) {
 		}
 		return locales.AddReverseProxyItem()
 	})
-	keep := ui.NewSignal(0)
+	initial := 0
 	if d.keepHost {
-		keep.Set(1)
+		initial = 1
 	}
+	keep := ui.NewSignal(initial)
 	ui.Watch(keep.Get, func(v, _ int) { d.keepHost = v == 1 })
 	uikit.Modal(open, title, func() {
 		uikit.DialogColumn(uikit.DialogMedium).Children(func() {

@@ -711,10 +711,10 @@ func (v *captureViews) newView(a *app) {
 func (v *captureViews) addView(a *app, filter savedCaptureFilter, body string) *captureView {
 	v.nextID++
 	view := &captureView{
-		id:             v.nextID,
-		reveal:         true,
-		captureColumns: captureColumns{chosen: ui.NewSet[int]()},
-		query:          filter.Query, filter: filter.Filter, chip: filter.Chip,
+		id:     v.nextID,
+		reveal: true,
+		chosen: ui.NewSet[int](),
+		query:  filter.Query, filter: filter.Filter, chip: filter.Chip,
 		status: filter.Status, header: filter.Header, triage: filter.Triage,
 		any: filter.Any, sort: a.sort,
 		body: body,

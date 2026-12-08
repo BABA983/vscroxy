@@ -410,7 +410,6 @@ func grpcTabRow(selected *ui.Signal[int], prefix string, labels []string, width 
 				return labels[max(0, min(selected.Get(), len(labels)-1))]
 			}), func(m *ui.Menu) {
 				for i, label := range labels {
-					i := i
 					m.Item(label).Radio(selected.Peek() == i).OnClick(func() { selected.Set(i) })
 				}
 			}).Label(prefix)

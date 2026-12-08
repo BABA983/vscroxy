@@ -150,7 +150,6 @@ func (a *app) diffPoolTable(t *ui.Theme, flows []flow) {
 	uikit.DataList(flows, func(f flow) int { return f.id }, func(f flow, r ui.ListRow) {
 		ui.Row().Style(style.Height(uikit.HeightRow), style.Width(style.Fill), style.Align(style.Center)).Children(func() {
 			for j, col := range cols {
-				j := j
 				a.diffPoolCell(t, col, func() { a.diffPoolCellValue(t, f, j) })
 			}
 		})

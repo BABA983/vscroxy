@@ -193,15 +193,6 @@ func (a *app) envQuickLookRows(t *ui.Theme, key string, rows *[]variableRow) {
 	})
 }
 
-// envQuickLookHeader names the three columns once, above the rows.
-func envQuickLookHeader(t *ui.Theme) {
-	ui.Row().Style(style.Height(26), style.Align(style.Center)).Children(func() {
-		envQuickLookColumn(t, 3, func() { uikit.Label(locales.VariableColumn()) })
-		envQuickLookColumn(t, 3, func() { uikit.Label(locales.InitialValue()) })
-		envQuickLookColumn(t, 4, func() { uikit.Label(locales.CurrentValue()) })
-	})
-}
-
 // envQuickLookColumn is one grid cell: the columns grow in the same ratio on
 // the header and every row, so their text starts on one line.
 func envQuickLookColumn(t *ui.Theme, grow int, draw func()) {

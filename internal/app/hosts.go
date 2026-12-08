@@ -292,10 +292,11 @@ func (a *app) hostsMenu(t *ui.Theme) {
 
 // hostsMode chooses whether profiles combine or one is on at a time.
 func (a *app) hostsMode() {
-	mode := ui.NewSignal(0)
+	initial := 0
 	if a.profiles.set.Exclusive {
-		mode.Set(1)
+		initial = 1
 	}
+	mode := ui.NewSignal(initial)
 	ui.Watch(mode.Get, func(v, _ int) {
 		if (v == 1) != a.profiles.set.Exclusive {
 			act(func() { a.setHostsExclusive(v == 1) })()

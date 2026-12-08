@@ -1,6 +1,7 @@
 package app
 
 import (
+	"slices"
 	"strconv"
 	"strings"
 
@@ -75,7 +76,10 @@ type outlinePanel struct {
 	filterFor   uint64
 	filterRoots []string
 	filterKids  map[string][]string
-	matches     map[string][]fuzzy.Match
+	// filterOpen holds the ancestors of the filter's matches, which the
+	// next tree opens.
+	filterOpen []string
+	matches    map[string][]fuzzy.Match
 }
 
 func (a *app) outlinePanelFor(view *editor.State) *outlinePanel {
@@ -287,7 +291,11 @@ func (a *app) outlineSection(p *outlinePanel, view *editor.State, t *ui.Theme) {
 			p.refreshFilter(a, view)
 			follow := p.symbolAtCursor(view.Cursor())
 			p.followKey = follow
-			p.openAncestors(follow)
+			// The tree's open rows are made with it: those the reader
+			// opened, the filter's ancestors of each match, and the
+			// caret's symbol's ancestors.
+			p.expanded = ui.NewSet(slices.Concat(p.expanded.PeekKeys(), p.filterOpen, p.ancestors(follow))...)
+			p.filterOpen = nil
 			selected := ui.NewSignal(follow)
 			// The caret moves the choice with it; a row the user picks moves
 			// the caret to the symbol it names.
@@ -410,7 +418,7 @@ func (p *outlinePanel) refreshFilter(a *app, view *editor.State) {
 		return
 	}
 	p.filterQuery, p.filterFor = query, version
-	p.filterRoots, p.filterKids, p.matches = nil, make(map[string][]string), make(map[string][]fuzzy.Match)
+	p.filterRoots, p.filterKids, p.matches, p.filterOpen = nil, make(map[string][]string), make(map[string][]fuzzy.Match), nil
 	if query == "" {
 		return
 	}
@@ -446,7 +454,7 @@ func (p *outlinePanel) refreshFilter(a *app, view *editor.State) {
 			p.filterRoots = append(p.filterRoots, sym.key)
 		}
 		if sym.parent != "" {
-			p.expanded.Add(sym.parent)
+			p.filterOpen = append(p.filterOpen, sym.parent)
 		}
 	}
 }
@@ -475,10 +483,19 @@ func (p *outlinePanel) symbolAtCursor(cursor int) string {
 }
 
 func (p *outlinePanel) openAncestors(key string) {
+	for _, k := range p.ancestors(key) {
+		p.expanded.Add(k)
+	}
+}
+
+// ancestors returns the keys of the symbols that contain key.
+func (p *outlinePanel) ancestors(key string) []string {
+	var keys []string
 	for parent := p.symbol(key); parent != nil && parent.parent != ""; {
-		p.expanded.Add(parent.parent)
+		keys = append(keys, parent.parent)
 		parent = p.symbol(parent.parent)
 	}
+	return keys
 }
 
 func (p *outlinePanel) reveal(view *editor.State, key string) {

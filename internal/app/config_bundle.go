@@ -658,7 +658,8 @@ func (a *app) configImportDialog(t *ui.Theme) {
 		// The dialog is made as it opens, so it shows the file just read.
 		b := in.bundle
 		// A part is chosen before the import starts; the signals are read
-		// once Replace is pressed.
+		// once Replace is pressed. Each starts chosen only when the file
+		// holds it (readConfigImport), so a missing part stays off.
 		var parts [3]*ui.Signal[bool]
 		for i := range parts {
 			parts[i] = ui.NewSignal(in.parts[i])
@@ -674,9 +675,6 @@ func (a *app) configImportDialog(t *ui.Theme) {
 						uikit.Checkbox(parts[i], label)
 						uikit.Meta(detail).Style(style.Padding(0, 0, 0, t.Space(uikit.Space2XL)))
 					})
-					if !available {
-						parts[i].Set(false)
-					}
 				}
 				part(partRules, len(b.Rules)+len(b.Scripts)+len(b.Addons)+len(b.Templates) > 0, "Rules, mocks and scripts",
 					fmt.Sprintf("%d %s, %d mock %s, %d %s, %d %s, %d breakpoint %s. Scripts and addons with the same name are replaced.",

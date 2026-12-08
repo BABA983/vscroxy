@@ -119,8 +119,8 @@ func branchArrow(open *ui.Signal[bool], focus ...func()) {
 // tree: the path says which row, and focus asks the input to take the
 // keyboard in the frame it appears.
 type folderRenameState struct {
-	path, name     string
-	focus, focused bool
+	path, name string
+	focus      bool
 }
 
 // startFolderRename turns a folder row's name into an input in place, as

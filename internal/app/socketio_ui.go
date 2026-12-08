@@ -386,7 +386,7 @@ func (a *app) socketIOSavedEditor(t *ui.Theme, d *requestDocument) {
 	})
 	ui.ScrollView().Style(style.Grow(1), style.MinHeight(0), style.Gap(t.Space(uikit.SpaceM))).Children(func() {
 		ui.DynamicOn(seeing(func() int { return len(d.socketIOConfig.Messages) }).Get, func(n int) {
-			for i := 0; i < n; i++ {
+			for i := range n {
 				message := &d.socketIOConfig.Messages[i]
 				row := ui.Row().Key(i).Style(style.Align(style.Start), style.Gap(t.Space(uikit.SpaceM)))
 				row.Children(func() {

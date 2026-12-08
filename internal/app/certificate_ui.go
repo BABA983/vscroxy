@@ -304,10 +304,11 @@ func (a *app) certificateSettings(t *ui.Theme) {
 // format, its files and the passphrase sealed for it.
 func (a *app) certificateRowFields(t *ui.Theme, row *certificateRow) {
 	e := &a.certificateUI
-	format := ui.NewSignal(0)
+	initial := 0
 	if row.Format == certs.FormatPKCS12 {
-		format.Set(1)
+		initial = 1
 	}
+	format := ui.NewSignal(initial)
 	first := true
 	ui.Watch(format.Get, func(v, _ int) {
 		if first {
@@ -377,10 +378,11 @@ func (a *app) certificateRowFields(t *ui.Theme, row *certificateRow) {
 // serverCertificateRowFields draws the open server certificate's fields.
 func (a *app) serverCertificateRowFields(t *ui.Theme, row *serverCertificateRow) {
 	e := &a.certificateUI
-	format := ui.NewSignal(0)
+	initial := 0
 	if row.Format == certs.FormatPKCS12 {
-		format.Set(1)
+		initial = 1
 	}
+	format := ui.NewSignal(initial)
 	first := true
 	ui.Watch(format.Get, func(v, _ int) {
 		if first {

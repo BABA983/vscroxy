@@ -124,9 +124,6 @@ func (a *app) currentTrustAsk() string {
 	return a.trustAskDir
 }
 
-// hasTrustAsk lets autoDialogs put the prompt in the queue off the UI thread.
-func (a *app) hasTrustAsk() bool { return a.currentTrustAsk() != "" }
-
 // answerTrust remembers one decision, releases every send waiting on it and
 // writes the settings at once: the next run must see the answer even if the
 // app is closed immediately.

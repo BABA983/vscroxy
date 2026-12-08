@@ -294,7 +294,7 @@ func (a *app) vaultModal(t *ui.Theme) {
 				})
 				ui.ScrollView().Style(style.Grow(1), style.MinHeight(0), style.Width(style.Fill), style.Gap(t.Space(uikit.SpaceM)), style.Padding(0, t.Space(uikit.SpaceM), 0, t.Space(uikit.SpaceXS))).Children(func() {
 					ui.DynamicOn(seeing(func() int { return len(v.rows) }).Get, func(n int) {
-						for i := 0; i < n; i++ {
+						for i := range n {
 							v.rowEditor(i)
 						}
 						uikit.SecondaryButton(locales.AddSecret()).OnClick(act(func() {

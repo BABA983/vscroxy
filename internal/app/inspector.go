@@ -380,16 +380,6 @@ func (a *app) splitInspector(f flow) {
 	uikit.SplitPercent(bound(percent), request, response).Reset(reset).Style(s.Grow(1), s.MinHeight(0)).Key(key)
 }
 
-// stackedSplit draws the request above the response with the same draggable
-// divider as a side-by-side split, but never lets the request fall below its
-// tab row, header line and one row, nor the response below its tab row and
-// one row. The visible share is clamped each frame; only a change made on the
-// divider writes the new share back, so the stored percent stays where the
-// reader put it.
-func (a *app) stackedSplit(percent *float32, reset float32, req, resp *ui.Element, request, response func()) {
-	a.stackedSplitKey("inspector-sides"+a.detailKeySuffix, percent, reset, req, resp, request, response)
-}
-
 // stackedSplitKey is stackedSplit for a split of the caller's key, as the
 // debugging screen's request and response panes. The panes' own minimum
 // heights keep the divider from closing either of them; the stored share is
@@ -901,7 +891,6 @@ func protocolTabRow(selected *int, prefix string, labels []string, width float32
 		current := labels[max(0, min(*selected, len(labels)-1))]
 		uikit.ToolbarSelect(current, func(m *ui.Menu) {
 			for i, label := range labels {
-				i := i
 				m.Item(label).Checked(i == *selected).OnClick(func() {
 					tab.Set(i)
 				})
@@ -937,7 +926,6 @@ func (a *app) collapsedRequestTabs(t *ui.Theme, selected *int, views []paneView,
 	ui.Row().Style(s.Width(s.Fill), s.Height(uikit.HeightTabs), s.Padding(0, t.Space(uikit.SpaceL)), s.Gap(t.Space(uikit.SpaceM)), s.Align(s.Center)).Children(func() {
 		uikit.ToolbarSelect(current, func(m *ui.Menu) {
 			for _, v := range views {
-				v := v
 				m.Item(paneMenuLabel(v)).Checked(v.view == *selected).OnClick(func() {
 					*selected = v.view
 					changed()
