@@ -112,11 +112,15 @@ func (a *app) desktopContent() {
 	// the capture page the shape its list and inspector take. Everything
 	// inside follows the model on its own.
 	key := seeing(func() contentKey {
-		return contentKey{
+		k := contentKey{
 			page: a.page, focused: w.focused, detached: a.inspectorDetached,
 			guide: a.guide, noFlows: len(a.flows) == 0, split: a.views.split,
 			sideBySide: w.layout == "right" && a.contentWidth() >= 1000, protobuf: a.currentShowsProtobuf(),
 		}
+		if a.page == pageAPI {
+			k.apiChoice = a.apiChoice
+		}
+		return k
 	})
 	screen := func(contentKey) {
 		available := a.contentWidth()
@@ -240,6 +244,9 @@ type contentKey struct {
 	page                                     page
 	focused, detached, guide, noFlows, split bool
 	sideBySide, protobuf                     bool
+	// apiChoice is the contract the API screen shows: switching contracts
+	// replaces the screen, as switching pages does.
+	apiChoice string
 }
 
 var captureKinds = []string{"All", "HTTP", "HTTPS", "WebSocket", "SSE", "JSON", "Images", "HTML", "Form", "XML", "JS", "CSS", "Media", "h1", "h2"}

@@ -4,7 +4,7 @@ Failures on MyGo v1.0.0-beta.6: all of internal/app runs in one process in about
 
 ## Group 1 (5)
 
-- TestAPIWorkflowPreservesIndependentContracts — panic: runtime error: invalid memory address or nil pointer dereference [recovered, repanicked]
+- TestAPIWorkflowPreservesIndependentContracts — panics in MyGo beta.6 (editor Context.Post); passes on egoist/mygo main from 83bf0c28, which no tag includes yet
 - TestCaptureStartsBelowThreeBars — ui_test.go:2786: the table's head is not 24 high: {222 105 48 32}
 - TestJSONExpansionSurvivesIncomingTraffic — ui_test.go:2396: Space did not collapse the focused JSON node
 - TestMethodMenuTypesACustomMethod — ui_test.go:5172: no method field in the menu: [Main window Hide sidebar Commands Search requests, traffic and commands Ctrl K Show right sidebar Stack

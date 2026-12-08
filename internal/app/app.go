@@ -3560,7 +3560,12 @@ func (a *app) collectionsPane(t *ui.Theme) {
 					return fuzzyListItem{label: a.apis[i].title()}
 				}, false)
 			})
-			ui.For(hits, func(hit fuzzyListHit) string { return a.apis[hit.index].spec.ID }, func(hit fuzzyListHit) {
+			// A save takes the contract's name from its document, so the
+			// row is remade with it: its label is set once with the row.
+			ui.For(hits, func(hit fuzzyListHit) string {
+				d := a.apis[hit.index]
+				return d.spec.ID + "\x00" + d.title()
+			}, func(hit fuzzyListHit) {
 				d := a.apis[hit.index]
 				menu := func(m *ui.Menu) { actionMenu(m, a.apiActions(d)) }
 				id := "contract:" + d.spec.ID

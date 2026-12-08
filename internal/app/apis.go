@@ -98,14 +98,16 @@ func (a *app) loadSavedAPIs() {
 	}
 }
 
-func (a *app) activeAPI() *apiDocument {
+func (a *app) apiForID(id string) *apiDocument {
 	for _, d := range a.apis {
-		if d.spec.ID == a.apiChoice {
+		if d.spec.ID == id {
 			return d
 		}
 	}
 	return nil
 }
+
+func (a *app) activeAPI() *apiDocument { return a.apiForID(a.apiChoice) }
 
 func (a *app) addAPI(spec apiSpec, saved bool) {
 	if spec.ID == "" {
@@ -205,7 +207,7 @@ func (a *app) apiView(t *ui.Theme) {
 	}
 	ui.Column().Key(d.spec.ID).Style(s.Grow(1), s.Width(s.Fill), s.MinHeight(0)).Children(func() {
 		ui.Row().Style(s.Height(uikit.HeightTabs), s.Padding(0, t.Space(uikit.SpaceL)), s.Gap(t.Space(uikit.SpaceM)), s.Align(s.Center)).Children(func() {
-			uikit.Body(d.title()).Style(s.FontWeight(500), s.Grow(1), s.MinWidth(0), s.SingleLine(true))
+			uikit.Body(see(func() string { return d.title() })).Style(s.FontWeight(500), s.Grow(1), s.MinWidth(0), s.SingleLine(true))
 			uikit.SecondaryButton(locales.Validate()).OnClick(act(func() { d.validate() }))
 			if d.spec.Collection != "" {
 				uikit.SecondaryButton(locales.Sync()).OnClick(act(func() { a.openAPISync(d) }))

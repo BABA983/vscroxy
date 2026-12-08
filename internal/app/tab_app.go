@@ -401,11 +401,16 @@ func (a *app) syncTabs() {
 	}
 
 	for _, e := range g.tabs() {
-		if e.kind != pageRequest {
-			continue
-		}
-		if d := a.documentForTab(e.id()); d != nil {
-			syncRequestTab(g, d)
+		switch e.kind {
+		case pageRequest:
+			if d := a.documentForTab(e.id()); d != nil {
+				syncRequestTab(g, d)
+			}
+		case pageAPI:
+			// A contract is named by its document, which a save renames.
+			if d := a.apiForID(strings.TrimPrefix(e.key, "api:")); d != nil {
+				g.setTitle(e.id(), d.title())
+			}
 		}
 	}
 	a.syncDocumentOrder()
