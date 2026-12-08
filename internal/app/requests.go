@@ -796,6 +796,8 @@ func (a *app) composeDocument(t *ui.Theme, d *requestDocument) {
 		d.splitSeen = d.requestPercent
 		percent := bound(&d.requestPercent)
 		ui.Watch(percent.Get, func(v, was float32) {
+			// The app moves the divider too (a first response takes the
+			// room back): only a value it did not set is the reader's.
 			if v == was {
 				return
 			}
@@ -1938,7 +1940,19 @@ func (a *app) requestEditor(t *ui.Theme, d *requestDocument, f flow, selected *i
 	// The body type is radios while they fit on one line, as Postman has it,
 	// and one select when they do not. The view select for Raw follows it on
 	// the same row, with Format at the row's end.
-	width := a.editorPaneWidthAt(a.editorReqPane, draftPercent)
+	// The estimate starts from the model, not the pane handle: on a page
+	// that just opened the handle is the previous page's pane, and its width
+	// would remake the pane (and every editor in it) a frame later.
+	width := a.editorWidth()
+	if !a.requestSidesStacked() {
+		// The inspector shows a document without the compose screen's
+		// divider; it starts at the editor's own share.
+		share := a.draftShare()
+		if d != nil && d.requestPercent > 0 {
+			share = d.requestPercent
+		}
+		width = width * share / 100
+	}
 	bodyTools := func(width float32) {
 		// The type row is radios while its choices fit on one line, as
 		// Postman shows them; a narrow pane takes one select instead of a
@@ -2013,19 +2027,22 @@ func (a *app) requestEditor(t *ui.Theme, d *requestDocument, f flow, selected *i
 				}).Label(locales.ReadBodyAs()), locales.ReadBodyAsHelp())
 			})
 		}
-		text, seen := &d.composeBody, &d.bodyFor
-		formatLabel := locales.FormatBody()
-		formatHelp := locales.FormatBodyHelp()
-		canFormat := d.bodyMode == "Raw"
-		if d.bodyMode == "GraphQL" && d.graphqlTab == 1 {
-			text, seen = &d.graphql.Variables, &d.varsFor
-			formatLabel, canFormat = locales.FormatGraphqlVariables(), true
-		}
-		query := d.bodyMode == "GraphQL" && d.graphqlTab == 0
-		if query {
-			formatLabel, formatHelp = locales.FormatGraphQLQuery(), locales.FormatTheGraphqlDocumentWithout()
-		}
-		format := func() {
+		// The Format action and the text it formats follow the GraphQL tab
+		// too: they are computed inside the row's own key, or a tab switch
+		// would keep formatting the query while Variables shows.
+		format := func(key bodyToolsKey) {
+			text, seen := &d.composeBody, &d.bodyFor
+			formatLabel := locales.FormatBody()
+			formatHelp := locales.FormatBodyHelp()
+			canFormat := key.mode == "Raw"
+			if key.mode == "GraphQL" && key.graphqlTab == 1 {
+				text, seen = &d.graphql.Variables, &d.varsFor
+				formatLabel, canFormat = locales.FormatGraphqlVariables(), true
+			}
+			query := key.mode == "GraphQL" && key.graphqlTab == 0
+			if query {
+				formatLabel, formatHelp = locales.FormatGraphQLQuery(), locales.FormatTheGraphqlDocumentWithout()
+			}
 			ui.Row().Disabled(!query && !canFormat).Children(func() {
 				button := uikit.ToolbarButton(formatLabel, formatHelp, false).Children(func() {
 					ui.Icon(formatIcon).Style(style.Width(uikit.IconInline), style.Height(uikit.IconInline))
@@ -2062,7 +2079,7 @@ func (a *app) requestEditor(t *ui.Theme, d *requestDocument, f flow, selected *i
 				if mode != "None" {
 					bodyFormat()
 					reader()
-					format()
+					format(key)
 				}
 			})
 		})

@@ -108,11 +108,111 @@ func chooseMenu(tt *ui.Tester, path ...string) error {
 		if _, found := tt.Find(label); !found {
 			return fmt.Errorf("menu item %q is not shown", label)
 		}
-		if err := tt.Click(label); err != nil {
+		if err := tt.Click(label); err == nil {
+			continue
+		}
+		// A menu taller than the window scrolls: bring the item into the
+		// window and click it there, as the wheel would.
+		if err := scrollMenuItem(tt, label); err != nil {
 			return err
 		}
 	}
 	return nil
+}
+
+// clickInPage clicks a control of a scrolling page, turning the page toward
+// it when it sits past the window's edge.
+func clickInPage(t *testing.T, tt *ui.Tester, label string) {
+	t.Helper()
+	if err := tt.Click(label); err == nil {
+		return
+	}
+	root, ok := tt.Find("Main window")
+	if !ok {
+		t.Fatalf("no window to scroll %q in", label)
+	}
+	bottom := root.Y + root.H
+	for range 10 {
+		r, found := tt.Find(label)
+		if !found {
+			t.Fatalf("%q is not shown", label)
+		}
+		dy := float32(200)
+		if r.Y < root.Y {
+			dy = -200
+		}
+		// A point above (or below) the control, inside the page and window.
+		y := min(max(r.Y-40, root.Y+10), bottom-30)
+		tt.Scroll(ui.Point{X: r.X + 10, Y: y}, 0, dy)
+		tt.Frame()
+		if err := tt.Click(label); err == nil {
+			return
+		}
+	}
+	t.Fatalf("%q cannot be reached", label)
+}
+
+// clickChip clicks a condition chip, scrolling the strip inside the search
+// field when the chip sits past its edge, as the wheel would.
+func clickChip(tt *ui.Tester, label string) error {
+	if err := tt.Click(label); err == nil {
+		return nil
+	}
+	for range 10 {
+		r, found := tt.Find(label)
+		if !found {
+			return fmt.Errorf("no chip %q", label)
+		}
+		shown, _ := tt.AccessNamed(label)
+		// Clicking presses the chip's middle: it is enough that the middle
+		// shows, not the whole chip.
+		center := r.X + r.W/2
+		if shown.Bounds.W > 0 && center >= shown.Bounds.X && center <= shown.Bounds.X+shown.Bounds.W {
+			if err := tt.Click(label); err == nil {
+				return nil
+			}
+		}
+		// Turn the strip toward the middle: a chip added later leaves the
+		// earlier ones behind its start.
+		dx := float32(60)
+		if center < shown.Bounds.X {
+			dx = -60
+		}
+		// The strip ends where the search input begins: a point just before
+		// the input is inside the strip, however far the chip sits past it.
+		x := max(0, r.X-20)
+		if input, found := tt.Find("Search host or path"); found {
+			x = max(0, input.X-10)
+		}
+		tt.Scroll(ui.Point{X: x, Y: r.Y + r.H/2}, dx, 0)
+		tt.Frame()
+	}
+	return tt.Click(label)
+}
+
+// scrollMenuItem scrolls the drawn menu showing label until the item is
+// inside the window, then clicks it.
+func scrollMenuItem(tt *ui.Tester, label string) error {
+	root, ok := tt.Find("Main window")
+	if !ok {
+		return fmt.Errorf("no window to scroll %q in", label)
+	}
+	bottom := root.Y + root.H
+	for range 12 {
+		r, found := tt.Find(label)
+		if !found {
+			return fmt.Errorf("menu item %q is not shown", label)
+		}
+		if r.H > 0 && r.Y >= root.Y && r.Y+r.H <= bottom {
+			return tt.Click(label)
+		}
+		// A point inside the panel above the item: the panel is the top
+		// layer, so the wheel there turns its own scroll.
+		y := min(max(r.Y-40, root.Y+8), bottom-20)
+		tt.Scroll(ui.Point{X: r.X + 8, Y: y}, 0, 120)
+		tt.Frame()
+	}
+	return tt.Click(label)
 }
 
 // choosePaneView picks a view from a pane's row when it fits there, else
@@ -1036,9 +1136,7 @@ func TestConnectionFailureCanBeFoundAndCopiedWithoutInventingAnHTTPError(t *test
 	if !tt.HasText("Client TLS handshake failed") || !tt.HasText("Possible causes · not confirmed") {
 		t.Fatal("missing stage-specific explanation or uncertainty")
 	}
-	if err := tt.Click("Copy diagnostics"); err != nil {
-		t.Fatal(err)
-	}
+	clickInPage(t, tt, "Copy diagnostics")
 	for _, want := range []string{"CONNECT https://api.example.com:443", "Recorded status: 200", "Failed stage: TLS client", "Raw error: remote error: tls: unknown certificate authority", "CONNECT 200 acknowledges tunnel setup", "What to try", a.flows[0].conn.log} {
 		if !strings.Contains(tt.Clipboard(), want) {
 			t.Fatalf("diagnostics missing %q: %s", want, tt.Clipboard())
@@ -1094,9 +1192,7 @@ func TestConnectionExplanationsUseCapturedStageWithoutNeedingALog(t *testing.T) 
 			if box, ok := tt.Find("Possible causes · not confirmed"); !ok || box.H <= 0 {
 				t.Fatal("explanation content is clipped")
 			}
-			if err := tt.Click("Copy diagnostics"); err != nil {
-				t.Fatal(err)
-			}
+			clickInPage(t, tt, "Copy diagnostics")
 			for _, want := range []string{"GET https://example.test/failure", raw, tc.advice, "Possible causes (not confirmed)", "No connection history was recorded."} {
 				if !strings.Contains(tt.Clipboard(), want) {
 					t.Fatalf("diagnostics missing %q: %s", want, tt.Clipboard())
@@ -1127,9 +1223,7 @@ func TestConnectionExplanationScrollsLongErrorsWithoutTruncatingDiagnostics(t *t
 	if box, ok := tt.Find("What to try"); !ok || box.H <= 0 {
 		t.Fatal("cannot scroll past a long error to reach the advice")
 	}
-	if err := tt.Click("Copy diagnostics"); err != nil {
-		t.Fatal(err)
-	}
+	clickInPage(t, tt, "Copy diagnostics")
 	if !strings.Contains(tt.Clipboard(), raw) {
 		t.Fatal("copied diagnostics truncated the original error")
 	}
@@ -3787,6 +3881,7 @@ func TestCaptureSelectionFollowsKeysAndExcludesHiddenRows(t *testing.T) {
 		t.Fatalf("filtered-out requests remained chosen for bulk export: %d chosen, holds 1: %v, holds 2: %v",
 			a.chosen.Len(), a.chosen.Has(1), a.chosen.Has(2))
 	}
+	dismissToasts(t, tt) // a copied request's notice sits over the menu
 	if err := tt.Click("More capture options"); err != nil {
 		t.Fatal(err)
 	}
@@ -4604,6 +4699,7 @@ func TestCurlImportAndCopyKeepExistingDrafts(t *testing.T) {
 	if !imported || len(rows) != 3 {
 		t.Fatalf("imported headers were not shown as table rows: %+v", rows)
 	}
+	dismissToasts(t, tt) // the import's notice is over the pane
 	click("Bulk edit")
 	if !strings.Contains(read("Request headers"), "X-Count: 19") {
 		t.Fatal("bulk edit did not show the imported header block")
@@ -5096,7 +5192,7 @@ func TestFirstResponseMovesOnlyAnUntouchedDivider(t *testing.T) {
 	}
 	// A divider the reader moved stays where they put it.
 	d.requestPercent = 70
-	tt.Frame()
+	step(tt) // the model tick brings the new share to the split
 	d.responseArrived()
 	if d.requestPercent != 70 || !d.splitTouched {
 		t.Fatalf("a moved divider was reset to %v%% (touched %t)", d.requestPercent, d.splitTouched)
@@ -5206,7 +5302,18 @@ func TestRuleEditorPersistsOrderingTogglesAndCapturedMock(t *testing.T) {
 	}
 	edit := func(label, value string) {
 		t.Helper()
-		click(label)
+		// A long form scrolls: turn it until the field takes a click.
+		for range 12 {
+			if err := tt.Click(label); err == nil {
+				break
+			}
+			name, ok := tt.Find("Rule name") // above the form, never scrolled away
+			if !ok {
+				t.Fatalf("no Rule name to scroll from for %q", label)
+			}
+			tt.Scroll(ui.Point{X: name.X + 20, Y: name.Y + name.H + 60}, 0, 120)
+			tt.Frame()
+		}
 		tt.Key(ui.Cmd, ui.KeyA)
 		tt.Type(value)
 	}
@@ -5317,7 +5424,6 @@ func TestRuleEditorPersistsOrderingTogglesAndCapturedMock(t *testing.T) {
 		}
 		t.Fatalf("%q never scrolled into view", label)
 	}
-	reveal("Response status")
 	edit("Response status", "201")
 	click("Save rule")
 	rules = load()
@@ -5339,7 +5445,9 @@ func TestRuleEditorPersistsOrderingTogglesAndCapturedMock(t *testing.T) {
 	click("New rule")
 	reveal("Rule type")
 	click("Rule type")
-	click("Map Local")
+	if err := chooseMenu(tt, "Map Local"); err != nil {
+		t.Fatal(err)
+	}
 	edit("Match URL", "/typed")
 	reveal("Response body")
 	edit("Response body", "typed")
@@ -5413,6 +5521,7 @@ func TestDeviceOnboardingCertificateHTTPSAndLiveTunnelRevocation(t *testing.T) {
 	}
 	openSettingsFromBar(t, tt)
 	click("Settings category: Devices")
+	tt.Frame() // the page is made on the frame after the category moves
 	click("Connect a device…")
 	if !tt.HasText("LAN off") {
 		t.Fatal("LAN access was not off by default")
@@ -5524,6 +5633,7 @@ func TestDeviceOnboardingCertificateHTTPSAndLiveTunnelRevocation(t *testing.T) {
 		}
 	}
 	echo(mobile, "device tunnel before disable")
+	dismissToasts(t, tt) // the device's notices sit over the menu
 	click("Manage")
 	if err := chooseMenu(tt, "Network", "Connect a device…"); err != nil {
 		t.Fatal(err)
@@ -6447,8 +6557,11 @@ func TestSplitDoubleClickRestoresInspectorSplitters(t *testing.T) {
 
 	// Stacked: the fixture starts at 56%, while the app's default is 44%.
 	click("Stacked layout")
-	table, _ = tt.Find("Captured requests")
-	y := table.Y + table.H + 1
+	divider, ok := tt.Find("Divider")
+	if !ok {
+		t.Fatal("the stacked divider is not drawn")
+	}
+	y := divider.Y + divider.H/2
 	tt.Press(ui.Point{X: 400, Y: y}, 0)
 	tt.MoveTo(ui.Point{X: 400, Y: y + 100})
 	tt.Release(ui.Point{X: 400, Y: y + 100})
@@ -7131,7 +7244,9 @@ func TestCapturePatternSearchSyntax(t *testing.T) {
 			step(tt)
 			// A chip turns back into text at the end of the field, where a
 			// pattern cannot swallow it.
-			click("Edit condition: status:4xx")
+			if err := clickChip(tt, "Edit condition: status:4xx"); err != nil {
+				t.Fatal(err)
+			}
 			if a.views.filterOpen || a.filterStatus != "" || a.query != "*/login status:4xx" {
 				t.Fatalf("editing a condition: dialog %t, status %q, query %q", a.views.filterOpen, a.filterStatus, a.query)
 			}
@@ -7185,7 +7300,7 @@ func TestQuerySyntaxTurnsFinishedTokensIntoChips(t *testing.T) {
 		t.Fatalf("query %q, triage %+v", a.query, a.filterTriage)
 	}
 	// A chip's text comes back exactly, ready to change and commit again.
-	if err := tt.Click("Edit condition: status:4xx"); err != nil {
+	if err := clickChip(tt, "Edit condition: status:4xx"); err != nil {
 		t.Fatal(err)
 	}
 	tt.Frame()
@@ -7290,9 +7405,7 @@ func TestConnectionDiagnosticsMatchTheTargetOriginAndKeepFilters(t *testing.T) {
 	if !tt.HasText("HTTP and HTTPS point at this app") || !tt.HasText("#2 · TCP failed") || tt.HasText("Waiting for a request") {
 		t.Fatalf("wrong evidence: %q", tt.Texts())
 	}
-	if err := tt.Click("Actual traffic"); err != nil {
-		t.Fatal(err)
-	}
+	clickInPage(t, tt, "Actual traffic")
 	tt.Frame() // the step scrolls into view
 	if !tt.HasText("fixture connection refused") || !tt.HasText("Possible causes · not confirmed") {
 		t.Fatalf("failure not explained in place: %q", tt.Texts())
@@ -7506,7 +7619,9 @@ func TestCaptureFacetsIntersectAndResetOnlyTheActiveView(t *testing.T) {
 	if got := fmt.Sprint(visibleIDs(a)); got != "[2]" {
 		t.Fatalf("row filter replaced a facet: %s", got)
 	}
-	click("Remove condition: app:Browser")
+	if err := clickChip(tt, "Remove condition: app:Browser"); err != nil {
+		t.Fatal(err)
+	}
 	if got := fmt.Sprint(visibleIDs(a)); got != "[2 4]" || a.filterTriage.Host != "api.example.com" || a.filterStatus != "401" {
 		t.Fatalf("removing app changed other conditions: %s", got)
 	}

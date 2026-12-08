@@ -581,18 +581,21 @@ func (a *app) captureConditions() {
 		return locales.ConditionsMatchAll()
 	})
 	uikit.Tip(ui.Row().Style(style.Gap(t.Space(uikit.SpaceXS)), style.Align(style.Center)), note).Children(func() {
-		changed := func() {
+		// The chips change the filter and the clock: a condition removed
+		// must remake the strip, which follows the model.
+		commit := func() {
 			a.views.capture(a)
 			a.applyFilter()
+			changed()
 		}
 		chip := func(label string, clear func()) {
-			uikit.QueryChip(label, nil, func() { clear(); changed() })
+			uikit.QueryChip(label, nil, func() { clear(); commit() })
 		}
 		// The chips are the conditions, so they are made again when one is
 		// added, changed or removed, as they were drawn each frame before.
 		ui.DynamicOn(see(a.conditionsKey), func(string) {
 			if a.filterAny {
-				uikit.QueryChip(locales.ChipContentOr(), a.openFilter, func() { a.filterAny = false; changed() })
+				uikit.QueryChip(locales.ChipContentOr(), a.openFilter, func() { a.filterAny = false; commit() })
 			}
 			if a.filter != "all" {
 				label := locales.ChipTraffic(a.filter)
@@ -633,9 +636,9 @@ func (a *app) captureConditions() {
 							*field = removeTextCondition(*field, t.raw)
 							a.query = strings.TrimSpace(strings.TrimSpace(a.query) + " " + text)
 							a.queryCaret = new(utf8.RuneCountInString(a.query))
-							changed()
+							commit()
 							a.search.Focus()
-						}, func() { *field = removeTextCondition(*field, t.raw); changed() })
+						}, func() { *field = removeTextCondition(*field, t.raw); commit() })
 					}
 					continue
 				}
@@ -644,9 +647,9 @@ func (a *app) captureConditions() {
 					*field = ""
 					a.query = strings.TrimSpace(strings.TrimSpace(a.query) + " " + text)
 					a.queryCaret = new(utf8.RuneCountInString(a.query))
-					changed()
+					commit()
 					a.search.Focus()
-				}, func() { *field = ""; changed() })
+				}, func() { *field = ""; commit() })
 			}
 		})
 	})

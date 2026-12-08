@@ -1870,6 +1870,13 @@ func authoredText(text *string, state **editor.State, seen *string, label, langu
 // screen does with the new text.
 func followEditor(text *string, state **editor.State, seen *string, edited func()) {
 	st := *state
+	// A text changed while this editor was not shown replaces its buffer as
+	// the editor is built again: the bindings below go with a view that may
+	// have been disposed in between.
+	if *text != *seen {
+		st.Buffer.Set(*text)
+		*seen = *text
+	}
 	ui.Watch(func() uint64 {
 		// Reading the selection follows the editor's edits, which write the
 		// buffer's new version.
