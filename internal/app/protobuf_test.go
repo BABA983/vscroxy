@@ -4,7 +4,6 @@ import (
 	"bytes"
 	"compress/gzip"
 	"encoding/binary"
-	"fmt"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -359,8 +358,17 @@ func TestProtobufInspectorLoadsSchemaAndSelectsMessages(t *testing.T) {
 	}
 	wait := func(text string) {
 		t.Helper()
-		waitAppSignal(t, a, func() bool { return tt.HasText(text) }, tt.Frame,
-			func() string { return fmt.Sprintf("missing %q: %v", text, tt.Texts()) })
+		// The reader polls its worker on the window's timer; a Tester
+		// advances that timer, then draws the frame the answer changed.
+		for range 100 {
+			if tt.HasText(text) {
+				return
+			}
+			step(tt)
+			tt.Advance(100 * time.Millisecond)
+			tt.Frame()
+		}
+		t.Fatalf("missing %q: %v", text, tt.Texts())
 	}
 	click("Body")
 	wait("2 of 2 messages")
