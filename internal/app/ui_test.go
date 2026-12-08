@@ -5421,6 +5421,7 @@ func TestRuleEditorPersistsOrderingTogglesAndCapturedMock(t *testing.T) {
 		t.Fatalf("delete not persisted: %+v", rules)
 	}
 	click("Close tab: Settings")
+	dismissToasts(t, tt) // the saved rule's notice sits over the menu's lower items
 	if err := tt.RightClick("api.example.com/projects"); err != nil {
 		t.Fatal(err)
 	}
