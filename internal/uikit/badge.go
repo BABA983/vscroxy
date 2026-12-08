@@ -14,7 +14,7 @@ import (
 // another line, as the SSE dialog's title did.
 func StatusPill(label string, foreground s.Color) ui.Element {
 	c := ui.Current()
-	t := c.Theme()
+	t := ui.Untrack(c.Theme)
 	return ui.Row().Style(s.Height(HeightControlSmall), s.Padding(0, t.Space(SpaceS)), s.Align(s.Center), s.Radius(HeightControlSmall/2)).Children(func() {
 		ui.Text(label).Style(s.FontSize(Scaled(TextSmall)), s.FontFeatures("tnum"), s.SingleLine(true), s.TextColor(foreground))
 	})
@@ -27,7 +27,7 @@ func StatusPill(label string, foreground s.Color) ui.Element {
 // remove.
 func QueryChip(text string, edit, remove func()) ui.Element {
 	c := ui.Current()
-	t := c.Theme()
+	t := ui.Untrack(c.Theme)
 	return ui.Row().Key("query-chip:"+text).Style(s.Height(HeightChip), s.NoShrink(true), s.Padding(0, t.Space(SpaceHair)), s.Gap(0), s.Align(s.Center), s.Radius(RadiusInner), s.Background(P.Muted)).Children(func() {
 		label := func() {
 			ui.Text(text).Style(s.Font(FontMono), s.FontSize(Scaled(TextData)), s.TextColor(s.Palette.Text), s.SingleLine(true))

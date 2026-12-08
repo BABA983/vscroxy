@@ -72,7 +72,7 @@ type KeyValueTableOptions struct {
 // caller owns the scroll with NoScroll.
 func KeyValueTable(o KeyValueTableOptions) ui.Element {
 	c := ui.Current()
-	t := c.Theme()
+	t := ui.Untrack(c.Theme)
 	column := ui.Column().Style(s.Width(s.Fill), s.Gap(t.Space(SpaceM)))
 	if !o.NoScroll {
 		column.Style(s.Grow(1), s.MinHeight(0))
@@ -194,7 +194,7 @@ func gridCell(col KeyValueColumn, rule bool, readOnly bool) ui.Element {
 	// leading and action columns stay centered in their fixed width. MinWidth
 	// describes the content, so the column asks for room for the inset too.
 	c := ui.Current()
-	t := c.Theme()
+	t := ui.Untrack(c.Theme)
 	inset := float32(0)
 	if !readOnly && col.Title != "" {
 		inset = t.Space(GridCellPadding)
@@ -398,7 +398,7 @@ func emptyGridInput(value *ui.Signal[string], placeholder, label string) ui.Elem
 // a row.
 func emptyGridPlaceholder(text string) ui.Element {
 	c := ui.Current()
-	return ui.Row().Style(s.Width(s.Fill), s.Height(s.Fill), s.Padding(0, c.Theme().Space(GridCellPadding)), s.Align(s.Center)).Children(func() {
+	return ui.Row().Style(s.Width(s.Fill), s.Height(s.Fill), s.Padding(0, ui.Untrack(c.Theme).Space(GridCellPadding)), s.Align(s.Center)).Children(func() {
 		Small(text).Style(s.TextColor(s.Palette.TextMuted), s.SingleLine(true))
 	})
 }

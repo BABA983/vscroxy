@@ -62,7 +62,7 @@ func poolLabel(f flow) string {
 // table selections and row changes until a new pool is started.
 func (a *app) diffPool(selected []flow) {
 	c := ui.Current()
-	t := c.Theme()
+	t := ui.Untrack(c.Theme)
 	s := &a.analysis
 	pool := see(func() []flow { return a.poolFlows() })
 	ui.Row().Style(style.Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceL)), style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center), style.Wrap(true)).Children(func() {

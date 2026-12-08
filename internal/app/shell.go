@@ -623,9 +623,9 @@ func (a *app) footerChips() []footerChip {
 		hosts.open = func() { a.profiles.menuOpen = !a.profiles.menuOpen }
 		hosts.panel = func(anchor ui.Element) {
 			ui.PopoverBase(anchor, bound(&a.profiles.menuOpen), func(panel ui.Element) {
-				uikit.PopoverPanel(panel).Style(style.Width(320), style.Padding(ui.Current().Theme().Space(uikit.SpaceM)), style.Gap(ui.Current().Theme().Space(uikit.SpaceXS)),
-					style.Margin(ui.Current().Theme().Space(uikit.SpaceS), 0, 0, 0))
-				a.hostsMenu(ui.Current().Theme())
+				uikit.PopoverPanel(panel).Style(style.Width(320), style.Padding(ui.Untrack(ui.Current().Theme).Space(uikit.SpaceM)), style.Gap(ui.Untrack(ui.Current().Theme).Space(uikit.SpaceXS)),
+					style.Margin(ui.Untrack(ui.Current().Theme).Space(uikit.SpaceS), 0, 0, 0))
+				a.hostsMenu(ui.Untrack(ui.Current().Theme))
 			})
 		}
 		chips = append(chips, hosts)
@@ -729,13 +729,13 @@ func (a *app) footerRoom(t *ui.Theme) float32 {
 // button that turns it off and the chip's own padding.
 func footerChipWidth(chip footerChip) float32 {
 	c := ui.Current()
-	return 2*c.Theme().Space(uikit.SpaceS) + uikit.IconInline + c.Theme().Space(uikit.SpaceXS) + paneTextWidth(chip.label, uikit.TextSmall, 400) + 20
+	return 2*ui.Untrack(c.Theme).Space(uikit.SpaceS) + uikit.IconInline + ui.Untrack(c.Theme).Space(uikit.SpaceXS) + paneTextWidth(chip.label, uikit.TextSmall, 400) + 20
 }
 
 // footerMoreWidth is how wide the count of folded tools is.
 func footerMoreWidth(n int) float32 {
 	c := ui.Current()
-	return paneTextWidth(footerMoreLabel(n), uikit.TextSmall, 400) + 2*c.Theme().Space(uikit.SpaceM)
+	return paneTextWidth(footerMoreLabel(n), uikit.TextSmall, 400) + 2*ui.Untrack(c.Theme).Space(uikit.SpaceM)
 }
 
 func footerMoreLabel(n int) string { return fmt.Sprintf("+%d", n) }

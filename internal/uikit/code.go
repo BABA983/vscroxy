@@ -56,7 +56,7 @@ func (f *CopyFlash) Showing() bool {
 // action. flash, when given, shows a check for a moment after a click.
 func CodeBlock(code string, action func(), flash *CopyFlash) ui.Element {
 	c := ui.Current()
-	t := c.Theme()
+	t := ui.Untrack(c.Theme)
 	block := ui.Column().Style(s.Width(s.Fill), s.Overflow(s.Clip), s.Radius(RadiusControl), s.Background(P.Input), s.BorderWidth(HairlineWidth), s.BorderColor(P.Border), s.Padding(t.Space(SpaceL)))
 	block.Children(func() {
 		ui.Row().Style(s.Width(s.Fill), s.Align(s.Start), s.Gap(t.Space(SpaceM))).Children(func() {

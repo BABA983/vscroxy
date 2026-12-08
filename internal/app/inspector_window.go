@@ -82,10 +82,10 @@ func (a *app) dockInspector() {
 func (a *app) inspectorWindowView() {
 	c := ui.Current()
 	a.applyZoom()
-	dark := a.appearance == "dark" || a.appearance == "" && c.Theme().Dark
+	dark := a.appearance == "dark" || a.appearance == "" && ui.Untrack(c.Theme).Dark
 	c.SetTheme(uikit.Theme(dark))
 	c.SetMenuPresentation(ui.PopoverMenus)
-	t := c.Theme()
+	t := ui.Untrack(c.Theme)
 	a.inspectorInWindow = true
 	// The flag says the detached window draws these panes, for as long as it
 	// is open; closing it docks them again.

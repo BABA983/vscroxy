@@ -368,7 +368,7 @@ func (m messageView) row() {
 // the caller did not pass.
 func (m messageView) detail(a *app, f flow, p *messagePanel) {
 	c := ui.Current()
-	t := c.Theme()
+	t := ui.Untrack(c.Theme)
 	payload := p.payload(f, m)
 	if p.modeFor != m.seq {
 		// The mode follows the message: bytes open as hex, text as text.
@@ -425,7 +425,7 @@ func (m messageView) detail(a *app, f flow, p *messagePanel) {
 // maxMessageText so a huge message cannot stall the window.
 func (m messageView) textView(payload string) {
 	c := ui.Current()
-	t := c.Theme()
+	t := ui.Untrack(c.Theme)
 	text, ok := indentJSON(payload)
 	if !ok {
 		text = payload
@@ -447,7 +447,7 @@ func (m messageView) textView(payload string) {
 // mangled into text.
 func (m messageView) hexView(payload string) {
 	c := ui.Current()
-	t := c.Theme()
+	t := ui.Untrack(c.Theme)
 	uikit.DataListIndexed((len(payload)+15)/16, func(i int) {
 		uikit.DataMeta(hexLine(payload, i)).
 			Style(s.TextColor(s.Palette.Text), s.Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceL)), s.SingleLine(true))
@@ -522,7 +522,7 @@ type messagePanel struct {
 // when the flow or its messages change, so the list it is given is current.
 func (p *messagePanel) view(a *app, f flow, list []messageView) {
 	c := ui.Current()
-	t := c.Theme()
+	t := ui.Untrack(c.Theme)
 	// The search stops with the view that started it, rather than the window
 	// guessing from the inspector's state which view is showing.
 	ui.OnCleanup(p.stopSearch)

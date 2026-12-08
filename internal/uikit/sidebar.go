@@ -54,7 +54,7 @@ var (
 // runs, with the id chosen, as a click or the keys move the choice.
 func SidebarList(key, label string, chosen *ui.Signal[string], onChoose func(id string), rows func()) ui.Element {
 	c := ui.Current()
-	t := c.Theme()
+	t := ui.Untrack(c.Theme)
 	list := &sidebarList{chosen: chosen, onChoose: onChoose}
 	sidebarLists[list] = struct{}{}
 	ui.OnCleanup(func() { delete(sidebarLists, list) })
@@ -289,7 +289,7 @@ func SettingsSidebarItem[C, A ui.BoolValue](id string, icon *ui.SVG, label strin
 
 func sidebarRowSized(id, label string, chosen, active func() bool, icon func(ink s.Attr), height, radius, padX, textSize float32) ui.Element {
 	c := ui.Current()
-	t := c.Theme()
+	t := ui.Untrack(c.Theme)
 	rec := &sidebarRowRec{id: id, label: label}
 	// The label is muted at rest and ink under the pointer or while chosen;
 	// the icon one step quieter than the label.
@@ -362,7 +362,7 @@ func (p SidebarPane) open() bool { return p.Open == nil || p.Open.Get() }
 // a list longer than its region keeps its heading and the regions below it.
 func SidebarPanes(key string, available func() float32, panes []SidebarPane) ui.Element {
 	c := ui.Current()
-	t := c.Theme()
+	t := ui.Untrack(c.Theme)
 	// The minimum is every heading plus every open body's least height and
 	// the dividers between open bodies: the point where the middle stops
 	// compressing and starts scrolling.

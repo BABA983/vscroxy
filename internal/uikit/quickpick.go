@@ -71,7 +71,7 @@ type QuickPickOptions struct {
 // it on an empty query; the command that opens a picker from the palette sets
 // Open itself.
 func QuickPick(anchor ui.Element, o QuickPickOptions) {
-	t := ui.Current().Theme()
+	t := ui.Untrack(ui.Current().Theme)
 	st := o.State
 	if st == nil {
 		st = NewQuickPickState()
@@ -199,7 +199,7 @@ func QuickPick(anchor ui.Element, o QuickPickOptions) {
 // quickPickField is the picker's search field: the field face without a
 // separate box inside the popover's own.
 func quickPickField(value *ui.Signal[string], placeholder string) (ui.Element, *ui.TextInputElement) {
-	t := ui.Current().Theme()
+	t := ui.Untrack(ui.Current().Theme)
 	row := ui.Row().Style(style.Height(HeightControl), style.Align(style.Center), style.Gap(t.Space(SpaceXS)), style.Padding(0, t.Space(SpaceXS)), style.Radius(RadiusControl))
 	var input *ui.TextInputElement
 	row.Children(func() {

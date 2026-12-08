@@ -106,17 +106,17 @@ func bulkEditLine(text string, start, end int, replacement string, line int, lab
 	from, to := max(lineStart, end-48), min(lineEnd, start+48)
 	spans := make([]ui.Span, 0, 6)
 	if from > lineStart {
-		spans = append(spans, ui.Span{Text: "…", Style: style.Of(style.FontSize(size), style.TextColor(uikit.Colors(c.Theme()).Faint))})
+		spans = append(spans, ui.Span{Text: "…", Style: style.Of(style.FontSize(size), style.TextColor(uikit.Colors(ui.Untrack(c.Theme)).Faint))})
 	}
 	spans = append(spans,
 		ui.Span{Text: text[from:start], Style: style.FontSize(size)},
 		ui.Span{Text: text[start:end], Style: style.Of(style.FontSize(size), style.Strikethrough(true),
-			style.TextColor(uikit.Colors(c.Theme()).Faint))},
-		ui.Span{Text: replacement, Style: style.Of(style.FontSize(size), style.TextColor(uikit.Colors(c.Theme()).DiffAdded))},
+			style.TextColor(uikit.Colors(ui.Untrack(c.Theme)).Faint))},
+		ui.Span{Text: replacement, Style: style.Of(style.FontSize(size), style.TextColor(uikit.Colors(ui.Untrack(c.Theme)).DiffAdded))},
 		ui.Span{Text: text[end:to], Style: style.FontSize(size)},
 	)
 	if to < lineEnd {
-		spans = append(spans, ui.Span{Text: "…", Style: style.Of(style.FontSize(size), style.TextColor(uikit.Colors(c.Theme()).Faint))})
+		spans = append(spans, ui.Span{Text: "…", Style: style.Of(style.FontSize(size), style.TextColor(uikit.Colors(ui.Untrack(c.Theme)).Faint))})
 	}
 	return ui.Spans(spans).Style(style.Font(uikit.FontMono), style.FontSize(size), style.Grow(1), style.MinWidth(0), style.SingleLine(true)).Label(label)
 }

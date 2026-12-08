@@ -35,7 +35,7 @@ func (a *app) oauthConfig(auth request.Auth, collection string) (request.Context
 // oauthFields adds OAuth 2.0 fields to the authorization form and shows the
 // token it has; the common form keeps all authorization labels aligned.
 func (a *app) oauthFields(auth *request.Auth, collection string) {
-	t := ui.Current().Theme()
+	t := ui.Untrack(ui.Current().Theme)
 	o := &auth.OAuth2
 	if o.Grant == "" {
 		o.Grant = request.Grants[0]
@@ -186,7 +186,7 @@ func clientAuthValue(label string) string {
 // savedOAuthTokens lists the tokens kept sealed on this machine. A refresh
 // uses the token's saved configuration; delete removes only the token.
 func (a *app) savedOAuthTokens() {
-	t := ui.Current().Theme()
+	t := ui.Untrack(ui.Current().Theme)
 	ui.Column().Style(style.Width(style.Fill), style.Gap(t.Space(uikit.SpaceXS))).Children(func() {
 		uikit.BodyStrong(locales.SavedAccessTokens()).Style(style.TextColor(style.Palette.Text))
 		ui.Show(seeing(func() bool { return a.ensureOAuthTokens() != nil }), func() {

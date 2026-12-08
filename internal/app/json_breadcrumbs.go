@@ -141,7 +141,7 @@ func (a *app) jsonPathBar(crumbs *jsonBreadcrumbs, key string, view *editor.Stat
 	// body first parses as JSON must not move the editor among its siblings
 	// and take the keyboard focus away from it.
 	bar := ui.Box().Key("json-path-bar")
-	t := c.Theme()
+	t := ui.Untrack(c.Theme)
 	bar.Children(func() {
 		ui.DynamicOn(shown.Get, func(k barKey) {
 			if !k.show {

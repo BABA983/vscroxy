@@ -35,7 +35,7 @@ func TipKeys[T ui.StringValue](e ui.Element, text T, keys ...string) ui.Element 
 	if v, ok := any(text).(string); ok && v == "" && len(keys) == 0 {
 		return e
 	}
-	t := ui.Current().Theme()
+	t := ui.Untrack(ui.Current().Theme)
 	sentence := String(text)
 	// The tip's text is what assistive technology reads of e: the sentence,
 	// then its keys.
@@ -111,7 +111,7 @@ func TipSurface(tip ui.Element) {
 // shows by e as a tip does, after the same short rest.
 func DetailTip(e ui.Element, description string, width float32, body func(panel ui.Element)) ui.Element {
 	c := ui.Current()
-	t := c.Theme()
+	t := ui.Untrack(c.Theme)
 	size := c.Size()
 	ui.TooltipBase(e, description, func(tip ui.Element) {
 		PopoverPanel(tip).Style(style.Width(func() float32 {
@@ -199,7 +199,7 @@ func CardTip(e ui.Element, card HoverCard) ui.Element {
 	if card.Title == "" && card.Meta == "" && len(card.Rows) == 0 && len(card.Blocks) == 0 {
 		return e
 	}
-	t := c.Theme()
+	t := ui.Untrack(c.Theme)
 	if card.description == "" {
 		card.description = card.describe()
 	}
@@ -240,7 +240,7 @@ const cardTipDelay = 650 * time.Millisecond
 // rest. A card shown for the keyboard focus shows at once, as a tip does.
 func cardWait(tip, anchor ui.Element) {
 	c := ui.Current()
-	delay := c.Theme().TooltipDelay
+	delay := ui.Untrack(c.Theme).TooltipDelay
 	if delay == 0 {
 		delay = 600 * time.Millisecond // MyGo's own when the theme sets none.
 	}

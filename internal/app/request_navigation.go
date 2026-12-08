@@ -179,7 +179,7 @@ func (a *app) commitFolderRename(path string) {
 // Rename starts it; Enter or leaving it commits, and Escape leaves the saved
 // name alone. A plain click still belongs to the tree row, not to renaming.
 func (a *app) folderName(path, name string, matches []fuzzy.Match) {
-	t := ui.Current().Theme()
+	t := ui.Untrack(ui.Current().Theme)
 	if a.folderRename.path == path {
 		// Bare: the inline rename is the tree row itself, at row height and with the accent edge, not the kit's field face.
 		input := ui.TextInput(bound(&a.folderRename.name)).
@@ -525,7 +525,7 @@ func (a *app) collectionTreeRows() {
 				// apart. While they show, the name gives them their room and
 				// ends in an ellipsis before them, as Postman's tree does, so
 				// the cluster needs no face of its own over the row's wash.
-				clusterWidth := uikit.HeightRowAction*2 + c.Theme().Space(uikit.SpaceHair)
+				clusterWidth := uikit.HeightRowAction*2 + ui.Untrack(c.Theme).Space(uikit.SpaceHair)
 				shown := func() bool { return hovered.Get() || row.FocusWithin() }
 				// Always built, so the menu after it keeps its identity (and
 				// an open menu stays open) as the row's hover changes.
@@ -537,7 +537,7 @@ func (a *app) collectionTreeRows() {
 				}), s.NoShrink(true))
 				_ = room
 				actions := ui.Row().Style(s.Position(s.Absolute), s.Right(uikit.RowActionInset), s.Top(uikit.RowActionInset),
-					s.Gap(c.Theme().Space(uikit.SpaceHair)), s.Width(clusterWidth), s.Height(uikit.HeightRowAction),
+					s.Gap(ui.Untrack(c.Theme).Space(uikit.SpaceHair)), s.Width(clusterWidth), s.Height(uikit.HeightRowAction),
 					s.Dynamic(func() s.Attr {
 						if shown() {
 							return s.Attr{}
@@ -683,11 +683,11 @@ func (a *app) collectionTreeRows() {
 				} else {
 					ui.Box().Style(s.Width(uikit.IconLarge), s.Height(uikit.IconLarge), s.NoShrink(true))
 				}
-				ui.Row().Style(s.Grow(1), s.Height(s.Fill), s.Gap(c.Theme().Space(uikit.SpaceM)), s.Align(s.Center)).Label(method + "  " + r.Name).Children(func() {
+				ui.Row().Style(s.Grow(1), s.Height(s.Fill), s.Gap(ui.Untrack(c.Theme).Space(uikit.SpaceM)), s.Align(s.Center)).Label(method + "  " + r.Name).Children(func() {
 					// The tag is smaller than the name, so the two share a
 					// baseline rather than a box centre: the name decides
 					// where the line sits, and the tag follows it down.
-					ui.Row().Style(s.Grow(1), s.MinWidth(0), s.Gap(c.Theme().Space(uikit.SpaceM)), s.Align(s.Baseline)).Children(func() {
+					ui.Row().Style(s.Grow(1), s.MinWidth(0), s.Gap(ui.Untrack(c.Theme).Space(uikit.SpaceM)), s.Align(s.Baseline)).Children(func() {
 						methodCell(method, a.treeMethodSlot())
 						fuzzyListBody(r.Name, requestMatch).Style(s.SingleLine(true), s.Grow(1))
 					})
@@ -823,7 +823,7 @@ func (a *app) unsavedRequests(query string, nav *treeNav) {
 			uikit.Selected(item, see(func() bool { return !a.windowBehind }))
 		}
 		item.Children(func() {
-			ui.Row().Style(s.Grow(1), s.MinWidth(0), s.Gap(c.Theme().Space(uikit.SpaceM)), s.Align(s.Baseline)).Children(func() {
+			ui.Row().Style(s.Grow(1), s.MinWidth(0), s.Gap(ui.Untrack(c.Theme).Space(uikit.SpaceM)), s.Align(s.Baseline)).Children(func() {
 				methodCell(method, a.treeMethodSlot())
 				fuzzyListBody(d.title(), matches[d]).Style(s.SingleLine(true), s.Grow(1))
 			})

@@ -177,7 +177,7 @@ func (p *protoInspector) view(a *app, f flow, side int) {
 	ui.Column().Style(s.Grow(1), s.Width(s.Fill), s.MinHeight(0)).Children(func() {
 		p.controls(a, p)
 		if grpcContentType(f.contentType(response)) {
-			t := ui.Current().Theme()
+			t := ui.Untrack(ui.Current().Theme)
 			uikit.Meta(grpcStatus(f)).Style(s.Padding(0, t.Space(uikit.SpaceL), t.Space(uikit.SpaceM), t.Space(uikit.SpaceL)))
 		}
 		ui.DynamicOn(see(func() string { return p.resultKey(a) }), func(string) { p.resultView(a) })
@@ -199,7 +199,7 @@ func (p *protoInspector) message(a *app, key string, m messageView) {
 }
 
 func (p *protoInspector) controls(a *app, registry *protoInspector) {
-	t := ui.Current().Theme()
+	t := ui.Untrack(ui.Current().Theme)
 	// Keep the type and its schema together; only search wraps in a narrow
 	// inspector. Both fields share the surrounding controls' density.
 	ui.Row().Style(s.Padding(t.Space(uikit.SpaceM), t.Space(uikit.SpaceL)), s.Gap(t.Space(uikit.SpaceM)), s.Wrap(true), s.Align(s.Center)).Children(func() {
@@ -247,7 +247,7 @@ func (p *protoInspector) controls(a *app, registry *protoInspector) {
 }
 
 func (p *protoInspector) resultView(a *app) {
-	t := ui.Current().Theme()
+	t := ui.Untrack(ui.Current().Theme)
 	if p.answers != nil {
 		uikit.Hint(locales.ReadingCompleteRetainedPayload()).Style(s.Padding(t.Space(uikit.SpaceL)))
 		return
@@ -395,7 +395,7 @@ func (p *protoInspector) loadSchema(a *app) {
 
 func (p *protoInspector) modal(a *app) {
 	open := bound(&p.open)
-	t := ui.Current().Theme()
+	t := ui.Untrack(ui.Current().Theme)
 	uikit.Modal(open, locales.ProtobufSchema2(), func() {
 		uikit.DialogColumn(uikit.DialogMedium).Children(func() {
 			uikit.DialogTitle(locales.ProtobufSchema2())

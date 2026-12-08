@@ -45,7 +45,7 @@ func (s *structuredInspector) view(a *app, source inspectionBody, contentType st
 	}
 	state := inspectProgress(&s.job)
 	ui.DynamicOn(state.Get, func(uint64) {
-		t := c.Theme()
+		t := ui.Untrack(c.Theme)
 		ui.Row().Style(style.Padding(t.Space(uikit.SpaceM), t.Space(uikit.SpaceL)), style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
 			label := locales.ReadOnlyInspection(inspect.BodyFormat(contentType))
 			if s.job.body != nil {

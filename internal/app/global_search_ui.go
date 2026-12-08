@@ -371,7 +371,7 @@ func (a *app) searchResourceLabel(result searchResult) {
 			name = rest
 		}
 	}
-	t := c.Theme()
+	t := ui.Untrack(c.Theme)
 	rowWidth := a.sidebarWidth - 2*t.Space(uikit.SpaceL) - 2*t.Space(uikit.SpaceXS)
 	fixed := 2*searchRowInset + searchIndentStep + searchChevronSize +
 		t.Space(uikit.SpaceXS)*3 + 18
@@ -456,7 +456,7 @@ const (
 
 func searchTreeRow(depth int) ui.Element {
 	c := ui.Current()
-	t := c.Theme()
+	t := ui.Untrack(c.Theme)
 	return ui.Row().Style(style.Width(style.Fill), style.Height(20), style.Padding(0, searchRowInset),
 		style.PaddingStart(searchRowInset+float32(depth)*searchIndentStep),
 		style.Gap(t.Space(uikit.SpaceXS)), style.Radius(uikit.RadiusControl), style.Align(style.Center),
@@ -593,7 +593,7 @@ func searchFieldPrefix(field string) string {
 // warning wash; with Replace open it is struck through on the danger wash
 // and followed by the replacement on the success wash.
 func (a *app) searchMatchedLine(result searchResult, inline bool) ui.Element {
-	t := ui.Current().Theme()
+	t := ui.Untrack(ui.Current().Theme)
 	p := uikit.Colors(t)
 	lead, match, tail := searchLineParts(result.text, result.start, result.end)
 	size := uikit.Scaled(uikit.TextMeta)

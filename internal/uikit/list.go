@@ -87,7 +87,7 @@ func marker(t *ui.Theme, focused func() bool) func(p *ui.Painter, r ui.Rect) {
 func RowMarker[F ui.BoolValue](focused F) {
 	c := ui.Current()
 	on := Bool(focused)
-	box := ui.Box().Style(s.Position(s.Absolute), s.Left(0), s.Top(0), s.Bottom(0), s.Width(rowMarkerBox)).Draw(marker(c.Theme(), on))
+	box := ui.Box().Style(s.Position(s.Absolute), s.Left(0), s.Top(0), s.Bottom(0), s.Width(rowMarkerBox)).Draw(marker(ui.Untrack(c.Theme), on))
 	// A drawing follows nothing by itself: paint it again as the focus moves.
 	ui.Effect(func() {
 		on()

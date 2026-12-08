@@ -470,7 +470,7 @@ func (a *app) requestPane(f flow) {
 }
 
 func (a *app) responsePane(f flow) {
-	t := ui.Current().Theme()
+	t := ui.Untrack(ui.Current().Theme)
 	pane := ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill), s.MinHeight(0), s.Background(s.Palette.Background), s.Overflow(s.Clip)).Ref(&a.inspectorRespPane)
 	paneSize, estimate := pane.Size(), a.paneWidthAt(&pane)
 	pane.Children(func() {
@@ -596,7 +596,7 @@ func paneTitleWidth(title string, dot bool) float32 {
 	if !dot {
 		return paneTextWidth(title, uikit.TextBody, 500)
 	}
-	return 6 + c.Theme().Space(uikit.SpaceS) + paneTextWidth(title, uikit.TextBody, 500)
+	return 6 + ui.Untrack(c.Theme).Space(uikit.SpaceS) + paneTextWidth(title, uikit.TextBody, 500)
 }
 
 // paneTabsWidth is the room the tabs take, as uikit lays them out: each tab's
@@ -605,7 +605,7 @@ func paneTitleWidth(title string, dot bool) float32 {
 // the chip row's.
 func paneTabsWidth(labels, counts []string, dots []bool, sub bool) float32 {
 	c := ui.Current()
-	t := c.Theme()
+	t := ui.Untrack(c.Theme)
 	gap, inset := t.Space(uikit.SpaceHair), t.Space(uikit.SpaceS)
 	if sub {
 		gap, inset = t.Space(uikit.SpaceS), t.Space(uikit.SpaceS)
@@ -631,7 +631,7 @@ func paneTabsWidth(labels, counts []string, dots []bool, sub bool) float32 {
 // before the pane's ⋯.
 func saveResponseWidth() float32 {
 	c := ui.Current()
-	t := c.Theme()
+	t := ui.Untrack(c.Theme)
 	return paneTextWidth(locales.SaveResponse(), uikit.TextMeta, 500) +
 		12 + t.Space(uikit.SpaceHair) + 2*t.Space(uikit.SpaceXS) +
 		t.Space(uikit.SpaceXS)
@@ -641,7 +641,7 @@ func saveResponseWidth() float32 {
 // chevron, for a row that has room for the action but not its name.
 func saveResponseCompactWidth() float32 {
 	c := ui.Current()
-	t := c.Theme()
+	t := ui.Untrack(c.Theme)
 	return 2*uikit.IconInline + t.Space(uikit.SpaceXS) + 2*t.Space(uikit.SpaceXS) +
 		t.Space(uikit.SpaceM)
 }
@@ -650,7 +650,7 @@ func saveResponseCompactWidth() float32 {
 // link and its menu have theirs.
 func paneRoomFor(width float32, title string, dot bool, labels, counts []string, dots []bool, menu float32) paneRoom {
 	c := ui.Current()
-	t := c.Theme()
+	t := ui.Untrack(c.Theme)
 	return paneRoom{left: width - 2*t.Space(uikit.SpaceL) - paneTitleWidth(title, dot) - paneTabsWidth(labels, counts, dots, true) - 2*t.Space(uikit.SpaceM) - menu}
 }
 
@@ -658,7 +658,7 @@ func paneRoomFor(width float32, title string, dot bool, labels, counts []string,
 // with a chevron, where the response pane's menu is a single glyph.
 func paneMoreWidth() float32 {
 	c := ui.Current()
-	t := c.Theme()
+	t := ui.Untrack(c.Theme)
 	return paneTextWidth(locales.More(), uikit.TextBody, 400) + 2*t.Space(uikit.SpaceS) + t.Space(uikit.SpaceXS) + 10
 }
 
@@ -673,7 +673,7 @@ func (a *app) paneFormatWidth(side int) float32 {
 	if !ok {
 		return 0
 	}
-	return paneTextWidth(label, uikit.TextBody, 400) + 2*c.Theme().Space(uikit.SpaceM) + 14
+	return paneTextWidth(label, uikit.TextBody, 400) + 2*ui.Untrack(c.Theme).Space(uikit.SpaceM) + 14
 }
 
 // requestPaneTabs are the views the request pane's row starts with: Params
@@ -890,7 +890,7 @@ func (a *app) requestPaneHeader(t *ui.Theme, selected *int, d *requestDocument, 
 // tabs are cut into a partial More.
 func protocolTabRow(selected *int, prefix string, labels []string, width float32) {
 	c := ui.Current()
-	t := c.Theme()
+	t := ui.Untrack(c.Theme)
 	fit := width <= 0 || paneTabsWidth(labels, nil, nil, true)+2*t.Space(uikit.SpaceL) <= width
 	tab := bound(selected)
 	ui.Row().Style(s.Height(uikit.HeightTabs), s.Padding(0, t.Space(uikit.SpaceL)), s.Gap(t.Space(uikit.SpaceM))).Children(func() {
@@ -1945,7 +1945,7 @@ func (a *app) capturedHeaders() map[string][]string {
 // headersSide lists one side's start line and headers.
 func (a *app) headersSide(f flow, side int) {
 	c := ui.Current()
-	t := c.Theme()
+	t := ui.Untrack(c.Theme)
 	revealed := ui.NewSignal(a.inspect.reveal[side])
 	ui.Watch(revealed.Get, func(value, before bool) {
 		if value == before {
@@ -2039,7 +2039,7 @@ func (a *app) headersSide(f flow, side int) {
 // each cell. The caller owns the scroll around it.
 func (a *app) headerTable(headers http.Header, reveal bool, prefix string, filter func(string, []string) func(*ui.Menu)) {
 	c := ui.Current()
-	t := c.Theme()
+	t := ui.Untrack(c.Theme)
 	type capturedHeader struct {
 		key, raw, value string
 		masked          bool
@@ -2104,7 +2104,7 @@ func (a *app) headerTable(headers http.Header, reveal bool, prefix string, filte
 // verbatim, so nobody has to read percent escapes by eye.
 func (a *app) paramsSide(f flow) {
 	c := ui.Current()
-	t := c.Theme()
+	t := ui.Untrack(c.Theme)
 	parsed, err := url.Parse(cmp.Or(f.url, f.scheme+"://"+f.host+f.path))
 	if err != nil || len(parsed.Query()) == 0 {
 		uikit.Hint(locales.NoQueryParametersInThis()).Style(s.Padding(t.Space(uikit.SpaceXL)))
@@ -2133,7 +2133,7 @@ func (a *app) paramsSide(f flow) {
 // interpretation.
 func (a *app) rawSide(f flow, side int) {
 	c := ui.Current()
-	t := c.Theme()
+	t := ui.Untrack(c.Theme)
 	if a.rawEditor[side] == nil {
 		buf := editor.NewBuffer(a.rawText[side])
 		buf.SetLanguage(editor.LanguageNamed("http"))
@@ -2155,7 +2155,7 @@ func (a *app) rawSide(f flow, side int) {
 // the one captured now.
 func (a *app) diffPane(f flow) {
 	c := ui.Current()
-	t := c.Theme()
+	t := ui.Untrack(c.Theme)
 	if !a.diffBaseline {
 		uikit.Hint(locales.NoPreviousResponseForThis()).Style(s.Padding(t.Space(uikit.SpaceXL)))
 		return

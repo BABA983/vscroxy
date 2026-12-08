@@ -141,12 +141,12 @@ func variableMatchLine(m variableMatch) ui.Element {
 	to := min(len(runes), end+24)
 	spans := make([]ui.Span, 0, 4)
 	if from > 0 {
-		spans = append(spans, ui.Span{Text: "…", Style: style.Of(style.FontSize(size), style.TextColor(uikit.Colors(c.Theme()).Faint))})
+		spans = append(spans, ui.Span{Text: "…", Style: style.Of(style.FontSize(size), style.TextColor(uikit.Colors(ui.Untrack(c.Theme)).Faint))})
 	}
 	spans = append(spans, paletteSpans(string(runes[from:to]), []fuzzy.Match{{Start: start - from, End: end - from}},
 		paletteHighlightInk(true), size)...)
 	if to < len(runes) {
-		spans = append(spans, ui.Span{Text: "…", Style: style.Of(style.FontSize(size), style.TextColor(uikit.Colors(c.Theme()).Faint))})
+		spans = append(spans, ui.Span{Text: "…", Style: style.Of(style.FontSize(size), style.TextColor(uikit.Colors(ui.Untrack(c.Theme)).Faint))})
 	}
 	return ui.Spans(spans).Style(style.Font(uikit.FontMono), style.FontSize(size), style.Grow(1), style.MinWidth(0), style.SingleLine(true)).Label(label)
 }

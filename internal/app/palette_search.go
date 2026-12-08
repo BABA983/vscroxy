@@ -909,7 +909,7 @@ const paletteMatchWeight = 600
 
 func paletteHighlightInk(enabled bool) style.Color {
 	c := ui.Current()
-	palette := uikit.Colors(c.Theme())
+	palette := uikit.Colors(ui.Untrack(c.Theme))
 	if !enabled {
 		return palette.Faint
 	}

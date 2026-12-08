@@ -60,7 +60,7 @@ var paletteFields = []struct {
 
 func palettePlate() {
 	c := ui.Current()
-	t := c.Theme()
+	t := ui.Untrack(c.Theme)
 	ui.Row().Style(style.Gap(t.Space(uikit.Space2XL)), style.Align(style.Start)).Children(func() {
 		for _, theme := range []struct {
 			name string
@@ -72,7 +72,7 @@ func palettePlate() {
 					for _, field := range paletteFields {
 						// Inside Themed, the context's theme is the column's,
 						// so each palette shows its own concrete colors.
-						pal := uikit.Colors(c.Theme())
+						pal := uikit.Colors(ui.Untrack(c.Theme))
 						ui.Row().Style(style.Height(32), style.Gap(t.Space(uikit.SpaceL)), style.Align(style.Center), style.BorderColor(style.Palette.Border), style.BorderWidth(0, 0, 1, 0)).Children(func() {
 							ui.Text(field.name).Style(style.FontSize(uikit.Scaled(uikit.TextBody)), style.Grow(1), style.SingleLine(true))
 							swatch(field.color(pal), pal)
@@ -104,7 +104,7 @@ func colorHex(color style.Color) string {
 
 func typePlate() {
 	c := ui.Current()
-	t := c.Theme()
+	t := ui.Untrack(c.Theme)
 	rows := []struct {
 		role   string
 		size   float32
@@ -138,7 +138,7 @@ func typePlate() {
 
 func spacePlate() {
 	c := ui.Current()
-	t := c.Theme()
+	t := ui.Untrack(c.Theme)
 	ui.Column().Style(style.Gap(t.Space(uikit.SpaceM))).Children(func() {
 		uikit.Label("Spacing · each name is a multiple of the 4-point grid")
 		for _, s := range []struct {
@@ -199,7 +199,7 @@ func spacePlate() {
 // as the surface with a block of content inside it.
 func insetPlate() {
 	c := ui.Current()
-	t := c.Theme()
+	t := ui.Untrack(c.Theme)
 	insets := []struct {
 		name string
 		x, y float32
@@ -231,14 +231,14 @@ func insetPlate() {
 // themes, each on the canvas it would cover.
 func elevationPlate() {
 	c := ui.Current()
-	ui.Row().Style(style.Gap(c.Theme().Space(uikit.Space2XL)), style.Align(style.Start)).Children(func() {
+	ui.Row().Style(style.Gap(ui.Untrack(c.Theme).Space(uikit.Space2XL)), style.Align(style.Start)).Children(func() {
 		for _, theme := range []struct {
 			name string
 			dark bool
 		}{{"Light", false}, {"Dark", true}} {
-			ui.Themed(uikit.Theme(theme.dark)).Style(style.Width(480), style.Padding(c.Theme().Space(uikit.Space2XL)), style.Gap(c.Theme().Space(uikit.SpaceXL)), style.Radius(uikit.RadiusCard)).Children(func() {
+			ui.Themed(uikit.Theme(theme.dark)).Style(style.Width(480), style.Padding(ui.Untrack(c.Theme).Space(uikit.Space2XL)), style.Gap(ui.Untrack(c.Theme).Space(uikit.SpaceXL)), style.Radius(uikit.RadiusCard)).Children(func() {
 				uikit.Label(theme.name)
-				pal := uikit.Colors(c.Theme())
+				pal := uikit.Colors(ui.Untrack(c.Theme))
 				for _, shadow := range []struct {
 					name   string
 					shadow uikit.Shadow
@@ -247,11 +247,11 @@ func elevationPlate() {
 					{"ShadowPopover · RadiusCard", uikit.ShadowPopover, uikit.RadiusCard},
 					{"ShadowDialog · RadiusDialog", uikit.ShadowDialog, uikit.RadiusDialog},
 				} {
-					ui.Column().Style(style.Height(58), style.Padding(c.Theme().Space(uikit.SpaceM), c.Theme().Space(uikit.SpaceL)), style.Radius(shadow.radius), style.Background(pal.Background), style.BorderWidth(1), style.BorderColor(pal.Border), shadow.shadow.Attr()).Children(func() {
+					ui.Column().Style(style.Height(58), style.Padding(ui.Untrack(c.Theme).Space(uikit.SpaceM), ui.Untrack(c.Theme).Space(uikit.SpaceL)), style.Radius(shadow.radius), style.Background(pal.Background), style.BorderWidth(1), style.BorderColor(pal.Border), shadow.shadow.Attr()).Children(func() {
 						uikit.Meta(shadow.name).Style(style.SingleLine(true))
 					})
 				}
-				ui.Row().Style(style.Gap(c.Theme().Space(uikit.SpaceL)), style.Align(style.Center)).Children(func() {
+				ui.Row().Style(style.Gap(ui.Untrack(c.Theme).Space(uikit.SpaceL)), style.Align(style.Center)).Children(func() {
 					swatch(pal.Scrim, pal)
 					uikit.Mono("Scrim · black 35%")
 					uikit.Hint("dims the screen under a dialog")
@@ -263,7 +263,7 @@ func elevationPlate() {
 
 func iconPlate() {
 	c := ui.Current()
-	t := c.Theme()
+	t := ui.Untrack(c.Theme)
 	icons := []struct {
 		name string
 		icon *ui.SVG
@@ -300,7 +300,7 @@ func iconPlate() {
 
 func motionPlate() {
 	c := ui.Current()
-	t := c.Theme()
+	t := ui.Untrack(c.Theme)
 	ui.Column().Style(style.Gap(t.Space(uikit.SpaceL))).Children(func() {
 		uikit.Heading("No decorative motion")
 		uikit.Prose("A hover face, a tip, a menu, a toast, a dialog and a sidebar region arrive and leave at once. The kit has no transition tokens: a screen cannot name a duration, because there is none to name.")

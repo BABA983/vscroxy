@@ -520,7 +520,7 @@ func apiSchemaLine(media string, ref *openapi3.SchemaRef) {
 	if typ := apiTypeName(ref); typ != "—" {
 		value += " · " + typ
 	}
-	ui.Row().Style(s.Gap(c.Theme().Space(uikit.SpaceM)), s.Align(s.Center)).Children(func() {
+	ui.Row().Style(s.Gap(ui.Untrack(c.Theme).Space(uikit.SpaceM)), s.Align(s.Center)).Children(func() {
 		uikit.Label(locales.Schema2())
 		uikit.Mono(value).Style(s.Grow(1), s.MinWidth(0))
 	})

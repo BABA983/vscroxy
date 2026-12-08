@@ -609,7 +609,7 @@ func (a *app) captureTableRegionFor(view *captureView) {
 		// The bulk bar appears with the second chosen row and goes with it;
 		// Compare needs exactly two.
 		ui.Show(seeing(func() bool { return chosen.Len() > 1 }), func() {
-			ui.Row().Style(style.Height(uikit.HeightControl), style.Padding(0, c.Theme().Space(uikit.SpaceM)), style.Gap(c.Theme().Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
+			ui.Row().Style(style.Height(uikit.HeightControl), style.Padding(0, ui.Untrack(c.Theme).Space(uikit.SpaceM)), style.Gap(ui.Untrack(c.Theme).Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
 				uikit.Caption(see(func() string { return locales.SelectedCount(chosen.Len()) })).Style(style.FontWeight(500), style.Grow(1))
 				ui.Show(seeing(func() bool { return chosen.Len() == 2 }), func() {
 					uikit.SecondaryButton(locales.Compare()).Disabled(see(func() bool { return !pick(a.actions(), "compare.two").enabled })).
@@ -657,7 +657,7 @@ func (a *app) captureSplitView(available float32) {
 		a.captureSearchKey, a.detailKeySuffix = key, key
 		defer func() { a.captureSearchKey, a.detailKeySuffix = "", "" }()
 		ui.Column().Style(style.Grow(1), style.MinWidth(0), style.MinHeight(0)).Children(func() {
-			v.groupHeader(c.Theme(), a, group, view)
+			v.groupHeader(ui.Untrack(c.Theme), a, group, view)
 			// The list owns the group's width, or its share while the
 			// group's inspector sits beside it.
 			groupWidth := (available - 1) / 2
@@ -762,7 +762,7 @@ func (a *app) captureSplitView(available float32) {
 // line, not a second inspector: the full panes come back with the room.
 func (a *app) compactCaptureDetail() {
 	c := ui.Current()
-	ui.Row().Style(style.Height(uikit.HeightControl), style.Padding(0, c.Theme().Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
+	ui.Row().Style(style.Height(uikit.HeightControl), style.Padding(0, ui.Untrack(c.Theme).Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
 		if f, ok := a.current(); ok {
 			uikit.Meta(locales.ReadExchange(f.id) + " · " + f.method + " " + f.host + f.path).Style(style.SingleLine(true))
 		} else {

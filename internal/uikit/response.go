@@ -160,7 +160,7 @@ func (f NetworkFacts) HasAny() bool {
 // addresses, then TLS and the peer certificate, and ends with the warning.
 func ResponseNetwork(label string, facts NetworkFacts) ui.Element {
 	c := ui.Current()
-	t := c.Theme()
+	t := ui.Untrack(c.Theme)
 	item := ui.Row().Style(style.NoShrink(true), style.Align(style.Center), style.Gap(t.Space(SpaceXS)))
 	var labelEl ui.Element
 	item.Children(func() {
@@ -220,7 +220,7 @@ func ResponseNetwork(label string, facts NetworkFacts) ui.Element {
 // then its total at the far edge.
 func cardHeader(icon *ui.SVG, ink style.Color, title, total string) {
 	c := ui.Current()
-	t := c.Theme()
+	t := ui.Untrack(c.Theme)
 	ui.Row().Style(style.Width(style.Fill), style.Height(cardHeaderHeight), style.Align(style.Center), style.Gap(t.Space(SpaceM))).Children(func() {
 		ui.Icon(icon).Style(style.Width(IconInline), style.Height(IconInline), style.TextColor(ink), style.NoShrink(true))
 		Body(title).Style(style.FontWeight(style.Weight(WeightMedium)), style.TextColor(style.Palette.Text), style.SingleLine(true), style.Grow(1), style.MinWidth(0))
@@ -233,13 +233,13 @@ func cardHeader(icon *ui.SVG, ink style.Color, title, total string) {
 // cardRows sets a section's rows down 6 points from its header.
 func cardRows(build func()) {
 	c := ui.Current()
-	ui.Column().Style(style.Width(style.Fill), style.Padding(c.Theme().Space(SpaceS), 0, 0, 0)).Children(build)
+	ui.Column().Style(style.Width(style.Fill), style.Padding(ui.Untrack(c.Theme).Space(SpaceS), 0, 0, 0)).Children(build)
 }
 
 // cardDivider parts two sections of a card, 8 points above and below.
 func cardDivider() {
 	c := ui.Current()
-	ui.Column().Style(style.Width(style.Fill), style.Padding(c.Theme().Space(SpaceM), 0)).Children(func() {
+	ui.Column().Style(style.Width(style.Fill), style.Padding(ui.Untrack(c.Theme).Space(SpaceM), 0)).Children(func() {
 		ui.Divider()
 	})
 }
@@ -338,7 +338,7 @@ func timingCard(card ui.Element, total string, timing Timing) {
 			return max(1, min(timeCardWidth, width-2*WindowMargin))
 		}
 		return timeCardWidth
-	}), style.Padding(c.Theme().Space(SpaceL)))
+	}), style.Padding(ui.Untrack(c.Theme).Space(SpaceL)))
 	timeCard(card, totalText(total, timing), timing)
 }
 
@@ -348,7 +348,7 @@ func timingCard(card ui.Element, total string, timing Timing) {
 // widths each has room for; the track's two edge guides run through every row.
 func TimingWaterfall(timing Timing, labelWidth, valueWidth float32) ui.Element {
 	c := ui.Current()
-	t := c.Theme()
+	t := ui.Untrack(c.Theme)
 	total := timing.Total
 	if total <= 0 {
 		for _, phase := range timing.Phases {
@@ -528,7 +528,7 @@ func ResponseStatusWidth(title string) float32 {
 // card keeps title, the whole status.
 func ResponseStatus(status int, label, title, meaning string) ui.Element {
 	c := ui.Current()
-	t := c.Theme()
+	t := ui.Untrack(c.Theme)
 	class := ClassifyStatus(status)
 	ink := class.ink()
 	var text ui.Element

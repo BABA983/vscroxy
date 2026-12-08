@@ -380,7 +380,7 @@ func httpsDecryptionMenu(a *app, f flow) []action {
 // what happened, what is configured, and what to do next, in that order.
 func (a *app) connectPanel(f flow) {
 	c := ui.Current()
-	t := c.Theme()
+	t := ui.Untrack(c.Theme)
 	size := c.Size()
 	domainEnabled := func() bool { return a.inspectionConfig().Decrypts(f.host) }
 	e := f.conn.explanation()

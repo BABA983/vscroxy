@@ -70,7 +70,7 @@ func (a *app) decoderModal() {
 	c := ui.Current()
 	u := &a.decoder
 	open := bound(&u.open)
-	t := c.Theme()
+	t := ui.Untrack(c.Theme)
 	size := c.Size()
 	uikit.Modal(open, locales.DecodeText2(), func() {
 		state := ui.NewSignal(uint64(0))
@@ -148,7 +148,7 @@ func (a *app) decoderModal() {
 
 // decodedFields shows key-value pairs as a table instead of one text blob.
 func decodedFields(fields []inspect.FormField) {
-	t := ui.Current().Theme()
+	t := ui.Untrack(ui.Current().Theme)
 	ui.ScrollView().Style(s.Grow(1), s.MinHeight(0), s.Padding(t.Space(uikit.SpaceM)), s.Gap(t.Space(uikit.SpaceXS))).Children(func() {
 		for _, field := range fields {
 			ui.Row().Style(s.Gap(t.Space(uikit.SpaceM)), s.Align(s.Center)).Children(func() {
@@ -162,7 +162,7 @@ func decodedFields(fields []inspect.FormField) {
 // decodedImage shows a Base64 picture at the dialog's width, never larger
 // than its source.
 func decodedImage(bitmap *ui.Bitmap, mediaType string) {
-	t := ui.Current().Theme()
+	t := ui.Untrack(ui.Current().Theme)
 	width, height := bitmap.Size()
 	ui.Column().Style(s.Grow(1), s.Align(s.Center), s.Padding(t.Space(uikit.SpaceL)), s.Gap(t.Space(uikit.SpaceM))).Children(func() {
 		ui.Image(func() ui.ImageSource { return bitmap }).Style(s.MaxWidth(s.Percent(100)), s.MaxHeight(320))
@@ -193,7 +193,7 @@ func parseResponseCookies(headers http.Header) ([]*http.Cookie, int) {
 // reader reveals them, as dots alone.
 func (a *app) cookieView(headers http.Header, response bool, reveal *bool, save func(), width float32) {
 	c := ui.Current()
-	t := c.Theme()
+	t := ui.Untrack(c.Theme)
 	var cookies []*http.Cookie
 	invalid := 0
 	if response {

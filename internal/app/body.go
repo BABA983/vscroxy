@@ -776,7 +776,7 @@ func (a *app) protobufReadElsewhere(side int) bool {
 	if a.protoOwner == 1 {
 		name = "request"
 	}
-	uikit.Hint(locales.ProtobufReadInPane(name)).Style(s.Padding(c.Theme().Space(uikit.SpaceXL)))
+	uikit.Hint(locales.ProtobufReadInPane(name)).Style(s.Padding(ui.Untrack(c.Theme).Space(uikit.SpaceXL)))
 	return true
 }
 
@@ -835,7 +835,7 @@ func (a *app) protobufReader(f flow, side int) {
 				h = size.Height
 			}
 			return max(h, 320)
-		}), s.Padding(0, 0, c.Theme().Space(uikit.SpaceM), 0)).Children(func() {
+		}), s.Padding(0, 0, ui.Untrack(c.Theme).Space(uikit.SpaceM), 0)).Children(func() {
 			a.protobuf.view(a, f, side)
 		})
 	})
@@ -879,7 +879,7 @@ func (a *app) bodySideView(f flow, side int) {
 
 func (a *app) bodySide(f flow, side int) {
 	c := ui.Current()
-	t := c.Theme()
+	t := ui.Untrack(c.Theme)
 	if a.detailFor != f.id {
 		// The table took the click after the detail was synced, so the body
 		// still belongs to the previous flow: show it next frame, when
@@ -1025,7 +1025,7 @@ type bodyRowsKey struct {
 // size, or HTML as rich text.
 func (a *app) previewBody(f flow, body string, side int) {
 	c := ui.Current()
-	t := c.Theme()
+	t := ui.Untrack(c.Theme)
 	ct := f.contentType(side == 0)
 	key := fmt.Sprintf("%d:%d", f.id, side)
 	switch {
@@ -1067,7 +1067,7 @@ func (a *app) imagePreview(key, body string, side int) {
 // offers the text and hex views.
 func (a *app) imagePreviewView(bmp *ui.Bitmap, problem string, onText, onHex func()) {
 	c := ui.Current()
-	t := c.Theme()
+	t := ui.Untrack(c.Theme)
 	if problem != "" {
 		uikit.Hint(problem).Style(s.Padding(t.Space(uikit.SpaceXL)))
 		if onText != nil {
@@ -1103,7 +1103,7 @@ func (a *app) htmlPreview(key, body string, side int) {
 	// panel with the padding every other view has. EditorBase draws its text at
 	// its own origin and ignores the element's padding, so the room comes from
 	// the box around it.
-	t := c.Theme()
+	t := ui.Untrack(c.Theme)
 	ui.Column().Style(s.Grow(1), s.MinHeight(0), s.Padding(t.Space(uikit.SpaceM), t.Space(uikit.SpaceL))).Children(func() {
 		richtext.EditorBase(a.htmlDoc[side], richtext.EditorOptions{ReadOnly: true,
 			OnLink: func(raw string) { a.openCapturedLink(raw) }}).Style(s.Grow(1))
@@ -1173,7 +1173,7 @@ func formatNDJSON(body string, options jsonc.FormattingOptions) string {
 func (a *app) prettyBody(crumbs *jsonBreadcrumbs, key, body string, side int, json *jsonReader) {
 	c := ui.Current()
 	if json != nil && json.ready && json.result.tree.stop != "" {
-		t := c.Theme()
+		t := ui.Untrack(c.Theme)
 		uikit.Meta(json.result.tree.stop).Style(s.Padding(0, t.Space(uikit.SpaceL), t.Space(uikit.SpaceM)))
 	}
 	view := a.bodyText[side]
@@ -1189,7 +1189,7 @@ func (a *app) prettyBody(crumbs *jsonBreadcrumbs, key, body string, side int, js
 	}
 	view.Font = editor.Font{Family: uikit.FontMono, Size: uikit.TextBody}
 	view.SoftWrap = !a.bodyNoWrap[side]
-	view.Theme = uikit.EditorThemeFor(c.Theme(), view.Focused())
+	view.Theme = uikit.EditorThemeFor(ui.Untrack(c.Theme), view.Focused())
 	var provided jsonCrumbSource
 	if json != nil && json.ready && json.result.crumbRoot != nil {
 		provided = jsonCrumbSource{root: json.result.crumbRoot, text: json.result.crumbText}
@@ -1257,7 +1257,7 @@ func (a *app) codeBody(f flow, body string, side int, kind string) {
 		a.formattedCode[side] = &editor.State{Buffer: buf, ReadOnly: true, NoScrollPastEnd: true, SoftWrap: true, Label: locales.FormattedBody()}
 	}
 	a.formattedCode[side].Font = editor.Font{Family: uikit.FontMono, Size: uikit.TextBody}
-	a.formattedCode[side].Theme = uikit.EditorThemeFor(c.Theme(), a.formattedCode[side].Focused())
+	a.formattedCode[side].Theme = uikit.EditorThemeFor(ui.Untrack(c.Theme), a.formattedCode[side].Focused())
 	editor.View(a.formattedCode[side]).Style(s.Grow(1))
 }
 
@@ -1269,7 +1269,7 @@ func (a *app) markdownBody(f flow, body string, side int) {
 		a.markdownFor[side] = key
 		a.markdownDoc[side] = richtext.NewDocument(richtext.ParseMarkdown(body))
 	}
-	t := c.Theme()
+	t := ui.Untrack(c.Theme)
 	ui.Column().Style(s.Grow(1), s.MinHeight(0), s.Padding(t.Space(uikit.SpaceM), t.Space(uikit.SpaceL))).Children(func() {
 		richtext.EditorBase(a.markdownDoc[side], richtext.EditorOptions{ReadOnly: true,
 			OnLink: func(raw string) { a.openCapturedLink(raw) }}).Style(s.Grow(1))
@@ -1290,17 +1290,17 @@ func (a *app) mergedBody(f flow, body string, side int) {
 		}
 	}
 	if a.mergedText[side] == nil {
-		uikit.Hint(locales.NoMergeableStream()).Style(s.Padding(c.Theme().Space(uikit.SpaceXL)))
+		uikit.Hint(locales.NoMergeableStream()).Style(s.Padding(ui.Untrack(c.Theme).Space(uikit.SpaceXL)))
 		return
 	}
 	a.mergedText[side].Font = editor.Font{Family: uikit.FontMono, Size: uikit.TextBody}
-	a.mergedText[side].Theme = uikit.EditorThemeFor(c.Theme(), a.mergedText[side].Focused())
+	a.mergedText[side].Theme = uikit.EditorThemeFor(ui.Untrack(c.Theme), a.mergedText[side].Focused())
 	editor.View(a.mergedText[side]).Style(s.Grow(1))
 }
 
 func (a *app) jsonBody(side int, narrow bool) {
 	c := ui.Current()
-	t := c.Theme()
+	t := ui.Untrack(c.Theme)
 	theme := uikit.EditorTheme(t)
 	if stop := a.jsonTrees[side].stop; stop != "" {
 		uikit.Meta(stop).Style(s.Padding(0, t.Space(uikit.SpaceL), t.Space(uikit.SpaceM)))
@@ -1382,7 +1382,7 @@ func (a *app) jsonTree(side int, rows []jsonRow, theme *editor.Theme, t *ui.Them
 
 func (a *app) hexBody(body string, side int) {
 	c := ui.Current()
-	t := c.Theme()
+	t := ui.Untrack(c.Theme)
 	rows := hexRows(body, a.bodyQuery[side])
 	if len(rows) == 0 {
 		uikit.Hint(locales.NoMatches()).Style(s.Padding(t.Space(uikit.SpaceXL)))
@@ -1400,7 +1400,7 @@ func (a *app) hexBody(body string, side int) {
 // the viewer is showing.
 func (a *app) binaryBodyLine(f flow, side int, body string) {
 	c := ui.Current()
-	t := c.Theme()
+	t := ui.Untrack(c.Theme)
 	size, contentType := len(body), f.bodyContentType(side == 0)
 	if side == 0 {
 		size = max(f.resSize, size)
@@ -1462,7 +1462,7 @@ func (a *app) base64Body(side int, body string) {
 	text := base64Text(&a.bodyB64[side], body)
 	rows := base64Rows(text)
 	if rows == 0 {
-		uikit.Hint(locales.EmptyBody()).Style(s.Padding(c.Theme().Space(uikit.SpaceL)))
+		uikit.Hint(locales.EmptyBody()).Style(s.Padding(ui.Untrack(c.Theme).Space(uikit.SpaceL)))
 		return
 	}
 	uikit.DataListIndexed(rows, func(i int) {

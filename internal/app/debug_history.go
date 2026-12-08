@@ -102,7 +102,7 @@ func (s *experimentWorkbench) includes(r experimentRecord) bool {
 func (a *app) debugDrafts() {
 	c := ui.Current()
 	x := &a.experiments
-	t := c.Theme()
+	t := ui.Untrack(c.Theme)
 	ui.Show(seeing(func() bool { return x.scope == nil }), func() {
 		ui.Show(seeing(func() bool { return x.draftKey != "" || x.assetID != "" }), func() {
 			uikit.Meta(locales.OnlyRunsLinkedToThis())

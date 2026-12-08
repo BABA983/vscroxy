@@ -173,7 +173,7 @@ func (a *app) attachVariablesArea(in *ui.TextAreaElement, value *string, label, 
 // mask hides every value, for a password or private-key field. An unresolved
 // name also carries the quick fixes offered by the Problems panel.
 func (a *app) variableTipBody(tip ui.Element, marks []variableMark, mask bool, set variableSet, collection string) {
-	t := ui.Current().Theme()
+	t := ui.Untrack(ui.Current().Theme)
 	uikit.TipSurface(tip)
 	tip.Style(s.Width(360)).Children(func() {
 		for i, mark := range marks {
@@ -312,7 +312,7 @@ func headerSuggestions(header *headerCompletion, prefix string) []string {
 // the keys the completion does not own, so a field can also have history.
 func (a *app) variablePopover(anchor *ui.TextInputElement, key string, value *string, set variableSet, next func(ui.TextKey) bool, header *headerCompletion) {
 	c := ui.Current()
-	t := c.Theme()
+	t := ui.Untrack(c.Theme)
 	token := variableCompletionToken(key, a.varsComplete.start)
 	anchor.OnTextKey(func(k ui.TextKey) bool {
 		if !a.varsComplete.open || a.varsComplete.field != key {

@@ -1126,7 +1126,7 @@ func (a *app) showRightSidebarRuns() {
 
 func (a *app) variableRows(rows []request.ResolvedVariable, reveal *bool, target func(request.ResolvedVariable) *variableTarget) {
 	c := ui.Current()
-	t := c.Theme()
+	t := ui.Untrack(c.Theme)
 	shown := bound(reveal)
 	uikit.Checkbox(shown, locales.RevealPlaintextValues())
 	ui.ScrollView().Style(style.Grow(1), style.MinHeight(0), style.Width(style.Fill), style.Gap(t.Space(uikit.SpaceM))).Children(func() {
@@ -1218,7 +1218,7 @@ var requestMethods = []string{"GET", "POST", "PUT", "PATCH", "DELETE", "HEAD", "
 // as Postman's does. A typed method wider than this scrolls inside the field.
 func requestMethodWidth() float32 {
 	c := ui.Current()
-	return paneTextWidth("OPTIONS", uikit.TextBody, 500) + 2*c.Theme().Space(uikit.SpaceS)
+	return paneTextWidth("OPTIONS", uikit.TextBody, 500) + 2*ui.Untrack(c.Theme).Space(uikit.SpaceS)
 }
 
 // requestBar is the line a person edits and sends: method, URL, and the one
@@ -2095,7 +2095,7 @@ func (a *app) requestEditor(t *ui.Theme, d *requestDocument, f flow, selected *i
 	pane := ui.Column().Style(style.Width(style.Fill), style.Height(style.Fill)).Ref(&a.editorReqPane)
 	// A zoomed window keeps the editor's table room even when the split
 	// around it is short; at 100% the pane takes the share it always did.
-	if c.Zoom() > 1 {
+	if ui.Untrack(c.Zoom) > 1 {
 		pane.Style(style.MinHeight(requestPaneMinHeight))
 	} else {
 		pane.Style(style.MinHeight(0))
@@ -2833,7 +2833,7 @@ func (a *app) rerunFailedChecks() {
 // failed beneath. A failed assertion with a diff offers the comparison.
 func testResultRow(result request.TestResult, showDiff func(request.TestResult)) {
 	c := ui.Current()
-	t := c.Theme()
+	t := ui.Untrack(c.Theme)
 	mark, color := "✓", style.Palette.Success
 	switch {
 	case result.Skipped:
@@ -2875,7 +2875,7 @@ func testResultRow(result request.TestResult, showDiff func(request.TestResult))
 
 func runConsole(entries []request.ConsoleMessage) {
 	c := ui.Current()
-	t := c.Theme()
+	t := ui.Untrack(c.Theme)
 	ui.ScrollView().Style(style.Grow(1), style.MinHeight(0), style.Width(style.Fill), style.Padding(t.Space(uikit.SpaceM), t.Space(uikit.SpaceL)), style.Gap(t.Space(uikit.SpaceM))).Children(func() {
 		if len(entries) == 0 {
 			uikit.Hint(locales.NoOutputCallConsoleLog())
@@ -2992,11 +2992,11 @@ func (a *app) responsePreview(d *requestDocument, body string) {
 			func() { d.responseView = responseFormatIndex("Hex") })
 		return
 	}
-	uikit.Hint(locales.NoPreviewFor(cmp.Or(ct, "this body"))).Style(style.Padding(c.Theme().Space(uikit.SpaceXL)))
-	uikit.SecondaryButton(locales.ShowAsText()).Style(style.Margin(0, c.Theme().Space(uikit.SpaceL))).OnClick(act(func() {
+	uikit.Hint(locales.NoPreviewFor(cmp.Or(ct, "this body"))).Style(style.Padding(ui.Untrack(c.Theme).Space(uikit.SpaceXL)))
+	uikit.SecondaryButton(locales.ShowAsText()).Style(style.Margin(0, ui.Untrack(c.Theme).Space(uikit.SpaceL))).OnClick(act(func() {
 		d.responseView = responseFormatIndex("Pretty")
 	}))
-	uikit.SecondaryButton(locales.ShowAsHex()).Style(style.Margin(0, c.Theme().Space(uikit.SpaceL))).OnClick(act(func() {
+	uikit.SecondaryButton(locales.ShowAsHex()).Style(style.Margin(0, ui.Untrack(c.Theme).Space(uikit.SpaceL))).OnClick(act(func() {
 		d.responseView = responseFormatIndex("Hex")
 	}))
 }
@@ -3031,13 +3031,13 @@ func (a *app) responseHex(d *requestDocument, body string) {
 	}
 	rows := hexRows(body, "")
 	if len(rows) == 0 {
-		uikit.Hint(locales.EmptyBody()).Style(style.Padding(c.Theme().Space(uikit.SpaceL)))
+		uikit.Hint(locales.EmptyBody()).Style(style.Padding(ui.Untrack(c.Theme).Space(uikit.SpaceL)))
 		return
 	}
 	ui.ScrollView().Style(style.Grow(1), style.MinHeight(0)).Children(func() {
 		for _, i := range rows {
 			uikit.DataMeta(hexLine(body, i)).Style(style.TextColor(style.Palette.Text),
-				style.Padding(c.Theme().Space(uikit.SpaceXS), c.Theme().Space(uikit.SpaceL)), style.SingleLine(true))
+				style.Padding(ui.Untrack(c.Theme).Space(uikit.SpaceXS), ui.Untrack(c.Theme).Space(uikit.SpaceL)), style.SingleLine(true))
 		}
 	})
 }
@@ -3052,13 +3052,13 @@ func (a *app) responseBase64(d *requestDocument, body string) {
 	text := base64Text(&d.responseB64, body)
 	rows := base64Rows(text)
 	if rows == 0 {
-		uikit.Hint(locales.EmptyBody()).Style(style.Padding(c.Theme().Space(uikit.SpaceL)))
+		uikit.Hint(locales.EmptyBody()).Style(style.Padding(ui.Untrack(c.Theme).Space(uikit.SpaceL)))
 		return
 	}
 	ui.ScrollView().Style(style.Grow(1), style.MinHeight(0)).Children(func() {
 		for i := range rows {
 			uikit.DataMeta(base64Line(text, i)).Style(style.TextColor(style.Palette.Text),
-				style.Padding(c.Theme().Space(uikit.SpaceXS), c.Theme().Space(uikit.SpaceL)), style.SingleLine(true))
+				style.Padding(ui.Untrack(c.Theme).Space(uikit.SpaceXS), ui.Untrack(c.Theme).Space(uikit.SpaceL)), style.SingleLine(true))
 		}
 	})
 }
@@ -3072,7 +3072,7 @@ func (a *app) responseBinaryHeader(d *requestDocument, body string) {
 	if r == nil {
 		return
 	}
-	t := c.Theme()
+	t := ui.Untrack(c.Theme)
 	size := max(r.ResponseBodySize, len(body))
 	contentType := cmp.Or(r.ResponseHeader.Get("Content-Type"), locales.BinaryBodyUnknownContentType())
 	ui.Row().Style(style.Align(style.Center), style.Gap(t.Space(uikit.SpaceM)), style.Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceL), t.Space(uikit.SpaceS))).Children(func() {

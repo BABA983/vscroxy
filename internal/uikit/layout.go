@@ -34,7 +34,7 @@ func ToastPanel(panel ui.Element) ui.Element {
 // is half under it still takes its click.
 func EdgeFade(from bool, fill s.Color) ui.Element {
 	c := ui.Current()
-	edge := ui.Box().Style(s.Position(s.Absolute), s.Top(0), s.Bottom(0), s.Width(c.Theme().Space(Space2XL))).PassThrough(true)
+	edge := ui.Box().Style(s.Position(s.Absolute), s.Top(0), s.Bottom(0), s.Width(ui.Untrack(c.Theme).Space(Space2XL))).PassThrough(true)
 	if from {
 		return edge.Style(s.Left(0), ui.GradientFill(ui.LinearGradient{From: fill, To: fill.Alpha(0), Angle: 90}))
 	}
@@ -47,7 +47,7 @@ func EdgeFade(from bool, fill s.Color) ui.Element {
 // is what keeps what follows them at the edge.
 func PaneHeader(content, trailing func()) ui.Element {
 	c := ui.Current()
-	t := c.Theme()
+	t := ui.Untrack(c.Theme)
 	// A pane header is a row, not a band: the regions around it are told
 	// apart by the split and by space, never by a rule of its own.
 	return ui.Row().Style(s.Width(s.Fill), s.Height(HeightTabs), s.Padding(0, PanelPadding), s.Gap(t.Space(SpaceM)), s.Align(s.Center)).Children(func() {
@@ -63,7 +63,7 @@ func PaneHeader(content, trailing func()) ui.Element {
 // click focuses the pane for the controls only one side owns at a time.
 func PaneTitle(title, name string, dot, ink s.Color, onClick func()) ui.Element {
 	c := ui.Current()
-	t := c.Theme()
+	t := ui.Untrack(c.Theme)
 	if ink.A == 0 {
 		ink = s.Palette.Text
 	}

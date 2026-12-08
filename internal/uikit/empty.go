@@ -7,7 +7,7 @@ import (
 
 func EmptyState(title, hint string, actions func()) {
 	c := ui.Current()
-	t := c.Theme()
+	t := ui.Untrack(c.Theme)
 	ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill), s.Align(s.Center), s.Justify(s.Center), s.Padding(t.Space(Space2XL)), s.Gap(t.Space(SpaceM))).Children(func() {
 		ui.Icon(emptyIcon).Style(s.Width(IconLarge), s.Height(IconLarge), s.TextColor(s.Palette.TextMuted), s.Margin(0, 0, t.Space(SpaceM), 0))
 		Heading(title).Style(s.TextColor(s.Palette.Text))
@@ -25,7 +25,7 @@ func EmptyState(title, hint string, actions func()) {
 // unchanged.
 func NextStepRow(label string, icon *ui.SVG) ui.Element {
 	c := ui.Current()
-	t := c.Theme()
+	t := ui.Untrack(c.Theme)
 	b := ui.ButtonBase().Label(label).Style(s.Height(HeightRow), s.NoShrink(true), s.Padding(0, t.Space(SpaceXS)), s.Gap(t.Space(SpaceS)), s.Align(s.Center))
 	b.Group().Children(func() {
 		ui.Icon(icon).Style(s.Width(IconInline), s.Height(IconInline), s.TextColor(s.Palette.TextMuted))

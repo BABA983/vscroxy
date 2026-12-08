@@ -15,7 +15,7 @@ func Toasts() { ToastsAbove(0) }
 // such as an editor's Save bar: the toasts keep bottom points more clear.
 func ToastsAbove(bottom float32) {
 	c := ui.Current()
-	t := c.Theme()
+	t := ui.Untrack(c.Theme)
 	size := c.Size()
 	gap := t.Space(SpaceM)
 	ui.ToastViewportBase(func(viewport ui.Element) {

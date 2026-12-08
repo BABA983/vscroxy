@@ -49,7 +49,7 @@ func ActivityInline[L ui.StringValue](buckets func() []ActivityBucket, selected 
 
 func activityStrip(buckets func() []ActivityBucket, selected *ui.Signal[ActivityRange], last func() string, changed func(), inline, compact bool) ui.Element {
 	c := ui.Current()
-	t := c.Theme()
+	t := ui.Untrack(c.Theme)
 	strip := ui.Row().Style(s.Height(HeightStatus), s.NoShrink(true), s.Align(s.Center)).Label(locales.ActivityStrip())
 	if inline {
 		strip.Style(s.Height(HeightTabs), s.Gap(t.Space(SpaceS)), s.Grow(1))

@@ -22,7 +22,7 @@ func FormRow[D, E ui.StringValue](label string, description D, errText E, contro
 // names the control for assistive technology.
 func FormRowTip(label, tip string, control func() ui.Element) ui.Element {
 	c := ui.Current()
-	t := c.Theme()
+	t := ui.Untrack(c.Theme)
 	return ui.Column().Style(s.Width(s.Fill), s.Gap(t.Space(SpaceXS))).Children(func() {
 		name := Tip(ui.Text(label).Style(s.FontSize(Scaled(TextBody)), s.TextColor(s.Palette.Text)), tip)
 		field := control()
@@ -38,7 +38,7 @@ func FormRowTip(label, tip string, control func() ui.Element) ui.Element {
 // description and error take what FormRow's do.
 func FormRowTall[D, E ui.StringValue](label string, description D, errText E, control func() ui.Element) ui.Element {
 	c := ui.Current()
-	t := c.Theme()
+	t := ui.Untrack(c.Theme)
 	desc, errs := String(description), String(errText)
 	row := ui.Row().Style(s.Width(s.Fill), s.Gap(t.Space(SpaceL)), s.Align(s.Start))
 	row.Children(func() {

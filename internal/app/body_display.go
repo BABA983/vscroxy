@@ -56,7 +56,7 @@ func (a *app) encodingLabel(side int) {
 	if !a.bodyDisplayCache[side].decoded {
 		return
 	}
-	t := c.Theme()
+	t := ui.Untrack(c.Theme)
 	uikit.Meta(locales.EncodingLabel(a.bodyDisplayCache[side].encoding)).
 		Style(s.Padding(0, t.Space(uikit.SpaceL), t.Space(uikit.SpaceM)))
 }

@@ -221,7 +221,7 @@ func (g *Gallery) drawer() {
 // drawer it takes the full width and offers its own Close button.
 func (g *Gallery) catalog(inDrawer bool) {
 	c := ui.Current()
-	t := c.Theme()
+	t := ui.Untrack(c.Theme)
 	width := float32(248)
 	if inDrawer {
 		width = 268
@@ -253,7 +253,7 @@ func (g *Gallery) catalog(inDrawer bool) {
 // bar is the strip above the plate: what it is, and how it is drawn.
 func (g *Gallery) bar(entry *Entry) {
 	c := ui.Current()
-	t := c.Theme()
+	t := ui.Untrack(c.Theme)
 	title, note := "", ""
 	if entry != nil {
 		title, note = entry.Title, entry.Note
@@ -304,7 +304,7 @@ func (g *Gallery) canvas(entry *Entry, dark bool) {
 			return
 		}
 		ui.ScrollView().Style(style.Grow(1), style.Padding(32)).Children(func() {
-			ui.Column().Style(style.MaxWidth(1120), style.Gap(c.Theme().Space(uikit.Space2XL))).Children(func() { entry.build() })
+			ui.Column().Style(style.MaxWidth(1120), style.Gap(ui.Untrack(c.Theme).Space(uikit.Space2XL))).Children(func() { entry.build() })
 		})
 	})
 }

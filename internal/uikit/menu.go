@@ -37,7 +37,7 @@ func ToolbarSelectIcon[S ui.StringValue](current S, icon *ui.SVG, menu func(*ui.
 // the tighter inset a row of body tools uses, where the full toolbar height
 // would stand taller than the text it sits beside.
 func ToolbarSelectSmallIcon[S ui.StringValue](current S, icon *ui.SVG, menu func(*ui.Menu)) ui.Element {
-	return toolbarSelectSized(current, icon, menu, HeightControlSmall, ui.Current().Theme().Space(SpaceS))
+	return toolbarSelectSized(current, icon, menu, HeightControlSmall, ui.Untrack(ui.Current().Theme).Space(SpaceS))
 }
 
 func toolbarSelect[S ui.StringValue](current S, icon *ui.SVG, menu func(*ui.Menu)) ui.Element {
@@ -47,7 +47,7 @@ func toolbarSelect[S ui.StringValue](current S, icon *ui.SVG, menu func(*ui.Menu
 // toolbarSelectSized draws the choice in the text ink with a face only under
 // the pointer and the press; a disabled one keeps no face and mutes its ink.
 func toolbarSelectSized[S ui.StringValue](current S, icon *ui.SVG, menu func(*ui.Menu), height, padX float32) ui.Element {
-	t := ui.Current().Theme()
+	t := ui.Untrack(ui.Current().Theme)
 	// The choice is the button's text, and so its accessible name when a
 	// caller gives it none; a caller that names the control (its prefix, as
 	// a protocol editor's "gRPC editor") keeps that name.
@@ -80,7 +80,7 @@ func popoverFace(panel ui.Element) {
 // past the window takes the kit's thin overlay thumb rather than the
 // editor's square 14-point bar.
 func MenuPanel(panel ui.Element) ui.Element {
-	return panel.ScrollbarStyle(OverlayScrollbar(ui.Current().Theme())).Style(menuPanelStyle())
+	return panel.ScrollbarStyle(OverlayScrollbar(ui.Untrack(ui.Current().Theme))).Style(menuPanelStyle())
 }
 
 // menuPanelStyle is MenuPanel's chrome as a style, for the panels MyGo draws
@@ -205,7 +205,7 @@ func MoreMenu(label string, menu func(*ui.Menu)) ui.Element {
 // keeps the views it has beyond the tabs in its row, so it never needs a
 // second row of them. Like MoreMenu it has no face until hovered.
 func TabMenu(label, name string, menu func(*ui.Menu)) ui.Element {
-	t := ui.Current().Theme()
+	t := ui.Untrack(ui.Current().Theme)
 	b := ui.ButtonBase().Label(label)
 	PopoverMenuButton(b, menu)
 	// ButtonBase paints nothing of its own: the tab's words are its child.

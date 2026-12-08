@@ -272,7 +272,7 @@ func loadGraphQLSchemaFile(path string) (*graphql.Schema, error) {
 // made anew as the model ticks, as the frame it replaced was.
 func (a *app) graphqlSchemaRow(d *requestDocument) {
 	c := ui.Current()
-	t := c.Theme()
+	t := ui.Untrack(c.Theme)
 	ui.Dynamic(func() {
 		modelRev.Get()
 		g := d.graphqlState()

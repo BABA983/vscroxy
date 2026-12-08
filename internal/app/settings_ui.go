@@ -110,7 +110,7 @@ func restartPending(pending bool) {
 func restartPendingWhen(pending func() bool) {
 	c := ui.Current()
 	ui.Show(see(pending), func() {
-		uikit.Tip(uikit.StatusPill(locales.RestartToApply(), uikit.Colors(c.Theme()).Warning), locales.SavedTheAppUsesIt())
+		uikit.Tip(uikit.StatusPill(locales.RestartToApply(), uikit.Colors(ui.Untrack(c.Theme)).Warning), locales.SavedTheAppUsesIt())
 	})
 }
 

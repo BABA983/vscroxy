@@ -52,7 +52,7 @@ var quietBorder = style.Of(
 // buttons. It is the protocol editors' number control.
 func NumberField(text *ui.Signal[string], value *ui.Signal[float64], lo, hi, step float64, unit, label, tip string, changed func()) ui.Element {
 	c := ui.Current()
-	t := c.Theme()
+	t := ui.Untrack(c.Theme)
 	invalid := func() bool { return numberInvalid(text.Get(), lo, hi) }
 	// The unit is the field's muted suffix, inside the same face: a settings
 	// column then sizes the whole control, not the text box plus whatever
@@ -170,7 +170,7 @@ func InputControl(value *ui.Signal[string]) *ui.TextInputElement {
 // on focus instead of drawing a box around the input.
 func GridInput(value *ui.Signal[string]) *ui.TextInputElement {
 	c := ui.Current()
-	t := c.Theme()
+	t := ui.Untrack(c.Theme)
 	in := ui.TextInputBase(value)
 	in.FocusRing(false).Style(style.Height(HeightGridRow), style.FontSize(Scaled(TextSmall)), style.Padding(0, t.Space(GridCellPadding)), style.Overflow(style.Clip))
 	return in
@@ -211,7 +211,7 @@ func coverBand(p *ui.Painter, r ui.Rect, band float32) {
 // one.
 func Combobox[V ui.ListValue[string]](value *ui.Signal[string], options V) *ui.TextInputElement {
 	c := ui.Current()
-	t := c.Theme()
+	t := ui.Untrack(c.Theme)
 	e := ui.Combobox(value, options)
 	// The arrow sits ControlPaddingX inside the end, and the text stops
 	// ControlPaddingX short of it, as an Input's stops at its inset: the
@@ -270,7 +270,7 @@ func SearchField(value *ui.Signal[string], label, placeholder string, onChrome b
 // focuses from elsewhere.
 func SearchFieldInput(value *ui.Signal[string], label, placeholder string, onChrome bool) (ui.Element, ui.Element) {
 	c := ui.Current()
-	t := c.Theme()
+	t := ui.Untrack(c.Theme)
 	field := ui.Row().Style(style.Height(HeightSearchField), style.Align(style.Center), style.Gap(t.Space(SpaceXS)), style.Padding(0, t.Space(SpaceM)))
 	var in ui.Element
 	field.Children(func() {
@@ -364,7 +364,7 @@ func Select[V ui.ListValue[string]](selected *ui.Signal[string], options V) ui.E
 // function, signal or memo of one.
 func SelectLabels[V ui.ListValue[string]](selected *ui.Signal[string], options V, label func(string) string) ui.Element {
 	c := ui.Current()
-	t := c.Theme()
+	t := ui.Untrack(c.Theme)
 	sel := ui.SelectBase(selected)
 	trigger := selectTrigger(sel.Trigger, false).Style(style.Justify(style.SpaceBetween), style.TextColor(style.Palette.Text))
 	trigger.Children(func() {
@@ -407,7 +407,7 @@ func selectTrigger(b ui.Element, _ bool) ui.Element {
 // chevron draws the arrow of a control that opens something below it.
 func chevron() {
 	c := ui.Current()
-	t := c.Theme()
+	t := ui.Untrack(c.Theme)
 	ui.Box().Style(style.Width(t.Space(SpaceCompact)), style.Height(t.Space(SpaceCompact)), style.NoShrink(true)).Draw(func(p *ui.Painter, r ui.Rect) {
 		drawChevron(p, r)
 	})

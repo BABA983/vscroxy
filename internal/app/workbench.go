@@ -125,29 +125,29 @@ func (a *app) desktopContent() {
 		switch a.page {
 		case pageRuns:
 			if !a.experiments.open {
-				a.experimentsView(c.Theme(), true)
+				a.experimentsView(ui.Untrack(c.Theme), true)
 			}
 		case pageAPI:
-			a.apiView(c.Theme())
+			a.apiView(ui.Untrack(c.Theme))
 		case pageRequest:
 			ui.Column().Style(style.Grow(1), style.Width(style.Fill), style.MinHeight(0)).Children(func() {
-				a.documentHeader(c.Theme())
-				a.composeView(c.Theme())
+				a.documentHeader(ui.Untrack(c.Theme))
+				a.composeView(ui.Untrack(c.Theme))
 			})
 		case pageSession:
-			a.sessionsView(c.Theme())
+			a.sessionsView(ui.Untrack(c.Theme))
 		case pageDiagnostics:
-			a.diagnosticsView(c.Theme())
+			a.diagnosticsView(ui.Untrack(c.Theme))
 		case pageOverview:
-			a.overviewView(c.Theme())
+			a.overviewView(ui.Untrack(c.Theme))
 		case pageDiff:
-			a.diffWorkspaceView(c.Theme())
+			a.diffWorkspaceView(ui.Untrack(c.Theme))
 		case pageSettings:
-			a.settingsPage(c.Theme())
+			a.settingsPage(ui.Untrack(c.Theme))
 		default:
 			ui.Column().Style(style.Grow(1), style.Width(style.Fill), style.MinHeight(0)).Children(func() {
 				if w.focused && !a.inspectorDetached {
-					ui.Row().Style(style.Height(uikit.HeightControl), style.Padding(0, c.Theme().Space(uikit.SpaceL)), style.Gap(c.Theme().Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
+					ui.Row().Style(style.Height(uikit.HeightControl), style.Padding(0, ui.Untrack(c.Theme).Space(uikit.SpaceL)), style.Gap(ui.Untrack(c.Theme).Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
 						a.actionButton("view.focus-inspector", locales.BackToList())
 						uikit.Meta(locales.InspectorFocusCtrlCmdShift())
 					})
@@ -219,7 +219,7 @@ func (a *app) desktopContent() {
 		}
 	}
 	content := func() {
-		a.tabBar(c.Theme())
+		a.tabBar(ui.Untrack(c.Theme))
 		ui.DynamicOn(key.Get, screen)
 		// The panel shares this page's column: wrapping the page in another
 		// Column would perturb committed focus between frames.
@@ -573,7 +573,7 @@ func (a *app) followButton(t *ui.Theme) {
 // into text at the end of the field, so it can be changed and committed again.
 func (a *app) captureConditions() {
 	c := ui.Current()
-	t := c.Theme()
+	t := ui.Untrack(c.Theme)
 	note := see(func() string {
 		if a.filterAny {
 			return locales.ConditionsMatchAny()
@@ -1046,7 +1046,7 @@ func (a *app) bottomPanelView() {
 	c := ui.Current()
 	size := c.Size()
 	ui.Show(see(func() bool { return a.bottom.open }), func() {
-		t := c.Theme()
+		t := ui.Untrack(c.Theme)
 		height := func() float32 { return min(max(size.Get().Height*0.36, 190), 300) }
 		ui.Column().Key("bottom-panel").Style(style.Height(height), style.Width(style.Fill), style.NoShrink(true), style.BorderWidth(1), style.BorderWidth(1, 0, 0, 0), style.BorderColor(style.Palette.
 			Border)).Children(func() {

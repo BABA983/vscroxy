@@ -261,10 +261,10 @@ func (a *app) notificationButton(t *ui.Theme) {
 func (a *app) noticeUnreadTotal() (int, s.Color) {
 	errors, warnings := a.noticeUnread()
 	if errors > 0 {
-		t := ui.Current().Theme()
+		t := ui.Untrack(ui.Current().Theme)
 		return errors + warnings, uikit.Colors(t).Danger
 	}
-	return warnings, uikit.Colors(ui.Current().Theme()).Warning
+	return warnings, uikit.Colors(ui.Untrack(ui.Current().Theme)).Warning
 }
 
 func (a *app) closeNotifications() {
@@ -421,7 +421,7 @@ func (a *app) noticeActions(n notice, inset float32) {
 	if !hasAction && !hasAlternate && n.neverShowAgain == "" {
 		return
 	}
-	t := ui.Current().Theme()
+	t := ui.Untrack(ui.Current().Theme)
 	markSlot := float32(uikit.HeightRowAction)
 	ui.Row().Style(s.Width(s.Fill), s.PaddingStart(inset), s.PaddingEnd(markSlot), s.Justify(s.End), s.Align(s.Center), s.Gap(t.Space(uikit.SpaceS))).Children(func() {
 		if hasAlternate {

@@ -77,7 +77,7 @@ type DocumentTabsOptions struct {
 // open tabs and the optional document control keep the strip's end.
 func DocumentTabs(o DocumentTabsOptions) ui.Element {
 	c := ui.Current()
-	t := c.Theme()
+	t := ui.Untrack(c.Theme)
 	// The tabs with their places in Tabs, fixed or scrolling.
 	placed := func(fixed bool) func() []placedTab {
 		return func() []placedTab {
@@ -124,7 +124,7 @@ type placedTab struct {
 
 func documentTab(item DocumentTab, index int, o DocumentTabsOptions) {
 	c := ui.Current()
-	t := c.Theme()
+	t := ui.Untrack(c.Theme)
 	// A tab is as wide as its name: the strip holds several short documents
 	// side by side instead of one long empty cell each, as VS Code's tabs.
 	// The floor keeps the close mark and the dirty dot in the same place on
@@ -255,7 +255,7 @@ func documentTabClose(item DocumentTab) ui.Element {
 
 func newDocumentTab(o DocumentTabsOptions) {
 	c := ui.Current()
-	t := c.Theme()
+	t := ui.Untrack(c.Theme)
 	label := o.NewLabel
 	if label == "" {
 		label = locales.NewRequest()
@@ -272,7 +272,7 @@ func newDocumentTab(o DocumentTabsOptions) {
 
 func overflowTabs(o DocumentTabsOptions) {
 	c := ui.Current()
-	t := c.Theme()
+	t := ui.Untrack(c.Theme)
 	count := func() string { return strconv.Itoa(len(o.Tabs())) }
 	tip := func() string {
 		if o.OverflowLabel != "" {

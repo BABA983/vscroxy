@@ -107,7 +107,7 @@ func (a *app) unicodeTip(marker ui.Element, raw string, highlights []unicodechar
 // unicodeTipBody fills a tip with what the flagged characters are and, for a
 // value that is not masked, the value with each of them shown as a chip.
 func unicodeTipBody(tip ui.Element, raw string, highlights []unicodechars.Highlight, masked bool) {
-	t := ui.Current().Theme()
+	t := ui.Untrack(ui.Current().Theme)
 	details := unicodeTipDetails(raw, highlights, masked)
 	uikit.TipSurface(tip)
 	tip.Children(func() {

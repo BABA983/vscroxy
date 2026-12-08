@@ -14,7 +14,7 @@ import (
 // shortcut as Kbd caps in its tip.
 func ToolbarButton[A ui.BoolValue](label, tip string, active A, keys ...string) ui.Element {
 	c := ui.Current()
-	t := c.Theme()
+	t := ui.Untrack(c.Theme)
 	return TipKeys(ui.ButtonBase().Label(label), tip, keys...).Style(
 		s.Height(HeightControl), s.Padding(0, Scaled(ControlPaddingX)), s.Gap(t.Space(SpaceM)),
 		s.Radius(RadiusControl), s.Align(s.Center), s.FontSize(Scaled(TextBody)),
@@ -166,7 +166,7 @@ func CompactButton[V ui.StringValue](label V) ui.Element {
 // leads the label, so an add action uses the same plus as a table's add row.
 func LinkButton(label string, icon ...*ui.SVG) ui.Element {
 	c := ui.Current()
-	t := c.Theme()
+	t := ui.Untrack(c.Theme)
 	b := Tip(ui.ButtonBase().Label(label), label).Style(s.Height(HeightControlSmall), s.Padding(0, Scaled(ControlPaddingXSmall)),
 		s.Gap(t.Space(SpaceXS)), s.Radius(RadiusInner), s.Align(s.Center), s.FontSize(Scaled(TextMeta)),
 		s.TextColor(s.Palette.TextMuted),
@@ -186,7 +186,7 @@ func LinkButton(label string, icon ...*ui.SVG) ui.Element {
 // rows use it; it also keeps a small gap and even width for the final key.
 func Kbd(key string) ui.Element {
 	c := ui.Current()
-	t := c.Theme()
+	t := ui.Untrack(c.Theme)
 	prefixLen := 0
 	for _, r := range key {
 		if !strings.ContainsRune("⌘⇧⌥⌃", r) {
@@ -256,7 +256,7 @@ func SwatchButton[C ui.BoolValue](label string, color s.Color, chosen C) ui.Elem
 // The caller flips its own state in OnClick.
 func FilterChip[O ui.BoolValue](label string, on O) ui.Element {
 	c := ui.Current()
-	t := c.Theme()
+	t := ui.Untrack(c.Theme)
 	b := ui.ButtonBase().Label(label).Style(s.Height(18), s.Padding(0, Scaled(SpaceS)+2), s.Radius(9),
 		s.Align(s.Center), s.Gap(t.Space(SpaceXS)),
 		s.TextColor(s.Palette.TextMuted), s.Shadow(s.BoxShadow{Spread: HairlineWidth, Color: P.Border, Inset: true}),

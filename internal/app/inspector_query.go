@@ -162,7 +162,7 @@ func (a *app) jsonQueryModal() {
 		}
 	})
 	size := c.Size()
-	t := c.Theme()
+	t := ui.Untrack(c.Theme)
 	title := locales.QueryJson2()
 	uikit.Modal(open, title, func() {
 		// The query's answer arrives on a tick; the expression and its editor
@@ -265,7 +265,7 @@ func (a *app) jsonQueryPanel(side int) {
 			state.Set(state.Peek() + 1)
 		}
 	})
-	t := c.Theme()
+	t := ui.Untrack(c.Theme)
 	panel := ui.Column().Style(s.MinHeight(0), s.Gap(t.Space(uikit.SpaceXS)), s.Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceM)), s.Background(uikit.P.Window),
 		s.Width(func() s.Length {
 			if a.paneWidth() >= 620 {

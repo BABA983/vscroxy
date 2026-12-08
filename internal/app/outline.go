@@ -235,7 +235,7 @@ func (a *app) outlinePane(p *outlinePanel, view *editor.State, draw func()) {
 			ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Height(s.Fill)).Children(draw)
 			// The collapsed outline keeps a way back in without taking a
 			// column from the editor: the same icon and tip as the section.
-			t := ui.Current().Theme()
+			t := ui.Untrack(ui.Current().Theme)
 			// It sits in the breadcrumb row, left of Copy path. The editor's
 			// find bar and scrollbar both start below that row.
 			ui.Box().Style(s.Position(s.Absolute), s.Top(-uikit.Scaled(uikit.HeightControl)),
@@ -246,7 +246,7 @@ func (a *app) outlinePane(p *outlinePanel, view *editor.State, draw func()) {
 			})
 		}, func() {
 			ui.Show(func() bool { return mode.Get().open }, func() {
-				t := ui.Current().Theme()
+				t := ui.Untrack(ui.Current().Theme)
 				uikit.SplitPercent(bound(&p.split), draw, func() {
 					a.outlineSection(p, view, t)
 				}).Reset(73).Style(s.Width(s.Fill))

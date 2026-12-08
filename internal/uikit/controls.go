@@ -17,7 +17,7 @@ var checkIcon = lucide.Check()
 // checks it, as does Space while it has the focus.
 func Checkbox(checked *ui.Signal[bool], label string) ui.Element {
 	c := ui.Current()
-	t := c.Theme()
+	t := ui.Untrack(c.Theme)
 	row := ui.CheckboxBase(checked).Label(label).Style(s.Gap(t.Space(SpaceM)), s.Align(s.Center))
 	row.Children(func() {
 		box := ui.Box().Style(s.Width(IconLarge), s.Height(IconLarge), s.Radius(RadiusInner), s.NoShrink(true), s.Align(s.Center), s.Justify(s.Center),
@@ -39,7 +39,7 @@ func Checkbox(checked *ui.Signal[bool], label string) ui.Element {
 // The label stays body text beside the box.
 func OutlineCheckbox(checked *ui.Signal[bool], label string) ui.Element {
 	c := ui.Current()
-	t := c.Theme()
+	t := ui.Untrack(c.Theme)
 	row := ui.CheckboxBase(checked).Label(label).Style(s.Gap(t.Space(SpaceM)), s.Align(s.Center))
 	row.Children(func() {
 		box := ui.Box().Style(s.Width(IconLarge), s.Height(IconLarge), s.Radius(RadiusInner), s.NoShrink(true), s.Align(s.Center), s.Justify(s.Center),
@@ -60,7 +60,7 @@ func OutlineCheckbox(checked *ui.Signal[bool], label string) ui.Element {
 // text role, for a row of choices that must fit beside other tools.
 func CompactRadio[T comparable](selected *ui.Signal[T], value T, label string) ui.Element {
 	c := ui.Current()
-	t := c.Theme()
+	t := ui.Untrack(c.Theme)
 	row := ui.RadioBase(selected, value).Label(label).Style(s.Gap(t.Space(SpaceS)), s.Align(s.Center))
 	row.Children(func() {
 		radioMark(selected, value, IconInline)
@@ -75,7 +75,7 @@ func CompactRadio[T comparable](selected *ui.Signal[T], value T, label string) u
 // does Space while it has the focus. Build the choices in a RadioGroup.
 func Radio[T comparable](selected *ui.Signal[T], value T, label string) ui.Element {
 	c := ui.Current()
-	t := c.Theme()
+	t := ui.Untrack(c.Theme)
 	row := ui.RadioBase(selected, value).Label(label).Style(s.Gap(t.Space(SpaceM)), s.Align(s.Center))
 	row.Children(func() {
 		radioMark(selected, value, IconLarge)
@@ -105,5 +105,5 @@ func RadioGroup(fn func()) ui.Element {
 	c := ui.Current()
 	// The choices sit on one line, as they did before MyGo 1.0 made a
 	// group's default direction vertical.
-	return ui.RadioGroup(fn).Style(s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(c.Theme().Space(SpaceS)))
+	return ui.RadioGroup(fn).Style(s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(ui.Untrack(c.Theme).Space(SpaceS)))
 }

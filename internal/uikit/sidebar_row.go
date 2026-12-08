@@ -20,7 +20,7 @@ var SidebarDot = ui.MustParseSVG([]byte(`<svg xmlns="http://www.w3.org/2000/svg"
 // between two lists of the same thing does.
 func SidebarHeading(title string, open *ui.Signal[bool], trailing func(), compact ...bool) ui.Element {
 	c := ui.Current()
-	t := c.Theme()
+	t := ui.Untrack(c.Theme)
 	top := t.Space(SpaceM)
 	if len(compact) > 0 && compact[0] {
 		top = 0
@@ -60,7 +60,7 @@ func SidebarHeading(title string, open *ui.Signal[bool], trailing func(), compac
 // a close button.
 func SidebarButton[O ui.BoolValue](label, tip string, icon *ui.SVG, on O) ui.Element {
 	c := ui.Current()
-	t := c.Theme()
+	t := ui.Untrack(c.Theme)
 	// An acting row takes a choosing row's height, icon and gap: "New view"
 	// and "Open session" sit in the same column as the rows around them.
 	return ToolbarButton(label, tip, false).Style(s.TextColor(s.Palette.Text), s.Height(HeightRow), s.Margin(0, t.Space(SpaceS)), s.Padding(0, t.Space(SpaceS)), s.Gap(t.Space(SpaceS))).Children(func() {

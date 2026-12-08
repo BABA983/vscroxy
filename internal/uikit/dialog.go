@@ -22,7 +22,7 @@ func DialogColumn(width float32) ui.Element {
 // the dialog's own gap and the actions' inset carry the separation, as they do
 // between every other pair of groups on the surface.
 func DialogFooter() ui.Element {
-	t := ui.Current().Theme()
+	t := ui.Untrack(ui.Current().Theme)
 	return ui.Row().Style(s.Width(s.Fill), s.Gap(t.Space(SpaceM)), s.Wrap(true), s.Align(s.Center), s.Justify(s.End), s.Padding(t.Space(SpaceL), 0, 0, 0))
 }
 
@@ -118,7 +118,7 @@ type ConfirmOptions struct {
 // closes, the focus goes back to the control that opened it.
 func ConfirmDialog(open *ui.Signal[bool], options func() ConfirmOptions) {
 	c := ui.Current()
-	t := c.Theme()
+	t := ui.Untrack(c.Theme)
 	size := c.Size()
 	ui.Show(open, func() {
 		o := ui.Untrack(options)

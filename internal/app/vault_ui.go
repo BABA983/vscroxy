@@ -224,7 +224,7 @@ func (a *app) resetVault() {
 // grows or shrinks, never while a field is typed in: each row's fields are
 // their own signals, kept in step with the draft.
 func (v *vaultState) rowEditor(i int) {
-	t := ui.Current().Theme()
+	t := ui.Untrack(ui.Current().Theme)
 	r := &v.rows[i]
 	ui.Row().Key(i).Style(style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
 		ui.Box().Style(style.Basis(0), style.Grow(1), style.MinWidth(0)).Children(func() {

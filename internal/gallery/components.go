@@ -156,7 +156,7 @@ func (g *Gallery) components() *Group {
 // so the pointer and the keyboard land on the control itself.
 func stateRow(state string, sample func()) {
 	c := ui.Current()
-	t := c.Theme()
+	t := ui.Untrack(c.Theme)
 	// A row reserves a control's height and a gap below it, so the controls of
 	// one state never overrun the next. The caption and the samples each take
 	// that height and centre their content, so a one-line caption shares the
@@ -211,7 +211,7 @@ func (k *components) textPlate() {
 		{"Code", func() { uikit.Code("Content-Type: application/json\nX-Request-Id: 7f3a9c") }},
 	}
 	for _, row := range rows {
-		ui.Row().Style(style.MinHeight(40), style.Gap(c.Theme().Space(uikit.SpaceXL)), style.Align(style.Center), style.BorderColor(style.Palette.Border), style.BorderWidth(0, 0, 1, 0)).Children(func() {
+		ui.Row().Style(style.MinHeight(40), style.Gap(ui.Untrack(c.Theme).Space(uikit.SpaceXL)), style.Align(style.Center), style.BorderColor(style.Palette.Border), style.BorderWidth(0, 0, 1, 0)).Children(func() {
 			uikit.Meta(row.role).Style(style.Width(96))
 			row.sample()
 		})
@@ -286,7 +286,7 @@ func (k *components) quietPlate() {
 		uikit.SwatchButton("Mark green", uikit.MarkColors[3].Color, false)
 	})
 	stateRow("Disabled", func() {
-		ui.Row().Disabled(true).Style(style.Gap(c.Theme().Space(uikit.SpaceM))).Children(func() {
+		ui.Row().Disabled(true).Style(style.Gap(ui.Untrack(c.Theme).Space(uikit.SpaceM))).Children(func() {
 			uikit.ToolbarButton("Breakpoints", "Unavailable", false).Children(func() { ui.Text("Breakpoints") })
 			uikit.IconButton("Settings", "Unavailable", lucide.Settings())
 			uikit.CompactButton("Copy")
@@ -337,7 +337,7 @@ func (k *components) inputPlate() {
 		uikit.NumberField(k.badPort, k.badPortValue, 1024, 65535, 1, "", "Port", "", nil)
 	})
 	stateRow("On chrome", func() {
-		ui.Column().Style(style.Width(280), style.Padding(c.Theme().Space(uikit.SpaceM)), style.Radius(uikit.RadiusPanel), style.Background(uikit.P.Window)).Children(func() {
+		ui.Column().Style(style.Width(280), style.Padding(ui.Untrack(c.Theme).Space(uikit.SpaceM)), style.Radius(uikit.RadiusPanel), style.Background(uikit.P.Window)).Children(func() {
 			uikit.SearchField(k.searchChrome, "Search collections", "Search…", true)
 		})
 	})
@@ -402,7 +402,7 @@ func (k *components) menuPlate() {
 		}).Style(style.Width(uikit.WidthPicker))
 	})
 	stateRow("Open menu", func() {
-		uikit.MenuPanel(ui.Column()).Style(style.Width(236), style.Padding(c.Theme().Space(uikit.SpaceXS)), style.Gap(0)).Children(func() {
+		uikit.MenuPanel(ui.Column()).Style(style.Width(236), style.Padding(ui.Untrack(c.Theme).Space(uikit.SpaceXS)), style.Gap(0)).Children(func() {
 			menuRow("Copy as cURL", "⌘C", false, false)
 			menuRow("Copy as fetch", "⇧⌘C", false, false)
 			menuRow("Replay", "⌘R", true, false)
@@ -446,7 +446,7 @@ func (k *components) longMenuPlate() {
 // and this is the face their items take when the app draws them.
 func menuRow(label, shortcut string, selected, danger bool) {
 	c := ui.Current()
-	t := c.Theme()
+	t := ui.Untrack(c.Theme)
 	attrs := []style.Attr{style.Height(uikit.MenuRowHeight), style.Width(style.Fill), style.Padding(0, t.Space(uikit.SpaceM)), style.Gap(t.Space(uikit.SpaceM)), style.Radius(uikit.RadiusInner), style.Align(style.Center)}
 	color := style.Palette.Text
 	if danger {
@@ -464,7 +464,7 @@ func menuRow(label, shortcut string, selected, danger bool) {
 
 func (k *components) kbdPlate() {
 	c := ui.Current()
-	t := c.Theme()
+	t := ui.Untrack(c.Theme)
 	stateRow("On canvas", func() {
 		for _, key := range []string{"⌘K", "⇧⌘Z", "↩", "⌥←", "esc"} {
 			uikit.Kbd(key)
@@ -504,7 +504,7 @@ func (k *components) hoverCardPlate() {
 	c := ui.Current()
 	tipRoom()
 	stateRow("Capture row", func() {
-		row := ui.Row().Style(style.Height(uikit.HeightRow), style.Padding(0, c.Theme().Space(uikit.SpaceM)), style.Gap(c.Theme().Space(uikit.SpaceM)), style.Align(style.Center), style.Radius(uikit.RadiusControl), style.Background(uikit.P.Muted)).Children(func() {
+		row := ui.Row().Style(style.Height(uikit.HeightRow), style.Padding(0, ui.Untrack(c.Theme).Space(uikit.SpaceM)), style.Gap(ui.Untrack(c.Theme).Space(uikit.SpaceM)), style.Align(style.Center), style.Radius(uikit.RadiusControl), style.Background(uikit.P.Muted)).Children(func() {
 			uikit.MethodLabel("GET")
 			uikit.Body("List projects").Style(style.SingleLine(true))
 		})
@@ -525,7 +525,7 @@ func (k *components) hoverCardPlate() {
 
 func (k *components) sidebarCardPlate() {
 	c := ui.Current()
-	t := c.Theme()
+	t := ui.Untrack(c.Theme)
 	stateRow("Request row", func() {
 		ui.Column().Style(style.Width(300), style.Padding(t.Space(uikit.SpaceXS)), style.Background(uikit.P.Window), style.Radius(uikit.RadiusPanel)).Children(func() {
 			row := ui.Row().Style(style.Width(style.Fill), style.Height(uikit.HeightRow), style.Padding(0, t.Space(uikit.SpaceS)), style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center), style.Radius(uikit.RadiusControl))
@@ -548,7 +548,7 @@ func (k *components) sidebarCardPlate() {
 // export's pointer.
 func queryField(height, side float32, hover string) {
 	c := ui.Current()
-	t := c.Theme()
+	t := ui.Untrack(c.Theme)
 	row := ui.Row().Style(style.Width(uikit.WidthWide*2), style.Height(height), style.Padding(0, side), style.Gap(t.Space(uikit.SpaceXS)), style.Align(style.Center))
 	uikit.FieldFace(row).Children(func() {
 		first := uikit.QueryChip(`app:"Spotify Helper"`, func() {}, func() {})
@@ -562,7 +562,7 @@ func queryField(height, side float32, hover string) {
 
 func (k *components) queryChipPlate() {
 	c := ui.Current()
-	t := c.Theme()
+	t := ui.Untrack(c.Theme)
 	stateRow("Chips", func() { queryField(uikit.HeightRow, t.Space(uikit.SpaceM), "") })
 	stateRow("Hover", func() { queryField(uikit.HeightRow, t.Space(uikit.SpaceM), hoverQueryChip) })
 	caption("A chip is 18 points high with 4-point corners, centred in the field's 24 points, which leave 3 above and below. The field's sides are 8 points, SearchField's inset, so the first chip and the placeholder clear its edge. Its × is the same height as the chip.")
@@ -572,7 +572,7 @@ func (k *components) queryChipPlate() {
 // chips' start room. The chosen one is the query chips plate's.
 func (k *components) queryChipOptionsPlate() {
 	c := ui.Current()
-	t := c.Theme()
+	t := ui.Untrack(c.Theme)
 	stateRow("A: 4 from the edge (before)", func() { queryField(uikit.HeightRow, t.Space(uikit.SpaceXS), "") })
 	stateRow("B: 8, SearchField's inset (chosen)", func() { queryField(uikit.HeightRow, t.Space(uikit.SpaceM), "") })
 	stateRow("C: a 28-point field", func() { queryField(uikit.HeightControl, t.Space(uikit.SpaceXS), "") })
@@ -642,8 +642,8 @@ func (k *components) panePlate() {
 func (k *components) sidebarPlate() {
 	c := ui.Current()
 	open := ui.NewSignal(true)
-	ui.Row().Style(style.Gap(c.Theme().Space(uikit.SpaceXL)), style.Align(style.Start)).Children(func() {
-		ui.Column().Style(style.Width(uikit.WidthWide), style.Padding(c.Theme().Space(uikit.SpaceXS)), style.Gap(0), style.Height(300), style.Background(uikit.P.Window)).Children(func() {
+	ui.Row().Style(style.Gap(ui.Untrack(c.Theme).Space(uikit.SpaceXL)), style.Align(style.Start)).Children(func() {
+		ui.Column().Style(style.Width(uikit.WidthWide), style.Padding(ui.Untrack(c.Theme).Space(uikit.SpaceXS)), style.Gap(0), style.Height(300), style.Background(uikit.P.Window)).Children(func() {
 			uikit.SidebarList("gallery-sidebar", "Traffic", k.sidebar, func(string) {}, func() {
 				chosen := func(id string) func() bool { return func() bool { return k.sidebar.Get() == id } }
 				uikit.SidebarHeading("Traffic", open, nil)
@@ -656,7 +656,7 @@ func (k *components) sidebarPlate() {
 				uikit.SidebarButton("Show all domains", "", lucide.ChevronRight(), false)
 			})
 		})
-		ui.Column().Style(style.Grow(1), style.Gap(c.Theme().Space(uikit.SpaceM))).Children(func() {
+		ui.Column().Style(style.Grow(1), style.Gap(ui.Untrack(c.Theme).Space(uikit.SpaceM))).Children(func() {
 			caption("Hover a row to see it take the body color; the chosen row keeps the tint when the window is behind, and the neutral fill when it is not.")
 			stateRow("Chosen", func() {
 				ui.Column().Style(style.Width(220)).Children(func() {
@@ -715,7 +715,7 @@ func (k *components) activityPlate() {
 
 func (k *components) statusPlate() {
 	c := ui.Current()
-	t := c.Theme()
+	t := ui.Untrack(c.Theme)
 	stateRow("Status", func() {
 		for _, s := range []struct {
 			label  string
@@ -830,7 +830,7 @@ func (k *components) dialogPlate() {
 
 func (k *components) commandPalettePlate() {
 	c := ui.Current()
-	t := c.Theme()
+	t := ui.Untrack(c.Theme)
 	key := func(key string) string {
 		if runtime.GOOS == "darwin" {
 			return "⌘" + key
@@ -962,9 +962,9 @@ func (k *components) toastPlate() {
 func (k *components) listPlate() {
 	c := ui.Current()
 	row := func(focused bool, label string) {
-		theme := uikit.ListTheme(c.Theme(), focused)
+		theme := uikit.ListTheme(ui.Untrack(c.Theme), focused)
 		ui.Themed(theme).Style(style.Background(style.Transparent), style.Width(style.Fill)).Children(func() {
-			box := ui.Row().Style(style.Height(uikit.HeightRow), style.Width(style.Fill), style.Padding(0, c.Theme().Space(uikit.SpaceM)), style.Align(style.Center), style.Gap(c.Theme().Space(uikit.SpaceM)), style.Background(style.Palette.Accent))
+			box := ui.Row().Style(style.Height(uikit.HeightRow), style.Width(style.Fill), style.Padding(0, ui.Untrack(c.Theme).Space(uikit.SpaceM)), style.Align(style.Center), style.Gap(ui.Untrack(c.Theme).Space(uikit.SpaceM)), style.Background(style.Palette.Accent))
 			if label != "" {
 				box.Label(label)
 			}
@@ -1043,14 +1043,14 @@ func (k *components) checkPlate() {
 			for _, size := range []string{"Small", "Medium", "Large"} {
 				uikit.Radio(k.choice, size, size)
 			}
-		}).Style(style.Direction(style.Horizontal), style.Gap(c.Theme().Space(uikit.SpaceL)))
+		}).Style(style.Direction(style.Horizontal), style.Gap(ui.Untrack(c.Theme).Space(uikit.SpaceL)))
 	})
 	caption("A box is outlined: unchecked is clear with a Primary edge, checked is a Primary fill with a pale mark; hover and press leave it alone.")
 }
 
 func (k *components) feedbackPlate() {
 	c := ui.Current()
-	t := c.Theme()
+	t := ui.Untrack(c.Theme)
 	stateRow("Spinner", func() {
 		uikit.Spinner("Loading messages")
 		uikit.Hint("Work of unknown length")

@@ -31,7 +31,7 @@ func SegmentedLarge(selected *ui.Signal[int], labels ...string) ui.Element {
 // are muted until the pointer is on them.
 func segmented(selected *ui.Signal[int], height, inset, trackRadius, segmentRadius, textSize float32, raised, fill bool, labels ...string) ui.Element {
 	c := ui.Current()
-	t := c.Theme()
+	t := ui.Untrack(c.Theme)
 	parts := ui.SegmentedBase(selected)
 	parts.Group.Style(style.Align(style.Stretch), style.Height(height), style.Padding(t.Space(inset)),
 		style.Radius(trackRadius), style.Background(P.Muted)).Children(func() {
@@ -139,7 +139,7 @@ type ModeItem struct {
 // the place and its shortcut, since the icon is the only thing drawn.
 func ModeSwitch(selected *ui.Signal[int], items ...ModeItem) ui.Element {
 	c := ui.Current()
-	t := c.Theme()
+	t := ui.Untrack(c.Theme)
 	row := ui.Row().Style(style.NoShrink(true), style.Gap(t.Space(SpaceXS)), style.Align(style.Center))
 	row.Children(func() {
 		for i, item := range items {

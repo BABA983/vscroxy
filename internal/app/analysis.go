@@ -107,7 +107,7 @@ func (a *app) replayLinks(f flow) {
 	if f.replayOf == 0 && len(replays) == 0 {
 		return
 	}
-	t := c.Theme()
+	t := ui.Untrack(c.Theme)
 	_, present := a.tally.known[f.replayOf]
 	ui.Row().Style(style.Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceL)), style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center), style.Wrap(true)).Children(func() {
 		if f.replayOf != 0 {
@@ -133,7 +133,7 @@ func (a *app) replayLinks(f flow) {
 
 func (a *app) analysisDetail(selected []flow) {
 	c := ui.Current()
-	t := c.Theme()
+	t := ui.Untrack(c.Theme)
 	s := &a.analysis
 	tab := bound(&s.tab)
 	// Choosing Compare needs exactly two rows, and the Diff pool needs two
@@ -243,7 +243,7 @@ func (a *app) compareCapturesWith(left, right flow, open func()) {
 // Each reader owns its diff buffers and position, including request documents.
 func (s *captureAnalysis) compare(left, right flow, labels [2]string, split *float32, open, export func()) {
 	c := ui.Current()
-	t := c.Theme()
+	t := ui.Untrack(c.Theme)
 	if s.part == "" {
 		s.part = "Response body"
 	}

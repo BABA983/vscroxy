@@ -289,7 +289,7 @@ func TestFilterHistoryIgnoresASuggestionPick(t *testing.T) {
 	}
 	tt.Type("sta")
 	tt.Frame()
-	tt.Key(0, ui.KeyDown)
+	// Typing highlights the first suggestion, "status:"; Enter picks it.
 	tt.Key(0, ui.KeyEnter)
 	tt.Frame()
 	if a.query != "status:" {

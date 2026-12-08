@@ -113,7 +113,7 @@ func (a *app) advanceGuide() {
 
 func (a *app) setupGuide() {
 	c := ui.Current()
-	t := c.Theme()
+	t := ui.Untrack(c.Theme)
 	// The guide's steps are read from what the app observes — the proxy it
 	// read back, the certificate, the rules, the first decrypted request — so
 	// it is made anew as the model ticks, as the frame it replaced was. It

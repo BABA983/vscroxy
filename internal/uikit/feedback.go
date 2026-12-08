@@ -84,7 +84,7 @@ const calloutIconTop = (LineBody*TextBody - IconLarge) / 2
 // far end. It has no face of its own, so it sits in the flow of its section.
 // text is a string, or a binding the callout follows.
 func Callout[T ui.StringValue](kind CalloutKind, text T, actions func()) ui.Element {
-	t := ui.Current().Theme()
+	t := ui.Untrack(ui.Current().Theme)
 	icon, ink := infoIcon, P.Info
 	switch kind {
 	case CalloutSuccess:
@@ -111,6 +111,6 @@ func Callout[T ui.StringValue](kind CalloutKind, text T, actions func()) ui.Elem
 // with 10% of the signal color, so ink colors both the label and its face.
 // label is a string, or a binding the badge follows.
 func Badge[L ui.StringValue](label L, ink s.Color) ui.Element {
-	t := ui.Current().Theme()
+	t := ui.Untrack(ui.Current().Theme)
 	return ui.Text(label).Style(s.FontSize(Scaled(TextMeta)), s.FontWeight(s.Weight(WeightMedium)), s.FontFeatures("tnum"), s.TextColor(ink), s.Background(ink.Alpha(0.10)), s.Radius(RadiusInner), s.Padding(0, t.Space(SpaceS)), s.Height(HeightBadge), s.Align(s.Center), s.Justify(s.Center), s.SingleLine(true), s.NoShrink(true))
 }

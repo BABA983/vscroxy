@@ -2457,7 +2457,7 @@ func (a *app) view() {
 		t.Accent, t.AccentHover, t.AccentPressed, t.AccentText = base.Accent, base.AccentHover, base.AccentPressed, base.AccentText
 		return t
 	}
-	prefs := c.Preferences()
+	prefs := ui.Untrack(c.Preferences)
 	uikit.SetTextScale(prefs.TextScale)
 	a.applyTheme(c, themeFor(prefs, false), themeFor(prefs, true))
 	themes := ui.NewMemoFunc(func() [2]*ui.Theme {
@@ -2472,7 +2472,7 @@ func (a *app) view() {
 	})
 	// What the appearance resolved to, and the width parts of the shell
 	// decide by: the model holds both, so a change ticks it.
-	a.dark, a.windowWidth = c.Theme().Dark, c.Size().Peek().Width
+	a.dark, a.windowWidth = ui.Untrack(c.Theme).Dark, c.Size().Peek().Width
 	type shellFit struct {
 		dark  bool
 		width float32
@@ -2484,7 +2484,7 @@ func (a *app) view() {
 		}
 	})
 	c.SetMenuPresentation(ui.PopoverMenus)
-	t := c.Theme()
+	t := ui.Untrack(c.Theme)
 	a.actionShortcuts()
 	// The window is one chrome surface: the title bar, the sidebar and the
 	// footer are the same color, and the screen floats on top of them as a
@@ -2972,7 +2972,7 @@ func keyedDialogButton(primary bool, label string, key shortcut) ui.Element {
 		b = uikit.SecondaryButton("")
 	}
 	b = b.Label(label).KeyShortcuts(key.mods, key.key)
-	b.Style(style.Gap(c.Theme().Space(uikit.SpaceXS)))
+	b.Style(style.Gap(ui.Untrack(c.Theme).Space(uikit.SpaceXS)))
 	b.Children(func() {
 		ui.Text(label).Style(style.SingleLine(true))
 		uikit.Kbd(key.keycap())
@@ -3346,7 +3346,7 @@ const (
 // window.
 func (a *app) sidebar() {
 	c := ui.Current()
-	t := c.Theme()
+	t := ui.Untrack(c.Theme)
 	// The sidebar is part of the shell, not a card on it: it paints chrome, the
 	// same surface as the title bar above it and the footer below, so the
 	// brand's row and the sidebar meet without a seam. Its list and rows
@@ -3861,7 +3861,7 @@ func (a *app) emptyCaptureKey() string {
 // mirror belongs to the other group.
 func (a *app) tableFor(view *captureView) {
 	c := ui.Current()
-	t := c.Theme()
+	t := ui.Untrack(c.Theme)
 	ui.Show(seeing(func() bool { return len(a.visible) == 0 }), func() {
 		a.emptyCapture(t)
 	}, func() {
@@ -4749,7 +4749,7 @@ var infoIcon = lucide.Info()
 // failures after a successful CONNECT but before any HTTP request was received.
 func (a *app) connectionView(f flow) {
 	c := ui.Current()
-	t := c.Theme()
+	t := ui.Untrack(c.Theme)
 	ui.Row().Style(style.Padding(t.Space(uikit.SpaceM), t.Space(uikit.SpaceL)), style.Gap(t.Space(uikit.SpaceM))).Children(func() {
 		if f.conn.error != "" {
 			uikit.Body(locales.StageFailed(cmp.Or(f.conn.errorStage, locales.Connection()))).Style(style.TextColor(style.Palette.Danger), style.Grow(1))

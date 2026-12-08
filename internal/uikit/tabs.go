@@ -60,7 +60,7 @@ func CountedSubTabsWithCountColors(selected *ui.Signal[int], prefix string, labe
 }
 func tabs(selected *ui.Signal[int], prefix string, labels, counts []string, dots []bool, inks []s.Color, link int, sub bool) ui.Element {
 	c := ui.Current()
-	t := c.Theme()
+	t := ui.Untrack(c.Theme)
 	group := ui.TabsBase(selected)
 	gap := t.Space(SpaceHair)
 	if sub {

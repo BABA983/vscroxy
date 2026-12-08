@@ -398,7 +398,7 @@ func (a *app) grpcEditor(t *ui.Theme, d *requestDocument) {
 // a picker naming the chosen one when they do not.
 func grpcTabRow(selected *ui.Signal[int], prefix string, labels []string, width float32) {
 	c := ui.Current()
-	t := c.Theme()
+	t := ui.Untrack(c.Theme)
 	fit := width <= 0 || paneTabsWidth(labels, nil, nil, true)+2*t.Space(uikit.SpaceL) <= width
 	ui.Row().Style(style.Height(uikit.HeightTabs), style.Padding(0, t.Space(uikit.SpaceL)), style.Gap(t.Space(uikit.SpaceM))).Children(func() {
 		if fit {

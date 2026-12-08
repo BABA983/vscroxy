@@ -106,7 +106,7 @@ type variableRowItem struct {
 func variableGridInput(value *string, placeholder, label string) *ui.TextInputElement {
 	c := ui.Current()
 	in := uikit.GridInput(bound(value)).Placeholder(placeholder)
-	in.Label(label).Style(s.Width(s.Fill), s.MinWidth(0), s.Height(s.Fill), s.Padding(0, c.Theme().Space(uikit.SpaceM)), s.Font(uikit.FontMono), s.BorderWidth(1))
+	in.Label(label).Style(s.Width(s.Fill), s.MinWidth(0), s.Height(s.Fill), s.Padding(0, ui.Untrack(c.Theme).Space(uikit.SpaceM)), s.Font(uikit.FontMono), s.BorderWidth(1))
 	return in
 }
 
@@ -133,7 +133,7 @@ func variableCellBorder(t *ui.Theme, cell *ui.TextInputElement, masked, revealed
 // and the actions that persist a Current value as Initial or reset it.
 func (a *app) variableTable(rows *[]variableRow, opts variableTableOptions) bool {
 	c := ui.Current()
-	t := c.Theme()
+	t := ui.Untrack(c.Theme)
 	ui.Column().Style(s.Grow(1), s.MinHeight(0), s.BorderWidth(1), s.BorderColor(s.Palette.Border), s.Radius(uikit.RadiusControl)).Children(func() {
 		ui.Row().Style(s.Height(uikit.HeightRow), s.Align(s.Center), s.BorderColor(s.Palette.Border), s.BorderWidth(0, 0, 1, 0)).Children(func() {
 			if opts.enable {

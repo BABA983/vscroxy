@@ -317,7 +317,7 @@ func settingsHighlighted(text string, matches []fuzzy.Match, size float32, mono 
 		}
 		return uikit.Body(text).Style(s.FontSize(size), s.TextColor(ink))
 	}
-	element := ui.Spans(paletteSpans(text, matches, uikit.Colors(c.Theme()).Info, size)).Style(s.TextColor(ink))
+	element := ui.Spans(paletteSpans(text, matches, uikit.Colors(ui.Untrack(c.Theme)).Info, size)).Style(s.TextColor(ink))
 	if mono {
 		element.Style(s.Font(uikit.FontMono))
 	}

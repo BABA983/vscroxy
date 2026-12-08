@@ -20,7 +20,7 @@ func (a *app) timingView(f flow) {
 		timingWaterfall(f.timing)
 		return
 	}
-	t := c.Theme()
+	t := ui.Untrack(c.Theme)
 	if f.wait == 0 && f.download == 0 {
 		uikit.Hint(locales.NoTimingForThisFlow()).Style(s.Padding(t.Space(uikit.SpaceXL)))
 		return
@@ -174,7 +174,7 @@ func aggregateTiming(t *ui.Theme, f flow) uikit.Timing {
 // the rows and their track are the card's own.
 func timingWaterfall(timing *capture.Timing) {
 	c := ui.Current()
-	t := c.Theme()
+	t := ui.Untrack(c.Theme)
 	valid := timing.TotalNS >= 0 && len(timing.Phases) <= 129
 	for _, p := range timing.Phases {
 		valid = valid && p.StartNS >= 0 && p.StartNS <= timing.TotalNS && p.DurationNS >= 0 && p.DurationNS <= timing.TotalNS-p.StartNS && len(p.Name) <= 64 && len(p.Detail) <= 1024

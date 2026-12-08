@@ -11,7 +11,7 @@ import (
 // width however wide the window is.
 func SettingsPage(title, about string, groups func()) ui.Element {
 	c := ui.Current()
-	t := c.Theme()
+	t := ui.Untrack(c.Theme)
 	return ui.Column().Style(s.Width(s.Fill), s.MaxWidth(640), s.Gap(t.Space(SpaceXXL))).Children(func() {
 		ui.Column().Style(s.Gap(t.Space(SpaceXS))).Children(func() {
 			Heading(title)
@@ -29,7 +29,7 @@ func SettingsPage(title, about string, groups func()) ui.Element {
 // its own density.
 func SettingsCardPage(title, about string, groups func()) ui.Element {
 	c := ui.Current()
-	t := c.Theme()
+	t := ui.Untrack(c.Theme)
 	return ui.Column().Style(s.Width(s.Fill), s.MaxWidth(SettingsPageWidth), s.Gap(t.Space(SpaceXL))).Children(func() {
 		ui.Column().Style(s.Gap(t.Space(SpaceXS))).Children(func() {
 			Display(title)
@@ -71,7 +71,7 @@ func settingsLabelWidth(label string) func() float32 {
 // boxes.
 func SettingsGroup(legend string, fields func()) ui.Element {
 	c := ui.Current()
-	t := c.Theme()
+	t := ui.Untrack(c.Theme)
 	column := ui.NewSignal(Scaled(SettingsLabelWidth))
 	return ui.Fieldset(legend, func() {
 		previous := settingsGroup
@@ -105,7 +105,7 @@ func SettingsRowMultiline(label string, control func() ui.Element, hint string) 
 }
 func settingsRow(label string, control func() ui.Element, hint, tip string, multiline bool) ui.Element {
 	c := ui.Current()
-	t := c.Theme()
+	t := ui.Untrack(c.Theme)
 	align := s.Center
 	if multiline {
 		align = s.Start
@@ -129,7 +129,7 @@ func settingsRow(label string, control func() ui.Element, hint, tip string, mult
 // screens rely on.
 func settingsRowBody(label string, control func() ui.Element, hint string, align s.Alignment) ui.Element {
 	c := ui.Current()
-	t := c.Theme()
+	t := ui.Untrack(c.Theme)
 	labelWidth := settingsLabelWidth(label)
 	row := ui.Row().Style(s.Width(s.Fill), s.Gap(t.Space(SpaceXL)), s.Align(align))
 	row.Children(func() {

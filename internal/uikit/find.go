@@ -22,7 +22,7 @@ type FindToggle struct {
 // query, so typing continues after a click. An option that is on takes a
 // faint accent wash and an accent edge; the icon alone marks its meaning.
 func FindToggles(toggles ...FindToggle) ui.Element {
-	t := ui.Current().Theme()
+	t := ui.Untrack(ui.Current().Theme)
 	row := ui.Row().Style(s.NoShrink(true), s.Gap(t.Space(SpaceHair)), s.Align(s.Center))
 	row.Children(func() {
 		for _, option := range toggles {
@@ -46,7 +46,7 @@ func FindToggles(toggles ...FindToggle) ui.Element {
 // field's trailing edge. The field carries the focus edge; the returned input
 // is what the bar binds and focuses.
 func FindField(value *ui.Signal[string], label, placeholder string, toggles ...FindToggle) (ui.Element, *ui.TextInputElement) {
-	t := ui.Current().Theme()
+	t := ui.Untrack(ui.Current().Theme)
 	row := ui.Row().Style(s.Height(HeightControl), s.Align(s.Center), s.Gap(t.Space(SpaceXS)), s.Padding(0, t.Space(SpaceXS)), s.Radius(RadiusControl))
 	var input *ui.TextInputElement
 	row.Children(func() {
