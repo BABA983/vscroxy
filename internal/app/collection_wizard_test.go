@@ -54,7 +54,7 @@ func TestCollectionWizardCreatesReusableRequestsWithoutLeakingCredentials(t *tes
 	w.grouping = 1
 	w.organize()
 	w.generateAPI = true
-	tt := ui.NewTester(a.view, 1280, 800)
+	tt := newTester(t, a.view, 1280, 800)
 	for _, step := range collectionSteps[1:] {
 		if err := tt.Click("Next: " + step); err != nil {
 			t.Fatal(err)
@@ -137,7 +137,7 @@ func TestCollectionWizardGroupingBoundariesAndManualCorrections(t *testing.T) {
 		t.Fatalf("grouping or latest-success defaults incorrect: groups=%d examples=%v", len(w.groups), w.examples)
 	}
 	w.step = 1
-	tt := ui.NewTester(a.view, 1280, 800)
+	tt := newTester(t, a.view, 1280, 800)
 	if err := tt.Click("Split"); err != nil {
 		t.Fatal(err)
 	}
@@ -380,7 +380,7 @@ func TestCollectionWizardStructureDragAndKeyboard(t *testing.T) {
 	w := &a.collectionUI
 	w.step, w.grouping = 3, 1
 	w.organize()
-	tt := ui.NewTester(a.view, 1280, 800)
+	tt := newTester(t, a.view, 1280, 800)
 	from, ok := tt.Find("Organize Get user")
 	if !ok {
 		t.Fatal("missing request")
@@ -498,7 +498,7 @@ func TestCurrentValuesEditRoundTripAndScriptWritesStayLocal(t *testing.T) {
 	a.envs = []environment{{Name: "Local", Vars: map[string]string{"token": "shared"}, Current: map[string]string{"token": "private"}}}
 	a.activeEnv = "Local"
 	a.openVars()
-	tt := ui.NewTester(a.view, 960, 600)
+	tt := newTester(t, a.view, 960, 600)
 	current, currentOK := tt.Find("Variable current value 1")
 	save, saveOK := tt.Find("Save")
 	if !currentOK || !saveOK || current.Y+current.H > save.Y {
@@ -582,7 +582,7 @@ func TestCollectionWizardSidebarScopeIgnoresTableFilters(t *testing.T) {
 			a.sourcesApps = entry.apps
 			a.query = "/not-in-capture"
 			a.applyFilter()
-			tt := ui.NewTester(a.view, 1280, 800)
+			tt := newTester(t, a.view, 1280, 800)
 			if err := tt.RightClick(entry.label); err != nil {
 				t.Fatal(err)
 			}
@@ -602,7 +602,7 @@ func TestCollectionWizardPreviewShowsTheRequestAndResponse(t *testing.T) {
 	a := libraryApp(t)
 	a.openCollectionWizard(collectionWizardFlows())
 	a.collectionUI.step = 1
-	tt := ui.NewTester(a.view, 1280, 800)
+	tt := newTester(t, a.view, 1280, 800)
 	tt.Frame()
 	tt.Frame()
 	for _, want := range []string{"{{api_url}}", "Captured response", `{"ok":true}`} {

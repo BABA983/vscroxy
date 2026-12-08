@@ -8,7 +8,6 @@ import (
 
 	"github.com/baba983/vscroxy/internal/capture"
 	"github.com/baba983/vscroxy/locales"
-	"github.com/egoist/mygo/ui"
 )
 
 // TestPastingACurlDropsThePreviousRequestsResult is the Info panel and
@@ -42,8 +41,8 @@ func TestPastingACurlDropsThePreviousRequestsResult(t *testing.T) {
 		t.Fatalf("Info target = %q, want the pasted host", target)
 	}
 
-	tt := ui.NewTester(a.view, 1400, 900)
-	tt.SetLocale("en-US")
+	tt := newTester(t, a.view, 1400, 900)
+	setLocale(t, tt, "en-US")
 	tt.Frame()
 	tt.Frame()
 	for _, text := range tt.Texts() {

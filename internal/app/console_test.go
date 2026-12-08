@@ -31,7 +31,7 @@ func consoleFixture(t *testing.T) (*app, *ui.Tester) {
 			{Phase: "post-response", Kind: "error", Text: "TypeError: cannot read properties of undefined"},
 		}})
 	a.bottom.open, a.bottom.tab = true, bottomConsole
-	tt := ui.NewTester(a.view, 1400, 900)
+	tt := newTester(t, a.view, 1400, 900)
 	tt.Frame()
 	return a, tt
 }
@@ -115,7 +115,7 @@ func TestConsoleClearAndBound(t *testing.T) {
 		t.Fatalf("the oldest entries were not dropped: first id %d", a.requestConsole.entries[0].id)
 	}
 	a.bottom.open, a.bottom.tab = true, bottomConsole
-	tt := ui.NewTester(a.view, 1200, 800)
+	tt := newTester(t, a.view, 1200, 800)
 	tt.Frame()
 	if err := tt.Click(locales.Clear()); err != nil {
 		t.Fatal(err)

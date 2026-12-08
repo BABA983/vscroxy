@@ -26,8 +26,8 @@ func capturedLinkTester(t *testing.T, contentType, body, mode string) (*app, *ui
 	a.bodyMode[0] = index
 	a.bodyFormatByType = map[string]string{contentType: mode}
 	openResponseBody(a)
-	tt := ui.NewTester(a.view, 1440, 900)
-	tt.SetLocale("en-US")
+	tt := newTester(t, a.view, 1440, 900)
+	setLocale(t, tt, "en-US")
 	tt.Frame()
 	return a, tt
 }
@@ -181,8 +181,8 @@ func TestImportedDescriptionLinkAsksBeforeOpening(t *testing.T) {
 	a := snapshotApp()
 	a.folders = []request.Folder{{Path: "API", Description: "[the guide](" + raw + ")"}}
 	a.openDocs("API")
-	tt := ui.NewTester(a.view, 1100, 760)
-	tt.SetLocale("en-US")
+	tt := newTester(t, a.view, 1100, 760)
+	setLocale(t, tt, "en-US")
 	tt.Frame()
 	link, ok := tt.AccessByRole(ui.RoleLink, "the guide")
 	if !ok {

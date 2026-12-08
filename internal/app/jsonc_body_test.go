@@ -169,8 +169,8 @@ func TestBodyJSONTreeShowsStopLineInTheViewer(t *testing.T) {
 	a := snapshotApp()
 	a.flows[0].resBody, a.flows[0].bytes = body, len(body)
 	a.syncDetail()
-	tt := ui.NewTester(a.view, 1280, 800)
-	tt.SetLocale("en-US")
+	tt := newTester(t, a.view, 1280, 800)
+	setLocale(t, tt, "en-US")
 	tt.Frame()
 	a.bodyMode[0] = 2 // choose JSON after the first frame syncs the selection
 	step(tt)
@@ -269,8 +269,8 @@ func TestNonJSONBodiesStayStrictOnly(t *testing.T) {
 			a.flows[0].resBody, a.flows[0].bytes = tc.body, len(tc.body)
 			a.flows[0].respHeader = http.Header{"Content-Type": {tc.contentType}}
 			a.syncDetail()
-			tt := ui.NewTester(a.view, 1280, 800)
-			tt.SetLocale("en-US")
+			tt := newTester(t, a.view, 1280, 800)
+			setLocale(t, tt, "en-US")
 			tt.Frame()
 			a.bodyMode[0] = 1 // Pretty
 			step(tt)
@@ -317,8 +317,8 @@ func TestBodyJSONPlainTextKeepsOldNotice(t *testing.T) {
 		a.flows[0].resBody, a.flows[0].bytes = body, len(body)
 		a.flows[0].respHeader = http.Header{"Content-Type": {tc.contentType}}
 		a.syncDetail()
-		tt := ui.NewTester(a.view, 1280, 800)
-		tt.SetLocale("en-US")
+		tt := newTester(t, a.view, 1280, 800)
+		setLocale(t, tt, "en-US")
 		tt.Frame()
 		a.bodyMode[0] = 2
 		step(tt)
@@ -337,8 +337,8 @@ func TestBodyPrettyShowsStopLineForPartialTree(t *testing.T) {
 	a := snapshotApp()
 	a.flows[0].resBody, a.flows[0].bytes = body, len(body)
 	a.syncDetail()
-	tt := ui.NewTester(a.view, 1280, 800)
-	tt.SetLocale("en-US")
+	tt := newTester(t, a.view, 1280, 800)
+	setLocale(t, tt, "en-US")
 	tt.Frame()
 	a.bodyMode[0] = 1
 	step(tt)

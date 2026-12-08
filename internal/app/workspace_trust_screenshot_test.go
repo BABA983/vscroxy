@@ -5,7 +5,6 @@ import (
 	"testing"
 
 	"github.com/baba983/vscroxy/locales"
-	"github.com/egoist/mygo/ui"
 )
 
 // TestWorkspaceTrustScreenshots captures the prompt and the Settings trust
@@ -30,7 +29,7 @@ func TestWorkspaceTrustScreenshots(t *testing.T) {
 			key := trustPath(project)
 			a.trustPending = map[string]chan struct{}{key: make(chan struct{})}
 			a.trustAskDir, a.trustAskOpen = key, true
-			tt := ui.NewTester(a.view, 1180, 760)
+			tt := newTester(t, a.view, 1180, 760)
 			tt.SetDark(dark)
 			tt.SetScale(2)
 			tt.Frame()
@@ -43,7 +42,7 @@ func TestWorkspaceTrustScreenshots(t *testing.T) {
 			a := workspaceApp()
 			a.trustedProjects, a.untrustedProjects = []string{trustPath(project)}, []string{trustPath(other)}
 			a.trustManageOpen = true
-			tt := ui.NewTester(a.view, 1180, 760)
+			tt := newTester(t, a.view, 1180, 760)
 			tt.SetDark(dark)
 			tt.SetScale(2)
 			tt.Frame()

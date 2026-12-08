@@ -91,7 +91,7 @@ func TestSetLogLevelCommandOffersThePicker(t *testing.T) {
 		t.Fatalf("picker open=%t level=%q, want open with %q", a.logLevelPickerOpen, a.logLevelPicker, current)
 	}
 
-	tt := ui.NewTester(a.view, 1280, 800)
+	tt := newTester(t, a.view, 1280, 800)
 	tt.Frame()
 	if !tt.HasText(locales.SetLogLevel()) || !tt.HasText(locales.LogLevelHint()) {
 		t.Fatal("the command's level picker did not render")

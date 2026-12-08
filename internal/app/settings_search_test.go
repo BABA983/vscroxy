@@ -305,7 +305,7 @@ func TestSettingsSearchNeverIndexesSecretValues(t *testing.T) {
 			}
 		}
 	}
-	tt := ui.NewTester(func() { a.view() }, 900, 700)
+	tt := newTester(t, func() { a.view() }, 900, 700)
 	tt.Frame()
 	for _, text := range tt.Texts() {
 		for _, secret := range []string{socksSecret, upstreamSecret, "cert-passphrase-do-not-show", "server-passphrase-do-not-show", "token-do-not-show"} {
@@ -321,7 +321,7 @@ func TestSettingsIndexBuildsOncePerLanguageAndChange(t *testing.T) {
 	i18n.SetLocaleFunc(func() string { return previous })
 	t.Cleanup(func() { i18n.SetLocaleFunc(nil) })
 	a := settingsTestApp()
-	tt := ui.NewTester(a.view, 900, 700)
+	tt := newTester(t, a.view, 900, 700)
 	tt.Frame() // the first frame writes a fresh app's settings
 	a.settingsQuery = "language"
 	a.openSettings(0)
@@ -356,7 +356,7 @@ func TestSettingsIndexBuildsOncePerLanguageAndChange(t *testing.T) {
 
 func TestOpenSettingsCommandFocusesSearch(t *testing.T) {
 	a := settingsTestApp()
-	tt := ui.NewTester(a.view, 1100, 760)
+	tt := newTester(t, a.view, 1100, 760)
 	tt.Frame()
 	if key := keybindingOf("app.settings"); key.key != ui.KeyComma || key.mods != ui.Cmd {
 		t.Fatalf("Cmd+, is not app.settings: %+v", key)
@@ -391,8 +391,8 @@ func TestSettingsSearchScreenshots(t *testing.T) {
 			a := settingsTestApp()
 			a.appearance, a.settingsOpen, a.settingsQuery = appearance, true, "language"
 			a.settingsFocusSearch++
-			tt := ui.NewTester(a.view, 1000, 720)
-			tt.SetLocale("en-US")
+			tt := newTester(t, a.view, 1000, 720)
+			setLocale(t, tt, "en-US")
 			tt.SetScale(2)
 			tt.Frame()
 			if !tt.HasText("ID: general.language") {
@@ -405,8 +405,8 @@ func TestSettingsSearchScreenshots(t *testing.T) {
 			a.appearance, a.settingsOpen = appearance, true
 			a.proxyPort, a.settingsQuery = 9876, "@modified"
 			a.socksPassword = "not-a-result"
-			tt := ui.NewTester(a.view, 1000, 720)
-			tt.SetLocale("en-US")
+			tt := newTester(t, a.view, 1000, 720)
+			setLocale(t, tt, "en-US")
 			tt.SetScale(2)
 			tt.Frame()
 			if tt.Click(locales.SettingsSettingActions(locales.ProxyPort())) != nil {
@@ -429,7 +429,7 @@ func TestSettingsSearchEscapeClearsQuery(t *testing.T) {
 	a.settingsOpen = true
 	a.settingsQuery = "language"
 	a.settingsFocusSearch++
-	tt := ui.NewTester(a.view, 900, 700)
+	tt := newTester(t, a.view, 900, 700)
 	tt.Frame()
 	if !tt.HasText(locales.SettingsSettingID("general.language")) {
 		t.Fatalf("search result is missing: %v", tt.Texts())

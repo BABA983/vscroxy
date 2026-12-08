@@ -45,8 +45,8 @@ func TestParamsTableScreenshots(t *testing.T) {
 			}
 			a.composeURL = "https://api.example.com/projects?" + query.String()
 			a.composeTab = composeTabParams
-			tt := ui.NewTester(a.view, 1440, 900)
-			tt.SetLocale("en-US")
+			tt := newTester(t, a.view, 1440, 900)
+			setLocale(t, tt, "en-US")
 			tt.SetDark(dark)
 			tt.SetScale(scale)
 			tt.Frame()

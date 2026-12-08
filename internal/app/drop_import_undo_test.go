@@ -8,7 +8,6 @@ import (
 	"testing"
 
 	"github.com/baba983/vscroxy/internal/capture"
-	"github.com/egoist/mygo/ui"
 )
 
 func TestDroppedFilesImportEverySupportedPath(t *testing.T) {
@@ -117,7 +116,7 @@ func TestEnvironmentDeleteConfirmationClosesAndUndoes(t *testing.T) {
 	a.envs = []environment{{Name: "default", Vars: map[string]string{"base": "https://local"}}}
 	a.activeEnv = "default"
 	a.openVars()
-	tt := ui.NewTester(a.view, 1100, 720)
+	tt := newTester(t, a.view, 1100, 720)
 	tt.Frame()
 	if err := tt.Click("Delete…"); err != nil {
 		t.Fatalf("open the environment delete confirmation: %v", err)

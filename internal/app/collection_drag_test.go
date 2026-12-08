@@ -22,7 +22,7 @@ func TestDropOnRowRefusesFolderDescendant(t *testing.T) {
 	source := libraryDrag{kind: folderItem, id: "Shop"}
 	target := libraryDrag{kind: folderItem, id: "Shop/Orders"}
 	var row ui.Element
-	tt := ui.NewTester(func() {
+	tt := newTester(t, func() {
 		ui.Row().Style(s.Height(32)).Label("descendant target").Ref(&row)
 	}, 240, 120)
 	r, ok := tt.Find("descendant target")
@@ -59,7 +59,7 @@ func TestTreeDragArtifacts(t *testing.T) {
 		t.Fatal(err)
 	}
 	a.addDocument(a.requests[0], a.requests[0].key())
-	tt := ui.NewTester(a.view, 1100, 700)
+	tt := newTester(t, a.view, 1100, 700)
 	tt.SetScale(2)
 	save := func(name string) {
 		t.Helper()

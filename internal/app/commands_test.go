@@ -81,7 +81,7 @@ func commandTestApp(t *testing.T, s commandTestState) (*app, *ui.Context) {
 	t.Helper()
 	a := workspaceApp()
 	var c *ui.Context
-	tt := ui.NewTester(func() {
+	tt := newTester(t, func() {
 		ctx := ui.Current()
 		c = ctx
 		a.view()
@@ -212,8 +212,8 @@ func TestDisabledSharedCommandsExplainWhy(t *testing.T) {
 func TestSendOffersToStartCaptureWhenStopped(t *testing.T) {
 	a := workspaceApp()
 	d := openTestDraft(a)
-	tt := ui.NewTester(a.view, 1280, 800)
-	tt.SetLocale("en-US")
+	tt := newTester(t, a.view, 1280, 800)
+	setLocale(t, tt, "en-US")
 	tt.Frame()
 	send := pick(a.actions(), "request.send")
 	if !send.enabled {

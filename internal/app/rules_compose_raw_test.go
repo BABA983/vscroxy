@@ -17,8 +17,8 @@ func rulesApp(t *testing.T, rules ...capture.Rule) (*app, *ui.Tester) {
 	a.rulesPath = filepath.Join(t.TempDir(), "rules.json")
 	a.rules = rules
 	a.openRules()
-	tt := ui.NewTester(a.view, 1180, 760)
-	tt.SetLocale("en-US")
+	tt := newTester(t, a.view, 1180, 760)
+	setLocale(t, tt, "en-US")
 	tt.Frame()
 	return a, tt
 }
@@ -99,8 +99,8 @@ func TestRulesMultiSelectDisablesEveryChosenRule(t *testing.T) {
 func TestComposeTemplateFillsAnEmptyDraftAndIsGoneOnceDirty(t *testing.T) {
 	a := workspaceApp()
 	a.openCompose()
-	tt := ui.NewTester(a.view, 1280, 800)
-	tt.SetLocale("en-US")
+	tt := newTester(t, a.view, 1280, 800)
+	setLocale(t, tt, "en-US")
 	tt.Frame()
 	if !tt.HasText(locales.StartFrom()) {
 		t.Fatalf("an empty draft has no Start from menu: %q", tt.Texts())
@@ -137,8 +137,8 @@ func TestComposeTemplateFillsAnEmptyDraftAndIsGoneOnceDirty(t *testing.T) {
 func TestComposePasteCurlUsesTheClipboard(t *testing.T) {
 	a := workspaceApp()
 	a.openCompose()
-	tt := ui.NewTester(a.view, 1280, 800)
-	tt.SetLocale("en-US")
+	tt := newTester(t, a.view, 1280, 800)
+	setLocale(t, tt, "en-US")
 	tt.SetClipboard("curl 'https://api.example.com/login' -X POST -H 'X-Bench: yes' -H 'Content-Type: application/json' --data-raw '{\"name\":\"ada\"}'")
 	tt.Frame()
 	if err := tt.Click(locales.StartFrom()); err != nil {
@@ -161,8 +161,8 @@ func TestComposePasteCurlUsesTheClipboard(t *testing.T) {
 func TestSendIsDisabledWithoutAHost(t *testing.T) {
 	a := workspaceApp()
 	a.openCompose()
-	tt := ui.NewTester(a.view, 1280, 800)
-	tt.SetLocale("en-US")
+	tt := newTester(t, a.view, 1280, 800)
+	setLocale(t, tt, "en-US")
 	tt.Frame()
 	var send ui.AccessInfo
 	for _, item := range tt.AccessAll() {
@@ -190,8 +190,8 @@ func TestRawJoinsThePaneRowsOnlyWithRoom(t *testing.T) {
 	// A spilled body leaves the captured request read-only, the pane that
 	// has the Raw request view.
 	a.flows[0].reqFile = "/nonexistent/read-only-body"
-	tt := ui.NewTester(a.view, 1280, 800)
-	tt.SetLocale("en-US")
+	tt := newTester(t, a.view, 1280, 800)
+	setLocale(t, tt, "en-US")
 	tt.Frame()
 	if err := tt.Click("api.example.com/projects"); err != nil {
 		t.Fatal(err)

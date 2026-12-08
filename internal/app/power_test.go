@@ -11,7 +11,6 @@ import (
 
 	"github.com/baba983/vscroxy/internal/request"
 	"github.com/baba983/vscroxy/internal/system"
-	"github.com/egoist/mygo/ui"
 )
 
 // fakeSleep records the platform assertion instead of touching the machine.
@@ -232,7 +231,7 @@ func TestLoadRunnerReleasesSleepAssertionOnCancel(t *testing.T) {
 func TestWakeRechecksProxyOnceAndTicksDoNot(t *testing.T) {
 	fake := &fakeSystemProxy{check: system.ProxyCheck{Status: system.ProxyMatches}}
 	a := proxyTestApp(t, fake)
-	tt := ui.NewTester(a.view, 1280, 800)
+	tt := newTester(t, a.view, 1280, 800)
 	var wake func()
 	a.resumeWatch.listen = func(fn func()) func() { wake = fn; return func() {} }
 	a.resumeWatch.start(func() { a.checkSystemProxy(true) })

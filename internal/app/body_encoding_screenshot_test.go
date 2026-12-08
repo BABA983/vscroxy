@@ -43,7 +43,7 @@ func TestBodyGBKEncodingScreenshots(t *testing.T) {
 			a.bodyModes(a.flows[0], 0) // initialize the per-side cache bodySideView expects
 			a.bodyMode[0] = 0          // Auto must choose the decoded text view
 
-			tt := ui.NewTester(func() {
+			tt := newTester(t, func() {
 				c := ui.Current()
 				th := uikit.Theme(dark)
 				c.SetTheme(th)
@@ -51,7 +51,7 @@ func TestBodyGBKEncodingScreenshots(t *testing.T) {
 					a.bodySideView(a.flows[0], 0)
 				})
 			}, 1200, 700)
-			tt.SetLocale("en-US")
+			setLocale(t, tt, "en-US")
 			tt.SetScale(2)
 			tt.Frame()
 			if !tt.HasText("Encoding: GBK") {

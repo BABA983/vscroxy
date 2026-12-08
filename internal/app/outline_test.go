@@ -220,7 +220,7 @@ func outlineScene(t *testing.T, body string, setup ...func(*app)) (*app, *ui.Tes
 		fn(a)
 	}
 	prevWindow, prevTick := lastWindow.Load(), beforeTick
-	tt := ui.NewTester(func() {
+	tt := newTester(t, func() {
 		// This bare view is the window the app shows, as app.view would be:
 		// register it so step's tick runs in it, not in a test before this one.
 		c := ui.Current()
@@ -253,7 +253,7 @@ func outlinePaneScene(t *testing.T, body string, pane float32) (*app, *ui.Tester
 	a.outline.open = true
 	a.showJSONPath = true // the restore button sits in the breadcrumb row
 	prevWindow, prevTick := lastWindow.Load(), beforeTick
-	tt := ui.NewTester(func() {
+	tt := newTester(t, func() {
 		ctx := ui.Current()
 		ctx.SetTheme(uikit.Theme(false))
 		// The bare view is the window the app shows; register it for step.
@@ -262,7 +262,7 @@ func outlinePaneScene(t *testing.T, body string, pane float32) (*app, *ui.Tester
 		beforeTick = a.beforeTick
 		ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill), s.Padding(8)).Children(func() { a.bodySideView(a.flows[0], 0) })
 	}, pane+16, 540)
-	tt.SetLocale("en-US")
+	setLocale(t, tt, "en-US")
 	tt.Frame()
 	t.Cleanup(func() {
 		lastWindow.Store(prevWindow)
@@ -422,7 +422,7 @@ func TestOutlineScanCap(t *testing.T) {
 	if !p.tooLarge || parses != 1 {
 		t.Fatalf("body over the cap: tooLarge=%v parses=%d", p.tooLarge, parses)
 	}
-	tt := ui.NewTester(func() {
+	tt := newTester(t, func() {
 		a.outlineSection(p, view, ui.Current().Theme())
 	}, 900, 400)
 	tt.Frame()

@@ -9,8 +9,6 @@ import (
 	"fmt"
 	"testing"
 	"time"
-
-	"github.com/egoist/mygo/ui"
 )
 
 // benchmarkFlowApp is a workspace with n captured rows, already filtered and
@@ -59,7 +57,7 @@ func BenchmarkGuideBannerFrame100k(b *testing.B) {
 	a.guide = true
 	a.certificate.checked = true
 	a.systemProxy.checked = true
-	tt := ui.NewTester(a.view, 1280, 800)
+	tt := newTester(b, a.view, 1280, 800)
 	tt.Frame()
 	b.ReportAllocs()
 	b.ResetTimer()
@@ -73,7 +71,7 @@ func BenchmarkGuideBannerFrame100k(b *testing.B) {
 func BenchmarkGuideBannerFrame100kClosed(b *testing.B) {
 	a := benchmarkFlowApp(100_000, false)
 	a.guide = false
-	tt := ui.NewTester(a.view, 1280, 800)
+	tt := newTester(b, a.view, 1280, 800)
 	tt.Frame()
 	b.ReportAllocs()
 	b.ResetTimer()

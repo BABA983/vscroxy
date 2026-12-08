@@ -263,7 +263,7 @@ func TestCaptureErrorsIncludeGRPCFailures(t *testing.T) {
 		{id: 5, host: "api.test", path: "/http-failure", status: 503},
 	}
 	a.applyFilter()
-	tt := ui.NewTester(a.view, 1100, 700)
+	tt := newTester(t, a.view, 1100, 700)
 	if err := tt.Click("Errors"); err != nil {
 		t.Fatal(err)
 	}
@@ -288,7 +288,7 @@ func TestProtobufReaderHasOneOwnerWhenRequestAndResponseBothRead(t *testing.T) {
 	t.Cleanup(a.protobuf.stop)
 	a.protobuf.store = filepath.Join(t.TempDir(), "protobuf.pb")
 	a.workbench.layout = "bottom"
-	tt := ui.NewTester(a.view, 1240, 850)
+	tt := newTester(t, a.view, 1240, 850)
 	tt.Frame()
 	d := a.requestDocument
 	if d == nil {
@@ -327,7 +327,7 @@ func TestProtobufInspectorLoadsSchemaAndSelectsMessages(t *testing.T) {
 	t.Cleanup(a.protobuf.stop)
 	a.protobuf.store = filepath.Join(t.TempDir(), "protobuf.pb")
 	a.workbench.layout = "bottom" // Room for the request and response readers side by side.
-	tt := ui.NewTester(a.view, 1240, 1400)
+	tt := newTester(t, a.view, 1240, 1400)
 	click := func(label string) {
 		t.Helper()
 		// Clear prior confirmations before operating the short pane beneath

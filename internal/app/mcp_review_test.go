@@ -196,7 +196,7 @@ func TestMCPConsentValueChangeAsksAgain(t *testing.T) {
 	if d.mcpUI.session != nil {
 		t.Fatal("changed environment started a process")
 	}
-	tt := ui.NewTester(a.view, 960, 600)
+	tt := newTester(t, a.view, 960, 600)
 	if !tt.HasText("environment values changed since you approved this command.") || !tt.HasText("Changed values: NODE_OPTIONS") {
 		t.Fatalf("consent dialog did not explain the change: %v", tt.Texts())
 	}

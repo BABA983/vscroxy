@@ -278,7 +278,7 @@ func TestCaptureFilterCombination(t *testing.T) {
 
 func TestCaptureFilterCombinationControls(t *testing.T) {
 	a := workspaceApp()
-	tt := ui.NewTester(a.view, 960, 600)
+	tt := newTester(t, a.view, 960, 600)
 	for _, label := range []string{"Filters…", "Filter method"} {
 		if err := tt.Click(label); err != nil {
 			t.Fatal(err)
@@ -371,7 +371,7 @@ func TestCaptureFilterORFullBodyAndViewIsolation(t *testing.T) {
 // another as it was, in both directions, and that closing one keeps the rest.
 func TestCaptureViewsKeepTheirOwnConditions(t *testing.T) {
 	a, v := captureViewsApp(t)
-	tt := ui.NewTester(captureViewsFrame(a, v), 1100, 620)
+	tt := newTester(t, captureViewsFrame(a, v), 1100, 620)
 	click := func(label string) {
 		t.Helper()
 		if err := tt.Click(label); err != nil {
@@ -424,7 +424,7 @@ func TestCaptureViewsKeepTheirOwnConditions(t *testing.T) {
 // name, then reads them in a fresh app and applies them.
 func TestSavedCaptureFiltersSurviveRestart(t *testing.T) {
 	a, v := captureViewsApp(t)
-	tt := ui.NewTester(captureViewsFrame(a, v), 1100, 620)
+	tt := newTester(t, captureViewsFrame(a, v), 1100, 620)
 	click := func(label string) {
 		t.Helper()
 		if err := tt.Click(label); err != nil {
@@ -464,7 +464,7 @@ func TestSavedCaptureFiltersSurviveRestart(t *testing.T) {
 	if v2.problem != "" {
 		t.Fatalf("the restart reported %q", v2.problem)
 	}
-	tt2 := ui.NewTester(captureViewsFrame(a2, v2), 1100, 620)
+	tt2 := newTester(t, captureViewsFrame(a2, v2), 1100, 620)
 	click2 := func(label string) {
 		t.Helper()
 		if err := tt2.Click(label); err != nil {
@@ -515,7 +515,7 @@ func TestSavedCaptureFilterWriteFailureIsVisible(t *testing.T) {
 		t.Fatal(err)
 	}
 	v.path = filepath.Join(blocked, "views.json")
-	tt := ui.NewTester(captureViewsFrame(a, v), 1100, 620)
+	tt := newTester(t, captureViewsFrame(a, v), 1100, 620)
 	click := func(label string) {
 		t.Helper()
 		if err := tt.Click(label); err != nil {
@@ -582,7 +582,7 @@ func TestCaptureViewBodyFilterSearchesWholeSpilledBodies(t *testing.T) {
 	if got := visibleIDs(a); len(got) != 4 {
 		t.Fatalf("the app's own pass showed %v", got)
 	}
-	tt := ui.NewTester(captureViewsFrame(a, v), 1100, 620)
+	tt := newTester(t, captureViewsFrame(a, v), 1100, 620)
 	step(tt)
 	if got := visibleIDs(a); len(got) != 2 || got[0] != 1 || got[1] != 2 {
 		t.Fatalf("the tick after the app's own pass showed %v", got)
@@ -644,7 +644,7 @@ func TestCaptureViewControlsAreWiredIntoTheWorkspace(t *testing.T) {
 	a := workspaceApp()
 	a.views.init(a, filepath.Join(t.TempDir(), "views.json"))
 	t.Cleanup(a.views.stopSearch)
-	tt := ui.NewTester(a.view, 1100, 700)
+	tt := newTester(t, a.view, 1100, 700)
 	click := func(label string) {
 		t.Helper()
 		if err := tt.Click(label); err != nil {
@@ -787,7 +787,7 @@ func TestSearchBodyDoesNotJoinSides(t *testing.T) {
 // it. A second view, a name or a condition brings rows back.
 func TestLoneDefaultViewDrawsNoRow(t *testing.T) {
 	a, v := captureViewsApp(t)
-	tt := ui.NewTester(captureViewsFrame(a, v), 1100, 620)
+	tt := newTester(t, captureViewsFrame(a, v), 1100, 620)
 	tt.Frame()
 	if tt.HasText(locales.CaptureViewNamed("View 1")) {
 		t.Fatalf("the lone default view drew a row: %q", tt.Texts())
@@ -812,7 +812,7 @@ func TestLoneDefaultViewDrawsNoRow(t *testing.T) {
 // own name, which outranks them until it is cleared.
 func TestViewsAreNamedByWhatTheyShowAndCanBeRenamed(t *testing.T) {
 	a, v := captureViewsApp(t)
-	tt := ui.NewTester(captureViewsFrame(a, v), 1100, 620)
+	tt := newTester(t, captureViewsFrame(a, v), 1100, 620)
 	tt.Frame()
 	if tt.HasText("Capture view: View 1") {
 		t.Fatalf("a lone default view drew a row: %q", tt.Texts())
@@ -871,7 +871,7 @@ func TestViewsAreNamedByWhatTheyShowAndCanBeRenamed(t *testing.T) {
 func TestViewCloseStaysInsideItsRow(t *testing.T) {
 	a, v := captureViewsApp(t)
 	v.newView(a)
-	tt := ui.NewTester(captureViewsFrame(a, v), 1100, 620)
+	tt := newTester(t, captureViewsFrame(a, v), 1100, 620)
 	tt.Frame()
 	row, ok := tt.Find(locales.CaptureViewNamed("View 1"))
 	if !ok {
@@ -891,7 +891,7 @@ func TestViewCloseStaysInsideItsRow(t *testing.T) {
 func TestViewCloseDoesNotPickItsView(t *testing.T) {
 	a, v := captureViewsApp(t)
 	v.newView(a)
-	tt := ui.NewTester(captureViewsFrame(a, v), 1100, 620)
+	tt := newTester(t, captureViewsFrame(a, v), 1100, 620)
 	tt.Frame()
 	if err := tt.Click(locales.CloseViewNamed("View 2")); err != nil {
 		t.Fatal(err)

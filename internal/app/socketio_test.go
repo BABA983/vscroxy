@@ -78,7 +78,7 @@ func TestSocketIODocumentEmitACKScopeAndPersistence(t *testing.T) {
 	a.addDocument(savedRequest{Protocol: "Socket.IO", Name: "Echo", URL: server.URL, Body: `[{"scope":"{{value}}"}]`, Auth: request.Auth{Type: "Bearer", Token: "{{token}}"}, SocketIO: request.SocketIOConfig{Namespace: "/admin", Auth: `{"token":"{{token}}"}`, Event: "echo", WantACK: true}}, "")
 	d := a.requestDocument
 	t.Cleanup(func() { d.socketIOState().stop() })
-	tt := ui.NewTester(a.view, 1100, 800)
+	tt := newTester(t, a.view, 1100, 800)
 	click := func(label string) {
 		t.Helper()
 		if err := tt.Click(label); err != nil {
@@ -148,7 +148,7 @@ func TestSocketIODocumentCloseCancelsHandshake(t *testing.T) {
 	a.srv = requestProxy(t)
 	a.addDocument(savedRequest{Protocol: "Socket.IO", URL: server.URL}, "")
 	d := a.requestDocument
-	tt := ui.NewTester(a.view, 960, 600)
+	tt := newTester(t, a.view, 960, 600)
 	if err := tt.Click("Connect"); err != nil {
 		t.Fatal(err)
 	}
@@ -173,7 +173,7 @@ func TestSocketIODocumentCloseCancelsHandshake(t *testing.T) {
 func TestSocketIOProtocolSelectorAndReturnToHTTP(t *testing.T) {
 	a := libraryApp(t)
 	a.addDocument(savedRequest{Name: "Protocol choice", URL: "https://api.example.com"}, "")
-	tt := ui.NewTester(a.view, 960, 600)
+	tt := newTester(t, a.view, 960, 600)
 	// The protocol sits in the method menu, which is the bar's only dropdown.
 	if err := tt.Click("Method"); err != nil {
 		t.Fatal(err)
@@ -252,7 +252,7 @@ func TestSocketIOSavedMessagesTabAddsTheComposer(t *testing.T) {
 	d.socketIOConfig = request.SocketIOConfig{Namespace: "/", Event: "join", WantACK: true}
 	d.composeBody = `["room-1"]`
 	d.socketIOState().tab = 5
-	tt := ui.NewTester(a.view, 1280, 800)
+	tt := newTester(t, a.view, 1280, 800)
 	step(tt)
 	for _, want := range []string{"Add current", "Emit saved", "Save sent", "Saved"} {
 		if !tt.HasText(want) {
@@ -312,7 +312,7 @@ func TestSocketIOEmitsTheSavedListInOrder(t *testing.T) {
 	}, "")
 	d := a.requestDocument
 	t.Cleanup(func() { d.socketIOState().stop() })
-	tt := ui.NewTester(a.view, 1100, 800)
+	tt := newTester(t, a.view, 1100, 800)
 	if err := tt.Click("Connect"); err != nil {
 		t.Fatal(err)
 	}
@@ -389,7 +389,7 @@ func TestSocketIORecordsEmitWhenServerClosesFirst(t *testing.T) {
 	}, "")
 	d := a.requestDocument
 	t.Cleanup(func() { d.socketIOState().stop() })
-	tt := ui.NewTester(a.view, 1100, 800)
+	tt := newTester(t, a.view, 1100, 800)
 	if err := tt.Click("Connect"); err != nil {
 		t.Fatal(err)
 	}

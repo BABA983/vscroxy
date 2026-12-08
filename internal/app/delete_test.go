@@ -5,7 +5,6 @@ import (
 	"testing"
 
 	"github.com/baba983/vscroxy/internal/request"
-	"github.com/egoist/mygo/ui"
 )
 
 // Deleting a folder takes its requests, subfolders and their settings, and
@@ -28,7 +27,7 @@ func TestDeletingAFolderRemovesItsTreeOnly(t *testing.T) {
 	a.addDocument(requests[1], requests[1].key())
 	edited := a.requestDocument
 	edited.composeURL = "https://shop.example/refunds"
-	tt := ui.NewTester(a.view, 1280, 760)
+	tt := newTester(t, a.view, 1280, 760)
 
 	// The tree row, not the breadcrumb of the open request that names the
 	// same collection.

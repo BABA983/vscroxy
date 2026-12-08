@@ -16,7 +16,7 @@ func TestDeviceAskPromptAllowsAndDismissingDenies(t *testing.T) {
 	}
 	allow := &deviceAskRequest{addr: "192.168.1.9", reply: make(chan lan.Verdict, 1)}
 	a.deviceAskPending = allow
-	tt := ui.NewTester(a.view, 1100, 800)
+	tt := newTester(t, a.view, 1100, 800)
 	tt.Advance(300 * time.Millisecond)
 	tt.Frame()
 	if !tt.HasText("192.168.1.9") {

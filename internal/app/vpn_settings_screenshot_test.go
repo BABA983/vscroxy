@@ -41,8 +41,8 @@ func TestVPNSettingsScreenshots(t *testing.T) {
 				}},
 			}
 			a.upstreamUI.loaded = false
-			tt := ui.NewTester(a.view, 1100, 1000)
-			tt.SetLocale("en-US")
+			tt := newTester(t, a.view, 1100, 1000)
+			setLocale(t, tt, "en-US")
 			tt.SetDark(dark)
 			tt.SetScale(2)
 			tt.Frame()
@@ -66,8 +66,8 @@ func TestVPNSettingsScreenshots(t *testing.T) {
 			snapshotSettings(a, int(settingsCertificates))
 			a.certificates = certs.Settings{RootCAs: []string{"/Users/me/certs/company-root.pem"}}
 			a.certificateUI.loaded = false
-			tt := ui.NewTester(a.view, 900, 700)
-			tt.SetLocale("en-US")
+			tt := newTester(t, a.view, 900, 700)
+			setLocale(t, tt, "en-US")
 			tt.SetDark(dark)
 			tt.SetScale(2)
 			tt.Frame()

@@ -5,14 +5,13 @@ import (
 	"time"
 
 	"github.com/baba983/vscroxy/internal/capture"
-	"github.com/egoist/mygo/ui"
 )
 
 // New traffic is selected as it arrives while Auto-select is on.
 func TestAutoSelectChoosesNewTraffic(t *testing.T) {
 	a := workspaceApp()
 	a.autoSelect = true
-	tt := ui.NewTester(a.view, 1280, 800)
+	tt := newTester(t, a.view, 1280, 800)
 	tt.Frame()
 	a.pending = []capture.Flow{{ID: 99, Method: "GET", Host: "new.test", Path: "/new", Kind: "http", Status: 200, At: time.Now()}}
 	a.drain()
@@ -31,7 +30,7 @@ func TestAutoSelectChoosesNewTraffic(t *testing.T) {
 func TestManualPickTurnsAutoSelectOff(t *testing.T) {
 	a := workspaceApp()
 	a.autoSelect = true
-	tt := ui.NewTester(a.view, 1280, 800)
+	tt := newTester(t, a.view, 1280, 800)
 	tt.Frame()
 	if err := tt.Click("api.example.com/login"); err != nil {
 		t.Fatal(err)
@@ -47,7 +46,7 @@ func TestManualPickTurnsAutoSelectOff(t *testing.T) {
 func TestEditingKeepsTheChosenRow(t *testing.T) {
 	a := workspaceApp()
 	a.autoSelect = true
-	tt := ui.NewTester(a.view, 1280, 800)
+	tt := newTester(t, a.view, 1280, 800)
 	tt.Frame()
 	a.requestDocument = &requestDocument{composeURL: "https://draft.test"}
 	before := a.picked
@@ -66,7 +65,7 @@ func TestEditingKeepsTheChosenRow(t *testing.T) {
 func TestAutoSelectKeepsChoosing(t *testing.T) {
 	a := workspaceApp()
 	a.autoSelect = true
-	tt := ui.NewTester(a.view, 1280, 800)
+	tt := newTester(t, a.view, 1280, 800)
 	tt.Frame()
 	for i, path := range []string{"/one", "/two", "/three"} {
 		a.pending = []capture.Flow{{ID: 100 + i, Method: "GET", Host: "new.test", Path: path, Kind: "http", Status: 200, At: time.Now()}}
@@ -87,7 +86,7 @@ func TestAutoSelectSurvivesTheEmptyTable(t *testing.T) {
 	a := workspaceApp()
 	a.flows, a.visible = nil, nil
 	a.autoSelect = true
-	tt := ui.NewTester(a.view, 1280, 800)
+	tt := newTester(t, a.view, 1280, 800)
 	tt.Frame()
 	if !a.autoSelect {
 		t.Fatal("the empty table turned Auto-select off")

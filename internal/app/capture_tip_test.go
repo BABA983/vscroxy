@@ -14,7 +14,7 @@ import (
 // status and client that a narrow column cannot hold.
 func TestCaptureCellsShowTheRowCard(t *testing.T) {
 	a := workspaceApp()
-	tt := ui.NewTester(a.view, 1280, 800)
+	tt := newTester(t, a.view, 1280, 800)
 	tt.Frame()
 	tt.Frame()
 	cell, ok := tt.Find("GET")

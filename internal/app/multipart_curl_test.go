@@ -9,7 +9,6 @@ import (
 
 	"github.com/baba983/vscroxy/internal/imports"
 	"github.com/baba983/vscroxy/internal/request"
-	"github.com/egoist/mygo/ui"
 )
 
 func multipartCurlPrepared() *request.Prepared {
@@ -138,8 +137,8 @@ func TestRightSidebarMultipartCodeIsStable(t *testing.T) {
 	a.rightSidebar.tab = 1
 	a.rightSidebar.codeFormat = "cURL"
 	a.rightSidebar.codeKeep = true
-	tt := ui.NewTester(a.view, 1500, 900)
-	tt.SetLocale("en-US")
+	tt := newTester(t, a.view, 1500, 900)
+	setLocale(t, tt, "en-US")
 	tt.Frame()
 	tt.Frame()
 	first := a.rightSidebar.codeView

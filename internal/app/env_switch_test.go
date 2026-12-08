@@ -20,11 +20,11 @@ func environmentShortcutApp(t *testing.T) (*app, *requestDocument, *ui.Tester, f
 	// The window's context lasts as long as the tester, so the answer stays
 	// live even though the view is built once.
 	var c *ui.Context
-	tt := ui.NewTester(func() {
+	tt := newTester(t, func() {
 		c = ui.Current()
 		a.view()
 	}, 1280, 800)
-	tt.SetLocale("en-US")
+	setLocale(t, tt, "en-US")
 	tt.Frame()
 	return a, d, tt, func() bool { return c.FocusTakesText() }
 }
@@ -95,7 +95,7 @@ func TestEnvironmentShortcutYieldsToTextFocus(t *testing.T) {
 func TestEnvironmentShortcutNeedsARequestTab(t *testing.T) {
 	a := workspaceApp()
 	a.envs = []environment{{Name: "Local"}, {Name: "Staging"}}
-	tt := ui.NewTester(a.view, 1280, 800)
+	tt := newTester(t, a.view, 1280, 800)
 	step(tt)
 	x := pick(a.actions(), "environment.pick")
 	if x.enabled || x.reason == "" {
@@ -114,7 +114,7 @@ func TestEnvironmentShortcutNeedsARequestTab(t *testing.T) {
 func TestEnvironmentShortcutOpensTheEditorWithoutAnEnvironment(t *testing.T) {
 	a := workspaceApp()
 	openCleanTab(a, "Request", "https://example.test/")
-	tt := ui.NewTester(a.view, 1280, 800)
+	tt := newTester(t, a.view, 1280, 800)
 	step(tt)
 	if x := pick(a.actions(), "environment.pick"); !x.enabled {
 		t.Fatalf("environment.pick is disabled on a request tab: %q", x.reason)
@@ -137,8 +137,8 @@ func TestEnvironmentSwitchPersists(t *testing.T) {
 		t.Fatal(err)
 	}
 	openCleanTab(a, "Request", "https://example.test/")
-	tt := ui.NewTester(a.view, 1280, 800)
-	tt.SetLocale("en-US")
+	tt := newTester(t, a.view, 1280, 800)
+	setLocale(t, tt, "en-US")
 	tt.Frame()
 	if err := tt.Click(locales.ActiveEnvironment()); err != nil {
 		t.Fatal(err)

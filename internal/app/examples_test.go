@@ -24,7 +24,7 @@ func TestSaveAsExampleKeepsTheResponseWithTheAuthoredRequest(t *testing.T) {
 	a.page = pageRequest
 	a.requests[0].URL = "{{base}}/projects"
 	a.requests[0].Headers = "Authorization: Bearer {{vault:token}}"
-	tt := ui.NewTester(a.view, 1280, 760)
+	tt := newTester(t, a.view, 1280, 760)
 	if err := tt.Click("List projects"); err != nil {
 		t.Fatal(err)
 	}
@@ -89,7 +89,7 @@ func TestExampleBodyAndHeadersEditInPlace(t *testing.T) {
 	a := workspaceApp()
 	a.library.root = filepath.Join(t.TempDir(), "collections")
 	a.page = pageRequest
-	tt := ui.NewTester(a.view, 1280, 760)
+	tt := newTester(t, a.view, 1280, 760)
 	if err := tt.Click("List projects"); err != nil {
 		t.Fatal(err)
 	}
@@ -153,7 +153,7 @@ func TestExampleStatusNewAndDuplicateByHand(t *testing.T) {
 	a := workspaceApp()
 	a.library.root = filepath.Join(t.TempDir(), "collections")
 	a.page = pageRequest
-	tt := ui.NewTester(a.view, 1280, 760)
+	tt := newTester(t, a.view, 1280, 760)
 	if err := tt.Click("List projects"); err != nil {
 		t.Fatal(err)
 	}
@@ -237,8 +237,8 @@ func TestCollectionTreeExpandsExamples(t *testing.T) {
 		{ID: "e1", Name: "201 Created", Status: 201, Body: "created"},
 		{ID: "e2", Name: "404 Not Found", Status: 404, Body: "missing"},
 	}
-	tt := ui.NewTester(a.view, 1200, 800)
-	tt.SetLocale("en-US")
+	tt := newTester(t, a.view, 1200, 800)
+	setLocale(t, tt, "en-US")
 	tt.Frame()
 	showCollections(t, tt)
 	label := "List projects · " + locales.ExamplesCountLabel(2)

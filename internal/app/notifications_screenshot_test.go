@@ -49,8 +49,8 @@ func TestNotificationScreenshots(t *testing.T) {
 				if scene.open {
 					a.openNotifications()
 				}
-				tt := ui.NewTester(a.view, 1200, 700)
-				tt.SetLocale("en-US")
+				tt := newTester(t, a.view, 1200, 700)
+				setLocale(t, tt, "en-US")
 				tt.SetDark(dark)
 				tt.SetScale(2)
 				tt.Frame()

@@ -63,7 +63,7 @@ func TestResponseRefsSuggestionUIIsMasked(t *testing.T) {
 	a := libraryApp(t)
 	a.flows = tokenPreviewFlows()
 	a.openTokenLinks(a.flows)
-	tt := ui.NewTester(a.view, 1180, 760)
+	tt := newTester(t, a.view, 1180, 760)
 	defer tt.Frame()
 	wantMask := locales.MaskedResponseValue(len("preview-secret-token-123"))
 	if !tt.HasText("Response reference suggestions") || !tt.HasText(wantMask) ||
@@ -133,7 +133,7 @@ func TestResponseRefsProposalIsPreviewOnlyUntilConfirmed(t *testing.T) {
 
 func TestResponseRefsNeedExplicitReviewInTheSuggestionUI(t *testing.T) {
 	a := responseRefPlanApp(t)
-	tt := ui.NewTester(a.view, 1180, 760)
+	tt := newTester(t, a.view, 1180, 760)
 	tt.Scroll(ui.Point{X: 500, Y: 350}, 0, 10000)
 	if err := tt.Click("Preview response reference"); err != nil {
 		t.Fatal(err)

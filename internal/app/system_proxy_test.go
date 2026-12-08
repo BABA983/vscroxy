@@ -119,7 +119,7 @@ func manualProxy(t *testing.T, scope, addr string) system.ProxyConfig {
 func TestProxySettingsReadAsOneRow(t *testing.T) {
 	fake := &fakeSystemProxy{check: system.ProxyCheck{Status: system.ProxyOff}}
 	a := proxyTestApp(t, fake)
-	tt := ui.NewTester(a.view, 1280, 800)
+	tt := newTester(t, a.view, 1280, 800)
 	openProxySettings(t, tt)
 	settleProxy(t, a, tt)
 	toggle, ok := tt.Find(locales.UseThisAppsProxy())
@@ -141,7 +141,7 @@ func TestProxySettingsCheckTheOSOnEntry(t *testing.T) {
 		Configs: []system.ProxyConfig{manualProxy(t, "Wi-Fi", "127.0.0.1:7890")},
 	}}
 	a := proxyTestApp(t, fake)
-	tt := ui.NewTester(a.view, 1280, 800)
+	tt := newTester(t, a.view, 1280, 800)
 	openProxySettings(t, tt)
 	settleProxy(t, a, tt)
 	if fake.reads != 1 {
@@ -164,7 +164,7 @@ func TestProxySettingsFastChecksReadOncePerVisit(t *testing.T) {
 	view := a.view
 	// Opening Settings again after closing its tab reopens it on Proxy.
 	visits := [][]string{{"Settings", "Proxy"}, {"General", "Proxy"}, {"Close tab: Settings", "Settings"}}
-	tt := ui.NewTester(func() {
+	tt := newTester(t, func() {
 		// Force the worker to finish before the next build drains its
 		// result, even if the panel has not drawn for this visit yet.
 		if a.systemProxy.checking {
@@ -243,7 +243,7 @@ func TestProxySettingsDistinguishEveryOSState(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			a := proxyTestApp(t, &fakeSystemProxy{check: tc.check})
-			tt := ui.NewTester(a.view, 1280, 800)
+			tt := newTester(t, a.view, 1280, 800)
 			openProxySettings(t, tt)
 			settleProxy(t, a, tt)
 			if !tt.HasText(tc.status) {
@@ -272,7 +272,7 @@ func TestSystemProxyTakeBackChipFollowsTheInjectedCheck(t *testing.T) {
 	s.ownedNow.Store(true)
 	s.checked = true
 	s.check = system.ProxyCheck{Status: system.ProxyMatches, Target: a.srv.Addr()}
-	tt := ui.NewTester(a.view, 1280, 800)
+	tt := newTester(t, a.view, 1280, 800)
 	step(tt)
 	if tt.HasText(locales.SystemProxyChangedTakeBack()) {
 		t.Fatal("a matching owned proxy showed the take-back chip")
@@ -321,7 +321,7 @@ func TestEnableSystemProxyWritesThenVerifies(t *testing.T) {
 	}
 	a := proxyTestApp(t, fake)
 	addr := a.srv.Addr()
-	tt := ui.NewTester(a.view, 1280, 800)
+	tt := newTester(t, a.view, 1280, 800)
 	openProxySettings(t, tt)
 	settleProxy(t, a, tt)
 
@@ -392,7 +392,7 @@ func TestEnableSystemProxyReportsWhatTheOSStillHolds(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			fake := &fakeSystemProxy{check: system.ProxyCheck{Status: system.ProxyOff}}
 			a := proxyTestApp(t, fake)
-			tt := ui.NewTester(a.view, 1280, 800)
+			tt := newTester(t, a.view, 1280, 800)
 			openProxySettings(t, tt)
 			settleProxy(t, a, tt)
 			fake.check = tc.check
@@ -416,7 +416,7 @@ func TestSystemProxyWriteFailureStaysVisible(t *testing.T) {
 		writeErr: errors.New("authorization denied"),
 	}
 	a := proxyTestApp(t, fake)
-	tt := ui.NewTester(a.view, 1280, 800)
+	tt := newTester(t, a.view, 1280, 800)
 	openProxySettings(t, tt)
 	settleProxy(t, a, tt)
 	if err := tt.Click("Use this app’s proxy"); err != nil {
@@ -434,7 +434,7 @@ func TestSystemProxyWriteFailureStaysVisible(t *testing.T) {
 func TestDisableSystemProxyVerifiesThatItIsOff(t *testing.T) {
 	fake := &fakeSystemProxy{check: system.ProxyCheck{Status: system.ProxyMatches}}
 	a := proxyTestApp(t, fake)
-	tt := ui.NewTester(a.view, 1280, 800)
+	tt := newTester(t, a.view, 1280, 800)
 	openProxySettings(t, tt)
 	settleProxy(t, a, tt)
 	fake.check = system.ProxyCheck{Status: system.ProxyOff, Configs: []system.ProxyConfig{{Scope: "Wi-Fi"}}}
@@ -456,7 +456,7 @@ func TestDisableSystemProxyVerifiesThatItIsOff(t *testing.T) {
 func TestDisableSystemProxyReportsAnotherProxy(t *testing.T) {
 	fake := &fakeSystemProxy{check: system.ProxyCheck{Status: system.ProxyMatches}}
 	a := proxyTestApp(t, fake)
-	tt := ui.NewTester(a.view, 1280, 800)
+	tt := newTester(t, a.view, 1280, 800)
 	openProxySettings(t, tt)
 	settleProxy(t, a, tt)
 	fake.check = system.ProxyCheck{Status: system.ProxyMismatch, Configs: []system.ProxyConfig{manualProxy(t, "Wi-Fi", "10.0.0.2:8080")}}
@@ -472,7 +472,7 @@ func TestDisableSystemProxyReportsAnotherProxy(t *testing.T) {
 func TestCheckAgainReadsTheOSWithoutChangingIt(t *testing.T) {
 	fake := &fakeSystemProxy{check: system.ProxyCheck{Status: system.ProxyOff}}
 	a := proxyTestApp(t, fake)
-	tt := ui.NewTester(a.view, 1280, 800)
+	tt := newTester(t, a.view, 1280, 800)
 	openProxySettings(t, tt)
 	settleProxy(t, a, tt)
 	fake.check = system.ProxyCheck{Status: system.ProxyMatches, Configs: []system.ProxyConfig{manualProxy(t, "Wi-Fi", a.srv.Addr())}}
@@ -503,7 +503,7 @@ func TestSystemProxyNeedsALiveListenerToEnable(t *testing.T) {
 func TestProxySettingsReadTheOSOnEveryVisit(t *testing.T) {
 	fake := &fakeSystemProxy{check: system.ProxyCheck{Status: system.ProxyOff}}
 	a := proxyTestApp(t, fake)
-	tt := ui.NewTester(a.view, 1280, 800)
+	tt := newTester(t, a.view, 1280, 800)
 	openProxySettings(t, tt)
 	settleProxy(t, a, tt)
 	if err := tt.Click("Close tab: Settings"); err != nil {
@@ -524,7 +524,7 @@ func TestProxySettingsReadTheOSOnEveryVisit(t *testing.T) {
 func TestProxySettingsRecheckWhenTheAddressChanges(t *testing.T) {
 	fake := &fakeSystemProxy{check: system.ProxyCheck{Status: system.ProxyOff}}
 	a := proxyTestApp(t, fake)
-	tt := ui.NewTester(a.view, 1280, 800)
+	tt := newTester(t, a.view, 1280, 800)
 	openProxySettings(t, tt)
 	settleProxy(t, a, tt)
 	// The listener's address is what a verdict is about: a restarted capture
@@ -705,7 +705,7 @@ func TestResetSystemProxyReleasesThenClears(t *testing.T) {
 		write := a.systemProxy.write
 		a.systemProxy.write = func(on bool, addr string) error { order = append(order, "release"); return write(on, addr) }
 		a.systemProxy.clearAll = func() error { order = append(order, "clear"); return nil }
-		tt := ui.NewTester(a.view, 1280, 800)
+		tt := newTester(t, a.view, 1280, 800)
 		a.resetSystemProxy()
 		settleProxy(t, a, tt)
 		want := []string{"release", "clear"}
@@ -725,7 +725,7 @@ func TestResetSystemProxyWaitsForACheckInFlight(t *testing.T) {
 	a := proxyTestApp(t, fake)
 	cleared := false
 	a.systemProxy.clearAll = func() error { cleared = true; return nil }
-	tt := ui.NewTester(a.view, 1280, 800)
+	tt := newTester(t, a.view, 1280, 800)
 	a.checkSystemProxy(false)
 	if !a.systemProxy.checking {
 		t.Fatal("no check in flight")

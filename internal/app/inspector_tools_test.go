@@ -30,9 +30,8 @@ func TestTimingWaterfallUsesOffsetsAndPreservesEvidence(t *testing.T) {
 		at             *capture.Timing
 		wait, download int
 	}
-	tt := ui.NewTester(func() {
-		// This bare view is the window the app shows, as app.view would be:
-		// register it so step's tick runs in it, not in a test before this one.
+	tt := newTester(t, func() {
+		// This bare view is the window the app shows, as app.view would be.
 		c := ui.Current()
 		lastWindow.Store(c)
 		beforeTick = a.beforeTick
@@ -129,7 +128,7 @@ func TestInspectorCookiesPreserveScopeAndMaskValues(t *testing.T) {
 	a.workbench.focused = true
 	a.flows[0].respHeader["Set-Cookie"] = []string{"sid=top-secret; Path=/; Secure; HttpOnly; SameSite=None; Partitioned; Expires=Wed, 21 Oct 2037 07:28:00 GMT", "sid=other-secret; Path=/admin; Max-Age=0", "invalid"}
 	a.inspect.ready, a.inspect.tab[1] = true, resViewCookies
-	tt := ui.NewTester(a.view, 1280, 800)
+	tt := newTester(t, a.view, 1280, 800)
 	// The panes take their room on the first tick, not in the build.
 	step(tt)
 	if tt.HasText("top-secret") || !tt.HasText("2 cookies · captured headers") || !tt.HasText("1 invalid cookie headers; inspect Raw for original bytes") {
@@ -172,7 +171,7 @@ func TestInspectorDecodeSelectionDoesNotChangeBody(t *testing.T) {
 	a.flows[0].resBody = "prefix aGVsbG8 suffix"
 	a.flows[0].respHeader = http.Header{"Content-Type": {"text/plain"}}
 	openResponseBody(a)
-	tt := ui.NewTester(a.view, 1280, 800)
+	tt := newTester(t, a.view, 1280, 800)
 	reader := a.bodyText[0]
 	start := strings.Index(reader.Buffer.String(), "aGVsbG8")
 	reader.Select(start, start+7)
@@ -243,7 +242,7 @@ func TestInspectorJSONQueryReadsCompleteSideAndKeepsSource(t *testing.T) {
 				a.response = &capture.Flow{Status: 200, ResponseBody: "{", ResponseBodyFile: path, ResponseBodySize: len(body)}
 			}
 			t.Cleanup(a.jsonQuery.job.stop)
-			tt := ui.NewTester(a.view, 1280, 800)
+			tt := newTester(t, a.view, 1280, 800)
 			menu := side + " pane options"
 			if side == "Sent" {
 				menu = "Response body format"
@@ -301,7 +300,7 @@ func TestInspectorJSONQueryErrorsCancellationAndNewSource(t *testing.T) {
 	a := workspaceApp()
 	a.openJSONQuery(inspectionBody{text: `{"n":1}`, size: 200})
 	t.Cleanup(a.jsonQuery.job.stop)
-	tt := ui.NewTester(a.view, 960, 600)
+	tt := newTester(t, a.view, 960, 600)
 	if err := tt.Click("Run query"); err != nil {
 		t.Fatal(err)
 	}
@@ -366,7 +365,7 @@ func TestBodyViewReadsTheDraftAsAFormOrProtobuf(t *testing.T) {
 				a.structured[1].stop()
 				a.protobuf.stop()
 			})
-			tt := ui.NewTester(a.view, 1280, 800)
+			tt := newTester(t, a.view, 1280, 800)
 			waitInspection(t, tt, func() bool { return a.structured[1].job.answers == nil })
 			// The editor is the Body view until a format is chosen; the choice
 			// reads the draft's own bytes without changing them.
@@ -431,7 +430,7 @@ func TestInspectorStructuredBodiesAutoCopyAndOriginal(t *testing.T) {
 					a.requestDocument.structured.stop()
 				}
 			})
-			tt := ui.NewTester(a.view, 1280, 800)
+			tt := newTester(t, a.view, 1280, 800)
 			reader := &a.structured[side]
 			if strings.HasPrefix(tc.name, "sent") {
 				reader = &a.requestDocument.structured
@@ -474,7 +473,7 @@ func TestInspectorStructuredErrorsRemainVisibleAndResetOnNewFlow(t *testing.T) {
 	// MessagePack decoder, not confuse its optional format index with protobuf.
 	a.flows[0].resBody, a.flows[0].respHeader = "\x08\x01", http.Header{"Content-Type": {"application/msgpack"}}
 	t.Cleanup(a.structured[0].stop)
-	tt := ui.NewTester(a.view, 960, 600)
+	tt := newTester(t, a.view, 960, 600)
 	step(tt)
 	waitInspection(t, tt, func() bool { return a.structured[0].job.answers == nil })
 	if !tt.HasText("MessagePack requires exactly one value") {
@@ -513,7 +512,7 @@ func TestInspectorJSONColumnsReadCompleteBodiesSortAndReplace(t *testing.T) {
 	req := customColumn{Source: sourceRequestJSON, Name: "/id"}
 	a.setCustomColumns([]customColumn{large, small, req})
 	a.sort = ui.SortOrder{Column: large.id()}
-	tt := ui.NewTester(a.view, 1280, 800)
+	tt := newTester(t, a.view, 1280, 800)
 	settle := func() {
 		waitInspection(t, tt, func() bool {
 			return a.columnRead.answers == nil && len(a.columnRead.queue) == 0 && !a.columnRead.dirty
@@ -551,7 +550,7 @@ func TestInspectorGraphQLOperationsSelectFilterAndInvalidate(t *testing.T) {
 	a.flows[1].method, a.flows[1].url = "GET", "https://api.example.com/graphql?query="+url.QueryEscape(`query Search { items { id } }`)
 	a.setCustomColumns([]customColumn{graphqlColumn})
 	a.sort = ui.SortOrder{Column: graphqlColumn.id()}
-	tt := ui.NewTester(a.view, 1280, 800)
+	tt := newTester(t, a.view, 1280, 800)
 	settle := func() {
 		waitInspection(t, tt, func() bool {
 			return a.columnRead.answers == nil && len(a.columnRead.queue) == 0 && !a.columnRead.dirty
@@ -622,7 +621,7 @@ func TestInspectorGraphQLOperationsSelectFilterAndInvalidate(t *testing.T) {
 func TestDecoderShowsKeyValueTableAndInlineImage(t *testing.T) {
 	a := workspaceApp()
 	a.decoder = quickDecoder{open: true, kind: "Key-value", input: "name=vscroxy&port=8080"}
-	tt := ui.NewTester(a.view, 1100, 800)
+	tt := newTester(t, a.view, 1100, 800)
 	if err := tt.Click("Decode"); err != nil {
 		t.Fatal(err)
 	}

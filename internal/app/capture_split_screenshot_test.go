@@ -62,8 +62,8 @@ func TestCaptureSplitScreenshots(t *testing.T) {
 				if scene.narrow {
 					width, height = 980, 760
 				}
-				tt := ui.NewTester(a.view, width, height)
-				tt.SetLocale("en-US")
+				tt := newTester(t, a.view, width, height)
+				setLocale(t, tt, "en-US")
 				tt.SetDark(dark)
 				tt.SetScale(2)
 				tt.Frame()

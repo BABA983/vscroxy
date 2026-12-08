@@ -57,7 +57,7 @@ func TestChosenViewKeepsItsCloseAction(t *testing.T) {
 	a := workspaceApp()
 	a.views.views = []*captureView{{id: 1}, {id: 2, name: "Second"}}
 	a.views.active = 0
-	tt := ui.NewTester(a.view, 1440, 800)
+	tt := newTester(t, a.view, 1440, 800)
 	tt.Frame()
 	if !actionInk(t, tt, locales.CloseViewNamed("View 1")) {
 		t.Fatal("the chosen view hides its close action")
@@ -73,7 +73,7 @@ func TestOpenRequestKeepsItsActions(t *testing.T) {
 	a := workspaceApp()
 	a.openSaved(a.requests[0].key())
 	a.requestChoice = a.requests[0].key()
-	tt := ui.NewTester(a.view, 1440, 800)
+	tt := newTester(t, a.view, 1440, 800)
 	tt.Frame()
 	// Put the keyboard focus in the search field: the chosen row is not the
 	// focused row, and its actions must still have their room.
@@ -91,7 +91,7 @@ func TestOpenRequestKeepsItsActions(t *testing.T) {
 // puts them away again; the control keeps its room either way.
 func TestRequestActionsFollowThePointer(t *testing.T) {
 	a := workspaceApp()
-	tt := ui.NewTester(a.view, 1440, 800)
+	tt := newTester(t, a.view, 1440, 800)
 	showCollections(t, tt)
 	tt.Frame()
 	row, ok := tt.Find("List projects")

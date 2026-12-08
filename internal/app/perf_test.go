@@ -76,7 +76,7 @@ func BenchmarkSearch100k(b *testing.B) {
 // BenchmarkScroll100k is one frame of the table scrolled by a wheel step.
 func BenchmarkScroll100k(b *testing.B) {
 	a := benchApp(benchFlows)
-	tt := ui.NewTester(a.view, 1280, 800)
+	tt := newTester(b, a.view, 1280, 800)
 	tt.Frame()
 	step := float32(240)
 	for b.Loop() {
@@ -91,7 +91,7 @@ func BenchmarkScroll100k(b *testing.B) {
 func BenchmarkArrival100k(b *testing.B) {
 	a := benchApp(benchFlows)
 	a.flowLimit = benchFlows
-	tt := ui.NewTester(a.view, 1280, 800)
+	tt := newTester(b, a.view, 1280, 800)
 	tt.Frame()
 	next := benchFlows + 1
 	for b.Loop() {

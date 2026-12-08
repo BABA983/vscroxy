@@ -7,7 +7,6 @@ import (
 	"testing"
 
 	"github.com/baba983/vscroxy/internal/capture"
-	"github.com/egoist/mygo/ui"
 )
 
 // steadyCaptureFlow is one request as the soak's proxy publishes it: thirty
@@ -51,7 +50,7 @@ func TestAutoSelectHeapStaysFlatAtTheLimit(t *testing.T) {
 	a.iconLookup = func(string) ([]byte, bool) { return nil, false }
 	a.recount()
 	a.applyFilter()
-	tt := ui.NewTester(a.view, 1280, 800)
+	tt := newTester(t, a.view, 1280, 800)
 	tt.Frame()
 
 	var samples []float64

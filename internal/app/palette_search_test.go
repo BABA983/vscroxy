@@ -137,7 +137,7 @@ func TestPaletteSearchEntriesOpenTheirTarget(t *testing.T) {
 
 func TestCommandPaletteOpensRequestAndEnvironmentResults(t *testing.T) {
 	a := paletteTestApp()
-	tt := ui.NewTester(a.view, 1100, 720)
+	tt := newTester(t, a.view, 1100, 720)
 	tt.Key(ui.Cmd, ui.KeyK)
 	tt.Type("Create order")
 	tt.Key(0, ui.KeyEnter)
@@ -242,7 +242,7 @@ func TestPaletteUnavailableCommandKeepsReasonDetail(t *testing.T) {
 	// Commands are built in the window, as its menus and shortcuts read
 	// them; the window is made so the same list can be asked here.
 	var actions []action
-	ui.NewTester(func() { a.view(); actions = a.actions() }, 1280, 800)
+	newTester(t, func() { a.view(); actions = a.actions() }, 1280, 800)
 	var unavailable action
 	for _, item := range actions {
 		if !item.enabled && item.reason != "" {
@@ -415,7 +415,7 @@ func TestCommandPaletteShowsBroadResultOverflow(t *testing.T) {
 		a.requests[i] = savedRequest{ID: fmt.Sprintf("r%d", i), Name: fmt.Sprintf("Entry %02d", i), Method: "GET", URL: "https://api.example.com/entry"}
 	}
 	a.requestGen++
-	tt := ui.NewTester(a.view, 1100, 720)
+	tt := newTester(t, a.view, 1100, 720)
 	tt.Key(ui.Cmd, ui.KeyK)
 	tt.Type("entry")
 	if !tt.HasText("30 more results · narrow the search") {
@@ -492,7 +492,7 @@ func TestPaletteHighlightSnapshots(t *testing.T) {
 					a.appearance = appearance
 					scene.setup(a)
 					a.requestGen++
-					tt := ui.NewTester(func() { a.view() }, 1100, 800)
+					tt := newTester(t, func() { a.view() }, 1100, 800)
 					tt.SetScale(2)
 					tt.Key(ui.Cmd, ui.KeyK)
 					tt.Type(scene.query)

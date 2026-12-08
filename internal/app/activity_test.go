@@ -22,7 +22,7 @@ func TestActivityBrushFiltersWithoutLosingContext(t *testing.T) {
 	}
 	a.flows = append(a.flows, flow{id: 7, at: start.Add(100 * time.Second), host: "other.test"})
 	a.applyFilter()
-	tt := ui.NewTester(a.view, 1920, 800)
+	tt := newTester(t, a.view, 1920, 800)
 	if err := tt.Click("Search host or path"); err != nil {
 		t.Fatal(err)
 	}
@@ -111,7 +111,7 @@ func TestActivityBrushFiltersWithoutLosingContext(t *testing.T) {
 
 func TestActivityRangeIsViewLocalAndTransient(t *testing.T) {
 	a := snapshotApp()
-	tt := ui.NewTester(a.view, 1600, 800)
+	tt := newTester(t, a.view, 1600, 800)
 	if err := tt.Click("Activity time range"); err != nil {
 		t.Fatal(err)
 	}
@@ -196,7 +196,7 @@ func TestActivityBrushKeepsItsWindowWhenTheAxisMoves(t *testing.T) {
 		a.flows = append(a.flows, flow{id: i + 1, at: at, host: "example.test", method: "GET", status: 200, live: true})
 	}
 	a.applyFilter()
-	tt := ui.NewTester(a.view, 1600, 800)
+	tt := newTester(t, a.view, 1600, 800)
 	step(tt)
 	plot, ok := tt.Find("Activity time range")
 	if !ok {
@@ -254,7 +254,7 @@ func TestActivityPausedCaptureShowsOnlyRecentTraffic(t *testing.T) {
 	a.flows[0].at, a.flows[0].live = now.Add(-6*time.Minute), true
 	a.flows[1].at, a.flows[1].live = now.Add(-time.Second), true
 	a.applyFilter()
-	tt := ui.NewTester(a.view, 1600, 800)
+	tt := newTester(t, a.view, 1600, 800)
 	step(tt)
 	if a.activityCounts.total != 1 {
 		t.Fatalf("paused capture counted %d requests in the window, want only the recent one", a.activityCounts.total)

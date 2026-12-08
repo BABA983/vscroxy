@@ -58,8 +58,8 @@ func TestEnvQuickLookEditsCurrentInline(t *testing.T) {
 	a.envs = []environment{{Name: "Local", Vars: map[string]string{"baseUrl": "https://initial.example"}}}
 	a.activeEnv = "Local"
 	openCleanTab(a, "Create project", "https://api.example.com/v1/projects")
-	tt := ui.NewTester(a.view, 1500, 900)
-	tt.SetLocale("en-US")
+	tt := newTester(t, a.view, 1500, 900)
+	setLocale(t, tt, "en-US")
 	tt.Frame()
 	if err := tt.Click(locales.EnvironmentQuickLook()); err != nil {
 		t.Fatalf("no quick look eye: %v", err)

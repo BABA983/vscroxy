@@ -18,7 +18,7 @@ func TestRunnerResultsListHasAnAccessibleName(t *testing.T) {
 	a.requests = nil
 	a.runner.open = true
 	a.runner.load(nil)
-	tt := ui.NewTester(a.view, 1280, 800)
+	tt := newTester(t, a.view, 1280, 800)
 	tt.Frame()
 	label := locales.RunnerResults(0, 0)
 	if _, ok := tt.AccessByRole(ui.RoleList, label); !ok {
@@ -49,7 +49,7 @@ func TestSetupGuideExpandedLastStepClearsTheViewport(t *testing.T) {
 	a.systemProxy.checked = true
 	a.systemProxy.read = func(string) system.ProxyCheck { return system.ProxyCheck{Status: system.ProxyOff} }
 	a.iconLookup = func(string) ([]byte, bool) { return nil, false }
-	tt := ui.NewTester(a.view, 1280, 800)
+	tt := newTester(t, a.view, 1280, 800)
 	tt.Frame()
 	first, ok := tt.Find("Step 1: Start capturing")
 	if !ok {

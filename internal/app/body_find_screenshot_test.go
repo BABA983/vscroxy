@@ -29,8 +29,8 @@ func TestBodyFindToggleScreenshots(t *testing.T) {
 			a.flows[0].resBody = "error Error error"
 			a.bodyModes(a.flows[0], 0)
 			a.bodyMode[0] = 1
-			tt := ui.NewTester(a.view, 1440, 900)
-			tt.SetLocale("en-US")
+			tt := newTester(t, a.view, 1440, 900)
+			setLocale(t, tt, "en-US")
 			tt.SetDark(dark)
 			tt.SetScale(2)
 			tt.Frame()

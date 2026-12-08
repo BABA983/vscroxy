@@ -27,8 +27,8 @@ func TestTabQuickPickFiltersAndActivates(t *testing.T) {
 	openCleanTab(a, "Settings", "https://example.test/settings")
 	a.tabPicker.open = true
 	t.Cleanup(a.stopSearch)
-	tt := ui.NewTester(a.view, 1400, 900)
-	tt.SetLocale("en-US")
+	tt := newTester(t, a.view, 1400, 900)
+	setLocale(t, tt, "en-US")
 	tt.Frame()
 	tt.Frame()
 	// The picker's field is labeled with its placeholder; a placeholder is
@@ -57,8 +57,8 @@ func TestTabQuickPickCloseKey(t *testing.T) {
 	a.tabPicker.state = uikit.NewQuickPickState()
 	a.tabPicker.open = true
 	a.tabPicker.state.Query.Set("projects")
-	tt := ui.NewTester(a.view, 1400, 900)
-	tt.SetLocale("en-US")
+	tt := newTester(t, a.view, 1400, 900)
+	setLocale(t, tt, "en-US")
 	tt.Frame()
 	tt.Frame()
 	tt.Key(ui.Cmd, ui.KeyBackspace)
@@ -80,8 +80,8 @@ func TestTabQuickPickMatchesURL(t *testing.T) {
 	a.tabPicker.state = uikit.NewQuickPickState()
 	a.tabPicker.open = true
 	a.tabPicker.state.Query.Set("v1/orders")
-	tt := ui.NewTester(a.view, 1400, 900)
-	tt.SetLocale("en-US")
+	tt := newTester(t, a.view, 1400, 900)
+	setLocale(t, tt, "en-US")
 	tt.Frame()
 	tt.Frame()
 	tt.Key(0, ui.KeyEnter)
@@ -100,8 +100,8 @@ func TestTabQuickPickArrowKeysAndEscape(t *testing.T) {
 	a.tabPicker.state = uikit.NewQuickPickState()
 	a.tabPicker.open = true
 	a.tabPicker.state.Query.Set("project")
-	tt := ui.NewTester(a.view, 1400, 900)
-	tt.SetLocale("en-US")
+	tt := newTester(t, a.view, 1400, 900)
+	setLocale(t, tt, "en-US")
 	tt.Frame()
 	tt.Frame()
 	if a.tabPicker.state.Selected.Peek() != 0 {
@@ -137,8 +137,8 @@ func TestTabQuickPickClosedTabRestores(t *testing.T) {
 	a.tabPicker.state = uikit.NewQuickPickState()
 	a.tabPicker.open = true
 	a.tabPicker.state.Query.Set("archive")
-	tt := ui.NewTester(a.view, 1400, 900)
-	tt.SetLocale("en-US")
+	tt := newTester(t, a.view, 1400, 900)
+	setLocale(t, tt, "en-US")
 	tt.Frame()
 	tt.Frame()
 	if !tt.HasText(locales.RecentlyClosedGroup()) || !tt.HasText("Archive project") {
@@ -156,7 +156,7 @@ func TestTabQuickPickClosedTabRestores(t *testing.T) {
 func TestTabQuickPickCommandHasAKey(t *testing.T) {
 	a := workspaceApp()
 	openCleanTab(a, "Projects", "https://example.test/projects")
-	tt := ui.NewTester(a.view, 1200, 800)
+	tt := newTester(t, a.view, 1200, 800)
 	tt.Frame()
 	command := pick(a.actions(), "tabs.search")
 	if command.id != "tabs.search" || !command.enabled {
@@ -177,8 +177,8 @@ func TestTabQuickPickCommandHasAKey(t *testing.T) {
 func TestRightSidebarOnlyOnRequests(t *testing.T) {
 	a := workspaceApp()
 	a.rightSidebar.open = true
-	tt := ui.NewTester(a.view, 1400, 900)
-	tt.SetLocale("en-US")
+	tt := newTester(t, a.view, 1400, 900)
+	setLocale(t, tt, "en-US")
 	tt.Frame()
 	if a.rightSidebarShown() || tt.HasText(locales.VariablesInRequest()) {
 		t.Fatal("the right sidebar showed on Live")
@@ -197,8 +197,8 @@ func TestRightSidebarOnlyOnRequests(t *testing.T) {
 func TestRightSidebarDefaultsRunsForSavedRequests(t *testing.T) {
 	a := workspaceApp()
 	a.rightSidebar.open = true
-	tt := ui.NewTester(a.view, 1500, 900)
-	tt.SetLocale("en-US")
+	tt := newTester(t, a.view, 1500, 900)
+	setLocale(t, tt, "en-US")
 	openCleanTab(a, "Draft", "https://example.test/draft")
 	step(tt)
 	tt.Frame()
@@ -253,8 +253,8 @@ func rightSidebarApp(t *testing.T) (*app, *requestDocument) {
 func TestRightSidebarVariablesResolveAndAdd(t *testing.T) {
 	a, _ := rightSidebarApp(t)
 	a.rightSidebar.tab = 0
-	tt := ui.NewTester(a.view, 1500, 900)
-	tt.SetLocale("en-US")
+	tt := newTester(t, a.view, 1500, 900)
+	setLocale(t, tt, "en-US")
 	tt.Frame()
 	tt.Frame()
 	for _, text := range []string{locales.VariablesInRequest(), "baseUrl", "https://api.example.com", "missing", locales.NotDefinedInAnyScope(), locales.Add()} {
@@ -331,8 +331,8 @@ func TestRightSidebarCodeKeepsOrResolvesVariables(t *testing.T) {
 	a, _ := rightSidebarApp(t)
 	a.rightSidebar.tab = 1
 	a.rightSidebar.codeKeep = true
-	tt := ui.NewTester(a.view, 1500, 900)
-	tt.SetLocale("en-US")
+	tt := newTester(t, a.view, 1500, 900)
+	setLocale(t, tt, "en-US")
 	tt.Frame()
 	tt.Frame()
 	if a.rightSidebar.codeView == nil || !strings.Contains(a.rightSidebar.codeView.Buffer.String(), "{{baseUrl}}") {
@@ -376,8 +376,8 @@ func TestSearchResourceDetailHidesWhenNarrow(t *testing.T) {
 	a := searchScreenshotApp()
 	t.Cleanup(a.stopSearch)
 	a.sidebarWidth = 220
-	tt := ui.NewTester(a.view, 1400, 900)
-	tt.SetLocale("en-US")
+	tt := newTester(t, a.view, 1400, 900)
+	setLocale(t, tt, "en-US")
 	tt.Frame()
 	tt.Frame()
 	if tt.HasText("Workspace/Orders") {
@@ -403,8 +403,8 @@ func TestSearchPreserveCaseToggle(t *testing.T) {
 	prepareSearch(t, a, "shape", "shapeRef")
 	a.sidebarMode = sidebarSearch
 	a.searchAll.replace.open = true
-	tt := ui.NewTester(a.view, 1200, 800)
-	tt.SetLocale("en-US")
+	tt := newTester(t, a.view, 1200, 800)
+	setLocale(t, tt, "en-US")
 	tt.Frame()
 	tt.Frame()
 	if err := tt.Click(locales.PreserveCase()); err != nil {
@@ -450,8 +450,8 @@ func TestSearchScopeFilterSkipsSources(t *testing.T) {
 
 	// The chip is the same switch from the view.
 	a.searchAll.scopeOff = nil
-	tt := ui.NewTester(a.view, 1200, 800)
-	tt.SetLocale("en-US")
+	tt := newTester(t, a.view, 1200, 800)
+	setLocale(t, tt, "en-US")
 	a.sidebarMode = sidebarSearch
 	step(tt)
 	if err := tt.Click(locales.SearchInSource(locales.SearchScopeVariables())); err != nil {
@@ -471,8 +471,8 @@ func TestReplaceAllConfirmsBeforeWriting(t *testing.T) {
 	prepareSearch(t, a, "token", "scope")
 	a.sidebarMode = sidebarSearch
 	a.searchAll.replace.open = true
-	tt := ui.NewTester(a.view, 1200, 800)
-	tt.SetLocale("en-US")
+	tt := newTester(t, a.view, 1200, 800)
+	setLocale(t, tt, "en-US")
 	tt.Frame()
 	tt.Frame()
 	if err := tt.Click(locales.ReplaceAll()); err != nil {
@@ -527,8 +527,8 @@ func TestTabQuickPickScreenshots(t *testing.T) {
 			tester := func(a *app, width, height float32) *ui.Tester {
 				t.Helper()
 				a.appearance = appearance
-				tt := ui.NewTester(a.view, width, height)
-				tt.SetLocale("en-US")
+				tt := newTester(t, a.view, width, height)
+				setLocale(t, tt, "en-US")
 				tt.SetDark(dark)
 				tt.SetScale(scale)
 				tt.Frame()
@@ -650,8 +650,8 @@ func TestTabQuickPickScreenshots(t *testing.T) {
 func TestUnresolvedVariablesChipOpensTheSidebar(t *testing.T) {
 	a, d := rightSidebarApp(t)
 	a.rightSidebar.open = false
-	tt := ui.NewTester(a.view, 1500, 900)
-	tt.SetLocale("en-US")
+	tt := newTester(t, a.view, 1500, 900)
+	setLocale(t, tt, "en-US")
 	tt.Frame()
 	tt.Frame()
 	chip := locales.VariablesUnresolved(1)

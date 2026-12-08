@@ -28,8 +28,8 @@ func TestUndoScreenshots(t *testing.T) {
 		t.Run(appearance+"-toast", func(t *testing.T) {
 			a := deleteTestApp()
 			a.appearance = appearance
-			tt := ui.NewTester(a.view, 1280, 800)
-			tt.SetLocale("en-US")
+			tt := newTester(t, a.view, 1280, 800)
+			setLocale(t, tt, "en-US")
 			tt.SetScale(2)
 			tt.Frame()
 			if err := tt.Click("api.example.com/projects"); err != nil {
@@ -60,8 +60,8 @@ func TestUndoScreenshots(t *testing.T) {
 				if !a.undoHistory().CanUndo() || !a.undoHistory().CanRedo() {
 					t.Fatal("palette fixture needs both an undo and a redo")
 				}
-				tt := ui.NewTester(a.view, 1280, 800)
-				tt.SetLocale("en-US")
+				tt := newTester(t, a.view, 1280, 800)
+				setLocale(t, tt, "en-US")
 				tt.SetScale(2)
 				tt.Key(ui.Cmd, ui.KeyK)
 				tt.Type(scene.query)

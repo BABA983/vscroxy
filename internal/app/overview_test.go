@@ -3,8 +3,6 @@ package app
 import (
 	"strings"
 	"testing"
-
-	"github.com/egoist/mygo/ui"
 )
 
 func TestBuildOverviewCountsAppsDomainsStatusesAndBytes(t *testing.T) {
@@ -42,7 +40,7 @@ func TestOverviewReportIsMarkdownWithEscapedCells(t *testing.T) {
 
 func TestOverviewPageShowsSessionAndSelection(t *testing.T) {
 	a := workspaceApp()
-	tt := ui.NewTester(a.view, 1200, 800)
+	tt := newTester(t, a.view, 1200, 800)
 	if err := tt.Click("Overview"); err != nil {
 		t.Fatal(err)
 	}
@@ -71,7 +69,7 @@ func TestOverviewRepaintReusesCachedStats(t *testing.T) {
 		t.Fatalf("unchanged inputs rebuilt: %d", a.overviewCache.builds)
 	}
 	a.openOverview()
-	tt := ui.NewTester(a.view, 1200, 800)
+	tt := newTester(t, a.view, 1200, 800)
 	tt.Frame()
 	tt.Frame()
 	builds := a.overviewCache.builds

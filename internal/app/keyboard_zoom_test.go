@@ -20,8 +20,8 @@ import (
 // open, as VS Code's settings editor does.
 func TestSettingsTabClosesWithCloseNotEscape(t *testing.T) {
 	a := settingsTestApp()
-	tt := ui.NewTester(a.view, 900, 700)
-	tt.SetLocale("en-US")
+	tt := newTester(t, a.view, 900, 700)
+	setLocale(t, tt, "en-US")
 	tt.Frame()
 	a.openSettings(0)
 	step(tt)
@@ -44,8 +44,8 @@ func TestSettingsTabClosesWithCloseNotEscape(t *testing.T) {
 // the search field into its results, and Enter reveals the setting they name.
 func TestSettingsSearchResultEnterRevealsSetting(t *testing.T) {
 	a := settingsTestApp()
-	tt := ui.NewTester(a.view, 900, 900)
-	tt.SetLocale("en-US")
+	tt := newTester(t, a.view, 900, 900)
+	setLocale(t, tt, "en-US")
 	tt.Frame()
 	a.openSettings(0) // focuses the search
 	a.settingsQuery = "proxy.port"
@@ -75,8 +75,8 @@ func TestSettingsSearchResultEnterRevealsSetting(t *testing.T) {
 func TestCollectionRunCommandOpensRunnerForSelectedCollection(t *testing.T) {
 	a := workspaceApp()
 	a.openSaved(a.requests[0].key()) // Workspace/API
-	tt := ui.NewTester(a.view, 1280, 800)
-	tt.SetLocale("en-US")
+	tt := newTester(t, a.view, 1280, 800)
+	setLocale(t, tt, "en-US")
 	tt.Frame()
 	tt.Key(ui.Cmd, ui.KeyK)
 	tt.Frame()
@@ -106,8 +106,8 @@ func TestZoomCommandsPersist(t *testing.T) {
 	// The window's zoom is read from the window after each command: the view
 	// runs once, so a value read in it would keep the level it opened at.
 	var ctx *ui.Context
-	tt := ui.NewTester(func() { ctx = ui.Current(); a.view() }, 1280, 800)
-	tt.SetLocale("en-US")
+	tt := newTester(t, func() { ctx = ui.Current(); a.view() }, 1280, 800)
+	setLocale(t, tt, "en-US")
 	tt.Frame()
 	tt.Key(ui.Cmd, ui.KeyEqual)
 	tt.Frame()
@@ -149,8 +149,8 @@ func TestRequestEditorKeepsItsHeightAt200Percent(t *testing.T) {
 	}
 	a.inspect.tab[0] = composeTabHeaders
 	var ctx *ui.Context
-	tt := ui.NewTester(func() { ctx = ui.Current(); a.view() }, 1280, 800)
-	tt.SetLocale("en-US")
+	tt := newTester(t, func() { ctx = ui.Current(); a.view() }, 1280, 800)
+	setLocale(t, tt, "en-US")
 	tt.SetZoom(2)
 	tt.Frame()
 	tt.Frame()

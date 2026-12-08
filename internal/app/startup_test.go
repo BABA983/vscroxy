@@ -12,7 +12,6 @@ import (
 	"github.com/baba983/vscroxy/internal/lifecycle"
 	"github.com/baba983/vscroxy/internal/perf"
 	"github.com/baba983/vscroxy/internal/uikit"
-	"github.com/egoist/mygo/ui"
 )
 
 func TestDiagnosticsBundleIncludesStartupMarks(t *testing.T) {
@@ -63,7 +62,7 @@ func TestFirstFrameStartsWatchdogUnderStartupLifetime(t *testing.T) {
 	a.startupLifetime = lifecycle.NewDisposableStore()
 	a.clock = async.NewFakeClock()
 	a.watchdogArmed = true
-	ui.NewTester(a.view, 1280, 800)
+	newTester(t, a.view, 1280, 800)
 	if a.uiWatchdog == nil {
 		t.Fatal("first frame did not start the watchdog")
 	}

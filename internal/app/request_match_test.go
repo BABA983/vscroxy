@@ -91,7 +91,7 @@ func TestCapturedRequestMatchControlsShowAmbiguityAndOpenTheChosenRequest(t *tes
 	}
 	f := a.flows[0]
 	f.path, f.url = "/projects/73", "https://api.example.com/projects/73"
-	tt := ui.NewTester(func() {
+	tt := newTester(t, func() {
 		c := ui.Current()
 		ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill)).Children(func() {
 			ui.Box().Style(s.Height(400))
@@ -146,7 +146,7 @@ func TestCapturedRequestMatchSavesExampleWithoutSendingOrSavingDraftEdits(t *tes
 	a.flows[0] = f
 	a.inspectCapture(f.id)
 	a.page = pageLive
-	tt := ui.NewTester(a.view, 1280, 760)
+	tt := newTester(t, a.view, 1280, 760)
 	// One match opens its request directly: the row is the link, not a menu.
 	if err := tt.Click("Saved: List projects"); err != nil {
 		t.Fatal(err)
@@ -227,7 +227,7 @@ func TestCapturedHeaderRhythm(t *testing.T) {
 				}
 				a.inspectCapture(a.flows[0].id)
 				a.page = pageLive
-				tt := ui.NewTester(a.view, float32(width), 760)
+				tt := newTester(t, a.view, float32(width), 760)
 				tt.Frame()
 				tt.Frame()
 				rows := a.capturedRowHandlesFor(a.live)
@@ -278,7 +278,7 @@ func TestCapturedSavedLinkFitsALongName(t *testing.T) {
 	a.requests[0].Name = name
 	a.inspectCapture(a.flows[0].id)
 	a.page = pageLive
-	tt := ui.NewTester(a.view, 1280, 760)
+	tt := newTester(t, a.view, 1280, 760)
 	tt.Frame()
 	tt.Frame()
 	link, ok := tt.Find(locales.SavedRequest(name))

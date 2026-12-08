@@ -155,7 +155,7 @@ func TestGlobalSearchOptionsChangeMatches(t *testing.T) {
 		t.Fatal("the Search view did not keep the invalid regexp error")
 	}
 	a.sidebarMode = sidebarSearch
-	tt := ui.NewTester(a.view, 1000, 720)
+	tt := newTester(t, a.view, 1000, 720)
 	tt.Frame()
 	if !tt.HasText(searchProblemText(a.searchAll.problem)) {
 		t.Errorf("the invalid regexp error is not shown: %v", tt.Texts())
@@ -277,7 +277,7 @@ func TestGlobalSearchCommandsAreRegistered(t *testing.T) {
 	t.Cleanup(a.stopSearch)
 	a.searchAll.input = "findme"
 	a.workbench.sidebarHidden = true
-	tt := ui.NewTester(a.view, 1100, 760)
+	tt := newTester(t, a.view, 1100, 760)
 	tt.Frame()
 	for _, want := range []struct {
 		id, label string
@@ -331,7 +331,7 @@ func TestGlobalSearchClickOpensResult(t *testing.T) {
 		{source: searchFlows, key: "1", resource: "GET https://api.example.com/findme-flow", field: locales.RequestBody(),
 			kind: searchFieldFlowBody, text: "{\"findme\":1}", start: 2, end: 8, flowID: 1, side: 0},
 	}
-	tt := ui.NewTester(a.view, 1100, 760)
+	tt := newTester(t, a.view, 1100, 760)
 	tt.Frame()
 	if err := tt.Click(locales.OpenSearchResult(a.searchAll.results[0].resource)); err != nil {
 		t.Fatal(err)

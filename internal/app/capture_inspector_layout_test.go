@@ -15,8 +15,8 @@ import (
 // below the window and clipped by it.
 func TestSettingsScrollReachesItsLastRow(t *testing.T) {
 	a := workspaceApp()
-	tt := ui.NewTester(a.view, 1280, 700)
-	tt.SetLocale("en-US")
+	tt := newTester(t, a.view, 1280, 700)
+	setLocale(t, tt, "en-US")
 	tt.Frame()
 	if err := tt.Click("api.example.com/projects"); err != nil {
 		t.Fatalf("select the capture: %v", err)
@@ -68,8 +68,8 @@ func TestEmptyCaptureFillsTheWindow(t *testing.T) {
 	a.recount()
 	a.applyFilter()
 	const width = 1280
-	tt := ui.NewTester(a.view, width, 700)
-	tt.SetLocale("en-US")
+	tt := newTester(t, a.view, width, 700)
+	setLocale(t, tt, "en-US")
 	tt.Frame()
 	tt.Frame()
 
@@ -96,8 +96,8 @@ func TestCapturedHeaderRowsStayOneLineWithTheWholeValueOnHover(t *testing.T) {
 	a.flows[0].respHeader.Set("Access-Control-Expose-Headers", "x-request-id, x-trace-id, x-correlation-id, x-session-id, x-client-version, x-feature-flags, x-rate-limit")
 	a.flows[0].respHeader.Set("Cache-Control", "no-store")
 
-	tt := ui.NewTester(a.view, 1280, 800)
-	tt.SetLocale("en-US")
+	tt := newTester(t, a.view, 1280, 800)
+	setLocale(t, tt, "en-US")
 	tt.Frame()
 	if err := tt.Click("api.example.com/projects"); err != nil {
 		t.Fatalf("select the capture: %v", err)
@@ -159,8 +159,8 @@ func TestCapturedHeaderRowsStayOneLineWithTheWholeValueOnHover(t *testing.T) {
 func TestResponseTabsFitTheirStrip(t *testing.T) {
 	for _, width := range []int{1280, 960} {
 		g := NewGallery("capture-traffic")
-		tt := ui.NewTester(g.View, float32(width), 800)
-		tt.SetLocale("en-US")
+		tt := newTester(t, g.View, float32(width), 800)
+		setLocale(t, tt, "en-US")
 		tt.Frame()
 
 		strip, ok := tt.Find(locales.ResponsePaneName())

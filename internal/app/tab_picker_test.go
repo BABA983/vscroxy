@@ -18,8 +18,8 @@ func TestTabPickerHighlightsOnlyTheKeyboardSelection(t *testing.T) {
 		a.addDocument(savedRequest{Name: fmt.Sprintf("Tab %d", i), Method: "POST",
 			URL: fmt.Sprintf("https://api.example.com/item/%d", i)}, "")
 	}
-	tt := ui.NewTester(a.view, 1280, 800)
-	tt.SetLocale("en-US")
+	tt := newTester(t, a.view, 1280, 800)
+	setLocale(t, tt, "en-US")
 	tt.Frame()
 	open := fmt.Sprintf("%s (%d)", locales.SearchOpenTabs(), len(a.tabsGroup().tabs()))
 	if err := tt.Click(open); err != nil {

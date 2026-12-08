@@ -13,7 +13,7 @@ import (
 func TestMoreClickAreaFillsTheHeader(t *testing.T) {
 	a := workspaceApp()
 	a.addDocument(savedRequest{Name: "One", Method: "GET", URL: "https://api.example.com/one"}, "")
-	tt := ui.NewTester(a.view, 1280, 800)
+	tt := newTester(t, a.view, 1280, 800)
 	tt.Frame()
 	more, ok := tt.Find(locales.More())
 	if !ok {
@@ -33,7 +33,7 @@ func TestMoreClickAreaFillsTheHeader(t *testing.T) {
 func TestMoreOpensOnTheFirstClickAfterOpeningARequest(t *testing.T) {
 	a := workspaceApp()
 	a.sidebarMode = sidebarCollections
-	tt := ui.NewTester(a.view, 1280, 800)
+	tt := newTester(t, a.view, 1280, 800)
 	tt.Frame()
 	if err := tt.Click("Collections"); err != nil {
 		t.Fatal(err)

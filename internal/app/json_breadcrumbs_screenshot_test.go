@@ -54,8 +54,8 @@ func TestBreadcrumbScreenshots(t *testing.T) {
 						a.bodySideView(a.flows[0], 0)
 					})
 				}
-				tt := ui.NewTester(view, 1100, 640)
-				tt.SetLocale("en-US")
+				tt := newTester(t, view, 1100, 640)
+				setLocale(t, tt, "en-US")
 				tt.SetScale(2)
 				tt.Frame()
 				text := a.bodyText[0].Buffer.String()

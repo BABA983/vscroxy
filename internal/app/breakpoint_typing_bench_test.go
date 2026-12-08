@@ -7,7 +7,6 @@ import (
 	"time"
 
 	"github.com/baba983/vscroxy/internal/capture"
-	"github.com/egoist/mygo/ui"
 )
 
 // benchmarkBreakpointBody renders the paused dialog with a body of size MiB
@@ -25,8 +24,8 @@ func benchmarkBreakpointBody(b *testing.B, sizeMiB int) {
 		Body: body,
 	}
 	a.showBreakpoint(a.bp)
-	tt := ui.NewTester(a.view, 1280, 800)
-	tt.SetLocale("en-US")
+	tt := newTester(b, a.view, 1280, 800)
+	setLocale(b, tt, "en-US")
 	tt.Frame()
 	if err := tt.Click("Body"); err != nil {
 		b.Fatal(err)

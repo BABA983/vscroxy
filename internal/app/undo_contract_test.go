@@ -233,7 +233,7 @@ func TestUndoRefusesGroupWhenAFileChangedOnDisk(t *testing.T) {
 func TestTextFieldKeepsUndoShortcutWhileFocused(t *testing.T) {
 	a := deleteTestApp()
 	a.deleteFlows([]flow{a.flows[0]})
-	tt := ui.NewTester(a.view, 1280, 800)
+	tt := newTester(t, a.view, 1280, 800)
 	tt.Frame()
 	// The palette's field is a text field with its own undo history. Its
 	// focus is set by the frame itself, unlike a label a click may miss.

@@ -63,14 +63,14 @@ func TestOutlineNarrowScreenshots(t *testing.T) {
 				a.bodyModes(a.flows[0], 0)
 				a.bodyMode[0] = 1
 				a.outline.open = true
-				tt := ui.NewTester(func() {
+				tt := newTester(t, func() {
 					c := ui.Current()
 					c.SetTheme(uikit.Theme(dark))
 					ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill), s.Padding(8)).Children(func() {
 						a.bodySideView(a.flows[0], 0)
 					})
 				}, scene.pane+16, 540)
-				tt.SetLocale("en-US")
+				setLocale(t, tt, "en-US")
 				tt.SetDark(dark)
 				tt.SetScale(2)
 				tt.Frame()
@@ -165,11 +165,11 @@ func TestOutlineCollapsedChromeScreenshots(t *testing.T) {
 			a.bodyModes(a.flows[0], 0)
 			a.bodyMode[0] = 1
 			a.outline.open = true
-			tt := ui.NewTester(func() {
+			tt := newTester(t, func() {
 				ui.Current().SetTheme(uikit.Theme(dark))
 				ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill), s.Padding(8)).Children(func() { a.bodySideView(a.flows[0], 0) })
 			}, 516, 540)
-			tt.SetLocale("en-US")
+			setLocale(t, tt, "en-US")
 			tt.SetDark(dark)
 			tt.SetScale(2)
 			tt.Frame()

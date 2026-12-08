@@ -302,7 +302,7 @@ func TestVariablesTablePersistsAndResetsCurrent(t *testing.T) {
 	a.envs = []environment{{Name: "Local", Vars: map[string]string{"base": "shared"}, Current: map[string]string{"base": "private"}}}
 	a.activeEnv = "Local"
 	a.openVars()
-	tt := ui.NewTester(a.view, 1280, 800)
+	tt := newTester(t, a.view, 1280, 800)
 	if err := tt.Click("Persist current value 1"); err != nil {
 		t.Fatal(err)
 	}
@@ -474,7 +474,7 @@ func TestVariableCompletionAndHoverInURL(t *testing.T) {
 	a.activeEnv = "Local"
 	openDraft(a, a.flows[0])
 	a.composeURL = ""
-	tt := ui.NewTester(a.view, 1280, 800)
+	tt := newTester(t, a.view, 1280, 800)
 	tt.Frame()
 	a.urlInput.Focus()
 	tt.Frame()
@@ -510,7 +510,7 @@ func TestVariableCompletionInBodyEditor(t *testing.T) {
 	openDraft(a, a.flows[0])
 	d := a.requestDocument
 	d.composeTab, d.bodyMode, d.composeBody = composeTabBody, "Raw", ""
-	tt := ui.NewTester(a.view, 1280, 800)
+	tt := newTester(t, a.view, 1280, 800)
 	if err := tt.Click("Request body"); err != nil {
 		t.Fatal(err)
 	}
@@ -532,7 +532,7 @@ func TestVariableCompletionInHeaderAndAuthFields(t *testing.T) {
 	d := a.requestDocument
 	d.composeTab = composeTabHeaders
 	d.headerRows = []request.Field{{Name: "X-Test"}}
-	tt := ui.NewTester(a.view, 1280, 800)
+	tt := newTester(t, a.view, 1280, 800)
 	if err := tt.Click("header value 1"); err != nil {
 		t.Fatal(err)
 	}
@@ -575,7 +575,7 @@ func TestVariableHoverInBodyEditor(t *testing.T) {
 	openDraft(a, a.flows[0])
 	d := a.requestDocument
 	d.composeTab, d.bodyMode, d.composeBody = composeTabBody, "Raw", "{{baseUrl}}"
-	tt := ui.NewTester(a.view, 1280, 800)
+	tt := newTester(t, a.view, 1280, 800)
 	tt.Frame()
 	if d.bodyEditor == nil || d.bodyEditor.OnHover == nil {
 		t.Fatal("body editor hover is not wired")

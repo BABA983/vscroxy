@@ -262,11 +262,11 @@ func shortcutHelpApp(t *testing.T) (*app, *requestDocument, *ui.Tester, func() b
 	// The window's context outlives the mount: the focus it holds is what
 	// takesText reads, whenever the test asks.
 	var c *ui.Context
-	tt := ui.NewTester(func() {
+	tt := newTester(t, func() {
 		c = ui.Current()
 		a.view()
 	}, 1280, 800)
-	tt.SetLocale("en-US")
+	setLocale(t, tt, "en-US")
 	tt.Frame()
 	return a, d, tt, func() bool { return c.FocusTakesText() }
 }
@@ -346,7 +346,7 @@ func TestCollectionTreeRowKeysActOnTheFocusedRow(t *testing.T) {
 	a.page = pageRequest
 	a.sidebarMode = sidebarCollections
 	a.showRequestWorkspace()
-	tt := ui.NewTester(a.view, 1280, 800)
+	tt := newTester(t, a.view, 1280, 800)
 	tt.Frame()
 	if err := tt.Click("List projects"); err != nil {
 		t.Fatalf("focus the request row: %v", err)

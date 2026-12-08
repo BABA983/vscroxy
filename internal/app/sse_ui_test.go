@@ -3,8 +3,6 @@ package app
 import (
 	"fmt"
 	"testing"
-
-	"github.com/egoist/mygo/ui"
 )
 
 // The SSE dialog names itself once: the state is a pill beside the title,
@@ -14,7 +12,7 @@ func TestSSESessionTitleStateAndActions(t *testing.T) {
 	a := workspaceApp()
 	a.sse.open = true
 	a.sse.session = &sseSession{state: "Connected"}
-	tt := ui.NewTester(a.view, 1280, 800)
+	tt := newTester(t, a.view, 1280, 800)
 	tt.Frame()
 	tt.Frame()
 	if !tt.HasText("SSE session") || !tt.HasText("Connected") {
@@ -43,7 +41,7 @@ func TestSSEDialogActionsStayInsideTheWindow(t *testing.T) {
 			a.sse.open = true
 			a.sse.url = "https://api.example.com/events"
 			a.sse.session = &sseSession{state: "Connected"}
-			tt := ui.NewTester(a.view, float32(size[0]), float32(size[1]))
+			tt := newTester(t, a.view, float32(size[0]), float32(size[1]))
 			tt.Frame()
 			tt.Frame()
 			for _, label := range []string{"Reconnect", "Stop SSE", "Copy shown SSE data", "Stop & close"} {

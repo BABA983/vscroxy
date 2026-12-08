@@ -144,7 +144,7 @@ func TestCaptureGroupFocusCommandsAndShortcuts(t *testing.T) {
 	a := splitTestApp(t)
 	groupFilter(a, 0, "errors", "first")
 	groupFilter(a, 1, "host:other.test", "second")
-	tt := ui.NewTester(a.view, 1500, 900)
+	tt := newTester(t, a.view, 1500, 900)
 	tt.Frame()
 	if a.views.focus != 1 || a.query != "second" {
 		t.Fatalf("split started in group %d showing %q", a.views.focus, a.query)
@@ -183,7 +183,7 @@ func TestBulkActionUsesOnlyFocusedGroupsVisibleSelection(t *testing.T) {
 	a.views.captureGroupFields(a, view1)
 	view2 := a.views.viewByID(a.views.groups[1])
 	view2.chosen.Add(4)
-	tt := ui.NewTester(a.view, 1500, 900)
+	tt := newTester(t, a.view, 1500, 900)
 	tt.Frame()
 	if got := groupChosen(a, 0); !slices.Equal(got, []int{2}) {
 		t.Fatalf("group 1 kept hidden rows in its choice: %v", got)
@@ -286,7 +286,7 @@ func TestCaptureSplitShowsDataRowsInBothGroups(t *testing.T) {
 	a.views.captureGroupFields(a, view2)
 	// Each group's own divider state decides how much room its table gets.
 	view1.tablePercent, view2.tablePercent = 20, 80
-	tt := ui.NewTester(a.view, 1500, 900)
+	tt := newTester(t, a.view, 1500, 900)
 	step(tt)
 	tt.Frame()
 	dividers := groupDividers(tt)
@@ -397,7 +397,7 @@ func TestCaptureSplitRowClickSelectsAndFocusesItsGroup(t *testing.T) {
 	a := splitTestApp(t)
 	groupFilter(a, 0, "errors", "")
 	groupFilter(a, 1, "host:other.test", "")
-	tt := ui.NewTester(a.view, 1500, 900)
+	tt := newTester(t, a.view, 1500, 900)
 	step(tt)
 	tt.Frame()
 	row := func(prefix string) ui.AccessInfo {

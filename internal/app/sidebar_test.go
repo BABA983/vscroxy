@@ -4,8 +4,6 @@ import (
 	"fmt"
 	"slices"
 	"testing"
-
-	"github.com/egoist/mygo/ui"
 )
 
 // The sidebar shows one half at a time. Traffic folds like a pane view: a
@@ -22,7 +20,7 @@ func TestSidebarHalvesShareTheMiddle(t *testing.T) {
 			URL:        fmt.Sprintf("https://api.example.com/projects/%d", i+2),
 		})
 	}
-	tt := ui.NewTester(a.view, 1280, 800)
+	tt := newTester(t, a.view, 1280, 800)
 	step(tt)
 	if _, ok := tt.Find("Search collections"); ok {
 		t.Fatal("the Traffic half shows the collections")
@@ -65,7 +63,7 @@ func TestSidebarHalvesShareTheMiddle(t *testing.T) {
 // heading, search and rows in the same window.
 func TestSidebarTrafficStaysVisibleInShortWindow(t *testing.T) {
 	a := workspaceApp()
-	tt := ui.NewTester(a.view, 960, 600)
+	tt := newTester(t, a.view, 960, 600)
 	step(tt)
 	tt.Frame()
 	for _, label := range []string{"All requests", "Errors", "Slow", "Pinned", "Overview"} {

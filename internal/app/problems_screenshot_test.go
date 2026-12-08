@@ -8,7 +8,6 @@ import (
 
 	"github.com/baba983/vscroxy/internal/markers"
 	"github.com/baba983/vscroxy/locales"
-	"github.com/egoist/mygo/ui"
 )
 
 // TestProblemsScreenshots captures the panel with every severity in both
@@ -52,7 +51,7 @@ func TestProblemsScreenshots(t *testing.T) {
 			})
 			a.openProblems()
 
-			tt := ui.NewTester(a.view, 1440, 900)
+			tt := newTester(t, a.view, 1440, 900)
 			tt.SetScale(2)
 			tt.Frame()
 			if !tt.HasText(locales.Problems()) || !tt.HasText(locales.ProblemError()) ||

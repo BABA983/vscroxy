@@ -189,7 +189,7 @@ func TestURLHistoryYieldsToVariableCompletion(t *testing.T) {
 	a.urlHistory.add("https://older.example")
 	openDraft(a, a.flows[0])
 	a.composeURL = ""
-	tt := ui.NewTester(a.view, 1280, 800)
+	tt := newTester(t, a.view, 1280, 800)
 	tt.Frame()
 	a.urlInput.Focus()
 	tt.Frame()
@@ -225,7 +225,7 @@ func TestURLHistoryYieldsToVariableCompletion(t *testing.T) {
 func TestFilterHistoryRecordsEnterAndBlur(t *testing.T) {
 	a := workspaceApp()
 	a.views.init(a, "")
-	tt := ui.NewTester(a.view, 1280, 700)
+	tt := newTester(t, a.view, 1280, 700)
 	tt.Frame()
 	if err := tt.Click("Search host or path"); err != nil {
 		t.Fatal(err)
@@ -255,7 +255,7 @@ func TestFilterHistoryYieldsToOpenSuggestions(t *testing.T) {
 	a := workspaceApp()
 	a.views.init(a, "")
 	a.filterHistory.add("https://first.example")
-	tt := ui.NewTester(a.view, 1280, 700)
+	tt := newTester(t, a.view, 1280, 700)
 	tt.Frame()
 	if err := tt.Click("Search host or path"); err != nil {
 		t.Fatal(err)
@@ -282,7 +282,7 @@ func TestFilterHistoryYieldsToOpenSuggestions(t *testing.T) {
 func TestFilterHistoryIgnoresASuggestionPick(t *testing.T) {
 	a := workspaceApp()
 	a.views.init(a, "")
-	tt := ui.NewTester(a.view, 1280, 700)
+	tt := newTester(t, a.view, 1280, 700)
 	tt.Frame()
 	if err := tt.Click("Search host or path"); err != nil {
 		t.Fatal(err)

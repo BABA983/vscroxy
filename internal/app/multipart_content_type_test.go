@@ -32,8 +32,8 @@ func multipartContentTypeApp(t *testing.T) *app {
 // row's content type.
 func TestMultipartContentTypeColumnTogglesFromTheTableMenu(t *testing.T) {
 	a := multipartContentTypeApp(t)
-	tt := ui.NewTester(a.view, 1280, 800)
-	tt.SetLocale("en-US")
+	tt := newTester(t, a.view, 1280, 800)
+	setLocale(t, tt, "en-US")
 	tt.Frame()
 	if tt.HasText(locales.ContentTypeOfRow(locales.Field(), 2)) {
 		t.Fatal("the Content type column is shown before the menu turns it on")
@@ -83,8 +83,8 @@ func TestMultipartContentTypeScreenshots(t *testing.T) {
 			t.Run(fmt.Sprintf("%s-%dx", appearance, scale), func(t *testing.T) {
 				a := multipartContentTypeApp(t)
 				a.showFieldContentTypes = true
-				tt := ui.NewTester(a.view, 1440, 900)
-				tt.SetLocale("en-US")
+				tt := newTester(t, a.view, 1440, 900)
+				setLocale(t, tt, "en-US")
 				tt.SetDark(dark)
 				tt.SetScale(float32(scale))
 				tt.MoveTo(ui.Point{X: 1, Y: 1})

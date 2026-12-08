@@ -13,8 +13,8 @@ func TestContextMenuOpensAtThePointerAndMarksItsRow(t *testing.T) {
 	a := workspaceApp()
 	a.sidebarMode = sidebarCollections
 	a.requests = append(a.requests, savedRequest{Name: "Second", Collection: "Workspace/API", Method: "POST", URL: "https://api.example.com/second"})
-	tt := ui.NewTester(a.view, 1400, 900)
-	tt.SetLocale("en-US")
+	tt := newTester(t, a.view, 1400, 900)
+	setLocale(t, tt, "en-US")
 	tt.Frame()
 	tt.Frame()
 	if err := tt.Click("List projects"); err != nil {

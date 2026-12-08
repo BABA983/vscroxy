@@ -14,7 +14,7 @@ func TestSaveAsRequestOpensTheCollectionPicker(t *testing.T) {
 	a.flows = []flow{{id: 1, method: "GET", scheme: "https", host: "api.example.com", path: "/projects", url: "https://api.example.com/projects", status: 200}}
 	a.recount()
 	a.applyFilter()
-	tt := ui.NewTester(a.view, 1280, 800)
+	tt := newTester(t, a.view, 1280, 800)
 	tt.Frame()
 	if err := tt.RightClick("api.example.com/projects"); err != nil {
 		t.Fatal(err)
@@ -49,7 +49,7 @@ func TestSaveAsRequestSavesIntoTheChosenCollection(t *testing.T) {
 	a.recount()
 	a.applyFilter()
 	a.openCollectionSave([]flow{f})
-	tt := ui.NewTester(a.view, 1280, 800)
+	tt := newTester(t, a.view, 1280, 800)
 	tt.Frame()
 	if err := tt.Click(locales.CollectionName()); err != nil {
 		t.Fatal(err)

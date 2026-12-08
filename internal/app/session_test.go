@@ -554,7 +554,7 @@ func TestSessionsAnnotateCompareAndReopenWithoutChangingLiveTraffic(t *testing.T
 		file.Title = name
 		a.keepSession(file)
 	}
-	tt := ui.NewTester(a.view, 1280, 800)
+	tt := newTester(t, a.view, 1280, 800)
 	click := func(label string) {
 		t.Helper()
 		if err := tt.Click(label); err != nil {
@@ -688,7 +688,7 @@ func TestSessionsSidebarOffersSaveBesideOpen(t *testing.T) {
 	if save.id != "session.save" || save.label != locales.SaveSession() || save.enabled || save.reason != locales.NoCapturedTrafficToSave() {
 		t.Fatalf("empty capture save action = %+v", save)
 	}
-	tt := ui.NewTester(a.view, 1280, 800)
+	tt := newTester(t, a.view, 1280, 800)
 	tt.Frame()
 	open, openOK := tt.Find(locales.OpenSession())
 	button, saveOK := tt.Find(locales.SaveSession())
@@ -715,7 +715,7 @@ func TestSessionsEmptyStateOffersSaveSession(t *testing.T) {
 	a.applyFilter()
 	a.workbench.sidebarHidden = true
 	a.openPageTab(pageSession, tabOpen{})
-	tt := ui.NewTester(a.view, 1280, 800)
+	tt := newTester(t, a.view, 1280, 800)
 	tt.Frame()
 	open, openOK := tt.Find(locales.OpenSession())
 	button, saveOK := tt.Find(locales.SaveSession())

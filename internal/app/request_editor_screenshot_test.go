@@ -43,8 +43,8 @@ func TestRequestEditorScreenshots(t *testing.T) {
 			d.settings.FollowOriginalMethod = &yes
 			d.composeTab, d.scriptTab = composeTabParams, 0
 
-			tt := ui.NewTester(a.view, 1600, 1000)
-			tt.SetLocale("en-US")
+			tt := newTester(t, a.view, 1600, 1000)
+			setLocale(t, tt, "en-US")
 			tt.SetDark(dark)
 			tt.SetScale(scale)
 			tt.Frame()

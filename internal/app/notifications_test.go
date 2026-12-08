@@ -30,7 +30,7 @@ func TestNoticeHistoryKeepsTheNewestFifty(t *testing.T) {
 	}
 	// Showing the toasts must not empty the history: the notifications
 	// center has the notices after their toasts are gone.
-	tt := ui.NewTester(func() { a.showNotices() }, 800, 600)
+	tt := newTester(t, func() { a.showNotices() }, 800, 600)
 	tt.Frame()
 	if len(a.notices) != noticeHistoryLimit {
 		t.Errorf("history after toasts = %d, want %d", len(a.notices), noticeHistoryLimit)
@@ -183,7 +183,7 @@ func TestClearNotificationsEmptiesTheCenter(t *testing.T) {
 func notificationTester(t *testing.T, a *app, dark bool) *ui.Tester {
 	t.Helper()
 	th := uikit.Theme(dark)
-	tt := ui.NewTester(func() {
+	tt := newTester(t, func() {
 		c := ui.Current()
 		c.SetTheme(th)
 		ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill), s.Background(th.Background)).Children(func() {
@@ -191,7 +191,7 @@ func notificationTester(t *testing.T, a *app, dark bool) *ui.Tester {
 			a.footer(th)
 		})
 	}, 1200, 640)
-	tt.SetLocale("en-US")
+	setLocale(t, tt, "en-US")
 	tt.Frame()
 	return tt
 }

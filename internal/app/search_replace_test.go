@@ -13,7 +13,6 @@ import (
 	"github.com/baba983/vscroxy/internal/store"
 	"github.com/baba983/vscroxy/internal/vault"
 	"github.com/baba983/vscroxy/locales"
-	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/editor"
 )
 
@@ -419,7 +418,7 @@ func TestSearchReplaceExcludesMultiLineVaultValue(t *testing.T) {
 func TestSearchReplaceCommandsAreRegistered(t *testing.T) {
 	a, _ := searchReplaceFixture(t)
 	prepareSearch(t, a, "token", "scope")
-	tt := ui.NewTester(a.view, 1100, 800)
+	tt := newTester(t, a.view, 1100, 800)
 	tt.Frame()
 	for _, id := range []string{"search.action.replaceAll", "search.action.replace", "search.action.toggleReplace"} {
 		x := pick(a.actions(), id)

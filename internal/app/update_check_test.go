@@ -173,7 +173,7 @@ func TestManualUpdateCheckHasAStableCommand(t *testing.T) {
 	a := workspaceApp()
 	// The commands are built in the window, as its menus and shortcuts read
 	// them; a window is made so the same list can be asked here.
-	ui.NewTester(a.view, 1280, 800)
+	newTester(t, a.view, 1280, 800)
 	x := pick(a.actions(), "app.checkForUpdates")
 	if x.id != "app.checkForUpdates" || !x.enabled || x.label != locales.CheckForUpdatesNow() {
 		t.Fatalf("command = %+v", x)
@@ -290,8 +290,8 @@ func TestWhatsNewActionOpensTheReleasePageThroughTheWindow(t *testing.T) {
 	a.lastRunVersion = "0.0.9"
 	a.offerWhatsNew()
 	label := locales.In("en-US").ViewReleaseNotes()
-	tt := ui.NewTester(a.view, 1280, 800)
-	tt.SetLocale("en-US")
+	tt := newTester(t, a.view, 1280, 800)
+	setLocale(t, tt, "en-US")
 	tt.Frame()
 	tt.Frame()
 	if err := tt.Click(label); err != nil {
@@ -433,7 +433,7 @@ func TestUpdateDialogCancelsTheDownloadOnly(t *testing.T) {
 	// The worker's updates reach this goroutine as they reach the UI thread.
 	main := make(chan func(), 64)
 	a.quitOnMain = func(fn func()) { main <- fn }
-	tt := ui.NewTester(a.view, 1280, 800)
+	tt := newTester(t, a.view, 1280, 800)
 	until := func(what string, done func() bool) {
 		t.Helper()
 		timeout := time.After(10 * time.Second)

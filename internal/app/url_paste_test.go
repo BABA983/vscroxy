@@ -26,7 +26,7 @@ func pastedURLApp(t *testing.T) (*app, *requestDocument, *ui.Tester) {
 	t.Helper()
 	a := workspaceApp()
 	d := openTestDraft(a)
-	tt := ui.NewTester(a.view, 1280, 800)
+	tt := newTester(t, a.view, 1280, 800)
 	tt.Frame()
 	return a, d, tt
 }

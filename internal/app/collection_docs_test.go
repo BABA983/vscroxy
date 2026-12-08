@@ -5,7 +5,6 @@ import (
 	"testing"
 
 	"github.com/baba983/vscroxy/internal/request"
-	"github.com/egoist/mygo/ui"
 )
 
 func docsTestRequests() []savedRequest {
@@ -139,7 +138,7 @@ func TestCollectionDocsCodeSampleSwitchesLanguage(t *testing.T) {
 		Body: `{"amount":42}`}}
 	a.folders = []request.Folder{{Path: "Billing", Description: "Invoices."}}
 	a.openDocs("Billing")
-	tt := ui.NewTester(a.view, 1280, 800)
+	tt := newTester(t, a.view, 1280, 800)
 	if !tt.HasText("Code samples") || !tt.HasText("fetch(") {
 		t.Fatalf("initial samples missing: %v", tt.Texts())
 	}

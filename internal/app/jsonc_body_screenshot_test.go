@@ -58,7 +58,7 @@ func TestBodyJSONCScreenshots(t *testing.T) {
 				a.syncDetail()
 				a.bodyModes(a.flows[0], 0) // initialize the per-side cache bodySideView expects
 				a.bodyMode[0] = scene.mode
-				tt := ui.NewTester(func() {
+				tt := newTester(t, func() {
 					c := ui.Current()
 					th := uikit.Theme(dark)
 					c.SetTheme(th)
@@ -66,7 +66,7 @@ func TestBodyJSONCScreenshots(t *testing.T) {
 						a.bodySideView(a.flows[0], 0)
 					})
 				}, 1200, 700)
-				tt.SetLocale("en-US")
+				setLocale(t, tt, "en-US")
 				tt.SetScale(2)
 				tt.Frame()
 				waitInspection(t, tt, func() bool { return a.jsonReader[0].ready })

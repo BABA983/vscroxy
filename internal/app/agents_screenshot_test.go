@@ -35,8 +35,8 @@ func TestAgentsSettingsScreenshots(t *testing.T) {
 			a.agents.mcpPath = "/Applications/vscroxy.app/Contents/Resources/bin/vscroxy-mcp"
 			a.agents.cliChecked, a.agents.cliFound = true, true
 			a.agents.cliPath = "/Applications/vscroxy.app/Contents/Resources/bin/vscroxy-cli"
-			tt := ui.NewTester(a.view, 1100, 1100)
-			tt.SetLocale("en-US")
+			tt := newTester(t, a.view, 1100, 1100)
+			setLocale(t, tt, "en-US")
 			tt.SetDark(dark)
 			tt.SetScale(2)
 			tt.Frame()

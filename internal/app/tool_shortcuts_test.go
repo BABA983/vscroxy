@@ -104,8 +104,8 @@ func TestToolShortcutsOpenTheirTargets(t *testing.T) {
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			a := workspaceApp()
-			tt := ui.NewTester(a.view, 1280, 800)
-			tt.SetLocale("en-US")
+			tt := newTester(t, a.view, 1280, 800)
+			setLocale(t, tt, "en-US")
 			tt.Frame()
 			tt.Key(tc.mods, tc.key)
 			tt.Frame()
@@ -167,7 +167,7 @@ func reciprocalShortcuts(a, b string) bool {
 // the command palette's Open Diff, and opening it twice still leaves one tab.
 func TestOpenDiffShortcutOpensTheSingleDiffTab(t *testing.T) {
 	a := workspaceApp()
-	tt := ui.NewTester(a.view, 1280, 800)
+	tt := newTester(t, a.view, 1280, 800)
 	tt.Frame()
 	tt.Key(ui.Cmd|ui.Shift, ui.KeyY)
 	tt.Frame()
@@ -189,8 +189,8 @@ func TestCompareInDiffPaletteCommandWithTwoRows(t *testing.T) {
 	a.page = pageLive
 	a.chosen.Add(a.flows[0].id)
 	a.chosen.Add(a.flows[1].id)
-	tt := ui.NewTester(a.view, 1280, 800)
-	tt.SetLocale("en-US")
+	tt := newTester(t, a.view, 1280, 800)
+	setLocale(t, tt, "en-US")
 	tt.Frame()
 	tt.Key(ui.Cmd, ui.KeyK)
 	tt.Frame()
@@ -240,8 +240,8 @@ func TestToolShortcutsShowInPaletteAndMenu(t *testing.T) {
 func TestSettingsCtrlFFocusesSearch(t *testing.T) {
 	a := settingsTestApp()
 	a.settingsOpen = true
-	tt := ui.NewTester(a.view, 900, 700)
-	tt.SetLocale("en-US")
+	tt := newTester(t, a.view, 900, 700)
+	setLocale(t, tt, "en-US")
 	tt.Frame()
 	if focusedName(tt) == locales.SettingsSearchLabel() {
 		t.Fatal("the Settings search field already had the focus before the key")

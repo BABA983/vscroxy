@@ -40,7 +40,7 @@ func TestShowDiffOpensExpectedAgainstActual(t *testing.T) {
 				a.runner = collectionRunner{open: true, collection: "Workspace", iterations: "1"}
 				a.runner.rows = []runnerRow{{name: "List projects", failed: true, tests: a.composeTests}}
 			}
-			tt := ui.NewTester(a.view, 1200, 760)
+			tt := newTester(t, a.view, 1200, 760)
 			tt.Frame()
 			if err := tt.Click(locales.ShowDiff()); err != nil {
 				t.Fatal(err)
@@ -110,7 +110,7 @@ func TestRequestPanelRerunShowsNewFailures(t *testing.T) {
 	}
 	a.responseTab = resViewTests
 
-	tt := ui.NewTester(a.view, 1200, 760)
+	tt := newTester(t, a.view, 1200, 760)
 	tt.Frame()
 	if err := tt.Click(locales.RerunFailed()); err != nil {
 		t.Fatal(err)
@@ -164,7 +164,7 @@ func TestRerunFailedRequestsOnlyRunsFailures(t *testing.T) {
 		<-paths
 	}
 
-	tt := ui.NewTester(a.view, 1200, 760)
+	tt := newTester(t, a.view, 1200, 760)
 	tt.Frame()
 	if err := tt.Click(locales.RerunFailed()); err != nil {
 		t.Fatal(err)
@@ -223,7 +223,7 @@ func TestRerunFailedRequestsKeepsDataRowAndStartingVariables(t *testing.T) {
 		t.Fatalf("script's variable write = %q, want changed", got)
 	}
 
-	tt := ui.NewTester(a.view, 1200, 760)
+	tt := newTester(t, a.view, 1200, 760)
 	tt.Frame()
 	if err := tt.Click(locales.RerunFailed()); err != nil {
 		t.Fatal(err)
@@ -272,12 +272,12 @@ func TestTestDiffScreenshots(t *testing.T) {
 			a := workspaceApp()
 			testDiffFixture(t, a)
 			theme := uikit.Theme(dark)
-			tt := ui.NewTester(func() {
+			tt := newTester(t, func() {
 				c := ui.Current()
 				c.SetTheme(theme)
 				a.view()
 			}, 1300, 820)
-			tt.SetLocale("en-US")
+			setLocale(t, tt, "en-US")
 			tt.SetScale(2)
 			tt.Frame()
 			if err := tt.Click(locales.ShowDiff()); err != nil {

@@ -70,7 +70,7 @@ const total = () => 42;`
 				target := outlineTarget{key: "screenshot:" + scene.name, kind: scene.kind}
 				theme := uikit.Theme(dark)
 				var panel *outlinePanel
-				tt := ui.NewTester(func() {
+				tt := newTester(t, func() {
 					panel = a.outlineLoad(view, target)
 					a.outline.active = panel
 					ui.Box().Style(s.Width(s.Fill), s.Height(s.Fill), s.Padding(12)).Children(func() {
@@ -83,7 +83,7 @@ const total = () => 42;`
 						})
 					})
 				}, 1180, 620)
-				tt.SetLocale("en-US")
+				setLocale(t, tt, "en-US")
 				tt.SetDark(dark)
 				tt.SetScale(2)
 				tt.Frame()

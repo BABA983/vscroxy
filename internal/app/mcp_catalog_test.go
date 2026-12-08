@@ -2,8 +2,6 @@ package app
 
 import (
 	"testing"
-
-	"github.com/egoist/mygo/ui"
 )
 
 // The catalog follows the request's Tools/Resources/Prompts tab: it has no
@@ -15,7 +13,7 @@ func TestMCPCatalogFollowsTheRequestTab(t *testing.T) {
 	u.responseTab = 2
 
 	u.tab = mcpTabResources
-	tt := ui.NewTester(a.view, 1280, 800)
+	tt := newTester(t, a.view, 1280, 800)
 	tt.Frame()
 	tt.Frame()
 	if !tt.HasText("Welcome") || tt.HasText("Echo") {

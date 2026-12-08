@@ -165,7 +165,7 @@ func TestGRPCDocumentImportReflectionCallsAndPersistence(t *testing.T) {
 	}, "Local"
 	d := a.requestDocument
 	t.Cleanup(func() { d.grpcState().stop() })
-	tt := ui.NewTester(a.view, 1100, 800)
+	tt := newTester(t, a.view, 1100, 800)
 	click := func(label string) {
 		t.Helper()
 		if err := tt.Click(label); err != nil {
@@ -284,7 +284,7 @@ func TestGRPCImportFailureKeepsSchemaAndCloseDiscardsLateDiscovery(t *testing.T)
 	d := a.requestDocument
 	g := d.grpcState()
 	g.schema, g.loaded = schema, true
-	tt := ui.NewTester(a.view, 960, 600)
+	tt := newTester(t, a.view, 960, 600)
 	g.source = filepath.Join(t.TempDir(), "missing.proto")
 	a.loadGRPCSchema(d, false, false)
 	step(tt)
@@ -313,7 +313,7 @@ func TestGRPCEditorTabsCollapseIntoOneMenu(t *testing.T) {
 	}}
 	a.addDocument(a.requests[0], a.requests[0].key())
 	d := a.requestDocument
-	tt := ui.NewTester(a.view, 1000, 800)
+	tt := newTester(t, a.view, 1000, 800)
 	tt.Frame()
 	if _, ok := tt.Find("gRPC editor: Examples"); ok {
 		t.Fatalf("the row fits every tab in the narrow pane: %q", tt.Texts())

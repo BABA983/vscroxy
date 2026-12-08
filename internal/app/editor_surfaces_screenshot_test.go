@@ -49,8 +49,8 @@ func TestEditorSurfacesScreenshots(t *testing.T) {
 			tester := func(a *app, width, height float32) *ui.Tester {
 				t.Helper()
 				a.appearance = appearance
-				tt := ui.NewTester(a.view, width, height)
-				tt.SetLocale("en-US")
+				tt := newTester(t, a.view, width, height)
+				setLocale(t, tt, "en-US")
 				tt.SetDark(dark)
 				tt.SetScale(scale)
 				tt.Frame()

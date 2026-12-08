@@ -47,7 +47,7 @@ func TestDebugHistoryLinksExactSendsAndSurvivesRestartAndReusedIDs(t *testing.T)
 		t.Fatal(err)
 	}
 	openDraft(a, a.flows[0])
-	tt := ui.NewTester(a.view, 1280, 800)
+	tt := newTester(t, a.view, 1280, 800)
 	click := func(label string) {
 		t.Helper()
 		if err := tt.Click(label); err != nil {
@@ -156,7 +156,7 @@ func TestDebugHistoryLinksExactSendsAndSurvivesRestartAndReusedIDs(t *testing.T)
 	b := workspaceApp()
 	b.loadExperiments(path)
 	defer b.experiments.close()
-	tt = ui.NewTester(b.view, 960, 800)
+	tt = newTester(t, b.view, 960, 800)
 	click("Unsaved: Draft A")
 	click("Request options")
 	if err := chooseMenu(tt, "Runs"); err != nil {

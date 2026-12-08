@@ -105,7 +105,7 @@ func TestDeleteLastFlowSelectsThePreviousRow(t *testing.T) {
 // window draws, as a screen reader does: the items are the menu's in order.
 func TestDeleteActionIsLastInTheRowMenuAndUsesTheShortcut(t *testing.T) {
 	a := deleteTestApp()
-	tt := ui.NewTester(a.view, 1440, 800)
+	tt := newTester(t, a.view, 1440, 800)
 	tt.Frame()
 	if err := tt.RightClick("api.example.com/projects"); err != nil {
 		t.Fatal(err)
@@ -143,7 +143,7 @@ func TestDeleteActionIsLastInTheRowMenuAndUsesTheShortcut(t *testing.T) {
 
 func TestDeleteUndoShortcutRestoresTheRow(t *testing.T) {
 	a := deleteTestApp()
-	tt := ui.NewTester(a.view, 1440, 800)
+	tt := newTester(t, a.view, 1440, 800)
 	tt.Frame()
 	if err := tt.Click("api.example.com/projects"); err != nil {
 		t.Fatal(err)

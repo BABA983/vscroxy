@@ -4,8 +4,6 @@ import (
 	"strings"
 	"testing"
 	"unicode/utf8"
-
-	"github.com/egoist/mygo/ui"
 )
 
 // The session lists name the event on their second line: an MQTT message's
@@ -26,8 +24,8 @@ func TestEventRowsNameTheirEvent(t *testing.T) {
 				t.Fatalf("%s is not a gallery screen", c.screen)
 			}
 			defer g.Close()
-			tt := ui.NewTester(g.View, 1280, 800)
-			tt.SetLocale("en-US")
+			tt := newTester(t, g.View, 1280, 800)
+			setLocale(t, tt, "en-US")
 			tt.Frame()
 			texts := tt.Texts()
 			found := false

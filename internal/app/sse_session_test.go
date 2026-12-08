@@ -42,7 +42,7 @@ func TestSSESessionUILiveSearchCopyAndStop(t *testing.T) {
 		t.Fatal("draft preparation or reconnect default wrong")
 	}
 	t.Cleanup(func() { a.sse.session.stop() })
-	tt := ui.NewTester(a.view, 1100, 800)
+	tt := newTester(t, a.view, 1100, 800)
 	click := func(label string) {
 		t.Helper()
 		if err := tt.Click(label); err != nil {
@@ -119,7 +119,7 @@ func TestSSESessionUIReconnectCancellationAndFailure(t *testing.T) {
 			a.srv = requestProxy(t)
 			a.sse = sseWorkbench{open: true, url: upstream.URL}
 			t.Cleanup(func() { a.sse.session.stop() })
-			tt := ui.NewTester(a.view, 960, 600)
+			tt := newTester(t, a.view, 960, 600)
 			if err := tt.Click("Reconnect on EOF / network failure"); err != nil {
 				t.Fatal(err)
 			}
@@ -181,7 +181,7 @@ func TestSSESessionUIRetentionAndEvictedSelection(t *testing.T) {
 	a.srv = requestProxy(t)
 	a.sse = sseWorkbench{open: true, url: upstream.URL}
 	t.Cleanup(func() { a.sse.session.stop() })
-	tt := ui.NewTester(a.view, 960, 600)
+	tt := newTester(t, a.view, 960, 600)
 	if err := tt.Click("Connect SSE"); err != nil {
 		t.Fatal(err)
 	}

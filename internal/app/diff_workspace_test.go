@@ -45,7 +45,7 @@ func TestDiffWorkspaceOpensFromTwoSelectedRows(t *testing.T) {
 	a.flows[0].resBody = "first response"
 	a.flows[1].resBody = "second response"
 	a.applyFilter()
-	tt := ui.NewTester(a.view, 1280, 800)
+	tt := newTester(t, a.view, 1280, 800)
 	diffWorkspaceOpenFromRows(t, tt)
 
 	if a.page != pageDiff || diffWorkspaceTabs(a.tabsGroup()) != 1 {
@@ -79,7 +79,7 @@ func TestDiffWorkspaceSwapsSides(t *testing.T) {
 	a.flows[0].resBody = "first response"
 	a.flows[1].resBody = "second response"
 	a.applyFilter()
-	tt := ui.NewTester(a.view, 1280, 800)
+	tt := newTester(t, a.view, 1280, 800)
 	diffWorkspaceOpenFromRows(t, tt)
 
 	if err := tt.Click(locales.SwapSides()); err != nil {
@@ -120,7 +120,7 @@ func TestDiffWorkspaceRequestHeadersPart(t *testing.T) {
 	a.flows[0].reqHeaders = "X-Case: first\nAccept: application/json"
 	a.flows[1].reqHeaders = "X-Case: second\nAccept: text/plain"
 	a.applyFilter()
-	tt := ui.NewTester(a.view, 1280, 800)
+	tt := newTester(t, a.view, 1280, 800)
 	diffWorkspaceOpenFromRows(t, tt)
 
 	if err := tt.Click(locales.Request()); err != nil {
@@ -142,7 +142,7 @@ func TestDiffWorkspaceRequestHeadersPart(t *testing.T) {
 func TestDiffWorkspaceLayoutFollowsWidthUntilChosen(t *testing.T) {
 	a := workspaceApp()
 	a.applyFilter()
-	tt := ui.NewTester(a.view, 1280, 800)
+	tt := newTester(t, a.view, 1280, 800)
 	diffWorkspaceOpenFromRows(t, tt)
 	if a.analysis.diffText == nil || a.analysis.diffText.Layout != editor.DiffSplit {
 		t.Fatalf("wide layout = %v, want side by side", a.analysis.diffText)
@@ -164,7 +164,7 @@ func TestDiffWorkspaceLayoutFollowsWidthUntilChosen(t *testing.T) {
 func TestDiffWorkspaceReopeningFocusesTheOneTab(t *testing.T) {
 	a := workspaceApp()
 	a.applyFilter()
-	tt := ui.NewTester(a.view, 1280, 800)
+	tt := newTester(t, a.view, 1280, 800)
 	diffWorkspaceOpenFromRows(t, tt)
 	first := a.tabsGroup().active()
 	before := diffWorkspaceTabs(a.tabsGroup())
@@ -188,7 +188,7 @@ func TestDiffWorkspaceReopeningFocusesTheOneTab(t *testing.T) {
 func TestDiffWorkspaceKeyboardKeepsFocusAndCloses(t *testing.T) {
 	a := workspaceApp()
 	a.applyFilter()
-	tt := ui.NewTester(a.view, 1280, 800)
+	tt := newTester(t, a.view, 1280, 800)
 	diffWorkspaceOpenFromRows(t, tt)
 
 	if err := tt.Click("Old text"); err != nil {
@@ -221,7 +221,7 @@ func TestDiffWorkspaceKeyboardKeepsFocusAndCloses(t *testing.T) {
 func TestDiffWorkspaceTableInsetAndSideCenters(t *testing.T) {
 	a := workspaceApp()
 	a.applyFilter()
-	tt := ui.NewTester(a.view, 1280, 800)
+	tt := newTester(t, a.view, 1280, 800)
 	diffWorkspaceOpenFromRows(t, tt)
 	for _, width := range []int{1280, 960} {
 		tt.Resize(float32(width), 800)
@@ -279,7 +279,7 @@ func TestDiffWorkspaceTableInsetAndSideCenters(t *testing.T) {
 func TestDiffWorkspaceEmptyStateSteps(t *testing.T) {
 	a := workspaceApp()
 	a.applyFilter()
-	tt := ui.NewTester(a.view, 1280, 800)
+	tt := newTester(t, a.view, 1280, 800)
 	if err := tt.Click("api.example.com/projects"); err != nil {
 		t.Fatal(err)
 	}

@@ -17,7 +17,7 @@ func TestSendFailureOffersCertificateAllowThenSendAgain(t *testing.T) {
 	d.sendOutcome = "Network error"
 	d.composeResult = `Get "https://127.0.0.1:8443/secure": tls: failed to verify certificate: x509: certificate signed by unknown authority`
 	d.sendFailure = &sendFailure{kind: sendErrorTLSUnknownAuthority, host: "127.0.0.1", raw: d.composeResult}
-	tt := ui.NewTester(a.view, 1280, 800)
+	tt := newTester(t, a.view, 1280, 800)
 	tt.Frame()
 	if !tt.HasText(locales.SendErrorTLSUnknownAuthority()) {
 		t.Fatalf("plain TLS sentence missing: %v", tt.Texts())
@@ -55,7 +55,7 @@ func TestSendFailureNamesDNSAndKeepsTheRawError(t *testing.T) {
 	d.sendOutcome = "Network error"
 	d.composeResult = raw
 	d.sendFailure = &sendFailure{kind: sendErrorDNS, host: "nope.example", raw: raw}
-	tt := ui.NewTester(a.view, 1280, 800)
+	tt := newTester(t, a.view, 1280, 800)
 	tt.Frame()
 	if !tt.HasText(locales.SendErrorDNS()) || !tt.HasText(locales.OpenConsole()) {
 		t.Fatalf("DNS explanation missing: %v", tt.Texts())

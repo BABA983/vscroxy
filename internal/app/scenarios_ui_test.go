@@ -32,7 +32,7 @@ func TestEditingACaptureOpensExactBytesWithoutSending(t *testing.T) {
 			}
 			a.flows[0].reqHeader = http.Header{"Content-Encoding": {"gzip"}, "Content-Length": {"123"}, "X-Tag": {"one", "two"}}
 			a.flows[0].reqFile, a.flows[0].reqSize = spill, len(body)
-			tt := ui.NewTester(a.view, float32(width), 600)
+			tt := newTester(t, a.view, float32(width), 600)
 			click := func(label string) {
 				t.Helper()
 				if err := tt.Click(label); err != nil {
@@ -79,7 +79,7 @@ func TestACapturedRequestIsEditedInPlaceAndDiscardedBackToTheCapture(t *testing.
 	a.srv = requestProxy(t)
 	captured := upstream.URL + "/projects"
 	a.flows[0].url = captured
-	tt := ui.NewTester(a.view, 1280, 800)
+	tt := newTester(t, a.view, 1280, 800)
 	click := func(label string) {
 		t.Helper()
 		if err := tt.Click(label); err != nil {
@@ -134,7 +134,7 @@ func TestRequestConsoleAndRunsAreVisibleWithoutReexecution(t *testing.T) {
 	a := workspaceApp()
 	a.srv = requestProxy(t)
 	a.addDocument(savedRequest{Name: "Console request", Method: "GET", URL: upstream.URL, Pre: `console.log("pre-output");`, Post: `console.log("post-output"); throw new Error("diagnostic");`}, "")
-	tt := ui.NewTester(a.view, 960, 600)
+	tt := newTester(t, a.view, 960, 600)
 	click := func(label string) {
 		t.Helper()
 		if err := tt.Click(label); err != nil {
@@ -177,7 +177,7 @@ func TestScenarioNameIsALabelledField(t *testing.T) {
 	a := workspaceApp()
 	galleryRules(a)
 	a.openTools("scenarios")
-	tt := ui.NewTester(a.view, 1100, 650)
+	tt := newTester(t, a.view, 1100, 650)
 	tt.Frame()
 	label, ok := tt.Find("Scenario name")
 	if !ok || label.H == 0 {
@@ -235,7 +235,7 @@ func TestScenarioRulesUIControlsSavedAndRunningConfiguration(t *testing.T) {
 	transport := &http.Transport{Proxy: http.ProxyURL(proxyURL)}
 	t.Cleanup(transport.CloseIdleConnections)
 	client := &http.Client{Transport: transport}
-	tt := ui.NewTester(a.view, 1100, 650)
+	tt := newTester(t, a.view, 1100, 650)
 	click := func(label string) {
 		t.Helper()
 		if err := tt.Click(label); err != nil {
@@ -370,7 +370,7 @@ func TestCollectionExamplesBecomeAScenarioThatAnswersForEachRequest(t *testing.T
 	)
 	global := capture.Rule{Name: "Global block", Type: capture.RuleBlock, Match: "/admin"}
 	a.rules = []capture.Rule{global}
-	tt := ui.NewTester(a.view, 1280, 800)
+	tt := newTester(t, a.view, 1280, 800)
 	mock := func(label string) {
 		t.Helper()
 		if err := tt.RightClick("Collection: Shop"); err != nil {
@@ -451,7 +451,7 @@ func TestMockingAnExampleOpensARuleThatAnswersWithIt(t *testing.T) {
 	a.requests[0].Examples = []request.Example{{ID: "e1", Name: "Empty", Status: 200, Headers: "Content-Type: application/json", Body: `{"projects":[]}`,
 		Request: request.ExampleRequest{Method: "GET", URL: "{{host}}/projects"}}}
 	a.globals = map[string]string{"host": "https://api.example.com"}
-	tt := ui.NewTester(a.view, 1600, 800)
+	tt := newTester(t, a.view, 1600, 800)
 	if err := tt.Click("GET  List projects"); err != nil {
 		t.Fatal(err)
 	}

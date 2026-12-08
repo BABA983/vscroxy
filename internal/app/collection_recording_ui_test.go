@@ -16,7 +16,7 @@ func TestCollectionRecordingUIStartStopAndDismiss(t *testing.T) {
 	a, _ := recordingApp(t)
 	a.activeEnv = "Local"
 	a.openCollectionRecording("Recorded", "api.example.com", "Browser")
-	tt := ui.NewTester(a.view, 960, 600)
+	tt := newTester(t, a.view, 960, 600)
 	footer, ok := tt.Find("Start collection recording")
 	if !ok || footer.Y < 0 || footer.Y+footer.H > 600 {
 		t.Fatalf("start button outside minimum window: %+v", footer)
@@ -76,7 +76,7 @@ func TestCollectionRecordingUIStartStopAndDismiss(t *testing.T) {
 func TestCollectionRecordingUIReflectsRemoteScopeAndGuardsRunningForm(t *testing.T) {
 	a, client := recordingApp(t)
 	a.openCollectionRecording("Local draft", "draft.example.com", "Draft")
-	tt := ui.NewTester(a.view, 1280, 800)
+	tt := newTester(t, a.view, 1280, 800)
 	startRecording(t, client, map[string]any{"collection": "Remote scope", "hosts": []string{"api.example.com"}, "apps": []string{"Browser"}})
 	step(tt)
 	w := a.recordCollectionUI
@@ -118,7 +118,7 @@ func TestCollectionRecordingUIReviewsOnlyStoppedEvidence(t *testing.T) {
 		}
 		before := slices.Clone(a.requests)
 		a.openCollectionRecording("", "", "")
-		tt := ui.NewTester(a.view, float32(size[0]), float32(size[1]))
+		tt := newTester(t, a.view, float32(size[0]), float32(size[1]))
 		if tt.HasText("Review recorded token links") {
 			t.Fatal("review offered while recording is active")
 		}

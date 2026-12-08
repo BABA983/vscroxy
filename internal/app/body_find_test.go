@@ -59,7 +59,7 @@ func openBodyFind(t *testing.T, body string) (*app, *ui.Tester, *editor.FindBar)
 	a := snapshotApp()
 	a.flows[0].resBody = body
 	a.bodyModes(a.flows[0], 0)
-	tt := ui.NewTester(a.view, 1440, 900)
+	tt := newTester(t, a.view, 1440, 900)
 	step(tt)
 	if a.bodyText[0] == nil {
 		t.Fatal("the response body has no reader")
@@ -170,7 +170,7 @@ func TestBodyFindSurvivesReformattedAnswer(t *testing.T) {
 	// Hold the worker's answer so it lands after the query and the option are
 	// set, without depending on when the parsing goroutine finishes.
 	a.jsonReader[0] = jsonReader{key: "1:0", body: body, contentType: "application/json", pending: true}
-	tt := ui.NewTester(a.view, 1440, 900)
+	tt := newTester(t, a.view, 1440, 900)
 	step(tt)
 	if a.bodyText[0] == nil {
 		t.Fatal("the response body has no reader")

@@ -28,8 +28,8 @@ func TestCollectionRequestMenuSendsCopiesAndGeneratesCode(t *testing.T) {
 	a := workspaceApp()
 	a.srv = requestProxy(t)
 	a.requests = []savedRequest{{Name: "Menu request", Collection: "Workspace/API", Method: "GET", URL: upstream.URL + "/from-menu"}}
-	tt := ui.NewTester(a.view, 1440, 800)
-	tt.SetLocale("en-US")
+	tt := newTester(t, a.view, 1440, 800)
+	setLocale(t, tt, "en-US")
 	showCollections(t, tt)
 	tt.Frame()
 	if err := tt.RightClick("Menu request"); err != nil {
@@ -87,8 +87,8 @@ func TestCollectionFolderMenuRunsThatFolder(t *testing.T) {
 		{Name: "Sibling", Collection: "Workspace/Other", Method: "GET", URL: "https://api.example.test/sibling"},
 		{Name: "Outside", Collection: "Elsewhere", Method: "GET", URL: "https://api.example.test/outside"},
 	}
-	tt := ui.NewTester(a.view, 1440, 800)
-	tt.SetLocale("en-US")
+	tt := newTester(t, a.view, 1440, 800)
+	setLocale(t, tt, "en-US")
 	showCollections(t, tt)
 	tt.Frame()
 	if err := tt.RightClick("API"); err != nil {
@@ -116,8 +116,8 @@ func TestRunnerKeepsItsCollectionWhenOpenedFromADraft(t *testing.T) {
 		{Name: "In folder", Collection: "Workspace/API", Method: "GET", URL: "https://api.example.test/in"},
 		{Name: "Sibling", Collection: "Workspace/Other", Method: "GET", URL: "https://api.example.test/sibling"},
 	}
-	tt := ui.NewTester(a.view, 1440, 800)
-	tt.SetLocale("en-US")
+	tt := newTester(t, a.view, 1440, 800)
+	setLocale(t, tt, "en-US")
 	showCollections(t, tt)
 	tt.Frame()
 	if err := tt.RightClick("API"); err != nil {
@@ -151,7 +151,7 @@ func TestRunnerKeepsItsCollectionWhenOpenedFromADraft(t *testing.T) {
 // same actions, in the same order, wherever the pointer finds them.
 func TestCollectionRequestMenusMatch(t *testing.T) {
 	a := workspaceApp()
-	tt := ui.NewTester(a.view, 1440, 800)
+	tt := newTester(t, a.view, 1440, 800)
 	showCollections(t, tt)
 	tt.Frame()
 	row := "List projects"
@@ -183,8 +183,8 @@ func TestCollectionRequestMenusMatch(t *testing.T) {
 // rename actions, not only the settings and export actions.
 func TestCollectionFolderMenuCreatesRequestsAndFolders(t *testing.T) {
 	a := workspaceApp()
-	tt := ui.NewTester(a.view, 1280, 800)
-	tt.SetLocale("en-US")
+	tt := newTester(t, a.view, 1280, 800)
+	setLocale(t, tt, "en-US")
 	showCollections(t, tt)
 	tt.Frame()
 	if err := tt.RightClick("API"); err != nil {
@@ -207,8 +207,8 @@ func TestCollectionFolderMenuCreatesRequestsAndFolders(t *testing.T) {
 	// A new folder opens its editor on a free path; nothing is written until
 	// the editor is saved.
 	a = workspaceApp()
-	tt = ui.NewTester(a.view, 1280, 800)
-	tt.SetLocale("en-US")
+	tt = newTester(t, a.view, 1280, 800)
+	setLocale(t, tt, "en-US")
 	showCollections(t, tt)
 	tt.Frame()
 	if err := tt.RightClick("API"); err != nil {
@@ -227,8 +227,8 @@ func TestCollectionFolderMenuCreatesRequestsAndFolders(t *testing.T) {
 func TestAPIContractRowMenu(t *testing.T) {
 	a := workspaceApp()
 	a.addAPI(apiSpec{ID: "menu-api", Source: `{"openapi":"3.0.3","info":{"title":"Menu API","version":"1"},"paths":{}}`}, true)
-	tt := ui.NewTester(a.view, 1280, 800)
-	tt.SetLocale("en-US")
+	tt := newTester(t, a.view, 1280, 800)
+	setLocale(t, tt, "en-US")
 	showCollections(t, tt)
 	tt.Frame()
 	if err := tt.RightClick(locales.ApiTitle("Menu API")); err != nil {
@@ -250,8 +250,8 @@ func TestCollectionFolderRenamesInline(t *testing.T) {
 	if err := a.writeLibrary(nil, []request.Folder{{Path: "Shop"}}); err != nil {
 		t.Fatal(err)
 	}
-	tt := ui.NewTester(a.view, 1280, 800)
-	tt.SetLocale("en-US")
+	tt := newTester(t, a.view, 1280, 800)
+	setLocale(t, tt, "en-US")
 	showCollections(t, tt)
 	tt.Frame()
 	if err := tt.RightClick("Shop"); err != nil {
@@ -281,8 +281,8 @@ func TestCollectionFolderRenamesInline(t *testing.T) {
 // exchange actions as the path did, and chooses the row under the pointer.
 func TestTableRowMenuOpensFromADurationCell(t *testing.T) {
 	a := workspaceApp()
-	tt := ui.NewTester(a.view, 1440, 800)
-	tt.SetLocale("en-US")
+	tt := newTester(t, a.view, 1440, 800)
+	setLocale(t, tt, "en-US")
 	tt.Frame()
 	var rows []ui.Rect
 	for _, info := range tt.AccessAll() {
@@ -319,7 +319,7 @@ func TestTableRowMenuOpensFromADurationCell(t *testing.T) {
 // same order.
 func TestTableRowMenuIsInTheInspectorMenu(t *testing.T) {
 	a := workspaceApp()
-	tt := ui.NewTester(a.view, 1440, 800)
+	tt := newTester(t, a.view, 1440, 800)
 	tt.Frame()
 	if err := tt.Click("api.example.com/projects"); err != nil {
 		t.Fatalf("select the row: %v", err)
@@ -370,7 +370,7 @@ func TestTableRowMenuIsInTheInspectorMenu(t *testing.T) {
 // A header's right-click menu changes the table: choosing a column hides it.
 func TestTableHeaderMenuChoosesAColumn(t *testing.T) {
 	a := workspaceApp()
-	tt := ui.NewTester(a.view, 1440, 800)
+	tt := newTester(t, a.view, 1440, 800)
 	tt.Frame()
 	if !a.columnShown("status") {
 		t.Fatal("the status column starts hidden")

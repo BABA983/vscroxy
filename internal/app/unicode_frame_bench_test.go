@@ -3,8 +3,6 @@ package app
 import (
 	"strings"
 	"testing"
-
-	"github.com/egoist/mygo/ui"
 )
 
 // BenchmarkUnicodeUnchangedCJKBodyFrame builds one request-editor frame with a
@@ -19,7 +17,7 @@ func BenchmarkUnicodeUnchangedCJKBodyFrame(b *testing.B) {
 	a.addDocument(r, "draft:bench")
 	d := a.requestDocument
 	d.composeTab = composeTabBody
-	tt := ui.NewTester(a.view, 1280, 800)
+	tt := newTester(b, a.view, 1280, 800)
 	tt.Frame()
 	if d.bodyEditor == nil || len(d.composeBody) < 2<<20 {
 		b.Fatalf("benchmark body was not prepared: editor=%v bytes=%d", d.bodyEditor != nil, len(d.composeBody))

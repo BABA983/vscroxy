@@ -23,7 +23,7 @@ func breadcrumbScene(t *testing.T, body string) (*app, *ui.Tester, string) {
 	a.syncDetail()
 	a.bodyModes(a.flows[0], 0)
 	a.bodyMode[0] = 1
-	tt := ui.NewTester(func() {
+	tt := newTester(t, func() {
 		// The app draws its menus in the window; the standalone pane must
 		// too, or the body's context menu is the system's.
 		c := ui.Current()
@@ -117,7 +117,7 @@ func TestBreadcrumbSiblingMenuJumps(t *testing.T) {
 
 func TestCopyPathRunsFromThePalette(t *testing.T) {
 	a := snapshotApp()
-	tt := ui.NewTester(a.view, 1280, 800)
+	tt := newTester(t, a.view, 1280, 800)
 	tt.Frame()
 	want := a.activeJSONPath.path
 	if want == "" {
@@ -249,7 +249,7 @@ func TestJSONPathBarIsHiddenUntilShown(t *testing.T) {
 	a.composeTab = composeTabBody
 	// The request body never draws the bar, even with Show JSON path on.
 	a.showJSONPath = true
-	tt := ui.NewTester(a.view, 1280, 800)
+	tt := newTester(t, a.view, 1280, 800)
 	tt.Frame()
 	if tt.HasText(locales.JsonBreadcrumbBar()) {
 		t.Fatal("the request body drew a JSON path bar")
@@ -346,7 +346,7 @@ func TestBreadcrumbLargeBodyHasNoBar(t *testing.T) {
 	a.syncDetail()
 	a.bodyModes(a.flows[0], 0)
 	a.bodyMode[0] = 1
-	tt := ui.NewTester(func() {
+	tt := newTester(t, func() {
 		ui.Column().Style(style.Width(style.Fill), style.Height(style.Fill)).Children(func() { a.bodySideView(a.flows[0], 0) })
 	}, 900, 520)
 	tt.Frame()

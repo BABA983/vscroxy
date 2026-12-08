@@ -31,7 +31,7 @@ func TestAutoDialogsShowOneAtATimeInArrivalOrder(t *testing.T) {
 			{id: "second", open: second.Get, draw: func() { queuedModal(second, "Second queued dialog") }},
 		}
 	}
-	tt := ui.NewTester(func() {
+	tt := newTester(t, func() {
 		queue := seeing(func() string { return a.dialogs.front(candidates()) })
 		ui.DynamicOn(queue.Get, func(id string) {
 			for _, d := range candidates() {
@@ -78,7 +78,7 @@ func breakpointOverSocketApp() *app {
 // the reader opened earlier. view() draws the queue last for this reason.
 func TestQueuedBreakpointDrawsAboveUserModal(t *testing.T) {
 	a := breakpointOverSocketApp()
-	tt := ui.NewTester(a.view, 1180, 760)
+	tt := newTester(t, a.view, 1180, 760)
 	tt.Frame()
 	texts := tt.Texts()
 	session := slices.Index(texts, locales.WebsocketSessionState(locales.NotConnected()))
@@ -111,7 +111,7 @@ func TestTitleDialogQueueScreenshots(t *testing.T) {
 		}
 		t.Run(appearance, func(t *testing.T) {
 			a := breakpointOverSocketApp()
-			tt := ui.NewTester(a.view, 1180, 760)
+			tt := newTester(t, a.view, 1180, 760)
 			tt.SetDark(dark)
 			tt.SetScale(2)
 			tt.Frame()

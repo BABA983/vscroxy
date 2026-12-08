@@ -19,7 +19,7 @@ import (
 func TestHeaderMenuAddsATrafficHeaderColumnAndHidesIt(t *testing.T) {
 	a := workspaceApp()
 	a.flows[0].reqHeader.Set("X-Trace", "trace-1")
-	tt := ui.NewTester(a.view, 1920, 900)
+	tt := newTester(t, a.view, 1920, 900)
 	tt.Frame()
 	column := customColumn{Source: sourceRequestHeader, Name: "X-Trace"}
 	open := func() {
@@ -81,7 +81,7 @@ func TestHeaderMenuResetRestoresTheDefaultTable(t *testing.T) {
 	a.hiddenColumns = []string{"status"}
 	a.customColumns = []customColumn{{Source: sourceRequestHeader, Name: "X-Trace"}}
 	a.columns.Order = []string{"method", "id"}
-	tt := ui.NewTester(a.view, 1920, 900)
+	tt := newTester(t, a.view, 1920, 900)
 	tt.Frame()
 	if err := tt.RightClick("Host"); err != nil {
 		t.Fatal(err)
@@ -109,7 +109,7 @@ func TestHeaderMenuReadsABodyColumnShownAgain(t *testing.T) {
 	column := customColumn{Source: sourceResponseJSON, Name: "/data/user/id"}
 	a.customColumns = []customColumn{column}
 	a.hiddenColumns = []string{column.id()}
-	tt := ui.NewTester(a.view, 1440, 860)
+	tt := newTester(t, a.view, 1440, 860)
 	tt.Frame()
 	if err := tt.RightClick("Host"); err != nil {
 		t.Fatal(err)
@@ -135,7 +135,7 @@ func TestHeaderMenuReadsABodyColumnShownAgain(t *testing.T) {
 // it make the room.
 func TestCaptureTableKeepsTheClientBesideTheInspector(t *testing.T) {
 	a := workspaceApp()
-	tt := ui.NewTester(a.view, 1280, 800)
+	tt := newTester(t, a.view, 1280, 800)
 	tt.Frame()
 	if !a.workbench.sideBySide {
 		t.Fatal("the default 1280x800 window does not put the inspector beside the list")
@@ -167,7 +167,7 @@ func TestCaptureTableNarrowListGivesUpRemoteThenClient(t *testing.T) {
 		{520, false, false},
 	} {
 		a := workspaceApp()
-		tt := ui.NewTester(a.view, float32(tc.width), 800)
+		tt := newTester(t, a.view, float32(tc.width), 800)
 		tt.Frame()
 		if got := tt.HasText("Remote IP"); got != tc.remote {
 			t.Errorf("at %d px: Remote IP shown = %v, want %v (%v)", tc.width, got, tc.remote, tt.Texts())
@@ -190,7 +190,7 @@ func TestHeaderMenuAddsOptionalColumns(t *testing.T) {
 		{Name: "Wait", DurationNS: 30_000_000},
 		{Name: "Receive", DurationNS: 28_000_000},
 	}}
-	tt := ui.NewTester(a.view, 1920, 900)
+	tt := newTester(t, a.view, 1920, 900)
 	tt.Frame()
 	if tt.HasText("Latency") || tt.HasText("SSL") {
 		t.Fatalf("an optional column is in the table before it is chosen: %v", tt.Texts())
@@ -238,7 +238,7 @@ func TestOptionalColumnsShowMeasuredValues(t *testing.T) {
 	}}
 	// A capture without a trace falls back to the aggregate wait and download.
 	a.flows[1].wait, a.flows[1].download = 40, 60
-	tt := ui.NewTester(a.view, 2400, 900)
+	tt := newTester(t, a.view, 2400, 900)
 	tt.Frame()
 	for _, want := range []string{"30 ms", "2 ms", "28 ms", "40 ms", "60 ms", "8.8 KB", "1.2 KB", "2.3 KB", "checkout regression"} {
 		if !tt.HasText(want) {

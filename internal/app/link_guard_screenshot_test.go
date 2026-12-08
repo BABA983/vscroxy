@@ -36,8 +36,8 @@ func TestLinkGuardScreenshots(t *testing.T) {
 		for _, variant := range variants {
 			t.Run(appearance+"-"+variant.name, func(t *testing.T) {
 				a := snapshotApp()
-				tt := ui.NewTester(a.view, 1440, 900)
-				tt.SetLocale("en-US")
+				tt := newTester(t, a.view, 1440, 900)
+				setLocale(t, tt, "en-US")
 				tt.SetDark(dark)
 				tt.SetScale(2)
 				tt.Frame()

@@ -186,7 +186,7 @@ func TestMessagesPaneShowsTheWholeChosenMessage(t *testing.T) {
 			Data: head, File: file, Size: len(whole), Kept: len(whole), At: time.Now()}),
 	}}
 	a := messagesApp(frames)
-	tt := ui.NewTester(a.view, 1100, 700)
+	tt := newTester(t, a.view, 1100, 700)
 	if err := tt.Click("Messages"); err != nil {
 		t.Fatal(err)
 	}
@@ -252,7 +252,7 @@ func TestMessagesPaneShowsBinaryAsHex(t *testing.T) {
 		messageViewOf(capture.Frame{Seq: 1, Direction: "in", Kind: "binary", Data: binary, Size: len(binary), Kept: len(binary)}),
 	}}
 	a := messagesApp(frames)
-	tt := ui.NewTester(a.view, 1100, 700)
+	tt := newTester(t, a.view, 1100, 700)
 	if err := tt.Click("Messages"); err != nil {
 		t.Fatal(err)
 	}
@@ -329,7 +329,7 @@ func TestMessagesSurviveASessionRoundTrip(t *testing.T) {
 func TestMessagesPauseSurvivesLiveWindowEviction(t *testing.T) {
 	a := messagesApp(map[int][]frame{1: {{seq: 1, kind: "text", direction: "in", data: "original payload", size: 16, kept: 16}}})
 	t.Cleanup(a.messageUI.stopSearch)
-	tt := ui.NewTester(a.view, 1100, 760)
+	tt := newTester(t, a.view, 1100, 760)
 	for _, label := range []string{"Messages", "Pause view"} {
 		if err := tt.Click(label); err != nil {
 			t.Fatal(err)

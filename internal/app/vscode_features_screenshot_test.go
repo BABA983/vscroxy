@@ -39,7 +39,7 @@ func TestVSCodeFeaturesScreenshots(t *testing.T) {
 				t.Run(appearance+"-"+scene.name, func(t *testing.T) {
 					a := paletteTestApp()
 					a.appearance = appearance
-					tt := ui.NewTester(func() { a.view() }, 1100, 800)
+					tt := newTester(t, func() { a.view() }, 1100, 800)
 					tt.SetScale(2)
 					tt.Key(ui.Cmd, ui.KeyK)
 					tt.Type(scene.query)
@@ -76,7 +76,7 @@ func TestVSCodeFeaturesScreenshots(t *testing.T) {
 				}
 				// The native menu bar is outside the window image, so render
 				// its View entries in a tester panel using the real menu.
-				tt := ui.NewTester(func() {
+				tt := newTester(t, func() {
 					ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill), s.Padding(24), s.Gap(8)).Children(func() {
 						uikit.Heading(locales.View())
 						ui.Column().Style(s.Width(340), s.Background(s.Palette.Surface), s.BorderWidth(1), s.BorderColor(uikit.P.Border), s.Radius(uikit.RadiusControl)).Children(func() {

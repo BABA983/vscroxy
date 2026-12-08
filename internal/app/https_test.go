@@ -21,7 +21,7 @@ func TestTunnelPanelHasOneDecryptToggle(t *testing.T) {
 	a.flows = []flow{{id: 1, method: "CONNECT", scheme: "https", host: "api.example.com:443",
 		url: "https://api.example.com:443", kind: "connect", status: 200}}
 	a.applyFilter()
-	tt := ui.NewTester(a.view, 1280, 800)
+	tt := newTester(t, a.view, 1280, 800)
 	tt.Frame()
 
 	toggles := func() []string {
@@ -153,7 +153,7 @@ func pausedBreakpointApp(t *testing.T) (*app, *ui.Tester, capture.Breakpoint) {
 	a := workspaceApp()
 	a.srv = srv
 	a.showBreakpoint(&bp)
-	tt := ui.NewTester(a.view, 1280, 800)
+	tt := newTester(t, a.view, 1280, 800)
 	tt.Frame()
 	return a, tt, bp
 }

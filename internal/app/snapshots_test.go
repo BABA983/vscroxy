@@ -219,7 +219,7 @@ func snapshotTester(t *testing.T, state snapshot, dark bool, width, height int, 
 		state.setup(a)
 	}
 	announced := false
-	tt := ui.NewTester(func() {
+	tt := newTester(t, func() {
 		c := ui.Current()
 		if !announced {
 			for _, toast := range state.toasts {
@@ -229,7 +229,7 @@ func snapshotTester(t *testing.T, state snapshot, dark bool, width, height int, 
 		}
 		a.view()
 	}, float32(width), float32(height))
-	tt.SetLocale("en-US")
+	setLocale(t, tt, "en-US")
 	// The first frame decides the sidebar's regions from their measured
 	// room; a second one lays them out before the scene is clicked.
 	tt.Frame()

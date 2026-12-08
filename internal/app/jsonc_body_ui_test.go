@@ -11,7 +11,7 @@ import (
 // Format tool on a body with a comment and a trailing comma.
 func TestRequestBodyFormatKeepsJSONC(t *testing.T) {
 	a := workspaceApp()
-	tt := ui.NewTester(a.view, 1200, 700)
+	tt := newTester(t, a.view, 1200, 700)
 	click := func(label string) {
 		t.Helper()
 		if err := tt.Click(label); err != nil {

@@ -4,7 +4,6 @@ import (
 	"testing"
 
 	"github.com/baba983/vscroxy/internal/uikit"
-	"github.com/egoist/mygo/ui"
 )
 
 // A custom-selected list row must show the 7% ink wash, not the solid Accent
@@ -14,8 +13,8 @@ func TestChosenScriptRowUsesSelectionWash(t *testing.T) {
 	for _, dark := range []bool{false, true} {
 		a := NewGallery("tools-scripts")
 		a.SetDark(dark)
-		tt := ui.NewTester(a.View, 1280, 900)
-		tt.SetLocale("en-US")
+		tt := newTester(t, a.View, 1280, 900)
+		setLocale(t, tt, "en-US")
 		tt.Frame()
 		a.Close()
 

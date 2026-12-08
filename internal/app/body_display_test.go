@@ -10,7 +10,6 @@ import (
 
 	"github.com/baba983/vscroxy/internal/capture"
 	"github.com/baba983/vscroxy/locales"
-	"github.com/egoist/mygo/ui"
 	"golang.org/x/text/encoding/simplifiedchinese"
 )
 
@@ -47,7 +46,7 @@ func TestDecodedBodyDisplayCopiesTextAndKeepsRawBytesOnSaveAndReplay(t *testing.
 	a.syncDetail()
 	openResponseBody(a)
 
-	tt := ui.NewTester(a.view, 960, 700)
+	tt := newTester(t, a.view, 960, 700)
 	tt.Frame()
 	if !tt.HasText("Encoding: GBK") {
 		t.Fatalf("no encoding label: %v", tt.Texts())
@@ -99,7 +98,7 @@ func TestBinaryBodyCopyWarnsAndLeavesClipboardAlone(t *testing.T) {
 	a.syncDetail()
 	openResponseBody(a)
 
-	tt := ui.NewTester(a.view, 960, 700)
+	tt := newTester(t, a.view, 960, 700)
 	tt.SetClipboard("sentinel")
 	tt.Frame()
 	if err := tt.Click("Response pane options"); err != nil {

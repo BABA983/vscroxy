@@ -249,7 +249,7 @@ func TestGitPanelCommitsTheSelectedFile(t *testing.T) {
 	a := workspaceApp()
 	a.projectDir, a.projectInput = dir, dir
 	a.openTools("git")
-	tt := ui.NewTester(a.view, 1280, 800)
+	tt := newTester(t, a.view, 1280, 800)
 	tt.Frame()
 	if !tt.HasText("On branch main") || !tt.HasText("a.txt") || !tt.HasText("b.txt") {
 		t.Fatalf("panel = %q", tt.Texts())

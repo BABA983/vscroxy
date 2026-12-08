@@ -84,8 +84,8 @@ func TestLocalHistoryListsNewestBackupFirstRatherThanReadDirOrder(t *testing.T) 
 	if !strings.Contains(newest, "https://version1.example") || !strings.Contains(older, "https://version0.example") {
 		t.Fatalf("first entry is the older version: %q then %q", newest, older)
 	}
-	tt := ui.NewTester(a.view, 1200, 800)
-	tt.SetLocale("en-US")
+	tt := newTester(t, a.view, 1200, 800)
+	setLocale(t, tt, "en-US")
 	tt.Frame()
 	if !tt.HasText(locales.SavedVersions()) || !tt.HasText(locales.LocalHistory()) {
 		// The title names the request, not the feature; the list heading does.
@@ -123,8 +123,8 @@ func TestLocalHistoryRestoreWritesOldVersionAndBacksUpPresentFile(t *testing.T) 
 		t.Fatal(err)
 	}
 	chosen := backupData(t, a.history.entries[1])
-	tt := ui.NewTester(a.view, 1200, 800)
-	tt.SetLocale("en-US")
+	tt := newTester(t, a.view, 1200, 800)
+	setLocale(t, tt, "en-US")
 	tt.Frame()
 	if err := tt.Click(locales.RestoreVersionEllipsis()); err != nil {
 		t.Fatalf("ask to restore: %v", err)
@@ -169,7 +169,7 @@ func TestRequestAndFolderMenusOfferLocalHistory(t *testing.T) {
 	a := workspaceApp()
 	a.folders = []request.Folder{{Path: "Shop"}}
 	a.requests[0].Collection = "Shop"
-	tt := ui.NewTester(a.view, 1200, 800)
+	tt := newTester(t, a.view, 1200, 800)
 	showCollections(t, tt)
 	step(tt)
 	if err := tt.RightClick("List projects"); err != nil {

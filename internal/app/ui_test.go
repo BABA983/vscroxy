@@ -289,7 +289,7 @@ func chooseBodyFormat(t *testing.T, tt *ui.Tester, side, mode string) {
 func TestShellPaintsItsOwnSurfaceOverTheWindowMaterial(t *testing.T) {
 	for _, material := range []bool{false, true} {
 		a := workspaceApp()
-		tt := ui.NewTester(a.view, 1280, 800)
+		tt := newTester(t, a.view, 1280, 800)
 		tt.SetVibrancy(material)
 		im := tt.Image()
 		for _, at := range []struct {
@@ -308,7 +308,7 @@ func TestShellKeepsItsControlsInsideTheWindow(t *testing.T) {
 		for _, scale := range []float32{1, 2} {
 			for _, bar := range []ui.TitleBar{{}, {Height: 48, Left: 76}, {Height: 44, Right: 192}} {
 				a := workspaceApp()
-				tt := ui.NewTester(a.view, float32(width), 800)
+				tt := newTester(t, a.view, float32(width), 800)
 				tt.SetScale(scale)
 				tt.SetTitleBar(bar)
 				// Live state is in the footer: the proxy at its start, the
@@ -380,7 +380,7 @@ func TestActiveToolChipsChangeConfigurationInBothWorkspaces(t *testing.T) {
 			a.rulesPath = t.TempDir() // A directory makes saving fail, on every platform.
 			// Wide enough for every chip at once: the title bar scrolls
 			// them rather than wrapping when more are on than fit.
-			tt := ui.NewTester(a.view, 1440, 800)
+			tt := newTester(t, a.view, 1440, 800)
 			click := func(label string) {
 				t.Helper()
 				if err := tt.Click(label); err != nil {
@@ -467,7 +467,7 @@ func openSettingsFromBar(t *testing.T, tt *ui.Tester) {
 // tools, which share one window.
 func TestTitleBarKeepsGlobalControlsBehindOneGear(t *testing.T) {
 	a := workspaceApp()
-	tt := ui.NewTester(a.view, 1280, 800)
+	tt := newTester(t, a.view, 1280, 800)
 	tt.Frame()
 	gear, ok := tt.Find(locales.Manage())
 	if !ok || gear.Y > float32(uikit.HeightBar) {
@@ -556,7 +556,7 @@ func TestTitleBarAndFooterShareOneGrid(t *testing.T) {
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			a := workspaceApp()
-			tt := ui.NewTester(a.view, width, height)
+			tt := newTester(t, a.view, width, height)
 			tt.SetTitleBar(tc.bar)
 			tt.Frame()
 
@@ -648,7 +648,7 @@ func TestGearToolsOpensTheLastToolPage(t *testing.T) {
 	a := workspaceApp()
 	a.openTools("hosts")
 	a.settingsOpen, a.toolsOpen = false, false
-	tt := ui.NewTester(a.view, 1280, 800)
+	tt := newTester(t, a.view, 1280, 800)
 	tt.Frame()
 	if err := tt.Click(locales.Manage()); err != nil {
 		t.Fatal(err)
@@ -660,7 +660,7 @@ func TestGearToolsOpensTheLastToolPage(t *testing.T) {
 		t.Fatalf("Tools… opened settings=%t tools=%t page=%q, want Hosts", a.settingsOpen, a.toolsOpen, a.toolsPage)
 	}
 	a = workspaceApp()
-	tt = ui.NewTester(a.view, 1280, 800)
+	tt = newTester(t, a.view, 1280, 800)
 	tt.Frame()
 	if err := tt.Click(locales.Manage()); err != nil {
 		t.Fatal(err)
@@ -679,7 +679,7 @@ func TestSettingsSearchFindsToolsAndTheirItems(t *testing.T) {
 	a := workspaceApp()
 	a.rules = []capture.Rule{{Name: "Block admin", Type: capture.RuleBlock, Match: "/admin"}, {Name: "Slow checkout", Type: capture.RuleBlock, Match: "/checkout"}}
 	a.openSettings(0)
-	tt := ui.NewTester(a.view, 1280, 800)
+	tt := newTester(t, a.view, 1280, 800)
 	tt.Frame()
 	a.settingsQuery = "checkout"
 	step(tt)
@@ -721,7 +721,7 @@ func TestCaptureSaysHttpsStaysEncryptedUntilTheCertificateIsTrusted(t *testing.T
 		return a
 	}
 	a := encryptedOnly()
-	tt := ui.NewTester(a.view, 1280, 800)
+	tt := newTester(t, a.view, 1280, 800)
 	tt.Frame()
 	if !tt.HasText(banner) {
 		t.Fatalf("no banner: %q", tt.Texts())
@@ -744,7 +744,7 @@ func TestCaptureSaysHttpsStaysEncryptedUntilTheCertificateIsTrusted(t *testing.T
 	// A system that trusts the CA has nothing to say.
 	trusted := encryptedOnly()
 	trusted.certificate.cert, trusted.certificate.err = &x509.Certificate{}, nil
-	tt = ui.NewTester(trusted.view, 1280, 800)
+	tt = newTester(t, trusted.view, 1280, 800)
 	tt.Frame()
 	if tt.HasText(banner) {
 		t.Fatal("a trusted certificate still shows the banner")
@@ -767,14 +767,14 @@ func TestCaptureHidesTheCertificateBannerForDecryptedHttps(t *testing.T) {
 	if !a.hasDecryptedHTTPS {
 		t.Fatal("a decrypted HTTPS flow did not set the capture flag")
 	}
-	tt := ui.NewTester(a.view, 1280, 800)
+	tt := newTester(t, a.view, 1280, 800)
 	tt.Frame()
 	if banner(tt) {
 		t.Fatalf("a decrypted HTTPS flow still shows the certificate banner: %q", tt.Texts())
 	}
 	i18n.SetLocaleFunc(func() string { return "zh-Hans" })
 	t.Cleanup(func() { i18n.SetLocaleFunc(nil) })
-	tt.SetLocale("zh-Hans")
+	setLocale(t, tt, "zh-Hans")
 	a.flows = []flow{{id: 1, kind: "connect", method: "CONNECT", scheme: "https", host: "httpbin.org:443", url: "https://httpbin.org:443", status: 200}}
 	a.recomputeDecryptedHTTPS()
 	a.recount()
@@ -804,7 +804,7 @@ func TestCertificateBannerFollowsTheDecryptedFlagAfterClear(t *testing.T) {
 	a.recomputeDecryptedHTTPS()
 	a.recount()
 	a.applyFilter()
-	tt := ui.NewTester(a.view, 1280, 800)
+	tt := newTester(t, a.view, 1280, 800)
 	tt.Frame()
 	if !a.hasDecryptedHTTPS || tt.HasText(banner) {
 		t.Fatalf("the decrypted flag is %v, banner %v", a.hasDecryptedHTTPS, tt.HasText(banner))
@@ -850,7 +850,7 @@ func TestBreakpointDialogValidatesEditsAndKeepsOriginalActionReachable(t *testin
 	a.bpOpen, a.bpMethod, a.bpURL = true, "POST", a.bp.URL
 	a.bpHeaders, a.bpAbort = "Authorization: Bearer old", "502 Bad Gateway"
 	a.inform("Previous breakpoint continued")
-	tt := ui.NewTester(a.view, 960, 600)
+	tt := newTester(t, a.view, 960, 600)
 	if err := tt.Click("Breakpoint headers"); err != nil {
 		t.Fatal(err)
 	}
@@ -965,7 +965,7 @@ func TestWebSocketBreakpointOverSessionAndPayloadValidation(t *testing.T) {
 			done := make(chan struct{})
 			a.bp = &capture.Breakpoint{ID: 1, Phase: capture.PhaseMessage, URL: "wss://api.example.com/socket", Direction: "out", MessageType: kind, Done: done, BodyReadOnly: kind == "read-only"}
 			a.bpOpen, a.bpBody = true, "original"
-			tt := ui.NewTester(a.view, 960, 600)
+			tt := newTester(t, a.view, 960, 600)
 			for _, label := range []string{"Breakpoint headers", "Abort status", "Save as template…"} {
 				if _, ok := tt.Find(label); ok {
 					t.Fatalf("HTTP-only control in message pause: %s", label)
@@ -1024,7 +1024,7 @@ func TestWebSocketBreakpointDirectionSavedFromEditor(t *testing.T) {
 	a.rulesPath = filepath.Join(t.TempDir(), "rules.json")
 	a.openRules()
 	a.editRule(-1, capture.Rule{Type: capture.RuleBreakMessage, Match: "/socket"})
-	tt := ui.NewTester(a.view, 1280, 800)
+	tt := newTester(t, a.view, 1280, 800)
 	if err := tt.Click("Client → server"); err != nil {
 		t.Fatal(err)
 	}
@@ -1051,7 +1051,7 @@ func TestBreakpointTemplatesSaveAMessageAndApplyItAtALaterPauseOfThatPhase(t *te
 	}
 	pause(capture.Breakpoint{ID: 1, Method: "POST", URL: "https://api.example.com/login", Body: `{"user":"a"}`})
 	a.bpMethod, a.bpHeaders, a.bpBody = "PUT", "Authorization: Bearer test\nX-Debug: 1", `{"user":"admin"}`
-	tt := ui.NewTester(a.view, 960, 600)
+	tt := newTester(t, a.view, 960, 600)
 	if tt.HasText("No template") {
 		t.Fatal("template menu shown with nothing saved")
 	}
@@ -1116,7 +1116,7 @@ func TestConnectionFailureCanBeFoundAndCopiedWithoutInventingAnHTTPError(t *test
 	a := workspaceApp()
 	a.flows = []flow{{id: 10, method: "CONNECT", scheme: "https", host: "api.example.com:443", url: "https://api.example.com:443", status: 200, kind: "connect", conn: conn{error: "remote error: tls: unknown certificate authority", errorStage: "TLS client", log: "CONNECT succeeded\n[TLS client] FAILED: remote error: tls: unknown certificate authority\n"}}}
 	a.applyFilter()
-	tt := ui.NewTester(a.view, 960, 600)
+	tt := newTester(t, a.view, 960, 600)
 	if !tt.HasText("Failed") {
 		t.Fatalf("failure hidden behind CONNECT 200: %q", tt.Texts())
 	}
@@ -1187,7 +1187,7 @@ func TestConnectionExplanationsUseCapturedStageWithoutNeedingALog(t *testing.T) 
 			const raw = "fixture failure: tls: unknown certificate authority"
 			a.flows = []flow{{id: 10, method: "GET", scheme: "https", host: "example.test", path: "/failure", status: 502, conn: conn{errorStage: tc.stage, error: raw}}}
 			a.applyFilter()
-			tt := ui.NewTester(a.view, 960, 600)
+			tt := newTester(t, a.view, 960, 600)
 			if err := tt.Click("Explain"); err != nil {
 				t.Fatal(err)
 			}
@@ -1213,7 +1213,7 @@ func TestConnectionExplanationScrollsLongErrorsWithoutTruncatingDiagnostics(t *t
 	raw := strings.Repeat("upstream.example.test: connect: connection refused; ", 60)
 	a.flows = []flow{{id: 10, method: "CONNECT", scheme: "https", host: "example.test:443", status: 502, kind: "connect", conn: conn{errorStage: "TCP", error: raw}}}
 	a.applyFilter()
-	tt := ui.NewTester(a.view, 960, 600)
+	tt := newTester(t, a.view, 960, 600)
 	if err := tt.Click("Inspector options"); err != nil {
 		t.Fatal(err)
 	}
@@ -1243,7 +1243,7 @@ func TestCaptureTableScrollsAndKeepsEachViewsPlace(t *testing.T) {
 		a.flows = append(a.flows, flow{id: i + 1, method: "GET", scheme: "https", host: "api.example.com", path: path, url: "https://api.example.com" + path, status: 200})
 	}
 	a.applyFilter()
-	tt := ui.NewTester(a.view, 1280, 800)
+	tt := newTester(t, a.view, 1280, 800)
 	row := "api.example.com/capture/0001"
 	// Side by side by default: the newest row is inside the table, not laid
 	// out past the footer.
@@ -1346,7 +1346,7 @@ func TestCaptureTableScrollsAndKeepsEachViewsPlace(t *testing.T) {
 
 func TestWorkspaceKeepsCaptureAndDraftIndependent(t *testing.T) {
 	a := workspaceApp()
-	tt := ui.NewTester(a.view, 960, 800)
+	tt := newTester(t, a.view, 960, 800)
 	click := func(label string) {
 		t.Helper()
 		if err := tt.Click(label); err != nil {
@@ -1404,7 +1404,7 @@ func TestRequestResourcesPreserveDraftAndTreeExpansion(t *testing.T) {
 	a := workspaceApp()
 	a.page = pageRequest
 	a.requests = append(a.requests, savedRequest{Name: "Other request", Collection: "Other/API", Method: "POST", URL: "https://other.test"})
-	tt := ui.NewTester(a.view, 960, 800)
+	tt := newTester(t, a.view, 960, 800)
 	click := func(label string) {
 		t.Helper()
 		if err := tt.Click(label); err != nil {
@@ -1471,7 +1471,7 @@ func TestCaptureUIUsesOnlyTheRunningListener(t *testing.T) {
 	fake := &fakeSystemProxy{check: system.ProxyCheck{Status: system.ProxyOff}}
 	a.systemProxy.read = fake.read
 	a.srv, a.flows, a.visible = srv, nil, nil
-	tt := ui.NewTester(a.view, 1240, 800)
+	tt := newTester(t, a.view, 1240, 800)
 	if !tt.HasText(locales.ProxyStopped()) || tt.HasText(srv.Addr()) {
 		t.Fatal("an unstarted server must not appear live")
 	}
@@ -1551,7 +1551,7 @@ func TestCaptureUIUsesOnlyTheRunningListener(t *testing.T) {
 func TestSettingsOpensExistingEditors(t *testing.T) {
 	a := workspaceApp()
 	a.srv = requestProxy(t)
-	tt := ui.NewTester(a.view, 1280, 900)
+	tt := newTester(t, a.view, 1280, 900)
 	openSettingsFromBar(t, tt)
 	if err := tt.Click("Proxy"); err != nil {
 		t.Fatal(err)
@@ -1610,7 +1610,7 @@ func TestSettingsSwitchesApplyAtOnce(t *testing.T) {
 	a := workspaceApp()
 	a.srv = requestProxy(t)
 	a.settingsOpen = true
-	tt := ui.NewTester(a.view, 1280, 800)
+	tt := newTester(t, a.view, 1280, 800)
 	click := func(label string) {
 		t.Helper()
 		if err := tt.Click(label); err != nil {
@@ -1662,7 +1662,7 @@ func TestAllowListFromSettingsAndToolbar(t *testing.T) {
 	a := workspaceApp()
 	a.srv = requestProxy(t)
 	a.settingsOpen = true
-	tt := ui.NewTester(a.view, 1280, 800)
+	tt := newTester(t, a.view, 1280, 800)
 	click := func(label string) {
 		t.Helper()
 		if err := tt.Click(label); err != nil {
@@ -1705,7 +1705,7 @@ func TestRetentionDropsOldestUnpinnedFlowsPastEitherLimit(t *testing.T) {
 	}
 	a.memoryLimit = 1 // MB: three bodies of 300 KiB fit, four do not
 	a.applyFilter()
-	tt := ui.NewTester(a.view, 1280, 800)
+	tt := newTester(t, a.view, 1280, 800)
 	a.pending = []capture.Flow{{ID: 4, Method: "GET", Scheme: "https", Host: "a.test", Path: "/4", Status: 200, Kind: "http", ResponseBody: body}}
 	step(tt)
 	ids := func() (out []int) {
@@ -1758,7 +1758,7 @@ func TestRetentionDropsOldestUnpinnedFlowsPastEitherLimit(t *testing.T) {
 func TestSettingsCategoriesKeepNativeNavigationAndEditorRoutes(t *testing.T) {
 	a := workspaceApp()
 	a.settingsOpen = true
-	tt := ui.NewTester(a.view, 960, 600)
+	tt := newTester(t, a.view, 960, 600)
 	click := func(label string) {
 		t.Helper()
 		if err := tt.Click(label); err != nil {
@@ -1803,7 +1803,7 @@ func TestProxyPillMenuRestoresVisibleKeyboardFocus(t *testing.T) {
 		t.Run(fmt.Sprintf("dark=%t", dark), func(t *testing.T) {
 			a := workspaceApp()
 			a.appearance = appearanceOf(dark)
-			tt := ui.NewTester(a.view, 960, 800)
+			tt := newTester(t, a.view, 960, 800)
 			// The traffic list takes the keys on launch, and its split keeps
 			// Tab within the panes: start at the footer's next control and
 			// Shift+Tab back onto the pill.
@@ -1851,7 +1851,7 @@ func TestLongImportReportKeepsFooterReachable(t *testing.T) {
 	for i := range 40 {
 		a.importReport.lines = append(a.importReport.lines, fmt.Sprintf("Request %d: unsupported option omitted", i+1))
 	}
-	tt := ui.NewTester(a.view, 960, 600)
+	tt := newTester(t, a.view, 960, 600)
 	before, ok := tt.Find("OK")
 	if !ok || before.Y < 0 || before.Y+before.H > 600 {
 		t.Fatalf("footer is outside the short window: %v", before)
@@ -1881,7 +1881,7 @@ func TestHTTPSSetupExplainsTunnelsAndEnablesOnlyTheSelectedDomain(t *testing.T) 
 	a.srv, a.caPath, a.sslPath = srv, filepath.Join(dir, "vscroxy-ca-cert.pem"), filepath.Join(dir, "ssl.json")
 	a.flows = []flow{{id: 1, method: "CONNECT", scheme: "https", host: "dc.dlife.cn:18443", url: "https://dc.dlife.cn:18443", kind: "connect", status: 200}}
 	a.applyFilter()
-	tt := ui.NewTester(a.view, 1280, 800)
+	tt := newTester(t, a.view, 1280, 800)
 	click := func(label string) {
 		t.Helper()
 		if err := tt.Click(label); err != nil {
@@ -1971,7 +1971,7 @@ func TestHTTPSAppRuleCanBeScopedEditedAndCancelled(t *testing.T) {
 		{id: 2, method: "CONNECT", scheme: "https", host: "two.test:443", kind: "connect", status: 200, process: "client"},
 	}
 	a.applyFilter()
-	tt := ui.NewTester(a.view, 960, 600)
+	tt := newTester(t, a.view, 960, 600)
 	click := func(label string) {
 		t.Helper()
 		if err := tt.Click(label); err != nil {
@@ -2053,7 +2053,7 @@ func TestHTTPSAppRuleCanBeScopedEditedAndCancelled(t *testing.T) {
 
 func TestCaptureSearchAndFilterFailuresAreRecoverable(t *testing.T) {
 	a := workspaceApp()
-	tt := ui.NewTester(a.view, 960, 600)
+	tt := newTester(t, a.view, 960, 600)
 	tt.Key(ui.Cmd, ui.KeyF)
 	tt.Type("no-such-host")
 	if !tt.HasText("No matching requests") || tt.HasText("Waiting for traffic") {
@@ -2090,7 +2090,7 @@ func TestCaptureSearchAndFilterFailuresAreRecoverable(t *testing.T) {
 
 func TestRequestBodyEditorKeepsTheDraftInSync(t *testing.T) {
 	a := workspaceApp()
-	tt := ui.NewTester(a.view, 1280, 800)
+	tt := newTester(t, a.view, 1280, 800)
 	// The first frame lays the window out; the body tab below is built by a
 	// tick after it, with a window to subscribe in.
 	tt.Frame()
@@ -2214,7 +2214,7 @@ func TestCredentialsAreMaskedUntilRevealed(t *testing.T) {
 	// trailers keep this capture out of the editor, which masks in a field.
 	a.flows[0].reqTrailer = http.Header{"X-Done": {"1"}}
 	a.inspect.tab[0], a.inspect.ready = composeTabHeaders, true
-	tt := ui.NewTester(a.view, 1280, 800)
+	tt := newTester(t, a.view, 1280, 800)
 	if tt.HasText("Bearer super-secret-token") || !tt.HasText("••••••••  masked") {
 		t.Fatalf("a credential was readable before it was revealed: %q", tt.Texts())
 	}
@@ -2240,7 +2240,7 @@ func TestBodyAutomaticallyChoosesAUsableMode(t *testing.T) {
 	a.flows[0].respHeader.Set("Content-Type", "application/octet-stream")
 	a.flows[0].resBody = "\x00\xffbinary"
 	openResponseBody(a)
-	tt := ui.NewTester(a.view, 1280, 800)
+	tt := newTester(t, a.view, 1280, 800)
 	if !tt.HasText("Hex") {
 		t.Fatal("binary body must not default to text")
 	}
@@ -2261,7 +2261,7 @@ func TestBodyTextFindKeepsContextAndCannotEditCapture(t *testing.T) {
 	body := "before\nneedle first\nbetween\nneedle last\nafter"
 	a.flows[0].resBody = body
 	a.flows[0].respHeader.Set("Content-Type", "text/plain")
-	tt := ui.NewTester(a.view, 960, 700)
+	tt := newTester(t, a.view, 960, 700)
 	bodyText, ok := tt.Find("Body text")
 	if !ok {
 		t.Fatal("no body text reader")
@@ -2306,7 +2306,7 @@ func TestBodyWarningsStayOutsideStructuredPayloadAndClipboard(t *testing.T) {
 	a.tablePercent = 25
 	openResponseBody(a)
 	a.flows[0].resBody, a.flows[0].resError = `{"z":9007199254740993,"a":false}`, "transfer stopped"
-	tt := ui.NewTester(a.view, 960, 600)
+	tt := newTester(t, a.view, 960, 600)
 	if !tt.HasText("… incomplete body: transfer stopped") {
 		t.Fatal("capture error was hidden")
 	}
@@ -2346,7 +2346,7 @@ func TestBodyModeSurvivesIncomingTraffic(t *testing.T) {
 	// out of the editor, which has one representation of its own.
 	a.flows[0].reqTrailer = http.Header{"X-Done": {"1"}}
 	openResponseBody(a)
-	tt := ui.NewTester(a.view, 1280, 800)
+	tt := newTester(t, a.view, 1280, 800)
 	// Hex renders differently from Auto's Pretty, so a reset is observable.
 	chooseBodyFormat(t, tt, "response", "Hex")
 	if !tt.HasText("Hex") {
@@ -2381,7 +2381,7 @@ func TestJSONExpansionSurvivesIncomingTraffic(t *testing.T) {
 	// cannot expand an offscreen row without scrolling it into view first.
 	a.tablePercent = 25
 	a.flows[0].resBody = `{"collapsed":{"hidden":"hidden-value"},"data":{"nested":{"leaf":"expanded-value"}}}`
-	tt := ui.NewTester(a.view, 1280, 800)
+	tt := newTester(t, a.view, 1280, 800)
 	chooseBodyFormat(t, tt, "response", "JSON") // Body's JSON mode, not Capture's JSON filter.
 	if !tt.HasText("collapsed") {
 		t.Fatal("JSON mode was not selected")
@@ -2442,7 +2442,7 @@ func TestResponseDurationHoverSplitsItIntoPhases(t *testing.T) {
 	// The numbers, and the card on them, need a pane wide enough to print
 	// them beside the tabs.
 	a.workbench.sidePercent = 40
-	tt := ui.NewTester(a.view, 1280, 800)
+	tt := newTester(t, a.view, 1280, 800)
 	r, ok := tt.Find(locales.ResponseTimeValue("300 ms"))
 	if !ok {
 		t.Fatalf("no duration in the status row: %q", tt.Texts())
@@ -2483,7 +2483,7 @@ func TestResponseHeaderShowsTheExchangeWithoutInventingAStatus(t *testing.T) {
 			a := snapshotApp()
 			a.flows[0].status, a.flows[0].conn.error = tc.status, tc.failure
 			a.flows[0].millis, a.flows[0].bytes = 1242, 1843
-			tt := ui.NewTester(a.view, 960, 800)
+			tt := newTester(t, a.view, 960, 800)
 			if tc.title != "" {
 				if _, ok := tt.Find("Response result"); !ok || !tt.HasText("1.24 s") || !tt.HasText("1.80 KB") {
 					t.Fatalf("missing response header: %q", tt.Texts())
@@ -2522,7 +2522,7 @@ func TestResponseHeaderShowsTheExchangeWithoutInventingAStatus(t *testing.T) {
 
 func TestCapturedRequestOpensInItsOwnTabsAndKeepsItsOriginal(t *testing.T) {
 	a := workspaceApp()
-	tt := ui.NewTester(a.view, 1280, 800)
+	tt := newTester(t, a.view, 1280, 800)
 	// The inspector's panes take their sizes on the first frame: click the
 	// row the frame after it.
 	tt.Frame()
@@ -2565,7 +2565,7 @@ func TestCapturedRequestOpensInItsOwnTabsAndKeepsItsOriginal(t *testing.T) {
 func TestSourcesListsTheBusiestAndShowsTheRest(t *testing.T) {
 	a := workspaceApp()
 	snapshotSidebar(a, 8, 0, 0)
-	tt := ui.NewTester(a.view, 1280, 800)
+	tt := newTester(t, a.view, 1280, 800)
 	tt.Frame()
 	// The five busiest hosts, and one row for the three the region keeps.
 	// The traffic table lists the same hosts: only what is left of the
@@ -2608,7 +2608,7 @@ func TestSourcesListsTheBusiestAndShowsTheRest(t *testing.T) {
 func TestSidebarQuietRowsShowNoZeroCount(t *testing.T) {
 	a := workspaceApp()
 	// Two requests, and nothing failed, nothing was slow, nothing pinned.
-	tt := ui.NewTester(a.view, 1280, 800)
+	tt := newTester(t, a.view, 1280, 800)
 	if _, ok := tt.AccessNamed("All requests 2"); !ok {
 		t.Fatalf("the traffic count is missing: %v", tt.Texts())
 	}
@@ -2631,7 +2631,7 @@ func TestSidebarRegionsFoldAndRememberIt(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "settings.json")
 	a := workspaceApp()
 	a.settingsPath = path
-	tt := ui.NewTester(a.view, 1280, 800)
+	tt := newTester(t, a.view, 1280, 800)
 	inSidebar := func(name string) bool {
 		r, ok := tt.Find(name)
 		return ok && r.X < a.sidebarWidth
@@ -2673,7 +2673,7 @@ func TestSidebarRegionsFoldAndRememberIt(t *testing.T) {
 	if !b.regionOpen("traffic").Peek() || !b.regionOpen("collections").Peek() {
 		t.Fatal("an open region started folded")
 	}
-	tt2 := ui.NewTester(b.view, 1280, 800)
+	tt2 := newTester(t, b.view, 1280, 800)
 	if r, ok := tt2.Find("api.example.com"); ok && r.X < b.sidebarWidth {
 		t.Fatal("a folded Sources region still lists its hosts")
 	}
@@ -2685,7 +2685,7 @@ func TestSidebarRegionsFoldAndRememberIt(t *testing.T) {
 
 func TestSidebarHidesAndComesBack(t *testing.T) {
 	a := workspaceApp()
-	tt := ui.NewTester(a.view, 1280, 800)
+	tt := newTester(t, a.view, 1280, 800)
 	if !a.sidebarShown() {
 		t.Fatal("the sidebar starts shown")
 	}
@@ -2739,7 +2739,7 @@ func TestEmptyCaptureOffersTheProxyAndClientSetup(t *testing.T) {
 	a.flows = nil
 	a.recount()
 	a.applyFilter()
-	tt := ui.NewTester(a.view, 1280, 800)
+	tt := newTester(t, a.view, 1280, 800)
 	if !tt.HasText("Capture is stopped") {
 		t.Fatalf("the empty list says something else: %v", tt.Texts())
 	}
@@ -2772,7 +2772,7 @@ func TestCaptureStartsBelowThreeBars(t *testing.T) {
 	a.recount()
 	a.applyFilter()
 	const height = 800
-	tt := ui.NewTester(a.view, 1600, height)
+	tt := newTester(t, a.view, 1600, height)
 	search, ok := tt.Find("Search host or path")
 	if !ok || search.H != uikit.HeightRow || search.Y < uikit.HeightBar {
 		t.Fatalf("the filter bar's field is not a control under the title bar: %v", search)
@@ -2808,7 +2808,7 @@ func TestSidebarRegionsScrollApart(t *testing.T) {
 	// scrolling it may not push the sessions away.
 	snapshotSidebar(a, 20, 3, 14)
 	a.sourcesAll = true
-	tt := ui.NewTester(a.view, 1280, 800)
+	tt := newTester(t, a.view, 1280, 800)
 	// The sidebar's regions take the room the window leaves once the first
 	// layout has measured it; a second frame settles their heights.
 	tt.Frame()
@@ -2836,7 +2836,7 @@ func TestNarrowResponsePaneKeepsItsTabsAndNumbers(t *testing.T) {
 	a.flows[0].millis, a.flows[0].bytes = 1242, 1843
 	// The inspector beside the list is narrow: the body view switcher and
 	// the tabs still fit, and the status, duration and size stay on the row.
-	tt := ui.NewTester(a.view, 1280, 800)
+	tt := newTester(t, a.view, 1280, 800)
 	if err := tt.Click("Response pane: Body"); err != nil {
 		t.Fatalf("Body tab is not wholly visible: %v", err)
 	}
@@ -2893,7 +2893,7 @@ func openEditorResponse(t *testing.T, tt *ui.Tester, a *app) {
 // rarer actions are in the pane's menu.
 func TestEditorResponsePaneKeepsItsTabsBesideTheRequest(t *testing.T) {
 	a := workspaceApp()
-	tt := ui.NewTester(a.view, 1280, 800)
+	tt := newTester(t, a.view, 1280, 800)
 	openEditorResponse(t, tt, a)
 	for _, tab := range []string{"Body", "Headers", "Cookies", "Timing"} {
 		if err := tt.Click("Response pane: " + tab); err != nil {
@@ -2935,7 +2935,7 @@ func TestEditorResponsePaneKeepsItsTabsBesideTheRequest(t *testing.T) {
 func TestInspectorWithoutTheSidebarKeepsItsTabsAndDuration(t *testing.T) {
 	a := workspaceApp()
 	a.workbench.sidebarHidden = true
-	tt := ui.NewTester(a.view, 1280, 800)
+	tt := newTester(t, a.view, 1280, 800)
 	for _, tab := range []string{"Body", "Headers", "Cookies", "Timing"} {
 		if err := tt.Click("Response pane: " + tab); err != nil {
 			t.Fatalf("%s tab is not wholly visible without the sidebar: %v", tab, err)
@@ -2960,7 +2960,7 @@ func TestInspectorWithoutTheSidebarKeepsItsTabsAndDuration(t *testing.T) {
 func TestHeaderValueColumnFitsACommonMediaType(t *testing.T) {
 	a := workspaceApp()
 	needed := ui.ShapeText("application/json", style.Of(style.FontSize(uikit.TextBody), style.Font(uikit.FontMono)), 0).Width
-	tt := ui.NewTester(a.view, 1280, 800)
+	tt := newTester(t, a.view, 1280, 800)
 	tt.Key(ui.Cmd, ui.Key2)
 	if err := tt.Click("List projects"); err != nil {
 		t.Fatal(err)
@@ -2988,8 +2988,8 @@ func TestRequestURLPlaceholderMentionsCurl(t *testing.T) {
 			useMessagesLocale(t, tc.locale)
 			a := workspaceApp()
 			a.openCompose()
-			tt := ui.NewTester(a.view, 960, 700)
-			tt.SetLocale(tc.locale)
+			tt := newTester(t, a.view, 960, 700)
+			setLocale(t, tt, tc.locale)
 			tt.Frame()
 			field, ok := tt.AccessByRole(ui.RoleTextField, locales.Url())
 			if !ok || field.Placeholder != tc.want {
@@ -3011,7 +3011,7 @@ func TestSearchPlaceholderYieldsToANarrowField(t *testing.T) {
 		want  string
 	}{{1600, locales.SearchPlaceholder()}, {480, locales.SearchHostOrPath()}} {
 		a := workspaceApp()
-		tt := ui.NewTester(a.view, float32(tc.width), 800)
+		tt := newTester(t, a.view, float32(tc.width), 800)
 		tt.Frame()
 		tt.Frame()
 		got, field := a.searchPlaceholder(), a.search.Bounds()
@@ -3025,8 +3025,8 @@ func TestSearchPlaceholderYieldsToANarrowField(t *testing.T) {
 // search field reaches the type chips instead of leaving its slot empty.
 func TestSearchFieldFillsAnEmptyActivitySlot(t *testing.T) {
 	a := workspaceApp() // its flows are outside the five-minute window
-	tt := ui.NewTester(a.view, 1500, 800)
-	tt.SetLocale("en-US")
+	tt := newTester(t, a.view, 1500, 800)
+	setLocale(t, tt, "en-US")
 	tt.Frame()
 	tt.Frame()
 	field := a.search.Bounds()
@@ -3048,7 +3048,7 @@ func TestShellIsOneSurfaceAroundTheRaisedPanel(t *testing.T) {
 	for _, hidden := range []bool{false, true} {
 		a := workspaceApp()
 		a.workbench.sidebarHidden = hidden
-		tt := ui.NewTester(a.view, 1280, 800)
+		tt := newTester(t, a.view, 1280, 800)
 		im := tt.Image()
 		// The bar's own surface, clear of the search field at its middle
 		// and of the controls at either end.
@@ -3094,7 +3094,7 @@ func TestShellIsOneSurfaceAroundTheRaisedPanel(t *testing.T) {
 func TestRequestLayoutTogglePinsTheSplit(t *testing.T) {
 	a := workspaceApp()
 	a.addDocument(a.requests[0], "")
-	tt := ui.NewTester(a.view, 1280, 800)
+	tt := newTester(t, a.view, 1280, 800)
 	tt.Frame()
 	if err := tt.Click("Stacked layout"); err != nil {
 		t.Fatal(err)
@@ -3118,8 +3118,8 @@ func TestRequestLayoutTogglePinsTheSplit(t *testing.T) {
 func TestRequestNameEditsInline(t *testing.T) {
 	a := workspaceApp()
 	a.addDocument(a.requests[0], "")
-	tt := ui.NewTester(a.view, 1440, 800)
-	tt.SetLocale("en-US")
+	tt := newTester(t, a.view, 1440, 800)
+	setLocale(t, tt, "en-US")
 	tt.Frame()
 	d := a.requestDocument
 	if err := tt.Click(locales.RenameRequest()); err != nil {
@@ -3156,8 +3156,8 @@ func TestBreadcrumbSegmentRevealsItsFolder(t *testing.T) {
 	a.collectionShown("Workspace").Set(false)
 	a.collectionShown("Workspace/API").Set(false)
 	a.workbench.sidebarHidden, a.requestQuery = true, "hello"
-	tt := ui.NewTester(a.view, 1280, 800)
-	tt.SetLocale("en-US")
+	tt := newTester(t, a.view, 1280, 800)
+	setLocale(t, tt, "en-US")
 	tt.Frame()
 	if err := tt.Click("Workspace"); err != nil {
 		t.Fatalf("click the first breadcrumb segment: %v", err)
@@ -3186,7 +3186,7 @@ func TestBreadcrumbSegmentRevealsItsFolder(t *testing.T) {
 func TestInspectorShortcutDetaches(t *testing.T) {
 	a := workspaceApp()
 	a.picked = 0
-	tt := ui.NewTester(a.view, 1280, 800)
+	tt := newTester(t, a.view, 1280, 800)
 	tt.Key(ui.Cmd|ui.Shift, ui.KeyI)
 	tt.Frame()
 	if !a.inspectorDetached {
@@ -3204,7 +3204,7 @@ func TestInspectorShortcutDetaches(t *testing.T) {
 func TestDetachedInspectorLeavesTheTableTheWholeWindow(t *testing.T) {
 	a := workspaceApp()
 	a.picked = 0
-	tt := ui.NewTester(a.view, 1280, 800)
+	tt := newTester(t, a.view, 1280, 800)
 	if !tt.HasText("Request inspector") {
 		t.Fatal("the docked inspector is missing")
 	}
@@ -3231,7 +3231,7 @@ func TestDetachedInspectorLeavesTheTableTheWholeWindow(t *testing.T) {
 // the newest request.
 func TestFooterActionsClearFilterAndFollow(t *testing.T) {
 	a := workspaceApp()
-	tt := ui.NewTester(a.view, 1280, 800)
+	tt := newTester(t, a.view, 1280, 800)
 	click := func(label string) {
 		t.Helper()
 		if err := tt.Click(label); err != nil {
@@ -3298,7 +3298,7 @@ func TestActivityStripShowsOnlyATimeline(t *testing.T) {
 	a.flows = nil
 	a.recount()
 	a.applyFilter()
-	tt := ui.NewTester(a.view, 1600, 800)
+	tt := newTester(t, a.view, 1600, 800)
 	tt.Frame()
 	if _, ok := tt.Find("Activity time range"); ok {
 		t.Fatal("the strip is drawn before anything was captured")
@@ -3336,7 +3336,7 @@ func TestCaptureTimeLivesInTheFooterCountTip(t *testing.T) {
 // the toolbar.
 func TestFooterAutoSelectIsAnIconToggle(t *testing.T) {
 	a := workspaceApp()
-	tt := ui.NewTester(a.view, 1280, 800)
+	tt := newTester(t, a.view, 1280, 800)
 	tt.Frame()
 	plain, ok := tt.Find("Auto-select")
 	if !ok {
@@ -3360,7 +3360,7 @@ func TestFooterAutoSelectIsAnIconToggle(t *testing.T) {
 // toggle's selected face, which does not read as hover.
 func TestAutoSelectFacesAreDistinct(t *testing.T) {
 	a := workspaceApp()
-	tt := ui.NewTester(a.view, 1280, 800)
+	tt := newTester(t, a.view, 1280, 800)
 	tt.Frame()
 	tt.Advance(400 * time.Millisecond)
 	button, ok := tt.Find("Auto-select")
@@ -3394,7 +3394,7 @@ func TestAutoSelectFacesAreDistinct(t *testing.T) {
 func TestBreakpointsToolbarShowsItsOnFace(t *testing.T) {
 	a := workspaceApp()
 	a.srv = requestProxy(t)
-	tt := ui.NewTester(a.view, 1280, 800)
+	tt := newTester(t, a.view, 1280, 800)
 	tt.Frame()
 	face := func() (r, g, b uint8) {
 		t.Helper()
@@ -3428,8 +3428,8 @@ func TestFooterToolChipsFoldIntoACount(t *testing.T) {
 	// A long profile name is what makes a bar of tools run out of room at
 	// the window's narrowest.
 	a.profiles.set.Profiles[0].Name = "Staging and the pre-release cluster of the platform team"
-	tt := ui.NewTester(a.view, 960, 800)
-	tt.SetLocale("en-US")
+	tt := newTester(t, a.view, 960, 800)
+	setLocale(t, tt, "en-US")
 	tt.Frame()
 	folded := ""
 	for _, text := range tt.Texts() {
@@ -3462,8 +3462,8 @@ func TestRequestRunsOpenInTheRightSidebar(t *testing.T) {
 		a := workspaceApp()
 		a.page = pageRequest
 		a.library.root = t.TempDir()
-		tt := ui.NewTester(a.view, float32(width), 800)
-		tt.SetLocale("en-US")
+		tt := newTester(t, a.view, float32(width), 800)
+		setLocale(t, tt, "en-US")
 		if err := tt.Click("List projects"); err != nil {
 			t.Fatal(err)
 		}
@@ -3495,7 +3495,7 @@ func TestRequestRunsOpenInTheRightSidebar(t *testing.T) {
 func TestEnvironmentSelectSitsInTheDocumentStrip(t *testing.T) {
 	a := snapshotApp()
 	a.addDocument(savedRequest{Name: "Create project", Method: "POST", URL: "https://api.example.com/projects", Body: `{"name":"Demo project"}`}, "")
-	tt := ui.NewTester(a.view, 1280, 800)
+	tt := newTester(t, a.view, 1280, 800)
 	tt.Frame()
 	env, ok := tt.Find("Active environment")
 	if !ok {
@@ -3533,7 +3533,7 @@ func TestRequestBodyToolsLayout(t *testing.T) {
 			a := snapshotApp()
 			a.addDocument(savedRequest{Name: "Create project", Method: "POST", URL: "https://api.example.com/projects", Body: `{"name":"Demo project"}`}, "")
 			a.composeTab = composeTabBody
-			tt := ui.NewTester(a.view, float32(tc.width), 800)
+			tt := newTester(t, a.view, float32(tc.width), 800)
 			tt.Frame()
 			bodyType, ok := tt.AccessNamed(locales.RequestBodyType())
 			if !ok {
@@ -3573,7 +3573,7 @@ func TestRequestBodyToolsLayout(t *testing.T) {
 func TestEditorRequestTabsStayWholeWords(t *testing.T) {
 	a := workspaceApp()
 	labelWidth := map[string]float32{}
-	tt := ui.NewTester(func() {
+	tt := newTester(t, func() {
 		c := ui.Current()
 		a.view()
 		for _, label := range []string{"Headers", "Params", "Body", "Auth"} {
@@ -3618,7 +3618,7 @@ func TestRequestTabsFillTheRowAndHideMoreWhenTheyFit(t *testing.T) {
 	g := NewGallery("editor-http-response")
 	d := g.a.requestDocument
 	d.composeTab = composeTabSettings
-	tt := ui.NewTester(g.View, 960, 800)
+	tt := newTester(t, g.View, 960, 800)
 	tt.Frame()
 	for _, label := range []string{"Params", "Headers", "Body", "Auth", "Scripts", "Settings", "Checks", "Examples", "Docs", "Cookies"} {
 		if _, ok := tt.Find("Request pane: " + label); !ok {
@@ -3646,7 +3646,7 @@ func TestCaptureOrdersRequestsByNumberAndCaptureTime(t *testing.T) {
 	}
 	a.workbench.layout = "bottom" // Time is past the side by side table's edge.
 	a.applyFilter()
-	tt := ui.NewTester(a.view, 1440, 860)
+	tt := newTester(t, a.view, 1440, 860)
 	for _, order := range []struct {
 		column string
 		paths  []string
@@ -3681,7 +3681,7 @@ func TestCaptureKeepsSelectionAcrossListChanges(t *testing.T) {
 		a.flows = append(a.flows, flow{id: id, method: "GET", scheme: "https", host: "api.example.com", path: path, status: 200})
 	}
 	a.applyFilter()
-	tt := ui.NewTester(a.view, 1280, 800)
+	tt := newTester(t, a.view, 1280, 800)
 	if err := tt.Click("api.example.com/capture/4998"); err != nil {
 		t.Fatal(err)
 	}
@@ -3752,7 +3752,7 @@ func TestDiffSplitRemembersWidth(t *testing.T) {
 		t.Fatalf("new diff split = %+v, want 61", a.diff)
 	}
 	a.diffBaseline = true
-	tt := ui.NewTester(func() { a.diffPane(flow{}) }, 900, 600)
+	tt := newTester(t, func() { a.diffPane(flow{}) }, 900, 600)
 	tt.Frame()
 	// The reader drags the line between the sides. The diff keeps the share
 	// it shows, and the app keeps it once the view moves again.
@@ -3793,7 +3793,7 @@ func TestCaptureDetailSurvivesUnrelatedTraffic(t *testing.T) {
 	a.flows = []flow{first, second}
 	a.inspect.pane, a.inspect.ready = inspectorDiff, true
 	a.applyFilter()
-	tt := ui.NewTester(a.view, 1280, 800)
+	tt := newTester(t, a.view, 1280, 800)
 	if err := tt.Click("api.example.com/projects"); err != nil {
 		t.Fatal(err)
 	}
@@ -3853,7 +3853,7 @@ func TestCaptureDetailSurvivesUnrelatedTraffic(t *testing.T) {
 
 func TestCaptureFeedbackIsTransientAndComplete(t *testing.T) {
 	a := workspaceApp()
-	tt := ui.NewTester(a.view, 960, 600)
+	tt := newTester(t, a.view, 960, 600)
 	message := "Copied cURL command; review credentials before sharing it with another person or service."
 	a.done(message)
 	// Two notices in one frame both show; an error keeps its raw detail.
@@ -3873,7 +3873,7 @@ func TestCaptureFeedbackIsTransientAndComplete(t *testing.T) {
 
 func TestCaptureSelectionFollowsKeysAndExcludesHiddenRows(t *testing.T) {
 	a := workspaceApp()
-	tt := ui.NewTester(a.view, 960, 600)
+	tt := newTester(t, a.view, 960, 600)
 	if err := tt.Click("api.example.com/projects"); err != nil {
 		t.Fatal(err)
 	}
@@ -3930,7 +3930,7 @@ func TestReplayResultDoesNotStealFocusAndKeepsItsSource(t *testing.T) {
 	if _, err := a.replayFlow(t.Context(), source, true); err != nil {
 		t.Fatal(err)
 	}
-	tt := ui.NewTester(a.view, 1280, 800)
+	tt := newTester(t, a.view, 1280, 800)
 	if !a.page.capture() || !tt.HasText("Inspect replay") {
 		t.Fatal("replay stole focus or gave no route to its result")
 	}
@@ -3948,7 +3948,7 @@ func TestReplayResultDoesNotStealFocusAndKeepsItsSource(t *testing.T) {
 func TestDiffDistinguishesAnEmptyBaselineFromNoBaseline(t *testing.T) {
 	a := workspaceApp()
 	a.inspect.pane, a.inspect.ready = inspectorDiff, true
-	tt := ui.NewTester(a.view, 960, 600)
+	tt := newTester(t, a.view, 960, 600)
 	missing := "No previous response for this method and URL. Replay the request to compare responses."
 	if !tt.HasText(missing) {
 		t.Fatal("first response was presented as a meaningful diff")
@@ -3985,7 +3985,7 @@ func TestHTTPSInstallationShowsAuthorizationAndVerifiedOutcome(t *testing.T) {
 				checked: true, checking: true, installing: true,
 				pending: make(chan certificateResult, 1),
 			}
-			tt := ui.NewTester(a.view, 1280, 800)
+			tt := newTester(t, a.view, 1280, 800)
 			if !tt.HasText("Installing certificate…") || !tt.HasText("Trust will be checked afterwards.") {
 				t.Fatal("pending installation must explain the system authorization step")
 			}
@@ -4019,7 +4019,7 @@ func TestProxyPortEditorSavesWithoutInterruptingCapture(t *testing.T) {
 	addr := srv.Addr()
 	a := workspaceApp()
 	a.srv, a.settingsPath = srv, filepath.Join(t.TempDir(), "settings.json")
-	tt := ui.NewTester(a.view, 960, 600)
+	tt := newTester(t, a.view, 960, 600)
 	openSettingsFromBar(t, tt)
 	if err := tt.Click("Proxy"); err != nil {
 		t.Fatal(err)
@@ -4101,7 +4101,7 @@ func TestSavedRequestHistoryShowsLinkedRunsReadOnly(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	tt := ui.NewTester(a.view, 1600, 800)
+	tt := newTester(t, a.view, 1600, 800)
 	showCollections(t, tt)
 	click := func(label string) {
 		t.Helper()
@@ -4169,7 +4169,7 @@ func TestSavedRequestHistoryShowsLinkedRunsReadOnly(t *testing.T) {
 func TestOpenRequestsKeepDraftsAndConfirmClose(t *testing.T) {
 	a := workspaceApp()
 	a.library.root = filepath.Join(t.TempDir(), "collections")
-	tt := ui.NewTester(a.view, 960, 800)
+	tt := newTester(t, a.view, 960, 800)
 	click := func(label string) {
 		t.Helper()
 		if err := tt.Click(label); err != nil {
@@ -4292,7 +4292,7 @@ func TestCaptureDraftComparisonKeepsTheTrafficContextAndLastSend(t *testing.T) {
 	a.views.init(a, "")
 	a.query, a.filterStatus, a.chip, a.tablePercent = "original", "200", 1, 35
 	a.applyFilter()
-	tt := ui.NewTester(a.view, 960, 1100)
+	tt := newTester(t, a.view, 960, 1100)
 	click := func(label string) {
 		t.Helper()
 		if err := tt.Click(label); err != nil {
@@ -4418,7 +4418,7 @@ func TestConcurrentRequestTabsOwnTheirResponses(t *testing.T) {
 		{Name: "Slow request", Method: "GET", URL: upstream.URL, Headers: "X-Owner: slow", Post: `pm.test("slow owns response", function () { pm.expect(pm.response.json().owner).to.equal("slow") }); pm.environment.set("slowDone", "yes")`},
 		{Name: "Fast request", Method: "GET", URL: upstream.URL, Headers: "X-Owner: fast", Post: `pm.test("fast owns response", function () { pm.expect(pm.response.json().owner).to.equal("fast") }); pm.environment.set("fastDone", "yes")`},
 	}
-	tt := ui.NewTester(a.view, 1100, 650)
+	tt := newTester(t, a.view, 1100, 650)
 	click := func(label string) {
 		t.Helper()
 		if err := tt.Click(label); err != nil {
@@ -4538,7 +4538,7 @@ func TestAPIWorkflowPreservesIndependentContracts(t *testing.T) {
 	a := workspaceApp()
 	a.library.root = filepath.Join(t.TempDir(), "collections")
 	a.apisPath = filepath.Join(t.TempDir(), "apis.json")
-	tt := ui.NewTester(a.view, 1100, 860)
+	tt := newTester(t, a.view, 1100, 860)
 	click := func(label string) {
 		t.Helper()
 		if err := tt.Click(label); err != nil {
@@ -4656,7 +4656,7 @@ func TestAPIWorkflowPreservesIndependentContracts(t *testing.T) {
 
 func TestCurlImportAndCopyKeepExistingDrafts(t *testing.T) {
 	a := workspaceApp()
-	tt := ui.NewTester(a.view, 960, 800) // Room for the collections below Unsaved.
+	tt := newTester(t, a.view, 960, 800) // Room for the collections below Unsaved.
 	click := func(label string) {
 		t.Helper()
 		if err := tt.Click(label); err != nil {
@@ -4749,7 +4749,7 @@ func TestCurlImportAndCopyKeepExistingDrafts(t *testing.T) {
 
 func TestBodyTabFormatIndentsTheDraftBody(t *testing.T) {
 	a := workspaceApp()
-	tt := ui.NewTester(a.view, 1200, 700)
+	tt := newTester(t, a.view, 1200, 700)
 	click := func(label string) {
 		t.Helper()
 		if err := tt.Click(label); err != nil {
@@ -4799,7 +4799,7 @@ func TestBodyTabFormatIndentsTheDraftBody(t *testing.T) {
 
 func TestHeaderCellsLineUpWithRows(t *testing.T) {
 	a := workspaceApp()
-	tt := ui.NewTester(a.view, 1200, 1000)
+	tt := newTester(t, a.view, 1200, 1000)
 	click := func(label string) {
 		t.Helper()
 		if err := tt.Click(label); err != nil {
@@ -4861,7 +4861,7 @@ func TestHeaderCellsLineUpWithRows(t *testing.T) {
 
 func TestEmptyTableRowAddsARow(t *testing.T) {
 	a := workspaceApp()
-	tt := ui.NewTester(a.view, 1200, 900)
+	tt := newTester(t, a.view, 1200, 900)
 	click := func(label string) {
 		t.Helper()
 		if err := tt.Click(label); err != nil {
@@ -4899,7 +4899,7 @@ func TestRowDescriptionColumnEditsAndSaves(t *testing.T) {
 	a := workspaceApp()
 	a.addDocument(savedRequest{URL: "https://example.com/items?q=1",
 		HeaderList: []request.Field{{Name: "X-One", Value: "1"}}}, "")
-	tt := ui.NewTester(a.view, 1600, 900)
+	tt := newTester(t, a.view, 1600, 900)
 	click := func(label string) {
 		t.Helper()
 		if err := tt.Click(label); err != nil {
@@ -4926,7 +4926,7 @@ func TestRowDescriptionColumnEditsAndSaves(t *testing.T) {
 	// A narrow pane hides the column without dropping the descriptions.
 	d.composeTab = composeTabParams
 	d.requestPercent = responsePercent
-	narrow := ui.NewTester(a.view, 1280, 900)
+	narrow := newTester(t, a.view, 1280, 900)
 	narrow.Frame()
 	if _, ok := narrow.Find("parameter description 1"); ok {
 		t.Fatal("the Description column stayed visible in a narrow pane")
@@ -4943,7 +4943,7 @@ func TestDescriptionColumnFollowsTheRequestPaneWidth(t *testing.T) {
 	d := a.requestDocument
 	d.requestPercent = responsePercent
 	d.composeTab = composeTabParams
-	tt := ui.NewTester(a.view, 1280, 900)
+	tt := newTester(t, a.view, 1280, 900)
 	tt.Frame()
 	tt.Frame()
 	if _, ok := tt.Find("parameter description 1"); ok {
@@ -4969,8 +4969,8 @@ func TestFormBodyModesKeepTheDescriptionColumn(t *testing.T) {
 	d.composeTab, d.bodyMode = composeTabBody, "Multipart"
 	d.formFields = []request.Field{{Name: "project", Value: "Demo", Description: "Project name", File: true}}
 	d.requestPercent, d.splitTouched = 25, true
-	tt := ui.NewTester(g.View, 1600, 900)
-	tt.SetLocale("en-US")
+	tt := newTester(t, g.View, 1600, 900)
+	setLocale(t, tt, "en-US")
 	tt.Frame()
 	tt.Frame()
 	setType := func(label string) {
@@ -5017,7 +5017,7 @@ func TestFormBodyModesKeepTheDescriptionColumn(t *testing.T) {
 func TestHeaderTableKeepsOrderDuplicatesAndDisabledRows(t *testing.T) {
 	a := workspaceApp()
 	a.library.root = filepath.Join(t.TempDir(), "collections")
-	tt := ui.NewTester(a.view, 1200, 1000)
+	tt := newTester(t, a.view, 1200, 1000)
 	click := func(label string) {
 		t.Helper()
 		if err := tt.Click(label); err != nil {
@@ -5089,7 +5089,7 @@ func TestHeaderTableKeepsOrderDuplicatesAndDisabledRows(t *testing.T) {
 func TestHeaderRowKeyboardRevealAndCustomMethod(t *testing.T) {
 	a := workspaceApp()
 	a.requests[0].Headers = "Authorization: Bearer sk_live_123\nX-Trace: 9f2c"
-	tt := ui.NewTester(a.view, 1200, 900)
+	tt := newTester(t, a.view, 1200, 900)
 	click := func(label string) {
 		t.Helper()
 		if err := tt.Click(label); err != nil {
@@ -5156,7 +5156,7 @@ func TestHeaderRowKeyboardRevealAndCustomMethod(t *testing.T) {
 // offered as Use “X”, and applied to the request.
 func TestMethodMenuTypesACustomMethod(t *testing.T) {
 	a := workspaceApp()
-	tt := ui.NewTester(a.view, 1200, 900)
+	tt := newTester(t, a.view, 1200, 900)
 	a.openCompose()
 	d := a.requestDocument
 	step(tt)
@@ -5188,7 +5188,7 @@ func TestMethodMenuTypesACustomMethod(t *testing.T) {
 
 func TestFirstResponseMovesOnlyAnUntouchedDivider(t *testing.T) {
 	a := workspaceApp()
-	tt := ui.NewTester(a.view, 1200, 800)
+	tt := newTester(t, a.view, 1200, 800)
 	click := func(label string) {
 		t.Helper()
 		if err := tt.Click(label); err != nil {
@@ -5218,7 +5218,7 @@ func TestFirstResponseMovesOnlyAnUntouchedDivider(t *testing.T) {
 func TestBulkEditAsksBeforeShowingCredentials(t *testing.T) {
 	a := workspaceApp()
 	a.requests[0].Headers = "Authorization: Bearer sk_live_123"
-	tt := ui.NewTester(a.view, 1200, 900)
+	tt := newTester(t, a.view, 1200, 900)
 	click := func(label string) {
 		t.Helper()
 		if err := tt.Click(label); err != nil {
@@ -5266,7 +5266,7 @@ func TestGraphQLRuleEditorPersistsAndPreviewsSelection(t *testing.T) {
 	a.rulesPath = filepath.Join(t.TempDir(), "rules.json")
 	a.openTools("rules")
 	a.editRule(-1, capture.Rule{Name: "Search only", Type: capture.RuleBlock, Match: "/graphql"})
-	tt := ui.NewTester(a.view, 1280, 800)
+	tt := newTester(t, a.view, 1280, 800)
 	edit := func(label, value string) {
 		t.Helper()
 		if err := clickVisible(tt, 850, 400, label); err != nil {
@@ -5309,7 +5309,7 @@ func TestGraphQLRuleEditorPersistsAndPreviewsSelection(t *testing.T) {
 func TestRuleEditorPersistsOrderingTogglesAndCapturedMock(t *testing.T) {
 	a := workspaceApp()
 	a.rulesPath = filepath.Join(t.TempDir(), "rules.json")
-	tt := ui.NewTester(a.view, 1100, 650)
+	tt := newTester(t, a.view, 1100, 650)
 	click := func(label string) {
 		t.Helper()
 		if err := tt.Click(label); err != nil {
@@ -5528,7 +5528,7 @@ func TestDeviceOnboardingCertificateHTTPSAndLiveTunnelRevocation(t *testing.T) {
 	a := workspaceApp()
 	a.srv = srv
 	defer a.disableDevices()
-	tt := ui.NewTester(a.view, 1100, 650)
+	tt := newTester(t, a.view, 1100, 650)
 	click := func(label string) {
 		t.Helper()
 		if err := tt.Click(label); err != nil {
@@ -5685,7 +5685,7 @@ func TestDeviceOnboardingCertificateHTTPSAndLiveTunnelRevocation(t *testing.T) {
 func TestCaptureRegressionIsAnOrdinarySavedRequestWithChecks(t *testing.T) {
 	a := workspaceApp()
 	a.library.root = filepath.Join(t.TempDir(), "collections")
-	tt := ui.NewTester(a.view, 960, 600)
+	tt := newTester(t, a.view, 960, 600)
 	click := func(label string) {
 		t.Helper()
 		if err := tt.Click(label); err != nil {
@@ -5720,7 +5720,7 @@ func TestCaptureSelectionSummarizesAndComparesArbitraryRequests(t *testing.T) {
 	third.reqHeaders, third.resBody = "X-Case: third", "third response"
 	a.flows = append(a.flows, third)
 	a.applyFilter()
-	tt := ui.NewTester(a.view, 960, 600)
+	tt := newTester(t, a.view, 960, 600)
 	click := func(label string) {
 		t.Helper()
 		if err := tt.Click(label); err != nil {
@@ -5803,7 +5803,7 @@ func TestReplayLinksRevealFilteredSourceAndCompareWithoutGuessingURL(t *testing.
 	replay.id, replay.replayOf, replay.path, replay.url = 3, 1, "/redirected", "https://api.example.com/redirected"
 	a.flows = append(a.flows, replay)
 	a.applyFilter()
-	tt := ui.NewTester(a.view, 960, 600)
+	tt := newTester(t, a.view, 960, 600)
 	tt.Key(ui.Cmd, ui.KeyF)
 	tt.Type("redirected")
 	if !tt.HasText("Replay of #1") {
@@ -5858,7 +5858,7 @@ func TestBatchReplaySendsChosenRequestsInOrder(t *testing.T) {
 	a.flows[0].url, a.flows[1].url = upstream.URL+"/first", upstream.URL+"/second"
 	a.chosen.Add(1)
 	a.chosen.Add(2)
-	tt := ui.NewTester(a.view, 960, 600)
+	tt := newTester(t, a.view, 960, 600)
 	tt.Click("Manage")
 	if err := chooseMenu(tt, "Session", "Replay chosen…"); err != nil {
 		t.Fatal(err)
@@ -5917,7 +5917,7 @@ func TestTriageFiltersAndQuickPresetsStayWithTheirView(t *testing.T) {
 		a.flows = append(a.flows, other)
 	}
 	a.applyFilter()
-	tt := ui.NewTester(a.view, 960, 600)
+	tt := newTester(t, a.view, 960, 600)
 	tt.Click("Filters…")
 	for _, field := range []struct{ label, value string }{
 		{"Filter method", "post, put"}, {"Duration (ms)", ">500"}, {"Response size (bytes)", "<100"}, {"Filter note", "CHECKOUT"},
@@ -5996,7 +5996,7 @@ func TestClientSetupCopiedCommandProducesLiveDecryptionEvidence(t *testing.T) {
 	a.clientUI.tab, a.clientUI.url = 1, upstream.URL
 	// An imported capture with the same URL must never prove live setup.
 	a.flows = []flow{{id: 9, scheme: "https", url: upstream.URL, at: time.Now(), reqHeaders: "GET /"}}
-	tt := ui.NewTester(a.view, 960, 600)
+	tt := newTester(t, a.view, 960, 600)
 	if err := tt.Click("Copy client example"); err != nil {
 		t.Fatal(err)
 	}
@@ -6023,7 +6023,7 @@ func TestClientSetupCopiedCommandProducesLiveDecryptionEvidence(t *testing.T) {
 func TestSettingsTabChangesSharedState(t *testing.T) {
 	a := workspaceApp()
 	a.settingsOpen = true
-	tt := ui.NewTester(a.view, 960, 600)
+	tt := newTester(t, a.view, 960, 600)
 	if err := tt.Click("Settings category: Appearance"); err != nil {
 		t.Fatal(err)
 	}
@@ -6035,7 +6035,7 @@ func TestSettingsTabChangesSharedState(t *testing.T) {
 		t.Fatalf("appearance %q, tab %d", a.appearance, a.settingsTab)
 	}
 	// The main window draws from the same state.
-	main := ui.NewTester(a.view, 1280, 800)
+	main := newTester(t, a.view, 1280, 800)
 	main.Frame()
 	if !a.dark {
 		t.Fatal("the main window kept the light theme")
@@ -6049,7 +6049,7 @@ func TestEmptyStatesOfferThePlayground(t *testing.T) {
 		a := workspaceApp()
 		a.requests, a.folders = nil, nil
 		a.sidebarMode = sidebarCollections
-		tt := ui.NewTester(a.view, 1280, 800)
+		tt := newTester(t, a.view, 1280, 800)
 		tt.Frame()
 		for _, want := range []string{"No saved requests yet.", "New request", "Import…", "Paste cURL…", "Open the Playground"} {
 			if !tt.HasText(want) {
@@ -6065,7 +6065,7 @@ func TestEmptyStatesOfferThePlayground(t *testing.T) {
 	t.Run("request page", func(t *testing.T) {
 		a := workspaceApp()
 		a.page, a.requestDocument = pageRequest, nil
-		tt := ui.NewTester(a.view, 1280, 800)
+		tt := newTester(t, a.view, 1280, 800)
 		tt.Frame()
 		for _, want := range []string{"Create request", "Paste cURL…", "Open the Playground"} {
 			if !tt.HasText(want) {
@@ -6078,7 +6078,7 @@ func TestEmptyStatesOfferThePlayground(t *testing.T) {
 		a.requests = nil
 		a.runner.open = true
 		a.runner.load(nil)
-		tt := ui.NewTester(a.view, 1280, 800)
+		tt := newTester(t, a.view, 1280, 800)
 		tt.Frame()
 		if !tt.HasText("Open the Playground") {
 			t.Fatalf("runner empty state lacks the Playground: %q", tt.Texts())
@@ -6090,7 +6090,7 @@ func TestEmptyStatesOfferThePlayground(t *testing.T) {
 		a.applyFilter()
 		a.guide = false
 		a.srv = requestProxy(t)
-		tt := ui.NewTester(a.view, 1280, 800)
+		tt := newTester(t, a.view, 1280, 800)
 		tt.Frame()
 		if !tt.HasText("Or send a request from the Playground") {
 			t.Fatalf("Live empty state lacks the Playground link: %q", tt.Texts())
@@ -6107,7 +6107,7 @@ func TestSetupGuideAdvancesFromWhatTheAppObserves(t *testing.T) {
 	// Never read or change this machine's proxy or trust store.
 	a.systemProxy.read = func(string) system.ProxyCheck { return system.ProxyCheck{Status: system.ProxyOff} }
 	a.certificate.checked = true
-	tt := ui.NewTester(a.view, 1280, 800)
+	tt := newTester(t, a.view, 1280, 800)
 	tt.Frame()
 	if !tt.HasText("Listening at") || !tt.HasText(a.srv.Addr()) || !tt.HasText("Turn on system proxy") || tt.HasText("Install and trust") {
 		t.Fatalf("step 1 is not the open step: %q", tt.Texts())
@@ -6174,8 +6174,8 @@ func TestSetupGuideUsesChineseMessages(t *testing.T) {
 	// Never read or change this machine's proxy.
 	a.systemProxy.read = func(string) system.ProxyCheck { return system.ProxyCheck{Status: system.ProxyOff} }
 	a.certificate.checked = true
-	tt := ui.NewTester(a.view, 1280, 800)
-	tt.SetLocale("zh-Hans")
+	tt := newTester(t, a.view, 1280, 800)
+	setLocale(t, tt, "zh-Hans")
 	tt.Frame()
 	for _, want := range []string{"开始抓包", "信任证书", "选择要解密的内容", "完成", "将客户端指向本应用的代理。"} {
 		if !tt.HasText(want) {
@@ -6203,7 +6203,7 @@ func TestSetupGuideHidesTrafficChromeAndStartsCapture(t *testing.T) {
 	a.certificate.checked = true
 	a.systemProxy.checked = true
 	a.systemProxy.check = system.ProxyCheck{Status: system.ProxyOff}
-	tt := ui.NewTester(a.view, 960, 600)
+	tt := newTester(t, a.view, 960, 600)
 	tt.Frame()
 	// The guide is the page, not a card laid over the traffic list.
 	for _, chrome := range []string{"Captured requests", "Protocol and content type", "Search host or path, or status:>=400…"} {
@@ -6240,7 +6240,7 @@ func TestSetupGuideBannerClosesOnTheFirstDecryptedRequest(t *testing.T) {
 	a.guide = true
 	a.systemProxy.read = func(string) system.ProxyCheck { return system.ProxyCheck{Status: system.ProxyOff} }
 	a.certificate.checked = true
-	tt := ui.NewTester(a.view, 1280, 800)
+	tt := newTester(t, a.view, 1280, 800)
 	tt.Frame()
 	if !tt.HasText("Show steps") || !tt.HasText("Captured requests") {
 		t.Fatalf("the guide is not a banner over the table: %q", tt.Texts())
@@ -6265,7 +6265,7 @@ func TestSetupGuideBannerStartsChecks(t *testing.T) {
 	a.applyFilter()
 	a.guide = true
 	a.systemProxy.read = func(string) system.ProxyCheck { return system.ProxyCheck{Status: system.ProxyOff} }
-	tt := ui.NewTester(a.view, 1280, 800)
+	tt := newTester(t, a.view, 1280, 800)
 	tt.Frame()
 	if !a.certificate.checking && !a.certificate.checked {
 		t.Fatal("the guide banner did not start the certificate check")
@@ -6283,7 +6283,7 @@ func TestSetupGuideTrustStepOffersDiagnosticsUntilTrusted(t *testing.T) {
 	a.guide = true
 	a.systemProxy.read = func(string) system.ProxyCheck { return system.ProxyCheck{Status: system.ProxyOff} }
 	a.certificate.checked = true
-	tt := ui.NewTester(a.view, 1280, 800)
+	tt := newTester(t, a.view, 1280, 800)
 	tt.Frame()
 	if !tt.HasText("Step 2: Trust the certificate") || !tt.HasText("Install and trust") {
 		t.Fatalf("untrusted CA banner lacks its step or action: %q", tt.Texts())
@@ -6319,8 +6319,8 @@ func TestSetupGuideCertificateTargetsOpenExistingSetups(t *testing.T) {
 	a.guide = true
 	a.systemProxy.read = func(string) system.ProxyCheck { return system.ProxyCheck{Status: system.ProxyOff} }
 	a.certificate.checked = true
-	tt := ui.NewTester(a.view, 1280, 900)
-	tt.SetLocale("en-US")
+	tt := newTester(t, a.view, 1280, 900)
+	setLocale(t, tt, "en-US")
 	tt.Frame()
 	if !tt.HasText(locales.InstallAndTrust()) || tt.HasText(locales.Simulator()) {
 		t.Fatalf("the collapsed banner should keep only the primary action: %v", tt.Texts())
@@ -6412,7 +6412,7 @@ func TestCaptureEmptyStateOffersSetupWithoutConfusingFilteredTraffic(t *testing.
 	a := workspaceApp()
 	a.flows = nil
 	a.applyFilter()
-	tt := ui.NewTester(a.view, 960, 600)
+	tt := newTester(t, a.view, 960, 600)
 	if !tt.HasText("Capture is stopped") {
 		t.Fatal("stopped listener presented as waiting for clients")
 	}
@@ -6444,7 +6444,7 @@ func TestCaptureEmptyStateOffersSetupWithoutConfusingFilteredTraffic(t *testing.
 func TestDesktopLayoutDefaultsSideBySideAndSwitchesWithoutLosingCaptureContext(t *testing.T) {
 	a := workspaceApp()
 	a.columns.Order = []string{"method", "url", "id"}
-	tt := ui.NewTester(a.view, 1440, 860)
+	tt := newTester(t, a.view, 1440, 860)
 	click := func(label string) {
 		t.Helper()
 		if err := tt.Click(label); err != nil {
@@ -6511,7 +6511,7 @@ func TestDesktopLayoutDefaultsSideBySideAndSwitchesWithoutLosingCaptureContext(t
 
 func TestSplitDoubleClickRestoresSidebarWidth(t *testing.T) {
 	a := workspaceApp()
-	tt := ui.NewTester(a.view, 1440, 860)
+	tt := newTester(t, a.view, 1440, 860)
 	tt.Frame()
 	tt.Press(ui.Point{X: 221, Y: 400}, 0)
 	tt.MoveTo(ui.Point{X: 301, Y: 400})
@@ -6533,7 +6533,7 @@ func TestSidebarDividerIsAGutterWithAWideHandle(t *testing.T) {
 		t.Fatalf("sidebar gutter = %v, want 2", sidebarGutter)
 	}
 	a := workspaceApp()
-	tt := ui.NewTester(a.view, 1440, 860)
+	tt := newTester(t, a.view, 1440, 860)
 	tt.Frame()
 	edge := a.sidebarWidth
 	tt.Press(ui.Point{X: edge + 3, Y: 400}, 0)
@@ -6552,7 +6552,7 @@ func TestSidebarDividerIsAGutterWithAWideHandle(t *testing.T) {
 
 func TestSplitDoubleClickRestoresInspectorSplitters(t *testing.T) {
 	a := workspaceApp()
-	tt := ui.NewTester(a.view, 1440, 860)
+	tt := newTester(t, a.view, 1440, 860)
 	click := func(label string) {
 		t.Helper()
 		if err := tt.Click(label); err != nil {
@@ -6601,7 +6601,7 @@ func TestSplitDoubleClickRestoresInspectorSplitters(t *testing.T) {
 func TestStackedInspectorSplitStopsAtTheRequestMinimum(t *testing.T) {
 	a := workspaceApp()
 	a.picked = 0
-	tt := ui.NewTester(a.view, 960, 1100)
+	tt := newTester(t, a.view, 960, 1100)
 	tt.Frame()
 	tt.Frame()
 	height := func() float32 {
@@ -6660,7 +6660,7 @@ func TestCaptureSelectionShowsListAndWindowFocus(t *testing.T) {
 		t.Run(fmt.Sprintf("dark=%t", dark), func(t *testing.T) {
 			a := workspaceApp()
 			a.appearance = appearanceOf(dark)
-			tt := ui.NewTester(a.view, 1280, 800)
+			tt := newTester(t, a.view, 1280, 800)
 			if err := tt.Click("api.example.com/projects"); err != nil {
 				t.Fatal(err)
 			}
@@ -6708,7 +6708,7 @@ func TestCaptureSelectionShowsListAndWindowFocus(t *testing.T) {
 
 func TestCommandPaletteKeyboardAndDisabledActions(t *testing.T) {
 	a := workspaceApp()
-	tt := ui.NewTester(a.view, 960, 600)
+	tt := newTester(t, a.view, 960, 600)
 	tt.Key(ui.Cmd, ui.KeyK)
 	if !tt.Focused("Find command") {
 		t.Fatal("palette search did not take focus")
@@ -6770,7 +6770,7 @@ func TestCommandPaletteBreakActionAndCaptureContext(t *testing.T) {
 	a.srv = srv
 	a.picked, a.pickedID = 0, a.flows[0].id
 	a.restoreSelection()
-	tt := ui.NewTester(a.view, 1280, 800)
+	tt := newTester(t, a.view, 1280, 800)
 	tt.Key(ui.Cmd, ui.KeyK)
 	tt.Type("Pause")
 	a.workbench.command = 0
@@ -6819,7 +6819,7 @@ func TestKeyboardDebuggingLoopDoesNotSendThroughDialogsOrRepeatWhileWaiting(t *t
 	a := workspaceApp()
 	a.srv = srv
 	a.flows[1].reqHeader = http.Header{"Accept": {"application/json"}}
-	tt := ui.NewTester(a.view, 1100, 720)
+	tt := newTester(t, a.view, 1100, 720)
 	tt.Key(ui.Cmd, ui.KeyF)
 	tt.Type("api.example.com")
 	tt.Key(0, ui.KeyEnter)
@@ -6908,7 +6908,7 @@ func TestKeyboardDebuggingLoopDoesNotSendThroughDialogsOrRepeatWhileWaiting(t *t
 
 func TestReplayTargetsAndUnavailableActionsAreConsistentAcrossEntries(t *testing.T) {
 	a := workspaceApp()
-	tt := ui.NewTester(a.view, 1100, 720)
+	tt := newTester(t, a.view, 1100, 720)
 	if err := tt.Click("api.example.com/projects"); err != nil {
 		t.Fatal(err)
 	}
@@ -6964,7 +6964,7 @@ func TestReplayTargetsAndUnavailableActionsAreConsistentAcrossEntries(t *testing
 func TestNativeCommandsRespectModalScopeAndDraftCloseProtection(t *testing.T) {
 	a := workspaceApp()
 	menu := a.menu()
-	tt := ui.NewTester(a.view, 1100, 720)
+	tt := newTester(t, a.view, 1100, 720)
 	// The menu's commands follow the model's clock: the first tick enables
 	// them for the focus the window settled on.
 	step(tt)
@@ -7007,7 +7007,7 @@ func TestCaptureHostColumnSortsByHostNotScheme(t *testing.T) {
 	a := workspaceApp()
 	a.flows[0].host, a.flows[0].url = "a.test", "https://a.test/projects"
 	a.flows[1].host, a.flows[1].url, a.flows[1].scheme = "z.test", "http://z.test/login", "http"
-	tt := ui.NewTester(a.view, 1280, 800)
+	tt := newTester(t, a.view, 1280, 800)
 	for _, descending := range []bool{false, true} {
 		if err := tt.Click("Host"); err != nil {
 			t.Fatal(err)
@@ -7024,7 +7024,7 @@ func TestCaptureCompactLayoutKeepsSearchUsableAcrossEmptyResults(t *testing.T) {
 	for _, width := range []int{960, 1280} {
 		t.Run(fmt.Sprint(width), func(t *testing.T) {
 			a := workspaceApp()
-			tt := ui.NewTester(a.view, float32(width), 800)
+			tt := newTester(t, a.view, float32(width), 800)
 			first, _ := tt.Find("api.example.com/projects")
 			second, _ := tt.Find("api.example.com/login")
 			if second.Y-first.Y != 24 {
@@ -7069,7 +7069,7 @@ func TestCaptureCompactLayoutKeepsSearchUsableAcrossEmptyResults(t *testing.T) {
 // a sliver.
 func TestCaptureTypeFilterIsNotCutOffByTheInspector(t *testing.T) {
 	a := workspaceApp()
-	tt := ui.NewTester(a.view, 1280, 800)
+	tt := newTester(t, a.view, 1280, 800)
 	tt.Frame()
 	if !a.workbench.sideBySide {
 		t.Fatal("the default 1280x800 window does not put the inspector beside the list")
@@ -7080,7 +7080,7 @@ func TestCaptureTypeFilterIsNotCutOffByTheInspector(t *testing.T) {
 	}
 	// A wider window draws the same chips whole: its width is what each one
 	// needs, without measuring fonts by hand.
-	wide := ui.NewTester(a.view, 1600, 800)
+	wide := newTester(t, a.view, 1600, 800)
 	wide.Frame()
 	for _, name := range captureProtocols {
 		label := "Protocol and content type: " + name
@@ -7098,7 +7098,7 @@ func TestCaptureTypeFilterIsNotCutOffByTheInspector(t *testing.T) {
 	}
 	// A list too narrow for the six chips folds them into one control. Every
 	// kind stays reachable, including the ones the strip never showed.
-	narrow := ui.NewTester(a.view, 520, 800)
+	narrow := newTester(t, a.view, 520, 800)
 	narrow.Frame()
 	if narrow.HasText("Protocol and content type: JSON") {
 		t.Fatal("a narrow list still draws the chip strip it cannot fit")
@@ -7123,7 +7123,7 @@ func TestRequestCompactControlsKeepTemplateEditingAndCounts(t *testing.T) {
 				{Name: "X-Off", Value: "ignored", Disabled: true},
 			}, Checks: request.Checks{Status: "201", Headers: "X-One: one\nX-Two: two", JSON: "/ok = true"}}, "")
 			a.composeTab = composeTabHeaders
-			tt := ui.NewTester(a.view, float32(width), 800)
+			tt := newTester(t, a.view, float32(width), 800)
 			click := func(label string) {
 				t.Helper()
 				if err := tt.Click(label); err != nil {
@@ -7194,7 +7194,7 @@ func TestFilterTokensRemoveOnlyTheirOwnCondition(t *testing.T) {
 	a.query, a.filterStatus = "login", "4xx"
 	a.filterTriage.Method = "POST"
 	a.applyFilter()
-	tt := ui.NewTester(a.view, 960, 600)
+	tt := newTester(t, a.view, 960, 600)
 	if err := tt.Click("Remove condition: status:4xx"); err != nil {
 		t.Fatal(err)
 	}
@@ -7229,7 +7229,7 @@ func TestCapturePatternSearchSyntax(t *testing.T) {
 	for _, width := range []int{960, 1280} {
 		t.Run(fmt.Sprint(width), func(t *testing.T) {
 			a := workspaceApp()
-			tt := ui.NewTester(a.view, float32(width), 600)
+			tt := newTester(t, a.view, float32(width), 600)
 			click := func(label string) {
 				t.Helper()
 				if err := tt.Click(label); err != nil {
@@ -7295,7 +7295,7 @@ func TestCapturePatternSearchSyntax(t *testing.T) {
 func TestQuerySyntaxTurnsFinishedTokensIntoChips(t *testing.T) {
 	a := workspaceApp()
 	a.views.init(a, "")
-	tt := ui.NewTester(a.view, 1280, 700)
+	tt := newTester(t, a.view, 1280, 700)
 	if err := tt.Click("Search host or path"); err != nil {
 		t.Fatal(err)
 	}
@@ -7339,7 +7339,7 @@ func TestQuerySyntaxTurnsFinishedTokensIntoChips(t *testing.T) {
 func TestQueryAutocompleteCompletesKeysAndValuesWithoutTakingEnterOrDown(t *testing.T) {
 	a := workspaceApp()
 	a.views.init(a, "")
-	tt := ui.NewTester(a.view, 1280, 700)
+	tt := newTester(t, a.view, 1280, 700)
 	search := func() {
 		t.Helper()
 		if err := tt.Click("Search host or path"); err != nil {
@@ -7418,7 +7418,7 @@ func TestConnectionDiagnosticsMatchTheTargetOriginAndKeepFilters(t *testing.T) {
 	a.views.init(a, "")
 	a.query = "no-match"
 	a.views.applyFilter(a)
-	tt := ui.NewTester(a.view, 960, 600)
+	tt := newTester(t, a.view, 960, 600)
 	tt.Key(ui.Cmd, ui.KeyK)
 	tt.Type("Connection diagnostics")
 	tt.Key(0, ui.KeyEnter)
@@ -7463,7 +7463,7 @@ func TestConnectionDiagnosticsEmptyAndInvalidTargetsDoNotClaimProxyFailure(t *te
 	a.systemProxy.read = func(target string) system.ProxyCheck {
 		return system.ProxyCheck{Target: target, Status: system.ProxyOff}
 	}
-	tt := ui.NewTester(a.view, 960, 600)
+	tt := newTester(t, a.view, 960, 600)
 	// Diagnostics is in Tools with the other setup entries.
 	if err := tt.Click(locales.Manage()); err != nil {
 		t.Fatal(err)
@@ -7502,7 +7502,7 @@ func TestExperimentWorkbenchComparesIndependentRunsAndReopensWithoutSending(t *t
 			t.Fatal(err)
 		}
 	}
-	tt := ui.NewTester(a.view, 1440, 900)
+	tt := newTester(t, a.view, 1440, 900)
 	click := func(label string) {
 		t.Helper()
 		if err := tt.Click(label); err != nil {
@@ -7556,12 +7556,12 @@ func TestRunRecordTabsRemainReadableAtMinimumWidth(t *testing.T) {
 		a := snapshotApp()
 		a.appearance = appearanceOf(dark)
 		snapshotRuns(a)
-		wide := ui.NewTester(a.view, 1280, 800)
+		wide := newTester(t, a.view, 1280, 800)
 		full, ok := wide.Find("Variables")
 		if !ok {
 			t.Fatal("missing variables tab")
 		}
-		tt := ui.NewTester(a.view, 960, 800)
+		tt := newTester(t, a.view, 960, 800)
 		for _, label := range []string{"Run status", "Run source"} {
 			bounds, ok := tt.Find(label)
 			if !ok || bounds.W < 24 || bounds.X < 0 || bounds.X+bounds.W > 960 {
@@ -7593,7 +7593,7 @@ func TestExperimentDraftCheckpointRestoresUnsavedEditsAndCloseFlushes(t *testing
 	a.loadExperiments(path)
 	a.addDocument(savedRequest{Name: "Draft A", Method: "POST", URL: "https://example.test/a", Body: "unsaved body"}, "")
 	a.addDocument(savedRequest{Name: "Draft B", Method: "GET", URL: "https://example.test/b"}, "")
-	tt := ui.NewTester(a.view, 960, 600)
+	tt := newTester(t, a.view, 960, 600)
 	if err := tt.Click("URL"); err != nil {
 		t.Fatal(err)
 	}
@@ -7620,7 +7620,7 @@ func TestCaptureFacetsIntersectAndResetOnlyTheActiveView(t *testing.T) {
 	)
 	a.recount()
 	a.applyFilter()
-	tt := ui.NewTester(a.view, 1280, 800)
+	tt := newTester(t, a.view, 1280, 800)
 	click := func(label string) {
 		t.Helper()
 		if err := tt.Click(label); err != nil {
@@ -7685,7 +7685,7 @@ func TestHeaderContextFilterUsesEitherSideContainsWithoutLeakingCredentials(t *t
 	a.flows[1].respHeader = http.Header{"X-Format": {"application/json; charset=utf-8"}}
 	a.flows = append(a.flows, flow{id: 3, host: "other.test", respHeader: http.Header{"X-Format": {"text/plain"}}})
 	a.applyFilter()
-	tt := ui.NewTester(a.view, 1280, 800)
+	tt := newTester(t, a.view, 1280, 800)
 	// The inspector's panes take their widths from the first layout; a
 	// second frame lays the header cells out to click.
 	tt.Frame()
@@ -7739,7 +7739,7 @@ func TestSendCancellationKeepsTheSentSnapshotAndDoesNotRetry(t *testing.T) {
 	a := workspaceApp()
 	a.srv = requestProxy(t)
 	a.addDocument(savedRequest{Name: "Slow checkout", Method: "POST", URL: upstream.URL + "/checkout", Body: "original"}, "")
-	tt := ui.NewTester(a.view, 960, 600)
+	tt := newTester(t, a.view, 960, 600)
 	if err := tt.Click("Send"); err != nil {
 		t.Fatal(err)
 	}
@@ -7822,7 +7822,7 @@ func TestSendCancellationKeepsTheSentSnapshotAndDoesNotRetry(t *testing.T) {
 
 func TestRequestsWorkspaceDoesNotCreateUnrequestedDrafts(t *testing.T) {
 	a := workspaceApp()
-	tt := ui.NewTester(a.view, 960, 800)
+	tt := newTester(t, a.view, 960, 800)
 	click := func(label string) {
 		t.Helper()
 		if err := tt.Click(label); err != nil {
@@ -7891,7 +7891,7 @@ func TestSendResultsSeparateFailuresAndLinkTheExactAttempt(t *testing.T) {
 			a.applyFilter()
 			a.srv = requestProxy(t)
 			a.addDocument(tc.request, "")
-			tt := ui.NewTester(a.view, 960, 600)
+			tt := newTester(t, a.view, 960, 600)
 			if err := tt.Click("Send"); err != nil {
 				t.Fatal(err)
 			}
@@ -7984,7 +7984,7 @@ func TestCollectionDocumentationView(t *testing.T) {
 	a := workspaceApp()
 	a.folders = []request.Folder{{Path: "Workspace/API", Description: "## Workspace API\n\nEndpoints for **projects**."}}
 	a.requests[0].Description = "Lists projects."
-	tt := ui.NewTester(a.view, 960, 600)
+	tt := newTester(t, a.view, 960, 600)
 	showCollections(t, tt)
 	if err := tt.Click("Collection actions: Workspace/API"); err != nil {
 		t.Fatal(err)
@@ -8011,7 +8011,7 @@ func TestRequestDocsAndSettingsSave(t *testing.T) {
 	a.requests = []savedRequest{{ID: "one", Name: "One", Collection: "Docs", Method: "GET", URL: "https://example.com"}}
 	a.openSaved(a.requests[0].key())
 	a.composeTab = composeTabDocs
-	tt := ui.NewTester(a.view, 960, 600)
+	tt := newTester(t, a.view, 960, 600)
 	if err := tt.Click("Request description"); err != nil {
 		t.Fatal(err)
 	}
@@ -8051,7 +8051,7 @@ func TestFolderRequestDefaultsSave(t *testing.T) {
 	a.folders = []request.Folder{{Path: "Docs"}}
 	a.openFolder("Docs")
 	a.folderUI.tab = 4
-	tt := ui.NewTester(a.view, 960, 600)
+	tt := newTester(t, a.view, 960, 600)
 	if err := tt.Click("Verify TLS certificate"); err != nil {
 		t.Fatal(err)
 	}
@@ -8077,7 +8077,7 @@ func TestSettingsChangeInsideTheWriteGapIsWrittenLater(t *testing.T) {
 	// A write just went out, on the clock the gap and the scheduler share.
 	a.lastSave = clock.Now()
 	a.sidebarWidth = 300
-	tt := ui.NewTester(a.view, 1280, 800)
+	tt := newTester(t, a.view, 1280, 800)
 	tt.Frame()
 	data, err := os.ReadFile(a.settingsPath)
 	if err == nil && strings.Contains(string(data), "\"sidebarWidth\":300") {
@@ -8165,7 +8165,7 @@ func TestColumnDragIsSavedWithoutAnotherEvent(t *testing.T) {
 	dir := t.TempDir()
 	a.settingsPath = filepath.Join(dir, "settings.json")
 	a.saved = a.currentSettings()
-	tt := ui.NewTester(a.view, 1440, 860)
+	tt := newTester(t, a.view, 1440, 860)
 	tt.Frame()
 	if len(a.columns.Widths) != 0 {
 		t.Fatalf("layout before the drag = %+v", a.columns)
@@ -8204,7 +8204,7 @@ func TestAPointerMoveCostsOneFrame(t *testing.T) {
 		a.flows = append(a.flows, flow{id: 100 + i, at: time.Now().Add(time.Duration(i) * time.Millisecond), host: "example.test", method: "GET", status: 200, path: "/x"})
 	}
 	a.recount()
-	tt := ui.NewTester(a.view, 1440, 860)
+	tt := newTester(t, a.view, 1440, 860)
 	tt.Frame()
 	before := tt.Stats()
 	moved := 0
@@ -8253,7 +8253,7 @@ func rowCenter(table ui.Rect, row int) (float32, float32) {
 // other one.
 func TestTheInspectedRowIsTheChosenRow(t *testing.T) {
 	a := workspaceApp()
-	tt := ui.NewTester(a.view, 1280, 800)
+	tt := newTester(t, a.view, 1280, 800)
 	tt.Frame()
 	table, ok := tt.Find("Captured requests")
 	if !ok {
@@ -8274,7 +8274,7 @@ func TestTheInspectedRowIsTheChosenRow(t *testing.T) {
 // the table marks that neighbour: the choice follows the row.
 func TestAFilterMovesTheChoiceToTheRowLeft(t *testing.T) {
 	a := workspaceApp()
-	tt := ui.NewTester(a.view, 1280, 800)
+	tt := newTester(t, a.view, 1280, 800)
 	tt.Frame()
 	tt.Key(ui.Cmd, ui.KeyF)
 	tt.Type("login")
@@ -8291,7 +8291,7 @@ func TestAFilterMovesTheChoiceToTheRowLeft(t *testing.T) {
 // only then: one chosen row is the row being read, not a bulk choice.
 func TestAWidenedChoiceStaysChosen(t *testing.T) {
 	a := workspaceApp()
-	tt := ui.NewTester(a.view, 1280, 800)
+	tt := newTester(t, a.view, 1280, 800)
 	tt.Frame()
 	table, ok := tt.Find("Captured requests")
 	if !ok {
@@ -8320,7 +8320,7 @@ func TestAWidenedChoiceStaysChosen(t *testing.T) {
 // the focus on launch, and the arrows did nothing until the list was clicked.
 func TestTheTrafficListTakesTheKeysOnLaunch(t *testing.T) {
 	a := workspaceApp()
-	tt := ui.NewTester(a.view, 1280, 800)
+	tt := newTester(t, a.view, 1280, 800)
 	tt.Frame()
 	if !tt.Focused("Captured requests") {
 		t.Fatal("the traffic list does not have the keys on launch")
@@ -8344,7 +8344,7 @@ func TestTheTrafficListTakesTheKeysOnLaunch(t *testing.T) {
 // elsewhere: the chips, the view and the focus stay.
 func TestEscapeClearsTheSearchText(t *testing.T) {
 	a := workspaceApp()
-	tt := ui.NewTester(a.view, 1280, 800)
+	tt := newTester(t, a.view, 1280, 800)
 	tt.Frame()
 	tt.Key(ui.Cmd, ui.KeyF)
 	tt.Type("login")
@@ -8365,7 +8365,7 @@ func TestEscapeClearsTheSearchText(t *testing.T) {
 // ⌘D opens a copy of the request being edited, as the ⋯ menu's Duplicate does.
 func TestDuplicateOpensACopyOfTheRequest(t *testing.T) {
 	a := workspaceApp()
-	tt := ui.NewTester(a.view, 1280, 800)
+	tt := newTester(t, a.view, 1280, 800)
 	showCollections(t, tt)
 	tt.Frame()
 	if err := tt.Click("List projects"); err != nil {
@@ -8392,7 +8392,7 @@ func TestDuplicateOpensACopyOfTheRequest(t *testing.T) {
 // field has no mode to pick: /regex/ and * wildcards are written in it.
 func TestFilteringHasOneEntry(t *testing.T) {
 	a := workspaceApp()
-	tt := ui.NewTester(a.view, 1280, 800)
+	tt := newTester(t, a.view, 1280, 800)
 	tt.Frame()
 	if tt.HasText("Capture search mode") {
 		t.Fatal("the search field still offers a mode")
@@ -8426,7 +8426,7 @@ func TestFilteringHasOneEntry(t *testing.T) {
 // the time it ends at.
 func TestCountsAreSaidOnce(t *testing.T) {
 	a := workspaceApp()
-	tt := ui.NewTester(a.view, 1280, 800)
+	tt := newTester(t, a.view, 1280, 800)
 	tt.Frame()
 	if got := a.footerCountsText(); got != "" {
 		t.Fatalf("the footer counts what the sidebar already does: %q", got)
@@ -8467,7 +8467,7 @@ func tunnelApp() *app {
 // that would decrypt the next connection are the Connection tab's.
 func TestTunnelDetailSaysOneThingAndOffersDecrypting(t *testing.T) {
 	a := tunnelApp()
-	tt := ui.NewTester(a.view, 1280, 800)
+	tt := newTester(t, a.view, 1280, 800)
 	tt.Frame()
 	if !tt.HasText("Encrypted, not decrypted") {
 		t.Fatalf("the tunnel does not say what it is: %q", tt.Texts())
@@ -8500,7 +8500,7 @@ func TestTunnelDetailSaysOneThingAndOffersDecrypting(t *testing.T) {
 // before a "/" read as data that is not there.
 func TestTunnelRowsReadAsTunnels(t *testing.T) {
 	a := tunnelApp()
-	tt := ui.NewTester(a.view, 1280, 800)
+	tt := newTester(t, a.view, 1280, 800)
 	tt.Frame()
 	if tt.HasText("Tunnel") {
 		t.Fatalf("a tunnel row spells its status: %q", tt.Texts())
@@ -8526,7 +8526,7 @@ func TestTunnelRowsReadAsTunnels(t *testing.T) {
 // not a footer chip at all.
 func TestCaptureToolbarActionsReadAsActions(t *testing.T) {
 	a := workspaceApp()
-	tt := ui.NewTester(a.view, 1280, 800)
+	tt := newTester(t, a.view, 1280, 800)
 	tt.Frame()
 	if tt.HasText("Off") {
 		t.Fatalf("the footer offers a Hosts switch that is off: %q", tt.Texts())
@@ -8556,7 +8556,7 @@ func TestCaptureToolbarActionsReadAsActions(t *testing.T) {
 // how conditions combine or where a link is kept, and the buttons are verbs.
 func TestCaptureScreenKeepsExplanationsOut(t *testing.T) {
 	a := workspaceApp()
-	tt := ui.NewTester(a.view, 1280, 800)
+	tt := newTester(t, a.view, 1280, 800)
 	tt.Frame()
 	tt.Key(ui.Cmd, ui.KeyF)
 	tt.Type("no-such-host")
@@ -8594,7 +8594,7 @@ func TestCaptureScreenKeepsExplanationsOut(t *testing.T) {
 func TestSidebarListChoosesWithTheKeysAndReadsAsATree(t *testing.T) {
 	a := workspaceApp()
 	a.iconLookup = func(string) ([]byte, bool) { return nil, false }
-	tt := ui.NewTester(a.view, 1280, 800)
+	tt := newTester(t, a.view, 1280, 800)
 	tt.Frame()
 	if err := tt.Click("Errors"); err != nil {
 		t.Fatal(err)
@@ -8654,7 +8654,7 @@ func TestAppsRowsShowTheAppIcon(t *testing.T) {
 		png.Encode(&buf, img)
 		return buf.Bytes(), true
 	}
-	tt := ui.NewTester(a.view, 1280, 800)
+	tt := newTester(t, a.view, 1280, 800)
 	tt.Frame()
 	row, ok := tt.Find("Safari")
 	if !ok {
@@ -8673,7 +8673,7 @@ func TestAppsRowsShowTheAppIcon(t *testing.T) {
 func TestSessionsLiveWithTheTraffic(t *testing.T) {
 	a := workspaceApp()
 	a.sessions.items = []*savedSession{{key: "k1", data: sessionFile{Title: "Morning evidence"}, count: 3, loaded: true}}
-	tt := ui.NewTester(a.view, 1280, 800)
+	tt := newTester(t, a.view, 1280, 800)
 	tt.Frame()
 	if _, ok := tt.Find("Morning evidence"); !ok {
 		t.Fatalf("the session is not in the sidebar: %q", tt.Texts())
@@ -8703,7 +8703,7 @@ func TestSessionsLiveWithTheTraffic(t *testing.T) {
 func TestEmptyCollectionsOfferARequestRow(t *testing.T) {
 	a := workspaceApp()
 	a.requests, a.folders, a.documents = nil, nil, nil
-	tt := ui.NewTester(a.view, 1280, 800)
+	tt := newTester(t, a.view, 1280, 800)
 	showCollections(t, tt)
 	tt.Frame()
 	row, ok := tt.Find("New request")
@@ -8737,7 +8737,7 @@ func TestHostRowsShowAGlobe(t *testing.T) {
 	a := workspaceApp()
 	a.domains = []domain{{name: "api.example.com", n: 2}, {name: "uploads.example.com", n: 1}}
 	a.sourcesApps = false
-	tt := ui.NewTester(a.view, 1280, 800)
+	tt := newTester(t, a.view, 1280, 800)
 	tt.Frame()
 	for _, letter := range []string{"A", "U"} {
 		if _, ok := tt.Find(letter); ok {
@@ -8798,7 +8798,7 @@ func TestTunnelStatusSeparatesOpenedFromRefused(t *testing.T) {
 	}
 	a.recount()
 	a.applyFilter()
-	tt := ui.NewTester(a.view, 1280, 800)
+	tt := newTester(t, a.view, 1280, 800)
 	tt.Frame()
 	if !tt.HasText(locales.TunnelTooltip(200)) || !tt.HasText(locales.TunnelTooltip(0)) {
 		t.Fatalf("an opened tunnel has no lock: %q", tt.Texts())
@@ -8822,7 +8822,7 @@ func TestUnknownClientBadgeIsNeutral(t *testing.T) {
 	a.flows = []flow{{id: 1, method: "GET", scheme: "https", host: "example.test", path: "/", status: 200}}
 	a.recount()
 	a.applyFilter()
-	tt := ui.NewTester(a.view, 1600, 900)
+	tt := newTester(t, a.view, 1600, 900)
 	tt.Frame()
 	badge, ok := tt.Find(locales.UnknownClient())
 	if !ok {
@@ -8856,7 +8856,7 @@ func TestCertificateBannerReadsTheDecryptedFlag(t *testing.T) {
 	a.recount()
 	a.applyFilter()
 	a.hasDecryptedHTTPS = true
-	tt := ui.NewTester(a.view, 1280, 800)
+	tt := newTester(t, a.view, 1280, 800)
 	tt.Frame()
 	if tt.HasText(banner) {
 		t.Fatal("a set decrypted flag did not suppress the banner")

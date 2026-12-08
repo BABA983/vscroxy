@@ -12,7 +12,6 @@ import (
 
 	"github.com/baba983/vscroxy/internal/capture"
 	"github.com/baba983/vscroxy/locales"
-	"github.com/egoist/mygo/ui"
 )
 
 func largeBreakpointApp(size int64, readOnly bool) *app {
@@ -33,8 +32,8 @@ func largeBreakpointApp(size int64, readOnly bool) *app {
 
 func TestBreakpointFileActionsAndTextEditPrecedence(t *testing.T) {
 	a := largeBreakpointApp(6<<20, true)
-	tt := ui.NewTester(a.view, 1400, 900)
-	tt.SetLocale("en-US")
+	tt := newTester(t, a.view, 1400, 900)
+	setLocale(t, tt, "en-US")
 	tt.Frame()
 	if !tt.HasText(locales.ReplaceBodyFromFile()) || !tt.HasText(locales.SaveBodyToFile()) {
 		t.Fatalf("file actions missing: %v", tt.Texts())
@@ -56,8 +55,8 @@ func TestBreakpointFileActionsAndTextEditPrecedence(t *testing.T) {
 
 	binary := largeBreakpointApp(900, true)
 	binary.bp.BodyReadOnly = true
-	bt := ui.NewTester(binary.view, 1400, 900)
-	bt.SetLocale("en-US")
+	bt := newTester(t, binary.view, 1400, 900)
+	setLocale(t, bt, "en-US")
 	bt.Frame()
 	if !bt.HasText(locales.BinaryBodyKept()) || !bt.HasText(locales.ReplaceBodyFromFile()) {
 		t.Fatalf("binary file actions missing: %v", bt.Texts())
@@ -95,8 +94,8 @@ func TestBreakpointLargeBodyScreenshots(t *testing.T) {
 					a.bpReplaceFile, a.bpReplaceSize = "/Users/demo/orders.json", 62
 				}
 				a.bpBodySeen = a.bpBody
-				tt := ui.NewTester(a.view, 1400, 900)
-				tt.SetLocale("en-US")
+				tt := newTester(t, a.view, 1400, 900)
+				setLocale(t, tt, "en-US")
 				tt.SetDark(dark)
 				tt.SetScale(2)
 				tt.Frame()

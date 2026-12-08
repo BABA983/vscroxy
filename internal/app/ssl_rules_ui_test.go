@@ -28,8 +28,8 @@ func sslRulesApp(t *testing.T, hosts ...string) *app {
 
 func sslRulesTester(t *testing.T, a *app) *ui.Tester {
 	t.Helper()
-	tt := ui.NewTester(a.view, 1280, 800)
-	tt.SetLocale("en-US")
+	tt := newTester(t, a.view, 1280, 800)
+	setLocale(t, tt, "en-US")
 	tt.Frame()
 	return tt
 }

@@ -2,8 +2,6 @@ package app
 
 import (
 	"testing"
-
-	"github.com/egoist/mygo/ui"
 )
 
 // Save is the Certificates editor's one primary action: it stays in view
@@ -12,7 +10,7 @@ import (
 func TestCertificatesSaveStaysInView(t *testing.T) {
 	a := workspaceApp()
 	a.settingsOpen, a.settingsTab = true, 6
-	tt := ui.NewTester(a.view, 760, 560)
+	tt := newTester(t, a.view, 760, 560)
 	tt.Frame()
 	tt.Frame()
 	save, ok := tt.Find("Save certificates")

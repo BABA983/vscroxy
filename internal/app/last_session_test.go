@@ -196,8 +196,8 @@ func TestRestoreSettingSwitchDeletesTheSnapshot(t *testing.T) {
 
 	b := relaunch(t, root)
 	b.revealSetting("capture.restoreLastSession")
-	tt := ui.NewTester(b.view, 1000, 900)
-	tt.SetLocale("en-US")
+	tt := newTester(t, b.view, 1000, 900)
+	setLocale(t, tt, "en-US")
 	tt.Frame()
 	var found bool
 	for _, info := range tt.AccessAll() {

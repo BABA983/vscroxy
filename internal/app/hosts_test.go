@@ -72,7 +72,7 @@ func TestHostProfilesEditedInToolsAndSwitchedFromTheTitleBar(t *testing.T) {
 	a := workspaceApp()
 	a.srv = requestProxy(t)
 	a.profiles.dir = t.TempDir()
-	tt := ui.NewTester(a.view, 1280, 800)
+	tt := newTester(t, a.view, 1280, 800)
 	click := func(label string) {
 		t.Helper()
 		if err := tt.Click(label); err != nil {
@@ -164,7 +164,7 @@ func TestMapThisHostAddsToAProfileAndDeleteCanBeUndone(t *testing.T) {
 	if a.profiles.set.Index("Lab") != 0 || a.profiles.set.Profiles[0].On {
 		t.Fatalf("profiles = %+v, want Lab, off", a.profiles.set.Profiles)
 	}
-	tt := ui.NewTester(a.view, 1280, 800)
+	tt := newTester(t, a.view, 1280, 800)
 	a.openDNSRule("api.example.com", "Browser")
 	a.dnsRuleAddr = "10.0.3.21"
 	step(tt)
@@ -213,7 +213,7 @@ func TestMapThisHostAddsToAProfileAndDeleteCanBeUndone(t *testing.T) {
 func TestNewHostProfileTakesTheSelection(t *testing.T) {
 	a := workspaceApp()
 	a.profiles.dir = t.TempDir()
-	tt := ui.NewTester(a.view, 1280, 800)
+	tt := newTester(t, a.view, 1280, 800)
 	tt.Key(ui.Cmd|ui.Shift, ui.KeyH)
 	tt.Frame()
 	if err := tt.Click("New profile"); err != nil {
@@ -246,8 +246,8 @@ func TestHostProfileNameCommitsOnBlurAndEscapeReverts(t *testing.T) {
 		t.Fatal("could not create the profile")
 	}
 	a.openTools("hosts")
-	tt := ui.NewTester(a.view, 1280, 800)
-	tt.SetLocale("en-US")
+	tt := newTester(t, a.view, 1280, 800)
+	setLocale(t, tt, "en-US")
 	tt.Frame()
 
 	clickProfileName(t, tt)

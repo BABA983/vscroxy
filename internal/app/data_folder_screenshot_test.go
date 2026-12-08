@@ -35,7 +35,7 @@ func TestDataFolderScreenshots(t *testing.T) {
 		}
 		t.Run(appearance, func(t *testing.T) {
 			th := uikit.Theme(dark)
-			tt := ui.NewTester(func() {
+			tt := newTester(t, func() {
 				c := ui.Current()
 				c.SetTheme(th)
 				ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill), s.Background(uikit.Colors(th).Window), s.Padding(24)).Children(func() {
@@ -44,7 +44,7 @@ func TestDataFolderScreenshots(t *testing.T) {
 					})
 				})
 			}, 900, 240)
-			tt.SetLocale("en-US")
+			setLocale(t, tt, "en-US")
 			tt.SetScale(2)
 			tt.Frame()
 			for _, text := range []string{locales.DataFolder(), shortenHome(a.dataDir), locales.DataFolderHint()} {

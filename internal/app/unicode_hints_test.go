@@ -56,7 +56,7 @@ func TestUnicodeHintsFlagCapturedHeaderWithoutChangingIt(t *testing.T) {
 	a := workspaceApp()
 	a.flows[0].respHeader.Set("X-Note", value)
 	a.inspect.ready, a.inspect.tab[1] = true, resViewHeaders
-	tt := ui.NewTester(a.view, 1280, 800)
+	tt := newTester(t, a.view, 1280, 800)
 	step(tt)
 	if !unicodeMarkerShown(tt) {
 		t.Fatalf("a header with U+200B was not flagged: %q", tt.Texts())
@@ -72,7 +72,7 @@ func TestUnicodeHintsFlagCapturedHeaderWithoutChangingIt(t *testing.T) {
 	plain := workspaceApp()
 	plain.flows[0].respHeader.Set("X-Note", "Bearer abcd")
 	plain.inspect.ready, plain.inspect.tab[1] = true, resViewHeaders
-	plainTester := ui.NewTester(plain.view, 1280, 800)
+	plainTester := newTester(t, plain.view, 1280, 800)
 	plainTester.Frame()
 	if unicodeMarkerShown(plainTester) {
 		t.Fatalf("an ordinary header was flagged: %q", plainTester.Texts())
@@ -112,6 +112,7 @@ func TestUnicodeRevealSpansUseBracketlessChips(t *testing.T) {
 	// value's own text, on a background that hugs it.
 	paint := func(spans ...ui.Span) *image.RGBA {
 		tt := ui.NewTesterWith(func() { ui.Spans(spans) }, 400, 60, ui.TesterOptions{Dark: false})
+		t.Cleanup(tt.Close)
 		tt.SetScale(2)
 		tt.Frame()
 		return tt.Image()
@@ -176,7 +177,7 @@ func TestUnicodeHintsFlagMaskedHeadersWithoutLeakingThem(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			a := workspaceApp()
 			tc.setup(a)
-			tt := ui.NewTester(a.view, 1280, 800)
+			tt := newTester(t, a.view, 1280, 800)
 			step(tt)
 			if !unicodeMarkerShown(tt) {
 				t.Fatalf("a masked secret with U+200B was not flagged: %q", tt.Texts())
@@ -204,7 +205,7 @@ func TestUnicodeHintsFlagRequestFieldAndURLWithoutChangingThem(t *testing.T) {
 	d.composeURL = "https://аpple.com/projects"
 	d.headerFor = ""
 
-	tt := ui.NewTester(a.view, 1280, 800)
+	tt := newTester(t, a.view, 1280, 800)
 	step(tt)
 	if !unicodeMarkerShown(tt) {
 		t.Fatalf("the header field and URL were not flagged: %q", tt.Texts())
@@ -218,8 +219,8 @@ func TestUnicodeHintsUseTheAppsChineseLocale(t *testing.T) {
 	a := workspaceApp()
 	a.language = "zh-Hans"
 	a.flows[0].reqHeader.Set("X-Note", "中文测试")
-	tt := ui.NewTester(a.view, 1280, 800)
-	tt.SetLocale("zh-Hans")
+	tt := newTester(t, a.view, 1280, 800)
+	setLocale(t, tt, "zh-Hans")
 	tt.Frame()
 	if unicodeMarkerShown(tt) {
 		t.Fatalf("Chinese text was flagged under zh-Hans: %q", tt.Texts())
@@ -306,8 +307,8 @@ func TestUnicodeHintScreenshots(t *testing.T) {
 			if scene.setup != nil {
 				scene.setup(a)
 			}
-			tt := ui.NewTester(a.view, 1280, 800)
-			tt.SetLocale("en-US")
+			tt := newTester(t, a.view, 1280, 800)
+			setLocale(t, tt, "en-US")
 			tt.SetScale(2)
 			tt.Frame()
 			if scene.act != nil {

@@ -53,7 +53,7 @@ func tokenPlan(t *testing.T, a *app) *tokenLinkPlan {
 func TestTokenLinksConfirmedApplication(t *testing.T) {
 	a := tokenPlanApp(t)
 	a.addDocument(a.requests[0], a.requests[0].key())
-	tt := ui.NewTester(a.view, 960, 600)
+	tt := newTester(t, a.view, 960, 600)
 	if err := tt.Click("Review token link changes"); err != nil {
 		t.Fatal(err)
 	}

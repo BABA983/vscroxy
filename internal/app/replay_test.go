@@ -132,7 +132,7 @@ func TestAdvancedReplayRunsConcurrentlyAndSummarizesStatuses(t *testing.T) {
 	a.openReplay(flows)
 	a.replayUI.timeout, a.replayUI.repeat = "0", "2"
 	a.replayUI.concurrency, a.replayUI.interval = "3", "0"
-	tt := ui.NewTester(a.view, 960, 600)
+	tt := newTester(t, a.view, 960, 600)
 	if err := tt.Click("Send replays"); err != nil {
 		t.Fatal(err)
 	}
@@ -180,7 +180,7 @@ func TestAdvancedReplayCountsCompletedAndCanceledSends(t *testing.T) {
 	a.openReplay(flows[:1])
 	a.replayUI.timeout, a.replayUI.repeat = "0", "10"
 	a.replayUI.concurrency, a.replayUI.interval = "1", "0"
-	tt := ui.NewTester(a.view, 960, 600)
+	tt := newTester(t, a.view, 960, 600)
 	if err := tt.Click("Send replays"); err != nil {
 		t.Fatal(err)
 	}
@@ -268,7 +268,7 @@ func TestReplayDialogSingleSendRestoresInspectNotification(t *testing.T) {
 	})
 	a.openReplay(flows[:1])
 	a.replayUI.timeout = "0"
-	tt := ui.NewTester(a.view, 960, 600)
+	tt := newTester(t, a.view, 960, 600)
 	if err := tt.Click("Send replays"); err != nil {
 		t.Fatal(err)
 	}
@@ -315,7 +315,7 @@ func TestAdvancedReplayIntervalSpacesStarts(t *testing.T) {
 	a.openReplay(flows[:1])
 	a.replayUI.timeout, a.replayUI.repeat = "0", "3"
 	a.replayUI.concurrency, a.replayUI.interval = "1", "250"
-	tt := ui.NewTester(a.view, 960, 600)
+	tt := newTester(t, a.view, 960, 600)
 	if err := tt.Click("Send replays"); err != nil {
 		t.Fatal(err)
 	}

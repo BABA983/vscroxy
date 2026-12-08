@@ -146,7 +146,7 @@ func TestProxySettingsExposeSOCKS5AndReverseProxies(t *testing.T) {
 	a := workspaceApp()
 	a.settingsPath = filepath.Join(t.TempDir(), "settings.json")
 	a.settingsOpen, a.settingsTab = true, 1
-	tt := ui.NewTester(a.view, 1280, 900)
+	tt := newTester(t, a.view, 1280, 900)
 	for range 3 {
 		tt.Scroll(ui.Point{X: 640, Y: 500}, 0, 500)
 	}

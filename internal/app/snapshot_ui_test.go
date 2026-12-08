@@ -7,7 +7,6 @@ import (
 
 	"github.com/baba983/vscroxy/internal/capture"
 	"github.com/baba983/vscroxy/internal/request"
-	"github.com/egoist/mygo/ui"
 )
 
 func TestPromoteExampleToSnapshot(t *testing.T) {
@@ -21,7 +20,7 @@ func TestPromoteExampleToSnapshot(t *testing.T) {
 		Body:    `{"id":1,"name":"Rex"}`,
 	}}
 	d.example = 0
-	tt := ui.NewTester(a.view, 1280, 800)
+	tt := newTester(t, a.view, 1280, 800)
 	if err := tt.Click("Use as snapshot"); err != nil {
 		t.Fatal(err)
 	}

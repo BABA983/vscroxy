@@ -2,8 +2,6 @@ package app
 
 import (
 	"testing"
-
-	"github.com/egoist/mygo/ui"
 )
 
 func TestProtocolDefaultURL(t *testing.T) {
@@ -29,7 +27,7 @@ func TestRequestBarKeepsProtocolsInTheMethodMenu(t *testing.T) {
 	a := workspaceApp()
 	a.addDocument(savedRequest{Name: "Create", Method: "POST", URL: "https://api.example.com/projects"}, "")
 	d := a.requestDocument
-	tt := ui.NewTester(a.view, 1280, 800)
+	tt := newTester(t, a.view, 1280, 800)
 	tt.Frame()
 	if err := tt.Click("Method"); err != nil {
 		t.Fatal(err)

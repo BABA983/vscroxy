@@ -9,7 +9,6 @@ import (
 	"github.com/baba983/vscroxy/internal/capture"
 	"github.com/baba983/vscroxy/internal/request"
 	"github.com/baba983/vscroxy/locales"
-	"github.com/egoist/mygo/ui"
 )
 
 func TestCompareHeadersIgnoreCaseAndOrder(t *testing.T) {
@@ -102,7 +101,7 @@ func TestCompareRawToggleSwitchesTheDiffBuffers(t *testing.T) {
 			{resHeaders: compareHeaders("Accept: text/plain\nZ-Trace: two")},
 		},
 	}
-	tt := ui.NewTester(a.view, 1200, 780)
+	tt := newTester(t, a.view, 1200, 780)
 	tt.Frame()
 	if a.compare.diff == nil || !strings.Contains(a.compare.diff.Old.String(), "Accept: application/json\nZ-Trace: one") {
 		t.Fatalf("normalized diff = %v", a.compare.diff)
@@ -134,7 +133,7 @@ func TestCompareSelectionPersistsAcrossTheTwoCommands(t *testing.T) {
 	a.chosen.Add(a.flows[0].id)
 	a.syncDocument()
 	a.builds++
-	tt := ui.NewTester(a.view, 1200, 780)
+	tt := newTester(t, a.view, 1200, 780)
 	tt.Frame()
 
 	selectAction := pick(actionsInWindow(t, a, tt), "compare.select")

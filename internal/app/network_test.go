@@ -283,7 +283,7 @@ func TestNetworkDraftValidation(t *testing.T) {
 func TestNetworkModalEditsAndConfirmsDeletionAt960(t *testing.T) {
 	a := networkTestApp(t)
 	a.openNetwork()
-	tt := ui.NewTester(func() {
+	tt := newTester(t, func() {
 		c := ui.Current()
 		c.SetTheme(uikit.Theme(false))
 		a.networkModal(c.Theme())
@@ -382,7 +382,7 @@ func TestNetworkPresetsIntegrateWithToolsAndActiveChip(t *testing.T) {
 		t.Fatal(a.message)
 	}
 	a.setThrottle(capture.Presets[0])
-	tt := ui.NewTester(a.view, 960, 600)
+	tt := newTester(t, a.view, 960, 600)
 	if err := tt.Click("Manage"); err != nil {
 		t.Fatal(err)
 	}
@@ -419,7 +419,7 @@ func TestNetworkRuleEditorCopiesConditionsAndPersists(t *testing.T) {
 	a.network.presets = []capture.Throttle{preset}
 	a.openNetworkRules()
 	a.ruleUI.draft.Name, a.ruleUI.draft.Match = "Slow API", "/api"
-	tt := ui.NewTester(a.view, 1280, 800)
+	tt := newTester(t, a.view, 1280, 800)
 	if err := tt.Click("Network rule preset"); err != nil {
 		t.Fatal(err)
 	}
@@ -484,7 +484,7 @@ func TestNetworkOffPersistsAllRuleDisablesOrLeavesConditionsAlone(t *testing.T) 
 		t.Fatal(err)
 	}
 	a.rulesPath = t.TempDir() // cannot overwrite a directory with a rules file
-	tt := ui.NewTester(a.view, 960, 600)
+	tt := newTester(t, a.view, 960, 600)
 	if err := tt.Click("Disable Network rules: 1"); err != nil {
 		t.Fatal(err)
 	}
@@ -528,7 +528,7 @@ func TestNetworkSnapshots(t *testing.T) {
 			t.Fatal(a.message)
 		}
 		a.openNetwork()
-		tt := ui.NewTester(func() {
+		tt := newTester(t, func() {
 			c := ui.Current()
 			c.SetTheme(uikit.Theme(dark))
 			ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill), s.Background(s.Palette.Background))

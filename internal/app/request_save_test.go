@@ -80,7 +80,7 @@ func TestRequestSavePicksUpEveryTabsPendingEdit(t *testing.T) {
 			d := a.requestDocument
 			d.baseline = d.value()
 
-			tt := ui.NewTester(a.view, 1280, 800)
+			tt := newTester(t, a.view, 1280, 800)
 			tt.Frame()
 			save, ok := tt.Find(locales.Save())
 			if !ok {
@@ -126,7 +126,7 @@ func TestRequestSaveKeepsTheDocumentItWasRequestedFor(t *testing.T) {
 	second.checks.Status = "500" // an unsaved edit that must stay in B
 	app.openSaved("saved:a")
 
-	tt := ui.NewTester(app.view, 1280, 800)
+	tt := newTester(t, app.view, 1280, 800)
 	tt.Frame()
 	field, ok := tt.AccessByRole(ui.RoleTextField, locales.ExpectedStatus())
 	if !ok {

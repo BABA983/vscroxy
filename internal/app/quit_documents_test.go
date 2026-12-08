@@ -8,7 +8,6 @@ import (
 	"github.com/baba983/vscroxy/internal/lifecycle"
 	"github.com/baba983/vscroxy/locales"
 	"github.com/egoist/mygo"
-	"github.com/egoist/mygo/ui"
 )
 
 // TestQuitAsksForDirtyDocumentsBeforeShutdown covers Cmd+Q, the app menu and
@@ -22,7 +21,7 @@ func TestQuitAsksForDirtyDocumentsBeforeShutdown(t *testing.T) {
 	second := openCleanTab(a, "Dirty two", "https://example.test/two")
 	second.composeBody = "second edit"
 
-	tt := ui.NewTester(a.view, 1280, 800)
+	tt := newTester(t, a.view, 1280, 800)
 	tt.Frame()
 	a.lifecycle = &lifecycle.Lifecycle{}
 	a.quitOnMain = func(fn func()) { fn() }

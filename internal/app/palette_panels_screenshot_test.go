@@ -45,8 +45,8 @@ func TestPalettePanelsScreenshots(t *testing.T) {
 			tester := func(a *app, width, height float32) *ui.Tester {
 				t.Helper()
 				a.appearance = appearance
-				tt := ui.NewTester(a.view, width, height)
-				tt.SetLocale("en-US")
+				tt := newTester(t, a.view, width, height)
+				setLocale(t, tt, "en-US")
 				tt.SetDark(dark)
 				tt.SetScale(scale)
 				tt.Frame()
@@ -207,8 +207,8 @@ func TestBottomPanelTabsSwitchAndClose(t *testing.T) {
 	a := workspaceApp()
 	a.page = pageRequest
 	a.openProblems()
-	tt := ui.NewTester(a.view, 1280, 800)
-	tt.SetLocale("en-US")
+	tt := newTester(t, a.view, 1280, 800)
+	setLocale(t, tt, "en-US")
 	tt.Frame()
 	if !a.bottom.open || a.bottom.tab != bottomProblems {
 		t.Fatalf("Problems did not open the panel: %+v", a.bottom)
@@ -235,8 +235,8 @@ func TestBottomPanelTabsSwitchAndClose(t *testing.T) {
 func TestRequestRunsKeepTheirOwnEmptyState(t *testing.T) {
 	a := workspaceApp()
 	a.showRequestWorkspace()
-	tt := ui.NewTester(a.view, 1440, 900)
-	tt.SetLocale("en-US")
+	tt := newTester(t, a.view, 1440, 900)
+	setLocale(t, tt, "en-US")
 	if err := tt.Click("List projects"); err != nil {
 		t.Fatal(err)
 	}
@@ -254,8 +254,8 @@ func TestRequestRunsKeepTheirOwnEmptyState(t *testing.T) {
 // match is a short panel, many grow it toward half the window and no further.
 func TestCommandPaletteGrowsWithItsResults(t *testing.T) {
 	a := workspaceApp()
-	tt := ui.NewTester(a.view, 1280, 900)
-	tt.SetLocale("en-US")
+	tt := newTester(t, a.view, 1280, 900)
+	setLocale(t, tt, "en-US")
 	tt.Frame()
 	tt.Key(ui.Cmd, ui.KeyK)
 	tt.Type("Toggle right sidebar")
@@ -283,8 +283,8 @@ func TestCommandPaletteGrowsWithItsResults(t *testing.T) {
 // shared panel's Console tab, even with the panel closed.
 func TestFooterConsoleOpensThePanel(t *testing.T) {
 	a := workspaceApp()
-	tt := ui.NewTester(a.view, 1280, 800)
-	tt.SetLocale("en-US")
+	tt := newTester(t, a.view, 1280, 800)
+	setLocale(t, tt, "en-US")
 	tt.Frame()
 	if err := tt.Click(locales.Console()); err != nil {
 		t.Fatal(err)
@@ -301,8 +301,8 @@ func TestFooterConsoleOpensThePanel(t *testing.T) {
 func TestPreviewLimitedOnlyWhenTheBodyWasCut(t *testing.T) {
 	a := workspaceApp()
 	a.showRequestWorkspace()
-	tt := ui.NewTester(a.view, 1440, 900)
-	tt.SetLocale("en-US")
+	tt := newTester(t, a.view, 1440, 900)
+	setLocale(t, tt, "en-US")
 	if err := tt.Click("List projects"); err != nil {
 		t.Fatal(err)
 	}
@@ -338,8 +338,8 @@ func TestProblemGroupCollapses(t *testing.T) {
 		{Severity: markers.Warning, Message: "second marker"},
 	})
 	a.openProblems()
-	tt := ui.NewTester(a.view, 1280, 800)
-	tt.SetLocale("en-US")
+	tt := newTester(t, a.view, 1280, 800)
+	setLocale(t, tt, "en-US")
 	tt.Frame()
 	if err := tt.Click(locales.ProblemGroup("List projects")); err != nil {
 		t.Fatal(err)

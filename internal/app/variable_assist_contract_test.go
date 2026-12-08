@@ -142,7 +142,7 @@ func TestVariableCompletionRequiresDoubleBraces(t *testing.T) {
 	a := variableAssistApp()
 	openDraft(a, a.flows[0])
 	a.composeURL = ""
-	tt := ui.NewTester(a.view, 1280, 800)
+	tt := newTester(t, a.view, 1280, 800)
 	step(tt)
 	a.urlInput.Focus()
 	step(tt)
@@ -165,7 +165,7 @@ func TestVariableCompletionEscapeAndInsertionInURL(t *testing.T) {
 	a := variableAssistApp()
 	openDraft(a, a.flows[0])
 	a.composeURL = ""
-	tt := ui.NewTester(a.view, 1280, 800)
+	tt := newTester(t, a.view, 1280, 800)
 	step(tt)
 	a.urlInput.Focus()
 	step(tt)
@@ -190,7 +190,7 @@ func TestVariableHoverMasksCredentialInNativeInput(t *testing.T) {
 	a := variableAssistApp()
 	openDraft(a, a.flows[0])
 	a.composeURL = "{{api_token}}"
-	tt := ui.NewTester(a.view, 1280, 800)
+	tt := newTester(t, a.view, 1280, 800)
 	step(tt)
 	rect, ok := tt.Find("URL")
 	if !ok {
@@ -216,7 +216,7 @@ func TestScriptVariableHoverAndCompletion(t *testing.T) {
 	d.composeTab, d.scriptTab = composeTabScripts, 0
 	script := `pm.environment.get("te"); pm.globals.get('auth_secret')`
 	d.composePre = script
-	tt := ui.NewTester(a.view, 1280, 800)
+	tt := newTester(t, a.view, 1280, 800)
 	step(tt)
 	if d.preEditor == nil || d.preEditor.OnHover == nil || d.preEditor.OnCompletion == nil {
 		t.Fatal("script editor has no variable hover and completion")
@@ -260,7 +260,7 @@ func TestScriptVariableRejectsOtherReceivers(t *testing.T) {
 			d := a.requestDocument
 			d.composeTab, d.scriptTab = composeTabScripts, 0
 			d.composePre = script
-			tt := ui.NewTester(a.view, 1280, 800)
+			tt := newTester(t, a.view, 1280, 800)
 			step(tt)
 			d.preEditor.OnHover(editor.HoverRequest{Offset: at})
 			step(tt)
@@ -285,7 +285,7 @@ func TestScriptVariableCompletionEdges(t *testing.T) {
 			d := a.requestDocument
 			d.composeTab, d.scriptTab = composeTabScripts, 0
 			d.composePre = tc.script
-			tt := ui.NewTester(a.view, 1280, 800)
+			tt := newTester(t, a.view, 1280, 800)
 			step(tt)
 			literalStart := strings.Index(tc.script, `"`) + 1
 			d.preEditor.OnCompletion(editor.CompletionRequest{Offset: tc.at, Prefix: tc.script[literalStart:tc.at]})
@@ -327,8 +327,8 @@ func TestVariableAssistScreenshots(t *testing.T) {
 				} else {
 					a.composeURL = ""
 				}
-				tt := ui.NewTester(a.view, 1440, 900)
-				tt.SetLocale("en-US")
+				tt := newTester(t, a.view, 1440, 900)
+				setLocale(t, tt, "en-US")
 				tt.SetScale(2)
 				tt.Frame()
 				if state == "completion" {
@@ -371,7 +371,7 @@ func TestVariableHoverQuickFixesAppearInEditorCard(t *testing.T) {
 	openDraft(a, a.flows[0])
 	d := a.requestDocument
 	d.composeTab, d.bodyMode, d.composeBody = composeTabBody, "Raw", "{{tenant_idd}}"
-	tt := ui.NewTester(a.view, 1280, 800)
+	tt := newTester(t, a.view, 1280, 800)
 	// The editor fills the pane on the first tick's layout, not the build's.
 	step(tt)
 	if err := tt.Click("Request body"); err != nil {

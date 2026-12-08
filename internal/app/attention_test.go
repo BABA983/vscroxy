@@ -77,7 +77,7 @@ func attentionTestApp(t *testing.T, mode string, focused bool) (*app, *fakeAtten
 
 func attentionFrame(t *testing.T, a *app) *ui.Tester {
 	t.Helper()
-	tt := ui.NewTester(a.view, 900, 640)
+	tt := newTester(t, a.view, 900, 640)
 	tt.UseScreenReader()
 	tt.Frame()
 	return tt
