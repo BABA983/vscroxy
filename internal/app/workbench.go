@@ -169,6 +169,14 @@ func (a *app) desktopContent() {
 					return
 				}
 				table := func() { a.captureTableRegion() }
+				// A filter that hides every row takes the inspector away and
+				// gives the empty state the room: the search field keeps the
+				// keyboard because neither the toolbar nor the split is made
+				// again.
+				emptyList := func() bool { return len(a.visible) == 0 && !a.activity.active() }
+				dynamicDetail := func() {
+					ui.Show(seeing(func() bool { return !emptyList() }), func() { a.detail() })
+				}
 				chrome := func(width float32) {
 					a.captureToolbar(c.Theme(), width)
 					a.guideBanner(c.Theme())
@@ -202,7 +210,7 @@ func (a *app) desktopContent() {
 					listWidth := available * w.sidePercent / 100
 					percent := following(func() float32 { return w.sidePercent }, func(v float32) { w.sidePercent = v })
 					list := func() { chrome(listWidth); table() }
-					uikit.SplitPercent(percent, list, a.detail).Reset(64).Style(style.Grow(1), style.Width(style.Fill), style.MinHeight(0))
+					uikit.SplitPercent(percent, list, dynamicDetail).Reset(64).Style(style.Grow(1), style.Width(style.Fill), style.MinHeight(0))
 				} else {
 					chrome(0)
 					percent, reset := &a.tablePercent, float32(44)
@@ -213,7 +221,7 @@ func (a *app) desktopContent() {
 						percent, reset = &a.protobufTablePercent, 34
 					}
 					pct := following(func() float32 { return *percent }, func(v float32) { *percent = v })
-					uikit.SplitVerticalPercent(pct, table, a.detail).Reset(reset).Style(style.Grow(1), style.Width(style.Fill), style.MinHeight(0))
+					uikit.SplitVerticalPercent(pct, table, dynamicDetail).Reset(reset).Style(style.Grow(1), style.Width(style.Fill), style.MinHeight(0))
 				}
 			})
 		}
@@ -366,6 +374,9 @@ func (a *app) captureToolbar(t *ui.Theme, listWidth float32) {
 				// The long placeholder steps down to the short one once the
 				// field is laid out too narrow for it.
 				in := cb.Input.Placeholder(see(a.searchPlaceholder))
+				// The chips mount before the input when a condition commits:
+				// its key keeps the field, and the focus in it, across that.
+				in.Element.Key("capture-search-input")
 				// The field is what the search shortcut focuses and what a
 				// narrow window measures its placeholder against.
 				in.Ref(&a.search)
@@ -409,7 +420,10 @@ func (a *app) captureToolbar(t *ui.Theme, listWidth float32) {
 						}
 						return out
 					}), func(choice queryChoice) string { return choice.value }, func(choice queryChoice) {
-						item := cb.Item(choice.value).Label(choice.text).Style(
+						// The option reads as the whole query it completes
+						// to: the keyboard and assistive technology name the
+						// row by what choosing it writes.
+						item := cb.Item(choice.value).Label(choice.value).Style(
 							style.Height(uikit.HeightRow), style.Padding(0, t.Space(uikit.SpaceM)),
 							style.Gap(t.Space(uikit.SpaceL)), style.Radius(uikit.RadiusInner), style.Align(style.Center),
 							style.Checked(style.Background(uikit.P.Accent), style.TextColor(style.Palette.Text)),

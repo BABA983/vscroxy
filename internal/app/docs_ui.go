@@ -50,46 +50,50 @@ func (a *app) openDocs(path string) {
 func (a *app) docsModal(t *ui.Theme) {
 	c := ui.Current()
 	open := bound(&a.docsOpen)
-	path := a.docsPath
-	var description string
-	for _, f := range a.folders {
-		if f.Path == path {
-			description = f.Description
-			break
-		}
-	}
-	entries := docEntries(a.requests, path)
 	size := c.Size()
-	uikit.Modal(open, locales.DocumentationPath(path), func() {
-		uikit.DialogColumn(uikit.DialogLarge).Style(s.Height(func() float32 { return min(680, size.Get().Height-80) })).Children(func() {
-			uikit.DialogTitle(locales.DocumentationPath(path))
-			uikit.Meta(locales.ReadOnlyMarkdownFromThe())
-			ui.ScrollView().Style(s.Grow(1), s.MinHeight(0), s.Padding(t.Space(uikit.SpaceM), 0, t.Space(uikit.SpaceM), 0), s.Gap(t.Space(uikit.SpaceL))).Children(func() {
-				if strings.TrimSpace(description) == "" {
-					uikit.Hint(locales.NoDescriptionYet(docsLevel(path)))
-				} else {
-					markdown.View(description, markdownOptions(a, &a.docsMarkdown))
+	uikit.Modal(open, see(func() string { return locales.DocumentationPath(a.docsPath) }), func() {
+		// The modal outlives the path it shows: the view is made once, so
+		// the folder whose documentation the menu asked for is read as the
+		// dialog opens, not when the window was built.
+		ui.DynamicOn(seeing(func() string { return a.docsPath }).Get, func(path string) {
+			var description string
+			for _, f := range a.folders {
+				if f.Path == path {
+					description = f.Description
+					break
 				}
-				ui.Divider()
-				uikit.Label(locales.RequestsCount(len(entries)))
-				uikit.Hint(locales.DocumentationSecretsHidden())
-				if len(entries) == 0 {
-					uikit.Hint(locales.NoRequestsAreSavedUnder())
-				}
-				for _, entry := range entries {
-					a.docsEntryView(t, entry)
-				}
-			})
-			uikit.DialogFooter().Children(func() {
-				uikit.SecondaryButton(locales.ExportMarkdown()).OnClick(act(func() {
-					a.exportDocs(path, description, entries, "md")
-				}))
-				uikit.SecondaryButton(locales.ExportHtml()).OnClick(act(func() {
-					a.exportDocs(path, description, entries, "html")
-				}))
-				uikit.SecondaryButton(locales.Close()).OnClick(act(func() {
-					a.docsOpen = false
-				}))
+			}
+			entries := docEntries(a.requests, path)
+			uikit.DialogColumn(uikit.DialogLarge).Style(s.Height(func() float32 { return min(680, size.Get().Height-80) })).Children(func() {
+				uikit.DialogTitle(locales.DocumentationPath(path))
+				uikit.Meta(locales.ReadOnlyMarkdownFromThe())
+				ui.ScrollView().Style(s.Grow(1), s.MinHeight(0), s.Padding(t.Space(uikit.SpaceM), 0, t.Space(uikit.SpaceM), 0), s.Gap(t.Space(uikit.SpaceL))).Children(func() {
+					if strings.TrimSpace(description) == "" {
+						uikit.Hint(locales.NoDescriptionYet(docsLevel(path)))
+					} else {
+						markdown.View(description, markdownOptions(a, &a.docsMarkdown))
+					}
+					ui.Divider()
+					uikit.Label(locales.RequestsCount(len(entries)))
+					uikit.Hint(locales.DocumentationSecretsHidden())
+					if len(entries) == 0 {
+						uikit.Hint(locales.NoRequestsAreSavedUnder())
+					}
+					for _, entry := range entries {
+						a.docsEntryView(t, entry)
+					}
+				})
+				uikit.DialogFooter().Children(func() {
+					uikit.SecondaryButton(locales.ExportMarkdown()).OnClick(act(func() {
+						a.exportDocs(path, description, entries, "md")
+					}))
+					uikit.SecondaryButton(locales.ExportHtml()).OnClick(act(func() {
+						a.exportDocs(path, description, entries, "html")
+					}))
+					uikit.SecondaryButton(locales.Close()).OnClick(act(func() {
+						a.docsOpen = false
+					}))
+				})
 			})
 		})
 	})

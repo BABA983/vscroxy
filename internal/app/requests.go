@@ -226,6 +226,9 @@ type requestDocument struct {
 	// splitTouched is set once the reader drags the divider.
 	splitTouched bool
 	urlInput     ui.Element
+	// urlFocus asks the first URL field built to take the keyboard: a tab
+	// activated before its editor exists has nowhere to focus yet.
+	urlFocus bool
 	// unicodeFocus holds the fields a pre-send character warning can open.
 	// They are created on demand and kept as long as the document.
 	unicodeFocus map[string]*ui.Element
@@ -814,11 +817,16 @@ func (a *app) composeDocument(t *ui.Theme, d *requestDocument) {
 		}
 		request := func() { a.requestEditor(t, d, source, &d.composeTab) }
 		response := func() {
-			if r := a.experiments.record(d.historyPick); r != nil {
-				a.historyResponse(t, d, r)
-				return
-			}
-			a.requestResponse(t, d)
+			// The split is made once: the run the reader picks in the
+			// history must remake the pane it reads, not the one the first
+			// build chose.
+			ui.DynamicOn(seeing(func() int { return d.historyPick }).Get, func(int) {
+				if r := a.experiments.record(d.historyPick); r != nil {
+					a.historyResponse(t, d, r)
+					return
+				}
+				a.requestResponse(t, d)
+			})
 		}
 		area := func() {
 			if d.comparing {
@@ -1454,7 +1462,16 @@ func (a *app) requestBar(t *ui.Theme, d *requestDocument, more func(), compact b
 				// Bare: the URL bar is one face with the method and Send beside it, which the kit's field face does not cover.
 				input := ui.TextInputBase(bound(&d.composeURL))
 				input.Placeholder(placeholder).OnPaste(func(text string) bool { return a.pasteURLImport(d, text) })
+				// A tab activated before its editor exists asks the first URL
+				// field for the keyboard. A capture's editor beside the live
+				// list is not a tab: it must not take the keys from the search
+				// field or a dialog when its inspector first shows.
+				first := !d.urlInput.Valid()
 				input.Ref(&d.urlInput)
+				if first && d.urlFocus && a.page == pageRequest && a.requestDocument == d {
+					d.urlFocus = false
+					input.AutoFocus()
+				}
 				a.fieldMarks(func(r func() []ui.TextRange) { input.TextRanges(r) }, input.Element,
 					see(func() string { return d.composeURL }), see(func() string { return d.composeCollection }), false)
 				input.Style(style.Grow(1), style.MinWidth(0), style.Height(uikit.HeightRow), style.Font(uikit.FontMono)).Label(locales.Url())
@@ -1601,9 +1618,14 @@ func (a *app) sendSplitButton(d *requestDocument, label string, width float32) {
 		if needsHost {
 			text, keys = locales.SendNeedsHost(), nil
 		}
-		main := uikit.TipKeys(uikit.PrimaryButton(label).Disabled(!send.enabled || needsHost).
-			Style(style.Width(width), style.NoShrink(true), style.Radius(uikit.RadiusControl, 0, 0, uikit.RadiusControl)), text, keys...)
+		main := uikit.PrimaryButton(label).Style(style.Width(width), style.NoShrink(true), style.Radius(uikit.RadiusControl, 0, 0, uikit.RadiusControl))
+		// The bar outlives the snack: Send follows the document it sends, not
+		// the state the bar was built in.
+		main.Disabled(see(func() bool {
+			return d == nil || d.composeWaiting || d.protocol == "" && requestURLNeedsHost(d.composeURL)
+		}))
 		main.OnClick(act(func() { send.run() }))
+		main = uikit.TipKeys(main, text, keys...)
 		ui.Box().Style(style.Width(uikit.HairlineWidth), style.Background(style.Palette.AccentText.Alpha(0.3)), style.NoShrink(true))
 		arrow := uikit.PrimaryButton("").Label(locales.MoreSendOptions()).
 			Style(style.Width(24), style.NoShrink(true), style.Padding(0), style.Radius(0, uikit.RadiusControl, uikit.RadiusControl, 0), style.Justify(style.Center), style.Align(style.Center)).
@@ -2218,6 +2240,7 @@ type responsePaneKey struct {
 	waiting   bool
 	sent      bool
 	lastOpen  bool
+	history   int
 	response  int
 	body      int
 	replies   int
@@ -2230,7 +2253,8 @@ type responsePaneKey struct {
 func responsePaneKeyOf(d *requestDocument) responsePaneKey {
 	key := responsePaneKey{tab: d.responseTab, comparing: d.comparing, waiting: d.composeWaiting,
 		sent: d.sentSet, lastOpen: d.lastAttemptOpen, replies: len(d.composeReplies),
-		console: len(d.console), tests: len(d.composeTests), outcome: d.sendOutcome}
+		console: len(d.console), tests: len(d.composeTests), outcome: d.sendOutcome,
+		history: d.historyPick}
 	if r := d.response; r != nil {
 		key.response, key.body = r.ID, len(r.ResponseBody)
 	}
@@ -2357,12 +2381,16 @@ func (a *app) requestResponsePane(t *ui.Theme, d *requestDocument, width float32
 				uikit.Caption(label).Style(style.SingleLine(true))
 			})
 			attempt.OnClick(act(func() { d.lastAttemptOpen = !d.lastAttemptOpen }))
-			if !reflect.DeepEqual(d.draft(), d.sent) {
+			// The row outlives the edit: what the draft no longer matches
+			// must show without remaking the response pane.
+			ui.Show(see(func() bool { return !reflect.DeepEqual(d.draft(), d.sent) }), func() {
 				uikit.Caption(locales.DraftChangedNotSent()).Style(style.TextColor(style.Palette.Warning))
-			} else if !d.composeWaiting {
-				uikit.Tip(uikit.Meta(locales.DraftMatchesLastAttempt()),
-					locales.TheDraftSnapshotMatchesVariables())
-			}
+			}, func() {
+				ui.Show(see(func() bool { return !d.composeWaiting }), func() {
+					uikit.Tip(uikit.Meta(locales.DraftMatchesLastAttempt()),
+						locales.TheDraftSnapshotMatchesVariables())
+				})
+			})
 			if previewLimited {
 				uikit.Tip(uikit.Caption(locales.PreviewLimited()).Style(style.TextColor(style.Palette.TextMuted)),
 					locales.PreviewLimitedTo8Mib())

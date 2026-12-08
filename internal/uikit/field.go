@@ -172,7 +172,7 @@ func GridInput(value *ui.Signal[string]) *ui.TextInputElement {
 	c := ui.Current()
 	t := ui.Untrack(c.Theme)
 	in := ui.TextInputBase(value)
-	in.FocusRing(false).Style(style.Height(HeightGridRow), style.FontSize(Scaled(TextSmall)), style.Padding(0, t.Space(GridCellPadding)), style.Overflow(style.Clip))
+	in.FocusRing(false).Style(style.Width(style.Fill), style.MinWidth(0), style.Height(HeightGridRow), style.FontSize(Scaled(TextSmall)), style.Padding(0, t.Space(GridCellPadding)), style.Overflow(style.Clip))
 	return in
 }
 

@@ -315,16 +315,11 @@ func (a *app) capturedDocument(t *ui.Theme, f flow, d *requestDocument) {
 		// The capture's panes keep their own tab: moving to another request and
 		// back should land where the reader was.
 		request := func() { a.requestEditor(t, d, f, &a.inspect.tab[0]) }
-		sent := d.sentSet || d.composeWaiting || d.response != nil
-		response := func() {
-			// Sent, the document's response is what it got back; until then it
-			// is what the capture got.
-			if sent {
-				a.requestResponse(t, d)
-				return
-			}
-			a.responsePane(f)
-		}
+		// Sent, the document's response is what it got back; until then it
+		// is what the capture got. The pane follows the send: the split is
+		// made once, so the shape reads the state rather than a value from
+		// its first frame.
+		sentState := seeing(func() bool { return d.sentSet || d.composeWaiting || d.response != nil })
 		percent, reset := &a.inspect.percent, float32(splitShare)
 		if a.currentShowsProtobuf() && a.inspect.tab[0] != composeTabBody {
 			// The request's headers need one table, not half the inspector; the
@@ -339,18 +334,27 @@ func (a *app) capturedDocument(t *ui.Theme, f flow, d *requestDocument) {
 		// split is named for the exchange too: its panes are made when the
 		// split is, so another flow needs its own to read the new one.
 		key := "inspector-sides" + a.detailKeySuffix + ":" + strconv.Itoa(f.id)
-		ui.DynamicOn(seeing(func() bool { return a.sidesStacked() }).Get, func(stacked bool) {
-			if stacked {
-				resp := &a.inspectorRespPane
+		ui.DynamicOn(sentState.Get, func(sent bool) {
+			response := func() {
 				if sent {
-					resp = &a.editorRespPane
+					a.requestResponse(t, d)
+					return
 				}
-				a.stackedSplitKey(key, percent, reset, &a.editorReqPane, resp, request, response)
-				return
+				a.responsePane(f)
 			}
-			split := uikit.SplitPercent(bound(percent), request, response)
-			split.Reset(reset)
-			split.Key(key).Style(s.Grow(1), s.MinHeight(0))
+			ui.DynamicOn(seeing(func() bool { return a.sidesStacked() }).Get, func(stacked bool) {
+				if stacked {
+					resp := &a.inspectorRespPane
+					if sent {
+						resp = &a.editorRespPane
+					}
+					a.stackedSplitKey(key, percent, reset, &a.editorReqPane, resp, request, response)
+					return
+				}
+				split := uikit.SplitPercent(bound(percent), request, response)
+				split.Reset(reset)
+				split.Key(key).Style(s.Grow(1), s.MinHeight(0))
+			})
 		})
 	})
 }

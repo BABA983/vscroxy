@@ -2507,8 +2507,15 @@ func (a *app) view() {
 	// or a screen takes the window; the choice is followed, so a resize or a
 	// hidden sidebar moves it without remaking the content.
 	sidebarShown := seeing(a.sidebarShown)
-	ui.Column().Ref(&a.workbench.content).Focusable().AutoFocus().Role(ui.RoleMain).Label(locales.MainWindow()).Style(style.Width(style.Fill), style.Height(style.Fill), style.Background(uikit.P.Window)).
-		ObserveInput(a.observeMRUInput).Children(func() {
+	windowColumn := ui.Column().Ref(&a.workbench.content).Focusable().Role(ui.RoleMain).Label(locales.MainWindow()).Style(style.Width(style.Fill), style.Height(style.Fill), style.Background(uikit.P.Window))
+	// LIVE with traffic gives the keys to its list: the tick that runs with
+	// the first frame asks for it, and an AutoFocus here would take them back
+	// as the same frame lays out, leaving the arrows and Enter dead until a
+	// click. Every other screen starts in the window's own column.
+	if a.page != pageLive || len(a.visible) == 0 {
+		windowColumn.AutoFocus()
+	}
+	windowColumn.ObserveInput(a.observeMRUInput).Children(func() {
 		// One title bar across the window on every system, as VS Code and
 		// Postman have: macOS's traffic lights sit at its start.
 		a.shell(t)
@@ -2800,8 +2807,14 @@ func (a *app) beforeTick() {
 			switch {
 			case list.Focused() || list.FocusWithin():
 				a.workbench.listFocusAsked = true
-			case !a.workbench.listFocusAsked && a.workbench.content.Focused():
-				list.Focus()
+			case !a.workbench.listFocusAsked && !(a.search.Valid() && a.search.Focused()) &&
+				!a.dialogShown() && (c == nil || !c.FocusTakesText()):
+				// The first frame's focus is cleared as it finishes: ask for
+				// the list's once the frame has laid it out. The visit asked
+				// then, so a click before the focus lands is not taken back.
+				// A field or a dialog with the keys keeps them.
+				a.workbench.listFocusAsked = true
+				list.AutoFocus()
 			}
 		}
 	} else {
@@ -2980,6 +2993,14 @@ func keyedDialogButton(primary bool, label string, key shortcut) ui.Element {
 	return b
 }
 
+// dialogShown reports whether a modal the app opens on its own has the
+// window. The traffic list asks for the keys as LIVE opens; a pause, a
+// consent or a picker already in front keeps them instead.
+func (a *app) dialogShown() bool {
+	return a.bpOpen || a.trustAskOpen || a.conflict != nil && a.conflict.open ||
+		a.importReport.open || a.mcpConsent.open || a.deviceAskWaiting() || a.tabPicker.open
+}
+
 // settleBreakpoint puts away a pause the proxy answered, expired or dropped
 // before the reader did: its dialog goes and its cat stops pouncing.
 func (a *app) settleBreakpoint() {
@@ -3002,7 +3023,15 @@ func (a *app) settleBreakpoint() {
 // only put the dialog back, since neither answers a live request.
 func (a *app) breakpointModal(t *ui.Theme) {
 	c := ui.Current()
-	open := bound(&a.bpOpen)
+	// The pause, not the dialog, decides when it closes: a dismissal as
+	// Escape makes asks again on the next frame while the request waits
+	// unanswered, and the dialog's open field stays as the app set it.
+	open := ui.NewSignal(a.bpOpen)
+	ui.Watch(see(func() bool { return a.bpOpen }), func(v, _ bool) {
+		if open.Peek() != v {
+			open.Set(v)
+		}
+	})
 	ui.Watch(open.Get, func(on, _ bool) {
 		if on || a.bp == nil {
 			return
@@ -3010,7 +3039,9 @@ func (a *app) breakpointModal(t *ui.Theme) {
 		select {
 		case <-a.bp.Done:
 		default:
-			open.Set(true)
+			if c := a.uiContext.Load(); c != nil {
+				c.Post(func() { open.Set(true) })
+			}
 		}
 	})
 	title := see(a.breakpointTitle)
@@ -4290,11 +4321,16 @@ func (a *app) trafficTableAt(t *ui.Theme, width float32, view *captureView) {
 		// ScrollToEnd and FollowEnd above the footer.
 		table.Style(style.Padding(0, 0, t.Space(4.5), 0), style.Grow(1), style.MinHeight(0))
 		table.Label(locales.CapturedRequests())
-		table.Ref(&a.captureTable)
-		// The view keeps its table for the focus a click gives it and for
+		// The rows take the keyboard, and scroll: a table's outer box is not
+		// a stop of Tab, and a key goes from the focused element up, never
+		// into the rows below it. The rows share the table's name, so the
+		// focused list is still announced as the captured requests.
+		table.Rows.Label(locales.CapturedRequests())
+		table.Rows.Ref(&a.captureTable)
+		// The view keeps its rows for the focus a click gives it and for
 		// the scroll a reveal asks for; a split's groups each keep their own.
 		if view != nil {
-			view.list = table.Element
+			view.list, view.rows = table.Rows.Element, table.Rows
 		}
 	})
 }

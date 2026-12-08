@@ -1008,8 +1008,10 @@ func TestWebSocketBreakpointOverSessionAndPayloadValidation(t *testing.T) {
 			if a.bp == nil || !a.socket.open {
 				t.Fatal("Escape closed a live pause or its underlying session")
 			}
+			// The proxy answering or expiring the pause is a model change
+			// from outside a handler: tick the clock so the dialog settles.
 			close(done)
-			tt.Frame()
+			step(tt)
 			if a.bp != nil || a.bpOpen {
 				t.Fatal("expired message pause remains actionable")
 			}
@@ -1096,7 +1098,8 @@ func TestBreakpointTemplatesSaveAMessageAndApplyItAtALaterPauseOfThatPhase(t *te
 		t.Fatalf("applied template not named: %q", tt.Texts())
 	}
 
-	if err := tt.Click("Breakpoint template"); err != nil {
+	// The select now reads the template it applied; its old label is gone.
+	if err := tt.Click("Template: Admin login"); err != nil {
 		t.Fatal(err)
 	}
 	if err := chooseMenu(tt, "Delete", "Admin login"); err != nil {
@@ -1534,7 +1537,9 @@ func TestCaptureUIUsesOnlyTheRunningListener(t *testing.T) {
 	if err := srv.Close(); err != nil {
 		t.Fatal(err)
 	}
-	tt.Frame()
+	// Closing the listener is a change outside a handler: tick the model so
+	// the settings read the proxy state again.
+	step(tt)
 	// Match the Listener's address itself, not the System proxy explanation
 	// of the address it checked, which remains valid after capture stops.
 	_, listenerAddress := tt.Find(srv.Addr())
@@ -1799,14 +1804,13 @@ func TestProxyPillMenuRestoresVisibleKeyboardFocus(t *testing.T) {
 			a := workspaceApp()
 			a.appearance = appearanceOf(dark)
 			tt := ui.NewTester(a.view, 960, 800)
-			// Focused includes ancestors; the content root is initially
-			// focused, so exclude it by checking a neighboring control.
-			for range 100 {
-				tt.Key(0, ui.KeyTab)
-				if tt.Focused("Proxy status") && !tt.Focused("Manage") {
-					break
-				}
+			// The traffic list takes the keys on launch, and its split keeps
+			// Tab within the panes: start at the footer's next control and
+			// Shift+Tab back onto the pill.
+			if err := tt.Focus("Console"); err != nil {
+				t.Fatal(err)
 			}
+			tt.Key(ui.Shift, ui.KeyTab)
 			hasRing := func() bool {
 				bounds, ok := tt.Find("Proxy status")
 				if !ok {
@@ -2805,6 +2809,9 @@ func TestSidebarRegionsScrollApart(t *testing.T) {
 	snapshotSidebar(a, 20, 3, 14)
 	a.sourcesAll = true
 	tt := ui.NewTester(a.view, 1280, 800)
+	// The sidebar's regions take the room the window leaves once the first
+	// layout has measured it; a second frame settles their heights.
+	tt.Frame()
 	sessions, ok := tt.Find("Sessions")
 	if !ok {
 		t.Fatal("the sessions region is not on screen beside a long list of hosts")
@@ -4314,8 +4321,12 @@ func TestCaptureDraftComparisonKeepsTheTrafficContextAndLastSend(t *testing.T) {
 	}
 	waitForResponse := func() {
 		t.Helper()
-		// The capture's own result says 200 OK too: wait for the send.
-		done := func() bool { return !tt.HasText("Sending…") && tt.HasText("200 OK") }
+		// The capture's own result says 200 OK too: wait for the document's
+		// own response to replace it.
+		done := func() bool {
+			d := a.requestDocument
+			return d != nil && d.response != nil && !d.composeWaiting
+		}
 		waitAppSignal(t, a, done, tt.Frame, func() string { return fmt.Sprintf("send did not complete: %v", tt.Texts()) })
 	}
 	// The captured request is the document: edit and send it in place.
@@ -5728,7 +5739,12 @@ func TestCaptureSelectionSummarizesAndComparesArbitraryRequests(t *testing.T) {
 			t.Fatalf("missing summary %q in %q", want, tt.Texts())
 		}
 	}
-	click("Compare two") // Disabled for three requests.
+	// Disabled for three requests. The analysis panel's tab reads "Compare
+	// two", so the bulk bar's own "Compare" is pressed where it sits rather
+	// than choosing the tab by name.
+	if button, ok := tt.Find(locales.Compare()); ok {
+		tt.ClickAt(ui.Point{X: button.X + button.W/2, Y: button.Y + button.H/2})
+	}
 	if tt.HasText("Swap sides") {
 		t.Fatal("compared an ambiguous subset of three requests")
 	}
@@ -6949,6 +6965,9 @@ func TestNativeCommandsRespectModalScopeAndDraftCloseProtection(t *testing.T) {
 	a := workspaceApp()
 	menu := a.menu()
 	tt := ui.NewTester(a.view, 1100, 720)
+	// The menu's commands follow the model's clock: the first tick enables
+	// them for the focus the window settled on.
+	step(tt)
 	choose := func(id string) {
 		t.Helper()
 		item := menu.ItemByID(id)
@@ -7330,19 +7349,20 @@ func TestQueryAutocompleteCompletesKeysAndValuesWithoutTakingEnterOrDown(t *test
 		tt.Key(0, ui.KeyBackspace)
 		tt.Frame()
 	}
-	// Free text that starts like a key is still a search on Enter.
+	// Free text is still a search on Enter. MyGo 1.0 highlights the first
+	// suggestion as the user types, so a term no suggestion matches is what
+	// shows that Enter falls through to the search.
 	search()
-	tt.Type("lo")
+	tt.Type("login")
 	tt.Key(0, ui.KeyEnter)
 	tt.Frame()
-	if a.query != "lo" || !tt.Focused("Captured requests") {
+	if a.query != "login" || !tt.Focused("Captured requests") {
 		t.Fatalf("Enter after free text: query %q", a.query)
 	}
-	// Down chooses a key; the values follow, filtered, the first for Enter.
+	// Typing highlights the first key, "status:"; Enter picks it and the
+	// values follow, filtered.
 	search()
 	tt.Type("sta")
-	tt.Frame()
-	tt.Key(0, ui.KeyDown)
 	tt.Frame()
 	tt.Key(0, ui.KeyEnter)
 	tt.Frame()
@@ -7666,6 +7686,9 @@ func TestHeaderContextFilterUsesEitherSideContainsWithoutLeakingCredentials(t *t
 	a.flows = append(a.flows, flow{id: 3, host: "other.test", respHeader: http.Header{"X-Format": {"text/plain"}}})
 	a.applyFilter()
 	tt := ui.NewTester(a.view, 1280, 800)
+	// The inspector's panes take their widths from the first layout; a
+	// second frame lays the header cells out to click.
+	tt.Frame()
 	// The capture opens in the editor; its cells carry the same filter menu
 	// the reader offers. Rows are sorted, so X-Api-Key comes first.
 	if err := tt.RightClick("header key 1"); err != nil {

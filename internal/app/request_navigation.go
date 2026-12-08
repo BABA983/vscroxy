@@ -397,6 +397,11 @@ func (a *app) collectionTree() {
 func (a *app) collectionTreeKey() string {
 	var b strings.Builder
 	fmt.Fprintf(&b, "%s|%d|%d|%s|%t|%s|", strings.TrimSpace(a.requestQuery), a.requestGen, a.page, a.requestChoice, a.windowBehind, a.folderRename.path)
+	// A collection root has no folder settings of its own: its fold is part
+	// of the key too, or collapsing it would leave the rows as they were.
+	for _, name := range a.collectionNames() {
+		fmt.Fprintf(&b, "c:%s:%t;", name, a.collectionShown(name).Get())
+	}
 	for _, f := range a.folders {
 		fmt.Fprintf(&b, "f:%s:%t;", f.Path, a.collectionShown(f.Path).Get())
 	}

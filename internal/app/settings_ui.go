@@ -321,10 +321,21 @@ func (a *app) proxySettings(t *ui.Theme) {
 	uikit.SettingsCardPage(locales.Proxy(), locales.WhereVscroxyListensAndWhere(), func() {
 		uikit.SettingsCard(locales.Listener(), func() {
 			settingsCardRow(locales.Address(), func() ui.Element {
-				if a.srv != nil && a.srv.Running() {
-					return uikit.Mono(a.srv.Addr()).Selectable()
-				}
-				return uikit.Body(locales.CaptureIsNotRunning()).Style(style.TextColor(t.Warning))
+				// The card outlives the proxy: the address it listens on, or
+				// the reason it has none, follows the listener each tick.
+				running := see(func() bool { return a.srv != nil && a.srv.Running() })
+				return ui.Row().Style(style.Gap(t.Space(uikit.SpaceM))).Children(func() {
+					ui.Show(running, func() {
+						uikit.Mono(see(func() string {
+							if a.srv != nil && a.srv.Running() {
+								return a.srv.Addr()
+							}
+							return ""
+						})).Selectable()
+					}, func() {
+						uikit.Body(locales.CaptureIsNotRunning()).Style(style.TextColor(t.Warning))
+					})
+				})
 			}, "")
 			a.settingBlock("proxy.port", locales.Port(), func() ui.Element {
 				return ui.Column().Style(style.Gap(t.Space(uikit.SpaceXS))).Children(func() {

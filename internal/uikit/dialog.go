@@ -172,7 +172,15 @@ func ConfirmDialog(open *ui.Signal[bool], options func() ConfirmOptions) {
 								primary = PrimaryButton(o.Primary)
 								target = primary
 							}
-							primary.OnClick(choose(o.OnPrimary))
+							primary.OnClick(func() {
+								choose(o.OnPrimary)()
+								// A question an action refused to close, as a save
+								// that failed, keeps the keyboard on its default
+								// answer for the retry.
+								if open.Peek() {
+									primary.Focus()
+								}
+							})
 						}
 					})
 				})

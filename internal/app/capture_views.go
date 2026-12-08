@@ -258,8 +258,14 @@ type captureView struct {
 	picked   int
 	pickedID int
 	// list is the table this view draws, kept for its focus and its reveal
-	// across redraws and tab changes.
+	// across redraws and tab changes. rows is its list of rows, where a
+	// view's place in the traffic is read and put back as views change.
 	list ui.Element
+	rows *ui.ListElement[int, int]
+	// topRow is the first row the view showed when another took the list.
+	// A view that has none yet follows the latest traffic.
+	topRow int
+	hasTop bool
 	// reveal scrolls the tab into view once, when the view is new or chosen.
 	reveal bool
 
@@ -644,19 +650,59 @@ func (v *captureViews) activate(a *app, i int) {
 	if i < 0 || i >= len(v.views) || i == v.active {
 		return
 	}
+	from := v.activeView()
+	v.rememberScroll(from)
 	v.active = i
 	view := v.views[i]
 	view.reveal = true
 	v.bind(a)
 	v.applyFilter(a)
+	v.restoreScroll(view, from)
+}
+
+// rememberScroll keeps where the view's list is before another shows it.
+func (v *captureViews) rememberScroll(view *captureView) {
+	if view == nil || view.rows == nil || !view.rows.Valid() {
+		return
+	}
+	first, _ := view.rows.Visible()
+	view.topRow, view.hasTop = first, true
+}
+
+// restoreScroll puts a view back where it was, or at the latest traffic
+// when it has no place of its own yet: the list is one element across views,
+// so another view's offset would otherwise show.
+func (v *captureViews) restoreScroll(view, from *captureView) {
+	if view == nil {
+		return
+	}
+	// The list is one element whichever view draws it, and a view that has
+	// not drawn yet has no handle: the list the last view drew is the one
+	// to move.
+	rows := view.rows
+	if rows == nil || !rows.Valid() {
+		if from == nil || from.rows == nil || !from.rows.Valid() {
+			return
+		}
+		rows = from.rows
+	}
+	view.rows = rows
+	if view.hasTop {
+		rows.ScrollTo(view.topRow, style.Start)
+		return
+	}
+	rows.ScrollToEnd()
 }
 
 // newView adds a view with nothing narrowed and makes it the active one.
 func (v *captureViews) newView(a *app) {
+	from := v.activeView()
+	v.rememberScroll(from)
 	view := v.addView(a, savedCaptureFilter{Filter: "all"}, "")
 	view.captureConditions.sort = a.sort
 	v.bind(a)
 	v.applyFilter(a)
+	v.restoreScroll(view, from)
 }
 
 // addView appends a view carrying the conditions of filter and makes it the

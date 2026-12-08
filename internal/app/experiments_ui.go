@@ -562,11 +562,15 @@ func (a *app) experimentRunDetail(t *ui.Theme, r *experimentRecord) {
 		uikit.Input(bound(&s.ignore)).Placeholder(locales.IgnoreTopLevelResponseJson()).Label(locales.IgnoreJsonKeys()).
 			OnChange(act(func() { s.comparison.diffPart = "" }))
 		uikit.Meta(locales.ComparisonOnlyOriginalSnapshotsRemain())
-		if left := s.record(cmp.Or(s.left, s.log.Baseline)); left != nil && left.ID != r.ID {
-			s.comparison.compare(left.compared(s.ignore), r.compared(s.ignore), [2]string{fmt.Sprintf("Run #%d", left.ID), fmt.Sprintf("Run #%d", r.ID)}, &a.diffSplit, nil, nil)
-		} else {
-			uikit.EmptyState(locales.ChooseABaseline(), locales.ChooseAnotherRunAsLeft(), nil)
-		}
+		// The keys to ignore filter the comparison as they are typed: the
+		// tab is made once, so the panes follow the field below it.
+		ui.DynamicOn(seeing(func() string { return s.ignore }).Get, func(ignore string) {
+			if left := s.record(cmp.Or(s.left, s.log.Baseline)); left != nil && left.ID != r.ID {
+				s.comparison.compare(left.compared(ignore), r.compared(ignore), [2]string{fmt.Sprintf("Run #%d", left.ID), fmt.Sprintf("Run #%d", r.ID)}, &a.diffSplit, nil, nil)
+			} else {
+				uikit.EmptyState(locales.ChooseABaseline(), locales.ChooseAnotherRunAsLeft(), nil)
+			}
+		})
 	default:
 		if s.reader == nil {
 			s.reader = &editor.State{Buffer: editor.NewBuffer(r.payloadText()), ReadOnly: true, NoScrollPastEnd: true, SoftWrap: true, Label: locales.ExperimentResult()}

@@ -138,7 +138,11 @@ func (a *app) openRequestTab(d *requestDocument, opts tabOpen) tabID {
 	a.syncDocumentOrder()
 	a.applyActiveTab()
 	a.defaultRightSidebarPanel()
-	a.focusActiveTab()
+	// A preview opens from the tree under the pointer: the row that chose it
+	// keeps the keyboard, as VS Code's explorer does.
+	if !opts.preview {
+		a.focusActiveTab()
+	}
 	return id
 }
 
@@ -278,8 +282,20 @@ func (a *app) showTab(id tabID) bool {
 // becomes active. Background synchronization does not call it, so a frame
 // never steals the reader's focus.
 func (a *app) focusActiveTab() {
-	if a.page == pageRequest && a.requestDocument != nil {
-		a.requestDocument.urlInput.Focus()
+	d := a.requestDocument
+	if a.page != pageRequest || d == nil {
+		return
+	}
+	if d.urlInput.Valid() {
+		d.urlFocus = false
+		d.urlInput.Focus()
+		return
+	}
+	// The tab's editor is made after the tab is activated: the first URL
+	// field it builds takes the keyboard, but only once the window has
+	// drawn, so a session restored at launch leaves the focus alone.
+	if a.builds > 0 {
+		d.urlFocus = true
 	}
 }
 

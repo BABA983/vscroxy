@@ -165,8 +165,9 @@ func (s *sslRulesEditor) sslRuleAdd(t *ui.Theme) {
 				if !v {
 					return
 				}
-				// The field was just opened: it takes the keyboard as it shows.
-				in.Focus()
+				// The field is made with the row and laid out in the same
+				// frame: AutoFocus gives it the keyboard once it is there.
+				in.AutoFocus()
 				s.focusAdd = false
 			})
 			in.OnChange(func() {
