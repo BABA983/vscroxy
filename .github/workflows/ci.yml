@@ -9,9 +9,7 @@ on:
   # integration branches so post-merge CI still runs; PR branches run once
   # through pull_request.
   push:
-    # mygo-1.0 conflicts with main, and GitHub runs no pull_request
-    # workflow for a conflicting PR. Remove it once the branch merges.
-    branches: [main, feat/mygo-app, mygo-1.0]
+    branches: [main, feat/mygo-app]
   pull_request:
 
 concurrency:
