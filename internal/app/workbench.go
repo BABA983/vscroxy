@@ -337,16 +337,23 @@ func (a *app) captureToolbar(t *ui.Theme, listWidth float32) {
 	}
 	stripRoom := min(302, max(120, rowWidth-136-16-protocolReserve))
 	chipsWidth := protocolChipsWidth()
-	showChips := rowWidth >= 460 && (!a.captureConditionsBeyondTime() || rowWidth >= 900) && chipsWidth <= stripRoom
+	// The strip gives the field its room back while the field holds
+	// conditions: a column narrower than 900 points folds the kinds into the
+	// More menu rather than cutting the conditions' chips off under the
+	// input. The choice follows the conditions, not only the width the bar
+	// was made at.
+	chipsShown := func() bool {
+		return rowWidth >= 460 && chipsWidth <= stripRoom && (!a.captureConditionsBeyondTime() || rowWidth >= 900)
+	}
 	// When the six chips cannot sit whole, one compact type control replaces
 	// them and keeps every kind in its menu. Below 460 points, or while the
 	// field holds conditions, the More menu carries the types instead.
-	showTypeMenu := !showChips && rowWidth >= 460 && !a.captureConditionsBeyondTime()
-	protocolWidth := stripRoom
-	if showChips {
-		protocolWidth = chipsWidth
+	typeMenuShown := func() bool {
+		return !chipsShown() && rowWidth >= 460 && !a.captureConditionsBeyondTime()
 	}
-	a.captureChipsShown = showChips
+	// The More menu lists every kind while the strip is away, so it reads
+	// the same answer the strip draws from.
+	ui.Watch(see(chipsShown), func(shown, _ bool) { a.captureChipsShown = shown })
 	// A filter bar is the pane header's height: 32, with the controls at 24.
 	ui.Row().Style(style.Height(uikit.HeightTabs), style.Padding(0, t.Space(uikit.SpaceL)), style.Align(style.Center), style.BorderWidth(0), style.BorderWidth(0, 0, 1, 0), style.BorderColor(t.Border)).Children(func() {
 		// The bar belongs to the table, not to the window: with the inspector
@@ -395,12 +402,16 @@ func (a *app) captureToolbar(t *ui.Theme, listWidth float32) {
 					search.Style(style.TextColor(t.Danger))
 				})
 				// A caret asked for by a chip or another view's handoff lands
-				// here once the field shows.
-				ui.Watch(see(func() *int { return a.queryCaret }), func(at *int, _ *int) {
-					if at == nil {
+				// here once the field shows. The field takes the model's text
+				// after the bindings run, so the caret follows the text: set
+				// from the tick, it would land in the old text and be
+				// clamped to its length.
+				ui.Watch(query.Get, func(text string, _ string) {
+					if a.queryCaret == nil {
 						return
 					}
-					in.SetTextSelection(*at, *at)
+					at := min(*a.queryCaret, utf8.RuneCountInString(text))
+					in.SetTextSelection(at, at)
 					a.queryCaret = nil
 				})
 				// A closed list leaves Up/Down to the field's filter history.
@@ -480,10 +491,11 @@ func (a *app) captureToolbar(t *ui.Theme, listWidth float32) {
 				// search is the one way to narrow the list.
 				uikit.RowIconButton(locales.Filters(), locales.StatusHeaderBodyMethodDuration(), filterIcon).OnClick(act(a.openFilter))
 			})
-			// The strip and its type control are chosen from the bar's width as
-			// it is made: a window that changes width lays the bar out again.
-			if showChips {
-				ui.ScrollView().Style(style.Direction(style.Horizontal), style.Overflow(style.ScrollX), style.Width(protocolWidth), style.Height(uikit.HeightRow)).Children(func() {
+			// The strip and its type control are chosen from the bar's width
+			// and the conditions the field holds: either one changes, and the
+			// bar gives the field or the strip its room.
+			ui.Show(see(chipsShown), func() {
+				ui.ScrollView().Style(style.Direction(style.Horizontal), style.Overflow(style.ScrollX), style.Width(chipsWidth), style.Height(uikit.HeightRow)).Children(func() {
 					// Images and HTML live in the menu but remain valid selections.
 					// The kinds read as tabs over the list: the chosen one is the
 					// tabs' tinted chip, with no track behind them.
@@ -510,7 +522,8 @@ func (a *app) captureToolbar(t *ui.Theme, listWidth float32) {
 						}
 					})
 				})
-			} else if showTypeMenu {
+			})
+			ui.Show(see(typeMenuShown), func() {
 				// The strip cannot show six chips whole: one control carries
 				// the chosen type and opens every kind, so none is lost.
 				active := captureKinds[a.chip]
@@ -520,7 +533,7 @@ func (a *app) captureToolbar(t *ui.Theme, listWidth float32) {
 					})
 					control.Label(locales.ProtocolAndContentType(active))
 				})
-			}
+			})
 			// What the list does with itself sits with the list, as Proxyman's
 			// toolbar keeps it, rather than in the window's status bar. The
 			// timeline folds in here as the last thing that moved: a narrow
