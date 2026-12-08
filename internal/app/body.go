@@ -383,6 +383,7 @@ func (a *app) jsonReaderFor(side int, key, body, contentType string) *jsonReader
 		*r = jsonReader{key: key, body: body, contentType: contentType}
 		a.jsonTrees[side] = jsonTreeResult{}
 		a.jsonExpanded[side] = nil
+		a.jsonExpandRev[side]++
 		a.bodyText[side] = nil
 	}
 	if r.pending {
@@ -484,6 +485,7 @@ func (a *app) finishJSONRead(side int, key, body, contentType string, result jso
 func (a *app) storeJSONTree(side int, tree jsonTreeResult) {
 	a.jsonTrees[side] = tree
 	a.jsonExpanded[side] = make(map[nodeID]bool)
+	a.jsonExpandRev[side]++
 	for _, n := range tree.roots {
 		a.jsonExpanded[side][n.id] = true
 		for _, child := range n.children {
@@ -975,7 +977,7 @@ func (a *app) bodySide(f flow, side int) {
 		if mode != bodyModeJSON && mode != bodyModeHex {
 			return bodyRowsKey{}
 		}
-		return bodyRowsKey{filter: a.bodyQuery[side], expanded: len(a.jsonExpanded[side]), narrow: a.paneWidth() < 620}
+		return bodyRowsKey{filter: a.bodyQuery[side], expanded: a.jsonExpandRev[side], narrow: a.paneWidth() < 620}
 	}).Get, func(rows bodyRowsKey) {
 		switch mode {
 		case bodyModeJSON:
@@ -1350,7 +1352,10 @@ func (a *app) jsonTree(side int, rows []jsonRow, theme *editor.Theme, t *ui.Them
 				label := locales.ToggleJSON(action, []string{locales.SideResponse(), locales.SideRequest()}[side], nodePath(row.node))
 				uikit.Tip(uikit.SecondaryButton(arrow).Label(label), label).Expanded(expanded).
 					Style(s.Width(uikit.HeightRow), s.Height(uikit.HeightRow), s.Padding(0)).
-					OnClick(act(func() { a.jsonExpanded[side][row.node.id] = !expanded }))
+					OnClick(act(func() {
+						a.jsonExpanded[side][row.node.id] = !expanded
+						a.jsonExpandRev[side]++
+					}))
 			} else {
 				ui.Box().Style(s.Width(uikit.HeightRow))
 			}

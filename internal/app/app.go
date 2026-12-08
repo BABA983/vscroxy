@@ -521,6 +521,9 @@ type app struct {
 	imageErr      [2]string
 	jsonTrees     [2]jsonTreeResult
 	jsonExpanded  [2]map[nodeID]bool
+	// jsonExpandRev counts the changes to jsonExpanded, which remake the
+	// tree's rows: closing one node and opening another keeps its size.
+	jsonExpandRev [2]int
 	jsonReader    [2]jsonReader
 	protoFor      [2]string
 	protoOK       [2]bool

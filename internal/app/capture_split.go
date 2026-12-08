@@ -131,6 +131,9 @@ func (s captureInspectorState) put(a *app) {
 	a.bodyB64 = s.bodyB64
 	a.rawText, a.rawEditor = s.rawText, s.rawEditor
 	a.jsonTrees, a.jsonExpanded, a.jsonReader = s.jsonTrees, s.jsonExpanded, s.jsonReader
+	// Another group's open nodes are a change the rows must show.
+	a.jsonExpandRev[0]++
+	a.jsonExpandRev[1]++
 	a.protoFor, a.protoOK, a.protoOwner = s.protoFor, s.protoOK, s.protoOwner
 	a.protobuf, a.structured = s.protobuf, s.structured
 	a.htmlDoc, a.htmlFor = s.htmlDoc, s.htmlFor
