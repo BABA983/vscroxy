@@ -353,14 +353,41 @@ func (a *app) variablePopover(anchor *ui.TextInputElement, key string, value *st
 	// The popover is installed for the field's whole life; its open signal
 	// shows it as the caret enters and leaves a token. Its rows follow the
 	// query as it is typed and the key that highlights one.
-	ui.PopoverBase(anchor.Element, bound(&a.varsComplete.open), func(panel ui.Element) {
-		uikit.PopoverPanel(panel).Style(s.Width(320), s.Padding(t.Space(uikit.SpaceXS)))
-		ui.ScrollView().Style(s.MaxHeight(300)).Children(func() {
+	// Only the field the completion belongs to opens its popover: another
+	// field's empty panel would sit above it and take the press meant for
+	// its rows.
+	open := ui.NewSignal(a.varsComplete.open && a.varsComplete.field == key)
+	ui.Watch(see(func() bool { return a.varsComplete.open && a.varsComplete.field == key }), func(v, _ bool) {
+		if open.Peek() != v {
+			open.Set(v)
+		}
+	})
+	ui.Watch(open.Get, func(v, _ bool) {
+		if !v && a.varsComplete.open && a.varsComplete.field == key {
+			a.varsComplete.open = false
+			changed()
+		}
+	})
+	ui.PopoverBase(anchor.Element, open, func(panel ui.Element) {
+		surface := uikit.PopoverPanel(panel).Style(s.Width(320), s.Padding(t.Space(uikit.SpaceXS)), s.Height(see(func() float32 {
+			items, _ := a.completionItems(value, set, header)
+			return min(float32(len(items))*uikit.HeightControl, 300)
+		})))
+		if header != nil {
+			// A grid's cell gives the focus away on a press: keep it while the
+			// press is on the field's own completion row.
+			surface.KeepFocus()
+		}
+		ui.ScrollView().Style(s.Height(s.Fill)).Children(func() {
 			ui.For(see(func() []completionItem {
 				items, _ := a.completionItems(value, set, header)
 				return items
 			}), func(item completionItem) string { return item.text }, func(item completionItem) {
-				row := uikit.RowButton(a.completionLabel(item)).Style(s.Justify(s.Start), s.Gap(t.Space(uikit.SpaceXS)), s.Align(s.Center),
+				row := uikit.RowButton(a.completionLabel(item))
+				if header != nil {
+					row.KeepFocus()
+				}
+				row.Style(s.Justify(s.Start), s.Gap(t.Space(uikit.SpaceXS)), s.Align(s.Center),
 					// The keyboard's row takes the menus' 7% ink wash, not the
 					// primary fill: a suggestion list is a menu, and a solid
 					// ink row reads as a pressed button.
