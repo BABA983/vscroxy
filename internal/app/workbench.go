@@ -420,7 +420,17 @@ func (a *app) captureToolbar(t *ui.Theme, listWidth float32) {
 					return [2]int{caret, caret}
 				}
 				in.OnTextKey(func(k ui.TextKey) bool {
-					return a.filterHistory.textKey(k, searchCaret())
+					if a.filterHistory.textKey(k, searchCaret()) {
+						return true
+					}
+					// Down past the history, with no suggestions open, goes
+					// on to the requests, as it did before the field
+					// suggested anything.
+					if k.Key == ui.KeyDown && !cb.Open() {
+						act(a.focusTraffic)()
+						return true
+					}
+					return false
 				})
 				uikit.ComboboxPopup(cb, func(panel ui.Element) {
 					panel.Style(style.Padding(t.Space(uikit.SpaceXS)), style.Margin(t.Space(uikit.SpaceS), 0, 0, 0))
