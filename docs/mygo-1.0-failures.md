@@ -1,6 +1,6 @@
 # MyGo 1.0 port: failing internal/app tests
 
-Failures on MyGo v1.0.0-beta.6: 1521 pass, 6 fail (TestAutoSelectHeapStaysFlatAtTheLimit takes about 80 s and can exceed the 110 s per-test limit under the parallel run; it passes alone). Each test ran in its own process. Delete this file with docs/mygo-1.0-port.md once the port is done.
+Failures on MyGo v1.0.0-beta.6: all of internal/app runs in one process in about 3.5 minutes; these five fail, each on a MyGo gap the BABA983/mygo fork is fixing. Delete this file with docs/mygo-1.0-port.md once the port is done.
 
 ## Group 1 (5)
 
@@ -10,9 +10,7 @@ Failures on MyGo v1.0.0-beta.6: 1521 pass, 6 fail (TestAutoSelectHeapStaysFlatAt
 - TestMethodMenuTypesACustomMethod — ui_test.go:5172: no method field in the menu: [Main window Hide sidebar Commands Search requests, traffic and commands Ctrl K Show right sidebar Stack
 - TestQueryAutocompleteCompletesKeysAndValuesWithoutTakingEnterOrDown — ui_test.go:7370: key completion: query "status:"
 
-## Group 2 (1)
-
-- TestSnapshotText — panic: test timed out after 1m50s
+## Group 2 (0)
 
 ## Group 3 (0)
 
