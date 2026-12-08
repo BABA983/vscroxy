@@ -795,12 +795,15 @@ func (a *app) composeDocument(t *ui.Theme, d *requestDocument) {
 		}
 		d.splitSeen = d.requestPercent
 		percent := bound(&d.requestPercent)
+		// Watch applies once as it is made, with no value before: that first
+		// run is the share the split starts at, not a drag.
+		last := percent.Peek()
 		ui.Watch(percent.Get, func(v, was float32) {
-			// The app moves the divider too (a first response takes the
-			// room back): only a value it did not set is the reader's.
-			if v == was {
+			if v == was || v == last {
+				last = v
 				return
 			}
+			last = v
 			d.splitTouched, d.splitSeen = true, v
 		})
 		// The request tab shows the capture it came from, so its row can
@@ -961,6 +964,11 @@ func (d *requestDocument) responseArrived() {
 	}
 	d.requestPercent, d.splitSeen = responsePercent, responsePercent
 }
+
+// responseShown puts a response on screen without its arrival taking the
+// divider: a preview, a saved run, or a fixture. A response that comes back
+// from a send arrives (responseArrived) and gives the reader its room.
+func (d *requestDocument) responseShown() { d.cookieReveal = false }
 
 // headerWarnModal asks before the Key: Value block puts every credential on
 // the screen: the table masks them one by one, the block cannot.
@@ -2238,7 +2246,7 @@ func (a *app) requestResponsePane(t *ui.Theme, d *requestDocument, width float32
 		outcome, detail = r.Outcome, r.Summary
 	}
 	ui.Show(see(func() bool { return a.showsResponseCheckHint(d) }), func() {
-		a.responseCheckHint(t, d)
+		a.responseCheckHint(t, d, width)
 	})
 	// Nothing came back yet, so the row says nothing about a response:
 	// the pane's tabs already name what it would show.
@@ -2699,8 +2707,10 @@ func (a *app) showsResponseCheckHint(d *requestDocument) bool {
 
 // responseCheckHint is the one next step after such a send: add a status check
 // for the response, keep it as an example, or dismiss the line.
-func (a *app) responseCheckHint(t *ui.Theme, d *requestDocument) {
-	ui.Row().Style(style.Width(style.Fill), style.Height(uikit.HeightRow), style.Padding(0, t.Space(uikit.SpaceL)), style.Gap(t.Space(uikit.SpaceS)), style.Align(style.Center)).Children(func() {
+func (a *app) responseCheckHint(t *ui.Theme, d *requestDocument, width float32) {
+	// The row takes the pane's measured width: inside a Show, a Fill width
+	// has no parent width to fill and would lay the line out at nothing.
+	ui.Row().Style(style.Width(width), style.Height(uikit.HeightRow), style.Padding(0, t.Space(uikit.SpaceL)), style.Gap(t.Space(uikit.SpaceS)), style.Align(style.Center)).Children(func() {
 		uikit.Body(locales.AddCheckForResponse()).Style(style.TextColor(style.Palette.TextMuted), style.Grow(1), style.MinWidth(0), style.SingleLine(true))
 		uikit.LinkButton(locales.AddCheck()).OnClick(act(func() {
 			d.composeTab = composeTabChecks

@@ -194,6 +194,9 @@ func sendHintRequest(t *testing.T, a *app, tt *ui.Tester, d *requestDocument) {
 	waitAppSignal(t, a, func() bool { return !d.composeWaiting && d.response != nil }, a.drain,
 		func() string { return "the send did not finish" })
 	tt.Frame()
+	// The response takes the divider's room on the frame above; the pane's
+	// row and hint are laid out in the one after it.
+	tt.Frame()
 }
 
 // TestSavedSendOffersAddCheckHint checks the one next step after a saved

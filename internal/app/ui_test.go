@@ -63,6 +63,9 @@ func clickLabel(tt *ui.Tester, s string) error {
 // action lives, or the pane's ⋯ when a narrow row keeps it there.
 func saveAsExample(t *testing.T, tt *ui.Tester) {
 	t.Helper()
+	// A response the test put on screen gives its pane the divider's room on
+	// one frame and the pane lays its header out on the next.
+	tt.Frame()
 	if err := tt.Click(locales.SaveResponse()); err == nil {
 		tt.Frame()
 		if err := tt.Click("Save as example"); err == nil {
@@ -2872,7 +2875,9 @@ func openEditorResponse(t *testing.T, tt *ui.Tester, a *app) {
 	}
 	d.response = &capture.Flow{Status: 201, Millis: 1242, Bytes: 1843,
 		ResponseHeader: http.Header{"Content-Type": {"application/json"}}, ResponseBody: `{"id":73}`}
-	d.responseArrived()
+	// A fixture is put on screen; it did not arrive from a send, so it
+	// leaves the divider where the reader has it.
+	d.responseShown()
 	step(tt)
 }
 
@@ -7150,6 +7155,9 @@ func TestRequestCompactControlsKeepTemplateEditingAndCounts(t *testing.T) {
 			a.composeTests = []request.TestResult{{Name: "Created", Pass: true}, {Name: "Active", Pass: false}}
 			a.responseArrived()
 			step(tt)
+			// The response pane takes the room the divider gives up on the
+			// next frame; its header is laid out in the one after that.
+			tt.Frame()
 			if _, ok := tt.Find("Response result"); !ok || !tt.HasText("201 Created") || !tt.HasText("47 ms") || !tt.HasText("43 B") {
 				t.Fatalf("sent response lost its status or metadata: %q", tt.Texts())
 			}
