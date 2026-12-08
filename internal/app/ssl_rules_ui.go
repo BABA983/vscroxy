@@ -338,7 +338,7 @@ func (a *app) sslLocalApps(t *ui.Theme, draft *capture.SSLConfig) {
 							draft.Apps = slices.DeleteFunc(draft.Apps, func(candidate capture.SSLApp) bool { return candidate.Path == path })
 						}))
 					})
-				})
+				}).RowHeight(uikit.SettingsRowHeight)
 			})
 		})
 	})

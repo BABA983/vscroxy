@@ -371,6 +371,12 @@ func (n *networkWorkbench) selectPreset(name string) {
 }
 
 func (a *app) openNetwork() {
+	// The active-conditions toast shares the window's bottom-right corner
+	// with this dialog's Close and Save buttons; in a short window it covers
+	// them. Later notices, such as a save error, still show.
+	if c := a.uiContext.Load(); c != nil {
+		c.CloseToast("")
+	}
 	n := &a.network
 	n.selectPreset(a.throttle.Name)
 	n.open = true
