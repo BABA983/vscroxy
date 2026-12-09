@@ -29,7 +29,7 @@ export PATH="$go_root/bin:$PATH"
 # GTK is what a native UI window draws on in Linux; Xvfb is for running it
 # without a display while developing in an orb.
 missing=()
-for pkg in libgtk-3-0 libgl1 xvfb; do
+for pkg in libgtk-4-1 libgl1 xvfb; do
 	dpkg -s "$pkg" >/dev/null 2>&1 || missing+=("$pkg")
 done
 if ((${#missing[@]})); then

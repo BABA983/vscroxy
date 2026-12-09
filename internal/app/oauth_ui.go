@@ -2,12 +2,16 @@ package app
 
 import (
 	"context"
-	"github.com/baba983/vscroxy/internal/uikit"
+	"fmt"
+	"strings"
 	"time"
+
+	"github.com/baba983/vscroxy/internal/uikit"
 
 	"github.com/baba983/vscroxy/internal/request"
 	"github.com/baba983/vscroxy/locales"
 	"github.com/egoist/mygo"
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 )
 
@@ -30,142 +34,205 @@ func (a *app) oauthConfig(auth request.Auth, collection string) (request.Context
 
 // oauthFields adds OAuth 2.0 fields to the authorization form and shows the
 // token it has; the common form keeps all authorization labels aligned.
-func (a *app) oauthFields(c *ui.Context, auth *request.Auth, collection string) {
-	t := c.Theme()
+func (a *app) oauthFields(auth *request.Auth, collection string) {
+	t := ui.Untrack(ui.Current().Theme)
 	o := &auth.OAuth2
 	if o.Grant == "" {
 		o.Grant = request.Grants[0]
 	}
-	interactive := o.Grant == request.GrantAuthorizationCodePKCE || o.Grant == request.GrantAuthorizationCode || o.Grant == request.GrantImplicit
-	clientAuth := "Basic header"
-	if o.ClientAuth == "Body" {
-		clientAuth = "In body"
+	input := func(value *string, placeholder, label string) ui.Element {
+		in := uikit.InputControl(bound(value)).Placeholder(placeholder)
+		el := in.Label(label)
+		a.attachVariables(in, "oauth-"+label, value, label, collection, false, nil)
+		return uikit.FieldFace(el)
 	}
-	input := func(value *string, label string) ui.Element {
-		return a.variableInput(c, "oauth-"+label, value, label, collection)
+	password := func(value *string, placeholder, label string) ui.Element {
+		in := uikit.InputControl(bound(value)).Placeholder(placeholder).Password(true)
+		el := in.Label(label)
+		a.attachVariables(in, "oauth-"+label, value, label, collection, true, nil)
+		return uikit.FieldFace(el)
 	}
-	password := func(value *string, label string) ui.Element {
-		return a.variablePasswordInput(c, "oauth-"+label, value, label, collection)
-	}
-	ui.Field(c, locales.GrantType(), func() { uikit.SelectLabels(c, &o.Grant, request.Grants, optionLabel).Width(uikit.WidthWide) })
-	if interactive {
-		ui.Field(c, locales.AuthorizationUrl(), func() {
-			input(&o.AuthURL, "Authorization URL").Placeholder("https://login.example.com/authorize")
-		})
-	}
-	if o.Grant != request.GrantImplicit {
-		ui.Field(c, locales.AccessTokenUrl(), func() {
-			input(&o.TokenURL, "Access token URL").Placeholder("https://login.example.com/token")
-		})
-	}
-	ui.Field(c, locales.ClientId(), func() { input(&o.ClientID, "Client ID") })
-	ui.Field(c, locales.ClientSecret(), func() {
-		password(&o.ClientSecret, "Client secret").Placeholder("{{vault:client_secret}}, empty for a public client")
+	grant := bound(&o.Grant)
+	interactive := seeing(func() bool {
+		grant := o.Grant
+		return grant == request.GrantAuthorizationCodePKCE || grant == request.GrantAuthorizationCode || grant == request.GrantImplicit
 	})
-	ui.Field(c, locales.Scope(), func() { input(&o.Scope, "Scope").Placeholder(locales.SpaceSeparatedOptional()) })
-	if o.Grant == request.GrantPassword {
-		ui.Field(c, locales.Username(), func() { input(&o.Username, "Username") })
-		ui.Field(c, locales.Password(), func() { password(&o.Password, "Password") })
-	}
-	if interactive {
-		ui.Field(c, locales.CallbackUrl(), func() {
-			input(&o.RedirectURL, "Callback URL").Placeholder("http://127.0.0.1 on any free port")
+	ui.Field(locales.GrantType(), func() {
+		uikit.SelectLabels(grant, request.Grants, optionLabel).Style(style.Width(uikit.WidthWide))
+	})
+	ui.Show(interactive, func() {
+		ui.Field(locales.AuthorizationUrl(), func() {
+			input(&o.AuthURL, "https://login.example.com/authorize", "Authorization URL")
+		})
+	})
+	ui.Show(seeing(func() bool { return o.Grant != request.GrantImplicit }), func() {
+		ui.Field(locales.AccessTokenUrl(), func() {
+			input(&o.TokenURL, "https://login.example.com/token", "Access token URL")
+		})
+	})
+	ui.Field(locales.ClientId(), func() { input(&o.ClientID, "", "Client ID") })
+	ui.Field(locales.ClientSecret(), func() {
+		password(&o.ClientSecret, "{{vault:client_secret}}, empty for a public client", "Client secret")
+	})
+	ui.Field(locales.Scope(), func() { input(&o.Scope, locales.SpaceSeparatedOptional(), "Scope") })
+	ui.Show(seeing(func() bool { return o.Grant == request.GrantPassword }), func() {
+		ui.Field(locales.Username(), func() { input(&o.Username, "", "Username") })
+		ui.Field(locales.Password(), func() { password(&o.Password, "", "Password") })
+	})
+	ui.Show(interactive, func() {
+		ui.Field(locales.CallbackUrl(), func() {
+			input(&o.RedirectURL, "http://127.0.0.1 on any free port", "Callback URL")
 		}).Description(locales.RegisterItWithTheProvider())
-	}
-	ui.Field(c, locales.ClientAuthentication(), func() {
-		if uikit.SelectLabels(c, &clientAuth, []string{"Basic header", "In body"}, optionLabel).Width(uikit.WidthField).Changed() {
-			o.ClientAuth = ""
-			if clientAuth == "In body" {
-				o.ClientAuth = "Body"
-			}
-		}
 	})
-	ui.Field(c, locales.HeaderPrefix(), func() { input(&o.HeaderPrefix, "Header prefix").Placeholder(locales.Bearer()).Width(150) })
+	ui.Field(locales.ClientAuthentication(), func() {
+		clientAuth := ui.NewSignal(clientAuthLabel(o.ClientAuth))
+		settingWatch(clientAuth, func(v string) {
+			o.ClientAuth = clientAuthValue(v)
+			changed()
+		})
+		uikit.SelectLabels(clientAuth, []string{"Basic header", "In body"}, optionLabel).Style(style.Width(uikit.WidthField))
+	})
+	ui.Field(locales.HeaderPrefix(), func() {
+		input(&o.HeaderPrefix, locales.Bearer(), "Header prefix").Style(style.Width(150))
+	})
 
-	in, cfg, err := a.oauthConfig(*auth, collection)
-	s := &a.oauth
-	status, color := locales.NoAccessTokenYet(), t.TextMuted
-	if err != nil {
-		status, color = err.Error(), t.Danger
-	} else if tok, ok := in.Tokens.Peek(cfg); ok {
-		switch {
-		case tok.Fresh(time.Now()) && tok.Expiry.IsZero():
-			status, color = locales.AccessTokenReady(), t.Success
-		case tok.Fresh(time.Now()):
-			status, color = locales.AccessTokenReadyExpires(tok.Expiry.Format("15:04:05")), t.Success
-		case tok.Refresh != "":
-			status = locales.AccessTokenExpiredTheNext2()
-		case !interactive:
-			status = locales.AccessTokenExpiredTheNext()
-		default:
-			status, color = locales.AccessTokenExpiredGetA(), t.Danger
-		}
-		if tok.Scope != "" {
-			status += locales.ScopeNote(tok.Scope)
-		}
-	} else if !interactive {
-		status = locales.NoAccessTokenYetThe()
-	}
-	if s.key == cfg.Key() && s.busy {
-		status, color = locales.GettingAnAccessToken(), t.TextMuted
-		if interactive {
-			status = locales.WaitingForTheSignIn()
-		}
-	} else if s.key == cfg.Key() && s.problem != "" {
-		status, color = s.problem, t.Danger
-	}
-	ui.Field(c, locales.AccessToken(), func() {
-		uikit.Caption(c, status).TextColor(color).Selectable()
-		ui.Row(c).Gap(t.Space(uikit.SpaceM)).AlignItems(ui.Center).Children(func() {
-			busy := s.key == cfg.Key() && s.busy
-			if busy && uikit.SecondaryButton(c, locales.Cancel()).Clicked() {
-				s.cancel()
+	status := func() (string, style.Color) {
+		in, cfg, err := a.oauthConfig(*auth, collection)
+		s := &a.oauth
+		text, color := locales.NoAccessTokenYet(), style.Palette.TextMuted
+		if err != nil {
+			text, color = err.Error(), style.Palette.Danger
+		} else if tok, ok := in.Tokens.Peek(cfg); ok {
+			switch {
+			case tok.Fresh(time.Now()) && tok.Expiry.IsZero():
+				text, color = locales.AccessTokenReady(), style.Palette.Success
+			case tok.Fresh(time.Now()):
+				text, color = locales.AccessTokenReadyExpires(tok.Expiry.Format("15:04:05")), style.Palette.Success
+			case tok.Refresh != "":
+				text = locales.AccessTokenExpiredTheNext2()
+			case !oauthInteractive(o.Grant):
+				text = locales.AccessTokenExpiredTheNext()
+			default:
+				text, color = locales.AccessTokenExpiredGetA(), style.Palette.Danger
 			}
-			if uikit.SecondaryButton(c, locales.ClearToken()).Disabled(err != nil || busy).Clicked() {
+			if tok.Scope != "" {
+				text += locales.ScopeNote(tok.Scope)
+			}
+		} else if !oauthInteractive(o.Grant) {
+			text = locales.NoAccessTokenYetThe()
+		}
+		if s.key == cfg.Key() && s.busy {
+			text, color = locales.GettingAnAccessToken(), style.Palette.TextMuted
+			if oauthInteractive(o.Grant) {
+				text = locales.WaitingForTheSignIn()
+			}
+		} else if s.key == cfg.Key() && s.problem != "" {
+			text, color = s.problem, style.Palette.Danger
+		}
+		return text, color
+	}
+	busy := func() bool {
+		_, cfg, _ := a.oauthConfig(*auth, collection)
+		return a.oauth.key == cfg.Key() && a.oauth.busy
+	}
+	ui.Field(locales.AccessToken(), func() {
+		uikit.Caption(see(func() string { text, _ := status(); return text })).Selectable().Style(
+			style.Dynamic(func() style.Attr { _, color := status(); return style.TextColor(color) }),
+		)
+		ui.Row().Style(style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
+			ui.Show(seeing(busy), func() {
+				uikit.SecondaryButton(locales.Cancel()).OnClick(act(func() { a.oauth.cancel() }))
+			})
+			disabled := see(func() bool {
+				if _, _, err := a.oauthConfig(*auth, collection); err != nil {
+					return true
+				}
+				return busy()
+			})
+			uikit.SecondaryButton(locales.ClearToken()).Disabled(disabled).OnClick(act(func() {
+				in, cfg, _ := a.oauthConfig(*auth, collection)
 				in.Tokens.Clear(cfg)
-				s.problem = ""
-			}
-			if uikit.SecondaryButton(c, locales.GetNewAccessToken()).Disabled(err != nil || busy).Clicked() {
+				a.oauth.problem = ""
+			}))
+			uikit.SecondaryButton(locales.GetNewAccessToken()).Disabled(disabled).OnClick(act(func() {
+				in, cfg, _ := a.oauthConfig(*auth, collection)
 				a.newAccessToken(in, cfg)
-			}
+			}))
 		})
 	})
 }
 
+// oauthInteractive says whether a grant signs in through the browser.
+func oauthInteractive(grant string) bool {
+	return grant == request.GrantAuthorizationCodePKCE || grant == request.GrantAuthorizationCode || grant == request.GrantImplicit
+}
+
+// clientAuthLabel and clientAuthValue translate the stored client
+// authentication to the words the select shows, and back.
+func clientAuthLabel(value string) string {
+	if value == "Body" {
+		return "In body"
+	}
+	return "Basic header"
+}
+
+func clientAuthValue(label string) string {
+	if label == "In body" {
+		return "Body"
+	}
+	return ""
+}
+
 // savedOAuthTokens lists the tokens kept sealed on this machine. A refresh
 // uses the token's saved configuration; delete removes only the token.
-func (a *app) savedOAuthTokens(c *ui.Context) {
-	t := c.Theme()
-	ui.Column(c).FillWidth().Gap(t.Space(uikit.SpaceXS)).Children(func() {
-		uikit.BodyStrong(c, locales.SavedAccessTokens()).TextColor(t.Text)
-		if err := a.ensureOAuthTokens(); err != nil {
-			uikit.ErrorText(c, locales.TokenStoreProblem(err.Error())).MaxLines(3)
-			return
-		}
-		tokens := a.tokens.All()
-		if len(tokens) == 0 {
-			uikit.Meta(c, locales.NoSavedAccessTokens())
-			return
-		}
-		for _, tok := range tokens {
-			c.Key("oauth-token-" + tok.Key)
-			ui.Column(c).FillWidth().Gap(t.Space(uikit.SpaceHair)).Padding(t.Space(uikit.SpaceXS), 0).Children(func() {
-				ui.Row(c).Gap(t.Space(uikit.SpaceM)).AlignItems(ui.Center).Children(func() {
-					uikit.Body(c, cmpOr(tok.Label, tok.Key)).TextColor(t.Text).Grow(1).SingleLine()
-					uikit.Meta(c, maskToken(tok.Access)).Font(uikit.FontMono)
-				})
-				ui.Row(c).Gap(t.Space(uikit.SpaceM)).AlignItems(ui.Center).Children(func() {
-					uikit.Meta(c, tokenStatus(tok)).Grow(1).SingleLine()
-					busy := a.oauth.key == tok.Key && a.oauth.busy
-					if uikit.SecondaryButton(c, locales.Refresh()).Disabled(busy).Clicked() {
-						a.refreshSavedToken(tok.Key)
-					}
-					if uikit.SecondaryButton(c, locales.Delete()).Disabled(busy).Clicked() {
-						a.deleteSavedToken(tok.Key)
-					}
+func (a *app) savedOAuthTokens() {
+	t := ui.Untrack(ui.Current().Theme)
+	ui.Column().Style(style.Width(style.Fill), style.Gap(t.Space(uikit.SpaceXS))).Children(func() {
+		uikit.BodyStrong(locales.SavedAccessTokens()).Style(style.TextColor(style.Palette.Text))
+		ui.Show(seeing(func() bool { return a.ensureOAuthTokens() != nil }), func() {
+			uikit.ErrorText(see(func() string {
+				if err := a.ensureOAuthTokens(); err != nil {
+					return locales.TokenStoreProblem(err.Error())
+				}
+				return ""
+			})).Style(style.MaxLines(3))
+		})
+		ui.Show(seeing(func() bool { return a.ensureOAuthTokens() == nil && len(a.tokens.All()) == 0 }), func() {
+			uikit.Meta(locales.NoSavedAccessTokens())
+		})
+		// A token's status and the fetch in flight both move, so the list is
+		// made again as either changes; its rows hold no field.
+		ui.DynamicOn(see(func() string {
+			var b strings.Builder
+			for _, tok := range a.tokens.All() {
+				fmt.Fprintf(&b, "%s\x00%s\x01", tok.Key, tokenStatus(tok))
+			}
+			fmt.Fprintf(&b, "%s\x00%t\x00%s", a.oauth.key, a.oauth.busy, a.oauth.problem)
+			return b.String()
+		}), func(string) {
+			if a.ensureOAuthTokens() != nil {
+				return
+			}
+			tokens := a.tokens.All()
+			ui.For(tokens, func(tok request.Token) string { return tok.Key }, func(tok request.Token) {
+				ui.Column().Style(style.Width(style.Fill), style.Gap(t.Space(uikit.SpaceHair)), style.Padding(t.Space(uikit.SpaceXS), 0)).Children(func() {
+					ui.Row().Style(style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
+						uikit.Body(cmpOr(tok.Label, tok.Key)).Style(style.TextColor(style.Palette.Text), style.Grow(1), style.SingleLine(true))
+						uikit.Meta(maskToken(tok.Access)).Style(style.Font(uikit.FontMono))
+					})
+					ui.Row().Style(style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
+						uikit.Meta(see(func() string { return tokenStatus(tok) })).Style(style.Grow(1), style.SingleLine(true))
+						busy := see(func() bool { return a.oauth.key == tok.Key && a.oauth.busy })
+						uikit.SecondaryButton(locales.Refresh()).Disabled(busy).OnClick(act(func() {
+							a.refreshSavedToken(tok.Key)
+						}))
+						uikit.SecondaryButton(locales.Delete()).Disabled(busy).OnClick(act(func() {
+							a.deleteSavedToken(tok.Key)
+						}))
+					})
 				})
 			})
-		}
+		})
 	})
 }
 

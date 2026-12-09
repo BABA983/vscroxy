@@ -100,7 +100,7 @@ func TestProjectScriptPromptOnceAndRememberedAfterReload(t *testing.T) {
 	defer upstream.Close()
 	project := t.TempDir()
 	a := trustTestApp(t, project)
-	tt := ui.NewTester(a.view, 1180, 760)
+	tt := newTester(t, a.view, 1180, 760)
 	r := trustScriptRequest(upstream.URL)
 	in := a.sendContext(r)
 	in.ScriptPermission = countedPermission(a, &scripts)
@@ -235,7 +235,7 @@ func TestRevokingTrustPromptsAgain(t *testing.T) {
 	if _, decided := a.trustDecision(project); decided {
 		t.Fatal("revocation left a decision behind")
 	}
-	tt := ui.NewTester(a.view, 1180, 760)
+	tt := newTester(t, a.view, 1180, 760)
 	r := trustScriptRequest(upstream.URL)
 	in := a.sendContext(r)
 	var out request.Execution
@@ -256,7 +256,7 @@ func TestCollectionRunAsksOnlyOnce(t *testing.T) {
 	defer upstream.Close()
 	project := t.TempDir()
 	a := trustTestApp(t, project)
-	tt := ui.NewTester(a.view, 1180, 760)
+	tt := newTester(t, a.view, 1180, 760)
 	steps := make([]runner.Step, 4)
 	for i := range steps {
 		r := trustScriptRequest(fmt.Sprintf("%s/%d", upstream.URL, i))
@@ -305,7 +305,7 @@ func TestLoadTestAsksBeforeProjectScripts(t *testing.T) {
 		Pre: `pm.request.headers.upsert("X-Project-Script", "ran")`}}
 	a.openLoadRunner()
 	a.loadRunner.collection, a.loadRunner.users, a.loadRunner.duration = "Shop", "1", "1s"
-	tt := ui.NewTester(a.view, 1180, 760)
+	tt := newTester(t, a.view, 1180, 760)
 	// The runner's state belongs to the UI thread, which draws this tester's
 	// frames on this goroutine. Start it here, answer the prompt, then let the
 	// worker finish before the final drain.
@@ -338,7 +338,7 @@ func TestLocalControlRunAsksBeforeProjectScripts(t *testing.T) {
 	a.requests = []savedRequest{{ID: "one", Name: "One", Collection: "Shop", Method: "GET", URL: upstream.URL,
 		Pre: `pm.request.headers.upsert("X-Project-Script", "ran")`}}
 	client := desktopClient(t, a)
-	tt := ui.NewTester(a.view, 1180, 760)
+	tt := newTester(t, a.view, 1180, 760)
 	type callResult struct {
 		job struct {
 			ID string `json:"id"`
@@ -418,7 +418,7 @@ func TestTwoPendingProjectsEachGetTheirOwnPrompt(t *testing.T) {
 	defer upstream.Close()
 	first, second := t.TempDir(), t.TempDir()
 	a := trustTestApp(t, first)
-	tt := ui.NewTester(a.view, 1180, 760)
+	tt := newTester(t, a.view, 1180, 760)
 	a.projectDir = first
 	inFirst := a.sendContext(trustScriptRequest(upstream.URL))
 	a.projectDir = second

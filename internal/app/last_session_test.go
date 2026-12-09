@@ -196,13 +196,13 @@ func TestRestoreSettingSwitchDeletesTheSnapshot(t *testing.T) {
 
 	b := relaunch(t, root)
 	b.revealSetting("capture.restoreLastSession")
-	tt := ui.NewTester(b.view, 1000, 900)
-	tt.SetLocale("en-US")
+	tt := newTester(t, b.view, 1000, 900)
+	setLocale(t, tt, "en-US")
 	tt.Frame()
 	var found bool
 	for _, info := range tt.AccessAll() {
 		if info.Role == ui.RoleSwitch && info.Name == locales.RestoreLastSession() {
-			tt.ClickAt(info.Bounds.X+info.Bounds.W/2, info.Bounds.Y+info.Bounds.H/2)
+			tt.ClickAt(info.Bounds.Center())
 			found = true
 			break
 		}
@@ -210,7 +210,7 @@ func TestRestoreSettingSwitchDeletesTheSnapshot(t *testing.T) {
 	if !found {
 		t.Fatalf("the restore switch is not accessible: %v", tt.Texts())
 	}
-	tt.Frame()
+	step(tt)
 	tt.Frame()
 	if b.restoreLastSession {
 		t.Fatal("clicking the switch did not turn the setting off")

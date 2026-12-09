@@ -8,6 +8,7 @@ import (
 
 	"github.com/baba983/vscroxy/internal/uikit"
 	"github.com/baba983/vscroxy/locales"
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 )
 
@@ -157,8 +158,8 @@ func pick(actions []action, id string) action {
 }
 
 // pickActions finds the global actions with ids, in that order.
-func (a *app) pickActions(c *ui.Context, ids ...string) []action {
-	all := a.actions(c)
+func (a *app) pickActions(ids ...string) []action {
+	all := a.actions()
 	picked := make([]action, 0, len(ids))
 	for _, id := range ids {
 		if x := pick(all, id); x.id != "" {
@@ -191,14 +192,25 @@ func actionMenu(m *ui.Menu, actions []action) {
 			// drawn menu takes the icon in the same column, at the size the
 			// app's own icons use rather than the platform's 16-point box.
 			item.Content(func(content ui.MenuItemContent) {
-				ctx := content.Context
-				ui.Row(ctx).FillWidth().Gap(ctx.Theme().Space(uikit.SpaceM)).AlignItems(ui.Center).Children(func() {
+				// The menu paints the row's own face; the icon and the label
+				// keep the app's palette colors, brighter while the row is
+				// the one the pointer or the keys are on.
+				ink := func(muted style.Color) style.Attr {
+					return style.Dynamic(func() style.Attr {
+						if content.Highlighted.Get() {
+							return style.TextColor(style.Palette.Text)
+						}
+						return style.TextColor(muted)
+					})
+				}
+				ui.Row().Style(style.Width(style.Fill), style.Gap(ui.Current().Theme().Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
 					if x.icon != nil {
-						ui.Icon(ctx, x.icon).Size(uikit.IconInline, uikit.IconInline).TextColor(content.Muted).Shrink(0)
+						ui.Icon(x.icon).Style(style.Width(uikit.IconInline), style.Height(uikit.IconInline), style.NoShrink(true),
+							ink(style.Palette.TextMuted))
 					}
-					uikit.Body(ctx, x.label).TextColor(content.Text).Grow(1).SingleLine()
+					uikit.Body(x.label).Style(style.TextColor(style.Palette.Text), style.Grow(1), style.SingleLine(true))
 					if key != "" {
-						uikit.Kbd(ctx, key)
+						uikit.Kbd(key)
 					}
 				})
 			})
@@ -215,8 +227,8 @@ func actionMenu(m *ui.Menu, actions []action) {
 		case radioOff, radioOn:
 			item.Radio(x.check == radioOn)
 		}
-		if item.Chosen() && x.run != nil {
-			x.run()
+		if x.run != nil {
+			item.OnClick(act(x.run))
 		}
 	}
 }
@@ -224,29 +236,33 @@ func actionMenu(m *ui.Menu, actions []action) {
 // actionButton is a button for the global action id, labelled for its place.
 // primaryActionButton is the one filled action a screen is for, such as
 // Send. It keeps the same enabled state and hint as actionButton.
-func (a *app) primaryActionButton(c *ui.Context, id, label string) ui.Element {
-	x := pick(a.actions(c), id)
+func (a *app) primaryActionButton(id, label string) ui.Element {
+	x := pick(a.actions(), id)
 	if x.id == "" {
 		return ui.Element{}
 	}
-	text, keys := x.tip()
-	b := uikit.TipKeys(c, uikit.PrimaryButton(c, label).Disabled(!x.enabled), text, keys...)
-	if b.Clicked() {
-		x.run()
-	}
+	_, keys := x.tip()
+	b := uikit.TipKeys(uikit.PrimaryButton(label), see(func() string {
+		t, _ := pick(a.actions(), id).tip()
+		return t
+	}), keys...)
+	b.Disabled(see(func() bool { return !pick(a.actions(), id).enabled }))
+	b.OnClick(act(func() { a.runAction(id) }))
 	return b
 }
 
-func (a *app) actionButton(c *ui.Context, id, label string) ui.Element {
-	x := pick(a.actions(c), id)
+func (a *app) actionButton(id, label string) ui.Element {
+	x := pick(a.actions(), id)
 	if x.id == "" {
 		return ui.Element{}
 	}
-	text, keys := x.tip()
-	b := uikit.TipKeys(c, uikit.SecondaryButton(c, label).Disabled(!x.enabled), text, keys...)
-	if b.Clicked() {
-		x.run()
-	}
+	_, keys := x.tip()
+	b := uikit.TipKeys(uikit.SecondaryButton(label), see(func() string {
+		t, _ := pick(a.actions(), id).tip()
+		return t
+	}), keys...)
+	b.Disabled(see(func() bool { return !pick(a.actions(), id).enabled }))
+	b.OnClick(act(func() { a.runAction(id) }))
 	return b
 }
 
@@ -283,46 +299,64 @@ func nativeAccelerator(x action, takesText bool) string {
 	return x.shortcut.accelerator()
 }
 
-// actionShortcuts binds one command per key. A key can be owned by several
-// mutually exclusive commands, such as Start and Stop capture: only the first
-// enabled command in registry order is subscribed, so a key never runs two
-// handlers.
-func (a *app) actionShortcuts(c *ui.Context) {
-	type binding struct {
-		run      func()
-		shortcut shortcut
+// runAction runs the enabled action with id, if it has one, and ticks the
+// model: every path that runs a command goes through here or act.
+func (a *app) runAction(id string) {
+	if x := pick(a.actions(), id); x.enabled && x.run != nil {
+		act(x.run)()
 	}
-	var bindings []binding
-	seen := make(map[shortcut]bool)
-	for _, x := range a.actions(c) {
-		if !x.enabled {
+}
+
+// runShortcutKey runs the first enabled command bound to key, in registry
+// order, as the window's dispatcher did: one key never runs two handlers.
+func (a *app) runShortcutKey(key shortcut) {
+	takesText := ui.Current().FocusTakesText()
+	for _, x := range a.actions() {
+		if !x.enabled || x.run == nil || x.shortcut != key && x.altShortcut != key {
 			continue
 		}
-		// A field or editor owns these keys while it takes text, including a
-		// Windows AltGr chord. The commands remain enabled for the palette
-		// and menus; only the window shortcut is withheld.
+		// A field or editor owns these keys while it takes text, including
+		// a Windows AltGr chord: the command stays in the menus and the
+		// palette, but the key is the field's.
+		if textOwnsShortcut(x, key, takesText, runtime.GOOS) {
+			return
+		}
+		act(x.run)()
+		return
+	}
+}
+
+// actionShortcuts binds one command per key, for as long as the view lasts.
+// A key can be owned by several mutually exclusive commands, such as Start
+// and Stop capture: the press picks the first enabled one in registry order.
+func (a *app) actionShortcuts() {
+	seen := make(map[shortcut]bool)
+	for _, x := range a.actions() {
 		for _, key := range []shortcut{x.shortcut, x.altShortcut} {
-			if key.key == 0 || seen[key] || textOwnsShortcut(x, key, c.FocusTakesText(), runtime.GOOS) {
+			if key.key == 0 || seen[key] {
 				continue
 			}
 			seen[key] = true
-			bindings = append(bindings, binding{x.run, key})
+			k := key
+			ui.Shortcut(k.mods, k.key, func() { a.runShortcutKey(k) })
 		}
-	}
-	for _, b := range bindings {
-		c.OnShortcut(b.shortcut.mods, b.shortcut.key, b.run)
 	}
 }
 
 // Native menu callbacks enter the next build, rather than retaining a Context
 // or invoking commands behind a modal. Modal focus is outside content.
-func (a *app) nativeMenuActions(c *ui.Context) {
+func (a *app) nativeMenuActions() {
+	// It runs before a tick, also one a test starts outside the window.
+	c := a.uiContext.Load()
+	if c == nil {
+		return
+	}
 	w := &a.workbench
 	pending := w.menuAction
 	w.menuAction = ""
 	_, toolsSave := a.profileToSave()
-	for _, x := range a.actions(c) {
-		available := x.enabled && w.content.FocusWithin(c)
+	for _, x := range a.actions() {
+		available := x.enabled && w.content.FocusWithin()
 		if a.page == pageSettings && a.toolsOpen {
 			// A tool in front has one menu command of its own: Save.
 			available = x.id == "request.save" && toolsSave
@@ -337,7 +371,7 @@ func (a *app) nativeMenuActions(c *ui.Context) {
 		}
 		if pending == x.id && available {
 			x.run()
-			c.Invalidate()
+			a.invalidate()
 		}
 	}
 }

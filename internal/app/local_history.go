@@ -14,6 +14,7 @@ import (
 	"github.com/baba983/vscroxy/internal/store"
 	"github.com/baba983/vscroxy/internal/uikit"
 	"github.com/baba983/vscroxy/locales"
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/editor"
 )
@@ -27,7 +28,6 @@ type historyView struct {
 	target  string
 	entries []store.BackupEntry
 	picked  int
-	list    ui.ListState
 	diff    *editor.DiffState
 	shown   string
 	confirm bool
@@ -103,9 +103,6 @@ func (a *app) openLocalHistory(target, title string) {
 		return
 	}
 	a.history = historyView{open: true, title: title, target: target, entries: entries}
-	a.history.list.Selected = &a.history.picked
-	a.history.list.Key = func(i int) any { return a.history.entries[i].Path }
-	a.history.list.Label = func(i int) string { return historyEntryLabel(a.history.entries[i]) }
 	a.invalidate()
 }
 
@@ -171,91 +168,93 @@ func (a *app) restoreHistory() {
 
 // historyModal lists the backups newest first, with a diff of the selected
 // version against the file as it is now. Restoring takes one confirmation.
-func (a *app) historyModal(c *ui.Context, t *ui.Theme) {
+func (a *app) historyModal(t *ui.Theme) {
+	c := ui.Current()
 	v := &a.history
-	if !v.open {
-		return
-	}
-	_, height := c.Size()
-	uikit.Modal(c, &v.open, v.title, func() {
-		uikit.DialogColumn(c, uikit.DialogLarge).Height(min(620, height-80)).Children(func() {
-			uikit.DialogTitle(c, v.title)
-			if v.confirm {
+	open := bound(&v.open)
+	size := c.Size()
+	uikit.Modal(open, see(func() string { return a.history.title }), func() {
+		uikit.DialogColumn(uikit.DialogLarge).Style(s.Height(see(func() float32 { return min(620, size.Get().Height-80) }))).Children(func() {
+			uikit.DialogTitle(v.title)
+			ui.Show(seeing(func() bool { return v.confirm }), func() {
 				if v.picked < 0 || v.picked >= len(v.entries) {
-					v.confirm = false
 					return
 				}
-				uikit.Hint(c, locales.RestoreVersionConfirm(historyEntryLabel(v.entries[v.picked])))
-				uikit.Meta(c, locales.RestoreVersionDetail())
-				uikit.DialogFooter(c).Children(func() {
-					if uikit.SecondaryButton(c, locales.Cancel()).Clicked() {
+				uikit.Hint(locales.RestoreVersionConfirm(historyEntryLabel(v.entries[v.picked])))
+				uikit.Meta(locales.RestoreVersionDetail())
+				uikit.DialogFooter().Children(func() {
+					uikit.SecondaryButton(locales.Cancel()).OnClick(act(func() {
 						v.confirm = false
-					}
-					if uikit.PrimaryButton(c, locales.RestoreVersion()).Clicked() {
+					}))
+					uikit.PrimaryButton(locales.RestoreVersion()).OnClick(act(func() {
 						a.restoreHistory()
-					}
+					}))
 				})
-				return
-			}
-			uikit.Meta(c, locales.LocalHistoryHint())
-			ui.Row(c).Grow(1).FillHeight().MinHeight(0).Gap(t.Space(uikit.SpaceL)).Children(func() {
-				a.historyList(c, t, v)
-				ui.Column(c).Grow(1).FillHeight().MinWidth(0).MinHeight(0).Gap(t.Space(uikit.SpaceXS)).Children(func() {
-					if v.picked >= 0 && v.picked < len(v.entries) {
-						a.historyDiff(c, t, v)
-					} else {
-						uikit.Meta(c, locales.NoSavedVersions())
-					}
+			}, func() {
+				uikit.Meta(locales.LocalHistoryHint())
+				ui.Row().Style(s.Grow(1), s.Height(s.Fill), s.MinHeight(0), s.Gap(t.Space(uikit.SpaceL))).Children(func() {
+					a.historyList(t, v)
+					ui.Column().Style(s.Grow(1), s.Height(s.Fill), s.MinWidth(0), s.MinHeight(0), s.Gap(t.Space(uikit.SpaceXS))).Children(func() {
+						ui.DynamicOn(seeing(func() int { return v.picked }).Get, func(picked int) {
+							if picked >= 0 && picked < len(v.entries) {
+								a.historyDiff(t, v)
+							} else {
+								uikit.Meta(locales.NoSavedVersions())
+							}
+						})
+					})
 				})
-			})
-			uikit.DialogFooter(c).Children(func() {
-				if uikit.SecondaryButton(c, locales.Cancel()).Clicked() {
-					v.open = false
-				}
-				if uikit.PrimaryButton(c, locales.RestoreVersionEllipsis()).Disabled(len(v.entries) == 0).Clicked() {
-					v.confirm = true
-				}
+				uikit.DialogFooter().Children(func() {
+					uikit.SecondaryButton(locales.Cancel()).OnClick(func() { open.Set(false) })
+					uikit.PrimaryButton(locales.RestoreVersionEllipsis()).Disabled(see(func() bool { return len(v.entries) == 0 })).OnClick(act(func() {
+						v.confirm = true
+					}))
+				})
 			})
 		})
 	})
 }
 
-func (a *app) historyList(c *ui.Context, t *ui.Theme, v *historyView) {
-	pick := *t
-	pick.Accent, pick.AccentText = ui.Color{}, t.Text
-	pick.SurfaceHover = ui.Color{}
-	c.SetTheme(&pick)
-	ui.List(c, &v.list, len(v.entries)).Label(locales.SavedVersions()).Width(260).Shrink(0).
-		FillHeight().MinHeight(0).Gap(t.Space(uikit.SpaceHair)).Rows(func(row ui.ListRow) {
-		c := row.Context
-		c.SetTheme(t)
-		entry := v.entries[row.Index]
-		line := ui.Row(c).Height(uikit.HeightControl).Padding(0, t.Space(uikit.SpaceS)).
-			Gap(t.Space(uikit.SpaceS)).AlignItems(ui.Center).Radius(uikit.RadiusControl)
-		if row.Selected() {
-			uikit.Selected(c, line, true)
+func (a *app) historyList(t *ui.Theme, v *historyView) {
+	// The list chooses by the backup's path; the view keeps the row's index.
+	picked := ""
+	if v.picked >= 0 && v.picked < len(v.entries) {
+		picked = v.entries[v.picked].Path
+	}
+	selected := ui.NewSignal(picked)
+	ui.Watch(selected.Get, func(path, before string) {
+		if path == before {
+			return
 		}
-		line.Children(func() {
-			uikit.Body(c, historyEntryAge(entry.At)).Grow(1).MinWidth(0).SingleLine().FontFeatures("tnum")
-		})
-		uikit.Tip(c, line, historyEntryLabel(entry))
+		if i := slices.IndexFunc(v.entries, func(entry store.BackupEntry) bool { return entry.Path == path }); i >= 0 {
+			v.picked = i
+			changed()
+		}
 	})
-	c.SetTheme(t)
+	list := uikit.DataList(v.entries, func(entry store.BackupEntry) string { return entry.Path }, func(entry store.BackupEntry, row ui.ListRow) {
+		line := ui.Row().Style(s.Width(s.Fill), s.Height(uikit.HeightControl), s.Padding(0, t.Space(uikit.SpaceS)), s.Gap(t.Space(uikit.SpaceS)), s.Align(s.Center), s.Radius(uikit.RadiusControl))
+		line.Children(func() {
+			uikit.Body(historyEntryAge(entry.At)).Style(s.Grow(1), s.MinWidth(0), s.SingleLine(true), s.FontFeatures("tnum"))
+		})
+		uikit.Tip(line, historyEntryLabel(entry))
+	})
+	list.Select(selected)
+	list.Label(locales.SavedVersions()).Style(s.Width(260), s.NoShrink(true), s.Height(s.Fill), s.MinHeight(0))
 }
 
 // historyDiff compares the chosen backup with the file on disk. It is
 // read-only: restoring is the only way to replace the current version.
-func (a *app) historyDiff(c *ui.Context, t *ui.Theme, v *historyView) {
+func (a *app) historyDiff(t *ui.Theme, v *historyView) {
 	entry := v.entries[v.picked]
 	if v.diff == nil || v.shown != entry.Path {
 		oldData, err := os.ReadFile(entry.Path)
 		if err != nil {
-			uikit.ErrorText(c, err.Error())
+			uikit.ErrorText(err.Error())
 			return
 		}
 		current, err := os.ReadFile(v.target)
 		if err != nil && !errors.Is(err, fs.ErrNotExist) {
-			uikit.ErrorText(c, err.Error())
+			uikit.ErrorText(err.Error())
 			return
 		}
 		language := editor.LanguageFor(filepath.Base(v.target))
@@ -266,11 +265,12 @@ func (a *app) historyDiff(c *ui.Context, t *ui.Theme, v *historyView) {
 		v.diff = &editor.DiffState{Old: old, New: currentBuffer, Layout: editor.DiffSplit, SplitPercent: a.diffSplit, Wrap: true}
 		v.shown = entry.Path
 	}
-	ui.Row(c).Gap(t.Space(uikit.SpaceL)).Padding(0, 0, t.Space(uikit.SpaceXS), 0).Children(func() {
-		uikit.Caption(c, locales.SelectedVersion()).Grow(1)
-		uikit.Caption(c, locales.CurrentVersion()).Grow(1)
+	ui.Row().Style(s.Gap(t.Space(uikit.SpaceL)), s.Padding(0, 0, t.Space(uikit.SpaceXS), 0)).Children(func() {
+		uikit.Caption(locales.SelectedVersion()).Style(s.Grow(1))
+		uikit.Caption(locales.CurrentVersion()).Style(s.Grow(1))
 	})
-	v.diff.Font = ui.Font{Family: uikit.FontMono, Size: uikit.TextBody}
+	v.diff.Font = editor.Font{Family: uikit.FontMono, Size: uikit.TextBody}
+	v.diff.OnView = func() { a.diffSplit = v.diff.SplitPercent }
 	// A diff viewer has no focus query of its own in MyGo: its sides stay
 	// quiet as a preview rather than showing caret marks nobody placed.
 	v.diff.Theme = uikit.EditorThemeFor(t, false)
@@ -278,9 +278,8 @@ func (a *app) historyDiff(c *ui.Context, t *ui.Theme, v *historyView) {
 	// a deletion and fill an addition; a version's old and new sides read as
 	// the same kind of mark in the danger and success inks instead.
 	v.diff.Indicators = editor.DiffNoIndicators
-	view := editor.DiffView(c, v.diff).Grow(1).MinHeight(0).FillWidth()
+	view := editor.DiffView(v.diff).Style(s.Grow(1), s.MinHeight(0), s.Width(s.Fill))
 	diffBars(view, v.diff, t)
-	a.diffSplit = v.diff.SplitPercent
 }
 
 // diffBars draws the solid change bars of a side-by-side history diff over
@@ -290,7 +289,7 @@ func (a *app) historyDiff(c *ui.Context, t *ui.Theme, v *historyView) {
 func diffBars(view ui.Element, d *editor.DiffState, t *ui.Theme) {
 	view.DrawOver(func(p *ui.Painter, r ui.Rect) {
 		scroll := float32(d.ScrollY())
-		bar := func(side editor.DiffSide, start, end int, x float32, ink ui.Color) {
+		bar := func(side editor.DiffSide, start, end int, x float32, ink s.Color) {
 			if start >= end {
 				return
 			}
@@ -303,8 +302,8 @@ func diffBars(view ui.Element, d *editor.DiffState, t *ui.Theme) {
 			p.Fill(ui.Rect{X: r.X + x, Y: r.Y + top, W: 4, H: bottom - top}, ink, 0)
 		}
 		for _, h := range d.Hunks() {
-			bar(editor.DiffOld, h.OldStart, h.OldEnd, 0, t.Danger)
-			bar(editor.DiffNew, h.NewStart, h.NewEnd, diffNewSideX(d, r.W), t.Success)
+			bar(editor.DiffOld, h.OldStart, h.OldEnd, 0, s.Palette.Danger)
+			bar(editor.DiffNew, h.NewStart, h.NewEnd, diffNewSideX(d, r.W), s.Palette.Success)
 		}
 	})
 }

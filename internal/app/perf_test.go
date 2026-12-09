@@ -76,11 +76,11 @@ func BenchmarkSearch100k(b *testing.B) {
 // BenchmarkScroll100k is one frame of the table scrolled by a wheel step.
 func BenchmarkScroll100k(b *testing.B) {
 	a := benchApp(benchFlows)
-	tt := ui.NewTester(a.view, 1280, 800)
+	tt := newTester(b, a.view, 1280, 800)
 	tt.Frame()
 	step := float32(240)
 	for b.Loop() {
-		tt.Scroll(400, 400, 0, step)
+		tt.Scroll(ui.Point{X: 400, Y: 400}, 0, step)
 		step = -step // back and forth, never pinned to an end
 		tt.Frame()
 	}
@@ -91,13 +91,13 @@ func BenchmarkScroll100k(b *testing.B) {
 func BenchmarkArrival100k(b *testing.B) {
 	a := benchApp(benchFlows)
 	a.flowLimit = benchFlows
-	tt := ui.NewTester(a.view, 1280, 800)
+	tt := newTester(b, a.view, 1280, 800)
 	tt.Frame()
 	next := benchFlows + 1
 	for b.Loop() {
 		a.pending = newFlows(next, 50)
 		next += 50
-		tt.Frame()
+		step(tt)
 	}
 	if len(a.flows) != benchFlows {
 		b.Fatalf("table holds %d requests, want %d", len(a.flows), benchFlows)

@@ -72,6 +72,10 @@ func (a *app) pasteURLImport(d *requestDocument, text string) bool {
 		start: a.urlPasteSelection[0], end: a.urlPasteSelection[1],
 		parsed: parsed, warnings: warnings,
 	}
+	// The view runs once, so nothing rebuilds the URL bar after this hook;
+	// apply the edit now, under the paste that returns true below so the
+	// field does not insert the command over the draft it just loaded.
+	a.applyURLPaste(d, a.urlPaste)
 	return true
 }
 
@@ -107,7 +111,10 @@ func (a *app) applyURLPaste(d *requestDocument, edit *urlPasteEdit) {
 				a.pruneURLPaste()
 				return
 			}
-			a.urlPasteUndo, a.urlPaste = edit, nil
+			// Nothing rebuilds the URL bar for the parked undo to be taken
+			// on, so the action restores the draft itself.
+			a.urlPaste = nil
+			a.restoreURLPaste(edit.d, edit)
 			a.invalidate()
 		},
 	})

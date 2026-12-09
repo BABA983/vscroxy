@@ -309,36 +309,3 @@ func (a *app) chooseUpdate() {
 		a.fail(locales.Failed(), err)
 	}
 }
-
-// installUpdate downloads and installs found on a worker, under the app's one
-// progress notice. A successful install clears the offer, then quits through
-// the normal lifecycle: the system proxy is released first and a release
-// failure still refuses to quit. Only after that does the app start again.
-func (a *app) installUpdate(found *appUpdate) {
-	if found == nil || found.install == nil || a.quitting() || a.updateInstalling {
-		return
-	}
-	a.updateInstalling = true
-	title := locales.InstallingUpdate(found.version)
-	a.withProgress(progressOptions{
-		title:       title,
-		location:    progressNotification,
-		cancellable: true,
-		settle:      func() { a.updateInstalling = false },
-		finish: func() (string, error) {
-			a.foundUpdate = nil
-			a.syncTray(true)
-			a.relaunchAfterQuit = true
-			a.beginQuit()
-			return "", nil
-		},
-	}, func(ctx context.Context, report func(progressReport)) (string, error) {
-		return "", found.install(ctx, func(downloaded, total int64) {
-			percent := -1
-			if total > 0 {
-				percent = int(downloaded * 100 / total)
-			}
-			report(progressReport{message: title, percentage: percent})
-		})
-	})
-}

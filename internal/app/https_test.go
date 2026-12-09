@@ -21,7 +21,7 @@ func TestTunnelPanelHasOneDecryptToggle(t *testing.T) {
 	a.flows = []flow{{id: 1, method: "CONNECT", scheme: "https", host: "api.example.com:443",
 		url: "https://api.example.com:443", kind: "connect", status: 200}}
 	a.applyFilter()
-	tt := ui.NewTester(a.view, 1280, 800)
+	tt := newTester(t, a.view, 1280, 800)
 	tt.Frame()
 
 	toggles := func() []string {
@@ -52,7 +52,7 @@ func TestTunnelPanelHasOneDecryptToggle(t *testing.T) {
 	}
 
 	a.sslHosts = "api.example.com"
-	tt.Frame()
+	step(tt)
 	if names := toggles(); len(names) != 1 || names[0] != "Stop decrypting api.example.com:443" {
 		t.Fatalf("on tunnel toggle = %v, want exactly Stop decrypting api.example.com:443", names)
 	}
@@ -153,7 +153,7 @@ func pausedBreakpointApp(t *testing.T) (*app, *ui.Tester, capture.Breakpoint) {
 	a := workspaceApp()
 	a.srv = srv
 	a.showBreakpoint(&bp)
-	tt := ui.NewTester(a.view, 1280, 800)
+	tt := newTester(t, a.view, 1280, 800)
 	tt.Frame()
 	return a, tt, bp
 }
@@ -194,7 +194,7 @@ func TestBreakpointModalDropsOnlyWhenTheButtonExists(t *testing.T) {
 	a.bp.Phase = capture.PhaseMessage
 	a.bp.MessageType = "text"
 	a.bpBody = "hello"
-	tt.Frame()
+	step(tt)
 	tt.Key(ui.Cmd, ui.KeyBackslash)
 	if a.bp == nil {
 		t.Fatal("Cmd+\\ dropped a paused WebSocket message, which has no Drop button")

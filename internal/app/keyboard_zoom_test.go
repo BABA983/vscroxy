@@ -20,11 +20,11 @@ import (
 // open, as VS Code's settings editor does.
 func TestSettingsTabClosesWithCloseNotEscape(t *testing.T) {
 	a := settingsTestApp()
-	tt := ui.NewTester(a.view, 900, 700)
-	tt.SetLocale("en-US")
+	tt := newTester(t, a.view, 900, 700)
+	setLocale(t, tt, "en-US")
 	tt.Frame()
 	a.openSettings(0)
-	tt.Frame()
+	step(tt)
 	if a.page != pageSettings || a.tabsGroup().indexOf(settingsTabID()) < 0 {
 		t.Fatalf("Settings did not open as a tab: page %v", a.page)
 	}
@@ -44,12 +44,12 @@ func TestSettingsTabClosesWithCloseNotEscape(t *testing.T) {
 // the search field into its results, and Enter reveals the setting they name.
 func TestSettingsSearchResultEnterRevealsSetting(t *testing.T) {
 	a := settingsTestApp()
-	tt := ui.NewTester(a.view, 900, 900)
-	tt.SetLocale("en-US")
+	tt := newTester(t, a.view, 900, 900)
+	setLocale(t, tt, "en-US")
 	tt.Frame()
 	a.openSettings(0) // focuses the search
 	a.settingsQuery = "proxy.port"
-	tt.Frame()
+	step(tt)
 	if !tt.HasText(locales.SettingsSettingID("proxy.port")) {
 		t.Fatalf("the proxy.port result is missing: %v", tt.Texts())
 	}
@@ -75,8 +75,8 @@ func TestSettingsSearchResultEnterRevealsSetting(t *testing.T) {
 func TestCollectionRunCommandOpensRunnerForSelectedCollection(t *testing.T) {
 	a := workspaceApp()
 	a.openSaved(a.requests[0].key()) // Workspace/API
-	tt := ui.NewTester(a.view, 1280, 800)
-	tt.SetLocale("en-US")
+	tt := newTester(t, a.view, 1280, 800)
+	setLocale(t, tt, "en-US")
 	tt.Frame()
 	tt.Key(ui.Cmd, ui.KeyK)
 	tt.Frame()
@@ -103,13 +103,15 @@ func TestZoomCommandsPersist(t *testing.T) {
 	a.settingsPath = filepath.Join(dir, "settings.json")
 	a.backupDir = dir
 	a.saved = a.currentSettings()
-	var zoom float32
-	tt := ui.NewTester(func(c *ui.Context) { a.view(c); zoom = c.Zoom() }, 1280, 800)
-	tt.SetLocale("en-US")
+	// The window's zoom is read from the window after each command: the view
+	// runs once, so a value read in it would keep the level it opened at.
+	var ctx *ui.Context
+	tt := newTester(t, func() { ctx = ui.Current(); a.view() }, 1280, 800)
+	setLocale(t, tt, "en-US")
 	tt.Frame()
 	tt.Key(ui.Cmd, ui.KeyEqual)
 	tt.Frame()
-	if got := zoom; got != 1.1 {
+	if got := ctx.Zoom(); got != 1.1 {
 		t.Fatalf("Ctrl+= left zoom at %v, want 1.1", got)
 	}
 	data, err := os.ReadFile(a.settingsPath)
@@ -132,7 +134,7 @@ func TestZoomCommandsPersist(t *testing.T) {
 	}
 	tt.Key(ui.Cmd, ui.Key0)
 	tt.Frame()
-	if got := zoom; got != 1 {
+	if got := ctx.Zoom(); got != 1 {
 		t.Fatalf("Ctrl+0 left zoom at %v, want 1", got)
 	}
 }
@@ -147,16 +149,15 @@ func TestRequestEditorKeepsItsHeightAt200Percent(t *testing.T) {
 	}
 	a.inspect.tab[0] = composeTabHeaders
 	var ctx *ui.Context
-	var zoom float32
-	tt := ui.NewTester(func(c *ui.Context) { a.view(c); ctx, zoom = c, c.Zoom() }, 1280, 800)
-	tt.SetLocale("en-US")
+	tt := newTester(t, func() { ctx = ui.Current(); a.view() }, 1280, 800)
+	setLocale(t, tt, "en-US")
 	tt.SetZoom(2)
 	tt.Frame()
 	tt.Frame()
-	if got := zoom; got != 2 {
+	if got := ctx.Zoom(); got != 2 {
 		t.Fatalf("the tester is at zoom %v, want 2", got)
 	}
-	if h := a.editorReqPane.Bounds(ctx).H; h < requestPaneMinHeight {
+	if h := a.editorReqPane.Bounds().H; h < requestPaneMinHeight {
 		t.Fatalf("the request editor is %.0f DIPs high at 200%%, want at least %d", h, requestPaneMinHeight)
 	}
 }

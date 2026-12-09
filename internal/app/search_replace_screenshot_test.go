@@ -6,7 +6,6 @@ import (
 	"testing"
 
 	"github.com/baba983/vscroxy/locales"
-	"github.com/egoist/mygo/ui"
 )
 
 // TestSearchReplaceScreenshots renders the Search view's inline replacement
@@ -36,8 +35,8 @@ func TestSearchReplaceScreenshots(t *testing.T) {
 				if view == "preview" {
 					a.openSearchReplace()
 				}
-				tt := ui.NewTester(func(c *ui.Context) { a.view(c) }, 1100, 800)
-				tt.SetLocale("en-US")
+				tt := newTester(t, func() { a.view() }, 1100, 800)
+				setLocale(t, tt, "en-US")
 				tt.SetScale(2)
 				tt.Frame()
 				if view == "results" && !tt.HasText(locales.ReplaceWith()) {

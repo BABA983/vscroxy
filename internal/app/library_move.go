@@ -12,6 +12,7 @@ import (
 	"github.com/baba983/vscroxy/internal/request"
 	"github.com/baba983/vscroxy/internal/uikit"
 	"github.com/baba983/vscroxy/locales"
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 )
 
@@ -299,7 +300,7 @@ func (a *app) applyPendingMove() {
 	m := *a.pendingMove
 	a.pendingMove = nil
 	if a.moveLibrary(m) {
-		*a.collectionShown(m.to.parent) = true
+		a.collectionShown(m.to.parent).Set(true)
 	}
 }
 
@@ -598,6 +599,7 @@ func (a *app) openMoveTo(item libraryDrag) {
 		return
 	}
 	a.moveTo = moveToState{open: true, item: item}
+	a.invalidate()
 	if item.kind == requestItem {
 		if r, ok := a.savedRequest(item.id); ok {
 			a.moveTo.destination = r.Collection
@@ -620,42 +622,45 @@ func (a *app) commitMoveTo() bool {
 		return false
 	}
 	a.moveTo.open = false
-	*a.collectionShown(a.moveTo.destination) = true
+	a.collectionShown(a.moveTo.destination).Set(true)
 	return true
 }
 
 // moveToModal is the pointer-free path to the same library writes a drop
 // makes. A Select keeps the destination in the keyboard flow.
-func (a *app) moveToModal(c *ui.Context) {
-	s := &a.moveTo
-	if !s.open || !s.item.valid() {
-		return
-	}
-	uikit.Modal(c, &s.open, locales.MoveToEllipsis(), func() {
-		uikit.DialogColumn(c, uikit.DialogSmall).Children(func() {
-			uikit.DialogTitle(c, locales.MoveToEllipsis())
-			uikit.Meta(c, locales.MoveItemTo(a.libraryItemName(s.item)))
-			uikit.Meta(c, locales.MoveHereHint())
+func (a *app) moveToModal() {
+	m := &a.moveTo
+	open := bound(&m.open)
+	uikit.Modal(open, locales.MoveToEllipsis(), func() {
+		if !m.item.valid() {
+			return
+		}
+		uikit.DialogColumn(uikit.DialogSmall).Children(func() {
+			uikit.DialogTitle(locales.MoveToEllipsis())
+			uikit.Meta(locales.MoveItemTo(a.libraryItemName(m.item)))
+			uikit.Meta(locales.MoveHereHint())
 			choices := append([]string{locales.NoCollection()}, a.moveToChoices()...)
-			selected := s.destination
-			if selected == "" {
-				selected = choices[0]
+			destination := m.destination
+			if destination == "" {
+				destination = choices[0]
 			}
-			selectDestination := uikit.Select(c, &selected, choices).Label(locales.MoveDestination()).FillWidth()
-			if selectDestination.Changed() {
-				if selected == choices[0] {
-					s.destination = ""
+			selected := ui.NewSignal(destination)
+			// The select writes the label it chose; the model keeps the path.
+			ui.Watch(selected.Get, func(name, before string) {
+				if name == before {
+					return
+				}
+				if name == choices[0] {
+					m.destination = ""
 				} else {
-					s.destination = selected
+					m.destination = name
 				}
-			}
-			uikit.DialogFooter(c).Children(func() {
-				if uikit.SecondaryButton(c, locales.Cancel()).Clicked() {
-					s.open = false
-				}
-				if uikit.PrimaryButton(c, locales.Move()).Clicked() {
-					a.commitMoveTo()
-				}
+				changed()
+			})
+			uikit.Select(selected, choices).Label(locales.MoveDestination()).Style(style.Width(style.Fill))
+			uikit.DialogFooter().Children(func() {
+				uikit.SecondaryButton(locales.Cancel()).OnClick(func() { open.Set(false) })
+				uikit.PrimaryButton(locales.Move()).OnClick(act(func() { a.commitMoveTo() }))
 			})
 		})
 	})

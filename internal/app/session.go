@@ -23,7 +23,6 @@ import (
 	"github.com/baba983/vscroxy/internal/version"
 	"github.com/baba983/vscroxy/locales"
 	"github.com/egoist/mygo"
-	"github.com/egoist/mygo/ui"
 )
 
 // harFile is the HAR 1.2 document the Export HAR command writes.
@@ -820,9 +819,11 @@ func (a *app) replaceSession(flows []flow, frames map[int][]frame) {
 		view.cache = bodyCache{}
 		view.picked, view.pickedID = 0, 0
 		view.activity = activityRange{}
-		view.list = ui.ListState{}
 	}
 	a.messageUI = messagePanel{}
+	// The protobuf reader's result belongs to the old capture: its key is a
+	// flow id a new session may reuse.
+	a.protobuf.stop()
 	// An unchanged draft is its capture: read the replaced session's flow
 	// into it in place, so what the reader was showing stays chosen.
 	if d := a.live; d != nil && !d.dirty() && !d.sentSet && !d.composeWaiting {

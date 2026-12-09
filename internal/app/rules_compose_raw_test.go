@@ -17,8 +17,8 @@ func rulesApp(t *testing.T, rules ...capture.Rule) (*app, *ui.Tester) {
 	a.rulesPath = filepath.Join(t.TempDir(), "rules.json")
 	a.rules = rules
 	a.openRules()
-	tt := ui.NewTester(a.view, 1180, 760)
-	tt.SetLocale("en-US")
+	tt := newTester(t, a.view, 1180, 760)
+	setLocale(t, tt, "en-US")
 	tt.Frame()
 	return a, tt
 }
@@ -36,12 +36,6 @@ func TestRulesFilterHidesNonMatchingRows(t *testing.T) {
 	if err := tt.Click(locales.SearchRules()); err != nil {
 		t.Fatalf("the rules list has no filter field: %v", err)
 	}
-	tt.Frame()
-	if err := tt.Click("Rule 1: Alpha"); err != nil {
-		t.Fatal(err)
-	}
-	tt.Frame()
-	tt.Key(ui.Cmd, ui.KeyF)
 	tt.Frame()
 	tt.Type("beta")
 	tt.Frame()
@@ -79,9 +73,11 @@ func TestRulesMultiSelectDisablesEveryChosenRule(t *testing.T) {
 		t.Fatal(err)
 	}
 	tt.Frame()
-	if err := tt.ClickWith(ui.Cmd, "Rule 2: Beta"); err != nil {
+	tt.HoldModifiers(ui.Cmd)
+	if err := tt.Click("Rule 2: Beta"); err != nil {
 		t.Fatalf("Cmd-click did not add the second rule: %v", err)
 	}
+	tt.HoldModifiers(0)
 	tt.Frame()
 	if !tt.HasText(locales.RulesChosen(2)) || !tt.HasText(locales.DisableSelectedRules()) {
 		t.Fatalf("two chosen rules did not show the bulk bar: %q", tt.Texts())
@@ -103,8 +99,8 @@ func TestRulesMultiSelectDisablesEveryChosenRule(t *testing.T) {
 func TestComposeTemplateFillsAnEmptyDraftAndIsGoneOnceDirty(t *testing.T) {
 	a := workspaceApp()
 	a.openCompose()
-	tt := ui.NewTester(a.view, 1280, 800)
-	tt.SetLocale("en-US")
+	tt := newTester(t, a.view, 1280, 800)
+	setLocale(t, tt, "en-US")
 	tt.Frame()
 	if !tt.HasText(locales.StartFrom()) {
 		t.Fatalf("an empty draft has no Start from menu: %q", tt.Texts())
@@ -124,7 +120,7 @@ func TestComposeTemplateFillsAnEmptyDraftAndIsGoneOnceDirty(t *testing.T) {
 		t.Fatalf("POST JSON filled %+v (method %q, url %q, headers %q, body %q)", d, d.composeMethod, d.composeURL, d.composeHeaders, d.composeBody)
 	}
 	a.openCompose()
-	tt.Frame()
+	step(tt)
 	if err := tt.Click("URL"); err != nil {
 		t.Fatal(err)
 	}
@@ -141,8 +137,8 @@ func TestComposeTemplateFillsAnEmptyDraftAndIsGoneOnceDirty(t *testing.T) {
 func TestComposePasteCurlUsesTheClipboard(t *testing.T) {
 	a := workspaceApp()
 	a.openCompose()
-	tt := ui.NewTester(a.view, 1280, 800)
-	tt.SetLocale("en-US")
+	tt := newTester(t, a.view, 1280, 800)
+	setLocale(t, tt, "en-US")
 	tt.SetClipboard("curl 'https://api.example.com/login' -X POST -H 'X-Bench: yes' -H 'Content-Type: application/json' --data-raw '{\"name\":\"ada\"}'")
 	tt.Frame()
 	if err := tt.Click(locales.StartFrom()); err != nil {
@@ -165,8 +161,8 @@ func TestComposePasteCurlUsesTheClipboard(t *testing.T) {
 func TestSendIsDisabledWithoutAHost(t *testing.T) {
 	a := workspaceApp()
 	a.openCompose()
-	tt := ui.NewTester(a.view, 1280, 800)
-	tt.SetLocale("en-US")
+	tt := newTester(t, a.view, 1280, 800)
+	setLocale(t, tt, "en-US")
 	tt.Frame()
 	var send ui.AccessInfo
 	for _, item := range tt.AccessAll() {
@@ -180,7 +176,7 @@ func TestSendIsDisabledWithoutAHost(t *testing.T) {
 	if send.Description != locales.SendNeedsHost() {
 		t.Fatalf("Send does not say why it is disabled: %q", send.Description)
 	}
-	tt.ClickAt(send.Bounds.X+send.Bounds.W/2, send.Bounds.Y+send.Bounds.H/2)
+	tt.ClickAt(ui.Point{X: send.Bounds.X + send.Bounds.W/2, Y: send.Bounds.Y + send.Bounds.H/2})
 	tt.Frame()
 	if a.requestDocument.composeWaiting || a.requestDocument.sentSet || tt.HasText(locales.NoProxyRunningStartCapture()) {
 		t.Fatalf("the disabled Send still started a request: waiting=%v sent=%v", a.requestDocument.composeWaiting, a.requestDocument.sentSet)
@@ -194,13 +190,14 @@ func TestRawJoinsThePaneRowsOnlyWithRoom(t *testing.T) {
 	// A spilled body leaves the captured request read-only, the pane that
 	// has the Raw request view.
 	a.flows[0].reqFile = "/nonexistent/read-only-body"
-	tt := ui.NewTester(a.view, 1280, 800)
-	tt.SetLocale("en-US")
+	tt := newTester(t, a.view, 1280, 800)
+	setLocale(t, tt, "en-US")
 	tt.Frame()
 	if err := tt.Click("api.example.com/projects"); err != nil {
 		t.Fatal(err)
 	}
 	a.workbench.focused = true
+	step(tt)
 	tt.Frame()
 	if _, ok := tt.Find("Request pane: Raw"); !ok {
 		t.Fatalf("Raw is not a request tab at the wide width: %q", tt.Texts())
@@ -220,6 +217,7 @@ func TestRawJoinsThePaneRowsOnlyWithRoom(t *testing.T) {
 	tt.Key(0, ui.KeyEscape)
 	tt.Frame()
 	a.workbench.focused = false
+	step(tt)
 	tt.Frame()
 	if _, ok := tt.Find("Request pane: Raw"); ok {
 		t.Fatal("Raw stayed in the request row at the narrow width")

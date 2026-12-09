@@ -47,7 +47,7 @@ func TestDebugHistoryLinksExactSendsAndSurvivesRestartAndReusedIDs(t *testing.T)
 		t.Fatal(err)
 	}
 	openDraft(a, a.flows[0])
-	tt := ui.NewTester(a.view, 1280, 800)
+	tt := newTester(t, a.view, 1280, 800)
 	click := func(label string) {
 		t.Helper()
 		if err := tt.Click(label); err != nil {
@@ -92,7 +92,7 @@ func TestDebugHistoryLinksExactSendsAndSurvivesRestartAndReusedIDs(t *testing.T)
 	if err := a.srv.SetRules(nil); err != nil {
 		t.Fatal(err)
 	}
-	tt.Frame()
+	step(tt)
 	click("Request options")
 	if err := chooseMenu(tt, "Runs"); err != nil {
 		t.Fatal(err)
@@ -110,7 +110,7 @@ func TestDebugHistoryLinksExactSendsAndSurvivesRestartAndReusedIDs(t *testing.T)
 	click("Send")
 	waitRuns(2)
 	openDraft(a, a.flows[1])
-	tt.Frame()
+	step(tt)
 	click("Rename request")
 	tt.Key(ui.Cmd, ui.KeyA)
 	tt.Type("Draft B")
@@ -119,7 +119,7 @@ func TestDebugHistoryLinksExactSendsAndSurvivesRestartAndReusedIDs(t *testing.T)
 	waitRuns(3)
 	// Same URL, different capture: neither its draft nor run belongs to A.
 	a.requestDocument = a.documents[0]
-	tt.Frame()
+	step(tt)
 	click("Request options")
 	if err := chooseMenu(tt, "Runs"); err != nil {
 		t.Fatal(err)
@@ -146,7 +146,7 @@ func TestDebugHistoryLinksExactSendsAndSurvivesRestartAndReusedIDs(t *testing.T)
 	}
 	click("Experiment #1")
 	a.replaceSession([]flow{{id: 1, method: "GET", url: upstream.URL + "/same", resBody: "unrelated reused ID"}}, nil)
-	tt.Frame()
+	step(tt)
 	click("Inspect source capture") // disabled; must not navigate to reused ID 1
 	if !tt.HasText("Original capture unavailable; snapshot retained.") || copyText("Old text") != "baseline A" {
 		t.Fatal("a reused ID replaced the source snapshot or became a false link")
@@ -156,7 +156,7 @@ func TestDebugHistoryLinksExactSendsAndSurvivesRestartAndReusedIDs(t *testing.T)
 	b := workspaceApp()
 	b.loadExperiments(path)
 	defer b.experiments.close()
-	tt = ui.NewTester(b.view, 960, 800)
+	tt = newTester(t, b.view, 960, 800)
 	click("Unsaved: Draft A")
 	click("Request options")
 	if err := chooseMenu(tt, "Runs"); err != nil {
@@ -174,7 +174,7 @@ func TestDebugHistoryLinksExactSendsAndSurvivesRestartAndReusedIDs(t *testing.T)
 		t.Fatal(err)
 	}
 	b.replaceSession(flows, frames)
-	tt.Frame()
+	step(tt)
 	click("Inspect source capture")
 	if tt.HasText("Source snapshot · Capture #1") || b.pickedID != 1 || !b.page.capture() || hits.Load() != 1 {
 		t.Fatal("saved-session link failed, or opening history sent a request")

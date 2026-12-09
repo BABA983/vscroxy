@@ -7,6 +7,7 @@ import (
 
 	"github.com/baba983/vscroxy/internal/uikit"
 	"github.com/baba983/vscroxy/locales"
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 )
 
@@ -25,7 +26,7 @@ func TestDataFolderScreenshots(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	a := &app{dataDir: filepath.Join(home, "portable-data")}
+	a := &app{chosen: ui.NewSet[int](), dataDir: filepath.Join(home, "portable-data")}
 
 	for _, dark := range []bool{false, true} {
 		appearance := "light"
@@ -34,15 +35,16 @@ func TestDataFolderScreenshots(t *testing.T) {
 		}
 		t.Run(appearance, func(t *testing.T) {
 			th := uikit.Theme(dark)
-			tt := ui.NewTester(func(c *ui.Context) {
+			tt := newTester(t, func() {
+				c := ui.Current()
 				c.SetTheme(th)
-				ui.Column(c).Fill().Background(uikit.Colors(th).Window).Padding(24).Children(func() {
-					uikit.SettingsCard(c, locales.AboutVscroxy(), func() {
-						a.dataFolderRow(c, th)
+				ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill), s.Background(uikit.Colors(th).Window), s.Padding(24)).Children(func() {
+					uikit.SettingsCard(locales.AboutVscroxy(), func() {
+						a.dataFolderRow(th)
 					})
 				})
 			}, 900, 240)
-			tt.SetLocale("en-US")
+			setLocale(t, tt, "en-US")
 			tt.SetScale(2)
 			tt.Frame()
 			for _, text := range []string{locales.DataFolder(), shortenHome(a.dataDir), locales.DataFolderHint()} {

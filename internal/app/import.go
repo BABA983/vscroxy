@@ -17,6 +17,7 @@ import (
 	"github.com/baba983/vscroxy/internal/imports"
 	"github.com/baba983/vscroxy/internal/request"
 	"github.com/baba983/vscroxy/locales"
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/getkin/kin-openapi/openapi3"
 )
@@ -287,6 +288,7 @@ func (a *app) openCollectionSave(flows []flow) {
 		hosts[f.host] = true
 	}
 	a.bulkSaveUI = collectionSave{open: true, flows: flows, perHost: len(hosts) > 1}
+	a.invalidate()
 	switch {
 	case len(flows) == 1:
 		// One request starts where the last save went, or at the root.
@@ -335,45 +337,48 @@ func (a *app) saveFlowsToCollection(flows []flow, name string, perHost bool) {
 	a.reportImport(locales.SavedRequestsNotSent(len(incoming), name), warnings)
 }
 
-func (a *app) collectionSaveModal(c *ui.Context, t *ui.Theme) {
+func (a *app) collectionSaveModal(t *ui.Theme) {
 	s := &a.bulkSaveUI
-	if !s.open {
-		return
-	}
-	uikit.Modal(c, &s.open, locales.SaveRequestsToCollection(len(s.flows)), func() {
-		uikit.DialogColumn(c, uikit.DialogSmall).Children(func() {
-			uikit.DialogTitle(c, locales.SaveRequestsToCollection(len(s.flows)))
+	open := bound(&s.open)
+	title := see(func() string { return locales.SaveRequestsToCollection(len(a.bulkSaveUI.flows)) })
+	uikit.Modal(open, title, func() {
+		uikit.DialogColumn(uikit.DialogSmall).Children(func() {
+			// The dialog is made as it opens, so its title has this save's count.
+			uikit.DialogTitle(locales.SaveRequestsToCollection(len(s.flows)))
 			names := a.collectionPaths()
-			name := cleanPath(s.name)
-			hint := locales.CreatesNewCollection()
-			switch {
-			case name == "" && len(s.flows) == 1:
-				hint = locales.SavesOutsideACollection()
-			case slices.Contains(names, name):
-				hint = locales.AddsToCollectionEnd()
-			}
-			ui.Scroll(c).MinHeight(0).Shrink(1).Gap(t.Space(uikit.SpaceXL)).Padding(0, t.Space(uikit.SpaceXS)).Children(func() {
-				uikit.Hint(c, locales.SavedInCaptureOrderNot())
-				ui.Form(c, func() {
-					ui.Field(c, locales.Collection(), func() {
+			name := bound(&s.name)
+			perHost := bound(&s.perHost)
+			hint := see(func() string {
+				clean := cleanPath(name.Get())
+				switch {
+				case clean == "" && len(s.flows) == 1:
+					return locales.SavesOutsideACollection()
+				case slices.Contains(names, clean):
+					return locales.AddsToCollectionEnd()
+				}
+				return locales.CreatesNewCollection()
+			})
+			ui.ScrollView().Style(style.MinHeight(0), style.Shrink(1), style.Gap(t.Space(uikit.SpaceXL)), style.Padding(0, t.Space(uikit.SpaceXS))).Children(func() {
+				uikit.Hint(locales.SavedInCaptureOrderNot())
+				ui.Form(func() {
+					ui.Field(locales.Collection(), func() {
 						// Bare: a collection name is free text with suggestions; uikit.Combobox only takes one of its options.
-						ui.Autocomplete(c, &s.name, names).Label(locales.CollectionName()).Height(uikit.HeightRow).FontSize(uikit.Scaled(uikit.TextBody))
+						ui.Autocomplete(name, names).Label(locales.CollectionName()).Style(style.Height(uikit.HeightRow), style.FontSize(uikit.Scaled(uikit.TextBody)))
 					}).Description(hint)
 					if len(s.flows) > 1 {
-						ui.Field(c, locales.Folders(), func() {
-							uikit.Checkbox(c, &s.perHost, locales.OnePerHost())
+						ui.Field(locales.Folders(), func() {
+							uikit.Checkbox(perHost, locales.OnePerHost())
 						})
 					}
 				})
 			})
-			uikit.DialogFooter(c).Children(func() {
-				if uikit.SecondaryButton(c, locales.Cancel()).Clicked() {
-					s.open = false
-				}
-				if uikit.PrimaryButton(c, locales.SaveRequests()).Disabled(name == "" && len(s.flows) != 1).Clicked() {
-					s.open = false
-					a.saveFlowsToCollection(s.flows, s.name, s.perHost)
-				}
+			uikit.DialogFooter().Children(func() {
+				uikit.SecondaryButton(locales.Cancel()).OnClick(func() { open.Set(false) })
+				saveDisabled := see(func() bool { return cleanPath(name.Get()) == "" && len(s.flows) != 1 })
+				uikit.PrimaryButton(locales.SaveRequests()).Disabled(saveDisabled).OnClick(act(func() {
+					open.Set(false)
+					a.saveFlowsToCollection(s.flows, name.Get(), perHost.Get())
+				}))
 			})
 		})
 	})

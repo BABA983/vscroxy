@@ -28,6 +28,7 @@ import (
 	"github.com/baba983/vscroxy/internal/upstream"
 	"github.com/baba983/vscroxy/locales"
 	"github.com/egoist/mygo"
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 )
 
@@ -137,6 +138,7 @@ func (a *app) currentSettings() settings {
 		HistorySizeMB:        a.historySizeMB,
 		URLHistory:           slices.Clone(a.urlHistory.entries),
 		FilterHistory:        slices.Clone(a.filterHistory.entries),
+		CustomMethods:        slices.Clone(a.customMethods),
 	}
 }
 
@@ -160,7 +162,7 @@ func (a *app) exportConfig() (b configBundle, notes []string) {
 	s.KeyLogPath, s.ProjectDir, s.Guide, s.CookiePersistence, s.LocalControl = "", "", false, false, false
 	s.SystemProxyOn = false
 	s.TrayAnimation = nil
-	s.TrustedLinkHosts, s.URLHistory, s.FilterHistory = nil, nil, nil
+	s.TrustedLinkHosts, s.URLHistory, s.FilterHistory, s.CustomMethods = nil, nil, nil, nil
 	s.TrustedProjects, s.UntrustedProjects = nil, nil
 	s.LogLevel = ""
 	s.DisableUpdateCheck, s.LastRunVersion = false, ""
@@ -368,6 +370,7 @@ func (a *app) startConfigImport(b configBundle, parts [3]bool, label string) {
 		cancellable: true,
 		settle: func() {
 			a.configImport.importing, a.configImport.open = false, false
+			changed()
 		},
 		finish: func() (string, error) {
 			if err := a.importConfigPrepared(b, parts, prepared); err != nil {
@@ -649,26 +652,30 @@ func (a *app) readConfigImport(path string, data []byte) {
 
 // configImportDialog lists what the file holds; the parts chosen replace
 // what this computer has.
-func (a *app) configImportDialog(c *ui.Context, t *ui.Theme) {
+func (a *app) configImportDialog(t *ui.Theme) {
 	in := &a.configImport
-	if !in.open {
-		return
-	}
-	b := in.bundle
-	uikit.Modal(c, &in.open, locales.ImportConfiguration(), func() {
-		uikit.DialogColumn(c, 520).Children(func() {
-			uikit.DialogTitle(c, locales.ImportConfiguration())
-			uikit.Meta(c, locales.ExportedFile(filepath.Base(in.path), b.Exported.Local().Format("2006-01-02 15:04")))
-			uikit.Prose(c, locales.ThePartsYouChooseReplace())
-			ui.Column(c).Gap(t.Space(uikit.SpaceM)).Children(func() {
+	open := bound(&in.open)
+	uikit.Modal(open, locales.ImportConfiguration(), func() {
+		// The dialog is made as it opens, so it shows the file just read.
+		b := in.bundle
+		// A part is chosen before the import starts; the signals are read
+		// once Replace is pressed. Each starts chosen only when the file
+		// holds it (readConfigImport), so a missing part stays off.
+		var parts [3]*ui.Signal[bool]
+		for i := range parts {
+			parts[i] = ui.NewSignal(in.parts[i])
+		}
+		chosen := func() bool { return parts[0].Peek() || parts[1].Peek() || parts[2].Peek() }
+		uikit.DialogColumn(520).Children(func() {
+			uikit.DialogTitle(locales.ImportConfiguration())
+			uikit.Meta(locales.ExportedFile(filepath.Base(in.path), b.Exported.Local().Format("2006-01-02 15:04")))
+			uikit.Prose(locales.ThePartsYouChooseReplace())
+			ui.Column().Style(style.Gap(t.Space(uikit.SpaceM))).Children(func() {
 				part := func(i int, available bool, label, detail string) {
-					ui.Column(c).Gap(t.Space(uikit.SpaceHair)).Disabled(!available).Children(func() {
-						uikit.Checkbox(c, &in.parts[i], label)
-						uikit.Meta(c, detail).Padding(0, 0, 0, t.Space(uikit.Space2XL))
+					ui.Column().Style(style.Gap(t.Space(uikit.SpaceHair))).Disabled(!available).Children(func() {
+						uikit.Checkbox(parts[i], label)
+						uikit.Meta(detail).Style(style.Padding(0, 0, 0, t.Space(uikit.Space2XL)))
 					})
-					if !available {
-						in.parts[i] = false
-					}
 				}
 				part(partRules, len(b.Rules)+len(b.Scripts)+len(b.Addons)+len(b.Templates) > 0, "Rules, mocks and scripts",
 					fmt.Sprintf("%d %s, %d mock %s, %d %s, %d %s, %d breakpoint %s. Scripts and addons with the same name are replaced.",
@@ -681,24 +688,28 @@ func (a *app) configImportDialog(c *ui.Context, t *ui.Theme) {
 				part(partHosts, b.Hosts != nil, "Host profiles", fmt.Sprintf("%d %s, with their switches and order.", profiles, plural(profiles, "profile", "profiles")))
 				part(partSettings, b.Settings != nil, "Settings and lists", "Appearance, layout, proxy port, upstream proxy and system proxy bypass, HTTPS decryption, certificates, and the ignore and allow lists.")
 			})
-			uikit.DialogFooter(c).Children(func() {
-				if uikit.SecondaryButton(c, locales.Cancel()).Disabled(in.importing).Clicked() {
-					in.open = false
-				}
-				ui.Row(c).Disabled(in.parts == [3]bool{} || in.importing).Children(func() {
-					if uikit.PrimaryButtonBusy(c, locales.Replace(), in.importing).Clicked() {
-						if a.win == nil {
-							if err := a.importConfig(b, in.parts); err != nil {
-								a.fail(locales.ImportConfiguration(), err)
-							} else {
-								a.done(locales.ImportedLabel(filepath.Base(in.path)))
+			uikit.DialogFooter().Children(func() {
+				cancel := uikit.SecondaryButton(locales.Cancel()).OnClick(act(func() { in.open = false }))
+				cancel.Disabled(see(func() bool { return in.importing }))
+				ui.Row().Disabled(see(func() bool { return in.importing || !chosen() })).Children(func() {
+					uikit.PrimaryButtonBusy(locales.Replace(), see(func() bool { return in.importing })).
+						OnClick(act(func() {
+							var selected [3]bool
+							for i := range parts {
+								selected[i] = parts[i].Peek()
 							}
-							in.open = false
-							return
-						}
-						in.importing = true
-						a.startConfigImport(b, in.parts, filepath.Base(in.path))
-					}
+							if a.win == nil {
+								if err := a.importConfig(b, selected); err != nil {
+									a.fail(locales.ImportConfiguration(), err)
+								} else {
+									a.done(locales.ImportedLabel(filepath.Base(in.path)))
+								}
+								in.open = false
+								return
+							}
+							in.importing = true
+							a.startConfigImport(b, selected, filepath.Base(in.path))
+						}))
 				})
 			})
 		})

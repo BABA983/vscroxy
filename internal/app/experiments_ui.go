@@ -16,6 +16,7 @@ import (
 
 	"github.com/baba983/vscroxy/internal/request"
 	"github.com/baba983/vscroxy/locales"
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/editor"
 )
@@ -36,12 +37,14 @@ type experimentWorkbench struct {
 	assetID, status, sourceFilter    string
 	wire                             int
 	revealVars                       bool
-	records                          ui.ListState
-	changed                          time.Time
-	jobs                             chan experimentLog
-	results                          chan error
-	writer                           sync.WaitGroup
-	notify                           func()
+	// selected is the list's chosen run, keyed by its number so a new record
+	// leaves the reader where it was.
+	selected *ui.Signal[int]
+	changed  time.Time
+	jobs     chan experimentLog
+	results  chan error
+	writer   sync.WaitGroup
+	notify   func()
 }
 
 func (a *app) loadExperiments(path string) {
@@ -115,7 +118,12 @@ func (s *experimentWorkbench) close() {
 	}
 }
 
-func (a *app) checkpointExperiments(c *ui.Context) {
+func (a *app) checkpointExperiments() {
+	// It runs before a tick, also one a test starts outside the window.
+	c := a.uiContext.Load()
+	if c == nil {
+		return
+	}
 	s := &a.experiments
 	if s.path == "" || s.readOnly || s.closed {
 		return
@@ -140,7 +148,8 @@ func (a *app) checkpointExperiments(c *ui.Context) {
 			s.persist()
 			s.changed = time.Time{}
 		} else {
-			c.After(500 * time.Millisecond)
+			// The draft is saved once it has been stable for half a second.
+			c.After(500*time.Millisecond, func() { changed() })
 		}
 	}
 }
@@ -263,259 +272,326 @@ func (r experimentRecord) compared(ignore string) flow {
 	return f
 }
 
-func (a *app) experimentsModal(c *ui.Context, t *ui.Theme) {
+func (a *app) experimentsModal(t *ui.Theme) {
 	s := &a.experiments
-	if !s.open {
-		return
-	}
+	uikit.Modal(bound(&s.open), see(func() string { return a.experimentsTitle() }), func() {
+		a.experimentsView(t, false)
+	})
+}
+
+// experimentsTitle names the runs page: the whole history, one source's, or
+// one draft's.
+func (a *app) experimentsTitle() string {
+	s := &a.experiments
 	title := locales.RunsPage()
 	if s.scope != nil {
 		title = locales.TitleSource(title)
 	} else if s.draftKey != "" {
 		title = locales.TitleDraft(title)
 	}
-	uikit.Modal(c, &s.open, title, func() { a.experimentsView(c, t, false) })
+	return title
+}
+
+// experimentSelection is the run list's choice, keyed by run number; it is
+// made on first use, so a command that moves the choice and the page that
+// shows it share it.
+func (s *experimentWorkbench) selection() *ui.Signal[int] {
+	if s.selected == nil {
+		s.selected = ui.NewSignal(s.picked)
+	}
+	return s.selected
+}
+
+// experimentRuns are the retained runs the page lists: the history, filtered
+// by the source it belongs to and by the status and source filters.
+func (a *app) experimentRuns() []experimentRecord {
+	s := &a.experiments
+	visible := make([]experimentRecord, 0, len(s.log.Records))
+	for _, r := range s.log.Records {
+		if s.includes(r) {
+			visible = append(visible, r)
+		}
+	}
+	return visible
+}
+
+// syncExperimentSelection keeps the reader on a run the list shows: the
+// filters can hide the picked one, and nothing is picked before the first
+// look. It settles with the model, before the view, so the page is not made
+// and remade around a choice changed while it was being built.
+func (a *app) syncExperimentSelection() {
+	s := &a.experiments
+	visible := a.experimentRuns()
+	if len(visible) == 0 {
+		return
+	}
+	for _, r := range visible {
+		if r.ID == s.picked {
+			return
+		}
+	}
+	// The picked run may be gone from the log the filters search, as before
+	// anything is picked: it cannot say whether it is included.
+	if r := s.record(s.picked); r == nil || !s.includes(*r) {
+		s.pick(visible[0].ID)
+	}
 }
 
 // The retained-run reader is shared by the resource page and scoped history.
-func (a *app) experimentsView(c *ui.Context, t *ui.Theme, inline bool) {
+func (a *app) experimentsView(t *ui.Theme, inline bool) {
+	c := ui.Current()
 	s := &a.experiments
-	if selected := s.record(s.picked); selected == nil || !s.includes(*selected) {
-		s.picked = 0
-		for _, r := range s.log.Records {
-			if s.includes(r) {
-				s.pick(r.ID)
-				break
-			}
+	runs := see(func() []experimentRecord { return a.experimentRuns() })
+	sel := s.selection()
+	ui.Watch(sel.Get, func(id, _ int) {
+		if r := s.record(id); r != nil && id != s.picked && s.includes(*r) {
+			s.pick(id)
+			changed()
 		}
-	}
-	width, height := c.Size()
-	panel := ui.Column(c).Gap(t.Space(uikit.SpaceM))
+	})
+	ui.Watch(see(func() int { return s.picked }), func(id, _ int) {
+		if id != sel.Peek() {
+			sel.Set(id)
+		}
+	})
+	size := c.Size()
+	panel := ui.Column().Style(style.Gap(t.Space(uikit.SpaceM)))
 	if inline {
-		panel.Grow(1).FillWidth().MinHeight(0).Padding(t.Space(uikit.SpaceL))
+		panel.Style(style.Grow(1), style.Width(style.Fill), style.MinHeight(0), style.Padding(t.Space(uikit.SpaceL)))
 	} else {
-		panel.Width(min(1200, width-80)).Height(height - 100)
+		panel.Style(style.Width(func() float32 { return min(1200, size.Get().Width-80) }), style.Height(func() float32 { return size.Get().Height - 100 }))
 	}
 	panel.Children(func() {
-		ui.Row(c).Height(uikit.HeightTabs).Gap(t.Space(uikit.SpaceM)).AlignItems(ui.Center).Children(func() {
-			title := locales.RunsPage()
-			if s.scope != nil {
-				title = locales.TitleSource(title)
-			} else if s.draftKey != "" {
-				title = locales.TitleDraft(title)
-			}
-			uikit.DialogTitle(c, title).Grow(1)
-			uikit.Tip(c, uikit.Glyph(c, infoIcon).TextColor(t.TextMuted), locales.PrivateLocalSnapshotsMayContain())
-			if uikit.SecondaryButton(c, locales.ClearHistory()).Disabled(s.readOnly || len(s.log.Records) == 0).Clicked() {
-				s.clearing = true
-			}
-			if uikit.SecondaryButton(c, locales.Close()).Clicked() {
+		ui.Row().Style(style.Height(uikit.HeightTabs), style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
+			uikit.DialogTitle(a.experimentsTitle()).Style(style.Grow(1))
+			uikit.Tip(uikit.Glyph(infoIcon).Style(style.TextColor(style.Palette.TextMuted)), locales.PrivateLocalSnapshotsMayContain())
+			uikit.SecondaryButton(locales.ClearHistory()).
+				Disabled(see(func() bool { return s.readOnly || len(s.log.Records) == 0 })).
+				OnClick(act(func() { s.clearing = true }))
+			uikit.SecondaryButton(locales.Close()).OnClick(act(func() {
 				s.open = false
 				if inline {
 					a.showRequestWorkspace()
 				}
-			}
+			}))
 		})
-		if s.problem != "" {
-			uikit.Callout(c, uikit.CalloutDanger, s.problem, nil)
-		}
-		ui.Row(c).Gap(t.Space(uikit.SpaceM)).Children(func() {
-			historyFilters(c, &s.status, &s.sourceFilter)
+		ui.Show(seeing(func() bool { return s.problem != "" }), func() {
+			uikit.Callout(uikit.CalloutDanger, see(func() string { return s.problem }), nil)
 		})
-		visible := make([]experimentRecord, 0, len(s.log.Records))
-		for _, r := range s.log.Records {
-			if s.includes(r) {
-				visible = append(visible, r)
-			}
-		}
-		selected := 0
-		for i, r := range visible {
-			if r.ID == s.picked {
-				selected = i
-				break
-			}
-		}
-		s.records.Selected = &selected
-		s.records.Key = func(i int) any { return visible[i].ID }
-		s.records.Label = func(i int) string { return locales.ExperimentNumber(visible[i].ID) }
-		ui.Row(c).Grow(1).MinHeight(0).Border(1, t.Border).Radius(uikit.RadiusControl).AlignItems(ui.Stretch).Children(func() {
-			ui.Scroll(c).Width(220).MinHeight(0).Padding(t.Space(uikit.SpaceXS)).Gap(t.Space(uikit.SpaceS)).Children(func() {
-				a.debugDrafts(c)
-				if len(visible) == 0 {
-					uikit.Hint(c, locales.SendARequestToRecord())
-				}
-				uikit.DataList(c, &s.records, len(visible), func(row ui.ListRow) {
-					r := visible[row.Index]
+		ui.Row().Style(style.Gap(t.Space(uikit.SpaceM))).Children(func() {
+			historyFilters(bound(&s.status), bound(&s.sourceFilter))
+		})
+		ui.Row().Style(style.Grow(1), style.MinHeight(0), style.BorderWidth(1), style.BorderColor(uikit.P.Border), style.Radius(uikit.RadiusControl), style.Align(style.Stretch)).Children(func() {
+			ui.ScrollView().Style(style.Width(220), style.MinHeight(0), style.Padding(t.Space(uikit.SpaceXS)), style.Gap(t.Space(uikit.SpaceS))).Children(func() {
+				a.debugDrafts()
+				ui.Show(seeing(func() bool { return len(runs()) == 0 }), func() {
+					uikit.Hint(locales.SendARequestToRecord())
+				})
+				uikit.DataList(runs, func(r experimentRecord) int { return r.ID }, func(r experimentRecord, row ui.ListRow) {
 					label := fmt.Sprintf("#%d · %s", r.ID, r.At.Local().Format("01-02 15:04:05"))
 					if r.ID == s.log.Baseline {
 						label += " · " + locales.Baseline()
 					}
-					uikit.ContextMenu(c, uikit.Tip(c, ui.Column(c).Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceM)).Children(func() {
-						uikit.Caption(c, label).FontFeatures("tnum").SingleLine()
-						uikit.Meta(c, r.Summary).SingleLine()
-					}), r.Draft.Method+" "+r.Draft.URL+"\n"+r.Summary),
+					uikit.ContextMenu(uikit.Tip(ui.Column().Style(style.Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceM))).Children(func() {
+						uikit.Caption(label).Style(style.FontFeatures("tnum"), style.SingleLine(true))
+						uikit.Meta(see(func() string { return a.experimentSummary(r.ID) })).Style(style.SingleLine(true))
+					}), see(func() string { return a.experimentSummary(r.ID) })),
 						func(m *ui.Menu) { actionMenu(m, a.runCompareActions(runTarget(r))) })
-				}).FillWidth()
-				if selected >= 0 && selected < len(visible) && visible[selected].ID != s.picked {
-					s.pick(visible[selected].ID)
-				}
+				}).Select(sel).RowLabel(func(r experimentRecord) string { return locales.ExperimentNumber(r.ID) }).Style(style.Width(style.Fill))
 			})
-			ui.Divider(c)
-			ui.Column(c).Grow(1).MinWidth(0).Padding(t.Space(uikit.SpaceM)).Gap(t.Space(uikit.SpaceM)).Children(func() {
-				r := s.record(s.picked)
-				if r == nil {
-					message := locales.SendRequestForExperiment()
-					if s.scope != nil {
-						message = locales.ExperimentsNoRetainedSource()
-					} else if s.draftKey != "" {
-						message = locales.ExperimentsNoRetainedDraft()
-					}
-					if s.scope == nil {
-						uikit.EmptyState(c, locales.NoRetainedRuns(), message, nil)
-					} else {
-						uikit.Body(c, message)
-					}
-					if s.scope != nil {
-						f := s.scope.Exchange.flow()
-						uikit.Tip(c, uikit.Body(c, locales.SourceNumber(f.id, f.method, f.url, f.status)).FontFeatures("tnum").SingleLine(), f.url)
-						if s.reader == nil {
-							s.reader = &editor.State{Buffer: editor.NewBuffer(f.body(true)), ReadOnly: true, Label: locales.SourceSnapshotLabel(), NoScrollPastEnd: true}
-						}
-						requestCodeEditor(c, s.reader)
-					}
-					return
-				}
-				uikit.Tip(c, uikit.Body(c, locales.RunDraft(r.ID, r.Draft.Method, r.Draft.URL)).FontFeatures("tnum").FontWeight(500).SingleLine(), r.Draft.URL)
-				uikit.Meta(c, locales.ExperimentEnvironment(r.Summary, cmp.Or(r.Environment, locales.NoneLower()))).FontFeatures("tnum")
-				if r.Outcome != "" {
-					uikit.Meta(c, r.Outcome)
-				}
-				origin := slices.IndexFunc(a.documents, func(d *requestDocument) bool { return r.DraftKey != "" && d.debugKey == r.DraftKey })
-				ui.Row(c).Gap(t.Space(uikit.SpaceXS)).Wrap().AlignItems(ui.Center).Children(func() {
-					if uikit.PrimaryButton(c, locales.OpenAsDraft()).Clicked() {
-						a.openRecord(*r)
-						s.open = false
-					}
-					if uikit.SecondaryButton(c, locales.SetBaseline()).Clicked() {
-						s.log.Baseline, s.left = r.ID, r.ID
-						s.persist()
-					}
-					uikit.MoreMenu(c, locales.RunActions(), func(m *ui.Menu) {
-						var items []action
-						items = append(items,
-							do("run.trace", locales.TraceSource(), func() { a.openDebugHistory(r.Source) }).
-								when(r.Source != nil, locales.NoSource()).in("open"),
-							do("run.origin", locales.OpenOriginatingDraft(), func() {
-								d := a.documents[origin]
-								a.activateDocument(d)
-								s.open = false
-								d.urlInput.Focus()
-							}).when(origin >= 0, locales.OriginTabClosed()).in("open"),
-							do("run.left", locales.UseAsLeft(), func() {
-								s.left = r.ID
-								s.comparison.diff = nil
-							}).in("compare"),
-						)
-						other := s.record(cmp.Or(s.left, s.log.Baseline))
-						items = append(items, do("run.compare", locales.CompareWithLeft(), func() {
-							s.tab = 1
-							s.comparison.diff = nil
-						}).when(other != nil && cmp.Or(s.left, s.log.Baseline) != r.ID, locales.ChooseAnotherRunAsLeft()).in("compare"))
-						actionMenu(m, items)
-					})
-				})
-				ui.Row(c).Gap(t.Space(uikit.SpaceM)).Children(func() {
-					uikit.Input(c, &s.note).Label(locales.ExperimentNote()).Placeholder(locales.WhatDidThisAttemptTest()).Grow(1)
-					if uikit.SecondaryButton(c, locales.SaveNote()).Clicked() {
-						r.Note = s.note
-						s.persist()
-					}
-				})
-				a.debugWire(c, *r)
-				uikit.TabStrip(c, func() {
-					if uikit.Tabs(c, &s.tab, "", locales.RecordedResult(), locales.CompareRuns(), locales.CompareSource(), locales.SentRequest(), locales.Console(), locales.Variables()).Gap(0).Changed() {
-						s.reader = nil
-					}
-				}).Height(uikit.HeightTabs).FillWidth()
-				if s.tab == 5 {
-					uikit.Meta(c, locales.ReferencedValuesAfterPreScript())
-					if r.Variables == nil {
-						uikit.Caption(c, locales.NoVariableSnapshotRetainedOlder())
-					}
-					a.variableRows(c, r.Variables, &s.revealVars, nil)
-					return
-				}
-				if s.tab == 4 {
-					runConsole(c, r.Console)
-					return
-				}
-				if s.tab == 3 {
-					uikit.Meta(c, locales.InitialClientRequestAfterVariables())
-					if s.reader == nil {
-						text := "Request was not prepared. The editable draft snapshot is retained."
-						if f := r.Exchange; f != nil {
-							text = f.Method + " " + f.URL + "\n" + request.HeaderBlock(f.RequestHeader) + "\n\n" + string(r.RequestBody)
-							if f.RequestBodyError != "" {
-								text += "\n\n" + f.RequestBodyError
-							}
-						}
-						s.reader = &editor.State{Buffer: editor.NewBuffer(text), ReadOnly: true, NoScrollPastEnd: true, SoftWrap: true, Label: locales.SentRequestSnapshot()}
-					}
-					requestCodeEditor(c, s.reader)
-					return
-				}
-				if s.tab == 2 {
-					s.compareSource(c, *r, &a.diffSplit)
-					return
-				}
-				if s.tab == 1 {
-					if uikit.Input(c, &s.ignore).Label(locales.IgnoreJsonKeys()).Placeholder(locales.IgnoreTopLevelResponseJson()).Changed() {
-						s.comparison.diffPart = ""
-					}
-					uikit.Meta(c, locales.ComparisonOnlyOriginalSnapshotsRemain())
-					if left := s.record(cmp.Or(s.left, s.log.Baseline)); left != nil && left.ID != r.ID {
-						s.comparison.compare(c, left.compared(s.ignore), r.compared(s.ignore), [2]string{fmt.Sprintf("Run #%d", left.ID), fmt.Sprintf("Run #%d", r.ID)}, &a.diffSplit, nil, nil)
-					} else {
-						uikit.EmptyState(c, locales.ChooseABaseline(), locales.ChooseAnotherRunAsLeft(), nil)
-					}
-				} else {
-					if s.reader == nil {
-						s.reader = &editor.State{Buffer: editor.NewBuffer(r.payloadText()), ReadOnly: true, NoScrollPastEnd: true, SoftWrap: true, Label: locales.ExperimentResult()}
-					}
-					if len(r.Tests) > 0 {
-						// The checks read as the runner's rows: a mark and the
-						// assertion, with a failure's reason beneath it.
-						ui.Scroll(c).Shrink(0).MaxHeight(160).Padding(t.Space(uikit.SpaceM), t.Space(uikit.SpaceL)).Gap(t.Space(uikit.SpaceS)).Children(func() {
-							for _, result := range r.Tests {
-								testResultRow(c, result, a.openTestDiff)
-							}
-						})
-					}
-					requestCodeEditor(c, s.reader)
-				}
+			ui.Divider()
+			ui.Column().Style(style.Grow(1), style.MinWidth(0), style.Padding(t.Space(uikit.SpaceM)), style.Gap(t.Space(uikit.SpaceM))).Children(func() {
+				a.experimentDetail(t)
 			})
 		})
 	})
-	if result := uikit.ConfirmDialog(c, &s.clearing, uikit.ConfirmOptions{
-		Title:         locales.ClearHistory2(),
-		Message:       locales.ThisRemovesTheRetainedRuns(),
-		Severity:      uikit.SeverityDanger,
-		Primary:       locales.ClearRecords(),
-		Cancel:        locales.Cancel(),
-		PrimaryDanger: true,
-	}); result != uikit.ConfirmNone {
-		s.clearing = false
-		if result == uikit.ConfirmPrimary {
-			s.log.clearSpill()
-			s.log.Records = nil
-			s.log.Baseline = 0
-			s.picked = 0
-			s.left = 0
-			s.reader = nil
-			if a.compare.selected.kind == "run" {
-				a.compare.selected = compareTarget{}
+	confirm := bound(&s.clearing)
+	uikit.ConfirmDialog(confirm, func() uikit.ConfirmOptions {
+		return uikit.ConfirmOptions{
+			Title:         locales.ClearHistory2(),
+			Message:       locales.ThisRemovesTheRetainedRuns(),
+			Severity:      uikit.SeverityDanger,
+			Primary:       locales.ClearRecords(),
+			Cancel:        locales.Cancel(),
+			PrimaryDanger: true,
+			OnPrimary: act(func() {
+				confirm.Set(false)
+				s.log.clearSpill()
+				s.log.Records = nil
+				s.log.Baseline = 0
+				s.picked = 0
+				s.left = 0
+				s.reader = nil
+				if a.compare.selected.kind == "run" {
+					a.compare.selected = compareTarget{}
+				}
+				s.persist()
+			}),
+		}
+	})
+}
+
+// experimentSummary is the one-line result of a run, or "" once it is gone.
+func (a *app) experimentSummary(id int) string {
+	if r := a.experiments.record(id); r != nil {
+		return r.Summary
+	}
+	return ""
+}
+
+// experimentDetail is the chosen run: what it sent, what it got and the
+// comparisons it can be put in.
+func (a *app) experimentDetail(t *ui.Theme) {
+	s := &a.experiments
+	ui.Show(seeing(func() bool { return s.record(s.picked) == nil }), func() {
+		message := locales.SendRequestForExperiment()
+		if s.scope != nil {
+			message = locales.ExperimentsNoRetainedSource()
+		} else if s.draftKey != "" {
+			message = locales.ExperimentsNoRetainedDraft()
+		}
+		if s.scope == nil {
+			uikit.EmptyState(locales.NoRetainedRuns(), message, nil)
+		} else {
+			uikit.Body(message)
+			f := s.scope.Exchange.flow()
+			uikit.Tip(uikit.Body(locales.SourceNumber(f.id, f.method, f.url, f.status)).Style(style.FontFeatures("tnum"), style.SingleLine(true)), f.url)
+			if s.reader == nil {
+				s.reader = &editor.State{Buffer: editor.NewBuffer(f.body(true)), ReadOnly: true, Label: locales.SourceSnapshotLabel(), NoScrollPastEnd: true}
+			}
+			requestCodeEditor(s.reader)
+		}
+	}, func() {
+		// The run and the tab are the detail's shape: a new one is a new
+		// reader, and nothing there is typed in.
+		ui.DynamicOn(seeing(func() string { return fmt.Sprintf("%d|%d", s.picked, s.tab) }).Get, func(string) {
+			r := s.record(s.picked)
+			if r == nil {
+				return
+			}
+			a.experimentRunDetail(t, r)
+		})
+	})
+}
+
+// experimentRunDetail is one retained run's card, tabs and content.
+func (a *app) experimentRunDetail(t *ui.Theme, r *experimentRecord) {
+	s := &a.experiments
+	uikit.Tip(uikit.Body(locales.RunDraft(r.ID, r.Draft.Method, r.Draft.URL)).Style(style.FontFeatures("tnum"), style.FontWeight(style.Weight(500)), style.SingleLine(true)), r.Draft.URL)
+	uikit.Meta(locales.ExperimentEnvironment(r.Summary, cmp.Or(r.Environment, locales.NoneLower()))).Style(style.FontFeatures("tnum"))
+	ui.Show(seeing(func() bool { return a.experimentRecordOutcome(r.ID) != "" }), func() {
+		uikit.Meta(see(func() string { return a.experimentRecordOutcome(r.ID) }))
+	})
+	origin := slices.IndexFunc(a.documents, func(d *requestDocument) bool { return r.DraftKey != "" && d.debugKey == r.DraftKey })
+	ui.Row().Style(style.Gap(t.Space(uikit.SpaceXS)), style.Wrap(true), style.Align(style.Center)).Children(func() {
+		uikit.PrimaryButton(locales.OpenAsDraft()).OnClick(act(func() {
+			a.openRecord(*r)
+			s.open = false
+		}))
+		uikit.SecondaryButton(locales.SetBaseline()).OnClick(act(func() {
+			s.log.Baseline, s.left = r.ID, r.ID
+			s.persist()
+		}))
+		uikit.MoreMenu(locales.RunActions(), func(m *ui.Menu) {
+			var items []action
+			items = append(items,
+				do("run.trace", locales.TraceSource(), func() { a.openDebugHistory(r.Source) }).
+					when(r.Source != nil, locales.NoSource()).in("open"),
+				do("run.origin", locales.OpenOriginatingDraft(), func() {
+					d := a.documents[origin]
+					a.activateDocument(d)
+					s.open = false
+					d.urlInput.Focus()
+				}).when(origin >= 0, locales.OriginTabClosed()).in("open"),
+				do("run.left", locales.UseAsLeft(), func() {
+					s.left = r.ID
+					s.comparison.diff = nil
+				}).in("compare"),
+			)
+			other := s.record(cmp.Or(s.left, s.log.Baseline))
+			items = append(items, do("run.compare", locales.CompareWithLeft(), func() {
+				s.tab = 1
+				s.comparison.diff = nil
+			}).when(other != nil && cmp.Or(s.left, s.log.Baseline) != r.ID, locales.ChooseAnotherRunAsLeft()).in("compare"))
+			actionMenu(m, items)
+		})
+	})
+	ui.Row().Style(style.Gap(t.Space(uikit.SpaceM))).Children(func() {
+		uikit.Input(bound(&s.note)).Placeholder(locales.WhatDidThisAttemptTest()).Label(locales.ExperimentNote()).Style(style.Grow(1))
+		uikit.SecondaryButton(locales.SaveNote()).OnClick(act(func() {
+			if rec := s.record(r.ID); rec != nil {
+				rec.Note = s.note
 			}
 			s.persist()
+		}))
+	})
+	a.debugWire(*r)
+	tab := bound(&s.tab)
+	ui.Watch(tab.Get, func(v, _ int) {
+		s.reader = nil
+		s.ignore = ""
+	})
+	uikit.TabStrip(func() {
+		uikit.Tabs(tab, "", locales.RecordedResult(), locales.CompareRuns(), locales.CompareSource(), locales.SentRequest(), locales.Console(), locales.Variables()).Style(style.Gap(0))
+	}).Style(style.Height(uikit.HeightTabs), style.Width(style.Fill))
+	switch s.tab {
+	case 5:
+		uikit.Meta(locales.ReferencedValuesAfterPreScript())
+		if r.Variables == nil {
+			uikit.Caption(locales.NoVariableSnapshotRetainedOlder())
 		}
+		a.variableRows(r.Variables, &s.revealVars, nil)
+	case 4:
+		runConsole(r.Console)
+	case 3:
+		uikit.Meta(locales.InitialClientRequestAfterVariables())
+		if s.reader == nil {
+			text := "Request was not prepared. The editable draft snapshot is retained."
+			if f := r.Exchange; f != nil {
+				text = f.Method + " " + f.URL + "\n" + request.HeaderBlock(f.RequestHeader) + "\n\n" + string(r.RequestBody)
+				if f.RequestBodyError != "" {
+					text += "\n\n" + f.RequestBodyError
+				}
+			}
+			s.reader = &editor.State{Buffer: editor.NewBuffer(text), ReadOnly: true, NoScrollPastEnd: true, SoftWrap: true, Label: locales.SentRequestSnapshot()}
+		}
+		requestCodeEditor(s.reader)
+	case 2:
+		s.compareSource(*r, &a.diffSplit)
+	case 1:
+		uikit.Input(bound(&s.ignore)).Placeholder(locales.IgnoreTopLevelResponseJson()).Label(locales.IgnoreJsonKeys()).
+			OnChange(act(func() { s.comparison.diffPart = "" }))
+		uikit.Meta(locales.ComparisonOnlyOriginalSnapshotsRemain())
+		// The keys to ignore filter the comparison as they are typed: the
+		// tab is made once, so the panes follow the field below it.
+		ui.DynamicOn(seeing(func() string { return s.ignore }).Get, func(ignore string) {
+			if left := s.record(cmp.Or(s.left, s.log.Baseline)); left != nil && left.ID != r.ID {
+				s.comparison.compare(left.compared(ignore), r.compared(ignore), [2]string{fmt.Sprintf("Run #%d", left.ID), fmt.Sprintf("Run #%d", r.ID)}, &a.diffSplit, nil, nil)
+			} else {
+				uikit.EmptyState(locales.ChooseABaseline(), locales.ChooseAnotherRunAsLeft(), nil)
+			}
+		})
+	default:
+		if s.reader == nil {
+			s.reader = &editor.State{Buffer: editor.NewBuffer(r.payloadText()), ReadOnly: true, NoScrollPastEnd: true, SoftWrap: true, Label: locales.ExperimentResult()}
+		}
+		if len(r.Tests) > 0 {
+			// The checks read as the runner's rows: a mark and the
+			// assertion, with a failure's reason beneath it.
+			ui.ScrollView().Style(style.NoShrink(true), style.MaxHeight(160), style.Padding(t.Space(uikit.SpaceM), t.Space(uikit.SpaceL)), style.Gap(t.Space(uikit.SpaceS))).Children(func() {
+				for _, result := range r.Tests {
+					testResultRow(result, a.openTestDiff)
+				}
+			})
+		}
+		requestCodeEditor(s.reader)
 	}
+}
+
+// experimentRecordOutcome is a run's outcome line, or "" once it is gone.
+func (a *app) experimentRecordOutcome(id int) string {
+	if r := a.experiments.record(id); r != nil {
+		return r.Outcome
+	}
+	return ""
 }

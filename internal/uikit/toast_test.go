@@ -4,20 +4,22 @@ import (
 	"testing"
 	"time"
 
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 )
 
 // A toast sits above the footer, not over the notification bell and the
 // tools that stay reachable there.
 func TestToastsSitAboveTheFooter(t *testing.T) {
-	tt := ui.NewTester(func(c *ui.Context) {
+	tt := ui.NewTester(func() {
+		c := ui.Current()
 		c.SetTheme(Theme(false))
-		c.AddToast(ui.Toast{ID: "copied", Title: "Copied as cURL"})
-		ui.Column(c).Fill().Children(func() {
-			ui.Spacer(c)
-			ui.Row(c).Height(HeightFooter).Label("Footer")
+		ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill)).Children(func() {
+			ui.Spacer()
+			ui.Row().Style(s.Height(HeightFooter)).Label("Footer")
 		})
-		Toasts(c)
+		Toasts()
+		c.AddToast(ui.Toast{ID: "copied", Title: "Copied as cURL"})
 	}, 800, 600)
 	tt.Frame()
 	tt.Advance(250 * time.Millisecond)

@@ -15,13 +15,16 @@ func diffWorkspaceOpenFromRows(t *testing.T, tt *ui.Tester) {
 	if err := tt.Click("api.example.com/projects"); err != nil {
 		t.Fatal(err)
 	}
-	if err := tt.ClickWith(ui.Cmd, "api.example.com/login"); err != nil {
+	tt.HoldModifiers(ui.Cmd)
+	err := tt.Click("api.example.com/login")
+	tt.HoldModifiers(0)
+	if err != nil {
 		t.Fatal(err)
 	}
 	if err := tt.RightClick("api.example.com/projects"); err != nil {
 		t.Fatal(err)
 	}
-	if err := tt.ChooseMenuItem(locales.CompareInDiff()); err != nil {
+	if err := pickMenu(tt, locales.CompareInDiff()); err != nil {
 		t.Fatal(err)
 	}
 	tt.Frame()
@@ -42,7 +45,7 @@ func TestDiffWorkspaceOpensFromTwoSelectedRows(t *testing.T) {
 	a.flows[0].resBody = "first response"
 	a.flows[1].resBody = "second response"
 	a.applyFilter()
-	tt := ui.NewTester(a.view, 1280, 800)
+	tt := newTester(t, a.view, 1280, 800)
 	diffWorkspaceOpenFromRows(t, tt)
 
 	if a.page != pageDiff || diffWorkspaceTabs(a.tabsGroup()) != 1 {
@@ -76,7 +79,7 @@ func TestDiffWorkspaceSwapsSides(t *testing.T) {
 	a.flows[0].resBody = "first response"
 	a.flows[1].resBody = "second response"
 	a.applyFilter()
-	tt := ui.NewTester(a.view, 1280, 800)
+	tt := newTester(t, a.view, 1280, 800)
 	diffWorkspaceOpenFromRows(t, tt)
 
 	if err := tt.Click(locales.SwapSides()); err != nil {
@@ -117,7 +120,7 @@ func TestDiffWorkspaceRequestHeadersPart(t *testing.T) {
 	a.flows[0].reqHeaders = "X-Case: first\nAccept: application/json"
 	a.flows[1].reqHeaders = "X-Case: second\nAccept: text/plain"
 	a.applyFilter()
-	tt := ui.NewTester(a.view, 1280, 800)
+	tt := newTester(t, a.view, 1280, 800)
 	diffWorkspaceOpenFromRows(t, tt)
 
 	if err := tt.Click(locales.Request()); err != nil {
@@ -139,12 +142,12 @@ func TestDiffWorkspaceRequestHeadersPart(t *testing.T) {
 func TestDiffWorkspaceLayoutFollowsWidthUntilChosen(t *testing.T) {
 	a := workspaceApp()
 	a.applyFilter()
-	tt := ui.NewTester(a.view, 1280, 800)
+	tt := newTester(t, a.view, 1280, 800)
 	diffWorkspaceOpenFromRows(t, tt)
 	if a.analysis.diffText == nil || a.analysis.diffText.Layout != editor.DiffSplit {
 		t.Fatalf("wide layout = %v, want side by side", a.analysis.diffText)
 	}
-	tt.SetSize(900, 800)
+	tt.Resize(900, 800)
 	tt.Frame()
 	if a.analysis.diffText == nil || a.analysis.diffText.Layout != editor.DiffUnified {
 		t.Fatalf("narrow layout = %v, want unified", a.analysis.diffText)
@@ -161,7 +164,7 @@ func TestDiffWorkspaceLayoutFollowsWidthUntilChosen(t *testing.T) {
 func TestDiffWorkspaceReopeningFocusesTheOneTab(t *testing.T) {
 	a := workspaceApp()
 	a.applyFilter()
-	tt := ui.NewTester(a.view, 1280, 800)
+	tt := newTester(t, a.view, 1280, 800)
 	diffWorkspaceOpenFromRows(t, tt)
 	first := a.tabsGroup().active()
 	before := diffWorkspaceTabs(a.tabsGroup())
@@ -185,7 +188,7 @@ func TestDiffWorkspaceReopeningFocusesTheOneTab(t *testing.T) {
 func TestDiffWorkspaceKeyboardKeepsFocusAndCloses(t *testing.T) {
 	a := workspaceApp()
 	a.applyFilter()
-	tt := ui.NewTester(a.view, 1280, 800)
+	tt := newTester(t, a.view, 1280, 800)
 	diffWorkspaceOpenFromRows(t, tt)
 
 	if err := tt.Click("Old text"); err != nil {
@@ -218,10 +221,10 @@ func TestDiffWorkspaceKeyboardKeepsFocusAndCloses(t *testing.T) {
 func TestDiffWorkspaceTableInsetAndSideCenters(t *testing.T) {
 	a := workspaceApp()
 	a.applyFilter()
-	tt := ui.NewTester(a.view, 1280, 800)
+	tt := newTester(t, a.view, 1280, 800)
 	diffWorkspaceOpenFromRows(t, tt)
 	for _, width := range []int{1280, 960} {
-		tt.SetSize(width, 800)
+		tt.Resize(float32(width), 800)
 		tt.Frame()
 		number, ok := tt.Find(locales.DiffNumber())
 		if !ok {
@@ -245,12 +248,12 @@ func TestDiffWorkspaceTableInsetAndSideCenters(t *testing.T) {
 			t.Fatalf("%d: the Left side caption starts at %.1f, Part at %.1f", width, captionX, part.X)
 		}
 		leftHeader, _ := tt.Find(locales.LeftShort())
-		leftButton, ok := tt.Access(locales.LeftSide() + " " + locales.CaptureNumber(1))
+		leftButton, ok := tt.AccessNamed(locales.LeftSide() + " " + locales.CaptureNumber(1))
 		if !ok {
 			t.Fatalf("%d: the left side button is missing", width)
 		}
 		rightHeader, _ := tt.Find(locales.RightShort())
-		rightButton, ok := tt.Access(locales.RightSide() + " " + locales.CaptureNumber(1))
+		rightButton, ok := tt.AccessNamed(locales.RightSide() + " " + locales.CaptureNumber(1))
 		if !ok {
 			t.Fatalf("%d: the right side button is missing", width)
 		}
@@ -276,11 +279,14 @@ func TestDiffWorkspaceTableInsetAndSideCenters(t *testing.T) {
 func TestDiffWorkspaceEmptyStateSteps(t *testing.T) {
 	a := workspaceApp()
 	a.applyFilter()
-	tt := ui.NewTester(a.view, 1280, 800)
+	tt := newTester(t, a.view, 1280, 800)
 	if err := tt.Click("api.example.com/projects"); err != nil {
 		t.Fatal(err)
 	}
-	if err := tt.ClickWith(ui.Cmd, "api.example.com/login"); err != nil {
+	tt.HoldModifiers(ui.Cmd)
+	err := tt.Click("api.example.com/login")
+	tt.HoldModifiers(0)
+	if err != nil {
 		t.Fatal(err)
 	}
 	if err := tt.Click(locales.DiffPool()); err != nil {

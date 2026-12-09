@@ -16,6 +16,7 @@ import (
 	"github.com/baba983/vscroxy/internal/vault"
 	"github.com/baba983/vscroxy/locales"
 	"github.com/egoist/mygo"
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 )
 
@@ -219,100 +220,97 @@ func (a *app) resetVault() {
 	a.openVault()
 }
 
-func (a *app) vaultModal(c *ui.Context, t *ui.Theme) {
+// vaultRowEditor is one secret's fields. The rows are made anew as the list
+// grows or shrinks, never while a field is typed in: each row's fields are
+// their own signals, kept in step with the draft.
+func (v *vaultState) rowEditor(i int) {
+	t := ui.Untrack(ui.Current().Theme)
+	r := &v.rows[i]
+	ui.Row().Key(i).Style(style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
+		ui.Box().Style(style.Basis(0), style.Grow(1), style.MinWidth(0)).Children(func() {
+			uikit.Input(bound(&r.name)).Placeholder("api_token").Label(locales.SecretName(i+1)).Style(style.Width(style.Fill), style.MinWidth(0))
+		})
+		ui.Box().Style(style.Basis(0), style.Grow(2), style.MinWidth(0)).Children(func() {
+			uikit.Input(bound(&r.value)).Placeholder(locales.Value()).
+				Password(see(func() bool { return !v.rows[i].revealed })).
+				Label(locales.SecretValue(i+1)).Style(style.Width(style.Fill), style.MinWidth(0))
+		})
+		ui.Box().Style(style.Basis(0), style.Grow(2), style.MinWidth(0)).Children(func() {
+			uikit.Input(bound(&r.domains)).Placeholder(locales.AnyHostOrApiExample()).Label(locales.AllowedDomains(i+1)).Style(style.Width(style.Fill), style.MinWidth(0))
+		})
+		label := see(func() string {
+			if v.rows[i].revealed {
+				return locales.Hide()
+			}
+			return locales.Reveal()
+		})
+		uikit.Tip(uikit.SecondaryButton("◉").Label(see(func() string { return locales.SecretRow(label(), i+1) })), see(func() string {
+			return locales.SecretRow(label(), i+1)
+		})).Style(style.Width(34), style.Padding(0)).OnClick(act(func() { v.rows[i].revealed = !v.rows[i].revealed }))
+		uikit.Tip(uikit.SecondaryButton("×").Label(locales.RemoveSecret(i+1)), locales.RemoveSecret(i+1)).
+			Style(style.Width(34), style.Padding(0)).
+			OnClick(act(func() { v.rows = slices.Delete(v.rows, i, i+1) }))
+	})
+}
+
+func (a *app) vaultModal(t *ui.Theme) {
+	c := ui.Current()
 	v := &a.vault
-	if !v.open {
-		return
-	}
-	_, height := c.Size()
-	uikit.Modal(c, &v.open, locales.Vault2(), func() {
-		uikit.DialogColumn(c, uikit.DialogLarge).Height(min(520, height-80)).Children(func() {
-			uikit.DialogTitle(c, locales.Vault2())
-			uikit.Meta(c, locales.UseVaultNameInA())
-			if v.problem != "" {
-				ui.Scroll(c).Grow(1).MinHeight(0).Children(func() {
-					uikit.Callout(c, uikit.CalloutDanger, v.problem, nil)
+	size := c.Size()
+	uikit.Modal(bound(&v.open), locales.Vault2(), func() {
+		uikit.DialogColumn(uikit.DialogLarge).Style(style.Height(func() float32 { return min(520, size.Get().Height-80) })).Children(func() {
+			uikit.DialogTitle(locales.Vault2())
+			uikit.Meta(locales.UseVaultNameInA())
+			ui.Show(see(func() bool { return v.problem != "" }), func() {
+				ui.ScrollView().Style(style.Grow(1), style.MinHeight(0)).Children(func() {
+					uikit.Callout(uikit.CalloutDanger, v.problem, nil)
 				})
-				uikit.DialogFooter(c).Children(func() {
-					if uikit.SecondaryButton(c, locales.Close()).Clicked() {
-						v.open = false
-					}
-					if !v.resetting {
-						if uikit.SecondaryButton(c, locales.ResetVault()).Clicked() {
-							v.resetting = true
-						}
-					} else if uikit.DestructiveButton(c, locales.DeleteAllSecretsAndStart()).Clicked() {
-						a.resetVault()
-					}
+				uikit.DialogFooter().Children(func() {
+					uikit.SecondaryButton(locales.Close()).OnClick(act(func() { v.open = false }))
+					ui.Show(see(func() bool { return v.resetting }), func() {
+						uikit.DestructiveButton(locales.DeleteAllSecretsAndStart()).OnClick(act(a.resetVault))
+					}, func() {
+						uikit.SecondaryButton(locales.ResetVault()).OnClick(act(func() { v.resetting = true }))
+					})
 				})
-				return
-			}
-			where := locales.EncryptedKeyCredentialStore()
-			if v.keyInFile {
-				where = locales.EncryptedKeyNoStore(v.keyPath)
-			}
-			uikit.Meta(c, where)
-			// The rows' scroll leaves the same side room for input focus rings.
-			ui.Row(c).Gap(t.Space(uikit.SpaceM)).Padding(0, t.Space(uikit.SpaceM), 0, t.Space(uikit.SpaceXS)).Children(func() {
-				for i, label := range []string{"NAME", "VALUE", "ALLOWED DOMAINS"} {
-					grow := float32(2)
-					if i == 0 {
-						grow = 1
+			}, func() {
+				where := locales.EncryptedKeyCredentialStore()
+				if v.keyInFile {
+					where = locales.EncryptedKeyNoStore(v.keyPath)
+				}
+				uikit.Meta(where)
+				// The rows' scroll leaves the same side room for input focus rings.
+				ui.Row().Style(style.Gap(t.Space(uikit.SpaceM)), style.Padding(0, t.Space(uikit.SpaceM), 0, t.Space(uikit.SpaceXS))).Children(func() {
+					for i, label := range []string{"NAME", "VALUE", "ALLOWED DOMAINS"} {
+						grow := float32(2)
+						if i == 0 {
+							grow = 1
+						}
+						ui.Box().Style(style.Basis(0), style.Grow(grow), style.MinWidth(0)).Children(func() {
+							uikit.Label(label).Style(style.Width(style.Fill), style.Padding(0, t.Space(uikit.SpaceM)))
+						})
 					}
-					ui.Box(c).Basis(0).Grow(grow).MinWidth(0).Children(func() {
-						uikit.Label(c, label).FillWidth().Padding(0, t.Space(uikit.SpaceM))
+					ui.Box().Style(style.Width(76)) // the two row buttons and the gap between them
+				})
+				ui.ScrollView().Style(style.Grow(1), style.MinHeight(0), style.Width(style.Fill), style.Gap(t.Space(uikit.SpaceM)), style.Padding(0, t.Space(uikit.SpaceM), 0, t.Space(uikit.SpaceXS))).Children(func() {
+					ui.DynamicOn(seeing(func() int { return len(v.rows) }).Get, func(n int) {
+						for i := range n {
+							v.rowEditor(i)
+						}
+						uikit.SecondaryButton(locales.AddSecret()).OnClick(act(func() {
+							v.rows = append(v.rows, vaultRow{})
+						}))
 					})
-				}
-				ui.Box(c).Width(76) // the two row buttons and the gap between them
-			})
-			ui.Scroll(c).Grow(1).MinHeight(0).FillWidth().Gap(t.Space(uikit.SpaceM)).Padding(0, t.Space(uikit.SpaceM), 0, t.Space(uikit.SpaceXS)).Children(func() {
-				remove := -1
-				for i := range v.rows {
-					r := &v.rows[i]
-					ui.Row(c.Key(i)).Gap(t.Space(uikit.SpaceM)).AlignItems(ui.Center).Children(func() {
-						ui.Box(c).Basis(0).Grow(1).MinWidth(0).Children(func() {
-							uikit.Input(c, &r.name).Label(locales.SecretName(i + 1)).Placeholder("api_token").FillWidth().MinWidth(0)
-						})
-						ui.Box(c).Basis(0).Grow(2).MinWidth(0).Children(func() {
-							value := uikit.Input(c, &r.value).Label(locales.SecretValue(i + 1)).Placeholder(locales.Value()).FillWidth().MinWidth(0)
-							if !r.revealed {
-								value.Password()
-							}
-						})
-						ui.Box(c).Basis(0).Grow(2).MinWidth(0).Children(func() {
-							uikit.Input(c, &r.domains).Label(locales.AllowedDomains(i + 1)).Placeholder(locales.AnyHostOrApiExample()).FillWidth().MinWidth(0)
-						})
-						label := locales.Reveal()
-						if r.revealed {
-							label = locales.Hide()
-						}
-						if uikit.Tip(c, uikit.SecondaryButton(c, "◉").Label(locales.SecretRow(label, i+1)), locales.SecretRow(label, i+1)).Width(34).Padding(0).Clicked() {
-							r.revealed = !r.revealed
-						}
-						if uikit.Tip(c, uikit.SecondaryButton(c, "×").Label(locales.RemoveSecret(i+1)), locales.RemoveSecret(i+1)).Width(34).Padding(0).Clicked() {
-							remove = i
-						}
-					})
-				}
-				if remove >= 0 {
-					v.rows = slices.Delete(v.rows, remove, remove+1)
-				}
-				if uikit.SecondaryButton(c, locales.AddSecret()).Clicked() {
-					v.rows = append(v.rows, vaultRow{})
-				}
-			})
-			uikit.Tip(c, uikit.Checkbox(c, &v.scriptsDraft, locales.LetScriptsUsePmVault()),
-				locales.ScriptsCanThenReadAny())
-			if v.editProblem != "" {
-				uikit.ErrorText(c, v.editProblem)
-			}
-			uikit.DialogFooter(c).Children(func() {
-				if uikit.SecondaryButton(c, locales.Cancel()).Clicked() {
-					v.open = false
-				}
-				if uikit.PrimaryButton(c, locales.Save()).Label(locales.SaveVault()).Clicked() {
-					a.saveVault()
-				}
+				})
+				uikit.Tip(uikit.Checkbox(bound(&v.scriptsDraft), locales.LetScriptsUsePmVault()),
+					locales.ScriptsCanThenReadAny())
+				ui.Show(see(func() bool { return v.editProblem != "" }), func() {
+					uikit.ErrorText(see(func() string { return v.editProblem }))
+				})
+				uikit.DialogFooter().Children(func() {
+					uikit.SecondaryButton(locales.Cancel()).OnClick(act(func() { v.open = false }))
+					uikit.PrimaryButton(locales.Save()).Label(locales.SaveVault()).OnClick(act(a.saveVault))
+				})
 			})
 		})
 	})

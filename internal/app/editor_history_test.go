@@ -33,13 +33,13 @@ func TestReopenDiscardedDraftRestoresExactDraftAtItsPosition(t *testing.T) {
 	draft.composeBody = `{"kept":true}`
 	draft.composeHeaders = "X-Kept: yes"
 	last := openCleanTab(a, "Last", "https://example.test/last")
-	tt := ui.NewTester(a.view, 1280, 800)
+	tt := newTester(t, a.view, 1280, 800)
 	tt.Frame()
 	if !draft.dirty() {
 		t.Fatal("the draft to close is not dirty")
 	}
 	a.requestClose(draft)
-	tt.Frame()
+	step(tt)
 	if !tt.HasText(locales.DraftUnsavedTitle(draft.title())) {
 		t.Fatalf("closing a dirty draft did not ask: %v", tt.Texts())
 	}
@@ -90,7 +90,7 @@ func TestTabCloseAsksBeforeDiscarding(t *testing.T) {
 	a := workspaceApp()
 	draft := openCleanTab(a, "Draft", "https://example.test/draft")
 	draft.composeURL = "https://example.test/edited"
-	tt := ui.NewTester(a.view, 1280, 800)
+	tt := newTester(t, a.view, 1280, 800)
 	tt.Frame()
 	if err := tt.Click(locales.CloseTabNamed("Draft")); err != nil {
 		t.Fatal(err)
@@ -116,22 +116,21 @@ func TestTabContextMenuClosesOthers(t *testing.T) {
 	openCleanTab(a, "First", "https://example.test/first")
 	keep := openCleanTab(a, "Keep", "https://example.test/keep")
 	openCleanTab(a, "Last", "https://example.test/last")
-	tt := ui.NewTester(a.view, 1280, 800)
-	tt.SetLocale("en-US")
+	tt := newTester(t, a.view, 1280, 800)
+	setLocale(t, tt, "en-US")
 	tt.Frame()
 	tab, ok := tt.AccessByRole(ui.RoleButton, "Keep")
 	if !ok {
 		t.Fatalf("the Keep tab is not drawn: %v", tt.Texts())
 	}
-	tt.RightClickAt(tab.Bounds.X+20, tab.Bounds.Y+tab.Bounds.H/2)
+	tt.RightClickAt(ui.Point{X: tab.Bounds.X + 20, Y: tab.Bounds.Y + tab.Bounds.H/2})
 	tt.Frame()
-	menu := tt.Menu()
 	for _, want := range []string{locales.Close(), locales.CloseOtherTabs(), locales.CloseTabsToTheRight(), locales.CloseAllTabs(), locales.PinTab(), locales.CopyUrl(), locales.RevealInSidebar()} {
-		if !slices.Contains(menu, want) {
-			t.Fatalf("tab menu lacks %q: %v", want, menu)
+		if _, ok := tt.AccessNamed(want); !ok {
+			t.Fatalf("tab menu lacks %q: %v", want, tt.Texts())
 		}
 	}
-	if err := tt.ChooseMenuItem(locales.CloseOtherTabs()); err != nil {
+	if err := pickMenu(tt, locales.CloseOtherTabs()); err != nil {
 		t.Fatal(err)
 	}
 	tt.Frame()
@@ -147,19 +146,21 @@ func TestTabContextMenuClosesOthers(t *testing.T) {
 	if !ok {
 		t.Fatal("the fixed Live tab is not drawn")
 	}
-	tt.RightClickAt(liveTab.Bounds.X+20, liveTab.Bounds.Y+liveTab.Bounds.H/2)
+	tt.RightClickAt(ui.Point{X: liveTab.Bounds.X + 20, Y: liveTab.Bounds.Y + liveTab.Bounds.H/2})
 	tt.Frame()
-	live := tt.Menu()
-	if slices.Contains(live, locales.Close()) || slices.Contains(live, locales.PinTab()) {
-		t.Fatalf("the fixed Live tab offers Close or Pin: %v", live)
+	if _, ok := tt.AccessNamed(locales.Close()); ok {
+		t.Fatalf("the fixed Live tab offers Close: %v", tt.Texts())
 	}
-	if !slices.Contains(live, locales.CloseAllTabs()) {
-		t.Fatalf("the fixed Live tab lost Close All: %v", live)
+	if _, ok := tt.AccessNamed(locales.PinTab()); ok {
+		t.Fatalf("the fixed Live tab offers Pin: %v", tt.Texts())
+	}
+	if _, ok := tt.AccessNamed(locales.CloseAllTabs()); !ok {
+		t.Fatalf("the fixed Live tab lost Close All: %v", tt.Texts())
 	}
 }
 
 // TestPreviewReplacementForgetsTheOldDocument checks that the single preview
-// slot is truly one document: the next frame must not adopt the replaced
+// slot is truly one document: the tab set must not adopt the replaced
 // preview as a background tab.
 func TestPreviewReplacementForgetsTheOldDocument(t *testing.T) {
 	a := workspaceApp()
@@ -226,7 +227,6 @@ func TestReopenStackKeepsOnlyTheLastTwentyCloses(t *testing.T) {
 	}
 	kept := names[2:]
 	for i, want := range slices.Backward(kept) {
-
 		if !a.reopenClosedDocument() {
 			t.Fatalf("reopen %d failed", i)
 		}
@@ -250,10 +250,10 @@ func TestCloseOthersPromptsEachDirtyTabAndKeepsTheActiveOne(t *testing.T) {
 	second := openCleanTab(a, "Dirty two", "https://example.test/two")
 	second.composeBody = "second edit"
 
-	tt := ui.NewTester(a.view, 1280, 800)
+	tt := newTester(t, a.view, 1280, 800)
 	tt.Frame()
 	a.closeOtherDocuments(keep)
-	tt.Frame()
+	step(tt)
 	if a.closingDocument != first || !tt.HasText(locales.DraftUnsavedTitle(first.title())) {
 		t.Fatalf("first prompt was for %v: %v", a.closingDocument, tt.Texts())
 	}
@@ -324,7 +324,7 @@ func TestCloseSavedLeavesDirtyAndUnsavedTabsOpen(t *testing.T) {
 // input walk the MRU order, but the second press must not reorder it.
 func TestMRUQuickSwitchWalksUntilTheChordEnds(t *testing.T) {
 	a := mruTestApp(t)
-	tt := ui.NewTester(a.view, 1280, 800)
+	tt := newTester(t, a.view, 1280, 800)
 	tt.HoldModifiers(ui.Ctrl)
 	tt.Frame()
 	for _, want := range []string{"B", "C"} {
@@ -336,7 +336,7 @@ func TestMRUQuickSwitchWalksUntilTheChordEnds(t *testing.T) {
 	}
 	// Releasing Ctrl commits C, so the next separate chord starts there.
 	tt.HoldModifiers(0)
-	tt.Frame()
+	step(tt)
 	if a.mruPending {
 		t.Fatal("the quick-switch pick was not committed on Ctrl release")
 	}
@@ -352,13 +352,16 @@ func TestMRUQuickSwitchWalksUntilTheChordEnds(t *testing.T) {
 // and editing there makes B most recent, so the next Ctrl+Tab returns to A.
 func TestMRUQuickSwitchCommitsPickOnEdit(t *testing.T) {
 	a := mruTestApp(t)
-	tt := ui.NewTester(a.view, 1280, 800)
+	tt := newTester(t, a.view, 1280, 800)
 	tt.Frame()
 	tt.Key(ui.Ctrl, ui.KeyTab)
 	tt.Frame()
 	b := a.requestDocument
 	if b.title() != "B" {
 		t.Fatalf("Ctrl+Tab switched to %q, want B", b.title())
+	}
+	if err := tt.Click(locales.Url()); err != nil {
+		t.Fatal(err)
 	}
 	before := b.composeURL
 	tt.Type("?edited=1")
@@ -383,7 +386,7 @@ func TestMRUQuickSwitchFromLiveStepsPastLive(t *testing.T) {
 	if want.title() != "A" {
 		t.Fatalf("the newest request tab is %q", want.title())
 	}
-	tt := ui.NewTester(a.view, 1280, 800)
+	tt := newTester(t, a.view, 1280, 800)
 	tt.Frame()
 	tt.Key(ui.Ctrl, ui.KeyTab)
 	tt.Frame()
@@ -404,7 +407,7 @@ func TestMRUQuickSwitchReturnsToActivatedLive(t *testing.T) {
 		t.Fatalf("activation left %q on page %v, want B", a.requestDocument.title(), a.page)
 	}
 
-	tt := ui.NewTester(a.view, 1280, 800)
+	tt := newTester(t, a.view, 1280, 800)
 	tt.Frame()
 	tt.Key(ui.Ctrl, ui.KeyTab)
 	tt.Frame()
@@ -443,7 +446,7 @@ func TestMRUQuickSwitchVisitsRecentTabs(t *testing.T) {
 		t.Fatalf("the test started at %q", got)
 	}
 
-	tt := ui.NewTester(a.view, 1280, 800)
+	tt := newTester(t, a.view, 1280, 800)
 	tt.Frame()
 	for _, want := range []string{"C", "B"} {
 		tt.Key(ui.Ctrl, ui.KeyTab)
@@ -526,8 +529,8 @@ func TestTabContextMenuScreenshots(t *testing.T) {
 			a.closeDocument(a.requestDocument)
 			a.activateDocument(saved)
 
-			tt := ui.NewTester(a.view, 1280, 800)
-			tt.SetLocale("en-US")
+			tt := newTester(t, a.view, 1280, 800)
+			setLocale(t, tt, "en-US")
 			tt.SetScale(2)
 			tt.Frame()
 			if err := tt.Click(locales.RequestOptions()); err != nil {

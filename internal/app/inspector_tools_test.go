@@ -15,17 +15,38 @@ import (
 	"github.com/baba983/vscroxy/internal/capture"
 	"github.com/baba983/vscroxy/internal/uikit"
 	"github.com/baba983/vscroxy/locales"
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 )
 
 func TestTimingWaterfallUsesOffsetsAndPreservesEvidence(t *testing.T) {
 	a := workspaceApp()
 	snapshotTiming(a)
-	var tcpColor ui.Color
-	tt := ui.NewTester(func(c *ui.Context) {
+	var tcpColor s.Color
+	prevWindow, prevTick := lastWindow.Load(), beforeTick
+	// The view is built once, so the waterfall is remade when the flow's
+	// timing evidence changes, as the app's own view keys it.
+	type timingKey struct {
+		at             *capture.Timing
+		wait, download int
+	}
+	tt := newTester(t, func() {
+		// This bare view is the window the app shows, as app.view would be.
+		c := ui.Current()
+		lastWindow.Store(c)
+		beforeTick = a.beforeTick
 		tcpColor = uikit.Colors(c.Theme()).MethodPost
-		ui.Column(c).Fill().Children(func() { a.timingView(c, a.flows[0]) })
+		ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill)).Children(func() {
+			ui.DynamicOn(seeing(func() timingKey {
+				f := a.flows[0]
+				return timingKey{at: f.timing, wait: f.wait, download: f.download}
+			}).Get, func(timingKey) { a.timingView(a.flows[0]) })
+		})
 	}, 800, 1000)
+	t.Cleanup(func() {
+		lastWindow.Store(prevWindow)
+		beforeTick = prevTick
+	})
 	r, ok := tt.Find("Timing phase 4: TCP handshake")
 	if !ok {
 		t.Fatal("TCP bar missing: ", tt.Texts())
@@ -41,29 +62,29 @@ func TestTimingWaterfallUsesOffsetsAndPreservesEvidence(t *testing.T) {
 	a.flows[0].timing = &capture.Timing{TotalNS: 450_000, Reused: true, Truncated: true, Phases: []capture.TimingPhase{
 		{Name: "TCP", StartNS: 50_000, DurationNS: 400_000, Failed: true, Incomplete: true},
 	}}
-	tt.Frame()
+	step(tt)
 	for _, text := range []string{"Timing waterfall", "0.45 ms", "0.40 ms", "Failed", "Open", "Upstream connection reused", "Trace limit reached"} {
 		if !tt.HasText(text) {
 			t.Fatalf("lost %q: %v", text, tt.Texts())
 		}
 	}
 	a.flows[0].timing = &capture.Timing{Phases: []capture.TimingPhase{{Name: "Proxy"}}}
-	tt.Frame()
+	step(tt)
 	if !tt.HasText("Timing waterfall") || !tt.HasText("0.00 ms") {
 		t.Fatal("a real zero-duration observation was treated as missing")
 	}
 	a.flows[0].timing = &capture.Timing{TotalNS: 1, Phases: []capture.TimingPhase{{Name: "TCP", StartNS: 1, DurationNS: 1}}}
-	tt.Frame()
+	step(tt)
 	if !tt.HasText("Invalid timing data") {
 		t.Fatal("out-of-range imported timing was rendered as evidence")
 	}
 	a.flows[0].timing, a.flows[0].wait, a.flows[0].download = nil, 0, 0
-	tt.Frame()
+	step(tt)
 	if !tt.HasText("No timing for this flow") {
 		t.Fatal("missing trace was fabricated")
 	}
 	a.flows[0].wait, a.flows[0].download = 250, 50
-	tt.Frame()
+	step(tt)
 	if !tt.HasText("Aggregate timing only") || tt.HasText("Timing waterfall") {
 		t.Fatal("aggregate imports were presented as measured phase traces")
 	}
@@ -107,7 +128,9 @@ func TestInspectorCookiesPreserveScopeAndMaskValues(t *testing.T) {
 	a.workbench.focused = true
 	a.flows[0].respHeader["Set-Cookie"] = []string{"sid=top-secret; Path=/; Secure; HttpOnly; SameSite=None; Partitioned; Expires=Wed, 21 Oct 2037 07:28:00 GMT", "sid=other-secret; Path=/admin; Max-Age=0", "invalid"}
 	a.inspect.ready, a.inspect.tab[1] = true, resViewCookies
-	tt := ui.NewTester(a.view, 1280, 800)
+	tt := newTester(t, a.view, 1280, 800)
+	// The panes take their room on the first tick, not in the build.
+	step(tt)
 	if tt.HasText("top-secret") || !tt.HasText("2 cookies · captured headers") || !tt.HasText("1 invalid cookie headers; inspect Raw for original bytes") {
 		t.Fatal(tt.Texts())
 	}
@@ -134,7 +157,7 @@ func TestInspectorCookiesPreserveScopeAndMaskValues(t *testing.T) {
 		t.Fatal(err)
 	}
 	a.picked = 1
-	tt.Frame()
+	step(tt)
 	if a.inspect.reveal != [2]bool{} {
 		t.Fatal("cookie reveal survived changing exchange")
 	}
@@ -148,7 +171,7 @@ func TestInspectorDecodeSelectionDoesNotChangeBody(t *testing.T) {
 	a.flows[0].resBody = "prefix aGVsbG8 suffix"
 	a.flows[0].respHeader = http.Header{"Content-Type": {"text/plain"}}
 	openResponseBody(a)
-	tt := ui.NewTester(a.view, 1280, 800)
+	tt := newTester(t, a.view, 1280, 800)
 	reader := a.bodyText[0]
 	start := strings.Index(reader.Buffer.String(), "aGVsbG8")
 	reader.Select(start, start+7)
@@ -192,9 +215,9 @@ func waitInspection(t *testing.T, tt *ui.Tester, ready func() bool) {
 			t.Fatal("inspection did not settle: ", tt.Texts())
 		}
 		runtime.Gosched()
-		tt.Frame()
+		step(tt)
 	}
-	tt.Frame()
+	step(tt)
 }
 
 func TestInspectorJSONQueryReadsCompleteSideAndKeepsSource(t *testing.T) {
@@ -219,7 +242,7 @@ func TestInspectorJSONQueryReadsCompleteSideAndKeepsSource(t *testing.T) {
 				a.response = &capture.Flow{Status: 200, ResponseBody: "{", ResponseBodyFile: path, ResponseBodySize: len(body)}
 			}
 			t.Cleanup(a.jsonQuery.job.stop)
-			tt := ui.NewTester(a.view, 1280, 800)
+			tt := newTester(t, a.view, 1280, 800)
 			menu := side + " pane options"
 			if side == "Sent" {
 				menu = "Response body format"
@@ -277,7 +300,7 @@ func TestInspectorJSONQueryErrorsCancellationAndNewSource(t *testing.T) {
 	a := workspaceApp()
 	a.openJSONQuery(inspectionBody{text: `{"n":1}`, size: 200})
 	t.Cleanup(a.jsonQuery.job.stop)
-	tt := ui.NewTester(a.view, 960, 600)
+	tt := newTester(t, a.view, 960, 600)
 	if err := tt.Click("Run query"); err != nil {
 		t.Fatal(err)
 	}
@@ -287,10 +310,16 @@ func TestInspectorJSONQueryErrorsCancellationAndNewSource(t *testing.T) {
 	}
 	a.openJSONQuery(inspectionBody{text: `null`})
 	a.jsonQuery.dialect, a.jsonQuery.expression = "jq", "last(repeat(empty))"
-	tt.Frame()
-	if err := tt.Click("Run query"); err != nil {
-		t.Fatal(err)
-	}
+	step(tt)
+	// A query the run button starts is bounded by its one-second budget, and
+	// a loaded runner can take longer than that to find and click Cancel, so
+	// the answer would remove the button first. Start a job that waits for
+	// its context instead: Cancel is then the only thing that can end it.
+	a.jsonQuery.job.start(a.invalidate, func(ctx context.Context) inspectionResult {
+		<-ctx.Done()
+		return inspectionResult{err: ctx.Err()}
+	})
+	step(tt)
 	if err := tt.Click("Cancel query"); err != nil {
 		t.Fatal(err)
 	}
@@ -308,7 +337,7 @@ func TestInspectorJSONQueryErrorsCancellationAndNewSource(t *testing.T) {
 	}
 	a.openJSONQuery(inspectionBody{text: `{"new":73}`})
 	a.jsonQuery.dialect, a.jsonQuery.expression = "jq", ".new"
-	tt.Frame()
+	step(tt)
 	if err := tt.Click("Run query"); err != nil {
 		t.Fatal(err)
 	}
@@ -336,7 +365,7 @@ func TestBodyViewReadsTheDraftAsAFormOrProtobuf(t *testing.T) {
 				a.structured[1].stop()
 				a.protobuf.stop()
 			})
-			tt := ui.NewTester(a.view, 1280, 800)
+			tt := newTester(t, a.view, 1280, 800)
 			waitInspection(t, tt, func() bool { return a.structured[1].job.answers == nil })
 			// The editor is the Body view until a format is chosen; the choice
 			// reads the draft's own bytes without changing them.
@@ -401,7 +430,7 @@ func TestInspectorStructuredBodiesAutoCopyAndOriginal(t *testing.T) {
 					a.requestDocument.structured.stop()
 				}
 			})
-			tt := ui.NewTester(a.view, 1280, 800)
+			tt := newTester(t, a.view, 1280, 800)
 			reader := &a.structured[side]
 			if strings.HasPrefix(tc.name, "sent") {
 				reader = &a.requestDocument.structured
@@ -444,7 +473,8 @@ func TestInspectorStructuredErrorsRemainVisibleAndResetOnNewFlow(t *testing.T) {
 	// MessagePack decoder, not confuse its optional format index with protobuf.
 	a.flows[0].resBody, a.flows[0].respHeader = "\x08\x01", http.Header{"Content-Type": {"application/msgpack"}}
 	t.Cleanup(a.structured[0].stop)
-	tt := ui.NewTester(a.view, 960, 600)
+	tt := newTester(t, a.view, 960, 600)
+	step(tt)
 	waitInspection(t, tt, func() bool { return a.structured[0].job.answers == nil })
 	if !tt.HasText("MessagePack requires exactly one value") {
 		t.Fatal(tt.Texts())
@@ -460,7 +490,7 @@ func TestInspectorStructuredErrorsRemainVisibleAndResetOnNewFlow(t *testing.T) {
 	}
 	a.flows[1].resBody, a.flows[1].respHeader = "x=next", http.Header{"Content-Type": {"application/x-www-form-urlencoded"}}
 	a.picked = 1
-	tt.Frame()
+	step(tt)
 	waitInspection(t, tt, func() bool { return a.structured[0].job.answers == nil })
 	if !tt.HasText("1 form fields · original order") || tt.HasText("MessagePack requires exactly one value") {
 		t.Fatal("new flow retained the old decoder/error: ", tt.Texts())
@@ -482,7 +512,7 @@ func TestInspectorJSONColumnsReadCompleteBodiesSortAndReplace(t *testing.T) {
 	req := customColumn{Source: sourceRequestJSON, Name: "/id"}
 	a.setCustomColumns([]customColumn{large, small, req})
 	a.sort = ui.SortOrder{Column: large.id()}
-	tt := ui.NewTester(a.view, 1280, 800)
+	tt := newTester(t, a.view, 1280, 800)
 	settle := func() {
 		waitInspection(t, tt, func() bool {
 			return a.columnRead.answers == nil && len(a.columnRead.queue) == 0 && !a.columnRead.dirty
@@ -495,13 +525,13 @@ func TestInspectorJSONColumnsReadCompleteBodiesSortAndReplace(t *testing.T) {
 	// A changed body cannot keep a prior answer; malformed data is visible.
 	a.flows[1].resBody = `{"ID":1,"ID":2}`
 	a.applyFilter()
-	tt.Frame()
+	step(tt)
 	settle()
 	if !tt.HasText("Unavailable") || a.columnValue(large, a.flows[1]) != "" {
 		t.Fatal("malformed source kept old value", tt.Texts())
 	}
 	a.setCustomColumns([]customColumn{{Source: sourceQuery, Name: "page"}})
-	tt.Frame()
+	step(tt)
 	if tt.HasText("Unavailable") || tt.HasText("9007199254740993") || a.flows[0].resBody != "preview is not JSON" {
 		t.Fatal("removed column persisted, or capture was changed")
 	}
@@ -520,7 +550,7 @@ func TestInspectorGraphQLOperationsSelectFilterAndInvalidate(t *testing.T) {
 	a.flows[1].method, a.flows[1].url = "GET", "https://api.example.com/graphql?query="+url.QueryEscape(`query Search { items { id } }`)
 	a.setCustomColumns([]customColumn{graphqlColumn})
 	a.sort = ui.SortOrder{Column: graphqlColumn.id()}
-	tt := ui.NewTester(a.view, 1280, 800)
+	tt := newTester(t, a.view, 1280, 800)
 	settle := func() {
 		waitInspection(t, tt, func() bool {
 			return a.columnRead.answers == nil && len(a.columnRead.queue) == 0 && !a.columnRead.dirty
@@ -534,7 +564,7 @@ func TestInspectorGraphQLOperationsSelectFilterAndInvalidate(t *testing.T) {
 	a.setCustomColumns(nil)
 	a.filterTriage.Operation = "Save"
 	a.applyFilter()
-	tt.Frame()
+	step(tt)
 	settle()
 	if got := visibleIDs(a); len(got) != 1 || got[0] != a.flows[0].id {
 		t.Fatal("operation filter depends on visible column: ", got)
@@ -556,7 +586,7 @@ func TestInspectorGraphQLOperationsSelectFilterAndInvalidate(t *testing.T) {
 	if len(a.visible) != 0 {
 		t.Fatal("stale operation matched changed metadata")
 	}
-	tt.Frame()
+	step(tt)
 	settle()
 	a.filterTriage.Operation = "Renamed"
 	a.applyFilter()
@@ -568,21 +598,21 @@ func TestInspectorGraphQLOperationsSelectFilterAndInvalidate(t *testing.T) {
 	a.flows[1].reqHeader = http.Header{"Content-Type": {"application/json"}}
 	a.flows[1].reqBody = `[{"query":"query Renamed { a }"},{"query":"{ b }"}]`
 	a.applyFilter()
-	tt.Frame()
+	step(tt)
 	settle()
 	if len(a.visible) != 1 {
 		t.Fatal("selected batch member did not match")
 	}
 	a.flows[1].reqBody = `[{"query":"query Renamed { a }"},{"query":"not GraphQL"}]`
 	a.setCustomColumns([]customColumn{graphqlColumn})
-	tt.Frame()
+	step(tt)
 	settle()
 	if len(a.visible) != 0 {
 		t.Fatal("partial batch result matched")
 	}
 	a.filterTriage.Operation = ""
 	a.applyFilter()
-	tt.Frame()
+	step(tt)
 	if !tt.HasText("Unavailable") || a.flows[0].reqBody != "incomplete preview" {
 		t.Fatal("parse failure not visible, or inspection changed the capture")
 	}
@@ -591,7 +621,7 @@ func TestInspectorGraphQLOperationsSelectFilterAndInvalidate(t *testing.T) {
 func TestDecoderShowsKeyValueTableAndInlineImage(t *testing.T) {
 	a := workspaceApp()
 	a.decoder = quickDecoder{open: true, kind: "Key-value", input: "name=vscroxy&port=8080"}
-	tt := ui.NewTester(a.view, 1100, 800)
+	tt := newTester(t, a.view, 1100, 800)
 	if err := tt.Click("Decode"); err != nil {
 		t.Fatal(err)
 	}

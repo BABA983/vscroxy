@@ -2,6 +2,7 @@ package uikit
 
 import (
 	"github.com/baba983/vscroxy/locales"
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 )
 
@@ -11,11 +12,11 @@ import (
 // The text sits in a row that centres it: MyGo draws text from the top of a
 // text box, so a text given the height alone sat a few points high beside
 // another line, as the SSE dialog's title did.
-func StatusPill(c *ui.Context, label string, foreground ui.Color) ui.Element {
-	t := c.Theme()
-	return ui.Row(c).Height(HeightControlSmall).Padding(0, t.Space(SpaceS)).AlignItems(ui.Center).
-		Radius(HeightControlSmall / 2).Children(func() {
-		ui.Text(c, label).FontSize(Scaled(TextSmall)).FontFeatures("tnum").SingleLine().TextColor(foreground)
+func StatusPill(label string, foreground s.Color) ui.Element {
+	c := ui.Current()
+	t := ui.Untrack(c.Theme)
+	return ui.Row().Style(s.Height(HeightControlSmall), s.Padding(0, t.Space(SpaceS)), s.Align(s.Center), s.Radius(HeightControlSmall/2)).Children(func() {
+		ui.Text(label).Style(s.FontSize(Scaled(TextSmall)), s.FontFeatures("tnum"), s.SingleLine(true), s.TextColor(foreground))
 	})
 }
 
@@ -23,45 +24,36 @@ func StatusPill(c *ui.Context, label string, foreground ui.Color) ui.Element {
 // writes it. A filter is not a selection, so the chip is a neutral face. A
 // click on its text runs edit, which turns it back into text to change; a
 // condition with no syntax passes nil and has no such button. The × runs
-// remove. Both run after the chip is built.
-func QueryChip(c *ui.Context, text string, edit, remove func()) ui.Element {
-	t, p := c.Theme(), Colors(c.Theme())
-	return ui.Row(c.Key("query-chip:"+text)).Height(HeightChip).Shrink(0).Padding(0, t.Space(SpaceHair)).Gap(0).
-		AlignItems(ui.Center).Radius(RadiusInner).Background(p.Muted).Children(func() {
+// remove.
+func QueryChip(text string, edit, remove func()) ui.Element {
+	c := ui.Current()
+	t := ui.Untrack(c.Theme)
+	return ui.Row().Key("query-chip:"+text).Style(s.Height(HeightChip), s.NoShrink(true), s.Padding(0, t.Space(SpaceHair)), s.Gap(0), s.Align(s.Center), s.Radius(RadiusInner), s.Background(P.Muted)).Children(func() {
 		label := func() {
-			ui.Text(c, text).Font(FontMono).FontSize(Scaled(TextData)).TextColor(t.Text).SingleLine()
+			ui.Text(text).Style(s.Font(FontMono), s.FontSize(Scaled(TextData)), s.TextColor(s.Palette.Text), s.SingleLine(true))
 		}
 		if edit == nil {
-			ui.Row(c).Padding(0, t.Space(SpaceXS)).Children(label)
+			ui.Row().Style(s.Padding(0, t.Space(SpaceXS))).Children(label)
 		} else {
-			b := Tip(c, ui.ButtonBase(c).Label(locales.QueryEditLabel(text)), locales.QueryEditTip(text)).
-				Height(HeightChip).Padding(0, t.Space(SpaceXS)).Radius(RadiusInner).AlignItems(ui.Center)
-			if b.Hovered() {
-				b.Background(p.MutedHover)
-			}
+			b := Tip(ui.ButtonBase().Label(locales.QueryEditLabel(text)), locales.QueryEditTip(text)).
+				Style(s.Height(HeightChip), s.Padding(0, t.Space(SpaceXS)), s.Radius(RadiusInner), s.Align(s.Center), s.Hover(s.Background(P.MutedHover)))
 			b.Children(label)
-			if b.Clicked() {
-				edit()
-			}
+			b.OnClick(edit)
 		}
-		x := Tip(c, ui.ButtonBase(c).Label(locales.QueryRemoveLabel(text)), locales.QueryRemoveTip(text)).
-			Size(HeightChip, HeightChip).Radius(RadiusInner).Justify(ui.Center).AlignItems(ui.Center).TextColor(t.TextMuted)
-		if x.Hovered() {
-			x.Background(p.MutedHover)
-		}
-		x.Children(func() { ui.Icon(c, closeIcon).Size(IconInline, IconInline) })
-		if x.Clicked() {
-			remove()
-		}
+		x := Tip(ui.ButtonBase().Label(locales.QueryRemoveLabel(text)), locales.QueryRemoveTip(text)).
+			Style(s.Width(HeightChip), s.Height(HeightChip), s.Radius(RadiusInner), s.Justify(s.Center), s.Align(s.Center), s.TextColor(s.Palette.TextMuted),
+				s.Hover(s.Background(P.MutedHover)))
+		x.Children(func() { ui.Icon(closeIcon).Style(s.Width(IconInline), s.Height(IconInline)) })
+		x.OnClick(remove)
 	})
 }
 
 // MethodLabel is a method where it names the row's data: the URL bar, a tab
 // or a table cell. It stays at the data size, so it reads as the row's own
-// text.
-func MethodLabel(c *ui.Context, method string) ui.Element {
-	return ui.Text(c, method).Font(FontMono).FontSize(Scaled(TextData)).FontWeight(WeightMedium).
-		TextColor(MethodColor(method, c.Theme())).SingleLine()
+// text. method is a string, or a binding the label and its ink follow.
+func MethodLabel[V ui.StringValue](method V) ui.Element {
+	m := String(method)
+	return ui.Text(m).Style(s.Font(FontMono), s.FontSize(Scaled(TextData)), s.FontWeight(s.Weight(WeightMedium)), s.TextColor(func() s.Color { return methodColor(m(), &P) }), s.SingleLine(true))
 }
 
 // MethodTagSize is a method tag's size in the collection tree: much smaller
@@ -72,7 +64,7 @@ const MethodTagSize = 10
 // MethodTag is a method as the collection tree's short column names it:
 // monospace at weight 600 in the method's colour. Use MethodLabel everywhere
 // the method is the row's own data.
-func MethodTag(c *ui.Context, method string) ui.Element {
-	return ui.Text(c, method).Font(FontMono).FontSize(Scaled(MethodTagSize)).FontWeight(600).
-		TextColor(MethodColor(method, c.Theme())).SingleLine()
+func MethodTag[V ui.StringValue](method V) ui.Element {
+	m := String(method)
+	return ui.Text(m).Style(s.Font(FontMono), s.FontSize(Scaled(MethodTagSize)), s.FontWeight(600), s.TextColor(func() s.Color { return methodColor(m(), &P) }), s.SingleLine(true))
 }

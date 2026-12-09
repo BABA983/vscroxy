@@ -18,7 +18,7 @@ func TestRunnerResultsListHasAnAccessibleName(t *testing.T) {
 	a.requests = nil
 	a.runner.open = true
 	a.runner.load(nil)
-	tt := ui.NewTester(a.view, 1280, 800)
+	tt := newTester(t, a.view, 1280, 800)
 	tt.Frame()
 	label := locales.RunnerResults(0, 0)
 	if _, ok := tt.AccessByRole(ui.RoleList, label); !ok {
@@ -49,17 +49,17 @@ func TestSetupGuideExpandedLastStepClearsTheViewport(t *testing.T) {
 	a.systemProxy.checked = true
 	a.systemProxy.read = func(string) system.ProxyCheck { return system.ProxyCheck{Status: system.ProxyOff} }
 	a.iconLookup = func(string) ([]byte, bool) { return nil, false }
-	tt := ui.NewTester(a.view, 1280, 800)
+	tt := newTester(t, a.view, 1280, 800)
 	tt.Frame()
 	first, ok := tt.Find("Step 1: Start capturing")
 	if !ok {
 		t.Fatalf("the expanded guide has no first step: %v", tt.Texts())
 	}
 	for range 4 {
-		tt.Scroll(first.X+first.W/2, first.Y+first.H/2, 0, 10000)
+		tt.Scroll(ui.Point{X: first.X + first.W/2, Y: first.Y + first.H/2}, 0, 10000)
 		tt.Frame()
 	}
-	viewport, ok := tt.Access("Setup guide")
+	viewport, ok := tt.AccessNamed("Setup guide")
 	if !ok || viewport.Bounds.H <= 0 {
 		t.Fatalf("no guide viewport: %+v %v", viewport.Bounds, ok)
 	}

@@ -6,6 +6,7 @@ import (
 
 	"github.com/baba983/vscroxy/internal/uikit"
 	"github.com/baba983/vscroxy/locales"
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 )
 
@@ -34,95 +35,153 @@ func (a *app) openCollectionRecording(collection, host, process string) {
 	}
 }
 
-func (a *app) collectionRecordingModal(c *ui.Context, t *ui.Theme) {
+func (a *app) collectionRecordingModal(t *ui.Theme) {
 	w := &a.recordCollectionUI
-	if !w.open {
-		return
+	open := bound(&w.open)
+	record := func() *collectionRecording { return a.collectionRecording }
+	running := func() bool {
+		s := record()
+		return s != nil && (s.Active || s.Busy)
 	}
-	if s := a.collectionRecording; s != nil && (s.Active || s.Busy) {
-		// Automation can start while this form is already open. Disabled
-		// controls must show the actual scope, not an older local draft.
-		w.collection, w.environment = s.Collection, s.Environment
-		w.hosts, w.apps = strings.Join(s.Hosts, "\n"), strings.Join(s.Apps, "\n")
+	// Automation can start while this form is already open: the draft shows
+	// the scope that runs, not an older local one.
+	type recordingKey struct {
+		recording *collectionRecording
+		active    bool
+		busy      bool
 	}
-	uikit.Modal(c, &w.open, locales.RecordIntoCollection2(), func() {
-		uikit.DialogColumn(c, uikit.DialogMedium).Children(func() {
-			uikit.DialogTitle(c, locales.RecordIntoCollection2())
-			s := a.collectionRecording
-			running := s != nil && (s.Active || s.Busy)
-			ui.Scroll(c).MinHeight(0).Shrink(1).Gap(t.Space(uikit.SpaceL)).Padding(0, t.Space(uikit.SpaceXS)).Children(func() {
-				if s != nil {
-					state := locales.Stopped()
-					if s.Active {
-						state = locales.RecordingState()
-					} else if s.Busy {
-						state = locales.StoppingWaitingForBody()
-					}
-					uikit.Body(c, state+" · "+s.Collection).FontWeight(500)
-					uikit.Meta(c, locales.RecordingSummary(s.Added, s.Updated, s.Skipped, s.Discarded, len(s.queue)))
-					if s.Problem != "" {
-						uikit.Callout(c, uikit.CalloutDanger, s.Problem, nil)
-					}
-					if !running {
-						uikit.SecondaryButton(c, locales.ReviewRecordedTokenLinks()).Disabled(len(s.evidence) == 0).OnClick(func() {
-							w.open = false
-							a.openTokenLinks(s.evidence)
-						})
-					}
-					uikit.Hint(c, locales.TokenLinkEvidenceIsBounded())
-				}
-				ui.Column(c).Gap(t.Space(uikit.SpaceL)).Disabled(running).Children(func() {
-					ui.Field(c, locales.DestinationCollection(), func() {
-						ui.Row(c).Gap(t.Space(uikit.SpaceM)).Children(func() {
-							uikit.Input(c, &w.collection).Label(locales.RecordingCollection()).Grow(1).MinWidth(0)
-							uikit.MenuSelect(c, locales.ChooseExisting(), func(m *ui.Menu) {
-								for _, name := range a.collectionNames() {
-									if name != "" && m.Item(name).Chosen() {
-										w.collection = name
-									}
+	first := true
+	ui.Watch(see(func() recordingKey {
+		s := record()
+		return recordingKey{recording: s, active: s != nil && s.Active, busy: s != nil && s.Busy}
+	}), func(key, _ recordingKey) {
+		if first {
+			first = false
+			return
+		}
+		if key.recording == nil || !key.active && !key.busy {
+			return
+		}
+		w.collection, w.environment = key.recording.Collection, key.recording.Environment
+		w.hosts, w.apps = strings.Join(key.recording.Hosts, "\n"), strings.Join(key.recording.Apps, "\n")
+		changed()
+	})
+	uikit.Modal(open, locales.RecordIntoCollection2(), func() {
+		uikit.DialogColumn(uikit.DialogMedium).Children(func() {
+			uikit.DialogTitle(locales.RecordIntoCollection2())
+			// A recording that starts or stops changes what the form offers,
+			// never the traffic its counters report.
+			ui.DynamicOn(seeing(func() bool { return running() }).Get, func(isRunning bool) {
+				s := record()
+				// The form is taller than a short window: the scroll takes
+				// the room the title and the footer leave, and the footer
+				// stays in reach.
+				size := ui.Current().Size()
+				ui.ScrollView().Style(style.MinHeight(0), style.Grow(1), style.Shrink(1),
+					style.MaxHeight(func() float32 { return max(160, size.Get().Height*0.55) }),
+					style.Gap(t.Space(uikit.SpaceL)), style.Padding(0, t.Space(uikit.SpaceXS))).Children(func() {
+					if s != nil {
+						uikit.Body(see(func() string {
+							s := record()
+							if s == nil {
+								return locales.Stopped()
+							}
+							state := locales.Stopped()
+							if s.Active {
+								state = locales.RecordingState()
+							} else if s.Busy {
+								state = locales.StoppingWaitingForBody()
+							}
+							return state + " · " + s.Collection
+						})).Style(style.FontWeight(500))
+						uikit.Meta(see(func() string {
+							s := record()
+							if s == nil {
+								return ""
+							}
+							return locales.RecordingSummary(s.Added, s.Updated, s.Skipped, s.Discarded, len(s.queue))
+						}))
+						ui.Show(seeing(func() bool { s := record(); return s != nil && s.Problem != "" }), func() {
+							uikit.Callout(uikit.CalloutDanger, see(func() string {
+								if s := record(); s != nil {
+									return s.Problem
 								}
-							})
+								return ""
+							}), nil)
 						})
-					}).Description(locales.NewOrExistingCollectionFolder())
-					ui.Field(c, locales.VariableEnvironment(), func() {
-						uikit.Select(c, &w.environment, a.envNames()).Label(locales.RecordingEnvironment())
-					}).Description(locales.ExistingEnvironmentRecordingDoesNot())
-					if len(a.envs) == 0 {
-						uikit.Hint(c, locales.CreateAnEnvironmentBeforeStarting())
-					}
-					uikit.SecondaryButton(c, locales.ManageEnvironments()).OnClick(func() { w.open = false; a.openVars() })
-					ui.Field(c, locales.HostsOnePerLine(), func() {
-						uikit.TextArea(c, &w.hosts).Label(locales.RecordingHosts()).Height(60).Placeholder("api.example.com\nlocalhost:3000")
-					}).Description(locales.ExactHostnameAnyPortOr())
-					ui.Field(c, locales.AppsOnePerLine(), func() {
-						uikit.TextArea(c, &w.apps).Label(locales.RecordingApps()).Height(60).Placeholder(locales.Browser())
-					}).Description(locales.ExactSidebarAppLabelsEmpty())
-				})
-				uikit.Hint(c, locales.NewAmbientHttpTrafficOnly())
-				uikit.Hint(c, locales.AuthCookieApiKeyHeaders())
-				if !running {
-					uikit.Checkbox(c, &w.reviewed, locales.UnderstandCaptureSavedLocally())
-				}
-				if w.problem != "" {
-					uikit.Callout(c, uikit.CalloutDanger, w.problem, nil)
-				}
-			})
-			uikit.DialogFooter(c).Children(func() {
-				uikit.Meta(c, locales.StopDiscardsUnsavedWorkSaved()).Grow(1).MinWidth(0)
-				uikit.SecondaryButton(c, locales.Close()).OnClick(func() { w.open = false })
-				if s != nil && s.Active {
-					uikit.PrimaryButton(c, locales.StopCollectionRecording()).OnClick(func() { a.stopCollectionRecording("") })
-				} else {
-					uikit.PrimaryButton(c, locales.StartCollectionRecording()).Disabled(running || !w.reviewed || w.environment == "").OnClick(func() {
-						err := a.startCollectionRecording(collectionRecordingConfig{Collection: cleanPath(w.collection), Environment: w.environment, Hosts: captureLines(w.hosts), Apps: captureLines(w.apps)})
-						if err != nil {
-							w.problem = err.Error()
-							return
+						if !isRunning {
+							uikit.SecondaryButton(locales.ReviewRecordedTokenLinks()).
+								Disabled(see(func() bool { s := record(); return s == nil || len(s.evidence) == 0 })).
+								OnClick(act(func() {
+									w.open = false
+									if s := record(); s != nil {
+										a.openTokenLinks(s.evidence)
+									}
+								}))
 						}
-						w.problem, w.open = "", false
-						a.done(locales.RecordingInto(w.collection))
+						uikit.Hint(locales.TokenLinkEvidenceIsBounded())
+					}
+					ui.Column().Style(style.Gap(t.Space(uikit.SpaceL))).Disabled(isRunning).Children(func() {
+						ui.Field(locales.DestinationCollection(), func() {
+							ui.Row().Style(style.Gap(t.Space(uikit.SpaceM))).Children(func() {
+								uikit.Input(bound(&w.collection)).Style(style.Grow(1), style.MinWidth(0)).Label(locales.RecordingCollection())
+								uikit.MenuSelect(locales.ChooseExisting(), func(m *ui.Menu) {
+									for _, name := range a.collectionNames() {
+										if name != "" {
+											name := name
+											m.Item(name).OnClick(act(func() { w.collection = name }))
+										}
+									}
+								})
+							})
+						}).Description(locales.NewOrExistingCollectionFolder())
+						ui.Field(locales.VariableEnvironment(), func() {
+							uikit.Select(bound(&w.environment), a.envNames()).Label(locales.RecordingEnvironment())
+						}).Description(locales.ExistingEnvironmentRecordingDoesNot())
+						if len(a.envs) == 0 {
+							uikit.Hint(locales.CreateAnEnvironmentBeforeStarting())
+						}
+						uikit.SecondaryButton(locales.ManageEnvironments()).OnClick(act(func() {
+							w.open = false
+							a.openVars()
+						}))
+						ui.Field(locales.HostsOnePerLine(), func() {
+							uikit.TextArea(bound(&w.hosts)).Placeholder("api.example.com\nlocalhost:3000").
+								Style(style.Height(60)).Label(locales.RecordingHosts())
+						}).Description(locales.ExactHostnameAnyPortOr())
+						ui.Field(locales.AppsOnePerLine(), func() {
+							uikit.TextArea(bound(&w.apps)).Placeholder(locales.Browser()).
+								Style(style.Height(60)).Label(locales.RecordingApps())
+						}).Description(locales.ExactSidebarAppLabelsEmpty())
 					})
-				}
+					uikit.Hint(locales.NewAmbientHttpTrafficOnly())
+					uikit.Hint(locales.AuthCookieApiKeyHeaders())
+					if !isRunning {
+						uikit.Checkbox(bound(&w.reviewed), locales.UnderstandCaptureSavedLocally())
+					}
+					ui.Show(seeing(func() bool { return w.problem != "" }), func() {
+						uikit.Callout(uikit.CalloutDanger, see(func() string { return w.problem }), nil)
+					})
+				})
+				uikit.DialogFooter().Children(func() {
+					uikit.Meta(locales.StopDiscardsUnsavedWorkSaved()).Style(style.Grow(1), style.MinWidth(0))
+					uikit.SecondaryButton(locales.Close()).OnClick(act(func() { w.open = false }))
+					if s != nil && s.Active {
+						uikit.PrimaryButton(locales.StopCollectionRecording()).OnClick(act(func() { a.stopCollectionRecording("") }))
+						return
+					}
+					uikit.PrimaryButton(locales.StartCollectionRecording()).
+						Disabled(see(func() bool { return running() || !w.reviewed || w.environment == "" })).
+						OnClick(act(func() {
+							err := a.startCollectionRecording(collectionRecordingConfig{Collection: cleanPath(w.collection), Environment: w.environment, Hosts: captureLines(w.hosts), Apps: captureLines(w.apps)})
+							if err != nil {
+								w.problem = err.Error()
+								return
+							}
+							w.problem, w.open = "", false
+							a.done(locales.RecordingInto(w.collection))
+						}))
+				})
 			})
 		})
 	})

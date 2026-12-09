@@ -3,9 +3,11 @@ package app
 import (
 	"cmp"
 	"slices"
+	"strconv"
 
 	"github.com/baba983/vscroxy/internal/uikit"
 	"github.com/baba983/vscroxy/locales"
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 )
 
@@ -63,6 +65,19 @@ func (a *app) liveDocument(f flow) (*requestDocument, string) {
 	d.composeTab = composeTabFor(r)
 	a.live, a.liveFor, a.liveProblem = d, f.id, ""
 	return d, ""
+}
+
+// draftFor is the document the inspector shows for f, when it already has
+// one: unlike liveDocument it makes none, so a tick can ask without loading a
+// capture it is not showing.
+func (a *app) draftFor(f flow) *requestDocument {
+	if d := a.flowDrafts[f.id]; d != nil {
+		return d
+	}
+	if a.liveFor == f.id {
+		return a.live
+	}
+	return nil
 }
 
 // keepLiveDraft makes the unchanged capture's document its draft once it is
@@ -167,8 +182,8 @@ func (a *app) editCapture(f flow) *requestDocument {
 
 // capturedHeader names where the document came from and what the capture
 // produced, with the actions that read or copy it.
-func (a *app) capturedHeader(c *ui.Context, t *ui.Theme, f flow, d *requestDocument) {
-	compact := a.inspectorWidth(c) < 600
+func (a *app) capturedHeader(t *ui.Theme, f flow, d *requestDocument) {
+	compact := a.inspectorWidth() < 600
 	source := locales.CapturedAt(f.at.Local().Format("15:04:05"))
 	if f.at.IsZero() {
 		source = locales.CapturedNumber(f.id)
@@ -180,7 +195,7 @@ func (a *app) capturedHeader(c *ui.Context, t *ui.Theme, f flow, d *requestDocum
 	// both columns start their content at the same y under the tab bar. A
 	// saved request that matches is a link of its own on the row below: the
 	// source keeps its whole title whatever the saved request is called.
-	ui.Column(c).FillWidth().Shrink(0).AlignItems(ui.Start).Children(func() {
+	ui.Column().Style(s.Width(s.Fill), s.NoShrink(true), s.Align(s.Start)).Children(func() {
 		titleHeight := float32(uikit.HeightTabs)
 		if !a.workbench.sideBySide {
 			// Below the list, there is no table toolbar beside this row to
@@ -192,7 +207,7 @@ func (a *app) capturedHeader(c *ui.Context, t *ui.Theme, f flow, d *requestDocum
 		// The row fills the pane: the icons after the spacer end at the
 		// pane's own 12-point padding, on the response pane's ⋯. Within the
 		// group they keep 4 apart, and the group starts 8 after the source.
-		ui.Row(c).Height(titleHeight).FillWidth().Padding(0, t.Space(uikit.SpaceL)).Gap(t.Space(uikit.SpaceXS)).AlignItems(ui.Center).Bind(&a.capturedRowHandlesFor(d).headRow).Children(func() {
+		ui.Row().Style(s.Height(titleHeight), s.Width(s.Fill), s.Padding(0, t.Space(uikit.SpaceL)), s.Gap(t.Space(uikit.SpaceXS)), s.Align(s.Center)).Ref(&a.capturedRowHandlesFor(d).headRow).Children(func() {
 			// The capture's own line is the title. Its card carries the
 			// whole exchange: the table's columns cut a long URL, and this
 			// one does not.
@@ -203,154 +218,168 @@ func (a *app) capturedHeader(c *ui.Context, t *ui.Theme, f flow, d *requestDocum
 			} else {
 				card.Meta = source
 			}
-			uikit.CardTip(c, uikit.Meta(c, source).Label(title).FontFeatures("tnum").SingleLine().MinWidth(0), card)
+			uikit.CardTip(uikit.Meta(source).Label(title).Style(s.FontFeatures("tnum"), s.SingleLine(true), s.MinWidth(0)), card)
 			if d == nil {
 				// Streams and tunnels read as they were; the path names them.
-				uikit.Tip(c, uikit.Mono(c, f.method+" "+cmp.Or(f.path, "/")).SingleLine().MinWidth(48), f.url)
+				uikit.Tip(uikit.Mono(f.method+" "+cmp.Or(f.path, "/")).Style(s.SingleLine(true), s.MinWidth(48)), f.url)
 			}
 			if a.edited(f.id) {
 				// The source names give way first; the mark and the status stay.
-				uikit.Caption(c, locales.Edited()).TextColor(t.Accent).SingleLine().Shrink(0)
+				uikit.Caption(locales.Edited()).Style(s.TextColor(t.Accent), s.SingleLine(true), s.NoShrink(true))
 			}
 			if f.dns != "" {
 				// Which Host profile sent it elsewhere, as the Remote IP says.
-				uikit.Tip(c, uikit.Caption(c, mappedToLabel(f)).TextColor(uikit.Colors(t).Primary).
-					SingleLine().MinWidth(0), mappedBy(f))
+				uikit.Tip(uikit.Caption(mappedToLabel(f)).Style(s.TextColor(uikit.Colors(t).Primary),
+					s.SingleLine(true), s.MinWidth(0)), mappedBy(f))
 			}
-			ui.Spacer(c)
-			ui.Row(c).Shrink(0).Gap(t.Space(uikit.SpaceXS)).MarginStart(t.Space(uikit.SpaceXS)).Children(func() {
+			ui.Spacer()
+			ui.Row().Style(s.NoShrink(true), s.Gap(t.Space(uikit.SpaceXS)), s.MarginStart(t.Space(uikit.SpaceXS))).Children(func() {
 				// The original response names its result in the pane. Keep the
 				// capture's summary when reading another view or a later send.
 				if a.inspect.pane != inspectorSplit || d != nil && (d.sentSet || d.composeWaiting || d.response != nil) {
-					a.exchangeResult(c, t, f, compact)
+					a.exchangeResult(t, f, compact)
 				}
 				if f.conn.error != "" {
-					if uikit.Tip(c, uikit.SecondaryButton(c, locales.Explain()), locales.DiagnoseThisConnection()).Clicked() {
-						a.openDiagnostics(&f, diagnoseMac)
-					}
+					uikit.Tip(uikit.SecondaryButton(locales.Explain()), locales.DiagnoseThisConnection()).
+						OnClick(act(func() { a.openDiagnostics(&f, diagnoseMac) }))
 				}
-				copy := uikit.ToolbarButton(c, locales.CopyAs(), locales.CopyTheOriginalCapturedRequest(), false)
-				uikit.PopoverMenuButton(c, copy, func(m *ui.Menu) {
-					actionMenu(m, copyAsMenu(append(a.requestCopyActions(c, f, nil), a.captureCopyActions(c, []flow{f})...)).items)
+				copy := uikit.ToolbarButton(locales.CopyAs(), locales.CopyTheOriginalCapturedRequest(), false)
+				uikit.PopoverMenuButton(copy, func(m *ui.Menu) {
+					actionMenu(m, copyAsMenu(append(a.requestCopyActions(f, nil), a.captureCopyActions([]flow{f})...)).items)
 				})
 				copy.Children(func() {
-					ui.Icon(c, copyIcon).Size(uikit.IconInline, uikit.IconInline)
-					if !compact {
-						uikit.Body(c, locales.CopyAs())
-					}
+					ui.Icon(copyIcon).Style(s.Width(uikit.IconInline), s.Height(uikit.IconInline))
+					ui.Show(seeing(func() bool { return a.inspectorWidth() >= 600 }), func() {
+						uikit.Body(locales.CopyAs())
+					})
 				})
-				copy.Shrink(0)
-				info := uikit.IconButton(c, locales.ConnectionDetails(), locales.ConnectionAddressesDnsAndTls(), infoIcon)
-				info.OnClick(func() { a.connOpen = !a.connOpen })
-				ui.Popover(c, info, &a.connOpen, func() { a.connPanel(c, t, f) })
+				copy.Style(s.NoShrink(true))
+				info := uikit.IconButton(locales.ConnectionDetails(), locales.ConnectionAddressesDnsAndTls(), infoIcon)
+				connOpen := bound(&a.connOpen)
+				info.OnClick(act(func() { a.connOpen = !a.connOpen }))
+				ui.Popover(info, connOpen, func(panel ui.Element) { a.connPanel(t, f) })
 				if !a.inspectorDetached {
-					if uikit.IconButton(c, locales.DetachInspector(), locales.DetachInspectorHint(), detachIcon).Clicked() {
-						a.openInspectorWindow()
-					}
+					uikit.IconButton(locales.DetachInspector(), locales.DetachInspectorHint(), detachIcon).
+						OnClick(act(a.openInspectorWindow))
 				}
-				a.inspectorMenu(c, t, f)
+				a.inspectorMenu(t, f)
 			})
 		})
-		a.capturedRequestLink(c, t, f, d)
+		a.capturedRequestLink(t, f, d)
 	})
 }
 
 // capturedDocument is a captured HTTP request as an editable document: the
 // request bar, the request's parts with the capture's own reader beside
 // them, and the captured response until the document is sent.
-func (a *app) capturedDocument(c *ui.Context, t *ui.Theme, f flow, d *requestDocument) {
-	a.protoOwner = a.protobufOwnerForDocument(f, d)
+func (a *app) capturedDocument(t *ui.Theme, f flow, d *requestDocument) {
 	// The URL line is the mock's 40-point row: the saved request above it
 	// already takes a row, and the request table below needs the room. The
 	// row starts 8 under the Saved link, or 4 under the header when there is
 	// no match, so the saved name never crowds the URL.
-	gap := float32(uikit.SpaceXS)
-	if a.matchUI.shown {
-		gap = uikit.SpaceM
-	}
-	ui.Box(c).Height(t.Space(gap)).Shrink(0)
-	a.requestBar(c, t, d, func() {
+	ui.Box().Style(s.Height(see(func() float32 {
+		if a.matchUI.shown {
+			return t.Space(uikit.SpaceM)
+		}
+		return t.Space(uikit.SpaceXS)
+	})), s.NoShrink(true))
+	a.requestBar(t, d, func() {
 		// A narrow inspector keeps its width for the URL.
-		var save ui.Element
-		if a.inspectorWidth(c) < 600 {
-			save = uikit.IconButton(c, locales.SaveToCollection(), locales.SaveThisRequestToA(), saveIcon)
-		} else {
-			save = uikit.SecondaryButton(c, locales.SaveToCollection())
-			uikit.Tip(c, save, locales.SaveThisRequestToA())
+		ui.DynamicOn(seeing(func() bool { return a.inspectorWidth() < 600 }).Get, func(narrow bool) {
+			var save ui.Element
+			if narrow {
+				save = uikit.IconButton(locales.SaveToCollection(), locales.SaveThisRequestToA(), saveIcon)
+			} else {
+				save = uikit.SecondaryButton(locales.SaveToCollection())
+				uikit.Tip(save, locales.SaveThisRequestToA())
+			}
+			save.Style(s.NoShrink(true))
+			save.OnClick(act(func() {
+				// A capture has no name or collection yet: ask for both.
+				d.composeName = cmp.Or(d.composeName, d.composeMethod+" "+f.path)
+				a.renameOpen, a.saveAfterRename = true, true
+			}))
+		})
+	}, true).Ref(&a.capturedRowHandlesFor(d).urlRow)
+	// A comparison takes the whole document, as in a request tab; the rest
+	// is the capture's own reader beside the request's.
+	ui.Show(seeing(func() bool { return d.comparing }), func() {
+		ui.Column().Style(s.Grow(1), s.MinHeight(0)).Children(func() { a.requestResponse(t, d) })
+	}, func() {
+		// The tab row under the URL starts 8 below it, as the response pane's
+		// tabs do beside it.
+		ui.Box().Style(s.Height(t.Space(uikit.SpaceM)), s.NoShrink(true))
+		if a.inspect.percent == 0 {
+			a.inspect.percent = splitShare
 		}
-		save.Shrink(0)
-		if save.Clicked() {
-			// A capture has no name or collection yet: ask for both.
-			d.composeName = cmp.Or(d.composeName, d.composeMethod+" "+f.path)
-			a.renameOpen, a.saveAfterRename = true, true
-		}
-	}, true).Bind(&a.capturedRowHandlesFor(d).urlRow)
-	if d.comparing {
-		// A comparison takes the whole document, as in a request tab.
-		ui.Column(c).Grow(1).MinHeight(0).Children(func() { a.requestResponse(c, t, d) })
-		return
-	}
-	// The tab row under the URL starts 8 below it, as the response pane's
-	// tabs do beside it.
-	ui.Box(c).Height(t.Space(uikit.SpaceM)).Shrink(0)
-	if a.inspect.percent == 0 {
-		a.inspect.percent = splitShare
-	}
-	// The capture's panes keep their own tab: moving to another request and
-	// back should land where the reader was.
-	request := func() { a.requestEditor(c, t, d, f, &a.inspect.tab[0]) }
-	sent := d.sentSet || d.composeWaiting || d.response != nil
-	response := func() {
+		// The capture's panes keep their own tab: moving to another request and
+		// back should land where the reader was.
+		request := func() { a.requestEditor(t, d, f, &a.inspect.tab[0]) }
 		// Sent, the document's response is what it got back; until then it
-		// is what the capture got.
-		if sent {
-			a.requestResponse(c, t, d)
-			return
+		// is what the capture got. The pane follows the send: the split is
+		// made once, so the shape reads the state rather than a value from
+		// its first frame.
+		sentState := seeing(func() bool { return d.sentSet || d.composeWaiting || d.response != nil })
+		percent, reset := &a.inspect.percent, float32(splitShare)
+		if a.currentShowsProtobuf() && a.inspect.tab[0] != composeTabBody {
+			// The request's headers need one table, not half the inspector; the
+			// decoded protobuf message needs the room.
+			if a.inspect.protobufPercent == 0 {
+				a.inspect.protobufPercent = 25
+			}
+			percent, reset = &a.inspect.protobufPercent, 25
 		}
-		a.responsePane(c, f)
-	}
-	percent, reset := &a.inspect.percent, float32(splitShare)
-	if a.currentShowsProtobuf() && a.inspect.tab[0] != composeTabBody {
-		// The request's headers need one table, not half the inspector; the
-		// decoded protobuf message needs the room.
-		if a.inspect.protobufPercent == 0 {
-			a.inspect.protobufPercent = 25
-		}
-		percent, reset = &a.inspect.protobufPercent, 25
-	}
-	if a.sidesStacked(c) {
-		resp := &a.inspectorRespPane
-		if sent {
-			resp = &a.editorRespPane
-		}
-		a.stackedSplit(c, percent, reset, &a.editorReqPane, resp, request, response)
-		return
-	}
-	uikit.SplitPercent(c.Key("inspector-sides"+a.detailKeySuffix), percent, request, response).SplitReset(reset).Grow(1).MinHeight(0)
+		// The column's width decides side by side or stacked, and the width
+		// arrives a frame after the pane is made: the shape follows it. The
+		// split is named for the exchange too: its panes are made when the
+		// split is, so another flow needs its own to read the new one.
+		key := "inspector-sides" + a.detailKeySuffix + ":" + strconv.Itoa(f.id)
+		ui.DynamicOn(sentState.Get, func(sent bool) {
+			response := func() {
+				if sent {
+					a.requestResponse(t, d)
+					return
+				}
+				a.responsePane(f)
+			}
+			ui.DynamicOn(seeing(func() bool { return a.sidesStacked() }).Get, func(stacked bool) {
+				if stacked {
+					resp := &a.inspectorRespPane
+					if sent {
+						resp = &a.editorRespPane
+					}
+					a.stackedSplitKey(key, percent, reset, &a.editorReqPane, resp, request, response)
+					return
+				}
+				split := uikit.SplitPercent(bound(percent), request, response)
+				split.Reset(reset)
+				split.Key(key).Style(s.Grow(1), s.MinHeight(0))
+			})
+		})
+	})
 }
 
 // capturedReadOnly says why a captured HTTP request shows only its readers,
 // with the way to edit it when there is one.
-func (a *app) capturedReadOnly(c *ui.Context, t *ui.Theme, f flow, problem string) {
+func (a *app) capturedReadOnly(t *ui.Theme, f flow, problem string) {
 	if problem == "" {
 		return
 	}
-	ui.Row(c).Height(uikit.HeightControl).Padding(0, t.Space(uikit.SpaceL)).Gap(t.Space(uikit.SpaceM)).AlignItems(ui.Center).Children(func() {
+	ui.Row().Style(s.Height(uikit.HeightControl), s.Padding(0, t.Space(uikit.SpaceL)), s.Gap(t.Space(uikit.SpaceM)), s.Align(s.Center)).Children(func() {
 		if problem == "spilled" {
-			uikit.Hint(c, locales.LargeRequestBodyKeptOn()).Grow(1)
-			if uikit.Tip(c, uikit.SecondaryButton(c, locales.EditRequest()), locales.ReadTheBodyFromDisk()).Clicked() {
-				a.editCapture(f)
-			}
+			uikit.Hint(locales.LargeRequestBodyKeptOn()).Style(s.Grow(1))
+			uikit.Tip(uikit.SecondaryButton(locales.EditRequest()), locales.ReadTheBodyFromDisk()).
+				OnClick(act(func() { a.editCapture(f) }))
 			return
 		}
-		uikit.Tip(c, uikit.Hint(c, problem).SingleLine().Grow(1), problem)
+		uikit.Tip(uikit.Hint(problem).Style(s.SingleLine(true), s.Grow(1)), problem)
 	})
 }
 
 // capturedRowHandles are the three rows of one captured document's header:
 // its title, the Saved link under it and the URL row below that.
 type capturedRowHandles struct {
-	headRow, savedRow, urlRow ui.Handle
+	headRow, savedRow, urlRow ui.Element
 }
 
 // capturedRowHandlesFor is the handle set of one captured document. A split

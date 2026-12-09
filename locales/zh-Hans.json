@@ -611,6 +611,7 @@
   "remoteURLMustUseHTTP": "远程 URL 必须以 http:// 或 https:// 开头",
   "removeBodiesAndStreams": "移除请求和响应正文、二进制负载及所有流消息。",
   "removeColumnNamed": "移除 “{name}” 列",
+  "removeMethodNamed": "移除“{method}”",
   "reopenClosedRequest": "重新打开已关闭的请求",
   "replaceBodyJSONCells": "替换请求和响应的 JSON 单元格。",
   "replaceHeaderCellsExceptTypeAccept": "替换由标头得出的单元格，Content-Type 和 Accept 除外。",
@@ -2930,6 +2931,7 @@
   "rightClickTheTableS": "右键单击表头可隐藏列或移除此列。",
   "ruleActions": "规则操作",
   "ruleEnabled": "规则已启用",
+  "ruleIndexName": "规则 {index}：{name}",
   "ruleName": "规则名称",
   "ruleScenario": "规则场景",
   "ruleScript": "规则脚本",
@@ -4990,6 +4992,7 @@
   "noMatchingDomains": "没有匹配的域名",
   "setCookieLine": "Set-Cookie 行",
   "typeADomainName": "输入域名",
+  "typeANewMethod": "输入新方法",
   "deletedCookiesForDomain": "已删除 {domain} 的 Cookie",
   "@hiddenHeaders": {
     "placeholders": {
@@ -5053,5 +5056,9 @@
   "factoryResetPreviousData": "之前的数据文件夹位于 {folder}。将它移回覆盖新文件夹即可撤销重置。",
   "openDataFolder": "打开数据文件夹",
   "openBackupFolder": "打开备份文件夹",
-  "openFolder": "打开文件夹"
+  "openFolder": "打开文件夹",
+  "updateStartingDownload": "正在开始下载",
+  "updateDownloading": "正在下载 {done}，共 {total}",
+  "updateInstallingStep": "正在安装",
+  "updateRestarting": "正在重启"
 }

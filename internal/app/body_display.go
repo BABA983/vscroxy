@@ -4,12 +4,13 @@ import (
 	"github.com/baba983/vscroxy/internal/inspect"
 	"github.com/baba983/vscroxy/internal/uikit"
 	"github.com/baba983/vscroxy/locales"
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 )
 
-// bodyDisplayCache keeps one decoded form per pane. A build pass may draw the
-// same body many times, and decoding 8 MiB is far more expensive than
-// comparing the captured string it came from.
+// bodyDisplayCache keeps one decoded form per pane. The same body may be
+// drawn many times, as panes are remade, and decoding 8 MiB is far more
+// expensive than comparing the captured string it came from.
 type bodyDisplayCache struct {
 	flow        int
 	body        string
@@ -50,11 +51,12 @@ func (a *app) displayedBodyText(side int, body string) (string, bool) {
 
 // encodingLabel names the character set only when the viewer decoded the
 // body; a plain UTF-8 or hex body needs no badge.
-func (a *app) encodingLabel(c *ui.Context, side int) {
+func (a *app) encodingLabel(side int) {
+	c := ui.Current()
 	if !a.bodyDisplayCache[side].decoded {
 		return
 	}
-	t := c.Theme()
-	uikit.Meta(c, locales.EncodingLabel(a.bodyDisplayCache[side].encoding)).
-		Padding(0, t.Space(uikit.SpaceL), t.Space(uikit.SpaceM))
+	t := ui.Untrack(c.Theme)
+	uikit.Meta(locales.EncodingLabel(a.bodyDisplayCache[side].encoding)).
+		Style(s.Padding(0, t.Space(uikit.SpaceL), t.Space(uikit.SpaceM)))
 }

@@ -1,28 +1,25 @@
 package uikit
 
 import (
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 )
 
 // RowButton is a full-width row in a list of things to pick: no face of its
 // own until pressed, as rows in a macOS list do not light up under the
 // pointer. Pair it with Selected for the picked row.
-func RowButton(c *ui.Context, label string) ui.Element {
-	t, p := c.Theme(), Colors(c.Theme())
-	b := ui.ButtonBase(c).Label(label).FillWidth().MinHeight(HeightControl).
-		Padding(t.Space(SpaceXS), Scaled(ControlPaddingXSmall)).Gap(t.Space(SpaceM)).Radius(RadiusControl).AlignItems(ui.Center).
-		FontSize(Scaled(TextBody)).TextColor(t.Text)
-	switch {
-	case b.IsDisabled():
-	case b.Pressed():
-		b.Background(p.MutedPressed)
-	}
-	return b
+func RowButton(label string) ui.Element {
+	c := ui.Current()
+	t := ui.Untrack(c.Theme)
+	return ui.ButtonBase().Label(label).Style(s.Width(s.Fill), s.MinHeight(HeightControl), s.Padding(t.Space(SpaceXS), Scaled(ControlPaddingXSmall)), s.Gap(t.Space(SpaceM)), s.Radius(RadiusControl), s.Align(s.Center), s.FontSize(Scaled(TextBody)), s.TextColor(s.Palette.Text),
+		s.Pressed(s.Background(P.MutedPressed)),
+		// A disabled row keeps no face: MyGo already dims it.
+		s.Disabled(s.Background(s.Transparent)))
 }
 
 // Read-only key/value rows preserve wrapping and existing value actions.
-func KVRow(c *ui.Context, content func()) ui.Element {
-	t := c.Theme()
-	return ui.Row(c).Gap(t.Space(SpaceL)).Padding(t.Space(SpaceXS), t.Space(SpaceL)).
-		MinHeight(HeightRow).AlignItems(ui.Start).FillWidth().Children(content)
+func KVRow(content func()) ui.Element {
+	c := ui.Current()
+	t := ui.Untrack(c.Theme)
+	return ui.Row().Style(s.Gap(t.Space(SpaceL)), s.Padding(t.Space(SpaceXS), t.Space(SpaceL)), s.MinHeight(HeightRow), s.Align(s.Start), s.Width(s.Fill)).Children(content)
 }

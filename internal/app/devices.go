@@ -13,6 +13,7 @@ import (
 	"github.com/baba983/vscroxy/internal/brand"
 	"github.com/baba983/vscroxy/internal/lan"
 	"github.com/baba983/vscroxy/locales"
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 )
 
@@ -183,163 +184,186 @@ func (a *app) answerDeviceAsk(verdict lan.Verdict) {
 	a.deviceAskOpen = false
 }
 
+// deviceAskWaiting reports whether a device is waiting for an answer: the
+// gateway's request, not the prompt's own flag, is what opens it.
+func (a *app) deviceAskWaiting() bool {
+	a.deviceAskMu.Lock()
+	defer a.deviceAskMu.Unlock()
+	return a.deviceAskPending != nil
+}
+
 // deviceAskModal asks about one unknown device. Dismissing the dialog denies,
 // as does the timeout in askDevice.
-func (a *app) deviceAskModal(c *ui.Context, t *ui.Theme) {
-	a.deviceAskMu.Lock()
-	request := a.deviceAskPending
-	a.deviceAskMu.Unlock()
-	if request == nil {
-		a.deviceAskOpen = false
-		return
-	}
-	a.deviceAskOpen = true
-	// Only one dialog stacks above the window at a time; the connection
-	// prompt is urgent, so the device setup dialog steps aside.
-	a.deviceUI.open = false
-	uikit.Modal(c, &a.deviceAskOpen, locales.DeviceWantsToConnect(), func() {
-		uikit.DialogColumn(c, uikit.DialogSmall).Children(func() {
-			uikit.DialogTitle(c, locales.DeviceWantsToConnect())
-			uikit.Body(c, locales.DeviceNotAllowed(request.addr))
-			uikit.Hint(c, locales.DeviceAskTimeout())
-			uikit.DialogFooter(c).Children(func() {
-				if uikit.SecondaryButton(c, locales.Deny()).Clicked() {
-					a.answerDeviceAsk(lan.VerdictDeny)
-				}
-				ui.Spacer(c)
-				if uikit.PrimaryButton(c, locales.Allow()).Clicked() {
-					a.answerDeviceAsk(lan.VerdictAllow)
-				}
+func (a *app) deviceAskModal(t *ui.Theme) {
+	// A new request makes a new question; the one it replaces is answered.
+	ui.DynamicOn(seeing(func() *deviceAskRequest {
+		a.deviceAskMu.Lock()
+		defer a.deviceAskMu.Unlock()
+		return a.deviceAskPending
+	}).Get, func(request *deviceAskRequest) {
+		if request == nil {
+			a.deviceAskOpen = false
+			return
+		}
+		a.deviceAskOpen = true
+		// Only one dialog stacks above the window at a time; the connection
+		// prompt is urgent, so the device setup dialog steps aside.
+		a.deviceUI.open = false
+		open := ui.NewSignal(true)
+		// Dismissing or Escape denies: the answer is given before the dialog
+		// closes, so the device never waits out its timeout.
+		ui.Watch(open.Get, func(open, _ bool) {
+			if !open {
+				a.answerDeviceAsk(lan.VerdictUndecided)
+			}
+		})
+		uikit.Modal(open, locales.DeviceWantsToConnect(), func() {
+			uikit.DialogColumn(uikit.DialogSmall).Children(func() {
+				uikit.DialogTitle(locales.DeviceWantsToConnect())
+				uikit.Body(locales.DeviceNotAllowed(request.addr))
+				uikit.Hint(locales.DeviceAskTimeout())
+				uikit.DialogFooter().Children(func() {
+					uikit.SecondaryButton(locales.Deny()).OnClick(act(func() {
+						a.answerDeviceAsk(lan.VerdictDeny)
+						open.Set(false)
+					}))
+					ui.Spacer()
+					uikit.PrimaryButton(locales.Allow()).OnClick(act(func() {
+						a.answerDeviceAsk(lan.VerdictAllow)
+						open.Set(false)
+					}))
+				})
 			})
 		})
 	})
-	if !a.deviceAskOpen {
-		a.answerDeviceAsk(lan.VerdictUndecided)
-	}
 }
 
-func (a *app) devicesModal(c *ui.Context, t *ui.Theme) {
+func (a *app) devicesModal(t *ui.Theme) {
+	c := ui.Current()
 	d := &a.deviceUI
-	if !d.open {
-		return
-	}
-	if d.gateway != nil {
-		c.After(time.Second)
-	}
-	_, height := c.Size()
-	uikit.Modal(c, &d.open, locales.ConnectADevice2(), func() {
-		uikit.DialogColumn(c, uikit.DialogLarge).Height(min(510, height-80)).Children(func() {
-			ui.Row(c).AlignItems(ui.Center).Children(func() {
-				uikit.DialogTitle(c, locales.ConnectADevice2())
-				ui.Spacer(c)
-				if d.gateway == nil {
-					uikit.Badge(c, locales.LanOff(), t.TextMuted)
-				} else {
-					uikit.Badge(c, locales.LanEnabled(), t.Accent)
-				}
+	open := bound(&d.open)
+	// The setup form and the running listener are two different dialogs:
+	// starting or stopping device access remakes that side, and nothing
+	// inside a field is remade while it is typed in.
+	connected := seeing(func() bool { return d.gateway != nil })
+	platform := seeing(func() int { return d.platform })
+	uikit.Modal(open, locales.ConnectADevice2(), func() {
+		size := c.Size()
+		uikit.DialogColumn(uikit.DialogLarge).Style(s.Height(func() float32 { return min(510, size.Get().Height-80) })).Children(func() {
+			ui.Row().Style(s.Align(s.Center)).Children(func() {
+				uikit.DialogTitle(locales.ConnectADevice2())
+				ui.Spacer()
+				ui.Show(connected, func() {
+					uikit.Badge(locales.LanEnabled(), uikit.P.Accent)
+				}, func() {
+					uikit.Badge(locales.LanOff(), s.Palette.TextMuted)
+				})
 			})
-			uikit.Hint(c, locales.SameWiFiLanOnly())
-			ui.Row(c).Grow(1).MinHeight(0).Gap(t.Space(uikit.Space2XL)).AlignItems(ui.Stretch).Children(func() {
-				ui.Scroll(c).BasisPercent(44).Grow(1).MinHeight(0).MinWidth(0).Gap(t.Space(uikit.SpaceL)).Padding(0, t.Space(uikit.SpaceM), 0, t.Space(uikit.SpaceXS)).Children(func() {
-					if d.gateway == nil {
-						uikit.Body(c, locales.N1ChooseANetworkAddress()).FontWeight(500)
-						ui.Form(c, func() {
-							ui.Field(c, locales.Address(), func() {
-								uikit.Select(c, &d.ip, d.ips).Label(locales.DeviceFacingAddress())
+			uikit.Hint(locales.SameWiFiLanOnly())
+			ui.Row().Style(s.Grow(1), s.MinHeight(0), s.Gap(t.Space(uikit.Space2XL)), s.Align(s.Stretch)).Children(func() {
+				ui.ScrollView().Style(s.Basis(s.Percent(44)), s.Grow(1), s.MinHeight(0), s.MinWidth(0), s.Gap(t.Space(uikit.SpaceL)), s.Padding(0, t.Space(uikit.SpaceM), 0, t.Space(uikit.SpaceXS))).Children(func() {
+					ui.Show(connected, func() {
+						uikit.Hint(locales.ProxyAddress())
+						uikit.Heading(d.gateway.Addr()).Style(s.Font(uikit.FontMono))
+						uikit.SecondaryButton(locales.CopyProxyAddress()).OnClick(func() {
+							c.Clipboard().SetText(d.gateway.Addr())
+						})
+						if a.srv != nil && a.srv.SOCKSAddr() != "" {
+							uikit.Meta(locales.ThisAddressAcceptsHttpAnd())
+						} else {
+							uikit.Meta(locales.ThisAddressAcceptsAnHttp())
+						}
+						ui.Divider()
+						uikit.Hint(locales.OpenOnYourDeviceTo())
+						certificateURL := "http://" + d.gateway.CertificateAddr() + "/" + brand.CACertDownload
+						uikit.Mono(certificateURL)
+						uikit.SecondaryButton(locales.CopyCertificateUrl()).OnClick(func() {
+							c.Clipboard().SetText(certificateURL)
+						})
+						uikit.Meta(locales.PublicCertificateOnlyTheSigning())
+						ui.Divider()
+						uikit.Body(locales.AllowedSources()).Style(s.FontWeight(s.Weight(500)))
+						uikit.Hint(see(func() string { return d.allowed })).Style(s.Font(uikit.FontMono))
+						uikit.Meta(locales.DisableAccessBeforeChangingThe())
+					}, func() {
+						uikit.Body(locales.N1ChooseANetworkAddress()).Style(s.FontWeight(s.Weight(500)))
+						ui.Form(func() {
+							ui.Field(locales.Address(), func() {
+								uikit.Select(bound(&d.ip), d.ips).Label(locales.DeviceFacingAddress())
 							})
-							ui.Field(c, locales.Port(), func() {
-								uikit.Input(c, &d.port).Width(82).Label(locales.LanProxyPort()).Placeholder("7891")
+							ui.Field(locales.Port(), func() {
+								uikit.Input(bound(&d.port)).Placeholder("7891").Label(locales.LanProxyPort()).Style(s.Width(82))
 							})
 						})
 						if len(d.ips) == 0 {
-							uikit.Callout(c, uikit.CalloutDanger, locales.NoActiveLanAddressConnect(), nil)
+							uikit.Callout(uikit.CalloutDanger, locales.NoActiveLanAddressConnect(), nil)
 						}
 						if ip, err := netip.ParseAddr(d.ip); err == nil && ip.IsLinkLocalUnicast() {
-							uikit.Meta(c, locales.LinkLocalAddressTheDevice())
+							uikit.Meta(locales.LinkLocalAddressTheDevice())
 						}
-						uikit.Meta(c, locales.ProxyPortAboveTheCertificate())
-						uikit.Body(c, locales.N2AllowYourDeviceS()).FontWeight(500)
-						uikit.TextArea(c, &d.allowed).Height(74).Font(uikit.FontMono).Radius(uikit.RadiusControl).Label(locales.AllowedDeviceAddresses()).Placeholder("192.168.1.42\nOne IP or CIDR per line")
-						uikit.Meta(c, locales.FindItInTheDevice())
-						uikit.Checkbox(c, &d.consent, locales.TrustNetworkAndDevices())
-						uikit.Checkbox(c, &d.askUnknown, locales.AskWhenUnknownDevice())
-						uikit.Meta(c, locales.AskUnknownDeviceHint())
-					} else {
-						uikit.Hint(c, locales.ProxyAddress())
-						uikit.Heading(c, d.gateway.Addr()).Font(uikit.FontMono)
-						if uikit.SecondaryButton(c, locales.CopyProxyAddress()).Clicked() {
-							c.Services().WriteClipboard(d.gateway.Addr())
-						}
-						if a.srv != nil && a.srv.SOCKSAddr() != "" {
-							uikit.Meta(c, locales.ThisAddressAcceptsHttpAnd())
-						} else {
-							uikit.Meta(c, locales.ThisAddressAcceptsAnHttp())
-						}
-						ui.Divider(c)
-						uikit.Hint(c, locales.OpenOnYourDeviceTo())
-						certificateURL := "http://" + d.gateway.CertificateAddr() + "/" + brand.CACertDownload
-						uikit.Mono(c, certificateURL)
-						if uikit.SecondaryButton(c, locales.CopyCertificateUrl()).Clicked() {
-							c.Services().WriteClipboard(certificateURL)
-						}
-						uikit.Meta(c, locales.PublicCertificateOnlyTheSigning())
-						ui.Divider(c)
-						uikit.Body(c, locales.AllowedSources()).FontWeight(500)
-						uikit.Hint(c, d.allowed).Font(uikit.FontMono)
-						uikit.Meta(c, locales.DisableAccessBeforeChangingThe())
-					}
-				})
-				ui.Column(c).BasisPercent(56).Grow(1).MinWidth(0).Gap(t.Space(uikit.SpaceL)).Children(func() {
-					uikit.Tabs(c, &d.platform, "Device platform", locales.Ios(), locales.Android())
-					ui.Scroll(c).Grow(1).MinHeight(0).Gap(t.Space(uikit.SpaceM)).Padding(0, t.Space(uikit.SpaceM), 0, 0).Children(func() {
-						switch d.platform {
-						case 0:
-							uikit.Heading(c, locales.SetUpIphoneIpad())
-							uikit.Prose(c, locales.N1WiFiYourNetwork())
-							uikit.Prose(c, locales.N2OpenTheCertificateUrl())
-							uikit.Prose(c, locales.N3GeneralAboutCertificateTrust())
-							uikit.Prose(c, locales.N4EnableSslProxyingFor())
-						case 1:
-							uikit.Heading(c, locales.SetUpAndroid())
-							uikit.Prose(c, locales.N1EditYourWiFi())
-							uikit.Prose(c, locales.N2DownloadTheCertificateUrl())
-							uikit.Prose(c, locales.N3EnableSslProxyingFor())
-							uikit.Hint(c, locales.ManyAndroid7AppsDo())
-						}
+						uikit.Meta(locales.ProxyPortAboveTheCertificate())
+						uikit.Body(locales.N2AllowYourDeviceS()).Style(s.FontWeight(s.Weight(500)))
+						uikit.TextArea(bound(&d.allowed)).Placeholder("192.168.1.42\nOne IP or CIDR per line").Label(locales.AllowedDeviceAddresses()).
+							Style(s.Height(74), s.Font(uikit.FontMono), s.Radius(uikit.RadiusControl))
+						uikit.Meta(locales.FindItInTheDevice())
+						uikit.Checkbox(bound(&d.consent), locales.TrustNetworkAndDevices())
+						uikit.Checkbox(bound(&d.askUnknown), locales.AskWhenUnknownDevice())
+						uikit.Meta(locales.AskUnknownDeviceHint())
 					})
-					if uikit.SecondaryButton(c, locales.ConfigureHttpsInspection()).Clicked() {
+				})
+				ui.Column().Style(s.Basis(s.Percent(56)), s.Grow(1), s.MinWidth(0), s.Gap(t.Space(uikit.SpaceL))).Children(func() {
+					uikit.Tabs(bound(&d.platform), "Device platform", locales.Ios(), locales.Android())
+					ui.ScrollView().Style(s.Grow(1), s.MinHeight(0), s.Gap(t.Space(uikit.SpaceM)), s.Padding(0, t.Space(uikit.SpaceM), 0, 0)).Children(func() {
+						ui.DynamicOn(platform.Get, func(platform int) {
+							switch platform {
+							case 0:
+								uikit.Heading(locales.SetUpIphoneIpad())
+								uikit.Prose(locales.N1WiFiYourNetwork())
+								uikit.Prose(locales.N2OpenTheCertificateUrl())
+								uikit.Prose(locales.N3GeneralAboutCertificateTrust())
+								uikit.Prose(locales.N4EnableSslProxyingFor())
+							case 1:
+								uikit.Heading(locales.SetUpAndroid())
+								uikit.Prose(locales.N1EditYourWiFi())
+								uikit.Prose(locales.N2DownloadTheCertificateUrl())
+								uikit.Prose(locales.N3EnableSslProxyingFor())
+								uikit.Hint(locales.ManyAndroid7AppsDo())
+							}
+						})
+					})
+					uikit.SecondaryButton(locales.ConfigureHttpsInspection()).OnClick(act(func() {
 						d.open, a.sslOpen = false, true
-					}
+					}))
 				})
 			})
-			if d.problem != "" {
-				uikit.Callout(c, uikit.CalloutDanger, d.problem, nil)
-			}
-			uikit.DialogFooter(c).Children(func() {
-				if d.gateway == nil {
-					uikit.Meta(c, locales.OffByDefaultOnEvery())
-				} else {
-					uikit.Meta(c, locales.ClosingThisDialogKeepsAccess())
-				}
-				ui.Spacer(c)
-				if uikit.SecondaryButton(c, locales.Diagnose()).Clicked() {
+			ui.Show(seeing(func() bool { return d.problem != "" }), func() {
+				uikit.Callout(uikit.CalloutDanger, see(func() string { return d.problem }), nil)
+			})
+			uikit.DialogFooter().Children(func() {
+				ui.Show(connected, func() {
+					uikit.Meta(locales.ClosingThisDialogKeepsAccess())
+				}, func() {
+					uikit.Meta(locales.OffByDefaultOnEvery())
+				})
+				ui.Spacer()
+				uikit.SecondaryButton(locales.Diagnose()).OnClick(act(func() {
 					d.open = false
 					a.openDiagnostics(nil, diagnoseDevice)
-				}
-				if uikit.SecondaryButton(c, locales.LocalClientSetup()).Clicked() {
+				}))
+				uikit.SecondaryButton(locales.LocalClientSetup()).OnClick(act(func() {
 					d.open = false
 					a.openClientSetup()
-				}
-				if uikit.SecondaryButton(c, locales.Close()).Clicked() {
+				}))
+				uikit.SecondaryButton(locales.Close()).OnClick(act(func() {
 					d.open = false
-				}
-				if d.gateway == nil {
-					if uikit.PrimaryButton(c, locales.EnableDeviceAccess()).Disabled(a.srv == nil || !d.consent || d.ip == "" || strings.TrimSpace(d.allowed) == "").Clicked() {
-						a.enableDevices()
-					}
-				} else if uikit.SecondaryButton(c, locales.DisableDeviceAccess()).Clicked() {
-					a.disableDevices()
-				}
+				}))
+				ui.Show(connected, func() {
+					uikit.SecondaryButton(locales.DisableDeviceAccess()).OnClick(act(a.disableDevices))
+				}, func() {
+					uikit.PrimaryButton(locales.EnableDeviceAccess()).
+						Disabled(see(func() bool { return a.srv == nil || !d.consent || d.ip == "" || strings.TrimSpace(d.allowed) == "" })).
+						OnClick(act(a.enableDevices))
+				})
 			})
 		})
 	})

@@ -121,8 +121,8 @@ func (a *app) lastSessionState() lastSessionState {
 		}
 		conditions := view.savedFilter()
 		var chosen []int
-		for id := range view.chosen.All() {
-			chosen = append(chosen, id)
+		if view.chosen != nil {
+			chosen = view.chosen.Keys()
 		}
 		state.Views = append(state.Views, lastSessionView{
 			ID: view.id, Name: view.name, Preset: view.preset,
@@ -252,7 +252,7 @@ func (a *app) applyLastSession(state lastSessionState, file sessionFile) {
 	a.guide = false
 	if state.Page == lastPageSession && a.sessions.active != "" && a.sessions.current() != nil {
 		a.openPageTab(pageSession, tabOpen{})
-		*a.regionOpen("sessions") = true
+		a.regionOpen("sessions").Set(true)
 	} else if k := a.tabsGroup().active().kind; k != pageRequest && k != pageAPI && k != pageSettings {
 		// A request or contract the open tabs brought back stays in front,
 		// as does Settings opened while the session loaded; the capture
@@ -347,7 +347,7 @@ func (a *app) restoreLastSessionViews(state lastSessionState) {
 		if view.picked < 0 {
 			view.pickedID = 0
 		}
-		var chosen ui.Selection[int]
+		chosen := ui.NewSet[int]()
 		for _, id := range saved.Chosen {
 			chosen.Add(id)
 		}

@@ -7,6 +7,7 @@ import (
 	"encoding/json/v2"
 	"errors"
 	"fmt"
+	"github.com/egoist/mygo/ui"
 	"io"
 	"io/fs"
 	"net/http"
@@ -61,7 +62,7 @@ func desktopCall(t *testing.T, client *control.Client, action string, params any
 }
 
 func TestDesktopControlQueriesRedactionAndPaging(t *testing.T) {
-	a := &app{requests: []savedRequest{{ID: "saved", Name: "Read", Collection: "Shop/Child", Method: "GET", URL: "http://user:password@example.com/items?token=query-secret#fragment", Headers: "Authorization: header-secret", Body: "body-secret"}}}
+	a := &app{chosen: ui.NewSet[int](), requests: []savedRequest{{ID: "saved", Name: "Read", Collection: "Shop/Child", Method: "GET", URL: "http://user:password@example.com/items?token=query-secret#fragment", Headers: "Authorization: header-secret", Body: "body-secret"}}}
 	a.flows = []flow{
 		{id: 7, live: true, url: "http://user:password@example.com/items?token=query-secret#fragment", reqHeader: http.Header{"Authorization": {"header-secret"}}, reqBody: "\xff\x00body-secret", reqSize: 13, resBody: strings.Repeat("a", 64<<10) + "b", resSize: 64<<10 + 1},
 		{id: 2, live: true}, {id: 9}, {id: 5, live: true},
@@ -130,7 +131,7 @@ func TestDesktopControlQueriesRedactionAndPaging(t *testing.T) {
 }
 
 func TestDesktopControlRuleToggleRejectsStaleIdentityAndSaveFailure(t *testing.T) {
-	a := &app{rulesPath: filepath.Join(t.TempDir(), "rules.json"), rules: []capture.Rule{{Name: "Block", Type: capture.RuleBlock, Match: "example.com"}}}
+	a := &app{chosen: ui.NewSet[int](), rulesPath: filepath.Join(t.TempDir(), "rules.json"), rules: []capture.Rule{{Name: "Block", Type: capture.RuleBlock, Match: "example.com"}}}
 	client := desktopClient(t, a)
 	var rows []struct {
 		Key string `json:"key"`
@@ -192,7 +193,7 @@ func TestDesktopControlCollectionRunSharesExecutionWithoutPersistingWrites(t *te
 		fmt.Fprint(w, `{"ok":true}`)
 	}))
 	defer upstream.Close()
-	a := &app{srv: requestProxy(t), activeEnv: "local", envs: []environment{{Name: "local", Vars: map[string]string{"token": "shared"}, Current: map[string]string{"token": "private-token"}}}, folders: []request.Folder{{Path: "Shop", Auth: request.Auth{Type: "Bearer", Token: "{{token}}"}}}}
+	a := &app{chosen: ui.NewSet[int](), srv: requestProxy(t), activeEnv: "local", envs: []environment{{Name: "local", Vars: map[string]string{"token": "shared"}, Current: map[string]string{"token": "private-token"}}}, folders: []request.Folder{{Path: "Shop", Auth: request.Auth{Type: "Bearer", Token: "{{token}}"}}}}
 	a.requests = []savedRequest{
 		{ID: "one", Name: "One", Collection: "Shop", Method: "GET", URL: upstream.URL + "/one", Auth: request.Auth{Type: request.AuthInherit}, Post: `pm.environment.set("chain","carried"); pm.test(pm.environment.get("token"),()=>pm.expect(true).to.be.true);`},
 		{ID: "two", Name: "Two", Collection: "Shop/Child", Method: "GET", URL: upstream.URL + "/two", Headers: "X-Chain: {{chain}}", Auth: request.Auth{Type: request.AuthInherit}, Checks: request.Checks{Status: "200"}},
@@ -228,7 +229,7 @@ func TestDesktopControlRunCancellationAndBusyGuard(t *testing.T) {
 		<-r.Context().Done()
 	}))
 	defer upstream.Close()
-	a := &app{srv: requestProxy(t), requests: []savedRequest{{ID: "wait", Name: "Wait", Method: "GET", URL: upstream.URL}}}
+	a := &app{chosen: ui.NewSet[int](), srv: requestProxy(t), requests: []savedRequest{{ID: "wait", Name: "Wait", Method: "GET", URL: upstream.URL}}}
 	client := desktopClient(t, a)
 	params := map[string]any{"id": "wait", "confirm": true}
 	var job struct {
@@ -258,7 +259,7 @@ func TestDesktopControlHARExportRedactionAndBinaryRoundTrip(t *testing.T) {
 	if err := os.WriteFile(path, []byte(body), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	a := &app{flows: []flow{
+	a := &app{chosen: ui.NewSet[int](), flows: []flow{
 		{id: 2, live: true, method: "POST", url: "http://user:password@example.com/upload?token=query-secret#fragment", status: 201,
 			reqHeader:  http.Header{"Authorization": {"header-secret"}, "Content-Type": {"application/octet-stream"}},
 			respHeader: http.Header{"Set-Cookie": {"cookie-secret"}, "Location": {"http://example.com/?key=redirect-secret"}, "Content-Encoding": {"dcz"}},
@@ -311,7 +312,7 @@ func TestDesktopControlHARExportRedactionAndBinaryRoundTrip(t *testing.T) {
 }
 
 func TestDesktopControlHARExportRejectsPartialAndOversizedPayloads(t *testing.T) {
-	a := &app{flows: []flow{{id: 1, live: true, method: "POST", url: "http://example.com", status: 200}}}
+	a := &app{chosen: ui.NewSet[int](), flows: []flow{{id: 1, live: true, method: "POST", url: "http://example.com", status: 200}}}
 	client := desktopClient(t, a)
 	params := map[string]any{"ids": []int{1}, "details": true}
 	// Exactly the aggregate limit fits. Neither a per-body check nor checking
@@ -340,7 +341,7 @@ func TestDesktopControlHARExportRejectsPartialAndOversizedPayloads(t *testing.T)
 func TestDesktopControlRuleImportIsAtomicPersistentAndAppliesToTraffic(t *testing.T) {
 	upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { w.WriteHeader(201) }))
 	defer upstream.Close()
-	a := &app{srv: requestProxy(t), rulesPath: filepath.Join(t.TempDir(), "rules.json"), rules: []capture.Rule{{Name: "Existing", Type: capture.RuleBlock, Match: "other.invalid"}}}
+	a := &app{chosen: ui.NewSet[int](), srv: requestProxy(t), rulesPath: filepath.Join(t.TempDir(), "rules.json"), rules: []capture.Rule{{Name: "Existing", Type: capture.RuleBlock, Match: "other.invalid"}}}
 	a.ruleUI.open, a.ruleUI.index, a.ruleUI.draft.Name = true, 0, "Unsaved draft"
 	client := desktopClient(t, a)
 	if status := getThrough(t, a, upstream.URL); status != 201 {
@@ -401,7 +402,7 @@ func TestDesktopControlRuleImportIsAtomicPersistentAndAppliesToTraffic(t *testin
 }
 
 func TestDesktopControlRuleEditsUseFingerprintsAndNormalize(t *testing.T) {
-	a := &app{rulesPath: filepath.Join(t.TempDir(), "rules.json"), rules: []capture.Rule{{Name: "Block", Type: capture.RuleBlock, Match: "example.com"}}}
+	a := &app{chosen: ui.NewSet[int](), rulesPath: filepath.Join(t.TempDir(), "rules.json"), rules: []capture.Rule{{Name: "Block", Type: capture.RuleBlock, Match: "example.com"}}}
 	client := desktopClient(t, a)
 	keyAt := func(index int) string {
 		var rows []struct {
@@ -454,7 +455,7 @@ func TestDesktopControlRuleEditsUseFingerprintsAndNormalize(t *testing.T) {
 
 func TestDesktopControlFlowFiltersMarksAndClear(t *testing.T) {
 	at := time.Date(2026, 11, 14, 10, 0, 0, 0, time.UTC)
-	a := &app{flows: []flow{
+	a := &app{chosen: ui.NewSet[int](), flows: []flow{
 		{id: 1, live: true, method: "GET", host: "api.example.com:443", status: 200, at: at},
 		{id: 2, live: true, method: "POST", host: "api.example.com:443", status: 500, at: at.Add(time.Hour)},
 		{id: 3, live: true, method: "GET", host: "other.test", status: 200, at: at.Add(2 * time.Hour)},
@@ -503,7 +504,7 @@ func TestDesktopControlFlowFiltersMarksAndClear(t *testing.T) {
 }
 
 func TestDesktopControlBreakpointsSSLAndSessions(t *testing.T) {
-	a := &app{}
+	a := &app{chosen: ui.NewSet[int]()}
 	a.bp = &capture.Breakpoint{ID: 7, Method: "GET", URL: "https://api.example.com/?token=secret-token"}
 	a.bps = []capture.Breakpoint{{ID: 8, Phase: capture.PhaseResponse, Method: "POST", URL: "https://api.example.com/queued"}}
 	client := desktopClient(t, a)
@@ -596,7 +597,7 @@ func TestControlStatusReportsCaptureAddressAndCACertificate(t *testing.T) {
 
 func TestLocalControlSettingStartsAndStopsEndpoint(t *testing.T) {
 	dir := t.TempDir()
-	a := &app{controlPath: filepath.Join(dir, "control.json"), settingsPath: filepath.Join(dir, "settings.json")}
+	a := &app{chosen: ui.NewSet[int](), controlPath: filepath.Join(dir, "control.json"), settingsPath: filepath.Join(dir, "settings.json")}
 	a.setLocalControl(true)
 	if !a.controlRunning() {
 		t.Fatal("switch on did not start the endpoint")

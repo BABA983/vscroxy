@@ -2862,6 +2862,14 @@
     }
   },
   "removeColumnNamed": "Remove “{name}” column",
+  "@removeMethodNamed": {
+    "placeholders": {
+      "method": {
+        "type": "String"
+      }
+    }
+  },
+  "removeMethodNamed": "Remove “{method}”",
   "reopenClosedRequest": "Reopen closed request",
   "replaceBodyJSONCells": "Replace request and response JSON cells.",
   "replaceHeaderCellsExceptTypeAccept": "Replace header-derived cells except Content-Type and Accept.",
@@ -7238,6 +7246,17 @@
   "rightClickTheTableS": "Right-click the table's header to hide columns or remove this one.",
   "ruleActions": "Rule actions",
   "ruleEnabled": "Rule enabled",
+  "@ruleIndexName": {
+    "placeholders": {
+      "index": {
+        "type": "int"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "ruleIndexName": "Rule {index}: {name}",
   "ruleName": "Rule name",
   "ruleScenario": "Rule scenario",
   "ruleScript": "Rule script",
@@ -9392,6 +9411,7 @@
   "noMatchingDomains": "No matching domains",
   "setCookieLine": "Set-Cookie line",
   "typeADomainName": "Type a domain name",
+  "typeANewMethod": "Type a new method",
   "@deletedCookiesForDomain": {
     "placeholders": {
       "domain": {
@@ -9485,5 +9505,10 @@
   "@factoryResetPreviousData": {"placeholders": {"folder": {"type": "String"}}},
   "openDataFolder": "Open Data Folder",
   "openBackupFolder": "Open Backup Folder",
-  "openFolder": "Open folder"
+  "openFolder": "Open folder",
+  "updateStartingDownload": "Starting the download",
+  "updateDownloading": "Downloading {done} of {total}",
+  "@updateDownloading": {"placeholders": {"done": {"type": "String"}, "total": {"type": "String"}}},
+  "updateInstallingStep": "Installing",
+  "updateRestarting": "Restarting"
 }

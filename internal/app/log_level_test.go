@@ -32,7 +32,7 @@ func TestLoadSettingsReadsTheSavedLogLevel(t *testing.T) {
 func TestSetLogLevelAppliesAtOnceAndSavesTheChoice(t *testing.T) {
 	restoreLogLevel(t)
 	path := filepath.Join(t.TempDir(), "settings.json")
-	a := &app{settingsPath: path}
+	a := &app{chosen: ui.NewSet[int](), settingsPath: path}
 
 	a.setLogLevel(applog.LevelDebug)
 
@@ -82,7 +82,7 @@ func TestSetLogLevelCommandOffersThePicker(t *testing.T) {
 	a := workspaceApp()
 	current := applog.EffectiveLevel()
 
-	command := pick(a.actions(nil), "workbench.action.setLogLevel")
+	command := pick(a.actions(), "workbench.action.setLogLevel")
 	if command.id == "" || !command.enabled {
 		t.Fatal("the command registry has no enabled workbench.action.setLogLevel")
 	}
@@ -91,7 +91,7 @@ func TestSetLogLevelCommandOffersThePicker(t *testing.T) {
 		t.Fatalf("picker open=%t level=%q, want open with %q", a.logLevelPickerOpen, a.logLevelPicker, current)
 	}
 
-	tt := ui.NewTester(a.view, 1280, 800)
+	tt := newTester(t, a.view, 1280, 800)
 	tt.Frame()
 	if !tt.HasText(locales.SetLogLevel()) || !tt.HasText(locales.LogLevelHint()) {
 		t.Fatal("the command's level picker did not render")

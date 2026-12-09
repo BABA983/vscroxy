@@ -18,12 +18,13 @@ const (
 	dialogWorkspaceTrust = "workspace-trust"
 )
 
-// autoDialog points at an existing modal's flag, so the queue never copies
-// dialog state and never keeps a View element or a Context from a frame.
+// autoDialog is one self-opening modal: what tells the queue it is open, and
+// the view function that draws it. The function owns its flag, focus, answers
+// and dismissal, so the queue never copies dialog state.
 type autoDialog struct {
 	id   string
-	open *bool
-	draw func(*ui.Context)
+	open func() bool
+	draw func()
 }
 
 type queuedDialog struct {
@@ -31,8 +32,8 @@ type queuedDialog struct {
 }
 
 // dialogQueue lets one self-opening dialog draw at a time. Callers record an
-// arrival where the state changes (some from a worker), while view() passes
-// the current flags and modal functions on every frame.
+// arrival where the state changes (some from a worker), and the view asks it
+// which dialog to show as the model ticks.
 type dialogQueue struct {
 	mu      sync.Mutex
 	waiting []queuedDialog
@@ -48,70 +49,56 @@ func (q *dialogQueue) arrive(id string) {
 	}
 }
 
-// draw shows only the oldest dialog whose flag is still open. A dialog closed
-// by an answer or Escape drops out here, and the next one draws in this same
-// frame. view() draws the queue last: an event-driven prompt is never hidden
-// beneath a modal the reader opened. Precedence is ordering alone, with no
-// second list of user-modal flags to keep in sync.
-func (q *dialogQueue) draw(c *ui.Context, candidates []autoDialog) {
+// front names the dialog the queue shows: the oldest arrival whose flag is
+// still open. A dialog closed by an answer or Escape drops out here, so the
+// next one takes its place. Precedence is ordering alone, with no second list
+// of user-modal flags to keep in sync. The view draws the queue last: an
+// event-driven prompt is never hidden beneath a modal the reader opened.
+func (q *dialogQueue) front(candidates []autoDialog) string {
 	q.mu.Lock()
-	flags := make(map[string]*bool, len(candidates))
+	defer q.mu.Unlock()
+	open := make(map[string]bool, len(candidates))
 	for _, d := range candidates {
-		flags[d.id] = d.open
+		open[d.id] = d.open != nil && d.open()
 	}
-	q.waiting = slices.DeleteFunc(q.waiting, func(d queuedDialog) bool {
-		open, ok := flags[d.id]
-		return !ok || open == nil || !*open
-	})
+	q.waiting = slices.DeleteFunc(q.waiting, func(d queuedDialog) bool { return !open[d.id] })
 	for _, d := range candidates {
-		if d.open == nil || !*d.open || slices.ContainsFunc(q.waiting, func(w queuedDialog) bool { return w.id == d.id }) {
+		if !open[d.id] || slices.ContainsFunc(q.waiting, func(w queuedDialog) bool { return w.id == d.id }) {
 			continue
 		}
 		q.waiting = append(q.waiting, queuedDialog{id: d.id})
 	}
-	var first *autoDialog
-	if len(q.waiting) > 0 {
-		for i := range candidates {
-			if candidates[i].id == q.waiting[0].id {
-				first = &candidates[i]
-				break
-			}
-		}
+	if len(q.waiting) == 0 {
+		return ""
 	}
-	q.mu.Unlock()
-	if first != nil {
-		first.draw(c)
-	}
+	return q.waiting[0].id
 }
 
-// autoDialogs is the queue's only render call. The modal functions stay as
+// autoDialogs is the queue's only render call: it draws the one dialog the
+// queue picks, and the next as that one closes. The modal functions stay as
 // they are; they still own their flags, focus, answers and dismissal.
-func (a *app) autoDialogs(c *ui.Context) {
-	// The gateway sets the pending request off the UI thread; bring the
-	// flag onto this frame before the queue reads it.
-	a.deviceAskMu.Lock()
-	devicePending := a.deviceAskPending != nil
-	a.deviceAskMu.Unlock()
-	if devicePending {
-		a.deviceAskOpen = true
-		a.dialogs.arrive(dialogDeviceAsk)
-	}
-	// A worker starts the trust prompt; bring its arrival onto this frame
-	// before the queue reads the flags.
-	if a.hasTrustAsk() {
-		a.trustAskOpen = true
-		a.dialogs.arrive(dialogWorkspaceTrust)
-	}
-	var conflict *bool
-	if a.conflict != nil {
-		conflict = &a.conflict.open
-	}
-	a.dialogs.draw(c, []autoDialog{
-		{id: dialogBreakpoint, open: &a.bpOpen, draw: func(c *ui.Context) { a.breakpointModal(c, c.Theme()) }},
-		{id: dialogDeviceAsk, open: &a.deviceAskOpen, draw: func(c *ui.Context) { a.deviceAskModal(c, c.Theme()) }},
-		{id: dialogMCPConsent, open: &a.mcpConsent.open, draw: func(c *ui.Context) { a.mcpConsentModal(c, c.Theme()) }},
-		{id: dialogSaveConflict, open: conflict, draw: func(c *ui.Context) { a.saveConflictModal(c, c.Theme()) }},
-		{id: dialogImportReport, open: &a.importReport.open, draw: func(c *ui.Context) { a.importReportModal(c, c.Theme()) }},
-		{id: dialogWorkspaceTrust, open: &a.trustAskOpen, draw: func(c *ui.Context) { a.trustPromptModal(c, c.Theme()) }},
+func (a *app) autoDialogs() {
+	queue := seeing(func() string { return a.dialogs.front(a.autoDialogCandidates()) })
+	ui.DynamicOn(queue.Get, func(id string) {
+		for _, d := range a.autoDialogCandidates() {
+			if d.id == id {
+				d.draw()
+				return
+			}
+		}
 	})
+}
+
+// autoDialogCandidates is every self-opening dialog and what says whether it
+// is open. The device ask has no flag of its own until its prompt is drawn:
+// the request waiting off the UI thread is what opens it.
+func (a *app) autoDialogCandidates() []autoDialog {
+	return []autoDialog{
+		{id: dialogBreakpoint, open: func() bool { return a.bpOpen }, draw: func() { a.breakpointModal(ui.Current().Theme()) }},
+		{id: dialogDeviceAsk, open: func() bool { return a.deviceAskWaiting() }, draw: func() { a.deviceAskModal(ui.Current().Theme()) }},
+		{id: dialogMCPConsent, open: func() bool { return a.mcpConsent.open }, draw: func() { a.mcpConsentModal(ui.Current().Theme()) }},
+		{id: dialogSaveConflict, open: func() bool { return a.conflict != nil && a.conflict.open }, draw: func() { a.saveConflictModal(ui.Current().Theme()) }},
+		{id: dialogImportReport, open: func() bool { return a.importReport.open }, draw: func() { a.importReportModal(ui.Current().Theme()) }},
+		{id: dialogWorkspaceTrust, open: func() bool { return a.trustAskOpen }, draw: func() { a.trustPromptModal(ui.Current().Theme()) }},
+	}
 }

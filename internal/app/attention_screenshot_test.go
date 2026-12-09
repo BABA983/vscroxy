@@ -10,7 +10,6 @@ import (
 	"testing"
 
 	"github.com/baba983/vscroxy/locales"
-	"github.com/egoist/mygo/ui"
 )
 
 // TestAttentionSignalsScreenshots exports 2x Tester captures of the
@@ -34,8 +33,8 @@ func TestAttentionSignalsScreenshots(t *testing.T) {
 			a := workspaceApp()
 			a.appearance = appearance
 			a.settingsOpen, a.settingsTab, a.settingsChoice = true, 0, "0"
-			tt := ui.NewTester(a.view, 1100, 760)
-			tt.SetLocale("en-US")
+			tt := newTester(t, a.view, 1100, 760)
+			setLocale(t, tt, "en-US")
 			tt.SetScale(2)
 			tt.Frame()
 			label, ok := tt.Find(locales.AttentionSignals())

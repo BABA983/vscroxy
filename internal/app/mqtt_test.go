@@ -205,8 +205,8 @@ func TestMQTTSubscriptionFormStaysInsideItsPane(t *testing.T) {
 				t.Fatalf("%s is not a gallery screen", size.screen)
 			}
 			defer g.Close()
-			tt := ui.NewTester(g.View, size.width, size.height)
-			tt.SetLocale("en-US")
+			tt := newTester(t, g.View, float32(size.width), float32(size.height))
+			setLocale(t, tt, "en-US")
 			tt.Frame()
 			tab, ok := tt.Find("MQTT editor: Connection")
 			if !ok {
@@ -281,8 +281,8 @@ func TestMQTTMessageDetailFitsTheNarrowPane(t *testing.T) {
 		t.Fatal("editor-mqtt-narrow is not a gallery screen")
 	}
 	defer g.Close()
-	tt := ui.NewTester(g.View, 1024, 700)
-	tt.SetLocale("en-US")
+	tt := newTester(t, g.View, 1024, 700)
+	setLocale(t, tt, "en-US")
 	tt.Frame()
 	detail, ok := tt.Find(locales.MqttMessage())
 	if !ok {
@@ -385,7 +385,7 @@ func TestMQTTEmptyClientIDStaysClean(t *testing.T) {
 			}
 			a.addDocument(loaded[0], loaded[0].key())
 			d := a.requestDocument
-			tt := ui.NewTester(a.view, 1280, 720)
+			tt := newTester(t, a.view, 1280, 720)
 			tt.Frame()
 			d.mqttState()
 			if d.dirty() {
@@ -403,7 +403,7 @@ func TestMQTTConnectionFormUsesTypedNumbers(t *testing.T) {
 	a.addDocument(savedRequest{
 		Protocol: "MQTT", Name: "Numbers", URL: "https://"}, "")
 	d := a.requestDocument
-	tt := ui.NewTester(a.view, 1280, 720)
+	tt := newTester(t, a.view, 1280, 720)
 	tt.Frame()
 	if d.composeURL != "mqtts://" {
 		t.Fatalf("new MQTT document kept URL %q", d.composeURL)

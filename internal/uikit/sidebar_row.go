@@ -3,6 +3,7 @@ package uikit
 import (
 	"cmp"
 
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 )
 
@@ -17,30 +18,33 @@ var SidebarDot = ui.MustParseSVG([]byte(`<svg xmlns="http://www.w3.org/2000/svg"
 // that says which way is drawn under the pointer, or while the region is shut.
 // trailing draws what the heading itself offers at the far end, as the switch
 // between two lists of the same thing does.
-func SidebarHeading(c *ui.Context, title string, open *bool, trailing func(), compact ...bool) ui.Element {
-	t := c.Theme()
+func SidebarHeading(title string, open *ui.Signal[bool], trailing func(), compact ...bool) ui.Element {
+	c := ui.Current()
+	t := ui.Untrack(c.Theme)
 	top := t.Space(SpaceM)
 	if len(compact) > 0 && compact[0] {
 		top = 0
 	}
-	head := ui.Row(c).Height(HeightStatus).Shrink(0).Margin(top, 0, 0, 0).
-		Padding(0, t.Space(SpaceL)).Gap(t.Space(SpaceM)).AlignItems(ui.Center).Label(title)
+	head := ui.Row().Style(s.Height(HeightStatus), s.NoShrink(true), s.Margin(top, 0, 0, 0), s.Padding(0, t.Space(SpaceL)), s.Gap(t.Space(SpaceM)), s.Align(s.Center)).Label(title)
+	hovered := ui.NewSignal(false)
 	if open != nil {
-		head.OnClick(func() { *open = !*open })
+		head.OnClick(func() { open.Set(!open.Peek()) })
+		head.OnHover(hovered.Set)
 	}
 	head.Children(func() {
-		Label(c, title).Grow(1).SingleLine()
+		Label(title).Style(s.Grow(1), s.SingleLine(true))
 		if open != nil {
-			arrow := ui.Box(c).Size(IconInline, IconInline).Shrink(0)
-			if head.Hovered() || !*open {
-				icon := disclosure
-				if *open {
-					icon = chevronIcon
-				}
-				arrow.Children(func() {
-					ui.Icon(c, icon).Size(IconInline, IconInline).TextColor(t.TextMuted)
+			arrow := ui.Box().Style(s.Width(IconInline), s.Height(IconInline), s.NoShrink(true))
+			arrow.Children(func() {
+				ui.Show(func() bool { return hovered.Get() || !open.Get() }, func() {
+					ui.Icon(func() *ui.SVG {
+						if open.Get() {
+							return chevronIcon
+						}
+						return disclosure
+					}).Style(s.Width(IconInline), s.Height(IconInline), s.TextColor(s.Palette.TextMuted))
 				})
-			}
+			})
 		}
 		if trailing != nil {
 			trailing()
@@ -51,19 +55,16 @@ func SidebarHeading(c *ui.Context, title string, open *bool, trailing func(), co
 
 // SidebarButton is a sidebar row that acts rather than chooses: it takes the
 // rows' height, inset, slot and label, with no face until the pointer is on
-// it. on marks the thing it stands for as on, in the accent. Add to it with
-// Children for what follows the label, as a chevron or a close button.
-func SidebarButton(c *ui.Context, label, tip string, icon *ui.SVG, on bool) ui.Element {
-	t := c.Theme()
-	ink := t.TextMuted
-	if on {
-		ink = t.Accent
-	}
+// it. on, a bool or a binding, marks the thing it stands for as on, in the
+// accent. Add to it with Children for what follows the label, as a chevron or
+// a close button.
+func SidebarButton[O ui.BoolValue](label, tip string, icon *ui.SVG, on O) ui.Element {
+	c := ui.Current()
+	t := ui.Untrack(c.Theme)
 	// An acting row takes a choosing row's height, icon and gap: "New view"
 	// and "Open session" sit in the same column as the rows around them.
-	return ToolbarButton(c, label, tip, false).TextColor(t.Text).Height(HeightRow).
-		Margin(0, t.Space(SpaceS)).Padding(0, t.Space(SpaceS)).Gap(t.Space(SpaceS)).Children(func() {
-		ui.Icon(c, cmp.Or(icon, SidebarDot)).Size(IconLarge, IconLarge).TextColor(ink)
-		Body(c, label).SingleLine().Grow(1)
+	return ToolbarButton(label, tip, false).Style(s.TextColor(s.Palette.Text), s.Height(HeightRow), s.Margin(0, t.Space(SpaceS)), s.Padding(0, t.Space(SpaceS)), s.Gap(t.Space(SpaceS))).Children(func() {
+		ui.Icon(cmp.Or(icon, SidebarDot)).Style(s.Width(IconLarge), s.Height(IconLarge), s.TextColor(s.Palette.TextMuted), s.When(Bool(on), s.TextColor(s.Palette.Accent)))
+		Body(label).Style(s.SingleLine(true), s.Grow(1))
 	})
 }

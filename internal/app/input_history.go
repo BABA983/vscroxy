@@ -15,6 +15,11 @@ import (
 // edits their own text rather than a recalled one.
 const inputHistoryLimit = 50
 
+// customMethodLimit bounds the remembered methods, oldest first, as the
+// input histories are bounded: a long-lived app does not grow the settings
+// file without end.
+const customMethodLimit = 50
+
 type inputHistory struct {
 	entries []string
 	cursor  int
@@ -118,7 +123,7 @@ func (h *inputHistory) textKey(k ui.TextKey, caret [2]int) bool {
 // variables or keeping a credential that was sent in it.
 func (a *app) rememberURLHistory(authored string) {
 	if a.urlHistory.add(redactHistoryURL(authored)) {
-		a.saveInputHistory()
+		a.saveInputLists()
 	}
 }
 
@@ -131,7 +136,7 @@ func (a *app) rememberFilterHistory(text string) {
 	}
 	a.filterLast = text
 	if a.filterHistory.add(text) {
-		a.saveInputHistory()
+		a.saveInputLists()
 	}
 }
 
@@ -139,7 +144,47 @@ func (a *app) clearInputHistory() {
 	a.urlHistory.clear()
 	a.filterHistory.clear()
 	a.filterLast = ""
-	a.saveInputHistory()
+	a.saveInputLists()
+}
+
+// normalizeCustomMethods keeps what the method field can apply: an uppercased
+// method that is not one of the built-ins, once each, oldest first. A
+// hand-edited settings file goes through the same bound as what is typed.
+func normalizeCustomMethods(methods []string) []string {
+	out := make([]string, 0, min(len(methods), customMethodLimit))
+	for _, method := range methods {
+		method = strings.ToUpper(strings.TrimSpace(method))
+		if method == "" || slices.Contains(requestMethods, method) || slices.Contains(out, method) {
+			continue
+		}
+		out = append(out, method)
+	}
+	if len(out) > customMethodLimit {
+		out = out[len(out)-customMethodLimit:]
+	}
+	return out
+}
+
+// rememberCustomMethod keeps a method the built-in list lacks for the next
+// time the list opens. The same method typed again stays one entry.
+func (a *app) rememberCustomMethod(method string) {
+	next := normalizeCustomMethods(append(slices.Clone(a.customMethods), method))
+	if slices.Equal(next, a.customMethods) {
+		return
+	}
+	a.customMethods = next
+	a.saveInputLists()
+}
+
+// forgetCustomMethod removes a remembered method from the list. The method
+// applied to a request stays as it is; it is simply no longer offered.
+func (a *app) forgetCustomMethod(method string) {
+	at := slices.Index(a.customMethods, method)
+	if at < 0 {
+		return
+	}
+	a.customMethods = slices.Delete(a.customMethods, at, at+1)
+	a.saveInputLists()
 }
 
 // redactHistoryURL keeps an authored URL's bytes while removing values that

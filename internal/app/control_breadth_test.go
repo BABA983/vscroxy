@@ -12,6 +12,7 @@ import (
 	"encoding/json/jsontext"
 	"encoding/json/v2"
 	"encoding/pem"
+	"github.com/egoist/mygo/ui"
 	"math/big"
 	"os"
 	"path/filepath"
@@ -48,7 +49,7 @@ func refused(value jsontext.Value) bool {
 func TestControlSettingsAllowlistRejectsSecretsAndUnlistedIds(t *testing.T) {
 	secret := "seed-secret-a9f31c"
 	root := t.TempDir()
-	a := &app{
+	a := &app{chosen: ui.NewSet[int](),
 		settingsPath:     filepath.Join(root, "settings.json"),
 		updateCheck:      true,
 		socksPassword:    secret,
@@ -144,7 +145,7 @@ func TestControlSettingsSaveFailureRestoresValue(t *testing.T) {
 	if err := os.WriteFile(blocker, []byte("occupied"), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	a := &app{
+	a := &app{chosen: ui.NewSet[int](),
 		settingsPath: filepath.Join(blocker, "settings.json"),
 		updateCheck:  true, guide: false, flowLimit: 5000, historyLimit: 100,
 	}
@@ -191,7 +192,7 @@ func TestControlCertificatesStatusAndSSLHosts(t *testing.T) {
 	fingerprint := hex.EncodeToString(sum[:])
 
 	serverFile := filepath.Join(t.TempDir(), "private-directory", "server.p12")
-	a := &app{caPath: path, sslAll: false, sslHosts: "api.example.com\n*.internal.test",
+	a := &app{chosen: ui.NewSet[int](), caPath: path, sslAll: false, sslHosts: "api.example.com\n*.internal.test",
 		socksPassword: "seed-secret-ca7d2c",
 		certificates: certs.Settings{
 			Servers: []certs.Server{{ID: "server-1", Host: "api.example.com", CertFile: serverFile}},
@@ -255,7 +256,7 @@ func TestControlSessionsCloseKeepsSavedSession(t *testing.T) {
 	}
 	// The active tab (b) is deliberately not the first open item, so a
 	// background close must not fall back to the first item's key.
-	a := &app{sessions: sessionWorkspace{dir: root, active: "b.json", items: []*savedSession{
+	a := &app{chosen: ui.NewSet[int](), sessions: sessionWorkspace{dir: root, active: "b.json", items: []*savedSession{
 		{key: "a.json", path: paths["a.json"], open: true, loaded: true},
 		{key: "b.json", path: paths["b.json"], open: true, loaded: true, count: 1},
 		{key: "c.json", path: paths["c.json"], open: true, loaded: true},
@@ -295,7 +296,7 @@ func TestControlSessionsCloseKeepsSavedSession(t *testing.T) {
 
 func TestControlBreadthDoesNotDiscloseSeededSecret(t *testing.T) {
 	secret := "seed-secret-breadth-51f8"
-	a := &app{
+	a := &app{chosen: ui.NewSet[int](),
 		requests: []savedRequest{{ID: "r", Collection: "Shop", Name: "Example",
 			Examples: []request.Example{{Name: "ok", Status: 200, Body: "{}"}}}},
 		socksPassword:   secret,

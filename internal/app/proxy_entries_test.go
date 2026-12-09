@@ -146,9 +146,9 @@ func TestProxySettingsExposeSOCKS5AndReverseProxies(t *testing.T) {
 	a := workspaceApp()
 	a.settingsPath = filepath.Join(t.TempDir(), "settings.json")
 	a.settingsOpen, a.settingsTab = true, 1
-	tt := ui.NewTester(a.view, 1280, 900)
+	tt := newTester(t, a.view, 1280, 900)
 	for range 3 {
-		tt.Scroll(640, 500, 0, 500)
+		tt.Scroll(ui.Point{X: 640, Y: 500}, 0, 500)
 	}
 	if _, ok := tt.Find("Enable SOCKS5 proxy"); !ok {
 		t.Fatal("Settings → Proxy does not show the SOCKS5 switch")
@@ -158,7 +158,7 @@ func TestProxySettingsExposeSOCKS5AndReverseProxies(t *testing.T) {
 	}
 	tt.Frame()
 	for range 2 {
-		tt.Scroll(640, 500, 0, 500)
+		tt.Scroll(ui.Point{X: 640, Y: 500}, 0, 500)
 	}
 	if err := tt.Click("Save SOCKS5 settings"); err != nil {
 		t.Fatal(err)
@@ -167,7 +167,7 @@ func TestProxySettingsExposeSOCKS5AndReverseProxies(t *testing.T) {
 		t.Fatalf("SOCKS5 save: on=%t problem=%q", a.socksOn, a.socksProblem)
 	}
 	for range 2 {
-		tt.Scroll(640, 500, 0, 500)
+		tt.Scroll(ui.Point{X: 640, Y: 500}, 0, 500)
 	}
 	if err := tt.Click("Add reverse proxy…"); err != nil {
 		t.Fatal(err)

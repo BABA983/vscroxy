@@ -138,7 +138,11 @@ func (a *app) openRequestTab(d *requestDocument, opts tabOpen) tabID {
 	a.syncDocumentOrder()
 	a.applyActiveTab()
 	a.defaultRightSidebarPanel()
-	a.focusActiveTab()
+	// A preview opens from the tree under the pointer: the row that chose it
+	// keeps the keyboard, as VS Code's explorer does.
+	if !opts.preview {
+		a.focusActiveTab()
+	}
 	return id
 }
 
@@ -215,16 +219,16 @@ func (a *app) revealDocumentInSidebar(d *requestDocument) {
 	}
 	a.workbench.sidebarHidden = false
 	a.sidebarMode = sidebarCollections
-	*a.regionOpen("collections") = true
+	a.regionOpen("collections").Set(true)
 	a.requestQuery = ""
 	if d.savedKey != "" {
 		for _, prefix := range pathPrefixes(d.composeCollection) {
-			*a.collectionShown(prefix) = true
+			a.collectionShown(prefix).Set(true)
 		}
 		a.requestChoice = d.savedKey
 		return
 	}
-	*a.collectionShown(unsavedGroup) = true
+	a.collectionShown(unsavedGroup).Set(true)
 }
 
 // showRequestWorkspace brings COLLECTIONS to the front: its most recently
@@ -278,8 +282,20 @@ func (a *app) showTab(id tabID) bool {
 // becomes active. Background synchronization does not call it, so a frame
 // never steals the reader's focus.
 func (a *app) focusActiveTab() {
-	if a.page == pageRequest && a.requestDocument != nil {
-		a.requestDocument.urlInput.Focus()
+	d := a.requestDocument
+	if a.page != pageRequest || d == nil {
+		return
+	}
+	if d.urlInput.Valid() {
+		d.urlFocus = false
+		d.urlInput.Focus()
+		return
+	}
+	// The tab's editor is made after the tab is activated: the first URL
+	// field it builds takes the keyboard, but only once the window has
+	// drawn, so a session restored at launch leaves the focus alone.
+	if a.builds > 0 {
+		d.urlFocus = true
 	}
 }
 
@@ -290,6 +306,7 @@ func (a *app) applyActiveTab() {
 	g := a.tabsGroup()
 	id := g.active()
 	a.page = id.kind
+	a.followActiveTab()
 	switch id.kind {
 	case pageRequest:
 		d := a.documentForTab(id)
@@ -384,11 +401,16 @@ func (a *app) syncTabs() {
 	}
 
 	for _, e := range g.tabs() {
-		if e.kind != pageRequest {
-			continue
-		}
-		if d := a.documentForTab(e.id()); d != nil {
-			syncRequestTab(g, d)
+		switch e.kind {
+		case pageRequest:
+			if d := a.documentForTab(e.id()); d != nil {
+				syncRequestTab(g, d)
+			}
+		case pageAPI:
+			// A contract is named by its document, which a save renames.
+			if d := a.apiForID(strings.TrimPrefix(e.key, "api:")); d != nil {
+				g.setTitle(e.id(), d.title())
+			}
 		}
 	}
 	a.syncDocumentOrder()

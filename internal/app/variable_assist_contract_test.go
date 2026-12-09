@@ -142,10 +142,10 @@ func TestVariableCompletionRequiresDoubleBraces(t *testing.T) {
 	a := variableAssistApp()
 	openDraft(a, a.flows[0])
 	a.composeURL = ""
-	tt := ui.NewTester(a.view, 1280, 800)
-	tt.Frame()
+	tt := newTester(t, a.view, 1280, 800)
+	step(tt)
 	a.urlInput.Focus()
-	tt.Frame()
+	step(tt)
 	tt.Type("{")
 	tt.Frame()
 	if a.varsComplete.open {
@@ -165,10 +165,10 @@ func TestVariableCompletionEscapeAndInsertionInURL(t *testing.T) {
 	a := variableAssistApp()
 	openDraft(a, a.flows[0])
 	a.composeURL = ""
-	tt := ui.NewTester(a.view, 1280, 800)
-	tt.Frame()
+	tt := newTester(t, a.view, 1280, 800)
+	step(tt)
 	a.urlInput.Focus()
-	tt.Frame()
+	step(tt)
 	tt.Type("{{te")
 	tt.Frame()
 	if !a.varsComplete.open || !tt.HasText("tenant") {
@@ -190,13 +190,13 @@ func TestVariableHoverMasksCredentialInNativeInput(t *testing.T) {
 	a := variableAssistApp()
 	openDraft(a, a.flows[0])
 	a.composeURL = "{{api_token}}"
-	tt := ui.NewTester(a.view, 1280, 800)
-	tt.Frame()
+	tt := newTester(t, a.view, 1280, 800)
+	step(tt)
 	rect, ok := tt.Find("URL")
 	if !ok {
 		t.Fatal("URL field missing")
 	}
-	tt.Move(rect.X+24, rect.Y+rect.H/2)
+	tt.MoveTo(ui.Point{X: rect.X + 24, Y: rect.Y + rect.H/2})
 	tt.Advance(700 * time.Millisecond)
 	tt.Frame()
 	if !tt.HasText("••••••") {
@@ -216,8 +216,8 @@ func TestScriptVariableHoverAndCompletion(t *testing.T) {
 	d.composeTab, d.scriptTab = composeTabScripts, 0
 	script := `pm.environment.get("te"); pm.globals.get('auth_secret')`
 	d.composePre = script
-	tt := ui.NewTester(a.view, 1280, 800)
-	tt.Frame()
+	tt := newTester(t, a.view, 1280, 800)
+	step(tt)
 	if d.preEditor == nil || d.preEditor.OnHover == nil || d.preEditor.OnCompletion == nil {
 		t.Fatal("script editor has no variable hover and completion")
 	}
@@ -227,13 +227,13 @@ func TestScriptVariableHoverAndCompletion(t *testing.T) {
 		t.Fatalf("script ref at %d = %+v, %v", at, ref, ok)
 	}
 	d.preEditor.OnCompletion(editor.CompletionRequest{Offset: at, Prefix: "te"})
-	tt.Frame()
+	step(tt)
 	if !tt.HasText("tenant") {
 		t.Fatalf("no completion in pm.environment.get: %v", tt.Texts())
 	}
 	secretAt := strings.Index(script, `'auth_secret'`) + 3
 	d.preEditor.OnHover(editor.HoverRequest{Offset: secretAt})
-	tt.Frame()
+	step(tt)
 	if !tt.HasText("••••••") {
 		t.Fatalf("no masked script hover: %v", tt.Texts())
 	}
@@ -260,10 +260,10 @@ func TestScriptVariableRejectsOtherReceivers(t *testing.T) {
 			d := a.requestDocument
 			d.composeTab, d.scriptTab = composeTabScripts, 0
 			d.composePre = script
-			tt := ui.NewTester(a.view, 1280, 800)
-			tt.Frame()
+			tt := newTester(t, a.view, 1280, 800)
+			step(tt)
 			d.preEditor.OnHover(editor.HoverRequest{Offset: at})
-			tt.Frame()
+			step(tt)
 			if tt.HasText("acme-id") {
 				t.Fatalf("wrong receiver showed a variable hover: %v", tt.Texts())
 			}
@@ -285,16 +285,16 @@ func TestScriptVariableCompletionEdges(t *testing.T) {
 			d := a.requestDocument
 			d.composeTab, d.scriptTab = composeTabScripts, 0
 			d.composePre = tc.script
-			tt := ui.NewTester(a.view, 1280, 800)
-			tt.Frame()
+			tt := newTester(t, a.view, 1280, 800)
+			step(tt)
 			literalStart := strings.Index(tc.script, `"`) + 1
 			d.preEditor.OnCompletion(editor.CompletionRequest{Offset: tc.at, Prefix: tc.script[literalStart:tc.at]})
-			tt.Frame()
+			step(tt)
 			if !tt.HasText(tc.want) {
 				t.Fatalf("completion at %d did not offer %q: %v", tc.at, tc.want, tt.Texts())
 			}
 			d.preEditor.OnHover(editor.HoverRequest{Offset: tc.at})
-			tt.Frame()
+			step(tt)
 			if tc.name == "empty literal" && tt.HasText("acme-id") {
 				t.Fatalf("an empty literal showed a hover: %v", tt.Texts())
 			}
@@ -327,13 +327,13 @@ func TestVariableAssistScreenshots(t *testing.T) {
 				} else {
 					a.composeURL = ""
 				}
-				tt := ui.NewTester(a.view, 1440, 900)
-				tt.SetLocale("en-US")
+				tt := newTester(t, a.view, 1440, 900)
+				setLocale(t, tt, "en-US")
 				tt.SetScale(2)
 				tt.Frame()
 				if state == "completion" {
 					a.urlInput.Focus()
-					tt.Frame()
+					step(tt)
 					tt.Type("{{te")
 					tt.Frame()
 					if !a.varsComplete.open {
@@ -344,7 +344,7 @@ func TestVariableAssistScreenshots(t *testing.T) {
 					if !ok {
 						t.Fatal("URL field missing")
 					}
-					tt.Move(rect.X+24, rect.Y+rect.H/2)
+					tt.MoveTo(ui.Point{X: rect.X + 24, Y: rect.Y + rect.H/2})
 					tt.Advance(700 * time.Millisecond)
 					tt.Frame()
 					if !tt.HasText("••••••") {
@@ -371,13 +371,15 @@ func TestVariableHoverQuickFixesAppearInEditorCard(t *testing.T) {
 	openDraft(a, a.flows[0])
 	d := a.requestDocument
 	d.composeTab, d.bodyMode, d.composeBody = composeTabBody, "Raw", "{{tenant_idd}}"
-	tt := ui.NewTester(a.view, 1280, 800)
+	tt := newTester(t, a.view, 1280, 800)
+	// The editor fills the pane on the first tick's layout, not the build's.
+	step(tt)
 	if err := tt.Click("Request body"); err != nil {
 		t.Fatal(err)
 	}
 	tt.Frame()
 	d.bodyEditor.OnHover(editor.HoverRequest{Offset: 4})
-	tt.Frame()
+	step(tt)
 	if !tt.HasText(locales.ChangeToVariable("tenant_id")) {
 		t.Fatalf("editor hover did not offer the quick fix: %v", tt.Texts())
 	}

@@ -33,6 +33,7 @@ import (
 	"github.com/baba983/vscroxy/internal/lifecycle"
 	"github.com/baba983/vscroxy/internal/store"
 	"github.com/baba983/vscroxy/locales"
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 )
 
@@ -221,19 +222,19 @@ type captureConditions struct {
 // position. It is copied in and out of the app when the group is drawn.
 type captureColumns struct {
 	visible       []int
-	chosen        ui.Selection[int]
+	chosen        *ui.Set[int]
 	sortApplied   ui.SortOrder
 	queryProblem  string
 	searchProblem string
 	queryCaret    *int
 	queryOpen     bool
 	searchFocused bool
-	search        ui.Handle
-	inspector     ui.Handle
-	inspectorReq  ui.Handle
-	inspectorResp ui.Handle
-	editorReq     ui.Handle
-	editorResp    ui.Handle
+	search        ui.Element
+	inspector     ui.Element
+	inspectorReq  ui.Element
+	inspectorResp ui.Element
+	editorReq     ui.Element
+	editorResp    ui.Element
 	tablePercent  float32
 	sidePercent   float32
 	protoPercent  float32
@@ -256,8 +257,15 @@ type captureView struct {
 	body     string
 	picked   int
 	pickedID int
-	// list keeps this view's scroll position across redraws and tab changes.
-	list ui.ListState
+	// list is the table this view draws, kept for its focus and its reveal
+	// across redraws and tab changes. rows is its list of rows, where a
+	// view's place in the traffic is read and put back as views change.
+	list ui.Element
+	rows *ui.ListElement[int, int]
+	// topRow is the first row the view showed when another took the list.
+	// A view that has none yet follows the latest traffic.
+	topRow int
+	hasTop bool
 	// reveal scrolls the tab into view once, when the view is new or chosen.
 	reveal bool
 
@@ -642,19 +650,59 @@ func (v *captureViews) activate(a *app, i int) {
 	if i < 0 || i >= len(v.views) || i == v.active {
 		return
 	}
+	from := v.activeView()
+	v.rememberScroll(from)
 	v.active = i
 	view := v.views[i]
 	view.reveal = true
 	v.bind(a)
 	v.applyFilter(a)
+	v.restoreScroll(view, from)
+}
+
+// rememberScroll keeps where the view's list is before another shows it.
+func (v *captureViews) rememberScroll(view *captureView) {
+	if view == nil || view.rows == nil || !view.rows.Valid() {
+		return
+	}
+	first, _ := view.rows.Visible()
+	view.topRow, view.hasTop = first, true
+}
+
+// restoreScroll puts a view back where it was, or at the latest traffic
+// when it has no place of its own yet: the list is one element across views,
+// so another view's offset would otherwise show.
+func (v *captureViews) restoreScroll(view, from *captureView) {
+	if view == nil {
+		return
+	}
+	// The list is one element whichever view draws it, and a view that has
+	// not drawn yet has no handle: the list the last view drew is the one
+	// to move.
+	rows := view.rows
+	if rows == nil || !rows.Valid() {
+		if from == nil || from.rows == nil || !from.rows.Valid() {
+			return
+		}
+		rows = from.rows
+	}
+	view.rows = rows
+	if view.hasTop {
+		rows.ScrollTo(view.topRow, style.Start)
+		return
+	}
+	rows.ScrollToEnd()
 }
 
 // newView adds a view with nothing narrowed and makes it the active one.
 func (v *captureViews) newView(a *app) {
+	from := v.activeView()
+	v.rememberScroll(from)
 	view := v.addView(a, savedCaptureFilter{Filter: "all"}, "")
 	view.captureConditions.sort = a.sort
 	v.bind(a)
 	v.applyFilter(a)
+	v.restoreScroll(view, from)
 }
 
 // addView appends a view carrying the conditions of filter and makes it the
@@ -665,6 +713,7 @@ func (v *captureViews) addView(a *app, filter savedCaptureFilter, body string) *
 	view := &captureView{
 		id:     v.nextID,
 		reveal: true,
+		chosen: ui.NewSet[int](),
 		query:  filter.Query, filter: filter.Filter, chip: filter.Chip,
 		status: filter.Status, header: filter.Header, triage: filter.Triage,
 		any: filter.Any, sort: a.sort,
@@ -1066,14 +1115,13 @@ func (v *captureViews) resetFilters(a *app) {
 
 // Header filtering has the same case-insensitive contains contract as the
 // dialog. Never move a credential into the always-visible, saveable chips.
-func (a *app) headerFilterMenu(c *ui.Context, name string, values []string) func(*ui.Menu) {
+func (a *app) headerFilterMenu(name string, values []string) func(*ui.Menu) {
 	return func(m *ui.Menu) {
 		m.EditItems()
 		actions := []action{
 			note(locales.MatchesRequestOrResponseHeaders()),
 			do("capture.filter-header", locales.HeaderExistsNamed(name), func() {
 				a.filterHeader = name
-				c.AnimationFrame()
 			}),
 		}
 		if sensitiveHeader(name) {
@@ -1082,7 +1130,6 @@ func (a *app) headerFilterMenu(c *ui.Context, name string, values []string) func
 			for i, value := range values {
 				actions = append(actions, do("capture.filter-header", locales.ContainsValue(i+1, clamp(value, 50)), func() {
 					a.filterHeader = name + ": " + value
-					c.AnimationFrame()
 				}))
 			}
 		}
@@ -1137,7 +1184,7 @@ func (v *captureViews) openSaved(a *app) {
 // views of this session, the filters saved by name, and the two actions that
 // manage them. They narrow the list above rather than choose a place in the
 // window, so the view that is on carries an accent mark and no selection.
-func (v *captureViews) sidebar(c *ui.Context, t *ui.Theme, a *app) {
+func (v *captureViews) sidebar(t *ui.Theme, a *app) {
 	if v.activeView() == nil {
 		v.init(a, v.path)
 	}
@@ -1145,209 +1192,243 @@ func (v *captureViews) sidebar(c *ui.Context, t *ui.Theme, a *app) {
 	// one action that adds another at its end. The rows below it choose a
 	// view and take the source rows' height; there is no "New view" row
 	// that reads like a view.
-	uikit.SidebarHeading(c, locales.Views(), nil, func() {
-		if uikit.RowIconButton(c, locales.NewView(), locales.ANewViewWithIts(), plusIcon).Clicked() {
+	uikit.SidebarHeading(locales.Views(), nil, func() {
+		uikit.RowIconButton(locales.NewView(), locales.ANewViewWithIts(), plusIcon).OnClick(act(func() {
 			v.capture(a)
 			v.newView(a)
-		}
+		}))
 	})
-	closing := -1
-	drawRows := v.drawsRows()
-	for i, view := range v.views {
-		if !drawRows {
-			break
+	// A view's row follows its name, its place among the views and whether
+	// it is the one on; the list itself is made anew as views come and go.
+	ui.For(see(func() []*captureView {
+		if !v.drawsRows() {
+			return nil
 		}
-		name := v.label(i)
-		active := i == v.active
-		b := uikit.SidebarButton(c, name, locales.IndependentFiltersSelectionAndScroll(), layersIcon, active).
+		return v.views
+	}), func(view *captureView) string {
+		// The name is part of the key: a renamed view, or one whose
+		// default name moved with its place, makes its row again.
+		return strconv.Itoa(view.id) + ":" + v.label(v.index(view))
+	}, func(view *captureView) {
+		name := v.label(v.index(view))
+		chosen := see(func() bool { return v.activeView() == view })
+		b := uikit.SidebarButton(name, locales.IndependentFiltersSelectionAndScroll(), layersIcon, chosen).
 			Label(locales.CaptureViewNamed(name))
 		// The way out of a view is the row's own: it shows under the
 		// pointer or the keyboard's focus, and keeps its room so the
 		// name never moves when it comes and goes.
-		var close ui.Element
-		if len(v.views) > 1 {
-			b.Children(func() {
-				close = uikit.RowIconButton(c, locales.CloseViewNamed(name), locales.CloseThisView(), closeIcon)
-			})
-		}
-		if b.Clicked() {
-			v.capture(a)
-			v.activate(a, i)
-		}
+		b.OnClick(act(func() {
+			if i := v.index(view); i >= 0 {
+				v.capture(a)
+				v.activate(a, i)
+			}
+		}))
 		// A double click names the view: the row already says what it
 		// narrows to, so the name is only needed when the user has one.
-		if b.DoubleClicked() {
-			v.renamingView, v.viewName = i, view.name
-		}
-		if view.reveal {
-			b.ScrollIntoView()
+		b.OnPointer(func(ev ui.PointerEvent) {
+			if ev.Kind == ui.PointerPress && ev.Clicks == 2 {
+				act(func() { v.renamingView, v.viewName = v.index(view), view.name })()
+			}
+		})
+		// A view new or chosen by the keys is brought into sight once.
+		ui.Watch(see(func() bool { return view.reveal }), func(on, _ bool) {
+			if !on {
+				return
+			}
 			view.reveal = false
-		}
-		if len(v.views) > 1 {
-			// The chosen view keeps its close action in sight: the row is the
-			// one being worked in, and a control that waits for the pointer
-			// would hide from the keyboard until the button itself was found.
-			if !active && !b.Hovered() && !b.FocusWithin() {
-				close.Opacity(0)
-			}
-			if close.Clicked() {
-				closing = i
-			}
-		}
-	}
+			b.ScrollIntoView(ui.ScrollIntoViewOptions{})
+		})
+		// The way out comes with the second view and goes with the last.
+		b.Children(func() {
+			ui.Show(seeing(func() bool { return len(v.views) > 1 }), func() {
+				close := uikit.RowIconButton(locales.CloseViewNamed(name), locales.CloseThisView(), closeIcon)
+				// The chosen view keeps its close action in sight: the row
+				// is the one being worked in, and a control that waits for
+				// the pointer would hide from the keyboard.
+				hovered := ui.NewSignal(false)
+				b.OnHover(hovered.Set)
+				close.Style(style.Dynamic(func() style.Attr {
+					if chosen() || hovered.Get() || b.FocusWithin() {
+						return style.Attr{}
+					}
+					return style.Opacity(0)
+				}))
+				close.OnClick(act(func() {
+					v.capture(a)
+					if i := v.index(view); i >= 0 {
+						v.closeView(a, i)
+					}
+				}))
+			})
+		})
+	})
 	if len(v.filters) > 0 {
-		uikit.Label(c, locales.SavedFilters2()).Padding(t.Space(uikit.SpaceL), t.Space(uikit.SpaceM), t.Space(uikit.SpaceXS), t.Space(uikit.SpaceM))
+		uikit.Label(locales.SavedFilters2()).Style(style.Padding(t.Space(uikit.SpaceL), t.Space(uikit.SpaceM), t.Space(uikit.SpaceXS), t.Space(uikit.SpaceM)))
 	}
-	for _, f := range v.filters {
-		active := v.activeView().saved(f.Name) == f
-		b := uikit.SidebarButton(c, f.Name, locales.ApplySavedConditions(), filterIcon, active).
-			Label(locales.QuickFilterNamed(f.Name))
-		if b.Clicked() {
-			if active {
+	ui.For(see(func() []savedCaptureFilter { return v.filters }), func(f savedCaptureFilter) string { return f.Name }, func(f savedCaptureFilter) {
+		name := f.Name
+		active := see(func() bool {
+			view := v.activeView()
+			return view != nil && view.saved(name) == f
+		})
+		b := uikit.SidebarButton(name, locales.ApplySavedConditions(), filterIcon, active).
+			Label(locales.QuickFilterNamed(name))
+		b.OnClick(act(func() {
+			if active() {
 				v.resetFilters(a)
-			} else {
-				v.applySaved(a, f.Name)
+				return
 			}
-		}
-	}
-	if note, failure := v.status(); note != "" {
-		color := t.TextMuted
-		if failure {
-			color = t.Danger
-		}
-		uikit.Tip(c, uikit.Caption(c, note).TextColor(color), v.statusDetail()).Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceL))
-	}
-	if closing >= 0 {
-		v.closeView(a, closing)
+			v.applySaved(a, name)
+		}))
+	})
+	if note, _ := v.status(); note != "" {
+		uikit.Tip(uikit.Caption(see(func() string { n, _ := v.status(); return n })).Style(style.Dynamic(func() style.Attr {
+			_, fail := v.status()
+			if fail {
+				return style.TextColor(t.Danger)
+			}
+			return style.TextColor(t.TextMuted)
+		})), v.statusDetail()).Style(style.Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceL)))
 	}
 }
 
 // modals draws the view's two dialogs: the conditions of the view being
 // filtered, and the filters saved by name. Call it once a frame, beside the
 // app's other dialogs.
-func (v *captureViews) modals(c *ui.Context, t *ui.Theme, a *app) {
-	v.filterModal(c, t, a)
-	v.savedModal(c, t, a)
-	v.renameViewModal(c, t)
+func (v *captureViews) modals(t *ui.Theme, a *app) {
+	v.filterModal(t, a)
+	v.savedModal(t, a)
+	v.renameViewModal(t)
 }
 
 // filterModal narrows the active view by status, header and body, beside the
 // search box which matches the URL. The body is searched in full, on both
 // sides, spilled bodies included.
-func (v *captureViews) filterModal(c *ui.Context, t *ui.Theme, a *app) {
-	if !v.filterOpen {
-		return
-	}
-	uikit.Modal(c, &v.filterOpen, locales.FilterNamed(v.label(v.active)), func() {
-		ui.Column(c).Width(560).Gap(t.Space(uikit.SpaceM)).Children(func() {
-			uikit.DialogTitle(c, locales.FilterNamed(v.label(v.active)))
-			ui.Field(c, locales.MatchPopulatedFields(), func() {
-				uikit.SelectLabels(c, &v.editMatch, []string{"All (AND)", "Any (OR)"}, optionLabel).Label(locales.FilterCombination())
-			}).Description(locales.SearchSidebarProtocolAndTime())
-			uikit.Meta(c, locales.HostAndAppMatchExactly())
-			problem := ""
-			ui.Row(c).Gap(t.Space(uikit.SpaceL)).Children(func() {
-				ui.Field(c, locales.HostExactIncludingPort(), func() {
-					uikit.Input(c, &v.editTriage.Host).Label(locales.FilterHost()).Placeholder("api.example.com")
-				}).Grow(1)
-				ui.Field(c, locales.AppExactName(), func() {
-					uikit.Input(c, &v.editTriage.Client).Label(locales.FilterApp()).Placeholder(locales.Browser())
-				}).Grow(1)
-			})
-			ui.Field(c, locales.GraphqlOperationExactCaseSensitive(), func() {
-				uikit.Input(c, &v.editTriage.Operation).Label(locales.FilterGraphqlOperation()).Placeholder(locales.Search2())
-			}).Description(locales.OnlyVerifiedSelectedOperationsMatch())
+func (v *captureViews) filterModal(t *ui.Theme, a *app) {
+	open := bound(&v.filterOpen)
+	uikit.Modal(open, locales.FilterNamed(v.label(v.active)), func() {
+		// Everything the dialog edits is read as the reader types; only the
+		// profile itself decides what the form offers.
+		problem := func() string {
+			bad := ""
 			if operation := strings.TrimSpace(v.editTriage.Operation); operation != "" {
-				problem = checkOperation(operation)
+				bad = checkOperation(operation)
 			}
 			for _, expr := range []string{v.editTriage.Host, v.editTriage.Client, v.editTriage.Note} {
 				if _, text := parseTextExpr(expr, '='); text != "" {
-					problem = text
+					bad = text
 				}
 			}
-			ui.Row(c).Gap(t.Space(uikit.SpaceL)).Children(func() {
-				ui.Field(c, locales.MethodCommaSeparated(), func() {
-					uikit.Input(c, &v.editTriage.Method).Label(locales.FilterMethod()).Placeholder("GET, POST")
-				}).Grow(1)
-				ui.Field(c, locales.Color(), func() {
+			for _, value := range []string{v.editTriage.Duration, v.editTriage.Size} {
+				if _, valid := numericCondition(0, value); !valid {
+					bad = locales.UseANonNegativeInteger()
+				}
+			}
+			for part := range strings.SplitSeq(v.editStatus, ",") {
+				if strings.TrimSpace(part) != "" {
+					if _, _, ok := statusBounds(part); !ok {
+						bad = locales.UseHttpStatusCodes100()
+						break
+					}
+				}
+			}
+			return bad
+		}
+		ui.Column().Style(style.Width(560), style.Gap(t.Space(uikit.SpaceM))).Children(func() {
+			uikit.DialogTitle(locales.FilterNamed(v.label(v.active)))
+			ui.Field(locales.MatchPopulatedFields(), func() {
+				uikit.SelectLabels(bound(&v.editMatch), []string{"All (AND)", "Any (OR)"}, optionLabel).Label(locales.FilterCombination())
+			}).Description(locales.SearchSidebarProtocolAndTime())
+			uikit.Meta(locales.HostAndAppMatchExactly())
+			ui.Row().Style(style.Gap(t.Space(uikit.SpaceL))).Children(func() {
+				ui.Field(locales.HostExactIncludingPort(), func() {
+					uikit.Input(bound(&v.editTriage.Host)).Placeholder("api.example.com").Label(locales.FilterHost())
+				}).Style(style.Grow(1))
+				ui.Field(locales.AppExactName(), func() {
+					uikit.Input(bound(&v.editTriage.Client)).Placeholder(locales.Browser()).Label(locales.FilterApp())
+				}).Style(style.Grow(1))
+			})
+			ui.Field(locales.GraphqlOperationExactCaseSensitive(), func() {
+				uikit.Input(bound(&v.editTriage.Operation)).Placeholder(locales.Search2()).Label(locales.FilterGraphqlOperation())
+			}).Description(locales.OnlyVerifiedSelectedOperationsMatch())
+			ui.Row().Style(style.Gap(t.Space(uikit.SpaceL))).Children(func() {
+				ui.Field(locales.MethodCommaSeparated(), func() {
+					uikit.Input(bound(&v.editTriage.Method)).Placeholder("GET, POST").Label(locales.FilterMethod())
+				}).Style(style.Grow(1))
+				ui.Field(locales.Color(), func() {
 					colors := []string{"Any", "Marked"}
 					for _, color := range uikit.MarkColors {
 						colors = append(colors, color.Name)
 					}
-					color := cmp.Or(v.editTriage.Color, "Any")
-					if uikit.SelectLabels(c, &color, colors, optionLabel).Label(locales.FilterColor()).Changed() {
-						v.editTriage.Color = color
+					chosen := ui.NewSignal(cmp.Or(v.editTriage.Color, "Any"))
+					ui.Watch(chosen.Get, func(color, _ string) {
 						if color == "Any" {
-							v.editTriage.Color = ""
+							color = ""
 						}
-					}
-				}).Width(150)
+						if v.editTriage.Color != color {
+							v.editTriage.Color = color
+							changed()
+						}
+					})
+					uikit.SelectLabels(chosen, colors, optionLabel).Label(locales.FilterColor())
+				}).Style(style.Width(150))
 			})
-			ui.Row(c).Gap(t.Space(uikit.SpaceL)).Children(func() {
+			ui.Row().Style(style.Gap(t.Space(uikit.SpaceL))).Children(func() {
 				for _, field := range []struct {
 					label string
 					value *string
 				}{
 					{"Duration (ms)", &v.editTriage.Duration}, {"Response size (bytes)", &v.editTriage.Size},
 				} {
-					if _, valid := numericCondition(0, *field.value); !valid {
-						problem = locales.UseANonNegativeInteger()
-					}
-					ui.Field(c, field.label, func() {
-						uikit.Input(c, field.value).Label(field.label).Placeholder(">=500")
-					}).Grow(1)
+					ui.Field(field.label, func() {
+						uikit.Input(bound(field.value)).Placeholder(">=500").Label(field.label)
+					}).Style(style.Grow(1))
 				}
 			})
-			if strings.TrimSpace(v.editStatus) != "" {
-				for part := range strings.SplitSeq(v.editStatus, ",") {
-					if _, _, ok := statusBounds(part); !ok {
-						problem = locales.UseHttpStatusCodes100()
-						break
-					}
-				}
-			}
-			ui.Row(c).Gap(t.Space(uikit.SpaceL)).Children(func() {
-				ui.Column(c).Grow(1).MinWidth(0).Children(func() {
-					uikit.FormRow(c, locales.Status(), "", problem, func() {
-						uikit.InputState(c, &v.editStatus, problem != "").Label(locales.FilterStatus()).Placeholder(locales.N4xx5xx())
+			ui.Row().Style(style.Gap(t.Space(uikit.SpaceL))).Children(func() {
+				ui.Column().Style(style.Grow(1), style.MinWidth(0)).Children(func() {
+					uikit.FormRow(locales.Status(), "", see(problem), func() {
+						uikit.InputState(bound(&v.editStatus), see(func() bool { return problem() != "" })).
+							Placeholder(locales.N4xx5xx()).Label(locales.FilterStatus())
 					})
 				})
-				ui.Column(c).Grow(1).MinWidth(0).Children(func() {
-					uikit.FormRow(c, locales.Header(), "", "", func() {
-						uikit.Input(c, &v.editHeader).Placeholder("content-type: json")
+				ui.Column().Style(style.Grow(1), style.MinWidth(0)).Children(func() {
+					uikit.FormRow(locales.Header(), "", "", func() {
+						uikit.Input(bound(&v.editHeader)).Placeholder("content-type: json")
 					})
 				})
 			})
-			ui.Row(c).Gap(t.Space(uikit.SpaceL)).Children(func() {
-				ui.Field(c, locales.NoteContains(), func() {
-					uikit.Input(c, &v.editTriage.Note).Label(locales.FilterNote()).Placeholder(locales.CaseInsensitiveText())
-				}).Grow(1)
-				ui.Field(c, locales.Body(), func() {
-					uikit.Input(c, &v.editBody).Label(locales.BodyContains()).Placeholder("\"error\":")
-				}).Grow(1)
+			ui.Row().Style(style.Gap(t.Space(uikit.SpaceL))).Children(func() {
+				ui.Field(locales.NoteContains(), func() {
+					uikit.Input(bound(&v.editTriage.Note)).Placeholder(locales.CaseInsensitiveText()).Label(locales.FilterNote())
+				}).Style(style.Grow(1))
+				ui.Field(locales.Body(), func() {
+					uikit.Input(bound(&v.editBody)).Placeholder("\"error\":").Label(locales.BodyContains())
+				}).Style(style.Grow(1))
 			})
-			if note, failure := v.status(); note != "" {
-				color := t.TextMuted
-				if failure {
-					color = t.Danger
-				}
-				uikit.Tip(c, uikit.Caption(c, note).TextColor(color), v.statusDetail())
+			if note, _ := v.status(); note != "" {
+				uikit.Tip(uikit.Caption(see(func() string { n, _ := v.status(); return n })).Style(style.Dynamic(func() style.Attr {
+					_, fail := v.status()
+					if fail {
+						return style.TextColor(t.Danger)
+					}
+					return style.TextColor(t.TextMuted)
+				})), v.statusDetail())
 			}
-			ui.Row(c).Gap(t.Space(uikit.SpaceM)).Justify(ui.End).Children(func() {
-				if uikit.SecondaryButton(c, locales.Clear()).Clicked() {
+			ui.Row().Style(style.Gap(t.Space(uikit.SpaceM)), style.Justify(style.End)).Children(func() {
+				uikit.SecondaryButton(locales.Clear()).OnClick(act(func() {
 					v.editStatus, v.editHeader, v.editBody = "", "", ""
 					v.editTriage = captureTriage{}
 					v.editMatch = "All (AND)"
 					v.commitFilter(a)
 					v.filterOpen = false
-				}
-				if uikit.SecondaryButton(c, locales.Cancel()).Clicked() {
-					v.filterOpen = false
-				}
-				if uikit.PrimaryButton(c, locales.Apply()).Disabled(problem != "").Clicked() {
-					v.commitFilter(a)
-					v.filterOpen = false
-				}
+				}))
+				uikit.SecondaryButton(locales.Cancel()).OnClick(act(func() { v.filterOpen = false }))
+				uikit.PrimaryButton(locales.Apply()).Disabled(see(func() bool { return problem() != "" })).
+					OnClick(act(func() {
+						v.commitFilter(a)
+						v.filterOpen = false
+					}))
 			})
 		})
 	})
@@ -1379,95 +1460,100 @@ func (v *captureViews) commitFilter(a *app) {
 // savedModal lists the filters saved by name: each can be applied to the
 // active view, renamed or deleted, and the active view's conditions can be
 // saved under the name typed.
-func (v *captureViews) savedModal(c *ui.Context, t *ui.Theme, a *app) {
-	if !v.savedOpen {
-		return
-	}
-	uikit.Modal(c, &v.savedOpen, locales.SavedCaptureFilters(), func() {
-		ui.Column(c).Width(560).Gap(t.Space(uikit.SpaceM)).Children(func() {
-			uikit.DialogTitle(c, locales.SavedCaptureFilters())
-			uikit.Meta(c, locales.AFilterKeepsThisView())
+func (v *captureViews) savedModal(t *ui.Theme, a *app) {
+	open := bound(&v.savedOpen)
+	// A dialog closed by Escape or a press outside must forget the filter it
+	// was renaming, as closing it by its button does.
+	first := true
+	ui.Watch(open.Get, func(on, _ bool) {
+		if first {
+			first = false
+			return
+		}
+		if !on {
+			v.renaming = ""
+			changed()
+		}
+	})
+	uikit.Modal(open, locales.SavedCaptureFilters(), func() {
+		ui.Column().Style(style.Width(560), style.Gap(t.Space(uikit.SpaceM))).Children(func() {
+			uikit.DialogTitle(locales.SavedCaptureFilters())
+			uikit.Meta(locales.AFilterKeepsThisView())
 			if len(v.filters) == 0 {
-				uikit.Meta(c, locales.NoSavedFiltersYet())
+				uikit.Meta(locales.NoSavedFiltersYet())
 			}
-			for _, f := range v.filters {
+			ui.For(see(func() []savedCaptureFilter { return v.filters }), func(f savedCaptureFilter) string { return f.Name }, func(f savedCaptureFilter) {
 				name := f.Name
-				ui.Row(c).Gap(t.Space(uikit.SpaceM)).AlignItems(ui.Center).Children(func() {
-					uikit.Tip(c, uikit.Body(c, name).Grow(1).SingleLine(), name)
-					if uikit.CompactButton(c, locales.Apply()).Label(locales.ApplyNamed(strconv.Quote(name))).Clicked() {
-						v.applySaved(a, name)
-					}
-					if uikit.CompactButton(c, locales.Rename()).Label(locales.RenameNamed(strconv.Quote(name))).Clicked() {
-						v.renaming = name
-						v.savedName = name
-					}
-					if uikit.CompactButton(c, locales.Delete()).Label(locales.DeleteNamed(strconv.Quote(name))).Clicked() {
-						v.deleteSaved(a, name)
-					}
+				ui.Row().Style(style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
+					uikit.Tip(uikit.Body(name).Style(style.Grow(1), style.SingleLine(true)), name)
+					uikit.CompactButton(locales.Apply()).Label(locales.ApplyNamed(strconv.Quote(name))).
+						OnClick(act(func() { v.applySaved(a, name) }))
+					uikit.CompactButton(locales.Rename()).Label(locales.RenameNamed(strconv.Quote(name))).
+						OnClick(act(func() {
+							v.renaming = name
+							v.savedName = name
+						}))
+					uikit.CompactButton(locales.Delete()).Label(locales.DeleteNamed(strconv.Quote(name))).
+						OnClick(act(func() { v.deleteSaved(a, name) }))
 				})
-			}
-			ui.Field(c, locales.FilterName(), func() {
-				uikit.Input(c, &v.savedName).Placeholder(locales.NameThisViewSConditions())
 			})
-			if v.renaming != "" {
-				uikit.Meta(c, locales.RenamingFilter(strconv.Quote(v.renaming)))
-			}
-			if v.problem != "" {
-				uikit.ErrorText(c, v.problem)
-			}
-			if v.note != "" {
-				uikit.Meta(c, v.note)
-			}
-			ui.Row(c).Gap(t.Space(uikit.SpaceM)).Justify(ui.End).Children(func() {
-				if uikit.SecondaryButton(c, locales.Close()).Clicked() {
+			ui.Field(locales.FilterName(), func() {
+				uikit.Input(bound(&v.savedName)).Placeholder(locales.NameThisViewSConditions())
+			})
+			ui.Show(seeing(func() bool { return v.renaming != "" }), func() {
+				uikit.Meta(locales.RenamingFilter(strconv.Quote(v.renaming)))
+			})
+			ui.Show(see(func() bool { return v.problem != "" }), func() {
+				uikit.ErrorText(see(func() string { return v.problem }))
+			})
+			ui.Show(see(func() bool { return v.note != "" }), func() {
+				uikit.Meta(see(func() string { return v.note }))
+			})
+			ui.Row().Style(style.Gap(t.Space(uikit.SpaceM)), style.Justify(style.End)).Children(func() {
+				uikit.SecondaryButton(locales.Close()).OnClick(act(func() {
 					v.savedOpen = false
 					v.renaming = ""
-				}
-				if v.renaming != "" {
-					if uikit.SecondaryButton(c, locales.RenameFilter()).Clicked() {
-						v.renameSaved(a)
-					}
-				}
-				if uikit.PrimaryButton(c, locales.SaveFilter2()).Clicked() {
-					v.saveCurrent(a)
-				}
+				}))
+				ui.Show(seeing(func() bool { return v.renaming != "" }), func() {
+					uikit.SecondaryButton(locales.RenameFilter()).OnClick(act(func() { v.renameSaved(a) }))
+				})
+				uikit.PrimaryButton(locales.SaveFilter2()).OnClick(act(func() { v.saveCurrent(a) }))
 			})
 		})
 	})
-	if !v.savedOpen {
-		v.renaming = ""
-	}
 }
 
 // renameViewModal names the view whose row was double-clicked. An empty name
 // takes the user's name away, and the row says what the view narrows to again.
-func (v *captureViews) renameViewModal(c *ui.Context, t *ui.Theme) {
-	if v.renamingView < 0 {
-		return
-	}
-	open := true
-	uikit.Modal(c, &open, locales.RenameView(), func() {
-		ui.Column(c).Width(420).Gap(t.Space(uikit.SpaceM)).Children(func() {
-			uikit.DialogTitle(c, locales.RenameView())
-			ui.Field(c, locales.FilterName(), func() {
-				input := uikit.Input(c, &v.viewName).Label(locales.FilterName()).Placeholder(locales.NameThisViewSConditions())
-				if input.Submitted() {
-					v.nameView("")
-				}
+func (v *captureViews) renameViewModal(t *ui.Theme) {
+	// The dialog shows while a row is being renamed, and closes with the
+	// rename as Cancel does.
+	open := ui.NewSignal(v.renamingView >= 0)
+	ui.Watch(see(func() bool { return v.renamingView >= 0 }), func(on, _ bool) { open.Set(on) })
+	first := true
+	ui.Watch(open.Get, func(on, _ bool) {
+		if first {
+			first = false
+			return
+		}
+		if !on {
+			v.renamingView = -1
+			changed()
+		}
+	})
+	uikit.Modal(open, locales.RenameView(), func() {
+		ui.Column().Style(style.Width(420), style.Gap(t.Space(uikit.SpaceM))).Children(func() {
+			uikit.DialogTitle(locales.RenameView())
+			ui.Field(locales.FilterName(), func() {
+				uikit.Input(bound(&v.viewName)).Placeholder(locales.NameThisViewSConditions()).
+					OnSubmit(act(func() { v.nameView("") })).Label(locales.FilterName())
 			})
-			ui.Row(c).Gap(t.Space(uikit.SpaceM)).Justify(ui.End).Children(func() {
-				if uikit.SecondaryButton(c, locales.Cancel()).Clicked() {
-					v.renamingView = -1
-				}
-				if uikit.PrimaryButton(c, locales.Rename()).Clicked() {
-					v.nameView("")
-				}
+			ui.Row().Style(style.Gap(t.Space(uikit.SpaceM)), style.Justify(style.End)).Children(func() {
+				uikit.SecondaryButton(locales.Cancel()).OnClick(act(func() { v.renamingView = -1 }))
+				uikit.PrimaryButton(locales.Rename()).OnClick(act(func() { v.nameView("") }))
 			})
 		})
 	})
-	if !open {
-		v.renamingView = -1
-	}
 }
 
 // nameView gives the view being renamed the name in the dialog.

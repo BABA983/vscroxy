@@ -2,12 +2,14 @@ package app
 
 import (
 	"cmp"
+	"math"
 	"slices"
 	"strconv"
 	"strings"
 
 	"github.com/baba983/vscroxy/internal/uikit"
 	"github.com/baba983/vscroxy/locales"
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/oneo-me/onevra/source/icons/lucide"
 )
@@ -15,148 +17,194 @@ import (
 // tabBar draws the window's document strip. The model supplies order, active,
 // preview and dirty state; this maps each descriptor to the label, method and
 // icon its page shows.
-func (a *app) tabBar(c *ui.Context, t *ui.Theme) {
-	g := a.tabsGroup()
-	entries := g.tabs()
-	active := g.active()
-	items := make([]uikit.DocumentTab, len(entries))
-	ids := make([]tabID, len(entries))
-	for i, e := range entries {
-		id := e.id()
-		ids[i] = id
-		item := uikit.DocumentTab{
-			Title:    cmp.Or(e.title, locales.UntitledRequest()),
-			Dirty:    e.dirty,
-			Preview:  e.preview,
-			Active:   id == active,
-			Fixed:    e.fixed,
-			Closable: !e.fixed,
-			Pinned:   e.pinned,
-			Reveal:   id == active && id != a.tabShown,
-		}
-		if id.kind == pageRequest {
-			if d := a.documentForTab(id); d != nil {
-				item.Method = cmp.Or(d.protocol, d.composeMethod)
+func (a *app) tabBar(t *ui.Theme) {
+	tabs := see(func() []uikit.DocumentTab {
+		g := a.tabsGroup()
+		entries := g.tabs()
+		active := g.active()
+		items := make([]uikit.DocumentTab, len(entries))
+		for i, e := range entries {
+			id := e.id()
+			item := uikit.DocumentTab{
+				Title:    cmp.Or(e.title, locales.UntitledRequest()),
+				Dirty:    e.dirty,
+				Preview:  e.preview,
+				Active:   id == active,
+				Fixed:    e.fixed,
+				Closable: !e.fixed,
+				Pinned:   e.pinned,
+				// The active tab is made anew as it becomes active, and that
+				// is when it scrolls into view.
+				Reveal: id == active,
 			}
-		} else {
-			item.Icon = tabIcon(id.kind)
+			if id.kind == pageRequest {
+				if d := a.documentForTab(id); d != nil {
+					item.Method = cmp.Or(d.protocol, d.composeMethod)
+				}
+			} else {
+				item.Icon = tabIcon(id.kind)
+			}
+			items[i] = item
 		}
-		items[i] = item
+		return items
+	})
+	tabAt := func(i int) (tabID, bool) {
+		entries := a.tabsGroup().tabs()
+		if i < 0 || i >= len(entries) {
+			return tabID{}, false
+		}
+		return entries[i].id(), true
 	}
 	opts := uikit.DocumentTabsOptions{
-		Tabs:          items,
+		Tabs:          tabs,
 		NewLabel:      locales.NewRequest(),
 		OverflowLabel: locales.SearchOpenTabs(),
-		OnActivate: func(i int) {
+		OnActivate: act1(func(i int) {
+			id, ok := tabAt(i)
+			if !ok {
+				return
+			}
 			// Choosing Live is choosing the traffic; Live after a close is not.
-			if ids[i].kind == pageLive {
+			if id.kind == pageLive {
 				a.sidebarMode = sidebarTraffic
 			}
-			a.activateTab(ids[i])
-		},
-		OnClose:    func(i int) { a.closeTab(ids[i], false) },
-		OnPin:      func(i int) { a.promoteTab(ids[i]) },
-		OnNew:      a.openCompose,
-		OnOverflow: func(anchor ui.Element) { a.openTabsPicker(c, t, anchor) },
-		TabMenu:    func(i int) func(*ui.Menu) { return a.tabContextMenu(c, ids[i]) },
-		OnMove: func(from, to int) {
-			if from >= 0 && from < len(ids) {
-				g.move(ids[from], to)
+			// A picker opened for one request does not reopen on another tab.
+			if id.kind != pageRequest {
+				a.envSelectOpen, a.envPickerFocus = false, false
 			}
+			a.activateTab(id)
+		}),
+		OnClose: act1(func(i int) {
+			if id, ok := tabAt(i); ok {
+				a.closeTab(id, false)
+			}
+		}),
+		OnPin: act1(func(i int) {
+			if id, ok := tabAt(i); ok {
+				a.promoteTab(id)
+			}
+		}),
+		OnNew:      act(a.openCompose),
+		OnOverflow: func(anchor ui.Element) { a.openTabsPicker(t, anchor) },
+		TabMenu: func(i int) func(*ui.Menu) {
+			if id, ok := tabAt(i); ok {
+				return a.tabContextMenu(id)
+			}
+			return nil
+		},
+		OnMove: func(from, to int) {
+			act(func() {
+				if id, ok := tabAt(from); ok {
+					a.tabsGroup().move(id, to)
+				}
+			})()
+		},
+		// The environment belongs to the request being edited, so it appears
+		// with a request tab and steps aside for Live, a session or a contract.
+		Trailing: func() {
+			ui.Show(see(func() bool { return a.tabsGroup().active().kind == pageRequest }), func() {
+				a.environmentSelect(t)
+			})
 		},
 	}
-	// The environment belongs to the request being edited, so it appears
-	// with a request tab and steps aside for Live, a session or a contract.
-	if active.kind == pageRequest {
-		opts.Trailing = func() { a.environmentSelect(c, t) }
-	} else {
-		// A picker opened for one request does not reopen on another tab.
-		a.envSelectOpen, a.envPickerFocus = false, false
-	}
-	uikit.DocumentTabs(c, opts)
+	uikit.DocumentTabs(opts)
 	// The strip takes room from the list. When LIVE becomes active, a list
 	// that follows traffic scrolls to its new end, as it would after a resize.
-	if active.kind == pageLive && a.tabShown != active && a.autoSelect {
-		if view := a.views.activeView(); view != nil {
-			view.list.ScrollToEnd()
+	ui.Watch(see(func() tabID { return a.tabsGroup().active() }), func(id, prev tabID) {
+		if id == prev || id.kind != pageLive || !a.autoSelect {
+			return
 		}
-	}
-	a.tabShown = active
+		if view := a.views.activeView(); view != nil {
+			view.list.ScrollTo(0, math.MaxFloat32)
+		}
+	})
 }
 
 // environmentSelect is the environment a request resolves its variables in,
 // at the document strip's right end, with the eye that shows what the next
 // send reads. It reads as chrome rather than a field: the name and chevron
 // take a face only under the pointer, as Postman's environment switcher does.
-func (a *app) environmentSelect(c *ui.Context, t *ui.Theme) {
-	ui.Row(c).Gap(t.Space(uikit.SpaceXS)).AlignItems(ui.Center).Children(func() {
-		a.environmentControl(c, t)
-		a.envQuickLookButton(c, t)
+func (a *app) environmentSelect(t *ui.Theme) {
+	ui.Row().Style(style.Gap(t.Space(uikit.SpaceXS)), style.Align(style.Center)).Children(func() {
+		a.environmentControl(t)
+		a.envQuickLookButton(t)
 	})
 }
 
 // environmentControl is the environment name itself: the select, or the way
 // to make one when none exists.
-func (a *app) environmentControl(c *ui.Context, t *ui.Theme) {
-	if names := a.envNames(); len(names) > 0 {
-		before := a.activeEnv
-		env := uikit.SelectBaseOpen(c.Key("active-environment"), &a.activeEnv, &a.envSelectOpen)
-		if a.envPickerFocus {
-			// The shortcut opens the picker as a click would: the trigger
-			// keeps the keyboard, so the arrows move among the environments.
-			env.Trigger.Focus()
-			a.envPickerFocus = false
-		}
-		if env.Trigger.Changed() {
+func (a *app) environmentControl(t *ui.Theme) {
+	names := see(func() []string { return a.envNames() })
+	ui.Show(see(func() bool { return len(a.envNames()) > 0 }), func() {
+		active := bound(&a.activeEnv)
+		open := bound(&a.envSelectOpen)
+		ui.Watch(active.Get, func(name, prev string) {
+			if name == prev {
+				return
+			}
 			if err := a.saveLocalEnvs(); err != nil {
-				a.activeEnv = before
+				a.activeEnv = prev
+				changed()
 				a.fail(locales.Variables(), err)
 			}
-		}
-		trigger := uikit.Tip(c, env.Trigger.Label(locales.ActiveEnvironment()), locales.ActiveEnvironment())
-		trigger.MaxWidth(uikit.WidthWide).Height(uikit.HeightControlSmall).
-			Padding(0, t.Space(uikit.SpaceS), 0, t.Space(uikit.SpaceCompact)).Gap(t.Space(uikit.SpaceXS)).
-			Radius(uikit.RadiusControl).AlignItems(ui.Center).Background(ui.Color{})
-		if trigger.Hovered() {
+		})
+		env := uikit.SelectBaseOpen(active, open)
+		// The shortcut opens the picker as a click would: the trigger keeps
+		// the keyboard, so the arrows move among the environments.
+		ui.Watch(open.Get, func(v, prev bool) {
+			if v && !prev && a.envPickerFocus {
+				a.envPickerFocus = false
+				// The trigger takes the keyboard once the picker it opened
+				// is on screen, in the frame that draws it.
+				if c := a.uiContext.Load(); c != nil {
+					c.Post(func() { env.Trigger.Focus() })
+				}
+			}
+		})
+		trigger := uikit.Tip(env.Trigger.Key("active-environment").Label(locales.ActiveEnvironment()), locales.ActiveEnvironment())
+		trigger.Style(
+			style.MaxWidth(uikit.WidthWide), style.Height(uikit.HeightControlSmall),
+			style.Padding(0, t.Space(uikit.SpaceS), 0, t.Space(uikit.SpaceCompact)),
+			style.Gap(t.Space(uikit.SpaceXS)), style.Radius(uikit.RadiusControl),
+			style.Align(style.Center), style.Background(style.Transparent),
 			// The selector is chrome, not a field: its face appears under the
 			// pointer, as Postman's environment switcher does.
-			trigger.Background(t.Border)
-		}
+			style.Hover(style.Background(t.Border)),
+		)
 		trigger.Children(func() {
-			uikit.Caption(c, cmp.Or(a.activeEnv, locales.NoEnvironment())).
-				TextColor(t.TextMuted).SingleLine().MinWidth(0).Grow(1)
-			ui.Icon(c, chevronIcon).Size(uikit.IconLarge, uikit.IconLarge).TextColor(t.TextMuted)
+			uikit.Caption(see(func() string { return cmp.Or(a.activeEnv, locales.NoEnvironment()) })).
+				Style(style.TextColor(t.TextMuted), style.SingleLine(true), style.MinWidth(0), style.Grow(1))
+			ui.Icon(chevronIcon).Style(style.Width(uikit.IconLarge), style.Height(uikit.IconLarge), style.TextColor(t.TextMuted))
 		})
-		uikit.SelectPopup(c, env, func(panel ui.Element) {
-			panel.Padding(t.Space(uikit.SpaceXS))
-			for _, name := range names {
-				item := env.Item(name).Label(name).Height(uikit.HeightRow).Padding(0, t.Space(uikit.SpaceM)).
-					Gap(t.Space(uikit.SpaceM)).Radius(uikit.RadiusInner).AlignItems(ui.Center)
-				item.OnClick(func() {
+		uikit.SelectPopup(env, func(panel ui.Element) {
+			panel.Style(style.Padding(t.Space(uikit.SpaceXS)))
+			for _, name := range names() {
+				item := env.Item(name).Label(name).Style(
+					style.Height(uikit.HeightRow), style.Padding(0, t.Space(uikit.SpaceM)),
+					style.Gap(t.Space(uikit.SpaceM)), style.Radius(uikit.RadiusInner), style.Align(style.Center),
+					style.Checked(style.TextColor(style.Palette.Text)),
+					style.Focused(style.Background(uikit.P.Accent), style.TextColor(style.Palette.Text)))
+				item.OnClick(act(func() {
 					if err := a.saveLocalEnvs(); err != nil {
-						a.activeEnv = before
 						a.fail(locales.Variables(), err)
 					}
-				})
-				if item.Highlighted() {
-					item.Background(uikit.Colors(t).Accent).TextColor(t.Text)
-				}
+				}))
 				item.Children(func() {
 					color := t.TextMuted
 					if name == a.activeEnv {
 						color = uikit.Colors(t).Primary
 					}
-					ui.Box(c).Size(uikit.DotSize, uikit.DotSize).Radius(uikit.DotSize / 2).Background(color)
-					uikit.Small(c, name)
+					ui.Box().Style(style.Width(uikit.DotSize), style.Height(uikit.DotSize), style.Radius(uikit.DotSize/2), style.Background(color))
+					uikit.Small(name)
 				})
 			}
 		})
-		return
-	}
-	uikit.ToolbarButton(c, locales.ManageEnvironments2(), locales.AddAnEnvironmentForRequest(), false).
-		Height(uikit.HeightControlSmall).TextColor(t.TextMuted).Children(func() {
-		uikit.Caption(c, locales.NoEnvironment())
-	}).OnClick(a.openVars)
+	}, func() {
+		uikit.ToolbarButton(locales.ManageEnvironments2(), locales.AddAnEnvironmentForRequest(), false).
+			Style(style.Height(uikit.HeightControlSmall), style.TextColor(t.TextMuted)).Children(func() {
+			uikit.Caption(locales.NoEnvironment())
+		}).OnClick(act(a.openVars))
+	})
 }
 
 func tabIcon(kind page) *ui.SVG {
@@ -186,7 +234,7 @@ func tabIcon(kind page) *ui.SVG {
 // highlighted row. It is small, in-memory state, like the palette's.
 type tabPickerState struct {
 	open  bool
-	state uikit.QuickPickState
+	state *uikit.QuickPickState
 }
 
 // tabPickPrefix tells the two groups' ids apart: an open tab is activated,
@@ -219,15 +267,18 @@ func parseTabPickID(value string) (tabID, bool) {
 // openTabsPicker is the strip's ⌄: a searchable list of the open tabs in
 // recency order and the tabs closed before, as VS Code's open-editor quick
 // pick. The popover is anchored to the strip's own button.
-func (a *app) openTabsPicker(c *ui.Context, t *ui.Theme, anchor ui.Element) {
+func (a *app) openTabsPicker(t *ui.Theme, anchor ui.Element) {
 	s := &a.tabPicker
-	uikit.QuickPick(c, anchor, uikit.QuickPickOptions{
-		Open:        &s.open,
-		State:       &s.state,
+	if s.state == nil {
+		s.state = uikit.NewQuickPickState()
+	}
+	uikit.QuickPick(anchor, uikit.QuickPickOptions{
+		Open:        bound(&s.open),
+		State:       s.state,
 		Placeholder: locales.SearchTabs(),
 		Empty:       locales.NoMatchingTabs(),
-		Groups:      a.tabPickGroups,
-		OnActivate: func(value string) {
+		Groups:      see(a.tabPickGroups),
+		OnActivate: act1(func(value string) {
 			id, ok := parseTabPickID(value)
 			if !ok {
 				return
@@ -240,12 +291,12 @@ func (a *app) openTabsPicker(c *ui.Context, t *ui.Theme, anchor ui.Element) {
 				a.sidebarMode = sidebarTraffic
 			}
 			a.activateTab(id)
-		},
-		OnClose: func(value string) {
+		}),
+		OnClose: act1(func(value string) {
 			if id, ok := parseTabPickID(value); ok && strings.HasPrefix(value, tabPickOpen) {
 				a.closeTab(id, false)
 			}
-		},
+		}),
 	})
 }
 
@@ -308,7 +359,7 @@ func (a *app) fillTabPickItem(item *uikit.QuickPickItem, id tabID, e tab) {
 // tabContextMenu is a tab's own right-click menu, as VS Code's editor tab
 // menu: closes, the pin, and the request's address and place in the sidebar.
 // Fixed tabs such as Live get only the closes that keep them.
-func (a *app) tabContextMenu(c *ui.Context, id tabID) func(*ui.Menu) {
+func (a *app) tabContextMenu(id tabID) func(*ui.Menu) {
 	return func(m *ui.Menu) {
 		g := a.tabsGroup()
 		e, ok := g.find(id)
@@ -351,7 +402,7 @@ func (a *app) tabContextMenu(c *ui.Context, id tabID) func(*ui.Menu) {
 			if d := a.documentForTab(id); d != nil {
 				if d.composeURL != "" {
 					items = append(items, do("tab.copy-url", locales.CopyUrl(), func() {
-						c.Services().WriteClipboard(d.composeURL)
+						ui.Current().WriteClipboard(d.composeURL)
 						a.done(locales.CopiedUrl())
 					}).in("nav"))
 				}

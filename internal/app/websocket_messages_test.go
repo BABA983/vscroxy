@@ -32,7 +32,7 @@ func TestWebSocketBodyTabEditsTheSavedMessageList(t *testing.T) {
 	d := a.requestDocument
 	d.composeTab, d.composeURL = composeTabBody, "wss://socket.example.com/events"
 	d.wsMessages = []request.WebSocketMessage{{Payload: "hello"}}
-	tt := ui.NewTester(a.view, 1280, 800)
+	tt := newTester(t, a.view, 1280, 800)
 	tt.Frame()
 	for _, want := range []string{"Add message", "Reply window (ms)", "WebSocket message 1"} {
 		if !tt.HasText(want) {
@@ -74,7 +74,7 @@ func TestWebSocketBodyTabIsOnlyForWebSocketRequests(t *testing.T) {
 	d := a.requestDocument
 	d.composeTab, d.composeURL = composeTabBody, "https://api.example.com/projects"
 	d.wsMessages = []request.WebSocketMessage{{Payload: "not sent"}}
-	tt := ui.NewTester(a.view, 1280, 800)
+	tt := newTester(t, a.view, 1280, 800)
 	tt.Frame()
 	if tt.HasText("Add message") {
 		t.Fatalf("an HTTP request showed the WebSocket message list: %v", tt.Texts())
@@ -117,7 +117,7 @@ func TestWebSocketSessionSavesSentMessagesToTheDraft(t *testing.T) {
 		{Kind: websocket.BinaryMessage, Data: []byte{0, 255}},
 	}
 	a.socket.session.mu.Unlock()
-	tt := ui.NewTester(a.view, 1280, 800)
+	tt := newTester(t, a.view, 1280, 800)
 	tt.Frame()
 	if err := tt.Click("Save sent"); err != nil {
 		t.Fatal(err)
@@ -160,7 +160,7 @@ func TestWebSocketSessionSendAllUsesTheSavedOrder(t *testing.T) {
 	upstream := websocketEchoServer(t)
 	a.socket = websocketWorkbench{open: true, url: "ws" + strings.TrimPrefix(upstream.URL, "http"), session: &wsSession{state: "Disconnected"}}
 	a.openSocket()
-	tt := ui.NewTester(a.view, 1280, 800)
+	tt := newTester(t, a.view, 1280, 800)
 	if err := tt.Click("Connect"); err != nil {
 		t.Fatal(err)
 	}
@@ -170,7 +170,7 @@ func TestWebSocketSessionSendAllUsesTheSavedOrder(t *testing.T) {
 		func() string { return fmt.Sprintf("did not connect: %v", tt.Texts()) })
 	a.socket.saved = []request.WebSocketMessage{{Payload: "one"}, {Payload: "two"}}
 	a.socket.wait = 10 * time.Millisecond
-	tt.Frame()
+	step(tt)
 	if err := tt.Click("Send saved"); err != nil {
 		t.Fatal(err)
 	}

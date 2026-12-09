@@ -19,46 +19,65 @@ import (
 	"github.com/baba983/vscroxy/internal/version"
 	"github.com/baba983/vscroxy/locales"
 	"github.com/egoist/mygo"
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 )
 
 // settingsCardRow keeps the Settings pages' label, control, hint order while
 // the kit's row takes the title, description and control. It is used across
 // all seven pages, so a page reads the same as the card it is built from.
-func settingsCardRow(c *ui.Context, label string, control func() ui.Element, hint string, tip ...string) ui.Element {
-	return uikit.SettingsCardRow(c, label, hint, func() { control() }, tip...)
+func settingsCardRow(label string, control func() ui.Element, hint string, tip ...string) ui.Element {
+	return uikit.SettingsCardRow(label, hint, func() { control() }, tip...)
+}
+
+// following is a controlled input's signal over a value: it shows what read
+// gives as the model ticks, and apply runs when the user changes it. apply is
+// the one place that writes what read reads, so a setter that persists or
+// applies the choice runs once.
+func following[T comparable](read func() T, apply func(T)) *ui.Signal[T] {
+	sig := ui.NewSignal(ui.Untrack(read))
+	ui.Watch(see(read), func(v, _ T) {
+		if sig.Peek() != v {
+			sig.Set(v)
+		}
+	})
+	ui.Watch(sig.Get, func(v, _ T) {
+		if read() != v {
+			apply(v)
+			changed()
+		}
+	})
+	return sig
 }
 
 // settingsCardBlock is settingsCardRow for content that needs the card's full
 // width: a multiline field, a list of editors or certificate details.
-func settingsCardBlock(c *ui.Context, label string, control func() ui.Element, hint string, tip ...string) ui.Element {
-	return uikit.SettingsCardBlock(c, label, hint, func() { control() }, tip...)
+func settingsCardBlock(label string, control func() ui.Element, hint string, tip ...string) ui.Element {
+	return uikit.SettingsCardBlock(label, hint, func() { control() }, tip...)
 }
 
 // settingRow is a page row with a stable id. A changed row gets the marker
 // and reset menu; the id, not the localized label, chooses both.
-func (a *app) settingRow(c *ui.Context, id, label string, control func() ui.Element, hint string, tip ...string) ui.Element {
+func (a *app) settingRow(id, label string, control func() ui.Element, hint string, tip ...string) ui.Element {
 	spec, ok := settingByID(id)
 	if !ok {
-		return settingsCardRow(c, label, control, hint, tip...)
+		return settingsCardRow(label, control, hint, tip...)
 	}
-	return uikit.SettingsCardRowWithReset(c, label, hint, spec.modified(a), func() { control() }, a.settingMenu(spec), tip...)
+	return uikit.SettingsCardRowWithReset(label, hint, see(func() bool { return spec.modified(a) }), func() { control() }, a.settingMenu(spec), tip...)
 }
 
 // settingBlock is settingRow for an editor that takes the card's full width.
-func (a *app) settingBlock(c *ui.Context, id, label string, control func() ui.Element, hint string, tip ...string) ui.Element {
+func (a *app) settingBlock(id, label string, control func() ui.Element, hint string, tip ...string) ui.Element {
 	spec, ok := settingByID(id)
 	if !ok {
-		return settingsCardBlock(c, label, control, hint, tip...)
+		return settingsCardBlock(label, control, hint, tip...)
 	}
-	return uikit.SettingsCardBlockWithReset(c, label, hint, spec.modified(a), func() { control() }, a.settingMenu(spec), tip...)
+	return uikit.SettingsCardBlockWithReset(label, hint, see(func() bool { return spec.modified(a) }), func() { control() }, a.settingMenu(spec), tip...)
 }
 
 func (a *app) settingMenu(spec settingSpec) func(*ui.Menu) {
 	return func(m *ui.Menu) {
-		if m.Item(locales.SettingsResetToDefault()).Chosen() {
-			a.resetSetting(spec.id)
-		}
+		m.Item(locales.SettingsResetToDefault()).OnClick(act(func() { a.resetSetting(spec.id) }))
 	}
 }
 
@@ -82,189 +101,169 @@ func logLevelLabel(name string) string {
 }
 
 // restartPending marks a saved setting the running app does not use yet.
-func restartPending(c *ui.Context, pending bool) {
-	if pending {
-		uikit.Tip(c, uikit.StatusPill(c, locales.RestartToApply(), uikit.Colors(c.Theme()).Warning), locales.SavedTheAppUsesIt())
-	}
+func restartPending(pending bool) {
+	restartPendingWhen(func() bool { return pending })
 }
 
-func (a *app) generalSettings(c *ui.Context, t *ui.Theme) {
-	uikit.SettingsCardPage(c, locales.General(), locales.RulesConfigurationFilesAndHelp(), func() {
-		uikit.SettingsCard(c, locales.Language(), func() {
-			a.languageSettings(c)
+// restartPendingWhen is restartPending over a value that changes as the page
+// shows, so the mark appears the moment the setting is saved.
+func restartPendingWhen(pending func() bool) {
+	c := ui.Current()
+	ui.Show(see(pending), func() {
+		uikit.Tip(uikit.StatusPill(locales.RestartToApply(), uikit.Colors(ui.Untrack(c.Theme)).Warning), locales.SavedTheAppUsesIt())
+	})
+}
+
+func (a *app) generalSettings(t *ui.Theme) {
+	uikit.SettingsCardPage(locales.General(), locales.RulesConfigurationFilesAndHelp(), func() {
+		uikit.SettingsCard(locales.Language(), func() {
+			a.languageSettings()
 		})
-		uikit.SettingsCard(c, locales.Notifications(), func() {
-			a.settingRow(c, "general.attentionSignals", locales.AttentionSignals(), func() ui.Element {
+		uikit.SettingsCard(locales.Notifications(), func() {
+			a.settingRow("general.attentionSignals", locales.AttentionSignals(), func() ui.Element {
 				modes := []string{attentionAuto, attentionOn, attentionOff}
-				selected := max(slices.Index(modes, a.attentionMode()), 0)
-				return ui.Row(c).Children(func() { // as wide as its segments
-					uikit.Segmented(c, &selected, locales.Auto(), locales.AttentionSignalsOn(), locales.Off()).Label(locales.AttentionSignals())
-					if modes[selected] != a.attentionMode() {
-						a.setAttentionMode(modes[selected])
+				selected := following(func() int { return max(slices.Index(modes, a.attentionMode()), 0) }, func(i int) {
+					if i >= 0 && i < len(modes) {
+						a.setAttentionMode(modes[i])
 					}
+				})
+				return ui.Row().Children(func() { // as wide as its segments
+					uikit.Segmented(selected, locales.Auto(), locales.AttentionSignalsOn(), locales.Off()).Label(locales.AttentionSignals())
 				})
 			}, locales.AttentionSignalsHint())
 		})
-		uikit.SettingsCard(c, locales.MenuBar(), func() {
-			a.settingRow(c, "general.animateTray", locales.AnimateMenuBarCat(), func() ui.Element {
-				on := a.trayAnimation
-				toggle := uikit.SettingsSwitch(c, &on, locales.AnimateMenuBarCat())
-				if toggle.Changed() {
-					a.setTrayAnimation(on)
-				}
-				return toggle
+		uikit.SettingsCard(locales.MenuBar(), func() {
+			a.settingRow("general.animateTray", locales.AnimateMenuBarCat(), func() ui.Element {
+				on := following(func() bool { return a.trayAnimation }, a.setTrayAnimation)
+				return uikit.SettingsSwitch(on, locales.AnimateMenuBarCat())
 			}, locales.AnimateMenuBarCatHint())
 		})
-		uikit.SettingsCard(c, locales.WorkspaceTrust(), func() {
+		uikit.SettingsCard(locales.WorkspaceTrust(), func() {
 			trusted, untrusted := a.trustLists()
-			settingsCardRow(c, locales.WorkspaceTrust(), func() ui.Element {
-				return ui.Row(c).Children(func() {
-					if uikit.SecondaryButton(c, locales.ManageWorkspaceTrust()).Clicked() {
-						a.openWorkspaceTrust()
-					}
+			settingsCardRow(locales.WorkspaceTrust(), func() ui.Element {
+				return ui.Row().Children(func() {
+					uikit.SecondaryButton(locales.ManageWorkspaceTrust()).OnClick(act(a.openWorkspaceTrust))
 				})
 			}, locales.WorkspaceTrustHint()+" "+locales.ProjectDecisionCount(len(trusted), len(untrusted)))
 		})
-		uikit.SettingsCard(c, locales.Logging(), func() {
-			a.settingRow(c, "general.logLevel", locales.LogLevel(), func() ui.Element {
-				selected := applog.EffectiveLevel()
-				control := uikit.SelectLabels(c, &selected, applog.LevelNames(), logLevelLabel).
-					Label(locales.LogLevel()).Width(uikit.WidthField).Disabled(applog.FlagLevelOverridden())
-				if control.Changed() {
-					a.setLogLevel(selected)
-				}
-				return control
+		uikit.SettingsCard(locales.Logging(), func() {
+			a.settingRow("general.logLevel", locales.LogLevel(), func() ui.Element {
+				selected := following(applog.EffectiveLevel, a.setLogLevel)
+				return uikit.SelectLabels(selected, applog.LevelNames(), logLevelLabel).
+					Label(locales.LogLevel()).Style(style.Width(uikit.WidthField)).Disabled(applog.FlagLevelOverridden())
 			}, logLevelHint())
 		})
-		uikit.SettingsCard(c, locales.Collections(), func() {
-			a.settingBlock(c, "general.projectFolder", locales.ProjectFolder(), func() ui.Element {
-				return ui.Column(c).Gap(t.Space(uikit.SpaceXS)).Children(func() {
-					ui.Row(c).Gap(t.Space(uikit.SpaceM)).Wrap().AlignItems(ui.Center).Children(func() {
-						field := uikit.Input(c, &a.projectInput).Label(locales.ProjectFolder()).Placeholder(locales.Automatic()).MinWidth(260).Grow(1)
+		uikit.SettingsCard(locales.Collections(), func() {
+			a.settingBlock("general.projectFolder", locales.ProjectFolder(), func() ui.Element {
+				return ui.Column().Style(style.Gap(t.Space(uikit.SpaceXS))).Children(func() {
+					ui.Row().Style(style.Gap(t.Space(uikit.SpaceM)), style.Wrap(true), style.Align(style.Center)).Children(func() {
+						field := uikit.Input(bound(&a.projectInput)).Placeholder(locales.Automatic())
 						// Leaving the field or pressing Enter applies what it holds,
 						// as Save used to; a value that is already applied is left
 						// alone instead of reloading the library for nothing.
-						if (field.Submitted() || field.FocusLeft()) && a.projectInput != a.projectDir {
-							a.setProjectDir(a.projectInput)
-						}
-						if a.projectDir != "" && uikit.SecondaryButton(c, locales.UseDefaultFolder()).Clicked() {
-							a.setProjectDir("")
+						uikit.Committed(field, func() {
+							if a.projectInput != a.projectDir {
+								a.setProjectDir(a.projectInput)
+							}
+						})
+						field.Label(locales.ProjectFolder()).Style(style.MinWidth(260), style.Grow(1))
+						if a.projectDir != "" {
+							uikit.SecondaryButton(locales.UseDefaultFolder()).OnClick(act(func() { a.setProjectDir("") }))
 						}
 					})
 				})
 			}, locales.ProjectFolderHint())
 		})
-		uikit.SettingsCard(c, locales.RulesAndConfiguration(), func() {
-			settingsCardRow(c, locales.DebuggingRules(), func() ui.Element {
-				return ui.Row(c).Children(func() {
-					if uikit.SecondaryButton(c, locales.ManageRules()).Clicked() {
-						a.openRules()
-					}
+		uikit.SettingsCard(locales.RulesAndConfiguration(), func() {
+			settingsCardRow(locales.DebuggingRules(), func() ui.Element {
+				return ui.Row().Children(func() {
+					uikit.SecondaryButton(locales.ManageRules()).OnClick(act(a.openRules))
 				})
 			}, locales.MapRewriteBlockOrDelay())
-			settingsCardRow(c, locales.Configuration(), func() ui.Element {
-				return ui.Row(c).Children(func() {
-					if uikit.SecondaryButton(c, locales.ReloadConfiguration()).Clicked() {
-						a.reloadConfig()
-					}
+			settingsCardRow(locales.Configuration(), func() ui.Element {
+				return ui.Row().Children(func() {
+					uikit.SecondaryButton(locales.ReloadConfiguration()).OnClick(act(a.reloadConfig))
 				})
 			}, locales.ReadRulesScriptsHostProfiles())
-			settingsCardRow(c, locales.BackUpAndShare(), func() ui.Element {
-				return ui.Row(c).Gap(t.Space(uikit.SpaceM)).Children(func() {
-					if uikit.SecondaryButton(c, locales.Export()).Clicked() {
-						a.chooseConfigExport()
-					}
-					if uikit.SecondaryButton(c, locales.ImportText()).Clicked() {
-						a.chooseConfigImport()
-					}
+			settingsCardRow(locales.BackUpAndShare(), func() ui.Element {
+				return ui.Row().Style(style.Gap(t.Space(uikit.SpaceM))).Children(func() {
+					uikit.SecondaryButton(locales.Export()).OnClick(act(a.chooseConfigExport))
+					uikit.SecondaryButton(locales.ImportText()).OnClick(act(a.chooseConfigImport))
 				})
 			}, locales.OneFileWithTheSettings())
 		})
-		uikit.SettingsCard(c, locales.ExternalLinksSettings(), func() {
-			a.settingBlock(c, "general.trustedLinkHosts", locales.TrustedLinkHosts(), func() ui.Element {
+		uikit.SettingsCard(locales.ExternalLinksSettings(), func() {
+			a.settingBlock("general.trustedLinkHosts", locales.TrustedLinkHosts(), func() ui.Element {
 				hosts := slices.Clone(a.trustedLinkHosts)
 				slices.Sort(hosts)
-				return ui.Column(c).Gap(t.Space(uikit.SpaceXS)).Children(func() {
+				return ui.Column().Style(style.Gap(t.Space(uikit.SpaceXS))).Children(func() {
 					if len(hosts) == 0 {
-						uikit.Hint(c, locales.NoTrustedLinkHosts())
+						uikit.Hint(locales.NoTrustedLinkHosts())
 					}
 					for _, host := range hosts {
-						uikit.Mono(c, host).Selectable()
+						uikit.Mono(host).Selectable()
 					}
-					if uikit.SecondaryButton(c, locales.ClearTrustedLinkHosts()).Disabled(len(hosts) == 0).Clicked() {
+					uikit.SecondaryButton(locales.ClearTrustedLinkHosts()).Disabled(len(hosts) == 0).OnClick(act(func() {
 						a.trustedLinkHosts = nil
 						a.persistSettings()
 						a.done(locales.TrustedLinkHostsCleared())
-					}
+					}))
 				})
 			}, locales.TrustedLinkHostsHint())
 		})
-		uikit.SettingsCard(c, locales.Startup(), func() {
-			settingsCardRow(c, locales.OpenVscroxyAtLogin(), func() ui.Element {
-				on := a.openAtLogin
-				toggle := uikit.SettingsSwitch(c, &on, locales.OpenVscroxyAtLogin())
-				if toggle.Changed() {
-					a.setOpenAtLogin(on)
-				}
-				return toggle
+		uikit.SettingsCard(locales.Startup(), func() {
+			settingsCardRow(locales.OpenVscroxyAtLogin(), func() ui.Element {
+				on := following(func() bool { return a.openAtLogin }, a.setOpenAtLogin)
+				return uikit.SettingsSwitch(on, locales.OpenVscroxyAtLogin())
 			}, locales.OpenVscroxyAtLoginHint())
-			a.cliSettingsRow(c, t)
+			a.cliSettingsRow(t)
 		})
-		uikit.SettingsCard(c, locales.Notifications(), func() {
-			a.settingBlock(c, "general.dismissedNotices", locales.DismissedNotices(), func() ui.Element {
+		uikit.SettingsCard(locales.Notifications(), func() {
+			a.settingBlock("general.dismissedNotices", locales.DismissedNotices(), func() ui.Element {
 				ids := slices.Clone(a.dismissedNotices)
-				return ui.Row(c).FillWidth().Wrap().AlignItems(ui.Center).Gap(t.Space(uikit.SpaceS)).Children(func() {
+				return ui.Row().Style(style.Width(style.Fill), style.Wrap(true), style.Align(style.Center), style.Gap(t.Space(uikit.SpaceS))).Children(func() {
 					if len(ids) == 0 {
-						uikit.Hint(c, locales.NoDismissedNotices())
+						uikit.Hint(locales.NoDismissedNotices())
 					} else {
 						for _, id := range ids {
-							uikit.Caption(c, id).SingleLine()
+							uikit.Caption(id).Style(style.SingleLine(true))
 						}
 					}
-					ui.Spacer(c)
-					if uikit.SecondaryButton(c, locales.ResetDismissedNotices()).Disabled(len(ids) == 0).Clicked() {
-						a.resetSetting("general.dismissedNotices")
-					}
+					ui.Spacer()
+					uikit.SecondaryButton(locales.ResetDismissedNotices()).Disabled(len(ids) == 0).
+						OnClick(act(func() { a.resetSetting("general.dismissedNotices") }))
 				})
 			}, locales.DismissedNoticesHint())
 		})
-		uikit.SettingsCard(c, locales.Help(), func() {
-			a.settingRow(c, "general.setupGuide", locales.SetupGuide(), func() ui.Element {
-				return ui.Row(c).Children(func() {
-					if uikit.SecondaryButton(c, locales.ShowSetupGuide()).Disabled(a.guide).Clicked() {
-						a.openGuide()
-					}
+		uikit.SettingsCard(locales.Help(), func() {
+			a.settingRow("general.setupGuide", locales.SetupGuide(), func() ui.Element {
+				return ui.Row().Children(func() {
+					uikit.SecondaryButton(locales.ShowSetupGuide()).Disabled(a.guide).OnClick(act(a.openGuide))
 				})
 			}, locales.CapturingTrustingTheCertificateAnd())
 		})
-		uikit.SettingsCard(c, locales.Updates(), func() {
-			a.settingRow(c, "general.checkForUpdates", locales.CheckForUpdates(), func() ui.Element {
-				on := a.updateCheck
-				toggle := uikit.SettingsSwitch(c, &on, locales.CheckForUpdates())
-				if toggle.Changed() {
+		uikit.SettingsCard(locales.Updates(), func() {
+			a.settingRow("general.checkForUpdates", locales.CheckForUpdates(), func() ui.Element {
+				on := following(func() bool { return a.updateCheck }, func(on bool) {
 					a.updateCheck = on
 					a.persistSettings()
-				}
-				return toggle
+				})
+				return uikit.SettingsSwitch(on, locales.CheckForUpdates())
 			}, locales.CheckForUpdatesHint())
-			settingsCardRow(c, locales.CheckForUpdatesNow(), func() ui.Element {
-				return ui.Row(c).Children(func() {
-					if uikit.SecondaryButton(c, locales.CheckForUpdatesNow()).Clicked() {
-						a.manualUpdateCheck()
-					}
+			settingsCardRow(locales.CheckForUpdatesNow(), func() ui.Element {
+				return ui.Row().Children(func() {
+					uikit.SecondaryButton(locales.CheckForUpdatesNow()).OnClick(act(a.manualUpdateCheck))
 				})
 			}, locales.CheckForUpdatesNowHint())
 		})
-		uikit.SettingsCard(c, locales.AboutVscroxy(), func() {
-			settingsCardRow(c, locales.Version(), func() ui.Element {
-				return ui.Row(c).Gap(t.Space(uikit.SpaceM)).AlignItems(ui.Center).Children(func() {
-					uikit.Meta(c, version.String())
-					if uikit.SecondaryButton(c, locales.AboutVscroxy()).Clicked() {
-						a.openAbout()
-					}
+		uikit.SettingsCard(locales.AboutVscroxy(), func() {
+			settingsCardRow(locales.Version(), func() ui.Element {
+				return ui.Row().Style(style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
+					uikit.Meta(version.String())
+					uikit.SecondaryButton(locales.AboutVscroxy()).OnClick(act(a.openAbout))
 				})
 			}, locales.AboutLicenseLine())
-			a.dataFolderRow(c, t)
+			a.dataFolderRow(t)
 		})
 	})
 }
@@ -288,105 +287,108 @@ func (a *app) setOpenAtLogin(on bool) {
 
 // dataFolderRow shows the root every private file resolves against. The flag
 // and the environment are read at launch, so the path is read-only here.
-func (a *app) dataFolderRow(c *ui.Context, t *ui.Theme) ui.Element {
-	return settingsCardRow(c, locales.DataFolder(), func() ui.Element {
+func (a *app) dataFolderRow(t *ui.Theme) ui.Element {
+	return settingsCardRow(locales.DataFolder(), func() ui.Element {
 		if a.dataDir == "" {
-			return uikit.Body(c, locales.Unknown()).TextColor(t.Warning)
+			return uikit.Body(locales.Unknown()).Style(style.TextColor(t.Warning))
 		}
-		return uikit.Mono(c, shortenHome(a.dataDir)).Selectable()
+		return uikit.Mono(shortenHome(a.dataDir)).Selectable()
 	}, locales.DataFolderHint())
 }
 
-func (a *app) appearanceSettings(c *ui.Context, t *ui.Theme) {
-	uikit.SettingsCardPage(c, locales.Appearance(), locales.HowVscroxyLooks(), func() {
-		uikit.SettingsCard(c, locales.Theme(), func() {
-			a.settingRow(c, "appearance.theme", locales.Appearance(), func() ui.Element {
-				return ui.Row(c).Children(func() { // as wide as its segments
-					modes := []string{"", "light", "dark"}
-					if !a.appearanceChoiceSet {
-						a.appearanceChoice, a.appearanceChoiceSet = max(slices.Index(modes, a.appearance), 0), true
+func (a *app) appearanceSettings(t *ui.Theme) {
+	uikit.SettingsCardPage(locales.Appearance(), locales.HowVscroxyLooks(), func() {
+		uikit.SettingsCard(locales.Theme(), func() {
+			a.settingRow("appearance.theme", locales.Appearance(), func() ui.Element {
+				modes := []string{"", "light", "dark"}
+				choice := following(func() int { return max(slices.Index(modes, a.appearance), 0) }, func(i int) {
+					if i < 0 || i >= len(modes) {
+						return
 					}
-					uikit.Segmented(c, &a.appearanceChoice, locales.System(), locales.Light(), locales.Dark()).Label(locales.Appearance())
-					if a.appearanceChoice >= 0 && a.appearanceChoice < len(modes) && modes[a.appearanceChoice] != a.appearance {
-						a.appearance = modes[a.appearanceChoice]
-						a.syncNativeAppearance()
-						a.persistSettings()
-					}
+					a.appearance = modes[i]
+					a.syncNativeAppearance()
+					a.persistSettings()
+				})
+				return ui.Row().Children(func() { // as wide as its segments
+					uikit.Segmented(choice, locales.System(), locales.Light(), locales.Dark()).Label(locales.Appearance())
 				})
 			}, locales.SystemFollowsThisComputerS())
 		})
 	})
 }
 
-func (a *app) proxySettings(c *ui.Context, t *ui.Theme) {
-	uikit.SettingsCardPage(c, locales.Proxy(), locales.WhereVscroxyListensAndWhere(), func() {
-		uikit.SettingsCard(c, locales.Listener(), func() {
-			settingsCardRow(c, locales.Address(), func() ui.Element {
-				if a.srv != nil && a.srv.Running() {
-					return uikit.Mono(c, a.srv.Addr()).Selectable()
-				}
-				return uikit.Body(c, locales.CaptureIsNotRunning()).TextColor(t.Warning)
-			}, "")
-			a.settingBlock(c, "proxy.port", locales.Port(), func() ui.Element {
-				return ui.Column(c).Gap(t.Space(uikit.SpaceXS)).Children(func() {
-					ui.Row(c).Gap(t.Space(uikit.SpaceM)).Wrap().AlignItems(ui.Center).Children(func() {
-						uikit.Input(c, &a.proxyPortInput).Label(locales.ProxyPort()).Placeholder(locales.Automatic()).Width(100).
-							Invalid(a.proxyPortProblem != "")
-						if uikit.SecondaryButton(c, locales.SaveForNextLaunch()).Clicked() {
-							a.saveProxyPort()
-						}
-						restartPending(c, a.proxyPort != a.launchPort)
+func (a *app) proxySettings(t *ui.Theme) {
+	uikit.SettingsCardPage(locales.Proxy(), locales.WhereVscroxyListensAndWhere(), func() {
+		uikit.SettingsCard(locales.Listener(), func() {
+			settingsCardRow(locales.Address(), func() ui.Element {
+				// The card outlives the proxy: the address it listens on, or
+				// the reason it has none, follows the listener each tick.
+				running := see(func() bool { return a.srv != nil && a.srv.Running() })
+				return ui.Row().Style(style.Gap(t.Space(uikit.SpaceM))).Children(func() {
+					ui.Show(running, func() {
+						uikit.Mono(see(func() string {
+							if a.srv != nil && a.srv.Running() {
+								return a.srv.Addr()
+							}
+							return ""
+						})).Selectable()
+					}, func() {
+						uikit.Body(locales.CaptureIsNotRunning()).Style(style.TextColor(t.Warning))
 					})
-					if a.proxyPortProblem != "" {
-						uikit.ErrorText(c, a.proxyPortProblem)
-					}
+				})
+			}, "")
+			a.settingBlock("proxy.port", locales.Port(), func() ui.Element {
+				return ui.Column().Style(style.Gap(t.Space(uikit.SpaceXS))).Children(func() {
+					ui.Row().Style(style.Gap(t.Space(uikit.SpaceM)), style.Wrap(true), style.Align(style.Center)).Children(func() {
+						uikit.Input(bound(&a.proxyPortInput)).Placeholder(locales.Automatic()).Label(locales.ProxyPort()).
+							Style(style.Width(100)).Invalid(see(func() bool { return a.proxyPortProblem != "" }))
+						uikit.SecondaryButton(locales.SaveForNextLaunch()).OnClick(act(a.saveProxyPort))
+						restartPendingWhen(func() bool { return a.proxyPort != a.launchPort })
+					})
+					ui.Show(see(func() bool { return a.proxyPortProblem != "" }), func() {
+						uikit.ErrorText(see(func() string { return a.proxyPortProblem }))
+					})
 				})
 			}, locales.BlankIsAutomaticPrefers7890())
 		})
-		a.systemProxySettings(c, t)
-		a.upstreamSettingsGroup(c, t)
-		a.socksSettings(c, t)
-		a.reverseProxySettings(c, t)
+		a.systemProxySettings(t)
+		a.upstreamSettingsGroup(t)
+		a.socksSettings(t)
+		a.reverseProxySettings(t)
 	})
 }
 
-func (a *app) captureSettings(c *ui.Context, t *ui.Theme) {
+func (a *app) captureSettings(t *ui.Theme) {
 	// list is a field of a host or app list: its editor and how many it has.
-	list := func(label, text string, count func(int) string, about string, open *bool) ui.Element {
-		return settingsCardRow(c, label, func() ui.Element {
-			return ui.Row(c).Gap(t.Space(uikit.SpaceL)).AlignItems(ui.Center).Children(func() {
-				if uikit.SecondaryButton(c, label+"…").Clicked() {
-					*open = true
-				}
-				n := len(splitHosts(text))
-				summary := locales.None()
-				if n > 0 {
-					summary = count(n)
-				}
-				uikit.Hint(c, summary)
+	list := func(label string, text func() string, count func(int) string, about string, open *bool) ui.Element {
+		return settingsCardRow(label, func() ui.Element {
+			return ui.Row().Style(style.Gap(t.Space(uikit.SpaceL)), style.Align(style.Center)).Children(func() {
+				uikit.SecondaryButton(label + "…").OnClick(act(func() { *open = true }))
+				uikit.Hint(see(func() string {
+					if n := len(splitHosts(text())); n > 0 {
+						return count(n)
+					}
+					return locales.None()
+				}))
 			})
 		}, about)
 	}
-	uikit.SettingsCardPage(c, locales.Capture(), locales.WhatCaptureChangesOnThe(), func() {
-		uikit.SettingsCard(c, locales.Startup(), func() {
-			a.settingRow(c, "capture.restoreLastSession", locales.RestoreLastSession(), func() ui.Element {
-				on := a.restoreLastSession
-				toggle := uikit.SettingsSwitch(c, &on, locales.RestoreLastSession())
-				if toggle.Changed() {
-					a.setRestoreLastSession(on)
-				}
-				return toggle
+	uikit.SettingsCardPage(locales.Capture(), locales.WhatCaptureChangesOnThe(), func() {
+		uikit.SettingsCard(locales.Startup(), func() {
+			a.settingRow("capture.restoreLastSession", locales.RestoreLastSession(), func() ui.Element {
+				on := following(func() bool { return a.restoreLastSession }, a.setRestoreLastSession)
+				return uikit.SettingsSwitch(on, locales.RestoreLastSession())
 			}, locales.RestoreLastSessionHint())
 		})
-		uikit.SettingsCard(c, locales.Responses(), func() {
-			a.settingRow(c, "capture.noCaching", locales.DisableCaching(), func() ui.Element {
-				running := a.srv != nil && a.srv.Running()
-				on := running && a.srv.NoCaching()
-				toggle := uikit.SettingsSwitch(c, &on, locales.DisableCaching()).Disabled(!running)
-				if toggle.Changed() && running {
-					a.srv.SetNoCaching(on)
-				}
-				return toggle
+		uikit.SettingsCard(locales.Responses(), func() {
+			a.settingRow("capture.noCaching", locales.DisableCaching(), func() ui.Element {
+				running := func() bool { return a.srv != nil && a.srv.Running() }
+				on := following(func() bool { return running() && a.srv.NoCaching() }, func(on bool) {
+					if a.srv != nil {
+						a.srv.SetNoCaching(on)
+					}
+				})
+				return uikit.SettingsSwitch(on, locales.DisableCaching()).Disabled(see(func() bool { return !running() }))
 			}, func() string {
 				description := locales.StripCachingHeadersBothWays()
 				if a.srv == nil || !a.srv.Running() {
@@ -395,48 +397,55 @@ func (a *app) captureSettings(c *ui.Context, t *ui.Theme) {
 				return description
 			}())
 		})
-		uikit.SettingsCard(c, locales.AllowList(), func() {
-			empty := len(splitHosts(a.allowText))+len(splitHosts(a.allowAppsText)) == 0
-			problem := ""
-			if a.allowOn && empty {
-				problem = locales.NothingShownUntilAdd()
-			}
-			settingsCardRow(c, locales.AllowList(), func() ui.Element {
-				toggle := uikit.SettingsSwitch(c, &a.allowOn, locales.OnlyShowAllowedTraffic())
-				if toggle.Changed() {
+		uikit.SettingsCard(locales.AllowList(), func() {
+			settingsCardRow(locales.AllowList(), func() ui.Element {
+				on := following(func() bool { return a.allowOn }, func(on bool) {
+					a.allowOn = on
 					a.applyAllow()
-				}
-				return toggle
+				})
+				return uikit.SettingsSwitch(on, locales.OnlyShowAllowedTraffic())
 			}, locales.ShowOnlyTheHostsAnd())
-			if problem != "" {
-				settingsCardBlock(c, "", func() ui.Element {
-					return uikit.ErrorText(c, problem)
-				}, "")
-			}
-			list(locales.AllowedHosts(), a.allowText, locales.HostsCount, "Each host with its subdomains.", &a.allowOpen)
-			list(locales.AllowedApps(), a.allowAppsText, locales.AppsCount, "As the sidebar's Apps names them.", &a.allowAppsOpen)
+			// The warning follows the switch and the lists, not the card's
+			// first frame: an allow list turned on with nothing in it says
+			// that nothing shows.
+			problem := seeing(func() string {
+				if a.allowOn && len(splitHosts(a.allowText))+len(splitHosts(a.allowAppsText)) == 0 {
+					return locales.NothingShownUntilAdd()
+				}
+				return ""
+			})
+			ui.DynamicOn(problem.Get, func(problem string) {
+				if problem != "" {
+					settingsCardBlock("", func() ui.Element {
+						return uikit.ErrorText(problem)
+					}, "")
+				}
+			})
+			list(locales.AllowedHosts(), func() string { return a.allowText }, locales.HostsCount, "Each host with its subdomains.", &a.allowOpen)
+			list(locales.AllowedApps(), func() string { return a.allowAppsText }, locales.AppsCount, "As the sidebar's Apps names them.", &a.allowAppsOpen)
 		})
-		uikit.SettingsCard(c, locales.Ignored(), func() {
-			list(locales.IgnoredHosts2(), a.ignoreText, locales.HostsCount, "Still proxied, but not shown in the table, even when allowed.", &a.ignoreOpen)
-			list(locales.IgnoredApps2(), a.ignoreAppsText, locales.AppsCount, "The same by app.", &a.ignoreAppsOpen)
+		uikit.SettingsCard(locales.Ignored(), func() {
+			list(locales.IgnoredHosts2(), func() string { return a.ignoreText }, locales.HostsCount, "Still proxied, but not shown in the table, even when allowed.", &a.ignoreOpen)
+			list(locales.IgnoredApps2(), func() string { return a.ignoreAppsText }, locales.AppsCount, "The same by app.", &a.ignoreAppsOpen)
 		})
-		uikit.SettingsCard(c, locales.Memory(), func() {
+		uikit.SettingsCard(locales.Memory(), func() {
 			// limit is a field choosing one of options, labelled by label.
 			limit := func(id, name string, value *int, fallback int, options []int, label func(int) string, hint string) ui.Element {
-				return a.settingRow(c, id, name, func() ui.Element {
+				return a.settingRow(id, name, func() ui.Element {
 					labels := make([]string, len(options))
 					for i, n := range options {
 						labels[i] = label(n)
 					}
-					choice := label(cmp.Or(*value, fallback))
-					sel := uikit.Select(c, &choice, labels).Label(name).Width(uikit.WidthField)
-					if i := slices.Index(labels, choice); i >= 0 && options[i] != cmp.Or(*value, fallback) {
-						*value = options[i]
-						a.trimFlows()
-						a.recount()
-						a.applyFilter()
-					}
-					return sel
+					choice := following(func() string { return label(cmp.Or(*value, fallback)) }, func(v string) {
+						if i := slices.Index(labels, v); i >= 0 && options[i] != cmp.Or(*value, fallback) {
+							*value = options[i]
+							a.trimFlows()
+							a.recount()
+							a.applyFilter()
+							a.applyHistoryLimits()
+						}
+					})
+					return uikit.Select(choice, labels).Label(name).Style(style.Width(uikit.WidthField))
 				}, hint)
 			}
 			limit("capture.flowLimit", locales.SettingKeepUpTo(), &a.flowLimit, defaultFlowLimit, flowLimits, func(n int) string {
@@ -461,9 +470,11 @@ func (a *app) captureSettings(c *ui.Context, t *ui.Theme) {
 				return fmt.Sprintf("%d MB", mb)
 			}, locales.HistorySizeHelp())
 			a.applyHistoryLimits()
-			settingsCardRow(c, locales.InUse(), func() ui.Element {
-				memory, disk := a.retainedTotal()
-				return uikit.Body(c, locales.InUseSummary(humanBytes(int(memory)), humanBytes(int(disk)), len(a.flows))).FontFeatures("tnum")
+			settingsCardRow(locales.InUse(), func() ui.Element {
+				return uikit.Body(see(func() string {
+					memory, disk := a.retainedTotal()
+					return locales.InUseSummary(humanBytes(int(memory)), humanBytes(int(disk)), len(a.flows))
+				})).Style(style.FontFeatures("tnum"))
 			}, "")
 		})
 	})
@@ -485,21 +496,17 @@ func (a *app) applyAllow() {
 	}
 }
 
-func (a *app) deviceSettings(c *ui.Context, t *ui.Theme) {
-	uikit.SettingsCardPage(c, locales.Devices(), locales.SendTrafficFromOtherDevices(), func() {
-		uikit.SettingsCard(c, locales.Access(), func() {
-			settingsCardRow(c, locales.OtherDevices(), func() ui.Element {
-				return ui.Row(c).Children(func() {
-					if uikit.SecondaryButton(c, locales.ConnectADevice()).Clicked() {
-						a.openDevices()
-					}
+func (a *app) deviceSettings(t *ui.Theme) {
+	uikit.SettingsCardPage(locales.Devices(), locales.SendTrafficFromOtherDevices(), func() {
+		uikit.SettingsCard(locales.Access(), func() {
+			settingsCardRow(locales.OtherDevices(), func() ui.Element {
+				return ui.Row().Children(func() {
+					uikit.SecondaryButton(locales.ConnectADevice()).OnClick(act(a.openDevices))
 				})
 			}, locales.PhonesAndComputersOnYour())
-			settingsCardRow(c, locales.ThisComputer(), func() ui.Element {
-				return ui.Row(c).Children(func() {
-					if uikit.SecondaryButton(c, locales.SetUpALocalClient()).Clicked() {
-						a.openClientSetup()
-					}
+			settingsCardRow(locales.ThisComputer(), func() ui.Element {
+				return ui.Row().Children(func() {
+					uikit.SecondaryButton(locales.SetUpALocalClient()).OnClick(act(a.openClientSetup))
 				})
 			}, locales.PointOneProgramAtThe())
 		})

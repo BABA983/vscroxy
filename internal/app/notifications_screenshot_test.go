@@ -49,8 +49,8 @@ func TestNotificationScreenshots(t *testing.T) {
 				if scene.open {
 					a.openNotifications()
 				}
-				tt := ui.NewTester(a.view, 1200, 700)
-				tt.SetLocale("en-US")
+				tt := newTester(t, a.view, 1200, 700)
+				setLocale(t, tt, "en-US")
 				tt.SetDark(dark)
 				tt.SetScale(2)
 				tt.Frame()
@@ -65,7 +65,7 @@ func TestNotificationScreenshots(t *testing.T) {
 					if row.W == 0 {
 						t.Fatalf("notice not listed: %v", tt.Texts())
 					}
-					tt.ClickAt(row.X+row.W/2, row.Y+row.H/2)
+					tt.ClickAt(row.Center())
 					tt.Advance(300 * time.Millisecond)
 					tt.Frame()
 				}

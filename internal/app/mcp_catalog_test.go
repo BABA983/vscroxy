@@ -2,8 +2,6 @@ package app
 
 import (
 	"testing"
-
-	"github.com/egoist/mygo/ui"
 )
 
 // The catalog follows the request's Tools/Resources/Prompts tab: it has no
@@ -15,7 +13,7 @@ func TestMCPCatalogFollowsTheRequestTab(t *testing.T) {
 	u.responseTab = 2
 
 	u.tab = mcpTabResources
-	tt := ui.NewTester(a.view, 1280, 800)
+	tt := newTester(t, a.view, 1280, 800)
 	tt.Frame()
 	tt.Frame()
 	if !tt.HasText("Welcome") || tt.HasText("Echo") {
@@ -23,7 +21,7 @@ func TestMCPCatalogFollowsTheRequestTab(t *testing.T) {
 	}
 
 	u.tab = mcpTabTools
-	tt.Frame()
+	step(tt)
 	tt.Frame()
 	if !tt.HasText("Echo") || tt.HasText("Welcome") {
 		t.Fatalf("tools tab did not show the tools catalog: %v", tt.Texts())
@@ -36,7 +34,7 @@ func TestMCPCatalogFollowsTheRequestTab(t *testing.T) {
 		t.Fatalf("clicking a tool chose row %d, tool %q", u.catalogRow, a.requestDocument.mcpConfig.Tool)
 	}
 	u.tab = mcpTabResources
-	tt.Frame()
+	step(tt)
 	tt.Frame()
 	if err := tt.Click("Welcome"); err != nil {
 		t.Fatal(err)
@@ -46,7 +44,7 @@ func TestMCPCatalogFollowsTheRequestTab(t *testing.T) {
 		t.Fatalf("clicking a resource chose row %d, URI %q", u.catalogRow, a.requestDocument.mcpConfig.ResourceURI)
 	}
 	u.tab = mcpTabPrompts
-	tt.Frame()
+	step(tt)
 	tt.Frame()
 	if err := tt.Click("Greet"); err != nil {
 		t.Fatal(err)

@@ -12,6 +12,7 @@ import (
 	"github.com/baba983/vscroxy/internal/capture"
 	"github.com/baba983/vscroxy/internal/uikit"
 	"github.com/baba983/vscroxy/locales"
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/editor"
 )
@@ -109,7 +110,7 @@ func TestJSONTreeUsesEditorTokenColors(t *testing.T) {
 	if len(parsed.roots) == 0 {
 		t.Fatalf("fixture did not parse: %+v", parsed)
 	}
-	a := &app{}
+	a := &app{chosen: ui.NewSet[int]()}
 	rows := make([]jsonRow, 0, len(parsed.roots[0].children))
 	for _, n := range parsed.roots[0].children {
 		rows = append(rows, jsonRow{node: n, depth: n.depth})
@@ -117,18 +118,19 @@ func TestJSONTreeUsesEditorTokenColors(t *testing.T) {
 	for _, dark := range []bool{false, true} {
 		th := uikit.Theme(dark)
 		editorTheme := uikit.EditorTheme(th)
-		tt := ui.NewTester(func(c *ui.Context) {
+		tt := newTester(t, func() {
+			c := ui.Current()
 			c.SetTheme(th)
-			ui.Column(c).Fill().Background(th.Background).Padding(20).Children(func() {
-				a.jsonTree(c, 0, rows, editorTheme, th)
+			ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill), s.Background(th.Background), s.Padding(20)).Children(func() {
+				a.jsonTree(0, rows, editorTheme, th)
 			})
 		}, 600, 200)
-		tt.SetLocale("en-US")
+		setLocale(t, tt, "en-US")
 		tt.Frame()
 		img := tt.Image()
 		for _, tc := range []struct {
 			label string
-			want  ui.Color
+			want  s.Color
 		}{
 			{`"Demo project"`, editorTheme.Tokens[editor.TokenString].Color},
 			{"73", editorTheme.Tokens[editor.TokenConstant].Color},
@@ -232,7 +234,7 @@ func TestUndecodedResponseShowsHexNotJSON(t *testing.T) {
 	openResponseBody(a)
 	a.bodyModes(a.flows[0], 0)
 	a.bodyMode[0] = 2 // JSON, which must not run on binary bytes
-	tt := ui.NewTester(a.view, 960, 700)
+	tt := newTester(t, a.view, 960, 700)
 	tt.Frame()
 	if !tt.HasText("00000000") {
 		t.Fatalf("the body is not a hex dump: %v", tt.Texts())
@@ -263,8 +265,8 @@ func TestUnknownContentEncodingSaysShownAsReceived(t *testing.T) {
 	a.syncDetail()
 	openResponseBody(a)
 	a.bodyModes(a.flows[0], 0)
-	tt := ui.NewTester(a.view, 960, 700)
-	tt.SetLocale("en-US")
+	tt := newTester(t, a.view, 960, 700)
+	setLocale(t, tt, "en-US")
 	tt.Frame()
 	if !tt.HasText("00000000") {
 		t.Fatalf("the body is not a hex dump: %v", tt.Texts())
@@ -297,7 +299,7 @@ func TestUndecodedEditorResponseShowsHex(t *testing.T) {
 	d.sendOutcome = "Response received"
 	d.responseArrived()
 	d.responseView = responseFormatIndex("Pretty")
-	tt := ui.NewTester(a.view, 1100, 800)
+	tt := newTester(t, a.view, 1100, 800)
 	tt.Frame()
 	if !tt.HasText("00000000") {
 		t.Fatalf("the editor response is not a hex dump: %v", tt.Texts())
@@ -324,7 +326,7 @@ func TestForcedBase64ViewShowsExactBytes(t *testing.T) {
 	openResponseBody(a)
 	a.bodyModes(a.flows[0], 0)
 	a.bodyMode[0] = bodyModeBase64
-	tt := ui.NewTester(a.view, 960, 700)
+	tt := newTester(t, a.view, 960, 700)
 	tt.Frame()
 	want := base64.StdEncoding.EncodeToString([]byte(body))
 	if !tt.HasText(want) {
@@ -372,7 +374,7 @@ func TestEmptyResponseBodySaysSoWithoutTools(t *testing.T) {
 	d.response = &capture.Flow{Status: 200, ResponseHeader: http.Header{"Content-Type": {"application/json"}}}
 	d.sendOutcome = "Response received"
 	d.responseArrived()
-	tt := ui.NewTester(a.view, 1280, 800)
+	tt := newTester(t, a.view, 1280, 800)
 	tt.Frame()
 	if !tt.HasText("This response has no body") {
 		t.Fatalf("an empty response has no explanation: %v", tt.Texts())

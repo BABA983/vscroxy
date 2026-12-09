@@ -72,7 +72,7 @@ func TestHostProfilesEditedInToolsAndSwitchedFromTheTitleBar(t *testing.T) {
 	a := workspaceApp()
 	a.srv = requestProxy(t)
 	a.profiles.dir = t.TempDir()
-	tt := ui.NewTester(a.view, 1280, 800)
+	tt := newTester(t, a.view, 1280, 800)
 	click := func(label string) {
 		t.Helper()
 		if err := tt.Click(label); err != nil {
@@ -164,10 +164,10 @@ func TestMapThisHostAddsToAProfileAndDeleteCanBeUndone(t *testing.T) {
 	if a.profiles.set.Index("Lab") != 0 || a.profiles.set.Profiles[0].On {
 		t.Fatalf("profiles = %+v, want Lab, off", a.profiles.set.Profiles)
 	}
-	tt := ui.NewTester(a.view, 1280, 800)
+	tt := newTester(t, a.view, 1280, 800)
 	a.openDNSRule("api.example.com", "Browser")
 	a.dnsRuleAddr = "10.0.3.21"
-	tt.Frame()
+	step(tt)
 	if err := tt.Click("Save"); err != nil {
 		t.Fatal(err)
 	}
@@ -184,11 +184,11 @@ func TestMapThisHostAddsToAProfileAndDeleteCanBeUndone(t *testing.T) {
 		t.Fatal("could not create Staging profile")
 	}
 	a.openTools("hosts")
-	tt.Frame()
+	step(tt)
 	if err := tt.Click("Profile actions: Lab"); err != nil {
 		t.Fatal(err)
 	}
-	if err := tt.ChooseMenuItem("Delete"); err != nil {
+	if err := pickMenu(tt, "Delete"); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := os.Stat(filepath.Join(dir, "Lab.hosts")); !os.IsNotExist(err) || a.profiles.set.Index("Lab") != -1 || a.profiles.set.Index("Staging") != 0 {
@@ -213,7 +213,7 @@ func TestMapThisHostAddsToAProfileAndDeleteCanBeUndone(t *testing.T) {
 func TestNewHostProfileTakesTheSelection(t *testing.T) {
 	a := workspaceApp()
 	a.profiles.dir = t.TempDir()
-	tt := ui.NewTester(a.view, 1280, 800)
+	tt := newTester(t, a.view, 1280, 800)
 	tt.Key(ui.Cmd|ui.Shift, ui.KeyH)
 	tt.Frame()
 	if err := tt.Click("New profile"); err != nil {
@@ -231,8 +231,8 @@ func TestNewHostProfileTakesTheSelection(t *testing.T) {
 	if got := h.set.Profiles[h.choice].Name; got == h.set.Profiles[0].Name {
 		t.Fatalf("the selection stayed on %q after a second profile", got)
 	}
-	if *h.list.Selected != h.choice {
-		t.Fatalf("the list shows row %d, the app chose %d", *h.list.Selected, h.choice)
+	if got, want := h.selection().Peek(), h.set.Profiles[h.choice].Name; got != want {
+		t.Fatalf("the list shows %q, the app chose %q", got, want)
 	}
 }
 
@@ -246,8 +246,8 @@ func TestHostProfileNameCommitsOnBlurAndEscapeReverts(t *testing.T) {
 		t.Fatal("could not create the profile")
 	}
 	a.openTools("hosts")
-	tt := ui.NewTester(a.view, 1280, 800)
-	tt.SetLocale("en-US")
+	tt := newTester(t, a.view, 1280, 800)
+	setLocale(t, tt, "en-US")
 	tt.Frame()
 
 	clickProfileName(t, tt)
@@ -296,6 +296,6 @@ func clickProfileName(t *testing.T, tt *ui.Tester) {
 	if !ok {
 		t.Fatal("no Profile name field")
 	}
-	tt.ClickAt(info.Bounds.X+info.Bounds.W/2, info.Bounds.Y+info.Bounds.H/2)
+	tt.ClickAt(ui.Point{X: info.Bounds.X + info.Bounds.W/2, Y: info.Bounds.Y + info.Bounds.H/2})
 	tt.Frame()
 }

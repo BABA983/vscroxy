@@ -13,6 +13,7 @@ import (
 	"github.com/baba983/vscroxy/internal/async"
 	"github.com/baba983/vscroxy/internal/uikit"
 	"github.com/baba983/vscroxy/locales"
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 )
 
@@ -278,7 +279,117 @@ func (r *replaySetup) summary() string {
 	return strings.Join(parts, " · ")
 }
 
-func (a *app) replayModal(c *ui.Context, t *ui.Theme) {
+func (a *app) replayModal(t *ui.Theme) {
+	r := &a.replayUI
+	open := bound(&r.open)
+	timeoutProblem := see(func() string {
+		seconds, err := strconv.Atoi(strings.TrimSpace(r.timeout))
+		if err == nil && seconds >= 0 && seconds <= 86400 {
+			return ""
+		}
+		return locales.Enter086400Seconds()
+	})
+	inputProblem := see(func() string {
+		_, problem := r.settings()
+		return problem
+	})
+	running := see(func() bool { return r.updates != nil })
+	uikit.Modal(open, see(func() string { return locales.ReplayRequests(len(r.flows)) }), func() {
+		uikit.DialogColumn(uikit.DialogMedium).Children(func() {
+			uikit.DialogTitle(locales.ReplayRequests(len(r.flows)))
+			// Leave room for the input's focus ring: a scroll clips what
+			// reaches past its content edge.
+			ui.ScrollView().Style(style.MinHeight(0), style.Shrink(1), style.Gap(t.Space(uikit.SpaceXL)), style.Padding(0, t.Space(uikit.SpaceXS))).Children(func() {
+				uikit.Hint(locales.SendsInCaptureOrderThrough())
+				uikit.FormRow(locales.TimeoutPerRequestSeconds0(), "", timeoutProblem, func() {
+					uikit.InputState(bound(&r.timeout), see(func() bool { return timeoutProblem() != "" })).
+						Label(locales.ReplayTimeout()).Disabled(running)
+				})
+				uikit.FormRow(locales.RepeatEachRequest(), locales.RepeatDescription(replayMaxRepeat), "", func() {
+					uikit.Input(bound(&r.repeat)).Label(locales.ReplayRepeats()).Disabled(running)
+				})
+				ui.Row().Style(style.Gap(t.Space(uikit.SpaceL))).Children(func() {
+					ui.Column().Style(style.Grow(1), style.MinWidth(0)).Children(func() {
+						uikit.FormRow(locales.Concurrency(), locales.ConcurrencyDescription(replayMaxConcurrency), "", func() {
+							uikit.Input(bound(&r.concurrency)).Label(locales.ReplayConcurrency()).Disabled(running)
+						})
+					})
+					ui.Column().Style(style.Grow(1), style.MinWidth(0)).Children(func() {
+						uikit.FormRow(locales.IntervalBetweenStartsMs(), locales.IntervalDescription(replayMaxIntervalMS), "", func() {
+							uikit.Input(bound(&r.interval)).Label(locales.ReplayInterval()).Disabled(running)
+						})
+					})
+				})
+				ui.Show(seeing(func() bool { return inputProblem() != "" }), func() {
+					uikit.Callout(uikit.CalloutDanger, inputProblem, nil)
+				}, func() {
+					uikit.Meta(see(func() string {
+						settings, _ := r.settings()
+						total := len(r.flows) * settings.repeat
+						if r.total > 0 {
+							total = r.total
+						}
+						return locales.TotalSends(total)
+					}))
+				})
+				ui.Show(seeing(func() bool { return a.srv != nil && a.srv.NoCaching() }), func() {
+					uikit.Body(locales.NoCachingIsOnConditional()).Style(style.TextColor(uikit.P.Accent))
+				})
+				ui.Show(seeing(func() bool { return r.updates != nil || r.finished }), func() {
+					uikit.ProgressBar(see(func() float64 {
+						if r.total <= 0 {
+							return 0
+						}
+						return float64(r.done) / float64(r.total)
+					}), locales.ReplayProgress())
+					ui.Show(running, func() {
+						uikit.Body(see(func() string {
+							line := locales.StartedFailed(r.done, r.total, r.failed)
+							if r.canceled > 0 {
+								line += locales.CanceledCount(r.canceled)
+							}
+							return line
+						}))
+						ui.Show(seeing(func() bool { return r.stopped }), func() {
+							uikit.Hint(locales.StoppingNoNewSendsIn())
+						})
+					})
+				})
+				ui.Show(seeing(func() bool { return r.finished }), func() {
+					uikit.Body(see(func() string { return r.summary() }))
+				})
+				ui.Show(seeing(func() bool { return r.problem != "" }), func() {
+					uikit.Tip(uikit.ErrorText(see(func() string { return r.problem })).Style(style.MaxLines(3)), see(func() string { return r.problem }))
+				})
+			})
+			uikit.DialogFooter().Children(func() {
+				ui.Show(seeing(func() bool { return r.cancel != nil }), func() {
+					uikit.SecondaryButton(locales.StopReplay()).OnClick(act(func() {
+						r.stopped = true
+						r.cancel()
+					}))
+				})
+				uikit.SecondaryButton(locales.Close()).OnClick(act(func() {
+					r.open = false
+				}))
+				uikit.PrimaryButton(locales.SendReplays()).
+					Disabled(see(func() bool {
+						_, problem := r.settings()
+						valid := problem == "" && timeoutProblem() == ""
+						return !valid || len(r.flows) == 0 || r.updates != nil || r.finished || r.done > 0 || a.srv == nil
+					})).
+					OnClick(act(func() {
+						seconds, _ := strconv.Atoi(strings.TrimSpace(r.timeout))
+						a.startReplay(seconds)
+					}))
+			})
+		})
+	})
+}
+
+// drainReplay takes every report the running replay has posted, on the UI
+// thread, and settles the dialog's state from them.
+func (a *app) drainReplay() {
 	r := &a.replayUI
 	for r.updates != nil {
 		select {
@@ -291,7 +402,7 @@ func (a *app) replayModal(c *ui.Context, t *ui.Theme) {
 					state = "stopped"
 				}
 				a.inform(locales.ReplayState(state, r.summary()))
-				break
+				return
 			}
 			if outcome.final {
 				r.elapsed = outcome.elapsed
@@ -315,97 +426,7 @@ func (a *app) replayModal(c *ui.Context, t *ui.Theme) {
 				r.latencyN++
 			}
 		default:
-			goto drained
+			return
 		}
 	}
-drained:
-	if r.updates != nil {
-		c.After(100 * time.Millisecond)
-	}
-	if !r.open {
-		return
-	}
-	settings, inputProblem := r.settings()
-	seconds, err := strconv.Atoi(strings.TrimSpace(r.timeout))
-	timeoutValid := err == nil && seconds >= 0 && seconds <= 86400
-	timeoutProblem := ""
-	if !timeoutValid {
-		timeoutProblem = locales.Enter086400Seconds()
-	}
-	valid := timeoutValid && inputProblem == ""
-	total := len(r.flows) * settings.repeat
-	if r.total > 0 {
-		total = r.total
-	}
-	uikit.Modal(c, &r.open, locales.ReplayRequests(len(r.flows)), func() {
-		uikit.DialogColumn(c, uikit.DialogMedium).Children(func() {
-			uikit.DialogTitle(c, locales.ReplayRequests(len(r.flows)))
-			// Leave room for the input's focus ring: a scroll clips what
-			// reaches past its content edge.
-			ui.Scroll(c).MinHeight(0).Shrink(1).Gap(t.Space(uikit.SpaceXL)).Padding(0, t.Space(uikit.SpaceXS)).Children(func() {
-				uikit.Hint(c, locales.SendsInCaptureOrderThrough())
-				uikit.FormRow(c, locales.TimeoutPerRequestSeconds0(), "", timeoutProblem, func() {
-					uikit.InputState(c, &r.timeout, timeoutProblem != "").Label(locales.ReplayTimeout()).Disabled(r.updates != nil)
-				})
-				uikit.FormRow(c, locales.RepeatEachRequest(), locales.RepeatDescription(replayMaxRepeat), "", func() {
-					uikit.Input(c, &r.repeat).Label(locales.ReplayRepeats()).Disabled(r.updates != nil)
-				})
-				ui.Row(c).Gap(t.Space(uikit.SpaceL)).Children(func() {
-					ui.Column(c).Grow(1).MinWidth(0).Children(func() {
-						uikit.FormRow(c, locales.Concurrency(), locales.ConcurrencyDescription(replayMaxConcurrency), "", func() {
-							uikit.Input(c, &r.concurrency).Label(locales.ReplayConcurrency()).Disabled(r.updates != nil)
-						})
-					})
-					ui.Column(c).Grow(1).MinWidth(0).Children(func() {
-						uikit.FormRow(c, locales.IntervalBetweenStartsMs(), locales.IntervalDescription(replayMaxIntervalMS), "", func() {
-							uikit.Input(c, &r.interval).Label(locales.ReplayInterval()).Disabled(r.updates != nil)
-						})
-					})
-				})
-				if inputProblem != "" {
-					uikit.Callout(c, uikit.CalloutDanger, inputProblem, nil)
-				} else {
-					uikit.Meta(c, locales.TotalSends(total))
-				}
-				if a.srv != nil && a.srv.NoCaching() {
-					uikit.Body(c, locales.NoCachingIsOnConditional()).TextColor(t.Accent)
-				}
-				if r.updates != nil || r.finished {
-					fraction := 0.0
-					if r.total > 0 {
-						fraction = float64(r.done) / float64(r.total)
-					}
-					uikit.ProgressBar(c, fraction, locales.ReplayProgress())
-					if r.updates != nil {
-						line := locales.StartedFailed(r.done, r.total, r.failed)
-						if r.canceled > 0 {
-							line += locales.CanceledCount(r.canceled)
-						}
-						uikit.Body(c, line)
-						if r.stopped {
-							uikit.Hint(c, locales.StoppingNoNewSendsIn())
-						}
-					}
-				}
-				if r.finished {
-					uikit.Body(c, r.summary())
-				}
-				if r.problem != "" {
-					uikit.Tip(c, uikit.ErrorText(c, r.problem).MaxLines(3), r.problem)
-				}
-			})
-			uikit.DialogFooter(c).Children(func() {
-				if r.cancel != nil && uikit.SecondaryButton(c, locales.StopReplay()).Clicked() {
-					r.stopped = true
-					r.cancel()
-				}
-				if uikit.SecondaryButton(c, locales.Close()).Clicked() {
-					r.open = false
-				}
-				if uikit.PrimaryButton(c, locales.SendReplays()).Disabled(!valid || len(r.flows) == 0 || r.updates != nil || r.finished || r.done > 0 || a.srv == nil).Clicked() {
-					a.startReplay(seconds)
-				}
-			})
-		})
-	})
 }

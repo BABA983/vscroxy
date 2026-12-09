@@ -4,6 +4,7 @@ import (
 	"math"
 	"testing"
 
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 )
 
@@ -17,12 +18,13 @@ func TestTabsUsePaneHeightAndWash(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			theme := Theme(tc.dark)
 			p := Colors(theme)
-			selected := 0
-			tt := ui.NewTester(func(c *ui.Context) {
+			selected := ui.NewSignal(0)
+			tt := ui.NewTester(func() {
+				c := ui.Current()
 				c.SetTheme(theme)
-				ui.Column(c).Fill().Background(theme.Background).Gap(4).Children(func() {
-					Tabs(c, &selected, "Pane", "Params", "Headers")
-					SubTabs(c, &selected, "Response", "Body", "Cookies")
+				ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill), s.Background(theme.Background), s.Gap(4)).Children(func() {
+					Tabs(selected, "Pane", "Params", "Headers")
+					SubTabs(selected, "Response", "Body", "Cookies")
 				})
 			}, 320, 120)
 			tt.Frame()
@@ -33,7 +35,7 @@ func TestTabsUsePaneHeightAndWash(t *testing.T) {
 				{"Pane: Params", HeightRow},
 				{"Response: Body", HeightControlSmall},
 			} {
-				a, ok := tt.Access(tc.name)
+				a, ok := tt.AccessNamed(tc.name)
 				if !ok {
 					t.Fatalf("%s is missing", tc.name)
 				}
@@ -42,16 +44,16 @@ func TestTabsUsePaneHeightAndWash(t *testing.T) {
 				}
 			}
 			img := tt.Image()
-			sample := func(name string) ui.Color {
+			sample := func(name string) s.Color {
 				t.Helper()
-				a, ok := tt.Access(name)
+				a, ok := tt.AccessNamed(name)
 				if !ok {
 					t.Fatalf("%s is missing", name)
 				}
 				got := img.RGBAAt(int(a.Bounds.X+3), int(a.Bounds.Y+a.Bounds.H/2))
-				return ui.RGB(got.R, got.G, got.B)
+				return s.RGB(got.R, got.G, got.B)
 			}
-			same := func(got, want ui.Color) bool {
+			same := func(got, want s.Color) bool {
 				return math.Abs(float64(int(got.R)-int(want.R))) <= 2 &&
 					math.Abs(float64(int(got.G)-int(want.G))) <= 2 &&
 					math.Abs(float64(int(got.B)-int(want.B))) <= 2
@@ -72,29 +74,30 @@ func TestTabsUsePaneHeightAndWash(t *testing.T) {
 func TestTabStripFadesOnlyCutOffRows(t *testing.T) {
 	theme := Theme(false)
 	surface := Colors(theme).Background
-	ink := ui.RGB(200, 30, 30)
+	ink := s.RGB(200, 30, 30)
 	render := func(content float32) *ui.Tester {
-		tt := ui.NewTester(func(c *ui.Context) {
+		tt := ui.NewTester(func() {
+			c := ui.Current()
 			c.SetTheme(theme)
-			ui.Column(c).Fill().Background(surface).Children(func() {
-				tabStripOn(c, surface, func() {
-					ui.Box(c).Width(content).Height(20).Background(ink)
-				}).Width(200).Height(20)
+			ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill), s.Background(surface)).Children(func() {
+				tabStripOn(surface, func() {
+					ui.Box().Style(s.Width(content), s.Height(20), s.Background(ink))
+				}).Style(s.Width(200), s.Height(20))
 			})
 		}, 240, 24)
 		tt.Frame()
 		return tt
 	}
-	pixel := func(tt *ui.Tester, x int) ui.Color {
+	pixel := func(tt *ui.Tester, x int) s.Color {
 		got := tt.Image().RGBAAt(x, 10)
-		return ui.RGB(got.R, got.G, got.B)
+		return s.RGB(got.R, got.G, got.B)
 	}
-	distance := func(a, b ui.Color) float64 {
+	distance := func(a, b s.Color) float64 {
 		dr, dg, db := float64(a.R)-float64(b.R), float64(a.G)-float64(b.G), float64(a.B)-float64(b.B)
 		return dr*dr + dg*dg + db*db
 	}
-	near := func(got, want ui.Color) bool { return distance(got, want) <= 12 }
-	closer := func(got, a, b ui.Color) bool { return distance(got, a) < distance(got, b) }
+	near := func(got, want s.Color) bool { return distance(got, want) <= 12 }
+	closer := func(got, a, b s.Color) bool { return distance(got, a) < distance(got, b) }
 	// Ten points of the strip are spare: the row's own colour reaches the
 	// edge, under where an unconditional fade would have washed it out.
 	fits := render(190)

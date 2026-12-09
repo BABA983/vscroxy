@@ -16,7 +16,6 @@ import (
 	"github.com/baba983/vscroxy/internal/brand"
 	"github.com/baba983/vscroxy/internal/version"
 	"github.com/egoist/mygo"
-	"github.com/egoist/mygo/ui"
 )
 
 const (
@@ -98,14 +97,14 @@ func (a *app) issueInfo() issueInfo {
 
 // reportIssue runs the OS lookup and URL building off the UI thread. It
 // snapshots only settings first, on this thread, so the worker never reads
-// widgets or app state. URL services run on the UI thread, so the link goes
-// back through onMain. The caller captures them for this build; a command has
-// no Context of its own.
-func (a *app) reportIssue(services ui.Services) {
+// widgets or app state. Opening the link runs on the UI thread through the
+// window's OpenURL, so the link goes back through onMain. The caller passes
+// that for this build; a command has no Context of its own.
+func (a *app) reportIssue(open func(string)) {
 	settings := a.diagnosticSettings()
 	go guarded(func() {
 		link := issueURL(issueInfoFrom(settings, version.OSVersion()))
-		a.onMain(func() { services.OpenURL(link) })
+		a.onMain(func() { open(link) })
 	})
 }
 

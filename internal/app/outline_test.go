@@ -10,6 +10,7 @@ import (
 	"github.com/baba983/vscroxy/internal/jsonc"
 	"github.com/baba983/vscroxy/internal/uikit"
 	"github.com/baba983/vscroxy/locales"
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/editor"
 )
@@ -218,19 +219,30 @@ func outlineScene(t *testing.T, body string, setup ...func(*app)) (*app, *ui.Tes
 	for _, fn := range setup {
 		fn(a)
 	}
-	tt := ui.NewTester(func(c *ui.Context) {
-		ui.Box(c).Fill().Padding(8).Children(func() {
-			ui.Row(c).Width(1180).Children(func() { a.bodySideView(c, a.flows[0], 0) })
+	prevWindow, prevTick := lastWindow.Load(), beforeTick
+	tt := newTester(t, func() {
+		// This bare view is the window the app shows, as app.view would be:
+		// register it so step's tick runs in it, not in a test before this one.
+		c := ui.Current()
+		a.uiContext.Store(c)
+		lastWindow.Store(c)
+		beforeTick = a.beforeTick
+		ui.Box().Style(s.Width(s.Fill), s.Height(s.Fill), s.Padding(8)).Children(func() {
+			ui.Row().Style(s.Width(1180)).Children(func() { a.bodySideView(a.flows[0], 0) })
 		})
 	}, 2400, 1280)
 	tt.SetScale(1)
 	tt.Frame()
+	t.Cleanup(func() {
+		lastWindow.Store(prevWindow)
+		beforeTick = prevTick
+	})
 	return a, tt, a.bodyText[0].Buffer.String()
 }
 
 // outlinePaneScene builds the real body pane at a given width, so layout
 // tests see the editor and the outline sharing the same room.
-func outlinePaneScene(t *testing.T, body string, pane float32) (*app, *ui.Tester, *outlinePanel, *ui.Context) {
+func outlinePaneScene(t *testing.T, body string, pane float32) (*app, *ui.Tester, *outlinePanel) {
 	t.Helper()
 	a := workspaceApp()
 	a.flows[0].resBody, a.flows[0].bytes = body, len(body)
@@ -239,28 +251,37 @@ func outlinePaneScene(t *testing.T, body string, pane float32) (*app, *ui.Tester
 	a.bodyModes(a.flows[0], 0)
 	a.bodyMode[0] = 1
 	a.outline.open = true
-	var c *ui.Context
-	tt := ui.NewTester(func(ctx *ui.Context) {
-		c = ctx
+	a.showJSONPath = true // the restore button sits in the breadcrumb row
+	prevWindow, prevTick := lastWindow.Load(), beforeTick
+	tt := newTester(t, func() {
+		ctx := ui.Current()
 		ctx.SetTheme(uikit.Theme(false))
-		ui.Column(ctx).Fill().Padding(8).Children(func() { a.bodySideView(ctx, a.flows[0], 0) })
-	}, int(pane)+16, 540)
-	tt.SetLocale("en-US")
+		// The bare view is the window the app shows; register it for step.
+		a.uiContext.Store(ctx)
+		lastWindow.Store(ctx)
+		beforeTick = a.beforeTick
+		ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill), s.Padding(8)).Children(func() { a.bodySideView(a.flows[0], 0) })
+	}, pane+16, 540)
+	setLocale(t, tt, "en-US")
 	tt.Frame()
+	t.Cleanup(func() {
+		lastWindow.Store(prevWindow)
+		beforeTick = prevTick
+	})
 	panel := a.outline.active
 	if panel == nil {
 		t.Fatal("no outline panel for the body")
 	}
 	for _, sym := range panel.all {
 		if sym.branch() {
-			panel.tree.Open.Add(sym.key)
+			panel.expanded.Add(sym.key)
 		}
 	}
 	if at := strings.Index(body, `"sku"`); at >= 0 {
 		a.bodyText[0].Select(at+1, at+1)
 	}
 	tt.Frame()
-	return a, tt, panel, c
+	return a, tt, panel
 }
 
 func TestOutlineClickRevealAndFollowCursor(t *testing.T) {
@@ -270,20 +291,23 @@ func TestOutlineClickRevealAndFollowCursor(t *testing.T) {
 	if p == nil || len(p.roots) == 0 {
 		t.Fatalf("no outline: %+v", p)
 	}
-	if !tt.HasText(locales.Outline()) || !tt.HasText(locales.FilterOutline()) {
+	if !tt.HasText(locales.Outline()) {
 		t.Fatalf("outline section did not render: %v", tt.Texts())
+	}
+	if _, ok := tt.AccessByRole(ui.RoleTextField, locales.FilterOutline()); !ok {
+		t.Fatalf("outline has no filter field: %v", tt.Texts())
 	}
 
 	// Follow the caret: an open child is chosen while its parent stays in
 	// the path. Clicking another row moves the caret and reveals its text.
 	at := strings.Index(text, `"sku"`) + 4
 	a.bodyText[0].Select(at, at)
-	tt.Frame()
-	if got := p.symbol(p.followKey); got == nil || got.label != "sku" {
-		t.Fatalf("follow key %q named %+v, want sku", p.followKey, got)
+	step(tt)
+	if row, found := tt.AccessByRole(ui.RoleTreeItem, "sku"); !found || !row.Selected {
+		t.Fatalf("the caret did not choose sku in the outline: %+v, found %t", row, found)
 	}
 	a.bodyText[0].Select(0, 0)
-	tt.Frame()
+	step(tt)
 	view := a.bodyText[0]
 	if _, found := tt.AccessByRole(ui.RoleTreeItem, "omegaOnly"); !found {
 		t.Fatal("no outline tree item for omegaOnly")
@@ -297,8 +321,8 @@ func TestOutlineClickRevealAndFollowCursor(t *testing.T) {
 		t.Fatalf("click moved the caret to %d, want symbol start %v", view.Cursor(), omega)
 	}
 	tt.Frame()
-	if got := p.symbol(p.followKey); got == nil || got.label != "omegaOnly" {
-		t.Fatalf("follow cursor after click = %q", p.followKey)
+	if row, found := tt.AccessByRole(ui.RoleTreeItem, "omegaOnly"); !found || !row.Selected {
+		t.Fatalf("the clicked row is not the outline's choice: %+v, found %t", row, found)
 	}
 }
 
@@ -307,7 +331,7 @@ func TestOutlineFilterKeepsAncestorsAndMatches(t *testing.T) {
 	a, tt, _ := outlineScene(t, body)
 	p := a.outline.active
 	p.query = "sku"
-	tt.Frame()
+	step(tt)
 	labels := make([]string, 0, len(p.filterRoots))
 	for _, key := range p.filterRoots {
 		labels = append(labels, p.symbol(key).label)
@@ -324,11 +348,11 @@ func TestOutlineFilterKeepsAncestorsAndMatches(t *testing.T) {
 	if len(p.matches) == 0 {
 		t.Fatal("filter kept rows without recording matches")
 	}
-	if !p.tree.Open.Has("0") || !p.tree.Open.Has("0/0") {
-		t.Fatalf("matching ancestors are not open: %v", p.tree.Open)
+	if !p.expanded.Has("0") || !p.expanded.Has("0/0") {
+		t.Fatalf("matching ancestors are not open: %v", p.expanded)
 	}
 	p.query = ""
-	tt.Frame()
+	step(tt)
 	if len(p.filterRoots) != 0 || len(p.rootKeys()) != 2 {
 		t.Fatalf("clearing the filter did not restore the roots: %v", p.rootKeys())
 	}
@@ -371,7 +395,7 @@ func TestOutlineSharesBreadcrumbTree(t *testing.T) {
 		t.Fatalf("four caret moves with a bar and an outline: %d parses, %d foreign trees", parses, wrongTree)
 	}
 	a.bodyText[0].Buffer.Set(`{"data":{"items":[{"id":3}],"total":1},"ok":false}`)
-	tt.Frame()
+	step(tt)
 	tt.Frame()
 	if parses != 2 || wrongTree != 0 {
 		t.Fatalf("new buffer version: %d parses, %d foreign trees", parses, wrongTree)
@@ -398,8 +422,8 @@ func TestOutlineScanCap(t *testing.T) {
 	if !p.tooLarge || parses != 1 {
 		t.Fatalf("body over the cap: tooLarge=%v parses=%d", p.tooLarge, parses)
 	}
-	tt := ui.NewTester(func(c *ui.Context) {
-		a.outlineSection(c, p, view)
+	tt := newTester(t, func() {
+		a.outlineSection(p, view, ui.Current().Theme())
 	}, 900, 400)
 	tt.Frame()
 	if !tt.HasText(locales.OutlineTooLarge()) {
@@ -424,13 +448,13 @@ func TestOutlineNarrowLayout(t *testing.T) {
 	}
 
 	t.Run("wide", func(t *testing.T) {
-		_, tt, p, _ := outlinePaneScene(t, body, 1164)
+		_, tt, p := outlinePaneScene(t, body, 1164)
 		if p.compact || p.collapsed || !hintInTree(tt) {
 			t.Fatalf("wide pane: compact=%t collapsed=%t hints=%t", p.compact, p.collapsed, hintInTree(tt))
 		}
 	})
 	t.Run("compact", func(t *testing.T) {
-		_, tt, p, _ := outlinePaneScene(t, body, 740)
+		_, tt, p := outlinePaneScene(t, body, 740)
 		if !p.compact || p.collapsed {
 			t.Fatalf("compact pane: compact=%t collapsed=%t", p.compact, p.collapsed)
 		}
@@ -441,14 +465,27 @@ func TestOutlineNarrowLayout(t *testing.T) {
 		if !found {
 			t.Fatalf("no tree row for %q", label)
 		}
-		tt.Move(row.Bounds.X+row.Bounds.W/2, row.Bounds.Y+row.Bounds.H/2)
-		tt.Advance(300 * time.Millisecond)
-		if _, found := tt.AccessByRole(ui.RoleTooltip, label); !found {
-			t.Fatal("the truncated label has no tooltip with its full text")
+		tt.MoveTo(ui.Point{X: row.Bounds.X + row.Bounds.W/2, Y: row.Bounds.Y + row.Bounds.H/2})
+		tt.Advance(700 * time.Millisecond)
+		tip, found := tt.AccessByRole(ui.RoleTooltip, "")
+		if !found {
+			t.Fatal("the truncated label has no tooltip")
+		}
+		shown := false
+		for _, info := range tt.AccessAll() {
+			if info.Role == ui.RoleText && info.Name == label &&
+				info.Bounds.X >= tip.Bounds.X && info.Bounds.Y >= tip.Bounds.Y &&
+				info.Bounds.X+info.Bounds.W <= tip.Bounds.X+tip.Bounds.W &&
+				info.Bounds.Y+info.Bounds.H <= tip.Bounds.Y+tip.Bounds.H {
+				shown = true
+			}
+		}
+		if !shown {
+			t.Fatalf("the tooltip does not show the whole label: %+v", tip.Bounds)
 		}
 	})
 	t.Run("collapsed", func(t *testing.T) {
-		_, tt, p, _ := outlinePaneScene(t, body, 500)
+		_, tt, p := outlinePaneScene(t, body, 500)
 		if !p.compact || !p.collapsed {
 			t.Fatalf("collapsed pane: compact=%t collapsed=%t", p.compact, p.collapsed)
 		}
@@ -477,7 +514,7 @@ func TestOutlineNarrowLayout(t *testing.T) {
 		if _, found := tt.Find(locales.FilterOutline()); !found {
 			t.Fatal("the restored outline has no filter field")
 		}
-		tt.SetSize(916, 540)
+		tt.Resize(916, 540)
 		for range 3 {
 			tt.Frame()
 		}
@@ -485,7 +522,7 @@ func TestOutlineNarrowLayout(t *testing.T) {
 			t.Fatalf("wide pane kept the narrow override: compact=%t collapsed=%t expanded=%t",
 				p.compact, p.collapsed, p.expandedNarrow)
 		}
-		tt.SetSize(516, 540)
+		tt.Resize(516, 540)
 		for range 3 {
 			tt.Frame()
 		}
@@ -495,13 +532,13 @@ func TestOutlineNarrowLayout(t *testing.T) {
 	})
 
 	t.Run("collapsed chrome", func(t *testing.T) {
-		a, tt, p, c := outlinePaneScene(t, longOutlineBody(), 500)
+		a, tt, p := outlinePaneScene(t, longOutlineBody(), 500)
 		if !p.collapsed {
 			t.Fatal("the body with a scrollbar did not collapse the outline")
 		}
 		a.bodyText[0].Run(editor.Find)
-		find := settleBodyFind(t, a, tt, c)
-		*find.Query() = "sku"
+		find := settleBodyFind(t, a, tt)
+		find.Query().Set("sku")
 		tt.Frame()
 		button, found := tt.AccessByRole(ui.RoleButton, locales.Outline())
 		if !found {
@@ -511,7 +548,7 @@ func TestOutlineNarrowLayout(t *testing.T) {
 		if !found || button.Bounds.Y+button.Bounds.H > body.Y {
 			t.Fatalf("restore button reached into the editor: button=%+v body=%+v", button.Bounds, body)
 		}
-		bar, found := tt.AccessByRole(ui.RoleToolbar, "Find")
+		bar, found := tt.AccessByRole(ui.RoleGroup, "Find")
 		if !found {
 			t.Fatal("no find bar in the collapsed pane")
 		}
@@ -522,35 +559,41 @@ func TestOutlineNarrowLayout(t *testing.T) {
 	})
 }
 
+// TestOutlineNarrowThreshold checks the pane widths at which the outline
+// drops value hints and steps aside. The mode comes from the laid-out pane
+// now, so each width is drawn for real rather than set on the panel.
 func TestOutlineNarrowThreshold(t *testing.T) {
-	p := &outlinePanel{}
-	p.setPaneWidth(0)
-	if p.compact || p.collapsed {
-		t.Fatalf("an unmeasured pane changed mode: %+v", p)
+	const body = `{"ok":true}`
+	at := func(pane float32) *outlinePanel {
+		t.Helper()
+		_, _, p := outlinePaneScene(t, body, pane)
+		return p
 	}
-	p.setPaneWidth(outlineCompactWidth)
-	if p.compact || p.collapsed {
+	if p := at(outlineCompactWidth); p.compact || p.collapsed {
 		t.Fatalf("at the compact threshold: compact=%t collapsed=%t", p.compact, p.collapsed)
 	}
-	p.setPaneWidth(outlineCompactWidth - 1)
-	if !p.compact || p.collapsed {
+	if p := at(outlineCompactWidth - 1); !p.compact || p.collapsed {
 		t.Fatalf("below the compact threshold: compact=%t collapsed=%t", p.compact, p.collapsed)
 	}
-	p.setPaneWidth(outlineCollapseWidth)
-	if !p.compact || p.collapsed {
+	if p := at(outlineCollapseWidth); !p.compact || p.collapsed {
 		t.Fatalf("at the collapse threshold: compact=%t collapsed=%t", p.compact, p.collapsed)
 	}
-	p.setPaneWidth(outlineCollapseWidth - 1)
-	if !p.compact || !p.collapsed {
+	if p := at(outlineCollapseWidth - 1); !p.compact || !p.collapsed {
 		t.Fatalf("below the collapse threshold: compact=%t collapsed=%t", p.compact, p.collapsed)
 	}
 	// Restoring the outline by hand holds while the pane stays narrow.
-	p.expandedNarrow = true
-	p.setPaneWidth(outlineCollapseWidth - 1)
-	if p.collapsed || !p.compact {
-		t.Fatalf("restored narrow outline collapsed again: compact=%t collapsed=%t", p.compact, p.collapsed)
+	_, tt, p := outlinePaneScene(t, body, outlineCollapseWidth-1)
+	if err := tt.Click(locales.Outline()); err != nil {
+		t.Fatal(err)
 	}
-	p.setPaneWidth(outlineCollapseWidth)
+	tt.Frame()
+	if p.collapsed || !p.compact || !p.expandedNarrow {
+		t.Fatalf("restored narrow outline collapsed again: compact=%t collapsed=%t expanded=%t", p.compact, p.collapsed, p.expandedNarrow)
+	}
+	tt.Resize(outlineCollapseWidth+16, 540)
+	for range 3 {
+		tt.Frame()
+	}
 	if p.collapsed || p.expandedNarrow {
 		t.Fatalf("a wide pane did not reset the narrow override: collapsed=%t expanded=%t", p.collapsed, p.expandedNarrow)
 	}

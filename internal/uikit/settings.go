@@ -1,8 +1,7 @@
 package uikit
 
 import (
-	"sync"
-
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 )
 
@@ -10,16 +9,17 @@ import (
 // Settings: its title, a sentence on what it holds, and a form of
 // SettingsGroups, whose labels line up across the page. It keeps a reading
 // width however wide the window is.
-func SettingsPage(c *ui.Context, title, about string, groups func()) ui.Element {
-	t := c.Theme()
-	return ui.Column(c).FillWidth().MaxWidth(640).Gap(t.Space(SpaceXXL)).Children(func() {
-		ui.Column(c).Gap(t.Space(SpaceXS)).Children(func() {
-			Heading(c, title)
+func SettingsPage(title, about string, groups func()) ui.Element {
+	c := ui.Current()
+	t := ui.Untrack(c.Theme)
+	return ui.Column().Style(s.Width(s.Fill), s.MaxWidth(640), s.Gap(t.Space(SpaceXXL))).Children(func() {
+		ui.Column().Style(s.Gap(t.Space(SpaceXS))).Children(func() {
+			Heading(title)
 			if about != "" {
-				Hint(c, about)
+				Hint(about)
 			}
 		})
-		ui.Form(c, groups).Gap(t.Space(SpaceXL))
+		ui.Form(groups).Style(s.Gap(t.Space(SpaceXL)))
 	})
 }
 
@@ -27,68 +27,58 @@ func SettingsPage(c *ui.Context, title, about string, groups func()) ui.Element 
 // and left-aligned, a title and one sentence, then groups of SettingsCards.
 // It is for the settings, first-run and wizard surfaces; the workspace keeps
 // its own density.
-func SettingsCardPage(c *ui.Context, title, about string, groups func()) ui.Element {
-	t := c.Theme()
-	return ui.Column(c).FillWidth().MaxWidth(SettingsPageWidth).Gap(t.Space(SpaceXL)).Children(func() {
-		ui.Column(c).Gap(t.Space(SpaceXS)).Children(func() {
-			Display(c, title)
+func SettingsCardPage(title, about string, groups func()) ui.Element {
+	c := ui.Current()
+	t := ui.Untrack(c.Theme)
+	return ui.Column().Style(s.Width(s.Fill), s.MaxWidth(SettingsPageWidth), s.Gap(t.Space(SpaceXL))).Children(func() {
+		ui.Column().Style(s.Gap(t.Space(SpaceXS))).Children(func() {
+			Display(title)
 			if about != "" {
-				Hint(c, about)
+				Hint(about)
 			}
 		})
-		ui.Form(c, groups).Gap(t.Space(SpaceXL))
+		ui.Form(groups).Style(s.Gap(t.Space(SpaceXL)))
 	})
 }
 
-// settingsGroups and settingsWidths remember the current group and the widest
-// label seen in it. The first frame uses the old 112-point column; measuring a
-// wider label asks for one more frame, and the next frame uses the new width.
-var settingsGroups sync.Map // *ui.Context -> string
-var settingsWidths sync.Map // *ui.Context -> map[string]float32
-func settingsGroupName(c *ui.Context) string {
-	name, _ := settingsGroups.Load(c)
-	group, _ := name.(string)
-	return group
-}
-func settingsLabelWidth(c *ui.Context, label string) float32 {
-	group := settingsGroupName(c)
-	if group == "" {
-		return Scaled(SettingsLabelWidth)
+// settingsGroup is the label column of the SettingsGroup whose fields are
+// being made, nil outside one. Every row of the group reads its width, and
+// each raises it to fit its own label, so the labels line up in one column
+// as wide as the widest of them.
+var settingsGroup *ui.Signal[float32]
+
+// settingsLabelWidth is the width of a row's label column: the group's,
+// which the label widens to fit up to SettingsLabelMax, or the fixed column
+// outside a group.
+func settingsLabelWidth(label string) func() float32 {
+	group := settingsGroup
+	if group == nil {
+		w := Scaled(SettingsLabelWidth)
+		return func() float32 { return w }
 	}
-	width := float32(0)
-	if stored, ok := settingsWidths.Load(c); ok {
-		if widths, ok := stored.(map[string]float32); ok {
-			width = widths[group]
-		}
-	}
-	if width == 0 {
-		width = Scaled(SettingsLabelWidth)
-	}
-	measured, _ := c.MeasureText(0, ui.Span{Text: label, Size: Scaled(TextBody)})
+	measured := ui.ShapeText(label, s.FontSize(Scaled(TextBody)), 0).Width
 	want := min(max(measured+Scaled(settingsLabelSlack), Scaled(SettingsLabelWidth)), Scaled(SettingsLabelMax))
-	if want > width {
-		settingsWidths.Store(c, map[string]float32{group: want})
-		c.Invalidate()
-	}
-	return width
+	ui.Watch(group.Get, func(width, _ float32) {
+		if want > width {
+			group.Set(want)
+		}
+	})
+	return group.Get
 }
 
 // SettingsGroup is a group of related fields under its legend: a heading and
 // a rule, not a card, so the page reads as one canvas rather than a stack of
 // boxes.
-func SettingsGroup(c *ui.Context, legend string, fields func()) ui.Element {
-	t := c.Theme()
-	previous := settingsGroupName(c)
-	settingsGroups.Store(c, legend)
-	defer func() {
-		if previous == "" {
-			settingsGroups.Delete(c)
-		} else {
-			settingsGroups.Store(c, previous)
-		}
-	}()
-	return ui.Fieldset(c, legend, fields).Margin(0).Padding(0, 0, t.Space(SpaceXL), 0).
-		BorderWidth(0, 0, 1, 0).BorderColor(t.Border)
+func SettingsGroup(legend string, fields func()) ui.Element {
+	c := ui.Current()
+	t := ui.Untrack(c.Theme)
+	column := ui.NewSignal(Scaled(SettingsLabelWidth))
+	return ui.Fieldset(legend, func() {
+		previous := settingsGroup
+		settingsGroup = column
+		defer func() { settingsGroup = previous }()
+		fields()
+	}).Style(s.Margin(0), s.Padding(0, 0, t.Space(SpaceXL), 0), s.BorderColor(s.Palette.Border), s.BorderWidth(0, 0, 1, 0))
 }
 
 // first returns the first value, or fallback when there is none.
@@ -104,30 +94,30 @@ func first(values []string, fallback string) string {
 // label column is Scaled so it follows the text size, the label is centered
 // on a single-line control, and the hint stays a meta line within the
 // control's width instead of running across the page.
-func SettingsRow(c *ui.Context, label string, control func() ui.Element, hint string, tip ...string) ui.Element {
-	return settingsRow(c, label, control, hint, first(tip, hint), false)
+func SettingsRow(label string, control func() ui.Element, hint string, tip ...string) ui.Element {
+	return settingsRow(label, control, hint, first(tip, hint), false)
 }
 
 // SettingsRowMultiline is SettingsRow for a control taller than one line,
 // such as a text area: the label lines up with the control's first line.
-func SettingsRowMultiline(c *ui.Context, label string, control func() ui.Element, hint string) ui.Element {
-	return settingsRow(c, label, control, hint, hint, true)
+func SettingsRowMultiline(label string, control func() ui.Element, hint string) ui.Element {
+	return settingsRow(label, control, hint, hint, true)
 }
-func settingsRow(c *ui.Context, label string, control func() ui.Element, hint, tip string, multiline bool) ui.Element {
-	t := c.Theme()
-	align := ui.Center
+func settingsRow(label string, control func() ui.Element, hint, tip string, multiline bool) ui.Element {
+	c := ui.Current()
+	t := ui.Untrack(c.Theme)
+	align := s.Center
 	if multiline {
-		align = ui.Start
+		align = s.Start
 	}
 	if hint == "" {
-		return settingsRowBody(c, label, control, "", align)
+		return settingsRowBody(label, control, "", align)
 	}
-	return ui.Column(c).FillWidth().Gap(t.Space(SpaceXS)).Children(func() {
-		settingsRowBody(c, label, control, hint, align)
-		ui.Row(c).Children(func() {
-			ui.Box(c).Width(Scaled(SettingsLabelWidth) + t.Space(SpaceXL)).Shrink(0)
-			Tip(c, ui.Text(c, hint).FontSize(Scaled(TextMeta)).TextColor(t.TextMuted).
-				MaxWidth(Scaled(SettingsHintWidth)).LineHeight(LineProse), tip)
+	return ui.Column().Style(s.Width(s.Fill), s.Gap(t.Space(SpaceXS))).Children(func() {
+		settingsRowBody(label, control, hint, align)
+		ui.Row().Children(func() {
+			ui.Box().Style(s.Width(Scaled(SettingsLabelWidth)+t.Space(SpaceXL)), s.NoShrink(true))
+			Tip(ui.Text(hint).Style(s.FontSize(Scaled(TextMeta)), s.TextColor(s.Palette.TextMuted), s.MaxWidth(Scaled(SettingsHintWidth)), s.LineHeight(LineProse)), tip)
 		})
 	})
 }
@@ -137,17 +127,18 @@ func settingsRow(c *ui.Context, label string, control func() ui.Element, hint, t
 // under the row by settingsRow. The label is not bound to the control with
 // LabelledBy: that would replace the control's own name, which the settings
 // screens rely on.
-func settingsRowBody(c *ui.Context, label string, control func() ui.Element, hint string, align ui.Align) ui.Element {
-	t := c.Theme()
-	labelWidth := settingsLabelWidth(c, label)
-	row := ui.Row(c).FillWidth().Gap(t.Space(SpaceXL)).AlignItems(align)
+func settingsRowBody(label string, control func() ui.Element, hint string, align s.Alignment) ui.Element {
+	c := ui.Current()
+	t := ui.Untrack(c.Theme)
+	labelWidth := settingsLabelWidth(label)
+	row := ui.Row().Style(s.Width(s.Fill), s.Gap(t.Space(SpaceXL)), s.Align(align))
 	row.Children(func() {
 		if label == "" {
-			ui.Box(c).Width(labelWidth).Shrink(0)
+			ui.Box().Style(s.Width(labelWidth), s.NoShrink(true))
 		} else {
-			ui.Text(c, label).FontSize(Scaled(TextBody)).TextColor(t.Text).Width(labelWidth).Shrink(0).MaxLines(2)
+			ui.Text(label).Style(s.FontSize(Scaled(TextBody)), s.TextColor(s.Palette.Text), s.Width(labelWidth), s.NoShrink(true), s.MaxLines(2))
 		}
-		ui.Column(c).Grow(1).MinWidth(0).Children(func() {
+		ui.Column().Style(s.Grow(1), s.MinWidth(0)).Children(func() {
 			control().Description(hint)
 		})
 	})

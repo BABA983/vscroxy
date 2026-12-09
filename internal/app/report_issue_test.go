@@ -155,7 +155,7 @@ func TestIssueURLTruncatesInsideGitHubsLimit(t *testing.T) {
 
 func TestReportIssueIsInPaletteAndHelpMenu(t *testing.T) {
 	a := workspaceApp()
-	actions := a.actions(nil)
+	actions := a.actions()
 	command := pick(actions, "help.report-issue")
 	if command.id != "help.report-issue" || !command.enabled || command.label != locales.ReportIssue() ||
 		command.why() != locales.ReportIssueHint() {

@@ -125,21 +125,21 @@ func TestGlobalSearchOptionsChangeMatches(t *testing.T) {
 		t.Fatalf("case-insensitive matches = %d, want 5", len(plain.results))
 	}
 
-	a.searchAll.matchCase = true
+	a.searchAll.caseOption().Set(true)
 	strict := scanQuery(t, a, "error")
 	if len(strict.results) != 4 {
 		t.Errorf("match case = %d, want 4", len(strict.results))
 	}
-	a.searchAll.matchCase = false
+	a.searchAll.caseOption().Set(false)
 
-	a.searchAll.wholeWord = true
+	a.searchAll.wordOption().Set(true)
 	whole := scanQuery(t, a, "error")
 	if len(whole.results) != 4 {
 		t.Errorf("whole word = %d, want 4", len(whole.results))
 	}
-	a.searchAll.wholeWord = false
+	a.searchAll.wordOption().Set(false)
 
-	a.searchAll.regexpQuery = true
+	a.searchAll.regexpOption().Set(true)
 	regex := scanQuery(t, a, "err(or|ors)")
 	if len(regex.results) != 5 {
 		t.Errorf("regexp matches = %d, want 5", len(regex.results))
@@ -155,13 +155,11 @@ func TestGlobalSearchOptionsChangeMatches(t *testing.T) {
 		t.Fatal("the Search view did not keep the invalid regexp error")
 	}
 	a.sidebarMode = sidebarSearch
-	var c *ui.Context
-	tt := ui.NewTester(func(ctx *ui.Context) { c = ctx; a.view(ctx) }, 1000, 720)
+	tt := newTester(t, a.view, 1000, 720)
 	tt.Frame()
 	if !tt.HasText(searchProblemText(a.searchAll.problem)) {
 		t.Errorf("the invalid regexp error is not shown: %v", tt.Texts())
 	}
-	_ = c
 }
 
 func TestGlobalSearchNeverShowsVaultSecrets(t *testing.T) {
@@ -279,8 +277,7 @@ func TestGlobalSearchCommandsAreRegistered(t *testing.T) {
 	t.Cleanup(a.stopSearch)
 	a.searchAll.input = "findme"
 	a.workbench.sidebarHidden = true
-	var c *ui.Context
-	tt := ui.NewTester(func(ctx *ui.Context) { c = ctx; a.view(ctx) }, 1100, 760)
+	tt := newTester(t, a.view, 1100, 760)
 	tt.Frame()
 	for _, want := range []struct {
 		id, label string
@@ -290,16 +287,16 @@ func TestGlobalSearchCommandsAreRegistered(t *testing.T) {
 		{"search.next-match", locales.NextSearchMatch(), shortcut{0, ui.KeyF4}},
 		{"search.previous-match", locales.PreviousSearchMatch(), shortcut{ui.Shift, ui.KeyF4}},
 	} {
-		action := pick(a.actions(c), want.id)
+		action := pick(a.actions(), want.id)
 		if action.id != want.id || action.label != want.label || !action.enabled || action.shortcut != want.key {
 			t.Errorf("command %s = %+v, want label %q key %v", want.id, action, want.label, want.key)
 		}
 	}
-	pick(a.actions(c), "search.focus").run()
+	pick(a.actions(), "search.focus").run()
 	if a.sidebarMode != sidebarSearch || a.workbench.sidebarHidden {
 		t.Fatalf("search.focus left sidebar mode %d hidden %t", a.sidebarMode, a.workbench.sidebarHidden)
 	}
-	tt.Frame()
+	step(tt)
 	tt.Type("x")
 	tt.Frame()
 	if a.searchAll.input != "x" {
@@ -307,15 +304,15 @@ func TestGlobalSearchCommandsAreRegistered(t *testing.T) {
 	}
 	tt.Key(ui.Alt, ui.KeyC)
 	tt.Frame()
-	if !a.searchAll.matchCase {
+	if !a.searchAll.caseOption().Peek() {
 		t.Fatal("Alt+C did not toggle the Search view's case option through the shared command")
 	}
-	if x := pick(a.actions(c), "find.match-case"); !x.enabled {
+	if x := pick(a.actions(), "find.match-case"); !x.enabled {
 		t.Fatal("the shared find toggle is unavailable while the Search field is focused")
 	}
 	for _, id := range []string{"find.match-whole-word", "find.use-regexp"} {
 		before := a.searchAll.request()
-		pick(a.actions(c), id).run()
+		pick(a.actions(), id).run()
 		after := a.searchAll.request()
 		if before == after {
 			t.Errorf("%s did not flip its shared option", id)
@@ -334,8 +331,7 @@ func TestGlobalSearchClickOpensResult(t *testing.T) {
 		{source: searchFlows, key: "1", resource: "GET https://api.example.com/findme-flow", field: locales.RequestBody(),
 			kind: searchFieldFlowBody, text: "{\"findme\":1}", start: 2, end: 8, flowID: 1, side: 0},
 	}
-	var c *ui.Context
-	tt := ui.NewTester(func(ctx *ui.Context) { c = ctx; a.view(ctx) }, 1100, 760)
+	tt := newTester(t, a.view, 1100, 760)
 	tt.Frame()
 	if err := tt.Click(locales.OpenSearchResult(a.searchAll.results[0].resource)); err != nil {
 		t.Fatal(err)
@@ -345,7 +341,7 @@ func TestGlobalSearchClickOpensResult(t *testing.T) {
 	}
 
 	a.sidebarMode = sidebarSearch
-	tt.Frame()
+	step(tt)
 	if err := tt.Click(locales.OpenSearchResult(a.searchAll.results[1].resource)); err != nil {
 		t.Fatal(err)
 	}
@@ -364,7 +360,6 @@ func TestGlobalSearchClickOpensResult(t *testing.T) {
 			t.Fatal("the revealed flow body has no selected match")
 		}
 	}
-	_ = c
 }
 
 func TestSearchLinePartsKeepTheMatchVisible(t *testing.T) {

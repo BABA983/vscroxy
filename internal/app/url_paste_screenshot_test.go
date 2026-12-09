@@ -28,8 +28,8 @@ func TestCurlPasteNoticeScreenshots(t *testing.T) {
 		t.Run(appearance, func(t *testing.T) {
 			a := workspaceApp()
 			openTestDraft(a)
-			tt := ui.NewTester(a.view, 1280, 800)
-			tt.SetLocale("en-US")
+			tt := newTester(t, a.view, 1280, 800)
+			setLocale(t, tt, "en-US")
 			tt.SetDark(dark)
 			tt.SetScale(2)
 			tt.Frame()

@@ -9,6 +9,7 @@ import (
 	"github.com/baba983/vscroxy/internal/uikit"
 	"github.com/baba983/vscroxy/locales"
 	"github.com/egoist/mygo"
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/markdown"
 )
@@ -17,14 +18,19 @@ import (
 // concrete look, so it cannot be left on the app's zero Options when Light and
 // Dark switch while the window is open. Descriptions can come from an imported
 // collection, so their links go through the same confirmation as capture.
-func markdownOptions(a *app, c *ui.Context, opts *markdown.Options) *markdown.Options {
+func markdownOptions(a *app, opts *markdown.Options) *markdown.Options {
+	c := ui.Current()
 	opts.Theme = uikit.MarkdownTheme(c.Theme())
+	// The anchor the reader last followed: the view scrolls to it as it
+	// changes, so a heading link in the text moves the page.
+	anchor := ui.NewSignal("")
+	opts.Anchor = anchor.Get
 	opts.OnLink = func(dest string) {
 		if after, ok := strings.CutPrefix(dest, "#"); ok {
-			opts.Anchor, opts.AnchorVersion = after, opts.AnchorVersion+1
+			anchor.Set(after)
 			return
 		}
-		a.openCapturedLink(c, dest)
+		a.openCapturedLink(dest)
 	}
 	return opts
 }
@@ -41,90 +47,93 @@ func (a *app) openDocs(path string) {
 // requests under it: headers, body, auth with secrets hidden, examples and
 // copyable code samples. The same content exports as Markdown or a
 // self-contained HTML page.
-func (a *app) docsModal(c *ui.Context, t *ui.Theme) {
-	if !a.docsOpen {
-		return
-	}
-	path := a.docsPath
-	var description string
-	for _, f := range a.folders {
-		if f.Path == path {
-			description = f.Description
-			break
-		}
-	}
-	entries := docEntries(a.requests, path)
-	_, height := c.Size()
-	uikit.Modal(c, &a.docsOpen, locales.DocumentationPath(path), func() {
-		uikit.DialogColumn(c, uikit.DialogLarge).Height(min(680, height-80)).Children(func() {
-			uikit.DialogTitle(c, locales.DocumentationPath(path))
-			uikit.Meta(c, locales.ReadOnlyMarkdownFromThe())
-			ui.Scroll(c).Grow(1).MinHeight(0).PaddingY(t.Space(uikit.SpaceM)).Gap(t.Space(uikit.SpaceL)).Children(func() {
-				if strings.TrimSpace(description) == "" {
-					uikit.Hint(c, locales.NoDescriptionYet(docsLevel(path)))
-				} else {
-					markdown.View(c, description, markdownOptions(a, c, &a.docsMarkdown))
+func (a *app) docsModal(t *ui.Theme) {
+	c := ui.Current()
+	open := bound(&a.docsOpen)
+	size := c.Size()
+	uikit.Modal(open, see(func() string { return locales.DocumentationPath(a.docsPath) }), func() {
+		// The modal outlives the path it shows: the view is made once, so
+		// the folder whose documentation the menu asked for is read as the
+		// dialog opens, not when the window was built.
+		ui.DynamicOn(seeing(func() string { return a.docsPath }).Get, func(path string) {
+			var description string
+			for _, f := range a.folders {
+				if f.Path == path {
+					description = f.Description
+					break
 				}
-				ui.Divider(c)
-				uikit.Label(c, locales.RequestsCount(len(entries)))
-				uikit.Hint(c, locales.DocumentationSecretsHidden())
-				if len(entries) == 0 {
-					uikit.Hint(c, locales.NoRequestsAreSavedUnder())
-				}
-				for _, entry := range entries {
-					a.docsEntryView(c, t, entry)
-				}
-			})
-			uikit.DialogFooter(c).Children(func() {
-				if uikit.SecondaryButton(c, locales.ExportMarkdown()).Clicked() {
-					a.exportDocs(path, description, entries, "md")
-				}
-				if uikit.SecondaryButton(c, locales.ExportHtml()).Clicked() {
-					a.exportDocs(path, description, entries, "html")
-				}
-				if uikit.SecondaryButton(c, locales.Close()).Clicked() {
-					a.docsOpen = false
-				}
+			}
+			entries := docEntries(a.requests, path)
+			uikit.DialogColumn(uikit.DialogLarge).Style(s.Height(func() float32 { return min(680, size.Get().Height-80) })).Children(func() {
+				uikit.DialogTitle(locales.DocumentationPath(path))
+				uikit.Meta(locales.ReadOnlyMarkdownFromThe())
+				ui.ScrollView().Style(s.Grow(1), s.MinHeight(0), s.Padding(t.Space(uikit.SpaceM), 0, t.Space(uikit.SpaceM), 0), s.Gap(t.Space(uikit.SpaceL))).Children(func() {
+					if strings.TrimSpace(description) == "" {
+						uikit.Hint(locales.NoDescriptionYet(docsLevel(path)))
+					} else {
+						markdown.View(description, markdownOptions(a, &a.docsMarkdown))
+					}
+					ui.Divider()
+					uikit.Label(locales.RequestsCount(len(entries)))
+					uikit.Hint(locales.DocumentationSecretsHidden())
+					if len(entries) == 0 {
+						uikit.Hint(locales.NoRequestsAreSavedUnder())
+					}
+					for _, entry := range entries {
+						a.docsEntryView(t, entry)
+					}
+				})
+				uikit.DialogFooter().Children(func() {
+					uikit.SecondaryButton(locales.ExportMarkdown()).OnClick(act(func() {
+						a.exportDocs(path, description, entries, "md")
+					}))
+					uikit.SecondaryButton(locales.ExportHtml()).OnClick(act(func() {
+						a.exportDocs(path, description, entries, "html")
+					}))
+					uikit.SecondaryButton(locales.Close()).OnClick(act(func() {
+						a.docsOpen = false
+					}))
+				})
 			})
 		})
 	})
 }
 
 // docsEntryView is one request's entry in the documentation view.
-func (a *app) docsEntryView(c *ui.Context, t *ui.Theme, entry docsEntry) {
-	ui.Column(c).Padding(t.Space(uikit.SpaceM), 0).Gap(t.Space(uikit.SpaceXS)).Children(func() {
-		ui.Row(c).Gap(t.Space(uikit.SpaceM)).AlignItems(ui.Center).Children(func() {
-			uikit.MethodLabel(c, entry.Method).MinWidth(38).Shrink(0).Height(16)
-			uikit.Body(c, entry.Name).FontWeight(500).Grow(1)
+func (a *app) docsEntryView(t *ui.Theme, entry docsEntry) {
+	ui.Column().Style(s.Padding(t.Space(uikit.SpaceM), 0), s.Gap(t.Space(uikit.SpaceXS))).Children(func() {
+		ui.Row().Style(s.Gap(t.Space(uikit.SpaceM)), s.Align(s.Center)).Children(func() {
+			uikit.MethodLabel(entry.Method).Style(s.MinWidth(38), s.NoShrink(true), s.Height(16))
+			uikit.Body(entry.Name).Style(s.FontWeight(s.Weight(500)), s.Grow(1))
 			if entry.Collection != "" {
-				uikit.Meta(c, entry.Collection)
+				uikit.Meta(entry.Collection)
 			}
 		})
-		uikit.Mono(c, entry.URL).TextColor(t.TextMuted).Selectable()
+		uikit.Mono(entry.URL).Style(s.TextColor(s.Palette.TextMuted)).Selectable()
 		if strings.TrimSpace(entry.Description) != "" {
-			markdown.View(c, entry.Description, markdownOptions(a, c, &a.docsMarkdown))
+			markdown.View(entry.Description, markdownOptions(a, &a.docsMarkdown))
 		}
-		uikit.Meta(c, locales.Auth()+" · "+entry.Auth)
+		uikit.Meta(locales.Auth() + " · " + entry.Auth)
 		if len(entry.Headers) > 0 {
-			uikit.Label(c, locales.Headers())
+			uikit.Label(locales.Headers())
 			for _, header := range entry.Headers {
-				ui.Row(c).Gap(t.Space(uikit.SpaceM)).AlignItems(ui.Start).Children(func() {
-					uikit.Mono(c, header.Name).TextColor(t.TextMuted).MinWidth(uikit.WidthNarrow).Shrink(0)
-					uikit.Mono(c, header.Value).Selectable().Grow(1)
+				ui.Row().Style(s.Gap(t.Space(uikit.SpaceM)), s.Align(s.Start)).Children(func() {
+					uikit.Mono(header.Name).Style(s.TextColor(s.Palette.TextMuted), s.MinWidth(uikit.WidthNarrow), s.NoShrink(true))
+					uikit.Mono(header.Value).Selectable().Style(s.Grow(1))
 				})
 			}
 		}
 		if entry.Body != "" || entry.BodyNote != "" {
-			uikit.Label(c, locales.Body())
+			uikit.Label(locales.Body())
 			if entry.BodyNote != "" {
-				uikit.Hint(c, entry.BodyNote)
+				uikit.Hint(entry.BodyNote)
 			}
 			if entry.Body != "" {
-				uikit.Mono(c, entry.Body).Selectable()
+				uikit.Mono(entry.Body).Selectable()
 			}
 		}
 		if len(entry.Examples) > 0 {
-			uikit.Label(c, locales.Examples())
+			uikit.Label(locales.Examples())
 			for _, example := range entry.Examples {
 				label := example.Name
 				if label == "" {
@@ -132,33 +141,35 @@ func (a *app) docsEntryView(c *ui.Context, t *ui.Theme, entry docsEntry) {
 				} else {
 					label += " · " + statusText(example.Status)
 				}
-				uikit.Meta(c, label)
+				uikit.Meta(label)
 				for _, header := range example.Headers {
-					uikit.Mono(c, header.Name+": "+header.Value).TextColor(t.TextMuted).Selectable()
+					uikit.Mono(header.Name + ": " + header.Value).Style(s.TextColor(s.Palette.TextMuted)).Selectable()
 				}
 				if example.Body != "" {
-					uikit.Mono(c, example.Body).Selectable()
+					uikit.Mono(example.Body).Selectable()
 				}
 			}
 		}
 		if len(entry.Samples) > 0 {
-			uikit.Label(c, locales.CodeSamples())
+			uikit.Label(locales.CodeSamples())
 			key := entry.Collection + "\x00" + entry.Name
-			chosen := a.docsSampleLang[key]
-			if chosen < 0 || chosen >= len(entry.Samples) {
-				chosen = 0
+			chosen := func() int {
+				i := a.docsSampleLang[key]
+				if i < 0 || i >= len(entry.Samples) {
+					return 0
+				}
+				return i
 			}
-			ui.Row(c).Gap(t.Space(uikit.SpaceXS)).Wrap().Children(func() {
+			ui.Row().Style(s.Gap(t.Space(uikit.SpaceXS)), s.Wrap(true)).Children(func() {
 				for i, sample := range entry.Samples {
-					button := uikit.ToolbarButton(c, sample.Language, sample.Language, i == chosen).Children(func() {
-						uikit.Caption(c, sample.Language)
-					})
-					if button.Clicked() {
+					uikit.ToolbarButton(sample.Language, sample.Language, see(func() bool { return chosen() == i })).Children(func() {
+						uikit.Caption(sample.Language)
+					}).OnClick(act(func() {
 						a.docsSampleLang[key] = i
-					}
+					}))
 				}
 			})
-			uikit.Mono(c, entry.Samples[chosen].Code).Selectable()
+			uikit.Mono(see(func() string { return entry.Samples[chosen()].Code })).Selectable()
 		}
 	})
 }

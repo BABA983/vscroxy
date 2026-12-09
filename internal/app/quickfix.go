@@ -13,6 +13,7 @@ import (
 	"github.com/baba983/vscroxy/internal/request"
 	"github.com/baba983/vscroxy/internal/uikit"
 	"github.com/baba983/vscroxy/locales"
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/editor"
 )
@@ -417,7 +418,7 @@ func (t quickFixTarget) rename(start, end int, name string) bool {
 	} else {
 		*t.text = (*t.text)[:start] + replacement + (*t.text)[end:]
 		if t.seen != nil {
-			*t.seen = "" // the next frame builds the reader from the new text
+			*t.seen = "" // the text watch builds the reader from the new text
 		}
 	}
 	if t.bodyGeneration != nil {
@@ -605,70 +606,92 @@ func (a *app) addQuickFixFolderVariable(path, name string) error {
 // quickFixContextMenu is the editor's Cmd/Ctrl+. action list. It hangs off
 // the focused input or code editor, so the menu opens beside the field the
 // caret is in. The Problems panel offers the same fixes from its lightbulb.
-func (a *app) quickFixContextMenu(c *ui.Context, anchor ui.Element, owner any) {
-	target := a.problems.caret
-	if !a.problems.fixMenuOpen || target == nil || !anchor.Valid() {
-		return
+func (a *app) quickFixContextMenu(anchor ui.Element, owner any) {
+	// Only the field holding the caret owns the open menu. The menu takes the
+	// focus away from that field as it opens, so focus alone cannot identify
+	// it; the owner each field passes does.
+	matches := func() bool {
+		target := a.problems.caret
+		if target == nil {
+			return false
+		}
+		switch field := owner.(type) {
+		case *string:
+			return target.text == field
+		case *editor.State:
+			return target.state == field
+		}
+		return true
 	}
-	// Only the field holding the caret owns the open menu. The menu takes
-	// the focus away from that field as it opens, so focus alone cannot
-	// identify it on the following pass.
-	switch field := owner.(type) {
-	case *string:
-		if target.text != field {
+	open := ui.NewSignal(false)
+	first := true
+	ui.Watch(see(func() bool { return a.problems.fixMenuOpen && matches() }), func(v, _ bool) {
+		if open.Peek() != v {
+			open.Set(v)
+		}
+	})
+	ui.Watch(open.Get, func(v, _ bool) {
+		if first {
+			first = false
 			return
 		}
-	case *editor.State:
-		if target.state != field {
+		// Escape, a press outside or an answer closes the menu; the model's
+		// flag follows so the caret target is let go as before.
+		if !v && a.problems.fixMenuOpen && matches() {
+			a.problems.fixMenuOpen = false
+			changed()
+		}
+	})
+	uikit.ContextMenuBase(anchor, open, func(menu *ui.MenuParts, panel ui.Element) {
+		target := a.problems.caret
+		if target == nil || !matches() {
+			menu.Close()
 			return
 		}
-	}
-	fixes := a.problems.caretFixes
-	if len(fixes) == 0 {
-		return
-	}
-	t := c.Theme()
-	uikit.ContextMenuBase(c, anchor, &a.problems.fixMenuOpen, func(menu ui.MenuParts, panel ui.Element) {
-		panel.Width(360)
+		fixes := a.problems.caretFixes
+		if len(fixes) == 0 {
+			menu.Close()
+			return
+		}
+		t := ui.Current().Theme()
+		panel.Style(s.Width(360))
 		for i := range fixes {
-			item := menu.Item().Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceM)).Radius(uikit.RadiusInner)
-			if item.Highlighted() {
-				item.Background(uikit.Colors(t).Accent).TextColor(t.Text)
-			}
-			item.Children(func() { uikit.Small(c, fixes[i].label).SingleLine() })
-			if item.Clicked() {
-				fix := fixes[i]
+			item := menu.Item().Style(s.Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceM)), s.Radius(uikit.RadiusInner),
+				s.Focused(s.Background(uikit.P.Accent)))
+			item.Label(fixes[i].label).Children(func() { uikit.Small(fixes[i].label).Style(s.SingleLine(true)) })
+			fix := fixes[i]
+			item.OnClick(act(func() {
 				a.problems.fixMenuOpen = false
 				fix.apply()
-			}
+			}))
 		}
 	})
 }
 
 // variableHandle gives an authoring field a stable identity for the
 // focus-scoped shortcut, keyed by the string it edits.
-func (a *app) variableHandle(value *string) *ui.Handle {
+func (a *app) variableHandle(value *string) *ui.Element {
 	if a.variableHandles == nil {
-		a.variableHandles = make(map[*string]*ui.Handle)
+		a.variableHandles = make(map[*string]*ui.Element)
 	}
 	if a.variableHandles[value] == nil {
-		a.variableHandles[value] = new(ui.Handle)
+		a.variableHandles[value] = new(ui.Element)
 	}
 	return a.variableHandles[value]
 }
 
 // bindQuickFixShortcut binds Cmd/Ctrl+. inside one field, so Start/Stop
 // capture keeps the global key everywhere else.
-func (a *app) bindQuickFixShortcut(c *ui.Context, handle *ui.Handle) {
-	if handle == nil || c == nil {
+func (a *app) bindQuickFixShortcut(el *ui.Element) {
+	if el == nil {
 		return
 	}
-	handle.OnShortcut(c, ui.Cmd, ui.KeyPeriod, func() { a.openQuickFixMenuFromCaret() })
+	el.OnShortcut(ui.Cmd, ui.KeyPeriod, func() { a.openQuickFixMenuFromCaret() })
 }
 
 // trackInputQuickFix remembers the variable under a native input's caret.
 // The selection is read on the built element, as the field's completion does.
-func (a *app) trackInputQuickFix(d *requestDocument, code string, value *string, in ui.Element) {
+func (a *app) trackInputQuickFix(d *requestDocument, code string, value *string, in *ui.TextInputElement) {
 	if d == nil || !in.Focused() {
 		return
 	}
@@ -697,9 +720,9 @@ func (a *app) setVariableCaret(target quickFixTarget) {
 	a.problems.caret, a.problems.caretFixes = &copied, a.quickFixes(copied)
 }
 
-func (a *app) quickFixHandleMenu(c *ui.Context, handle *ui.Handle, state *editor.State) {
-	if c != nil && handle != nil {
-		a.quickFixContextMenu(c, c.Resolve(*handle), state)
+func (a *app) quickFixHandleMenu(el *ui.Element, state *editor.State) {
+	if el != nil {
+		a.quickFixContextMenu(*el, state)
 	}
 }
 
@@ -737,7 +760,7 @@ func quickFixFieldCode(key string) string {
 }
 
 // openQuickFixMenuFromCaret opens the editor's action list with the fixes
-// computed for the frame's focused field.
+// computed for the focused field at the time.
 func (a *app) openQuickFixMenuFromCaret() {
 	if a.problems.caret == nil {
 		return

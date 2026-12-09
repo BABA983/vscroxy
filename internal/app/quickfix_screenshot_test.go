@@ -35,8 +35,8 @@ func TestQuickFixScreenshots(t *testing.T) {
 					URL: "https://api.example.com/{{tenat}}"}, "saved:quickfix")
 				a.syncProblems()
 				a.openProblems()
-				tt := ui.NewTester(a.view, 1440, 900)
-				tt.SetLocale("en-US")
+				tt := newTester(t, a.view, 1440, 900)
+				setLocale(t, tt, "en-US")
 				tt.SetScale(2)
 				tt.Frame()
 				if source == "panel" {

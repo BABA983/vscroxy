@@ -38,10 +38,10 @@ func TestAltGrChordBelongsToTextOnWindows(t *testing.T) {
 func TestAltGrChordWithURLFocusUsesTheHostPlatform(t *testing.T) {
 	a := workspaceApp()
 	d := openCleanTab(a, "Request", "https://example.test/")
-	tt := ui.NewTester(a.view, 1280, 800)
-	tt.Frame()
+	tt := newTester(t, a.view, 1280, 800)
+	step(tt)
 	d.urlInput.Focus()
-	tt.Frame()
+	step(tt)
 	tt.Frame()
 	tt.Key(ui.Ctrl|ui.Alt|ui.Shift, ui.KeyL)
 	tt.Frame()

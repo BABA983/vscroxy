@@ -302,9 +302,9 @@ func TestFolderMoveIntoFolderAndRefuseDescendant(t *testing.T) {
 func dragRows(tt *ui.Tester, from, to ui.Rect) {
 	x0, y0 := from.X+from.W/2, from.Y+from.H/2
 	x1, y1 := to.X+to.W/2, to.Y+to.H/2
-	tt.Press(x0, y0)
-	tt.Move((x0+x1)/2, (y0+y1)/2)
-	tt.Move(x1, y1)
+	tt.Press(ui.Point{X: x0, Y: y0}, 0)
+	tt.MoveTo(ui.Point{X: (x0 + x1) / 2, Y: (y0 + y1) / 2})
+	tt.MoveTo(ui.Point{X: x1, Y: y1})
 }
 
 func TestTreeDropQueuesMove(t *testing.T) {
@@ -315,7 +315,8 @@ func TestTreeDropQueuesMove(t *testing.T) {
 	}, []request.Folder{{Path: "Shop", Description: "shop"}, {Path: "Archive", Description: "archive"}}); err != nil {
 		t.Fatal(err)
 	}
-	tt := ui.NewTester(a.view, 1100, 700)
+	tt := newTester(t, a.view, 1100, 700)
+	showCollections(t, tt)
 	from, ok := tt.Find(locales.CollectionPath("Shop"))
 	if !ok {
 		t.Fatal("no Shop row")
@@ -326,7 +327,7 @@ func TestTreeDropQueuesMove(t *testing.T) {
 	}
 	dragRows(tt, from, to)
 	x, y := to.X+to.W/2, to.Y+to.H/2
-	tt.Release(x, y)
+	tt.Release(ui.Point{X: x, Y: y})
 	if got := a.requests[0].Collection; got == "Archive/Shop" {
 		return // the release already ran the next build and applied the move
 	}
@@ -347,7 +348,8 @@ func TestEscapeCancelsTreeDrag(t *testing.T) {
 	}, []request.Folder{{Path: "Shop", Description: "shop"}, {Path: "Archive", Description: "archive"}}); err != nil {
 		t.Fatal(err)
 	}
-	tt := ui.NewTester(a.view, 1100, 700)
+	tt := newTester(t, a.view, 1100, 700)
+	showCollections(t, tt)
 	from, ok := tt.Find(locales.CollectionPath("Shop"))
 	if !ok {
 		t.Fatal("no Shop row")
@@ -380,7 +382,8 @@ func TestMoveToCommandOpensDialog(t *testing.T) {
 	}, []request.Folder{{Path: "Shop", Description: "shop"}, {Path: "Archive", Description: "archive"}}); err != nil {
 		t.Fatal(err)
 	}
-	tt := ui.NewTester(a.view, 1100, 700)
+	tt := newTester(t, a.view, 1100, 700)
+	showCollections(t, tt)
 	if err := tt.RightClick("One"); err != nil {
 		t.Fatal(err)
 	}

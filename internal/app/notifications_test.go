@@ -10,11 +10,12 @@ import (
 
 	"github.com/baba983/vscroxy/internal/uikit"
 	"github.com/baba983/vscroxy/locales"
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 )
 
 func TestNoticeHistoryKeepsTheNewestFifty(t *testing.T) {
-	a := &app{}
+	a := &app{chosen: ui.NewSet[int]()}
 	for i := range 60 {
 		a.notify(notice{level: noticeInfo, text: fmt.Sprintf("notice %d", i)})
 	}
@@ -29,7 +30,7 @@ func TestNoticeHistoryKeepsTheNewestFifty(t *testing.T) {
 	}
 	// Showing the toasts must not empty the history: the notifications
 	// center has the notices after their toasts are gone.
-	tt := ui.NewTester(func(c *ui.Context) { a.showNotices(c) }, 800, 600)
+	tt := newTester(t, func() { a.showNotices() }, 800, 600)
 	tt.Frame()
 	if len(a.notices) != noticeHistoryLimit {
 		t.Errorf("history after toasts = %d, want %d", len(a.notices), noticeHistoryLimit)
@@ -37,7 +38,7 @@ func TestNoticeHistoryKeepsTheNewestFifty(t *testing.T) {
 }
 
 func TestOpeningNotificationsClearsUnread(t *testing.T) {
-	a := &app{}
+	a := &app{chosen: ui.NewSet[int]()}
 	a.inform("Saved the collection")
 	a.warn("Project changed on disk")
 	a.fail("Import", errors.New("unsupported format"))
@@ -54,7 +55,7 @@ func TestOpeningNotificationsClearsUnread(t *testing.T) {
 }
 
 func TestNotificationsActionRunsFromTheCenter(t *testing.T) {
-	a := &app{}
+	a := &app{chosen: ui.NewSet[int]()}
 	runs := 0
 	a.notify(notice{text: "Import failed", detail: "unsupported format", action: "Retry", run: func() { runs++ }})
 	a.openNotifications()
@@ -64,7 +65,7 @@ func TestNotificationsActionRunsFromTheCenter(t *testing.T) {
 		t.Fatalf("notice not listed: %v", tt.Texts())
 	}
 	box := row.Bounds
-	tt.ClickAt(box.X+box.W/2, box.Y+box.H/2) // expand the detail and action
+	tt.ClickAt(ui.Point{X: box.X + box.W/2, Y: box.Y + box.H/2}) // expand the detail and action
 	tt.Advance(300 * time.Millisecond)
 	tt.Frame()
 	if _, ok := tt.AccessByRole(ui.RoleButton, locales.DismissNotification()); !ok {
@@ -132,7 +133,7 @@ func TestStaleDeleteUndoIsRefusedUntilItIsNewestAgain(t *testing.T) {
 // itself wraps across the card and is never cut, so a long one needs no
 // chevron and opening nothing is never offered.
 func TestNotificationCenterChevronOnlyWhenThereIsMore(t *testing.T) {
-	a := &app{}
+	a := &app{chosen: ui.NewSet[int]()}
 	a.inform("Saved the collection")
 	a.notify(notice{level: noticeError, text: "Import failed", detail: "unsupported export format"})
 	long := strings.Repeat("A long message about a task that cannot finish. ", 4)
@@ -154,7 +155,7 @@ func TestNotificationCenterChevronOnlyWhenThereIsMore(t *testing.T) {
 }
 
 func TestClearNotificationsEmptiesTheCenter(t *testing.T) {
-	a := &app{}
+	a := &app{chosen: ui.NewSet[int]()}
 	a.warn("Project changed on disk")
 	a.fail("Import", errors.New("unsupported format"))
 	a.openNotifications()
@@ -182,14 +183,15 @@ func TestClearNotificationsEmptiesTheCenter(t *testing.T) {
 func notificationTester(t *testing.T, a *app, dark bool) *ui.Tester {
 	t.Helper()
 	th := uikit.Theme(dark)
-	tt := ui.NewTester(func(c *ui.Context) {
+	tt := newTester(t, func() {
+		c := ui.Current()
 		c.SetTheme(th)
-		ui.Column(c).Fill().Background(th.Background).Children(func() {
-			ui.Spacer(c)
-			a.footer(c, th)
+		ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill), s.Background(th.Background)).Children(func() {
+			ui.Spacer()
+			a.footer(th)
 		})
 	}, 1200, 640)
-	tt.SetLocale("en-US")
+	setLocale(t, tt, "en-US")
 	tt.Frame()
 	return tt
 }

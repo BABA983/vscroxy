@@ -42,17 +42,16 @@ func TestPalettePanelsScreenshots(t *testing.T) {
 				draw.Draw(out, out.Bounds(), img, r.Min, draw.Src)
 				return out
 			}
-			tester := func(a *app, width, height float32) (*ui.Tester, *ui.Context) {
+			tester := func(a *app, width, height float32) *ui.Tester {
 				t.Helper()
 				a.appearance = appearance
-				var c *ui.Context
-				tt := ui.NewTester(func(ctx *ui.Context) { c = ctx; a.view(ctx) }, int(width), int(height))
-				tt.SetLocale("en-US")
+				tt := newTester(t, a.view, width, height)
+				setLocale(t, tt, "en-US")
 				tt.SetDark(dark)
 				tt.SetScale(scale)
 				tt.Frame()
 				tt.Frame()
-				return tt, c
+				return tt
 			}
 
 			// 1. The collections tree's right-click menu: its top-left sits at
@@ -61,7 +60,7 @@ func TestPalettePanelsScreenshots(t *testing.T) {
 			a := workspaceApp()
 			a.sidebarMode = sidebarCollections
 			a.requests = append(a.requests, savedRequest{Name: "Second", Collection: "Workspace/API", Method: "POST", URL: "https://api.example.com/second"})
-			tt, _ := tester(a, 1600, 1000)
+			tt := tester(a, 1600, 1000)
 			if err := tt.Click("List projects"); err != nil {
 				t.Fatal(err)
 			}
@@ -71,7 +70,7 @@ func TestPalettePanelsScreenshots(t *testing.T) {
 				t.Fatalf("the second request is not in the tree: %v", tt.Texts())
 			}
 			x, y := row.X+row.W/2, row.Y+row.H/2
-			tt.RightClickAt(x, y)
+			tt.RightClickAt(ui.Point{X: x, Y: y})
 			tt.Frame()
 			item, ok := tt.Find(locales.Open())
 			if !ok {
@@ -83,7 +82,7 @@ func TestPalettePanelsScreenshots(t *testing.T) {
 			if a.requestChoice != a.requests[1].key() {
 				t.Fatalf("the right-clicked row is not the marked one: %q", a.requestChoice)
 			}
-			tt.Move(item.X+item.W/2, item.Y+item.H/2)
+			tt.MoveTo(ui.Point{X: item.X + item.W/2, Y: item.Y + item.H/2})
 			tt.Frame()
 			writeFeatureScreenshot(t, dir, "menu-at-pointer-"+appearance+".png", tt.Image())
 			tt.Key(0, ui.KeyEscape)
@@ -137,7 +136,7 @@ func TestPalettePanelsScreenshots(t *testing.T) {
 			p.consoleSend(first, requestResult{document: first, outcome: "Response received", response: first.response,
 				console: []request.ConsoleMessage{{Phase: "post-response", Kind: "warning", Text: "Deprecated parameter type=json"}}})
 			p.openProblems()
-			tt, _ = tester(p, 1440, 900)
+			tt = tester(p, 1440, 900)
 			bottom := image.Rect(0, tt.Image().Bounds().Dy()-(uikit.HeightFooter+310)*scale,
 				tt.Image().Bounds().Dx(), tt.Image().Bounds().Dy()-uikit.HeightFooter*scale)
 			writeFeatureScreenshot(t, dir, "bottom-problems-full-"+appearance+".png", tt.Image())
@@ -180,7 +179,7 @@ func TestPalettePanelsScreenshots(t *testing.T) {
 			}
 			showCollections(t, tt)
 			r.sidebarMode = sidebarCollections
-			tt, _ = tester(r, 1600, 900)
+			tt = tester(r, 1600, 900)
 			if err := tt.Click("List projects"); err != nil {
 				t.Fatal(err)
 			}
@@ -208,8 +207,8 @@ func TestBottomPanelTabsSwitchAndClose(t *testing.T) {
 	a := workspaceApp()
 	a.page = pageRequest
 	a.openProblems()
-	tt := ui.NewTester(a.view, 1280, 800)
-	tt.SetLocale("en-US")
+	tt := newTester(t, a.view, 1280, 800)
+	setLocale(t, tt, "en-US")
 	tt.Frame()
 	if !a.bottom.open || a.bottom.tab != bottomProblems {
 		t.Fatalf("Problems did not open the panel: %+v", a.bottom)
@@ -235,14 +234,14 @@ func TestBottomPanelTabsSwitchAndClose(t *testing.T) {
 // itself instead of opening a page.
 func TestRequestRunsKeepTheirOwnEmptyState(t *testing.T) {
 	a := workspaceApp()
-	a.page = pageRequest
-	tt := ui.NewTester(a.view, 1440, 900)
-	tt.SetLocale("en-US")
+	a.showRequestWorkspace()
+	tt := newTester(t, a.view, 1440, 900)
+	setLocale(t, tt, "en-US")
 	if err := tt.Click("List projects"); err != nil {
 		t.Fatal(err)
 	}
 	a.showRightSidebarRuns()
-	tt.Frame()
+	step(tt)
 	if !a.rightSidebar.open || a.rightSidebar.tab != rightRuns {
 		t.Fatalf("the runs entry point did not open the sidebar: %+v", a.rightSidebar)
 	}
@@ -255,8 +254,8 @@ func TestRequestRunsKeepTheirOwnEmptyState(t *testing.T) {
 // match is a short panel, many grow it toward half the window and no further.
 func TestCommandPaletteGrowsWithItsResults(t *testing.T) {
 	a := workspaceApp()
-	tt := ui.NewTester(a.view, 1280, 900)
-	tt.SetLocale("en-US")
+	tt := newTester(t, a.view, 1280, 900)
+	setLocale(t, tt, "en-US")
 	tt.Frame()
 	tt.Key(ui.Cmd, ui.KeyK)
 	tt.Type("Toggle right sidebar")
@@ -284,8 +283,8 @@ func TestCommandPaletteGrowsWithItsResults(t *testing.T) {
 // shared panel's Console tab, even with the panel closed.
 func TestFooterConsoleOpensThePanel(t *testing.T) {
 	a := workspaceApp()
-	tt := ui.NewTester(a.view, 1280, 800)
-	tt.SetLocale("en-US")
+	tt := newTester(t, a.view, 1280, 800)
+	setLocale(t, tt, "en-US")
 	tt.Frame()
 	if err := tt.Click(locales.Console()); err != nil {
 		t.Fatal(err)
@@ -301,9 +300,9 @@ func TestFooterConsoleOpensThePanel(t *testing.T) {
 // body past the retained limit says so even without a last-attempt row.
 func TestPreviewLimitedOnlyWhenTheBodyWasCut(t *testing.T) {
 	a := workspaceApp()
-	a.page = pageRequest
-	tt := ui.NewTester(a.view, 1440, 900)
-	tt.SetLocale("en-US")
+	a.showRequestWorkspace()
+	tt := newTester(t, a.view, 1440, 900)
+	setLocale(t, tt, "en-US")
 	if err := tt.Click("List projects"); err != nil {
 		t.Fatal(err)
 	}
@@ -312,14 +311,14 @@ func TestPreviewLimitedOnlyWhenTheBodyWasCut(t *testing.T) {
 	d.response = &capture.Flow{Status: 404, Millis: 20, Bytes: 746609, ResponseBody: `{"error":"Not found"}`,
 		ResponseBodySize: 746609, ResponseHeader: http.Header{"Content-Type": {"application/json"}}}
 	d.responseArrived()
-	tt.Frame()
+	step(tt)
 	tt.Frame()
 	if tt.HasText(locales.PreviewLimited()) {
 		t.Fatalf("a small body under the retention limit claimed to be a preview: %v", tt.Texts())
 	}
 	d.sentSet = false
 	d.response.ResponseBodySize = 9 << 20
-	tt.Frame()
+	step(tt)
 	tt.Frame()
 	if !tt.HasText(locales.PreviewLimited()) {
 		t.Fatalf("a body past the retained limit does not say its preview is limited: %v", tt.Texts())
@@ -339,8 +338,8 @@ func TestProblemGroupCollapses(t *testing.T) {
 		{Severity: markers.Warning, Message: "second marker"},
 	})
 	a.openProblems()
-	tt := ui.NewTester(a.view, 1280, 800)
-	tt.SetLocale("en-US")
+	tt := newTester(t, a.view, 1280, 800)
+	setLocale(t, tt, "en-US")
 	tt.Frame()
 	if err := tt.Click(locales.ProblemGroup("List projects")); err != nil {
 		t.Fatal(err)

@@ -65,7 +65,7 @@ func expandNotice(t *testing.T, tt *ui.Tester) {
 		t.Fatalf("no notice to expand: %q", tt.Texts())
 	}
 	box := row.Bounds
-	tt.ClickAt(box.X+box.W/2, box.Y+box.H/2)
+	tt.ClickAt(ui.Point{X: box.X + box.W/2, Y: box.Y + box.H/2})
 	// The center opens above the footer's bell, so the notice grows upward
 	// while its disclosure animates: wait for it to settle, as a reader does.
 	tt.Advance(300 * time.Millisecond)
@@ -107,8 +107,8 @@ func TestCompareShowsDiskAndDraftWithoutReloadingDraft(t *testing.T) {
 	diskBefore := bytes.Clone(onDisk)
 	draftBefore := draftFileData(t, a, draft)
 	a.openNotifications()
-	tt := ui.NewTester(a.view, 1440, 900)
-	tt.SetLocale("en-US")
+	tt := newTester(t, a.view, 1440, 900)
+	setLocale(t, tt, "en-US")
 	tt.Frame()
 	expandNotice(t, tt)
 	if err := tt.Click(locales.CompareWithDisk()); err != nil {
@@ -159,8 +159,8 @@ func TestOverwriteWritesDraftOnlyAfterExplicitSecondConfirmation(t *testing.T) {
 		t.Fatal(err)
 	}
 	a.openNotifications()
-	tt := ui.NewTester(a.view, 1440, 900)
-	tt.SetLocale("en-US")
+	tt := newTester(t, a.view, 1440, 900)
+	setLocale(t, tt, "en-US")
 	tt.Frame()
 	expandNotice(t, tt)
 	if !tt.HasText(locales.OverwriteWithDraft()) {
@@ -214,8 +214,8 @@ func TestCancelConflictChangesNoFileAndNoDraft(t *testing.T) {
 	before, _ := os.ReadFile(target)
 	draftBefore := draftFileData(t, a, draft)
 	a.openNotifications()
-	tt := ui.NewTester(a.view, 1440, 900)
-	tt.SetLocale("en-US")
+	tt := newTester(t, a.view, 1440, 900)
+	setLocale(t, tt, "en-US")
 	tt.Frame()
 	expandNotice(t, tt)
 	if err := tt.Click(locales.CompareWithDisk()); err != nil {
@@ -348,8 +348,8 @@ func TestSwitchingConflictFilesShowsTheSelectedVersionsInsteadOfKeepingTheFirst(
 		t.Fatalf("expected a two-file conflict, got %v", saveErr)
 	}
 	a.reviewSaveConflict(conflict)
-	tt := ui.NewTester(a.view, 1300, 820)
-	tt.SetLocale("en-US")
+	tt := newTester(t, a.view, 1300, 820)
+	setLocale(t, tt, "en-US")
 	tt.Frame()
 	if shown := copyDiffSide(t, tt, "Old text"); !strings.Contains(shown, "https://a-outside.example") {
 		t.Fatalf("the first file's disk text is not shown: %q", shown)

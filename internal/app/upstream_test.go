@@ -249,7 +249,7 @@ func TestSystemProxyBypassPersistsAndReapplies(t *testing.T) {
 	a.systemProxy.ownedNow.Store(true)
 	a.systemProxy.mu.Unlock()
 
-	tt := ui.NewTester(a.view, 1280, 800)
+	tt := newTester(t, a.view, 1280, 800)
 	a.saveSystemProxyBypass()
 	settleProxy(t, a, tt)
 	if fake.writes != 1 || !fake.lastOn {
@@ -329,7 +329,7 @@ func TestUpstreamSettingsEditorAppliesRulesAndBypass(t *testing.T) {
 	a := workspaceApp()
 	a.srv = &capture.Server{}
 	a.settingsPath = filepath.Join(t.TempDir(), "settings.json")
-	tt := ui.NewTester(a.view, 1280, 900)
+	tt := newTester(t, a.view, 1280, 900)
 	openSettingsFromBar(t, tt)
 	if err := tt.Click("Proxy"); err != nil {
 		t.Fatal(err)
@@ -340,7 +340,7 @@ func TestUpstreamSettingsEditorAppliesRulesAndBypass(t *testing.T) {
 		if !ok {
 			t.Fatalf("no element shows %q", label)
 		}
-		tt.Scroll(850, 400, 0, r.Y-250)
+		tt.Scroll(ui.Point{X: 850, Y: 400}, 0, r.Y-250)
 		tt.Frame()
 	}
 	scrollTo("Default upstream")
@@ -433,7 +433,7 @@ func TestUpstreamErrorChipStaysActionable(t *testing.T) {
 	a.upstreamCfg = upstream.Settings{Default: "http://old.example:8080"}
 	a.upstream = ""
 	a.upstreamProblem = "PAC https://pac.example/proxy.pac: GET returned 503 Service Unavailable"
-	tt := ui.NewTester(a.view, 1280, 800)
+	tt := newTester(t, a.view, 1280, 800)
 	if !tt.HasText("Upstream error") {
 		t.Fatal("a failed upstream has no danger chip")
 	}

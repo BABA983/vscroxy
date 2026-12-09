@@ -8,7 +8,6 @@ import (
 	"testing"
 
 	"github.com/baba983/vscroxy/internal/postman"
-	"github.com/egoist/mygo/ui"
 )
 
 func TestImportPostmanV3Directory(t *testing.T) {
@@ -215,7 +214,7 @@ func TestImportV3DuplicateIDStableAcrossOrder(t *testing.T) {
 func TestImportReportReviewsTheCollection(t *testing.T) {
 	a := workspaceApp()
 	a.importReport = importReport{open: true, title: "Imported “Workspace API” · 1 request", review: a.requests[0].key()}
-	tt := ui.NewTester(a.view, 960, 600)
+	tt := newTester(t, a.view, 960, 600)
 	tt.Frame()
 	if err := tt.Click("Review collection"); err != nil {
 		t.Fatal(err)

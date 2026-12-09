@@ -31,7 +31,7 @@ func TestChecksTabShowsItsCountBesideTheStatusSlot(t *testing.T) {
 			d.sendOutcome = "Response received"
 			d.composeTests = []request.TestResult{{Name: "Created", Pass: true}, {Name: "Project active", Pass: false}}
 			d.responseArrived()
-			tt := ui.NewTester(a.view, width, 800)
+			tt := newTester(t, a.view, float32(width), 800)
 			tt.Frame()
 			checks, ok := tt.Find("Response pane: Checks")
 			if !ok {
@@ -71,8 +71,8 @@ func TestChecksEditorStacksInANarrowPane(t *testing.T) {
 			a.rightSidebar.width = 280
 		}
 		openCleanTab(a, "Checks layout", "https://api.example.com/projects").composeTab = composeTabChecks
-		tt := ui.NewTester(a.view, width, 800)
-		tt.SetLocale("en-US")
+		tt := newTester(t, a.view, float32(width), 800)
+		setLocale(t, tt, "en-US")
 		tt.Frame()
 		tt.Frame()
 		return tt
@@ -126,7 +126,7 @@ func TestResponseWithoutChecksHasNoChecksTab(t *testing.T) {
 	d.response = &capture.Flow{Status: 200, ResponseHeader: http.Header{"Content-Type": {"application/json"}}, ResponseBody: `{}`}
 	d.sendOutcome = "Response received"
 	d.responseArrived()
-	tt := ui.NewTester(a.view, 1280, 800)
+	tt := newTester(t, a.view, 1280, 800)
 	tt.Frame()
 	if _, ok := tt.Find("Response pane: Checks"); ok {
 		t.Fatalf("a response without checks has a Checks tab: %v", tt.Texts())
@@ -148,7 +148,7 @@ func TestChecksTabFiltersTheResultsByKind(t *testing.T) {
 	}
 	d.responseArrived()
 	d.responseTab = resViewTests
-	tt := ui.NewTester(a.view, 1280, 800)
+	tt := newTester(t, a.view, 1280, 800)
 	tt.Frame()
 	if !tt.HasText("All 3") || !tt.HasText("Passed 1") || !tt.HasText("Failed 1") || !tt.HasText("Skipped 1") {
 		t.Fatalf("the counts row is incomplete: %v", tt.Texts())
@@ -179,7 +179,7 @@ func TestChecksTabFiltersTheResultsByKind(t *testing.T) {
 	}
 	// A filter with no results says so rather than showing a blank page.
 	d.composeTests = []request.TestResult{{Name: "Created", Pass: true}}
-	tt.Frame()
+	step(tt)
 	if err := tt.Click("Failed 0"); err != nil {
 		t.Fatal(err)
 	}
@@ -215,7 +215,7 @@ func TestFailedChecksShowExpectedAndActual(t *testing.T) {
 	)
 	d.responseArrived()
 	d.responseTab = resViewTests
-	tt := ui.NewTester(a.view, 1280, 900)
+	tt := newTester(t, a.view, 1280, 900)
 	tt.Frame()
 	for _, want := range []string{
 		"Expected 200 · Received 404",
@@ -260,8 +260,8 @@ func TestFailedChecksShowExpectedAndActualInChinese(t *testing.T) {
 	d.composeTests = (request.Checks{Status: "200", Headers: "X-Mode: wanted"}).Evaluate(capture.Flow{Status: 500})
 	d.responseArrived()
 	d.responseTab = resViewTests
-	tt := ui.NewTester(a.view, 1280, 900)
-	tt.SetLocale("zh-Hans")
+	tt := newTester(t, a.view, 1280, 900)
+	setLocale(t, tt, "zh-Hans")
 	tt.Frame()
 	for _, want := range []string{"期望 200 · 实际 500", "期望 wanted · 实际 缺失"} {
 		if !tt.HasText(want) {

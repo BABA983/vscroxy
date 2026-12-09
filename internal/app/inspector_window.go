@@ -4,6 +4,7 @@ import (
 	"github.com/baba983/vscroxy/internal/uikit"
 	"github.com/baba983/vscroxy/locales"
 	"github.com/egoist/mygo"
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 )
 
@@ -33,8 +34,18 @@ func (a *app) openInspectorWindow() {
 		Content:         ui.View(a.inspectorWindowView),
 	})
 	a.inspectorWin, a.inspectorFocused = w, true
-	w.OnFocus(func() { w.Update(func() { a.inspectorFocused = true }) })
-	w.OnBlur(func() { w.Update(func() { a.inspectorFocused = false }) })
+	w.OnFocus(func() {
+		w.Update(func() {
+			a.inspectorFocused = true
+			changed()
+		})
+	})
+	w.OnBlur(func() {
+		w.Update(func() {
+			a.inspectorFocused = false
+			changed()
+		})
+	})
 	w.OnClosed(func() {
 		if a.win != nil {
 			a.win.Update(func() {
@@ -68,23 +79,29 @@ func (a *app) dockInspector() {
 
 // inspectorWindowView is the detached inspector: the same panes as the docked
 // one, with its own Dock action in the header.
-func (a *app) inspectorWindowView(c *ui.Context) {
-	a.applyZoom(c)
-	dark := a.appearance == "dark" || a.appearance == "" && c.Theme().Dark
+func (a *app) inspectorWindowView() {
+	c := ui.Current()
+	a.applyZoom()
+	dark := a.appearance == "dark" || a.appearance == "" && ui.Untrack(c.Theme).Dark
 	c.SetTheme(uikit.Theme(dark))
 	c.SetMenuPresentation(ui.PopoverMenus)
-	t := c.Theme()
+	t := ui.Untrack(c.Theme)
 	a.inspectorInWindow = true
-	defer func() { a.inspectorInWindow = false }()
-	ui.Column(c).Fill().Background(t.Background).Role(ui.RoleMain).Label(locales.RequestInspector()).Children(func() {
-		ui.Row(c).Height(uikit.HeightBar).Padding(0, t.Space(uikit.SpaceL)).Gap(t.Space(uikit.SpaceM)).AlignItems(ui.Center).Children(func() {
-			uikit.Glyph(c, detachIcon)
-			uikit.Body(c, locales.RequestInspector()).Grow(1)
-			if uikit.Tip(c, uikit.SecondaryButton(c, locales.DockInspector()).Label(locales.DockInspector()), locales.DockInspectorHint()).Clicked() {
+	// The flag says the detached window draws these panes, for as long as it
+	// is open; closing it docks them again.
+	ui.OnCleanup(func() {
+		a.inspectorInWindow = false
+		changed()
+	})
+	ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill), s.Background(s.Palette.Background)).Role(ui.RoleMain).Label(locales.RequestInspector()).Children(func() {
+		ui.Row().Style(s.Height(uikit.HeightBar), s.Padding(0, t.Space(uikit.SpaceL)), s.Gap(t.Space(uikit.SpaceM)), s.Align(s.Center)).Children(func() {
+			uikit.Glyph(detachIcon)
+			uikit.Body(locales.RequestInspector()).Style(s.Grow(1))
+			uikit.Tip(uikit.SecondaryButton(locales.DockInspector()).Label(locales.DockInspector()), locales.DockInspectorHint()).OnClick(act(func() {
 				a.closeInspectorWindow()
-			}
+			}))
 		})
-		ui.Divider(c)
-		a.detailInWindow(c)
+		ui.Divider()
+		a.detailInWindow()
 	})
 }

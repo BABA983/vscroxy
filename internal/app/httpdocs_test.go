@@ -60,7 +60,7 @@ func TestHeaderGridCompletesNamesAndValues(t *testing.T) {
 	d := a.requestDocument
 	d.composeTab = composeTabHeaders
 	d.headerRows = []request.Field{{}}
-	tt := ui.NewTester(a.view, 1280, 800)
+	tt := newTester(t, a.view, 1280, 800)
 	tt.Frame()
 	d.unicodeHandle("header-key-1").Focus()
 	tt.Frame()
@@ -80,7 +80,7 @@ func TestHeaderGridCompletesNamesAndValues(t *testing.T) {
 
 	d.headerRows[0].Name = "Content-Type"
 	d.unicodeHandle("header-value-1").Focus()
-	tt.Frame()
+	step(tt)
 	tt.Type("app")
 	tt.Frame()
 	if !a.varsComplete.open || a.varsComplete.kind != completeHeaderValue {
@@ -102,7 +102,7 @@ func TestHeaderGridKeepsVariableCompletion(t *testing.T) {
 	d := a.requestDocument
 	d.composeTab = composeTabHeaders
 	d.headerRows = []request.Field{{Name: "Authorization"}}
-	tt := ui.NewTester(a.view, 1280, 800)
+	tt := newTester(t, a.view, 1280, 800)
 	tt.Frame()
 	d.unicodeHandle("header-value-1").Focus()
 	tt.Frame()

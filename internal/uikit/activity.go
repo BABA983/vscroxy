@@ -4,6 +4,7 @@ import (
 	"math"
 
 	"github.com/baba983/vscroxy/locales"
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 )
 
@@ -33,92 +34,110 @@ const activityMinBarWidth = 6
 // ActivityStrip is a 24-DIP row: its summary, the stacked bars and the latest
 // time at the end. Drag a new range anywhere except the two handles, which
 // resize it. Arrows move a range, Shift+arrows extend it, and Escape clears it.
-// changed runs after pointer, keyboard and Clear edits, without retaining
-// build-scoped elements.
-func ActivityStrip(c *ui.Context, buckets []ActivityBucket, selected *ActivityRange, last string, changed func()) ui.Element {
-	return activityStrip(c, buckets, selected, last, changed, false, false)
+// buckets and last are followed as they change; selected is the range, which
+// the strip writes. changed runs after pointer, keyboard and Clear edits.
+func ActivityStrip[L ui.StringValue](buckets func() []ActivityBucket, selected *ui.Signal[ActivityRange], last L, changed func()) ui.Element {
+	return activityStrip(buckets, selected, String(last), changed, false, false)
 }
 
 // ActivityInline is the same plot without its own row: no border, padding or
 // fill, at the tab bar's height and the words "Last request HH:MM:SS" after
 // the bars. A capture toolbar folds the strip in beside its actions with it.
-func ActivityInline(c *ui.Context, buckets []ActivityBucket, selected *ActivityRange, last string, compact bool, changed func()) ui.Element {
-	return activityStrip(c, buckets, selected, last, changed, true, compact)
+func ActivityInline[L ui.StringValue](buckets func() []ActivityBucket, selected *ui.Signal[ActivityRange], last L, compact bool, changed func()) ui.Element {
+	return activityStrip(buckets, selected, String(last), changed, true, compact)
 }
 
-func activityStrip(c *ui.Context, buckets []ActivityBucket, selected *ActivityRange, last string, changed func(), inline, compact bool) ui.Element {
-	t, palette := c.Theme(), Colors(c.Theme())
-	strip := ui.Row(c).Height(HeightStatus).Shrink(0).AlignItems(ui.Center).Label(locales.ActivityStrip())
+func activityStrip(buckets func() []ActivityBucket, selected *ui.Signal[ActivityRange], last func() string, changed func(), inline, compact bool) ui.Element {
+	c := ui.Current()
+	t := ui.Untrack(c.Theme)
+	strip := ui.Row().Style(s.Height(HeightStatus), s.NoShrink(true), s.Align(s.Center)).Label(locales.ActivityStrip())
 	if inline {
-		strip.Height(HeightTabs).Gap(t.Space(SpaceS)).Grow(1)
+		strip.Style(s.Height(HeightTabs), s.Gap(t.Space(SpaceS)), s.Grow(1))
 	} else {
-		strip.FillWidth().Padding(0, t.Space(SpaceL)).Gap(t.Space(SpaceM))
-		strip.Border(0, t.Border).BorderWidth(0, 0, 1, 0)
+		strip.Style(s.Width(s.Fill), s.Padding(0, t.Space(SpaceL)), s.Gap(t.Space(SpaceM)),
+			s.BorderColor(s.Palette.Border), s.BorderWidth(0, 0, 1, 0))
 	}
 	strip.Children(func() {
-		plot := ui.Box(c.Key("plot")).Height(activityPlotHeight).Grow(1).MinWidth(activityPlotMinWidth).Focusable().Role(ui.RoleGroup).Label(locales.ActivityTimeRange()).
+		plot := ui.Box().Key("plot").Style(s.Height(activityPlotHeight), s.Grow(1), s.MinWidth(activityPlotMinWidth)).Focusable().Role(ui.RoleGroup).Label(locales.ActivityTimeRange()).
 			Description(locales.ActivityDragHelp())
 		if inline && compact {
 			// With no room for its words, the plot keeps the time on hover.
-			Tip(c, plot, locales.LastRequest(last))
+			// Tip takes a fixed sentence; this one follows the latest time.
+			lastTip := func() string { return locales.LastRequest(last()) }
+			ui.TooltipBase(plot, lastTip, func(tip ui.Element) {
+				TipSurface(tip)
+				tip.Children(func() {
+					ui.Text(lastTip).Style(s.FontSize(Scaled(TextSmall)), s.LineHeight(LineSmall), s.TextColor(s.Palette.Text))
+				})
+			})
 			plot.Description(locales.ActivityDragHelp())
 		}
-		state := ui.Local(plot, "brush", func() activityGesture { return activityGesture{} })
-		// The handle itself must survive a build, just as the gesture does.
-		bound := ui.Local(plot, "handle", func() ui.Handle { return ui.Handle{} })
-		plot.Bind(bound)
+		// The gesture lasts as long as the plot: the strip is made once.
+		var state activityGesture
+		// What the plot draws, as of the last change: Draw follows no
+		// signal, so the strip repaints the plot when either changes.
+		var drawn []ActivityBucket
+		var rangeNow ActivityRange
+		ui.Effect(func() {
+			drawn, rangeNow = buckets(), selected.Get()
+			plot.Repaint()
+		})
 		// The way out of a range keeps its room whether or not one is
 		// chosen: a brush must never move the bars under the pointer that
 		// started it. The inline plot reserves it too, so its bars stay put
 		// beside the toolbar's actions.
 		clearWidth := float32(activityRangeWidth)
-		clear := ui.Row(c).Width(clearWidth).Shrink(0).AlignItems(ui.Center)
+		clear := ui.Row().Style(s.Width(clearWidth), s.NoShrink(true), s.Align(s.Center))
 		if inline && !compact {
 			// The full toolbar plot gives its words the row: the way out sits
 			// over the strip's end instead of taking a column of its own. The
 			// compact plot keeps the clear button in the row so every bucket
 			// stays under the pointer.
-			clear.Absolute().Right(0).Top((HeightTabs - activityClearHeight) / 2)
+			clear.Style(s.Position(s.Absolute), s.Right(0), s.Top((HeightTabs-activityClearHeight)/2))
 		}
 		clear.Children(func() {
-			clear := SecondaryButton(c.Key("clear"), locales.ClearX()).Label(locales.ClearActivityRange()).
-				Height(activityClearHeight).PaddingX(KbdPaddingX).FontSize(Scaled(TextMeta)).Shrink(0)
-			if selected.To > selected.From {
-				clear.OnClick(func() { *selected = ActivityRange{}; changed() })
-			} else {
-				clear.Disabled(true).Opacity(0)
-			}
+			none := func() bool { r := selected.Get(); return r.To <= r.From }
+			SecondaryButton(locales.ClearX()).Key("clear").Label(locales.ClearActivityRange()).
+				Disabled(none).
+				Style(s.Height(activityClearHeight), s.Padding(0, KbdPaddingX, 0, KbdPaddingX), s.FontSize(Scaled(TextMeta)), s.NoShrink(true),
+					s.When(none, s.Opacity(0))).
+				OnClick(func() { selected.Set(ActivityRange{}); changed() })
 		})
-		n := len(buckets)
-		plot.HandleInput(func(ev ui.InputEvent) bool {
-			if n == 0 {
-				return false
+		// edit runs fn on the range and reports a change to the caller.
+		edit := func(fn func(r *ActivityRange)) {
+			r := selected.Peek()
+			before := r
+			fn(&r)
+			if r != before {
+				selected.Set(r)
+				changed()
 			}
-			before := *selected
-			defer func() {
-				if before != *selected {
-					changed()
+		}
+		plot.OnPointer(func(ev ui.PointerEvent) {
+			n := len(drawn)
+			if n == 0 {
+				return
+			}
+			edit(func(selected *ActivityRange) {
+				// A canceled press ends without committing it: put the range
+				// back where the press found it.
+				if ev.Kind == ui.PointerCancel {
+					if state.held {
+						*selected, state.held = state.original, false
+					}
+					return
 				}
-			}()
-			switch ev.Kind {
-			case ui.InputPointerDown, ui.InputPointerMove, ui.InputPointerUp:
-				// A canceled release ends the press without committing it:
-				// put the range back where the press found it.
-				if ev.Kind == ui.InputPointerUp && ev.Canceled && state.held {
-					*selected, state.held = state.original, false
-					return true
+				if ev.Button != 0 || ev.Kind != ui.PointerPress && !state.held {
+					return
 				}
-				if ev.Button != 0 || ev.Kind != ui.InputPointerDown && !state.held {
-					return false
-				}
-				r := bound.Bounds(c)
-				x := max(0, min(float64(n), float64(ev.X/max(r.W, 1))*float64(n)))
-				if ev.Kind == ui.InputPointerDown {
+				w := plot.Bounds().W
+				x := max(0, min(float64(n), float64(ev.X/max(w, 1))*float64(n)))
+				if ev.Kind == ui.PointerPress {
 					state.held, state.edge = true, 0
 					state.original = *selected
 					state.anchor = min(n-1, int(x))
 					if selected.To > selected.From {
-						lo, hi := float32(selected.From)*r.W/float32(n), float32(selected.To)*r.W/float32(n)
+						lo, hi := float32(selected.From)*w/float32(n), float32(selected.To)*w/float32(n)
 						if math.Abs(float64(ev.X-lo)) <= 5 && math.Abs(float64(ev.X-lo)) <= math.Abs(float64(ev.X-hi)) {
 							state.edge = -1
 						} else if math.Abs(float64(ev.X-hi)) <= 5 {
@@ -135,23 +154,29 @@ func activityStrip(c *ui.Context, buckets []ActivityBucket, selected *ActivityRa
 					at := min(n-1, int(x))
 					*selected = ActivityRange{From: min(state.anchor, at), To: max(state.anchor, at) + 1}
 				}
-				if ev.Kind == ui.InputPointerUp {
+				if ev.Kind == ui.PointerRelease {
 					state.held = false
 				}
+			})
+		})
+		plot.OnKey(func(ev ui.KeyEvent) bool {
+			n := len(drawn)
+			if n == 0 {
+				return false
+			}
+			if ev.Key == ui.KeyEscape {
+				edit(func(selected *ActivityRange) { *selected = ActivityRange{} })
+				state.held = false
 				return true
-			case ui.InputKeyDown:
-				if ev.Key == ui.KeyEscape {
-					*selected = ActivityRange{}
-					state.held = false
-					return true
-				}
-				if ev.Key != ui.KeyLeft && ev.Key != ui.KeyRight || ev.Mods != 0 && ev.Mods != ui.Shift {
-					return false
-				}
-				step := 1
-				if ev.Key == ui.KeyLeft {
-					step = -1
-				}
+			}
+			if ev.Key != ui.KeyLeft && ev.Key != ui.KeyRight || ev.Mods != 0 && ev.Mods != ui.Shift {
+				return false
+			}
+			step := 1
+			if ev.Key == ui.KeyLeft {
+				step = -1
+			}
+			edit(func(selected *ActivityRange) {
 				if selected.To <= selected.From {
 					*selected = ActivityRange{From: n - 1, To: n}
 				} else if ev.Mods == ui.Shift {
@@ -160,35 +185,34 @@ func activityStrip(c *ui.Context, buckets []ActivityBucket, selected *ActivityRa
 					selected.From += step
 					selected.To += step
 				}
-				return true
-			}
-			return false
+			})
+			return true
 		})
-		rangeNow := *selected
-		peak := 1
-		for _, bucket := range buckets {
-			total := 0
-			for _, count := range bucket {
-				total += count
-			}
-			peak = max(peak, total)
-		}
 		plot.Draw(func(p *ui.Painter, r ui.Rect) {
+			n := len(drawn)
 			if n == 0 {
 				return
+			}
+			peak := 1
+			for _, bucket := range drawn {
+				total := 0
+				for _, count := range bucket {
+					total += count
+				}
+				peak = max(peak, total)
 			}
 			width := r.W / float32(n)
 			active := rangeNow.To > rangeNow.From
 			if active {
 				// The chosen window is a face of its own under the bars, so a
 				// range with little traffic in it still reads as chosen.
-				p.Fill(ui.Rect{X: r.X + width*float32(rangeNow.From), Y: r.Y, W: width * float32(rangeNow.To-rangeNow.From), H: r.H}, palette.Accent, 0)
+				p.Fill(ui.Rect{X: r.X + width*float32(rangeNow.From), Y: r.Y, W: width * float32(rangeNow.To-rangeNow.From), H: r.H}, P.Accent, 0)
 			}
 			// Normal traffic is a neutral face, dark enough to read on the
 			// canvas at a glance; redirects, client and server errors and
 			// slow requests carry their signal color.
-			inks := [5]ui.Color{palette.MutedForeground, palette.Info, palette.Warning, palette.Danger, palette.Danger}
-			for i, bucket := range buckets {
+			inks := [5]s.Color{P.MutedForeground, P.Info, P.Warning, P.Danger, P.Danger}
+			for i, bucket := range drawn {
 				total := 0
 				for _, count := range bucket {
 					total += count
@@ -224,15 +248,15 @@ func activityStrip(c *ui.Context, buckets []ActivityBucket, selected *ActivityRa
 			if active {
 				for _, at := range []int{rangeNow.From, rangeNow.To} {
 					x := r.X + width*float32(at)
-					p.Line(x, r.Y, x, r.Y+r.H, 1, palette.Primary)
-					p.Fill(ui.Rect{X: x - 2, Y: r.Y + 5, W: 4, H: r.H - 10}, palette.Primary, 1)
+					p.Line(x, r.Y, x, r.Y+r.H, 1, P.Primary)
+					p.Fill(ui.Rect{X: x - 2, Y: r.Y + 5, W: 4, H: r.H - 10}, P.Primary, 1)
 				}
 			}
 		})
 		if !inline {
-			ui.Text(c, last).Font(FontMono).FontSize(Scaled(TextMeta)).TextColor(t.TextMuted).NoWrap()
+			ui.Text(last).Style(s.Font(FontMono), s.FontSize(Scaled(TextMeta)), s.TextColor(s.Palette.TextMuted), s.NoWrap(true))
 		} else if !compact {
-			ui.Text(c, locales.LastRequest(last)).FontSize(Scaled(TextMeta)).TextColor(t.TextMuted).NoWrap()
+			ui.Text(func() string { return locales.LastRequest(last()) }).Style(s.FontSize(Scaled(TextMeta)), s.TextColor(s.Palette.TextMuted), s.NoWrap(true))
 		}
 	})
 	return strip

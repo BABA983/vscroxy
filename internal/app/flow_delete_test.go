@@ -34,12 +34,12 @@ func TestDeleteSelectedFlowMovesToNextAndUndoRestores(t *testing.T) {
 		t.Fatalf("flows after delete = %v, want [2 3]", got)
 	}
 	if a.pickedID != 2 || !a.chosen.Has(2) {
-		t.Fatalf("selection after delete = id %d, chosen %v; want 2", a.pickedID, a.chosen.All())
+		t.Fatalf("selection after delete = id %d, chosen %v; want 2", a.pickedID, a.chosen.Keys())
 	}
 	if len(a.notices) != 1 || a.notices[0].action != locales.Undo() {
 		t.Fatalf("delete toast = %+v, want an Undo action", a.notices)
 	}
-	if x := pick(a.actions(nil), "edit.undo"); !x.enabled || x.shortcut.key != ui.KeyZ {
+	if x := pick(a.actions(), "edit.undo"); !x.enabled || x.shortcut.key != ui.KeyZ {
 		t.Fatalf("undo action = %+v, want an enabled Cmd-Z", x)
 	}
 	a.undo()
@@ -47,7 +47,7 @@ func TestDeleteSelectedFlowMovesToNextAndUndoRestores(t *testing.T) {
 		t.Fatalf("flows after undo = %v, want [1 2 3]", got)
 	}
 	if a.pickedID != 1 || !a.chosen.Has(1) {
-		t.Fatalf("selection after undo = id %d, chosen %v; want 1", a.pickedID, a.chosen.All())
+		t.Fatalf("selection after undo = id %d, chosen %v; want 1", a.pickedID, a.chosen.Keys())
 	}
 }
 
@@ -63,9 +63,9 @@ func TestDeleteMultipleFlowsRestoresTheirPositions(t *testing.T) {
 		t.Fatalf("flows after multi-delete = %v, want [2]", got)
 	}
 	if a.pickedID != 2 || !a.chosen.Has(2) {
-		t.Fatalf("selection after multi-delete = id %d, chosen %v; want 2", a.pickedID, a.chosen.All())
+		t.Fatalf("selection after multi-delete = id %d, chosen %v; want 2", a.pickedID, a.chosen.Keys())
 	}
-	if x := pick(a.actions(nil), "edit.undo"); !x.enabled || x.shortcut.key != ui.KeyZ {
+	if x := pick(a.actions(), "edit.undo"); !x.enabled || x.shortcut.key != ui.KeyZ {
 		t.Fatalf("undo action = %+v, want an enabled Cmd-Z", x)
 	}
 	a.undo()
@@ -73,7 +73,7 @@ func TestDeleteMultipleFlowsRestoresTheirPositions(t *testing.T) {
 		t.Fatalf("flows after undo = %v, want [1 2 3]", got)
 	}
 	if a.pickedID != 1 || !a.chosen.Has(1) {
-		t.Fatalf("selection after undo = id %d, chosen %v; want 1", a.pickedID, a.chosen.All())
+		t.Fatalf("selection after undo = id %d, chosen %v; want 1", a.pickedID, a.chosen.Keys())
 	}
 }
 
@@ -97,26 +97,35 @@ func TestDeleteLastFlowSelectsThePreviousRow(t *testing.T) {
 	a.picked = len(a.visible) - 1
 	a.deleteFlows([]flow{a.flows[2]})
 	if a.pickedID != 2 || !a.chosen.Has(2) {
-		t.Fatalf("selection after deleting the last row = id %d, chosen %v; want 2", a.pickedID, a.chosen.All())
+		t.Fatalf("selection after deleting the last row = id %d, chosen %v; want 2", a.pickedID, a.chosen.Keys())
 	}
 }
 
+// TestDeleteActionIsLastInTheRowMenuAndUsesTheShortcut reads the row menu the
+// window draws, as a screen reader does: the items are the menu's in order.
 func TestDeleteActionIsLastInTheRowMenuAndUsesTheShortcut(t *testing.T) {
 	a := deleteTestApp()
-	tt := ui.NewTester(a.view, 1440, 800)
+	tt := newTester(t, a.view, 1440, 800)
 	tt.Frame()
 	if err := tt.RightClick("api.example.com/projects"); err != nil {
 		t.Fatal(err)
 	}
-	menu := tt.Menu()
-	last := ""
-	for _, label := range menu {
-		if label != "-" {
-			last = label
+	var items []string
+	inMenu := false
+	for _, n := range tt.AccessAll() {
+		switch {
+		case n.Role == ui.RoleMenu:
+			inMenu = true
+		case inMenu && n.Role == ui.RoleMenuItem && n.Bounds.W > 0:
+			items = append(items, n.Name)
 		}
 	}
+	last := ""
+	if len(items) > 0 {
+		last = items[len(items)-1]
+	}
 	if last != locales.Delete() {
-		t.Fatalf("last row-menu item = %q, want Delete; menu %q", last, menu)
+		t.Fatalf("last row-menu item = %q, want Delete; menu %q", last, items)
 	}
 	tt.Key(0, ui.KeyEscape)
 	tt.Frame()
@@ -134,7 +143,7 @@ func TestDeleteActionIsLastInTheRowMenuAndUsesTheShortcut(t *testing.T) {
 
 func TestDeleteUndoShortcutRestoresTheRow(t *testing.T) {
 	a := deleteTestApp()
-	tt := ui.NewTester(a.view, 1440, 800)
+	tt := newTester(t, a.view, 1440, 800)
 	tt.Frame()
 	if err := tt.Click("api.example.com/projects"); err != nil {
 		t.Fatal(err)

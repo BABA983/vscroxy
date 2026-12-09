@@ -21,6 +21,7 @@ import (
 	"github.com/baba983/vscroxy/internal/request"
 	"github.com/baba983/vscroxy/internal/uikit"
 	"github.com/baba983/vscroxy/locales"
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"golang.org/x/net/http/httpguts"
 )
@@ -285,41 +286,43 @@ func (a *app) openCurlImport() {
 	a.curlOpen, a.curlInput, a.curlProblem = true, "", ""
 }
 
-func (a *app) curlImportModal(c *ui.Context, t *ui.Theme) {
-	if !a.curlOpen {
-		return
-	}
-	uikit.Modal(c, &a.curlOpen, locales.ImportCurl2(), func() {
-		uikit.DialogColumn(c, uikit.DialogMedium).Children(func() {
-			uikit.DialogTitle(c, locales.ImportCurl2())
-			ui.Scroll(c).MinHeight(0).Shrink(1).Gap(t.Space(uikit.SpaceXL)).Padding(0, t.Space(uikit.SpaceXS)).Children(func() {
-				uikit.Hint(c, locales.PasteOneCurlCommandBash())
-				uikit.FormRow(c, locales.CurlCommand(), "", a.curlProblem, func() {
-					if uikit.TextArea(c, &a.curlInput).Height(190).Font(uikit.FontMono).Radius(uikit.RadiusControl).Label(locales.CurlCommand()).Placeholder("curl 'https://api.example.com/projects' \\\\\\n  -H 'Accept: application/json'").AutoFocus().Changed() {
-						a.curlProblem = ""
-					}
+func (a *app) curlImportModal(t *ui.Theme) {
+	open := bound(&a.curlOpen)
+	uikit.Modal(open, locales.ImportCurl2(), func() {
+		uikit.DialogColumn(uikit.DialogMedium).Children(func() {
+			uikit.DialogTitle(locales.ImportCurl2())
+			ui.ScrollView().Style(style.MinHeight(0), style.Shrink(1), style.Gap(t.Space(uikit.SpaceXL)), style.Padding(0, t.Space(uikit.SpaceXS))).Children(func() {
+				uikit.Hint(locales.PasteOneCurlCommandBash())
+				uikit.FormRow(locales.CurlCommand(), "", see(func() string { return a.curlProblem }), func() {
+					uikit.TextArea(bound(&a.curlInput)).Placeholder("curl 'https://api.example.com/projects' \\\\\\n  -H 'Accept: application/json'").
+						OnChange(act(func() { a.curlProblem = "" })).
+						Label(locales.CurlCommand()).
+						Style(style.Height(190), style.Font(uikit.FontMono), style.Radius(uikit.RadiusControl)).
+						AutoFocus()
 				})
 			})
-			uikit.DialogFooter(c).Children(func() {
-				if uikit.SecondaryButton(c, locales.Cancel()).Clicked() {
+			uikit.DialogFooter().Children(func() {
+				uikit.SecondaryButton(locales.Cancel()).OnClick(act(func() {
 					a.curlOpen, a.curlInput = false, ""
-				}
-				if uikit.PrimaryButton(c, locales.ImportRequest()).Disabled(strings.TrimSpace(a.curlInput) == "").Clicked() {
-					requests, warnings, err := imports.ParseCurlCommands(a.curlInput)
-					if err != nil {
-						a.curlProblem = strings.Join(append([]string{err.Error()}, warnings...), "; ")
-						return
-					}
-					for _, r := range requests {
-						a.addDocument(savedRequest{Request: r}, "")
-					}
-					a.curlOpen, a.curlInput = false, ""
-					if len(requests) == 1 && len(warnings) == 0 {
-						a.done(locales.ImportedCurlAsAnUnsent())
-						return
-					}
-					a.reportImport(locales.ImportedCurlRequests(len(requests)), warnings)
-				}
+				}))
+				uikit.PrimaryButton(locales.ImportRequest()).
+					Disabled(see(func() bool { return strings.TrimSpace(a.curlInput) == "" })).
+					OnClick(act(func() {
+						requests, warnings, err := imports.ParseCurlCommands(a.curlInput)
+						if err != nil {
+							a.curlProblem = strings.Join(append([]string{err.Error()}, warnings...), "; ")
+							return
+						}
+						for _, r := range requests {
+							a.addDocument(savedRequest{Request: r}, "")
+						}
+						a.curlOpen, a.curlInput = false, ""
+						if len(requests) == 1 && len(warnings) == 0 {
+							a.done(locales.ImportedCurlAsAnUnsent())
+							return
+						}
+						a.reportImport(locales.ImportedCurlRequests(len(requests)), warnings)
+					}))
 			})
 		})
 	})

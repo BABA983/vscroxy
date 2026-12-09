@@ -37,8 +37,8 @@ func TestServerCertificateScreenshots(t *testing.T) {
 				Secrets: map[string]string{"server": "fixture-passphrase"},
 			}
 			a.certificateUI.loaded, a.certificateUI.open = false, map[string]bool{}
-			tt := ui.NewTester(a.view, 900, 700)
-			tt.SetLocale("en-US")
+			tt := newTester(t, a.view, 900, 700)
+			setLocale(t, tt, "en-US")
 			tt.SetScale(2)
 			tt.Frame()
 			for range 12 {
@@ -47,7 +47,7 @@ func TestServerCertificateScreenshots(t *testing.T) {
 				if hasTitle && hasRow && title.Y >= 40 && row.Y+row.H < 590 {
 					break
 				}
-				tt.Scroll(450, 350, 0, 180)
+				tt.Scroll(ui.Point{X: 450, Y: 350}, 0, 180)
 				tt.Frame()
 			}
 			if _, ok := tt.Find(locales.ServerCertificates()); !ok {

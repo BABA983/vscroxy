@@ -3,77 +3,66 @@ package uikit
 import (
 	"strings"
 
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 )
 
-// ButtonBase keeps native keyboard, focus-ring and accessibility behavior.
-// The face is chosen as the button is built, so disable it through an
-// ancestor (IsDisabled includes one); Disabled on the result comes too late
-// to stop the hover face. keys draws a shortcut as Kbd caps in its tip.
-func ToolbarButton(c *ui.Context, label, tip string, active bool, keys ...string) ui.Element {
-	t, p := c.Theme(), Colors(c.Theme())
-	b := TipKeys(c, ui.ButtonBase(c).Label(label), tip, keys...).Height(HeightControl).
-		Padding(0, Scaled(ControlPaddingX)).Gap(t.Space(SpaceM)).Radius(RadiusControl).
-		AlignItems(ui.Center).FontSize(Scaled(TextBody)).TextColor(t.TextMuted)
-	if !b.IsDisabled() {
-		if active {
-			b.TextColor(t.Text)
-		}
-		switch {
-		case b.Pressed():
-			b.Background(p.MutedPressed)
-		case b.Hovered():
-			b.Background(p.MutedHover)
-		case active:
-			b.Background(p.Accent)
-		}
-	}
-	// A disabled control keeps its own text color: MyGo already draws disabled
-	// elements at half opacity, and painting the faint color as well dimmed
-	// them twice.
-	return b
+// ToolbarButton keeps native keyboard, focus-ring and accessibility behavior.
+// Its faces are style states, so a disabled button (or one inside a disabled
+// element) shows none of them: MyGo dims it instead. active, a bool or a
+// binding, keeps the ink and the accent wash while it holds. keys draws a
+// shortcut as Kbd caps in its tip.
+func ToolbarButton[A ui.BoolValue](label, tip string, active A, keys ...string) ui.Element {
+	c := ui.Current()
+	t := ui.Untrack(c.Theme)
+	return TipKeys(ui.ButtonBase().Label(label), tip, keys...).Style(
+		s.Height(HeightControl), s.Padding(0, Scaled(ControlPaddingX)), s.Gap(t.Space(SpaceM)),
+		s.Radius(RadiusControl), s.Align(s.Center), s.FontSize(Scaled(TextBody)),
+		s.TextColor(s.Palette.TextMuted),
+		s.When(Bool(active), s.TextColor(s.Palette.Text), s.Background(P.Accent)),
+		s.Hover(s.Background(P.MutedHover)),
+		s.Pressed(s.Background(P.MutedPressed)),
+		// A disabled control keeps its own text color and no face: MyGo
+		// already draws it at half opacity.
+		s.Disabled(s.Background(s.Transparent)),
+	)
 }
 
 // FooterButton is one action in the footer bar: 22 points high, at rest
 // 12-point muted text with no face of its own. The pointer brings a face, and
 // an item that is on keeps its ink so a toggle still reads as on without
 // carrying a second background down the bar.
-func FooterButton(c *ui.Context, label, tip string, on bool) ui.Element {
-	t, p := c.Theme(), Colors(c.Theme())
-	b := Tip(c, ui.ButtonBase(c).Label(label), tip).Height(HeightControlSmall).
-		Padding(0, Scaled(ControlPaddingXSmall)).Radius(RadiusInner).AlignItems(ui.Center).FontSize(Scaled(TextSmall)).
-		TextColor(t.TextMuted)
-	b.Children(func() { ui.Text(c, label).FontSize(Scaled(TextSmall)) })
-	switch {
-	case b.Pressed():
-		b.Background(p.MutedPressed).TextColor(t.Text)
-	case b.Hovered():
-		b.Background(p.MutedHover).TextColor(t.Text)
-	case on:
-		b.TextColor(t.Text)
-	}
+func FooterButton[O ui.BoolValue](label, tip string, on O) ui.Element {
+	b := Tip(ui.ButtonBase().Label(label), tip).Style(
+		s.Height(HeightControlSmall), s.Padding(0, Scaled(ControlPaddingXSmall)), s.Radius(RadiusInner),
+		s.Align(s.Center), s.FontSize(Scaled(TextSmall)), s.TextColor(s.Palette.TextMuted),
+		s.When(Bool(on), s.TextColor(s.Palette.Text)),
+		s.Hover(s.Background(P.MutedHover), s.TextColor(s.Palette.Text)),
+		s.Pressed(s.Background(P.MutedPressed), s.TextColor(s.Palette.Text)),
+	)
+	b.Children(func() { ui.Text(label).Style(s.FontSize(Scaled(TextSmall))) })
 	return b
 }
 
 // IconButton is an icon-only action at control height: the title bar, a
 // toolbar and the footer. Its tip is its only label, so it always has one.
-func IconButton(c *ui.Context, label, tip string, icon *ui.SVG, keys ...string) ui.Element {
-	return iconAction(c, label, tip, icon, HeightControl, keys...)
+func IconButton(label, tip string, icon *ui.SVG, keys ...string) ui.Element {
+	return iconAction(label, tip, icon, HeightControl, keys...)
 }
 
 // RowIconButton is IconButton at the row-action size, for an action inside a
 // row, a sidebar heading or a pane header: HeightRowAction square, a 14-point
 // icon, and RadiusInner, the corner a row's own radius leaves at its inset.
-func RowIconButton(c *ui.Context, label, tip string, icon *ui.SVG) ui.Element {
-	return iconAction(c, label, tip, icon, HeightRowAction).Radius(RadiusInner)
+func RowIconButton(label, tip string, icon *ui.SVG) ui.Element {
+	return iconAction(label, tip, icon, HeightRowAction).Style(s.Radius(RadiusInner))
 }
 
 // iconAction is a ToolbarButton that is a square of size, with the icon as its
 // only child.
-func iconAction(c *ui.Context, label, tip string, icon *ui.SVG, size float32, keys ...string) ui.Element {
-	return ToolbarButton(c, label, tip, false, keys...).Size(size, size).
-		Padding(0).Justify(ui.Center).Children(func() {
-		ui.Icon(c, icon).Size(IconInline, IconInline)
+func iconAction(label, tip string, icon *ui.SVG, size float32, keys ...string) ui.Element {
+	return ToolbarButton(label, tip, false, keys...).
+		Style(s.Width(size), s.Height(size), s.Padding(0), s.Justify(s.Center)).Children(func() {
+		ui.Icon(icon).Style(s.Width(IconInline), s.Height(IconInline))
 	})
 }
 
@@ -90,56 +79,48 @@ const (
 
 // PrimaryButton is the one action a screen or dialog is for. Its face is ink,
 // and green is left to Success so a primary action never signals a pass.
-func PrimaryButton(c *ui.Context, label string) ui.Element {
-	return PrimaryButtonState(c, label, ButtonRest)
+func PrimaryButton(label string) ui.Element {
+	return PrimaryButtonState(label, ButtonRest)
 }
 
 // PrimaryButtonState draws the primary button with one of its faces. The
 // constructor still owns the geometry and label; only the theme's accent
 // colors change, so a plate shows exactly what the pointer would.
-func PrimaryButtonState(c *ui.Context, label string, state ButtonState) ui.Element {
-	t := c.Theme()
-	face := *t
+func PrimaryButtonState(label string, state ButtonState) ui.Element {
+	b := ui.PrimaryButton(label).Style(s.Height(HeightControl), s.Padding(0, Scaled(ControlPaddingX)),
+		s.FontSize(Scaled(TextBody)), s.FontWeight(s.Weight(WeightMedium)), s.Radius(RadiusControl))
 	switch state {
 	case ButtonHover:
-		face.Accent, face.AccentHover, face.AccentPressed = t.AccentHover, t.AccentHover, t.AccentHover
+		b.Style(s.Background(s.Palette.AccentHover))
 	case ButtonPressed:
-		face.Accent, face.AccentHover, face.AccentPressed = t.AccentPressed, t.AccentPressed, t.AccentPressed
+		b.Style(s.Background(s.Palette.AccentPressed))
 	}
-	c.SetTheme(&face)
-	b := ui.PrimaryButton(c, label).Height(HeightControl).Padding(0, Scaled(ControlPaddingX)).
-		FontSize(Scaled(TextBody)).FontWeight(WeightMedium).Radius(RadiusControl)
-	c.SetTheme(t)
 	return b
 }
 
 // PrimaryButtonBusy is PrimaryButton while work runs under it: the button is
 // disabled and a spinner turns where its label is. The label keeps its space,
 // so the button is the same width busy or idle.
-func PrimaryButtonBusy(c *ui.Context, label string, busy bool) ui.Element {
-	if !busy {
-		return PrimaryButton(c, label)
-	}
-	return busyButton(c, PrimaryButton(c, ""), label, 500, c.Theme().AccentText)
+func PrimaryButtonBusy[B ui.BoolValue](label string, busy B) ui.Element {
+	return busyButton(PrimaryButton(label), label, busy, s.Palette.AccentText)
 }
 
 // SecondaryButtonBusy is SecondaryButton while work runs under it: the same
 // disabled face and spinner as PrimaryButtonBusy, in the text color.
-func SecondaryButtonBusy(c *ui.Context, label string, busy bool) ui.Element {
-	if !busy {
-		return SecondaryButton(c, label)
-	}
-	return busyButton(c, SecondaryButton(c, ""), label, 400, c.Theme().Text)
+func SecondaryButtonBusy[B ui.BoolValue](label string, busy B) ui.Element {
+	return busyButton(SecondaryButton(label), label, busy, s.Palette.Text)
 }
 
-// busyButton disables b and turns a spinner where its label is. b is named by
-// label, and an invisible copy of the label holds the width it had.
-func busyButton(c *ui.Context, b ui.Element, label string, weight int, ink ui.Color) ui.Element {
-	b = b.Label(label).Disabled(true)
+// busyButton disables b and turns a spinner where its label is while busy
+// holds. b's own label turns clear while busy, so the button holds its width.
+func busyButton[B ui.BoolValue](b ui.Element, label string, busy B, ink s.Color) ui.Element {
+	working := Bool(busy)
+	b = b.Label(label).Disabled(working).Style(s.When(working, s.TextColor(s.Transparent)))
 	b.Children(func() {
-		ui.Text(c, label).FontSize(Scaled(TextBody)).FontWeight(weight).Opacity(0)
-		ui.Box(c).Absolute().Left(0).Top(0).Right(0).Bottom(0).Center().Children(func() {
-			ui.Spinner(c).Label(label).TextColor(ink)
+		ui.Show(working, func() {
+			ui.Box().Style(s.Position(s.Absolute), s.Left(0), s.Top(0), s.Right(0), s.Bottom(0), s.Align(s.Center), s.Justify(s.Center)).Children(func() {
+				ui.Spinner().Label(label).Style(s.TextColor(ink))
+			})
 		})
 	})
 	return b
@@ -148,63 +129,64 @@ func busyButton(c *ui.Context, b ui.Element, label string, weight int, ink ui.Co
 // SecondaryButton is an outlined ghost: clear at rest with a hairline, a 5%
 // ink wash under the pointer, and 8 points of side room. It reads the same on
 // the window, a panel or a selected row.
-func SecondaryButton(c *ui.Context, label string) ui.Element {
-	return secondary(c, label, HeightSecondary, ControlPaddingXSmall, TextSmall)
+func SecondaryButton(label string) ui.Element {
+	return secondary(label, HeightSecondary, ControlPaddingXSmall, TextSmall)
 }
 
 // secondary is the face behind SecondaryButton and CompactButton. The button
 // stays clear until hovered, so neither the resting wash nor the pressed face
 // replaces the hairline.
-func secondary(c *ui.Context, label string, height, inset, size float32) ui.Element {
-	t, p := c.Theme(), Colors(c.Theme())
-	b := ui.Button(c, label).Height(height).Padding(0, Scaled(inset)).FontSize(Scaled(size)).
-		Radius(RadiusInner).Border(HairlineWidth, p.Border).TextColor(t.Text)
-	if !b.IsDisabled() && (b.Hovered() || b.Pressed()) {
-		b.Background(p.Foreground.Alpha(0.05))
-	}
-	return b
+func secondary[V ui.StringValue](label V, height, inset, size float32) ui.Element {
+	return ui.Button(label).Style(s.Height(height), s.Padding(0, Scaled(inset)), s.FontSize(Scaled(size)),
+		s.Radius(RadiusInner), s.BorderWidth(HairlineWidth), s.BorderColor(P.Border), s.TextColor(s.Palette.Text),
+		s.Background(s.Transparent),
+		s.Hover(s.Background(P.Foreground.Alpha(0.05))),
+		s.Pressed(s.Background(P.Foreground.Alpha(0.05))),
+		s.Disabled(s.Background(s.Transparent)))
 }
 
 // ChipButton is a control with the neutral face and no text of its own: the
 // caller builds what it shows, as an icon and a shortcut. It reads on every
 // surface, as every control does.
-func ChipButton(c *ui.Context, label, tip string) ui.Element {
+func ChipButton(label, tip string) ui.Element {
+	c := ui.Current()
 	t := c.Theme()
-	return faced(c, func() ui.Element { return Tip(c, ui.ButtonBase(c).Label(label), tip) }).
-		Height(HeightControlSmall).Padding(0, Scaled(ControlPaddingXSmall)).Gap(t.Space(SpaceS)).Radius(RadiusControl).AlignItems(ui.Center)
+	return faced(func() ui.Element { return Tip(ui.ButtonBase().Label(label), tip) }).
+		Style(s.Height(HeightControlSmall), s.Padding(0, Scaled(ControlPaddingXSmall)), s.Gap(t.Space(SpaceS)), s.Radius(RadiusControl), s.Align(s.Center))
 }
 
 // CompactButton is a secondary button for dense rows and bars: the same
 // clear/hairline face at the smaller control height and meta type size.
-func CompactButton(c *ui.Context, label string) ui.Element {
-	return secondary(c, label, HeightControlSmall, ControlPaddingXSmall, TextMeta)
+func CompactButton[V ui.StringValue](label V) ui.Element {
+	return secondary(label, HeightControlSmall, ControlPaddingXSmall, TextMeta)
 }
 
 // LinkButton is an inline action, such as "Add property": text at the small
 // control height with no face until the pointer arrives. An optional icon
 // leads the label, so an add action uses the same plus as a table's add row.
-func LinkButton(c *ui.Context, label string, icon ...*ui.SVG) ui.Element {
-	t, p := c.Theme(), Colors(c.Theme())
-	b := Tip(c, ui.ButtonBase(c).Label(label), label).Height(HeightControlSmall).
-		Padding(0, Scaled(ControlPaddingXSmall)).Gap(t.Space(SpaceXS)).Radius(RadiusInner).AlignItems(ui.Center).
-		FontSize(Scaled(TextMeta)).TextColor(t.TextMuted)
+func LinkButton(label string, icon ...*ui.SVG) ui.Element {
+	c := ui.Current()
+	t := ui.Untrack(c.Theme)
+	b := Tip(ui.ButtonBase().Label(label), label).Style(s.Height(HeightControlSmall), s.Padding(0, Scaled(ControlPaddingXSmall)),
+		s.Gap(t.Space(SpaceXS)), s.Radius(RadiusInner), s.Align(s.Center), s.FontSize(Scaled(TextMeta)),
+		s.TextColor(s.Palette.TextMuted),
+		s.Hover(s.Background(P.MutedHover), s.TextColor(s.Palette.Text)),
+		s.Disabled(s.Background(s.Transparent), s.TextColor(s.Palette.TextMuted)))
 	b.Children(func() {
 		if len(icon) > 0 && icon[0] != nil {
-			ui.Icon(c, icon[0]).Size(IconInline, IconInline)
+			ui.Icon(icon[0]).Style(s.Width(IconInline), s.Height(IconInline))
 		}
-		ui.Text(c, label).FontSize(Scaled(TextMeta))
+		ui.Text(label).Style(s.FontSize(Scaled(TextMeta)))
 	})
-	if b.Hovered() && !b.IsDisabled() {
-		b.Background(p.MutedHover).TextColor(t.Text)
-	}
 	return b
 }
 
 // Kbd draws an inline shortcut keycap: transparent face, a 10% ring,
 // shadow-sm, an 11-point label and ss06/ss07 symbol features. Menu and command
 // rows use it; it also keeps a small gap and even width for the final key.
-func Kbd(c *ui.Context, key string) ui.Element {
-	t := c.Theme()
+func Kbd(key string) ui.Element {
+	c := ui.Current()
+	t := ui.Untrack(c.Theme)
 	prefixLen := 0
 	for _, r := range key {
 		if !strings.ContainsRune("⌘⇧⌥⌃", r) {
@@ -219,12 +201,9 @@ func Kbd(c *ui.Context, key string) ui.Element {
 	// TextAlign centers the glyph inside MinWidth; Center would align the
 	// whole text element inside the keycap and leave the last key too far left.
 	ink := func(text string, minWidth float32) ui.Element {
-		return ui.Text(c, text).FontSize(Scaled(TextMeta)).TextColor(t.TextMuted).
-			FontFeatures("ss06", "ss07").SingleLine().MinWidth(minWidth).TextAlign(ui.Center)
+		return ui.Text(text).Style(s.FontSize(Scaled(TextMeta)), s.TextColor(s.Palette.TextMuted), s.FontFeatures("ss06,ss07"), s.SingleLine(true), s.MinWidth(minWidth), s.TextAlign(s.Center))
 	}
-	e := ui.Row(c).Gap(t.Space(SpaceHair)).AlignItems(ui.Center).
-		Height(HeightInlineKbd).Padding(t.Space(SpaceXS)).Radius(RadiusInner).
-		Margin(-t.Space(SpaceHair), 0).Center()
+	e := ui.Row().Style(s.Gap(t.Space(SpaceHair)), s.Align(s.Center), s.Height(HeightInlineKbd), s.Padding(t.Space(SpaceXS)), s.Radius(RadiusInner), s.Margin(-t.Space(SpaceHair), 0), s.Justify(s.Center))
 	e.Children(func() {
 		if prefix != "" {
 			ink(prefix, 0)
@@ -238,67 +217,53 @@ func Kbd(c *ui.Context, key string) ui.Element {
 // fills with Danger and prints in the palette's canvas text; it belongs in a
 // dialog's footer, not in a row or a menu. A destructive action outside a
 // dialog asks first, or is a menu item.
-func DestructiveButton(c *ui.Context, label string) ui.Element {
-	t, p := c.Theme(), Colors(c.Theme())
-	face := *t
-	face.Accent, face.AccentText = p.Danger, p.PrimaryForeground
-	face.AccentHover = p.Danger.Mix(p.Foreground, 0.12)
-	face.AccentPressed = p.Danger.Mix(p.Foreground, 0.22)
-	c.SetTheme(&face)
-	b := ui.PrimaryButton(c, label).Height(HeightControl).Padding(0, Scaled(ControlPaddingX)).
-		FontSize(Scaled(TextBody)).FontWeight(WeightMedium).Radius(RadiusControl)
-	c.SetTheme(t)
-	return b
+func DestructiveButton(label string) ui.Element {
+	return ui.PrimaryButton(label).Style(s.Height(HeightControl), s.Padding(0, Scaled(ControlPaddingX)),
+		s.FontSize(Scaled(TextBody)), s.FontWeight(s.Weight(WeightMedium)), s.Radius(RadiusControl),
+		s.Background(P.Danger), s.TextColor(P.PrimaryForeground),
+		s.Hover(s.Background(destructiveHover)), s.Pressed(s.Background(destructivePressed)))
 }
 
-// faced builds a MyGo control with the neutral face and no border. MyGo
-// picks a control's resting, hover and pressed colors from the theme as
-// it is built, so the theme is swapped only around the constructor and
-// disabled controls keep MyGo's own handling.
-func faced(c *ui.Context, build func() ui.Element) ui.Element {
-	t, p := c.Theme(), Colors(c.Theme())
-	face := *t
-	face.Surface, face.SurfaceHover, face.SurfacePressed = p.Muted, p.MutedHover, p.MutedPressed
-	face.Border = ui.Color{}
-	c.SetTheme(&face)
-	e := build()
-	c.SetTheme(t)
-	return e
+// The destructive faces: Danger darkened toward the ink, on each theme.
+var (
+	destructiveHover   = s.LightDark(Light.Danger.Mix(Light.Foreground, 0.12), Dark.Danger.Mix(Dark.Foreground, 0.12))
+	destructivePressed = s.LightDark(Light.Danger.Mix(Light.Foreground, 0.22), Dark.Danger.Mix(Dark.Foreground, 0.22))
+)
+
+// faced styles a MyGo control with the neutral face and no border: the
+// muted wash at rest, deeper under the pointer and the press.
+func faced(build func() ui.Element) ui.Element {
+	return build().Style(s.Background(P.Muted), s.BorderWidth(0),
+		s.Hover(s.Background(P.MutedHover)), s.Pressed(s.Background(P.MutedPressed)))
 }
 
 // SwatchButton picks a color; the chosen one carries a check mark, and a hovered
 // one an outline, so the color itself stays unaltered.
-func SwatchButton(c *ui.Context, label string, color ui.Color, chosen bool) ui.Element {
-	b := Tip(c, ui.ButtonBase(c).Label(label), label).Checked(chosen).Size(HeightControl, HeightControl).
-		Radius(RadiusControl).Background(color).Center()
-	if b.Hovered() && !b.IsDisabled() {
-		b.Border(HairlineWidth, c.Theme().Text)
-	}
+func SwatchButton[C ui.BoolValue](label string, color s.Color, chosen C) ui.Element {
+	b := Tip(ui.ButtonBase().Label(label), label).Checked(chosen).
+		Style(s.Width(HeightControl), s.Height(HeightControl), s.Radius(RadiusControl), s.Background(color),
+			s.Align(s.Center), s.Justify(s.Center),
+			s.Hover(s.BorderWidth(HairlineWidth), s.BorderColor(s.Palette.Text)))
 	return b.Children(func() {
-		if chosen {
-			ui.Text(c, "✓").FontSize(Scaled(TextBody)).FontWeight(WeightMedium).TextColor(SwatchText)
-		}
+		ui.Show(chosen, func() {
+			ui.Text("✓").Style(s.FontSize(Scaled(TextBody)), s.FontWeight(s.Weight(WeightMedium)), s.TextColor(SwatchText))
+		})
 	})
 }
 
 // FilterChip is a small multi-select chip: a filled wash with ink text while
 // on, a hairline with muted text while off, and the hover wash either way.
-// The caller reads Clicked and flips its own state.
-func FilterChip(c *ui.Context, label string, on bool) ui.Element {
-	t, p := c.Theme(), Colors(c.Theme())
-	b := ui.ButtonBase(c).Label(label).Height(18).Padding(0, Scaled(SpaceS)+2).
-		Radius(9).AlignItems(ui.Center).Gap(t.Space(SpaceXS))
-	ink := t.TextMuted
-	if on {
-		b.Background(p.Muted)
-		ink = t.Text
-	} else {
-		b.InsetShadow(0, 0, 0, HairlineWidth, p.Border)
-	}
-	if b.Hovered() || b.Pressed() {
-		b.Background(p.MutedHover)
-	}
-	b.TextColor(ink)
-	b.Children(func() { ui.Text(c, label).FontSize(Scaled(TextMeta)).LineHeight(LineMeta).AccessHidden(true) })
+// The caller flips its own state in OnClick.
+func FilterChip[O ui.BoolValue](label string, on O) ui.Element {
+	c := ui.Current()
+	t := ui.Untrack(c.Theme)
+	b := ui.ButtonBase().Label(label).Style(s.Height(18), s.Padding(0, Scaled(SpaceS)+2), s.Radius(9),
+		s.Align(s.Center), s.Gap(t.Space(SpaceXS)),
+		s.TextColor(s.Palette.TextMuted), s.Shadow(s.BoxShadow{Spread: HairlineWidth, Color: P.Border, Inset: true}),
+		s.When(Bool(on), s.Background(P.Muted), s.TextColor(s.Palette.Text), s.Shadow(s.BoxShadow{})),
+		s.Hover(s.Background(P.MutedHover)), s.Pressed(s.Background(P.MutedHover)))
+	b.Children(func() {
+		ui.Text(label).Style(s.FontSize(Scaled(TextMeta)), s.LineHeight(LineMeta)).AccessHidden(true)
+	})
 	return b
 }

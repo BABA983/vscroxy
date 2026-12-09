@@ -13,6 +13,7 @@ import (
 	"github.com/baba983/vscroxy/internal/brand"
 	"github.com/baba983/vscroxy/internal/uikit"
 	"github.com/baba983/vscroxy/locales"
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/editor"
 )
@@ -25,272 +26,362 @@ func (a *app) sessionSaveAction() action {
 		when(len(a.flows) > 0, locales.NoCapturedTrafficToSave())
 }
 
-func (a *app) sessionsView(c *ui.Context, t *ui.Theme) {
+// sessionStage is the one view the sessions page shows: nothing open, a
+// session still loading, it and its exchanges, or the comparison of one of
+// its exchanges with a base.
+type sessionStage struct {
+	key   string
+	state int
+}
+
+const (
+	sessionNone = iota
+	sessionLoading
+	sessionOpen
+	sessionComparing
+)
+
+// sessionStageOf reports which view the sessions page shows and names the
+// session it shows: the empty page and a loading session have no name of
+// their own beyond the file they open.
+func (a *app) sessionStageOf() sessionStage {
 	s := &a.sessions
 	item := s.current()
-	ui.Column(c).Grow(1).FillWidth().MinHeight(0).Children(func() {
-		if item == nil || !item.open {
-			ui.Column(c).Grow(1).Center().Children(func() {
-				uikit.EmptyState(c, locales.Sessions(), locales.OpenASessionFileOr(), func() {
-					if uikit.PrimaryButton(c, locales.OpenSession()).Clicked() {
-						a.openSession()
-					}
-					save := a.sessionSaveAction()
-					if uikit.Tip(c, uikit.SecondaryButton(c, save.label).Disabled(!save.enabled), save.hint()).Clicked() && save.enabled {
-						save.run()
-					}
-				})
-			})
-			return
-		}
-		if !item.loaded {
-			ui.Column(c).Grow(1).Center().Children(func() {
-				if item.saveErr != "" {
-					uikit.ErrorText(c, item.saveErr)
-				} else {
-					uikit.Hint(c, locales.OpeningSession())
-				}
-			})
-			return
-		}
-		ui.Row(c).Padding(t.Space(uikit.SpaceM), t.Space(uikit.SpaceL)).Gap(t.Space(uikit.SpaceL)).AlignItems(ui.End).Children(func() {
-			// Labels above the fields: the title and the notes read as two
-			// named fields, not as unlabelled boxes side by side.
-			label := func(text string) {
-				uikit.Meta(c, text).SingleLine()
+	if item == nil || !item.open {
+		return sessionStage{}
+	}
+	if !item.loaded {
+		return sessionStage{key: item.key, state: sessionLoading}
+	}
+	if s.comparing && s.left != nil && len(item.data.Flows) > 0 {
+		return sessionStage{key: item.key, state: sessionComparing}
+	}
+	return sessionStage{key: item.key, state: sessionOpen}
+}
+
+func (a *app) sessionsView(t *ui.Theme) {
+	ui.Column().Style(style.Grow(1), style.Width(style.Fill), style.MinHeight(0)).Children(func() {
+		ui.DynamicOn(seeing(a.sessionStageOf).Get, func(stage sessionStage) {
+			s := &a.sessions
+			switch stage.state {
+			case sessionNone:
+				a.sessionsEmpty(t)
+			case sessionLoading:
+				a.sessionsLoading(t)
+			case sessionComparing:
+				a.sessionsComparison(t, s.current())
+			default:
+				a.sessionsOpen(t, s.current())
 			}
-			title := ui.Column(c).Grow(1).MinWidth(0).Gap(t.Space(uikit.SpaceXS))
-			title.Children(func() {
-				label(locales.Session())
-				if uikit.Input(c, &item.data.Title).Label(locales.SessionTitle()).Placeholder(locales.SessionTitle()).Changed() {
-					item.persist(a.invalidate)
-				}
-			})
-			notes := ui.Column(c).Grow(1).MinWidth(0).Gap(t.Space(uikit.SpaceXS))
-			notes.Children(func() {
-				label(locales.SessionNotes2())
-				if uikit.Input(c, &item.data.Notes).Label(locales.SessionNotes2()).Placeholder(locales.SessionNotes()).Changed() {
-					item.persist(a.invalidate)
-				}
-			})
-			ui.Row(c).Shrink(0).Gap(t.Space(uikit.SpaceS)).AlignItems(ui.Center).Children(func() {
-				uikit.Meta(c, locales.HistoricalReadOnlyPayloads())
-				if uikit.CompactButton(c, locales.Delete2()).Clicked() {
-					a.confirmDeleteSession(item)
-				}
-				if uikit.Tip(c, uikit.CompactButton(c, locales.ReproBundle()).Label(locales.ReproBundleTip()), locales.ReproBundleTip()).Clicked() {
-					a.exportReproBundle(item)
-				}
-				if uikit.CompactButton(c, locales.ExportSession()).Clicked() {
-					data, err := json.Marshal(item.data)
-					if err != nil {
-						s.problem = err.Error()
-					} else {
-						a.reviewExport(locales.ExportSession2(), brand.Name+"-session.json", data, nil)
-					}
-				}
-			})
-		})
-		for _, problem := range []string{s.problem, item.saveErr} {
-			if problem != "" {
-				uikit.ErrorText(c, problem).Padding(t.Space(uikit.SpaceM))
-			}
-		}
-		if s.comparing && s.left != nil && len(item.data.Flows) > 0 {
-			if uikit.CompactButton(c, locales.BackToSession()).Clicked() {
-				s.comparing = false
-			}
-			left, right := *s.left, item.data.Flows[item.picked].flow()
-			left.id, right.id = 1, 2
-			s.comparison.compare(c, left, right, [2]string{s.leftLabel, item.data.Title}, &a.diffSplit, nil, nil)
-			return
-		}
-		ui.Row(c).Grow(1).MinHeight(0).AlignItems(ui.Stretch).Children(func() {
-			ui.Column(c).Width(min(340, a.contentWidth(c)*0.36)).FillHeight().Padding(t.Space(uikit.SpaceM)).Gap(t.Space(uikit.SpaceXS)).Children(func() {
-				uikit.Input(c, &item.query).Label(locales.SearchSession()).Placeholder(locales.UrlStatusOrNote()).FillWidth()
-				uikit.Meta(c, locales.ExchangesCount(len(item.data.Flows)))
-				ui.Scroll(c).Grow(1).MinHeight(0).Children(func() {
-					rows := make([]int, len(item.data.Flows))
-					for i := range rows {
-						rows[i] = i
-					}
-					slices.SortStableFunc(rows, func(i, j int) int {
-						if item.data.Flows[i].Pinned == item.data.Flows[j].Pinned {
-							return 0
-						}
-						if item.data.Flows[i].Pinned {
-							return -1
-						}
-						return 1
-					})
-					matched := 0
-					for _, i := range rows {
-						f := item.data.Flows[i]
-						if !f.matches(item.data.Notes, item.query) {
-							continue
-						}
-						matched++
-						row := uikit.Tip(c, uikit.RowButton(c.Key(strconv.Itoa(i)), locales.ReadExchange(f.ID)).Height(uikit.HeightBar).FillWidth(), f.URL)
-						if item.picked == i {
-							uikit.Selected(c, row, !a.windowBehind)
-						}
-						row.Children(func() {
-							if f.Pinned {
-								uikit.Glyph(c, pinIcon)
-							}
-							uikit.DataMeta(c, cmp.Or(f.Method, "—")).Width(46).TextColor(uikit.MethodColor(f.Method, t))
-							uikit.Caption(c, strconv.Itoa(f.Status)).Width(30).TextColor(uikit.StatusColor(f.Status, t))
-							uikit.Meta(c, cmp.Or(f.URL, f.Path)).SingleLine().Grow(1).MinWidth(0)
-							if dot, ok := highlightColor(f.Color); ok {
-								uikit.Tip(c, ui.Box(c).Size(8, 8).Radius(uikit.RadiusControl).Background(dot), f.Color)
-							}
-						})
-						if row.Clicked() {
-							item.picked, item.reveal, item.reader = i, false, nil
-						}
-					}
-					if matched == 0 {
-						uikit.Hint(c, locales.NoMatchingExchanges())
-					}
-				})
-			})
-			ui.Divider(c).Width(1).FillHeight()
-			ui.Column(c).Grow(1).MinWidth(0).FillHeight().Children(func() { a.sessionDetail(c, t, item) })
 		})
 	})
 }
 
-func (a *app) sessionDetail(c *ui.Context, t *ui.Theme, item *savedSession) {
-	if len(item.data.Flows) == 0 {
-		if uikit.Input(c, &item.data.Notes).Label(locales.SessionNotes2()).Placeholder(locales.SessionNotes()).Changed() {
-			item.persist(a.invalidate)
-		}
-		uikit.EmptyState(c, locales.EmptySession(), locales.ThisSavedSessionContainsNo(), nil)
+// sessionsEmpty offers the two things the page is for: opening a saved
+// session and saving the capture as one.
+func (a *app) sessionsEmpty(t *ui.Theme) {
+	ui.Column().Style(style.Grow(1), style.Align(style.Center), style.Justify(style.Center)).Children(func() {
+		uikit.EmptyState(locales.Sessions(), locales.OpenASessionFileOr(), func() {
+			uikit.PrimaryButton(locales.OpenSession()).OnClick(act(func() { a.openSession() }))
+			save := a.sessionSaveAction()
+			uikit.Tip(uikit.SecondaryButton(save.label).Disabled(!save.enabled), save.hint()).
+				OnClick(act(func() {
+					if a.sessionSaveAction().enabled {
+						a.saveSession()
+					}
+				}))
+		})
+	})
+}
+
+// sessionsLoading says a session is opening, or why it could not open.
+func (a *app) sessionsLoading(t *ui.Theme) {
+	item := a.sessions.current()
+	if item == nil {
 		return
 	}
-	f := &item.data.Flows[item.picked]
+	ui.Column().Style(style.Grow(1), style.Align(style.Center), style.Justify(style.Center)).Children(func() {
+		ui.Show(see(func() bool { return item.saveErr != "" }), func() {
+			uikit.ErrorText(see(func() string { return item.saveErr }))
+		}, func() {
+			uikit.Hint(locales.OpeningSession())
+		})
+	})
+}
+
+// sessionsComparison shows the chosen exchange beside the comparison base.
+func (a *app) sessionsComparison(t *ui.Theme, item *savedSession) {
 	s := &a.sessions
-	ui.Row(c).Padding(t.Space(uikit.SpaceM)).Gap(t.Space(uikit.SpaceM)).AlignItems(ui.Center).Children(func() {
+	if item == nil || s.left == nil || len(item.data.Flows) == 0 {
+		return
+	}
+	uikit.CompactButton(locales.BackToSession()).OnClick(act(func() { s.comparing = false }))
+	left, right := *s.left, item.data.Flows[min(item.picked, len(item.data.Flows)-1)].flow()
+	left.id, right.id = 1, 2
+	s.comparison.compare(left, right, [2]string{s.leftLabel, item.data.Title}, &a.diffSplit, nil, nil)
+}
+
+// sessionsOpen is a loaded session: its title and notes, its exchanges and
+// the one chosen.
+func (a *app) sessionsOpen(t *ui.Theme, item *savedSession) {
+	s := &a.sessions
+	if item == nil {
+		return
+	}
+	ui.Row().Style(style.Padding(t.Space(uikit.SpaceM), t.Space(uikit.SpaceL)), style.Gap(t.Space(uikit.SpaceL)), style.Align(style.End)).Children(func() {
+		// Labels above the fields: the title and the notes read as two
+		// named fields, not as unlabelled boxes side by side.
+		label := func(text string) {
+			uikit.Meta(text).Style(style.SingleLine(true))
+		}
+		ui.Column().Style(style.Grow(1), style.MinWidth(0), style.Gap(t.Space(uikit.SpaceXS))).Children(func() {
+			label(locales.Session())
+			title := uikit.Input(bound(&item.data.Title))
+			title.Placeholder(locales.SessionTitle()).OnChange(func() { item.persist(a.invalidate) })
+			title.Label(locales.SessionTitle())
+		})
+		ui.Column().Style(style.Grow(1), style.MinWidth(0), style.Gap(t.Space(uikit.SpaceXS))).Children(func() {
+			label(locales.SessionNotes2())
+			notes := uikit.Input(bound(&item.data.Notes))
+			notes.Placeholder(locales.SessionNotes()).OnChange(func() { item.persist(a.invalidate) })
+			notes.Label(locales.SessionNotes2())
+		})
+		ui.Row().Style(style.NoShrink(true), style.Gap(t.Space(uikit.SpaceS)), style.Align(style.Center)).Children(func() {
+			uikit.Meta(locales.HistoricalReadOnlyPayloads())
+			uikit.CompactButton(locales.Delete2()).OnClick(act(func() { a.confirmDeleteSession(item) }))
+			uikit.Tip(uikit.CompactButton(locales.ReproBundle()).Label(locales.ReproBundleTip()), locales.ReproBundleTip()).
+				OnClick(act(func() { a.exportReproBundle(item) }))
+			uikit.CompactButton(locales.ExportSession()).OnClick(act(func() {
+				data, err := json.Marshal(item.data)
+				if err != nil {
+					s.problem = err.Error()
+					return
+				}
+				a.reviewExport(locales.ExportSession2(), brand.Name+"-session.json", data, nil)
+			}))
+		})
+	})
+	ui.Show(see(func() bool { return s.problem != "" }), func() {
+		uikit.ErrorText(see(func() string { return s.problem })).Style(style.Padding(t.Space(uikit.SpaceM)))
+	})
+	ui.Show(see(func() bool { return item.saveErr != "" }), func() {
+		uikit.ErrorText(see(func() string { return item.saveErr })).Style(style.Padding(t.Space(uikit.SpaceM)))
+	})
+	ui.Row().Style(style.Grow(1), style.MinHeight(0), style.Align(style.Stretch)).Children(func() {
+		a.sessionExchanges(t, item)
+		ui.Divider().Style(style.Width(1), style.Height(style.Fill))
+		ui.Column().Style(style.Grow(1), style.MinWidth(0), style.Height(style.Fill)).Children(func() {
+			ui.DynamicOn(seeing(func() sessionDetailKey { return item.detailKey() }).Get, func(sessionDetailKey) {
+				a.sessionDetail(t, item)
+			})
+		})
+	})
+}
+
+// sessionDetailKey names what the chosen exchange shows: the session it
+// belongs to, the exchange, the side of it, the part of that side, and
+// whether credentials are revealed. The session is part of the key because
+// two sessions read alike at their first exchange: without it, choosing
+// another session kept the first one's detail, and its annotations landed
+// in that session's file.
+type sessionDetailKey struct {
+	session         string
+	flow, side, tab int
+	reveal          bool
+}
+
+func (item *savedSession) detailKey() sessionDetailKey {
+	return sessionDetailKey{session: item.key, flow: item.picked, side: item.side, tab: item.tab, reveal: item.reveal}
+}
+
+// sessionExchangeRows are the exchanges the query leaves, pinned first and
+// otherwise in their recorded order.
+func sessionExchangeRows(item *savedSession) []int {
+	rows := make([]int, len(item.data.Flows))
+	for i := range rows {
+		rows[i] = i
+	}
+	slices.SortStableFunc(rows, func(i, j int) int {
+		if item.data.Flows[i].Pinned == item.data.Flows[j].Pinned {
+			return 0
+		}
+		if item.data.Flows[i].Pinned {
+			return -1
+		}
+		return 1
+	})
+	return slices.DeleteFunc(rows, func(i int) bool { return !item.data.Flows[i].matches(item.data.Notes, item.query) })
+}
+
+// sessionExchanges is the session's search and its exchange list; the chosen
+// exchange's places are the model's picked index.
+func (a *app) sessionExchanges(t *ui.Theme, item *savedSession) {
+	ui.Column().Style(style.Width(see(func() float32 { return min(340, a.contentWidth()*0.36) })), style.Height(style.Fill), style.Padding(t.Space(uikit.SpaceM)), style.Gap(t.Space(uikit.SpaceXS))).Children(func() {
+		query := uikit.Input(bound(&item.query))
+		query.Placeholder(locales.UrlStatusOrNote()).Label(locales.SearchSession()).Style(style.Width(style.Fill))
+		uikit.Meta(see(func() string { return locales.ExchangesCount(len(item.data.Flows)) }))
+		uikit.DataList(see(func() []int { return sessionExchangeRows(item) }), func(i int) int { return i }, func(i int, row ui.ListRow) {
+			a.sessionExchangeRow(t, item, i)
+		}).Select(bound(&item.picked)).Label(locales.SearchSession()).Style(style.Grow(1), style.MinHeight(0)).
+			// Choosing another exchange hides the credentials again.
+			OnChange(act(func() { item.reveal = false }))
+		ui.Show(see(func() bool { return len(sessionExchangeRows(item)) == 0 }), func() {
+			uikit.Hint(locales.NoMatchingExchanges())
+		})
+	})
+}
+
+// sessionExchangeRow is one exchange in the session's list: its method,
+// status, URL and color, and the chosen one takes the selection look.
+func (a *app) sessionExchangeRow(t *ui.Theme, item *savedSession, i int) {
+	f := item.data.Flows[i]
+	row := ui.Row().Key(strconv.Itoa(i)).Style(style.Height(uikit.HeightBar), style.Width(style.Fill), style.Padding(0, uikit.ControlPaddingXSmall),
+		style.Gap(t.Space(uikit.SpaceXS)), style.Align(style.Center), style.Radius(uikit.RadiusControl), style.TextColor(style.Palette.Text),
+		style.Hover(style.Background(uikit.P.MutedHover)), style.Pressed(style.Background(uikit.P.MutedPressed)))
+	uikit.Tip(row, f.URL)
+	row.Label(locales.ReadExchange(f.ID))
+	row.Children(func() {
+		ui.Show(see(func() bool { return item.data.Flows[i].Pinned }), func() {
+			uikit.Glyph(pinIcon)
+		})
+		uikit.DataMeta(cmp.Or(f.Method, "—")).Style(style.Width(46), style.TextColor(uikit.MethodColor(f.Method, t)))
+		uikit.Caption(strconv.Itoa(f.Status)).Style(style.Width(30), style.TextColor(uikit.StatusColor(f.Status, t)))
+		uikit.Meta(cmp.Or(f.URL, f.Path)).Style(style.SingleLine(true), style.Grow(1), style.MinWidth(0))
+		ui.Show(see(func() bool {
+			_, ok := highlightColor(item.data.Flows[i].Color)
+			return ok
+		}), func() {
+			uikit.Tip(ui.Box().Style(style.Width(8), style.Height(8), style.Radius(uikit.RadiusControl),
+				style.Background(see(func() style.Color {
+					dot, _ := highlightColor(item.data.Flows[i].Color)
+					return dot
+				}))), see(func() string { return item.data.Flows[i].Color }))
+		})
+	})
+}
+
+func (a *app) sessionDetail(t *ui.Theme, item *savedSession) {
+	if len(item.data.Flows) == 0 {
+		notes := uikit.Input(bound(&item.data.Notes))
+		notes.Placeholder(locales.SessionNotes()).Label(locales.SessionNotes2()).OnChange(func() { item.persist(a.invalidate) })
+		uikit.EmptyState(locales.EmptySession(), locales.ThisSavedSessionContainsNo(), nil)
+		return
+	}
+	f := &item.data.Flows[min(item.picked, len(item.data.Flows)-1)]
+	s := &a.sessions
+	ui.Row().Style(style.Padding(t.Space(uikit.SpaceM)), style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
 		useAsLeft := func() {
 			left := f.flow()
 			s.left, s.leftLabel = &left, item.data.Title
 			s.comparison = captureAnalysis{}
 		}
-		if s.left != nil {
-			if uikit.PrimaryButton(c, locales.CompareWithBase()).Clicked() {
+		ui.Show(see(func() bool { return s.left != nil }), func() {
+			uikit.PrimaryButton(locales.CompareWithBase()).OnClick(act(func() {
 				s.comparing, s.comparison = true, captureAnalysis{}
-			}
-			if uikit.SecondaryButton(c, locales.SetAsComparisonBase()).Clicked() {
-				useAsLeft()
-			}
-		} else {
-			if uikit.PrimaryButton(c, locales.SetAsComparisonBase()).Clicked() {
-				useAsLeft()
-			}
-		}
-		uikit.MoreMenu(c, locales.SessionActions(), func(m *ui.Menu) {
+			}))
+			uikit.SecondaryButton(locales.SetAsComparisonBase()).OnClick(act(func() { useAsLeft() }))
+		}, func() {
+			uikit.PrimaryButton(locales.SetAsComparisonBase()).OnClick(act(func() { useAsLeft() }))
+		})
+		uikit.MoreMenu(locales.SessionActions(), func(m *ui.Menu) {
 			label := locales.Pin()
 			if f.Pinned {
 				label = locales.Unpin()
 			}
-			if m.Item(label).Chosen() {
+			m.Item(label).OnClick(act(func() {
 				f.Pinned = !f.Pinned
 				item.persist(a.invalidate)
-			}
+			}))
 			label = locales.RevealCredentials()
 			if item.reveal {
 				label = locales.HideCredentials()
 			}
-			if m.Item(label).Chosen() {
-				item.reveal, item.reader = !item.reveal, nil
-			}
+			m.Item(label).OnClick(act(func() { item.reveal = !item.reveal }))
 		})
 	})
-	uikit.Tip(c, uikit.Meta(c, f.URL).Padding(0, t.Space(uikit.SpaceM)).SingleLine(), f.URL)
-	ui.Row(c).Padding(t.Space(uikit.SpaceM)).Gap(t.Space(uikit.SpaceM)).AlignItems(ui.End).Children(func() {
-		note := ui.Column(c).Grow(1).MinWidth(0).Gap(t.Space(uikit.SpaceXS))
-		note.Children(func() {
-			uikit.Meta(c, locales.SessionExchangeNote()).SingleLine()
-			if uikit.Input(c, &f.Note).Label(locales.SessionExchangeNote()).Placeholder(locales.AddANote()).Changed() {
-				item.persist(a.invalidate)
-			}
+	uikit.Tip(uikit.Meta(f.URL).Style(style.Padding(0, t.Space(uikit.SpaceM)), style.SingleLine(true)), f.URL)
+	ui.Row().Style(style.Padding(t.Space(uikit.SpaceM)), style.Gap(t.Space(uikit.SpaceM)), style.Align(style.End)).Children(func() {
+		ui.Column().Style(style.Grow(1), style.MinWidth(0), style.Gap(t.Space(uikit.SpaceXS))).Children(func() {
+			uikit.Meta(locales.SessionExchangeNote()).Style(style.SingleLine(true))
+			note := uikit.Input(bound(&f.Note))
+			note.Placeholder(locales.AddANote()).Label(locales.SessionExchangeNote()).OnChange(func() { item.persist(a.invalidate) })
 		})
-		color := ui.Column(c).Shrink(0).Gap(t.Space(uikit.SpaceXS))
-		color.Children(func() {
-			uikit.MenuSelect(c, cmp.Or(f.Color, "No color"), func(m *ui.Menu) {
+		ui.Column().Style(style.NoShrink(true), style.Gap(t.Space(uikit.SpaceXS))).Children(func() {
+			uikit.MenuSelect(cmp.Or(f.Color, "No color"), func(m *ui.Menu) {
 				for _, color := range []string{"No color", "Red", "Orange", "Yellow", "Green", "Blue", "Purple"} {
-					if m.Item(color).Chosen() {
+					m.Item(color).OnClick(act(func() {
 						f.Color = color
 						if color == "No color" {
 							f.Color = ""
 						}
 						item.persist(a.invalidate)
-					}
+					}))
 				}
-			}).Label(locales.SessionColor()).Width(90)
+			}).Label(locales.SessionColor()).Style(style.Width(90))
 		})
 	})
 	// The exchange is the outer choice, as a request's own tabs are: Tabs
 	// choose which side of the exchange is shown, and the sub-tabs inside it
 	// choose the part of that side.
-	side := item.side
-	uikit.TabStrip(c, func() {
-		uikit.Tabs(c, &item.side, "", locales.Request(), locales.Response())
-	}).FillWidth().Padding(0, t.Space(uikit.SpaceM))
-	if item.side != side {
-		item.reader = nil
-	}
-	ui.Divider(c)
+	uikit.TabStrip(func() {
+		uikit.Tabs(bound(&item.side), "", locales.Request(), locales.Response())
+	}).Style(style.Width(style.Fill), style.Padding(0, t.Space(uikit.SpaceM)))
+	ui.Divider()
 	headers := locales.RequestHeadersLabel()
 	if item.side == 1 {
 		headers = locales.ResponseHeadersLabel()
 	}
-	ui.Row(c).Padding(t.Space(uikit.SpaceM), t.Space(uikit.SpaceM), t.Space(uikit.SpaceM)).Gap(t.Space(uikit.SpaceM)).Children(func() {
-		if uikit.SubTabs(c, &item.tab, "Session exchange", headers, locales.Body(), locales.MessagesTab(), locales.Connection()).Changed() {
-			item.reader = nil
-		}
+	ui.Row().Style(style.Padding(t.Space(uikit.SpaceM)), style.Gap(t.Space(uikit.SpaceM))).Children(func() {
+		uikit.SubTabs(bound(&item.tab), "Session exchange", headers, locales.Body(), locales.MessagesTab(), locales.Connection())
 	})
-	if item.reader == nil {
-		body, block, headers, trailers := f.ReqBody, f.ReqHeaders, f.ReqHeader, f.ReqTrailer
-		if item.side == 1 {
-			body, block, headers, trailers = f.ResBody, f.ResHeaders, f.RespHeader, f.ResTrailer
+	a.sessionPayload(item)
+}
+
+// sessionPayload is the chosen part of the chosen exchange, read-only.
+func (a *app) sessionPayload(item *savedSession) {
+	f := &item.data.Flows[min(item.picked, len(item.data.Flows)-1)]
+	body, block, headers, trailers := f.ReqBody, f.ReqHeaders, f.ReqHeader, f.ReqTrailer
+	if item.side == 1 {
+		body, block, headers, trailers = f.ResBody, f.ResHeaders, f.RespHeader, f.ResTrailer
+	}
+	wire := f.flow()
+	text := wire.body(item.side == 1)
+	switch item.tab {
+	case 0:
+		var lines []string
+		pairs := headerPairs(block, headers)
+		pairs = append(pairs, headerPairs("", trailers)...)
+		for _, pair := range pairs {
+			value := pair.Value
+			if !item.reveal && sensitiveHeader(pair.Name) {
+				value = locales.MaskedValueShort()
+			}
+			lines = append(lines, pair.Name+": "+value)
 		}
-		wire := f.flow()
-		text := wire.body(item.side == 1)
-		if item.tab == 0 {
-			var lines []string
-			pairs := headerPairs(block, headers)
-			pairs = append(pairs, headerPairs("", trailers)...)
-			for _, pair := range pairs {
-				value := pair.Value
-				if !item.reveal && sensitiveHeader(pair.Name) {
-					value = locales.MaskedValueShort()
-				}
-				lines = append(lines, pair.Name+": "+value)
+		text = strings.Join(lines, "\n")
+		if text == "" {
+			text = "No headers recorded"
+		}
+	case 2:
+		var lines []string
+		for _, fr := range item.data.Frames[f.ID] {
+			payload := fr.Data
+			if len(fr.Payload) > 0 {
+				payload = fmt.Sprintf("%x", fr.Payload)
 			}
-			text = strings.Join(lines, "\n")
-			if text == "" {
-				text = "No headers recorded"
-			}
-		} else if item.tab == 2 {
-			var lines []string
-			for _, fr := range item.data.Frames[f.ID] {
-				payload := fr.Data
-				if len(fr.Payload) > 0 {
-					payload = fmt.Sprintf("%x", fr.Payload)
-				}
-				lines = append(lines, fmt.Sprintf("%s · %s · %s\n%s", fr.Direction, fr.Kind, fr.EventName, payload))
-			}
-			text = strings.Join(lines, "\n\n")
-		} else if item.tab == 3 {
-			text = wire.connectionDiagnostics()
-		} else if body != "" {
+			lines = append(lines, fmt.Sprintf("%s · %s · %s\n%s", fr.Direction, fr.Kind, fr.EventName, payload))
+		}
+		text = strings.Join(lines, "\n\n")
+	case 3:
+		text = wire.connectionDiagnostics()
+	default:
+		if body != "" {
 			text = body
 		}
-		if !utf8.ValidString(text) {
-			text = hex.Dump([]byte(text))
-		}
-		item.reader = &editor.State{Buffer: editor.NewBuffer(text), ReadOnly: true, NoScrollPastEnd: true, SoftWrap: true, Label: locales.SessionPayload()}
 	}
-	requestCodeEditor(c, item.reader)
+	if !utf8.ValidString(text) {
+		text = hex.Dump([]byte(text))
+	}
+	item.reader = &editor.State{Buffer: editor.NewBuffer(text), ReadOnly: true, NoScrollPastEnd: true, SoftWrap: true, Label: locales.SessionPayload()}
+	requestCodeEditor(item.reader)
 }

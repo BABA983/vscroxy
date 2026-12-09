@@ -11,6 +11,7 @@ import (
 
 	"github.com/baba983/vscroxy/internal/uikit"
 	"github.com/baba983/vscroxy/locales"
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/editor"
 	"github.com/egoist/mygo/ui/richtext"
@@ -20,29 +21,31 @@ import (
 // group. The detail panes build it from the group's selected flow; keeping a
 // copy per group lets both inspectors stay where their reader left them.
 type captureInspectorState struct {
-	inspect          inspectorState
-	detailFor        int
-	body, reqBody    string
-	bodyNotice       [2]string
-	diff             *editor.DiffState
-	diffBaseline     bool
-	tab              int
-	connOpen         bool
-	bodyMode         [2]int
-	bodyQuery        [2]string
-	headerScroll     [2]ui.ScrollState
+	inspect       inspectorState
+	detailFor     int
+	body, reqBody string
+	bodyNotice    [2]string
+	diff          *editor.DiffState
+	diffBaseline  bool
+	tab           int
+	connOpen      bool
+	bodyMode      [2]int
+	bodyQuery     [2]string
+	// The scroll states of this group's panes, in the app's own shape: they
+	// are put back on the app while the group is drawn.
+	headerScroll     any
 	bodyText         [2]*editor.State
 	bodyDisplayCache [2]bodyDisplayCache
 	bodyPrettyFor    [2]string
-	bodyReader       [2]ui.Handle
+	bodyReader       [2]ui.Element
 	bodyFind         [2]bodyFindState
 	jsonCrumbs       [2]jsonBreadcrumbs
 	activeJSONPath   activeJSONPath
 	responseCrumbs   jsonBreadcrumbs
 	outline          outlineUI
-	jsonScroll       [2]ui.ListState
-	hexScroll        [2]ui.ListState
-	base64Scroll     [2]ui.ListState
+	jsonScroll       any
+	hexScroll        any
+	base64Scroll     any
 	bodyB64          [2]base64BodyCache
 	rawText          [2]string
 	rawEditor        [2]*editor.State
@@ -72,6 +75,15 @@ type captureInspectorState struct {
 	autoSelect       bool
 	autoSelecting    bool
 	lastPicked       int
+}
+
+// restoreScroll puts a group's scroll states back on the app's fields. The
+// snapshot keeps the app's own shape, whether that is a state or a pointer
+// to one.
+func restoreScroll[T any](dst *T, saved any) {
+	if v, ok := saved.(T); ok {
+		*dst = v
+	}
 }
 
 func (s *captureInspectorState) take(a *app) {
@@ -107,15 +119,21 @@ func (s captureInspectorState) put(a *app) {
 	a.body, a.reqBody, a.bodyNotice = s.body, s.reqBody, s.bodyNotice
 	a.diff, a.diffBaseline, a.tab = s.diff, s.diffBaseline, s.tab
 	a.connOpen, a.bodyMode, a.bodyQuery = s.connOpen, s.bodyMode, s.bodyQuery
-	a.headerScroll, a.bodyText = s.headerScroll, s.bodyText
+	restoreScroll(&a.headerScroll, s.headerScroll)
+	a.bodyText = s.bodyText
 	a.bodyDisplayCache, a.bodyPrettyFor = s.bodyDisplayCache, s.bodyPrettyFor
 	a.bodyReader, a.bodyFind = s.bodyReader, s.bodyFind
 	a.jsonCrumbs, a.activeJSONPath = s.jsonCrumbs, s.activeJSONPath
 	a.responseCrumbs, a.outline = s.responseCrumbs, s.outline
-	a.jsonScroll, a.hexScroll = s.jsonScroll, s.hexScroll
-	a.base64Scroll, a.bodyB64 = s.base64Scroll, s.bodyB64
+	restoreScroll(&a.jsonScroll, s.jsonScroll)
+	restoreScroll(&a.hexScroll, s.hexScroll)
+	restoreScroll(&a.base64Scroll, s.base64Scroll)
+	a.bodyB64 = s.bodyB64
 	a.rawText, a.rawEditor = s.rawText, s.rawEditor
 	a.jsonTrees, a.jsonExpanded, a.jsonReader = s.jsonTrees, s.jsonExpanded, s.jsonReader
+	// Another group's open nodes are a change the rows must show.
+	a.jsonExpandRev[0]++
+	a.jsonExpandRev[1]++
 	a.protoFor, a.protoOK, a.protoOwner = s.protoFor, s.protoOK, s.protoOwner
 	a.protobuf, a.structured = s.protobuf, s.structured
 	a.htmlDoc, a.htmlFor = s.htmlDoc, s.htmlFor
@@ -151,7 +169,11 @@ func (v *captureViews) captureGroupFields(a *app, view *captureView) {
 	view.inspector, view.inspectorReq, view.inspectorResp = a.workbench.inspector, a.inspectorReqPane, a.inspectorRespPane
 	view.editorReq, view.editorResp = a.editorReqPane, a.editorRespPane
 	view.visible = a.visible
-	view.chosen = cloneSelection(a.chosen)
+	// The group keeps the table's own choice set: the table draws from it,
+	// so it is moved, never copied.
+	if a.chosen != nil {
+		view.chosen = a.chosen
+	}
 	if v.drawing {
 		view.chosen = chosen
 	}
@@ -165,9 +187,12 @@ func (v *captureViews) captureGroupFields(a *app, view *captureView) {
 
 // cloneSelection keeps one group's choice from changing another's when the
 // table later edits the app's own selection set.
-func cloneSelection(from ui.Selection[int]) ui.Selection[int] {
-	var to ui.Selection[int]
-	for id := range from.All() {
+func cloneSelection(from *ui.Set[int]) *ui.Set[int] {
+	to := ui.NewSet[int]()
+	if from == nil {
+		return to
+	}
+	for _, id := range from.PeekKeys() {
 		to.Add(id)
 	}
 	return to
@@ -185,7 +210,10 @@ func (v *captureViews) bindGroupFields(a *app, view *captureView) {
 	a.captureSidePercent = view.sidePercent
 	a.workbench.inspector, a.inspectorReqPane, a.inspectorRespPane = view.inspector, view.inspectorReq, view.inspectorResp
 	a.editorReqPane, a.editorRespPane = view.editorReq, view.editorResp
-	a.visible, a.chosen = view.visible, cloneSelection(view.chosen)
+	a.visible = view.visible
+	if view.chosen != nil {
+		a.chosen = view.chosen
+	}
 	a.picked, a.pickedID = view.picked, view.pickedID
 	a.sort, a.sortApplied = view.sort, view.sortApplied
 	view.detail.put(a)
@@ -319,27 +347,37 @@ func (v *captureViews) index(view *captureView) int {
 
 // groupHeader draws the group's name, its focused state and its close action.
 // Buttons name the group they act on, never a localized label.
-func (v *captureViews) groupHeader(c *ui.Context, t *ui.Theme, a *app, group int, view *captureView) {
+// groupHeaderKey is which group has the focus, and whether the window is
+// split: the two things the header row's face and actions follow.
+type groupHeaderKey struct{ focused, split bool }
+
+func (v *captureViews) groupHeader(t *ui.Theme, a *app, group int, view *captureView) {
 	name := v.label(v.index(view))
-	focused := group == v.focusedGroup()
-	row := ui.Row(c).Height(uikit.HeightControl).Gap(t.Space(uikit.SpaceS)).Padding(0, t.Space(uikit.SpaceM)).
-		AlignItems(ui.Center).Border(0, t.Border).BorderWidth(0, 0, 1, 0)
-	if focused {
-		row.Background(t.SurfaceHover)
-	}
-	row.Children(func() {
-		uikit.Caption(c, locales.CaptureGroup(group+1)).FontWeight(500)
-		if name != "" {
-			uikit.Meta(c, name).Grow(1).SingleLine()
-		} else {
-			ui.Box(c).Grow(1)
+	// The row's face and what it offers follow which group has the focus,
+	// and whether the window is split at all.
+	ui.DynamicOn(seeing(func() groupHeaderKey {
+		return groupHeaderKey{group == v.focusedGroup(), v.split}
+	}).Get, func(key groupHeaderKey) {
+		row := ui.Row().Style(style.Height(uikit.HeightControl), style.Gap(t.Space(uikit.SpaceS)), style.Padding(0, t.Space(uikit.SpaceM)),
+			style.Align(style.Center), style.BorderWidth(0, 0, 1, 0), style.BorderColor(t.Border))
+		if key.focused {
+			row.Style(style.Background(t.SurfaceHover))
 		}
-		if !focused && uikit.LinkButton(c, locales.FocusCaptureGroup(group+1)).Clicked() {
-			v.focusCaptureGroup(a, group)
-		}
-		if focused && v.split && uikit.RowIconButton(c, locales.CloseCaptureGroup(), locales.CloseSecondCaptureView(), closeIcon).Clicked() {
-			v.closeGroup(a)
-		}
+		row.Children(func() {
+			uikit.Caption(locales.CaptureGroup(group + 1)).Style(style.FontWeight(500))
+			if name != "" {
+				uikit.Meta(name).Style(style.Grow(1), style.SingleLine(true))
+			} else {
+				ui.Box().Style(style.Grow(1))
+			}
+			if !key.focused {
+				uikit.LinkButton(locales.FocusCaptureGroup(group + 1)).OnClick(act(func() { v.focusCaptureGroup(a, group) }))
+			}
+			if key.focused && key.split {
+				uikit.RowIconButton(locales.CloseCaptureGroup(), locales.CloseSecondCaptureView(), closeIcon).
+					OnClick(act(func() { v.closeGroup(a) }))
+			}
+		})
 	})
 }
 
@@ -545,7 +583,9 @@ func (v *captureViews) reconcileSelection(a *app) {
 		view.pickedID = selected
 		if group == v.focusedGroup() {
 			a.picked, a.pickedID = view.picked, selected
-			a.chosen = cloneSelection(view.chosen)
+			if view.chosen != nil {
+				a.chosen = view.chosen
+			}
 		}
 	}
 }
@@ -553,40 +593,51 @@ func (v *captureViews) reconcileSelection(a *app) {
 // captureTableRegion is the same bulk-action bar and table the single view
 // draws. It reads the app's mirrored fields, which belong to the group being
 // built at that moment.
-func (a *app) captureTableRegion(c *ui.Context) {
-	ui.Column(c).Fill().Children(func() {
-		if a.chosen.Len() > 1 {
-			ui.Row(c).Height(uikit.HeightControl).Padding(0, c.Theme().Space(uikit.SpaceM)).Gap(c.Theme().Space(uikit.SpaceM)).AlignItems(ui.Center).Children(func() {
-				uikit.Caption(c, locales.SelectedCount(a.chosen.Len())).FontWeight(500).Grow(1)
-				if a.chosen.Len() == 2 {
-					compare := pick(a.actions(c), "compare.two")
-					if uikit.SecondaryButton(c, locales.Compare()).Disabled(!compare.enabled).Clicked() {
-						compare.run()
-					}
-				}
-				replay := pick(a.actions(c), "flow.replay-advanced")
-				if uikit.PrimaryButton(c, locales.ReplaySelected()).Disabled(!replay.enabled).Clicked() {
-					replay.run()
-				}
-				uikit.MoreMenu(c, locales.Export(), func(m *ui.Menu) {
+func (a *app) captureTableRegion() {
+	a.captureTableRegionFor(a.views.activeView())
+}
+
+// captureTableRegionFor draws one group's list. The view is handed in so a
+// later width or focus tick rebuilds this group's table for this group, not
+// for whichever group the app's mirrored fields happen to hold then.
+func (a *app) captureTableRegionFor(view *captureView) {
+	c := ui.Current()
+	// One list draws from the app's own set, as its table does; only a
+	// split group's list keeps its view's.
+	chosen := a.chosen
+	if a.views.split && view != nil && view.chosen != nil {
+		chosen = view.chosen
+	}
+	ui.Column().Style(style.Width(style.Fill), style.Height(style.Fill)).Children(func() {
+		// The bulk bar appears with the second chosen row and goes with it;
+		// Compare needs exactly two.
+		ui.Show(seeing(func() bool { return chosen.Len() > 1 }), func() {
+			ui.Row().Style(style.Height(uikit.HeightControl), style.Padding(0, ui.Untrack(c.Theme).Space(uikit.SpaceM)), style.Gap(ui.Untrack(c.Theme).Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
+				uikit.Caption(see(func() string { return locales.SelectedCount(chosen.Len()) })).Style(style.FontWeight(500), style.Grow(1))
+				ui.Show(seeing(func() bool { return chosen.Len() == 2 }), func() {
+					uikit.SecondaryButton(locales.Compare()).Disabled(see(func() bool { return !pick(a.actions(), "compare.two").enabled })).
+						OnClick(act(func() { a.runAction("compare.two") }))
+				})
+				uikit.PrimaryButton(locales.ReplaySelected()).Disabled(see(func() bool { return !pick(a.actions(), "flow.replay-advanced").enabled })).
+					OnClick(act(func() { a.runAction("flow.replay-advanced") }))
+				uikit.MoreMenu(locales.Export(), func(m *ui.Menu) {
 					actionMenu(m, []action{
-						pick(a.actions(c), "capture.export-chosen"),
-						pick(a.actions(c), "capture.export-chosen-csv"),
+						pick(a.actions(), "capture.export-chosen"),
+						pick(a.actions(), "capture.export-chosen-csv"),
 					})
 				})
-				if uikit.LinkButton(c, locales.ClearSelection()).Clicked() {
-					a.chosen.Clear()
-				}
+				uikit.LinkButton(locales.ClearSelection()).OnClick(act(func() { a.chosen.Clear() }))
 			})
-		}
-		a.table(c)
+		})
+		a.tableFor(view)
 	})
 }
 
 // captureSplitView builds both groups in one pass. One group at a time owns
 // the app's mirrored fields, so every toolbar, table and inspector widget is
 // the same one the single view uses. Their widget ids carry the view id.
-func (a *app) captureSplitView(c *ui.Context, available float32) {
+func (a *app) captureSplitView(available float32) {
+	c := ui.Current()
 	v := &a.views
 	views := v.groupViews()
 	if len(views) < 2 {
@@ -608,8 +659,8 @@ func (a *app) captureSplitView(c *ui.Context, available float32) {
 		key := "-" + strconv.Itoa(view.id)
 		a.captureSearchKey, a.detailKeySuffix = key, key
 		defer func() { a.captureSearchKey, a.detailKeySuffix = "", "" }()
-		ui.Column(c).Grow(1).MinWidth(0).MinHeight(0).Children(func() {
-			v.groupHeader(c, c.Theme(), a, group, view)
+		ui.Column().Style(style.Grow(1), style.MinWidth(0), style.MinHeight(0)).Children(func() {
+			v.groupHeader(ui.Untrack(c.Theme), a, group, view)
 			// The list owns the group's width, or its share while the
 			// group's inspector sits beside it.
 			groupWidth := (available - 1) / 2
@@ -622,11 +673,11 @@ func (a *app) captureSplitView(c *ui.Context, available float32) {
 				}
 				listWidth = groupWidth * share / 100
 			}
-			table := func() { a.captureTableRegion(c) }
+			table := func() { a.captureTableRegionFor(view) }
 			chrome := func(width float32) {
-				a.captureToolbar(c, c.Theme(), width)
-				a.guideBanner(c, c.Theme())
-				a.certificateBanner(c, c.Theme())
+				a.captureToolbar(c.Theme(), width)
+				a.guideBanner(c.Theme())
+				a.certificateBanner(c.Theme())
 			}
 			empty := len(a.visible) == 0 && !a.activity.active()
 			switch {
@@ -660,18 +711,19 @@ func (a *app) captureSplitView(c *ui.Context, available float32) {
 				list := func() { chrome(listWidth); table() }
 				detail := func() {
 					if !empty {
-						a.detail(c)
+						a.detail()
 					}
 				}
-				split(c.Key("capture-group-side"+key), percent, list, detail).
-					SplitReset(58).Grow(1).FillWidth().MinHeight(0)
+				sp := split(bound(percent), list, detail)
+				sp.Reset(58)
+				sp.Key("capture-group-side"+key).Style(style.Grow(1), style.Width(style.Fill), style.MinHeight(0))
 			case !wide:
 				// In a narrow window the group keeps the table readable and
 				// its inspector collapses to the exchange it holds.
 				chrome(0)
-				ui.Column(c).Fill().MinHeight(0).Children(func() {
+				ui.Column().Style(style.Width(style.Fill), style.Height(style.Fill), style.MinHeight(0)).Children(func() {
 					table()
-					a.compactCaptureDetail(c)
+					a.compactCaptureDetail()
 				})
 			default:
 				chrome(0)
@@ -692,28 +744,32 @@ func (a *app) captureSplitView(c *ui.Context, available float32) {
 					*percent = 100
 					split = uikit.SplitVerticalPercentCollapsed
 				}
-				split(c.Key("capture-group-stack"+key), percent, table, func() {
+				sp := split(bound(percent), table, func() {
 					if !empty {
-						a.detail(c)
+						a.detail()
 					}
-				}).SplitReset(reset).Grow(1).FillWidth().MinHeight(0)
+				})
+				sp.Reset(reset)
+				sp.Key("capture-group-stack"+key).Style(style.Grow(1), style.Width(style.Fill), style.MinHeight(0))
 			}
 		})
 	}
-	uikit.SplitPercent(c.Key("capture-groups"), &a.workbench.captureGroupPercent,
-		func() { draw(0, views[0]) }, func() { draw(1, views[1]) }).
-		SplitReset(50).Grow(1).FillWidth().MinHeight(0)
+	groups := uikit.SplitPercent(bound(&a.workbench.captureGroupPercent),
+		func() { draw(0, views[0]) }, func() { draw(1, views[1]) })
+	groups.Reset(50)
+	groups.Key("capture-groups").Style(style.Grow(1), style.Width(style.Fill), style.MinHeight(0))
 	v.restoreFocusedGroup(a)
 }
 
 // compactCaptureDetail names the flow a narrow group inspects. It is a status
 // line, not a second inspector: the full panes come back with the room.
-func (a *app) compactCaptureDetail(c *ui.Context) {
-	ui.Row(c).Height(uikit.HeightControl).Padding(0, c.Theme().Space(uikit.SpaceM)).AlignItems(ui.Center).Children(func() {
+func (a *app) compactCaptureDetail() {
+	c := ui.Current()
+	ui.Row().Style(style.Height(uikit.HeightControl), style.Padding(0, ui.Untrack(c.Theme).Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
 		if f, ok := a.current(); ok {
-			uikit.Meta(c, locales.ReadExchange(f.id)+" · "+f.method+" "+f.host+f.path).SingleLine()
+			uikit.Meta(locales.ReadExchange(f.id) + " · " + f.method + " " + f.host + f.path).Style(style.SingleLine(true))
 		} else {
-			uikit.Meta(c, locales.NoRequestChosen()).SingleLine()
+			uikit.Meta(locales.NoRequestChosen()).Style(style.SingleLine(true))
 		}
 	})
 }

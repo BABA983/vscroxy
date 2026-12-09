@@ -10,7 +10,6 @@ import (
 	"time"
 
 	"github.com/baba983/vscroxy/locales"
-	"github.com/egoist/mygo/ui"
 )
 
 // fakeCLIFS is the installer's whole filesystem: tests record links and
@@ -301,8 +300,8 @@ func TestCLIPackageLinkShowsAsPackageInstalled(t *testing.T) {
 	f.entries[link] = "../../opt/vscroxy/bin/vscroxy-cli"
 	a.cliTool.installer = i
 	a.showSettings()
-	tt := ui.NewTester(a.view, 760, 1200)
-	tt.Frame()
+	tt := newTester(t, a.view, 760, 1200)
+	step(tt)
 	if want := locales.CliInstalledByPackage(link); !tt.HasText(want) {
 		t.Fatalf("Settings does not show %q: %v", want, tt.Texts())
 	}

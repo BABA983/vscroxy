@@ -158,9 +158,9 @@ func TestMessageSearchAndDirection(t *testing.T) {
 // messagesApp is the app a messages test drives: one WebSocket flow, chosen, so
 // its detail pane shows the Messages tab.
 func messagesApp(frames map[int][]frame) *app {
-	a := &app{
+	a := &app{chosen: ui.NewSet[int](),
 		filter: "all", sidebarWidth: 220, tablePercent: 56,
-		collectionOpen: make(map[string]*bool), icons: make(map[string]ui.ImageSource),
+		collectionOpen: make(map[string]*ui.Signal[bool]), icons: make(map[string]ui.ImageSource),
 		detailFor: -1, frames: frames,
 		flows: []flow{{
 			id: 1, method: "WS", scheme: "ws", host: "api.example.com", path: "/stream",
@@ -186,7 +186,7 @@ func TestMessagesPaneShowsTheWholeChosenMessage(t *testing.T) {
 			Data: head, File: file, Size: len(whole), Kept: len(whole), At: time.Now()}),
 	}}
 	a := messagesApp(frames)
-	tt := ui.NewTester(a.view, 1100, 700)
+	tt := newTester(t, a.view, 1100, 700)
 	if err := tt.Click("Messages"); err != nil {
 		t.Fatal(err)
 	}
@@ -252,7 +252,7 @@ func TestMessagesPaneShowsBinaryAsHex(t *testing.T) {
 		messageViewOf(capture.Frame{Seq: 1, Direction: "in", Kind: "binary", Data: binary, Size: len(binary), Kept: len(binary)}),
 	}}
 	a := messagesApp(frames)
-	tt := ui.NewTester(a.view, 1100, 700)
+	tt := newTester(t, a.view, 1100, 700)
 	if err := tt.Click("Messages"); err != nil {
 		t.Fatal(err)
 	}
@@ -329,7 +329,7 @@ func TestMessagesSurviveASessionRoundTrip(t *testing.T) {
 func TestMessagesPauseSurvivesLiveWindowEviction(t *testing.T) {
 	a := messagesApp(map[int][]frame{1: {{seq: 1, kind: "text", direction: "in", data: "original payload", size: 16, kept: 16}}})
 	t.Cleanup(a.messageUI.stopSearch)
-	tt := ui.NewTester(a.view, 1100, 760)
+	tt := newTester(t, a.view, 1100, 760)
 	for _, label := range []string{"Messages", "Pause view"} {
 		if err := tt.Click(label); err != nil {
 			t.Fatal(err)
@@ -342,7 +342,7 @@ func TestMessagesPauseSurvivesLiveWindowEviction(t *testing.T) {
 			Seq: i, Kind: "text", Direction: "in", Data: fmt.Sprintf("new payload %d", i), Size: 15, Kept: 15,
 		}})
 	}
-	tt.Frame()
+	step(tt)
 	if !tt.HasText(locales.PausedViewNote(maxMessagesKept+4)) || !tt.HasText("original payload") || tt.HasText(fmt.Sprintf("new payload %d", maxMessagesKept+5)) {
 		t.Fatalf("paused view changed while capture continued: %q", tt.Texts())
 	}

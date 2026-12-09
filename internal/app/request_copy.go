@@ -53,10 +53,10 @@ var requestCopyFormats = []struct{ id, label, format string }{
 	{"flow.copy-rust", "Copy as Rust", "Rust (reqwest)"},
 }
 
-func (a *app) requestCopyActions(c *ui.Context, f flow, d *requestDocument) []action {
+func (a *app) requestCopyActions(f flow, d *requestDocument) []action {
 	var items []action
 	for _, format := range requestCopyFormats {
-		items = append(items, do(format.id, format.label, func() { a.copyRequest(c, f, d, format.format) }).when(d != nil || f.kind == "" && f.url != "", inspectOne()))
+		items = append(items, do(format.id, format.label, func() { a.copyRequest(f, d, format.format) }).when(d != nil || f.kind == "" && f.url != "", inspectOne()))
 	}
 	return items
 }
@@ -75,7 +75,7 @@ func copyAsMenu(items []action) action {
 	return submenu(locales.CopyAs(), items...)
 }
 
-func (a *app) copyRequest(c *ui.Context, f flow, d *requestDocument, format string) {
+func (a *app) copyRequest(f flow, d *requestDocument, format string) {
 	if d != nil {
 		req, err := a.draftPrepared(d)
 		if err != nil {
@@ -83,11 +83,11 @@ func (a *app) copyRequest(c *ui.Context, f flow, d *requestDocument, format stri
 			return
 		}
 		effective := a.transferSettings(d)
-		a.copyText(c, format, func() (string, error) { return requestCopyTextPrepared(req, format, &effective) })
+		a.copyText(format, func() (string, error) { return requestCopyTextPrepared(req, format, &effective) })
 		return
 	}
 	f.reqHeader, f.reqTrailer = f.reqHeader.Clone(), f.reqTrailer.Clone()
-	a.copyText(c, format, func() (string, error) { return requestCopyText(f, format, nil) })
+	a.copyText(format, func() (string, error) { return requestCopyText(f, format, nil) })
 }
 
 // requestCopyTextPrepared writes an already prepared draft. Passing Prepared
@@ -165,7 +165,7 @@ func requestSnippetText(method, rawURL, body, bodyFile string, source http.Heade
 	return request.Snippet(format, &request.Prepared{Method: method, URL: rawURL, Header: headers, Body: body, BodyFile: bodyFile})
 }
 
-func (a *app) copyHAR(c *ui.Context, flows []flow, details bool) {
+func (a *app) copyHAR(flows []flow, details bool) {
 	work, err := harExportWork(flows, details)
 	if err != nil {
 		a.fail(locales.CopyHar(), err)
@@ -175,7 +175,7 @@ func (a *app) copyHAR(c *ui.Context, flows []flow, details bool) {
 	if details {
 		label = "HAR with sensitive data"
 	}
-	a.copyText(c, label, func() (string, error) {
+	a.copyText(label, func() (string, error) {
 		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 		defer cancel()
 		value, err := work(ctx)
@@ -188,8 +188,8 @@ func (a *app) copyHAR(c *ui.Context, flows []flow, details bool) {
 
 // No Context or editor state escapes to a worker. Only a successful export
 // changes the clipboard; all OS clipboard writes return to the UI thread.
-func (a *app) copyText(c *ui.Context, label string, generate func() (string, error)) {
-	services, win := c.Services(), a.win
+func (a *app) copyText(label string, generate func() (string, error)) {
+	clipboard, win := ui.Current().Clipboard(), a.win
 	work := func() {
 		text, err := generate()
 		finish := func() {
@@ -203,7 +203,7 @@ func (a *app) copyText(c *ui.Context, label string, generate func() (string, err
 				// there.
 				_ = mygo.Clipboard.Write(transfer.TextData(text), mygo.ClipboardOptions{Concealed: true})
 			} else {
-				services.WriteClipboard(text)
+				clipboard.SetText(text)
 			}
 			a.done(locales.CopiedFormat(label))
 		}

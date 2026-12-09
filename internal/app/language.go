@@ -17,6 +17,7 @@ import (
 	"github.com/baba983/vscroxy/locales"
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/i18n"
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 )
 
@@ -43,17 +44,22 @@ func languageNames() []string {
 }
 
 // languageSettings is Settings → General → Language.
-func (a *app) languageSettings(c *ui.Context) {
-	a.settingRow(c, "general.language", locales.Language(), func() ui.Element {
+func (a *app) languageSettings() {
+	a.settingRow("general.language", locales.Language(), func() ui.Element {
 		names := languageNames()
 		choice := max(slices.Index(languages, a.language), 0)
-		sel := uikit.Select(c, &names[choice], names).Label(locales.Language()).Width(uikit.WidthField)
-		if sel.Changed() {
-			if i := slices.Index(names, names[choice]); i >= 0 && languages[i] != a.language {
-				a.setLanguage(languages[i])
+		selected := ui.NewSignal(names[choice])
+		// The select writes the name it chose; the stored setting is the tag.
+		ui.Watch(selected.Get, func(name, before string) {
+			if name == before {
+				return
 			}
-		}
-		return sel
+			if i := slices.Index(names, name); i >= 0 && languages[i] != a.language {
+				a.setLanguage(languages[i])
+				changed()
+			}
+		})
+		return uikit.Select(selected, names).Label(locales.Language()).Style(s.Width(uikit.WidthField))
 	}, locales.LanguageDescription())
 }
 
@@ -107,7 +113,8 @@ func (a *app) watchLocale() {
 		// The tray's labels say themselves in the language the app shows.
 		a.syncTray(true)
 		if a.win != nil {
-			a.win.Invalidate()
+			// The view runs once; tick the model so what names the language again.
+			a.invalidate()
 		}
 	})
 }

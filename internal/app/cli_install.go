@@ -15,6 +15,7 @@ import (
 	"github.com/baba983/vscroxy/internal/uikit"
 	"github.com/baba983/vscroxy/locales"
 	"github.com/egoist/mygo"
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 )
 
@@ -420,10 +421,8 @@ type cliInstallOutcome struct {
 // when installed, or the Install button, and Uninstall beside it. A link the
 // deb or rpm owns says so and has no buttons; a package without the helper
 // says so and keeps Install disabled.
-func (a *app) cliSettingsRow(c *ui.Context, t *ui.Theme) {
+func (a *app) cliSettingsRow(t *ui.Theme) {
 	s := a.cliToolState()
-	installed := s.installed
-	packaged := s.installer.packageOwned(installed)
 	hint := locales.CommandLineToolHint()
 	if runtime.GOOS == "linux" {
 		hint = locales.CommandLineToolHintLinux()
@@ -431,23 +430,34 @@ func (a *app) cliSettingsRow(c *ui.Context, t *ui.Theme) {
 	if s.missing {
 		hint = locales.CliNotInAppBundle()
 	}
-	settingsCardBlock(c, locales.CommandLineTool(), func() ui.Element {
-		return ui.Row(c).Gap(t.Space(uikit.SpaceM)).AlignItems(ui.Center).Children(func() {
-			state := locales.CliNotInstalled()
-			if installed != "" {
-				state = locales.CliInstalledAt(shortenHome(installed))
-				if packaged {
-					state = locales.CliInstalledByPackage(shortenHome(installed))
+	present := seeing(func() bool { return s.installed != "" })
+	settingsCardBlock(locales.CommandLineTool(), func() ui.Element {
+		return ui.Row().Style(style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
+			// The path follows installing and removing the link.
+			uikit.Meta(see(func() string {
+				installed := s.installed
+				switch {
+				case installed == "":
+					return locales.CliNotInstalled()
+				case s.installer.packageOwned(installed):
+					return locales.CliInstalledByPackage(shortenHome(installed))
 				}
-			}
-			uikit.Meta(c, state).Grow(1).MinWidth(0).SingleLine().Ellipsis("…")
-			if installed != "" {
-				if !packaged && uikit.SecondaryButton(c, locales.UninstallCli()).Disabled(s.busy).Clicked() {
-					a.startCLIUninstall()
+				return locales.CliInstalledAt(shortenHome(installed))
+			})).Style(style.Grow(1), style.MinWidth(0), style.SingleLine(true))
+			ui.DynamicOn(present.Get, func(installed bool) {
+				if !installed {
+					uikit.SecondaryButton(locales.InstallCliInPath()).
+						Disabled(see(func() bool { return s.busy || s.missing })).
+						OnClick(act(a.startCLIInstall))
+					return
 				}
-			} else if uikit.SecondaryButton(c, locales.InstallCliInPath()).Disabled(s.busy || s.missing).Clicked() {
-				a.startCLIInstall()
-			}
+				if s.installer.packageOwned(s.installed) {
+					return
+				}
+				uikit.SecondaryButton(locales.UninstallCli()).
+					Disabled(see(func() bool { return s.busy })).
+					OnClick(act(a.startCLIUninstall))
+			})
 		})
 	}, hint)
 }
@@ -471,44 +481,42 @@ func (a *app) finishCLIOutcome(o *cliInstallOutcome) {
 // cliInstallModal asks before the installer uses administrator privileges.
 // Declining an install falls back to ~/.local/bin; declining an uninstall
 // leaves the link where it is.
-func (a *app) cliInstallModal(c *ui.Context) {
+func (a *app) cliInstallModal() {
 	s := &a.cliTool
-	if !s.askAdmin {
-		return
-	}
-	action := locales.CliInstallAdminMessage()
-	title := locales.CliNeedsAdminTitle()
-	if s.uninstall {
-		action = locales.CliUninstallAdminMessage()
-	}
-	result := uikit.ConfirmDialog(c, &s.askAdmin, uikit.ConfirmOptions{
-		Title: title, Message: action, Primary: locales.ContinueAsAdmin(), Cancel: locales.Cancel(),
-	})
-	if result == uikit.ConfirmCancel {
-		if !s.uninstall {
-			a.installCLIUser()
+	open := bound(&s.askAdmin)
+	uikit.ConfirmDialog(open, func() uikit.ConfirmOptions {
+		action := locales.CliInstallAdminMessage()
+		title := locales.CliNeedsAdminTitle()
+		if s.uninstall {
+			action = locales.CliUninstallAdminMessage()
 		}
-		return
-	}
-	if result != uikit.ConfirmPrimary {
-		return
-	}
-	uninstall := s.uninstall
-	path := s.installed
-	s.busy = true
-	installer := s.installer
-	go guarded(func() {
-		var outcome cliInstallOutcome
-		if uninstall {
-			outcome = cliInstallOutcome{path: path, err: installer.uninstallPrivileged(path)}
-		} else if result, err := installer.installAsAdmin(); err == nil {
-			outcome = cliInstallOutcome{install: true, path: result.path, fallback: result.fallback}
-		} else {
-			outcome = cliInstallOutcome{err: err}
+		uninstall, path, installer := s.uninstall, s.installed, s.installer
+		return uikit.ConfirmOptions{
+			Title: title, Message: action, Primary: locales.ContinueAsAdmin(), Cancel: locales.Cancel(),
+			OnCancel: act(func() {
+				s.askAdmin = false
+				if !uninstall {
+					a.installCLIUser()
+				}
+			}),
+			OnPrimary: act(func() {
+				s.askAdmin = false
+				s.busy = true
+				go guarded(func() {
+					var outcome cliInstallOutcome
+					if uninstall {
+						outcome = cliInstallOutcome{path: path, err: installer.uninstallPrivileged(path)}
+					} else if result, err := installer.installAsAdmin(); err == nil {
+						outcome = cliInstallOutcome{install: true, path: result.path, fallback: result.fallback}
+					} else {
+						outcome = cliInstallOutcome{err: err}
+					}
+					a.mu.Lock()
+					a.pendingCLI = &outcome
+					a.mu.Unlock()
+					a.invalidate()
+				})
+			}),
 		}
-		a.mu.Lock()
-		a.pendingCLI = &outcome
-		a.mu.Unlock()
-		a.invalidate()
 	})
 }

@@ -9,6 +9,7 @@ import (
 	"github.com/baba983/vscroxy/internal/uikit"
 	"github.com/baba983/vscroxy/locales"
 	"github.com/egoist/mygo"
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 )
 
@@ -59,65 +60,104 @@ func poolLabel(f flow) string {
 
 // diffPool compares any two captures kept in the pool. The pool survives
 // table selections and row changes until a new pool is started.
-func (a *app) diffPool(c *ui.Context, selected []flow) {
-	t := c.Theme()
+func (a *app) diffPool(selected []flow) {
+	c := ui.Current()
+	t := ui.Untrack(c.Theme)
 	s := &a.analysis
-	flows := a.poolFlows()
-	ui.Row(c).Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceL)).Gap(t.Space(uikit.SpaceM)).AlignItems(ui.Center).Wrap().Children(func() {
-		uikit.Meta(c, locales.DiffPoolCount(len(flows))).Grow(1)
-		if uikit.SecondaryButton(c, locales.OpenInDiff()).Clicked() {
-			a.openDiffTabPool()
-		}
-		if uikit.Tip(c, uikit.SecondaryButton(c, locales.AddToDiffPool()).Disabled(len(flows) == diffPoolLimit), locales.DiffPoolLimit(diffPoolLimit)).Clicked() {
-			s.addToPool(selected)
-		}
-		if uikit.SecondaryButton(c, locales.ClearPool()).Clicked() {
+	pool := see(func() []flow { return a.poolFlows() })
+	ui.Row().Style(style.Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceL)), style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center), style.Wrap(true)).Children(func() {
+		uikit.Meta(see(func() string { return locales.DiffPoolCount(len(pool())) })).Style(style.Grow(1))
+		uikit.SecondaryButton(locales.OpenInDiff()).OnClick(act(func() { a.openDiffTabPool() }))
+		uikit.Tip(uikit.SecondaryButton(locales.AddToDiffPool()).Disabled(see(func() bool { return len(pool()) == diffPoolLimit })), locales.DiffPoolLimit(diffPoolLimit)).
+			OnClick(act(func() { s.addToPool(selected) }))
+		uikit.SecondaryButton(locales.ClearPool()).OnClick(act(func() {
 			s.pool, s.poolLeft, s.poolRight = nil, "", ""
-		}
+		}))
 	})
-	if len(flows) < 2 {
-		uikit.Hint(c, locales.DiffPoolNeedsTwo()).Padding(t.Space(uikit.SpaceXL))
-		return
-	}
-	ui.Row(c).Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceL)).Gap(t.Space(uikit.SpaceM)).AlignItems(ui.Center).Wrap().Children(func() {
-		for _, f := range flows {
-			label := poolLabel(f)
-			ui.Row(c).Gap(t.Space(uikit.SpaceXS)).AlignItems(ui.Center).Children(func() {
-				uikit.Caption(c, label).TextColor(uikit.Colors(t).MutedForeground)
-				if uikit.RowIconButton(c, locales.RemoveFromPool(), locales.RemoveFromPool(), closeIcon).Clicked() {
-					s.pool = slices.DeleteFunc(s.pool, func(id int) bool { return id == f.id })
-					if s.poolLeft == label || s.poolRight == label {
-						s.poolLeft, s.poolRight = "", ""
-					}
+	ui.Show(seeing(func() bool { return len(pool()) < 2 }), func() {
+		uikit.Hint(locales.DiffPoolNeedsTwo()).Style(style.Padding(t.Space(uikit.SpaceXL)))
+	}, func() {
+		ui.Row().Style(style.Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceL)), style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center), style.Wrap(true)).Children(func() {
+			ui.For(pool, func(f flow) int { return f.id }, func(f flow) {
+				label := poolLabel(f)
+				ui.Row().Style(style.Gap(t.Space(uikit.SpaceXS)), style.Align(style.Center)).Children(func() {
+					uikit.Caption(label).Style(style.TextColor(uikit.P.MutedForeground))
+					uikit.RowIconButton(locales.RemoveFromPool(), locales.RemoveFromPool(), closeIcon).OnClick(act(func() {
+						s.pool = slices.DeleteFunc(s.pool, func(id int) bool { return id == f.id })
+						if s.poolLeft == label || s.poolRight == label {
+							s.poolLeft, s.poolRight = "", ""
+						}
+					}))
+				})
+			})
+		})
+		labels := see(func() []string {
+			flows := pool()
+			out := make([]string, len(flows))
+			for i, f := range flows {
+				out[i] = poolLabel(f)
+			}
+			return out
+		})
+		// A side keeps its capture as the retained list changes under it: a
+		// pick that left the pool falls back to the pool's first captures.
+		side := func(field *string, pick int) *ui.Signal[string] {
+			sig := ui.NewSignal(*field)
+			ui.Watch(see(func() string {
+				labels := labels()
+				if slices.Contains(labels, *field) {
+					return *field
+				}
+				if len(labels) == 0 {
+					return ""
+				}
+				return labels[min(pick, len(labels)-1)]
+			}), func(v, _ string) {
+				if v != sig.Peek() {
+					sig.Set(v)
 				}
 			})
-		}
-	})
-	labels := make([]string, len(flows))
-	for i, f := range flows {
-		labels[i] = poolLabel(f)
-	}
-	if slices.Index(labels, s.poolLeft) < 0 {
-		s.poolLeft = labels[0]
-	}
-	if slices.Index(labels, s.poolRight) < 0 || s.poolRight == s.poolLeft {
-		s.poolRight = labels[1]
-		if s.poolRight == s.poolLeft {
-			s.poolRight = labels[0]
-		}
-	}
-	ui.Column(c).Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceL)).Gap(t.Space(uikit.SpaceXS)).Children(func() {
-		for _, side := range []struct {
-			label string
-			value *string
-		}{{locales.LeftSide(), &s.poolLeft}, {locales.RightSide(), &s.poolRight}} {
-			ui.Row(c).Gap(t.Space(uikit.SpaceM)).AlignItems(ui.Center).Children(func() {
-				uikit.Meta(c, side.label).Width(70)
-				uikit.SelectLabels(c, side.value, labels, optionLabel).Label(side.label).Grow(1)
+			ui.Watch(sig.Get, func(v, _ string) {
+				if *field != v {
+					*field = v
+					changed()
+				}
 			})
+			return sig
 		}
+		left, right := side(&s.poolLeft, 0), side(&s.poolRight, 1)
+		ui.Column().Style(style.Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceL)), style.Gap(t.Space(uikit.SpaceXS))).Children(func() {
+			for _, row := range []struct {
+				label string
+				value *ui.Signal[string]
+			}{{locales.LeftSide(), left}, {locales.RightSide(), right}} {
+				ui.Row().Style(style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
+					uikit.Meta(row.label).Style(style.Width(70))
+					uikit.SelectLabels(row.value, labels, optionLabel).Label(row.label).Style(style.Grow(1))
+				})
+			}
+		})
+		pair := seeing(func() [2]int {
+			flows := pool()
+			li, ri := slices.Index(labels(), left.Get()), slices.Index(labels(), right.Get())
+			if li < 0 || ri < 0 || li >= len(flows) || ri >= len(flows) {
+				return [2]int{-1, -1}
+			}
+			return [2]int{flows[li].id, flows[ri].id}
+		})
+		ui.DynamicOn(pair.Get, func(pair [2]int) {
+			if pair[0] < 0 {
+				return
+			}
+			flows := pool()
+			li := slices.IndexFunc(flows, func(f flow) bool { return f.id == pair[0] })
+			ri := slices.IndexFunc(flows, func(f flow) bool { return f.id == pair[1] })
+			if li < 0 || ri < 0 {
+				return
+			}
+			a.compareCapturesWith(flows[li], flows[ri], nil)
+		})
 	})
-	a.compareCapturesWith(c, flows[slices.Index(labels, s.poolLeft)], flows[slices.Index(labels, s.poolRight)], nil)
 }
 
 // exportCaptureDiff writes the current inspector comparison as a unified

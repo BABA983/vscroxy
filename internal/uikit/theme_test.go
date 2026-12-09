@@ -6,6 +6,7 @@ import (
 	"testing"
 	"time"
 
+	mygostyle "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/editor"
 )
@@ -14,7 +15,7 @@ func TestThemesKeepTextReadable(t *testing.T) {
 	// WCAG relative luminance, calculated in linear sRGB after compositing
 	// translucent fills. Do not compare hex strings or derive thresholds
 	// from the palette: every theme must meet the same reading contract.
-	luminance := func(c ui.Color) float64 {
+	luminance := func(c mygostyle.Color) float64 {
 		linear := func(v uint8) float64 {
 			s := float64(v) / 255
 			if s <= 0.04045 {
@@ -28,7 +29,7 @@ func TestThemesKeepTextReadable(t *testing.T) {
 		t.Run(fmt.Sprintf("dark=%t", dark), func(t *testing.T) {
 			theme := Theme(dark)
 			p := Colors(theme)
-			check := func(name string, foreground, background ui.Color, minimum float64) {
+			check := func(name string, foreground, background mygostyle.Color, minimum float64) {
 				t.Helper()
 				lo, hi := luminance(foreground.Over(background)), luminance(background)
 				ratio := (max(lo, hi) + 0.05) / (min(lo, hi) + 0.05)
@@ -43,7 +44,7 @@ func TestThemesKeepTextReadable(t *testing.T) {
 			// Dark, so they are held to the non-text 3:1 there.
 			type swatch struct {
 				name string
-				fill ui.Color
+				fill mygostyle.Color
 			}
 			surfaces := []swatch{{"canvas", p.Background}, {"chrome", p.Window}, {"well", p.Input}}
 			var faces []swatch
@@ -59,7 +60,7 @@ func TestThemesKeepTextReadable(t *testing.T) {
 				check("keyboard focus on "+f.name, theme.Focus, f.fill, 3)
 			}
 			for _, f := range surfaces {
-				for _, signal := range []ui.Color{p.Info, p.Warning, p.Danger, p.Primary, p.Success} {
+				for _, signal := range []mygostyle.Color{p.Info, p.Warning, p.Danger, p.Primary, p.Success} {
 					check(fmt.Sprintf("signal %v on %s", signal, f.name), signal, f.fill, 4.5)
 				}
 				for _, method := range []string{"GET", "POST", "PUT", "DELETE", "PATCH", "WS"} {
@@ -67,14 +68,14 @@ func TestThemesKeepTextReadable(t *testing.T) {
 				}
 			}
 			for _, f := range faces {
-				for _, signal := range []ui.Color{p.Info, p.Warning, p.Danger, p.Primary, p.Success} {
+				for _, signal := range []mygostyle.Color{p.Info, p.Warning, p.Danger, p.Primary, p.Success} {
 					check(fmt.Sprintf("signal %v on %s", signal, f.name), signal, f.fill, 3)
 				}
 				for _, method := range []string{"GET", "POST", "PUT", "DELETE", "PATCH", "WS"} {
 					check(method+" on "+f.name, MethodColor(method, theme), f.fill, 3)
 				}
 			}
-			for _, fill := range []ui.Color{theme.Accent, theme.AccentHover, theme.AccentPressed} {
+			for _, fill := range []mygostyle.Color{theme.Accent, theme.AccentHover, theme.AccentPressed} {
 				check("primary action", theme.AccentText, fill, 4.5)
 			}
 			// A passed step fills its mark with Success and prints in
@@ -131,22 +132,22 @@ func TestFloatingScaleTokens(t *testing.T) {
 	if RadiusMenu != 6 || RadiusCard != 12 || RadiusDialog != 16 {
 		t.Fatalf("radii = %v/%v/%v, want 6/12/16", RadiusMenu, RadiusCard, RadiusDialog)
 	}
-	if len(ShadowPopover.layers) != 3 || ShadowPopover.layers[1] != (shadowLayer{0, 4, 6, -1, ui.RGBA(0, 0, 0, 0.1), ui.RGBA(0, 0, 0, 0.1)}) {
+	if len(ShadowPopover.layers) != 3 || ShadowPopover.layers[1] != (shadowLayer{0, 4, 6, -1, mygostyle.RGBA(0, 0, 0, 0.1), mygostyle.RGBA(0, 0, 0, 0.1)}) {
 		t.Fatalf("popover shadow = %+v", ShadowPopover.layers)
 	}
 	if len(ShadowDialog.layers) != 2 || ShadowDialog.layers[0].y != 10 || ShadowDialog.layers[0].blur != 15 || ShadowDialog.layers[1].spread != -4 {
 		t.Fatalf("dialog shadow = %+v", ShadowDialog.layers)
 	}
-	if ShadowMenu.layers[0].dark != ui.RGBA(255, 255, 255, 0.1) || ShadowMenu.layers[1].dark.A < 200 {
+	if ShadowMenu.layers[0].dark != mygostyle.RGBA(255, 255, 255, 0.1) || ShadowMenu.layers[1].dark.A < 200 {
 		t.Fatalf("dark menu shadow = %+v", ShadowMenu.layers)
 	}
-	if Light.Window != ui.Hex("#eff3ee") || Light.Background != ui.Hex("#f7fbf6") || Light.Input != ui.Hex("#e8ede5") {
+	if Light.Window != mygostyle.Hex("#eff3ee") || Light.Background != mygostyle.Hex("#f7fbf6") || Light.Input != mygostyle.Hex("#e8ede5") {
 		t.Fatalf("Light surfaces = %v/%v/%v", Light.Window, Light.Background, Light.Input)
 	}
-	if Dark.Window != ui.Hex("#070a08") || Dark.Background != ui.Hex("#101612") || Dark.Input != ui.Hex("#171f1a") {
+	if Dark.Window != mygostyle.Hex("#070a08") || Dark.Background != mygostyle.Hex("#101612") || Dark.Input != mygostyle.Hex("#171f1a") {
 		t.Fatalf("Dark surfaces = %v/%v/%v", Dark.Window, Dark.Background, Dark.Input)
 	}
-	if Light.Scrim != ui.RGBA(0, 0, 0, 0.35) {
+	if Light.Scrim != mygostyle.RGBA(0, 0, 0, 0.35) {
 		t.Fatalf("Light scrim = %v", Light.Scrim)
 	}
 	if got := Theme(false).TooltipDelay; got != 120*time.Millisecond {
@@ -205,18 +206,19 @@ func TestActivityStacksMeasureTotalWithoutRecoloringNormalTraffic(t *testing.T) 
 	for _, dark := range []bool{false, true} {
 		theme := Theme(dark)
 		palette := Colors(theme)
-		var selected ActivityRange
-		tt := ui.NewTester(func(c *ui.Context) {
+		selected := ui.NewSignal(ActivityRange{})
+		tt := ui.NewTester(func() {
+			c := ui.Current()
 			c.SetTheme(theme)
-			ui.Column(c).Fill().Background(theme.Background).Children(func() {
-				ActivityStrip(c, []ActivityBucket{{6, 0, 0, 4, 0}, {0, 0, 0, 5, 0}}, &selected, "10:30:05", func() {})
+			ui.Column().Style(mygostyle.Width(mygostyle.Fill), mygostyle.Height(mygostyle.Fill), mygostyle.Background(theme.Background)).Children(func() {
+				ActivityStrip(func() []ActivityBucket { return []ActivityBucket{{6, 0, 0, 4, 0}, {0, 0, 0, 5, 0}} }, selected, "10:30:05", func() {})
 			})
 		}, 400, 100)
 		plot, _ := tt.Find("Activity time range")
 		image := tt.Image()
 		for _, sample := range []struct {
 			x, y float32
-			want ui.Color
+			want mygostyle.Color
 		}{
 			// The ten-request mixed stack is taller than five errors. Only
 			// its upper four tenths are red; normal requests stay neutral.
@@ -296,7 +298,7 @@ func TestMarkdownThemeProse(t *testing.T) {
 	}
 	for i, want := range []struct {
 		size, top, bottom float32
-		weight            int
+		weight            mygostyle.Weight
 	}{
 		{1.5, 2.5, 0.5, 700},
 		{1.25, 2, 0.5, 600},
@@ -318,7 +320,7 @@ func TestEditorThemeTokenPalette(t *testing.T) {
 		th := EditorTheme(theme)
 		for _, tc := range []struct {
 			name           string
-			got            ui.Color
+			got            mygostyle.Color
 			light, hexDark string
 		}{
 			{"foreground", p.EditorForeground, "#24292e", "#e1e4e8"},
@@ -336,7 +338,7 @@ func TestEditorThemeTokenPalette(t *testing.T) {
 			if dark {
 				hex = tc.hexDark
 			}
-			if want := ui.Hex(hex); tc.got != want {
+			if want := mygostyle.Hex(hex); tc.got != want {
 				t.Errorf("dark=%t: %s = %v, want %v", dark, tc.name, tc.got, want)
 			}
 		}
@@ -345,7 +347,7 @@ func TestEditorThemeTokenPalette(t *testing.T) {
 		}
 		for _, tc := range []struct {
 			kind  editor.TokenKind
-			color ui.Color
+			color mygostyle.Color
 		}{
 			{editor.TokenKeyword, p.EditorKeyword},
 			{editor.TokenOperator, p.EditorKeyword},
@@ -390,7 +392,7 @@ func TestEditorThemeHidesCaretMarksWhenUnfocused(t *testing.T) {
 	if unfocused.ActiveLine.A != 0 || unfocused.MatchingBracket.A != 0 {
 		t.Fatalf("unfocused marks = active %v, bracket %v, want transparent", unfocused.ActiveLine, unfocused.MatchingBracket)
 	}
-	if unfocused.ActiveLine == (ui.Color{}) || unfocused.MatchingBracket == (ui.Color{}) {
+	if unfocused.ActiveLine == (mygostyle.Color{}) || unfocused.MatchingBracket == (mygostyle.Color{}) {
 		t.Fatal("a zero mark color is read as the default by the editor")
 	}
 	focused := EditorThemeFor(t0, true)

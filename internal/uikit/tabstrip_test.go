@@ -5,6 +5,7 @@ import (
 	"slices"
 	"testing"
 
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 )
 
@@ -12,8 +13,8 @@ import (
 // aside while the fixed Live tab is all there is to list.
 func TestTabStripOverflowShowsItsCount(t *testing.T) {
 	strip := func(tabs []DocumentTab) *ui.Tester {
-		tt := ui.NewTester(func(c *ui.Context) {
-			DocumentTabs(c, DocumentTabsOptions{Tabs: tabs, OnOverflow: func(ui.Element) {}})
+		tt := ui.NewTester(func() {
+			DocumentTabs(DocumentTabsOptions{Tabs: func() []DocumentTab { return tabs }, OnOverflow: func(ui.Element) {}})
 		}, 400, 32)
 		tt.Frame()
 		return tt
@@ -44,8 +45,8 @@ func TestTabStripDragReordersWithoutMovingLive(t *testing.T) {
 		{Title: "B"},
 		{Title: "C"},
 	}
-	tt := ui.NewTester(func(c *ui.Context) {
-		DocumentTabs(c, DocumentTabsOptions{Tabs: tabs, OnMove: func(from, to int) {
+	tt := ui.NewTester(func() {
+		DocumentTabs(DocumentTabsOptions{Tabs: func() []DocumentTab { return tabs }, OnMove: func(from, to int) {
 			if from < 0 || from >= len(tabs) || to < 1 || to >= len(tabs) {
 				t.Fatalf("move %d -> %d out of range", from, to)
 			}
@@ -63,13 +64,13 @@ func TestTabStripDragReordersWithoutMovingLive(t *testing.T) {
 	c, _ := tt.Find("C")
 	x0, y0 := a.X+a.W/2, a.Y+a.H/2
 	x1, y1 := c.X+40, c.Y+c.H/2
-	tt.Press(x0, y0)
+	tt.Press(ui.Point{X: x0, Y: y0}, 0)
 	for k := 1; k <= 4; k++ {
 		f := float32(k) / 4
-		tt.Move(x0+(x1-x0)*f, y0+(y1-y0)*f)
+		tt.MoveTo(ui.Point{X: x0 + (x1-x0)*f, Y: y0 + (y1-y0)*f})
 	}
 	tt.Frame() // the insertion line shows while the pointer is over C
-	tt.Release(x1, y1)
+	tt.Release(ui.Point{X: x1, Y: y1})
 	tt.Frame()
 	var titles []string
 	for _, tab := range tabs {
@@ -86,13 +87,13 @@ func TestTabStripDragReordersWithoutMovingLive(t *testing.T) {
 // A tab strip is one row, so a mouse wheel's vertical notch moves it
 // sideways rather than doing nothing.
 func TestTabStripWheelMovesSideways(t *testing.T) {
-	tt := ui.NewTester(func(c *ui.Context) {
-		ui.Row(c).Fill().Children(func() {
-			tabStripOn(c, ui.Color{}, func() {
+	tt := ui.NewTester(func() {
+		ui.Row().Style(s.Width(s.Fill), s.Height(s.Fill)).Children(func() {
+			tabStripOn(s.Color{}, func() {
 				for i := range 10 {
-					ui.Box(c).Width(100).Height(32).Label(fmt.Sprintf("tab %d", i))
+					ui.Box().Style(s.Width(100), s.Height(32)).Label(fmt.Sprintf("tab %d", i))
 				}
-			}).Fill()
+			}).Style(s.Width(s.Fill), s.Height(s.Fill))
 		})
 	}, 300, 32)
 	tt.Frame()
@@ -100,9 +101,9 @@ func TestTabStripWheelMovesSideways(t *testing.T) {
 	if !ok {
 		t.Fatal("no tab 5")
 	}
-	tt.Move(150, 16)
+	tt.MoveTo(ui.Point{X: 150, Y: 16})
 	tt.Frame()
-	tt.Wheel(150, 16, 0, 120)
+	tt.Wheel(ui.Point{X: 150, Y: 16}, 0, 120, false, 0)
 	tt.Frame()
 	after, ok := tt.Find("tab 5")
 	if !ok {

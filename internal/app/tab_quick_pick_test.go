@@ -13,6 +13,7 @@ import (
 
 	"github.com/baba983/vscroxy/internal/capture"
 	"github.com/baba983/vscroxy/internal/request"
+	"github.com/baba983/vscroxy/internal/uikit"
 	"github.com/baba983/vscroxy/locales"
 	"github.com/egoist/mygo/ui"
 )
@@ -26,11 +27,13 @@ func TestTabQuickPickFiltersAndActivates(t *testing.T) {
 	openCleanTab(a, "Settings", "https://example.test/settings")
 	a.tabPicker.open = true
 	t.Cleanup(a.stopSearch)
-	tt := ui.NewTester(a.view, 1400, 900)
-	tt.SetLocale("en-US")
+	tt := newTester(t, a.view, 1400, 900)
+	setLocale(t, tt, "en-US")
 	tt.Frame()
 	tt.Frame()
-	if !tt.HasText(locales.SearchTabs()) {
+	// The picker's field is labeled with its placeholder; a placeholder is
+	// not a text, so the field itself says the picker is open.
+	if !tt.Focused(locales.SearchTabs()) {
 		t.Fatalf("the tab picker is missing: %v", tt.Texts())
 	}
 	tt.Type("order")
@@ -51,9 +54,11 @@ func TestTabQuickPickCloseKey(t *testing.T) {
 	a := workspaceApp()
 	openCleanTab(a, "Projects", "https://example.test/projects")
 	openCleanTab(a, "Order", "https://example.test/order")
-	a.tabPicker.open, a.tabPicker.state.Query = true, "projects"
-	tt := ui.NewTester(a.view, 1400, 900)
-	tt.SetLocale("en-US")
+	a.tabPicker.state = uikit.NewQuickPickState()
+	a.tabPicker.open = true
+	a.tabPicker.state.Query.Set("projects")
+	tt := newTester(t, a.view, 1400, 900)
+	setLocale(t, tt, "en-US")
 	tt.Frame()
 	tt.Frame()
 	tt.Key(ui.Cmd, ui.KeyBackspace)
@@ -72,9 +77,11 @@ func TestTabQuickPickMatchesURL(t *testing.T) {
 	a := workspaceApp()
 	openCleanTab(a, "First", "https://example.test/home")
 	target := openCleanTab(a, "Projects", "https://example.test/v1/orders/42")
-	a.tabPicker.open, a.tabPicker.state.Query = true, "v1/orders"
-	tt := ui.NewTester(a.view, 1400, 900)
-	tt.SetLocale("en-US")
+	a.tabPicker.state = uikit.NewQuickPickState()
+	a.tabPicker.open = true
+	a.tabPicker.state.Query.Set("v1/orders")
+	tt := newTester(t, a.view, 1400, 900)
+	setLocale(t, tt, "en-US")
 	tt.Frame()
 	tt.Frame()
 	tt.Key(0, ui.KeyEnter)
@@ -90,23 +97,25 @@ func TestTabQuickPickArrowKeysAndEscape(t *testing.T) {
 	a := workspaceApp()
 	openCleanTab(a, "Projects", "https://example.test/projects")
 	openCleanTab(a, "Archive project", "https://example.test/archive")
-	a.tabPicker.open, a.tabPicker.state.Query = true, "project"
-	tt := ui.NewTester(a.view, 1400, 900)
-	tt.SetLocale("en-US")
+	a.tabPicker.state = uikit.NewQuickPickState()
+	a.tabPicker.open = true
+	a.tabPicker.state.Query.Set("project")
+	tt := newTester(t, a.view, 1400, 900)
+	setLocale(t, tt, "en-US")
 	tt.Frame()
 	tt.Frame()
-	if a.tabPicker.state.Selected != 0 {
-		t.Fatalf("selection starts at %d", a.tabPicker.state.Selected)
+	if a.tabPicker.state.Selected.Peek() != 0 {
+		t.Fatalf("selection starts at %d", a.tabPicker.state.Selected.Peek())
 	}
 	tt.Key(0, ui.KeyDown)
 	tt.Frame()
-	if a.tabPicker.state.Selected != 1 {
-		t.Fatalf("Down selected %d", a.tabPicker.state.Selected)
+	if a.tabPicker.state.Selected.Peek() != 1 {
+		t.Fatalf("Down selected %d", a.tabPicker.state.Selected.Peek())
 	}
 	tt.Key(0, ui.KeyUp)
 	tt.Frame()
-	if a.tabPicker.state.Selected != 0 {
-		t.Fatalf("Up selected %d", a.tabPicker.state.Selected)
+	if a.tabPicker.state.Selected.Peek() != 0 {
+		t.Fatalf("Up selected %d", a.tabPicker.state.Selected.Peek())
 	}
 	tt.Key(0, ui.KeyEscape)
 	tt.Frame()
@@ -125,9 +134,11 @@ func TestTabQuickPickClosedTabRestores(t *testing.T) {
 	if len(a.tabsGroup().closedIDs()) != 1 {
 		t.Fatalf("closed tabs = %v", a.tabsGroup().closedIDs())
 	}
-	a.tabPicker.open, a.tabPicker.state.Query = true, "archive"
-	tt := ui.NewTester(a.view, 1400, 900)
-	tt.SetLocale("en-US")
+	a.tabPicker.state = uikit.NewQuickPickState()
+	a.tabPicker.open = true
+	a.tabPicker.state.Query.Set("archive")
+	tt := newTester(t, a.view, 1400, 900)
+	setLocale(t, tt, "en-US")
 	tt.Frame()
 	tt.Frame()
 	if !tt.HasText(locales.RecentlyClosedGroup()) || !tt.HasText("Archive project") {
@@ -145,10 +156,9 @@ func TestTabQuickPickClosedTabRestores(t *testing.T) {
 func TestTabQuickPickCommandHasAKey(t *testing.T) {
 	a := workspaceApp()
 	openCleanTab(a, "Projects", "https://example.test/projects")
-	var c *ui.Context
-	tt := ui.NewTester(func(ctx *ui.Context) { c = ctx; a.view(ctx) }, 1200, 800)
+	tt := newTester(t, a.view, 1200, 800)
 	tt.Frame()
-	command := pick(a.actions(c), "tabs.search")
+	command := pick(a.actions(), "tabs.search")
 	if command.id != "tabs.search" || !command.enabled {
 		t.Fatalf("tabs.search = %+v", command)
 	}
@@ -157,7 +167,7 @@ func TestTabQuickPickCommandHasAKey(t *testing.T) {
 	}
 	command.run()
 	tt.Frame()
-	if !a.tabPicker.open || !tt.HasText(locales.SearchTabs()) {
+	if !a.tabPicker.open || !tt.Focused(locales.SearchTabs()) {
 		t.Fatalf("the command did not open the picker: %v", tt.Texts())
 	}
 }
@@ -167,14 +177,14 @@ func TestTabQuickPickCommandHasAKey(t *testing.T) {
 func TestRightSidebarOnlyOnRequests(t *testing.T) {
 	a := workspaceApp()
 	a.rightSidebar.open = true
-	tt := ui.NewTester(a.view, 1400, 900)
-	tt.SetLocale("en-US")
+	tt := newTester(t, a.view, 1400, 900)
+	setLocale(t, tt, "en-US")
 	tt.Frame()
 	if a.rightSidebarShown() || tt.HasText(locales.VariablesInRequest()) {
 		t.Fatal("the right sidebar showed on Live")
 	}
 	openCleanTab(a, "Find order", "https://example.test/order")
-	tt.Frame()
+	step(tt)
 	tt.Frame()
 	if !a.rightSidebarShown() || !tt.HasText(locales.VariablesInRequest()) {
 		t.Fatalf("the right sidebar did not return for a request: %v", tt.Texts())
@@ -187,17 +197,17 @@ func TestRightSidebarOnlyOnRequests(t *testing.T) {
 func TestRightSidebarDefaultsRunsForSavedRequests(t *testing.T) {
 	a := workspaceApp()
 	a.rightSidebar.open = true
-	tt := ui.NewTester(a.view, 1500, 900)
-	tt.SetLocale("en-US")
+	tt := newTester(t, a.view, 1500, 900)
+	setLocale(t, tt, "en-US")
 	openCleanTab(a, "Draft", "https://example.test/draft")
-	tt.Frame()
+	step(tt)
 	tt.Frame()
 	if a.rightSidebar.tab != rightVariables || !tt.HasText(locales.VariablesInRequest()) {
 		t.Fatalf("the draft opened panel %d, want Variables: %v", a.rightSidebar.tab, tt.Texts())
 	}
 
 	a.addDocument(savedRequest{Name: "Saved", Method: "GET", URL: "https://example.test/saved"}, "saved:sidebar")
-	tt.Frame()
+	step(tt)
 	tt.Frame()
 	if a.rightSidebar.tab != rightRuns || !tt.HasText(locales.RequestHistory()) {
 		t.Fatalf("the saved request opened panel %d, want Runs: %v", a.rightSidebar.tab, tt.Texts())
@@ -211,7 +221,7 @@ func TestRightSidebarDefaultsRunsForSavedRequests(t *testing.T) {
 		t.Fatalf("the explicit Variables choice was not kept: chosen=%t tab=%d", a.rightSidebar.chosen, a.rightSidebar.tab)
 	}
 	a.addDocument(savedRequest{Name: "Another", Method: "GET", URL: "https://example.test/another"}, "saved:another-sidebar")
-	tt.Frame()
+	step(tt)
 	tt.Frame()
 	if a.rightSidebar.tab != rightVariables {
 		t.Fatalf("another saved request reset the chosen panel to %d", a.rightSidebar.tab)
@@ -243,8 +253,8 @@ func rightSidebarApp(t *testing.T) (*app, *requestDocument) {
 func TestRightSidebarVariablesResolveAndAdd(t *testing.T) {
 	a, _ := rightSidebarApp(t)
 	a.rightSidebar.tab = 0
-	tt := ui.NewTester(a.view, 1500, 900)
-	tt.SetLocale("en-US")
+	tt := newTester(t, a.view, 1500, 900)
+	setLocale(t, tt, "en-US")
 	tt.Frame()
 	tt.Frame()
 	for _, text := range []string{locales.VariablesInRequest(), "baseUrl", "https://api.example.com", "missing", locales.NotDefinedInAnyScope(), locales.Add()} {
@@ -321,8 +331,8 @@ func TestRightSidebarCodeKeepsOrResolvesVariables(t *testing.T) {
 	a, _ := rightSidebarApp(t)
 	a.rightSidebar.tab = 1
 	a.rightSidebar.codeKeep = true
-	tt := ui.NewTester(a.view, 1500, 900)
-	tt.SetLocale("en-US")
+	tt := newTester(t, a.view, 1500, 900)
+	setLocale(t, tt, "en-US")
 	tt.Frame()
 	tt.Frame()
 	if a.rightSidebar.codeView == nil || !strings.Contains(a.rightSidebar.codeView.Buffer.String(), "{{baseUrl}}") {
@@ -366,17 +376,16 @@ func TestSearchResourceDetailHidesWhenNarrow(t *testing.T) {
 	a := searchScreenshotApp()
 	t.Cleanup(a.stopSearch)
 	a.sidebarWidth = 220
-	tt := ui.NewTester(a.view, 1400, 900)
-	tt.SetLocale("en-US")
+	tt := newTester(t, a.view, 1400, 900)
+	setLocale(t, tt, "en-US")
 	tt.Frame()
 	tt.Frame()
 	if tt.HasText("Workspace/Orders") {
 		t.Fatalf("the narrow tree kept a squeezed location: %v", tt.Texts())
 	}
 	a.sidebarWidth = 360
-	for range 2 {
-		tt.Frame()
-	}
+	step(tt)
+	tt.Frame()
 	if !tt.HasText("Workspace/Orders") {
 		t.Fatalf("the wide tree did not show the location: %v", tt.Texts())
 	}
@@ -394,8 +403,8 @@ func TestSearchPreserveCaseToggle(t *testing.T) {
 	prepareSearch(t, a, "shape", "shapeRef")
 	a.sidebarMode = sidebarSearch
 	a.searchAll.replace.open = true
-	tt := ui.NewTester(a.view, 1200, 800)
-	tt.SetLocale("en-US")
+	tt := newTester(t, a.view, 1200, 800)
+	setLocale(t, tt, "en-US")
 	tt.Frame()
 	tt.Frame()
 	if err := tt.Click(locales.PreserveCase()); err != nil {
@@ -441,10 +450,10 @@ func TestSearchScopeFilterSkipsSources(t *testing.T) {
 
 	// The chip is the same switch from the view.
 	a.searchAll.scopeOff = nil
-	tt := ui.NewTester(a.view, 1200, 800)
-	tt.SetLocale("en-US")
+	tt := newTester(t, a.view, 1200, 800)
+	setLocale(t, tt, "en-US")
 	a.sidebarMode = sidebarSearch
-	tt.Frame()
+	step(tt)
 	if err := tt.Click(locales.SearchInSource(locales.SearchScopeVariables())); err != nil {
 		t.Fatal(err)
 	}
@@ -462,8 +471,8 @@ func TestReplaceAllConfirmsBeforeWriting(t *testing.T) {
 	prepareSearch(t, a, "token", "scope")
 	a.sidebarMode = sidebarSearch
 	a.searchAll.replace.open = true
-	tt := ui.NewTester(a.view, 1200, 800)
-	tt.SetLocale("en-US")
+	tt := newTester(t, a.view, 1200, 800)
+	setLocale(t, tt, "en-US")
 	tt.Frame()
 	tt.Frame()
 	if err := tt.Click(locales.ReplaceAll()); err != nil {
@@ -473,6 +482,7 @@ func TestReplaceAllConfirmsBeforeWriting(t *testing.T) {
 	if !a.searchAll.replace.confirmOpen {
 		t.Fatal("Replace All wrote without asking")
 	}
+	tt.Frame()
 	if !tt.HasText(locales.ReplaceSearchConfirm("2", "1", "scope")) {
 		t.Fatalf("the confirmation does not name the change: %v", tt.Texts())
 	}
@@ -514,17 +524,16 @@ func TestTabQuickPickScreenshots(t *testing.T) {
 				t.Helper()
 				writeFeatureScreenshot(t, dir, name+"-"+appearance+".png", crop(img, r))
 			}
-			tester := func(a *app, width, height float32) (*ui.Tester, *ui.Context) {
+			tester := func(a *app, width, height float32) *ui.Tester {
 				t.Helper()
 				a.appearance = appearance
-				var ctx *ui.Context
-				tt := ui.NewTester(func(ctx2 *ui.Context) { ctx = ctx2; a.view(ctx2) }, int(width), int(height))
-				tt.SetLocale("en-US")
+				tt := newTester(t, a.view, width, height)
+				setLocale(t, tt, "en-US")
 				tt.SetDark(dark)
 				tt.SetScale(scale)
 				tt.Frame()
 				tt.Frame()
-				return tt, ctx
+				return tt
 			}
 			sidebar := image.Rect(0, 0, 330*scale, 1000*scale)
 
@@ -537,8 +546,10 @@ func TestTabQuickPickScreenshots(t *testing.T) {
 			closed := openCleanTab(a, "Archive project", "https://api.example.com/archive")
 			closed.composeCollection = "Workspace/API"
 			a.closeTab(requestTabID(closed), true)
-			a.tabPicker.open, a.tabPicker.state.Query = true, "proj"
-			tt, _ := tester(a, 1500, 1000)
+			a.tabPicker.state = uikit.NewQuickPickState()
+			a.tabPicker.open = true
+			a.tabPicker.state.Query.Set("proj")
+			tt := tester(a, 1500, 1000)
 			write("tab-picker", tt.Image(), tt.Image().Bounds())
 			write("tab-picker-crop", tt.Image(), image.Rect(1000*scale, 50*scale, 1480*scale, 300*scale))
 			if !tt.HasText(locales.SearchTabs()) || !tt.HasText("Create project") {
@@ -549,7 +560,7 @@ func TestTabQuickPickScreenshots(t *testing.T) {
 			// 2. The right sidebar: Variables, Code resolved and kept, Info.
 			a, d := rightSidebarApp(t)
 			a.rightSidebar.tab = 0
-			tt, _ = tester(a, 1500, 1000)
+			tt = tester(a, 1500, 1000)
 			write("right-variables", tt.Image(), tt.Image().Bounds())
 			write("right-variables-crop", tt.Image(), image.Rect(1170*scale, 0, 1500*scale, 1000*scale))
 
@@ -557,12 +568,12 @@ func TestTabQuickPickScreenshots(t *testing.T) {
 			d.composeBody = `{"order":42}`
 			a.rightSidebar.tab = 1
 			a.rightSidebar.codeKeep = false
-			tt, _ = tester(a, 1500, 1000)
+			tt = tester(a, 1500, 1000)
 			write("right-code-resolved", tt.Image(), tt.Image().Bounds())
 			write("right-code-resolved-crop", tt.Image(), image.Rect(1170*scale, 0, 1500*scale, 1000*scale))
 			write("code-panel-resolved-crop", tt.Image(), image.Rect(1170*scale, 40*scale, 1500*scale, 975*scale))
 			a.rightSidebar.codeKeep = true
-			tt, _ = tester(a, 1500, 1000)
+			tt = tester(a, 1500, 1000)
 			write("right-code-kept", tt.Image(), tt.Image().Bounds())
 			write("right-code-kept-crop", tt.Image(), image.Rect(1170*scale, 0, 1500*scale, 1000*scale))
 			write("code-panel-kept-crop", tt.Image(), image.Rect(1170*scale, 40*scale, 1500*scale, 975*scale))
@@ -577,7 +588,7 @@ func TestTabQuickPickScreenshots(t *testing.T) {
 			d.response = &capture.Flow{Status: 200, Millis: 1630, ResponseBody: `{"ok":true}`,
 				ResponseHeader: http.Header{"Content-Type": {"application/json"}}}
 			d.assetID, d.savedKey = "req_7d4fc2a3", "saved:req_7d4fc2a3"
-			tt, _ = tester(a, 1500, 1000)
+			tt = tester(a, 1500, 1000)
 			write("right-info", tt.Image(), tt.Image().Bounds())
 			write("right-info-crop", tt.Image(), image.Rect(1170*scale, 0, 1500*scale, 1000*scale))
 
@@ -585,8 +596,8 @@ func TestTabQuickPickScreenshots(t *testing.T) {
 			// is a preview: the one provenance row carries both marks.
 			d.composeBody = `{"order":43}`
 			d.response.ResponseBodySize = 9 << 20
-			tt, ctx := tester(a, 1500, 1000)
-			area := a.editorRespPane.Bounds(ctx)
+			tt = tester(a, 1500, 1000)
+			area := a.editorRespPane.Bounds()
 			write("response-status", tt.Image(), image.Rect(int(area.X)*scale, int(area.Y)*scale,
 				int(area.X+area.W)*scale, int(area.Y+100)*scale))
 			if !tt.HasText(locales.DraftChangedNotSent()) || !tt.HasText(locales.PreviewLimited()) {
@@ -605,9 +616,9 @@ func TestTabQuickPickScreenshots(t *testing.T) {
 			search.searchAll.current = 2
 			search.searchAll.scopeOff = map[searchSource]bool{searchFlows: true}
 			search.searchAll.armed = search.searchAll.request()
-			tt, _ = tester(search, 1500, 1000)
+			tt = tester(search, 1500, 1000)
 			if row, ok := tt.Find("Findme Request"); ok {
-				tt.Move(row.X+row.W/2, row.Y+row.H/2)
+				tt.MoveTo(ui.Point{X: row.X + row.W/2, Y: row.Y + row.H/2})
 			}
 			tt.Frame()
 			tt.Frame()
@@ -623,7 +634,7 @@ func TestTabQuickPickScreenshots(t *testing.T) {
 			t.Cleanup(search2.stopSearch)
 			search2.searchAll.scopeOff = map[searchSource]bool{searchEnvironments: true}
 			search2.searchAll.armed = search2.searchAll.request()
-			tt, _ = tester(search2, 1400, 900)
+			tt = tester(search2, 1400, 900)
 			write("search-scopes", tt.Image(), sidebar)
 			write("search-tree-crop", tt.Image(), image.Rect(0, 70*scale, int((search2.sidebarWidth+4)*scale), 700*scale))
 			if search2.searchAll.searches(searchEnvironments) {
@@ -639,8 +650,8 @@ func TestTabQuickPickScreenshots(t *testing.T) {
 func TestUnresolvedVariablesChipOpensTheSidebar(t *testing.T) {
 	a, d := rightSidebarApp(t)
 	a.rightSidebar.open = false
-	tt := ui.NewTester(a.view, 1500, 900)
-	tt.SetLocale("en-US")
+	tt := newTester(t, a.view, 1500, 900)
+	setLocale(t, tt, "en-US")
 	tt.Frame()
 	tt.Frame()
 	chip := locales.VariablesUnresolved(1)
@@ -659,7 +670,7 @@ func TestUnresolvedVariablesChipOpensTheSidebar(t *testing.T) {
 	}
 	d.composeURL = "https://api.example.com/v1/orders?token=abc"
 	a.rightSidebar.open = false
-	tt.Frame()
+	step(tt)
 	if tt.HasText(chip) {
 		t.Fatal("the unresolved line stayed after every name resolved")
 	}

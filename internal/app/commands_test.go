@@ -81,13 +81,14 @@ func commandTestApp(t *testing.T, s commandTestState) (*app, *ui.Context) {
 	t.Helper()
 	a := workspaceApp()
 	var c *ui.Context
-	tt := ui.NewTester(func(ctx *ui.Context) {
+	tt := newTester(t, func() {
+		ctx := ui.Current()
 		c = ctx
-		a.view(ctx)
+		a.view()
 	}, 1280, 800)
 	tt.Frame()
 	s.setup(t, a)
-	a.builds++
+	changed()
 	return a, c
 }
 
@@ -97,8 +98,8 @@ func commandTestApp(t *testing.T, s commandTestState) (*app, *ui.Context) {
 func TestKeybindingOwnersAreUnique(t *testing.T) {
 	for _, s := range commandTestStates() {
 		t.Run(s.name, func(t *testing.T) {
-			a, c := commandTestApp(t, s)
-			actions := a.actions(c)
+			a, _ := commandTestApp(t, s)
+			actions := a.actions()
 			if s.name == "undo and redo" {
 				for _, id := range []string{"edit.undo", "edit.redo"} {
 					if !pick(actions, id).enabled {
@@ -161,18 +162,18 @@ func checkShared(t *testing.T, state string, global, items []action, ids ...stri
 func TestSharedMenusFollowRegistry(t *testing.T) {
 	for _, s := range commandTestStates() {
 		t.Run(s.name, func(t *testing.T) {
-			a, c := commandTestApp(t, s)
-			global := a.actions(c)
-			checkShared(t, s.name, global, flatActions(a.moreActions(c)),
+			a, _ := commandTestApp(t, s)
+			global := a.actions()
+			checkShared(t, s.name, global, flatActions(a.moreActions()),
 				"network.client", "network.devices", "capture.export-csv", "capture.filter", "app.settings")
-			checkShared(t, s.name, global, a.captureActions(c),
+			checkShared(t, s.name, global, a.captureActions(),
 				"capture.stop", "capture.start", "tools.rules", "collection.record", "capture.filter", "edit.undo")
 			if d := a.requestDocument; d != nil {
-				checkShared(t, s.name, global, a.documentActions(c, d),
+				checkShared(t, s.name, global, a.documentActions(d),
 					"request.duplicate", "request.export-http", "request.code", "collection.settings")
 			}
 			if f, ok := a.current(); ok {
-				checkShared(t, s.name, global, a.inspectorActions(c, f), "inspector.detach", "inspector.dock")
+				checkShared(t, s.name, global, a.inspectorActions(f), "inspector.detach", "inspector.dock")
 			}
 		})
 	}
@@ -183,22 +184,22 @@ func TestSharedMenusFollowRegistry(t *testing.T) {
 // say what the reader can do to enable it.
 func TestDisabledSharedCommandsExplainWhy(t *testing.T) {
 	t.Run("no server", func(t *testing.T) {
-		a, c := commandTestApp(t, commandTestState{
+		a, _ := commandTestApp(t, commandTestState{
 			name: "capture stopped", setup: func(t *testing.T, a *app) {},
 		})
 		for _, id := range []string{"network.client", "network.devices"} {
-			x := pick(a.actions(c), id)
+			x := pick(a.actions(), id)
 			if x.enabled || x.reason != locales.StartCaptureFirst() {
 				t.Errorf("%s reason = %q, want %q", id, x.reason, locales.StartCaptureFirst())
 			}
 		}
 	})
 	t.Run("unsaved request", func(t *testing.T) {
-		a, c := commandTestApp(t, commandTestState{
+		a, _ := commandTestApp(t, commandTestState{
 			name: "editing", setup: func(t *testing.T, a *app) { openTestDraft(a) },
 		})
 		d := a.requestDocument
-		if x := pick(a.documentActions(c, d), "collection.settings"); x.enabled || x.reason != locales.SaveRequestToCollectionFirst() {
+		if x := pick(a.documentActions(d), "collection.settings"); x.enabled || x.reason != locales.SaveRequestToCollectionFirst() {
 			t.Errorf("collection.settings enabled=%v reason = %q, want %q", x.enabled, x.reason, locales.SaveRequestToCollectionFirst())
 		}
 	})
@@ -211,11 +212,10 @@ func TestDisabledSharedCommandsExplainWhy(t *testing.T) {
 func TestSendOffersToStartCaptureWhenStopped(t *testing.T) {
 	a := workspaceApp()
 	d := openTestDraft(a)
-	var c *ui.Context
-	tt := ui.NewTester(func(ctx *ui.Context) { c = ctx; a.view(ctx) }, 1280, 800)
-	tt.SetLocale("en-US")
+	tt := newTester(t, a.view, 1280, 800)
+	setLocale(t, tt, "en-US")
 	tt.Frame()
-	send := pick(a.actions(c), "request.send")
+	send := pick(a.actions(), "request.send")
 	if !send.enabled {
 		t.Fatal("Send is disabled while a draft is editable and the capture is stopped")
 	}
@@ -228,8 +228,8 @@ func TestSendOffersToStartCaptureWhenStopped(t *testing.T) {
 		t.Fatalf("Send's notice does not offer Start capture: %+v", notices)
 	}
 	d.composeWaiting = true
-	a.builds++
-	if pick(a.actions(c), "request.send").enabled {
+	changed()
+	if pick(a.actions(), "request.send").enabled {
 		t.Fatal("Send stays enabled while a send is already waiting")
 	}
 }

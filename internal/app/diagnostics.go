@@ -12,6 +12,7 @@ import (
 	"github.com/baba983/vscroxy/internal/system"
 	"github.com/baba983/vscroxy/internal/uikit"
 	"github.com/baba983/vscroxy/locales"
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/oneo-me/onevra/source/icons/lucide"
 )
@@ -24,7 +25,7 @@ type captureDiagnostics struct {
 	client int  // diagnoseMac, diagnoseDevice or diagnoseProcess
 	flowID int  // the exchange Explain was opened from; 0 uses the latest match
 	open   int  // the step whose failure evidence is open; diagnoseAuto follows the first failing one
-	reveal bool // scroll the expanded step into view next frame, once
+	reveal bool // scroll the expanded step into view on the next build, once
 	// demoRunning and demoAddr let the gallery draw the all-pass plate
 	// without starting a listener. The app always uses a.srv.
 	demoRunning bool
@@ -70,7 +71,7 @@ type diagnosticCheck struct {
 	state   checkState
 	detail  []string
 	fix     string
-	run     func(c *ui.Context)
+	run     func()
 	failure *flow // a recorded connection failure, explained in place
 }
 
@@ -120,7 +121,7 @@ func (a *app) diagnosticChecks(t *ui.Theme, target *url.URL) []diagnosticCheck {
 	}
 	checks := make([]diagnosticCheck, 0, 5)
 
-	listener := diagnosticCheck{title: locales.DiagListener(), fix: "Proxy settings…", run: func(*ui.Context) { a.openSettings(1) }}
+	listener := diagnosticCheck{title: locales.DiagListener(), fix: "Proxy settings…", run: func() { a.openSettings(1) }}
 	switch {
 	case running:
 		listener.state, listener.result, listener.fix = checkPass, locales.ListeningAddr(cmp.Or(addr, locales.ThisApp())), ""
@@ -130,7 +131,7 @@ func (a *app) diagnosticChecks(t *ui.Theme, target *url.URL) []diagnosticCheck {
 	default:
 		listener.state, listener.result = checkFail, locales.CaptureIsStopped()
 		listener.fix = "Start capture"
-		listener.run = func(*ui.Context) { go a.startCapture() }
+		listener.run = func() { go a.startCapture() }
 		listener.detail = []string{"Start capture to listen again, or open Proxy settings to change the port."}
 	}
 	checks = append(checks, listener)
@@ -153,7 +154,7 @@ func (a *app) diagnosticChecks(t *ui.Theme, target *url.URL) []diagnosticCheck {
 				proxy.result = locales.PointsAtThisAppBut()
 				proxy.detail = append([]string{"Traffic is sent to a closed port until capture starts or the system proxy is turned off."}, proxy.detail...)
 				proxy.fix = "Turn off system proxy"
-				proxy.run = func(*ui.Context) { a.setSystemProxy(false) }
+				proxy.run = func() { a.setSystemProxy(false) }
 			} else {
 				proxy.state = checkWait
 				proxy.detail = append(proxy.detail, "The system proxy is not changed while capture is stopped.")
@@ -162,10 +163,10 @@ func (a *app) diagnosticChecks(t *ui.Theme, target *url.URL) []diagnosticCheck {
 			proxy.state = checkPass
 		default:
 			proxy.state, proxy.fix = checkFail, "Turn on system proxy"
-			proxy.run = func(*ui.Context) { a.setSystemProxy(true) }
+			proxy.run = func() { a.setSystemProxy(true) }
 		}
 	case diagnoseDevice:
-		proxy.title, proxy.fix, proxy.run = locales.DiagDeviceAccess(), "Device setup…", func(*ui.Context) { a.openDevices() }
+		proxy.title, proxy.fix, proxy.run = locales.DiagDeviceAccess(), "Device setup…", func() { a.openDevices() }
 		if !running {
 			proxy.state = checkWait
 			proxy.result = locales.WaitingForCaptureToStart()
@@ -184,7 +185,7 @@ func (a *app) diagnosticChecks(t *ui.Theme, target *url.URL) []diagnosticCheck {
 			}
 		}
 	default:
-		proxy.title, proxy.fix, proxy.run = locales.DiagProcessProxy(), "Client setup…", func(*ui.Context) { a.openClientSetup() }
+		proxy.title, proxy.fix, proxy.run = locales.DiagProcessProxy(), "Client setup…", func() { a.openClientSetup() }
 		proxy.result = locales.SetByTheProcessItself()
 		proxy.detail = []string{"Client setup has an example for cURL, Node.js, Python and Go that sets the proxy and CA for one process only."}
 	}
@@ -204,7 +205,7 @@ func (a *app) diagnosticChecks(t *ui.Theme, target *url.URL) []diagnosticCheck {
 			cert.state = checkPass
 		default:
 			cert.state, cert.fix = checkFail, "Install and trust CA…"
-			cert.run = func(*ui.Context) { a.checkCertificate(true) }
+			cert.run = func() { a.checkCertificate(true) }
 			cert.detail = []string{"Clients with their own trust store (Firefox, Java, Node.js, Python) need the CA added separately."}
 		}
 	default:
@@ -213,8 +214,8 @@ func (a *app) diagnosticChecks(t *ui.Theme, target *url.URL) []diagnosticCheck {
 			fingerprint := fmt.Sprintf("%X", sha256.Sum256(a.srv.CACertificate()))
 			cert.detail = []string{"CA SHA-256 " + fingerprint}
 			cert.fix = "Copy CA fingerprint"
-			cert.run = func(c *ui.Context) {
-				c.Services().WriteClipboard(fingerprint)
+			cert.run = func() {
+				ui.Current().Clipboard().SetText(fingerprint)
 				a.done(locales.CopiedCaFingerprint())
 			}
 		}
@@ -231,7 +232,7 @@ func (a *app) diagnosticChecks(t *ui.Theme, target *url.URL) []diagnosticCheck {
 		decrypt.state, decrypt.result = checkFail, locales.IsNotInDecryptionList(target.Hostname())
 		decrypt.fix = "Decrypt this host"
 		host := target.Hostname()
-		decrypt.run = func(*ui.Context) { a.decryptHost(host) }
+		decrypt.run = func() { a.decryptHost(host) }
 	}
 	checks = append(checks, decrypt)
 
@@ -269,7 +270,7 @@ func (a *app) trafficCheck(target *url.URL, https bool) diagnosticCheck {
 	}
 	inspect := func(f *flow) {
 		id := f.id
-		check.fix, check.run = fmt.Sprintf("Inspect #%d", id), func(*ui.Context) { a.inspectCapture(id) }
+		check.fix, check.run = fmt.Sprintf("Inspect #%d", id), func() { a.inspectCapture(id) }
 	}
 	if !running {
 		// The count belongs to this run, but a failure that Explain was
@@ -315,66 +316,83 @@ func (a *app) trafficCheck(target *url.URL, https bool) diagnosticCheck {
 	return check
 }
 
-func (a *app) diagnosticsView(c *ui.Context, t *ui.Theme) {
+func (a *app) diagnosticsView(t *ui.Theme) {
 	d := &a.diagnostics
-	ui.Scroll(c).Grow(1).MinHeight(0).Padding(t.Space(uikit.Space2XL)).Children(func() {
-		ui.Column(c).FillWidth().MaxWidth(uikit.SettingsWidth).Gap(t.Space(uikit.SpaceXL)).Children(func() {
-			ui.Column(c).Gap(t.Space(uikit.SpaceXS)).Children(func() {
-				uikit.Display(c, locales.ConnectionDiagnostics())
-				uikit.Hint(c, locales.ChecksWhatLiesBetweenA())
+	ui.ScrollView().Style(style.Grow(1), style.MinHeight(0), style.Padding(t.Space(uikit.Space2XL))).Children(func() {
+		ui.Column().Style(style.Width(style.Fill), style.MaxWidth(uikit.SettingsWidth), style.Gap(t.Space(uikit.SpaceXL))).Children(func() {
+			ui.Column().Style(style.Gap(t.Space(uikit.SpaceXS))).Children(func() {
+				uikit.Display(locales.ConnectionDiagnostics())
+				uikit.Hint(locales.ChecksWhatLiesBetweenA())
 			})
-			ui.Row(c).Gap(t.Space(uikit.SpaceL)).AlignItems(ui.Center).Wrap().Children(func() {
-				if uikit.Segmented(c, &d.client, locales.ThisMac(), locales.PhoneOrTablet(), locales.OneProcess()).Changed() {
+			ui.Row().Style(style.Gap(t.Space(uikit.SpaceL)), style.Align(style.Center), style.Wrap(true)).Children(func() {
+				client := bound(&d.client)
+				ui.Watch(client.Get, func(v, prev int) {
+					// The first run is the signal's own value, not a choice:
+					// resetting there would close the step Explain opened.
+					if v == prev {
+						return
+					}
 					d.open = diagnoseAuto
-				}
+					changed()
+				})
+				uikit.Segmented(client, locales.ThisMac(), locales.PhoneOrTablet(), locales.OneProcess())
 			})
-			ui.Row(c).Gap(t.Space(uikit.SpaceM)).AlignItems(ui.Center).Children(func() {
-				if uikit.Input(c, &d.target).Label(locales.TargetUrl()).Placeholder("https://api.example.com/").Grow(1).MinWidth(uikit.WidthFieldWide).Changed() {
-					d.flowID, d.open = 0, diagnoseAuto
-				}
-				if uikit.SecondaryButtonBusy(c, locales.CheckAgain(), a.systemProxy.checking || a.systemProxy.applying || a.certificate.checking).Clicked() {
-					a.refreshDiagnostics()
-				}
-				if uikit.SecondaryButton(c, locales.ExportDiagnostics()).Clicked() {
+			ui.Row().Style(style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
+				uikit.Input(bound(&d.target)).Placeholder("https://api.example.com/").Label(locales.TargetUrl()).
+					Style(style.Grow(1), style.MinWidth(uikit.WidthFieldWide)).
+					OnChange(act(func() {
+						d.flowID, d.open = 0, diagnoseAuto
+					}))
+				uikit.SecondaryButtonBusy(locales.CheckAgain(), see(func() bool {
+					return a.systemProxy.checking || a.systemProxy.applying || a.certificate.checking
+				})).OnClick(act(a.refreshDiagnostics))
+				uikit.SecondaryButton(locales.ExportDiagnostics()).OnClick(act(func() {
 					if u, err := url.Parse(strings.TrimSpace(d.target)); err == nil {
 						a.chooseDiagnosticsExport(t, u)
 					}
+				}))
+			})
+			// The checks read the live session — the listener, the OS proxy,
+			// the certificate, the rules and what was captured — so they are
+			// made anew as the model ticks, below the field they are for.
+			ui.Dynamic(func() {
+				modelRev.Get()
+				u, err := url.Parse(strings.TrimSpace(d.target))
+				if err != nil || u.Hostname() == "" || u.User != nil || (u.Scheme != "http" && u.Scheme != "https") {
+					uikit.Body(locales.EnterAnHttpOrHttps()).Style(style.TextColor(uikit.P.Warning))
+					return
+				}
+				checks := a.diagnosticChecks(t, u)
+				first := -1 // the first problem step: its fix is the one to press
+				for i, check := range checks {
+					if check.state == checkFail || check.state == checkWarn {
+						first = i
+						break
+					}
+				}
+				open := d.open
+				if open == diagnoseAuto {
+					open = first
+				}
+				for i, check := range checks {
+					a.diagnosticRow(t, i, check, i == first, i == open)
 				}
 			})
-			u, err := url.Parse(strings.TrimSpace(d.target))
-			if err != nil || u.Hostname() == "" || u.User != nil || (u.Scheme != "http" && u.Scheme != "https") {
-				uikit.Body(c, locales.EnterAnHttpOrHttps()).TextColor(t.Warning)
-				return
-			}
-			checks := a.diagnosticChecks(t, u)
-			first := -1 // the first problem step: its fix is the one to press
-			for i, check := range checks {
-				if check.state == checkFail || check.state == checkWarn {
-					first = i
-					break
-				}
-			}
-			open := d.open
-			if open == diagnoseAuto {
-				open = first
-			}
-			for i, check := range checks {
-				a.diagnosticRow(c, t, i, check, i == first, i == open)
-			}
 		})
 	})
 }
 
-func (a *app) diagnosticRow(c *ui.Context, t *ui.Theme, i int, check diagnosticCheck, primary, expanded bool) {
+func (a *app) diagnosticRow(t *ui.Theme, i int, check diagnosticCheck, primary, expanded bool) {
+	c := ui.Current()
 	d := &a.diagnostics
-	icon, color := checkWaitIcon, t.TextMuted
+	icon, color := checkWaitIcon, style.Palette.TextMuted
 	switch check.state {
 	case checkPass:
-		icon, color = checkPassIcon, t.Success
+		icon, color = checkPassIcon, uikit.P.Success
 	case checkWarn:
-		icon, color = checkWarnIcon, t.Warning
+		icon, color = checkWarnIcon, uikit.P.Warning
 	case checkFail:
-		icon, color = checkFailIcon, t.Danger
+		icon, color = checkFailIcon, uikit.P.Danger
 	}
 	var tipParts []string
 	if len(check.detail) > 0 {
@@ -386,8 +404,8 @@ func (a *app) diagnosticRow(c *ui.Context, t *ui.Theme, i int, check diagnosticC
 	}
 	tip := strings.Join(tipParts, "\n\n")
 	expandable := check.failure != nil || len(check.detail) > 0
-	uikit.SettingsCard(c, "", func() {
-		row := uikit.RowButton(c, check.title).FillWidth().Height(uikit.SettingsRowHeight).Padding(0, t.Space(uikit.SpaceXL)).Gap(t.Space(uikit.SpaceL))
+	uikit.SettingsCard("", func() {
+		row := uikit.RowButton(check.title).Style(style.Width(style.Fill), style.Height(uikit.SettingsRowHeight), style.Padding(0, t.Space(uikit.SpaceXL)), style.Gap(t.Space(uikit.SpaceL)))
 		row.Children(func() {
 			// A row that does not expand keeps the disclosure's slot empty, so
 			// its status mark and title sit where the other rows' do.
@@ -396,16 +414,16 @@ func (a *app) diagnosticRow(c *ui.Context, t *ui.Theme, i int, check diagnosticC
 				if expanded {
 					arrow = chevronIcon
 				}
-				ui.Icon(c, arrow).Size(uikit.IconInline, uikit.IconInline).TextColor(t.TextMuted)
+				ui.Icon(arrow).Style(style.Width(uikit.IconInline), style.Height(uikit.IconInline), style.TextColor(style.Palette.TextMuted))
 			} else {
-				ui.Box(c).Size(uikit.IconInline, uikit.IconInline)
+				ui.Box().Style(style.Width(uikit.IconInline), style.Height(uikit.IconInline))
 			}
-			ui.Icon(c, icon).Size(uikit.IconLarge, uikit.IconLarge).TextColor(color)
-			ui.Column(c).Grow(1).MinWidth(0).Gap(0).Children(func() {
-				uikit.Body(c, strconv.Itoa(i+1)+".  "+check.title).FontWeight(500)
-				status := uikit.Small(c, check.result).TextColor(color).SingleLine()
+			ui.Icon(icon).Style(style.Width(uikit.IconLarge), style.Height(uikit.IconLarge), style.TextColor(color))
+			ui.Column().Style(style.Grow(1), style.MinWidth(0), style.Gap(0)).Children(func() {
+				uikit.Body(strconv.Itoa(i+1) + ".  " + check.title).Style(style.FontWeight(style.Weight(500)))
+				status := uikit.Small(check.result).Style(style.TextColor(color), style.SingleLine(true))
 				if tip != "" {
-					uikit.Tip(c, status, tip)
+					uikit.Tip(status, tip)
 				}
 			})
 			if check.fix != "" {
@@ -413,39 +431,43 @@ func (a *app) diagnosticRow(c *ui.Context, t *ui.Theme, i int, check diagnosticC
 				if primary {
 					button = uikit.PrimaryButton
 				}
-				if button(c, check.fix).Clicked() && check.run != nil {
-					check.run(c)
-				}
+				button(check.fix).OnClick(act(func() {
+					if check.run != nil {
+						check.run()
+					}
+				}))
 			}
 		})
-		if row.Clicked() && expandable {
-			if expanded {
-				d.open = diagnoseNone
-			} else {
-				d.open, d.reveal = i, true
-			}
+		if expandable {
+			row.OnClick(act(func() {
+				if expanded {
+					d.open = diagnoseNone
+				} else {
+					d.open, d.reveal = i, true
+				}
+			}))
 		}
 		if !expanded || !expandable {
 			return
 		}
 		// The details take the row's disclosure and status slots, so their
 		// column starts where the title's does.
-		details := ui.Row(c).Padding(0, t.Space(uikit.SpaceXL), t.Space(uikit.SpaceL), t.Space(uikit.SpaceXL)).Gap(t.Space(uikit.SpaceL))
+		details := ui.Row().Style(style.Padding(0, t.Space(uikit.SpaceXL), t.Space(uikit.SpaceL), t.Space(uikit.SpaceXL)), style.Gap(t.Space(uikit.SpaceL)))
 		if d.reveal {
 			c.CloseToast("") // an earlier toast would cover the fix buttons
-			details.ScrollIntoView()
+			details.ScrollIntoView(ui.ScrollIntoViewOptions{})
 			d.reveal = false
 		}
 		details.Children(func() {
-			ui.Box(c).Size(uikit.IconInline, uikit.IconInline).Shrink(0)
-			ui.Box(c).Size(uikit.IconLarge, uikit.IconLarge).Shrink(0)
-			ui.Column(c).Grow(1).MinWidth(0).Gap(t.Space(uikit.SpaceM)).Children(func() {
+			ui.Box().Style(style.Width(uikit.IconInline), style.Height(uikit.IconInline), style.NoShrink(true))
+			ui.Box().Style(style.Width(uikit.IconLarge), style.Height(uikit.IconLarge), style.NoShrink(true))
+			ui.Column().Style(style.Grow(1), style.MinWidth(0), style.Gap(t.Space(uikit.SpaceM))).Children(func() {
 				if check.failure != nil {
-					a.explainFailure(c, t, *check.failure)
+					a.explainFailure(t, *check.failure)
 					return
 				}
 				for _, line := range check.detail {
-					uikit.Body(c, line)
+					uikit.Body(line)
 				}
 			})
 		})
@@ -454,23 +476,24 @@ func (a *app) diagnosticRow(c *ui.Context, t *ui.Theme, i int, check diagnosticC
 
 // explainFailure is a recorded connection failure in words. Causes are
 // possibilities; the observed error is the only fact.
-func (a *app) explainFailure(c *ui.Context, t *ui.Theme, f flow) {
+func (a *app) explainFailure(t *ui.Theme, f flow) {
+	c := ui.Current()
 	e := f.conn.explanation()
-	ui.Column(c).Padding(t.Space(uikit.SpaceL)).Gap(t.Space(uikit.SpaceM)).Radius(uikit.RadiusPanel).Background(t.Danger.Alpha(0.06)).Border(1, t.Danger.Alpha(0.2)).Children(func() {
-		uikit.Label(c, locales.ObservedFailure(cmp.Or(f.conn.errorStage, locales.UnknownStage())))
-		uikit.Body(c, e.title).FontWeight(500)
-		uikit.DataMeta(c, f.conn.error).TextColor(t.Danger).Selectable()
-		uikit.Hint(c, e.summary)
-		uikit.Body(c, locales.PossibleCausesNotConfirmed()).FontWeight(500)
-		uikit.Hint(c, e.causes)
-		uikit.Body(c, locales.WhatToTry()).FontWeight(500)
-		uikit.Body(c, e.steps)
-		ui.Row(c).Gap(t.Space(uikit.SpaceM)).AlignItems(ui.Center).Children(func() {
-			uikit.Meta(c, locales.ReviewUrlsAddressesAndRaw()).Grow(1)
-			if uikit.SecondaryButton(c, locales.CopyDiagnostics()).Clicked() {
-				c.Services().WriteClipboard(f.connectionDiagnostics())
+	ui.Column().Style(style.Padding(t.Space(uikit.SpaceL)), style.Gap(t.Space(uikit.SpaceM)), style.Radius(uikit.RadiusPanel), style.Background(uikit.P.Danger.Alpha(0.06)), style.BorderWidth(1), style.BorderColor(uikit.P.Danger.Alpha(0.2))).Children(func() {
+		uikit.Label(locales.ObservedFailure(cmp.Or(f.conn.errorStage, locales.UnknownStage())))
+		uikit.Body(e.title).Style(style.FontWeight(style.Weight(500)))
+		uikit.DataMeta(f.conn.error).Style(style.TextColor(uikit.P.Danger)).Selectable()
+		uikit.Hint(e.summary)
+		uikit.Body(locales.PossibleCausesNotConfirmed()).Style(style.FontWeight(style.Weight(500)))
+		uikit.Hint(e.causes)
+		uikit.Body(locales.WhatToTry()).Style(style.FontWeight(style.Weight(500)))
+		uikit.Body(e.steps)
+		ui.Row().Style(style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
+			uikit.Meta(locales.ReviewUrlsAddressesAndRaw()).Style(style.Grow(1))
+			uikit.SecondaryButton(locales.CopyDiagnostics()).OnClick(act(func() {
+				c.Clipboard().SetText(f.connectionDiagnostics())
 				a.done(locales.CopiedConnectionDiagnostics())
-			}
+			}))
 		})
 	})
 }

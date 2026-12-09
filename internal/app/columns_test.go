@@ -13,13 +13,13 @@ import (
 
 // The header menu is the table's column manager: the traffic's headers become
 // columns in one click, a column hides without losing its definition, and the
-// reset puts the default table back. Submenu items are chosen through the
-// tester's menu tree: a drawn submenu of a table header is laid out in more
-// than one place, so clicking its label by rectangle picks the wrong one.
+// reset puts the default table back. Submenu items are chosen by label, as
+// pickMenu does: the menu is drawn in the window, where a tester clicks what
+// it shows.
 func TestHeaderMenuAddsATrafficHeaderColumnAndHidesIt(t *testing.T) {
 	a := workspaceApp()
 	a.flows[0].reqHeader.Set("X-Trace", "trace-1")
-	tt := ui.NewTester(a.view, 1920, 900)
+	tt := newTester(t, a.view, 1920, 900)
 	tt.Frame()
 	column := customColumn{Source: sourceRequestHeader, Name: "X-Trace"}
 	open := func() {
@@ -29,7 +29,7 @@ func TestHeaderMenuAddsATrafficHeaderColumnAndHidesIt(t *testing.T) {
 		}
 	}
 	open()
-	if err := tt.ChooseMenuItem("Request headers", "X-Trace"); err != nil {
+	if err := pickMenu(tt, "Request headers", "X-Trace"); err != nil {
 		t.Fatal(err)
 	}
 	tt.Frame()
@@ -42,7 +42,7 @@ func TestHeaderMenuAddsATrafficHeaderColumnAndHidesIt(t *testing.T) {
 	// The same header again hides its column and keeps the definition, so a
 	// column is never lost by unchecking it.
 	open()
-	if err := tt.ChooseMenuItem("Request headers", "X-Trace"); err != nil {
+	if err := pickMenu(tt, "Request headers", "X-Trace"); err != nil {
 		t.Fatal(err)
 	}
 	tt.Frame()
@@ -55,15 +55,19 @@ func TestHeaderMenuAddsATrafficHeaderColumnAndHidesIt(t *testing.T) {
 	if slices.ContainsFunc(a.captureColumns(), func(col captureColumn) bool { return col.id == column.id() }) {
 		t.Fatal("CSV export kept a hidden column")
 	}
-	// The column's own header still removes it for good.
+	// The column's own header still removes it for good. The table lays the
+	// column out past its right edge, so click the part of the header the
+	// table shows rather than its middle, which the inspector covers.
 	open()
-	if err := tt.ChooseMenuItem("Request headers", "X-Trace"); err != nil {
+	if err := pickMenu(tt, "Request headers", "X-Trace"); err != nil {
 		t.Fatal(err)
 	}
 	tt.Frame()
-	if err := tt.RightClick("X-Trace (request)"); err != nil {
-		t.Fatal(err)
+	header, ok := tt.Find("X-Trace (request)")
+	if !ok {
+		t.Fatalf("the column shown again has no header: %v", tt.Texts())
 	}
+	tt.RightClickAt(ui.Point{X: header.X + 20, Y: header.Y + header.H/2})
 	if err := chooseMenu(tt, "Remove “X-Trace (request)” column"); err != nil {
 		t.Fatal(err)
 	}
@@ -77,7 +81,7 @@ func TestHeaderMenuResetRestoresTheDefaultTable(t *testing.T) {
 	a.hiddenColumns = []string{"status"}
 	a.customColumns = []customColumn{{Source: sourceRequestHeader, Name: "X-Trace"}}
 	a.columns.Order = []string{"method", "id"}
-	tt := ui.NewTester(a.view, 1920, 900)
+	tt := newTester(t, a.view, 1920, 900)
 	tt.Frame()
 	if err := tt.RightClick("Host"); err != nil {
 		t.Fatal(err)
@@ -105,7 +109,7 @@ func TestHeaderMenuReadsABodyColumnShownAgain(t *testing.T) {
 	column := customColumn{Source: sourceResponseJSON, Name: "/data/user/id"}
 	a.customColumns = []customColumn{column}
 	a.hiddenColumns = []string{column.id()}
-	tt := ui.NewTester(a.view, 1440, 860)
+	tt := newTester(t, a.view, 1440, 860)
 	tt.Frame()
 	if err := tt.RightClick("Host"); err != nil {
 		t.Fatal(err)
@@ -131,7 +135,7 @@ func TestHeaderMenuReadsABodyColumnShownAgain(t *testing.T) {
 // it make the room.
 func TestCaptureTableKeepsTheClientBesideTheInspector(t *testing.T) {
 	a := workspaceApp()
-	tt := ui.NewTester(a.view, 1280, 800)
+	tt := newTester(t, a.view, 1280, 800)
 	tt.Frame()
 	if !a.workbench.sideBySide {
 		t.Fatal("the default 1280x800 window does not put the inspector beside the list")
@@ -163,7 +167,7 @@ func TestCaptureTableNarrowListGivesUpRemoteThenClient(t *testing.T) {
 		{520, false, false},
 	} {
 		a := workspaceApp()
-		tt := ui.NewTester(a.view, tc.width, 800)
+		tt := newTester(t, a.view, float32(tc.width), 800)
 		tt.Frame()
 		if got := tt.HasText("Remote IP"); got != tc.remote {
 			t.Errorf("at %d px: Remote IP shown = %v, want %v (%v)", tc.width, got, tc.remote, tt.Texts())
@@ -186,7 +190,7 @@ func TestHeaderMenuAddsOptionalColumns(t *testing.T) {
 		{Name: "Wait", DurationNS: 30_000_000},
 		{Name: "Receive", DurationNS: 28_000_000},
 	}}
-	tt := ui.NewTester(a.view, 1920, 900)
+	tt := newTester(t, a.view, 1920, 900)
 	tt.Frame()
 	if tt.HasText("Latency") || tt.HasText("SSL") {
 		t.Fatalf("an optional column is in the table before it is chosen: %v", tt.Texts())
@@ -194,7 +198,7 @@ func TestHeaderMenuAddsOptionalColumns(t *testing.T) {
 	if err := tt.RightClick("Host"); err != nil {
 		t.Fatal(err)
 	}
-	if err := tt.ChooseMenuItem("Timing", "Latency"); err != nil {
+	if err := pickMenu(tt, "Timing", "Latency"); err != nil {
 		t.Fatal(err)
 	}
 	tt.Frame()
@@ -234,7 +238,7 @@ func TestOptionalColumnsShowMeasuredValues(t *testing.T) {
 	}}
 	// A capture without a trace falls back to the aggregate wait and download.
 	a.flows[1].wait, a.flows[1].download = 40, 60
-	tt := ui.NewTester(a.view, 2400, 900)
+	tt := newTester(t, a.view, 2400, 900)
 	tt.Frame()
 	for _, want := range []string{"30 ms", "2 ms", "28 ms", "40 ms", "60 ms", "8.8 KB", "1.2 KB", "2.3 KB", "checkout regression"} {
 		if !tt.HasText(want) {

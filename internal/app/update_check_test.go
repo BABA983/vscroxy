@@ -171,7 +171,10 @@ func TestDismissedUpdateNoticeStillAppearsForManualCheck(t *testing.T) {
 
 func TestManualUpdateCheckHasAStableCommand(t *testing.T) {
 	a := workspaceApp()
-	x := pick(a.actions(nil), "app.checkForUpdates")
+	// The commands are built in the window, as its menus and shortcuts read
+	// them; a window is made so the same list can be asked here.
+	newTester(t, a.view, 1280, 800)
+	x := pick(a.actions(), "app.checkForUpdates")
 	if x.id != "app.checkForUpdates" || !x.enabled || x.label != locales.CheckForUpdatesNow() {
 		t.Fatalf("command = %+v", x)
 	}
@@ -192,7 +195,7 @@ func whatsNewApp(t *testing.T, previous string) (*app, string) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	return &app{settingsPath: path, saved: saved, lastRunVersion: saved.LastRunVersion, settingsReadable: true}, path
+	return &app{chosen: ui.NewSet[int](), settingsPath: path, saved: saved, lastRunVersion: saved.LastRunVersion, settingsReadable: true}, path
 }
 
 func TestWhatsNewShowsOnceAndRecordsTheRunningVersion(t *testing.T) {
@@ -217,7 +220,7 @@ func TestWhatsNewShowsOnceAndRecordsTheRunningVersion(t *testing.T) {
 
 	// The next launch has this version as its last known one: the notice
 	// does not come back, and the file keeps the same value.
-	next := &app{settingsPath: path, saved: saved, lastRunVersion: saved.LastRunVersion, settingsReadable: true}
+	next := &app{chosen: ui.NewSet[int](), settingsPath: path, saved: saved, lastRunVersion: saved.LastRunVersion, settingsReadable: true}
 	next.offerWhatsNew()
 	if len(next.notices) != 0 {
 		t.Fatalf("the same version showed a notice: %+v", next.notices)
@@ -269,7 +272,7 @@ func TestWhatsNewLeavesUnreadableSettingsUntouched(t *testing.T) {
 	if err := os.WriteFile(path, []byte(damaged), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	a := &app{settingsPath: path}
+	a := &app{chosen: ui.NewSet[int](), settingsPath: path}
 	a.offerWhatsNew()
 	data, err := os.ReadFile(path)
 	if err != nil || string(data) != damaged {
@@ -281,11 +284,15 @@ func TestWhatsNewLeavesUnreadableSettingsUntouched(t *testing.T) {
 }
 
 func TestWhatsNewActionOpensTheReleasePageThroughTheWindow(t *testing.T) {
-	a, _ := whatsNewApp(t, "0.0.9")
+	a := workspaceApp()
+	a.settingsPath = filepath.Join(t.TempDir(), "settings.json")
+	a.settingsReadable = true
+	a.lastRunVersion = "0.0.9"
 	a.offerWhatsNew()
 	label := locales.In("en-US").ViewReleaseNotes()
-	tt := ui.NewTester(func(c *ui.Context) { a.showNotices(c) }, 800, 600)
-	tt.SetLocale("en-US")
+	tt := newTester(t, a.view, 1280, 800)
+	setLocale(t, tt, "en-US")
+	tt.Frame()
 	tt.Frame()
 	if err := tt.Click(label); err != nil {
 		t.Fatalf("click %q: %v (texts %v)", label, err, tt.Texts())
@@ -415,4 +422,71 @@ func TestManualCheckIgnoresARequestWhileOneIsInFlight(t *testing.T) {
 	if got := calls.Load(); got != 2 {
 		t.Fatalf("lookup calls = %d after a completed check, want 2", got)
 	}
+}
+
+// The update dialog shows the download as it goes. Cancel stops a download
+// and closes the dialog; once every byte is in, Cancel is disabled and a
+// finished install restarts the app.
+func TestUpdateDialogCancelsTheDownloadOnly(t *testing.T) {
+	a := workspaceApp()
+	a.visible, a.picked = nil, -1
+	// The worker's updates reach this goroutine as they reach the UI thread.
+	main := make(chan func(), 64)
+	a.quitOnMain = func(fn func()) { main <- fn }
+	tt := newTester(t, a.view, 1280, 800)
+	until := func(what string, done func() bool) {
+		t.Helper()
+		timeout := time.After(10 * time.Second)
+		for !done() {
+			select {
+			case fn := <-main:
+				fn()
+			case <-timeout:
+				t.Fatal(what)
+			}
+		}
+		tt.Frame()
+	}
+	progress := make(chan func(int64, int64), 1)
+	finish := make(chan error)
+	found := &appUpdate{version: "999.0.0", install: func(ctx context.Context, report func(int64, int64)) error {
+		progress <- report
+		select {
+		case err := <-finish:
+			return err
+		case <-ctx.Done():
+			return ctx.Err()
+		}
+	}}
+
+	a.installUpdate(found)
+	(<-progress)(400<<10, 1100<<10)
+	until("the download status never arrived", func() bool { return a.updateRun.done > 0 })
+	if !tt.HasText(locales.UpdateDownloading("400.0 KB", "1.1 MB")) {
+		t.Fatalf("the dialog lacks the download status: %q", tt.Texts())
+	}
+	if err := tt.Click(locales.Cancel()); err != nil {
+		t.Fatal(err)
+	}
+	until("Cancel did not stop the download", func() bool { return !a.updateInstalling })
+	tt.Advance(300 * time.Millisecond) // the dialog's exit
+	if a.updateRun.open || tt.HasText(locales.InstallingUpdate("999.0.0")) || a.relaunchAfterQuit {
+		t.Fatalf("a cancelled download left %+v; texts %v", a.updateRun, tt.Texts())
+	}
+
+	a.installUpdate(found)
+	(<-progress)(1100<<10, 1100<<10)
+	until("the finished download never arrived", func() bool { return a.updateRun.downloaded() })
+	_ = tt.Click(locales.Cancel())
+	tt.Frame()
+	if !tt.HasText(locales.UpdateInstallingStep()) || !a.updateInstalling {
+		t.Fatalf("Cancel stopped a finished download: %q", tt.Texts())
+	}
+	finish <- nil
+	until("the install did not finish", func() bool { return a.updateRun.restarting })
+	if !tt.HasText(locales.UpdateRestarting()) {
+		t.Fatalf("the dialog lacks Restarting: %q", tt.Texts())
+	}
+	// The quit and relaunch that follow are TestInstalledUpdateRelaunches….
+	until("the install did not ask for a relaunch", func() bool { return a.relaunchAfterQuit })
 }

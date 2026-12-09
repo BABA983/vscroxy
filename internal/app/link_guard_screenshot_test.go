@@ -36,13 +36,18 @@ func TestLinkGuardScreenshots(t *testing.T) {
 		for _, variant := range variants {
 			t.Run(appearance+"-"+variant.name, func(t *testing.T) {
 				a := snapshotApp()
-				var c *ui.Context
-				tt := ui.NewTester(func(ctx *ui.Context) { c = ctx; a.view(ctx) }, 1440, 900)
-				tt.SetLocale("en-US")
+				tt := newTester(t, a.view, 1440, 900)
+				setLocale(t, tt, "en-US")
 				tt.SetDark(dark)
 				tt.SetScale(2)
 				tt.Frame()
-				a.openCapturedLink(c, variant.url)
+				// openCapturedLink reads the window it opens the URL in, so
+				// it runs from the window's queue, as a click handler does.
+				c := a.uiContext.Load()
+				if c == nil {
+					t.Fatal("the app has no window context")
+				}
+				c.Post(func() { a.openCapturedLink(variant.url) })
 				tt.Frame()
 				if !tt.HasText(variant.url) || !tt.HasText(locales.ExternalLinkConfirmationTitle()) {
 					t.Fatalf("the dialog is missing the full target: %q", tt.Texts())

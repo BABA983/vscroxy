@@ -15,6 +15,7 @@ import (
 	"github.com/baba983/vscroxy/internal/request"
 	"github.com/baba983/vscroxy/internal/uikit"
 	"github.com/baba983/vscroxy/locales"
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/editor"
 )
@@ -34,8 +35,7 @@ type mcpDocument struct {
 	recorded     *mcpSession
 	tab          int
 	responseTab  int
-	catalog      ui.ListState // the catalog's rows, built as they come into view
-	catalogRow   int          // the row the pointer picked
+	catalogRow   int // the row the pointer picked
 	toolTab      int
 	selected     int
 	problem      string
@@ -48,7 +48,6 @@ type mcpDocument struct {
 	schemaReader *editor.State
 	schemaFor    string
 	split        float32
-	list         ui.ListState
 	resultFor    string
 	resultBmp    []*ui.Bitmap
 	resultErr    []string
@@ -136,6 +135,7 @@ func (a *app) connectMCP(d *requestDocument) {
 		a.mcpConsent = mcpConsentState{open: true, d: d, plan: plan, shape: shape, full: full,
 			valuesChanged: len(changed) > 0, changed: changed}
 		a.dialogs.arrive(dialogMCPConsent)
+		a.invalidate()
 		if a.attention != nil {
 			item := consentAttention()
 			item.id = consentAttentionID(shape)
@@ -254,99 +254,136 @@ func mcpSchemaValue(property map[string]any) any {
 	return nil
 }
 
-func (a *app) mcpEditor(c *ui.Context, t *ui.Theme, d *requestDocument) {
+// mcpVariableInput is variableInput with a placeholder, which the input must
+// take before its field face wraps it.
+func (a *app) mcpVariableInput(key string, value *string, placeholder, label, collection string) ui.Element {
+	in := uikit.InputControl(bound(value)).Placeholder(placeholder)
+	el := in.Label(label)
+	a.attachVariables(in, key, value, label, collection, false, nil)
+	return uikit.FieldFace(el)
+}
+
+func (a *app) mcpEditor(t *ui.Theme, d *requestDocument) {
 	u := d.mcpState()
-	s := u.session.snapshot()
-	width := a.editorPaneWidthAt(c, &a.editorReqPane, draftPercent)
-	ui.Column(c).Fill().Children(func() {
-		protocolTabRow(c, &u.tab, locales.McpEditorTabPrefix(), []string{
+	width := a.editorPaneWidthAt(a.editorReqPane, draftPercent)
+	ui.Column().Style(style.Width(style.Fill), style.Height(style.Fill)).Children(func() {
+		protocolTabRow(&u.tab, locales.McpEditorTabPrefix(), []string{
 			locales.Connection(), locales.Tools(), locales.Resources(), locales.Prompts(), locales.RequestHeadersLabel(), locales.Auth(),
 		}, width)
-		if u.problem != "" {
-			uikit.ErrorText(c, u.problem).MaxHeight(55).Padding(0, t.Space(uikit.SpaceL))
-		}
-		if s.catalogNotice != "" && !s.busy {
-			ui.Row(c).Padding(0, t.Space(uikit.SpaceL)).Gap(t.Space(uikit.SpaceM)).AlignItems(ui.Center).Children(func() {
-				uikit.Meta(c, s.catalogNotice).Grow(1).SingleLine()
-				a.actionButton(c, "request.mcp-refresh", locales.Refresh())
-			})
-		}
-		ui.Column(c).Grow(1).MinHeight(0).Padding(t.Space(uikit.SpaceM), t.Space(uikit.SpaceL)).Gap(t.Space(uikit.SpaceM)).Children(func() {
-			switch u.tab {
-			case mcpTabConnection:
-				a.mcpConnectionEditor(c, t, d, s)
-			case mcpTabTools:
-				a.mcpToolsEditor(c, t, d, u, s)
-			case mcpTabResources:
-				a.mcpResourcesEditor(c, t, d, s)
-			case mcpTabPrompts:
-				a.mcpPromptsEditor(c, t, d, u, s)
-			case mcpTabHeaders:
-				if d.mcpConfig.Transport == request.MCPTransportStdio {
-					uikit.Hint(c, locales.StdioMcpServersReceiveCredentials())
-					return
-				}
-				ui.Column(c).Fill().Disabled(d.composeWaiting).Children(func() { a.headerEditor(c, d, t) })
-			case mcpTabAuth:
-				if d.mcpConfig.Transport == request.MCPTransportStdio {
-					uikit.Hint(c, locales.StdioMcpServersReceiveCredentials2())
-					return
-				}
-				ui.Column(c).Fill().Disabled(d.composeWaiting).Children(func() { a.authEditor(c, d, t) })
+		ui.Show(see(func() bool { return u.problem != "" }), func() {
+			uikit.ErrorText(see(func() string { return u.problem })).Style(style.MaxHeight(55), style.Padding(0, t.Space(uikit.SpaceL)))
+		})
+		ui.Show(see(func() bool {
+			if u.session == nil {
+				return false
 			}
+			snapshot := u.session.snapshot()
+			return snapshot.catalogNotice != "" && !snapshot.busy
+		}), func() {
+			ui.Row().Style(style.Padding(0, t.Space(uikit.SpaceL)), style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
+				uikit.Meta(see(func() string { return u.session.snapshot().catalogNotice })).Style(style.Grow(1), style.SingleLine(true))
+				a.actionButton("request.mcp-refresh", locales.Refresh())
+			})
+		})
+		ui.Column().Style(style.Grow(1), style.MinHeight(0), style.Padding(t.Space(uikit.SpaceM), t.Space(uikit.SpaceL)), style.Gap(t.Space(uikit.SpaceM))).Children(func() {
+			ui.DynamicOn(seeing(func() int { return u.tab }).Get, func(tab int) {
+				s := u.session.snapshot()
+				switch tab {
+				case mcpTabConnection:
+					a.mcpConnectionEditor(t, d, u)
+				case mcpTabTools:
+					a.mcpToolsEditor(t, d, u, s)
+				case mcpTabResources:
+					a.mcpResourcesEditor(t, d, u)
+				case mcpTabPrompts:
+					a.mcpPromptsEditor(t, d, u)
+				case mcpTabHeaders:
+					if d.mcpConfig.Transport == request.MCPTransportStdio {
+						uikit.Hint(locales.StdioMcpServersReceiveCredentials())
+						return
+					}
+					ui.Column().Style(style.Width(style.Fill), style.Height(style.Fill)).Disabled(see(func() bool { return d.composeWaiting })).Children(func() { a.headerEditor(d, t) })
+				case mcpTabAuth:
+					if d.mcpConfig.Transport == request.MCPTransportStdio {
+						uikit.Hint(locales.StdioMcpServersReceiveCredentials2())
+						return
+					}
+					ui.Column().Style(style.Width(style.Fill), style.Height(style.Fill)).Disabled(see(func() bool { return d.composeWaiting })).Children(func() { a.authEditor(d, t) })
+				}
+			})
 		})
 	})
 }
 
-func (a *app) mcpConnectionEditor(c *ui.Context, t *ui.Theme, d *requestDocument, s mcpSnapshot) {
-	ui.Scroll(c).Grow(1).MinHeight(0).Gap(t.Space(uikit.SpaceM)).Padding(0, t.Space(uikit.SpaceXS)).Disabled(d.composeWaiting).Children(func() {
-		ui.Row(c).Gap(t.Space(uikit.SpaceM)).Wrap().AlignItems(ui.Center).Children(func() {
-			uikit.Select(c, &d.mcpConfig.Transport, []string{request.MCPTransportStreamableHTTP, request.MCPTransportSSE, request.MCPTransportStdio}).
-				Label(locales.McpTransport()).Width(190)
-			timeout := strconv.Itoa(a.mcpEffectiveTimeout(d))
-			uikit.Tip(c, uikit.Select(c, &timeout, []string{"10", "30", "60", "300", "3600"}).Label(locales.McpTimeoutSeconds()).Width(96),
-				locales.ConnectAndEachRequestUse()).OnChange(func() {
-				d.mcpConfig.TimeoutSeconds, _ = strconv.Atoi(timeout)
-			})
-		})
-		version := cmp.Or(d.mcpConfig.ProtocolVersion, "auto")
-		uikit.Tip(c, uikit.Select(c, &version, []string{"auto", "2025-06-18", "2025-11-25", "2026-07-28"}).Label(locales.McpProtocolVersion()).Width(180),
-			locales.AutoNegotiatesTheLatestVersion()).OnChange(func() {
-			d.mcpConfig.ProtocolVersion = version
-		})
-		if d.mcpConfig.Transport == request.MCPTransportStdio {
-			a.variableInput(c, "mcp-command", &d.mcpConfig.Command, locales.Command(), d.composeCollection).
-				Placeholder("/path/to/mcp-server").Font(uikit.FontMono)
-			ui.Row(c).Gap(t.Space(uikit.SpaceM)).AlignItems(ui.Center).Children(func() {
-				uikit.Meta(c, locales.ArgumentsOnePerLineVariables()).Grow(1)
-			})
-			a.variableTextArea(c, "mcp-args", &d.mcpConfig.Args, locales.CommandArguments(), d.composeCollection).Height(64).Font(uikit.FontMono)
-			a.variableInput(c, "mcp-dir", &d.mcpConfig.WorkingDir, locales.WorkingDirectory(), d.composeCollection).
-				Placeholder(locales.OptionalTheAppSDirectory()).Font(uikit.FontMono)
-			uikit.Meta(c, locales.EnvironmentValuesMayUseVariables()).Padding(0, t.Space(uikit.SpaceXS))
-			a.requestFieldsEditor(c, &d.mcpConfig.Env, fieldsOptions{secret: true, collection: d.composeCollection, key: "mcp-env"}, locales.EnvironmentVariable())
-			uikit.Hint(c, locales.TheCommandStartsOnlyWhen())
-		} else {
-			uikit.Hint(c, locales.TheAddressBarIsThe())
-			ui.Row(c).Gap(t.Space(uikit.SpaceM)).AlignItems(ui.Center).Children(func() {
-				verify := a.inheritance(d.composeCollection).InheritSettings(d.settings).Verifies()
-				if uikit.Switch(c, &verify).Label(locales.VerifyTlsCertificate()).Changed() {
-					d.setVerify(verify)
-				}
-				uikit.Meta(c, locales.SystemRootsPlusSettingsCertificates()).Grow(1).SingleLine()
-			})
-			if !a.inheritance(d.composeCollection).InheritSettings(d.settings).Verifies() {
-				ui.Row(c).Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceM)).Gap(t.Space(uikit.SpaceM)).Radius(uikit.RadiusControl).
-					Background(t.Warning.Alpha(0.12)).AlignItems(ui.Start).Children(func() {
-					ui.Icon(c, warningIcon).Size(uikit.IconInline, uikit.IconInline).TextColor(t.Warning)
-					uikit.Caption(c, locales.CertificateVerificationIsOffThis2()).TextColor(t.Warning).Grow(1)
-				})
-			}
-			if s.connected {
-				uikit.Meta(c, locales.ConnectedTo(s.connection.Endpoint)).Padding(0, t.Space(uikit.SpaceXS)).SingleLine()
-			}
+func (a *app) mcpConnectionEditor(t *ui.Theme, d *requestDocument, u *mcpDocument) {
+	transport := bound(&d.mcpConfig.Transport)
+	timeout := ui.NewSignal(strconv.Itoa(a.mcpEffectiveTimeout(d)))
+	ui.Watch(timeout.Get, func(value, before string) {
+		if value == before {
+			return
 		}
-		uikit.Hint(c, locales.McpDocumentsDoNotRun())
+		d.mcpConfig.TimeoutSeconds, _ = strconv.Atoi(value)
+		changed()
+	})
+	version := ui.NewSignal(cmp.Or(d.mcpConfig.ProtocolVersion, "auto"))
+	ui.Watch(version.Get, func(value, before string) {
+		if value == before {
+			return
+		}
+		d.mcpConfig.ProtocolVersion = value
+		changed()
+	})
+	ui.ScrollView().Style(style.Grow(1), style.MinHeight(0), style.Gap(t.Space(uikit.SpaceM)), style.Padding(0, t.Space(uikit.SpaceXS))).Disabled(see(func() bool { return d.composeWaiting })).Children(func() {
+		ui.Row().Style(style.Gap(t.Space(uikit.SpaceM)), style.Wrap(true), style.Align(style.Center)).Children(func() {
+			uikit.Select(transport, []string{request.MCPTransportStreamableHTTP, request.MCPTransportSSE, request.MCPTransportStdio}).
+				Label(locales.McpTransport()).Style(style.Width(190))
+			uikit.Tip(uikit.Select(timeout, []string{"10", "30", "60", "300", "3600"}).Label(locales.McpTimeoutSeconds()).Style(style.Width(96)),
+				locales.ConnectAndEachRequestUse())
+		})
+		uikit.Tip(uikit.Select(version, []string{"auto", "2025-06-18", "2025-11-25", "2026-07-28"}).Label(locales.McpProtocolVersion()).Style(style.Width(180)),
+			locales.AutoNegotiatesTheLatestVersion())
+		ui.DynamicOn(seeing(func() bool { return d.mcpConfig.Transport == request.MCPTransportStdio }).Get, func(stdio bool) {
+			if stdio {
+				a.mcpVariableInput("mcp-command", &d.mcpConfig.Command, "/path/to/mcp-server", locales.Command(), d.composeCollection).
+					Style(style.Font(uikit.FontMono))
+				ui.Row().Style(style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
+					uikit.Meta(locales.ArgumentsOnePerLineVariables()).Style(style.Grow(1))
+				})
+				a.variableTextArea("mcp-args", &d.mcpConfig.Args, locales.CommandArguments(), d.composeCollection).Style(style.Height(64), style.Font(uikit.FontMono))
+				a.mcpVariableInput("mcp-dir", &d.mcpConfig.WorkingDir, locales.OptionalTheAppSDirectory(), locales.WorkingDirectory(), d.composeCollection).
+					Style(style.Font(uikit.FontMono))
+				uikit.Meta(locales.EnvironmentValuesMayUseVariables()).Style(style.Padding(0, t.Space(uikit.SpaceXS)))
+				a.requestFieldsEditor(&d.mcpConfig.Env, fieldsOptions{secret: true, collection: d.composeCollection, key: "mcp-env"}, locales.EnvironmentVariable())
+				uikit.Hint(locales.TheCommandStartsOnlyWhen())
+				return
+			}
+			uikit.Hint(locales.TheAddressBarIsThe())
+			ui.Row().Style(style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
+				verify := ui.NewSignal(a.inheritance(d.composeCollection).InheritSettings(d.settings).Verifies())
+				ui.Watch(verify.Get, func(value, before bool) {
+					if value != before {
+						d.setVerify(value)
+						changed()
+					}
+				})
+				uikit.Switch(verify).Label(locales.VerifyTlsCertificate())
+				uikit.Meta(locales.SystemRootsPlusSettingsCertificates()).Style(style.Grow(1), style.SingleLine(true))
+			})
+			ui.Show(see(func() bool {
+				return !a.inheritance(d.composeCollection).InheritSettings(d.settings).Verifies()
+			}), func() {
+				ui.Row().Style(style.Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceM)), style.Gap(t.Space(uikit.SpaceM)), style.Radius(uikit.RadiusControl), style.Background(uikit.P.Warning.Alpha(0.12)), style.Align(style.Start)).Children(func() {
+					ui.Icon(warningIcon).Style(style.Width(uikit.IconInline), style.Height(uikit.IconInline), style.TextColor(uikit.P.Warning))
+					uikit.Caption(locales.CertificateVerificationIsOffThis2()).Style(style.TextColor(uikit.P.Warning), style.Grow(1))
+				})
+			})
+			ui.Show(see(func() bool { return u.session.snapshot().connected }), func() {
+				uikit.Meta(see(func() string {
+					return locales.ConnectedTo(u.session.snapshot().connection.Endpoint)
+				})).Style(style.Padding(0, t.Space(uikit.SpaceXS)), style.SingleLine(true))
+			})
+		})
+		uikit.Hint(locales.McpDocumentsDoNotRun())
 	})
 }
 
@@ -380,49 +417,60 @@ func mcpToolNames(tools []request.MCPTool) []string {
 	return out
 }
 
-func (a *app) mcpToolsEditor(c *ui.Context, t *ui.Theme, d *requestDocument, u *mcpDocument, s mcpSnapshot) {
-	tool := mcpToolByName(s.tools, d.mcpConfig.Tool)
-	ui.Row(c).Gap(t.Space(uikit.SpaceM)).AlignItems(ui.Center).Children(func() {
-		uikit.Combobox(c, &d.mcpConfig.Tool, mcpToolNames(s.tools)).Label(locales.McpTool()).Placeholder(locales.ChooseATool()).
-			Grow(1).MinWidth(0).Disabled(d.composeWaiting)
-		a.primaryActionButton(c, "request.mcp-call", locales.CallTool())
+func (a *app) mcpToolsEditor(t *ui.Theme, d *requestDocument, u *mcpDocument, s mcpSnapshot) {
+	toolName := bound(&d.mcpConfig.Tool)
+	ui.Row().Style(style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
+		uikit.Combobox(toolName, see(func() []string { return mcpToolNames(u.session.snapshot().tools) })).Placeholder(locales.ChooseATool()).Label(locales.McpTool()).
+			Style(style.Grow(1), style.MinWidth(0)).Disabled(see(func() bool { return d.composeWaiting }))
+		a.primaryActionButton("request.mcp-call", locales.CallTool())
 	})
-	if tool == nil {
-		uikit.Hint(c, locales.ConnectAndRefreshTheCatalog())
-		return
+	type toolShape struct {
+		name  string
+		tab   int
+		tools int
 	}
-	description := cmp.Or(tool.Description, tool.Title, locales.NoDescription())
-	uikit.Meta(c, description).MaxLines(2)
-	if tool.Annotations != "" && tool.Annotations != "null" {
-		uikit.Tip(c, uikit.Meta(c, tool.Annotations).SingleLine(), locales.ToolAnnotations())
-	}
-	ui.Row(c).Gap(t.Space(uikit.SpaceM)).AlignItems(ui.Center).Children(func() {
-		uikit.SubTabs(c, &u.toolTab, "MCP tool", locales.Arguments(), locales.InputSchema())
-		ui.Spacer(c)
-		if u.toolTab == 0 {
-			a.actionButton(c, "request.mcp-fill-args", locales.FillFromSchema())
+	ui.DynamicOn(seeing(func() toolShape {
+		return toolShape{name: d.mcpConfig.Tool, tab: u.toolTab, tools: len(u.session.snapshot().tools)}
+	}).Get, func(shape toolShape) {
+		tool := mcpToolByName(u.session.snapshot().tools, shape.name)
+		if tool == nil {
+			uikit.Hint(locales.ConnectAndRefreshTheCatalog())
+			return
 		}
-	})
-	if u.toolTab == 1 {
-		key := tool.Name + "\x00" + tool.InputSchema
-		if u.schemaFor != key {
-			u.schemaFor = key
-			text := tool.InputSchema
-			if text == "" {
-				text = "This tool has no input schema."
+		description := cmp.Or(tool.Description, tool.Title, locales.NoDescription())
+		uikit.Meta(description).Style(style.MaxLines(2))
+		if tool.Annotations != "" && tool.Annotations != "null" {
+			uikit.Tip(uikit.Meta(tool.Annotations).Style(style.SingleLine(true)), locales.ToolAnnotations())
+		}
+		tab := bound(&u.toolTab)
+		ui.Row().Style(style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
+			uikit.SubTabs(tab, "MCP tool", locales.Arguments(), locales.InputSchema())
+			ui.Spacer()
+			if shape.tab == 0 {
+				a.actionButton("request.mcp-fill-args", locales.FillFromSchema())
 			}
-			u.schemaReader = &editor.State{Buffer: editor.NewBuffer(text), ReadOnly: true, NoScrollPastEnd: true, SoftWrap: true, Label: locales.McpToolInputSchema()}
-			u.schemaReader.Buffer.SetLanguage(editor.LanguageNamed("json"))
+		})
+		if shape.tab == 1 {
+			key := tool.Name + "\x00" + tool.InputSchema
+			if u.schemaFor != key {
+				u.schemaFor = key
+				text := tool.InputSchema
+				if text == "" {
+					text = "This tool has no input schema."
+				}
+				u.schemaReader = &editor.State{Buffer: editor.NewBuffer(text), ReadOnly: true, NoScrollPastEnd: true, SoftWrap: true, Label: locales.McpToolInputSchema()}
+				u.schemaReader.Buffer.SetLanguage(editor.LanguageNamed("json"))
+			}
+			requestCodeEditor(u.schemaReader)
+			return
 		}
-		requestCodeEditor(c, u.schemaReader)
-		return
-	}
-	ui.Row(c).Gap(t.Space(uikit.SpaceM)).AlignItems(ui.Center).Children(func() {
-		uikit.Meta(c, locales.ArgumentsJsonObjectVariablesSupported()).Grow(1).SingleLine()
+		ui.Row().Style(style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
+			uikit.Meta(locales.ArgumentsJsonObjectVariablesSupported()).Style(style.Grow(1), style.SingleLine(true))
+		})
+		authoredText(&d.mcpConfig.ToolArgs, &u.argsEditor, &u.argsFor, locales.McpToolArguments(), "json")
+		a.wireVariableEditor(u.argsEditor, d.composeCollection)
+		a.setVariableDiagnostics(u.argsEditor, d.mcpConfig.ToolArgs, d.composeCollection)
 	})
-	authoredText(c, &d.mcpConfig.ToolArgs, &u.argsEditor, &u.argsFor, locales.McpToolArguments(), "json")
-	a.wireVariableEditor(u.argsEditor, d.composeCollection)
-	a.setVariableDiagnostics(u.argsEditor, d.mcpConfig.ToolArgs, d.composeCollection)
 }
 
 func mcpResourceOptions(resources []request.MCPResource, templates []request.MCPResourceTemplate) []string {
@@ -454,26 +502,42 @@ func mcpTemplateByURI(templates []request.MCPResourceTemplate, uri string) *requ
 	return nil
 }
 
-func (a *app) mcpResourcesEditor(c *ui.Context, t *ui.Theme, d *requestDocument, s mcpSnapshot) {
-	ui.Row(c).Gap(t.Space(uikit.SpaceM)).AlignItems(ui.Center).Children(func() {
-		uikit.Combobox(c, &d.mcpConfig.ResourceURI, mcpResourceOptions(s.resources, s.templates)).Label(locales.McpResourceUri()).
-			Placeholder("memo://welcome").Grow(1).MinWidth(0).Font(uikit.FontMono).Disabled(d.composeWaiting)
-		a.actionButton(c, "request.mcp-read", locales.ReadResource())
+// resourceShape keys the resource description on the URI and the catalog.
+type resourceShape struct {
+	uri   string
+	count int
+}
+
+func (a *app) mcpResourcesEditor(t *ui.Theme, d *requestDocument, u *mcpDocument) {
+	uri := bound(&d.mcpConfig.ResourceURI)
+	ui.Row().Style(style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
+		uikit.Combobox(uri, see(func() []string {
+			snapshot := u.session.snapshot()
+			return mcpResourceOptions(snapshot.resources, snapshot.templates)
+		})).Placeholder("memo://welcome").Label(locales.McpResourceUri()).
+			Style(style.Font(uikit.FontMono), style.Grow(1), style.MinWidth(0)).Disabled(see(func() bool { return d.composeWaiting }))
+		a.actionButton("request.mcp-read", locales.ReadResource())
 	})
-	if resource := mcpResourceByURI(s.resources, d.mcpConfig.ResourceURI); resource != nil {
-		uikit.Meta(c, cmp.Or(resource.Title, resource.Name, resource.URI)+" · "+cmp.Or(resource.MIMEType, locales.UnknownType())).MaxLines(2)
-		if resource.Description != "" {
-			uikit.Meta(c, resource.Description).MaxLines(2)
+	ui.DynamicOn(seeing(func() resourceShape {
+		return resourceShape{uri: d.mcpConfig.ResourceURI, count: len(u.session.snapshot().resources) + len(u.session.snapshot().templates)}
+	}).Get, func(shape resourceShape) {
+		uri := shape.uri
+		snapshot := u.session.snapshot()
+		if resource := mcpResourceByURI(snapshot.resources, uri); resource != nil {
+			uikit.Meta(cmp.Or(resource.Title, resource.Name, resource.URI) + " · " + cmp.Or(resource.MIMEType, locales.UnknownType())).Style(style.MaxLines(2))
+			if resource.Description != "" {
+				uikit.Meta(resource.Description).Style(style.MaxLines(2))
+			}
+		} else if template := mcpTemplateByURI(snapshot.templates, uri); template != nil {
+			uikit.Meta(locales.TemplateEditBeforeReading(template.URITemplate)).Style(style.MaxLines(2))
+			if template.Description != "" {
+				uikit.Meta(template.Description).Style(style.MaxLines(2))
+			}
+		} else {
+			uikit.Hint(locales.ChooseAnAdvertisedResourceOr())
 		}
-	} else if template := mcpTemplateByURI(s.templates, d.mcpConfig.ResourceURI); template != nil {
-		uikit.Meta(c, locales.TemplateEditBeforeReading(template.URITemplate)).MaxLines(2)
-		if template.Description != "" {
-			uikit.Meta(c, template.Description).MaxLines(2)
-		}
-	} else {
-		uikit.Hint(c, locales.ChooseAnAdvertisedResourceOr())
-	}
-	uikit.Hint(c, locales.ResourcesReadReturnsTextBlob())
+	})
+	uikit.Hint(locales.ResourcesReadReturnsTextBlob())
 }
 
 func mcpPromptNames(prompts []request.MCPPrompt) []string {
@@ -493,203 +557,476 @@ func mcpPromptByName(prompts []request.MCPPrompt, name string) *request.MCPPromp
 	return nil
 }
 
-func (a *app) mcpPromptsEditor(c *ui.Context, t *ui.Theme, d *requestDocument, u *mcpDocument, s mcpSnapshot) {
-	prompt := mcpPromptByName(s.prompts, d.mcpConfig.Prompt)
-	ui.Row(c).Gap(t.Space(uikit.SpaceM)).AlignItems(ui.Center).Children(func() {
-		uikit.Combobox(c, &d.mcpConfig.Prompt, mcpPromptNames(s.prompts)).Label(locales.McpPrompt()).Placeholder(locales.ChooseAPrompt()).
-			Grow(1).MinWidth(0).Disabled(d.composeWaiting)
-		a.actionButton(c, "request.mcp-prompt", locales.GetPrompt())
-	})
-	if prompt == nil {
-		uikit.Hint(c, locales.ConnectAndRefreshTheCatalog2())
-		return
-	}
-	if prompt.Description != "" {
-		uikit.Meta(c, prompt.Description).MaxLines(2)
-	}
-	if len(prompt.Arguments) > 0 {
-		var parts []string
-		for _, argument := range prompt.Arguments {
-			name := argument.Name
-			if argument.Required {
-				name += " (required)"
-			}
-			parts = append(parts, name)
-		}
-		uikit.Meta(c, locales.ArgumentsList(strings.Join(parts, ", "))).MaxLines(2)
-	}
-	ui.Row(c).Gap(t.Space(uikit.SpaceM)).AlignItems(ui.Center).Children(func() {
-		uikit.Meta(c, locales.ArgumentsJsonObjectStringValues()).Grow(1).SingleLine()
-	})
-	authoredText(c, &d.mcpConfig.PromptArgs, &u.argsEditor, &u.argsFor, locales.McpPromptArguments(), "json")
-	a.wireVariableEditor(u.argsEditor, d.composeCollection)
-	a.setVariableDiagnostics(u.argsEditor, d.mcpConfig.PromptArgs, d.composeCollection)
+// promptShape keys the prompt description on the name and the catalog.
+type promptShape struct {
+	name  string
+	count int
 }
 
-func (a *app) mcpResponse(c *ui.Context, t *ui.Theme, d *requestDocument) {
-	u := d.mcpState()
-	s := u.session.snapshot()
-	ui.Column(c).Fill().Children(func() {
-		ui.Row(c).Height(uikit.HeightTabs).Padding(0, t.Space(uikit.SpaceL)).Gap(t.Space(uikit.SpaceM)).AlignItems(ui.Center).Children(func() {
-			uikit.Tabs(c, &u.responseTab, "MCP response", locales.Timeline(), locales.Result(), locales.CatalogTab(), locales.Session()).Grow(1)
-			if s.busy {
-				a.actionButton(c, "request.mcp-cancel", locales.CancelRequest())
-			}
-			state := stateLabel(s.state)
-			if s.connected && s.server.Name != "" {
-				state += " · " + cmp.Or(s.server.Title, s.server.Name)
-			}
-			if s.progress != "" {
-				state += " · " + s.progress
-			}
-			uikit.Meta(c, state).SingleLine()
-		})
-		if u.session == nil {
-			uikit.EmptyState(c, locales.NoMcpSessionYet(), locales.ChooseATransportThenConnect(), nil)
+func (a *app) mcpPromptsEditor(t *ui.Theme, d *requestDocument, u *mcpDocument) {
+	promptName := bound(&d.mcpConfig.Prompt)
+	ui.Row().Style(style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
+		uikit.Combobox(promptName, see(func() []string { return mcpPromptNames(u.session.snapshot().prompts) })).Placeholder(locales.ChooseAPrompt()).Label(locales.McpPrompt()).
+			Style(style.Grow(1), style.MinWidth(0)).Disabled(see(func() bool { return d.composeWaiting }))
+		a.actionButton("request.mcp-prompt", locales.GetPrompt())
+	})
+	ui.DynamicOn(seeing(func() promptShape {
+		return promptShape{name: d.mcpConfig.Prompt, count: len(u.session.snapshot().prompts)}
+	}).Get, func(shape promptShape) {
+		name := shape.name
+		prompt := mcpPromptByName(u.session.snapshot().prompts, name)
+		if prompt == nil {
+			uikit.Hint(locales.ConnectAndRefreshTheCatalog2())
 			return
 		}
-		if u.problem != "" {
-			uikit.ErrorText(c, u.problem).MaxHeight(55).Padding(0, t.Space(uikit.SpaceL))
+		if prompt.Description != "" {
+			uikit.Meta(prompt.Description).Style(style.MaxLines(2))
 		}
-		if s.problem != "" {
-			uikit.ErrorText(c, s.problem).MaxHeight(55).Padding(0, t.Space(uikit.SpaceL))
-		}
-		switch u.responseTab {
-		case 0:
-			a.mcpTimeline(c, t, u, s)
-		case 1:
-			a.mcpResult(c, t, u, s)
-		case 2:
-			a.mcpCatalog(c, t, d, u, s)
-		case 3:
-			a.mcpSessionPane(c, t, u, s)
-		}
-	})
-}
-
-func (a *app) mcpTimeline(c *ui.Context, t *ui.Theme, u *mcpDocument, s mcpSnapshot) {
-	ui.Row(c).Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceL)).Gap(t.Space(uikit.SpaceM)).AlignItems(ui.Center).Children(func() {
-		uikit.Input(c, &u.query).Label(locales.SearchMcpTimeline()).Placeholder(locales.SearchKindNameOrPayload()).Grow(1).MinWidth(0)
-		uikit.Meta(c, locales.RetainedPreview2(len(s.events), s.evicted)).SingleLine()
-	})
-	events, matches := filterMCPEvents(a, u, s.events, u.query)
-	if len(events) == 0 {
-		uikit.EmptyState(c, locales.NoMatchingMcpEvents(), locales.ChangeTheSearchOrWait(), nil)
-		return
-	}
-	uikit.Split(c, &u.split, func() {
-		u.list.Selected = &u.selected
-		u.list.Key = func(i int) any { return events[i].seq }
-		u.list.Label = func(i int) string {
-			return fmt.Sprintf("MCP event %d %s %s", events[i].seq, events[i].kind, events[i].name)
-		}
-		uikit.DataListIndexed(c, &u.list, len(events), func(i int) {
-			event := events[i]
-			ui.Column(c).Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceM)).Children(func() {
-				label := event.kind + " · " + event.name
-				fuzzyListBody(c, label, matches[event.seq]).SingleLine()
-				uikit.Meta(c, locales.EventLineSize(event.seq, event.at.Format("15:04:05.000"), event.size)).SingleLine()
-			})
-		}).Grow(1)
-	}, func() {
-		// A selected key the list no longer has comes back as -1: the event
-		// went away, and the detail says nothing is selected rather than
-		// showing the oldest one left.
-		settleEvent(&u.selected, len(events))
-		event := events[u.selected]
-		key := fmt.Sprint(event.seq)
-		if u.readerKey != key {
-			u.readerKey = key
-			u.reader = &editor.State{Buffer: editor.NewBuffer(event.text), ReadOnly: true, NoScrollPastEnd: true, SoftWrap: true, Label: locales.McpEventPayload()}
-		}
-		ui.Column(c).Fill().Children(func() {
-			ui.Row(c).Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceM)).Gap(t.Space(uikit.SpaceM)).Children(func() {
-				uikit.Meta(c, locales.EventLineKind(event.seq, event.kind, event.name, event.at.Format("15:04:05.000"))).Grow(1).SingleLine()
-				uikit.SecondaryButton(c, locales.CopyShownEvent()).OnClick(func() { c.Services().WriteClipboard(u.reader.Buffer.String()) })
-			})
-			requestCodeEditor(c, u.reader)
-		})
-	}).Grow(1)
-}
-
-func (a *app) mcpResult(c *ui.Context, t *ui.Theme, u *mcpDocument, s mcpSnapshot) {
-	if s.result == nil {
-		uikit.EmptyState(c, locales.NoMcpResultYet(), locales.CallAToolReadA(), nil)
-		return
-	}
-	result := s.result
-	key := fmt.Sprint(s.resultSeq)
-	a.startMCPImageDecode(u, result, key)
-	if s.progress != "" {
-		uikit.Meta(c, locales.ProgressNamed(s.progress)).Padding(0, t.Space(uikit.SpaceL)).SingleLine()
-	}
-	ui.Row(c).Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceL)).Gap(t.Space(uikit.SpaceM)).AlignItems(ui.Center).Children(func() {
-		uikit.Body(c, result.Kind+" · "+cmp.Or(result.Title, "result")).Grow(1).SingleLine()
-		if result.IsError {
-			uikit.ErrorText(c, "isError")
-		} else {
-			uikit.Meta(c, locales.Ok()).SingleLine()
-		}
-		uikit.Meta(c, locales.ResultSize(int(result.Bytes), len(result.Content))).SingleLine()
-		uikit.SecondaryButton(c, locales.CopyResult()).OnClick(func() { c.Services().WriteClipboard(result.Text) })
-	})
-	ui.Scroll(c).Grow(1).MinHeight(0).Padding(0, t.Space(uikit.SpaceL)).Children(func() {
-		ui.Column(c).Selectable().Gap(t.Space(uikit.SpaceM)).Children(func() {
-			if result.Description != "" {
-				uikit.Meta(c, locales.Description()).Padding(0, 0, t.Space(uikit.SpaceXS), 0)
-				uikit.Body(c, request.MCPPreview(result.Description, 64<<10))
-			}
-			for i, block := range result.Content {
-				ui.Row(c).Gap(t.Space(uikit.SpaceM)).AlignItems(ui.Center).Children(func() {
-					label := block.Kind
-					if block.Role != "" {
-						label = block.Role + " · " + label
-					}
-					if block.MIMEType != "" {
-						label += " · " + block.MIMEType
-					}
-					if block.Size > 0 {
-						label += fmt.Sprintf(" · %d B", block.Size)
-					}
-					if block.URI != "" {
-						label += " · " + block.URI
-					}
-					uikit.Meta(c, label).SingleLine()
-				})
-				switch {
-				case block.Kind == "image" && i < len(u.resultBmp) && u.resultBmp[i] != nil:
-					ui.Image(c, u.resultBmp[i]).MaxWidth(200).MaxHeight(120)
-				case block.Kind == "image" || block.Kind == "audio" || block.Kind == "blob":
-					if i < len(u.resultErr) && u.resultErr[i] != "" {
-						uikit.Hint(c, locales.CannotDecodeKind(block.Kind, u.resultErr[i]))
-					} else if len(block.Data) == 0 {
-						uikit.Hint(c, locales.MediaLimitOmitted(block.Kind))
-					} else if block.Kind == "image" && u.imageJob != nil {
-						uikit.Hint(c, locales.DecodingKind(block.Kind))
-					} else {
-						uikit.Hint(c, locales.BlockData(block.Kind, len(block.Data)))
-						uikit.DataMeta(c, base64Preview(block.Data))
-					}
-				case block.Kind == "resource_link":
-					uikit.DataBody(c, cmp.Or(block.Name, block.URI))
-					if block.Description != "" {
-						uikit.Meta(c, block.Description)
-					}
-				default:
-					text := request.MCPPreview(block.Text, 64<<10)
-					if text == "" {
-						text = locales.EmptyPlaceholder()
-					}
-					uikit.DataBody(c, text)
+		if len(prompt.Arguments) > 0 {
+			var parts []string
+			for _, argument := range prompt.Arguments {
+				name := argument.Name
+				if argument.Required {
+					name += " (required)"
 				}
+				parts = append(parts, name)
 			}
-			if result.Structured != "" {
-				uikit.Meta(c, "structuredContent").Padding(0, 0, t.Space(uikit.SpaceXS), 0)
-				uikit.DataBody(c, request.MCPPreview(result.Structured, 64<<10))
+			uikit.Meta(locales.ArgumentsList(strings.Join(parts, ", "))).Style(style.MaxLines(2))
+		}
+		ui.Row().Style(style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
+			uikit.Meta(locales.ArgumentsJsonObjectStringValues()).Style(style.Grow(1), style.SingleLine(true))
+		})
+		authoredText(&d.mcpConfig.PromptArgs, &u.argsEditor, &u.argsFor, locales.McpPromptArguments(), "json")
+		a.wireVariableEditor(u.argsEditor, d.composeCollection)
+		a.setVariableDiagnostics(u.argsEditor, d.mcpConfig.PromptArgs, d.composeCollection)
+	})
+}
+
+func (a *app) mcpResponse(t *ui.Theme, d *requestDocument) {
+	u := d.mcpState()
+	tab := bound(&u.responseTab)
+	ui.Column().Style(style.Width(style.Fill), style.Height(style.Fill)).Children(func() {
+		ui.Row().Style(style.Height(uikit.HeightTabs), style.Padding(0, t.Space(uikit.SpaceL)), style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
+			uikit.Tabs(tab, "MCP response", locales.Timeline(), locales.Result(), locales.CatalogTab(), locales.Session()).Style(style.Grow(1))
+			ui.Show(see(func() bool { return u.session != nil && u.session.snapshot().busy }), func() {
+				a.actionButton("request.mcp-cancel", locales.CancelRequest())
+			})
+			uikit.Meta(see(func() string {
+				if u.session == nil {
+					return stateLabel("Not connected")
+				}
+				s := u.session.snapshot()
+				state := stateLabel(s.state)
+				if s.connected && s.server.Name != "" {
+					state += " · " + cmp.Or(s.server.Title, s.server.Name)
+				}
+				if s.progress != "" {
+					state += " · " + s.progress
+				}
+				return state
+			})).Style(style.SingleLine(true))
+		})
+		ui.Show(seeing(func() bool { return u.session != nil }), func() {
+			ui.Show(see(func() bool { return u.problem != "" }), func() {
+				uikit.ErrorText(see(func() string { return u.problem })).Style(style.MaxHeight(55), style.Padding(0, t.Space(uikit.SpaceL)))
+			})
+			ui.Show(see(func() bool { return u.session != nil && u.session.snapshot().problem != "" }), func() {
+				uikit.ErrorText(see(func() string {
+					if u.session == nil {
+						return ""
+					}
+					return u.session.snapshot().problem
+				})).Style(style.MaxHeight(55), style.Padding(0, t.Space(uikit.SpaceL)))
+			})
+			ui.DynamicOn(seeing(func() int { return u.responseTab }).Get, func(view int) {
+				if u.session == nil {
+					return
+				}
+				s := u.session.snapshot()
+				switch view {
+				case 0:
+					a.mcpTimeline(t, u, s)
+				case 1:
+					a.mcpResult(t, u, s)
+				case 2:
+					a.mcpCatalog(t, d, u, s)
+				case 3:
+					a.mcpSessionPane(t, u, s)
+				}
+			})
+		}, func() {
+			uikit.EmptyState(locales.NoMcpSessionYet(), locales.ChooseATransportThenConnect(), nil)
+		})
+	})
+}
+
+func (a *app) mcpTimeline(t *ui.Theme, u *mcpDocument, s mcpSnapshot) {
+	c := ui.Current()
+	query := bound(&u.query)
+	ui.Watch(query.Get, func(value, before string) {
+		if value != before {
+			changed()
+		}
+	})
+	ui.Row().Style(style.Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceL)), style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
+		uikit.Input(query).Placeholder(locales.SearchKindNameOrPayload()).Label(locales.SearchMcpTimeline()).Style(style.Grow(1), style.MinWidth(0))
+		uikit.Meta(see(func() string {
+			if u.session == nil {
+				return ""
 			}
-			if result.Truncated {
-				uikit.Hint(c, locales.ResultTruncated(request.MCPMaxResultBytes>>20, int(result.Bytes)))
+			snapshot := u.session.snapshot()
+			return locales.RetainedPreview2(len(snapshot.events), snapshot.evicted)
+		})).Style(style.SingleLine(true))
+	})
+	// The timeline is read again on every tick; the list and the detail are
+	// made anew only when the events or the query change.
+	type timelineShape struct {
+		generation int
+		count      int
+		evicted    int
+		query      string
+	}
+	shape := seeing(func() timelineShape {
+		timeline := timelineShape{generation: int(u.fuzzyGen), query: u.query}
+		if u.session != nil {
+			snapshot := u.session.snapshot()
+			timeline.count, timeline.evicted = len(snapshot.events), snapshot.evicted
+		}
+		return timeline
+	})
+	ui.DynamicOn(shape.Get, func(shape timelineShape) {
+		if u.session == nil {
+			return
+		}
+		snapshot := u.session.snapshot()
+		events, matches := filterMCPEvents(a, u, snapshot.events, u.query)
+		if len(events) == 0 {
+			uikit.EmptyState(locales.NoMatchingMcpEvents(), locales.ChangeTheSearchOrWait(), nil)
+			return
+		}
+		if u.selected >= len(events) {
+			u.selected = len(events) - 1
+		}
+		selected := ui.NewSignal(u.selected)
+		ui.Watch(selected.Get, func(value, before int) {
+			if value == before {
+				return
 			}
+			u.selected = value
+			changed()
+		})
+		uikit.Split(bound(&u.split), func() {
+			uikit.DataListIndexed(len(events), func(i int) {
+				event := events[i]
+				ui.Column().Style(style.Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceM))).Children(func() {
+					label := event.kind + " · " + event.name
+					fuzzyListBody(label, matches[event.seq]).Style(style.SingleLine(true))
+					uikit.Meta(locales.EventLineSize(event.seq, event.at.Format("15:04:05.000"), event.size)).Style(style.SingleLine(true))
+				})
+			}).Select(selected).RowLabel(func(i int) string {
+				return fmt.Sprintf("MCP event %d %s %s", events[i].seq, events[i].kind, events[i].name)
+			}).Style(style.Grow(1))
+		}, func() {
+			// A selected key the list no longer has comes back as -1: the event
+			// went away, and the detail says nothing is selected rather than
+			// showing the oldest one left.
+			settleEvent(&u.selected, len(events))
+			if u.selected < 0 || u.selected >= len(events) {
+				return
+			}
+			event := events[u.selected]
+			key := fmt.Sprint(event.seq)
+			if u.readerKey != key {
+				u.readerKey = key
+				u.reader = &editor.State{Buffer: editor.NewBuffer(event.text), ReadOnly: true, NoScrollPastEnd: true, SoftWrap: true, Label: locales.McpEventPayload()}
+			}
+			ui.Column().Style(style.Width(style.Fill), style.Height(style.Fill)).Children(func() {
+				ui.Row().Style(style.Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceM)), style.Gap(t.Space(uikit.SpaceM))).Children(func() {
+					uikit.Meta(locales.EventLineKind(event.seq, event.kind, event.name, event.at.Format("15:04:05.000"))).Style(style.Grow(1), style.SingleLine(true))
+					uikit.SecondaryButton(locales.CopyShownEvent()).OnClick(act(func() {
+						c.WriteClipboard(u.reader.Buffer.String())
+					}))
+				})
+				requestCodeEditor(u.reader)
+			})
+		}).Style(style.Grow(1))
+	})
+}
+
+func (a *app) mcpResult(t *ui.Theme, u *mcpDocument, s mcpSnapshot) {
+	shape := seeing(func() resultShape {
+		s := u.session.snapshot()
+		return resultShape{key: fmt.Sprint(s.resultSeq), decoded: len(u.resultBmp) + len(u.resultErr)}
+	})
+	ui.DynamicOn(shape.Get, func(shape resultShape) {
+		s := u.session.snapshot()
+		result := s.result
+		if result == nil {
+			uikit.EmptyState(locales.NoMcpResultYet(), locales.CallAToolReadA(), nil)
+			return
+		}
+		a.startMCPImageDecode(u, result, shape.key)
+		ui.Show(see(func() bool { return u.session.snapshot().progress != "" }), func() {
+			uikit.Meta(see(func() string { return u.session.snapshot().progress })).Style(style.Padding(0, t.Space(uikit.SpaceL)), style.SingleLine(true))
+		})
+		ui.Row().Style(style.Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceL)), style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
+			uikit.Body(result.Kind+" · "+cmp.Or(result.Title, "result")).Style(style.Grow(1), style.SingleLine(true))
+			if result.IsError {
+				uikit.ErrorText("isError")
+			} else {
+				uikit.Meta(locales.Ok()).Style(style.SingleLine(true))
+			}
+			uikit.Meta(locales.ResultSize(int(result.Bytes), len(result.Content))).Style(style.SingleLine(true))
+			uikit.SecondaryButton(locales.CopyResult()).OnClick(act(func() {
+				ui.Current().WriteClipboard(result.Text)
+			}))
+		})
+		ui.ScrollView().Style(style.Grow(1), style.MinHeight(0), style.Padding(0, t.Space(uikit.SpaceL))).Children(func() {
+			ui.Column().Selectable().Style(style.Gap(t.Space(uikit.SpaceM))).Children(func() {
+				if result.Description != "" {
+					uikit.Meta(locales.Description()).Style(style.Padding(0, 0, t.Space(uikit.SpaceXS), 0))
+					uikit.Body(request.MCPPreview(result.Description, 64<<10))
+				}
+				for i, block := range result.Content {
+					ui.Row().Style(style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
+						label := block.Kind
+						if block.Role != "" {
+							label = block.Role + " · " + label
+						}
+						if block.MIMEType != "" {
+							label += " · " + block.MIMEType
+						}
+						if block.Size > 0 {
+							label += fmt.Sprintf(" · %d B", block.Size)
+						}
+						if block.URI != "" {
+							label += " · " + block.URI
+						}
+						uikit.Meta(label).Style(style.SingleLine(true))
+					})
+					switch {
+					case block.Kind == "image" && i < len(u.resultBmp) && u.resultBmp[i] != nil:
+						ui.Image(func() ui.ImageSource { return u.resultBmp[i] }).Style(style.MaxWidth(200), style.MaxHeight(120))
+					case block.Kind == "image" || block.Kind == "audio" || block.Kind == "blob":
+						if i < len(u.resultErr) && u.resultErr[i] != "" {
+							uikit.Hint(locales.CannotDecodeKind(block.Kind, u.resultErr[i]))
+						} else if len(block.Data) == 0 {
+							uikit.Hint(locales.MediaLimitOmitted(block.Kind))
+						} else if block.Kind == "image" && u.imageJob != nil {
+							uikit.Hint(locales.DecodingKind(block.Kind))
+						} else {
+							uikit.Hint(locales.BlockData(block.Kind, len(block.Data)))
+							uikit.DataMeta(base64Preview(block.Data))
+						}
+					case block.Kind == "resource_link":
+						uikit.DataBody(cmp.Or(block.Name, block.URI))
+						if block.Description != "" {
+							uikit.Meta(block.Description)
+						}
+					default:
+						text := request.MCPPreview(block.Text, 64<<10)
+						if text == "" {
+							text = locales.EmptyPlaceholder()
+						}
+						uikit.DataBody(text)
+					}
+				}
+				if result.Structured != "" {
+					uikit.Meta("structuredContent").Style(style.Padding(0, 0, t.Space(uikit.SpaceXS), 0))
+					uikit.DataBody(request.MCPPreview(result.Structured, 64<<10))
+				}
+				if result.Truncated {
+					uikit.Hint(locales.ResultTruncated(request.MCPMaxResultBytes>>20, int(result.Bytes)))
+				}
+			})
+		})
+	})
+}
+
+// resultShape keys a result's rebuild: the result, and how much of its media
+// the decoder has answered.
+type resultShape struct {
+	key     string
+	decoded int
+}
+
+func (a *app) mcpCatalog(t *ui.Theme, d *requestDocument, u *mcpDocument, s mcpSnapshot) {
+	type catalogShape struct {
+		tab                                  int
+		tools, resources, templates, prompts int
+	}
+	shape := seeing(func() catalogShape {
+		s := u.session.snapshot()
+		return catalogShape{tab: u.tab, tools: len(s.tools), resources: len(s.resources), templates: len(s.templates), prompts: len(s.prompts)}
+	})
+	ui.DynamicOn(shape.Get, func(shape catalogShape) {
+		s := u.session.snapshot()
+		// The request's own Tools/Resources/Prompts tab is the one navigation:
+		// the catalog follows it instead of adding a second segmented control.
+		catalog, title := 0, locales.Tools()
+		switch shape.tab {
+		case mcpTabResources:
+			catalog, title = 1, locales.Resources()
+		case mcpTabPrompts:
+			catalog, title = 2, locales.Prompts()
+		}
+		ui.Row().Style(style.Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceL)), style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
+			uikit.Label(title)
+			ui.Spacer()
+			uikit.Meta(locales.CatalogSummary(len(s.tools), len(s.resources), len(s.templates), len(s.prompts))).Style(style.SingleLine(true))
+			a.actionButton("request.mcp-refresh", locales.Refresh())
+		})
+		selectRow := ui.NewSignal(u.catalogRow)
+		ui.Watch(selectRow.Get, func(value, before int) {
+			if value == before {
+				return
+			}
+			u.catalogRow = value
+			changed()
+		})
+		switch catalog {
+		case 0:
+			if len(s.tools) == 0 {
+				uikit.EmptyState(locales.NoToolsListed(), locales.TheServerDidNotAdvertise(), nil)
+				return
+			}
+			// A list, not a column of rows: it builds the rows on screen, and
+			// the pointer, the keyboard and a screen reader all reach them.
+			// A click chooses the tool, as a picker's row does; Enter and a
+			// double click are the list's own activation.
+			chooseTool := func(i int) {
+				d.mcpConfig.Tool = s.tools[i].Name
+				u.tab, u.toolTab, u.problem = mcpTabTools, 0, ""
+				changed()
+			}
+			list := uikit.DataListIndexed(len(s.tools), func(i int) {
+				tool := s.tools[i]
+				row := ui.Row().Style(style.Padding(t.Space(uikit.SpaceM), t.Space(uikit.SpaceM)), style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center), style.Radius(uikit.RadiusControl))
+				row.OnClick(func() { selectRow.Set(i); chooseTool(i) })
+				row.Children(func() {
+					ui.Column().Style(style.Grow(1), style.MinWidth(0)).Children(func() {
+						uikit.Body(cmp.Or(tool.Title, tool.Name))
+						if tool.Description != "" {
+							uikit.Meta(tool.Description).Style(style.MaxLines(2))
+						}
+					})
+					uikit.Meta(tool.Name).Style(style.SingleLine(true))
+				})
+			}).Select(selectRow).RowStyle(style.Hover(style.Background(uikit.P.MutedHover))).Style(style.Grow(1), style.MinHeight(0), style.Padding(0, t.Space(uikit.SpaceM)))
+			list.Label(locales.Tools())
+			list.OnActivate(chooseTool)
+		case 1:
+			if len(s.resources) == 0 && len(s.templates) == 0 {
+				uikit.EmptyState(locales.NoResourcesListed(), locales.TheServerDidNotAdvertise2(), nil)
+				return
+			}
+			chooseResource := func(i int) {
+				if i < len(s.resources) {
+					d.mcpConfig.ResourceURI = s.resources[i].URI
+				} else {
+					d.mcpConfig.ResourceURI = s.templates[max(0, i-len(s.resources))].URITemplate
+				}
+				u.tab, u.problem = mcpTabResources, ""
+				changed()
+			}
+			list := uikit.DataListIndexed(len(s.resources)+len(s.templates), func(i int) {
+				title, note, kind := "", "", ""
+				if i < len(s.resources) {
+					resource := s.resources[i]
+					title, note, kind = cmp.Or(resource.Title, resource.Name, resource.URI), resource.URI+" · "+cmp.Or(resource.MIMEType, locales.UnknownType()), "resource"
+				} else {
+					template := s.templates[i-len(s.resources)]
+					title, note, kind = cmp.Or(template.Title, template.Name, template.URITemplate), template.URITemplate+" · "+cmp.Or(template.MIMEType, locales.UnknownType()), "template"
+				}
+				row := ui.Row().Style(style.Padding(t.Space(uikit.SpaceM), t.Space(uikit.SpaceM)), style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center), style.Radius(uikit.RadiusControl))
+				row.OnClick(func() { selectRow.Set(i); chooseResource(i) })
+				row.Children(func() {
+					ui.Column().Style(style.Grow(1), style.MinWidth(0)).Children(func() {
+						uikit.Body(title)
+						uikit.Meta(note).Style(style.SingleLine(true))
+					})
+					uikit.Meta(kind).Style(style.SingleLine(true))
+				})
+			}).Select(selectRow).RowStyle(style.Hover(style.Background(uikit.P.MutedHover))).Style(style.Grow(1), style.MinHeight(0), style.Padding(0, t.Space(uikit.SpaceM)))
+			list.Label(locales.Resources())
+			list.OnActivate(chooseResource)
+		case 2:
+			if len(s.prompts) == 0 {
+				uikit.EmptyState(locales.NoPromptsListed(), locales.TheServerDidNotAdvertise3(), nil)
+				return
+			}
+			choosePrompt := func(i int) {
+				d.mcpConfig.Prompt = s.prompts[i].Name
+				u.tab, u.problem = mcpTabPrompts, ""
+				changed()
+			}
+			list := uikit.DataListIndexed(len(s.prompts), func(i int) {
+				prompt := s.prompts[i]
+				row := ui.Row().Style(style.Padding(t.Space(uikit.SpaceM), t.Space(uikit.SpaceM)), style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center), style.Radius(uikit.RadiusControl))
+				row.OnClick(func() { selectRow.Set(i); choosePrompt(i) })
+				row.Children(func() {
+					ui.Column().Style(style.Grow(1), style.MinWidth(0)).Children(func() {
+						uikit.Body(cmp.Or(prompt.Title, prompt.Name))
+						if prompt.Description != "" {
+							uikit.Meta(prompt.Description).Style(style.MaxLines(2))
+						}
+					})
+					uikit.Meta(prompt.Name).Style(style.SingleLine(true))
+				})
+			}).Select(selectRow).RowStyle(style.Hover(style.Background(uikit.P.MutedHover))).Style(style.Grow(1), style.MinHeight(0), style.Padding(0, t.Space(uikit.SpaceM)))
+			list.Label(locales.Prompts())
+			list.OnActivate(choosePrompt)
+		}
+	})
+}
+
+func (a *app) mcpSessionPane(t *ui.Theme, u *mcpDocument, s mcpSnapshot) {
+	type sessionShape struct {
+		server, version, instructions string
+		capabilities                  int
+		state                         string
+	}
+	shape := seeing(func() sessionShape {
+		s := u.session.snapshot()
+		return sessionShape{server: s.server.Name, version: s.server.Version, instructions: s.server.Instructions, capabilities: len(s.server.Capabilities), state: s.state}
+	})
+	ui.DynamicOn(shape.Get, func(shape sessionShape) {
+		s := u.session.snapshot()
+		info := s.connection
+		ui.ScrollView().Style(style.Grow(1), style.MinHeight(0), style.Padding(0, t.Space(uikit.SpaceL))).Children(func() {
+			ui.Column().Selectable().Style(style.Gap(t.Space(uikit.SpaceM))).Children(func() {
+				server := cmp.Or(s.server.Title, s.server.Name, locales.McpServer())
+				uikit.Body(server + " " + s.server.Version).Style(style.FontWeight(style.Weight(500)))
+				uikit.Meta(locales.McpVersion(cmp.Or(s.server.ProtocolVersion, locales.UnknownLower()), info.Transport)).Style(style.SingleLine(true))
+				if info.Endpoint != "" {
+					uikit.Meta(locales.EndpointValue(info.Endpoint)).Style(style.SingleLine(true))
+				}
+				if info.Command != "" {
+					uikit.Meta(locales.McpCommandSummary(info.Command, info.ArgsCount, info.EnvCount)).Style(style.MaxLines(2))
+				}
+				var settings []string
+				settings = append(settings, "timeout "+cmp.Or(info.Timeout, "none"))
+				if info.Insecure {
+					settings = append(settings, "certificate verification off")
+				} else {
+					settings = append(settings, "certificates verified")
+				}
+				if info.Proxied {
+					settings = append(settings, "through capture proxy")
+				}
+				uikit.Meta(strings.Join(settings, " · ")).Style(style.MaxLines(2))
+				ui.Row().Style(style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
+					uikit.Meta(locales.Capabilities()).Style(style.Grow(1))
+					uikit.SecondaryButton(locales.CopyCapabilities()).OnClick(act(func() {
+						ui.Current().WriteClipboard(s.server.Capabilities)
+					}))
+				})
+				uikit.DataBody(s.server.Capabilities)
+				if s.server.Instructions != "" {
+					uikit.Meta(locales.ServerInstructions()).Style(style.Padding(t.Space(uikit.SpaceM), 0, 0, 0))
+					uikit.Body(s.server.Instructions)
+				}
+			})
 		})
 	})
 }
@@ -757,160 +1094,4 @@ func base64Preview(data []byte) string {
 		return text + locales.BytesNotShown(len(data)-limit)
 	}
 	return text
-}
-
-func (a *app) mcpCatalog(c *ui.Context, t *ui.Theme, d *requestDocument, u *mcpDocument, s mcpSnapshot) {
-	// The request's own Tools/Resources/Prompts tab is the one navigation:
-	// the catalog follows it instead of adding a second segmented control.
-	catalog, title := 0, locales.Tools()
-	switch u.tab {
-	case mcpTabResources:
-		catalog, title = 1, locales.Resources()
-	case mcpTabPrompts:
-		catalog, title = 2, locales.Prompts()
-	}
-	ui.Row(c).Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceL)).Gap(t.Space(uikit.SpaceM)).AlignItems(ui.Center).Children(func() {
-		uikit.Label(c, title)
-		ui.Spacer(c)
-		uikit.Meta(c, locales.CatalogSummary(len(s.tools), len(s.resources), len(s.templates), len(s.prompts))).SingleLine()
-		a.actionButton(c, "request.mcp-refresh", locales.Refresh())
-	})
-	switch catalog {
-	case 0:
-		if len(s.tools) == 0 {
-			uikit.EmptyState(c, locales.NoToolsListed(), locales.TheServerDidNotAdvertise(), nil)
-			return
-		}
-		// A list, not a column of rows: it builds the rows on screen, and the
-		// pointer, the keyboard and a screen reader all reach them.
-		u.catalog.Selected = &u.catalogRow
-		clicked := false
-		uikit.DataList(c, &u.catalog, len(s.tools), func(row ui.ListRow) {
-			c := row.Context
-			tool := s.tools[row.Index]
-			r := ui.Row(c).Padding(t.Space(uikit.SpaceM), t.Space(uikit.SpaceM)).Gap(t.Space(uikit.SpaceM)).AlignItems(ui.Center).Radius(uikit.RadiusControl)
-			if row.Hovered() {
-				r.Background(t.SurfaceHover)
-			}
-			r.Children(func() {
-				ui.Column(c).Grow(1).MinWidth(0).Children(func() {
-					uikit.Body(c, cmp.Or(tool.Title, tool.Name))
-					if tool.Description != "" {
-						uikit.Meta(c, tool.Description).MaxLines(2)
-					}
-				})
-				uikit.Meta(c, tool.Name).SingleLine()
-			})
-			clicked = clicked || r.RowClicked()
-		}).Label(locales.Tools()).Grow(1).MinHeight(0).Padding(0, t.Space(uikit.SpaceM))
-		if clicked {
-			tool := s.tools[max(0, min(u.catalogRow, len(s.tools)-1))]
-			d.mcpConfig.Tool = tool.Name
-			u.tab, u.toolTab, u.problem = mcpTabTools, 0, ""
-		}
-	case 1:
-		if len(s.resources) == 0 && len(s.templates) == 0 {
-			uikit.EmptyState(c, locales.NoResourcesListed(), locales.TheServerDidNotAdvertise2(), nil)
-			return
-		}
-		u.catalog.Selected = &u.catalogRow
-		clicked := false
-		uikit.DataList(c, &u.catalog, len(s.resources)+len(s.templates), func(row ui.ListRow) {
-			c := row.Context
-			title, note, kind := "", "", ""
-			if row.Index < len(s.resources) {
-				resource := s.resources[row.Index]
-				title, note, kind = cmp.Or(resource.Title, resource.Name, resource.URI), resource.URI+" · "+cmp.Or(resource.MIMEType, locales.UnknownType()), "resource"
-			} else {
-				template := s.templates[row.Index-len(s.resources)]
-				title, note, kind = cmp.Or(template.Title, template.Name, template.URITemplate), template.URITemplate+" · "+cmp.Or(template.MIMEType, locales.UnknownType()), "template"
-			}
-			r := ui.Row(c).Padding(t.Space(uikit.SpaceM), t.Space(uikit.SpaceM)).Gap(t.Space(uikit.SpaceM)).AlignItems(ui.Center).Radius(uikit.RadiusControl)
-			if row.Hovered() {
-				r.Background(t.SurfaceHover)
-			}
-			r.Children(func() {
-				ui.Column(c).Grow(1).MinWidth(0).Children(func() {
-					uikit.Body(c, title)
-					uikit.Meta(c, note).SingleLine()
-				})
-				uikit.Meta(c, kind).SingleLine()
-			})
-			clicked = clicked || r.RowClicked()
-		}).Label(locales.Resources()).Grow(1).MinHeight(0).Padding(0, t.Space(uikit.SpaceM))
-		if clicked {
-			if u.catalogRow < len(s.resources) {
-				d.mcpConfig.ResourceURI = s.resources[u.catalogRow].URI
-			} else {
-				d.mcpConfig.ResourceURI = s.templates[max(0, u.catalogRow-len(s.resources))].URITemplate
-			}
-			u.tab, u.problem = mcpTabResources, ""
-		}
-	case 2:
-		if len(s.prompts) == 0 {
-			uikit.EmptyState(c, locales.NoPromptsListed(), locales.TheServerDidNotAdvertise3(), nil)
-			return
-		}
-		u.catalog.Selected = &u.catalogRow
-		clicked := false
-		uikit.DataList(c, &u.catalog, len(s.prompts), func(row ui.ListRow) {
-			c := row.Context
-			prompt := s.prompts[row.Index]
-			r := ui.Row(c).Padding(t.Space(uikit.SpaceM), t.Space(uikit.SpaceM)).Gap(t.Space(uikit.SpaceM)).AlignItems(ui.Center).Radius(uikit.RadiusControl)
-			if row.Hovered() {
-				r.Background(t.SurfaceHover)
-			}
-			r.Children(func() {
-				ui.Column(c).Grow(1).MinWidth(0).Children(func() {
-					uikit.Body(c, cmp.Or(prompt.Title, prompt.Name))
-					if prompt.Description != "" {
-						uikit.Meta(c, prompt.Description).MaxLines(2)
-					}
-				})
-				uikit.Meta(c, prompt.Name).SingleLine()
-			})
-			clicked = clicked || r.RowClicked()
-		}).Label(locales.Prompts()).Grow(1).MinHeight(0).Padding(0, t.Space(uikit.SpaceM))
-		if clicked {
-			d.mcpConfig.Prompt = s.prompts[max(0, min(u.catalogRow, len(s.prompts)-1))].Name
-			u.tab, u.problem = mcpTabPrompts, ""
-		}
-	}
-}
-
-func (a *app) mcpSessionPane(c *ui.Context, t *ui.Theme, u *mcpDocument, s mcpSnapshot) {
-	info := s.connection
-	ui.Scroll(c).Grow(1).MinHeight(0).Padding(0, t.Space(uikit.SpaceL)).Children(func() {
-		ui.Column(c).Selectable().Gap(t.Space(uikit.SpaceM)).Children(func() {
-			server := cmp.Or(s.server.Title, s.server.Name, locales.McpServer())
-			uikit.Body(c, server+" "+s.server.Version).FontWeight(500)
-			uikit.Meta(c, locales.McpVersion(cmp.Or(s.server.ProtocolVersion, locales.UnknownLower()), info.Transport)).SingleLine()
-			if info.Endpoint != "" {
-				uikit.Meta(c, locales.EndpointValue(info.Endpoint)).SingleLine()
-			}
-			if info.Command != "" {
-				uikit.Meta(c, locales.McpCommandSummary(info.Command, info.ArgsCount, info.EnvCount)).MaxLines(2)
-			}
-			var settings []string
-			settings = append(settings, "timeout "+cmp.Or(info.Timeout, "none"))
-			if info.Insecure {
-				settings = append(settings, "certificate verification off")
-			} else {
-				settings = append(settings, "certificates verified")
-			}
-			if info.Proxied {
-				settings = append(settings, "through capture proxy")
-			}
-			uikit.Meta(c, strings.Join(settings, " · ")).MaxLines(2)
-			ui.Row(c).Gap(t.Space(uikit.SpaceM)).AlignItems(ui.Center).Children(func() {
-				uikit.Meta(c, locales.Capabilities()).Grow(1)
-				uikit.SecondaryButton(c, locales.CopyCapabilities()).OnClick(func() { c.Services().WriteClipboard(s.server.Capabilities) })
-			})
-			uikit.DataBody(c, s.server.Capabilities)
-			if s.server.Instructions != "" {
-				uikit.Meta(c, locales.ServerInstructions()).Padding(t.Space(uikit.SpaceM), 0, 0, 0)
-				uikit.Body(c, s.server.Instructions)
-			}
-		})
-	})
 }

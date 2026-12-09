@@ -160,7 +160,7 @@ func TestCertificatePassphrasesNeverReachSettingsOrExports(t *testing.T) {
 			t.Fatalf("settings.json contains the passphrase %q: %s", secret, data)
 		}
 	}
-	a := &app{certificates: settingsValue.Certificates}
+	a := &app{chosen: ui.NewSet[int](), certificates: settingsValue.Certificates}
 	bundle, _ := a.exportConfig()
 	data, err = json.Marshal(bundle)
 	if err != nil {
@@ -296,7 +296,7 @@ func TestStartupFailureKeepsLocalAssetsUsable(t *testing.T) {
 	if err := writeSettings(filepath.Join(dir, "settings.json"), settings{ProxyPort: 80}, ""); err != nil {
 		t.Fatal(err)
 	}
-	library := &app{}
+	library := &app{chosen: ui.NewSet[int]()}
 	library.library.root = filepath.Join(dir, "collections")
 	if err := library.persistRequests([]savedRequest{{ID: "kept", Name: "kept", Method: "GET", URL: "https://example.test"}}); err != nil {
 		t.Fatal(err)
@@ -358,7 +358,7 @@ func TestDamagedAssetsStayUntouchedUntilExplicitReload(t *testing.T) {
 			t.Fatalf("%s overwritten: %q, %v", name, data, err)
 		}
 	}
-	tt := ui.NewTester(a.view, 1280, 800)
+	tt := newTester(t, a.view, 1280, 800)
 	if !tt.HasText("Local assets protected · saving disabled") {
 		t.Fatal("load failure must remain visible")
 	}
@@ -461,7 +461,7 @@ func TestHandEditedConfigIsNotOverwritten(t *testing.T) {
 		t.Fatal(err)
 	}
 	a.reloadConfig()
-	if tt := ui.NewTester(a.view, 960, 600); !tt.HasText(a.sslPath + " could not be read and is left untouched") {
+	if tt := newTester(t, a.view, 960, 600); !tt.HasText(a.sslPath + " could not be read and is left untouched") {
 		t.Fatalf("damaged file not reported: %q", tt.Texts())
 	}
 	if a.saveSSL(capture.SSLConfig{All: true}) {
@@ -511,7 +511,7 @@ func TestSSLAllowUntrustedPersists(t *testing.T) {
 func TestAppearanceSegmentChangesTheApp(t *testing.T) {
 	a := workspaceApp()
 	a.settingsOpen, a.settingsTab, a.settingsChoice = true, 3, "3"
-	tt := ui.NewTester(a.view, 760, 560)
+	tt := newTester(t, a.view, 760, 560)
 	tt.Frame()
 	if err := tt.Click("Dark"); err != nil {
 		t.Fatalf("Dark: %v", err)
@@ -532,8 +532,8 @@ func TestProjectFolderAppliesOnBlurAndKeepsTheOldValueOnError(t *testing.T) {
 	a.settingsPath = filepath.Join(home, ".vscroxy", "settings.json")
 	a.settingsOpen, a.settingsTab, a.settingsChoice = true, 0, "0"
 	project := t.TempDir()
-	tt := ui.NewTester(a.view, 760, 1200)
-	tt.SetLocale("en-US")
+	tt := newTester(t, a.view, 760, 1200)
+	setLocale(t, tt, "en-US")
 	tt.Frame()
 
 	focus := func() {
@@ -542,7 +542,7 @@ func TestProjectFolderAppliesOnBlurAndKeepsTheOldValueOnError(t *testing.T) {
 		if !ok {
 			t.Fatalf("no project folder field: %v", tt.Texts())
 		}
-		tt.ClickAt(field.Bounds.X+field.Bounds.W/2, field.Bounds.Y+field.Bounds.H/2)
+		tt.ClickAt(ui.Point{X: field.Bounds.X + field.Bounds.W/2, Y: field.Bounds.Y + field.Bounds.H/2})
 	}
 	focus()
 	tt.Key(ui.Cmd, ui.KeyA)
@@ -586,7 +586,7 @@ func TestCertificateClientRowsFoldAndExpand(t *testing.T) {
 		CertFile: "/tmp/client.pem", KeyFile: "/tmp/client.key",
 	}}
 	a.settingsOpen, a.settingsTab = true, 6
-	tt := ui.NewTester(a.view, 760, 900)
+	tt := newTester(t, a.view, 760, 900)
 	tt.Frame()
 	if !tt.HasText("PEM · client.pem") {
 		t.Fatalf("the folded client row has no summary: %v", tt.Texts())
@@ -616,8 +616,8 @@ func TestCertificateClientRowsFoldAndExpand(t *testing.T) {
 // column of button and count squeezed the same sentence into a narrow one.
 func TestSettingsRowsKeepTheTitleAndDescriptionSpacing(t *testing.T) {
 	general := NewGallery("settings-general")
-	tg := ui.NewTester(general.View, 760, 900)
-	tg.SetLocale("en-US")
+	tg := newTester(t, general.View, 760, 900)
+	setLocale(t, tg, "en-US")
 	tg.Frame()
 
 	// The card's legend above the row has the same words as its title: the
@@ -678,8 +678,8 @@ func TestSettingsRowsKeepTheTitleAndDescriptionSpacing(t *testing.T) {
 	}
 
 	proxy := NewGallery("settings-proxy")
-	tp := ui.NewTester(proxy.View, 760, 560)
-	tp.SetLocale("en-US")
+	tp := newTester(t, proxy.View, 760, 560)
+	setLocale(t, tp, "en-US")
 	tp.Frame()
 	title, ok := tp.Find(locales.UseSystemProxy())
 	if !ok {

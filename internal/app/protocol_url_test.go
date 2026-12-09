@@ -2,8 +2,6 @@ package app
 
 import (
 	"testing"
-
-	"github.com/egoist/mygo/ui"
 )
 
 func TestProtocolDefaultURL(t *testing.T) {
@@ -23,20 +21,20 @@ func TestProtocolDefaultURL(t *testing.T) {
 }
 
 // The bar has one dropdown before the URL. An HTTP request shows its method
-// there and keeps every protocol at the foot of the same menu; a document that
+// there and keeps every protocol at the foot of the same list; a document that
 // speaks another protocol shows that protocol there and can return to HTTP.
 func TestRequestBarKeepsProtocolsInTheMethodMenu(t *testing.T) {
 	a := workspaceApp()
 	a.addDocument(savedRequest{Name: "Create", Method: "POST", URL: "https://api.example.com/projects"}, "")
 	d := a.requestDocument
-	tt := ui.NewTester(a.view, 1280, 800)
+	tt := newTester(t, a.view, 1280, 800)
 	tt.Frame()
 	if err := tt.Click("Method"); err != nil {
 		t.Fatal(err)
 	}
 	tt.Frame()
-	if err := tt.ChooseMenuItem("Protocol", "gRPC"); err != nil {
-		t.Fatalf("the method menu does not list the protocols: %v", err)
+	if err := tt.Click("gRPC"); err != nil {
+		t.Fatalf("the method list does not list the protocols: %v", err)
 	}
 	tt.Frame()
 	if d.protocol != "gRPC" {
@@ -48,7 +46,7 @@ func TestRequestBarKeepsProtocolsInTheMethodMenu(t *testing.T) {
 	if err := tt.Click("Request protocol"); err != nil {
 		t.Fatal(err)
 	}
-	if err := tt.ChooseMenuItem("HTTP"); err != nil {
+	if err := pickMenu(tt, "HTTP"); err != nil {
 		t.Fatal(err)
 	}
 	tt.Frame()

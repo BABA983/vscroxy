@@ -52,7 +52,7 @@ func groupChosen(a *app, group int) []int {
 		return nil
 	}
 	var ids []int
-	for id := range view.chosen.All() {
+	for _, id := range view.chosen.Keys() {
 		ids = append(ids, id)
 	}
 	slices.Sort(ids)
@@ -110,10 +110,10 @@ func TestCaptureGroupsKeepSelectionAndDeleteSeparate(t *testing.T) {
 	view1, view2 := a.views.viewByID(a.views.groups[0]), a.views.viewByID(a.views.groups[1])
 
 	a.views.focusCaptureGroup(a, 0)
-	a.pickedID, a.chosen = 2, func() (s ui.Selection[int]) { s.Add(2); return }()
+	a.pickedID, a.chosen = 2, ui.NewSet(2)
 	a.views.captureGroupFields(a, view1)
 	a.views.focusCaptureGroup(a, 1)
-	a.pickedID, a.chosen = 4, func() (s ui.Selection[int]) { s.Add(4); return }()
+	a.pickedID, a.chosen = 4, ui.NewSet(4)
 	a.views.captureGroupFields(a, view2)
 
 	if got := groupChosen(a, 0); !slices.Equal(got, []int{2}) {
@@ -144,7 +144,7 @@ func TestCaptureGroupFocusCommandsAndShortcuts(t *testing.T) {
 	a := splitTestApp(t)
 	groupFilter(a, 0, "errors", "first")
 	groupFilter(a, 1, "host:other.test", "second")
-	tt := ui.NewTester(a.view, 1500, 900)
+	tt := newTester(t, a.view, 1500, 900)
 	tt.Frame()
 	if a.views.focus != 1 || a.query != "second" {
 		t.Fatalf("split started in group %d showing %q", a.views.focus, a.query)
@@ -156,15 +156,15 @@ func TestCaptureGroupFocusCommandsAndShortcuts(t *testing.T) {
 	if a.views.focus != 0 || a.query != "first" {
 		t.Fatalf("focus group 1 command gave group %d and %q", a.views.focus, a.query)
 	}
-	pick(a.actions(nil), "capture.focus-next-group").run()
+	pick(a.actions(), "capture.focus-next-group").run()
 	if a.views.focus != 1 || a.query != "second" {
 		t.Fatalf("next group command gave group %d and %q", a.views.focus, a.query)
 	}
-	pick(a.actions(nil), "capture.focus-previous-group").run()
+	pick(a.actions(), "capture.focus-previous-group").run()
 	if a.views.focus != 0 || a.query != "first" {
 		t.Fatalf("previous group command gave group %d and %q", a.views.focus, a.query)
 	}
-	pick(a.actions(nil), "capture.close-group").run()
+	pick(a.actions(), "capture.close-group").run()
 	if a.views.split || a.views.groups[1] != 0 || a.query != "first" {
 		t.Fatalf("close group left split=%v group2=%d query=%q", a.views.split, a.views.groups[1], a.query)
 	}
@@ -183,7 +183,7 @@ func TestBulkActionUsesOnlyFocusedGroupsVisibleSelection(t *testing.T) {
 	a.views.captureGroupFields(a, view1)
 	view2 := a.views.viewByID(a.views.groups[1])
 	view2.chosen.Add(4)
-	tt := ui.NewTester(a.view, 1500, 900)
+	tt := newTester(t, a.view, 1500, 900)
 	tt.Frame()
 	if got := groupChosen(a, 0); !slices.Equal(got, []int{2}) {
 		t.Fatalf("group 1 kept hidden rows in its choice: %v", got)
@@ -250,15 +250,17 @@ func TestCaptureSplitAndFiltersSurviveReload(t *testing.T) {
 func TestSplitRightAndCloseGroupCommands(t *testing.T) {
 	a := workspaceApp()
 	a.views.init(a, filepath.Join(t.TempDir(), "views.json"))
-	pick(a.actions(nil), "capture.split-right").run()
+	pick(a.actions(), "capture.split-right").run()
+	changed() // the action list reads the model as of a tick
 	a.workbench.commandList = nil
 	if !a.views.split || len(a.views.groupViews()) != 2 {
 		t.Fatal("Split Right did not open two groups")
 	}
-	if got := pick(a.actions(nil), "capture.split-right"); got.enabled {
+	if got := pick(a.actions(), "capture.split-right"); got.enabled {
 		t.Fatal("Split Right stayed enabled with two groups")
 	}
-	pick(a.actions(nil), "capture.close-group").run()
+	pick(a.actions(), "capture.close-group").run()
+	changed()
 	if a.views.split || len(a.views.groupViews()) != 1 {
 		t.Fatal("Close Group did not leave one group")
 	}
@@ -277,15 +279,15 @@ func TestCaptureSplitShowsDataRowsInBothGroups(t *testing.T) {
 	a.applyFilter()
 	view1, view2 := a.views.viewByID(a.views.groups[0]), a.views.viewByID(a.views.groups[1])
 	a.views.focusCaptureGroup(a, 0)
-	a.pickedID, a.chosen = 2, func() (s ui.Selection[int]) { s.Add(2); return }()
+	a.pickedID, a.chosen = 2, ui.NewSet(2)
 	a.views.captureGroupFields(a, view1)
 	a.views.focusCaptureGroup(a, 1)
-	a.pickedID, a.chosen = 4, func() (s ui.Selection[int]) { s.Add(4); return }()
+	a.pickedID, a.chosen = 4, ui.NewSet(4)
 	a.views.captureGroupFields(a, view2)
 	// Each group's own divider state decides how much room its table gets.
 	view1.tablePercent, view2.tablePercent = 20, 80
-	tt := ui.NewTester(a.view, 1500, 900)
-	tt.Frame()
+	tt := newTester(t, a.view, 1500, 900)
+	step(tt)
 	tt.Frame()
 	dividers := groupDividers(tt)
 	if dividers.second.Bounds.Y-dividers.first.Bounds.Y < 120 {
@@ -368,7 +370,7 @@ func TestUnfocusedGroupBodySearchRebuildsOnlyItsRows(t *testing.T) {
 	a.views.focusCaptureGroup(a, 0)
 	view1 := a.views.activeView()
 	beforeRows, beforeChosen := groupIDs(a, 0), groupChosen(a, 0)
-	a.pickedID, a.chosen = 3, func() (s ui.Selection[int]) { s.Add(3); return }()
+	a.pickedID, a.chosen = 3, ui.NewSet(3)
 	a.views.captureGroupFields(a, view1)
 	close(release)
 	waitAppSignal(t, a,
@@ -395,14 +397,19 @@ func TestCaptureSplitRowClickSelectsAndFocusesItsGroup(t *testing.T) {
 	a := splitTestApp(t)
 	groupFilter(a, 0, "errors", "")
 	groupFilter(a, 1, "host:other.test", "")
-	tt := ui.NewTester(a.view, 1500, 900)
-	tt.Frame()
+	tt := newTester(t, a.view, 1500, 900)
+	step(tt)
 	tt.Frame()
 	row := func(prefix string) ui.AccessInfo {
-		for _, info := range tt.AccessAll() {
-			if info.Role == ui.RoleRow && strings.HasPrefix(info.Name, prefix) {
-				return info
+		for range 5 {
+			for _, info := range tt.AccessAll() {
+				if info.Role == ui.RoleRow && strings.HasPrefix(info.Name, prefix) {
+					return info
+				}
 			}
+			// A focus change can rebuild the group's table for a tick before
+			// it draws its rows again.
+			step(tt)
 		}
 		t.Fatalf("row %q is not drawn", prefix)
 		return ui.AccessInfo{}
@@ -410,12 +417,16 @@ func TestCaptureSplitRowClickSelectsAndFocusesItsGroup(t *testing.T) {
 	clickRow := func(prefix string) {
 		t.Helper()
 		r := row(prefix)
-		tt.ClickAt(r.Bounds.X+80, r.Bounds.Y+r.Bounds.H/2)
+		tt.ClickAt(ui.Point{X: r.Bounds.X + 80, Y: r.Bounds.Y + r.Bounds.H/2})
 		tt.Frame()
 		tt.Frame()
 	}
 	// Give group 2 a real click first, so both groups start with a choice.
 	clickRow("4 200 GET")
+	// The row is already group 2's choice, so the click moves the keyboard
+	// without changing a selection signal: tick the model so the split
+	// focus mirror reads the group that now holds it.
+	step(tt)
 	if a.pickedID != 4 || a.views.focus != 1 || !row("4 200 GET").Selected {
 		t.Fatalf("clicking group 2 gave picked=%d focus=%d, row selected=%v", a.pickedID, a.views.focus, row("4 200 GET").Selected)
 	}
@@ -427,6 +438,10 @@ func TestCaptureSplitRowClickSelectsAndFocusesItsGroup(t *testing.T) {
 		t.Fatal("group 2 lost its row when group 1 took the focus")
 	}
 	clickRow("4 200 GET")
+	// The row is already group 2's choice, so the click moves the keyboard
+	// without changing a selection signal: tick the model so the split
+	// focus mirror reads the group that now holds it.
+	step(tt)
 	if a.pickedID != 4 || a.views.focus != 1 || !row("4 200 GET").Selected {
 		t.Fatalf("clicking group 2 gave picked=%d focus=%d, row selected=%v", a.pickedID, a.views.focus, row("4 200 GET").Selected)
 	}

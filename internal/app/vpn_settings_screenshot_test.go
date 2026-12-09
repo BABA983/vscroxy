@@ -41,12 +41,12 @@ func TestVPNSettingsScreenshots(t *testing.T) {
 				}},
 			}
 			a.upstreamUI.loaded = false
-			tt := ui.NewTester(a.view, 1100, 1000)
-			tt.SetLocale("en-US")
+			tt := newTester(t, a.view, 1100, 1000)
+			setLocale(t, tt, "en-US")
 			tt.SetDark(dark)
 			tt.SetScale(2)
 			tt.Frame()
-			tt.Scroll(550, 500, 0, 900)
+			tt.Scroll(ui.Point{X: 550, Y: 500}, 0, 900)
 			tt.Frame()
 			for _, label := range []string{
 				locales.Upstream2(), locales.DefaultUpstream(), locales.HostRules(),
@@ -66,12 +66,12 @@ func TestVPNSettingsScreenshots(t *testing.T) {
 			snapshotSettings(a, int(settingsCertificates))
 			a.certificates = certs.Settings{RootCAs: []string{"/Users/me/certs/company-root.pem"}}
 			a.certificateUI.loaded = false
-			tt := ui.NewTester(a.view, 900, 700)
-			tt.SetLocale("en-US")
+			tt := newTester(t, a.view, 900, 700)
+			setLocale(t, tt, "en-US")
 			tt.SetDark(dark)
 			tt.SetScale(2)
 			tt.Frame()
-			tt.Scroll(450, 350, 0, 1200)
+			tt.Scroll(ui.Point{X: 450, Y: 350}, 0, 1200)
 			tt.Frame()
 			for _, label := range []string{locales.TrustedRoots(), locales.TrustSystemRoots(), locales.SaveCertificates()} {
 				if !tt.HasText(label) {

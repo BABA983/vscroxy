@@ -45,19 +45,18 @@ func TestParamsTableScreenshots(t *testing.T) {
 			}
 			a.composeURL = "https://api.example.com/projects?" + query.String()
 			a.composeTab = composeTabParams
-			var ctx *ui.Context
-			tt := ui.NewTester(func(c *ui.Context) { ctx = c; a.view(c) }, 1440, 900)
-			tt.SetLocale("en-US")
+			tt := newTester(t, a.view, 1440, 900)
+			setLocale(t, tt, "en-US")
 			tt.SetDark(dark)
 			tt.SetScale(scale)
 			tt.Frame()
 			for i := range a.requestDocument.queryRows {
 				a.requestDocument.queryRows[i].Description = fmt.Sprintf("Shown in the request's documentation and the URL, %d", i+1)
 			}
-			tt.Frame()
+			step(tt)
 			tt.Frame()
 
-			pane := a.editorReqPane.Bounds(ctx)
+			pane := a.editorReqPane.Bounds()
 			crop := image.Rect(int(pane.X)*scale, int(pane.Y)*scale,
 				int(pane.X+pane.W)*scale, int(pane.Y+pane.H)*scale).Intersect(tt.Image().Bounds())
 			save := func(name string) {
@@ -83,7 +82,7 @@ func TestParamsTableScreenshots(t *testing.T) {
 			if !ok {
 				t.Fatal("the long value is missing")
 			}
-			tt.ClickAt(cell.X+cell.W-6, cell.Y+cell.H/2)
+			tt.ClickAt(ui.Point{X: cell.X + cell.W - 6, Y: cell.Y + cell.H/2})
 			tt.Key(ui.Cmd, ui.KeyA)
 			tt.Type("edited-" + long)
 			if got := a.requestDocument.queryRows[1].Value; got != "edited-"+long {
@@ -100,7 +99,7 @@ func TestParamsTableScreenshots(t *testing.T) {
 			if !ok {
 				t.Fatal("no row to scroll from")
 			}
-			tt.Scroll(row.X+row.W/2, row.Y+row.H/2, 0, 420)
+			tt.Scroll(ui.Point{X: row.X + row.W/2, Y: row.Y + row.H/2}, 0, 420)
 			tt.Advance(250 * time.Millisecond)
 			tt.Frame()
 			save("scrolled")

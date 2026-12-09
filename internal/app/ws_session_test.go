@@ -45,9 +45,9 @@ func TestWebSocketMessageProtobufViews(t *testing.T) {
 				a := workspaceApp()
 				a.protobuf.schema = schema
 				m := messageView{seq: 1, kind: "binary", direction: "in", data: tc.data, file: tc.file, size: tc.size, kept: tc.size}
-				var view func(*ui.Context)
+				var view func()
 				if surface == "session" {
-					a.socket = websocketWorkbench{open: true, session: &wsSession{state: "Disconnected", events: []wsSessionEvent{{Sequence: 1, Direction: "In", Kind: websocket.BinaryMessage, Data: []byte(tc.data), Size: tc.size}}}}
+					a.socket = websocketWorkbench{open: true, direction: "All", session: &wsSession{state: "Disconnected", events: []wsSessionEvent{{Sequence: 1, Direction: "In", Kind: websocket.BinaryMessage, Data: []byte(tc.data), Size: tc.size}}}}
 					view = a.view
 				} else {
 					a.flows = []flow{{id: 10, method: "GET", kind: "ws", status: 101, host: "socket.example.com", path: "/events"}}
@@ -57,7 +57,11 @@ func TestWebSocketMessageProtobufViews(t *testing.T) {
 				}
 				t.Cleanup(a.protobuf.stop)
 				t.Cleanup(a.socket.protobuf.stop)
-				tt := ui.NewTester(view, 1280, 800)
+				tt := newTester(t, view, 1280, 1400)
+				// The messages pane decides whether to stack from its laid-out
+				// width; let that change settle before choosing a message.
+				tt.Frame()
+				tt.Frame()
 				click := func(label string) {
 					t.Helper()
 					if err := tt.Click(label); err != nil {
@@ -118,9 +122,9 @@ func TestWebSocketSessionUIBinaryEncodingsAndSubprotocol(t *testing.T) {
 	defer upstream.Close()
 	a := workspaceApp()
 	a.srv = requestProxy(t)
-	a.socket = websocketWorkbench{open: true, url: "ws" + strings.TrimPrefix(upstream.URL, "http"), subprotocols: "bytes.v1, bytes.v2"}
+	a.socket = websocketWorkbench{open: true, direction: "All", url: "ws" + strings.TrimPrefix(upstream.URL, "http"), subprotocols: "bytes.v1, bytes.v2"}
 	t.Cleanup(func() { a.socket.session.disconnect() })
-	tt := ui.NewTester(a.view, 1100, 800)
+	tt := newTester(t, a.view, 1100, 800)
 	click := func(label string) {
 		t.Helper()
 		if err := tt.Click(label); err != nil {
@@ -290,8 +294,8 @@ func TestWebSocketSessionKeepsConnectionAndRecordsPeerClose(t *testing.T) {
 		t.Fatal("sent after close")
 	}
 	a := workspaceApp()
-	a.socket = websocketWorkbench{open: true, session: s}
-	tt := ui.NewTester(a.view, 960, 600)
+	a.socket = websocketWorkbench{open: true, direction: "All", session: s}
+	tt := newTester(t, a.view, 1280, 1000)
 	// The list builds only the rows in view; bring the retained tail in
 	// before choosing the message there.
 	if err := tt.Click("Latest message"); err != nil {
@@ -301,6 +305,7 @@ func TestWebSocketSessionKeepsConnectionAndRecordsPeerClose(t *testing.T) {
 	if err := tt.Click(fmt.Sprintf("Session message %d", payload.Sequence)); err != nil {
 		t.Fatal(err)
 	}
+	step(tt)
 	if err := tt.Click("Copy shown payload"); err != nil {
 		t.Fatal(err)
 	}
@@ -324,8 +329,8 @@ func TestWebSocketSessionDisconnectCancelsConnectingHandshake(t *testing.T) {
 		t.Fatal("no handshake attempt")
 	}
 	a := workspaceApp()
-	a.socket = websocketWorkbench{open: true, session: s}
-	tt := ui.NewTester(a.view, 960, 600)
+	a.socket = websocketWorkbench{open: true, direction: "All", session: s}
+	tt := newTester(t, a.view, 960, 600)
 	tt.Key(0, ui.KeyEscape)
 	select {
 	case <-s.done:

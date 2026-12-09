@@ -139,19 +139,21 @@ func TestSentURLIsAuthoredAndRedactedInHistory(t *testing.T) {
 
 func TestInputHistorySurvivesSettingsSaveAndReload(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "settings.json")
-	a := &app{settingsPath: path}
+	a := &app{chosen: ui.NewSet[int](), settingsPath: path}
 	a.urlHistory.add("https://older.example")
 	a.urlHistory.add("https://newer.example")
 	a.filterHistory.add("status:5xx")
-	a.saveInputHistory()
+	a.customMethods = []string{"PURGE"}
+	a.saveInputLists()
 
 	saved, err := loadSettings(path)
 	if err != nil {
 		t.Fatal(err)
 	}
 	if !slices.Equal(saved.URLHistory, []string{"https://older.example", "https://newer.example"}) ||
-		!slices.Equal(saved.FilterHistory, []string{"status:5xx"}) {
-		t.Fatalf("saved histories = %v / %v", saved.URLHistory, saved.FilterHistory)
+		!slices.Equal(saved.FilterHistory, []string{"status:5xx"}) ||
+		!slices.Equal(saved.CustomMethods, []string{"PURGE"}) {
+		t.Fatalf("saved histories = %v / %v / %v", saved.URLHistory, saved.FilterHistory, saved.CustomMethods)
 	}
 	var reloaded inputHistory
 	reloaded.load(saved.URLHistory)
@@ -171,6 +173,7 @@ func TestInputHistorySurvivesAppRestart(t *testing.T) {
 	wantFilter := []string{"status:5xx", "login"}
 	if err := writeSettings(filepath.Join(root, "settings.json"), settings{
 		URLHistory: wantURL, FilterHistory: wantFilter,
+		CustomMethods: []string{"purge", "GET", "PURGE", "propfind"},
 	}, ""); err != nil {
 		t.Fatal(err)
 	}
@@ -182,6 +185,9 @@ func TestInputHistorySurvivesAppRestart(t *testing.T) {
 	if !slices.Equal(a.urlHistory.entries, wantURL) || !slices.Equal(a.filterHistory.entries, wantFilter) {
 		t.Fatalf("reloaded histories = %v / %v", a.urlHistory.entries, a.filterHistory.entries)
 	}
+	if want := []string{"PURGE", "PROPFIND"}; !slices.Equal(a.customMethods, want) {
+		t.Fatalf("reloaded custom methods = %v, want %v", a.customMethods, want)
+	}
 }
 
 func TestURLHistoryYieldsToVariableCompletion(t *testing.T) {
@@ -189,7 +195,7 @@ func TestURLHistoryYieldsToVariableCompletion(t *testing.T) {
 	a.urlHistory.add("https://older.example")
 	openDraft(a, a.flows[0])
 	a.composeURL = ""
-	tt := ui.NewTester(a.view, 1280, 800)
+	tt := newTester(t, a.view, 1280, 800)
 	tt.Frame()
 	a.urlInput.Focus()
 	tt.Frame()
@@ -225,7 +231,7 @@ func TestURLHistoryYieldsToVariableCompletion(t *testing.T) {
 func TestFilterHistoryRecordsEnterAndBlur(t *testing.T) {
 	a := workspaceApp()
 	a.views.init(a, "")
-	tt := ui.NewTester(a.view, 1280, 700)
+	tt := newTester(t, a.view, 1280, 700)
 	tt.Frame()
 	if err := tt.Click("Search host or path"); err != nil {
 		t.Fatal(err)
@@ -255,14 +261,16 @@ func TestFilterHistoryYieldsToOpenSuggestions(t *testing.T) {
 	a := workspaceApp()
 	a.views.init(a, "")
 	a.filterHistory.add("https://first.example")
-	tt := ui.NewTester(a.view, 1280, 700)
+	tt := newTester(t, a.view, 1280, 700)
 	tt.Frame()
 	if err := tt.Click("Search host or path"); err != nil {
 		t.Fatal(err)
 	}
 	tt.Type("sta")
 	tt.Frame()
-	if !a.queryOpen {
+	// The list is the field's own suggestion panel: "status:" is what "sta"
+	// completes to in this app's query language.
+	if !tt.HasText("status:") {
 		t.Fatalf("the filter suggestion list did not open: %v", tt.Texts())
 	}
 	for _, key := range []ui.Key{ui.KeyUp, ui.KeyDown} {
@@ -280,14 +288,14 @@ func TestFilterHistoryYieldsToOpenSuggestions(t *testing.T) {
 func TestFilterHistoryIgnoresASuggestionPick(t *testing.T) {
 	a := workspaceApp()
 	a.views.init(a, "")
-	tt := ui.NewTester(a.view, 1280, 700)
+	tt := newTester(t, a.view, 1280, 700)
 	tt.Frame()
 	if err := tt.Click("Search host or path"); err != nil {
 		t.Fatal(err)
 	}
 	tt.Type("sta")
 	tt.Frame()
-	tt.Key(0, ui.KeyDown)
+	// Typing highlights the first suggestion, "status:"; Enter picks it.
 	tt.Key(0, ui.KeyEnter)
 	tt.Frame()
 	if a.query != "status:" {
@@ -299,7 +307,7 @@ func TestFilterHistoryIgnoresASuggestionPick(t *testing.T) {
 }
 
 func TestClearInputHistoryActionEmptiesBothHistories(t *testing.T) {
-	a := &app{settingsPath: filepath.Join(t.TempDir(), "settings.json")}
+	a := &app{chosen: ui.NewSet[int](), settingsPath: filepath.Join(t.TempDir(), "settings.json")}
 	a.urlHistory.add("https://example.test")
 	a.filterHistory.add("status:2xx")
 	a.clearInputHistory()

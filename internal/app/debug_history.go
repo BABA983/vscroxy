@@ -8,6 +8,7 @@ import (
 	"uuid"
 
 	"github.com/baba983/vscroxy/locales"
+	style "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 )
 
@@ -98,57 +99,76 @@ func (s *experimentWorkbench) includes(r experimentRecord) bool {
 	return linked && r.matchesHistory(s.status, s.sourceFilter)
 }
 
-func (a *app) debugDrafts(c *ui.Context) {
-	s := &a.experiments
-	t := c.Theme()
-	if s.scope == nil {
-		if s.draftKey != "" || s.assetID != "" {
-			uikit.Meta(c, locales.OnlyRunsLinkedToThis())
-			if uikit.SecondaryButton(c, locales.ShowAllHistory()).Clicked() {
-				s.draftKey, s.assetID = "", ""
+func (a *app) debugDrafts() {
+	c := ui.Current()
+	x := &a.experiments
+	t := ui.Untrack(c.Theme)
+	ui.Show(seeing(func() bool { return x.scope == nil }), func() {
+		ui.Show(seeing(func() bool { return x.draftKey != "" || x.assetID != "" }), func() {
+			uikit.Meta(locales.OnlyRunsLinkedToThis())
+			uikit.SecondaryButton(locales.ShowAllHistory()).OnClick(act(func() {
+				x.draftKey, x.assetID = "", ""
+			}))
+		})
+	}, func() {
+		uikit.Body(see(func() string { return locales.SourceSnapshot(x.scope.Exchange.ID) })).Style(style.FontFeatures("tnum"), style.FontWeight(style.Weight(500)))
+		uikit.Meta(locales.OnlyExplicitlyLinkedDraftsAnd())
+		// The column's own padding does not reach a stretched control, so the
+		// buttons keep the text's edges instead of the panel's.
+		inset := t.Space(uikit.SpaceXS)
+		uikit.SecondaryButton(locales.InspectSourceCapture()).Style(style.Margin(0, inset)).
+			Disabled(see(func() bool { return a.sourceCaptureIndex() < 0 })).
+			OnClick(act(func() {
+				if index := a.sourceCaptureIndex(); index >= 0 {
+					x.open = false
+					a.inspectCapture(a.flows[index].id)
+				}
+			}))
+		ui.Show(seeing(func() bool { return a.sourceCaptureIndex() < 0 }), func() {
+			uikit.Meta(locales.OriginalCaptureUnavailableSnapshotRetained())
+		})
+		uikit.SecondaryButton(locales.ShowAllHistory()).Style(style.Margin(0, inset)).OnClick(act(func() {
+			x.scope, x.draftKey = nil, ""
+		}))
+		// A section is a heading and its space, not a rule: the column is one
+		// surface, and a line under a sentence reads as an underline on it.
+		uikit.Body(locales.OpenDrafts()).Style(style.FontWeight(style.Weight(500)), style.Padding(t.Space(uikit.SpaceS), 0, 0, 0))
+		drafts := see(func() []*requestDocument {
+			var linked []*requestDocument
+			for _, d := range a.documents {
+				if d.origin != nil && x.scope != nil && d.origin.Key == x.scope.Key {
+					linked = append(linked, d)
+				}
 			}
-		}
-		return
-	}
-	uikit.Body(c, locales.SourceSnapshot(s.scope.Exchange.ID)).FontFeatures("tnum").FontWeight(500)
-	uikit.Meta(c, locales.OnlyExplicitlyLinkedDraftsAnd())
-	index := slices.IndexFunc(a.flows, func(f flow) bool { return f.debugKey == s.scope.Key })
-	// The column's own padding does not reach a stretched control, so the
-	// buttons keep the text's edges instead of the panel's.
-	inset := t.Space(uikit.SpaceXS)
-	if uikit.SecondaryButton(c, locales.InspectSourceCapture()).Margin(0, inset).Disabled(index < 0).Clicked() {
-		s.open = false
-		a.inspectCapture(a.flows[index].id)
-	}
-	if index < 0 {
-		uikit.Meta(c, locales.OriginalCaptureUnavailableSnapshotRetained())
-	}
-	if uikit.SecondaryButton(c, locales.ShowAllHistory()).Margin(0, inset).Clicked() {
-		s.scope, s.draftKey = nil, ""
-	}
-	// A section is a heading and its space, not a rule: the column is one
-	// surface, and a line under a sentence reads as an underline on it.
-	uikit.Body(c, locales.OpenDrafts()).FontWeight(500).Padding(t.Space(uikit.SpaceS), 0, 0, 0)
-	n := 0
-	for _, d := range a.documents {
-		if d.origin == nil || s.scope == nil || d.origin.Key != s.scope.Key {
-			continue
-		}
-		n++
-		if uikit.Tip(c, uikit.SecondaryButton(c, d.title()).Label(locales.OpenLinkedDraft(n)), d.composeMethod+" "+d.composeURL).Clicked() {
-			a.activateDocument(d)
-			s.open = false
-			d.urlInput.Focus()
-		}
-	}
-	if n == 0 {
-		uikit.Caption(c, locales.NoOpenDraftsForThis())
-	}
-	uikit.Body(c, locales.History()).FontWeight(500).Padding(t.Space(uikit.SpaceS), 0, 0, 0)
+			return linked
+		})
+		ui.Show(seeing(func() bool { return len(drafts()) == 0 }), func() {
+			uikit.Caption(locales.NoOpenDraftsForThis())
+		})
+		ui.For(drafts, func(d *requestDocument) *requestDocument { return d }, func(d *requestDocument) {
+			uikit.Tip(uikit.SecondaryButton(d.title()).Label(see(func() string { return locales.OpenLinkedDraft(slices.Index(drafts(), d) + 1) })), d.composeMethod+" "+d.composeURL).
+				OnClick(act(func() {
+					a.activateDocument(d)
+					x.open = false
+					d.urlInput.Focus()
+				}))
+		})
+		uikit.Body(locales.History()).Style(style.FontWeight(style.Weight(500)), style.Padding(t.Space(uikit.SpaceS), 0, 0, 0))
+	})
 }
 
-func (a *app) debugWire(c *ui.Context, r experimentRecord) {
-	s := &a.experiments
+// sourceCaptureIndex is the live capture a debug source came from, or -1 once
+// it has left the list.
+func (a *app) sourceCaptureIndex() int {
+	x := &a.experiments
+	if x.scope == nil {
+		return -1
+	}
+	return slices.IndexFunc(a.flows, func(f flow) bool { return f.debugKey == x.scope.Key })
+}
+
+func (a *app) debugWire(r experimentRecord) {
+	x := &a.experiments
 	if len(r.Wire) == 0 {
 		// A run without wire evidence shows its result and nothing about rule
 		// outcomes: the missing evidence is not a fact worth a line of its own.
@@ -158,29 +178,37 @@ func (a *app) debugWire(c *ui.Context, r experimentRecord) {
 	for i, wire := range r.Wire {
 		options[i] = fmt.Sprintf("%d · Capture #%d · %s · %d · %s", i+1, wire.ID, wire.Method, wire.Status, wire.URL)
 	}
-	s.wire = min(s.wire, len(options)-1)
-	choice := options[s.wire]
-	if uikit.Select(c, &choice, options).Label(locales.RecordedWireExchange()).FillWidth().
-		Height(uikit.HeightRow).Radius(uikit.RadiusControl).Changed() {
-		s.wire = slices.Index(options, choice)
-	}
-	wire := r.Wire[s.wire]
-	effects := locales.NoneRecordedOnExchange()
-	if len(wire.Actions) > 0 {
-		effects = strings.Join(wire.Actions, " · ")
-	}
-	uikit.Tip(c, uikit.Body(c, locales.RecordedInterventions(effects)).SingleLine(), effects)
-	uikit.Meta(c, locales.WireEvidenceNotCurrentRules())
+	x.wire = min(x.wire, len(options)-1)
+	choice := ui.NewSignal(options[x.wire])
+	ui.Watch(choice.Get, func(v, _ string) {
+		if want := options[min(x.wire, len(options)-1)]; v != want {
+			x.wire = max(slices.Index(options, v), 0)
+			changed()
+		}
+	})
+	uikit.Select(choice, options).Label(locales.RecordedWireExchange()).
+		Style(style.Width(style.Fill), style.Height(uikit.HeightRow), style.Radius(uikit.RadiusControl))
+	effects := see(func() string {
+		wire := r.Wire[min(x.wire, len(r.Wire)-1)]
+		if len(wire.Actions) > 0 {
+			return strings.Join(wire.Actions, " · ")
+		}
+		return locales.NoneRecordedOnExchange()
+	})
+	// The line names what the rules did to the exchange; the tip repeats the
+	// effects alone, without the sentence around them.
+	uikit.Tip(uikit.Body(see(func() string { return locales.RecordedInterventions(effects()) })).Style(style.SingleLine(true)), effects)
+	uikit.Meta(locales.WireEvidenceNotCurrentRules())
 }
 
-func (s *experimentWorkbench) compareSource(c *ui.Context, r experimentRecord, split *float32) {
+func (s *experimentWorkbench) compareSource(r experimentRecord, split *float32) {
 	if r.Source == nil {
-		uikit.Body(c, locales.ThisRunHasNoRecorded())
+		uikit.Body(locales.ThisRunHasNoRecorded())
 		return
 	}
 	left, right := r.Source.Exchange.flow(), r.compared("")
 	left.id, right.id = 1, 2
-	s.sourceComparison.compare(c, left, right, [2]string{fmt.Sprintf("Source #%d · snapshot", r.Source.Exchange.ID), fmt.Sprintf("Experiment #%d", r.ID)}, split, nil, nil)
+	s.sourceComparison.compare(left, right, [2]string{fmt.Sprintf("Source #%d · snapshot", r.Source.Exchange.ID), fmt.Sprintf("Experiment #%d", r.ID)}, split, nil, nil)
 }
 
 func newDebugSource(f flow) *debugSource {

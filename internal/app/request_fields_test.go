@@ -356,7 +356,7 @@ func TestQueryDescriptionsFollowRowsAndURL(t *testing.T) {
 func TestParamsEditorUpdatesURLWithoutLosingDuplicateKeysOrEscapedPath(t *testing.T) {
 	a := workspaceApp()
 	a.addDocument(savedRequest{URL: "https://example.com/a%2Fb?tag=first&tag=two+words#anchor"}, "")
-	tt := ui.NewTester(a.view, 1100, 700)
+	tt := newTester(t, a.view, 1100, 700)
 	for _, label := range []string{"Params", "parameter value 2"} {
 		if err := tt.Click(label); err != nil {
 			t.Fatal(err)
@@ -369,7 +369,7 @@ func TestParamsEditorUpdatesURLWithoutLosingDuplicateKeysOrEscapedPath(t *testin
 		t.Fatalf("URL: %q %v", a.composeURL, err)
 	}
 	a.composeURL = "https://example.com/new?fresh=7"
-	tt.Frame()
+	step(tt)
 	if len(a.queryRows) != 1 || a.queryRows[0].Name != "fresh" {
 		t.Fatal("URL edits did not refresh Params")
 	}
@@ -724,7 +724,8 @@ func TestCollectionSettingsGiveRequestsTheirAuth(t *testing.T) {
 	a := workspaceApp()
 	a.library.root = filepath.Join(t.TempDir(), "collections")
 	a.page = pageRequest
-	tt := ui.NewTester(a.view, 1280, 760)
+	tt := newTester(t, a.view, 1280, 760)
+	showCollections(t, tt)
 	click := func(label string) {
 		t.Helper()
 		if err := tt.Click(label); err != nil {
@@ -854,7 +855,7 @@ func TestOpeningARequestWithoutHeadersLeavesItUnchanged(t *testing.T) {
 	a.addDocument(r, r.key())
 	d := a.requestDocument
 	d.composeTab = composeTabHeaders
-	ui.NewTester(a.view, 1100, 700).Frame()
+	newTester(t, a.view, 1100, 700).Frame()
 	if len(d.headerRows) != 0 || d.dirty() {
 		t.Fatalf("header rows %+v, dirty %v: opening a request must not add a header or count as an edit", d.headerRows, d.dirty())
 	}
@@ -869,7 +870,8 @@ func TestRenamingAFolderFromItsSettings(t *testing.T) {
 		t.Fatal(err)
 	}
 	a.page = pageRequest
-	tt := ui.NewTester(a.view, 1280, 760)
+	tt := newTester(t, a.view, 1280, 760)
+	showCollections(t, tt)
 	if err := tt.Click("List projects"); err != nil {
 		t.Fatal(err)
 	}
@@ -944,7 +946,7 @@ func TestNTLMAuthEditor(t *testing.T) {
 	openDraft(a, a.flows[0])
 	d := a.requestDocument
 	d.composeTab, d.auth.Type = composeTabAuth, request.AuthNTLM
-	tt := ui.NewTester(a.view, 1280, 800)
+	tt := newTester(t, a.view, 1280, 800)
 	tt.Frame()
 	for _, label := range []string{"Username", "Password", "Domain", "Workstation", "Disable retrying the request"} {
 		if !tt.HasText(label) {
@@ -954,7 +956,7 @@ func TestNTLMAuthEditor(t *testing.T) {
 	// The field's row carries its description, which wraps in a narrow pane:
 	// click the field itself rather than the row's center.
 	if field, ok := tt.Find("Username"); ok {
-		tt.ClickAt(field.X+field.W-30, field.Y+12)
+		tt.ClickAt(ui.Point{X: field.X + field.W - 30, Y: field.Y + 12})
 	} else {
 		t.Fatal("missing Username field")
 	}
@@ -975,7 +977,7 @@ func TestPathVariablesEditTheSendAndKeepTheURLTemplate(t *testing.T) {
 	a := workspaceApp()
 	a.addDocument(savedRequest{Method: "GET", URL: "https://example.com/orders/:orderId/items/:itemId",
 		PathVariables: []request.Field{{Name: "orderId", Value: "42"}, {Name: "itemId"}}}, "")
-	tt := ui.NewTester(a.view, 1100, 700)
+	tt := newTester(t, a.view, 1100, 700)
 	if err := tt.Click("Params"); err != nil {
 		t.Fatal(err)
 	}
@@ -1012,7 +1014,7 @@ func TestParamsEditorHonorsDisabledURLEncoding(t *testing.T) {
 	a.addDocument(savedRequest{URL: "https://example.com/items?q=one"}, "")
 	disable := true
 	a.requestDocument.settings.DisableURLEncoding = &disable
-	tt := ui.NewTester(a.view, 1100, 700)
+	tt := newTester(t, a.view, 1100, 700)
 	if err := tt.Click("Params"); err != nil {
 		t.Fatal(err)
 	}

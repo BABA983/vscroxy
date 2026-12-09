@@ -130,14 +130,14 @@ func TestPaletteSearchEntriesOpenTheirTarget(t *testing.T) {
 
 	a.requestQuery, a.workbench.sidebarHidden = "hides everything", true
 	entry("storefront", "Shop").run()
-	if a.page != pageRequest || a.requestQuery != "" || a.workbench.sidebarHidden || !*a.collectionShown("Shop") || !*a.regionOpen("collections") {
+	if a.page != pageRequest || a.requestQuery != "" || a.workbench.sidebarHidden || !a.collectionShown("Shop").Peek() || !a.regionOpen("collections").Peek() {
 		t.Fatalf("collection result did not reveal its path: page=%v query=%q hidden=%t", a.page, a.requestQuery, a.workbench.sidebarHidden)
 	}
 }
 
 func TestCommandPaletteOpensRequestAndEnvironmentResults(t *testing.T) {
 	a := paletteTestApp()
-	tt := ui.NewTester(a.view, 1100, 720)
+	tt := newTester(t, a.view, 1100, 720)
 	tt.Key(ui.Cmd, ui.KeyK)
 	tt.Type("Create order")
 	tt.Key(0, ui.KeyEnter)
@@ -239,8 +239,12 @@ func TestPaletteCanMatchNeverRejectsScoreItemFuzzy(t *testing.T) {
 
 func TestPaletteUnavailableCommandKeepsReasonDetail(t *testing.T) {
 	a := workspaceApp()
+	// Commands are built in the window, as its menus and shortcuts read
+	// them; the window is made so the same list can be asked here.
+	var actions []action
+	newTester(t, func() { a.view(); actions = a.actions() }, 1280, 800)
 	var unavailable action
-	for _, item := range a.actions(nil) {
+	for _, item := range actions {
 		if !item.enabled && item.reason != "" {
 			unavailable = item
 			break
@@ -249,7 +253,7 @@ func TestPaletteUnavailableCommandKeepsReasonDetail(t *testing.T) {
 	if unavailable.label == "" {
 		t.Fatal("no unavailable command to test")
 	}
-	result := a.paletteRankedResults(unavailable.label, a.actions(nil))
+	result := a.paletteRankedResults(unavailable.label, actions)
 	for _, entry := range result.entries {
 		if entry.label != unavailable.label || entry.enabled {
 			continue
@@ -411,7 +415,7 @@ func TestCommandPaletteShowsBroadResultOverflow(t *testing.T) {
 		a.requests[i] = savedRequest{ID: fmt.Sprintf("r%d", i), Name: fmt.Sprintf("Entry %02d", i), Method: "GET", URL: "https://api.example.com/entry"}
 	}
 	a.requestGen++
-	tt := ui.NewTester(a.view, 1100, 720)
+	tt := newTester(t, a.view, 1100, 720)
 	tt.Key(ui.Cmd, ui.KeyK)
 	tt.Type("entry")
 	if !tt.HasText("30 more results · narrow the search") {
@@ -488,7 +492,7 @@ func TestPaletteHighlightSnapshots(t *testing.T) {
 					a.appearance = appearance
 					scene.setup(a)
 					a.requestGen++
-					tt := ui.NewTester(func(c *ui.Context) { a.view(c) }, 1100, 800)
+					tt := newTester(t, func() { a.view() }, 1100, 800)
 					tt.SetScale(2)
 					tt.Key(ui.Cmd, ui.KeyK)
 					tt.Type(scene.query)
@@ -496,7 +500,7 @@ func TestPaletteHighlightSnapshots(t *testing.T) {
 					if rowSelected {
 						a.workbench.command = 1
 					}
-					tt.Frame()
+					step(tt)
 					if !tt.HasText(scene.want) {
 						t.Fatalf("missing %q: %v", scene.want, tt.Texts())
 					}

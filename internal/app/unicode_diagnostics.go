@@ -10,6 +10,7 @@ import (
 	"github.com/baba983/vscroxy/internal/uikit"
 	"github.com/baba983/vscroxy/internal/unicodechars"
 	"github.com/baba983/vscroxy/locales"
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/editor"
 )
@@ -89,23 +90,68 @@ func (a *app) appendUnicodeDiagnostics(state *editor.State, text string) {
 	state.SetDiagnostics(state.Buffer.Version(), diagnostics)
 }
 
-// unicodeInputMarks flags characters in a native text input: ranges underline
-// them at their rune offsets, and a tip names them. A masked input gets the
-// same code points and positions but never a reveal of the value.
-func (a *app) unicodeInputMarks(c *ui.Context, in ui.Element, raw string, masked bool) {
-	highlights := a.unicodeHighlights(raw)
-	if len(highlights) == 0 || !in.Valid() {
-		return
+// fieldMarks paints a field's variable references and its invisible or
+// look-alike characters, and gives it the one tip that explains them, all
+// following value as it is typed. ranges adds a TextRanges binding to the
+// field (a text input or a text area); el is the field's element. A masked
+// field gets the same ranges and code points but never a reveal of the value.
+// The unicode tip wins over the variables' when a value has both, as it did.
+func (a *app) fieldMarks(ranges func(func() []ui.TextRange), el ui.Element, value, collection func() string, masked bool) {
+	marks := func() ([]variableMark, variableSet) {
+		raw := value()
+		if !strings.Contains(raw, "{{") {
+			return nil, variableSet{}
+		}
+		set := a.variableHintSet(collection())
+		return variableMarksWith(set, raw), set
 	}
-	t := c.Theme()
-	for _, highlight := range highlights[:min(len(highlights), 64)] {
-		in.TextRanges(ui.TextRange{
-			Start: utf8.RuneCountInString(raw[:highlight.Start]),
-			End:   utf8.RuneCountInString(raw[:highlight.End]),
-			Color: t.Warning, Weight: 600,
-		})
+	highlights := func() []unicodechars.Highlight {
+		h := a.unicodeHighlights(value())
+		return h[:min(len(h), 64)]
 	}
-	a.unicodeTip(c, in, raw, highlights, masked)
+	ranges(func() []ui.TextRange {
+		raw := value()
+		var out []ui.TextRange
+		found, _ := marks()
+		for _, mark := range found {
+			color := s.Palette.Accent
+			if !mark.Defined {
+				color = s.Palette.Danger
+			}
+			out = append(out, ui.TextRange{Start: mark.Start, End: mark.End, Color: color, Weight: 500})
+		}
+		for _, h := range highlights() {
+			out = append(out, ui.TextRange{
+				Start: utf8.RuneCountInString(raw[:h.Start]),
+				End:   utf8.RuneCountInString(raw[:h.End]),
+				Color: s.Palette.Warning, Weight: 600,
+			})
+		}
+		return out
+	})
+	text := func() string {
+		raw := value()
+		if h := highlights(); len(h) > 0 {
+			return unicodeTipDescription(raw, h, masked)
+		}
+		if found, _ := marks(); len(found) > 0 && !a.problems.fixMenuOpen {
+			// A code-action menu must not sit behind a value preview.
+			return locales.Variables()
+		}
+		return ""
+	}
+	// The tip's text names it, and an empty text hides it; its body is made
+	// as it shows, from the value then.
+	// Bare: the tip's text and body follow the live value; uikit.Tip takes a fixed body.
+	ui.TooltipBase(el, see(text), func(tip ui.Element) {
+		raw := value()
+		if h := highlights(); len(h) > 0 {
+			unicodeTipBody(tip, raw, h, masked)
+			return
+		}
+		found, set := marks()
+		a.variableTipBody(tip, found, masked, set, collection())
+	})
 }
 
 // installUnicodeHover offers a fix on a diagnostic's hover. MyGo's editor has
@@ -115,8 +161,8 @@ func (a *app) installUnicodeHover(state *editor.State) {
 	if state == nil || state.RenderHover != nil {
 		return
 	}
-	state.RenderHover = func(c *ui.Context, panel ui.Element, hover *editor.HoverCard) {
-		editor.DefaultHover(c, panel, hover)
+	state.RenderHover = func(panel ui.Element, hover *editor.HoverCard) {
+		editor.DefaultHover(panel, hover)
 		for _, diagnostic := range hover.Diagnostics() {
 			if diagnostic.Source != unicodeDiagnosticSource || diagnostic.Start >= diagnostic.End {
 				continue
@@ -134,10 +180,9 @@ func (a *app) installUnicodeHover(state *editor.State) {
 				continue
 			}
 			panel.Children(func() {
-				if uikit.SecondaryButton(c, label).Clicked() {
+				uikit.SecondaryButton(label).OnClick(act(func() {
 					state.Buffer.Edit(editor.Edit{Start: start, End: end, Text: replacement})
-					c.Invalidate()
-				}
+				}))
 			})
 		}
 	}
@@ -164,20 +209,22 @@ type unicodeField struct {
 	tab  int
 }
 
-func (d *requestDocument) unicodeHandle(key string) *ui.Handle {
+// unicodeHandle keeps the element of one field, so a send warning can focus
+// it. Fields make their element once; a field whose tab is not shown has none
+// to focus until it is made.
+func (d *requestDocument) unicodeHandle(key string) *ui.Element {
 	if d.unicodeFocus == nil {
-		d.unicodeFocus = make(map[string]*ui.Handle)
+		d.unicodeFocus = make(map[string]*ui.Element)
 	}
-	handle := d.unicodeFocus["compose:"+key]
-	if handle == nil {
-		handle = new(ui.Handle)
-		d.unicodeFocus["compose:"+key] = handle
+	el := d.unicodeFocus["compose:"+key]
+	if el == nil {
+		el = new(ui.Element)
+		d.unicodeFocus["compose:"+key] = el
 	}
-	return handle
+	return el
 }
 
-// openUnicodeField selects the tab and asks the field to take focus. A handle
-// bound later than this call waits for its control, as MyGo's handles do.
+// openUnicodeField selects the tab and asks the field to take focus.
 func (a *app) openUnicodeField(d *requestDocument, field unicodeField) {
 	if a.requestDocument != d || d == nil {
 		return
@@ -196,8 +243,8 @@ func (a *app) openUnicodeField(d *requestDocument, field unicodeField) {
 		// Rows are not on screen in bulk mode; open the block instead.
 		key = "header-bulk"
 	}
-	if handle := d.unicodeFocus["compose:"+key]; handle != nil {
-		handle.Focus()
+	if el := d.unicodeFocus["compose:"+key]; el != nil {
+		el.Focus()
 	}
 }
 

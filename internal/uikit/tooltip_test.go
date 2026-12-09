@@ -5,6 +5,7 @@ import (
 	"testing"
 	"time"
 
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 )
 
@@ -28,9 +29,9 @@ func TestTooltipShortcutLabel(t *testing.T) {
 // ellipsis instead of wrapping into a column one character wide.
 func TestHoverCardKeysNeverWrap(t *testing.T) {
 	key := "A very long request name that is not a label at all"
-	tt := ui.NewTester(func(c *ui.Context) {
-		ui.Column(c).Fill().Padding(24).Children(func() {
-			CardTip(c, ui.Text(c, "anchor"), HoverCard{
+	tt := ui.NewTester(func() {
+		ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill), s.Padding(24)).Children(func() {
+			CardTip(ui.Text("anchor"), HoverCard{
 				Title: "Saved request",
 				Meta:  "Workspace/API",
 				Rows: []HoverCardRow{
@@ -44,7 +45,7 @@ func TestHoverCardKeysNeverWrap(t *testing.T) {
 	if !ok {
 		t.Fatal("no anchor")
 	}
-	tt.Move(anchor.X+anchor.W/2, anchor.Y+anchor.H/2)
+	tt.MoveTo(ui.Point{X: anchor.X + anchor.W/2, Y: anchor.Y + anchor.H/2})
 	tt.Advance(700 * time.Millisecond)
 	tt.Frame()
 	tt.Frame()

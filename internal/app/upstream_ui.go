@@ -17,6 +17,7 @@ import (
 	"github.com/baba983/vscroxy/internal/uikit"
 	"github.com/baba983/vscroxy/internal/upstream"
 	"github.com/baba983/vscroxy/locales"
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 )
 
@@ -437,132 +438,137 @@ func (a *app) clearUpstream() {
 }
 
 // upstreamSettingsGroup is the Settings → Proxy → Upstream section.
-func (a *app) upstreamSettingsGroup(c *ui.Context, t *ui.Theme) {
+func (a *app) upstreamSettingsGroup(t *ui.Theme) {
 	u := &a.upstreamUI
 	u.load(a)
-	uikit.SettingsCard(c, locales.Upstream2(), func() {
-		if a.upstreamProblem != "" {
-			settingsCardBlock(c, "", func() ui.Element {
-				return ui.Row(c).Gap(t.Space(uikit.SpaceM)).AlignItems(ui.Center).Children(func() {
+	uikit.SettingsCard(locales.Upstream2(), func() {
+		ui.Show(see(func() bool { return a.upstreamProblem != "" }), func() {
+			settingsCardBlock("", func() ui.Element {
+				return ui.Row().Style(s.Gap(t.Space(uikit.SpaceM)), s.Align(s.Center)).Children(func() {
 					// Loading is in progress, not a failure, so it is not styled as one.
-					kind := uikit.CalloutDanger
-					if a.upstreamLoading {
-						kind = uikit.CalloutInfo
-					}
-					uikit.Callout(c, kind, a.upstreamProblem, nil).Grow(1)
-					if !a.upstreamLoading && uikit.SecondaryButton(c, locales.Retry()).Clicked() {
-						a.retryUpstreamNow()
-					}
-				})
-			}, "")
-		}
-		if u.problem != "" {
-			settingsCardBlock(c, "", func() ui.Element {
-				return uikit.Callout(c, uikit.CalloutDanger, u.problem, nil)
-			}, "")
-		}
-		a.settingRow(c, "proxy.upstream.default", locales.DefaultText2(), func() ui.Element {
-			in := uikit.Input(c, &u.defaultAddr).Label(locales.DefaultUpstream()).Placeholder(locales.DirectConnection()).Grow(1).MinWidth(uikit.WidthField)
-			if in.Changed() {
-				u.dirty = true
-			}
-			return in
-		}, locales.EmptyConnectsDirectlyAHost())
-		a.settingBlock(c, "proxy.upstream.rules", locales.HostRules(), func() ui.Element {
-			area := uikit.TextArea(c, &u.rules).Label(locales.HostRules()).Placeholder("*.internal.test socks5://127.0.0.1:1080\napi.example.com:443 direct").Height(60).Font(uikit.FontMono).Radius(uikit.RadiusControl)
-			if area.Changed() {
-				u.dirty = true
-			}
-			return area
-		}, locales.OnePerLineHostPattern())
-		a.settingBlock(c, "proxy.upstream.bypass", locales.Bypass(), func() ui.Element {
-			area := uikit.TextArea(c, &u.bypass).Label(locales.BypassList()).Placeholder("localhost\n*.internal.test\n10.0.0.0/8").Height(50).Font(uikit.FontMono).Radius(uikit.RadiusControl)
-			if area.Changed() {
-				u.dirty = true
-			}
-			return area
-		}, locales.HostsExampleComCidrLocalhost())
-		a.settingRow(c, "proxy.upstream.pac", locales.Pac(), func() ui.Element {
-			in := uikit.Input(c, &u.pac).Label(locales.PacFileOrUrl()).Placeholder("https://example.com/proxy.pac").Grow(1).MinWidth(uikit.WidthFieldWide)
-			if in.Changed() {
-				u.dirty = true
-			}
-			return in
-		}, locales.ALocalPacFileOrFindProxyForUrlEx())
-		a.settingBlock(c, "proxy.upstream.credentials", locales.Credentials(), func() ui.Element {
-			return ui.Column(c).Gap(t.Space(uikit.SpaceXS)).Children(func() {
-				remove := -1
-				for i := range u.credentials {
-					row := &u.credentials[i]
-					ui.Row(c).Gap(t.Space(uikit.SpaceM)).AlignItems(ui.End).Wrap().Children(func() {
-						if uikit.Input(c, &row.Proxy).Label(locales.ProxyAddress()).Placeholder("http://proxy.example:8080").Width(uikit.WidthFieldWide).MinWidth(uikit.WidthField).Changed() {
-							u.dirty = true
+					ui.DynamicOn(seeing(func() bool { return a.upstreamLoading }).Get, func(loading bool) {
+						kind := uikit.CalloutDanger
+						if loading {
+							kind = uikit.CalloutInfo
 						}
-						if uikit.SelectLabels(c, &row.Auth, []string{upstream.AuthBasic, upstream.AuthNTLM}, func(option string) string {
-							if option == upstream.AuthNTLM {
-								return locales.AuthNtlm()
-							}
-							return locales.AuthBasic()
-						}).Label(locales.Authentication()).Width(130).Changed() {
-							u.dirty = true
-						}
-						if uikit.Input(c, &row.Username).Label(locales.Username()).Placeholder(locales.Username()).Width(110).Changed() {
-							u.dirty = true
-						}
-						if uikit.Input(c, &row.Password).Password().Label(locales.Password()).Placeholder(locales.Password()).Width(110).Changed() {
-							row.Clear, u.dirty = false, true
-						}
-						if row.Auth == upstream.AuthNTLM {
-							if uikit.Input(c, &row.Domain).Label(locales.Domain()).Placeholder(locales.Domain()).Width(110).Changed() {
-								u.dirty = true
-							}
-							if uikit.Input(c, &row.Workstation).Label(locales.Workstation()).Placeholder(locales.Workstation()).Width(110).Changed() {
-								u.dirty = true
-							}
-						}
-						if uikit.SecondaryButton(c, locales.Remove()).Clicked() {
-							remove = i
+						uikit.Callout(kind, see(func() string { return a.upstreamProblem }), nil).Style(s.Grow(1))
+						if !loading {
+							uikit.SecondaryButton(locales.Retry()).OnClick(act(a.retryUpstreamNow))
 						}
 					})
-					if row.Clear || row.Saved {
-						ui.Row(c).Gap(t.Space(uikit.SpaceM)).AlignItems(ui.Center).Children(func() {
-							switch {
-							case row.Clear:
-								uikit.Hint(c, locales.SavedPasswordWillBeRemoved())
-								if uikit.SecondaryButton(c, locales.Keep()).Clicked() {
-									row.Clear, u.dirty = false, true
-								}
-							case row.Saved && row.Password == "":
-								uikit.Hint(c, locales.SavedPasswordInUse())
-								if uikit.SecondaryButton(c, locales.Clear()).Clicked() {
-									row.Clear, u.dirty = true, true
-								}
-							}
-						})
+				})
+			}, "")
+		})
+		ui.Show(see(func() bool { return u.problem != "" }), func() {
+			settingsCardBlock("", func() ui.Element {
+				return uikit.Callout(uikit.CalloutDanger, see(func() string { return u.problem }), nil)
+			}, "")
+		})
+		a.settingRow("proxy.upstream.default", locales.DefaultText2(), func() ui.Element {
+			in := uikit.Input(bound(&u.defaultAddr)).Placeholder(locales.DirectConnection()).Label(locales.DefaultUpstream()).
+				Style(s.Grow(1), s.MinWidth(uikit.WidthField))
+			in.OnChange(act(func() { u.dirty = true }))
+			return in
+		}, locales.EmptyConnectsDirectlyAHost())
+		a.settingBlock("proxy.upstream.rules", locales.HostRules(), func() ui.Element {
+			area := uikit.TextArea(bound(&u.rules)).Placeholder("*.internal.test socks5://127.0.0.1:1080\napi.example.com:443 direct").Label(locales.HostRules()).
+				Style(s.Height(60), s.Font(uikit.FontMono), s.Radius(uikit.RadiusControl))
+			area.OnChange(act(func() { u.dirty = true }))
+			return area
+		}, locales.OnePerLineHostPattern())
+		a.settingBlock("proxy.upstream.bypass", locales.Bypass(), func() ui.Element {
+			area := uikit.TextArea(bound(&u.bypass)).Placeholder("localhost\n*.internal.test\n10.0.0.0/8").Label(locales.BypassList()).
+				Style(s.Height(50), s.Font(uikit.FontMono), s.Radius(uikit.RadiusControl))
+			area.OnChange(act(func() { u.dirty = true }))
+			return area
+		}, locales.HostsExampleComCidrLocalhost())
+		a.settingRow("proxy.upstream.pac", locales.Pac(), func() ui.Element {
+			in := uikit.Input(bound(&u.pac)).Placeholder("https://example.com/proxy.pac").Label(locales.PacFileOrUrl()).
+				Style(s.Grow(1), s.MinWidth(uikit.WidthFieldWide))
+			in.OnChange(act(func() { u.dirty = true }))
+			return in
+		}, locales.ALocalPacFileOrFindProxyForUrlEx())
+		a.settingBlock("proxy.upstream.credentials", locales.Credentials(), func() ui.Element {
+			return ui.Column().Style(s.Gap(t.Space(uikit.SpaceXS))).Children(func() {
+				ui.DynamicOn(seeing(func() int { return len(u.credentials) }).Get, func(n int) {
+					for i := range n {
+						a.upstreamCredentialRow(u, i, t)
+						ui.Divider()
 					}
-					ui.Divider(c)
-				}
-				if remove >= 0 {
-					u.credentials = append(u.credentials[:remove], u.credentials[remove+1:]...)
-					u.dirty = true
-				}
-				uikit.Hint(c, locales.NtlmProxyHint())
-				if uikit.SecondaryButton(c, locales.AddCredentials()).Clicked() {
-					u.credentials = append(u.credentials, upstreamCredentialRow{Auth: upstream.AuthBasic})
-					u.dirty = true
-				}
+					uikit.Hint(locales.NtlmProxyHint())
+					uikit.SecondaryButton(locales.AddCredentials()).OnClick(act(func() {
+						u.credentials = append(u.credentials, upstreamCredentialRow{Auth: upstream.AuthBasic})
+						u.dirty = true
+					}))
+				})
 			})
 		}, locales.UsernameAndPasswordForOne())
-		settingsCardBlock(c, "", func() ui.Element {
-			return ui.Row(c).Gap(t.Space(uikit.SpaceM)).AlignItems(ui.Center).Children(func() {
-				if uikit.PrimaryButtonBusy(c, locales.SaveUpstream(), u.saving).Clicked() {
-					a.saveUpstream()
-				}
-				if u.dirty && uikit.SecondaryButton(c, locales.DiscardChanges()).Disabled(u.saving).Clicked() {
-					u.loaded, u.dirty, u.problem = false, false, ""
-				}
-				uikit.Meta(c, locales.AChangeAppliesToNew())
+		settingsCardBlock("", func() ui.Element {
+			return ui.Row().Style(s.Gap(t.Space(uikit.SpaceM)), s.Align(s.Center)).Children(func() {
+				uikit.PrimaryButtonBusy(locales.SaveUpstream(), see(func() bool { return u.saving })).OnClick(act(a.saveUpstream))
+				ui.Show(see(func() bool { return u.dirty }), func() {
+					uikit.SecondaryButton(locales.DiscardChanges()).Disabled(see(func() bool { return u.saving })).OnClick(act(func() {
+						u.loaded, u.dirty, u.problem = false, false, ""
+					}))
+				})
+				uikit.Meta(locales.AChangeAppliesToNew())
 			})
 		}, "")
+	})
+}
+
+// upstreamCredentialRow edits one upstream proxy's credentials.
+func (a *app) upstreamCredentialRow(u *upstreamEditor, i int, t *ui.Theme) {
+	row := &u.credentials[i]
+	ui.Row().Style(s.Gap(t.Space(uikit.SpaceM)), s.Align(s.End), s.Wrap(true)).Children(func() {
+		proxy := uikit.Input(bound(&row.Proxy)).Placeholder("http://proxy.example:8080").Label(locales.ProxyAddress()).
+			Style(s.Width(uikit.WidthFieldWide), s.MinWidth(uikit.WidthField))
+		proxy.OnChange(act(func() { u.dirty = true }))
+		auth := following(func() string { return row.Auth }, func(option string) {
+			row.Auth = option
+			u.dirty = true
+		})
+		uikit.SelectLabels(auth, []string{upstream.AuthBasic, upstream.AuthNTLM}, func(option string) string {
+			if option == upstream.AuthNTLM {
+				return locales.AuthNtlm()
+			}
+			return locales.AuthBasic()
+		}).Label(locales.Authentication()).Style(s.Width(130))
+		username := uikit.Input(bound(&row.Username)).Placeholder(locales.Username()).Label(locales.Username()).
+			Style(s.Width(110))
+		username.OnChange(act(func() { u.dirty = true }))
+		password := uikit.Input(bound(&row.Password)).Password(true).Placeholder(locales.Password()).Label(locales.Password()).
+			Style(s.Width(110))
+		password.OnChange(act(func() {
+			row.Clear, u.dirty = false, true
+		}))
+		ui.Show(see(func() bool { return row.Auth == upstream.AuthNTLM }), func() {
+			domain := uikit.Input(bound(&row.Domain)).Placeholder(locales.Domain()).Label(locales.Domain()).Style(s.Width(110))
+			domain.OnChange(act(func() { u.dirty = true }))
+			workstation := uikit.Input(bound(&row.Workstation)).Placeholder(locales.Workstation()).Label(locales.Workstation()).Style(s.Width(110))
+			workstation.OnChange(act(func() { u.dirty = true }))
+		})
+		uikit.SecondaryButton(locales.Remove()).OnClick(act(func() {
+			u.credentials = append(u.credentials[:i], u.credentials[i+1:]...)
+			u.dirty = true
+		}))
+	})
+	ui.Show(see(func() bool { return row.Clear || row.Saved }), func() {
+		ui.Row().Style(s.Gap(t.Space(uikit.SpaceM)), s.Align(s.Center)).Children(func() {
+			ui.DynamicOn(seeing(func() bool { return row.Clear }).Get, func(clear bool) {
+				switch {
+				case clear:
+					uikit.Hint(locales.SavedPasswordWillBeRemoved())
+					uikit.SecondaryButton(locales.Keep()).OnClick(act(func() {
+						row.Clear, u.dirty = false, true
+					}))
+				case row.Saved && row.Password == "":
+					uikit.Hint(locales.SavedPasswordInUse())
+					uikit.SecondaryButton(locales.Clear()).OnClick(act(func() {
+						row.Clear, u.dirty = true, true
+					}))
+				}
+			})
+		})
 	})
 }

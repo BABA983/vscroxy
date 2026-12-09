@@ -7,7 +7,6 @@ import (
 	"testing"
 
 	"github.com/baba983/vscroxy/locales"
-	"github.com/egoist/mygo/ui"
 )
 
 // TestVariableRenameScreenshots captures the bulk-edit preview and the
@@ -38,8 +37,8 @@ func TestVariableRenameScreenshots(t *testing.T) {
 				} else {
 					a.openVariableReferences(target)
 				}
-				tt := ui.NewTester(a.view, 1440, 900)
-				tt.SetLocale("en-US")
+				tt := newTester(t, a.view, 1440, 900)
+				setLocale(t, tt, "en-US")
 				tt.SetScale(2)
 				tt.Frame()
 				if view == "preview" && !tt.HasText(locales.ApplyRename()) {

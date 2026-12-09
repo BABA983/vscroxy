@@ -10,6 +10,7 @@ import (
 	"github.com/baba983/vscroxy/internal/request"
 	"github.com/baba983/vscroxy/internal/uikit"
 	"github.com/baba983/vscroxy/locales"
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/oneo-me/onevra/source/icons/lucide"
 )
@@ -153,89 +154,88 @@ func (a *app) visibleConsoleEntries() []consoleEntry {
 
 // consoleView is the Console tab's rows. Its level filter, Clear, Copy and
 // the panel's close live in the bottom panel's tab row.
-func (a *app) consoleView(c *ui.Context, t *ui.Theme) {
+func (a *app) consoleView(t *ui.Theme) {
 	p := &a.requestConsole
-	entries := a.visibleConsoleEntries()
-	ui.Scroll(c).Grow(1).MinHeight(0).FillWidth().Background(t.Background).Children(func() {
-		if len(entries) == 0 {
-			message := locales.ConsoleEmpty()
-			if p.level != "" {
-				message = locales.ConsoleNoLevelEntries()
-			}
-			uikit.Hint(c, message).Padding(t.Space(uikit.SpaceM), t.Space(uikit.SpaceL))
-			return
-		}
-		for _, entry := range entries {
+	ui.ScrollView().Style(s.Grow(1), s.MinHeight(0), s.Width(s.Fill), s.Background(t.Background)).Children(func() {
+		// The rows are the log, filtered; an empty log says why it is empty.
+		ui.Show(seeing(func() bool { return len(a.visibleConsoleEntries()) == 0 }), func() {
+			uikit.Hint(see(func() string {
+				if p.level != "" {
+					return locales.ConsoleNoLevelEntries()
+				}
+				return locales.ConsoleEmpty()
+			})).Style(s.Padding(t.Space(uikit.SpaceM), t.Space(uikit.SpaceL)))
+		})
+		ui.For(see(func() []consoleEntry { return a.visibleConsoleEntries() }), func(e consoleEntry) int { return e.id }, func(entry consoleEntry) {
 			if entry.request {
-				a.consoleRequestRow(c, t, entry)
+				a.consoleRequestRow(t, entry)
 			} else {
-				consoleMessageRow(c, t, entry)
+				consoleMessageRow(t, entry)
 			}
-		}
+		})
 	})
+}
+
+// consoleOpen reports whether one request row shows its headers.
+func (a *app) consoleOpen(id int) bool {
+	return a.requestConsole.expanded[id]
 }
 
 // consoleRequestRow is one sent request: its disclosure, method, URL, status
 // and duration on one line, and its headers and sizes when open.
-func (a *app) consoleRequestRow(c *ui.Context, t *ui.Theme, entry consoleEntry) {
+func (a *app) consoleRequestRow(t *ui.Theme, entry consoleEntry) {
 	p := &a.requestConsole
-	open := p.expanded[entry.id]
-	row := ui.Row(c.Key(fmt.Sprintf("console-request-%d", entry.id))).FillWidth().MinHeight(uikit.HeightRow).
-		Padding(0, t.Space(uikit.SpaceL)).Gap(t.Space(uikit.SpaceS)).AlignItems(ui.Center)
-	if row.Hovered() {
-		row.Background(t.SurfaceHover)
-	}
+	row := ui.Row().Style(s.Width(s.Fill), s.MinHeight(uikit.HeightRow), s.Padding(0, t.Space(uikit.SpaceL)),
+		s.Gap(t.Space(uikit.SpaceS)), s.Align(s.Center), s.Hover(s.Background(s.Palette.SurfaceHover)))
 	toggle := func() {
 		if p.expanded == nil {
 			p.expanded = map[int]bool{}
 		}
-		p.expanded[entry.id] = !open
-	}
-	arrow := lucide.ChevronRight()
-	if open {
-		arrow = lucide.ChevronDown()
+		p.expanded[entry.id] = !p.expanded[entry.id]
 	}
 	row.Children(func() {
-		if uikit.RowIconButton(c, locales.ConsoleRequestDetails(),
-			locales.ConsoleRequestDetails(), arrow).Clicked() {
-			toggle()
-		}
-		consoleStamp(c, entry.at)
-		uikit.MethodLabel(c, entry.method).Width(46).Shrink(0)
-		uikit.Mono(c, entry.url).FontSize(uikit.Scaled(uikit.TextData)).Grow(1).MinWidth(0).SingleLine()
+		// The arrow turns with the row; a changed arrow is a new button.
+		ui.DynamicOn(seeing(func() bool { return a.consoleOpen(entry.id) }).Get, func(open bool) {
+			arrow := lucide.ChevronRight()
+			if open {
+				arrow = lucide.ChevronDown()
+			}
+			uikit.RowIconButton(locales.ConsoleRequestDetails(), locales.ConsoleRequestDetails(), arrow).OnClick(act(toggle))
+		})
+		consoleStamp(entry.at)
+		uikit.MethodLabel(entry.method).Style(s.Width(46), s.NoShrink(true))
+		uikit.Mono(entry.url).Style(s.FontSize(uikit.Scaled(uikit.TextData)), s.Grow(1), s.MinWidth(0), s.SingleLine(true))
 		status := strconv.Itoa(entry.status)
 		ink := consoleStatusColor(entry.status, t)
 		if entry.status == 0 {
 			status = locales.Failed()
 			ink = t.Danger
 		}
-		ui.Row(c).Width(58).Shrink(0).Justify(ui.End).Children(func() {
-			uikit.Caption(c, status).FontFeatures("tnum").TextColor(ink).SingleLine()
+		ui.Row().Style(s.Width(58), s.NoShrink(true), s.Justify(s.End)).Children(func() {
+			uikit.Caption(status).Style(s.FontFeatures("tnum"), s.TextColor(ink), s.SingleLine(true))
 		})
-		ui.Row(c).Width(88).Shrink(0).Justify(ui.End).Children(func() {
+		ui.Row().Style(s.Width(88), s.NoShrink(true), s.Justify(s.End)).Children(func() {
 			if entry.millis > 0 {
-				uikit.Meta(c, fmt.Sprintf("%d ms", entry.millis)).Font(uikit.FontMono).FontFeatures("tnum").SingleLine()
+				uikit.Meta(fmt.Sprintf("%d ms", entry.millis)).Style(s.Font(uikit.FontMono), s.FontFeatures("tnum"), s.SingleLine(true))
 			}
 		})
 	})
-	if !open {
-		return
-	}
-	ui.Column(c).FillWidth().Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceL)).
-		PaddingStart(t.Space(uikit.SpaceL) + 20 + 92 + t.Space(uikit.SpaceS)*2).
-		Gap(t.Space(uikit.SpaceXS)).Children(func() {
-		consoleHeaderBlock(c, t, locales.ConsoleRequestHeaders(), entry.requestHeaders)
-		consoleHeaderBlock(c, t, locales.ConsoleResponseHeaders(), entry.responseHeaders)
-		ui.Row(c).Gap(t.Space(uikit.SpaceL)).Children(func() {
-			uikit.Meta(c, locales.RequestSize()+" · "+humanBytes(entry.requestSize))
-			uikit.Meta(c, locales.ConsoleResponseSize()+" · "+humanBytes(entry.responseSize))
+	ui.Show(seeing(func() bool { return a.consoleOpen(entry.id) }), func() {
+		ui.Column().Style(s.Width(s.Fill), s.Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceL)),
+			s.PaddingStart(t.Space(uikit.SpaceL)+20+92+t.Space(uikit.SpaceS)*2), s.Gap(t.Space(uikit.SpaceXS))).Children(func() {
+			consoleHeaderBlock(t, locales.ConsoleRequestHeaders(), entry.requestHeaders)
+			consoleHeaderBlock(t, locales.ConsoleResponseHeaders(), entry.responseHeaders)
+			ui.Row().Style(s.Gap(t.Space(uikit.SpaceL))).Children(func() {
+				uikit.Meta(locales.RequestSize() + " · " + humanBytes(entry.requestSize))
+				uikit.Meta(locales.ConsoleResponseSize() + " · " + humanBytes(entry.responseSize))
+			})
 		})
 	})
 }
 
 // consoleMessageRow is one script line: time, level icon, and the message,
 // which wraps rather than losing its end.
-func consoleMessageRow(c *ui.Context, t *ui.Theme, entry consoleEntry) {
+func consoleMessageRow(t *ui.Theme, entry consoleEntry) {
 	ink := t.Text
 	var icon *ui.SVG
 	switch entry.kind {
@@ -244,41 +244,41 @@ func consoleMessageRow(c *ui.Context, t *ui.Theme, entry consoleEntry) {
 	case "error":
 		ink, icon = t.Danger, lucide.CircleAlert()
 	}
-	ui.Row(c).FillWidth().MinHeight(uikit.HeightRow).Padding(0, t.Space(uikit.SpaceL)).
-		Gap(t.Space(uikit.SpaceS)).AlignItems(ui.Start).Children(func() {
+	ui.Row().Style(s.Width(s.Fill), s.MinHeight(uikit.HeightRow), s.Padding(0, t.Space(uikit.SpaceL)),
+		s.Gap(t.Space(uikit.SpaceS)), s.Align(s.Start)).Children(func() {
 		// The request row's disclosure occupies this gutter, so every row's
 		// timestamp starts at the same x whether or not it expands.
-		ui.Box(c).Size(uikit.HeightRowAction, uikit.HeightRowAction).Shrink(0)
-		consoleStamp(c, entry.at)
-		ui.Row(c).Width(14).Shrink(0).Justify(ui.Center).AlignItems(ui.Center).Children(func() {
+		ui.Box().Style(s.Width(uikit.HeightRowAction), s.Height(uikit.HeightRowAction), s.NoShrink(true))
+		consoleStamp(entry.at)
+		ui.Row().Style(s.Width(14), s.NoShrink(true), s.Justify(s.Center), s.Align(s.Center)).Children(func() {
 			if icon != nil {
-				ui.Icon(c, icon).Size(uikit.IconInline, uikit.IconInline).TextColor(ink)
+				ui.Icon(icon).Style(s.Width(uikit.IconInline), s.Height(uikit.IconInline), s.TextColor(ink))
 			}
 		})
-		ui.Text(c, entry.text).Font(uikit.FontMono).FontSize(uikit.Scaled(uikit.TextData)).
-			TextColor(ink).Selectable().Grow(1).MinWidth(0)
+		ui.Text(entry.text).Style(s.Font(uikit.FontMono), s.FontSize(uikit.Scaled(uikit.TextData)), s.TextColor(ink),
+			s.Grow(1), s.MinWidth(0)).Selectable()
 	})
 }
 
 // consoleStamp is the same-width time at every row's start.
-func consoleStamp(c *ui.Context, at time.Time) {
-	uikit.Meta(c, at.Local().Format("15:04:05.000")).Font(uikit.FontMono).FontFeatures("tnum").
-		Width(92).Shrink(0).SingleLine()
+func consoleStamp(at time.Time) {
+	uikit.Meta(at.Local().Format("15:04:05.000")).Style(s.Font(uikit.FontMono), s.FontFeatures("tnum"),
+		s.Width(92), s.NoShrink(true), s.SingleLine(true))
 }
 
-func consoleHeaderBlock(c *ui.Context, t *ui.Theme, label, block string) {
-	ui.Row(c).Gap(t.Space(uikit.SpaceS)).AlignItems(ui.Start).Children(func() {
-		uikit.Meta(c, label).Width(112).Shrink(0).SingleLine()
+func consoleHeaderBlock(t *ui.Theme, label, block string) {
+	ui.Row().Style(s.Gap(t.Space(uikit.SpaceS)), s.Align(s.Start)).Children(func() {
+		uikit.Meta(label).Style(s.Width(112), s.NoShrink(true), s.SingleLine(true))
 		if strings.TrimSpace(block) == "" {
-			uikit.Meta(c, "—")
+			uikit.Meta("—")
 			return
 		}
-		uikit.Mono(c, strings.TrimRight(block, "\n")).FontSize(uikit.Scaled(uikit.TextMeta)).
-			TextColor(t.TextMuted).Selectable().Grow(1).MinWidth(0)
+		uikit.Mono(strings.TrimRight(block, "\n")).Style(s.FontSize(uikit.Scaled(uikit.TextMeta)),
+			s.TextColor(t.TextMuted), s.Grow(1), s.MinWidth(0)).Selectable()
 	})
 }
 
-func consoleStatusColor(status int, t *ui.Theme) ui.Color {
+func consoleStatusColor(status int, t *ui.Theme) s.Color {
 	switch {
 	case status >= 200 && status < 300:
 		return t.Success
@@ -312,22 +312,21 @@ func (a *app) consoleText() string {
 // consolePanelActions are the Console tab's controls, at the panel tab row's
 // end: the level filter, Clear and Copy all. Closing the panel is the row's
 // shared action.
-func (a *app) consolePanelActions(c *ui.Context) {
+func (a *app) consolePanelActions() {
 	p := &a.requestConsole
-	uikit.ToolbarSelect(c, consoleLevelLabel(p.level), func(m *ui.Menu) {
+	uikit.ToolbarSelect(see(func() string { return consoleLevelLabel(p.level) }), func(m *ui.Menu) {
 		for _, level := range consoleLevels {
-			if m.Item(consoleLevelLabel(level)).Checked(level == p.level).Chosen() {
-				p.level = level
-			}
+			l := level
+			m.Item(consoleLevelLabel(level)).Checked(level == p.level).OnClick(act(func() { p.level = l }))
 		}
 	}).Label(locales.ConsoleLevelFilter())
-	if uikit.Tip(c, uikit.CompactButton(c, locales.Clear()).Disabled(len(p.entries) == 0), locales.Clear()).Clicked() {
-		p.entries, p.expanded = nil, nil
-	}
-	copy := uikit.RowIconButton(c, locales.CopyAllLogs(), locales.CopyAllLogs(), lucide.Copy()).
-		Disabled(len(p.entries) == 0)
-	if uikit.Tip(c, copy, locales.CopyAllLogs()).Clicked() {
-		c.Services().WriteClipboard(a.consoleText())
+	uikit.Tip(uikit.CompactButton(locales.Clear()), locales.Clear()).
+		Disabled(see(func() bool { return len(p.entries) == 0 })).
+		OnClick(act(func() { p.entries, p.expanded = nil, nil }))
+	copy := uikit.RowIconButton(locales.CopyAllLogs(), locales.CopyAllLogs(), lucide.Copy()).
+		Disabled(see(func() bool { return len(p.entries) == 0 }))
+	uikit.Tip(copy, locales.CopyAllLogs()).OnClick(act(func() {
+		ui.Current().WriteClipboard(a.consoleText())
 		a.done(locales.ConsoleCopied())
-	}
+	}))
 }

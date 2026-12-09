@@ -12,7 +12,6 @@ import (
 	"github.com/baba983/vscroxy/internal/markers"
 	"github.com/baba983/vscroxy/internal/request"
 	"github.com/baba983/vscroxy/locales"
-	"github.com/egoist/mygo/ui"
 )
 
 func TestFailedAssertionMarkerClearsOnPassingSend(t *testing.T) {
@@ -302,7 +301,7 @@ func TestClickingProblemOpensItsRequest(t *testing.T) {
 	}})
 	a.openProblems()
 
-	tt := ui.NewTester(a.view, 1280, 800)
+	tt := newTester(t, a.view, 1280, 800)
 	tt.Frame()
 	message := locales.ProblemCheckFailed("from First")
 	if !tt.HasText(message) {
@@ -322,11 +321,10 @@ func TestClickingProblemOpensItsRequest(t *testing.T) {
 
 func TestProblemCommandsAreRegistered(t *testing.T) {
 	a := workspaceApp()
-	var c *ui.Context
-	tt := ui.NewTester(func(ctx *ui.Context) { c = ctx; a.view(ctx) }, 1000, 700)
+	tt := newTester(t, a.view, 1000, 700)
 	tt.Frame()
 	for _, id := range []string{"problems.focus", "problems.next", "problems.previous"} {
-		action := pick(a.actions(c), id)
+		action := pick(a.actions(), id)
 		if action.label == "" {
 			t.Errorf("%s is missing its palette label", id)
 		}

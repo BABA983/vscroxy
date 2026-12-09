@@ -14,6 +14,7 @@ import (
 
 	"github.com/baba983/vscroxy/internal/store"
 	"github.com/baba983/vscroxy/locales"
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 )
 
@@ -34,26 +35,28 @@ func captureViewsApp(t *testing.T, flows ...flow) (*app, *captureViews) {
 
 // captureViewsFrame draws what this file owns, the way the app wires it: the
 // results come in, the widgets' edits go to the view, the controls draw, and
-// the frame's edits go back to the view.
-func captureViewsFrame(a *app, v *captureViews) func(*ui.Context) {
-	return func(c *ui.Context) {
+// the frame's edits go back to the view. The view is drawn once; what ran
+// every frame runs on the model's clock, as beforeTick does for the app.
+func captureViewsFrame(a *app, v *captureViews) func() {
+	return func() {
+		c := ui.Current()
+		lastWindow.Store(c)
 		c.SetTheme(uikit.Theme(a.dark))
 		t := c.Theme()
+		beforeTick = func() {
+			v.drain(a)
+			v.sync(a)
+			v.capture(a)
+		}
 		v.drain(a)
 		v.sync(a)
-		ui.Column(c).Fill().Background(t.Background).Children(func() {
-			v.sidebar(c, t, a)
-			// The app's Traffic heading carries this action; the harness
-			// draws it here so the views model stays testable on its own.
-			if uikit.SidebarButton(c, locales.NewView(), locales.ANewViewWithIts(), plusIcon, false).Clicked() {
-				v.capture(a)
-				v.newView(a)
-			}
-			ui.Text(c, fmt.Sprintf("rows: %d", len(a.visible)))
-			ui.Text(c, "search: "+a.query)
-			ui.Text(c, "filter: "+a.filter)
+		ui.Column().Style(style.Width(style.Fill), style.Height(style.Fill), style.Background(style.Palette.Background)).Children(func() {
+			v.sidebar(t, a)
+			ui.Text(see(func() string { return fmt.Sprintf("rows: %d", len(a.visible)) }))
+			ui.Text(see(func() string { return "search: " + a.query }))
+			ui.Text(see(func() string { return "filter: " + a.filter }))
 		})
-		v.modals(c, t, a)
+		v.modals(t, a)
 		v.capture(a)
 	}
 }
@@ -275,7 +278,7 @@ func TestCaptureFilterCombination(t *testing.T) {
 
 func TestCaptureFilterCombinationControls(t *testing.T) {
 	a := workspaceApp()
-	tt := ui.NewTester(a.view, 960, 600)
+	tt := newTester(t, a.view, 960, 600)
 	for _, label := range []string{"Filters…", "Filter method"} {
 		if err := tt.Click(label); err != nil {
 			t.Fatal(err)
@@ -368,7 +371,7 @@ func TestCaptureFilterORFullBodyAndViewIsolation(t *testing.T) {
 // another as it was, in both directions, and that closing one keeps the rest.
 func TestCaptureViewsKeepTheirOwnConditions(t *testing.T) {
 	a, v := captureViewsApp(t)
-	tt := ui.NewTester(captureViewsFrame(a, v), 1100, 620)
+	tt := newTester(t, captureViewsFrame(a, v), 1100, 620)
 	click := func(label string) {
 		t.Helper()
 		if err := tt.Click(label); err != nil {
@@ -378,7 +381,7 @@ func TestCaptureViewsKeepTheirOwnConditions(t *testing.T) {
 	// The first view narrows to the failing exchange, which it keeps while
 	// another view shows everything.
 	a.filter = "errors"
-	tt.Frame()
+	step(tt)
 	if got := visibleIDs(a); len(got) != 1 || got[0] != 2 {
 		t.Fatalf("the error filter showed %v", got)
 	}
@@ -391,7 +394,7 @@ func TestCaptureViewsKeepTheirOwnConditions(t *testing.T) {
 	}
 	// The second view gets its own search.
 	a.query = "login"
-	tt.Frame()
+	step(tt)
 	if got := visibleIDs(a); len(got) != 1 || got[0] != 2 {
 		t.Fatalf("the search showed %v", got)
 	}
@@ -421,7 +424,7 @@ func TestCaptureViewsKeepTheirOwnConditions(t *testing.T) {
 // name, then reads them in a fresh app and applies them.
 func TestSavedCaptureFiltersSurviveRestart(t *testing.T) {
 	a, v := captureViewsApp(t)
-	tt := ui.NewTester(captureViewsFrame(a, v), 1100, 620)
+	tt := newTester(t, captureViewsFrame(a, v), 1100, 620)
 	click := func(label string) {
 		t.Helper()
 		if err := tt.Click(label); err != nil {
@@ -431,9 +434,9 @@ func TestSavedCaptureFiltersSurviveRestart(t *testing.T) {
 	a.filter = "errors"
 	a.filterStatus = "4xx"
 	a.filterTriage = captureTriage{Host: "api.example.com", Client: "Browser"}
-	tt.Frame()
+	step(tt)
 	v.openSaved(a)
-	tt.Frame()
+	step(tt)
 	click("Filter name")
 	tt.Key(ui.Cmd, ui.KeyA)
 	tt.Type("Failing calls")
@@ -461,7 +464,7 @@ func TestSavedCaptureFiltersSurviveRestart(t *testing.T) {
 	if v2.problem != "" {
 		t.Fatalf("the restart reported %q", v2.problem)
 	}
-	tt2 := ui.NewTester(captureViewsFrame(a2, v2), 1100, 620)
+	tt2 := newTester(t, captureViewsFrame(a2, v2), 1100, 620)
 	click2 := func(label string) {
 		t.Helper()
 		if err := tt2.Click(label); err != nil {
@@ -469,7 +472,7 @@ func TestSavedCaptureFiltersSurviveRestart(t *testing.T) {
 		}
 	}
 	v2.openSaved(a2)
-	tt2.Frame()
+	step(tt2)
 	click2(`Apply "Failing calls"`)
 	if a2.filter != "errors" || a2.filterStatus != "4xx" || a2.filterTriage != a.filterTriage {
 		t.Fatalf("applying gave %q, %q and %+v", a2.filter, a2.filterStatus, a2.filterTriage)
@@ -512,7 +515,7 @@ func TestSavedCaptureFilterWriteFailureIsVisible(t *testing.T) {
 		t.Fatal(err)
 	}
 	v.path = filepath.Join(blocked, "views.json")
-	tt := ui.NewTester(captureViewsFrame(a, v), 1100, 620)
+	tt := newTester(t, captureViewsFrame(a, v), 1100, 620)
 	click := func(label string) {
 		t.Helper()
 		if err := tt.Click(label); err != nil {
@@ -520,7 +523,7 @@ func TestSavedCaptureFilterWriteFailureIsVisible(t *testing.T) {
 		}
 	}
 	v.openSaved(a)
-	tt.Frame()
+	step(tt)
 	click("Filter name")
 	tt.Key(ui.Cmd, ui.KeyA)
 	tt.Type("Lost")
@@ -579,10 +582,10 @@ func TestCaptureViewBodyFilterSearchesWholeSpilledBodies(t *testing.T) {
 	if got := visibleIDs(a); len(got) != 4 {
 		t.Fatalf("the app's own pass showed %v", got)
 	}
-	tt := ui.NewTester(captureViewsFrame(a, v), 1100, 620)
-	tt.Frame()
+	tt := newTester(t, captureViewsFrame(a, v), 1100, 620)
+	step(tt)
 	if got := visibleIDs(a); len(got) != 2 || got[0] != 1 || got[1] != 2 {
-		t.Fatalf("the frame after the app's own pass showed %v", got)
+		t.Fatalf("the tick after the app's own pass showed %v", got)
 	}
 	// Hooked at the end of the app's filter, the same pass keeps the body
 	// condition without waiting for a frame.
@@ -641,7 +644,7 @@ func TestCaptureViewControlsAreWiredIntoTheWorkspace(t *testing.T) {
 	a := workspaceApp()
 	a.views.init(a, filepath.Join(t.TempDir(), "views.json"))
 	t.Cleanup(a.views.stopSearch)
-	tt := ui.NewTester(a.view, 1100, 700)
+	tt := newTester(t, a.view, 1100, 700)
 	click := func(label string) {
 		t.Helper()
 		if err := tt.Click(label); err != nil {
@@ -653,7 +656,7 @@ func TestCaptureViewControlsAreWiredIntoTheWorkspace(t *testing.T) {
 	tt.Type("projects")
 	click("Apply")
 	settle(t, a, &a.views)
-	tt.Frame()
+	step(tt)
 	if got := visibleIDs(a); len(got) != 1 || got[0] != 1 || !a.filtersActive() {
 		t.Fatalf("workspace body filter: %v", got)
 	}
@@ -663,7 +666,7 @@ func TestCaptureViewControlsAreWiredIntoTheWorkspace(t *testing.T) {
 	}
 	click("Capture view: projects")
 	settle(t, a, &a.views)
-	tt.Frame()
+	step(tt)
 	if len(a.visible) != 1 || !strings.Contains(a.views.bodyFilter(), "projects") {
 		t.Fatal("returning to a view lost its body condition")
 	}
@@ -784,19 +787,19 @@ func TestSearchBodyDoesNotJoinSides(t *testing.T) {
 // it. A second view, a name or a condition brings rows back.
 func TestLoneDefaultViewDrawsNoRow(t *testing.T) {
 	a, v := captureViewsApp(t)
-	tt := ui.NewTester(captureViewsFrame(a, v), 1100, 620)
+	tt := newTester(t, captureViewsFrame(a, v), 1100, 620)
 	tt.Frame()
 	if tt.HasText(locales.CaptureViewNamed("View 1")) {
 		t.Fatalf("the lone default view drew a row: %q", tt.Texts())
 	}
 	v.views[0].name = "Mine"
-	tt.Frame()
+	step(tt)
 	if !tt.HasText(locales.CaptureViewNamed("Mine")) {
 		t.Fatalf("a named single view drew no row: %q", tt.Texts())
 	}
 	v.views[0].name = ""
 	v.newView(a)
-	tt.Frame()
+	step(tt)
 	for _, name := range []string{"View 1", "View 2"} {
 		if !tt.HasText(locales.CaptureViewNamed(name)) {
 			t.Fatalf("two views left %s without a row: %q", name, tt.Texts())
@@ -809,26 +812,33 @@ func TestLoneDefaultViewDrawsNoRow(t *testing.T) {
 // own name, which outranks them until it is cleared.
 func TestViewsAreNamedByWhatTheyShowAndCanBeRenamed(t *testing.T) {
 	a, v := captureViewsApp(t)
-	tt := ui.NewTester(captureViewsFrame(a, v), 1100, 620)
+	tt := newTester(t, captureViewsFrame(a, v), 1100, 620)
 	tt.Frame()
 	if tt.HasText("Capture view: View 1") {
 		t.Fatalf("a lone default view drew a row: %q", tt.Texts())
 	}
 	a.filter = "host:api.example.com"
 	a.filterStatus = "4xx"
-	tt.Frame()
+	step(tt)
 	if !tt.HasText("Capture view: api.example.com · 4xx") {
 		t.Fatalf("the narrowed view is not named by its conditions: %q", tt.Texts())
 	}
 	// A double click opens the name dialog; the name given wins over the
 	// conditions, and an empty one hands the row back to them.
-	// Two clicks in a row are a double click, which names the view.
-	for range 2 {
-		if err := tt.Click("Capture view: api.example.com · 4xx"); err != nil {
-			t.Fatal(err)
+	doubleClick := func(label string) {
+		t.Helper()
+		r, ok := tt.Find(label)
+		if !ok {
+			t.Fatalf("no row %q: %v", label, tt.Texts())
 		}
+		at := ui.Point{X: r.X + r.W/2, Y: r.Y + r.H/2}
+		// The engine counts a double click from the target's last press: a
+		// first click on the row makes the next one its second.
+		tt.ClickAt(at)
+		tt.ClickCount(at, 2)
+		tt.Frame()
 	}
-	tt.Frame()
+	doubleClick("Capture view: api.example.com · 4xx")
 	if err := tt.Click("Filter name"); err != nil {
 		t.Fatal(err)
 	}
@@ -840,12 +850,7 @@ func TestViewsAreNamedByWhatTheyShowAndCanBeRenamed(t *testing.T) {
 	if v.label(0) != "Failing API calls" || !tt.HasText("Capture view: Failing API calls") {
 		t.Fatalf("the view is called %q", v.label(0))
 	}
-	for range 2 {
-		if err := tt.Click("Capture view: Failing API calls"); err != nil {
-			t.Fatal(err)
-		}
-	}
-	tt.Frame()
+	doubleClick("Capture view: Failing API calls")
 	if err := tt.Click("Filter name"); err != nil {
 		t.Fatal(err)
 	}
@@ -866,7 +871,7 @@ func TestViewsAreNamedByWhatTheyShowAndCanBeRenamed(t *testing.T) {
 func TestViewCloseStaysInsideItsRow(t *testing.T) {
 	a, v := captureViewsApp(t)
 	v.newView(a)
-	tt := ui.NewTester(captureViewsFrame(a, v), 1100, 620)
+	tt := newTester(t, captureViewsFrame(a, v), 1100, 620)
 	tt.Frame()
 	row, ok := tt.Find(locales.CaptureViewNamed("View 1"))
 	if !ok {
@@ -886,7 +891,7 @@ func TestViewCloseStaysInsideItsRow(t *testing.T) {
 func TestViewCloseDoesNotPickItsView(t *testing.T) {
 	a, v := captureViewsApp(t)
 	v.newView(a)
-	tt := ui.NewTester(captureViewsFrame(a, v), 1100, 620)
+	tt := newTester(t, captureViewsFrame(a, v), 1100, 620)
 	tt.Frame()
 	if err := tt.Click(locales.CloseViewNamed("View 2")); err != nil {
 		t.Fatal(err)

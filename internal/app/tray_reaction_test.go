@@ -1,6 +1,7 @@
 package app
 
 import (
+	"github.com/egoist/mygo/ui"
 	"math"
 	"testing"
 
@@ -186,7 +187,7 @@ func TestStoppedAndPausedAreStill(t *testing.T) {
 // hidden window never does. The count the reaction sees must already skip it.
 func TestClosedBreakpointEndsTheCatchWithoutAFrame(t *testing.T) {
 	done := make(chan struct{})
-	a := &app{bps: []capture.Breakpoint{{ID: 1, Done: done}}}
+	a := &app{chosen: ui.NewSet[int](), bps: []capture.Breakpoint{{ID: 1, Done: done}}}
 	r := newTrayReaction()
 	r.setMode(trayRecording, a.pendingBreakpoints(), 0, true)
 	if r.mode != trayBreakpoint {

@@ -12,6 +12,7 @@ import (
 
 	"github.com/baba983/vscroxy/internal/uikit"
 	"github.com/baba983/vscroxy/locales"
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 )
 
@@ -21,31 +22,39 @@ const maxURLImport = 32 << 20
 
 func (a *app) openImportURL() {
 	a.urlImportOpen, a.urlImportText, a.urlImportProblem, a.urlImportBusy = true, "", "", false
+	a.invalidate()
 }
 
-func (a *app) urlImportModal(c *ui.Context, t *ui.Theme) {
-	if !a.urlImportOpen {
-		return
-	}
-	uikit.Modal(c, &a.urlImportOpen, locales.ImportFromUrl2(), func() {
-		uikit.DialogColumn(c, uikit.DialogMedium).Children(func() {
-			uikit.DialogTitle(c, locales.ImportFromUrl2())
-			ui.Scroll(c).MinHeight(0).Shrink(1).Gap(t.Space(uikit.SpaceXL)).Padding(0, t.Space(uikit.SpaceXS)).Children(func() {
-				uikit.Hint(c, locales.ImportUrlHint())
-				uikit.FormRow(c, locales.Url(), "", a.urlImportProblem, func() {
-					if uikit.Input(c, &a.urlImportText).Label(locales.Url()).Placeholder("https://example.com/collection.json").
-						AutoFocus().Changed() {
-						a.urlImportProblem = ""
-					}
+func (a *app) urlImportModal(t *ui.Theme) {
+	open := bound(&a.urlImportOpen)
+	uikit.Modal(open, locales.ImportFromUrl2(), func() {
+		uikit.DialogColumn(uikit.DialogMedium).Children(func() {
+			uikit.DialogTitle(locales.ImportFromUrl2())
+			text := bound(&a.urlImportText)
+			// A problem belongs to the document that caused it; typing a new
+			// one clears it.
+			ui.Watch(text.Get, func(value, before string) {
+				if value != before && a.urlImportProblem != "" {
+					a.urlImportProblem = ""
+					changed()
+				}
+			})
+			ui.ScrollView().Style(s.MinHeight(0), s.Shrink(1), s.Gap(t.Space(uikit.SpaceXL)), s.Padding(0, t.Space(uikit.SpaceXS))).Children(func() {
+				uikit.Hint(locales.ImportUrlHint())
+				uikit.FormRow(locales.Url(), "", see(func() string { return a.urlImportProblem }), func() {
+					uikit.Input(text).Placeholder("https://example.com/collection.json").
+						Label(locales.Url()).AutoFocus()
 				})
 			})
-			uikit.DialogFooter(c).Children(func() {
-				if uikit.SecondaryButton(c, locales.Cancel()).Clicked() {
-					a.urlImportOpen = false
-				}
-				if uikit.PrimaryButtonBusy(c, locales.ImportAction(), a.urlImportBusy).Disabled(a.urlImportBusy || strings.TrimSpace(a.urlImportText) == "").Clicked() {
+			uikit.DialogFooter().Children(func() {
+				uikit.SecondaryButton(locales.Cancel()).OnClick(func() { open.Set(false) })
+				busy := see(func() bool { return a.urlImportBusy })
+				disabled := see(func() bool {
+					return a.urlImportBusy || strings.TrimSpace(text.Get()) == ""
+				})
+				uikit.PrimaryButtonBusy(locales.ImportAction(), busy).Disabled(disabled).OnClick(act(func() {
 					a.fetchImportURL()
-				}
+				}))
 			})
 		})
 	})

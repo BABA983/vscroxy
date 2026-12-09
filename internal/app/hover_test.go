@@ -57,7 +57,7 @@ func TestChosenViewKeepsItsCloseAction(t *testing.T) {
 	a := workspaceApp()
 	a.views.views = []*captureView{{id: 1}, {id: 2, name: "Second"}}
 	a.views.active = 0
-	tt := ui.NewTester(a.view, 1440, 800)
+	tt := newTester(t, a.view, 1440, 800)
 	tt.Frame()
 	if !actionInk(t, tt, locales.CloseViewNamed("View 1")) {
 		t.Fatal("the chosen view hides its close action")
@@ -71,9 +71,9 @@ func TestChosenViewKeepsItsCloseAction(t *testing.T) {
 // tree, so the ⋯ and the unsaved dot never cover the name.
 func TestOpenRequestKeepsItsActions(t *testing.T) {
 	a := workspaceApp()
-	a.page = pageRequest
+	a.openSaved(a.requests[0].key())
 	a.requestChoice = a.requests[0].key()
-	tt := ui.NewTester(a.view, 1440, 800)
+	tt := newTester(t, a.view, 1440, 800)
 	tt.Frame()
 	// Put the keyboard focus in the search field: the chosen row is not the
 	// focused row, and its actions must still have their room.
@@ -91,7 +91,7 @@ func TestOpenRequestKeepsItsActions(t *testing.T) {
 // puts them away again; the control keeps its room either way.
 func TestRequestActionsFollowThePointer(t *testing.T) {
 	a := workspaceApp()
-	tt := ui.NewTester(a.view, 1440, 800)
+	tt := newTester(t, a.view, 1440, 800)
 	showCollections(t, tt)
 	tt.Frame()
 	row, ok := tt.Find("List projects")
@@ -99,13 +99,13 @@ func TestRequestActionsFollowThePointer(t *testing.T) {
 		t.Fatalf("the request row is missing: %q", tt.Texts())
 	}
 	label := locales.RequestActionsPrefix("List projects")
-	tt.Move(row.X+row.W/2, row.Y+row.H/2)
+	tt.MoveTo(ui.Point{X: row.X + row.W/2, Y: row.Y + row.H/2})
 	tt.Frame()
 	face, bg := actionFace(t, tt, label)
 	if face == bg {
 		t.Fatal("hovering the request row did not reveal its actions")
 	}
-	tt.Move(900, 700)
+	tt.MoveTo(ui.Point{X: 900, Y: 700})
 	tt.Frame()
 	face, bg = actionFace(t, tt, label)
 	if face != bg {

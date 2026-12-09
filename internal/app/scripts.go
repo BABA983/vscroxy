@@ -16,6 +16,7 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -24,6 +25,7 @@ import (
 	"github.com/baba983/vscroxy/internal/request"
 	"github.com/baba983/vscroxy/internal/uikit"
 	"github.com/baba983/vscroxy/locales"
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/editor"
 	"github.com/oneo-me/onevra/source/icons/lucide"
@@ -64,7 +66,6 @@ type scriptStore struct {
 	problem  error             // why the folder could not be read
 
 	choice   string
-	list     ui.ListState
 	editors  map[string]*editor.State
 	name     string // the chosen script's name, as being edited
 	nameFor  string
@@ -585,141 +586,159 @@ func scriptSnippets(kind string) [][2]string {
 func scriptSnippetMenu(st *editor.State, kind string) func(*ui.Menu) {
 	return func(m *ui.Menu) {
 		for _, s := range scriptSnippets(kind) {
-			if m.Item(s[0]).Chosen() {
+			m.Item(s[0]).OnClick(func() {
 				// The templates are parsed once at the click: a bad one
 				// leaves the editor alone rather than inserting its syntax.
 				if snippet, err := editor.ParseSnippet(s[1]); err == nil {
 					st.InsertSnippet(snippet)
 				}
-			}
+			})
 		}
 	}
 }
 
 // snippetMenu inserts a snippet at the caret of st.
-func snippetMenu(c *ui.Context, st *editor.State, kind string) {
-	uikit.MenuSelect(c, locales.InsertSnippet(), scriptSnippetMenu(st, kind)).Label(locales.InsertSnippet(
+func snippetMenu(st *editor.State, kind string) {
+	uikit.MenuSelect(locales.InsertSnippet(), scriptSnippetMenu(st, kind)).Label(locales.InsertSnippet(
 
 	// scriptsPage is the rule scripts or the addons beside the chosen one's
 	// editor, and for a rule script its Console.
 	))
 }
 
-func (a *app) scriptsPage(c *ui.Context, t *ui.Theme, top float32, active bool) {
-	s := a.shownScripts()
-	if !slices.Contains(s.names, s.choice) {
-		s.choice = ""
-		if len(s.names) > 0 {
-			s.choice = s.names[0]
+func (a *app) scriptsPage(t *ui.Theme, top float32, active bool) {
+	// The store the page shows: the rule scripts or the addons. Switching
+	// them shows the other store's choice and editors.
+	ui.DynamicOn(seeing(func() bool { return a.addonsShown }).Get, func(addon bool) {
+		s := a.shownScripts()
+		if !slices.Contains(s.names, s.choice) {
+			s.choice = ""
+			if len(s.names) > 0 {
+				s.choice = s.names[0]
+			}
 		}
-	}
+		a.scriptLeftColumn(t, top, s)
+		deleting := bound(&s.deleting)
+		message := locales.DeleteScriptMessage()
+		deleteTitle := locales.DeleteScript()
+		if s.addon {
+			message = locales.DeleteAddonMessage()
+			deleteTitle = locales.DeleteAddon()
+		}
+		uikit.ConfirmDialog(deleting, func() uikit.ConfirmOptions {
+			return uikit.ConfirmOptions{
+				Title:         deleteTitle,
+				Message:       message,
+				Severity:      uikit.SeverityDanger,
+				Primary:       locales.Delete(),
+				Cancel:        locales.Cancel(),
+				PrimaryDanger: true,
+				OnPrimary:     act(func() { a.dropScript(s, s.choice) }),
+			}
+		})
+	})
+	ui.Divider()
+	ui.DynamicOn(seeing(func() string {
+		if a.addonsShown {
+			return "a\x00" + a.addons.choice
+		}
+		return "r\x00" + a.scripts.choice
+	}).Get, func(string) {
+		s := a.shownScripts()
+		ui.Column().Style(style.Grow(1), style.MinWidth(0), style.MinHeight(0), style.Padding(top, t.Space(uikit.SpaceXL), t.Space(uikit.SpaceL), t.Space(uikit.SpaceXL)), style.Gap(t.Space(uikit.SpaceL))).Children(func() {
+			if s.choice == "" {
+				title, hint, newLabel := locales.NoScripts(), locales.ScriptsEmptyHint(), locales.NewScript()
+				base := "Untitled"
+				if s.addon {
+					title, hint, newLabel, base = locales.NoAddons(), locales.AddonsEmptyHint(), locales.NewAddon(), "helpers"
+				}
+				uikit.EmptyState(title, hint, func() {
+					uikit.PrimaryButton(newLabel).OnClick(act(func() { a.newScript(s, base, newScriptText) }))
+				})
+				return
+			}
+			a.scriptEditor(t, s, s.choice)
+		})
+	})
+}
+
+// scriptLeftColumn is the scripts' list beside their editors: the heading,
+// the choice between scripts and addons, the store's read problem and the
+// list itself.
+func (a *app) scriptLeftColumn(t *ui.Theme, top float32, s *scriptStore) {
 	base, about := "Untitled", locales.ScriptRulesAbout()
 	newLabel := locales.NewScript()
 	if s.addon {
 		base, about = "helpers", locales.ScriptModulesAbout()
 		newLabel = locales.NewAddon()
 	}
-	ui.Column(c).Width(268).MinHeight(0).Padding(top, t.Space(uikit.SpaceL), t.Space(uikit.SpaceL), t.Space(uikit.SpaceL)).Gap(t.Space(uikit.SpaceM)).Children(func() {
-		ui.Row(c).Gap(t.Space(uikit.SpaceXS)).AlignItems(ui.Center).Children(func() {
-			uikit.Heading(c, locales.Scripts()).TextColor(t.Text).Grow(1)
-			if uikit.RowIconButton(c, newLabel, newLabel, plusIcon).Clicked() {
-				a.newScript(s, base, newScriptText)
-			}
+	ui.Column().Style(style.Width(268), style.MinHeight(0), style.Padding(top, t.Space(uikit.SpaceL), t.Space(uikit.SpaceL), t.Space(uikit.SpaceL)), style.Gap(t.Space(uikit.SpaceM))).Children(func() {
+		ui.Row().Style(style.Gap(t.Space(uikit.SpaceXS)), style.Align(style.Center)).Children(func() {
+			uikit.Heading(locales.Scripts()).Style(style.Grow(1))
+			uikit.RowIconButton(newLabel, newLabel, plusIcon).OnClick(act(func() { a.newScript(s, base, newScriptText) }))
 		})
-		ui.Row(c).Children(func() {
-			shown := 0
-			if a.addonsShown {
-				shown = 1
-			}
-			uikit.Segmented(c, &shown, locales.RuleScripts(), locales.Addons()).Label(locales.Show())
-			a.addonsShown = shown == 1
+		ui.Row().Children(func() {
+			shown := ui.NewSignal(map[bool]int{false: 0, true: 1}[a.addonsShown])
+			uikit.Segmented(shown, locales.RuleScripts(), locales.Addons()).Label(locales.Show()).
+				OnChange(act(func() { a.addonsShown = shown.Peek() == 1 }))
 		})
-		uikit.Meta(c, about)
-		if s.problem != nil {
-			uikit.ErrorText(c, locales.ReadOnlyReason(s.problem.Error())).MaxLines(3)
-		}
-		a.scriptList(c, t, s, active)
+		uikit.Meta(about)
+		ui.Show(see(func() bool { return s.problem != nil }), func() {
+			uikit.ErrorText(see(func() string { return s.problem.Error() })).Style(style.MaxLines(3))
+		})
+		a.scriptList(t, s)
 	})
-	ui.Divider(c)
-	ui.Column(c).Grow(1).MinWidth(0).MinHeight(0).Padding(top, t.Space(uikit.SpaceXL), t.Space(uikit.SpaceL), t.Space(uikit.SpaceXL)).Gap(t.Space(uikit.SpaceL)).Children(func() {
-		if s.choice == "" {
-			title, hint := locales.NoScripts(), locales.ScriptsEmptyHint()
-			if s.addon {
-				title, hint = locales.NoAddons(), locales.AddonsEmptyHint()
-			}
-			uikit.EmptyState(c, title, hint, func() {
-				if uikit.PrimaryButton(c, newLabel).Clicked() {
-					a.newScript(s, base, newScriptText)
-				}
-			})
-			return
+}
+
+// scriptListKey names what the list of scripts shows, so the list is made
+// again when a script's name, parse problem, hooks or users change, and kept
+// as the choice moves otherwise.
+func scriptListKey(a *app, s *scriptStore) string {
+	var b strings.Builder
+	for _, name := range s.names {
+		b.WriteString(name)
+		b.WriteString("\x00")
+		if err := s.problems[name]; err != nil {
+			b.WriteString(err.Error())
+		} else {
+			b.WriteString(scriptHooks(s, name))
+			b.WriteString("\x00")
 		}
-		a.scriptEditor(c, t, s, s.choice)
-	})
-	message := locales.DeleteScriptMessage()
-	deleteTitle := locales.DeleteScript()
-	if s.addon {
-		message = locales.DeleteAddonMessage()
-		deleteTitle = locales.DeleteAddon()
+		if n, _ := a.scriptUsers(s, name); n > 0 {
+			b.WriteString(strconv.Itoa(n))
+		}
+		b.WriteString("\n")
 	}
-	switch uikit.ConfirmDialog(c, &s.deleting, uikit.ConfirmOptions{
-		Title:         deleteTitle,
-		Message:       message,
-		Severity:      uikit.SeverityDanger,
-		Primary:       locales.Delete(),
-		Cancel:        locales.Cancel(),
-		PrimaryDanger: true,
-	}) {
-	case uikit.ConfirmPrimary:
-		s.deleting = false
-		a.dropScript(s, s.choice)
-	case uikit.ConfirmCancel:
-		s.deleting = false
-	}
+	return b.String()
 }
 
 // scriptList is the scripts, with their hooks and how many rules run them,
 // or the addons, with how many scripts require them.
-func (a *app) scriptList(c *ui.Context, t *ui.Theme, s *scriptStore, active bool) {
-	choice := slices.Index(s.names, s.choice)
-	s.list.Selected = &choice
-	s.list.Key = func(i int) any { return s.names[i] }
-	s.list.Label = func(i int) string { return s.names[i] }
-	pick := *t
-	pick.Accent, pick.AccentText = ui.Color{}, t.Text
-	// Only the chosen row may look selected: the pointer's hover is a
-	// transient hint, not a second selection.
-	pick.SurfaceHover = ui.Color{}
-	c.SetTheme(&pick)
-	ui.List(c, &s.list, len(s.names)).Label(map[bool]string{false: "Scripts", true: "Addons"}[s.addon]).Grow(1).MinHeight(0).Gap(t.Space(uikit.SpaceHair)).Rows(func(row ui.ListRow) {
-		c := row.Context
-		c.SetTheme(t)
-		name := s.names[row.Index]
-		r := ui.Row(c).Height(uikit.HeightControl+12).Padding(0, t.Space(uikit.SpaceM)).Gap(t.Space(uikit.SpaceM)).AlignItems(ui.Center).Radius(uikit.RadiusControl)
-		if row.Selected() {
-			uikit.Selected(c, r, active)
-		}
-		r.Children(func() {
-			uikit.Glyph(c, scriptsIcon)
-			ui.Column(c).Grow(1).MinWidth(0).Children(func() {
-				uikit.Body(c, name).TextColor(t.Text).SingleLine()
-				if err := s.problems[name]; err != nil {
-					uikit.ErrorText(c, err.Error()).SingleLine()
-				} else if s.addon {
-					uikit.Meta(c, `from "`+name+`"`).Font(uikit.FontMono).SingleLine()
-				} else {
-					uikit.Meta(c, scriptHooks(s, name)).Font(uikit.FontMono).SingleLine()
+func (a *app) scriptList(t *ui.Theme, s *scriptStore) {
+	label := locales.Scripts()
+	if s.addon {
+		label = locales.Addons()
+	}
+	ui.DynamicOn(seeing(func() string { return scriptListKey(a, s) }).Get, func(string) {
+		uikit.DataList(see(func() []string { return s.names }), func(name string) string { return name }, func(name string, _ ui.ListRow) {
+			ui.Row().Style(style.Height(uikit.HeightControl+12), style.Padding(0, t.Space(uikit.SpaceM)), style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center), style.Radius(uikit.RadiusControl)).Children(func() {
+				uikit.Glyph(scriptsIcon)
+				ui.Column().Style(style.Grow(1), style.MinWidth(0)).Children(func() {
+					uikit.Body(name).Style(style.SingleLine(true))
+					if err := s.problems[name]; err != nil {
+						uikit.ErrorText(err.Error()).Style(style.SingleLine(true))
+					} else if s.addon {
+						uikit.Meta(`from "`+name+`"`).Style(style.Font(uikit.FontMono), style.SingleLine(true))
+					} else {
+						uikit.Meta(scriptHooks(s, name)).Style(style.Font(uikit.FontMono), style.SingleLine(true))
+					}
+				})
+				if n, tip := a.scriptUsers(s, name); n > 0 {
+					uikit.Tip(uikit.Meta(fmt.Sprint(n)).Style(style.Font(uikit.FontMono), style.FontFeatures("tnum")), tip)
 				}
 			})
-			if n, tip := a.scriptUsers(s, name); n > 0 {
-				uikit.Tip(c, uikit.Meta(c, fmt.Sprint(n)).Font(uikit.FontMono).FontFeatures("tnum"), tip)
-			}
-		})
+		}).Select(bound(&s.choice)).Label(label).RowHeight(uikit.HeightControl+12).Style(style.Grow(1), style.MinHeight(0))
 	})
-	c.SetTheme(t)
-	if choice >= 0 && choice < len(s.names) && s.names[choice] != s.choice {
-		s.choice = s.names[choice]
-	}
 }
 
 func scriptHooks(s *scriptStore, name string) string {
@@ -745,7 +764,7 @@ func scriptHooks(s *scriptStore, name string) string {
 
 // scriptEditor is the chosen script: its name, menu, the code, the Console
 // and Save.
-func (a *app) scriptEditor(c *ui.Context, t *ui.Theme, s *scriptStore, name string) {
+func (a *app) scriptEditor(t *ui.Theme, s *scriptStore, name string) {
 	if s.nameFor != name {
 		s.name, s.nameFor = name, name
 	}
@@ -764,16 +783,15 @@ func (a *app) scriptEditor(c *ui.Context, t *ui.Theme, s *scriptStore, name stri
 	if s.addon {
 		nameLabel, actionsLabel = locales.AddonName(), locales.AddonActions()
 	}
-	ui.Row(c).Gap(t.Space(uikit.SpaceM)).AlignItems(ui.Center).Children(func() {
-		in := uikit.Input(c, &s.name).Label(nameLabel).Grow(1).MaxWidth(320).Height(uikit.HeightControl)
-		switch {
-		case uikit.Reverted(c, in, &s.name, name):
-		case uikit.Committed(in):
-			a.renameScript(s, name, strings.TrimSpace(s.name))
-		}
-		ui.Spacer(c)
-		snippetMenu(c, st, map[bool]string{false: "rule", true: "addon"}[s.addon])
-		uikit.MoreMenu(c, actionsLabel, func(m *ui.Menu) {
+	ui.Row().Style(style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
+		typed := bound(&s.name)
+		in := uikit.Input(typed)
+		uikit.Committed(in, act(func() { a.renameScript(s, name, strings.TrimSpace(s.name)) }))
+		uikit.Reverted(in.Element, typed, name)
+		in.Label(nameLabel).Style(style.Grow(1), style.MaxWidth(320), style.Height(uikit.HeightControl))
+		ui.Spacer()
+		snippetMenu(st, map[bool]string{false: "rule", true: "addon"}[s.addon])
+		uikit.MoreMenu(actionsLabel, func(m *ui.Menu) {
 			var actions []action
 			if !s.addon {
 				actions = append(actions, do("scripts.rule", locales.NewRuleRunningIt(), func() {
@@ -796,16 +814,19 @@ func (a *app) scriptEditor(c *ui.Context, t *ui.Theme, s *scriptStore, name stri
 	} else {
 		st.SetDiagnostics(version, nil)
 	}
-	st.Font = ui.Font{Family: uikit.FontMono, Size: uikit.TextBody}
+	st.Font = editor.Font{Family: uikit.FontMono, Size: uikit.TextBody}
 	st.Theme = uikit.EditorThemeFor(t, st.Focused())
-	ui.Box(c).Grow(1).MinHeight(120).FillWidth().Border(1, t.Border).Radius(uikit.RadiusControl).Clip().Children(func() {
-		editor.View(c, st).Grow(1).FillWidth().FocusRing(true)
+	ui.Box().Style(style.Grow(1), style.MinHeight(120), style.Width(style.Fill), style.BorderWidth(1), style.BorderColor(uikit.P.Border), style.Radius(uikit.RadiusControl), style.Overflow(style.Clip)).Children(func() {
+		view := editor.View(st).Style(style.Grow(1), style.Width(style.Fill)).FocusRing(true)
+		view.OnFocus(func(on bool) {
+			st.Theme = uikit.EditorThemeFor(t, on)
+			st.Refresh()
+		})
 	})
 	if !s.addon {
-		a.scriptConsole(c, t, name)
+		a.scriptConsole(t, name)
 	}
-	_, modified := a.scriptToSave()
-	ui.Row(c).Gap(t.Space(uikit.SpaceM)).AlignItems(ui.Center).Children(func() {
+	ui.Row().Style(style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
 		note := locales.NoRuleRunsYet()
 		switch {
 		case s.addon && users > 0:
@@ -815,54 +836,73 @@ func (a *app) scriptEditor(c *ui.Context, t *ui.Theme, s *scriptStore, name stri
 		case users > 0:
 			note = locales.UsedByChanges(usedBy)
 		}
-		uikit.Meta(c, note).Grow(1).SingleLine()
-		ui.Row(c).Disabled(!modified).Children(func() {
-			if uikit.TipKeys(c, uikit.PrimaryButton(c, locales.Save()), locales.Save(), saveKeys()...).Clicked() {
-				a.saveScript(name)
-			}
-		})
+		uikit.Meta(note).Style(style.Grow(1), style.SingleLine(true))
+		save := uikit.TipKeys(uikit.PrimaryButton(locales.Save()), locales.Save(), saveKeys()...)
+		save.Disabled(see(func() bool {
+			_, modified := a.scriptToSave()
+			return !modified
+		}))
+		save.OnClick(act(func() { a.saveScript(name) }))
 	})
-	if modified {
-		c.OnShortcut(ui.Cmd, ui.KeyS, func() { a.saveScript(name) })
+	ui.Shortcut(ui.Cmd, ui.KeyS, act(func() {
+		if _, modified := a.scriptToSave(); modified {
+			a.saveScript(name)
+		}
+	}))
+}
+
+// scriptConsoleKey names the console's lines, so the console is made again
+// when a script prints and kept as the person scrolls it otherwise.
+func scriptConsoleKey(lines []scriptLog) string {
+	var b strings.Builder
+	for _, l := range lines {
+		fmt.Fprintf(&b, "%d\x00%s\x00%s\x00%s\n", l.at.UnixNano(), l.rule, l.phase, l.text)
 	}
+	return b.String()
 }
 
 // scriptConsole is what the chosen script printed, newest last.
-func (a *app) scriptConsole(c *ui.Context, t *ui.Theme, name string) {
+func (a *app) scriptConsole(t *ui.Theme, name string) {
 	s := &a.scripts
-	s.mu.RLock()
-	var lines []scriptLog
-	for _, l := range s.console {
-		if l.script == name {
-			lines = append(lines, l)
+	lines := func() []scriptLog {
+		s.mu.RLock()
+		defer s.mu.RUnlock()
+		var out []scriptLog
+		for _, l := range s.console {
+			if l.script == name {
+				out = append(out, l)
+			}
 		}
+		return out
 	}
-	s.mu.RUnlock()
-	ui.Column(c).Height(150).FillWidth().Border(1, t.Border).Radius(uikit.RadiusControl).Children(func() {
-		ui.Row(c).Height(uikit.HeightRow+4).Padding(0, t.Space(uikit.SpaceM)).Gap(t.Space(uikit.SpaceM)).AlignItems(ui.Center).Children(func() {
-			uikit.Label(c, locales.Console()).Grow(1)
-			if uikit.CompactButton(c, locales.Clear()).Disabled(len(lines) == 0).Clicked() {
+	ui.Column().Style(style.Height(150), style.Width(style.Fill), style.BorderWidth(1), style.BorderColor(uikit.P.Border), style.Radius(uikit.RadiusControl)).Children(func() {
+		ui.Row().Style(style.Height(uikit.HeightRow+4), style.Padding(0, t.Space(uikit.SpaceM)), style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
+			uikit.Label(locales.Console()).Style(style.Grow(1))
+			uikit.CompactButton(locales.Clear()).Disabled(see(func() bool { return len(lines()) == 0 })).OnClick(act(func() {
 				s.mu.Lock()
 				s.console = slices.DeleteFunc(s.console, func(l scriptLog) bool { return l.script == name })
 				s.mu.Unlock()
-			}
+			}))
 		})
-		ui.Divider(c)
-		ui.Scroll(c.Key("script-console-"+name)).Grow(1).MinHeight(0).FillWidth().Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceM)).Gap(t.Space(uikit.SpaceXS)).Children(func() {
-			if len(lines) == 0 {
-				uikit.Hint(c, locales.ConsoleLogAndErrorsShow())
-			}
-			for _, l := range lines {
-				color := t.Text
-				switch l.kind {
-				case "error":
-					color = t.Danger
-				case "warning":
-					color = t.Warning
+		ui.Divider()
+		ui.DynamicOn(seeing(func() string { return scriptConsoleKey(lines()) }).Get, func(string) {
+			entries := lines()
+			ui.ScrollView().Style(style.Grow(1), style.MinHeight(0), style.Width(style.Fill), style.Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceM)), style.Gap(t.Space(uikit.SpaceXS))).Children(func() {
+				if len(entries) == 0 {
+					uikit.Hint(locales.ConsoleLogAndErrorsShow())
 				}
-				text := fmt.Sprintf("%s  %s · %s  %s", l.at.Format("15:04:05"), l.rule, l.phase, l.text)
-				uikit.DataMeta(c, text).TextColor(color).Selectable().FillWidth()
-			}
+				for _, l := range entries {
+					color := style.Palette.Text
+					switch l.kind {
+					case "error":
+						color = style.Palette.Danger
+					case "warning":
+						color = style.Palette.Warning
+					}
+					text := fmt.Sprintf("%s  %s · %s  %s", l.at.Format("15:04:05"), l.rule, l.phase, l.text)
+					uikit.DataMeta(text).Selectable().Style(style.TextColor(color), style.Width(style.Fill))
+				}
+			})
 		})
 	})
 }

@@ -126,7 +126,7 @@ func TestRenameInBodyEditorKeepsUndo(t *testing.T) {
 	}
 	d.bodyEditor = nil
 	d.bodyFor = ""
-	tt := ui.NewTester(a.view, 1280, 800)
+	tt := newTester(t, a.view, 1280, 800)
 	tt.Frame()
 	if d.bodyEditor == nil {
 		t.Fatal("body editor was not built")
@@ -281,7 +281,7 @@ func TestQuickFixShortcutOnAndOffAVariable(t *testing.T) {
 	a.composeURL = "{{tenat}}"
 	d := a.requestDocument
 
-	tt := ui.NewTester(a.view, 1280, 800)
+	tt := newTester(t, a.view, 1280, 800)
 	tt.Frame()
 	a.urlInput.Focus()
 	tt.Frame()

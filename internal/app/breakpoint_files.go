@@ -12,6 +12,7 @@ import (
 	"github.com/baba983/vscroxy/internal/uikit"
 	"github.com/baba983/vscroxy/locales"
 	"github.com/egoist/mygo"
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 )
 
@@ -27,19 +28,21 @@ func (a *app) syncBreakpointBodyFile() {
 // breakpointFileActions offers a way forward for a binary, undecodable or
 // oversized body: load exact bytes from a file, or save the decoded body
 // (raw bytes when it could not be decoded) for an outside editor.
-func (a *app) breakpointFileActions(c *ui.Context) {
-	ui.Row(c).Gap(c.Theme().Space(uikit.SpaceS)).Wrap().Children(func() {
-		if uikit.SecondaryButton(c, locales.ReplaceBodyFromFile()).Clicked() {
-			a.chooseBreakpointBodyFile()
-		}
-		if uikit.SecondaryButton(c, locales.SaveBodyToFile()).Clicked() {
-			a.saveBreakpointBodyToFile()
-		}
+func (a *app) breakpointFileActions() {
+	c := ui.Current()
+	ui.Row().Style(s.Gap(c.Theme().Space(uikit.SpaceS)), s.Wrap(true)).Children(func() {
+		uikit.SecondaryButton(locales.ReplaceBodyFromFile()).OnClick(act(a.chooseBreakpointBodyFile))
+		uikit.SecondaryButton(locales.SaveBodyToFile()).OnClick(act(a.saveBreakpointBodyToFile))
 	})
-	if a.bpReplaceFile != "" {
+	// The choice a reader makes shows here, and goes when the text changes
+	// under it: the key is the chosen path, so the hint is remade for it.
+	ui.DynamicOn(seeing(func() string { return a.bpReplaceFile }).Get, func(path string) {
+		if path == "" {
+			return
+		}
 		size := strconv.FormatInt(a.bpReplaceSize, 10)
-		uikit.Hint(c, locales.BodyFromFile(filepath.Base(a.bpReplaceFile), size))
-	}
+		uikit.Hint(locales.BodyFromFile(filepath.Base(path), size))
+	})
 }
 
 func (a *app) chooseBreakpointBodyFile() {
@@ -66,6 +69,7 @@ func (a *app) chooseBreakpointBodyFile() {
 			}
 			a.bpReplaceFile, a.bpReplaceSize = paths[0], info.Size()
 			a.syncBreakpointBodyFile()
+			changed()
 		})
 	})
 }

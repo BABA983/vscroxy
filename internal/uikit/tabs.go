@@ -1,6 +1,7 @@
 package uikit
 
 import (
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 )
 
@@ -10,56 +11,57 @@ import (
 // underline, a raised chip or green: a tab is a filter, not a selection of
 // data. The prefix names each tab for assistive technology, so a screen with
 // two tab rows of the same labels can name the one it means.
-func Tabs(c *ui.Context, selected *int, prefix string, labels ...string) ui.Element {
-	return tabs(c, selected, prefix, labels, nil, nil, nil, -1, false)
+func Tabs(selected *ui.Signal[int], prefix string, labels ...string) ui.Element {
+	return tabs(selected, prefix, labels, nil, nil, nil, -1, false)
 }
 
 // CountedTabs is Tabs with a quiet count after each label, as in "Headers 3".
 // A count is presentation, not part of the tab's accessible name; an empty
 // or zero count is left out.
-func CountedTabs(c *ui.Context, selected *int, prefix string, labels, counts []string) ui.Element {
-	return tabs(c, selected, prefix, labels, counts, nil, nil, -1, false)
+func CountedTabs(selected *ui.Signal[int], prefix string, labels, counts []string) ui.Element {
+	return tabs(selected, prefix, labels, counts, nil, nil, -1, false)
 }
 
 // CountedTabsWithDots is CountedTabs with a status dot after a label whose
 // view has content, as Postman marks Params and Scripts. A dot is a signal,
 // not a count, so a tab uses one or the other.
-func CountedTabsWithDots(c *ui.Context, selected *int, prefix string, labels, counts []string, dots []bool) ui.Element {
-	return tabs(c, selected, prefix, labels, counts, dots, nil, -1, false)
+func CountedTabsWithDots(selected *ui.Signal[int], prefix string, labels, counts []string, dots []bool) ui.Element {
+	return tabs(selected, prefix, labels, counts, dots, nil, -1, false)
 }
 
 // CountedTabsWithDotsAndLink is CountedTabsWithDots with one view left out of
 // the tab row while staying in its order, as Postman keeps Cookies beside its
 // request tabs: the screen draws that view as a link and can still select it
 // by index. link is -1 for none.
-func CountedTabsWithDotsAndLink(c *ui.Context, selected *int, prefix string, labels, counts []string, dots []bool, link int) ui.Element {
-	return tabs(c, selected, prefix, labels, counts, dots, nil, link, false)
+func CountedTabsWithDotsAndLink(selected *ui.Signal[int], prefix string, labels, counts []string, dots []bool, link int) ui.Element {
+	return tabs(selected, prefix, labels, counts, dots, nil, link, false)
 }
 
 // SubTabs is a row of tabs inside what another tab row chose, or at the head
 // of a list beside an editor: the words alone carry the choice, and the chosen
 // one is underlined in the primary ink. It has no chip, so a second level never
 // looks like the row that holds it.
-func SubTabs(c *ui.Context, selected *int, prefix string, labels ...string) ui.Element {
-	return tabs(c, selected, prefix, labels, nil, nil, nil, -1, true)
+func SubTabs(selected *ui.Signal[int], prefix string, labels ...string) ui.Element {
+	return tabs(selected, prefix, labels, nil, nil, nil, -1, true)
 }
 
 // CountedSubTabsWithDotsAndLink is SubTabs with CountedTabsWithDotsAndLink's
 // quiet counts, status dots and one linked view: a pane whose tabs are its
 // name keeps the same words on the underlined row the response pane uses.
-func CountedSubTabsWithDotsAndLink(c *ui.Context, selected *int, prefix string, labels, counts []string, dots []bool, link int) ui.Element {
-	return tabs(c, selected, prefix, labels, counts, dots, nil, link, true)
+func CountedSubTabsWithDotsAndLink(selected *ui.Signal[int], prefix string, labels, counts []string, dots []bool, link int) ui.Element {
+	return tabs(selected, prefix, labels, counts, dots, nil, link, true)
 }
 
 // CountedSubTabsWithCountColors is CountedSubTabsWithDotsAndLink's row with an
 // ink for each count, so a count that reports a state, as Checks does, carries
 // the state's color. An empty color keeps the muted count.
-func CountedSubTabsWithCountColors(c *ui.Context, selected *int, prefix string, labels, counts []string, inks []ui.Color) ui.Element {
-	return tabs(c, selected, prefix, labels, counts, nil, inks, -1, true)
+func CountedSubTabsWithCountColors(selected *ui.Signal[int], prefix string, labels, counts []string, inks []s.Color) ui.Element {
+	return tabs(selected, prefix, labels, counts, nil, inks, -1, true)
 }
-func tabs(c *ui.Context, selected *int, prefix string, labels, counts []string, dots []bool, inks []ui.Color, link int, sub bool) ui.Element {
-	t, p := c.Theme(), Colors(c.Theme())
-	group := ui.TabsBase(c, selected, len(labels))
+func tabs(selected *ui.Signal[int], prefix string, labels, counts []string, dots []bool, inks []s.Color, link int, sub bool) ui.Element {
+	c := ui.Current()
+	t := ui.Untrack(c.Theme)
+	group := ui.TabsBase(selected)
 	gap := t.Space(SpaceHair)
 	if sub {
 		// A second level reads as words: the words keep a gap that tells
@@ -70,21 +72,20 @@ func tabs(c *ui.Context, selected *int, prefix string, labels, counts []string, 
 	}
 	// One row of words; the padding belongs to each tab, so neighbours stay
 	// apart without a visible rule between them.
-	group.List.Gap(gap).Children(func() {
+	group.List.Style(s.Gap(gap)).Children(func() {
 		for i, label := range labels {
 			if i == link {
 				// Keep the view's place in the tab order without drawing
 				// a chip: the screen draws it as a link. A disabled,
 				// zero-size tab lets the arrows step over it instead of
 				// choosing an index with nothing on screen.
-				group.Tab(i).Disabled(true).Width(0).Height(0).Padding(0).Shrink(0)
+				group.Tab().Disabled(true).Style(s.Width(0), s.Height(0), s.Padding(0), s.Shrink(0))
 				continue
 			}
 			name := label
 			if prefix != "" {
 				name = prefix + ": " + label
 			}
-			chosen := i == *selected
 			height := float32(HeightRow)
 			inset := t.Space(SpaceS)
 			radius := float32(RadiusInner)
@@ -93,44 +94,45 @@ func tabs(c *ui.Context, selected *int, prefix string, labels, counts []string, 
 				// tighter hit area and inset that fit beside an editor.
 				height, inset, radius = HeightControlSmall, t.Space(SpaceS), 0
 			}
-			tab := group.Tab(i).Label(name).Height(height).Padding(0, inset).Gap(t.Space(SpaceXS)).
-				Radius(radius).AlignItems(ui.Center).TextColor(t.TextMuted)
-			if sub {
-				// The chosen word is ink over its rule; hover only darkens the
-				// word, so a second level never shows a box.
-				if chosen || tab.Pressed() || tab.Hovered() {
-					tab.TextColor(t.Text)
-				}
-			} else {
-				// The chosen tab is a 5% ink wash; hover is lighter, and a press
-				// deepens it, so the row never shows a stronger box than the
-				// choice it is holding.
-				switch {
-				case chosen:
-					tab.Background(p.Foreground.Alpha(0.05)).TextColor(t.Text)
-				case tab.Pressed():
-					tab.Background(p.Muted).TextColor(t.Text)
-				case tab.Hovered():
-					tab.Background(p.Foreground.Alpha(0.03)).TextColor(t.Text)
-				}
+			// TabsBase checks the chosen tab, and Checked draws over the
+			// pointer's faces, so the choice always reads first.
+			face := s.Of(
+				// The chosen word is ink over its rule; hover only darkens
+				// the word, so a second level never shows a box.
+				s.Hover(s.TextColor(s.Palette.Text)),
+				s.Pressed(s.TextColor(s.Palette.Text)),
+				s.Checked(s.TextColor(s.Palette.Text)),
+			)
+			if !sub {
+				// The chosen tab is a 5% ink wash; hover is lighter, and a
+				// press deepens it, so the row never shows a stronger box
+				// than the choice it is holding.
+				face = s.Of(
+					s.Hover(s.Background(P.Foreground.Alpha(0.03)), s.TextColor(s.Palette.Text)),
+					s.Pressed(s.Background(P.Muted), s.TextColor(s.Palette.Text)),
+					s.Checked(s.Background(P.Foreground.Alpha(0.05)), s.TextColor(s.Palette.Text)),
+				)
 			}
+			tab := group.Tab().Label(name).Style(s.Height(height), s.Padding(0, inset), s.Gap(t.Space(SpaceXS)),
+				s.Radius(radius), s.Align(s.Center), s.TextColor(s.Palette.TextMuted), face)
 			tab.Children(func() {
-				ui.Text(c, label).FontSize(Scaled(TextSmall))
+				ui.Text(label).Style(s.FontSize(Scaled(TextSmall)))
 				if i < len(dots) && dots[i] {
-					ui.Box(c).Size(DotSize, DotSize).Radius(DotSize / 2).Background(t.Success).Shrink(0)
+					ui.Box().Style(s.Width(DotSize), s.Height(DotSize), s.Radius(DotSize/2), s.Background(s.Palette.Success), s.NoShrink(true))
 				}
 				if i < len(counts) && counts[i] != "" && counts[i] != "0" {
-					ink := t.TextMuted
-					if i < len(inks) && inks[i] != (ui.Color{}) {
+					ink := s.Palette.TextMuted
+					if i < len(inks) && inks[i] != (s.Color{}) {
 						ink = inks[i]
 					}
-					Meta(c, counts[i]).FontFeatures("tnum").TextColor(ink)
+					Meta(counts[i]).Style(s.FontFeatures("tnum"), s.TextColor(ink))
 				}
-				if chosen && sub {
+				if sub {
 					// The rule spans the word, not the tab's hit area, so
 					// it starts where the word does.
-					ui.Box(c).Absolute().Left(inset).Right(inset).Bottom(0).
-						Height(TabRuleHeight).Background(p.Primary)
+					ui.Show(func() bool { return selected.Get() == i }, func() {
+						ui.Box().Style(s.Position(s.Absolute), s.Left(inset), s.Right(inset), s.Bottom(0), s.Height(TabRuleHeight), s.Background(P.Primary))
+					})
 				}
 			})
 		}
@@ -141,50 +143,38 @@ func tabs(c *ui.Context, selected *int, prefix string, labels, counts []string, 
 // TabStrip scrolls a row of tabs sideways in a narrow pane. An edge that
 // hides more tabs fades into the surface behind them, so a cut-off tab reads
 // as more to scroll rather than a clipped label. The caller sizes it.
-func TabStrip(c *ui.Context, tabs func()) ui.Element {
-	return tabStripOn(c, c.Theme().Background, tabs)
+func TabStrip(tabs func()) ui.Element {
+	return tabStripOn(s.Palette.Background, tabs)
 }
 
 // tabStripOn is TabStrip on a surface other than the canvas: its edges fade
 // into fill.
-func tabStripOn(c *ui.Context, fill ui.Color, tabs func()) ui.Element {
-	strip := ui.Box(c).MinWidth(0).Clip()
-	scroll := ui.Local(strip, "scroll", func() ui.ScrollState { return ui.ScrollState{} })
-	// MaxX is what the frame laid out, so the frame that builds a strip for
-	// the first time cannot know whether its tabs end inside it. That frame
-	// keeps the fade, as a cut-off row needs it, and asks for the one that
-	// can tell: a fade drawn over a row that fits tints its last letters.
-	laidOut := ui.Local(strip, "laid-out", func() bool { return false })
-	measured := *laidOut
-	if !measured {
-		*laidOut = true
-		c.Invalidate()
-	}
+func tabStripOn(fill s.Color, tabs func()) ui.Element {
+	strip := ui.Box().Style(s.MinWidth(0), s.Overflow(s.Clip))
+	scroll := ui.NewScrollState()
 	return strip.Children(func() {
-		scroller := ui.ScrollHorizontal(c).TrackScroll(scroll).Fill().Scrollbars(false)
-		scroller.HandleInput(func(ev ui.InputEvent) bool {
+		scroller := ui.ScrollView().Style(s.Direction(s.Horizontal), s.Overflow(s.ScrollX), s.Width(s.Fill), s.Height(s.Fill)).TrackScroll(scroll).Scrollbars(false)
+		scroller.OnScroll(func(ev ui.ScrollEvent) bool {
 			// A mouse wheel's ordinary gesture is vertical, while this row
 			// only goes sideways: turn a bare vertical notch into horizontal
 			// travel toward the end. Shift+wheel keeps MyGo's own mapping.
-			if ev.Kind != ui.InputScroll || ev.Mods != 0 || ev.DX != 0 || ev.DY == 0 {
+			if ev.Mods != 0 || ev.DX != 0 || ev.DY == 0 {
 				return false
 			}
-			next := max(0, min(scroll.X+ev.DY, scroll.MaxX))
-			if next == scroll.X {
+			x := scroll.X()
+			next := max(0, min(x+ev.DY, scroll.MaxX()))
+			if next == x {
 				return false
 			}
-			scroll.X = next
-			c.Invalidate()
+			scroll.ScrollTo(next, scroll.Y())
 			return true
 		}).Children(tabs)
-		if scroll.X > 0.5 {
-			EdgeFade(c, true, fill)
-		}
+		ui.Show(func() bool { return scroll.X() > 0.5 }, func() { EdgeFade(true, fill) })
 		// The trailing fade says which side hides more tabs. A row whose
 		// tabs end inside its strip hides none, and fading them would read
-		// as a cut-off label where the tab row keeps its whole width.
-		if !measured || scroll.X < scroll.MaxX-0.5 {
-			EdgeFade(c, false, fill)
-		}
+		// as a cut-off label where the tab row keeps its whole width. MaxX
+		// follows the layout, so the fade comes as the row is first laid
+		// out too wide.
+		ui.Show(func() bool { return scroll.X() < scroll.MaxX()-0.5 }, func() { EdgeFade(false, fill) })
 	})
 }

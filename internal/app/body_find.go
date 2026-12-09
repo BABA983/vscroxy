@@ -1,8 +1,6 @@
 package app
 
 import (
-	"runtime"
-
 	"github.com/baba983/vscroxy/internal/uikit"
 	"github.com/baba983/vscroxy/locales"
 	"github.com/egoist/mygo/ui"
@@ -15,41 +13,47 @@ import (
 // the Search view owns its own. Toggling, the Alt+C/W/R keys and the compact
 // controls are implemented once here, so a key has one owner and one meaning.
 type findTarget interface {
-	caseOption() *bool
-	wordOption() *bool
-	regexpOption() *bool
+	caseOption() *ui.Signal[bool]
+	wordOption() *ui.Signal[bool]
+	regexpOption() *ui.Signal[bool]
+}
+
+// flip turns one option of a find target on or off.
+func flipFindOption(option *ui.Signal[bool]) {
+	option.Set(!option.Peek())
+	ui.Flush()
+	changed()
 }
 
 func toggleFindCase(target findTarget) {
 	if target == nil {
 		return
 	}
-	*target.caseOption() = !*target.caseOption()
+	flipFindOption(target.caseOption())
 }
 
 func toggleFindWord(target findTarget) {
 	if target == nil {
 		return
 	}
-	*target.wordOption() = !*target.wordOption()
+	flipFindOption(target.wordOption())
 }
 
 func toggleFindRegexp(target findTarget) {
 	if target == nil {
 		return
 	}
-	*target.regexpOption() = !*target.regexpOption()
+	flipFindOption(target.regexpOption())
 }
 
 // bindFindOptionKeys lets Alt+C/W/R reach the options while typing in a find
-// field. On macOS an Option+letter arrives as text, so the keyup does it.
+// field. The field takes the keydown itself: MyGo 1.0 offers it to the focus
+// before the window's shortcuts, so claiming it there keeps the shared
+// command from toggling a second time, and on macOS keeps the input method
+// from typing the Option character instead.
 func bindFindOptionKeys(query ui.Element, target findTarget) {
-	keyKind := ui.InputKeyDown
-	if runtime.GOOS == "darwin" {
-		keyKind = ui.InputKeyUp
-	}
-	query.HandleInput(func(ev ui.InputEvent) bool {
-		if ev.Kind != keyKind || ev.Mods != ui.Alt {
+	query.OnKey(func(ev ui.KeyEvent) bool {
+		if ev.Mods != ui.Alt {
 			return false
 		}
 		switch {
@@ -78,12 +82,12 @@ func findToggles(target findTarget) []uikit.FindToggle {
 
 // bodyFindState is the find bar of one body pane, kept across builds so the
 // command registry can tell whether a find shortcut belongs to the focused
-// bar. The bar binds its handle on every pass it is shown.
+// bar. The bar keeps its element here as it is shown.
 type bodyFindState struct {
-	handle ui.Handle
+	handle ui.Element
 	find   *editor.FindBar
 }
 
-func (s *bodyFindState) caseOption() *bool   { return s.find.CaseSensitive() }
-func (s *bodyFindState) wordOption() *bool   { return s.find.WholeWord() }
-func (s *bodyFindState) regexpOption() *bool { return s.find.Regexp() }
+func (s *bodyFindState) caseOption() *ui.Signal[bool]   { return s.find.CaseSensitive() }
+func (s *bodyFindState) wordOption() *ui.Signal[bool]   { return s.find.WholeWord() }
+func (s *bodyFindState) regexpOption() *ui.Signal[bool] { return s.find.Regexp() }

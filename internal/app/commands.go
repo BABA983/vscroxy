@@ -1,6 +1,7 @@
 package app
 
 import (
+	"math"
 	"runtime"
 	"slices"
 	"sync"
@@ -55,7 +56,10 @@ type commandContext struct {
 	collectionRoot string
 }
 
-func commandSnapshot(a *app, c *ui.Context, target *requestDocument) *commandContext {
+func commandSnapshot(a *app, target *requestDocument) *commandContext {
+	// The window's context, not ui.Current: a test asks for the actions
+	// between frames, and every use below allows a window not made yet.
+	c := a.uiContext.Load()
 	w := &a.workbench
 	f, current := a.current()
 	d := a.requestDocument
@@ -69,15 +73,15 @@ func commandSnapshot(a *app, c *ui.Context, target *requestDocument) *commandCon
 	x := &commandContext{
 		a: a, d: d, f: f, current: current, capturing: capturing,
 		editing: editing, tab: editing && !capturing, proxyReady: proxyReady,
-		focusSearch:    func() { a.focusSearch(c) },
-		focusTraffic:   func() { a.focusTraffic(c) },
-		focusInspector: func() { a.workbench.inspector.Focus(c) },
+		focusSearch:    func() { a.focusSearch() },
+		focusTraffic:   func() { a.focusTraffic() },
+		focusInspector: func() { a.workbench.inspector.Focus() },
 		focusOutline: func() {
 			if p := a.outline.active; p != nil {
-				p.input.Focus(c)
+				p.input.Focus()
 			}
 		},
-		focusURL:       func() { d.urlInput.Focus(c) },
+		focusURL:       func() { d.urlInput.Focus() },
 		searchLabel:    locales.SearchHostOrPath(),
 		focusLabel:     locales.FocusInspector(),
 		primaryLabel:   locales.FocusRequestList(),
@@ -96,25 +100,31 @@ func commandSnapshot(a *app, c *ui.Context, target *requestDocument) *commandCon
 	if x.tab {
 		x.primaryLabel = locales.FocusRequestURL()
 	}
-	x.search = func() { a.search.Focus(c) }
+	x.search = func() { a.search.Focus() }
 	if path := a.activeJSONPath.path; path != "" && c != nil {
-		x.copyJSONPath = func() { a.copyJSONPath(c, path) }
+		x.copyJSONPath = func() { a.copyJSONPath(path) }
 	}
 	for side := range 2 {
-		if c != nil && capturing && a.bodyText[side] != nil && a.bodyReader[side].FocusWithin(c) {
+		if c != nil && capturing && a.bodyText[side] != nil && a.bodyReader[side].FocusWithin() {
 			x.searchLabel = locales.FindInBodyLabel()
 			x.search = func() { a.bodyText[side].Run(editor.Find) }
 		}
 		if c != nil {
 			state := &a.bodyFind[side]
-			if state.find != nil && state.handle.FocusWithin(c) {
+			if state.find != nil && state.handle.FocusWithin() {
 				x.find = state
 			}
 		}
 	}
 	if x.find == nil && c != nil && a.sidebarMode == sidebarSearch &&
-		(a.searchAll.handle.FocusWithin(c) || a.searchAll.replace.handle.FocusWithin(c)) {
-		x.find = &a.searchAll
+		(a.searchAll.handle != nil && a.searchAll.handle.FocusWithin() ||
+			a.searchAll.replace.handle.FocusWithin()) {
+		// The Search view's find bar owns the same three options once they
+		// are signals, as the body's are: until then its own toggles work
+		// and the shared Alt+C/W/R keys have no target here.
+		if target, ok := any(&a.searchAll).(findTarget); ok {
+			x.find = target
+		}
 	}
 	if d != nil {
 		x.collectionRoot = collectionRoot(d.composeCollection)
@@ -137,7 +147,7 @@ type command struct {
 	key, altKey              shortcut
 	textOwned                bool
 	run                      func(*commandContext)
-	source                   func(*commandContext, *ui.Context) []action
+	source                   func(*commandContext) []action
 }
 
 type commandRegistry struct {
@@ -176,8 +186,19 @@ func (r *commandRegistry) add(id, label string, run func(*commandContext)) *comm
 // source contributes a group whose ids belong to one target-specific
 // builder, such as the open protocol's commands. They are still global
 // commands: ids are checked for duplicates when the list is built.
-func (r *commandRegistry) source(name string, build func(*commandContext, *ui.Context) []action) {
+func (r *commandRegistry) source(name string, build func(*commandContext) []action) {
 	r.add("@"+name, "", nil).source = build
+}
+
+// openSidebarRegion opens a sidebar region, whether the app keeps it as a
+// flag or, as the ported app does, as a signal the sidebar follows.
+func openSidebarRegion(region any, open bool) {
+	switch v := region.(type) {
+	case *bool:
+		*v = open
+	case *ui.Signal[bool]:
+		v.Set(open)
+	}
 }
 
 func (c *command) in(group string) *command { c.group = group; return c }
@@ -233,7 +254,7 @@ func keybindingOf(id string) shortcut {
 
 // build creates this pass's actions in registry order. Definitions occur once
 // in the table; grouped builders may contribute several actions for one id.
-func (x *commandContext) build(c *ui.Context) []action {
+func (x *commandContext) build() []action {
 	entries := globalCommands().entries
 	actions := make([]action, 0, len(entries))
 	for _, def := range entries {
@@ -241,7 +262,7 @@ func (x *commandContext) build(c *ui.Context) []action {
 			// A grouped builder may repeat an id for different targets,
 			// such as one per host profile. The ids themselves are each
 			// defined in exactly one place.
-			actions = append(actions, def.source(x, c)...)
+			actions = append(actions, def.source(x)...)
 			continue
 		}
 		ok := true
@@ -274,31 +295,42 @@ func (x *commandContext) build(c *ui.Context) []action {
 	return actions
 }
 
-// actions returns the active global commands. They are built once per view
-// pass: the menu bar, ⋯ menus, buttons, palette and shortcut dispatcher all
-// read the same list, rather than each rebuilding it from app state.
-func (a *app) actions(c *ui.Context) []action {
-	w := &a.workbench
-	if w.commandList != nil && w.commandFrame == a.builds && w.commandFor == c.Services() {
-		return w.commandList
+// actionPass caches the actions built for one tick of the model: the menu
+// bar, ⋯ menus, buttons, the palette and bindings that read an action's
+// enabled state all ask within a tick, and each rebuild reads the whole app.
+var actionPass struct {
+	app  *app
+	rev  uint64
+	list []action
+}
+
+// actions returns the active global commands, as of this tick of the model:
+// the menu bar, ⋯ menus, buttons, palette and shortcut dispatcher all read
+// the same list rather than each rebuilding it from app state.
+func (a *app) actions() []action {
+	rev := modelRev.Peek()
+	if actionPass.app == a && actionPass.rev == rev && actionPass.list != nil {
+		return actionPass.list
 	}
-	list := commandSnapshot(a, c, nil).build(c)
-	w.commandList, w.commandFrame, w.commandFor = list, a.builds, c.Services()
+	// The list is the model's as of this tick: a binding that shows it
+	// follows the clock, not each field the commands happen to read.
+	list := ui.Untrack(func() []action { return commandSnapshot(a, nil).build() })
+	actionPass.app, actionPass.rev, actionPass.list = a, rev, list
 	return list
 }
 
 // actionsFor builds commands for a particular document. A request tab's ⋯
 // menu can be open for a document other than the active one, so its target is
 // the tab, not the window's current draft.
-func (a *app) actionsFor(c *ui.Context, d *requestDocument) []action {
-	return commandSnapshot(a, c, d).build(c)
+func (a *app) actionsFor(d *requestDocument) []action {
+	return commandSnapshot(a, d).build()
 }
 
 func registerGlobalCommands() *commandRegistry {
 	r := newCommandRegistry()
 	// The inspected capture's row actions precede the app-wide ones.
-	r.source("selected flows", func(x *commandContext, c *ui.Context) []action {
-		return x.a.requestActions(c, x.f, x.capturing && x.current)
+	r.source("selected flows", func(x *commandContext) []action {
+		return x.a.requestActions(x.f, x.capturing && x.current)
 	})
 
 	r.add("app.palette", locales.Commands(), func(x *commandContext) { x.a.workbench.openPalette() }).
@@ -548,7 +580,8 @@ func registerGlobalCommands() *commandRegistry {
 	// keyboard as VS Code's Open Editor.
 	r.add("tabs.search", locales.SearchOpenTabs(), func(x *commandContext) {
 		x.a.tabPicker.open = true
-		x.a.tabPicker.state.Query, x.a.tabPicker.state.Selected = "", 0
+		x.a.tabPicker.state.Query.Set("")
+		x.a.tabPicker.state.Selected.Set(0)
 		x.a.invalidate()
 	}).when(func(x *commandContext) bool {
 		return slices.ContainsFunc(x.a.tabsGroup().tabs(), func(e tabEntry) bool { return !e.fixed })
@@ -590,7 +623,8 @@ func registerGlobalCommands() *commandRegistry {
 		when(func(x *commandContext) bool { return x.a.inspectorDetached }, "").keys(ui.Cmd|ui.Shift, ui.KeyI)
 	r.add("view.follow-end", locales.FollowListEnd(), func(x *commandContext) {
 		x.a.workbench.focused = false
-		x.a.views.activeView().list.ScrollToEnd()
+		// The whole way down, as the list's own FollowEnd does as it grows.
+		x.a.views.activeView().list.ScrollTo(0, math.MaxFloat32)
 	}).when(func(x *commandContext) bool { return x.capturing && len(x.a.visible) > 0 }, "")
 	r.add("capture.filter", locales.EditCaptureFilters(), func(x *commandContext) { x.a.openFilter() }).
 		when(func(x *commandContext) bool { return x.capturing }, "")
@@ -770,7 +804,7 @@ func registerGlobalCommands() *commandRegistry {
 		x.a.openRulesFiltered(ruleFilterNetwork)
 	}).keys(ui.Cmd|ui.Shift, ui.KeyN).in("tools")
 
-	r.source("hosts", func(x *commandContext, c *ui.Context) []action { return x.a.hostsActions() })
+	r.source("hosts", func(x *commandContext) []action { return x.a.hostsActions() })
 
 	r.add("vault.open", locales.Vault(), func(x *commandContext) { x.a.openVault() })
 	r.add("environment.manage", locales.ManageEnvironments(), func(x *commandContext) { x.a.openVars() })
@@ -844,16 +878,15 @@ func registerGlobalCommands() *commandRegistry {
 	r.add("app.open-backup-folder", locales.OpenBackupFolder(), func(x *commandContext) {
 		x.a.openDataFolder(x.a.backupDir)
 	})
-	// Opening the browser needs the window's services, which a command does
-	// not receive. Capture them for this build so the id stays the same in
-	// the palette and the Help menu.
-	r.source("help", func(x *commandContext, c *ui.Context) []action {
-		var services ui.Services
-		if c != nil {
-			services = c.Services()
-		}
+	// Opening the browser needs the window's context, which a command does
+	// not receive; it reads the app's own.
+	r.source("help", func(x *commandContext) []action {
 		report := do("help.report-issue", locales.ReportIssue(), func() {
-			x.a.reportIssue(services)
+			x.a.reportIssue(func(u string) {
+				if c := x.a.uiContext.Load(); c != nil {
+					c.OpenURL(u)
+				}
+			})
 		})
 		// The palette shows an action's reason as its description; this
 		// command is always available, so it describes what follows.
@@ -867,12 +900,12 @@ func registerGlobalCommands() *commandRegistry {
 		a := x.a
 		a.openPageTab(pageLive, tabOpen{})
 		a.sidebarMode = sidebarTraffic
-		*a.regionOpen("traffic") = true
+		openSidebarRegion(a.regionOpen("traffic"), true)
 		x.focusTraffic()
 	}).keys(ui.Cmd, ui.Key1)
 	r.add("go.collections", locales.GoToCollections(), func(x *commandContext) {
 		a := x.a
-		*a.regionOpen("collections") = true
+		openSidebarRegion(a.regionOpen("collections"), true)
 		a.sidebarMode = sidebarCollections
 		a.showRequestWorkspace()
 		if x.d != nil {
@@ -882,7 +915,7 @@ func registerGlobalCommands() *commandRegistry {
 	r.add("go.sessions", locales.GoToSessions(), func(x *commandContext) {
 		a := x.a
 		a.openPageTab(pageSession, tabOpen{})
-		*a.regionOpen("sessions") = true
+		openSidebarRegion(a.regionOpen("sessions"), true)
 	}).keys(ui.Cmd, ui.Key3)
 	r.add("go.apis", locales.ApiContracts(), func(x *commandContext) {
 		a := x.a
@@ -909,9 +942,9 @@ func registerGlobalCommands() *commandRegistry {
 	r.add("flow.save-evidence", locales.SaveEvidenceToSessions(), func(x *commandContext) { x.a.saveEvidence(x.f) }).
 		when(func(x *commandContext) bool { return x.capturing && x.current }, "")
 
-	r.source("gRPC", func(x *commandContext, c *ui.Context) []action { return x.a.grpcActions(x.d, x.editing) })
-	r.source("Socket.IO", func(x *commandContext, c *ui.Context) []action { return x.a.socketIOActions(x.d, x.editing) })
-	r.source("MQTT", func(x *commandContext, c *ui.Context) []action { return x.a.mqttActions(x.d, x.editing) })
-	r.source("MCP", func(x *commandContext, c *ui.Context) []action { return x.a.mcpActions(x.d, x.editing) })
+	r.source("gRPC", func(x *commandContext) []action { return x.a.grpcActions(x.d, x.editing) })
+	r.source("Socket.IO", func(x *commandContext) []action { return x.a.socketIOActions(x.d, x.editing) })
+	r.source("MQTT", func(x *commandContext) []action { return x.a.mqttActions(x.d, x.editing) })
+	r.source("MCP", func(x *commandContext) []action { return x.a.mcpActions(x.d, x.editing) })
 	return r
 }

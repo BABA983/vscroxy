@@ -4,8 +4,6 @@ import (
 	"net/http"
 	"path/filepath"
 	"testing"
-
-	"github.com/egoist/mygo/ui"
 )
 
 func TestSavedQueriesRoundTrip(t *testing.T) {
@@ -50,8 +48,8 @@ func TestJSONTreeShowsInlineQueryPanel(t *testing.T) {
 		resBody: `{"items":[{"price":5}]}`, respHeader: http.Header{"Content-Type": {"application/json"}}}}
 	a.applyFilter()
 	a.bodyFormatByType = map[string]string{"application/json": "JSON"}
-	tt := ui.NewTester(a.view, 1280, 800)
-	tt.SetLocale("en-US")
+	tt := newTester(t, a.view, 1280, 800)
+	setLocale(t, tt, "en-US")
 	tt.Frame()
 	for _, want := range []string{"Run query", "Query name", "Saved query"} {
 		if !tt.HasText(want) {

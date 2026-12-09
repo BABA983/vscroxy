@@ -1,6 +1,7 @@
 package uikit
 
 import (
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 )
 
@@ -8,7 +9,7 @@ import (
 // and Tip name it for assistive technology and the pointer. Key is the letter
 // the bar's Alt shortcut uses, and Shortcut names that letter in the tip.
 type FindToggle struct {
-	On       *bool
+	On       *ui.Signal[bool]
 	Label    string
 	Tip      string
 	Icon     *ui.SVG
@@ -20,28 +21,22 @@ type FindToggle struct {
 // trailing edge of its field, as VS Code does. They keep the keyboard in the
 // query, so typing continues after a click. An option that is on takes a
 // faint accent wash and an accent edge; the icon alone marks its meaning.
-func FindToggles(c *ui.Context, toggles ...FindToggle) ui.Element {
-	t, p := c.Theme(), Colors(c.Theme())
-	row := ui.Row(c).Shrink(0).Gap(t.Space(SpaceHair)).AlignItems(ui.Center)
+func FindToggles(toggles ...FindToggle) ui.Element {
+	t := ui.Untrack(ui.Current().Theme)
+	row := ui.Row().Style(s.NoShrink(true), s.Gap(t.Space(SpaceHair)), s.Align(s.Center))
 	row.Children(func() {
 		for _, option := range toggles {
 			if option.On == nil {
 				continue
 			}
-			toggle := ui.ToggleBase(c, option.On).Label(option.Label).KeepFocus().
-				KeyShortcuts(ui.Alt, option.Key).Size(HeightControlSmall, HeightControlSmall).
-				Padding(0).Shrink(0).Justify(ui.Center).AlignItems(ui.Center).Radius(RadiusInner)
-			if *option.On {
-				toggle.Background(p.Accent).Border(HairlineWidth, p.Foreground.Alpha(0.28))
-			}
-			ink := t.TextMuted
-			if *option.On {
-				ink = t.Text
-			}
+			toggle := ui.ToggleBase(option.On).Label(option.Label).KeepFocus().KeyShortcuts(ui.Alt, option.Key).
+				Style(s.Width(HeightControlSmall), s.Height(HeightControlSmall), s.Padding(0), s.NoShrink(true), s.Justify(s.Center), s.Align(s.Center), s.Radius(RadiusInner),
+					s.When(option.On.Get, s.Background(P.Accent), s.BorderWidth(HairlineWidth), s.BorderColor(P.Foreground.Alpha(0.28))))
 			toggle.Children(func() {
-				ui.Icon(c, option.Icon).Size(IconInline, IconInline).TextColor(ink)
+				ui.Icon(option.Icon).Style(s.Width(IconInline), s.Height(IconInline), s.TextColor(s.Palette.TextMuted),
+					s.When(option.On.Get, s.TextColor(s.Palette.Text)))
 			})
-			TipKeys(c, toggle, option.Tip, "Alt", option.Shortcut)
+			TipKeys(toggle, option.Tip, "Alt", option.Shortcut)
 		}
 	})
 	return row
@@ -50,19 +45,19 @@ func FindToggles(c *ui.Context, toggles ...FindToggle) ui.Element {
 // FindField is a find bar's query field with its option toggles inside the
 // field's trailing edge. The field carries the focus edge; the returned input
 // is what the bar binds and focuses.
-func FindField(c *ui.Context, value *string, label, placeholder string, toggles ...FindToggle) (ui.Element, ui.Element) {
-	t, p := c.Theme(), Colors(c.Theme())
-	row := ui.Row(c).Height(HeightControl).AlignItems(ui.Center).Gap(t.Space(SpaceXS)).
-		Padding(0, t.Space(SpaceXS)).Radius(RadiusControl)
-	var input ui.Element
+func FindField(value *ui.Signal[string], label, placeholder string, toggles ...FindToggle) (ui.Element, *ui.TextInputElement) {
+	t := ui.Untrack(ui.Current().Theme)
+	row := ui.Row().Style(s.Height(HeightControl), s.Align(s.Center), s.Gap(t.Space(SpaceXS)), s.Padding(0, t.Space(SpaceXS)), s.Radius(RadiusControl))
+	var input *ui.TextInputElement
 	row.Children(func() {
-		input = ui.TextInputBase(c, value).Height(HeightControl).FontSize(Scaled(TextSmall)).
-			Padding(0, t.Space(SpaceM)).Grow(1).MinWidth(0).FocusRing(false).
-			Label(label).Placeholder(placeholder)
+		input = ui.TextInputBase(value).Placeholder(placeholder)
+		input.FocusRing(false).Label(label).
+			Style(s.Height(HeightControl), s.FontSize(Scaled(TextSmall)), s.Padding(0, t.Space(SpaceM)), s.Grow(1), s.MinWidth(0))
 		if len(toggles) > 0 {
-			FindToggles(c, toggles...)
+			FindToggles(toggles...)
 		}
 	})
-	fieldFaceRadius(p, row, input.Focused(), false, RadiusControl)
+	// The row's face follows the focus anywhere inside it, the toggles too.
+	FieldFace(row)
 	return row, input
 }

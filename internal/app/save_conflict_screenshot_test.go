@@ -26,19 +26,20 @@ func TestSaveConflictAndHistoryScreenshots(t *testing.T) {
 			appearance = "dark"
 		}
 		theme := uikit.Theme(dark)
-		view := func(a *app) func(*ui.Context) {
-			return func(c *ui.Context) {
+		view := func(a *app) func() {
+			return func() {
+				c := ui.Current()
 				c.SetTheme(theme)
-				a.view(c)
+				a.view()
 			}
 		}
 		t.Run("conflict-notice-"+appearance, func(t *testing.T) {
 			a, _, _, _ := saveConflictFixture(t)
 			a.openNotifications()
 			notice := a.notices[len(a.notices)-1]
-			a.noticeUI.expanded = map[uint64]*bool{notice.id: new(true)}
-			tt := ui.NewTester(view(a), 1300, 820)
-			tt.SetLocale("en-US")
+			a.noticeUI.expanded = map[uint64]*ui.Signal[bool]{notice.id: ui.NewSignal(true)}
+			tt := newTester(t, view(a), 1300, 820)
+			setLocale(t, tt, "en-US")
 			tt.SetScale(2)
 			tt.Frame()
 			writeFeatureScreenshot(t, dir, "conflict-notice-"+appearance+".png", tt.Image())
@@ -50,8 +51,8 @@ func TestSaveConflictAndHistoryScreenshots(t *testing.T) {
 				t.Fatalf("fixture did not return a conflict: %v", saveErr)
 			}
 			a.reviewSaveConflict(conflict)
-			tt := ui.NewTester(view(a), 1300, 820)
-			tt.SetLocale("en-US")
+			tt := newTester(t, view(a), 1300, 820)
+			setLocale(t, tt, "en-US")
 			tt.SetScale(2)
 			tt.Frame()
 			if !tt.HasText("On disk") || !tt.HasText("Your draft") {
@@ -62,8 +63,8 @@ func TestSaveConflictAndHistoryScreenshots(t *testing.T) {
 		t.Run("history-"+appearance, func(t *testing.T) {
 			a, _, key := historyFixture(t)
 			a.openRequestHistory(key)
-			tt := ui.NewTester(view(a), 1300, 820)
-			tt.SetLocale("en-US")
+			tt := newTester(t, view(a), 1300, 820)
+			setLocale(t, tt, "en-US")
 			tt.SetScale(2)
 			tt.Frame()
 			if a.history.diff == nil {

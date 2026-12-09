@@ -12,6 +12,7 @@ import (
 
 	"github.com/baba983/vscroxy/internal/app"
 	"github.com/baba983/vscroxy/internal/uikit"
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 )
 
@@ -37,7 +38,7 @@ func plateSize(e *Entry) (int, int) {
 //
 // settled reports whether the view has finished its background work; a plate
 // is drawn only once it has, so the frame never depends on timing.
-func plateView(t *testing.T, e *Entry, dark bool) (view func(*ui.Context), settled func() bool, close func()) {
+func plateView(t *testing.T, e *Entry, dark bool) (view func(), settled func() bool, close func()) {
 	t.Helper()
 	uikit.SetTextScale(1)
 	if e.Group == "screens" {
@@ -48,15 +49,16 @@ func plateView(t *testing.T, e *Entry, dark bool) (view func(*ui.Context), settl
 		s.SetDark(dark)
 		return s.View, s.Settled, s.Close
 	}
-	view = func(c *ui.Context) {
+	view = func() {
+		c := ui.Current()
 		uikit.SetTextScale(1)
 		c.SetTheme(uikit.Theme(dark))
-		ui.Column(c).Fill().Background(uikit.Colors(c.Theme()).Background).Padding(28).Children(func() {
-			e.build(c)
+		ui.Column().Style(style.Width(style.Fill), style.Height(style.Fill), style.Background(uikit.P.Background), style.Padding(28)).Children(func() {
+			e.build()
 		})
 		// A component plate that adds toasts gets the kit's look, not MyGo's
 		// default inverse one, as the window does.
-		uikit.Toasts(c)
+		uikit.Toasts()
 	}
 	return view, func() bool { return true }, func() {}
 }
@@ -76,7 +78,7 @@ func TestGalleryRenders(t *testing.T) {
 			view, _, close := plateView(t, e, false)
 			defer close()
 			w, h := plateSize(e)
-			tt := ui.NewTester(view, w, h)
+			tt := ui.NewTester(view, float32(w), float32(h))
 			tt.SetLocale("en-US")
 			tt.Frame()
 			if len(tt.Texts()) == 0 {
@@ -135,19 +137,22 @@ func TestGallerySnapshots(t *testing.T) {
 // final state rather than whatever had finished when it was drawn.
 func drawPlate(t *testing.T, e *Entry, dark bool) *image.RGBA {
 	t.Helper()
+	// A tester keeps the whole view it drew, and a screen's is the app's
+	// whole window: collect the last plate's before making the next, so
+	// drawing every screen does not hold them all at once. Component plates
+	// are light enough to leave to the collector.
+	if e.Group == "screens" {
+		runtime.GC()
+	}
 	view, settled, close := plateView(t, e, dark)
 	defer close()
 	w, h := plateSize(e)
-	tt := ui.NewTester(view, w, h)
+	tt := ui.NewTester(view, float32(w), float32(h))
 	tt.SetLocale("en-US")
 	tt.Frame()
-	// The spinner turns every 0.9 s and the indeterminate bar sweeps every
-	// 1.4 s, on a clock that starts at the run's wall time. The feedback plate
-	// would catch them at a different point on each export, so it starts both
-	// at a shared boundary (12.6 s).
-	if e.ID == "feedback" {
-		tt.Advance(time.Duration((12600-tt.Now().UnixMilli()%12600)%12600) * time.Millisecond)
-	}
+	// The tester's clock starts at a fixed time and stands still until a step
+	// moves it, so the spinner and the indeterminate bar catch the same phase
+	// on every export.
 	forceStates(t, tt, e)
 	deadline := time.Now().Add(time.Minute)
 	for !settled() {
@@ -200,7 +205,7 @@ func forceStates(t *testing.T, tt *ui.Tester, e *Entry) {
 		if !ok {
 			t.Fatalf("%s: no click sample %q", e.ID, e.Click)
 		}
-		tt.ClickAt(r.X+r.W/2, r.Y+r.H/2)
+		tt.ClickAt(ui.Point{X: r.X + r.W/2, Y: r.Y + r.H/2})
 		tt.Frame()
 	}
 	if e.Hover != "" {
@@ -208,7 +213,7 @@ func forceStates(t *testing.T, tt *ui.Tester, e *Entry) {
 		if !ok {
 			t.Fatalf("%s: no hover sample %q", e.ID, e.Hover)
 		}
-		tt.Move(r.X+r.W/2, r.Y+r.H/2)
+		tt.MoveTo(ui.Point{X: r.X + r.W/2, Y: r.Y + r.H/2})
 		tt.Frame()
 	}
 	if e.Focus != "" {

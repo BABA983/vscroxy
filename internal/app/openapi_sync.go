@@ -12,6 +12,7 @@ import (
 	"github.com/baba983/vscroxy/internal/openapi"
 	"github.com/baba983/vscroxy/internal/uikit"
 	"github.com/baba983/vscroxy/locales"
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/editor"
 	"github.com/google/uuid"
@@ -243,41 +244,63 @@ func (a *app) replanAPISync(d *apiDocument) {
 }
 
 // apiSyncModal shows the reviewed diff and applies it only on Apply.
-func (a *app) apiSyncModal(c *ui.Context, t *ui.Theme, d *apiDocument) {
+func (a *app) apiSyncModal(t *ui.Theme, d *apiDocument) {
 	s := &d.sync
-	direction := map[int]string{0: "to-collection", 1: "to-spec"}[s.direction]
-	if s.open && s.plan.Direction != direction {
-		a.replanAPISync(d)
-	}
-	uikit.Modal(c, &s.open, locales.SyncWithCollection(), func() {
-		uikit.DialogColumn(c, uikit.DialogMedium).Children(func() {
-			uikit.DialogTitle(c, locales.SyncWithCollection())
-			uikit.Segmented(c, &s.direction, locales.SpecToCollection(), locales.CollectionToSpec())
-			if s.problem != "" {
-				uikit.ErrorText(c, s.problem)
-			} else {
-				uikit.Meta(c, locales.AddedUpdatedUnchanged(s.plan.Added, s.plan.Updated, s.plan.Unchanged))
-			}
-			ui.Box(c).Height(360).Children(func() {
-				requestCodeEditor(c, s.reader)
+	open := bound(&s.open)
+	direction := bound(&s.direction)
+	// The reviewed diff follows the direction the segmented control picks.
+	// The plan is made off the model, so the change lands in a handler-like
+	// pass and ticks once it is in.
+	ui.Watch(direction.Get, func(v, _ int) {
+		if s.open && s.plan.Direction != syncDirection(v) {
+			a.replanAPISync(d)
+			changed()
+		}
+	})
+	uikit.Modal(open, locales.SyncWithCollection(), func() {
+		uikit.DialogColumn(uikit.DialogMedium).Children(func() {
+			uikit.DialogTitle(locales.SyncWithCollection())
+			uikit.Segmented(direction, locales.SpecToCollection(), locales.CollectionToSpec())
+			ui.Show(seeing(func() bool { return s.problem != "" }), func() {
+				uikit.ErrorText(see(func() string { return s.problem }))
+			}, func() {
+				uikit.Meta(see(func() string { return locales.AddedUpdatedUnchanged(s.plan.Added, s.plan.Updated, s.plan.Unchanged) }))
 			})
-			uikit.DialogFooter(c).Children(func() {
-				if uikit.SecondaryButton(c, locales.Cancel()).Clicked() {
-					s.open = false
-				}
-				noChange := s.plan.Direction == "to-collection" && s.plan.Added+s.plan.Updated == 0 ||
-					s.plan.Direction == "to-spec" && s.plan.Source == d.spec.Source
-				if uikit.PrimaryButton(c, locales.Apply()).Disabled(s.problem != "" || noChange).Clicked() {
-					if err := a.applyOpenAPISync(d, s.plan); err != nil {
-						s.problem = err.Error()
-						return
-					}
-					s.open = false
-					a.done(locales.SyncApplied())
-				}
+			ui.Box().Style(style.Height(360)).Children(func() {
+				requestCodeEditor(s.reader)
+			})
+			uikit.DialogFooter().Children(func() {
+				uikit.SecondaryButton(locales.Cancel()).OnClick(act(func() { s.open = false }))
+				uikit.PrimaryButton(locales.Apply()).
+					Disabled(see(func() bool { return s.problem != "" || a.noAPISyncChange(d) })).
+					OnClick(act(func() {
+						if err := a.applyOpenAPISync(d, s.plan); err != nil {
+							s.problem = err.Error()
+							return
+						}
+						s.open = false
+						a.done(locales.SyncApplied())
+					}))
 			})
 		})
 	})
+}
+
+// syncDirection names the plan direction the segmented control picks.
+func syncDirection(choice int) string {
+	if choice == 1 {
+		return "to-spec"
+	}
+	return "to-collection"
+}
+
+// noAPISyncChange says whether Apply would write nothing: no requests would
+// change going to the collection, or the spec is already what the collection
+// would make of it.
+func (a *app) noAPISyncChange(d *apiDocument) bool {
+	plan := d.sync.plan
+	return plan.Direction == "to-collection" && plan.Added+plan.Updated == 0 ||
+		plan.Direction == "to-spec" && plan.Source == d.spec.Source
 }
 
 // controlOpenAPI serves the desktop control's OpenAPI actions. Sync is a dry

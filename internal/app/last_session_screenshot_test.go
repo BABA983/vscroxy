@@ -74,8 +74,8 @@ func TestRestoreLastSessionScreenshots(t *testing.T) {
 			if second == nil || second.filter != "host:other.test" || second.pickedID != 42 {
 				t.Fatalf("restored group 2 = %+v, want the saved filter and row", second)
 			}
-			tt := ui.NewTester(a.view, 1500, 900)
-			tt.SetLocale("en-US")
+			tt := newTester(t, a.view, 1500, 900)
+			setLocale(t, tt, "en-US")
 			tt.SetDark(dark)
 			tt.SetScale(2)
 			tt.Frame()
@@ -90,8 +90,8 @@ func TestRestoreLastSessionScreenshots(t *testing.T) {
 			a.settingsTab = int(settingsCapture)
 			a.settingsChoice = settingsCapture.id()
 			a.revealSetting("capture.restoreLastSession")
-			settings := ui.NewTester(a.view, 1000, 900)
-			settings.SetLocale("en-US")
+			settings := newTester(t, a.view, 1000, 900)
+			setLocale(t, settings, "en-US")
 			settings.SetDark(dark)
 			settings.SetScale(2)
 			settings.Frame()

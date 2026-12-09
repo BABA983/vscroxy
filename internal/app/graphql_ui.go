@@ -16,6 +16,7 @@ import (
 	"github.com/baba983/vscroxy/internal/uikit"
 	"github.com/baba983/vscroxy/locales"
 	"github.com/egoist/mygo"
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/editor"
 )
@@ -267,85 +268,88 @@ func loadGraphQLSchemaFile(path string) (*graphql.Schema, error) {
 
 // graphqlSchemaRow is the compact toolbar under the Query/Variables switch:
 // schema state, fetch/load actions, the operation selector and, on Variables,
-// the skeleton action.
-func (a *app) graphqlSchemaRow(c *ui.Context, d *requestDocument) {
-	g := d.graphqlState()
-	t := c.Theme()
-	ops, opsErr := d.graphqlOperations()
-	matchesSaved := slices.ContainsFunc(ops, func(op graphql.Operation) bool { return op.Name == d.graphql.OperationName })
-	ui.Row(c).Gap(t.Space(uikit.SpaceM)).Wrap().AlignItems(ui.Center).Children(func() {
-		schema := d.graphqlSchema()
-		statusText, statusTip, statusDanger := locales.NoSchema(), locales.FetchSchemaHint(), false
-		switch {
-		case g.loading != nil:
-			statusText, statusTip = locales.SchemaFetching(), ""
-		case schema != nil:
-			statusText = locales.SchemaTypes(schema.TypeCount())
-			if d.graphql.SchemaSource != "" {
-				statusTip = locales.LoadedFrom(d.graphql.SchemaSource)
-			} else {
-				statusTip = ""
-			}
-		case g.parsedError != "":
-			statusText, statusTip, statusDanger = locales.SchemaInvalid(), g.parsedError, true
-		}
-		status := uikit.Meta(c, statusText).Grow(1).MinWidth(0).SingleLine().Ellipsis("…")
-		if statusTip != "" {
-			uikit.Tip(c, status, statusTip)
-		}
-		if statusDanger {
-			status.TextColor(t.Danger)
-		}
-		fetchLabel := locales.FetchSchema()
-		if schema != nil && d.graphql.SchemaSource == d.composeURL {
-			fetchLabel = locales.RefreshSchema()
-		}
-		fetch := uikit.SecondaryButtonBusy(c, fetchLabel, g.loading != nil).Disabled(g.loading != nil || d.composeWaiting)
-		if fetch.Clicked() {
-			a.fetchGraphQLSchema(d)
-		}
-		if uikit.SecondaryButtonBusy(c, locales.LoadSchema(), g.loading != nil).Clicked() {
-			a.chooseGraphQLSchema(d)
-		}
-		if opsErr == nil {
+// the skeleton action. It is small and holds no field being typed in, so it is
+// made anew as the model ticks, as the frame it replaced was.
+func (a *app) graphqlSchemaRow(d *requestDocument) {
+	c := ui.Current()
+	t := ui.Untrack(c.Theme)
+	ui.Dynamic(func() {
+		modelRev.Get()
+		g := d.graphqlState()
+		ops, opsErr := d.graphqlOperations()
+		matchesSaved := slices.ContainsFunc(ops, func(op graphql.Operation) bool { return op.Name == d.graphql.OperationName })
+		ui.Row().Style(s.Gap(t.Space(uikit.SpaceM)), s.Wrap(true), s.Align(s.Center)).Children(func() {
+			schema := d.graphqlSchema()
+			statusText, statusTip, statusDanger := locales.NoSchema(), locales.FetchSchemaHint(), false
 			switch {
-			case len(ops) > 1:
-				uikit.Meta(c, locales.Operation())
-				names := make([]string, len(ops))
-				for i, op := range ops {
-					names[i] = op.Name
+			case g.loading != nil:
+				statusText, statusTip = locales.SchemaFetching(), ""
+			case schema != nil:
+				statusText = locales.SchemaTypes(schema.TypeCount())
+				if d.graphql.SchemaSource != "" {
+					statusTip = locales.LoadedFrom(d.graphql.SchemaSource)
+				} else {
+					statusTip = ""
 				}
-				choice := d.graphql.OperationName
-				if choice == "" || !slices.Contains(names, choice) {
-					choice = "Select operation"
-				}
-				selectElement := uikit.Select(c, &choice, names).Label(locales.GraphqlOperation()).Width(170)
-				if selectElement.Changed() && choice != "Select operation" {
-					d.graphql.OperationName = choice
-				}
-			case len(ops) == 1 && d.graphql.OperationName != "" && !matchesSaved:
-				uikit.Tip(c, uikit.Meta(c, locales.SelectOperation()), locales.TheSavedOperationNoLonger())
-			case len(ops) == 1 && ops[0].Name != "":
-				uikit.Tip(c, uikit.Meta(c, locales.OperationNamed(ops[0].Name)), locales.TheDocumentSOnlyOperation())
-			case len(ops) == 1:
-				uikit.Meta(c, locales.AnonymousOperation())
+			case g.parsedError != "":
+				statusText, statusTip, statusDanger = locales.SchemaInvalid(), g.parsedError, true
 			}
-		}
-		if d.graphqlTab == 1 {
-			validChoice := len(ops) == 1 || matchesSaved
-			generate := uikit.SecondaryButton(c, locales.GenerateVariables()).Disabled(
-				g.loading != nil || schema == nil || strings.TrimSpace(d.graphql.Variables) != "" || !validChoice)
-			uikit.Tip(c, generate, locales.FillAnEmptyVariablesEditor())
-			if generate.Clicked() {
-				a.generateGraphQLVariables(d, schema, ops)
+			status := uikit.Meta(statusText).Style(s.Grow(1), s.MinWidth(0), s.SingleLine(true), s.Ellipsis("…"))
+			if statusDanger {
+				status.Style(s.TextColor(s.Palette.Danger))
 			}
+			if statusTip != "" {
+				uikit.Tip(status, statusTip)
+			}
+			fetchLabel := locales.FetchSchema()
+			if schema != nil && d.graphql.SchemaSource == d.composeURL {
+				fetchLabel = locales.RefreshSchema()
+			}
+			uikit.SecondaryButtonBusy(fetchLabel, g.loading != nil).Disabled(g.loading != nil || d.composeWaiting).
+				OnClick(act(func() { a.fetchGraphQLSchema(d) }))
+			uikit.SecondaryButtonBusy(locales.LoadSchema(), g.loading != nil).
+				OnClick(act(func() { a.chooseGraphQLSchema(d) }))
+			if opsErr == nil {
+				switch {
+				case len(ops) > 1:
+					uikit.Meta(locales.Operation())
+					names := make([]string, len(ops))
+					for i, op := range ops {
+						names[i] = op.Name
+					}
+					choice := d.graphql.OperationName
+					if choice == "" || !slices.Contains(names, choice) {
+						choice = "Select operation"
+					}
+					sig := ui.NewSignal(choice)
+					ui.Watch(sig.Get, func(v, _ string) {
+						if v != "Select operation" && v != d.graphql.OperationName {
+							d.graphql.OperationName = v
+							changed()
+						}
+					})
+					uikit.Select(sig, names).Label(locales.GraphqlOperation()).Style(s.Width(170))
+				case len(ops) == 1 && d.graphql.OperationName != "" && !matchesSaved:
+					uikit.Tip(uikit.Meta(locales.SelectOperation()), locales.TheSavedOperationNoLonger())
+				case len(ops) == 1 && ops[0].Name != "":
+					uikit.Tip(uikit.Meta(locales.OperationNamed(ops[0].Name)), locales.TheDocumentSOnlyOperation())
+				case len(ops) == 1:
+					uikit.Meta(locales.AnonymousOperation())
+				}
+			}
+			if d.graphqlTab == 1 {
+				validChoice := len(ops) == 1 || matchesSaved
+				uikit.Tip(uikit.SecondaryButton(locales.GenerateVariables()).Disabled(
+					g.loading != nil || schema == nil || strings.TrimSpace(d.graphql.Variables) != "" || !validChoice).
+					OnClick(act(func() { a.generateGraphQLVariables(d, schema, ops) })), locales.FillAnEmptyVariablesEditor())
+			}
+		})
+		if g.problem != "" {
+			ui.Row().Style(s.Gap(t.Space(uikit.SpaceM)), s.Align(s.Center)).Children(func() {
+				uikit.Tip(uikit.ErrorText(locales.SchemaProblem(oneLine(g.problem))).Style(s.SingleLine(true), s.MinWidth(0), s.Ellipsis("…")), g.problem)
+			})
 		}
 	})
-	if g.problem != "" {
-		ui.Row(c).Gap(t.Space(uikit.SpaceM)).AlignItems(ui.Center).Children(func() {
-			uikit.Tip(c, uikit.ErrorText(c, locales.SchemaProblem(oneLine(g.problem))).SingleLine().MinWidth(0).Ellipsis("…"), g.problem)
-		})
-	}
 }
 
 func (a *app) generateGraphQLVariables(d *requestDocument, schema *graphql.Schema, ops []graphql.Operation) {

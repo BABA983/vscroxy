@@ -17,6 +17,7 @@ import (
 	"github.com/baba983/vscroxy/internal/store"
 	"github.com/baba983/vscroxy/internal/uikit"
 	"github.com/baba983/vscroxy/locales"
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 )
 
@@ -77,7 +78,8 @@ func (d networkDraft) value() (capture.Throttle, error) {
 	return t, t.Validate()
 }
 
-func (d *networkDraft) fields(c *ui.Context) {
+func (d *networkDraft) fields() {
+	// The four fields are the same on every mount: only their values move.
 	for _, field := range []struct {
 		label string
 		value *string
@@ -85,9 +87,10 @@ func (d *networkDraft) fields(c *ui.Context) {
 		{"Download (bytes/s)", &d.down}, {"Upload (bytes/s)", &d.up},
 		{"Latency (ms)", &d.latency}, {"Failure (%)", &d.failure},
 	} {
-		ui.Field(c.Key(field.label), field.label, func() {
-			uikit.Input(c, field.value).Label(field.label).FillWidth()
-		}).Grow(1).MinWidth(0)
+		ui.Field(field.label, func() {
+			uikit.Input(bound(field.value)).Label(field.label).Style(s.Width(s.Fill))
+		}).Key(field.label).
+			Style(s.Grow(1), s.MinWidth(0))
 	}
 }
 
@@ -368,48 +371,78 @@ func (n *networkWorkbench) selectPreset(name string) {
 }
 
 func (a *app) openNetwork() {
+	// The active-conditions toast shares the window's bottom-right corner
+	// with this dialog's Close and Save buttons; in a short window it covers
+	// them. Later notices, such as a save error, still show.
+	if c := a.uiContext.Load(); c != nil {
+		c.CloseToast("")
+	}
 	n := &a.network
 	n.selectPreset(a.throttle.Name)
 	n.open = true
 }
 
-func (a *app) networkModal(c *ui.Context, t *ui.Theme) {
+func (a *app) networkModal(t *ui.Theme) {
 	n := &a.network
-	if !n.open {
-		return
-	}
-	uikit.Modal(c.Key("network-presets"), &n.open, locales.CustomNetworkPresets(), func() {
-		ui.Column(c).Width(560).Gap(t.Space(uikit.SpaceM)).Children(func() {
-			uikit.DialogTitle(c, locales.CustomNetworkPresets())
-			uikit.Meta(c, locales.HttpInspectedHttpsAndSse())
-			uikit.Meta(c, locales.RatesLimitEachBodyBy())
-			ui.Row(c).Gap(t.Space(uikit.SpaceM)).Children(func() {
-				uikit.SecondaryButton(c, locales.NewPreset()).OnClick(func() { n.selectPreset("") })
+	uikit.Modal(bound(&n.open), locales.CustomNetworkPresets(), func() {
+		ui.Column().Style(s.Width(560), s.Gap(t.Space(uikit.SpaceM))).Children(func() {
+			uikit.DialogTitle(locales.CustomNetworkPresets())
+			uikit.Meta(locales.HttpInspectedHttpsAndSse())
+			uikit.Meta(locales.RatesLimitEachBodyBy())
+			// The presets the select offers follow the saved ones.
+			ui.DynamicOn(see(func() string {
+				var b strings.Builder
+				for _, p := range n.presets {
+					b.WriteString(p.Name)
+					b.WriteByte(0)
+				}
+				return b.String()
+			}), func(string) {
+				selection := bound(&n.selection)
+				// A choice in the select picks that preset, resetting the draft
+				// and any pending delete as it does. The first watch run only
+				// records the value.
+				picked := false
+				ui.Watch(selection.Get, func(v, _ string) {
+					if !picked {
+						picked = true
+						return
+					}
+					n.selectPreset(v)
+					changed()
+				})
 				names := make([]string, 0, len(n.presets))
 				for _, p := range n.presets {
 					names = append(names, p.Name)
 				}
-				uikit.Select(c, &n.selection, names).Label(locales.CustomPreset()).Placeholder(locales.ChooseACustomPreset()).Grow(1).
-					Disabled(len(names) == 0).OnChange(func() { n.selectPreset(n.selection) })
-			})
-			uikit.FormRow(c, locales.PresetName(), "", n.problem, func() {
-				uikit.InputState(c, &n.name, n.problem != "").Label(locales.PresetName()).Placeholder("e.g. Unreliable mobile")
-			})
-			n.draft.fields(c)
-			uikit.Meta(c, locales.WholeNumbersRates01073741824())
-			if n.deleting {
-				uikit.Meta(c, locales.DeleteConditionConfirm(n.editing))
-				ui.Row(c).Gap(t.Space(uikit.SpaceM)).Justify(ui.End).Children(func() {
-					uikit.SecondaryButton(c, locales.CancelDelete()).OnClick(func() { n.deleting = false })
-					uikit.SecondaryButton(c, locales.ConfirmDelete()).OnClick(func() { a.deleteNetworkPreset(n.editing) })
+				ui.Row().Style(s.Gap(t.Space(uikit.SpaceM))).Children(func() {
+					uikit.SecondaryButton(locales.NewPreset()).OnClick(act(func() { n.selectPreset("") }))
+					uikit.SelectLabels(selection, names, func(name string) string {
+						if name == "" {
+							return locales.ChooseACustomPreset()
+						}
+						return name
+					}).Style(s.Grow(1)).Disabled(see(func() bool { return len(n.presets) == 0 }))
 				})
-			} else {
-				ui.Row(c).Gap(t.Space(uikit.SpaceM)).Children(func() {
-					uikit.SecondaryButton(c, locales.CopyActiveConditions()).OnClick(func() { n.draft = newNetworkDraft(a.throttle) })
-					uikit.SecondaryButton(c, locales.Delete()).Disabled(n.editing == "").OnClick(func() { n.deleting = true })
-					ui.Spacer(c)
-					uikit.SecondaryButton(c, locales.Close()).OnClick(func() { n.open = false })
-					uikit.PrimaryButton(c, locales.SaveApply()).OnClick(func() {
+			})
+			uikit.FormRow(locales.PresetName(), "", see(func() string { return n.problem }), func() {
+				uikit.InputState(bound(&n.name), see(func() bool { return n.problem != "" })).Placeholder("e.g. Unreliable mobile").Label(locales.PresetName())
+			})
+			n.draft.fields()
+			uikit.Meta(locales.WholeNumbersRates01073741824())
+			ui.Show(seeing(func() bool { return n.deleting }), func() {
+				uikit.Meta(see(func() string { return locales.DeleteConditionConfirm(n.editing) }))
+				ui.Row().Style(s.Gap(t.Space(uikit.SpaceM)), s.Justify(s.End)).Children(func() {
+					uikit.SecondaryButton(locales.CancelDelete()).OnClick(act(func() { n.deleting = false }))
+					uikit.SecondaryButton(locales.ConfirmDelete()).OnClick(act(func() { a.deleteNetworkPreset(n.editing) }))
+				})
+			}, func() {
+				ui.Row().Style(s.Gap(t.Space(uikit.SpaceM))).Children(func() {
+					uikit.SecondaryButton(locales.CopyActiveConditions()).OnClick(act(func() { n.draft = newNetworkDraft(a.throttle) }))
+					uikit.SecondaryButton(locales.Delete()).Disabled(see(func() bool { return n.editing == "" })).OnClick(act(func() { n.deleting = true }))
+					ui.Spacer()
+					uikit.SecondaryButton(locales.Close()).OnClick(act(func() { n.open = false }))
+					uikit.PrimaryButton(locales.SaveApply()).OnClick(act(func() {
 						p, err := n.draft.value()
 						if err != nil {
 							a.networkProblem(locales.CouldNotSaveNetworkPreset(), err)
@@ -417,9 +450,9 @@ func (a *app) networkModal(c *ui.Context, t *ui.Theme) {
 						}
 						p.Name = n.name
 						a.saveNetworkPreset(n.editing, p)
-					})
+					}))
 				})
-			}
+			})
 		})
 	})
 }

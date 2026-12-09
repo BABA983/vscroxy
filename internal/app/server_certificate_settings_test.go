@@ -3,6 +3,7 @@ package app
 import (
 	"crypto/tls"
 	"encoding/json/v2"
+	"github.com/egoist/mygo/ui"
 	"os"
 	"path/filepath"
 	"strings"
@@ -14,7 +15,7 @@ import (
 
 func serverCertEditor(t *testing.T, rows ...serverCertificateRow) *app {
 	t.Helper()
-	return &app{
+	return &app{chosen: ui.NewSet[int](),
 		settingsPath: filepath.Join(t.TempDir(), "settings.json"),
 		certificates: certs.Settings{},
 		certificateUI: certificateEditor{

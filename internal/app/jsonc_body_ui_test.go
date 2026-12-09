@@ -11,7 +11,7 @@ import (
 // Format tool on a body with a comment and a trailing comma.
 func TestRequestBodyFormatKeepsJSONC(t *testing.T) {
 	a := workspaceApp()
-	tt := ui.NewTester(a.view, 1200, 700)
+	tt := newTester(t, a.view, 1200, 700)
 	click := func(label string) {
 		t.Helper()
 		if err := tt.Click(label); err != nil {
@@ -28,7 +28,12 @@ func TestRequestBodyFormatKeepsJSONC(t *testing.T) {
 
 	tt.Key(ui.Cmd, ui.Key2)
 	click("List projects")
+	// The request page's panes are laid out in the frame after it opens.
+	tt.Frame()
 	click("Request pane: Body")
+	// The pane is made again when its tab changes; the editor it makes is
+	// laid out in the frame after that one.
+	tt.Frame()
 	click("Request body")
 	tt.Key(ui.Cmd, ui.KeyA)
 	tt.Type(`{"a":1,/* note */"url":"http://x",}`)

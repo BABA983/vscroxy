@@ -19,7 +19,7 @@ import (
 
 func TestUnicodeHeaderValueGetsOneDiagnosticWithItsRange(t *testing.T) {
 	value := "Bearer ab\u200bcd"
-	diags := (&app{}).unicodeDiagnostics(value)
+	diags := (&app{chosen: ui.NewSet[int]()}).unicodeDiagnostics(value)
 	if len(diags) != 1 {
 		t.Fatalf("want one character diagnostic, got %+v", diags)
 	}
@@ -49,7 +49,7 @@ func TestUnicodeHeaderValueGetsOneDiagnosticWithItsRange(t *testing.T) {
 
 func TestUnicodeMaskedValueDiagnosticNeverShowsItsContents(t *testing.T) {
 	secret := "Bearer ab\u200bcd-secret"
-	highlights := (&app{}).unicodeHighlights(secret)
+	highlights := (&app{chosen: ui.NewSet[int]()}).unicodeHighlights(secret)
 	if len(highlights) != 1 {
 		t.Fatalf("want one flagged rune, got %+v", highlights)
 	}
@@ -103,8 +103,11 @@ func TestUnicodeSendWarnsOnceAndStillSends(t *testing.T) {
 	if warning.run == nil || warning.valid == nil {
 		t.Fatal("warning has no action or target check")
 	}
+	focus := newTester(t, a.view, 1280, 800)
+	focus.Frame()
+	// The notice's action focuses the field in the mounted window, as a click
+	// on it does; before the window exists there is no element to focus.
 	warning.run()
-	focus := ui.NewTester(a.view, 1280, 800)
 	focus.Frame()
 	if !focus.Focused(locales.Url()) {
 		t.Fatalf("Open field did not focus the URL: %q", focus.Texts())
@@ -188,8 +191,8 @@ func TestUnicodeIntegrationScreenshots(t *testing.T) {
 			d := a.requestDocument
 			d.composeTab, d.composeBody = composeTabBody, strings.ReplaceAll(r.Body, `\u200b`, "\u200b")
 			d.bodyFor = ""
-			tt := ui.NewTester(a.view, 1280, 800)
-			tt.SetLocale("en-US")
+			tt := newTester(t, a.view, 1280, 800)
+			setLocale(t, tt, "en-US")
 			tt.SetScale(2)
 			tt.Frame()
 			if d.bodyEditor == nil {
@@ -221,8 +224,8 @@ func TestUnicodeIntegrationScreenshots(t *testing.T) {
 			r := savedRequest{Method: "GET", URL: "https://api.example.com/a\u200bb", Headers: "X-Note: plain"}
 			a.addDocument(r, "draft:unicode")
 			a.warnUnicodeBeforeSend(r, a.requestDocument, nil)
-			tt := ui.NewTester(a.view, 1280, 800)
-			tt.SetLocale("en-US")
+			tt := newTester(t, a.view, 1280, 800)
+			setLocale(t, tt, "en-US")
 			tt.SetScale(2)
 			tt.Frame()
 			tt.Advance(250 * time.Millisecond)

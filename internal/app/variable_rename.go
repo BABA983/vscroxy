@@ -2,14 +2,12 @@ package app
 
 import (
 	"encoding/json/v2"
-	"fmt"
 	"maps"
 	"slices"
 	"strings"
 
 	"github.com/baba983/vscroxy/internal/request"
 	"github.com/baba983/vscroxy/locales"
-	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/editor"
 )
 
@@ -27,7 +25,6 @@ type variableReferencesState struct {
 	target  variableTarget
 	matches []variableMatch
 	current int
-	list    ui.ListState
 	reveal  variableReveal
 }
 
@@ -56,13 +53,7 @@ func (a *app) openVariableReferences(target variableTarget) {
 	s.open, s.target = true, target
 	s.matches, s.current = a.variableMatches(target.Name), 0
 	s.reveal = variableReveal{}
-	s.list.Selected = &s.current
-	s.list.Key = func(i int) any { return s.matches[i].key() }
 	a.invalidate()
-}
-
-func (m variableMatch) key() string {
-	return fmt.Sprintf("%s\x00%s\x00%s\x00%d\x00%d", m.Owner, m.Key, m.Code, m.Line, m.Start)
 }
 
 // prepareVariableRename validates the new name and builds the preview. The

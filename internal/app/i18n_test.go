@@ -21,7 +21,6 @@ import (
 
 	"github.com/baba983/vscroxy/locales"
 	"github.com/egoist/mygo/i18n"
-	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/editor"
 )
 
@@ -587,8 +586,8 @@ func TestSnippetMenuChinese(t *testing.T) {
 	i18n.SetLocaleFunc(func() string { return "zh-Hans" })
 	t.Cleanup(func() { i18n.SetLocaleFunc(nil) })
 	st := &editor.State{Buffer: editor.NewBuffer("")}
-	tt := ui.NewTester(func(c *ui.Context) { snippetMenu(c, st, "request") }, 420, 700)
-	tt.SetLocale("zh-Hans")
+	tt := newTester(t, func() { snippetMenu(st, "request") }, 420, 700)
+	setLocale(t, tt, "zh-Hans")
 	tt.Frame()
 	if err := tt.Click("插入代码片段"); err != nil {
 		t.Fatal(err)

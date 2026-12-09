@@ -6,6 +6,7 @@ import (
 
 	"github.com/baba983/vscroxy/internal/request"
 	"github.com/baba983/vscroxy/locales"
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/editor"
 )
@@ -17,6 +18,8 @@ type codeDialog struct {
 	problem  string
 	ntlm     bool
 	view     *editor.State
+	// built is the language view shows, so choosing another makes it anew.
+	built string
 }
 
 // codeLanguages are cURL, which curl.go writes, then the snippet languages.
@@ -66,68 +69,72 @@ func (a *app) codeText(d *requestDocument) (string, error) {
 	return requestCopyTextPrepared(req, a.code.language, &effective)
 }
 
-func (a *app) codeModal(c *ui.Context, t *ui.Theme) {
-	s, d := &a.code, a.requestDocument
-	if !s.open || d == nil {
-		s.open = false
-		return
-	}
-	if s.view == nil {
-		r := d.draft()
-		r.Auth, _ = a.inheritance(r.Collection).InheritAuth(r.Auth)
-		s.ntlm = r.Auth.Type == request.AuthNTLM
-		text, err := a.codeText(d)
-		s.problem = ""
-		if err != nil {
-			s.problem = err.Error()
+func (a *app) codeModal(t *ui.Theme) {
+	c := ui.Current()
+	s := &a.code
+	size := c.Size()
+	uikit.Modal(bound(&s.open), locales.Code(), func() {
+		// The dialog is made as it opens, so it reads the document and the
+		// language of that moment; choosing another language makes it anew.
+		d := a.requestDocument
+		if d == nil {
+			return
 		}
-		buf := editor.NewBuffer(text)
-		if language := codeLanguage(s.language); language != "" {
-			buf.SetLanguage(editor.LanguageNamed(language))
-		}
-		s.view = &editor.State{Buffer: buf, ReadOnly: true, NoScrollPastEnd: true, SoftWrap: true, Label: locales.CodeNamed(s.language)}
-	}
-	_, h := c.Size()
-	uikit.Modal(c, &s.open, locales.Code(), func() {
-		uikit.DialogColumn(c, uikit.DialogLarge).Height(min(520, h-80)).Children(func() {
-			ui.Row(c).Gap(t.Space(uikit.SpaceM)).Wrap().AlignItems(ui.Center).Children(func() {
-				uikit.DialogTitle(c, locales.Code()).Grow(1)
-				if uikit.Select(c, &s.language, codeLanguages).Label(locales.CodeLanguage()).Width(uikit.WidthFieldWide).Changed() {
-					s.view = nil
+		ui.DynamicOn(seeing(func() string { return s.language }).Get, func(language string) {
+			if s.view == nil || s.built != language {
+				s.built = language
+				r := d.draft()
+				r.Auth, _ = a.inheritance(r.Collection).InheritAuth(r.Auth)
+				s.ntlm = r.Auth.Type == request.AuthNTLM
+				text, err := a.codeText(d)
+				s.problem = ""
+				if err != nil {
+					s.problem = err.Error()
 				}
-			})
-			ui.Scroll(c).MinHeight(0).Shrink(1).MaxHeight(100).Gap(t.Space(uikit.SpaceM)).Children(func() {
-				uikit.Hint(c, locales.VariablesStayAsWrittenAnd())
-				if s.language == "JavaScript (fetch)" {
-					uikit.Hint(c, locales.BrowserFetchFollowsBrowserCookie())
+				buf := editor.NewBuffer(text)
+				if l := codeLanguage(language); l != "" {
+					buf.SetLanguage(editor.LanguageNamed(l))
 				}
-				if s.language == "cURL (CMD)" {
-					uikit.Hint(c, locales.PasteIntoInteractiveWindowsCmd())
-				}
-				if s.language != "cURL" && s.language != "cURL (CMD)" {
-					uikit.Hint(c, locales.NativeSnippetsLeaveRedirectTimeout())
-				}
-				if s.ntlm {
-					uikit.Hint(c, locales.NtlmCodeHint())
-				}
-				if hint := codeHints[s.language]; hint != "" {
-					uikit.Hint(c, hint)
-				}
-				if s.problem != "" {
-					uikit.Callout(c, uikit.CalloutDanger, s.problem, nil)
-				}
-			})
-			if s.view != nil {
-				requestCodeEditor(c, s.view)
+				s.view = &editor.State{Buffer: buf, ReadOnly: true, NoScrollPastEnd: true, SoftWrap: true, Label: locales.CodeNamed(language)}
 			}
-			uikit.DialogFooter(c).Children(func() {
-				if uikit.SecondaryButton(c, locales.Close()).Clicked() {
-					s.open = false
+			uikit.DialogColumn(uikit.DialogLarge).Style(style.Height(func() float32 { return min(520, size.Get().Height-80) })).Children(func() {
+				ui.Row().Style(style.Gap(t.Space(uikit.SpaceM)), style.Wrap(true), style.Align(style.Center)).Children(func() {
+					uikit.DialogTitle(locales.Code()).Style(style.Grow(1))
+					uikit.Select(bound(&s.language), codeLanguages).Label(locales.CodeLanguage()).
+						Style(style.Width(uikit.WidthFieldWide))
+				})
+				ui.ScrollView().Style(style.MinHeight(0), style.Shrink(1), style.MaxHeight(100), style.Gap(t.Space(uikit.SpaceM))).Children(func() {
+					uikit.Hint(locales.VariablesStayAsWrittenAnd())
+					if language == "JavaScript (fetch)" {
+						uikit.Hint(locales.BrowserFetchFollowsBrowserCookie())
+					}
+					if language == "cURL (CMD)" {
+						uikit.Hint(locales.PasteIntoInteractiveWindowsCmd())
+					}
+					if language != "cURL" && language != "cURL (CMD)" {
+						uikit.Hint(locales.NativeSnippetsLeaveRedirectTimeout())
+					}
+					if s.ntlm {
+						uikit.Hint(locales.NtlmCodeHint())
+					}
+					if hint := codeHints[language]; hint != "" {
+						uikit.Hint(hint)
+					}
+					if s.problem != "" {
+						uikit.Callout(uikit.CalloutDanger, s.problem, nil)
+					}
+				})
+				if s.view != nil {
+					requestCodeEditor(s.view)
 				}
-				if uikit.PrimaryButton(c, locales.Copy()).Disabled(s.problem != "").Clicked() {
-					c.Services().WriteClipboard(s.view.Buffer.String())
-					a.done(locales.CopiedCode(s.language))
-				}
+				uikit.DialogFooter().Children(func() {
+					uikit.SecondaryButton(locales.Close()).OnClick(act(func() { s.open = false }))
+					copyButton := uikit.PrimaryButton(locales.Copy()).OnClick(act(func() {
+						c.WriteClipboard(s.view.Buffer.String())
+						a.done(locales.CopiedCode(language))
+					}))
+					copyButton.Disabled(see(func() bool { return s.problem != "" }))
+				})
 			})
 		})
 	})

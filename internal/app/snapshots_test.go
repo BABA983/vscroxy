@@ -219,16 +219,20 @@ func snapshotTester(t *testing.T, state snapshot, dark bool, width, height int, 
 		state.setup(a)
 	}
 	announced := false
-	tt := ui.NewTester(func(c *ui.Context) {
+	tt := newTester(t, func() {
+		c := ui.Current()
 		if !announced {
 			for _, toast := range state.toasts {
 				c.AddToast(toast)
 			}
 			announced = true
 		}
-		a.view(c)
-	}, width, height)
-	tt.SetLocale("en-US")
+		a.view()
+	}, float32(width), float32(height))
+	setLocale(t, tt, "en-US")
+	// The first frame decides the sidebar's regions from their measured
+	// room; a second one lays them out before the scene is clicked.
+	tt.Frame()
 	if state.act != nil {
 		state.act(t, tt)
 	}
@@ -383,7 +387,6 @@ func snapshotStates(t *testing.T) []snapshot {
 		}
 		d.mqttUI.tab = 1
 		d.mqttUI.selected = 2
-		d.mqttUI.list.Selected = &d.mqttUI.selected
 		a.composeWaiting, a.sendCancel = true, func() {}
 	}
 	mcpPNG := func() []byte {
@@ -545,7 +548,7 @@ func snapshotStates(t *testing.T) []snapshot {
 				{seq: 3, at: snapshotTime.Add(2 * time.Second), direction: "In", name: "bytes-back", text: "[\n  {\n    \"nested\": [{\"_placeholder\": true, \"num\": 0}]\n  }\n]", note: "Attachment 0 · 5 B · base64 /wBJwyg=", size: 62},
 			}}
 			a.composeWaiting, a.sendCancel = true, func() {}
-			a.socketIOState().selected = 2
+			a.socketIOState().selected = 3
 		}, want: "In · bytes-back"},
 		{name: "requests-socketio-error", setup: func(a *app) {
 			a.addDocument(savedRequest{Protocol: "Socket.IO", Name: "Denied namespace", URL: "https://api.example.com/socket.io/", SocketIO: request.SocketIOConfig{Namespace: "/admin"}}, "")
@@ -607,21 +610,21 @@ func snapshotStates(t *testing.T) []snapshot {
 		{name: "capture-sidebar-unfocused", setup: func(a *app) { a.windowBehind = true }, want: "All requests"},
 		{name: "capture-sidebar-folded", setup: func(a *app) {
 			// Two regions folded away, as the headings remember them.
-			*a.regionOpen("sources") = false
-			*a.regionOpen("collections") = false
+			a.regionOpen("sources").Set(false)
+			a.regionOpen("collections").Set(false)
 		}, want: "Traffic"},
 		{name: "capture-sidebar-hidden", setup: func(a *app) { a.workbench.sidebarHidden = true }, want: "Captured requests"},
 		{name: "capture-sidebar-long", setup: func(a *app) { snapshotSidebar(a, 20, 3, 14) }, want: "Show all domains"},
 		{name: "capture-sidebar-card", setup: func(a *app) { snapshotSidebar(a, 20, 3, 14); a.sidebarMode = sidebarCollections }, act: func(t *testing.T, tt *ui.Tester) {
 			// A request low in the sidebar: its card opens beside the row, inside the window.
-			tt.Scroll(120, 300, 0, -120)
-			tt.Scroll(120, 300, 0, -120)
+			tt.Scroll(ui.Point{X: 120, Y: 300}, 0, -120)
+			tt.Scroll(ui.Point{X: 120, Y: 300}, 0, -120)
 			tt.Frame()
 			r, ok := tt.Find("GET  List items 4")
 			if !ok {
 				t.Fatal("the request row is missing")
 			}
-			tt.Move(r.X+r.W/3, r.Y+r.H/2)
+			tt.MoveTo(ui.Point{X: r.X + r.W/3, Y: r.Y + r.H/2})
 			tt.Advance(time.Second)
 		}, want: "GET · Workspace/Service 1"},
 		{name: "capture-imported-charles", setup: func(a *app) {
@@ -835,7 +838,7 @@ func snapshotStates(t *testing.T) []snapshot {
 			if !ok {
 				t.Fatal("duration missing")
 			}
-			tt.Move(r.X+r.W/2, r.Y+r.H/2)
+			tt.MoveTo(ui.Point{X: r.X + r.W/2, Y: r.Y + r.H/2})
 			tt.Advance(time.Second)
 		}, want: "DNS lookup"},
 		{name: "capture-body-read", setup: func(a *app) {
@@ -1007,7 +1010,7 @@ func snapshotStates(t *testing.T) []snapshot {
 			if !ok {
 				t.Fatal("URL field missing")
 			}
-			tt.Move(rect.X+24, rect.Y+rect.H/2)
+			tt.MoveTo(ui.Point{X: rect.X + 24, Y: rect.Y + rect.H/2})
 			tt.Advance(700 * time.Millisecond)
 		}, want: "generated at send"},
 		{name: "requests-url-hover", setup: func(a *app) {
@@ -1018,7 +1021,7 @@ func snapshotStates(t *testing.T) []snapshot {
 			if !ok {
 				t.Fatal("URL field missing")
 			}
-			tt.Move(rect.X+24, rect.Y+rect.H/2)
+			tt.MoveTo(ui.Point{X: rect.X + 24, Y: rect.Y + rect.H/2})
 			tt.Advance(700 * time.Millisecond)
 		}, want: "https://api.example.com"},
 		{name: "requests-url-undefined", setup: func(a *app) {
@@ -1053,7 +1056,7 @@ func snapshotStates(t *testing.T) []snapshot {
 			if !ok {
 				t.Fatal("Password field missing")
 			}
-			tt.Move(rect.X+120, rect.Y+rect.H/2)
+			tt.MoveTo(ui.Point{X: rect.X + 120, Y: rect.Y + rect.H/2})
 			tt.Advance(700 * time.Millisecond)
 		}, want: "••••••"},
 		{name: "requests-bulk-headers", setup: func(a *app) { draft(a); a.headerBulk = true }, want: "Request headers"},
@@ -1330,7 +1333,7 @@ func snapshotStates(t *testing.T) []snapshot {
 			a.upstreamSecrets = map[string]string{"http://proxy.example:8080": "fixture-password"}
 			a.upstreamUI.loaded = false
 		}, act: func(t *testing.T, tt *ui.Tester) {
-			tt.Scroll(850, 500, 0, 740)
+			tt.Scroll(ui.Point{X: 850, Y: 500}, 0, 740)
 			tt.Advance(250 * time.Millisecond)
 		}, want: "Save upstream", short: true},
 		{name: "dialog-settings-proxy-upstream-error", setup: func(a *app) {
@@ -1340,7 +1343,7 @@ func snapshotStates(t *testing.T) []snapshot {
 			a.upstreamProblem = "PAC https://pac.example/proxy.pac: GET returned 503 Service Unavailable"
 			a.upstreamUI.loaded = false
 		}, act: func(t *testing.T, tt *ui.Tester) {
-			tt.Scroll(850, 500, 0, 520)
+			tt.Scroll(ui.Point{X: 850, Y: 500}, 0, 520)
 			tt.Advance(250 * time.Millisecond)
 		}, want: "Retry"},
 		{name: "dialog-settings-proxy-upstream-loading", setup: func(a *app) {
@@ -1351,7 +1354,7 @@ func snapshotStates(t *testing.T) []snapshot {
 			a.upstreamLoading = true
 			a.upstreamUI.loaded = false
 		}, act: func(t *testing.T, tt *ui.Tester) {
-			tt.Scroll(850, 500, 0, 520)
+			tt.Scroll(ui.Point{X: 850, Y: 500}, 0, 520)
 			tt.Advance(250 * time.Millisecond)
 		}, want: "Upstream configuration is loading"},
 		{name: "dialog-settings-proxy-bypass", setup: func(a *app) {
@@ -1360,7 +1363,7 @@ func snapshotStates(t *testing.T) []snapshot {
 			a.systemProxyBypassText = "localhost\n*.internal.test\n10.0.0.0/8"
 			a.systemProxy.check = system.ProxyCheck{Target: a.systemProxyTarget(), Status: system.ProxyOff, Configs: []system.ProxyConfig{{Scope: "Wi-Fi"}}}
 		}, act: func(t *testing.T, tt *ui.Tester) {
-			tt.Scroll(850, 500, 0, 100)
+			tt.Scroll(ui.Point{X: 850, Y: 500}, 0, 100)
 			tt.Advance(250 * time.Millisecond)
 		}, want: "Replace the system bypass list", short: true},
 		{name: "dialog-settings-certificates", setup: func(a *app) {
@@ -1386,13 +1389,13 @@ func snapshotStates(t *testing.T) []snapshot {
 				Secrets: map[string]string{"mtls": "fixture-passphrase"},
 			}
 			a.certificateUI.loaded = false
-		}, act: func(_ *testing.T, tt *ui.Tester) { tt.Scroll(600, 500, 0, 600) }, want: "Save certificates", short: true},
+		}, act: func(_ *testing.T, tt *ui.Tester) { tt.Scroll(ui.Point{X: 600, Y: 500}, 0, 600) }, want: "Save certificates", short: true},
 		{name: "dialog-settings-socks", setup: func(a *app) {
 			snapshotSettings(a, 1)
 			a.socksOnDraft, a.socksPortInput = true, "7893"
 			a.socksAuthDraft, a.socksUserDraft, a.socksPassDraft = true, "device", "secret"
 		}, act: func(t *testing.T, tt *ui.Tester) {
-			tt.Scroll(600, 500, 0, 500)
+			tt.Scroll(ui.Point{X: 600, Y: 500}, 0, 500)
 			tt.Advance(250 * time.Millisecond)
 		}, want: "Save SOCKS5 settings", short: true},
 		{name: "dialog-reverse-proxy", setup: func(a *app) {
@@ -1416,7 +1419,7 @@ func snapshotStates(t *testing.T) []snapshot {
 			}
 		}, act: func(t *testing.T, tt *ui.Tester) {
 			for range 3 {
-				tt.Scroll(600, 500, 0, 500)
+				tt.Scroll(ui.Point{X: 600, Y: 500}, 0, 500)
 			}
 			tt.Advance(250 * time.Millisecond)
 		}, want: "Add reverse proxy…", short: true},
@@ -1476,7 +1479,7 @@ func snapshotStates(t *testing.T) []snapshot {
 			a.rules = []capture.Rule{{Name: "Explicit Off", Type: capture.RuleNetwork, Match: "api.example.com/v1", Network: new(capture.Throttle)}}
 			a.openNetworkRules()
 		}, act: func(t *testing.T, tt *ui.Tester) {
-			tt.Scroll(900, 560, 0, 550)
+			tt.Scroll(ui.Point{X: 900, Y: 560}, 0, 550)
 			tt.Advance(250 * time.Millisecond)
 		}, want: "All zero overrides to Off", short: true},
 		{name: "tools-rules-network-invalid", setup: func(a *app) {
@@ -1870,7 +1873,7 @@ func snapshotStates(t *testing.T) []snapshot {
 				{Sequence: 2, At: snapshotTime.Add(time.Second), Direction: "In", Kind: websocket.BinaryMessage, Data: []byte{0x01, 0x7f, 0xa3}, Size: 512},
 			}}
 		}, act: func(t *testing.T, tt *ui.Tester) {
-			tt.Scroll(600, 400, 0, 300)
+			tt.Scroll(ui.Point{X: 600, Y: 400}, 0, 300)
 			click("Session message 2")(t, tt)
 		}, want: "Session payload", short: true},
 		{name: "dialog-api-generation", setup: func(a *app) { a.apiGenerateOpen, a.apiCollection = true, "Workspace" }, want: "Generate OpenAPI draft"},
@@ -1969,14 +1972,14 @@ func snapshotStates(t *testing.T) []snapshot {
 			if !ok {
 				t.Fatal("missing primary action")
 			}
-			tt.Move(box.X+box.W/2, box.Y+box.H/2)
+			tt.MoveTo(ui.Point{X: box.X + box.W/2, Y: box.Y + box.H/2})
 		}, want: "Save"},
 		{name: "dialog-mark-primary-pressed", setup: func(a *app) { a.openMark(a.flows[0]) }, act: func(t *testing.T, tt *ui.Tester) {
 			box, ok := tt.Find("Save")
 			if !ok {
 				t.Fatal("missing primary action")
 			}
-			tt.Press(box.X+box.W/2, box.Y+box.H/2)
+			tt.Press(ui.Point{X: box.X + box.W/2, Y: box.Y + box.H/2}, 0)
 		}, want: "Save"},
 		{name: "dialog-delete", setup: func(a *app) { a.confirmDeleteFolder("Workspace") }, want: "Delete collection"},
 		{name: "dialog-close-unsaved", setup: func(a *app) { draft(a); a.closingDocument = a.requestDocument }, want: locales.DraftUnsavedDetail()},

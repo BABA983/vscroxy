@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"github.com/baba983/vscroxy/internal/uikit"
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/editor"
 )
@@ -67,22 +68,22 @@ const total = () => 42;`
 				buf := editor.NewBuffer(scene.text)
 				view := &editor.State{Buffer: buf, ReadOnly: true, SoftWrap: true, Label: "Body"}
 				target := outlineTarget{key: "screenshot:" + scene.name, kind: scene.kind}
+				theme := uikit.Theme(dark)
 				var panel *outlinePanel
-				tt := ui.NewTester(func(c *ui.Context) {
-					c.SetTheme(uikit.Theme(dark))
+				tt := newTester(t, func() {
 					panel = a.outlineLoad(view, target)
 					a.outline.active = panel
-					ui.Box(c).Fill().Padding(12).Children(func() {
-						ui.Row(c).Width(1156).Children(func() {
-							ui.Box(c).Size(780, 560).MinWidth(0).Children(func() {
-								view.Font, view.Theme = ui.Font{Family: uikit.FontMono, Size: uikit.TextBody}, uikit.EditorTheme(c.Theme())
-								editor.View(c, view).Size(780, 560)
+					ui.Box().Style(s.Width(s.Fill), s.Height(s.Fill), s.Padding(12)).Children(func() {
+						ui.Row().Style(s.Width(1156)).Children(func() {
+							ui.Box().Style(s.Width(780), s.Height(560), s.MinWidth(0)).Children(func() {
+								view.Font, view.Theme = editor.Font{Family: uikit.FontMono, Size: uikit.TextBody}, uikit.EditorTheme(theme)
+								editor.View(view).Style(s.Width(780), s.Height(560))
 							})
-							ui.Box(c).Size(360, 560).Children(func() { a.outlineSection(c, panel, view) })
+							ui.Box().Style(s.Width(360), s.Height(560)).Children(func() { a.outlineSection(panel, view, theme) })
 						})
 					})
 				}, 1180, 620)
-				tt.SetLocale("en-US")
+				setLocale(t, tt, "en-US")
 				tt.SetDark(dark)
 				tt.SetScale(2)
 				tt.Frame()
@@ -93,7 +94,7 @@ const total = () => 42;`
 				}
 				for _, sym := range panel.all {
 					if sym.branch() {
-						panel.tree.Open.Add(sym.key)
+						panel.expanded.Add(sym.key)
 					}
 				}
 				tt.Frame()

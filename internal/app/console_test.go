@@ -11,7 +11,7 @@ import (
 	"github.com/egoist/mygo/ui"
 )
 
-func consoleFixture(t *testing.T) (*app, *ui.Tester, *ui.Context) {
+func consoleFixture(t *testing.T) (*app, *ui.Tester) {
 	t.Helper()
 	a := workspaceApp()
 	openDraft(a, a.flows[0])
@@ -31,14 +31,13 @@ func consoleFixture(t *testing.T) (*app, *ui.Tester, *ui.Context) {
 			{Phase: "post-response", Kind: "error", Text: "TypeError: cannot read properties of undefined"},
 		}})
 	a.bottom.open, a.bottom.tab = true, bottomConsole
-	var c *ui.Context
-	tt := ui.NewTester(func(ctx *ui.Context) { c = ctx; a.view(ctx) }, 1400, 900)
+	tt := newTester(t, a.view, 1400, 900)
 	tt.Frame()
-	return a, tt, c
+	return a, tt
 }
 
 func TestConsoleKeepsScriptLinesAroundTheirRequest(t *testing.T) {
-	a, _, _ := consoleFixture(t)
+	a, _ := consoleFixture(t)
 	entries := a.requestConsole.entries
 	if len(entries) != 5 {
 		t.Fatalf("console entries = %d, want the four script lines and the request: %+v", len(entries), entries)
@@ -75,7 +74,7 @@ func TestConsoleKeepsScriptLinesAroundTheirRequest(t *testing.T) {
 }
 
 func TestConsoleFiltersLevelsAndShowsRequestDetails(t *testing.T) {
-	a, tt, _ := consoleFixture(t)
+	a, tt := consoleFixture(t)
 	var id int
 	for _, e := range a.requestConsole.entries {
 		if e.request {
@@ -83,7 +82,7 @@ func TestConsoleFiltersLevelsAndShowsRequestDetails(t *testing.T) {
 		}
 	}
 	a.requestConsole.expanded = map[int]bool{id: true}
-	tt.Frame()
+	step(tt)
 	for _, text := range []string{"Console", "before", "Deprecated parameter type=json", "after", "TypeError: cannot read properties of undefined", "Request headers", "Response headers"} {
 		if !tt.HasText(text) {
 			t.Errorf("console is missing %q: %v", text, tt.Texts())
@@ -116,7 +115,7 @@ func TestConsoleClearAndBound(t *testing.T) {
 		t.Fatalf("the oldest entries were not dropped: first id %d", a.requestConsole.entries[0].id)
 	}
 	a.bottom.open, a.bottom.tab = true, bottomConsole
-	tt := ui.NewTester(a.view, 1200, 800)
+	tt := newTester(t, a.view, 1200, 800)
 	tt.Frame()
 	if err := tt.Click(locales.Clear()); err != nil {
 		t.Fatal(err)

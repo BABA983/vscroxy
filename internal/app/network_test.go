@@ -14,6 +14,7 @@ import (
 
 	"github.com/baba983/vscroxy/internal/capture"
 	"github.com/baba983/vscroxy/internal/uikit"
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 )
 
@@ -29,7 +30,7 @@ func presetNamed(name string) capture.Throttle {
 
 func networkTestApp(t *testing.T) *app {
 	t.Helper()
-	a := &app{throttle: capture.Presets[0], srv: &capture.Server{}}
+	a := &app{chosen: ui.NewSet[int](), throttle: capture.Presets[0], srv: &capture.Server{}}
 	a.network.path = filepath.Join(t.TempDir(), "network.json")
 	a.loadNetworkPresets()
 	return a
@@ -76,7 +77,7 @@ func TestNetworkPresetsSaveUpdateDeleteAndRestart(t *testing.T) {
 		t.Fatal("returned menu presets alias saved state")
 	}
 	// A fresh session loads only profiles, not the previous active choice.
-	b := &app{throttle: capture.Presets[0]}
+	b := &app{chosen: ui.NewSet[int](), throttle: capture.Presets[0]}
 	b.network.path = a.network.path
 	b.loadNetworkPresets()
 	if !slices.Equal(b.network.presets, []capture.Throttle{p}) || b.throttle != capture.Presets[0] {
@@ -162,7 +163,7 @@ func TestNetworkConflictsLeaveFilePresetsAndRuntimeAlone(t *testing.T) {
 	if !a.saveNetworkPreset("", p) {
 		t.Fatal(a.message)
 	}
-	b := &app{throttle: capture.Presets[0]}
+	b := &app{chosen: ui.NewSet[int](), throttle: capture.Presets[0]}
 	b.network.path = a.network.path
 	b.loadNetworkPresets()
 	if !b.saveNetworkPreset("", capture.Throttle{Name: "External"}) {
@@ -239,7 +240,7 @@ func TestNetworkSaveWithoutStartupLoadPreservesExistingProfiles(t *testing.T) {
 	if !a.saveNetworkPreset("", capture.Throttle{Name: "Existing"}) {
 		t.Fatal(a.message)
 	}
-	b := &app{}
+	b := &app{chosen: ui.NewSet[int]()}
 	b.network.path = a.network.path
 	before := networkFileBytes(t, a.network.path)
 	if b.saveNetworkPreset("", capture.Throttle{Name: "Invalid", FailurePercent: 101}) || len(b.network.presets) != 0 || b.throttle != (capture.Throttle{}) || !bytes.Equal(before, networkFileBytes(t, a.network.path)) {
@@ -252,7 +253,7 @@ func TestNetworkSaveWithoutStartupLoadPreservesExistingProfiles(t *testing.T) {
 	if err := os.WriteFile(a.network.path, []byte("broken"), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	c := &app{}
+	c := &app{chosen: ui.NewSet[int]()}
 	c.network.path = a.network.path
 	if c.saveNetworkPreset("", capture.Throttle{Name: "New"}) || string(networkFileBytes(t, a.network.path)) != "broken" {
 		t.Fatal("save before load overwrote a damaged file")
@@ -282,9 +283,10 @@ func TestNetworkDraftValidation(t *testing.T) {
 func TestNetworkModalEditsAndConfirmsDeletionAt960(t *testing.T) {
 	a := networkTestApp(t)
 	a.openNetwork()
-	tt := ui.NewTester(func(c *ui.Context) {
+	tt := newTester(t, func() {
+		c := ui.Current()
 		c.SetTheme(uikit.Theme(false))
-		a.networkModal(c, c.Theme())
+		a.networkModal(c.Theme())
 	}, 960, 600)
 	click := func(label string) {
 		t.Helper()
@@ -315,7 +317,7 @@ func TestNetworkModalEditsAndConfirmsDeletionAt960(t *testing.T) {
 		t.Fatalf("edited fields were not retained/applied: %+v; %s", a.throttle, a.message)
 	}
 	// Check persistence through the app's load contract, not implementation order.
-	b := &app{}
+	b := &app{chosen: ui.NewSet[int]()}
 	b.network.path = a.network.path
 	b.loadNetworkPresets()
 	if !slices.Equal(b.network.presets, []capture.Throttle{want}) {
@@ -338,7 +340,7 @@ func TestNetworkModalEditsAndConfirmsDeletionAt960(t *testing.T) {
 	if len(a.network.presets) != 2 || a.throttle.Name != "Second" {
 		t.Fatal("New preset replaced the existing preset")
 	}
-	click("Custom preset")
+	click("Second")
 	click("Mobile test")
 	click("Save & apply")
 	if a.throttle != want {
@@ -359,7 +361,7 @@ func TestNetworkModalEditsAndConfirmsDeletionAt960(t *testing.T) {
 		tt.Frame()
 	}
 	a.openNetwork()
-	tt.Frame()
+	step(tt)
 	edit("Preset name", "Reopened")
 	click("Save & apply")
 	if a.throttle.Name != "Reopened" {
@@ -380,7 +382,7 @@ func TestNetworkPresetsIntegrateWithToolsAndActiveChip(t *testing.T) {
 		t.Fatal(a.message)
 	}
 	a.setThrottle(capture.Presets[0])
-	tt := ui.NewTester(a.view, 960, 600)
+	tt := newTester(t, a.view, 960, 600)
 	if err := tt.Click("Manage"); err != nil {
 		t.Fatal(err)
 	}
@@ -417,12 +419,13 @@ func TestNetworkRuleEditorCopiesConditionsAndPersists(t *testing.T) {
 	a.network.presets = []capture.Throttle{preset}
 	a.openNetworkRules()
 	a.ruleUI.draft.Name, a.ruleUI.draft.Match = "Slow API", "/api"
-	tt := ui.NewTester(a.view, 1280, 800)
+	tt := newTester(t, a.view, 1280, 800)
 	if err := tt.Click("Network rule preset"); err != nil {
 		t.Fatal(err)
 	}
-	tt.Key(0, ui.KeyEnd)
-	tt.Key(0, ui.KeyEnter)
+	if err := tt.Click("Mobile"); err != nil {
+		t.Fatalf("the preset menu lacks Mobile: %v", err)
+	}
 	tt.Frame()
 	if err := tt.Click("Save rule"); err != nil {
 		t.Fatal(err)
@@ -454,7 +457,7 @@ func TestNetworkRuleEditorCopiesConditionsAndPersists(t *testing.T) {
 	}
 	// A preview describes the probabilistic branch, not guaranteed later steps.
 	a.ruleUI.test = "GET https://example.test/api"
-	tt.Frame()
+	step(tt)
 	if !tt.HasText("25% chance of disconnect; later steps assume the request continues") {
 		t.Fatal("preview concealed the conditional network failure", tt.Texts())
 	}
@@ -481,7 +484,7 @@ func TestNetworkOffPersistsAllRuleDisablesOrLeavesConditionsAlone(t *testing.T) 
 		t.Fatal(err)
 	}
 	a.rulesPath = t.TempDir() // cannot overwrite a directory with a rules file
-	tt := ui.NewTester(a.view, 960, 600)
+	tt := newTester(t, a.view, 960, 600)
 	if err := tt.Click("Disable Network rules: 1"); err != nil {
 		t.Fatal(err)
 	}
@@ -493,6 +496,7 @@ func TestNetworkOffPersistsAllRuleDisablesOrLeavesConditionsAlone(t *testing.T) 
 		t.Fatal("failed Off modified the running configuration")
 	}
 	a.rulesPath = filepath.Join(t.TempDir(), "rules.json")
+	step(tt)
 	if err := tt.Click("Manage"); err != nil {
 		t.Fatal(err)
 	}
@@ -524,10 +528,11 @@ func TestNetworkSnapshots(t *testing.T) {
 			t.Fatal(a.message)
 		}
 		a.openNetwork()
-		tt := ui.NewTester(func(c *ui.Context) {
+		tt := newTester(t, func() {
+			c := ui.Current()
 			c.SetTheme(uikit.Theme(dark))
-			ui.Column(c).Fill().Background(c.Theme().Background)
-			a.networkModal(c, c.Theme())
+			ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill), s.Background(s.Palette.Background))
+			a.networkModal(c.Theme())
 		}, 960, 600)
 		tt.SetScale(2)
 		for _, state := range []string{"preset", "invalid", "delete"} {

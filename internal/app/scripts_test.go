@@ -17,7 +17,6 @@ import (
 
 	"github.com/baba983/vscroxy/internal/capture"
 	"github.com/baba983/vscroxy/internal/request"
-	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/editor"
 	"github.com/gorilla/websocket"
 )
@@ -34,7 +33,7 @@ func TestScriptSnippetsParse(t *testing.T) {
 
 func TestSnippetMenuInsertsPlaceholderDefaults(t *testing.T) {
 	st := &editor.State{Buffer: editor.NewBuffer("")}
-	tt := ui.NewTester(func(c *ui.Context) { snippetMenu(c, st, "rule") }, 400, 200)
+	tt := newTester(t, func() { snippetMenu(st, "rule") }, 400, 200)
 	if err := tt.Click("Insert snippet"); err != nil {
 		t.Fatal(err)
 	}
@@ -484,7 +483,7 @@ func TestCodeMockEditorAndSavedRuleLifecycle(t *testing.T) {
 	a.scripts.dir, a.addons.dir = filepath.Join(dir, "scripts"), filepath.Join(dir, "addons")
 	a.loadScripts()
 	a.openTools("mocks")
-	tt := ui.NewTester(a.view, 960, 600)
+	tt := newTester(t, a.view, 960, 600)
 	for _, label := range []string{"New rule", "Rule type", "Code Mock"} {
 		if err := tt.Click(label); err != nil {
 			t.Fatal(err)
@@ -508,8 +507,8 @@ func TestCodeMockEditorAndSavedRuleLifecycle(t *testing.T) {
 	for _, dark := range []bool{false, true} {
 		a.appearance = appearanceOf(dark)
 		for _, width := range []int{960, 1280} {
-			tt.SetSize(width, 600)
-			tt.Frame()
+			tt.Resize(float32(width), 600)
+			step(tt)
 			if !tt.HasText("Edit script") || !tt.HasText("Code Mock") || !tt.HasText("Save rule") {
 				t.Fatalf("mock editor missing controls at width=%d dark=%v: %v", width, dark, tt.Texts())
 			}

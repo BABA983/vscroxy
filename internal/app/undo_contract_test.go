@@ -233,15 +233,13 @@ func TestUndoRefusesGroupWhenAFileChangedOnDisk(t *testing.T) {
 func TestTextFieldKeepsUndoShortcutWhileFocused(t *testing.T) {
 	a := deleteTestApp()
 	a.deleteFlows([]flow{a.flows[0]})
-	var c *ui.Context
-	var focusInFrame bool
-	tt := ui.NewTester(func(ctx *ui.Context) { c = ctx; focusInFrame = ctx.FocusTakesText(); a.view(ctx) }, 1280, 800)
+	tt := newTester(t, a.view, 1280, 800)
 	tt.Frame()
 	// The palette's field is a text field with its own undo history. Its
 	// focus is set by the frame itself, unlike a label a click may miss.
 	tt.Key(ui.Cmd, ui.KeyK)
 	tt.Frame()
-	if !focusInFrame || !textOwnsKey(pick(a.actions(c), "edit.undo"), focusInFrame) {
+	if active, _ := tt.TextInputActive(); !active || !textOwnsKey(pick(actionsInWindow(t, a, tt), "edit.undo"), active) {
 		t.Fatal("the focused field did not take ownership of the undo key")
 	}
 	tt.Type("typed")
@@ -257,7 +255,7 @@ func TestTextFieldKeepsUndoShortcutWhileFocused(t *testing.T) {
 	if len(a.flows) != 2 {
 		t.Fatalf("Cmd+Z in a field undid the capture delete: %d flows", len(a.flows))
 	}
-	if !pick(a.actions(c), "edit.undo").enabled {
+	if !pick(actionsInWindow(t, a, tt), "edit.undo").enabled {
 		t.Fatal("Undo is missing from the palette while a field has focus")
 	}
 	if err := tt.Click("Dismiss notification"); err == nil {
@@ -265,7 +263,7 @@ func TestTextFieldKeepsUndoShortcutWhileFocused(t *testing.T) {
 	}
 	tt.Key(0, ui.KeyEscape)
 	tt.Frame()
-	if focusInFrame {
+	if active, _ := tt.TextInputActive(); active {
 		t.Fatal("the field still owns the undo key after the palette closed")
 	}
 	tt.Key(ui.Cmd, ui.KeyZ)

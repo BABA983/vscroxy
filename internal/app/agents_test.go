@@ -27,7 +27,7 @@ func TestAgentsSettingsOwnsLocalControl(t *testing.T) {
 	if a.settingsTab != 7 || a.settingsChoice != "7" {
 		t.Fatalf("revealed tab %d, choice %q", a.settingsTab, a.settingsChoice)
 	}
-	tt := ui.NewTester(a.view, 1080, 680)
+	tt := newTester(t, a.view, 1080, 680)
 	tt.Frame()
 	tt.Frame()
 	for _, want := range []string{locales.AiAgents(), locales.AllowAgentsToControl(), locales.McpServer(), locales.ClaudeCode(), locales.Pi(), locales.CaptureAgentCommands()} {
@@ -46,7 +46,7 @@ func TestAgentsSettingsControlsShapeTheSnippet(t *testing.T) {
 	a := settingsTestApp()
 	a.agents.skillHome = t.TempDir()
 	a.settingsOpen, a.settingsTab, a.settingsChoice = true, 7, "7"
-	tt := ui.NewTester(a.view, 1080, 1000)
+	tt := newTester(t, a.view, 1080, 1000)
 	tt.Frame()
 	tt.Frame()
 	if err := tt.Click(locales.Cursor()); err != nil {
@@ -350,8 +350,8 @@ func TestAgentSkillRowInstallsAndRefreshes(t *testing.T) {
 	if err := os.WriteFile(path, []byte(skillDocument("0.0.1")), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	tt := ui.NewTester(a.view, 1080, 680)
-	tt.SetLocale("en-US")
+	tt := newTester(t, a.view, 1080, 680)
+	setLocale(t, tt, "en-US")
 	tt.Frame()
 	tt.Frame()
 	visible := false
@@ -360,7 +360,7 @@ func TestAgentSkillRowInstallsAndRefreshes(t *testing.T) {
 			visible = true
 			break
 		}
-		tt.Scroll(540, 340, 0, 200)
+		tt.Scroll(ui.Point{X: 540, Y: 340}, 0, 200)
 		tt.Frame()
 	}
 	if !visible {
@@ -383,7 +383,7 @@ func TestAgentSkillRowInstallsAndRefreshes(t *testing.T) {
 		t.Fatal(err)
 	}
 	a.openSettings(7)
-	tt.Frame()
+	step(tt)
 	tt.Frame()
 	if !tt.HasText(locales.AgentSkillOlder()) {
 		t.Fatalf("reopened page kept the old skill state: %v", tt.Texts())

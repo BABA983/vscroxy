@@ -6,7 +6,6 @@ import (
 	"testing"
 
 	"github.com/baba983/vscroxy/locales"
-	"github.com/egoist/mygo/ui"
 )
 
 // searchScreenshotResults keeps one or two representative lines of each
@@ -50,7 +49,7 @@ func searchScreenshotApp() *app {
 func TestGlobalSearchViewGroupsResults(t *testing.T) {
 	a := searchScreenshotApp()
 	a.sidebarWidth = 360 // wide enough for resource names and their locations
-	tt := ui.NewTester(func(c *ui.Context) { a.view(c) }, 1100, 800)
+	tt := newTester(t, func() { a.view() }, 1100, 800)
 	tt.Frame()
 	for _, text := range []string{
 		locales.SearchSourceRequests(), locales.Variables(), locales.Traffic(),
@@ -62,7 +61,7 @@ func TestGlobalSearchViewGroupsResults(t *testing.T) {
 		}
 	}
 	a.searchAll.limited = 1
-	tt.Frame()
+	step(tt)
 	if !tt.HasText(locales.SearchResultsLimited(globalSearchLimit)) {
 		t.Errorf("the capped-search note is missing: %v", tt.Texts())
 	}
@@ -71,7 +70,7 @@ func TestGlobalSearchViewGroupsResults(t *testing.T) {
 func TestGlobalSearchTreeCollapsesSourcesAndResources(t *testing.T) {
 	a := searchScreenshotApp()
 	t.Cleanup(a.stopSearch)
-	tt := ui.NewTester(func(c *ui.Context) { a.view(c) }, 1100, 800)
+	tt := newTester(t, func() { a.view() }, 1100, 800)
 	tt.Frame()
 	const request = "Findme Request"
 	echo := locales.OpenSearchResult("findme_var")
@@ -100,7 +99,7 @@ func TestGlobalSearchTreeCollapsesSourcesAndResources(t *testing.T) {
 	a.setSearchQuery("other")
 	a.setSearchQuery("findme")
 	a.searchAll.results = searchScreenshotResults(a)
-	tt.Frame()
+	step(tt)
 	if !tt.HasText(echo) {
 		t.Fatal("a new query kept the old collapsed resource")
 	}
@@ -124,7 +123,7 @@ func TestGlobalSearchScreenshots(t *testing.T) {
 		t.Run(appearance, func(t *testing.T) {
 			a := searchScreenshotApp()
 			a.appearance = appearance
-			tt := ui.NewTester(func(c *ui.Context) { a.view(c) }, 1100, 800)
+			tt := newTester(t, func() { a.view() }, 1100, 800)
 			tt.SetScale(2)
 			tt.Frame()
 			writeFeatureScreenshot(t, dir, "global-search-"+appearance+".png", tt.Image())

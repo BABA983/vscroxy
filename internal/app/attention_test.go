@@ -77,7 +77,7 @@ func attentionTestApp(t *testing.T, mode string, focused bool) (*app, *fakeAtten
 
 func attentionFrame(t *testing.T, a *app) *ui.Tester {
 	t.Helper()
-	tt := ui.NewTester(a.view, 900, 640)
+	tt := newTester(t, a.view, 900, 640)
 	tt.UseScreenReader()
 	tt.Frame()
 	return tt
@@ -139,7 +139,7 @@ func TestAttentionBackgroundBreakpointFlashBadgeAndNotify(t *testing.T) {
 	if len(focuses) != 0 {
 		t.Fatalf("raising a signal stole the focus: %v", focuses)
 	}
-	tt.Frame()
+	step(tt)
 	if !slices.Contains(tt.Announcements(), locales.AttentionBreakpointAnnouncement("POST", "api.example.com")) {
 		t.Fatalf("screen reader heard %v", tt.Announcements())
 	}
@@ -158,7 +158,7 @@ func TestAttentionForegroundBreakpointOnlyAnnounces(t *testing.T) {
 	if len(flashes) != 0 || len(badges) != 0 || len(notices) != 0 || len(focuses) != 0 {
 		t.Fatalf("foreground signals flash=%v badge=%v notice=%v focus=%v", flashes, badges, notices, focuses)
 	}
-	tt.Frame()
+	step(tt)
 	if !slices.Contains(tt.Announcements(), locales.AttentionBreakpointAnnouncement("GET", "api.example.com")) {
 		t.Fatalf("screen reader heard %v", tt.Announcements())
 	}
@@ -176,7 +176,7 @@ func TestAttentionOnModeSignalsInForeground(t *testing.T) {
 	if !slices.Equal(flashes, []bool{true}) || !slices.Equal(badges, []int{1}) || len(notices) != 1 {
 		t.Fatalf("flash=%v badge=%v notices=%d", flashes, badges, len(notices))
 	}
-	tt.Frame()
+	step(tt)
 	if !slices.Contains(tt.Announcements(), locales.AttentionBreakpointAnnouncement("GET", "api.example.com")) {
 		t.Fatalf("screen reader heard %v", tt.Announcements())
 	}
@@ -221,7 +221,7 @@ func TestAttentionOffFiresNothing(t *testing.T) {
 	if flashes, badges, notices, focuses := channels.snapshot(); len(flashes)+len(badges)+len(notices)+len(focuses) != 0 {
 		t.Fatalf("off fired flash=%v badge=%v notice=%v focus=%v", flashes, badges, notices, focuses)
 	}
-	tt.Frame()
+	step(tt)
 	want := []string{
 		locales.AttentionBreakpointAnnouncement("GET", "api.example.com"),
 		locales.AttentionMcpConsentTitle(),

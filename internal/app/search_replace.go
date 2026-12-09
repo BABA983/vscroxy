@@ -13,11 +13,13 @@ import (
 
 // searchReplaceState is VS Code's Search view Replace field and its bulk edit.
 // The preview is the same bulkPreviewState the variable rename uses; this
-// state adds only the replacement template and its input handle.
+// state adds only the replacement template.
 type searchReplaceState struct {
 	bulkPreviewState
-	input       string
-	handle      ui.Handle
+	input string
+	// handle is the Replace field, which the global search focuses when
+	// Replace All is asked for from a command.
+	handle      ui.Element
 	preserve    bool
 	confirmOpen bool
 }
@@ -355,24 +357,20 @@ func searchReplaceSavedCopy(state *variableStateCopy, plan *plannedField) bool {
 
 // searchPreviewModal is the shared bulk-edit dialog with Replace All in its
 // footer. It is the same list and checkbox widget #44 uses for a rename.
-func (a *app) searchPreviewModal(c *ui.Context, t *ui.Theme) {
+func (a *app) searchPreviewModal(t *ui.Theme) {
 	s := &a.searchAll.replace
 	if !s.open || !s.preview {
 		return // an open Replace field is not the bulk-edit preview
 	}
-	uikit.Modal(c, &s.open, locales.ReplaceAll(), func() {
-		a.bulkPreviewDialog(c, t, &s.bulkPreviewState, locales.ReplaceAll(),
+	uikit.Modal(bound(&s.open), locales.ReplaceAll(), func() {
+		a.bulkPreviewDialog(t, &s.bulkPreviewState, locales.ReplaceAll(),
 			locales.SearchReplaceCount(a.replaceableSearchCount()),
 			nil,
 			func(checked int) {
-				uikit.DialogFooter(c).Children(func() {
-					if uikit.SecondaryButton(c, locales.Cancel()).Clicked() {
-						s.open = false
-					}
-					ui.Spacer(c)
-					if uikit.PrimaryButton(c, locales.ReplaceAll()).Disabled(checked == 0).Clicked() {
-						a.applySearchReplace()
-					}
+				uikit.DialogFooter().Children(func() {
+					uikit.SecondaryButton(locales.Cancel()).OnClick(act(func() { s.open = false }))
+					ui.Spacer()
+					uikit.PrimaryButton(locales.ReplaceAll()).Disabled(checked == 0).OnClick(act(func() { a.applySearchReplace() }))
 				})
 			})
 	})
@@ -380,23 +378,24 @@ func (a *app) searchPreviewModal(c *ui.Context, t *ui.Theme) {
 
 // searchReplaceConfirm asks before Replace All writes. The same command
 // button, the footer's icon and the palette all land here.
-func (a *app) searchReplaceConfirm(c *ui.Context) {
+func (a *app) searchReplaceConfirm() {
 	s := &a.searchAll.replace
-	if !s.confirmOpen {
-		return
-	}
-	result := uikit.ConfirmDialog(c, &s.confirmOpen, uikit.ConfirmOptions{
-		Title:    locales.ReplaceAll(),
-		Message:  locales.ReplaceSearchConfirm(fmt.Sprint(a.replaceableSearchCount()), fmt.Sprint(searchReplaceableResources(a.searchAll.results)), s.input),
-		Severity: uikit.SeverityWarning,
-		Primary:  locales.Replace(),
-		Cancel:   locales.Cancel(),
-	})
-	if result == uikit.ConfirmPrimary {
-		if !a.applySearchReplace() {
-			s.confirmOpen = false
+	// The dialog is made once and shows while the model asks for it: a turn
+	// of the clock after mount, as a command's or a button's ask is.
+	uikit.ConfirmDialog(bound(&s.confirmOpen), func() uikit.ConfirmOptions {
+		return uikit.ConfirmOptions{
+			Title:    locales.ReplaceAll(),
+			Message:  locales.ReplaceSearchConfirm(fmt.Sprint(a.replaceableSearchCount()), fmt.Sprint(searchReplaceableResources(a.searchAll.results)), s.input),
+			Severity: uikit.SeverityWarning,
+			Primary:  locales.Replace(),
+			Cancel:   locales.Cancel(),
+			OnPrimary: act(func() {
+				if !a.applySearchReplace() {
+					s.confirmOpen = false
+				}
+			}),
 		}
-	}
+	})
 }
 
 // replaceOneSearchMatch is a row's Replace command: one match, the same path

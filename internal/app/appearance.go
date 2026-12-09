@@ -6,6 +6,7 @@ import (
 	"strconv"
 
 	"github.com/egoist/mygo"
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/oneo-me/onevra/source/icons/lucide"
 )
@@ -80,8 +81,8 @@ func (a *app) openSettings(tab int) {
 	a.settingsChoice = strconv.Itoa(a.settingsTab)
 	switch a.settingsTab {
 	case 1:
-		// Let the panel start the entry check, even when the tab is already
-		// open. Starting here too races with its first build.
+		// The next tick starts the entry check: the panel may already be
+		// open, and only the tick runs whether or not it builds again.
 		a.systemProxy.shown = false
 	case 2:
 		a.checkCertificate(false)
@@ -135,13 +136,16 @@ func (a *app) settingsClosed() {
 
 // settingsPage is the Settings tab: the search field above the categories
 // and their content, as VS Code's settings editor.
-func (a *app) settingsPage(c *ui.Context, t *ui.Theme) {
+func (a *app) settingsPage(t *ui.Theme) {
 	// Window keys, as the tab is front wherever the focus is: Find goes to
 	// the settings search, not the traffic search, and Close closes the tab.
-	c.OnWindowShortcut(ui.Cmd, ui.KeyF, func() { a.settingsFocusSearch++ })
-	c.OnWindowShortcut(ui.Cmd, ui.KeyW, a.closeSettings)
-	ui.Column(c).Fill().MinHeight(0).Background(t.Background).Label(locales.Settings()).Children(func() {
-		a.settingsContent(c, t, !a.windowBehind, nil, true)
+	// Window keys, as the tab is front wherever the focus is: Find goes to
+	// the settings search, not the traffic search, and Close closes the tab.
+	// They last as long as the page the tab draws.
+	ui.Shortcut(ui.Cmd, ui.KeyF, act(func() { a.settingsFocusSearch++ }))
+	ui.Shortcut(ui.Cmd, ui.KeyW, act(a.closeSettings))
+	ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill), s.MinHeight(0), s.Background(t.Background)).Label(locales.Settings()).Children(func() {
+		a.settingsContent(t, see(func() bool { return !a.windowBehind }), nil, true)
 	})
 	a.systemProxy.shown = !a.toolsOpen && a.settingsTab == 1
 }
@@ -174,108 +178,144 @@ func (a *app) chooseSettingsCategory(id string) {
 	a.toolsOpen, a.toolsPage = true, id
 }
 
+// certificateSettingsTab is the Certificates category of Settings.
+const certificateSettingsTab = 6
+
+// settingsShape is what the Settings surface shows beside its categories:
+// the search results, a tool's page, or one category's page. It is the key
+// the surface is made anew for.
+type settingsShape struct {
+	search bool
+	tools  bool
+	tab    int
+	page   string
+}
+
+func (a *app) settingsShape() settingsShape {
+	shape := settingsShape{search: a.settingsQuery != "", tools: a.toolsOpen, tab: a.settingsTab}
+	if a.toolsOpen {
+		// A tool's page is one of several behind the same list: the surface
+		// is made again when the page changes, as it is when a category does.
+		shape.page = a.toolsPage
+	}
+	return shape
+}
+
 // settingsContent is Settings itself: categories on the left, the chosen
 // one on the right. active draws the chosen category as in a window in
 // front; search says whether the search bar is drawn here, as in the dialog,
 // or in the window's title bar. The editors it opens own their values and
 // persistence.
-func (a *app) settingsContent(c *ui.Context, t *ui.Theme, active bool, footer func(), search bool) {
-	if a.settingsQuery != "" {
-		// The window's Escape while a query shows: it clears the query
-		// wherever the focus is on the Settings tab.
-		c.OnWindowShortcut(0, ui.KeyEscape, func() { a.settingsQuery = "" })
-	}
-	ui.Column(c).Grow(1).FillWidth().MinHeight(0).Children(func() {
-		if search {
-			a.settingsSearchBar(c, t)
-		}
+func (a *app) settingsContent(t *ui.Theme, active func() bool, footer func(), search bool) {
+	// The window's Escape while a query shows clears it wherever the focus
+	// is on the Settings tab; with no query it is left to the rest.
+	ui.Shortcut(0, ui.KeyEscape, act(func() {
 		if a.settingsQuery != "" {
-			ui.Scroll(c).Grow(1).MinHeight(0).MinWidth(0).Padding(0, t.Space(uikit.Space2XL)).Children(func() {
-				a.settingsSearchResults(c, t)
-			})
-			return
+			a.settingsQuery = ""
 		}
-		ui.Row(c).Grow(1).FillWidth().MinHeight(0).AlignItems(ui.Stretch).Children(func() {
-			uikit.SidebarList(c, "settings-categories", locales.Settings(), &a.settingsChoice, a.chooseSettingsCategory, func() {
-				// Two groups in one list: what the app is set to, then the
-				// debugging tools that change traffic, as VS Code keeps its
-				// settings and its editors behind one gear.
-				uikit.Label(c, locales.Settings()).Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceS))
-				for _, item := range []struct {
-					id    string
-					icon  *ui.SVG
-					label string
-				}{
-					{"0", settingsIcon, locales.General()},
-					{"7", lucide.Bot(), locales.AiAgents()},
-					{"3", lucide.SunMoon(), locales.Appearance()},
-					{"1", upstreamIcon, locales.Proxy()},
-					{"2", lockIcon, locales.HttpsDecryption()},
-					{"4", captureIcon, locales.Capture()},
-					{"5", lucide.MonitorSmartphone(), locales.Devices()},
-					{"6", lucide.KeyRound(), locales.Certificates()},
-				} {
-					uikit.SidebarItem(c, item.id, item.icon, item.label, a.settingsChoice == item.id, active).Label(locales.SettingsCategory(item.label))
-				}
-				uikit.Label(c, locales.Tools()).Padding(t.Space(uikit.SpaceL), t.Space(uikit.SpaceS), t.Space(uikit.SpaceXS), t.Space(uikit.SpaceS))
-				for _, page := range toolPages() {
-					uikit.SidebarItem(c, page.id, page.icon, page.label, a.settingsChoice == page.id, active).Label(locales.ToolsCategory(page.label))
-				}
-			}).Width(188).Padding(t.Space(uikit.SpaceM)).Gap(t.Space(uikit.SpaceHair))
-			if a.toolsOpen {
-				// A tool's page is a list beside its editor, each scrolling
-				// on its own: no page scroll or padding around it.
-				ui.Divider(c)
-				ui.Column(c).Grow(1).MinWidth(0).MinHeight(0).Children(func() {
-					ui.Row(c).Grow(1).FillWidth().MinHeight(0).AlignItems(ui.Stretch).Children(func() {
-						a.toolsPageContent(c, t, active)
+	}))
+	ui.Column().Style(s.Grow(1), s.Width(s.Fill), s.MinHeight(0)).Children(func() {
+		if search {
+			a.settingsSearchBar(t)
+		}
+		// The search results, a tool and a category are three shapes of one
+		// surface: the shape is made anew as the choice changes, while the
+		// search field above it keeps the focus.
+		ui.DynamicOn(seeing(func() settingsShape { return a.settingsShape() }).Get, func(shape settingsShape) {
+			if shape.search {
+				ui.ScrollView().Style(s.Grow(1), s.MinHeight(0), s.MinWidth(0), s.Padding(0, t.Space(uikit.Space2XL))).Children(func() {
+					a.settingsSearchResults(t)
+				})
+				return
+			}
+			ui.Row().Style(s.Grow(1), s.Width(s.Fill), s.MinHeight(0), s.Align(s.Stretch)).Children(func() {
+				uikit.SidebarList("settings-categories", locales.Settings(), bound(&a.settingsChoice), act1(a.chooseSettingsCategory), func() {
+					// Two groups in one list: what the app is set to, then the
+					// debugging tools that change traffic, as VS Code keeps its
+					// settings and its editors behind one gear.
+					uikit.Label(locales.Settings()).Style(s.Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceS)))
+					for _, item := range []struct {
+						id    string
+						icon  *ui.SVG
+						label string
+					}{
+						{"0", settingsIcon, locales.General()},
+						{"7", lucide.Bot(), locales.AiAgents()},
+						{"3", lucide.SunMoon(), locales.Appearance()},
+						{"1", upstreamIcon, locales.Proxy()},
+						{"2", lockIcon, locales.HttpsDecryption()},
+						{"4", captureIcon, locales.Capture()},
+						{"5", lucide.MonitorSmartphone(), locales.Devices()},
+						{"6", lucide.KeyRound(), locales.Certificates()},
+					} {
+						uikit.SidebarItem(item.id, item.icon, item.label, see(func() bool { return a.settingsChoice == item.id }), active).Label(locales.SettingsCategory(item.label))
+					}
+					uikit.Label(locales.Tools()).Style(s.Padding(t.Space(uikit.SpaceL), t.Space(uikit.SpaceS), t.Space(uikit.SpaceXS), t.Space(uikit.SpaceS)))
+					for _, page := range toolPages() {
+						uikit.SidebarItem(page.id, page.icon, page.label, see(func() bool { return a.settingsChoice == page.id }), active).Label(locales.ToolsCategory(page.label))
+					}
+				}).Style(s.Width(188), s.Padding(t.Space(uikit.SpaceM)), s.Gap(t.Space(uikit.SpaceHair)))
+				if shape.tools {
+					// A tool's page is a list beside its editor, each scrolling
+					// on its own: no page scroll or padding around it.
+					ui.Divider()
+					ui.Column().Style(s.Grow(1), s.MinWidth(0), s.MinHeight(0)).Children(func() {
+						ui.Row().Style(s.Grow(1), s.Width(s.Fill), s.MinHeight(0), s.Align(s.Stretch)).Children(func() {
+							a.toolsPageContent(t, active())
+						})
+						if footer != nil {
+							footer()
+						}
 					})
+					return
+				}
+				// The categories and the page are one surface: the chosen one's
+				// wash and the space between the two columns say where each is.
+				ui.Column().Style(s.Grow(1), s.MinWidth(0), s.MinHeight(0)).Children(func() {
+					// The search bar above replaces the page's old top inset.
+					top := float32(0)
+					bottom := t.Space(uikit.Space2XL)
+					if shape.tab == certificateSettingsTab {
+						// The certificates footer is fixed under the scroll: leave
+						// its height as content padding so the last client card can
+						// scroll clear of it.
+						bottom += 64
+					}
+					ui.ScrollView().Style(s.Grow(1), s.MinHeight(0), s.MinWidth(0), s.Padding(top, t.Space(uikit.Space2XL), bottom, t.Space(uikit.Space2XL))).Children(func() {
+						// Leaving the system proxy panel ends its visit, so
+						// coming back reads the OS again as it did when every
+						// frame asked.
+						if shape.tab != 1 {
+							a.systemProxy.shown = false
+						}
+						switch shape.tab {
+						case 0:
+							a.generalSettings(t)
+						case 1:
+							a.proxySettings(t)
+						case 2:
+							a.httpsSettings(t)
+						case 3:
+							a.appearanceSettings(t)
+						case 4:
+							a.captureSettings(t)
+						case 5:
+							a.deviceSettings(t)
+						case 6:
+							a.certificateSettings(t)
+						case 7:
+							a.agentsSettings(t)
+						}
+					})
+					if shape.tab == certificateSettingsTab {
+						a.certificateFooter(t)
+					}
+					// The dialog's actions belong to the page, not to the dialog:
+					// the categories run to the window's bottom edge beside them.
 					if footer != nil {
 						footer()
 					}
 				})
-				return
-			}
-			// The categories and the page are one surface: the chosen one's
-			// wash and the space between the two columns say where each is.
-			ui.Column(c).Grow(1).MinWidth(0).MinHeight(0).Children(func() {
-				// The search bar above replaces the page's old top inset.
-				top := float32(0)
-				bottom := t.Space(uikit.Space2XL)
-				if a.settingsTab == 6 {
-					// The certificates footer is fixed under the scroll: leave
-					// its height as content padding so the last client card can
-					// scroll clear of it.
-					bottom += 64
-				}
-				ui.Scroll(c).Grow(1).MinHeight(0).MinWidth(0).Padding(top, t.Space(uikit.Space2XL), bottom, t.Space(uikit.Space2XL)).Children(func() {
-					switch a.settingsTab {
-					case 0:
-						a.generalSettings(c, t)
-					case 1:
-						a.proxySettings(c, t)
-					case 2:
-						a.httpsSettings(c, t)
-					case 3:
-						a.appearanceSettings(c, t)
-					case 4:
-						a.captureSettings(c, t)
-					case 5:
-						a.deviceSettings(c, t)
-					case 6:
-						a.certificateSettings(c, t)
-					case 7:
-						a.agentsSettings(c, t)
-					}
-				})
-				if a.settingsTab == 6 {
-					a.certificateFooter(c, t)
-				}
-				// The dialog's actions belong to the page, not to the dialog:
-				// the categories run to the window's bottom edge beside them.
-				if footer != nil {
-					footer()
-				}
 			})
 		})
 	})

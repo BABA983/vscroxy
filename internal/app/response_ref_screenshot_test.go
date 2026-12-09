@@ -10,7 +10,6 @@ import (
 	"testing"
 
 	"github.com/baba983/vscroxy/locales"
-	"github.com/egoist/mygo/ui"
 )
 
 // TestResponseReferenceScreenshots exports the suggestion step of the token
@@ -32,8 +31,8 @@ func TestResponseReferenceScreenshots(t *testing.T) {
 		t.Run(appearance, func(t *testing.T) {
 			a := responseRefPlanApp(t)
 			a.appearance = appearance
-			tt := ui.NewTester(a.view, 1500, 950)
-			tt.SetLocale("en-US")
+			tt := newTester(t, a.view, 1500, 950)
+			setLocale(t, tt, "en-US")
 			tt.SetScale(2)
 			tt.Frame()
 			title, ok := tt.Find(locales.TokenLinks())

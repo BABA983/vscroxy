@@ -24,7 +24,7 @@ func TestTokenLinksPreviewIsReadOnlyAndMasked(t *testing.T) {
 		a.flows = tokenPreviewFlows()
 		before := append([]savedRequest(nil), a.requests...)
 		a.openTokenLinks(a.flows)
-		tt = ui.NewTester(a.view, int(size[0]), int(size[1]))
+		tt = newTester(t, a.view, size[0], size[1])
 		if !tt.HasText("Response #1 → 1 Bearer requests") || !tt.HasText(`["data","access_token"]`) || tt.HasText("preview-secret-token-123") {
 			t.Fatalf("incorrect or unmasked preview: %v", tt.Texts())
 		}
@@ -44,7 +44,7 @@ func TestTokenLinksPreviewIsReadOnlyAndMasked(t *testing.T) {
 		t.Fatal("preview did not close")
 	}
 	a.openTokenLinks(a.flows[:1])
-	tt.Frame()
+	step(tt)
 	if !tt.HasText("No unambiguous token links found") {
 		t.Fatal("empty analysis state missing")
 	}

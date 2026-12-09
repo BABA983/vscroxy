@@ -2,12 +2,12 @@ package app
 
 import (
 	"net/http"
-	"slices"
 	"strings"
 	"testing"
 
 	"github.com/baba983/vscroxy/internal/jsonc"
 	"github.com/baba983/vscroxy/locales"
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/editor"
 )
@@ -23,9 +23,14 @@ func breadcrumbScene(t *testing.T, body string) (*app, *ui.Tester, string) {
 	a.syncDetail()
 	a.bodyModes(a.flows[0], 0)
 	a.bodyMode[0] = 1
-	tt := ui.NewTester(func(c *ui.Context) {
-		ui.Column(c).Fill().Padding(16).Children(func() {
-			a.bodySideView(c, a.flows[0], 0)
+	tt := newTester(t, func() {
+		// The app draws its menus in the window; the standalone pane must
+		// too, or the body's context menu is the system's.
+		c := ui.Current()
+		lastWindow.Store(c)
+		c.SetMenuPresentation(ui.PopoverMenus)
+		ui.Column().Style(style.Width(style.Fill), style.Height(style.Fill), style.Padding(16)).Children(func() {
+			a.bodySideView(a.flows[0], 0)
 		})
 	}, 1100, 640)
 	tt.Frame()
@@ -35,7 +40,7 @@ func breadcrumbScene(t *testing.T, body string) (*app, *ui.Tester, string) {
 		t.Fatalf("the reader did not show the key: %q", text)
 	}
 	a.bodyText[0].Select(pos+3, pos+3)
-	tt.Frame()
+	step(tt)
 	return a, tt, text
 }
 
@@ -91,13 +96,15 @@ func TestBreadcrumbSiblingMenuJumps(t *testing.T) {
 	if err := tt.Click(locales.JsonBreadcrumbSiblingFor("[0]")); err != nil {
 		t.Fatal(err)
 	}
-	got := tt.Menu()
-	if len(got) != 3 || got[0] != "[0]" || got[2] != "[2]" {
-		t.Fatalf("sibling menu = %v", got)
+	// The menu is drawn in the window, so its items are found by label.
+	if _, ok := tt.Find("[2]"); !ok {
+		t.Fatalf("sibling menu lacks [2]: %v", tt.Texts())
 	}
-	if err := tt.ChooseMenuItem("[1]"); err != nil {
+	if err := pickMenu(tt, "[1]"); err != nil {
 		t.Fatal(err)
 	}
+	// The jump moved the caret in the editor; tick so the path follows it.
+	step(tt)
 	caret := a.bodyText[0].Cursor()
 	want := a.jsonCrumbs[0].path.Segments[len(a.jsonCrumbs[0].path.Segments)-2]
 	if caret < want.Start || caret > want.End {
@@ -110,7 +117,7 @@ func TestBreadcrumbSiblingMenuJumps(t *testing.T) {
 
 func TestCopyPathRunsFromThePalette(t *testing.T) {
 	a := snapshotApp()
-	tt := ui.NewTester(a.view, 1280, 800)
+	tt := newTester(t, a.view, 1280, 800)
 	tt.Frame()
 	want := a.activeJSONPath.path
 	if want == "" {
@@ -242,7 +249,7 @@ func TestJSONPathBarIsHiddenUntilShown(t *testing.T) {
 	a.composeTab = composeTabBody
 	// The request body never draws the bar, even with Show JSON path on.
 	a.showJSONPath = true
-	tt := ui.NewTester(a.view, 1280, 800)
+	tt := newTester(t, a.view, 1280, 800)
 	tt.Frame()
 	if tt.HasText(locales.JsonBreadcrumbBar()) {
 		t.Fatal("the request body drew a JSON path bar")
@@ -252,19 +259,19 @@ func TestJSONPathBarIsHiddenUntilShown(t *testing.T) {
 	}
 	a.showJSONPath = false
 	a.activateDocument(nil)
-	tt.Frame()
+	step(tt)
 	if tt.HasText(locales.JsonBreadcrumbBar()) {
 		t.Fatal("the response body drew a JSON path bar by default")
 	}
 	if a.activeJSONPath.path == "" {
 		t.Fatal("the response body stopped tracking the path under its caret")
 	}
-	toggle := pick(a.actions(nil), "view.json-path")
+	toggle := pick(a.actions(), "view.json-path")
 	if toggle.id == "" || !toggle.enabled {
 		t.Fatal("the View menu has no Show JSON path")
 	}
 	toggle.run()
-	tt.Frame()
+	step(tt)
 	if !a.showJSONPath || !tt.HasText(locales.JsonBreadcrumbBar()) {
 		t.Fatalf("Show JSON path did not bring the bar back: %v", tt.Texts())
 	}
@@ -293,7 +300,7 @@ func openBodyMenuAtCaret(t *testing.T, a *app, tt *ui.Tester, side int) {
 		t.Fatal("the body editor has no line height")
 	}
 	y := box.Y + float32(top-view.ScrollY()) + height/2
-	tt.RightClickAt(box.X+500, y)
+	tt.RightClickAt(ui.Point{X: box.X + 500, Y: y})
 	tt.Frame()
 }
 
@@ -303,27 +310,26 @@ func TestBodyMenuCopiesJSONAtCaret(t *testing.T) {
 	const id = "0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
 	a, tt, _ := breadcrumbScene(t, `{"data":{"items":[{"id":"`+id+`"}]},"ok":true}`)
 	openBodyMenuAtCaret(t, a, tt, 0)
-	menu := tt.Menu()
 	for _, want := range []string{locales.CopyJsonPath(), locales.CopyJsonValue(), locales.CopyJsonKey()} {
-		if !slices.Contains(menu, want) {
-			t.Fatalf("body menu lacks %q: %v", want, menu)
+		if _, ok := tt.Find(want); !ok {
+			t.Fatalf("body menu lacks %q: %v", want, tt.Texts())
 		}
 	}
-	if err := tt.ChooseMenuItem(locales.CopyJsonPath()); err != nil {
+	if err := pickMenu(tt, locales.CopyJsonPath()); err != nil {
 		t.Fatal(err)
 	}
 	if got := tt.Clipboard(); got != "$.data.items[0].id" {
 		t.Fatalf("Copy JSONPath = %q", got)
 	}
 	openBodyMenuAtCaret(t, a, tt, 0)
-	if err := tt.ChooseMenuItem(locales.CopyJsonValue()); err != nil {
+	if err := pickMenu(tt, locales.CopyJsonValue()); err != nil {
 		t.Fatal(err)
 	}
 	if got := tt.Clipboard(); got != `"`+id+`"` {
 		t.Fatalf("Copy value = %q, want the id", got)
 	}
 	openBodyMenuAtCaret(t, a, tt, 0)
-	if err := tt.ChooseMenuItem(locales.CopyJsonKey()); err != nil {
+	if err := pickMenu(tt, locales.CopyJsonKey()); err != nil {
 		t.Fatal(err)
 	}
 	if got := tt.Clipboard(); got != "id" {
@@ -340,8 +346,8 @@ func TestBreadcrumbLargeBodyHasNoBar(t *testing.T) {
 	a.syncDetail()
 	a.bodyModes(a.flows[0], 0)
 	a.bodyMode[0] = 1
-	tt := ui.NewTester(func(c *ui.Context) {
-		ui.Column(c).Fill().Children(func() { a.bodySideView(c, a.flows[0], 0) })
+	tt := newTester(t, func() {
+		ui.Column().Style(style.Width(style.Fill), style.Height(style.Fill)).Children(func() { a.bodySideView(a.flows[0], 0) })
 	}, 900, 520)
 	tt.Frame()
 	if len(a.jsonCrumbs[0].path.Segments) != 0 || tt.HasText("Copy path") {

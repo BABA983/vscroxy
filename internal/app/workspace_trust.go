@@ -124,9 +124,6 @@ func (a *app) currentTrustAsk() string {
 	return a.trustAskDir
 }
 
-// hasTrustAsk lets autoDialogs put the prompt in the queue off the UI thread.
-func (a *app) hasTrustAsk() bool { return a.currentTrustAsk() != "" }
-
 // answerTrust remembers one decision, releases every send waiting on it and
 // writes the settings at once: the next run must see the answer even if the
 // app is closed immediately.
@@ -185,30 +182,29 @@ func (a *app) revokeTrust(dir string) {
 
 // trustPromptModal is queued by autoDialogs. Dismissing or Escape answers
 // "Don't trust", so a script is never dropped without a visible decision.
-func (a *app) trustPromptModal(c *ui.Context, t *ui.Theme) {
-	dir := a.currentTrustAsk()
-	if dir == "" {
-		a.trustAskOpen = false
-		return
-	}
-	uikit.Modal(c, &a.trustAskOpen, locales.WorkspaceTrustPrompt(), func() {
-		uikit.DialogColumn(c, uikit.DialogSmall).Children(func() {
-			uikit.DialogTitle(c, locales.WorkspaceTrustPrompt())
-			uikit.Callout(c, uikit.CalloutWarning, locales.WorkspaceTrustPromptDetail(dir), nil)
-			uikit.DialogFooter(c).Children(func() {
-				if uikit.SecondaryButton(c, locales.DontTrust()).Clicked() {
-					a.answerTrust(false)
-				}
-				ui.Spacer(c)
-				if uikit.PrimaryButton(c, locales.Trust()).Clicked() {
-					a.answerTrust(true)
-				}
+func (a *app) trustPromptModal(t *ui.Theme) {
+	open := bound(&a.trustAskOpen)
+	ui.Watch(open.Get, func(v, prev bool) {
+		if prev && !v && a.currentTrustAsk() != "" {
+			a.answerTrust(false)
+		}
+	})
+	uikit.Modal(open, locales.WorkspaceTrustPrompt(), func() {
+		// The prompt stays open from one project to the next, so its words
+		// follow the project being asked about rather than the one that was
+		// waiting when the dialog was made.
+		ui.DynamicOn(seeing(a.currentTrustAsk).Get, func(dir string) {
+			uikit.DialogColumn(uikit.DialogSmall).Children(func() {
+				uikit.DialogTitle(locales.WorkspaceTrustPrompt())
+				uikit.Callout(uikit.CalloutWarning, locales.WorkspaceTrustPromptDetail(dir), nil)
+				uikit.DialogFooter().Children(func() {
+					uikit.SecondaryButton(locales.DontTrust()).OnClick(act(func() { a.answerTrust(false) }))
+					ui.Spacer()
+					uikit.PrimaryButton(locales.Trust()).OnClick(act(func() { a.answerTrust(true) }))
+				})
 			})
 		})
 	})
-	if !a.trustAskOpen {
-		a.answerTrust(false)
-	}
 }
 
 // openWorkspaceTrust is the workbench.trust.manage command's action.

@@ -3,20 +3,21 @@ package uikit
 import (
 	"testing"
 
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 )
 
 // DataList owns the list theme and the row marker: a selected row draws the
 // marker at its leading edge without the caller doing either.
 func TestDataListDrawsTheSelectionMarker(t *testing.T) {
-	selected := 1
-	state := ui.ListState{Selected: &selected}
-	tt := ui.NewTester(func(c *ui.Context) {
+	selected := ui.NewSignal(1)
+	tt := ui.NewTester(func() {
+		c := ui.Current()
 		c.SetTheme(Theme(false))
-		ui.Column(c).Fill().Background(Colors(c.Theme()).Background).Children(func() {
-			DataListIndexed(c, &state, 2, func(i int) {
-				ui.Text(c, []string{"First", "Second"}[i]).Height(HeightRow).Padding(0, 8)
-			}).Height(HeightRow * 2)
+		ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill), s.Background(P.Background)).Children(func() {
+			DataListIndexed(2, func(i int) {
+				ui.Text([]string{"First", "Second"}[i]).Style(s.Height(HeightRow), s.Padding(0, 8))
+			}).Select(selected).Style(s.Height(HeightRow * 2))
 		})
 	}, 320, 120)
 	tt.Frame()
@@ -29,5 +30,8 @@ func TestDataListDrawsTheSelectionMarker(t *testing.T) {
 	want := Colors(Theme(false)).Faint
 	if got.R < want.R-2 || got.R > want.R+2 || got.G < want.G-2 || got.G > want.G+2 || got.B < want.B-2 || got.B > want.B+2 {
 		t.Fatalf("marker pixel = %v, want the unfocused marker %v", got, want)
+	}
+	if u := tt.Untracked(); len(u) > 0 {
+		t.Fatalf("untracked signal reads: %v", u)
 	}
 }

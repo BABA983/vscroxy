@@ -10,6 +10,7 @@ import (
 	"github.com/baba983/vscroxy/internal/unicodechars"
 	"github.com/baba983/vscroxy/locales"
 	"github.com/egoist/mygo/i18n"
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 )
 
@@ -75,7 +76,7 @@ func (a *app) unicodeOptions() unicodechars.UnicodeHighlighterOptions {
 // model's string, never a tooltip or a wrapped display string: uikit.breakLong
 // inserts U+200B for display wrapping, which is not part of the value. A
 // masked value is still scanned, but its tip never repeats any of its text.
-func (a *app) unicodeMarker(c *ui.Context, key, raw string, masked bool) bool {
+func (a *app) unicodeMarker(key, raw string, masked bool) bool {
 	if raw == "" || unicodechars.IsBasicASCII(raw) {
 		return false
 	}
@@ -84,11 +85,10 @@ func (a *app) unicodeMarker(c *ui.Context, key, raw string, masked bool) bool {
 		return false
 	}
 
-	marker := ui.Icon(c.Key(key), warningIcon).
-		Size(uikit.IconInline, uikit.IconInline).
-		TextColor(c.Theme().Warning).
+	marker := ui.Icon(warningIcon).Key(key).
+		Style(s.Width(uikit.IconInline), s.Height(uikit.IconInline), s.TextColor(s.Palette.Warning)).
 		Label(unicodeMarkerText + " " + locales.UnicodeHint())
-	a.unicodeTip(c, marker, raw, highlights, masked)
+	a.unicodeTip(marker, raw, highlights, masked)
 	return true
 }
 
@@ -96,33 +96,44 @@ func (a *app) unicodeMarker(c *ui.Context, key, raw string, masked bool) bool {
 // reveal view whose flagged runes are warning-tinted chips, with no bracket
 // glyphs that could be mistaken for parentheses in the value. A masked value
 // gets only code points, kinds and positions.
-func (a *app) unicodeTip(c *ui.Context, marker ui.Element, raw string, highlights []unicodechars.Highlight, masked bool) {
-	t := c.Theme()
-	details := unicodeTipDetails(raw, highlights, masked)
+func (a *app) unicodeTip(marker ui.Element, raw string, highlights []unicodechars.Highlight, masked bool) {
 	// Bare: the tip reveals the masked characters as rich text, which uikit.TipSurface styles but no uikit tip wrapper builds.
-	ui.TooltipBase(c, marker, func(tip ui.Element) {
-		uikit.TipSurface(c, tip)
-		tip.Children(func() {
-			ui.Column(c).Gap(t.Space(uikit.SpaceXS)).Children(func() {
-				for _, line := range details {
-					uikit.Small(c, line).TextColor(t.Text)
-				}
-				if !masked {
-					ui.Row(c).Gap(t.Space(uikit.SpaceS)).AlignItems(ui.Center).Children(func() {
-						uikit.Small(c, locales.Reveal())
-						ui.RichText(c, unicodeRevealSpans(raw, highlights, t)...).
-							Label(unicodechars.Reveal(raw)).
-							LineHeight(uikit.LineSmall).Shrink(1).MinWidth(0)
-					})
-				}
-			})
+	ui.TooltipBase(marker, locales.UnicodeHint(), func(tip ui.Element) {
+		unicodeTipBody(tip, raw, highlights, masked)
+	})
+	marker.Description(unicodeTipDescription(raw, highlights, masked))
+}
+
+// unicodeTipBody fills a tip with what the flagged characters are and, for a
+// value that is not masked, the value with each of them shown as a chip.
+func unicodeTipBody(tip ui.Element, raw string, highlights []unicodechars.Highlight, masked bool) {
+	t := ui.Untrack(ui.Current().Theme)
+	details := unicodeTipDetails(raw, highlights, masked)
+	uikit.TipSurface(tip)
+	tip.Children(func() {
+		ui.Column().Style(s.Gap(t.Space(uikit.SpaceXS))).Children(func() {
+			for _, line := range details {
+				uikit.Small(line).Style(s.TextColor(s.Palette.Text))
+			}
+			if !masked {
+				ui.Row().Style(s.Gap(t.Space(uikit.SpaceS)), s.Align(s.Center)).Children(func() {
+					uikit.Small(locales.Reveal())
+					ui.Spans(unicodeRevealSpans(raw, highlights, t)).
+						Label(unicodechars.Reveal(raw)).
+						Style(s.LineHeight(uikit.LineSmall), s.Shrink(1), s.MinWidth(0))
+				})
+			}
 		})
 	})
-	description := strings.Join(details, ". ")
+}
+
+// unicodeTipDescription is the tip's text for assistive technology.
+func unicodeTipDescription(raw string, highlights []unicodechars.Highlight, masked bool) string {
+	description := strings.Join(unicodeTipDetails(raw, highlights, masked), ". ")
 	if !masked {
 		description += ". " + locales.Reveal() + " " + unicodechars.Reveal(raw)
 	}
-	marker.Description(description)
+	return description
 }
 
 // unicodeRevealSpans keeps the value's own bytes visible and replaces each
@@ -130,7 +141,7 @@ func (a *app) unicodeTip(c *ui.Context, marker ui.Element, raw string, highlight
 // is drawn, so a chip cannot be mistaken for parentheses in the value.
 func unicodeRevealSpans(raw string, highlights []unicodechars.Highlight, t *ui.Theme) []ui.Span {
 	plain := func(text string) ui.Span {
-		return ui.Span{Text: text, Font: uikit.FontMono, Size: uikit.Scaled(uikit.TextSmall), Color: t.Text}
+		return ui.Span{Text: text, Style: s.Of(s.Font(uikit.FontMono), s.FontSize(uikit.Scaled(uikit.TextSmall)), s.TextColor(t.Text))}
 	}
 	spans := make([]ui.Span, 0, len(highlights)*2+1)
 	at := 0
@@ -141,14 +152,8 @@ func unicodeRevealSpans(raw string, highlights []unicodechars.Highlight, t *ui.T
 		chip := make([]byte, 0, 10)
 		chip = fmt.Appendf(chip, "%c+%04X", 'U', highlight.CodePoint)
 		spans = append(spans, ui.Span{
-			Text:       string(chip),
-			Font:       uikit.FontMono,
-			Size:       uikit.Scaled(uikit.TextMeta),
-			Color:      t.Warning,
-			Background: t.Warning.Alpha(0.14),
-			Radius:     uikit.RadiusInner,
-			PaddingX:   uikit.Scaled(4),
-			PaddingY:   uikit.Scaled(2),
+			Text:  string(chip),
+			Style: s.Of(s.Font(uikit.FontMono), s.FontSize(uikit.Scaled(uikit.TextMeta)), s.TextColor(t.Warning), s.Background(t.Warning.Alpha(0.14)), s.Radius(uikit.RadiusInner), s.Padding(uikit.Scaled(2), uikit.Scaled(4))),
 		})
 		at = highlight.End
 	}

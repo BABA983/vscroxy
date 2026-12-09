@@ -7,6 +7,7 @@ import (
 
 	"github.com/baba983/vscroxy/internal/uikit"
 	"github.com/baba983/vscroxy/locales"
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/oneo-me/onevra/source/icons/lucide"
 )
@@ -34,7 +35,9 @@ type gitPanel struct {
 	diffBusy    bool
 	diffProblem string
 
-	list       ui.ListState
+	// selected is the list's chosen file, keyed by path so a refresh keeps
+	// the reader on the same change.
+	selected   *ui.Signal[string]
 	message    string
 	committing bool
 }
@@ -227,143 +230,212 @@ func (a *app) initGit() {
 }
 
 // gitPage is Tools → Git.
-func (a *app) gitPage(c *ui.Context, t *ui.Theme, top float32, active bool) {
-	if a.projectDir == "" {
-		uikit.EmptyState(c, locales.GitNoProjectFolder(), locales.GitNoProjectFolderHint(), func() {
-			if uikit.SecondaryButton(c, locales.OpenSettings()).Clicked() {
+func (a *app) gitPage(t *ui.Theme, top float32, active bool) {
+	ui.Show(seeing(func() bool { return a.projectDir == "" }), func() {
+		uikit.EmptyState(locales.GitNoProjectFolder(), locales.GitNoProjectFolderHint(), func() {
+			uikit.SecondaryButton(locales.OpenSettings()).OnClick(act(func() {
 				a.openSettings(0)
-			}
+			}))
 		})
-		return
-	}
+	}, func() {
+		a.gitBody(t, top, active)
+	})
+}
+
+// gitBody is the page of a folder: the changes and their commit message, and
+// the chosen change's diff.
+func (a *app) gitBody(t *ui.Theme, top float32, active bool) {
+	// The folder the page shows follows the project: a new one is read, as
+	// the page used to notice on its next frame.
+	ui.Watch(see(func() string { return a.projectDir }), func(dir, _ string) {
+		if a.git.dir != dir && !a.git.loading {
+			a.refreshGit()
+		}
+	})
 	if a.git.dir != a.projectDir && !a.git.loading {
 		a.refreshGit()
 	}
-	if a.git.problem == "missing-git" || a.git.problem == "not-a-repo" {
-		a.gitProblem(c, t)
-		return
-	}
-	ui.Column(c).Width(330).MinHeight(0).Padding(top, t.Space(uikit.SpaceL), t.Space(uikit.SpaceL), t.Space(uikit.SpaceL)).Gap(t.Space(uikit.SpaceM)).Children(func() {
-		ui.Row(c).Gap(t.Space(uikit.SpaceXS)).AlignItems(ui.Center).Children(func() {
-			uikit.Heading(c, locales.Git()).TextColor(t.Text).Grow(1)
-			if uikit.RowIconButton(c, locales.Refresh(), locales.Refresh(), lucide.RefreshCw()).Disabled(a.git.loading).Clicked() {
-				a.refreshGit()
-			}
+	ui.Show(seeing(func() bool { return a.git.problem == "missing-git" || a.git.problem == "not-a-repo" }), func() {
+		a.gitProblem(t)
+	}, func() {
+		ui.Column().Style(s.Width(330), s.MinHeight(0), s.Padding(top, t.Space(uikit.SpaceL), t.Space(uikit.SpaceL), t.Space(uikit.SpaceL)), s.Gap(t.Space(uikit.SpaceM))).Children(func() {
+			ui.Row().Style(s.Gap(t.Space(uikit.SpaceXS)), s.Align(s.Center)).Children(func() {
+				uikit.Heading(locales.Git()).Style(s.TextColor(s.Palette.Text), s.Grow(1))
+				uikit.RowIconButton(locales.Refresh(), locales.Refresh(), lucide.RefreshCw()).
+					Disabled(see(func() bool { return a.git.loading })).
+					OnClick(act(a.refreshGit))
+			})
+			uikit.Meta(see(func() string { return a.projectDir })).Style(s.SingleLine(true))
+			ui.Show(seeing(func() bool { return a.git.loading && !a.git.loaded }), func() {
+				uikit.Meta(locales.GitLoadingChanges())
+			}, func() {
+				ui.Show(seeing(func() bool { return a.git.problem != "" }), func() {
+					uikit.ErrorText(see(func() string { return a.git.problem })).Style(s.MaxLines(4))
+				}, func() {
+					ui.Show(seeing(func() bool { return a.git.branch != "" }), func() {
+						uikit.Meta(see(func() string { return locales.GitOnBranch(a.git.branch) }))
+					}, func() {
+						ui.Show(seeing(func() bool { return a.git.detached != "" }), func() {
+							uikit.Meta(see(func() string { return locales.GitDetachedAt(a.git.detached) }))
+						})
+					})
+					ui.Show(seeing(func() bool { return a.git.more }), func() {
+						uikit.Meta(locales.GitOnlyTheFirstChangesAreShown(gitStatusLimit))
+					})
+					a.gitFileList(t, active)
+					uikit.TextArea(bound(&a.git.message)).Placeholder(locales.GitCommitMessageHint()).Label(locales.GitCommitMessage()).
+						Key("git-commit-message").
+						Style(s.Height(72)).
+						Disabled(see(func() bool { return a.git.committing }))
+					uikit.PrimaryButton(locales.GitCommitSelected()).
+						Disabled(see(func() bool { return a.git.committing || !a.gitHasSelection() })).
+						OnClick(act(a.commitGit))
+				})
+			})
 		})
-		uikit.Meta(c, a.projectDir).SingleLine()
-		if a.git.loading && !a.git.loaded {
-			uikit.Meta(c, locales.GitLoadingChanges())
-			return
-		}
-		if a.git.problem != "" {
-			uikit.ErrorText(c, a.git.problem).MaxLines(4)
-			return
-		}
-		switch {
-		case a.git.branch != "":
-			uikit.Meta(c, locales.GitOnBranch(a.git.branch))
-		case a.git.detached != "":
-			uikit.Meta(c, locales.GitDetachedAt(a.git.detached))
-		}
-		if a.git.more {
-			uikit.Meta(c, locales.GitOnlyTheFirstChangesAreShown(gitStatusLimit))
-		}
-		a.gitFileList(c, t, active)
-		c.Key("git-commit-message")
-		uikit.TextArea(c, &a.git.message).Label(locales.GitCommitMessage()).
-			Placeholder(locales.GitCommitMessageHint()).Height(72).Disabled(a.git.committing)
-		if uikit.PrimaryButton(c, locales.GitCommitSelected()).Disabled(a.git.committing || !a.gitHasSelection()).Clicked() {
-			a.commitGit()
-		}
-	})
-	ui.Divider(c)
-	ui.Column(c).Grow(1).MinWidth(0).MinHeight(0).Padding(top, t.Space(uikit.SpaceXL), t.Space(uikit.SpaceL), t.Space(uikit.SpaceXL)).Gap(t.Space(uikit.SpaceM)).Children(func() {
-		file, ok := a.gitChosenFile()
-		if !ok {
-			uikit.EmptyState(c, locales.GitSelectAChangedFile(), locales.GitSelectAChangedFileHint(), func() {})
-			return
-		}
-		ui.Row(c).Gap(t.Space(uikit.SpaceM)).AlignItems(ui.Center).Children(func() {
-			uikit.Caption(c, gitStatusLabel(file.Code)).TextColor(gitStatusColor(t, file.Code))
-			uikit.DataBody(c, file.Path).TextColor(t.Text).Grow(1).SingleLine()
+		ui.Divider()
+		ui.Column().Style(s.Grow(1), s.MinWidth(0), s.MinHeight(0), s.Padding(top, t.Space(uikit.SpaceXL), t.Space(uikit.SpaceL), t.Space(uikit.SpaceXL)), s.Gap(t.Space(uikit.SpaceM))).Children(func() {
+			ui.Show(seeing(func() bool {
+				_, ok := a.gitChosenFile()
+				return !ok
+			}), func() {
+				uikit.EmptyState(locales.GitSelectAChangedFile(), locales.GitSelectAChangedFileHint(), func() {})
+			}, func() {
+				file, _ := a.gitChosenFile()
+				ui.Row().Style(s.Gap(t.Space(uikit.SpaceM)), s.Align(s.Center)).Children(func() {
+					uikit.Caption(gitStatusLabel(file.Code)).Style(s.TextColor(gitStatusColor(file.Code)))
+					uikit.DataBody(see(func() string {
+						chosen, _ := a.gitChosenFile()
+						return chosen.Path
+					})).Style(s.TextColor(s.Palette.Text), s.Grow(1), s.SingleLine(true))
+				})
+				ui.Show(seeing(func() bool {
+					chosen, _ := a.gitChosenFile()
+					return chosen.Orig != ""
+				}), func() {
+					uikit.Meta(see(func() string {
+						chosen, _ := a.gitChosenFile()
+						return locales.GitRenamedFrom(chosen.Orig)
+					})).Style(s.Font(uikit.FontMono), s.SingleLine(true))
+				})
+				ui.Show(seeing(func() bool { return a.git.diffProblem != "" }), func() {
+					uikit.ErrorText(see(func() string { return a.git.diffProblem })).Style(s.MaxLines(4))
+				}, func() {
+					ui.Show(seeing(func() bool { return a.git.diffBusy }), func() {
+						uikit.Meta(locales.GitLoadingDiff())
+					})
+					ui.Show(seeing(func() bool { return a.git.diffCut }), func() {
+						uikit.Meta(locales.GitDiffIsCutAt1Mib())
+					})
+					uikit.TextArea(bound(&a.git.diff)).ReadOnly(true).Label(locales.GitDiff()).
+						Key("git-diff-"+file.Path).
+						Style(s.Font(uikit.FontMono), s.Grow(1), s.MinHeight(0), s.Width(s.Fill))
+				})
+			})
 		})
-		if file.Orig != "" {
-			uikit.Meta(c, locales.GitRenamedFrom(file.Orig)).Font(uikit.FontMono).SingleLine()
-		}
-		if a.git.diffProblem != "" {
-			uikit.ErrorText(c, a.git.diffProblem).MaxLines(4)
-			return
-		}
-		if a.git.diffBusy {
-			uikit.Meta(c, locales.GitLoadingDiff())
-		}
-		if a.git.diffCut {
-			uikit.Meta(c, locales.GitDiffIsCutAt1Mib())
-		}
-		c.Key("git-diff-" + file.Path)
-		uikit.TextArea(c, &a.git.diff).ReadOnly(true).Font(uikit.FontMono).
-			Label(locales.GitDiff()).Grow(1).MinHeight(0).FillWidth()
 	})
 }
 
 // gitProblem is the page without a repository: missing git, or a folder to
 // initialize.
-func (a *app) gitProblem(c *ui.Context, t *ui.Theme) {
+func (a *app) gitProblem(t *ui.Theme) {
 	title, hint := locales.GitNotInstalled(), locales.GitInstallGitAndRefresh()
 	actions := func() {
-		if uikit.SecondaryButton(c, locales.Refresh()).Clicked() {
-			a.refreshGit()
-		}
+		uikit.SecondaryButton(locales.Refresh()).OnClick(act(a.refreshGit))
 	}
 	if a.git.problem == "not-a-repo" {
 		title, hint = locales.GitThisFolderIsNotARepository(), locales.GitInitializeOneHereOrChoose()
 		actions = func() {
-			if uikit.PrimaryButtonBusy(c, locales.GitInitializeRepository(), a.git.loading).Clicked() {
-				a.initGit()
-			}
-			if uikit.SecondaryButton(c, locales.Refresh()).Clicked() {
-				a.refreshGit()
-			}
+			uikit.PrimaryButtonBusy(locales.GitInitializeRepository(), see(func() bool { return a.git.loading })).
+				OnClick(act(a.initGit))
+			uikit.SecondaryButton(locales.Refresh()).OnClick(act(a.refreshGit))
 		}
 	}
-	uikit.EmptyState(c, title, hint, actions)
+	uikit.EmptyState(title, hint, actions)
 }
 
 // gitFileList is the changed files with a checkbox for each one to commit.
-func (a *app) gitFileList(c *ui.Context, t *ui.Theme, active bool) {
-	files := a.git.files
-	choice := slices.IndexFunc(files, func(f gitFile) bool { return f.Path == a.git.chosen })
-	a.git.list.Selected = &choice
-	a.git.list.Key = func(i int) any { return files[i].Path }
-	a.git.list.Label = func(i int) string { return files[i].Path }
-	pick := *t
-	pick.Accent, pick.AccentText = ui.Color{}, t.Text
-	pick.SurfaceHover = ui.Color{}
-	c.SetTheme(&pick)
-	list := ui.List(c, &a.git.list, len(files)).Label(locales.GitChangedFiles()).Grow(1).MinHeight(0).Gap(t.Space(uikit.SpaceHair)).Rows(func(row ui.ListRow) {
-		c := row.Context
-		c.SetTheme(t)
-		file := &a.git.files[row.Index]
-		r := ui.Row(c).Height(uikit.HeightControl).Padding(0, t.Space(uikit.SpaceS)).Gap(t.Space(uikit.SpaceS)).AlignItems(ui.Center).Radius(uikit.RadiusControl)
-		if row.Selected() {
-			uikit.Selected(c, r, active)
-		}
-		r.Children(func() {
-			uikit.Checkbox(c, &file.Selected, "").Label(locales.GitSelectFile(file.Path))
-			uikit.DataMeta(c, gitLetter(file.Code)).
-				TextColor(gitStatusColor(t, file.Code)).Width(18)
-			ui.Column(c).Grow(1).MinWidth(0).Children(func() {
-				uikit.Body(c, file.Path).TextColor(t.Text).SingleLine()
-				if file.Orig != "" {
-					uikit.Meta(c, locales.GitRenamedFrom(file.Orig)).SingleLine()
-				}
+func (a *app) gitFileList(t *ui.Theme, active bool) {
+	files := see(func() []gitFile { return a.git.files })
+	chosen := a.git.selection()
+	uikit.DataList(files, func(f gitFile) string { return f.Path }, func(f gitFile, r ui.ListRow) {
+		path := f.Path
+		// The list shows no selection wash: the diff beside it names the
+		// file, and a wash would fight the status marks.
+		row := ui.Row().Style(s.Height(uikit.HeightControl), s.Padding(0, t.Space(uikit.SpaceS)), s.Gap(t.Space(uikit.SpaceS)), s.Align(s.Center), s.Radius(uikit.RadiusControl))
+		row.Children(func() {
+			uikit.Checkbox(gitFileChecked(a, path), "").Label(locales.GitSelectFile(path))
+			uikit.DataMeta(gitLetter(f.Code)).Style(s.TextColor(gitStatusColor(f.Code)), s.Width(18))
+			ui.Column().Style(s.Grow(1), s.MinWidth(0)).Children(func() {
+				uikit.Body(see(func() string { return gitFilePath(a, path) })).Style(s.TextColor(s.Palette.Text), s.SingleLine(true))
+				ui.Show(seeing(func() bool { return gitFileOrig(a, path) != "" }), func() {
+					uikit.Meta(see(func() string { return locales.GitRenamedFrom(gitFileOrig(a, path)) })).Style(s.SingleLine(true))
+				})
 			})
 		})
+	}).Select(chosen).Label(locales.GitChangedFiles()).Style(s.Grow(1), s.MinHeight(0), s.Gap(t.Space(uikit.SpaceHair)))
+	// The chosen row is the diff's file; a row the refresh dropped leaves the
+	// diff on the last one it showed.
+	ui.Watch(chosen.Get, func(path, _ string) {
+		if path != "" && path != a.git.chosen {
+			a.chooseGitFile(path)
+			changed()
+		}
 	})
-	c.SetTheme(t)
-	if list.Changed() && choice >= 0 && choice < len(files) && files[choice].Path != a.git.chosen {
-		a.chooseGitFile(files[choice].Path)
+}
+
+// selection is the list's chosen file, keyed by path; it is made on first use,
+// so a command that moves the choice and the page that shows it share it.
+func (g *gitPanel) selection() *ui.Signal[string] {
+	if g.selected == nil {
+		g.selected = ui.NewSignal(g.chosen)
 	}
+	return g.selected
+}
+
+// gitFileChecked is one row's commit checkbox: a signal over the file the
+// row names, kept in step both ways, since a refresh replaces the slice the
+// row was made from.
+func gitFileChecked(a *app, path string) *ui.Signal[bool] {
+	sel := ui.NewSignal(gitFileSelected(a, path))
+	ui.Watch(sel.Get, func(v, _ bool) {
+		if i := gitFileIndex(a, path); i >= 0 && a.git.files[i].Selected != v {
+			a.git.files[i].Selected = v
+			changed()
+		}
+	})
+	ui.Watch(see(func() bool { return gitFileSelected(a, path) }), func(v, _ bool) {
+		if v != sel.Peek() {
+			sel.Set(v)
+		}
+	})
+	return sel
+}
+
+// gitFileIndex is the row of the change at path, or -1 once it is gone.
+func gitFileIndex(a *app, path string) int {
+	return slices.IndexFunc(a.git.files, func(f gitFile) bool { return f.Path == path })
+}
+
+func gitFileSelected(a *app, path string) bool {
+	if i := gitFileIndex(a, path); i >= 0 {
+		return a.git.files[i].Selected
+	}
+	return false
+}
+
+func gitFileOrig(a *app, path string) string {
+	if i := gitFileIndex(a, path); i >= 0 {
+		return a.git.files[i].Orig
+	}
+	return ""
+}
+
+func gitFilePath(a *app, path string) string {
+	if i := gitFileIndex(a, path); i >= 0 {
+		return a.git.files[i].Path
+	}
+	return path
 }
 
 func (a *app) gitHasSelection() bool {
@@ -419,16 +491,15 @@ func gitStatusLabel(code string) string {
 	}
 }
 
-func gitStatusColor(t *ui.Theme, code string) ui.Color {
-	p := uikit.Colors(t)
+func gitStatusColor(code string) s.Color {
 	switch {
 	case code == "??" || gitLetter(code) == "A":
-		return p.Success
+		return uikit.P.Success
 	case gitLetter(code) == "D" || gitLetter(code) == "!":
-		return p.Danger
+		return uikit.P.Danger
 	case gitLetter(code) == "R" || gitLetter(code) == "C":
-		return p.Info
+		return uikit.P.Info
 	default:
-		return p.Warning
+		return uikit.P.Warning
 	}
 }

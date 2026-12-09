@@ -8,7 +8,6 @@ import (
 
 	"github.com/baba983/vscroxy/internal/graphql"
 	"github.com/baba983/vscroxy/internal/inspect"
-	"github.com/egoist/mygo/ui"
 )
 
 type columnSource struct {
@@ -51,9 +50,14 @@ func (r *columnReader) stop() {
 	r.cancel, r.answers, r.queue = nil, nil, nil
 }
 
-func (a *app) syncColumnValues(c *ui.Context) {
+func (a *app) syncColumnValues() {
+	// It runs before a tick, also one a test starts outside the window.
+	c := a.uiContext.Load()
+	if c == nil {
+		return
+	}
 	r := &a.columnRead
-	changed := false
+	updated := false
 	if r.answers != nil {
 		select {
 		case answers := <-r.answers:
@@ -63,7 +67,7 @@ func (a *app) syncColumnValues(c *ui.Context) {
 				answer.cell.value, answer.cell.problem, answer.cell.pending = answer.value, answer.problem, false
 				answer.cell.operations = answer.operations
 			}
-			changed = true
+			updated = true
 		default:
 		}
 	}
@@ -107,7 +111,6 @@ func (a *app) syncColumnValues(c *ui.Context) {
 		ctx, cancel := context.WithCancel(context.Background())
 		answers := make(chan []columnAnswer, 1)
 		r.cancel, r.answers = cancel, answers
-		services := c.Services()
 		go guarded(func() {
 			results := make([]columnAnswer, 0, len(jobs))
 			for _, job := range jobs {
@@ -142,15 +145,17 @@ func (a *app) syncColumnValues(c *ui.Context) {
 			}
 			select {
 			case answers <- results:
-				services.Invalidate()
+				a.invalidate()
 			case <-ctx.Done():
 			}
 		})
 	}
 	if r.answers != nil {
-		c.After(50 * time.Millisecond)
+		// Look again while a worker has the batch: the tick shows what it
+		// brought, and this keeps asking until it answers.
+		c.After(50*time.Millisecond, changed)
 	}
-	if changed {
+	if updated {
 		a.applyFilter() // sorting follows the values, not worker completion order
 	}
 }

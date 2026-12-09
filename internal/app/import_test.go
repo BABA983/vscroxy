@@ -429,7 +429,7 @@ func TestSaveChosenRowsToCollection(t *testing.T) {
 	for id := range 4 {
 		a.chosen.Add(id + 1)
 	}
-	tt := ui.NewTester(a.view, 1200, 760)
+	tt := newTester(t, a.view, 1200, 760)
 	if err := tt.RightClick("api.example.com/login"); err != nil {
 		t.Fatal(err)
 	}

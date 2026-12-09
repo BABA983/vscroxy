@@ -30,8 +30,8 @@ func TestInputHistoryScreenshots(t *testing.T) {
 			a.appearance = appearance
 			d.composeURL = ""
 			a.urlHistory.add(recalled)
-			tt := ui.NewTester(a.view, 1280, 720)
-			tt.SetLocale("en-US")
+			tt := newTester(t, a.view, 1280, 720)
+			setLocale(t, tt, "en-US")
 			tt.SetDark(dark)
 			tt.SetScale(2)
 			tt.Frame()

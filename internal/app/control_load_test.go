@@ -3,6 +3,7 @@ package app
 import (
 	"encoding/json/v2"
 	"fmt"
+	"github.com/egoist/mygo/ui"
 	"maps"
 	"net/http"
 	"net/http/httptest"
@@ -23,7 +24,7 @@ func TestDesktopControlLoadUsesSavedSnapshotsWithoutPersistence(t *testing.T) {
 		fmt.Fprint(w, `{"ok":true}`)
 	}))
 	defer upstream.Close()
-	a := &app{srv: requestProxy(t), activeEnv: "local", envs: []environment{{Name: "local", Current: map[string]string{"token": secret}}}, folders: []request.Folder{{Path: "API", Auth: request.Auth{Type: "Bearer", Token: "{{token}}"}}}}
+	a := &app{chosen: ui.NewSet[int](), srv: requestProxy(t), activeEnv: "local", envs: []environment{{Name: "local", Current: map[string]string{"token": secret}}}, folders: []request.Folder{{Path: "API", Auth: request.Auth{Type: "Bearer", Token: "{{token}}"}}}}
 	a.requests = []savedRequest{{ID: "one", Collection: "API", Method: "GET", URL: upstream.URL, Auth: request.Auth{Type: request.AuthInherit}, Post: `pm.environment.set("new", "private"); pm.globals.set("global", "private"); pm.execution.setNextRequest(null);`}}
 	client := desktopClient(t, a)
 	var job struct {
@@ -56,7 +57,7 @@ func TestDesktopControlLoadUsesSavedSnapshotsWithoutPersistence(t *testing.T) {
 }
 
 func TestDesktopControlLoadValidationAndBusyGuards(t *testing.T) {
-	a := &app{srv: requestProxy(t), requests: []savedRequest{{ID: "one", Collection: "API", URL: "http://must-not-run.invalid"}}}
+	a := &app{chosen: ui.NewSet[int](), srv: requestProxy(t), requests: []savedRequest{{ID: "one", Collection: "API", URL: "http://must-not-run.invalid"}}}
 	client := desktopClient(t, a)
 	base := map[string]any{"collection": "API", "users": 1, "durationSeconds": 1, "confirm": true}
 	for _, change := range []map[string]any{
@@ -97,7 +98,7 @@ func TestDesktopControlLoadCancelAndQuit(t *testing.T) {
 				<-r.Context().Done()
 			}))
 			defer upstream.Close()
-			a := &app{srv: requestProxy(t), requests: []savedRequest{{ID: "one", Collection: "API", URL: upstream.URL}}}
+			a := &app{chosen: ui.NewSet[int](), srv: requestProxy(t), requests: []savedRequest{{ID: "one", Collection: "API", URL: upstream.URL}}}
 			client := desktopClient(t, a)
 			var job struct {
 				ID string `json:"id"`

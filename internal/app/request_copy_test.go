@@ -7,6 +7,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/baba983/vscroxy/internal/request"
 	"github.com/egoist/mygo/ui"
@@ -31,7 +32,7 @@ func TestRequestCopyCapturedMenu(t *testing.T) {
 			a.flows[0].method = "POST"
 			a.flows[0].reqHeader = http.Header{"Content-Type": {"application/json"}, "X-Original": {"captured"}}
 			a.flows[0].reqFile, a.flows[0].reqBody, a.flows[0].reqSize = path, "preview-only", len(body)
-			tt := ui.NewTester(a.view, 960, 600)
+			tt := newTester(t, a.view, 960, 600)
 			if err := tt.Click("Copy as…"); err != nil {
 				t.Fatal(err)
 			}
@@ -45,7 +46,7 @@ func TestRequestCopyCapturedMenu(t *testing.T) {
 			// A failed export must not replace the previous clipboard contents.
 			a.flows[0].reqFile = path + ".missing"
 			a.liveFor = 0
-			tt.Frame()
+			step(tt)
 			if err := tt.Click("Copy as…"); err != nil {
 				t.Fatal(err)
 			}
@@ -67,7 +68,7 @@ func TestRequestCopyUsesActiveDraftWithoutExecution(t *testing.T) {
 	d.composeHeaders, d.composeBody = "Content-Type: application/json", `{"token":"{{token}}"}`
 	d.headerRows, d.headerFor = parseHeaderRows(d.composeHeaders), d.composeHeaders
 	d.composePre = `throw new Error("must not run")`
-	tt := ui.NewTester(a.view, 1280, 800)
+	tt := newTester(t, a.view, 1280, 800)
 	if err := tt.Click("Request options"); err != nil {
 		t.Fatal(err)
 	}
@@ -94,8 +95,8 @@ func TestRequestCopyHAR(t *testing.T) {
 	a := workspaceApp()
 	flows := []flow{{id: 7, method: "POST", url: "https://user:password@example.test/a?secret=query-value", reqHeader: http.Header{"Authorization": {"Bearer synthetic-secret"}}, reqBody: "request-secret", respHeader: http.Header{"Set-Cookie": {"session=synthetic-cookie"}}, resFile: path, resBody: "preview", resSize: len(body), status: 201}, a.flows[0]}
 	// The same menu supports imported/session flows, not just live IDs.
-	tt := ui.NewTester(func(c *ui.Context) {
-		ui.Button(c, "Copy").PopoverMenuButton(func(m *ui.Menu) { actionMenu(m, copyAsMenu(a.captureCopyActions(c, flows)).items) })
+	tt := newTester(t, func() {
+		ui.Button("Copy").PopoverMenuButton(func(m *ui.Menu) { actionMenu(m, copyAsMenu(a.captureCopyActions(flows)).items) })
 	}, 960, 600)
 	for _, raw := range []bool{false, true} {
 		if err := tt.Click("Copy"); err != nil {
@@ -154,7 +155,7 @@ func TestRequestCopyCodeDialog(t *testing.T) {
 			openDraft(a, f)
 			a.code.language = language
 			a.openCode()
-			tt := ui.NewTester(a.view, 960, 600)
+			tt := newTester(t, a.view, 960, 600)
 			if language == "cURL (CMD)" {
 				if !tt.HasText("CMD export requires ASCII without delayed-expansion markers and at most 8000 characters; use Bash or PowerShell instead") {
 					t.Fatal("missing controlled CMD error")
@@ -171,6 +172,11 @@ func TestRequestCopyCodeDialog(t *testing.T) {
 					t.Fatal("code dialog did not copy code")
 				}
 			}
+			// The copy's toast sits over the footer's buttons until it
+			// times out, and resting on it keeps it up: the pointer moves
+			// off, and the dialog closes once the toast has gone.
+			tt.MoveTo(ui.Point{X: 40, Y: 40})
+			tt.Advance(5 * time.Second)
 			if err := tt.Click("Close"); err != nil {
 				t.Fatal(err)
 			}
@@ -235,7 +241,10 @@ func TestCaptureCanGenerateCodeWithoutOpeningADraft(t *testing.T) {
 	if a.requestDocument == nil {
 		t.Fatal("the selected capture did not open as a request document")
 	}
-	if x := pick(a.actions(nil), "request.code"); !x.enabled {
+	// The commands are built in the window, as its menus and shortcuts read
+	// them; a window is made so the same list can be asked here.
+	newTester(t, a.view, 1280, 800)
+	if x := pick(a.actions(), "request.code"); !x.enabled {
 		t.Fatalf("Generate code is unavailable for a capture: %s", x.why())
 	}
 }
@@ -258,7 +267,7 @@ func TestGeneratedCodeOmitsNTLMAuth(t *testing.T) {
 		}
 	}
 	a.openCode()
-	tt := ui.NewTester(a.view, 1280, 800)
+	tt := newTester(t, a.view, 1280, 800)
 	tt.Frame()
 	if !tt.HasText("NTLM needs the server’s challenge on one connection") {
 		t.Fatalf("the code dialog does not explain the missing auth: %v", tt.Texts())

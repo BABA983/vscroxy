@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"github.com/baba983/vscroxy/internal/uikit"
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"golang.org/x/text/encoding/simplifiedchinese"
 )
@@ -42,14 +43,15 @@ func TestBodyGBKEncodingScreenshots(t *testing.T) {
 			a.bodyModes(a.flows[0], 0) // initialize the per-side cache bodySideView expects
 			a.bodyMode[0] = 0          // Auto must choose the decoded text view
 
-			tt := ui.NewTester(func(c *ui.Context) {
+			tt := newTester(t, func() {
+				c := ui.Current()
 				th := uikit.Theme(dark)
 				c.SetTheme(th)
-				ui.Column(c).Fill().Background(th.Background).Padding(16).Children(func() {
-					a.bodySideView(c, a.flows[0], 0)
+				ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill), s.Background(th.Background), s.Padding(16)).Children(func() {
+					a.bodySideView(a.flows[0], 0)
 				})
 			}, 1200, 700)
-			tt.SetLocale("en-US")
+			setLocale(t, tt, "en-US")
 			tt.SetScale(2)
 			tt.Frame()
 			if !tt.HasText("Encoding: GBK") {

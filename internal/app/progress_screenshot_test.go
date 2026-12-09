@@ -57,8 +57,8 @@ func TestProgressScreenshots(t *testing.T) {
 			if p := a.progressSnapshot(progressWindow); !p.active {
 				t.Fatalf("no Window progress snapshot: %+v", a.notices)
 			}
-			tt := ui.NewTester(a.view, 1280, 800)
-			tt.SetLocale("en-US")
+			tt := newTester(t, a.view, 1280, 800)
+			setLocale(t, tt, "en-US")
 			tt.SetDark(dark)
 			tt.SetScale(2)
 			tt.Frame()
@@ -74,12 +74,12 @@ func TestProgressScreenshots(t *testing.T) {
 			a := workspaceApp()
 			a.dismissedNotices = []string{updateNoticeID}
 			a.settingsOpen, a.settingsTab, a.settingsChoice = true, 0, "0"
-			tt := ui.NewTester(a.view, 1100, 760)
-			tt.SetLocale("en-US")
+			tt := newTester(t, a.view, 1100, 760)
+			setLocale(t, tt, "en-US")
 			tt.SetDark(dark)
 			tt.SetScale(2)
 			tt.Frame()
-			tt.Scroll(800, 500, 0, 700)
+			tt.Scroll(ui.Point{X: 800, Y: 500}, 0, 700)
 			tt.Frame()
 			label, ok := tt.Find(locales.DismissedNotices())
 			if !ok {

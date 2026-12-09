@@ -7,11 +7,11 @@ import (
 	"io"
 	"os"
 	"strings"
-	"time"
 
 	"github.com/baba983/vscroxy/internal/inspect"
 	"github.com/baba983/vscroxy/internal/uikit"
 	"github.com/baba983/vscroxy/locales"
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/editor"
 )
@@ -86,7 +86,9 @@ func (j *bodyInspection) stop() {
 	j.cancel, j.answers = nil, nil
 }
 
-func (j *bodyInspection) start(services ui.Services, read func(context.Context) inspectionResult) {
+// start runs read off the UI thread and calls notify, which ticks the model,
+// when the answer is in.
+func (j *bodyInspection) start(notify func(), read func(context.Context) inspectionResult) {
 	j.stop()
 	j.result, j.problem, j.body = nil, "", nil
 	ctx, cancel := context.WithCancel(context.Background())
@@ -96,15 +98,16 @@ func (j *bodyInspection) start(services ui.Services, read func(context.Context) 
 		result := read(ctx)
 		select {
 		case answers <- result:
-			services.Invalidate()
+			notify()
 		case <-ctx.Done():
 		}
 	})
 }
 
-func (j *bodyInspection) poll(c *ui.Context) {
+// poll takes an answer that has arrived, and reports whether it did.
+func (j *bodyInspection) poll() bool {
 	if j.answers == nil {
-		return
+		return false
 	}
 	select {
 	case result := <-j.answers:
@@ -115,9 +118,23 @@ func (j *bodyInspection) poll(c *ui.Context) {
 			j.body = result.body
 			j.result = &editor.State{Buffer: editor.NewBuffer(result.text), ReadOnly: true, SoftWrap: true, NoScrollPastEnd: true, Label: locales.InspectionResult()}
 		}
+		return true
 	default:
-		c.After(50 * time.Millisecond)
+		return false
 	}
+}
+
+// inspectProgress follows a bodyInspection from a view: each tick takes an
+// answer's arrival, and the signal it returns changes then, for a DynamicOn
+// to rebuild what the answer shows.
+func inspectProgress(j *bodyInspection) *ui.Signal[uint64] {
+	progress := ui.NewSignal(uint64(0))
+	ui.Watch(modelRev.Get, func(_, _ uint64) {
+		if j.poll() {
+			progress.Set(progress.Peek() + 1)
+		}
+	})
+	return progress
 }
 
 type jsonQueryInspector struct {
@@ -132,71 +149,88 @@ type jsonQueryInspector struct {
 func (a *app) openJSONQuery(source inspectionBody) {
 	a.jsonQuery.job.stop()
 	a.jsonQuery = jsonQueryInspector{open: true, dialect: "JSONPath", expression: "$", source: source}
+	a.invalidate()
 }
 
-func (a *app) jsonQueryModal(c *ui.Context) {
+func (a *app) jsonQueryModal() {
+	c := ui.Current()
 	u := &a.jsonQuery
-	if !u.open {
-		u.job.stop()
-		return
-	}
-	u.job.poll(c)
-	t := c.Theme()
-	_, height := c.Size()
-	uikit.Modal(c, &u.open, locales.QueryJson2(), func() {
-		uikit.DialogColumn(c, uikit.DialogLarge).Height(min(570, height-70)).Children(func() {
-			uikit.DialogTitle(c, locales.QueryJson2())
-			ui.Row(c).Gap(t.Space(uikit.SpaceM)).AlignItems(ui.Center).Children(func() {
-				before := u.dialect
-				uikit.Select(c, &u.dialect, []string{"JSONPath", "jq"}).Label(locales.QueryDialect()).Width(uikit.WidthPicker)
-				if before != u.dialect {
-					u.job.stop()
-					u.job.result, u.job.problem = nil, ""
-				}
-				uikit.Meta(c, locales.ReadOnlySnapshot1Mib()).Grow(1)
-			})
-			uikit.Meta(c, locales.JsonpathItemsPrice10Jq()).FillWidth()
-			ui.Column(c).Height(76).Children(func() {
-				before := u.expression
-				authoredText(c, &u.expression, &u.expressionEditor, &u.seen, locales.JsonQueryExpression(), "")
-				if before != u.expression {
-					u.job.stop()
-					u.job.result, u.job.problem = nil, ""
-				}
-			})
-			if u.job.problem != "" {
-				uikit.ErrorText(c, u.job.problem).FillWidth()
+	open := bound(&u.open)
+	ui.Watch(open.Get, func(on, before bool) {
+		if !on && before {
+			u.job.stop()
+		}
+	})
+	size := c.Size()
+	t := ui.Untrack(c.Theme)
+	title := locales.QueryJson2()
+	uikit.Modal(open, title, func() {
+		// The query's answer arrives on a tick; the expression and its editor
+		// stay outside what the answer remakes, so the caret keeps its place.
+		state := ui.NewSignal(uint64(0))
+		ui.Watch(modelRev.Get, func(_, _ uint64) {
+			if u.job.poll() {
+				state.Set(state.Peek() + 1)
 			}
-			if u.job.result != nil {
-				if u.job.result.Buffer.Len() == 0 {
-					uikit.Hint(c, locales.NoResultsEmptyJqStream())
-				}
-				requestCodeEditor(c, u.job.result)
-			} else {
-				hint := locales.QueryPreviewHint()
-				if u.job.answers != nil {
-					hint = locales.RunningQuery()
-				}
-				uikit.Hint(c, hint).Grow(1).FillWidth()
+		})
+		dialect := bound(&u.dialect)
+		ui.Watch(dialect.Get, func(value, before string) {
+			if value == before {
+				return
 			}
-			uikit.Meta(c, locales.SafeSubsetNoModulesExternal()).FillWidth()
-			uikit.DialogFooter(c).Children(func() {
-				ui.Row(c).Disabled(u.job.result == nil).Children(func() {
-					if uikit.SecondaryButton(c, locales.CopyResults()).Clicked() {
-						c.Services().WriteClipboard(u.job.result.Buffer.String())
+			u.job.stop()
+			u.job.result, u.job.problem = nil, ""
+			state.Set(state.Peek() + 1)
+			changed()
+		})
+		uikit.DialogColumn(uikit.DialogLarge).Style(s.Height(see(func() float32 { return min(570, size.Get().Height-70) }))).Children(func() {
+			uikit.DialogTitle(title)
+			ui.Row().Style(s.Gap(t.Space(uikit.SpaceM)), s.Align(s.Center)).Children(func() {
+				uikit.Select(dialect, []string{"JSONPath", "jq"}).Label(locales.QueryDialect()).Style(s.Width(uikit.WidthPicker))
+				uikit.Meta(locales.ReadOnlySnapshot1Mib()).Style(s.Grow(1))
+			})
+			uikit.Meta(locales.JsonpathItemsPrice10Jq()).Style(s.Width(s.Fill))
+			ui.Column().Style(s.Height(76)).Children(func() {
+				authoredText(&u.expression, &u.expressionEditor, &u.seen, locales.JsonQueryExpression(), "")
+			})
+			ui.DynamicOn(state.Get, func(uint64) {
+				if u.job.problem != "" {
+					uikit.ErrorText(u.job.problem).Style(s.Width(s.Fill))
+				}
+				if u.job.result != nil {
+					if u.job.result.Buffer.Len() == 0 {
+						uikit.Hint(locales.NoResultsEmptyJqStream())
 					}
+					requestCodeEditor(u.job.result)
+				} else {
+					hint := locales.QueryPreviewHint()
+					if u.job.answers != nil {
+						hint = locales.RunningQuery()
+					}
+					uikit.Hint(hint).Style(s.Grow(1), s.Width(s.Fill))
+				}
+			})
+			uikit.Meta(locales.SafeSubsetNoModulesExternal()).Style(s.Width(s.Fill))
+			uikit.DialogFooter().Children(func() {
+				ui.Row().Disabled(see(func() bool { return u.job.result == nil })).Children(func() {
+					uikit.SecondaryButton(locales.CopyResults()).OnClick(act(func() {
+						if u.job.result != nil {
+							c.WriteClipboard(u.job.result.Buffer.String())
+						}
+					}))
 				})
-				ui.Spacer(c)
-				if u.job.answers != nil && uikit.SecondaryButton(c, locales.CancelQuery()).Clicked() {
-					u.job.stop()
-					u.job.problem = locales.QueryCancelled()
-				}
-				if uikit.SecondaryButton(c, locales.Close()).Clicked() {
-					u.open = false
-				}
-				if uikit.PrimaryButton(c, locales.RunQuery()).Clicked() {
+				ui.Spacer()
+				ui.Show(seeing(func() bool { return u.job.answers != nil }), func() {
+					uikit.SecondaryButton(locales.CancelQuery()).OnClick(act(func() {
+						u.job.stop()
+						u.job.problem = locales.QueryCancelled()
+						state.Set(state.Peek() + 1)
+					}))
+				})
+				uikit.SecondaryButton(locales.Close()).OnClick(func() { open.Set(false) })
+				uikit.PrimaryButton(locales.RunQuery()).OnClick(act(func() {
 					source, dialect, expression := u.source, u.dialect, u.expression
-					u.job.start(c.Services(), func(ctx context.Context) inspectionResult {
+					u.job.start(a.invalidate, func(ctx context.Context) inspectionResult {
 						input, err := source.read(ctx)
 						if err != nil {
 							return inspectionResult{err: err}
@@ -204,18 +238,16 @@ func (a *app) jsonQueryModal(c *ui.Context) {
 						text, err := inspect.Query(ctx, dialect, expression, input)
 						return inspectionResult{text: text, err: err}
 					})
-				}
+				}))
 			})
 		})
 	})
-	if !u.open {
-		u.job.stop()
-	}
 }
 
 // jsonQueryPanel is the query bar beside the JSON tree: the expression, its
 // results and saved queries, without leaving the tree.
-func (a *app) jsonQueryPanel(c *ui.Context, side int) {
+func (a *app) jsonQueryPanel(side int) {
+	c := ui.Current()
 	f, ok := a.current()
 	if !ok {
 		return
@@ -227,80 +259,97 @@ func (a *app) jsonQueryPanel(c *ui.Context, side int) {
 		u.source = source
 		u.job.result, u.job.problem = nil, ""
 	}
-	u.job.poll(c)
-	t := c.Theme()
-	panel := ui.Column(c).MinHeight(0).Gap(t.Space(uikit.SpaceXS)).Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceM)).Background(uikit.Colors(t).Window)
-	if a.paneWidth(c) >= 620 {
-		panel.Width(300)
-	} else {
-		panel.FillWidth()
-	}
+	state := ui.NewSignal(uint64(0))
+	ui.Watch(modelRev.Get, func(_, _ uint64) {
+		if u.job.poll() {
+			state.Set(state.Peek() + 1)
+		}
+	})
+	t := ui.Untrack(c.Theme)
+	panel := ui.Column().Style(s.MinHeight(0), s.Gap(t.Space(uikit.SpaceXS)), s.Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceM)), s.Background(uikit.P.Window),
+		s.Width(func() s.Length {
+			if a.paneWidth() >= 620 {
+				return 300
+			}
+			return s.Fill
+		}))
 	panel.Children(func() {
-		ui.Row(c).Gap(t.Space(uikit.SpaceXS)).AlignItems(ui.Center).Children(func() {
-			before := u.dialect
-			uikit.Select(c, &u.dialect, []string{"JSONPath", "jq"}).Label(locales.QueryDialect()).Width(uikit.WidthNarrow)
-			if before != u.dialect {
-				u.job.stop()
-				u.job.result, u.job.problem = nil, ""
+		dialect := bound(&u.dialect)
+		ui.Watch(dialect.Get, func(value, before string) {
+			if value == before {
+				return
 			}
-			ui.Spacer(c)
-			if uikit.PrimaryButton(c, locales.RunQuery()).Clicked() {
-				a.runTreeQuery(c)
-			}
-		})
-		before := u.expression
-		uikit.Input(c, &u.expression).Label(locales.Query()).Placeholder(locales.QueryPlaceholder()).Font(uikit.FontMono).FillWidth()
-		if before != u.expression {
 			u.job.stop()
 			u.job.result, u.job.problem = nil, ""
-		}
-		ui.Row(c).Gap(t.Space(uikit.SpaceXS)).AlignItems(ui.Center).Children(func() {
-			uikit.MenuSelect(c, cmp.Or(u.saved, locales.SavedQuery()), func(m *ui.Menu) {
+			state.Set(state.Peek() + 1)
+			changed()
+		})
+		ui.Row().Style(s.Gap(t.Space(uikit.SpaceXS)), s.Align(s.Center)).Children(func() {
+			uikit.Select(dialect, []string{"JSONPath", "jq"}).Label(locales.QueryDialect()).Style(s.Width(uikit.WidthNarrow))
+			ui.Spacer()
+			uikit.PrimaryButton(locales.RunQuery()).OnClick(act(a.runTreeQuery))
+		})
+		expression := bound(&u.expression)
+		ui.Watch(expression.Get, func(value, before string) {
+			if value == before {
+				return
+			}
+			u.job.stop()
+			u.job.result, u.job.problem = nil, ""
+			state.Set(state.Peek() + 1)
+			changed()
+		})
+		uikit.Input(expression).Placeholder(locales.QueryPlaceholder()).Label(locales.Query()).Style(s.Font(uikit.FontMono), s.Width(s.Fill))
+		ui.Row().Style(s.Gap(t.Space(uikit.SpaceXS)), s.Align(s.Center)).Children(func() {
+			uikit.MenuSelect(cmp.Or(u.saved, locales.SavedQuery()), func(m *ui.Menu) {
 				for _, q := range a.queries {
-					if m.Item(q.Name).Radio(q.Name == u.saved).Chosen() {
+					m.Item(q.Name).Radio(q.Name == u.saved).OnClick(act(func() {
 						u.saved, u.dialect, u.expression = q.Name, q.Dialect, q.Expression
 						u.job.stop()
 						u.job.result, u.job.problem = nil, ""
-					}
+						state.Set(state.Peek() + 1)
+					}))
 				}
-			}).Grow(1)
-			if uikit.SecondaryButton(c, locales.Delete()).Disabled(u.saved == "").Clicked() {
+			}).Style(s.Grow(1))
+			uikit.SecondaryButton(locales.Delete()).Disabled(see(func() bool { return u.saved == "" })).OnClick(act(func() {
 				a.deleteQuery(u.saved)
 				u.saved = ""
-			}
+			}))
 		})
-		ui.Row(c).Gap(t.Space(uikit.SpaceXS)).AlignItems(ui.Center).Children(func() {
-			uikit.Input(c, &u.name).Label(locales.QueryName()).Placeholder(locales.Name()).Width(uikit.WidthPicker)
-			if uikit.SecondaryButton(c, locales.Save()).Disabled(u.name == "" || u.expression == "").Clicked() {
+		ui.Row().Style(s.Gap(t.Space(uikit.SpaceXS)), s.Align(s.Center)).Children(func() {
+			uikit.Input(bound(&u.name)).Placeholder(locales.Name()).Label(locales.QueryName()).Style(s.Width(uikit.WidthPicker))
+			uikit.SecondaryButton(locales.Save()).Disabled(see(func() bool { return u.name == "" || u.expression == "" })).OnClick(act(func() {
 				if a.saveQuery(u.name, u.dialect, u.expression) {
 					u.saved, u.name = strings.TrimSpace(u.name), ""
 				}
+			}))
+		})
+		ui.Show(see(func() bool { return a.queriesProblem != "" }), func() {
+			uikit.ErrorText(see(func() string { return a.queriesProblem })).Style(s.MaxLines(3))
+		})
+		ui.Show(see(func() bool { return u.job.problem != "" }), func() {
+			uikit.ErrorText(see(func() string { return u.job.problem })).Style(s.MaxLines(3))
+		})
+		ui.DynamicOn(state.Get, func(uint64) {
+			if u.job.result != nil {
+				ui.Box().Style(s.Grow(1), s.MinHeight(80), s.Width(s.Fill)).Children(func() { requestCodeEditor(u.job.result) })
+			} else if u.job.answers != nil {
+				uikit.Hint(locales.RunningQuery())
+			} else {
+				uikit.Hint(locales.RunToPreviewResults())
 			}
 		})
-		if a.queriesProblem != "" {
-			uikit.ErrorText(c, a.queriesProblem).MaxLines(3)
-		}
-		if u.job.problem != "" {
-			uikit.ErrorText(c, u.job.problem).MaxLines(3)
-		}
-		if u.job.result != nil {
-			ui.Box(c).Grow(1).MinHeight(80).FillWidth().Children(func() { requestCodeEditor(c, u.job.result) })
-		} else if u.job.answers != nil {
-			uikit.Hint(c, locales.RunningQuery())
-		} else {
-			uikit.Hint(c, locales.RunToPreviewResults())
-		}
 	})
 }
 
 // runTreeQuery runs the inline panel's expression on its immutable body.
-func (a *app) runTreeQuery(c *ui.Context) {
+func (a *app) runTreeQuery() {
 	u := &a.treeQuery
 	if u.source.text == "" && u.source.file == "" && u.source.size == 0 {
 		return
 	}
 	source, dialect, expression := u.source, u.dialect, u.expression
-	u.job.start(c.Services(), func(ctx context.Context) inspectionResult {
+	u.job.start(a.invalidate, func(ctx context.Context) inspectionResult {
 		input, err := source.read(ctx)
 		if err != nil {
 			return inspectionResult{err: err}

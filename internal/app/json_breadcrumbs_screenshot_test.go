@@ -10,6 +10,7 @@ import (
 
 	"github.com/baba983/vscroxy/internal/uikit"
 	"github.com/baba983/vscroxy/locales"
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 )
 
@@ -43,15 +44,18 @@ func TestBreadcrumbScreenshots(t *testing.T) {
 				a.syncDetail()
 				a.bodyModes(a.flows[0], 0)
 				a.bodyMode[0] = 1
-				view := func(c *ui.Context) {
+				view := func() {
+					c := ui.Current()
+					lastWindow.Store(c)
+					c.SetMenuPresentation(ui.PopoverMenus)
 					th := uikit.Theme(dark)
 					c.SetTheme(th)
-					ui.Column(c).Fill().Background(th.Background).Padding(16).Children(func() {
-						a.bodySideView(c, a.flows[0], 0)
+					ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill), s.Background(th.Background), s.Padding(16)).Children(func() {
+						a.bodySideView(a.flows[0], 0)
 					})
 				}
-				tt := ui.NewTester(view, 1100, 640)
-				tt.SetLocale("en-US")
+				tt := newTester(t, view, 1100, 640)
+				setLocale(t, tt, "en-US")
 				tt.SetScale(2)
 				tt.Frame()
 				text := a.bodyText[0].Buffer.String()
@@ -60,7 +64,7 @@ func TestBreadcrumbScreenshots(t *testing.T) {
 					t.Fatalf("no key in %q", text)
 				}
 				a.bodyText[0].Select(pos+3, pos+3)
-				tt.Frame()
+				step(tt)
 				if menu {
 					if err := tt.Click(locales.JsonBreadcrumbSiblingFor("[0]")); err != nil {
 						t.Fatal(err)

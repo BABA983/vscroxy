@@ -10,6 +10,7 @@ import (
 	"github.com/baba983/vscroxy/internal/store"
 	"github.com/baba983/vscroxy/internal/uikit"
 	"github.com/baba983/vscroxy/locales"
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 )
 
@@ -137,52 +138,69 @@ func (a *app) applyBreakTemplate(t bpTemplate) {
 
 // breakTemplates is the dialog's line of template controls. With nothing
 // saved for this phase it is one quiet button.
-func (a *app) breakTemplates(c *ui.Context, t *ui.Theme, valid bool) {
+func (a *app) breakTemplates(t *ui.Theme, valid bool) {
 	phase := phaseLabel(a.bp.Phase)
-	var mine []bpTemplate
-	for _, o := range a.bpTemplates {
-		if o.Phase == phase {
-			mine = append(mine, o)
+	// The templates of this phase, as the menu shows them: the list is read
+	// as the menu opens, so one saved while the dialog shows is there.
+	mine := func() []bpTemplate {
+		var list []bpTemplate
+		for _, o := range a.bpTemplates {
+			if o.Phase == phase {
+				list = append(list, o)
+			}
 		}
+		return list
 	}
-	ui.Row(c).Gap(t.Space(uikit.SpaceM)).AlignItems(ui.Center).Children(func() {
-		if a.bpSaving {
-			input := uikit.Input(c, &a.bpName).Width(uikit.WidthFieldWide).Label(locales.TemplateName()).Placeholder(locales.TemplateName())
-			name := strings.TrimSpace(a.bpName)
-			save := uikit.CompactButton(c, locales.Save()).Disabled(name == "" || !valid)
-			if save.Clicked() || (input.Submitted() && name != "" && valid) {
-				a.saveBreakTemplate(name)
-			}
-			if uikit.CompactButton(c, locales.Cancel()).Clicked() {
-				a.bpSaving = false
-			}
-			return
-		}
-		if len(mine) > 0 {
-			current := locales.NoTemplate()
-			if a.bpTemplate != "" {
-				current = locales.TemplateNamed(a.bpTemplate)
-			}
-			uikit.Tip(c, uikit.MenuSelect(c, current, func(m *ui.Menu) {
-				for _, o := range mine {
-					if m.Item(o.Name).Radio(a.bpTemplate == o.Name).Chosen() {
-						a.applyBreakTemplate(o)
+	ui.Row().Style(s.Gap(t.Space(uikit.SpaceM)), s.Align(s.Center)).Children(func() {
+		// Naming a template is the one state with a text field, so the row is
+		// made anew as it starts and ends, never while the reader types.
+		ui.DynamicOn(seeing(func() bool { return a.bpSaving }).Get, func(saving bool) {
+			if saving {
+				input := uikit.Input(bound(&a.bpName)).Placeholder(locales.TemplateName())
+				input.Style(s.Width(uikit.WidthFieldWide)).Label(locales.TemplateName())
+				// Enter saves when the name and the paused message are valid.
+				input.OnSubmit(act(func() {
+					if name := strings.TrimSpace(a.bpName); name != "" && a.breakpointError() == "" {
+						a.saveBreakTemplate(name)
 					}
+				}))
+				save := uikit.CompactButton(locales.Save()).OnClick(act(func() {
+					if name := strings.TrimSpace(a.bpName); name != "" {
+						a.saveBreakTemplate(name)
+					}
+				}))
+				save.Disabled(see(func() bool { return strings.TrimSpace(a.bpName) == "" || a.breakpointError() != "" }))
+				uikit.CompactButton(locales.Cancel()).OnClick(act(func() { a.bpSaving = false }))
+				return
+			}
+			// A menu appears with the first template of the phase.
+			ui.DynamicOn(seeing(func() int { return len(mine()) }).Get, func(count int) {
+				if count > 0 {
+					uikit.Tip(uikit.MenuSelect(
+						see(func() string {
+							if a.bpTemplate != "" {
+								return locales.TemplateNamed(a.bpTemplate)
+							}
+							return locales.NoTemplate()
+						}),
+						func(m *ui.Menu) {
+							list := mine()
+							for _, o := range list {
+								m.Item(o.Name).Radio(a.bpTemplate == o.Name).OnClick(act(func() { a.applyBreakTemplate(o) }))
+							}
+							m.Separator()
+							m.Submenu(locales.Delete(), func(m *ui.Menu) {
+								for _, o := range mine() {
+									m.Item(o.Name).OnClick(act(func() { a.deleteBreakTemplate(o) }))
+								}
+							})
+						},
+					).Style(s.Height(uikit.HeightRow)).Label(locales.BreakpointTemplate()), locales.FillThisWithSaved(phase))
 				}
-				m.Separator()
-				m.Submenu(locales.Delete(), func(m *ui.Menu) {
-					for _, o := range mine {
-						if m.Item(o.Name).Chosen() {
-							a.deleteBreakTemplate(o)
-						}
-					}
-				})
-			}).Height(uikit.HeightRow).Label(locales.BreakpointTemplate()), locales.FillThisWithSaved(phase))
-		}
-		save := uikit.CompactButton(c, locales.SaveAsTemplate()).Disabled(!valid)
-		uikit.Tip(c, save, locales.KeepThisAsEdited(phase))
-		if save.Clicked() {
-			a.bpSaving, a.bpName = true, a.bpTemplate
-		}
+				save := uikit.CompactButton(locales.SaveAsTemplate()).Disabled(!valid).
+					OnClick(act(func() { a.bpSaving, a.bpName = true, a.bpTemplate }))
+				uikit.Tip(save, locales.KeepThisAsEdited(phase))
+			})
+		})
 	})
 }

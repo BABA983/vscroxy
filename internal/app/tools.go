@@ -7,6 +7,7 @@ package app
 import (
 	"fmt"
 	"net"
+	"slices"
 	"strings"
 	"time"
 	"unicode"
@@ -14,6 +15,7 @@ import (
 	"github.com/baba983/vscroxy/internal/hosts"
 	"github.com/baba983/vscroxy/internal/uikit"
 	"github.com/baba983/vscroxy/locales"
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/editor"
 	"github.com/oneo-me/onevra/source/icons/lucide"
@@ -56,7 +58,7 @@ func toolPages() []struct {
 
 // toolsPageContent is the chosen tool's page beside Settings' categories.
 // It runs the menu command chosen while it was in front, Save, first.
-func (a *app) toolsPageContent(c *ui.Context, t *ui.Theme, active bool) {
+func (a *app) toolsPageContent(t *ui.Theme, active bool) {
 	if a.toolsMenuAction == "request.save" {
 		switch a.toolsPage {
 		case "rules", "mocks":
@@ -78,15 +80,15 @@ func (a *app) toolsPageContent(c *ui.Context, t *ui.Theme, active bool) {
 	top := t.Space(uikit.SpaceXS)
 	switch a.toolsPage {
 	case "rules", "mocks":
-		a.rulesPage(c, t, top, active)
+		a.rulesPage(t, top, active)
 	case "scenarios":
-		a.scenariosPage(c, t, top, active)
+		a.scenariosPage(t, top, active)
 	case "scripts":
-		a.scriptsPage(c, t, top, active)
+		a.scriptsPage(t, top, active)
 	case "git":
-		a.gitPage(c, t, top, active)
+		a.gitPage(t, top, active)
 	default:
-		a.hostProfilesPage(c, t, top)
+		a.hostProfilesPage(t, top)
 	}
 }
 
@@ -94,110 +96,166 @@ var mocksIcon = lucide.Server()
 
 // hostProfilesPage is the profiles in priority order beside the chosen one's
 // hosts file.
-func (a *app) hostProfilesPage(c *ui.Context, t *ui.Theme, top float32) {
+func (a *app) hostProfilesPage(t *ui.Theme, top float32) {
+	c := ui.Current()
+	size := c.Size()
 	h := &a.profiles
-	width, _ := c.Size()
-	listWidth := float32(268)
-	if width < 1000 {
-		listWidth = 220
+	listWidth := func() float32 {
+		if size.Get().Width < 1000 {
+			return 220
+		}
+		return 268
 	}
-	ui.Column(c).Width(listWidth).MinHeight(0).Padding(top, t.Space(uikit.SpaceL), t.Space(uikit.SpaceL), t.Space(uikit.SpaceL)).Gap(t.Space(uikit.SpaceM)).Children(func() {
-		ui.Row(c).Gap(t.Space(uikit.SpaceXS)).AlignItems(ui.Center).Children(func() {
-			uikit.Heading(c, locales.HostProfiles()).TextColor(t.Text).Grow(1)
-			if uikit.RowIconButton(c, locales.NewProfile(), locales.NewProfile(), plusIcon).Clicked() {
+	ui.Column().Style(style.Width(listWidth), style.MinHeight(0), style.Padding(top, t.Space(uikit.SpaceL), t.Space(uikit.SpaceL), t.Space(uikit.SpaceL)), style.Gap(t.Space(uikit.SpaceM))).Children(func() {
+		ui.Row().Style(style.Gap(t.Space(uikit.SpaceXS)), style.Align(style.Center)).Children(func() {
+			uikit.Heading(locales.HostProfiles()).Style(style.TextColor(t.Text), style.Grow(1))
+			uikit.RowIconButton(locales.NewProfile(), locales.NewProfile(), plusIcon).OnClick(act(func() {
 				if a.newProfile("Untitled", "", "") {
 					h.nameFor = "" // the name field takes the new one
 				}
-			}
+			}))
 		})
-		ui.Row(c).Children(func() { a.hostsMode(c) })
-		caption := locales.HigherProfilesWin()
-		if h.set.Exclusive {
-			caption = locales.TurningOneOn()
-		}
-		uikit.Meta(c, caption)
-		if h.problem != nil {
-			uikit.ErrorText(c, locales.ReadOnlyReason(h.problem.Error())).MaxLines(3)
-		}
-		a.profileList(c, t)
-		ui.Row(c).Gap(t.Space(uikit.SpaceM)).Wrap().Children(func() {
-			if uikit.Tip(c, uikit.CompactButton(c, locales.ImportSystemHosts()), locales.CopySystemHosts(hosts.SystemFile())).Clicked() {
-				a.importSystemHosts()
+		ui.Row().Children(func() { a.hostsMode() })
+		ui.DynamicOn(seeing(func() bool { return h.set.Exclusive }).Get, func(exclusive bool) {
+			caption := locales.HigherProfilesWin()
+			if exclusive {
+				caption = locales.TurningOneOn()
 			}
-			if uikit.Tip(c, uikit.CompactButton(c, locales.SubscribeToUrl()), locales.AProfileFetchedFromA()).Clicked() {
+			uikit.Meta(caption)
+		})
+		ui.Show(see(func() bool { return h.problem != nil }), func() {
+			ui.DynamicOn(seeing(func() string {
+				if h.problem == nil {
+					return ""
+				}
+				return h.problem.Error()
+			}).Get, func(problem string) {
+				uikit.ErrorText(locales.ReadOnlyReason(problem)).Style(style.MaxLines(3))
+			})
+		})
+		a.profileList(t)
+		ui.Row().Style(style.Gap(t.Space(uikit.SpaceM)), style.Wrap(true)).Children(func() {
+			uikit.Tip(uikit.CompactButton(locales.ImportSystemHosts()), locales.CopySystemHosts(hosts.SystemFile())).OnClick(act(a.importSystemHosts))
+			uikit.Tip(uikit.CompactButton(locales.SubscribeToUrl()), locales.AProfileFetchedFromA()).OnClick(act(func() {
 				a.newProfile("Subscription", "", "https://")
 				h.nameFor, h.urlFor = "", ""
-			}
+			}))
 		})
 	})
-	ui.Divider(c)
-	ui.Column(c).Grow(1).MinWidth(0).MinHeight(0).Padding(top, t.Space(uikit.SpaceXL), t.Space(uikit.SpaceL), t.Space(uikit.SpaceXL)).Gap(t.Space(uikit.SpaceL)).Children(func() {
-		i, ok := h.chosen()
-		if !ok {
-			uikit.EmptyState(c, locales.NoHostProfiles(), locales.PointHostsAtOtherMachines(), func() {
-				ui.Row(c).Gap(t.Space(uikit.SpaceM)).Children(func() {
-					if uikit.PrimaryButton(c, locales.NewProfile()).Clicked() {
-						a.newProfile("Default", "# address host…, or host = address; add @ App to limit a line to an app\n", "")
-					}
-					if uikit.SecondaryButton(c, locales.ImportSystemHosts()).Clicked() {
-						a.importSystemHosts()
-					}
+	ui.Divider()
+	ui.Column().Style(style.Grow(1), style.MinWidth(0), style.MinHeight(0), style.Padding(top, t.Space(uikit.SpaceXL), t.Space(uikit.SpaceL), t.Space(uikit.SpaceXL)), style.Gap(t.Space(uikit.SpaceL))).Children(func() {
+		ui.DynamicOn(seeing(func() int {
+			i, ok := h.chosen()
+			if ok {
+				return i
+			}
+			return -1
+		}).Get, func(i int) {
+			if i < 0 || i >= len(h.set.Profiles) {
+				uikit.EmptyState(locales.NoHostProfiles(), locales.PointHostsAtOtherMachines(), func() {
+					ui.Row().Style(style.Gap(t.Space(uikit.SpaceM))).Children(func() {
+						uikit.PrimaryButton(locales.NewProfile()).OnClick(act(func() {
+							a.newProfile("Default", "# address host…, or host = address; add @ App to limit a line to an app\n", "")
+						}))
+						uikit.SecondaryButton(locales.ImportSystemHosts()).OnClick(act(a.importSystemHosts))
+					})
 				})
-			})
-			return
-		}
-		a.profileEditor(c, t, i)
+				return
+			}
+			a.profileEditor(t, i)
+		})
 	})
 }
 
 // profileList is the profiles with their switches; dragging a row reorders
 // them, which decides which wins.
-func (a *app) profileList(c *ui.Context, t *ui.Theme) {
+func (a *app) profileList(t *ui.Theme) {
 	h := &a.profiles
-	conflicts := a.profileConflicts()
-	h.list.Selected = &h.choice
-	h.list.Key = func(i int) any { return h.set.Profiles[i].Name }
-	h.list.Label = func(i int) string { return h.set.Profiles[i].Name }
-	h.list.Reorder = a.moveProfiles
-	var run func()
-	uikit.DataList(c, &h.list, len(h.set.Profiles), func(row ui.ListRow) {
-		p := h.set.Profiles[row.Index]
-		r := ui.Row(c).Height(uikit.HeightTabs).Padding(0, t.Space(uikit.SpaceM)).Gap(t.Space(uikit.SpaceM)).AlignItems(ui.Center)
+	chosen := following(func() string {
+		if i, ok := h.chosen(); ok {
+			return h.set.Profiles[i].Name
+		}
+		return ""
+	}, func(name string) {
+		if i := slices.IndexFunc(h.set.Profiles, func(p hosts.Profile) bool { return p.Name == name }); i >= 0 {
+			h.choice = i
+		}
+	})
+	list := uikit.DataList(see(func() []hosts.Profile { return h.set.Profiles }), func(p hosts.Profile) string { return p.Name }, func(p hosts.Profile, row ui.ListRow) {
+		name := p.Name
+		r := ui.Row().Style(style.Height(uikit.HeightTabs), style.Padding(0, t.Space(uikit.SpaceM)), style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center))
 		r.Children(func() {
-			on := p.On
-			if uikit.Switch(c, &on).Label(locales.HostProfileNamed(p.Name)).Changed() {
-				a.switchProfile(row.Index, on)
-			}
-			ui.Column(c).Grow(1).MinWidth(0).Children(func() {
-				uikit.Body(c, p.Name).TextColor(t.Text).SingleLine()
+			on := following(func() bool { return profileOn(h, name) }, func(on bool) {
+				if i := slices.IndexFunc(h.set.Profiles, func(p hosts.Profile) bool { return p.Name == name }); i >= 0 {
+					a.switchProfile(i, on)
+				}
+			})
+			uikit.Switch(on).Label(locales.HostProfileNamed(name))
+			ui.Column().Style(style.Grow(1), style.MinWidth(0)).Children(func() {
+				uikit.Body(name).Style(style.TextColor(t.Text), style.SingleLine(true))
 				if p.URL != "" {
-					uikit.Meta(c, profileFreshness(p, h.fetching[p.Name])).SingleLine()
+					uikit.Meta(see(func() string { return profileFreshness(profileByName(h, name), h.fetching[name]) })).
+						Style(style.SingleLine(true))
 				}
 			})
 			// The subscription mark sits with the trailing marks, so only the
 			// names share the column the switch leaves.
 			if p.URL != "" {
-				uikit.Tip(c, uikit.Glyph(c, subscribeIcon), locales.SubscribedUrl(p.URL))
+				uikit.Tip(uikit.Glyph(subscribeIcon), locales.SubscribedUrl(p.URL))
 			}
-			if n := conflicts[p.Name]; n > 0 && p.On {
-				uikit.Tip(c, ui.Box(c).Size(7, 7).Radius(uikit.RadiusControl).Background(t.Warning).
-					Label(locales.ConflictCount(n)), locales.AHigherProfileMapsThe())
-			}
-			uikit.Tip(c, uikit.Meta(c, fmt.Sprint(profileHosts(p))).Font(uikit.FontMono).FontFeatures("tnum"), locales.HostsMapped())
-			uikit.MoreMenu(c, locales.ProfileActions(p.Name), func(m *ui.Menu) {
+			ui.Show(see(func() bool {
+				n := a.profileConflicts()[name]
+				return n > 0 && profileOn(h, name)
+			}), func() {
+				// A conflict is a state of the row, so the mark follows the
+				// profile's switch.
+				ui.DynamicOn(seeing(func() int { return a.profileConflicts()[name] }).Get, func(n int) {
+					uikit.Tip(ui.Box().Style(style.Width(7), style.Height(7), style.Radius(uikit.RadiusControl), style.Background(t.Warning)).
+						Label(locales.ConflictCount(n)), locales.AHigherProfileMapsThe())
+				})
+			})
+			uikit.Tip(uikit.Meta(fmt.Sprint(profileHosts(profileByName(h, name)))).Style(style.Font(uikit.FontMono), style.FontFeatures("tnum")), locales.HostsMapped())
+			uikit.MoreMenu(locales.ProfileActions(name), func(m *ui.Menu) {
 				actionMenu(m, []action{
-					do("hosts.duplicate", locales.Duplicate(), func() { run = func() { a.duplicateProfile(row.Index) } }).in("edit"),
-					do("hosts.refresh", locales.RefreshNow(), func() { run = func() { a.refreshProfile(row.Index) } }).
-						when(p.URL != "" && !h.fetching[p.Name], locales.OnlySubscribedRefresh()).in("edit"),
-					do("hosts.delete", locales.Delete(), func() { run = func() { a.deleteProfile(row.Index) } }).in("danger"),
+					do("hosts.duplicate", locales.Duplicate(), func() {
+						if i := profileIndex(h, name); i >= 0 {
+							a.duplicateProfile(i)
+						}
+					}).in("edit"),
+					do("hosts.refresh", locales.RefreshNow(), func() {
+						if i := profileIndex(h, name); i >= 0 {
+							a.refreshProfile(i)
+						}
+					}).when(p.URL != "" && !h.fetching[name], locales.OnlySubscribedRefresh()).in("edit"),
+					do("hosts.delete", locales.Delete(), func() {
+						if i := profileIndex(h, name); i >= 0 {
+							a.deleteProfile(i)
+						}
+					}).in("danger"),
 				})
 			})
 		})
-	}).Label(locales.HostProfiles()).Grow(1).MinHeight(0).Gap(t.Space(uikit.SpaceHair))
-	// Insertion and deletion change the rows the list is building.
-	if run != nil {
-		run()
+	})
+	list.Label(locales.HostProfiles()).Style(style.Grow(1), style.MinHeight(0), style.Gap(t.Space(uikit.SpaceHair)))
+	list.Select(chosen)
+	list.Reorder(a.moveProfiles)
+}
+
+// profileIndex is the current place of a profile by name: a menu action holds
+// the name, not a place that another change may have moved.
+func profileIndex(h *hostsState, name string) int {
+	return slices.IndexFunc(h.set.Profiles, func(p hosts.Profile) bool { return p.Name == name })
+}
+
+func profileByName(h *hostsState, name string) hosts.Profile {
+	if i := profileIndex(h, name); i >= 0 {
+		return h.set.Profiles[i]
 	}
+	return hosts.Profile{Name: name}
+}
+
+func profileOn(h *hostsState, name string) bool {
+	return profileByName(h, name).On
 }
 
 // profileFreshness says when a subscription was last fetched.
@@ -223,9 +281,22 @@ func sinceLabel(d time.Duration) string {
 	return fmt.Sprintf("%d days ago", int(d.Hours()/24))
 }
 
+// profileToSave is the profile Save writes: the chosen one, when it is local
+// and its draft has changed.
+func (a *app) profileToSave() (int, bool) {
+	h := &a.profiles
+	i, ok := h.chosen()
+	if !ok {
+		return 0, false
+	}
+	p := h.set.Profiles[i]
+	st := h.editors[p.Name]
+	return i, p.URL == "" && st != nil && st.Buffer.String() != p.Text
+}
+
 // profileEditor is the chosen profile: its name and switch, the hosts
 // file with its problems and conflicts, and Save.
-func (a *app) profileEditor(c *ui.Context, t *ui.Theme, i int) {
+func (a *app) profileEditor(t *ui.Theme, i int) {
 	h := &a.profiles
 	p := h.set.Profiles[i]
 	if h.nameFor != p.Name {
@@ -246,121 +317,139 @@ func (a *app) profileEditor(c *ui.Context, t *ui.Theme, i int) {
 		h.editors[p.Name] = st
 	}
 	st.ReadOnly = p.URL != ""
-	uikit.FormRow(c, locales.ProfileName(), "", "", func() {
-		ui.Row(c).Gap(t.Space(uikit.SpaceM)).AlignItems(ui.Center).Children(func() {
-			name := uikit.Input(c, &h.name).Label(locales.ProfileName()).Grow(1).MaxWidth(320).Height(uikit.HeightControl)
-			switch {
-			case uikit.Reverted(c, name, &h.name, p.Name):
-			case uikit.Committed(name):
-				a.renameProfile(i, strings.TrimSpace(h.name))
-			}
-			on := p.On
-			if uikit.Switch(c, &on).Label(locales.ProfileOn()).Changed() {
+	// The editor outlives a rename, so the profile's name is asked of the set
+	// as it is now rather than kept from the frame that made the row: Escape
+	// and the switch must name the profile that is there.
+	savedName := func() string {
+		if name := h.profileName(i); name != "" {
+			return name
+		}
+		return p.Name
+	}
+	uikit.FormRow(locales.ProfileName(), "", "", func() {
+		ui.Row().Style(style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
+			name := bound(&h.name)
+			in := uikit.Input(name)
+			// Escape puts the saved name back; Enter or leaving the field
+			// renames the profile when the text changed.
+			uikit.Committed(in, func() {
+				if strings.TrimSpace(h.name) != savedName() {
+					a.renameProfile(i, strings.TrimSpace(h.name))
+				}
+			})
+			uikit.Reverted(in.Element, name, see(savedName))
+			in.Label(locales.ProfileName()).Style(style.Grow(1), style.MaxWidth(320), style.Height(uikit.HeightControl))
+			on := following(func() bool { return profileOn(h, savedName()) }, func(on bool) {
 				a.switchProfile(i, on)
-			}
+			})
+			uikit.Switch(on).Label(locales.ProfileOn())
 		})
 	})
-	a.hostTest(c, t)
-	if p.URL != "" {
-		uikit.FormRow(c, locales.SubscriptionUrl(), "", "", func() {
-			ui.Row(c).Gap(t.Space(uikit.SpaceM)).AlignItems(ui.Center).Children(func() {
-				in := uikit.Input(c, &h.url).Label(locales.SubscriptionUrl()).Placeholder("https://example.com/hosts").Font(uikit.FontMono).Grow(1)
-				refresh := uikit.SecondaryButtonBusy(c, locales.Refresh(), h.fetching[p.Name])
-				if in.Submitted() || refresh.Clicked() {
-					url := strings.TrimSpace(h.url)
-					if url != p.URL && a.changeHosts(func(s *hosts.Set) { s.Profiles[i].URL, s.Profiles[i].Updated = url, time.Time{} }) {
-						p.URL = url
+	a.hostTest(t)
+	ui.Show(see(func() bool { return p.URL != "" }), func() {
+		uikit.FormRow(locales.SubscriptionUrl(), "", "", func() {
+			ui.Row().Style(style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
+				url := bound(&h.url)
+				apply := func() {
+					u := strings.TrimSpace(h.url)
+					if u != p.URL && a.changeHosts(func(s *hosts.Set) { s.Profiles[i].URL, s.Profiles[i].Updated = u, time.Time{} }) {
+						p.URL = u
 					}
 					a.refreshProfile(i)
 				}
-				uikit.Meta(c, profileFreshness(p, h.fetching[p.Name])).SingleLine()
+				in := uikit.Input(url).Placeholder("https://example.com/hosts")
+				uikit.Committed(in, apply)
+				uikit.SecondaryButtonBusy(locales.Refresh(), see(func() bool { return h.fetching[p.Name] })).OnClick(act(apply))
+				in.Label(locales.SubscriptionUrl()).Style(style.Font(uikit.FontMono), style.Grow(1))
+				uikit.Meta(see(func() string { return profileFreshness(p, h.fetching[p.Name]) })).Style(style.SingleLine(true))
 			})
 		})
+	})
+	// The marks follow the draft as it is typed and the saved profiles it
+	// is checked against; a change to them shows in the model.
+	type diagKey struct {
+		version uint64
+		rev     int
 	}
-	a.profileDiagnostics(st, i)
+	ui.Watch(see(func() diagKey { return diagKey{st.Version(), int(a.profiles.rev)} }), func(_, prev diagKey) {
+		a.profileDiagnostics(st, i)
+		if prev != (diagKey{}) {
+			changed()
+		}
+	})
 	theme := uikit.EditorThemeFor(t, st.Focused())
 	pal := uikit.Colors(t)
 	theme.Tokens[editor.TokenNumber] = editor.TokenStyle{Color: pal.Info}
 	theme.Tokens[editor.TokenKeyword] = editor.TokenStyle{Color: pal.MethodPatch}
-	st.Font = ui.Font{Family: uikit.FontMono, Size: uikit.TextBody}
+	st.Font = editor.Font{Family: uikit.FontMono, Size: uikit.TextBody}
 	st.Theme = theme
 	// The editor is as tall as its hosts, up to a point: a short file leaves
 	// its annotations right below it instead of at the bottom of a large
 	// empty box, and a long one still scrolls inside the cap.
 	lines := max(1, st.Buffer.LineCount())
 	height := min(float32(lines)*uikit.Scaled(uikit.TextBody)*1.5+16, 320)
-	ui.Box(c).Height(height).FillWidth().Border(1, t.Border).Radius(uikit.RadiusControl).Children(func() {
-		editor.View(c, st).Grow(1).FillWidth().FocusRing(true)
+	ui.Box().Style(style.Height(height), style.Width(style.Fill), style.BorderWidth(1), style.BorderColor(t.Border), style.Radius(uikit.RadiusControl)).Children(func() {
+		editor.View(st).Style(style.Grow(1), style.Width(style.Fill)).FocusRing(true)
 	})
-	if len(h.diag) > 0 {
-		ui.Column(c).Gap(t.Space(uikit.SpaceXS)).Children(func() {
-			for _, d := range h.diag {
+	ui.Show(see(func() bool { return len(h.diag) > 0 }), func() {
+		ui.Column().Style(style.Gap(t.Space(uikit.SpaceXS))).Children(func() {
+			ui.For(see(func() []editor.Diagnostic { return h.diag }), func(d editor.Diagnostic) string {
+				return fmt.Sprint(d.Start, d.End, d.Severity, d.Message)
+			}, func(d editor.Diagnostic) {
 				color, icon := t.Warning, checkWarnIcon
 				if d.Severity == editor.SeverityError {
 					color, icon = t.Danger, checkFailIcon
 				}
 				line := st.Buffer.Pos(d.Start).Line + 1
 				message := locales.LineName(line, d.Message)
-				ui.Row(c).Gap(t.Space(uikit.SpaceM)).AlignItems(ui.Start).Children(func() {
-					ui.Icon(c, icon).Size(uikit.IconInline, uikit.IconInline).TextColor(color)
-					uikit.Tip(c, uikit.Caption(c, message).TextColor(color).MaxLines(2), message)
+				ui.Row().Style(style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Start)).Children(func() {
+					ui.Icon(icon).Style(style.Width(uikit.IconInline), style.Height(uikit.IconInline), style.TextColor(color))
+					uikit.Tip(uikit.Caption(message).Style(style.TextColor(color), style.MaxLines(2)), message)
 				})
-			}
+			})
 		})
-	}
-	ui.Spacer(c)
-	_, modified := a.profileToSave()
-	ui.Row(c).Gap(t.Space(uikit.SpaceM)).AlignItems(ui.Center).Children(func() {
+	})
+	ui.Spacer()
+	ui.Row().Style(style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
 		note := locales.ChangesApplyNewConnections()
 		if p.URL != "" {
 			note = locales.SubscriptionReadOnly()
 		}
-		uikit.Tip(c, uikit.Meta(c, note).Grow(1).SingleLine(), note)
-		ui.Row(c).Disabled(a.srv == nil).Children(func() {
-			if uikit.Tip(c, uikit.SecondaryButton(c, locales.DropOpenConnections()), locales.CloseTheClientsOpenConnections()).Clicked() {
-				a.dropConnections()
-			}
+		uikit.Tip(uikit.Meta(note).Style(style.Grow(1), style.SingleLine(true)), note)
+		ui.Row().Disabled(a.srv == nil).Children(func() {
+			uikit.Tip(uikit.SecondaryButton(locales.DropOpenConnections()), locales.CloseTheClientsOpenConnections()).OnClick(act(a.dropConnections))
 		})
-		if p.URL == "" {
-			ui.Row(c).Disabled(!modified).Children(func() {
-				save := uikit.TipKeys(c, uikit.PrimaryButton(c, locales.Save()), locales.Save(), saveKeys()...)
-				save.OnClick(func() { a.saveProfile(i) })
+		ui.Show(see(func() bool { return p.URL == "" }), func() {
+			ui.Row().Disabled(see(func() bool { _, modified := a.profileToSave(); return !modified })).Children(func() {
+				save := uikit.TipKeys(uikit.PrimaryButton(locales.Save()), locales.Save(), saveKeys()...)
+				save.OnClick(act(func() { a.saveProfile(i) }))
 			})
-		}
+		})
 	})
-	if modified {
-		// In the Tools window the menu's Save takes the key first.
-		c.OnShortcut(ui.Cmd, ui.KeyS, func() { a.saveProfile(i) })
-	}
-}
-
-// profileToSave is the profile Save writes: the chosen one, when it is local
-// and its draft has changed.
-func (a *app) profileToSave() (int, bool) {
-	h := &a.profiles
-	i, ok := h.chosen()
-	if !ok {
-		return 0, false
-	}
-	p := h.set.Profiles[i]
-	st := h.editors[p.Name]
-	return i, p.URL == "" && st != nil && st.Buffer.String() != p.Text
+	// In the Tools window the menu's Save takes the key first.
+	ui.Shortcut(ui.Cmd, ui.KeyS, act(func() {
+		if _, modified := a.profileToSave(); modified {
+			a.saveProfile(i)
+		}
+	}))
 }
 
 // hostTest asks the profiles that are on where a host goes.
-func (a *app) hostTest(c *ui.Context, t *ui.Theme) {
+func (a *app) hostTest(t *ui.Theme) {
 	h := &a.profiles
-	ui.Column(c).Width(uikit.WidthWide).Gap(t.Space(uikit.SpaceHair)).Children(func() {
-		uikit.Input(c, &h.test).Label(locales.TestAHost()).Placeholder(locales.TestAHostApiExample()).Font(uikit.FontMono).FillWidth()
-		host := strings.TrimSpace(h.test)
-		if host == "" {
-			return
-		}
-		if r, ok := hosts.Lookup(h.set.Rules(), host, ""); ok {
-			uikit.Meta(c, locales.MappedRule(r.IP.String(), r.Profile, r.Line)).Font(uikit.FontMono).SingleLine()
-			return
-		}
-		uikit.Meta(c, locales.NotMappedResolvedAsUsual()).SingleLine()
+	ui.Column().Style(style.Width(uikit.WidthWide), style.Gap(t.Space(uikit.SpaceHair))).Children(func() {
+		uikit.Input(bound(&h.test)).Placeholder(locales.TestAHostApiExample()).Label(locales.TestAHost()).
+			Style(style.Font(uikit.FontMono), style.Width(style.Fill))
+		host := see(func() string { return strings.TrimSpace(h.test) })
+		ui.Show(see(func() bool { return host() != "" }), func() {
+			ui.DynamicOn(seeing(host).Get, func(host string) {
+				if r, ok := hosts.Lookup(h.set.Rules(), host, ""); ok {
+					uikit.Meta(locales.MappedRule(r.IP.String(), r.Profile, r.Line)).Style(style.Font(uikit.FontMono), style.SingleLine(true))
+					return
+				}
+				uikit.Meta(locales.NotMappedResolvedAsUsual()).Style(style.SingleLine(true))
+			})
+		})
 	})
 }
 

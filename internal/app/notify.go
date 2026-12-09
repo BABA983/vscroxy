@@ -175,13 +175,17 @@ func (a *app) spendConflictNotices(source *libraryConflictError) {
 // in-memory history: a toast goes away, the notification center does not.
 // The Settings window shows them while it has the focus; otherwise the main
 // window does.
-func (a *app) showNotices(c *ui.Context) {
+func (a *app) showNotices() {
+	// It runs before a tick, also one a test starts outside the window.
+	c := a.uiContext.Load()
+	if c == nil {
+		return
+	}
 	center := a.noticeCenter()
 	a.mu.Lock()
 	queued := center.pending
 	center.pending = nil
 	a.mu.Unlock()
-	services := c.Services()
 	for _, n := range queued {
 		if n.progress != nil && n.progress.location != progressNotification {
 			// Window lives in the status bar and Dialog in its modal; a
@@ -207,7 +211,7 @@ func (a *app) showNotices(c *ui.Context) {
 					n.run()
 				}
 				if n.openURL != "" {
-					services.OpenURL(n.openURL)
+					c.OpenURL(n.openURL)
 				}
 			}}
 		if n.action != "" {

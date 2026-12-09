@@ -14,14 +14,14 @@ import (
 // status and client that a narrow column cannot hold.
 func TestCaptureCellsShowTheRowCard(t *testing.T) {
 	a := workspaceApp()
-	tt := ui.NewTester(a.view, 1280, 800)
+	tt := newTester(t, a.view, 1280, 800)
 	tt.Frame()
 	tt.Frame()
 	cell, ok := tt.Find("GET")
 	if !ok {
 		t.Fatalf("no GET cell: %v", tt.Texts())
 	}
-	tt.Move(cell.X+cell.W/2, cell.Y+cell.H/2)
+	tt.MoveTo(ui.Point{X: cell.X + cell.W/2, Y: cell.Y + cell.H/2})
 	tt.Advance(700 * time.Millisecond)
 	tt.Frame()
 	tt.Frame()

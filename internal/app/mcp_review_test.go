@@ -196,7 +196,7 @@ func TestMCPConsentValueChangeAsksAgain(t *testing.T) {
 	if d.mcpUI.session != nil {
 		t.Fatal("changed environment started a process")
 	}
-	tt := ui.NewTester(a.view, 960, 600)
+	tt := newTester(t, a.view, 960, 600)
 	if !tt.HasText("environment values changed since you approved this command.") || !tt.HasText("Changed values: NODE_OPTIONS") {
 		t.Fatalf("consent dialog did not explain the change: %v", tt.Texts())
 	}
@@ -296,7 +296,7 @@ func TestMCPImageDecodeRejectsLargeHeader(t *testing.T) {
 	ihdr[8], ihdr[9], ihdr[10], ihdr[11], ihdr[12] = 8, 0, 0, 0, 0
 	writePNGChunk(&b, "IHDR", ihdr)
 	u := &mcpDocument{}
-	a := &app{}
+	a := &app{chosen: ui.NewSet[int]()}
 	result := &request.MCPResult{Content: []request.MCPContent{{Kind: "image", MIMEType: "image/png", Data: b.Bytes()}}}
 	a.startMCPImageDecode(u, result, "bomb")
 	job := u.imageJob
@@ -321,7 +321,7 @@ func TestMCPImageDecodeCachesResult(t *testing.T) {
 		t.Fatal(err)
 	}
 	u := &mcpDocument{}
-	a := &app{}
+	a := &app{chosen: ui.NewSet[int]()}
 	result := &request.MCPResult{Content: []request.MCPContent{{Kind: "image", MIMEType: "image/png", Data: b.Bytes()}}}
 	a.startMCPImageDecode(u, result, "1")
 	job := u.imageJob

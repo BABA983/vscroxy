@@ -13,7 +13,6 @@ import (
 
 	"github.com/baba983/vscroxy/internal/capture"
 	"github.com/baba983/vscroxy/locales"
-	"github.com/egoist/mygo/ui"
 )
 
 // hugePNG is a valid PNG header declaring width×height with no pixel data.
@@ -73,7 +72,7 @@ func TestImageResponseOpensInPreview(t *testing.T) {
 	if mode := a.autoBodyMode(f, 0, string(png)); mode != bodyModePreview {
 		t.Fatalf("image auto mode = %d, want Preview", mode)
 	}
-	tt := ui.NewTester(a.view, 1100, 800)
+	tt := newTester(t, a.view, 1100, 800)
 	tt.Frame()
 	if a.imageBmp[0] == nil {
 		t.Fatalf("the image did not open in Preview: %q", a.imageErr[0])
@@ -101,7 +100,7 @@ func TestEditorImageResponseOpensInPreview(t *testing.T) {
 	if !d.responseAutoPreview() {
 		t.Fatal("Auto does not preview the image response")
 	}
-	tt := ui.NewTester(a.view, 1100, 800)
+	tt := newTester(t, a.view, 1100, 800)
 	tt.Frame()
 	if d.responseImageBmp == nil {
 		t.Fatalf("the image did not open in Preview: %q", d.responseImageErr)
@@ -128,7 +127,7 @@ func TestEditorResponseOffersBase64(t *testing.T) {
 		t.Fatalf("response formats do not offer Base64: %v", formats)
 	}
 	d.responseView = at
-	tt := ui.NewTester(a.view, 1100, 800)
+	tt := newTester(t, a.view, 1100, 800)
 	tt.Frame()
 	want := base64.StdEncoding.EncodeToString([]byte(body))
 	if !tt.HasText(want) {
@@ -141,7 +140,7 @@ func TestImagePreviewRefusesHugeDeclaredCanvas(t *testing.T) {
 	a.flows[0].resBody = string(hugePNG(60000, 60000))
 	a.flows[0].respHeader = http.Header{"Content-Type": {"image/png"}}
 	openResponseBody(a)
-	tt := ui.NewTester(a.view, 1280, 800)
+	tt := newTester(t, a.view, 1280, 800)
 	if a.imageBmp[0] != nil || !strings.Contains(a.imageErr[0], "60,000×60,000") {
 		t.Fatalf("huge image preview: bitmap=%v error=%q", a.imageBmp[0] != nil, a.imageErr[0])
 	}

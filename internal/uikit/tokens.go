@@ -6,6 +6,7 @@ package uikit
 import (
 	"math"
 
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 )
 
@@ -183,7 +184,7 @@ const (
 // workspace has no shadow.
 type shadowLayer struct {
 	x, y, blur, spread float32
-	light, dark        ui.Color
+	light, dark        style.Color
 }
 
 type Shadow struct {
@@ -192,41 +193,49 @@ type Shadow struct {
 
 var (
 	ShadowSmall = Shadow{layers: []shadowLayer{
-		{0, 1, 3, 0, ui.RGBA(0, 0, 0, 0.1), ui.RGBA(0, 0, 0, 0.1)},
-		{0, 1, 2, -1, ui.RGBA(0, 0, 0, 0.1), ui.RGBA(0, 0, 0, 0.1)},
+		{0, 1, 3, 0, style.RGBA(0, 0, 0, 0.1), style.RGBA(0, 0, 0, 0.1)},
+		{0, 1, 2, -1, style.RGBA(0, 0, 0, 0.1), style.RGBA(0, 0, 0, 0.1)},
 	}}
 	ShadowKbd = Shadow{layers: []shadowLayer{
-		{0, 0, 0, HairlineWidth, ui.RGBA(0, 0, 0, 0.1), ui.RGBA(255, 255, 255, 0.1)},
-		{0, 1, 3, 0, ui.RGBA(0, 0, 0, 0.1), ui.RGBA(0, 0, 0, 0.1)},
-		{0, 1, 2, -1, ui.RGBA(0, 0, 0, 0.1), ui.RGBA(0, 0, 0, 0.1)},
+		{0, 0, 0, HairlineWidth, style.RGBA(0, 0, 0, 0.1), style.RGBA(255, 255, 255, 0.1)},
+		{0, 1, 3, 0, style.RGBA(0, 0, 0, 0.1), style.RGBA(0, 0, 0, 0.1)},
+		{0, 1, 2, -1, style.RGBA(0, 0, 0, 0.1), style.RGBA(0, 0, 0, 0.1)},
 	}}
 	ShadowPopover = Shadow{layers: []shadowLayer{
-		{0, 0, 0, HairlineWidth, ui.RGBA(0, 0, 0, 0.08), ui.RGBA(255, 255, 255, 0.1)},
-		{0, 4, 6, -1, ui.RGBA(0, 0, 0, 0.1), ui.RGBA(0, 0, 0, 0.1)},
-		{0, 2, 4, -2, ui.RGBA(0, 0, 0, 0.1), ui.RGBA(0, 0, 0, 0.1)},
+		{0, 0, 0, HairlineWidth, style.RGBA(0, 0, 0, 0.08), style.RGBA(255, 255, 255, 0.1)},
+		{0, 4, 6, -1, style.RGBA(0, 0, 0, 0.1), style.RGBA(0, 0, 0, 0.1)},
+		{0, 2, 4, -2, style.RGBA(0, 0, 0, 0.1), style.RGBA(0, 0, 0, 0.1)},
 	}}
 	ShadowDialog = Shadow{layers: []shadowLayer{
-		{0, 10, 15, -3, ui.RGBA(0, 0, 0, 0.1), ui.RGBA(0, 0, 0, 0.1)},
-		{0, 4, 6, -4, ui.RGBA(0, 0, 0, 0.1), ui.RGBA(0, 0, 0, 0.1)},
+		{0, 10, 15, -3, style.RGBA(0, 0, 0, 0.1), style.RGBA(0, 0, 0, 0.1)},
+		{0, 4, 6, -4, style.RGBA(0, 0, 0, 0.1), style.RGBA(0, 0, 0, 0.1)},
 	}}
 	ShadowMenu = Shadow{layers: []shadowLayer{
-		{0, 0, 0, HairlineWidth, ui.RGBA(0, 0, 0, 0.08), ui.RGBA(255, 255, 255, 0.1)},
-		{0, 4, 6, -1, ui.RGBA(0, 0, 0, 0.1), ui.RGBA(0, 0, 0, 0.8)},
-		{0, 2, 4, -2, ui.RGBA(0, 0, 0, 0.1), ui.RGBA(0, 0, 0, 0.6)},
+		{0, 0, 0, HairlineWidth, style.RGBA(0, 0, 0, 0.08), style.RGBA(255, 255, 255, 0.1)},
+		{0, 4, 6, -1, style.RGBA(0, 0, 0, 0.1), style.RGBA(0, 0, 0, 0.8)},
+		{0, 2, 4, -2, style.RGBA(0, 0, 0, 0.1), style.RGBA(0, 0, 0, 0.6)},
 	}}
 )
 
-// Apply puts the shadow's layers under e. Dark changes the ring to white and
-// deepens the menu's lower layers.
-func (s Shadow) Apply(e ui.Element, dark bool) ui.Element {
-	for _, layer := range s.layers {
-		ink := layer.light
-		if dark {
-			ink = layer.dark
-		}
-		e = e.Shadow(layer.x, layer.y, layer.blur, layer.spread, ink)
+// Attr is the shadow as a style attribute: its layers under the element,
+// each in a color that follows the window's theme as it paints, so Dark's
+// white ring and deeper menu layers need no binding. A style holds one
+// shadow list, so an element's other shadows, as an inset hairline, come in
+// extra.
+func (sh Shadow) Attr(extra ...style.BoxShadow) style.Attr {
+	layers := make([]style.BoxShadow, 0, len(sh.layers)+len(extra))
+	layers = append(layers, extra...)
+	for _, layer := range sh.layers {
+		layers = append(layers, style.BoxShadow{X: layer.x, Y: layer.y, Blur: layer.blur, Spread: layer.spread,
+			Color: style.LightDark(layer.light, layer.dark)})
 	}
-	return e
+	return style.Shadow(layers)
+}
+
+// Apply styles e with Attr. The colors follow the window's theme as it
+// paints, so dark is no longer read.
+func (sh Shadow) Apply(e ui.Element, dark bool) ui.Element {
+	return e.Style(sh.Attr())
 }
 
 // TextScale follows the desktop's text size, as the theme's own font size does:

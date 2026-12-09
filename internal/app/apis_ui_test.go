@@ -15,8 +15,8 @@ func TestAPIEndpointReaderShowsParametersBodyAndResponses(t *testing.T) {
 	a.page = pageAPI
 	a.addAPI(apiSpec{ID: "reader-api", Source: referencedOpenAPI}, true)
 	a.activeAPI().endpoint = "POST /widgets/{id}"
-	tt := ui.NewTester(a.view, 1280, 1000)
-	tt.SetLocale("en-US")
+	tt := newTester(t, a.view, 1280, 1000)
+	setLocale(t, tt, "en-US")
 	tt.Frame()
 	for _, want := range []string{
 		"Parameters", "Path parameters", "Query parameters", "Header parameters",
@@ -49,8 +49,8 @@ func TestVariablesShowNormalCurrentValuesAndMaskOnlySecrets(t *testing.T) {
 	}}
 	a.activeEnv = "Local"
 	a.openVars()
-	tt := ui.NewTester(a.view, 1280, 800)
-	tt.SetLocale("en-US")
+	tt := newTester(t, a.view, 1280, 800)
+	setLocale(t, tt, "en-US")
 	tt.Frame()
 	if !tt.HasText("Environment") || !tt.HasText("Environment name") {
 		t.Fatal("the environment selector and name field have no visible labels")
@@ -93,8 +93,8 @@ func TestAPIEndpointReaderKeepsDescriptionsWhole(t *testing.T) {
 		"count: {type: [integer, 'null']}",
 		"count: {type: [integer, 'null'], description: 'How many widgets the response contains.'}", 1)}, true)
 	a.activeAPI().endpoint = "POST /widgets/{id}"
-	tt := ui.NewTester(a.view, 1280, 1000)
-	tt.SetLocale("en-US")
+	tt := newTester(t, a.view, 1280, 1000)
+	setLocale(t, tt, "en-US")
 	tt.Frame()
 	if !tt.HasText("How many widgets the response contains.") {
 		t.Fatal("a schema description was truncated")

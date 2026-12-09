@@ -1,6 +1,7 @@
 package app
 
 import (
+	"image"
 	"image/png"
 	"net/http"
 	"os"
@@ -12,6 +13,7 @@ import (
 	"github.com/baba983/vscroxy/internal/uikit"
 	"github.com/baba983/vscroxy/internal/unicodechars"
 	"github.com/baba983/vscroxy/locales"
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 )
 
@@ -34,7 +36,7 @@ func hoverUnicodeMarker(t *testing.T, tt *ui.Tester) {
 	if !ok {
 		t.Fatalf("no marker in %q", tt.Texts())
 	}
-	tt.Move(r.X+r.W/2, r.Y+r.H/2)
+	tt.MoveTo(ui.Point{X: r.X + r.W/2, Y: r.Y + r.H/2})
 	tt.Advance(200 * time.Millisecond)
 	tt.Frame()
 }
@@ -54,8 +56,8 @@ func TestUnicodeHintsFlagCapturedHeaderWithoutChangingIt(t *testing.T) {
 	a := workspaceApp()
 	a.flows[0].respHeader.Set("X-Note", value)
 	a.inspect.ready, a.inspect.tab[1] = true, resViewHeaders
-	tt := ui.NewTester(a.view, 1280, 800)
-	tt.Frame()
+	tt := newTester(t, a.view, 1280, 800)
+	step(tt)
 	if !unicodeMarkerShown(tt) {
 		t.Fatalf("a header with U+200B was not flagged: %q", tt.Texts())
 	}
@@ -70,7 +72,7 @@ func TestUnicodeHintsFlagCapturedHeaderWithoutChangingIt(t *testing.T) {
 	plain := workspaceApp()
 	plain.flows[0].respHeader.Set("X-Note", "Bearer abcd")
 	plain.inspect.ready, plain.inspect.tab[1] = true, resViewHeaders
-	plainTester := ui.NewTester(plain.view, 1280, 800)
+	plainTester := newTester(t, plain.view, 1280, 800)
 	plainTester.Frame()
 	if unicodeMarkerShown(plainTester) {
 		t.Fatalf("an ordinary header was flagged: %q", plainTester.Texts())
@@ -102,8 +104,55 @@ func TestUnicodeRevealSpansUseBracketlessChips(t *testing.T) {
 		t.Fatalf("visible reveal text = %q", shown.String())
 	}
 	chip := spans[1]
-	if chip.Text != "U+200B" || chip.Color != theme.Warning || chip.Background == (ui.Color{}) || chip.Size >= spans[0].Size {
-		t.Fatalf("chip is not a small warning-tinted span: %+v", chip)
+	if chip.Text != "U+200B" {
+		t.Fatalf("the chip reads %q, want U+200B", chip.Text)
+	}
+	// A span's look is an opaque style in MyGo 1.0, so the chip's face is
+	// read from the frame: a label in the warning color, smaller than the
+	// value's own text, on a background that hugs it.
+	paint := func(spans ...ui.Span) *image.RGBA {
+		tt := ui.NewTesterWith(func() { ui.Spans(spans) }, 400, 60, ui.TesterOptions{Dark: false})
+		t.Cleanup(tt.Close)
+		tt.SetScale(2)
+		tt.Frame()
+		return tt.Image()
+	}
+	// painted is the box of the pixels a span painted in c.
+	painted := func(im *image.RGBA, c s.Color) (image.Rectangle, bool) {
+		var box image.Rectangle
+		found := false
+		for y := range im.Bounds().Dy() {
+			for x := range im.Bounds().Dx() {
+				if p := im.RGBAAt(x, y); p.R == c.R && p.G == c.G && p.B == c.B {
+					here := image.Rect(x, y, x+1, y+1)
+					if found {
+						box = box.Union(here)
+					} else {
+						box, found = here, true
+					}
+				}
+			}
+		}
+		return box, found
+	}
+	chipOnly := paint(chip)
+	label, ok := painted(chipOnly, theme.Warning)
+	if !ok {
+		t.Fatal("the chip's label is not drawn in the warning color")
+	}
+	value := paint(ui.Span{Text: chip.Text, Style: s.Of(
+		s.Font(uikit.FontMono), s.FontSize(uikit.Scaled(uikit.TextSmall)), s.TextColor(theme.Text))})
+	valueText, ok := painted(value, theme.Text)
+	if !ok {
+		t.Fatal("the value's text is not drawn in the text color")
+	}
+	if label.Dy() >= valueText.Dy() {
+		t.Fatalf("the chip is %dpx high, the value's text %dpx: the chip is not smaller", label.Dy(), valueText.Dy())
+	}
+	edge := chipOnly.RGBAAt(label.Min.X-2, label.Min.Y+label.Dy()/2)
+	page := chipOnly.RGBAAt(chipOnly.Bounds().Dx()-1, 0)
+	if edge == page {
+		t.Fatal("the chip's background does not extend past its label")
 	}
 }
 
@@ -128,8 +177,8 @@ func TestUnicodeHintsFlagMaskedHeadersWithoutLeakingThem(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			a := workspaceApp()
 			tc.setup(a)
-			tt := ui.NewTester(a.view, 1280, 800)
-			tt.Frame()
+			tt := newTester(t, a.view, 1280, 800)
+			step(tt)
 			if !unicodeMarkerShown(tt) {
 				t.Fatalf("a masked secret with U+200B was not flagged: %q", tt.Texts())
 			}
@@ -156,8 +205,8 @@ func TestUnicodeHintsFlagRequestFieldAndURLWithoutChangingThem(t *testing.T) {
 	d.composeURL = "https://аpple.com/projects"
 	d.headerFor = ""
 
-	tt := ui.NewTester(a.view, 1280, 800)
-	tt.Frame()
+	tt := newTester(t, a.view, 1280, 800)
+	step(tt)
 	if !unicodeMarkerShown(tt) {
 		t.Fatalf("the header field and URL were not flagged: %q", tt.Texts())
 	}
@@ -170,8 +219,8 @@ func TestUnicodeHintsUseTheAppsChineseLocale(t *testing.T) {
 	a := workspaceApp()
 	a.language = "zh-Hans"
 	a.flows[0].reqHeader.Set("X-Note", "中文测试")
-	tt := ui.NewTester(a.view, 1280, 800)
-	tt.SetLocale("zh-Hans")
+	tt := newTester(t, a.view, 1280, 800)
+	setLocale(t, tt, "zh-Hans")
 	tt.Frame()
 	if unicodeMarkerShown(tt) {
 		t.Fatalf("Chinese text was flagged under zh-Hans: %q", tt.Texts())
@@ -258,8 +307,8 @@ func TestUnicodeHintScreenshots(t *testing.T) {
 			if scene.setup != nil {
 				scene.setup(a)
 			}
-			tt := ui.NewTester(a.view, 1280, 800)
-			tt.SetLocale("en-US")
+			tt := newTester(t, a.view, 1280, 800)
+			setLocale(t, tt, "en-US")
 			tt.SetScale(2)
 			tt.Frame()
 			if scene.act != nil {

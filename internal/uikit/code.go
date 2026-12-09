@@ -4,6 +4,7 @@ import (
 	"time"
 
 	"github.com/baba983/vscroxy/locales"
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/oneo-me/onevra/source/icons/lucide"
 )
@@ -12,53 +13,75 @@ import (
 // the copy icon.
 const copyFlashFor = 1500 * time.Millisecond
 
-// CopyFlash is a copy button's confirmation state: the moment the last copy
-// ran, so the button can show a check for a moment. It belongs to the screen,
-// as MyGo's other widget state does.
+// CopyFlash is a copy button's confirmation state: whether the check shows,
+// for a moment after the last copy. It belongs to the screen, as MyGo's other
+// widget state does; its zero value shows no check.
 type CopyFlash struct {
-	at time.Time
+	on     *ui.Signal[bool]
+	cancel func()
 }
 
-// Copied records a copy now and asks for the frame that takes the check away.
-func (f *CopyFlash) Copied(c *ui.Context) {
-	f.at = c.Now()
-	c.After(copyFlashFor)
-	c.Invalidate()
+// shown is the signal of whether the check shows, made as it is first asked
+// for.
+func (f *CopyFlash) shown() *ui.Signal[bool] {
+	if f.on == nil {
+		f.on = ui.NewSignal(false)
+	}
+	return f.on
 }
 
-// Showing reports whether the check still shows.
-func (f *CopyFlash) Showing(c *ui.Context) bool {
-	return !f.at.IsZero() && c.Now().Sub(f.at) < copyFlashFor
+// Copied shows the check now, and takes it away copyFlashFor later. A copy
+// while it shows starts the moment again.
+func (f *CopyFlash) Copied() {
+	c := ui.Current()
+	if f.cancel != nil {
+		f.cancel()
+	}
+	f.shown().Set(true)
+	f.cancel = c.After(copyFlashFor, func() {
+		f.cancel = nil
+		f.shown().Set(false)
+	})
+}
+
+// Showing reports whether the check still shows. Read in a binding, it
+// follows it.
+func (f *CopyFlash) Showing() bool {
+	return f.shown().Get()
 }
 
 // CodeBlock is a copyable snippet on the field surface: a hairline edge,
 // control corners and inner padding, with an optional Copy at the top-right
 // of the code's own row. The code stays selectable and wraps beside the
 // action. flash, when given, shows a check for a moment after a click.
-func CodeBlock(c *ui.Context, code string, action func(), flash *CopyFlash) ui.Element {
-	t, p := c.Theme(), Colors(c.Theme())
-	block := ui.Column(c).FillWidth().Clip().Radius(RadiusControl).Background(p.Input).
-		Border(HairlineWidth, p.Border).Padding(t.Space(SpaceL))
+func CodeBlock(code string, action func(), flash *CopyFlash) ui.Element {
+	c := ui.Current()
+	t := ui.Untrack(c.Theme)
+	block := ui.Column().Style(s.Width(s.Fill), s.Overflow(s.Clip), s.Radius(RadiusControl), s.Background(P.Input), s.BorderWidth(HairlineWidth), s.BorderColor(P.Border), s.Padding(t.Space(SpaceL)))
 	block.Children(func() {
-		ui.Row(c).FillWidth().AlignItems(ui.Start).Gap(t.Space(SpaceM)).Children(func() {
-			Code(c, code).Selectable().FillWidth().MinWidth(0)
-			if action != nil {
-				copy := ToolbarButton(c, locales.Copy(), locales.Copy(), false).
-					Size(HeightControl, HeightControl).Padding(0).Justify(ui.Center)
-				copy.Children(func() {
-					if flash != nil && flash.Showing(c) {
-						ui.Icon(c, lucide.Check()).Size(IconInline, IconInline).TextColor(p.Success)
-						return
-					}
-					ui.Icon(c, lucide.Copy()).Size(IconInline, IconInline)
-				})
-				if copy.Clicked() {
-					action()
-					if flash != nil {
-						flash.Copied(c)
-					}
-				}
+		ui.Row().Style(s.Width(s.Fill), s.Align(s.Start), s.Gap(t.Space(SpaceM))).Children(func() {
+			Code(code).Selectable().Style(s.Width(s.Fill), s.MinWidth(0))
+			if action == nil {
+				return
 			}
+			copy := ToolbarButton(locales.Copy(), locales.Copy(), false).
+				Style(s.Width(HeightControl), s.Height(HeightControl), s.Padding(0), s.Justify(s.Center))
+			icon := func() { ui.Icon(lucide.Copy()).Style(s.Width(IconInline), s.Height(IconInline)) }
+			copy.Children(func() {
+				if flash == nil {
+					icon()
+					return
+				}
+				ui.Show(flash.Showing, func() {
+					ui.Icon(lucide.Check()).Style(s.Width(IconInline), s.Height(IconInline), s.TextColor(P.Success))
+				}, icon)
+			})
+			copy.OnClick(func() {
+				action()
+				if flash != nil {
+					flash.Copied()
+				}
+			})
 		})
 	})
 	return block

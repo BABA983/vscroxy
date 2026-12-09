@@ -58,8 +58,8 @@ func TestEnvQuickLookEditsCurrentInline(t *testing.T) {
 	a.envs = []environment{{Name: "Local", Vars: map[string]string{"baseUrl": "https://initial.example"}}}
 	a.activeEnv = "Local"
 	openCleanTab(a, "Create project", "https://api.example.com/v1/projects")
-	tt := ui.NewTester(a.view, 1500, 900)
-	tt.SetLocale("en-US")
+	tt := newTester(t, a.view, 1500, 900)
+	setLocale(t, tt, "en-US")
 	tt.Frame()
 	if err := tt.Click(locales.EnvironmentQuickLook()); err != nil {
 		t.Fatalf("no quick look eye: %v", err)
@@ -69,7 +69,7 @@ func TestEnvQuickLookEditsCurrentInline(t *testing.T) {
 	if !ok {
 		t.Fatalf("the Current cell is not editable: %v", tt.Texts())
 	}
-	tt.ClickAt(field.Bounds.X+20, field.Bounds.Y+field.Bounds.H/2)
+	tt.ClickAt(ui.Point{X: field.Bounds.X + 20, Y: field.Bounds.Y + field.Bounds.H/2})
 	tt.Key(ui.Cmd, ui.KeyA)
 	tt.Type("https://inline.example")
 	tt.Frame()

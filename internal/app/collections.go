@@ -14,6 +14,7 @@ import (
 	"github.com/baba983/vscroxy/internal/request"
 	"github.com/baba983/vscroxy/internal/vault"
 	"github.com/baba983/vscroxy/locales"
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/editor"
 )
@@ -375,62 +376,66 @@ func (a *app) writeFolders(folders []request.Folder) error {
 
 // folderModal edits what a collection or folder gives its requests: the
 // auth they inherit, the scripts around theirs and the variables they read.
-func (a *app) folderModal(c *ui.Context, t *ui.Theme) {
+func (a *app) folderModal(t *ui.Theme) {
+	c := ui.Current()
 	f := &a.folderUI
-	if !f.open {
-		return
+	size := c.Size()
+	kind := func() string {
+		if strings.Contains(f.draft.Path, "/") {
+			return locales.FolderName()
+		}
+		return locales.Collection()
 	}
-	_, height := c.Size()
-	kind := locales.Collection()
-	if strings.Contains(f.draft.Path, "/") {
-		kind = locales.FolderName()
-	}
-	uikit.Modal(c, &f.open, locales.KindPath(kind, f.draft.Path), func() {
-		uikit.DialogColumn(c, uikit.DialogLarge).Height(min(560, height-80)).Children(func() {
-			uikit.DialogTitle(c, locales.KindPath(kind, f.draft.Path))
-			uikit.Meta(c, locales.EveryRequestSavedUnderIt())
-			ui.Form(c, func() {
-				uikit.FormRow(c, locales.Name(), "", f.problem, func() {
-					uikit.InputState(c, &f.name, f.problem != "").Label(locales.KindName(kind))
+	title := func() string { return locales.KindPath(kind(), f.draft.Path) }
+	uikit.Modal(bound(&f.open), title, func() {
+		uikit.DialogColumn(uikit.DialogLarge).Style(style.Height(func() float32 { return min(560, size.Get().Height-80) })).Children(func() {
+			uikit.DialogTitle(title())
+			uikit.Meta(locales.EveryRequestSavedUnderIt())
+			ui.Form(func() {
+				uikit.FormRow(locales.Name(), "", see(func() string { return f.problem }), func() {
+					uikit.InputState(bound(&f.name), see(func() bool { return f.problem != "" })).Label(locales.KindName(kind()))
 				})
 			})
-			uikit.Meta(c, locales.RenamingMovesItsRequestsFolders())
-			uikit.Tabs(c, &f.tab, "", locales.Auth(), locales.Scripts(), locales.Variables(), locales.Description(), locales.RequestDefaults())
-			ui.Column(c).Grow(1).MinHeight(0).Gap(t.Space(uikit.SpaceM)).Children(func() {
-				switch f.tab {
-				case 0:
-					ui.Scroll(c).Grow(1).MinHeight(0).Gap(t.Space(uikit.SpaceM)).Padding(0, t.Space(uikit.SpaceXS)).Children(func() {
-						a.authFields(c, &f.draft.Auth, a.folderAuthTypes(f.draft.Path), f.draft.Path, &f.asapExpiryText)
-					})
-					uikit.Meta(c, locales.RequestsWhoseAuthIsInherit())
-				case 1:
-					uikit.SubTabs(c, &f.script, "Folder script", locales.PreRequest(), locales.PostResponse())
-					uikit.Meta(c, locales.RunsBeforeTheRequestS())
-					if f.script == 0 {
-						authoredText(c, &f.draft.Pre, &f.pre, &f.preFor, locales.PreRequestScriptOf(kind), "JavaScript")
-					} else {
-						authoredText(c, &f.draft.Post, &f.post, &f.postFor, locales.PostResponseScriptOf(kind), "JavaScript")
+			uikit.Meta(locales.RenamingMovesItsRequestsFolders())
+			uikit.Tabs(bound(&f.tab), "", locales.Auth(), locales.Scripts(), locales.Variables(), locales.Description(), locales.RequestDefaults())
+			ui.Column().Style(style.Grow(1), style.MinHeight(0), style.Gap(t.Space(uikit.SpaceM))).Children(func() {
+				// A tab holds its own fields, and the scripts one its own
+				// tab: the page is made anew as either changes, never while
+				// a field in it is typed in.
+				key := func() [2]int { return [2]int{f.tab, f.script} }
+				ui.DynamicOn(seeing(key).Get, func(key [2]int) {
+					switch key[0] {
+					case 0:
+						ui.ScrollView().Style(style.Grow(1), style.MinHeight(0), style.Gap(t.Space(uikit.SpaceM)), style.Padding(0, t.Space(uikit.SpaceXS))).Children(func() {
+							a.authFields(&f.draft.Auth, a.folderAuthTypes(f.draft.Path), f.draft.Path, &f.asapExpiryText)
+						})
+						uikit.Meta(locales.RequestsWhoseAuthIsInherit())
+					case 1:
+						uikit.SubTabs(bound(&f.script), "Folder script", locales.PreRequest(), locales.PostResponse())
+						uikit.Meta(locales.RunsBeforeTheRequestS())
+						if key[1] == 0 {
+							authoredText(&f.draft.Pre, &f.pre, &f.preFor, locales.PreRequestScriptOf(kind()), "JavaScript")
+						} else {
+							authoredText(&f.draft.Post, &f.post, &f.postFor, locales.PostResponseScriptOf(kind()), "JavaScript")
+						}
+					case 2:
+						uikit.Meta(locales.EnvironmentValuesOverrideTheseA())
+						uikit.Hint(locales.InitialValuesAreSharedAnd2())
+						a.variableTable(&f.variables, variableTableOptions{
+							enable: true, scope: folderScope(f.draft.Path), reveal: a.variableRefs.reveal.name, focus: f.focus,
+						})
+						f.focus = ""
+					case 3:
+						uikit.TextArea(bound(&f.draft.Description)).Placeholder(locales.WhatTheseRequestsAreFor()).Label(locales.Description()).
+							Style(style.Font(uikit.FontMono), style.Radius(uikit.RadiusControl), style.Grow(1), style.MinHeight(0))
+					case 4:
+						a.folderSettingsEditor(f, t)
 					}
-				case 2:
-					uikit.Meta(c, locales.EnvironmentValuesOverrideTheseA())
-					uikit.Hint(c, locales.InitialValuesAreSharedAnd2())
-					a.variableTable(c, &f.variables, variableTableOptions{
-						enable: true, scope: folderScope(f.draft.Path), reveal: a.variableRefs.reveal.name, focus: f.focus,
-					})
-					f.focus = ""
-				case 3:
-					uikit.TextArea(c, &f.draft.Description).Label(locales.Description()).Placeholder(locales.WhatTheseRequestsAreFor()).Font(uikit.FontMono).Radius(uikit.RadiusControl).Grow(1).MinHeight(0)
-				case 4:
-					a.folderSettingsEditor(c, f, t)
-				}
+				})
 			})
-			uikit.DialogFooter(c).Children(func() {
-				if uikit.SecondaryButton(c, locales.Cancel()).Clicked() {
-					f.open = false
-				}
-				if uikit.PrimaryButton(c, locales.Save()).Label(locales.SaveSettings()).Clicked() {
-					a.saveFolder()
-				}
+			uikit.DialogFooter().Children(func() {
+				uikit.SecondaryButton(locales.Cancel()).OnClick(act(func() { f.open = false }))
+				uikit.PrimaryButton(locales.Save()).Label(locales.SaveSettings()).OnClick(act(a.saveFolder))
 			})
 		})
 	})

@@ -5,6 +5,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 )
 
@@ -19,8 +20,8 @@ func TestMenuRowsUseTheWashNotThePrimaryInk(t *testing.T) {
 		}
 		return math.Pow((s+0.055)/1.055, 2.4)
 	}
-	lum := func(c ui.Color) float64 { return 0.2126*line(c.R) + 0.7152*line(c.G) + 0.0722*line(c.B) }
-	ratio := func(a, b ui.Color) float64 {
+	lum := func(c style.Color) float64 { return 0.2126*line(c.R) + 0.7152*line(c.G) + 0.0722*line(c.B) }
+	ratio := func(a, b style.Color) float64 {
 		lo, hi := lum(a), lum(b)
 		return (max(lo, hi) + 0.05) / (min(lo, hi) + 0.05)
 	}
@@ -31,15 +32,16 @@ func TestMenuRowsUseTheWashNotThePrimaryInk(t *testing.T) {
 		if got := ratio(th.TextMuted, wash); got < 4.5 {
 			t.Errorf("dark=%t: the shortcut on the wash reads %.2f:1, want at least 4.5:1", dark, got)
 		}
-		tt := ui.NewTester(func(c *ui.Context) {
+		tt := ui.NewTester(func() {
+			c := ui.Current()
 			c.SetTheme(th)
-			ui.Column(c).Fill().Background(p.Background).Padding(20).Children(func() {
-				b := ui.ButtonBase(c).Label("Choose").Padding(6, 10)
-				PopoverMenuButton(c, b, func(m *ui.Menu) {
+			ui.Column().Style(style.Width(style.Fill), style.Height(style.Fill), style.Background(p.Background), style.Padding(20)).Children(func() {
+				b := ui.ButtonBase().Label("Choose").Style(style.Padding(6, 10))
+				PopoverMenuButton(b, func(m *ui.Menu) {
 					m.Item("Copy").Shortcut(ui.Cmd, ui.KeyC)
 					m.Item("Delete")
 				})
-				b.Children(func() { ui.Text(c, "Choose") })
+				b.Children(func() { ui.Text("Choose") })
 			})
 		}, 360, 240)
 		tt.Frame()
@@ -51,7 +53,7 @@ func TestMenuRowsUseTheWashNotThePrimaryInk(t *testing.T) {
 		if !ok {
 			t.Fatalf("dark=%t: the menu's first item is not drawn: %v", dark, tt.Menu())
 		}
-		tt.Move(item.X+item.W/2, item.Y+item.H/2)
+		tt.MoveTo(ui.Point{X: item.X + item.W/2, Y: item.Y + item.H/2})
 		tt.Frame()
 		item, _ = tt.Find("Copy")
 		// A point in the row between the label and its shortcut, clear of
@@ -73,14 +75,15 @@ func TestDisabledMenuItemTipIsTheCanvas(t *testing.T) {
 	for _, dark := range []bool{false, true} {
 		th := Theme(dark)
 		p := Colors(th)
-		tt := ui.NewTester(func(c *ui.Context) {
+		tt := ui.NewTester(func() {
+			c := ui.Current()
 			c.SetTheme(th)
-			ui.Column(c).Fill().Background(p.Background).Padding(20).Children(func() {
-				b := ui.ButtonBase(c).Label("Choose").Padding(6, 10)
-				PopoverMenuButton(c, b, func(m *ui.Menu) {
+			ui.Column().Style(style.Width(style.Fill), style.Height(style.Fill), style.Background(p.Background), style.Padding(20)).Children(func() {
+				b := ui.ButtonBase().Label("Choose").Style(style.Padding(6, 10))
+				PopoverMenuButton(b, func(m *ui.Menu) {
 					m.Item("Run").Disabled(true).Tooltip("Only subscriptions refresh")
 				})
-				b.Children(func() { ui.Text(c, "Choose") })
+				b.Children(func() { ui.Text("Choose") })
 			})
 		}, 360, 240)
 		tt.Frame()
@@ -92,7 +95,7 @@ func TestDisabledMenuItemTipIsTheCanvas(t *testing.T) {
 		if !ok {
 			t.Fatalf("dark=%t: the menu's item is not drawn: %v", dark, tt.Menu())
 		}
-		tt.Move(item.X+item.W/2, item.Y+item.H/2)
+		tt.MoveTo(ui.Point{X: item.X + item.W/2, Y: item.Y + item.H/2})
 		tt.Advance(700 * time.Millisecond)
 		tt.Frame()
 		tip, ok := tt.Find("Only subscriptions refresh")

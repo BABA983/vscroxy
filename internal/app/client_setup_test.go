@@ -16,7 +16,6 @@ import (
 	"github.com/baba983/vscroxy/internal/capture"
 	"github.com/baba983/vscroxy/internal/clientsetup"
 	"github.com/baba983/vscroxy/locales"
-	"github.com/egoist/mygo/ui"
 )
 
 func oneClickApp(t *testing.T) *app {
@@ -40,7 +39,7 @@ func oneClickApp(t *testing.T) *app {
 
 func TestOneClickTerminalShowsTheEnvironmentAndOnlyThatWindow(t *testing.T) {
 	a := oneClickApp(t)
-	tt := ui.NewTester(a.view, 960, 600)
+	tt := newTester(t, a.view, 960, 600)
 	for _, want := range []string{
 		"Open terminal",
 		"HTTP_PROXY=http://" + a.srv.Addr(),
@@ -67,7 +66,7 @@ func TestClientSetupMakesStartCaptureTheStoppedPrimary(t *testing.T) {
 	a := workspaceApp()
 	a.srv = &capture.Server{}
 	a.clientUI = clientSetup{open: true, tab: 0, target: clientTargetTerminal}
-	tt := ui.NewTester(a.view, 960, 600)
+	tt := newTester(t, a.view, 960, 600)
 	if !tt.HasText("Start capture") {
 		t.Fatal("a stopped client setup has no Start capture action")
 	}
@@ -75,7 +74,7 @@ func TestClientSetupMakesStartCaptureTheStoppedPrimary(t *testing.T) {
 
 func TestClientSetupHandsThePrimaryToTheRunningPanel(t *testing.T) {
 	a := oneClickApp(t)
-	tt := ui.NewTester(a.view, 960, 600)
+	tt := newTester(t, a.view, 960, 600)
 	if tt.HasText("Start capture") {
 		t.Fatal("a running client setup still offers Start capture")
 	}
@@ -87,7 +86,7 @@ func TestClientSetupHandsThePrimaryToTheRunningPanel(t *testing.T) {
 func TestOneClickChromeAndFirefoxUseSeparateProfiles(t *testing.T) {
 	a := oneClickApp(t)
 	a.clientUI.target = clientTargetChrome
-	tt := ui.NewTester(a.view, 960, 600)
+	tt := newTester(t, a.view, 960, 600)
 	if !tt.HasText("--proxy-server=http://"+a.srv.Addr()) || !tt.HasText("temporary profile") {
 		t.Fatalf("Chrome setup missing: %v", tt.Texts())
 	}
@@ -95,7 +94,7 @@ func TestOneClickChromeAndFirefoxUseSeparateProfiles(t *testing.T) {
 		t.Fatal("Chrome setup offers a TLS bypass")
 	}
 	a.clientUI.target = clientTargetFirefox
-	tt = ui.NewTester(a.view, 960, 600)
+	tt = newTester(t, a.view, 960, 600)
 	if !tt.HasText("user.js") || !tt.HasText("Your main profile is untouched") {
 		t.Fatalf("Firefox setup missing: %v", tt.Texts())
 	}
@@ -107,7 +106,7 @@ func TestOneClickAndroidShowsReverseProxyAndCertificateLimits(t *testing.T) {
 	a.clientUI.androidLoaded = true
 	a.clientUI.android = []clientsetup.AndroidDevice{{Serial: "emulator-5554", State: "device", Model: "Pixel_7"}}
 	a.clientUI.androidSerial = "emulator-5554"
-	tt := ui.NewTester(a.view, 960, 600)
+	tt := newTester(t, a.view, 960, 600)
 	for _, want := range []string{
 		"emulator-5554 · Pixel_7 · device",
 		"Set proxy",
@@ -144,7 +143,7 @@ func TestOneClickJavaShowsAReviewableCommandBeforeConfirming(t *testing.T) {
 	a := oneClickApp(t)
 	a.clientUI.target = clientTargetJava
 	a.clientUI.javaCACerts = "/Library/Java/JavaVirtualMachines/jdk-27.jdk/Contents/Home/lib/security/cacerts"
-	tt := ui.NewTester(a.view, 960, 600)
+	tt := newTester(t, a.view, 960, 600)
 	for _, want := range []string{
 		"keytool -importkeystore -noprompt",
 		"keytool -importcert -noprompt",
@@ -178,7 +177,7 @@ func TestOneClickJavaShowsAReviewableCommandBeforeConfirming(t *testing.T) {
 func TestOneClickElectronShowsTheProxyFlagAndNeedsAnApp(t *testing.T) {
 	a := oneClickApp(t)
 	a.clientUI.target = clientTargetElectron
-	tt := ui.NewTester(a.view, 960, 600)
+	tt := newTester(t, a.view, 960, 600)
 	if !tt.HasText("--proxy-server=http://"+a.srv.Addr()) || !tt.HasText("Launch with proxy") {
 		t.Fatalf("Electron setup missing: %v", tt.Texts())
 	}
@@ -191,7 +190,7 @@ func TestCommandPaletteFindsOneClickSetup(t *testing.T) {
 	a := oneClickApp(t)
 	a.workbench.openPalette()
 	a.workbench.query = "proxied"
-	tt := ui.NewTester(a.view, 960, 600)
+	tt := newTester(t, a.view, 960, 600)
 	for _, want := range []string{"Open a proxied terminal", "Open proxied Chrome", "Open proxied Firefox"} {
 		if !tt.HasText(want) {
 			t.Fatalf("missing %q: %v", want, tt.Texts())
@@ -222,7 +221,7 @@ func TestOneClickTerminalLaunchesTheGeneratedScript(t *testing.T) {
 	}
 	t.Setenv("PATH", binDir)
 	t.Setenv("TERMINAL", "")
-	tt := ui.NewTester(a.view, 960, 600)
+	tt := newTester(t, a.view, 960, 600)
 	if err := tt.Click("Open terminal"); err != nil {
 		t.Fatal(err)
 	}
@@ -258,7 +257,7 @@ func TestOneClickTerminalMissingHelperIsReported(t *testing.T) {
 	a := oneClickApp(t)
 	t.Setenv("PATH", "")
 	t.Setenv("TERMINAL", "")
-	tt := ui.NewTester(a.view, 960, 600)
+	tt := newTester(t, a.view, 960, 600)
 	if err := tt.Click("Open terminal"); err != nil {
 		t.Fatal(err)
 	}
@@ -290,7 +289,7 @@ func TestOneClickFirefoxKeepsTheProfileAfterTheLauncherExits(t *testing.T) {
 	t.Setenv("PATH", binDir)
 	t.Setenv("TERMINAL", "")
 	a.clientUI.target = clientTargetFirefox
-	tt := ui.NewTester(a.view, 960, 600)
+	tt := newTester(t, a.view, 960, 600)
 	if err := tt.Click("Open Firefox"); err != nil {
 		t.Fatal(err)
 	}
@@ -357,7 +356,7 @@ func TestOneClickJavaCachesAMissingTool(t *testing.T) {
 	a.clientUI.target = clientTargetJava
 	t.Setenv("PATH", "")
 	t.Setenv("JAVA_HOME", "")
-	tt := ui.NewTester(a.view, 960, 600)
+	tt := newTester(t, a.view, 960, 600)
 	tt.Frame()
 	if !a.clientUI.javaChecked || a.clientUI.javaProblem == "" || a.clientUI.javaCACerts != "" {
 		t.Fatalf("missing keytool was not cached: checked=%v problem=%q cacerts=%q", a.clientUI.javaChecked, a.clientUI.javaProblem, a.clientUI.javaCACerts)
@@ -380,7 +379,7 @@ func TestOneClickJavaCachesAMissingTool(t *testing.T) {
 	}
 	t.Setenv("PATH", binDir)
 	t.Setenv("JAVA_HOME", jdk)
-	tt = ui.NewTester(a.view, 960, 600)
+	tt = newTester(t, a.view, 960, 600)
 	tt.Frame()
 	if a.clientUI.javaCACerts != "" || a.clientUI.javaProblem != problem {
 		t.Fatalf("failed lookup was retried: cacerts=%q problem=%q", a.clientUI.javaCACerts, a.clientUI.javaProblem)
@@ -436,7 +435,7 @@ func TestOneClickAndroidClearsRecordWhenReverseIsGone(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Setenv("PATH", binDir)
-	tt := ui.NewTester(a.view, 960, 600)
+	tt := newTester(t, a.view, 960, 600)
 	if err := tt.Click("Undo proxy"); err != nil {
 		t.Fatal(err)
 	}
@@ -459,7 +458,7 @@ func TestOneClickAndroidForgetsSavedProxy(t *testing.T) {
 	a.clientUI.androidApplied = map[string]androidProxyState{
 		"emulator-5554": {Previous: "10.0.2.2:8888; rm -rf /", Port: 7890},
 	}
-	tt := ui.NewTester(a.view, 960, 600)
+	tt := newTester(t, a.view, 960, 600)
 	if err := tt.Click("Forget saved proxy"); err != nil {
 		t.Fatal(err)
 	}
@@ -532,7 +531,7 @@ func TestOneClickAndroidRestoresReverseAfterReboot(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Setenv("PATH", binDir)
-	tt := ui.NewTester(a.view, 960, 600)
+	tt := newTester(t, a.view, 960, 600)
 	if err := tt.Click("Set proxy"); err != nil {
 		t.Fatal(err)
 	}
@@ -607,7 +606,7 @@ func TestOneClickAndroidRefusesOtherProxyWithSavedRecord(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Setenv("PATH", binDir)
-	tt := ui.NewTester(a.view, 960, 600)
+	tt := newTester(t, a.view, 960, 600)
 	if err := tt.Click("Set proxy"); err != nil {
 		t.Fatal(err)
 	}
@@ -714,7 +713,7 @@ func TestOneClickAndroidPersistsAndClearsUndoState(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Setenv("PATH", binDir)
-	tt := ui.NewTester(a.view, 960, 600)
+	tt := newTester(t, a.view, 960, 600)
 	if err := tt.Click("Set proxy"); err != nil {
 		t.Fatal(err)
 	}
@@ -754,7 +753,7 @@ func TestOneClickAndroidInstallsTheSystemCA(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Setenv("PATH", binDir)
-	tt := ui.NewTester(a.view, 960, 600)
+	tt := newTester(t, a.view, 960, 600)
 	if err := tt.Click("Install system CA"); err != nil {
 		t.Fatal(err)
 	}
@@ -788,7 +787,7 @@ func TestOneClickContainerShowsProxyAndCaMount(t *testing.T) {
 	a := oneClickApp(t)
 	a.clientUI.target = clientTargetContainer
 	a.clientUI.container = "my-app"
-	tt := ui.NewTester(a.view, 960, 600)
+	tt := newTester(t, a.view, 960, 600)
 	host := "host.docker.internal"
 	if runtime.GOOS == "linux" {
 		host = "127.0.0.1 (host network)"

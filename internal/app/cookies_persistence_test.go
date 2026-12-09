@@ -20,6 +20,7 @@ import (
 	"github.com/baba983/vscroxy/internal/request"
 	"github.com/baba983/vscroxy/internal/uikit"
 	"github.com/baba983/vscroxy/locales"
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 )
 
@@ -377,8 +378,8 @@ func TestCookieManagerMasksValuesAndClearsByDomain(t *testing.T) {
 	u, _ := url.Parse("https://api.example.com/")
 	a.requestCookies().SetCookies(u, []*http.Cookie{{Name: "session", Value: "super-secret", Domain: "example.com", Path: "/", Expires: time.Now().Add(time.Hour), Secure: true, HttpOnly: true}})
 	a.openCookies()
-	tt := ui.NewTester(a.view, 1000, 760)
-	tt.SetLocale("en-US")
+	tt := newTester(t, a.view, 1000, 760)
+	setLocale(t, tt, "en-US")
 	tt.Frame()
 	if !tt.HasText("session") || tt.HasText("super-secret") {
 		t.Fatalf("the chip showed its value: %v", tt.Texts())
@@ -473,8 +474,8 @@ func TestCookieManagerEditsAddsAndDeletesForTheNextSend(t *testing.T) {
 	a := cookieTestApp(t, filepath.Join(t.TempDir(), "cookies.json"), true)
 	proxy := requestProxy(t)
 	a.openCookies()
-	tt := ui.NewTester(a.view, 1200, 800)
-	tt.SetLocale("en-US")
+	tt := newTester(t, a.view, 1200, 800)
+	setLocale(t, tt, "en-US")
 	tt.Frame()
 
 	cookieManagerClick(t, tt, "Domain")
@@ -531,8 +532,8 @@ func TestCookieManagerClearAllAsksFirst(t *testing.T) {
 		{Name: "two", Value: "2", Path: "/", Expires: time.Now().Add(time.Hour)},
 	})
 	a.openCookies()
-	tt := ui.NewTester(a.view, 1200, 800)
-	tt.SetLocale("en-US")
+	tt := newTester(t, a.view, 1200, 800)
+	setLocale(t, tt, "en-US")
 	tt.Frame()
 	cookieManagerClick(t, tt, "Clear all cookies")
 	if !tt.HasText("Clear all cookies?") || len(a.requestCookies().snapshot()) != 2 {
@@ -557,8 +558,8 @@ func TestCookieManagerClearAllAsksFirst(t *testing.T) {
 func TestCookieManagerRejectsBadInput(t *testing.T) {
 	a := cookieTestApp(t, filepath.Join(t.TempDir(), "cookies.json"), true)
 	a.openCookies()
-	tt := ui.NewTester(a.view, 1200, 800)
-	tt.SetLocale("en-US")
+	tt := newTester(t, a.view, 1200, 800)
+	setLocale(t, tt, "en-US")
 	tt.Frame()
 
 	cookieManagerClick(t, tt, "Domain")
@@ -594,8 +595,8 @@ func TestCookieEmptyStateAddsForTheOpenRequestHost(t *testing.T) {
 	a := cookieTestApp(t, filepath.Join(t.TempDir(), "cookies.json"), true)
 	openCleanTab(a, "List projects", "https://api.example.com/v1/projects")
 	a.openCookies()
-	tt := ui.NewTester(a.view, 1200, 800)
-	tt.SetLocale("en-US")
+	tt := newTester(t, a.view, 1200, 800)
+	setLocale(t, tt, "en-US")
 	tt.Frame()
 	if !tt.HasText(locales.NoCookiesYet()) {
 		t.Fatalf("the empty jar has no empty state: %v", tt.Texts())
@@ -625,8 +626,8 @@ func TestCookieEmptyStateWithoutAHostAsksForTheDomain(t *testing.T) {
 	a := cookieTestApp(t, filepath.Join(t.TempDir(), "cookies.json"), true)
 	a.flows, a.visible, a.picked, a.requestDocument = nil, nil, -1, nil
 	a.openCookies()
-	tt := ui.NewTester(a.view, 1200, 800)
-	tt.SetLocale("en-US")
+	tt := newTester(t, a.view, 1200, 800)
+	setLocale(t, tt, "en-US")
 	tt.Frame()
 
 	cookieManagerClick(t, tt, locales.AddCookie())
@@ -640,13 +641,13 @@ func TestCookieEmptyStateWithoutAHostAsksForTheDomain(t *testing.T) {
 	}
 
 	domain, _ = tt.AccessByRole(ui.RoleTextField, locales.CookieDomain())
-	tt.ClickAt(domain.Bounds.X+domain.Bounds.W/2, domain.Bounds.Y+domain.Bounds.H/2)
+	tt.ClickAt(ui.Point{X: domain.Bounds.X + domain.Bounds.W/2, Y: domain.Bounds.Y + domain.Bounds.H/2})
 	tt.Type("example.test")
 	line, ok := tt.AccessByRole(ui.RoleTextField, locales.SetCookieLine())
 	if !ok {
 		t.Fatalf("the form has no Set-Cookie line: %v", tt.Texts())
 	}
-	tt.ClickAt(line.Bounds.X+line.Bounds.W/2, line.Bounds.Y+line.Bounds.H/2)
+	tt.ClickAt(ui.Point{X: line.Bounds.X + line.Bounds.W/2, Y: line.Bounds.Y + line.Bounds.H/2})
 	tt.Key(ui.Cmd, ui.KeyA)
 	tt.Type("token=abc; Path=/")
 	cookieManagerClick(t, tt, "Save")
@@ -668,28 +669,28 @@ func TestCookieManagerEntryPoints(t *testing.T) {
 	d.response = &capture.Flow{Status: 200, ResponseHeader: http.Header{"Set-Cookie": {"session=abc; Path=/"}}}
 	d.sent, d.sentSet = d.draft(), true
 	d.responseTab = resViewCookies
-	tt := ui.NewTester(a.view, 1280, 800)
-	tt.SetLocale("en-US")
+	var actions []action
+	tt := newTester(t, func() { a.view(); actions = a.actions() }, 1280, 800)
+	setLocale(t, tt, "en-US")
 	tt.Frame()
 	cookieManagerClick(t, tt, locales.ManageCookies())
 	if !a.cookieUI.open {
-		t.Fatal("Manage cookies did not open the manager")
+		t.Fatalf("Manage cookies did not open the manager: %v", tt.Texts())
 	}
 	a.cookieUI.open = false
 	d.responseTab = resViewBody
-	tt.Frame()
+	step(tt)
 	cookieManagerClick(t, tt, locales.ManageCookies())
 	if !a.cookieUI.open {
 		t.Fatal("the request row's Manage cookies entry did not open the manager")
 	}
 
-	entries := globalCommands().entries
-	at := slices.IndexFunc(entries, func(c *command) bool { return c.id == "cookies.manage" })
+	at := slices.IndexFunc(actions, func(x action) bool { return x.id == "cookies.manage" })
 	if at < 0 {
 		t.Fatal("cookies.manage is not in the command registry")
 	}
 	a.cookieUI.open = false
-	entries[at].run(commandSnapshot(a, nil, nil))
+	actions[at].run()
 	if !a.cookieUI.open {
 		t.Fatal("cookies.manage did not open the manager")
 	}
@@ -729,9 +730,13 @@ func TestRequestCookiesViewShowsCapturedCookieHeader(t *testing.T) {
 	a := workspaceApp()
 	a.flows[0].reqHeader["Cookie"] = []string{"sid=request-one; theme=paper"}
 	a.inspect.ready, a.inspect.tab[0], a.inspect.tab[1] = true, composeTabCookies, resViewBody
-	tt := ui.NewTester(a.view, 960, 800)
-	tt.SetLocale("en-US")
+	// The window is tall enough for the inspector's detail to show both of
+	// its panes; the width stays narrow, which is what the row is about.
+	tt := newTester(t, a.view, 960, 1000)
+	setLocale(t, tt, "en-US")
 	tt.Frame()
+	// The panes fit their views to the width the first frame measured.
+	step(tt)
 	if !tt.HasText("2 cookies") || !tt.HasText("sid") || !tt.HasText("theme") {
 		t.Fatalf("the captured Cookie header did not render: %v", tt.Texts())
 	}
@@ -759,15 +764,17 @@ func TestRequestCookiesViewShowsCapturedCookieHeader(t *testing.T) {
 	// A narrow request pane collapses the row into one select, whose menu
 	// still lists the Cookies view with its count.
 	a.workbench.sidePercent = 85
-	tt = ui.NewTester(a.view, 1280, 800)
-	tt.SetLocale("en-US")
+	tt = newTester(t, a.view, 1280, 800)
+	setLocale(t, tt, "en-US")
 	tt.Frame()
 	if err := tt.Click("Request pane"); err != nil {
 		t.Fatal(err)
 	}
 	tt.Frame()
-	if !slices.Contains(tt.Menu(), "Cookies 2") {
-		t.Fatalf("the collapsed request menu lacks Cookies 2: %v", tt.Menu())
+	// The menu is drawn in the window, so its rows are texts; the count
+	// travels with the view's name.
+	if !tt.HasExactText("Cookies 2") {
+		t.Fatalf("the collapsed request menu lacks Cookies 2: %v", tt.Texts())
 	}
 }
 
@@ -783,8 +790,8 @@ func TestCookieDomainDeleteUndoRestoresNextSend(t *testing.T) {
 		{Name: "theme", Value: "dark", Path: "/", Expires: expires},
 	})
 	a.openCookies()
-	tt := ui.NewTester(a.view, 1200, 800)
-	tt.SetLocale("en-US")
+	tt := newTester(t, a.view, 1200, 800)
+	setLocale(t, tt, "en-US")
 	tt.Frame()
 	cookieManagerClick(t, tt, "Clear all cookies for 127.0.0.1")
 	if len(a.requestCookies().snapshot()) != 0 || !tt.HasText("Deleted cookies for 127.0.0.1") {
@@ -834,8 +841,8 @@ func TestCookieManagerInlineUndoClearsOnChangeAndClose(t *testing.T) {
 		a.requestCookies().SetCookies(u, []*http.Cookie{{Name: "keep", Value: host, Path: "/", Expires: expires}})
 	}
 	a.openCookies()
-	tt := ui.NewTester(a.view, 1200, 800)
-	tt.SetLocale("en-US")
+	tt := newTester(t, a.view, 1200, 800)
+	setLocale(t, tt, "en-US")
 	tt.Frame()
 	cookieManagerClick(t, tt, "Clear all cookies for 127.0.0.1")
 	if !tt.HasText("Deleted cookies for 127.0.0.1") {
@@ -858,7 +865,7 @@ func TestCookieManagerInlineUndoClearsOnChangeAndClose(t *testing.T) {
 		t.Fatal("closing the dialog did not commit the deletion")
 	}
 	a.openCookies()
-	tt.Frame()
+	step(tt)
 	if tt.HasText("Deleted cookies for localhost") || len(a.requestCookies().snapshot()) != 0 {
 		t.Fatalf("reopening the dialog kept the committed delete: %v", tt.Texts())
 	}
@@ -876,17 +883,15 @@ func TestCookieToolbarStaysOneRow(t *testing.T) {
 		t.Run(fmt.Sprint(tc.width), func(t *testing.T) {
 			a := workspaceApp()
 			reveal := false
-			var ctx *ui.Context
-			tt := ui.NewTester(func(c *ui.Context) {
-				ctx = c
-				ui.Column(c).Width(tc.width).FillHeight().Children(func() {
-					a.cookieView(c, header, false, &reveal, func() {}, tc.width)
+			tt := newTester(t, func() {
+				ui.Column().Style(style.Width(tc.width), style.Height(style.Fill)).Children(func() {
+					a.cookieView(header, false, &reveal, func() {}, tc.width)
 				})
-			}, int(tc.width)+40, 300)
-			tt.SetLocale("en-US")
+			}, tc.width+40, 300)
+			setLocale(t, tt, "en-US")
 			tt.Frame()
 			tt.Frame()
-			if bar := a.cookieBar.Bounds(ctx); bar.H != uikit.HeightControl {
+			if bar := a.cookieBar.Bounds(); bar.H != uikit.HeightControl {
 				t.Fatalf("the toolbar is %.1f high, want %d", bar.H, uikit.HeightControl)
 			}
 			if got := tt.HasText(locales.SaveCookiesToJar()); got != tc.saveInRow {
@@ -898,8 +903,9 @@ func TestCookieToolbarStaysOneRow(t *testing.T) {
 			if err := tt.Click(locales.MoreCookieActions()); err != nil {
 				t.Fatal(err)
 			}
-			if !slices.Contains(tt.Menu(), locales.SaveCookiesToJar()) {
-				t.Errorf("the ⋯ menu lacks Save to jar: %v", tt.Menu())
+			// The app draws its menus in the window, so the item is a text.
+			if !tt.HasExactText(locales.SaveCookiesToJar()) {
+				t.Errorf("the ⋯ menu lacks Save to jar: %v", tt.Texts())
 			}
 		})
 	}

@@ -4,6 +4,7 @@ import (
 	"cmp"
 
 	"github.com/baba983/vscroxy/locales"
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 )
 
@@ -11,21 +12,22 @@ import (
 // under it on the left, and the control on the right. A footnote under the
 // control, such as "Default: Collection", is muted and right-aligned. Rows are
 // separated by their parent's gap rather than a rule.
-func PropertyRow(c *ui.Context, title, description string, control func(), footnote ...string) ui.Element {
-	t := c.Theme()
-	row := ui.Row(c).FillWidth().Gap(t.Space(SpaceXL)).AlignItems(ui.Start)
+func PropertyRow(title, description string, control func(), footnote ...string) ui.Element {
+	c := ui.Current()
+	t := ui.Untrack(c.Theme)
+	row := ui.Row().Style(s.Width(s.Fill), s.Gap(t.Space(SpaceXL)), s.Align(s.Start))
 	row.Children(func() {
-		head := ui.Column(c).Basis(0).Grow(1).MinWidth(0).Gap(t.Space(SpaceXS))
+		head := ui.Column().Style(s.Basis(0), s.Grow(1), s.MinWidth(0), s.Gap(t.Space(SpaceXS)))
 		head.Children(func() {
-			BodyStrong(c, title)
+			BodyStrong(title)
 			if description != "" {
-				Hint(c, description)
+				Hint(description)
 			}
 		})
-		ui.Column(c).Shrink(0).AlignItems(ui.End).Gap(t.Space(SpaceXS)).Children(func() {
+		ui.Column().Style(s.NoShrink(true), s.Align(s.End), s.Gap(t.Space(SpaceXS))).Children(func() {
 			control()
 			if len(footnote) > 0 && footnote[0] != "" {
-				Hint(c, footnote[0])
+				Hint(footnote[0])
 			}
 		})
 	})
@@ -43,8 +45,10 @@ type SettingRowOptions struct {
 	// "Default: Collection". It is the Reset's tooltip, never a line of its
 	// own: a row at its default says nothing.
 	Default string
-	// Overridden offers Reset for this one field.
-	Overridden bool
+	// Overridden offers Reset for this one field while it reports true. The
+	// row follows it, so a control in the row keeps its focus as the field
+	// becomes overridden; nil never offers Reset.
+	Overridden func() bool
 	OnReset    func()
 }
 
@@ -52,39 +56,36 @@ type SettingRowOptions struct {
 // keeps one width, and every control ends at its right edge, so switches,
 // selects and fields line up down the list. Only a field that differs from the
 // value it inherits offers Reset; the scope it inherits is the link's tip.
-func SettingRow(c *ui.Context, o SettingRowOptions) ui.Element {
-	t := c.Theme()
-	row := ui.Row(c).FillWidth().Gap(t.Space(SpaceXL)).AlignItems(ui.Start)
+func SettingRow(o SettingRowOptions) ui.Element {
+	c := ui.Current()
+	t := ui.Untrack(c.Theme)
+	row := ui.Row().Style(s.Width(s.Fill), s.Gap(t.Space(SpaceXL)), s.Align(s.Start))
 	row.Children(func() {
-		head := ui.Column(c).Basis(0).Grow(1).MinWidth(0).Gap(t.Space(SpaceXS))
+		head := ui.Column().Style(s.Basis(0), s.Grow(1), s.MinWidth(0), s.Gap(t.Space(SpaceXS)))
 		head.Children(func() {
-			Small(c, o.Title).FontWeight(WeightMedium)
+			Small(o.Title).Style(s.FontWeight(s.Weight(WeightMedium)))
 			if o.Description != "" {
-				Small(c, o.Description).TextColor(t.TextMuted)
+				Small(o.Description).Style(s.TextColor(s.Palette.TextMuted))
 			}
 		})
 		// Reset sits on the control's line, to its left, so an overridden
 		// field is no taller than the others. Its tip names the scope the
 		// value returns to.
 		line := Scaled(TextMeta) * LineMeta
-		actions := ui.Row(c).Shrink(0).AlignItems(ui.Center).Gap(t.Space(SpaceM))
+		actions := ui.Row().Style(s.NoShrink(true), s.Align(s.Center), s.Gap(t.Space(SpaceM)))
 		actions.Children(func() {
-			if o.Overridden && o.OnReset != nil {
-				reset := ui.ButtonBase(c).Label(locales.Reset()).Height(line).Padding(0).
-					FontSize(Scaled(TextMeta)).LineHeight(LineMeta).TextColor(t.TextMuted)
-				reset.Children(func() {
-					ui.Text(c, locales.Reset()).FontSize(Scaled(TextMeta)).LineHeight(LineMeta)
+			if o.Overridden != nil && o.OnReset != nil {
+				ui.Show(o.Overridden, func() {
+					reset := ui.ButtonBase().Label(locales.Reset()).Style(s.Height(line), s.Padding(0), s.FontSize(Scaled(TextMeta)), s.LineHeight(LineMeta),
+						s.TextColor(s.Palette.TextMuted), s.Hover(s.TextColor(s.Palette.Text), s.Underline(true)))
+					reset.Children(func() {
+						ui.Text(locales.Reset()).Style(s.FontSize(Scaled(TextMeta)), s.LineHeight(LineMeta))
+					})
+					Tip(reset, cmp.Or(o.Default, locales.Reset()))
+					reset.OnClick(o.OnReset)
 				})
-				Tip(c, reset, cmp.Or(o.Default, locales.Reset()))
-				if reset.Hovered() {
-					reset.TextColor(t.Text).Underline()
-				}
-				if reset.Clicked() {
-					o.OnReset()
-					c.Invalidate()
-				}
 			}
-			control := ui.Column(c).Width(WidthField).Shrink(0).AlignItems(ui.End)
+			control := ui.Column().Style(s.Width(WidthField), s.NoShrink(true), s.Align(s.End))
 			control.Children(func() {
 				if o.Control != nil {
 					o.Control()
@@ -98,49 +99,51 @@ func SettingRow(c *ui.Context, o SettingRowOptions) ui.Element {
 // SettingsCard groups related rows in one canvas card, its legend above it.
 // A row is at least 44 points high, with its title and one line of
 // description on the left and its control on the right.
-func SettingsCard(c *ui.Context, legend string, rows func()) ui.Element {
-	t, p := c.Theme(), Colors(c.Theme())
-	return ui.Column(c).FillWidth().Gap(t.Space(SpaceM)).Children(func() {
+func SettingsCard(legend string, rows func()) ui.Element {
+	c := ui.Current()
+	t := ui.Untrack(c.Theme)
+	return ui.Column().Style(s.Width(s.Fill), s.Gap(t.Space(SpaceM))).Children(func() {
 		if legend != "" {
-			Label(c, legend)
+			Label(legend)
 		}
-		ui.Column(c).FillWidth().Clip().Radius(RadiusCard).Background(p.Background).
-			Border(HairlineWidth, p.Border).Children(rows)
+		ui.Column().Style(s.Width(s.Fill), s.Overflow(s.Clip), s.Radius(RadiusCard), s.Background(P.Background), s.BorderWidth(HairlineWidth), s.BorderColor(P.Border)).Children(rows)
 	})
 }
 
 // SettingsCardRowWithReset is a SettingsCardRow that can show VS Code's
 // modified marker and reset menu. Both slots keep their width whether the
 // setting is modified or not, so toggling a control cannot move it under the
-// pointer between a press and a release.
-func SettingsCardRowWithReset(c *ui.Context, title, description string, modified bool, control func(), menu func(*ui.Menu), tip ...string) ui.Element {
-	t := c.Theme()
-	row := ui.Row(c).FillWidth().MinHeight(SettingsRowHeight).Padding(CardRowPaddingY, CardPaddingX).
-		Gap(t.Space(SpaceM)).AlignItems(ui.Center).BorderWidth(0, 0, 1, 0).BorderColor(t.Border)
+// pointer between a press and a release. modified, a bool or a binding, shows
+// the marker and the menu while it holds; the row stays, and so does the
+// focus of its control.
+func SettingsCardRowWithReset[M ui.BoolValue](title, description string, modified M, control func(), menu func(*ui.Menu), tip ...string) ui.Element {
+	c := ui.Current()
+	t := ui.Untrack(c.Theme)
+	row := ui.Row().Style(s.Width(s.Fill), s.MinHeight(SettingsRowHeight), s.Padding(CardRowPaddingY, CardPaddingX), s.Gap(t.Space(SpaceM)), s.Align(s.Center), s.BorderColor(s.Palette.
+		Border), s.BorderWidth(0, 0, 1, 0))
 	// The marker sits on the card's own edge, out of the row's layout: every
 	// row keeps the same inset whether or not its setting is modified, so
 	// titles in one card line up.
-	if modified {
-		ui.Box(c).Absolute().Left(0).Top(t.Space(SpaceS)).Bottom(t.Space(SpaceS)).Width(3).Radius(2).
-			Background(Colors(t).Info)
-	}
+	ui.Show(modified, func() {
+		ui.Box().Style(s.Position(s.Absolute), s.Left(0), s.Top(t.Space(SpaceS)), s.Bottom(t.Space(SpaceS)), s.Width(3), s.Radius(2), s.Background(P.Info))
+	})
 	row.Children(func() {
-		head := ui.Column(c).Grow(1).MinWidth(0).Gap(0)
+		head := ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(0))
 		head.Children(func() {
-			Body(c, title)
+			Body(title)
 			if description != "" {
-				Small(c, description).TextColor(t.TextMuted)
+				Small(description).Style(s.TextColor(s.Palette.TextMuted))
 			}
 		})
 		if len(tip) > 0 && tip[0] != "" {
-			Tip(c, head, tip[0])
+			Tip(head, tip[0])
 		}
-		if modified {
-			// The reset menu sits before the control, so the control keeps the
-			// card's inner edge whether or not the row is modified. An empty
-			// slot after it left every other row short of that edge.
-			MoreMenu(c, locales.SettingsSettingActions(title), menu)
-		}
+		// The reset menu sits before the control, so the control keeps the
+		// card's inner edge whether or not the row is modified. An empty
+		// slot after it left every other row short of that edge.
+		ui.Show(modified, func() {
+			MoreMenu(locales.SettingsSettingActions(title), menu)
+		})
 		if control != nil {
 			control()
 		}
@@ -150,33 +153,33 @@ func SettingsCardRowWithReset(c *ui.Context, title, description string, modified
 
 // SettingsCardBlockWithReset is SettingsCardRowWithReset for an editor that
 // takes the card's full width; its marker and menu reserve their slots too.
-func SettingsCardBlockWithReset(c *ui.Context, title, description string, modified bool, content func(), menu func(*ui.Menu), tip ...string) ui.Element {
-	t := c.Theme()
-	block := ui.Column(c).FillWidth().Padding(CardRowPaddingY, CardPaddingX).Gap(t.Space(SpaceM)).
-		BorderWidth(0, 0, 1, 0).BorderColor(t.Border)
-	if modified {
-		ui.Box(c).Absolute().Left(0).Top(t.Space(SpaceS)).Bottom(t.Space(SpaceS)).Width(3).Radius(2).
-			Background(Colors(t).Info)
-	}
+func SettingsCardBlockWithReset[M ui.BoolValue](title, description string, modified M, content func(), menu func(*ui.Menu), tip ...string) ui.Element {
+	c := ui.Current()
+	t := ui.Untrack(c.Theme)
+	block := ui.Column().Style(s.Width(s.Fill), s.Padding(CardRowPaddingY, CardPaddingX), s.Gap(t.Space(SpaceM)), s.BorderColor(s.Palette.
+		Border), s.BorderWidth(0, 0, 1, 0))
+	ui.Show(modified, func() {
+		ui.Box().Style(s.Position(s.Absolute), s.Left(0), s.Top(t.Space(SpaceS)), s.Bottom(t.Space(SpaceS)), s.Width(3), s.Radius(2), s.Background(P.Info))
+	})
 	block.Children(func() {
-		ui.Row(c).FillWidth().Gap(t.Space(SpaceM)).Children(func() {
-			head := ui.Column(c).Grow(1).MinWidth(0).Gap(0)
+		ui.Row().Style(s.Width(s.Fill), s.Gap(t.Space(SpaceM))).Children(func() {
+			head := ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(0))
 			head.Children(func() {
 				if title != "" {
-					Body(c, title)
+					Body(title)
 				}
 				if description != "" {
-					Small(c, description).TextColor(t.TextMuted)
+					Small(description).Style(s.TextColor(s.Palette.TextMuted))
 				}
 			})
 			if len(tip) > 0 && tip[0] != "" {
-				Tip(c, head, tip[0])
+				Tip(head, tip[0])
 			}
-			if modified {
-				MoreMenu(c, locales.SettingsSettingActions(title), menu)
-			} else {
-				ui.Box(c).Size(HeightRowAction, HeightRowAction).Shrink(0)
-			}
+			ui.Show(modified, func() {
+				MoreMenu(locales.SettingsSettingActions(title), menu)
+			}, func() {
+				ui.Box().Style(s.Width(HeightRowAction), s.Height(HeightRowAction), s.NoShrink(true))
+			})
 		})
 		if content != nil {
 			content()
@@ -188,20 +191,21 @@ func SettingsCardBlockWithReset(c *ui.Context, title, description string, modifi
 // SettingsCardRow is one row of a SettingsCard. The title is body text, the
 // description one small muted line, and the control stays at the trailing
 // edge, vertically centered. A longer tip can explain the description.
-func SettingsCardRow(c *ui.Context, title, description string, control func(), tip ...string) ui.Element {
-	t := c.Theme()
-	row := ui.Row(c).FillWidth().MinHeight(SettingsRowHeight).Padding(CardRowPaddingY, CardPaddingX).
-		Gap(t.Space(SpaceXL)).AlignItems(ui.Center).BorderWidth(0, 0, 1, 0).BorderColor(t.Border)
+func SettingsCardRow(title, description string, control func(), tip ...string) ui.Element {
+	c := ui.Current()
+	t := ui.Untrack(c.Theme)
+	row := ui.Row().Style(s.Width(s.Fill), s.MinHeight(SettingsRowHeight), s.Padding(CardRowPaddingY, CardPaddingX), s.Gap(t.Space(SpaceXL)), s.Align(s.Center), s.BorderColor(s.Palette.
+		Border), s.BorderWidth(0, 0, 1, 0))
 	row.Children(func() {
-		head := ui.Column(c).Grow(1).MinWidth(0).Gap(0)
+		head := ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(0))
 		head.Children(func() {
-			Body(c, title)
+			Body(title)
 			if description != "" {
-				Small(c, description).TextColor(t.TextMuted)
+				Small(description).Style(s.TextColor(s.Palette.TextMuted))
 			}
 		})
 		if len(tip) > 0 && tip[0] != "" {
-			Tip(c, head, tip[0])
+			Tip(head, tip[0])
 		}
 		if control != nil {
 			control()
@@ -214,23 +218,24 @@ func SettingsCardRow(c *ui.Context, title, description string, control func(), t
 // beside its title: a multiline field, a list of editors or certificate
 // details. The title and one description line sit above the content, and the
 // block keeps the card's full width.
-func SettingsCardBlock(c *ui.Context, title, description string, content func(), tip ...string) ui.Element {
-	t := c.Theme()
-	block := ui.Column(c).FillWidth().Padding(CardRowPaddingY, CardPaddingX).Gap(t.Space(SpaceM)).
-		BorderWidth(0, 0, 1, 0).BorderColor(t.Border)
+func SettingsCardBlock(title, description string, content func(), tip ...string) ui.Element {
+	c := ui.Current()
+	t := ui.Untrack(c.Theme)
+	block := ui.Column().Style(s.Width(s.Fill), s.Padding(CardRowPaddingY, CardPaddingX), s.Gap(t.Space(SpaceM)), s.BorderColor(s.Palette.
+		Border), s.BorderWidth(0, 0, 1, 0))
 	block.Children(func() {
 		if title != "" || description != "" {
-			head := ui.Column(c).Gap(0)
+			head := ui.Column().Style(s.Gap(0))
 			head.Children(func() {
 				if title != "" {
-					Body(c, title)
+					Body(title)
 				}
 				if description != "" {
-					Small(c, description).TextColor(t.TextMuted)
+					Small(description).Style(s.TextColor(s.Palette.TextMuted))
 				}
 			})
 			if len(tip) > 0 && tip[0] != "" {
-				Tip(c, head, tip[0])
+				Tip(head, tip[0])
 			}
 		}
 		if content != nil {

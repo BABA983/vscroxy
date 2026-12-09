@@ -20,7 +20,7 @@ func TestSSEHeaderInkIsCentred(t *testing.T) {
 	view, settled, close := plateView(t, e, false)
 	defer close()
 	width, height := plateSize(e)
-	tt := ui.NewTester(view, width, height)
+	tt := ui.NewTester(view, float32(width), float32(height))
 	tt.SetLocale("en-US")
 	tt.Frame()
 	for !settled() {
@@ -68,7 +68,7 @@ func TestStateRowCaptionSharesTheSampleCentre(t *testing.T) {
 			}
 			view, _, close := plateView(t, e, dark)
 			width, height := plateSize(e)
-			tt := ui.NewTester(view, width, height)
+			tt := ui.NewTester(view, float32(width), float32(height))
 			tt.SetLocale("en-US")
 			tt.Frame()
 			img := tt.Image()

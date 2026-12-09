@@ -12,6 +12,7 @@ import (
 
 	"github.com/baba983/vscroxy/internal/request"
 	"github.com/baba983/vscroxy/locales"
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 )
 
@@ -90,11 +91,12 @@ func TestCapturedRequestMatchControlsShowAmbiguityAndOpenTheChosenRequest(t *tes
 	}
 	f := a.flows[0]
 	f.path, f.url = "/projects/73", "https://api.example.com/projects/73"
-	tt := ui.NewTester(func(c *ui.Context) {
-		ui.Column(c).Fill().Children(func() {
-			ui.Box(c).Height(400)
-			a.capturedHeader(c, c.Theme(), f, a.newDocument(savedRequest{}, ""))
-			ui.Text(c, "URL and Send remain below")
+	tt := newTester(t, func() {
+		c := ui.Current()
+		ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill)).Children(func() {
+			ui.Box().Style(s.Height(400))
+			a.capturedHeader(c.Theme(), f, a.newDocument(savedRequest{}, ""))
+			ui.Text("URL and Send remain below")
 		})
 	}, 1000, 720)
 	if !tt.HasText("Saved: 2 matches") {
@@ -144,7 +146,7 @@ func TestCapturedRequestMatchSavesExampleWithoutSendingOrSavingDraftEdits(t *tes
 	a.flows[0] = f
 	a.inspectCapture(f.id)
 	a.page = pageLive
-	tt := ui.NewTester(a.view, 1280, 760)
+	tt := newTester(t, a.view, 1280, 760)
 	// One match opens its request directly: the row is the link, not a menu.
 	if err := tt.Click("Saved: List projects"); err != nil {
 		t.Fatal(err)
@@ -225,14 +227,13 @@ func TestCapturedHeaderRhythm(t *testing.T) {
 				}
 				a.inspectCapture(a.flows[0].id)
 				a.page = pageLive
-				var ctx *ui.Context
-				tt := ui.NewTester(func(c *ui.Context) { ctx = c; a.view(c) }, width, 760)
+				tt := newTester(t, a.view, float32(width), 760)
 				tt.Frame()
 				tt.Frame()
 				rows := a.capturedRowHandlesFor(a.live)
-				head := rows.headRow.Bounds(ctx)
-				urlRow := rows.urlRow.Bounds(ctx)
-				pane := a.workbench.inspector.Bounds(ctx)
+				head := rows.headRow.Bounds()
+				urlRow := rows.urlRow.Bounds()
+				pane := a.workbench.inspector.Bounds()
 				if head.H <= 0 || urlRow.H <= 0 || pane.W <= 0 {
 					t.Fatalf("the captured pane did not lay out: head %v, url %v, pane %v", head, urlRow, pane)
 				}
@@ -240,7 +241,7 @@ func TestCapturedHeaderRhythm(t *testing.T) {
 					t.Errorf("header row %v does not fill the pane %v", head, pane)
 				}
 				if matched {
-					saved := rows.savedRow.Bounds(ctx)
+					saved := rows.savedRow.Bounds()
 					if !near(saved.H, 20) {
 						t.Errorf("Saved row height = %v, want 20", saved.H)
 					}
@@ -277,15 +278,14 @@ func TestCapturedSavedLinkFitsALongName(t *testing.T) {
 	a.requests[0].Name = name
 	a.inspectCapture(a.flows[0].id)
 	a.page = pageLive
-	var ctx *ui.Context
-	tt := ui.NewTester(func(c *ui.Context) { ctx = c; a.view(c) }, 1280, 760)
+	tt := newTester(t, a.view, 1280, 760)
 	tt.Frame()
 	tt.Frame()
 	link, ok := tt.Find(locales.SavedRequest(name))
 	if !ok {
 		t.Fatalf("no Saved link: %v", tt.Texts())
 	}
-	pane := a.workbench.inspector.Bounds(ctx)
+	pane := a.workbench.inspector.Bounds()
 	if right := link.X + link.W; right > pane.X+pane.W-12+0.01 {
 		t.Errorf("the Saved link ends at %.1f, past the pane's 12-point padding at %.1f", right, pane.X+pane.W-12)
 	}

@@ -7,7 +7,6 @@ import (
 	"testing"
 
 	"github.com/baba983/vscroxy/internal/capture"
-	"github.com/egoist/mygo/ui"
 )
 
 // steadyCaptureFlow is one request as the soak's proxy publishes it: thirty
@@ -51,7 +50,7 @@ func TestAutoSelectHeapStaysFlatAtTheLimit(t *testing.T) {
 	a.iconLookup = func(string) ([]byte, bool) { return nil, false }
 	a.recount()
 	a.applyFilter()
-	tt := ui.NewTester(a.view, 1280, 800)
+	tt := newTester(t, a.view, 1280, 800)
 	tt.Frame()
 
 	var samples []float64
@@ -60,11 +59,16 @@ func TestAutoSelectHeapStaysFlatAtTheLimit(t *testing.T) {
 		a.pending = append(a.pending, steadyCaptureFlow(i))
 		a.mu.Unlock()
 		a.drain()
-		tt.Frame()
+		step(tt)
 		switch i + 1 {
 		case 500, 1000, 1500, 2000:
 			heap := heapInUseMiB()
-			samples = append(samples, heap)
+			// The first 500 rows fill MyGo's text-layout and style caches for
+			// the first time; the sample at the limit is that warm-up, not a
+			// steady state. Samples after it see the same 500 rows repeatedly.
+			if i+1 > 500 {
+				samples = append(samples, heap)
+			}
 			t.Logf("%d arrivals: %.1f MiB, %d rows, %d open documents", i+1, heap, len(a.flows), len(a.documents))
 		}
 	}

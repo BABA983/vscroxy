@@ -150,7 +150,7 @@ func TestResponseDownloadWritesDecodedBytes(t *testing.T) {
 func TestResponseBodySaveAvailability(t *testing.T) {
 	a := snapshotApp()
 	openDraft(a, a.flows[0])
-	tt := ui.NewTester(a.view, 960, 800)
+	tt := newTester(t, a.view, 960, 800)
 	if save, ok := tt.AccessByRole(ui.RoleButton, "Save body…"); ok && !save.Disabled {
 		t.Fatal("save is available without a response")
 	}
@@ -158,18 +158,18 @@ func TestResponseBodySaveAvailability(t *testing.T) {
 	d.response = &capture.Flow{Status: 200, ResponseBody: `{"n":1}`}
 	for format := range responseFormats {
 		d.responseView = format
-		tt.Frame()
+		step(tt)
 		if save, ok := tt.AccessByRole(ui.RoleButton, "Save body…"); !ok || save.Disabled {
 			t.Fatalf("save is missing or disabled in response format %d", format)
 		}
 	}
 	d.composeWaiting = true
-	tt.Frame()
+	step(tt)
 	if _, ok := tt.Find("Save body…"); ok {
 		t.Fatal("save is available while a response is pending")
 	}
 	a = snapshotApp()
-	tt = ui.NewTester(a.view, 1280, 800)
+	tt = newTester(t, a.view, 1280, 800)
 	if err := tt.Click("Response pane options"); err != nil {
 		t.Fatal(err)
 	}
@@ -371,7 +371,7 @@ func TestExportHeaderBlocksAndURLScopes(t *testing.T) {
 }
 
 func TestExportReviewOwnsCopyAndRequiresFreshConsent(t *testing.T) {
-	a := &app{}
+	a := &app{chosen: ui.NewSet[int]()}
 	data := []byte(`{"values":[]}`)
 	warnings := []string{"An export warning"}
 	a.reviewExport("Export variables", "variables.json", data, warnings)
@@ -379,9 +379,10 @@ func TestExportReviewOwnsCopyAndRequiresFreshConsent(t *testing.T) {
 	if a.exportUI.options != safeExportOptions() || a.exportUI.reviewed || a.exportUI.unredacted || a.exportUI.data[0] != '{' || a.exportUI.warnings[0] != "An export warning" {
 		t.Fatalf("review did not isolate source/defaults: %+v", a.exportUI)
 	}
-	tt := ui.NewTester(func(c *ui.Context) {
+	tt := newTester(t, func() {
+		c := ui.Current()
 		c.SetTheme(uikit.Theme(false))
-		a.exportModal(c, c.Theme())
+		a.exportModal(c.Theme())
 	}, 960, 600)
 	if err := tt.Click("I understand the scope and will review the exported file before sharing"); err != nil {
 		t.Fatal(err)
@@ -400,7 +401,7 @@ func TestExportReviewOwnsCopyAndRequiresFreshConsent(t *testing.T) {
 	}
 	tt.Frame()
 	a.reviewExport("Again", "variables.json", []byte(`{"values":[]}`), nil)
-	tt.Frame()
+	step(tt)
 	if a.exportUI.unredacted || a.exportUI.reviewed {
 		t.Fatal("a new export reused unredacted mode or consent")
 	}

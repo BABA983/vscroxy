@@ -22,7 +22,7 @@ func TestActivityBrushFiltersWithoutLosingContext(t *testing.T) {
 	}
 	a.flows = append(a.flows, flow{id: 7, at: start.Add(100 * time.Second), host: "other.test"})
 	a.applyFilter()
-	tt := ui.NewTester(a.view, 1920, 800)
+	tt := newTester(t, a.view, 1920, 800)
 	if err := tt.Click("Search host or path"); err != nil {
 		t.Fatal(err)
 	}
@@ -42,34 +42,34 @@ func TestActivityBrushFiltersWithoutLosingContext(t *testing.T) {
 	y := plot.Y + plot.H/2
 	// Start in an empty bucket: the inspector must not collapse or change
 	// the plot's coordinates before the drag reaches a populated interval.
-	tt.Press(x(6), y)
+	tt.Press(ui.Point{X: x(6), Y: y}, 0)
 	check()
 	if moved, _ := tt.Find("Activity time range"); moved != plot {
 		t.Fatalf("empty selection moved the plot from %v to %v", plot, moved)
 	}
-	tt.Move(x(29.2), y)
-	tt.Release(x(29.2), y)
+	tt.MoveTo(ui.Point{X: x(29.2), Y: y})
+	tt.Release(ui.Point{X: x(29.2), Y: y})
 	check(2, 3, 4)
 	if err := tt.Click("Clear activity range"); err != nil {
 		t.Fatal(err)
 	}
 	// Reverse selection has the same half-open bucket boundaries: exactly
 	// 10:30:50 is included, exactly 10:32:30 is not.
-	tt.Press(x(29.2), y)
-	tt.Move(x(10.2), y)
-	tt.Release(x(10.2), y)
+	tt.Press(ui.Point{X: x(29.2), Y: y}, 0)
+	tt.MoveTo(ui.Point{X: x(10.2), Y: y})
+	tt.Release(ui.Point{X: x(10.2), Y: y})
 	check(3, 4)
 	if !tt.HasText("Time: "+clock(50*time.Second)+"–"+clock(150*time.Second)) || !a.filtersActive() {
-		t.Fatal("range summary or active filter was lost")
+		t.Fatalf("range summary or active filter was lost: %q active=%v", tt.Texts(), a.filtersActive())
 	}
 	// Both handles resize rather than starting a new selection.
-	tt.Press(x(10), y)
-	tt.Move(x(20), y)
-	tt.Release(x(20), y)
+	tt.Press(ui.Point{X: x(10), Y: y}, 0)
+	tt.MoveTo(ui.Point{X: x(20), Y: y})
+	tt.Release(ui.Point{X: x(20), Y: y})
 	check(4)
-	tt.Press(x(30), y)
-	tt.Move(x(40), y)
-	tt.Release(x(40), y)
+	tt.Press(ui.Point{X: x(30), Y: y}, 0)
+	tt.MoveTo(ui.Point{X: x(40), Y: y})
+	tt.Release(ui.Point{X: x(40), Y: y})
 	check(4, 5)
 	// The deep body condition and the time brush intersect. Body results
 	// outside the selected interval still contribute to the overview.
@@ -77,7 +77,7 @@ func TestActivityBrushFiltersWithoutLosingContext(t *testing.T) {
 	a.views.activeView().body = "needle"
 	a.applyFilter()
 	settle(t, a, &a.views)
-	tt.Frame()
+	step(tt)
 	check(5)
 	if !tt.HasText("Time: " + clock(100*time.Second) + "–" + clock(200*time.Second)) {
 		t.Fatal("body results did not narrow the selected interval")
@@ -89,18 +89,18 @@ func TestActivityBrushFiltersWithoutLosingContext(t *testing.T) {
 	// New data cannot slide the selected window, or hide its context.
 	a.flows = append(a.flows, flow{id: 8, host: "example.test", at: start.Add(10 * time.Minute)})
 	a.applyFilter()
-	tt.Frame()
+	step(tt)
 	check(4, 5)
 	if !tt.HasText("Time: "+clock(100*time.Second)+"–"+clock(200*time.Second)) || !tt.HasText(locales.LastRequest(clock(300*time.Second))) {
 		t.Fatal("new traffic moved the selected timeline")
 	}
 	// A narrow capture gives the search field and protocol filters their room
 	// before the timeline: the plot yields instead of growing or clipping them.
-	tt.SetSize(960, 600)
+	tt.Resize(960, 600)
 	if strip, ok := tt.Find("Activity strip"); ok {
 		t.Fatalf("narrow toolbar kept a %v-high activity strip over its filters", strip.H)
 	}
-	tt.SetSize(1920, 800)
+	tt.Resize(1920, 800)
 	tt.Click("Activity time range")
 	tt.Key(0, ui.KeyEscape)
 	check(1, 2, 3, 4, 5, 6, 8)
@@ -111,7 +111,7 @@ func TestActivityBrushFiltersWithoutLosingContext(t *testing.T) {
 
 func TestActivityRangeIsViewLocalAndTransient(t *testing.T) {
 	a := snapshotApp()
-	tt := ui.NewTester(a.view, 1600, 800)
+	tt := newTester(t, a.view, 1600, 800)
 	if err := tt.Click("Activity time range"); err != nil {
 		t.Fatal(err)
 	}
@@ -121,12 +121,12 @@ func TestActivityRangeIsViewLocalAndTransient(t *testing.T) {
 	}
 	selection := a.activity
 	a.views.newView(a)
-	tt.Frame()
+	step(tt)
 	if a.activity.active() {
 		t.Fatal("new view inherited the time range")
 	}
 	a.views.activate(a, 0)
-	tt.Frame()
+	step(tt)
 	if a.activity != selection {
 		t.Fatal("view lost its time range")
 	}
@@ -138,10 +138,10 @@ func TestActivityRangeIsViewLocalAndTransient(t *testing.T) {
 	}
 	tt.Click("Activity time range")
 	a.views.newView(a)
-	tt.Frame()
+	step(tt)
 	a.replaceSession(a.flows, nil)
 	a.views.activate(a, 0)
-	tt.Frame()
+	step(tt)
 	if a.activity.active() {
 		t.Fatal("replacement session inherited the previous session's time range")
 	}
@@ -196,16 +196,16 @@ func TestActivityBrushKeepsItsWindowWhenTheAxisMoves(t *testing.T) {
 		a.flows = append(a.flows, flow{id: i + 1, at: at, host: "example.test", method: "GET", status: 200, live: true})
 	}
 	a.applyFilter()
-	tt := ui.NewTester(a.view, 1600, 800)
-	tt.Frame()
+	tt := newTester(t, a.view, 1600, 800)
+	step(tt)
 	plot, ok := tt.Find("Activity time range")
 	if !ok {
 		t.Fatal("no activity strip")
 	}
 	// Brush the buckets the six requests sit in: the right sixth of the axis.
-	tt.Press(plot.X+plot.W*0.9, plot.Y+plot.H/2)
-	tt.Move(plot.X+plot.W, plot.Y+plot.H/2)
-	tt.Release(plot.X+plot.W, plot.Y+plot.H/2)
+	tt.Press(ui.Point{X: plot.X + plot.W*0.9, Y: plot.Y + plot.H/2}, 0)
+	tt.MoveTo(ui.Point{X: plot.X + plot.W, Y: plot.Y + plot.H/2})
+	tt.Release(ui.Point{X: plot.X + plot.W, Y: plot.Y + plot.H/2})
 	tt.Frame()
 	if len(a.visible) != 6 {
 		t.Fatalf("%d rows in the brushed window, want all 6", len(a.visible))
@@ -213,7 +213,7 @@ func TestActivityBrushKeepsItsWindowWhenTheAxisMoves(t *testing.T) {
 	from, to := a.activity.bounds()
 	// The strip's clock moves on, as a live capture's does.
 	a.activity.end = a.activity.end.Add(40 * time.Second)
-	tt.Frame()
+	step(tt)
 	if got, _ := a.activity.bounds(); !got.Equal(from) {
 		t.Fatalf("the window moved from %v to %v", from, got)
 	}
@@ -254,8 +254,8 @@ func TestActivityPausedCaptureShowsOnlyRecentTraffic(t *testing.T) {
 	a.flows[0].at, a.flows[0].live = now.Add(-6*time.Minute), true
 	a.flows[1].at, a.flows[1].live = now.Add(-time.Second), true
 	a.applyFilter()
-	tt := ui.NewTester(a.view, 1600, 800)
-	tt.Frame()
+	tt := newTester(t, a.view, 1600, 800)
+	step(tt)
 	if a.activityCounts.total != 1 {
 		t.Fatalf("paused capture counted %d requests in the window, want only the recent one", a.activityCounts.total)
 	}

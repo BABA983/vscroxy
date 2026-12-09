@@ -238,7 +238,7 @@ func (a *app) selectSession(key string) {
 	}
 	item.open = true
 	a.openPageTab(pageSession, tabOpen{})
-	*a.regionOpen("sessions") = true
+	a.regionOpen("sessions").Set(true)
 	if item.loaded || item.loading {
 		return
 	}

@@ -41,8 +41,8 @@ func TestSaveResponseMenuDisablesExampleForUnsavedDraft(t *testing.T) {
 	d.response = &capture.Flow{Status: 200, ResponseBody: `{"ok":true}`,
 		ResponseHeader: http.Header{"Content-Type": {"application/json"}}}
 	d.sent, d.sentSet = d.draft(), true
-	tt := ui.NewTester(a.view, 1500, 900)
-	tt.SetLocale("en-US")
+	tt := newTester(t, a.view, 1500, 900)
+	setLocale(t, tt, "en-US")
 	tt.Frame()
 	if err := tt.Click(locales.SaveResponse()); err != nil {
 		t.Fatalf("the response header has no Save Response menu: %v", err)
@@ -61,7 +61,7 @@ func TestSaveResponseMenuDisablesExampleForUnsavedDraft(t *testing.T) {
 	tt.Key(0, ui.KeyEscape)
 	tt.Frame()
 	d.savedKey = "saved-order"
-	tt.Frame()
+	step(tt)
 	if err := tt.Click(locales.SaveResponse()); err != nil {
 		t.Fatal(err)
 	}
@@ -87,8 +87,8 @@ func TestCookieTableMasksValuesAsDotsOnly(t *testing.T) {
 	d.sentSet = true
 	d.responseTab = resViewCookies
 
-	tt := ui.NewTester(a.view, 1600, 900)
-	tt.SetLocale("en-US")
+	tt := newTester(t, a.view, 1600, 900)
+	setLocale(t, tt, "en-US")
 	tt.Frame()
 	tt.Frame()
 	tt.Frame()
@@ -132,8 +132,8 @@ func TestDocumentHeaderKeepsItsActionsAtTheNarrowestRequestPane(t *testing.T) {
 	a.rightSidebar.open, a.rightSidebar.tab = true, rightInfo
 	a.rightSidebar.width = 520
 	d := openCleanTab(a, strings.Repeat("A very long request name ", 4), "https://api.example.com/v1/orders")
-	tt := ui.NewTester(a.view, 960, 800)
-	tt.SetLocale("en-US")
+	tt := newTester(t, a.view, 960, 800)
+	setLocale(t, tt, "en-US")
 	tt.Frame()
 	tt.Frame()
 
@@ -194,6 +194,9 @@ func sendHintRequest(t *testing.T, a *app, tt *ui.Tester, d *requestDocument) {
 	waitAppSignal(t, a, func() bool { return !d.composeWaiting && d.response != nil }, a.drain,
 		func() string { return "the send did not finish" })
 	tt.Frame()
+	// The response takes the divider's room on the frame above; the pane's
+	// row and hint are laid out in the one after it.
+	tt.Frame()
 }
 
 // TestSavedSendOffersAddCheckHint checks the one next step after a saved
@@ -207,8 +210,8 @@ func TestSavedSendOffersAddCheckHint(t *testing.T) {
 	a.srv = requestProxy(t)
 	a.addDocument(savedRequest{Name: "Create order", Method: "GET", URL: upstream.URL}, "saved:create-order")
 	d := a.requestDocument
-	tt := ui.NewTester(a.view, 1600, 900)
-	tt.SetLocale("en-US")
+	tt := newTester(t, a.view, 1600, 900)
+	setLocale(t, tt, "en-US")
 	tt.Frame()
 
 	sendHintRequest(t, a, tt, d)
@@ -243,8 +246,8 @@ func TestResponseCheckHintDismissalLastsForTheSession(t *testing.T) {
 	a.srv = requestProxy(t)
 	a.addDocument(savedRequest{Name: "List orders", Method: "GET", URL: upstream.URL}, "saved:list-orders")
 	d := a.requestDocument
-	tt := ui.NewTester(a.view, 1600, 900)
-	tt.SetLocale("en-US")
+	tt := newTester(t, a.view, 1600, 900)
+	setLocale(t, tt, "en-US")
 	tt.Frame()
 
 	sendHintRequest(t, a, tt, d)
@@ -297,8 +300,8 @@ func TestResponseCheckHintSkipsDraftsAndCheckedRequests(t *testing.T) {
 				a.addDocument(r, r.key())
 				d = a.requestDocument
 			}
-			tt := ui.NewTester(a.view, 1600, 900)
-			tt.SetLocale("en-US")
+			tt := newTester(t, a.view, 1600, 900)
+			setLocale(t, tt, "en-US")
 			tt.Frame()
 			sendHintRequest(t, a, tt, d)
 			if tt.HasText(locales.AddCheckForResponse()) {

@@ -5,7 +5,6 @@ import (
 	"testing"
 
 	"github.com/baba983/vscroxy/locales"
-	"github.com/egoist/mygo/ui"
 )
 
 func TestDiffPoolComparesAnyTwoOfMoreThanTwoCaptures(t *testing.T) {
@@ -16,7 +15,7 @@ func TestDiffPoolComparesAnyTwoOfMoreThanTwoCaptures(t *testing.T) {
 	for _, id := range []int{1, 2, 3} {
 		a.chosen.Add(id)
 	}
-	tt := ui.NewTester(a.view, 1400, 900)
+	tt := newTester(t, a.view, 1400, 900)
 	if err := tt.Click("Diff pool"); err != nil {
 		t.Fatal(err)
 	}
@@ -27,7 +26,7 @@ func TestDiffPoolComparesAnyTwoOfMoreThanTwoCaptures(t *testing.T) {
 		t.Fatalf("pool chips missing: %q", tt.Texts())
 	}
 	a.analysis.poolLeft, a.analysis.poolRight = "#3 GET /third", "#1 GET /projects"
-	tt.Frame()
+	step(tt)
 	if a.analysis.pair != [2]int{3, 1} {
 		t.Fatalf("compared %v, want the pool's chosen sides", a.analysis.pair)
 	}

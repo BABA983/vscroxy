@@ -58,12 +58,12 @@ func TestCaptureSplitScreenshots(t *testing.T) {
 					a.views.closeGroup(a)
 					a.query = "api"
 				}
-				width, height := 1500, 900
+				width, height := float32(1500), float32(900)
 				if scene.narrow {
 					width, height = 980, 760
 				}
-				tt := ui.NewTester(a.view, width, height)
-				tt.SetLocale("en-US")
+				tt := newTester(t, a.view, width, height)
+				setLocale(t, tt, "en-US")
 				tt.SetDark(dark)
 				tt.SetScale(2)
 				tt.Frame()
@@ -72,7 +72,7 @@ func TestCaptureSplitScreenshots(t *testing.T) {
 					t.Helper()
 					for _, info := range tt.AccessAll() {
 						if info.Role == ui.RoleRow && strings.HasPrefix(info.Name, prefix) {
-							tt.ClickAt(info.Bounds.X+5, info.Bounds.Y+info.Bounds.H/2)
+							tt.ClickAt(ui.Point{X: info.Bounds.X + 5, Y: info.Bounds.Y + info.Bounds.H/2})
 							tt.Frame()
 							return
 						}

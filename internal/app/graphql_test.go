@@ -13,7 +13,6 @@ import (
 
 	"github.com/baba983/vscroxy/internal/graphql"
 	"github.com/baba983/vscroxy/internal/request"
-	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/editor"
 )
 
@@ -158,7 +157,7 @@ func TestGraphQLSchemaFetchReportsDisabledIntrospection(t *testing.T) {
 func TestGraphQLOperationSelectionAndSend(t *testing.T) {
 	a, d := graphQLDraft(t)
 	d.graphql.Query = `query Read { viewer { id } } mutation Write { saveItem(input: {name: "x"}) { id } }`
-	tt := ui.NewTester(a.view, 1280, 800)
+	tt := newTester(t, a.view, 1280, 800)
 	tt.Frame()
 	if err := tt.Click("GraphQL operation"); err != nil {
 		t.Fatal(err)
@@ -183,7 +182,7 @@ func TestGraphQLSchemaCompletionHoverAndDiagnostics(t *testing.T) {
 	a, d := graphQLDraft(t)
 	d.graphql.Schema = appGraphQLSchema
 	d.graphql.Query = ""
-	tt := ui.NewTester(a.view, 1280, 800)
+	tt := newTester(t, a.view, 1280, 800)
 	tt.Frame()
 	if err := tt.Click("GraphQL query"); err != nil {
 		t.Fatal(err)
@@ -204,7 +203,7 @@ func TestGraphQLSchemaCompletionHoverAndDiagnostics(t *testing.T) {
 	}
 
 	d.graphql.Query = "query Q {\n  viewer {\n    na\n  }\n}"
-	tt.Frame()
+	step(tt)
 	d.queryEditor.OnCompletion(editor.CompletionRequest{Offset: strings.Index(d.graphql.Query, "na") + 2})
 	tt.Frame()
 	if !tt.HasText("name") {
@@ -212,7 +211,7 @@ func TestGraphQLSchemaCompletionHoverAndDiagnostics(t *testing.T) {
 	}
 
 	d.graphql.Query = "query Q { viewer { name } }"
-	tt.Frame()
+	step(tt)
 	d.queryEditor.OnHover(editor.HoverRequest{Offset: strings.Index(d.graphql.Query, "name") + 1})
 	tt.Frame()
 	if !tt.HasText("name: String!") {
@@ -220,7 +219,7 @@ func TestGraphQLSchemaCompletionHoverAndDiagnostics(t *testing.T) {
 	}
 
 	d.graphql.Query = "query Q { viewer { nope } }"
-	tt.Frame()
+	step(tt)
 	diagnostics := d.queryEditor.Diagnostics()
 	if len(diagnostics) != 1 || !strings.Contains(diagnostics[0].Message, "nope") {
 		t.Fatalf("diagnostics = %+v", diagnostics)
@@ -232,7 +231,7 @@ func TestGraphQLVariablesSkeleton(t *testing.T) {
 	d.graphql.Schema = appGraphQLSchema
 	d.graphql.Query = `query Q($q: String!, $limit: Int, $filter: SearchFilter) { search(query: $q, limit: $limit, filter: $filter) { {{fields}} } }`
 	d.graphqlTab = 1
-	tt := ui.NewTester(a.view, 1280, 800)
+	tt := newTester(t, a.view, 1280, 800)
 	tt.Frame()
 	if err := tt.Click("Generate variables"); err != nil {
 		t.Fatal(err)
@@ -266,7 +265,7 @@ func TestGraphQLSavedSchemaSurvivesReload(t *testing.T) {
 func TestGraphQLOperationAutoSelectsSingle(t *testing.T) {
 	a, d := graphQLDraft(t)
 	d.graphql.Query = "query Only { viewer { id } }"
-	tt := ui.NewTester(a.view, 1280, 800)
+	tt := newTester(t, a.view, 1280, 800)
 	tt.Frame()
 	if d.graphql.OperationName != "" {
 		t.Fatalf("a view pass must not dirty the request: %q", d.graphql.OperationName)
@@ -276,7 +275,7 @@ func TestGraphQLOperationAutoSelectsSingle(t *testing.T) {
 		t.Fatalf("single-operation body = %s, %v", prepared.Body, err)
 	}
 	d.graphql.Query = "{ viewer { id } }"
-	tt.Frame()
+	step(tt)
 	prepared, err = d.draft().Prepare(nil)
 	if err != nil || strings.Contains(prepared.Body, "operationName") {
 		t.Fatalf("anonymous body = %s, %v", prepared.Body, err)
@@ -307,7 +306,7 @@ func TestGraphQLSingleOperationDoesNotDirtySavedRequest(t *testing.T) {
 		BodyMode: "GraphQL", GraphQL: request.GraphQLBody{Query: "query Only { viewer { id } }"}}, "saved:only")
 	d := a.requestDocument
 	d.composeTab = composeTabBody
-	tt := ui.NewTester(a.view, 1280, 800)
+	tt := newTester(t, a.view, 1280, 800)
 	tt.Frame()
 	if d.dirty() {
 		t.Fatal("opening a single-operation request marked it edited")
@@ -321,7 +320,7 @@ func TestGraphQLOperationSelectorShowsPlaceholder(t *testing.T) {
 	a, d := graphQLDraft(t)
 	d.graphql.Query = "query Read { viewer { id } } mutation Write { saveItem(input: {name: \"x\"}) { id } }"
 	d.graphql.OperationName = ""
-	tt := ui.NewTester(a.view, 1280, 800)
+	tt := newTester(t, a.view, 1280, 800)
 	tt.Frame()
 	if !tt.HasText("Select operation") {
 		t.Fatalf("multi-operation selector has no placeholder: %v", tt.Texts())
@@ -348,7 +347,7 @@ func TestGraphQLSelectorShowsLargeDocument(t *testing.T) {
 		b.WriteString(" }")
 	}
 	d.graphql.Query, d.graphql.OperationName = b.String(), ""
-	tt := ui.NewTester(a.view, 1280, 800)
+	tt := newTester(t, a.view, 1280, 800)
 	tt.Frame()
 	if !tt.HasText("Select operation") {
 		t.Fatalf("large multi-operation document has no selector: %v", tt.Texts())
@@ -364,7 +363,7 @@ func TestGraphQLVariablesSkeletonUsesSingleOperation(t *testing.T) {
 	d.graphql.Query = `query Only($q: String!) { viewer { id } }`
 	d.graphql.OperationName = "Stale"
 	d.graphqlTab = 1
-	tt := ui.NewTester(a.view, 1280, 800)
+	tt := newTester(t, a.view, 1280, 800)
 	tt.Frame()
 	if err := tt.Click("Generate variables"); err != nil {
 		t.Fatal(err)
@@ -416,13 +415,13 @@ func TestGraphQLOperationSelectionSurvivesEditing(t *testing.T) {
 	a, d := graphQLDraft(t)
 	multi := `query Read { viewer { id } } mutation Write { saveItem(input: {name: "x"}) { id } }`
 	d.graphql.Query, d.graphql.OperationName = multi, "Write"
-	tt := ui.NewTester(a.view, 1280, 800)
+	tt := newTester(t, a.view, 1280, 800)
 	tt.Frame()
 	if tt.HasText("Select operation") {
 		t.Fatalf("a matching selection showed the placeholder: %v", tt.Texts())
 	}
 	d.graphql.Query = "query Writ { viewer { id } }"
-	tt.Frame()
+	step(tt)
 	if d.graphql.OperationName != "Write" {
 		t.Fatalf("editing cleared the saved operation: %q", d.graphql.OperationName)
 	}
@@ -430,7 +429,7 @@ func TestGraphQLOperationSelectionSurvivesEditing(t *testing.T) {
 		t.Fatalf("a stale selection did not show the placeholder: %v", tt.Texts())
 	}
 	d.graphql.Query = multi
-	tt.Frame()
+	step(tt)
 	if d.graphql.OperationName != "Write" || tt.HasText("Select operation") {
 		t.Fatalf("the selection did not return: %q, %v", d.graphql.OperationName, tt.Texts())
 	}
@@ -439,7 +438,7 @@ func TestGraphQLOperationSelectionSurvivesEditing(t *testing.T) {
 		t.Fatalf("send body = %s, %v", prepared.Body, err)
 	}
 	d.graphql.Query = "query Write {"
-	tt.Frame()
+	step(tt)
 	if d.graphql.OperationName != "Write" {
 		t.Fatalf("a malformed edit cleared the saved operation: %q", d.graphql.OperationName)
 	}

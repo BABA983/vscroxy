@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"crypto/x509"
 	"encoding/pem"
+	"github.com/egoist/mygo/ui"
 	"os"
 	"path/filepath"
 	"strings"
@@ -56,7 +57,7 @@ func TestSaveCertificatesSealsPassphrasesBesideSettings(t *testing.T) {
 	_, _, client := ca.Issue(t, "settings-client", nil, nil, true)
 	pfxPath := testcert.WriteFile(t, dir, "client.p12", ca.PFX(t, client, "save-secret"))
 
-	a := &app{
+	a := &app{chosen: ui.NewSet[int](),
 		settingsPath: filepath.Join(dir, ".vscroxy", "settings.json"),
 		certificates: certs.Settings{},
 		certificateUI: certificateEditor{

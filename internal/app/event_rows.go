@@ -10,6 +10,7 @@ import (
 
 	"github.com/baba983/vscroxy/internal/fuzzy"
 	"github.com/baba983/vscroxy/internal/uikit"
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/oneo-me/onevra/source/icons/lucide"
 )
@@ -31,19 +32,20 @@ const eventPayloadWidth = 160
 // eventIconOffset centers the 14-point mark on the preview's 20-point line.
 const eventIconOffset = (uikit.LineBody*uikit.TextBody - uikit.IconInline) / 2
 
-// eventMark is the leading icon and its ink for one direction.
-func eventMark(t *ui.Theme, dir eventDirection) (*ui.SVG, ui.Color) {
+// eventMark is the leading icon and its ink for one direction. The ink is the
+// palette's, so it follows a theme change without a binding.
+func eventMark(t *ui.Theme, dir eventDirection) (*ui.SVG, s.Color) {
 	switch dir {
 	case eventIn:
-		return lucide.ArrowDownLeft(), t.Success
+		return lucide.ArrowDownLeft(), uikit.P.Success
 	case eventOut:
 		// Info rather than Accent: a list may restyle Accent for its own
 		// selection, which left the sent mark nearly invisible.
-		return lucide.ArrowUpRight(), uikit.Colors(t).Info
+		return lucide.ArrowUpRight(), uikit.P.Info
 	case eventError:
-		return lucide.CircleAlert(), t.Danger
+		return lucide.CircleAlert(), uikit.P.Danger
 	default:
-		return lucide.Plug(), t.TextMuted
+		return lucide.Plug(), s.Palette.TextMuted
 	}
 }
 
@@ -68,30 +70,29 @@ func eventPreview(payload, fallback string) string {
 
 // eventRow draws one event: its direction mark, the payload's first line in
 // mono, and the event's sequence, time and protocol facts in the meta line.
-func eventRow(c *ui.Context, dir eventDirection, payload, fallback, meta, query string) {
+func eventRow(dir eventDirection, payload, fallback, meta, query string) {
+	c := ui.Current()
 	t := c.Theme()
 	icon, ink := eventMark(t, dir)
 	title := eventPreview(payload, fallback)
-	row := ui.Row(c).FillWidth().Padding(t.Space(uikit.SpaceS), t.Space(uikit.SpaceM)).
-		Gap(t.Space(uikit.SpaceM)).Radius(uikit.RadiusControl).AlignItems(ui.Start)
+	row := ui.Row().Style(s.Width(s.Fill), s.Padding(t.Space(uikit.SpaceS), t.Space(uikit.SpaceM)), s.Gap(t.Space(uikit.SpaceM)), s.Radius(uikit.RadiusControl), s.Align(s.Start))
 	row.Children(func() {
-		ui.Icon(c, icon).Size(uikit.IconInline, uikit.IconInline).TextColor(ink).Shrink(0).
-			Margin(eventIconOffset, 0, 0, 0)
-		ui.Column(c).Grow(1).MinWidth(0).Children(func() {
-			eventPreviewText(c, title, fuzzyRowMatches(query, title))
-			uikit.Meta(c, meta).TextColor(t.TextMuted).SingleLine()
+		ui.Icon(icon).Style(s.Width(uikit.IconInline), s.Height(uikit.IconInline), s.TextColor(ink), s.NoShrink(true), s.Margin(eventIconOffset, 0, 0, 0))
+		ui.Column().Style(s.Grow(1), s.MinWidth(0)).Children(func() {
+			eventPreviewText(title, fuzzyRowMatches(query, title))
+			uikit.Meta(meta).Style(s.TextColor(s.Palette.TextMuted), s.SingleLine(true))
 		})
 	})
 }
 
 // eventPreviewText is the row's first line: body-sized mono so payloads line
 // up with the data the rest of the app shows, one line, cut at the row's end.
-func eventPreviewText(c *ui.Context, text string, matches []fuzzy.Match) {
-	e := ui.Text(c, text)
+func eventPreviewText(text string, matches []fuzzy.Match) {
+	e := ui.Text(text)
 	if len(matches) > 0 {
-		spans := paletteSpans(text, matches, paletteHighlightInk(c, true), uikit.Scaled(uikit.TextBody))
-		e = ui.RichText(c, spans...).Label(text)
+		spans := paletteSpans(text, matches, paletteHighlightInk(true), uikit.Scaled(uikit.TextBody))
+		e = ui.Spans(spans).Label(text)
 	}
-	e.Font(uikit.FontMono).FontSize(uikit.Scaled(uikit.TextBody)).SingleLine().Ellipsis("…").
-		TextColor(c.Theme().Text).MinWidth(0)
+	e.Style(s.Font(uikit.FontMono), s.FontSize(uikit.Scaled(uikit.TextBody)), s.SingleLine(true), s.Ellipsis("…"),
+		s.TextColor(s.Palette.Text), s.MinWidth(0))
 }

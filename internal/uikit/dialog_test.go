@@ -9,15 +9,16 @@ import (
 // A dialog's panel carries the title the caller gives Modal, so assistive
 // technology announces what opened, not just an unnamed dialog.
 func TestModalNamesItsPanel(t *testing.T) {
-	open := true
-	tt := ui.NewTester(func(c *ui.Context) {
+	open := ui.NewSignal(true)
+	tt := ui.NewTester(func() {
+		c := ui.Current()
 		c.SetTheme(Theme(false))
-		Modal(c, &open, "Delete 3 requests?", func() {
-			DialogColumn(c, DialogSmall).Children(func() {
-				DialogTitle(c, "Delete 3 requests?")
-				DialogFooter(c).Children(func() {
-					SecondaryButton(c, "Cancel")
-					DestructiveButton(c, "Delete")
+		Modal(open, "Delete 3 requests?", func() {
+			DialogColumn(DialogSmall).Children(func() {
+				DialogTitle("Delete 3 requests?")
+				DialogFooter().Children(func() {
+					SecondaryButton("Cancel")
+					DestructiveButton("Delete")
 				})
 			})
 		})
@@ -38,47 +39,51 @@ func TestModalNamesItsPanel(t *testing.T) {
 // cancels. A destructive primary starts on Cancel, as macOS does, and the
 // dialog is an alert dialog named by its title and described by its message.
 func TestConfirmDialogKeyboardAndDangerFocus(t *testing.T) {
-	build := func(open *bool, got *ConfirmResult, o ConfirmOptions) func(*ui.Context) {
-		return func(c *ui.Context) {
+	// build asks o, recording in got which choice ran; each choice closes it.
+	build := func(open *ui.Signal[bool], got *string, o ConfirmOptions) func() {
+		answer := func(name string) func() {
+			return func() { *got = name; open.Set(false) }
+		}
+		o.OnPrimary, o.OnSecondary, o.OnCancel = answer("primary"), answer("secondary"), answer("cancel")
+		return func() {
+			c := ui.Current()
 			c.SetTheme(Theme(false))
-			if r := ConfirmDialog(c, open, o); r != ConfirmNone {
-				*got, *open = r, false
-			}
+			ConfirmDialog(open, func() ConfirmOptions { return o })
 		}
 	}
 
 	t.Run("Enter chooses the primary", func(t *testing.T) {
-		open, got := true, ConfirmNone
+		open, got := ui.NewSignal(true), ""
 		o := ConfirmOptions{Title: "Save changes?", Message: "The draft is not on disk.", Primary: "Save", Secondary: "Don't Save", Cancel: "Cancel"}
-		tt := ui.NewTester(build(&open, &got, o), 640, 400)
+		tt := ui.NewTester(build(open, &got, o), 640, 400)
 		tt.Frame()
 		if !tt.Focused("Save") {
 			t.Fatalf("the focus is not on Save; access=%v", tt.AccessAll())
 		}
 		tt.Key(0, ui.KeyEnter)
 		tt.Frame()
-		if got != ConfirmPrimary || open {
-			t.Fatalf("Enter chose %v (open=%v), want ConfirmPrimary and closed", got, open)
+		if got != "primary" || open.Peek() || tt.HasText("Save changes?") {
+			t.Fatalf("Enter chose %q (open=%v), want the primary and closed", got, open.Peek())
 		}
 	})
 
 	t.Run("Escape cancels", func(t *testing.T) {
-		open, got := true, ConfirmNone
+		open, got := ui.NewSignal(true), ""
 		o := ConfirmOptions{Title: "Save changes?", Message: "The draft is not on disk.", Primary: "Save", Cancel: "Cancel"}
-		tt := ui.NewTester(build(&open, &got, o), 640, 400)
+		tt := ui.NewTester(build(open, &got, o), 640, 400)
 		tt.Frame()
 		tt.Key(0, ui.KeyEscape)
 		tt.Frame()
-		if got != ConfirmCancel || open {
-			t.Fatalf("Escape chose %v (open=%v), want ConfirmCancel and closed", got, open)
+		if got != "cancel" || open.Peek() {
+			t.Fatalf("Escape chose %q (open=%v), want cancel and closed", got, open.Peek())
 		}
 	})
 
 	t.Run("a destructive primary leaves the focus on Cancel", func(t *testing.T) {
-		open, got := true, ConfirmNone
+		open, got := ui.NewSignal(true), ""
 		const title, message = "Delete 3 requests?", "Their files are removed from the library."
 		o := ConfirmOptions{Title: title, Message: message, Severity: SeverityDanger, Primary: "Delete", Cancel: "Cancel", PrimaryDanger: true}
-		tt := ui.NewTester(build(&open, &got, o), 640, 400)
+		tt := ui.NewTester(build(open, &got, o), 640, 400)
 		tt.Frame()
 		if !tt.Focused("Cancel") {
 			t.Fatalf("the focus is not on Cancel; access=%v", tt.AccessAll())
@@ -107,29 +112,32 @@ func TestConfirmDialogKeyboardAndDangerFocus(t *testing.T) {
 // Closing a confirmation gives the focus back to the control that opened
 // it, so a keyboard user goes on where they were.
 func TestConfirmDialogRestoresTheOpenersFocus(t *testing.T) {
-	open := false
-	tt := ui.NewTester(func(c *ui.Context) {
+	open := ui.NewSignal(false)
+	tt := ui.NewTester(func() {
+		c := ui.Current()
 		c.SetTheme(Theme(false))
-		if PrimaryButton(c, "Delete").Clicked() {
-			open = true
-		}
-		if ConfirmDialog(c, &open, ConfirmOptions{Title: "Delete it?", Primary: "Delete", Cancel: "Cancel"}) == ConfirmCancel {
-			open = false
-		}
+		PrimaryButton("Delete").OnClick(func() { open.Set(true) })
+		// A choice without a function only closes the question.
+		ConfirmDialog(open, func() ConfirmOptions {
+			return ConfirmOptions{Title: "Delete it?", Primary: "Delete", Cancel: "Cancel"}
+		})
 	}, 640, 400)
 	tt.Frame()
 	if err := tt.Click("Delete"); err != nil {
 		t.Fatal(err)
 	}
-	if !open {
+	if !open.Peek() {
 		t.Fatal("the confirmation did not open")
 	}
 	tt.Key(0, ui.KeyEscape)
 	tt.Frame()
-	if open {
+	if open.Peek() {
 		t.Fatal("Escape did not close the confirmation")
 	}
 	if !tt.Focused("Delete") {
 		t.Fatalf("the focus did not go back to the opener; access=%v", tt.AccessAll())
+	}
+	if u := tt.Untracked(); len(u) > 0 {
+		t.Fatalf("untracked signal reads: %v", u)
 	}
 }

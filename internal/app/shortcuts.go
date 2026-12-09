@@ -6,6 +6,7 @@ import (
 
 	"github.com/baba983/vscroxy/internal/uikit"
 	"github.com/baba983/vscroxy/locales"
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 )
 
@@ -153,34 +154,31 @@ func shortcutSections(actions []action) []shortcutSection {
 // shortcutsModal lists the commands that have keys, grouped by category. It
 // reads the same registry as the palette, the menus and the shortcut
 // dispatcher, so a new keybinding appears here without a second table.
-func (a *app) shortcutsModal(c *ui.Context, t *ui.Theme) {
-	if !a.shortcutsOpen {
-		return
-	}
-	uikit.Modal(c, &a.shortcutsOpen, locales.KeyboardShortcuts(), func() {
-		uikit.DialogColumn(c, uikit.DialogLarge).Children(func() {
-			uikit.DialogTitle(c, locales.KeyboardShortcuts())
-			uikit.Hint(c, locales.KeyboardShortcutsHint())
-			ui.Scroll(c).Grow(1).MinHeight(0).Children(func() {
-				for i, section := range shortcutSections(a.actions(c)) {
+func (a *app) shortcutsModal(t *ui.Theme) {
+	uikit.Modal(bound(&a.shortcutsOpen), locales.KeyboardShortcuts(), func() {
+		uikit.DialogColumn(uikit.DialogLarge).Children(func() {
+			uikit.DialogTitle(locales.KeyboardShortcuts())
+			uikit.Hint(locales.KeyboardShortcutsHint())
+			ui.ScrollView().Style(s.Grow(1), s.MinHeight(0)).Children(func() {
+				// The registry is read as the dialog opens; it does not
+				// change while the reference shows.
+				for i, section := range shortcutSections(a.actions()) {
 					if i > 0 {
-						ui.Divider(c)
+						ui.Divider()
 					}
-					uikit.Meta(c, section.title)
+					uikit.Meta(section.title)
 					for _, row := range section.rows {
-						ui.Row(c).FillWidth().Height(uikit.HeightRow).Gap(t.Space(uikit.SpaceM)).AlignItems(ui.Center).Label(row.label).Children(func() {
-							uikit.Body(c, row.label).Grow(1).SingleLine()
+						ui.Row().Style(s.Width(s.Fill), s.Height(uikit.HeightRow), s.Gap(t.Space(uikit.SpaceM)), s.Align(s.Center)).Label(row.label).Children(func() {
+							uikit.Body(row.label).Style(s.Grow(1), s.SingleLine(true))
 							for _, key := range row.keys {
-								uikit.Kbd(c, key.keycap())
+								uikit.Kbd(key.keycap())
 							}
 						})
 					}
 				}
 			})
-			uikit.DialogFooter(c).Children(func() {
-				if uikit.PrimaryButton(c, locales.Close()).Clicked() {
-					a.shortcutsOpen = false
-				}
+			uikit.DialogFooter().Children(func() {
+				uikit.PrimaryButton(locales.Close()).OnClick(act(func() { a.shortcutsOpen = false }))
 			})
 		})
 	})

@@ -4,12 +4,12 @@ import (
 	"bytes"
 	"compress/gzip"
 	"encoding/binary"
-	"fmt"
 	"net/http"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/baba983/vscroxy/internal/capture"
 	"github.com/baba983/vscroxy/locales"
@@ -263,7 +263,7 @@ func TestCaptureErrorsIncludeGRPCFailures(t *testing.T) {
 		{id: 5, host: "api.test", path: "/http-failure", status: 503},
 	}
 	a.applyFilter()
-	tt := ui.NewTester(a.view, 1100, 700)
+	tt := newTester(t, a.view, 1100, 700)
 	if err := tt.Click("Errors"); err != nil {
 		t.Fatal(err)
 	}
@@ -288,7 +288,7 @@ func TestProtobufReaderHasOneOwnerWhenRequestAndResponseBothRead(t *testing.T) {
 	t.Cleanup(a.protobuf.stop)
 	a.protobuf.store = filepath.Join(t.TempDir(), "protobuf.pb")
 	a.workbench.layout = "bottom"
-	tt := ui.NewTester(a.view, 1240, 850)
+	tt := newTester(t, a.view, 1240, 850)
 	tt.Frame()
 	d := a.requestDocument
 	if d == nil {
@@ -303,7 +303,7 @@ func TestProtobufReaderHasOneOwnerWhenRequestAndResponseBothRead(t *testing.T) {
 	// still reads as protobuf and must not build a second List over it.
 	a.inspect.focus = 0
 	a.inspect.tab[0], a.inspect.tab[1] = composeTabBody, resViewBody
-	tt.Frame()
+	step(tt)
 	readers := 0
 	for _, text := range tt.Texts() {
 		if text == "Protobuf reader" {
@@ -327,7 +327,7 @@ func TestProtobufInspectorLoadsSchemaAndSelectsMessages(t *testing.T) {
 	t.Cleanup(a.protobuf.stop)
 	a.protobuf.store = filepath.Join(t.TempDir(), "protobuf.pb")
 	a.workbench.layout = "bottom" // Room for the request and response readers side by side.
-	tt := ui.NewTester(a.view, 1240, 850)
+	tt := newTester(t, a.view, 1240, 1400)
 	click := func(label string) {
 		t.Helper()
 		// Clear prior confirmations before operating the short pane beneath
@@ -338,9 +338,9 @@ func TestProtobufInspectorLoadsSchemaAndSelectsMessages(t *testing.T) {
 		// The captured request's reader scrolls between its controls and the
 		// decoded messages; the editor's Body view is a plain column.
 		if r, ok := tt.Find("Protobuf reader"); ok &&
-			(label == "Message 2" || label == "Copy decoded" || label == "Search protobuf messages" || label == "Protobuf message type" || label == "Schema…") {
-			tt.Scroll(r.X+4, r.Y+r.H/2, 0, -320)
-			if label == "Message 2" || label == "Copy decoded" {
+			(label == "Message 2 · 6 B" || label == "Copy decoded" || label == "Search protobuf messages" || label == "Protobuf message type" || label == "Schema…") {
+			tt.Scroll(ui.Point{X: r.X + 4, Y: r.Y + r.H/2}, 0, -320)
+			if label == "Message 2 · 6 B" || label == "Copy decoded" {
 				// Stop when the action is wholly inside the reader: scrolling
 				// straight to the bottom can take a decoded message's header
 				// past the viewport.
@@ -348,7 +348,7 @@ func TestProtobufInspectorLoadsSchemaAndSelectsMessages(t *testing.T) {
 					if target, ok := tt.Find(label); ok && target.H > 0 && target.Y >= r.Y && target.Y+target.H <= r.Y+r.H {
 						break
 					}
-					tt.Scroll(r.X+4, r.Y+r.H/2, 0, 24)
+					tt.Scroll(ui.Point{X: r.X + 4, Y: r.Y + r.H/2}, 0, 24)
 				}
 			}
 		}
@@ -358,8 +358,17 @@ func TestProtobufInspectorLoadsSchemaAndSelectsMessages(t *testing.T) {
 	}
 	wait := func(text string) {
 		t.Helper()
-		waitAppSignal(t, a, func() bool { return tt.HasText(text) }, tt.Frame,
-			func() string { return fmt.Sprintf("missing %q: %v", text, tt.Texts()) })
+		// The reader polls its worker on the window's timer; a Tester
+		// advances that timer, then draws the frame the answer changed.
+		for range 100 {
+			if tt.HasText(text) {
+				return
+			}
+			step(tt)
+			tt.Advance(100 * time.Millisecond)
+			tt.Frame()
+		}
+		t.Fatalf("missing %q: %v", text, tt.Texts())
 	}
 	click("Body")
 	wait("2 of 2 messages")
@@ -369,6 +378,9 @@ func TestProtobufInspectorLoadsSchemaAndSelectsMessages(t *testing.T) {
 	click("Load schema")
 	wait("Loaded: 3 message types") // Input, Output and imported Timestamp.
 	click("Close")
+	// The schema dialog's exit must finish before the reader's list takes
+	// clicks again.
+	tt.Advance(300 * time.Millisecond)
 	wait("Message type: api.Output")
 	// The editable type picker must still filter and accept a keyboard
 	// choice at the compact field height, then restore automatic inference.
@@ -386,13 +398,13 @@ func TestProtobufInspectorLoadsSchemaAndSelectsMessages(t *testing.T) {
 	tt.Type("Auto")
 	tt.Key(0, ui.KeyEnter)
 	wait("Message type: api.Output")
-	click("Message 2")
+	click("Message 2 · 6 B")
 	click("Copy decoded")
 	if text := strings.Join(strings.Fields(tt.Clipboard()), " "); text != `title: "beta"` {
 		t.Fatalf("copied selected named message: %q", text)
 	}
 	a.pending = []capture.Flow{{ID: 5, Method: "GET", Host: "other.example.com", Path: "/new", Kind: "http"}}
-	tt.Frame()
+	step(tt)
 	click("Copy decoded")
 	if text := strings.Join(strings.Fields(tt.Clipboard()), " "); text != `title: "beta"` {
 		t.Fatalf("incoming traffic changed the selected protobuf message: %q", text)
@@ -403,7 +415,7 @@ func TestProtobufInspectorLoadsSchemaAndSelectsMessages(t *testing.T) {
 		t.Fatal("search must keep the matching message and safely remap selection")
 	}
 	a.pending = []capture.Flow{{ID: 6, Method: "GET", Host: "other.example.com", Path: "/another", Kind: "http"}}
-	tt.Frame()
+	step(tt)
 	if !tt.HasText("1 of 2 messages") || !tt.HasText("alpha") {
 		t.Fatal("incoming traffic reset protobuf search")
 	}
@@ -427,7 +439,11 @@ func TestProtobufInspectorLoadsSchemaAndSelectsMessages(t *testing.T) {
 	// The old async result must not stay cached under that reused ID.
 	a.flows[0].reqBody = string(pbMessage(pbBytes(1, []byte("replacement"))))
 	a.replaceSession(a.flows, a.frames)
-	tt.Frame()
+	step(tt)
+	// The reader belongs to the body view; remaking it after the replacement
+	// starts the read for the new bytes.
+	click("Request pane: Headers")
+	click("Request pane: Body")
 	wait("query:")
 	click("Copy decoded")
 	if !strings.Contains(tt.Clipboard(), "replacement") {
@@ -444,6 +460,7 @@ func TestProtobufInspectorLoadsSchemaAndSelectsMessages(t *testing.T) {
 	click("Load schema")
 	wait("read FileDescriptorSet")
 	click("Close")
+	tt.Advance(300 * time.Millisecond)
 	click("Copy decoded")
 	if !strings.Contains(tt.Clipboard(), "query:") || !strings.Contains(tt.Clipboard(), "replacement") {
 		t.Fatal("a failed import discarded the previous schema")

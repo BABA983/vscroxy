@@ -1,6 +1,7 @@
 package uikit
 
 import (
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/oneo-me/onevra/source/icons/lucide"
 )
@@ -12,24 +13,22 @@ import (
 
 var checkIcon = lucide.Check()
 
-// Checkbox toggles *checked with a label; a click on the box or the label
+// Checkbox toggles checked with a label; a click on the box or the label
 // checks it, as does Space while it has the focus.
-func Checkbox(c *ui.Context, checked *bool, label string) ui.Element {
-	t, p := c.Theme(), Colors(c.Theme())
-	row := ui.CheckboxBase(c, checked).Label(label).Gap(t.Space(SpaceM)).AlignItems(ui.Center)
+func Checkbox(checked *ui.Signal[bool], label string) ui.Element {
+	c := ui.Current()
+	t := ui.Untrack(c.Theme)
+	row := ui.CheckboxBase(checked).Label(label).Style(s.Gap(t.Space(SpaceM)), s.Align(s.Center))
 	row.Children(func() {
-		box := ui.Box(c).Size(IconLarge, IconLarge).Radius(RadiusInner).Shrink(0).Center()
-		if *checked {
-			box.Background(p.Primary)
-		}
-		box.Border(HairlineWidth, p.Primary)
+		box := ui.Box().Style(s.Width(IconLarge), s.Height(IconLarge), s.Radius(RadiusInner), s.NoShrink(true), s.Align(s.Center), s.Justify(s.Center),
+			s.BorderWidth(HairlineWidth), s.BorderColor(P.Primary), s.When(checked.Get, s.Background(P.Primary)))
 		box.Children(func() {
-			if *checked {
-				ui.Icon(c, checkIcon).Size(IconInline, IconInline).TextColor(p.PrimaryForeground)
-			}
+			ui.Show(checked, func() {
+				ui.Icon(checkIcon).Style(s.Width(IconInline), s.Height(IconInline), s.TextColor(P.PrimaryForeground))
+			})
 		})
 		if label != "" {
-			Body(c, label)
+			Body(label)
 		}
 	})
 	return row
@@ -38,22 +37,20 @@ func Checkbox(c *ui.Context, checked *bool, label string) ui.Element {
 // OutlineCheckbox is the table's checkbox: a hairline box on the surface with
 // an ink check when on, rather than the filled Primary box of a form choice.
 // The label stays body text beside the box.
-func OutlineCheckbox(c *ui.Context, checked *bool, label string) ui.Element {
-	t, p := c.Theme(), Colors(c.Theme())
-	row := ui.CheckboxBase(c, checked).Label(label).Gap(t.Space(SpaceM)).AlignItems(ui.Center)
+func OutlineCheckbox(checked *ui.Signal[bool], label string) ui.Element {
+	c := ui.Current()
+	t := ui.Untrack(c.Theme)
+	row := ui.CheckboxBase(checked).Label(label).Style(s.Gap(t.Space(SpaceM)), s.Align(s.Center))
 	row.Children(func() {
-		box := ui.Box(c).Size(IconLarge, IconLarge).Radius(RadiusInner).Shrink(0).Center().
-			Border(HairlineWidth, p.MutedForeground.Alpha(0.45))
-		if *checked {
-			box.Background(p.Muted)
-		}
+		box := ui.Box().Style(s.Width(IconLarge), s.Height(IconLarge), s.Radius(RadiusInner), s.NoShrink(true), s.Align(s.Center), s.Justify(s.Center),
+			s.BorderWidth(HairlineWidth), s.BorderColor(P.MutedForeground.Alpha(0.45)), s.When(checked.Get, s.Background(P.Muted)))
 		box.Children(func() {
-			if *checked {
-				ui.Icon(c, checkIcon).Size(IconInline, IconInline).TextColor(t.Text)
-			}
+			ui.Show(checked, func() {
+				ui.Icon(checkIcon).Style(s.Width(IconInline), s.Height(IconInline), s.TextColor(s.Palette.Text))
+			})
 		})
 		if label != "" {
-			Body(c, label)
+			Body(label)
 		}
 	})
 	return row
@@ -61,54 +58,52 @@ func OutlineCheckbox(c *ui.Context, checked *bool, label string) ui.Element {
 
 // CompactRadio is Radio at the table's density: a 14-point mark and the small
 // text role, for a row of choices that must fit beside other tools.
-func CompactRadio[T comparable](c *ui.Context, selected *T, value T, label string) ui.Element {
-	t, p := c.Theme(), Colors(c.Theme())
-	on := *selected == value
-	row := ui.RadioBase(c, selected, value).Label(label).Gap(t.Space(SpaceS)).AlignItems(ui.Center)
+func CompactRadio[T comparable](selected *ui.Signal[T], value T, label string) ui.Element {
+	c := ui.Current()
+	t := ui.Untrack(c.Theme)
+	row := ui.RadioBase(selected, value).Label(label).Style(s.Gap(t.Space(SpaceS)), s.Align(s.Center))
 	row.Children(func() {
-		dot := ui.Box(c).Size(IconInline, IconInline).Radius(IconInline / 2).Shrink(0).Center()
-		if on {
-			dot.Background(p.Primary)
-		}
-		dot.Border(HairlineWidth, p.Primary)
-		dot.Children(func() {
-			if on {
-				ui.Box(c).Size(DotSize, DotSize).Radius(DotSize / 2).Background(p.PrimaryForeground)
-			}
-		})
+		radioMark(selected, value, IconInline)
 		if label != "" {
-			Small(c, label)
+			Small(label)
 		}
 	})
 	return row
 }
 
-// Radio selects value into *selected with a label; a click selects it, as
+// Radio selects value into selected with a label; a click selects it, as
 // does Space while it has the focus. Build the choices in a RadioGroup.
-func Radio[T comparable](c *ui.Context, selected *T, value T, label string) ui.Element {
-	t, p := c.Theme(), Colors(c.Theme())
-	on := *selected == value
-	row := ui.RadioBase(c, selected, value).Label(label).Gap(t.Space(SpaceM)).AlignItems(ui.Center)
+func Radio[T comparable](selected *ui.Signal[T], value T, label string) ui.Element {
+	c := ui.Current()
+	t := ui.Untrack(c.Theme)
+	row := ui.RadioBase(selected, value).Label(label).Style(s.Gap(t.Space(SpaceM)), s.Align(s.Center))
 	row.Children(func() {
-		dot := ui.Box(c).Size(IconLarge, IconLarge).Radius(IconLarge / 2).Shrink(0).Center()
-		if on {
-			dot.Background(p.Primary)
-		}
-		dot.Border(HairlineWidth, p.Primary)
-		dot.Children(func() {
-			if on {
-				ui.Box(c).Size(DotSize, DotSize).Radius(DotSize / 2).Background(p.PrimaryForeground)
-			}
-		})
+		radioMark(selected, value, IconLarge)
 		if label != "" {
-			Body(c, label)
+			Body(label)
 		}
 	})
 	return row
+}
+
+// radioMark is a radio button's round mark of size: a Primary ring, filled
+// with a PrimaryForeground dot at its center while value is the one selected.
+func radioMark[T comparable](selected *ui.Signal[T], value T, size float32) {
+	on := func() bool { return selected.Get() == value }
+	dot := ui.Box().Style(s.Width(size), s.Height(size), s.Radius(size/2), s.NoShrink(true), s.Align(s.Center), s.Justify(s.Center),
+		s.BorderWidth(HairlineWidth), s.BorderColor(P.Primary), s.When(on, s.Background(P.Primary)))
+	dot.Children(func() {
+		ui.Show(on, func() {
+			ui.Box().Style(s.Width(DotSize), s.Height(DotSize), s.Radius(DotSize/2), s.Background(P.PrimaryForeground))
+		})
+	})
 }
 
 // RadioGroup holds radio buttons as one stop of Tab, laid out in a column with
 // the kit's gap between them. Make it a row with Row for a short choice.
-func RadioGroup(c *ui.Context, fn func()) ui.Element {
-	return ui.RadioGroup(c, fn).Gap(c.Theme().Space(SpaceS))
+func RadioGroup(fn func()) ui.Element {
+	c := ui.Current()
+	// The choices sit on one line, as they did before MyGo 1.0 made a
+	// group's default direction vertical.
+	return ui.RadioGroup(fn).Style(s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(ui.Untrack(c.Theme).Space(SpaceS)))
 }

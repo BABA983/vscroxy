@@ -18,7 +18,20 @@ import (
 // progressTestApp runs published notice changes on the calling thread, as a
 // Tester has no native main loop to dispatch them to.
 func progressTestApp() *app {
-	return &app{quitOnMain: func(fn func()) { fn() }}
+	return &app{chosen: ui.NewSet[int](), quitOnMain: func(fn func()) { fn() }}
+}
+
+// progressTester mounts the toast stack alone. A worker's report asks for a
+// tick that the tester runs, and the toasts are drained from the notices anew
+// on every tick, as the app's beforeTick does for the whole window.
+func progressTester(t *testing.T, a *app) *ui.Tester {
+	return newTester(t, func() {
+		a.uiContext.Store(ui.Current())
+		// The app's own beforeTick belongs to a full window; this one shows
+		// the toasts alone and drains them here.
+		beforeTick = nil
+		ui.Watch(modelRev.Get, func(uint64, uint64) { a.showNotices() })
+	}, 640, 320)
 }
 
 // awaitProgressSignal waits for a worker's channel without sleeping or polling.
@@ -57,7 +70,7 @@ func TestProgressUpdatesOneNoticeInPlace(t *testing.T) {
 	if got := a.notices[0].text; got != "Reading file" || a.notices[0].detail != locales.ProgressPercent(20) {
 		t.Fatalf("first report = %q, %q", got, a.notices[0].detail)
 	}
-	tt := ui.NewTester(func(c *ui.Context) { a.showNotices(c) }, 640, 320)
+	tt := progressTester(t, a)
 	tt.Frame()
 
 	close(release)
@@ -190,7 +203,7 @@ func TestProgressCancelCancelsTaskAndEndsCancelled(t *testing.T) {
 			}
 		})
 	taskCtx := awaitProgressSignal(t, started)
-	tt := ui.NewTester(func(c *ui.Context) { a.showNotices(c) }, 640, 320)
+	tt := progressTester(t, a)
 	tt.Frame()
 	if err := tt.Click(locales.Cancel()); err != nil {
 		t.Fatalf("Cancel action is not on the progress toast: %v (%v)", err, tt.Texts())
@@ -210,7 +223,7 @@ func TestProgressCancelCancelsTaskAndEndsCancelled(t *testing.T) {
 
 func TestNeverShowAgainSurvivesReloadAndReset(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "settings.json")
-	a := &app{settingsPath: path, quitOnMain: func(fn func()) { fn() }}
+	a := &app{chosen: ui.NewSet[int](), settingsPath: path, quitOnMain: func(fn func()) { fn() }}
 	a.offerUpdate(update.Release{Tag: "v99.0.0", URL: "https://example.com/release"}, true)
 	if len(a.notices) != 1 || a.notices[0].neverShowAgain != updateNoticeID {
 		t.Fatalf("update notice = %+v", a.notices)
@@ -232,7 +245,7 @@ func TestNeverShowAgainSurvivesReloadAndReset(t *testing.T) {
 	}
 
 	// A new app takes the saved ids at startup, as newApp does.
-	reloaded := &app{settingsPath: path, quitOnMain: func(fn func()) { fn() }}
+	reloaded := &app{chosen: ui.NewSet[int](), settingsPath: path, quitOnMain: func(fn func()) { fn() }}
 	reloaded.dismissedNotices = slices.Clone(saved.DismissedNotices)
 	reloaded.offerUpdate(update.Release{Tag: "v99.0.0", URL: "https://example.com/release"}, true)
 	if len(reloaded.notices) != 0 {

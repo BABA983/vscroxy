@@ -15,6 +15,7 @@ import (
 	"github.com/baba983/vscroxy/internal/request"
 	"github.com/baba983/vscroxy/locales"
 	"github.com/egoist/mygo"
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 )
 
@@ -310,39 +311,34 @@ func (a *app) reportImport(title string, warnings []string, review ...string) {
 	a.dialogs.arrive(dialogImportReport)
 }
 
-func (a *app) importReportModal(c *ui.Context, t *ui.Theme) {
+func (a *app) importReportModal(t *ui.Theme) {
 	r := &a.importReport
-	if !r.open {
-		return
-	}
-	uikit.Modal(c, &r.open, locales.ImportReview(), func() {
-		uikit.DialogColumn(c, uikit.DialogMedium).Children(func() {
-			uikit.DialogTitle(c, locales.ImportReview())
-			uikit.Hint(c, r.title)
-			ui.Scroll(c).MinHeight(0).Shrink(1).Gap(t.Space(uikit.SpaceM)).Children(func() {
-				uikit.Hint(c, r.intro)
+	// The report is a snapshot taken when the import ends; the dialog lists
+	// it each time it opens.
+	uikit.Modal(bound(&r.open), locales.ImportReview(), func() {
+		uikit.DialogColumn(uikit.DialogMedium).Children(func() {
+			uikit.DialogTitle(locales.ImportReview())
+			uikit.Hint(r.title)
+			ui.ScrollView().Style(s.MinHeight(0), s.Shrink(1), s.Gap(t.Space(uikit.SpaceM))).Children(func() {
+				uikit.Hint(r.intro)
 				for _, line := range r.lines {
 					// The bullet hangs: a wrapped line starts under the text, not the dot.
-					ui.Row(c).Gap(t.Space(uikit.SpaceS)).AlignItems(ui.Start).Children(func() {
-						uikit.Body(c, "•")
-						uikit.Body(c, line).Selectable().Grow(1).MinWidth(0)
+					ui.Row().Style(s.Gap(t.Space(uikit.SpaceS)), s.Align(s.Start)).Children(func() {
+						uikit.Body("•")
+						uikit.Body(line).Selectable().Style(s.Grow(1), s.MinWidth(0))
 					})
 				}
 			})
-			uikit.DialogFooter(c).Children(func() {
+			uikit.DialogFooter().Children(func() {
 				if r.review != "" {
-					if uikit.PrimaryButton(c, locales.ReviewCollection()).Clicked() {
+					uikit.PrimaryButton(locales.ReviewCollection()).OnClick(act(func() {
 						r.open = false
 						a.openSaved(r.review)
-					}
-					if uikit.SecondaryButton(c, locales.Done()).Clicked() {
-						r.open = false
-					}
+					}))
+					uikit.SecondaryButton(locales.Done()).OnClick(act(func() { r.open = false }))
 					return
 				}
-				if uikit.PrimaryButton(c, locales.Ok()).Clicked() {
-					r.open = false
-				}
+				uikit.PrimaryButton(locales.Ok()).OnClick(act(func() { r.open = false }))
 			})
 		})
 	})

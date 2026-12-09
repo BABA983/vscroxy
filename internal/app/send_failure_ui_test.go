@@ -17,7 +17,7 @@ func TestSendFailureOffersCertificateAllowThenSendAgain(t *testing.T) {
 	d.sendOutcome = "Network error"
 	d.composeResult = `Get "https://127.0.0.1:8443/secure": tls: failed to verify certificate: x509: certificate signed by unknown authority`
 	d.sendFailure = &sendFailure{kind: sendErrorTLSUnknownAuthority, host: "127.0.0.1", raw: d.composeResult}
-	tt := ui.NewTester(a.view, 1280, 800)
+	tt := newTester(t, a.view, 1280, 800)
 	tt.Frame()
 	if !tt.HasText(locales.SendErrorTLSUnknownAuthority()) {
 		t.Fatalf("plain TLS sentence missing: %v", tt.Texts())
@@ -55,7 +55,7 @@ func TestSendFailureNamesDNSAndKeepsTheRawError(t *testing.T) {
 	d.sendOutcome = "Network error"
 	d.composeResult = raw
 	d.sendFailure = &sendFailure{kind: sendErrorDNS, host: "nope.example", raw: raw}
-	tt := ui.NewTester(a.view, 1280, 800)
+	tt := newTester(t, a.view, 1280, 800)
 	tt.Frame()
 	if !tt.HasText(locales.SendErrorDNS()) || !tt.HasText(locales.OpenConsole()) {
 		t.Fatalf("DNS explanation missing: %v", tt.Texts())
@@ -67,7 +67,7 @@ func TestSendFailureNamesDNSAndKeepsTheRawError(t *testing.T) {
 	if !ok {
 		t.Fatal("DNS sentence has no bounds")
 	}
-	tt.Move(rect.X+4, rect.Y+rect.H/2)
+	tt.MoveTo(ui.Point{X: rect.X + 4, Y: rect.Y + rect.H/2})
 	tt.Advance(700 * time.Millisecond)
 	tt.Frame()
 	if !tt.HasText(raw) {

@@ -96,7 +96,7 @@ func TestBodyJSONPathsAreUniquePointers(t *testing.T) {
 	// Expansion follows identity, not the visible pointer: expanding the
 	// nested /a/b node cannot expand a different /a/b from a dotted key.
 	dup := parseJSON(`{"a.b":{"x":1},"a":{"b":2}}`)
-	a := &app{jsonTrees: [2]jsonTreeResult{dup}}
+	a := &app{chosen: ui.NewSet[int](), jsonTrees: [2]jsonTreeResult{dup}}
 	nested = dup.roots[0].children[1]
 	a.jsonExpanded[0] = map[nodeID]bool{dup.roots[0].id: true, nested.id: true}
 	rows := a.visibleJSON(0)
@@ -169,10 +169,11 @@ func TestBodyJSONTreeShowsStopLineInTheViewer(t *testing.T) {
 	a := snapshotApp()
 	a.flows[0].resBody, a.flows[0].bytes = body, len(body)
 	a.syncDetail()
-	tt := ui.NewTester(a.view, 1280, 800)
-	tt.SetLocale("en-US")
+	tt := newTester(t, a.view, 1280, 800)
+	setLocale(t, tt, "en-US")
 	tt.Frame()
 	a.bodyMode[0] = 2 // choose JSON after the first frame syncs the selection
+	step(tt)
 	waitInspection(t, tt, func() bool { return a.jsonReader[0].ready })
 	want := parseJSON(body).stop
 	if !tt.HasText(want) {
@@ -187,7 +188,7 @@ func TestBodyJSONTreeShowsStopLineInTheViewer(t *testing.T) {
 }
 
 func TestJSONReaderDropsStaleAnswer(t *testing.T) {
-	a := &app{}
+	a := &app{chosen: ui.NewSet[int]()}
 	a.jsonReader[0] = jsonReader{key: "1:0", body: "old body", contentType: "text/plain", pending: true}
 	a.finishJSONRead(0, "2:0", "new body", "text/plain", jsonBodyResult{
 		tree:     jsonTreeResult{roots: []*jsonNode{{key: "stale"}}},
@@ -207,7 +208,7 @@ func TestJSONReaderKeepsReaderWhenTextIsUnchanged(t *testing.T) {
 		t.Fatalf("the fixture body got formatted to %q", result.pretty)
 	}
 	buffer := editor.NewBuffer(body)
-	a := &app{}
+	a := &app{chosen: ui.NewSet[int]()}
 	a.bodyText[0] = &editor.State{Buffer: buffer}
 	a.jsonReader[0] = jsonReader{key: "1:0", body: body, contentType: "application/json", pending: true}
 	a.finishJSONRead(0, "1:0", body, "application/json", result)
@@ -268,10 +269,11 @@ func TestNonJSONBodiesStayStrictOnly(t *testing.T) {
 			a.flows[0].resBody, a.flows[0].bytes = tc.body, len(tc.body)
 			a.flows[0].respHeader = http.Header{"Content-Type": {tc.contentType}}
 			a.syncDetail()
-			tt := ui.NewTester(a.view, 1280, 800)
-			tt.SetLocale("en-US")
+			tt := newTester(t, a.view, 1280, 800)
+			setLocale(t, tt, "en-US")
 			tt.Frame()
 			a.bodyMode[0] = 1 // Pretty
+			step(tt)
 			waitInspection(t, tt, func() bool { return a.jsonReader[0].ready })
 			if got := a.bodyText[0].Buffer.String(); got != tc.body {
 				t.Fatalf("Pretty mangled %q into %q", tc.body, got)
@@ -280,6 +282,7 @@ func TestNonJSONBodiesStayStrictOnly(t *testing.T) {
 				t.Fatal("a fault-tolerant worker started for non-JSON bytes")
 			}
 			a.bodyMode[0] = 2 // JSON
+			step(tt)
 			waitInspection(t, tt, func() bool { return a.jsonReader[0].ready })
 			if !tt.HasText(locales.BodyIsNotJsonShowing()) || tt.HasText("Parsing stopped at") {
 				t.Fatalf("JSON mode changed the notice: %q", tt.Texts())
@@ -314,10 +317,11 @@ func TestBodyJSONPlainTextKeepsOldNotice(t *testing.T) {
 		a.flows[0].resBody, a.flows[0].bytes = body, len(body)
 		a.flows[0].respHeader = http.Header{"Content-Type": {tc.contentType}}
 		a.syncDetail()
-		tt := ui.NewTester(a.view, 1280, 800)
-		tt.SetLocale("en-US")
+		tt := newTester(t, a.view, 1280, 800)
+		setLocale(t, tt, "en-US")
 		tt.Frame()
 		a.bodyMode[0] = 2
+		step(tt)
 		waitInspection(t, tt, func() bool { return a.jsonReader[0].ready })
 		if !tt.HasText(locales.BodyIsNotJsonShowing()) {
 			t.Fatalf("%q lost the old notice: %q", body, tt.Texts())
@@ -333,10 +337,11 @@ func TestBodyPrettyShowsStopLineForPartialTree(t *testing.T) {
 	a := snapshotApp()
 	a.flows[0].resBody, a.flows[0].bytes = body, len(body)
 	a.syncDetail()
-	tt := ui.NewTester(a.view, 1280, 800)
-	tt.SetLocale("en-US")
+	tt := newTester(t, a.view, 1280, 800)
+	setLocale(t, tt, "en-US")
 	tt.Frame()
 	a.bodyMode[0] = 1
+	step(tt)
 	waitInspection(t, tt, func() bool { return a.jsonReader[0].ready })
 	want := parseJSON(body).stop
 	if !tt.HasText(want) {

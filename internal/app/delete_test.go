@@ -5,7 +5,6 @@ import (
 	"testing"
 
 	"github.com/baba983/vscroxy/internal/request"
-	"github.com/egoist/mygo/ui"
 )
 
 // Deleting a folder takes its requests, subfolders and their settings, and
@@ -28,12 +27,14 @@ func TestDeletingAFolderRemovesItsTreeOnly(t *testing.T) {
 	a.addDocument(requests[1], requests[1].key())
 	edited := a.requestDocument
 	edited.composeURL = "https://shop.example/refunds"
-	tt := ui.NewTester(a.view, 1280, 760)
+	tt := newTester(t, a.view, 1280, 760)
 
+	// The tree row, not the breadcrumb of the open request that names the
+	// same collection.
 	if err := tt.RightClick("Collection: Shop/Orders"); err != nil {
 		t.Fatal(err)
 	}
-	if err := chooseMenu(tt, "Delete “Shop/Orders”…"); err != nil {
+	if err := pickMenu(tt, "Delete “Shop/Orders”…"); err != nil {
 		t.Fatal(err)
 	}
 	if !tt.HasText("Delete folder “Shop/Orders”?") {
