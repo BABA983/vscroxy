@@ -1382,10 +1382,6 @@ func TestWorkspaceKeepsCaptureAndDraftIndependent(t *testing.T) {
 	tt.Key(ui.Cmd, ui.KeyA)
 	tt.Type("https://api.example.com/projects?limit=7")
 	click("Method")
-	if err := chooseMenu(tt, "Custom…"); err != nil {
-		t.Fatal(err)
-	}
-	tt.Frame()
 	tt.Key(ui.Cmd, ui.KeyA)
 	tt.Key(0, ui.KeyBackspace)
 	choosePaneView(t, tt, "Request pane", "Scripts")
@@ -5136,15 +5132,11 @@ func TestHeaderRowKeyboardRevealAndCustomMethod(t *testing.T) {
 	if got := readField(t, tt, "header value 1"); got != "Bearer sk_live_123" {
 		t.Fatalf("revealed value changed: %q", got)
 	}
-	// The method is a dropdown; Custom… turns it into a short field for a
-	// method the menu lacks, and the method still sticks.
+	// The method is a field with a list: clicking it and typing applies a
+	// method the built-ins lack, in capitals.
 	click("Method")
-	if err := chooseMenu(tt, "Custom…"); err != nil {
-		t.Fatal(err)
-	}
-	tt.Frame()
 	tt.Key(ui.Cmd, ui.KeyA)
-	tt.Type("PURGE")
+	tt.Type("purge")
 	tt.Key(0, ui.KeyEnter)
 	tt.Frame()
 	if a.requestDocument.composeMethod != "PURGE" {
@@ -5152,37 +5144,144 @@ func TestHeaderRowKeyboardRevealAndCustomMethod(t *testing.T) {
 	}
 }
 
-// The method menu holds a field: a method the list lacks is typed there,
-// offered as Use “X”, and applied to the request.
+// The method field is a combobox: clicking it shows the methods, typing
+// filters them, and Enter applies the typed method and remembers it. A
+// remembered method has a trash, and Escape puts back the method from before
+// the edit.
 func TestMethodMenuTypesACustomMethod(t *testing.T) {
 	a := workspaceApp()
 	tt := newTester(t, a.view, 1200, 900)
 	a.openCompose()
 	d := a.requestDocument
 	step(tt)
-	if _, ok := tt.Find(locales.Method()); !ok {
-		t.Fatal("no method control")
+	field, ok := tt.AccessByRole(ui.RoleComboBox, locales.Method())
+	if !ok {
+		t.Fatalf("no method combobox: %v", tt.Texts())
 	}
+	if field.Value != "GET" {
+		t.Fatalf("method field shows %q, want GET", field.Value)
+	}
+	width := field.Bounds.W
 	if err := tt.Click(locales.Method()); err != nil {
 		t.Fatal(err)
 	}
-	// The field is the menu's first row: the text field named for the method.
-	field, ok := tt.AccessByRole(ui.RoleTextField, locales.Method())
-	if !ok {
-		t.Fatalf("no method field in the menu: %v", tt.Texts())
-	}
-	tt.ClickAt(ui.Point{X: field.Bounds.X + field.Bounds.W/2, Y: field.Bounds.Y + field.Bounds.H/2})
-	tt.Type("PURGE")
 	tt.Frame()
-	if !tt.HasText(locales.UseMethod("PURGE")) {
-		t.Fatalf("typed method was not offered: %v", tt.Texts())
+	if field, ok := tt.AccessByRole(ui.RoleComboBox, locales.Method()); !ok || !field.Expanded {
+		t.Fatalf("the method field did not show its list: %v", tt.Texts())
 	}
-	if err := tt.Click(locales.UseMethod("PURGE")); err != nil {
-		t.Fatal(err)
+	for _, method := range requestMethods {
+		if _, ok := tt.AccessByRole(ui.RoleListItem, method); !ok {
+			t.Fatalf("%s is not in the method list: %v", method, tt.Texts())
+		}
 	}
+	if !tt.HasText(locales.TypeANewMethod()) {
+		t.Fatalf("the list has no new-method hint: %v", tt.Texts())
+	}
+	// The options are reachable from the keyboard: Down highlights the
+	// first, which is the combo box's active descendant.
+	tt.Key(0, ui.KeyDown)
+	if first, ok := tt.AccessByRole(ui.RoleListItem, "GET"); !ok || !first.Selected {
+		t.Fatalf("Down did not highlight GET: %+v", first)
+	}
+	// Typing filters the list to what matches, and a lowercase method is
+	// written in capitals.
+	tt.Key(ui.Cmd, ui.KeyA)
+	tt.Type("purge")
+	tt.Frame()
+	if after, ok := tt.AccessByRole(ui.RoleComboBox, locales.Method()); !ok || after.Bounds.W != width {
+		t.Fatalf("typing moved the method field from %v to %v", width, after.Bounds)
+	}
+	if _, ok := tt.AccessByRole(ui.RoleListItem, "POST"); ok {
+		t.Fatalf("POST stayed in a list filtered to purge: %v", tt.Texts())
+	}
+	if !tt.HasText(locales.TypeANewMethod()) {
+		t.Fatalf("typing a new method hid its hint: %v", tt.Texts())
+	}
+	tt.Key(0, ui.KeyEnter)
 	tt.Frame()
 	if d.composeMethod != "PURGE" {
 		t.Fatalf("typed method became %q", d.composeMethod)
+	}
+	if after, ok := tt.AccessByRole(ui.RoleComboBox, locales.Method()); !ok || after.Bounds.W != width {
+		t.Fatalf("applying PURGE moved the method field from %v to %v", width, after.Bounds)
+	}
+	if !slices.Contains(a.customMethods, "PURGE") {
+		t.Fatalf("typed method was not remembered: %v", a.customMethods)
+	}
+	// The next time the list opens, the remembered method is in it.
+	if err := tt.Click(locales.Method()); err != nil {
+		t.Fatal(err)
+	}
+	tt.Frame()
+	if _, ok := tt.AccessByRole(ui.RoleListItem, "PURGE"); !ok {
+		t.Fatalf("PURGE is not listed after it was typed: %v", tt.Texts())
+	}
+	if _, ok := tt.AccessByRole(ui.RoleButton, locales.RemoveMethodNamed("GET")); ok {
+		t.Fatal("a built-in method offers a trash")
+	}
+	// The custom row's trash removes it from the list, not the built-ins.
+	if err := tt.Hover(locales.RemoveMethodNamed("PURGE")); err != nil {
+		t.Fatalf("the custom row has no trash: %v", err)
+	}
+	if err := tt.Click(locales.RemoveMethodNamed("PURGE")); err != nil {
+		t.Fatal(err)
+	}
+	tt.Frame()
+	if fields, ok := tt.AccessByRole(ui.RoleComboBox, locales.Method()); !ok || !fields.Expanded {
+		t.Fatalf("the trash closed the method list: %v", tt.Texts())
+	}
+	if slices.Contains(a.customMethods, "PURGE") {
+		t.Fatalf("the trash did not forget PURGE: %v", a.customMethods)
+	}
+	if _, ok := tt.AccessByRole(ui.RoleListItem, "PURGE"); ok {
+		t.Fatalf("PURGE stayed in the list after its trash: %v", tt.Texts())
+	}
+	// Choosing a built-in applies it, so there is a method to put back.
+	if err := tt.Click(locales.Method()); err != nil {
+		t.Fatal(err)
+	}
+	tt.Frame()
+	if err := tt.Click("GET"); err != nil {
+		t.Fatal(err)
+	}
+	tt.Frame()
+	if d.composeMethod != "GET" {
+		t.Fatalf("choosing GET left the method %q", d.composeMethod)
+	}
+	// Escape restores the method from before editing, and does not
+	// remember the abandoned text.
+	if err := tt.Click(locales.Method()); err != nil {
+		t.Fatal(err)
+	}
+	tt.Frame()
+	tt.Key(ui.Cmd, ui.KeyA)
+	tt.Type("brew")
+	tt.Frame()
+	if d.composeMethod != "BREW" {
+		t.Fatalf("typing did not edit the method: %q", d.composeMethod)
+	}
+	tt.Key(0, ui.KeyEscape)
+	tt.Frame()
+	if d.composeMethod != "GET" {
+		t.Fatalf("Escape left the method %q, want GET", d.composeMethod)
+	}
+	if slices.Contains(a.customMethods, "BREW") {
+		t.Fatalf("Escape remembered BREW: %v", a.customMethods)
+	}
+	// Leaving the field applies the typed method too.
+	if err := tt.Click(locales.Method()); err != nil {
+		t.Fatal(err)
+	}
+	tt.Frame()
+	tt.Key(ui.Cmd, ui.KeyA)
+	tt.Type("propfind")
+	tt.Frame()
+	if err := tt.Click("URL"); err != nil {
+		t.Fatal(err)
+	}
+	tt.Frame()
+	if d.composeMethod != "PROPFIND" || !slices.Contains(a.customMethods, "PROPFIND") {
+		t.Fatalf("leaving the field left %q, remembered %v", d.composeMethod, a.customMethods)
 	}
 }
 

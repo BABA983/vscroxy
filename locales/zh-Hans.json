@@ -611,6 +611,7 @@
   "remoteURLMustUseHTTP": "远程 URL 必须以 http:// 或 https:// 开头",
   "removeBodiesAndStreams": "移除请求和响应正文、二进制负载及所有流消息。",
   "removeColumnNamed": "移除 “{name}” 列",
+  "removeMethodNamed": "移除“{method}”",
   "reopenClosedRequest": "重新打开已关闭的请求",
   "replaceBodyJSONCells": "替换请求和响应的 JSON 单元格。",
   "replaceHeaderCellsExceptTypeAccept": "替换由标头得出的单元格，Content-Type 和 Accept 除外。",
@@ -4991,6 +4992,7 @@
   "noMatchingDomains": "没有匹配的域名",
   "setCookieLine": "Set-Cookie 行",
   "typeADomainName": "输入域名",
+  "typeANewMethod": "输入新方法",
   "deletedCookiesForDomain": "已删除 {domain} 的 Cookie",
   "@hiddenHeaders": {
     "placeholders": {

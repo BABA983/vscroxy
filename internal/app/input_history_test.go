@@ -143,15 +143,17 @@ func TestInputHistorySurvivesSettingsSaveAndReload(t *testing.T) {
 	a.urlHistory.add("https://older.example")
 	a.urlHistory.add("https://newer.example")
 	a.filterHistory.add("status:5xx")
-	a.saveInputHistory()
+	a.customMethods = []string{"PURGE"}
+	a.saveInputLists()
 
 	saved, err := loadSettings(path)
 	if err != nil {
 		t.Fatal(err)
 	}
 	if !slices.Equal(saved.URLHistory, []string{"https://older.example", "https://newer.example"}) ||
-		!slices.Equal(saved.FilterHistory, []string{"status:5xx"}) {
-		t.Fatalf("saved histories = %v / %v", saved.URLHistory, saved.FilterHistory)
+		!slices.Equal(saved.FilterHistory, []string{"status:5xx"}) ||
+		!slices.Equal(saved.CustomMethods, []string{"PURGE"}) {
+		t.Fatalf("saved histories = %v / %v / %v", saved.URLHistory, saved.FilterHistory, saved.CustomMethods)
 	}
 	var reloaded inputHistory
 	reloaded.load(saved.URLHistory)
@@ -171,6 +173,7 @@ func TestInputHistorySurvivesAppRestart(t *testing.T) {
 	wantFilter := []string{"status:5xx", "login"}
 	if err := writeSettings(filepath.Join(root, "settings.json"), settings{
 		URLHistory: wantURL, FilterHistory: wantFilter,
+		CustomMethods: []string{"purge", "GET", "PURGE", "propfind"},
 	}, ""); err != nil {
 		t.Fatal(err)
 	}
@@ -181,6 +184,9 @@ func TestInputHistorySurvivesAppRestart(t *testing.T) {
 	}
 	if !slices.Equal(a.urlHistory.entries, wantURL) || !slices.Equal(a.filterHistory.entries, wantFilter) {
 		t.Fatalf("reloaded histories = %v / %v", a.urlHistory.entries, a.filterHistory.entries)
+	}
+	if want := []string{"PURGE", "PROPFIND"}; !slices.Equal(a.customMethods, want) {
+		t.Fatalf("reloaded custom methods = %v, want %v", a.customMethods, want)
 	}
 }
 

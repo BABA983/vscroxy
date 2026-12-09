@@ -138,6 +138,7 @@ func (a *app) currentSettings() settings {
 		HistorySizeMB:        a.historySizeMB,
 		URLHistory:           slices.Clone(a.urlHistory.entries),
 		FilterHistory:        slices.Clone(a.filterHistory.entries),
+		CustomMethods:        slices.Clone(a.customMethods),
 	}
 }
 
@@ -161,7 +162,7 @@ func (a *app) exportConfig() (b configBundle, notes []string) {
 	s.KeyLogPath, s.ProjectDir, s.Guide, s.CookiePersistence, s.LocalControl = "", "", false, false, false
 	s.SystemProxyOn = false
 	s.TrayAnimation = nil
-	s.TrustedLinkHosts, s.URLHistory, s.FilterHistory = nil, nil, nil
+	s.TrustedLinkHosts, s.URLHistory, s.FilterHistory, s.CustomMethods = nil, nil, nil, nil
 	s.TrustedProjects, s.UntrustedProjects = nil, nil
 	s.LogLevel = ""
 	s.DisableUpdateCheck, s.LastRunVersion = false, ""

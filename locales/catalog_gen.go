@@ -7366,6 +7366,18 @@ func (msgs Messages) RemoveColumnNamed(name string) string {
 	return Catalog.Format(msgs.locale, "removeColumnNamed", map[string]any{"name": name})
 }
 
+// RemoveMethodNamed says "Remove “{method}”"
+// in the language the app shows.
+func RemoveMethodNamed(method string) string {
+	return i18n.Say(func(l string) string { return In(l).RemoveMethodNamed(method) })
+}
+
+// RemoveMethodNamed says "Remove “{method}”"
+// in the language of msgs.
+func (msgs Messages) RemoveMethodNamed(method string) string {
+	return Catalog.Format(msgs.locale, "removeMethodNamed", map[string]any{"method": method})
+}
+
 // ReopenClosedRequest says "Reopen closed request"
 // in the language the app shows.
 func ReopenClosedRequest() string {
@@ -52284,6 +52296,18 @@ func TypeADomainName() string {
 // in the language of msgs.
 func (msgs Messages) TypeADomainName() string {
 	return Catalog.Format(msgs.locale, "typeADomainName", nil)
+}
+
+// TypeANewMethod says "Type a new method"
+// in the language the app shows.
+func TypeANewMethod() string {
+	return i18n.Say(func(l string) string { return In(l).TypeANewMethod() })
+}
+
+// TypeANewMethod says "Type a new method"
+// in the language of msgs.
+func (msgs Messages) TypeANewMethod() string {
+	return Catalog.Format(msgs.locale, "typeANewMethod", nil)
 }
 
 // DeletedCookiesForDomain says "Deleted cookies for {domain}"

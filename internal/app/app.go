@@ -141,7 +141,10 @@ type app struct {
 	// filterHistory holds the applied traffic filters, newest last.
 	filterHistory inputHistory
 	filterLast    string // the text Enter or blur last put in the history
-	searchFocused bool   // the search field's focus in the previous build
+	// customMethods are the methods typed in the method field that the
+	// built-in list lacks, oldest first.
+	customMethods []string
+	searchFocused bool // the search field's focus in the previous build
 	// guide shows the setup guide in place of the traffic list (guide.go).
 	guide bool
 	// guideExpanded shows the full step list under the compact guide banner.
@@ -1159,6 +1162,7 @@ func newApp() *app {
 			a.logLevel = saved.LogLevel
 			a.urlHistory.load(saved.URLHistory)
 			a.filterHistory.load(saved.FilterHistory)
+			a.customMethods = normalizeCustomMethods(saved.CustomMethods)
 			a.trustedLinkHosts = slices.Clone(saved.TrustedLinkHosts)
 			a.trustedProjects, a.untrustedProjects = normalizeTrustPaths(saved.TrustedProjects), normalizeTrustPaths(saved.UntrustedProjects)
 			a.attention.setMode(saved.AttentionSignals)

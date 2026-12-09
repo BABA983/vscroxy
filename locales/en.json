@@ -2862,6 +2862,14 @@
     }
   },
   "removeColumnNamed": "Remove “{name}” column",
+  "@removeMethodNamed": {
+    "placeholders": {
+      "method": {
+        "type": "String"
+      }
+    }
+  },
+  "removeMethodNamed": "Remove “{method}”",
   "reopenClosedRequest": "Reopen closed request",
   "replaceBodyJSONCells": "Replace request and response JSON cells.",
   "replaceHeaderCellsExceptTypeAccept": "Replace header-derived cells except Content-Type and Accept.",
@@ -9403,6 +9411,7 @@
   "noMatchingDomains": "No matching domains",
   "setCookieLine": "Set-Cookie line",
   "typeADomainName": "Type a domain name",
+  "typeANewMethod": "Type a new method",
   "@deletedCookiesForDomain": {
     "placeholders": {
       "domain": {

@@ -55,13 +55,12 @@ type requestDocument struct {
 	composeCollection string
 	composeMethod     string
 	composeURL        string
-	// methodCustom shows the method as its own short field, after Custom… in
-	// its menu; methodFocus hands it the focus once, on the frame it appears.
-	methodCustom bool
-	methodFocus  bool
-	// methodTyped is the text typed in the method menu's custom field. It
-	// offers Use “X” until X is applied or the menu is reopened.
-	methodTyped    string
+	// methodBefore is the method from before its field was edited, which
+	// Escape puts back. methodEditing says an edit began, and methodPicked
+	// that the arrows, rather than typing, chose the option Enter applies.
+	methodBefore   string
+	methodEditing  bool
+	methodPicked   bool
 	protocol       string
 	wsMessages     []request.WebSocketMessage
 	wsWait         float64 // milliseconds between a message and its replies
@@ -353,7 +352,7 @@ func (d *requestDocument) load(a *app, r savedRequest, key string) {
 		d.exampleEditor, d.exampleShown = nil, ""
 		d.historyReader, d.historyStatus, d.historySource = nil, "", ""
 		d.headerBulk, d.headerWarn, d.headerOff = false, false, nil
-		d.methodCustom, d.methodTyped = false, ""
+		d.methodBefore, d.methodEditing, d.methodPicked = "", false, false
 		d.scriptTab, d.checksFilter, d.responseView = 0, 0, 0
 		d.responseB64 = base64BodyCache{}
 		d.responseImageBody, d.responseImageBmp, d.responseImageErr = "", nil, ""
@@ -1220,12 +1219,14 @@ func (a *app) draftShare() float32 {
 // requestMethods are the methods the editor offers; any other is typed.
 var requestMethods = []string{"GET", "POST", "PUT", "PATCH", "DELETE", "HEAD", "OPTIONS"}
 
-// requestMethodWidth is the room the method dropdown's field takes: its
-// longest method and its own padding, so the chevron sits right after the word
-// as Postman's does. A typed method wider than this scrolls inside the field.
+// requestMethodWidth is the room the method field takes: its longest method,
+// its own padding and its chevron. A typed method wider than this scrolls
+// inside the field, so the URL after it never moves while a method is typed.
 func requestMethodWidth() float32 {
 	c := ui.Current()
-	return paneTextWidth("OPTIONS", uikit.TextBody, 500) + 2*ui.Untrack(c.Theme).Space(uikit.SpaceS)
+	t := ui.Untrack(c.Theme)
+	return paneTextWidth("OPTIONS", uikit.TextBody, uikit.WeightMedium) +
+		2*t.Space(uikit.SpaceS) + t.Space(uikit.SpaceHair) + uikit.IconInline
 }
 
 // requestBar is the line a person edits and sends: method, URL, and the one
@@ -1434,11 +1435,9 @@ func (a *app) requestBar(t *ui.Theme, d *requestDocument, more func(), compact b
 		field.Disabled(see(func() bool { return d.protocol != "" && d.composeWaiting }))
 		uikit.FieldFace(field).Children(func() {
 			if !a.page.capture() {
-				// The target is a button, a protocol's menu or the method's
-				// own field: the shape follows the document, not a binding.
-				ui.DynamicOn(seeing(func() requestTargetKey {
-					return requestTargetKey{custom: d.methodCustom, protocol: d.protocol}
-				}).Get, func(requestTargetKey) {
+				// The target is a protocol's menu or the method's field: the
+				// shape follows the document, not a binding.
+				ui.DynamicOn(seeing(func() string { return d.protocol }).Get, func(string) {
 					a.requestTargetControl(t, d)
 				})
 				// The method and the URL are one field, told apart by a rule
@@ -1671,31 +1670,20 @@ func (a *app) switchProtocol(d *requestDocument, protocol string) {
 	d.composeURL = protocolDefaultURL(protocol, d.composeURL)
 }
 
-// requestTargetKey is how the bar's target shows: the method's own field
-// after Custom…, a protocol's menu, or the method's list.
-type requestTargetKey struct {
-	custom   bool
-	protocol string
-}
-
 // requestTargetControl is the one dropdown before the URL. An HTTP request
 // shows its method there; a document that speaks another protocol shows that
-// protocol; both are the same button, so the bar reads the same either way.
-// The protocols sit in the method's menu, so no protocol is out of reach.
+// protocol. The protocols sit at the foot of the method's list, so no
+// protocol is out of reach from the method.
 func (a *app) requestTargetControl(t *ui.Theme, d *requestDocument) {
-	switch {
-	case d.methodCustom:
-		a.requestMethodInput(t, d)
-	case d.protocol != "":
+	if d.protocol != "" {
 		a.requestProtocolButton(t, d)
-	default:
-		a.requestMethodButton(t, d)
+		return
 	}
+	a.requestMethodCombo(t, d)
 }
 
-// requestTargetButton is the button both request targets share: a word, its
-// chevron, and the menu that changes it. It is as wide as its word, so the URL
-// starts right after it, as Postman's method does.
+// requestTargetButton is requestProtocolButton's button: a word, its chevron,
+// and the menu that changes it.
 func requestTargetButton(t *ui.Theme, name, tip, word string, ink style.Color, menu func(*ui.Menu)) ui.Element {
 	b := uikit.ToolbarButton(name, tip, false).
 		Style(style.Height(uikit.HeightRow), style.Padding(0, t.Space(uikit.SpaceXS)), style.Gap(t.Space(uikit.SpaceHair)), style.NoShrink(true))
@@ -1707,91 +1695,218 @@ func requestTargetButton(t *ui.Theme, name, tip, word string, ink style.Color, m
 	return b
 }
 
-// requestMethodButton is the method's dropdown: the methods, the protocols
-// under them, and Custom… for a method the list lacks. The button also takes
-// typing: a letter starts the method field with that letter, and a method the
-// list does not hold offers "Use 'X'" beside it.
-func (a *app) requestMethodButton(t *ui.Theme, d *requestDocument) {
-	b := requestTargetButton(t, locales.Method(), locales.CommonMethods(), d.composeMethod,
-		uikit.MethodColor(d.composeMethod, t), func(m *ui.Menu) {
-			// The menu holds a field as well as the list: typing a method
-			// Postman lacks offers Use “X”, and applies it without leaving
-			// the dropdown first.
-			m.Item(locales.Method()).Content(func(ui.MenuItemContent) {
-				typed := bound(&d.methodTyped)
-				// Bare: a menu row's field: control height, mono, without the kit field's face.
-				in := ui.TextInput(typed)
-				in.OnChange(act(func() { d.methodTyped = strings.ToUpper(strings.TrimSpace(d.methodTyped)) }))
-				in.Label(locales.Method()).Style(style.Height(uikit.HeightControl), style.Font(uikit.FontMono))
+// methodChoice is one row of the method list: a built-in method, or one the
+// person typed before. custom marks the rows the trash removes.
+type methodChoice struct {
+	name   string
+	custom bool
+}
+
+// methodChoices are the methods the list shows for filter: the built-ins in
+// their order, then the remembered customs, each matching the filter.
+func methodChoices(filter string, custom []string) []methodChoice {
+	filter = strings.ToUpper(strings.TrimSpace(filter))
+	out := make([]methodChoice, 0, len(requestMethods)+len(custom))
+	for _, method := range requestMethods {
+		if strings.Contains(method, filter) {
+			out = append(out, methodChoice{name: method})
+		}
+	}
+	for _, method := range custom {
+		if strings.Contains(method, filter) {
+			out = append(out, methodChoice{name: method, custom: true})
+		}
+	}
+	return out
+}
+
+// requestMethodCombo is the method's control: a field naming the method, with
+// the list of methods under its chevron. The field itself takes a method the
+// list lacks: typing filters the list, and Enter, leaving the field or a click
+// applies what is there, remembering a method the built-ins lack. Escape puts
+// back the method from before the edit. The field is as wide as the longest
+// built-in method and its chevron, so the URL after it never moves as a method
+// is typed.
+func (a *app) requestMethodCombo(t *ui.Theme, d *requestDocument) ui.Element {
+	method := bound(&d.composeMethod)
+	cb := uikit.ComboboxBase(method)
+	in := cb.Input
+	in.AutoComplete(ui.AutoCompleteList)
+	in.Label(locales.Method())
+	// A typed method is the request's method in capitals, as Postman writes
+	// it; the list follows the filtered text.
+	in.OnChange(func() {
+		typed := strings.ToUpper(strings.TrimSpace(method.Peek()))
+		if typed != method.Peek() {
+			method.Set(typed)
+		}
+	})
+	commit := act(func() { a.applyMethod(d, method, cb) })
+	in.OnKey(func(k ui.KeyEvent) bool {
+		switch {
+		case k.Mods != 0:
+			return false
+		case k.Key == ui.KeyEnter:
+			commit()
+			return true
+		case k.Key == ui.KeyEscape:
+			// Escape belongs to the field while its list shows or its text
+			// changed; otherwise it goes on to close what holds the bar.
+			if !cb.Open() && !d.methodEditing {
+				return false
+			}
+			if d.methodEditing {
+				method.Set(d.methodBefore)
+			}
+			d.methodEditing, d.methodPicked = false, false
+			cb.Close()
+			return true
+		}
+		return false
+	})
+	in.OnFocusLeave(commit)
+	in.ObserveInput(func(ev ui.InputEvent) {
+		switch ev.Kind {
+		case ui.InputPointerDown, ui.InputKeyDown, ui.InputText, ui.InputCompose, ui.InputCommand:
+			if !d.methodEditing {
+				d.methodBefore, d.methodEditing = d.composeMethod, true
+			}
+		}
+		switch ev.Kind {
+		case ui.InputKeyDown:
+			if ev.Mods == 0 && (ev.Key == ui.KeyDown || ev.Key == ui.KeyUp) {
+				// An arrow picks an option; Enter then applies that one.
+				d.methodPicked = true
+				return
+			}
+			// Any other key edits the text, which Enter applies instead.
+			d.methodPicked = false
+		case ui.InputText, ui.InputCompose, ui.InputCommand:
+			// Typed or pasted text is the method Enter applies, not the
+			// option the arrows last picked.
+			d.methodPicked = false
+		}
+	})
+	a.methodPopup(t, d, cb, method)
+	width := requestMethodWidth()
+	return ui.Row().Style(style.Position(style.Relative), style.Width(width), style.Height(uikit.HeightRow), style.NoShrink(true), style.Align(style.Center),
+		style.Radius(uikit.RadiusControl), style.Hover(style.Background(uikit.P.MutedHover))).Children(func() {
+		// Bare: the method and the URL share one field face, and the method's
+		// colour follows the method rather than a fixed ink.
+		in.FocusRing(false).Style(style.Width(width), style.MinWidth(0), style.Height(uikit.HeightRow),
+			style.PaddingStart(t.Space(uikit.SpaceS)),
+			style.PaddingEnd(t.Space(uikit.SpaceS)+uikit.IconInline+t.Space(uikit.SpaceHair)),
+			style.FontWeight(uikit.WeightMedium),
+			style.TextColor(see(func() style.Color { return uikit.MethodColor(d.composeMethod, t) })),
+			style.BorderWidth(0), style.Radius(uikit.RadiusControl))
+		// The chevron is a mark, not a button: a press through it lands in the
+		// field, which shows the list as a press on the field does.
+		ui.Icon(chevronIcon).Style(style.Position(style.Absolute), style.Right(t.Space(uikit.SpaceS)),
+			style.Width(uikit.IconInline), style.Height(uikit.IconInline), style.TextColor(style.Palette.TextMuted)).PassThrough(true)
+	})
+}
+
+// methodPopup fills the method field's list: the built-in methods, the methods
+// typed before, a hint for a new one, and the protocols at the foot. Typing
+// filters the methods and leaves the hint, so a new method is always a keystroke
+// and Enter away.
+func (a *app) methodPopup(t *ui.Theme, d *requestDocument, cb *ui.ComboboxParts, method *ui.Signal[string]) {
+	uikit.ComboboxPopup(cb, func(panel ui.Element) {
+		// Opening the list is the start of an edit: Escape puts back what
+		// the field showed before it, even if nothing was typed.
+		if !d.methodEditing {
+			d.methodBefore, d.methodEditing = d.composeMethod, true
+		}
+		panel.Style(style.Padding(t.Space(uikit.SpaceXS)), style.Gap(0))
+		ui.For(see(func() []methodChoice { return methodChoices(cb.Filter(), a.customMethods) }),
+			func(choice methodChoice) string { return choice.name },
+			func(choice methodChoice) {
+				row := cb.Item(choice.name).Label(choice.name).Group().Style(
+					style.Height(uikit.HeightRow), style.Padding(0, t.Space(uikit.SpaceM)),
+					style.Gap(t.Space(uikit.SpaceS)), style.Radius(uikit.RadiusInner), style.Align(style.Center),
+					style.Checked(style.Background(uikit.P.Accent)),
+					style.Hover(style.Background(style.Palette.SurfaceHover)))
+				row.Children(func() {
+					uikit.MethodLabel(choice.name).Style(style.Grow(1), style.SingleLine(true))
+					if choice.custom {
+						// A custom method is the list's to forget; a built-in
+						// method is not. The trash keeps its room at rest, so
+						// the methods do not shift as the pointer crosses them.
+						remove := uikit.RowIconButton(locales.RemoveMethodNamed(choice.name), locales.RemoveMethodNamed(choice.name), clearIcon)
+						remove.Style(style.Opacity(0), style.GroupHover(style.Opacity(1)), style.GroupFocusWithin(style.Opacity(1)))
+						remove.OnClick(act(func() { a.forgetCustomMethod(choice.name) }))
+					}
+				})
+				row.OnClick(act(func() { a.applyMethodValue(d, method, cb, choice.name) }))
 			})
-			if typed := strings.ToUpper(strings.TrimSpace(d.methodTyped)); typed != "" && !slices.Contains(requestMethods, typed) {
-				m.Item(locales.UseMethod(typed)).OnClick(act(func() {
-					d.composeMethod, d.methodTyped = typed, ""
+		ui.Box().Style(style.Width(style.Fill), style.Height(uikit.HairlineWidth),
+			style.Margin(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceS)), style.Background(t.Border))
+		ui.Row().Style(style.Height(uikit.HeightRow), style.Padding(0, t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
+			uikit.Hint(locales.TypeANewMethod()).Style(style.SingleLine(true))
+		})
+		// The protocols stay in the method list, the bar's only dropdown: a
+		// click here changes the document's protocol as the old method
+		// menu's did.
+		ui.Show(see(func() bool { return !cb.Filtering() }), func() {
+			ui.Box().Style(style.Width(style.Fill), style.Height(uikit.HairlineWidth),
+				style.Margin(t.Space(uikit.SpaceS), t.Space(uikit.SpaceS)), style.Background(t.Border))
+			ui.Row().Style(style.Height(uikit.HeightRow), style.Padding(0, t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
+				uikit.Meta(locales.Protocol())
+			})
+			for _, protocol := range requestProtocols {
+				if protocol == "HTTP" {
+					continue
+				}
+				choice := protocol
+				row := cb.Item(choice).Label(choice).Style(
+					style.Height(uikit.HeightRow), style.Padding(0, t.Space(uikit.SpaceM)),
+					style.Radius(uikit.RadiusInner), style.Align(style.Center),
+					style.Checked(style.Background(uikit.P.Accent)),
+					style.Hover(style.Background(style.Palette.SurfaceHover)))
+				row.Children(func() { uikit.Body(choice).Style(style.SingleLine(true)) })
+				row.OnClick(act(func() {
+					// Choosing a protocol is not typing a method: put the
+					// method back, then switch the document.
+					method.Set(d.methodBefore)
+					d.methodEditing, d.methodPicked = false, false
+					cb.Close()
+					a.switchProtocol(d, choice)
 				}))
 			}
-			for _, method := range requestMethods {
-				m.Item(method).Radio(d.composeMethod == method).OnClick(act(func() { d.composeMethod = method }))
-			}
-			m.Separator()
-			m.Submenu(locales.Protocol(), func(m *ui.Menu) {
-				for _, protocol := range requestProtocols {
-					m.Item(protocol).Radio(cmp.Or(d.protocol, "HTTP") == protocol).OnClick(act(func() { a.switchProtocol(d, protocol) }))
-				}
-			})
-			m.Separator()
-			m.Item(locales.CustomMethod()).OnClick(act(func() { d.methodCustom, d.methodFocus = true, true }))
 		})
-	b.ObserveInput(func(ev ui.InputEvent) {
-		if ev.Kind != ui.InputKeyDown || ev.Mods != 0 || ev.Repeat {
-			return
-		}
-		if r, ok := methodKeyRune(ev.Key); ok {
-			d.composeMethod, d.methodCustom, d.methodFocus = string(r), true, true
-			changed()
-		}
+		// An empty result still shows the hint, so the panel stays visible
+		// with only the hint in it.
+		cb.Empty(func() {})
 	})
 }
 
-// methodKeyRune is a US letter or digit pressed without a modifier, as the
-// method field's first character.
-func methodKeyRune(key ui.Key) (rune, bool) {
-	if key >= ui.KeyA && key <= ui.KeyZ {
-		return 'A' + rune(key-ui.KeyA), true
-	}
-	if key >= ui.Key0 && key <= ui.Key9 {
-		return '0' + rune(key-ui.Key0), true
-	}
-	return 0, false
-}
-
-// requestMethodInput is the method's own short field, shown after Custom… is
-// chosen or a letter is typed on the method button: a method the menu lacks is
-// typed, and Enter, leaving the field or "Use 'X'" puts the button back.
-func (a *app) requestMethodInput(t *ui.Theme, d *requestDocument) {
-	// Bare: the method's width follows its text, which the kit's fixed-width fields do not do.
-	method := bound(&d.composeMethod)
-	in := ui.TextInputBase(method)
-	in.OnChange(act(func() { d.composeMethod = strings.ToUpper(strings.TrimSpace(d.composeMethod)) }))
-	in.OnSubmit(func() { d.methodCustom = false })
-	in.OnFocus(func(on bool) {
-		if !on && !in.Focused() {
-			d.methodCustom = false
+// applyMethod applies what the method field holds, or the option the arrows
+// picked, and remembers a method the built-ins lack.
+func (a *app) applyMethod(d *requestDocument, method *ui.Signal[string], cb *ui.ComboboxParts) {
+	value := strings.ToUpper(strings.TrimSpace(method.Peek()))
+	if d.methodPicked {
+		if picked, ok := cb.Highlighted(); ok {
+			value = picked
 		}
-	})
-	in.AutoFocus()
-	in.Style(style.Width(requestMethodWidth()), style.Height(uikit.HeightRow), style.Padding(0, t.Space(uikit.SpaceXS)),
-		style.FontWeight(uikit.WeightMedium), style.TextColor(uikit.MethodColor(d.composeMethod, t)), style.BorderWidth(0), style.BorderColor(uikit.P.Border)).
-		Label(locales.Method())
-	if !slices.Contains(requestMethods, d.composeMethod) && d.composeMethod != "" {
-		uikit.SecondaryButton(locales.UseMethod(d.composeMethod)).OnClick(act(func() {
-			d.methodCustom = false
-			d.urlInput.Focus()
-		}))
 	}
+	a.applyMethodValue(d, method, cb, value)
 }
 
-// requestProtocolButton is the same button for a document that is not HTTP:
-// it names the protocol it speaks, and its menu switches it, HTTP included.
+// applyMethodValue writes value to the field and the request, remembers it if
+// the built-in list lacks it, and closes the list.
+func (a *app) applyMethodValue(d *requestDocument, method *ui.Signal[string], cb *ui.ComboboxParts, value string) {
+	value = strings.ToUpper(strings.TrimSpace(value))
+	method.Set(value)
+	d.composeMethod = value
+	if value != "" && !slices.Contains(requestMethods, value) {
+		a.rememberCustomMethod(value)
+	}
+	d.methodBefore, d.methodEditing, d.methodPicked = value, false, false
+	cb.Close()
+}
+
+// requestProtocolButton is the button a document that is not HTTP shows: it
+// names the protocol it speaks, and its menu switches it, HTTP included.
 func (a *app) requestProtocolButton(t *ui.Theme, d *requestDocument) {
 	b := requestTargetButton(t, locales.RequestProtocol(), locales.RequestProtocol(), d.protocol, style.Palette.Text, func(m *ui.Menu) {
 		for _, protocol := range requestProtocols {

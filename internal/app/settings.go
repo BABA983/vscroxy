@@ -163,6 +163,9 @@ type settings struct {
 	// fields, oldest first. URL values are redacted before they get here.
 	URLHistory    []string `json:"urlHistory,omitempty"`
 	FilterHistory []string `json:"filterHistory,omitempty"`
+	// CustomMethods are the methods typed in the method field that the
+	// built-in list lacks, oldest first.
+	CustomMethods []string `json:"customMethods,omitempty"`
 }
 
 // reverseProxySetting is one saved reverse proxy entry. ID keeps a row's
@@ -269,9 +272,10 @@ func writeSettings(path string, s settings, backupDir string) error {
 	return store.WriteFileVersioned(path, store.Settings, append(data, '\n'), backupDir)
 }
 
-// saveInputHistory writes through the pending layout write, so a history
-// applied now cannot be lost when a divider is also being dragged.
-func (a *app) saveInputHistory() {
+// saveInputLists writes the typed lists through the pending layout write, so
+// a history or a remembered method applied now cannot be lost when a divider is
+// also being dragged.
+func (a *app) saveInputLists() {
 	a.bypassSettingsSave()
 	_ = a.persistSettings()
 }
@@ -339,6 +343,7 @@ func sameSettings(x, y settings) bool {
 		x.FlowLimit == y.FlowLimit && x.MemoryLimit == y.MemoryLimit && x.DiskLimit == y.DiskLimit &&
 		x.HistoryLimit == y.HistoryLimit && x.HistorySizeMB == y.HistorySizeMB &&
 		slices.Equal(x.URLHistory, y.URLHistory) && slices.Equal(x.FilterHistory, y.FilterHistory) &&
+		slices.Equal(x.CustomMethods, y.CustomMethods) &&
 		slices.Equal(x.Columns.Order, y.Columns.Order) &&
 		maps.Equal(x.Columns.Widths, y.Columns.Widths) &&
 		slices.Equal(x.CustomColumns, y.CustomColumns) &&

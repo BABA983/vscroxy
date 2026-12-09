@@ -21,7 +21,7 @@ func TestProtocolDefaultURL(t *testing.T) {
 }
 
 // The bar has one dropdown before the URL. An HTTP request shows its method
-// there and keeps every protocol at the foot of the same menu; a document that
+// there and keeps every protocol at the foot of the same list; a document that
 // speaks another protocol shows that protocol there and can return to HTTP.
 func TestRequestBarKeepsProtocolsInTheMethodMenu(t *testing.T) {
 	a := workspaceApp()
@@ -33,8 +33,8 @@ func TestRequestBarKeepsProtocolsInTheMethodMenu(t *testing.T) {
 		t.Fatal(err)
 	}
 	tt.Frame()
-	if err := pickMenu(tt, "Protocol", "gRPC"); err != nil {
-		t.Fatalf("the method menu does not list the protocols: %v", err)
+	if err := tt.Click("gRPC"); err != nil {
+		t.Fatalf("the method list does not list the protocols: %v", err)
 	}
 	tt.Frame()
 	if d.protocol != "gRPC" {

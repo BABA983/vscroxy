@@ -174,11 +174,13 @@ func TestSocketIOProtocolSelectorAndReturnToHTTP(t *testing.T) {
 	a := libraryApp(t)
 	a.addDocument(savedRequest{Name: "Protocol choice", URL: "https://api.example.com"}, "")
 	tt := newTester(t, a.view, 960, 600)
-	// The protocol sits in the method menu, which is the bar's only dropdown.
+	// The protocol sits at the foot of the method's list, which is the
+	// bar's only dropdown.
 	if err := tt.Click("Method"); err != nil {
 		t.Fatal(err)
 	}
-	if err := pickMenu(tt, "Protocol", "Socket.IO"); err != nil {
+	tt.Frame()
+	if err := tt.Click("Socket.IO"); err != nil {
 		t.Fatal(err)
 	}
 	for range 3 {
