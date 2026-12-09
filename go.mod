@@ -14,7 +14,7 @@ require (
 	github.com/ebitengine/purego v0.11.2
 	github.com/eclipse/paho.golang v0.23.0
 	github.com/eclipse/paho.mqtt.golang v1.5.1
-	github.com/egoist/mygo v1.0.0-beta.6
+	github.com/egoist/mygo v1.0.0-beta.8
 	github.com/evanw/esbuild v0.28.2
 	github.com/gabriel-vasile/mimetype v1.4.16
 	github.com/getkin/kin-openapi v0.151.0

@@ -4248,9 +4248,6 @@ func (a *app) trafficTableAt(t *ui.Theme, width float32, view *captureView) {
 			}
 			a.captureCell(t, cols, remoteShown, at, col, id)
 		})
-		// 24-point rows: MyGo's table takes a height of its own, 32 by
-		// default, and this list is the density of a macOS table.
-		table.RowHeight(24)
 		table.Select(picked).SelectMany(chosen)
 		// A press on a group's table gives that group the keyboard, even when
 		// it presses the row already chosen there: no choice signal changes
