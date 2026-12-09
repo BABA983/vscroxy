@@ -5265,6 +5265,9 @@ func TestMethodMenuTypesACustomMethod(t *testing.T) {
 	if d.composeMethod != "GET" {
 		t.Fatalf("Escape left the method %q, want GET", d.composeMethod)
 	}
+	if field, ok := tt.AccessByRole(ui.RoleComboBox, locales.Method()); !ok || field.Expanded {
+		t.Fatalf("Escape left the method list open: %v", tt.Texts())
+	}
 	if slices.Contains(a.customMethods, "BREW") {
 		t.Fatalf("Escape remembered BREW: %v", a.customMethods)
 	}
@@ -5273,6 +5276,9 @@ func TestMethodMenuTypesACustomMethod(t *testing.T) {
 		t.Fatal(err)
 	}
 	tt.Frame()
+	if _, ok := tt.AccessByRole(ui.RoleListItem, "POST"); !ok {
+		t.Fatalf("the list did not reopen at rest after Escape: %v", tt.Texts())
+	}
 	tt.Key(ui.Cmd, ui.KeyA)
 	tt.Type("propfind")
 	tt.Frame()
