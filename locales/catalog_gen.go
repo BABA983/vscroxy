@@ -12334,6 +12334,162 @@ func (msgs Messages) AuthCookieApiKeyHeaders() string {
 	return Catalog.Format(msgs.locale, "authCookieApiKeyHeaders", nil)
 }
 
+// AuthHelpApiKey says "The API key is added to the request when you send it, as a header or query parameter."
+// in the language the app shows.
+func AuthHelpApiKey() string {
+	return i18n.Say(func(l string) string { return In(l).AuthHelpApiKey() })
+}
+
+// AuthHelpApiKey says "The API key is added to the request when you send it, as a header or query parameter."
+// in the language of msgs.
+func (msgs Messages) AuthHelpApiKey() string {
+	return Catalog.Format(msgs.locale, "authHelpApiKey", nil)
+}
+
+// AuthHelpAsap says "A signed JWT is generated with your private key when you send the request."
+// in the language the app shows.
+func AuthHelpAsap() string {
+	return i18n.Say(func(l string) string { return In(l).AuthHelpAsap() })
+}
+
+// AuthHelpAsap says "A signed JWT is generated with your private key when you send the request."
+// in the language of msgs.
+func (msgs Messages) AuthHelpAsap() string {
+	return Catalog.Format(msgs.locale, "authHelpAsap", nil)
+}
+
+// AuthHelpAws says "The request is signed with your AWS credentials when you send it."
+// in the language the app shows.
+func AuthHelpAws() string {
+	return i18n.Say(func(l string) string { return In(l).AuthHelpAws() })
+}
+
+// AuthHelpAws says "The request is signed with your AWS credentials when you send it."
+// in the language of msgs.
+func (msgs Messages) AuthHelpAws() string {
+	return Catalog.Format(msgs.locale, "authHelpAws", nil)
+}
+
+// AuthHelpBasic says "The Authorization header is generated from the username and password when you send the request."
+// in the language the app shows.
+func AuthHelpBasic() string {
+	return i18n.Say(func(l string) string { return In(l).AuthHelpBasic() })
+}
+
+// AuthHelpBasic says "The Authorization header is generated from the username and password when you send the request."
+// in the language of msgs.
+func (msgs Messages) AuthHelpBasic() string {
+	return Catalog.Format(msgs.locale, "authHelpBasic", nil)
+}
+
+// AuthHelpBearer says "The authorization header will be automatically generated when you send the request."
+// in the language the app shows.
+func AuthHelpBearer() string {
+	return i18n.Say(func(l string) string { return In(l).AuthHelpBearer() })
+}
+
+// AuthHelpBearer says "The authorization header will be automatically generated when you send the request."
+// in the language of msgs.
+func (msgs Messages) AuthHelpBearer() string {
+	return Catalog.Format(msgs.locale, "authHelpBearer", nil)
+}
+
+// AuthHelpDigest says "The Authorization header is generated from the username, password and the server's challenge when you send the request."
+// in the language the app shows.
+func AuthHelpDigest() string {
+	return i18n.Say(func(l string) string { return In(l).AuthHelpDigest() })
+}
+
+// AuthHelpDigest says "The Authorization header is generated from the username, password and the server's challenge when you send the request."
+// in the language of msgs.
+func (msgs Messages) AuthHelpDigest() string {
+	return Catalog.Format(msgs.locale, "authHelpDigest", nil)
+}
+
+// AuthHelpEdgeGrid says "The request is signed with your EdgeGrid credentials when you send it."
+// in the language the app shows.
+func AuthHelpEdgeGrid() string {
+	return i18n.Say(func(l string) string { return In(l).AuthHelpEdgeGrid() })
+}
+
+// AuthHelpEdgeGrid says "The request is signed with your EdgeGrid credentials when you send it."
+// in the language of msgs.
+func (msgs Messages) AuthHelpEdgeGrid() string {
+	return Catalog.Format(msgs.locale, "authHelpEdgeGrid", nil)
+}
+
+// AuthHelpHawk says "The Authorization header is signed with the Hawk id and key when you send the request."
+// in the language the app shows.
+func AuthHelpHawk() string {
+	return i18n.Say(func(l string) string { return In(l).AuthHelpHawk() })
+}
+
+// AuthHelpHawk says "The Authorization header is signed with the Hawk id and key when you send the request."
+// in the language of msgs.
+func (msgs Messages) AuthHelpHawk() string {
+	return Catalog.Format(msgs.locale, "authHelpHawk", nil)
+}
+
+// AuthHelpJwt says "A signed JWT is generated from your secret or private key when you send the request."
+// in the language the app shows.
+func AuthHelpJwt() string {
+	return i18n.Say(func(l string) string { return In(l).AuthHelpJwt() })
+}
+
+// AuthHelpJwt says "A signed JWT is generated from your secret or private key when you send the request."
+// in the language of msgs.
+func (msgs Messages) AuthHelpJwt() string {
+	return Catalog.Format(msgs.locale, "authHelpJwt", nil)
+}
+
+// AuthHelpNone says "No authorization is added to the request."
+// in the language the app shows.
+func AuthHelpNone() string {
+	return i18n.Say(func(l string) string { return In(l).AuthHelpNone() })
+}
+
+// AuthHelpNone says "No authorization is added to the request."
+// in the language of msgs.
+func (msgs Messages) AuthHelpNone() string {
+	return Catalog.Format(msgs.locale, "authHelpNone", nil)
+}
+
+// AuthHelpNtlm says "NTLM authentication is negotiated with the server when you send the request."
+// in the language the app shows.
+func AuthHelpNtlm() string {
+	return i18n.Say(func(l string) string { return In(l).AuthHelpNtlm() })
+}
+
+// AuthHelpNtlm says "NTLM authentication is negotiated with the server when you send the request."
+// in the language of msgs.
+func (msgs Messages) AuthHelpNtlm() string {
+	return Catalog.Format(msgs.locale, "authHelpNtlm", nil)
+}
+
+// AuthHelpOAuth1 says "The request is signed with your OAuth 1.0 credentials when you send it."
+// in the language the app shows.
+func AuthHelpOAuth1() string {
+	return i18n.Say(func(l string) string { return In(l).AuthHelpOAuth1() })
+}
+
+// AuthHelpOAuth1 says "The request is signed with your OAuth 1.0 credentials when you send it."
+// in the language of msgs.
+func (msgs Messages) AuthHelpOAuth1() string {
+	return Catalog.Format(msgs.locale, "authHelpOAuth1", nil)
+}
+
+// AuthHelpOAuth2 says "The authorization data will be automatically generated when you send the request."
+// in the language the app shows.
+func AuthHelpOAuth2() string {
+	return i18n.Say(func(l string) string { return In(l).AuthHelpOAuth2() })
+}
+
+// AuthHelpOAuth2 says "The authorization data will be automatically generated when you send the request."
+// in the language of msgs.
+func (msgs Messages) AuthHelpOAuth2() string {
+	return Catalog.Format(msgs.locale, "authHelpOAuth2", nil)
+}
+
 // AuthId says "Auth ID"
 // in the language the app shows.
 func AuthId() string {

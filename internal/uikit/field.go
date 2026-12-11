@@ -394,6 +394,58 @@ func SelectLabels[V ui.ListValue[string]](selected *ui.Signal[string], options V
 	return trigger
 }
 
+// SelectTyped is Select for options that carry a leading icon each, with
+// an optional group header over the first option and a rule under it:
+// the auth type picker's Inherited group. label names an option, icon
+// draws its glyph (nil for none), and first is the grouped option's
+// value. The trigger shows the chosen option's icon and label.
+func SelectTyped[V ui.ListValue[string]](selected *ui.Signal[string], options V, header, first string, label func(string) string, icon func(string) *ui.SVG) ui.Element {
+	c := ui.Current()
+	t := ui.Untrack(c.Theme)
+	sel := ui.SelectBase(selected)
+	trigger := selectTrigger(sel.Trigger, false).Style(style.Justify(style.SpaceBetween), style.TextColor(style.Palette.Text))
+	trigger.Children(func() {
+		ui.Row().Style(style.Gap(t.Space(SpaceS)), style.Align(style.Center), style.MinWidth(0)).Children(func() {
+			ui.DynamicOn(ui.NewMemo(func() string { return selected.Get() }).Get, func(value string) {
+				if ic := icon(value); ic != nil {
+					ui.Icon(ic).Style(style.Width(IconInline), style.Height(IconInline), style.TextColor(style.Palette.TextMuted), style.NoShrink(true))
+				}
+			})
+			ui.Text(func() string { return label(selected.Get()) }).Style(style.SingleLine(true))
+		})
+		chevron()
+	})
+	sel.Popup(func(panel ui.Element) {
+		panel.Style(style.Margin(t.Space(SpaceXS), 0, 0, 0), style.Padding(t.Space(SpaceXS)), style.Gap(t.Space(SpaceHair)))
+		popoverFace(panel)
+		if header != "" {
+			ui.Row().Style(style.Height(HeightRow), style.Padding(0, t.Space(SpaceM)), style.Align(style.Center)).Children(func() {
+				ui.Text(header).Style(style.FontSize(Scaled(TextSmall)), style.TextColor(style.Palette.TextMuted), style.SingleLine(true))
+			})
+		}
+		ui.For(options, func(option string) string { return option }, func(option string) {
+			name := label(option)
+			item := sel.Item(option).Style(style.Direction(style.Horizontal), style.Height(MenuRowHeight), style.Padding(0, t.Space(SpaceM)),
+				style.Radius(RadiusInner), style.Align(style.Center), style.Gap(t.Space(SpaceS)),
+				style.Focused(style.Background(P.Accent), style.TextColor(style.Palette.Text)))
+			item.Children(func() {
+				if ic := icon(option); ic != nil {
+					ui.Icon(ic).Style(style.Width(IconInline), style.Height(IconInline), style.TextColor(style.Palette.TextMuted), style.NoShrink(true))
+				}
+				ui.Text(name).Style(style.FontSize(Scaled(TextSmall)), style.SingleLine(true), style.Grow(1), style.MinWidth(0))
+				ui.Show(func() bool { return selected.Get() == option }, func() {
+					ui.Icon(checkIcon).Style(style.Width(IconInline), style.Height(IconInline), style.TextColor(style.Palette.Text), style.NoShrink(true))
+				})
+			})
+			if header != "" && option == first {
+				ui.Box().Style(style.Width(style.Fill), style.Height(HairlineWidth),
+					style.Margin(t.Space(SpaceXS), t.Space(SpaceS)), style.Background(t.Border))
+			}
+		})
+	})
+	return trigger
+}
+
 // selectTrigger gives a select's trigger the select face: the panel
 // color in an 8-point field, with a 15% ink edge that does not react to the
 // pointer and one Ring point outside it while focused. A select's trigger is

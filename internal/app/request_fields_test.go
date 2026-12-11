@@ -755,7 +755,19 @@ func TestCollectionSettingsGiveRequestsTheirAuth(t *testing.T) {
 	}
 	click("Auth")
 	click("Authorization type")
-	click("Inherit")
+	// The Inherited group's item is named by the type it resolves to,
+	// so it is the topmost "Bearer" item in the menu.
+	var item *ui.AccessInfo
+	all := tt.AccessAll()
+	for i := range all {
+		if info := &all[i]; info.Role == ui.RoleListItem && info.Name == "Bearer" && (item == nil || info.Bounds.Y < item.Bounds.Y) {
+			item = info
+		}
+	}
+	if item == nil {
+		t.Fatalf("no inherited Bearer item: %v", tt.Texts())
+	}
+	tt.ClickAt(ui.Point{X: item.Bounds.X + item.Bounds.W/2, Y: item.Bounds.Y + item.Bounds.H/2})
 	if !tt.HasText("Uses Bearer auth from Workspace/API.") {
 		t.Fatal("an inheriting request does not say whose auth it sends")
 	}

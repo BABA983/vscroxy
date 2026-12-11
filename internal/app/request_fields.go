@@ -978,9 +978,114 @@ func (a *app) toggleHeaderBulk(d *requestDocument) {
 	d.headerWarn = true
 }
 
-// authTypes are the auth a request or folder sets itself.
-var authTypes = []string{"None", "Bearer", "Basic", "API key", request.AuthOAuth2, request.AuthOAuth1,
-	request.AuthDigest, request.AuthNTLM, request.AuthAWS, request.AuthJWT, request.AuthHawk, request.AuthEdgeGrid, request.AuthASAP}
+// authTypes are the auth a request or folder sets itself, in the order
+// Postman's type menu lists them.
+var authTypes = []string{"API key", "Basic", "Bearer", request.AuthDigest, request.AuthHawk, request.AuthJWT,
+	request.AuthOAuth1, request.AuthOAuth2, request.AuthEdgeGrid, request.AuthASAP, request.AuthAWS, request.AuthNTLM, "None"}
+
+// authTypeIcon is a type's glyph in the picker, after Postman's menu:
+// each type led by a small outline mark of its own.
+func authTypeIcon(typeName string) *ui.SVG {
+	switch typeName {
+	case "API key":
+		return lucide.KeyRound()
+	case "Basic":
+		return lucide.IdCard()
+	case "Bearer":
+		return lucide.KeySquare()
+	case request.AuthDigest:
+		return lucide.Lock()
+	case request.AuthHawk:
+		return lucide.Bird()
+	case request.AuthJWT:
+		return lucide.Zap()
+	case request.AuthOAuth1:
+		return lucide.UserRound()
+	case request.AuthOAuth2:
+		return lucide.UsersRound()
+	case request.AuthEdgeGrid:
+		return lucide.Globe()
+	case request.AuthASAP:
+		return lucide.ShieldCheck()
+	case request.AuthAWS:
+		return lucide.Cloud()
+	case request.AuthNTLM:
+		return lucide.VenetianMask()
+	case "None":
+		return lucide.Ban()
+	}
+	return nil
+}
+
+// authTypeSelect is the type picker both auth editors share: Postman's
+// shape, an Inherited group naming the resolved type over every type
+// with its icon, the trigger carrying the chosen type's icon and name.
+func (a *app) authTypeSelect(auth *request.Auth, collection string, types []string) ui.Element {
+	// The Inherited option names and pictures the type it resolves to,
+	// whatever the auth currently is.
+	resolvedType := func() string {
+		resolved, _ := a.inheritance(collection).InheritAuth(request.Auth{Type: request.AuthInherit})
+		return resolved.Type
+	}
+	label := func(v string) string {
+		if v == request.AuthInherit {
+			return optionLabel(resolvedType())
+		}
+		return optionLabel(v)
+	}
+	icon := func(v string) *ui.SVG {
+		if v == request.AuthInherit {
+			return authTypeIcon(resolvedType())
+		}
+		return authTypeIcon(v)
+	}
+	header, first := "", ""
+	if len(types) > 0 && types[0] == request.AuthInherit {
+		header, first = locales.Inherited(), request.AuthInherit
+	}
+	return uikit.SelectTyped(bound(&auth.Type), types, header, first, label, icon).Label(locales.AuthorizationType())
+}
+
+// authHelpText is the sentence under the type picker naming what the
+// type does when the request sends, as Postman's auth column carries.
+func authHelpText(typeName string) string {
+	switch typeName {
+	case "API key":
+		return locales.AuthHelpApiKey()
+	case "Basic":
+		return locales.AuthHelpBasic()
+	case "Bearer":
+		return locales.AuthHelpBearer()
+	case request.AuthDigest:
+		return locales.AuthHelpDigest()
+	case request.AuthHawk:
+		return locales.AuthHelpHawk()
+	case request.AuthJWT:
+		return locales.AuthHelpJwt()
+	case request.AuthOAuth1:
+		return locales.AuthHelpOAuth1()
+	case request.AuthOAuth2:
+		return locales.AuthHelpOAuth2()
+	case request.AuthEdgeGrid:
+		return locales.AuthHelpEdgeGrid()
+	case request.AuthASAP:
+		return locales.AuthHelpAsap()
+	case request.AuthAWS:
+		return locales.AuthHelpAws()
+	case request.AuthNTLM:
+		return locales.AuthHelpNtlm()
+	case "None":
+		return locales.AuthHelpNone()
+	}
+	return ""
+}
+
+// resolvedAuthType is the type the auth sends as: its own, or the
+// nearest parent's when it inherits.
+func (a *app) resolvedAuthType(auth request.Auth, collection string) string {
+	resolved, _ := a.inheritance(collection).InheritAuth(auth)
+	return resolved.Type
+}
 
 // authEditor edits the request's own authorization, or shows the one it
 // inherits from its collection or folder read-only.
@@ -994,9 +1099,24 @@ func (a *app) authEditor(d *requestDocument, t *ui.Theme) {
 		}()
 		columns.Children(func() {
 			ui.Column().Style(style.Width(uikit.WidthFieldWide), style.NoShrink(true), style.Gap(t.Space(uikit.SpaceM))).Children(func() {
-				uikit.Label(locales.AuthType())
-				uikit.Select(bound(&d.auth.Type), append([]string{request.AuthInherit}, authTypes...)).
-					Label(locales.AuthorizationType()).Style(style.Width(style.Fill))
+				ui.Row().Style(style.Width(style.Fill), style.Align(style.Center)).Children(func() {
+					uikit.Label(locales.AuthType())
+					ui.Spacer()
+					// Back to the parent's auth, as Postman's undo at
+					// the Auth type label: shown while this request
+					// sets its own.
+					ui.Show(see(func() bool { return d.auth.Type != request.AuthInherit }), func() {
+						back := uikit.RowIconButton(locales.Inherited(), locales.Inherited(), lucide.Undo2())
+						back.OnClick(act(func() { d.auth.Type = request.AuthInherit }))
+					})
+				})
+				a.authTypeSelect(&d.auth, d.composeCollection, append([]string{request.AuthInherit}, authTypes...)).
+					Style(style.Width(style.Fill))
+				ui.DynamicOn(seeing(func() string { return a.resolvedAuthType(d.auth, d.composeCollection) }).Get, func(typeName string) {
+					if text := authHelpText(typeName); text != "" {
+						uikit.Hint(text)
+					}
+				})
 				uikit.Hint(locales.PreferVariablesOrVaultName())
 			})
 			ui.Column().Style(style.Grow(1), style.MinWidth(0), style.Gap(t.Space(uikit.SpaceM))).Children(func() {
@@ -1056,7 +1176,7 @@ func (a *app) authFields(auth *request.Auth, types []string, collection string, 
 	}
 	ui.Form(func() {
 		ui.Field(locales.TypeText(), func() {
-			uikit.Select(bound(&auth.Type), types).Label(locales.AuthorizationType()).Style(style.Width(uikit.WidthWide))
+			a.authTypeSelect(auth, collection, types).Style(style.Width(uikit.WidthWide))
 		})
 		a.authFieldRows(auth, collection, asapExpiryText, focus...)
 	}).Style(style.Gap(t.Space(uikit.SpaceL)))
