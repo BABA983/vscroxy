@@ -5163,6 +5163,27 @@ func TestHeaderRowKeyboardRevealAndCustomMethod(t *testing.T) {
 	}
 }
 
+// The chevron is part of the field's press target: clicking it opens
+// the list and focuses the field, as clicking the method text does.
+func TestMethodChevronOpensList(t *testing.T) {
+	a := workspaceApp()
+	tt := newTester(t, a.view, 1200, 900)
+	a.openCompose()
+	step(tt)
+	field, ok := tt.AccessByRole(ui.RoleComboBox, locales.Method())
+	if !ok {
+		t.Fatalf("no method combobox: %v", tt.Texts())
+	}
+	tt.ClickAt(ui.Point{X: field.Bounds.X + field.Bounds.W - 16, Y: field.Bounds.Y + field.Bounds.H/2})
+	tt.Frame()
+	if after, ok := tt.AccessByRole(ui.RoleComboBox, locales.Method()); !ok || !after.Expanded {
+		t.Fatalf("clicking the chevron did not open the list: %+v", after)
+	}
+	if !tt.Focused(locales.Method()) {
+		t.Fatalf("clicking the chevron did not focus the method field")
+	}
+}
+
 // The method field is a combobox: clicking it shows the methods, typing
 // filters them, and Enter applies the typed method and remembers it. A
 // remembered method has a trash, and Escape puts back the method from before

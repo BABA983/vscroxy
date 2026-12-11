@@ -1815,10 +1815,15 @@ func (a *app) requestMethodCombo(t *ui.Theme, d *requestDocument) ui.Element {
 			style.FontWeight(uikit.WeightMedium),
 			style.TextColor(see(func() style.Color { return uikit.MethodColor(d.composeMethod, t) })),
 			style.BorderWidth(0), style.Radius(uikit.RadiusControl))
-		// The chevron is a mark, not a button: a press through it lands in the
-		// field, which shows the list as a press on the field does.
+		// The chevron opens the list itself: a press through it does not
+		// reach the field's click in the real renderer, however much
+		// PassThrough promises in the tester.
 		ui.Icon(chevronIcon).Style(style.Position(style.Absolute), style.Right(t.Space(uikit.SpaceS)), style.Top((uikit.HeightRow-uikit.IconInline)/2),
-			style.Width(uikit.IconInline), style.Height(uikit.IconInline), style.TextColor(style.Palette.TextMuted)).PassThrough(true)
+			style.Width(uikit.IconInline), style.Height(uikit.IconInline), style.TextColor(style.Palette.TextMuted)).
+			OnClick(act(func() {
+				in.Focus()
+				cb.SetOpen(true)
+			}))
 	})
 }
 
@@ -1841,7 +1846,7 @@ func (a *app) methodPopup(t *ui.Theme, d *requestDocument, cb *ui.ComboboxParts,
 		// The remembered methods can run to dozens: bound the panel and
 		// scroll inside it, as the quick pick bounds its list, instead
 		// of an ever-taller list under the field.
-		ui.ScrollView().Style(style.Width(style.Fill), style.MaxHeight(methodPopupMaxHeight)).Children(func() {
+		ui.ScrollView().Style(style.Width(style.Fill), style.MaxHeight(methodPopupMaxHeight)).ScrollbarStyle(uikit.OverlayScrollbar(t)).Children(func() {
 			ui.Column().Style(style.Width(style.Fill)).Children(func() {
 				ui.For(see(func() []methodChoice { return methodChoices(cb.Filter(), a.customMethods) }),
 					func(choice methodChoice) string { return choice.name },
