@@ -116,7 +116,19 @@ func tabs(selected *ui.Signal[int], prefix string, labels, counts []string, dots
 			tab := group.Tab().Label(name).Style(s.Height(height), s.Padding(0, inset), s.Gap(t.Space(SpaceXS)),
 				s.Radius(radius), s.Align(s.Center), s.TextColor(s.Palette.TextMuted), face)
 			tab.Children(func() {
-				ui.Text(label).Style(s.FontSize(Scaled(TextSmall)))
+				if sub {
+					// The rule spans the word alone, not the dot or count
+					// after it: it lives inside the word's own box, so
+					// it starts and ends where the word does.
+					ui.Box().Style(s.Position(s.Relative)).Children(func() {
+						ui.Text(label).Style(s.FontSize(Scaled(TextSmall)))
+						ui.Show(func() bool { return selected.Get() == i }, func() {
+							ui.Box().Style(s.Position(s.Absolute), s.Left(0), s.Right(0), s.Bottom(0), s.Height(TabRuleHeight), s.Background(P.Primary))
+						})
+					})
+				} else {
+					ui.Text(label).Style(s.FontSize(Scaled(TextSmall)))
+				}
 				if i < len(dots) && dots[i] {
 					ui.Box().Style(s.Width(DotSize), s.Height(DotSize), s.Radius(DotSize/2), s.Background(s.Palette.Success), s.NoShrink(true))
 				}
@@ -126,13 +138,6 @@ func tabs(selected *ui.Signal[int], prefix string, labels, counts []string, dots
 						ink = inks[i]
 					}
 					Meta(counts[i]).Style(s.FontFeatures("tnum"), s.TextColor(ink))
-				}
-				if sub {
-					// The rule spans the word, not the tab's hit area, so
-					// it starts where the word does.
-					ui.Show(func() bool { return selected.Get() == i }, func() {
-						ui.Box().Style(s.Position(s.Absolute), s.Left(inset), s.Right(inset), s.Bottom(0), s.Height(TabRuleHeight), s.Background(P.Primary))
-					})
 				}
 			})
 		}
