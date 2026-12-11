@@ -1805,8 +1805,16 @@ func (a *app) requestMethodCombo(t *ui.Theme, d *requestDocument) ui.Element {
 	// No hover face on the segment: Postman shows none there (only the
 	// field's own border), and a hover fill here painted a stray block
 	// beside the method in the real renderer.
+	// The whole segment is the press target, not only the text: in the
+	// real renderer a press on the field's blank middle (past the text,
+	// before the chevron) lands on this row, not in the native-backed
+	// input, and the combobox's own click never fires. Opening here
+	// covers every part of the segment alike.
 	return ui.Row().Style(style.Position(style.Relative), style.Width(width), style.Height(uikit.HeightRow), style.NoShrink(true), style.Align(style.Center),
-		style.Radius(uikit.RadiusControl)).Children(func() {
+		style.Radius(uikit.RadiusControl)).OnClick(act(func() {
+		in.Focus()
+		cb.SetOpen(true)
+	})).Children(func() {
 		// Bare: the method and the URL share one field face, and the method's
 		// colour follows the method rather than a fixed ink.
 		in.FocusRing(false).Style(style.Width(width), style.MinWidth(0), style.Height(uikit.HeightRow),

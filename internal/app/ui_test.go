@@ -5182,6 +5182,15 @@ func TestMethodChevronOpensList(t *testing.T) {
 	if !tt.Focused(locales.Method()) {
 		t.Fatalf("clicking the chevron did not focus the method field")
 	}
+	// The blank middle of the segment is part of the press target too:
+	// in the real renderer it lands on the segment row, not the input.
+	tt.Key(0, ui.KeyEscape)
+	tt.Frame()
+	tt.ClickAt(ui.Point{X: field.Bounds.X + field.Bounds.W/2, Y: field.Bounds.Y + field.Bounds.H/2})
+	tt.Frame()
+	if after, ok := tt.AccessByRole(ui.RoleComboBox, locales.Method()); !ok || !after.Expanded {
+		t.Fatalf("clicking the field's blank middle did not open the list: %+v", after)
+	}
 }
 
 // The method field is a combobox: clicking it shows the methods, typing
