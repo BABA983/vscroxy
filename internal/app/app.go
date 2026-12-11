@@ -2905,8 +2905,11 @@ func (a *app) sidebarGrip(t *ui.Theme) {
 	handle.Children(func() {
 		// The line lights at once under the pointer or while dragged, and
 		// goes out at once: the attribute is switched, not painted over, so
-		// nothing of the last frame is left in place.
-		ui.Box().Style(style.Position(style.Absolute), style.Left((sidebarGrip-sidebarGutter)/2), style.Width(sidebarGutter), style.Top(0), style.Bottom(0),
+		// nothing of the last frame is left in place. It starts below the
+		// document tab strip: lit through that band it looked like a stray
+		// tick crossing the tabs, while the handle itself still takes the
+		// pointer over the whole height.
+		ui.Box().Style(style.Position(style.Absolute), style.Left((sidebarGrip-sidebarGutter)/2), style.Width(sidebarGutter), style.Top(uikit.HeightTabs), style.Bottom(0),
 			style.When(func() bool { return held.Get() || hovered.Get() }, style.Background(uikit.P.Foreground.Alpha(0.12))))
 	})
 }
