@@ -168,7 +168,12 @@ func tabStripOn(fill s.Color, tabs func()) ui.Element {
 			}
 			scroll.ScrollTo(next, scroll.Y())
 			return true
-		}).Children(tabs)
+		}).Children(func() {
+			// The strip is often taller than the tabs (a pane header):
+			// centre the row in the viewport instead of leaving it at
+			// the top, beside the header's own centred controls.
+			ui.Row().Style(s.Height(s.Fill), s.Align(s.Center)).Children(tabs)
+		})
 		ui.Show(func() bool { return scroll.X() > 0.5 }, func() { EdgeFade(true, fill) })
 		// The trailing fade says which side hides more tabs. A row whose
 		// tabs end inside its strip hides none, and fading them would read
