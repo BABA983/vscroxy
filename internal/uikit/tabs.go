@@ -38,16 +38,14 @@ func CountedTabsWithDotsAndLink(selected *ui.Signal[int], prefix string, labels,
 }
 
 // SubTabs is a row of tabs inside what another tab row chose, or at the head
-// of a list beside an editor: the words alone carry the choice, and the chosen
-// one is underlined in the primary ink. It has no chip, so a second level never
-// looks like the row that holds it.
+// of a list beside an editor: the same chip row as Tabs, kept as its own
+// entry point so call sites read by level.
 func SubTabs(selected *ui.Signal[int], prefix string, labels ...string) ui.Element {
 	return tabs(selected, prefix, labels, nil, nil, nil, -1, true)
 }
 
 // CountedSubTabsWithDotsAndLink is SubTabs with CountedTabsWithDotsAndLink's
-// quiet counts, status dots and one linked view: a pane whose tabs are its
-// name keeps the same words on the underlined row the response pane uses.
+// quiet counts, status dots and one linked view.
 func CountedSubTabsWithDotsAndLink(selected *ui.Signal[int], prefix string, labels, counts []string, dots []bool, link int) ui.Element {
 	return tabs(selected, prefix, labels, counts, dots, nil, link, true)
 }
@@ -58,18 +56,14 @@ func CountedSubTabsWithDotsAndLink(selected *ui.Signal[int], prefix string, labe
 func CountedSubTabsWithCountColors(selected *ui.Signal[int], prefix string, labels, counts []string, inks []s.Color) ui.Element {
 	return tabs(selected, prefix, labels, counts, nil, inks, -1, true)
 }
-func tabs(selected *ui.Signal[int], prefix string, labels, counts []string, dots []bool, inks []s.Color, link int, sub bool) ui.Element {
+func tabs(selected *ui.Signal[int], prefix string, labels, counts []string, dots []bool, inks []s.Color, link int, _ bool) ui.Element {
 	c := ui.Current()
 	t := ui.Untrack(c.Theme)
 	group := ui.TabsBase(selected)
-	gap := t.Space(SpaceHair)
-	if sub {
-		// A second level reads as words: the words keep a gap that tells
-		// them apart, and the rule below them is the only mark of the
-		// chosen one. The gap stays tighter than a control row's, so a
-		// pane's full set of tabs keeps its room.
-		gap = t.Space(SpaceS)
-	}
+	// Postman's tab rows sit a few points apart: wide enough that the
+	// chosen wash reads as its own chip, tight enough that a pane's
+	// full set keeps its room.
+	gap := t.Space(SpaceXS)
 	// One row of words; the padding belongs to each tab, so neighbours stay
 	// apart without a visible rule between them.
 	group.List.Style(s.Gap(gap)).Children(func() {
@@ -86,51 +80,21 @@ func tabs(selected *ui.Signal[int], prefix string, labels, counts []string, dots
 			if prefix != "" {
 				name = prefix + ": " + label
 			}
-			height := float32(HeightRow)
-			inset := t.Space(SpaceS)
-			radius := float32(RadiusInner)
-			if sub {
-				// A second level is words with an underline, so it keeps the
-				// tighter hit area and inset that fit beside an editor.
-				height, inset, radius = HeightControlSmall, t.Space(SpaceS), 0
-			}
 			// TabsBase checks the chosen tab, and Checked draws over the
-			// pointer's faces, so the choice always reads first.
+			// pointer's faces, so the choice always reads first. Every
+			// level is the same chip Postman's rows use: 24 high, a 5%
+			// ink wash when chosen, a lighter wash under the pointer,
+			// and a press deeper still, so the row never shows a stronger
+			// box than the choice it is holding.
 			face := s.Of(
-				// The chosen word is ink over its rule; hover only darkens
-				// the word, so a second level never shows a box.
-				s.Hover(s.TextColor(s.Palette.Text)),
-				s.Pressed(s.TextColor(s.Palette.Text)),
-				s.Checked(s.TextColor(s.Palette.Text)),
+				s.Hover(s.Background(P.Foreground.Alpha(0.03)), s.TextColor(s.Palette.Text)),
+				s.Pressed(s.Background(P.Muted), s.TextColor(s.Palette.Text)),
+				s.Checked(s.Background(P.Foreground.Alpha(0.05)), s.TextColor(s.Palette.Text)),
 			)
-			if !sub {
-				// The chosen tab is a 5% ink wash; hover is lighter, and a
-				// press deepens it, so the row never shows a stronger box
-				// than the choice it is holding.
-				face = s.Of(
-					s.Hover(s.Background(P.Foreground.Alpha(0.03)), s.TextColor(s.Palette.Text)),
-					s.Pressed(s.Background(P.Muted), s.TextColor(s.Palette.Text)),
-					s.Checked(s.Background(P.Foreground.Alpha(0.05)), s.TextColor(s.Palette.Text)),
-				)
-			}
-			tab := group.Tab().Label(name).Style(s.Height(height), s.Padding(0, inset), s.Gap(t.Space(SpaceXS)),
-				s.Radius(radius), s.Align(s.Center), s.TextColor(s.Palette.TextMuted), face)
+			tab := group.Tab().Label(name).Style(s.Height(HeightRow), s.Padding(0, t.Space(SpaceS)), s.Gap(t.Space(SpaceXS)),
+				s.Radius(RadiusInner), s.Align(s.Center), s.TextColor(s.Palette.TextMuted), face)
 			tab.Children(func() {
-				if sub {
-					// The rule spans the word alone, not the dot or count
-					// after it: it lives inside the word's own box, so
-					// it starts and ends where the word does.
-					ui.Box().Style(s.Position(s.Relative)).Children(func() {
-						ui.Text(label).Style(s.FontSize(Scaled(TextSmall)))
-						ui.Show(func() bool { return selected.Get() == i }, func() {
-							// Two points below the word's box: flush under
-							// the glyphs the rule crowds the descenders.
-							ui.Box().Style(s.Position(s.Absolute), s.Left(0), s.Right(0), s.Bottom(-2), s.Height(TabRuleHeight), s.Background(P.Primary))
-						})
-					})
-				} else {
-					ui.Text(label).Style(s.FontSize(Scaled(TextSmall)))
-				}
+				ui.Text(label).Style(s.FontSize(Scaled(TextSmall)))
 				if i < len(dots) && dots[i] {
 					ui.Box().Style(s.Width(DotSize), s.Height(DotSize), s.Radius(DotSize/2), s.Background(s.Palette.Success), s.NoShrink(true))
 				}

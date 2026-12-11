@@ -165,7 +165,6 @@ const (
 	SettingsHintWidth       = 400
 	TipMaxWidth             = 450 // a tip wraps at this width
 	CardKeyWidth            = 72  // a card's key column
-	TabRuleHeight           = 2   // the rule under a selected tab
 	DotSize                 = 6   // a status or a legend dot
 	HeightInlineKbd         = 19  // a shortcut keycap in a menu or command row
 	KbdPaddingX             = 4

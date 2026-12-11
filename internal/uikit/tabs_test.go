@@ -8,8 +8,8 @@ import (
 	"github.com/egoist/mygo/ui"
 )
 
-// Tabs use the row's control height and a 5% ink wash under the chosen word;
-// SubTabs keep their smaller, underlined word row.
+// Tabs and SubTabs alike use the row's control height and a 5% ink wash
+// under the chosen word, as Postman's tab rows do at every level.
 func TestTabsUsePaneHeightAndWash(t *testing.T) {
 	for _, tc := range []struct {
 		name string
@@ -33,7 +33,7 @@ func TestTabsUsePaneHeightAndWash(t *testing.T) {
 				want float32
 			}{
 				{"Pane: Params", HeightRow},
-				{"Response: Body", HeightControlSmall},
+				{"Response: Body", HeightRow},
 			} {
 				a, ok := tt.AccessNamed(tc.name)
 				if !ok {
@@ -60,6 +60,9 @@ func TestTabsUsePaneHeightAndWash(t *testing.T) {
 			}
 			if got, want := sample("Pane: Params"), p.Foreground.Alpha(0.05).Over(theme.Background); !same(got, want) {
 				t.Errorf("chosen tab face = %v, want %v", got, want)
+			}
+			if got, want := sample("Response: Body"), p.Foreground.Alpha(0.05).Over(theme.Background); !same(got, want) {
+				t.Errorf("chosen sub-tab face = %v, want %v", got, want)
 			}
 			if got, want := sample("Pane: Headers"), theme.Background; !same(got, want) {
 				t.Errorf("resting tab face = %v, want %v", got, want)
