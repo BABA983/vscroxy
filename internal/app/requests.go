@@ -1850,12 +1850,15 @@ func (a *app) methodPopup(t *ui.Theme, d *requestDocument, cb *ui.ComboboxParts,
 		if !d.methodEditing {
 			d.methodBefore, d.methodEditing = d.composeMethod, true
 		}
-		panel.Style(style.Padding(t.Space(uikit.SpaceXS)), style.Gap(0))
+		// No horizontal padding on the panel: the scroll view sits inside
+		// it, and padding there held its bar a visible gap off the panel's
+		// right edge. The column carries the inset instead.
+		panel.Style(style.Padding(0), style.Gap(0))
 		// The remembered methods can run to dozens: bound the panel and
 		// scroll inside it, as the quick pick bounds its list, instead
 		// of an ever-taller list under the field.
 		ui.ScrollView().Style(style.Width(style.Fill), style.MaxHeight(methodPopupMaxHeight)).ScrollbarStyle(uikit.OverlayScrollbar(t)).Children(func() {
-			ui.Column().Style(style.Width(style.Fill)).Children(func() {
+			ui.Column().Style(style.Width(style.Fill), style.Padding(t.Space(uikit.SpaceXS), 0)).Children(func() {
 				ui.For(see(func() []methodChoice { return methodChoices(cb.Filter(), a.customMethods) }),
 					func(choice methodChoice) string { return choice.name },
 					func(choice methodChoice) {
