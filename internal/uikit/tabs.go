@@ -123,7 +123,9 @@ func tabs(selected *ui.Signal[int], prefix string, labels, counts []string, dots
 					ui.Box().Style(s.Position(s.Relative)).Children(func() {
 						ui.Text(label).Style(s.FontSize(Scaled(TextSmall)))
 						ui.Show(func() bool { return selected.Get() == i }, func() {
-							ui.Box().Style(s.Position(s.Absolute), s.Left(0), s.Right(0), s.Bottom(0), s.Height(TabRuleHeight), s.Background(P.Primary))
+							// Two points below the word's box: flush under
+							// the glyphs the rule crowds the descenders.
+							ui.Box().Style(s.Position(s.Absolute), s.Left(0), s.Right(0), s.Bottom(-2), s.Height(TabRuleHeight), s.Background(P.Primary))
 						})
 					})
 				} else {
