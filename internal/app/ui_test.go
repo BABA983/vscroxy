@@ -5188,8 +5188,13 @@ func TestMethodMenuTypesACustomMethod(t *testing.T) {
 	tt.Key(ui.Cmd, ui.KeyA)
 	tt.Type("purge")
 	tt.Frame()
-	if after, ok := tt.AccessByRole(ui.RoleComboBox, locales.Method()); !ok || after.Bounds.W != width {
-		t.Fatalf("typing moved the method field from %v to %v", width, after.Bounds)
+	// The field follows the typed method's length: PURGE is wider than
+	// GET, and never wider than the longest built-in.
+	typedWidth := width
+	if after, ok := tt.AccessByRole(ui.RoleComboBox, locales.Method()); !ok || after.Bounds.W <= width {
+		t.Fatalf("typing PURGE did not widen the method field from %v to %v", width, after.Bounds)
+	} else {
+		typedWidth = after.Bounds.W
 	}
 	if _, ok := tt.AccessByRole(ui.RoleListItem, "POST"); ok {
 		t.Fatalf("POST stayed in a list filtered to purge: %v", tt.Texts())
@@ -5202,8 +5207,8 @@ func TestMethodMenuTypesACustomMethod(t *testing.T) {
 	if d.composeMethod != "PURGE" {
 		t.Fatalf("typed method became %q", d.composeMethod)
 	}
-	if after, ok := tt.AccessByRole(ui.RoleComboBox, locales.Method()); !ok || after.Bounds.W != width {
-		t.Fatalf("applying PURGE moved the method field from %v to %v", width, after.Bounds)
+	if after, ok := tt.AccessByRole(ui.RoleComboBox, locales.Method()); !ok || after.Bounds.W != typedWidth {
+		t.Fatalf("applying PURGE moved the method field from %v to %v", typedWidth, after.Bounds)
 	}
 	if !slices.Contains(a.customMethods, "PURGE") {
 		t.Fatalf("typed method was not remembered: %v", a.customMethods)

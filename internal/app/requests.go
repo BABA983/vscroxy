@@ -1219,16 +1219,6 @@ func (a *app) draftShare() float32 {
 // requestMethods are the methods the editor offers; any other is typed.
 var requestMethods = []string{"GET", "POST", "PUT", "PATCH", "DELETE", "HEAD", "OPTIONS"}
 
-// requestMethodWidth is the room the method field takes: its longest method,
-// its own padding and its chevron. A typed method wider than this scrolls
-// inside the field, so the URL after it never moves while a method is typed.
-func requestMethodWidth() float32 {
-	c := ui.Current()
-	t := ui.Untrack(c.Theme)
-	return paneTextWidth("OPTIONS", uikit.TextBody, uikit.WeightMedium) +
-		2*t.Space(uikit.SpaceS) + t.Space(uikit.SpaceHair) + uikit.IconInline
-}
-
 // requestBar is the line a person edits and sends: method, URL, and the one
 // prominent action.
 func protocolDefaultURL(protocol, current string) string {
@@ -1729,9 +1719,8 @@ func methodChoices(filter string, custom []string) []methodChoice {
 // the list of methods under its chevron. The field itself takes a method the
 // list lacks: typing filters the list, and Enter, leaving the field or a click
 // applies what is there, remembering a method the built-ins lack. Escape puts
-// back the method from before the edit. The field is as wide as the longest
-// built-in method and its chevron, so the URL after it never moves as a method
-// is typed.
+// back the method from before the edit. The field follows the shown
+// method's width between GET's and the longest built-in's.
 func (a *app) requestMethodCombo(t *ui.Theme, d *requestDocument) ui.Element {
 	c := ui.Current()
 	method := bound(&d.composeMethod)
@@ -1798,9 +1787,26 @@ func (a *app) requestMethodCombo(t *ui.Theme, d *requestDocument) ui.Element {
 		}
 	})
 	a.methodPopup(t, d, cb, method)
-	width := requestMethodWidth()
+	// The field is as wide as the method it shows (GET at the floor, the
+	// longest built-in at the cap; wider typed methods scroll inside):
+	// a fixed OPTIONS-wide field left a long empty run after POST.
+	width := see(func() float32 {
+		m := strings.ToUpper(strings.TrimSpace(method.Get()))
+		if m == "" {
+			m = "GET"
+		}
+		// Measured with the captured theme, never ui.Current: a binding
+		// can run on a tick outside the window, as paneTextWidth allows.
+		pads := 2*t.Space(uikit.SpaceS) + t.Space(uikit.SpaceHair) + uikit.IconInline
+		floor := paneTextWidth("GET", uikit.TextBody, uikit.WeightMedium) + pads
+		capWidth := paneTextWidth("OPTIONS", uikit.TextBody, uikit.WeightMedium) + pads
+		return min(max(paneTextWidth(m, uikit.TextBody, uikit.WeightMedium)+pads, floor), capWidth)
+	})
+	// No hover face on the segment: Postman shows none there (only the
+	// field's own border), and a hover fill here painted a stray block
+	// beside the method in the real renderer.
 	return ui.Row().Style(style.Position(style.Relative), style.Width(width), style.Height(uikit.HeightRow), style.NoShrink(true), style.Align(style.Center),
-		style.Radius(uikit.RadiusControl), style.Hover(style.Background(uikit.P.MutedHover))).Children(func() {
+		style.Radius(uikit.RadiusControl)).Children(func() {
 		// Bare: the method and the URL share one field face, and the method's
 		// colour follows the method rather than a fixed ink.
 		in.FocusRing(false).Style(style.Width(width), style.MinWidth(0), style.Height(uikit.HeightRow),
@@ -1811,10 +1817,14 @@ func (a *app) requestMethodCombo(t *ui.Theme, d *requestDocument) ui.Element {
 			style.BorderWidth(0), style.Radius(uikit.RadiusControl))
 		// The chevron is a mark, not a button: a press through it lands in the
 		// field, which shows the list as a press on the field does.
-		ui.Icon(chevronIcon).Style(style.Position(style.Absolute), style.Right(t.Space(uikit.SpaceS)),
+		ui.Icon(chevronIcon).Style(style.Position(style.Absolute), style.Right(t.Space(uikit.SpaceS)), style.Top((uikit.HeightRow-uikit.IconInline)/2),
 			style.Width(uikit.IconInline), style.Height(uikit.IconInline), style.TextColor(style.Palette.TextMuted)).PassThrough(true)
 	})
 }
+
+// methodPopupMaxHeight bounds the method list's panel: the built-ins, the
+// hint and the protocols fit inside it; remembered methods beyond it scroll.
+const methodPopupMaxHeight = 340
 
 // methodPopup fills the method field's list: the built-in methods, the methods
 // typed before, a hint for a new one, and the protocols at the foot. Typing
@@ -1828,69 +1838,76 @@ func (a *app) methodPopup(t *ui.Theme, d *requestDocument, cb *ui.ComboboxParts,
 			d.methodBefore, d.methodEditing = d.composeMethod, true
 		}
 		panel.Style(style.Padding(t.Space(uikit.SpaceXS)), style.Gap(0))
-		ui.For(see(func() []methodChoice { return methodChoices(cb.Filter(), a.customMethods) }),
-			func(choice methodChoice) string { return choice.name },
-			func(choice methodChoice) {
-				row := cb.Item(choice.name).Label(choice.name).Group().Style(
-					style.Height(uikit.HeightRow), style.Padding(0, t.Space(uikit.SpaceM)),
-					style.Gap(t.Space(uikit.SpaceS)), style.Radius(uikit.RadiusInner), style.Align(style.Center),
-					style.Checked(style.Background(uikit.P.Accent)),
-					style.Hover(style.Background(style.Palette.SurfaceHover)))
-				row.Children(func() {
-					uikit.MethodLabel(choice.name).Style(style.Grow(1), style.SingleLine(true))
-					if choice.custom {
-						// A custom method is the list's to forget; a built-in
-						// method is not. The trash keeps its room at rest, so
-						// the methods do not shift as the pointer crosses them.
-						remove := uikit.RowIconButton(locales.RemoveMethodNamed(choice.name), locales.RemoveMethodNamed(choice.name), clearIcon)
-						remove.Style(style.Opacity(0), style.GroupHover(style.Opacity(1)), style.GroupFocusWithin(style.Opacity(1)))
-						remove.OnClick(act(func() { a.forgetCustomMethod(choice.name) }))
+		// The remembered methods can run to dozens: bound the panel and
+		// scroll inside it, as the quick pick bounds its list, instead
+		// of an ever-taller list under the field.
+		ui.ScrollView().Style(style.Width(style.Fill), style.MaxHeight(methodPopupMaxHeight)).Children(func() {
+			ui.Column().Style(style.Width(style.Fill)).Children(func() {
+				ui.For(see(func() []methodChoice { return methodChoices(cb.Filter(), a.customMethods) }),
+					func(choice methodChoice) string { return choice.name },
+					func(choice methodChoice) {
+						row := cb.Item(choice.name).Label(choice.name).Group().Style(
+							style.Height(uikit.HeightRow), style.Padding(0, t.Space(uikit.SpaceM)),
+							style.Gap(t.Space(uikit.SpaceS)), style.Radius(uikit.RadiusInner), style.Align(style.Center),
+							style.Checked(style.Background(uikit.P.Accent)),
+							style.Hover(style.Background(style.Palette.SurfaceHover)))
+						row.Children(func() {
+							uikit.MethodLabel(choice.name).Style(style.Grow(1), style.SingleLine(true))
+							if choice.custom {
+								// A custom method is the list's to forget; a built-in
+								// method is not. The trash keeps its room at rest, so
+								// the methods do not shift as the pointer crosses them.
+								remove := uikit.RowIconButton(locales.RemoveMethodNamed(choice.name), locales.RemoveMethodNamed(choice.name), clearIcon)
+								remove.Style(style.Opacity(0), style.GroupHover(style.Opacity(1)), style.GroupFocusWithin(style.Opacity(1)))
+								remove.OnClick(act(func() { a.forgetCustomMethod(choice.name) }))
+							}
+						})
+						row.OnClick(act(func() { a.applyMethodValue(d, method, cb, choice.name) }))
+					})
+				// The rule belongs to the methods above the hint: with no match it
+				// would be a line under nothing.
+				ui.Show(see(func() bool { return len(methodChoices(cb.Filter(), a.customMethods)) > 0 }), func() {
+					ui.Box().Style(style.Width(style.Fill), style.Height(uikit.HairlineWidth),
+						style.Margin(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceS)), style.Background(t.Border))
+				})
+				ui.Row().Style(style.Height(uikit.HeightRow), style.Padding(0, t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
+					uikit.Hint(locales.TypeANewMethod()).Style(style.SingleLine(true))
+				})
+				// The protocols stay in the method list, the bar's only dropdown: a
+				// click here changes the document's protocol as the old method
+				// menu's did.
+				ui.Show(see(func() bool { return !cb.Filtering() }), func() {
+					ui.Box().Style(style.Width(style.Fill), style.Height(uikit.HairlineWidth),
+						style.Margin(t.Space(uikit.SpaceS), t.Space(uikit.SpaceS)), style.Background(t.Border))
+					ui.Row().Style(style.Height(uikit.HeightRow), style.Padding(0, t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
+						uikit.Meta(locales.Protocol())
+					})
+					for _, protocol := range requestProtocols {
+						if protocol == "HTTP" {
+							continue
+						}
+						choice := protocol
+						row := cb.Item(choice).Label(choice).Style(
+							style.Height(uikit.HeightRow), style.Padding(0, t.Space(uikit.SpaceM)),
+							style.Radius(uikit.RadiusInner), style.Align(style.Center),
+							style.Checked(style.Background(uikit.P.Accent)),
+							style.Hover(style.Background(style.Palette.SurfaceHover)))
+						row.Children(func() { uikit.Body(choice).Style(style.SingleLine(true)) })
+						row.OnClick(act(func() {
+							// Choosing a protocol is not typing a method: put the
+							// method back, then switch the document.
+							method.Set(d.methodBefore)
+							d.methodEditing, d.methodPicked = false, false
+							cb.Close()
+							a.switchProtocol(d, choice)
+						}))
 					}
 				})
-				row.OnClick(act(func() { a.applyMethodValue(d, method, cb, choice.name) }))
+				// An empty result still shows the hint, so the panel stays visible
+				// with only the hint in it.
+				cb.Empty(func() {})
 			})
-		// The rule belongs to the methods above the hint: with no match it
-		// would be a line under nothing.
-		ui.Show(see(func() bool { return len(methodChoices(cb.Filter(), a.customMethods)) > 0 }), func() {
-			ui.Box().Style(style.Width(style.Fill), style.Height(uikit.HairlineWidth),
-				style.Margin(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceS)), style.Background(t.Border))
 		})
-		ui.Row().Style(style.Height(uikit.HeightRow), style.Padding(0, t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
-			uikit.Hint(locales.TypeANewMethod()).Style(style.SingleLine(true))
-		})
-		// The protocols stay in the method list, the bar's only dropdown: a
-		// click here changes the document's protocol as the old method
-		// menu's did.
-		ui.Show(see(func() bool { return !cb.Filtering() }), func() {
-			ui.Box().Style(style.Width(style.Fill), style.Height(uikit.HairlineWidth),
-				style.Margin(t.Space(uikit.SpaceS), t.Space(uikit.SpaceS)), style.Background(t.Border))
-			ui.Row().Style(style.Height(uikit.HeightRow), style.Padding(0, t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
-				uikit.Meta(locales.Protocol())
-			})
-			for _, protocol := range requestProtocols {
-				if protocol == "HTTP" {
-					continue
-				}
-				choice := protocol
-				row := cb.Item(choice).Label(choice).Style(
-					style.Height(uikit.HeightRow), style.Padding(0, t.Space(uikit.SpaceM)),
-					style.Radius(uikit.RadiusInner), style.Align(style.Center),
-					style.Checked(style.Background(uikit.P.Accent)),
-					style.Hover(style.Background(style.Palette.SurfaceHover)))
-				row.Children(func() { uikit.Body(choice).Style(style.SingleLine(true)) })
-				row.OnClick(act(func() {
-					// Choosing a protocol is not typing a method: put the
-					// method back, then switch the document.
-					method.Set(d.methodBefore)
-					d.methodEditing, d.methodPicked = false, false
-					cb.Close()
-					a.switchProtocol(d, choice)
-				}))
-			}
-		})
-		// An empty result still shows the hint, so the panel stays visible
-		// with only the hint in it.
-		cb.Empty(func() {})
 	})
 }
 
