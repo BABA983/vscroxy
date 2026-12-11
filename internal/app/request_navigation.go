@@ -596,7 +596,6 @@ func (a *app) collectionTreeRows() {
 			}
 			// The sidebar has one choice: a request only while it is shown.
 			chosen := a.page == pageRequest && a.requestChoice == r.key()
-			edited := slices.ContainsFunc(a.documents, func(d *requestDocument) bool { return d.savedKey == r.key() && d.dirty() })
 			// Search filters request rows as before; it never opens their
 			// example groups.
 			var examplesOpen *ui.Signal[bool]
@@ -696,9 +695,13 @@ func (a *app) collectionTreeRows() {
 						methodCell(method, a.treeMethodSlot())
 						fuzzyListBody(r.Name, requestMatch).Style(s.SingleLine(true), s.Grow(1))
 					})
-					if edited {
-						unsavedDot()
-					}
+					// The dot follows the edited state per tick, not the
+					// tree's structural key: editing a request does not
+					// rebuild the tree, so a captured flag would leave
+					// the dot absent (or stale) until the next fold.
+					ui.Show(see(func() bool {
+						return slices.ContainsFunc(a.documents, func(d *requestDocument) bool { return d.savedKey == r.key() && d.dirty() })
+					}), unsavedDot)
 					if chosen {
 						// The row being edited reserves the action slot in its
 						// flow: the name ends at an ellipsis before ⋯, and the
@@ -706,12 +709,23 @@ func (a *app) collectionTreeRows() {
 						uikit.MoreMenu(locales.RequestActionsPrefix(r.Name), menu).Style(s.Shrink(0))
 						return
 					}
+					// As on a folder row: while the actions show, the name
+					// gives them their room and ends in an ellipsis before
+					// them, so the menu needs no face of its own over the
+					// row's wash and never sits on the text.
+					shown := func() bool { return hovered.Get() || row.FocusWithin() }
+					ui.Box().Style(s.Width(func() float32 {
+						if shown() {
+							return uikit.HeightRowAction
+						}
+						return 0
+					}), s.NoShrink(true))
 					action := uikit.MoreMenu(locales.RequestActionsPrefix(r.Name), menu).
-						Style(s.Position(s.Absolute), s.Right(uikit.RowActionInset), s.Top(uikit.RowActionInset), s.Background(uikit.P.Window))
+						Style(s.Position(s.Absolute), s.Right(uikit.RowActionInset), s.Top(uikit.RowActionInset))
 					// The other requests wait for the pointer or for focus to
 					// enter the row.
 					action.Style(s.Dynamic(func() s.Attr {
-						if hovered.Get() || row.FocusWithin() {
+						if shown() {
 							return s.Attr{}
 						}
 						return s.Opacity(0)
@@ -837,6 +851,8 @@ func (a *app) unsavedRequests(query string, nav *treeNav) {
 }
 
 // unsavedDot marks a request whose open document has changes to save.
+// NoShrink keeps it whole: beside a growing name it would otherwise
+// be squeezed to nothing on long-named rows, into the menu's corner.
 func unsavedDot() {
-	ui.Box().Style(s.Width(6), s.Height(6), s.Radius(uikit.RadiusControl), s.Background(s.Palette.Accent)).Label(locales.UnsavedChanges())
+	ui.Box().Style(s.Width(6), s.Height(6), s.NoShrink(true), s.Radius(uikit.RadiusControl), s.Background(s.Palette.Accent)).Label(locales.UnsavedChanges())
 }

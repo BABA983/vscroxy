@@ -1,7 +1,6 @@
 package app
 
 import (
-	"image/color"
 	"testing"
 
 	"github.com/baba983/vscroxy/locales"
@@ -30,18 +29,6 @@ func actionInk(t *testing.T, tt *ui.Tester, label string) bool {
 		}
 	}
 	return false
-}
-
-// actionFace is the colour of a row action's own face, clear of its icon: a
-// hidden action paints none, so the row's fill shows through.
-func actionFace(t *testing.T, tt *ui.Tester, label string) (color.RGBA, color.RGBA) {
-	t.Helper()
-	r, ok := tt.Find(label)
-	if !ok {
-		t.Fatalf("%q is not mounted: %q", label, tt.Texts())
-	}
-	im := tt.Image()
-	return im.RGBAAt(int(r.X)+2, int(r.Y)+2), im.RGBAAt(max(0, int(r.X)-6), int(r.Y+r.H/2))
 }
 
 func abs(n int) int {
@@ -101,14 +88,12 @@ func TestRequestActionsFollowThePointer(t *testing.T) {
 	label := locales.RequestActionsPrefix("List projects")
 	tt.MoveTo(ui.Point{X: row.X + row.W/2, Y: row.Y + row.H/2})
 	tt.Frame()
-	face, bg := actionFace(t, tt, label)
-	if face == bg {
+	if !actionInk(t, tt, label) {
 		t.Fatal("hovering the request row did not reveal its actions")
 	}
 	tt.MoveTo(ui.Point{X: 900, Y: 700})
 	tt.Frame()
-	face, bg = actionFace(t, tt, label)
-	if face != bg {
+	if actionInk(t, tt, label) {
 		t.Fatal("leaving the request row left its actions in sight")
 	}
 }
