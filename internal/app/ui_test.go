@@ -3286,6 +3286,25 @@ func TestFooterDoesNotRepeatTheResponsePaneResult(t *testing.T) {
 	}
 }
 
+func TestFooterTrafficTotalsAndRates(t *testing.T) {
+	a := workspaceApp()
+	now := time.Now()
+	a.flows = []flow{
+		{reqSize: 100, bytes: 200, resSize: 200, at: now.Add(-time.Second)},
+		{reqSize: 50, bytes: 50, resSize: 50, at: now.Add(-time.Minute)},
+	}
+	sent, received, sentRate, receivedRate := a.trafficTotals(now)
+	if sent != 150 || received != 250 {
+		t.Fatalf("totals sent %d received %d, want 150/250", sent, received)
+	}
+	if sentRate != 10 || receivedRate != 20 {
+		t.Fatalf("rates sent %d/s received %d/s, want 10/20 over the window", sentRate, receivedRate)
+	}
+	if got := a.footerTrafficText(); got != "↓ 20 B/s ↑ 10 B/s · 400 B" {
+		t.Fatalf("traffic text %q", got)
+	}
+}
+
 // The activity strip is a timeline of what is in its window: it is not drawn
 // before the first request, and Clear takes the empty row away with the
 // traffic rather than leaving a timestamp above the table.

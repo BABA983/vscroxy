@@ -394,6 +394,10 @@ func (a *app) footer(t *ui.Theme) {
 		// A Window progress task takes its place in the status bar, before
 		// the counts, so its Cancel stays reachable.
 		a.progressStatus(t)
+		ui.Show(see(func() bool { return len(a.flows) > 0 }), func() {
+			traffic := uikit.Small(see(a.footerTrafficText)).Style(style.TextColor(t.TextMuted), style.FontFeatures("tnum"), style.SingleLine(true))
+			uikit.Tip(traffic, see(a.footerTrafficTip))
+		})
 		ui.Row().Style(style.Shrink(1), style.MinWidth(0), style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
 			ui.Show(see(func() bool { return a.footerCountsText() != "" }), func() {
 				counts := uikit.Small(see(a.footerCountsText)).Style(style.TextColor(t.TextMuted), style.FontFeatures("tnum"), style.SingleLine(true))
@@ -410,6 +414,41 @@ func (a *app) footer(t *ui.Theme) {
 		})
 		a.notificationButton(t)
 	})
+}
+
+// trafficWindow is the span the footer's rates are read over: long
+// enough that a burst does not spike the numbers, short enough that
+// they fall back to zero soon after traffic stops.
+const trafficWindow = 10 * time.Second
+
+// trafficTotals sums the flows' bytes and the rates over the trailing
+// window, sent up and received down.
+func (a *app) trafficTotals(now time.Time) (sent, received, sentRate, receivedRate int64) {
+	cutoff := now.Add(-trafficWindow)
+	for _, f := range a.flows {
+		up := int64(max(f.reqSize, len(f.reqBody)))
+		down := int64(max(f.bytes, f.resSize))
+		sent += up
+		received += down
+		if f.at.After(cutoff) {
+			sentRate += up
+			receivedRate += down
+		}
+	}
+	secs := trafficWindow.Seconds()
+	return sent, received, int64(float64(sentRate) / secs), int64(float64(receivedRate) / secs)
+}
+
+// footerTrafficText is the session traffic the footer reports: the
+// recent rates and the total carried, as Proxyman's status bar does.
+func (a *app) footerTrafficText() string {
+	sent, received, sentRate, receivedRate := a.trafficTotals(time.Now())
+	return fmt.Sprintf("↓ %s/s ↑ %s/s · %s", humanBytes(int(receivedRate)), humanBytes(int(sentRate)), humanBytes(int(sent+received)))
+}
+
+func (a *app) footerTrafficTip() string {
+	sent, received, _, _ := a.trafficTotals(time.Now())
+	return fmt.Sprintf("%s: ↓ %s · ↑ %s", locales.Traffic(), humanBytes(int(received)), humanBytes(int(sent)))
 }
 
 // footerCountsTip is what the counts' hover says beyond their number: the
