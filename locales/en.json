@@ -1188,7 +1188,7 @@
   "enterRepeatRange": "Enter 1–{max, number, ::group-off} repeats.",
   "enterResourceURIAndConnectFirst": "Enter a resource URI and connect first",
   "enterSchemaFileInTab": "Enter a schema file in the gRPC Schema tab",
-  "enterUrlOrPasteCurl": "Enter a URL or paste a cURL command",
+  "enterUrlOrPasteCurl": "Enter a URL or paste a cURL command (Ctrl/Cmd+L to focus)",
   "enterUsernameOrOff": "Enter a username, or turn authentication off",
   "enterValidHTTPMethod": "Enter a valid HTTP method.",
   "@environmentDotName": {

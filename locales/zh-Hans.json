@@ -250,7 +250,7 @@
   "enterRepeatRange": "请输入 1–{max, number, ::group-off} 次重复。",
   "enterResourceURIAndConnectFirst": "请先输入资源 URI 并连接",
   "enterSchemaFileInTab": "请在 gRPC 架构标签页中输入架构文件",
-  "enterUrlOrPasteCurl": "输入 URL 或粘贴 cURL 命令",
+  "enterUrlOrPasteCurl": "输入 URL 或粘贴 cURL 命令（Ctrl/Cmd+L 聚焦）",
   "enterUsernameOrOff": "请输入用户名，或关闭身份验证",
   "enterValidHTTPMethod": "请输入有效的 HTTP 方法。",
   "environmentDotName": "环境 · {name}",

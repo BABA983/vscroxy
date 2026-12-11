@@ -3,6 +3,9 @@ package app
 import (
 	"strings"
 	"testing"
+
+	"github.com/baba983/vscroxy/locales"
+	"github.com/egoist/mygo/ui"
 )
 
 // A URL field at rest keeps the scheme and the whole host: the host is what
@@ -54,5 +57,45 @@ func TestURLFieldKeepsItsHostAndElidesThePath(t *testing.T) {
 	got = elideURL(query, widthOf("https://api.example.com/search?")+2, measure)
 	if !strings.HasPrefix(got, "https://api.example.com/search?") || !strings.HasSuffix(got, "…") {
 		t.Fatalf("the query did not give way at its end: %q", got)
+	}
+}
+
+// At rest the URL overlay elides a long URL to one line. Painting the full
+// text at the field's width wrapped it onto a second line the field's
+// height cut in half, so the lower part of the field carried ink.
+func TestURLBarAtRestElidesInsteadOfWrapping(t *testing.T) {
+	a := workspaceApp()
+	tt := newTester(t, a.view, 1100, 800)
+	a.openCompose()
+	step(tt)
+	d := a.requestDocument
+	d.composeMethod = "POST"
+	d.composeURL = "https://dc.dlife.cn/smartcloud/portal/service/marketing/api/popup/triggerPopupStatsImport"
+	tt.Frame()
+	// Focus the method field so the URL field is at rest and its overlay paints.
+	if err := tt.Click(locales.Method()); err != nil {
+		t.Fatal(err)
+	}
+	tt.Frame()
+	field, ok := tt.AccessByRole(ui.RoleTextField, locales.Url())
+	if !ok {
+		t.Fatalf("no URL field: %v", tt.Texts())
+	}
+	im := tt.Image()
+	// The bottom quarter of the field's room: the one line sits centred, so
+	// only its descenders reach down here. A wrapped second line paints a
+	// whole line of text into this band.
+	y0 := int(field.Bounds.Y + field.Bounds.H*3/4)
+	ink := 0
+	for y := y0; y < int(field.Bounds.Y+field.Bounds.H); y++ {
+		for x := int(field.Bounds.X) + 2; x < int(field.Bounds.X+field.Bounds.W)-2; x++ {
+			c := im.RGBAAt(x, y)
+			if int(c.R)+int(c.G)+int(c.B) < 3*200 {
+				ink++
+			}
+		}
+	}
+	if ink > 150 {
+		t.Fatalf("%d ink pixels in the field's bottom quarter: the URL wrapped", ink)
 	}
 }

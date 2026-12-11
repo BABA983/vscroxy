@@ -1514,16 +1514,21 @@ func (a *app) requestBar(t *ui.Theme, d *requestDocument, more func(), compact b
 					p.Fill(r, uikit.P.Background, 0)
 					p.Clip(r, 0, func() {
 						set := a.variableHintSet(d.composeCollection)
-						spans := urlSpans(d.composeURL, t, variableMarksWith(set, d.composeURL))
-						if len(spans) == 0 {
+						marks := variableMarksWith(set, d.composeURL)
+						text := d.composeURL
+						if len(marks) == 0 {
 							// The host is the part that says where the
 							// request goes, so a narrow field keeps it and
 							// elides the end of the path.
-							spans = urlSpans(urlEllipsized(d.composeURL, r.W), t, nil)
+							text = urlEllipsized(d.composeURL, r.W)
 						}
+						spans := urlSpans(text, t, marks)
 						st := style.Of(style.Font(uikit.FontMono), style.FontSize(uikit.TextBody))
-						if layout := ui.ShapeRichText(spans, st, r.W); layout.Height > 0 {
-							p.RichText(r.X, r.Y+(r.H-layout.Height)/2, r.W, spans...)
+						// One unbounded line, clipped by the room: a width
+						// here would wrap a long URL onto a second line
+						// the field's height then cuts in half.
+						if layout := ui.ShapeRichText(spans, st, 0); layout.Height > 0 {
+							p.RichText(r.X, r.Y+(r.H-layout.Height)/2, 0, spans...)
 						}
 					})
 				})

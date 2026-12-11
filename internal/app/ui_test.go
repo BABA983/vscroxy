@@ -2977,8 +2977,8 @@ func TestHeaderValueColumnFitsACommonMediaType(t *testing.T) {
 // pasted there is already imported by pasteURLImport.
 func TestRequestURLPlaceholderMentionsCurl(t *testing.T) {
 	for _, tc := range []struct{ locale, want string }{
-		{"en", "Enter a URL or paste a cURL command"},
-		{"zh-Hans", "输入 URL 或粘贴 cURL 命令"},
+		{"en", "Enter a URL or paste a cURL command (Ctrl/Cmd+L to focus)"},
+		{"zh-Hans", "输入 URL 或粘贴 cURL 命令（Ctrl/Cmd+L 聚焦）"},
 	} {
 		t.Run(tc.locale, func(t *testing.T) {
 			useMessagesLocale(t, tc.locale)

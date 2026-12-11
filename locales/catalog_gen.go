@@ -3034,13 +3034,13 @@ func (msgs Messages) EnterSchemaFileInTab() string {
 	return Catalog.Format(msgs.locale, "enterSchemaFileInTab", nil)
 }
 
-// EnterUrlOrPasteCurl says "Enter a URL or paste a cURL command"
+// EnterUrlOrPasteCurl says "Enter a URL or paste a cURL command (Ctrl/Cmd+L to focus)"
 // in the language the app shows.
 func EnterUrlOrPasteCurl() string {
 	return i18n.Say(func(l string) string { return In(l).EnterUrlOrPasteCurl() })
 }
 
-// EnterUrlOrPasteCurl says "Enter a URL or paste a cURL command"
+// EnterUrlOrPasteCurl says "Enter a URL or paste a cURL command (Ctrl/Cmd+L to focus)"
 // in the language of msgs.
 func (msgs Messages) EnterUrlOrPasteCurl() string {
 	return Catalog.Format(msgs.locale, "enterUrlOrPasteCurl", nil)
