@@ -210,7 +210,21 @@ func TabMenu(label, name string, menu func(*ui.Menu)) ui.Element {
 	PopoverMenuButton(b, menu)
 	// ButtonBase paints nothing of its own: the tab's words are its child.
 	b.Children(func() { ui.Text(label).Style(s.FontSize(Scaled(TextBody)), s.SingleLine(true)) })
+	// The button keeps the header's full height as its click area, but
+	// its hover face is a tab-height pill centred in it: a full-height
+	// wash towered over the 22-point tabs and the 24-point row actions
+	// beside it. Painted here, since a Hover background fills the box.
+	b.DrawOver(func(p *ui.Painter, r ui.Rect) {
+		if !p.Hovered() && !p.Pressed() {
+			return
+		}
+		face := P.MutedHover
+		if p.Pressed() {
+			face = P.MutedPressed
+		}
+		inset := float32(HeightTabs-HeightControlSmall) / 2
+		p.Fill(ui.Rect{X: r.X, Y: r.Y + inset, W: r.W, H: r.H - 2*inset}, face, RadiusControl)
+	})
 	return Tip(b.Label(name), name).Style(s.Height(HeightTabs), s.Padding(0, Scaled(ControlPaddingXSmall)), s.Radius(RadiusControl), s.Align(s.Center),
-		s.Gap(t.Space(SpaceXS)), s.FontSize(Scaled(TextBody)), s.TextColor(s.Palette.TextMuted),
-		s.Hover(s.Background(P.MutedHover)), s.Pressed(s.Background(P.MutedPressed)))
+		s.Gap(t.Space(SpaceXS)), s.FontSize(Scaled(TextBody)), s.TextColor(s.Palette.TextMuted))
 }
