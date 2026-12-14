@@ -1830,6 +1830,9 @@ func TestProxyPillMenuRestoresVisibleKeyboardFocus(t *testing.T) {
 			if !tt.HasText("Start capture") && !tt.HasText("Stop capture") {
 				t.Fatal("Enter did not open the capture menu")
 			}
+			if !tt.HasText(locales.SystemProxy()+" · "+locales.NotCheckedYet()) || !tt.HasText(locales.CaptureHttpsUnseen()) {
+				t.Fatal("the listener alone must not imply OS routing or decrypted traffic")
+			}
 			// Inspect before key release or another input can request an
 			// unrelated frame and hide a missing dismissal repaint.
 			tt.KeyPress(0, ui.KeyEscape)
@@ -6012,6 +6015,88 @@ func TestDeviceOnboardingCertificateHTTPSAndLiveTunnelRevocation(t *testing.T) {
 	reply, err := srv.Replay(t.Context(), capture.Flow{Method: "GET", URL: target.String() + "/after-disable"})
 	if err != nil || reply.Status != 200 || reply.ResponseBody != `{"source":"real TLS upstream","count":19}` {
 		t.Fatalf("local proxy cannot send a new request after LAN revocation: %+v: %v", reply, err)
+	}
+}
+
+func TestCaptureRetestSavesCheckedDraftAndKeepsOriginal(t *testing.T) {
+	var calls atomic.Int32
+	upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.RequestURI != "/products?page=3" {
+			t.Error("unexpected request target")
+		}
+		if calls.Add(1) == 3 {
+			w.WriteHeader(201) // A successful response that violates the saved check.
+		}
+		fmt.Fprint(w, "products")
+	}))
+	defer upstream.Close()
+	a := workspaceApp()
+	a.library.root = filepath.Join(t.TempDir(), "collections")
+	a.srv = requestProxy(t)
+	a.flows = []flow{{id: 1, method: "GET", scheme: "http", host: strings.TrimPrefix(upstream.URL, "http://"), path: "/orders", url: upstream.URL + "/orders", status: 503}}
+	a.recount()
+	a.applyFilter()
+	tt := newTester(t, a.view, 1280, 800)
+	click := func(label string) {
+		t.Helper()
+		if err := tt.Click(label); err != nil {
+			t.Fatal(err)
+		}
+		step(tt)
+	}
+	edit := func(label, value string) {
+		t.Helper()
+		click(label)
+		tt.Key(ui.Cmd, ui.KeyA)
+		tt.Type(value)
+	}
+	target := upstream.URL + "/products?page=3"
+	edit("URL", target)
+	click("Send")
+	waitAppSignal(t, a, func() bool { return a.response != nil && !a.composeWaiting }, tt.Frame, func() string { return "retest did not finish" })
+	edit("URL", target+"0")
+	click("Save to collection")
+	if tt.HasText(locales.SaveDraftStatusCheck("200")) {
+		t.Fatal("an unsent edit offered the previous response as its check")
+	}
+	edit("Name", "Cancelled")
+	click("Cancel")
+	if a.composeName != "/orders" {
+		t.Fatal("cancelling the save renamed the draft")
+	}
+	edit("URL", target)
+	click("Save to collection")
+	if !tt.HasText("GET /products") || tt.HasText(locales.SaveDraftStatusCheck("503")) {
+		t.Fatal("the original capture supplied the retest name or check")
+	}
+	click(locales.SaveDraftStatusCheck("200"))
+	edit("Collection", "Shop")
+	click("Save")
+	loaded, err := loadLibraryRequests(a.library.root)
+	if err != nil || len(loaded) != 2 {
+		t.Fatal("saved draft missing", err)
+	}
+	if !slices.ContainsFunc(loaded, func(r savedRequest) bool {
+		return r.Name == "/products" && r.URL == target && r.Checks.Status == "200"
+	}) {
+		t.Fatal("the saved request did not keep the edited URL and its status check")
+	}
+	a.requests = loaded
+	for want := range 2 {
+		a.openRunnerFor("Shop")
+		a.startRunner()
+		waitRunner(t, a)
+		if a.runner.completed != 1 || a.runner.failures != want {
+			t.Fatalf("run %d: completed %d, failed %d", want+1, a.runner.completed, a.runner.failures)
+		}
+	}
+	path := filepath.Join(t.TempDir(), "original.json")
+	if err := writeSession(path, a.flows, nil); err != nil {
+		t.Fatal(err)
+	}
+	flows, _, err := readSession(path)
+	if err != nil || len(flows) == 0 || flows[0].status != 503 || flows[0].url != upstream.URL+"/orders" {
+		t.Fatal("reopening the session lost the original order failure", err)
 	}
 }
 

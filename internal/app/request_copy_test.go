@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/baba983/vscroxy/internal/request"
+	"github.com/baba983/vscroxy/locales"
 	"github.com/egoist/mygo/ui"
 )
 
@@ -97,8 +98,10 @@ func TestRequestCopyHAR(t *testing.T) {
 	// The same menu supports imported/session flows, not just live IDs.
 	tt := newTester(t, func() {
 		ui.Button("Copy").PopoverMenuButton(func(m *ui.Menu) { actionMenu(m, copyAsMenu(a.captureCopyActions(flows)).items) })
+		a.harCopyModal()
 	}, 960, 600)
 	for _, raw := range []bool{false, true} {
+		before := tt.Clipboard()
 		if err := tt.Click("Copy"); err != nil {
 			t.Fatal(err)
 		}
@@ -108,6 +111,24 @@ func TestRequestCopyHAR(t *testing.T) {
 		}
 		if err := chooseMenu(tt, label); err != nil {
 			t.Fatal(err)
+		}
+		if raw {
+			if !tt.HasText(locales.FullHarWarning()) || tt.Clipboard() != before {
+				t.Fatal("full HAR must wait for confirmation")
+			}
+			tt.Key(0, ui.KeyEscape)
+			if tt.Clipboard() != before || a.pendingHARCopy != nil {
+				t.Fatal("cancel retained the pending copy or changed the clipboard")
+			}
+			if err := tt.Click("Copy"); err != nil {
+				t.Fatal(err)
+			}
+			if err := chooseMenu(tt, label); err != nil {
+				t.Fatal(err)
+			}
+			if err := tt.Click(locales.CopyFullHar()); err != nil {
+				t.Fatal(err)
+			}
 		}
 		got := tt.Clipboard()
 		var doc harFile
@@ -135,6 +156,9 @@ func TestRequestCopyHAR(t *testing.T) {
 		t.Fatal(err)
 	}
 	if err := chooseMenu(tt, "HAR (with sensitive data)"); err != nil {
+		t.Fatal(err)
+	}
+	if err := tt.Click(locales.CopyFullHar()); err != nil {
 		t.Fatal(err)
 	}
 	if tt.Clipboard() != previous || flows[0].reqHeader.Get("Authorization") != "Bearer synthetic-secret" {

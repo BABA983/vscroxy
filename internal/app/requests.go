@@ -287,6 +287,13 @@ func (d *requestDocument) draft() savedRequest {
 	return r
 }
 
+func (d *requestDocument) changedSinceSend() bool {
+	// Saving assigns an ID and a name. Moving collections can change inherited values.
+	draft := d.draft()
+	draft.ID, draft.Name = d.sent.ID, d.sent.Name
+	return !reflect.DeepEqual(draft, d.sent)
+}
+
 func (d *requestDocument) dirty() bool { return !reflect.DeepEqual(d.value(), d.baseline) }
 
 func (d *requestDocument) cancelSend() {
@@ -1021,17 +1028,44 @@ func (a *app) requestRenameModal(t *ui.Theme) {
 		}
 		uikit.DialogColumn(uikit.DialogSmall).Children(func() {
 			uikit.DialogTitle(title())
-			uikit.Input(bound(&d.composeName)).Placeholder(locales.UntitledRequest()).Label(locales.Name()).
+			check := ui.NewSignal(false)
+			status := ""
+			name, collection := bound(&d.composeName), bound(&d.composeCollection)
+			if a.saveAfterRename && d.source != nil {
+				// A suggested name must not rename the draft on Cancel.
+				path := requestPath(d.composeURL)
+				suggested := d.composeName
+				if d.savedKey == "" && (suggested == "" || suggested == d.source.path || suggested == d.source.url) {
+					suggested = path
+				}
+				name, collection = ui.NewSignal(suggested), ui.NewSignal(d.composeCollection)
+				uikit.Mono(d.composeMethod+" "+path).Style(style.SingleLine(true), style.Ellipsis("…"))
+				uikit.Hint(locales.SaveCapturedDraftHint())
+				if d.sentSet && !d.composeWaiting && d.sendFailure == nil && d.response != nil && d.response.Status > 0 && d.checks.Status == "" && !d.changedSinceSend() {
+					status = strconv.Itoa(d.response.Status)
+				}
+			}
+			uikit.Input(name).Placeholder(locales.UntitledRequest()).Label(locales.Name()).
 				Style(style.Width(style.Fill), style.Height(uikit.HeightRow), style.Padding(0, t.Space(uikit.SpaceM)), style.Radius(uikit.RadiusControl))
-			uikit.Input(bound(&d.composeCollection)).Placeholder(locales.Collection()).Label(locales.Collection()).
+			uikit.Input(collection).Placeholder(locales.Collection()).Label(locales.Collection()).
 				Style(style.Width(style.Fill), style.Height(uikit.HeightRow), style.Padding(0, t.Space(uikit.SpaceM)), style.Radius(uikit.RadiusControl))
 			uikit.Meta(locales.TheCollectionGroupsSavedRequests())
+			if status != "" {
+				uikit.Checkbox(check, locales.SaveDraftStatusCheck(status))
+			}
 			uikit.DialogFooter().Children(func() {
 				uikit.SecondaryButton(locales.Cancel()).OnClick(act(func() { a.renameOpen = false }))
 				ui.Show(see(func() bool { return a.saveAfterRename }), func() {
 					uikit.PrimaryButton(locales.Save()).OnClick(act(func() {
-						if a.saveComposed() {
+						oldName, oldCollection, oldStatus := d.composeName, d.composeCollection, d.checks.Status
+						d.composeName, d.composeCollection = name.Peek(), collection.Peek()
+						if check.Peek() {
+							d.checks.Status = status
+						}
+						if a.saveDocument(d) {
 							a.renameOpen = false
+						} else {
+							d.composeName, d.composeCollection, d.checks.Status = oldName, oldCollection, oldStatus
 						}
 					}))
 				}, func() {
@@ -2558,13 +2592,7 @@ func (a *app) requestResponsePane(t *ui.Theme, d *requestDocument, width float32
 				uikit.Caption(label).Style(style.SingleLine(true))
 			})
 			attempt.OnClick(act(func() { d.lastAttemptOpen = !d.lastAttemptOpen }))
-			ui.Show(see(func() bool {
-				// Saving assigns a library ID and a title. Neither edits the
-				// request, but moving collections can change inherited values.
-				draft := d.draft()
-				draft.ID, draft.Name = d.sent.ID, d.sent.Name
-				return !reflect.DeepEqual(draft, d.sent)
-			}), func() {
+			ui.Show(see(d.changedSinceSend), func() {
 				uikit.Caption(locales.DraftChangedNotSent()).Style(style.TextColor(style.Palette.Warning))
 			}, func() {
 				ui.Show(see(func() bool { return !d.composeWaiting }), func() {

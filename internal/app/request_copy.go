@@ -13,6 +13,7 @@ import (
 	"github.com/egoist/mygo/transfer"
 
 	"github.com/baba983/vscroxy/internal/request"
+	"github.com/baba983/vscroxy/internal/uikit"
 	"github.com/baba983/vscroxy/locales"
 	"github.com/egoist/mygo/ui"
 )
@@ -165,15 +166,30 @@ func requestSnippetText(method, rawURL, body, bodyFile string, source http.Heade
 	return request.Snippet(format, &request.Prepared{Method: method, URL: rawURL, Header: headers, Body: body, BodyFile: bodyFile})
 }
 
+func (a *app) harCopyModal() {
+	ui.Show(see(func() bool { return len(a.pendingHARCopy) != 0 }), func() {
+		flows := a.pendingHARCopy
+		uikit.ConfirmDialog(ui.NewSignal(true), func() uikit.ConfirmOptions {
+			return uikit.ConfirmOptions{
+				Title: locales.ConfirmFullHar(), Message: locales.FullHarWarning(), Severity: uikit.SeverityWarning,
+				Primary: locales.CopyFullHar(), PrimaryDanger: true, Secondary: locales.CopySafeHar(), Cancel: locales.Cancel(),
+				OnPrimary:   act(func() { a.pendingHARCopy = nil; a.copyHAR(flows, true) }),
+				OnSecondary: act(func() { a.pendingHARCopy = nil; a.copyHAR(flows, false) }),
+				OnCancel:    act(func() { a.pendingHARCopy = nil }),
+			}
+		})
+	})
+}
+
 func (a *app) copyHAR(flows []flow, details bool) {
 	work, err := harExportWork(flows, details)
 	if err != nil {
 		a.fail(locales.CopyHar(), err)
 		return
 	}
-	label := "sanitized HAR"
+	label := locales.HarSanitized()
 	if details {
-		label = "HAR with sensitive data"
+		label = locales.HarWithSensitiveData()
 	}
 	a.copyText(label, func() (string, error) {
 		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)

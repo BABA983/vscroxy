@@ -34,6 +34,114 @@ type Messages struct{ locale string }
 // source language.
 func In(locale string) Messages { return Messages{locale} }
 
+// CaptureListeningAt says "Listening on {address}"
+// in the language the app shows.
+func CaptureListeningAt(address string) string {
+	return i18n.Say(func(l string) string { return In(l).CaptureListeningAt(address) })
+}
+
+// CaptureListeningAt says "Listening on {address}"
+// in the language of msgs.
+func (msgs Messages) CaptureListeningAt(address string) string {
+	return Catalog.Format(msgs.locale, "captureListeningAt", map[string]any{"address": address})
+}
+
+// CaptureHttpsSeen says "HTTPS · Decrypted requests observed"
+// in the language the app shows.
+func CaptureHttpsSeen() string {
+	return i18n.Say(func(l string) string { return In(l).CaptureHttpsSeen() })
+}
+
+// CaptureHttpsSeen says "HTTPS · Decrypted requests observed"
+// in the language of msgs.
+func (msgs Messages) CaptureHttpsSeen() string {
+	return Catalog.Format(msgs.locale, "captureHttpsSeen", nil)
+}
+
+// CaptureHttpsUnseen says "HTTPS · No decrypted requests observed"
+// in the language the app shows.
+func CaptureHttpsUnseen() string {
+	return i18n.Say(func(l string) string { return In(l).CaptureHttpsUnseen() })
+}
+
+// CaptureHttpsUnseen says "HTTPS · No decrypted requests observed"
+// in the language of msgs.
+func (msgs Messages) CaptureHttpsUnseen() string {
+	return Catalog.Format(msgs.locale, "captureHttpsUnseen", nil)
+}
+
+// ConfirmFullHar says "Copy HAR without redaction?"
+// in the language the app shows.
+func ConfirmFullHar() string {
+	return i18n.Say(func(l string) string { return In(l).ConfirmFullHar() })
+}
+
+// ConfirmFullHar says "Copy HAR without redaction?"
+// in the language of msgs.
+func (msgs Messages) ConfirmFullHar() string {
+	return Catalog.Format(msgs.locale, "confirmFullHar", nil)
+}
+
+// FullHarWarning says "The clipboard may contain credentials, cookies, query values and full request and response bodies. Other apps may rea…"
+// in the language the app shows.
+func FullHarWarning() string {
+	return i18n.Say(func(l string) string { return In(l).FullHarWarning() })
+}
+
+// FullHarWarning says "The clipboard may contain credentials, cookies, query values and full request and response bodies. Other apps may rea…"
+// in the language of msgs.
+func (msgs Messages) FullHarWarning() string {
+	return Catalog.Format(msgs.locale, "fullHarWarning", nil)
+}
+
+// CopyFullHar says "Copy unredacted"
+// in the language the app shows.
+func CopyFullHar() string {
+	return i18n.Say(func(l string) string { return In(l).CopyFullHar() })
+}
+
+// CopyFullHar says "Copy unredacted"
+// in the language of msgs.
+func (msgs Messages) CopyFullHar() string {
+	return Catalog.Format(msgs.locale, "copyFullHar", nil)
+}
+
+// CopySafeHar says "Copy sanitized HAR"
+// in the language the app shows.
+func CopySafeHar() string {
+	return i18n.Say(func(l string) string { return In(l).CopySafeHar() })
+}
+
+// CopySafeHar says "Copy sanitized HAR"
+// in the language of msgs.
+func (msgs Messages) CopySafeHar() string {
+	return Catalog.Format(msgs.locale, "copySafeHar", nil)
+}
+
+// SaveDraftStatusCheck says "Check for HTTP {status} on future runs"
+// in the language the app shows.
+func SaveDraftStatusCheck(status string) string {
+	return i18n.Say(func(l string) string { return In(l).SaveDraftStatusCheck(status) })
+}
+
+// SaveDraftStatusCheck says "Check for HTTP {status} on future runs"
+// in the language of msgs.
+func (msgs Messages) SaveDraftStatusCheck(status string) string {
+	return Catalog.Format(msgs.locale, "saveDraftStatusCheck", map[string]any{"status": status})
+}
+
+// SaveCapturedDraftHint says "Saves this draft. The original capture stays unchanged."
+// in the language the app shows.
+func SaveCapturedDraftHint() string {
+	return i18n.Say(func(l string) string { return In(l).SaveCapturedDraftHint() })
+}
+
+// SaveCapturedDraftHint says "Saves this draft. The original capture stays unchanged."
+// in the language of msgs.
+func (msgs Messages) SaveCapturedDraftHint() string {
+	return Catalog.Format(msgs.locale, "saveCapturedDraftHint", nil)
+}
+
 // RestoreMatchingFilters says "Restore last match"
 // in the language the app shows.
 func RestoreMatchingFilters() string {

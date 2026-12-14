@@ -243,9 +243,9 @@ func (a *app) proxyIndicatorNow(t *ui.Theme, stateName string) {
 	case "recording":
 		state, dot = locales.RecordingState(), t.Success
 	}
-	label := state
+	label, addr := state, ""
 	if running {
-		addr := a.diagnostics.demoAddr
+		addr = a.diagnostics.demoAddr
 		if addr == "" && a.srv != nil {
 			addr = a.srv.Addr()
 		}
@@ -275,14 +275,22 @@ func (a *app) proxyIndicatorNow(t *ui.Theme, stateName string) {
 	})
 	uikit.PopoverMenuButton(b, func(m *ui.Menu) {
 		global := a.actions()
-		start := pick(global, "capture.start")
-		stop := pick(global, "capture.stop")
-		settings := pick(global, "app.settings")
+		listener := pick(global, "capture.start")
+		var items []action
 		if running {
-			actionMenu(m, []action{stop, settings})
-		} else {
-			actionMenu(m, []action{start, settings})
+			listener = pick(global, "capture.stop")
+			items = append(items, note(locales.CaptureListeningAt(addr)))
 		}
+		proxy, _ := a.systemProxyStatus(t)
+		https := locales.CaptureHttpsUnseen()
+		if a.decryptedHTTPS() {
+			https = locales.CaptureHttpsSeen()
+		}
+		actionMenu(m, append(items,
+			do("capture.proxy-settings", locales.SystemProxy()+" · "+proxy, func() { a.openSettings(1) }),
+			pick(global, "settings.https").as(https),
+			pick(global, "network.diagnostics"),
+			listener.in("controls"), pick(global, "app.settings").in("controls")))
 	})
 }
 

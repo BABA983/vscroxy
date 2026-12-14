@@ -342,8 +342,6 @@ func (a *app) capturedDocument(t *ui.Theme, f flow, d *requestDocument) {
 			}
 			save.Style(s.NoShrink(true))
 			save.OnClick(act(func() {
-				// A capture has no name or collection yet: ask for both.
-				d.composeName = cmp.Or(d.composeName, d.composeMethod+" "+f.path)
 				a.renameOpen, a.saveAfterRename = true, true
 			}))
 		})

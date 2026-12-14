@@ -168,6 +168,7 @@ type app struct {
 	// requests and the lines their scripts printed. It is memory only.
 	requestConsole consolePanel
 	clearOpen      bool
+	pendingHARCopy []flow
 
 	// Capture filters and the request library have independent selections.
 	// Each workspace has two sections, chosen in its sidebar: live traffic or
@@ -2628,6 +2629,7 @@ func (a *app) view() {
 	a.decoderModal()
 	a.jsonQueryModal()
 	a.exportModal(t)
+	a.harCopyModal()
 	a.replayModal(t)
 	a.collectionSaveModal(t)
 	a.collectionWizardModal(t)

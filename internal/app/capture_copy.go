@@ -424,7 +424,7 @@ func (a *app) captureCopyActions(flows []flow) []action {
 		do("flow.copy-csv", locales.CopyAsCsv(), func() { a.copyCSV(flows) }).when(ok, reason),
 		do("flow.copy-raw", locales.CopyAsRawHttp(), func() { a.copyRaw(flows) }).when(rawOK, rawReason),
 		do("flow.copy-har", locales.CopyAsHarSanitized(), func() { a.copyHAR(flows, false) }).when(ok, reason),
-		do("flow.copy-har-raw", locales.CopyAsHarWithSensitive(), func() { a.copyHAR(flows, true) }).when(ok, reason),
+		do("flow.copy-har-raw", locales.CopyAsHarWithSensitive(), func() { a.pendingHARCopy = slices.Clone(flows) }).when(ok, reason),
 	}
 }
 

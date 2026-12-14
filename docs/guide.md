@@ -663,8 +663,10 @@ digest headers are omitted because the bodies are decoded and reframed. Binary
 bodies become `[binary body omitted: N bytes]`, bodies over 1 MiB are truncated
 at a character boundary with a marker, and missing or incomplete bodies say why.
 Multi-selection separates captures with `# Capture #N`; raw copy is limited to
-50 requests and 4 MiB, while table formats allow 200 requests. Copy as stays
-unredacted like cURL/HAR copies; use Export CSV for the redaction dialog.
+50 requests and 4 MiB, while table formats allow 200 requests. For sharing,
+choose **HAR (sanitized)**. **HAR (with sensitive data)** asks before copying
+and offers the sanitized version instead. Other clipboard formats, including
+cURL, Raw HTTP and CSV, are unredacted. Use Export CSV for the redaction dialog.
 
 **Create collection…** opens a six-step draft from selected captures, or from
 all captures under a domain/App through its sidebar context menu:
@@ -3678,6 +3680,15 @@ stack or, when space is also short, switch to **Request** and **Response**
 tabs with the response shown first. **Focus inspector** (Cmd/Ctrl+Shift+Enter)
 gives the exchange the full workspace.
 Use the same shortcut or **Back to list** to return to the selected row.
+
+Click the proxy indicator in the footer to check the listening address, the
+last system proxy check and whether the capture contains any decrypted HTTPS
+requests. These are independent: one decrypted request says nothing about
+other clients. Select the system proxy or HTTPS row to open its settings.
+
+**Save to collection** saves the current draft. After sending it, you can
+include the returned status as a check for future runs. This option appears
+only when the draft still matches the last send and has no status check.
 
 After an in-place edit, choose **Original capture** to see the recorded request
 and response together. Returning to the row or to **Live** also shows the
