@@ -88,8 +88,11 @@ func (a *app) inspectCapture(id int) {
 		a.views.activeView().preset = locales.CaptureNumber(id)
 		a.inform(locales.OpenedLinkedCaptureInA())
 	}
-	a.chosen.Clear()
-	a.chosen.Add(id)
+	// Inspecting a member must not collapse the overview's comparison set.
+	if a.page != pageOverview || a.overviewScope != overviewChosen || !a.chosen.Has(id) {
+		a.chosen.Clear()
+		a.chosen.Add(id)
+	}
 	a.pickedID = id
 	a.openPageTab(pageLive, tabOpen{})
 	a.restoreSelection()

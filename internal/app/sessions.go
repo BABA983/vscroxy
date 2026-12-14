@@ -36,6 +36,7 @@ type savedSession struct {
 	side, tab       int
 	reveal          bool
 	overview        bool
+	overviewState   overviewState
 	reader          *editor.State
 	jobs            chan sessionFile
 	results         chan error
@@ -204,6 +205,7 @@ func (s *sessionWorkspace) remove(key string) error {
 func (item *savedSession) closeTab() {
 	item.open, item.reader, item.picked = false, nil, 0
 	item.overview = false
+	item.overviewState = overviewState{}
 	if item.path != "" && !item.loading {
 		item.data.Flows, item.data.Frames, item.loaded = nil, nil, false
 	}

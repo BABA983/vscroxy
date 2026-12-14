@@ -94,18 +94,6 @@ func (msgs Messages) ScatterHint() string {
 	return Catalog.Format(msgs.locale, "scatterHint", nil)
 }
 
-// ScatterLargest says "Largest responses"
-// in the language the app shows.
-func ScatterLargest() string {
-	return i18n.Say(func(l string) string { return In(l).ScatterLargest() })
-}
-
-// ScatterLargest says "Largest responses"
-// in the language of msgs.
-func (msgs Messages) ScatterLargest() string {
-	return Catalog.Format(msgs.locale, "scatterLargest", nil)
-}
-
 // LatencyBand says "Latency band"
 // in the language the app shows.
 func LatencyBand() string {

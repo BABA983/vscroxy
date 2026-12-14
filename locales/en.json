@@ -5,7 +5,6 @@
   "timelineHint": "Drag to filter by time",
   "scatterTitle": "Response size ↑ · Duration →",
   "scatterHint": "Log scale · Click or drag to filter the list",
-  "scatterLargest": "Largest responses",
   "latencyBand": "Latency band",
   "bandHint": "Executed attempts only · Small samples can share percentiles",
   "failureHeatmap": "Failure heatmap",

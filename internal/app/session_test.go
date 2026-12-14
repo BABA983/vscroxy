@@ -550,7 +550,7 @@ func TestSessionsAnnotateCompareAndReopenWithoutChangingLiveTraffic(t *testing.T
 	t.Cleanup(a.sessions.close)
 	live, _ := json.Marshal(sessionFrom(a.flows, a.frames))
 	for i, name := range []string{"Before", "After"} {
-		file := sessionFrom([]flow{{id: 7, method: "GET", url: "https://example.test/", status: 200 + i, resBody: []string{"before", "after"}[i]}}, nil)
+		file := sessionFrom([]flow{{id: 7, at: time.Unix(100, 0), method: "GET", url: "https://example.test/", status: 200 + i, resBody: []string{"before", "after"}[i]}}, nil)
 		file.Title = name
 		a.keepSession(file)
 	}
@@ -565,6 +565,14 @@ func TestSessionsAnnotateCompareAndReopenWithoutChangingLiveTraffic(t *testing.T
 	// Choosing a session makes its tab the active one on the next tick, and
 	// the exchange view follows that tab: settle it before reading it.
 	step(tt)
+	click(locales.SavedSessionOverview())
+	click("Errors · 0")
+	click("Inspect #7")
+	click(locales.SavedSessionOverview())
+	if !tt.HasText("Timeline · Errors") || a.overviewState.metric != 0 {
+		t.Fatal("saved overview lost its metric or changed the live overview")
+	}
+	click("Back to session")
 	click("Session actions")
 	if err := pickMenu(tt, "Pin"); err != nil {
 		t.Fatal(err)

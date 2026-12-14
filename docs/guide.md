@@ -2568,9 +2568,13 @@ timeline. Only requests with timestamps appear in a time range.
 
 The scatter plot places slower requests farther right and larger responses
 higher up. Both axes use logarithmic spacing. Click a point or drag a rectangle
-to list matching captures by response size, including overlapping points.
-Open a capture from the adjacent list. Click empty space to clear just this
-selection, keeping the time range and report unchanged.
+to list matching captures, including overlapping points. Switch between
+**Response size** and **Duration** to put the largest or slowest first.
+Inspect a row and return to the open overview to resume with the same metric,
+time range, scatter selection and ranking page. Each saved session has its own
+overview state. Click empty space to clear just the scatter selection, or use
+**Clear filters** above the timeline to clear both chart filters without
+changing the traffic table.
 
 The dashboard shows the capture count,
 response bytes, errors and incomplete bodies; top apps and domains with share

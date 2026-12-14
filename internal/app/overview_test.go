@@ -140,6 +140,84 @@ func TestOverviewPageShowsSessionAndSelection(t *testing.T) {
 	}
 }
 
+func TestOverviewReturnFromInspection(t *testing.T) {
+	a := workspaceApp()
+	start := time.Unix(100, 0)
+	a.flows[0].at, a.flows[1].at = start, start.Add(time.Second)
+	a.flows[0].millis, a.flows[1].bytes = 50, 1024
+	a.chosen.Replace(1, 2)
+	a.overviewScope = overviewChosen
+	a.openOverview()
+	tt := newTester(t, a.view, 1200, 800)
+	step(tt)
+	click := func(label string) {
+		t.Helper()
+		if err := tt.Click(label); err != nil {
+			t.Fatal(err)
+		}
+		step(tt)
+	}
+	click("Errors · 1")
+	click("Duration")
+	if texts := tt.Texts(); slices.Index(texts, "/projects") < 0 || slices.Index(texts, "/projects") >= slices.Index(texts, "/login") {
+		t.Fatalf("slowest request should rank first: %q", texts)
+	}
+	a.overviewState.window = overviewWindow{start, start.Add(time.Second)}
+	v := scatterCoords(50, 0)
+	a.overviewState.box = scatterBox{v.X, v.X, v.Y, v.Y, true}
+	step(tt)
+	click("Inspect #1")
+	if a.page != pageLive || a.pickedID != 1 || a.chosen.Len() != 2 {
+		t.Fatalf("inspection changed selection: %v, picked %d", a.chosen.Keys(), a.pickedID)
+	}
+	a.openOverview()
+	step(tt)
+	if !tt.HasText("Timeline · Errors") || !tt.HasText("Clear filters") || tt.HasText("/login") || a.overviewState.order != 1 {
+		t.Fatalf("lost overview state: %q", tt.Texts())
+	}
+	click("Clear filters")
+	if !tt.HasText("/login") || a.overviewState.box.active || !a.overviewState.window.from.IsZero() || a.chosen.Len() != 2 {
+		t.Fatal("clear should reset only the chart filters")
+	}
+	a.closeActiveTab()
+	if a.overviewState != (overviewState{}) {
+		t.Fatal("closed overview kept its filters")
+	}
+}
+
+func TestOverviewRankingPageSurvivesInspection(t *testing.T) {
+	a := workspaceApp()
+	for id := 3; id <= 60; id++ {
+		a.flows = append(a.flows, flow{id: id, status: 200, millis: 100 - id})
+	}
+	a.recount()
+	a.applyFilter()
+	tt := newTester(t, a.view, 1200, 800)
+	click := func(label string) {
+		t.Helper()
+		if err := tt.Click(label); err != nil {
+			t.Fatal(err)
+		}
+		step(tt)
+	}
+	click("Overview")
+	click("Duration")
+	click("›")
+	click("Inspect #8")
+	first, last := a.views.activeView().rows.Visible()
+	if a.pickedID != 8 || a.picked < first || a.picked >= last {
+		t.Fatalf("picked #%d at %d, visible %d..%d", a.pickedID, a.picked, first, last)
+	}
+	click("Overview")
+	if !tt.HasText("2/15") || !tt.HasText("Inspect #8") {
+		t.Fatal("lost ranking page")
+	}
+	click("Response size")
+	if !tt.HasText("1/15") {
+		t.Fatal("new sort did not start with largest responses")
+	}
+}
+
 func TestOverviewRepaintReusesCachedStats(t *testing.T) {
 	a := workspaceApp()
 	a.cachedOverview()

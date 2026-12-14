@@ -136,12 +136,12 @@ func scatterPlot(points []capturePoint, coords []ui.Point, limit ui.Point, selec
 				if i := nearest(e.X, e.Y); i >= 0 {
 					// Keep coincident samples together so each can be inspected.
 					v := coords[i]
-					selection.box.Set(scatterBox{v.X, v.X, v.Y, v.Y, true})
+					selection.selectBox(scatterBox{v.X, v.X, v.Y, v.Y, true})
 				} else {
-					selection.box.Set(scatterBox{})
+					selection.selectBox(scatterBox{})
 				}
 			} else {
-				selection.box.Set(b)
+				selection.selectBox(b)
 			}
 		}
 	}).Draw(func(p *ui.Painter, r ui.Rect) {
@@ -182,7 +182,19 @@ func scatterPlot(points []capturePoint, coords []ui.Point, limit ui.Point, selec
 
 func scatterRanking(t *ui.Theme, points []capturePoint, coords []ui.Point, selection timelineSelection, hot *ui.Signal[int], open func(int)) {
 	chartPanel(t).Children(func() {
-		ui.DynamicOn(selection.box.Get, func(b scatterBox) {
+		order := selection.order.Peek()
+		ui.Watch(selection.order.Get, func(next, _ int) {
+			if next != order {
+				order = next
+				selection.start.Set(0)
+			}
+		})
+		type ranking struct {
+			box   scatterBox
+			order int
+		}
+		ui.DynamicOn(func() ranking { return ranking{selection.box.Get(), selection.order.Get()} }, func(r ranking) {
+			b := r.box
 			var ids []int
 			for i, v := range coords {
 				if b.contains(v) {
@@ -190,17 +202,21 @@ func scatterRanking(t *ui.Theme, points []capturePoint, coords []ui.Point, selec
 				}
 			}
 			slices.SortFunc(ids, func(i, j int) int {
-				return cmp.Or(cmp.Compare(points[j].bytes, points[i].bytes), cmp.Compare(points[j].millis, points[i].millis), j-i)
+				size, duration := cmp.Compare(points[j].bytes, points[i].bytes), cmp.Compare(points[j].millis, points[i].millis)
+				if r.order == 1 {
+					return cmp.Or(duration, size, j-i)
+				}
+				return cmp.Or(size, duration, j-i)
 			})
 			const pageSize = 4
-			page := ui.NewSignal(0)
+			page := selection.start
 			ui.DynamicOn(page.Get, func(start int) {
-				ui.Row().Style(style.Align(style.Center), style.Gap(t.Space(uikit.SpaceS))).Children(func() {
+				start = min(start, (len(ids)-1)/pageSize*pageSize)
+				ui.Row().Style(style.Align(style.Center), style.Wrap(true), style.Gap(t.Space(uikit.SpaceS))).Children(func() {
+					uikit.Segmented(selection.order, locales.ResponseSize(), locales.Duration()).Label(locales.ScatterTitle())
 					if b.active {
-						uikit.BodyStrong(locales.Selection() + " · " + fmt.Sprint(len(ids)))
-						uikit.CompactButton(locales.Reset()).OnClick(func() { selection.box.Set(scatterBox{}) })
-					} else {
-						uikit.BodyStrong(locales.ScatterLargest())
+						uikit.Meta(fmt.Sprint(len(ids)))
+						uikit.CompactButton(locales.Reset()).OnClick(func() { selection.selectBox(scatterBox{}) })
 					}
 					ui.Spacer()
 					if len(ids) > pageSize {
@@ -230,8 +246,12 @@ func scatterRanking(t *ui.Theme, points []capturePoint, coords []ui.Point, selec
 						if v.status > 0 {
 							uikit.Meta(fmt.Sprint(v.status)).Style(style.TextColor(ink))
 						}
-						uikit.Small(locales.Millis(v.millis))
-						uikit.BodyStrong(sizeName(v.bytes)).Style(style.TextColor(ink), style.Width(uikit.WidthNumber), style.TextAlign(style.End))
+						primary, secondary := sizeName(v.bytes), locales.Millis(v.millis)
+						if r.order == 1 {
+							primary, secondary = secondary, primary
+						}
+						uikit.Small(secondary)
+						uikit.BodyStrong(primary).Style(style.TextColor(ink), style.Width(uikit.WidthNumber), style.TextAlign(style.End))
 					})
 				}
 			})

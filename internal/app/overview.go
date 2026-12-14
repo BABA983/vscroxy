@@ -76,15 +76,36 @@ func (b overviewBucket) value(metric int) int64 {
 
 type overviewWindow struct{ from, until time.Time }
 
-type timelineSelection struct {
-	metric   *ui.Signal[int]
-	window   *ui.Signal[overviewWindow]
-	dragging *ui.Signal[bool]
-	box      *ui.Signal[scatterBox]
+// Each open overview owns its filters. Pointer gestures belong only to the mounted plot.
+type overviewState struct {
+	metric, order, start int
+	window               overviewWindow
+	box                  scatterBox
 }
 
-func newTimelineSelection() timelineSelection {
-	return timelineSelection{ui.NewSignal(0), ui.NewSignal(overviewWindow{}), ui.NewSignal(false), ui.NewSignal(scatterBox{})}
+type timelineSelection struct {
+	metric       *ui.Signal[int]
+	window       *ui.Signal[overviewWindow]
+	dragging     *ui.Signal[bool]
+	box          *ui.Signal[scatterBox]
+	order, start *ui.Signal[int]
+}
+
+func (s *overviewState) bind() timelineSelection {
+	return timelineSelection{
+		metric: bound(&s.metric), window: bound(&s.window), dragging: ui.NewSignal(false),
+		box: bound(&s.box), order: bound(&s.order), start: bound(&s.start),
+	}
+}
+
+func (s timelineSelection) selectBox(box scatterBox) {
+	s.start.Set(0)
+	s.box.Set(box)
+}
+
+func (s timelineSelection) clearFilters() {
+	s.selectBox(scatterBox{})
+	s.window.Set(overviewWindow{})
 }
 
 func (s overviewStats) interval(a, b int) overviewWindow {
@@ -305,7 +326,7 @@ func (a *app) openOverview() {
 }
 
 func (a *app) overviewView(t *ui.Theme) {
-	selection := newTimelineSelection()
+	selection := a.overviewState.bind()
 	// Don't replace the pointer target or move bucket boundaries mid-drag.
 	var displayed string
 	ui.DynamicOn(see(func() string {
@@ -329,8 +350,7 @@ func (a *app) overviewView(t *ui.Theme) {
 					ui.Watch(scope.Get, func(v, _ int) {
 						if next := overviewScope(v); next != a.overviewScope {
 							a.overviewScope = next
-							selection.box.Set(scatterBox{})
-							selection.window.Set(overviewWindow{})
+							selection.clearFilters()
 							changed()
 						}
 					})
@@ -354,7 +374,16 @@ func (a *app) overviewView(t *ui.Theme) {
 					uikit.Hint(message).Style(style.Padding(t.Space(uikit.SpaceXL)))
 					return
 				}
-				overviewBody(t, all, stats, selection, a.overviewScopeLine(all.captures), func(row overviewRequest) { a.inspectCapture(row.id) })
+				overviewBody(t, all, stats, selection, a.overviewScopeLine(all.captures), func(row overviewRequest) {
+					a.inspectCapture(row.id)
+					// Live mounts a new table that initially follows the newest request.
+					c.Post(func() {
+						view := a.views.activeView()
+						if a.page == pageLive && a.pickedID == row.id && view != nil && view.rows != nil && view.rows.Valid() {
+							view.rows.ScrollTo(a.picked, style.Center)
+						}
+					})
+				})
 			})
 		})
 	})
@@ -370,7 +399,12 @@ func overviewBody(t *ui.Theme, all, stats overviewStats, selection timelineSelec
 		if !stats.window.from.IsZero() {
 			scope += "   /   " + stats.window.label() + " · " + locales.ExchangesCount(stats.captures)
 		}
-		uikit.Meta(scope).Style(style.FontFeatures("tnum"))
+		ui.Row().Style(style.Align(style.Center), style.MinHeight(uikit.HeightControl), style.Gap(t.Space(uikit.SpaceM))).Children(func() {
+			uikit.Meta(scope).Style(style.FontFeatures("tnum"), style.MinWidth(0), style.SingleLine(true))
+			ui.Show(func() bool { return selection.box.Get().active || !stats.window.from.IsZero() }, func() {
+				uikit.CompactButton(locales.ClearFilters()).OnClick(selection.clearFilters)
+			})
+		})
 		labels := []string{locales.Captures(), locales.ResponseBytesLabel(), locales.Errors(), locales.IncompleteBodiesLabel()}
 		values := []string{fmt.Sprint(stats.captures), fmt.Sprint(stats.resBytes), fmt.Sprint(stats.errors), fmt.Sprint(stats.incomplete)}
 		ui.Row().Style(style.Gap(t.Space(uikit.SpaceS)), style.Wrap(true)).Children(func() {
@@ -499,6 +533,7 @@ func overviewTraffic(t *ui.Theme, stats overviewStats, selection timelineSelecti
 			preview.Set(stats.interval(anchor, i))
 			if e.Kind == ui.PointerRelease {
 				anchor = -1
+				selection.start.Set(0)
 				window.Set(preview.Peek())
 				selection.dragging.Set(false)
 			}
@@ -555,7 +590,10 @@ func overviewTraffic(t *ui.Theme, stats overviewStats, selection timelineSelecti
 			}).Style(style.Grow(1), style.MinWidth(0), style.SingleLine(true), style.TextAlign(style.Center))
 			uikit.Meta(stats.interval(0, n-1).until.Local().Format(format))
 			if !window.Peek().from.IsZero() {
-				uikit.CompactButton(locales.Reset()).OnClick(func() { window.Set(overviewWindow{}) })
+				uikit.CompactButton(locales.Reset()).OnClick(func() {
+					selection.start.Set(0)
+					window.Set(overviewWindow{})
+				})
 			}
 		})
 	})

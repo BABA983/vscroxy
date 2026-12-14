@@ -142,7 +142,7 @@ func savedOverview(t *ui.Theme, item *savedSession) {
 		row.reqWire = f.ReqSize
 		return row
 	}
-	selection := newTimelineSelection()
+	selection := item.overviewState.bind()
 	all := overviewRowsAt(len(item.data.Flows), at, overviewWindow{})
 	ui.DynamicOn(selection.window.Get, func(w overviewWindow) {
 		stats := all

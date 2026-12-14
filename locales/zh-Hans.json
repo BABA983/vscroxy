@@ -5,7 +5,6 @@
   "timelineHint": "拖选时间段，筛选下方数据",
   "scatterTitle": "响应大小 ↑ · 请求耗时 →",
   "scatterHint": "对数刻度 · 点选或框选以筛选列表",
-  "scatterLargest": "响应大小排行",
   "latencyBand": "耗时波动带",
   "bandHint": "仅统计已执行请求 · 样本较少时分位数可能重合",
   "failureHeatmap": "失败热力图",

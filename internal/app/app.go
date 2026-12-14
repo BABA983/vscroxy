@@ -313,6 +313,7 @@ type app struct {
 	compare          compareState
 	overviewScope    overviewScope
 	overviewCache    overviewCache
+	overviewState    overviewState
 	deviceAskMu      sync.Mutex
 	deviceAskPending *deviceAskRequest
 	deviceAskOpen    bool
@@ -3256,6 +3257,7 @@ func (a *app) clearCaptured() {
 	if len(unpinned) == 0 {
 		return
 	}
+	a.overviewState = overviewState{}
 	a.deleteFlows(unpinned)
 }
 
