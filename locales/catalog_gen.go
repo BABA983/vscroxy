@@ -10282,16 +10282,16 @@ func (msgs Messages) TimingDownload() string {
 	return Catalog.Format(msgs.locale, "timingDownload", nil)
 }
 
-// TimingExactOffset says "{first} · {second} · {third}; exact offset {offset}, duration {duration}"
+// TimingExactOffset says "{interval}\nExact offset {offset} · Duration {duration}"
 // in the language the app shows.
-func TimingExactOffset(first string, second string, third string, offset string, duration string) string {
-	return i18n.Say(func(l string) string { return In(l).TimingExactOffset(first, second, third, offset, duration) })
+func TimingExactOffset(interval string, offset string, duration string) string {
+	return i18n.Say(func(l string) string { return In(l).TimingExactOffset(interval, offset, duration) })
 }
 
-// TimingExactOffset says "{first} · {second} · {third}; exact offset {offset}, duration {duration}"
+// TimingExactOffset says "{interval}\nExact offset {offset} · Duration {duration}"
 // in the language of msgs.
-func (msgs Messages) TimingExactOffset(first string, second string, third string, offset string, duration string) string {
-	return Catalog.Format(msgs.locale, "timingExactOffset", map[string]any{"first": first, "second": second, "third": third, "offset": offset, "duration": duration})
+func (msgs Messages) TimingExactOffset(interval string, offset string, duration string) string {
+	return Catalog.Format(msgs.locale, "timingExactOffset", map[string]any{"interval": interval, "offset": offset, "duration": duration})
 }
 
 // TimingProxyObserved says "Proxy-observed"
@@ -44146,16 +44146,172 @@ func (msgs Messages) Timing() string {
 	return Catalog.Format(msgs.locale, "timing", nil)
 }
 
-// TimingHoverHelp says "Hover for the time of each phase"
+// TimingHoverHelp says "Hover for phase times. Click to inspect timing."
 // in the language the app shows.
 func TimingHoverHelp() string {
 	return i18n.Say(func(l string) string { return In(l).TimingHoverHelp() })
 }
 
-// TimingHoverHelp says "Hover for the time of each phase"
+// TimingHoverHelp says "Hover for phase times. Click to inspect timing."
 // in the language of msgs.
 func (msgs Messages) TimingHoverHelp() string {
 	return Catalog.Format(msgs.locale, "timingHoverHelp", nil)
+}
+
+// TimingInspect says "Click the duration for details"
+// in the language the app shows.
+func TimingInspect() string {
+	return i18n.Say(func(l string) string { return In(l).TimingInspect() })
+}
+
+// TimingInspect says "Click the duration for details"
+// in the language of msgs.
+func (msgs Messages) TimingInspect() string {
+	return Catalog.Format(msgs.locale, "timingInspect", nil)
+}
+
+// TimingPick says "Select a phase for details"
+// in the language the app shows.
+func TimingPick() string {
+	return i18n.Say(func(l string) string { return In(l).TimingPick() })
+}
+
+// TimingPick says "Select a phase for details"
+// in the language of msgs.
+func (msgs Messages) TimingPick() string {
+	return Catalog.Format(msgs.locale, "timingPick", nil)
+}
+
+// TimingInsights says "Performance insights"
+// in the language the app shows.
+func TimingInsights() string {
+	return i18n.Say(func(l string) string { return In(l).TimingInsights() })
+}
+
+// TimingInsights says "Performance insights"
+// in the language of msgs.
+func (msgs Messages) TimingInsights() string {
+	return Catalog.Format(msgs.locale, "timingInsights", nil)
+}
+
+// TimingDNSAdvice says "DNS lookup took at least 200 ms. Check resolver latency and caching."
+// in the language the app shows.
+func TimingDNSAdvice() string {
+	return i18n.Say(func(l string) string { return In(l).TimingDNSAdvice() })
+}
+
+// TimingDNSAdvice says "DNS lookup took at least 200 ms. Check resolver latency and caching."
+// in the language of msgs.
+func (msgs Messages) TimingDNSAdvice() string {
+	return Catalog.Format(msgs.locale, "timingDNSAdvice", nil)
+}
+
+// TimingWaitAdvice says "Most time was spent waiting after upload. Compare server processing time and network latency."
+// in the language the app shows.
+func TimingWaitAdvice() string {
+	return i18n.Say(func(l string) string { return In(l).TimingWaitAdvice() })
+}
+
+// TimingWaitAdvice says "Most time was spent waiting after upload. Compare server processing time and network latency."
+// in the language of msgs.
+func (msgs Messages) TimingWaitAdvice() string {
+	return Catalog.Format(msgs.locale, "timingWaitAdvice", nil)
+}
+
+// TimingTransferAdvice says "Transfer dominates this trace. Check body size, compression and available bandwidth."
+// in the language the app shows.
+func TimingTransferAdvice() string {
+	return i18n.Say(func(l string) string { return In(l).TimingTransferAdvice() })
+}
+
+// TimingTransferAdvice says "Transfer dominates this trace. Check body size, compression and available bandwidth."
+// in the language of msgs.
+func (msgs Messages) TimingTransferAdvice() string {
+	return Catalog.Format(msgs.locale, "timingTransferAdvice", nil)
+}
+
+// TimingSetupAdvice says "Connection setup dominates this trace. Check network latency and connection reuse."
+// in the language the app shows.
+func TimingSetupAdvice() string {
+	return i18n.Say(func(l string) string { return In(l).TimingSetupAdvice() })
+}
+
+// TimingSetupAdvice says "Connection setup dominates this trace. Check network latency and connection reuse."
+// in the language of msgs.
+func (msgs Messages) TimingSetupAdvice() string {
+	return Catalog.Format(msgs.locale, "timingSetupAdvice", nil)
+}
+
+// TimingFailedAdvice says "Check the failed attempt and any later retries before attributing the failure to the server."
+// in the language the app shows.
+func TimingFailedAdvice() string {
+	return i18n.Say(func(l string) string { return In(l).TimingFailedAdvice() })
+}
+
+// TimingFailedAdvice says "Check the failed attempt and any later retries before attributing the failure to the server."
+// in the language of msgs.
+func (msgs Messages) TimingFailedAdvice() string {
+	return Catalog.Format(msgs.locale, "timingFailedAdvice", nil)
+}
+
+// TimingPartial says "Partial trace: only recorded phases are shown."
+// in the language the app shows.
+func TimingPartial() string {
+	return i18n.Say(func(l string) string { return In(l).TimingPartial() })
+}
+
+// TimingPartial says "Partial trace: only recorded phases are shown."
+// in the language of msgs.
+func (msgs Messages) TimingPartial() string {
+	return Catalog.Format(msgs.locale, "timingPartial", nil)
+}
+
+// TimingProxyDetail says "Client upload, proxy rules and buffering before upstream activity."
+// in the language the app shows.
+func TimingProxyDetail() string {
+	return i18n.Say(func(l string) string { return In(l).TimingProxyDetail() })
+}
+
+// TimingProxyDetail says "Client upload, proxy rules and buffering before upstream activity."
+// in the language of msgs.
+func (msgs Messages) TimingProxyDetail() string {
+	return Catalog.Format(msgs.locale, "timingProxyDetail", nil)
+}
+
+// TimingConnectionDetail says "Acquiring the upstream connection can overlap DNS, TCP and TLS."
+// in the language the app shows.
+func TimingConnectionDetail() string {
+	return i18n.Say(func(l string) string { return In(l).TimingConnectionDetail() })
+}
+
+// TimingConnectionDetail says "Acquiring the upstream connection can overlap DNS, TCP and TLS."
+// in the language of msgs.
+func (msgs Messages) TimingConnectionDetail() string {
+	return Catalog.Format(msgs.locale, "timingConnectionDetail", nil)
+}
+
+// TimingWaitDetail says "From the end of the request write to the first response byte. Includes network time."
+// in the language the app shows.
+func TimingWaitDetail() string {
+	return i18n.Say(func(l string) string { return In(l).TimingWaitDetail() })
+}
+
+// TimingWaitDetail says "From the end of the request write to the first response byte. Includes network time."
+// in the language of msgs.
+func (msgs Messages) TimingWaitDetail() string {
+	return Catalog.Format(msgs.locale, "timingWaitDetail", nil)
+}
+
+// TimingReceiveDetail says "From the first response byte to capture publication."
+// in the language the app shows.
+func TimingReceiveDetail() string {
+	return i18n.Say(func(l string) string { return In(l).TimingReceiveDetail() })
+}
+
+// TimingReceiveDetail says "From the first response byte to capture publication."
+// in the language of msgs.
+func (msgs Messages) TimingReceiveDetail() string {
+	return Catalog.Format(msgs.locale, "timingReceiveDetail", nil)
 }
 
 // TimingPhaseLabel says "Timing phase {index}: {name}"
@@ -44204,6 +44360,42 @@ func TimingWaterfall() string {
 // in the language of msgs.
 func (msgs Messages) TimingWaterfall() string {
 	return Catalog.Format(msgs.locale, "timingWaterfall", nil)
+}
+
+// TimingFirstByte says "First byte"
+// in the language the app shows.
+func TimingFirstByte() string {
+	return i18n.Say(func(l string) string { return In(l).TimingFirstByte() })
+}
+
+// TimingFirstByte says "First byte"
+// in the language of msgs.
+func (msgs Messages) TimingFirstByte() string {
+	return Catalog.Format(msgs.locale, "timingFirstByte", nil)
+}
+
+// TimingLongest says "Longest completed phase"
+// in the language the app shows.
+func TimingLongest() string {
+	return i18n.Say(func(l string) string { return In(l).TimingLongest() })
+}
+
+// TimingLongest says "Longest completed phase"
+// in the language of msgs.
+func (msgs Messages) TimingLongest() string {
+	return Catalog.Format(msgs.locale, "timingLongest", nil)
+}
+
+// TimingWait says "Wait for first byte"
+// in the language the app shows.
+func TimingWait() string {
+	return i18n.Say(func(l string) string { return In(l).TimingWait() })
+}
+
+// TimingWait says "Wait for first byte"
+// in the language of msgs.
+func (msgs Messages) TimingWait() string {
+	return Catalog.Format(msgs.locale, "timingWait", nil)
 }
 
 // Tls says "TLS"

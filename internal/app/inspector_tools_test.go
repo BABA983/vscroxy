@@ -19,6 +19,33 @@ import (
 	"github.com/egoist/mygo/ui"
 )
 
+func TestNarrowTimingPreviewOpensTheSameTrace(t *testing.T) {
+	a := workspaceApp()
+	snapshotTiming(a)
+	a.workbench.focused = false
+	a.inspect.tab[1] = resViewBody
+	tt := newTester(t, a.view, 1280, 800)
+	step(tt)
+	label := locales.ResponseTimeValue("300 ms")
+	r, ok := tt.Find(label)
+	if !ok || !tt.HasText("Response pane: Timing") {
+		t.Fatal(tt.Texts())
+	}
+	tt.MoveTo(ui.Point{X: r.X + r.W/2, Y: r.Y + r.H/2})
+	tt.Advance(time.Second)
+	if !tt.HasText("Wait for first byte · 58%") || tt.HasText("Timing waterfall") {
+		t.Fatal(tt.Texts())
+	}
+	if err := tt.Click(label); err != nil {
+		t.Fatal(err)
+	}
+	tt.MoveTo(ui.Point{})
+	step(tt)
+	if !tt.HasText("Timing waterfall") || !tt.HasText("Wait for first byte · 58%") {
+		t.Fatal(tt.Texts())
+	}
+}
+
 func TestTimingWaterfallUsesOffsetsAndPreservesEvidence(t *testing.T) {
 	a := workspaceApp()
 	snapshotTiming(a)
@@ -47,6 +74,9 @@ func TestTimingWaterfallUsesOffsetsAndPreservesEvidence(t *testing.T) {
 		lastWindow.Store(prevWindow)
 		beforeTick = prevTick
 	})
+	if !tt.HasText("250.00 ms") || !tt.HasText("Wait for first byte · 58%") {
+		t.Fatal("first byte offset and wait share must use the recorded axis: ", tt.Texts())
+	}
 	r, ok := tt.Find("Timing phase 4: TCP handshake")
 	if !ok {
 		t.Fatal("TCP bar missing: ", tt.Texts())
@@ -59,6 +89,19 @@ func TestTimingWaterfallUsesOffsetsAndPreservesEvidence(t *testing.T) {
 	if inside.R != tcpColor.R || inside.G != tcpColor.G || inside.B != tcpColor.B || inside == before {
 		t.Fatalf("TCP bar not at its actual offset: inside=%v, before=%v, color=%v", inside, before, tcpColor)
 	}
+	for _, row := range []string{"TCP handshake", "Wait for first byte", "Wait for first byte"} {
+		if err := tt.Click(row); err != nil {
+			t.Fatal(err)
+		}
+		tt.MoveTo(ui.Point{})
+		step(tt)
+		if row == "TCP handshake" && !tt.HasText("203.0.113.7:443") {
+			t.Fatal(tt.Texts())
+		}
+	}
+	if !tt.HasText("Select a phase for details") || tt.HasText("203.0.113.7:443") {
+		t.Fatal(tt.Texts())
+	}
 	a.flows[0].timing = &capture.Timing{TotalNS: 450_000, Reused: true, Truncated: true, Phases: []capture.TimingPhase{
 		{Name: "TCP", StartNS: 50_000, DurationNS: 400_000, Failed: true, Incomplete: true},
 	}}
@@ -66,6 +109,21 @@ func TestTimingWaterfallUsesOffsetsAndPreservesEvidence(t *testing.T) {
 	for _, text := range []string{"Timing waterfall", "0.45 ms", "0.40 ms", "Failed", "Open", "Upstream connection reused", "Trace limit reached"} {
 		if !tt.HasText(text) {
 			t.Fatalf("lost %q: %v", text, tt.Texts())
+		}
+	}
+	if tt.HasText("First byte") || tt.HasText("Longest completed phase") {
+		t.Fatal("an unfinished dial does not establish a first byte or completed phase")
+	}
+	a.flows[0].timing = &capture.Timing{TotalNS: 100_000_000, Phases: []capture.TimingPhase{
+		{Name: "Connection", DurationNS: 40_000_000},
+		{Name: "DNS", DurationNS: 1_000},
+		{Name: "TLS", StartNS: 10_000_000, DurationNS: 30_000_000},
+		{Name: "Receive", StartNS: 42_000_000, DurationNS: 58_000_000, Incomplete: true},
+	}}
+	step(tt)
+	for _, want := range []string{"42.00 ms", "TLS handshake · 30%", "<0.01 ms"} {
+		if !tt.HasText(want) {
+			t.Fatalf("open stream missing %q: %v", want, tt.Texts())
 		}
 	}
 	a.flows[0].timing = &capture.Timing{Phases: []capture.TimingPhase{{Name: "Proxy"}}}
@@ -90,24 +148,41 @@ func TestTimingWaterfallUsesOffsetsAndPreservesEvidence(t *testing.T) {
 	}
 }
 
-// TestHeadlineTimingLaysTheCardPhasesEndToEnd checks the card's staircase
-// against a trace with a zero phase in the middle: the six phases follow one
-// another from the start of the exchange, and a phase the trace did not
-// measure keeps its place with a zero.
-func TestHeadlineTimingLaysTheCardPhasesEndToEnd(t *testing.T) {
+func TestTimingInsightsUseCompletedEvidence(t *testing.T) {
+	trace := &capture.Timing{TotalNS: 1_000_000_000, Phases: []capture.TimingPhase{{Name: "Wait", DurationNS: 500_000_000}}}
+	check := func(want string) {
+		t.Helper()
+		if _, got := timingAdvice(trace); got != want {
+			t.Fatalf("got %q, want %q", got, want)
+		}
+	}
+	check("")
+	trace.Phases[0].DurationNS++
+	check(locales.TimingWaitAdvice())
+	trace.Phases[0].Incomplete = true
+	check("")
+	trace.Phases[0] = capture.TimingPhase{Name: "DNS", DurationNS: 200_000_000}
+	check(locales.TimingDNSAdvice())
+	trace.Truncated = true
+	check("")
+	trace.Phases[0].Failed = true
+	check(locales.TimingFailedAdvice())
+}
+
+func TestHeadlineTimingPreservesOverlapsAndOmitsUnobservedPhases(t *testing.T) {
 	th := uikit.Theme(false)
 	f := flow{timing: &capture.Timing{TotalNS: int64(400 * time.Millisecond), Phases: []capture.TimingPhase{
 		{Name: "DNS", DurationNS: int64(11 * time.Millisecond)},
-		{Name: "TCP", StartNS: int64(11 * time.Millisecond), DurationNS: int64(40 * time.Millisecond)},
+		{Name: "TCP", StartNS: int64(8 * time.Millisecond), DurationNS: int64(40 * time.Millisecond)},
 		{Name: "Wait", StartNS: int64(51 * time.Millisecond), DurationNS: int64(300 * time.Millisecond)},
 		{Name: "Receive", StartNS: int64(351 * time.Millisecond), DurationNS: int64(49 * time.Millisecond)},
 	}}}
 	timing := headlineTiming(th, f)
-	if len(timing.Phases) != 6 {
-		t.Fatalf("the card has %d phases, want DNS, TCP, TLS, Send, Wait and Download: %+v", len(timing.Phases), timing.Phases)
+	if len(timing.Phases) != 4 || timing.Longest != "Wait for first byte · 75%" {
+		t.Fatalf("wrong measured phases or share: %+v", timing)
 	}
-	wantStart := []time.Duration{0, 11 * time.Millisecond, 51 * time.Millisecond, 51 * time.Millisecond, 51 * time.Millisecond, 351 * time.Millisecond}
-	wantDuration := []time.Duration{11 * time.Millisecond, 40 * time.Millisecond, 0, 0, 300 * time.Millisecond, 49 * time.Millisecond}
+	wantStart := []time.Duration{0, 8 * time.Millisecond, 51 * time.Millisecond, 351 * time.Millisecond}
+	wantDuration := []time.Duration{11 * time.Millisecond, 40 * time.Millisecond, 300 * time.Millisecond, 49 * time.Millisecond}
 	for i, phase := range timing.Phases {
 		if phase.Start != wantStart[i] || phase.Duration != wantDuration[i] {
 			t.Fatalf("phase %d is %v at %v, want %v at %v", i, phase.Duration, phase.Start, wantDuration[i], wantStart[i])

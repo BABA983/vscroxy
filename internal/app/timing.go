@@ -17,7 +17,7 @@ import (
 func (a *app) timingView(f flow) {
 	c := ui.Current()
 	if f.timing != nil {
-		timingWaterfall(f.timing)
+		timingWaterfall(f)
 		return
 	}
 	t := ui.Untrack(c.Theme)
@@ -41,7 +41,7 @@ func (a *app) timingView(f flow) {
 // The Timing tab has more room than the card: longer phase names and a value
 // column that holds a whole second.
 const (
-	timingTabLabelWidth = 160
+	timingTabLabelWidth = 124
 	timingTabValueWidth = 80
 )
 
@@ -81,55 +81,36 @@ func (f flow) responseMillis() (int, bool) {
 // headlineTiming summarizes the duration without adding overlapping phases.
 // Captures without a trace retain their aggregate wait/download breakdown.
 func headlineTiming(t *ui.Theme, f flow) uikit.Timing {
-	if f.timing != nil {
-		if timing, ok := tracedTiming(t, f.timing); ok {
-			return timing
-		}
+	if f.timing == nil {
+		return aggregateTiming(t, f)
 	}
-	return aggregateTiming(t, f)
+	return tracedTiming(t, f.timing)
 }
 
-// tracedTiming is the status card's reading of a trace: the lookup, the two
-// handshakes, the upload, the wait for the first byte and the download, laid
-// end to end. Connection and Proxy overlap the others, so they stay in the
-// Timing tab's waterfall rather than being added up here.
-func tracedTiming(t *ui.Theme, timing *capture.Timing) (uikit.Timing, bool) {
-	sums := map[string]time.Duration{}
-	for _, p := range timing.Phases {
-		if p.Name != "Connection" && p.Name != "Proxy" {
-			sums[p.Name] += time.Duration(p.DurationNS)
-		}
+// Keep the same axis in the card and tab, including overlapping attempts.
+func tracedTiming(t *ui.Theme, trace *capture.Timing) uikit.Timing {
+	if trace.TotalNS < 0 || len(trace.Phases) > 129 {
+		return uikit.Timing{}
 	}
-	pal := uikit.Colors(t)
-	order := []struct {
-		name, label string
-		ink         s.Color
-	}{
-		{"DNS", locales.TimingDNSLookup(), pal.MethodPatch},
-		{"TCP", locales.TimingTCPHandshake(), pal.MethodPost},
-		{"TLS", locales.TimingTLSHandshake(), pal.MethodGet},
-		{"Send", locales.TimingRequestUpload(), pal.MutedForeground},
-		{"Wait", locales.TimingWaitingTTFB(), pal.Info},
-		{"Receive", locales.TimingDownload(), pal.Socket},
-	}
-	var phases []uikit.TimingPhase
-	var at time.Duration
-	measured := false
-	for _, p := range order {
-		duration := sums[p.name]
-		if duration > 0 {
-			measured = true
+	result := uikit.Timing{Total: time.Duration(trace.TotalNS), Precise: true, Note: locales.TimingPhasesMayOverlap()}
+	for _, p := range trace.Phases {
+		if p.StartNS < 0 || p.StartNS > trace.TotalNS || p.DurationNS < 0 || p.DurationNS > trace.TotalNS-p.StartNS || len(p.Name) > 64 || len(p.Detail) > 1024 {
+			return uikit.Timing{}
 		}
-		phases = append(phases, uikit.TimingPhase{
-			Name: p.label, Start: at, Duration: duration, Precise: true, Color: p.ink,
+		result.Phases = append(result.Phases, uikit.TimingPhase{
+			Name: timingPhaseName(p.Name), Start: time.Duration(p.StartNS), Duration: time.Duration(p.DurationNS),
+			Precise: true, Color: timingPhaseColor(t, p), Failed: p.Failed, Incomplete: p.Incomplete,
 		})
-		at += duration
 	}
-	if !measured {
-		return uikit.Timing{}, false
+	if trace.Truncated {
+		result.Note = locales.TimingPartial()
 	}
-	total := max(time.Duration(timing.TotalNS), at)
-	return uikit.Timing{Total: total, Precise: true, Phases: phases, Note: locales.TimingPhasesMayOverlap()}, true
+	_, longest := timingHighlights(trace)
+	if longest >= 0 {
+		p := result.Phases[longest]
+		result.Longest = p.Name + " · " + p.Share(result.Total)
+	}
+	return result
 }
 
 // aggregateTiming is the card's and the tab's reading of a capture without a
@@ -165,49 +146,140 @@ func aggregateTiming(t *ui.Theme, f flow) uikit.Timing {
 		// The card lists the lookup on its own row.
 		note = strings.TrimSpace(strings.TrimPrefix(note, "The DNS lookup is the first part of the wait."))
 	}
-	return uikit.Timing{Total: total, Phases: phases, Note: note}
+	result := uikit.Timing{Total: total, Phases: phases, Note: note}
+	var longest time.Duration
+	for _, p := range phases {
+		if p.Duration > longest {
+			longest = p.Duration
+			result.Longest = p.Name + " · " + p.Share(total)
+		}
+	}
+	return result
+}
+
+// The start of Receive is evidence even for an open stream. A completed
+// Wait also gives the first byte when the trace ends before Receive.
+func timingHighlights(trace *capture.Timing) (firstByte time.Duration, longest int) {
+	firstByte, longest = -1, -1
+	for i, p := range trace.Phases {
+		var at int64 = -1
+		if p.Name == "Receive" {
+			at = p.StartNS
+		} else if p.Name == "Wait" && !p.Incomplete && !p.Failed {
+			at = p.StartNS + p.DurationNS
+		}
+		if at >= 0 && (firstByte < 0 || time.Duration(at) < firstByte) {
+			firstByte = time.Duration(at)
+		}
+		// Connection encloses the individual dial attempts.
+		if p.Name != "Connection" && !p.Incomplete && p.DurationNS > 0 && (longest < 0 || p.DurationNS > trace.Phases[longest].DurationNS) {
+			longest = i
+		}
+	}
+	return firstByte, longest
+}
+
+func phaseFacts(f flow, p capture.TimingPhase) string {
+	switch p.Name {
+	case "Proxy":
+		return locales.TimingProxyDetail()
+	case "Connection":
+		if f.timing.Reused {
+			return locales.UpstreamConnectionReusedPreviousSetup()
+		}
+		return locales.TimingConnectionDetail()
+	case "DNS":
+		if !p.Failed && !p.Incomplete && f.conn.dnsFresh && f.conn.resolved != "" && p.Detail == hostOnly(f.host) {
+			return p.Detail + " → " + f.conn.resolved
+		}
+	case "TLS":
+		if !p.Failed && !p.Incomplete && f.conn.tls != "" {
+			return strings.TrimSuffix(f.conn.tls+" · "+f.conn.cipher, " · ")
+		}
+	case "Wait":
+		return locales.TimingWaitDetail()
+	case "Send", "Receive":
+		label, size, description := locales.RequestBody(), f.reqWire, p.Detail
+		if p.Name == "Receive" {
+			label, size, description = locales.ResponseBody(), f.bytes, locales.TimingReceiveDetail()
+		}
+		if size <= 0 || p.Incomplete || p.Failed {
+			return description
+		}
+		text := label + " · " + uikit.ByteSize(size)
+		if p.DurationNS > 0 {
+			rate := float64(size) / time.Duration(p.DurationNS).Seconds()
+			if rate >= 1 && rate < float64(^uint(0)>>1) {
+				text += " · ≈ " + uikit.ByteSize(int(rate)) + "/s"
+			}
+		}
+		return text + "\n" + description
+	}
+	return p.Detail
+}
+
+// Prefer an observed failure to a latency heuristic. An unfinished stream
+// or a partial trace cannot establish which phase dominated the exchange.
+func timingAdvice(trace *capture.Timing) (int, string) {
+	partial := trace.Truncated
+	for i, p := range trace.Phases {
+		if p.Failed {
+			return i, locales.TimingFailedAdvice()
+		}
+		partial = partial || p.Incomplete
+	}
+	if partial {
+		return -1, ""
+	}
+	for i, p := range trace.Phases {
+		if p.Name == "DNS" && time.Duration(p.DurationNS) >= 200*time.Millisecond {
+			return i, locales.TimingDNSAdvice()
+		}
+	}
+	for i, p := range trace.Phases {
+		if time.Duration(p.DurationNS) < 500*time.Millisecond || p.DurationNS <= trace.TotalNS/2 {
+			continue
+		}
+		switch p.Name {
+		case "Wait":
+			return i, locales.TimingWaitAdvice()
+		case "Send", "Receive":
+			return i, locales.TimingTransferAdvice()
+		case "TCP", "TLS":
+			return i, locales.TimingSetupAdvice()
+		}
+	}
+	return -1, ""
 }
 
 // timingWaterfall keeps all bars on the same request-local axis. Acquisition
 // and individual dial attempts can overlap, as can a duplex send and receive.
 // Geometry uses the recorded offsets, never a cumulative sum of durations;
 // the rows and their track are the card's own.
-func timingWaterfall(timing *capture.Timing) {
+func timingWaterfall(f flow) {
+	timing := f.timing
 	c := ui.Current()
 	t := ui.Untrack(c.Theme)
-	valid := timing.TotalNS >= 0 && len(timing.Phases) <= 129
-	for _, p := range timing.Phases {
-		valid = valid && p.StartNS >= 0 && p.StartNS <= timing.TotalNS && p.DurationNS >= 0 && p.DurationNS <= timing.TotalNS-p.StartNS && len(p.Name) <= 64 && len(p.Detail) <= 1024
-	}
-	if !valid {
+	chart := tracedTiming(t, timing)
+	if !chart.Precise {
 		uikit.Hint(locales.InvalidTimingDataRecordedOffsets()).Style(s.Padding(t.Space(uikit.SpaceXL)))
 		return
 	}
-	total := time.Duration(timing.TotalNS)
-	phases := make([]uikit.TimingPhase, 0, len(timing.Phases))
-	for _, p := range timing.Phases {
+	total := chart.Total
+	for i, p := range timing.Phases {
 		status := ""
 		if p.Incomplete {
-			status = " · unfinished at capture"
-		}
-		if p.Failed {
-			status += " · failed"
+			status = " · " + locales.UnfinishedAtCapture()
 		}
 		interval := locales.TimingSpan(timingDuration(p.StartNS), timingDuration(p.StartNS+p.DurationNS), status)
-		phases = append(phases, uikit.TimingPhase{
-			Name:     timingPhaseName(p.Name),
-			Detail:   locales.TimingExactOffset(p.Name, p.Detail, interval, time.Duration(p.StartNS).String(), time.Duration(p.DurationNS).String()),
-			Start:    time.Duration(p.StartNS),
-			Duration: time.Duration(p.DurationNS),
-			Precise:  true,
-			Color:    timingPhaseColor(t, p),
-			Failed:   p.Failed, Incomplete: p.Incomplete,
-		})
+		phase := &chart.Phases[i]
+		phase.Detail = locales.TimingExactOffset(interval, phase.Start.String(), phase.Duration.String())
+		phase.Facts = phaseFacts(f, p)
 	}
+	firstByte, longest := timingHighlights(timing)
 	ui.ScrollView().Style(s.Grow(1), s.MinHeight(0), s.Width(s.Fill), s.Padding(t.Space(uikit.SpaceL)), s.Gap(t.Space(uikit.SpaceXS))).Children(func() {
 		ui.Row().Style(s.Width(s.Fill), s.Align(s.Center), s.Gap(t.Space(uikit.SpaceM))).Children(func() {
-			uikit.Body(locales.TimingWaterfall()).Style(s.Grow(1))
-			uikit.Small(uikit.FormatTiming(total, true)).Style(s.FontWeight(uikit.WeightMedium), s.FontFeatures("tnum"), s.TextColor(s.Palette.Text))
+			uikit.BodyStrong(locales.TimingWaterfall()).Style(s.Grow(1))
 			// The two readings of the numbers live behind the info button
 			// instead of under the waterfall, where they pushed the rows
 			// up and read as part of the trace.
@@ -222,10 +294,32 @@ func timingWaterfall(timing *capture.Timing) {
 				})
 			})
 		})
-		uikit.Meta(locales.RequestHeadersCapturePublicationOffsets())
-		uikit.TimingWaterfall(uikit.Timing{Total: total, Precise: true, Phases: phases},
-			timingTabLabelWidth, timingTabValueWidth)
+		ui.Row().Style(s.Width(s.Fill), s.Gap(t.Space(uikit.SpaceL)), s.PaddingY(t.Space(uikit.SpaceXS))).Children(func() {
+			metric := func(label, value string, ink s.Color, weight float32) {
+				ui.Column().Style(s.Basis(0), s.Grow(weight), s.MinWidth(0)).Children(func() {
+					uikit.Meta(label).Style(s.SingleLine(true))
+					uikit.BodyStrong(value).Style(s.MaxLines(2), s.TextColor(ink), s.FontFeatures("tnum"))
+				})
+			}
+			metric(locales.Total(), uikit.FormatTiming(total, true), t.Text, 1)
+			if firstByte >= 0 {
+				metric(locales.TimingFirstByte(), uikit.FormatTiming(firstByte, true), t.Text, 1)
+			}
+			if longest >= 0 {
+				metric(locales.TimingLongest(), chart.Longest, chart.Phases[longest].Color, 1.7)
+			}
+		})
 		ui.Divider()
+		uikit.TimingWaterfall(chart, timingTabLabelWidth, timingTabValueWidth)
+		if i, advice := timingAdvice(timing); advice != "" {
+			p := chart.Phases[i]
+			ui.Divider()
+			uikit.BodyStrong(locales.TimingInsights())
+			uikit.Small(p.Name + " · " + uikit.FormatTiming(p.Duration, true)).Style(s.TextColor(p.Color))
+			uikit.Small(advice)
+		}
+		ui.Divider()
+		uikit.Meta(locales.RequestHeadersCapturePublicationOffsets())
 		if timing.Reused {
 			uikit.Meta(locales.UpstreamConnectionReusedPreviousSetup())
 		}
@@ -239,6 +333,10 @@ func timingWaterfall(timing *capture.Timing) {
 // card names take their words, and a trace's own phases keep theirs.
 func timingPhaseName(name string) string {
 	switch name {
+	case "Proxy":
+		return locales.Proxy()
+	case "Connection":
+		return locales.Connection()
 	case "DNS":
 		return locales.TimingDNSLookup()
 	case "TCP":
@@ -248,7 +346,7 @@ func timingPhaseName(name string) string {
 	case "Send":
 		return locales.TimingRequestUpload()
 	case "Wait":
-		return locales.TimingWaitingTTFB()
+		return locales.TimingWait()
 	case "Receive":
 		return locales.TimingDownload()
 	default:

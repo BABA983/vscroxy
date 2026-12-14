@@ -3620,13 +3620,7 @@
   "timingDownload": "Download",
   "@timingExactOffset": {
     "placeholders": {
-      "first": {
-        "type": "String"
-      },
-      "second": {
-        "type": "String"
-      },
-      "third": {
+      "interval": {
         "type": "String"
       },
       "offset": {
@@ -3637,7 +3631,7 @@
       }
     }
   },
-  "timingExactOffset": "{first} · {second} · {third}; exact offset {offset}, duration {duration}",
+  "timingExactOffset": "{interval}\nExact offset {offset} · Duration {duration}",
   "timingProxyObserved": "Proxy-observed",
   "timingTCPHandshake": "TCP handshake",
   "timingTLSHandshake": "TLS handshake",
@@ -8028,11 +8022,27 @@
   "timesCount": "×{count}",
   "timestamp": "Timestamp",
   "timing": "Timing",
-  "timingHoverHelp": "Hover for the time of each phase",
+  "timingHoverHelp": "Hover for phase times. Click to inspect timing.",
+  "timingInspect": "Click the duration for details",
+  "timingPick": "Select a phase for details",
+  "timingInsights": "Performance insights",
+  "timingDNSAdvice": "DNS lookup took at least 200 ms. Check resolver latency and caching.",
+  "timingWaitAdvice": "Most time was spent waiting after upload. Compare server processing time and network latency.",
+  "timingTransferAdvice": "Transfer dominates this trace. Check body size, compression and available bandwidth.",
+  "timingSetupAdvice": "Connection setup dominates this trace. Check network latency and connection reuse.",
+  "timingFailedAdvice": "Check the failed attempt and any later retries before attributing the failure to the server.",
+  "timingPartial": "Partial trace: only recorded phases are shown.",
+  "timingProxyDetail": "Client upload, proxy rules and buffering before upstream activity.",
+  "timingConnectionDetail": "Acquiring the upstream connection can overlap DNS, TCP and TLS.",
+  "timingWaitDetail": "From the end of the request write to the first response byte. Includes network time.",
+  "timingReceiveDetail": "From the first response byte to capture publication.",
   "timingPhaseLabel": "Timing phase {index}: {name}",
   "timingSpan": "Start {start} · End {end}{status}",
   "timingTab": "Timing",
   "timingWaterfall": "Timing waterfall",
+  "timingFirstByte": "First byte",
+  "timingLongest": "Longest completed phase",
+  "timingWait": "Wait for first byte",
   "tls": "TLS",
   "tlsProtocol": "TLS protocol",
   "tlsKeyLog": "TLS key log",

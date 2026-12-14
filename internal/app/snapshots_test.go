@@ -833,6 +833,7 @@ func snapshotStates(t *testing.T) []snapshot {
 			f.conn = conn{resolved: "203.0.113.7", lookupMs: 25, dnsFresh: true, flows: 1, tls: "TLS 1.3"}
 			// The duration's card hangs off the numbers beside the tabs,
 			// which a pane too narrow for them moves into its menu.
+			a.workbench.focused = true
 			a.workbench.sidePercent = 40
 		}, act: func(t *testing.T, tt *ui.Tester) {
 			r, ok := tt.Find(locales.ResponseTimeValue("300 ms"))
@@ -878,6 +879,10 @@ func snapshotStates(t *testing.T) []snapshot {
 		{name: "capture-headers", setup: func(a *app) { a.inspect.tab[1] = resViewHeaders }, want: "Content-Type"},
 		{name: "capture-raw", setup: func(a *app) { a.inspect.tab[1] = resViewRaw }, want: "Raw message"},
 		{name: "capture-timing", setup: snapshotTiming, want: "Timing waterfall"},
+		{name: "capture-timing-download", setup: snapshotTiming, act: func(t *testing.T, tt *ui.Tester) {
+			click("Download")(t, tt)
+			tt.MoveTo(ui.Point{})
+		}, want: "Exact offset 250ms"},
 		{name: "capture-timing-panel", setup: func(a *app) {
 			snapshotTiming(a)
 			a.workbench.focused = false

@@ -1351,14 +1351,19 @@ func (a *app) responsePaneHeader(t *ui.Theme, selected *int, sum responseSummary
 	// end, so the status never loses its place and the tabs never run under
 	// it. The slot also keeps the row's gap to the ⋯.
 	hasStatus := sum.title != ""
-	showTime := hasStatus && width >= 420 && sum.duration != ""
+	// Only shorten the status when the duration opens a breakdown.
+	compactTime := width >= 320 && width < 420 && sum.status != 0 && len(sum.timing.Phases) > 0
+	showTime := hasStatus && (width >= 420 || compactTime) && sum.duration != ""
 	showSize := hasStatus && width >= 520 && sum.detail != ""
 	showNetwork := hasStatus && width >= 620 && sum.network.HasAny()
 	statusSlot := float32(0)
 	if hasStatus {
 		statusSlot = float32(84 + t.Space(uikit.SpaceM))
 	}
-	if showTime {
+	if showTime && compactTime {
+		// Trade the reason phrase for the duration without displacing a tab.
+		statusSlot = uikit.ResponseStatusWidth(strconv.Itoa(sum.status)) + paneTextWidth(sum.duration, uikit.TextSmall, 400) + t.Space(uikit.SpaceM) + t.Space(uikit.SpaceS)
+	} else if showTime {
 		statusSlot += 72
 	}
 	if showSize {
@@ -1484,6 +1489,9 @@ func (a *app) responsePaneHeader(t *ui.Theme, selected *int, sum responseSummary
 	statusTitle := sum.title
 	if sum.title != "" && sum.status != 0 {
 		fullSlot := uikit.ResponseStatusWidth(sum.title) + t.Space(uikit.SpaceM)
+		if compactTime && showTime {
+			fullSlot += statusSlot - uikit.ResponseStatusWidth(strconv.Itoa(sum.status)) - t.Space(uikit.SpaceM)
+		}
 		switch {
 		case fullSlot <= statusSlot:
 		case room.left >= fullSlot-statusSlot:
@@ -1522,7 +1530,9 @@ func (a *app) responsePaneHeader(t *ui.Theme, selected *int, sum responseSummary
 					ui.Text("·").Style(s.TextColor(s.Palette.TextMuted), s.NoShrink(true))
 				}
 				if showTime {
-					sep()
+					if !compactTime {
+						sep()
+					}
 					uikit.ResponseTime(sum.duration, sum.timing).Focusable().Role(ui.RoleLink).Style(s.Cursor(s.CursorPointer)).OnClick(act(func() {
 						*selected = resViewTiming
 						a.inspect.focus = 0

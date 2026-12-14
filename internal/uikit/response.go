@@ -17,9 +17,9 @@ type TimingPhase struct {
 	Name string
 	// Detail is what the phase covered, for its tip in the Timing tab.
 	Detail string
+	Facts  string
 	// Start is where the phase begins after the exchange began, and Duration
-	// how long it took. A card's phases follow one another; a trace's may
-	// overlap.
+	// how long it took. Recorded phases can overlap in both views.
 	Start, Duration time.Duration
 	// Precise is whether the source measured below a millisecond: its value
 	// then reads 96.14 ms, where a whole-millisecond source reads 96 ms.
@@ -39,6 +39,21 @@ type Timing struct {
 	Precise bool
 	Phases  []TimingPhase
 	Note    string
+	Longest string
+}
+
+func (p TimingPhase) Share(total time.Duration) string {
+	if total <= 0 {
+		return ""
+	}
+	percent := 100 * float64(p.Duration) / float64(total)
+	if percent > 0 && percent < 1 {
+		return "<1%"
+	}
+	if percent >= 99.5 && p.Duration < total {
+		return ">99%"
+	}
+	return fmt.Sprintf("%.0f%%", percent)
 }
 
 // FormatTiming prints a phase's or a total's time as the cards and the
@@ -53,6 +68,9 @@ func FormatTiming(d time.Duration, precise bool) string {
 		return fmt.Sprintf("%.2f s", d.Seconds())
 	}
 	if precise {
+		if d > 0 && d < 10*time.Microsecond {
+			return "<0.01 ms"
+		}
 		return fmt.Sprintf("%.2f ms", float64(d)/float64(time.Millisecond))
 	}
 	return fmt.Sprintf("%d ms", d/time.Millisecond)
@@ -320,11 +338,21 @@ func ByteSize(n int) string {
 func timeCard(panel ui.Element, total string, timing Timing) {
 	panel.Children(func() {
 		cardHeader(lucide.Clock(), style.Palette.TextMuted, locales.ResponseTime(), total)
-		cardRows(func() { TimingWaterfall(timing, waterfallLabel, waterfallValue) })
+		if len(timing.Phases) > 8 {
+			timing.Phases = timing.Phases[:8]
+			timing.Note = locales.TimingPartial()
+		}
+		cardRows(func() { timingRows(timing, waterfallLabel, waterfallValue, false) })
+		if timing.Longest != "" {
+			cardDivider()
+			Meta(locales.TimingLongest())
+			BodyStrong(timing.Longest)
+		}
 		if timing.Note != "" {
 			cardDivider()
 			Meta(timing.Note).Style(style.MaxLines(2))
 		}
+		Small(locales.TimingInspect())
 	})
 }
 
@@ -347,8 +375,13 @@ func timingCard(card ui.Element, total string, timing Timing) {
 // its value at the far edge. The card and the Timing tab share it with the
 // widths each has room for; the track's two edge guides run through every row.
 func TimingWaterfall(timing Timing, labelWidth, valueWidth float32) ui.Element {
+	return timingRows(timing, labelWidth, valueWidth, true)
+}
+
+func timingRows(timing Timing, labelWidth, valueWidth float32, axis bool) ui.Element {
 	c := ui.Current()
 	t := ui.Untrack(c.Theme)
+	selected, hovered := ui.NewSignal(-1), ui.NewSignal(-1)
 	total := timing.Total
 	if total <= 0 {
 		for _, phase := range timing.Phases {
@@ -356,8 +389,38 @@ func TimingWaterfall(timing Timing, labelWidth, valueWidth float32) ui.Element {
 		}
 	}
 	return ui.Column().Style(style.Width(style.Fill)).Children(func() {
+		if axis && total > 0 {
+			ui.Row().Style(style.Width(style.Fill), style.Height(waterfallRowHeight), style.Gap(t.Space(SpaceM)), style.Align(style.Center)).Children(func() {
+				ui.Box().Style(style.Width(labelWidth), style.NoShrink(true))
+				ui.Row().Style(style.Grow(1), style.MinWidth(0), style.Justify(style.SpaceBetween)).Children(func() {
+					Meta("0")
+					Meta(FormatTiming(total, timing.Precise)).Style(style.SingleLine(true), style.FontFeatures("tnum"))
+				})
+				Meta(locales.Duration()).Style(style.Width(valueWidth), style.TextAlign(style.End), style.NoShrink(true))
+			})
+		}
 		for i, phase := range timing.Phases {
-			ui.Row().Key(i).Style(style.Width(style.Fill), style.Height(waterfallRowHeight), style.Gap(t.Space(SpaceM)), style.Align(style.Center)).Children(func() {
+			row := ui.Row().Key(i).Style(style.Width(style.Fill), style.Height(waterfallRowHeight), style.Gap(t.Space(SpaceM)), style.Align(style.Center))
+			active := func() bool { return hovered.Get() == i || selected.Get() == i }
+			if axis {
+				row.Focusable().Role(ui.RoleButton).Label(phase.Name).Style(style.Cursor(style.CursorPointer), style.Radius(RadiusControl), style.When(active, style.Background(P.Muted))).OnHover(func(on bool) {
+					if on {
+						hovered.Set(i)
+					} else if hovered.Peek() == i {
+						hovered.Set(-1)
+					}
+				}).OnClick(func() {
+					if selected.Peek() == i {
+						selected.Set(-1)
+					} else {
+						selected.Set(i)
+					}
+				})
+				DetailTip(row, phaseTip(phase), timeCardWidth, func(panel ui.Element) {
+					panel.Children(func() { phaseDetails(phase, total) })
+				})
+			}
+			row.Children(func() {
 				label := phase.Name
 				labelInk := style.Palette.TextMuted
 				if phase.Failed {
@@ -372,20 +435,43 @@ func TimingWaterfall(timing Timing, labelWidth, valueWidth float32) ui.Element {
 					rowLabel += " · " + locales.Open()
 				}
 				track := ui.Box().Style(style.Grow(1), style.Height(waterfallRowHeight)).Label(rowLabel)
+				if axis {
+					ui.Watch(active, func(bool, bool) { track.Repaint() })
+					track.Style(style.When(func() bool { return hovered.Get() >= 0 && !active() }, style.Opacity(0.55)))
+				}
 				track.Draw(func(p *ui.Painter, r ui.Rect) {
 					p.Line(r.X+HairlineWidth/2, r.Y, r.X+HairlineWidth/2, r.Y+r.H, HairlineWidth, style.Palette.Border)
 					p.Line(r.X+r.W-HairlineWidth/2, r.Y, r.X+r.W-HairlineWidth/2, r.Y+r.H, HairlineWidth, style.Palette.Border)
+					if axis && total > 0 {
+						for i := 1; i < 4; i++ {
+							x := r.X + r.W*float32(i)/4
+							p.Line(x, r.Y, x, r.Y+r.H, HairlineWidth, style.Palette.Border)
+						}
+					}
 					x, width := timingBar(phase, total, r.W)
 					bar := ui.Rect{X: r.X + x, Y: r.Y + (r.H-waterfallBarHeight)/2, W: width, H: waterfallBarHeight}
 					p.Fill(bar, phase.Color, waterfallBarRadius)
+					if axis && active() {
+						for _, edge := range []float32{bar.X, bar.X + bar.W} {
+							p.Line(edge, r.Y+t.Space(SpaceXS), edge, r.Y+r.H-t.Space(SpaceXS), HairlineWidth, phase.Color)
+						}
+					}
 					if phase.Incomplete {
 						p.Line(bar.X+bar.W-1, bar.Y, bar.X+bar.W-1, bar.Y+bar.H, 2, style.Palette.Text)
 					}
 				})
-				if detail := phaseTip(phase); detail != "" {
-					Tip(track, detail)
-				}
 				Small(FormatTiming(phase.Duration, phase.Precise)).Style(style.TextColor(style.Palette.Text), style.FontFeatures("tnum"), style.Width(valueWidth), style.TextAlign(style.End), style.NoShrink(true), style.SingleLine(true))
+			})
+		}
+		if axis && len(timing.Phases) > 0 {
+			ui.DynamicOn(selected.Get, func(index int) {
+				if index < 0 {
+					Meta(locales.TimingPick()).Style(style.PaddingY(t.Space(SpaceXS)))
+					return
+				}
+				ui.Column().Style(style.Width(style.Fill), style.Margin(t.Space(SpaceM), 0, 0, 0), style.Background(P.Muted), style.Radius(RadiusControl), style.Padding(t.Space(SpaceM)), style.Gap(t.Space(SpaceXS))).Children(func() {
+					phaseDetails(timing.Phases[index], total)
+				})
 			})
 		}
 	})
@@ -415,6 +501,17 @@ func timingBar(phase TimingPhase, total time.Duration, track float32) (x, width 
 		x = track - width
 	}
 	return x, width
+}
+
+func phaseDetails(phase TimingPhase, total time.Duration) {
+	ui.Row().Style(style.Width(style.Fill), style.Align(style.Center)).Children(func() {
+		BodyStrong(phase.Name).Style(style.Grow(1), style.MinWidth(0), style.SingleLine(true))
+		BodyStrong(FormatTiming(phase.Duration, phase.Precise) + "  " + phase.Share(total)).Style(style.FontFeatures("tnum"))
+	})
+	Small(phaseTip(phase))
+	if phase.Facts != "" {
+		Meta(breakTip(phase.Facts))
+	}
 }
 
 // phaseTip is what a phase's hover says in the Timing tab: what it covered,

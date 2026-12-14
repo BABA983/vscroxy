@@ -4174,6 +4174,12 @@ shared axis. **Requests → response → Timing** shows the same trace for that
 exact send, with **Inspect timing in Capture** linking to its final wire hop.
 Use **Focus inspector** or scroll the Timing pane when space is limited.
 
+Hover the response duration for a quick view of up to eight observations
+and the longest completed phase. Click the duration to open the full trace.
+Hover a row to mark its endpoints, or click to keep the details below the
+chart. Click another row to switch, or the same one to close. Transfer rates
+approximate body bytes divided by the recorded interval, not link speed.
+
 The trace begins at proxy request headers and ends when capture publishes its
 snapshot. Observed phases are **Proxy** (client upload, rules and buffering
 before upstream activity), **Connection** acquisition, **DNS**, individual
@@ -4182,11 +4188,23 @@ before upstream activity), **Connection** acquisition, **DNS**, individual
 sum: acquisition can contain DNS/TCP/TLS, and duplex send/receive can overlap.
 Never add overlapping durations to infer a total.
 
+**First byte** is the offset from the start of the trace, including setup and
+upload. **Wait for first byte** measures only the wait after the request was
+written. **Longest completed phase** shows one observation as a percentage
+of the recorded total, excluding the enclosing Connection row and unfinished
+phases. The vertical guides divide the full trace into quarters.
+
 Durations display sub-millisecond precision; hover a bar for exact offset,
 duration, endpoint detail and status. Zero/subpixel observations use a hairline,
 not a fabricated minimum duration. **Failed** marks a failed phase; **Open**
 means unfinished at capture, including live streaming bodies. Reused upstream
 connections and the bounded trace's truncation are indicated explicitly.
+
+**Performance insights** shows one local hint, prioritizing recorded failures,
+then DNS lookups of at least 200 ms. Otherwise it flags a TCP or TLS handshake,
+upload, wait or download lasting at least 500 ms and more than half the trace.
+Incomplete or truncated traces can report failures but skip latency hints.
+These observations cannot isolate server processing time from network delay.
 Unobserved phases are omitted, not assumed to take zero time. Local responses
 can have only a Proxy phase, and failed dials can still have a trace.
 
