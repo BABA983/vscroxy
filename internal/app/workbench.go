@@ -301,6 +301,32 @@ func (a *app) captureConditionsBeyondTime() bool {
 		a.filterTriage != (captureTriage{}) || a.filterAny
 }
 
+func (a *app) trafficShortcuts(t *ui.Theme) {
+	ui.Row().Style(style.Gap(t.Space(uikit.SpaceXS)), style.NoShrink(true), style.Align(style.Center)).Children(func() {
+		shortcut := func(label string, field *string, value string, custom func() bool) {
+			name := locales.QuickFilterNamed(label)
+			uikit.FilterChip(label, see(func() bool { return *field == value })).Label(name).
+				Disabled(see(custom)).OnClick(act(func() {
+				if *field == value {
+					*field = ""
+				} else {
+					*field = value
+				}
+				a.views.capture(a)
+				a.applyFilter()
+			}))
+		}
+		// Never replace a more specific condition entered in the search field.
+		customStatus := func() bool { return a.filterStatus != "" && a.filterStatus != "4xx" && a.filterStatus != "5xx" }
+		for _, family := range []string{"4xx", "5xx"} {
+			shortcut(family, &a.filterStatus, family, customStatus)
+		}
+		shortcut("≥1 s", &a.filterTriage.Duration, slowQuery, func() bool {
+			return a.filterTriage.Duration != "" && a.filterTriage.Duration != slowQuery
+		})
+	})
+}
+
 func (a *app) captureToolbar(t *ui.Theme, listWidth float32) {
 	width := a.contentWidth()
 	// The list's own width, not the window's: with the inspector beside the
@@ -308,6 +334,13 @@ func (a *app) captureToolbar(t *ui.Theme, listWidth float32) {
 	rowWidth := width
 	if listWidth > 0 {
 		rowWidth = listWidth - 2*t.Space(uikit.SpaceL)
+	}
+	// A stacked list follows window resizes without remounting the search field.
+	toolbarWidth := func() float32 {
+		if listWidth > 0 {
+			return rowWidth
+		}
+		return a.contentWidth()
 	}
 	// The search field keeps enough room for its whole placeholder, and for
 	// the conditions' chips when there are any. Without conditions it gives
@@ -326,12 +359,9 @@ func (a *app) captureToolbar(t *ui.Theme, listWidth float32) {
 	// leaving a gap before the actions.
 	showActivity := rowWidth >= 760 && !a.captureConditionsBeyondTime() && a.activityDrawn()
 	compactActivity := rowWidth < 1000
-	activityWidth := float32(0)
-	if showActivity {
-		activityWidth = uikit.WidthWide
-		if compactActivity {
-			activityWidth = uikit.WidthWide - uikit.HeightControl*3
-		}
+	activityWidth := float32(uikit.WidthWide)
+	if compactActivity {
+		activityWidth -= uikit.HeightControl * 3
 	}
 	protocolReserve := searchFloor
 	if showActivity {
@@ -554,9 +584,14 @@ func (a *app) captureToolbar(t *ui.Theme, listWidth float32) {
 			// drawn or dropped as the conditions change: the field keeps
 			// the room the chips need.
 			ui.Show(see(func() bool {
-				return rowWidth >= 760 && !a.captureConditionsBeyondTime() && a.activityDrawn()
+				return toolbarWidth() >= 760 && !a.captureConditionsBeyondTime() && a.activityDrawn()
 			}), func() {
 				ui.Row().Key("activity-toolbar").Style(style.Width(activityWidth), style.NoShrink(true)).Children(func() { a.activityInline(compactActivity) })
+			})
+			// Anchor the shortcuts to the actions: the activity strip disappears
+			// on the first click, but the next shortcut must stay under the pointer.
+			ui.Show(see(func() bool { return toolbarWidth() >= 900 }), func() {
+				a.trafficShortcuts(t)
 			})
 			a.followButton(t)
 			uikit.IconButton(locales.Clear(), locales.ClearRecords(), clearIcon).
@@ -643,7 +678,7 @@ func (a *app) captureConditions() {
 				uikit.QueryChip(locales.ChipContentOr(), a.openFilter, func() { a.filterAny = false; commit() })
 			}
 			if a.filter != "all" {
-				label := locales.ChipTraffic(a.filter)
+				label := locales.ChipTraffic(trafficScopeName(a.filter))
 				if host, ok := strings.CutPrefix(a.filter, "host:"); ok {
 					label = locales.ChipHost(host)
 				} else if client, ok := strings.CutPrefix(a.filter, "client:"); ok {

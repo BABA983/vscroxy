@@ -584,6 +584,12 @@ address the proxy reached. `query:` searches the text after `?`, and
 request), XML, JS, CSS, Media, and h1 or h2 for the HTTP version the client
 spoke.
 
+On a wide traffic list, click **4xx** or **5xx** to choose a status family.
+Add **≥1 s** to find slow responses, or click an active shortcut again to
+remove just that condition. A custom status or duration disables the matching
+shortcut until you remove that condition. Durations of one second or more
+appear in amber.
+
 Use **Filters…** for headers, bodies and status codes. Status accepts comma-separated
 alternatives (for example `4xx, 5xx`) and validates malformed expressions before
 applying them. A filtered-out list explains that captured traffic is hidden and

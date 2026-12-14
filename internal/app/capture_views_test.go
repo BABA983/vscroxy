@@ -33,6 +33,31 @@ func captureViewsApp(t *testing.T, flows ...flow) (*app, *captureViews) {
 	return a, v
 }
 
+func TestTrafficShortcutsCombineAndRemoveConditions(t *testing.T) {
+	a := workspaceApp()
+	a.workbench.layout = "bottom"
+	a.flows = []flow{
+		{id: 1, status: 404, millis: 1001},
+		{id: 2, status: 500, millis: 999},
+		{id: 3, status: 503, millis: 1000},
+		{id: 4, status: 200, millis: 1020},
+	}
+	a.views.init(a, "")
+	a.applyFilter()
+	tt := newTester(t, a.view, 1600, 800)
+	for _, tc := range []struct{ label, ids string }{
+		{"4xx", "[1]"}, {"5xx", "[2 3]"}, {"≥1 s", "[3]"}, {"5xx", "[1 3 4]"}, {"≥1 s", "[1 2 3 4]"},
+	} {
+		if err := tt.Click(locales.QuickFilterNamed(tc.label)); err != nil {
+			t.Fatal(err)
+		}
+		step(tt)
+		if got := fmt.Sprint(visibleIDs(a)); got != tc.ids {
+			t.Fatalf("after %s: got %s, want %s", tc.label, got, tc.ids)
+		}
+	}
+}
+
 // captureViewsFrame draws what this file owns, the way the app wires it: the
 // results come in, the widgets' edits go to the view, the controls draw, and
 // the frame's edits go back to the view. The view is drawn once; what ran
@@ -399,7 +424,7 @@ func TestCaptureViewsKeepTheirOwnConditions(t *testing.T) {
 		t.Fatalf("the search showed %v", got)
 	}
 	// The narrowed view is named by what it shows, not by its place.
-	click("Capture view: errors")
+	click("Capture view: Errors")
 	if a.filter != "errors" || a.query != "" {
 		t.Fatalf("switching back gave the first view %q and %q", a.filter, a.query)
 	}

@@ -4739,15 +4739,7 @@ func mappedBadgeLabel(f flow) string {
 // slowMillis is where a request's duration turns amber in the table.
 const slowMillis = 1000
 
-// durationCell lays a bar behind the number, a row's height less a
-// little, that always covers the number and reaches further left by the
-// logarithm of the time up to a minute: a column of numbers becomes a
-// column of lengths without a column of its own, and no edge cuts through
-// a digit. A slow request fills in amber: slow is not broken, so it keeps
-// out of the color a failure uses.
 func durationCell(t *ui.Theme, millis int, number func(string) ui.Element) {
-	// A normal row is its numbers and nothing else; only a slow exchange
-	// carries the signal color.
 	cell := number(fmt.Sprintf("%d ms", millis))
 	if millis >= slowMillis {
 		cell.Style(style.TextColor(t.Warning))

@@ -524,6 +524,18 @@ func (v *captureViews) label(i int) string {
 	return locales.ViewNumber(i + 1)
 }
 
+func trafficScopeName(scope string) string {
+	switch scope {
+	case "errors":
+		return locales.Errors()
+	case "slow":
+		return locales.Slow()
+	case "pinned":
+		return locales.Pinned()
+	}
+	return scope
+}
+
 // summary names a view by what it shows, in the order the field above the table
 // reads it, as "api.example.com · 4xx". It is what a view is called until the
 // user names it.
@@ -535,7 +547,7 @@ func (v *captureView) summary() string {
 	}
 	switch {
 	case c.filter == "errors", c.filter == "slow", c.filter == "pinned":
-		parts = append(parts, c.filter)
+		parts = append(parts, trafficScopeName(c.filter))
 	default:
 		if host, ok := strings.CutPrefix(c.filter, "host:"); ok {
 			parts = append(parts, host)
@@ -547,6 +559,9 @@ func (v *captureView) summary() string {
 		if part = strings.TrimSpace(part); part != "" {
 			parts = append(parts, part)
 		}
+	}
+	if c.triage.Duration != "" {
+		parts = append(parts, locales.Duration()+" "+c.triage.Duration+" ms")
 	}
 	if c.chip != 0 && c.chip < len(captureKinds) {
 		parts = append(parts, captureKinds[c.chip])
