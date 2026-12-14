@@ -12,6 +12,36 @@ import (
 	"github.com/baba983/vscroxy/locales"
 )
 
+func TestRunPercentiles(t *testing.T) {
+	items := []runner.Attempt{{Skipped: true, DurationMillis: 10000}}
+	if got := runPercentiles(items); got != [3]int64{-1, -1, -1} {
+		t.Fatalf("missing observations: %v", got)
+	}
+	for i := 99; i >= 0; i-- {
+		items = append(items, runner.Attempt{DurationMillis: int64(i), Failed: i >= 90})
+	}
+	if got := runPercentiles(items); got != [3]int64{49, 94, 98} {
+		t.Fatalf("expected nearest ranks including failures and zero: %v", got)
+	}
+}
+
+func TestFailureColumnCountsIterationsByRequest(t *testing.T) {
+	cells := failureColumn([]runner.Attempt{
+		{ID: "a", Name: "same", Failed: true}, {ID: "a", Name: "same", Iteration: 2},
+		{ID: "a", Name: "same", Iteration: 3, Skipped: true, Failed: true}, {ID: "b", Name: "same", Skipped: true},
+	})
+	if len(cells) != 2 || cells["id:a"] != (reportCounts{passed: 1, failed: 1, skipped: 1}) || cells["id:b"] != (reportCounts{skipped: 1}) {
+		t.Fatalf("wrong heatmap counts: %+v", cells)
+	}
+}
+
+func TestLatencyCounts(t *testing.T) {
+	got := latencyCounts([]int64{0, 49, 50, 50, 99, 100, 250, 999, 1000, 3000, 99999})
+	if got != [7]int{2, 3, 1, 1, 1, 1, 2} {
+		t.Fatalf("latency buckets = %v", got)
+	}
+}
+
 func TestRunReportsSurviveRestart(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "run-reports.json")
 	a := workspaceApp()
@@ -151,8 +181,12 @@ func TestReportTrendsCompareSameCollection(t *testing.T) {
 		tt.Frame()
 	}
 	click(locales.ReportTrends())
-	if !tt.HasText(locales.ReportPoints("+50.0")) || !tt.HasText("+20 ms") {
+	if !tt.HasText(locales.ReportPoints("+50.0")) || !tt.HasText("+20 ms") || !tt.HasText("+40 ms") {
 		t.Fatalf("wrong default baseline: %v", tt.Texts())
+	}
+	click(locales.ReportAverage())
+	if tt.HasText(locales.BandHint()) || !tt.HasText("+40 ms") {
+		t.Fatal("switching the trend should retain the P95 comparison and hide the band")
 	}
 	click(r.history[1].label)
 	if tt.HasText(r.history[2].label) {

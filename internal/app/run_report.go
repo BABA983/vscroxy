@@ -156,25 +156,18 @@ func (a *app) manageReports(t *ui.Theme, tab *ui.Signal[int]) {
 
 type reportCounts struct{ passed, failed, skipped int }
 
+func overviewSection(t *ui.Theme, title string) {
+	uikit.BodyStrong(title).Style(style.Margin(t.Space(uikit.SpaceXS), 0, 0, 0))
+}
+
 func (n reportCounts) distribution(t *ui.Theme, title string) {
-	ui.Column().Style(style.Grow(1), style.Basis(0), style.Gap(t.Space(uikit.SpaceM))).Children(func() {
-		ui.Row().Style(style.Align(style.Center), style.Gap(t.Space(uikit.SpaceL))).Children(func() {
-			uikit.BodyStrong(title)
-			ui.Spacer()
-			uikit.Small(locales.PassedChecks(n.passed)).Style(style.TextColor(style.Palette.Success))
-			uikit.Small(locales.FailedChecks(n.failed)).Style(style.TextColor(style.Palette.Danger))
-			uikit.Small(locales.SkippedChecks(n.skipped)).Style(style.TextColor(style.Palette.TextMuted))
-		})
-		ui.Row().Style(style.Height(t.Space(uikit.SpaceM)), style.Background(uikit.P.Muted), style.Radius(uikit.RadiusInner), style.Overflow(style.Clip)).Children(func() {
-			for _, part := range []struct {
-				count int
-				color style.Color
-			}{{n.passed, style.Palette.Success}, {n.failed, style.Palette.Danger}, {n.skipped, style.Palette.TextMuted}} {
-				if part.count > 0 {
-					ui.Box().Style(style.Height(style.Fill), style.Grow(float32(part.count)), style.Background(part.color))
-				}
-			}
-		})
+	chartPanel(t).Style(style.Basis(0)).Children(func() {
+		uikit.BodyStrong(title)
+		distributionRing(t, title, []chartPart{
+			{locales.ReportPassed(), n.passed, style.Palette.Success},
+			{locales.Failed(), n.failed, style.Palette.Danger},
+			{locales.ReportSkipped(), n.skipped, style.Palette.TextMuted},
+		}, uikit.CardKeyWidth)
 	})
 }
 
@@ -257,7 +250,7 @@ func reportOverview(t *ui.Theme, report runner.Report) int64 {
 		reportStat{locales.Duration(), reportTime(report.DurationMillis), ""},
 		reportStat{locales.ReportAverage(), m.averageText(), ""},
 	)
-	ui.Row().Style(style.Gap(t.Space(uikit.Space3XL)), style.Padding(t.Space(uikit.SpaceM), 0)).Children(func() {
+	ui.Row().Style(style.Gap(t.Space(uikit.SpaceM))).Children(func() {
 		m.requests.distribution(t, locales.QuickAccessRequests())
 		m.checks.distribution(t, locales.Checks())
 	})

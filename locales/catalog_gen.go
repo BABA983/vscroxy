@@ -34,6 +34,282 @@ type Messages struct{ locale string }
 // source language.
 func In(locale string) Messages { return Messages{locale} }
 
+// ReportLatencyDistribution says "Request duration distribution"
+// in the language the app shows.
+func ReportLatencyDistribution() string {
+	return i18n.Say(func(l string) string { return In(l).ReportLatencyDistribution() })
+}
+
+// ReportLatencyDistribution says "Request duration distribution"
+// in the language of msgs.
+func (msgs Messages) ReportLatencyDistribution() string {
+	return Catalog.Format(msgs.locale, "reportLatencyDistribution", nil)
+}
+
+// ReportPickPoint says "Click a past run to set the baseline"
+// in the language the app shows.
+func ReportPickPoint() string {
+	return i18n.Say(func(l string) string { return In(l).ReportPickPoint() })
+}
+
+// ReportPickPoint says "Click a past run to set the baseline"
+// in the language of msgs.
+func (msgs Messages) ReportPickPoint() string {
+	return Catalog.Format(msgs.locale, "reportPickPoint", nil)
+}
+
+// TimelineHint says "Drag to filter by time"
+// in the language the app shows.
+func TimelineHint() string {
+	return i18n.Say(func(l string) string { return In(l).TimelineHint() })
+}
+
+// TimelineHint says "Drag to filter by time"
+// in the language of msgs.
+func (msgs Messages) TimelineHint() string {
+	return Catalog.Format(msgs.locale, "timelineHint", nil)
+}
+
+// ScatterTitle says "Response size ↑ · Duration →"
+// in the language the app shows.
+func ScatterTitle() string {
+	return i18n.Say(func(l string) string { return In(l).ScatterTitle() })
+}
+
+// ScatterTitle says "Response size ↑ · Duration →"
+// in the language of msgs.
+func (msgs Messages) ScatterTitle() string {
+	return Catalog.Format(msgs.locale, "scatterTitle", nil)
+}
+
+// ScatterHint says "Log scale · Click or drag to filter the list"
+// in the language the app shows.
+func ScatterHint() string {
+	return i18n.Say(func(l string) string { return In(l).ScatterHint() })
+}
+
+// ScatterHint says "Log scale · Click or drag to filter the list"
+// in the language of msgs.
+func (msgs Messages) ScatterHint() string {
+	return Catalog.Format(msgs.locale, "scatterHint", nil)
+}
+
+// ScatterLargest says "Largest responses"
+// in the language the app shows.
+func ScatterLargest() string {
+	return i18n.Say(func(l string) string { return In(l).ScatterLargest() })
+}
+
+// ScatterLargest says "Largest responses"
+// in the language of msgs.
+func (msgs Messages) ScatterLargest() string {
+	return Catalog.Format(msgs.locale, "scatterLargest", nil)
+}
+
+// LatencyBand says "Latency band"
+// in the language the app shows.
+func LatencyBand() string {
+	return i18n.Say(func(l string) string { return In(l).LatencyBand() })
+}
+
+// LatencyBand says "Latency band"
+// in the language of msgs.
+func (msgs Messages) LatencyBand() string {
+	return Catalog.Format(msgs.locale, "latencyBand", nil)
+}
+
+// BandHint says "Executed attempts only · Small samples can share percentiles"
+// in the language the app shows.
+func BandHint() string {
+	return i18n.Say(func(l string) string { return In(l).BandHint() })
+}
+
+// BandHint says "Executed attempts only · Small samples can share percentiles"
+// in the language of msgs.
+func (msgs Messages) BandHint() string {
+	return Catalog.Format(msgs.locale, "bandHint", nil)
+}
+
+// FailureHeatmap says "Failure heatmap"
+// in the language the app shows.
+func FailureHeatmap() string {
+	return i18n.Say(func(l string) string { return In(l).FailureHeatmap() })
+}
+
+// FailureHeatmap says "Failure heatmap"
+// in the language of msgs.
+func (msgs Messages) FailureHeatmap() string {
+	return Catalog.Format(msgs.locale, "failureHeatmap", nil)
+}
+
+// HeatHint says "Failed / executed · Click to compare a request"
+// in the language the app shows.
+func HeatHint() string {
+	return i18n.Say(func(l string) string { return In(l).HeatHint() })
+}
+
+// HeatHint says "Failed / executed · Click to compare a request"
+// in the language of msgs.
+func (msgs Messages) HeatHint() string {
+	return Catalog.Format(msgs.locale, "heatHint", nil)
+}
+
+// HeatAbsent says "Not in this run"
+// in the language the app shows.
+func HeatAbsent() string {
+	return i18n.Say(func(l string) string { return In(l).HeatAbsent() })
+}
+
+// HeatAbsent says "Not in this run"
+// in the language of msgs.
+func (msgs Messages) HeatAbsent() string {
+	return Catalog.Format(msgs.locale, "heatAbsent", nil)
+}
+
+// SavedSessionOverview says "Session overview"
+// in the language the app shows.
+func SavedSessionOverview() string {
+	return i18n.Say(func(l string) string { return In(l).SavedSessionOverview() })
+}
+
+// SavedSessionOverview says "Session overview"
+// in the language of msgs.
+func (msgs Messages) SavedSessionOverview() string {
+	return Catalog.Format(msgs.locale, "savedSessionOverview", nil)
+}
+
+// OverviewFailures says "Failures by cause · latest example"
+// in the language the app shows.
+func OverviewFailures() string {
+	return i18n.Say(func(l string) string { return In(l).OverviewFailures() })
+}
+
+// OverviewFailures says "Failures by cause · latest example"
+// in the language of msgs.
+func (msgs Messages) OverviewFailures() string {
+	return Catalog.Format(msgs.locale, "overviewFailures", nil)
+}
+
+// OverviewConnection says "Connection failure"
+// in the language the app shows.
+func OverviewConnection() string {
+	return i18n.Say(func(l string) string { return In(l).OverviewConnection() })
+}
+
+// OverviewConnection says "Connection failure"
+// in the language of msgs.
+func (msgs Messages) OverviewConnection() string {
+	return Catalog.Format(msgs.locale, "overviewConnection", nil)
+}
+
+// OverviewTraffic says "Timeline"
+// in the language the app shows.
+func OverviewTraffic() string {
+	return i18n.Say(func(l string) string { return In(l).OverviewTraffic() })
+}
+
+// OverviewTraffic says "Timeline"
+// in the language of msgs.
+func (msgs Messages) OverviewTraffic() string {
+	return Catalog.Format(msgs.locale, "overviewTraffic", nil)
+}
+
+// TimelinePeak says "Peak"
+// in the language the app shows.
+func TimelinePeak() string {
+	return i18n.Say(func(l string) string { return In(l).TimelinePeak() })
+}
+
+// TimelinePeak says "Peak"
+// in the language of msgs.
+func (msgs Messages) TimelinePeak() string {
+	return Catalog.Format(msgs.locale, "timelinePeak", nil)
+}
+
+// PercentileComparison says "Latency · current above baseline · each pair scaled separately"
+// in the language the app shows.
+func PercentileComparison() string {
+	return i18n.Say(func(l string) string { return In(l).PercentileComparison() })
+}
+
+// PercentileComparison says "Latency · current above baseline · each pair scaled separately"
+// in the language of msgs.
+func (msgs Messages) PercentileComparison() string {
+	return Catalog.Format(msgs.locale, "percentileComparison", nil)
+}
+
+// OverviewTrafficKey says "Red: failed requests"
+// in the language the app shows.
+func OverviewTrafficKey() string {
+	return i18n.Say(func(l string) string { return In(l).OverviewTrafficKey() })
+}
+
+// OverviewTrafficKey says "Red: failed requests"
+// in the language of msgs.
+func (msgs Messages) OverviewTrafficKey() string {
+	return Catalog.Format(msgs.locale, "overviewTrafficKey", nil)
+}
+
+// OverviewBucketLabel says "{time} · {requests} · {errors}"
+// in the language the app shows.
+func OverviewBucketLabel(time_ string, requests string, errors string) string {
+	return i18n.Say(func(l string) string { return In(l).OverviewBucketLabel(time_, requests, errors) })
+}
+
+// OverviewBucketLabel says "{time} · {requests} · {errors}"
+// in the language of msgs.
+func (msgs Messages) OverviewBucketLabel(time_ string, requests string, errors string) string {
+	return Catalog.Format(msgs.locale, "overviewBucketLabel", map[string]any{"time": time_, "requests": requests, "errors": errors})
+}
+
+// OverviewNoTimes says "No timestamps in this scope"
+// in the language the app shows.
+func OverviewNoTimes() string {
+	return i18n.Say(func(l string) string { return In(l).OverviewNoTimes() })
+}
+
+// OverviewNoTimes says "No timestamps in this scope"
+// in the language of msgs.
+func (msgs Messages) OverviewNoTimes() string {
+	return Catalog.Format(msgs.locale, "overviewNoTimes", nil)
+}
+
+// OverviewNoFailures says "No failures in this scope"
+// in the language the app shows.
+func OverviewNoFailures() string {
+	return i18n.Say(func(l string) string { return In(l).OverviewNoFailures() })
+}
+
+// OverviewNoFailures says "No failures in this scope"
+// in the language of msgs.
+func (msgs Messages) OverviewNoFailures() string {
+	return Catalog.Format(msgs.locale, "overviewNoFailures", nil)
+}
+
+// OverviewNoDurations says "No recorded durations"
+// in the language the app shows.
+func OverviewNoDurations() string {
+	return i18n.Say(func(l string) string { return In(l).OverviewNoDurations() })
+}
+
+// OverviewNoDurations says "No recorded durations"
+// in the language of msgs.
+func (msgs Messages) OverviewNoDurations() string {
+	return Catalog.Format(msgs.locale, "overviewNoDurations", nil)
+}
+
+// OverviewFiltered says "Current filter · {count} captures"
+// in the language the app shows.
+func OverviewFiltered(count int) string {
+	return i18n.Say(func(l string) string { return In(l).OverviewFiltered(count) })
+}
+
+// OverviewFiltered says "Current filter · {count} captures"
+// in the language of msgs.
+func (msgs Messages) OverviewFiltered(count int) string {
+	return Catalog.Format(msgs.locale, "overviewFiltered", map[string]any{"count": count})
+}
+
 // ExpandSourcePaths says "Show paths for {host}"
 // in the language the app shows.
 func ExpandSourcePaths(host string) string {

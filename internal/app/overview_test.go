@@ -1,9 +1,34 @@
 package app
 
 import (
+	"slices"
 	"strings"
 	"testing"
+	"time"
 )
+
+func TestOverviewScatter(t *testing.T) {
+	s := buildOverview([]flow{{id: 1}, {id: 9, status: 200, bytes: 1024, path: "/shop?page=1"}, {id: 11, millis: 300, conn: conn{error: "offline"}}})
+	if !slices.Equal(s.points, []capturePoint{{id: 9, index: 1, bytes: 1024, status: 200, path: "/shop"}, {id: 11, index: 2, millis: 300, failed: true}}) {
+		t.Fatalf("scatter: %v", s.points)
+	}
+	lo, hi := scatterCoords(0, 512), scatterCoords(100, 1024)
+	b := scatterBox{lo.X, hi.X, lo.Y, hi.Y, true}
+	if !b.contains(scatterCoords(0, 1024)) || b.contains(scatterCoords(101, 1024)) || b.contains(scatterCoords(100, 511)) {
+		t.Fatal("scatter brush bounds")
+	}
+}
+
+func TestOverviewTimeSelection(t *testing.T) {
+	start := time.Unix(100, 0)
+	rows := []flow{{at: start}, {at: start.Add(3 * time.Second)}, {at: start.Add(time.Second), status: 500}, {at: start.Add(3*time.Second - time.Nanosecond), status: 200}, {}}
+	all := buildOverview(rows)
+	w := all.interval(2, 1)
+	s := overviewRowsAt(len(rows), func(i int) flow { return rows[i] }, w)
+	if s.captures != 2 || s.errors != 1 || s.failures[2].latest.index != 2 || !strings.Contains(workspaceApp().overviewReport(s), w.label()) {
+		t.Fatalf("incorrect reverse selection or original index: %+v", s)
+	}
+}
 
 func TestBuildOverviewCountsAppsDomainsStatusesAndBytes(t *testing.T) {
 	flows := []flow{
@@ -23,6 +48,63 @@ func TestBuildOverviewCountsAppsDomainsStatusesAndBytes(t *testing.T) {
 	}
 	if stats.statuses[1] != 1 || stats.statuses[3] != 1 || stats.statuses[5] != 1 || stats.statuses[0] != 0 {
 		t.Fatalf("statuses: %v", stats.statuses)
+	}
+}
+
+func TestOverviewGroupsFailuresAndRanksAcrossTime(t *testing.T) {
+	start := time.Unix(100, 0)
+	stats := buildOverview([]flow{
+		{id: 1, status: 503, at: start.Add(2 * time.Second), millis: 72},
+		{id: 2, status: 503, at: start, millis: 6, bytes: 73},
+		{id: 3, status: 502, conn: conn{error: "refused"}, resError: "cut", at: start},
+		{id: 4, status: 404, at: start, millis: 50},
+		{id: 5, status: 200, path: "/slow?page=1", millis: 1200, at: start.Add(2 * time.Second)},
+		{id: 6, status: 200, reqError: "cut", millis: 7},
+	})
+	if stats.errors != 5 || stats.failures[0].latest.id != 3 || stats.failures[1].latest.id != 4 || stats.failures[2].count != 2 || stats.failures[2].latest.id != 1 || stats.failures[4].count != 1 {
+		t.Fatalf("failure groups: %+v", stats.failures)
+	}
+	if !slices.Equal(stats.buckets, []overviewBucket{{total: 3, failed: 3, incomplete: 1, bytes: 73}, {}, {total: 2, failed: 1}}) {
+		t.Fatalf("time buckets: %v", stats.buckets)
+	}
+	if len(stats.slowest) != 5 || stats.slowest[0].label != "/slow" || stats.slowest[4].id != 2 {
+		t.Fatalf("ranking: %v", stats.slowest)
+	}
+	report := workspaceApp().overviewReport(stats)
+	if strings.Contains(report, "/slow") || !strings.Contains(report, "HTTP 5xx: 2") || !strings.Contains(report, "1,200 ms") {
+		t.Fatal("report must include aggregate causes and durations without paths")
+	}
+}
+
+func TestOverviewInspectFilteredAndHistoricalRequests(t *testing.T) {
+	a := workspaceApp()
+	tt := newTester(t, a.view, 1280, 800)
+	click := func(label string) {
+		t.Helper()
+		if err := tt.Click(label); err != nil {
+			t.Fatal(err)
+		}
+		step(tt)
+	}
+	click("Search host or path")
+	tt.Type("login")
+	step(tt)
+	click("Overview")
+	click("Filtered")
+	if !tt.HasText("Current filter · 1 captures") || tt.HasText("Inspect #1") {
+		t.Fatalf("filtered scope: %q, visible %v, texts %v", a.query, a.visible, tt.Texts())
+	}
+	click("Inspect #2")
+	if a.page != pageLive || a.pickedID != 2 || a.query != "login" {
+		t.Fatal("lost the filtered capture")
+	}
+	item := a.sessions.keep(sessionFrom([]flow{{id: 2, status: 200}, {id: 1, status: 503, millis: 1200}}, nil))
+	a.selectSession(item.key)
+	step(tt)
+	click("Session overview")
+	click("Inspect #1")
+	if a.page != pageSession || item.picked != 1 || item.overview || a.pickedID != 2 || a.query != "login" || a.flows[0].status != 200 {
+		t.Fatal("historical drill-down changed the live table or selected a live ID")
 	}
 }
 

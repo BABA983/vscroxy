@@ -87,6 +87,19 @@ func analyzePerformance(items []runner.Attempt) (latencyGroup, []latencyGroup, m
 	return all, groups[:min(10, len(groups))], reasons
 }
 
+// Fixed millisecond boundaries keep the bins comparable across runs.
+var latencyCuts = [...]int64{50, 100, 250, 500, 1000, 3000}
+
+func latencyCounts(sorted []int64) [len(latencyCuts) + 1]int {
+	var counts [len(latencyCuts) + 1]int
+	for i, limit := range latencyCuts {
+		counts[i], _ = slices.BinarySearch(sorted, limit)
+		sorted = sorted[counts[i]:]
+	}
+	counts[len(latencyCuts)] = len(sorted)
+	return counts
+}
+
 func reportPerformance(t *ui.Theme, items []runner.Attempt) {
 	all, ranking, reasons := analyzePerformance(items)
 	if len(all.samples) == 0 {
@@ -107,8 +120,28 @@ func reportPerformance(t *ui.Theme, items []runner.Attempt) {
 				ui.Box().Style(style.Height(style.Fill), style.Width(style.Percent(100*fraction)), style.Background(ink))
 			})
 		}
-		ui.Row().Style(style.Align(style.Start), style.Gap(t.Space(uikit.SpaceXL))).Children(func() {
-			ui.Column().Style(style.Grow(3), style.Basis(0), style.MinWidth(0), style.Gap(0)).Children(func() {
+		counts := latencyCounts(all.samples)
+		peak := slices.Max(counts[:])
+		uikit.BodyStrong(locales.ReportLatencyDistribution() + " · ms")
+		ui.Row().Style(style.Gap(t.Space(uikit.SpaceM))).Children(func() {
+			var start int64
+			for i, count := range counts {
+				label := fmt.Sprintf("≥%d", start)
+				if i < len(latencyCuts) {
+					label = fmt.Sprintf("%d–%d", start, latencyCuts[i]-1)
+					start = latencyCuts[i]
+				}
+				ui.Column().Style(style.Grow(1), style.Basis(0), style.Align(style.Center), style.Gap(t.Space(uikit.SpaceS))).Children(func() {
+					uikit.Small(strconv.Itoa(count))
+					ui.Column().Style(style.Width(style.Fill), style.Height(2*uikit.HeightRow), style.Justify(style.End), style.Background(uikit.P.Muted), style.Radius(uikit.RadiusInner), style.Overflow(style.Clip)).Children(func() {
+						ui.Box().Style(style.Width(style.Fill), style.Height(style.Percent(100*float32(count)/float32(peak))), style.Background(uikit.P.Socket))
+					})
+					uikit.Meta(label)
+				})
+			}
+		})
+		ui.Row().Style(style.Wrap(true), style.Align(style.Start), style.Gap(t.Space(uikit.SpaceXL))).Children(func() {
+			ui.Column().Style(style.Grow(3), style.Basis(5*uikit.CardKeyWidth+uikit.WidthWide), style.MinWidth(0), style.Gap(0)).Children(func() {
 				uikit.BodyStrong(locales.ReportRanking()).Style(style.Margin(0, 0, t.Space(uikit.SpaceM), 0))
 				for i := -1; i < len(ranking); i++ {
 					ui.Row().Style(style.Height(uikit.HeightTabs), style.Align(style.Center), style.Gap(t.Space(uikit.SpaceL)), style.BorderColor(uikit.P.Border), style.BorderWidth(0, 0, uikit.HairlineWidth, 0)).Children(func() {
@@ -127,8 +160,7 @@ func reportPerformance(t *ui.Theme, items []runner.Attempt) {
 					})
 				}
 			})
-			ui.Divider()
-			ui.Column().Style(style.Grow(1), style.Basis(0), style.MinWidth(0), style.Gap(t.Space(uikit.SpaceL))).Children(func() {
+			ui.Column().Style(style.Grow(1), style.Basis(uikit.WidthWide), style.MinWidth(0), style.Gap(t.Space(uikit.SpaceL))).Children(func() {
 				uikit.BodyStrong(locales.ReportReasons())
 				if all.failed == 0 {
 					uikit.Hint(locales.ReportNoFailures())

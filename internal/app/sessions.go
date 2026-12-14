@@ -35,6 +35,7 @@ type savedSession struct {
 	query           string
 	side, tab       int
 	reveal          bool
+	overview        bool
 	reader          *editor.State
 	jobs            chan sessionFile
 	results         chan error
@@ -202,6 +203,7 @@ func (s *sessionWorkspace) remove(key string) error {
 // closeTab keeps the saved session but releases its payloads.
 func (item *savedSession) closeTab() {
 	item.open, item.reader, item.picked = false, nil, 0
+	item.overview = false
 	if item.path != "" && !item.loading {
 		item.data.Flows, item.data.Frames, item.loaded = nil, nil, false
 	}

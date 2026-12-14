@@ -3678,12 +3678,10 @@ func (a *app) sessionsRows(t *ui.Theme) {
 		})
 	})
 	uikit.SidebarButton(locales.OpenSession(), locales.OpenHistoricalSessionFilesWithout(), clockIcon, false).Style(style.TextColor(uikit.P.MutedForeground)).OnClick(act(a.openSession))
-	save := a.sessionSaveAction()
-	uikit.SidebarButton(save.label, save.hint(), saveIcon, false).Style(style.TextColor(uikit.P.MutedForeground)).Disabled(!save.enabled).OnClick(act(func() {
-		if save.enabled {
-			save.run()
-		}
-	}))
+	ui.DynamicOn(see(func() bool { return len(a.flows) > 0 }), func(enabled bool) {
+		save := a.sessionSaveAction()
+		uikit.SidebarButton(save.label, save.hint(), saveIcon, false).Style(style.TextColor(uikit.P.MutedForeground)).Disabled(!enabled).OnClick(act(save.run))
+	})
 }
 
 // trafficRows are the scopes the traffic list narrows to, each with what it

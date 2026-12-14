@@ -705,6 +705,11 @@ func TestSessionsSidebarOffersSaveBesideOpen(t *testing.T) {
 	if !a.sessionSaveAction().enabled {
 		t.Fatal("Save session… stayed disabled with captured traffic")
 	}
+	step(tt)
+	if err := tt.Click(locales.SaveSession()); err != nil {
+		t.Fatal(err)
+	}
+	waitForText(t, a, tt, locales.SavedSessionOverview())
 }
 
 // The Sessions empty state offers Save session… as its second action too.

@@ -39,6 +39,7 @@ const (
 	sessionLoading
 	sessionOpen
 	sessionComparing
+	sessionOverview
 )
 
 // sessionStageOf reports which view the sessions page shows and names the
@@ -56,6 +57,9 @@ func (a *app) sessionStageOf() sessionStage {
 	if s.comparing && s.left != nil && len(item.data.Flows) > 0 {
 		return sessionStage{key: item.key, state: sessionComparing}
 	}
+	if item.overview {
+		return sessionStage{key: item.key, state: sessionOverview}
+	}
 	return sessionStage{key: item.key, state: sessionOpen}
 }
 
@@ -70,6 +74,8 @@ func (a *app) sessionsView(t *ui.Theme) {
 				a.sessionsLoading(t)
 			case sessionComparing:
 				a.sessionsComparison(t, s.current())
+			case sessionOverview:
+				savedOverview(t, s.current())
 			default:
 				a.sessionsOpen(t, s.current())
 			}
@@ -119,6 +125,38 @@ func (a *app) sessionsComparison(t *ui.Theme, item *savedSession) {
 	left, right := *s.left, item.data.Flows[min(item.picked, len(item.data.Flows)-1)].flow()
 	left.id, right.id = 1, 2
 	s.comparison.compare(left, right, [2]string{s.leftLabel, item.data.Title}, &a.diffSplit, nil, nil)
+}
+
+func savedOverview(t *ui.Theme, item *savedSession) {
+	ui.Row().Style(style.Align(style.Center), style.Gap(t.Space(uikit.SpaceL)), style.Padding(t.Space(uikit.SpaceM))).Children(func() {
+		uikit.CompactButton(locales.BackToSession()).OnClick(act(func() { item.overview = false }))
+		uikit.BodyStrong(item.data.Title).Style(style.SingleLine(true), style.MinWidth(0), style.Grow(1))
+		uikit.Meta(locales.HistoricalReadOnlyPayloads())
+	})
+	at := func(i int) flow {
+		// Summaries don't need the payloads. Avoid decoding saved binary bodies.
+		f := item.data.Flows[i]
+		f.ReqSize = max(f.ReqSize, len(f.ReqBytes), len(f.ReqBody))
+		f.ReqBytes, f.ResBytes = nil, nil
+		row := f.flow()
+		row.reqWire = f.ReqSize
+		return row
+	}
+	selection := newTimelineSelection()
+	all := overviewRowsAt(len(item.data.Flows), at, overviewWindow{})
+	ui.DynamicOn(selection.window.Get, func(w overviewWindow) {
+		stats := all
+		if !w.from.IsZero() {
+			stats = overviewRowsAt(len(item.data.Flows), at, w)
+		}
+		// A saved capture number can also exist in Live. Stay in the saved reader.
+		overviewBody(t, all, stats, selection, locales.OverviewScopeSession(all.captures), func(row overviewRequest) {
+			item.picked, item.reveal, item.overview = row.index, false, false
+			if !item.data.Flows[row.index].matches(item.data.Notes, item.query) {
+				item.query = ""
+			}
+		})
+	})
 }
 
 // sessionsOpen is a loaded session: its title and notes, its exchanges and
@@ -219,7 +257,11 @@ func (a *app) sessionExchanges(t *ui.Theme, item *savedSession) {
 	ui.Column().Style(style.Width(see(func() float32 { return min(340, a.contentWidth()*0.36) })), style.Height(style.Fill), style.Padding(t.Space(uikit.SpaceM)), style.Gap(t.Space(uikit.SpaceXS))).Children(func() {
 		query := uikit.Input(bound(&item.query))
 		query.Placeholder(locales.UrlStatusOrNote()).Label(locales.SearchSession()).Style(style.Width(style.Fill))
-		uikit.Meta(see(func() string { return locales.ExchangesCount(len(item.data.Flows)) }))
+		ui.Row().Style(style.Align(style.Center)).Children(func() {
+			uikit.Meta(see(func() string { return locales.ExchangesCount(len(item.data.Flows)) }))
+			ui.Spacer()
+			uikit.CompactButton(locales.SavedSessionOverview()).OnClick(act(func() { item.overview = true }))
+		})
 		uikit.DataList(see(func() []int { return sessionExchangeRows(item) }), func(i int) int { return i }, func(i int, row ui.ListRow) {
 			a.sessionExchangeRow(t, item, i)
 		}).Select(bound(&item.picked)).Label(locales.SearchSession()).Style(style.Grow(1), style.MinHeight(0)).
@@ -245,7 +287,13 @@ func (a *app) sessionExchangeRow(t *ui.Theme, item *savedSession, i int) {
 			uikit.Glyph(pinIcon)
 		})
 		uikit.DataMeta(cmp.Or(f.Method, "—")).Style(style.Width(46), style.TextColor(uikit.MethodColor(f.Method, t)))
-		uikit.Caption(strconv.Itoa(f.Status)).Style(style.Width(30), style.TextColor(uikit.StatusColor(f.Status, t)))
+		status, ink := strconv.Itoa(f.Status), uikit.StatusColor(f.Status, t)
+		if f.ConnectionError != "" {
+			status, ink = locales.Failed(), t.Danger
+		} else if f.Status == 0 {
+			status = "—"
+		}
+		uikit.Caption(status).Style(style.Width(uikit.HeightBar), style.TextColor(ink))
 		uikit.Meta(cmp.Or(f.URL, f.Path)).Style(style.SingleLine(true), style.Grow(1), style.MinWidth(0))
 		ui.Show(see(func() bool {
 			_, ok := highlightColor(item.data.Flows[i].Color)

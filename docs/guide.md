@@ -452,6 +452,13 @@ Select multiple rows to pin, mark, save or export them from the selection
 bar. With exactly two rows you can also compare them. Filtering removes
 hidden rows from the selection.
 
+**Overview** shows the whole session, the filtered table or just the selected
+rows. The chart counts timestamped requests in equal intervals, with failures
+in red. Inspect one of the five slowest requests or the latest example of each
+failure type. Connection failures take precedence over HTTP status and body
+errors so each request counts once. In a saved session, **Session overview**
+opens the same analysis and keeps inspection inside the historical tab.
+
 The table starts with the capture number and whole URL, followed by method,
 app, status, duration and size. Search and protocol chips occupy separate rows;
 **Rules** and **Layout** are directly accessible in the toolbar. A click on a
@@ -2551,8 +2558,21 @@ session only and is not part of a saved capture session.
 
 ### Overview dashboard
 
-**Overview** in the TRAFFIC sidebar summarizes the whole session, or the current
-table selection after choosing **Selection**. It shows the capture count,
+**Overview** in the TRAFFIC sidebar summarizes the whole session, the filtered
+table, or the current selection. The timeline starts with total requests as a curve
+and failures as red bars. Select a summary metric to plot response bytes, errors
+or incomplete bodies instead. Click one interval or drag across several to narrow
+the statistics, rankings and Markdown report. **Reset** restores the full
+time range without changing the table filters. Saved sessions have their own
+timeline. Only requests with timestamps appear in a time range.
+
+The scatter plot places slower requests farther right and larger responses
+higher up. Both axes use logarithmic spacing. Click a point or drag a rectangle
+to list matching captures by response size, including overlapping points.
+Open a capture from the adjacent list. Click empty space to clear just this
+selection, keeping the time range and report unchanged.
+
+The dashboard shows the capture count,
 response bytes, errors and incomplete bodies; top apps and domains with share
 bars (apps by captures, domains by response bytes); status classes 1xx–5xx plus
 exchanges without a response; and request, response and total bytes. Session
@@ -2561,10 +2581,25 @@ scope counts every retained capture, not just the rows a view filter shows;
 report** copies a Markdown document, and **Export Markdown report…** saves it as
 `.md`. The report names its scope and generation time, lists the top ten apps
 and domains, every non-empty status class and the bandwidth totals, and escapes
-pipes in names so its tables stay valid. The dashboard is read-only and is not
-part of a saved session.
+pipes in names so its tables stay valid.
 
 ## Requests
+
+In **Run report → Trends & comparison**, the failure heatmap groups runs of
+the same collection by request. Rows with failures in more runs come first.
+Each cell shows failures over executed attempts. Green means all passed, deeper
+red means a higher failure rate, ↷ means skipped, and — means absent. Click an
+executed cell to focus its request and use that run as the comparison baseline.
+Clicking the current run keeps the existing baseline.
+
+The paired bars compare the current run (top) with the baseline (bottom).
+Each percentile uses its own scale. A positive delta means the current run
+was slower. Switch the main chart between the latency band, pass rate
+(failure ratio for a single request), and average duration without changing
+the baseline. The latency band shows P50, P95 and P99 per run for the selected request or
+the whole collection. It includes failed attempts, excludes skipped attempts
+and leaves gaps where nothing ran. Hover to read all three values or click a
+run to compare it with the current one.
 
 **New request** opens a request in the content area, one at a time. Other open
 requests wait in the sidebar: new ones under **Unsaved** at the top of
