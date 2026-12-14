@@ -611,22 +611,29 @@ func (a *app) captureTableRegionFor(view *captureView) {
 	ui.Column().Style(style.Width(style.Fill), style.Height(style.Fill)).Children(func() {
 		// The bulk bar appears with the second chosen row and goes with it;
 		// Compare needs exactly two.
-		ui.Show(seeing(func() bool { return chosen.Len() > 1 }), func() {
+		ui.Show(seeing(func() bool { return chosen.Len() > 1 && (!a.views.split || a.views.activeView() == view) }), func() {
 			ui.Row().Style(style.Height(uikit.HeightControl), style.Padding(0, ui.Untrack(c.Theme).Space(uikit.SpaceM)), style.Gap(ui.Untrack(c.Theme).Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
 				uikit.Caption(see(func() string { return locales.SelectedCount(chosen.Len()) })).Style(style.FontWeight(500), style.Grow(1))
 				ui.Show(seeing(func() bool { return chosen.Len() == 2 }), func() {
 					uikit.SecondaryButton(locales.Compare()).Disabled(see(func() bool { return !pick(a.actions(), "compare.two").enabled })).
 						OnClick(act(func() { a.runAction("compare.two") }))
 				})
-				uikit.PrimaryButton(locales.ReplaySelected()).Disabled(see(func() bool { return !pick(a.actions(), "flow.replay-advanced").enabled })).
+				uikit.SecondaryButton(locales.ReplaySelected()).Disabled(see(func() bool { return !pick(a.actions(), "flow.replay-advanced").enabled })).
 					OnClick(act(func() { a.runAction("flow.replay-advanced") }))
-				uikit.MoreMenu(locales.Export(), func(m *ui.Menu) {
+				uikit.MoreMenu(locales.CaptureSelectionActions(), func(m *ui.Menu) {
+					if a.views.split && a.views.activeView() != view {
+						return
+					}
+					actions := a.actions()
+					rows := a.selectedFlows()
 					actionMenu(m, []action{
-						pick(a.actions(), "capture.export-chosen"),
-						pick(a.actions(), "capture.export-chosen-csv"),
+						pick(actions, "flow.pin"), markSubmenu(actions),
+						do("flow.save-chosen", locales.SaveRequestsEllipsis(len(rows)), func() { a.openCollectionSave(rows) }).in("save"),
+						pick(actions, "capture.export-chosen").in("export"),
+						pick(actions, "capture.export-chosen-csv").in("export"),
 					})
 				})
-				uikit.LinkButton(locales.ClearSelection()).OnClick(act(func() { a.chosen.Clear() }))
+				uikit.LinkButton(locales.ClearSelection()).OnClick(act(func() { chosen.Clear() }))
 			})
 		})
 		a.tableFor(view)

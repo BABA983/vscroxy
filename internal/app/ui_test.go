@@ -3970,6 +3970,59 @@ func TestCaptureFeedbackIsTransientAndComplete(t *testing.T) {
 	}
 }
 
+func TestCaptureSourcePathScope(t *testing.T) {
+	a := workspaceApp()
+	const host = "api.example.com:8080"
+	a.flows = []flow{
+		{id: 1, host: host, path: "/items?page=1", method: "GET"},
+		{id: 2, host: host, path: "/items?page=2", method: "POST"},
+		{id: 3, host: host, path: "/items/"},
+		{id: 4, host: host, path: "/Items"},
+		{id: 5, host: "api.example.com:8081", path: "/items"},
+	}
+	a.recount()
+	a.toggleSourcePaths(host)
+	if len(a.sourcePaths) != 3 || a.sourcePaths[0] != (domain{name: "/items", n: 2}) {
+		t.Fatalf("grouped paths: %v", a.sourcePaths)
+	}
+	a.filterAny, a.filterTriage.Host = true, "other.example.com"
+	a.goTo("endpoint:" + host + "/items")
+	if !slices.Equal(a.visible, []int{0, 1}) || a.filterTriage.Host != "" {
+		t.Fatalf("path scope: %v, filters: %+v", a.visible, a.filterTriage)
+	}
+	file := a.file(filepath.Join(t.TempDir(), "capture-filters.json"))
+	view := captureView{captureConditions: captureConditions{triage: a.filterTriage}}
+	if err := writeCaptureFilters(file, []savedCaptureFilter{view.saved("Items")}); err != nil {
+		t.Fatal(err)
+	}
+	filters, err := loadCaptureFilters(file)
+	if err != nil || len(filters) != 1 || filters[0].Triage.Endpoint != host+"/items" {
+		t.Fatalf("saved path scope: %v, %v", filters, err)
+	}
+	a.goTo("host:api.example.com:8081")
+	if !slices.Equal(a.visible, []int{4}) {
+		t.Fatalf("switching hosts left the path active: %v", a.visible)
+	}
+}
+
+func TestCaptureBulkFocusSurvivesFiltering(t *testing.T) {
+	a := workspaceApp()
+	a.flows = append(a.flows, flow{id: 3, path: "/third"}, flow{id: 4, path: "/fourth"})
+	a.chosen.Replace(1, 3, 4)
+	a.picked, a.pickedID = 0, 1
+	a.visible = []int{1, 2, 3}
+	a.restoreSelection()
+	a.pruneChosen()
+	a.choosePicked()
+	if a.pickedID != 3 || a.chosen.Len() != 2 || !a.chosen.Has(3) || !a.chosen.Has(4) {
+		t.Fatalf("focus %d, selected %v", a.pickedID, a.chosen.Keys())
+	}
+	menu := a.flowActions(a.flows[2])
+	if !pick(menu, "flow.save-chosen").enabled || pick(menu, "flow.save-request").id != "" || pick(menu, "flow.edit").id != "" {
+		t.Fatal("multi-selection menu must only offer actions for the whole selection")
+	}
+}
+
 func TestCaptureSelectionFollowsKeysAndExcludesHiddenRows(t *testing.T) {
 	a := workspaceApp()
 	tt := newTester(t, a.view, 960, 600)
@@ -7135,11 +7188,11 @@ func TestStackedInspectorSplitStopsAtTheRequestMinimum(t *testing.T) {
 
 func TestCaptureSelectionShowsListAndWindowFocus(t *testing.T) {
 	// Expected colors are the design's Light/Dark values, not read from
-	// uikit: the selected row is a wash of Info, deeper while the list has
+	// uikit: the selected row is a wash of ink, deeper while the list has
 	// the focus. No bar marks its leading edge.
 	looks := map[bool][2][3]int{
-		false: {{223, 234, 236}, {215, 228, 233}},
-		true:  {{31, 41, 41}, {36, 47, 49}},
+		false: {{231, 234, 230}, {223, 226, 222}},
+		true:  {{32, 38, 34}, {39, 46, 41}},
 	}
 	for _, dark := range []bool{false, true} {
 		t.Run(fmt.Sprintf("dark=%t", dark), func(t *testing.T) {

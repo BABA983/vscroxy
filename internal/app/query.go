@@ -38,6 +38,7 @@ type queryKey struct {
 var queryKeys = []queryKey{
 	{name: "app", text: true, def: '=', field: func(a *app) *string { return &a.filterTriage.Client }},
 	{name: "host", text: true, def: '=', field: func(a *app) *string { return &a.filterTriage.Host }},
+	{name: "endpoint", field: func(a *app) *string { return &a.filterTriage.Endpoint }},
 	{name: "ip", text: true, def: '=', field: func(a *app) *string { return &a.filterTriage.IP }},
 	{name: "query", text: true, def: '~', field: func(a *app) *string { return &a.filterTriage.Query }},
 	{name: "status", field: func(a *app) *string { return &a.filterStatus }, check: checkStatus},
@@ -64,6 +65,8 @@ func queryKeyHint(name string) string {
 		return locales.QueryKeyApp()
 	case "host":
 		return locales.QueryKeyHost()
+	case "endpoint":
+		return locales.QueryKeyEndpoint()
 	case "ip":
 		return locales.QueryKeyIP()
 	case "query":

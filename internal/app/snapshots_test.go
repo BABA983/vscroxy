@@ -2028,7 +2028,7 @@ func snapshotStates(t *testing.T) []snapshot {
 		{name: "inspector-menu", act: click("Inspector options"), menu: "Replay"},
 		{name: "request-menu", setup: draft, act: click("Request options"), menu: "Copy as cURL"},
 		{name: "capture-copy-menu", act: click("Copy as…"), menu: "Markdown table"},
-		{name: "capture-selection-csv", setup: func(a *app) { a.chosen.Add(2) }, act: click("Export…"), want: "Export chosen CSV…"},
+		{name: "capture-selection-csv", setup: func(a *app) { a.chosen.Add(2) }, act: click("Actions for selected requests"), want: "Export chosen CSV…"},
 		{name: "collection-folder-menu", setup: func(a *app) {
 			a.page = pageRequest
 			a.requests[0].Examples = []request.Example{{ID: "e", Name: "Two projects", Status: 200, Body: "[]"}}

@@ -443,6 +443,15 @@ method, scheme and URL.
 
 ## The table
 
+Expand a host in **Domains** to see its busiest paths. Ports stay separate.
+Requests with different methods or query strings share a path, but `/items`
+and `/items/` are separate. Select a path to narrow the table, then remove
+its filter chip to return to the previous search.
+
+Select multiple rows to pin, mark, save or export them from the selection
+bar. With exactly two rows you can also compare them. Filtering removes
+hidden rows from the selection.
+
 The table starts with the capture number and whole URL, followed by method,
 app, status, duration and size. Search and protocol chips occupy separate rows;
 **Rules** and **Layout** are directly accessible in the toolbar. A click on a

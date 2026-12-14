@@ -1,5 +1,10 @@
 {
   "@@locale": "en",
+  "expandSourcePaths": "Show paths for {host}",
+  "collapseSourcePaths": "Hide paths for {host}",
+  "moreSourcePaths": "Show more paths",
+  "queryKeyEndpoint": "Exact host:port/path",
+  "captureSelectionActions": "Actions for selected requests",
   "captureListeningAt": "Listening on {address}",
   "captureHttpsSeen": "HTTPS · Decrypted requests observed",
   "captureHttpsUnseen": "HTTPS · No decrypted requests observed",

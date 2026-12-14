@@ -1,5 +1,10 @@
 {
   "@@locale": "zh-Hans",
+  "expandSourcePaths": "展开 {host} 的路径",
+  "collapseSourcePaths": "收起 {host} 的路径",
+  "moreSourcePaths": "显示更多路径",
+  "queryKeyEndpoint": "精确匹配主机、端口和路径，忽略查询参数",
+  "captureSelectionActions": "批量操作所选请求",
   "captureListeningAt": "正在监听 {address}",
   "captureHttpsSeen": "HTTPS · 已观察到解密请求",
   "captureHttpsUnseen": "HTTPS · 尚未观察到解密请求",

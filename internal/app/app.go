@@ -366,6 +366,8 @@ type app struct {
 	// list whole rather than its five busiest.
 	sourcesApps bool
 	sourcesAll  bool
+	pathsHost   string
+	sourcePaths []domain
 	// regions are the sidebar's foldable regions and whether each is open,
 	// built on first use from shutRegions, which settings carries.
 	regions     map[string]*ui.Signal[bool]
@@ -2220,6 +2222,10 @@ func (a *app) shows(f *flow, match func(string) bool) bool {
 	if client, ok := strings.CutPrefix(a.filter, "client:"); ok && f.process != client {
 		return false
 	}
+	// A tree branch is a scope, even when content conditions use OR.
+	if endpoint := a.filterTriage.Endpoint; endpoint != "" && (f.kind == "connect" || f.host+f.sourcePath() != endpoint) {
+		return false
+	}
 	if !match(f.host + f.path) {
 		return false
 	}
@@ -2232,11 +2238,19 @@ func (a *app) shows(f *flow, match func(string) bool) bool {
 // restoreSelection maps the stable choice to the table's current row index.
 func (a *app) restoreSelection() {
 	// Resolve the identity only after all filters and sorting have finished.
-	// If it disappeared, choose the nearest surviving row, or none.
+	// If focus disappeared, keep the selection before falling back to a neighbour.
 	for row, at := range a.visible {
 		if a.flows[at].id == a.pickedID {
 			a.picked = row
 			return
+		}
+	}
+	if a.chosen != nil && a.chosen.Len() > 1 {
+		for row, at := range a.visible {
+			if id := a.flows[at].id; a.chosen.Has(id) {
+				a.picked, a.pickedID = row, id
+				return
+			}
 		}
 	}
 	a.pickedID = 0
@@ -3267,7 +3281,11 @@ func (a *app) goTo(choice string) {
 	}
 	a.openPageTab(pageLive, tabOpen{})
 	if host, ok := strings.CutPrefix(choice, "host:"); ok {
+		a.filterTriage.Endpoint = ""
 		a.filterTriage.Host = host
+	} else if endpoint, ok := strings.CutPrefix(choice, "endpoint:"); ok {
+		a.filterTriage.Host = ""
+		a.filterTriage.Endpoint = endpoint
 	} else if client, ok := strings.CutPrefix(choice, "client:"); ok {
 		a.filterTriage.Client = textToken(client)
 	} else {
@@ -3744,7 +3762,18 @@ func (a *app) sourcesRows(t *ui.Theme) {
 		if a.sourcesApps {
 			a.clientRow(d)
 		} else {
-			a.hostRow(d)
+			expanded := see(func() bool { return a.pathsHost == d.name })
+			ui.Row().Style(style.Align(style.Center), style.NoShrink(true)).Children(func() {
+				ui.DynamicOn(expanded, func(open bool) {
+					label, icon := locales.ExpandSourcePaths(d.name), statusMoreIcon
+					if open {
+						label, icon = locales.CollapseSourcePaths(d.name), chevronIcon
+					}
+					uikit.RowIconButton(label, label, icon).OnClick(act(func() { a.toggleSourcePaths(d.name) }))
+				})
+				a.hostRow(d)
+			})
+			ui.Show(expanded, func() { a.sourcePathRows(t, d.name) })
 		}
 	})
 	ui.Show(seeing(func() bool {
@@ -3758,11 +3787,35 @@ func (a *app) sourcesRows(t *ui.Theme) {
 	})
 }
 
+func (a *app) sourcePathRows(t *ui.Theme, host string) {
+	const page = 8
+	limit := ui.NewSignal(page)
+	paths := see(func() []domain { return a.sourcePaths })
+	ui.Show(see(func() bool { return len(a.sourcePaths) == 0 }), func() {
+		uikit.Hint(locales.NoHttpEndpointsYet()).Style(style.MarginStart(t.Space(uikit.Space3XL)))
+	})
+	ui.For(func() []domain {
+		rows := paths()
+		return rows[:min(limit.Get(), len(rows))]
+	}, func(d domain) string { return d.name }, func(d domain) {
+		endpoint := host + d.name
+		chosen := see(func() bool { return a.filterTriage.Endpoint == endpoint })
+		row := uikit.SidebarItem("endpoint:"+endpoint, lucide.Route(), d.name, chosen, see(func() bool { return !a.windowBehind }))
+		uikit.Tip(row.Level(2).Style(style.MarginStart(uikit.HeightRowAction+t.Space(uikit.SpaceXL))), endpoint).Children(func() {
+			uikit.Meta(see(func() string { return strconv.Itoa(a.tally.paths[d.name]) })).Style(style.FontFeatures("tnum"))
+		})
+	})
+	ui.Show(func() bool { return len(paths()) > limit.Get() }, func() {
+		uikit.LinkButton(locales.MoreSourcePaths()).OnClick(func() { limit.Set(limit.Peek() + page) })
+	})
+}
+
 // hostRow is one host of the capture: a click narrows the traffic to it, and
 // its menu makes a collection, a recording or a DNS mapping from it.
 func (a *app) hostRow(d domain) {
 	id := "host:" + d.name
-	uikit.ContextMenu(uikit.SidebarItem(id, globeIcon, d.name, see(func() bool { return a.sidebarChoice == id }), see(func() bool { return !a.windowBehind })), func(m *ui.Menu) {
+	row := uikit.SidebarItem(id, globeIcon, d.name, see(func() bool { return a.sidebarChoice == id }), see(func() bool { return !a.windowBehind }))
+	uikit.ContextMenu(uikit.Tip(row.Style(style.Grow(1), style.MinWidth(0)), d.name), func(m *ui.Menu) {
 		actionMenu(m, []action{
 			a.decryptHostAction(d.name),
 			do("collection.from-host", locales.CreateCollection(), func() { a.openCollectionWizard(a.collectionScope(d.name, "")) }).in("edit"),
@@ -3773,7 +3826,7 @@ func (a *app) hostRow(d domain) {
 		ui.Show(seeing(func() bool { return a.filterTriage.Host == textToken(d.name) }), func() {
 			uikit.Tip(uikit.Caption("✓").Style(style.TextColor(style.Palette.Accent)), locales.HostFilterIsActiveRemove())
 		})
-		uikit.Meta(fmt.Sprint(d.n)).Style(style.FontFeatures("tnum"))
+		uikit.Meta(see(func() string { return strconv.Itoa(a.tally.hosts[d.name]) })).Style(style.FontFeatures("tnum"))
 	})
 }
 
@@ -4286,9 +4339,9 @@ func (a *app) trafficTableAt(t *ui.Theme, width float32, view *captureView) {
 	// focus moves to the inspector. Leave the status ink readable on both.
 	selectionTheme := uikit.ListTheme(t, true)
 	pal := uikit.Colors(t)
-	selectionTheme.Accent = pal.Info.Alpha(0.16)
-	selectionTheme.SurfacePressed = pal.Info.Alpha(0.12)
-	selectionTheme.SurfaceHover = pal.Muted
+	selectionTheme.Accent = pal.Foreground.Alpha(0.10)
+	selectionTheme.SurfacePressed = pal.Muted
+	selectionTheme.SurfaceHover = pal.Foreground.Alpha(0.04)
 	// Table's built-in row minimum is eight spacing units and its cells pad
 	// 1.5 units around 15px lines. Scope the 3px unit here only: 24px rows
 	// without shrinking the rest of the application.
@@ -5407,6 +5460,23 @@ func (a *app) flowActions(f flow) []action {
 // cell's value. The row's actions are the same wherever it was clicked.
 func (a *app) flowActionsForCell(f flow, cell string) []action {
 	requests := a.requestActions(f, true)
+	if a.chosen.Len() > 1 && a.chosen.Has(f.id) {
+		chosen := a.selectedFlows()
+		var actions []action
+		if len(chosen) == 2 {
+			actions = append(actions,
+				do("compare.two", locales.Compare(), func() { a.compareTwo(flowTarget(chosen[0]), flowTarget(chosen[1])) }).in("open"),
+				do("compare.in-diff", locales.CompareInDiff(), func() { a.openDiffTabPair(chosen[0], chosen[1]) }).in("open"))
+		}
+		return append(actions,
+			do("diff.add-pool", locales.AddToDiffPool(), func() { a.analysis.addToPool(chosen) }).in("open"),
+			pick(requests, "flow.pin"), markSubmenu(requests),
+			do("flow.save-chosen", locales.SaveRequestsEllipsis(len(chosen)), func() { a.openCollectionSave(chosen) }).in("save"),
+			pick(requests, "collection.from-capture").in("save"),
+			submenu(locales.Copy(), a.captureCopyActions(chosen)...).in("copy"),
+			pick(requests, "flow.replay-advanced").in("copy"),
+			pick(requests, "flow.delete").in("danger"))
+	}
 	target := flowTarget(f)
 	held := a.compare.selected
 	actions := []action{
@@ -5473,38 +5543,13 @@ func (a *app) flowActionsForCell(f flow, cell string) []action {
 	}
 	tools = append(tools, do("flow.map-host", locales.MapThisHost(), func() { a.openDNSRule(hostOnly(f.host), f.process) }).in("host"))
 	tools = append(tools, httpsDecryptionMenu(a, f)...)
-	var saveChosen, compareChosen, diffChosen, poolChosen action
-	// Only a real multi-selection needs the rows; one chosen row is the
-	// ordinary case, and this menu is rebuilt on every change.
-	if a.chosen.Len() > 1 {
-		if chosen := a.selectedFlows(); len(chosen) > 1 {
-			saveChosen = do("flow.save-chosen", locales.SaveRequestsEllipsis(len(chosen)), func() { a.openCollectionSave(chosen) }).in("save")
-		}
-	}
-	if chosen := a.selectedFlows(); len(chosen) > 0 {
-		chosen := slices.Clone(chosen)
-		poolChosen = do("diff.add-pool", locales.AddToDiffPool(), func() { a.analysis.addToPool(chosen) }).in("open")
-	}
-	if a.chosen.Len() == 2 {
-		if chosen := a.selectedFlows(); len(chosen) == 2 {
-			compareChosen = do("compare.two", locales.Compare(), func() {
-				a.compareTwo(flowTarget(chosen[0]), flowTarget(chosen[1]))
-			}).in("open")
-			diffChosen = do("compare.in-diff", locales.CompareInDiff(), func() {
-				a.openDiffTabPair(chosen[0], chosen[1])
-			}).in("open")
-		}
-	}
 	return append(actions,
-		compareChosen,
-		diffChosen,
-		poolChosen,
+		do("diff.add-pool", locales.AddToDiffPool(), func() { a.analysis.addToPool([]flow{f}) }).in("open"),
 		pick(requests, "flow.pin"),
 		markSubmenu(requests),
 		submenu(locales.FilterCaptures(), filters...).in("keep"),
 		do("flow.save-request", locales.SaveAsRequest(), func() { a.openCollectionSave([]flow{f}) }).
 			when(f.kind != "connect" && f.method != "CONNECT", locales.TunnelsCannotBeSaved()).in("save"),
-		saveChosen,
 		do("flow.regression", locales.SaveAsRegression(), func() { a.regressionFrom(f) }).
 			when(f.status != 0 && f.method != "CONNECT" && f.kind != "ws", locales.NeedsFinishedExchange()).in("save"),
 		do("flow.save-evidence", locales.SaveEvidenceToSessions(), func() { a.saveEvidence(f) }).in("save"),

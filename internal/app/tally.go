@@ -18,6 +18,7 @@ import (
 
 type tally struct {
 	hosts, clients map[string]int
+	paths          map[string]int         // Only the expanded host needs a path index.
 	apps           map[capture.SSLApp]int // executables, by app name and path
 	errors, slow   int
 	pinned         int
@@ -56,6 +57,9 @@ func (a *app) count(f *flow, sign int) {
 		t.apps, t.known, t.replays = make(map[capture.SSLApp]int), make(map[int]struct{}), make(map[int][]flow)
 	}
 	t.hosts[f.host] += sign
+	if a.pathsHost != "" && f.host == a.pathsHost {
+		a.countSourcePath(f, sign)
+	}
 	if f.process != "" {
 		t.clients[f.process] += sign
 		if filepath.IsAbs(f.processPath) {
@@ -99,6 +103,38 @@ func (a *app) count(f *flow, sign int) {
 	}
 }
 
+func (f *flow) sourcePath() string {
+	path, _, _ := strings.Cut(f.path, "?")
+	path, _, _ = strings.Cut(path, "#")
+	return path
+}
+
+func (a *app) countSourcePath(f *flow, sign int) {
+	path := f.sourcePath()
+	if !strings.HasPrefix(path, "/") || f.kind == "connect" {
+		return
+	}
+	if a.tally.paths == nil {
+		a.tally.paths = make(map[string]int)
+	}
+	a.tally.paths[path] += sign
+}
+
+func (a *app) toggleSourcePaths(host string) {
+	a.tally.paths, a.sourcePaths = nil, nil
+	if a.pathsHost == host {
+		a.pathsHost = ""
+		return
+	}
+	a.pathsHost = host
+	for i := range a.flows {
+		if a.flows[i].host == host {
+			a.countSourcePath(&a.flows[i], 1)
+		}
+	}
+	a.listCounts()
+}
+
 // listCounts orders the sidebar's Apps and Domains, the busiest first, and
 // each app's executables by path.
 func (a *app) listCounts() {
@@ -116,6 +152,7 @@ func (a *app) listCounts() {
 	}
 	a.domains = list(a.tally.hosts, a.domains)
 	a.clients = list(a.tally.clients, a.clients)
+	a.sourcePaths = list(a.tally.paths, a.sourcePaths)
 	a.clientApps = make(map[string][]capture.SSLApp)
 	for app, n := range a.tally.apps {
 		if n > 0 {

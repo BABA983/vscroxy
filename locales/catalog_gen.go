@@ -34,6 +34,66 @@ type Messages struct{ locale string }
 // source language.
 func In(locale string) Messages { return Messages{locale} }
 
+// ExpandSourcePaths says "Show paths for {host}"
+// in the language the app shows.
+func ExpandSourcePaths(host string) string {
+	return i18n.Say(func(l string) string { return In(l).ExpandSourcePaths(host) })
+}
+
+// ExpandSourcePaths says "Show paths for {host}"
+// in the language of msgs.
+func (msgs Messages) ExpandSourcePaths(host string) string {
+	return Catalog.Format(msgs.locale, "expandSourcePaths", map[string]any{"host": host})
+}
+
+// CollapseSourcePaths says "Hide paths for {host}"
+// in the language the app shows.
+func CollapseSourcePaths(host string) string {
+	return i18n.Say(func(l string) string { return In(l).CollapseSourcePaths(host) })
+}
+
+// CollapseSourcePaths says "Hide paths for {host}"
+// in the language of msgs.
+func (msgs Messages) CollapseSourcePaths(host string) string {
+	return Catalog.Format(msgs.locale, "collapseSourcePaths", map[string]any{"host": host})
+}
+
+// MoreSourcePaths says "Show more paths"
+// in the language the app shows.
+func MoreSourcePaths() string {
+	return i18n.Say(func(l string) string { return In(l).MoreSourcePaths() })
+}
+
+// MoreSourcePaths says "Show more paths"
+// in the language of msgs.
+func (msgs Messages) MoreSourcePaths() string {
+	return Catalog.Format(msgs.locale, "moreSourcePaths", nil)
+}
+
+// QueryKeyEndpoint says "Exact host:port/path"
+// in the language the app shows.
+func QueryKeyEndpoint() string {
+	return i18n.Say(func(l string) string { return In(l).QueryKeyEndpoint() })
+}
+
+// QueryKeyEndpoint says "Exact host:port/path"
+// in the language of msgs.
+func (msgs Messages) QueryKeyEndpoint() string {
+	return Catalog.Format(msgs.locale, "queryKeyEndpoint", nil)
+}
+
+// CaptureSelectionActions says "Actions for selected requests"
+// in the language the app shows.
+func CaptureSelectionActions() string {
+	return i18n.Say(func(l string) string { return In(l).CaptureSelectionActions() })
+}
+
+// CaptureSelectionActions says "Actions for selected requests"
+// in the language of msgs.
+func (msgs Messages) CaptureSelectionActions() string {
+	return Catalog.Format(msgs.locale, "captureSelectionActions", nil)
+}
+
 // CaptureListeningAt says "Listening on {address}"
 // in the language the app shows.
 func CaptureListeningAt(address string) string {

@@ -63,6 +63,7 @@ type savedCaptureFilter struct {
 // conditions name their units in the UI; there are no implicit KiB conversions.
 type captureTriage struct {
 	Host        string `json:"host,omitempty"`
+	Endpoint    string `json:"endpoint,omitempty"`
 	Client      string `json:"client,omitempty"`
 	IP          string `json:"ip,omitempty"`
 	Query       string `json:"query,omitempty"`
@@ -542,7 +543,7 @@ func (v *captureView) summary() string {
 			parts = append(parts, client)
 		}
 	}
-	for _, part := range []string{c.status, c.header, c.triage.Host, c.triage.Client, v.body} {
+	for _, part := range []string{c.status, c.header, c.triage.Host, c.triage.Endpoint, c.triage.Client, v.body} {
 		if part = strings.TrimSpace(part); part != "" {
 			parts = append(parts, part)
 		}
