@@ -299,9 +299,9 @@ func (s *captureAnalysis) compare(left, right flow, labels [2]string, split *flo
 		s.pair, s.diffPart = [2]int{key.left, key.right}, s.part
 		ui.Row().Style(style.Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceL)), style.Gap(t.Space(uikit.SpaceL))).Children(func() {
 			for i, f := range []flow{left, right} {
-				label := "Left"
+				label := locales.CompareLeft()
 				if i == 1 {
-					label = "Right"
+					label = locales.CompareRight()
 				}
 				uikit.Tip(uikit.Caption(locales.AnalysisLine(label, labs[i], f.method, f.path, fmt.Sprint(f.status), fmt.Sprint(f.millis))).
 					Style(style.FontFeatures("tnum"), style.SingleLine(true), style.Grow(1)), f.url)

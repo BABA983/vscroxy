@@ -20458,6 +20458,66 @@ func (msgs Messages) EditRequest() string {
 	return Catalog.Format(msgs.locale, "editRequest", nil)
 }
 
+// OriginalCapture says "Original capture"
+// in the language the app shows.
+func OriginalCapture() string {
+	return i18n.Say(func(l string) string { return In(l).OriginalCapture() })
+}
+
+// OriginalCapture says "Original capture"
+// in the language of msgs.
+func (msgs Messages) OriginalCapture() string {
+	return Catalog.Format(msgs.locale, "originalCapture", nil)
+}
+
+// CompareLeft says "Left"
+// in the language the app shows.
+func CompareLeft() string {
+	return i18n.Say(func(l string) string { return In(l).CompareLeft() })
+}
+
+// CompareLeft says "Left"
+// in the language of msgs.
+func (msgs Messages) CompareLeft() string {
+	return Catalog.Format(msgs.locale, "compareLeft", nil)
+}
+
+// CompareRight says "Right"
+// in the language the app shows.
+func CompareRight() string {
+	return i18n.Say(func(l string) string { return In(l).CompareRight() })
+}
+
+// CompareRight says "Right"
+// in the language of msgs.
+func (msgs Messages) CompareRight() string {
+	return Catalog.Format(msgs.locale, "compareRight", nil)
+}
+
+// ViewCaptureDraft says "View draft"
+// in the language the app shows.
+func ViewCaptureDraft() string {
+	return i18n.Say(func(l string) string { return In(l).ViewCaptureDraft() })
+}
+
+// ViewCaptureDraft says "View draft"
+// in the language of msgs.
+func (msgs Messages) ViewCaptureDraft() string {
+	return Catalog.Format(msgs.locale, "viewCaptureDraft", nil)
+}
+
+// CopyOriginalAs says "Copy original as…"
+// in the language the app shows.
+func CopyOriginalAs() string {
+	return i18n.Say(func(l string) string { return In(l).CopyOriginalAs() })
+}
+
+// CopyOriginalAs says "Copy original as…"
+// in the language of msgs.
+func (msgs Messages) CopyOriginalAs() string {
+	return Catalog.Format(msgs.locale, "copyOriginalAs", nil)
+}
+
 // EditRule says "Edit rule {index}"
 // in the language the app shows.
 func EditRule(index int) string {

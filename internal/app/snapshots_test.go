@@ -325,9 +325,10 @@ func snapshotStates(t *testing.T) []snapshot {
 	}
 	// A capture edited in place, as its draft.
 	edited := func(a *app) {
-		a.editCapture(a.flows[0])
+		a.requestDocument, _ = a.liveDocument(a.flows[0])
 		a.composeURL += "?page=2"
 		a.composeTab = composeTabParams
+		a.keepLiveDraft()
 	}
 	grpcDraft := func(a *app) {
 		_, schema, data := protoFixture(t)

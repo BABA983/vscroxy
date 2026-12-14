@@ -1055,7 +1055,11 @@ func (a *app) requestDocumentActions(t *ui.Theme, d *requestDocument) ui.Element
 			})
 			source.OnClick(act(func() { a.openAPITab(d.sourceAPI) }))
 		}
-		a.actionButton("request.save", locales.Save())
+		ui.Show(seeing(func() bool { return a.flowDrafts[d.sourceFlow] == d && d.savedKey == "" }), func() {
+			a.actionButton("request.save", locales.SaveToCollection())
+		}, func() {
+			a.actionButton("request.save", locales.Save())
+		})
 		uikit.MoreMenu(locales.RequestOptions(), func(m *ui.Menu) { actionMenu(m, a.documentActions(d)) })
 	})
 }
@@ -1454,7 +1458,6 @@ func (a *app) requestBar(t *ui.Theme, d *requestDocument, more func(), compact b
 				// A tab activated before its editor exists asks the first URL
 				// field for the keyboard. A capture's editor beside the live
 				// list is not a tab: it must not take the keys from the search
-				first := !d.urlInput.Valid()
 				// field or a dialog when its inspector first shows.
 				input.Ref(&d.urlInput)
 				d.urlField = input
@@ -1463,7 +1466,7 @@ func (a *app) requestBar(t *ui.Theme, d *requestDocument, more func(), compact b
 						d.urlField = nil
 					}
 				})
-				if first && d.urlFocus && a.page == pageRequest && a.requestDocument == d {
+				if d.urlFocus && a.page == pageRequest && a.requestDocument == d {
 					d.urlFocus = false
 					input.AutoFocus()
 				}
@@ -3179,7 +3182,7 @@ func (a *app) responseCompare(t *ui.Theme, d *requestDocument) {
 		right.resError = locales.PreviewLimitedTo8Mib2()
 	}
 	uikit.Meta(locales.LastSendClientRequestAnd()).Style(style.Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceL)))
-	d.comparison.compare(*d.source, right, [2]string{fmt.Sprintf("Source #%d", d.sourceFlow), "Last send"}, &a.diffSplit, nil, nil)
+	d.comparison.compare(*d.source, right, [2]string{locales.CaptureNumber(d.sourceFlow), locales.LastSent()}, &a.diffSplit, nil, nil)
 }
 
 // responseCookies lists what the response asked the client to store.

@@ -3660,20 +3660,22 @@ A dot marks unsaved changes; closing offers **Cancel**, **Discard** or
 closed (**×** in its header) until the send finishes. Open drafts are restored from the private
 experiment checkpoint described below; editor selection and layout are session-local.
 
-A captured HTTP request is itself a request document: choosing its row shows
-**Captured · time · process**, an editable method, URL and **Send**, the editor's
-tabs led by **Original** (the capture's own request readers) and, beside them,
-the captured response until the document is sent. The document holds the
-complete decoded UTF-8 payload and duplicate headers; encoding/framing headers
-are removed. Missing/incomplete content, non-UTF-8, trailers and CONNECT/tunnels
-stay read only and say why; a body kept on disk is read only after **Edit
-request**. The first edit or send keeps a draft with the capture, marked
-**Edited** in its header and by a dot in its row; the capture itself never
-changes and nothing sends without **Send**. **Discard edits** in the inspector's
-**⋯** menu returns to the capture as it was. **Save to collection** asks for a
-name and collection, then saves it to the library. Edits stay with the capture
-for the session and go when it is cleared. Source identity and bounded source evidence accompany the
-saved request across restart.
+Select an HTTP request in **Live** to inspect its captured response. Edit it
+in place or choose **Edit request** to open its draft tab with the URL focused.
+Neither action sends a request. The draft keeps the complete decoded UTF-8
+payload and duplicate headers, minus encoding and framing headers. Incomplete
+content, non-UTF-8 bodies, trailers and tunnels stay read-only. **Edit request**
+loads a body kept on disk.
+
+After an in-place edit, choose **Original capture** to see the recorded request
+and response together. Returning to the row or to **Live** also shows the
+original. **View draft** resumes your edits. After a response arrives, **Last
+sent** opens that result and **Compare** shows it alongside the original.
+Further edits do not change the last send. **Copy original as…** uses the
+captured request. **Save to collection** in the draft asks for a name and
+collection. The saved request keeps its source identity and bounded evidence
+across restarts. To discard the draft, choose **Discard edits** in the
+inspector's **⋯** menu.
 
 **Save request** keeps the editor's request in the request library with
 a stable ID: renaming or moving it updates the same asset. Unrelated same-name

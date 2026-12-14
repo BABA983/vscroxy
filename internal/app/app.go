@@ -393,6 +393,7 @@ type app struct {
 	// document (or why there is none), and the tab's document to come back
 	// to from LIVE.
 	flowDrafts  map[int]*requestDocument
+	inlineFlow  int // Keep an in-place edit visible only until the reader leaves it.
 	live        *requestDocument
 	liveFor     int
 	liveProblem string
@@ -4233,7 +4234,6 @@ func (a *app) trafficTableAt(t *ui.Theme, width float32, view *captureView) {
 	ui.Watch(see(func() int { return *id }), func(v, _ int) { picked.Set(v) })
 	ui.Watch(picked.Get, func(v, _ int) {
 		if *id == v {
-	selectionTheme.SurfaceHover = style.Color{}
 			return
 		}
 		*id = v
@@ -4254,22 +4254,16 @@ func (a *app) trafficTableAt(t *ui.Theme, width float32, view *captureView) {
 			layout.Set(l)
 		}
 	}, ui.TableLayout.Equal)
-	// The selection is the app's quiet wash, and the table paints its own
-	// faces from a theme scoped to it: the cell's numbers, the header's
-	// 12-point labels and the rows' 24 points are the table's alone.
-	// MyGo dims a chosen row while the table lacks the keyboard; the app's
-	// wash keeps the same ink either way, as a macOS table does.
+	// Keep the selected exchange distinct from hover even when keyboard
+	// focus moves to the inspector. Leave the status ink readable on both.
 	selectionTheme := uikit.ListTheme(t, true)
 	pal := uikit.Colors(t)
-	selectionTheme.Accent = pal.Foreground.Alpha(0.10)
-	// A chosen row keeps the same wash when the table lacks the keyboard:
-	// MyGo's own choice there is the pressed face, a step deeper.
-	selectionTheme.SurfacePressed = pal.Muted
+	selectionTheme.Accent = pal.Info.Alpha(0.16)
+	selectionTheme.SurfacePressed = pal.Info.Alpha(0.12)
+	selectionTheme.SurfaceHover = pal.Muted
 	// Table's built-in row minimum is eight spacing units and its cells pad
 	// 1.5 units around 15px lines. Scope the 3px unit here only: 24px rows
-	// without shrinking the rest of the application. Rows have no hover, as
-	// in a macOS table. The headers take the data's 12px, so their semibold
-	// labels stay quieter than the rows they name.
+	// without shrinking the rest of the application.
 	selectionTheme.Spacing = 3
 	// No rules inside the list: the header's columns are told apart by the
 	// grip under the pointer, not by a line at rest. The header keeps its
@@ -4419,14 +4413,7 @@ func (a *app) captureCell(t *ui.Theme, cols []ui.TableColumn, remoteShown bool, 
 		case "ssl":
 			if !f.secure() {
 				quiet("—")
-			} else {
-				// Only a client or server error is colored: a normal answer is
-				// its number in the secondary ink, with nothing beside it.
-				ink := style.Palette.TextMuted
-				if f.status >= 400 {
-					ink = uikit.StatusColor(f.status, t)
-				}
-				uikit.CardTip(text(strconv.Itoa(f.status)).Style(style.TextColor(ink)), captureCard(f))
+				return
 			}
 			uikit.Tip(ui.Row().Style(style.Grow(1), style.Justify(style.Center), style.Align(style.Center)), securityNote(f)).Children(func() {
 				ui.Icon(lockIcon).Style(style.Width(uikit.IconInline), style.Height(uikit.IconInline), style.TextColor(style.Palette.Text))
@@ -4484,9 +4471,7 @@ func (a *app) captureCell(t *ui.Theme, cols []ui.TableColumn, remoteShown bool, 
 				uikit.CardTip(label, captureCard(f))
 			})
 		case "status":
-			if f.conn.error != "" {
-				uikit.CardTip(text(locales.Failed()).Style(style.TextColor(style.Palette.Danger)), captureCard(f))
-			} else if f.kind == "connect" && f.status < 400 {
+			if f.conn.error == "" && f.kind == "connect" && f.status < 400 {
 				// A tunnel that opened has no status of its own: the lock
 				// says what the row is, and the card says how the setup
 				// went. One that never opened keeps its number, so a refused
@@ -4496,6 +4481,14 @@ func (a *app) captureCell(t *ui.Theme, cols []ui.TableColumn, remoteShown bool, 
 				}), captureCard(f)).Label(locales.TunnelTooltip(f.status))
 				return
 			}
+			label := strconv.Itoa(f.status)
+			ink := uikit.ClassifyStatus(f.status).Ink(t)
+			if f.conn.error != "" {
+				label, ink = locales.Failed(), t.Danger
+			} else if f.status == 0 {
+				label = "—"
+			}
+			uikit.CardTip(uikit.Badge(label, ink), captureCard(f))
 		case "client":
 			if src, ok := a.clientIcon(f.process, f.processPath); ok {
 				ui.Image(func() ui.ImageSource { return src }).Style(style.Width(uikit.IconInline), style.Height(uikit.IconInline))
@@ -6268,7 +6261,7 @@ func (a *app) saveRequestNow(d *requestDocument) {
 	if d == nil {
 		return
 	}
-	if a.page.capture() && d == a.requestDocument && d.savedKey == "" {
+	if (a.page.capture() || a.flowDrafts[d.sourceFlow] == d) && d == a.requestDocument && d.savedKey == "" {
 		a.renameOpen, a.saveAfterRename = true, true
 		return
 	}

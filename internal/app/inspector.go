@@ -187,7 +187,11 @@ func (a *app) detailBody(t *ui.Theme) {
 			return
 		}
 		d, problem := a.liveDocument(f)
-		a.capturedHeader(t, f, d)
+		// The first keystroke promotes the live document in place. Only the
+		// header changes; rebuilding the editor here would drop its focus.
+		ui.DynamicOn(seeing(func() *requestDocument { return a.flowDrafts[f.id] }).Get, func(*requestDocument) {
+			a.capturedHeader(t, f, d)
+		})
 		a.replayLinks(f)
 		if len(f.actions) > 0 {
 			// A note about what rules did, not a state: the accent is ink

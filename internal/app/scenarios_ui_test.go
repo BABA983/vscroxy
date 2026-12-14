@@ -44,7 +44,7 @@ func TestEditingACaptureOpensExactBytesWithoutSending(t *testing.T) {
 				t.Fatal("choosing a capture read its spilled body")
 			}
 			click("Edit request")
-			if a.requestDocument == nil || len(a.documents) != 1 || a.page != pageLive || len(a.requests) != 1 || a.composeWaiting || a.response != nil || a.activeEnv != "" {
+			if a.requestDocument == nil || len(a.documents) != 1 || a.page != pageRequest || len(a.requests) != 1 || a.composeWaiting || a.response != nil || a.activeEnv != "" {
 				t.Fatal("editing a capture must open a draft tab beside LIVE, unsent, without saving it or changing the environment")
 			}
 			if a.composeBody != body || !strings.HasSuffix(a.composeURL, "/projects") {
@@ -109,9 +109,15 @@ func TestACapturedRequestIsEditedInPlaceAndDiscardedBackToTheCapture(t *testing.
 		t.Fatal("another capture opened the edited draft")
 	}
 	click("api.example.com/projects")
+	if a.requestDocument != nil || !tt.HasText("Original capture") {
+		t.Fatal("returning to the row did not restore the original capture")
+	}
+	click("View draft")
 	if readURL() != upstream.URL+"/edited" {
 		t.Fatal("the edit did not stay with its capture")
 	}
+	tt.Key(ui.Cmd, ui.Key1)
+	step(tt)
 	click("Inspector options")
 	if err := chooseMenu(tt, "Discard edits"); err != nil {
 		t.Fatal(err)

@@ -1370,8 +1370,8 @@ func TestWorkspaceKeepsCaptureAndDraftIndependent(t *testing.T) {
 	if err := chooseMenu(tt, "Edit request"); err != nil {
 		t.Fatal(err)
 	}
-	if value("URL") != "https://api.example.com/login" || !tt.HasText("Save to collection") || !tt.HasText("401") {
-		t.Fatal("the captured request did not open in place as a document")
+	if a.page != pageRequest || value("URL") != "https://api.example.com/login" || !tt.HasText("Save to collection") || a.response != nil {
+		t.Fatal("edit did not activate an unsent capture draft")
 	}
 	click("Collections")
 	click("List projects")
@@ -2536,7 +2536,6 @@ func TestCapturedRequestOpensInItsOwnTabsAndKeepsItsOriginal(t *testing.T) {
 	}
 	tt.Key(0, ui.KeyEscape)
 	// Edited, the capture is what the draft came from, and More says so.
-	a.editCapture(a.flows[0])
 	a.composeURL += "?page=2"
 	step(tt)
 	// The edited document replaces the capture's panes: they size on its
@@ -4336,8 +4335,6 @@ func TestOpenRequestsKeepDraftsAndConfirmClose(t *testing.T) {
 	tt.Key(0, ui.KeyEnter)
 	list, err := loadLibraryRequests(a.library.root)
 	if err != nil {
-		// The capture's own result says 200 OK too: wait for the document's
-		// own response to replace it.
 		t.Fatal(err)
 	}
 	found := false
@@ -4380,7 +4377,6 @@ func TestCaptureDraftComparisonKeepsTheTrafficContextAndLastSend(t *testing.T) {
 	srv, err := capture.New("127.0.0.1:0", t.TempDir())
 	if err != nil {
 		t.Fatal(err)
-	click("Response pane: Body")
 	}
 	defer srv.Close()
 	if err := srv.Start(); err != nil {
@@ -4388,10 +4384,10 @@ func TestCaptureDraftComparisonKeepsTheTrafficContextAndLastSend(t *testing.T) {
 	}
 	a := workspaceApp()
 	a.srv = srv
-	a.flows[0] = flow{id: 1, method: "POST", scheme: "http", host: strings.TrimPrefix(upstream.URL, "http://"), path: "/items?variant=original", url: upstream.URL + "/items?variant=original", status: 200,
+	a.flows[0] = flow{id: 1, method: "POST", scheme: "http", host: strings.TrimPrefix(upstream.URL, "http://"), path: "/items?variant=original", url: upstream.URL + "/items?variant=original", status: 503,
 		reqBody: "original-body", reqHeader: http.Header{"X-Marker": {"before"}}, reqHeaders: "X-Marker: before", resBody: "original response"}
 	a.views.init(a, "")
-	a.query, a.filterStatus, a.chip, a.tablePercent = "original", "200", 1, 35
+	a.query, a.filterStatus, a.chip, a.tablePercent = "original", "503", 1, 35
 	a.applyFilter()
 	tt := newTester(t, a.view, 960, 1100)
 	click := func(label string) {
@@ -4455,14 +4451,31 @@ func TestCaptureDraftComparisonKeepsTheTrafficContextAndLastSend(t *testing.T) {
 	if got := copyText("New text"); !strings.Contains(got, "X-Marker: from-script") || strings.Contains(got, "after-send") {
 		t.Fatalf("compared mutated headers: %q", got)
 	}
-	if a.query != "original" || !tt.HasText("Remove condition: status:200") || !tt.HasText("Remove condition: HTTP") || !tt.HasText("POST http://"+a.flows[0].host+"/items?variant=original") || !tt.HasText("Edited") {
+	if a.query != "original" || !tt.HasText("Remove condition: status:503") || !tt.HasText("Remove condition: HTTP") || !tt.HasText("POST http://"+a.flows[0].host+"/items?variant=original") || !tt.HasText("Edited") {
 		t.Fatalf("editing changed capture conditions or the inspected source: %v", tt.Texts())
 	}
-	// Going elsewhere and back keeps the draft, its comparison and its edits.
+	// Returning to Live restores both original panes, without losing the comparison.
 	tt.Key(ui.Cmd, ui.Key2)
 	tt.Key(ui.Cmd, ui.Key1)
+	step(tt)
+	if a.requestDocument != nil || !tt.HasText("Original capture") || !tt.HasText("503 Service Unavailable") || !tt.HasText("Last sent 200") || tt.HasText("Back to response") {
+		t.Fatalf("Live did not return to the original: %v", tt.Texts())
+	}
+	tt.Key(ui.Cmd|ui.Alt, ui.KeyU)
+	if got := tt.Clipboard(); got != upstream.URL+"/items?variant=original" {
+		t.Fatalf("copied URL did not come from the capture: %q", got)
+	}
+	click("Compare")
+	step(tt)
 	if !tt.HasText("Back to response") || !strings.Contains(copyText("New text"), "X-Marker: from-script") {
-		t.Fatal("returning to the capture lost its comparison")
+		t.Fatal("reopening the comparison lost the sent request")
+	}
+	tt.Key(ui.Cmd, ui.Key1)
+	step(tt)
+	click("Last sent 200")
+	step(tt)
+	if a.page != pageRequest || a.comparing || a.sent.URL != upstream.URL+"/items?variant=edited" {
+		t.Fatal("last send followed the unsent edit")
 	}
 	if got := copyText("URL"); got != upstream.URL+"/items?variant=not-sent" {
 		t.Fatalf("leaving the capture lost unsent edits: %q", got)
@@ -4475,7 +4488,9 @@ func TestCaptureDraftComparisonKeepsTheTrafficContextAndLastSend(t *testing.T) {
 	if got := copyText("New text"); got != "variant=not-sent; marker=from-script; body=sent-body" {
 		t.Fatalf("second send kept a stale comparison: %q", got)
 	}
-	if a.query != "original" || !tt.HasText("Remove condition: status:200") {
+	tt.Key(ui.Cmd, ui.Key1)
+	step(tt)
+	if a.query != "original" || !tt.HasText("Remove condition: status:503") {
 		t.Fatal("sending reset the live view")
 	}
 }
@@ -6969,11 +6984,11 @@ func TestStackedInspectorSplitStopsAtTheRequestMinimum(t *testing.T) {
 
 func TestCaptureSelectionShowsListAndWindowFocus(t *testing.T) {
 	// Expected colors are the design's Light/Dark values, not read from
-	// uikit: the selected row is a wash of ink, deeper while the list has
+	// uikit: the selected row is a wash of Info, deeper while the list has
 	// the focus. No bar marks its leading edge.
 	looks := map[bool][2][3]int{
-		false: {{231, 234, 230}, {223, 226, 222}},
-		true:  {{32, 38, 34}, {39, 46, 41}},
+		false: {{223, 234, 236}, {215, 228, 233}},
+		true:  {{31, 41, 41}, {36, 47, 49}},
 	}
 	for _, dark := range []bool{false, true} {
 		t.Run(fmt.Sprintf("dark=%t", dark), func(t *testing.T) {
@@ -7210,18 +7225,16 @@ func TestKeyboardDebuggingLoopDoesNotSendThroughDialogsOrRepeatWhileWaiting(t *t
 		t.Fatalf("send did not complete once: %v", tt.Texts())
 	}
 	tt.Key(ui.Cmd|ui.Shift, ui.KeyD)
-	if !tt.HasText("Left Source #2") || !tt.HasText("Right Last send") {
+	if !tt.HasText("Left Capture #2") || !tt.HasText("Right Last sent") {
 		t.Fatal("keyboard comparison did not show the exact source and send")
 	}
-	// The edited capture stays in its row: Escape returns to the list, and
-	// Enter opens the same document, comparison and all.
-	tt.Key(0, ui.KeyEscape)
-	if !tt.Focused("Captured requests") || a.query != "api.example.com" || !tt.HasText("POST https://api.example.com/login") || !tt.HasText("Edited") {
-		t.Fatal("keyboard return lost capture focus, filter or the edited source")
+	tt.Key(ui.Cmd, ui.Key1)
+	if a.page != pageLive || a.query != "api.example.com" || !tt.HasText("POST https://api.example.com/login") || !tt.HasText("Original capture") {
+		t.Fatal("keyboard return lost capture selection, filter or the original source")
 	}
-	tt.Key(0, ui.KeyEnter)
-	if !tt.Focused("Request inspector") || !tt.HasText("Right Last send") {
-		t.Fatal("returning to the capture lost its comparison")
+	tt.Key(ui.Cmd, ui.Key2)
+	if !tt.HasText("Right Last sent") {
+		t.Fatal("returning to the draft lost its comparison")
 	}
 }
 
@@ -7300,8 +7313,9 @@ func TestNativeCommandsRespectModalScopeAndDraftCloseProtection(t *testing.T) {
 	if !tt.Focused("URL") {
 		t.Fatal("native edit did not open the focused capture")
 	}
-	if item := menu.ItemByID("request.close"); item.IsEnabled() {
-		t.Fatal("a capture's document is not a tab to close")
+	step(tt) // Publish the active tab's commands to the native menu.
+	if item := menu.ItemByID("request.close"); !item.IsEnabled() {
+		t.Fatal("the active capture draft should be closable")
 	}
 	choose("request.new")
 	tt.Type("https://draft.example.com")

@@ -19,11 +19,13 @@ import (
 
 // liveDocument is the document the inspector edits for f: its draft, or the
 // unchanged capture. It is nil, with the reason, for a capture the editor
-// cannot represent; and nil, without one, for streams and tunnels, which
-// are read only.
+// cannot represent; and nil, without one, when showing the original readers.
 func (a *app) liveDocument(f flow) (*requestDocument, string) {
 	if d := a.flowDrafts[f.id]; d != nil {
-		return d, ""
+		if a.inlineFlow == f.id {
+			return d, ""
+		}
+		return nil, "" // Returning to Live reads both sides from the recorded exchange.
 	}
 	if a.liveFor == f.id && (a.live != nil || a.liveProblem != "") {
 		return a.live, a.liveProblem
@@ -71,8 +73,8 @@ func (a *app) liveDocument(f flow) (*requestDocument, string) {
 // one: unlike liveDocument it makes none, so a tick can ask without loading a
 // capture it is not showing.
 func (a *app) draftFor(f flow) *requestDocument {
-	if d := a.flowDrafts[f.id]; d != nil {
-		return d
+	if a.inlineFlow == f.id {
+		return a.flowDrafts[f.id]
 	}
 	if a.liveFor == f.id {
 		return a.live
@@ -92,6 +94,7 @@ func (a *app) keepLiveDraft() {
 		a.flowDrafts = map[int]*requestDocument{}
 	}
 	a.flowDrafts[a.liveFor] = d
+	a.inlineFlow = a.liveFor
 	a.live = nil
 	if !slices.Contains(a.documents, d) {
 		a.documents = append(a.documents, d)
@@ -129,6 +132,11 @@ func (a *app) syncDocument() {
 			delete(a.flowDrafts, id) // The capture is gone, and its draft with it.
 		}
 	}
+	if a.inlineFlow != 0 {
+		if f, ok := a.current(); !ok || f.id != a.inlineFlow || a.page != pageLive || a.chosen.Len() > 1 {
+			a.inlineFlow = 0
+		}
+	}
 	switch a.page {
 	case pageLive:
 		a.requestDocument = nil
@@ -146,37 +154,35 @@ func (a *app) syncDocument() {
 	}
 }
 
-// editCapture gives the capture f a draft tab and shows it in the inspector,
-// where editing already happens in place. The tab is the open document; LIVE
-// stays the page, so the traffic list and the captured exchange stay beside
-// the draft.
+// Explicit edits go straight to the draft tab without changing Live's selection.
 func (a *app) editCapture(f flow) *requestDocument {
 	if !slices.ContainsFunc(a.flows, func(g flow) bool { return g.id == f.id }) {
 		a.warn(locales.CaptureIsNoLongerIn())
 		return nil
 	}
-	a.liveLoad = true
-	if a.liveFor == f.id && a.live == nil {
-		a.liveFor = 0 // Try again, now reading a spilled body.
-	}
-	d, problem := a.liveDocument(f)
+	d := a.flowDrafts[f.id]
 	if d == nil {
-		a.warn(cmp.Or(problem, locales.ThisCaptureIsReadOnly()))
-		return nil
-	}
-	if a.flowDrafts == nil {
-		a.flowDrafts = map[int]*requestDocument{}
-	}
-	a.flowDrafts[f.id] = d
-	if a.live == d {
+		if a.liveFor == f.id && a.liveProblem == "spilled" {
+			a.liveFor = 0
+		}
+		a.liveLoad = true
+		var problem string
+		d, problem = a.liveDocument(f)
+		a.liveLoad = false
+		if d == nil {
+			a.warn(cmp.Or(problem, locales.ThisCaptureIsReadOnly()))
+			return nil
+		}
+		if a.flowDrafts == nil {
+			a.flowDrafts = map[int]*requestDocument{}
+		}
+		a.flowDrafts[f.id] = d
 		a.live = nil
 	}
-	a.liveFor = f.id
+	d.comparing = false
 	a.openRequestTab(d, tabOpen{})
-	a.inspectCapture(f.id)
-	a.workbench.focused = false
-	a.requestDocument = d
-	d.urlInput.Focus()
+	// The previous URL field may still be mounted in Live until the next frame.
+	d.urlFocus = true
 	return d
 }
 
@@ -223,7 +229,7 @@ func (a *app) capturedHeader(t *ui.Theme, f flow, d *requestDocument) {
 				// Streams and tunnels read as they were; the path names them.
 				uikit.Tip(uikit.Mono(f.method+" "+cmp.Or(f.path, "/")).Style(s.SingleLine(true), s.MinWidth(48)), f.url)
 			}
-			if a.edited(f.id) {
+			if d != nil && a.edited(f.id) {
 				// The source names give way first; the mark and the status stay.
 				uikit.Caption(locales.Edited()).Style(s.TextColor(t.Accent), s.SingleLine(true), s.NoShrink(true))
 			}
@@ -234,23 +240,27 @@ func (a *app) capturedHeader(t *ui.Theme, f flow, d *requestDocument) {
 			}
 			ui.Spacer()
 			ui.Row().Style(s.NoShrink(true), s.Gap(t.Space(uikit.SpaceXS)), s.MarginStart(t.Space(uikit.SpaceXS))).Children(func() {
-				// The original response names its result in the pane. Keep the
-				// capture's summary when reading another view or a later send.
-				if a.inspect.pane != inspectorSplit || d != nil && (d.sentSet || d.composeWaiting || d.response != nil) {
+				// In the split, the result belongs beside its response or the
+				// original capture link, never above the draft URL on its own.
+				if a.inspect.pane != inspectorSplit {
 					a.exchangeResult(t, f, compact)
 				}
 				if f.conn.error != "" {
 					uikit.Tip(uikit.SecondaryButton(locales.Explain()), locales.DiagnoseThisConnection()).
 						OnClick(act(func() { a.openDiagnostics(&f, diagnoseMac) }))
 				}
-				copy := uikit.ToolbarButton(locales.CopyAs(), locales.CopyTheOriginalCapturedRequest(), false)
+				copyLabel := locales.CopyAs()
+				if a.flowDrafts[f.id] != nil {
+					copyLabel = locales.CopyOriginalAs()
+				}
+				copy := uikit.ToolbarButton(copyLabel, locales.CopyTheOriginalCapturedRequest(), false)
 				uikit.PopoverMenuButton(copy, func(m *ui.Menu) {
 					actionMenu(m, copyAsMenu(append(a.requestCopyActions(f, nil), a.captureCopyActions([]flow{f})...)).items)
 				})
 				copy.Children(func() {
 					ui.Icon(copyIcon).Style(s.Width(uikit.IconInline), s.Height(uikit.IconInline))
 					ui.Show(seeing(func() bool { return a.inspectorWidth() >= 600 }), func() {
-						uikit.Body(locales.CopyAs())
+						uikit.Body(copyLabel)
 					})
 				})
 				copy.Style(s.NoShrink(true))
@@ -266,6 +276,43 @@ func (a *app) capturedHeader(t *ui.Theme, f flow, d *requestDocument) {
 			})
 		})
 		a.capturedRequestLink(t, f, d)
+		if draft := a.flowDrafts[f.id]; draft != nil {
+			ui.Row().Style(s.Width(s.Fill), s.Height(uikit.HeightControl), s.Padding(0, t.Space(uikit.SpaceL)), s.Gap(t.Space(uikit.SpaceXS)), s.Align(s.Center)).Children(func() {
+				if d != nil {
+					uikit.SecondaryButton(locales.OriginalCapture()).OnClick(act(func() { a.inlineFlow = 0 }))
+					uikit.Tip(uikit.Mono(f.method+" "+cmp.Or(f.path, "/")).Style(s.SingleLine(true), s.MinWidth(0), s.Shrink(1)), f.url)
+					if a.inspect.pane == inspectorSplit && (f.status != 0 || f.conn.error != "") {
+						a.exchangeResult(t, f, true)
+					}
+					ui.Spacer()
+					ui.Show(seeing(func() bool { return !d.sentSet && !d.composeWaiting && d.response == nil }), func() {
+						uikit.Meta(locales.NotSentYet()).Style(s.SingleLine(true))
+					})
+					return
+				}
+				uikit.Caption(locales.OriginalCapture()).Style(s.TextColor(t.Accent), s.SingleLine(true))
+				ui.Spacer()
+				uikit.SecondaryButton(locales.ViewCaptureDraft()).OnClick(act(func() { a.editCapture(f) }))
+				ui.DynamicOn(seeing(func() string {
+					if draft.response == nil || draft.composeWaiting {
+						return ""
+					}
+					return locales.LastSent() + " " + strconv.Itoa(draft.response.Status)
+				}).Get, func(label string) {
+					if label == "" {
+						return
+					}
+					uikit.SecondaryButton(label).OnClick(act(func() {
+						draft.comparing, draft.responseTab = false, resViewBody
+						a.openRequestTab(draft, tabOpen{})
+					}))
+					uikit.SecondaryButton(locales.Compare()).OnClick(act(func() {
+						draft.comparing = true
+						a.openRequestTab(draft, tabOpen{})
+					}))
+				})
+			})
+		}
 	})
 }
 
