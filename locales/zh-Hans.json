@@ -1,5 +1,8 @@
 {
   "@@locale": "zh-Hans",
+  "restoreMatchingFilters": "恢复上次匹配",
+  "pausedCaptureHint": "代理仍在转发流量。继续录制后，新请求才会出现在列表中。",
+  "sourceCountScope": "来源数量按全部请求统计",
   "abortBreakpoint": "中止",
   "accessTokenExpiredGetA": "访问令牌已过期 · 请获取新令牌",
   "accessTokenExpiredTheNext": "访问令牌已过期 · 下次发送时获取新令牌",
@@ -3977,7 +3980,7 @@
   "writeResponseFile": "无法写入响应文件：{error}",
   "writeTlsSecretsToA": "将 TLS 密钥写入 Wireshark 可读取的文件以解密此抓包。更改立即对新握手生效。",
   "writesTheInitialValuesShown": "按 Postman 的环境格式写入此处显示的初始值（无论是否已保存）；不包含当前值。",
-  "shownOfCaptured": "{captured} 条中 {shown} 条",
+  "shownOfCaptured": "当前 {shown} / 全部 {captured}",
   "@shownOfCaptured": {
     "placeholders": {
       "shown": {

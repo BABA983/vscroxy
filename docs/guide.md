@@ -591,6 +591,12 @@ conditions; **Saved filters…** saves, reapplies, renames or deletes a named se
 `~/.vscroxy/views.json`. Saving conditions persists them; live view tabs themselves
 are session-local. Applying a saved filter changes only the active view.
 Views and saved filters live in the sidebar, with a **+** for a new view.
+When a filter is active, the save icon beside **Views** opens **Save filter…**.
+Source counts include all retained traffic. The footer shows how many requests
+match the current view when it hides rows. If a change hides every row, use
+**Restore last match** to return to the last matching filters in that view,
+or **Show all requests** to clear the filters. With no traffic, **Resume capture**
+restarts recording if it was paused; the proxy keeps forwarding while paused.
 Saved filters appear as one-click buttons there; click an active
 button again to show all requests in that view. Filters supports comma-separated
 methods, duration in milliseconds, captured response-body bytes, color/marked

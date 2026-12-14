@@ -252,6 +252,9 @@ type captureView struct {
 	// preset names the saved filter the conditions came from, if any.
 	preset string
 	captureConditions
+	// Keep one successful filter per view, even across several zero-result edits.
+	lastMatch captureConditions
+	lastBody  string
 	// body is this view's body condition. The app's own filter only ever saw
 	// the 64 KiB heads of the bodies, so the view owns the deep one.
 	body     string
@@ -566,6 +569,39 @@ func conditionsOf(a *app) captureConditions {
 		status: a.filterStatus, header: a.filterHeader, sort: a.sort,
 		triage: a.filterTriage, any: a.filterAny, activity: a.activity,
 	}
+}
+
+func (v *captureViews) rememberMatch(a *app) {
+	view := v.activeView()
+	if view == nil {
+		return
+	}
+	if len(a.flows) == 0 || !a.filtersActive() {
+		view.lastMatch, view.lastBody = captureConditions{}, ""
+	} else if len(a.visible) > 0 {
+		view.lastMatch, view.lastBody = conditionsOf(a), view.body
+		// Uncommitted field tokens are not part of the matching search.
+		view.lastMatch.query = queryText(a.query)
+	}
+}
+
+func (v *captureViews) canRestoreMatch(a *app) bool {
+	view := v.activeView()
+	if view == nil {
+		return false
+	}
+	last := view.lastMatch
+	last.sort = a.sort
+	return last.filter != "" && (last != conditionsOf(a) || view.lastBody != view.body)
+}
+
+func (v *captureViews) restoreMatch(a *app) {
+	view := v.activeView()
+	view.captureConditions, view.body = view.lastMatch, view.lastBody
+	view.sort, view.preset = a.sort, ""
+	v.bind(a)
+	v.applyFilter(a)
+	v.persistWorkbench(a)
 }
 
 // bind puts the active view's conditions in the app's fields, so the widgets
@@ -1175,9 +1211,7 @@ func (v *captureViews) openSaved(a *app) {
 	v.problem = ""
 	v.note = ""
 	v.renaming = ""
-	if v.savedName == "" {
-		v.savedName = v.label(v.active)
-	}
+	v.savedName = v.label(v.active)
 }
 
 // rows is the saved-views part of the sidebar, in the traffic region: the
@@ -1188,11 +1222,13 @@ func (v *captureViews) sidebar(t *ui.Theme, a *app) {
 	if v.activeView() == nil {
 		v.init(a, v.path)
 	}
-	// Views have their own heading, as Sources and Sessions do, with the
-	// one action that adds another at its end. The rows below it choose a
+	// Views have their own heading, as Sources and Sessions do. The rows below it choose a
 	// view and take the source rows' height; there is no "New view" row
 	// that reads like a view.
 	uikit.SidebarHeading(locales.Views(), nil, func() {
+		ui.Show(see(a.filtersActive), func() {
+			uikit.RowIconButton(locales.SaveFilter(), locales.SaveFilter(), saveIcon).OnClick(act(func() { v.openSaved(a) }))
+		})
 		uikit.RowIconButton(locales.NewView(), locales.ANewViewWithIts(), plusIcon).OnClick(act(func() {
 			v.capture(a)
 			v.newView(a)
@@ -1262,9 +1298,9 @@ func (v *captureViews) sidebar(t *ui.Theme, a *app) {
 			})
 		})
 	})
-	if len(v.filters) > 0 {
+	ui.Show(see(func() bool { return len(v.filters) > 0 }), func() {
 		uikit.Label(locales.SavedFilters2()).Style(style.Padding(t.Space(uikit.SpaceL), t.Space(uikit.SpaceM), t.Space(uikit.SpaceXS), t.Space(uikit.SpaceM)))
-	}
+	})
 	ui.For(see(func() []savedCaptureFilter { return v.filters }), func(f savedCaptureFilter) string { return f.Name }, func(f savedCaptureFilter) {
 		name := f.Name
 		active := see(func() bool {

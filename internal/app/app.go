@@ -2134,6 +2134,7 @@ func (a *app) applyFilterRows() {
 		a.visible = slices.DeleteFunc(a.visible, a.outsideActivity)
 	}
 	a.views.rows = len(a.visible)
+	a.views.rememberMatch(a)
 	a.restoreSelection()
 }
 
@@ -2170,6 +2171,7 @@ func (a *app) showArrivalRows(rows []int) {
 	}
 	a.visible = a.mergeRows(a.visible, fresh)
 	a.views.rows = len(a.visible)
+	a.views.rememberMatch(a)
 	a.restoreSelection()
 }
 
@@ -3339,8 +3341,10 @@ func (a *app) sourcesBodyHeight(windowHeight float32) float32 {
 	if a.sourcesApps {
 		rows = len(a.clients)
 	}
+	// The initial height survives the first arrivals. Leave room for the
+	// scope note and three sources even when the app starts with no traffic.
 	if rows == 0 {
-		return uikit.HeightRow * 2
+		return uikit.HeightRow * 4
 	}
 	n := min(rows, sourcesShown)
 	if rows > sourcesShown {
@@ -3706,6 +3710,9 @@ func (a *app) sourcesSwitch(t *ui.Theme) {
 // sources lists the apps or the hosts of the capture, the busiest first, with
 // one row to show the rest: the switch in the heading chooses which list.
 func (a *app) sourcesRows(t *ui.Theme) {
+	ui.Show(see(a.filtersActive), func() {
+		uikit.Meta(locales.SourceCountScope()).Style(style.Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceL)))
+	})
 	rows := see(func() []domain {
 		list := a.domains
 		if a.sourcesApps {
@@ -3927,7 +3934,7 @@ func (a *app) emptyCaptureKey() string {
 	if running {
 		addr = a.srv.Addr()
 	}
-	return fmt.Sprint(len(a.visible) == 0, len(a.flows), a.searchProblem, note, failure, running, addr, a.srv == nil, a.errText)
+	return fmt.Sprint(len(a.visible) == 0, len(a.flows), a.searchProblem, note, failure, running, addr, a.srv == nil, a.errText, a.recordingPaused, a.views.canRestoreMatch(a))
 }
 
 // tableFor draws the list of one capture group. In a split the group's own
@@ -3965,9 +3972,6 @@ func (a *app) emptyCapture(t *ui.Theme) {
 			if a.searchProblem != "" {
 				title, hint = locales.InvalidSearchPattern(), a.searchProblem
 			}
-			// The conditions are chips in the field above; the empty state
-			// says how many rows they hide and offers the two ways out, and
-			// nothing about how conditions combine.
 			uikit.EmptyState(title, hint, func() {
 				if note != "" {
 					color := style.Palette.TextMuted
@@ -3976,12 +3980,21 @@ func (a *app) emptyCapture(t *ui.Theme) {
 					}
 					uikit.Tip(uikit.Body(note).Style(style.TextColor(color)), a.views.statusDetail())
 				}
+				if (note == "" || failure) && a.views.canRestoreMatch(a) {
+					uikit.PrimaryButton(locales.RestoreMatchingFilters()).OnClick(act(func() { a.views.restoreMatch(a) }))
+				}
 				uikit.SecondaryButton(locales.EditFilters()).OnClick(act(a.openFilter))
 				uikit.SecondaryButton(locales.ShowAllRequests()).OnClick(act(func() { a.views.resetFilters(a) }))
 			})
 			return
 		}
 		running := a.srv != nil && a.srv.Running()
+		if running && a.recordingPaused {
+			uikit.EmptyState(locales.RecordingPaused(), locales.PausedCaptureHint(), func() {
+				uikit.PrimaryButton(locales.ResumeCapture()).OnClick(act(func() { a.setRecordingPaused(false) }))
+			})
+			return
+		}
 		startupFailed := a.srv == nil && a.errText != ""
 		title, hint := locales.CaptureIsStopped(), ""
 		if running {

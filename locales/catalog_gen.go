@@ -34,6 +34,42 @@ type Messages struct{ locale string }
 // source language.
 func In(locale string) Messages { return Messages{locale} }
 
+// RestoreMatchingFilters says "Restore last match"
+// in the language the app shows.
+func RestoreMatchingFilters() string {
+	return i18n.Say(func(l string) string { return In(l).RestoreMatchingFilters() })
+}
+
+// RestoreMatchingFilters says "Restore last match"
+// in the language of msgs.
+func (msgs Messages) RestoreMatchingFilters() string {
+	return Catalog.Format(msgs.locale, "restoreMatchingFilters", nil)
+}
+
+// PausedCaptureHint says "The proxy still forwards traffic. Resume recording to see new client requests."
+// in the language the app shows.
+func PausedCaptureHint() string {
+	return i18n.Say(func(l string) string { return In(l).PausedCaptureHint() })
+}
+
+// PausedCaptureHint says "The proxy still forwards traffic. Resume recording to see new client requests."
+// in the language of msgs.
+func (msgs Messages) PausedCaptureHint() string {
+	return Catalog.Format(msgs.locale, "pausedCaptureHint", nil)
+}
+
+// SourceCountScope says "Source totals cover all requests"
+// in the language the app shows.
+func SourceCountScope() string {
+	return i18n.Say(func(l string) string { return In(l).SourceCountScope() })
+}
+
+// SourceCountScope says "Source totals cover all requests"
+// in the language of msgs.
+func (msgs Messages) SourceCountScope() string {
+	return Catalog.Format(msgs.locale, "sourceCountScope", nil)
+}
+
 // AbortBreakpoint says "Abort"
 // in the language the app shows.
 func AbortBreakpoint() string {

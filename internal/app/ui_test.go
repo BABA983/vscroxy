@@ -2761,6 +2761,18 @@ func TestEmptyCaptureOffersTheProxyAndClientSetup(t *testing.T) {
 	}
 	tt.Frame()
 	waitAppSignal(t, a, srv.Running, tt.Frame, func() string { return "the empty list did not start the proxy" })
+	a.setRecordingPaused(true)
+	step(tt)
+	if !tt.HasText(locales.PausedCaptureHint()) || tt.HasText(locales.ConnectClientToCapture()) {
+		t.Fatal("paused capture still asks for client setup")
+	}
+	if err := tt.Click(locales.ResumeCapture()); err != nil {
+		t.Fatal(err)
+	}
+	step(tt)
+	if a.recordingPaused || !tt.HasText(locales.ConnectClientToCapture()) {
+		t.Fatal("resuming did not return to the waiting state")
+	}
 }
 
 func TestCaptureStartsBelowThreeBars(t *testing.T) {
@@ -7572,6 +7584,65 @@ func TestRequestCompactControlsKeepTemplateEditingAndCounts(t *testing.T) {
 				t.Fatal("the console view is not reachable from More")
 			}
 		})
+	}
+}
+
+func TestRestoreLastMatchingCaptureFilters(t *testing.T) {
+	a := workspaceApp()
+	a.views.init(a, filepath.Join(t.TempDir(), "views.json"))
+	a.flows = nil
+	for i := range 8 {
+		f := flow{id: i + 1, method: "GET", host: "shop.test", path: "/items", status: 200}
+		if i < 6 {
+			f.respHeader = http.Header{"Content-Type": {"application/json"}}
+		}
+		if i < 2 {
+			f.path = "/orders"
+		}
+		if i == 1 {
+			f.host = "other.test"
+		}
+		a.flows = append(a.flows, f)
+	}
+	a.recount()
+	a.applyFilter()
+	tt := newTester(t, a.view, 1460, 974)
+	check := func(want int) {
+		t.Helper()
+		step(tt)
+		if len(a.visible) != want || want < 8 && !tt.HasText(locales.ShownOfCaptured(want, 8)) {
+			t.Fatalf("want %d matches, got %d (%s)", want, len(a.visible), a.footerCountsText())
+		}
+	}
+	click := func(label string) {
+		t.Helper()
+		if err := tt.Click(label); err != nil {
+			t.Fatal(err)
+		}
+	}
+	check(8)
+	click("JSON")
+	check(6)
+	click("Search host or path")
+	tt.Type("orders")
+	tt.Key(0, ui.KeyEnter)
+	check(2)
+	click("shop.test")
+	check(1)
+	click("Search host or path")
+	tt.Key(0, ui.KeyEnd)
+	tt.Type(" status:404")
+	tt.Key(0, ui.KeyEnter)
+	check(0)
+	click(locales.RestoreMatchingFilters())
+	check(1)
+	if a.query != "orders" || a.filterStatus != "" || a.flows[a.visible[0]].id != 1 || !tt.HasText(locales.SourceCountScope()) {
+		t.Fatal("restoring left a pending token or lost the matching scope")
+	}
+	click(locales.SaveFilter())
+	step(tt)
+	if !a.views.savedOpen || !strings.Contains(a.views.savedName, "orders") {
+		t.Fatal("the sidebar did not offer to save the restored conditions")
 	}
 }
 

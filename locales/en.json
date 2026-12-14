@@ -1,5 +1,8 @@
 {
   "@@locale": "en",
+  "restoreMatchingFilters": "Restore last match",
+  "pausedCaptureHint": "The proxy still forwards traffic. Resume recording to see new client requests.",
+  "sourceCountScope": "Source totals cover all requests",
   "abortBreakpoint": "Abort",
   "accessTokenExpiredGetA": "Access token expired · get a new one",
   "accessTokenExpiredTheNext": "Access token expired · the next send gets a new one",
