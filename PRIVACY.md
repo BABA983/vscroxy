@@ -68,6 +68,18 @@ the vault key are private files (mode 0600). Persistent cookies are off by
 default; when you turn them on they are kept in a private file, outside
 collections and exports.
 
+The collection runner keeps the last 10 reports by default in `run-reports.json` in the
+local data directory. Reports include collection and request names, request IDs,
+timings, statuses, and numbered check results. They omit request and response
+bodies, variables, data rows, console output, check names, and error details.
+Use Run report → Manage history to change the limit across collections, delete
+one report, or clear all reports. This does not delete separate experiment records.
+
+Request history in `experiments.json` can contain private request and response
+data. A favorite marks an existing record for preferential retention within
+the history limits. Clearing history removes favorites from the active log
+along with other runs. Copies saved to collections and backups are separate.
+
 The diagnostics bundle is written only where you choose to save it. It holds the
 version and platform, settings safe to share, the recent log and the connection
 checks, and no request contents or secrets; the tests check that.

@@ -57,7 +57,7 @@ func TestSendFailureNamesDNSAndKeepsTheRawError(t *testing.T) {
 	d.sendFailure = &sendFailure{kind: sendErrorDNS, host: "nope.example", raw: raw}
 	tt := newTester(t, a.view, 1280, 800)
 	tt.Frame()
-	if !tt.HasText(locales.SendErrorDNS()) || !tt.HasText(locales.OpenConsole()) {
+	if !tt.HasText(locales.SendErrorDNS()) || !tt.HasText(locales.OpenConsole()) || !tt.HasText(locales.SendAgain()) {
 		t.Fatalf("DNS explanation missing: %v", tt.Texts())
 	}
 	if strings.Contains(strings.Join(tt.Texts(), "\n"), locales.AllowUntrustedCertificateFor("nope.example")) {

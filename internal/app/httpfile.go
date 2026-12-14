@@ -2,7 +2,6 @@ package app
 
 import (
 	"bytes"
-	"path/filepath"
 	"slices"
 	"strings"
 
@@ -12,19 +11,12 @@ import (
 	"github.com/baba983/vscroxy/locales"
 )
 
-// importHTTPFile reads a JetBrains / VS Code .http file as one collection.
-func (a *app) importHTTPFile(data []byte, path string) {
-	name := strings.TrimSuffix(filepath.Base(path), filepath.Ext(path))
-	doc, err := httpfile.Parse(name, data)
-	if err != nil {
-		a.fail(locales.ImportHttpFile(), err)
-		return
-	}
+func httpCollection(doc httpfile.Document) imports.Collection {
 	collection := imports.Collection{Name: doc.Name, Requests: doc.Requests, Warnings: doc.Warnings}
 	if len(doc.Variables) > 0 {
 		collection.Folders = []request.Folder{{Path: doc.Name, Variables: doc.Variables}}
 	}
-	a.importThirdParty(imports.Result{Collections: []imports.Collection{collection}}, locales.ImportHttpFile())
+	return collection
 }
 
 // exportHTTPCollection writes one collection as a .http file.

@@ -1222,13 +1222,15 @@ func (a *app) bodyFindBar(bar ui.Element, find *editor.FindBar, side int) {
 		// The bar opens with its query selected, as VS Code's: typing asks a
 		// new question rather than appending to the word it seeded.
 		query.SetTextSelection(0, math.MaxInt)
-		uikit.Meta(find.Status()).Style(s.FontFeatures("tnum"), s.MinWidth(40)).Role(ui.RoleStatus)
-		uikit.IconButton(locales.PreviousBodyMatch(), locales.PreviousMatchShiftEnter(), lucide.ArrowUp()).KeepFocus().
-			OnClick(find.Previous)
-		uikit.IconButton(locales.NextBodyMatch(), locales.NextMatchEnter(), lucide.ArrowDown()).KeepFocus().
-			OnClick(find.Next)
-		uikit.IconButton(locales.CloseBodySearch(), locales.CloseSearchEsc(), lucide.X()).KeepFocus().
-			OnClick(find.Close)
+		ui.Row().Style(s.Width(s.Fill), s.Align(s.Center), s.Gap(t.Space(uikit.SpaceXS))).Children(func() {
+			uikit.Meta(find.Status()).Style(s.FontFeatures("tnum"), s.Grow(1), s.MinWidth(0), s.SingleLine(true)).Role(ui.RoleStatus)
+			uikit.IconButton(locales.PreviousBodyMatch(), locales.PreviousMatchShiftEnter(), lucide.ArrowUp()).KeepFocus().
+				OnClick(find.Previous)
+			uikit.IconButton(locales.NextBodyMatch(), locales.NextMatchEnter(), lucide.ArrowDown()).KeepFocus().
+				OnClick(find.Next)
+			uikit.IconButton(locales.CloseBodySearch(), locales.CloseSearchEsc(), lucide.X()).KeepFocus().
+				OnClick(find.Close)
+		})
 		// The error follows the query as it is typed: the finder's invalid
 		// flag changes with it, and the message is read only while it is set.
 		ui.Show(seeing(func() bool { return find.Invalid().Get() }), func() {

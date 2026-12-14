@@ -396,6 +396,17 @@ func TestExportReviewOwnsCopyAndRequiresFreshConsent(t *testing.T) {
 	if !a.exportUI.unredacted || a.exportUI.reviewed {
 		t.Fatal("switching to unredacted did not revoke consent")
 	}
+	for _, label := range []string{"Export unredacted (include original values)", "Headers, trailers and cookies", "Headers, trailers and cookies"} {
+		if err := tt.Click("I understand the scope and will review the exported file before sharing"); err != nil {
+			t.Fatal(err)
+		}
+		if err := tt.Click(label); err != nil {
+			t.Fatal(err)
+		}
+		if a.exportUI.reviewed {
+			t.Fatalf("consent survived change to %s", label)
+		}
+	}
 	if err := tt.Click("Cancel"); err != nil {
 		t.Fatal(err)
 	}

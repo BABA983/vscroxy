@@ -47,9 +47,9 @@ type rightSidebarState struct {
 	// {{variables}} as written rather than resolving them for display.
 	codeFormat string
 	codeKeep   bool
+	codeWrap   bool
 	// codeView is rebuilt when the snippet text changes.
 	codeView  *editor.State
-	codeCopy  string
 	copyFlash uikit.CopyFlash
 	// varsExpanded opens the All variables groups by scope; a group starts
 	// folded, as the mockup shows them.
@@ -114,6 +114,7 @@ type rightSidebarPanelKey struct {
 	tab    int
 	format string
 	keep   bool
+	wrap   bool
 	vars   string
 }
 
@@ -121,7 +122,7 @@ type rightSidebarPanelKey struct {
 // the panel's body anew when it changes.
 func (a *app) rightSidebarPanel() rightSidebarPanelKey {
 	s := &a.rightSidebar
-	key := rightSidebarPanelKey{tab: s.tab, format: s.codeFormat, keep: s.codeKeep}
+	key := rightSidebarPanelKey{tab: s.tab, format: s.codeFormat, keep: s.codeKeep, wrap: s.codeWrap}
 	if s.tab == rightVariables {
 		key.vars = a.rightSidebarVariablesKey()
 	}
@@ -203,6 +204,8 @@ func (a *app) rightSidebarVariablesKey() string {
 	var b strings.Builder
 	for _, row := range r.ResolveVariables(a.inheritance(r.Collection), a.activeVars(), nil) {
 		value, _ := a.hintValueText(set, row.Name, row.Value)
+		hint, _ := set.hint(row.Name)
+		fmt.Fprintf(&b, "%s\x00%s\x00", hint.source(), hint.Overridden)
 		fmt.Fprintf(&b, "%s\x00%s\x00%t\x00%s\n", row.Name, row.Source, row.Missing || row.Source == "Missing", value)
 	}
 	for _, group := range a.rightSidebarVariableGroups(set) {
@@ -262,6 +265,10 @@ func (a *app) rightSidebarVariables(t *ui.Theme) {
 		for _, row := range rows {
 			letter, label := a.scopeOfSource(row.Source)
 			undefined := row.Missing || row.Source == "Missing"
+			hint, known := set.hint(row.Name)
+			if known && !undefined {
+				letter, label = a.scopeBadgeForScope(hint.Scope)
+			}
 			ui.Row().Style(style.Width(style.Fill), style.Padding(0, t.Space(uikit.SpaceXS)), style.Gap(t.Space(uikit.SpaceS)), style.Align(style.Center)).Children(func() {
 				if undefined {
 					warn := ui.Box().Style(style.Width(14), style.Height(14), style.NoShrink(true), style.Align(style.Center), style.Justify(style.Center))
@@ -271,15 +278,28 @@ func (a *app) rightSidebarVariables(t *ui.Theme) {
 				} else {
 					scopeBadge(letter, label)
 				}
-				uikit.DataMeta(row.Name).Style(style.NoShrink(true), style.MaxWidth(120), style.SingleLine(true))
+				uikit.Tip(uikit.DataMeta(row.Name).Style(style.MinWidth(0), style.SingleLine(true)), row.Name)
 				if undefined {
 					uikit.Tip(uikit.Meta(locales.NotDefinedInAnyScope()).Style(style.TextColor(style.Palette.Warning), style.SingleLine(true), style.Grow(1), style.MinWidth(0)), locales.NotDefinedInAnyScope())
 					uikit.LinkButton(locales.Add()).OnClick(act(func() { a.addVariableFromSidebar(row.Name) }))
 					return
 				}
-				value, ink := a.hintValueText(set, row.Name, row.Value)
-				uikit.Tip(uikit.DataMeta(value).Style(style.TextColor(ink), style.SingleLine(true), style.Grow(1), style.MinWidth(0)), value)
+				ui.Spacer()
+				if edit := a.scopeEditor(hint.Scope, row.Name); edit != nil {
+					uikit.LinkButton(locales.EditScope()).Label(locales.EditVariableNamed(row.Name)).OnClick(act(edit))
+				}
 			})
+			if undefined {
+				continue
+			}
+			value, ink := a.hintValueText(set, row.Name, row.Value)
+			uikit.Tip(uikit.DataMeta(value).Style(style.PaddingStart(t.Space(uikit.SpaceXS)), style.TextColor(ink), style.SingleLine(true)), value)
+			if known {
+				uikit.Meta(hint.source()).Style(style.PaddingStart(t.Space(uikit.SpaceXS)))
+				if hint.Overridden != "" {
+					uikit.Meta(locales.VariableOverrides(hint.Overridden)).Style(style.PaddingStart(t.Space(uikit.SpaceXS)))
+				}
+			}
 		}
 	})
 
@@ -373,7 +393,7 @@ func (a *app) rightSidebarVariableGroups(set variableSet) []rightSidebarGroup {
 		at, ok := index[key]
 		if !ok {
 			letter, label := a.scopeBadgeForScope(hint.Scope)
-			group := rightSidebarGroup{key: key, letter: letter, label: label, edit: a.scopeEditor(hint.Scope)}
+			group := rightSidebarGroup{key: key, letter: letter, label: label, edit: a.scopeEditor(hint.Scope, "")}
 			groups = append(groups, group)
 			at = len(groups) - 1
 			index[key] = at
@@ -407,20 +427,23 @@ func (a *app) scopeBadgeForScope(scope string) (letter, label string) {
 
 // scopeEditor opens the editor the scope already has: the environment
 // dialog, the folder's settings, the globals or the vault.
-func (a *app) scopeEditor(scope string) func() {
+func (a *app) scopeEditor(scope, name string) func() {
 	kind, path, _ := strings.Cut(scope, " · ")
 	switch kind {
 	case "Environment":
 		return func() {
 			a.editEnvironment(path)
-			a.varsOpen = true
+			a.varsOpen, a.varsFocus = true, name
 		}
 	case "Collection", "Folder":
-		return func() { a.openFolder(path) }
+		return func() {
+			a.openFolder(path)
+			a.folderUI.tab, a.folderUI.focus = 2, name
+		}
 	case "Global":
 		return func() {
 			a.editGlobals()
-			a.varsOpen = true
+			a.varsOpen, a.varsFocus = true, name
 		}
 	case "Vault":
 		return func() { a.openVault() }
@@ -494,24 +517,15 @@ func (a *app) rightSidebarCode(t *ui.Theme) {
 	if s.codeFormat == "" {
 		s.codeFormat = requestCopyFormats[0].format
 	}
-	short := strings.TrimPrefix(formatLabel(s.codeFormat), "Copy as ")
-	snippet := func() sidebarSnippet {
+	snippet := seeing(func() sidebarSnippet {
 		display, copyText, problem := a.rightSidebarSnippet(d)
 		return sidebarSnippet{display: display, copy: copyText, problem: problem}
-	}
+	})
 	ui.Column().Style(style.Grow(1), style.MinHeight(0), style.Width(style.Fill), style.Padding(t.Space(uikit.SpaceS), t.Space(uikit.SpaceM)), style.Gap(t.Space(uikit.SpaceS))).Children(func() {
 		ui.Row().Style(style.Width(style.Fill), style.Gap(t.Space(uikit.SpaceS)), style.Align(style.Center)).Children(func() {
-			uikit.MenuSelect(short, func(m *ui.Menu) {
-				for _, format := range requestCopyFormats {
-					item := m.Item(formatLabel(format.format))
-					if format.format == s.codeFormat {
-						item.Checked(true)
-					}
-					item.OnClick(act(func() { s.codeFormat, s.codeView = format.format, nil }))
-				}
-			}).Style(style.Width(180), style.Grow(0))
-			ui.Spacer()
+			uikit.Select(bound(&s.codeFormat), codeLanguages).Label(locales.CodeLanguage()).Style(style.Grow(1), style.MinWidth(0))
 			copy := uikit.ToolbarButton(locales.Copy(), locales.Copy(), false).
+				Disabled(func() bool { return snippet.Get().copy == "" }).
 				Style(style.Width(uikit.HeightControl), style.Height(uikit.HeightControl), style.Padding(0), style.Justify(style.Center))
 			copy.Children(func() {
 				ui.Show(see(func() bool { return s.copyFlash.Showing() }), func() {
@@ -521,26 +535,29 @@ func (a *app) rightSidebarCode(t *ui.Theme) {
 				})
 			})
 			copy.OnClick(act(func() {
-				if s.codeCopy != "" {
-					a.copyText(s.codeFormat, func() (string, error) { return s.codeCopy, nil })
+				if text := snippet.Get().copy; text != "" {
+					a.copyText(s.codeFormat, func() (string, error) { return text, nil })
 					s.copyFlash.Copied()
 				}
 			}))
 		})
 
-		ui.Show(see(func() bool { return snippet().problem != "" }), func() {
-			uikit.ErrorText(see(func() string { return snippet().problem }))
+		ui.Row().Style(style.Width(style.Fill), style.Align(style.Center), style.Gap(t.Space(uikit.SpaceM))).Children(func() {
+			uikit.Checkbox(bound(&s.codeKeep), locales.KeepVariables())
+			uikit.Checkbox(bound(&s.codeWrap), locales.CodeWrap())
+		})
+		ui.Show(func() bool { return snippet.Get().problem != "" }, func() {
+			s.codeView = nil
+			uikit.ErrorText(func() string { return snippet.Get().problem })
 		}, func() {
-			first := snippet()
-			s.codeCopy = first.copy
+			first := snippet.Get()
 			buf := editor.NewBuffer(first.display)
 			if language := codeLanguage(s.codeFormat); language != "" {
 				buf.SetLanguage(editor.LanguageNamed(language))
 			}
-			s.codeView = &editor.State{Buffer: buf, ReadOnly: true, NoScrollPastEnd: true, SoftWrap: false,
+			s.codeView = &editor.State{Buffer: buf, ReadOnly: true, NoScrollPastEnd: true, SoftWrap: s.codeWrap,
 				LineNumbers: editor.LineNumbersOff, NoFolding: true, NoIndentGuides: true, Label: locales.CodeNamed(s.codeFormat)}
-			ui.Watch(see(snippet), func(v, was sidebarSnippet) {
-				s.codeCopy = v.copy
+			ui.Watch(snippet.Get, func(v, was sidebarSnippet) {
 				if v.display == was.display || s.codeView == nil {
 					return
 				}
@@ -552,9 +569,12 @@ func (a *app) rightSidebarCode(t *ui.Theme) {
 				s.codeView.Refresh()
 			})
 			requestCodeEditor(s.codeView).Style(style.Grow(1), style.MinHeight(0))
-			ui.Row().Style(style.Width(style.Fill), style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
-				uikit.Switch(bound(&s.codeKeep)).Label(locales.KeepVariables())
-				uikit.Small(locales.KeepVariables()).Style(style.TextColor(style.Palette.Text), style.Grow(1), style.MinWidth(0))
+			ui.Show(func() bool { v := snippet.Get(); return v.display != v.copy }, func() {
+				uikit.SecondaryButton(locales.CodeCopyShown()).OnClick(act(func() {
+					text := snippet.Get().display
+					a.copyText(locales.CodeCopyShown(), func() (string, error) { return text, nil })
+				}))
+				uikit.Hint(locales.CodeCopyHint())
 			})
 			uikit.Hint(see(func() string {
 				if s.codeKeep {
@@ -566,33 +586,16 @@ func (a *app) rightSidebarCode(t *ui.Theme) {
 	})
 }
 
-func formatLabel(format string) string {
-	for _, candidate := range requestCopyFormats {
-		if candidate.format == format {
-			return candidate.label
-		}
-	}
-	return format
-}
-
 // rightSidebarSnippet renders the current format for the panel. Curl is
 // written the way Postman writes it: one argument per line, without the
 // exact-replay flags or header suppression the Copy as path uses. Other
 // languages use their own snippet writers.
 func (a *app) rightSidebarSnippet(d *requestDocument) (display, copyText, problem string) {
 	s := &a.rightSidebar
-	if s.codeKeep {
-		req, err := a.draftPrepared(d)
-		if err != nil {
-			return "", "", err.Error()
-		}
-		text, err := sidebarSnippetText(req, s.codeFormat)
-		if err != nil {
-			return "", "", err.Error()
-		}
-		return text, text, ""
+	var vars map[string]string
+	if !s.codeKeep {
+		vars = a.inheritance(d.composeCollection).Values(a.activeVars())
 	}
-	vars := a.inheritance(d.composeCollection).Values(a.activeVars())
 	req, err := a.draftPreparedWith(d, vars)
 	if err != nil {
 		return "", "", err.Error()
@@ -706,7 +709,7 @@ func (a *app) draftPreparedWith(d *requestDocument, vars map[string]string) (*re
 // in a prepared request. Display only; the copy path keeps the real bytes.
 func (a *app) maskPreparedSecrets(req *request.Prepared) *request.Prepared {
 	out := *req
-	out.URL, out.Body = req.URL, req.Body
+	out.URL = maskURLValues(req.URL, "••••••")
 	out.Header = req.Header.Clone()
 	values := a.secretValues(a.requestDocument)
 	for _, value := range values {
@@ -723,7 +726,10 @@ func (a *app) maskPreparedSecrets(req *request.Prepared) *request.Prepared {
 	}
 	for name, list := range out.Header {
 		if sensitiveVariable(name) {
-			for i := range list {
+			for i, value := range list {
+				if onlyVariableReferences(strings.TrimPrefix(value, "Bearer ")) {
+					continue
+				}
 				out.Header[name][i] = "••••••"
 			}
 		}

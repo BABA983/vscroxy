@@ -55,7 +55,7 @@ localhost\n*.internal.test\n10.0.0.0/8
 api_token
 -----BEGIN PRIVATE KEY----- … or {{vault:oauth1_key}}
 -----BEGIN PRIVATE KEY----- … or {{vault:jwt_key}}
-curl 'https://api.example.com/projects' \\\n  -H 'Accept: application/json'
+curl 'https://api.example.com/projects'
 /data/id = 42\n/items/0/name = "example"\n/ok = true
 e.g. execute-api or s3
 http://127.0.0.1 on any free port

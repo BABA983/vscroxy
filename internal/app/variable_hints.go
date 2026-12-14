@@ -19,14 +19,15 @@ import (
 // would see it. Value is the effective value; Sensitive values are masked when
 // shown. Dynamic values are generated per occurrence and carry no value here.
 type variableHint struct {
-	Name      string
-	Value     string
-	Scope     string // Environment · Local, Collection · Shop, Global, Dynamic, Vault
-	Origin    string // current or initial; empty for Dynamic and Vault
-	Defined   bool
-	Sensitive bool
-	Dynamic   bool
-	Vault     bool
+	Name       string
+	Value      string
+	Scope      string // Environment · Local, Collection · Shop, Global, Dynamic, Vault
+	Origin     string // current or initial; empty for Dynamic and Vault
+	Overridden string // lower-priority scope names only, never their values
+	Defined    bool
+	Sensitive  bool
+	Dynamic    bool
+	Vault      bool
 }
 
 // source names the scope and which of its two values applies, in the language
@@ -156,6 +157,15 @@ func (a *app) variableHintSet(collection string) variableSet {
 		}
 		h.Defined = true
 		h.Sensitive = h.Sensitive || sensitiveVariable(h.Name)
+		if prev, ok := byName[h.Name]; ok {
+			h.Overridden = prev.Overridden
+			if prev.Scope != h.Scope {
+				h.Overridden = variableScopeName(prev.Scope)
+				if prev.Overridden != "" {
+					h.Overridden += ", " + prev.Overridden
+				}
+			}
+		}
 		byName[h.Name] = h
 	}
 	addValues := func(scope string, initial, current map[string]string) {
@@ -213,7 +223,7 @@ func (a *app) variableHintSet(collection string) variableSet {
 		}
 	}
 	env := a.activeEnvironment()
-	addValues(locales.EnvironmentDotName(env.Name), env.Vars, env.Current)
+	addValues("Environment · "+env.Name, env.Vars, env.Current)
 	for name := range env.Credentials {
 		if h, ok := byName[name]; ok {
 			h.Sensitive = true
@@ -319,7 +329,11 @@ func (a *app) variablePreview(collection, name string) string {
 		}
 		return text
 	}
-	return fmt.Sprintf("%s\n%s\n%s", name, hint.source(), hint.display())
+	text := fmt.Sprintf("%s\n%s\n%s", name, hint.source(), hint.display())
+	if hint.Overridden != "" {
+		text += "\n" + locales.VariableOverrides(hint.Overridden)
+	}
+	return text
 }
 
 // variableQuickFixLine is the hover's text for the PR #39 actions. Both the

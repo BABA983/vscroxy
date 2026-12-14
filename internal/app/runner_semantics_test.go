@@ -3,9 +3,11 @@ package app
 import (
 	"errors"
 	"testing"
+	"time"
 
 	"github.com/baba983/vscroxy/internal/capture"
 	"github.com/baba983/vscroxy/internal/request"
+	"github.com/baba983/vscroxy/internal/runner"
 	"github.com/baba983/vscroxy/locales"
 )
 
@@ -50,6 +52,112 @@ func TestRunnerFailureReason(t *testing.T) {
 				t.Errorf("label() = %q, want %q", label, wantLabel)
 			}
 		})
+	}
+}
+
+func TestRunnerFiltersKeepSelectionAndDetailsInSync(t *testing.T) {
+	a := workspaceApp()
+	snapshotRunner(a)
+	a.requests = []savedRequest{{Name: "List", Method: "GET", Collection: "Workspace"}, {Name: "Create", Method: "POST", Collection: "Workspace"}}
+	a.runner.load(a.requests)
+	tt := newTester(t, a.view, 960, 640)
+	setLocale(t, tt, "en-US")
+	tt.Frame()
+	click := func(label string) {
+		t.Helper()
+		if err := tt.Click(label); err != nil {
+			t.Fatal(err)
+		}
+		tt.Frame()
+	}
+	click(locales.RunnerSearchSteps())
+	tt.Type("post")
+	tt.Frame()
+	click(locales.RunnerClearMatches())
+	if !a.runner.steps[0].enabled || a.runner.steps[1].enabled || !tt.HasText(locales.RunnerPlan("1", "2", "2")) {
+		t.Fatal("clearing matches changed hidden steps or left a stale plan")
+	}
+	click(locales.RunnerOnlyFailed())
+	if a.runner.picked != 1 || !tt.HasText("Available") {
+		t.Fatalf("failure detail missing: %v", tt.Texts())
+	}
+	click(locales.RunnerSearchResults())
+	tt.Type("created")
+	tt.Frame()
+	if !tt.HasText(locales.NoMatches()) || tt.HasText("Available") {
+		t.Fatal("empty results kept stale details")
+	}
+	click(locales.RunnerOnlyFailed())
+	if a.runner.picked != 0 || !tt.HasText("Created") {
+		t.Fatal("assertion search did not restore the matching result")
+	}
+}
+
+func TestRunnerHistoryReplacesDetailAtSameIndex(t *testing.T) {
+	a := workspaceApp()
+	snapshotRunHistory(a)
+	r := &a.runner
+	previous := r.rows[0]
+	previous.tests = []request.TestResult{{Name: "Previous check", Pass: true}}
+	r.history[0].rows = []runnerRow{previous}
+	tt := newTester(t, a.view, 1280, 800)
+	tt.Frame()
+	if !tt.HasText("Created") {
+		t.Fatal("missing initial result")
+	}
+	r.showRun(0)
+	step(tt)
+	if !tt.HasText("Previous check") || tt.HasText("Created") {
+		t.Fatal("same request and summary retained another run's assertions")
+	}
+}
+
+func TestRunReportTab(t *testing.T) {
+	a := workspaceApp()
+	snapshotRunHistory(a)
+	r := &a.runner
+	r.history[1].report = runner.Report{StartedAt: time.Now(), Completed: 3, Failed: 1, Skipped: 1, Results: []runner.Attempt{
+		{Name: "Skipped", Iteration: 1, Skipped: true, DurationMillis: 900},
+		{Name: "Create project", Iteration: 1, DurationMillis: 40, Tests: []runner.Assertion{{Pass: true}, {Pass: true, Skipped: true}}},
+		{Name: "Check project", Iteration: 2, DurationMillis: 130, Failed: true, Status: 503},
+	}}
+	r.showRun(1)
+	tt := newTester(t, a.view, mainWindowMinWidth, mainWindowMinHeight)
+	setLocale(t, tt, "en-US")
+	tt.Frame()
+	click := func(label string) {
+		t.Helper()
+		if err := tt.Click(label); err != nil {
+			t.Fatal(err)
+		}
+		tt.Frame()
+	}
+	click(locales.RunReport())
+	if r.open || a.page != pageRunReport || a.sidebarShown() || !tt.HasText("50.0%") || !tt.HasText("85 ms") || !tt.HasText(locales.ReportNoDetails()) {
+		t.Fatalf("unexpected report: %v", tt.Texts())
+	}
+	click(locales.ReportSlowFirst())
+	if !tt.HasText("Available") || !tt.HasText("3 / 3") {
+		t.Fatal("slowest first should select the longest executed request, ignoring skipped rows")
+	}
+	click(locales.RunnerOnlyFailed())
+	if !tt.HasText("Available") || !tt.HasText("1 / 3") || !tt.HasText("50.0%") {
+		t.Fatal("filter lost run totals or mapped the wrong detail")
+	}
+	click(locales.RunnerSearchResults())
+	tt.Type("missing")
+	tt.Frame()
+	if !tt.HasText(locales.NoMatches()) || tt.HasText("Available") {
+		t.Fatal("empty report search retained stale details")
+	}
+	click(r.history[1].label)
+	click(r.history[0].label)
+	if !tt.HasText(locales.NoResultsYet()) || tt.HasText("50.0%") {
+		t.Fatal("history picker changed its label without replacing the report")
+	}
+	click(locales.CollectionRunner())
+	if !r.open || r.viewKey != "0" {
+		t.Fatal("returning to runner changed the selected run")
 	}
 }
 

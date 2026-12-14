@@ -339,6 +339,17 @@ func TestTabCloseToRightSkipsPinnedAndFallsBack(t *testing.T) {
 	}
 }
 
+func TestBulkCloseKeepsSendingRequests(t *testing.T) {
+	g := testTabGroup()
+	id := g.open(requestTab("busy", "Sending"), tabOpen{})
+	g.entries[g.indexOf(id)].busy = true
+	g.open(requestTab("idle", "Idle"), tabOpen{})
+	g.closeSaved()
+	wantTitles(t, g, "Live", "Sending")
+	g.closeAll()
+	wantTitles(t, g, "Live", "Sending")
+}
+
 func TestTabCloseSavedAndAllSkipFixedAndPinned(t *testing.T) {
 	t.Run("saved", func(t *testing.T) {
 		g := testTabGroup()

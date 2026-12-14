@@ -1,6 +1,7 @@
 package app
 
 import (
+	"cmp"
 	"fmt"
 	"strconv"
 	"strings"
@@ -14,8 +15,8 @@ import (
 	"github.com/egoist/mygo/ui/editor"
 )
 
-var historyStatuses = []string{"All statuses", "2xx", "3xx", "4xx", "5xx", "No response"}
-var historySources = []string{"All sources", "Capture-linked", "Authored"}
+var historyStatuses = []string{"", "2xx", "3xx", "4xx", "5xx", "No response"}
+var historySources = []string{"", "Capture-linked", "Authored"}
 
 func (r experimentRecord) matchesHistory(status, source string) bool {
 	if source == "Capture-linked" && r.Source == nil || source == "Authored" && r.Source != nil {
@@ -32,8 +33,19 @@ func (r experimentRecord) matchesHistory(status, source string) bool {
 }
 
 func historyFilters(status, source *ui.Signal[string]) {
-	uikit.SelectLabels(status, historyStatuses, optionLabel).Label(locales.HistoryStatus()).Style(s.Width(s.Fill), s.Shrink(1), s.MinWidth(0))
-	uikit.SelectLabels(source, historySources, optionLabel).Label(locales.HistorySource()).Style(s.Width(s.Fill), s.Shrink(1), s.MinWidth(0))
+	uikit.SelectLabels(status, historyStatuses, func(v string) string { return optionLabel(cmp.Or(v, "All statuses")) }).
+		Label(locales.HistoryStatus()).Style(s.Width(s.Fill), s.Shrink(1), s.MinWidth(0))
+	uikit.SelectLabels(source, historySources, func(v string) string { return optionLabel(cmp.Or(v, "All sources")) }).
+		Label(locales.HistorySource()).Style(s.Width(s.Fill), s.Shrink(1), s.MinWidth(0))
+}
+
+func emptyHistory(status, source *string, hint string) {
+	ui.Show(seeing(func() bool { return *status != "" || *source != "" }), func() {
+		uikit.Hint(locales.NoRunsMatchFilters())
+		uikit.CompactButton(locales.ClearFilters()).OnClick(act(func() { *status, *source = "", "" }))
+	}, func() {
+		uikit.Hint(hint)
+	})
 }
 
 // historyRecords are the retained runs of the request d edits, newest first:
@@ -70,7 +82,7 @@ func (a *app) rightSidebarRuns(t *ui.Theme) {
 		})
 	})
 	ui.Show(seeing(func() bool { return len(a.historyRecords(d)) == 0 }), func() {
-		uikit.Hint(locales.NotSentYet())
+		emptyHistory(&d.historyStatus, &d.historySource, locales.NotSentYet())
 	})
 	// The chosen run, the baseline and the runs themselves tint and mark the
 	// rows, so a change to any makes the list anew; its rows hold no field
@@ -79,7 +91,7 @@ func (a *app) rightSidebarRuns(t *ui.Theme) {
 		var b strings.Builder
 		fmt.Fprintf(&b, "%d:%d:%s:%s:", d.historyPick, a.experiments.log.Baseline, d.historyStatus, d.historySource)
 		for _, r := range a.historyRecords(d) {
-			fmt.Fprintf(&b, "%d:%s;", r.ID, r.Summary)
+			fmt.Fprintf(&b, "%d:%t:%s;", r.ID, r.Favorite, r.Summary)
 		}
 		return b.String()
 	}), func(string) {
@@ -101,6 +113,9 @@ func (a *app) rightSidebarRuns(t *ui.Theme) {
 				}
 				uikit.DataMeta(shown).Style(s.TextColor(uikit.StatusColor(status, t)), s.Width(28))
 				uikit.Body(runTime(r.At)).Style(s.FontFeatures("tnum"), s.SingleLine(true), s.Grow(1), s.MinWidth(0))
+				if r.Favorite {
+					uikit.BodyStrong("★").Style(s.TextColor(s.Palette.Warning))
+				}
 				if r.ID == a.experiments.log.Baseline {
 					uikit.Tip(uikit.Glyph(pinIcon), locales.Baseline())
 				}
@@ -167,21 +182,25 @@ func (a *app) historyResponse(t *ui.Theme, d *requestDocument, r *experimentReco
 			uikit.Tip(uikit.CompactButton(locales.OpenAsDraft()), locales.OpenThisRunAsA()).OnClick(act(func() {
 				a.openRecord(*r)
 			}))
-			uikit.RowIconButton(locales.ShowLatestResponse(), locales.BackToThisRequestS(), closeIcon).OnClick(act(func() {
+		})
+		ui.Row().Style(s.Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceL)), s.Gap(t.Space(uikit.SpaceS))).Children(func() {
+			uikit.Tip(uikit.CompactButton(locales.ShowLatestResponse()), locales.BackToThisRequestS()).OnClick(act(func() {
 				d.historyPick, d.historyReader = 0, nil
 			}))
-		})
-		ui.Row().Style(s.Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceL))).Children(func() {
 			uikit.Tip(uikit.CompactButton(locales.RunDetails()), locales.NotesBaselineAndComparisonIn()).OnClick(act(func() {
 				a.openSendHistory(d)
 				a.experiments.pick(r.ID)
 			}))
+			a.experiments.favoriteButton(r.ID)
+			ui.Spacer()
+			bodyToolButton(locales.FindInText(), locales.FindInText(), searchIcon, false, false, func() { d.historyReader.Run(editor.Find) })
 		})
 		if r.Outcome != "" || r.Summary != "" {
 			uikit.Tip(uikit.Meta(r.Summary).Style(s.Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceL)), s.SingleLine(true)), r.Summary)
 		}
 		if d.historyReader == nil {
-			d.historyReader = &editor.State{Buffer: editor.NewBuffer(r.resultText()), ReadOnly: true, NoScrollPastEnd: true, SoftWrap: true, Label: locales.RunNumberResult(r.ID)}
+			d.historyReader = &editor.State{Buffer: editor.NewBuffer(r.resultText()), ReadOnly: true, NoScrollPastEnd: true, SoftWrap: true, Label: locales.RunNumberResult(r.ID),
+				RenderFindBar: func(bar ui.Element, find *editor.FindBar) { a.bodyFindBar(bar, find, 0) }}
 		}
 		requestCodeEditor(d.historyReader)
 	})

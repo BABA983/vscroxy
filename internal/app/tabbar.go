@@ -3,6 +3,7 @@ package app
 import (
 	"cmp"
 	"math"
+	"net/url"
 	"slices"
 	"strconv"
 	"strings"
@@ -31,7 +32,7 @@ func (a *app) tabBar(t *ui.Theme) {
 				Preview:  e.preview,
 				Active:   id == active,
 				Fixed:    e.fixed,
-				Closable: !e.fixed,
+				Closable: !e.fixed && !e.busy,
 				Pinned:   e.pinned,
 				// The active tab is made anew as it becomes active, and that
 				// is when it scrolls into view.
@@ -86,6 +87,7 @@ func (a *app) tabBar(t *ui.Theme) {
 		}),
 		OnNew:      act(a.openCompose),
 		OnOverflow: func(anchor ui.Element) { a.openTabsPicker(t, anchor) },
+		HasHistory: see(func() bool { return a.tabsGroup().canReopen() }),
 		TabMenu: func(i int) func(*ui.Menu) {
 			if id, ok := tabAt(i); ok {
 				return a.tabContextMenu(id)
@@ -134,8 +136,7 @@ func (a *app) environmentSelect(t *ui.Theme) {
 // environmentControl is the environment name itself: the select, or the way
 // to make one when none exists.
 func (a *app) environmentControl(t *ui.Theme) {
-	names := see(func() []string { return a.envNames() })
-	ui.Show(see(func() bool { return len(a.envNames()) > 0 }), func() {
+	ui.Show(see(func() bool { return len(a.envs) > 0 }), func() {
 		active := bound(&a.activeEnv)
 		open := bound(&a.envSelectOpen)
 		ui.Watch(active.Get, func(name, prev string) {
@@ -177,27 +178,26 @@ func (a *app) environmentControl(t *ui.Theme) {
 			ui.Icon(chevronIcon).Style(style.Width(uikit.IconLarge), style.Height(uikit.IconLarge), style.TextColor(t.TextMuted))
 		})
 		uikit.SelectPopup(env, func(panel ui.Element) {
-			panel.Style(style.Padding(t.Space(uikit.SpaceXS)))
-			for _, name := range names() {
-				item := env.Item(name).Label(name).Style(
+			panel.Style(style.MinWidth(uikit.WidthField), style.Padding(t.Space(uikit.SpaceXS)))
+			for _, name := range append([]string{""}, a.envNames()...) {
+				label := cmp.Or(name, locales.NoEnvironment())
+				item := env.Item(name).Label(label).Style(
 					style.Height(uikit.HeightRow), style.Padding(0, t.Space(uikit.SpaceM)),
 					style.Gap(t.Space(uikit.SpaceM)), style.Radius(uikit.RadiusInner), style.Align(style.Center),
 					style.Checked(style.TextColor(style.Palette.Text)),
 					style.Focused(style.Background(uikit.P.Accent), style.TextColor(style.Palette.Text)))
-				item.OnClick(act(func() {
-					if err := a.saveLocalEnvs(); err != nil {
-						a.fail(locales.Variables(), err)
-					}
-				}))
 				item.Children(func() {
-					color := t.TextMuted
+					uikit.Small(label).Style(style.Grow(1), style.MinWidth(0), style.MaxWidth(uikit.WidthWide), style.SingleLine(true))
 					if name == a.activeEnv {
-						color = uikit.Colors(t).Primary
+						ui.Icon(checkIcon).Style(style.Width(uikit.IconInline), style.Height(uikit.IconInline), style.NoShrink(true))
 					}
-					ui.Box().Style(style.Width(uikit.DotSize), style.Height(uikit.DotSize), style.Radius(uikit.DotSize/2), style.Background(color))
-					uikit.Small(name)
 				})
 			}
+			ui.Box().Style(style.Height(uikit.HairlineWidth), style.Background(uikit.P.Border), style.Margin(t.Space(uikit.SpaceXS), 0))
+			uikit.LinkButton(locales.ManageEnvironments()).OnClick(act(func() {
+				open.Set(false)
+				a.openVars()
+			}))
 		})
 	}, func() {
 		uikit.ToolbarButton(locales.ManageEnvironments2(), locales.AddAnEnvironmentForRequest(), false).
@@ -215,6 +215,8 @@ func tabIcon(kind page) *ui.SVG {
 		return clockIcon
 	case pageRuns:
 		return resumeIcon
+	case pageRunReport:
+		return lucide.ChartColumn()
 	case pageDiagnostics:
 		return lucide.ShieldCheck()
 	case pageOverview:
@@ -316,9 +318,9 @@ func (a *app) tabPickGroups() []uikit.QuickPickGroup {
 		e := entries[at]
 		item := uikit.QuickPickItem{
 			ID: tabPickID(tabPickOpen, id), Label: cmp.Or(e.title, locales.UntitledRequest()),
-			Dirty: e.dirty, Closable: !e.fixed, Current: id == active,
+			Dirty: e.dirty, Closable: !e.fixed && !e.busy, Current: id == active,
 		}
-		a.fillTabPickItem(&item, id, e.tab)
+		a.fillTabPickItem(&item, id)
 		open.Items = append(open.Items, item)
 	}
 	groups := []uikit.QuickPickGroup{open}
@@ -326,7 +328,7 @@ func (a *app) tabPickGroups() []uikit.QuickPickGroup {
 	for _, c := range g.recentlyClosed() {
 		id := c.tab.id()
 		item := uikit.QuickPickItem{ID: tabPickID(tabPickClosed, id), Label: cmp.Or(c.tab.title, locales.UntitledRequest())}
-		a.fillTabPickItem(&item, id, c.tab)
+		a.fillTabPickItem(&item, id)
 		closed.Items = append(closed.Items, item)
 	}
 	if len(closed.Items) > 0 {
@@ -335,21 +337,25 @@ func (a *app) tabPickGroups() []uikit.QuickPickGroup {
 	return slices.DeleteFunc(groups, func(group uikit.QuickPickGroup) bool { return len(group.Items) == 0 })
 }
 
-// fillTabPickItem gives a row its method or icon and the facts its document
-// carries: the URL the query matches and the collection path at its end.
-func (a *app) fillTabPickItem(item *uikit.QuickPickItem, id tabID, e tab) {
+// Open and recently closed requests match the same fields as the sidebar.
+func (a *app) fillTabPickItem(item *uikit.QuickPickItem, id tabID) {
 	if id.kind == pageRequest {
-		if d := a.documentForTab(id); d != nil {
-			item.Method = cmp.Or(d.protocol, d.composeMethod)
-			item.Search = d.composeURL
-			item.Detail = d.composeCollection
-			return
+		d := a.documentForTab(id)
+		if d == nil {
+			d = a.closedDocs[id].doc
 		}
-		if entry, ok := a.closedDocs[id]; ok && entry.doc != nil {
-			d := entry.doc
+		if d != nil {
 			item.Method = cmp.Or(d.protocol, d.composeMethod)
-			item.Search = d.composeURL
 			item.Detail = d.composeCollection
+			if item.Detail == "" {
+				if u, err := url.Parse(d.composeURL); err == nil {
+					item.Detail = u.Host
+				}
+			}
+			if d.composeWaiting {
+				item.Detail = locales.Sending()
+			}
+			item.Search = item.Detail + " " + d.composeURL + " " + item.Method
 			return
 		}
 	}
@@ -370,7 +376,7 @@ func (a *app) tabContextMenu(id tabID) func(*ui.Menu) {
 		at := g.indexOf(id)
 		closable, right := 0, 0
 		for i, other := range entries {
-			if other.id() == id || other.fixed || other.pinned {
+			if other.id() == id || other.fixed || other.pinned || other.busy {
 				continue
 			}
 			closable++
@@ -378,18 +384,27 @@ func (a *app) tabContextMenu(id tabID) func(*ui.Menu) {
 				right++
 			}
 		}
+		commands := a.actions()
 		var items []action
+		if id.kind == pageRequest {
+			if d := a.documentForTab(id); d != nil {
+				items = append(items, do("tab.duplicate", locales.DuplicateAsNewRequest(), func() { a.duplicateDocument(d) }).
+					when(!d.composeWaiting, "").keys(ui.Cmd, ui.KeyD).in("edit"))
+			}
+		}
 		if !e.fixed {
 			items = append(items, do("tab.close", locales.Close(), func() { a.closeTab(id, false) }).
-				keys(ui.Cmd, ui.KeyW).in("close"))
+				when(!e.busy, "").keys(ui.Cmd, ui.KeyW).in("close"))
 		}
 		items = append(items,
 			do("tab.close-others", locales.CloseOtherTabs(), func() { a.closeOtherTabs(id) }).
 				when(closable > 0, "").in("close"),
 			do("tab.close-right", locales.CloseTabsToTheRight(), func() { a.closeTabsToRight(id) }).
 				when(right > 0, "").in("close"),
+			pick(commands, "request.close-saved").in("close"),
 			do("tab.close-all", locales.CloseAllTabs(), a.closeAllDocuments).
-				when(closable > 0, "").in("close"),
+				when(closable > 0 || !e.fixed && !e.pinned && !e.busy, "").in("close"),
+			pick(commands, "request.reopen-closed").in("restore"),
 		)
 		if !e.fixed {
 			label := locales.PinTab()
@@ -400,7 +415,7 @@ func (a *app) tabContextMenu(id tabID) func(*ui.Menu) {
 		}
 		if id.kind == pageRequest {
 			if d := a.documentForTab(id); d != nil {
-				if d.composeURL != "" {
+				if !requestURLNeedsHost(d.composeURL) {
 					items = append(items, do("tab.copy-url", locales.CopyUrl(), func() {
 						ui.Current().WriteClipboard(d.composeURL)
 						a.done(locales.CopiedUrl())

@@ -52,6 +52,7 @@ func (l experimentLimits) normalized() experimentLimits {
 
 type experimentRecord struct {
 	ID           int
+	Favorite     bool          `json:",omitempty"`
 	RunKey       string        `json:",omitempty"`
 	DraftKey     string        `json:",omitempty"`
 	Source       *debugSource  `json:",omitempty"`
@@ -412,9 +413,19 @@ func (log *experimentLog) retain(record experimentRecord, limits experimentLimit
 		if candidate.spillOldest(limits) {
 			continue
 		}
-		oldest := len(candidate.Records) - 1
-		for oldest > 0 && candidate.Records[oldest].ID == candidate.Baseline {
-			oldest--
+		// Prefer evicting ordinary history, but never let stars block new sends.
+		oldest := 0
+		for i := len(candidate.Records) - 1; i > 0; i-- {
+			if candidate.Records[i].ID == candidate.Baseline {
+				continue
+			}
+			if !candidate.Records[i].Favorite {
+				oldest = i
+				break
+			}
+			if oldest == 0 {
+				oldest = i
+			}
 		}
 		if oldest == 0 {
 			return fmt.Errorf("new experiment, baseline and drafts exceed experiment log limits")

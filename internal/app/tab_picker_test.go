@@ -9,6 +9,32 @@ import (
 	"github.com/egoist/mygo/ui"
 )
 
+func TestTabPickerDistinguishesSameNameByCollectionAndMethod(t *testing.T) {
+	a := workspaceApp()
+	a.addDocument(savedRequest{Name: "Orders", Collection: "Warehouse", Method: "PATCH", URL: "https://example.test/orders"}, "")
+	want := a.requestDocument
+	a.addDocument(savedRequest{Name: "Orders", Collection: "Shop", Method: "GET", URL: "https://example.test/orders"}, "")
+	other := a.requestDocument
+	tt := newTester(t, a.view, 1280, 800)
+	setLocale(t, tt, "en-US")
+	for _, query := range []string{"Warehouse", "PATCH"} {
+		a.activateDocument(other)
+		step(tt)
+		open := fmt.Sprintf("%s (%d)", locales.SearchOpenTabs(), len(a.tabsGroup().tabs()))
+		if err := tt.Click(open); err != nil {
+			t.Fatal(err)
+		}
+		tt.Frame()
+		tt.Type(query)
+		tt.Frame()
+		tt.Key(0, ui.KeyEnter)
+		tt.Frame()
+		if a.requestDocument != want {
+			t.Fatalf("%q did not select the Warehouse tab", query)
+		}
+	}
+}
+
 // The tab picker keeps one highlight: the row the keyboard is on. The pointer
 // brings its close button, never a second wash, which made two rows look
 // chosen at once.

@@ -968,6 +968,13 @@ func paletteDetail(item paletteEntry) ui.Element {
 // that would hide it is cleared.
 func (a *app) revealCollection(path string) {
 	a.showRequestWorkspace()
+	a.revealTreeRow(path, folderNavID(path))
+}
+
+func (a *app) revealTreeRow(path, id string) {
+	a.treeRevealID = id
+	a.treeRevealGen++
+	a.sidebarMode = sidebarCollections
 	a.regionOpen("collections").Set(true)
 	a.workbench.sidebarHidden = false
 	a.requestQuery = ""

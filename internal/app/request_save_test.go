@@ -4,10 +4,36 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/baba983/vscroxy/internal/capture"
 	"github.com/baba983/vscroxy/internal/request"
 	"github.com/baba983/vscroxy/locales"
 	"github.com/egoist/mygo/ui"
 )
+
+func TestSavingFirstRequestKeepsLastAttemptMatched(t *testing.T) {
+	a := libraryApp(t)
+	a.addDocument(savedRequest{Method: "GET", URL: "https://api.example.com/items"}, "")
+	d := a.requestDocument
+	d.sent, d.sentSet = d.draft(), true
+	d.response = &capture.Flow{Status: 200, ResponseBody: "ok"}
+	tt := newTester(t, a.view, 1280, 800)
+	tt.Frame()
+	if !a.saveComposed() {
+		t.Fatal("could not save draft")
+	}
+	step(tt)
+	if tt.HasText(locales.UntitledRequest()) || !tt.HasText("GET https://api.example.com/items") {
+		t.Fatalf("the editor did not adopt the saved title: %v", tt.Texts())
+	}
+	if !tt.HasText(locales.DraftMatchesLastAttempt()) {
+		t.Fatalf("saving changed the last attempt: %v", tt.Texts())
+	}
+	d.composeURL += "?page=2"
+	step(tt)
+	if !tt.HasText(locales.DraftChangedNotSent()) {
+		t.Fatal("editing the URL did not mark the draft as changed")
+	}
+}
 
 // A click on Save can arrive in the same input batch as the last keystroke.
 // Releasing the button asks for the save, and every field that batch wrote

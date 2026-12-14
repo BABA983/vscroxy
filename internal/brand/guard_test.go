@@ -28,6 +28,9 @@ var allowedNameUses = map[string][]allowance{
 	"internal/app/config_bundle.go": {
 		{"vscroxy-config", "frozen configuration export format ID"},
 	},
+	"internal/app/library_transfer.go": {
+		{"vscroxy-library", "frozen request library backup format ID"},
+	},
 	"internal/repro/repro.go": {
 		{"vscroxy-repro", "frozen reproduction bundle format ID"},
 	},

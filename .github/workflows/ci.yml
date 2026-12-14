@@ -57,6 +57,8 @@ jobs:
       - name: Check third-party notices
         run: go run ./scripts/third-party-notices -check
       - run: go test ./...
+      - name: Check capture memory without inspector history
+        run: go test -tags mygo_noinspector ./internal/app -run '^TestAutoSelectHeapStaysFlatAtTheLimit$'
       - name: Headless collection smoke test
         run: |
           go build -o bin/vscroxy-cli ./cmd/vscroxy-cli
@@ -121,3 +123,6 @@ jobs:
       - name: Test every package
         if: runner.os == 'macOS'
         run: go test ./...
+      - name: Check capture memory without inspector history
+        if: runner.os == 'macOS'
+        run: go test -tags mygo_noinspector ./internal/app -run '^TestAutoSelectHeapStaysFlatAtTheLimit$'

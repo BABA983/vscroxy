@@ -195,21 +195,25 @@ func (a *app) forgetCustomMethod(method string) {
 // own secret-name rules; a value made only of {{references}} stays unresolved,
 // since a send expands it only in the traffic it produces.
 func redactHistoryURL(raw string) string {
+	return maskURLValues(raw, "")
+}
+
+func maskURLValues(raw, mask string) string {
 	base, fragment, hasFragment := strings.Cut(raw, "#")
 	before, query, hasQuery := strings.Cut(base, "?")
 	before = redactHistoryUserInfo(before)
 	if hasQuery {
-		before += "?" + redactHistoryPairs(query)
+		before += "?" + redactHistoryPairs(query, mask)
 	}
 	if hasFragment {
-		before += "#" + redactHistoryFragment(fragment)
+		before += "#" + redactHistoryFragment(fragment, mask)
 	}
 	return before
 }
 
 // redactHistoryPairs drops the value of a credential-like name. An
 // undecodable name may hide a credential, so its value goes too.
-func redactHistoryPairs(pairs string) string {
+func redactHistoryPairs(pairs, mask string) string {
 	parts := strings.Split(pairs, "&")
 	for i, part := range parts {
 		name, value, hasValue := strings.Cut(part, "=")
@@ -219,7 +223,7 @@ func redactHistoryPairs(pairs string) string {
 			continue
 		}
 		if hasValue {
-			parts[i] = name + "="
+			parts[i] = name + "=" + mask
 		} else {
 			parts[i] = name
 		}
@@ -246,7 +250,7 @@ func onlyVariableReferences(value string) bool {
 
 // redactHistoryFragment treats an OAuth callback's fragment like a query. A
 // fragment that is not name=value pairs, such as a section or route, stays.
-func redactHistoryFragment(fragment string) string {
+func redactHistoryFragment(fragment, mask string) string {
 	prefix := ""
 	pairs := fragment
 	if before, query, ok := strings.CutLast(fragment, "?"); ok {
@@ -255,7 +259,7 @@ func redactHistoryFragment(fragment string) string {
 	for part := range strings.SplitSeq(pairs, "&") {
 		name, _, pair := strings.Cut(part, "=")
 		if pair && strings.TrimSpace(name) != "" {
-			return prefix + redactHistoryPairs(pairs)
+			return prefix + redactHistoryPairs(pairs, mask)
 		}
 	}
 	return fragment

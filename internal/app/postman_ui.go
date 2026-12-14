@@ -5,8 +5,6 @@ import (
 	"fmt"
 	"github.com/baba983/vscroxy/internal/uikit"
 	"maps"
-	"os"
-	"path/filepath"
 	"slices"
 	"strings"
 
@@ -29,67 +27,40 @@ type importReport struct {
 	review string
 }
 
-// importRequests adds what a file the user picks holds: a Postman
-// collection, environment or globals file, a HAR file or an OpenAPI
-// document as a new collection.
-func (a *app) importRequests() {
+type localImport struct {
+	paths  []string
+	folder bool
+}
+
+func (a *app) chooseImport(folder bool, picked func(localImport)) {
+	opts := mygo.OpenDialogOptions{Title: locales.ImportCollectionFolder2(), Directory: folder}
+	if !folder {
+		opts.Multiple = true
+		opts.Title = locales.ImportText2()
+		opts.Filters = []mygo.FileFilter{{Name: "API exports", Extensions: []string{"json", "backup", "zip", "har", "yaml", "yml", "xml", "jmx", "http", "rest"}}}
+	}
 	go guarded(func() {
-		paths, err := mygo.Dialog.Open(mygo.OpenDialogOptions{
-			Title:   locales.ImportText2(),
-			Filters: []mygo.FileFilter{{Name: "API exports", Extensions: []string{"json", "har", "yaml", "yml", "xml", "jmx", "http", "rest"}}},
-		})
-		if err != nil || len(paths) == 0 {
+		paths, err := mygo.Dialog.Open(opts)
+		if err != nil {
+			a.fail(opts.Title, err)
 			return
 		}
-		path := paths[0]
-		a.importProgress(locales.ImportCollectionTask(), func(ctx context.Context, report func(progressReport)) (func(), error) {
-			data, err := os.ReadFile(path)
-			if err != nil {
-				return nil, err
-			}
-			if err := ctx.Err(); err != nil {
-				return nil, err
-			}
-			report(progressReport{message: locales.ImportCollectionTask(), percentage: 60})
-			return func() { a.importData(data, path) }, nil
-		})
+		if len(paths) > 0 {
+			a.publishProgress(func() { picked(localImport{paths: paths, folder: folder}) })
+		}
 	})
 }
 
-// importCollectionFolder reads a collection that is a directory: a Postman
-// Collection v3 tree or a Bruno .bru collection. The native dialog picks a
-// directory because the collection is a tree of files, not one document.
-func (a *app) importCollectionFolder() {
-	go guarded(func() {
-		paths, err := mygo.Dialog.Open(mygo.OpenDialogOptions{
-			Title:       locales.ImportCollectionFolder2(),
-			ButtonLabel: "Import",
-			Directory:   true,
-		})
-		if err != nil || len(paths) == 0 {
-			return
-		}
-		a.importProgress(locales.ImportCollectionTask(), func(ctx context.Context, report func(progressReport)) (func(), error) {
-			merge, err := a.loadCollectionDir(ctx, paths[0])
-			if err != nil {
-				return nil, fmt.Errorf("%s: %w", locales.ImportCollectionFolder2(), err)
-			}
-			report(progressReport{message: locales.ImportCollectionTask(), percentage: 60})
-			return merge, nil
-		})
-	})
-}
-
-// loadCollectionDir reads a Postman v3 or Bruno collection directory on a
-// worker and returns the merge to run on the UI thread. Bruno wins when both
+// readCollectionDir reads a Postman v3 or Bruno collection directory on a
+// worker. Bruno wins when both
 // markers are present: a Bruno folder can contain a .resources directory of
 // its own.
-func (a *app) loadCollectionDir(ctx context.Context, path string) (merge func(), err error) {
+func readCollectionDir(ctx context.Context, path string) (plan *importPlan, err error) {
 	defer func() {
 		if r := recover(); r != nil {
 			// Do not put the panic value in the error: it is not request data
 			// we want to record, and the type identifies the bug.
-			merge, err = nil, fmt.Errorf("import stopped unexpectedly (%T)", r)
+			plan, err = nil, fmt.Errorf("import stopped unexpectedly (%T)", r)
 		}
 	}()
 	if err := ctx.Err(); err != nil {
@@ -101,13 +72,13 @@ func (a *app) loadCollectionDir(ctx context.Context, path string) (merge func(),
 		if err != nil {
 			return nil, fmt.Errorf("%s: %w", locales.ImportPostmanCollection(), err)
 		}
-		return func() { a.importPostmanCollection(col) }, nil
+		return &importPlan{format: "Postman v3", postman: true, Collections: []imports.Collection{imports.Collection(col)}}, nil
 	case collectionDirBruno:
 		result, err := imports.ReadBrunoDir(path)
 		if err != nil {
 			return nil, fmt.Errorf("%s: %w", locales.ImportBrunoCollection(), err)
 		}
-		return func() { a.importThirdParty(result, locales.ImportBrunoCollection()) }, nil
+		return &importPlan{format: "Bruno", title: locales.ImportBrunoCollection(), Result: result}, nil
 	default:
 		return nil, fmt.Errorf("not a Postman v3 collection or a Bruno collection")
 	}
@@ -115,143 +86,42 @@ func (a *app) loadCollectionDir(ctx context.Context, path string) (merge func(),
 
 // importData merges data into the library; the UI thread calls it.
 func (a *app) importData(data []byte, path string) {
-	if ext := strings.ToLower(filepath.Ext(path)); ext == ".http" || ext == ".rest" {
-		a.importHTTPFile(data, path)
+	p, err := readImport(data, path)
+	if err != nil {
+		if err.Error() == locales.ImportNotASupportedFile() {
+			a.warn(err.Error())
+		} else {
+			a.fail(locales.ImportText2(), err)
+		}
 		return
 	}
-	switch postman.Detect(data) {
-	case postman.KindCollection:
-		col, err := postman.ReadCollection(data)
-		if err != nil {
-			a.fail(locales.ImportPostmanCollection(), err)
-			return
-		}
-		a.importPostmanCollection(col)
-	case postman.KindEnvironment, postman.KindGlobals:
-		env, err := postman.ReadEnvironment(data)
-		if err != nil {
-			a.fail(locales.ImportPostmanEnvironment(), err)
-			return
-		}
-		if a.envsProblem != "" {
-			a.warn(locales.ImportPostmanEnvironmentError(a.envsProblem))
-			return
-		}
-		envs, globals := slices.Clone(a.envs), maps.Clone(a.globals)
-		title := locales.ImportedVariablesIntoGlobals(len(env.Values))
-		if env.Globals {
-			if globals == nil {
-				globals = map[string]string{}
-			}
-			maps.Copy(globals, env.Values)
-		} else {
-			name := strings.TrimSpace(env.Name)
-			if name == "" {
-				name = strings.TrimSuffix(filepath.Base(path), filepath.Ext(path))
-			}
-			at := slices.IndexFunc(envs, func(e environment) bool { return e.Name == name })
-			if at < 0 {
-				envs, at = append(envs, environment{Name: name}), len(envs)
-			}
-			vars := maps.Clone(envs[at].Vars)
-			if vars == nil {
-				vars = map[string]string{}
-			}
-			maps.Copy(vars, env.Values)
-			envs[at].Vars = vars
-			title = locales.ImportedEnvironmentVariables(name, len(env.Values))
-		}
-		if err := func() error {
-			f := a.localEnvs()
-			f.Envs = envs
-			f.Globals = globals
-			return a.saveEnvFile(f)
-		}(); err != nil {
-			a.fail(locales.ImportPostmanEnvironment(), err)
-			return
-		}
-		a.envs, a.globals = envs, globals
-		a.reportImport(title, env.Warnings)
-	default:
-		format, detectErr := imports.DetectWithError(data)
-		if detectErr != nil {
-			a.fail(locales.ImportText2(), detectErr)
-			return
-		}
-		switch format {
-		case imports.InsomniaV4, imports.InsomniaV5:
-			result, err := imports.ReadInsomnia(data)
-			if err != nil {
-				a.fail(locales.ImportInsomnia(), err)
-				return
-			}
-			a.importThirdParty(result, locales.ImportInsomnia())
-			return
-		case imports.HoppscotchCollection:
-			result, err := imports.ReadHoppscotch(data)
-			if err != nil {
-				a.fail(locales.ImportHoppscotchCollection(), err)
-				return
-			}
-			a.importThirdParty(result, locales.ImportHoppscotchCollection())
-			return
-		case imports.HoppscotchEnvironment:
-			envs, err := imports.ReadHoppscotchEnvironment(data)
-			if err != nil {
-				a.fail(locales.ImportHoppscotchEnvironment(), err)
-				return
-			}
-			a.importThirdParty(imports.Result{Environments: envs}, locales.ImportHoppscotchEnvironment())
-			return
-		case imports.ThunderClient:
-			result, err := imports.ReadThunder(data)
-			if err != nil {
-				a.fail(locales.ImportText2(), err)
-				return
-			}
-			a.importThirdParty(result, locales.ImportThunderClientCollection())
-			return
-		case imports.SoapUI:
-			result, err := imports.ReadSoapUI(data)
-			if err != nil {
-				a.fail(locales.ImportText2(), err)
-				return
-			}
-			a.importThirdParty(result, locales.ImportSoapuiProject())
-			return
-		case imports.JMeter:
-			result, err := imports.ReadJMeter(data)
-			if err != nil {
-				a.fail(locales.ImportText2(), err)
-				return
-			}
-			a.importThirdParty(result, locales.ImportJmeterTestPlan())
-			return
-		}
-		if format == imports.Swagger2 {
-			doc, warnings, err := imports.ReadSwagger2(data)
-			if err != nil {
-				a.fail(locales.ImportSwagger2(), err)
-				return
-			}
-			a.importOpenAPICollection(doc, strings.TrimSuffix(filepath.Base(path), filepath.Ext(path)), warnings, "swagger2")
-			return
-		}
-		if isHAR(data) {
-			a.importHARCollection(data, path)
-			return
-		}
-		if isOpenAPI(data) {
-			doc, err := parseOpenAPI(string(data))
-			if err != nil {
-				a.fail(locales.ImportOpenapi2(), err)
-				return
-			}
-			a.importOpenAPICollection(doc, strings.TrimSuffix(filepath.Base(path), filepath.Ext(path)), nil, "")
-			return
-		}
-		a.warn(locales.ImportNotASupportedFile())
+	a.applyImport(p, p.newRoot)
+}
+
+func (a *app) importGlobals(env postman.Environment) {
+	if a.envsProblem != "" {
+		a.warn(locales.ImportPostmanEnvironmentError(a.envsProblem))
+		return
 	}
+	before, err := a.snapshotUndoState()
+	if err != nil {
+		a.fail(locales.ImportAction(), err)
+		return
+	}
+	globals := maps.Clone(a.globals)
+	title := locales.ImportedVariablesIntoGlobals(len(env.Values))
+	if globals == nil {
+		globals = map[string]string{}
+	}
+	maps.Copy(globals, env.Values)
+	f := a.localEnvs()
+	f.Globals = globals
+	if err := a.saveEnvFile(f); err != nil {
+		a.fail(locales.ImportPostmanEnvironment(), err)
+		return
+	}
+	a.globals = globals
+	a.finishLibraryImport(before, title, env.Warnings)
 }
 
 // importPostmanCollection merges a parsed Postman collection. The v2.1 file
@@ -259,6 +129,11 @@ func (a *app) importData(data []byte, path string) {
 // calls it. Secret variables arrive as Current values and stay out of the
 // library write.
 func (a *app) importPostmanCollection(col postman.Collection) {
+	before, err := a.snapshotUndoLibrary()
+	if err != nil {
+		a.fail(locales.ImportPostmanCollection(), err)
+		return
+	}
 	incoming := make([]savedRequest, len(col.Requests))
 	for i, r := range col.Requests {
 		incoming[i] = savedRequest{Request: r}
@@ -292,7 +167,7 @@ func (a *app) importPostmanCollection(col postman.Collection) {
 			break
 		}
 	}
-	a.reportImport(locales.ImportedCollection(col.Name, len(col.Requests)), col.Warnings, review)
+	a.finishLibraryImport(before, locales.ImportedCollection(col.Name, len(col.Requests)), col.Warnings, review)
 }
 
 // reportImport says what came in; when something was dropped it opens a
@@ -356,7 +231,7 @@ func (a *app) exportPostman(name string) {
 		a.fail(locales.ExportPostmanCollection(), err)
 		return
 	}
-	a.saveExport(locales.ExportPostmanCollection(), strings.ReplaceAll(name, "∕", "-")+".postman_collection.json", data, warnings)
+	a.reviewExport(locales.ExportPostmanCollection(), strings.ReplaceAll(name, "∕", "-")+".postman_collection.json", data, warnings)
 }
 
 // exportPostmanVariables writes the variables dialog's Initial values, as
@@ -373,19 +248,18 @@ func (a *app) exportPostmanVariables() {
 	if !a.varsGlobals {
 		name = cmpOr(strings.TrimSpace(a.varsName), "default")
 	}
-	data, err := postman.WriteEnvironment(name, values, a.varsGlobals)
-	if err != nil {
-		a.fail(locales.ExportPostmanEnvironment(), err)
-		return
-	}
-	file := name + ".postman_environment.json"
-	if a.varsGlobals {
-		file = "workspace.postman_globals.json"
-	}
-	a.saveExport(locales.ExportPostmanEnvironment(), file, data, nil)
+	a.reviewVariables(name, values, a.varsGlobals)
 }
 
-// saveExport reviews a copy before opening the native save dialog.
-func (a *app) saveExport(title, file string, data []byte, warnings []string) {
-	a.reviewExport(title, file, data, warnings)
+func (a *app) reviewVariables(name string, values map[string]string, globals bool) {
+	title, file := locales.ExportPostmanEnvironment(), cmpOr(cleanDownloadName(name), "environment")+".postman_environment.json"
+	if globals {
+		title, file = locales.ExportPostmanGlobals(), "workspace.postman_globals.json"
+	}
+	data, err := postman.WriteEnvironment(name, values, globals)
+	if err != nil {
+		a.fail(title, err)
+		return
+	}
+	a.reviewExport(title, file, data, nil)
 }

@@ -112,7 +112,7 @@ func TestRequestPanelRerunShowsNewFailures(t *testing.T) {
 
 	tt := newTester(t, a.view, 1200, 760)
 	tt.Frame()
-	if err := tt.Click(locales.RerunFailed()); err != nil {
+	if err := tt.Click(locales.SendAgain()); err != nil {
 		t.Fatal(err)
 	}
 	waitAppSignal(t, a, func() bool { return !a.composeWaiting }, a.drain,

@@ -55,6 +55,8 @@ type DocumentTabsOptions struct {
 	// OnOverflow draws the strip's list button and hands it to the screen; the
 	// screen anchors a searchable quick pick to it.
 	OnOverflow func(anchor ui.Element)
+	// HasHistory keeps the picker available after the last document closes.
+	HasHistory func() bool
 	// TabMenu builds a tab's own menu when it is right-clicked, or nil for
 	// none. The strip stays generic: the screen offers only the actions that
 	// tab supports, in its own words.
@@ -104,9 +106,10 @@ func DocumentTabs(o DocumentTabsOptions) ui.Element {
 				}
 			})
 		}).Style(s.Grow(1), s.Height(s.Fill))
-		// With only the fixed Live tab open, the list would repeat the strip.
 		if o.OnOverflow != nil {
-			ui.Show(func() bool { return slices.ContainsFunc(o.Tabs(), func(tab DocumentTab) bool { return !tab.Fixed }) }, func() {
+			ui.Show(func() bool {
+				return o.HasHistory != nil && o.HasHistory() || slices.ContainsFunc(o.Tabs(), func(tab DocumentTab) bool { return !tab.Fixed })
+			}, func() {
 				overflowTabs(o)
 			})
 		}

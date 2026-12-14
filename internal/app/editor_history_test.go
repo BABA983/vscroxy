@@ -22,6 +22,33 @@ func openCleanTab(a *app, name, url string) *requestDocument {
 	return d
 }
 
+func TestNewRequestCloseAndReplaceURL(t *testing.T) {
+	a := workspaceApp()
+	tt := newTester(t, a.view, 1280, 800)
+	tt.Frame()
+	before := len(a.documents)
+	tt.Key(ui.Cmd, ui.KeyN)
+	step(tt)
+	if len(a.documents) != before+1 || a.requestDocument.dirty() || !tt.HasText(locales.ImportCenter()) || tt.HasText(locales.ResponseEmptySend()) {
+		t.Fatalf("unexpected blank request: %v", tt.Texts())
+	}
+	tt.Key(ui.Cmd, ui.KeyW)
+	step(tt)
+	if len(a.documents) != before {
+		t.Fatal("untouched request did not close immediately")
+	}
+	tt.Key(ui.Cmd, ui.KeyN)
+	step(tt)
+	tt.Key(ui.Cmd, ui.KeyL)
+	step(tt)
+	const endpoint = "http://example.test/items"
+	tt.Type(endpoint)
+	step(tt)
+	if d := a.requestDocument; d.composeURL != endpoint || !d.dirty() || !tt.HasText(locales.ResponseEmptySend()) {
+		t.Fatalf("edited URL = %q, dirty = %v, view = %v", d.composeURL, d.dirty(), tt.Texts())
+	}
+}
+
 // TestReopenDiscardedDraftRestoresExactDraftAtItsPosition covers the central
 // promise of Reopen Closed Editor: Discard must not lose the draft when the
 // tab is brought back with the keyboard.

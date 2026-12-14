@@ -536,25 +536,36 @@ func (a *app) openScript(name string) {
 	a.openTools("scripts")
 }
 
-// scriptSnippets are what Insert snippet offers for a "request" script, a
-// "rule" script or an "addon": modules import where request scripts
-// require, and rule scripts also get their hooks' snippets.
+// Pre-request scripts have no response yet. Both request phases use
+// require, while rules and addons import modules.
 func scriptSnippets(kind string) [][2]string {
 	shared := [][2]string{
 		{locales.SnippetLogValue(), "console.log(pm.request.url.toString());\n$0"},
 		{locales.SnippetReadGlobal(), "const count = Number(pm.globals.get(\"${1:count}\") || 0) + 1;\npm.globals.set(\"${1:count}\", count);\n$0"},
 		{locales.SnippetSendRequest(), "const res = await pm.sendRequest(\"${1:https://example.com/token}\");\nconsole.log(res.code, res.json());\n$0"},
 	}
-	if kind == "request" {
-		return append(shared,
+	if kind == "pre" || kind == "post" {
+		shared = append(shared,
+			[2]string{locales.SnippetGenerateUuid(), "const uuid = require(\"uuid\");\npm.variables.set(\"${1:id}\", uuid.v4());\n$0"},
 			[2]string{locales.SnippetHashCryptoJS(), "const CryptoJS = require(\"crypto-js\");\nconst signature = CryptoJS.HmacSHA256(pm.request.body.raw, \"${1:secret}\").toString(CryptoJS.enc.Hex);\n$0"},
+			[2]string{locales.SnippetFormatDateMoment(), "const moment = require(\"moment\");\nconst at = moment(\"${1:2024-01-31T23:30:45Z}\").format(\"${2:YYYY-MM-DD HH:mm:ss Z}\");\n$0"})
+		if kind == "pre" {
+			return append([][2]string{
+				{locales.SnippetAddRequestHeader(), "pm.request.headers.upsert({ key: \"${1:X-Debug}\", value: \"${2:1}\" });\n$0"},
+				{locales.SnippetAddQueryParameter(), "pm.request.url.query.upsert({ key: \"${1:debug}\", value: \"${2:1}\" });\n$0"},
+			}, shared...)
+		}
+		shared = append([][2]string{
+			{locales.SnippetCheckStatus(), "pm.test(\"Status code\", () => {\n  pm.response.to.have.status(${1:200});\n});\n$0"},
+			{locales.SnippetCheckJson(), "pm.test(\"JSON field\", () => {\n  pm.expect(pm.response.json()[\"${1:id}\"]).to.equal(${2:1});\n});\n$0"},
+			{locales.SnippetCheckTime(), "pm.test(\"Response time\", () => {\n  pm.expect(pm.response.responseTime).to.be.below(${1:500});\n});\n$0"},
+		}, shared...)
+		return append(shared,
 			[2]string{locales.SnippetUseLodash(), "const _ = require(\"lodash\");\nconst ids = _.map(pm.response.json().items, \"${1:id}\");\n$0"},
-			[2]string{locales.SnippetFormatDateMoment(), "const moment = require(\"moment\");\nconst at = moment(\"${1:2024-01-31T23:30:45Z}\").format(\"${2:YYYY-MM-DD HH:mm:ss Z}\");\n$0"},
 			[2]string{locales.SnippetParseHtmlCheerio(), "const cheerio = require(\"cheerio\");\nconst $ = cheerio.load(pm.response.text());\nconsole.log($(\"title\").text());\n$0"},
 			[2]string{locales.SnippetParseXmlXml2js(), "const xml2js = require(\"xml2js\");\nxml2js.parseString(pm.response.text(), { explicitArray: false }, (err, result) => {\n  if (err) throw err;\n  console.log(result);\n});\n$0"},
 			[2]string{locales.SnippetParseCsv(), "const parse = require(\"csv-parse/lib/sync\");\nconst rows = parse(pm.response.text(), { columns: true });\nconsole.log(rows);\n$0"},
 			[2]string{locales.SnippetValidateAjv(), "const Ajv = require(\"ajv\");\nconst valid = new Ajv().validate(${1:schema}, pm.response.json());\npm.test(\"schema\", () => pm.expect(valid).to.be.true);\n$0"},
-			[2]string{locales.SnippetGenerateUuid(), "const uuid = require(\"uuid\");\npm.variables.set(\"${1:id}\", uuid.v4());\n$0"},
 			[2]string{locales.SnippetDecodeBase64(), "const { Buffer } = require(\"buffer\");\nconst text = Buffer.from(pm.response.text(), \"base64\").toString();\nconsole.log(text);\n$0"})
 	}
 	// Rule scripts and addons are modules: they import at the top.
@@ -583,14 +594,14 @@ func scriptSnippets(kind string) [][2]string {
 }
 
 // scriptSnippetMenu fills m with the snippets a request script can insert.
-func scriptSnippetMenu(st *editor.State, kind string) func(*ui.Menu) {
+func scriptSnippetMenu(kind string, insert func(*editor.Snippet)) func(*ui.Menu) {
 	return func(m *ui.Menu) {
 		for _, s := range scriptSnippets(kind) {
 			m.Item(s[0]).OnClick(func() {
 				// The templates are parsed once at the click: a bad one
 				// leaves the editor alone rather than inserting its syntax.
 				if snippet, err := editor.ParseSnippet(s[1]); err == nil {
-					st.InsertSnippet(snippet)
+					insert(snippet)
 				}
 			})
 		}
@@ -599,13 +610,12 @@ func scriptSnippetMenu(st *editor.State, kind string) func(*ui.Menu) {
 
 // snippetMenu inserts a snippet at the caret of st.
 func snippetMenu(st *editor.State, kind string) {
-	uikit.MenuSelect(locales.InsertSnippet(), scriptSnippetMenu(st, kind)).Label(locales.InsertSnippet(
-
-	// scriptsPage is the rule scripts or the addons beside the chosen one's
-	// editor, and for a rule script its Console.
-	))
+	uikit.MenuSelect(locales.InsertSnippet(), scriptSnippetMenu(kind, func(snippet *editor.Snippet) {
+		st.InsertSnippet(snippet)
+	})).Label(locales.InsertSnippet())
 }
 
+// scriptsPage shows rule scripts or addons beside the chosen editor.
 func (a *app) scriptsPage(t *ui.Theme, top float32, active bool) {
 	// The store the page shows: the rule scripts or the addons. Switching
 	// them shows the other store's choice and editors.

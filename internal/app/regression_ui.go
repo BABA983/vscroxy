@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"strings"
 
+	"github.com/baba983/vscroxy/internal/capture"
 	"github.com/baba983/vscroxy/internal/request"
 	"github.com/baba983/vscroxy/internal/uikit"
 	"github.com/baba983/vscroxy/locales"
@@ -40,7 +41,7 @@ func (a *app) checksEditor(d *requestDocument, t *ui.Theme, width float32) {
 		}
 		return field.Style(s.Width(width))
 	}
-	ui.ScrollView().Style(s.Grow(1), s.MinHeight(0), s.Width(s.Fill), s.Gap(t.Space(uikit.SpaceL)), s.Padding(0, t.Space(uikit.SpaceXS))).Children(func() {
+	ui.ScrollView().ScrollbarStyle(uikit.OverlayScrollbar(t)).Style(s.Grow(1), s.MinHeight(0), s.Width(s.Fill), s.Gap(t.Space(uikit.SpaceL)), s.Padding(0, t.Space(uikit.SpaceXS))).Children(func() {
 		ui.Column().Style(s.Width(s.Fill), s.Gap(t.Space(uikit.SpaceL))).Children(func() {
 			row(locales.ExpectedStatus(), locales.EmptyNoStatusAssertion(), func() {
 				field := uikit.Input(bound(&d.checks.Status)).Placeholder("200").Ref(&d.checksStatus).Label(locales.ExpectedStatus())
@@ -63,17 +64,27 @@ func (a *app) checksEditor(d *requestDocument, t *ui.Theme, width float32) {
 				sized(field.Style(s.Height(96), s.Radius(uikit.RadiusControl)), uikit.WidthFieldWide)
 			})
 		})
-		ui.Show(seeing(func() bool {
-			_, _, _, err := d.checks.Parse()
-			return err != nil
-		}), func() {
-			uikit.ErrorText(see(func() string {
-				_, _, _, err := d.checks.Parse()
-				if err != nil {
-					return err.Error()
+		// Preview belongs to this draft and response only, never to the run.
+		type previewKey struct {
+			checks   request.Checks
+			response *capture.Flow
+		}
+		ui.DynamicOn(seeing(func() previewKey { return previewKey{d.checks, d.response} }).Get, func(key previewKey) {
+			if _, _, _, err := key.checks.Parse(); err != nil {
+				uikit.ErrorText(err.Error())
+				return
+			}
+			if key.response == nil || key.response.Status == 0 || key.checks == (request.Checks{}) {
+				return
+			}
+			preview := ui.NewSignal(false)
+			uikit.CompactButton(locales.PreviewLastResponse()).OnClick(func() { preview.Set(true) })
+			ui.Show(preview, func() {
+				uikit.Hint(locales.PreviewChecksOnly())
+				for _, result := range key.checks.Evaluate(*key.response) {
+					testResultRow(result, a.openTestDiff)
 				}
-				return ""
-			}))
+			})
 		})
 		ui.Show(seeing(func() bool { return d.checks.Snapshot != nil }), func() {
 			a.checksSnapshot(d, t)

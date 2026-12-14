@@ -62,6 +62,12 @@ func (a *app) envQuickLookButton(t *ui.Theme) {
 					a.envQuickLookActive(t)
 					ui.Box().Style(style.Height(uikit.HairlineWidth), style.Margin(t.Space(uikit.SpaceM), 0, t.Space(uikit.SpaceM), 0), style.Background(uikit.P.Border))
 					a.envQuickLookGlobals(t)
+					if a.page == pageRequest && a.requestDocument != nil {
+						uikit.LinkButton(locales.VariablesInRequest()).OnClick(act(func() {
+							s.open = false
+							a.showRightSidebarVariables()
+						}))
+					}
 					ui.Show(seeing(func() bool { return s.problem != "" }), func() {
 						uikit.ErrorText(see(func() string { return s.problem }))
 					})

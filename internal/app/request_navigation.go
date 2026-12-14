@@ -365,45 +365,32 @@ func (n *treeNav) keys(row *treeNavRow) func(ui.KeyEvent) bool {
 // back when a fold or an unfold has just remade it.
 func (a *app) addTreeRow(nav *treeNav, row *treeNavRow) {
 	nav.add(row)
+	if a.treeRevealID == row.id {
+		a.treeRevealID = ""
+		row.el.ScrollIntoView(ui.ScrollIntoViewOptions{Align: s.Center, NearestContainer: true})
+	}
 	if a.treeFocusID == row.id {
 		a.treeFocusID = ""
 		row.el.Focus()
 	}
 }
 
-func folderNavID(path string) string { return "folder:" + path }
-func requestNavID(key string) string { return "request:" + key }
+func folderNavID(path string) string       { return "folder:" + path }
+func requestNavID(key string) string       { return "request:" + key }
+func draftNavID(d *requestDocument) string { return requestNavID("draft:" + strconv.Itoa(d.id)) }
 func exampleNavID(key, id string) string {
 	return "example:" + key + "/" + id
 }
 
-// collectionTree uses full paths for identity and short names for presentation.
-// Search opens matching ancestors without rewriting the user's collapsed state.
-// VS Code's tree FindFilter (src/vs/base/browser/ui/tree/abstractTree.ts)
-// scores in place, so matching requests and folders stay in their path order
-// and only the label's matched runes are highlighted.
-func (a *app) collectionTree() {
-	// The tree is a snapshot of the library: it is made again when the
-	// library, the search, the folds or the choice change, and holds the
-	// only field in it, a folder's name being renamed, through a binding
-	// that leaves the row alone while it is typed in.
-	ui.DynamicOn(see(a.collectionTreeKey), func(string) {
-		a.collectionTreeRows()
-	})
-}
-
 // collectionTreeKey changes when the tree's rows do. A name being typed in
 // the rename field is not part of it: that field must keep the focus.
-func (a *app) collectionTreeKey() string {
+func (a *app) collectionTreeKey(folds collectionFolds) string {
 	var b strings.Builder
 	fmt.Fprintf(&b, "%s|%d|%d|%s|%t|%s|", strings.TrimSpace(a.requestQuery), a.requestGen, a.page, a.requestChoice, a.windowBehind, a.folderRename.path)
-	// A collection root has no folder settings of its own: its fold is part
-	// of the key too, or collapsing it would leave the rows as they were.
-	for _, name := range a.collectionNames() {
-		fmt.Fprintf(&b, "c:%s:%t;", name, a.collectionShown(name).Get())
-	}
-	for _, f := range a.folders {
-		fmt.Fprintf(&b, "f:%s:%t;", f.Path, a.collectionShown(f.Path).Get())
+	fmt.Fprintf(&b, "%d:%d|", a.treeRevealGen, len(a.apis))
+	// Implicit intermediate folders have no settings row of their own.
+	for _, name := range a.collectionPaths() {
+		fmt.Fprintf(&b, "c:%s:%t;", name, folds.shown(name).Get())
 	}
 	for _, r := range a.requests {
 		open := ""
@@ -414,14 +401,17 @@ func (a *app) collectionTreeKey() string {
 	}
 	for _, d := range a.documents {
 		if d.savedKey == "" {
-			fmt.Fprintf(&b, "d:%s:%s;", d.title(), cmp.Or(d.protocol, d.composeMethod))
+			fmt.Fprintf(&b, "d:%d:%t:%s:%s;", d.id, d == a.requestDocument, d.title(), cmp.Or(d.protocol, d.composeMethod))
+			if strings.TrimSpace(a.requestQuery) != "" {
+				b.WriteString(d.composeURL)
+			}
 		}
 	}
-	fmt.Fprintf(&b, "u:%t", a.collectionShown(unsavedGroup).Get())
+	fmt.Fprintf(&b, "u:%t", folds.shown(unsavedGroup).Get())
 	return b.String()
 }
 
-func (a *app) collectionTreeRows() {
+func (a *app) collectionTreeRows(contracts int, folds collectionFolds) *treeNav {
 	c := ui.Current()
 	// The rows register in reading order as they are made: one key handler
 	// then walks what shows, the way TreeBase did.
@@ -469,10 +459,7 @@ func (a *app) collectionTreeRows() {
 			if !found {
 				name = path
 			}
-			open := a.collectionShown(path)
-			if query != "" {
-				open = ui.NewSignal(true)
-			}
+			open := folds.shown(path)
 			folderDrag := libraryDrag{kind: folderItem, id: path}
 			menu := func(m *ui.Menu) {
 				mock := locales.MockFromExamples(path)
@@ -738,11 +725,21 @@ func (a *app) collectionTreeRows() {
 		}
 	}
 	ui.Column().Style(s.Width(s.Fill), s.Gap(0)).Children(func() {
-		a.unsavedRequests(query, nav)
+		drafts := a.matchingDrafts(query)
+		if query != "" {
+			count := len(requests) + len(folders) + contracts + len(drafts)
+			label := locales.SearchResultCount(count)
+			if count == 0 {
+				label = locales.NoMatches()
+			}
+			t := ui.Untrack(c.Theme)
+			uikit.Meta(label).Style(s.Margin(0, t.Space(uikit.SpaceL), t.Space(uikit.SpaceXS)))
+		}
+		a.unsavedRequests(drafts, nav, folds.shown(unsavedGroup))
 		branch("", 0)
 		// Nothing saved yet: the tree offers the one thing a collection
 		// needs, a request, instead of a sentence about where one would go.
-		if len(a.requests) == 0 && len(paths) == 0 {
+		if query == "" && len(a.requests) == 0 && len(paths) == 0 {
 			row := treeRow(0).Label(locales.NewRequest()).OnClick(act(a.openCompose))
 			newRow := &treeNavRow{id: "new-request", depth: 0, el: row, enter: a.openCompose}
 			a.addTreeRow(nav, newRow)
@@ -755,6 +752,7 @@ func (a *app) collectionTreeRows() {
 			})
 		}
 	})
+	return nav
 }
 
 // treeExamples lists one saved request's examples under its expanded row.
@@ -785,29 +783,30 @@ func (a *app) treeExamples(r savedRequest, depth int, nav *treeNav) {
 // unsavedGroup keys the Unsaved group's open state among the collections'.
 const unsavedGroup = "\x00unsaved"
 
-// unsavedRequests lists the open requests no collection holds yet, above the
-// collections: with one request on screen at a time, this is where a new
-// one waits while another is shown.
-func (a *app) unsavedRequests(query string, nav *treeNav) {
-	c := ui.Current()
-	hits := a.fuzzyList(query, "collection-tree-unsaved", strconv.Itoa(len(a.documents))+":"+strconv.Itoa(a.requestGen), len(a.documents), func(i int) fuzzyListItem {
-		d := a.documents[i]
-		return fuzzyListItem{label: d.title(), detail: d.composeURL + " " + cmp.Or(d.protocol, d.composeMethod)}
-	}, false)
-	unsaved := make([]*requestDocument, 0, len(hits))
-	matches := make(map[*requestDocument][]fuzzy.Match, len(hits))
-	for _, hit := range hits {
-		d := a.documents[hit.index]
-		if d.savedKey != "" {
-			continue
+// Drafts can change without a library generation change. Score the open
+// documents directly so edits and same-sized tab swaps never reuse old hits.
+func (a *app) matchingDrafts(query string) []fuzzyListHit {
+	indices := make([]int, 0, len(a.documents))
+	for i, d := range a.documents {
+		if d.savedKey == "" {
+			indices = append(indices, i)
 		}
-		unsaved = append(unsaved, d)
-		matches[d] = hit.matches
 	}
-	if len(unsaved) == 0 {
+	seq := func(i int) int { return indices[i] }
+	if query == "" {
+		return fuzzyAllHits(len(indices), seq)
+	}
+	return fuzzyScoreHits(query, len(indices), func(i int) fuzzyListItem {
+		d := a.documents[indices[i]]
+		return fuzzyListItem{label: d.title(), detail: d.composeURL + " " + cmp.Or(d.protocol, d.composeMethod)}
+	}, seq, false)
+}
+
+func (a *app) unsavedRequests(hits []fuzzyListHit, nav *treeNav, open *ui.Signal[bool]) {
+	c := ui.Current()
+	if len(hits) == 0 {
 		return
 	}
-	open := a.collectionShown(unsavedGroup)
 	group := treeRow(0).Label(locales.UnsavedRequests())
 	groupRow := &treeNavRow{id: folderNavID(unsavedGroup), depth: 0, el: group, open: open.Peek, toggle: func() {
 		open.Set(!open.Peek())
@@ -819,7 +818,7 @@ func (a *app) unsavedRequests(query string, nav *treeNav) {
 	group.Children(func() {
 		branchArrow(open, func() { a.treeFocusID = folderNavID(unsavedGroup) })
 		uikit.Body(locales.Unsaved()).Style(s.SingleLine(true), s.Grow(1))
-		uikit.Meta(fmt.Sprint(len(unsaved))).Style(s.FontFeatures("tnum"))
+		uikit.Meta(fmt.Sprint(len(hits))).Style(s.FontFeatures("tnum"))
 	})
 	group.OnClick(act(func() {
 		open.Set(!open.Peek())
@@ -827,13 +826,14 @@ func (a *app) unsavedRequests(query string, nav *treeNav) {
 	if !open.Peek() {
 		return
 	}
-	for _, d := range unsaved {
+	for _, hit := range hits {
+		d := a.documents[hit.seq]
 		method := cmp.Or(d.protocol, d.composeMethod)
 		chosen := a.page == pageRequest && a.requestDocument == d
 		item := uikit.Tip(treeRow(1).Label(locales.UnsavedPrefix(d.title())),
 			method+" "+d.composeURL).
 			OnClick(act(func() { a.activateDocument(d) }))
-		unsavedRow := &treeNavRow{id: requestNavID("draft:" + d.title()), depth: 1, el: item,
+		unsavedRow := &treeNavRow{id: draftNavID(d), depth: 1, el: item,
 			parent: folderNavID(unsavedGroup),
 			enter:  func() { a.activateDocument(d) }}
 		a.addTreeRow(nav, unsavedRow)
@@ -844,7 +844,7 @@ func (a *app) unsavedRequests(query string, nav *treeNav) {
 		item.Children(func() {
 			ui.Row().Style(s.Grow(1), s.MinWidth(0), s.Gap(ui.Untrack(c.Theme).Space(uikit.SpaceM)), s.Align(s.Baseline)).Children(func() {
 				methodCell(method, a.treeMethodSlot())
-				fuzzyListBody(d.title(), matches[d]).Style(s.SingleLine(true), s.Grow(1))
+				fuzzyListBody(d.title(), hit.matches).Style(s.SingleLine(true), s.Grow(1))
 			})
 		})
 	}

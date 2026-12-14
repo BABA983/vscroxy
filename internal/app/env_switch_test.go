@@ -158,4 +158,17 @@ func TestEnvironmentSwitchPersists(t *testing.T) {
 	if f.Active != "Staging" {
 		t.Fatalf("saved active environment = %q, want Staging", f.Active)
 	}
+	for _, label := range []string{locales.ActiveEnvironment(), locales.NoEnvironment()} {
+		if err := tt.Click(label); err != nil {
+			t.Fatal(err)
+		}
+		tt.Frame()
+	}
+	if a.activeEnv != "" {
+		t.Fatal("No environment left an environment selected")
+	}
+	a.loadEnvsState()
+	if a.activeEnv != "" || len(a.envs) != 2 {
+		t.Fatal("reload did not preserve the explicit empty selection and both environments")
+	}
 }

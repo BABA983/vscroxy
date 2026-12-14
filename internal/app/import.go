@@ -8,7 +8,6 @@ import (
 	"github.com/baba983/vscroxy/internal/uikit"
 	"maps"
 	"net/url"
-	"path/filepath"
 	"regexp"
 	"slices"
 	"strings"
@@ -99,7 +98,10 @@ func (a *app) collectionPaths() []string {
 // newCollectionName is name, or name with a count after it when the
 // library already has a collection of that name.
 func (a *app) newCollectionName(name string) string {
-	taken := a.collectionNames()
+	return availableImportName(a.collectionNames(), name)
+}
+
+func availableImportName(taken []string, name string) string {
 	if !slices.Contains(taken, name) {
 		return name
 	}
@@ -180,15 +182,11 @@ func (a *app) addToLibrary(incoming []savedRequest, folders []request.Folder) er
 	return a.writeLibrary(merged, append(slices.Clone(a.folders), folders...))
 }
 
-// importHARCollection makes a new collection of a HAR file's HTTP(S)
-// requests, in capture order, named after the file.
-func (a *app) importHARCollection(data []byte, path string) {
+func harCollection(data []byte, name string) (imports.Collection, error) {
 	var doc harFile
 	if err := json.Unmarshal(data, &doc); err != nil {
-		a.fail(locales.ImportHar2(), err)
-		return
+		return imports.Collection{}, err
 	}
-	name := a.newCollectionName(cmp.Or(collectionSegment(strings.TrimSuffix(filepath.Base(path), filepath.Ext(path))), "HAR"))
 	entries := doc.Log.Entries
 	var warnings []string
 	if len(entries) > maxHAREntries {
@@ -196,8 +194,7 @@ func (a *app) importHARCollection(data []byte, path string) {
 		entries = entries[:maxHAREntries]
 	}
 	var skips importSkips
-	var incoming []savedRequest
-	all := slices.Clone(a.requests)
+	var all []savedRequest
 	for _, entry := range entries {
 		// An entry without a URL to read still has a method and a URL that
 		// say why it is skipped.
@@ -211,19 +208,20 @@ func (a *app) importHARCollection(data []byte, path string) {
 		}
 		r.Collection = name
 		all = fileRequest(all, r)
-		incoming = append(incoming, all[len(all)-1])
 	}
 	warnings = append(skips.lines("entry", "entries"), warnings...)
-	if len(incoming) == 0 {
-		a.warn(locales.ImportHarNothing(cmp.Or(strings.Join(warnings, "; "), "the file has no entries")))
-		return
+	if len(all) == 0 {
+		return imports.Collection{}, fmt.Errorf("%s", locales.ImportHarNothing(cmp.Or(strings.Join(warnings, "; "), "the file has no entries")))
 	}
-	if err := a.addToLibrary(incoming, nil); err != nil {
-		a.fail(locales.ImportHar2(), err)
-		return
+	return documentCollection(name, all, warnings), nil
+}
+
+func documentCollection(name string, rows []savedRequest, warnings []string) imports.Collection {
+	c := imports.Collection{Name: name, Warnings: warnings}
+	for _, r := range rows {
+		c.Requests = append(c.Requests, r.Request)
 	}
-	a.showRequestWorkspace()
-	a.reportImport(locales.ImportedCollection(name, len(incoming)), warnings)
+	return c
 }
 
 // openAPIRequests are a document's operations as requests in collection,

@@ -16,8 +16,8 @@
 //     skills/vscroxy/SKILL.md;
 //   - the update repository and issue URL below.
 //
-// Frozen, never renamed: the vault, configuration, reproduction, MCP-consent
-// and list-heading format identifiers ("vscroxy-vault", "vscroxy-config",
+// Frozen, never renamed: the vault, configuration, library, reproduction, MCP-consent
+// and list-heading format identifiers ("vscroxy-vault", "vscroxy-config", "vscroxy-library",
 // "vscroxy-repro", "vscroxy-mcp-consents", "# vscroxy format N"), the Postman
 // response-reference and token-link markers, the session "_vscroxyTiming"
 // field, and the pm.vscroxy.* script API. They identify data and scripts that

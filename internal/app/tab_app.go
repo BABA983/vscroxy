@@ -67,6 +67,9 @@ func syncRequestTab(g *tabGroup, d *requestDocument) {
 	g.setTitle(id, d.title())
 	g.setDirty(id, d.dirty())
 	g.setSaved(id, d.savedKey != "")
+	if at := g.indexOf(id); at >= 0 {
+		g.entries[at].busy = d.composeWaiting
+	}
 	// A send keeps the tab, so opening the next preview does not discard
 	// its response. A send can finish before the next frame, so a result
 	// counts as well as one in flight.
@@ -166,6 +169,8 @@ func (a *app) pageTab(kind page) tab {
 		return tab{kind: pageAPI, key: "api:" + a.apiChoice, title: title, saved: true}
 	case pageRuns:
 		return tab{kind: pageRuns, key: "runs", title: locales.RunsPage(), saved: true}
+	case pageRunReport:
+		return tab{kind: pageRunReport, key: "run-report", title: locales.RunReport(), saved: true}
 	case pageDiagnostics:
 		return tab{kind: pageDiagnostics, key: "diagnostics", title: locales.Diagnostics(), saved: true}
 	case pageOverview:
@@ -217,18 +222,13 @@ func (a *app) revealDocumentInSidebar(d *requestDocument) {
 	if d == nil {
 		return
 	}
-	a.workbench.sidebarHidden = false
-	a.sidebarMode = sidebarCollections
-	a.regionOpen("collections").Set(true)
-	a.requestQuery = ""
 	if d.savedKey != "" {
-		for _, prefix := range pathPrefixes(d.composeCollection) {
-			a.collectionShown(prefix).Set(true)
+		if r, ok := a.savedRequest(d.savedKey); ok {
+			a.revealTreeRow(r.Collection, requestNavID(d.savedKey))
 		}
-		a.requestChoice = d.savedKey
 		return
 	}
-	a.collectionShown(unsavedGroup).Set(true)
+	a.revealTreeRow(unsavedGroup, draftNavID(d))
 }
 
 // showRequestWorkspace brings COLLECTIONS to the front: its most recently

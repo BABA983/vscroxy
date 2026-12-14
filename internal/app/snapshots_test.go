@@ -976,7 +976,7 @@ func snapshotStates(t *testing.T) []snapshot {
 		{name: "requests-response-headers", setup: func(a *app) { response(a); a.responseTab = resViewHeaders }, want: "X-Tag"},
 		{name: "requests-variables", setup: func(a *app) { draft(a); a.openVars() }, want: "Variable name 1"},
 		{name: "requests-environment-menu", setup: draft, act: click("Active environment"), want: "Staging"},
-		{name: "requests-collection-menu", setup: draft, act: click("Collection options"), menu: "Import collection folder…"},
+		{name: "requests-collection-menu", setup: draft, act: click("Collection options"), menu: "Import…"},
 		{name: "requests-method-menu", setup: draft, act: click("Method"), want: "PATCH"},
 		{name: "requests-url-variables", setup: func(a *app) {
 			draft(a)
@@ -1757,13 +1757,16 @@ func snapshotStates(t *testing.T) []snapshot {
 		{name: "dialog-code", setup: func(a *app) { draft(a); a.openCode() }, want: "Code language", short: true},
 		{name: "dialog-code-swift", setup: func(a *app) { draft(a); a.code.language = "Swift (URLSession)"; a.openCode() }, want: "Swift 5+; FoundationNetworking supplies URLSession on Linux.", short: true},
 		{name: "dialog-code-restsharp", setup: func(a *app) { draft(a); a.code.language = "C# (RestSharp)"; a.openCode() }, want: "Code: C# (RestSharp)", short: true},
-		{name: "dialog-curl-error", setup: func(a *app) {
-			a.curlOpen, a.curlInput, a.curlProblem = true, "curl $(unsafe-command)", "shell substitutions are not supported; paste literal values instead"
-		}, want: "Import cURL", short: true},
+		{name: "dialog-import-center", setup: (*app).openImportCenter, want: "Choose folder…", short: true},
+		{name: "dialog-curl-error", setup: (*app).openCurlImport, act: func(t *testing.T, tt *ui.Tester) {
+			click("cURL command")(t, tt)
+			tt.SetClipboard("curl https://example.test --data @private.txt")
+			tt.Key(ui.Cmd, ui.KeyV)
+			click("Import request")(t, tt)
+		}, want: "@files and stdin are not read", short: true},
 		{name: "dialog-import-url", setup: func(a *app) {
-			a.openImportURL()
-			a.urlImportText = "https://example.com/collection.json"
-		}, want: "Import from URL", short: true},
+			a.openImportSource(importRemote)
+		}, want: "32 MiB", short: true},
 		{name: "dialog-import-report", setup: func(a *app) {
 			a.importReport = importReport{open: true, title: "Import review", intro: "Imported requests; review unsupported fields before sending."}
 			for i := range 16 {

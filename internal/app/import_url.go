@@ -20,75 +20,31 @@ import (
 // is refused rather than truncated into a misleading collection.
 const maxURLImport = 32 << 20
 
-func (a *app) openImportURL() {
-	a.urlImportOpen, a.urlImportText, a.urlImportProblem, a.urlImportBusy = true, "", "", false
-	a.invalidate()
-}
-
-func (a *app) urlImportModal(t *ui.Theme) {
-	open := bound(&a.urlImportOpen)
-	uikit.Modal(open, locales.ImportFromUrl2(), func() {
-		uikit.DialogColumn(uikit.DialogMedium).Children(func() {
-			uikit.DialogTitle(locales.ImportFromUrl2())
-			text := bound(&a.urlImportText)
-			// A problem belongs to the document that caused it; typing a new
-			// one clears it.
-			ui.Watch(text.Get, func(value, before string) {
-				if value != before && a.urlImportProblem != "" {
-					a.urlImportProblem = ""
-					changed()
-				}
-			})
-			ui.ScrollView().Style(s.MinHeight(0), s.Shrink(1), s.Gap(t.Space(uikit.SpaceXL)), s.Padding(0, t.Space(uikit.SpaceXS))).Children(func() {
-				uikit.Hint(locales.ImportUrlHint())
-				uikit.FormRow(locales.Url(), "", see(func() string { return a.urlImportProblem }), func() {
-					uikit.Input(text).Placeholder("https://example.com/collection.json").
-						Label(locales.Url()).AutoFocus()
-				})
-			})
-			uikit.DialogFooter().Children(func() {
-				uikit.SecondaryButton(locales.Cancel()).OnClick(func() { open.Set(false) })
-				busy := see(func() bool { return a.urlImportBusy })
-				disabled := see(func() bool {
-					return a.urlImportBusy || strings.TrimSpace(text.Get()) == ""
-				})
-				uikit.PrimaryButtonBusy(locales.ImportAction(), busy).Disabled(disabled).OnClick(act(func() {
-					a.fetchImportURL()
-				}))
-			})
+func (a *app) urlImportPanel(t *ui.Theme, d *importDrafts, preview *ui.Signal[*importPlan]) {
+	problem, busy := ui.NewSignal(""), ui.NewSignal(false)
+	load := a.previewLoader(locales.Url(), busy, problem, preview, nil)
+	ui.ScrollView().Style(s.MinHeight(0), s.Grow(1), s.Gap(t.Space(uikit.SpaceXL)), s.Padding(0, t.Space(uikit.SpaceXS))).Children(func() {
+		uikit.Hint(locales.ImportUrlHint())
+		uikit.FormRow(locales.Url(), "", problem.Get, func() {
+			uikit.Input(d.url).Placeholder("https://example.com/collection.json").Disabled(busy.Get).OnChange(func() { problem.Set("") }).
+				Label(locales.Url()).AutoFocus()
 		})
 	})
-}
-
-// fetchImportURL reads the document as one cancellable progress task, then
-// merges it through the same path as a dropped file.
-func (a *app) fetchImportURL() {
-	raw := strings.TrimSpace(a.urlImportText)
-	a.urlImportBusy, a.urlImportProblem = true, ""
-	var data []byte
-	var name string
-	a.withProgress(progressOptions{
-		title:       locales.ImportURLTask(),
-		location:    progressNotification,
-		cancellable: true,
-		settle:      func() { a.urlImportBusy = false },
-		finish: func() (string, error) {
-			a.urlImportOpen = false
-			return a.resultNotice(func() { a.importData(data, name) })
-		},
-	}, func(ctx context.Context, report func(progressReport)) (string, error) {
-		report(progressReport{message: locales.ImportURLTask(), percentage: 10})
-		transport := http.DefaultTransport.(*http.Transport).Clone()
-		transport.Proxy = nil // Never loop back through vscroxy's own proxy.
-		client := &http.Client{Timeout: 30 * time.Second, Transport: transport}
-		fetched, fetchedName, err := downloadImportURLContext(ctx, client, raw)
-		if err != nil {
-			a.publishProgress(func() { a.urlImportProblem = err.Error() })
-			return "", err
-		}
-		report(progressReport{message: locales.ImportURLTask(), percentage: 80})
-		data, name = fetched, fetchedName
-		return "", nil
+	uikit.DialogFooter().Children(func() {
+		uikit.SecondaryButton(locales.Cancel()).OnClick(func() { d.open.Set(false) })
+		uikit.PrimaryButtonBusy(locales.Preview(), busy.Get).Disabled(func() bool { return busy.Get() || strings.TrimSpace(d.url.Get()) == "" }).OnClick(func() {
+			raw := strings.TrimSpace(d.url.Peek())
+			load(func(ctx context.Context) (*importPlan, error) {
+				transport := http.DefaultTransport.(*http.Transport).Clone()
+				transport.Proxy = nil // Never loop back through vscroxy's own proxy.
+				client := &http.Client{Timeout: 30 * time.Second, Transport: transport}
+				fetched, fetchedName, err := downloadImportURLContext(ctx, client, raw)
+				if err != nil {
+					return nil, err
+				}
+				return readImport(fetched, fetchedName)
+			})
+		})
 	})
 }
 

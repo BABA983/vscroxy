@@ -173,12 +173,12 @@ func (a *app) loadDroppedImports(ctx context.Context, report func(progressReport
 		case droppedCaptureDir:
 			a.importCaptureDir(path)
 		case droppedCollectionDir:
-			merge, err := a.loadCollectionDir(ctx, path)
+			plan, err := readCollectionDir(ctx, path)
 			if err != nil {
 				skipped = append(skipped, filepath.Base(path))
 				continue
 			}
-			applies = append(applies, merge)
+			applies = append(applies, func() { a.applyImport(plan, false) })
 		default:
 			skipped = append(skipped, filepath.Base(path))
 		}

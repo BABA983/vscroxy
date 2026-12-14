@@ -469,6 +469,8 @@ func (a *app) footerCountsText() string {
 	switch a.page {
 	case pageDiagnostics:
 		return locales.ConnectionDiagnosticsReadOnly()
+	case pageRunReport:
+		return locales.RunnerResults(a.runner.completed, a.runner.failures)
 	case pageOverview:
 		return locales.CapturesOverview(len(a.flows))
 	case pageDiff:
@@ -879,6 +881,7 @@ func (a *app) moreActions() []action {
 		pick(global, "capture.import-proxyman-folder").in("import"),
 		pick(global, "rules.import-charles").in("import"),
 		pick(global, "collection.import"),
+		pick(global, "collection.export"),
 		pick(global, "collection.import-url").in("import"),
 		pick(global, "collection.import-folder").in("import"),
 		pick(global, "request.import-curl").in("import"),

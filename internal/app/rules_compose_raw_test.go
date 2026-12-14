@@ -121,6 +121,7 @@ func TestComposeTemplateFillsAnEmptyDraftAndIsGoneOnceDirty(t *testing.T) {
 	}
 	a.openCompose()
 	step(tt)
+	before := a.requestDocument.urlInput.Bounds()
 	if err := tt.Click("URL"); err != nil {
 		t.Fatal(err)
 	}
@@ -129,6 +130,9 @@ func TestComposeTemplateFillsAnEmptyDraftAndIsGoneOnceDirty(t *testing.T) {
 	tt.Frame()
 	if tt.HasText(locales.StartFrom()) {
 		t.Fatalf("Start from stayed on a dirty draft: %q", tt.Texts())
+	}
+	if after := a.requestDocument.urlInput.Bounds(); before.W <= 0 || before != after {
+		t.Fatalf("hiding templates moved the URL field: %v -> %v", before, after)
 	}
 }
 
@@ -180,6 +184,21 @@ func TestSendIsDisabledWithoutAHost(t *testing.T) {
 	tt.Frame()
 	if a.requestDocument.composeWaiting || a.requestDocument.sentSet || tt.HasText(locales.NoProxyRunningStartCapture()) {
 		t.Fatalf("the disabled Send still started a request: waiting=%v sent=%v", a.requestDocument.composeWaiting, a.requestDocument.sentSet)
+	}
+	a.requestDocument.composeURL = "https://api.example.com"
+	for _, waiting := range []bool{false, true, false} {
+		a.requestDocument.composeWaiting = waiting
+		step(tt)
+		label := locales.Send()
+		if waiting {
+			label = locales.Sending()
+		}
+		for _, name := range []string{label, locales.MoreSendOptions()} {
+			button, ok := tt.AccessNamed(name)
+			if !ok || button.Disabled != waiting || button.Description == locales.SendNeedsHost() {
+				t.Fatalf("waiting=%v: stale %q button: %+v", waiting, name, button)
+			}
+		}
 	}
 }
 

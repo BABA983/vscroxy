@@ -135,6 +135,80 @@ paths:
       responses: {"200": {description: ok}}
 `
 
+func TestPasteCollectionWaitsForConfirmation(t *testing.T) {
+	for format, source := range map[string]string{
+		"OpenAPI": openAPIFixture,
+		"Postman": `{"info":{"name":"Shop"},"item":[{"name":"Items","request":{"method":"GET","url":"https://example.test/items"}}]}`,
+		".http":   "@base = https://example.test\n### Items\nGET {{base}}/items\n",
+	} {
+		t.Run(format, func(t *testing.T) {
+			a := libraryApp(t)
+			p, err := readImport([]byte(source), "")
+			if err != nil {
+				t.Fatal(err)
+			}
+			if p.format != format || len(a.requests) != 0 || len(a.folders) != 0 {
+				t.Fatal("wrong format or preview modified library")
+			}
+			c := p.Collections[0]
+			a.applyImport(p, true)
+			if len(a.requests) != len(c.Requests) || len(a.requests) == 0 {
+				t.Fatalf("preview: %d, imported: %d", len(c.Requests), len(a.requests))
+			}
+			if format == ".http" && a.inheritance(c.Name).Values(nil)["base"] != "https://example.test" {
+				t.Fatal("lost collection variables")
+			}
+		})
+	}
+	if _, err := readImport([]byte(`{"values":[]}`), ""); err == nil {
+		t.Fatal("accepted unrelated JSON")
+	}
+}
+
+func TestImportConflictCopyAndMerge(t *testing.T) {
+	a := libraryApp(t)
+	read := func(path string) *importPlan {
+		t.Helper()
+		p, err := readImport([]byte(`{"info":{"name":"Shop"},"variable":[{"key":"region","value":"eu"}],"item":[{"name":"Orders","item":[{"id":"stable","name":"List","request":{"method":"GET","url":"https://example.test/`+path+`"}}]}]}`), "wrong.http")
+		if err != nil {
+			t.Fatal(err)
+		}
+		return p
+	}
+	a.applyImport(read("first"), true)
+	p := read("second")
+	if len(a.importConflicts(p, false)) == 0 || p.Collections[0].Name != "Shop" {
+		t.Fatal("missing conflict or preview mutated plan")
+	}
+	a.applyImport(p, true)
+	if len(a.requests) != 2 || a.requests[0].ID == a.requests[1].ID || a.requests[1].Collection != "Shop 2/Orders" || a.inheritance("Shop 2/Orders").Values(nil)["region"] != "eu" {
+		t.Fatal("copy lost nested path, identity or variables")
+	}
+	a.applyImport(read("updated"), false)
+	if len(a.requests) != 2 || a.requests[0].URL != "https://example.test/updated" || a.requests[1].URL != "https://example.test/second" {
+		t.Fatal("merge did not target the original request")
+	}
+}
+
+func TestImportVariableConflicts(t *testing.T) {
+	a := libraryApp(t)
+	a.envs = []environment{{Name: "Dev", Vars: map[string]string{"region": "old"}}}
+	a.globals = map[string]string{"region": "old"}
+	for _, scope := range []string{"environment", "globals"} {
+		p, err := readImport([]byte(`{"name":"Dev","_postman_variable_scope":"`+scope+`","values":[{"key":"region","value":"new"},{"key":"added","value":"yes"}]}`), "")
+		if err != nil {
+			t.Fatal(err)
+		}
+		if len(a.importConflicts(p, false)) != 1 {
+			t.Fatalf("missing %s conflict", scope)
+		}
+		a.applyImport(p, true)
+	}
+	if len(a.envs) != 2 || a.envs[0].Vars["region"] != "old" || a.envs[1].Name != "Dev 2" || a.envs[1].Vars["region"] != "new" || a.globals["region"] != "old" || a.globals["added"] != "yes" {
+		t.Fatal("keep both must preserve existing values and import new keys")
+	}
+}
+
 func TestImportOpenAPIMakesACollectionWithAFolderPerTag(t *testing.T) {
 	a := libraryApp(t)
 	a.importData([]byte(openAPIFixture), "petstore.yaml")

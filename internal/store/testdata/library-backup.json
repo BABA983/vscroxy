@@ -1,0 +1,1 @@
+{"version":1,"format":"vscroxy-library","collections":[{"name":"Demo","requests":[{"name":"List","method":"GET","url":"https://example.test","collection":"Demo"}]}]}

@@ -18,6 +18,7 @@ import (
 
 	"github.com/baba983/vscroxy/internal/capture"
 	"github.com/baba983/vscroxy/internal/request"
+	"github.com/baba983/vscroxy/locales"
 	"github.com/egoist/mygo/ui"
 )
 
@@ -350,6 +351,56 @@ func TestQueryDescriptionsFollowRowsAndURL(t *testing.T) {
 	d.composeURL = "https://example.com/items?tag=one&tag=two"
 	if got := d.value().QueryDescriptions; !slices.Equal(got, []string{"First", "Second"}) {
 		t.Fatalf("saved descriptions with a disabled row = %q", got)
+	}
+}
+
+func TestBulkQueryEditor(t *testing.T) {
+	a := workspaceApp()
+	a.addDocument(savedRequest{URL: "{{baseUrl}}/a%2Fb?tag=a&tag=b#section", QueryDescriptions: []string{"First", "Second"}}, "")
+	tt := newTester(t, a.view, 1200, 800)
+	setLocale(t, tt, "en-US")
+	click := func(label string) {
+		t.Helper()
+		if err := tt.Click(label); err != nil {
+			t.Fatal(err)
+		}
+		tt.Frame()
+	}
+	tt.Frame()
+	click("Request pane: Params")
+	step(tt)
+	header, hasHeader := tt.Find(locales.Value())
+	bulk, hasBulk := tt.Find(locales.BulkEdit())
+	if !hasHeader || !hasBulk || bulk.Y+bulk.H/2 < header.Y || bulk.Y+bulk.H/2 > header.Y+header.H {
+		t.Fatalf("Bulk edit should fit beside Value: header=%v bulk=%v", header, bulk)
+	}
+	click("Bulk edit")
+	click("Edit query parameters")
+	tt.Key(ui.Cmd, ui.KeyA)
+	tt.Type("//tag:off\ntag:two + 三\nurl:https://example.test/a?x=1&y=2\nempty:\nid:{{id}}")
+	tt.Frame()
+	if a.composeURL != "{{baseUrl}}/a%2Fb?tag=two+%2B+%E4%B8%89&url=https%3A%2F%2Fexample.test%2Fa%3Fx%3D1%26y%3D2&empty=&id={{id}}#section" {
+		t.Fatalf("unexpected query after bulk edit: %q", a.composeURL)
+	}
+	click("Key-value edit")
+	a.composeURL = "https://example.com/items?tag=%"
+	step(tt)
+	a.composeURL = "https://example.com/items?tag=%23"
+	step(tt)
+	if len(a.queryRows) != 2 || !a.queryRows[0].Disabled || a.queryRows[0].Value != "off" || a.queryRows[1].Description != "Second" {
+		t.Fatalf("URL edits lost row metadata: %+v", a.queryRows)
+	}
+	click("Enable parameter 1")
+	if a.composeURL != "https://example.com/items?tag=off&tag=%23" {
+		t.Fatal("enabling the row did not restore its original position")
+	}
+}
+
+func TestBulkQueryEscapedDelimiters(t *testing.T) {
+	rows := []request.Field{{Name: "//a:b", Value: "a\r\nb%0A+"}, {Name: "%3A", Disabled: true, Description: "off"}}
+	text := bulkQueryText(rows)
+	if strings.Count(text, "\n") != 1 || !slices.Equal(rows, bulkQueryRows(text, rows)) {
+		t.Fatalf("bulk edit changed escaped delimiters: %q", text)
 	}
 }
 
@@ -947,9 +998,43 @@ func TestCollectionRunnerIteratesOverDataRows(t *testing.T) {
 	if vars := a.activeVars(); vars["sku"] != "env" || vars["qty"] != "" || vars["i"] != "" {
 		t.Errorf("the environment after the run = %v", vars)
 	}
+	if a.runner.rows[2].dataRow["sku"] != "B-2" {
+		t.Error("retry lost the repeated final data row")
+	}
 	a.runner.useData("broken.csv", nil, errors.New("CSV: wrong number of fields"))
 	if a.runner.dataName != "orders.csv" || !strings.Contains(a.runner.dataProblem, "broken.csv") {
 		t.Errorf("a bad file must keep the loaded one and say why: %+v", a.runner.dataProblem)
+	}
+	a.startRunner()
+	if a.runner.running {
+		t.Error("started with stale data after a failed replacement")
+	}
+}
+
+func TestRequestAuthRestoresNearestParent(t *testing.T) {
+	a := workspaceApp()
+	a.folders = []request.Folder{{Path: "Shop", Auth: request.Auth{Type: "Bearer"}}, {Path: "Shop/Orders", Auth: request.Auth{Type: "Basic"}}}
+	d := openCleanTab(a, "Order", "https://example.test")
+	d.composeTab, d.composeCollection, d.auth.Type = composeTabAuth, "Shop/Orders/Detail", "None"
+	tt := newTester(t, a.view, 1280, 800)
+	setLocale(t, tt, "en-US")
+	tt.Frame()
+	if !tt.HasText(locales.AuthOverrideSource("Basic", "Shop/Orders")) {
+		t.Fatal("missing override source")
+	}
+	if err := tt.Click(locales.UseParentAuth()); err != nil {
+		t.Fatal(err)
+	}
+	tt.Frame()
+	if d.auth.Type != request.AuthInherit || !tt.HasText(locales.UsesAuthFrom("Basic", "Shop/Orders")) {
+		t.Fatal("did not restore the nearest parent")
+	}
+	if err := tt.Click(settingsLabel("Shop/Orders")); err != nil {
+		t.Fatal(err)
+	}
+	tt.Frame()
+	if !a.folderUI.open || a.folderUI.draft.Path != "Shop/Orders" {
+		t.Fatal("opened the wrong folder")
 	}
 }
 

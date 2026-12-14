@@ -22,6 +22,11 @@ func CountedTabs(selected *ui.Signal[int], prefix string, labels, counts []strin
 	return tabs(selected, prefix, labels, counts, nil, nil, -1, false)
 }
 
+// TabDot marks content in a tab or in a collapsed group of tabs.
+func TabDot() {
+	ui.Box().Style(s.Width(DotSize), s.Height(DotSize), s.Radius(DotSize/2), s.Background(s.Palette.Success), s.NoShrink(true))
+}
+
 // CountedTabsWithDots is CountedTabs with a status dot after a label whose
 // view has content, as Postman marks Params and Scripts. A dot is a signal,
 // not a count, so a tab uses one or the other.
@@ -96,7 +101,7 @@ func tabs(selected *ui.Signal[int], prefix string, labels, counts []string, dots
 			tab.Children(func() {
 				ui.Text(label).Style(s.FontSize(Scaled(TextSmall)))
 				if i < len(dots) && dots[i] {
-					ui.Box().Style(s.Width(DotSize), s.Height(DotSize), s.Radius(DotSize/2), s.Background(s.Palette.Success), s.NoShrink(true))
+					TabDot()
 				}
 				if i < len(counts) && counts[i] != "" && counts[i] != "0" {
 					ink := s.Palette.TextMuted

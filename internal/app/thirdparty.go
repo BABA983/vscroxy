@@ -63,6 +63,11 @@ func importedFolderLocals(folders []request.Folder) []importedFolderLocal {
 // reader has already converted it to requests, folders and environments;
 // this owns the app's single library write and its report.
 func (a *app) importThirdParty(result imports.Result, what string) {
+	a.mergeImportPlan(&importPlan{Result: result, title: what})
+}
+
+func (a *app) mergeImportPlan(p *importPlan) {
+	result, what := p.Result, p.title
 	var incoming []savedRequest
 	var incomingFolders []request.Folder
 	var incomingLocal []importedFolderLocal
@@ -84,9 +89,24 @@ func (a *app) importThirdParty(result imports.Result, what string) {
 		return
 	}
 	warnings = uniqueWarnings(warnings)
+	before, err := a.snapshotUndoLibrary()
+	if err != nil {
+		a.fail(what, err)
+		return
+	}
+	before.library = len(incoming) > 0
 	title := importTitle(result, len(incoming))
+	var globals map[string]string
+	if p.globals != nil {
+		globals = p.globals.Values
+		warnings = append(warnings, p.globals.Warnings...)
+	}
 	if len(incoming) > 0 {
 		replaced := replacedFolderPaths(a.requests, a.folders, incomingFolders, result.Collections)
+		// Subsets omit branches and backups omit local values by design.
+		if p.partial || p.preserveLocal {
+			replaced = nil
+		}
 		merged := mergeRequests(a.requests, incoming)
 		folders := mergeFolders(a.folders, incomingFolders)
 		if err := a.writeLibrary(merged, folders); err != nil {
@@ -96,8 +116,8 @@ func (a *app) importThirdParty(result imports.Result, what string) {
 		a.applyImportedFolderCurrent(replaced, incomingLocal)
 		a.showRequestWorkspace()
 	}
-	if len(result.Environments) > 0 {
-		envTitle, envWarnings, err := a.mergeImportedEnvironments(result.Environments)
+	if len(result.Environments) > 0 || len(globals) > 0 {
+		envTitle, envWarnings, err := a.mergeImportedEnvironments(result.Environments, globals)
 		if err != nil {
 			// The requests are already saved; say what did not make it.
 			warnings = append(warnings, "environments were not saved: "+err.Error())
@@ -105,13 +125,28 @@ func (a *app) importThirdParty(result imports.Result, what string) {
 			title = envTitle
 		}
 		warnings = append(warnings, envWarnings...)
+		if err == nil && len(globals) > 0 {
+			title += " · " + locales.ImportedVariablesIntoGlobals(len(globals))
+		}
 	}
-	a.reportImport(title, uniqueWarnings(warnings))
+	a.finishLibraryImport(before, title, uniqueWarnings(warnings))
 }
 
 // importTitle names what came in: one collection's request count, or the
 // totals across several collections and environments.
 func importTitle(result imports.Result, requests int) string {
+	if len(result.Collections) == 1 && len(result.Environments) == 0 {
+		c := result.Collections[0]
+		title := locales.ImportedCollection(c.Name, requests)
+		for _, f := range c.Folders {
+			if f.Path == c.Name && slices.ContainsFunc(f.Variables, func(v request.Variable) bool {
+				return v.Name == "base_url" && v.Initial == "" && v.Current == "" && !v.Disabled
+			}) {
+				return title + locales.SetBaseURLInSettings()
+			}
+		}
+		return title
+	}
 	var parts []string
 	if requests > 0 {
 		parts = append(parts, fmt.Sprintf("%d %s", requests, plural(requests, "request", "requests")))
@@ -233,7 +268,7 @@ func mergeFolders(saved, incoming []request.Folder) []request.Folder {
 
 // mergeImportedEnvironments merges values into the environment of the same
 // name, keeping its local current values and unrelated variables.
-func (a *app) mergeImportedEnvironments(incoming []imports.Environment) (title string, warnings []string, err error) {
+func (a *app) mergeImportedEnvironments(incoming []imports.Environment, globals map[string]string) (title string, warnings []string, err error) {
 	if a.envsProblem != "" {
 		return "", nil, fmt.Errorf("%s", a.envsProblem)
 	}
@@ -271,10 +306,17 @@ func (a *app) mergeImportedEnvironments(incoming []imports.Environment) (title s
 	}
 	f := a.localEnvs()
 	f.Envs = envs
+	if len(globals) > 0 {
+		f.Globals = maps.Clone(a.globals)
+		if f.Globals == nil {
+			f.Globals = map[string]string{}
+		}
+		maps.Copy(f.Globals, globals)
+	}
 	if err := a.saveEnvFile(f); err != nil {
 		return "", warnings, err
 	}
-	a.envs = envs
+	a.envs, a.globals = envs, f.Globals
 	switch {
 	case len(incoming) == 1:
 		return locales.ImportedEnvironmentVariables(strings.TrimSpace(incoming[0].Name), len(incoming[0].Values)), warnings, nil

@@ -103,8 +103,43 @@ func TestCollectionFolderMenuRunsThatFolder(t *testing.T) {
 	if !a.runner.open || a.runner.collection != "Workspace/API" {
 		t.Fatalf("Run… opened the Runner on %q, open %v", a.runner.collection, a.runner.open)
 	}
+	tt.Frame()
+	if !tt.HasText(locales.ExecutionOrder()) || !tt.HasText(locales.RunRequest(1)) {
+		t.Fatal("Run… did not display the Runner and its first request")
+	}
 	if len(a.runner.steps) != 1 || a.runner.steps[0].request.Name != "In folder" {
 		t.Fatalf("Run… listed %+v, want the API folder's one request", a.runner.steps)
+	}
+}
+
+func TestRunnerSelectionFollowsCollection(t *testing.T) {
+	a := workspaceApp()
+	a.requests = []savedRequest{
+		{Name: "List", Method: "GET", Collection: "A"},
+		{Name: "List", Method: "POST", Collection: "B"},
+		{Name: "Stream", Protocol: "WebSocket", Collection: "B"},
+	}
+	a.openRunnerFor("A")
+	tt := newTester(t, a.view, 1280, 800)
+	setLocale(t, tt, "en-US")
+	tt.Frame()
+	for _, label := range []string{"A", "B"} {
+		if err := tt.Click(label); err != nil {
+			t.Fatalf("%v: %v", err, tt.Texts())
+		}
+		tt.Frame()
+	}
+	if len(a.runner.steps) != 2 || a.runner.steps[0].request.Method != "POST" {
+		t.Fatal("switching collections did not load B")
+	}
+	for _, label := range []string{locales.RunRequest(1), locales.SelectRunnable(), locales.ClearSelection()} {
+		if err := tt.Click(label); err != nil {
+			t.Fatal(err)
+		}
+		tt.Frame()
+		if a.runner.steps[0].enabled != (label == locales.SelectRunnable()) || a.runner.steps[1].enabled {
+			t.Fatalf("wrong selection after %q", label)
+		}
 	}
 }
 

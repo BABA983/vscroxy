@@ -13606,6 +13606,42 @@ func (msgs Messages) BulkEdit() string {
 	return Catalog.Format(msgs.locale, "bulkEdit", nil)
 }
 
+// KeyValueEdit says "Key-value edit"
+// in the language the app shows.
+func KeyValueEdit() string {
+	return i18n.Say(func(l string) string { return In(l).KeyValueEdit() })
+}
+
+// KeyValueEdit says "Key-value edit"
+// in the language of msgs.
+func (msgs Messages) KeyValueEdit() string {
+	return Catalog.Format(msgs.locale, "keyValueEdit", nil)
+}
+
+// BulkQueryHint says "One key:value per line. Prefix a line with // to disable it."
+// in the language the app shows.
+func BulkQueryHint() string {
+	return i18n.Say(func(l string) string { return In(l).BulkQueryHint() })
+}
+
+// BulkQueryHint says "One key:value per line. Prefix a line with // to disable it."
+// in the language of msgs.
+func (msgs Messages) BulkQueryHint() string {
+	return Catalog.Format(msgs.locale, "bulkQueryHint", nil)
+}
+
+// BulkQueryEditor says "Edit query parameters"
+// in the language the app shows.
+func BulkQueryEditor() string {
+	return i18n.Say(func(l string) string { return In(l).BulkQueryEditor() })
+}
+
+// BulkQueryEditor says "Edit query parameters"
+// in the language of msgs.
+func (msgs Messages) BulkQueryEditor() string {
+	return Catalog.Format(msgs.locale, "bulkQueryEditor", nil)
+}
+
 // BulkEditReplacesTheTable says "Bulk edit replaces the table with one Key: Value per line; switched-off rows are kept"
 // in the language the app shows.
 func BulkEditReplacesTheTable() string {
@@ -20446,6 +20482,90 @@ func (msgs Messages) EditScript() string {
 	return Catalog.Format(msgs.locale, "editScript", nil)
 }
 
+// EditChecks says "Edit checks"
+// in the language the app shows.
+func EditChecks() string {
+	return i18n.Say(func(l string) string { return In(l).EditChecks() })
+}
+
+// EditChecks says "Edit checks"
+// in the language of msgs.
+func (msgs Messages) EditChecks() string {
+	return Catalog.Format(msgs.locale, "editChecks", nil)
+}
+
+// SearchCheckResults says "Search checks and errors…"
+// in the language the app shows.
+func SearchCheckResults() string {
+	return i18n.Say(func(l string) string { return In(l).SearchCheckResults() })
+}
+
+// SearchCheckResults says "Search checks and errors…"
+// in the language of msgs.
+func (msgs Messages) SearchCheckResults() string {
+	return Catalog.Format(msgs.locale, "searchCheckResults", nil)
+}
+
+// PreviewLastResponse says "Check last response"
+// in the language the app shows.
+func PreviewLastResponse() string {
+	return i18n.Say(func(l string) string { return In(l).PreviewLastResponse() })
+}
+
+// PreviewLastResponse says "Check last response"
+// in the language of msgs.
+func (msgs Messages) PreviewLastResponse() string {
+	return Catalog.Format(msgs.locale, "previewLastResponse", nil)
+}
+
+// PreviewChecksOnly says "Preview only. No request sent or scripts run."
+// in the language the app shows.
+func PreviewChecksOnly() string {
+	return i18n.Say(func(l string) string { return In(l).PreviewChecksOnly() })
+}
+
+// PreviewChecksOnly says "Preview only. No request sent or scripts run."
+// in the language of msgs.
+func (msgs Messages) PreviewChecksOnly() string {
+	return Catalog.Format(msgs.locale, "previewChecksOnly", nil)
+}
+
+// SnippetCheckStatus says "Check status code"
+// in the language the app shows.
+func SnippetCheckStatus() string {
+	return i18n.Say(func(l string) string { return In(l).SnippetCheckStatus() })
+}
+
+// SnippetCheckStatus says "Check status code"
+// in the language of msgs.
+func (msgs Messages) SnippetCheckStatus() string {
+	return Catalog.Format(msgs.locale, "snippetCheckStatus", nil)
+}
+
+// SnippetCheckTime says "Check response time"
+// in the language the app shows.
+func SnippetCheckTime() string {
+	return i18n.Say(func(l string) string { return In(l).SnippetCheckTime() })
+}
+
+// SnippetCheckTime says "Check response time"
+// in the language of msgs.
+func (msgs Messages) SnippetCheckTime() string {
+	return Catalog.Format(msgs.locale, "snippetCheckTime", nil)
+}
+
+// SnippetCheckJson says "Check a JSON field"
+// in the language the app shows.
+func SnippetCheckJson() string {
+	return i18n.Say(func(l string) string { return In(l).SnippetCheckJson() })
+}
+
+// SnippetCheckJson says "Check a JSON field"
+// in the language of msgs.
+func (msgs Messages) SnippetCheckJson() string {
+	return Catalog.Format(msgs.locale, "snippetCheckJson", nil)
+}
+
 // EditTheDraftAndSend says "Edit the draft and send again. No automatic retry."
 // in the language the app shows.
 func EditTheDraftAndSend() string {
@@ -21344,6 +21464,42 @@ func ExecutionOrder() string {
 // in the language of msgs.
 func (msgs Messages) ExecutionOrder() string {
 	return Catalog.Format(msgs.locale, "executionOrder", nil)
+}
+
+// SelectRunnable says "Select all"
+// in the language the app shows.
+func SelectRunnable() string {
+	return i18n.Say(func(l string) string { return In(l).SelectRunnable() })
+}
+
+// SelectRunnable says "Select all"
+// in the language of msgs.
+func (msgs Messages) SelectRunnable() string {
+	return Catalog.Format(msgs.locale, "selectRunnable", nil)
+}
+
+// InteractiveOnly says "Open this request in its interactive client. It cannot run in a collection."
+// in the language the app shows.
+func InteractiveOnly() string {
+	return i18n.Say(func(l string) string { return In(l).InteractiveOnly() })
+}
+
+// InteractiveOnly says "Open this request in its interactive client. It cannot run in a collection."
+// in the language of msgs.
+func (msgs Messages) InteractiveOnly() string {
+	return Catalog.Format(msgs.locale, "interactiveOnly", nil)
+}
+
+// NoRunsMatchFilters says "No runs match these filters."
+// in the language the app shows.
+func NoRunsMatchFilters() string {
+	return i18n.Say(func(l string) string { return In(l).NoRunsMatchFilters() })
+}
+
+// NoRunsMatchFilters says "No runs match these filters."
+// in the language of msgs.
+func (msgs Messages) NoRunsMatchFilters() string {
+	return Catalog.Format(msgs.locale, "noRunsMatchFilters", nil)
 }
 
 // ExistingEnvironmentRecordingDoesNot says "Existing environment; recording does not switch the active environment."
@@ -25054,6 +25210,498 @@ func (msgs Messages) ImportText() string {
 	return Catalog.Format(msgs.locale, "importText", nil)
 }
 
+// ImportCenter says "Import center"
+// in the language the app shows.
+func ImportCenter() string {
+	return i18n.Say(func(l string) string { return In(l).ImportCenter() })
+}
+
+// ImportCenter says "Import center"
+// in the language of msgs.
+func (msgs Messages) ImportCenter() string {
+	return Catalog.Format(msgs.locale, "importCenter", nil)
+}
+
+// ImportLocal says "Local files"
+// in the language the app shows.
+func ImportLocal() string {
+	return i18n.Say(func(l string) string { return In(l).ImportLocal() })
+}
+
+// ImportLocal says "Local files"
+// in the language of msgs.
+func (msgs Messages) ImportLocal() string {
+	return Catalog.Format(msgs.locale, "importLocal", nil)
+}
+
+// ImportFileTitle says "Collection, environment or API file"
+// in the language the app shows.
+func ImportFileTitle() string {
+	return i18n.Say(func(l string) string { return In(l).ImportFileTitle() })
+}
+
+// ImportFileTitle says "Collection, environment or API file"
+// in the language of msgs.
+func (msgs Messages) ImportFileTitle() string {
+	return Catalog.Format(msgs.locale, "importFileTitle", nil)
+}
+
+// ImportFileDetail says "Postman v2, Insomnia, Hoppscotch, Thunder Client, OpenAPI, Swagger, HAR, SoapUI, JMeter, .http and .rest"
+// in the language the app shows.
+func ImportFileDetail() string {
+	return i18n.Say(func(l string) string { return In(l).ImportFileDetail() })
+}
+
+// ImportFileDetail says "Postman v2, Insomnia, Hoppscotch, Thunder Client, OpenAPI, Swagger, HAR, SoapUI, JMeter, .http and .rest"
+// in the language of msgs.
+func (msgs Messages) ImportFileDetail() string {
+	return Catalog.Format(msgs.locale, "importFileDetail", nil)
+}
+
+// ImportFolderTitle says "Collection folder"
+// in the language the app shows.
+func ImportFolderTitle() string {
+	return i18n.Say(func(l string) string { return In(l).ImportFolderTitle() })
+}
+
+// ImportFolderTitle says "Collection folder"
+// in the language of msgs.
+func (msgs Messages) ImportFolderTitle() string {
+	return Catalog.Format(msgs.locale, "importFolderTitle", nil)
+}
+
+// ImportFolderDetail says "Choose the root folder of a Postman v3 or Bruno collection."
+// in the language the app shows.
+func ImportFolderDetail() string {
+	return i18n.Say(func(l string) string { return In(l).ImportFolderDetail() })
+}
+
+// ImportFolderDetail says "Choose the root folder of a Postman v3 or Bruno collection."
+// in the language of msgs.
+func (msgs Messages) ImportFolderDetail() string {
+	return Catalog.Format(msgs.locale, "importFolderDetail", nil)
+}
+
+// ImportChooseFolder says "Choose folder…"
+// in the language the app shows.
+func ImportChooseFolder() string {
+	return i18n.Say(func(l string) string { return In(l).ImportChooseFolder() })
+}
+
+// ImportChooseFolder says "Choose folder…"
+// in the language of msgs.
+func (msgs Messages) ImportChooseFolder() string {
+	return Catalog.Format(msgs.locale, "importChooseFolder", nil)
+}
+
+// ImportLocalHint says "Select multiple files, a Postman ZIP or a request library backup. Preview and choose what to restore before saving."
+// in the language the app shows.
+func ImportLocalHint() string {
+	return i18n.Say(func(l string) string { return In(l).ImportLocalHint() })
+}
+
+// ImportLocalHint says "Select multiple files, a Postman ZIP or a request library backup. Preview and choose what to restore before saving."
+// in the language of msgs.
+func (msgs Messages) ImportLocalHint() string {
+	return Catalog.Format(msgs.locale, "importLocalHint", nil)
+}
+
+// BatchTransfer says "Batch & backup"
+// in the language the app shows.
+func BatchTransfer() string {
+	return i18n.Say(func(l string) string { return In(l).BatchTransfer() })
+}
+
+// BatchTransfer says "Batch & backup"
+// in the language of msgs.
+func (msgs Messages) BatchTransfer() string {
+	return Catalog.Format(msgs.locale, "batchTransfer", nil)
+}
+
+// LibraryBackup says "Library backup"
+// in the language the app shows.
+func LibraryBackup() string {
+	return i18n.Say(func(l string) string { return In(l).LibraryBackup() })
+}
+
+// LibraryBackup says "Library backup"
+// in the language of msgs.
+func (msgs Messages) LibraryBackup() string {
+	return Catalog.Format(msgs.locale, "libraryBackup", nil)
+}
+
+// TransferItems says "Requests and variables"
+// in the language the app shows.
+func TransferItems() string {
+	return i18n.Say(func(l string) string { return In(l).TransferItems() })
+}
+
+// TransferItems says "Requests and variables"
+// in the language of msgs.
+func (msgs Messages) TransferItems() string {
+	return Catalog.Format(msgs.locale, "transferItems", nil)
+}
+
+// ShareZip says "Postman ZIP"
+// in the language the app shows.
+func ShareZip() string {
+	return i18n.Say(func(l string) string { return In(l).ShareZip() })
+}
+
+// ShareZip says "Postman ZIP"
+// in the language of msgs.
+func (msgs Messages) ShareZip() string {
+	return Catalog.Format(msgs.locale, "shareZip", nil)
+}
+
+// ShareZipHint says "One JSON file per collection or variable scope. Review redactions before sharing. Use a library backup for native req…"
+// in the language the app shows.
+func ShareZipHint() string {
+	return i18n.Say(func(l string) string { return In(l).ShareZipHint() })
+}
+
+// ShareZipHint says "One JSON file per collection or variable scope. Review redactions before sharing. Use a library backup for native req…"
+// in the language of msgs.
+func (msgs Messages) ShareZipHint() string {
+	return Catalog.Format(msgs.locale, "shareZipHint", nil)
+}
+
+// SaveBackup says "Save backup…"
+// in the language the app shows.
+func SaveBackup() string {
+	return i18n.Say(func(l string) string { return In(l).SaveBackup() })
+}
+
+// SaveBackup says "Save backup…"
+// in the language of msgs.
+func (msgs Messages) SaveBackup() string {
+	return Catalog.Format(msgs.locale, "saveBackup", nil)
+}
+
+// BackupHint says "Includes saved requests, scripts, folder settings and initial values. Excludes local values, vault, external files an…"
+// in the language the app shows.
+func BackupHint() string {
+	return i18n.Say(func(l string) string { return In(l).BackupHint() })
+}
+
+// BackupHint says "Includes saved requests, scripts, folder settings and initial values. Excludes local values, vault, external files an…"
+// in the language of msgs.
+func (msgs Messages) BackupHint() string {
+	return Catalog.Format(msgs.locale, "backupHint", nil)
+}
+
+// BackupConsent says "I understand this plaintext backup may contain credentials and will store it privately."
+// in the language the app shows.
+func BackupConsent() string {
+	return i18n.Say(func(l string) string { return In(l).BackupConsent() })
+}
+
+// BackupConsent says "I understand this plaintext backup may contain credentials and will store it privately."
+// in the language of msgs.
+func (msgs Messages) BackupConsent() string {
+	return Catalog.Format(msgs.locale, "backupConsent", nil)
+}
+
+// BackupEncrypt says "Encrypt backup"
+// in the language the app shows.
+func BackupEncrypt() string {
+	return i18n.Say(func(l string) string { return In(l).BackupEncrypt() })
+}
+
+// BackupEncrypt says "Encrypt backup"
+// in the language of msgs.
+func (msgs Messages) BackupEncrypt() string {
+	return Catalog.Format(msgs.locale, "backupEncrypt", nil)
+}
+
+// BackupMergeHint says "Matching IDs, folder settings and variables may be updated. Omitted local values are kept."
+// in the language the app shows.
+func BackupMergeHint() string {
+	return i18n.Say(func(l string) string { return In(l).BackupMergeHint() })
+}
+
+// BackupMergeHint says "Matching IDs, folder settings and variables may be updated. Omitted local values are kept."
+// in the language of msgs.
+func (msgs Messages) BackupMergeHint() string {
+	return Catalog.Format(msgs.locale, "backupMergeHint", nil)
+}
+
+// BackupPassword says "Backup password"
+// in the language the app shows.
+func BackupPassword() string {
+	return i18n.Say(func(l string) string { return In(l).BackupPassword() })
+}
+
+// BackupPassword says "Backup password"
+// in the language of msgs.
+func (msgs Messages) BackupPassword() string {
+	return Catalog.Format(msgs.locale, "backupPassword", nil)
+}
+
+// BackupConfirm says "Confirm password"
+// in the language the app shows.
+func BackupConfirm() string {
+	return i18n.Say(func(l string) string { return In(l).BackupConfirm() })
+}
+
+// BackupConfirm says "Confirm password"
+// in the language of msgs.
+func (msgs Messages) BackupConfirm() string {
+	return Catalog.Format(msgs.locale, "backupConfirm", nil)
+}
+
+// BackupPasswordHint says "Use at least 12 characters. A lost password cannot be recovered."
+// in the language the app shows.
+func BackupPasswordHint() string {
+	return i18n.Say(func(l string) string { return In(l).BackupPasswordHint() })
+}
+
+// BackupPasswordHint says "Use at least 12 characters. A lost password cannot be recovered."
+// in the language of msgs.
+func (msgs Messages) BackupPasswordHint() string {
+	return Catalog.Format(msgs.locale, "backupPasswordHint", nil)
+}
+
+// BackupMismatch says "Passwords do not match."
+// in the language the app shows.
+func BackupMismatch() string {
+	return i18n.Say(func(l string) string { return In(l).BackupMismatch() })
+}
+
+// BackupMismatch says "Passwords do not match."
+// in the language of msgs.
+func (msgs Messages) BackupMismatch() string {
+	return Catalog.Format(msgs.locale, "backupMismatch", nil)
+}
+
+// BackupUnlock says "Enter the backup password to preview. Selected encrypted files must share a password."
+// in the language the app shows.
+func BackupUnlock() string {
+	return i18n.Say(func(l string) string { return In(l).BackupUnlock() })
+}
+
+// BackupUnlock says "Enter the backup password to preview. Selected encrypted files must share a password."
+// in the language of msgs.
+func (msgs Messages) BackupUnlock() string {
+	return Catalog.Format(msgs.locale, "backupUnlock", nil)
+}
+
+// BackupLocked says "Incorrect password or damaged backup. Nothing was imported."
+// in the language the app shows.
+func BackupLocked() string {
+	return i18n.Say(func(l string) string { return In(l).BackupLocked() })
+}
+
+// BackupLocked says "Incorrect password or damaged backup. Nothing was imported."
+// in the language of msgs.
+func (msgs Messages) BackupLocked() string {
+	return Catalog.Format(msgs.locale, "backupLocked", nil)
+}
+
+// BackupTooLarge says "Backup exceeds the 128 MiB import limit. Select fewer items."
+// in the language the app shows.
+func BackupTooLarge() string {
+	return i18n.Say(func(l string) string { return In(l).BackupTooLarge() })
+}
+
+// BackupTooLarge says "Backup exceeds the 128 MiB import limit. Select fewer items."
+// in the language of msgs.
+func (msgs Messages) BackupTooLarge() string {
+	return Catalog.Format(msgs.locale, "backupTooLarge", nil)
+}
+
+// TransferCompare says "Compare changes"
+// in the language the app shows.
+func TransferCompare() string {
+	return i18n.Say(func(l string) string { return In(l).TransferCompare() })
+}
+
+// TransferCompare says "Compare changes"
+// in the language of msgs.
+func (msgs Messages) TransferCompare() string {
+	return Catalog.Format(msgs.locale, "transferCompare", nil)
+}
+
+// TransferSelect says "Select items"
+// in the language the app shows.
+func TransferSelect() string {
+	return i18n.Say(func(l string) string { return In(l).TransferSelect() })
+}
+
+// TransferSelect says "Select items"
+// in the language of msgs.
+func (msgs Messages) TransferSelect() string {
+	return Catalog.Format(msgs.locale, "transferSelect", nil)
+}
+
+// TransferUpdated says "Updated"
+// in the language the app shows.
+func TransferUpdated() string {
+	return i18n.Say(func(l string) string { return In(l).TransferUpdated() })
+}
+
+// TransferUpdated says "Updated"
+// in the language of msgs.
+func (msgs Messages) TransferUpdated() string {
+	return Catalog.Format(msgs.locale, "transferUpdated", nil)
+}
+
+// TransferSame says "Unchanged"
+// in the language the app shows.
+func TransferSame() string {
+	return i18n.Say(func(l string) string { return In(l).TransferSame() })
+}
+
+// TransferSame says "Unchanged"
+// in the language of msgs.
+func (msgs Messages) TransferSame() string {
+	return Catalog.Format(msgs.locale, "transferSame", nil)
+}
+
+// TransferDiffHint says "Only selected items are compared. Values are hidden. Unselected requests are not deleted."
+// in the language the app shows.
+func TransferDiffHint() string {
+	return i18n.Say(func(l string) string { return In(l).TransferDiffHint() })
+}
+
+// TransferDiffHint says "Only selected items are compared. Values are hidden. Unselected requests are not deleted."
+// in the language of msgs.
+func (msgs Messages) TransferDiffHint() string {
+	return Catalog.Format(msgs.locale, "transferDiffHint", nil)
+}
+
+// ImportUndone says "Import undone"
+// in the language the app shows.
+func ImportUndone() string {
+	return i18n.Say(func(l string) string { return In(l).ImportUndone() })
+}
+
+// ImportUndone says "Import undone"
+// in the language of msgs.
+func (msgs Messages) ImportUndone() string {
+	return Catalog.Format(msgs.locale, "importUndone", nil)
+}
+
+// ImportRedone says "Import restored"
+// in the language the app shows.
+func ImportRedone() string {
+	return i18n.Say(func(l string) string { return In(l).ImportRedone() })
+}
+
+// ImportRedone says "Import restored"
+// in the language of msgs.
+func (msgs Messages) ImportRedone() string {
+	return Catalog.Format(msgs.locale, "importRedone", nil)
+}
+
+// InvalidLibraryBackup says "Invalid request library backup. Check its version and folder paths."
+// in the language the app shows.
+func InvalidLibraryBackup() string {
+	return i18n.Say(func(l string) string { return In(l).InvalidLibraryBackup() })
+}
+
+// InvalidLibraryBackup says "Invalid request library backup. Check its version and folder paths."
+// in the language of msgs.
+func (msgs Messages) InvalidLibraryBackup() string {
+	return Catalog.Format(msgs.locale, "invalidLibraryBackup", nil)
+}
+
+// DuplicateGlobalKeys says "Multiple files define the same global key. Import those files separately."
+// in the language the app shows.
+func DuplicateGlobalKeys() string {
+	return i18n.Say(func(l string) string { return In(l).DuplicateGlobalKeys() })
+}
+
+// DuplicateGlobalKeys says "Multiple files define the same global key. Import those files separately."
+// in the language of msgs.
+func (msgs Messages) DuplicateGlobalKeys() string {
+	return Catalog.Format(msgs.locale, "duplicateGlobalKeys", nil)
+}
+
+// TransferLimit says "Choose at most 1,000 files and 128 MiB in total, including unpacked data."
+// in the language the app shows.
+func TransferLimit() string {
+	return i18n.Say(func(l string) string { return In(l).TransferLimit() })
+}
+
+// TransferLimit says "Choose at most 1,000 files and 128 MiB in total, including unpacked data."
+// in the language of msgs.
+func (msgs Messages) TransferLimit() string {
+	return Catalog.Format(msgs.locale, "transferLimit", nil)
+}
+
+// ImportDetected says "Detected format"
+// in the language the app shows.
+func ImportDetected() string {
+	return i18n.Say(func(l string) string { return In(l).ImportDetected() })
+}
+
+// ImportDetected says "Detected format"
+// in the language of msgs.
+func (msgs Messages) ImportDetected() string {
+	return Catalog.Format(msgs.locale, "importDetected", nil)
+}
+
+// ImportKeepBoth says "Keep both"
+// in the language the app shows.
+func ImportKeepBoth() string {
+	return i18n.Say(func(l string) string { return In(l).ImportKeepBoth() })
+}
+
+// ImportKeepBoth says "Keep both"
+// in the language of msgs.
+func (msgs Messages) ImportKeepBoth() string {
+	return Catalog.Format(msgs.locale, "importKeepBoth", nil)
+}
+
+// ImportMerge says "Merge and update"
+// in the language the app shows.
+func ImportMerge() string {
+	return i18n.Say(func(l string) string { return In(l).ImportMerge() })
+}
+
+// ImportMerge says "Merge and update"
+// in the language of msgs.
+func (msgs Messages) ImportMerge() string {
+	return Catalog.Format(msgs.locale, "importMerge", nil)
+}
+
+// ImportSkipExisting says "Skip existing keys"
+// in the language the app shows.
+func ImportSkipExisting() string {
+	return i18n.Say(func(l string) string { return In(l).ImportSkipExisting() })
+}
+
+// ImportSkipExisting says "Skip existing keys"
+// in the language of msgs.
+func (msgs Messages) ImportSkipExisting() string {
+	return Catalog.Format(msgs.locale, "importSkipExisting", nil)
+}
+
+// ImportUpdateExisting says "Update existing keys"
+// in the language the app shows.
+func ImportUpdateExisting() string {
+	return i18n.Say(func(l string) string { return In(l).ImportUpdateExisting() })
+}
+
+// ImportUpdateExisting says "Update existing keys"
+// in the language of msgs.
+func (msgs Messages) ImportUpdateExisting() string {
+	return Catalog.Format(msgs.locale, "importUpdateExisting", nil)
+}
+
+// ImportConflicts says "Conflicts"
+// in the language the app shows.
+func ImportConflicts() string {
+	return i18n.Say(func(l string) string { return In(l).ImportConflicts() })
+}
+
+// ImportConflicts says "Conflicts"
+// in the language of msgs.
+func (msgs Messages) ImportConflicts() string {
+	return Catalog.Format(msgs.locale, "importConflicts", nil)
+}
+
 // ImportText2 says "Import"
 // in the language the app shows.
 func ImportText2() string {
@@ -25556,6 +26204,18 @@ func InspectTimingInCapture() string {
 // in the language of msgs.
 func (msgs Messages) InspectTimingInCapture() string {
 	return Catalog.Format(msgs.locale, "inspectTimingInCapture", nil)
+}
+
+// ClientElapsedTime says "Client total: {time}"
+// in the language the app shows.
+func ClientElapsedTime(time_ string) string {
+	return i18n.Say(func(l string) string { return In(l).ClientElapsedTime(time_) })
+}
+
+// ClientElapsedTime says "Client total: {time}"
+// in the language of msgs.
+func (msgs Messages) ClientElapsedTime(time_ string) string {
+	return Catalog.Format(msgs.locale, "clientElapsedTime", map[string]any{"time": time_})
 }
 
 // InspectingRetainedBody says "Inspecting retained body…"
@@ -31222,16 +31882,340 @@ func (msgs Messages) PasteIntoInteractiveWindowsCmd() string {
 	return Catalog.Format(msgs.locale, "pasteIntoInteractiveWindowsCmd", nil)
 }
 
-// PasteOneCurlCommandBash says "Paste one curl command (Bash, Windows CMD, or PowerShell). It opens an unsent request tab; nothing is executed."
+// PasteOneCurlCommandBash says "Paste one or more cURL commands (Bash, CMD or PowerShell). Start each command on a new line. Selected requests open a…"
 // in the language the app shows.
 func PasteOneCurlCommandBash() string {
 	return i18n.Say(func(l string) string { return In(l).PasteOneCurlCommandBash() })
 }
 
-// PasteOneCurlCommandBash says "Paste one curl command (Bash, Windows CMD, or PowerShell). It opens an unsent request tab; nothing is executed."
+// PasteOneCurlCommandBash says "Paste one or more cURL commands (Bash, CMD or PowerShell). Start each command on a new line. Selected requests open a…"
 // in the language of msgs.
 func (msgs Messages) PasteOneCurlCommandBash() string {
 	return Catalog.Format(msgs.locale, "pasteOneCurlCommandBash", nil)
+}
+
+// PasteCollection says "Paste collection…"
+// in the language the app shows.
+func PasteCollection() string {
+	return i18n.Say(func(l string) string { return In(l).PasteCollection() })
+}
+
+// PasteCollection says "Paste collection…"
+// in the language of msgs.
+func (msgs Messages) PasteCollection() string {
+	return Catalog.Format(msgs.locale, "pasteCollection", nil)
+}
+
+// PasteCollectionHint says "Paste a collection, environment, API specification, HAR, .http or cURL. Preview detects the format."
+// in the language the app shows.
+func PasteCollectionHint() string {
+	return i18n.Say(func(l string) string { return In(l).PasteCollectionHint() })
+}
+
+// PasteCollectionHint says "Paste a collection, environment, API specification, HAR, .http or cURL. Preview detects the format."
+// in the language of msgs.
+func (msgs Messages) PasteCollectionHint() string {
+	return Catalog.Format(msgs.locale, "pasteCollectionHint", nil)
+}
+
+// PasteCollectionText says "Collection text"
+// in the language the app shows.
+func PasteCollectionText() string {
+	return i18n.Say(func(l string) string { return In(l).PasteCollectionText() })
+}
+
+// PasteCollectionText says "Collection text"
+// in the language of msgs.
+func (msgs Messages) PasteCollectionText() string {
+	return Catalog.Format(msgs.locale, "pasteCollectionText", nil)
+}
+
+// PasteCollectionConflict says "Matching request IDs and variables will be updated. Merging a collection can replace folder settings and clear local …"
+// in the language the app shows.
+func PasteCollectionConflict() string {
+	return i18n.Say(func(l string) string { return In(l).PasteCollectionConflict() })
+}
+
+// PasteCollectionConflict says "Matching request IDs and variables will be updated. Merging a collection can replace folder settings and clear local …"
+// in the language of msgs.
+func (msgs Messages) PasteCollectionConflict() string {
+	return Catalog.Format(msgs.locale, "pasteCollectionConflict", nil)
+}
+
+// PasteCollectionEmpty says "No importable requests or variables found. Check the format and try again."
+// in the language the app shows.
+func PasteCollectionEmpty() string {
+	return i18n.Say(func(l string) string { return In(l).PasteCollectionEmpty() })
+}
+
+// PasteCollectionEmpty says "No importable requests or variables found. Check the format and try again."
+// in the language of msgs.
+func (msgs Messages) PasteCollectionEmpty() string {
+	return Catalog.Format(msgs.locale, "pasteCollectionEmpty", nil)
+}
+
+// PasteSelectAll says "Select all"
+// in the language the app shows.
+func PasteSelectAll() string {
+	return i18n.Say(func(l string) string { return In(l).PasteSelectAll() })
+}
+
+// PasteSelectAll says "Select all"
+// in the language of msgs.
+func (msgs Messages) PasteSelectAll() string {
+	return Catalog.Format(msgs.locale, "pasteSelectAll", nil)
+}
+
+// ExportCenter says "Export center"
+// in the language the app shows.
+func ExportCenter() string {
+	return i18n.Say(func(l string) string { return In(l).ExportCenter() })
+}
+
+// ExportCenter says "Export center"
+// in the language of msgs.
+func (msgs Messages) ExportCenter() string {
+	return Catalog.Format(msgs.locale, "exportCenter", nil)
+}
+
+// ExportCenterRequest says "Current request"
+// in the language the app shows.
+func ExportCenterRequest() string {
+	return i18n.Say(func(l string) string { return In(l).ExportCenterRequest() })
+}
+
+// ExportCenterRequest says "Current request"
+// in the language of msgs.
+func (msgs Messages) ExportCenterRequest() string {
+	return Catalog.Format(msgs.locale, "exportCenterRequest", nil)
+}
+
+// ExportCenterReview says "Review export"
+// in the language the app shows.
+func ExportCenterReview() string {
+	return i18n.Say(func(l string) string { return In(l).ExportCenterReview() })
+}
+
+// ExportCenterReview says "Review export"
+// in the language of msgs.
+func (msgs Messages) ExportCenterReview() string {
+	return Catalog.Format(msgs.locale, "exportCenterReview", nil)
+}
+
+// ExportCenterHint says "Review redactions and format warnings before choosing where to save the copy."
+// in the language the app shows.
+func ExportCenterHint() string {
+	return i18n.Say(func(l string) string { return In(l).ExportCenterHint() })
+}
+
+// ExportCenterHint says "Review redactions and format warnings before choosing where to save the copy."
+// in the language of msgs.
+func (msgs Messages) ExportCenterHint() string {
+	return Catalog.Format(msgs.locale, "exportCenterHint", nil)
+}
+
+// ExportCenterPostman says "Postman collection v2.1 (JSON)"
+// in the language the app shows.
+func ExportCenterPostman() string {
+	return i18n.Say(func(l string) string { return In(l).ExportCenterPostman() })
+}
+
+// ExportCenterPostman says "Postman collection v2.1 (JSON)"
+// in the language of msgs.
+func (msgs Messages) ExportCenterPostman() string {
+	return Catalog.Format(msgs.locale, "exportCenterPostman", nil)
+}
+
+// ExportCenterHTTP says "HTTP file (.http)"
+// in the language the app shows.
+func ExportCenterHTTP() string {
+	return i18n.Say(func(l string) string { return In(l).ExportCenterHTTP() })
+}
+
+// ExportCenterHTTP says "HTTP file (.http)"
+// in the language of msgs.
+func (msgs Messages) ExportCenterHTTP() string {
+	return Catalog.Format(msgs.locale, "exportCenterHTTP", nil)
+}
+
+// ExportCenterRequests says "{count, plural, one {# saved HTTP request} other {# saved HTTP requests}} including subfolders"
+// in the language the app shows.
+func ExportCenterRequests(count int) string {
+	return i18n.Say(func(l string) string { return In(l).ExportCenterRequests(count) })
+}
+
+// ExportCenterRequests says "{count, plural, one {# saved HTTP request} other {# saved HTTP requests}} including subfolders"
+// in the language of msgs.
+func (msgs Messages) ExportCenterRequests(count int) string {
+	return Catalog.Format(msgs.locale, "exportCenterRequests", map[string]any{"count": count})
+}
+
+// ExportCenterNoCollection says "Create or import a collection first."
+// in the language the app shows.
+func ExportCenterNoCollection() string {
+	return i18n.Say(func(l string) string { return In(l).ExportCenterNoCollection() })
+}
+
+// ExportCenterNoCollection says "Create or import a collection first."
+// in the language of msgs.
+func (msgs Messages) ExportCenterNoCollection() string {
+	return Catalog.Format(msgs.locale, "exportCenterNoCollection", nil)
+}
+
+// ExportCenterNoRequests says "This collection has no HTTP requests to export."
+// in the language the app shows.
+func ExportCenterNoRequests() string {
+	return i18n.Say(func(l string) string { return In(l).ExportCenterNoRequests() })
+}
+
+// ExportCenterNoRequests says "This collection has no HTTP requests to export."
+// in the language of msgs.
+func (msgs Messages) ExportCenterNoRequests() string {
+	return Catalog.Format(msgs.locale, "exportCenterNoRequests", nil)
+}
+
+// ExportCenterNoRequest says "Open an HTTP request with a URL first."
+// in the language the app shows.
+func ExportCenterNoRequest() string {
+	return i18n.Say(func(l string) string { return In(l).ExportCenterNoRequest() })
+}
+
+// ExportCenterNoRequest says "Open an HTTP request with a URL first."
+// in the language of msgs.
+func (msgs Messages) ExportCenterNoRequest() string {
+	return Catalog.Format(msgs.locale, "exportCenterNoRequest", nil)
+}
+
+// ExportCenterNoEnvironment says "Create or import an environment first."
+// in the language the app shows.
+func ExportCenterNoEnvironment() string {
+	return i18n.Say(func(l string) string { return In(l).ExportCenterNoEnvironment() })
+}
+
+// ExportCenterNoEnvironment says "Create or import an environment first."
+// in the language of msgs.
+func (msgs Messages) ExportCenterNoEnvironment() string {
+	return Catalog.Format(msgs.locale, "exportCenterNoEnvironment", nil)
+}
+
+// ExportCenterVariables says "Postman JSON · {count, plural, one {# variable} other {# variables}} · Initial values only. Current values stay local."
+// in the language the app shows.
+func ExportCenterVariables(count int) string {
+	return i18n.Say(func(l string) string { return In(l).ExportCenterVariables(count) })
+}
+
+// ExportCenterVariables says "Postman JSON · {count, plural, one {# variable} other {# variables}} · Initial values only. Current values stay local."
+// in the language of msgs.
+func (msgs Messages) ExportCenterVariables(count int) string {
+	return Catalog.Format(msgs.locale, "exportCenterVariables", map[string]any{"count": count})
+}
+
+// ExportCenterNoVariables says "No Initial values to export. Current values stay local."
+// in the language the app shows.
+func ExportCenterNoVariables() string {
+	return i18n.Say(func(l string) string { return In(l).ExportCenterNoVariables() })
+}
+
+// ExportCenterNoVariables says "No Initial values to export. Current values stay local."
+// in the language of msgs.
+func (msgs Messages) ExportCenterNoVariables() string {
+	return Catalog.Format(msgs.locale, "exportCenterNoVariables", nil)
+}
+
+// ExportPostmanGlobals says "Export Postman globals"
+// in the language the app shows.
+func ExportPostmanGlobals() string {
+	return i18n.Say(func(l string) string { return In(l).ExportPostmanGlobals() })
+}
+
+// ExportPostmanGlobals says "Export Postman globals"
+// in the language of msgs.
+func (msgs Messages) ExportPostmanGlobals() string {
+	return Catalog.Format(msgs.locale, "exportPostmanGlobals", nil)
+}
+
+// ExportPreview says "Preview redacted copy"
+// in the language the app shows.
+func ExportPreview() string {
+	return i18n.Say(func(l string) string { return In(l).ExportPreview() })
+}
+
+// ExportPreview says "Preview redacted copy"
+// in the language of msgs.
+func (msgs Messages) ExportPreview() string {
+	return Catalog.Format(msgs.locale, "exportPreview", nil)
+}
+
+// ExportPreviewLimit says "Showing the first 64 KiB. The full file will be saved."
+// in the language the app shows.
+func ExportPreviewLimit() string {
+	return i18n.Say(func(l string) string { return In(l).ExportPreviewLimit() })
+}
+
+// ExportPreviewLimit says "Showing the first 64 KiB. The full file will be saved."
+// in the language of msgs.
+func (msgs Messages) ExportPreviewLimit() string {
+	return Catalog.Format(msgs.locale, "exportPreviewLimit", nil)
+}
+
+// ExportPreviewScope says "Preview is available with all redactions enabled, for files up to 2 MiB."
+// in the language the app shows.
+func ExportPreviewScope() string {
+	return i18n.Say(func(l string) string { return In(l).ExportPreviewScope() })
+}
+
+// ExportPreviewScope says "Preview is available with all redactions enabled, for files up to 2 MiB."
+// in the language of msgs.
+func (msgs Messages) ExportPreviewScope() string {
+	return Catalog.Format(msgs.locale, "exportPreviewScope", nil)
+}
+
+// ExportOriginal says "Source size: {size}"
+// in the language the app shows.
+func ExportOriginal(size string) string {
+	return i18n.Say(func(l string) string { return In(l).ExportOriginal(size) })
+}
+
+// ExportOriginal says "Source size: {size}"
+// in the language of msgs.
+func (msgs Messages) ExportOriginal(size string) string {
+	return Catalog.Format(msgs.locale, "exportOriginal", map[string]any{"size": size})
+}
+
+// CodeWrap says "Wrap lines"
+// in the language the app shows.
+func CodeWrap() string {
+	return i18n.Say(func(l string) string { return In(l).CodeWrap() })
+}
+
+// CodeWrap says "Wrap lines"
+// in the language of msgs.
+func (msgs Messages) CodeWrap() string {
+	return Catalog.Format(msgs.locale, "codeWrap", nil)
+}
+
+// CodeCopyShown says "Copy preview"
+// in the language the app shows.
+func CodeCopyShown() string {
+	return i18n.Say(func(l string) string { return In(l).CodeCopyShown() })
+}
+
+// CodeCopyShown says "Copy preview"
+// in the language of msgs.
+func (msgs Messages) CodeCopyShown() string {
+	return Catalog.Format(msgs.locale, "codeCopyShown", nil)
+}
+
+// CodeCopyHint says "Copy preview uses the displayed text. The toolbar copy button includes the original values."
+// in the language the app shows.
+func CodeCopyHint() string {
+	return i18n.Say(func(l string) string { return In(l).CodeCopyHint() })
+}
+
+// CodeCopyHint says "Copy preview uses the displayed text. The toolbar copy button includes the original values."
+// in the language of msgs.
+func (msgs Messages) CodeCopyHint() string {
+	return Catalog.Format(msgs.locale, "codeCopyHint", nil)
 }
 
 // Path says "Path"
@@ -35986,6 +36970,690 @@ func (msgs Messages) ExportRunJUnit() string {
 	return Catalog.Format(msgs.locale, "exportRunJUnit", nil)
 }
 
+// RunReport says "Run report"
+// in the language the app shows.
+func RunReport() string {
+	return i18n.Say(func(l string) string { return In(l).RunReport() })
+}
+
+// RunReport says "Run report"
+// in the language of msgs.
+func (msgs Messages) RunReport() string {
+	return Catalog.Format(msgs.locale, "runReport", nil)
+}
+
+// ReportTrends says "Trends & comparison"
+// in the language the app shows.
+func ReportTrends() string {
+	return i18n.Say(func(l string) string { return In(l).ReportTrends() })
+}
+
+// ReportTrends says "Trends & comparison"
+// in the language of msgs.
+func (msgs Messages) ReportTrends() string {
+	return Catalog.Format(msgs.locale, "reportTrends", nil)
+}
+
+// ReportBaseline says "Compare with"
+// in the language the app shows.
+func ReportBaseline() string {
+	return i18n.Say(func(l string) string { return In(l).ReportBaseline() })
+}
+
+// ReportBaseline says "Compare with"
+// in the language of msgs.
+func (msgs Messages) ReportBaseline() string {
+	return Catalog.Format(msgs.locale, "reportBaseline", nil)
+}
+
+// ReportDelta says "Change"
+// in the language the app shows.
+func ReportDelta() string {
+	return i18n.Say(func(l string) string { return In(l).ReportDelta() })
+}
+
+// ReportDelta says "Change"
+// in the language of msgs.
+func (msgs Messages) ReportDelta() string {
+	return Catalog.Format(msgs.locale, "reportDelta", nil)
+}
+
+// ReportPoints says "{value} pp"
+// in the language the app shows.
+func ReportPoints(value string) string {
+	return i18n.Say(func(l string) string { return In(l).ReportPoints(value) })
+}
+
+// ReportPoints says "{value} pp"
+// in the language of msgs.
+func (msgs Messages) ReportPoints(value string) string {
+	return Catalog.Format(msgs.locale, "reportPoints", map[string]any{"value": value})
+}
+
+// ReportScope says "Same collection · oldest to newest"
+// in the language the app shows.
+func ReportScope() string {
+	return i18n.Say(func(l string) string { return In(l).ReportScope() })
+}
+
+// ReportScope says "Same collection · oldest to newest"
+// in the language of msgs.
+func (msgs Messages) ReportScope() string {
+	return Catalog.Format(msgs.locale, "reportScope", nil)
+}
+
+// ReportManage says "Manage history"
+// in the language the app shows.
+func ReportManage() string {
+	return i18n.Say(func(l string) string { return In(l).ReportManage() })
+}
+
+// ReportManage says "Manage history"
+// in the language of msgs.
+func (msgs Messages) ReportManage() string {
+	return Catalog.Format(msgs.locale, "reportManage", nil)
+}
+
+// ReportPerformance says "Performance & failures"
+// in the language the app shows.
+func ReportPerformance() string {
+	return i18n.Say(func(l string) string { return In(l).ReportPerformance() })
+}
+
+// ReportPerformance says "Performance & failures"
+// in the language of msgs.
+func (msgs Messages) ReportPerformance() string {
+	return Catalog.Format(msgs.locale, "reportPerformance", nil)
+}
+
+// ReportRanking says "Slowest requests · Top 10 by P95"
+// in the language the app shows.
+func ReportRanking() string {
+	return i18n.Say(func(l string) string { return In(l).ReportRanking() })
+}
+
+// ReportRanking says "Slowest requests · Top 10 by P95"
+// in the language of msgs.
+func (msgs Messages) ReportRanking() string {
+	return Catalog.Format(msgs.locale, "reportRanking", nil)
+}
+
+// ReportReasons says "Failure reasons"
+// in the language the app shows.
+func ReportReasons() string {
+	return i18n.Say(func(l string) string { return In(l).ReportReasons() })
+}
+
+// ReportReasons says "Failure reasons"
+// in the language of msgs.
+func (msgs Messages) ReportReasons() string {
+	return Catalog.Format(msgs.locale, "reportReasons", nil)
+}
+
+// ReportSamples says "Samples"
+// in the language the app shows.
+func ReportSamples() string {
+	return i18n.Say(func(l string) string { return In(l).ReportSamples() })
+}
+
+// ReportSamples says "Samples"
+// in the language of msgs.
+func (msgs Messages) ReportSamples() string {
+	return Catalog.Format(msgs.locale, "reportSamples", nil)
+}
+
+// ReportSampleHint says "Includes failed attempts, excludes skips. Percentiles use the nearest rank. With fewer than 20 samples, P95 is the ma…"
+// in the language the app shows.
+func ReportSampleHint() string {
+	return i18n.Say(func(l string) string { return In(l).ReportSampleHint() })
+}
+
+// ReportSampleHint says "Includes failed attempts, excludes skips. Percentiles use the nearest rank. With fewer than 20 samples, P95 is the ma…"
+// in the language of msgs.
+func (msgs Messages) ReportSampleHint() string {
+	return Catalog.Format(msgs.locale, "reportSampleHint", nil)
+}
+
+// ReportNetwork says "Network error"
+// in the language the app shows.
+func ReportNetwork() string {
+	return i18n.Say(func(l string) string { return In(l).ReportNetwork() })
+}
+
+// ReportNetwork says "Network error"
+// in the language of msgs.
+func (msgs Messages) ReportNetwork() string {
+	return Catalog.Format(msgs.locale, "reportNetwork", nil)
+}
+
+// ReportSetup says "Request setup"
+// in the language the app shows.
+func ReportSetup() string {
+	return i18n.Say(func(l string) string { return In(l).ReportSetup() })
+}
+
+// ReportSetup says "Request setup"
+// in the language of msgs.
+func (msgs Messages) ReportSetup() string {
+	return Catalog.Format(msgs.locale, "reportSetup", nil)
+}
+
+// ReportAuth says "Authentication"
+// in the language the app shows.
+func ReportAuth() string {
+	return i18n.Say(func(l string) string { return In(l).ReportAuth() })
+}
+
+// ReportAuth says "Authentication"
+// in the language of msgs.
+func (msgs Messages) ReportAuth() string {
+	return Catalog.Format(msgs.locale, "reportAuth", nil)
+}
+
+// ReportNoFailures says "No failed attempts"
+// in the language the app shows.
+func ReportNoFailures() string {
+	return i18n.Say(func(l string) string { return In(l).ReportNoFailures() })
+}
+
+// ReportNoFailures says "No failed attempts"
+// in the language of msgs.
+func (msgs Messages) ReportNoFailures() string {
+	return Catalog.Format(msgs.locale, "reportNoFailures", nil)
+}
+
+// HistoryFind says "Search name, method, URL, collection, environment or note"
+// in the language the app shows.
+func HistoryFind() string {
+	return i18n.Say(func(l string) string { return In(l).HistoryFind() })
+}
+
+// HistoryFind says "Search name, method, URL, collection, environment or note"
+// in the language of msgs.
+func (msgs Messages) HistoryFind() string {
+	return Catalog.Format(msgs.locale, "historyFind", nil)
+}
+
+// HistoryFavorites says "Favorites only"
+// in the language the app shows.
+func HistoryFavorites() string {
+	return i18n.Say(func(l string) string { return In(l).HistoryFavorites() })
+}
+
+// HistoryFavorites says "Favorites only"
+// in the language of msgs.
+func (msgs Messages) HistoryFavorites() string {
+	return Catalog.Format(msgs.locale, "historyFavorites", nil)
+}
+
+// HistoryStar says "Favorite"
+// in the language the app shows.
+func HistoryStar() string {
+	return i18n.Say(func(l string) string { return In(l).HistoryStar() })
+}
+
+// HistoryStar says "Favorite"
+// in the language of msgs.
+func (msgs Messages) HistoryStar() string {
+	return Catalog.Format(msgs.locale, "historyStar", nil)
+}
+
+// HistoryUnstar says "Remove favorite"
+// in the language the app shows.
+func HistoryUnstar() string {
+	return i18n.Say(func(l string) string { return In(l).HistoryUnstar() })
+}
+
+// HistoryUnstar says "Remove favorite"
+// in the language of msgs.
+func (msgs Messages) HistoryUnstar() string {
+	return Catalog.Format(msgs.locale, "historyUnstar", nil)
+}
+
+// HistoryStarHint says "Favorites stay in local history longer, within its size and count limits. Save to a collection for a permanent copy."
+// in the language the app shows.
+func HistoryStarHint() string {
+	return i18n.Say(func(l string) string { return In(l).HistoryStarHint() })
+}
+
+// HistoryStarHint says "Favorites stay in local history longer, within its size and count limits. Save to a collection for a permanent copy."
+// in the language of msgs.
+func (msgs Messages) HistoryStarHint() string {
+	return Catalog.Format(msgs.locale, "historyStarHint", nil)
+}
+
+// ReportKeep says "Reports to keep across all collections"
+// in the language the app shows.
+func ReportKeep() string {
+	return i18n.Say(func(l string) string { return In(l).ReportKeep() })
+}
+
+// ReportKeep says "Reports to keep across all collections"
+// in the language of msgs.
+func (msgs Messages) ReportKeep() string {
+	return Catalog.Format(msgs.locale, "reportKeep", nil)
+}
+
+// ReportClear says "Clear all reports"
+// in the language the app shows.
+func ReportClear() string {
+	return i18n.Say(func(l string) string { return In(l).ReportClear() })
+}
+
+// ReportClear says "Clear all reports"
+// in the language of msgs.
+func (msgs Messages) ReportClear() string {
+	return Catalog.Format(msgs.locale, "reportClear", nil)
+}
+
+// ReportTrim says "Delete the oldest {count, number, ::group-off} reports?"
+// in the language the app shows.
+func ReportTrim(count int) string {
+	return i18n.Say(func(l string) string { return In(l).ReportTrim(count) })
+}
+
+// ReportTrim says "Delete the oldest {count, number, ::group-off} reports?"
+// in the language of msgs.
+func (msgs Messages) ReportTrim(count int) string {
+	return Catalog.Format(msgs.locale, "reportTrim", map[string]any{"count": count})
+}
+
+// ReportErase says "This cannot be undone. Saved requests and separate experiment records are unaffected."
+// in the language the app shows.
+func ReportErase() string {
+	return i18n.Say(func(l string) string { return In(l).ReportErase() })
+}
+
+// ReportErase says "This cannot be undone. Saved requests and separate experiment records are unaffected."
+// in the language of msgs.
+func (msgs Messages) ReportErase() string {
+	return Catalog.Format(msgs.locale, "reportErase", nil)
+}
+
+// ReportMissing says "No comparable attempts. Missing and skipped runs appear as gaps."
+// in the language the app shows.
+func ReportMissing() string {
+	return i18n.Say(func(l string) string { return In(l).ReportMissing() })
+}
+
+// ReportMissing says "No comparable attempts. Missing and skipped runs appear as gaps."
+// in the language of msgs.
+func (msgs Messages) ReportMissing() string {
+	return Catalog.Format(msgs.locale, "reportMissing", nil)
+}
+
+// ReportRegression says "New failure"
+// in the language the app shows.
+func ReportRegression() string {
+	return i18n.Say(func(l string) string { return In(l).ReportRegression() })
+}
+
+// ReportRegression says "New failure"
+// in the language of msgs.
+func (msgs Messages) ReportRegression() string {
+	return Catalog.Format(msgs.locale, "reportRegression", nil)
+}
+
+// ReportRecovery says "Back to passing"
+// in the language the app shows.
+func ReportRecovery() string {
+	return i18n.Say(func(l string) string { return In(l).ReportRecovery() })
+}
+
+// ReportRecovery says "Back to passing"
+// in the language of msgs.
+func (msgs Messages) ReportRecovery() string {
+	return Catalog.Format(msgs.locale, "reportRecovery", nil)
+}
+
+// ReportPersistent says "Failed in both runs"
+// in the language the app shows.
+func ReportPersistent() string {
+	return i18n.Say(func(l string) string { return In(l).ReportPersistent() })
+}
+
+// ReportPersistent says "Failed in both runs"
+// in the language of msgs.
+func (msgs Messages) ReportPersistent() string {
+	return Catalog.Format(msgs.locale, "reportPersistent", nil)
+}
+
+// ReportStable says "Passed in both runs"
+// in the language the app shows.
+func ReportStable() string {
+	return i18n.Say(func(l string) string { return In(l).ReportStable() })
+}
+
+// ReportStable says "Passed in both runs"
+// in the language of msgs.
+func (msgs Messages) ReportStable() string {
+	return Catalog.Format(msgs.locale, "reportStable", nil)
+}
+
+// ReportFailureRatio says "Failures / attempts"
+// in the language the app shows.
+func ReportFailureRatio() string {
+	return i18n.Say(func(l string) string { return In(l).ReportFailureRatio() })
+}
+
+// ReportFailureRatio says "Failures / attempts"
+// in the language of msgs.
+func (msgs Messages) ReportFailureRatio() string {
+	return Catalog.Format(msgs.locale, "reportFailureRatio", nil)
+}
+
+// ReportPeak says "Slowest attempt"
+// in the language the app shows.
+func ReportPeak() string {
+	return i18n.Say(func(l string) string { return In(l).ReportPeak() })
+}
+
+// ReportPeak says "Slowest attempt"
+// in the language of msgs.
+func (msgs Messages) ReportPeak() string {
+	return Catalog.Format(msgs.locale, "reportPeak", nil)
+}
+
+// ReportTotal says "Total request time"
+// in the language the app shows.
+func ReportTotal() string {
+	return i18n.Say(func(l string) string { return In(l).ReportTotal() })
+}
+
+// ReportTotal says "Total request time"
+// in the language of msgs.
+func (msgs Messages) ReportTotal() string {
+	return Catalog.Format(msgs.locale, "reportTotal", nil)
+}
+
+// ReportDifferentPlan says "The requests or iterations differ between runs."
+// in the language the app shows.
+func ReportDifferentPlan() string {
+	return i18n.Say(func(l string) string { return In(l).ReportDifferentPlan() })
+}
+
+// ReportDifferentPlan says "The requests or iterations differ between runs."
+// in the language of msgs.
+func (msgs Messages) ReportDifferentPlan() string {
+	return Catalog.Format(msgs.locale, "reportDifferentPlan", nil)
+}
+
+// ReportNeedRuns says "Run this collection again to compare two reports."
+// in the language the app shows.
+func ReportNeedRuns() string {
+	return i18n.Say(func(l string) string { return In(l).ReportNeedRuns() })
+}
+
+// ReportNeedRuns says "Run this collection again to compare two reports."
+// in the language of msgs.
+func (msgs Messages) ReportNeedRuns() string {
+	return Catalog.Format(msgs.locale, "reportNeedRuns", nil)
+}
+
+// ReportRestored says "Saved report · Logs and retry inputs are only available in the original session."
+// in the language the app shows.
+func ReportRestored() string {
+	return i18n.Say(func(l string) string { return In(l).ReportRestored() })
+}
+
+// ReportRestored says "Saved report · Logs and retry inputs are only available in the original session."
+// in the language of msgs.
+func (msgs Messages) ReportRestored() string {
+	return Catalog.Format(msgs.locale, "reportRestored", nil)
+}
+
+// ReportLoadFailed says "Could not restore run reports. New reports will stay in memory."
+// in the language the app shows.
+func ReportLoadFailed() string {
+	return i18n.Say(func(l string) string { return In(l).ReportLoadFailed() })
+}
+
+// ReportLoadFailed says "Could not restore run reports. New reports will stay in memory."
+// in the language of msgs.
+func (msgs Messages) ReportLoadFailed() string {
+	return Catalog.Format(msgs.locale, "reportLoadFailed", nil)
+}
+
+// ReportSaveFailed says "Could not save run reports"
+// in the language the app shows.
+func ReportSaveFailed() string {
+	return i18n.Say(func(l string) string { return In(l).ReportSaveFailed() })
+}
+
+// ReportSaveFailed says "Could not save run reports"
+// in the language of msgs.
+func (msgs Messages) ReportSaveFailed() string {
+	return Catalog.Format(msgs.locale, "reportSaveFailed", nil)
+}
+
+// ReportMetric says "Metric"
+// in the language the app shows.
+func ReportMetric() string {
+	return i18n.Say(func(l string) string { return In(l).ReportMetric() })
+}
+
+// ReportMetric says "Metric"
+// in the language of msgs.
+func (msgs Messages) ReportMetric() string {
+	return Catalog.Format(msgs.locale, "reportMetric", nil)
+}
+
+// ReportPassRate says "Pass rate"
+// in the language the app shows.
+func ReportPassRate() string {
+	return i18n.Say(func(l string) string { return In(l).ReportPassRate() })
+}
+
+// ReportPassRate says "Pass rate"
+// in the language of msgs.
+func (msgs Messages) ReportPassRate() string {
+	return Catalog.Format(msgs.locale, "reportPassRate", nil)
+}
+
+// ReportAverage says "Avg. request time"
+// in the language the app shows.
+func ReportAverage() string {
+	return i18n.Say(func(l string) string { return In(l).ReportAverage() })
+}
+
+// ReportAverage says "Avg. request time"
+// in the language of msgs.
+func (msgs Messages) ReportAverage() string {
+	return Catalog.Format(msgs.locale, "reportAverage", nil)
+}
+
+// ReportRateHint says "Passed requests divided by all non-skipped requests."
+// in the language the app shows.
+func ReportRateHint() string {
+	return i18n.Say(func(l string) string { return In(l).ReportRateHint() })
+}
+
+// ReportRateHint says "Passed requests divided by all non-skipped requests."
+// in the language of msgs.
+func (msgs Messages) ReportRateHint() string {
+	return Catalog.Format(msgs.locale, "reportRateHint", nil)
+}
+
+// ReportSlowFirst says "Slowest first"
+// in the language the app shows.
+func ReportSlowFirst() string {
+	return i18n.Say(func(l string) string { return In(l).ReportSlowFirst() })
+}
+
+// ReportSlowFirst says "Slowest first"
+// in the language of msgs.
+func (msgs Messages) ReportSlowFirst() string {
+	return Catalog.Format(msgs.locale, "reportSlowFirst", nil)
+}
+
+// ReportNoDetails says "Detailed logs are available for the last 1,000 attempts only."
+// in the language the app shows.
+func ReportNoDetails() string {
+	return i18n.Say(func(l string) string { return In(l).ReportNoDetails() })
+}
+
+// ReportNoDetails says "Detailed logs are available for the last 1,000 attempts only."
+// in the language of msgs.
+func (msgs Messages) ReportNoDetails() string {
+	return Catalog.Format(msgs.locale, "reportNoDetails", nil)
+}
+
+// ReportPassed says "Passed"
+// in the language the app shows.
+func ReportPassed() string {
+	return i18n.Say(func(l string) string { return In(l).ReportPassed() })
+}
+
+// ReportPassed says "Passed"
+// in the language of msgs.
+func (msgs Messages) ReportPassed() string {
+	return Catalog.Format(msgs.locale, "reportPassed", nil)
+}
+
+// ReportSkipped says "Skipped"
+// in the language the app shows.
+func ReportSkipped() string {
+	return i18n.Say(func(l string) string { return In(l).ReportSkipped() })
+}
+
+// ReportSkipped says "Skipped"
+// in the language of msgs.
+func (msgs Messages) ReportSkipped() string {
+	return Catalog.Format(msgs.locale, "reportSkipped", nil)
+}
+
+// RunnerSearchSteps says "Search names, methods or folders…"
+// in the language the app shows.
+func RunnerSearchSteps() string {
+	return i18n.Say(func(l string) string { return In(l).RunnerSearchSteps() })
+}
+
+// RunnerSearchSteps says "Search names, methods or folders…"
+// in the language of msgs.
+func (msgs Messages) RunnerSearchSteps() string {
+	return Catalog.Format(msgs.locale, "runnerSearchSteps", nil)
+}
+
+// RunnerSearchResults says "Search requests, status or checks…"
+// in the language the app shows.
+func RunnerSearchResults() string {
+	return i18n.Say(func(l string) string { return In(l).RunnerSearchResults() })
+}
+
+// RunnerSearchResults says "Search requests, status or checks…"
+// in the language of msgs.
+func (msgs Messages) RunnerSearchResults() string {
+	return Catalog.Format(msgs.locale, "runnerSearchResults", nil)
+}
+
+// RunnerOnlyFailed says "Failures only"
+// in the language the app shows.
+func RunnerOnlyFailed() string {
+	return i18n.Say(func(l string) string { return In(l).RunnerOnlyFailed() })
+}
+
+// RunnerOnlyFailed says "Failures only"
+// in the language of msgs.
+func (msgs Messages) RunnerOnlyFailed() string {
+	return Catalog.Format(msgs.locale, "runnerOnlyFailed", nil)
+}
+
+// RunnerSelectMatches says "Select matches"
+// in the language the app shows.
+func RunnerSelectMatches() string {
+	return i18n.Say(func(l string) string { return In(l).RunnerSelectMatches() })
+}
+
+// RunnerSelectMatches says "Select matches"
+// in the language of msgs.
+func (msgs Messages) RunnerSelectMatches() string {
+	return Catalog.Format(msgs.locale, "runnerSelectMatches", nil)
+}
+
+// RunnerClearMatches says "Clear matches"
+// in the language the app shows.
+func RunnerClearMatches() string {
+	return i18n.Say(func(l string) string { return In(l).RunnerClearMatches() })
+}
+
+// RunnerClearMatches says "Clear matches"
+// in the language of msgs.
+func (msgs Messages) RunnerClearMatches() string {
+	return Catalog.Format(msgs.locale, "runnerClearMatches", nil)
+}
+
+// RunnerRepeatLast says "Extra iterations reuse the last row."
+// in the language the app shows.
+func RunnerRepeatLast() string {
+	return i18n.Say(func(l string) string { return In(l).RunnerRepeatLast() })
+}
+
+// RunnerRepeatLast says "Extra iterations reuse the last row."
+// in the language of msgs.
+func (msgs Messages) RunnerRepeatLast() string {
+	return Catalog.Format(msgs.locale, "runnerRepeatLast", nil)
+}
+
+// RunnerUnusedRows says "Only the first {count} rows will run."
+// in the language the app shows.
+func RunnerUnusedRows(count string) string {
+	return i18n.Say(func(l string) string { return In(l).RunnerUnusedRows(count) })
+}
+
+// RunnerUnusedRows says "Only the first {count} rows will run."
+// in the language of msgs.
+func (msgs Messages) RunnerUnusedRows(count string) string {
+	return Catalog.Format(msgs.locale, "runnerUnusedRows", map[string]any{"count": count})
+}
+
+// RunnerPlan says "Requests: {selected} × iterations: {iterations} · Planned: {total}"
+// in the language the app shows.
+func RunnerPlan(selected string, iterations string, total string) string {
+	return i18n.Say(func(l string) string { return In(l).RunnerPlan(selected, iterations, total) })
+}
+
+// RunnerPlan says "Requests: {selected} × iterations: {iterations} · Planned: {total}"
+// in the language of msgs.
+func (msgs Messages) RunnerPlan(selected string, iterations string, total string) string {
+	return Catalog.Format(msgs.locale, "runnerPlan", map[string]any{"selected": selected, "iterations": iterations, "total": total})
+}
+
+// RunnerExportScope says "Export the full run, regardless of filters. Request and response bodies, assertion names and error details are omitted."
+// in the language the app shows.
+func RunnerExportScope() string {
+	return i18n.Say(func(l string) string { return In(l).RunnerExportScope() })
+}
+
+// RunnerExportScope says "Export the full run, regardless of filters. Request and response bodies, assertion names and error details are omitted."
+// in the language of msgs.
+func (msgs Messages) RunnerExportScope() string {
+	return Catalog.Format(msgs.locale, "runnerExportScope", nil)
+}
+
+// RunnerInterrupted says "Run interrupted"
+// in the language the app shows.
+func RunnerInterrupted() string {
+	return i18n.Say(func(l string) string { return In(l).RunnerInterrupted() })
+}
+
+// RunnerInterrupted says "Run interrupted"
+// in the language of msgs.
+func (msgs Messages) RunnerInterrupted() string {
+	return Catalog.Format(msgs.locale, "runnerInterrupted", nil)
+}
+
+// RunnerDifferentCollection says "Select the original collection to rerun its failures."
+// in the language the app shows.
+func RunnerDifferentCollection() string {
+	return i18n.Say(func(l string) string { return In(l).RunnerDifferentCollection() })
+}
+
+// RunnerDifferentCollection says "Select the original collection to rerun its failures."
+// in the language of msgs.
+func (msgs Messages) RunnerDifferentCollection() string {
+	return Catalog.Format(msgs.locale, "runnerDifferentCollection", nil)
+}
+
 // RunnerDataFile says "Runner data file"
 // in the language the app shows.
 func RunnerDataFile() string {
@@ -37688,6 +39356,18 @@ func SearchMessagesPlaceholder() string {
 // in the language of msgs.
 func (msgs Messages) SearchMessagesPlaceholder() string {
 	return Catalog.Format(msgs.locale, "searchMessagesPlaceholder", nil)
+}
+
+// SearchResponseHeaders says "Search header names and values…"
+// in the language the app shows.
+func SearchResponseHeaders() string {
+	return i18n.Say(func(l string) string { return In(l).SearchResponseHeaders() })
+}
+
+// SearchResponseHeaders says "Search header names and values…"
+// in the language of msgs.
+func (msgs Messages) SearchResponseHeaders() string {
+	return Catalog.Format(msgs.locale, "searchResponseHeaders", nil)
 }
 
 // SearchMqttMessages says "Search MQTT messages"
@@ -41734,13 +43414,13 @@ func (msgs Messages) Simulator() string {
 	return Catalog.Format(msgs.locale, "simulator", nil)
 }
 
-// ThisRemovesTheRetainedRuns says "This removes the retained runs and baseline, not open drafts, captured traffic or saved requests."
+// ThisRemovesTheRetainedRuns says "This removes all runs, including favorites and the baseline. Open drafts, captured traffic and saved requests are una…"
 // in the language the app shows.
 func ThisRemovesTheRetainedRuns() string {
 	return i18n.Say(func(l string) string { return In(l).ThisRemovesTheRetainedRuns() })
 }
 
-// ThisRemovesTheRetainedRuns says "This removes the retained runs and baseline, not open drafts, captured traffic or saved requests."
+// ThisRemovesTheRetainedRuns says "This removes all runs, including favorites and the baseline. Open drafts, captured traffic and saved requests are una…"
 // in the language of msgs.
 func (msgs Messages) ThisRemovesTheRetainedRuns() string {
 	return Catalog.Format(msgs.locale, "thisRemovesTheRetainedRuns", nil)
@@ -47686,13 +49366,13 @@ func (msgs Messages) SearchAcrossAssets() string {
 	return Catalog.Format(msgs.locale, "searchAcrossAssets", nil)
 }
 
-// SearchResultCount says "{count} results"
+// SearchResultCount says "Results: {count}"
 // in the language the app shows.
 func SearchResultCount(count int) string {
 	return i18n.Say(func(l string) string { return In(l).SearchResultCount(count) })
 }
 
-// SearchResultCount says "{count} results"
+// SearchResultCount says "Results: {count}"
 // in the language of msgs.
 func (msgs Messages) SearchResultCount(count int) string {
 	return Catalog.Format(msgs.locale, "searchResultCount", map[string]any{"count": count})
@@ -49670,16 +51350,16 @@ func (msgs Messages) ExportConfigTask() string {
 	return Catalog.Format(msgs.locale, "exportConfigTask", nil)
 }
 
-// ImportURLTask says "Importing from URL…"
+// ImportPreviewFailed says "Could not prepare the preview. Check the source in the import center."
 // in the language the app shows.
-func ImportURLTask() string {
-	return i18n.Say(func(l string) string { return In(l).ImportURLTask() })
+func ImportPreviewFailed() string {
+	return i18n.Say(func(l string) string { return In(l).ImportPreviewFailed() })
 }
 
-// ImportURLTask says "Importing from URL…"
+// ImportPreviewFailed says "Could not prepare the preview. Check the source in the import center."
 // in the language of msgs.
-func (msgs Messages) ImportURLTask() string {
-	return Catalog.Format(msgs.locale, "importURLTask", nil)
+func (msgs Messages) ImportPreviewFailed() string {
+	return Catalog.Format(msgs.locale, "importPreviewFailed", nil)
 }
 
 // ServerCertificates says "Server certificates"
@@ -51326,6 +53006,54 @@ func (msgs Messages) VariablesInRequest() string {
 	return Catalog.Format(msgs.locale, "variablesInRequest", nil)
 }
 
+// VariableOverrides says "Overrides: {scopes}"
+// in the language the app shows.
+func VariableOverrides(scopes string) string {
+	return i18n.Say(func(l string) string { return In(l).VariableOverrides(scopes) })
+}
+
+// VariableOverrides says "Overrides: {scopes}"
+// in the language of msgs.
+func (msgs Messages) VariableOverrides(scopes string) string {
+	return Catalog.Format(msgs.locale, "variableOverrides", map[string]any{"scopes": scopes})
+}
+
+// EditVariableNamed says "Edit variable: {name}"
+// in the language the app shows.
+func EditVariableNamed(name string) string {
+	return i18n.Say(func(l string) string { return In(l).EditVariableNamed(name) })
+}
+
+// EditVariableNamed says "Edit variable: {name}"
+// in the language of msgs.
+func (msgs Messages) EditVariableNamed(name string) string {
+	return Catalog.Format(msgs.locale, "editVariableNamed", map[string]any{"name": name})
+}
+
+// AuthOverrideSource says "This request overrides {authType} from {path}."
+// in the language the app shows.
+func AuthOverrideSource(authType string, path string) string {
+	return i18n.Say(func(l string) string { return In(l).AuthOverrideSource(authType, path) })
+}
+
+// AuthOverrideSource says "This request overrides {authType} from {path}."
+// in the language of msgs.
+func (msgs Messages) AuthOverrideSource(authType string, path string) string {
+	return Catalog.Format(msgs.locale, "authOverrideSource", map[string]any{"authType": authType, "path": path})
+}
+
+// UseParentAuth says "Use parent auth"
+// in the language the app shows.
+func UseParentAuth() string {
+	return i18n.Say(func(l string) string { return In(l).UseParentAuth() })
+}
+
+// UseParentAuth says "Use parent auth"
+// in the language of msgs.
+func (msgs Messages) UseParentAuth() string {
+	return Catalog.Format(msgs.locale, "useParentAuth", nil)
+}
+
 // AllVariables says "All variables"
 // in the language the app shows.
 func AllVariables() string {
@@ -51590,13 +53318,13 @@ func (msgs Messages) CodeKeepCaption() string {
 	return Catalog.Format(msgs.locale, "codeKeepCaption", nil)
 }
 
-// CodeCopyResolvedCaption says "Variables resolved with {environment}. Secrets stay masked; Copy uses the real values."
+// CodeCopyResolvedCaption says "Variable environment: {environment}"
 // in the language the app shows.
 func CodeCopyResolvedCaption(environment string) string {
 	return i18n.Say(func(l string) string { return In(l).CodeCopyResolvedCaption(environment) })
 }
 
-// CodeCopyResolvedCaption says "Variables resolved with {environment}. Secrets stay masked; Copy uses the real values."
+// CodeCopyResolvedCaption says "Variable environment: {environment}"
 // in the language of msgs.
 func (msgs Messages) CodeCopyResolvedCaption(environment string) string {
 	return Catalog.Format(msgs.locale, "codeCopyResolvedCaption", map[string]any{"environment": environment})
@@ -52646,16 +54374,40 @@ func (msgs Messages) SendYourFirstRequest() string {
 	return Catalog.Format(msgs.locale, "sendYourFirstRequest", nil)
 }
 
-// OpenPlaygroundNoSetup says "Try every kind of request against a local server. No proxy or certificate setup needed."
+// OpenPlaygroundNoSetup says "Enter a URL, paste cURL, or try a local example in the Playground. No system proxy or certificate setup needed."
 // in the language the app shows.
 func OpenPlaygroundNoSetup() string {
 	return i18n.Say(func(l string) string { return In(l).OpenPlaygroundNoSetup() })
 }
 
-// OpenPlaygroundNoSetup says "Try every kind of request against a local server. No proxy or certificate setup needed."
+// OpenPlaygroundNoSetup says "Enter a URL, paste cURL, or try a local example in the Playground. No system proxy or certificate setup needed."
 // in the language of msgs.
 func (msgs Messages) OpenPlaygroundNoSetup() string {
 	return Catalog.Format(msgs.locale, "openPlaygroundNoSetup", nil)
+}
+
+// RequestTabsWithContent says "More options · In use: {tabs}"
+// in the language the app shows.
+func RequestTabsWithContent(tabs string) string {
+	return i18n.Say(func(l string) string { return In(l).RequestTabsWithContent(tabs) })
+}
+
+// RequestTabsWithContent says "More options · In use: {tabs}"
+// in the language of msgs.
+func (msgs Messages) RequestTabsWithContent(tabs string) string {
+	return Catalog.Format(msgs.locale, "requestTabsWithContent", map[string]any{"tabs": tabs})
+}
+
+// RequestTabWithContent says "{tab} · In use"
+// in the language the app shows.
+func RequestTabWithContent(tab string) string {
+	return i18n.Say(func(l string) string { return In(l).RequestTabWithContent(tab) })
+}
+
+// RequestTabWithContent says "{tab} · In use"
+// in the language of msgs.
+func (msgs Messages) RequestTabWithContent(tab string) string {
+	return Catalog.Format(msgs.locale, "requestTabWithContent", map[string]any{"tab": tab})
 }
 
 // CaptureThisComputersTraffic says "Capture this computer's traffic"

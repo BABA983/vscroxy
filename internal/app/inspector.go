@@ -512,7 +512,7 @@ type paneView struct {
 	label string
 	count string
 	// dot lights the tab with Success: the view has content, as Postman
-	// marks Params and Scripts. A count says how much; a dot only says there
+	// marks Body and Scripts. A count says how much; a dot only says there
 	// is something to read.
 	dot bool
 }
@@ -644,12 +644,11 @@ func paneRoomFor(width float32, title string, dot bool, labels, counts []string,
 	return paneRoom{left: width - 2*t.Space(uikit.SpaceL) - paneTitleWidth(title, dot) - paneTabsWidth(labels, counts, dots, true) - 2*t.Space(uikit.SpaceM) - menu}
 }
 
-// paneMoreWidth is the room the request pane's More tab takes: it is a word
-// with a chevron, where the response pane's menu is a single glyph.
+// Reserve the dot even when empty so editing a field can't displace a tab.
 func paneMoreWidth() float32 {
 	c := ui.Current()
 	t := ui.Untrack(c.Theme)
-	return paneTextWidth(locales.More(), uikit.TextBody, 400) + 2*t.Space(uikit.SpaceS) + t.Space(uikit.SpaceXS) + 10
+	return paneTextWidth(locales.More(), uikit.TextBody, 400) + 2*uikit.Scaled(uikit.ControlPaddingXSmall) + t.Space(uikit.SpaceXS) + uikit.DotSize
 }
 
 // paneMenuWidth is the room the pane's own ⋯ takes at the row's end.
@@ -671,7 +670,7 @@ func (a *app) paneFormatWidth(side int) float32 {
 func requestPaneTabs(d *requestDocument, f flow) []paneView {
 	params := requestParamCount(d, f)
 	views := []paneView{
-		{composeTabParams, locales.Params(), "", params != ""},
+		{composeTabParams, locales.Params(), params, false},
 		{composeTabHeaders, locales.RequestHeadersLabel(), requestHeaderCount(d, f), false},
 		{composeTabBody, locales.Body(), "", requestBodyHasContent(d)},
 	}
@@ -1034,18 +1033,11 @@ func requestParamCount(d *requestDocument, f flow) string {
 	if d != nil {
 		raw = d.composeURL
 	}
-	u, err := url.Parse(raw)
-	if err != nil {
+	rows, err := parseQueryRows(raw)
+	if err != nil || len(rows) == 0 {
 		return ""
 	}
-	n := 0
-	for _, values := range u.Query() {
-		n += len(values)
-	}
-	if n == 0 {
-		return ""
-	}
-	return fmt.Sprint(n)
+	return strconv.Itoa(len(rows))
 }
 
 // checkCount is how many checks the request's scripts assert.
@@ -1068,18 +1060,33 @@ func checkCount(d *requestDocument) string {
 }
 
 func (a *app) requestMoreMenu(selected *int, more []paneView, extra []action) {
-	uikit.TabMenu(locales.More(), locales.RequestPaneOptions(), func(m *ui.Menu) {
+	var marked []string
+	for _, v := range more {
+		if v.dot || v.count != "" {
+			marked = append(marked, v.label)
+		}
+	}
+	name := locales.RequestPaneOptions()
+	if len(marked) > 0 {
+		name = locales.RequestTabsWithContent(strings.Join(marked, ", "))
+	}
+	button := uikit.TabMenu(locales.More(), name, func(m *ui.Menu) {
 		var items []action
 		for _, v := range more {
 			label := v.label
 			if v.count != "" {
 				label += " " + v.count
+			} else if v.dot {
+				label = locales.RequestTabWithContent(v.label)
 			}
 			items = append(items, do("request.view", label, func() { *selected = v.view; changed() }).
 				checked(checkbox(*selected == v.view)).in("views"))
 		}
 		actionMenu(m, append(items, extra...))
 	})
+	if len(marked) > 0 {
+		button.Label(locales.RequestPaneOptions()).Children(uikit.TabDot)
+	}
 }
 
 // responseSummary is what a response pane's header says about what it shows.
@@ -1488,7 +1495,10 @@ func (a *app) responsePaneHeader(t *ui.Theme, selected *int, sum responseSummary
 				}
 				if showTime {
 					sep()
-					uikit.ResponseTime(sum.duration, sum.timing)
+					uikit.ResponseTime(sum.duration, sum.timing).Focusable().Role(ui.RoleLink).Style(s.Cursor(s.CursorPointer)).OnClick(act(func() {
+						*selected = resViewTiming
+						a.inspect.focus = 0
+					}))
 				}
 				if showSize {
 					sep()
@@ -1555,21 +1565,6 @@ func (a *app) responsePaneHeader(t *ui.Theme, selected *int, sum responseSummary
 			}
 		})
 	}
-}
-
-// checksLabel is how many of a send's checks passed, as the Checks tab says
-// it.
-func checksLabel(d *requestDocument) string {
-	if len(d.composeTests) == 0 {
-		return ""
-	}
-	passed := 0
-	for _, check := range d.composeTests {
-		if check.Pass {
-			passed++
-		}
-	}
-	return fmt.Sprintf("%d/%d", passed, len(d.composeTests))
 }
 
 // responseViews are the response views the row does not start with, as menu
@@ -1692,17 +1687,28 @@ func (a *app) editorResponseBodyTools(d *requestDocument) {
 			a.openJSONQuery(inspectionBody{r.ResponseBody, r.ResponseBodyFile, r.ResponseBodyError, r.ResponseBodySize})
 		},
 	}
-	if d.responseEditor != nil {
-		tools.find = func() { d.responseEditor.Run(editor.Find) }
-	} else if d.responseStructured() && d.structured.job.result != nil {
-		// Auto and the detected format read the body in the structured
-		// viewer, which is also a findable editor.
-		state := d.structured.job.result
-		tools.find = func() { state.Run(editor.Find) }
+	// The toolbar mounts before the editor. Resolve the reader on click.
+	reader := func() *editor.State {
+		if d.responseStructured() {
+			return d.structured.job.result
+		}
+		return d.responseEditor
+	}
+	format := d.responseFormat()
+	if d.responseStructured() || !d.responseBinary() && !d.responseAutoPreview() && format != "Hex" && format != "Base64" && format != "Preview" {
+		tools.find = func() {
+			if state := reader(); state != nil {
+				state.Run(editor.Find)
+			}
+		}
 	}
 	if !d.responseBinary() && utf8.ValidString(r.ResponseBody) && !strings.ContainsRune(r.ResponseBody, 0) {
 		tools.copy = func() {
-			c.WriteClipboard(r.ResponseBody)
+			text := r.ResponseBody
+			if state := reader(); state != nil {
+				text = state.Buffer.String()
+			}
+			c.WriteClipboard(text)
 			a.done(locales.CopiedShownBodyReviewCredentials())
 		}
 	}

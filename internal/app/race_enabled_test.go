@@ -1,4 +1,4 @@
-//go:build race
+//go:build mygo_noinspector && race
 
 package app
 

@@ -451,6 +451,9 @@ func registerGlobalCommands() *commandRegistry {
 	r.add("view.primary", "", func(x *commandContext) {
 		if x.tab {
 			x.focusURL()
+			if field := x.d.urlField; field != nil {
+				field.SetTextSelection(0, math.MaxInt)
+			}
 		} else {
 			x.focusTraffic()
 		}
@@ -565,7 +568,7 @@ func registerGlobalCommands() *commandRegistry {
 	r.add("request.close-saved", locales.CloseSavedRequests(), func(x *commandContext) { x.a.closeSavedDocuments() }).
 		when(func(x *commandContext) bool {
 			return slices.ContainsFunc(x.a.tabsGroup().tabs(), func(e tabEntry) bool {
-				return e.saved && !e.dirty && !e.fixed && !e.pinned
+				return e.saved && !e.dirty && !e.fixed && !e.pinned && !e.busy
 			})
 		}, "")
 	r.add("request.reopen-closed", locales.ReopenClosedRequest(), func(x *commandContext) { x.a.reopenClosedDocument() }).
@@ -584,7 +587,8 @@ func registerGlobalCommands() *commandRegistry {
 		x.a.tabPicker.state.Selected.Set(0)
 		x.a.invalidate()
 	}).when(func(x *commandContext) bool {
-		return slices.ContainsFunc(x.a.tabsGroup().tabs(), func(e tabEntry) bool { return !e.fixed })
+		g := x.a.tabsGroup()
+		return g.canReopen() || slices.ContainsFunc(g.tabs(), func(e tabEntry) bool { return !e.fixed })
 	}, locales.OpenARequestFirst()).keys(ui.Cmd|ui.Shift, ui.KeyA)
 	r.add("request.previous-tab", locales.PreviousOpenRequest(), func(x *commandContext) { x.a.cycleDocument(-1) }).
 		when(func(x *commandContext) bool { return len(x.a.documents) > 0 }, locales.OpenARequestFirst()).
@@ -753,7 +757,8 @@ func registerGlobalCommands() *commandRegistry {
 	r.add("history.open", locales.History2(), func(x *commandContext) {
 		a := x.a
 		a.experiments.scope, a.experiments.draftKey, a.experiments.open = nil, "", true
-		a.experiments.assetID, a.experiments.status, a.experiments.sourceFilter = "", "", ""
+		a.experiments.assetID = ""
+		a.experiments.resetFilters()
 	})
 	r.add("network.websocket", locales.WebsocketSession(), func(x *commandContext) { x.a.openSocket() })
 	r.add("network.sse", locales.SseSession(), func(x *commandContext) { x.a.openSSE() })
@@ -835,6 +840,7 @@ func registerGlobalCommands() *commandRegistry {
 	r.add("request.new", locales.NewRequest(), func(x *commandContext) { x.a.openCompose() }).keys(ui.Cmd, ui.KeyN)
 	r.add("playground.open", locales.OpenPlayground(), func(x *commandContext) { x.a.openPlayground() }).in("collection")
 	r.add("request.import-curl", locales.ImportCurl(), func(x *commandContext) { x.a.openCurlImport() })
+	r.add("collection.paste", locales.PasteCollection(), func(x *commandContext) { x.a.openImportSource(importCollectionText) }).in("collection")
 	r.add("collection.reload", locales.ReloadCollectionsFromDisk(), func(x *commandContext) {
 		x.a.loadRequestAssets()
 		x.a.done(locales.ReloadedRequests(len(x.a.requests), x.a.library.root))
@@ -842,10 +848,11 @@ func registerGlobalCommands() *commandRegistry {
 	r.add("capture.import-session", locales.ImportCaptureSession(), func(x *commandContext) { x.a.importCaptureSession() })
 	r.add("capture.import-proxyman-folder", locales.ImportProxymanLogFolder(), func(x *commandContext) { x.a.importCaptureFolder() })
 	r.add("rules.import-charles", locales.ImportCharlesSettings(), func(x *commandContext) { x.a.importCharlesSettings() })
-	r.add("collection.import", locales.ImportText(), func(x *commandContext) { x.a.importRequests() }).
+	r.add("collection.import", locales.ImportText(), func(x *commandContext) { x.a.openImportCenter() }).
 		keys(ui.Cmd, ui.KeyO)
-	r.add("collection.import-url", locales.ImportFromUrl(), func(x *commandContext) { x.a.openImportURL() })
-	r.add("collection.import-folder", locales.ImportCollectionFolder(), func(x *commandContext) { x.a.importCollectionFolder() })
+	r.add("collection.export", locales.ExportCenter(), func(x *commandContext) { x.a.exportCenterOpen = true })
+	r.add("collection.import-url", locales.ImportFromUrl(), func(x *commandContext) { x.a.openImportSource(importRemote) })
+	r.add("collection.import-folder", locales.ImportCollectionFolder(), func(x *commandContext) { x.a.openImportSource(importFolder) })
 	r.add("collection.export-postman", locales.ExportCollectionAsPostman(), func(x *commandContext) {
 		x.a.exportPostman(x.collectionRoot)
 	}).when(func(x *commandContext) bool { return x.editing && x.d.composeCollection != "" }, "")
@@ -939,6 +946,7 @@ func registerGlobalCommands() *commandRegistry {
 	})
 	r.add("api.import-openapi", locales.ImportOpenapi(), func(x *commandContext) { x.a.importOpenAPI() })
 	r.add("history.show", locales.ShowRuns(), func(x *commandContext) { x.a.showRunRecords() })
+	r.add("runner.report", locales.RunReport(), func(x *commandContext) { x.a.openRunReport() })
 	r.add("flow.save-evidence", locales.SaveEvidenceToSessions(), func(x *commandContext) { x.a.saveEvidence(x.f) }).
 		when(func(x *commandContext) bool { return x.capturing && x.current }, "")
 

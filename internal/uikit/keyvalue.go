@@ -117,7 +117,7 @@ func KeyValueTable(o KeyValueTableOptions) ui.Element {
 				table.Ref(o.Measure)
 			}
 			table.Children(func() {
-				header := ui.Row().Style(s.Width(s.Fill), s.Height(HeightGridRow), s.Align(s.Stretch), s.BorderColor(P.Border), s.Background(s.Palette.Background),
+				header := ui.Row().Style(s.Width(s.Fill), s.Height(HeightGridRow), s.Align(s.Stretch), s.BorderColor(P.Border), s.Background(P.Window),
 					s.Position(s.Sticky), s.Top(0), s.BorderWidth(HairlineWidth, 0, HairlineWidth, 0))
 				header.Children(func() {
 					for i, col := range o.Columns {
@@ -125,7 +125,7 @@ func KeyValueTable(o KeyValueTableOptions) ui.Element {
 						cell.Children(func() {
 							if col.Title != "" {
 								ui.Row().Style(s.Width(s.Fill), s.Height(s.Fill), s.Align(s.Center), s.Padding(0, t.Space(GridCellPadding))).Children(func() {
-									Small(col.Title).Style(s.TextColor(s.Palette.TextMuted), s.Grow(1), s.MinWidth(0), s.SingleLine(true))
+									Small(col.Title).Style(s.FontWeight(WeightMedium), s.TextColor(s.Palette.Text), s.Grow(1), s.MinWidth(0), s.SingleLine(true))
 									if i == titleCell && o.HeaderEnd != nil {
 										o.HeaderEnd()
 									}

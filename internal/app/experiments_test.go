@@ -143,6 +143,43 @@ func TestExperimentPayloadRetention(t *testing.T) {
 	}
 }
 
+func TestExperimentFavoriteReuse(t *testing.T) {
+	a := workspaceApp()
+	s := &a.experiments
+	limits := experimentLimits{Records: 2}
+	draft := savedRequest{ID: "old", Name: "List", Collection: "Shop", Method: "GET", URL: "https://example.test/items"}
+	a.requests = []savedRequest{draft}
+	for _, record := range []experimentRecord{{Draft: draft, Favorite: true, Note: "Staging example"}, {}, {}} {
+		if err := s.log.retain(record, limits); err != nil {
+			t.Fatal(err)
+		}
+	}
+	path := filepath.Join(t.TempDir(), "experiments.json")
+	if err := saveExperiments(path, s.log, limits); err != nil {
+		t.Fatal(err)
+	}
+	log, err := loadExperiments(path, limits)
+	if err != nil {
+		t.Fatal(err)
+	}
+	s.log = log
+	s.favorites = true
+	for _, query := range []string{" SHoP ", "STAGING", "items", "GET", "List"} {
+		s.query = query
+		if got := a.experimentRuns(); len(got) != 1 || got[0].ID != 1 {
+			t.Fatal("favorite not found", query)
+		}
+	}
+	s.status = "2xx"
+	if len(a.experimentRuns()) != 0 {
+		t.Fatal("ignored status filter")
+	}
+	a.saveRunCopy(*s.record(1))
+	if a.assetID != "" || a.savedKey != "" || a.composeName != "List (2)" || a.composeWaiting || !a.renameOpen || !a.saveAfterRename || s.record(1).Draft.ID != "old" {
+		t.Fatal("copy must not send or overwrite the original")
+	}
+}
+
 func TestExperimentsRetentionPreservesBaseline(t *testing.T) {
 	log := experimentLog{Version: experimentVersion, Baseline: 1}
 	for range 110 {

@@ -79,8 +79,7 @@ func (a *app) folderVariableRows(path string) []variableRow {
 
 type variableTableOptions struct {
 	enable bool
-	// focus names the row whose Initial value takes the keyboard when the
-	// table opens, as Add from the request sidebar asks.
+	// focus names the row whose effective value takes the keyboard.
 	focus string
 	// scope enables Rename and Find All References on this row. It is the
 	// scope the table edits, not a guess from the row's effective value.
@@ -228,9 +227,10 @@ func (a *app) variableTableRow(rows *[]variableRow, item variableRowItem, opts v
 			}
 		})
 		secret := r.secret()
+		focus := opts.focus != "" && r.Name == opts.focus
 		ui.Box().Style(s.Basis(0), s.Grow(2), s.MinWidth(0), s.Height(s.Fill), s.BorderColor(s.Palette.Border), s.BorderWidth(0, 1, 0, 0)).Children(func() {
 			field := variableGridInput(&r.Initial, locales.SharedValue(), locales.VariableInitialValue(i+1))
-			if opts.focus != "" && r.Name == opts.focus {
+			if focus && r.Current == "" {
 				field.AutoFocus()
 			}
 			field.Password(see(func() bool { return r.secret() && !r.Revealed }))
@@ -242,6 +242,9 @@ func (a *app) variableTableRow(rows *[]variableRow, item variableRowItem, opts v
 		})
 		ui.Box().Style(s.Basis(0), s.Grow(2), s.MinWidth(0), s.Height(s.Fill), s.BorderColor(s.Palette.Border), s.BorderWidth(0, 1, 0, 0)).Children(func() {
 			field := variableGridInput(&r.Current, locales.UseInitial(), locales.VariableCurrentValue(i+1))
+			if focus && r.Current != "" {
+				field.AutoFocus()
+			}
 			field.Password(see(func() bool { return r.secret() && !r.Revealed }))
 			variableCellBorder(t, field, secret && !r.Revealed, secret && r.Revealed)
 			field.OnChange(func() {

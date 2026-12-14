@@ -79,6 +79,7 @@ func TestGalleryRenders(t *testing.T) {
 			defer close()
 			w, h := plateSize(e)
 			tt := ui.NewTester(view, float32(w), float32(h))
+			defer tt.Close()
 			tt.SetLocale("en-US")
 			tt.Frame()
 			if len(tt.Texts()) == 0 {
@@ -148,6 +149,7 @@ func drawPlate(t *testing.T, e *Entry, dark bool) *image.RGBA {
 	defer close()
 	w, h := plateSize(e)
 	tt := ui.NewTester(view, float32(w), float32(h))
+	defer tt.Close()
 	tt.SetLocale("en-US")
 	tt.Frame()
 	// The tester's clock starts at a fixed time and stands still until a step

@@ -48,6 +48,8 @@ func testFormats(t *testing.T) map[string]struct {
 		"upstream secrets":    {UpstreamSecrets, "upstream-secrets.json", "", 1},
 		"oauth tokens":        {OAuthTokens, "oauth-tokens.json", "", 1},
 		"experiments":         {Experiments, "experiments.json", "", 1},
+		"run reports":         {RunReports, "run-reports.json", "", 1},
+		"library backup":      {LibraryBackup, "library-backup.json", "", 1},
 		"protobuf types":      {ProtobufTypes, "protobuf-types.json", "", 1},
 		"MCP consents":        {MCPConsents, "mcp-consents.json", "approvals", 1},
 		"queries":             {Queries, "queries.json", "queries", 0},

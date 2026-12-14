@@ -42,7 +42,7 @@ func runSummary(r request.Execution) string {
 	}
 	passed := 0
 	for _, t := range r.Tests {
-		if t.Pass {
+		if t.Pass && !t.Skipped {
 			passed++
 		}
 	}
@@ -132,6 +132,7 @@ type runnerStep struct {
 	enabled bool
 }
 type runnerRow struct {
+	key       string
 	name      string
 	iteration int
 	summary   string
@@ -180,17 +181,19 @@ type runPlan struct {
 	stopOnFailure           bool
 }
 
-// pastRun is a finished run kept for the session: its rows, its report for
-// export, and a one-line label for the picker.
+// Only the redacted report survives a restart. Inputs and detailed rows are session-local.
 type pastRun struct {
-	label  string
-	rows   []runnerRow
-	report runner.Report
-	inputs runnerInputs
+	collection, status          string
+	label                       string
+	restored                    bool
+	cancelled, stoppedOnFailure bool
+	rows                        []runnerRow
+	report                      runner.Report
+	inputs                      runnerInputs
 }
 
-// maxPastRuns bounds the session's history; each run keeps its full report.
-const maxPastRuns = 10
+const defaultPastRuns = 10
+const maxRunnerRows = 1000
 
 // runOutcome is written by the run goroutine before it closes events, so
 // drainRunner can read it once the channel is closed.
@@ -210,11 +213,14 @@ type collectionRunner struct {
 	steps                       []runnerStep
 	rows                        []runnerRow
 	picked, completed, failures int
+	stopAfterFailure            bool
 	stopOnFailure               bool
 	// report is the shown run's attempts; history holds finished runs, and
 	// viewKey is the index of the shown one, as a picker key.
-	report  runner.Report
-	history []pastRun
+	report      runner.Report
+	history     []pastRun
+	reportLimit int
+	reportsPath string
 	// shown are the inputs of the run whose rows the picker displays, so a
 	// rerun recovers the data row and starting variables of that run.
 	shown   runnerInputs
@@ -267,8 +273,6 @@ func (r *collectionRunner) load(requests []savedRequest) {
 	for _, req := range requests {
 		if req.Collection == r.collection || r.collection != "" && strings.HasPrefix(req.Collection, r.collection+"/") {
 			req.Form = slices.Clone(req.Form)
-			// A document only its interactive client opens starts
-			// unchecked, so running a mixed collection does not fail on it.
 			r.steps = append(r.steps, runnerStep{request: req, enabled: req.Runnable()})
 		}
 	}
@@ -277,11 +281,11 @@ func (r *collectionRunner) load(requests []savedRequest) {
 
 func (a *app) startRunner() {
 	r := &a.runner
-	if r.running || a.loadRunner.running || a.remoteRunActive() {
+	if r.running || a.loadRunner.running || a.remoteRunActive() || r.dataProblem != "" {
 		return
 	}
 	n, err := strconv.Atoi(r.iterations)
-	if err != nil || n < 1 || n > 1000 {
+	if err != nil || n < 1 || n > request.MaxDataRows {
 		r.status = locales.IterationsRange()
 		return
 	}
@@ -318,6 +322,10 @@ func (a *app) startRunner() {
 func (a *app) rerunFailedRequests() {
 	r := &a.runner
 	if r.running || a.loadRunner.running || a.remoteRunActive() {
+		return
+	}
+	if i, err := strconv.Atoi(r.viewKey); err == nil && i >= 0 && i < len(r.history) && r.history[i].collection != r.collection {
+		r.status = locales.RunnerDifferentCollection()
 		return
 	}
 	if a.srv == nil || !a.srv.Running() {
@@ -358,6 +366,7 @@ func (a *app) startRun(plan runPlan) {
 	ctx, cancel := context.WithCancel(context.Background())
 	r.cancel, r.running, r.cancelled = cancel, true, false
 	r.rows, r.completed, r.failures, r.picked = nil, 0, 0, 0
+	r.stopAfterFailure = plan.stopOnFailure
 	r.report = runner.Report{Version: 1, StartedAt: time.Now().UTC()}
 	r.viewKey = strconv.Itoa(len(r.history))
 	r.shown = cloneRunnerInputs(plan.inputs)
@@ -386,10 +395,11 @@ func (a *app) startRun(plan runPlan) {
 			record := snapshotExperiment(0, req, env, got)
 			record.RunKey = result.RunKey
 			dataRow := maps.Clone(plan.steps[result.Index].Context.Data)
-			if result.Iteration >= 1 && result.Iteration <= len(plan.data) {
-				dataRow = maps.Clone(plan.data[result.Iteration-1])
+			if len(plan.data) > 0 {
+				// The runner repeats the final row beyond the file's end.
+				dataRow = maps.Clone(plan.data[min(result.Iteration, len(plan.data))-1])
 			}
-			event := runnerEvent{row: runnerRow{name: req.Name, iteration: result.Iteration, summary: runSummary(got), failed: got.Failed(), failure: classifyRunnerFailure(got), tests: got.Tests, console: result.Console, requestKey: req.key(), dataRow: dataRow}, before: result.Before, vars: maps.Clone(got.Vars), writes: got.Writes, record: record, request: req.Request, attempt: result}
+			event := runnerEvent{row: runnerRow{key: result.RunKey, name: req.Name, iteration: result.Iteration, summary: runSummary(got), failed: got.Failed(), failure: classifyRunnerFailure(got), tests: got.Tests, console: result.Console, requestKey: req.key(), dataRow: dataRow}, before: result.Before, vars: maps.Clone(got.Vars), writes: got.Writes, record: record, request: req.Request, attempt: result}
 			select {
 			case events <- event:
 			default:
@@ -455,9 +465,17 @@ func (a *app) drainRunner() {
 		case event, ok := <-r.events:
 			if !ok {
 				r.events, r.cancel, r.running = nil, nil, false
-				r.status = locales.FinishedStatus()
-				if r.cancelled {
+				switch {
+				case r.cancelled:
 					r.status = locales.CancelledStatus()
+				case r.outcome.err != nil:
+					r.status = locales.RunnerInterrupted()
+				case r.outcome.summary.Stopped:
+					r.status = locales.Stopped()
+				case r.stopAfterFailure && r.failures > 0:
+					r.status = locales.StoppedFirstFailure()
+				default:
+					r.status = locales.FinishedStatus()
 				}
 				a.finishRunner()
 				return
@@ -479,9 +497,8 @@ func (a *app) drainRunner() {
 			}
 			r.report.Append(event.request, event.attempt, false)
 			r.rows = append(r.rows, event.row)
-			if len(r.rows) > 1000 {
+			if len(r.rows) > maxRunnerRows {
 				r.rows = slices.Delete(r.rows, 0, 1)
-				r.picked = max(0, r.picked-1)
 			}
 			if !r.discardVars {
 				if !maps.Equal(event.before, event.vars) {
@@ -504,15 +521,18 @@ func (a *app) finishRunner() {
 		failed := r.outcome.err != nil || r.report.Failed > 0
 		a.attention.play(runAttention(failed, r.report.Completed, r.report.Failed))
 	}
-	label := fmt.Sprintf("%s · %s · %s · %d completed · %d failed", r.report.StartedAt.Local().Format("15:04:05"), cmp.Or(r.collection, "/"), r.status, r.report.Completed, r.report.Failed)
-	r.history = append(r.history, pastRun{label: label, rows: r.rows, report: r.report, inputs: cloneRunnerInputs(r.shown)})
-	r.history = r.history[max(0, len(r.history)-maxPastRuns):]
+	r.remember(pastRun{collection: r.collection, status: r.status, rows: r.rows, report: r.report, inputs: cloneRunnerInputs(r.shown),
+		cancelled: r.cancelled, stoppedOnFailure: r.stopAfterFailure && r.report.Failed > 0})
 	r.showRun(len(r.history) - 1)
+	if err := r.saveReports(); err != nil {
+		a.fail(locales.ReportSaveFailed(), err)
+	}
 }
 
 // showRun makes history entry i the run whose rows and report are shown.
 func (r *collectionRunner) showRun(i int) {
 	past := r.history[i]
+	r.status = past.status
 	r.rows, r.report = past.rows, past.report
 	r.completed, r.failures = past.report.Completed, past.report.Failed
 	r.shown = cloneRunnerInputs(past.inputs)
@@ -528,14 +548,9 @@ func (r *collectionRunner) runLabel(key string) string {
 	return r.history[i].label
 }
 
-// exportRunReport saves the shown run as a JSON or JUnit report. Assertion
+// exportRunReport saves the shown run as a JSON, HTML or JUnit report. Assertion
 // names and error text stay out, as with the CLI's default.
-func (a *app) exportRunReport(junit bool) {
-	report := a.runner.report
-	title, ext, encode := locales.ExportRunJSON(), "json", report.JSON
-	if junit {
-		title, ext, encode = locales.ExportRunJUnit(), "xml", report.JUnit
-	}
+func (a *app) exportRunReport(title, ext string, encode func() ([]byte, error)) {
 	go guarded(func() {
 		path, err := mygo.Dialog.Save(mygo.SaveDialogOptions{Parent: a.win, Title: title, DefaultPath: "run." + ext, Filters: []mygo.FileFilter{{Name: ext, Extensions: []string{ext}}}})
 		if err != nil || path == "" {
@@ -564,49 +579,88 @@ type runnerResultItem struct {
 	key   string
 }
 
-// runnerRowKey identifies the row at i by what it reports, so a row keeps its
-// content as the oldest row goes.
-func runnerRowKey(r *collectionRunner, i int) string {
-	if i < 0 || i >= len(r.rows) {
-		return ""
+func (row runnerRow) matches(query string) bool {
+	if query == "" || strings.Contains(strings.ToLower(row.name), query) || strings.Contains(strings.ToLower(row.summary), query) {
+		return true
 	}
-	row := r.rows[i]
-	return strconv.Itoa(row.iteration) + "\x00" + row.name + "\x00" + row.summary
+	return slices.ContainsFunc(row.tests, func(test request.TestResult) bool {
+		return strings.Contains(strings.ToLower(test.Name), query)
+	})
 }
 
-// runnerRowIndex finds the row key in the shown run, -1 when it went.
-func runnerRowIndex(r *collectionRunner, key string) int {
-	for i := range r.rows {
-		if runnerRowKey(r, i) == key {
-			return i
-		}
-	}
-	return -1
+func (a *app) inspectRunnerRow(row runnerRow) {
+	a.experiments.scope, a.experiments.draftKey, a.experiments.assetID = nil, "", ""
+	a.experiments.resetFilters()
+	a.experiments.pick(row.recordID)
+	a.experiments.open, a.runner.open = true, false
 }
 
 func (a *app) runnerModal(t *ui.Theme) {
 	c := ui.Current()
 	r := &a.runner
-	if !r.open {
-		return
-	}
 	size := c.Size()
 	uikit.Modal(bound(&r.open), locales.CollectionRunner(), func() {
+		search := ui.NewSignal("")
+		needle := ui.NewMemo(func() string { return strings.ToLower(strings.TrimSpace(search.Get())) })
+		matches := func(req savedRequest) bool {
+			q := needle.Get()
+			return q == "" || strings.Contains(strings.ToLower(cmp.Or(req.Protocol, req.Method)+" "+req.Collection+"/"+req.Name), q)
+		}
+		type counts struct{ selected, runnable, visible, checked int }
+		selection := seeing(func() counts {
+			var n counts
+			for _, step := range r.steps {
+				if step.request.Runnable() {
+					n.runnable++
+					if matches(step.request) {
+						n.visible++
+						if step.enabled {
+							n.checked++
+						}
+					}
+				}
+				if step.enabled {
+					n.selected++
+				}
+			}
+			return n
+		})
 		ui.Column().Style(
 			style.Width(func() float32 { return min(840, size.Get().Width-80) }),
 			style.Height(func() float32 { return min(560, size.Get().Height-100) }),
 			style.Gap(t.Space(uikit.SpaceM)),
 		).Children(func() {
-			uikit.DialogTitle(locales.CollectionRunner())
-			uikit.Meta(locales.RunsSavedRequestsInOrder())
+			ui.Row().Style(style.Align(style.Center), style.Gap(t.Space(uikit.SpaceL))).Children(func() {
+				uikit.DialogTitle(locales.CollectionRunner())
+				ui.Spacer()
+				uikit.Meta(see(func() string {
+					n, _ := strconv.Atoi(r.iterations)
+					if n < 1 || n > request.MaxDataRows {
+						return locales.IterationsRange()
+					}
+					count := selection.Get().selected
+					return locales.RunnerPlan(strconv.Itoa(count), strconv.Itoa(n), strconv.Itoa(count*n))
+				}))
+			})
 			ui.Row().Style(style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Start)).Children(func() {
 				uikit.FormRow(locales.RunnerCollection(), "", "", func() {
 					names := runnableCollections(a.requests)
 					if len(names) == 0 {
 						names = []string{""}
 					}
-					uikit.Select(bound(&r.collection), names).Label(locales.RunnerCollection()).Style(style.Width(style.Fill)).Disabled(see(func() bool { return r.running })).
-						OnChange(act(func() { r.load(a.requests) }))
+					collection := ui.NewSignal(r.collection)
+					ui.Watch(collection.Get, func(path, _ string) {
+						search.Set("")
+						r.collection = path
+						r.load(a.requests)
+						changed()
+					})
+					uikit.SelectLabels(collection, names, func(path string) string {
+						if path == "" && !slices.Contains(names, "") {
+							return locales.Choose()
+						}
+						return cmp.Or(path, locales.Unfiled())
+					}).Label(locales.RunnerCollection()).Style(style.Width(style.Fill)).Disabled(see(func() bool { return r.running }))
 				}).Style(style.Grow(1))
 				uikit.FormRow(locales.Iterations(), "", "", func() {
 					uikit.Input(bound(&r.iterations)).Style(style.Width(style.Fill)).Disabled(see(func() bool { return r.running }))
@@ -627,7 +681,15 @@ func (a *app) runnerModal(t *ui.Theme) {
 					case r.dataProblem != "":
 						return r.dataProblem
 					case len(r.data) > 0:
-						return locales.DataRunSummary(r.dataName, len(r.data), strings.Join(request.DataColumns(r.data), ", "))
+						summary := locales.DataRunSummary(r.dataName, len(r.data), strings.Join(request.DataColumns(r.data), ", "))
+						n, _ := strconv.Atoi(r.iterations)
+						if n > len(r.data) {
+							return locales.RunnerRepeatLast() + " · " + summary
+						}
+						if n > 0 && n < len(r.data) {
+							return locales.RunnerUnusedRows(strconv.Itoa(n)) + " · " + summary
+						}
+						return summary
 					}
 					return locales.NoDataFile()
 				})
@@ -642,9 +704,9 @@ func (a *app) runnerModal(t *ui.Theme) {
 				})
 				caption := uikit.Caption(text).Style(style.Grow(1), style.MinWidth(0), style.SingleLine(true), style.TextColor(ink))
 				uikit.Tip(caption, text)
-				ui.Show(see(func() bool { return len(r.data) > 0 }), func() {
+				ui.Show(see(func() bool { return len(r.data) > 0 || r.dataProblem != "" }), func() {
 					uikit.SecondaryButton(locales.Remove()).Label(locales.RemoveDataFile()).Disabled(see(func() bool { return r.running })).OnClick(act(func() {
-						r.data, r.dataName, r.iterations = nil, "", "1"
+						r.data, r.dataName, r.iterations, r.dataProblem = nil, "", "1", ""
 					}))
 				})
 				uikit.Tip(uikit.SecondaryButton(locales.DataFile()), locales.CsvWithAHeaderRow()).Disabled(see(func() bool { return r.running })).OnClick(act(func() { a.chooseRunnerData() }))
@@ -654,23 +716,64 @@ func (a *app) runnerModal(t *ui.Theme) {
 					// The header row centres its label: a text given the height
 					// alone sits at the top of it.
 					ui.Row().Style(style.Width(style.Fill), style.Height(uikit.HeightTabs), style.Padding(0, t.Space(uikit.SpaceM)), style.Align(style.Center), style.BorderWidth(0, 0, 1, 0), style.BorderColor(uikit.P.Border)).Children(func() {
-						uikit.Label(locales.ExecutionOrder())
+						uikit.Label(locales.ExecutionOrder()).Style(style.Grow(1))
+						ui.Show(func() bool { return selection.Get().runnable > 0 }, func() {
+							uikit.Meta(func() string {
+								n := selection.Get()
+								return fmt.Sprintf("%d/%d", n.selected, n.runnable)
+							}).Style(style.Padding(0, t.Space(uikit.SpaceS)), style.FontFeatures("tnum"))
+							uikit.CompactButton(func() string {
+								n := selection.Get()
+								if needle.Get() != "" {
+									if n.checked == n.visible && n.visible > 0 {
+										return locales.RunnerClearMatches()
+									}
+									return locales.RunnerSelectMatches()
+								}
+								if n.selected == n.runnable {
+									return locales.ClearSelection()
+								}
+								return locales.SelectRunnable()
+							}).Disabled(see(func() bool { return r.running || selection.Get().visible == 0 })).OnClick(act(func() {
+								n := selection.Get()
+								for i := range r.steps {
+									if matches(r.steps[i].request) {
+										r.steps[i].enabled = n.checked < n.visible && r.steps[i].request.Runnable()
+									}
+								}
+							}))
+						})
 					})
-					ui.ScrollView().Style(style.Grow(1), style.MinHeight(0)).Children(func() {
-						ui.For(see(func() []int {
-							steps := make([]int, len(r.steps))
-							for i := range steps {
-								steps[i] = i
+					uikit.SearchField(search, locales.RunnerSearchSteps(), locales.RunnerSearchSteps(), false).Style(style.Margin(t.Space(uikit.SpaceM)))
+					ui.ScrollView().ScrollbarStyle(uikit.OverlayScrollbar(t)).Style(style.Grow(1), style.MinHeight(0)).Children(func() {
+						visible := see(func() []int {
+							var steps []int
+							for i, step := range r.steps {
+								if matches(step.request) {
+									steps = append(steps, i)
+								}
 							}
 							return steps
-						}), func(i int) string { return strconv.Itoa(i) + "\x00" + r.steps[i].request.Name }, func(i int) {
+						})
+						ui.Show(seeing(func() bool { return len(r.steps) > 0 && len(visible()) == 0 }), func() {
+							uikit.Hint(locales.NoMatches()).Style(style.Padding(t.Space(uikit.SpaceM)))
+						})
+						ui.For(visible, func(i int) string { return strconv.Itoa(i) + "\x00" + r.collection + "\x00" + r.steps[i].request.key() }, func(i int) {
 							step := &r.steps[i]
 							ui.Row().Style(style.Height(uikit.HeightRow), style.Padding(0, t.Space(uikit.SpaceM)), style.Gap(t.Space(uikit.SpaceXS)), style.Align(style.Center), style.BorderWidth(0, 0, 1, 0), style.BorderColor(uikit.P.Border)).Children(func() {
-								uikit.Checkbox(bound(&step.enabled), step.request.Name).Label(locales.RunRequest(i + 1)).Style(style.Grow(1)).Disabled(see(func() bool { return r.running }))
-								uikit.RowIconButton(locales.MoveRequestUp(i+1), locales.MoveRequestUp(i+1), lucide.ArrowUp()).Disabled(see(func() bool { return r.running || i == 0 })).OnClick(act(func() {
+								req := step.request
+								method := cmp.Or(req.Protocol, req.Method)
+								tip := method + " · " + strings.TrimPrefix(req.Collection+"/"+req.Name, "/")
+								if !req.Runnable() {
+									tip += "\n" + locales.InteractiveOnly()
+								}
+								uikit.Tip(uikit.Checkbox(bound(&step.enabled), req.Name), tip).Label(locales.RunRequest(i+1)).
+									Style(style.Grow(1), style.MinWidth(0), style.Overflow(style.Clip)).Disabled(see(func() bool { return r.running || !req.Runnable() }))
+								uikit.MethodTag(treeMethodTag(method))
+								uikit.RowIconButton(locales.MoveRequestUp(i+1), locales.MoveRequestUp(i+1), lucide.ArrowUp()).Disabled(see(func() bool { return r.running || needle.Get() != "" || i == 0 })).OnClick(act(func() {
 									r.steps[i], r.steps[i-1] = r.steps[i-1], r.steps[i]
 								}))
-								uikit.RowIconButton(locales.MoveRequestDown(i+1), locales.MoveRequestDown(i+1), lucide.ArrowDown()).Disabled(see(func() bool { return r.running || i == len(r.steps)-1 })).OnClick(act(func() {
+								uikit.RowIconButton(locales.MoveRequestDown(i+1), locales.MoveRequestDown(i+1), lucide.ArrowDown()).Disabled(see(func() bool { return r.running || needle.Get() != "" || i == len(r.steps)-1 })).OnClick(act(func() {
 									r.steps[i], r.steps[i+1] = r.steps[i+1], r.steps[i]
 								}))
 							})
@@ -686,9 +789,14 @@ func (a *app) runnerModal(t *ui.Theme) {
 				ui.Column().Style(style.Grow(1), style.MinWidth(0)).Children(func() {
 					ui.Row().Style(style.Width(style.Fill), style.Height(uikit.HeightTabs), style.Padding(0, t.Space(uikit.SpaceM)), style.Align(style.Center), style.BorderWidth(0, 0, 1, 0), style.BorderColor(uikit.P.Border)).Children(func() {
 						label := uikit.Label(see(func() string { return locales.RunnerResults(r.completed, r.failures) })).Style(style.FontFeatures("tnum"))
-						if tip := runnerFailureBreakdown(r.rows); tip != "" {
-							uikit.Tip(label, tip)
-						}
+						uikit.Tip(label, see(func() string { return runnerFailureBreakdown(r.rows) }))
+						ui.Spacer()
+						uikit.Meta(see(func() string {
+							if r.running || r.report.StartedAt.IsZero() {
+								return ""
+							}
+							return locales.SkippedChecks(r.report.Skipped) + " · " + uikit.FormatTiming(time.Duration(r.report.DurationMillis)*time.Millisecond, false)
+						}))
 					})
 					ui.Show(see(func() bool { return r.running }), func() {
 						// A run cannot be switched while it runs, so its name is
@@ -699,42 +807,56 @@ func (a *app) runnerModal(t *ui.Theme) {
 						})
 					}, func() {
 						ui.Show(see(func() bool { return len(r.history) > 0 }), func() {
-							ui.DynamicOn(seeing(func() string {
-								keys := make([]string, len(r.history))
-								for i := range r.history {
-									keys[i] = strconv.Itoa(i)
-								}
-								return strings.Join(keys, ",")
-							}).Get, func(key string) {
-								keys := strings.Split(key, ",")
-								uikit.SelectLabels(bound(&r.viewKey), keys, r.runLabel).Label(locales.PastRuns()).Style(style.Width(style.Fill)).
-									OnChange(act(func() {
-										if i, err := strconv.Atoi(r.viewKey); err == nil && i < len(r.history) {
-											r.showRun(i)
-											r.picked = 0
-										}
-									}))
-							})
+							r.historyPicker()
 						})
 					})
-					picked := ui.NewSignal(runnerRowKey(r, r.picked))
-					ui.Watch(see(func() string { return runnerRowKey(r, r.picked) }), func(v, _ string) { picked.Set(v) })
-					ui.Watch(picked.Get, func(v, was string) {
-						if v == was {
-							return
-						}
-						if i := runnerRowIndex(r, v); i >= 0 && i != r.picked {
-							r.picked = i
-							changed()
-						}
+					query := ui.NewSignal("")
+					failedOnly := ui.NewSignal(false)
+					ui.Watch(see(func() time.Time { return r.report.StartedAt }), func(_, _ time.Time) {
+						query.Set("")
+						failedOnly.Set(false)
 					})
-					list := uikit.DataList(see(func() []runnerResultItem {
-						rows := make([]runnerResultItem, len(r.rows))
-						for i := range rows {
-							rows[i] = runnerResultItem{index: i, key: runnerRowKey(r, i)}
+					ui.Row().Style(style.Align(style.Center), style.Padding(t.Space(uikit.SpaceM)), style.Gap(t.Space(uikit.SpaceM))).Children(func() {
+						uikit.SearchField(query, locales.RunnerSearchResults(), locales.RunnerSearchResults(), false).Style(style.Grow(1), style.MinWidth(0))
+						uikit.Checkbox(failedOnly, locales.RunnerOnlyFailed())
+					})
+					items := ui.NewMemoFunc(see(func() []runnerResultItem {
+						q, failures := strings.ToLower(strings.TrimSpace(query.Get())), failedOnly.Get()
+						rows := make([]runnerResultItem, 0, len(r.rows))
+						for i, row := range r.rows {
+							if failures && !row.failed || !row.matches(q) {
+								continue
+							}
+							key := row.key
+							if key == "" {
+								key = r.viewKey + ":" + strconv.Itoa(i)
+							}
+							rows = append(rows, runnerResultItem{index: i, key: key})
 						}
 						return rows
-					}), func(it runnerResultItem) string { return it.key }, func(it runnerResultItem, _ ui.ListRow) {
+					}), slices.Equal[[]runnerResultItem])
+					var initialKey string
+					if rows := items.Peek(); r.picked < len(rows) && r.picked >= 0 {
+						initialKey = rows[r.picked].key
+					}
+					picked := ui.NewSignal(initialKey)
+					selected := ui.NewMemo(func() runnerResultItem {
+						key, rows := picked.Get(), items.Get()
+						for _, item := range rows {
+							if item.key == key {
+								return item
+							}
+						}
+						if len(rows) > 0 {
+							return rows[0]
+						}
+						return runnerResultItem{index: -1}
+					})
+					ui.Watch(selected.Get, func(item, _ runnerResultItem) {
+						r.picked = item.index
+						picked.Set(item.key)
+					})
+					list := uikit.DataList(items, func(it runnerResultItem) string { return it.key }, func(it runnerResultItem, _ ui.ListRow) {
 						row := r.rows[it.index]
 						color := style.Palette.Success
 						if row.failed {
@@ -751,14 +873,21 @@ func (a *app) runnerModal(t *ui.Theme) {
 						uikit.Tip(content, row.summary)
 					}).Select(picked).Label(see(func() string { return locales.RunnerResults(r.completed, r.failures) })).Style(style.Grow(1), style.MinHeight(0))
 					list.Children(func() {
-						ui.Show(see(func() bool { return r.running }), func() {
-							uikit.EmptyState(locales.RunningCollection(), locales.CompletedRequestsWillAppearHere(), nil)
-						}, func() {
-							uikit.EmptyState(locales.NoResultsYet(), locales.RunTheSelectedRequestsTo(), nil)
+						ui.Show(func() bool { return len(items.Get()) == 0 }, func() {
+							ui.Show(see(func() bool { return len(r.rows) > 0 }), func() {
+								uikit.Hint(locales.NoMatches()).Style(style.Padding(t.Space(uikit.SpaceM)))
+							}, func() {
+								ui.Show(see(func() bool { return r.running }), func() {
+									uikit.EmptyState(locales.RunningCollection(), locales.CompletedRequestsWillAppearHere(), nil)
+								}, func() {
+									uikit.EmptyState(locales.NoResultsYet(), locales.RunTheSelectedRequestsTo(), nil)
+								})
+							})
 						})
 					})
 					ui.Divider()
-					ui.DynamicOn(seeing(func() int { return r.picked }).Get, func(picked int) {
+					ui.DynamicOn(selected.Get, func(item runnerResultItem) {
+						picked := item.index
 						if picked < 0 || picked >= len(r.rows) {
 							return
 						}
@@ -769,25 +898,14 @@ func (a *app) runnerModal(t *ui.Theme) {
 						}
 						ui.Row().Style(style.Padding(t.Space(uikit.SpaceM), t.Space(uikit.SpaceM), 0, t.Space(uikit.SpaceM)), style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
 							uikit.Label(locales.IterationName(row.iteration, row.name)).Style(style.FontFeatures("tnum"), style.Grow(1), style.SingleLine(true))
-							uikit.SecondaryButton(locales.InspectRetainedRun()).Disabled(see(func() bool {
-								// A rerun replaces the rows while this detail is
-								// on screen: the chosen index can be past them.
-								return picked >= len(r.rows) || r.rows[picked].recordID == 0
-							})).OnClick(act(func() {
-								if picked >= len(r.rows) {
-									return
-								}
-								a.experiments.scope, a.experiments.draftKey = nil, ""
-								a.experiments.pick(r.rows[picked].recordID)
-								a.experiments.open, r.open = true, false
-							}))
+							uikit.CompactButton(locales.InspectRetainedRun()).Disabled(row.recordID == 0).OnClick(act(func() { a.inspectRunnerRow(row) }))
 						})
 						detail := row.summary
 						if row.failed && row.failure.label() != "" {
 							detail += " · " + row.failure.label()
 						}
 						uikit.Meta(detail).Style(style.TextColor(color), style.Padding(0, t.Space(uikit.SpaceM)), style.SingleLine(true))
-						ui.ScrollView().Style(style.MaxHeight(150), style.Padding(0, t.Space(uikit.SpaceM)), style.Gap(t.Space(uikit.SpaceXS))).Children(func() {
+						ui.ScrollView().ScrollbarStyle(uikit.OverlayScrollbar(t)).Style(style.MaxHeight(3*uikit.HeightRow), style.Padding(0, t.Space(uikit.SpaceM)), style.Gap(t.Space(uikit.SpaceXS))).Children(func() {
 							for _, test := range row.tests {
 								testResultRow(test, a.openTestDiff)
 							}
@@ -796,29 +914,21 @@ func (a *app) runnerModal(t *ui.Theme) {
 							}
 						})
 					})
-					ui.Row().Style(style.Padding(t.Space(uikit.SpaceM)), style.Gap(t.Space(uikit.SpaceM))).Children(func() {
-						uikit.SecondaryButton(locales.ExportRunJSON()).Disabled(see(func() bool { return r.running || r.report.StartedAt.IsZero() })).OnClick(act(func() { a.exportRunReport(false) }))
-						uikit.SecondaryButton(locales.ExportRunJUnit()).Disabled(see(func() bool { return r.running || r.report.StartedAt.IsZero() })).OnClick(act(func() { a.exportRunReport(true) }))
-					})
 				})
 			})
 			uikit.Tip(uikit.Meta(see(func() string {
 				if r.status != "" {
 					return r.status
 				}
-				selected := 0
-				for _, step := range r.steps {
-					if step.enabled {
-						selected++
-					}
-				}
-				return locales.RequestsSelected(selected)
+				return locales.RequestsSelected(selection.Get().selected)
 			})), locales.RunResultsLimitTip())
 			ui.Row().Style(style.Gap(t.Space(uikit.SpaceM)), style.Justify(style.End)).Children(func() {
+				uikit.SecondaryButton(locales.RunReport()).Disabled(see(func() bool { return r.running || len(r.history) == 0 })).OnClick(act(a.openRunReport))
+				ui.Spacer()
 				uikit.SecondaryButton(locales.LoadTest()).Disabled(see(func() bool { return r.running || a.remoteRunActive() })).OnClick(act(func() { a.openLoadRunner() }))
 				ui.Show(see(func() bool { return !r.running }), func() {
 					uikit.Tip(uikit.SecondaryButton(locales.RerunFailed()).Disabled(see(func() bool {
-						return !slices.ContainsFunc(r.rows, func(row runnerRow) bool { return row.failed }) || a.loadRunner.running || a.remoteRunActive()
+						return !slices.ContainsFunc(r.rows, func(row runnerRow) bool { return row.failed && row.requestKey != "" }) || a.loadRunner.running || a.remoteRunActive()
 					})), locales.RerunFailedRunnerTip()).OnClick(act(func() { a.rerunFailedRequests() }))
 				})
 				uikit.SecondaryButton(locales.Close()).OnClick(act(func() { r.open = false }))
@@ -829,7 +939,9 @@ func (a *app) runnerModal(t *ui.Theme) {
 						r.status = locales.StoppingStatus()
 					}))
 				}, func() {
-					uikit.PrimaryButton(locales.RunCollection()).Disabled(see(func() bool { return a.loadRunner.running || a.remoteRunActive() || len(r.steps) == 0 })).OnClick(act(func() { a.startRunner() }))
+					uikit.PrimaryButton(locales.RunCollection()).Disabled(see(func() bool {
+						return r.dataProblem != "" || a.loadRunner.running || a.remoteRunActive() || selection.Get().selected == 0
+					})).OnClick(act(func() { a.startRunner() }))
 				})
 			})
 		})

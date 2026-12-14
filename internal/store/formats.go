@@ -36,11 +36,13 @@ var (
 	AndroidProxy       = &Format{Name: "Android proxy records", Member: "records"}
 	Session            = &Format{Name: "session"}
 	Collection         = &Format{Name: "collection"}
+	LibraryBackup      = &Format{Name: "request library backup"}
 	Vault              = &Format{Name: "vault"}
 	CertificateSecrets = &Format{Name: "certificate passphrases"}
 	UpstreamSecrets    = &Format{Name: "upstream proxy passwords"}
 	OAuthTokens        = &Format{Name: "OAuth tokens"}
 	Experiments        = &Format{Name: "experiment history"}
+	RunReports         = &Format{Name: "collection run reports"}
 	ProtobufTypes      = &Format{Name: "protobuf message types"}
 	MCPConsents        = &Format{Name: "MCP consents"}
 	Queries            = &Format{Name: "saved JSON queries", Member: "queries"}

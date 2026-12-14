@@ -153,15 +153,15 @@ func (a *app) setupGuide() {
 	})
 }
 
-// guideRequestCard is the request track of the first screen: one click opens
-// the built-in Playground, with no proxy or certificate setup.
+// Both paths open the editor without changing the computer's proxy or trust.
 func (a *app) guideRequestCard(t *ui.Theme) {
-	ui.Row().Style(style.Width(style.Fill), style.Padding(t.Space(uikit.SpaceL), t.Space(uikit.SpaceXL)), style.Gap(t.Space(uikit.SpaceL)), style.Align(style.Center), style.BorderWidth(1), style.BorderColor(uikit.P.Border), style.Radius(uikit.RadiusPanel), style.Background(uikit.P.Background)).Children(func() {
-		ui.Column().Style(style.Grow(1), style.MinWidth(0), style.Gap(t.Space(uikit.SpaceXS))).Children(func() {
-			uikit.BodyStrong(locales.SendYourFirstRequest())
-			uikit.Hint(locales.OpenPlaygroundNoSetup())
+	ui.Column().Style(style.Width(style.Fill), style.Padding(t.Space(uikit.SpaceL), t.Space(uikit.SpaceXL)), style.Gap(t.Space(uikit.SpaceS)), style.BorderWidth(1), style.BorderColor(uikit.P.Border), style.Radius(uikit.RadiusPanel), style.Background(uikit.P.Background)).Children(func() {
+		uikit.BodyStrong(locales.SendYourFirstRequest())
+		uikit.Hint(locales.OpenPlaygroundNoSetup())
+		ui.Row().Style(style.Gap(t.Space(uikit.SpaceM)), style.Wrap(true)).Children(func() {
+			uikit.PrimaryButton(locales.NewRequest()).OnClick(act(a.openCompose))
+			uikit.SecondaryButton(locales.OpenPlayground()).OnClick(act(a.openPlayground))
 		})
-		uikit.PrimaryButton(locales.OpenPlayground()).OnClick(act(a.openPlayground))
 	})
 }
 

@@ -189,6 +189,9 @@ func (a *app) variableTipBody(tip ui.Element, marks []variableMark, mask bool, s
 				}
 			}
 			uikit.DataMeta(value).Style(s.TextColor(s.Palette.Text), s.SingleLine(true), s.Ellipsis("…"))
+			if mark.Hint.Overridden != "" {
+				uikit.Meta(locales.VariableOverrides(mark.Hint.Overridden))
+			}
 			if !mark.Defined {
 				proposals := a.variableFixProposals(set, collection, mark.Ref.Name)
 				if len(proposals) > 0 {

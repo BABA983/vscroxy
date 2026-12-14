@@ -59,7 +59,8 @@ func (a *app) openSendHistory(d *requestDocument) {
 		return
 	}
 	s := &a.experiments
-	s.assetID, s.status, s.sourceFilter = d.assetID, "", ""
+	s.resetFilters()
+	s.assetID = d.assetID
 	s.scope, s.draftKey, s.open = nil, d.debugKey, true
 	s.picked, s.reader, s.tab = 0, nil, 0
 	for _, r := range s.log.Records {
@@ -81,7 +82,8 @@ func (a *app) openDebugHistory(source *debugSource) {
 		return
 	}
 	s := &a.experiments
-	s.draftKey, s.assetID, s.status, s.sourceFilter = "", "", "", ""
+	s.resetFilters()
+	s.draftKey, s.assetID = "", ""
 	s.scope, s.open, s.picked = source, true, 0
 	s.reader, s.sourceComparison = nil, captureAnalysis{}
 	s.tab = 2
@@ -93,10 +95,25 @@ func (a *app) openDebugHistory(source *debugSource) {
 	}
 }
 
+func (s *experimentWorkbench) resetFilters() {
+	s.status, s.sourceFilter, s.query, s.favorites = "", "", "", false
+}
+
 func (s *experimentWorkbench) includes(r experimentRecord) bool {
 	linked := s.scope == nil && (s.draftKey == "" && s.assetID == "" || s.draftKey != "" && r.DraftKey == s.draftKey || s.assetID != "" && r.Draft.ID == s.assetID) ||
 		s.scope != nil && r.Source != nil && r.Source.Key == s.scope.Key
-	return linked && r.matchesHistory(s.status, s.sourceFilter)
+	if !linked || s.favorites && !r.Favorite || !r.matchesHistory(s.status, s.sourceFilter) {
+		return false
+	}
+	if q := strings.ToLower(strings.TrimSpace(s.query)); q != "" {
+		for _, field := range []string{r.Draft.Name, r.Draft.Method, r.Draft.Protocol, r.Draft.URL, r.Draft.Collection, r.Environment, r.Note} {
+			if strings.Contains(strings.ToLower(field), q) {
+				return true
+			}
+		}
+		return false
+	}
+	return true
 }
 
 func (a *app) debugDrafts() {

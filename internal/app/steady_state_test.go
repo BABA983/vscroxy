@@ -1,3 +1,7 @@
+// MyGo's inspector records every remake for the lifetime of a Tester. Measure
+// the release build so that history isn't counted as retained traffic.
+//go:build mygo_noinspector
+
 package app
 
 import (
@@ -13,7 +17,7 @@ import (
 // headers and a small JSON response. The headers matter: each header row is a
 // variable-aware field, so a new document per selected flow used to bind and
 // key one handle per row on every arrival.
-func steadyCaptureFlow(i int) capture.Flow {
+func steadyCaptureFlow(i, endpoints int) capture.Flow {
 	headers := http.Header{}
 	raw := &strings.Builder{}
 	for h := range 30 {
@@ -22,9 +26,12 @@ func steadyCaptureFlow(i int) capture.Flow {
 		fmt.Fprintf(raw, "%s: %s\r\n", name, value)
 	}
 	resp := http.Header{"Content-Type": {"application/json"}}
+	// Cycle through the same endpoints after warm-up so MyGo's text cache
+	// stops growing. IDs stay unique: every arrival still replaces a row.
+	path := fmt.Sprintf("/item/%d", i%endpoints)
 	return capture.Flow{
 		ID: i + 1, Method: "GET", Scheme: "http", Host: "127.0.0.1:18080",
-		Path: fmt.Sprintf("/item/%d", i), URL: fmt.Sprintf("http://127.0.0.1:18080/item/%d", i),
+		Path: path, URL: "http://127.0.0.1:18080" + path,
 		Status: 200, Bytes: 512, Millis: 2,
 		RequestHeaders: raw.String(), ResponseHeaders: "Content-Type: application/json\r\n",
 		RequestHeader: headers, ResponseHeader: resp,
@@ -56,10 +63,13 @@ func TestAutoSelectHeapStaysFlatAtTheLimit(t *testing.T) {
 	var samples []float64
 	for i := range 2000 {
 		a.mu.Lock()
-		a.pending = append(a.pending, steadyCaptureFlow(i))
+		a.pending = append(a.pending, steadyCaptureFlow(i, a.flowLimit))
 		a.mu.Unlock()
 		a.drain()
 		step(tt)
+		if a.pickedID != i+1 {
+			t.Fatalf("auto-selected flow %d, want %d", a.pickedID, i+1)
+		}
 		switch i + 1 {
 		case 500, 1000, 1500, 2000:
 			heap := heapInUseMiB()

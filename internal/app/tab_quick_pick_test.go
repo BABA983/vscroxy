@@ -48,6 +48,20 @@ func TestTabQuickPickFiltersAndActivates(t *testing.T) {
 	}
 }
 
+func TestTabQuickPickAfterLastRequestCloses(t *testing.T) {
+	a := workspaceApp()
+	openCleanTab(a, "Orders", "https://example.test/orders")
+	tt := newTester(t, a.view, 1280, 800)
+	tt.Frame()
+	tt.Key(ui.Cmd, ui.KeyW)
+	step(tt)
+	tt.Key(ui.Cmd|ui.Shift, ui.KeyA)
+	step(tt)
+	if !tt.Focused(locales.SearchTabs()) || !tt.HasText(locales.RecentlyClosedGroup()) {
+		t.Fatalf("closed request picker missing: %v", tt.Texts())
+	}
+}
+
 // TestTabQuickPickCloseKey closes the highlighted tab with Cmd/Ctrl+Backspace
 // without closing the picker.
 func TestTabQuickPickCloseKey(t *testing.T) {
@@ -289,6 +303,36 @@ func TestRightSidebarVariablesResolveAndAdd(t *testing.T) {
 	}
 }
 
+func TestVariablesSidebarShowsPrecedenceAndEditsTheWinningScope(t *testing.T) {
+	a, _ := rightSidebarApp(t)
+	a.rightSidebar.tab, a.rightSidebar.chosen = rightVariables, true
+	a.globals = map[string]string{"baseUrl": "hidden-global"}
+	a.folders = []request.Folder{{Path: "Workspace", Variables: []request.Variable{{Name: "baseUrl", Initial: "hidden-collection"}}}}
+	a.envs[0].Current = map[string]string{"baseUrl": "https://current.example.test"}
+	tt := newTester(t, a.view, 1500, 900)
+	setLocale(t, tt, "zh-Hans")
+	step(tt)
+	for _, text := range []string{"环境 · Local · 当前", "覆盖了：集合 · Workspace, 全局", "https://current.example.test"} {
+		if !tt.HasText(text) {
+			t.Errorf("missing %q", text)
+		}
+	}
+	if tt.HasText("hidden-global") || tt.HasText("hidden-collection") || tt.HasText("supersecret-value") {
+		t.Fatal("sidebar exposed a hidden value")
+	}
+	if err := tt.Click(locales.EditVariableNamed("baseUrl")); err != nil {
+		t.Fatal(err)
+	}
+	tt.Frame()
+	if !a.varsOpen || a.varsName != "Local" {
+		t.Fatal("edit did not open the winning environment")
+	}
+	tt.Frame()
+	if !tt.Focused(locales.VariableCurrentValue(1)) {
+		t.Fatal("editing the effective value should focus Current, not the shared Initial value")
+	}
+}
+
 // TestSidebarCurlIsCleanAndMultiline checks the panel's authored curl: one
 // argument per line, no exact-replay flags, no empty header suppressions, and
 // the request body on its own line.
@@ -350,8 +394,21 @@ func TestRightSidebarCodeKeepsOrResolvesVariables(t *testing.T) {
 	if strings.Contains(code, "supersecret-value") || !strings.Contains(code, "••••••") {
 		t.Fatalf("secret not masked in %q", code)
 	}
-	if !strings.Contains(a.rightSidebar.codeCopy, "supersecret-value") {
-		t.Fatalf("copy text lost the real secret: %q", a.rightSidebar.codeCopy)
+	if _, original, _ := a.rightSidebarSnippet(a.requestDocument); !strings.Contains(original, "supersecret-value") {
+		t.Fatal("copy text lost the real secret")
+	}
+	if err := tt.Click(locales.CodeCopyShown()); err != nil {
+		t.Fatal(err)
+	}
+	if tt.Clipboard() != code {
+		t.Fatal("preview copy differed from the visible code")
+	}
+	a.requestDocument.composeURL = "{{baseUrl}}/orders?token=literal-value&page=2"
+	a.rightSidebar.codeKeep = true
+	step(tt)
+	code = a.rightSidebar.codeView.Buffer.String()
+	if strings.Contains(code, "literal-value") || !strings.Contains(code, "{{baseUrl}}") || !strings.Contains(code, "page=2") {
+		t.Fatal("keep mode must mask literal tokens while retaining variables and ordinary values")
 	}
 }
 

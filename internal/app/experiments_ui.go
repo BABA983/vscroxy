@@ -35,6 +35,8 @@ type experimentWorkbench struct {
 	scope                            *debugSource
 	draftKey                         string
 	assetID, status, sourceFilter    string
+	query                            string
+	favorites                        bool
 	wire                             int
 	revealVars                       bool
 	// selected is the list's chosen run, keyed by its number so a new record
@@ -58,17 +60,43 @@ func (a *app) loadExperiments(path string) {
 		return
 	}
 	s.log = log
-	for _, draft := range log.Drafts {
-		draft = restoreExperimentDraft(draft)
-		a.addDocument(draft.Value, draft.SavedKey)
-		a.baseline = draft.Baseline
-		if draft.Key != "" {
-			a.debugKey = draft.Key
+	// restoreTabs already opened the saved assets in strip order. A checkpoint
+	// restores edits into those tabs, not a second copy of each saved request.
+	opened := make(map[string]*requestDocument)
+	for _, d := range a.documents {
+		if d.savedKey != "" {
+			opened[d.savedKey] = d
 		}
-		a.setDebugSource(draft.Source)
 	}
-	if len(a.documents) > 0 {
-		a.activateDocument(a.documents[min(max(log.Active, 0), len(a.documents)-1)])
+	var active *requestDocument
+	activeIndex := min(max(log.Active, 0), len(log.Drafts)-1)
+	for i, draft := range log.Drafts {
+		draft = restoreExperimentDraft(draft)
+		d := opened[draft.SavedKey]
+		edited := !reflect.DeepEqual(draft.Value, draft.Baseline)
+		// Older checkpoints can contain multiple edits of the same asset.
+		// Keep distinct edits rather than overwriting one with another.
+		if d == nil || (edited && d.dirty()) {
+			d = a.newDocument(draft.Value, draft.SavedKey)
+			d.baseline = draft.Baseline
+			d.setDebugSource(draft.Source)
+			a.openRequestTab(d, tabOpen{})
+		} else if edited {
+			d.load(a, draft.Value, draft.SavedKey)
+			d.baseline = draft.Baseline
+			d.setDebugSource(draft.Source)
+			d.composeTab = composeTabFor(draft.Value)
+			syncRequestTab(a.tabsGroup(), d)
+		}
+		if draft.Key != "" && (edited || !d.dirty()) {
+			d.debugKey = draft.Key
+		}
+		if i == activeIndex {
+			active = d
+		}
+	}
+	if active != nil {
+		a.activateDocument(active)
 	}
 }
 
@@ -321,19 +349,14 @@ func (a *app) experimentRuns() []experimentRecord {
 // and remade around a choice changed while it was being built.
 func (a *app) syncExperimentSelection() {
 	s := &a.experiments
-	visible := a.experimentRuns()
-	if len(visible) == 0 {
+	if r := s.record(s.picked); r != nil && s.includes(*r) {
 		return
 	}
-	for _, r := range visible {
-		if r.ID == s.picked {
+	for _, r := range s.log.Records {
+		if s.includes(r) {
+			s.pick(r.ID)
 			return
 		}
-	}
-	// The picked run may be gone from the log the filters search, as before
-	// anything is picked: it cannot say whether it is included.
-	if r := s.record(s.picked); r == nil || !s.includes(*r) {
-		s.pick(visible[0].ID)
 	}
 }
 
@@ -341,7 +364,10 @@ func (a *app) syncExperimentSelection() {
 func (a *app) experimentsView(t *ui.Theme, inline bool) {
 	c := ui.Current()
 	s := &a.experiments
-	runs := see(func() []experimentRecord { return a.experimentRuns() })
+	runs := ui.NewMemoFunc(see(a.experimentRuns), func(a, b []experimentRecord) bool {
+		return slices.EqualFunc(a, b, func(x, y experimentRecord) bool { return x.ID == y.ID })
+	}).Get
+	filtered := see(func() bool { return s.query != "" || s.favorites || s.status != "" || s.sourceFilter != "" })
 	sel := s.selection()
 	ui.Watch(sel.Get, func(id, _ int) {
 		if r := s.record(id); r != nil && id != s.picked && s.includes(*r) {
@@ -378,22 +404,37 @@ func (a *app) experimentsView(t *ui.Theme, inline bool) {
 		ui.Show(seeing(func() bool { return s.problem != "" }), func() {
 			uikit.Callout(uikit.CalloutDanger, see(func() string { return s.problem }), nil)
 		})
-		ui.Row().Style(style.Gap(t.Space(uikit.SpaceM))).Children(func() {
-			historyFilters(bound(&s.status), bound(&s.sourceFilter))
+		ui.Row().Style(style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
+			uikit.SearchField(bound(&s.query), locales.HistoryFind(), locales.HistoryFind(), false).Style(style.Grow(1), style.MinWidth(0))
+			ui.Row().Style(style.Width(2*uikit.WidthFieldWide), style.Gap(t.Space(uikit.SpaceM))).Children(func() {
+				historyFilters(bound(&s.status), bound(&s.sourceFilter))
+			})
+			uikit.Checkbox(bound(&s.favorites), locales.HistoryFavorites())
+			uikit.Meta(see(func() string { return fmt.Sprintf("%d / %d", len(runs()), len(s.log.Records)) }))
 		})
 		ui.Row().Style(style.Grow(1), style.MinHeight(0), style.BorderWidth(1), style.BorderColor(uikit.P.Border), style.Radius(uikit.RadiusControl), style.Align(style.Stretch)).Children(func() {
-			ui.ScrollView().Style(style.Width(220), style.MinHeight(0), style.Padding(t.Space(uikit.SpaceXS)), style.Gap(t.Space(uikit.SpaceS))).Children(func() {
+			ui.ScrollView().Style(style.Width(uikit.WidthFieldWide+uikit.WidthNumber), style.MinHeight(0), style.Padding(t.Space(uikit.SpaceXS)), style.Gap(t.Space(uikit.SpaceS))).Children(func() {
 				a.debugDrafts()
 				ui.Show(seeing(func() bool { return len(runs()) == 0 }), func() {
-					uikit.Hint(locales.SendARequestToRecord())
+					ui.Show(filtered, func() {
+						uikit.Hint(locales.NoRunsMatchFilters())
+						uikit.CompactButton(locales.ClearFilters()).OnClick(act(s.resetFilters))
+					}, func() { uikit.Hint(locales.SendARequestToRecord()) })
 				})
 				uikit.DataList(runs, func(r experimentRecord) int { return r.ID }, func(r experimentRecord, row ui.ListRow) {
 					label := fmt.Sprintf("#%d · %s", r.ID, r.At.Local().Format("01-02 15:04:05"))
-					if r.ID == s.log.Baseline {
-						label += " · " + locales.Baseline()
-					}
 					uikit.ContextMenu(uikit.Tip(ui.Column().Style(style.Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceM))).Children(func() {
-						uikit.Caption(label).Style(style.FontFeatures("tnum"), style.SingleLine(true))
+						ui.Row().Style(style.Gap(t.Space(uikit.SpaceS)), style.Align(style.Center)).Children(func() {
+							ui.Show(see(func() bool { return s.isFavorite(r.ID) }), func() { uikit.BodyStrong("★").Style(style.TextColor(style.Palette.Warning)) })
+							uikit.MethodLabel(cmp.Or(r.Draft.Protocol, r.Draft.Method))
+							uikit.BodyStrong(cmp.Or(r.Draft.Name, r.Draft.URL, locales.Request())).Style(style.SingleLine(true), style.Grow(1), style.MinWidth(0))
+						})
+						uikit.Caption(see(func() string {
+							if r.ID == s.log.Baseline {
+								return label + " · " + locales.Baseline()
+							}
+							return label
+						})).Style(style.FontFeatures("tnum"), style.SingleLine(true))
 						uikit.Meta(see(func() string { return a.experimentSummary(r.ID) })).Style(style.SingleLine(true))
 					}), see(func() string { return a.experimentSummary(r.ID) })),
 						func(m *ui.Menu) { actionMenu(m, a.runCompareActions(runTarget(r))) })
@@ -401,7 +442,9 @@ func (a *app) experimentsView(t *ui.Theme, inline bool) {
 			})
 			ui.Divider()
 			ui.Column().Style(style.Grow(1), style.MinWidth(0), style.Padding(t.Space(uikit.SpaceM)), style.Gap(t.Space(uikit.SpaceM))).Children(func() {
-				a.experimentDetail(t)
+				ui.Show(func() bool { return len(runs()) == 0 && filtered() }, func() {
+					uikit.EmptyState(locales.NoMatches(), locales.NoRunsMatchFilters(), nil)
+				}, func() { a.experimentDetail(t) })
 			})
 		})
 	})
@@ -419,6 +462,7 @@ func (a *app) experimentsView(t *ui.Theme, inline bool) {
 				s.log.clearSpill()
 				s.log.Records = nil
 				s.log.Baseline = 0
+				s.resetFilters()
 				s.picked = 0
 				s.left = 0
 				s.reader = nil
@@ -474,6 +518,35 @@ func (a *app) experimentDetail(t *ui.Theme) {
 	})
 }
 
+func (s *experimentWorkbench) isFavorite(id int) bool {
+	r := s.record(id)
+	return r != nil && r.Favorite
+}
+
+func (s *experimentWorkbench) favoriteButton(id int) {
+	ui.DynamicOn(seeing(func() bool { return s.isFavorite(id) }).Get, func(starred bool) {
+		label := "☆ " + locales.HistoryStar()
+		if starred {
+			label = "★ " + locales.HistoryUnstar()
+		}
+		uikit.Tip(uikit.SecondaryButton(label), locales.HistoryStarHint()).Disabled(s.readOnly).OnClick(act(func() {
+			if record := s.record(id); record != nil {
+				record.Favorite = !record.Favorite
+				s.persist()
+			}
+		}))
+	})
+}
+
+func (a *app) saveRunCopy(r experimentRecord) {
+	draft := r.Draft
+	draft.ID = ""
+	draft.Name = uniqueRequestName(a.requests, cmp.Or(draft.Name, locales.UntitledRequest()))
+	a.experiments.open = false
+	a.addDocument(draft, "")
+	a.renameOpen, a.saveAfterRename = true, true
+}
+
 // experimentRunDetail is one retained run's card, tabs and content.
 func (a *app) experimentRunDetail(t *ui.Theme, r *experimentRecord) {
 	s := &a.experiments
@@ -488,6 +561,8 @@ func (a *app) experimentRunDetail(t *ui.Theme, r *experimentRecord) {
 			a.openRecord(*r)
 			s.open = false
 		}))
+		uikit.SecondaryButton(locales.SaveToCollection()).OnClick(act(func() { a.saveRunCopy(*r) }))
+		s.favoriteButton(r.ID)
 		uikit.SecondaryButton(locales.SetBaseline()).OnClick(act(func() {
 			s.log.Baseline, s.left = r.ID, r.ID
 			s.persist()

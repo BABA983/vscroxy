@@ -22,7 +22,7 @@ import (
 )
 
 func TestScriptSnippetsParse(t *testing.T) {
-	for _, kind := range []string{"request", "rule", "addon"} {
+	for _, kind := range []string{"pre", "post", "rule", "addon"} {
 		for _, snippet := range scriptSnippets(kind) {
 			if _, err := editor.ParseSnippet(snippet[1]); err != nil {
 				t.Errorf("%s snippet %q: %v", kind, snippet[0], err)

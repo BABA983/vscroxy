@@ -7,6 +7,41 @@ import (
 	"github.com/egoist/mygo/ui"
 )
 
+func TestMoreTracksHiddenRequestConfiguration(t *testing.T) {
+	a := workspaceApp()
+	a.addDocument(savedRequest{Method: "GET", URL: "https://api.example.com", Pre: "pm.test('ready')"}, "")
+	d := a.requestDocument
+	d.requestPercent = 32
+	d.settings.HTTPVersion = "2"
+	tt := newTester(t, a.view, 1280, 800)
+	tt.Frame()
+	checkTip := func(want string) {
+		t.Helper()
+		button, ok := tt.AccessNamed(locales.RequestPaneOptions())
+		if !ok || button.Description != want {
+			t.Fatalf("More description = %q, want %q", button.Description, want)
+		}
+	}
+	checkTip(locales.RequestTabsWithContent("Scripts, Settings"))
+	if err := tt.Click(locales.RequestPaneOptions()); err != nil {
+		t.Fatal(err)
+	}
+	tt.Frame()
+	if _, ok := tt.AccessNamed(locales.RequestTabWithContent(locales.Settings())); !ok {
+		t.Fatalf("missing settings marker: %v", tt.Texts())
+	}
+	if err := pickMenu(tt, locales.RequestTabWithContent(locales.Scripts())); err != nil {
+		t.Fatal(err)
+	}
+	if d.composeTab != composeTabScripts {
+		t.Fatal("More did not select Scripts")
+	}
+	checkTip(locales.RequestTabsWithContent("Settings"))
+	d.settings.HTTPVersion = ""
+	step(tt)
+	checkTip(locales.RequestPaneOptions())
+}
+
 // More is a word in the pane's header row, and its whole row height takes
 // the click: a pointer near the top or bottom edge of the header opens it,
 // as the tabs beside it do.

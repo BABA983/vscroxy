@@ -40,16 +40,7 @@ var codeHints = map[string]string{
 // auth and encoded body, with {{variables}} left as they are and no script
 // run, so no secret is expanded into what is copied.
 func (a *app) draftPrepared(d *requestDocument) (*request.Prepared, error) {
-	r := d.draft()
-	r.Auth, _ = a.inheritance(r.Collection).InheritAuth(r.Auth)
-	if r.Auth.Type == request.AuthOAuth2 {
-		// The token this session holds, as a send would use it.
-		if in, cfg, err := a.oauthConfig(r.Auth, r.Collection); err == nil {
-			tok, _ := in.Tokens.Peek(cfg)
-			r.Auth.Token, r.Auth.OAuth2.HeaderPrefix = tok.Access, cfg.HeaderPrefix
-		}
-	}
-	return r.Prepare(nil)
+	return a.draftPreparedWith(d, nil)
 }
 
 func (a *app) openCode() {

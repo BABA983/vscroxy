@@ -86,9 +86,9 @@ func TestParseJSON(t *testing.T) {
 
 func TestFormatRequestJSONC(t *testing.T) {
 	input := "{\"a\":1,// note\n\"url\":\"http://x\"}"
-	got, ok := formatRequestJSON(input)
-	if !ok {
-		t.Fatal("valid JSONC was rejected")
+	got, err := formatRequestJSON(input)
+	if err != nil {
+		t.Fatal(err)
 	}
 	want := "{\n  \"a\": 1, // note\n  \"url\": \"http://x\"\n}"
 	if got != want {
@@ -97,8 +97,8 @@ func TestFormatRequestJSONC(t *testing.T) {
 	if !strings.Contains(got, "// note") || !strings.Contains(got, "http://x") {
 		t.Fatal("formatting changed a comment or a comment marker inside a string")
 	}
-	if _, ok := formatRequestJSON("{\"a\":"); ok {
-		t.Fatal("invalid JSONC was accepted")
+	if _, err := formatRequestJSON("{\n\"名\":"); err == nil || err.Error() != locales.JsonParsingStopped(2, 5, 8) {
+		t.Fatalf("expected the first error after the multibyte key, got %v", err)
 	}
 }
 

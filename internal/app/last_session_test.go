@@ -490,6 +490,33 @@ func TestOpenTabsReopenAfterRestart(t *testing.T) {
 	}
 }
 
+func TestRestartMergesDraftsIntoRestoredTabs(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, "experiments.json")
+	before := workspaceApp()
+	before.tabsPath = filepath.Join(dir, tabsFile)
+	before.requests[0].ID = "a"
+	before.openSavedTab(before.requests[0].key(), tabOpen{pinned: true})
+	before.requestDocument.composeBody = "unsaved"
+	before.addDocument(savedRequest{Name: "Scratch", Method: "GET", URL: "https://example.test"}, "")
+	before.saveTabs()
+	log := experimentLog{Version: experimentVersion, Drafts: before.experimentDrafts(), Active: 1}
+	if err := saveExperiments(path, log, experimentLimits{}); err != nil {
+		t.Fatal(err)
+	}
+	after := workspaceApp()
+	after.requests, after.tabsPath = before.requests, before.tabsPath
+	after.restoreTabs()
+	after.loadExperiments(path)
+	if len(after.documents) != 2 || after.requestDocument.title() != "Scratch" {
+		t.Fatal("restoring both files duplicated tabs or changed the active draft")
+	}
+	d := after.documents[0]
+	if d.composeBody != "unsaved" || !d.dirty() || !after.tabsGroup().isPinned(requestTabID(d)) || d.debugKey != log.Drafts[0].Key {
+		t.Fatal("the pinned request lost its edit or history identity")
+	}
+}
+
 // A tab moved in the strip is written in its new place and comes back there;
 // the fixed Live tab stays first because the model refuses to move it.
 func TestMovedTabOrderSurvivesReloadWithLiveFirst(t *testing.T) {

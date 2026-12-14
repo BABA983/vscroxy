@@ -2884,6 +2884,72 @@ func openEditorResponse(t *testing.T, tt *ui.Tester, a *app) {
 	step(tt)
 }
 
+func TestResponseToolsFollowVisibleText(t *testing.T) {
+	a := workspaceApp()
+	tt := newTester(t, a.view, 1280, 800)
+	openEditorResponse(t, tt, a)
+	click := func(label string) {
+		t.Helper()
+		if err := tt.Click(label); err != nil {
+			t.Fatal(err)
+		}
+		tt.Frame()
+	}
+	click(locales.FindInText())
+	tt.Key(ui.Cmd, ui.KeyA)
+	tt.Type("73")
+	step(tt)
+	if n, _ := a.requestDocument.responseEditor.FindMatches(); n != 1 {
+		t.Fatal("find did not search the first response")
+	}
+	click(locales.CloseBodySearch())
+	click(locales.CopyShownBody())
+	if tt.Clipboard() != "{\n  \"id\": 73\n}" {
+		t.Fatal("copy lost the pretty formatting")
+	}
+	click(locales.ResponseBodyFormatLabel())
+	click("Raw")
+	click(locales.CopyShownBody())
+	if tt.Clipboard() != `{"id":73}` {
+		t.Fatal("copy kept the previous formatting")
+	}
+	click("1.24 s")
+	if !tt.HasText(locales.InspectTimingInCapture()) {
+		t.Fatal("duration did not open timing")
+	}
+}
+
+func TestResponseHeaderSearchOnlyMatchesVisibleValues(t *testing.T) {
+	a := workspaceApp()
+	tt := newTester(t, a.view, 1280, 800)
+	openEditorResponse(t, tt, a)
+	d := a.requestDocument
+	d.response.ResponseHeader["X-Repeat"] = []string{"North", "South"}
+	d.response.ResponseHeader.Set("Set-Cookie", "sample=north")
+	for _, label := range []string{"Response pane: Headers", locales.SearchResponseHeaders()} {
+		if err := tt.Click(label); err != nil {
+			t.Fatal(err)
+		}
+	}
+	tt.Type("NORTH")
+	tt.Frame()
+	if !tt.HasText("North") || tt.HasText("South") || tt.HasText("Set-Cookie") || !tt.HasText(locales.ResponseHeadersCount(1)) {
+		t.Fatal("filter did not isolate the matching visible line")
+	}
+	if err := tt.Click(locales.RevealCredentials()); err != nil {
+		t.Fatal(err)
+	}
+	tt.Frame()
+	if !tt.HasText("sample=north") || !tt.HasText(locales.ResponseHeadersCount(2)) {
+		t.Fatal("revealing did not update the filtered rows")
+	}
+	d.responseArrived()
+	step(tt)
+	if tt.HasText("sample=north") || d.headerReveal {
+		t.Fatal("next response inherited the reveal")
+	}
+}
+
 // The editor's response pane carries the body's view switcher and its five
 // compact body tools beside its tabs; the numbers stay on the row, and the
 // rarer actions are in the pane's menu.
@@ -4142,6 +4208,15 @@ func TestSavedRequestHistoryShowsLinkedRunsReadOnly(t *testing.T) {
 	if tt.HasText("Run #3") || tt.HasText("Run #1") {
 		t.Fatal("status and source filters did not intersect")
 	}
+	if !tt.HasText(locales.NoRunsMatchFilters()) || tt.HasText(locales.NotSentYet()) {
+		t.Fatal("filtered history should explain the empty result")
+	}
+	click(locales.ClearFilters())
+	if !tt.HasText("Run #1") || !tt.HasText("Run #3") || !tt.HasText(locales.AllStatuses()) || !tt.HasText(locales.AllSources()) {
+		t.Fatal("clearing history filters did not restore both runs and filter labels")
+	}
+	click("Run source")
+	click("Capture-linked")
 	click("Run status")
 	click("4xx")
 	if !tt.HasText("Run #3") || tt.HasText("Run #2") {
@@ -4152,6 +4227,14 @@ func TestSavedRequestHistoryShowsLinkedRunsReadOnly(t *testing.T) {
 	click("Run source")
 	click("All sources")
 	click("Run #1")
+	click(locales.FindInText())
+	click(locales.SearchBody())
+	tt.Type("first")
+	tt.Frame()
+	if count, _ := a.requestDocument.historyReader.FindMatches(); count == 0 {
+		t.Fatal("find did not search the selected run")
+	}
+	click(locales.CloseBodySearch())
 	click("Run #1 result")
 	tt.Key(ui.Cmd, ui.KeyA)
 	tt.Key(ui.Cmd, ui.KeyC)
@@ -4253,6 +4336,8 @@ func TestOpenRequestsKeepDraftsAndConfirmClose(t *testing.T) {
 	tt.Key(0, ui.KeyEnter)
 	list, err := loadLibraryRequests(a.library.root)
 	if err != nil {
+		// The capture's own result says 200 OK too: wait for the document's
+		// own response to replace it.
 		t.Fatal(err)
 	}
 	found := false
@@ -4295,6 +4380,7 @@ func TestCaptureDraftComparisonKeepsTheTrafficContextAndLastSend(t *testing.T) {
 	srv, err := capture.New("127.0.0.1:0", t.TempDir())
 	if err != nil {
 		t.Fatal(err)
+	click("Response pane: Body")
 	}
 	defer srv.Close()
 	if err := srv.Start(); err != nil {
@@ -4336,8 +4422,6 @@ func TestCaptureDraftComparisonKeepsTheTrafficContextAndLastSend(t *testing.T) {
 	}
 	waitForResponse := func() {
 		t.Helper()
-		// The capture's own result says 200 OK too: wait for the document's
-		// own response to replace it.
 		done := func() bool {
 			d := a.requestDocument
 			return d != nil && d.response != nil && !d.composeWaiting
@@ -4380,7 +4464,6 @@ func TestCaptureDraftComparisonKeepsTheTrafficContextAndLastSend(t *testing.T) {
 	if !tt.HasText("Back to response") || !strings.Contains(copyText("New text"), "X-Marker: from-script") {
 		t.Fatal("returning to the capture lost its comparison")
 	}
-	click("Response pane: Body")
 	if got := copyText("URL"); got != upstream.URL+"/items?variant=not-sent" {
 		t.Fatalf("leaving the capture lost unsent edits: %q", got)
 	}
@@ -4669,6 +4752,57 @@ func TestAPIWorkflowPreservesIndependentContracts(t *testing.T) {
 	}
 }
 
+func TestImportCenterKeepsPreviewOnlyUntilClosed(t *testing.T) {
+	a := workspaceApp()
+	a.openImportSource(importCollectionText)
+	tt := newTester(t, a.view, 960, 640)
+	click := func(label string) {
+		t.Helper()
+		if err := tt.Click(label); err != nil {
+			t.Fatal(err)
+		}
+	}
+	before := len(a.requests)
+	click(locales.PasteCollection())
+	tt.SetClipboard("GET https://shop.example.test/catalog")
+	tt.Key(ui.Cmd, ui.KeyV)
+	click("Preview")
+	if !tt.HasText("https://shop.example.test/catalog") {
+		t.Fatal("missing request in preview")
+	}
+	click("Import center: Import from URL")
+	click("Import center: Collection text")
+	tt.Frame()
+	if !tt.HasText("https://shop.example.test/catalog") || len(a.requests) != before {
+		t.Fatal("changing tabs discarded the preview or imported it")
+	}
+	click("Cancel")
+	tt.Key(ui.Cmd, ui.KeyO)
+	click("Import center: Collection text")
+	if tt.HasText("https://shop.example.test/catalog") || len(a.requests) != before {
+		t.Fatal("a cancelled preview survived closing the center")
+	}
+}
+
+func TestCurlImportOpensOnlySelectedDrafts(t *testing.T) {
+	a := workspaceApp()
+	a.openCurlImport()
+	tt := newTester(t, a.view, 960, 800)
+	if err := tt.Click(locales.CurlCommand()); err != nil {
+		t.Fatal(err)
+	}
+	tt.SetClipboard("curl https://example.test/skip\ncurl -X POST https://example.test/orders?page=2")
+	tt.Key(ui.Cmd, ui.KeyV)
+	for _, label := range []string{locales.ClearSelection(), "POST https://example.test/orders?page=2", "Import center: Collection text", "Import center: Import cURL", locales.ImportRequest()} {
+		if err := tt.Click(label); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if len(a.documents) != 1 || a.composeMethod != "POST" || a.composeURL != "https://example.test/orders?page=2" || a.draft().Name != "/orders" || a.composeWaiting || a.sentSet {
+		t.Fatal("expected only the selected, unsent POST draft with a query-free tab name")
+	}
+}
+
 func TestCurlImportAndCopyKeepExistingDrafts(t *testing.T) {
 	a := workspaceApp()
 	tt := newTester(t, a.view, 960, 800) // Room for the collections below Unsaved.
@@ -4697,9 +4831,10 @@ func TestCurlImportAndCopyKeepExistingDrafts(t *testing.T) {
 	click("List projects")
 	tt.Frame()
 	click("Collection options")
-	if err := chooseMenu(tt, "Import cURL…"); err != nil {
+	if err := chooseMenu(tt, "Import…"); err != nil {
 		t.Fatal(err)
 	}
+	click("Import center: Import cURL")
 	paste("curl https://example.test --data @private.txt")
 	if !tt.HasText("@files and stdin are not read") {
 		t.Fatal("file-backed input was not explained or was imported")
@@ -4708,10 +4843,8 @@ func TestCurlImportAndCopyKeepExistingDrafts(t *testing.T) {
 	if read("URL") != "https://api.example.com/projects" {
 		t.Fatal("failed import replaced the existing draft")
 	}
-	click("Collection options")
-	if err := chooseMenu(tt, "Import cURL…"); err != nil {
-		t.Fatal(err)
-	}
+	click("Import center")
+	click("Import center: Import cURL")
 	paste(`curl --location --request POST 'https://example.test/api?x=7' -H 'X-Count: 19' --json '{"name":"it'\''s","count":7}'`)
 	if a.requestDocument.composeMethod != "POST" || read("URL") != "https://example.test/api?x=7" {
 		t.Fatal("imported request fields were not shown in a new tab")
@@ -4751,10 +4884,8 @@ func TestCurlImportAndCopyKeepExistingDrafts(t *testing.T) {
 	if read("URL") != "https://api.example.com/projects" {
 		t.Fatal("successful import overwrote another document")
 	}
-	click("Collection options")
-	if err := chooseMenu(tt, "Import cURL…"); err != nil {
-		t.Fatal(err)
-	}
+	tt.Key(ui.Cmd, ui.KeyO)
+	click("Import center: Import cURL")
 	paste(command)
 	click("Body")
 	if read("Request body") != `{"name":"it's","count":7}` || read("URL") != "https://example.test/api?x=7" {
@@ -5072,12 +5203,20 @@ func TestHeaderTableKeepsOrderDuplicatesAndDisabledRows(t *testing.T) {
 		t.Fatalf("a disabled row was dropped from the saved request: %+v", kept)
 	}
 	// Bulk edit shows what is sent, and its text replaces the table.
+	d.headerRows[1].Description = "Second tag"
 	click("Bulk edit")
 	if got := read("Request headers"); got != "X-Tag: first\nX-Tag: second" {
 		t.Fatalf("bulk edit did not show the enabled rows: %q", got)
 	}
+	edit("Request headers", "X-Tag: one\nX-Tag: two")
+	if rows := d.value().HeaderList; len(rows) != 3 || rows[1].Description != "Second tag" || rows[1].Value != "two" {
+		t.Fatal("editing duplicate headers lost the second row's description")
+	}
 	edit("Request headers", "Accept: text/plain")
-	click("Bulk edit")
+	if rows := d.value().HeaderList; len(rows) != 2 || !rows[1].Disabled || rows[0].Name != "Accept" {
+		t.Fatal("saving from bulk mode would lose the disabled header or the edit")
+	}
+	click(locales.KeyValueEdit())
 	if d.composeHeaders != "Accept: text/plain" || len(d.headerRows) != 2 || !d.headerRows[1].Disabled || d.headerRows[1].Name != "X-Skip" {
 		t.Fatalf("bulk text replaced the table but lost a switched-off row: %q %+v", d.composeHeaders, d.headerRows)
 	}
@@ -6346,6 +6485,26 @@ func TestSetupGuideUsesChineseMessages(t *testing.T) {
 		if tt.HasText(english) {
 			t.Fatalf("Chinese guide still shows %q: %v", english, tt.Texts())
 		}
+	}
+}
+
+func TestSetupGuideOpensBlankRequestWithoutCaptureSetup(t *testing.T) {
+	a := workspaceApp()
+	a.flows = nil
+	a.applyFilter()
+	a.guide, a.certificate.checked, a.systemProxy.checked = true, true, true
+	a.systemProxy.check = system.ProxyCheck{Status: system.ProxyOff}
+	tt := newTester(t, a.view, 960, 600)
+	tt.Frame()
+	if err := tt.Click(locales.NewRequest()); err != nil {
+		t.Fatal(err)
+	}
+	tt.Frame()
+	if a.page != pageRequest || !a.composeStartAvailable(a.requestDocument) || !tt.HasText(locales.Url()) {
+		t.Fatalf("guide did not open an empty request: %v", tt.Texts())
+	}
+	if !a.guide || a.systemProxy.check.Status != system.ProxyOff || len(a.flows) != 0 {
+		t.Fatal("opening a draft should leave capture setup untouched")
 	}
 }
 
@@ -8854,6 +9013,51 @@ func TestSessionsLiveWithTheTraffic(t *testing.T) {
 	// arrows, unlike the rows above them.
 	if _, ok := tt.Find("›"); ok {
 		t.Fatal("the sidebar's footer still carries disclosure arrows")
+	}
+}
+
+func TestCollectionSearchAndReveal(t *testing.T) {
+	a := workspaceApp()
+	a.requests[0].Collection = "Workspace/Team/API"
+	tt := newTester(t, a.view, 1280, 800)
+	setLocale(t, tt, "en-US")
+	showCollections(t, tt)
+	click := func(label string) {
+		t.Helper()
+		if err := tt.Click(label); err != nil {
+			t.Fatal(err)
+		}
+		tt.Frame()
+	}
+	click(locales.CollapseAll())
+	click(locales.SearchCollections())
+	tt.Type("zzzzzz")
+	tt.Frame()
+	if !tt.HasText(locales.NoMatches()) {
+		t.Fatal("empty search gave no feedback")
+	}
+	tt.Key(0, ui.KeyEscape)
+	tt.Frame()
+	if a.requestQuery != "" || a.collectionShown("Workspace").Peek() {
+		t.Fatal("Escape changed the original folds or left the filter applied")
+	}
+	tt.Type("projects")
+	tt.Frame()
+	if !tt.HasText(locales.SearchResultCount(1)) {
+		t.Fatal("count should exclude implicit ancestors")
+	}
+	tt.Key(0, ui.KeyEnter)
+	tt.Frame()
+	if a.requestDocument == nil || a.requestDocument.savedKey != a.requests[0].key() {
+		t.Fatal("Enter did not open the matching request")
+	}
+	click(locales.ClearFilters())
+	if a.collectionShown("Workspace/Team").Peek() {
+		t.Fatal("search permanently expanded an implicit folder")
+	}
+	click(locales.RevealInSidebar())
+	if !a.collectionShown("Workspace/Team").Peek() || a.treeRevealID != "" {
+		t.Fatal("reveal did not reach the saved row")
 	}
 }
 

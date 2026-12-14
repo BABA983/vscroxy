@@ -1306,7 +1306,7 @@ possession, or use, and re-export of encryption software, to see if this is
 permitted.
 ````
 
-### github.com/egoist/mygo v1.0.0-beta.10
+### github.com/egoist/mygo v1.0.0-beta.12
 
 `LICENSE`:
 
@@ -3921,7 +3921,7 @@ THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ````
 
-### golang.org/x/sys v0.49.0
+### golang.org/x/sys v0.50.0
 
 `LICENSE`:
 

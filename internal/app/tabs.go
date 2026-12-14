@@ -47,6 +47,7 @@ type tabEntry struct {
 	pinned  bool
 	fixed   bool
 	preview bool
+	busy    bool // An in-flight send owns the tab until it finishes or is cancelled.
 }
 
 // tabOpen says how to open a tab. The zero value opens a normal tab right of
@@ -397,7 +398,7 @@ func (g *tabGroup) closeToRight(of tabID) tabCloseResult {
 func (g *tabGroup) closeSaved() tabCloseResult {
 	var ids []tabID
 	for _, e := range g.entries {
-		if e.fixed || e.pinned || e.dirty || !e.saved {
+		if e.fixed || e.pinned || e.busy || e.dirty || !e.saved {
 			continue
 		}
 		ids = append(ids, e.id())
@@ -425,7 +426,7 @@ func (g *tabGroup) closeCandidates(ids []tabID, fallback tabID) tabCloseResult {
 	var result tabCloseResult
 	for _, id := range ids {
 		e, ok := g.find(id)
-		if !ok || e.fixed || e.pinned {
+		if !ok || e.fixed || e.pinned || e.busy {
 			continue
 		}
 		if e.dirty {

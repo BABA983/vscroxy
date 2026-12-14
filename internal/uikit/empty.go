@@ -18,18 +18,17 @@ func EmptyState(title, hint string, actions func()) {
 	})
 }
 
-// NextStepRow is one action in an empty pane that lists what a person can do
-// rather than explaining why the pane is empty, as Postman's response pane
-// does: a 24-point row with an inline icon and body text. It has no face; the
-// pointer brings the text to the primary ink and leaves the surface under it
-// unchanged.
-func NextStepRow(label string, icon *ui.SVG) ui.Element {
+// NextStepRow keeps the shortcut visible when the label has to shrink.
+func NextStepRow(label string, icon *ui.SVG, key string) ui.Element {
 	c := ui.Current()
 	t := ui.Untrack(c.Theme)
-	b := ui.ButtonBase().Label(label).Style(s.Height(HeightRow), s.NoShrink(true), s.Padding(0, t.Space(SpaceXS)), s.Gap(t.Space(SpaceS)), s.Align(s.Center))
+	b := ui.ButtonBase().Label(label).Style(s.Width(s.Fill), s.Height(HeightControl), s.NoShrink(true), s.Padding(0, t.Space(SpaceM)), s.Gap(t.Space(SpaceM)), s.Align(s.Center), s.Radius(RadiusControl), s.Hover(s.Background(P.Muted)), s.Pressed(s.Background(P.MutedPressed)))
 	b.Group().Children(func() {
 		ui.Icon(icon).Style(s.Width(IconInline), s.Height(IconInline), s.TextColor(s.Palette.TextMuted))
-		Body(label).Style(s.TextColor(s.Palette.TextMuted), s.GroupHover(s.TextColor(s.Palette.Text)))
+		Body(label).Style(s.Grow(1), s.MinWidth(0), s.SingleLine(true), s.TextColor(s.Palette.TextMuted), s.GroupHover(s.TextColor(s.Palette.Text)))
+		if key != "" {
+			Kbd(key)
+		}
 	})
 	return b
 }

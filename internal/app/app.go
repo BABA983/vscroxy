@@ -67,6 +67,7 @@ const (
 	pageOverview                // session or selection overview
 	pageDiff                    // the full-width comparison workspace
 	pageSettings                // Settings and the debugging tools, as a tab
+	pageRunReport               // the collection runner's session reports
 )
 
 // capture reports whether the page reads captured traffic.
@@ -187,8 +188,10 @@ type app struct {
 	// treeFocusID is the tree row a rebuild must put the keyboard back on:
 	// a fold or an unfold makes the rows anew, so the row that asked keeps
 	// its focus by name.
-	treeFocusID  string
-	requestQuery string
+	treeFocusID   string
+	treeRevealID  string
+	treeRevealGen int
+	requestQuery  string
 	// folderRename is the collection or folder being renamed in place, with
 	// its draft name. A path that is empty means no row is editing.
 	folderRename folderRenameState
@@ -271,13 +274,9 @@ type app struct {
 	// launchPort is the saved setting this run started with: a different
 	// saved value waits for a restart.
 	launchPort       int
-	curlOpen         bool
-	curlInput        string
-	curlProblem      string
-	urlImportOpen    bool
-	urlImportText    string
-	urlImportProblem string
-	urlImportBusy    bool
+	importOpen       bool
+	exportCenterOpen bool
+	importSource     int
 	// progressDialog is the Dialog location's modal. The id keeps a finishing
 	// task from closing a newer dialog's modal.
 	progressDialogOpen bool
@@ -400,7 +399,7 @@ type app struct {
 	liveLoad    bool
 	// collectionOpen keeps each saved collection's section open or shut,
 	// by name, the empty name for the requests outside one.
-	collectionOpen map[string]*ui.Signal[bool]
+	collectionOpen collectionFolds
 	// exampleOpen keeps a saved request's Examples branch open, by request
 	// key. It is session-only.
 	exampleOpen map[string]*ui.Signal[bool]
@@ -1340,6 +1339,7 @@ func newApp() *app {
 		a.queriesPath = queryPath(a.dataDir)
 		a.loadQueries()
 		a.loadExperiments(filepath.Join(a.dataDir, "experiments.json"))
+		a.loadRunReports(filepath.Join(a.dataDir, "run-reports.json"))
 		markStartup(markExperimentsLoaded)
 		if err := a.sessions.load(filepath.Join(a.dataDir, "sessions")); err != nil {
 			a.sessions.problem = err.Error()
@@ -1381,9 +1381,6 @@ func (a *app) loadEnvsState() {
 		a.envsProblem = locales.VariablesProblem(a.envsPath, fmt.Sprint(err))
 	} else {
 		a.envs, a.activeEnv, a.globals, a.globalsCurrent, a.folderCurrent, a.folderCredentials, a.envsProblem = f.Envs, f.Active, f.Globals, f.GlobalsCurrent, f.FolderCurrent, f.FolderCredentials, ""
-		if a.activeEnv == "" && len(a.envs) > 0 {
-			a.activeEnv = a.envs[0].Name
-		}
 	}
 }
 
@@ -2611,8 +2608,8 @@ func (a *app) view() {
 	a.reverseProxyModal(t)
 	a.closeRequestModal()
 	a.apiGenerationModal(t)
-	a.curlImportModal(t)
-	a.urlImportModal(t)
+	a.importCenterModal(t)
+	a.exportCenterModal(t)
 	a.devicesModal(t)
 	a.clientSetupModal(t)
 	a.experimentsModal(t)
@@ -3527,9 +3524,10 @@ func (a *app) sessionsPane(t *ui.Theme) {
 	}).Style(style.Grow(1), style.MinHeight(0))
 }
 
-// collectionsHeadingActions are what the Collections heading offers: its menu
-// and, once something is saved, a new request.
+// collectionsHeadingActions keeps import next to the new request action.
 func (a *app) collectionsHeadingActions() {
+	uikit.RowIconButton(locales.ImportCenter(), locales.ImportCenter(), lucide.FileUp()).OnClick(act(a.openImportCenter))
+	uikit.RowIconButton(locales.ExportCenter(), locales.ExportCenter(), lucide.FileDown()).OnClick(act(func() { a.exportCenterOpen = true }))
 	uikit.MoreMenu(locales.CollectionOptions(), a.collectionsMenu)
 	// With nothing saved yet the tree's own row is the way to a request:
 	// one entry rather than two.
@@ -3543,21 +3541,46 @@ func (a *app) collectionsHeadingActions() {
 // the region has, which is all of the middle once the two above it fold.
 func (a *app) collectionsPane(t *ui.Theme) {
 	uikit.SidebarList("collections-region", locales.Collections(), bound(&a.sidebarChoice), act1(a.goTo), func() {
+		var nav *treeNav
 		// The search and the tree's own actions share one row above the
 		// tree, so a three-way sidebar switch keeps its whole labels and
 		// what is typed still is not scrolled away with the rows.
 		ui.Row().Style(style.Align(style.Center), style.Gap(t.Space(uikit.SpaceXS)), style.Margin(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceL), t.Space(uikit.SpaceM), t.Space(uikit.SpaceL))).Children(func() {
-			uikit.SearchField(bound(&a.requestQuery), locales.SearchCollections(), locales.Search(), true).Style(style.Grow(1), style.MinWidth(0))
+			query := bound(&a.requestQuery)
+			field, input := uikit.SearchFieldInput(query, locales.SearchCollections(), locales.Search(), true)
+			field.Style(style.Grow(1), style.MinWidth(0))
+			clearQuery := func() { query.Set(""); input.Focus() }
+			input.OnShortcut(0, ui.KeyEscape, clearQuery)
+			input.OnShortcut(0, ui.KeyEnter, func() {
+				if strings.TrimSpace(query.Peek()) != "" && nav != nil {
+					for _, row := range nav.rows {
+						if strings.HasPrefix(row.id, "request:") {
+							row.enter()
+							changed()
+							return
+						}
+					}
+				}
+			})
+			ui.Show(func() bool { return query.Get() != "" }, func() {
+				uikit.RowIconButton(locales.ClearFilters(), locales.ClearFilters(), closeIcon).OnClick(clearQuery)
+			}, func() {
+				ui.Show(seeing(func() bool { return len(a.requests)+len(a.folders)+len(a.documents) > 0 }), func() {
+					uikit.RowIconButton(locales.CollapseAll(), locales.CollapseAll(), lucide.ChevronsDownUp()).OnClick(act(func() {
+						for _, open := range a.collectionOpen {
+							open.Set(false)
+						}
+						for _, open := range a.exampleOpen {
+							open.Set(false)
+						}
+					}))
+				})
+			})
 			a.collectionsHeadingActions()
 		})
 		ui.ScrollView().Style(style.Grow(1), style.MinHeight(0)).Children(func() {
 			empty := seeing(func() bool {
-				return len(a.requests) == 0 && len(a.folders) == 0 && strings.TrimSpace(a.requestQuery) == ""
-			})
-			ui.Show(empty, func() {
-				a.collectionsEmptyState(t)
-			}, func() {
-				a.collectionTree()
+				return len(a.requests) == 0 && len(a.folders) == 0 && len(a.documents) == 0 && strings.TrimSpace(a.requestQuery) == ""
 			})
 			// The contracts the search keeps, in the same tree beside the
 			// saved requests.
@@ -3566,6 +3589,21 @@ func (a *app) collectionsPane(t *ui.Theme) {
 				return a.fuzzyList(query, "collections-contracts", strconv.Itoa(len(a.apis))+":"+strconv.Itoa(a.requestGen), len(a.apis), func(i int) fuzzyListItem {
 					return fuzzyListItem{label: a.apis[i].title()}
 				}, false)
+			})
+			ui.Show(empty, func() {
+				nav = nil
+				a.collectionsEmptyState(t)
+			}, func() {
+				// Search results start expanded and can be folded independently.
+				ui.DynamicOn(see(func() string { return strings.TrimSpace(a.requestQuery) }), func(query string) {
+					folds := a.collectionOpen
+					if query != "" {
+						folds = make(collectionFolds)
+					}
+					ui.DynamicOn(see(func() string { return a.collectionTreeKey(folds) }), func(string) {
+						nav = a.collectionTreeRows(len(hits()), folds)
+					})
+				})
 			})
 			// A save takes the contract's name from its document, so the
 			// row is remade with it: its label is set once with the row.
@@ -3593,7 +3631,7 @@ func (a *app) collectionsEmptyState(t *ui.Theme) {
 		uikit.Body(locales.NoSavedRequestsYet()).Style(style.TextColor(uikit.P.MutedForeground))
 		ui.Column().Style(style.Gap(t.Space(uikit.SpaceXS)), style.Align(style.Start)).Children(func() {
 			uikit.PrimaryButton(locales.NewRequest()).OnClick(act(a.openCompose))
-			uikit.LinkButton(locales.ImportText()).OnClick(act(a.importRequests))
+			uikit.LinkButton(locales.ImportText()).OnClick(act(a.openImportCenter))
 			uikit.LinkButton(locales.PasteCurl()).OnClick(act(a.openCurlImport))
 			uikit.LinkButton(locales.OpenPlayground()).OnClick(act(a.openPlayground))
 		})
@@ -3821,14 +3859,13 @@ func (a *app) collectionsMenu(m *ui.Menu) { actionMenu(m, a.collectionsActions()
 // run requests, API contracts, and the stores requests draw on.
 func (a *app) collectionsActions() []action {
 	return []action{
-		do("collection.import", locales.ImportText(), a.importRequests),
-		do("collection.import-url", locales.ImportFromUrl(), a.openImportURL),
-		do("collection.import-folder", locales.ImportCollectionFolder(), a.importCollectionFolder),
-		do("request.import-curl", locales.ImportCurl(), a.openCurlImport),
+		do("collection.import", locales.ImportText(), a.openImportCenter),
+		do("collection.export", locales.ExportCenter(), func() { a.exportCenterOpen = true }),
 		do("collection.record", locales.RecordIntoCollection(), func() { a.openCollectionRecording("", "", "") }).in("run"),
 		do("environment.manage", locales.Environments(), a.openVars).in("run"),
 		do("history.show", locales.RunsPage(), a.showRunRecords).in("run"),
 		do("runner.open", locales.Runner(), a.openRunner).in("run"),
+		do("runner.report", locales.RunReport(), a.openRunReport).in("run"),
 		do("api.new", locales.NewApiContract(), func() {
 			a.newAPI()
 		}).in("api"),
@@ -3840,8 +3877,8 @@ func (a *app) collectionsActions() []action {
 
 // showRunRecords shows every run record in the content area.
 func (a *app) showRunRecords() {
-	a.experiments.scope, a.experiments.draftKey = nil, ""
-	a.experiments.assetID, a.experiments.status, a.experiments.sourceFilter = "", "", ""
+	a.experiments.scope, a.experiments.draftKey, a.experiments.assetID = nil, "", ""
+	a.experiments.resetFilters()
 	a.openPageTab(pageRuns, tabOpen{})
 }
 
@@ -4196,6 +4233,7 @@ func (a *app) trafficTableAt(t *ui.Theme, width float32, view *captureView) {
 	ui.Watch(see(func() int { return *id }), func(v, _ int) { picked.Set(v) })
 	ui.Watch(picked.Get, func(v, _ int) {
 		if *id == v {
+	selectionTheme.SurfaceHover = style.Color{}
 			return
 		}
 		*id = v
@@ -4233,7 +4271,6 @@ func (a *app) trafficTableAt(t *ui.Theme, width float32, view *captureView) {
 	// in a macOS table. The headers take the data's 12px, so their semibold
 	// labels stay quieter than the rows they name.
 	selectionTheme.Spacing = 3
-	selectionTheme.SurfaceHover = style.Color{}
 	// No rules inside the list: the header's columns are told apart by the
 	// grip under the pointer, not by a line at rest. The header keeps its
 	// own edge below it, drawn per cell.
@@ -4382,7 +4419,14 @@ func (a *app) captureCell(t *ui.Theme, cols []ui.TableColumn, remoteShown bool, 
 		case "ssl":
 			if !f.secure() {
 				quiet("—")
-				return
+			} else {
+				// Only a client or server error is colored: a normal answer is
+				// its number in the secondary ink, with nothing beside it.
+				ink := style.Palette.TextMuted
+				if f.status >= 400 {
+					ink = uikit.StatusColor(f.status, t)
+				}
+				uikit.CardTip(text(strconv.Itoa(f.status)).Style(style.TextColor(ink)), captureCard(f))
 			}
 			uikit.Tip(ui.Row().Style(style.Grow(1), style.Justify(style.Center), style.Align(style.Center)), securityNote(f)).Children(func() {
 				ui.Icon(lockIcon).Style(style.Width(uikit.IconInline), style.Height(uikit.IconInline), style.TextColor(style.Palette.Text))
@@ -4450,14 +4494,7 @@ func (a *app) captureCell(t *ui.Theme, cols []ui.TableColumn, remoteShown bool, 
 				uikit.CardTip(ui.Row().Style(style.Grow(1), style.Align(style.Center)).Children(func() {
 					uikit.Glyph(lockIcon)
 				}), captureCard(f)).Label(locales.TunnelTooltip(f.status))
-			} else {
-				// Only a client or server error is colored: a normal answer is
-				// its number in the secondary ink, with nothing beside it.
-				ink := style.Palette.TextMuted
-				if f.status >= 400 {
-					ink = uikit.StatusColor(f.status, t)
-				}
-				uikit.CardTip(text(strconv.Itoa(f.status)).Style(style.TextColor(ink)), captureCard(f))
+				return
 			}
 		case "client":
 			if src, ok := a.clientIcon(f.process, f.processPath); ok {
@@ -5332,7 +5369,9 @@ func clientBadge(name string) {
 	if label == "" {
 		label = locales.UnknownClient()
 	}
-	uikit.LetterSquare(name, uikit.IconInline, uikit.Colors(c.Theme()).MutedForeground).Label(label)
+	pal := uikit.Colors(c.Theme())
+	uikit.LetterSquare(name, uikit.IconInline, pal.MutedForeground).
+		Style(style.Background(pal.Muted.Over(pal.Background))).Label(label)
 }
 
 // flowActions are what a captured request is worth once it leaves the table.
@@ -5468,7 +5507,9 @@ func markSubmenu(requests []action) action {
 
 // openCompose shows the request editor with an empty request.
 func (a *app) openCompose() {
-	a.addDocument(savedRequest{Method: "GET", URL: "https://", Auth: request.Auth{Type: request.AuthInherit}}, "")
+	d := a.newDocument(savedRequest{Method: "GET", URL: "https://", Auth: request.Auth{Type: request.AuthInherit}}, "")
+	d.baseline = d.value()
+	a.openRequestTab(d, tabOpen{})
 }
 
 // envNames are the environments the editor offers, sorted.
@@ -5578,7 +5619,8 @@ func (a *app) varsModal(t *ui.Theme) {
 	open := bound(&a.varsOpen)
 	deleteOpen := bound(&a.varsDeleteOpen)
 	uikit.Modal(open, locales.Variables(), func() {
-		uikit.DialogColumn(uikit.DialogLarge).Children(func() {
+		// Keep the tabs in place as the form and the number of rows change.
+		uikit.DialogColumn(uikit.DialogLarge).Style(style.Height(18 * uikit.HeightRow)).Children(func() {
 			uikit.DialogTitle(locales.Variables())
 			ui.Show(seeing(func() bool { return a.envsProblem != "" }), func() {
 				uikit.ErrorText(locales.VariablesAreReadOnlyClose())
@@ -5588,8 +5630,12 @@ func (a *app) varsModal(t *ui.Theme) {
 				initial = 1
 			}
 			scope := ui.NewSignal(initial)
-			uikit.Segmented(scope, locales.Environments2(), locales.Globals()).OnChange(func() {
-				if scope.Peek() == 1 {
+			uikit.Tabs(scope, "", locales.Environments2(), locales.Globals())
+			ui.Watch(scope.Get, func(index, previous int) {
+				if index == previous {
+					return
+				}
+				if index == 1 {
 					a.editGlobals()
 				} else {
 					a.editEnvironment(cmp.Or(a.activeEnv, "default"))
@@ -5632,10 +5678,7 @@ func (a *app) varsModal(t *ui.Theme) {
 					}))
 				})
 			})
-			// The table takes the room its rows ask for, up to a dialog's.
-			ui.Column().Style(style.Height(see(func() float32 {
-				return min(float32(320), uikit.HeightRow*float32(len(a.varsRows)+2)+2)
-			}))).Disabled(see(func() bool { return a.envsProblem != "" })).Children(func() {
+			ui.Column().Style(style.Grow(1), style.MinHeight(0)).Disabled(see(func() bool { return a.envsProblem != "" })).Children(func() {
 				a.variableTable(&a.varsRows, variableTableOptions{
 					scope: varsEditorScope(a), reveal: a.variableRefs.reveal.name, focus: a.varsFocus,
 				})
@@ -6751,11 +6794,17 @@ func (a *app) togglePinFlows(flows []flow) {
 // collectionShown returns the open state of a collection's section, making it
 // open the first time it is drawn.
 func (a *app) collectionShown(name string) *ui.Signal[bool] {
-	if open, ok := a.collectionOpen[name]; ok {
+	return a.collectionOpen.shown(name)
+}
+
+type collectionFolds map[string]*ui.Signal[bool]
+
+func (folds collectionFolds) shown(name string) *ui.Signal[bool] {
+	if open, ok := folds[name]; ok {
 		return open
 	}
 	open := ui.NewSignal(true)
-	a.collectionOpen[name] = open
+	folds[name] = open
 	return open
 }
 

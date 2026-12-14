@@ -49,6 +49,7 @@ type exportReview struct {
 	warnings                   []string
 	options                    exportOptions
 	csv                        *captureTable
+	archive                    []shareFile
 	// text redacts a non-JSON export, such as .http. nil uses redactExport.
 	text func([]byte, exportOptions) ([]byte, error)
 }
@@ -78,6 +79,11 @@ func (a *app) exportModal(t *ui.Theme) {
 		uikit.DialogColumn(uikit.DialogMedium).Children(func() {
 			uikit.DialogTitle(s.title)
 			ui.ScrollView().Style(style.MinHeight(0), style.Shrink(1), style.Gap(t.Space(uikit.SpaceM))).Children(func() {
+				label := filepath.Base(s.file)
+				if s.csv == nil && s.archive == nil {
+					label += " · " + locales.ExportOriginal(humanBytes(len(s.data)))
+				}
+				uikit.BodyStrong(label).Style(style.SingleLine(true))
 				uikit.Hint(locales.RedactTheExportedCopyYour())
 				uikit.Checkbox(bound(&s.unredacted), locales.ExportUnredacted()).Key("export-unredacted")
 				ui.Show(seeing(func() bool { return !s.unredacted }), func() {
@@ -109,6 +115,27 @@ func (a *app) exportModal(t *ui.Theme) {
 				}
 				if s.csv != nil {
 					uikit.Meta(locales.CsvUsesTheTableS())
+				} else if s.archive != nil {
+					for _, f := range s.archive {
+						uikit.Meta(f.name)
+					}
+				} else {
+					ui.Show(see(func() bool { return !s.unredacted && s.options == safeExportOptions() && len(s.data) <= 2<<20 }), func() {
+						show := ui.NewSignal(false)
+						uikit.Checkbox(show, locales.ExportPreview())
+						ui.Show(show.Get, func() {
+							data, err := s.marshal()
+							if err != nil {
+								uikit.ErrorText(err.Error())
+								return
+							}
+							if len(data) > 64<<10 {
+								data = data[:64<<10]
+								uikit.Meta(locales.ExportPreviewLimit())
+							}
+							uikit.TextArea(ui.NewSignal(strings.ToValidUTF8(string(data), ""))).ReadOnly(true).Label(locales.Preview()).Style(style.Height(5*uikit.HeightRow), style.Font(uikit.FontMono))
+						})
+					}, func() { uikit.Meta(locales.ExportPreviewScope()) })
 				}
 			})
 			uikit.Checkbox(bound(&s.reviewed), locales.UnderstandExportScope()).Key("export-review")
@@ -127,15 +154,12 @@ func (a *app) exportModal(t *ui.Theme) {
 	})
 	// An option that changes the redaction means the review must be given
 	// again, as each checkbox used to say when it was ticked.
-	initial := s.options
-	ui.Watch(see(func() exportOptions { return s.options }), func(options, _ exportOptions) {
-		if options != initial && s.reviewed {
-			s.reviewed = false
-			changed()
-		}
-	})
-	ui.Watch(see(func() bool { return s.unredacted }), func(raw, _ bool) {
-		if raw && s.reviewed {
+	type scope struct {
+		options exportOptions
+		raw     bool
+	}
+	ui.Watch(see(func() scope { return scope{s.options, s.unredacted} }), func(_, _ scope) {
+		if s.reviewed {
 			s.reviewed = false
 			changed()
 		}
@@ -181,37 +205,45 @@ func (a *app) exportCSVFlows(flows []flow, file string) {
 	a.reviewCSV(locales.ExportCsv2(), file, table, warnings)
 }
 
-func (a *app) writeReviewedExport(job exportReview) {
+func (job *exportReview) marshal() ([]byte, error) {
 	options := job.options
 	if job.unredacted {
 		options = exportOptions{}
 	}
-	var data []byte
-	var err error
 	switch {
+	case job.archive != nil:
+		return shareArchive(job.archive, options)
 	case job.csv != nil:
-		data, err = job.csv.csv(options)
+		return job.csv.csv(options)
 	case job.text != nil:
-		data, err = job.text(job.data, options)
+		return job.text(job.data, options)
 	default:
-		data, err = redactExport(job.data, options)
+		return redactExport(job.data, options)
 	}
+}
+
+func (a *app) writeReviewedExport(job exportReview) {
+	data, err := job.marshal()
 	if err != nil {
 		a.fail(job.title, err)
 		return
 	}
-	ext := strings.TrimPrefix(filepath.Ext(job.file), ".")
-	path, err := mygo.Dialog.Save(mygo.SaveDialogOptions{Title: job.title, DefaultPath: job.file,
+	a.saveTransfer(job.title, job.file, data)
+}
+
+func (a *app) saveTransfer(title, file string, data []byte) {
+	ext := strings.TrimPrefix(filepath.Ext(file), ".")
+	path, err := mygo.Dialog.Save(mygo.SaveDialogOptions{Title: title, DefaultPath: file,
 		Filters: []mygo.FileFilter{{Name: "Export", Extensions: []string{ext}}}})
 	if err != nil {
-		a.fail(job.title, err)
+		a.fail(title, err)
 		return
 	}
 	if path == "" {
 		return
 	}
 	if err := store.WriteFile(path, data); err != nil {
-		a.fail(job.title, err)
+		a.fail(title, err)
 		return
 	}
 	a.done(locales.ExportedTo(path))
@@ -468,42 +500,44 @@ func redactExport(data []byte, options exportOptions) ([]byte, error) {
 // collection, folder and request levels. Unchanged metadata stays verbatim;
 // there is no recursive search-and-replace in arbitrary JSON or script text.
 type exportPostmanNode struct {
-	Info            *exportPostmanNode        `json:"info,omitempty"`
-	Item            []exportPostmanNode       `json:"item,omitzero"`
-	Request         *exportPostmanRequest     `json:"request,omitempty"`
-	OriginalRequest *exportPostmanRequest     `json:"originalRequest,omitempty"`
-	Response        []exportPostmanNode       `json:"response,omitempty"`
-	Auth            jsontext.Value            `json:"auth,omitempty"`
-	Event           jsontext.Value            `json:"event,omitempty"`
-	Description     jsontext.Value            `json:"description,omitempty"`
-	Variable        []exportPostmanValue      `json:"variable,omitempty"`
-	Values          []exportPostmanValue      `json:"values,omitzero"`
-	Header          []exportPostmanValue      `json:"header,omitzero"`
-	Cookie          jsontext.Value            `json:"cookie,omitempty"`
-	Body            jsontext.Value            `json:"body,omitempty"`
-	Rest            map[string]jsontext.Value `json:",inline"`
+	Info            *exportPostmanNode    `json:"info,omitempty"`
+	Item            []exportPostmanNode   `json:"item,omitzero"`
+	Request         *exportPostmanRequest `json:"request,omitempty"`
+	OriginalRequest *exportPostmanRequest `json:"originalRequest,omitempty"`
+	Response        []exportPostmanNode   `json:"response,omitempty"`
+	Auth            jsontext.Value        `json:"auth,omitempty"`
+	Event           jsontext.Value        `json:"event,omitempty"`
+	Description     jsontext.Value        `json:"description,omitempty"`
+	Variable        []exportPostmanValue  `json:"variable,omitempty"`
+	Values          []exportPostmanValue  `json:"values,omitzero"`
+	Header          []exportPostmanValue  `json:"header,omitzero"`
+	Cookie          jsontext.Value        `json:"cookie,omitempty"`
+	Body            jsontext.Value        `json:"body,omitempty"`
+	Rest            jsontext.Value        `json:",embed"`
 }
 
 type exportPostmanValue struct {
-	Key   string                    `json:"key"`
-	Value jsontext.Value            `json:"value"`
-	Rest  map[string]jsontext.Value `json:",inline"`
+	Key         string         `json:"key"`
+	Value       jsontext.Value `json:"value"`
+	Description string         `json:"description,omitempty"`
+	Rest        jsontext.Value `json:",embed"`
 }
 
 type exportPostmanRequest struct {
-	Header []exportPostmanValue      `json:"header"`
-	URL    exportPostmanURL          `json:"url"`
-	Auth   jsontext.Value            `json:"auth,omitempty"`
-	Body   jsontext.Value            `json:"body,omitempty"`
-	Rest   map[string]jsontext.Value `json:",inline"`
+	Header []exportPostmanValue `json:"header"`
+	URL    exportPostmanURL     `json:"url"`
+	Auth   jsontext.Value       `json:"auth,omitempty"`
+	Body   jsontext.Value       `json:"body,omitempty"`
+	Rest   jsontext.Value       `json:",embed"`
 }
 
 type exportPostmanURL struct {
-	Raw   string                    `json:"raw"`
-	Host  []string                  `json:"host,omitempty"`
-	Query []exportPostmanValue      `json:"query,omitempty"`
-	Hash  string                    `json:"hash,omitempty"`
-	Rest  map[string]jsontext.Value `json:",inline"`
+	Raw      string               `json:"raw"`
+	Host     []string             `json:"host,omitempty"`
+	Query    []exportPostmanValue `json:"query,omitempty"`
+	Hash     string               `json:"hash,omitempty"`
+	Variable []exportPostmanValue `json:"variable,omitempty"`
+	Rest     jsontext.Value       `json:",embed"`
 }
 
 func (n *exportPostmanNode) redact(o exportOptions) {
@@ -524,6 +558,12 @@ func (n *exportPostmanNode) redact(o exportOptions) {
 		r.URL.Raw = redactExportURL(r.URL.Raw, o)
 		if o.Query {
 			redactPostmanValues(r.URL.Query)
+		}
+		if o.Variables {
+			redactPostmanValues(r.URL.Variable)
+		}
+		if o.ScriptsNotes {
+			clearPostmanNotes(r.Header, r.URL.Query, r.URL.Variable)
 		}
 		if o.Auth {
 			if r.Auth != nil { // absent auth inherits, and the parents are redacted too
@@ -556,6 +596,15 @@ func (n *exportPostmanNode) redact(o exportOptions) {
 	}
 	if o.ScriptsNotes {
 		n.Event, n.Description = nil, nil
+		clearPostmanNotes(n.Header, n.Variable, n.Values)
+	}
+}
+
+func clearPostmanNotes(groups ...[]exportPostmanValue) {
+	for _, values := range groups {
+		for i := range values {
+			values[i].Description = ""
+		}
 	}
 }
 

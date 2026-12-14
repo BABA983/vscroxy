@@ -211,7 +211,10 @@ func (a *app) undoNotice(text string, handle *undo.Handle, valid ...func() bool)
 			if !canUndo() {
 				return
 			}
-			_ = a.undoHistory().UndoHandle(handle)
+			if err := a.undoHistory().UndoHandle(handle); err != nil {
+				a.undoFailed(false, err)
+				return
+			}
 			a.invalidate()
 		}})
 }

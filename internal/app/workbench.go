@@ -97,7 +97,7 @@ const sidebarMinWidth = 860
 // its categories are its own navigation.
 func (a *app) sidebarShown() bool {
 	return !a.workbench.sidebarHidden && !(a.workbench.focused && a.page.capture()) &&
-		a.windowWidth >= sidebarMinWidth && a.page != pageRuns && a.page != pageSettings
+		a.windowWidth >= sidebarMinWidth && a.page != pageRuns && a.page != pageRunReport && a.page != pageSettings
 }
 
 func (a *app) desktopContent() {
@@ -126,6 +126,8 @@ func (a *app) desktopContent() {
 		available := a.contentWidth()
 		w.sideBySide = w.layout == "right" && available >= 1000
 		switch a.page {
+		case pageRunReport:
+			a.runReportView(ui.Untrack(c.Theme))
 		case pageRuns:
 			if !a.experiments.open {
 				a.experimentsView(ui.Untrack(c.Theme), true)

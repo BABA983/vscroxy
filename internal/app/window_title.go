@@ -36,6 +36,8 @@ func windowName(a *app) string {
 		return locales.ApiContracts()
 	case pageRuns:
 		return locales.RunsPage()
+	case pageRunReport:
+		return locales.RunReport()
 	case pageDiagnostics:
 		return locales.Diagnostics()
 	case pageOverview:

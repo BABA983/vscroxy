@@ -90,23 +90,22 @@ type requestDocument struct {
 	// headerWarn is the confirmation shown before the block displays
 	// credentials in plain text.
 	headerWarn bool
-	// headerOff are the switched-off rows while the bulk editor shows the
-	// block, which has no way to say a row is disabled.
-	headerOff   []request.Field
-	bulkEditor  *editor.State
-	bulkFor     string
-	auth        request.Auth
-	bodyMode    string
-	bodyFile    string
-	graphql     request.GraphQLBody
-	graphqlTab  int
-	queryEditor *editor.State
-	queryFor    string
-	varsEditor  *editor.State
-	varsFor     string
-	formFields  []request.Field
-	queryRows   []request.Field
-	querySource string
+	// The block cannot represent descriptions or disabled rows.
+	headerBeforeBulk []request.Field
+	bulkEditor       *editor.State
+	bulkFor          string
+	auth             request.Auth
+	bodyMode         string
+	bodyFile         string
+	graphql          request.GraphQLBody
+	graphqlTab       int
+	queryEditor      *editor.State
+	queryFor         string
+	varsEditor       *editor.State
+	varsFor          string
+	formFields       []request.Field
+	queryRows        []request.Field
+	querySource      string
 	// fieldTablePane is the row table's last laid-out width. The Description
 	// column hides from this measured width, so moving the request/response
 	// divider changes it without waiting for the window to resize.
@@ -225,6 +224,7 @@ type requestDocument struct {
 	// splitTouched is set once the reader drags the divider.
 	splitTouched bool
 	urlInput     ui.Element
+	urlField     *ui.TextInputElement
 	// urlFocus asks the first URL field built to take the keyboard: a tab
 	// activated before its editor exists has nowhere to focus yet.
 	urlFocus bool
@@ -351,7 +351,7 @@ func (d *requestDocument) load(a *app, r savedRequest, key string) {
 		d.bulkEditor, d.bulkFor = nil, ""
 		d.exampleEditor, d.exampleShown = nil, ""
 		d.historyReader, d.historyStatus, d.historySource = nil, "", ""
-		d.headerBulk, d.headerWarn, d.headerOff = false, false, nil
+		d.headerBulk, d.headerWarn, d.headerBeforeBulk = false, false, nil
 		d.methodBefore, d.methodEditing, d.methodPicked = "", false, false
 		d.scriptTab, d.checksFilter, d.responseView = 0, 0, 0
 		d.responseB64 = base64BodyCache{}
@@ -375,7 +375,7 @@ func (d *requestDocument) load(a *app, r savedRequest, key string) {
 	// Reuse the row slices: a reused live document keeps each row's address,
 	// so the variable handles keyed by those addresses survive a reload and
 	// do not bind a new MyGo handle for every selected flow.
-	d.headerRows, d.headerFor = append(d.headerRows[:0], r.HeaderList...), ""
+	d.headerRows, d.headerFor = append(d.headerRows[:0], r.HeaderList...), r.Headers
 	d.composePre, d.composePost, d.checks = r.Pre, r.Post, r.Checks
 	d.description, d.settings = r.Description, r.Settings.Clone()
 	effective := a.inheritance(r.Collection).InheritSettings(r.Settings)
@@ -389,13 +389,16 @@ func (d *requestDocument) load(a *app, r savedRequest, key string) {
 	d.formFields = append(d.formFields[:0], r.Form...)
 	d.bodyFile = r.BodyFile
 	d.pathRows = append(d.pathRows[:0], r.PathVariables...)
-	if rows, err := queryRowsFor(d.composeURL, nil); err == nil {
+	d.querySource, d.queryError = d.composeURL, ""
+	if rows, err := parseQueryRows(d.composeURL); err == nil {
 		for i := range rows {
 			if i < len(r.QueryDescriptions) {
 				rows[i].Description = r.QueryDescriptions[i]
 			}
 		}
-		d.queryRows, d.querySource = append(d.queryRows[:0], rows...), d.composeURL
+		d.queryRows = append(d.queryRows[:0], rows...)
+	} else {
+		d.queryRows, d.queryError = nil, err.Error()
 	}
 	d.graphql = r.GraphQL
 	if len(d.headerRows) == 0 && d.composeHeaders != "" {
@@ -403,7 +406,6 @@ func (d *requestDocument) load(a *app, r savedRequest, key string) {
 		// not nil, and parsing on the first frame would look like an edit.
 		rows := parseHeaderRows(d.composeHeaders)
 		d.headerRows = append(d.headerRows[:0], rows...)
-		d.headerFor = d.composeHeaders
 	}
 	d.auth.Type = cmp.Or(d.auth.Type, "None")
 	d.auth.Location = cmp.Or(d.auth.Location, "Header")
@@ -684,7 +686,7 @@ func (a *app) requestTitle(t *ui.Theme, d *requestDocument) {
 		// the window's own, not the muted face a ToolbarButton draws by default:
 		// the name is the strongest text on the row, above the muted path.
 		button.Children(func() {
-			uikit.Body(d.title()).Style(style.FontWeight(uikit.WeightMedium), style.TextColor(style.Palette.Text), style.SingleLine(true), style.MinWidth(0), style.Grow(1))
+			uikit.Body(see(d.title)).Style(style.FontWeight(uikit.WeightMedium), style.TextColor(style.Palette.Text), style.SingleLine(true), style.MinWidth(0), style.Grow(1))
 		})
 		button.OnClick(act(func() { a.startRequestRename(d) }))
 	})
@@ -739,6 +741,7 @@ func (a *app) documentHeader(t *ui.Theme) {
 		top, bottom := t.Space(uikit.SpaceM), t.Space(uikit.SpaceHair)
 		ui.Row().Style(style.Height(uikit.HeightControl+top+bottom), style.Padding(top, t.Space(uikit.SpaceL), bottom, t.Space(uikit.SpaceL)), style.Gap(t.Space(uikit.SpaceXS)), style.Align(style.Center), style.Background(uikit.P.Background)).Children(func() {
 			if d != nil {
+				uikit.RowIconButton(locales.RevealInSidebar(), locales.RevealInSidebar(), lucide.LocateFixed()).OnClick(act(func() { a.revealDocumentInSidebar(d) }))
 				// While the name is renamed in place, the collection prefix gives
 				// its room to the field: a 220-point request column is not wide
 				// enough for both, and the field is what the reader is editing.
@@ -746,8 +749,6 @@ func (a *app) documentHeader(t *ui.Theme) {
 					a.collectionBreadcrumb(t, d.composeCollection)
 				}
 				a.requestTitle(t, d)
-			}
-			if d != nil {
 				// The tab's own × closes the request; the header does not repeat it.
 				// The actions keep their size while the name gives up its room.
 				a.requestDocumentActions(t, d).Style(style.NoShrink(true))
@@ -844,7 +845,7 @@ func (a *app) composeDocument(t *ui.Theme, d *requestDocument) {
 				// rather than squeezing the request editor to its tab row. The
 				// room is measured on a holder both faces fill, so the choice
 				// does not move what it measures.
-				holder := ui.Column().Style(style.Grow(1), style.MinHeight(0), style.Width(style.Fill))
+				holder := ui.Column().Style(style.Grow(1), style.MinHeight(0), style.Width(style.Fill), style.BorderWidth(uikit.HairlineWidth, 0, 0, 0), style.BorderColor(uikit.P.Border))
 				holderSize := holder.Size()
 				holder.Children(func() {
 					ui.Show(see(func() bool {
@@ -865,7 +866,7 @@ func (a *app) composeDocument(t *ui.Theme, d *requestDocument) {
 			// Side by side, the divider runs up to a rule under the URL bar, so
 			// it meets a line instead of stopping in the air.
 			uikit.SplitPercent(percent, request, response).Reset(a.draftShare()).Element.
-				Style(style.Grow(1), style.BorderWidth(1, 0, 0, 0), style.BorderColor(uikit.P.Border))
+				Style(style.Grow(1), style.BorderWidth(uikit.HairlineWidth, 0, 0, 0), style.BorderColor(uikit.P.Border))
 		}
 		ui.DynamicOn(seeing(func() composeAreaKey {
 			return composeAreaKey{comparing: d.comparing, stacked: a.requestSidesStacked(), protocol: d.protocol}
@@ -965,7 +966,7 @@ func (d *requestDocument) responseBodyMissing() bool {
 }
 
 func (d *requestDocument) responseArrived() {
-	d.cookieReveal = false
+	d.responseShown()
 	if d.splitTouched {
 		return
 	}
@@ -975,7 +976,7 @@ func (d *requestDocument) responseArrived() {
 // responseShown puts a response on screen without its arrival taking the
 // divider: a preview, a saved run, or a fixture. A response that comes back
 // from a send arrives (responseArrived) and gives the reader its room.
-func (d *requestDocument) responseShown() { d.cookieReveal = false }
+func (d *requestDocument) responseShown() { d.cookieReveal, d.headerReveal = false, false }
 
 // headerWarnModal asks before the Key: Value block puts every credential on
 // the screen: the table masks them one by one, the block cannot.
@@ -1044,6 +1045,10 @@ func (a *app) requestRenameModal(t *ui.Theme) {
 // requestDocumentActions never scrolls away with a long document tab strip.
 func (a *app) requestDocumentActions(t *ui.Theme, d *requestDocument) ui.Element {
 	return ui.Row().Key(d.id).Style(style.NoShrink(true), style.Gap(t.Space(uikit.SpaceXS)), style.Align(style.Center)).Children(func() {
+		// Keep the URL field stationary as the first edit hides the templates.
+		ui.Show(seeing(func() bool { return a.composeStartAvailable(d) }), func() {
+			a.startFromMenu(t, d)
+		})
 		if d.sourceAPI != "" {
 			source := uikit.ToolbarButton(locales.SourceApi(), locales.OpenTheApiThisRequest(), false).Children(func() {
 				uikit.Body(locales.SourceApi()).Style(style.TextColor(style.Palette.Accent))
@@ -1275,9 +1280,8 @@ func requestURLNeedsHost(raw string) bool {
 }
 
 // composeStartAvailable reports a brand-new draft with nothing in it, the one
-// state a template may fill. A new request carries AuthInherit, so dirty()
-// alone would call it edited from the first frame; compare it with the draft
-// New request makes instead, ignoring the tab's name and collection. Any other
+// state a template may fill. Compare with the draft New request makes,
+// ignoring the tab's name and collection. Any other
 // edit makes the menu go away rather than replacing what the reader wrote.
 func (a *app) composeStartAvailable(d *requestDocument) bool {
 	if d == nil || d.protocol != "" || d.savedKey != "" || d.sourceFlow != 0 || d.composeWaiting ||
@@ -1383,9 +1387,6 @@ func (a *app) pasteCurlIntoDraft(d *requestDocument) {
 // startFromMenu offers the shapes a new request usually starts with, and the
 // clipboard's cURL command. It is drawn only while composeStartAvailable says
 // the draft is untouched.
-// startFromMenu offers the shapes a new request usually starts with, and the
-// clipboard's cURL command. It is drawn only while composeStartAvailable says
-// the draft is untouched.
 func (a *app) startFromMenu(t *ui.Theme, d *requestDocument) {
 	b := uikit.ToolbarButton(locales.StartFrom(), locales.StartFrom(), false).
 		Style(style.Height(uikit.HeightRow), style.Padding(0, t.Space(uikit.SpaceXS)), style.Gap(t.Space(uikit.SpaceHair)), style.NoShrink(true))
@@ -1453,9 +1454,15 @@ func (a *app) requestBar(t *ui.Theme, d *requestDocument, more func(), compact b
 				// A tab activated before its editor exists asks the first URL
 				// field for the keyboard. A capture's editor beside the live
 				// list is not a tab: it must not take the keys from the search
-				// field or a dialog when its inspector first shows.
 				first := !d.urlInput.Valid()
+				// field or a dialog when its inspector first shows.
 				input.Ref(&d.urlInput)
+				d.urlField = input
+				ui.OnCleanup(func() {
+					if d.urlField == input {
+						d.urlField = nil
+					}
+				})
 				if first && d.urlFocus && a.page == pageRequest && a.requestDocument == d {
 					d.urlFocus = false
 					input.AutoFocus()
@@ -1528,9 +1535,6 @@ func (a *app) requestBar(t *ui.Theme, d *requestDocument, more func(), compact b
 				a.quickFixContextMenu(input.Element, &d.composeURL)
 			})
 		})
-		ui.Show(see(func() bool { return a.composeStartAvailable(d) }), func() {
-			a.startFromMenu(t, d)
-		})
 		// A live protocol says whether it is connected beside the address,
 		// and leaves the primary action to the tab that does something with
 		// the connection: Publish, Emit event or Call tool. A disabled
@@ -1550,9 +1554,6 @@ func (a *app) requestBar(t *ui.Theme, d *requestDocument, more func(), compact b
 			})
 		}, func() {
 			sendLabel := locales.Send()
-			if d.composeWaiting {
-				sendLabel = locales.Sending()
-			}
 			if d.protocol == "Socket.IO" || d.protocol == "MQTT" || d.protocol == "MCP" {
 				sendLabel = locales.Connect()
 			}
@@ -1565,7 +1566,12 @@ func (a *app) requestBar(t *ui.Theme, d *requestDocument, more func(), compact b
 				sendWidth = 64
 			}
 			if d.protocol == "" {
-				a.sendSplitButton(d, sendLabel, sendWidth)
+				type sendState struct{ waiting, needsHost bool }
+				ui.DynamicOn(seeing(func() sendState {
+					return sendState{d.composeWaiting, requestURLNeedsHost(d.composeURL)}
+				}).Get, func(state sendState) {
+					a.sendSplitButton(state.waiting, state.needsHost, sendWidth)
+				})
 			} else {
 				a.primaryActionButton("request.send", sendLabel).Style(style.Width(sendWidth), style.NoShrink(true))
 			}
@@ -1596,27 +1602,23 @@ func (a *app) requestBar(t *ui.Theme, d *requestDocument, more func(), compact b
 // follows it: send, then save the response body. The main segment keeps the
 // Send command's label, state and shortcut; the 1-point rule between them is
 // the button's text colour at 30%, as Postman's split Send.
-func (a *app) sendSplitButton(d *requestDocument, label string, width float32) {
+func (a *app) sendSplitButton(waiting, needsHost bool, width float32) {
 	send := pick(a.actions(), "request.send")
 	if send.id == "" {
 		return
 	}
 	download := pick(a.actions(), "request.send-download")
-	// A draft with no host cannot send; say that on the button instead of
-	// letting the click fail after the fact. Other malformed URLs keep the
-	// setup error, which names what is wrong with them.
-	needsHost := d != nil && d.protocol == "" && requestURLNeedsHost(d.composeURL)
+	label := locales.Send()
+	if waiting {
+		label = locales.Sending()
+	}
 	ui.Row().Style(style.Height(uikit.HeightControl), style.NoShrink(true), style.Align(style.Stretch)).Children(func() {
 		text, keys := send.tip()
 		if needsHost {
 			text, keys = locales.SendNeedsHost(), nil
 		}
 		main := uikit.PrimaryButton(label).Style(style.Width(width), style.NoShrink(true), style.Radius(uikit.RadiusControl, 0, 0, uikit.RadiusControl))
-		// The bar outlives the snack: Send follows the document it sends, not
-		// the state the bar was built in.
-		main.Disabled(see(func() bool {
-			return d == nil || d.composeWaiting || d.protocol == "" && requestURLNeedsHost(d.composeURL)
-		}))
+		main.Disabled(waiting || needsHost)
 		main.OnClick(act(func() { send.run() }))
 		uikit.TipKeys(main, text, keys...)
 		ui.Box().Style(style.Width(uikit.HairlineWidth), style.Background(style.Palette.AccentText.Alpha(0.3)), style.NoShrink(true))
@@ -1625,6 +1627,7 @@ func (a *app) sendSplitButton(d *requestDocument, label string, width float32) {
 			Children(func() {
 				ui.Icon(chevronIcon).Style(style.Width(uikit.IconInline), style.Height(uikit.IconInline), style.TextColor(style.Palette.AccentText))
 			})
+		arrow.Disabled(waiting || needsHost)
 		uikit.Tip(arrow, locales.SendAndDownload())
 		if download.id != "" {
 			uikit.PopoverMenuButton(arrow, func(m *ui.Menu) {
@@ -2084,16 +2087,12 @@ func urlSpans(raw string, t *ui.Theme, marks []variableMark) []ui.Span {
 // ParseTree gates the Format tool: unlike the old strict JSON check, comments
 // and trailing commas stay in the editor document, and the target's EOL is
 // preserved.
-func formatRequestJSON(text string) (string, bool) {
+func formatRequestJSON(text string) (string, error) {
 	if _, errs := jsonc.ParseTree(text); len(errs) != 0 {
-		return "", false
+		return "", errors.New(jsonStopLine(text, errs))
 	}
 	options := jsonc.FormattingOptions{TabSize: 2, InsertSpaces: true, EOL: jsonc.GetEOL(jsonc.FormattingOptions{}, text)}
-	formatted, err := jsonc.ApplyEdits(text, jsonc.Format(text, nil, options))
-	if err != nil {
-		return "", false
-	}
-	return formatted, true
+	return jsonc.ApplyEdits(text, jsonc.Format(text, nil, options))
 }
 
 // bodyToolsKey names the Body tab's controls: the body mode, and the
@@ -2248,12 +2247,14 @@ func (a *app) requestEditor(t *ui.Theme, d *requestDocument, f flow, selected *i
 					}
 					// The text as it is now: the button is made once, the
 					// editor is not.
-					formatted, ok := formatRequestJSON(*text)
-					if !ok {
+					formatted, err := formatRequestJSON(*text)
+					if err != nil {
+						a.fail(formatLabel, err)
 						return
 					}
-					// Rebuild the editor rather than writing its old buffer back.
-					*text, *seen = formatted, ""
+					if formatted != *text {
+						*text, *seen = formatted, ""
+					}
 				}))
 			})
 		}
@@ -2383,6 +2384,7 @@ func (a *app) requestResponse(t *ui.Theme, d *requestDocument) {
 		ui.DynamicOn(seeing(func() responsePaneKey {
 			key := responsePaneKeyOf(d)
 			key.width = widthKey()
+			key.noWrap = a.bodyNoWrap[0]
 			return key
 		}).Get, func(responsePaneKey) {
 			a.requestResponsePane(t, d, measured())
@@ -2395,6 +2397,8 @@ func (a *app) requestResponse(t *ui.Theme, d *requestDocument) {
 // the pane is made again when one arrives and kept as it is read otherwise.
 type responsePaneKey struct {
 	tab       int
+	format    int
+	noWrap    bool
 	comparing bool
 	waiting   bool
 	sent      bool
@@ -2410,7 +2414,7 @@ type responsePaneKey struct {
 }
 
 func responsePaneKeyOf(d *requestDocument) responsePaneKey {
-	key := responsePaneKey{tab: d.responseTab, comparing: d.comparing, waiting: d.composeWaiting,
+	key := responsePaneKey{tab: d.responseTab, format: d.responseView, comparing: d.comparing, waiting: d.composeWaiting,
 		sent: d.sentSet, lastOpen: d.lastAttemptOpen, replies: len(d.composeReplies),
 		console: len(d.console), tests: len(d.composeTests), outcome: d.sendOutcome,
 		history: d.historyPick}
@@ -2479,23 +2483,17 @@ func (a *app) requestResponsePane(t *ui.Theme, d *requestDocument, width float32
 		view = func(compact bool) { a.responseViewMenu(d, compact) }
 		body = func() { a.editorResponseBodyTools(d) }
 	}
-	if d.composeWaiting {
-		uikit.Hint(locales.Sending())
-	}
 	// A body past the retained limit is a preview of a larger one. The
 	// last-attempt row below carries the note when there is one; without
 	// a send the header does, beside the status.
 	previewLimited := d.response != nil && d.response.ResponseBodySize > maxBodyView
 	sum.limited = previewLimited && !d.sentSet
-	sum.checks = checksLabel(d)
-	passed := 0
-	for _, check := range d.composeTests {
-		if check.Pass {
-			passed++
-		}
+	if len(d.composeTests) > 0 {
+		passed, failed, skipped := d.checkCounts()
+		sum.checks = fmt.Sprintf("%d/%d", passed, len(d.composeTests))
+		sum.checksPassed = failed == 0 && skipped == 0
+		sum.checksFailed = failed > 0
 	}
-	sum.checksPassed = len(d.composeTests) > 0 && passed == len(d.composeTests)
-	sum.checksFailed = slices.ContainsFunc(d.composeTests, func(check request.TestResult) bool { return !check.Pass && !check.Skipped })
 	var saveResponse []action
 	if d.response != nil {
 		saveResponse = a.saveResponseActions(d, outcome)
@@ -2516,8 +2514,25 @@ func (a *app) requestResponsePane(t *ui.Theme, d *requestDocument, width float32
 		uikit.Tip(uikit.Meta(locales.RecordedRun(d.experimentID)).Style(style.Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceL))),
 			locales.RetainedResultFromThisExperiment())
 	}
-	if !d.composeWaiting && outcome != "" && outcome != "Response received" {
-		uikit.Caption(outcome).Style(style.TextColor(style.Palette.Warning), style.Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceL)))
+	if !d.composeWaiting && outcome == "Checks failed" && sum.checksFailed {
+		if d.responseTab == resViewTests {
+			uikit.Caption(locales.RunnerFailureChecks()).Style(style.TextColor(style.Palette.Danger), style.Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceL)))
+		} else {
+			uikit.LinkButton(locales.RunnerFailureChecks()).Style(style.TextColor(style.Palette.Danger), style.AlignSelf(style.Start)).OnClick(act(func() {
+				d.comparing, d.responseTab, d.checksFilter = false, resViewTests, checksFailed
+			}))
+		}
+	} else if !d.composeWaiting && outcome != "" && outcome != "Response received" {
+		label := outcome
+		switch outcome {
+		case "Network error":
+			label = locales.ReportNetwork()
+		case "Timed out":
+			label = locales.Timeout()
+		case "Cancelled":
+			label = locales.CancelledStatus()
+		}
+		uikit.Caption(label).Style(style.TextColor(style.Palette.Warning), style.Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceL)))
 	}
 	// One row says how the response relates to the draft: the last
 	// attempt opens from the left; the draft's state and a truncated body
@@ -2540,9 +2555,13 @@ func (a *app) requestResponsePane(t *ui.Theme, d *requestDocument, width float32
 				uikit.Caption(label).Style(style.SingleLine(true))
 			})
 			attempt.OnClick(act(func() { d.lastAttemptOpen = !d.lastAttemptOpen }))
-			// The row outlives the edit: what the draft no longer matches
-			// must show without remaking the response pane.
-			ui.Show(see(func() bool { return !reflect.DeepEqual(d.draft(), d.sent) }), func() {
+			ui.Show(see(func() bool {
+				// Saving assigns a library ID and a title. Neither edits the
+				// request, but moving collections can change inherited values.
+				draft := d.draft()
+				draft.ID, draft.Name = d.sent.ID, d.sent.Name
+				return !reflect.DeepEqual(draft, d.sent)
+			}), func() {
 				uikit.Caption(locales.DraftChangedNotSent()).Style(style.TextColor(style.Palette.Warning))
 			}, func() {
 				ui.Show(see(func() bool { return !d.composeWaiting }), func() {
@@ -2639,7 +2658,9 @@ func (a *app) sendFailurePanel(t *ui.Theme, d *requestDocument) {
 			ui.Show(seeing(func() bool { return switchable() && !a.inspectionConfig().AllowsUntrusted(f.host) }), func() {
 				uikit.SecondaryButton(locales.AllowUntrustedCertificateFor(f.host)).OnClick(act(func() { a.allowUntrustedHost(f.host) }))
 			})
-			ui.Show(seeing(func() bool { return switchable() && a.inspectionConfig().AllowsUntrusted(f.host) }), func() {
+			ui.Show(seeing(func() bool {
+				return transport && !requestURLNeedsHost(d.composeURL) && (!switchable() || a.inspectionConfig().AllowsUntrusted(f.host))
+			}), func() {
 				uikit.PrimaryButton(locales.SendAgain()).OnClick(act(func() { a.sendComposed() }))
 			})
 			a.sendFailureActions(d, f)
@@ -2697,18 +2718,27 @@ func (a *app) responseBody(t *ui.Theme, d *requestDocument) {
 		return
 	}
 	if d.response == nil && len(d.composeReplies) == 0 {
+		if !d.composeWaiting && d.sendOutcome == "" {
+			a.responseNextSteps(t, d)
+			return
+		}
 		ui.ScrollView().Style(style.Grow(1), style.MinHeight(0), style.Width(style.Fill)).Children(func() {
-			if !d.composeWaiting && d.sendOutcome == "" {
-				// Nothing has run yet: Postman shows the three actions
-				// alone, with no icon, heading or description repeating
-				// what they say.
-				a.responseNextSteps(t)
-				return
-			}
 			ui.Column().Style(style.Width(style.Fill), style.Height(style.Fill), style.Align(style.Center), style.Justify(style.Center), style.Padding(t.Space(uikit.SpaceXL)), style.Gap(t.Space(uikit.SpaceXS))).Children(func() {
 				if d.composeWaiting {
 					uikit.Spinner(locales.WaitingForRequestResult())
-					if budget := a.sendBudget(d.draft()); budget > 0 {
+					if !d.sentAt.IsZero() {
+						c := ui.Current()
+						elapsed := ui.NewSignal("")
+						var tick, cancel func()
+						tick = func() {
+							elapsed.Set(locales.ClientElapsedTime(c.Now().Sub(d.sentAt).Truncate(time.Second).String()))
+							cancel = c.After(time.Second, tick)
+						}
+						tick()
+						ui.OnCleanup(func() { cancel() })
+						uikit.Meta(elapsed.Get)
+					}
+					if budget := a.sendBudget(d.sent); budget > 0 {
 						uikit.Hint(locales.WaitingResponseTimeout(int(budget.Seconds())))
 					} else {
 						uikit.Hint(locales.WaitingForResponseNoRequest())
@@ -2759,19 +2789,7 @@ func (a *app) responseBody(t *ui.Theme, d *requestDocument) {
 			a.responsePreview(d, body)
 			return
 		}
-		if d.responseEditor != nil {
-			d.responseEditor.SoftWrap = !a.bodyNoWrap[0]
-		}
 		switch d.responseFormat() {
-		case "Raw":
-			if d.responseEditor == nil {
-				buf := editor.NewBuffer(body)
-				d.responseEditor = &editor.State{Buffer: buf, ReadOnly: true, NoScrollPastEnd: true, SoftWrap: true, Label: locales.ResponseBody()}
-			}
-			a.bodyMenu(d.responseEditor, outline.crumbs, outline.key, jsonCrumbSource{})
-			a.outlineEditor(d.responseEditor, outline, func() {
-				requestCodeEditor(d.responseEditor, &responseFocus)
-			})
 		case "Hex":
 			a.responseHex(d, body)
 		case "Base64":
@@ -2781,7 +2799,7 @@ func (a *app) responseBody(t *ui.Theme, d *requestDocument) {
 		default:
 			if d.responseEditor == nil {
 				value := jsontext.Value(body)
-				isJSON := value.Indent(jsontext.WithIndent("  ")) == nil
+				isJSON := d.responseFormat() != "Raw" && value.Indent(jsontext.WithIndent("  ")) == nil
 				if isJSON {
 					body = string(value)
 				}
@@ -2789,8 +2807,10 @@ func (a *app) responseBody(t *ui.Theme, d *requestDocument) {
 				if isJSON {
 					buf.SetLanguage(editor.LanguageNamed("json"))
 				}
-				d.responseEditor = &editor.State{Buffer: buf, ReadOnly: true, NoScrollPastEnd: true, Label: locales.ResponseBody()}
+				d.responseEditor = &editor.State{Buffer: buf, ReadOnly: true, NoScrollPastEnd: true, Label: locales.ResponseBody(),
+					RenderFindBar: func(bar ui.Element, find *editor.FindBar) { a.bodyFindBar(bar, find, 0) }}
 			}
+			d.responseEditor.SoftWrap = !a.bodyNoWrap[0]
 			a.bodyMenu(d.responseEditor, outline.crumbs, outline.key, jsonCrumbSource{})
 			a.outlineEditor(d.responseEditor, outline, func() {
 				requestCodeEditor(d.responseEditor, &responseFocus)
@@ -2808,20 +2828,51 @@ func (a *app) responseBody(t *ui.Theme, d *requestDocument) {
 			return
 		}
 		headers := d.response.ResponseHeader
+		query := ui.NewSignal("")
+		reveal := bound(&d.headerReveal)
+		matches := func() http.Header {
+			q := strings.ToLower(strings.TrimSpace(query.Get()))
+			if q == "" {
+				return headers
+			}
+			filtered := make(http.Header)
+			for name, values := range headers {
+				if strings.Contains(strings.ToLower(name), q) {
+					filtered[name] = values
+				} else if !sensitiveHeader(name) || reveal.Get() {
+					for _, value := range values {
+						if strings.Contains(strings.ToLower(value), q) {
+							filtered[name] = append(filtered[name], value)
+						}
+					}
+				}
+			}
+			return filtered
+		}
 		ui.Column().Style(style.Width(style.Fill), style.Height(style.Fill)).Children(func() {
 			ui.Row().Style(style.Padding(t.Space(uikit.SpaceM), t.Space(uikit.SpaceL)), style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
-				uikit.Meta(locales.ResponseHeadersCount(headerLineCount(headers))).Style(style.FontFeatures("tnum")).Style(style.Grow(1))
+				uikit.SearchField(query, locales.SearchResponseHeaders(), locales.SearchResponseHeaders(), false).Style(style.Grow(1), style.MinWidth(0))
+				uikit.Meta(func() string { return locales.ResponseHeadersCount(headerLineCount(matches())) }).Style(style.FontFeatures("tnum"))
 				if hasSensitiveHeader(headers) {
-					label := locales.Reveal()
-					if d.headerReveal {
-						label = locales.Hide()
-					}
-					uikit.Tip(uikit.CompactButton(label).Label(locales.RevealCredentials()), locales.CredentialsAreMaskedSoA()).
-						OnClick(act(func() { d.headerReveal = !d.headerReveal }))
+					ui.DynamicOn(reveal.Get, func(shown bool) {
+						label := locales.Reveal()
+						if shown {
+							label = locales.Hide()
+						}
+						uikit.Tip(uikit.CompactButton(label).Label(locales.RevealCredentials()), locales.CredentialsAreMaskedSoA()).
+							OnClick(func() { reveal.Set(!shown) })
+					})
 				}
 			})
-			ui.ScrollView().Style(style.Grow(1), style.MinHeight(0), style.Width(style.Fill)).Children(func() {
-				a.headerTable(headers, d.headerReveal, "sent-response", nil)
+			ui.Dynamic(func() {
+				rows, shown := matches(), reveal.Get()
+				if len(rows) == 0 {
+					uikit.Hint(locales.NoMatches()).Style(style.Padding(t.Space(uikit.SpaceL)))
+					return
+				}
+				ui.ScrollView().Style(style.Grow(1), style.MinHeight(0), style.Width(style.Fill)).Children(func() {
+					a.headerTable(rows, shown, "sent-response", nil)
+				})
 			})
 		})
 	case resViewCookies:
@@ -2833,19 +2884,23 @@ func (a *app) responseBody(t *ui.Theme, d *requestDocument) {
 				return
 			}
 			index := a.sentFlowIndex(d)
-			// A linked capture's timing view carries the total in its own
-			// header; the line above it is only for a send without one.
-			if index < 0 {
-				uikit.Body(locales.TotalMsBytes(d.response.Millis, humanBytes(d.response.Bytes)))
-			}
-			uikit.CompactButton(locales.InspectTimingInCapture()).Disabled(index < 0).OnClick(act(func() {
-				if index >= 0 {
-					a.inspectCapture(a.flows[index].id)
+			ui.Row().Style(style.Align(style.Center), style.Gap(t.Space(uikit.SpaceM))).Children(func() {
+				total := locales.ClientElapsedTime(responseDuration(d.response.Millis))
+				if index < 0 {
+					total = locales.TotalMsBytes(d.response.Millis, humanBytes(d.response.Bytes))
+				}
+				uikit.Meta(total).Style(style.Grow(1))
+				uikit.CompactButton(locales.InspectTimingInCapture()).Disabled(index < 0).OnClick(act(func() {
+					i := a.sentFlowIndex(d)
+					if i < 0 {
+						return
+					}
+					a.inspectCapture(a.flows[i].id)
 					a.syncDetail()
 					a.inspect.pane, a.inspect.ready = inspectorSplit, true
 					a.inspect.tab[1] = resViewTiming
-				}
-			}))
+				}))
+			})
 			if index < 0 {
 				uikit.Meta(locales.ThisSendSWireCapture())
 			} else {
@@ -2857,23 +2912,30 @@ func (a *app) responseBody(t *ui.Theme, d *requestDocument) {
 	}
 }
 
-// responseNextSteps is the response pane before anything has run: the three
-// actions a person takes from here, alone. Postman shows no icon or heading
-// above them, so the actions are the whole empty state.
-func (a *app) responseNextSteps(t *ui.Theme) {
-	ui.Column().Style(style.Width(style.Fill), style.Padding(t.Space(uikit.Space3XL), 0, 0, 0), style.Align(style.Center), style.Gap(t.Space(uikit.SpaceXS))).Children(func() {
-		step := func(label string, icon *ui.SVG, run func()) {
-			uikit.NextStepRow(label, icon).OnClick(act(run))
-		}
-		step(locales.ResponseEmptySend(), sendIcon, func() { a.sendComposed() })
-		step(locales.ResponseEmptySendCheck(), checkIcon, func() {
-			a.sendComposed()
-			if doc := a.requestDocument; doc != nil {
-				doc.composeTab = composeTabChecks
+func (a *app) responseNextSteps(t *ui.Theme, d *requestDocument) {
+	viewport := ui.ScrollView().Style(style.Grow(1), style.MinHeight(0), style.Width(style.Fill), style.Align(style.Center), style.Padding(t.Space(uikit.SpaceM)))
+	size := viewport.Size()
+	viewport.Children(func() {
+		ui.Column().Style(style.MinHeight(func() float32 { return max(0, size.Get().Height-2*t.Space(uikit.SpaceM)) }),
+			style.Width(style.Fill), style.MaxWidth(uikit.WidthWide+2*t.Space(uikit.SpaceM)), style.Justify(style.Center), style.Gap(t.Space(uikit.SpaceXS))).Children(func() {
+			ui.Row().Style(style.Align(style.Center), style.Gap(t.Space(uikit.SpaceM)), style.Padding(0, t.Space(uikit.SpaceM), t.Space(uikit.SpaceXS), t.Space(uikit.SpaceM))).Children(func() {
+				uikit.BodyStrong(locales.RequestActions())
+				ui.Box().Style(style.Grow(1), style.Height(uikit.HairlineWidth), style.Background(uikit.P.Border))
+			})
+			step := func(label string, icon *ui.SVG, id string) {
+				uikit.NextStepRow(label, icon, keybindingOf(id).keycap()).OnClick(func() { a.runAction(id) })
 			}
-		})
-		step(locales.ResponseEmptyCapture(), captureIcon, func() {
-			a.openPageTab(pageLive, tabOpen{})
+			ui.Show(seeing(func() bool { return a.page == pageRequest && d.protocol == "" && requestURLNeedsHost(d.composeURL) }), func() {
+				step(locales.FocusRequestURL(), lucide.Link2(), "view.primary")
+				step(locales.ImportCenter(), lucide.FileUp(), "collection.import")
+			}, func() {
+				step(locales.ResponseEmptySend(), sendIcon, "request.send")
+				uikit.NextStepRow(locales.ResponseEmptySendCheck(), checkIcon, "").OnClick(act(func() {
+					a.sendComposed()
+					d.composeTab = composeTabChecks
+				}))
+			})
+			step(locales.ResponseEmptyCapture(), captureIcon, "go.live")
 		})
 	})
 }
@@ -2926,11 +2988,7 @@ const (
 	checksSkipped
 )
 
-// checksView is the Checks tab: the counts as a filter above the results, and
-// the rerun action beside them. The filter is a view of the last send, so it
-// resets with the next one.
-func (a *app) checksView(t *ui.Theme, d *requestDocument) {
-	passed, failed, skipped := 0, 0, 0
+func (d *requestDocument) checkCounts() (passed, failed, skipped int) {
 	for _, result := range d.composeTests {
 		switch {
 		case result.Skipped:
@@ -2941,6 +2999,11 @@ func (a *app) checksView(t *ui.Theme, d *requestDocument) {
 			failed++
 		}
 	}
+	return passed, failed, skipped
+}
+
+func (a *app) checksView(t *ui.Theme, d *requestDocument) {
+	passed, failed, skipped := d.checkCounts()
 	labels := []string{
 		locales.AllChecks(len(d.composeTests)),
 		locales.PassedChecks(passed),
@@ -2952,15 +3015,24 @@ func (a *app) checksView(t *ui.Theme, d *requestDocument) {
 	if d.checksFilter >= len(labels) {
 		d.checksFilter = checksAll
 	}
+	filter := bound(&d.checksFilter)
+	query := ui.NewSignal("")
+	ui.Row().Style(style.Padding(t.Space(uikit.SpaceM), t.Space(uikit.SpaceL)), style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center), style.Wrap(true)).Children(func() {
+		uikit.SearchField(query, locales.SearchCheckResults(), locales.SearchCheckResults(), false).Style(style.Grow(1), style.Basis(uikit.WidthNarrow), style.MinWidth(0))
+		uikit.LinkButton(locales.EditChecks()).OnClick(act(func() { d.composeTab = composeTabChecks }))
+		uikit.LinkButton(locales.PostResponseScript()).OnClick(act(func() {
+			d.composeTab, d.scriptTab = composeTabScripts, 1
+		}))
+	})
 	ui.Row().Style(style.Height(uikit.HeightControl), style.Padding(0, t.Space(uikit.SpaceL)), style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
-		uikit.Segmented(bound(&d.checksFilter), labels...).Label(locales.Checks())
-		ui.Spacer()
+		uikit.TabStrip(func() { uikit.SubTabs(filter, "", labels...) }).Style(style.Grow(1), style.Height(style.Fill))
 		if failed > 0 {
-			uikit.Tip(uikit.CompactButton(locales.RerunFailed()).Style(style.Height(uikit.HeightControl)), locales.RerunFailedChecksTip()).
+			uikit.Tip(uikit.CompactButton(locales.SendAgain()).Style(style.Height(uikit.HeightControl)), locales.RerunFailedChecksTip()).
 				OnClick(act(func() { a.rerunFailedChecks() }))
 		}
 	})
-	ui.DynamicOn(seeing(func() int { return d.checksFilter }).Get, func(filter int) {
+	ui.Dynamic(func() {
+		kind, q := filter.Get(), strings.ToLower(strings.TrimSpace(query.Get()))
 		ui.ScrollView().Style(style.Grow(1), style.MinHeight(0), style.Padding(t.Space(uikit.SpaceM), t.Space(uikit.SpaceL)), style.Gap(t.Space(uikit.SpaceM))).Children(func() {
 			if len(d.composeTests) == 0 {
 				uikit.Hint(locales.NoAssertionsAddResponseChecks())
@@ -2968,14 +3040,18 @@ func (a *app) checksView(t *ui.Theme, d *requestDocument) {
 			}
 			shown := 0
 			for _, result := range d.composeTests {
-				if !checksFilterShows(filter, result) {
+				if !checksFilterShows(kind, result) || q != "" && !strings.Contains(strings.ToLower(result.Name), q) && !strings.Contains(strings.ToLower(result.Error), q) {
 					continue
 				}
 				testResultRow(result, a.openTestDiff)
 				shown++
 			}
 			if shown == 0 {
-				switch filter {
+				if q != "" {
+					uikit.Hint(locales.NoMatches())
+					return
+				}
+				switch kind {
 				case checksPassed:
 					uikit.Hint(locales.NoPassedChecks())
 				case checksFailed:

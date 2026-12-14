@@ -189,6 +189,71 @@ func TestChecksTabFiltersTheResultsByKind(t *testing.T) {
 	}
 }
 
+func TestChecksSearchAndPreviewKeepTheRecordedResults(t *testing.T) {
+	a := workspaceApp()
+	tt := newTester(t, a.view, 1440, 900)
+	openEditorResponse(t, tt, a)
+	d := a.requestDocument
+	d.composeTests = []request.TestResult{{Name: "Created", Pass: true}, {Name: "Title", Error: "missing field"}, {Name: "Optional", Pass: true, Skipped: true}}
+	d.sendOutcome = "Checks failed"
+	d.checks.Status = "200"
+	step(tt)
+	click := func(label string) {
+		t.Helper()
+		if err := tt.Click(label); err != nil {
+			t.Fatal(err)
+		}
+		step(tt)
+	}
+	if !tt.HasText("1/3") {
+		t.Fatal("skipped test counted as a pass")
+	}
+	click(locales.RunnerFailureChecks())
+	if !tt.HasText("✗ Title") || tt.HasText("✓ Created") {
+		t.Fatal("failure link did not isolate the failed check")
+	}
+	click(locales.AllChecks(3))
+	click(locales.SearchCheckResults())
+	tt.Type("MISSING")
+	step(tt)
+	if !tt.HasText("✗ Title") || tt.HasText("✓ Created") {
+		t.Fatal("search did not match the error alone")
+	}
+	click(locales.PassedChecks(1))
+	if !tt.HasText(locales.NoMatches()) {
+		t.Fatal("status filter ignored search")
+	}
+	click(locales.EditChecks())
+	click(locales.PreviewLastResponse())
+	if !tt.HasText("✗ Status equals 200 (received 201)") || !tt.HasText("1/3") || d.composeWaiting || len(d.composeTests) != 3 {
+		t.Fatal("preview did not stay separate from the last run")
+	}
+	d.checks.Status = "201"
+	step(tt)
+	if tt.HasText(locales.PreviewChecksOnly()) {
+		t.Fatal("stale preview survived an edit")
+	}
+	click(locales.PreviewLastResponse())
+	if !tt.HasText("✓ Status equals 201 (received 201)") {
+		t.Fatal("preview ignored revised status")
+	}
+	click(locales.PostResponseScript())
+	click(locales.InsertSnippet())
+	if err := chooseMenu(tt, locales.SnippetCheckStatus()); err != nil {
+		t.Fatal(err)
+	}
+	tt.Frame()
+	tt.Frame()
+	if d.composePost != "pm.test(\"Status code\", () => {\n  pm.response.to.have.status(200);\n});\n" || d.composePre != a.requests[0].Pre {
+		t.Fatalf("snippet insertion: phase %d, post length %d, buffer length %d, pre unchanged %t", d.scriptTab, len(d.composePost), len(d.postEditor.Buffer.String()), d.composePre == a.requests[0].Pre)
+	}
+	click(locales.PreRequest())
+	click(locales.InsertSnippet())
+	if tt.HasText(locales.SnippetCheckStatus()) || !tt.HasText(locales.SnippetAddRequestHeader()) {
+		t.Fatal("pre-request menu offered the wrong phase")
+	}
+}
+
 // A failed check says what it wanted and what came back, beneath its name.
 // The line is for failures only; a passing or skipped result stays one line.
 // An empty actual value reads as missing, and a JSON check keeps its Show

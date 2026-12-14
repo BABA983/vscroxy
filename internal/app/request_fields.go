@@ -89,12 +89,17 @@ func (a *app) paramsEditor(d *requestDocument, t *ui.Theme) {
 	revision := ui.NewSignal(0)
 	// The first mount reads a URL that no table has read yet; later edits
 	// elsewhere follow the same way, while an edit here marks the URL read.
-	if d.querySource != d.composeURL {
+	refresh := func() {
 		rows, err := queryRowsFor(d.composeURL, d.queryRows)
-		d.querySource, d.queryRows, d.queryError = d.composeURL, rows, ""
+		d.querySource, d.queryError = d.composeURL, ""
 		if err != nil {
 			d.queryError = err.Error()
+			return
 		}
+		d.queryRows = rows
+	}
+	if d.querySource != d.composeURL {
+		refresh()
 	}
 	first := true
 	ui.Watch(see(func() string { return d.composeURL }), func(v, _ string) {
@@ -105,28 +110,14 @@ func (a *app) paramsEditor(d *requestDocument, t *ui.Theme) {
 		if d.querySource == v {
 			return
 		}
-		rows, err := queryRowsFor(v, d.queryRows)
-		d.querySource, d.queryRows, d.queryError = v, rows, ""
-		if err != nil {
-			d.queryError = err.Error()
-		}
+		refresh()
 		revision.Set(revision.Peek() + 1)
 		changed()
 	})
 	ui.Show(seeing(func() bool { return d.queryError != "" }), func() {
 		uikit.ErrorText(see(func() string { return d.queryError }))
 	})
-	// Query params heads its table only when Path variables stands above it:
-	// on its own, the Params tab already says what the table holds.
-	queryCaption := ""
-	if len(d.pathRows) > 0 {
-		queryCaption = locales.QueryParams()
-	}
 	update := func() {
-		u, err := url.Parse(d.composeURL)
-		if err != nil {
-			return
-		}
 		encode := a.inheritance(d.composeCollection).InheritSettings(d.settings).EncodesURL()
 		var parts []string
 		for _, row := range d.queryRows {
@@ -134,20 +125,103 @@ func (a *app) paramsEditor(d *requestDocument, t *ui.Theme) {
 				continue
 			}
 			if encode {
-				parts = append(parts, url.QueryEscape(row.Name)+"="+url.QueryEscape(row.Value))
+				parts = append(parts, escapeQueryField(row.Name)+"="+escapeQueryField(row.Value))
 			} else {
 				parts = append(parts, row.Name+"="+row.Value)
 			}
 		}
-		u.RawQuery, u.ForceQuery = strings.Join(parts, "&"), false
-		d.composeURL = u.String()
+		// URL.String would escape authored templates such as {{baseUrl}}.
+		base, fragment, hasFragment := strings.Cut(d.composeURL, "#")
+		base, _, _ = strings.Cut(base, "?")
+		if len(parts) > 0 {
+			base += "?" + strings.Join(parts, "&")
+		}
+		if hasFragment {
+			base += "#" + fragment
+		}
+		d.composeURL = base
 		d.querySource = d.composeURL
 	}
 	ui.DynamicOn(see(revision.Get), func(int) {
-		a.requestFieldsEditor(&d.queryRows, fieldsOptions{collection: d.composeCollection, caption: queryCaption,
-			key: "parameter", focus: d.unicodeHandle, description: true, measure: &d.fieldTablePane, seen: &d.fieldTableWidth,
-			onChange: update}, locales.Parameter())
+		if d.queryError != "" {
+			return
+		}
+		bulk := ui.NewSignal(false)
+		ui.Show(bulk, func() {
+			ui.Row().Style(style.Align(style.Center)).Children(func() {
+				uikit.Small(locales.QueryParams())
+				ui.Spacer()
+				uikit.LinkButton(locales.KeyValueEdit()).OnClick(func() { bulk.Set(false) })
+			})
+			uikit.Hint(locales.BulkQueryHint())
+			previous := d.queryRows
+			text := bulkQueryText(previous)
+			seen := text
+			state := &editor.State{Buffer: editor.NewBuffer(text), NoScrollPastEnd: true, SoftWrap: true, Label: locales.BulkQueryEditor()}
+			followEditor(&text, &state, &seen, func() {
+				d.queryRows = bulkQueryRows(text, previous)
+				update()
+			})
+			requestCodeEditor(state)
+		}, func() {
+			caption := ""
+			if len(d.pathRows) > 0 {
+				caption = locales.QueryParams()
+			}
+			a.requestFieldsEditor(&d.queryRows, fieldsOptions{collection: d.composeCollection, caption: caption,
+				headerEnd: func() { uikit.LinkButton(locales.BulkEdit()).OnClick(func() { bulk.Set(true) }) },
+				key:       "parameter", focus: d.unicodeHandle, description: true, measure: &d.fieldTablePane, seen: &d.fieldTableWidth,
+				onChange: update}, locales.Parameter())
+		})
 	})
+}
+
+func escapeQueryField(text string) string {
+	var b strings.Builder
+	start := 0
+	for _, ref := range request.VariableRefs(text) {
+		b.WriteString(url.QueryEscape(text[start:ref.Start]))
+		b.WriteString(text[ref.Start:ref.End])
+		start = ref.End
+	}
+	b.WriteString(url.QueryEscape(text[start:]))
+	return b.String()
+}
+
+// Escape the line syntax, not URL data: a literal + stays a plus, and a
+// newline in a decoded value must never turn into another parameter.
+var bulkEscape = strings.NewReplacer("%", "%25", "\r", "%0D", "\n", "%0A")
+var bulkUnescape = strings.NewReplacer("%25", "%", "%0D", "\r", "%0A", "\n")
+
+func bulkQueryText(rows []request.Field) string {
+	lines := make([]string, len(rows))
+	for i, row := range rows {
+		key := strings.ReplaceAll(bulkEscape.Replace(row.Name), ":", "%3A")
+		if strings.HasPrefix(key, "//") {
+			key = "%2F" + key[1:]
+		}
+		if row.Disabled {
+			key = "//" + key
+		}
+		lines[i] = key + ":" + bulkEscape.Replace(row.Value)
+	}
+	return strings.Join(lines, "\n")
+}
+
+func bulkQueryRows(text string, previous []request.Field) []request.Field {
+	var rows []request.Field
+	for line := range strings.SplitSeq(text, "\n") {
+		line = strings.TrimSuffix(line, "\r")
+		if line == "" {
+			continue
+		}
+		line, disabled := strings.CutPrefix(line, "//")
+		key, value, _ := strings.Cut(line, ":")
+		key = strings.ReplaceAll(strings.ReplaceAll(key, "%3A", ":"), "%2F", "/")
+		rows = append(rows, request.Field{Name: bulkUnescape.Replace(key), Value: bulkUnescape.Replace(value), Disabled: disabled})
+	}
+	keepFieldDescriptions(rows, previous)
+	return rows
 }
 
 // queryRowsFor reads a URL's query rows in their written order and carries a
@@ -158,6 +232,30 @@ func queryRowsFor(raw string, previous []request.Field) ([]request.Field, error)
 	if err != nil {
 		return nil, err
 	}
+	return restoreFieldRows(rows, previous), nil
+}
+
+// Disabled rows aren't in the URL or header block. Keep their positions and
+// leave their descriptions out of the enabled occurrences of the same key.
+func restoreFieldRows(rows, previous []request.Field) []request.Field {
+	if !slices.ContainsFunc(previous, func(row request.Field) bool { return row.Disabled }) {
+		keepFieldDescriptions(rows, previous)
+		return rows
+	}
+	enabled := slices.DeleteFunc(slices.Clone(previous), func(row request.Field) bool { return row.Disabled })
+	keepFieldDescriptions(rows, enabled)
+	out := make([]request.Field, 0, len(rows)+len(previous)-len(enabled))
+	for _, row := range previous {
+		if row.Disabled {
+			out = append(out, row)
+		} else if len(rows) > 0 {
+			out, rows = append(out, rows[0]), rows[1:]
+		}
+	}
+	return append(out, rows...)
+}
+
+func keepFieldDescriptions(rows, previous []request.Field) {
 	descriptions := map[string][]string{}
 	for _, row := range previous {
 		descriptions[row.Name] = append(descriptions[row.Name], row.Description)
@@ -170,23 +268,20 @@ func queryRowsFor(raw string, previous []request.Field) ([]request.Field, error)
 		}
 		seen[name]++
 	}
-	return rows, nil
 }
 
 // parseQueryRows reads the URL's query pairs, preserving order, duplicates
 // and escapes. net/url's Query() sorts keys and loses that order.
 func parseQueryRows(raw string) ([]request.Field, error) {
-	u, err := url.Parse(raw)
-	if err != nil {
-		return nil, err
-	}
+	base, _, _ := strings.Cut(raw, "#")
+	_, query, _ := strings.Cut(base, "?")
 	var rows []request.Field
-	for part := range strings.SplitSeq(u.RawQuery, "&") {
+	for part := range strings.SplitSeq(query, "&") {
 		if part == "" {
 			continue
 		}
 		key, value, _ := strings.Cut(part, "=")
-		key, err = url.QueryUnescape(key)
+		key, err := url.QueryUnescape(key)
 		if err != nil {
 			return nil, err
 		}
@@ -325,10 +420,8 @@ func (a *app) requestFieldsEditor(rows *[]request.Field, opts fieldsOptions, nou
 		tableSize = opts.measure.Size()
 	}
 	paneSize := a.editorReqPane.Size()
-	showDescription := func() bool {
-		if !opts.description {
-			return false
-		}
+	type gridLayout struct{ description, contentType, compact bool }
+	layout := seeing(func() gridLayout {
 		tableWidth := float32(0)
 		if tableSize != nil {
 			tableWidth = tableSize.Get().Width
@@ -336,29 +429,36 @@ func (a *app) requestFieldsEditor(rows *[]request.Field, opts fieldsOptions, nou
 		if tableWidth == 0 {
 			tableWidth = paneSize.Get().Width - 2*t.Space(uikit.SpaceL)
 		}
+		grid := gridLayout{contentType: opts.contentType && a.showFieldContentTypes}
 		if tableWidth <= 0 {
-			return window.Get().Width >= uikit.WidthWide*6+uikit.HeightControl*2
+			grid.description = opts.description && window.Get().Width >= uikit.WidthWide*6+uikit.HeightControl*2
+			return grid
 		}
-		left := tableWidth - uikit.HeightControl - keyMin - valueMin - 2*cellInset
-		if opts.contentType && a.showFieldContentTypes {
+		left := tableWidth - 2*uikit.HairlineWidth - uikit.HeightControl - keyMin - valueMin - 2*cellInset
+		if grid.contentType {
 			left -= contentTypeMin + cellInset
 		}
-		return left >= uikit.WidthNarrow+cellInset
-	}
-	descriptionGrow, descriptionMin := float32(2), float32(uikit.WidthNarrow)
-	ui.DynamicOn(seeing(func() string {
-		// The Content type column is one of the table's columns, so the table
-		// is made again when the menu turns it on or off.
-		return fmt.Sprintf("%t|%t", showDescription(), a.showFieldContentTypes)
-	}).Get, func(string) {
-		showDescription := ui.Untrack(showDescription)
+		grid.compact = left < 0
+		grid.description = opts.description && left >= uikit.WidthNarrow+cellInset
+		return grid
+	})
+	ui.DynamicOn(layout.Get, func(grid gridLayout) {
+		// In a tight split let text truncate before clipping the row actions.
+		keyMin, valueMin, contentTypeMin := keyMin, valueMin, contentTypeMin
+		captionEnd, headerEnd := opts.captionEnd, opts.headerEnd
+		if grid.compact {
+			keyMin, valueMin, contentTypeMin = 0, valueMin-uikit.WidthPicker, 0
+			if headerEnd != nil {
+				captionEnd, headerEnd = headerEnd, nil
+			}
+		}
 		// The rows are made again when one is added or removed: a cell keeps
 		// the field it edits while the count is the same.
 		ui.DynamicOn(see(func() int { return len(*rows) }), func(int) {
 			columns := []uikit.KeyValueColumn{
 				{
 					Width: uikit.HeightControl,
-					Cell: func(row int, _, _ ui.Element) {
+					Cell: func(row int, line, _ ui.Element) {
 						if row < auto {
 							// A generated row has no switch: overriding it is the
 							// only way to make it the user's own.
@@ -366,6 +466,12 @@ func (a *app) requestFieldsEditor(rows *[]request.Field, opts fieldsOptions, nou
 						}
 						r := &(*rows)[row-auto]
 						on := ui.NewSignal(!r.Disabled)
+						line.Style(style.Dynamic(func() style.Attr {
+							if !on.Get() && !line.FocusWithin() {
+								return style.Opacity(0.6)
+							}
+							return style.Attr{}
+						}))
 						settingWatch(on, func(v bool) {
 							r.Disabled = !v
 							edit()
@@ -519,7 +625,7 @@ func (a *app) requestFieldsEditor(rows *[]request.Field, opts fieldsOptions, nou
 				},
 			}
 			contentTypeColumn := -1
-			if opts.contentType && a.showFieldContentTypes {
+			if grid.contentType {
 				contentTypeColumn = len(columns)
 				columns = append(columns, uikit.KeyValueColumn{
 					Title: locales.ContentType(), Grow: 1, MinWidth: contentTypeMin,
@@ -548,10 +654,10 @@ func (a *app) requestFieldsEditor(rows *[]request.Field, opts fieldsOptions, nou
 				})
 			}
 			descriptionColumn := -1
-			if showDescription {
+			if grid.description {
 				descriptionColumn = len(columns)
 				columns = append(columns, uikit.KeyValueColumn{
-					Title: locales.Description(), Grow: descriptionGrow, MinWidth: descriptionMin,
+					Title: locales.Description(), Grow: 2, MinWidth: uikit.WidthNarrow,
 					Cell: func(row int, _ ui.Element, cell ui.Element) {
 						if row < auto {
 							return
@@ -589,8 +695,8 @@ func (a *app) requestFieldsEditor(rows *[]request.Field, opts fieldsOptions, nou
 			uikit.KeyValueTable(uikit.KeyValueTableOptions{
 				Key:              "kv:" + cmp.Or(opts.key, noun),
 				Caption:          opts.caption,
-				CaptionEnd:       opts.captionEnd,
-				HeaderEnd:        opts.headerEnd,
+				CaptionEnd:       captionEnd,
+				HeaderEnd:        headerEnd,
 				Columns:          columns,
 				Rows:             func() int { return auto + len(*rows) },
 				KeyColumn:        1,
@@ -666,12 +772,6 @@ func cellBorder(t *ui.Theme, cell, field ui.Element, masked, revealed bool) {
 	}
 }
 
-// mergeHeaderRows puts the rows the block cannot carry back under the ones it
-// does, so switching to bulk edit and back keeps switched-off headers.
-func mergeHeaderRows(rows, off []request.Field) []request.Field {
-	return append(rows, off...)
-}
-
 // hasSecretHeader reports whether a table holds a value worth masking.
 func hasSecretHeader(rows []request.Field) bool {
 	return slices.ContainsFunc(rows, func(row request.Field) bool {
@@ -683,10 +783,11 @@ func hasSecretHeader(rows []request.Field) bool {
 // the block cannot carry.
 func toggleHeaderMode(d *requestDocument) {
 	if d.headerBulk {
-		d.headerRows, d.headerFor = mergeHeaderRows(parseHeaderRows(d.composeHeaders), d.headerOff), d.composeHeaders
+		d.headerBeforeBulk = nil
 	} else {
-		d.headerOff = slices.DeleteFunc(slices.Clone(d.headerRows), func(row request.Field) bool { return !row.Disabled })
-		d.composeHeaders, d.headerFor = headerRowsText(d.headerRows), headerRowsText(d.headerRows)
+		d.headerBeforeBulk = slices.Clone(d.headerRows)
+		d.composeHeaders = headerRowsText(d.headerRows)
+		d.headerFor = d.composeHeaders
 	}
 	d.headerBulk = !d.headerBulk
 }
@@ -881,7 +982,7 @@ func (a *app) headerEditor(d *requestDocument, t *ui.Theme) {
 	// bulk editor. The table's own edits write the block and mark it read.
 	revision := ui.NewSignal(0)
 	if d.headerFor != d.composeHeaders {
-		rows := parseHeaderRows(d.composeHeaders)
+		rows := restoreFieldRows(parseHeaderRows(d.composeHeaders), d.headerBeforeBulk)
 		d.headerRows = append(d.headerRows[:0], rows...)
 		d.headerFor = d.composeHeaders
 	}
@@ -896,7 +997,7 @@ func (a *app) headerEditor(d *requestDocument, t *ui.Theme) {
 		}
 		// Reuse the row slice so a live document's fields keep their
 		// addresses, and with them the variable handles keyed by them.
-		rows := parseHeaderRows(v)
+		rows := restoreFieldRows(parseHeaderRows(v), d.headerBeforeBulk)
 		d.headerRows = append(d.headerRows[:0], rows...)
 		d.headerFor = v
 		revision.Set(revision.Peek() + 1)
@@ -907,7 +1008,7 @@ func (a *app) headerEditor(d *requestDocument, t *ui.Theme) {
 			ui.Row().Style(style.Height(uikit.HeightControl), style.Align(style.Center)).Children(func() {
 				uikit.Small(locales.Headers()).Style(style.TextColor(style.Palette.Text))
 				ui.Spacer()
-				uikit.LinkButton(locales.BulkEdit()).OnClick(act(func() { a.toggleHeaderBulk(d) }))
+				uikit.LinkButton(locales.KeyValueEdit()).OnClick(act(func() { a.toggleHeaderBulk(d) }))
 			})
 			// The editor keeps the block verbatim; the marker reads the raw text
 			// rather than its soft-wrapped display.
@@ -946,11 +1047,13 @@ func (a *app) headerEditor(d *requestDocument, t *ui.Theme) {
 			return key
 		}), func(string) {
 			generated := a.generatedHeaders(d)
+			bulkEdit := func() {
+				uikit.LinkButton(locales.BulkEdit()).OnClick(act(func() { a.toggleHeaderBulk(d) }))
+			}
 			options := fieldsOptions{secret: true, description: true, collection: d.composeCollection, header: true,
-				measure: &d.fieldTablePane, seen: &d.fieldTableWidth, headerEnd: func() {
-					uikit.LinkButton(locales.BulkEdit()).OnClick(act(func() { a.toggleHeaderBulk(d) }))
-				}, key: "header", focus: d.unicodeHandle, filters: a.capturedHeaders(), onChange: write}
+				measure: &d.fieldTablePane, seen: &d.fieldTableWidth, key: "header", focus: d.unicodeHandle, filters: a.capturedHeaders(), onChange: write}
 			if len(generated) == 0 {
+				options.headerEnd = bulkEdit
 				a.requestFieldsEditor(&d.headerRows, options, locales.NounHeader())
 				return
 			}
@@ -958,6 +1061,8 @@ func (a *app) headerEditor(d *requestDocument, t *ui.Theme) {
 			ui.Column().Style(style.Width(style.Fill), style.Grow(1), style.MinHeight(0), style.Gap(t.Space(uikit.SpaceM))).Children(func() {
 				ui.Row().Style(style.Height(uikit.HeightControlSmall), style.Align(style.Center)).Children(func() {
 					a.autoHeadersChip(a.showAutoHeaders, see(func() int { return len(a.generatedHeaders(d)) }))
+					ui.Spacer()
+					bulkEdit()
 				})
 				if a.showAutoHeaders {
 					options.generated = generated
@@ -1102,61 +1207,52 @@ func (a *app) authEditor(d *requestDocument, t *ui.Theme) {
 				ui.Row().Style(style.Width(style.Fill), style.Align(style.Center)).Children(func() {
 					uikit.Label(locales.AuthType())
 					ui.Spacer()
-					// Back to the parent's auth, as Postman's undo at
-					// the Auth type label: shown while this request
-					// sets its own.
 					ui.Show(see(func() bool { return d.auth.Type != request.AuthInherit }), func() {
-						back := uikit.RowIconButton(locales.Inherited(), locales.Inherited(), lucide.Undo2())
+						back := uikit.LinkButton(locales.UseParentAuth())
 						back.OnClick(act(func() { d.auth.Type = request.AuthInherit }))
+					}, func() {
+						uikit.Badge(locales.Inherited(), t.TextMuted)
 					})
 				})
-				a.authTypeSelect(&d.auth, d.composeCollection, append([]string{request.AuthInherit}, authTypes...)).
-					Style(style.Width(style.Fill))
+				ui.DynamicOn(see(func() string { return a.resolvedAuthType(request.Auth{Type: request.AuthInherit}, d.composeCollection) }), func(string) {
+					a.authTypeSelect(&d.auth, d.composeCollection, append([]string{request.AuthInherit}, authTypes...)).Style(style.Width(style.Fill))
+				})
 				ui.DynamicOn(seeing(func() string { return a.resolvedAuthType(d.auth, d.composeCollection) }).Get, func(typeName string) {
 					if text := authHelpText(typeName); text != "" {
 						uikit.Hint(text)
 					}
 				})
-				uikit.Hint(locales.PreferVariablesOrVaultName())
+				ui.Show(see(func() bool { return d.auth.Type != request.AuthInherit && d.auth.Type != "None" }), func() {
+					uikit.Hint(locales.PreferVariablesOrVaultName())
+				})
 			})
 			ui.Column().Style(style.Grow(1), style.MinWidth(0), style.Gap(t.Space(uikit.SpaceM))).Children(func() {
-				// The chosen type names the form, and the inherited one names
-				// the type it resolves to and where it comes from.
+				// A parent edit can change the read-only fields without changing
+				// the type. Track the library revision, never credential values.
 				ui.DynamicOn(see(func() string {
-					if d.auth.Type == request.AuthInherit {
-						resolved, from := a.inheritance(d.composeCollection).InheritAuth(d.auth)
-						return "inherit:" + optionLabel(resolved.Type) + ":" + from
-					}
-					return d.auth.Type + ":" + optionLabel(d.auth.Type)
+					parent, from := a.inheritance(d.composeCollection).InheritAuth(request.Auth{Type: request.AuthInherit})
+					return d.auth.Type + ":" + optionLabel(parent.Type) + ":" + from + ":" + strconv.Itoa(a.requestGen)
 				}), func(key string) {
-					inherited := d.auth.Type == request.AuthInherit
-					resolved, from := a.inheritance(d.composeCollection).InheritAuth(d.auth)
-					shown, typeName := &d.auth, optionLabel(d.auth.Type)
-					if inherited {
-						shown, typeName = &resolved, optionLabel(resolved.Type)
-					}
-					ui.Row().Style(style.Gap(t.Space(uikit.SpaceS)), style.Align(style.Center)).Children(func() {
-						uikit.BodyStrong(typeName)
-						if inherited {
-							uikit.Badge(locales.Inherited(), t.TextMuted)
-						}
-					})
-					if inherited {
-						ui.Column().Disabled(true).Children(func() {
-							ui.Form(func() { a.authFieldRows(shown, d.composeCollection, &d.asapExpiryText, d.unicodeHandle) })
-						})
+					parent, from := a.inheritance(d.composeCollection).InheritAuth(request.Auth{Type: request.AuthInherit})
+					if d.auth.Type == request.AuthInherit {
 						text := locales.NoAuthSet()
 						if from != "" {
-							text = locales.UsesAuthFrom(resolved.Type, from)
+							text = locales.UsesAuthFrom(optionLabel(parent.Type), from)
 						}
-						ui.Row().Style(style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
+						ui.Column().Style(style.Gap(t.Space(uikit.SpaceXS)), style.Align(style.Start)).Children(func() {
 							uikit.Hint(text)
 							if path := cmp.Or(from, d.composeCollection); path != "" {
-								uikit.SecondaryButton(settingsLabel(path)).OnClick(act(func() { a.openFolder(path) }))
+								uikit.LinkButton(settingsLabel(path)).OnClick(act(func() { a.openFolder(path) }))
 							}
 						})
+						ui.Column().Disabled(true).Children(func() {
+							ui.Form(func() { a.authFieldRows(&parent, d.composeCollection, &d.asapExpiryText, d.unicodeHandle) })
+						})
 					} else {
-						ui.Form(func() { a.authFieldRows(shown, d.composeCollection, &d.asapExpiryText, d.unicodeHandle) })
+						if from != "" && parent.Type != "None" {
+							uikit.Hint(locales.AuthOverrideSource(optionLabel(parent.Type), from))
+						}
+						ui.Form(func() { a.authFieldRows(&d.auth, d.composeCollection, &d.asapExpiryText, d.unicodeHandle) })
 					}
 				})
 			})
@@ -1176,7 +1272,8 @@ func (a *app) authFields(auth *request.Auth, types []string, collection string, 
 	}
 	ui.Form(func() {
 		ui.Field(locales.TypeText(), func() {
-			a.authTypeSelect(auth, collection, types).Style(style.Width(uikit.WidthWide))
+			parent, _, _ := strings.CutLast(collection, "/")
+			a.authTypeSelect(auth, parent, types).Style(style.Width(uikit.WidthWide))
 		})
 		a.authFieldRows(auth, collection, asapExpiryText, focus...)
 	}).Style(style.Gap(t.Space(uikit.SpaceL)))
@@ -1888,51 +1985,34 @@ func (a *app) draftBodyView(d *requestDocument) {
 	}
 }
 
-// requestScriptsEditor is the request's Scripts tab: a narrow list of the two
-// scripts, the snippet menu under them as Postman keeps its snippets at the
-// side, and the chosen script's editor.
+// Keep the full pane width for code when a response is beside the request.
 func (a *app) requestScriptsEditor(d *requestDocument, t *ui.Theme) {
-	ui.DynamicOn(see(func() int { return d.scriptTab }), func(tab int) {
-		st := d.preEditor
-		if d.scriptTab == 1 {
-			st = d.postEditor
-		}
-		ui.Row().Style(style.Grow(1), style.Width(style.Fill), style.Height(style.Fill), style.MinHeight(0), style.Gap(0), style.Align(style.Start)).Children(func() {
-			ui.Column().Style(style.Width(160), style.NoShrink(true), style.MinHeight(0), style.Padding(0, t.Space(uikit.SpaceM)), style.Gap(t.Space(uikit.SpaceXS))).Children(func() {
-				for i, item := range []struct {
-					label   string
-					content string
-				}{
-					{locales.PreRequest(), d.composePre},
-					{locales.PostResponse(), d.composePost},
-				} {
-					row := uikit.RowButton(item.label).Style(style.Height(uikit.HeightGridRow), style.FontSize(uikit.Scaled(uikit.TextSmall)),
-						style.Padding(0, t.Space(uikit.SpaceM)), style.Justify(style.Start), style.TextColor(style.Palette.TextMuted),
-						style.Hover(style.Background(uikit.P.MutedHover)))
-					if d.scriptTab == i {
-						row.Style(style.Background(uikit.P.Accent), style.TextColor(style.Palette.Text))
-					}
-					row.OnClick(act(func() { d.scriptTab = i }))
-					row.Children(func() {
-						ui.Text(item.label).Style(style.FontSize(uikit.Scaled(uikit.TextSmall)), style.SingleLine(true))
-						if strings.TrimSpace(item.content) != "" {
-							ui.Box().Style(style.Width(uikit.DotSize), style.Height(uikit.DotSize), style.Radius(uikit.DotSize/2), style.Background(uikit.P.Success), style.NoShrink(true)).Label(locales.HasContent())
-						}
-					})
-				}
-				if st != nil {
-					// A quiet control under the list: the snippets belong to the
-					// script the list chose, and the code keeps its full width.
-					uikit.ToolbarSelect(locales.InsertSnippet(), scriptSnippetMenu(st, "request")).Label(locales.InsertSnippet()).
-						Style(style.Width(style.Fill), style.Justify(style.Start), style.Margin(0, 0, t.Space(uikit.SpaceM), 0), style.TextColor(style.Palette.TextMuted))
-				}
+	phase := bound(&d.scriptTab)
+	ui.Row().Style(style.Height(uikit.HeightControl), style.Align(style.Center), style.Gap(t.Space(uikit.SpaceS))).Children(func() {
+		uikit.TabStrip(func() {
+			ui.DynamicOn(seeing(func() [2]bool {
+				return [2]bool{strings.TrimSpace(d.composePre) != "", strings.TrimSpace(d.composePost) != ""}
+			}).Get, func(dots [2]bool) {
+				uikit.CountedTabsWithDots(phase, "", []string{locales.PreRequest(), locales.PostResponse()}, nil, dots[:])
 			})
-			ui.Box().Style(style.Width(uikit.HairlineWidth), style.Height(style.Fill), style.NoShrink(true), style.Background(uikit.P.Border))
-			ui.Box().Style(style.Grow(1), style.MinWidth(0), style.MinHeight(0), style.Height(style.Fill)).Children(func() {
-				a.requestScriptText(d)
-			})
-		})
+		}).Style(style.Grow(1), style.Height(style.Fill))
+		uikit.ToolbarSelect(locales.InsertSnippet(), func(m *ui.Menu) {
+			kind, field, st, text, seen := "pre", problemFieldPre, d.preEditor, &d.composePre, &d.preFor
+			if d.scriptTab == 1 {
+				kind, field, st, text, seen = "post", problemFieldPost, d.postEditor, &d.composePost, &d.postFor
+			}
+			scriptSnippetMenu(kind, func(snippet *editor.Snippet) {
+				// A menu edit can precede the editor's next selection event.
+				if st.InsertSnippet(snippet) {
+					*text = st.Buffer.String()
+					*seen = *text
+					d.unicodeHandle(field).Focus()
+					changed()
+				}
+			})(m)
+		}).Label(locales.InsertSnippet())
 	})
+	ui.DynamicOn(seeing(func() int { return d.scriptTab }).Get, func(int) { a.requestScriptText(d) })
 }
 
 // requestScriptText edits the pre-request or post-response script in the same
