@@ -246,60 +246,67 @@ func (a *app) jsonQueryModal() {
 
 // jsonQueryPanel is the query bar beside the JSON tree: the expression, its
 // results and saved queries, without leaving the tree.
-func (a *app) jsonQueryPanel(side int) {
+func (a *app) jsonQueryPanel(side int, narrow func() bool) {
 	c := ui.Current()
 	f, ok := a.current()
 	if !ok {
 		return
 	}
-	u := &a.treeQuery
+	u := &a.treeQuery[side]
+	ui.OnCleanup(u.job.stop)
+	if u.dialect == "" {
+		u.dialect, u.expression = "JSONPath", "$"
+	}
 	source := capturedInspectionBody(f, side)
 	if u.source != source {
 		u.job.stop()
 		u.source = source
 		u.job.result, u.job.problem = nil, ""
 	}
-	state := ui.NewSignal(uint64(0))
-	ui.Watch(modelRev.Get, func(_, _ uint64) {
-		if u.job.poll() {
-			state.Set(state.Peek() + 1)
-		}
-	})
+	state := inspectProgress(&u.job)
 	t := ui.Untrack(c.Theme)
-	panel := ui.Column().Style(s.MinHeight(0), s.Gap(t.Space(uikit.SpaceXS)), s.Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceM)), s.Background(uikit.P.Window),
+	panel := ui.ScrollView().Style(s.MinHeight(0), s.Gap(t.Space(uikit.SpaceXS)), s.Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceM)), s.Background(uikit.P.Window),
 		s.Width(func() s.Length {
-			if a.paneWidth() >= 620 {
+			if !narrow() {
 				return 300
 			}
 			return s.Fill
 		}))
 	panel.Children(func() {
 		dialect := bound(&u.dialect)
-		ui.Watch(dialect.Get, func(value, before string) {
-			if value == before {
-				return
+		expression := bound(&u.expression)
+		// Mounting the panel after a resize is not an edit.
+		previous := [2]string{u.dialect, u.expression}
+		ui.Watch(func() [2]string { return [2]string{dialect.Get(), expression.Get()} }, func(value, _ [2]string) {
+			if value != previous {
+				previous = value
+				u.job.stop()
+				u.job.result, u.job.problem = nil, ""
+				state.Set(state.Peek() + 1)
+				changed()
 			}
-			u.job.stop()
-			u.job.result, u.job.problem = nil, ""
-			state.Set(state.Peek() + 1)
-			changed()
 		})
 		ui.Row().Style(s.Gap(t.Space(uikit.SpaceXS)), s.Align(s.Center)).Children(func() {
 			uikit.Select(dialect, []string{"JSONPath", "jq"}).Label(locales.QueryDialect()).Style(s.Width(uikit.WidthNarrow))
 			ui.Spacer()
-			uikit.PrimaryButton(locales.RunQuery()).OnClick(act(a.runTreeQuery))
-		})
-		expression := bound(&u.expression)
-		ui.Watch(expression.Get, func(value, before string) {
-			if value == before {
-				return
-			}
-			u.job.stop()
-			u.job.result, u.job.problem = nil, ""
-			state.Set(state.Peek() + 1)
-			changed()
+			uikit.PrimaryButton(locales.RunQuery()).OnClick(act(func() {
+				a.runTreeQuery(u)
+				state.Set(state.Peek() + 1)
+			}))
 		})
 		uikit.Input(expression).Placeholder(locales.QueryPlaceholder()).Label(locales.Query()).Style(s.Font(uikit.FontMono), s.Width(s.Fill))
+		ui.DynamicOn(state.Get, func(uint64) {
+			switch {
+			case u.job.problem != "":
+				uikit.ErrorText(u.job.problem).Style(s.MaxLines(3))
+			case u.job.result != nil:
+				ui.Box().Style(s.Grow(1), s.MinHeight(3*uikit.HeightControl), s.Width(s.Fill)).Children(func() { requestCodeEditor(u.job.result) })
+			case u.job.answers != nil:
+				uikit.Hint(locales.RunningQuery())
+			default:
+				uikit.Hint(locales.RunToPreviewResults())
+			}
+		})
 		ui.Row().Style(s.Gap(t.Space(uikit.SpaceXS)), s.Align(s.Center)).Children(func() {
 			uikit.MenuSelect(cmp.Or(u.saved, locales.SavedQuery()), func(m *ui.Menu) {
 				for _, q := range a.queries {
@@ -327,24 +334,11 @@ func (a *app) jsonQueryPanel(side int) {
 		ui.Show(see(func() bool { return a.queriesProblem != "" }), func() {
 			uikit.ErrorText(see(func() string { return a.queriesProblem })).Style(s.MaxLines(3))
 		})
-		ui.Show(see(func() bool { return u.job.problem != "" }), func() {
-			uikit.ErrorText(see(func() string { return u.job.problem })).Style(s.MaxLines(3))
-		})
-		ui.DynamicOn(state.Get, func(uint64) {
-			if u.job.result != nil {
-				ui.Box().Style(s.Grow(1), s.MinHeight(80), s.Width(s.Fill)).Children(func() { requestCodeEditor(u.job.result) })
-			} else if u.job.answers != nil {
-				uikit.Hint(locales.RunningQuery())
-			} else {
-				uikit.Hint(locales.RunToPreviewResults())
-			}
-		})
 	})
 }
 
 // runTreeQuery runs the inline panel's expression on its immutable body.
-func (a *app) runTreeQuery() {
-	u := &a.treeQuery
+func (a *app) runTreeQuery(u *jsonQueryInspector) {
 	if u.source.text == "" && u.source.file == "" && u.source.size == 0 {
 		return
 	}

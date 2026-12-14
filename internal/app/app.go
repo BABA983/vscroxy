@@ -461,7 +461,7 @@ type app struct {
 	inspect                     inspectorState
 	decoder                     quickDecoder
 	jsonQuery                   jsonQueryInspector
-	treeQuery                   jsonQueryInspector
+	treeQuery                   [2]jsonQueryInspector
 	queries                     []savedQuery
 	queriesPath, queriesProblem string
 

@@ -85,6 +85,7 @@ type jsonBodyResult struct {
 type jsonReader struct {
 	key, body, contentType string
 	ready                  bool
+	queryOpen              bool
 	pending                bool
 	result                 jsonBodyResult
 	answers                chan jsonBodyResult
@@ -512,6 +513,7 @@ func (a *app) visibleJSON(side int) []jsonRow {
 
 // matchingJSON lists the leaves whose path or value contains the query.
 func matchingJSON(nodes []*jsonNode, query string) []jsonRow {
+	query = strings.ToLower(query)
 	var out []jsonRow
 	var walk func(nodes []*jsonNode, depth int)
 	walk = func(nodes []*jsonNode, depth int) {
@@ -520,7 +522,7 @@ func matchingJSON(nodes []*jsonNode, query string) []jsonRow {
 				walk(n.children, depth+1)
 				continue
 			}
-			if strings.Contains(strings.ToLower(nodePath(n)+" "+n.value), strings.ToLower(query)) {
+			if strings.Contains(strings.ToLower(nodePath(n)+" "+n.value), query) {
 				out = append(out, jsonRow{node: n, depth: depth})
 			}
 		}
@@ -963,26 +965,16 @@ func (a *app) bodySide(f flow, side int) {
 		}
 		return
 	}
-	if mode == bodyModeJSON || mode == bodyModeHex {
-		placeholder := locales.FilterJSONPaths()
-		if mode == bodyModeHex {
-			placeholder = locales.FilterHexRows()
-		}
+	switch mode {
+	case bodyModeHex:
+		placeholder := locales.FilterHexRows()
 		uikit.Tip(uikit.Input(bound(&a.bodyQuery[side])).Placeholder(placeholder).Label(locales.SearchBody()), placeholder).
 			Style(s.Height(uikit.HeightRow), s.Radius(uikit.RadiusControl), s.Margin(0, t.Space(uikit.SpaceL), t.Space(uikit.SpaceM)), s.Width(s.Fill))
-	}
-	// The filter and the open nodes decide which rows show: the pane is
-	// made anew as either changes, while the field above keeps the focus.
-	ui.DynamicOn(seeing(func() bodyRowsKey {
-		if mode != bodyModeJSON && mode != bodyModeHex {
-			return bodyRowsKey{}
-		}
-		return bodyRowsKey{filter: a.bodyQuery[side], expanded: a.jsonExpandRev[side], narrow: a.paneWidth() < 620}
-	}).Get, func(rows bodyRowsKey) {
-		switch mode {
-		case bodyModeJSON:
-			reader := a.jsonReaderFor(side, key, shown, f.contentType(side == 0))
-			if !reader.ready {
+		ui.DynamicOn(see(func() string { return a.bodyQuery[side] }), func(string) { a.hexBody(body, side) })
+	case bodyModeJSON:
+		reader := a.jsonReaderFor(side, key, shown, f.contentType(side == 0))
+		ui.DynamicOn(see(func() bool { return reader.ready }), func(ready bool) {
+			if !ready {
 				a.prettyBody(&a.jsonCrumbs[side], key, shown, side, reader)
 				return
 			}
@@ -991,36 +983,24 @@ func (a *app) bodySide(f flow, side int) {
 				a.prettyBody(&a.jsonCrumbs[side], key, shown, side, reader)
 				return
 			}
-			a.jsonBody(side, rows.narrow)
-		case bodyModeHex:
-			a.hexBody(body, side)
-		case bodyModeBase64:
-			a.base64Body(side, body)
-		case bodyModePreview:
-			a.previewBody(f, shown, side)
+			a.jsonBody(t, side)
+		})
+	case bodyModeBase64:
+		a.base64Body(side, body)
+	case bodyModePreview:
+		a.previewBody(f, shown, side)
+	default:
+		switch modes[mode] {
+		case "JavaScript", "CSS":
+			a.codeBody(f, shown, side, modes[mode])
+		case "Markdown":
+			a.markdownBody(f, shown, side)
+		case "Merged stream":
+			a.mergedBody(f, shown, side)
 		default:
-			switch modes[mode] {
-			case "JavaScript", "CSS":
-				a.codeBody(f, shown, side, modes[mode])
-			case "Markdown":
-				a.markdownBody(f, shown, side)
-			case "Merged stream":
-				a.mergedBody(f, shown, side)
-			default:
-				a.prettyBody(&a.jsonCrumbs[side], key, shown, side, a.jsonReaderFor(side, key, shown, f.contentType(side == 0)))
-			}
+			a.prettyBody(&a.jsonCrumbs[side], key, shown, side, a.jsonReaderFor(side, key, shown, f.contentType(side == 0)))
 		}
-	})
-}
-
-// bodyRowsKey is the filter a rows view reads and how many JSON nodes are
-// open: the rows are made anew as either changes.
-type bodyRowsKey struct {
-	filter   string
-	expanded int
-	// narrow says the tree and the query panel stack, rather than sit
-	// side by side.
-	narrow bool
+	}
 }
 
 // previewBody shows a body the way it is meant to be seen: an image at its
@@ -1302,35 +1282,75 @@ func (a *app) mergedBody(f flow, body string, side int) {
 	editor.View(a.mergedText[side]).Style(s.Grow(1))
 }
 
-func (a *app) jsonBody(side int, narrow bool) {
-	c := ui.Current()
-	t := ui.Untrack(c.Theme)
+func (a *app) jsonTreeToolbar(t *ui.Theme, side int) {
+	query := bound(&a.bodyQuery[side])
+	field, input := uikit.SearchFieldInput(query, locales.SearchBody(), locales.FilterJSONPaths(), false)
+	field.Style(s.Grow(1), s.MinWidth(0), s.Height(uikit.HeightControl))
+	ui.Show(func() bool { return query.Get() != "" }, func() {
+		uikit.RowIconButton(locales.Clear(), locales.Clear(), closeIcon).OnClick(func() { query.Set(""); input.Focus() })
+	}, func() {
+		uikit.RowIconButton(locales.ExpandJSONTree(), locales.ExpandJSONTree(), lucide.ChevronsUpDown()).OnClick(act(func() {
+			var expand func([]*jsonNode)
+			expand = func(nodes []*jsonNode) {
+				for _, n := range nodes {
+					if len(n.children) > 0 {
+						a.jsonExpanded[side][n.id] = true
+						expand(n.children)
+					}
+				}
+			}
+			expand(a.jsonTrees[side].roots)
+			a.jsonExpandRev[side]++
+		}))
+		uikit.RowIconButton(locales.CollapseAll(), locales.CollapseAll(), lucide.ChevronsDownUp()).OnClick(act(func() {
+			clear(a.jsonExpanded[side])
+			a.jsonExpandRev[side]++
+		}))
+	})
+}
+
+func (a *app) jsonBody(t *ui.Theme, side int) {
 	theme := uikit.EditorTheme(t)
+	panel := bound(&a.jsonReader[side].queryOpen)
+	bar := ui.Row().Style(s.Padding(0, t.Space(uikit.SpaceL), t.Space(uikit.SpaceXS)), s.Align(s.Center), s.Gap(t.Space(uikit.SpaceXS)))
+	size := bar.Size()
+	narrow := func() bool { return cmp.Or(size.Get().Width, a.paneWidth()) < 620 }
+	bar.Children(func() {
+		ui.Show(func() bool { return panel.Get() && narrow() }, func() {
+			uikit.LinkButton(locales.JsonTreeView()).OnClick(func() { panel.Set(false) })
+			ui.Spacer()
+		}, func() { a.jsonTreeToolbar(t, side) })
+		label := locales.InlineJSONQuery()
+		uikit.ToolbarButton(label, label, panel.Get).OnClick(func() { panel.Set(!panel.Peek()) }).Children(func() { uikit.Caption(label) })
+	})
 	if stop := a.jsonTrees[side].stop; stop != "" {
 		uikit.Meta(stop).Style(s.Padding(0, t.Space(uikit.SpaceL), t.Space(uikit.SpaceM)))
 	}
-	var rows []jsonRow
-	if a.bodyQuery[side] != "" {
-		rows = matchingJSON(a.jsonTrees[side].roots, a.bodyQuery[side])
-	} else {
-		rows = a.visibleJSON(side)
-	}
-	if len(rows) == 0 {
-		uikit.Hint(locales.NoMatches()).Style(s.Padding(t.Space(uikit.SpaceXL)))
-		return
-	}
-	if narrow {
-		ui.Column().Style(s.Grow(1), s.MinHeight(0), s.Overflow(s.Clip)).Children(func() {
-			ui.Column().Style(s.Grow(1), s.MinHeight(80)).Children(func() { a.jsonTree(side, rows, theme, t) })
-			ui.Box().Style(s.Height(200), s.Width(s.Fill)).Children(func() { a.jsonQueryPanel(side) })
+	ui.Row().Style(s.Grow(1), s.MinHeight(0), s.Align(s.Stretch), s.Overflow(s.Clip)).Children(func() {
+		ui.Show(func() bool { return !panel.Get() || !narrow() }, func() {
+			ui.Column().Style(s.Grow(1), s.MinWidth(0), s.MinHeight(0)).Children(func() {
+				type treeKey struct {
+					filter string
+					rev    int
+				}
+				ui.DynamicOn(see(func() treeKey {
+					return treeKey{a.bodyQuery[side], a.jsonExpandRev[side]}
+				}), func(key treeKey) {
+					var rows []jsonRow
+					if key.filter != "" {
+						rows = matchingJSON(a.jsonTrees[side].roots, key.filter)
+					} else {
+						rows = a.visibleJSON(side)
+					}
+					if len(rows) == 0 {
+						uikit.Hint(locales.NoMatches()).Style(s.Padding(t.Space(uikit.SpaceXL)))
+						return
+					}
+					a.jsonTree(side, rows, theme, t)
+				})
+			})
 		})
-		return
-	}
-	ui.Row().Style(s.Grow(1), s.MinHeight(0), s.Overflow(s.Clip)).Children(func() {
-		ui.Column().Style(s.Grow(1), s.MinWidth(0)).Children(func() {
-			a.jsonTree(side, rows, theme, t)
-		})
-		a.jsonQueryPanel(side)
+		ui.Show(panel.Get, func() { a.jsonQueryPanel(side, narrow) })
 	})
 }
 
@@ -1343,25 +1363,31 @@ func (a *app) jsonTree(side int, rows []jsonRow, theme *editor.Theme, t *ui.Them
 	constantColor := theme.Tokens[editor.TokenConstant].Color
 	uikit.DataListIndexed(len(rows), func(i int) {
 		row := rows[i]
-		ui.Row().Style(s.Gap(t.Space(uikit.SpaceM)), s.Padding(0, t.Space(uikit.SpaceL)), s.MinHeight(uikit.HeightRow), s.Align(s.Center)).Children(func() {
-			ui.Box().Style(s.Width(float32(row.depth) * 16))
-			if len(row.node.children) > 0 && a.bodyQuery[side] == "" {
+		ui.Row().Style(s.Gap(t.Space(uikit.SpaceXS)), s.Padding(0, t.Space(uikit.SpaceL)), s.MinHeight(uikit.HeightRow), s.Align(s.Center), s.Hover(s.Background(t.SurfaceHover))).Children(func() {
+			searching := a.bodyQuery[side] != ""
+			if !searching {
+				ui.Box().Style(s.Width(float32(min(row.depth, 8)) * uikit.IconInline))
+			}
+			if len(row.node.children) > 0 && !searching {
 				expanded := a.jsonExpanded[side][row.node.id]
-				arrow, action := "▸", locales.ExpandAction()
+				arrow, action := lucide.ChevronRight(), locales.ExpandAction()
 				if expanded {
-					arrow, action = "▾", locales.CollapseAction()
+					arrow, action = lucide.ChevronDown(), locales.CollapseAction()
 				}
 				label := locales.ToggleJSON(action, []string{locales.SideResponse(), locales.SideRequest()}[side], nodePath(row.node))
-				uikit.Tip(uikit.SecondaryButton(arrow).Label(label), label).Expanded(expanded).
-					Style(s.Width(uikit.HeightRow), s.Height(uikit.HeightRow), s.Padding(0)).
+				uikit.RowIconButton(label, label, arrow).Expanded(expanded).
 					OnClick(act(func() {
 						a.jsonExpanded[side][row.node.id] = !expanded
 						a.jsonExpandRev[side]++
 					}))
-			} else {
-				ui.Box().Style(s.Width(uikit.HeightRow))
+			} else if !searching {
+				ui.Box().Style(s.Width(uikit.HeightRowAction))
 			}
-			if row.node.key != "" {
+			if searching {
+				path := nodePath(row.node)
+				uikit.Tip(uikit.DataBody(path).Style(s.TextColor(keyColor), s.MaxWidth(s.Percent(60)), s.SingleLine(true)).Selectable(), path)
+				uikit.Hint(":")
+			} else if row.node.key != "" {
 				name := row.node.key
 				if a.jsonTrees[side].ndjson && row.depth == 0 {
 					if line, err := strconv.Atoi(name); err == nil {
@@ -1381,7 +1407,7 @@ func (a *app) jsonTree(side int, rows []jsonRow, theme *editor.Theme, t *ui.Them
 				if row.node.kind == "string" {
 					valueColor = stringColor
 				}
-				uikit.DataBody(row.node.value).Style(s.TextColor(valueColor), s.SingleLine(true))
+				uikit.Tip(uikit.DataBody(row.node.value).Style(s.TextColor(valueColor), s.SingleLine(true), s.MinWidth(0), s.Shrink(1)).Selectable(), row.node.value)
 			}
 		})
 	}).TrackScroll(bodyScrollState(&a.jsonScroll[side])).Style(s.Grow(1))

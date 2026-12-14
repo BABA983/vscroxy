@@ -1463,16 +1463,16 @@ func (a *app) requestBar(t *ui.Theme, d *requestDocument, more func(), compact b
 		field := ui.Row().Style(style.Grow(1), style.Height(uikit.HeightControl), style.Align(style.Center), style.MinWidth(0))
 		field.Disabled(see(func() bool { return d.protocol != "" && d.composeWaiting }))
 		uikit.FieldFace(field).Children(func() {
-			if !a.page.capture() {
+			if a.page.capture() {
+				uikit.MethodLabel(see(func() string { return d.composeMethod })).Style(style.Padding(0, t.Space(uikit.SpaceM)), style.MaxWidth(uikit.WidthNumber), style.NoShrink(true))
+			} else {
 				// The target is a protocol's menu or the method's field: the
 				// shape follows the document, not a binding.
 				ui.DynamicOn(seeing(func() string { return d.protocol }).Get, func(string) {
 					a.requestTargetControl(t, d)
 				})
-				// The method and the URL are one field, told apart by a rule
-				// that reads on the well: the panel hairline disappears there.
-				ui.Box().Style(style.Width(1), style.Height(18), style.Background(uikit.P.Faint.Alpha(0.35)))
 			}
+			ui.Box().Style(style.Width(uikit.HairlineWidth), style.Height(uikit.HeightBadge), style.Background(uikit.P.Faint.Alpha(0.35)))
 			ui.Show(see(func() bool { return d.protocol == "MCP" && d.mcpConfig.Transport == request.MCPTransportStdio }), func() {
 				ui.Row().Style(style.Grow(1), style.Height(uikit.HeightRow), style.Align(style.Center), style.Padding(0, t.Space(uikit.SpaceM))).Children(func() {
 					uikit.Meta(locales.StdioCommand(cmp.Or(d.mcpConfig.Command, locales.LocalCommand()))).Style(style.Font(uikit.FontMono), style.SingleLine(true))
@@ -2862,23 +2862,7 @@ func (a *app) responseBody(t *ui.Theme, d *requestDocument) {
 		query := ui.NewSignal("")
 		reveal := bound(&d.headerReveal)
 		matches := func() http.Header {
-			q := strings.ToLower(strings.TrimSpace(query.Get()))
-			if q == "" {
-				return headers
-			}
-			filtered := make(http.Header)
-			for name, values := range headers {
-				if strings.Contains(strings.ToLower(name), q) {
-					filtered[name] = values
-				} else if !sensitiveHeader(name) || reveal.Get() {
-					for _, value := range values {
-						if strings.Contains(strings.ToLower(value), q) {
-							filtered[name] = append(filtered[name], value)
-						}
-					}
-				}
-			}
-			return filtered
+			return matchingHeaders(headers, query.Get(), reveal.Get())
 		}
 		ui.Column().Style(style.Width(style.Fill), style.Height(style.Fill)).Children(func() {
 			ui.Row().Style(style.Padding(t.Space(uikit.SpaceM), t.Space(uikit.SpaceL)), style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {

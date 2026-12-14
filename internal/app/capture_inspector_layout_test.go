@@ -1,6 +1,7 @@
 package app
 
 import (
+	"net/http"
 	"slices"
 	"strings"
 	"testing"
@@ -9,6 +10,36 @@ import (
 	"github.com/baba983/vscroxy/locales"
 	"github.com/egoist/mygo/ui"
 )
+
+func TestCapturedHeaderSearchKeepsInspectorContext(t *testing.T) {
+	a := workspaceApp()
+	a.flows[0].reqHeader.Set("X-Route", "Northbound")
+	a.flows[0].respHeader["X-Edge"] = []string{"North", "South"}
+	a.flows[0].respHeader.Set("Set-Cookie", "session=north")
+	a.flows[0].resTrailer = http.Header{"X-End": {"Northern"}}
+	tt := newTester(t, a.view, 1280, 800)
+	step(tt)
+	before := a.inspect.tab
+	if err := tt.Click(locales.SearchCapturedHeaders()); err != nil {
+		t.Fatal(err)
+	}
+	step(tt)
+	tt.Type("NORTH")
+	step(tt)
+	if !tt.HasText("Northbound") || !tt.HasText("North") || !tt.HasText("Northern") || tt.HasText("South") || tt.HasText("Set-Cookie") {
+		t.Fatal("search must match individual visible lines across both sides and trailers")
+	}
+	tt.Type("zzz")
+	step(tt)
+	if !tt.HasText(locales.NoMatches()) {
+		t.Fatal("no feedback for an empty search result")
+	}
+	tt.Key(0, ui.KeyEscape)
+	step(tt)
+	if tt.HasText(locales.NoMatches()) || a.inspect.tab != before || a.query != "" || len(a.visible) != 2 {
+		t.Fatal("closing header search must leave both panes and the traffic filter alone")
+	}
+}
 
 // A scrolling inspector pane ends where its pane ends: the Settings form's
 // last row is reachable at the bottom of a focused inspector, not laid out

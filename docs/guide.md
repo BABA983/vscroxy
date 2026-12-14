@@ -1263,9 +1263,12 @@ headers are counted with a warning; Raw/Headers retains the original evidence.
 
 **Query JSON…** in either captured Body pane's options or a sent response's
 format menu opens a read-only JSONPath/jq query over the complete retained body,
-including a spill file, not just its preview. The JSON tree also carries an
-inline query bar beside it (below it in a narrow inspector) with the same
-expression and results, so a query can be tried without leaving the tree.
+including a spill file, not just its preview. For JSON responses, switch
+between **Pretty** and **JSON tree** beside the format menu. Expand or collapse
+all nodes, or search for a path or value. Matches show their full JSON Pointer;
+clearing the search restores the previous expansion. **JSONPath / jq** opens
+the query panel beside the tree, or in its place in a narrow pane. Click it
+again to return to the tree.
 Run/Cancel work off the UI thread; closing or replacing the query discards old
 answers. Editing a query clears its previous results. **Save** stores the name,
 dialect and expression in `~/.vscroxy/queries.json` (versioned, at most 200,

@@ -3886,6 +3886,42 @@ func (msgs Messages) FilterJSONPaths() string {
 	return Catalog.Format(msgs.locale, "filterJSONPaths", nil)
 }
 
+// JsonTreeView says "JSON tree"
+// in the language the app shows.
+func JsonTreeView() string {
+	return i18n.Say(func(l string) string { return In(l).JsonTreeView() })
+}
+
+// JsonTreeView says "JSON tree"
+// in the language of msgs.
+func (msgs Messages) JsonTreeView() string {
+	return Catalog.Format(msgs.locale, "jsonTreeView", nil)
+}
+
+// ExpandJSONTree says "Expand all JSON nodes"
+// in the language the app shows.
+func ExpandJSONTree() string {
+	return i18n.Say(func(l string) string { return In(l).ExpandJSONTree() })
+}
+
+// ExpandJSONTree says "Expand all JSON nodes"
+// in the language of msgs.
+func (msgs Messages) ExpandJSONTree() string {
+	return Catalog.Format(msgs.locale, "expandJSONTree", nil)
+}
+
+// InlineJSONQuery says "JSONPath / jq"
+// in the language the app shows.
+func InlineJSONQuery() string {
+	return i18n.Say(func(l string) string { return In(l).InlineJSONQuery() })
+}
+
+// InlineJSONQuery says "JSONPath / jq"
+// in the language of msgs.
+func (msgs Messages) InlineJSONQuery() string {
+	return Catalog.Format(msgs.locale, "inlineJSONQuery", nil)
+}
+
 // FindInBodyLabel says "Find in body"
 // in the language the app shows.
 func FindInBodyLabel() string {
@@ -14528,18 +14564,6 @@ func CapturedThrough(time_ string) string {
 // in the language of msgs.
 func (msgs Messages) CapturedThrough(time_ string) string {
 	return Catalog.Format(msgs.locale, "capturedThrough", map[string]any{"time": time_})
-}
-
-// CapturedAt says "Captured · {time}"
-// in the language the app shows.
-func CapturedAt(time_ string) string {
-	return i18n.Say(func(l string) string { return In(l).CapturedAt(time_) })
-}
-
-// CapturedAt says "Captured · {time}"
-// in the language of msgs.
-func (msgs Messages) CapturedAt(time_ string) string {
-	return Catalog.Format(msgs.locale, "capturedAt", map[string]any{"time": time_})
 }
 
 // CapturedRequests says "Captured requests"
@@ -39884,6 +39908,18 @@ func SearchMessagesPlaceholder() string {
 // in the language of msgs.
 func (msgs Messages) SearchMessagesPlaceholder() string {
 	return Catalog.Format(msgs.locale, "searchMessagesPlaceholder", nil)
+}
+
+// SearchCapturedHeaders says "Search original request and response headers"
+// in the language the app shows.
+func SearchCapturedHeaders() string {
+	return i18n.Say(func(l string) string { return In(l).SearchCapturedHeaders() })
+}
+
+// SearchCapturedHeaders says "Search original request and response headers"
+// in the language of msgs.
+func (msgs Messages) SearchCapturedHeaders() string {
+	return Catalog.Format(msgs.locale, "searchCapturedHeaders", nil)
 }
 
 // SearchResponseHeaders says "Search header names and values…"

@@ -495,8 +495,19 @@ func (a *app) responsePane(f flow) {
 				if tab == resViewBody {
 					more = append(more, a.bodyPaneActions(0)...)
 					if !captureBodyMissing(f) {
-						tools.view = func(compact bool) { a.bodyFormatView(t, 0, compact) }
-						tools.body = func() { a.capturedResponseBodyTools(f) }
+						tools.view = func(compact bool) {
+							a.bodyFormatView(t, 0, compact)
+							if !compact && jsonFamilyType(f.contentType(true)) && !f.bodyBinary(0, a.body) {
+								label, mode := locales.JsonTreeView(), bodyModeJSON
+								if pane.shown == "JSON" {
+									label, mode = locales.Pretty(), bodyModePretty
+								}
+								uikit.LinkButton(label).OnClick(act(func() {
+									a.bodyMode[0], a.bodyQuery[0] = mode, ""
+								}))
+							}
+						}
+						tools.body = func() { a.capturedResponseBodyTools(f, pane.shown == "JSON") }
 					}
 				}
 				a.responsePaneHeader(t, &a.inspect.tab[1], responseSummaryOf(t, f), more, tools)
@@ -1606,17 +1617,22 @@ func (a *app) responseViews(selected *int, raw bool, console bool) []action {
 // caller supplies only what its body can do; a nil one leaves its button out.
 type bodyToolsRow struct {
 	find, filter, copy, save func()
+	tree                     bool
 }
 
 // responseBodyTools draws the response body's tools at the end of its row:
 // wrap, filter, find, copy and save, as borderless 22-point icons. A tool
 // whose closure is nil stays in place, disabled, so the row keeps its shape.
 func (a *app) responseBodyTools(tools bodyToolsRow) {
-	bodyToolButton(locales.WrapBodyLines(), locales.WrapBodyLines(), lucide.TextWrap(), !a.bodyNoWrap[0], false, func() {
-		a.bodyNoWrap[0] = !a.bodyNoWrap[0]
-	})
+	if !tools.tree {
+		bodyToolButton(locales.WrapBodyLines(), locales.WrapBodyLines(), lucide.TextWrap(), !a.bodyNoWrap[0], false, func() {
+			a.bodyNoWrap[0] = !a.bodyNoWrap[0]
+		})
+	}
 	bodyToolButton(locales.QueryJson(), locales.QueryJson(), lucide.ListFilter(), false, tools.filter == nil, tools.filter)
-	bodyToolButton(locales.FindInText(), locales.FindInText(), searchIcon, false, tools.find == nil, tools.find)
+	if !tools.tree {
+		bodyToolButton(locales.FindInText(), locales.FindInText(), searchIcon, false, tools.find == nil, tools.find)
+	}
 	bodyToolButton(locales.CopyShownBody(), locales.CopyShownBody(), copyIcon, false, tools.copy == nil, tools.copy)
 	bodyToolButton(locales.SaveBody(), locales.SaveBody(), saveIcon, false, tools.save == nil, tools.save)
 }
@@ -1643,9 +1659,9 @@ func bodyToolButton[A ui.BoolValue](label, tip string, icon *ui.SVG, active A, d
 }
 
 // capturedResponseBodyTools are the body tools of a captured response.
-func (a *app) capturedResponseBodyTools(f flow) {
+func (a *app) capturedResponseBodyTools(f flow, tree bool) {
 	body := a.body
-	tools := bodyToolsRow{filter: func() { a.openJSONQuery(capturedInspectionBody(f, 0)) }}
+	tools := bodyToolsRow{tree: tree, filter: func() { a.openJSONQuery(capturedInspectionBody(f, 0)) }}
 	if a.bodyText[0] != nil {
 		tools.find = func() { a.bodyText[0].Run(editor.Find) }
 	}
@@ -2041,6 +2057,27 @@ func (a *app) headersSide(f flow, side int) {
 			})
 		})
 	})
+}
+
+// Match individual lines, never using a masked value to decide which rows appear.
+func matchingHeaders(headers http.Header, query string, reveal bool) http.Header {
+	q := strings.ToLower(strings.TrimSpace(query))
+	if q == "" {
+		return headers
+	}
+	filtered := make(http.Header)
+	for name, values := range headers {
+		if strings.Contains(strings.ToLower(name), q) {
+			filtered[name] = values
+		} else if reveal || !sensitiveHeader(name) {
+			for _, value := range values {
+				if strings.Contains(strings.ToLower(value), q) {
+					filtered[name] = append(filtered[name], value)
+				}
+			}
+		}
+	}
+	return filtered
 }
 
 // headerTable is the two-column grid Postman shows for headers: one row per

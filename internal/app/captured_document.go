@@ -2,6 +2,7 @@ package app
 
 import (
 	"cmp"
+	"net/http"
 	"slices"
 	"strconv"
 
@@ -190,9 +191,9 @@ func (a *app) editCapture(f flow) *requestDocument {
 // produced, with the actions that read or copy it.
 func (a *app) capturedHeader(t *ui.Theme, f flow, d *requestDocument) {
 	compact := a.inspectorWidth() < 600
-	source := locales.CapturedAt(f.at.Local().Format("15:04:05"))
-	if f.at.IsZero() {
-		source = locales.CapturedNumber(f.id)
+	source := locales.CapturedNumber(f.id)
+	if !f.at.IsZero() {
+		source += " · " + f.at.Local().Format("15:04:05")
 	}
 	if f.process != "" {
 		source += " · " + f.process
@@ -248,6 +249,9 @@ func (a *app) capturedHeader(t *ui.Theme, f flow, d *requestDocument) {
 				if f.conn.error != "" {
 					uikit.Tip(uikit.SecondaryButton(locales.Explain()), locales.DiagnoseThisConnection()).
 						OnClick(act(func() { a.openDiagnostics(&f, diagnoseMac) }))
+				}
+				if len(f.reqHeader)+len(f.respHeader)+len(f.reqTrailer)+len(f.resTrailer) > 0 {
+					a.capturedHeaderSearch(t, f)
 				}
 				copyLabel := locales.CopyAs()
 				if a.flowDrafts[f.id] != nil {
@@ -313,6 +317,53 @@ func (a *app) capturedHeader(t *ui.Theme, f flow, d *requestDocument) {
 				})
 			})
 		}
+	})
+}
+
+func (a *app) capturedHeaderSearch(t *ui.Theme, f flow) {
+	open := ui.NewSignal(false)
+	label := locales.SearchCapturedHeaders()
+	button := uikit.IconButton(label, label, searchIcon).OnClick(func() { open.Set(!open.Peek()) })
+	ui.Popover(button, open, func(panel ui.Element) {
+		query := ui.NewSignal("")
+		uikit.PopoverPanel(panel).Style(s.Width(min(2*uikit.WidthWide, a.windowWidth-2*t.Space(uikit.SpaceL))), s.Gap(t.Space(uikit.SpaceM)))
+		ui.Row().Style(s.Align(s.Center), s.Gap(t.Space(uikit.SpaceXS))).Children(func() {
+			field, input := uikit.SearchFieldInput(query, label, label, false)
+			field.Style(s.Grow(1), s.MinWidth(0))
+			input.Focus()
+			ui.Show(func() bool { return query.Get() != "" }, func() {
+				uikit.RowIconButton(locales.Clear(), locales.Clear(), closeIcon).OnClick(func() {
+					query.Set("")
+					input.Focus()
+				})
+			})
+		})
+		ui.DynamicOn(query.Get, func(q string) {
+			groups := []struct {
+				title string
+				rows  http.Header
+			}{
+				{locales.RequestHeaders(), f.reqHeader},
+				{locales.RequestHeaders() + " · " + locales.Trailers(), f.reqTrailer},
+				{locales.ResponseHeaders(), f.respHeader},
+				{locales.ResponseHeaders() + " · " + locales.Trailers(), f.resTrailer},
+			}
+			ui.ScrollView().Style(s.MaxHeight(13*uikit.HeightGridRow), s.Width(s.Fill), s.Padding(0, 0, t.Space(uikit.SpaceM), 0)).Children(func() {
+				found := false
+				for i, group := range groups {
+					rows := matchingHeaders(group.rows, q, false)
+					if len(rows) == 0 {
+						continue
+					}
+					found = true
+					uikit.BodyStrong(group.title + " · " + strconv.Itoa(headerLineCount(rows))).Style(s.Padding(t.Space(uikit.SpaceS), t.Space(uikit.SpaceL)))
+					a.headerTable(rows, false, "header-search-"+strconv.Itoa(i), nil)
+				}
+				if !found {
+					uikit.Hint(locales.NoMatches()).Style(s.Padding(t.Space(uikit.SpaceL)))
+				}
+			})
+		})
 	})
 }
 
