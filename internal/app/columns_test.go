@@ -164,6 +164,7 @@ func TestCaptureTableNarrowListGivesUpRemoteThenClient(t *testing.T) {
 		remote, client bool
 	}{
 		{700, false, true},
+		{640, false, false},
 		{520, false, false},
 	} {
 		a := workspaceApp()
@@ -177,6 +178,10 @@ func TestCaptureTableNarrowListGivesUpRemoteThenClient(t *testing.T) {
 		}
 		if !tt.HasText("Method") || !tt.HasText("Path") || !tt.HasText("Status") {
 			t.Errorf("at %d px: the columns that name a request gave way: %v", tc.width, tt.Texts())
+		}
+		duration, ok := tt.Find("Duration")
+		if !ok || duration.W < uikit.Scaled(80) || duration.X+duration.W > float32(tc.width) {
+			t.Errorf("at %d px: duration clipped: %v", tc.width, duration)
 		}
 	}
 }

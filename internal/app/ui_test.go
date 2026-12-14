@@ -2258,6 +2258,7 @@ func TestBodyTextFindKeepsContextAndCannotEditCapture(t *testing.T) {
 	a.flows[0].resBody = body
 	a.flows[0].respHeader.Set("Content-Type", "text/plain")
 	tt := newTester(t, a.view, 960, 700)
+	tt.Frame() // Resolve the measured layout before using the reader's coordinates.
 	bodyText, ok := tt.Find("Body text")
 	if !ok {
 		t.Fatal("no body text reader")
@@ -2303,6 +2304,7 @@ func TestBodyWarningsStayOutsideStructuredPayloadAndClipboard(t *testing.T) {
 	openResponseBody(a)
 	a.flows[0].resBody, a.flows[0].resError = `{"z":9007199254740993,"a":false}`, "transfer stopped"
 	tt := newTester(t, a.view, 960, 600)
+	tt.Frame() // Let the measured inspector choose its compact layout.
 	if !tt.HasText("… incomplete body: transfer stopped") {
 		t.Fatal("capture error was hidden")
 	}
@@ -2479,7 +2481,9 @@ func TestResponseHeaderShowsTheExchangeWithoutInventingAStatus(t *testing.T) {
 			a := snapshotApp()
 			a.flows[0].status, a.flows[0].conn.error = tc.status, tc.failure
 			a.flows[0].millis, a.flows[0].bytes = 1242, 1843
-			tt := newTester(t, a.view, 960, 800)
+			// The full-width response has room for the reason, time and size.
+			tt := newTester(t, a.view, 880, 800)
+			step(tt)
 			if tc.title != "" {
 				if _, ok := tt.Find("Response result"); !ok || !tt.HasText("1.24 s") || !tt.HasText("1.80 KB") {
 					t.Fatalf("missing response header: %q", tt.Texts())
@@ -4415,6 +4419,7 @@ func TestCaptureDraftComparisonKeepsTheTrafficContextAndLastSend(t *testing.T) {
 		if err := chooseMenu(tt, "Compare with source"); err != nil {
 			t.Fatal(err)
 		}
+		step(tt)
 	}
 	waitForResponse := func() {
 		t.Helper()
@@ -4458,7 +4463,9 @@ func TestCaptureDraftComparisonKeepsTheTrafficContextAndLastSend(t *testing.T) {
 	tt.Key(ui.Cmd, ui.Key2)
 	tt.Key(ui.Cmd, ui.Key1)
 	step(tt)
-	if a.requestDocument != nil || !tt.HasText("Original capture") || !tt.HasText("503 Service Unavailable") || !tt.HasText("Last sent 200") || tt.HasText("Back to response") {
+	// In the narrow column the status pill shows only the code. Check the
+	// response result specifically, since the traffic table also says 503.
+	if a.requestDocument != nil || !tt.HasText("Original capture") || !strings.Contains(strings.Join(tt.Texts(), " "), "Response result 503 ") || !tt.HasText("Last sent 200") || tt.HasText("Back to response") {
 		t.Fatalf("Live did not return to the original: %v", tt.Texts())
 	}
 	tt.Key(ui.Cmd|ui.Alt, ui.KeyU)
@@ -6929,13 +6936,60 @@ func TestSplitDoubleClickRestoresInspectorSplitters(t *testing.T) {
 	}
 }
 
+func TestShortInspectorShowsResponseAndRestoresSplit(t *testing.T) {
+	a := workspaceApp()
+	a.tablePercent, a.inspect.percent = 44, 41
+	a.flows[1].status, a.flows[1].resBody = 503, `{"status":503,"path":"/login"}`
+	tt := newTester(t, a.view, 1460, 974)
+	click := func(label string) {
+		t.Helper()
+		if err := tt.Click(label); err != nil {
+			t.Fatal(err)
+		}
+		step(tt)
+	}
+	click("api.example.com/login")
+	click("Stacked layout")
+	checkColumns := func() {
+		t.Helper()
+		req, resp := a.editorReqPane.Bounds(), a.inspectorRespPane.Bounds()
+		if req.W <= 0 || resp.W <= 0 || req.X+req.W > resp.X || req.Y != resp.Y || tt.HasText("Request and response") {
+			t.Fatalf("bottom inspector should show both sides in columns: request %v, response %v", req, resp)
+		}
+	}
+	checkColumns()
+	click("Side by side layout")
+	tt.Resize(960, 800)
+	step(tt)
+	checkColumns()
+	tt.Resize(880, 800)
+	step(tt)
+	if !tt.HasText("Response pane: Body") || tt.HasText("Request pane: Headers") || a.inspectorRespPane.Bounds().H < 5*uikit.HeightRow {
+		t.Fatalf("short inspector left too little room for the response: %v", a.inspectorRespPane.Bounds())
+	}
+	click("Request")
+	if !tt.HasText("Request pane: Headers") || tt.HasText("Response pane: Body") {
+		t.Fatal("switching to the request did not replace the response")
+	}
+	click("Response")
+	click("Response pane: Timing")
+	click("Focus inspector")
+	click("Back to list")
+	tt.Resize(1460, 974)
+	step(tt)
+	if !tt.HasText("Request pane: Headers") || !tt.HasText("Response pane: Timing") || a.inspect.tab[1] != resViewTiming || a.pickedID != 2 || a.inspect.percent != 41 || a.tablePercent != 44 {
+		t.Fatal("returning to the wide split lost the selected exchange, tab or divider")
+	}
+}
+
 // The stacked inspector keeps its draggable divider, but the request side
 // stops at the height its header, tab row and one row need. The split clamps
 // the stored share every frame, whichever edge it is dragged toward.
 func TestStackedInspectorSplitStopsAtTheRequestMinimum(t *testing.T) {
 	a := workspaceApp()
+	a.tablePercent = 44 // Leave enough height for both panes and the divider.
 	a.picked = 0
-	tt := newTester(t, a.view, 960, 1100)
+	tt := newTester(t, a.view, 880, 1100)
 	tt.Frame()
 	tt.Frame()
 	height := func() float32 {

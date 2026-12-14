@@ -4079,7 +4079,7 @@ func (a *app) trafficTableFor(t *ui.Theme, view *captureView) {
 	fit := func() uint32 {
 		width := available()
 		var mask uint32
-		for i, threshold := range []float32{900, 860, 740, 636} {
+		for i, threshold := range []float32{900, 860, 740, 650, 540} {
 			if width >= uikit.Scaled(threshold) {
 				mask |= 1 << i
 			}
@@ -4190,8 +4190,21 @@ func (a *app) trafficTableAt(t *ui.Theme, width float32, view *captureView) {
 			}
 		}
 	}
-	if !fitAt(636) {
+	if !fitAt(650) {
 		cols = slices.DeleteFunc(cols, func(col ui.TableColumn) bool { return col.ID == "client" })
+	}
+	// Leave room for the path and the right-aligned duration in a split list.
+	if !fitAt(540) {
+		for i := range cols {
+			switch cols[i].ID {
+			case "host":
+				cols[i].Width = uikit.Scaled(100)
+			case "status", "method":
+				cols[i].Width = uikit.Scaled(64)
+			case "duration":
+				cols[i].Width = uikit.Scaled(80)
+			}
+		}
 	}
 	for _, cc := range a.customColumns {
 		w := float32(150)

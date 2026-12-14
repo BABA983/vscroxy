@@ -218,7 +218,7 @@ func TestCapturedExampleRefusesIncompleteBinaryAndConflictingWrites(t *testing.T
 // one ends at its 12-point padding.
 func TestCapturedHeaderRhythm(t *testing.T) {
 	near := func(a, b float32) bool { return math.Abs(float64(a-b)) < 0.01 }
-	for _, width := range []int{1280, 960} {
+	for _, width := range []int{1280, 960, 880} {
 		for _, matched := range []bool{false, true} {
 			t.Run(fmt.Sprintf("%d/matched=%v", width, matched), func(t *testing.T) {
 				a := workspaceApp()
@@ -254,12 +254,19 @@ func TestCapturedHeaderRhythm(t *testing.T) {
 				} else if !near(urlRow.Y, head.Y+head.H+4) {
 					t.Errorf("URL row starts %.1f below the header, want 4", urlRow.Y-(head.Y+head.H))
 				}
-				tab, ok := tt.Find(locales.RequestPaneName())
-				if !ok {
-					t.Fatalf("no request tab row: %v", tt.Texts())
+				label := locales.RequestPaneName()
+				gap := float32(8)
+				if width == 880 {
+					// The compact inspector centers its side switch in the tab row.
+					label = locales.RequestAndResponse()
+					gap += 4
 				}
-				if !near(tab.Y, urlRow.Y+urlRow.H+8) {
-					t.Errorf("request tab row starts %.1f below the URL row, want 8", tab.Y-(urlRow.Y+urlRow.H))
+				tab, ok := tt.Find(label)
+				if !ok {
+					t.Fatalf("no %s row: %v", label, tt.Texts())
+				}
+				if !near(tab.Y, urlRow.Y+urlRow.H+gap) {
+					t.Errorf("%s starts %.1f below the URL row, want %.1f", label, tab.Y-(urlRow.Y+urlRow.H), gap)
 				}
 			})
 		}

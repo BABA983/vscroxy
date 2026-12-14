@@ -351,11 +351,16 @@ func (a *app) inspectorWidth() float32 {
 	return width
 }
 
-// sidesStacked reports whether the request goes above the response. Beside
-// the list the inspector is a narrow column, and two panes side by side would
-// be too narrow to read a URL in, so they stack; below the list or filling
-// the window it is wide enough for the design's 5:6 split.
+// Below the traffic list, height is scarce. The shared URL bar spans both
+// panes, so the request and response can sit alongside each other sooner.
+func (a *app) inspectorBelowList() bool {
+	return a.page.capture() && !a.workbench.sideBySide && !a.inspectorInWindow
+}
+
 func (a *app) sidesStacked() bool {
+	if a.inspectorBelowList() {
+		return a.inspectorWidth() < 680
+	}
 	return a.inspectorWidth() <= 760
 }
 
@@ -377,35 +382,43 @@ func (a *app) splitInspector(f flow) {
 		}
 		percent, reset = &a.inspect.protobufPercent, 25
 	}
-	if a.sidesStacked() {
-		a.stackedSplitKey(key, percent, reset, &a.inspectorReqPane, &a.inspectorRespPane, request, response)
-		return
-	}
-	uikit.SplitPercent(bound(percent), request, response).Reset(reset).Style(s.Grow(1), s.MinHeight(0)).Key(key)
+	a.exchangePanes(key, percent, reset, request, response)
 }
 
-// stackedSplitKey is stackedSplit for a split of the caller's key, as the
-// debugging screen's request and response panes. The panes' own minimum
-// heights keep the divider from closing either of them; the stored share is
-// what the reader left it at.
-func (a *app) stackedSplitKey(key string, percent *float32, reset float32, req, resp *ui.Element, request, response func()) {
-	// Each pane keeps the room for its header and table, and the share
-	// moves the divider only between those floors. A window too short for
-	// both lets the share decide alone, so neither header leaves it. The
-	// floors wait for the first measure too: a split's first layout has no
-	// room to take its share of, so the request's floor alone would push
-	// the response out of the window.
-	split := uikit.SplitVerticalPercent(bound(percent), request, response).Reset(reset)
-	split.Element.Style(s.Grow(1), s.MinHeight(0)).Key(key)
-	size := split.Element.Size()
-	ui.Watch(func() bool {
-		return size.Get().Height >= requestPaneMinHeight+responsePaneMinHeight
-	}, func(fits, _ bool) {
-		limits := ui.SplitLimits{}
-		if fits {
-			limits = ui.SplitLimits{FirstMin: requestPaneMinHeight, SecondMin: responsePaneMinHeight}
-		}
-		split.Limits(limits)
+// Measure the space left after the URL, saved link and capture tools. A short
+// inspector shows one side at a time without writing back a cramped split.
+func (a *app) exchangePanes(key string, percent *float32, reset float32, request, response func()) {
+	t := ui.Current().Theme()
+	area := ui.Column().Style(s.Grow(1), s.MinHeight(0), s.Width(s.Fill))
+	size := area.Size()
+	area.Children(func() {
+		ui.DynamicOn(seeing(a.sidesStacked).Get, func(stacked bool) {
+			if !stacked {
+				uikit.SplitPercent(bound(percent), request, response).Reset(reset).Style(s.Grow(1), s.MinHeight(0)).Key(key)
+				return
+			}
+			ui.DynamicOn(func() bool {
+				h := size.Get().Height
+				// Allow for the format toolbar and two lines of body text.
+				return h > 0 && h < requestPaneMinHeight+responsePaneMinHeight+2*uikit.HeightRow
+			}, func(compact bool) {
+				if !compact {
+					split := uikit.SplitVerticalPercent(bound(percent), request, response).Reset(reset)
+					split.Element.Style(s.Grow(1), s.MinHeight(0)).Key(key)
+					split.Limits(ui.SplitLimits{FirstMin: requestPaneMinHeight, SecondMin: responsePaneMinHeight})
+					return
+				}
+				side := ui.NewSignal(1)
+				ui.Row().Style(s.Height(uikit.HeightTabs), s.Align(s.Center), s.Padding(0, t.Space(uikit.SpaceL)), s.NoShrink(true)).Children(func() {
+					uikit.Segmented(side, locales.Request(), locales.Response()).Label(locales.RequestAndResponse())
+					ui.Spacer()
+					if !a.workbench.focused && !a.inspectorDetached {
+						a.actionButton("view.focus-inspector", locales.FocusInspector())
+					}
+				})
+				ui.TabPanels(side, request, response).Style(s.Overflow(s.Clip))
+			})
+		})
 	})
 }
 
@@ -747,7 +760,7 @@ func (a *app) requestPaneHeader(t *ui.Theme, selected *int, d *requestDocument, 
 	// view on screen. The old partial More left the reader with some tabs and
 	// a menu whose contents moved with the pane's width; this replaces it at
 	// the narrow end instead of cutting the row into pieces.
-	narrow := width > 0 && width < uikit.WidthWide+uikit.WidthPicker-uikit.HeightControl &&
+	narrow := !a.inspectorBelowList() && width < uikit.WidthWide+uikit.WidthPicker-uikit.HeightControl &&
 		a.contentWidth() < 3*uikit.WidthWide+uikit.WidthField/2
 	if width > 0 && (narrow || paneRoomFor(width, "", false, coreLabels, coreCounts, coreDots, 0).left < 0) {
 		a.collapsedRequestTabs(t, selected, all, baseExtra, tools.format)

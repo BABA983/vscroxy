@@ -389,19 +389,7 @@ func (a *app) capturedDocument(t *ui.Theme, f flow, d *requestDocument) {
 				}
 				a.responsePane(f)
 			}
-			ui.DynamicOn(seeing(func() bool { return a.sidesStacked() }).Get, func(stacked bool) {
-				if stacked {
-					resp := &a.inspectorRespPane
-					if sent {
-						resp = &a.editorRespPane
-					}
-					a.stackedSplitKey(key, percent, reset, &a.editorReqPane, resp, request, response)
-					return
-				}
-				split := uikit.SplitPercent(bound(percent), request, response)
-				split.Reset(reset)
-				split.Key(key).Style(s.Grow(1), s.MinHeight(0))
-			})
+			a.exchangePanes(key, percent, reset, request, response)
 		})
 	})
 }

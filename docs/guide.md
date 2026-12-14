@@ -372,9 +372,8 @@ fragment.
   dialog and tab chrome.
 - `shell.go`: the window's own title bar, the workspace switch, the proxy
   indicator, the rare menus and the footer each workspace shares.
-- `inspector.go`: the inspector under the traffic: one summary line, then the
-  request and the response side by side, each with its own tabs, and the
-  exchange-wide Diff, Connection and Messages views one click away.
+- `inspector.go`: the traffic inspector adapts the request and response panes
+  to the available space. Diff, Connection and Messages cover the whole exchange.
 - `sessions.go` / `sessions_ui.go`: historical session tabs, immutable payloads,
   annotations, cross-session comparison and deletion.
 - `export.go`: shared Postman, HAR and session export redaction options.
@@ -3666,6 +3665,13 @@ Neither action sends a request. The draft keeps the complete decoded UTF-8
 payload and duplicate headers, minus encoding and framing headers. Incomplete
 content, non-UTF-8 bodies, trailers and tunnels stay read-only. **Edit request**
 loads a body kept on disk.
+
+With the traffic list above the inspector, the request appears on the left
+and the response on the right. If the inspector is too narrow, the panes
+stack or, when space is also short, switch to **Request** and **Response**
+tabs with the response shown first. **Focus inspector** (Cmd/Ctrl+Shift+Enter)
+gives the exchange the full workspace.
+Use the same shortcut or **Back to list** to return to the selected row.
 
 After an in-place edit, choose **Original capture** to see the recorded request
 and response together. Returning to the row or to **Live** also shows the

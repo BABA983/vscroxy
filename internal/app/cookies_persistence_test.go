@@ -730,11 +730,14 @@ func TestRequestCookiesViewShowsCapturedCookieHeader(t *testing.T) {
 	a := workspaceApp()
 	a.flows[0].reqHeader["Cookie"] = []string{"sid=request-one; theme=paper"}
 	a.inspect.ready, a.inspect.tab[0], a.inspect.tab[1] = true, composeTabCookies, resViewBody
-	// The window is tall enough for the inspector's detail to show both of
-	// its panes; the width stays narrow, which is what the row is about.
-	tt := newTester(t, a.view, 960, 1000)
+	// The compact inspector opens on the response. Switching sides must
+	// preserve the request's selected Cookies tab.
+	tt := newTester(t, a.view, 880, 1000)
 	setLocale(t, tt, "en-US")
 	tt.Frame()
+	if err := tt.Click("Request"); err != nil {
+		t.Fatal(err)
+	}
 	// The panes fit their views to the width the first frame measured.
 	step(tt)
 	if !tt.HasText("2 cookies") || !tt.HasText("sid") || !tt.HasText("theme") {
@@ -744,10 +747,10 @@ func TestRequestCookiesViewShowsCapturedCookieHeader(t *testing.T) {
 		t.Fatal("request cookie values were visible before Reveal")
 	}
 	if _, ok := tt.AccessByRole(ui.RoleTab, "Request pane: Cookies"); !ok {
-		t.Fatalf("the Cookies view is not a tab at 960: %v", tt.Texts())
+		t.Fatalf("the Cookies view is not a tab in the compact inspector: %v", tt.Texts())
 	}
 	if _, ok := tt.Find("Request pane options"); ok {
-		t.Fatal("the request tab row needed More at 960")
+		t.Fatal("the compact request tab row needed More")
 	}
 	if err := tt.Click("Reveal cookie values"); err != nil {
 		t.Fatal(err)
