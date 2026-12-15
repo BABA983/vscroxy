@@ -95,7 +95,7 @@ func TestCapturedRequestMatchControlsShowAmbiguityAndOpenTheChosenRequest(t *tes
 		c := ui.Current()
 		ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill)).Children(func() {
 			ui.Box().Style(s.Height(400))
-			a.capturedHeader(c.Theme(), f, a.newDocument(savedRequest{}, ""))
+			a.capturedHeader(c.Theme(), f, a.newDocument(savedRequest{}, ""), captureBar{})
 			ui.Text("URL and Send remain below")
 		})
 	}, 1000, 720)

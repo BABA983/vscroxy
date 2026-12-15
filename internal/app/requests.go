@@ -2428,7 +2428,7 @@ func (a *app) requestEditor(t *ui.Theme, d *requestDocument, f flow, selected *i
 					case composeTabDocs:
 						a.requestDocsEditor(d, t)
 					case composeTabOriginal:
-						a.headersSide(f, 1, nil)
+						a.headersSide(f, 1, nil, false)
 					case composeTabCookies:
 						a.cookieView(f.reqHeader, false, &a.inspect.reveal[1], func() { a.saveFlowCookies(f) }, width)
 					}

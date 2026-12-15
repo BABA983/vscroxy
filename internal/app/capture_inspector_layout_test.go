@@ -3,6 +3,7 @@ package app
 import (
 	"net/http"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -10,6 +11,102 @@ import (
 	"github.com/baba983/vscroxy/locales"
 	"github.com/egoist/mygo/ui"
 )
+
+func TestCaptureReadingRoom(t *testing.T) {
+	a := workspaceApp()
+	a.workbench.layout = "bottom"
+	f := &a.flows[0]
+	f.method, f.reqBody = "POST", `{"name":"Atlas"}`
+	f.reqHeader.Set("Content-Type", "application/json")
+	for i := range 15 {
+		f.respHeader.Set("X-Project-"+strconv.Itoa(i), "Atlas")
+	}
+	tt := newTester(t, a.view, 1280, 800)
+	setLocale(t, tt, "zh-Hans")
+	find := func(name string) ui.Rect {
+		t.Helper()
+		r, ok := tt.Find(name)
+		if !ok || r.W == 0 {
+			t.Fatalf("missing %q", name)
+		}
+		return r
+	}
+	for _, width := range []float32{1280, 960, 1280} {
+		tt.Resize(width, 800)
+		step(tt)
+		tt.Frame()
+		if url, edit := find(f.url), find(locales.EditRequest()); url.Y > find(locales.NextCapture()).Y+uikit.HeightRowAction || url.X+url.W > edit.X {
+			t.Fatalf("%v: address and edit must fit the record row: %+v %+v", width, url, edit)
+		}
+		var bodies []ui.Rect
+		for _, info := range tt.AccessAll() {
+			if info.Name == "Body text" {
+				bodies = append(bodies, info.Bounds)
+			}
+		}
+		if len(bodies) != 2 || bodies[0].X >= bodies[1].X || bodies[0].H < 220 || bodies[1].H < 200 {
+			t.Fatalf("%v: expected two readable bodies, got %+v", width, bodies)
+		}
+		strip, format := find(locales.ResponsePaneName()), find(locales.ResponseBodyFormatLabel())
+		if width == 1280 {
+			if bodies[0].Y != bodies[1].Y || format.Y >= strip.Y+strip.H || format.X < strip.X+strip.W {
+				t.Fatalf("tools should follow the tabs: %+v %+v %+v", strip, format, bodies)
+			}
+		} else if format.Y < strip.Y+strip.H || bodies[1].Y-bodies[0].Y > uikit.HeightControl+1 {
+			t.Fatalf("tools should take one row: %+v %+v %+v", strip, format, bodies)
+		}
+		for _, name := range []string{locales.JsonTreeView(), locales.WrapBodyLines(), locales.QueryJson(), locales.FindInText(), locales.CopyShownBody(), locales.SaveBody()} {
+			if r := find(name); r.Y != format.Y || r.X+r.W > width {
+				t.Fatalf("%v: %q outside the tools: %+v", width, name, r)
+			}
+		}
+	}
+	if err := tt.Click(locales.SearchCapturedHeaders()); err != nil {
+		t.Fatal(err)
+	}
+	step(tt)
+	if find(f.url).Y <= find(locales.NextCapture()).Y+uikit.HeightRowAction {
+		t.Fatal("header search did not give the URL its own row")
+	}
+	tt.Key(0, ui.KeyEscape)
+	step(tt)
+	if find(f.url).Y > find(locales.NextCapture()).Y+uikit.HeightRowAction {
+		t.Fatal("URL did not return to the record row")
+	}
+	a.inspect.tab = [2]int{composeTabHeaders, resViewHeaders}
+	step(tt)
+	if tt.HasText(locales.RequestHeadersCount(2)) || tt.HasText(locales.ResponseHeadersCount(16)) {
+		t.Fatal("header counts repeated below the tabs")
+	}
+	for i := range 2 {
+		if i == 1 {
+			tt.Scroll(ui.Point{X: 1140, Y: 690}, 0, 93)
+			tt.Frame()
+		}
+		var tops []float32
+		for _, info := range tt.AccessAll() {
+			if info.Name == locales.Key() {
+				tops = append(tops, info.Bounds.Y)
+			}
+		}
+		if len(tops) != 2 || tops[0] != tops[1] {
+			t.Fatalf("misaligned sticky headers: %v", tops)
+		}
+	}
+}
+
+func TestCaptureLongAddressKeepsItsRow(t *testing.T) {
+	a := workspaceApp()
+	a.workbench.layout = "bottom"
+	a.flows[0].url += "?filter=" + strings.Repeat("a", 90)
+	tt := newTester(t, a.view, 1280, 800)
+	step(tt)
+	url, ok := tt.Find(a.flows[0].url)
+	next, found := tt.Find(locales.NextCapture())
+	if !ok || !found || url.Y < next.Y+next.H || url.W < 900 {
+		t.Fatalf("long URL squeezed by actions: %+v %+v", url, next)
+	}
+}
 
 func TestInspectorStepsThroughFilteredGroup(t *testing.T) {
 	a := splitTestApp(t)

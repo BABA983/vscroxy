@@ -991,8 +991,9 @@ func (a *app) bodySide(f flow, side int) {
 	switch mode {
 	case bodyModeHex:
 		placeholder := locales.FilterHexRows()
-		uikit.Tip(uikit.Input(bound(&a.bodyQuery[side])).Placeholder(placeholder).Label(locales.SearchBody()), placeholder).
-			Style(s.Height(uikit.HeightRow), s.Radius(uikit.RadiusControl), s.Margin(0, t.Space(uikit.SpaceL), t.Space(uikit.SpaceM)), s.Width(s.Fill))
+		ui.Row().Style(s.Width(s.Fill), s.Padding(0, t.Space(uikit.SpaceL), t.Space(uikit.SpaceM))).Children(func() {
+			uikit.PaneSearchField(bound(&a.bodyQuery[side]), locales.SearchBody(), placeholder, false).Style(s.Grow(1), s.MinWidth(0))
+		})
 		ui.DynamicOn(see(func() string { return a.bodyQuery[side] }), func(string) { a.hexBody(body, side) })
 	case bodyModeJSON:
 		reader := a.jsonReaderFor(side, key, shown, f.contentType(side == 0))
@@ -1307,8 +1308,8 @@ func (a *app) mergedBody(f flow, body string, side int) {
 
 func (a *app) jsonTreeToolbar(t *ui.Theme, side int) {
 	query := bound(&a.bodyQuery[side])
-	field, input := uikit.SearchFieldInput(query, locales.SearchBody(), locales.FilterJSONPaths(), false)
-	field.Style(s.Grow(1), s.MinWidth(0), s.Height(uikit.HeightControl))
+	field, input := uikit.PaneSearchFieldInput(query, locales.SearchBody(), locales.FilterJSONPaths(), false)
+	field.Style(s.Grow(1), s.MinWidth(0))
 	ui.Show(func() bool { return query.Get() != "" }, func() {
 		uikit.RowIconButton(locales.Clear(), locales.Clear(), closeIcon).OnClick(func() { query.Set(""); input.Focus() })
 	}, func() {

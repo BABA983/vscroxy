@@ -208,10 +208,7 @@ func (a *app) captureMarkButtons() {
 	})
 }
 
-// capturedHeader names where the document came from and what the capture
-// produced, with the actions that read or copy it.
-func (a *app) capturedHeader(t *ui.Theme, f flow, d *requestDocument) {
-	compact := a.inspectorWidth() < 600
+func captureSource(f flow) string {
 	source := locales.CapturedNumber(f.id)
 	if !f.at.IsZero() {
 		source += " · " + f.at.Local().Format("15:04:05")
@@ -219,13 +216,74 @@ func (a *app) capturedHeader(t *ui.Theme, f flow, d *requestDocument) {
 	if f.process != "" {
 		source += " · " + f.process
 	}
+	return source
+}
+
+type captureBar struct {
+	inline, short, result bool
+}
+
+// Measure the fixed content once per exchange. Keep the address on its own
+// line rather than truncating it to make room for the record's actions.
+func (a *app) captureBarLayout(t *ui.Theme, f flow) *ui.Memo[captureBar] {
+	gap := t.Space(uikit.SpaceXS)
+	address := ui.ShapeText(f.method+" "+f.url, s.Of(s.Font(uikit.FontMono), s.FontSize(uikit.Scaled(uikit.TextData))), 0).Width
+	edit := paneTextWidth(locales.EditRequest(), uikit.Scaled(uikit.TextSmall), 400) + 2*uikit.Scaled(uikit.ControlPaddingXSmall) + 2*uikit.HairlineWidth
+	// Pin, note, search, copy, connection, detach and the overflow button.
+	base := address + edit + 2*t.Space(uikit.SpaceL) + 6*uikit.HeightControl + uikit.HeightRowAction + 12*gap
+	short := base + paneCountWidth("#"+strconv.Itoa(f.id))
+	full := base + paneCountWidth(captureSource(f)) + paneTextWidth(locales.CopyAs(), uikit.Scaled(uikit.TextBody), 400) + uikit.IconInline + gap
+	sum := responseSummaryOf(t, f)
+	result := uikit.ResponseStatusWidth(sum.title) + paneTextWidth(sum.duration+sum.detail, uikit.Scaled(uikit.TextSmall), 400) + 2*t.Space(uikit.Space2XL)
+	if sum.network.HasAny() {
+		result += paneTextWidth(cmp.Or(sum.network.Version, locales.Network()), uikit.Scaled(uikit.TextSmall), 400) + t.Space(uikit.SpaceXL)
+	}
+	return seeing(func() captureBar {
+		if !a.inspectorBelowList() || a.sidesStacked() || a.flowDrafts[f.id] != nil || f.kind != "" || f.reqFile != "" || f.dns != "" || f.conn.error != "" {
+			return captureBar{}
+		}
+		room := a.inspectorWidth()
+		if len(a.visible) > 1 {
+			room -= 2*uikit.HeightRowAction + 3*gap + paneCountWidth(strconv.Itoa(a.picked+1)+" / "+strconv.Itoa(len(a.visible)))
+		}
+		if room < short {
+			return captureBar{}
+		}
+		return captureBar{inline: true, short: room < full, result: room >= full+result && f.status != 0 && a.body != ""}
+	})
+}
+
+// capturedHeader names where the document came from and what the capture
+// produced, with the actions that read or copy it.
+func (a *app) capturedHeader(t *ui.Theme, f flow, d *requestDocument, bar captureBar) {
+	compact := a.inspectorWidth() < 600
+	source := captureSource(f)
+	search := ui.NewSignal(false)
+	inline := func() bool { return bar.inline && !search.Get() }
+	draft := a.flowDrafts[f.id]
+	address := func() {
+		uikit.MethodLabel(f.method).Style(s.NoShrink(true))
+		uikit.Tip(uikit.Mono(f.url).Selectable().Style(s.SingleLine(true), s.MinWidth(0), s.Grow(1)), f.url)
+		if draft != nil {
+			uikit.SecondaryButton(locales.ViewCaptureDraft()).Style(s.NoShrink(true)).OnClick(act(func() {
+				draft.comparing = false
+				a.inlineFlow = f.id
+			}))
+			return
+		}
+		uikit.SecondaryButton(locales.EditRequest()).Style(s.NoShrink(true)).OnClick(act(func() {
+			if a.liveDocument(f) != nil {
+				a.inlineFlow = f.id
+			}
+		}))
+	}
 	// The pane's header row is as tall as the list's toolbar beside it, so
 	// both columns start their content at the same y under the tab bar. A
 	// saved request that matches is a link of its own on the row below: the
 	// source keeps its whole title whatever the saved request is called.
 	ui.Column().Style(s.Width(s.Fill), s.NoShrink(true), s.Align(s.Start)).Children(func() {
 		titleHeight := float32(uikit.HeightTabs)
-		if !a.workbench.sideBySide {
+		if !a.workbench.sideBySide && !bar.inline {
 			// Below the list, there is no table toolbar beside this row to
 			// line up with, and the request table below needs the room. A
 			// narrow inspector beside the list stacks its own request and
@@ -250,6 +308,9 @@ func (a *app) capturedHeader(t *ui.Theme, f flow, d *requestDocument) {
 				card.Meta = source
 			}
 			label := source
+			if bar.short {
+				label = "#" + strconv.Itoa(f.id)
+			}
 			if d != nil || a.flowDrafts[f.id] != nil {
 				label = locales.CapturedNumber(f.id)
 				if compact {
@@ -287,7 +348,18 @@ func (a *app) capturedHeader(t *ui.Theme, f flow, d *requestDocument) {
 				uikit.Tip(uikit.Caption(mappedToLabel(f)).Style(s.TextColor(uikit.Colors(t).Primary),
 					s.SingleLine(true), s.MinWidth(0)), mappedBy(f))
 			}
-			ui.Spacer()
+			ui.Show(inline, address, func() { ui.Spacer() })
+			if bar.result {
+				sum := responseSummaryOf(t, f)
+				ui.Row().Label(locales.ResponseResult()).Style(s.NoShrink(true), s.Gap(t.Space(uikit.SpaceM)), s.MarginStart(t.Space(uikit.SpaceM))).Children(func() {
+					uikit.ResponseStatus(sum.status, sum.title, sum.title, statusMeaning(sum.status))
+					a.responseTime(sum, &a.inspect.tab[1])
+					uikit.ResponseSize(sum.detail, sum.size)
+					if sum.network.HasAny() {
+						uikit.ResponseNetwork(cmp.Or(sum.network.Version, locales.Network()), sum.network)
+					}
+				})
+			}
 			ui.Row().Style(s.NoShrink(true), s.Gap(t.Space(uikit.SpaceXS)), s.MarginStart(t.Space(uikit.SpaceXS))).Children(func() {
 				// In the split, the result belongs beside its response or the
 				// original capture link, never above the draft URL on its own.
@@ -302,7 +374,7 @@ func (a *app) capturedHeader(t *ui.Theme, f flow, d *requestDocument) {
 					ui.Show(see(func() bool { return a.inspectorWidth() >= 600 }), a.captureMarkButtons)
 				}
 				if len(f.reqHeader)+len(f.respHeader)+len(f.reqTrailer)+len(f.resTrailer) > 0 {
-					a.capturedHeaderSearch(t, f)
+					a.capturedHeaderSearch(t, f, search)
 				}
 				copyLabel := locales.CopyAs()
 				if d == nil && a.flowDrafts[f.id] != nil {
@@ -313,6 +385,9 @@ func (a *app) capturedHeader(t *ui.Theme, f flow, d *requestDocument) {
 					tip = locales.CopyOriginalAs() + " / " + locales.CopyCaptureDraft()
 				}
 				copy := uikit.ToolbarButton(copyLabel, tip, false)
+				if bar.short {
+					copy.Style(s.Width(uikit.HeightControl), s.Padding(0), s.Justify(s.Center))
+				}
 				uikit.PopoverMenuButton(copy, func(m *ui.Menu) {
 					original := copyAsMenu(append(a.requestCopyActions(f, nil), a.captureCopyActions([]flow{f})...)).items
 					if d == nil {
@@ -323,7 +398,7 @@ func (a *app) capturedHeader(t *ui.Theme, f flow, d *requestDocument) {
 				})
 				copy.Children(func() {
 					ui.Icon(copyIcon).Style(s.Width(uikit.IconInline), s.Height(uikit.IconInline))
-					ui.Show(seeing(func() bool { return a.inspectorWidth() >= 600 }), func() {
+					ui.Show(seeing(func() bool { return !bar.short && a.inspectorWidth() >= 600 }), func() {
 						uikit.Body(copyLabel)
 					})
 				})
@@ -339,29 +414,16 @@ func (a *app) capturedHeader(t *ui.Theme, f flow, d *requestDocument) {
 				a.inspectorMenu(t, f)
 			})
 		})
-		draft := a.flowDrafts[f.id]
 		if f.kind == "" && a.inspect.pane == inspectorSplit && d == nil {
-			ui.Row().Style(s.Width(s.Fill), s.Height(uikit.HeightTabs), s.Padding(0, t.Space(uikit.SpaceL)), s.Gap(t.Space(uikit.SpaceM)), s.Align(s.Center), s.Background(uikit.P.Muted)).Children(func() {
-				if f.reqFile != "" && draft == nil {
-					uikit.Hint(locales.LargeRequestBodyKeptOn()).Style(s.Grow(1))
-					uikit.Tip(uikit.SecondaryButton(locales.EditRequest()), locales.ReadTheBodyFromDisk()).OnClick(act(func() { a.editCapture(f) }))
-					return
-				}
-				uikit.MethodLabel(f.method).Style(s.NoShrink(true))
-				uikit.Tip(uikit.Mono(f.url).Selectable().Style(s.SingleLine(true), s.MinWidth(0), s.Grow(1)), f.url)
-				if draft != nil {
-					uikit.SecondaryButton(locales.ViewCaptureDraft()).Style(s.NoShrink(true)).OnClick(act(func() {
-						draft.comparing = false
-						a.inlineFlow = f.id
-					}))
-					return
-				}
-				edit := uikit.SecondaryButton(locales.EditRequest()).Style(s.NoShrink(true))
-				edit.OnClick(act(func() {
-					if a.liveDocument(f) != nil {
-						a.inlineFlow = f.id
+			ui.Show(func() bool { return !inline() }, func() {
+				ui.Row().Style(s.Width(s.Fill), s.Height(uikit.HeightTabs), s.Padding(0, t.Space(uikit.SpaceL)), s.Gap(t.Space(uikit.SpaceM)), s.Align(s.Center), s.Background(uikit.P.Muted)).Children(func() {
+					if f.reqFile != "" && draft == nil {
+						uikit.Hint(locales.LargeRequestBodyKeptOn()).Style(s.Grow(1))
+						uikit.Tip(uikit.SecondaryButton(locales.EditRequest()), locales.ReadTheBodyFromDisk()).OnClick(act(func() { a.editCapture(f) }))
+						return
 					}
-				}))
+					address()
+				})
 			})
 		}
 		a.capturedRequestLink(t, f, d)
@@ -390,15 +452,14 @@ func (a *app) capturedHeader(t *ui.Theme, f flow, d *requestDocument) {
 	})
 }
 
-func (a *app) capturedHeaderSearch(t *ui.Theme, f flow) {
-	open := ui.NewSignal(false)
+func (a *app) capturedHeaderSearch(t *ui.Theme, f flow, open *ui.Signal[bool]) {
 	label := locales.SearchCapturedHeaders()
 	button := uikit.IconButton(label, label, searchIcon).OnClick(func() { open.Set(!open.Peek()) })
 	ui.Popover(button, open, func(panel ui.Element) {
 		query := ui.NewSignal("")
 		uikit.PopoverPanel(panel).Style(s.Width(min(2*uikit.WidthWide, a.windowWidth-2*t.Space(uikit.SpaceL))), s.Gap(t.Space(uikit.SpaceM)))
 		ui.Row().Style(s.Align(s.Center), s.Gap(t.Space(uikit.SpaceXS))).Children(func() {
-			field, input := uikit.SearchFieldInput(query, label, label, false)
+			field, input := uikit.PaneSearchFieldInput(query, label, label, false)
 			field.Style(s.Grow(1), s.MinWidth(0))
 			input.Focus()
 			ui.Show(func() bool { return query.Get() != "" }, func() {
@@ -504,7 +565,7 @@ func (a *app) capturedDocument(t *ui.Theme, f flow, d *requestDocument) {
 					a.requestResponse(t, d)
 					return
 				}
-				a.responsePane(f)
+				a.responsePane(f, nil)
 			}
 			a.exchangePanes(key, percent, reset, request, response, !sent)
 		})
