@@ -410,6 +410,14 @@ func (a *app) captureToolbar(t *ui.Theme, listWidth float32) {
 		if c.activity.active() {
 			room -= uikit.WidthField
 		}
+		// A host-qualified path can fill the usual chip allowance on its own.
+		if c.triage.Folder != "" || c.triage.Endpoint != "" {
+			rest := c.triage
+			rest.Folder, rest.Endpoint = "", ""
+			if rest != (captureTriage{}) || c.status != "" || c.header != "" || body != "" {
+				room -= uikit.WidthWide
+			}
+		}
 		if showActivity() {
 			room -= activityWidth
 		} else if c.any || c.triage != (captureTriage{}) || c.status != "" || c.header != "" || body != "" {

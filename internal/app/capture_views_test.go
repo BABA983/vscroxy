@@ -348,6 +348,51 @@ func TestResourceAndConditionRowsSaveTogether(t *testing.T) {
 	}
 }
 
+func TestCaptureFolderControls(t *testing.T) {
+	a := workspaceApp()
+	a.flows = []flow{
+		{id: 1, host: "a:80", path: "/shop/", status: 404},
+		{id: 2, host: "a:80", path: "/shop/items/1?q=2", status: 403},
+		{id: 3, host: "a:80", path: "/shopping/", status: 404},
+		{id: 4, host: "a:81", path: "/shop/", status: 404},
+		{id: 5, host: "a:80", path: "/shop%2Fitems/", status: 404},
+		{id: 6, host: "a:80", path: "/shop/list", status: 200},
+	}
+	a.applyFilter()
+	tt := newTester(t, a.view, 1280, 800)
+	click := func(label string) {
+		t.Helper()
+		if err := tt.Click(label); err != nil {
+			t.Fatal(err)
+		}
+	}
+	click("Filters…")
+	click(locales.CapturePresets(locales.Status()))
+	if err := chooseMenu(tt, "4xx"); err != nil {
+		t.Fatal(err)
+	}
+	click(locales.CapturePathScope() + ": " + locales.Matches())
+	tt.Key(0, ui.KeyEnd)
+	tt.Key(0, ui.KeyEnter)
+	click(locales.CapturePathScope())
+	tt.Type("a:80/shop")
+	step(tt)
+	if !tt.HasText(locales.QueryKeyFolder()) {
+		t.Fatal("missing slash should explain the directory boundary")
+	}
+	tt.Type("/")
+	step(tt)
+	click("Apply")
+	if fmt.Sprint(visibleIDs(a)) != "[1 2]" {
+		t.Fatalf("folder with status: %v", visibleIDs(a))
+	}
+	a.query = "endpoint:a:80/shop/"
+	a.commitQuery(true)
+	if a.filterTriage.Folder != "" || fmt.Sprint(visibleIDs(a)) != "[1]" {
+		t.Fatalf("exact path should replace the folder: %v", visibleIDs(a))
+	}
+}
+
 func TestCaptureFilterCombinationControls(t *testing.T) {
 	a := workspaceApp()
 	tt := newTester(t, a.view, 960, 600)

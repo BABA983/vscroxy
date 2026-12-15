@@ -2218,6 +2218,12 @@ func (a *app) shows(f *flow, match func(string) bool) bool {
 		return false
 	}
 	// A tree branch is a scope, even when content conditions use OR.
+	if folder := a.filterTriage.Folder; folder != "" {
+		host, _, _ := strings.Cut(folder, "/")
+		if f.kind == "connect" || f.host != host || !strings.HasPrefix(f.sourcePath(), folder[len(host):]) {
+			return false
+		}
+	}
 	if endpoint := a.filterTriage.Endpoint; endpoint != "" && (f.kind == "connect" || f.host+f.sourcePath() != endpoint) {
 		return false
 	}
@@ -3284,9 +3290,14 @@ func (a *app) goTo(choice string) {
 		choice = "host:" + a.pathsHost
 	}
 	if host, ok := strings.CutPrefix(choice, "host:"); ok {
+		a.filterTriage.Folder = ""
 		a.filterTriage.Endpoint = ""
 		a.filterTriage.Host = host
+	} else if folder, ok := strings.CutPrefix(choice, "folder:"); ok {
+		a.filterTriage.Host, a.filterTriage.Endpoint = "", ""
+		a.filterTriage.Folder = folder
 	} else if endpoint, ok := strings.CutPrefix(choice, "endpoint:"); ok {
+		a.filterTriage.Folder = ""
 		a.filterTriage.Host = ""
 		a.filterTriage.Endpoint = endpoint
 	} else if client, ok := strings.CutPrefix(choice, "client:"); ok {
@@ -4043,6 +4054,22 @@ func (a *app) sourcePathRows(t *ui.Theme, host string) {
 		}
 		indent := float32(1+min(d.depth, 4)) * t.Space(uikit.SpaceS)
 		uikit.Tip(row.Level(2+d.depth).Style(style.MarginStart(indent)), endpoint).Children(func() {
+			if d.folder {
+				ui.DynamicOn(see(func() bool { return a.filterTriage.Folder == endpoint }), func(active bool) {
+					label, icon := locales.FilterFolder(endpoint), filterIcon
+					if active {
+						label, icon = locales.RemoveFolderFilter(endpoint), closeIcon
+					}
+					uikit.RowIconButton(label, label, icon).OnClick(act(func() {
+						if active {
+							a.filterTriage.Folder = ""
+							a.applyFilter()
+						} else {
+							a.goTo("folder:" + endpoint)
+						}
+					}))
+				})
+			}
 			uikit.Meta(strconv.Itoa(d.n)).Style(style.FontFeatures("tnum"), style.NoShrink(true))
 		})
 	})

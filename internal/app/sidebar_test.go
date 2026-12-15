@@ -119,6 +119,11 @@ func TestSidebarSourcePathFolders(t *testing.T) {
 	}
 	click("/foo/")
 	click("/foo/a/")
+	click("Filter by folder: api.example.com/foo/a/")
+	if !slices.Equal(visibleIDs(a), []int{4, 5}) || !tt.HasText("/1") {
+		t.Fatalf("folder filter changed expansion or missed children: %v", visibleIDs(a))
+	}
+	click("Remove folder filter: api.example.com/foo/a/")
 	click("/foo/b/")
 	click("Show more paths")
 	if !tt.HasText("/1") || !tt.HasText("/6") || len(a.visible) != len(a.flows) {

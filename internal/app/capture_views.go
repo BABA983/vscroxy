@@ -64,6 +64,7 @@ type savedCaptureFilter struct {
 type captureTriage struct {
 	Host        string `json:"host,omitempty"`
 	Endpoint    string `json:"endpoint,omitempty"`
+	Folder      string `json:"folder,omitempty"`
 	Client      string `json:"client,omitempty"`
 	IP          string `json:"ip,omitempty"`
 	Query       string `json:"query,omitempty"`
@@ -555,7 +556,7 @@ func (v *captureView) summary() string {
 			parts = append(parts, client)
 		}
 	}
-	for _, part := range []string{c.status, c.header, c.triage.Host, c.triage.Endpoint, c.triage.Client, v.body} {
+	for _, part := range []string{c.status, c.header, c.triage.Host, c.triage.Endpoint, c.triage.Folder, c.triage.Client, v.body} {
 		if part = strings.TrimSpace(part); part != "" {
 			parts = append(parts, part)
 		}
@@ -1434,10 +1435,17 @@ func filterOperator(value *string, name, fallback string, operators []string) *u
 func (v *captureViews) filterModal(t *ui.Theme, a *app) {
 	open := bound(&v.filterOpen)
 	uikit.Modal(open, locales.FilterNamed(v.label(v.active)), func() {
+		// The reset confirmation can cover Apply on short windows.
+		ui.Current().CloseToast(locales.FiltersCleared())
 		// Everything the dialog edits is read as the reader types; only the
 		// profile itself decides what the form offers.
 		problem := func() string {
 			bad := ""
+			if folder := v.editTriage.Folder; folder != "" {
+				if issue := checkFolder(folder); issue != "" {
+					return issue
+				}
+			}
 			if operation := strings.TrimSpace(v.editTriage.Operation); operation != "" {
 				bad = checkOperation(operation)
 			}
@@ -1483,6 +1491,7 @@ func (v *captureViews) filterModal(t *ui.Theme, a *app) {
 					{locales.Status(), locales.FilterStatus(), locales.Matches(), locales.N4xx5xx(), &v.editStatus},
 					{locales.Method(), locales.FilterMethod(), locales.Matches(), "GET, POST", &q.Method},
 					{locales.Host(), locales.FilterHost(), "=", "api.example.com", &q.Host},
+					{locales.CapturePathScope(), locales.CapturePathScope(), "path", "api.example.com/v1/", &q.Endpoint},
 					{locales.App(), locales.FilterApp(), "=", locales.Browser(), &q.Client},
 					{locales.Header(), locales.Header(), locales.Contains(), "content-type: json", &v.editHeader},
 					{locales.Body(), locales.BodyContains(), locales.Contains(), `"error":`, &v.editBody},
@@ -1502,6 +1511,34 @@ func (v *captureViews) filterModal(t *ui.Theme, a *app) {
 							input = filterOperator(field.value, field.name, "", []string{">=", "<=", ">", "<", "="})
 						case "=", "~":
 							input = filterOperator(field.value, field.name, field.op, []string{"=", "~"})
+						case "path":
+							initial := locales.CaptureExactMode()
+							if q.Folder != "" {
+								initial = locales.CaptureFolderMode()
+							}
+							mode := ui.NewSignal(initial)
+							uikit.Select(mode, []string{locales.CaptureExactMode(), locales.CaptureFolderMode()}).Label(field.name+": "+locales.Matches()).Style(style.MinWidth(0), style.Width(uikit.WidthFieldWide/2))
+							input = ui.NewSignal(cmp.Or(q.Folder, q.Endpoint))
+							ui.Watch(func() [2]string { return [2]string{mode.Get(), strings.TrimSpace(input.Get())} }, func(pair, _ [2]string) {
+								if pair[0] == locales.CaptureFolderMode() {
+									q.Folder, q.Endpoint = pair[1], ""
+								} else {
+									q.Endpoint, q.Folder = pair[1], ""
+								}
+								changed()
+							})
+						case locales.Matches():
+							input = bound(field.value)
+							choices := []string{"1xx", "2xx", "3xx", "4xx", "5xx", ">=400"}
+							if field.value == &q.Method {
+								choices = []string{"GET", "POST", "PUT", "PATCH", "DELETE", "HEAD", "OPTIONS"}
+							}
+							preset := uikit.ToolbarSelect(locales.Choose(), func(m *ui.Menu) {
+								for _, choice := range choices {
+									m.Item(choice).Checked(input.Peek() == choice).OnClick(func() { input.Set(choice) })
+								}
+							}).Label(locales.CapturePresets(field.name))
+							uikit.FieldFace(preset).Style(style.Width(uikit.WidthFieldWide/2), style.Justify(style.SpaceBetween), style.Padding(0, t.Space(uikit.SpaceM)))
 						default:
 							input = bound(field.value)
 							uikit.Meta(field.op).Style(style.Width(uikit.WidthFieldWide/2), style.Padding(0, t.Space(uikit.SpaceM)))

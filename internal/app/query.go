@@ -54,6 +54,7 @@ var queryKeys = []queryKey{
 	{name: "app", text: true, def: '=', field: func(f queryFields) *string { return &f.triage.Client }},
 	{name: "host", text: true, def: '=', field: func(f queryFields) *string { return &f.triage.Host }},
 	{name: "endpoint", field: func(f queryFields) *string { return &f.triage.Endpoint }},
+	{name: "folder", field: func(f queryFields) *string { return &f.triage.Folder }, check: checkFolder},
 	{name: "ip", text: true, def: '=', field: func(f queryFields) *string { return &f.triage.IP }},
 	{name: "query", text: true, def: '~', field: func(f queryFields) *string { return &f.triage.Query }},
 	{name: "status", field: func(f queryFields) *string { return f.status }, check: checkStatus},
@@ -77,6 +78,8 @@ func queryKeyHint(name string) string {
 		return locales.QueryKeyHost()
 	case "endpoint":
 		return locales.QueryKeyEndpoint()
+	case "folder":
+		return locales.QueryKeyFolder()
 	case "ip":
 		return locales.QueryKeyIP()
 	case "query":
@@ -146,6 +149,14 @@ func (a *app) captureSearch() func(string) bool {
 		a.searchProblem = locales.InvalidSearchPatternWith(err.Error())
 	}
 	return func(string) bool { return false }
+}
+
+func checkFolder(value string) string {
+	host, _, _ := strings.Cut(value, "/")
+	if host == "" || strings.HasSuffix(host, ":") || !strings.HasSuffix(value, "/") || strings.ContainsAny(value, "?#") {
+		return locales.QueryKeyFolder()
+	}
+	return ""
 }
 
 func checkOperation(value string) string {
@@ -298,6 +309,12 @@ func (a *app) commitQuery(all bool) bool {
 			kept = append(kept, t.raw)
 			continue
 		}
+		switch key.name {
+		case "endpoint":
+			a.filterTriage.Folder = ""
+		case "folder":
+			a.filterTriage.Endpoint = ""
+		}
 		*field = t.value
 		committed = true
 	}
@@ -369,12 +386,10 @@ func (a *app) querySuggestions(prefix string, asked bool) []querySuggestion {
 		// Suggestions are IntelliSense, not a tree find: VS Code's
 		// suggestModel.ts filters with fuzzyScore, so rank by the same
 		// quick-open scorer the palette uses (fuzzyScorer.ts).
-		keyHints := make([]string, len(queryKeys))
-		for i, k := range queryKeys {
-			keyHints[i] = k.name + ":" + queryKeyHint(k.name)
-		}
-		for _, hit := range a.fuzzyList(prefix, "query-suggest-keys", strings.Join(keyHints, "\x00"), len(queryKeys), func(i int) fuzzyListItem {
-			return fuzzyListItem{label: queryKeys[i].name + ":", detail: queryKeyHint(queryKeys[i].name)}
+		// Hints explain the keys. Matching their translated prose can turn a
+		// plain path search into a completion when the user presses Enter.
+		for _, hit := range a.fuzzyList(prefix, "query-suggest-keys", "", len(queryKeys), func(i int) fuzzyListItem {
+			return fuzzyListItem{label: queryKeys[i].name + ":"}
 		}, true) {
 			k := queryKeys[hit.index]
 			out = append(out, querySuggestion{k.name + ":", queryKeyHint(k.name)})

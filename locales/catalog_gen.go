@@ -3226,6 +3226,90 @@ func (msgs Messages) QueryKeyEndpoint() string {
 	return Catalog.Format(msgs.locale, "queryKeyEndpoint", nil)
 }
 
+// QueryKeyFolder says "Use host:port/folder/ with a trailing slash"
+// in the language the app shows.
+func QueryKeyFolder() string {
+	return i18n.Say(func(l string) string { return In(l).QueryKeyFolder() })
+}
+
+// QueryKeyFolder says "Use host:port/folder/ with a trailing slash"
+// in the language of msgs.
+func (msgs Messages) QueryKeyFolder() string {
+	return Catalog.Format(msgs.locale, "queryKeyFolder", nil)
+}
+
+// FilterFolder says "Filter by folder: {path}"
+// in the language the app shows.
+func FilterFolder(path string) string {
+	return i18n.Say(func(l string) string { return In(l).FilterFolder(path) })
+}
+
+// FilterFolder says "Filter by folder: {path}"
+// in the language of msgs.
+func (msgs Messages) FilterFolder(path string) string {
+	return Catalog.Format(msgs.locale, "filterFolder", map[string]any{"path": path})
+}
+
+// RemoveFolderFilter says "Remove folder filter: {path}"
+// in the language the app shows.
+func RemoveFolderFilter(path string) string {
+	return i18n.Say(func(l string) string { return In(l).RemoveFolderFilter(path) })
+}
+
+// RemoveFolderFilter says "Remove folder filter: {path}"
+// in the language of msgs.
+func (msgs Messages) RemoveFolderFilter(path string) string {
+	return Catalog.Format(msgs.locale, "removeFolderFilter", map[string]any{"path": path})
+}
+
+// CapturePathScope says "Host and path"
+// in the language the app shows.
+func CapturePathScope() string {
+	return i18n.Say(func(l string) string { return In(l).CapturePathScope() })
+}
+
+// CapturePathScope says "Host and path"
+// in the language of msgs.
+func (msgs Messages) CapturePathScope() string {
+	return Catalog.Format(msgs.locale, "capturePathScope", nil)
+}
+
+// CaptureFolderMode says "Folder"
+// in the language the app shows.
+func CaptureFolderMode() string {
+	return i18n.Say(func(l string) string { return In(l).CaptureFolderMode() })
+}
+
+// CaptureFolderMode says "Folder"
+// in the language of msgs.
+func (msgs Messages) CaptureFolderMode() string {
+	return Catalog.Format(msgs.locale, "captureFolderMode", nil)
+}
+
+// CaptureExactMode says "Exact path"
+// in the language the app shows.
+func CaptureExactMode() string {
+	return i18n.Say(func(l string) string { return In(l).CaptureExactMode() })
+}
+
+// CaptureExactMode says "Exact path"
+// in the language of msgs.
+func (msgs Messages) CaptureExactMode() string {
+	return Catalog.Format(msgs.locale, "captureExactMode", nil)
+}
+
+// CapturePresets says "{field} presets"
+// in the language the app shows.
+func CapturePresets(field string) string {
+	return i18n.Say(func(l string) string { return In(l).CapturePresets(field) })
+}
+
+// CapturePresets says "{field} presets"
+// in the language of msgs.
+func (msgs Messages) CapturePresets(field string) string {
+	return Catalog.Format(msgs.locale, "capturePresets", map[string]any{"field": field})
+}
+
 // CaptureSelectionActions says "Actions for selected requests"
 // in the language the app shows.
 func CaptureSelectionActions() string {
