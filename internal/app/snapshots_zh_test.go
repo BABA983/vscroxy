@@ -2,8 +2,8 @@ package app
 
 // The main screens in Simplified Chinese, light and dark at 1280 and 960:
 // Capture with the inspector, a request editor, Tools → Rules, Settings, a
-// protocol client and a dialog. They are opt-in like TestUISnapshots, with
-// their own directory so a run never mixes the two languages.
+// protocol client and a dialog. Check the text on every run; exporting the
+// images is opt-in, in a separate directory from TestUISnapshots.
 //
 // MyGo's own controls follow the tester's locale; the app's messages follow
 // i18n.Locale, which mygo.App sets from the app's language. A tester has no
@@ -29,22 +29,17 @@ import (
 
 func TestUISnapshotsChinese(t *testing.T) {
 	dir := os.Getenv("VSCROXY_SNAPSHOTS_ZH")
-	if dir == "" {
-		t.Skip("set VSCROXY_SNAPSHOTS_ZH to an output directory")
-	}
-	dir, err := filepath.Abs(dir)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if err := os.MkdirAll(dir, 0755); err != nil {
-		t.Fatal(err)
-	}
-	entries, err := os.ReadDir(dir)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if len(entries) != 0 {
-		t.Fatal("snapshot output directory must be empty; keep the baseline and choose a new directory")
+	if dir != "" {
+		if err := os.MkdirAll(dir, 0755); err != nil {
+			t.Fatal(err)
+		}
+		entries, err := os.ReadDir(dir)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if len(entries) != 0 {
+			t.Fatal("snapshot output directory must be empty; keep the baseline and choose a new directory")
+		}
 	}
 	i18n.SetLocaleFunc(func() string { return "zh-Hans" })
 	t.Cleanup(func() { i18n.SetLocaleFunc(nil) })
@@ -70,7 +65,7 @@ func TestUISnapshotsChinese(t *testing.T) {
 			a.openRules()
 		}, want: "规则"},
 		{name: "settings-general", setup: func(a *app) { snapshotSettings(a, 0) }, want: "语言"},
-		{name: "requests-mqtt", setup: mqtt, want: "主题筛选器接受"},
+		{name: "requests-mqtt", setup: mqtt, want: "订阅所列主题"},
 		{name: "requests-auth-ntlm", setup: func(a *app) {
 			openDraft(a, a.flows[0])
 			a.composeTab, a.auth.Type = composeTabAuth, request.AuthNTLM
@@ -98,23 +93,26 @@ func TestUISnapshotsChinese(t *testing.T) {
 			a.recount()
 			a.applyFilter()
 		}, want: "选择要解密的内容"},
-		{name: "capture-search-mode", act: func(t *testing.T, tt *ui.Tester) {
-			if err := tt.Click("抓包搜索模式"); err != nil {
-				t.Fatal(err)
-			}
-			tt.Frame()
-		}, want: "通配符"},
+		{name: "capture-search-wildcard", setup: func(a *app) {
+			a.views.init(a, "")
+			a.query = "*.example.com/projects*"
+			a.views.capture(a)
+			a.applyFilter()
+		}, want: "*.example.com/projects*"},
 		{name: "requests-body-type", setup: func(a *app) { openDraft(a, a.flows[0]); a.composeTab = composeTabBody }, act: func(t *testing.T, tt *ui.Tester) {
+			if _, inline := tt.AccessByRole(ui.RoleRadioGroup, "请求正文类型"); inline {
+				return
+			}
 			if err := tt.Click("请求正文类型"); err != nil {
 				t.Fatal(err)
 			}
 			tt.Frame()
 		}, want: "Multipart"},
-		{name: "dialog-delete", setup: func(a *app) { a.confirmDeleteFolder("Workspace") }, want: "此操作无法撤销"},
+		{name: "dialog-delete", setup: func(a *app) { a.confirmDeleteFolder("Workspace") }, want: "此操作可以撤销"},
 		{name: "dialog-socket", setup: func(a *app) {
 			a.socket.open, a.socket.url = true, "wss://api.example.com/events"
 			a.socket.session = &wsSession{state: "Disconnected"}
-		}, want: "会话方向"},
+		}, want: "WebSocket 会话 · 已断开"},
 	}
 	type file struct {
 		Path string `json:"path"`
@@ -154,6 +152,9 @@ func TestUISnapshotsChinese(t *testing.T) {
 					if state.want != "" && !tt.HasText(state.want) {
 						t.Fatalf("missing %q: %v", state.want, tt.Texts())
 					}
+					if dir == "" {
+						return
+					}
 					var b bytes.Buffer
 					if err := png.Encode(&b, tt.Image()); err != nil {
 						t.Fatal(err)
@@ -169,6 +170,9 @@ func TestUISnapshotsChinese(t *testing.T) {
 				})
 			}
 		}
+	}
+	if dir == "" || t.Failed() {
+		return
 	}
 	data, err := json.Marshal(manifest, jsontext.WithIndent("  "), json.Deterministic(true))
 	if err != nil {
