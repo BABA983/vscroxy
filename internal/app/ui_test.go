@@ -6145,7 +6145,13 @@ func TestCaptureRetestSavesCheckedDraftAndKeepsOriginal(t *testing.T) {
 	click("Send")
 	waitAppSignal(t, a, func() bool { return a.response != nil && !a.composeWaiting }, tt.Frame, func() string { return "retest did not finish" })
 	edit("URL", target+"0")
+	if !tt.HasText(locales.LastSend()+" · GET /products?page=3") || !tt.HasText(locales.DraftChangedNotSent()) {
+		t.Fatal("the last attempt no longer identifies page 3")
+	}
 	click("Save to collection")
+	if !tt.HasText("GET "+target+"0") || !tt.HasText(locales.DraftCheckUnavailable()) {
+		t.Fatal("save did not distinguish page 30 from the last response")
+	}
 	if tt.HasText(locales.SaveDraftStatusCheck("200")) {
 		t.Fatal("an unsent edit offered the previous response as its check")
 	}
@@ -6156,7 +6162,7 @@ func TestCaptureRetestSavesCheckedDraftAndKeepsOriginal(t *testing.T) {
 	}
 	edit("URL", target)
 	click("Save to collection")
-	if !tt.HasText("GET /products") || tt.HasText(locales.SaveDraftStatusCheck("503")) {
+	if !tt.HasText("GET "+target) || tt.HasText(locales.SaveDraftStatusCheck("503")) {
 		t.Fatal("the original capture supplied the retest name or check")
 	}
 	click(locales.SaveDraftStatusCheck("200"))

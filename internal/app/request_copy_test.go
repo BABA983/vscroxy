@@ -61,6 +61,35 @@ func TestRequestCopyCapturedMenu(t *testing.T) {
 	}
 }
 
+func TestInlineCopySeparatesDraftAndCapture(t *testing.T) {
+	a := workspaceApp()
+	tt := newTester(t, a.view, 1280, 800)
+	if err := tt.Click(locales.EditRequest()); err != nil {
+		t.Fatal(err)
+	}
+	if err := tt.Click(locales.Url()); err != nil {
+		t.Fatal(err)
+	}
+	tt.Key(ui.Cmd, ui.KeyA)
+	const draft = "https://example.test/products?page=30"
+	tt.Type(draft)
+	step(tt)
+	for _, tc := range []struct{ label, target string }{
+		{locales.CopyCaptureDraft(), draft},
+		{locales.CopyOriginalAs(), a.flows[0].url},
+	} {
+		if err := tt.Click(locales.CopyAs()); err != nil {
+			t.Fatal(err)
+		}
+		if err := chooseMenu(tt, tc.label, "cURL (Bash)"); err != nil {
+			t.Fatal(err)
+		}
+		if !strings.Contains(tt.Clipboard(), tc.target) {
+			t.Fatal("copied the wrong source")
+		}
+	}
+}
+
 func TestRequestCopyUsesActiveDraftWithoutExecution(t *testing.T) {
 	a := workspaceApp()
 	openDraft(a, a.flows[0])

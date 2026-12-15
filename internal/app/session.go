@@ -117,9 +117,24 @@ func harFromFlows(flows []flow) harFile {
 
 func harFromFlowsContext(ctx context.Context, flows []flow) (harFile, error) {
 	entries := make([]harEntry, 0, len(flows))
-	for _, f := range flows {
+	err := walkHAREntries(ctx, flows, func(_ int, entry harEntry) error {
+		entries = append(entries, entry)
+		return nil
+	})
+	if err != nil {
+		return harFile{}, err
+	}
+	return harFile{Log: harLog{
+		Version: "1.2",
+		Creator: harCreator{Name: "vscroxy", Version: version.Number},
+		Entries: entries,
+	}}, nil
+}
+
+func walkHAREntries(ctx context.Context, flows []flow, visit func(int, harEntry) error) error {
+	for i, f := range flows {
 		if err := ctx.Err(); err != nil {
-			return harFile{}, err
+			return err
 		}
 		if f.kind != "" {
 			continue
@@ -134,7 +149,7 @@ func harFromFlowsContext(ctx context.Context, flows []flow) (harFile, error) {
 		reqText := f.body(false)
 		respText := f.body(true)
 		if err := ctx.Err(); err != nil {
-			return harFile{}, err
+			return err
 		}
 		reqSize, respSize := f.reqSize, f.resSize
 		if reqSize == 0 {
@@ -177,13 +192,11 @@ func harFromFlowsContext(ctx context.Context, flows []flow) (harFile, error) {
 				Text:     reqText,
 			}
 		}
-		entries = append(entries, entry)
+		if err := visit(i, entry); err != nil {
+			return err
+		}
 	}
-	return harFile{Log: harLog{
-		Version: "1.2",
-		Creator: harCreator{Name: "vscroxy", Version: version.Number},
-		Entries: entries,
-	}}, nil
+	return nil
 }
 
 // harHTTPVersion names a captured protocol the way Chrome's HAR export does:
@@ -647,43 +660,86 @@ func (a *app) snapshot() ([]flow, map[int][]frame) {
 	return flows, frames
 }
 
-func (a *app) exportHAR() *progressRun {
-	flows, _ := a.snapshot()
-	return a.reviewHAR(flows, "vscroxy.har")
+type harScope int
+
+const (
+	harAll harScope = iota
+	harFiltered
+	harChosen
+)
+
+// Each HTTP exchange is frozen once. All three ranges share its bytes, so
+// previewing a small selection need not decode the entire capture.
+type harRange struct {
+	entries [][]byte
+	outside int
+	size    int
 }
 
-func (a *app) reviewHAR(flows []flow, name string) *progressRun {
-	var data []byte
+func (r *harRange) add(entry []byte, visible bool) {
+	if len(r.entries) > 0 {
+		r.size++
+	} // comma between entries
+	r.entries = append(r.entries, entry)
+	r.size += len(entry)
+	if !visible {
+		r.outside++
+	}
+}
+
+func (a *app) exportHAR() *progressRun {
+	return a.reviewHAR(harAll)
+}
+
+func (a *app) reviewHAR(scope harScope) *progressRun {
+	flows := slices.Clone(a.flows)
+	visible := make([]bool, len(flows))
+	for _, i := range a.visible {
+		if i >= 0 && i < len(flows) {
+			visible[i] = true
+		}
+	}
+	chosen := a.chosen.Keys()
+	var ranges [3]harRange
 	return a.withProgress(progressOptions{
 		title:       locales.ExportHar2(),
 		location:    progressNotification,
 		cancellable: true,
 		finish: func() (string, error) {
-			if data == nil {
-				return "", errors.New("HAR was not built")
-			}
-			a.reviewExport(locales.ExportHar2(), name, data, nil)
+			a.exportUI = exportReview{open: true, title: locales.ExportHar2(), file: "vscroxy.har",
+				options: safeExportOptions(), har: &ranges, scope: scope}
 			return locales.ExportHar2(), nil
 		},
 	}, func(ctx context.Context, report func(progressReport)) (string, error) {
 		report(progressReport{message: locales.ExportHar2(), percentage: 10})
-		doc, err := harFromFlowsContext(ctx, flows)
+		header, err := json.Marshal(harFromFlows(nil))
 		if err != nil {
 			return "", err
 		}
-		if err := ctx.Err(); err != nil {
-			return "", err
+		for i := range ranges {
+			ranges[i].size = len(header)
 		}
-		report(progressReport{message: locales.ExportHar2(), percentage: 80})
-		built, err := json.Marshal(doc)
-		if err != nil {
-			return "", err
+		selected := make(map[int]bool, len(chosen))
+		for _, id := range chosen {
+			selected[id] = true
 		}
-		if err := ctx.Err(); err != nil {
-			return "", err
-		}
-		data = built
-		return "", nil
+		return "", walkHAREntries(ctx, flows, func(i int, exchange harEntry) error {
+			entry, err := json.Marshal(exchange)
+			if err != nil {
+				return err
+			}
+			ranges[harAll].add(entry, visible[i])
+			if visible[i] {
+				ranges[harFiltered].add(entry, true)
+			}
+			if selected[flows[i].id] {
+				ranges[harChosen].add(entry, visible[i])
+			}
+			if (i+1)%1000 == 0 {
+				report(progressReport{message: locales.ExportHar2(), percentage: 10 + 90*(i+1)/len(flows)})
+			}
+			return nil
+		})
 	})
 }
 

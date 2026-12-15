@@ -615,6 +615,17 @@ func TestSessionsAnnotateCompareAndReopenWithoutChangingLiveTraffic(t *testing.T
 	if a.requestDocument != nil && a.composeWaiting {
 		t.Fatal("browsing sessions sent an unrelated hidden draft")
 	}
+	click(locales.ReproBundleTip())
+	if !strings.Contains(strings.Join(tt.Texts(), " "), locales.ReproShareWarning()) {
+		t.Fatal("repro bundle did not disclose retained notes and payloads")
+	}
+	tt.Key(0, ui.KeyEscape)
+	click(locales.ExportSession())
+	var saved sessionFile
+	if err := json.Unmarshal(a.exportUI.data, &saved); err != nil || saved.Title != "Before" || len(saved.Flows) != 1 || saved.Flows[0].ID != 7 || a.exportUI.har != nil {
+		t.Fatal("historical export included another source")
+	}
+	click(locales.Cancel())
 	stillLive, _ := json.Marshal(sessionFrom(a.flows, a.frames))
 	if !bytes.Equal(live, stillLive) {
 		t.Fatal("historical browsing replaced live traffic")

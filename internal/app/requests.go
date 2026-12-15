@@ -306,7 +306,34 @@ func (d *requestDocument) cancelSend() {
 }
 
 func (d *requestDocument) title() string {
+	if d.usesCaptureName() && d.composeURL != d.source.url {
+		return locales.TitleDraft(requestPath(d.composeURL))
+	}
 	return cmp.Or(d.composeName, locales.UntitledRequest())
+}
+
+func (d *requestDocument) usesCaptureName() bool {
+	return d.source != nil && d.savedKey == "" && (d.composeName == "" || d.composeName == d.source.path || d.composeName == d.source.url)
+}
+
+// draftTarget is a label for the authored URL, not a resolved or redirected
+// request. Keep duplicate query values, but never show userinfo or fragments.
+func draftTarget(raw, relativeTo string) string {
+	raw, _, _ = strings.Cut(raw, "#")
+	base, query, _ := strings.Cut(raw, "?")
+	if u, err := url.Parse(base); err == nil && u.Host != "" {
+		u.User = nil
+		base = u.String()
+		if other, err := url.Parse(relativeTo); err == nil && other.Host == u.Host && other.Scheme == u.Scheme {
+			base = cmp.Or(u.EscapedPath(), "/")
+		}
+	} else {
+		base = requestPath(base)
+	}
+	if query != "" {
+		base += "?" + redactHistoryPairs(query, "•••")
+	}
+	return base
 }
 
 func (a *app) addDocument(r savedRequest, key string) {
@@ -1035,26 +1062,43 @@ func (a *app) requestRenameModal(t *ui.Theme) {
 			uikit.DialogTitle(title())
 			check := ui.NewSignal(false)
 			status := ""
+			var paths []string
 			name, collection := bound(&d.composeName), bound(&d.composeCollection)
 			if a.saveAfterRename && d.source != nil {
 				// A suggested name must not rename the draft on Cancel.
 				path := requestPath(d.composeURL)
 				suggested := d.composeName
-				if d.savedKey == "" && (suggested == "" || suggested == d.source.path || suggested == d.source.url) {
+				if d.usesCaptureName() {
 					suggested = path
 				}
-				name, collection = ui.NewSignal(suggested), ui.NewSignal(d.composeCollection)
-				uikit.Mono(d.composeMethod+" "+path).Style(style.SingleLine(true), style.Ellipsis("…"))
-				uikit.Hint(locales.SaveCapturedDraftHint())
-				if d.sentSet && !d.composeWaiting && d.sendFailure == nil && d.response != nil && d.response.Status > 0 && d.checks.Status == "" && !d.changedSinceSend() {
-					status = strconv.Itoa(d.response.Status)
+				paths = a.collectionPaths()
+				destination := d.composeCollection
+				if destination == "" && d.savedKey == "" && slices.Contains(paths, a.lastCollection) {
+					destination = a.lastCollection
+				}
+				name, collection = ui.NewSignal(suggested), ui.NewSignal(destination)
+				target := d.composeMethod + " " + draftTarget(d.composeURL, "")
+				uikit.Tip(uikit.Mono(target).Style(style.SingleLine(true), style.Ellipsis("…")), target)
+				uikit.Hint(locales.CapturedNumber(d.source.id) + " · " + locales.SaveCapturedDraftHint())
+				if d.sentSet && !d.composeWaiting && d.sendFailure == nil && d.response != nil && d.response.Status > 0 && d.checks.Status == "" {
+					if d.changedSinceSend() {
+						last := locales.LastSend() + " · " + d.sent.Method + " " + draftTarget(d.sent.URL, d.composeURL) + " · " + strconv.Itoa(d.response.Status)
+						uikit.Tip(uikit.Caption(last).Style(style.SingleLine(true), style.Ellipsis("…")), last)
+						uikit.Hint(locales.DraftCheckUnavailable())
+					} else {
+						status = strconv.Itoa(d.response.Status)
+					}
 				}
 			}
 			uikit.Input(name).Placeholder(locales.UntitledRequest()).Label(locales.Name()).
 				Style(style.Width(style.Fill), style.Height(uikit.HeightRow), style.Padding(0, t.Space(uikit.SpaceM)), style.Radius(uikit.RadiusControl))
-			uikit.Input(collection).Placeholder(locales.Collection()).Label(locales.Collection()).
-				Style(style.Width(style.Fill), style.Height(uikit.HeightRow), style.Padding(0, t.Space(uikit.SpaceM)), style.Radius(uikit.RadiusControl))
-			uikit.Meta(locales.TheCollectionGroupsSavedRequests())
+			if a.saveAfterRename && d.source != nil {
+				ui.Autocomplete(collection, paths).Placeholder(locales.Collection()).Label(locales.Collection()).Style(style.Width(style.Fill), style.Height(uikit.HeightRow), style.FontSize(uikit.Scaled(uikit.TextBody)))
+			} else {
+				uikit.Input(collection).Placeholder(locales.Collection()).Label(locales.Collection()).
+					Style(style.Width(style.Fill), style.Height(uikit.HeightRow), style.Padding(0, t.Space(uikit.SpaceM)), style.Radius(uikit.RadiusControl))
+				uikit.Meta(locales.TheCollectionGroupsSavedRequests())
+			}
 			if status != "" {
 				uikit.Checkbox(check, locales.SaveDraftStatusCheck(status))
 			}
@@ -2556,7 +2600,11 @@ func (a *app) requestResponsePane(t *ui.Theme, d *requestDocument, width float32
 		d.comparing = false
 	}
 	if d.experimentID != 0 && !d.composeWaiting {
-		uikit.Tip(uikit.Meta(locales.RecordedRun(d.experimentID)).Style(style.Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceL))),
+		run := locales.RecordedRun(d.experimentID)
+		if !d.sentAt.IsZero() {
+			run += " · " + d.sentAt.Local().Format("15:04:05")
+		}
+		uikit.Tip(uikit.Meta(run).Style(style.Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceL))),
 			locales.RetainedResultFromThisExperiment())
 	}
 	if !d.composeWaiting && outcome == "Checks failed" && sum.checksFailed {
@@ -2585,11 +2633,9 @@ func (a *app) requestResponsePane(t *ui.Theme, d *requestDocument, width float32
 	// tip. Three stacked lines spent the body's room on provenance.
 	if d.sentSet && d.sent.Method != "" {
 		ui.Row().Style(style.Height(uikit.HeightRow), style.Padding(0, t.Space(uikit.SpaceL)), style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
-			path := d.sent.URL
-			if u, err := url.Parse(path); err == nil && u.Host != "" {
-				path = cmp.Or(u.EscapedPath(), "/")
-			}
-			label := locales.LastAttempt(d.sentAt.Local().Format("15:04:05"), d.sent.Method+" "+path)
+			label := see(func() string {
+				return locales.LastSend() + " · " + d.sent.Method + " " + draftTarget(d.sent.URL, d.composeURL)
+			})
 			attempt := uikit.ToolbarButton(locales.LastSendDetails(), locales.ShowTheFullDraftUrl(), false).
 				Style(style.Grow(1), style.MinWidth(0), style.Justify(style.Start)).Children(func() {
 				arrow := "›"
@@ -2597,7 +2643,7 @@ func (a *app) requestResponsePane(t *ui.Theme, d *requestDocument, width float32
 					arrow = "⌄"
 				}
 				uikit.Heading(arrow)
-				uikit.Caption(label).Style(style.SingleLine(true))
+				uikit.Caption(label).Style(style.SingleLine(true), style.MinWidth(0), style.Ellipsis("…"))
 			})
 			attempt.OnClick(act(func() { d.lastAttemptOpen = !d.lastAttemptOpen }))
 			ui.Show(see(d.changedSinceSend), func() {
@@ -2615,6 +2661,7 @@ func (a *app) requestResponsePane(t *ui.Theme, d *requestDocument, width float32
 		})
 		if d.lastAttemptOpen {
 			ui.Column().Style(style.Padding(t.Space(uikit.SpaceM), t.Space(uikit.SpaceL)), style.Gap(t.Space(uikit.SpaceM)), style.Background(uikit.Colors(t).Window)).Children(func() {
+				uikit.Meta(locales.LastAttempt(d.sentAt.Local().Format("15:04:05"), d.sent.Method))
 				ui.Row().Style(style.Gap(t.Space(uikit.SpaceXS)), style.Align(style.Start)).Children(func() {
 					uikit.Body(d.sent.Method + " " + d.sent.URL).Label(locales.LastSentDraftUrl()).Selectable().Style(style.Shrink(1))
 					a.unicodeMarker("last-sent-url", d.sent.URL, false)

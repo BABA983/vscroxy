@@ -17,6 +17,7 @@ import (
 	"github.com/baba983/vscroxy/internal/postman"
 	"github.com/baba983/vscroxy/internal/request"
 	"github.com/baba983/vscroxy/internal/uikit"
+	"github.com/baba983/vscroxy/locales"
 	"github.com/egoist/mygo/ui"
 )
 
@@ -367,6 +368,90 @@ func TestExportHeaderBlocksAndURLScopes(t *testing.T) {
 		if strings.Contains(out, "=one") || strings.Contains(out, "=two") || strings.Contains(out, "%zz") {
 			t.Fatalf("raw query leaked: %s", out)
 		}
+	}
+}
+
+func TestHARReviewFreezesHTTPRangesAndRechecksConsent(t *testing.T) {
+	a := workspaceApp()
+	a.flows = []flow{
+		{id: 4, method: "GET", url: "http://example.test/orders", status: 503},
+		{id: 5, kind: "tunnel"},
+		{id: 6, method: "GET", url: "http://example.test/products?page=3", status: 200, resBody: "sample body"},
+		{id: 7, method: "GET", url: "http://example.test/cart", status: 404},
+	}
+	a.visible = []int{0, 1, 3}
+	a.chosen = ui.NewSet[int]()
+	a.chosen.Add(5)
+	a.chosen.Add(6)
+	var queued []func()
+	a.quitOnMain = func(fn func()) { queued = append(queued, fn) }
+	run := a.reviewHAR(harChosen)
+	// Simulate live traffic changing before the UI receives the worker result.
+	a.flows[2].url = "http://example.test/later"
+	a.visible, a.chosen = nil, ui.NewSet[int]()
+	<-run.done
+	for _, fn := range queued {
+		fn()
+	}
+	tt := newTester(t, func() {
+		c := ui.Current()
+		c.SetTheme(uikit.Theme(false))
+		a.exportModal(c.Theme())
+	}, 960, 600)
+	click := func(label string) {
+		t.Helper()
+		if err := tt.Click(label); err != nil {
+			t.Fatal(err)
+		}
+		step(tt)
+	}
+	check := func(label string, statuses ...int) {
+		t.Helper()
+		if a.exportUI.reviewed || !tt.HasText(label) {
+			t.Fatalf("unexpected review state for %s", label)
+		}
+		data, err := a.exportUI.marshal()
+		if err != nil {
+			t.Fatal(err)
+		}
+		var doc harFile
+		if err := json.Unmarshal(data, &doc); err != nil {
+			t.Fatal(err)
+		}
+		if len(doc.Log.Entries) != len(statuses) {
+			t.Fatal("wrong HAR count")
+		}
+		for i, e := range doc.Log.Entries {
+			if e.Response.Status != statuses[i] {
+				t.Fatal("wrong capture in HAR")
+			}
+			if e.Response.Status == 200 {
+				if !strings.Contains(e.Request.URL, "/products?") || strings.Contains(e.Request.URL, "page=3") != a.exportUI.unredacted || (e.Response.Content.Text == "sample body") != a.exportUI.unredacted {
+					t.Fatal("wrong snapshot or redaction")
+				}
+			}
+		}
+	}
+	check(locales.HarSaveSafe("1"), 200)
+	if !tt.HasText(locales.HarOutsideFilter("1")) {
+		t.Fatal("hidden selection not disclosed")
+	}
+	click(locales.UnderstandExportScope())
+	click(locales.Filtered() + " · 2")
+	check(locales.HarSaveSafe("2"), 503, 404)
+	click(locales.All() + " · 3")
+	check(locales.HarSaveSafe("3"), 503, 200, 404)
+	click(locales.UnderstandExportScope())
+	click(locales.ExportUnredacted())
+	check(locales.HarSaveRaw("3"), 503, 200, 404)
+	click(locales.ExportRawConsent())
+	click(locales.Selection() + " · 1")
+	check(locales.HarSaveRaw("1"), 200)
+	click(locales.ExportUnredacted())
+	check(locales.HarSaveSafe("1"), 200)
+	click(locales.Cancel())
+	if a.exportUI.har != nil {
+		t.Fatal("dismissed review retained the capture")
 	}
 }
 

@@ -10,6 +10,14 @@ import (
 	"github.com/egoist/mygo/ui"
 )
 
+func TestDraftTargetShowsPageWithoutCredentials(t *testing.T) {
+	const raw = "https://user:pass@shop.test/items?page=3&%74oken=hidden&page=4&code=private#fragment"
+	const path = "/items?page=3&%74oken=•••&page=4&code=•••"
+	if draftTarget(raw, "https://shop.test/orders") != path || draftTarget(raw, "https://shop.test:8443/orders") != "https://shop.test"+path {
+		t.Fatal("draft target lost query context, exposed credentials or hid the host change")
+	}
+}
+
 func TestSavingFirstRequestKeepsLastAttemptMatched(t *testing.T) {
 	a := libraryApp(t)
 	a.addDocument(savedRequest{Method: "GET", URL: "https://api.example.com/items"}, "")

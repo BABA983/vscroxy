@@ -7192,12 +7192,11 @@ func (a *app) selectedFlows() []flow {
 
 // exportChosen writes the chosen flows to a HAR file the user picks.
 func (a *app) exportChosen() {
-	flows := a.selectedFlows()
-	if len(flows) == 0 {
+	if a.chosen.Len() == 0 {
 		a.warn(locales.ExportChosenNoFlowChosen())
 		return
 	}
-	a.reviewHAR(flows, brand.Name+"-chosen.har")
+	a.reviewHAR(harChosen)
 }
 
 // dnsRuleModal maps one host, opened from a flow: the host and the app that

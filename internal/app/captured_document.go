@@ -262,11 +262,19 @@ func (a *app) capturedHeader(t *ui.Theme, f flow, d *requestDocument) {
 				uikit.Tip(uikit.Mono(f.method+" "+cmp.Or(f.path, "/")).Style(s.SingleLine(true), s.MinWidth(48)), f.url)
 			}
 			if d != nil {
-				uikit.LinkButton(locales.OriginalCapture()).Style(s.NoShrink(true)).OnClick(act(func() { a.inlineFlow = 0 }))
+				original := locales.OriginalCapture()
+				if f.status > 0 && a.inspect.pane == inspectorSplit {
+					original += " · " + strconv.Itoa(f.status)
+				}
+				uikit.CompactButton(original).Label(locales.OriginalCapture()).Style(s.NoShrink(true)).OnClick(act(func() { a.inlineFlow = 0 }))
+				badge := uikit.Badge(locales.CaptureDraftLabel(), s.Palette.Text).Style(s.MarginStart(t.Space(uikit.SpaceS)), s.NoShrink(true))
+				if compact && a.edited(f.id) {
+					uikit.Tip(badge.Label(locales.Edited()), locales.Edited())
+				}
 			} else if a.flowDrafts[f.id] != nil {
 				uikit.Caption(locales.OriginalCapture()).Style(s.SingleLine(true), s.NoShrink(true))
 			}
-			if d != nil && a.edited(f.id) {
+			if d != nil && !compact && a.edited(f.id) {
 				uikit.Caption(see(func() string {
 					if !d.sentSet && !d.composeWaiting && d.response == nil {
 						return locales.Edited() + " · " + locales.NotSentYet()
@@ -297,12 +305,21 @@ func (a *app) capturedHeader(t *ui.Theme, f flow, d *requestDocument) {
 					a.capturedHeaderSearch(t, f)
 				}
 				copyLabel := locales.CopyAs()
-				if a.flowDrafts[f.id] != nil {
+				if d == nil && a.flowDrafts[f.id] != nil {
 					copyLabel = locales.CopyOriginalAs()
 				}
-				copy := uikit.ToolbarButton(copyLabel, locales.CopyTheOriginalCapturedRequest(), false)
+				tip := locales.CopyTheOriginalCapturedRequest()
+				if d != nil {
+					tip = locales.CopyOriginalAs() + " / " + locales.CopyCaptureDraft()
+				}
+				copy := uikit.ToolbarButton(copyLabel, tip, false)
 				uikit.PopoverMenuButton(copy, func(m *ui.Menu) {
-					actionMenu(m, copyAsMenu(append(a.requestCopyActions(f, nil), a.captureCopyActions([]flow{f})...)).items)
+					original := copyAsMenu(append(a.requestCopyActions(f, nil), a.captureCopyActions([]flow{f})...)).items
+					if d == nil {
+						actionMenu(m, original)
+						return
+					}
+					actionMenu(m, []action{submenu(locales.CopyCaptureDraft(), copyAsMenu(a.requestCopyActions(f, d)).items...), submenu(locales.CopyOriginalAs(), original...)})
 				})
 				copy.Children(func() {
 					ui.Icon(copyIcon).Style(s.Width(uikit.IconInline), s.Height(uikit.IconInline))

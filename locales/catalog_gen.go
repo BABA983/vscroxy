@@ -3430,6 +3430,186 @@ func (msgs Messages) SaveCapturedDraftHint() string {
 	return Catalog.Format(msgs.locale, "saveCapturedDraftHint", nil)
 }
 
+// CaptureDraftLabel says "Draft"
+// in the language the app shows.
+func CaptureDraftLabel() string {
+	return i18n.Say(func(l string) string { return In(l).CaptureDraftLabel() })
+}
+
+// CaptureDraftLabel says "Draft"
+// in the language of msgs.
+func (msgs Messages) CaptureDraftLabel() string {
+	return Catalog.Format(msgs.locale, "captureDraftLabel", nil)
+}
+
+// CopyCaptureDraft says "Copy draft as…"
+// in the language the app shows.
+func CopyCaptureDraft() string {
+	return i18n.Say(func(l string) string { return In(l).CopyCaptureDraft() })
+}
+
+// CopyCaptureDraft says "Copy draft as…"
+// in the language of msgs.
+func (msgs Messages) CopyCaptureDraft() string {
+	return Catalog.Format(msgs.locale, "copyCaptureDraft", nil)
+}
+
+// DraftCheckUnavailable says "Draft changed. The previous response cannot supply a check for this draft."
+// in the language the app shows.
+func DraftCheckUnavailable() string {
+	return i18n.Say(func(l string) string { return In(l).DraftCheckUnavailable() })
+}
+
+// DraftCheckUnavailable says "Draft changed. The previous response cannot supply a check for this draft."
+// in the language of msgs.
+func (msgs Messages) DraftCheckUnavailable() string {
+	return Catalog.Format(msgs.locale, "draftCheckUnavailable", nil)
+}
+
+// HarSnapshot says "Live snapshot · HTTP exchanges only, no draft edits"
+// in the language the app shows.
+func HarSnapshot() string {
+	return i18n.Say(func(l string) string { return In(l).HarSnapshot() })
+}
+
+// HarSnapshot says "Live snapshot · HTTP exchanges only, no draft edits"
+// in the language of msgs.
+func (msgs Messages) HarSnapshot() string {
+	return Catalog.Format(msgs.locale, "harSnapshot", nil)
+}
+
+// HarOutsideFilter says "Outside the current filter: {count}"
+// in the language the app shows.
+func HarOutsideFilter(count string) string {
+	return i18n.Say(func(l string) string { return In(l).HarOutsideFilter(count) })
+}
+
+// HarOutsideFilter says "Outside the current filter: {count}"
+// in the language of msgs.
+func (msgs Messages) HarOutsideFilter(count string) string {
+	return Catalog.Format(msgs.locale, "harOutsideFilter", map[string]any{"count": count})
+}
+
+// HarNoHttp says "No HTTP exchanges in this scope. Choose another scope."
+// in the language the app shows.
+func HarNoHttp() string {
+	return i18n.Say(func(l string) string { return In(l).HarNoHttp() })
+}
+
+// HarNoHttp says "No HTTP exchanges in this scope. Choose another scope."
+// in the language of msgs.
+func (msgs Messages) HarNoHttp() string {
+	return Catalog.Format(msgs.locale, "harNoHttp", nil)
+}
+
+// HarAdjustFields says "Adjust redaction fields"
+// in the language the app shows.
+func HarAdjustFields() string {
+	return i18n.Say(func(l string) string { return In(l).HarAdjustFields() })
+}
+
+// HarAdjustFields says "Adjust redaction fields"
+// in the language of msgs.
+func (msgs Messages) HarAdjustFields() string {
+	return Catalog.Format(msgs.locale, "harAdjustFields", nil)
+}
+
+// HarRedactionHint says "Query values, credentials, bodies and private headers hidden. Review hosts, paths and parameter names."
+// in the language the app shows.
+func HarRedactionHint() string {
+	return i18n.Say(func(l string) string { return In(l).HarRedactionHint() })
+}
+
+// HarRedactionHint says "Query values, credentials, bodies and private headers hidden. Review hosts, paths and parameter names."
+// in the language of msgs.
+func (msgs Messages) HarRedactionHint() string {
+	return Catalog.Format(msgs.locale, "harRedactionHint", nil)
+}
+
+// HarSaveSafe says "Save sanitized HAR · {count}"
+// in the language the app shows.
+func HarSaveSafe(count string) string {
+	return i18n.Say(func(l string) string { return In(l).HarSaveSafe(count) })
+}
+
+// HarSaveSafe says "Save sanitized HAR · {count}"
+// in the language of msgs.
+func (msgs Messages) HarSaveSafe(count string) string {
+	return Catalog.Format(msgs.locale, "harSaveSafe", map[string]any{"count": count})
+}
+
+// HarSaveCustom says "Save custom HAR · {count}"
+// in the language the app shows.
+func HarSaveCustom(count string) string {
+	return i18n.Say(func(l string) string { return In(l).HarSaveCustom(count) })
+}
+
+// HarSaveCustom says "Save custom HAR · {count}"
+// in the language of msgs.
+func (msgs Messages) HarSaveCustom(count string) string {
+	return Catalog.Format(msgs.locale, "harSaveCustom", map[string]any{"count": count})
+}
+
+// HarSaveRaw says "Save unredacted HAR · {count}"
+// in the language the app shows.
+func HarSaveRaw(count string) string {
+	return i18n.Say(func(l string) string { return In(l).HarSaveRaw(count) })
+}
+
+// HarSaveRaw says "Save unredacted HAR · {count}"
+// in the language of msgs.
+func (msgs Messages) HarSaveRaw(count string) string {
+	return Catalog.Format(msgs.locale, "harSaveRaw", map[string]any{"count": count})
+}
+
+// ExportRawWarning says "This file may contain credentials, cookies and full bodies. Only save it to a trusted location."
+// in the language the app shows.
+func ExportRawWarning() string {
+	return i18n.Say(func(l string) string { return In(l).ExportRawWarning() })
+}
+
+// ExportRawWarning says "This file may contain credentials, cookies and full bodies. Only save it to a trusted location."
+// in the language of msgs.
+func (msgs Messages) ExportRawWarning() string {
+	return Catalog.Format(msgs.locale, "exportRawWarning", nil)
+}
+
+// ExportRawConsent says "I understand this file includes original values"
+// in the language the app shows.
+func ExportRawConsent() string {
+	return i18n.Say(func(l string) string { return In(l).ExportRawConsent() })
+}
+
+// ExportRawConsent says "I understand this file includes original values"
+// in the language of msgs.
+func (msgs Messages) ExportRawConsent() string {
+	return Catalog.Format(msgs.locale, "exportRawConsent", nil)
+}
+
+// HistoryShareScope says "Saved session only · {count} exchanges, no live traffic"
+// in the language the app shows.
+func HistoryShareScope(count string) string {
+	return i18n.Say(func(l string) string { return In(l).HistoryShareScope(count) })
+}
+
+// HistoryShareScope says "Saved session only · {count} exchanges, no live traffic"
+// in the language of msgs.
+func (msgs Messages) HistoryShareScope(count string) string {
+	return Catalog.Format(msgs.locale, "historyShareScope", map[string]any{"count": count})
+}
+
+// ReproShareWarning says "Includes notes, timing, a runnable collection and parts of the payloads. Only recognized sensitive fields are masked.…"
+// in the language the app shows.
+func ReproShareWarning() string {
+	return i18n.Say(func(l string) string { return In(l).ReproShareWarning() })
+}
+
+// ReproShareWarning says "Includes notes, timing, a runnable collection and parts of the payloads. Only recognized sensitive fields are masked.…"
+// in the language of msgs.
+func (msgs Messages) ReproShareWarning() string {
+	return Catalog.Format(msgs.locale, "reproShareWarning", nil)
+}
+
 // RestoreMatchingFilters says "Restore last match"
 // in the language the app shows.
 func RestoreMatchingFilters() string {

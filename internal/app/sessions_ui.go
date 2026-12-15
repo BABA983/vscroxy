@@ -186,17 +186,28 @@ func (a *app) sessionsOpen(t *ui.Theme, item *savedSession) {
 		})
 		ui.Row().Style(style.NoShrink(true), style.Gap(t.Space(uikit.SpaceS)), style.Align(style.Center)).Children(func() {
 			uikit.Meta(locales.HistoricalReadOnlyPayloads())
-			uikit.CompactButton(locales.Delete2()).OnClick(act(func() { a.confirmDeleteSession(item) }))
-			uikit.Tip(uikit.CompactButton(locales.ReproBundle()).Label(locales.ReproBundleTip()), locales.ReproBundleTip()).
-				OnClick(act(func() { a.exportReproBundle(item) }))
 			uikit.CompactButton(locales.ExportSession()).OnClick(act(func() {
 				data, err := json.Marshal(item.data)
 				if err != nil {
 					s.problem = err.Error()
 					return
 				}
-				a.reviewExport(locales.ExportSession2(), brand.Name+"-session.json", data, nil)
+				a.reviewExport(locales.ExportSession2(), brand.Name+"-session.json", data, []string{locales.HistoryShareScope(strconv.Itoa(len(item.data.Flows)))})
 			}))
+			confirm := ui.NewSignal(false)
+			uikit.Tip(uikit.CompactButton(locales.ReproBundle()).Label(locales.ReproBundleTip()), locales.ReproBundleTip()).
+				OnClick(func() { confirm.Set(true) })
+			uikit.ConfirmDialog(confirm, func() uikit.ConfirmOptions {
+				return uikit.ConfirmOptions{
+					Title: locales.ExportReproBundle(), Severity: uikit.SeverityWarning,
+					Message: locales.HistoryShareScope(strconv.Itoa(len(item.data.Flows))) + "\n" + locales.ReproShareWarning(),
+					Primary: locales.ExportReproBundle(), Cancel: locales.Cancel(),
+					OnPrimary: act(func() { confirm.Set(false); a.exportReproBundle(item) }),
+				}
+			})
+			uikit.MoreMenu(locales.SavedSession()+" · "+locales.More(), func(m *ui.Menu) {
+				m.Item(locales.DeleteSession()).OnClick(act(func() { a.confirmDeleteSession(item) }))
+			})
 		})
 	})
 	ui.Show(see(func() bool { return s.problem != "" }), func() {

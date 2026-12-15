@@ -15,6 +15,7 @@ import (
 	"path"
 	"path/filepath"
 	"slices"
+	"strconv"
 	"strings"
 	"unicode"
 
@@ -48,6 +49,8 @@ type exportReview struct {
 	data                       []byte
 	warnings                   []string
 	options                    exportOptions
+	har                        *[3]harRange
+	scope                      harScope
 	csv                        *captureTable
 	archive                    []shareFile
 	// text redacts a non-JSON export, such as .http. nil uses redactExport.
@@ -68,6 +71,57 @@ func (a *app) reviewCSV(title, file string, table captureTable, warnings []strin
 		warnings: slices.Clone(warnings), options: safeExportOptions(), csv: &table}
 }
 
+func (s *exportReview) harPicker(t *ui.Theme) {
+	uikit.BodyStrong(locales.HarSnapshot())
+	choice := bound(&s.scope)
+	labels := [...]string{harAll: locales.All(), harFiltered: locales.Filtered(), harChosen: locales.Selection()}
+	uikit.RadioGroup(func() {
+		for _, scope := range []harScope{harChosen, harFiltered, harAll} {
+			count := len(s.har[scope].entries)
+			uikit.Radio(choice, scope, labels[scope]+" · "+strconv.Itoa(count)).Disabled(count == 0)
+		}
+	}).Style(style.Gap(t.Space(uikit.SpaceXL)), style.Wrap(true))
+	ui.DynamicOn(choice.Get, func(scope harScope) {
+		if len(s.har[scope].entries) == 0 {
+			uikit.ErrorText(locales.HarNoHttp())
+		} else if n := s.har[scope].outside; n > 0 {
+			uikit.Caption(locales.HarOutsideFilter(strconv.Itoa(n))).Style(style.TextColor(style.Palette.Warning))
+		}
+	})
+}
+
+func (s *exportReview) rawValues() bool {
+	o := s.options
+	if s.har != nil {
+		// HAR has no collection variables or scripts.
+		o.Variables, o.ScriptsNotes = false, false
+	}
+	return s.unredacted || o == (exportOptions{})
+}
+
+func (s *exportReview) canPreview() bool {
+	size := len(s.data)
+	if s.har != nil {
+		size = s.har[s.scope].size
+	}
+	return !s.unredacted && s.options == safeExportOptions() && size <= 2<<20
+}
+
+func (s *exportReview) saveLabel() string {
+	if s.har == nil {
+		return locales.SaveExport()
+	}
+	n := strconv.Itoa(len(s.har[s.scope].entries))
+	switch {
+	case s.rawValues():
+		return locales.HarSaveRaw(n)
+	case s.options != safeExportOptions():
+		return locales.HarSaveCustom(n)
+	default:
+		return locales.HarSaveSafe(n)
+	}
+}
+
 func (a *app) exportModal(t *ui.Theme) {
 	c := ui.Current()
 	s := &a.exportUI
@@ -79,14 +133,24 @@ func (a *app) exportModal(t *ui.Theme) {
 		uikit.DialogColumn(uikit.DialogMedium).Children(func() {
 			uikit.DialogTitle(s.title)
 			ui.ScrollView().Style(style.MinHeight(0), style.Shrink(1), style.Gap(t.Space(uikit.SpaceM))).Children(func() {
-				label := filepath.Base(s.file)
-				if s.csv == nil && s.archive == nil {
-					label += " · " + locales.ExportOriginal(humanBytes(len(s.data)))
+				if s.har != nil {
+					s.harPicker(t)
+				} else {
+					label := filepath.Base(s.file)
+					if s.csv == nil && s.archive == nil {
+						label += " · " + locales.ExportOriginal(humanBytes(len(s.data)))
+					}
+					uikit.BodyStrong(label).Style(style.SingleLine(true))
+					uikit.Hint(locales.RedactTheExportedCopyYour())
 				}
-				uikit.BodyStrong(label).Style(style.SingleLine(true))
-				uikit.Hint(locales.RedactTheExportedCopyYour())
 				uikit.Checkbox(bound(&s.unredacted), locales.ExportUnredacted()).Key("export-unredacted")
-				ui.Show(seeing(func() bool { return !s.unredacted }), func() {
+				adjust := ui.NewSignal(s.har == nil)
+				if s.har != nil {
+					ui.Show(see(func() bool { return !s.unredacted }), func() {
+						uikit.Checkbox(adjust, locales.HarAdjustFields())
+					})
+				}
+				ui.Show(seeing(func() bool { return !s.unredacted && adjust.Get() }), func() {
 					headersLabel := locales.HeadersAndTrailers()
 					headersTip := locales.ReplaceHeadersExceptTypeAccept()
 					if s.csv != nil {
@@ -96,7 +160,7 @@ func (a *app) exportModal(t *ui.Theme) {
 					uikit.Tip(uikit.Checkbox(bound(&s.options.Headers), headersLabel), headersTip).Key("export-headers")
 					uikit.Tip(uikit.Checkbox(bound(&s.options.Query), locales.UrlQueryValues()), locales.ReplaceAllQueryValuesIncluding()).Key("export-query")
 					uikit.Tip(uikit.Checkbox(bound(&s.options.Auth), locales.AuthorizationAndUrlCredentials()), locales.RemoveStructuredAuthUrlUserinfo()).Key("export-auth")
-					if s.csv == nil {
+					if s.csv == nil && s.har == nil {
 						uikit.Tip(uikit.Checkbox(bound(&s.options.Variables), locales.CollectionFolderEnvironmentVariables()), locales.ReplaceEveryVariableValueIncluding()).Key("export-variables")
 					}
 					bodyLabel, bodyTip := locales.BodiesAndStreamMessages(), locales.RemoveBodiesAndStreams()
@@ -104,12 +168,22 @@ func (a *app) exportModal(t *ui.Theme) {
 						bodyLabel, bodyTip = locales.BodyDerivedColumns(), locales.ReplaceBodyJSONCells()
 					}
 					uikit.Tip(uikit.Checkbox(bound(&s.options.Bodies), bodyLabel), bodyTip).Key("export-bodies")
-					if s.csv == nil {
+					if s.csv == nil && s.har == nil {
 						uikit.Tip(uikit.Checkbox(bound(&s.options.ScriptsNotes), locales.ScriptsChecksPrivateNotes()), locales.RemoveScriptsIncludingExportedChecks()).Key("export-notes")
 					}
 				})
-				uikit.Tip(uikit.Callout(uikit.CalloutWarning, locales.FieldBasedRedactionIsNot(), nil),
-					locales.PathsHostsNamesParameterNames())
+				ui.DynamicOn(see(func() string {
+					switch {
+					case s.rawValues():
+						return locales.ExportRawWarning()
+					case s.har != nil && s.options == safeExportOptions():
+						return locales.HarRedactionHint()
+					default:
+						return locales.FieldBasedRedactionIsNot()
+					}
+				}), func(message string) {
+					uikit.Tip(uikit.Callout(uikit.CalloutWarning, message, nil), locales.PathsHostsNamesParameterNames())
+				})
 				for _, warning := range s.warnings {
 					uikit.Body("• " + warning)
 				}
@@ -120,45 +194,63 @@ func (a *app) exportModal(t *ui.Theme) {
 						uikit.Meta(f.name)
 					}
 				} else {
-					ui.Show(see(func() bool { return !s.unredacted && s.options == safeExportOptions() && len(s.data) <= 2<<20 }), func() {
+					ui.Show(see(s.canPreview), func() {
 						show := ui.NewSignal(false)
 						uikit.Checkbox(show, locales.ExportPreview())
-						ui.Show(show.Get, func() {
-							data, err := s.marshal()
-							if err != nil {
-								uikit.ErrorText(err.Error())
-								return
-							}
-							if len(data) > 64<<10 {
-								data = data[:64<<10]
-								uikit.Meta(locales.ExportPreviewLimit())
-							}
-							uikit.TextArea(ui.NewSignal(strings.ToValidUTF8(string(data), ""))).ReadOnly(true).Label(locales.Preview()).Style(style.Height(5*uikit.HeightRow), style.Font(uikit.FontMono))
+						ui.DynamicOn(see(func() harScope { return s.scope }), func(_ harScope) {
+							ui.Show(show.Get, func() {
+								data, err := s.marshal()
+								if err != nil {
+									uikit.ErrorText(err.Error())
+									return
+								}
+								if len(data) > 64<<10 {
+									data = data[:64<<10]
+									uikit.Meta(locales.ExportPreviewLimit())
+								}
+								uikit.TextArea(ui.NewSignal(strings.ToValidUTF8(string(data), ""))).ReadOnly(true).Label(locales.Preview()).Style(style.Height(5*uikit.HeightRow), style.Font(uikit.FontMono))
+							})
 						})
 					}, func() { uikit.Meta(locales.ExportPreviewScope()) })
 				}
 			})
-			uikit.Checkbox(bound(&s.reviewed), locales.UnderstandExportScope()).Key("export-review")
+			ui.DynamicOn(see(func() bool { return s.har != nil && s.rawValues() }), func(raw bool) {
+				label := locales.UnderstandExportScope()
+				if raw {
+					label = locales.ExportRawConsent()
+				}
+				uikit.Checkbox(bound(&s.reviewed), label).Key("export-review")
+			})
 			uikit.DialogFooter().Children(func() {
 				uikit.SecondaryButton(locales.Cancel()).OnClick(act(func() {
 					s.open = false
 				}))
-				uikit.PrimaryButton(locales.SaveExport()).Disabled(see(func() bool { return !s.reviewed })).OnClick(act(func() {
-					job := *s
-					s.open = false
-					reviewedJob := job
-					go guarded(func() { a.writeReviewedExport(reviewedJob) })
-				}))
+				ui.DynamicOn(see(s.saveLabel), func(label string) {
+					uikit.PrimaryButton(label).Disabled(see(func() bool { return !s.reviewed || s.har != nil && len(s.har[s.scope].entries) == 0 })).OnClick(act(func() {
+						job := *s
+						if job.har != nil && job.scope == harChosen {
+							job.file = brand.Name + "-chosen.har"
+						}
+						s.open = false
+						go guarded(func() { a.writeReviewedExport(job) })
+					}))
+				})
 			})
 		})
 	})
-	// An option that changes the redaction means the review must be given
-	// again, as each checkbox used to say when it was ticked.
+	// The save worker owns its copy. Don't retain the entire capture after dismissal.
+	ui.Watch(open.Get, func(show, _ bool) {
+		if !show {
+			s.har = nil
+		}
+	})
+	// Changing either the selected records or the redaction invalidates consent.
 	type scope struct {
 		options exportOptions
 		raw     bool
+		rangeID harScope
 	}
-	ui.Watch(see(func() scope { return scope{s.options, s.unredacted} }), func(_, _ scope) {
+	ui.Watch(see(func() scope { return scope{s.options, s.unredacted, s.scope} }), func(_, _ scope) {
 		if s.reviewed {
 			s.reviewed = false
 			changed()
@@ -211,6 +303,19 @@ func (job *exportReview) marshal() ([]byte, error) {
 		options = exportOptions{}
 	}
 	switch {
+	case job.har != nil:
+		entries := job.har[job.scope].entries
+		doc := harFromFlows(nil)
+		doc.Log.Entries = make([]harEntry, len(entries))
+		for i, data := range entries {
+			if err := json.Unmarshal(data, &doc.Log.Entries[i]); err != nil {
+				return nil, err
+			}
+		}
+		if options != (exportOptions{}) {
+			redactHAR(&doc, options)
+		}
+		return json.Marshal(doc)
 	case job.archive != nil:
 		return shareArchive(job.archive, options)
 	case job.csv != nil:
