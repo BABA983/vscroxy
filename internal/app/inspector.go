@@ -188,7 +188,7 @@ func (a *app) detailBody(t *ui.Theme) {
 		// The first keystroke promotes the live document in place. Only the
 		// header changes; rebuilding the editor here would drop its focus.
 		var bar *ui.Memo[captureBar]
-		if d == nil && shape.pane == inspectorSplit {
+		if d == nil && shape.pane == inspectorSplit && a.inspectorBelowList() {
 			bar = a.captureBarLayout(t, f)
 			ui.DynamicOn(bar.Get, func(layout captureBar) { a.capturedHeader(t, f, nil, layout) })
 		} else {
@@ -529,7 +529,7 @@ func (a *app) responsePane(f flow, bar *ui.Memo[captureBar]) {
 					tools.body = func() { a.capturedResponseBodyTools(f, pane.shown == "JSON") }
 					// Only the panes below the list need to reclaim a row. In a
 					// side inspector keep the tabs mounted through first layout.
-					if tools.reading && a.inspectorBelowList() {
+					if tools.reading {
 						tools.bodyWidth = capturedToolsWidth(t, pane.shown, alternate)
 					}
 				}

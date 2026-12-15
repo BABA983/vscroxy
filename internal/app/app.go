@@ -2382,6 +2382,14 @@ func (a *app) syncDetail() {
 	a.rawEditor = [2]*editor.State{}
 	a.inspect.reveal = [2]bool{}
 	a.bodyMode, a.bodyQuery = [2]int{}, [2]string{}
+	// The outline indexes editors by pointer. Discard the previous capture's
+	// entries with its readers, or following traffic retains every body.
+	for _, view := range a.bodyText {
+		if a.outline.panels[view] == a.outline.active {
+			a.outline.active = nil
+		}
+		delete(a.outline.panels, view)
+	}
 	// Each pane's scroll starts again with the exchange it shows, as its
 	// text does: a state bound to another list shows it from the top.
 	a.headerScroll, a.bodyText = [2]*ui.ScrollState{ui.NewScrollState(), ui.NewScrollState()}, [2]*editor.State{}
