@@ -3622,13 +3622,13 @@ func (msgs Messages) RestoreMatchingFilters() string {
 	return Catalog.Format(msgs.locale, "restoreMatchingFilters", nil)
 }
 
-// PausedCaptureHint says "The proxy still forwards traffic. Resume recording to see new client requests."
+// PausedCaptureHint says "The proxy is still forwarding traffic. Resume, then send a new request from the client."
 // in the language the app shows.
 func PausedCaptureHint() string {
 	return i18n.Say(func(l string) string { return In(l).PausedCaptureHint() })
 }
 
-// PausedCaptureHint says "The proxy still forwards traffic. Resume recording to see new client requests."
+// PausedCaptureHint says "The proxy is still forwarding traffic. Resume, then send a new request from the client."
 // in the language of msgs.
 func (msgs Messages) PausedCaptureHint() string {
 	return Catalog.Format(msgs.locale, "pausedCaptureHint", nil)
@@ -5374,16 +5374,52 @@ func (msgs Messages) ConnectAnMcpDocumentFirst() string {
 	return Catalog.Format(msgs.locale, "connectAnMcpDocumentFirst", nil)
 }
 
-// ConnectClientToCapture says "Connect a client to start capturing"
+// ConnectClientToCapture says "Waiting for the first request"
 // in the language the app shows.
 func ConnectClientToCapture() string {
 	return i18n.Say(func(l string) string { return In(l).ConnectClientToCapture() })
 }
 
-// ConnectClientToCapture says "Connect a client to start capturing"
+// ConnectClientToCapture says "Waiting for the first request"
 // in the language of msgs.
 func (msgs Messages) ConnectClientToCapture() string {
 	return Catalog.Format(msgs.locale, "connectClientToCapture", nil)
+}
+
+// WaitingAfterClear says "List cleared. Waiting for new requests"
+// in the language the app shows.
+func WaitingAfterClear() string {
+	return i18n.Say(func(l string) string { return In(l).WaitingAfterClear() })
+}
+
+// WaitingAfterClear says "List cleared. Waiting for new requests"
+// in the language of msgs.
+func (msgs Messages) WaitingAfterClear() string {
+	return Catalog.Format(msgs.locale, "waitingAfterClear", nil)
+}
+
+// RequestStillMissing says "Sent a request but don’t see it?"
+// in the language the app shows.
+func RequestStillMissing() string {
+	return i18n.Say(func(l string) string { return In(l).RequestStillMissing() })
+}
+
+// RequestStillMissing says "Sent a request but don’t see it?"
+// in the language of msgs.
+func (msgs Messages) RequestStillMissing() string {
+	return Catalog.Format(msgs.locale, "requestStillMissing", nil)
+}
+
+// EditCaptureSearch says "Edit search"
+// in the language the app shows.
+func EditCaptureSearch() string {
+	return i18n.Say(func(l string) string { return In(l).EditCaptureSearch() })
+}
+
+// EditCaptureSearch says "Edit search"
+// in the language of msgs.
+func (msgs Messages) EditCaptureSearch() string {
+	return Catalog.Format(msgs.locale, "editCaptureSearch", nil)
 }
 
 // ConnectMqttFirst says "Connect MQTT first"
@@ -22798,13 +22834,13 @@ func (msgs Messages) DecryptEveryNewHttpsConnection() string {
 	return Catalog.Format(msgs.locale, "decryptEveryNewHttpsConnection", nil)
 }
 
-// DecryptingNewConnectionsTo says "Decryption is on for {host}. Reconnect the client to see new requests."
+// DecryptingNewConnectionsTo says "This tunnel stays encrypted. Decryption is on for new connections to {host}. Reconnect the client and send another re…"
 // in the language the app shows.
 func DecryptingNewConnectionsTo(host string) string {
 	return i18n.Say(func(l string) string { return In(l).DecryptingNewConnectionsTo(host) })
 }
 
-// DecryptingNewConnectionsTo says "Decryption is on for {host}. Reconnect the client to see new requests."
+// DecryptingNewConnectionsTo says "This tunnel stays encrypted. Decryption is on for new connections to {host}. Reconnect the client and send another re…"
 // in the language of msgs.
 func (msgs Messages) DecryptingNewConnectionsTo(host string) string {
 	return Catalog.Format(msgs.locale, "decryptingNewConnectionsTo", map[string]any{"host": host})
@@ -27754,13 +27790,13 @@ func (msgs Messages) Hex() string {
 	return Catalog.Format(msgs.locale, "hex", nil)
 }
 
-// HiddenByFilters says "{count} captured requests are hidden by this view's search or filters."
+// HiddenByFilters says "Captured: {count}. Showing all clears search and filters in this view only."
 // in the language the app shows.
 func HiddenByFilters(count int) string {
 	return i18n.Say(func(l string) string { return In(l).HiddenByFilters(count) })
 }
 
-// HiddenByFilters says "{count} captured requests are hidden by this view's search or filters."
+// HiddenByFilters says "Captured: {count}. Showing all clears search and filters in this view only."
 // in the language of msgs.
 func (msgs Messages) HiddenByFilters(count int) string {
 	return Catalog.Format(msgs.locale, "hiddenByFilters", map[string]any{"count": count})
@@ -30910,13 +30946,13 @@ func (msgs Messages) ListeningAt() string {
 	return Catalog.Format(msgs.locale, "listeningAt", nil)
 }
 
-// ListeningNoRequests says "Listening at {addr} · no retained requests yet"
+// ListeningNoRequests says "Send a request through the proxy at {addr} to see it here."
 // in the language the app shows.
 func ListeningNoRequests(addr string) string {
 	return i18n.Say(func(l string) string { return In(l).ListeningNoRequests(addr) })
 }
 
-// ListeningNoRequests says "Listening at {addr} · no retained requests yet"
+// ListeningNoRequests says "Send a request through the proxy at {addr} to see it here."
 // in the language of msgs.
 func (msgs Messages) ListeningNoRequests(addr string) string {
 	return Catalog.Format(msgs.locale, "listeningNoRequests", map[string]any{"addr": addr})
@@ -32950,13 +32986,13 @@ func (msgs Messages) NeverDecryptHint() string {
 	return Catalog.Format(msgs.locale, "neverDecryptHint", nil)
 }
 
-// NewConnectionsToHostDecrypted says "This tunnel only shows connection details. To see bodies, enable decryption for {host} and reconnect the client."
+// NewConnectionsToHostDecrypted says "This record only contains connection details. To see bodies on new connections, enable decryption for {host} and reco…"
 // in the language the app shows.
 func NewConnectionsToHostDecrypted(host string) string {
 	return i18n.Say(func(l string) string { return In(l).NewConnectionsToHostDecrypted(host) })
 }
 
-// NewConnectionsToHostDecrypted says "This tunnel only shows connection details. To see bodies, enable decryption for {host} and reconnect the client."
+// NewConnectionsToHostDecrypted says "This record only contains connection details. To see bodies on new connections, enable decryption for {host} and reco…"
 // in the language of msgs.
 func (msgs Messages) NewConnectionsToHostDecrypted(host string) string {
 	return Catalog.Format(msgs.locale, "newConnectionsToHostDecrypted", map[string]any{"host": host})
@@ -44278,13 +44314,13 @@ func (msgs Messages) SetupGuideChooseWhatToDecrypt() string {
 	return Catalog.Format(msgs.locale, "setupGuideChooseWhatToDecrypt", nil)
 }
 
-// SetupGuideChooseWhatToDecryptHint says "Pick the apps and domains whose HTTPS you want to read."
+// SetupGuideChooseWhatToDecryptHint says "Choose apps or domains for new HTTPS connections. Existing records stay encrypted."
 // in the language the app shows.
 func SetupGuideChooseWhatToDecryptHint() string {
 	return i18n.Say(func(l string) string { return In(l).SetupGuideChooseWhatToDecryptHint() })
 }
 
-// SetupGuideChooseWhatToDecryptHint says "Pick the apps and domains whose HTTPS you want to read."
+// SetupGuideChooseWhatToDecryptHint says "Choose apps or domains for new HTTPS connections. Existing records stay encrypted."
 // in the language of msgs.
 func (msgs Messages) SetupGuideChooseWhatToDecryptHint() string {
 	return Catalog.Format(msgs.locale, "setupGuideChooseWhatToDecryptHint", nil)
@@ -44302,13 +44338,13 @@ func (msgs Messages) SetupGuideDone() string {
 	return Catalog.Format(msgs.locale, "setupGuideDone", nil)
 }
 
-// SetupGuideDoneHint says "The first decrypted request opens here."
+// SetupGuideDoneHint says "Reconnect the client and send a request. The first decrypted request opens here."
 // in the language the app shows.
 func SetupGuideDoneHint() string {
 	return i18n.Say(func(l string) string { return In(l).SetupGuideDoneHint() })
 }
 
-// SetupGuideDoneHint says "The first decrypted request opens here."
+// SetupGuideDoneHint says "Reconnect the client and send a request. The first decrypted request opens here."
 // in the language of msgs.
 func (msgs Messages) SetupGuideDoneHint() string {
 	return Catalog.Format(msgs.locale, "setupGuideDoneHint", nil)
@@ -58932,18 +58968,6 @@ func PasteCurl() string {
 // in the language of msgs.
 func (msgs Messages) PasteCurl() string {
 	return Catalog.Format(msgs.locale, "pasteCurl", nil)
-}
-
-// OrSendARequestFromThePlayground says "Or send a request from the Playground"
-// in the language the app shows.
-func OrSendARequestFromThePlayground() string {
-	return i18n.Say(func(l string) string { return In(l).OrSendARequestFromThePlayground() })
-}
-
-// OrSendARequestFromThePlayground says "Or send a request from the Playground"
-// in the language of msgs.
-func (msgs Messages) OrSendARequestFromThePlayground() string {
-	return Catalog.Format(msgs.locale, "orSendARequestFromThePlayground", nil)
 }
 
 // ActualSize says "Actual Size"

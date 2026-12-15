@@ -112,9 +112,11 @@ func (a *app) desktopContent() {
 	// the capture page the shape its list and inspector take. Everything
 	// inside follows the model on its own.
 	key := seeing(func() contentKey {
+		// A pause or a deliberate clear must not restart first-run setup.
+		guide := a.guide && (len(a.flows) > 0 || !a.captureCleared && !a.recordingPaused)
 		k := contentKey{
 			page: a.page, focused: w.focused, detached: a.inspectorDetached,
-			guide: a.guide, noFlows: len(a.flows) == 0, split: a.views.split,
+			guide: guide, noFlows: len(a.flows) == 0, split: a.views.split,
 			sideBySide: w.layout == "right" && a.contentWidth() >= 1000, protobuf: a.currentShowsProtobuf(),
 		}
 		if a.page == pageAPI {
@@ -173,7 +175,7 @@ func (a *app) desktopContent() {
 					w.inspector.AutoFocus()
 					return
 				}
-				if a.guide {
+				if k.guide {
 					// Completion runs once, here, and whoever is drawn next
 					// only displays the result: the full page while there is
 					// no traffic, the banner once there is.

@@ -107,6 +107,7 @@ func (a *app) deleteFlows(flows []flow) {
 		return
 	}
 	a.flows = keepFlows(kept)
+	a.captureCleared = len(a.flows) == 0
 	a.recomputeDecryptedHTTPS()
 	a.recountBytes()
 	for id := range ids {
@@ -141,6 +142,7 @@ func (a *app) deleteFlows(flows []flow) {
 			return nil
 		}
 		a.flows = keepFlows(kept)
+		a.captureCleared = len(a.flows) == 0
 		for _, id := range removedIDs {
 			a.chosen.Delete(id)
 		}

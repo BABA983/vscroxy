@@ -1485,7 +1485,7 @@ func TestCaptureUIUsesOnlyTheRunningListener(t *testing.T) {
 		t.Fatal(err)
 	}
 	tt.Frame()
-	if !tt.HasText("Recording") || !tt.HasText("Listening at "+srv.Addr()+" · no retained requests yet") {
+	if !tt.HasText("Recording") || !tt.HasText(locales.ListeningNoRequests(srv.Addr())) {
 		t.Fatalf("capture must show its actual bound address, texts: %q", tt.Texts())
 	}
 	if !tt.HasText(locales.PauseCapture()) {
@@ -6608,7 +6608,7 @@ func TestEmptyStatesOfferThePlayground(t *testing.T) {
 		a.srv = requestProxy(t)
 		tt := newTester(t, a.view, 1280, 800)
 		tt.Frame()
-		if !tt.HasText("Or send a request from the Playground") {
+		if !tt.HasText(locales.OpenPlayground()) {
 			t.Fatalf("Live empty state lacks the Playground link: %q", tt.Texts())
 		}
 	})
@@ -6962,7 +6962,7 @@ func TestCaptureEmptyStateOffersSetupWithoutConfusingFilteredTraffic(t *testing.
 	}
 	a.srv = requestProxy(t)
 	step(tt)
-	if !tt.HasText("Listening at " + a.srv.Addr() + " · no retained requests yet") {
+	if !tt.HasText(locales.ListeningNoRequests(a.srv.Addr())) {
 		t.Fatal("empty state omitted the actual bound address")
 	}
 	if tt.HasText("Start capture") || !tt.HasText("Set up a client…") || !tt.HasText("Diagnose capture…") {
@@ -6972,7 +6972,7 @@ func TestCaptureEmptyStateOffersSetupWithoutConfusingFilteredTraffic(t *testing.
 	a.query = "no-match"
 	a.applyFilter()
 	step(tt)
-	if !tt.HasText("No matching requests") || tt.HasText("Connect a client to start capturing") {
+	if !tt.HasText("No matching requests") || tt.HasText(locales.ConnectClientToCapture()) {
 		t.Fatal("filtered traffic was presented as a client setup problem")
 	}
 }

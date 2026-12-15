@@ -115,6 +115,8 @@ type app struct {
 
 	flows   []flow
 	visible []int
+	// A cleared list waits for the next request without restarting setup.
+	captureCleared bool
 	// hasDecryptedHTTPS says the capture holds an HTTPS/WSS exchange the
 	// proxy decrypted. It is updated once when a flow arrives, is deleted,
 	// or a capture is restored; the Live banner reads it without walking
@@ -4265,10 +4267,11 @@ type emptyCaptureKey struct {
 	count                                          int
 	problem, note, detail, addr, err               string
 	failure, restore, running, unavailable, paused bool
+	cleared, guide                                 bool
 }
 
 func (a *app) emptyCaptureState(view *captureView) emptyCaptureKey {
-	key := emptyCaptureKey{count: len(a.flows), problem: a.searchProblem, err: a.errText,
+	key := emptyCaptureKey{count: len(a.flows), problem: a.searchProblem, err: a.errText, cleared: a.captureCleared, guide: a.guide,
 		unavailable: a.srv == nil, running: a.srv != nil && a.srv.Running(), paused: a.recordingPaused}
 	if key.running {
 		key.addr = a.srv.Addr()
@@ -4305,6 +4308,17 @@ func (a *app) tableFor(view *captureView, region ui.Reader[ui.Size]) {
 	})
 }
 
+// Each group can be much narrower than the window, especially in a split.
+func capturePrompt(t *ui.Theme, title, hint string, actions func()) {
+	ui.Column().Style(style.Width(style.Fill), style.Height(style.Fill), style.Padding(t.Space(uikit.SpaceL)), style.Gap(t.Space(uikit.SpaceL)), style.Align(style.Center), style.Justify(style.Center)).Children(func() {
+		uikit.Heading(title).Style(style.TextAlign(style.Center))
+		if hint != "" {
+			uikit.Hint(hint).Style(style.TextAlign(style.Center))
+		}
+		ui.Row().Style(style.Width(style.Fill), style.Wrap(true), style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center), style.Justify(style.Center)).Children(actions)
+	})
+}
+
 // emptyCapture says why the list has no rows and offers what can change that.
 // It is made again only as its reasons change: a tick that changes none of
 // them, as the search field's blur under a press on one of its buttons,
@@ -4324,7 +4338,7 @@ func (a *app) emptyCapture(t *ui.Theme, view *captureView) {
 			if key.problem != "" {
 				title, hint = locales.InvalidSearchPattern(), key.problem
 			}
-			uikit.EmptyState(title, hint, func() {
+			capturePrompt(t, title, hint, func() {
 				if note != "" {
 					color := style.Palette.TextMuted
 					if failure {
@@ -4332,27 +4346,32 @@ func (a *app) emptyCapture(t *ui.Theme, view *captureView) {
 					}
 					uikit.Tip(uikit.Body(note).Style(style.TextColor(color)), key.detail)
 				}
-				if (note == "" || failure) && key.restore {
-					uikit.PrimaryButton(locales.RestoreMatchingFilters()).OnClick(a.groupAction(view, func() { a.views.restoreMatch(a) }))
+				// Prefer repairing the query, then the last useful scope. A search
+				// still reading bodies should not encourage clearing its filters.
+				button := uikit.PrimaryButton
+				if key.problem != "" {
+					button(locales.EditCaptureSearch()).OnClick(a.groupAction(view, func() { a.search.Focus() }))
+					button = uikit.SecondaryButton
 				}
+				if (note == "" || failure) && key.restore {
+					button(locales.RestoreMatchingFilters()).OnClick(a.groupAction(view, func() { a.views.restoreMatch(a) }))
+					button = uikit.SecondaryButton
+				}
+				if note != "" {
+					button = uikit.SecondaryButton
+				}
+				button(locales.ShowAllRequests()).OnClick(a.groupAction(view, func() { a.views.resetFilters(a) }))
 				uikit.SecondaryButton(locales.EditFilters()).OnClick(a.groupAction(view, a.openFilter))
-				uikit.SecondaryButton(locales.ShowAllRequests()).OnClick(a.groupAction(view, func() { a.views.resetFilters(a) }))
 			})
 			return
 		}
-		running := a.srv != nil && a.srv.Running()
-		if running && a.recordingPaused {
-			uikit.EmptyState(locales.RecordingPaused(), locales.PausedCaptureHint(), func() {
+		if key.running && key.paused {
+			capturePrompt(t, locales.RecordingPaused(), locales.PausedCaptureHint(), func() {
 				uikit.PrimaryButton(locales.ResumeCapture()).OnClick(act(func() { a.setRecordingPaused(false) }))
 			})
 			return
 		}
-		startupFailed := a.srv == nil && a.errText != ""
-		title, hint := locales.CaptureIsStopped(), ""
-		if running {
-			title, hint = locales.ConnectClientToCapture(), locales.ListeningNoRequests(a.srv.Addr())
-		}
-		if startupFailed {
+		if key.unavailable && key.err != "" {
 			// The callout above keeps the startup error in full. The empty
 			// state says what it means and offers the one way forward that
 			// can still work: the diagnostics page.
@@ -4367,27 +4386,30 @@ func (a *app) emptyCapture(t *ui.Theme, view *captureView) {
 			})
 			return
 		}
-		// One sentence and at most two buttons. Setting up a client is the
-		// first thing a capture needs, so it is here as well as in the
-		// footer's Setup menu; a stopped listener is the other way forward.
-		uikit.EmptyState(title, hint, func() {
-			ui.Column().Style(style.Gap(t.Space(uikit.SpaceXS)), style.Align(style.Center)).Children(func() {
-				ui.Row().Style(style.Gap(t.Space(uikit.SpaceM)), style.Wrap(true), style.Justify(style.Center)).Children(func() {
-					ui.Show(seeing(func() bool { return !running }), func() {
-						uikit.PrimaryButton(locales.StartCapture()).Disabled(a.srv == nil).OnClick(func() {
-							// The listener runs until it is closed, as it does
-							// from the launch: never on the thread that draws.
-							go guarded(func() { a.startCapture() })
-						})
-					})
-					uikit.Tip(uikit.SecondaryButton(locales.SetUpAClient()), locales.CopyAProcessScopedProxy()).OnClick(act(a.openClientSetup))
-					ui.Show(seeing(func() bool { return running }), func() {
-						uikit.SecondaryButton(locales.DiagnoseCapture()).OnClick(act(func() { a.openDiagnostics(nil, diagnoseMac) }))
-					})
+		if !key.running {
+			capturePrompt(t, locales.CaptureIsStopped(), "", func() {
+				uikit.PrimaryButton(locales.StartCapture()).Disabled(key.unavailable).OnClick(func() {
+					go guarded(func() { a.startCapture() })
 				})
-				ui.Show(seeing(func() bool { return running }), func() {
-					uikit.LinkButton(locales.OrSendARequestFromThePlayground()).OnClick(act(a.openPlayground))
-				})
+				uikit.Tip(uikit.SecondaryButton(locales.SetUpAClient()), locales.CopyAProcessScopedProxy()).OnClick(act(a.openClientSetup))
+			})
+			return
+		}
+		title, hint := locales.ConnectClientToCapture(), locales.ListeningNoRequests(key.addr)
+		setup := uikit.PrimaryButton
+		if key.cleared {
+			title, hint = locales.WaitingAfterClear(), locales.ListeningAddr(key.addr)
+			setup = uikit.SecondaryButton
+		}
+		capturePrompt(t, title, hint, func() {
+			uikit.Tip(setup(locales.SetUpAClient()), locales.CopyAProcessScopedProxy()).OnClick(act(a.openClientSetup))
+			uikit.SecondaryButton(locales.OpenPlayground()).OnClick(act(a.openPlayground))
+			if key.cleared && key.guide {
+				uikit.LinkButton(locales.ShowSetupGuide()).OnClick(act(a.openGuide))
+			}
+			ui.Row().Style(style.Width(style.Fill), style.Align(style.Center), style.Justify(style.Center), style.Wrap(true)).Children(func() {
+				uikit.Meta(locales.RequestStillMissing())
+				uikit.LinkButton(locales.DiagnoseCapture()).OnClick(act(func() { a.openDiagnostics(nil, diagnoseMac) }))
 			})
 		})
 	})

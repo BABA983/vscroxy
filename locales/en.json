@@ -300,7 +300,7 @@
   "historyShareScope": "Saved session only · {count} exchanges, no live traffic",
   "reproShareWarning": "Includes notes, timing, a runnable collection and parts of the payloads. Only recognized sensitive fields are masked. Review before sharing.",
   "restoreMatchingFilters": "Restore last match",
-  "pausedCaptureHint": "The proxy still forwards traffic. Resume recording to see new client requests.",
+  "pausedCaptureHint": "The proxy is still forwarding traffic. Resume, then send a new request from the client.",
   "sourceCountScope": "Source totals cover all requests",
   "abortBreakpoint": "Abort",
   "accessTokenExpiredGetA": "Access token expired · get a new one",
@@ -998,7 +998,10 @@
   "connectASocketIoDocument": "Connect a Socket.IO document and save messages first",
   "connectASocketIoDocument2": "Connect a Socket.IO document first",
   "connectAnMcpDocumentFirst": "Connect an MCP document first",
-  "connectClientToCapture": "Connect a client to start capturing",
+  "connectClientToCapture": "Waiting for the first request",
+  "waitingAfterClear": "List cleared. Waiting for new requests",
+  "requestStillMissing": "Sent a request but don’t see it?",
+  "editCaptureSearch": "Edit search",
   "connectMqttFirst": "Connect MQTT first",
   "@connectedDotURL": {
     "placeholders": {
@@ -5993,7 +5996,7 @@
   "decrease": "Decrease −",
   "decryptEveryDomain": "Decrypt every domain",
   "decryptEveryNewHttpsConnection": "Decrypt every new HTTPS connection, not only the listed domains and apps.",
-  "decryptingNewConnectionsTo": "Decryption is on for {host}. Reconnect the client to see new requests.",
+  "decryptingNewConnectionsTo": "This tunnel stays encrypted. Decryption is on for new connections to {host}. Reconnect the client and send another request.",
   "@decryptHost": {
     "placeholders": {
       "host": {
@@ -6515,7 +6518,7 @@
   "headersToSign": "Headers to sign",
   "help": "Help",
   "hex": "Hex",
-  "hiddenByFilters": "{count} captured requests are hidden by this view's search or filters.",
+  "hiddenByFilters": "Captured: {count}. Showing all clears search and filters in this view only.",
   "hiddenTools": "More tools",
   "hide": "Hide",
   "@hideCookieNamed": {
@@ -6814,7 +6817,7 @@
       }
     }
   },
-  "listeningNoRequests": "Listening at {addr} · no retained requests yet",
+  "listeningNoRequests": "Send a request through the proxy at {addr} to see it here.",
   "live": "Live",
   "liveTraffic": "Live traffic",
   "loadASchemaSelectA": "Load a schema, select a method and send a JSON message.",
@@ -7002,7 +7005,7 @@
   "neverDecryptHintPrefix": "These hosts stay encrypted tunnels even when Every domain, a domain rule or an app rule matches.",
   "wildcardsWork": "wildcards work.",
   "neverDecryptHint": "These hosts stay encrypted tunnels even when Every domain, a domain rule or an app rule matches. * and ? wildcards work.",
-  "newConnectionsToHostDecrypted": "This tunnel only shows connection details. To see bodies, enable decryption for {host} and reconnect the client.",
+  "newConnectionsToHostDecrypted": "This record only contains connection details. To see bodies on new connections, enable decryption for {host} and reconnect the client.",
   "neverDisablesCertificateVerificationCertificate": "Never disables certificate verification. Certificate trust comes from the system store on macOS/Windows and NSS on Linux. Apps that set their own proxy or pin certificates can ignore the flag.",
   "new": "New",
   "newAccessToken": "Got a new access token from {url}",
@@ -8026,9 +8029,9 @@
   "setupGuideTrustTheCertificate": "Trust the certificate",
   "setupGuideTrustTheCertificateHint": "HTTPS stays encrypted until clients trust this app's CA.",
   "setupGuideChooseWhatToDecrypt": "Choose what to decrypt",
-  "setupGuideChooseWhatToDecryptHint": "Pick the apps and domains whose HTTPS you want to read.",
+  "setupGuideChooseWhatToDecryptHint": "Choose apps or domains for new HTTPS connections. Existing records stay encrypted.",
   "setupGuideDone": "Done",
-  "setupGuideDoneHint": "The first decrypted request opens here.",
+  "setupGuideDoneHint": "Reconnect the client and send a request. The first decrypted request opens here.",
   "setupHttpsUrl": "Setup HTTPS URL",
   "sharedByRequestsRunnerScripts": "Shared by Requests, Runner, scripts and interactive clients.",
   "show": "Show",
@@ -9977,7 +9980,6 @@
   "hideSteps": "Hide steps",
   "noSavedRequestsYet": "No saved requests yet.",
   "pasteCurl": "Paste cURL…",
-  "orSendARequestFromThePlayground": "Or send a request from the Playground",
   "actualSize": "Actual Size",
   "zoomIn": "Zoom In",
   "zoomOut": "Zoom Out",

@@ -53,6 +53,7 @@ func (a *app) guideSteps() (done [4]bool, decrypted int) {
 
 // openGuide shows the guide again over the traffic list.
 func (a *app) openGuide() {
+	a.captureCleared = false
 	a.guide = true
 	a.openPageTab(pageLive, tabOpen{})
 }
@@ -169,7 +170,7 @@ func (a *app) guideRequestCard(t *ui.Theme) {
 // action, the full list on demand, and Skip. Completion is advanceGuide's job,
 // so this function only draws.
 func (a *app) guideBanner(t *ui.Theme) {
-	ui.Show(seeing(func() bool { return a.guide }), func() {
+	ui.Show(seeing(func() bool { return a.guide && len(a.flows) > 0 }), func() {
 		ui.Dynamic(func() {
 			modelRev.Get()
 			a.guideChecks()
@@ -226,10 +227,7 @@ func (a *app) guidePrimary(step int) {
 			}))
 			return
 		}
-		s := &a.systemProxy
-		uikit.PrimaryButtonBusy(locales.TurnOnSystemProxy(), s.applying).Disabled(s.applying || s.checking).OnClick(act(func() {
-			a.setSystemProxy(true)
-		}))
+		uikit.PrimaryButton(locales.CaptureOneAppOnly()).OnClick(act(a.openClientSetup))
 	case 1:
 		s := &a.certificate
 		uikit.PrimaryButton(locales.InstallAndTrust()).Disabled(s.checking).OnClick(act(func() {
@@ -307,7 +305,10 @@ func (a *app) guideCapture(t *ui.Theme) {
 	s := &a.systemProxy
 	ui.Row().Style(style.Gap(t.Space(uikit.SpaceM)), style.Wrap(true), style.Align(style.Center)).Children(func() {
 		a.guidePrimary(0)
-		uikit.SecondaryButton(locales.CaptureOneAppOnly()).OnClick(act(a.openClientSetup))
+		uikit.SecondaryButtonBusy(locales.TurnOnSystemProxy(), s.applying).Disabled(s.applying || s.checking).OnClick(act(func() {
+			a.setSystemProxy(true)
+		}))
+		uikit.LinkButton(locales.DiagnoseCapture()).OnClick(act(func() { a.openDiagnostics(nil, diagnoseMac) }))
 	})
 	if s.checked || s.applying {
 		status, color := a.systemProxyStatus(t)

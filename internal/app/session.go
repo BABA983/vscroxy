@@ -861,6 +861,7 @@ func (a *app) openSession() {
 // so discard old selections, body-search answers and detail caches explicitly.
 func (a *app) replaceSession(flows []flow, frames map[int][]frame) {
 	a.flows, a.frames = flows, frames
+	a.captureCleared = false
 	a.picked, a.pickedID, a.detailFor = 0, 0, -1
 	a.analysis = captureAnalysis{}
 	a.chosen.Clear()
