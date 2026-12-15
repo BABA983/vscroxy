@@ -48,7 +48,7 @@ func sourcePathTree(paths []domain) *sourcePathNode {
 			key := edge{parent, path.name[start:i]}
 			child := branches[key]
 			if child == nil {
-				child = &sourcePathNode{domain: domain{name: path.name[:i+1]}}
+				child = &sourcePathNode{name: path.name[:i+1]}
 				branches[key] = child
 				parent.children = append(parent.children, child)
 			}
