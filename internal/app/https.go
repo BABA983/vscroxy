@@ -459,7 +459,7 @@ func (a *app) connectPanel(f flow) {
 				ui.Row().Style(style.Gap(t.Space(uikit.SpaceM)), style.Wrap(true), style.Align(style.Center)).Children(func() {
 					record := func() {
 						uikit.LinkButton(locales.ViewConnectionRecord(), lucide.ChevronRight()).OnClick(act(func() {
-							a.inspect.pane = inspectorConnection
+							a.tab = 1
 						}))
 					}
 					switch {

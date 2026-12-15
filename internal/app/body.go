@@ -853,9 +853,24 @@ func emptyResponseBody(method string, status int, body, file string, size int) b
 		method != "HEAD" && status != 204 && status != 304
 }
 
-// captureBodyMissing is emptyResponseBody for a captured exchange.
-func captureBodyMissing(f flow) bool {
-	return emptyResponseBody(f.method, f.status, f.resBody, f.resFile, f.resSize)
+func (a *app) captureFailure(t *ui.Theme, cn conn) {
+	c := ui.Current()
+	ui.ScrollView().Style(s.Grow(1), s.MinHeight(0), s.Width(s.Fill)).Children(func() {
+		ui.Column().Style(s.Padding(t.Space(uikit.SpaceXL)), s.Gap(t.Space(uikit.SpaceM))).Children(func() {
+			uikit.Heading(locales.CaptureTransportFailed(cmp.Or(cn.errorStage, locales.Connection())))
+			uikit.Tip(uikit.DataMeta(cn.error).Selectable().Style(s.MaxLines(3)), cn.error)
+			if cn.errorStage == "TCP" && classifySendErrorText(cn.error) == sendErrorRefused {
+				uikit.Hint(locales.CaptureCheckPort())
+			}
+			ui.Row().Style(s.Wrap(true), s.Align(s.Center), s.Gap(t.Space(uikit.SpaceM))).Children(func() {
+				uikit.PrimaryButton(locales.ViewConnectionRecord()).OnClick(act(func() { a.inspect.pane = inspectorConnection }))
+				uikit.LinkButton(locales.CopyError()).OnClick(act(func() {
+					c.WriteClipboard(cn.error)
+					a.done(locales.CopiedTheRecordedError())
+				}))
+			})
+		})
+	})
 }
 
 // emptyBodyHint says a response carried no bytes, 24 points under the body
@@ -933,6 +948,23 @@ func (a *app) bodySide(f flow, side int) {
 	if notice := strings.TrimSpace(a.bodyNotice[side]); notice != "" {
 		uikit.Tip(uikit.Caption(notice).Style(s.TextColor(s.Palette.Warning), s.Background(s.Palette.Warning.Alpha(0.12)),
 			s.Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceL)), s.Width(s.Fill)), notice)
+		if body == "" {
+			uikit.Hint(locales.NoBodyBytes()).Style(s.Padding(t.Space(uikit.SpaceXL)))
+			return
+		}
+	}
+	if side == 0 && body == "" {
+		switch {
+		case f.conn.error != "":
+			a.captureFailure(t, f.conn)
+		case f.status == 0:
+			uikit.Hint(locales.NoResponseReceived()).Style(s.Padding(t.Space(uikit.SpaceXL)), s.AlignSelf(s.Center))
+		case f.method == "HEAD" || f.status == 204 || f.status == 304:
+			uikit.Hint(locales.NoResponseBodyExpected(f.method, strconv.Itoa(f.status))).Style(s.Padding(t.Space(uikit.SpaceXL)), s.AlignSelf(s.Center))
+		default:
+			emptyBodyHint(t)
+		}
+		return
 	}
 	if binary && (mode == bodyModeHex || mode == bodyModeBase64 || mode == bodyModePreview) {
 		a.binaryBodyLine(f, side, body)
@@ -953,16 +985,7 @@ func (a *app) bodySide(f flow, side int) {
 		a.encodingLabel(side)
 	}
 	if body == "" {
-		switch {
-		case a.bodyNotice[side] != "":
-			uikit.Hint(locales.NoBodyBytes()).Style(s.Padding(t.Space(uikit.SpaceXL)))
-		case side == 0 && (f.method == "HEAD" || f.status == 204 || f.status == 304):
-			uikit.Hint(locales.NoResponseBodyExpected(f.method, strconv.Itoa(f.status))).Style(s.Padding(t.Space(uikit.SpaceXL)))
-		case side == 0:
-			emptyBodyHint(t)
-		default:
-			uikit.Hint(locales.EmptyBody()).Style(s.Padding(t.Space(uikit.SpaceXL)))
-		}
+		uikit.Hint(locales.EmptyBody()).Style(s.Padding(t.Space(uikit.SpaceXL)))
 		return
 	}
 	switch mode {

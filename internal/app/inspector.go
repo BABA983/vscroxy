@@ -201,7 +201,7 @@ func (a *app) detailBody(t *ui.Theme) {
 			a.inspectorPaneBar(t, locales.GitDiff(), locales.PreviousAndCurrentResponseFor())
 			a.diffPane(f)
 		case inspectorConnection:
-			a.inspectorPaneBar(t, "Connection", locales.RecordedConnectionEvidenceAtCapture())
+			a.inspectorPaneBar(t, locales.Connection(), locales.RecordedConnectionEvidenceAtCapture())
 			a.connectionView(f)
 		case inspectorMessages:
 			a.inspectorPaneBar(t, "Messages", locales.WebsocketMessagesOrSseEvents())
@@ -429,6 +429,7 @@ func (a *app) exchangePanes(key string, percent *float32, reset float32, request
 // it belongs to, and how its body is read.
 type inspectorPaneKey struct {
 	tab, flow, mode int
+	hasBody         bool
 	// shown is the body format the pane's header names.
 	shown string
 }
@@ -494,28 +495,27 @@ func (a *app) responsePane(f flow) {
 		ui.DynamicOn(seeing(key).Get, func(int) {
 			width := measured()
 			ui.DynamicOn(seeing(func() inspectorPaneKey {
-				return inspectorPaneKey{tab: a.inspect.tab[1], flow: f.id, mode: a.bodyMode[0], shown: shownFormat(a, 0)}
+				return inspectorPaneKey{tab: a.inspect.tab[1], flow: f.id, mode: a.bodyMode[0], shown: shownFormat(a, 0),
+					hasBody: a.detailFor == f.id && a.body != ""}
 			}).Get, func(pane inspectorPaneKey) {
 				tab := pane.tab
 				more := a.responseViews(&a.inspect.tab[1], true, false)
 				tools := paneTools{format: -1, width: width}
-				if tab == resViewBody {
+				if tab == resViewBody && pane.hasBody {
 					more = append(more, a.bodyPaneActions(0)...)
-					if !captureBodyMissing(f) {
-						tools.view = func(compact bool) {
-							a.bodyFormatView(t, 0, compact)
-							if !compact && jsonFamilyType(f.contentType(true)) && !f.bodyBinary(0, a.body) {
-								label, mode := locales.JsonTreeView(), bodyModeJSON
-								if pane.shown == "JSON" {
-									label, mode = locales.Pretty(), bodyModePretty
-								}
-								uikit.LinkButton(label).OnClick(act(func() {
-									a.bodyMode[0], a.bodyQuery[0] = mode, ""
-								}))
+					tools.view = func(compact bool) {
+						a.bodyFormatView(t, 0, compact)
+						if !compact && jsonFamilyType(f.contentType(true)) && !f.bodyBinary(0, a.body) {
+							label, mode := locales.JsonTreeView(), bodyModeJSON
+							if pane.shown == "JSON" {
+								label, mode = locales.Pretty(), bodyModePretty
 							}
+							uikit.LinkButton(label).OnClick(act(func() {
+								a.bodyMode[0], a.bodyQuery[0] = mode, ""
+							}))
 						}
-						tools.body = func() { a.capturedResponseBodyTools(f, pane.shown == "JSON") }
 					}
+					tools.body = func() { a.capturedResponseBodyTools(f, pane.shown == "JSON") }
 				}
 				a.responsePaneHeader(t, &a.inspect.tab[1], responseSummaryOf(t, f), more, tools)
 				if tab != resViewInsights {
@@ -2353,7 +2353,7 @@ func (a *app) inspectorActions(f flow) []action {
 	actions := []action{
 		pane("inspector.split", "Request & response", inspectorSplit),
 		pane("inspector.diff", "Diff responses", inspectorDiff).when(a.diffBaseline, locales.ChooseABaselineResponseFirst()),
-		pane("inspector.connection", "Connection", inspectorConnection),
+		pane("inspector.connection", locales.Connection(), inspectorConnection),
 	}
 	if f.kind == "ws" || f.kind == "sse" {
 		actions = append(actions, pane("inspector.messages", "Messages", inspectorMessages))

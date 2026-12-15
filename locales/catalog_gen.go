@@ -9274,16 +9274,52 @@ func (msgs Messages) NoMocks() string {
 	return Catalog.Format(msgs.locale, "noMocks", nil)
 }
 
-// NoResponseBodyExpected says "No response body expected for {method} / {status}"
+// NoResponseBodyExpected says "{method} / {status} has no response body by design."
 // in the language the app shows.
 func NoResponseBodyExpected(method string, status string) string {
 	return i18n.Say(func(l string) string { return In(l).NoResponseBodyExpected(method, status) })
 }
 
-// NoResponseBodyExpected says "No response body expected for {method} / {status}"
+// NoResponseBodyExpected says "{method} / {status} has no response body by design."
 // in the language of msgs.
 func (msgs Messages) NoResponseBodyExpected(method string, status string) string {
 	return Catalog.Format(msgs.locale, "noResponseBodyExpected", map[string]any{"method": method, "status": status})
+}
+
+// CaptureTransportFailed says "{stage} failed. No response received."
+// in the language the app shows.
+func CaptureTransportFailed(stage string) string {
+	return i18n.Say(func(l string) string { return In(l).CaptureTransportFailed(stage) })
+}
+
+// CaptureTransportFailed says "{stage} failed. No response received."
+// in the language of msgs.
+func (msgs Messages) CaptureTransportFailed(stage string) string {
+	return Catalog.Format(msgs.locale, "captureTransportFailed", map[string]any{"stage": stage})
+}
+
+// CaptureCheckPort says "Check that the service is running and the port is correct."
+// in the language the app shows.
+func CaptureCheckPort() string {
+	return i18n.Say(func(l string) string { return In(l).CaptureCheckPort() })
+}
+
+// CaptureCheckPort says "Check that the service is running and the port is correct."
+// in the language of msgs.
+func (msgs Messages) CaptureCheckPort() string {
+	return Catalog.Format(msgs.locale, "captureCheckPort", nil)
+}
+
+// NoConnectionHistory says "No connection log was recorded for this request. Older or imported sessions may not include one."
+// in the language the app shows.
+func NoConnectionHistory() string {
+	return i18n.Say(func(l string) string { return In(l).NoConnectionHistory() })
+}
+
+// NoConnectionHistory says "No connection log was recorded for this request. Older or imported sessions may not include one."
+// in the language of msgs.
+func (msgs Messages) NoConnectionHistory() string {
+	return Catalog.Format(msgs.locale, "noConnectionHistory", nil)
 }
 
 // NoResponseReceived says "No response was received"
@@ -22570,13 +22606,13 @@ func (msgs Messages) DecryptEveryNewHttpsConnection() string {
 	return Catalog.Format(msgs.locale, "decryptEveryNewHttpsConnection", nil)
 }
 
-// DecryptingNewConnectionsTo says "Decrypting new connections to {host}"
+// DecryptingNewConnectionsTo says "Decryption is on for {host}. Reconnect the client to see new requests."
 // in the language the app shows.
 func DecryptingNewConnectionsTo(host string) string {
 	return i18n.Say(func(l string) string { return In(l).DecryptingNewConnectionsTo(host) })
 }
 
-// DecryptingNewConnectionsTo says "Decrypting new connections to {host}"
+// DecryptingNewConnectionsTo says "Decryption is on for {host}. Reconnect the client to see new requests."
 // in the language of msgs.
 func (msgs Messages) DecryptingNewConnectionsTo(host string) string {
 	return Catalog.Format(msgs.locale, "decryptingNewConnectionsTo", map[string]any{"host": host})
@@ -32722,13 +32758,13 @@ func (msgs Messages) NeverDecryptHint() string {
 	return Catalog.Format(msgs.locale, "neverDecryptHint", nil)
 }
 
-// NewConnectionsToHostDecrypted says "New connections to {host} will be decrypted."
+// NewConnectionsToHostDecrypted says "This tunnel only shows connection details. To see bodies, enable decryption for {host} and reconnect the client."
 // in the language the app shows.
 func NewConnectionsToHostDecrypted(host string) string {
 	return i18n.Say(func(l string) string { return In(l).NewConnectionsToHostDecrypted(host) })
 }
 
-// NewConnectionsToHostDecrypted says "New connections to {host} will be decrypted."
+// NewConnectionsToHostDecrypted says "This tunnel only shows connection details. To see bodies, enable decryption for {host} and reconnect the client."
 // in the language of msgs.
 func (msgs Messages) NewConnectionsToHostDecrypted(host string) string {
 	return Catalog.Format(msgs.locale, "newConnectionsToHostDecrypted", map[string]any{"host": host})

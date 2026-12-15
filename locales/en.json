@@ -2667,7 +2667,10 @@
       }
     }
   },
-  "noResponseBodyExpected": "No response body expected for {method} / {status}",
+  "noResponseBodyExpected": "{method} / {status} has no response body by design.",
+  "captureTransportFailed": "{stage} failed. No response received.",
+  "captureCheckPort": "Check that the service is running and the port is correct.",
+  "noConnectionHistory": "No connection log was recorded for this request. Older or imported sessions may not include one.",
   "noResponseReceived": "No response was received",
   "noRuleActs": "No rule acts · it goes upstream unchanged",
   "noRuleRunsYet": "No rule runs it yet; add a Script or Code Mock rule.",
@@ -5974,7 +5977,7 @@
   "decrease": "Decrease −",
   "decryptEveryDomain": "Decrypt every domain",
   "decryptEveryNewHttpsConnection": "Decrypt every new HTTPS connection, not only the listed domains and apps.",
-  "decryptingNewConnectionsTo": "Decrypting new connections to {host}",
+  "decryptingNewConnectionsTo": "Decryption is on for {host}. Reconnect the client to see new requests.",
   "@decryptHost": {
     "placeholders": {
       "host": {
@@ -6983,7 +6986,7 @@
   "neverDecryptHintPrefix": "These hosts stay encrypted tunnels even when Every domain, a domain rule or an app rule matches.",
   "wildcardsWork": "wildcards work.",
   "neverDecryptHint": "These hosts stay encrypted tunnels even when Every domain, a domain rule or an app rule matches. * and ? wildcards work.",
-  "newConnectionsToHostDecrypted": "New connections to {host} will be decrypted.",
+  "newConnectionsToHostDecrypted": "This tunnel only shows connection details. To see bodies, enable decryption for {host} and reconnect the client.",
   "neverDisablesCertificateVerificationCertificate": "Never disables certificate verification. Certificate trust comes from the system store on macOS/Windows and NSS on Linux. Apps that set their own proxy or pin certificates can ignore the flag.",
   "new": "New",
   "newAccessToken": "Got a new access token from {url}",

@@ -5197,7 +5197,7 @@ func (a *app) connectionView(f flow) {
 			})
 		})
 	}
-	log := cmp.Or(f.conn.log, "No connection history was recorded for this exchange (for example, an older or imported session).")
+	log := cmp.Or(f.conn.log, locales.NoConnectionHistory())
 	uikit.TextArea(ui.NewSignal(log)).ReadOnly(true).Label(locales.ConnectionLog()).Style(style.Font(uikit.FontMono), style.Grow(1), style.Width(style.Fill))
 }
 
