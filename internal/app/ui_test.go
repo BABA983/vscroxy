@@ -3998,7 +3998,7 @@ func TestCaptureSourcePathScope(t *testing.T) {
 		t.Fatalf("path scope: %v, filters: %+v", a.visible, a.filterTriage)
 	}
 	file := a.file(filepath.Join(t.TempDir(), "capture-filters.json"))
-	view := captureView{captureConditions: captureConditions{triage: a.filterTriage}}
+	view := captureView{triage: a.filterTriage}
 	if err := writeCaptureFilters(file, []savedCaptureFilter{view.saved("Items")}); err != nil {
 		t.Fatal(err)
 	}

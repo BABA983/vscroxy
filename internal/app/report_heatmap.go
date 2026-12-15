@@ -60,7 +60,7 @@ func heatPager(title string, page *ui.Signal[int], total int) {
 		return
 	}
 	last := (total - 1) / heatPage
-	i := page.Get()
+	i := page.Peek()
 	uikit.Meta(fmt.Sprintf("%s %d/%d", title, i+1, last+1))
 	uikit.CompactButton("‹").Disabled(i == 0).OnClick(func() { page.Set(i - 1) })
 	uikit.CompactButton("›").Disabled(i == last).OnClick(func() { page.Set(i + 1) })

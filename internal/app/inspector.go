@@ -388,7 +388,7 @@ func (a *app) splitInspector(f flow) {
 // Measure the space left after the URL, saved link and capture tools. A short
 // inspector shows one side at a time without writing back a cramped split.
 func (a *app) exchangePanes(key string, percent *float32, reset float32, request, response func()) {
-	t := ui.Current().Theme()
+	t := ui.Untrack(ui.Current().Theme)
 	area := ui.Column().Style(s.Grow(1), s.MinHeight(0), s.Width(s.Fill))
 	size := area.Size()
 	area.Children(func() {
