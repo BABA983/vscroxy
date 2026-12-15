@@ -16,6 +16,8 @@ func TestCaptureReadingRoom(t *testing.T) {
 	a := workspaceApp()
 	a.workbench.layout = "bottom"
 	f := &a.flows[0]
+	f.at, f.millis, f.bytes = galleryTime, 47, 150
+	f.path, f.url = "/v1/projects", "https://api.example.com/v1/projects"
 	f.method, f.reqBody = "POST", `{"name":"Atlas"}`
 	f.reqHeader.Set("Content-Type", "application/json")
 	for i := range 15 {

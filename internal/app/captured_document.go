@@ -249,7 +249,12 @@ func (a *app) captureBarLayout(t *ui.Theme, f flow) *ui.Memo[captureBar] {
 		if room < short {
 			return captureBar{}
 		}
-		return captureBar{inline: true, short: room < full, result: room >= full+result && f.status != 0 && a.body != ""}
+		// Prefer the result over repeating the time and process from the table.
+		showResult := room >= short+result && f.status != 0 && a.body != ""
+		if showResult {
+			room -= result
+		}
+		return captureBar{inline: true, short: room < full, result: showResult}
 	})
 }
 
