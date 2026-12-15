@@ -3514,6 +3514,18 @@ func (msgs Messages) HarAdjustFields() string {
 	return Catalog.Format(msgs.locale, "harAdjustFields", nil)
 }
 
+// HarAuthHint says "Hide credentials in request and response headers, including cookies and API keys, even when keeping other headers. Re…"
+// in the language the app shows.
+func HarAuthHint() string {
+	return i18n.Say(func(l string) string { return In(l).HarAuthHint() })
+}
+
+// HarAuthHint says "Hide credentials in request and response headers, including cookies and API keys, even when keeping other headers. Re…"
+// in the language of msgs.
+func (msgs Messages) HarAuthHint() string {
+	return Catalog.Format(msgs.locale, "harAuthHint", nil)
+}
+
 // HarRedactionHint says "Query values, credentials, bodies and private headers hidden. Review hosts, paths and parameter names."
 // in the language the app shows.
 func HarRedactionHint() string {

@@ -291,6 +291,7 @@
   "harOutsideFilter": "Outside the current filter: {count}",
   "harNoHttp": "No HTTP exchanges in this scope. Choose another scope.",
   "harAdjustFields": "Adjust redaction fields",
+  "harAuthHint": "Hide credentials in request and response headers, including cookies and API keys, even when keeping other headers. Remove URL userinfo and fragments.",
   "harRedactionHint": "Query values, credentials, bodies and private headers hidden. Review hosts, paths and parameter names.",
   "harSaveSafe": "Save sanitized HAR · {count}",
   "harSaveCustom": "Save custom HAR · {count}",

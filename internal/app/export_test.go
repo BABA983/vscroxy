@@ -233,6 +233,11 @@ func exportFixtures(t *testing.T) []exportFixture {
 		debugKey: "notes-debug-key", debugRun: "notes-debug-run", conn: conn{log: "notes-log", error: "notes-connection-error"}}
 	har := harFromFlows([]flow{f})
 	har.Log.Entries[0].Response.RedirectURL = url
+	har.Log.Entries[0].Request.Headers = append(har.Log.Entries[0].Request.Headers,
+		harNameValue{Name: "Cookie", Value: "header-cookie"},
+		harNameValue{Name: "x-API-key", Value: "header-key"},
+		harNameValue{Name: "Proxy-Authorization", Value: "header-proxy"},
+		harNameValue{Name: "X-Trace", Value: "header-trace"})
 	// Cover encoded bodies too: stripping Text must also strip Encoding.
 	har.Log.Entries[0].Request.PostData.Encoding = "base64"
 	har.Log.Entries[0].Request.PostData.Text = base64.StdEncoding.EncodeToString([]byte("body-request"))
@@ -241,8 +246,9 @@ func exportFixtures(t *testing.T) []exportFixture {
 		t.Fatal(err)
 	}
 	fixtures = append(fixtures, exportFixture{"HAR", harData, map[string][]string{
-		"headers": {"header-request", "header-repeated", "header-response"}, "query": {"query-secret", "query-second"},
-		"auth": {"auth-password", "auth-fragment"}, "bodies": {base64.StdEncoding.EncodeToString([]byte("body-request")), "body-response"},
+		"headers": {"header-trace"}, "query": {"query-secret", "query-second"},
+		"credentials": {"header-request", "header-repeated", "header-response", "header-cookie", "header-key", "header-proxy"},
+		"auth":        {"auth-password", "auth-fragment"}, "bodies": {base64.StdEncoding.EncodeToString([]byte("body-request")), "body-response"},
 	}})
 	session := sessionFrom([]flow{f}, nil)
 	session.Title, session.Notes = "notes-session-title", "notes-session-notes"
@@ -283,13 +289,14 @@ func TestExportRedactionContracts(t *testing.T) {
 					t.Fatal("all-off export changed the original bytes")
 				}
 				selected := map[string]bool{"headers": o.Headers, "query": o.Query, "auth": o.Auth, "variables": o.Variables, "bodies": o.Bodies, "notes": o.ScriptsNotes}
+				selected["credentials"] = o.Headers || o.Auth
 				for scope, markers := range fixture.markers {
 					for _, marker := range markers {
 						if !bytes.Contains(original, []byte(marker)) {
 							t.Fatalf("bad fixture: missing marker %q", marker)
 						}
 						if strings.Contains(string(out), marker) == selected[scope] {
-							t.Fatalf("options %+v: scope %s marker %q selected=%t: %s", o, scope, marker, selected[scope], out)
+							t.Fatalf("options %+v: scope %s marker %q selected=%t", o, scope, marker, selected[scope])
 						}
 					}
 				}
@@ -376,7 +383,9 @@ func TestHARReviewFreezesHTTPRangesAndRechecksConsent(t *testing.T) {
 	a.flows = []flow{
 		{id: 4, method: "GET", url: "http://example.test/orders", status: 503},
 		{id: 5, kind: "tunnel"},
-		{id: 6, method: "GET", url: "http://example.test/products?page=3", status: 200, resBody: "sample body"},
+		{id: 6, method: "GET", url: "http://example.test/products?page=3", status: 200, resBody: "sample body",
+			reqHeader:  http.Header{"Authorization": {"sample-auth"}, "X-Trace": {"sample-trace"}},
+			respHeader: http.Header{"Set-Cookie": {"sample-cookie"}}},
 		{id: 7, method: "GET", url: "http://example.test/cart", status: 404},
 	}
 	a.visible = []int{0, 1, 3}
@@ -449,6 +458,16 @@ func TestHARReviewFreezesHTTPRangesAndRechecksConsent(t *testing.T) {
 	check(locales.HarSaveRaw("1"), 200)
 	click(locales.ExportUnredacted())
 	check(locales.HarSaveSafe("1"), 200)
+	click(locales.HarAdjustFields())
+	click(locales.HeadersAndTrailers())
+	check(locales.HarSaveCustom("1"), 200)
+	data, err := a.exportUI.marshal()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if bytes.Contains(data, []byte("sample-auth")) || bytes.Contains(data, []byte("sample-cookie")) || !bytes.Contains(data, []byte("sample-trace")) {
+		t.Fatal("keeping ordinary HAR headers must still hide credentials")
+	}
 	click(locales.Cancel())
 	if a.exportUI.har != nil {
 		t.Fatal("dismissed review retained the capture")

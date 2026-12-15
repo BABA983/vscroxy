@@ -159,7 +159,11 @@ func (a *app) exportModal(t *ui.Theme) {
 					}
 					uikit.Tip(uikit.Checkbox(bound(&s.options.Headers), headersLabel), headersTip).Key("export-headers")
 					uikit.Tip(uikit.Checkbox(bound(&s.options.Query), locales.UrlQueryValues()), locales.ReplaceAllQueryValuesIncluding()).Key("export-query")
-					uikit.Tip(uikit.Checkbox(bound(&s.options.Auth), locales.AuthorizationAndUrlCredentials()), locales.RemoveStructuredAuthUrlUserinfo()).Key("export-auth")
+					authTip := locales.RemoveStructuredAuthUrlUserinfo()
+					if s.har != nil {
+						authTip = locales.HarAuthHint()
+					}
+					uikit.Tip(uikit.Checkbox(bound(&s.options.Auth), locales.AuthorizationAndUrlCredentials()), authTip).Key("export-auth")
 					if s.csv == nil && s.har == nil {
 						uikit.Tip(uikit.Checkbox(bound(&s.options.Variables), locales.CollectionFolderEnvironmentVariables()), locales.ReplaceEveryVariableValueIncluding()).Key("export-variables")
 					}
@@ -781,10 +785,11 @@ func redactHAR(doc *harFile, o exportOptions) {
 				e.Request.QueryString[j].Value = exportReplacement
 			}
 		}
-		if o.Headers {
+		if o.Headers || o.Auth {
 			for _, headers := range [][]harNameValue{e.Request.Headers, e.Response.Headers} {
 				for j := range headers {
-					if !exportPublicHeader(headers[j].Name) {
+					name := headers[j].Name
+					if o.Headers && !exportPublicHeader(name) || o.Auth && sensitiveHeader(name) {
 						headers[j].Value = exportReplacement
 					}
 				}

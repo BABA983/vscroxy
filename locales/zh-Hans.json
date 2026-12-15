@@ -290,6 +290,7 @@
   "harOutsideFilter": "包含筛选外的记录：{count} 条",
   "harNoHttp": "此范围内没有 HTTP 交互，请选择其他范围。",
   "harAdjustFields": "调整脱敏字段",
+  "harAuthHint": "即使保留其他标头，也会隐藏请求和响应标头中的凭据（包括 Cookie 和 API 密钥），并移除 URL 用户信息和片段。",
   "harRedactionHint": "已隐藏查询值、凭据、正文和私密请求头。请核对主机、路径和参数名。",
   "harSaveSafe": "保存脱敏 HAR · {count} 条",
   "harSaveCustom": "保存自定义 HAR · {count} 条",
