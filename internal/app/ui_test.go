@@ -2834,11 +2834,18 @@ func TestSidebarRegionsScrollApart(t *testing.T) {
 	if !ok {
 		t.Fatal("the traffic region is not on screen")
 	}
-	tt.Scroll(ui.Point{X: 120, Y: 300}, 0, 120)
+	search, ok := tt.Find("Search sources")
+	if !ok || search.Y+search.H > first.Y {
+		t.Fatal("source search should sit above the first host")
+	}
+	tt.Scroll(ui.Point{X: first.X + first.W/2, Y: first.Y + first.H/2}, 0, 120)
 	tt.Frame()
 	host, ok := tt.Find("service-01.example.com")
 	if !ok || host.Y >= first.Y {
 		t.Fatalf("the traffic region did not scroll: %v → %v", first.Y, host.Y)
+	}
+	if after, ok := tt.Find("Search sources"); !ok || after.Y != search.Y {
+		t.Fatal("scrolling the hosts moved the source search")
 	}
 	if after, ok := tt.Find("Sessions"); !ok || after.Y != sessions.Y {
 		t.Fatalf("scrolling the hosts moved the sessions: %v → %v", sessions.Y, after.Y)

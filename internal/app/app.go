@@ -3512,12 +3512,13 @@ func (a *app) sidebarPanes(t *ui.Theme) {
 	size := c.Size()
 	// The default heights are read once, as the regions are made: a window
 	// that grows or shrinks keeps the heights the reader has.
-	sources := a.sourcesBodyHeight(size.Peek().Height)
+	searchHeight := uikit.HeightSearchField + 2*t.Space(uikit.SpaceXS)
+	sources := a.sourcesBodyHeight(size.Peek().Height) + searchHeight
 	sessions := a.sessionsBodyHeight(size.Peek().Height)
 	panes := []uikit.SidebarPane{
 		{
 			ID: "sources", Title: locales.Sources(), Open: a.regionOpen("sources"),
-			Height: a.paneHeight("sources", sources), Default: sources, Min: uikit.HeightRow,
+			Height: a.paneHeight("sources", sources), Default: sources, Min: searchHeight + uikit.HeightRow,
 			Trailing: func() { a.sourcesSwitch(t) },
 			Body:     func() { a.sourcesPane(t) },
 		},
@@ -3539,8 +3540,33 @@ func (a *app) sidebarPanes(t *ui.Theme) {
 // sourcesPane is the Sources list inside its region. The list scrolls within
 // the region, and the region grows with the room the other regions leave.
 func (a *app) sourcesPane(t *ui.Theme) {
+	query := ui.NewSignal("")
+	ui.Watch(see(func() bool { return a.sourcesApps }), func(bool, bool) { query.Set("") })
+	ui.Row().Style(style.Align(style.Center), style.NoShrink(true), style.Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceL)), style.Gap(t.Space(uikit.SpaceXS))).Children(func() {
+		field, input := uikit.SearchFieldInput(query, locales.SearchSources(), locales.SearchSources(), true)
+		field.Style(style.Grow(1), style.MinWidth(0))
+		clearQuery := func() { query.Set(""); input.Focus() }
+		input.OnShortcut(0, ui.KeyEscape, clearQuery)
+		input.OnShortcut(0, ui.KeyEnter, func() {
+			if strings.TrimSpace(query.Peek()) == "" {
+				return
+			}
+			if matches := a.sourceMatches(query.Peek()); len(matches) > 0 {
+				prefix := "host:"
+				if a.sourcesApps {
+					prefix = "client:"
+				}
+				a.goTo(prefix + matches[0].name)
+				changed()
+			}
+		})
+		ui.Show(func() bool { return query.Get() != "" }, func() {
+			uikit.RowIconButton(locales.ClearSourceSearch(), locales.ClearSourceSearch(), closeIcon).OnClick(clearQuery)
+		})
+	})
 	uikit.SidebarList("sources-region", locales.Sources(), bound(&a.sidebarChoice), act1(a.goTo), func() {
-		ui.ScrollView().Style(style.Grow(1), style.MinHeight(0)).Children(func() { a.sourcesRows(t) })
+		list := ui.ScrollView().Style(style.Grow(1), style.MinHeight(0)).Children(func() { a.sourcesRows(t, query) })
+		ui.Watch(query.Get, func(string, string) { list.ScrollTo(0, 0) })
 	}).Style(style.Grow(1), style.MinHeight(0))
 }
 
@@ -3727,29 +3753,42 @@ func (a *app) sourcesSwitch(t *ui.Theme) {
 	})
 }
 
+// Search all sources, including those below the collapsed list's cutoff.
+func (a *app) sourceMatches(query string) []domain {
+	list := a.domains
+	if a.sourcesApps {
+		list = a.clients
+	}
+	q := strings.ToLower(strings.TrimSpace(query))
+	if q == "" {
+		if !a.sourcesAll && len(list) > sourcesShown {
+			return list[:sourcesShown]
+		}
+		return list
+	}
+	var matches []domain
+	for _, d := range list {
+		if strings.Contains(strings.ToLower(d.name), q) {
+			matches = append(matches, d)
+		}
+	}
+	return matches
+}
+
 // sources lists the apps or the hosts of the capture, the busiest first, with
 // one row to show the rest: the switch in the heading chooses which list.
-func (a *app) sourcesRows(t *ui.Theme) {
+func (a *app) sourcesRows(t *ui.Theme, query *ui.Signal[string]) {
 	ui.Show(see(a.filtersActive), func() {
 		uikit.Meta(locales.SourceCountScope()).Style(style.Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceL)))
 	})
-	rows := see(func() []domain {
-		list := a.domains
-		if a.sourcesApps {
-			list = a.clients
-		}
-		if !a.sourcesAll && len(list) > sourcesShown {
-			list = list[:sourcesShown]
-		}
-		return list
-	})
-	ui.Show(seeing(func() bool {
-		if a.sourcesApps {
-			return len(a.clients) == 0
-		}
-		return len(a.domains) == 0
-	}), func() {
-		uikit.Hint(locales.AppsAndDomainsShowHere()).Style(style.LineHeight(uikit.LineMeta), style.Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceL)))
+	rows := see(func() []domain { return a.sourceMatches(query.Get()) })
+	ui.Show(func() bool { return len(rows()) == 0 }, func() {
+		uikit.Hint(func() string {
+			if strings.TrimSpace(query.Get()) != "" {
+				return locales.NoMatchingSources()
+			}
+			return locales.AppsAndDomainsShowHere()
+		}).Style(style.LineHeight(uikit.LineMeta), style.Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceL)))
 	})
 	ui.For(rows, func(d domain) string {
 		// The kind is part of the key: an app and a host of one name are
@@ -3781,9 +3820,9 @@ func (a *app) sourcesRows(t *ui.Theme) {
 		if a.sourcesApps {
 			n = len(a.clients)
 		}
-		return n > sourcesShown
+		return strings.TrimSpace(query.Get()) == "" && n > sourcesShown
 	}), func() {
-		a.sourcesAllRow(t, a.sourcesApps)
+		a.sourcesAllRow()
 	})
 }
 
@@ -3870,16 +3909,16 @@ func (a *app) clientRow(d domain) {
 			if slices.ContainsFunc(apps, func(app capture.SSLApp) bool { return a.appInspectionEnabled(app.Path) }) {
 				uikit.Tip(ui.Icon(lockIcon).Style(style.Width(uikit.IconInline), style.Height(uikit.IconInline)), locales.AnExactExecutableRuleIs())
 			}
-			uikit.Meta(fmt.Sprint(d.n)).Style(style.FontFeatures("tnum"))
+			uikit.Meta(see(func() string { return strconv.Itoa(a.tally.clients[d.name]) })).Style(style.FontFeatures("tnum"))
 		})
 }
 
 // sourcesAllRow opens the rest of the Sources list, or puts it away again.
 // The row stays mounted while the list grows, so its label and arrow follow
 // the state that the click changes.
-func (a *app) sourcesAllRow(t *ui.Theme, apps bool) {
+func (a *app) sourcesAllRow() {
 	type allRowKey struct{ all, apps bool }
-	ui.DynamicOn(seeing(func() allRowKey { return allRowKey{a.sourcesAll, apps} }).Get, func(k allRowKey) {
+	ui.DynamicOn(seeing(func() allRowKey { return allRowKey{a.sourcesAll, a.sourcesApps} }).Get, func(k allRowKey) {
 		label, icon := locales.ShowAllDomains(), statusMoreIcon
 		if k.apps {
 			label = locales.ShowAllApps()

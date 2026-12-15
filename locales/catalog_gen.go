@@ -42370,6 +42370,42 @@ func (msgs Messages) Sources() string {
 	return Catalog.Format(msgs.locale, "sources", nil)
 }
 
+// SearchSources says "Search sources"
+// in the language the app shows.
+func SearchSources() string {
+	return i18n.Say(func(l string) string { return In(l).SearchSources() })
+}
+
+// SearchSources says "Search sources"
+// in the language of msgs.
+func (msgs Messages) SearchSources() string {
+	return Catalog.Format(msgs.locale, "searchSources", nil)
+}
+
+// ClearSourceSearch says "Clear source search"
+// in the language the app shows.
+func ClearSourceSearch() string {
+	return i18n.Say(func(l string) string { return In(l).ClearSourceSearch() })
+}
+
+// ClearSourceSearch says "Clear source search"
+// in the language of msgs.
+func (msgs Messages) ClearSourceSearch() string {
+	return Catalog.Format(msgs.locale, "clearSourceSearch", nil)
+}
+
+// NoMatchingSources says "No matching sources"
+// in the language the app shows.
+func NoMatchingSources() string {
+	return i18n.Say(func(l string) string { return In(l).NoMatchingSources() })
+}
+
+// NoMatchingSources says "No matching sources"
+// in the language of msgs.
+func (msgs Messages) NoMatchingSources() string {
+	return Catalog.Format(msgs.locale, "noMatchingSources", nil)
+}
+
 // SpaceSeparatedOptional says "Space-separated, optional"
 // in the language the app shows.
 func SpaceSeparatedOptional() string {

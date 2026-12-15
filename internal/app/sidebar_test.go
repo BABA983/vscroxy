@@ -4,7 +4,39 @@ import (
 	"fmt"
 	"slices"
 	"testing"
+
+	"github.com/egoist/mygo/ui"
 )
+
+func TestSidebarSourceSearch(t *testing.T) {
+	a := workspaceApp()
+	for i := range sourcesShown + 1 {
+		f := a.flows[0]
+		f.id, f.debugKey, f.host = i+3, "", fmt.Sprintf("site%d.test", i)
+		a.flows = append(a.flows, f)
+	}
+	a.applyFilter()
+	tt := newTester(t, a.view, 1280, 800)
+	step(tt)
+	if err := tt.Click("Search sources"); err != nil {
+		t.Fatal(err)
+	}
+	tt.Type("SITE5")
+	step(tt)
+	if len(a.visible) != len(a.flows) || a.sourcesAll {
+		t.Fatal("typing changed traffic or expanded the list")
+	}
+	tt.Key(0, ui.KeyEnter)
+	step(tt)
+	if a.filterTriage.Host != "site5.test" || len(a.visible) != 1 {
+		t.Fatalf("did not select hidden host: %q, %v", a.filterTriage.Host, a.visible)
+	}
+	tt.Key(0, ui.KeyEscape)
+	step(tt)
+	if _, ok := tt.Find("Clear source search"); ok || len(a.visible) != 1 {
+		t.Fatal("Escape should clear only the source query")
+	}
+}
 
 // The sidebar shows one half at a time. Traffic folds like a pane view: a
 // folded region keeps its heading and is remembered. Collections has the
