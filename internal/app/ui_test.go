@@ -7476,7 +7476,9 @@ func TestKeyboardDebuggingLoopDoesNotSendThroughDialogsOrRepeatWhileWaiting(t *t
 		t.Fatal("in-flight send could be repeated")
 	}
 	release <- struct{}{}
-	done := func() bool { return !tt.HasText("Sending…") && tt.HasText("Last attempt") }
+	done := func() bool {
+		return !tt.HasText("Sending…") && tt.HasText("Last sent · POST /keyboard") && tt.HasText(locales.DraftMatchesLastAttempt())
+	}
 	waitAppSignal(t, a, done, tt.Frame, func() string { return fmt.Sprintf("send did not complete once: %v", tt.Texts()) })
 	if sends.Load() != 1 {
 		t.Fatalf("send did not complete once: %v", tt.Texts())

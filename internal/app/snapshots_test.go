@@ -762,7 +762,7 @@ func snapshotStates(t *testing.T) []snapshot {
 			a.flows[0].respHeader, a.flows[0].resHeaders = nil, ""
 		}, want: "No response"},
 		{name: "capture-edited", setup: edited, want: "Edited"},
-		{name: "capture-sent", setup: func(a *app) { edited(a); sent(a) }, want: "Last attempt"},
+		{name: "capture-sent", setup: func(a *app) { edited(a); sent(a) }, want: "Last sent · GET /projects?page=2"},
 		{name: "capture-no-matches", act: func(t *testing.T, tt *ui.Tester) {
 			click("Search host or path")(t, tt)
 			tt.Type("no-match")
