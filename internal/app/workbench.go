@@ -122,7 +122,20 @@ func (a *app) desktopContent() {
 		}
 		return k
 	})
-	screen := func(contentKey) {
+	var inspectorOnly bool
+	screen := func(k contentKey) {
+		// Switching out of inspector-only mode recreates the lists. Wait
+		// for the active group's new rows rather than focusing the old ones.
+		if inspectorOnly && k.page.capture() && !k.focused {
+			c.Post(func() {
+				view := a.views.activeView()
+				if view != nil && view.list.Valid() && !c.FocusTakesText() && !a.dialogShown() {
+					view.list.Focus()
+					view.rows.ScrollTo(a.picked, 0)
+				}
+			})
+		}
+		inspectorOnly = k.page.capture() && k.focused && !k.detached
 		available := a.contentWidth()
 		w.sideBySide = w.layout == "right" && available >= 1000
 		switch a.page {
@@ -157,6 +170,7 @@ func (a *app) desktopContent() {
 						uikit.Meta(locales.InspectorFocusCtrlCmdShift())
 					})
 					a.detail()
+					w.inspector.AutoFocus()
 					return
 				}
 				if a.guide {

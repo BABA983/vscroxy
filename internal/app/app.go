@@ -4649,6 +4649,12 @@ func (a *app) trafficTableAt(t *ui.Theme, width int, view *captureView) {
 		table.Columns(layout)
 		table.Sort(a.sortSignal(sortPtr))
 		table.OnChange(func() {
+			// A range change fires before the picked watcher runs. Let that
+			// watcher tick: choosePicked would otherwise put the old end
+			// back into a shrinking range and discard the rest.
+			if picked.Peek() != *id {
+				return
+			}
 			// A drag or a sort is the table's change: copy the layout back
 			// then, not every tick.
 			a.columns = layout.Peek()
@@ -4694,6 +4700,11 @@ func (a *app) trafficTableAt(t *ui.Theme, width int, view *captureView) {
 		// The view keeps its rows for the focus a click gives it and for
 		// the scroll a reveal asks for; a split's groups each keep their own.
 		if view != nil {
+			// A group's first measured width can replace its focused rows.
+			if ui.Untrack(view.list.Focused) {
+				table.Rows.Focus()
+				table.Rows.ScrollTo(*row, 0)
+			}
 			view.list, view.rows = table.Rows.Element, table.Rows
 		}
 	})
