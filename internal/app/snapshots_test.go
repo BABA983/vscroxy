@@ -879,6 +879,33 @@ func snapshotStates(t *testing.T) []snapshot {
 		{name: "capture-headers", setup: func(a *app) { a.inspect.tab[1] = resViewHeaders }, want: "Content-Type"},
 		{name: "capture-raw", setup: func(a *app) { a.inspect.tab[1] = resViewRaw }, want: "Raw message"},
 		{name: "capture-timing", setup: snapshotTiming, want: "Timing waterfall"},
+		{name: "capture-timing-server", setup: func(a *app) {
+			snapshotTiming(a)
+			a.flows[0].respHeader.Set("Server-Timing", `db;dur=81.5;desc="Project lookup", app;dur=140, cache;desc=HIT`)
+			a.flows[0].resTrailer = http.Header{"Server-Timing": {"render;dur=24.25"}}
+		}, want: "24.25 ms"},
+		{name: "capture-timing-history", setup: func(a *app) {
+			snapshotTiming(a)
+			current := a.flows[0]
+			a.flows = nil
+			for i, wait := range []int64{98, 120, 104, 96} {
+				prev := current
+				prev.debugKey = ""
+				prev.id, prev.at = i+1, snapshotTime.Add(-time.Duration(4-i)*time.Second)
+				prev.timing = &capture.Timing{TotalNS: (wait + 80) * 1e6, Phases: []capture.TimingPhase{
+					{Name: "Wait", StartNS: 20e6, DurationNS: wait * 1e6},
+					{Name: "Receive", StartNS: (wait + 20) * 1e6, DurationNS: 60e6},
+				}}
+				a.flows = append(a.flows, prev)
+			}
+			current.id = 5
+			a.flows = append(a.flows, current)
+			a.chosen.Clear()
+			a.recount()
+			a.views.init(a, "")
+			a.pickedID = current.id
+			a.applyFilter()
+		}, want: "+73.00 ms"},
 		{name: "capture-timing-download", setup: snapshotTiming, act: func(t *testing.T, tt *ui.Tester) {
 			click("Download")(t, tt)
 			tt.MoveTo(ui.Point{})
@@ -955,6 +982,11 @@ func snapshotStates(t *testing.T) []snapshot {
 				saved: a.requestDocument.wsMessages, session: &wsSession{state: "Disconnected"}}
 		}, want: "Send saved"},
 		{name: "requests-response", setup: response, want: "201 Created"},
+		{name: "requests-response-server-timing", setup: func(a *app) {
+			response(a)
+			a.response.ResponseTrailer = http.Header{"Server-Timing": {`write;dur=35.5;desc="Save project"`}}
+			a.responseTab = resViewTiming
+		}, want: "Save project"},
 		{name: "requests-response-timing", setup: func(a *app) {
 			snapshotTiming(a)
 			a.workbench.focused = false

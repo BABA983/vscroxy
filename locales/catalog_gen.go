@@ -44398,6 +44398,102 @@ func (msgs Messages) TimingWait() string {
 	return Catalog.Format(msgs.locale, "timingWait", nil)
 }
 
+// TimingServer says "Server-Timing"
+// in the language the app shows.
+func TimingServer() string {
+	return i18n.Say(func(l string) string { return In(l).TimingServer() })
+}
+
+// TimingServer says "Server-Timing"
+// in the language of msgs.
+func (msgs Messages) TimingServer() string {
+	return Catalog.Format(msgs.locale, "timingServer", nil)
+}
+
+// TimingServerNote says "Server-reported durations may overlap. Bars compare lengths, not start times."
+// in the language the app shows.
+func TimingServerNote() string {
+	return i18n.Say(func(l string) string { return In(l).TimingServerNote() })
+}
+
+// TimingServerNote says "Server-reported durations may overlap. Bars compare lengths, not start times."
+// in the language of msgs.
+func (msgs Messages) TimingServerNote() string {
+	return Catalog.Format(msgs.locale, "timingServerNote", nil)
+}
+
+// TimingServerLimit says "Showing the first 64 server metrics."
+// in the language the app shows.
+func TimingServerLimit() string {
+	return i18n.Say(func(l string) string { return In(l).TimingServerLimit() })
+}
+
+// TimingServerLimit says "Showing the first 64 server metrics."
+// in the language of msgs.
+func (msgs Messages) TimingServerLimit() string {
+	return Catalog.Format(msgs.locale, "timingServerLimit", nil)
+}
+
+// TimingHistory says "Same endpoint · {count} previous requests"
+// in the language the app shows.
+func TimingHistory(count int) string {
+	return i18n.Say(func(l string) string { return In(l).TimingHistory(count) })
+}
+
+// TimingHistory says "Same endpoint · {count} previous requests"
+// in the language of msgs.
+func (msgs Messages) TimingHistory(count int) string {
+	return Catalog.Format(msgs.locale, "timingHistory", map[string]any{"count": count})
+}
+
+// TimingMatch says "Same method, origin, path, status and connection reuse. Query parameters may differ."
+// in the language the app shows.
+func TimingMatch() string {
+	return i18n.Say(func(l string) string { return In(l).TimingMatch() })
+}
+
+// TimingMatch says "Same method, origin, path, status and connection reuse. Query parameters may differ."
+// in the language of msgs.
+func (msgs Messages) TimingMatch() string {
+	return Catalog.Format(msgs.locale, "timingMatch", nil)
+}
+
+// TimingMedian says "Median"
+// in the language the app shows.
+func TimingMedian() string {
+	return i18n.Say(func(l string) string { return In(l).TimingMedian() })
+}
+
+// TimingMedian says "Median"
+// in the language of msgs.
+func (msgs Messages) TimingMedian() string {
+	return Catalog.Format(msgs.locale, "timingMedian", nil)
+}
+
+// TimingDelta says "Change"
+// in the language the app shows.
+func TimingDelta() string {
+	return i18n.Say(func(l string) string { return In(l).TimingDelta() })
+}
+
+// TimingDelta says "Change"
+// in the language of msgs.
+func (msgs Messages) TimingDelta() string {
+	return Catalog.Format(msgs.locale, "timingDelta", nil)
+}
+
+// TimingPhase says "Phase"
+// in the language the app shows.
+func TimingPhase() string {
+	return i18n.Say(func(l string) string { return In(l).TimingPhase() })
+}
+
+// TimingPhase says "Phase"
+// in the language of msgs.
+func (msgs Messages) TimingPhase() string {
+	return Catalog.Format(msgs.locale, "timingPhase", nil)
+}
+
 // Tls says "TLS"
 // in the language the app shows.
 func Tls() string {

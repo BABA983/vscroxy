@@ -4208,6 +4208,18 @@ These observations cannot isolate server processing time from network delay.
 Unobserved phases are omitted, not assumed to take zero time. Local responses
 can have only a Proxy phase, and failed dials can still have a trace.
 
+**Same endpoint** compares the current duration with the median of the last
+3–20 matching requests retained in this capture. It matches method, scheme,
+host and port, path, HTTP status and connection reuse. Query values and bodies
+can differ. Failed, incomplete and truncated traces are excluded. A phase must
+occur exactly once in every sample. The current duration (teal) and median
+(gray) share one scale across rows. Positive changes mean slower.
+
+**Server-Timing** reads up to 64 metrics from response headers and trailers,
+even without a wire trace. A dash means no usable duration was supplied.
+The longest reported duration sets the scale. Metrics can overlap and have no
+start offsets, so they are separate from the proxy waterfall and total.
+
 This is **proxy-observed**, not end-to-end client latency. Eager MITM connection
 setup before request headers belongs to the connection log, not this request's
 DNS/TCP/TLS. Downstream delivery and estimated throttle delay are not separately

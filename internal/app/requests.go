@@ -2918,6 +2918,9 @@ func (a *app) responseBody(t *ui.Theme, d *requestDocument) {
 			})
 			if index < 0 {
 				uikit.Meta(locales.ThisSendSWireCapture())
+				ui.ScrollView().Style(style.Grow(1), style.MinHeight(0), style.Width(style.Fill), style.Gap(t.Space(uikit.SpaceXS))).Children(func() {
+					serverTiming(t, d.response.ResponseHeader, d.response.ResponseTrailer)
+				})
 			} else {
 				a.timingView(a.flows[index])
 			}

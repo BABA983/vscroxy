@@ -15,26 +15,25 @@ import (
 // timingView draws the Timing tab: the phases a request went through as the
 // same waterfall rows the status row's time card uses, at the pane's width.
 func (a *app) timingView(f flow) {
-	c := ui.Current()
-	if f.timing != nil {
-		timingWaterfall(f)
-		return
-	}
-	t := ui.Untrack(c.Theme)
-	if f.wait == 0 && f.download == 0 {
-		uikit.Hint(locales.NoTimingForThisFlow()).Style(s.Padding(t.Space(uikit.SpaceXL)))
-		return
-	}
-	timing := aggregateTiming(t, f)
-	ui.ScrollView().Style(s.Grow(1), s.MinHeight(0), s.Width(s.Fill), s.Gap(t.Space(uikit.SpaceM)), s.Padding(t.Space(uikit.SpaceXL))).Children(func() {
-		uikit.Hint(locales.AggregateTimingOnlyNoRequest())
-		ui.Row().Style(s.Width(s.Fill), s.Gap(t.Space(uikit.SpaceM)), s.Align(s.Center)).Children(func() {
-			uikit.BodyStrong(locales.Total()).Style(s.TextColor(s.Palette.Text), s.Grow(1))
-			uikit.BodyStrong(uikit.FormatTiming(timing.Total, false)).Style(s.FontFeatures("tnum"), s.TextColor(s.Palette.Text))
-		})
-		uikit.TimingWaterfall(timing, timingTabLabelWidth, timingTabValueWidth)
-		ui.Divider()
-		uikit.Meta(timing.Note)
+	t := ui.Untrack(ui.Current().Theme)
+	ui.ScrollView().Style(s.Grow(1), s.MinHeight(0), s.Width(s.Fill), s.Padding(t.Space(uikit.SpaceL)), s.Gap(t.Space(uikit.SpaceXS))).Children(func() {
+		switch {
+		case f.timing != nil:
+			timingWaterfall(f)
+			timingComparison(t, a.flows, f)
+		case f.wait == 0 && f.download == 0:
+			uikit.Hint(locales.NoTimingForThisFlow())
+		default:
+			timing := aggregateTiming(t, f)
+			uikit.Hint(locales.AggregateTimingOnlyNoRequest())
+			ui.Row().Style(s.Width(s.Fill), s.Align(s.Center)).Children(func() {
+				uikit.BodyStrong(locales.Total()).Style(s.Grow(1))
+				uikit.BodyStrong(uikit.FormatTiming(timing.Total, false)).Style(s.FontFeatures("tnum"))
+			})
+			uikit.TimingWaterfall(timing, timingTabLabelWidth, timingTabValueWidth)
+			uikit.Meta(timing.Note)
+		}
+		serverTiming(t, f.respHeader, f.resTrailer)
 	})
 }
 
@@ -87,16 +86,25 @@ func headlineTiming(t *ui.Theme, f flow) uikit.Timing {
 	return tracedTiming(t, f.timing)
 }
 
+func validTiming(trace *capture.Timing) bool {
+	if trace.TotalNS < 0 || len(trace.Phases) > 129 {
+		return false
+	}
+	for _, p := range trace.Phases {
+		if p.StartNS < 0 || p.StartNS > trace.TotalNS || p.DurationNS < 0 || p.DurationNS > trace.TotalNS-p.StartNS || len(p.Name) > 64 || len(p.Detail) > 1024 {
+			return false
+		}
+	}
+	return true
+}
+
 // Keep the same axis in the card and tab, including overlapping attempts.
 func tracedTiming(t *ui.Theme, trace *capture.Timing) uikit.Timing {
-	if trace.TotalNS < 0 || len(trace.Phases) > 129 {
+	if !validTiming(trace) {
 		return uikit.Timing{}
 	}
 	result := uikit.Timing{Total: time.Duration(trace.TotalNS), Precise: true, Note: locales.TimingPhasesMayOverlap()}
 	for _, p := range trace.Phases {
-		if p.StartNS < 0 || p.StartNS > trace.TotalNS || p.DurationNS < 0 || p.DurationNS > trace.TotalNS-p.StartNS || len(p.Name) > 64 || len(p.Detail) > 1024 {
-			return uikit.Timing{}
-		}
 		result.Phases = append(result.Phases, uikit.TimingPhase{
 			Name: timingPhaseName(p.Name), Start: time.Duration(p.StartNS), Duration: time.Duration(p.DurationNS),
 			Precise: true, Color: timingPhaseColor(t, p), Failed: p.Failed, Incomplete: p.Incomplete,
@@ -277,7 +285,7 @@ func timingWaterfall(f flow) {
 		phase.Facts = phaseFacts(f, p)
 	}
 	firstByte, longest := timingHighlights(timing)
-	ui.ScrollView().Style(s.Grow(1), s.MinHeight(0), s.Width(s.Fill), s.Padding(t.Space(uikit.SpaceL)), s.Gap(t.Space(uikit.SpaceXS))).Children(func() {
+	ui.Column().Style(s.Width(s.Fill), s.Gap(t.Space(uikit.SpaceXS))).Children(func() {
 		ui.Row().Style(s.Width(s.Fill), s.Align(s.Center), s.Gap(t.Space(uikit.SpaceM))).Children(func() {
 			uikit.BodyStrong(locales.TimingWaterfall()).Style(s.Grow(1))
 			// The two readings of the numbers live behind the info button
