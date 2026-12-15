@@ -44470,6 +44470,258 @@ func (msgs Messages) TimingMedian() string {
 	return Catalog.Format(msgs.locale, "timingMedian", nil)
 }
 
+// TimingTrend says "Duration trend"
+// in the language the app shows.
+func TimingTrend() string {
+	return i18n.Say(func(l string) string { return In(l).TimingTrend() })
+}
+
+// TimingTrend says "Duration trend"
+// in the language of msgs.
+func (msgs Messages) TimingTrend() string {
+	return Catalog.Format(msgs.locale, "timingTrend", nil)
+}
+
+// TrendFew says "Too few comparable requests to assess the trend"
+// in the language the app shows.
+func TrendFew() string {
+	return i18n.Say(func(l string) string { return In(l).TrendFew() })
+}
+
+// TrendFew says "Too few comparable requests to assess the trend"
+// in the language of msgs.
+func (msgs Messages) TrendFew() string {
+	return Catalog.Format(msgs.locale, "trendFew", nil)
+}
+
+// TrendQuiet says "No clear duration trend detected"
+// in the language the app shows.
+func TrendQuiet() string {
+	return i18n.Say(func(l string) string { return In(l).TrendQuiet() })
+}
+
+// TrendQuiet says "No clear duration trend detected"
+// in the language of msgs.
+func (msgs Messages) TrendQuiet() string {
+	return Catalog.Format(msgs.locale, "trendQuiet", nil)
+}
+
+// TrendSlowing says "Getting slower · last 5"
+// in the language the app shows.
+func TrendSlowing() string {
+	return i18n.Say(func(l string) string { return In(l).TrendSlowing() })
+}
+
+// TrendSlowing says "Getting slower · last 5"
+// in the language of msgs.
+func (msgs Messages) TrendSlowing() string {
+	return Catalog.Format(msgs.locale, "trendSlowing", nil)
+}
+
+// TrendSpike says "Duration spike · median vs current"
+// in the language the app shows.
+func TrendSpike() string {
+	return i18n.Say(func(l string) string { return In(l).TrendSpike() })
+}
+
+// TrendSpike says "Duration spike · median vs current"
+// in the language of msgs.
+func (msgs Messages) TrendSpike() string {
+	return Catalog.Format(msgs.locale, "trendSpike", nil)
+}
+
+// TrendVariable says "High variability · Q1 to Q3"
+// in the language the app shows.
+func TrendVariable() string {
+	return i18n.Say(func(l string) string { return In(l).TrendVariable() })
+}
+
+// TrendVariable says "High variability · Q1 to Q3"
+// in the language of msgs.
+func (msgs Messages) TrendVariable() string {
+	return Catalog.Format(msgs.locale, "trendVariable", nil)
+}
+
+// TrendRecovered says "Faster and stable · last two groups of 4"
+// in the language the app shows.
+func TrendRecovered() string {
+	return i18n.Say(func(l string) string { return In(l).TrendRecovered() })
+}
+
+// TrendRecovered says "Faster and stable · last two groups of 4"
+// in the language of msgs.
+func (msgs Messages) TrendRecovered() string {
+	return Catalog.Format(msgs.locale, "trendRecovered", nil)
+}
+
+// TrendWhy says "Evidence"
+// in the language the app shows.
+func TrendWhy() string {
+	return i18n.Say(func(l string) string { return In(l).TrendWhy() })
+}
+
+// TrendWhy says "Evidence"
+// in the language of msgs.
+func (msgs Messages) TrendWhy() string {
+	return Catalog.Format(msgs.locale, "trendWhy", nil)
+}
+
+// TrendClose says "Hide evidence"
+// in the language the app shows.
+func TrendClose() string {
+	return i18n.Say(func(l string) string { return In(l).TrendClose() })
+}
+
+// TrendClose says "Hide evidence"
+// in the language of msgs.
+func (msgs Messages) TrendClose() string {
+	return Catalog.Format(msgs.locale, "trendClose", nil)
+}
+
+// TrendServer says "Server metrics may overlap. Compare each separately; they do not establish a cause."
+// in the language the app shows.
+func TrendServer() string {
+	return i18n.Say(func(l string) string { return In(l).TrendServer() })
+}
+
+// TrendServer says "Server metrics may overlap. Compare each separately; they do not establish a cause."
+// in the language of msgs.
+func (msgs Messages) TrendServer() string {
+	return Catalog.Format(msgs.locale, "trendServer", nil)
+}
+
+// TrendPhase says "Phase change · median vs current"
+// in the language the app shows.
+func TrendPhase() string {
+	return i18n.Say(func(l string) string { return In(l).TrendPhase() })
+}
+
+// TrendPhase says "Phase change · median vs current"
+// in the language of msgs.
+func (msgs Messages) TrendPhase() string {
+	return Catalog.Format(msgs.locale, "trendPhase", nil)
+}
+
+// TrendRate says "Estimated download rate"
+// in the language the app shows.
+func TrendRate() string {
+	return i18n.Say(func(l string) string { return In(l).TrendRate() })
+}
+
+// TrendRate says "Estimated download rate"
+// in the language of msgs.
+func (msgs Messages) TrendRate() string {
+	return Catalog.Format(msgs.locale, "trendRate", nil)
+}
+
+// TrendSize says "Response size changed substantially. Compare similar payloads before judging download time."
+// in the language the app shows.
+func TrendSize() string {
+	return i18n.Say(func(l string) string { return In(l).TrendSize() })
+}
+
+// TrendSize says "Response size changed substantially. Compare similar payloads before judging download time."
+// in the language of msgs.
+func (msgs Messages) TrendSize() string {
+	return Catalog.Format(msgs.locale, "trendSize", nil)
+}
+
+// TrendBand says "Shading marks the affected requests."
+// in the language the app shows.
+func TrendBand() string {
+	return i18n.Say(func(l string) string { return In(l).TrendBand() })
+}
+
+// TrendBand says "Shading marks the affected requests."
+// in the language of msgs.
+func (msgs Messages) TrendBand() string {
+	return Catalog.Format(msgs.locale, "trendBand", nil)
+}
+
+// TrendDots says "Red dots mark unusually slow requests relative to the historical median."
+// in the language the app shows.
+func TrendDots() string {
+	return i18n.Say(func(l string) string { return In(l).TrendDots() })
+}
+
+// TrendDots says "Red dots mark unusually slow requests relative to the historical median."
+// in the language of msgs.
+func (msgs Messages) TrendDots() string {
+	return Catalog.Format(msgs.locale, "trendDots", nil)
+}
+
+// TrendSpikeRule says "The last two points were not outliers. This duration exceeds the median by at least 50 ms, 50% and four median absolu…"
+// in the language the app shows.
+func TrendSpikeRule() string {
+	return i18n.Say(func(l string) string { return In(l).TrendSpikeRule() })
+}
+
+// TrendSpikeRule says "The last two points were not outliers. This duration exceeds the median by at least 50 ms, 50% and four median absolu…"
+// in the language of msgs.
+func (msgs Messages) TrendSpikeRule() string {
+	return Catalog.Format(msgs.locale, "trendSpikeRule", nil)
+}
+
+// TrendSlowRule says "At least 3 of 4 steps rose, with no final drop. The increase reached 25 ms and 25% by point 4, then 50 ms and 50% by …"
+// in the language the app shows.
+func TrendSlowRule() string {
+	return i18n.Say(func(l string) string { return In(l).TrendSlowRule() })
+}
+
+// TrendSlowRule says "At least 3 of 4 steps rose, with no final drop. The increase reached 25 ms and 25% by point 4, then 50 ms and 50% by …"
+// in the language of msgs.
+func (msgs Messages) TrendSlowRule() string {
+	return Catalog.Format(msgs.locale, "trendSlowRule", nil)
+}
+
+// TrendVariableRule says "The middle half spans at least 50 ms and half the sample median. The values above are quartiles, not endpoints."
+// in the language the app shows.
+func TrendVariableRule() string {
+	return i18n.Say(func(l string) string { return In(l).TrendVariableRule() })
+}
+
+// TrendVariableRule says "The middle half spans at least 50 ms and half the sample median. The values above are quartiles, not endpoints."
+// in the language of msgs.
+func (msgs Messages) TrendVariableRule() string {
+	return Catalog.Format(msgs.locale, "trendVariableRule", nil)
+}
+
+// TrendRecoveryRule says "The latest four have a median at least 50 ms and one third lower than the previous four. Their range is within 20 ms …"
+// in the language the app shows.
+func TrendRecoveryRule() string {
+	return i18n.Say(func(l string) string { return In(l).TrendRecoveryRule() })
+}
+
+// TrendRecoveryRule says "The latest four have a median at least 50 ms and one third lower than the previous four. Their range is within 20 ms …"
+// in the language of msgs.
+func (msgs Messages) TrendRecoveryRule() string {
+	return Catalog.Format(msgs.locale, "trendRecoveryRule", nil)
+}
+
+// TrendMin says "Slowdown needs 5 observations, a spike needs 6 and variability or recovery needs 8, including the current request."
+// in the language the app shows.
+func TrendMin() string {
+	return i18n.Say(func(l string) string { return In(l).TrendMin() })
+}
+
+// TrendMin says "Slowdown needs 5 observations, a spike needs 6 and variability or recovery needs 8, including the current request."
+// in the language of msgs.
+func (msgs Messages) TrendMin() string {
+	return Catalog.Format(msgs.locale, "trendMin", nil)
+}
+
+// TimingTrendHint says "Select a row to change the chart. Hover for details. The last point is the current request; the gray line is the hist…"
+// in the language the app shows.
+func TimingTrendHint() string {
+	return i18n.Say(func(l string) string { return In(l).TimingTrendHint() })
+}
+
+// TimingTrendHint says "Select a row to change the chart. Hover for details. The last point is the current request; the gray line is the hist…"
+// in the language of msgs.
+func (msgs Messages) TimingTrendHint() string {
+	return Catalog.Format(msgs.locale, "timingTrendHint", nil)
+}
+
 // TimingDelta says "Change"
 // in the language the app shows.
 func TimingDelta() string {

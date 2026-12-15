@@ -4215,6 +4215,24 @@ can differ. Failed, incomplete and truncated traces are excluded. A phase must
 occur exactly once in every sample. The current duration (teal) and median
 (gray) share one scale across rows. Positive changes mean slower.
 
+Select a row to chart the total or a single phase in capture order. Each point
+represents one request, regardless of the time between requests. Hover to see
+its capture number, time and duration. The last point is the current request.
+It counts toward the peak but not the gray historical median line.
+
+Timing automatically checks the retained samples locally when you open the
+tab. It looks for a slowdown over five requests, a spike against at least
+five earlier requests, or variability or recovery over at least eight requests.
+Select **Evidence** to see the rule and the historical median versus the
+current response size, estimated download rate and unique Server-Timing
+metrics available throughout the sample. The rate divides wire bytes by the
+observed download time; it does not measure link capacity.
+
+Select the indicated phase to see its own trend. Red dots mark unusually
+slow points. Shading highlights the relevant interval, green for recovery.
+The total and each phase are assessed independently. A phase change or
+server metric is a clue, not proof of the cause.
+
 **Server-Timing** reads up to 64 metrics from response headers and trailers,
 even without a wire trace. A dash means no usable duration was supplied.
 The longest reported duration sets the scale. Metrics can overlap and have no
