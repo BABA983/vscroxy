@@ -5,17 +5,20 @@ set -euo pipefail
 # Idempotent: a warm orb skips downloads and installs.
 
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-go_version="1.27.3"
+cd "$repo_root"
+go_version="$(awk '$1 == "go" {print $2; exit}' go.mod)"
 go_root="/usr/local/go"
 
+TIMEFORMAT='  elapsed: %3R seconds'
 step() { printf '\n==> %s\n' "$*"; }
 
-if ! "$go_root/bin/go" version 2>/dev/null | grep -q "go${go_version}"; then
+# Check the installed binary without letting Go fetch a newer toolchain.
+if [[ "$(GOTOOLCHAIN=local "$go_root/bin/go" env GOVERSION 2>/dev/null)" != "go${go_version}" ]]; then
 	step "installing Go ${go_version}"
 	tmp="$(mktemp -d)"
-	curl -fsSL "https://go.dev/dl/go${go_version}.linux-amd64.tar.gz" -o "$tmp/go.tgz"
+	time curl --compressed -fsSL "https://go.dev/dl/go${go_version}.linux-amd64.tar.gz" -o "$tmp/go.tgz"
 	sudo rm -rf "$go_root"
-	sudo tar -C /usr/local -xzf "$tmp/go.tgz"
+	time sudo tar -C /usr/local -xzf "$tmp/go.tgz"
 	rm -rf "$tmp"
 else
 	step "Go ${go_version} already installed"
@@ -32,26 +35,20 @@ missing=()
 for pkg in libgtk-4-1 libgl1 xvfb; do
 	dpkg -s "$pkg" >/dev/null 2>&1 || missing+=("$pkg")
 done
+# Pango needs a CJK fallback for the Chinese interface.
+if [[ -z "$(fc-list :lang=zh 2>/dev/null)" ]]; then
+	missing+=(fonts-noto-cjk)
+fi
 if ((${#missing[@]})); then
 	step "installing ${missing[*]}"
-	sudo apt-get update -qq
-	sudo apt-get install -y -qq "${missing[@]}"
+	time sudo apt-get update -qq
+	time sudo apt-get install -y -qq "${missing[@]}"
 else
 	step "system libraries already installed"
 fi
 
-# The interface ships Chinese as well as English, so a Linux box needs a CJK
-# font for Pango to draw it. Noto Sans CJK SC is the last fallback in the
-# theme's font stack.
-if ! fc-list :lang=zh 2>/dev/null | grep -q .; then
-	step "installing fonts-noto-cjk"
-	sudo apt-get update -qq
-	sudo apt-get install -y -qq fonts-noto-cjk
-fi
-
 step "downloading Go modules"
-cd "$repo_root"
-go mod download
+time go mod download
 
 # MyGo owns ~/.cache/mygo for its runtime caches: the fonts it registers and
 # the native libraries it downloads. Earlier setups linked the module there,
@@ -69,5 +66,4 @@ if [[ -n "$mygo_dir" ]]; then
 	step "mygo ${mygo_version}: source, docs and examples at ${mygo_dir}"
 fi
 
-step "vetting the desktop app"
-go vet ./...
+step "setup complete in ${SECONDS}s"
