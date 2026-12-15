@@ -88,13 +88,6 @@ func activityStrip(buckets func() []ActivityBucket, selected *ui.Signal[Activity
 		// beside the toolbar's actions.
 		clearWidth := float32(activityRangeWidth)
 		clear := ui.Row().Style(s.Width(clearWidth), s.NoShrink(true), s.Align(s.Center))
-		if inline && !compact {
-			// The full toolbar plot gives its words the row: the way out sits
-			// over the strip's end instead of taking a column of its own. The
-			// compact plot keeps the clear button in the row so every bucket
-			// stays under the pointer.
-			clear.Style(s.Position(s.Absolute), s.Right(0), s.Top((HeightTabs-activityClearHeight)/2))
-		}
 		clear.Children(func() {
 			none := func() bool { r := selected.Get(); return r.To <= r.From }
 			SecondaryButton(locales.ClearX()).Key("clear").Label(locales.ClearActivityRange()).
@@ -256,7 +249,7 @@ func activityStrip(buckets func() []ActivityBucket, selected *ui.Signal[Activity
 		if !inline {
 			ui.Text(last).Style(s.Font(FontMono), s.FontSize(Scaled(TextMeta)), s.TextColor(s.Palette.TextMuted), s.NoWrap(true))
 		} else if !compact {
-			ui.Text(func() string { return locales.LastRequest(last()) }).Style(s.FontSize(Scaled(TextMeta)), s.TextColor(s.Palette.TextMuted), s.NoWrap(true))
+			ui.Text(func() string { return locales.LastRequest(last()) }).Style(s.FontSize(Scaled(TextMeta)), s.FontFeatures("tnum"), s.TextColor(s.Palette.TextMuted), s.NoWrap(true))
 		}
 	})
 	return strip

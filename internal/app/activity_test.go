@@ -94,6 +94,25 @@ func TestActivityBrushFiltersWithoutLosingContext(t *testing.T) {
 	if !tt.HasText("Time: "+clock(100*time.Second)+"–"+clock(200*time.Second)) || !tt.HasText(locales.LastRequest(clock(300*time.Second))) {
 		t.Fatal("new traffic moved the selected timeline")
 	}
+	follow, ok := tt.Find("Auto-select")
+	if !ok {
+		t.Fatal("missing follow control")
+	}
+	for _, tc := range []struct {
+		count int
+		label string
+	}{{1, "+1"}, {99, "+99"}, {100, "99+"}} {
+		a.newRows = tc.count
+		step(tt)
+		button, _ := tt.Find("Auto-select")
+		bars, _ := tt.Find("Activity time range")
+		if !tt.HasText(locales.AutoSelectNew(tc.label)) {
+			t.Fatalf("missing follow count %s", tc.label)
+		}
+		if button != follow || bars != plot || !tt.HasText(locales.LastRequest(clock(300*time.Second))) {
+			t.Fatalf("%d arrivals moved follow %v to %v or timeline %v to %v", tc.count, follow, button, plot, bars)
+		}
+	}
 	// A narrow capture gives the search field and protocol filters their room
 	// before the timeline: the plot yields instead of growing or clipping them.
 	tt.Resize(960, 600)

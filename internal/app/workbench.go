@@ -339,6 +339,8 @@ func (a *app) quickFilters(status, duration string) []action {
 	}
 }
 
+var trafficShortcutLabels = [...]string{"4xx", "5xx", "≥1 s"}
+
 func (a *app) trafficShortcuts(t *ui.Theme, view *captureView) {
 	ui.Row().Style(style.Gap(t.Space(uikit.SpaceHair)), style.NoShrink(true), style.Align(style.Center),
 		style.Height(uikit.HeightRow), style.Padding(0, t.Space(uikit.SpaceHair)), style.Radius(uikit.RadiusControl), style.Background(uikit.P.Muted)).Children(func() {
@@ -347,7 +349,7 @@ func (a *app) trafficShortcuts(t *ui.Theme, view *captureView) {
 			return [2]string{c.status, c.triage.Duration}
 		}), func(current [2]string) {
 			for i, f := range a.quickFilters(current[0], current[1]) {
-				label := [...]string{"4xx", "5xx", "≥1 s"}[i]
+				label := trafficShortcutLabels[i]
 				button := uikit.FilterChip(label, f.check == checkOn).Label(locales.QuickFilterNamed(label)).
 					Style(style.Padding(0, t.Space(uikit.SpaceM)), style.Radius(uikit.RadiusControl), style.Shadow(style.BoxShadow{})).Disabled(!f.enabled)
 				if f.check == checkOn {
@@ -398,12 +400,18 @@ func (a *app) captureToolbar(t *ui.Theme, listWidth float32) {
 	sizeMeta := uikit.Scaled(uikit.TextMeta)
 	followLabel := max(paneTextWidth(locales.AutoSelectOn(), sizeMeta, 400), paneTextWidth(locales.AutoSelectOff(), sizeMeta, 400),
 		paneTextWidth(locales.AutoSelectNew("+99"), sizeMeta, 400))
+	// Budget the actual chips, divider and gaps. A field-sized placeholder
+	// crowds the last-request time out on platforms with wider text.
+	shortcutsWidth := uikit.HairlineWidth + 2*t.Space(uikit.SpaceM) + 4*t.Space(uikit.SpaceHair)
+	for _, label := range trafficShortcutLabels {
+		shortcutsWidth += paneTextWidth(label, sizeMeta, 400) + 2*t.Space(uikit.SpaceM)
+	}
 	// Keep the protocol shortcuts before expanding the follow icon to text.
 	fixedWidth := 4*(uikit.HeightControl+t.Space(uikit.SpaceM)) + t.Space(uikit.SpaceM) + uikit.WidthField
 	freeWidth := func() float32 {
 		room := toolbarWidth() - fixedWidth
 		if toolbarWidth() >= 900 {
-			room -= uikit.WidthField
+			room -= shortcutsWidth
 		}
 		return room
 	}
