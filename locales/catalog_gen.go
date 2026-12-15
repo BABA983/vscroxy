@@ -37042,6 +37042,54 @@ func (msgs Messages) QuickFilterNamed(name string) string {
 	return Catalog.Format(msgs.locale, "quickFilterNamed", map[string]any{"name": name})
 }
 
+// CaptureClientErrors says "4xx · Client errors"
+// in the language the app shows.
+func CaptureClientErrors() string {
+	return i18n.Say(func(l string) string { return In(l).CaptureClientErrors() })
+}
+
+// CaptureClientErrors says "4xx · Client errors"
+// in the language of msgs.
+func (msgs Messages) CaptureClientErrors() string {
+	return Catalog.Format(msgs.locale, "captureClientErrors", nil)
+}
+
+// CaptureServerErrors says "5xx · Server errors"
+// in the language the app shows.
+func CaptureServerErrors() string {
+	return i18n.Say(func(l string) string { return In(l).CaptureServerErrors() })
+}
+
+// CaptureServerErrors says "5xx · Server errors"
+// in the language of msgs.
+func (msgs Messages) CaptureServerErrors() string {
+	return Catalog.Format(msgs.locale, "captureServerErrors", nil)
+}
+
+// CaptureSlowFilter says "≥1 s · Slow requests"
+// in the language the app shows.
+func CaptureSlowFilter() string {
+	return i18n.Say(func(l string) string { return In(l).CaptureSlowFilter() })
+}
+
+// CaptureSlowFilter says "≥1 s · Slow requests"
+// in the language of msgs.
+func (msgs Messages) CaptureSlowFilter() string {
+	return Catalog.Format(msgs.locale, "captureSlowFilter", nil)
+}
+
+// CaptureCustomCondition says "Remove the custom condition first"
+// in the language the app shows.
+func CaptureCustomCondition() string {
+	return i18n.Say(func(l string) string { return In(l).CaptureCustomCondition() })
+}
+
+// CaptureCustomCondition says "Remove the custom condition first"
+// in the language of msgs.
+func (msgs Messages) CaptureCustomCondition() string {
+	return Catalog.Format(msgs.locale, "captureCustomCondition", nil)
+}
+
 // QuitCancelledSystemProxyCleanup says "Quit cancelled: system proxy cleanup failed"
 // in the language the app shows.
 func QuitCancelledSystemProxyCleanup() string {
@@ -45284,6 +45332,66 @@ func SearchSources() string {
 // in the language of msgs.
 func (msgs Messages) SearchSources() string {
 	return Catalog.Format(msgs.locale, "searchSources", nil)
+}
+
+// SearchSourcePaths says "Search paths"
+// in the language the app shows.
+func SearchSourcePaths() string {
+	return i18n.Say(func(l string) string { return In(l).SearchSourcePaths() })
+}
+
+// SearchSourcePaths says "Search paths"
+// in the language of msgs.
+func (msgs Messages) SearchSourcePaths() string {
+	return Catalog.Format(msgs.locale, "searchSourcePaths", nil)
+}
+
+// NoMatchingPaths says "No matching paths"
+// in the language the app shows.
+func NoMatchingPaths() string {
+	return i18n.Say(func(l string) string { return In(l).NoMatchingPaths() })
+}
+
+// NoMatchingPaths says "No matching paths"
+// in the language of msgs.
+func (msgs Messages) NoMatchingPaths() string {
+	return Catalog.Format(msgs.locale, "noMatchingPaths", nil)
+}
+
+// PreviousCapture says "Previous request in this view"
+// in the language the app shows.
+func PreviousCapture() string {
+	return i18n.Say(func(l string) string { return In(l).PreviousCapture() })
+}
+
+// PreviousCapture says "Previous request in this view"
+// in the language of msgs.
+func (msgs Messages) PreviousCapture() string {
+	return Catalog.Format(msgs.locale, "previousCapture", nil)
+}
+
+// NextCapture says "Next request in this view"
+// in the language the app shows.
+func NextCapture() string {
+	return i18n.Say(func(l string) string { return In(l).NextCapture() })
+}
+
+// NextCapture says "Next request in this view"
+// in the language of msgs.
+func (msgs Messages) NextCapture() string {
+	return Catalog.Format(msgs.locale, "nextCapture", nil)
+}
+
+// EditCaptureNote says "Edit note"
+// in the language the app shows.
+func EditCaptureNote() string {
+	return i18n.Say(func(l string) string { return In(l).EditCaptureNote() })
+}
+
+// EditCaptureNote says "Edit note"
+// in the language of msgs.
+func (msgs Messages) EditCaptureNote() string {
+	return Catalog.Format(msgs.locale, "editCaptureNote", nil)
 }
 
 // ClearSourceSearch says "Clear source search"

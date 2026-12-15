@@ -398,6 +398,9 @@ func TestNarrowCaptureGroupsKeepBothTypeMenus(t *testing.T) {
 		if !tt.HasText("SSE") || !tt.HasText("Images") {
 			t.Fatalf("More at %v lost the folded kinds", button)
 		}
+		if !tt.HasText(locales.CaptureClientErrors()) || !tt.HasText(locales.CaptureServerErrors()) || !tt.HasText(locales.CaptureSlowFilter()) {
+			t.Fatalf("More at %v lost the quick filters", button)
+		}
 		tt.Key(0, ui.KeyEscape)
 		tt.Frame()
 	}

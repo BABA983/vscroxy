@@ -25,8 +25,8 @@ func TestCaptureCellsShowTheRowCard(t *testing.T) {
 	tt.Advance(700 * time.Millisecond)
 	tt.Frame()
 	tt.Frame()
-	if !tt.HasText("URL") {
-		t.Fatalf("the method cell showed no card: %v", tt.Texts())
+	if !tt.HasText("URL") || !tt.HasText("200 OK") {
+		t.Fatalf("the method cell did not explain the HTTP status: %v", tt.Texts())
 	}
 	// A URL in a tip carries zero-width breaks after its slashes, so it can
 	// wrap; take them out before checking that the card has the whole URL.

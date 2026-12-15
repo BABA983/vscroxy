@@ -310,7 +310,11 @@ func sidebarRowSized(id, label string, chosen, active func() bool, icon func(ink
 	iconInk := s.Of(s.TextColor(P.Faint), s.GroupHover(s.TextColor(s.Palette.TextMuted)), s.When(chosen, s.TextColor(s.Palette.TextMuted)))
 	row.Children(func() {
 		ui.Row().Style(s.Width(IconLarge), s.NoShrink(true), s.Justify(s.Center), s.Align(s.Center)).Children(func() { icon(iconInk) })
-		ui.Text(label).Style(s.FontSize(Scaled(textSize)), s.SingleLine(true), s.Grow(1))
+		text := ui.Text(label).Style(s.FontSize(Scaled(textSize)), s.SingleLine(true), s.Grow(1))
+		// Sibling paths often share their entire visible prefix in a narrow tree.
+		if strings.HasPrefix(label, "/") {
+			text.TruncateStart()
+		}
 	})
 	row.OnClick(func() {
 		if list := rec.listOf(); list != nil {

@@ -3,8 +3,10 @@ package app
 import (
 	"fmt"
 	"slices"
+	"strings"
 	"testing"
 
+	"github.com/baba983/vscroxy/internal/uikit"
 	"github.com/egoist/mygo/ui"
 )
 
@@ -75,6 +77,144 @@ func TestSidebarSourceSearch(t *testing.T) {
 	step(tt)
 	if _, ok := tt.Find("Clear source search"); ok || len(a.visible) != 1 {
 		t.Fatal("Escape should clear only the source query")
+	}
+}
+
+func TestSidebarSourcePathTree(t *testing.T) {
+	deep := strings.Repeat("/x", 10000) + "/end"
+	paths := []domain{{"/foo", 5}, {"/foo/", 4}, {"/foo/bar", 3}, {"/foo//a%2Fb", 2}, {"/foo//../x", 1}, {deep, 1}}
+	rows := sourcePathTree(paths).rows(10, func(string) bool { return true })
+	want := []sourcePathRow{
+		{domain: paths[0], label: "/foo"},
+		{domain: domain{"/foo/", 10}, label: "/foo/", folder: true, open: true},
+		{domain: paths[1], label: "/", depth: 1},
+		{domain: paths[2], label: "/bar", depth: 1},
+		{domain: domain{"/foo//", 3}, label: "//", depth: 1, folder: true, open: true},
+		{domain: paths[3], label: "/a%2Fb", depth: 2},
+		{domain: paths[4], label: "/../x", depth: 2},
+		{domain: paths[5], label: deep},
+	}
+	if !slices.Equal(rows, want) {
+		t.Fatalf("unexpected path tree: %.500v", rows)
+	}
+}
+
+func TestSidebarSourcePathFolders(t *testing.T) {
+	a := workspaceApp()
+	const host = "api.example.com"
+	a.flows = nil
+	for i, path := range []string{"/foo", "/foo/", "/foo/bar", "/foo/a/1", "/foo/a/2", "/foo/b/3", "/foo/b/4", "/foo/b/5", "/foo/b/6"} {
+		a.flows = append(a.flows, flow{id: i + 1, host: host, path: path})
+	}
+	a.applyFilter()
+	a.toggleSourcePaths(host)
+	tt := newTester(t, func() { a.sourcesPane(ui.Current().Theme()) }, 220, 800)
+	step(tt)
+	click := func(label string) {
+		t.Helper()
+		if err := tt.Click(label); err != nil {
+			t.Fatal(err)
+		}
+		tt.Frame()
+	}
+	click("/foo/")
+	click("/foo/a/")
+	click("/foo/b/")
+	click("Show more paths")
+	if !tt.HasText("/1") || !tt.HasText("/6") || len(a.visible) != len(a.flows) {
+		t.Fatal("opening siblings should show both without filtering traffic")
+	}
+	click("/foo/b/")
+	click("Search paths")
+	tt.Type("b/6")
+	tt.Frame()
+	a.flows = append(a.flows, flow{id: 10, host: host, path: "/foo/b/6"})
+	a.applyFilter()
+	step(tt)
+	if !tt.HasText("/foo/b/6") {
+		t.Fatal("search lost a collapsed path as traffic arrived")
+	}
+	click("Clear source search")
+	if !tt.HasText("/1") || tt.HasText("/3") {
+		t.Fatal("search changed expansion")
+	}
+	click("/foo/b/")
+	if !tt.HasText("/bar") || !tt.HasText("/6") {
+		t.Fatal("clearing the search lost the previously loaded page")
+	}
+	for label, path := range map[string]string{"/foo": "/foo", "/": "/foo/", "/bar": "/foo/bar"} {
+		click(label)
+		if a.filterTriage.Endpoint != host+path || len(a.visible) != 1 {
+			t.Fatalf("%s chose %q, %v", label, a.filterTriage.Endpoint, a.visible)
+		}
+	}
+}
+
+func TestSidebarSourcePathSearch(t *testing.T) {
+	a := workspaceApp()
+	for i := range 9 {
+		f := a.flows[0]
+		f.id, f.debugKey, f.path = i+3, "", fmt.Sprintf("/v1/Items/%d", i)
+		f.url = "https://" + f.host + f.path
+		a.flows = append(a.flows, f)
+	}
+	a.applyFilter()
+	a.toggleSourcePaths("api.example.com")
+	tt := newTester(t, func() { a.sourcesPane(ui.Current().Theme()) }, 300, 800)
+	step(tt)
+	for _, label := range []string{"Search sources", "Search paths"} {
+		if field, ok := tt.Find(label); !ok || field.H != uikit.HeightRow {
+			t.Fatalf("%s should match a sidebar row: %+v", label, field)
+		}
+	}
+	click := func(label string) {
+		t.Helper()
+		if err := tt.Click(label); err != nil {
+			t.Fatal(err)
+		}
+		tt.Frame()
+	}
+	check := func(label string, want bool) {
+		t.Helper()
+		if _, ok := tt.Find(label); ok != want {
+			t.Fatalf("%q present = %v, want %v", label, ok, want)
+		}
+	}
+	click("Search paths")
+	tt.Type("iTEM")
+	tt.Frame()
+	check("/login", false)
+	check("/v1/Items/7", true)
+	check("/v1/Items/8", false)
+	click("Show more paths")
+	check("/v1/Items/8", true)
+	check("Show more paths", false)
+	click("Clear source search")
+	check("/login", true)
+	check("/v1/Items/8", false)
+	tt.Type("missing")
+	tt.Frame()
+	check("No matching paths", true)
+	check("Show more paths", false)
+	paths := a.sourcePaths
+	a.sourcePaths = paths[:8]
+	step(tt)
+	check("Search paths", true)
+	tt.Key(0, ui.KeyEscape)
+	tt.Frame()
+	check("Search paths", false)
+	a.sourcePaths = paths
+	step(tt)
+	click("Search paths")
+	tt.Type("items/8")
+	tt.Frame()
+	if len(a.visible) != len(a.flows) {
+		t.Fatal("path search changed traffic")
+	}
+	tt.Key(0, ui.KeyEnter)
+	step(tt)
+	if a.filterTriage.Endpoint != "api.example.com/v1/Items/8" || len(a.visible) != 1 {
+		t.Fatalf("selected endpoint: %q, %v", a.filterTriage.Endpoint, a.visible)
 	}
 }
 

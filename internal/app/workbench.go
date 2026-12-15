@@ -302,28 +302,43 @@ func (a *app) toolbarConditions(view *captureView) (captureConditions, string) {
 	return conditionsOf(a), a.views.bodyFilter()
 }
 
-func (a *app) trafficShortcuts(t *ui.Theme) {
-	ui.Row().Style(style.Gap(t.Space(uikit.SpaceXS)), style.NoShrink(true), style.Align(style.Center)).Children(func() {
-		shortcut := func(label string, field *string, value string, custom func() bool) {
-			name := locales.QuickFilterNamed(label)
-			uikit.FilterChip(label, see(func() bool { return *field == value })).Label(name).
-				Disabled(see(custom)).OnClick(act(func() {
-				if *field == value {
-					*field = ""
-				} else {
-					*field = value
+func (a *app) quickFilters(status, duration string) []action {
+	toggle := func(label string, field *string, current, value string, allowed bool) action {
+		return do("capture.quick", label, func() {
+			if *field == value {
+				*field = ""
+			} else {
+				*field = value
+			}
+			a.views.capture(a)
+			a.applyFilter()
+		}).checked(checkbox(current == value)).when(allowed, locales.CaptureCustomCondition()).in("quick")
+	}
+	// Never replace a more specific condition entered in the search field.
+	family := status == "" || status == "4xx" || status == "5xx"
+	return []action{
+		toggle(locales.CaptureClientErrors(), &a.filterStatus, status, "4xx", family),
+		toggle(locales.CaptureServerErrors(), &a.filterStatus, status, "5xx", family),
+		toggle(locales.CaptureSlowFilter(), &a.filterTriage.Duration, duration, slowQuery, duration == "" || duration == slowQuery),
+	}
+}
+
+func (a *app) trafficShortcuts(t *ui.Theme, view *captureView) {
+	ui.Row().Style(style.Gap(t.Space(uikit.SpaceHair)), style.NoShrink(true), style.Align(style.Center),
+		style.Height(uikit.HeightRow), style.Padding(0, t.Space(uikit.SpaceHair)), style.Radius(uikit.RadiusControl), style.Background(uikit.P.Muted)).Children(func() {
+		ui.DynamicOn(see(func() [2]string {
+			c, _ := a.toolbarConditions(view)
+			return [2]string{c.status, c.triage.Duration}
+		}), func(current [2]string) {
+			for i, f := range a.quickFilters(current[0], current[1]) {
+				label := [...]string{"4xx", "5xx", "≥1 s"}[i]
+				button := uikit.FilterChip(label, f.check == checkOn).Label(locales.QuickFilterNamed(label)).
+					Style(style.Padding(0, t.Space(uikit.SpaceM)), style.Radius(uikit.RadiusControl), style.Shadow(style.BoxShadow{})).Disabled(!f.enabled)
+				if f.check == checkOn {
+					button.Style(style.Background(t.Surface), style.TextColor(t.Text))
 				}
-				a.views.capture(a)
-				a.applyFilter()
-			}))
-		}
-		// Never replace a more specific condition entered in the search field.
-		customStatus := func() bool { return a.filterStatus != "" && a.filterStatus != "4xx" && a.filterStatus != "5xx" }
-		for _, family := range []string{"4xx", "5xx"} {
-			shortcut(family, &a.filterStatus, family, customStatus)
-		}
-		shortcut("≥1 s", &a.filterTriage.Duration, slowQuery, func() bool {
-			return a.filterTriage.Duration != "" && a.filterTriage.Duration != slowQuery
+				uikit.Tip(button, f.hint()).OnClick(a.groupAction(view, f.run))
+			}
 		})
 	})
 }
@@ -387,6 +402,11 @@ func (a *app) captureToolbar(t *ui.Theme, listWidth float32) {
 		}
 		// The time range remains a chip even when another condition hides the plot.
 		c, body := a.toolbarConditions(view)
+		// Editing a chip moves it into the input. Reserve its trailing controls
+		// before the type strip expands, rather than waiting for the next layout.
+		if c.query != "" {
+			room -= uikit.WidthWide - uikit.WidthField
+		}
 		if c.activity.active() {
 			room -= uikit.WidthField
 		}
@@ -398,10 +418,13 @@ func (a *app) captureToolbar(t *ui.Theme, listWidth float32) {
 			room -= uikit.HeightControl * 2
 		}
 		// Leave room for the longer search hint before extending the strip.
+		if readKind() >= 13 {
+			return 0
+		}
 		if room >= fullWidth && (toolbarWidth() >= 900 || room >= fullWidth+uikit.WidthWide/2) {
 			return 13
 		}
-		if room >= shortWidth {
+		if room >= shortWidth && readKind() < len(captureProtocols) {
 			return len(captureProtocols)
 		}
 		return 0
@@ -412,7 +435,11 @@ func (a *app) captureToolbar(t *ui.Theme, listWidth float32) {
 			// The field's sides take SearchField's inset, so chips and the
 			// placeholder clear its edge.
 			box := ui.Row().Style(style.Grow(1), style.MinWidth(0), style.Height(uikit.HeightRow), style.Gap(t.Space(uikit.SpaceXS)), style.Padding(0, t.Space(uikit.SpaceM)), style.Align(style.Center))
+			boxSize := box.Size()
 			uikit.FieldFace(box).Children(func() {
+				ui.Show(see(func() bool { return !conditionsActive() && boxSize.Get().Width >= uikit.WidthWide }), func() {
+					ui.Icon(searchIcon).Style(style.Width(uikit.IconInline), style.Height(uikit.IconInline), style.TextColor(t.TextMuted), style.NoShrink(true))
+				})
 				// Chips first, then the input: a condition is narrowed one
 				// token at a time and stays where it was put.
 				ui.Show(see(conditionsActive), func() {
@@ -567,6 +594,16 @@ func (a *app) captureToolbar(t *ui.Theme, listWidth float32) {
 				// A condition typed or brushed after the field was made adds
 				// the way out of all of them.
 				ui.Show(see(func() bool { return readQuery() != "" || conditionsActive() }), func() {
+					ui.Show(see(func() bool { return boxSize.Get().Width >= uikit.WidthWide && len(a.flows) > 0 }), func() {
+						shown := func() int {
+							if a.views.split {
+								return len(view.visible)
+							}
+							return len(a.visible)
+						}
+						count := uikit.Meta(see(func() string { return fmt.Sprintf("%d / %d", shown(), len(a.flows)) })).Style(style.NoShrink(true))
+						uikit.Tip(count, see(func() string { return locales.ShownOfCaptured(shown(), len(a.flows)) }))
+					})
 					uikit.RowIconButton(locales.ResetAll(), locales.ResetAllConditions(), closeIcon).OnClick(a.groupAction(view, func() { a.views.resetFilters(a) }))
 				})
 				// The conditions the field cannot spell -- the dialog's own
@@ -630,7 +667,7 @@ func (a *app) captureToolbar(t *ui.Theme, listWidth float32) {
 			// Anchor the shortcuts to the actions: the activity strip disappears
 			// on the first click, but the next shortcut must stay under the pointer.
 			ui.Show(see(func() bool { return toolbarWidth() >= 900 }), func() {
-				a.trafficShortcuts(t)
+				a.trafficShortcuts(t, view)
 				ui.Box().Style(style.Width(uikit.HairlineWidth), style.Height(uikit.IconInline), style.Background(uikit.P.Border), style.NoShrink(true))
 			})
 			a.followButton(t, showFollowLabel, followLabel)
@@ -654,7 +691,11 @@ func (a *app) captureToolbar(t *ui.Theme, listWidth float32) {
 			}))
 			uikit.MoreButton(locales.MoreCaptureOptions(), locales.MoreCaptureOptions(), func(m *ui.Menu) {
 				a.focusCaptureView(view)
-				actionMenu(m, a.captureActions(stripCount()))
+				actions := a.captureActions(stripCount())
+				if toolbarWidth() < 900 {
+					actions = append(a.quickFilters(a.filterStatus, a.filterTriage.Duration), actions...)
+				}
+				actionMenu(m, actions)
 			})
 		})
 	})

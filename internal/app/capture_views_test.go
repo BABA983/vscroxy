@@ -55,6 +55,9 @@ func TestTrafficShortcutsCombineAndRemoveConditions(t *testing.T) {
 		if got := fmt.Sprint(visibleIDs(a)); got != tc.ids {
 			t.Fatalf("after %s: got %s, want %s", tc.label, got, tc.ids)
 		}
+		if len(a.visible) < 4 && !tt.HasText(fmt.Sprintf("%d / 4", len(a.visible))) {
+			t.Fatalf("missing live match count after %s", tc.label)
+		}
 	}
 }
 

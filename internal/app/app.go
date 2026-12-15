@@ -3496,7 +3496,7 @@ func (a *app) sidebarPanes(t *ui.Theme) {
 	size := c.Size()
 	// The default heights are read once, as the regions are made: a window
 	// that grows or shrinks keeps the heights the reader has.
-	searchHeight := uikit.HeightSearchField + 2*t.Space(uikit.SpaceXS)
+	searchHeight := uikit.HeightRow + 2*t.Space(uikit.SpaceXS)
 	sources := sourcesBodyHeight(size.Peek().Height) + searchHeight
 	sessions := a.sessionsBodyHeight(size.Peek().Height) + searchHeight
 	panes := []uikit.SidebarPane{
@@ -3521,32 +3521,38 @@ func (a *app) sidebarPanes(t *ui.Theme) {
 	ui.Watch(stackSize.Get, func(size, _ ui.Size) { viewport.Set(size.Height) })
 }
 
+func captureSidebarSearch(t *ui.Theme, query *ui.Signal[string], label, clearLabel string) ui.Element {
+	field, input := uikit.SearchFieldInput(query, label, label, true)
+	field.Style(style.Height(uikit.HeightRow), style.NoShrink(true), style.Margin(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceL)), style.PaddingEnd(uikit.RowActionInset))
+	input.Style(style.MinHeight(0), style.Height(uikit.HeightRow))
+	clearQuery := func() { query.Set(""); input.Focus() }
+	input.OnShortcut(0, ui.KeyEscape, clearQuery)
+	field.Children(func() {
+		ui.Show(func() bool { return query.Get() != "" }, func() {
+			uikit.RowIconButton(clearLabel, clearLabel, closeIcon).OnClick(clearQuery)
+		})
+	})
+	return input
+}
+
 // sourcesPane is the Sources list inside its region. The list scrolls within
 // the region, and the region grows with the room the other regions leave.
 func (a *app) sourcesPane(t *ui.Theme) {
 	query := ui.NewSignal("")
 	ui.Watch(see(func() bool { return a.sourcesApps }), func(bool, bool) { query.Set("") })
-	ui.Row().Style(style.Align(style.Center), style.NoShrink(true), style.Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceL)), style.Gap(t.Space(uikit.SpaceXS))).Children(func() {
-		field, input := uikit.SearchFieldInput(query, locales.SearchSources(), locales.SearchSources(), true)
-		field.Style(style.Grow(1), style.MinWidth(0))
-		clearQuery := func() { query.Set(""); input.Focus() }
-		input.OnShortcut(0, ui.KeyEscape, clearQuery)
-		input.OnShortcut(0, ui.KeyEnter, func() {
-			if strings.TrimSpace(query.Peek()) == "" {
-				return
+	input := captureSidebarSearch(t, query, locales.SearchSources(), locales.ClearSourceSearch())
+	input.OnShortcut(0, ui.KeyEnter, func() {
+		if strings.TrimSpace(query.Peek()) == "" {
+			return
+		}
+		if matches := a.sourceMatches(query.Peek()); len(matches) > 0 {
+			prefix := "host:"
+			if a.sourcesApps {
+				prefix = "client:"
 			}
-			if matches := a.sourceMatches(query.Peek()); len(matches) > 0 {
-				prefix := "host:"
-				if a.sourcesApps {
-					prefix = "client:"
-				}
-				a.goTo(prefix + matches[0].name)
-				changed()
-			}
-		})
-		ui.Show(func() bool { return query.Get() != "" }, func() {
-			uikit.RowIconButton(locales.ClearSourceSearch(), locales.ClearSourceSearch(), closeIcon).OnClick(clearQuery)
-		})
+			a.goTo(prefix + matches[0].name)
+			changed()
+		}
 	})
 	uikit.SidebarList("sources-region", locales.Sources(), bound(&a.sidebarChoice), act1(a.goTo), func() {
 		bar := uikit.OverlayScrollbar(t)
@@ -3560,23 +3566,15 @@ func (a *app) sourcesPane(t *ui.Theme) {
 func (a *app) sessionsPane(t *ui.Theme) {
 	query := ui.NewSignal("")
 	ui.Show(see(func() bool { return len(a.sessions.items) > 0 }), func() {
-		ui.Row().Style(style.Align(style.Center), style.NoShrink(true), style.Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceL))).Children(func() {
-			field, input := uikit.SearchFieldInput(query, locales.SearchSessions(), locales.SearchSessions(), true)
-			field.Style(style.Grow(1), style.MinWidth(0))
-			clearQuery := func() { query.Set(""); input.Focus() }
-			input.OnShortcut(0, ui.KeyEscape, clearQuery)
-			input.OnShortcut(0, ui.KeyEnter, act(func() {
-				requests, history := a.sessions.groups(query.Peek())
-				if len(requests) > 0 {
-					a.selectSession(requests[0].key)
-				} else if len(history) > 0 {
-					a.selectSession(history[0].key)
-				}
-			}))
-			ui.Show(func() bool { return query.Get() != "" }, func() {
-				uikit.RowIconButton(locales.ClearSessionSearch(), locales.ClearSessionSearch(), closeIcon).OnClick(clearQuery)
-			})
-		})
+		input := captureSidebarSearch(t, query, locales.SearchSessions(), locales.ClearSessionSearch())
+		input.OnShortcut(0, ui.KeyEnter, act(func() {
+			requests, history := a.sessions.groups(query.Peek())
+			if len(requests) > 0 {
+				a.selectSession(requests[0].key)
+			} else if len(history) > 0 {
+				a.selectSession(history[0].key)
+			}
+		}))
 	})
 	uikit.SidebarList("sessions-region", locales.Sessions(), bound(&a.sidebarChoice), act1(a.goTo), func() {
 		list := ui.ScrollView().Style(style.Grow(1), style.MinHeight(0)).Children(func() { a.sessionsRows(t, query) })
@@ -3857,14 +3855,17 @@ func (a *app) sourcesRows(t *ui.Theme, query *ui.Signal[string]) {
 			return locales.AppsAndDomainsShowHere()
 		}).Style(style.LineHeight(uikit.LineMeta), style.Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceL)))
 	})
-	ui.For(rows, func(d domain) string {
+	// A host's count changes with live traffic. Keep its path search and
+	// disclosures mounted; hostRow reads the count from the tally directly.
+	ui.ForStore(rows, func(d domain) string {
 		// The kind is part of the key: an app and a host of one name are
 		// two different rows, made by two different builders.
 		if a.sourcesApps {
 			return "app:" + d.name
 		}
 		return "host:" + d.name
-	}, func(d domain) {
+	}, func(item *ui.Store[domain]) {
+		d := item.Peek()
 		apps := a.sourcesApps
 		branch, toggle := &a.pathsHost, a.toggleSourcePaths
 		show, hide := locales.ExpandSourcePaths, locales.CollapseSourcePaths
@@ -3882,7 +3883,7 @@ func (a *app) sourcesRows(t *ui.Theme, query *ui.Signal[string]) {
 				uikit.RowIconButton(label, label, icon).OnClick(act(func() { toggle(d.name) }))
 			})
 			if apps {
-				a.clientRow(d)
+				ui.DynamicOn(item.Get, a.clientRow)
 			} else {
 				a.hostRow(d)
 				a.favoriteDomainButton(d.name)
@@ -3913,13 +3914,12 @@ func (a *app) sourcesRows(t *ui.Theme, query *ui.Signal[string]) {
 
 func (a *app) favoriteDomainButton(host string) {
 	ui.DynamicOn(see(func() bool { return slices.Contains(a.favoriteDomains, host) }), func(saved bool) {
-		label, star := locales.FavoriteDomain(host), "☆"
+		label := locales.FavoriteDomain(host)
 		if saved {
-			label, star = locales.UnfavoriteDomain(host), "★"
+			label = locales.UnfavoriteDomain(host)
 		}
-		uikit.ToolbarButton(label, label, false).Style(style.Width(uikit.HeightRowAction), style.Height(uikit.HeightRowAction), style.Padding(0), style.Justify(style.Center)).Children(func() {
-			ui.Text(star)
-		}).OnClick(act(func() {
+		uikit.RowIconButton(label, label, lucide.Star()).Checked(saved).Style(style.TextColor(uikit.P.Faint),
+			style.When(saved, style.TextColor(uikit.P.Foreground), style.Background(uikit.P.MutedHover)), style.Hover(style.TextColor(uikit.P.Foreground))).OnClick(act(func() {
 			if saved {
 				a.favoriteDomains = slices.DeleteFunc(a.favoriteDomains, func(s string) bool { return s == host })
 			} else {
@@ -3959,23 +3959,94 @@ func (a *app) relatedSourceRows(t *ui.Theme, apps bool, parent string) {
 
 func (a *app) sourcePathRows(t *ui.Theme, host string) {
 	const page = 8
+	query := ui.NewSignal("")
 	limit := ui.NewSignal(page)
-	paths := see(func() []domain { return a.sourcePaths })
-	ui.Show(see(func() bool { return len(a.sourcePaths) == 0 }), func() {
-		uikit.Hint(locales.NoHttpEndpointsYet()).Style(style.MarginStart(t.Space(uikit.SpaceL)))
+	treeLimit := page
+	ui.Watch(query.Get, func(next, prev string) {
+		if strings.TrimSpace(prev) == "" {
+			treeLimit = limit.Peek()
+		}
+		if strings.TrimSpace(next) == "" {
+			limit.Set(treeLimit)
+		} else {
+			limit.Set(page)
+		}
 	})
-	ui.For(func() []domain {
-		rows := paths()
-		return rows[:min(limit.Get(), len(rows))]
-	}, func(d domain) string { return d.name }, func(d domain) {
-		endpoint := host + d.name
-		chosen := see(func() bool { return a.filterTriage.Endpoint == endpoint })
-		row := uikit.SidebarItem("endpoint:"+endpoint, lucide.Route(), d.name, chosen, see(func() bool { return !a.windowBehind }))
-		uikit.Tip(row.Level(2), endpoint).Children(func() {
-			uikit.Meta(see(func() string { return strconv.Itoa(a.tally.paths[d.name]) })).Style(style.FontFeatures("tnum"))
+	expanded := ui.NewSet[string]()
+	// listCounts reuses its slice. Keep a snapshot so unrelated model
+	// ticks don't rebuild the tree or rescan the query.
+	var snapshot []domain
+	data := ui.NewMemoFunc(see(func() []domain {
+		if !slices.Equal(snapshot, a.sourcePaths) {
+			snapshot = slices.Clone(a.sourcePaths)
+		}
+		return snapshot
+	}), slices.Equal[[]domain])
+	tree := ui.NewMemo(func() *sourcePathNode { return sourcePathTree(data.Get()) })
+	paths := ui.NewMemoFunc(func() []sourcePathRow {
+		q := strings.ToLower(strings.TrimSpace(query.Get()))
+		n := limit.Get()
+		if q == "" {
+			return tree.Get().rows(n+1, expanded.Has)
+		}
+		var rows []sourcePathRow
+		for _, d := range data.Get() {
+			if strings.Contains(strings.ToLower(d.name), q) {
+				rows = append(rows, sourcePathRow{domain: d, label: d.name})
+				if len(rows) > n { // One extra match tells us whether to show More.
+					break
+				}
+			}
+		}
+		return rows
+	}, slices.Equal[[]sourcePathRow])
+	ui.Show(see(func() bool { return len(a.sourcePaths) > page || query.Get() != "" }), func() {
+		input := captureSidebarSearch(t, query, locales.SearchSourcePaths(), locales.ClearSourceSearch())
+		input.OnShortcut(0, ui.KeyEnter, func() {
+			if rows := paths.Get(); len(rows) > 0 && strings.TrimSpace(query.Peek()) != "" {
+				a.goTo("endpoint:" + host + rows[0].name)
+				changed()
+			}
 		})
 	})
-	ui.Show(func() bool { return len(paths()) > limit.Get() }, func() {
+	ui.Show(func() bool { return len(paths.Get()) == 0 }, func() {
+		uikit.Hint(func() string {
+			if strings.TrimSpace(query.Get()) != "" {
+				return locales.NoMatchingPaths()
+			}
+			return locales.NoHttpEndpointsYet()
+		}).Style(style.MarginStart(t.Space(uikit.SpaceL)))
+	})
+	ui.For(func() []sourcePathRow {
+		rows := paths.Get()
+		return rows[:min(limit.Get(), len(rows))]
+	}, func(d sourcePathRow) string {
+		if d.folder {
+			return "dir:" + d.name
+		}
+		return d.name
+	}, func(d sourcePathRow) {
+		endpoint := host + d.name
+		var row ui.Element
+		if d.folder {
+			row = sourcePathFolder(t, d, func() {
+				// Expanding the last row must reveal children, not just turn the arrow.
+				n := limit.Peek()
+				if rows := paths.Get(); !d.open && len(rows) >= n && rows[n-1] == d {
+					limit.Set(n + page)
+				}
+				expanded.Toggle(d.name)
+			})
+		} else {
+			chosen := see(func() bool { return a.filterTriage.Endpoint == endpoint })
+			row = uikit.SidebarItem("endpoint:"+endpoint, lucide.Route(), d.label, chosen, see(func() bool { return !a.windowBehind }))
+		}
+		indent := float32(1+min(d.depth, 4)) * t.Space(uikit.SpaceS)
+		uikit.Tip(row.Level(2+d.depth).Style(style.MarginStart(indent)), endpoint).Children(func() {
+			uikit.Meta(strconv.Itoa(d.n)).Style(style.FontFeatures("tnum"), style.NoShrink(true))
+		})
+	})
+	ui.Show(func() bool { return len(paths.Get()) > limit.Get() }, func() {
 		uikit.LinkButton(locales.MoreSourcePaths()).OnClick(func() { limit.Set(limit.Peek() + page) })
 	})
 }
@@ -4137,7 +4208,9 @@ func captureCard(f flow) uikit.HoverCard {
 	case f.kind == "connect" && f.status > 0:
 		meta = append(meta, locales.Tunnel())
 	case f.status > 0:
-		meta = append(meta, fmt.Sprint(f.status))
+		meta = append(meta, strings.TrimSpace(strconv.Itoa(f.status)+" "+http.StatusText(f.status)))
+	default:
+		meta = append(meta, locales.NoResponse())
 	}
 	if f.millis > 0 {
 		meta = append(meta, fmt.Sprintf("%d ms", f.millis))
@@ -4153,7 +4226,11 @@ func captureCard(f flow) uikit.HoverCard {
 		rows = append(rows, uikit.HoverCardRow{Key: locales.Client(), Value: f.process})
 	}
 	if f.conn.error != "" {
-		rows = append(rows, uikit.HoverCardRow{Key: "Error", Value: f.conn.errorStage + ": " + f.conn.error})
+		message := f.conn.error
+		if f.conn.errorStage != "" {
+			message = f.conn.errorStage + ": " + message
+		}
+		rows = append(rows, uikit.HoverCardRow{Key: locales.ProblemError(), Value: message})
 	}
 	return uikit.NewHoverCard(title, strings.Join(meta, " · "), rows)
 }
@@ -4664,7 +4741,7 @@ func (a *app) captureCell(t *ui.Theme, cols []ui.TableColumn, remoteShown, inlin
 			uikit.CardTip(uikit.Small(f.method).Style(style.FontWeight(500), style.Height(15), style.FixedLineHeight(15),
 				style.TextColor(ink), style.SingleLine(true)), captureCard(f))
 		case "host":
-			uikit.CardTip(plain(f.host), captureCard(f))
+			uikit.CardTip(plain(f.host).Style(style.MinWidth(0), style.Ellipsis("…")).TruncateMiddle(), captureCard(f))
 		case "remote":
 			a.remoteCell(t, f, quiet)
 		case "url":
@@ -4680,7 +4757,7 @@ func (a *app) captureCell(t *ui.Theme, cols []ui.TableColumn, remoteShown, inlin
 					ui.Box().Style(style.Width(8), style.Height(8), style.Radius(uikit.RadiusControl), style.Background(dot), style.MarginEnd(t.Space(uikit.SpaceXS)))
 				}
 			}
-			ui.Row().Style(style.MinWidth(0), style.Gap(t.Space(uikit.SpaceHair))).Children(func() {
+			ui.Row().Style(style.MinWidth(0), style.Grow(1), style.Gap(t.Space(uikit.SpaceHair))).Children(func() {
 				if f.kind == "connect" {
 					// A tunnel has no path. Keep its destination in compact lists.
 					if inlineHost {
@@ -4704,22 +4781,24 @@ func (a *app) captureCell(t *ui.Theme, cols []ui.TableColumn, remoteShown, inlin
 				name, _, _ := strings.Cut(path, "?")
 				detail := path[len(name):]
 				if inlineHost && f.host != "" {
-					detail += "  ·  " + f.host
-				}
-				var label ui.Element
-				if detail != "" {
-					label = ui.Spans([]ui.Span{
+					// Without a Host column the destination must survive truncation too.
+					label := ui.Spans([]ui.Span{
 						{Text: name, Style: style.FontWeight(600)},
-						{Text: detail, Style: style.TextColor(style.Palette.TextMuted)},
-					}).Style(style.FontSize(uikit.Scaled(uikit.TextSmall)), style.Height(15), style.FixedLineHeight(15), style.SingleLine(true))
-				} else {
-					label = named(path).Style(style.FontWeight(600))
+						{Text: detail + "  ·  " + f.host, Style: style.TextColor(style.Palette.TextMuted)},
+					}).Label(f.host+f.path).Style(style.FontSize(uikit.Scaled(uikit.TextSmall)), style.Height(15), style.FixedLineHeight(15),
+						style.SingleLine(true), style.MinWidth(0), style.Ellipsis("…"), style.Strikethrough(f.strike)).TruncateMiddle()
+					uikit.CardTip(label, captureCard(f))
+					return
 				}
-				label.Label(f.host+f.path).Style(style.MinWidth(0), style.Ellipsis("…"))
-				if f.strike {
-					label.Style(style.Strikethrough(true))
-				}
-				uikit.CardTip(label, captureCard(f))
+				// Give the path first claim on the column. A long query must not
+				// push the endpoint out of the middle-truncated text.
+				label := ui.Row().Label(f.host+f.path).Style(style.MinWidth(0), style.Grow(1))
+				uikit.CardTip(label, captureCard(f)).Children(func() {
+					named(name).Style(style.FontWeight(600), style.MinWidth(0), style.Ellipsis("…"), style.Strikethrough(f.strike)).TruncateMiddle()
+					if detail != "" {
+						named(detail).Style(style.Basis(0), style.Grow(1), style.MinWidth(uikit.IconInline), style.Ellipsis("…"), style.TextColor(style.Palette.TextMuted), style.Strikethrough(f.strike))
+					}
+				})
 			})
 		case "status":
 			if f.conn.error == "" && f.kind == "connect" && f.status < 400 {

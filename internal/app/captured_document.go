@@ -10,6 +10,7 @@ import (
 	"github.com/baba983/vscroxy/locales"
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
+	"github.com/oneo-me/onevra/source/icons/lucide"
 )
 
 // Only explicit edits load a request document, including bodies kept on disk.
@@ -153,6 +154,60 @@ func (a *app) editCapture(f flow) *requestDocument {
 	return d
 }
 
+// Step in the table's current order, including pins and filters. In a split
+// the active group owns the selection that the table reconciles next frame.
+func (a *app) stepCapture(delta int) {
+	row := a.picked + delta
+	if row < 0 || row >= len(a.visible) {
+		return
+	}
+	a.autoSelect = false
+	a.picked, a.pickedID = row, a.flows[a.visible[row]].id
+	a.choosePicked()
+	if view := a.views.activeView(); view != nil {
+		view.picked, view.pickedID = row, a.pickedID
+		if view.rows != nil && view.rows.Valid() {
+			view.rows.Reveal(row, 0, uikit.HeightRow)
+		}
+	}
+}
+
+func (a *app) captureStepper(t *ui.Theme) {
+	ui.Show(see(func() bool { return len(a.visible) > 1 }), func() {
+		ui.Row().Style(s.NoShrink(true), s.Align(s.Center), s.MarginEnd(t.Space(uikit.SpaceXS))).Children(func() {
+			prev, next := locales.PreviousCapture(), locales.NextCapture()
+			uikit.RowIconButton(prev, prev, lucide.ChevronUp()).Disabled(see(func() bool { return a.picked <= 0 })).OnClick(act(func() { a.stepCapture(-1) }))
+			uikit.RowIconButton(next, next, lucide.ChevronDown()).Disabled(see(func() bool { return a.picked+1 >= len(a.visible) })).OnClick(act(func() { a.stepCapture(1) }))
+			ui.Show(see(func() bool { return a.inspectorWidth() >= 480 }), func() {
+				uikit.Meta(see(func() string { return strconv.Itoa(a.picked+1) + " / " + strconv.Itoa(len(a.visible)) })).Style(s.MarginStart(t.Space(uikit.SpaceXS)), s.FontFeatures("tnum"), s.SingleLine(true))
+			})
+		})
+	})
+}
+
+func (a *app) captureMarkButtons() {
+	type marks struct {
+		pinned bool
+		note   string
+	}
+	ui.DynamicOn(see(func() marks {
+		f, _ := a.current()
+		return marks{f.pinned, f.note}
+	}), func(m marks) {
+		f, ok := a.current()
+		if !ok {
+			return
+		}
+		pin := pinLabel([]flow{f})
+		uikit.IconButton(pin, pin, pinIcon).Checked(m.pinned).Style(s.When(m.pinned, s.Background(uikit.P.MutedHover))).OnClick(act(func() { a.togglePin(f) }))
+		label := locales.AddNote()
+		if m.note != "" {
+			label = locales.EditCaptureNote()
+		}
+		uikit.IconButton(label, cmp.Or(m.note, label), noteIcon).Style(s.When(m.note != "", s.Background(uikit.P.MutedHover))).OnClick(act(func() { a.openMark(f) }))
+	})
+}
+
 // capturedHeader names where the document came from and what the capture
 // produced, with the actions that read or copy it.
 func (a *app) capturedHeader(t *ui.Theme, f flow, d *requestDocument) {
@@ -181,6 +236,9 @@ func (a *app) capturedHeader(t *ui.Theme, f flow, d *requestDocument) {
 		// pane's own 12-point padding, on the response pane's ⋯. Within the
 		// group they keep 4 apart, and the group starts 8 after the source.
 		ui.Row().Style(s.Height(titleHeight), s.Width(s.Fill), s.Padding(0, t.Space(uikit.SpaceL)), s.Gap(t.Space(uikit.SpaceXS)), s.Align(s.Center)).Ref(&a.capturedRowHandlesFor(d).headRow).Children(func() {
+			if d == nil {
+				a.captureStepper(t)
+			}
 			// The capture's own line is the title. Its card carries the
 			// whole exchange: the table's columns cut a long URL, and this
 			// one does not.
@@ -231,6 +289,9 @@ func (a *app) capturedHeader(t *ui.Theme, f flow, d *requestDocument) {
 				if f.conn.error != "" {
 					uikit.Tip(uikit.SecondaryButton(locales.Explain()), locales.DiagnoseThisConnection()).
 						OnClick(act(func() { a.openDiagnostics(&f, diagnoseMac) }))
+				}
+				if d == nil && a.inspect.pane == inspectorSplit && !a.inspectorInWindow {
+					ui.Show(see(func() bool { return a.inspectorWidth() >= 600 }), a.captureMarkButtons)
 				}
 				if len(f.reqHeader)+len(f.respHeader)+len(f.reqTrailer)+len(f.resTrailer) > 0 {
 					a.capturedHeaderSearch(t, f)

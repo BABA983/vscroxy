@@ -227,6 +227,7 @@ func (a *app) connectDetail(t *ui.Theme, f flow) {
 	// what the exchange says on the right. Nothing here is the page's main
 	// action, so nothing wears the primary button.
 	ui.Row().Style(s.Height(uikit.HeightTabs), s.Padding(0, t.Space(uikit.SpaceL)), s.Gap(t.Space(uikit.SpaceM)), s.Align(s.Center)).Children(func() {
+		a.captureStepper(t)
 		// The client that opened the tunnel, if the capture knows it: a name
 		// with no icon was the placeholder this row used to spell out.
 		if f.process != "" {

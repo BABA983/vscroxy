@@ -11,6 +11,31 @@ import (
 	"github.com/egoist/mygo/ui"
 )
 
+func TestInspectorStepsThroughFilteredGroup(t *testing.T) {
+	a := splitTestApp(t)
+	groupFilter(a, 0, "host:other.test", "")
+	groupFilter(a, 1, "errors", "")
+	a.workbench.layout = "bottom"
+	tt := newTester(t, a.view, 1440, 900)
+	step(tt)
+	left := groupChosen(a, 0)
+	click := func(label string) {
+		t.Helper()
+		if err := tt.Click(label); err != nil {
+			t.Fatal(err)
+		}
+		step(tt)
+	}
+	click(locales.NextCapture())
+	if a.pickedID != 3 || !slices.Equal(groupChosen(a, 1), []int{3}) || !slices.Equal(groupChosen(a, 0), left) || !tt.HasText("2 / 2") {
+		t.Fatalf("picked #%d, groups %v / %v", a.pickedID, groupChosen(a, 0), groupChosen(a, 1))
+	}
+	click(locales.PreviousCapture())
+	if a.pickedID != 2 || !tt.HasText("1 / 2") {
+		t.Fatalf("returned to #%d", a.pickedID)
+	}
+}
+
 func TestCapturedHeaderSearchKeepsInspectorContext(t *testing.T) {
 	a := workspaceApp()
 	a.flows[0].reqHeader.Set("X-Route", "Northbound")
