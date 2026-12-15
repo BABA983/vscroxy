@@ -3533,9 +3533,8 @@ func (a *app) sidebarPanes(t *ui.Theme) {
 }
 
 func captureSidebarSearch(t *ui.Theme, query *ui.Signal[string], label, clearLabel string) ui.Element {
-	field, input := uikit.SearchFieldInput(query, label, label, true)
-	field.Style(style.Height(uikit.HeightRow), style.NoShrink(true), style.Margin(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceL)), style.PaddingEnd(uikit.RowActionInset))
-	input.Style(style.MinHeight(0), style.Height(uikit.HeightRow))
+	field, input := uikit.PaneSearchFieldInput(query, label, label, true)
+	field.Style(style.NoShrink(true), style.Margin(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceL)), style.PaddingEnd(uikit.RowActionInset))
 	clearQuery := func() { query.Set(""); input.Focus() }
 	input.OnShortcut(0, ui.KeyEscape, clearQuery)
 	field.Children(func() {
@@ -3622,7 +3621,7 @@ func (a *app) collectionsPane(t *ui.Theme) {
 		// what is typed still is not scrolled away with the rows.
 		ui.Row().Style(style.Align(style.Center), style.Gap(t.Space(uikit.SpaceXS)), style.Margin(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceL), t.Space(uikit.SpaceM), t.Space(uikit.SpaceL))).Children(func() {
 			query := bound(&a.requestQuery)
-			field, input := uikit.SearchFieldInput(query, locales.SearchCollections(), locales.Search(), true)
+			field, input := uikit.PaneSearchFieldInput(query, locales.SearchCollections(), locales.Search(), true)
 			field.Style(style.Grow(1), style.MinWidth(0))
 			clearQuery := func() { query.Set(""); input.Focus() }
 			input.OnShortcut(0, ui.KeyEscape, clearQuery)
@@ -4597,8 +4596,8 @@ func (a *app) trafficTableAt(t *ui.Theme, width int, view *captureView) {
 	// focus moves to the inspector. Leave the status ink readable on both.
 	selectionTheme := uikit.ListTheme(t, true)
 	pal := uikit.Colors(t)
-	selectionTheme.Accent = pal.Foreground.Alpha(0.10)
-	selectionTheme.SurfacePressed = pal.Muted
+	selectionTheme.Accent = pal.Foreground.Alpha(0.09)
+	selectionTheme.SurfacePressed = pal.Foreground.Alpha(0.06)
 	selectionTheme.SurfaceHover = pal.Foreground.Alpha(0.04)
 	// Table's built-in row minimum is eight spacing units and its cells pad
 	// 1.5 units around 15px lines. Scope the 3px unit here only: 24px rows
@@ -4683,7 +4682,9 @@ func (a *app) trafficTableAt(t *ui.Theme, width int, view *captureView) {
 		})
 		table.HeaderCell(func(cell ui.Element, col int) {
 			cell.DrawOver(func(p *ui.Painter, r ui.Rect) {
-				p.Fill(ui.Rect{X: r.X, Y: r.Y + r.H - 1, W: r.W, H: 1}, style.Palette.Border, 0)
+				// The table scopes a theme with no Border, so the edge names the
+				// window's own: the header keeps its rule while rows scroll under it.
+				p.Fill(ui.Rect{X: r.X, Y: r.Y + r.H - 1, W: r.W, H: 1}, uikit.P.Border, 0)
 			})
 		})
 		// MyGo's table measures its list without the header, so a clipped

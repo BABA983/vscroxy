@@ -92,9 +92,9 @@ func tabs(selected *ui.Signal[int], prefix string, labels, counts []string, dots
 			// and a press deeper still, so the row never shows a stronger
 			// box than the choice it is holding.
 			face := s.Of(
-				s.Hover(s.Background(P.Foreground.Alpha(0.03)), s.TextColor(s.Palette.Text)),
+				s.Hover(s.Background(WashHover), s.TextColor(s.Palette.Text)),
 				s.Pressed(s.Background(P.Muted), s.TextColor(s.Palette.Text)),
-				s.Checked(s.Background(P.Foreground.Alpha(0.05)), s.TextColor(s.Palette.Text)),
+				s.Checked(s.Background(WashChosen), s.TextColor(s.Palette.Text)),
 			)
 			tab := group.Tab().Label(name).Style(s.Height(HeightRow), s.Padding(0, t.Space(SpaceS)), s.Gap(t.Space(SpaceXS)),
 				s.Radius(RadiusInner), s.Align(s.Center), s.TextColor(s.Palette.TextMuted), face)

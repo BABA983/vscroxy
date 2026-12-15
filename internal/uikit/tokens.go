@@ -84,8 +84,9 @@ const (
 	// between a 24-point list row and a 28-point control, as Postman's dense
 	// Params and Headers tables do.
 	HeightGridRow     = 26
-	HeightSidebarRow  = 32 // a settings row before a subtitle adds a line
-	HeightSearchField = 32 // the search and scope search field
+	HeightSidebarRow  = 32            // a settings row before a subtitle adds a line
+	HeightSearchField = 32            // a page's own search, as Settings has
+	HeightPaneSearch  = HeightControl // a filter inside a pane or a sidebar, level with its row's buttons
 	// HeightRowAction is an icon action or a ⋯ inside a row, a sidebar
 	// heading or a pane header. It is centered, so it leaves RowActionInset
 	// above and below in a 24-point row; its corner is RadiusInner, which is

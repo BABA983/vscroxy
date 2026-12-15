@@ -405,7 +405,7 @@ func (a *app) experimentsView(t *ui.Theme, inline bool) {
 			uikit.Callout(uikit.CalloutDanger, see(func() string { return s.problem }), nil)
 		})
 		ui.Row().Style(style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
-			uikit.SearchField(bound(&s.query), locales.HistoryFind(), locales.HistoryFind(), false).Style(style.Grow(1), style.MinWidth(0))
+			uikit.PaneSearchField(bound(&s.query), locales.HistoryFind(), locales.HistoryFind(), false).Style(style.Grow(1), style.MinWidth(0))
 			ui.Row().Style(style.Width(2*uikit.WidthFieldWide), style.Gap(t.Space(uikit.SpaceM))).Children(func() {
 				historyFilters(bound(&s.status), bound(&s.sourceFilter))
 			})

@@ -226,7 +226,7 @@ func (p *protoInspector) controls(a *app, registry *protoInspector) {
 				registry.open = true
 			}))
 		}), locales.AutoResolvesHttpGrpcMethods())
-		uikit.SearchField(bound(&p.query), locales.SearchProtobufMessages(), locales.SearchMessages2(), false).Style(s.Grow(1), s.Basis(180), s.MinWidth(0))
+		uikit.PaneSearchField(bound(&p.query), locales.SearchProtobufMessages(), locales.SearchMessages2(), false).Style(s.Grow(1), s.Basis(180), s.MinWidth(0))
 	})
 	ui.Show(seeing(func() bool { return p.url != "" && p.name != "" && p.name != "Auto" }), func() {
 		ui.Row().Style(s.Padding(0, t.Space(uikit.SpaceL), t.Space(uikit.SpaceXS), t.Space(uikit.SpaceL)), s.Gap(t.Space(uikit.SpaceM)), s.Wrap(true)).Children(func() {

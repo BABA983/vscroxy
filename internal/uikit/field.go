@@ -269,16 +269,33 @@ func SearchField(value *ui.Signal[string], label, placeholder string, onChrome b
 // SearchFieldInput is SearchField with its text input, for a field a screen
 // focuses from elsewhere.
 func SearchFieldInput(value *ui.Signal[string], label, placeholder string, onChrome bool) (ui.Element, ui.Element) {
+	return searchField(value, label, placeholder, onChrome, HeightSearchField)
+}
+
+// PaneSearchField is SearchField at HeightPaneSearch, for a filter inside a
+// pane or a sidebar: it lines up with the buttons in its row. A page's own
+// search, as Settings has, keeps SearchField.
+func PaneSearchField(value *ui.Signal[string], label, placeholder string, onChrome bool) ui.Element {
+	field, _ := PaneSearchFieldInput(value, label, placeholder, onChrome)
+	return field
+}
+
+// PaneSearchFieldInput is PaneSearchField with its text input.
+func PaneSearchFieldInput(value *ui.Signal[string], label, placeholder string, onChrome bool) (ui.Element, ui.Element) {
+	return searchField(value, label, placeholder, onChrome, HeightPaneSearch)
+}
+
+func searchField(value *ui.Signal[string], label, placeholder string, onChrome bool, height float32) (ui.Element, ui.Element) {
 	c := ui.Current()
 	t := ui.Untrack(c.Theme)
-	field := ui.Row().Style(style.Height(HeightSearchField), style.Align(style.Center), style.Gap(t.Space(SpaceXS)), style.Padding(0, t.Space(SpaceM)))
+	field := ui.Row().Style(style.Height(height), style.Align(style.Center), style.Gap(t.Space(SpaceXS)), style.Padding(0, t.Space(SpaceM)))
 	var in ui.Element
 	field.Children(func() {
 		ui.Icon(searchIcon).Style(style.Width(IconInline), style.Height(IconInline), style.TextColor(style.Palette.TextMuted))
 		// The face is the row's: the input inside carries no border or fill
 		// of its own, so a hairline is drawn once.
 		in = ui.TextInput(value).Placeholder(placeholder).Label(label).FocusRing(false).
-			Style(style.Height(HeightSearchField), style.Padding(0), style.FontSize(Scaled(TextSmall)), style.Grow(1), style.MinWidth(0),
+			Style(style.Height(height), style.Padding(0), style.FontSize(Scaled(TextSmall)), style.Grow(1), style.MinWidth(0),
 				style.Background(style.Transparent), style.BorderWidth(0), quietBorder)
 	})
 	var radius float32 = RadiusPanel

@@ -5,16 +5,28 @@ import (
 	"github.com/egoist/mygo/ui"
 )
 
+// The selection ladder: one neutral ink wash at three strengths, shared by
+// every list, tab and filter that holds a choice. A row under the pointer is
+// the faintest, a choice whose list lacks the focus is next and the choice
+// itself is strongest, so the pointer never reads as a second selection.
+// Green stays for status; the primary button and the focus ring are their
+// own marks.
+var (
+	WashHover     = P.Foreground.Alpha(0.04)
+	WashChosenDim = P.Foreground.Alpha(0.06)
+	WashChosen    = P.Foreground.Alpha(0.09)
+)
+
 // ListTheme is the theme a MyGo table, list or tree paints its selection
 // from. Scope it to the list with ui.Themed; rows draw RowMarker themselves.
 func ListTheme(t *ui.Theme, focused bool) *ui.Theme {
 	p := Colors(t)
 	list := *t
-	list.Accent, list.AccentText = p.Accent, t.Text
+	list.Accent, list.AccentText = p.Foreground.Alpha(0.09), t.Text
 	if !focused {
 		// MyGo paints a chosen row's fill from SurfacePressed while the
-		// list lacks the focus; the app's quieter wash is Muted.
-		list.Accent, list.SurfacePressed = p.Muted, p.Muted
+		// list lacks the focus; the ladder's quieter step.
+		list.Accent, list.SurfacePressed = p.Foreground.Alpha(0.06), p.Foreground.Alpha(0.06)
 	}
 	return &list
 }
@@ -30,7 +42,7 @@ func DataList[T any, K comparable, V ui.ListValue[T]](items V, key func(T) K, ro
 		ui.Show(r.Selected, func() {
 			// The tint is the row's first child, under what the row shows.
 			ui.Box().Style(s.Position(s.Absolute), s.Left(0), s.Top(0), s.Right(0), s.Bottom(0),
-				s.Background(P.Muted), s.When(focused, s.Background(P.Accent))).PassThrough(true)
+				s.Background(WashChosenDim), s.When(focused, s.Background(WashChosen))).PassThrough(true)
 			RowMarker(focused)
 		})
 		row(item, r)
@@ -99,8 +111,8 @@ func RowMarker[F ui.BoolValue](focused F) {
 // with the solid Accent: our wash is composited on the surface first, so the
 // softer face completely covers that ink instead of tinting over it.
 var (
-	selectedFocused = P.Accent.Over(P.Background)
-	selectedDim     = P.Muted.Over(P.Background)
+	selectedFocused = WashChosen.Over(P.Background)
+	selectedDim     = WashChosenDim.Over(P.Background)
 )
 
 // Selected gives a rounded row the selection look. focused, a bool or a

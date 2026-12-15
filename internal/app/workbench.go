@@ -460,7 +460,7 @@ func (a *app) captureToolbar(t *ui.Theme, listWidth float32) {
 		row.Children(func() {
 			// The field's sides take SearchField's inset, so chips and the
 			// placeholder clear its edge.
-			box := ui.Row().Style(style.Grow(1), style.MinWidth(0), style.Height(uikit.HeightRow), style.Gap(t.Space(uikit.SpaceXS)), style.Padding(0, t.Space(uikit.SpaceM)), style.Align(style.Center))
+			box := ui.Row().Style(style.Grow(1), style.MinWidth(0), style.Height(uikit.HeightPaneSearch), style.Gap(t.Space(uikit.SpaceXS)), style.Padding(0, t.Space(uikit.SpaceM)), style.Align(style.Center))
 			boxSize := box.Size()
 			uikit.FieldFace(box).Children(func() {
 				ui.Show(see(func() bool { return !conditionsActive() && boxSize.Get().Width >= uikit.WidthWide }), func() {
@@ -515,7 +515,7 @@ func (a *app) captureToolbar(t *ui.Theme, listWidth float32) {
 					return min(120, toolbarWidth()/6)
 				})
 				search := uikit.Tip(in.Element, cmp.Or(a.queryProblem, a.searchProblem, locales.SearchHostAndPathIncluding())).
-					Style(style.Height(uikit.HeightRow), style.Padding(0, t.Space(uikit.SpaceXS)), style.Grow(1), style.MinWidth(inputMin), style.BorderWidth(0)).
+					Style(style.Height(uikit.HeightPaneSearch), style.Padding(0, t.Space(uikit.SpaceXS)), style.Grow(1), style.MinWidth(inputMin), style.BorderWidth(0)).
 					FocusRing(false)
 				search.OnShortcut(0, ui.KeyEscape, a.groupAction(view, a.clearQuery))
 				ui.Show(see(func() bool {
@@ -661,9 +661,9 @@ func (a *app) captureToolbar(t *ui.Theme, listWidth float32) {
 							segment := segments.Segment().Label(locales.ProtocolAndContentType(name)).Style(
 								style.Height(uikit.HeightRow), style.Padding(0, t.Space(uikit.SpaceXS)),
 								style.Radius(uikit.RadiusControl), style.Align(style.Center), style.TextColor(t.TextMuted),
-								style.Checked(style.Background(uikit.P.Muted), style.TextColor(t.Text)),
-								style.Pressed(style.Background(t.SurfacePressed)),
-								style.Hover(style.Background(t.SurfaceHover)))
+								style.Checked(style.Background(uikit.WashChosen), style.TextColor(t.Text)),
+								style.Pressed(style.Background(uikit.P.Muted)),
+								style.Hover(style.Background(uikit.WashHover)))
 							segment.Children(func() {
 								uikit.Caption(label)
 							})
@@ -725,11 +725,12 @@ func (a *app) captureToolbar(t *ui.Theme, listWidth float32) {
 			})
 		})
 	})
-	ui.Divider()
+	// The bar draws its own bottom edge; a divider here would double it.
 }
 
 // Keep the same target under the pointer when following changes. A narrow
-// list keeps the two distinct icons and leaves the explanation to the tip.
+// list keeps the icon, which the on face tells apart, and leaves the
+// explanation to the tip.
 func (a *app) followButton(t *ui.Theme, wide func() bool, labelWidth float32) {
 	tip := func() string {
 		text := locales.AutoSelectOnTip()
@@ -747,12 +748,13 @@ func (a *app) followButton(t *ui.Theme, wide func() bool, labelWidth float32) {
 			style.Gap(t.Space(uikit.SpaceXS)), style.Justify(style.Center))
 	uikit.Tip(b, see(tip))
 	b.Children(func() {
+		// One shape for both states: the face and the label say which.
+		ui.Icon(followIcon).Style(style.Width(uikit.IconInline), style.Height(uikit.IconInline))
 		ui.DynamicOn(on, func(following bool) {
-			icon, label := trafficIcon, locales.AutoSelectOff()
+			label := locales.AutoSelectOff()
 			if following {
-				icon, label = followIcon, locales.AutoSelectOn()
+				label = locales.AutoSelectOn()
 			}
-			ui.Icon(icon).Style(style.Width(uikit.IconInline), style.Height(uikit.IconInline))
 			ui.Show(wide, func() {
 				uikit.Caption(label).Style(style.Width(labelWidth), style.NoWrap(true))
 			})

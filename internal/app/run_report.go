@@ -290,7 +290,7 @@ func (a *app) reportResults(t *ui.Theme, report runner.Report, rows []runnerRow)
 		return indices
 	}, slices.Equal[[]int])
 	ui.Row().Style(style.Gap(t.Space(uikit.SpaceL)), style.Align(style.Center)).Children(func() {
-		uikit.SearchField(query, locales.RunnerSearchResults(), locales.RunnerSearchResults(), false).Style(style.Grow(1), style.MinWidth(0))
+		uikit.PaneSearchField(query, locales.RunnerSearchResults(), locales.RunnerSearchResults(), false).Style(style.Grow(1), style.MinWidth(0))
 		uikit.Meta(func() string { return fmt.Sprintf("%d / %d", len(items.Get()), len(results)) })
 		uikit.Checkbox(failed, locales.RunnerOnlyFailed())
 		uikit.Checkbox(slow, locales.ReportSlowFirst())

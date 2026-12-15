@@ -168,8 +168,8 @@ func TestSidebarSourcePathSearch(t *testing.T) {
 	tt := newTester(t, func() { a.sourcesPane(ui.Current().Theme()) }, 300, 800)
 	step(tt)
 	for _, label := range []string{"Search sources", "Search paths"} {
-		if field, ok := tt.Find(label); !ok || field.H != uikit.HeightRow {
-			t.Fatalf("%s should match a sidebar row: %+v", label, field)
+		if field, ok := tt.Find(label); !ok || field.H != uikit.HeightPaneSearch {
+			t.Fatalf("%s should be a pane search: %+v", label, field)
 		}
 	}
 	click := func(label string) {

@@ -795,7 +795,7 @@ func (a *app) problemCount() int {
 // row's end: the filter field, the severity menu and its dot while a
 // severity is hidden. Closing the panel is the row's shared action.
 func (a *app) problemsPanelActions(t *ui.Theme) {
-	field, input := uikit.SearchFieldInput(bound(&a.problems.query), locales.FilterProblems(), locales.FilterProblems(), false)
+	field, input := uikit.PaneSearchFieldInput(bound(&a.problems.query), locales.FilterProblems(), locales.FilterProblems(), false)
 	field.Style(s.Width(uikit.WidthFieldWide), s.Shrink(1), s.MinWidth(uikit.WidthNarrow))
 	input.Ref(&a.problems.filter)
 	if a.problems.focusNext {

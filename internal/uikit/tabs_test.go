@@ -58,10 +58,10 @@ func TestTabsUsePaneHeightAndWash(t *testing.T) {
 					math.Abs(float64(int(got.G)-int(want.G))) <= 2 &&
 					math.Abs(float64(int(got.B)-int(want.B))) <= 2
 			}
-			if got, want := sample("Pane: Params"), p.Foreground.Alpha(0.05).Over(theme.Background); !same(got, want) {
+			if got, want := sample("Pane: Params"), p.Foreground.Alpha(0.09).Over(theme.Background); !same(got, want) {
 				t.Errorf("chosen tab face = %v, want %v", got, want)
 			}
-			if got, want := sample("Response: Body"), p.Foreground.Alpha(0.05).Over(theme.Background); !same(got, want) {
+			if got, want := sample("Response: Body"), p.Foreground.Alpha(0.09).Over(theme.Background); !same(got, want) {
 				t.Errorf("chosen sub-tab face = %v, want %v", got, want)
 			}
 			if got, want := sample("Pane: Headers"), theme.Background; !same(got, want) {

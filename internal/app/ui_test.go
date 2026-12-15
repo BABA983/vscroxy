@@ -2797,7 +2797,7 @@ func TestCaptureStartsBelowThreeBars(t *testing.T) {
 	tt := newTester(t, a.view, 1600, height)
 	tt.Frame() // Let the measured table width replace the initial estimate.
 	search, ok := tt.Find("Search host or path")
-	if !ok || search.H != uikit.HeightRow || search.Y < uikit.HeightBar {
+	if !ok || search.H != uikit.HeightPaneSearch || search.Y < uikit.HeightBar {
 		t.Fatalf("the filter bar's field is not a control under the title bar: %v", search)
 	}
 	activity, ok := tt.Find("Activity strip")
@@ -7227,11 +7227,11 @@ func TestStackedInspectorSplitStopsAtTheRequestMinimum(t *testing.T) {
 
 func TestCaptureSelectionShowsListAndWindowFocus(t *testing.T) {
 	// Expected colors are the design's Light/Dark values, not read from
-	// uikit: the selected row is a wash of ink, deeper while the list has
-	// the focus. No bar marks its leading edge.
+	// uikit: the selected row is a wash of ink, 6% without the focus and 9%
+	// with it. No bar marks its leading edge.
 	looks := map[bool][2][3]int{
-		false: {{231, 234, 230}, {223, 226, 222}},
-		true:  {{32, 38, 34}, {39, 46, 41}},
+		false: {{233, 237, 232}, {226, 230, 225}},
+		true:  {{30, 36, 32}, {37, 43, 38}},
 	}
 	for _, dark := range []bool{false, true} {
 		t.Run(fmt.Sprintf("dark=%t", dark), func(t *testing.T) {

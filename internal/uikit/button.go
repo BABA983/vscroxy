@@ -19,7 +19,7 @@ func ToolbarButton[A ui.BoolValue](label, tip string, active A, keys ...string) 
 		s.Height(HeightControl), s.Padding(0, Scaled(ControlPaddingX)), s.Gap(t.Space(SpaceM)),
 		s.Radius(RadiusControl), s.Align(s.Center), s.FontSize(Scaled(TextBody)),
 		s.TextColor(s.Palette.TextMuted),
-		s.When(Bool(active), s.TextColor(s.Palette.Text), s.Background(P.Accent)),
+		s.When(Bool(active), s.TextColor(s.Palette.Text), s.Background(WashChosen)),
 		s.Hover(s.Background(P.MutedHover)),
 		s.Pressed(s.Background(P.MutedPressed)),
 		// A disabled control keeps its own text color and no face: MyGo

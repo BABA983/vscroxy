@@ -6,7 +6,7 @@ import (
 	"github.com/baba983/vscroxy/internal/uikit"
 )
 
-// A custom-selected list row must show the 7% ink wash, not the solid Accent
+// A custom-selected list row must show the 9% ink wash, not the solid Accent
 // MyGo paints for its own selection: the row's body text is body-colored and
 // disappears over the solid fill in both appearances.
 func TestChosenScriptRowUsesSelectionWash(t *testing.T) {
@@ -31,11 +31,11 @@ func TestChosenScriptRowUsesSelectionWash(t *testing.T) {
 		if dark {
 			p = &uikit.Dark
 		}
-		// The wash is the accent ink at 7% over what the row sits on, which
+		// The wash is the ink at 9% over what the row sits on, which
 		// is the list's surface rather than the window's background: the
 		// composite can differ by a point a channel, so the count allows
 		// that and still rejects the solid accent or the unfocused gray.
-		want := p.Accent.Over(p.Background)
+		want := p.Foreground.Alpha(0.09).Over(p.Background)
 		near := func(a, b uint8) bool {
 			d := int(a) - int(b)
 			return d >= -2 && d <= 2
