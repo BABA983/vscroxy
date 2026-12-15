@@ -390,16 +390,6 @@ func (a *app) captureToolbar(t *ui.Theme, listWidth float32) {
 		}
 		return rowWidth
 	}
-	compactActivity := rowWidth < 1000
-	activityWidth := float32(uikit.WidthWide)
-	if compactActivity {
-		activityWidth -= uikit.HeightControl * 3
-	}
-	showActivity := func() bool {
-		c, body := a.toolbarConditions(view)
-		c.activity = activityRange{}
-		return toolbarWidth() >= 760 && !c.active(body) && a.activityDrawn()
-	}
 	// Keep the stored indexes: the extended strip runs through Media, with
 	// HTTP versions remaining in the menu. Only rebuild the type control.
 	shortWidth, fullWidth := protocolChipsWidth(captureProtocols), protocolChipsWidth(captureKinds[:13])
@@ -407,16 +397,34 @@ func (a *app) captureToolbar(t *ui.Theme, listWidth float32) {
 	followLabel := max(paneTextWidth(locales.AutoSelectOn(), sizeMeta, 400), paneTextWidth(locales.AutoSelectOff(), sizeMeta, 400))
 	// Keep the protocol shortcuts before expanding the follow icon to text.
 	fixedWidth := 4*(uikit.HeightControl+t.Space(uikit.SpaceM)) + t.Space(uikit.SpaceM) + uikit.WidthField
-	showFollowLabel := func() bool {
-		return toolbarWidth() >= max(620, fixedWidth+shortWidth+followLabel+t.Space(uikit.SpaceXS))
-	}
-	stripCount := func() int {
+	freeWidth := func() float32 {
 		room := toolbarWidth() - fixedWidth
-		if showFollowLabel() {
-			room -= followLabel + t.Space(uikit.SpaceXS)
-		}
 		if toolbarWidth() >= 900 {
 			room -= uikit.WidthField
+		}
+		return room
+	}
+	// Choose from the pane's measured width. A brush adds a chip but must
+	// never resize or remount the plot under the pointer.
+	followWidth := followLabel + t.Space(uikit.SpaceXS)
+	activityWidth := ui.NewMemo(see(func() float32 {
+		c, body := a.toolbarConditions(view)
+		c.activity = activityRange{}
+		if toolbarWidth() < 760 || c.active(body) || !a.activityDrawn() {
+			return 0
+		}
+		if toolbarWidth() < 1000 || freeWidth() < shortWidth+followWidth+uikit.WidthWide {
+			return uikit.WidthWide - uikit.HeightControl*3
+		}
+		return uikit.WidthWide
+	}))
+	showFollowLabel := func() bool {
+		return toolbarWidth() >= 620 && freeWidth()-activityWidth.Get() >= shortWidth+followWidth
+	}
+	stripCount := func() int {
+		room := freeWidth()
+		if showFollowLabel() {
+			room -= followWidth
 		}
 		// The time range remains a chip even when another condition hides the plot.
 		c, body := a.toolbarConditions(view)
@@ -436,8 +444,8 @@ func (a *app) captureToolbar(t *ui.Theme, listWidth float32) {
 				room -= uikit.WidthWide
 			}
 		}
-		if showActivity() {
-			room -= activityWidth
+		if width := activityWidth.Get(); width > 0 {
+			room -= width
 		} else if c.any || c.triage != (captureTriage{}) || c.status != "" || c.header != "" || body != "" {
 			room -= uikit.WidthWide
 		} else if c.active(body) {
@@ -463,7 +471,7 @@ func (a *app) captureToolbar(t *ui.Theme, listWidth float32) {
 			box := ui.Row().Style(style.Grow(1), style.MinWidth(0), style.Height(uikit.HeightPaneSearch), style.Gap(t.Space(uikit.SpaceXS)), style.Padding(0, t.Space(uikit.SpaceM)), style.Align(style.Center))
 			boxSize := box.Size()
 			uikit.FieldFace(box).Children(func() {
-				ui.Show(see(func() bool { return !conditionsActive() && boxSize.Get().Width >= uikit.WidthWide }), func() {
+				ui.Show(see(func() bool { return !conditionsActive() && boxSize.Get().Width >= uikit.WidthField }), func() {
 					ui.Icon(searchIcon).Style(style.Width(uikit.IconInline), style.Height(uikit.IconInline), style.TextColor(t.TextMuted), style.NoShrink(true))
 				})
 				// Chips first, then the input: a condition is narrowed one
@@ -687,8 +695,10 @@ func (a *app) captureToolbar(t *ui.Theme, listWidth float32) {
 			// The timeline yields to a condition the field holds, so it is
 			// drawn or dropped as the conditions change: the field keeps
 			// the room the chips need.
-			ui.Show(see(showActivity), func() {
-				ui.Row().Key("activity-toolbar").Style(style.Width(activityWidth), style.NoShrink(true)).Children(func() { a.activityInline(compactActivity) })
+			ui.DynamicOn(activityWidth.Get, func(width float32) {
+				if width > 0 {
+					ui.Row().Key("activity-toolbar").Style(style.Width(width), style.NoShrink(true)).Children(func() { a.activityInline(width < uikit.WidthWide) })
+				}
 			})
 			// Anchor the shortcuts to the actions: the activity strip disappears
 			// on the first click, but the next shortcut must stay under the pointer.

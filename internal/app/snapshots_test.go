@@ -119,6 +119,9 @@ func TestUISnapshots(t *testing.T) {
 		}
 		for _, state := range states {
 			widths := []int{1280}
+			if state.name == "capture-activity" {
+				widths = append(widths, 1120)
+			}
 			if strings.HasPrefix(state.name, "capture-timing") || strings.HasPrefix(state.name, "capture-search") || state.name == "capture-form-xml" || state.name == "capture-multipart" || state.name == "capture-messagepack" || state.name == "capture-structured-error" {
 				widths = append(widths, 960)
 			}
@@ -746,11 +749,8 @@ func snapshotStates(t *testing.T) []snapshot {
 			a.jsonQuery.expression = "$["
 		}, act: click("Run query"), want: "invalid JSONPath syntax"},
 		{name: "capture-activity", setup: snapshotActivity, act: func(t *testing.T, tt *ui.Tester) {
-			if _, ok := tt.Find("Activity time range"); ok {
-				t.Fatal("the narrow toolbar kept the timeline over its filters")
-			}
-			if !tt.HasText("Protocol and content type: HTTPS") {
-				t.Fatal("the narrow toolbar lost its protocol filters")
+			if chip, ok := tt.Find("Protocol and content type: HTTPS"); !ok || chip.W == 0 {
+				t.Fatal("the toolbar lost its protocol filters")
 			}
 		}, want: "Captured requests"},
 		{name: "capture-response-error", setup: func(a *app) {

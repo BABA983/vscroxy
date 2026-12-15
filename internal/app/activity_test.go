@@ -101,7 +101,10 @@ func TestActivityBrushFiltersWithoutLosingContext(t *testing.T) {
 		t.Fatalf("narrow toolbar kept a %v-high activity strip over its filters", strip.H)
 	}
 	tt.Resize(1920, 800)
-	tt.Click("Activity time range")
+	tt.Frame() // lay out the plot after the list regains its measured width
+	if err := tt.Click("Activity time range"); err != nil {
+		t.Fatal(err)
+	}
 	tt.Key(0, ui.KeyEscape)
 	check(1, 2, 3, 4, 5, 6, 8)
 	if a.query != "example" || a.activity.active() {
@@ -109,8 +112,40 @@ func TestActivityBrushFiltersWithoutLosingContext(t *testing.T) {
 	}
 }
 
+func TestActivityToolbarKeepsProtocolsReachable(t *testing.T) {
+	for _, tc := range []struct {
+		width        float32
+		layout       string
+		spread, plot bool
+	}{
+		{960, "bottom", true, false},
+		{1024, "bottom", false, false},
+		{1024, "bottom", true, true},
+		{1120, "bottom", true, true},
+		{1280, "bottom", true, true},
+		{1280, "right", true, false},
+	} {
+		a := snapshotApp()
+		if tc.spread {
+			snapshotActivity(a)
+		}
+		a.workbench.layout = tc.layout
+		tt := newTester(t, a.view, tc.width, 800)
+		tt.Frame()
+		if _, ok := tt.Find("Activity time range"); ok != tc.plot {
+			t.Errorf("%g %s: timeline visible = %v", tc.width, tc.layout, ok)
+		}
+		if err := tt.Click(locales.ProtocolAndContentType("HTTPS")); err != nil || a.chip != 2 {
+			t.Errorf("%g %s: HTTPS click: %v, kind %d", tc.width, tc.layout, err, a.chip)
+		}
+	}
+}
+
 func TestActivityRangeIsViewLocalAndTransient(t *testing.T) {
 	a := snapshotApp()
+	a.flows[1].at = a.flows[0].at.Add(activityStep)
+	a.recount()
+	a.applyFilter()
 	tt := newTester(t, a.view, 1600, 800)
 	if err := tt.Click("Activity time range"); err != nil {
 		t.Fatal(err)

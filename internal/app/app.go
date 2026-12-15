@@ -4049,7 +4049,7 @@ func (a *app) sourcePathRows(t *ui.Theme, host string) {
 			})
 		} else {
 			chosen := see(func() bool { return a.filterTriage.Endpoint == endpoint })
-			row = uikit.SidebarItem("endpoint:"+endpoint, lucide.Route(), d.label, chosen, see(func() bool { return !a.windowBehind }))
+			row = uikit.SidebarPath("endpoint:"+endpoint, d.label, chosen, see(func() bool { return !a.windowBehind }))
 		}
 		indent := float32(1+min(d.depth, 4)) * t.Space(uikit.SpaceS)
 		uikit.Tip(row.Level(2+d.depth).Style(style.MarginStart(indent)), endpoint).Children(func() {
@@ -4511,12 +4511,12 @@ func (a *app) trafficTableAt(t *ui.Theme, width int, view *captureView) {
 			case "method":
 				cols[i].Width = 72
 			case "host":
-				cols[i].Width = 124
+				cols[i].Width = 116
 				if width < 560 {
 					cols[i].Width = 104
 				}
 			case "client":
-				cols[i].Width = 100
+				cols[i].Width = 92
 			case "duration":
 				cols[i].Width = 80
 			}
@@ -4770,15 +4770,7 @@ func (a *app) captureCell(t *ui.Theme, cols []ui.TableColumn, remoteShown, inlin
 				ui.Icon(lockIcon).Style(style.Width(uikit.IconInline), style.Height(uikit.IconInline), style.TextColor(style.Palette.Text))
 			})
 		case "method":
-			// The verb is a name here, not a value: the interface font, in
-			// the method's own ink. CONNECT opens a tunnel rather than
-			// asking for something, so it stays quiet.
-			ink := uikit.MethodColor(f.method, t)
-			if f.method == "CONNECT" {
-				ink = style.Palette.TextMuted
-			}
-			uikit.CardTip(uikit.Small(f.method).Style(style.FontWeight(500), style.Height(15), style.FixedLineHeight(15),
-				style.TextColor(ink), style.SingleLine(true)), captureCard(f))
+			uikit.CardTip(named(f.method).Style(style.FontWeight(500)), captureCard(f))
 		case "host":
 			uikit.CardTip(plain(f.host).Style(style.MinWidth(0), style.Ellipsis("…")).TruncateMiddle(), captureCard(f))
 		case "remote":
@@ -4851,6 +4843,11 @@ func (a *app) captureCell(t *ui.Theme, cols []ui.TableColumn, remoteShown, inlin
 				return
 			}
 			label := strconv.Itoa(f.status)
+			if f.conn.error == "" && f.status >= 200 && f.status < 400 {
+				// Keep the same inset and tabular figures as the error badges.
+				uikit.CardTip(uikit.Badge(label, t.TextMuted).Style(style.Background(style.Transparent)), captureCard(f))
+				return
+			}
 			ink := uikit.ClassifyStatus(f.status).Ink(t)
 			if f.conn.error != "" {
 				label, ink = locales.Failed(), t.Danger

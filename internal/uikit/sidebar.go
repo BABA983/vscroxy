@@ -250,6 +250,11 @@ func SidebarItem[C, A ui.BoolValue](id string, icon *ui.SVG, label string, chose
 	})
 }
 
+// SidebarPath leaves both ends of a path visible, with no leading icon.
+func SidebarPath[C, A ui.BoolValue](id, label string, chosen C, active A) ui.Element {
+	return sidebarRow(id, label, chosen, active, nil)
+}
+
 // SidebarItemImage is SidebarItem whose icon is a bitmap, as an app's own icon
 // is.
 func SidebarItemImage[C, A ui.BoolValue](id string, src ui.ImageSource, label string, chosen C, active A) ui.Element {
@@ -309,10 +314,13 @@ func sidebarRowSized(id, label string, chosen, active func() bool, icon func(ink
 	rec.el = row
 	iconInk := s.Of(s.TextColor(P.Faint), s.GroupHover(s.TextColor(s.Palette.TextMuted)), s.When(chosen, s.TextColor(s.Palette.TextMuted)))
 	row.Children(func() {
-		ui.Row().Style(s.Width(IconLarge), s.NoShrink(true), s.Justify(s.Center), s.Align(s.Center)).Children(func() { icon(iconInk) })
+		if icon != nil {
+			ui.Row().Style(s.Width(IconLarge), s.NoShrink(true), s.Justify(s.Center), s.Align(s.Center)).Children(func() { icon(iconInk) })
+		}
 		text := ui.Text(label).Style(s.FontSize(Scaled(textSize)), s.SingleLine(true), s.Grow(1))
-		// Sibling paths often share their entire visible prefix in a narrow tree.
-		if strings.HasPrefix(label, "/") {
+		if icon == nil {
+			text.Style(s.MinWidth(0), s.Ellipsis("…")).TruncateMiddle()
+		} else if strings.HasPrefix(label, "/") {
 			text.TruncateStart()
 		}
 	})

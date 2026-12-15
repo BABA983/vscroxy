@@ -119,11 +119,22 @@ func (a *app) currentActivity() *activityCache {
 	return cache
 }
 
-// activityDrawn reports whether the strip has anything to draw: traffic in
-// its window or a chosen range. Without either it takes no room, and the
-// search field keeps it.
+// A single occupied bucket shows no distribution. Keep a brush even if its
+// traffic disappears so the reader can still adjust or clear the range.
 func (a *app) activityDrawn() bool {
-	return a.currentActivity().total > 0 || a.activity.active()
+	if a.activity.active() {
+		return true
+	}
+	seen := false
+	for _, bucket := range a.currentActivity().buckets {
+		if bucket != (uikit.ActivityBucket{}) {
+			if seen {
+				return true
+			}
+			seen = true
+		}
+	}
+	return false
 }
 
 // activityInline folds the strip into the capture toolbar. It draws the same

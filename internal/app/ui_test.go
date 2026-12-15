@@ -2788,9 +2788,9 @@ func TestEmptyCaptureOffersTheProxyAndClientSetup(t *testing.T) {
 
 func TestCaptureStartsBelowThreeBars(t *testing.T) {
 	a := workspaceApp()
-	// The timeline shares the toolbar's row: give the fixture a request in
-	// the live window, as a capture in use has.
+	// The timeline shares the toolbar's row once two buckets have traffic.
 	a.flows[0].at = time.Now()
+	a.flows[1].at = a.flows[0].at.Add(-activityStep)
 	a.recount()
 	a.applyFilter()
 	const height = 800
@@ -3421,11 +3421,18 @@ func TestActivityStripShowsOnlyATimeline(t *testing.T) {
 	if _, ok := tt.Find("Activity time range"); ok {
 		t.Fatal("the strip is drawn before anything was captured")
 	}
-	a.pending = []capture.Flow{{ID: 1, Method: "GET", Host: "example.test", Path: "/one", Kind: "http", Status: 200, At: time.Now()}}
+	now := time.Now().Truncate(activityStep)
+	a.pending = []capture.Flow{{ID: 1, Method: "GET", Host: "example.test", Path: "/one", Kind: "http", Status: 200, At: now}}
+	a.drain()
+	step(tt)
+	if _, ok := tt.Find("Activity time range"); ok {
+		t.Fatal("a single bucket displaced the filters")
+	}
+	a.pending = []capture.Flow{{ID: 2, Method: "GET", Host: "example.test", Path: "/two", Kind: "http", Status: 200, At: now.Add(activityStep)}}
 	a.drain()
 	step(tt)
 	if _, ok := tt.Find("Activity time range"); !ok {
-		t.Fatalf("the first request did not bring the strip: %q", tt.Texts())
+		t.Fatalf("two occupied buckets did not bring the strip: %q", tt.Texts())
 	}
 	a.clearCaptured()
 	step(tt)

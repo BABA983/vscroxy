@@ -19,7 +19,7 @@ func sourcePathFolder(t *ui.Theme, d sourcePathRow, toggle func()) ui.Element {
 		style.TextColor(style.Palette.TextMuted), style.Hover(style.Background(uikit.P.MutedHover), style.TextColor(uikit.P.Foreground)),
 	).Children(func() {
 		ui.Icon(icon).Style(style.Width(uikit.IconLarge), style.Height(uikit.IconLarge), style.NoShrink(true), style.TextColor(uikit.P.Faint))
-		uikit.Body(d.label).TruncateStart().Style(style.SingleLine(true), style.Grow(1), style.MinWidth(0))
+		uikit.Body(d.label).TruncateMiddle().Style(style.SingleLine(true), style.Grow(1), style.MinWidth(0), style.Ellipsis("…"))
 	})
 }
 
