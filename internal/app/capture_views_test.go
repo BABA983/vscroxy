@@ -301,6 +301,50 @@ func TestCaptureFilterCombination(t *testing.T) {
 	}
 }
 
+func TestResourceAndConditionRowsSaveTogether(t *testing.T) {
+	a := workspaceApp()
+	a.views.init(a, filepath.Join(t.TempDir(), "views.json"))
+	a.flows[0].millis = 500
+	tt := newTester(t, a.view, 1280, 800)
+	click := func(label string) {
+		t.Helper()
+		if err := tt.Click(label); err != nil {
+			t.Fatal(err)
+		}
+		tt.Frame()
+	}
+	click("Protocol and content type: JSON")
+	click("Filters…")
+	click("Host: Matches")
+	tt.Key(0, ui.KeyEnd)
+	tt.Key(0, ui.KeyEnter)
+	click("Filter host")
+	tt.Type("!exclude.test")
+	tt.Frame()
+	if got := a.views.editTriage.Host; got != "!exclude.test" {
+		t.Fatalf("operator rewrote an explicit negation: %q", got)
+	}
+	tt.Key(ui.Cmd, ui.KeyA)
+	tt.Type("example.com")
+	click("Duration · ms: Matches")
+	tt.Key(0, ui.KeyHome)
+	tt.Key(0, ui.KeyEnter)
+	click("Duration (ms)")
+	tt.Type("500")
+	click("Save filter…")
+	click("Filter name")
+	tt.Key(ui.Cmd, ui.KeyA)
+	tt.Type("Slow JSON")
+	click("Save filter")
+	if len(a.views.filters) != 1 || fmt.Sprint(visibleIDs(a)) != "[1]" {
+		t.Fatalf("filters %v, rows %v", a.views.filters, visibleIDs(a))
+	}
+	f := a.views.filters[0]
+	if f.Chip != 5 || f.Triage.Host != "~example.com" || f.Triage.Duration != ">=500" {
+		t.Fatalf("saved conditions: %+v", f)
+	}
+}
+
 func TestCaptureFilterCombinationControls(t *testing.T) {
 	a := workspaceApp()
 	tt := newTester(t, a.view, 960, 600)

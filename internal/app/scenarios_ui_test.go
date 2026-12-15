@@ -94,6 +94,15 @@ func TestACapturedRequestIsEditedInPlaceAndDiscardedBackToTheCapture(t *testing.
 		return tt.Clipboard()
 	}
 	click("api.example.com/projects")
+	if a.requestDocument != nil || a.live != nil || tt.HasText("Send") || tt.HasText("Request pane: Auth") {
+		t.Fatal("reading a capture mounted the request editor")
+	}
+	click("Edit request")
+	click("Original capture")
+	if a.requestDocument != nil || len(a.flowDrafts) != 0 {
+		t.Fatal("leaving an untouched editor created a draft")
+	}
+	click("Edit request")
 	if readURL() != captured || tt.HasText("Edited") || len(a.flowDrafts) != 0 {
 		t.Fatal("choosing a capture did not open it unchanged, without a draft")
 	}
@@ -105,7 +114,7 @@ func TestACapturedRequestIsEditedInPlaceAndDiscardedBackToTheCapture(t *testing.
 		t.Fatal("editing did not keep a draft beside an unchanged capture")
 	}
 	click("api.example.com/login")
-	if a.requestDocument == nil || a.requestDocument == a.flowDrafts[1] || a.flowDrafts[2] != nil {
+	if a.requestDocument != nil || a.flowDrafts[2] != nil {
 		t.Fatal("another capture opened the edited draft")
 	}
 	click("api.example.com/projects")
@@ -113,16 +122,15 @@ func TestACapturedRequestIsEditedInPlaceAndDiscardedBackToTheCapture(t *testing.
 		t.Fatal("returning to the row did not restore the original capture")
 	}
 	click("View draft")
-	if readURL() != upstream.URL+"/edited" {
+	if a.page != pageLive || readURL() != upstream.URL+"/edited" {
 		t.Fatal("the edit did not stay with its capture")
 	}
-	tt.Key(ui.Cmd, ui.Key1)
-	step(tt)
+	click("Original capture")
 	click("Inspector options")
 	if err := chooseMenu(tt, "Discard edits"); err != nil {
 		t.Fatal(err)
 	}
-	if readURL() != captured || tt.HasText("Edited") || len(a.flowDrafts) != 0 {
+	if a.requestDocument != nil || !tt.HasText(captured) || tt.HasText("Edited") || len(a.flowDrafts) != 0 {
 		t.Fatal("discarding edits did not reopen the capture as it was")
 	}
 	if sends.Load() != 0 {

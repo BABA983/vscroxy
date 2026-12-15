@@ -373,11 +373,11 @@ func TestTableRowMenuIsInTheInspectorMenu(t *testing.T) {
 		t.Fatalf("the row's menu starts with %q, want Replay", items)
 	}
 	for _, pair := range [][2]string{
-		{"Pin to the top", "Mark"},
+		{locales.PinToTheTop(), "Mark"},
 		{"Mark", "Filter captures"},
-		{"Save as request", "Save as regression…"},
-		{"Save as regression…", "Save evidence to Sessions"},
-		{"Save evidence to Sessions", "Create collection…"},
+		{locales.SaveAsRequest(), "Save as regression…"},
+		{"Save as regression…", locales.SaveEvidenceToSessions()},
+		{locales.SaveEvidenceToSessions(), "Create collection…"},
 		{"Create collection…", "Copy"},
 		{"Copy", "Tools"},
 	} {

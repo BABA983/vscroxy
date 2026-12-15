@@ -379,12 +379,13 @@ func queryPairs(raw string) []harNameValue {
 // what the capture retained, spilled or not, so a reopened session shows the
 // same payload the live one did.
 type sessionFile struct {
-	Version int                        `json:"version"`
-	Title   string                     `json:"title,omitempty"`
-	Notes   string                     `json:"notes,omitempty"`
-	Created time.Time                  `json:"created,omitzero"`
-	Flows   []sessionFlow              `json:"flows"`
-	Frames  map[int][]sessionFrameData `json:"frames,omitempty"`
+	Version      int                        `json:"version"`
+	SavedRequest bool                       `json:"savedRequest,omitzero"`
+	Title        string                     `json:"title,omitempty"`
+	Notes        string                     `json:"notes,omitempty"`
+	Created      time.Time                  `json:"created,omitzero"`
+	Flows        []sessionFlow              `json:"flows"`
+	Frames       map[int][]sessionFrameData `json:"frames,omitempty"`
 }
 
 type sessionFlow struct {
@@ -737,8 +738,7 @@ func (a *app) saveSession() *progressRun {
 		location:    progressNotification,
 		cancellable: true,
 		finish: func() (string, error) {
-			file.Title, file.Created = locales.SavedCapture(), time.Now()
-			a.keepSession(file)
+			a.keepCapture(file)
 			return locales.SavedSession(), nil
 		},
 	}, func(ctx context.Context, report func(progressReport)) (string, error) {
@@ -760,8 +760,12 @@ func (a *app) saveSession() *progressRun {
 // whose command returns a key in the same call.
 func (a *app) saveSessionNow() {
 	flows, frames := a.snapshot()
-	file := sessionFrom(flows, frames)
-	file.Title, file.Created = locales.SavedCapture(), time.Now()
+	a.keepCapture(sessionFrom(flows, frames))
+}
+
+func (a *app) keepCapture(file sessionFile) {
+	file.Created = time.Now()
+	file.Title = file.Created.Format("01-02 15:04:05") + " · " + locales.SavedCapture()
 	a.keepSession(file)
 }
 

@@ -186,6 +186,28 @@ func TestCaptureTableNarrowListGivesUpRemoteThenClient(t *testing.T) {
 	}
 }
 
+func TestCaptureTableReservesPathBeforeSecondaryColumns(t *testing.T) {
+	a := workspaceApp()
+	a.workbench.layout = "bottom"
+	a.sidebarWidth = 220
+	tt := newTester(t, a.view, 1130, 800)
+	tt.Frame()
+	path, ok := tt.Find("Path")
+	if !ok || path.W < uikit.Scaled(200) || tt.HasText("Remote IP") {
+		t.Fatalf("secondary columns crowded the path: %+v, %v", path, tt.Texts())
+	}
+	if err := tt.RightClick("Host"); err != nil {
+		t.Fatal(err)
+	}
+	if err := tt.Click("Remote IP"); err != nil {
+		t.Fatal(err)
+	}
+	step(tt)
+	if !tt.HasText("Remote IP") {
+		t.Fatal("explicit Remote IP choice lost to automatic sizing")
+	}
+}
+
 // The columns Proxyman has and this table did not are optional: they cost
 // room, so the header menu puts them in and remembers the choice.
 func TestHeaderMenuAddsOptionalColumns(t *testing.T) {
@@ -287,7 +309,7 @@ func TestHeaderMenuLeavesCredentialHeadersToAddColumn(t *testing.T) {
 	a := workspaceApp()
 	a.flows[0].reqHeader.Set("Authorization", "Bearer secret")
 	var headers action
-	for _, x := range a.columnActions("") {
+	for _, x := range a.columnActions("", nil) {
 		if x.label == locales.RequestHeaders() {
 			headers = x
 		}

@@ -34,6 +34,78 @@ type Messages struct{ locale string }
 // source language.
 func In(locale string) Messages { return Messages{locale} }
 
+// SavedExchanges says "Saved requests & responses"
+// in the language the app shows.
+func SavedExchanges() string {
+	return i18n.Say(func(l string) string { return In(l).SavedExchanges() })
+}
+
+// SavedExchanges says "Saved requests & responses"
+// in the language of msgs.
+func (msgs Messages) SavedExchanges() string {
+	return Catalog.Format(msgs.locale, "savedExchanges", nil)
+}
+
+// SessionHistory says "Session history"
+// in the language the app shows.
+func SessionHistory() string {
+	return i18n.Say(func(l string) string { return In(l).SessionHistory() })
+}
+
+// SessionHistory says "Session history"
+// in the language of msgs.
+func (msgs Messages) SessionHistory() string {
+	return Catalog.Format(msgs.locale, "sessionHistory", nil)
+}
+
+// SearchSessions says "Find by title or date"
+// in the language the app shows.
+func SearchSessions() string {
+	return i18n.Say(func(l string) string { return In(l).SearchSessions() })
+}
+
+// SearchSessions says "Find by title or date"
+// in the language of msgs.
+func (msgs Messages) SearchSessions() string {
+	return Catalog.Format(msgs.locale, "searchSessions", nil)
+}
+
+// ClearSessionSearch says "Clear session search"
+// in the language the app shows.
+func ClearSessionSearch() string {
+	return i18n.Say(func(l string) string { return In(l).ClearSessionSearch() })
+}
+
+// ClearSessionSearch says "Clear session search"
+// in the language of msgs.
+func (msgs Messages) ClearSessionSearch() string {
+	return Catalog.Format(msgs.locale, "clearSessionSearch", nil)
+}
+
+// SessionPrivacy says "Local copies may include credentials and bodies."
+// in the language the app shows.
+func SessionPrivacy() string {
+	return i18n.Say(func(l string) string { return In(l).SessionPrivacy() })
+}
+
+// SessionPrivacy says "Local copies may include credentials and bodies."
+// in the language of msgs.
+func (msgs Messages) SessionPrivacy() string {
+	return Catalog.Format(msgs.locale, "sessionPrivacy", nil)
+}
+
+// PinScope says "Stays when you clear live traffic. Pinning does not save a copy."
+// in the language the app shows.
+func PinScope() string {
+	return i18n.Say(func(l string) string { return In(l).PinScope() })
+}
+
+// PinScope says "Stays when you clear live traffic. Pinning does not save a copy."
+// in the language of msgs.
+func (msgs Messages) PinScope() string {
+	return Catalog.Format(msgs.locale, "pinScope", nil)
+}
+
 // ReportLatencyDistribution says "Request duration distribution"
 // in the language the app shows.
 func ReportLatencyDistribution() string {
@@ -298,25 +370,25 @@ func (msgs Messages) OverviewFiltered(count int) string {
 	return Catalog.Format(msgs.locale, "overviewFiltered", map[string]any{"count": count})
 }
 
-// ExpandSourcePaths says "Show paths for {host}"
+// ExpandSourcePaths says "Show apps and paths for {host}"
 // in the language the app shows.
 func ExpandSourcePaths(host string) string {
 	return i18n.Say(func(l string) string { return In(l).ExpandSourcePaths(host) })
 }
 
-// ExpandSourcePaths says "Show paths for {host}"
+// ExpandSourcePaths says "Show apps and paths for {host}"
 // in the language of msgs.
 func (msgs Messages) ExpandSourcePaths(host string) string {
 	return Catalog.Format(msgs.locale, "expandSourcePaths", map[string]any{"host": host})
 }
 
-// CollapseSourcePaths says "Hide paths for {host}"
+// CollapseSourcePaths says "Hide apps and paths for {host}"
 // in the language the app shows.
 func CollapseSourcePaths(host string) string {
 	return i18n.Say(func(l string) string { return In(l).CollapseSourcePaths(host) })
 }
 
-// CollapseSourcePaths says "Hide paths for {host}"
+// CollapseSourcePaths says "Hide apps and paths for {host}"
 // in the language of msgs.
 func (msgs Messages) CollapseSourcePaths(host string) string {
 	return Catalog.Format(msgs.locale, "collapseSourcePaths", map[string]any{"host": host})
@@ -332,6 +404,90 @@ func MoreSourcePaths() string {
 // in the language of msgs.
 func (msgs Messages) MoreSourcePaths() string {
 	return Catalog.Format(msgs.locale, "moreSourcePaths", nil)
+}
+
+// ExpandSourceDomains says "Show domains for {app}"
+// in the language the app shows.
+func ExpandSourceDomains(app string) string {
+	return i18n.Say(func(l string) string { return In(l).ExpandSourceDomains(app) })
+}
+
+// ExpandSourceDomains says "Show domains for {app}"
+// in the language of msgs.
+func (msgs Messages) ExpandSourceDomains(app string) string {
+	return Catalog.Format(msgs.locale, "expandSourceDomains", map[string]any{"app": app})
+}
+
+// CollapseSourceDomains says "Hide domains for {app}"
+// in the language the app shows.
+func CollapseSourceDomains(app string) string {
+	return i18n.Say(func(l string) string { return In(l).CollapseSourceDomains(app) })
+}
+
+// CollapseSourceDomains says "Hide domains for {app}"
+// in the language of msgs.
+func (msgs Messages) CollapseSourceDomains(app string) string {
+	return Catalog.Format(msgs.locale, "collapseSourceDomains", map[string]any{"app": app})
+}
+
+// FavoriteDomain says "Favorite {host}"
+// in the language the app shows.
+func FavoriteDomain(host string) string {
+	return i18n.Say(func(l string) string { return In(l).FavoriteDomain(host) })
+}
+
+// FavoriteDomain says "Favorite {host}"
+// in the language of msgs.
+func (msgs Messages) FavoriteDomain(host string) string {
+	return Catalog.Format(msgs.locale, "favoriteDomain", map[string]any{"host": host})
+}
+
+// UnfavoriteDomain says "Unfavorite {host}"
+// in the language the app shows.
+func UnfavoriteDomain(host string) string {
+	return i18n.Say(func(l string) string { return In(l).UnfavoriteDomain(host) })
+}
+
+// UnfavoriteDomain says "Unfavorite {host}"
+// in the language of msgs.
+func (msgs Messages) UnfavoriteDomain(host string) string {
+	return Catalog.Format(msgs.locale, "unfavoriteDomain", map[string]any{"host": host})
+}
+
+// MoreRelatedApps says "Show more apps"
+// in the language the app shows.
+func MoreRelatedApps() string {
+	return i18n.Say(func(l string) string { return In(l).MoreRelatedApps() })
+}
+
+// MoreRelatedApps says "Show more apps"
+// in the language of msgs.
+func (msgs Messages) MoreRelatedApps() string {
+	return Catalog.Format(msgs.locale, "moreRelatedApps", nil)
+}
+
+// MoreRelatedDomains says "Show more domains"
+// in the language the app shows.
+func MoreRelatedDomains() string {
+	return i18n.Say(func(l string) string { return In(l).MoreRelatedDomains() })
+}
+
+// MoreRelatedDomains says "Show more domains"
+// in the language of msgs.
+func (msgs Messages) MoreRelatedDomains() string {
+	return Catalog.Format(msgs.locale, "moreRelatedDomains", nil)
+}
+
+// NoRelatedDomains says "No domains yet"
+// in the language the app shows.
+func NoRelatedDomains() string {
+	return i18n.Say(func(l string) string { return In(l).NoRelatedDomains() })
+}
+
+// NoRelatedDomains says "No domains yet"
+// in the language of msgs.
+func (msgs Messages) NoRelatedDomains() string {
+	return Catalog.Format(msgs.locale, "noRelatedDomains", nil)
 }
 
 // QueryKeyEndpoint says "Exact host:port/path"
@@ -7222,13 +7378,13 @@ func (msgs Messages) PinTab() string {
 	return Catalog.Format(msgs.locale, "pinTab", nil)
 }
 
-// PinToTheTop says "Pin to the top"
+// PinToTheTop says "Pin in live traffic"
 // in the language the app shows.
 func PinToTheTop() string {
 	return i18n.Say(func(l string) string { return In(l).PinToTheTop() })
 }
 
-// PinToTheTop says "Pin to the top"
+// PinToTheTop says "Pin in live traffic"
 // in the language of msgs.
 func (msgs Messages) PinToTheTop() string {
 	return Catalog.Format(msgs.locale, "pinToTheTop", nil)
@@ -8662,13 +8818,13 @@ func (msgs Messages) SavedSession() string {
 	return Catalog.Format(msgs.locale, "savedSession", nil)
 }
 
-// SavedSessionsEvidence says "{count} saved sessions · read-only evidence"
+// SavedSessionsEvidence says "{count} local snapshots · read-only evidence"
 // in the language the app shows.
 func SavedSessionsEvidence(count int) string {
 	return i18n.Say(func(l string) string { return In(l).SavedSessionsEvidence(count) })
 }
 
-// SavedSessionsEvidence says "{count} saved sessions · read-only evidence"
+// SavedSessionsEvidence says "{count} local snapshots · read-only evidence"
 // in the language of msgs.
 func (msgs Messages) SavedSessionsEvidence(count int) string {
 	return Catalog.Format(msgs.locale, "savedSessionsEvidence", map[string]any{"count": count})
@@ -13282,25 +13438,49 @@ func (msgs Messages) AutoSelectCount(count int) string {
 	return Catalog.Format(msgs.locale, "autoSelectCount", map[string]any{"count": count})
 }
 
-// AutoSelectOffTip says "The list stays where you are reading. Click to select the newest request and keep selecting it."
+// AutoSelectOff says "Follow off"
+// in the language the app shows.
+func AutoSelectOff() string {
+	return i18n.Say(func(l string) string { return In(l).AutoSelectOff() })
+}
+
+// AutoSelectOff says "Follow off"
+// in the language of msgs.
+func (msgs Messages) AutoSelectOff() string {
+	return Catalog.Format(msgs.locale, "autoSelectOff", nil)
+}
+
+// AutoSelectOffTip says "Select the latest request and follow new arrivals. Recording stays unchanged."
 // in the language the app shows.
 func AutoSelectOffTip() string {
 	return i18n.Say(func(l string) string { return In(l).AutoSelectOffTip() })
 }
 
-// AutoSelectOffTip says "The list stays where you are reading. Click to select the newest request and keep selecting it."
+// AutoSelectOffTip says "Select the latest request and follow new arrivals. Recording stays unchanged."
 // in the language of msgs.
 func (msgs Messages) AutoSelectOffTip() string {
 	return Catalog.Format(msgs.locale, "autoSelectOffTip", nil)
 }
 
-// AutoSelectOnTip says "New traffic is selected as it arrives. Click to stop selecting it."
+// AutoSelectOn says "Following"
+// in the language the app shows.
+func AutoSelectOn() string {
+	return i18n.Say(func(l string) string { return In(l).AutoSelectOn() })
+}
+
+// AutoSelectOn says "Following"
+// in the language of msgs.
+func (msgs Messages) AutoSelectOn() string {
+	return Catalog.Format(msgs.locale, "autoSelectOn", nil)
+}
+
+// AutoSelectOnTip says "Stop following new requests without changing recording."
 // in the language the app shows.
 func AutoSelectOnTip() string {
 	return i18n.Say(func(l string) string { return In(l).AutoSelectOnTip() })
 }
 
-// AutoSelectOnTip says "New traffic is selected as it arrives. Click to stop selecting it."
+// AutoSelectOnTip says "Stop following new requests without changing recording."
 // in the language of msgs.
 func (msgs Messages) AutoSelectOnTip() string {
 	return Catalog.Format(msgs.locale, "autoSelectOnTip", nil)
@@ -31630,13 +31810,13 @@ func (msgs Messages) OpenASavedRequestOr() string {
 	return Catalog.Format(msgs.locale, "openASavedRequestOr", nil)
 }
 
-// OpenASessionFileOr says "Open a session file or save evidence from live traffic."
+// OpenASessionFileOr says "Open a saved request or session from the sidebar, or open a session file."
 // in the language the app shows.
 func OpenASessionFileOr() string {
 	return i18n.Say(func(l string) string { return In(l).OpenASessionFileOr() })
 }
 
-// OpenASessionFileOr says "Open a session file or save evidence from live traffic."
+// OpenASessionFileOr says "Open a saved request or session from the sidebar, or open a session file."
 // in the language of msgs.
 func (msgs Messages) OpenASessionFileOr() string {
 	return Catalog.Format(msgs.locale, "openASessionFileOr", nil)
@@ -38494,13 +38674,13 @@ func (msgs Messages) SaveAsRegression() string {
 	return Catalog.Format(msgs.locale, "saveAsRegression", nil)
 }
 
-// SaveAsRequest says "Save as request"
+// SaveAsRequest says "Save to collection…"
 // in the language the app shows.
 func SaveAsRequest() string {
 	return i18n.Say(func(l string) string { return In(l).SaveAsRequest() })
 }
 
-// SaveAsRequest says "Save as request"
+// SaveAsRequest says "Save to collection…"
 // in the language of msgs.
 func (msgs Messages) SaveAsRequest() string {
 	return Catalog.Format(msgs.locale, "saveAsRequest", nil)
@@ -38638,13 +38818,13 @@ func (msgs Messages) SaveCurrentConditionsApplyRename() string {
 	return Catalog.Format(msgs.locale, "saveCurrentConditionsApplyRename", nil)
 }
 
-// SaveEvidenceToSessions says "Save evidence to Sessions"
+// SaveEvidenceToSessions says "Save request and response locally"
 // in the language the app shows.
 func SaveEvidenceToSessions() string {
 	return i18n.Say(func(l string) string { return In(l).SaveEvidenceToSessions() })
 }
 
-// SaveEvidenceToSessions says "Save evidence to Sessions"
+// SaveEvidenceToSessions says "Save request and response locally"
 // in the language of msgs.
 func (msgs Messages) SaveEvidenceToSessions() string {
 	return Catalog.Format(msgs.locale, "saveEvidenceToSessions", nil)
@@ -38926,13 +39106,13 @@ func (msgs Messages) SaveRule() string {
 	return Catalog.Format(msgs.locale, "saveRule", nil)
 }
 
-// SaveSession says "Save session…"
+// SaveSession says "Save full capture"
 // in the language the app shows.
 func SaveSession() string {
 	return i18n.Say(func(l string) string { return In(l).SaveSession() })
 }
 
-// SaveSession says "Save session…"
+// SaveSession says "Save full capture"
 // in the language of msgs.
 func (msgs Messages) SaveSession() string {
 	return Catalog.Format(msgs.locale, "saveSession", nil)

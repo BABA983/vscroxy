@@ -255,7 +255,7 @@ var captureKinds = []string{"All", "HTTP", "HTTPS", "WebSocket", "SSE", "JSON", 
 
 // captureProtocols are the filters the toolbar shows as chips; the rest are
 // in its type menu.
-var captureProtocols = captureKinds[:6]
+var captureProtocols = captureKinds[:8]
 
 // protocolChipLabel is the short name a type chip shows: WS for WebSocket,
 // the localized name otherwise.
@@ -266,17 +266,17 @@ func protocolChipLabel(name string) string {
 	return optionLabel(name)
 }
 
-// protocolChipsWidth is the room the six type chips need with every label
+// protocolChipsWidth is the room the type chips need with every label
 // whole: its text, the padding on both sides, and the gaps between.
-func protocolChipsWidth() float32 {
+func protocolChipsWidth(kinds []string) float32 {
 	c := ui.Current()
 	t := c.Theme()
 	var width float32
-	for i, name := range captureProtocols {
+	for i, name := range kinds {
 		if i > 0 {
 			width += t.Space(uikit.SpaceHair)
 		}
-		width += 2*t.Space(uikit.SpaceS) + paneTextWidth(protocolChipLabel(name), uikit.TextMeta, 400)
+		width += 2*t.Space(uikit.SpaceXS) + paneTextWidth(protocolChipLabel(name), uikit.TextMeta, 400)
 	}
 	return width
 }
@@ -284,21 +284,22 @@ func protocolChipsWidth() float32 {
 // searchPlaceholder is what the search field says it searches. The whole
 // sentence names the operators the field takes; a field too narrow for it says
 // only what it searches, because a cut-off word reads as a broken field.
-func (a *app) searchPlaceholder() string {
+func searchPlaceholder(w float32) string {
 	placeholder := locales.SearchPlaceholder()
-	if w := a.search.Bounds().W; w > 0 && paneTextWidth(placeholder, uikit.TextBody, 400) > w-12 {
+	if w > 0 && paneTextWidth(placeholder, uikit.TextBody, 400) > w-12 {
 		placeholder = locales.SearchHostOrPath()
+		if paneTextWidth(placeholder, uikit.TextBody, 400) > w-12 {
+			return locales.Search()
+		}
 	}
 	return placeholder
 }
 
-// captureConditionsBeyondTime reports whether the search field holds a chip
-// other than the activity window. Those chips need the field's room, and the
-// toolbar gives it to them before it keeps the sparkline.
-func (a *app) captureConditionsBeyondTime() bool {
-	return a.filter != "" && a.filter != "all" || a.chip != 0 ||
-		a.filterStatus != "" || a.filterHeader != "" || a.views.bodyFilter() != "" ||
-		a.filterTriage != (captureTriage{}) || a.filterAny
+func (a *app) toolbarConditions(view *captureView) (captureConditions, string) {
+	if a.views.split {
+		return view.captureConditions, view.body
+	}
+	return conditionsOf(a), a.views.bodyFilter()
 }
 
 func (a *app) trafficShortcuts(t *ui.Theme) {
@@ -328,6 +329,21 @@ func (a *app) trafficShortcuts(t *ui.Theme) {
 }
 
 func (a *app) captureToolbar(t *ui.Theme, listWidth float32) {
+	view := a.views.activeView()
+	// Both fields outlive the draw pass that lent their group the app's
+	// fields. Only the single-pane toolbar follows the current view.
+	readQuery := func() string {
+		c, _ := a.toolbarConditions(view)
+		return c.query
+	}
+	readKind := func() int {
+		c, _ := a.toolbarConditions(view)
+		return c.chip
+	}
+	conditionsActive := func() bool {
+		c, body := a.toolbarConditions(view)
+		return c.active(body)
+	}
 	width := a.contentWidth()
 	// The list's own width, not the window's: with the inspector beside the
 	// table, the toolbar ends at the table's edge.
@@ -335,102 +351,126 @@ func (a *app) captureToolbar(t *ui.Theme, listWidth float32) {
 	if listWidth > 0 {
 		rowWidth = listWidth - 2*t.Space(uikit.SpaceL)
 	}
-	// A stacked list follows window resizes without remounting the search field.
+	// The initial estimate gives way to the actual pane after layout, including
+	// when a user drags either divider without remounting the search field.
+	bar := ui.Row().Style(style.Height(uikit.HeightTabs), style.Padding(0, t.Space(uikit.SpaceL)), style.Align(style.Center), style.BorderWidth(0, 0, 1, 0), style.BorderColor(t.Border))
+	size := bar.Size()
 	toolbarWidth := func() float32 {
-		if listWidth > 0 {
-			return rowWidth
+		if w := size.Get().Width; w > 0 {
+			return w - 2*t.Space(uikit.SpaceL)
 		}
-		return a.contentWidth()
+		return rowWidth
 	}
-	// The search field keeps enough room for its whole placeholder, and for
-	// the conditions' chips when there are any. Without conditions it gives
-	// its spare room back before the type chips give up: the field shrinks
-	// to its own minimum, and the strip takes only what its labels need.
-	searchFloor := float32(uikit.WidthField)
-	if a.captureConditionsBeyondTime() {
-		searchFloor = 380
-	}
-	// Search, a type control and the table's actions need about 460 points,
-	// and a field holding conditions needs the strip's room for them. A
-	// narrower column, as a split group's list gets, leaves the protocols to
-	// the More menu rather than cutting off the actions that belong to the
-	// table.
-	// An empty sparkline takes no room: the field keeps its width, rather than
-	// leaving a gap before the actions.
-	showActivity := rowWidth >= 760 && !a.captureConditionsBeyondTime() && a.activityDrawn()
 	compactActivity := rowWidth < 1000
 	activityWidth := float32(uikit.WidthWide)
 	if compactActivity {
 		activityWidth -= uikit.HeightControl * 3
 	}
-	protocolReserve := searchFloor
-	if showActivity {
-		protocolReserve += activityWidth
+	showActivity := func() bool {
+		c, body := a.toolbarConditions(view)
+		c.activity = activityRange{}
+		return toolbarWidth() >= 760 && !c.active(body) && a.activityDrawn()
 	}
-	stripRoom := min(302, max(120, rowWidth-136-16-protocolReserve))
-	chipsWidth := protocolChipsWidth()
-	// The strip gives the field its room back while the field holds
-	// conditions: a column narrower than 900 points folds the kinds into the
-	// More menu rather than cutting the conditions' chips off under the
-	// input. The choice follows the conditions, not only the width the bar
-	// was made at.
-	chipsShown := func() bool {
-		return rowWidth >= 460 && chipsWidth <= stripRoom && (!a.captureConditionsBeyondTime() || rowWidth >= 900)
-	}
-	// When the six chips cannot sit whole, one compact type control replaces
-	// them and keeps every kind in its menu. Below 460 points, or while the
-	// field holds conditions, the More menu carries the types instead.
-	typeMenuShown := func() bool {
-		return !chipsShown() && rowWidth >= 460 && !a.captureConditionsBeyondTime()
-	}
-	// The More menu lists every kind while the strip is away, so it reads
-	// the same answer the strip draws from.
-	ui.Watch(see(chipsShown), func(shown, _ bool) { a.captureChipsShown = shown })
-	// A filter bar is the pane header's height: 32, with the controls at 24.
-	ui.Row().Style(style.Height(uikit.HeightTabs), style.Padding(0, t.Space(uikit.SpaceL)), style.Align(style.Center), style.BorderWidth(0), style.BorderWidth(0, 0, 1, 0), style.BorderColor(t.Border)).Children(func() {
-		// The bar belongs to the table, not to the window: with the inspector
-		// beside it, its search, protocol filters and actions end at the
-		// table's own edge instead of reaching over the inspector.
-		row := ui.Row().Style(style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center))
-		if listWidth > 0 {
-			row.Style(style.Width(max(0, listWidth-2*t.Space(uikit.SpaceL))), style.MinWidth(0))
-		} else {
-			row.Style(style.Grow(1))
+	// Keep the stored indexes: the extended strip runs through Media, with
+	// HTTP versions remaining in the menu. Only rebuild the type control.
+	shortWidth, fullWidth := protocolChipsWidth(captureProtocols), protocolChipsWidth(captureKinds[:13])
+	sizeMeta := uikit.Scaled(uikit.TextMeta)
+	followLabel := max(paneTextWidth(locales.AutoSelectOn(), sizeMeta, 400), paneTextWidth(locales.AutoSelectOff(), sizeMeta, 400))
+	showFollowLabel := func() bool { return toolbarWidth() >= 620 }
+	stripCount := func() int {
+		room := toolbarWidth() - 4*(uikit.HeightControl+t.Space(uikit.SpaceM)) - t.Space(uikit.SpaceM) - uikit.WidthField
+		if showFollowLabel() {
+			room -= followLabel + t.Space(uikit.SpaceXS)
 		}
+		if toolbarWidth() >= 900 {
+			room -= uikit.WidthField
+		}
+		// The time range remains a chip even when another condition hides the plot.
+		c, body := a.toolbarConditions(view)
+		if c.activity.active() {
+			room -= uikit.WidthField
+		}
+		if showActivity() {
+			room -= activityWidth
+		} else if c.any || c.triage != (captureTriage{}) || c.status != "" || c.header != "" || body != "" {
+			room -= uikit.WidthWide
+		} else if c.active(body) {
+			room -= uikit.HeightControl * 2
+		}
+		// Leave room for the longer search hint before extending the strip.
+		if room >= fullWidth && (toolbarWidth() >= 900 || room >= fullWidth+uikit.WidthWide/2) {
+			return 13
+		}
+		if room >= shortWidth {
+			return len(captureProtocols)
+		}
+		return 0
+	}
+	bar.Children(func() {
+		row := ui.Row().Style(style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center), style.Grow(1), style.MinWidth(0))
 		row.Children(func() {
 			// The field's sides take SearchField's inset, so chips and the
 			// placeholder clear its edge.
-			box := ui.Row().Style(style.Grow(1), style.MinWidth(uikit.WidthField), style.Height(uikit.HeightRow), style.Gap(t.Space(uikit.SpaceXS)), style.Padding(0, t.Space(uikit.SpaceM)), style.Align(style.Center))
+			box := ui.Row().Style(style.Grow(1), style.MinWidth(0), style.Height(uikit.HeightRow), style.Gap(t.Space(uikit.SpaceXS)), style.Padding(0, t.Space(uikit.SpaceM)), style.Align(style.Center))
 			uikit.FieldFace(box).Children(func() {
 				// Chips first, then the input: a condition is narrowed one
 				// token at a time and stays where it was put.
-				ui.Show(see(func() bool { return a.conditionsActive() }), func() {
+				ui.Show(see(conditionsActive), func() {
 					// The strip takes the room its chips need, down to what the
 					// input leaves it; its thumb sits on the field's edge, under
 					// the chips' text rather than over their buttons.
 					ui.ScrollView().Style(style.Direction(style.Horizontal), style.Overflow(style.ScrollX), style.Shrink(1), style.MinWidth(0), style.Height(style.Fill)).ScrollbarInsets(style.Edges{Top: 0, Right: 0, Bottom: -4, Left: 0}).Children(func() {
-						a.captureConditions()
+						a.captureConditions(view)
 					})
 				})
 				// The query field carries its own tokens and completion popup,
 				// so it takes the combobox base rather than the ready-made field.
-				query := bound(&a.query)
+				query := ui.NewSignal(readQuery())
+				ui.Watch(see(readQuery), func(text, _ string) { query.Set(text) })
 				cb := uikit.ComboboxBase(query)
 				// The long placeholder steps down to the short one once the
 				// field is laid out too narrow for it.
-				in := cb.Input.Placeholder(see(a.searchPlaceholder))
+				fieldSize := cb.Input.Element.Size()
+				in := cb.Input.Placeholder(func() string {
+					if fieldSize.Get().Width < uikit.HeightControl*2 {
+						return ""
+					}
+					return searchPlaceholder(fieldSize.Get().Width)
+				})
 				// The chips mount before the input when a condition commits:
 				// its key keeps the field, and the focus in it, across that.
-				in.Element.Key("capture-search-input")
+				in.Element.Key("capture-search-input" + a.captureSearchKey)
 				// The field is what the search shortcut focuses and what a
 				// narrow window measures its placeholder against.
 				in.Ref(&a.search)
+				if a.views.split {
+					focused := ui.NewSignal(false)
+					in.FocusBind(focused, true)
+					ui.Watch(focused.Get, func(on, _ bool) {
+						if on && a.views.activeView() != view {
+							a.focusCaptureView(view)
+							changed()
+						}
+					})
+				}
 				in.Label(locales.SearchHostOrPath())
+				inputMin := see(func() float32 {
+					// An empty input only needs a caret beside a chip in a narrow group.
+					if toolbarWidth() < 440 && conditionsActive() && readQuery() == "" {
+						return uikit.HeightRowAction
+					}
+					return min(120, toolbarWidth()/6)
+				})
 				search := uikit.Tip(in.Element, cmp.Or(a.queryProblem, a.searchProblem, locales.SearchHostAndPathIncluding())).
-					Style(style.Height(uikit.HeightRow), style.Padding(0, t.Space(uikit.SpaceXS)), style.Grow(1), style.MinWidth(min(120, width/6)), style.BorderWidth(0)).
+					Style(style.Height(uikit.HeightRow), style.Padding(0, t.Space(uikit.SpaceXS)), style.Grow(1), style.MinWidth(inputMin), style.BorderWidth(0)).
 					FocusRing(false)
-				search.OnShortcut(0, ui.KeyEscape, act(a.clearQuery))
-				ui.Show(see(func() bool { return a.queryProblem != "" || a.searchProblem != "" }), func() {
+				search.OnShortcut(0, ui.KeyEscape, a.groupAction(view, a.clearQuery))
+				ui.Show(see(func() bool {
+					if a.views.split {
+						return view.queryProblem != "" || view.searchProblem != ""
+					}
+					return a.queryProblem != "" || a.searchProblem != ""
+				}), func() {
 					search.Style(style.TextColor(t.Danger))
 				})
 				// A caret asked for by a chip or another view's handoff lands
@@ -439,7 +479,7 @@ func (a *app) captureToolbar(t *ui.Theme, listWidth float32) {
 				// from the tick, it would land in the old text and be
 				// clamped to its length.
 				ui.Watch(query.Get, func(text string, _ string) {
-					if a.queryCaret == nil {
+					if a.queryCaret == nil || a.views.split && a.views.activeView() != view {
 						return
 					}
 					at := min(*a.queryCaret, utf8.RuneCountInString(text))
@@ -470,11 +510,12 @@ func (a *app) captureToolbar(t *ui.Theme, listWidth float32) {
 					// typed; a choice completes the whole query in place.
 					ui.For(see(func() []queryChoice {
 						caret, _ := in.TextSelection()
-						_, _, prefix := queryTokenAt(a.query, caret)
+						text := readQuery()
+						_, _, prefix := queryTokenAt(text, caret)
 						suggestions := a.querySuggestions(prefix, !cb.Filtering())
 						out := make([]queryChoice, 0, min(len(suggestions), maxQuerySuggestions))
 						for _, suggestion := range suggestions[:min(len(suggestions), maxQuerySuggestions)] {
-							q, at := completeQuery(a.query, caret, suggestion.text)
+							q, at := completeQuery(text, caret, suggestion.text)
 							out = append(out, queryChoice{value: q, caret: at, text: suggestion.text, hint: suggestion.hint})
 						}
 						return out
@@ -491,7 +532,7 @@ func (a *app) captureToolbar(t *ui.Theme, listWidth float32) {
 							uikit.Mono(choice.text).Style(style.TextColor(t.Text), style.SingleLine(true), style.Grow(1))
 							uikit.Meta(choice.hint).Style(style.SingleLine(true))
 						})
-						item.OnClick(act(func() {
+						item.OnClick(a.groupAction(view, func() {
 							a.query = choice.value
 							in.SetTextSelection(choice.caret, choice.caret)
 							if !a.commitQuery(false) {
@@ -500,7 +541,7 @@ func (a *app) captureToolbar(t *ui.Theme, listWidth float32) {
 						}))
 					})
 				})
-				in.OnChange(act(func() {
+				in.OnChange(a.groupAction(view, func() {
 					// The field's signal holds what was typed; the model
 					// follows it on the next tick, after this handler.
 					a.query = query.Peek()
@@ -511,7 +552,7 @@ func (a *app) captureToolbar(t *ui.Theme, listWidth float32) {
 					// the field shows that text, not what was typed.
 					query.Set(a.query)
 				}))
-				in.OnSubmit(act(func() {
+				in.OnSubmit(a.groupAction(view, func() {
 					a.query = query.Peek()
 					a.rememberFilterHistory(a.query)
 					a.commitQuery(true)
@@ -522,38 +563,40 @@ func (a *app) captureToolbar(t *ui.Theme, listWidth float32) {
 				}))
 				// Leaving the field applies what was typed, as Enter does:
 				// once it is gone its text could hold a filter nothing commits.
-				in.OnFocusLeave(act(func() { a.rememberFilterHistory(a.query) }))
+				in.OnFocusLeave(act(func() { a.rememberFilterHistory(readQuery()) }))
 				// A condition typed or brushed after the field was made adds
 				// the way out of all of them.
-				ui.Show(see(a.filtersActive), func() {
-					uikit.RowIconButton(locales.ResetAll(), locales.ResetAllConditions(), closeIcon).OnClick(act(func() { a.views.resetFilters(a) }))
+				ui.Show(see(func() bool { return readQuery() != "" || conditionsActive() }), func() {
+					uikit.RowIconButton(locales.ResetAll(), locales.ResetAllConditions(), closeIcon).OnClick(a.groupAction(view, func() { a.views.resetFilters(a) }))
 				})
 				// The conditions the field cannot spell -- the dialog's own
 				// fields, the time range -- open from the field's end, so the
 				// search is the one way to narrow the list.
-				uikit.RowIconButton(locales.Filters(), locales.StatusHeaderBodyMethodDuration(), filterIcon).OnClick(act(a.openFilter))
+				uikit.RowIconButton(locales.Filters(), locales.StatusHeaderBodyMethodDuration(), filterIcon).OnClick(a.groupAction(view, a.openFilter))
 			})
 			// The strip and its type control are chosen from the bar's width
 			// and the conditions the field holds: either one changes, and the
 			// bar gives the field or the strip its room.
-			ui.Show(see(chipsShown), func() {
-				ui.ScrollView().Style(style.Direction(style.Horizontal), style.Overflow(style.ScrollX), style.Width(chipsWidth), style.Height(uikit.HeightRow)).Children(func() {
-					// Images and HTML live in the menu but remain valid selections.
+			ui.DynamicOn(see(stripCount), func(count int) {
+				if count == 0 {
+					return
+				}
+				ui.Row().Style(style.NoShrink(true), style.Height(uikit.HeightRow)).Children(func() {
 					// The kinds read as tabs over the list: the chosen one is the
 					// tabs' tinted chip, with no track behind them.
-					// Bare: each protocol chip has a count and a short label, which uikit.Segmented does not take.
-					chip := following(func() int { return a.chip }, func(i int) {
-						a.chip = i
-						a.applyFilter()
+					// Bare: the strip uses compact names and full accessible labels.
+					chip := following(readKind, func(index int) {
+						a.focusCaptureView(view)
+						a.chooseKind(index)
 					})
 					segments := ui.SegmentedBase(chip)
 					segments.Group.Label(locales.ProtocolAndContentTypeLabel()).Style(style.Height(uikit.HeightRow), style.Gap(t.Space(uikit.SpaceHair))).Children(func() {
-						for _, name := range captureProtocols {
+						for _, name := range captureKinds[:count] {
 							label := protocolChipLabel(name)
 							// A filter's chosen tab is a neutral face: green is
 							// only for what is selected as data, primary or on.
 							segment := segments.Segment().Label(locales.ProtocolAndContentType(name)).Style(
-								style.Height(uikit.HeightRow), style.Padding(0, t.Space(uikit.SpaceS)),
+								style.Height(uikit.HeightRow), style.Padding(0, t.Space(uikit.SpaceXS)),
 								style.Radius(uikit.RadiusControl), style.Align(style.Center), style.TextColor(t.TextMuted),
 								style.Checked(style.Background(uikit.P.Muted), style.TextColor(t.Text)),
 								style.Pressed(style.Background(t.SurfacePressed)),
@@ -565,15 +608,13 @@ func (a *app) captureToolbar(t *ui.Theme, listWidth float32) {
 					})
 				})
 			})
-			ui.Show(see(typeMenuShown), func() {
-				// The strip cannot show six chips whole: one control carries
-				// the chosen type and opens every kind, so none is lost.
-				active := captureKinds[a.chip]
+			ui.Show(see(func() bool { return stripCount() == 0 && toolbarWidth() >= 440 }), func() {
 				ui.Row().Label(locales.ProtocolAndContentTypeLabel()).Style(style.NoShrink(true)).Children(func() {
-					control := uikit.ToolbarSelect(protocolChipLabel(active), func(m *ui.Menu) {
+					control := uikit.ToolbarSelect(see(func() string { return protocolChipLabel(captureKinds[readKind()]) }), func(m *ui.Menu) {
+						a.focusCaptureView(view)
 						actionMenu(m, a.kindActions(0))
 					})
-					control.Label(locales.ProtocolAndContentType(active))
+					control.Label(see(func() string { return locales.ProtocolAndContentType(captureKinds[readKind()]) }))
 				})
 			})
 			// What the list does with itself sits with the list, as Proxyman's
@@ -583,9 +624,7 @@ func (a *app) captureToolbar(t *ui.Theme, listWidth float32) {
 			// The timeline yields to a condition the field holds, so it is
 			// drawn or dropped as the conditions change: the field keeps
 			// the room the chips need.
-			ui.Show(see(func() bool {
-				return toolbarWidth() >= 760 && !a.captureConditionsBeyondTime() && a.activityDrawn()
-			}), func() {
+			ui.Show(see(showActivity), func() {
 				ui.Row().Key("activity-toolbar").Style(style.Width(activityWidth), style.NoShrink(true)).Children(func() { a.activityInline(compactActivity) })
 			})
 			// Anchor the shortcuts to the actions: the activity strip disappears
@@ -593,7 +632,7 @@ func (a *app) captureToolbar(t *ui.Theme, listWidth float32) {
 			ui.Show(see(func() bool { return toolbarWidth() >= 900 }), func() {
 				a.trafficShortcuts(t)
 			})
-			a.followButton(t)
+			a.followButton(t, showFollowLabel, followLabel)
 			uikit.IconButton(locales.Clear(), locales.ClearRecords(), clearIcon).
 				Disabled(see(func() bool { return len(a.flows) == 0 })).
 				OnClick(act(func() { a.clearOpen = true }))
@@ -612,17 +651,18 @@ func (a *app) captureToolbar(t *ui.Theme, listWidth float32) {
 					a.srv.SetBreak(a.breakOn)
 				}
 			}))
-			uikit.MoreButton(locales.MoreCaptureOptions(), locales.MoreCaptureOptions(), func(m *ui.Menu) { actionMenu(m, a.captureActions()) })
+			uikit.MoreButton(locales.MoreCaptureOptions(), locales.MoreCaptureOptions(), func(m *ui.Menu) {
+				a.focusCaptureView(view)
+				actionMenu(m, a.captureActions(stripCount()))
+			})
 		})
 	})
 	ui.Divider()
 }
 
-// followButton turns Auto-select on or off: while on, the newest request is
-// chosen as it arrives. It is an icon toggle, as Breakpoints is, so the
-// toolbar keeps its room for the traffic; the count of paused arrivals goes
-// in the tip rather than on the button.
-func (a *app) followButton(t *ui.Theme) {
+// Keep the same target under the pointer when following changes. A narrow
+// list keeps the two distinct icons and leaves the explanation to the tip.
+func (a *app) followButton(t *ui.Theme, wide func() bool, labelWidth float32) {
 	tip := func() string {
 		text := locales.AutoSelectOnTip()
 		if !a.following() {
@@ -633,11 +673,22 @@ func (a *app) followButton(t *ui.Theme) {
 		}
 		return text
 	}
-	b := uikit.ToolbarButton(locales.AutoSelect(), "", see(func() bool { return a.following() })).
-		Style(style.Width(uikit.HeightControl), style.Height(uikit.HeightControl), style.Padding(0), style.Justify(style.Center))
+	on := seeing(a.following).Get
+	b := uikit.ToolbarButton(locales.AutoSelect(), "", on).Checked(on).
+		Style(style.MinWidth(uikit.HeightControl), style.NoShrink(true), style.Padding(0, t.Space(uikit.SpaceS)),
+			style.Gap(t.Space(uikit.SpaceXS)), style.Justify(style.Center))
 	uikit.Tip(b, see(tip))
 	b.Children(func() {
-		ui.Icon(followIcon).Style(style.Width(uikit.IconInline), style.Height(uikit.IconInline))
+		ui.DynamicOn(on, func(following bool) {
+			icon, label := trafficIcon, locales.AutoSelectOff()
+			if following {
+				icon, label = followIcon, locales.AutoSelectOn()
+			}
+			ui.Icon(icon).Style(style.Width(uikit.IconInline), style.Height(uikit.IconInline))
+			ui.Show(wide, func() {
+				uikit.Caption(label).Style(style.Width(labelWidth), style.NoWrap(true))
+			})
+		})
 	})
 	b.OnClick(act(func() {
 		a.autoSelect = !a.autoSelect
@@ -651,11 +702,21 @@ func (a *app) followButton(t *ui.Theme) {
 // than adding another toolbar row. Content fields use the view's AND/OR mode;
 // scope conditions always narrow. A chip the query syntax can write turns back
 // into text at the end of the field, so it can be changed and committed again.
-func (a *app) captureConditions() {
+func (a *app) captureConditions(view *captureView) {
 	c := ui.Current()
 	t := ui.Untrack(c.Theme)
+	type chips struct {
+		captureConditions
+		body string
+	}
+	state := seeing(func() chips {
+		conditions, body := a.toolbarConditions(view)
+		s := chips{conditions, body}
+		s.query, s.sort = "", ui.SortOrder{}
+		return s
+	})
 	note := see(func() string {
-		if a.filterAny {
+		if state.Get().any {
 			return locales.ConditionsMatchAny()
 		}
 		return locales.ConditionsMatchAll()
@@ -663,73 +724,68 @@ func (a *app) captureConditions() {
 	uikit.Tip(ui.Row().Style(style.Gap(t.Space(uikit.SpaceXS)), style.Align(style.Center)), note).Children(func() {
 		// The chips change the filter and the clock: a condition removed
 		// must remake the strip, which follows the model.
-		commit := func() {
-			a.views.capture(a)
-			a.applyFilter()
-			changed()
+		commit := func(change func()) func() {
+			return a.groupAction(view, func() {
+				change()
+				a.views.capture(a)
+				a.applyFilter()
+			})
 		}
 		chip := func(label string, clear func()) {
-			uikit.QueryChip(label, nil, func() { clear(); commit() })
+			uikit.QueryChip(label, nil, commit(clear))
 		}
 		// The chips are the conditions, so they are made again when one is
 		// added, changed or removed, as they were drawn each frame before.
-		ui.DynamicOn(see(a.conditionsKey), func(string) {
-			if a.filterAny {
-				uikit.QueryChip(locales.ChipContentOr(), a.openFilter, func() { a.filterAny = false; commit() })
+		ui.DynamicOn(state.Get, func(s chips) {
+			if s.any {
+				uikit.QueryChip(locales.ChipContentOr(), a.groupAction(view, a.openFilter), commit(func() { a.filterAny = false }))
 			}
-			if a.filter != "all" {
-				label := locales.ChipTraffic(trafficScopeName(a.filter))
-				if host, ok := strings.CutPrefix(a.filter, "host:"); ok {
+			if s.filter != "all" {
+				label := locales.ChipTraffic(trafficScopeName(s.filter))
+				if host, ok := strings.CutPrefix(s.filter, "host:"); ok {
 					label = locales.ChipHost(host)
-				} else if client, ok := strings.CutPrefix(a.filter, "client:"); ok {
+				} else if client, ok := strings.CutPrefix(s.filter, "client:"); ok {
 					label = locales.ChipApp(client)
 				}
 				chip(label, func() { a.filter = "all" })
 			}
-			if a.chip != 0 {
-				chip(captureKinds[a.chip], func() { a.chip = 0 })
+			if s.chip != 0 {
+				chip(captureKinds[s.chip], func() { a.chip = 0 })
 			}
-			// The strip writes the brush as the reader drags it: the chip names
-			// the window it keeps, so it is made again when that changes.
-			ui.DynamicOn(see(func() string {
-				if !a.activity.active() {
-					return ""
-				}
-				return a.activity.label()
-			}), func(label string) {
-				if label == "" {
-					return
-				}
-				chip(locales.ChipTime(label), func() { a.activity = activityRange{} })
-			})
+			if s.activity.active() {
+				chip(locales.ChipTime(s.activity.label()), func() { a.activity = activityRange{} })
+			}
+			fields := queryFields{&s.triage, &s.status, &s.header, &s.body}
 			for _, key := range queryKeys {
-				field := key.field(a)
-				if field == nil || *field == "" {
+				value := *key.field(fields)
+				if value == "" {
 					continue
+				}
+				editable := func(text, token string) {
+					clear := func() {
+						field := key.field(a.queryFields())
+						if key.text {
+							*field = removeTextCondition(*field, token)
+						} else {
+							*field = ""
+						}
+					}
+					uikit.QueryChip(text, commit(func() {
+						clear()
+						a.query = strings.TrimSpace(strings.TrimSpace(a.query) + " " + text)
+						a.queryCaret = new(utf8.RuneCountInString(a.query))
+						a.search.Focus()
+					}), commit(clear))
 				}
 				if key.text {
 					// Each condition of a text field is its own chip, so one can be
 					// removed or edited without the others.
-					for _, t := range tokenizeQuery(*field) {
-						text := key.name + ":" + t.raw
-						uikit.QueryChip(text, func() {
-							*field = removeTextCondition(*field, t.raw)
-							a.query = strings.TrimSpace(strings.TrimSpace(a.query) + " " + text)
-							a.queryCaret = new(utf8.RuneCountInString(a.query))
-							commit()
-							a.search.Focus()
-						}, func() { *field = removeTextCondition(*field, t.raw); commit() })
+					for _, token := range tokenizeQuery(value) {
+						editable(key.name+":"+token.raw, token.raw)
 					}
 					continue
 				}
-				text := queryChip(key.name, *field)
-				uikit.QueryChip(text, func() {
-					*field = ""
-					a.query = strings.TrimSpace(strings.TrimSpace(a.query) + " " + text)
-					a.queryCaret = new(utf8.RuneCountInString(a.query))
-					commit()
-					a.search.Focus()
-				}, func() { *field = ""; commit() })
+				editable(queryChip(key.name, value), "")
 			}
 		})
 	})
@@ -741,11 +797,17 @@ func (a *app) conditionsKey() string {
 	var b strings.Builder
 	fmt.Fprintf(&b, "%t|%s|%d|%t|%s|", a.filterAny, a.filter, a.chip, a.activity.active(), a.activity.label())
 	for _, key := range queryKeys {
-		if field := key.field(a); field != nil {
+		if field := key.field(a.queryFields()); field != nil {
 			fmt.Fprintf(&b, "%s=%q;", key.name, *field)
 		}
 	}
 	return b.String()
+}
+
+func (a *app) chooseKind(index int) {
+	a.chip = index
+	a.views.capture(a)
+	a.applyFilter()
 }
 
 // kindActions are the type filters from first on, for the strip's More menu
@@ -754,8 +816,7 @@ func (a *app) kindActions(first int) []action {
 	var actions []action
 	for index := first; index < len(captureKinds); index++ {
 		actions = append(actions, do("capture.kind", optionLabel(captureKinds[index]), func() {
-			a.chip = index
-			a.applyFilter()
+			a.chooseKind(index)
 		}).checked(checkbox(a.chip == index)).in("kinds"))
 	}
 	return actions
@@ -764,7 +825,7 @@ func (a *app) kindActions(first int) []action {
 // captureActions are the capture toolbar's ⋯ menu. Commands already in the
 // registry are looked up by id; only the toolbar's own view choices are built
 // here. The menu keeps its shorter labels for the shared commands.
-func (a *app) captureActions() []action {
+func (a *app) captureActions(shown int) []action {
 	global := a.actions()
 	actions := []action{
 		pick(global, "capture.stop"),
@@ -783,13 +844,9 @@ func (a *app) captureActions() []action {
 	} else {
 		actions = append(actions, pick(global, "capture.split-right").as(locales.OpenSecondCaptureView()))
 	}
-	// The strip shows the first six kinds; the rest, and all of them while
-	// the strip is folded away in a narrow column, are in this menu.
-	first := 6
-	if !a.captureChipsShown {
-		first = 0
-	}
-	actions = append(actions, a.kindActions(first)...)
+	// Keep the resource family together in More, even if some also fit
+	// on the strip. In a split, only this group's width decides.
+	actions = append(actions, a.kindActions(min(6, shown))...)
 	actions = append(actions, pick(global, "capture.filter").as(locales.Filter()).in("filter"))
 	if a.filtersActive() {
 		actions = append(actions, pick(global, "capture.reset-filters").as(locales.ResetAllConditions()).in("filter"))

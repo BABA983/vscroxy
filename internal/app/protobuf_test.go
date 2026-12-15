@@ -289,6 +289,9 @@ func TestProtobufReaderHasOneOwnerWhenRequestAndResponseBothRead(t *testing.T) {
 	a.protobuf.store = filepath.Join(t.TempDir(), "protobuf.pb")
 	a.workbench.layout = "bottom"
 	tt := newTester(t, a.view, 1240, 850)
+	if err := tt.Click(locales.EditRequest()); err != nil {
+		t.Fatal(err)
+	}
 	tt.Frame()
 	d := a.requestDocument
 	if d == nil {
@@ -419,15 +422,7 @@ func TestProtobufInspectorLoadsSchemaAndSelectsMessages(t *testing.T) {
 	if !tt.HasText("1 of 2 messages") || !tt.HasText("alpha") {
 		t.Fatal("incoming traffic reset protobuf search")
 	}
-	// The captured request reads in the document's Body view, read as
-	// protobuf; the reader follows the pane in focus.
-	click("Request pane: Body")
-	click(locales.ReadBodyAs())
-	if err := chooseMenu(tt, "Protobuf"); err != nil {
-		t.Fatal(err)
-	}
-	// Choosing a tab in the request pane gives it the readers: the pane's
-	// title no longer names it.
+	// The captured body detects protobuf without opening an editor.
 	click("Request pane: Headers")
 	click("Request pane: Body")
 	wait("Message type: api.Input")

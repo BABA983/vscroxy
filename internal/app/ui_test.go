@@ -1269,6 +1269,9 @@ func TestCaptureTableScrollsAndKeepsEachViewsPlace(t *testing.T) {
 		t.Fatal(err)
 	}
 	// Editing happens in place: the list keeps its position and follow state.
+	if err := tt.Click("Edit request"); err != nil {
+		t.Fatal(err)
+	}
 	if err := tt.Click("URL"); err != nil {
 		t.Fatal(err)
 	}
@@ -1511,7 +1514,7 @@ func TestCaptureUIUsesOnlyTheRunningListener(t *testing.T) {
 	}
 	a.pending = []capture.Flow{{ID: 1, Method: "GET", Host: "ambient.test"}, {ID: 2, Method: "GET", Host: "editor.test", DebugRun: "run"}}
 	step(tt)
-	if !tt.HasText("Paused") || len(a.flows) != 1 || a.flows[0].id != 2 {
+	if !tt.HasText(locales.RecordingPaused()) || len(a.flows) != 1 || a.flows[0].id != 2 {
 		t.Fatalf("paused recording kept %d flows, want only the editor's send", len(a.flows))
 	}
 	if err := tt.Click("Resume capture"); err != nil {
@@ -2404,6 +2407,9 @@ func TestJSONExpansionSurvivesIncomingTraffic(t *testing.T) {
 		t.Fatal("JSON nodes did not expand and collapse")
 	}
 	// Editing the request keeps the captured response's reader as it was.
+	if err := tt.Click("Edit request"); err != nil {
+		t.Fatal(err)
+	}
 	if err := tt.Click("URL"); err != nil {
 		t.Fatal(err)
 	}
@@ -2529,8 +2535,10 @@ func TestCapturedRequestOpensInItsOwnTabsAndKeepsItsOriginal(t *testing.T) {
 	// The inspector's panes take their sizes on the first frame: click the
 	// row the frame after it.
 	tt.Frame()
-	// The capture is the document: its parts are the pane's own tabs, and
-	// the capture itself is nowhere else to go until it changes.
+	if err := tt.Click("Edit request"); err != nil {
+		t.Fatal(err)
+	}
+	step(tt)
 	if !tt.HasText("Request pane: Headers") || !tt.HasText("Request pane: Auth") {
 		t.Fatalf("a capture did not open in the request's tabs: %q", tt.Texts())
 	}
@@ -2538,7 +2546,7 @@ func TestCapturedRequestOpensInItsOwnTabsAndKeepsItsOriginal(t *testing.T) {
 		t.Fatal(err)
 	}
 	tt.Frame()
-	if tt.HasText("Original") {
+	if slices.Contains(tt.Texts(), "Original") {
 		t.Fatal("an unchanged capture offered its own original")
 	}
 	tt.Key(0, ui.KeyEscape)
@@ -2552,7 +2560,7 @@ func TestCapturedRequestOpensInItsOwnTabsAndKeepsItsOriginal(t *testing.T) {
 		t.Fatal(err)
 	}
 	tt.Frame()
-	if !tt.HasText("Original") {
+	if !slices.Contains(tt.Texts(), "Original") {
 		t.Fatalf("an edited capture has no way back to it: %q", tt.Texts())
 	}
 	if err := chooseMenu(tt, "Original"); err != nil {
@@ -2787,6 +2795,7 @@ func TestCaptureStartsBelowThreeBars(t *testing.T) {
 	a.applyFilter()
 	const height = 800
 	tt := newTester(t, a.view, 1600, height)
+	tt.Frame() // Let the measured table width replace the initial estimate.
 	search, ok := tt.Find("Search host or path")
 	if !ok || search.H != uikit.HeightRow || search.Y < uikit.HeightBar {
 		t.Fatalf("the filter bar's field is not a control under the title bar: %v", search)
@@ -3034,9 +3043,8 @@ func TestInspectorWithoutTheSidebarKeepsItsTabsAndDuration(t *testing.T) {
 	if !ok || !found {
 		t.Fatal("the duration column left the list")
 	}
-	// The column keeps its 112 points: a column the list's edge cuts comes
-	// back narrower than the one the table was built with.
-	if duration.W < 110 {
+	// The right edge must leave the entire timing column visible.
+	if duration.W != uikit.Scaled(92) || duration.X+duration.W > table.X+table.W {
 		t.Fatalf("the duration column was cut to %.0f wide at %.0f, the list ends at %.0f",
 			duration.W, duration.X, table.X+table.W)
 	}
@@ -3101,7 +3109,8 @@ func TestSearchPlaceholderYieldsToANarrowField(t *testing.T) {
 		tt := newTester(t, a.view, float32(tc.width), 800)
 		tt.Frame()
 		tt.Frame()
-		got, field := a.searchPlaceholder(), a.search.Bounds()
+		field := a.search.Bounds()
+		got := searchPlaceholder(field.W)
 		if got != tc.want {
 			t.Errorf("width %d: placeholder %q, want %q (field %+v)", tc.width, got, tc.want, field)
 		}
@@ -3117,10 +3126,13 @@ func TestSearchFieldFillsAnEmptyActivitySlot(t *testing.T) {
 	tt.Frame()
 	tt.Frame()
 	field := a.search.Bounds()
-	chip, ok := tt.Find(locales.ProtocolAndContentType("JSON"))
+	chip, ok := tt.Find(locales.ProtocolAndContentType("HTML"))
+	if media, shown := tt.Find(locales.ProtocolAndContentType("Media")); shown {
+		chip = media
+	}
 	follow, ok2 := tt.Find(locales.AutoSelect())
 	if !ok || !ok2 {
-		t.Fatalf("the JSON chip or Auto-select is not drawn: %v", tt.Texts())
+		t.Fatalf("the resource strip or Auto-select is not drawn: %v", tt.Texts())
 	}
 	if gap := follow.X - (chip.X + chip.W); gap > 24 {
 		t.Errorf("%g points of empty room between the type chips and Auto-select (field %+v); the search field should take it", gap, field)
@@ -3437,19 +3449,25 @@ func TestCaptureTimeLivesInTheFooterCountTip(t *testing.T) {
 	}
 }
 
-// Auto-select is an icon toggle with the accessible name Auto-select. Paused
-// arrivals are described in its tip, not as another always-visible label on
-// the toolbar.
-func TestFooterAutoSelectIsAnIconToggle(t *testing.T) {
+func TestToolbarFollowIsIndependentOfRecording(t *testing.T) {
 	a := workspaceApp()
+	a.workbench.layout = "bottom"
+	a.srv = requestProxy(t)
+	a.autoSelect = true
 	tt := newTester(t, a.view, 1280, 800)
 	tt.Frame()
 	plain, ok := tt.Find("Auto-select")
-	if !ok {
+	if !ok || !tt.Checked("Auto-select") || !tt.HasText(locales.AutoSelectOn()) {
 		t.Fatalf("no Auto-select button: %q", tt.Texts())
+	}
+	if err := tt.Click("Auto-select"); err != nil {
+		t.Fatal(err)
 	}
 	a.newRows = 6
 	step(tt)
+	if tt.Checked("Auto-select") || !tt.HasText(locales.AutoSelectOff()) || !tt.HasText(locales.RecordingState()) {
+		t.Fatalf("stopping follow should leave recording on: %q", tt.Texts())
+	}
 	button, ok := tt.Find("Auto-select")
 	if !ok {
 		t.Fatalf("no Auto-select button with paused arrivals: %q", tt.Texts())
@@ -3459,6 +3477,17 @@ func TestFooterAutoSelectIsAnIconToggle(t *testing.T) {
 	}
 	if tt.HasText("6 new") {
 		t.Fatal("the paused count is still an always-visible run")
+	}
+	if err := tt.Click(locales.PauseCapture()); err != nil {
+		t.Fatal(err)
+	}
+	step(tt)
+	if err := tt.Click("Auto-select"); err != nil {
+		t.Fatal(err)
+	}
+	step(tt)
+	if !tt.Checked("Auto-select") || !tt.HasText(locales.RecordingPaused()) || a.pickedID != 2 {
+		t.Fatal("following should select the latest request without resuming recording")
 	}
 }
 
@@ -4504,7 +4533,7 @@ func TestCaptureDraftComparisonKeepsTheTrafficContextAndLastSend(t *testing.T) {
 		}
 		waitAppSignal(t, a, done, tt.Frame, func() string { return fmt.Sprintf("send did not complete: %v", tt.Texts()) })
 	}
-	// The captured request is the document: edit and send it in place.
+	click("Edit request")
 	edit("URL", upstream.URL+"/items?variant=edited")
 	choosePaneView(t, tt, "Request pane", "Scripts")
 	edit("Pre-request script", `pm.request.headers.upsert("X-Marker", "from-script"); pm.request.body.raw = "sent-body"`)
@@ -6111,6 +6140,7 @@ func TestCaptureRetestSavesCheckedDraftAndKeepsOriginal(t *testing.T) {
 		tt.Type(value)
 	}
 	target := upstream.URL + "/products?page=3"
+	click("Edit request")
 	edit("URL", target)
 	click("Send")
 	waitAppSignal(t, a, func() bool { return a.response != nil && !a.composeWaiting }, tt.Frame, func() string { return "retest did not finish" })
@@ -6217,14 +6247,8 @@ func TestCaptureSelectionSummarizesAndComparesArbitraryRequests(t *testing.T) {
 			t.Fatalf("missing summary %q in %q", want, tt.Texts())
 		}
 	}
-	// Disabled for three requests. The analysis panel's tab reads "Compare
-	// two", so the bulk bar's own "Compare" is pressed where it sits rather
-	// than choosing the tab by name.
-	if button, ok := tt.Find(locales.Compare()); ok {
-		tt.ClickAt(ui.Point{X: button.X + button.W/2, Y: button.Y + button.H/2})
-	}
-	if tt.HasText("Swap sides") {
-		t.Fatal("compared an ambiguous subset of three requests")
+	if tt.HasText("Compare (2)") || !tt.HasText("Replay selected (3)…") {
+		t.Fatal("bulk actions do not reflect the three selected requests")
 	}
 	click("api.example.com/projects")
 	tt.HoldModifiers(ui.Cmd)
@@ -6350,7 +6374,7 @@ func TestBatchReplaySendsChosenRequestsInOrder(t *testing.T) {
 	if !tt.HasText("2 selected") {
 		t.Fatal("bulk actions are not visible beside the table selection")
 	}
-	if err := tt.Click("Replay selected…"); err != nil {
+	if err := tt.Click("Replay selected (2)…"); err != nil {
 		t.Fatal(err)
 	}
 	if !tt.HasText("Replay 2 requests") {
@@ -7109,7 +7133,7 @@ func TestShortInspectorShowsResponseAndRestoresSplit(t *testing.T) {
 	click("Stacked layout")
 	checkColumns := func() {
 		t.Helper()
-		req, resp := a.editorReqPane.Bounds(), a.inspectorRespPane.Bounds()
+		req, resp := a.inspectorReqPane.Bounds(), a.inspectorRespPane.Bounds()
 		if req.W <= 0 || resp.W <= 0 || req.X+req.W > resp.X || req.Y != resp.Y || tt.HasText("Request and response") {
 			t.Fatalf("bottom inspector should show both sides in columns: request %v, response %v", req, resp)
 		}
@@ -7130,6 +7154,14 @@ func TestShortInspectorShowsResponseAndRestoresSplit(t *testing.T) {
 	}
 	click("Response")
 	click("Response pane: Timing")
+	click("Edit request")
+	if !tt.HasText("Request pane: Auth") || !tt.HasText("Send") {
+		t.Fatal("compact edit mode did not open the request fields")
+	}
+	click("Original capture")
+	if !tt.HasText("Response pane: Timing") || a.inspect.tab[1] != resViewTiming || tt.HasText("Send") {
+		t.Fatal("returning to the compact reader lost Timing or kept the editor")
+	}
 	click("Focus inspector")
 	click("Back to list")
 	tt.Resize(1460, 974)
@@ -7471,11 +7503,11 @@ func TestReplayTargetsAndUnavailableActionsAreConsistentAcrossEntries(t *testing
 			if err := tt.RightClick("api.example.com/projects"); err != nil {
 				t.Fatal(err)
 			}
-			if err := chooseMenu(tt, "Advanced replay…"); err != nil {
+			if err := chooseMenu(tt, "Advanced replay (2)…"); err != nil {
 				t.Fatal(err)
 			}
 		case "toolbar":
-			if err := tt.Click("Replay selected…"); err != nil {
+			if err := tt.Click("Replay selected (2)…"); err != nil {
 				t.Fatal(err)
 			}
 		}
@@ -8293,9 +8325,7 @@ func TestHeaderContextFilterUsesEitherSideContainsWithoutLeakingCredentials(t *t
 	// The inspector's panes take their widths from the first layout; a
 	// second frame lays the header cells out to click.
 	tt.Frame()
-	// The capture opens in the editor; its cells carry the same filter menu
-	// the reader offers. Rows are sorted, so X-Api-Key comes first.
-	if err := tt.RightClick("header key 1"); err != nil {
+	if err := tt.RightClick("X-Api-Key"); err != nil {
 		t.Fatal(err)
 	}
 	// Inspect only the menu overlay, not the header value behind it.
@@ -8315,7 +8345,7 @@ func TestHeaderContextFilterUsesEitherSideContainsWithoutLeakingCredentials(t *t
 	a.filterHeader = ""
 	a.applyFilter()
 	step(tt)
-	if err := tt.RightClick("header key 2"); err != nil {
+	if err := tt.RightClick("X-Format"); err != nil {
 		t.Fatal(err)
 	}
 	if err := chooseMenu(tt, "Contains value 2: JSON"); err != nil {

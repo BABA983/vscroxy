@@ -152,15 +152,12 @@ func (a *app) detailBody(t *ui.Theme) {
 		connect bool
 		pane    int
 		doc     *requestDocument
-		// live says the exchange is open as a document rather than read as
-		// the capture: editing it flips the pane from reader to editor.
-		live bool
 	}
 	shape := seeing(func() detailShape {
-		shape := detailShape{chosen: a.chosen.Len(), pane: a.inspect.pane, doc: a.requestDocument}
+		shape := detailShape{chosen: a.chosen.Len(), pane: a.inspect.pane}
 		if f, ok := a.current(); ok {
 			shape.ok, shape.flow, shape.connect = true, f.id, f.kind == "connect"
-			shape.live = a.flowDrafts[f.id] != nil || (a.liveFor == f.id && a.live != nil)
+			shape.doc = a.draftFor(f)
 		}
 		return shape
 	})
@@ -186,7 +183,7 @@ func (a *app) detailBody(t *ui.Theme) {
 			a.connectDetail(t, f)
 			return
 		}
-		d, problem := a.liveDocument(f)
+		d := shape.doc
 		// The first keystroke promotes the live document in place. Only the
 		// header changes; rebuilding the editor here would drop its focus.
 		ui.DynamicOn(seeing(func() *requestDocument { return a.flowDrafts[f.id] }).Get, func(*requestDocument) {
@@ -213,7 +210,6 @@ func (a *app) detailBody(t *ui.Theme) {
 				a.capturedDocument(t, f, d)
 				return
 			}
-			a.capturedReadOnly(t, f, problem)
 			a.splitInspector(f)
 		}
 	})
@@ -382,12 +378,12 @@ func (a *app) splitInspector(f flow) {
 		}
 		percent, reset = &a.inspect.protobufPercent, 25
 	}
-	a.exchangePanes(key, percent, reset, request, response)
+	a.exchangePanes(key, percent, reset, request, response, false)
 }
 
 // Measure the space left after the URL, saved link and capture tools. A short
 // inspector shows one side at a time without writing back a cramped split.
-func (a *app) exchangePanes(key string, percent *float32, reset float32, request, response func()) {
+func (a *app) exchangePanes(key string, percent *float32, reset float32, request, response func(), editing bool) {
 	t := ui.Untrack(ui.Current().Theme)
 	area := ui.Column().Style(s.Grow(1), s.MinHeight(0), s.Width(s.Fill))
 	size := area.Size()
@@ -408,7 +404,12 @@ func (a *app) exchangePanes(key string, percent *float32, reset float32, request
 					split.Limits(ui.SplitLimits{FirstMin: requestPaneMinHeight, SecondMin: responsePaneMinHeight})
 					return
 				}
-				side := ui.NewSignal(1)
+				// Read the response first, but expose the request fields on Edit.
+				initial := 1
+				if editing {
+					initial = 0
+				}
+				side := ui.NewSignal(initial)
 				ui.Row().Style(s.Height(uikit.HeightTabs), s.Align(s.Center), s.Padding(0, t.Space(uikit.SpaceL)), s.NoShrink(true)).Children(func() {
 					uikit.Segmented(side, locales.Request(), locales.Response()).Label(locales.RequestAndResponse())
 					ui.Spacer()
@@ -436,8 +437,7 @@ func shownFormat(a *app, side int) string {
 	return shown
 }
 
-// requestPane is the request of a capture the editor cannot take: its parts
-// as they were recorded, in the same row the editor uses.
+// requestPane reads the recorded request, independent of any edits.
 func (a *app) requestPane(f flow) {
 	t := ui.Current().Theme()
 	pane := ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill), s.MinHeight(requestPaneMinHeight), s.Background(s.Palette.Background), s.Overflow(s.Clip)).Ref(&a.inspectorReqPane)
@@ -803,7 +803,7 @@ func (a *app) requestPaneHeader(t *ui.Theme, selected *int, d *requestDocument, 
 		if len(baseExtra) > 0 {
 			menu = paneMoreWidth()
 		}
-		if roomFor(all, menu).left < 0 {
+		if before != composeTabRaw && roomFor(all, menu).left < 0 {
 			all = slices.DeleteFunc(slices.Clone(all), func(v paneView) bool { return v.view == composeTabRaw })
 			rawHidden = true
 		}
@@ -1351,8 +1351,11 @@ func (a *app) responsePaneHeader(t *ui.Theme, selected *int, sum responseSummary
 	// end, so the status never loses its place and the tabs never run under
 	// it. The slot also keeps the row's gap to the ⋯.
 	hasStatus := sum.title != ""
-	// Only shorten the status when the duration opens a breakdown.
+	// Captures keep Timing visible beside the duration in the side inspector.
 	compactTime := width >= 320 && width < 420 && sum.status != 0 && len(sum.timing.Phases) > 0
+	if selected == &a.inspect.tab[1] && width >= 420 && width < 520 && sum.status != 0 {
+		compactTime = true
+	}
 	showTime := hasStatus && (width >= 420 || compactTime) && sum.duration != ""
 	showSize := hasStatus && width >= 520 && sum.detail != ""
 	showNetwork := hasStatus && width >= 620 && sum.network.HasAny()

@@ -261,15 +261,11 @@ func TestGeneratedCodeCarriesAuthAndEncodedBodies(t *testing.T) {
 
 func TestCaptureCanGenerateCodeWithoutOpeningADraft(t *testing.T) {
 	a := workspaceApp()
-	a.syncDocument()
-	if a.requestDocument == nil {
-		t.Fatal("the selected capture did not open as a request document")
-	}
-	// The commands are built in the window, as its menus and shortcuts read
-	// them; a window is made so the same list can be asked here.
-	newTester(t, a.view, 1280, 800)
-	if x := pick(a.actions(), "request.code"); !x.enabled {
-		t.Fatalf("Generate code is unavailable for a capture: %s", x.why())
+	tt := newTester(t, a.view, 1280, 800)
+	a.runAction("request.code")
+	step(tt)
+	if a.code.view == nil || !strings.Contains(a.code.view.Buffer.String(), a.flows[0].url) || a.requestDocument != nil || a.live != nil {
+		t.Fatal("Generate code must use the recorded request without opening an editor")
 	}
 }
 

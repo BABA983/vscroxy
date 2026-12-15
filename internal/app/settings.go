@@ -64,6 +64,7 @@ type settings struct {
 	// heading toggles, and SidebarPaneHeights the body heights its middle
 	// regions took, by the same ids.
 	SidebarClosed      []string           `json:"sidebarClosed,omitempty"`
+	FavoriteDomains    []string           `json:"favoriteDomains,omitempty"`
 	SidebarPaneHeights map[string]float32 `json:"sidebarPaneHeights,omitempty"`
 	// CustomColumns are the table's added columns, HiddenColumns the IDs of
 	// the built-in ones taken out, and ShownColumns the optional ones put in.
@@ -311,6 +312,7 @@ func sameSettings(x, y settings) bool {
 		x.SidebarHidden == y.SidebarHidden &&
 		x.ShowJSONPath == y.ShowJSONPath &&
 		slices.Equal(x.SidebarClosed, y.SidebarClosed) &&
+		slices.Equal(x.FavoriteDomains, y.FavoriteDomains) &&
 		maps.Equal(x.SidebarPaneHeights, y.SidebarPaneHeights) &&
 		slices.Equal(x.CustomColumns, y.CustomColumns) &&
 		slices.Equal(x.HiddenColumns, y.HiddenColumns) &&

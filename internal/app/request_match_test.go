@@ -228,6 +228,9 @@ func TestCapturedHeaderRhythm(t *testing.T) {
 				a.inspectCapture(a.flows[0].id)
 				a.page = pageLive
 				tt := newTester(t, a.view, float32(width), 760)
+				if err := tt.Click(locales.EditRequest()); err != nil {
+					t.Fatal(err)
+				}
 				tt.Frame()
 				tt.Frame()
 				rows := a.capturedRowHandlesFor(a.live)

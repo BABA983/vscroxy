@@ -601,14 +601,13 @@ func (v *captureViews) rememberMatch(a *app) {
 	}
 }
 
-func (v *captureViews) canRestoreMatch(a *app) bool {
-	view := v.activeView()
+func (view *captureView) canRestoreMatch(now captureConditions) bool {
 	if view == nil {
 		return false
 	}
 	last := view.lastMatch
-	last.sort = a.sort
-	return last.filter != "" && (last != conditionsOf(a) || view.lastBody != view.body)
+	last.sort = now.sort
+	return last.filter != "" && (last != now || view.lastBody != view.body)
 }
 
 func (v *captureViews) restoreMatch(a *app) {
@@ -1113,8 +1112,12 @@ func wholeRunes(b []byte) int {
 // reading, or what it could not read, and whether that is a failure. Empty
 // when there is nothing to say.
 func (v *captureViews) status() (text string, failure bool) {
+	return bodySearchStatus(v.views)
+}
+
+func bodySearchStatus(views []*captureView) (text string, failure bool) {
 	var errors int
-	for _, view := range v.views {
+	for _, view := range views {
 		if s := view.run; s != nil {
 			if done, total := s.progress(); done < total {
 				return locales.SearchingBodies(done, total), false
@@ -1191,9 +1194,13 @@ func (a *app) headerFilterMenu(name string, values []string) func(*ui.Menu) {
 
 // statusDetail says why a body could not be read, for a tooltip.
 func (v *captureViews) statusDetail() string {
+	return bodySearchDetail(v.views)
+}
+
+func bodySearchDetail(views []*captureView) string {
 	var parts []string
 collect:
-	for _, view := range v.views {
+	for _, view := range views {
 		for _, err := range view.cache.errs {
 			parts = append(parts, err)
 			if len(parts) == 3 {
@@ -1353,6 +1360,74 @@ func (v *captureViews) modals(t *ui.Theme, a *app) {
 	v.renameViewModal(t)
 }
 
+// Keep the expression editable as written, including pasted comparisons and
+// compound text queries. Only offer a prefix change for a single operand.
+func filterOperator(value *string, name, fallback string, operators []string) *ui.Signal[string] {
+	compound := func(raw string) bool {
+		return fallback != "" && (strings.HasPrefix(raw, "!") || strings.HasPrefix(raw, "/") || strings.HasPrefix(raw, "^") || len(tokenizeQuery(raw)) > 1)
+	}
+	parts := func(raw string) (string, string) {
+		if compound(raw) {
+			return "", raw
+		}
+		for _, op := range operators {
+			if rest, ok := strings.CutPrefix(raw, op); ok && rest != "" && !strings.ContainsAny(rest[:1], "=~<>") {
+				return op, rest
+			}
+		}
+		return "", raw
+	}
+	op, rest := parts(*value)
+	input := ui.NewSignal(rest)
+	selected := ui.NewSignal(op)
+	def := cmp.Or(fallback, "=")
+	choice := following(func() string {
+		raw := input.Get()
+		if compound(raw) {
+			return ""
+		}
+		if typed, _ := parts(raw); typed != "" {
+			return typed
+		}
+		return cmp.Or(selected.Get(), def)
+	}, func(op string) {
+		_, rest := parts(input.Peek())
+		input.Set(rest)
+		selected.Set(op)
+	})
+	ui.Watch(func() string {
+		raw := input.Get()
+		if raw == "" || compound(raw) {
+			return raw
+		}
+		if typed, _ := parts(raw); typed != "" {
+			return raw
+		}
+		return selected.Get() + raw
+	}, func(expr, _ string) {
+		if *value != expr {
+			*value = expr
+			changed()
+		}
+	})
+	uikit.SelectLabels(choice, operators, func(op string) string {
+		switch op {
+		case "":
+			return locales.Matches()
+		case "~":
+			return locales.Contains()
+		case "=":
+			return locales.Equals()
+		case ">=":
+			return "≥"
+		case "<=":
+			return "≤"
+		}
+		return op
+	}).Label(name+": "+locales.Matches()).Disabled(func() bool { return compound(input.Get()) }).Style(style.MinWidth(0), style.Width(uikit.WidthFieldWide/2))
+	return input
+}
+
 // filterModal narrows the active view by status, header and body, beside the
 // search box which matches the URL. The body is searched in full, on both
 // sides, spilled bodies included.
@@ -1386,77 +1461,72 @@ func (v *captureViews) filterModal(t *ui.Theme, a *app) {
 			}
 			return bad
 		}
-		ui.Column().Style(style.Width(560), style.Gap(t.Space(uikit.SpaceM))).Children(func() {
-			uikit.DialogTitle(locales.FilterNamed(v.label(v.active)))
-			ui.Field(locales.MatchPopulatedFields(), func() {
-				uikit.SelectLabels(bound(&v.editMatch), []string{"All (AND)", "Any (OR)"}, optionLabel).Label(locales.FilterCombination())
-			}).Description(locales.SearchSidebarProtocolAndTime())
-			uikit.Meta(locales.HostAndAppMatchExactly())
-			ui.Row().Style(style.Gap(t.Space(uikit.SpaceL))).Children(func() {
-				ui.Field(locales.HostExactIncludingPort(), func() {
-					uikit.Input(bound(&v.editTriage.Host)).Placeholder("api.example.com").Label(locales.FilterHost())
-				}).Style(style.Grow(1))
-				ui.Field(locales.AppExactName(), func() {
-					uikit.Input(bound(&v.editTriage.Client)).Placeholder(locales.Browser()).Label(locales.FilterApp())
-				}).Style(style.Grow(1))
+		size := ui.Current().Size()
+		ui.Column().Style(style.Width(func() float32 {
+			return min(560, size.Get().Width-2*(uikit.WindowMargin+uikit.DialogPadding))
+		}), style.MaxHeight(func() float32 { return size.Get().Height - 2*(uikit.WindowMargin+uikit.DialogPadding) }), style.Gap(t.Space(uikit.SpaceS))).Children(func() {
+			ui.Row().Style(style.Gap(t.Space(uikit.SpaceM))).Children(func() {
+				title := locales.FilterNamed(v.label(v.active))
+				uikit.Tip(uikit.DialogTitle(title), title).Style(style.Grow(1), style.MinWidth(0), style.SingleLine(true))
+				match := uikit.SelectLabels(bound(&v.editMatch), []string{"All (AND)", "Any (OR)"}, optionLabel).Label(locales.FilterCombination())
+				uikit.Tip(match, locales.MatchPopulatedFields()).Style(style.Width(uikit.WidthPicker), style.NoShrink(true))
 			})
-			ui.Field(locales.GraphqlOperationExactCaseSensitive(), func() {
-				uikit.Input(bound(&v.editTriage.Operation)).Placeholder(locales.Search2()).Label(locales.FilterGraphqlOperation())
-			}).Description(locales.OnlyVerifiedSelectedOperationsMatch())
-			ui.Row().Style(style.Gap(t.Space(uikit.SpaceL))).Children(func() {
-				ui.Field(locales.MethodCommaSeparated(), func() {
-					uikit.Input(bound(&v.editTriage.Method)).Placeholder("GET, POST").Label(locales.FilterMethod())
-				}).Style(style.Grow(1))
-				ui.Field(locales.Color(), func() {
+			issue := seeing(problem)
+			hint := uikit.Meta(func() string { return cmp.Or(issue.Get(), locales.SearchSidebarProtocolAndTime()) })
+			uikit.Tip(hint, locales.HostAndAppMatchExactly()).Style(style.When(func() bool { return issue.Get() != "" }, style.TextColor(t.Danger)))
+			ui.ScrollView().Style(style.Shrink(1), style.MinHeight(0), style.Gap(t.Space(uikit.SpaceXS))).Children(func() {
+				q := &v.editTriage
+				for _, field := range []struct {
+					name, label, op, example string
+					value                    *string
+				}{
+					{locales.Status(), locales.FilterStatus(), locales.Matches(), locales.N4xx5xx(), &v.editStatus},
+					{locales.Method(), locales.FilterMethod(), locales.Matches(), "GET, POST", &q.Method},
+					{locales.Host(), locales.FilterHost(), "=", "api.example.com", &q.Host},
+					{locales.App(), locales.FilterApp(), "=", locales.Browser(), &q.Client},
+					{locales.Header(), locales.Header(), locales.Contains(), "content-type: json", &v.editHeader},
+					{locales.Body(), locales.BodyContains(), locales.Contains(), `"error":`, &v.editBody},
+					{locales.Duration() + " · ms", "Duration (ms)", "", "500", &q.Duration},
+					{locales.ResponseSize() + " (B)", "Response size (bytes)", "", "1024", &q.Size},
+					{locales.Note(), locales.FilterNote(), "~", locales.CaseInsensitiveText(), &q.Note},
+					{locales.GraphqlOperation(), locales.FilterGraphqlOperation(), locales.Equals(), locales.Search2(), &q.Operation},
+				} {
+					ui.Row().Style(style.Gap(t.Space(uikit.SpaceM)), style.NoShrink(true)).Children(func() {
+						label := uikit.Body(field.name).Style(style.Width(uikit.WidthWide/2), style.SingleLine(true))
+						if field.value == &q.Operation {
+							uikit.Tip(label.Label(locales.GraphqlOperationExactCaseSensitive()), locales.OnlyVerifiedSelectedOperationsMatch())
+						}
+						var input *ui.Signal[string]
+						switch field.op {
+						case "":
+							input = filterOperator(field.value, field.name, "", []string{">=", "<=", ">", "<", "="})
+						case "=", "~":
+							input = filterOperator(field.value, field.name, field.op, []string{"=", "~"})
+						default:
+							input = bound(field.value)
+							uikit.Meta(field.op).Style(style.Width(uikit.WidthFieldWide/2), style.Padding(0, t.Space(uikit.SpaceM)))
+						}
+						uikit.Input(input).Placeholder(field.example).Label(field.label).Style(style.Grow(1), style.MinWidth(0))
+						uikit.RowIconButton(locales.QueryRemoveLabel(field.name), locales.RemoveCondition(), closeIcon).
+							Disabled(func() bool { return input.Get() == "" }).OnClick(func() { input.Set("") })
+					})
+				}
+				ui.Row().Style(style.Gap(t.Space(uikit.SpaceM)), style.NoShrink(true)).Children(func() {
+					uikit.Body(locales.Color()).Style(style.Width(uikit.WidthWide / 2))
 					colors := []string{"Any", "Marked"}
 					for _, color := range uikit.MarkColors {
 						colors = append(colors, color.Name)
 					}
-					chosen := ui.NewSignal(cmp.Or(v.editTriage.Color, "Any"))
-					ui.Watch(chosen.Get, func(color, _ string) {
+					chosen := following(func() string { return cmp.Or(q.Color, "Any") }, func(color string) {
 						if color == "Any" {
 							color = ""
 						}
-						if v.editTriage.Color != color {
-							v.editTriage.Color = color
-							changed()
-						}
+						q.Color = color
 					})
-					uikit.SelectLabels(chosen, colors, optionLabel).Label(locales.FilterColor())
-				}).Style(style.Width(150))
-			})
-			ui.Row().Style(style.Gap(t.Space(uikit.SpaceL))).Children(func() {
-				for _, field := range []struct {
-					label string
-					value *string
-				}{
-					{"Duration (ms)", &v.editTriage.Duration}, {"Response size (bytes)", &v.editTriage.Size},
-				} {
-					ui.Field(field.label, func() {
-						uikit.Input(bound(field.value)).Placeholder(">=500").Label(field.label)
-					}).Style(style.Grow(1))
-				}
-			})
-			ui.Row().Style(style.Gap(t.Space(uikit.SpaceL))).Children(func() {
-				ui.Column().Style(style.Grow(1), style.MinWidth(0)).Children(func() {
-					uikit.FormRow(locales.Status(), "", see(problem), func() {
-						uikit.InputState(bound(&v.editStatus), see(func() bool { return problem() != "" })).
-							Placeholder(locales.N4xx5xx()).Label(locales.FilterStatus())
-					})
+					uikit.SelectLabels(chosen, colors, optionLabel).Label(locales.FilterColor()).Style(style.Grow(1))
+					uikit.RowIconButton(locales.QueryRemoveLabel(locales.Color()), locales.RemoveCondition(), closeIcon).
+						Disabled(see(func() bool { return q.Color == "" })).OnClick(act(func() { q.Color = "" }))
 				})
-				ui.Column().Style(style.Grow(1), style.MinWidth(0)).Children(func() {
-					uikit.FormRow(locales.Header(), "", "", func() {
-						uikit.Input(bound(&v.editHeader)).Placeholder("content-type: json")
-					})
-				})
-			})
-			ui.Row().Style(style.Gap(t.Space(uikit.SpaceL))).Children(func() {
-				ui.Field(locales.NoteContains(), func() {
-					uikit.Input(bound(&v.editTriage.Note)).Placeholder(locales.CaseInsensitiveText()).Label(locales.FilterNote())
-				}).Style(style.Grow(1))
-				ui.Field(locales.Body(), func() {
-					uikit.Input(bound(&v.editBody)).Placeholder("\"error\":").Label(locales.BodyContains())
-				}).Style(style.Grow(1))
 			})
 			if note, _ := v.status(); note != "" {
 				uikit.Tip(uikit.Caption(see(func() string { n, _ := v.status(); return n })).Style(style.Dynamic(func() style.Attr {
@@ -1475,8 +1545,14 @@ func (v *captureViews) filterModal(t *ui.Theme, a *app) {
 					v.commitFilter(a)
 					v.filterOpen = false
 				}))
+				ui.Spacer()
+				uikit.SecondaryButton(locales.SaveFilter()).Disabled(func() bool { return issue.Get() != "" }).OnClick(act(func() {
+					v.commitFilter(a)
+					v.filterOpen = false
+					v.openSaved(a)
+				}))
 				uikit.SecondaryButton(locales.Cancel()).OnClick(act(func() { v.filterOpen = false }))
-				uikit.PrimaryButton(locales.Apply()).Disabled(see(func() bool { return problem() != "" })).
+				uikit.PrimaryButton(locales.Apply()).Disabled(func() bool { return issue.Get() != "" }).
 					OnClick(act(func() {
 						v.commitFilter(a)
 						v.filterOpen = false
@@ -1528,7 +1604,10 @@ func (v *captureViews) savedModal(t *ui.Theme, a *app) {
 		}
 	})
 	uikit.Modal(open, locales.SavedCaptureFilters(), func() {
-		ui.Column().Style(style.Width(560), style.Gap(t.Space(uikit.SpaceM))).Children(func() {
+		size := ui.Current().Size()
+		ui.Column().Style(style.Width(func() float32 {
+			return min(560, size.Get().Width-2*(uikit.WindowMargin+uikit.DialogPadding))
+		}), style.Gap(t.Space(uikit.SpaceM))).Children(func() {
 			uikit.DialogTitle(locales.SavedCaptureFilters())
 			uikit.Meta(locales.AFilterKeepsThisView())
 			if len(v.filters) == 0 {

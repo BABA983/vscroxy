@@ -17,16 +17,17 @@ import (
 )
 
 type tally struct {
-	hosts, clients map[string]int
-	paths          map[string]int         // Only the expanded host needs a path index.
-	apps           map[capture.SSLApp]int // executables, by app name and path
-	errors, slow   int
-	pinned         int
-	memory, disk   int64            // estimates, see flow.retained and flow.spilled
-	known          map[int]struct{} // the ids in a.flows
-	replays        map[int][]flow   // replays by the id of their source
-	live           int              // flows this capture recorded, not loaded
-	latest         time.Time        // the newest flow's time; dropping flows never lowers it
+	hosts, clients               map[string]int
+	relatedHosts, relatedClients map[string]int         // Only the two open branches.
+	paths                        map[string]int         // Only the expanded host needs a path index.
+	apps                         map[capture.SSLApp]int // executables, by app name and path
+	errors, slow                 int
+	pinned                       int
+	memory, disk                 int64            // estimates, see flow.retained and flow.spilled
+	known                        map[int]struct{} // the ids in a.flows
+	replays                      map[int][]flow   // replays by the id of their source
+	live                         int              // flows this capture recorded, not loaded
+	latest                       time.Time        // the newest flow's time; dropping flows never lowers it
 	// decrypted lists the ids of live decrypted HTTPS flows in capture order.
 	// Facts survive edits, which remove a flow from the tally and add it back:
 	// an id stays listed and is skipped once it is no longer known, so the
@@ -58,7 +59,10 @@ func (a *app) count(f *flow, sign int) {
 	}
 	t.hosts[f.host] += sign
 	if a.pathsHost != "" && f.host == a.pathsHost {
-		a.countSourcePath(f, sign)
+		a.countHostChildren(f, sign)
+	}
+	if a.expandedClient != "" && f.process == a.expandedClient {
+		a.countClientHost(f, sign)
 	}
 	if f.process != "" {
 		t.clients[f.process] += sign
@@ -109,7 +113,22 @@ func (f *flow) sourcePath() string {
 	return path
 }
 
-func (a *app) countSourcePath(f *flow, sign int) {
+func (a *app) countClientHost(f *flow, sign int) {
+	if f.host != "" {
+		if a.tally.relatedHosts == nil {
+			a.tally.relatedHosts = make(map[string]int)
+		}
+		a.tally.relatedHosts[f.host] += sign
+	}
+}
+
+func (a *app) countHostChildren(f *flow, sign int) {
+	if f.process != "" {
+		if a.tally.relatedClients == nil {
+			a.tally.relatedClients = make(map[string]int)
+		}
+		a.tally.relatedClients[f.process] += sign
+	}
 	path := f.sourcePath()
 	if !strings.HasPrefix(path, "/") || f.kind == "connect" {
 		return
@@ -122,6 +141,7 @@ func (a *app) countSourcePath(f *flow, sign int) {
 
 func (a *app) toggleSourcePaths(host string) {
 	a.tally.paths, a.sourcePaths = nil, nil
+	a.tally.relatedClients, a.relatedClients = nil, nil
 	if a.pathsHost == host {
 		a.pathsHost = ""
 		return
@@ -129,7 +149,22 @@ func (a *app) toggleSourcePaths(host string) {
 	a.pathsHost = host
 	for i := range a.flows {
 		if a.flows[i].host == host {
-			a.countSourcePath(&a.flows[i], 1)
+			a.countHostChildren(&a.flows[i], 1)
+		}
+	}
+	a.listCounts()
+}
+
+func (a *app) toggleSourceDomains(client string) {
+	a.tally.relatedHosts, a.relatedHosts = nil, nil
+	if a.expandedClient == client {
+		a.expandedClient = ""
+		return
+	}
+	a.expandedClient = client
+	for i := range a.flows {
+		if a.flows[i].process == client {
+			a.countClientHost(&a.flows[i], 1)
 		}
 	}
 	a.listCounts()
@@ -153,6 +188,8 @@ func (a *app) listCounts() {
 	a.domains = list(a.tally.hosts, a.domains)
 	a.clients = list(a.tally.clients, a.clients)
 	a.sourcePaths = list(a.tally.paths, a.sourcePaths)
+	a.relatedClients = list(a.tally.relatedClients, a.relatedClients)
+	a.relatedHosts = list(a.tally.relatedHosts, a.relatedHosts)
 	a.clientApps = make(map[string][]capture.SSLApp)
 	for app, n := range a.tally.apps {
 		if n > 0 {

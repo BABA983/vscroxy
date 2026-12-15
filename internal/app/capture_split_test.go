@@ -111,8 +111,12 @@ func TestCaptureGroupsKeepSelectionAndDeleteSeparate(t *testing.T) {
 
 	a.views.focusCaptureGroup(a, 0)
 	a.pickedID, a.chosen = 2, ui.NewSet(2)
+	a.inlineFlow = 2
 	a.views.captureGroupFields(a, view1)
 	a.views.focusCaptureGroup(a, 1)
+	if a.inlineFlow != 0 {
+		t.Fatal("group 2 opened group 1's inline editor")
+	}
 	a.pickedID, a.chosen = 4, ui.NewSet(4)
 	a.views.captureGroupFields(a, view2)
 
@@ -125,6 +129,9 @@ func TestCaptureGroupsKeepSelectionAndDeleteSeparate(t *testing.T) {
 	// Deleting group 1's choice takes the flow from the store both groups
 	// read, but leaves group 2's independent choice exactly as it was.
 	a.views.focusCaptureGroup(a, 0)
+	if a.inlineFlow != 2 {
+		t.Fatal("group 1 lost its inline editor on focus change")
+	}
 	a.deleteFlows(a.selectedFlows())
 	if got := groupChosen(a, 1); !slices.Equal(got, []int{4}) {
 		t.Fatalf("deleting in group 1 changed group 2's choice: %v", got)
@@ -167,6 +174,92 @@ func TestCaptureGroupFocusCommandsAndShortcuts(t *testing.T) {
 	pick(a.actions(), "capture.close-group").run()
 	if a.views.split || a.views.groups[1] != 0 || a.query != "first" {
 		t.Fatalf("close group left split=%v group2=%d query=%q", a.views.split, a.views.groups[1], a.query)
+	}
+}
+
+func TestCaptureSplitSearchAndResetStayInTheirGroup(t *testing.T) {
+	a := splitTestApp(t)
+	tt := newTester(t, a.view, 960, 600)
+	tt.Frame()
+	controls := func(name string) []ui.AccessInfo {
+		var found []ui.AccessInfo
+		for _, info := range tt.AccessAll() {
+			if info.Name == name && info.Bounds.W > 0 {
+				found = append(found, info)
+			}
+		}
+		return found
+	}
+	check := func(left, right string, focus int) {
+		t.Helper()
+		tt.Frame()
+		fields := controls(locales.SearchHostOrPath())
+		if len(fields) != 2 || fields[0].Value != left || fields[1].Value != right || a.views.focus != focus {
+			t.Fatalf("want fields %q, %q and focus %d, got %v and %d", left, right, focus, fields, a.views.focus)
+		}
+	}
+	tt.Key(ui.Cmd, ui.KeyF)
+	tt.Type("health")
+	check("", "health", 1)
+	tt.Key(ui.Cmd|ui.Alt, ui.Key1)
+	tt.Type("missing")
+	check("missing", "health", 0)
+	if len(controls(locales.ShowAllRequests())) != 1 || !slices.ContainsFunc(tt.AccessAll(), func(info ui.AccessInfo) bool {
+		return info.Role == ui.RoleRow && strings.HasPrefix(info.Name, "4 200 GET") && info.Bounds.W > 0
+	}) {
+		t.Fatal("the left group's empty state replaced the matching right group")
+	}
+	tt.Key(ui.Cmd|ui.Alt, ui.KeyRight)
+	tt.Key(ui.Cmd, ui.KeyA)
+	tt.Type("login")
+	check("missing", "login", 1)
+	if err := tt.Click(locales.ShowAllRequests()); err != nil {
+		t.Fatal(err)
+	}
+	check("", "login", 0)
+	right := controls(locales.SearchHostOrPath())[1].Bounds
+	tt.ClickAt(ui.Point{X: right.X + right.W/2, Y: right.Y + right.H/2})
+	check("", "login", 1)
+	tt.Key(ui.Cmd, ui.KeyA)
+	tt.Type("health")
+	check("", "health", 1)
+	tt.Key(ui.Cmd|ui.Alt, ui.KeyLeft)
+	if err := tt.Click(locales.ResetAll()); err != nil {
+		t.Fatal(err)
+	}
+	check("", "", 1)
+}
+
+func TestCaptureSplitSearchChipSurvivesFocusChange(t *testing.T) {
+	a := splitTestApp(t)
+	tt := newTester(t, a.view, 1760, 900)
+	tt.Frame()
+	tt.Key(ui.Cmd, ui.KeyF)
+	tt.Type("status:500 ")
+	tt.Frame()
+	if !slices.Equal(groupIDs(a, 1), []int{3}) {
+		t.Fatal("status chip did not narrow the right group")
+	}
+	tt.Key(ui.Cmd|ui.Alt, ui.Key1)
+	tt.Type("health")
+	tt.Frame()
+	if err := tt.Click(locales.QueryEditLabel("status:500")); err != nil {
+		t.Fatal(err)
+	}
+	tt.Frame()
+	if a.views.focus != 1 || a.query != "status:500" || a.filterStatus != "" || !slices.Equal(groupIDs(a, 0), []int{4}) {
+		t.Fatal("editing the right chip must put it back in the right field and leave the left search intact")
+	}
+	tt.Resize(960, 600)
+	tt.Key(ui.Cmd, ui.KeyF)
+	tt.Key(ui.Cmd, ui.KeyA)
+	tt.Type("status:500 ")
+	step(tt)
+	if err := tt.Click(locales.QueryRemoveLabel("status:500")); err != nil {
+		t.Fatal(err)
+	}
+	if a.filterStatus != "" || !slices.Equal(groupIDs(a, 0), []int{4}) {
+		t.Fatal("removing the narrow group's chip must leave the other group's search intact")
 	}
 }
 
@@ -249,6 +342,7 @@ func TestCaptureSplitAndFiltersSurviveReload(t *testing.T) {
 
 func TestSplitRightAndCloseGroupCommands(t *testing.T) {
 	a := workspaceApp()
+	a.tablePercent, a.protobufTablePercent = 61, 37
 	a.views.init(a, filepath.Join(t.TempDir(), "views.json"))
 	pick(a.actions(), "capture.split-right").run()
 	changed() // the action list reads the model as of a tick
@@ -256,6 +350,10 @@ func TestSplitRightAndCloseGroupCommands(t *testing.T) {
 	if !a.views.split || len(a.views.groupViews()) != 2 {
 		t.Fatal("Split Right did not open two groups")
 	}
+	if a.tablePercent != 61 || a.protobufTablePercent != 37 {
+		t.Fatal("opening a group changed the single-view dividers")
+	}
+	a.views.groupViews()[0].tablePercent = 25
 	if got := pick(a.actions(), "capture.split-right"); got.enabled {
 		t.Fatal("Split Right stayed enabled with two groups")
 	}
@@ -263,6 +361,45 @@ func TestSplitRightAndCloseGroupCommands(t *testing.T) {
 	changed()
 	if a.views.split || len(a.views.groupViews()) != 1 {
 		t.Fatal("Close Group did not leave one group")
+	}
+	if a.tablePercent != 61 || a.protobufTablePercent != 37 {
+		t.Fatal("closing a group changed the single-view dividers")
+	}
+}
+
+func TestNoHiddenSplitDuringSetup(t *testing.T) {
+	a := workspaceApp()
+	a.guide, a.flows = true, nil
+	a.applyFilter()
+	if pick(a.actions(), "capture.split-right").enabled {
+		t.Fatal("the setup guide hides the capture groups")
+	}
+}
+
+func TestNarrowCaptureGroupsKeepBothTypeMenus(t *testing.T) {
+	a := splitTestApp(t)
+	tt := newTester(t, a.view, 960, 600)
+	tt.Frame()
+	if tt.HasText(locales.ProtocolAndContentType("SSE")) {
+		t.Fatal("a group kept the window-wide strip")
+	}
+	var buttons []ui.Rect
+	for _, info := range tt.AccessAll() {
+		if info.Name == locales.MoreCaptureOptions() {
+			buttons = append(buttons, info.Bounds)
+		}
+	}
+	if len(buttons) != 2 || buttons[0].X+buttons[0].W > 590 || buttons[1].X+buttons[1].W > 960 {
+		t.Fatalf("More outside its group: %v", buttons)
+	}
+	for _, button := range buttons {
+		tt.ClickAt(button.Center())
+		tt.Frame()
+		if !tt.HasText("SSE") || !tt.HasText("Images") {
+			t.Fatalf("More at %v lost the folded kinds", button)
+		}
+		tt.Key(0, ui.KeyEscape)
+		tt.Frame()
 	}
 }
 

@@ -119,10 +119,9 @@ func (a *app) columnShown(id string) bool {
 	return !slices.Contains(optionalColumns, id) || slices.Contains(a.shownColumns, id)
 }
 
-// narrowColumns are the columns a narrow list does without: the inspector
-// repeats their numbers.
-var narrowColumns = []string{
-	"size", "captured", "latency", "reqtime", "restime", "ressize", "reqwire", "reqsize", "comment",
+// Default columns that yield to the path unless explicitly requested.
+var columnRoom = map[string]int{
+	"duration": 490, "client": 650, "size": 880, "captured": 960, "remote": 1090,
 }
 
 // maxCustomColumns is how many the table holds; the menu and the dialog say so.
@@ -137,12 +136,13 @@ const headerColumnLimit = 30
 // that expensive.
 const headerScanLimit = 500
 
-// columnsMenu is the table header's menu, shaped like Proxyman's: a check for
-// every column the table can show, the traffic's headers a click away, and a
-// reset back to the default table.
-func (a *app) columnsMenu(m *ui.Menu, id string) { actionMenu(m, a.columnActions(id)) }
-
-func (a *app) columnActions(id string) []action {
+// Check the columns this group actually shows, so a single click can
+// bring back a column that gave way to the path.
+func (a *app) columnActions(id string, cols []ui.TableColumn) []action {
+	toggle := func(id, label string) action {
+		shown := slices.ContainsFunc(cols, func(col ui.TableColumn) bool { return col.ID == id })
+		return do("column.toggle", label, func() { a.setColumnShown(id, !shown) }).checked(checkbox(shown)).in("columns")
+	}
 	var actions []action
 	if cc, ok := a.customColumnAt(id); ok {
 		actions = append(actions, do("column.remove", locales.RemoveColumnNamed(cc.title()), func() {
@@ -153,29 +153,29 @@ func (a *app) columnActions(id string) []action {
 	// under the headings it shows; the URL always stays. The detail columns
 	// sit in the submenus that name what they measure.
 	actions = append(actions,
-		a.columnToggle("id", "#"),
-		a.columnToggle("ssl", locales.Ssl()),
-		a.columnToggle("status", locales.Status()),
-		a.columnToggle("method", locales.Method()),
-		a.columnToggle("host", locales.Host()),
-		a.columnToggle("remote", locales.RemoteIp()),
-		a.columnToggle("client", locales.Client()),
-		a.columnToggle("duration", locales.Duration()),
+		toggle("id", "#"),
+		toggle("ssl", locales.Ssl()),
+		toggle("status", locales.Status()),
+		toggle("method", locales.Method()),
+		toggle("host", locales.Host()),
+		toggle("client", locales.Client()),
+		toggle("remote", locales.RemoteIp()),
+		toggle("duration", locales.Duration()),
 		submenu(locales.Timing(),
-			a.columnToggle("latency", locales.Latency()),
-			a.columnToggle("reqtime", locales.RequestTime()),
-			a.columnToggle("restime", locales.ResponseTime())).in("columns"),
+			toggle("latency", locales.Latency()),
+			toggle("reqtime", locales.RequestTime()),
+			toggle("restime", locales.ResponseTime())).in("columns"),
 		submenu(locales.BodySizes(),
-			a.columnToggle("size", locales.Size()),
-			a.columnToggle("ressize", locales.SizeDecoded()),
-			a.columnToggle("reqwire", locales.RequestSize()),
-			a.columnToggle("reqsize", locales.RequestSizeDecoded())).in("columns"),
-		a.columnToggle("comment", locales.Comment()),
-		a.columnToggle("tools", locales.DebuggingTools()),
-		a.columnToggle("captured", locales.Time()),
+			toggle("size", locales.Size()),
+			toggle("ressize", locales.SizeDecoded()),
+			toggle("reqwire", locales.RequestSize()),
+			toggle("reqsize", locales.RequestSizeDecoded())).in("columns"),
+		toggle("comment", locales.Comment()),
+		toggle("tools", locales.DebuggingTools()),
+		toggle("captured", locales.Time()),
 	)
 	for _, cc := range a.customColumns {
-		actions = append(actions, a.columnToggle(cc.id(), cc.title()))
+		actions = append(actions, toggle(cc.id(), cc.title()))
 	}
 	actions = append(actions,
 		do("capture.add-column", locales.AddColumn(), a.openColumn).in("add"),
@@ -186,19 +186,13 @@ func (a *app) columnActions(id string) []action {
 	return actions
 }
 
-// columnToggle shows or hides one column, checked while the table shows it.
-func (a *app) columnToggle(id, label string) action {
-	shown := a.columnShown(id)
-	return do("column.toggle", label, func() { a.setColumnShown(id, !shown) }).checked(checkbox(shown)).in("columns")
-}
-
 // setColumnShown puts a column in the table or takes it out. A custom column
 // stays defined either way, so its place and width survive.
 func (a *app) setColumnShown(id string, show bool) {
 	optional := slices.Contains(optionalColumns, id)
 	if show {
 		a.hiddenColumns = slices.DeleteFunc(slices.Clone(a.hiddenColumns), func(h string) bool { return h == id })
-		if optional && !slices.Contains(a.shownColumns, id) {
+		if (optional || columnRoom[id] > 0) && !slices.Contains(a.shownColumns, id) {
 			a.shownColumns = append(slices.Clone(a.shownColumns), id)
 		}
 	} else {

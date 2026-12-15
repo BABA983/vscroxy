@@ -166,7 +166,7 @@ func TestSharedMenusFollowRegistry(t *testing.T) {
 			global := a.actions()
 			checkShared(t, s.name, global, flatActions(a.moreActions()),
 				"network.client", "network.devices", "capture.export-csv", "capture.filter", "app.settings")
-			checkShared(t, s.name, global, a.captureActions(),
+			checkShared(t, s.name, global, a.captureActions(0),
 				"capture.stop", "capture.start", "tools.rules", "collection.record", "capture.filter", "edit.undo")
 			if d := a.requestDocument; d != nil {
 				checkShared(t, s.name, global, a.documentActions(d),

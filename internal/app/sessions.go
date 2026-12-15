@@ -58,6 +58,30 @@ type sessionWorkspace struct {
 	comparison           captureAnalysis
 }
 
+func (item *savedSession) savedAt() string {
+	if item.data.Created.IsZero() {
+		return ""
+	}
+	return item.data.Created.Local().Format("2006-01-02 15:04:05")
+}
+
+// Only explicit single-request saves belong in Saved. A whole capture can
+// also contain just one exchange, including in files predating the marker.
+func (s *sessionWorkspace) groups(query string) (requests, history []*savedSession) {
+	q := strings.ToLower(strings.TrimSpace(query))
+	for _, item := range s.items {
+		if q != "" && !strings.Contains(strings.ToLower(item.data.Title), q) && !strings.Contains(item.savedAt(), q) {
+			continue
+		}
+		if item.data.SavedRequest && item.count == 1 {
+			requests = append(requests, item)
+		} else {
+			history = append(history, item)
+		}
+	}
+	return requests, history
+}
+
 func (s *sessionWorkspace) current() *savedSession {
 	for _, item := range s.items {
 		if item.key == s.active {
@@ -96,17 +120,18 @@ func (s *sessionWorkspace) load(dir string) error {
 		}
 		// Flows decode as empty structs: their contents are skipped.
 		var header struct {
-			Version int        `json:"version"`
-			Title   string     `json:"title"`
-			Created time.Time  `json:"created"`
-			Flows   []struct{} `json:"flows"`
+			Version      int        `json:"version"`
+			SavedRequest bool       `json:"savedRequest"`
+			Title        string     `json:"title"`
+			Created      time.Time  `json:"created"`
+			Flows        []struct{} `json:"flows"`
 		}
 		if err := json.Unmarshal(data, &header); err != nil {
 			problem = errors.Join(problem, fmt.Errorf("%s: %w", entry.Name(), err))
 			continue
 		}
 		s.items = append(s.items, &savedSession{key: entry.Name(), path: path, count: len(header.Flows),
-			data: sessionFile{Version: header.Version, Title: header.Title, Created: header.Created}})
+			data: sessionFile{Version: header.Version, SavedRequest: header.SavedRequest, Title: header.Title, Created: header.Created}})
 	}
 	slices.SortStableFunc(s.items, func(a, b *savedSession) int { return b.data.Created.Compare(a.data.Created) })
 	return problem
@@ -303,7 +328,9 @@ func (a *app) keepSession(file sessionFile) {
 func (a *app) saveEvidence(f flow) {
 	// Resolve spill payloads now, before live retention can remove them.
 	file := sessionFrom([]flow{f}, map[int][]frame{f.id: slices.Clone(a.frames[f.id])})
-	file.Title = f.method + " " + f.host + f.path
+	file.SavedRequest = true
+	path, _, _ := strings.Cut(f.path, "?")
+	file.Title = f.method + " " + f.host + path
 	file.Created = time.Now()
 	a.keepSession(file)
 }

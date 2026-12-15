@@ -325,7 +325,8 @@ func snapshotStates(t *testing.T) []snapshot {
 	}
 	// A capture edited in place, as its draft.
 	edited := func(a *app) {
-		a.requestDocument, _ = a.liveDocument(a.flows[0])
+		a.inlineFlow = a.flows[0].id
+		a.requestDocument = a.liveDocument(a.flows[0])
 		a.composeURL += "?page=2"
 		a.composeTab = composeTabParams
 		a.keepLiveDraft()
@@ -844,18 +845,9 @@ func snapshotStates(t *testing.T) []snapshot {
 			tt.Advance(time.Second)
 		}, want: "DNS lookup"},
 		{name: "capture-body-read", setup: func(a *app) {
-			// A capture the editor can take: the Body view reads the draft's
-			// own bytes as the format its content type names.
 			a.flows[0].reqHeader.Set("Content-Type", "application/x-www-form-urlencoded")
 			a.flows[0].reqBody = "tag=first&tag=a+b&plus=%2B&flag"
 			a.inspect.tab[0] = composeTabBody
-		}, act: func(t *testing.T, tt *ui.Tester) {
-			if err := tt.Click(locales.ReadBodyAs()); err != nil {
-				t.Fatal(err)
-			}
-			if err := chooseMenu(tt, "Form"); err != nil {
-				t.Fatal(err)
-			}
 		}, want: "4 form fields · original order"},
 		{name: "capture-guide", setup: func(a *app) {
 			a.flows, a.guide, a.certificate.checked = nil, true, true
@@ -1290,7 +1282,7 @@ func snapshotStates(t *testing.T) []snapshot {
 		{name: "secondary-runs-compare", setup: func(a *app) { snapshotRuns(a); a.experiments.left, a.experiments.tab = 1, 1 }, want: "Old text"},
 		{name: "secondary-runs-variables", setup: func(a *app) { snapshotRuns(a); a.experiments.tab = 5 }, want: "baseUrl"},
 		{name: "secondary-runs-modal", setup: func(a *app) { snapshotRuns(a); a.page = pageLive; a.experiments.open = true }, want: "Experiment result"},
-		{name: "secondary-sessions-empty", setup: func(a *app) { a.page = pageSession }, want: "Open a session file or save evidence from live traffic."},
+		{name: "secondary-sessions-empty", setup: func(a *app) { a.page = pageSession }, want: locales.OpenASessionFileOr()},
 		{name: "secondary-sessions-empty-file", setup: func(a *app) {
 			a.keepSession(sessionFile{Version: 1, Title: "Empty session"})
 		}, want: "This saved session contains no exchanges"},
@@ -2065,7 +2057,7 @@ func snapshotStates(t *testing.T) []snapshot {
 		{name: "inspector-menu", act: click("Inspector options"), menu: "Replay"},
 		{name: "request-menu", setup: draft, act: click("Request options"), menu: "Copy as cURL"},
 		{name: "capture-copy-menu", act: click("Copy as…"), menu: "Markdown table"},
-		{name: "capture-selection-csv", setup: func(a *app) { a.chosen.Add(2) }, act: click("Actions for selected requests"), want: "Export chosen CSV…"},
+		{name: "capture-selection-csv", setup: func(a *app) { a.chosen.Add(2) }, act: click("Actions for selected requests"), want: "Export chosen CSV (2)…"},
 		{name: "collection-folder-menu", setup: func(a *app) {
 			a.page = pageRequest
 			a.requests[0].Examples = []request.Example{{ID: "e", Name: "Two projects", Status: 200, Body: "[]"}}

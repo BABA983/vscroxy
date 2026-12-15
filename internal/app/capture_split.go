@@ -8,6 +8,7 @@ package app
 import (
 	"slices"
 	"strconv"
+	"strings"
 
 	"github.com/baba983/vscroxy/internal/uikit"
 	"github.com/baba983/vscroxy/locales"
@@ -70,8 +71,7 @@ type captureInspectorState struct {
 	mergedFor        [2]string
 	live             *requestDocument
 	liveFor          int
-	liveProblem      string
-	liveLoad         bool
+	inlineFlow       int
 	autoSelect       bool
 	autoSelecting    bool
 	lastPicked       int
@@ -108,7 +108,7 @@ func (s *captureInspectorState) take(a *app) {
 		formattedCode: a.formattedCode, codeFor: a.codeFor,
 		markdownDoc: a.markdownDoc, markdownFor: a.markdownFor,
 		mergedText: a.mergedText, mergedFor: a.mergedFor,
-		live: a.live, liveFor: a.liveFor, liveProblem: a.liveProblem, liveLoad: a.liveLoad,
+		live: a.live, liveFor: a.liveFor, inlineFlow: a.inlineFlow,
 		autoSelect:    a.autoSelect,
 		autoSelecting: a.autoSelecting, lastPicked: a.lastPicked,
 	}
@@ -141,8 +141,7 @@ func (s captureInspectorState) put(a *app) {
 	a.formattedCode, a.codeFor = s.formattedCode, s.codeFor
 	a.markdownDoc, a.markdownFor = s.markdownDoc, s.markdownFor
 	a.mergedText, a.mergedFor = s.mergedText, s.mergedFor
-	a.live, a.liveFor = s.live, s.liveFor
-	a.liveProblem, a.liveLoad = s.liveProblem, s.liveLoad
+	a.live, a.liveFor, a.inlineFlow = s.live, s.liveFor, s.inlineFlow
 	a.autoSelect, a.autoSelecting, a.lastPicked = s.autoSelect, s.autoSelecting, s.lastPicked
 }
 
@@ -206,8 +205,8 @@ func (v *captureViews) bindGroupFields(a *app, view *captureView) {
 	a.queryProblem, a.searchProblem = view.queryProblem, view.searchProblem
 	a.queryCaret, a.queryOpen = view.queryCaret, view.queryOpen
 	a.searchFocused = view.searchFocused
-	a.search, a.tablePercent, a.protobufTablePercent = view.search, view.tablePercent, view.protoPercent
-	a.captureSidePercent = view.sidePercent
+	// Group dividers bind directly to the view. Leave single-view sizes alone.
+	a.search = view.search
 	a.workbench.inspector, a.inspectorReqPane, a.inspectorRespPane = view.inspector, view.inspectorReq, view.inspectorResp
 	a.editorReqPane, a.editorRespPane = view.editorReq, view.editorResp
 	a.visible = view.visible
@@ -336,6 +335,33 @@ func (v *captureViews) focusCaptureGroup(a *app, group int) {
 	v.persistWorkbench(a)
 }
 
+// moveCaptureFocus transfers the keyboard as well as the model. A list
+// click already moved the keyboard, so it only needs focusCaptureGroup.
+func (a *app) moveCaptureFocus(group int) {
+	searching := a.search.Focused()
+	a.views.focusCaptureGroup(a, group)
+	view := a.views.activeView()
+	if searching || !view.list.Valid() || len(a.visible) == 0 {
+		view.search.Focus()
+	} else {
+		view.list.Focus()
+	}
+}
+
+func (a *app) focusCaptureView(view *captureView) {
+	if a.views.split && a.views.activeView() != view {
+		a.views.focusCaptureGroup(a, slices.Index(a.views.groups[:], view.id))
+	}
+}
+
+// A button in the other pane can fire without first focusing its list.
+func (a *app) groupAction(view *captureView, run func()) func() {
+	return act(func() {
+		a.focusCaptureView(view)
+		run()
+	})
+}
+
 func (v *captureViews) index(view *captureView) int {
 	for i, candidate := range v.views {
 		if candidate == view {
@@ -352,7 +378,6 @@ func (v *captureViews) index(view *captureView) int {
 type groupHeaderKey struct{ focused, split bool }
 
 func (v *captureViews) groupHeader(t *ui.Theme, a *app, group int, view *captureView) {
-	name := v.label(v.index(view))
 	// The row's face and what it offers follow which group has the focus,
 	// and whether the window is split at all.
 	ui.DynamicOn(seeing(func() groupHeaderKey {
@@ -365,11 +390,7 @@ func (v *captureViews) groupHeader(t *ui.Theme, a *app, group int, view *capture
 		}
 		row.Children(func() {
 			uikit.Caption(locales.CaptureGroup(group + 1)).Style(style.FontWeight(500))
-			if name != "" {
-				uikit.Meta(name).Style(style.Grow(1), style.SingleLine(true))
-			} else {
-				ui.Box().Style(style.Grow(1))
-			}
+			uikit.Meta(see(func() string { return v.label(v.index(view)) })).Style(style.Grow(1), style.SingleLine(true))
 			if !key.focused {
 				uikit.LinkButton(locales.FocusCaptureGroup(group + 1)).OnClick(act(func() { v.focusCaptureGroup(a, group) }))
 			}
@@ -601,24 +622,25 @@ func (a *app) captureTableRegion() {
 // later width or focus tick rebuilds this group's table for this group, not
 // for whichever group the app's mirrored fields happen to hold then.
 func (a *app) captureTableRegionFor(view *captureView) {
-	c := ui.Current()
+	t := ui.Untrack(ui.Current().Theme)
 	// One list draws from the app's own set, as its table does; only a
 	// split group's list keeps its view's.
 	chosen := a.chosen
 	if a.views.split && view != nil && view.chosen != nil {
 		chosen = view.chosen
 	}
-	ui.Column().Style(style.Width(style.Fill), style.Height(style.Fill)).Children(func() {
+	region := ui.Column().Style(style.Width(style.Fill), style.Height(style.Fill))
+	region.Children(func() {
 		// The bulk bar appears with the second chosen row and goes with it;
 		// Compare needs exactly two.
 		ui.Show(seeing(func() bool { return chosen.Len() > 1 && (!a.views.split || a.views.activeView() == view) }), func() {
-			ui.Row().Style(style.Height(uikit.HeightControl), style.Padding(0, ui.Untrack(c.Theme).Space(uikit.SpaceM)), style.Gap(ui.Untrack(c.Theme).Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
-				uikit.Caption(see(func() string { return locales.SelectedCount(chosen.Len()) })).Style(style.FontWeight(500), style.Grow(1))
+			ui.Row().Style(style.Height(uikit.HeightControl), style.Padding(0, t.Space(uikit.SpaceM)), style.Gap(t.Space(uikit.SpaceS)), style.Align(style.Center), style.Background(uikit.Colors(t).Muted)).Children(func() {
+				uikit.Small(see(func() string { return locales.SelectedCount(chosen.Len()) })).Style(style.FontWeight(600), style.Grow(1))
 				ui.Show(seeing(func() bool { return chosen.Len() == 2 }), func() {
-					uikit.SecondaryButton(locales.Compare()).Disabled(see(func() bool { return !pick(a.actions(), "compare.two").enabled })).
+					uikit.CompactButton(selectionLabel(locales.Compare(), 2)).Disabled(see(func() bool { return !pick(a.actions(), "compare.two").enabled })).
 						OnClick(act(func() { a.runAction("compare.two") }))
 				})
-				uikit.SecondaryButton(locales.ReplaySelected()).Disabled(see(func() bool { return !pick(a.actions(), "flow.replay-advanced").enabled })).
+				uikit.CompactButton(see(func() string { return selectionLabel(locales.ReplaySelected(), chosen.Len()) })).Disabled(see(func() bool { return !pick(a.actions(), "flow.replay-advanced").enabled })).
 					OnClick(act(func() { a.runAction("flow.replay-advanced") }))
 				uikit.MoreMenu(locales.CaptureSelectionActions(), func(m *ui.Menu) {
 					if a.views.split && a.views.activeView() != view {
@@ -626,18 +648,32 @@ func (a *app) captureTableRegionFor(view *captureView) {
 					}
 					actions := a.actions()
 					rows := a.selectedFlows()
-					actionMenu(m, []action{
+					actionMenu(m, selectionActions([]action{
 						pick(actions, "flow.pin"), markSubmenu(actions),
 						do("flow.save-chosen", locales.SaveRequestsEllipsis(len(rows)), func() { a.openCollectionSave(rows) }).in("save"),
-						pick(actions, "capture.export-chosen").in("export"),
-						pick(actions, "capture.export-chosen-csv").in("export"),
-					})
+						pick(actions, "capture.export-chosen").as(locales.ExportSelectedHar()).in("export"),
+						pick(actions, "capture.export-chosen-csv").as(locales.ExportChosenCsv()).in("export"),
+					}, len(rows)))
 				})
-				uikit.LinkButton(locales.ClearSelection()).OnClick(act(func() { chosen.Clear() }))
+				uikit.RowIconButton(locales.ClearSelection(), locales.ClearSelection(), closeIcon).OnClick(act(func() { chosen.Clear() }))
 			})
 		})
-		a.tableFor(view)
+		a.tableFor(view, region.Size())
 	})
+}
+
+func selectionLabel(label string, count int) string {
+	base := strings.TrimSuffix(label, "…")
+	return base + " (" + strconv.Itoa(count) + ")" + label[len(base):]
+}
+
+func selectionActions(actions []action, count int) []action {
+	for i, x := range actions {
+		if x.id != "flow.save-chosen" { // Save already names the number of requests.
+			actions[i].label = selectionLabel(x.label, count)
+		}
+	}
+	return actions
 }
 
 // captureSplitView builds both groups in one pass. One group at a time owns
@@ -670,7 +706,11 @@ func (a *app) captureSplitView(available float32) {
 			v.groupHeader(ui.Untrack(c.Theme), a, group, view)
 			// The list owns the group's width, or its share while the
 			// group's inspector sits beside it.
-			groupWidth := (available - 1) / 2
+			percent := a.workbench.captureGroupPercent
+			if group == 1 {
+				percent = 100 - percent
+			}
+			groupWidth := (available - uikit.HairlineWidth) * percent / 100
 			side := wide && groupWidth >= 800
 			listWidth := groupWidth
 			if side {
@@ -689,14 +729,14 @@ func (a *app) captureSplitView(available float32) {
 			empty := len(a.visible) == 0 && !a.activity.active()
 			switch {
 			case a.inspectorDetached:
-				chrome(0)
+				chrome(groupWidth)
 				table()
 			case empty && len(a.flows) == 0:
 				// A group with no capture at all shows no inspector either;
 				// a split would keep its second pane's minimum width beside
 				// it.
 				a.syncDetail()
-				chrome(0)
+				chrome(groupWidth)
 				table()
 			case side:
 				// The toolbar belongs to the list: the group's inspector
@@ -727,13 +767,13 @@ func (a *app) captureSplitView(available float32) {
 			case !wide:
 				// In a narrow window the group keeps the table readable and
 				// its inspector collapses to the exchange it holds.
-				chrome(0)
+				chrome(groupWidth)
 				ui.Column().Style(style.Width(style.Fill), style.Height(style.Fill), style.MinHeight(0)).Children(func() {
 					table()
-					a.compactCaptureDetail()
+					a.compactCaptureDetail(view)
 				})
 			default:
-				chrome(0)
+				chrome(groupWidth)
 				if view.tablePercent == 0 {
 					view.tablePercent = 44
 				}
@@ -770,14 +810,16 @@ func (a *app) captureSplitView(available float32) {
 
 // compactCaptureDetail names the flow a narrow group inspects. It is a status
 // line, not a second inspector: the full panes come back with the room.
-func (a *app) compactCaptureDetail() {
+func (a *app) compactCaptureDetail(view *captureView) {
 	c := ui.Current()
 	ui.Row().Style(style.Height(uikit.HeightControl), style.Padding(0, ui.Untrack(c.Theme).Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
-		if f, ok := a.current(); ok {
-			uikit.Meta(locales.ReadExchange(f.id) + " · " + f.method + " " + f.host + f.path).Style(style.SingleLine(true))
-		} else {
-			uikit.Meta(locales.NoRequestChosen()).Style(style.SingleLine(true))
-		}
+		uikit.Meta(see(func() string {
+			if view.picked < 0 || view.picked >= len(view.visible) || view.visible[view.picked] >= len(a.flows) {
+				return locales.NoRequestChosen()
+			}
+			f := &a.flows[view.visible[view.picked]]
+			return locales.ReadExchange(f.id) + " · " + f.method + " " + f.host + f.path
+		})).Style(style.SingleLine(true))
 	})
 }
 

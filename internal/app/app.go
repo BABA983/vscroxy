@@ -348,10 +348,9 @@ type app struct {
 	protobufTablePercent float32
 	// captureSearchKey and detailKeySuffix keep the mirrored widgets' ids
 	// apart while each capture group is built in turn.
-	captureSearchKey   string
-	detailKeySuffix    string
-	captureSidePercent float32
-	workbench          desktopWorkbench
+	captureSearchKey string
+	detailKeySuffix  string
+	workbench        desktopWorkbench
 	// tabPicker is the document strip's searchable open-tab list.
 	tabPicker tabPickerState
 	// rightSidebar is the request workspace's third column.
@@ -365,10 +364,13 @@ type app struct {
 	// sourcesApps lists the capture's apps in the sidebar's Sources rather
 	// than its hosts, which a fresh app lists first; sourcesAll shows the
 	// list whole rather than its five busiest.
-	sourcesApps bool
-	sourcesAll  bool
-	pathsHost   string
-	sourcePaths []domain
+	sourcesApps                  bool
+	sourcesAll                   bool
+	pathsHost                    string
+	sourcePaths                  []domain
+	expandedClient               string
+	relatedHosts, relatedClients []domain
+	favoriteDomains              []string
 	// regions are the sidebar's foldable regions and whether each is open,
 	// built on first use from shutRegions, which settings carries.
 	regions     map[string]*ui.Signal[bool]
@@ -393,15 +395,11 @@ type app struct {
 	// cookieBar is the one-row toolbar above a cookie table.
 	cookieBar ui.Element
 	// Captured requests as documents (captured_document.go): the drafts of
-	// edited or sent captures by flow ID, the inspected capture's unchanged
-	// document (or why there is none), and the tab's document to come back
-	// to from LIVE.
-	flowDrafts  map[int]*requestDocument
-	inlineFlow  int // Keep an in-place edit visible only until the reader leaves it.
-	live        *requestDocument
-	liveFor     int
-	liveProblem string
-	liveLoad    bool
+	// edited or sent captures by flow ID and one reusable untouched editor.
+	flowDrafts map[int]*requestDocument
+	inlineFlow int // Keep an in-place edit visible only until the reader leaves it.
+	live       *requestDocument
+	liveFor    int
 	// collectionOpen keeps each saved collection's section open or shut,
 	// by name, the empty name for the requests outside one.
 	collectionOpen collectionFolds
@@ -565,8 +563,6 @@ type app struct {
 	// uiContext is the main window's context once its view runs, for
 	// workers to post model ticks to (invalidate).
 	uiContext atomic.Pointer[ui.Context]
-	// captureTableSize reads the capture table's measured size.
-	captureTableSize sizeReader
 	// tickPosted coalesces the ticks workers ask for into one.
 	tickPosted atomic.Bool
 	// tray is the menu bar icon and its menu; nil when the platform has no
@@ -847,10 +843,7 @@ type app struct {
 	// activityCounts caches the strip's buckets until the rows, its end or
 	// the brush change.
 	activityCounts activityCache
-	// captureChipsShown says the toolbar had room for the protocol strip
-	// this frame; the More menu lists the protocols when it did not.
-	captureChipsShown bool
-	views             captureViews
+	views          captureViews
 	// restoreLastSession is the live "Restore last session" setting. Its
 	// saved pointer is nil when the setting was never written, which means on.
 	restoreLastSession bool
@@ -1311,6 +1304,7 @@ func newApp() *app {
 		}
 		a.showJSONPath = saved.ShowJSONPath
 		a.regions, a.shutRegions = nil, slices.Clone(saved.SidebarClosed)
+		a.favoriteDomains = slices.Clone(saved.FavoriteDomains)
 		a.paneHeights, a.savedHeights = nil, maps.Clone(saved.SidebarPaneHeights)
 		if saved.SideTablePercent > 0 {
 			a.workbench.sidePercent = saved.SideTablePercent
@@ -3282,6 +3276,13 @@ func (a *app) goTo(choice string) {
 		return
 	}
 	a.openPageTab(pageLive, tabOpen{})
+	if host, ok := strings.CutPrefix(choice, "related-host:"); ok {
+		a.filterTriage.Client = textToken(a.expandedClient)
+		choice = "host:" + host
+	} else if client, ok := strings.CutPrefix(choice, "related-client:"); ok {
+		a.filterTriage.Client = textToken(client)
+		choice = "host:" + a.pathsHost
+	}
 	if host, ok := strings.CutPrefix(choice, "host:"); ok {
 		a.filterTriage.Endpoint = ""
 		a.filterTriage.Host = host
@@ -3354,34 +3355,21 @@ func (a *app) paneHeightValues() map[string]float32 {
 	return values
 }
 
-// sourcesBodyHeight is the room the Sources list asks for: its rows, up to
-// the five it shows before the rest, and the row that opens them. An empty
-// list asks for its one hint line. A short window asks for three rows at
-// most, so the collections below keep their room.
-func (a *app) sourcesBodyHeight(windowHeight float32) float32 {
-	rows := len(a.domains)
-	if a.sourcesApps {
-		rows = len(a.clients)
-	}
-	// The initial height survives the first arrivals. Leave room for the
-	// scope note and three sources even when the app starts with no traffic.
-	if rows == 0 {
-		return uikit.HeightRow * 4
-	}
-	n := min(rows, sourcesShown)
-	if rows > sourcesShown {
-		n++
-	}
+// The pane keeps its initial height as traffic arrives. Reserve room for
+// an open branch even when the window starts with an empty capture.
+func sourcesBodyHeight(windowHeight float32) float32 {
 	if windowHeight > 0 && windowHeight < 700 {
-		n = min(n, 3)
+		return 3 * uikit.HeightRow
 	}
-	return float32(n) * uikit.HeightRow
+	if windowHeight >= 800 {
+		return 8 * uikit.HeightRow
+	}
+	return (sourcesShown + 1) * uikit.HeightRow
 }
 
-// sessionsBodyHeight is the room the sessions ask for: up to six rows and
-// the row that opens a session file, or two rows in a short window.
+// Reserve both file actions even before the first save.
 func (a *app) sessionsBodyHeight(windowHeight float32) float32 {
-	n := min(len(a.sessions.items), 6) + 1
+	n := min(len(a.sessions.items), 6) + 2
 	if windowHeight > 0 && windowHeight < 700 {
 		n = min(n, 2)
 	}
@@ -3513,8 +3501,8 @@ func (a *app) sidebarPanes(t *ui.Theme) {
 	// The default heights are read once, as the regions are made: a window
 	// that grows or shrinks keeps the heights the reader has.
 	searchHeight := uikit.HeightSearchField + 2*t.Space(uikit.SpaceXS)
-	sources := a.sourcesBodyHeight(size.Peek().Height) + searchHeight
-	sessions := a.sessionsBodyHeight(size.Peek().Height)
+	sources := sourcesBodyHeight(size.Peek().Height) + searchHeight
+	sessions := a.sessionsBodyHeight(size.Peek().Height) + searchHeight
 	panes := []uikit.SidebarPane{
 		{
 			ID: "sources", Title: locales.Sources(), Open: a.regionOpen("sources"),
@@ -3524,7 +3512,7 @@ func (a *app) sidebarPanes(t *ui.Theme) {
 		},
 		{
 			ID: "sessions", Title: locales.Sessions(), Open: a.regionOpen("sessions"),
-			Height: a.paneHeight("sessions", sessions), Default: sessions, Min: uikit.HeightRow,
+			Height: a.paneHeight("sessions", sessions), Default: sessions, Min: searchHeight + uikit.HeightRow,
 			Body: func() { a.sessionsPane(t) },
 		},
 	}
@@ -3565,15 +3553,44 @@ func (a *app) sourcesPane(t *ui.Theme) {
 		})
 	})
 	uikit.SidebarList("sources-region", locales.Sources(), bound(&a.sidebarChoice), act1(a.goTo), func() {
-		list := ui.ScrollView().Style(style.Grow(1), style.MinHeight(0)).Children(func() { a.sourcesRows(t, query) })
+		bar := uikit.OverlayScrollbar(t)
+		list := ui.ScrollView().ScrollbarStyle(bar).Style(style.Grow(1), style.MinHeight(0), style.PaddingEnd(bar.TrackWidth)).Children(func() { a.sourcesRows(t, query) })
 		ui.Watch(query.Get, func(string, string) { list.ScrollTo(0, 0) })
+		ui.Watch(see(func() bool { return a.sourcesApps }), func(bool, bool) { list.ScrollTo(0, 0) })
 	}).Style(style.Grow(1), style.MinHeight(0))
 }
 
 // sessionsPane is the sessions kept beyond live traffic, inside its region.
 func (a *app) sessionsPane(t *ui.Theme) {
+	query := ui.NewSignal("")
+	ui.Show(see(func() bool { return len(a.sessions.items) > 0 }), func() {
+		ui.Row().Style(style.Align(style.Center), style.NoShrink(true), style.Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceL))).Children(func() {
+			field, input := uikit.SearchFieldInput(query, locales.SearchSessions(), locales.SearchSessions(), true)
+			field.Style(style.Grow(1), style.MinWidth(0))
+			clearQuery := func() { query.Set(""); input.Focus() }
+			input.OnShortcut(0, ui.KeyEscape, clearQuery)
+			input.OnShortcut(0, ui.KeyEnter, act(func() {
+				requests, history := a.sessions.groups(query.Peek())
+				if len(requests) > 0 {
+					a.selectSession(requests[0].key)
+				} else if len(history) > 0 {
+					a.selectSession(history[0].key)
+				}
+			}))
+			ui.Show(func() bool { return query.Get() != "" }, func() {
+				uikit.RowIconButton(locales.ClearSessionSearch(), locales.ClearSessionSearch(), closeIcon).OnClick(clearQuery)
+			})
+		})
+	})
 	uikit.SidebarList("sessions-region", locales.Sessions(), bound(&a.sidebarChoice), act1(a.goTo), func() {
-		ui.ScrollView().Style(style.Grow(1), style.MinHeight(0)).Children(func() { a.sessionsRows(t) })
+		list := ui.ScrollView().Style(style.Grow(1), style.MinHeight(0)).Children(func() { a.sessionsRows(t, query) })
+		ui.Watch(query.Get, func(string, string) { list.ScrollTo(0, 0) })
+		ui.Watch(see(func() int { return len(a.sessions.items) }), func(n, prev int) {
+			if n > prev || n == 0 {
+				query.Set("")
+				list.ScrollTo(0, 0)
+			}
+		})
 	}).Style(style.Grow(1), style.MinHeight(0))
 }
 
@@ -3694,22 +3711,52 @@ func (a *app) collectionsEmptyState(t *ui.Theme) {
 // sessionsRows are the sessions kept beyond live traffic, each opening the
 // requests it holds, and the way to open a session file. They are rows of the
 // traffic region's list, so the keys move through them with the rest.
-func (a *app) sessionsRows(t *ui.Theme) {
-	sessions := see(func() []*savedSession { return a.sessions.items })
-	ui.For(sessions, func(s *savedSession) string { return s.key }, func(s *savedSession) {
-		id := "session:" + s.key
-		uikit.ContextMenu(uikit.SidebarItem(id, clockIcon, s.data.Title, see(func() bool { return a.sidebarChoice == id }), see(func() bool { return !a.windowBehind })),
-			func(m *ui.Menu) {
-				actionMenu(m, []action{do("session.delete", locales.DeleteSession()+"…", func() { a.confirmDeleteSession(s) }).in("danger")})
-			}).Children(func() {
-			uikit.Meta(fmt.Sprint(s.count)).Style(style.FontFeatures("tnum"))
-		})
+func (a *app) sessionsRows(t *ui.Theme, query *ui.Signal[string]) {
+	type sessionGroups struct{ requests, history []*savedSession }
+	groups := seeing(func() *sessionGroups {
+		requests, history := a.sessions.groups(query.Get())
+		return &sessionGroups{requests, history}
 	})
+	for _, group := range []struct {
+		request bool
+		label   string
+		icon    *ui.SVG
+	}{{true, locales.SavedExchanges(), lucide.Bookmark()}, {false, locales.SessionHistory(), clockIcon}} {
+		matches := func() []*savedSession {
+			if group.request {
+				return groups.Get().requests
+			}
+			return groups.Get().history
+		}
+		ui.Show(func() bool { return len(matches()) > 0 }, func() {
+			uikit.Caption(group.label).Style(style.Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceL)))
+			ui.For(matches, func(s *savedSession) string { return s.key + "\x00" + s.data.Title }, func(s *savedSession) {
+				id := "session:" + s.key
+				title := cmp.Or(s.data.Title, locales.Session())
+				chosen := see(func() bool { return a.page == pageSession && a.sessions.active == s.key })
+				row := uikit.SidebarItem(id, group.icon, title, chosen, see(func() bool { return !a.windowBehind }))
+				uikit.Tip(row, strings.TrimSpace(title+"\n"+s.savedAt()))
+				uikit.ContextMenu(row, func(m *ui.Menu) {
+					actionMenu(m, []action{do("session.delete", locales.DeleteSession(), func() { a.confirmDeleteSession(s) }).in("danger")})
+				}).Children(func() {
+					if !group.request {
+						uikit.Meta(strconv.Itoa(s.count)).Style(style.FontFeatures("tnum"))
+					}
+				})
+			})
+		})
+	}
+	ui.Show(func() bool {
+		g := groups.Get()
+		return strings.TrimSpace(query.Get()) != "" && len(g.requests)+len(g.history) == 0
+	}, func() { uikit.Hint(locales.NoMatches()).Style(style.Padding(t.Space(uikit.SpaceL))) })
+	ui.Divider()
 	uikit.SidebarButton(locales.OpenSession(), locales.OpenHistoricalSessionFilesWithout(), clockIcon, false).Style(style.TextColor(uikit.P.MutedForeground)).OnClick(act(a.openSession))
 	ui.DynamicOn(see(func() bool { return len(a.flows) > 0 }), func(enabled bool) {
 		save := a.sessionSaveAction()
-		uikit.SidebarButton(save.label, save.hint(), saveIcon, false).Style(style.TextColor(uikit.P.MutedForeground)).Disabled(!enabled).OnClick(act(save.run))
+		uikit.SidebarButton(save.label, save.hint()+"\n"+locales.SessionPrivacy(), saveIcon, false).Style(style.TextColor(uikit.P.MutedForeground)).Disabled(!enabled).OnClick(act(save.run))
 	})
+	uikit.Meta(locales.SessionPrivacy()).Style(style.Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceL)))
 }
 
 // trafficRows are the scopes the traffic list narrows to, each with what it
@@ -3728,7 +3775,11 @@ func (a *app) trafficRows() {
 		{"overview", overviewIcon, locales.Overview(), nil},
 	}
 	for _, row := range rows {
-		uikit.SidebarItem(row.id, row.icon, row.label, see(func() bool { return a.sidebarChoice == row.id }), see(func() bool { return !a.windowBehind })).Children(func() {
+		item := uikit.SidebarItem(row.id, row.icon, row.label, see(func() bool { return a.sidebarChoice == row.id }), see(func() bool { return !a.windowBehind }))
+		if row.id == "pinned" {
+			uikit.Tip(item, locales.PinScope())
+		}
+		item.Children(func() {
 			if row.count == nil {
 				return
 			}
@@ -3761,6 +3812,26 @@ func (a *app) sourceMatches(query string) []domain {
 	}
 	q := strings.ToLower(strings.TrimSpace(query))
 	if q == "" {
+		// Keep search (including Enter's first match) in traffic order.
+		if !a.sourcesApps && len(a.favoriteDomains) > 0 {
+			var ordered []domain
+			seen := make(map[string]bool, len(a.favoriteDomains))
+			for _, host := range a.favoriteDomains {
+				if n := a.tally.hosts[host]; n > 0 && !seen[host] {
+					seen[host] = true
+					ordered = append(ordered, domain{name: host, n: n})
+				}
+			}
+			for _, d := range list {
+				if !seen[d.name] {
+					ordered = append(ordered, d)
+				}
+				if !a.sourcesAll && len(ordered) >= sourcesShown {
+					break
+				}
+			}
+			list = ordered
+		}
 		if !a.sourcesAll && len(list) > sourcesShown {
 			return list[:sourcesShown]
 		}
@@ -3798,22 +3869,40 @@ func (a *app) sourcesRows(t *ui.Theme, query *ui.Signal[string]) {
 		}
 		return "host:" + d.name
 	}, func(d domain) {
-		if a.sourcesApps {
-			a.clientRow(d)
-		} else {
-			expanded := see(func() bool { return a.pathsHost == d.name })
-			ui.Row().Style(style.Align(style.Center), style.NoShrink(true)).Children(func() {
-				ui.DynamicOn(expanded, func(open bool) {
-					label, icon := locales.ExpandSourcePaths(d.name), statusMoreIcon
-					if open {
-						label, icon = locales.CollapseSourcePaths(d.name), chevronIcon
-					}
-					uikit.RowIconButton(label, label, icon).OnClick(act(func() { a.toggleSourcePaths(d.name) }))
-				})
-				a.hostRow(d)
-			})
-			ui.Show(expanded, func() { a.sourcePathRows(t, d.name) })
+		apps := a.sourcesApps
+		branch, toggle := &a.pathsHost, a.toggleSourcePaths
+		show, hide := locales.ExpandSourcePaths, locales.CollapseSourcePaths
+		if apps {
+			branch, toggle = &a.expandedClient, a.toggleSourceDomains
+			show, hide = locales.ExpandSourceDomains, locales.CollapseSourceDomains
 		}
+		expanded := see(func() bool { return *branch == d.name })
+		ui.Row().Style(style.Align(style.Center), style.NoShrink(true)).Children(func() {
+			ui.DynamicOn(expanded, func(open bool) {
+				label, icon := show(d.name), statusMoreIcon
+				if open {
+					label, icon = hide(d.name), chevronIcon
+				}
+				uikit.RowIconButton(label, label, icon).OnClick(act(func() { toggle(d.name) }))
+			})
+			if apps {
+				a.clientRow(d)
+			} else {
+				a.hostRow(d)
+				a.favoriteDomainButton(d.name)
+			}
+		})
+		ui.Show(expanded, func() {
+			ui.Row().Style(style.NoShrink(true), style.Align(style.Stretch), style.MarginStart(uikit.HeightRowAction+t.Space(uikit.SpaceXL))).Children(func() {
+				ui.Box().Style(style.Width(uikit.HairlineWidth), style.Background(uikit.P.Border))
+				ui.Column().Style(style.Grow(1), style.MinWidth(0)).Children(func() {
+					a.relatedSourceRows(t, apps, d.name)
+					if !apps {
+						a.sourcePathRows(t, d.name)
+					}
+				})
+			})
+		})
 	})
 	ui.Show(seeing(func() bool {
 		n := len(a.domains)
@@ -3826,12 +3915,58 @@ func (a *app) sourcesRows(t *ui.Theme, query *ui.Signal[string]) {
 	})
 }
 
+func (a *app) favoriteDomainButton(host string) {
+	ui.DynamicOn(see(func() bool { return slices.Contains(a.favoriteDomains, host) }), func(saved bool) {
+		label, star := locales.FavoriteDomain(host), "☆"
+		if saved {
+			label, star = locales.UnfavoriteDomain(host), "★"
+		}
+		uikit.ToolbarButton(label, label, false).Style(style.Width(uikit.HeightRowAction), style.Height(uikit.HeightRowAction), style.Padding(0), style.Justify(style.Center)).Children(func() {
+			ui.Text(star)
+		}).OnClick(act(func() {
+			if saved {
+				a.favoriteDomains = slices.DeleteFunc(a.favoriteDomains, func(s string) bool { return s == host })
+			} else {
+				a.favoriteDomains = slices.Insert(a.favoriteDomains, 0, host)
+			}
+		}))
+	})
+}
+
+func (a *app) relatedSourceRows(t *ui.Theme, apps bool, parent string) {
+	rows, counts := &a.relatedClients, &a.tally.relatedClients
+	prefix, icon, more := "related-client:", appIcon, locales.MoreRelatedApps()
+	if apps {
+		rows, counts = &a.relatedHosts, &a.tally.relatedHosts
+		prefix, icon, more = "related-host:", globeIcon, locales.MoreRelatedDomains()
+		ui.Show(see(func() bool { return len(*rows) == 0 }), func() {
+			uikit.Hint(locales.NoRelatedDomains()).Style(style.MarginStart(t.Space(uikit.SpaceL)))
+		})
+	}
+	const page = 5
+	limit := ui.NewSignal(page)
+	ui.For(see(func() []domain { return (*rows)[:min(limit.Get(), len(*rows))] }), func(d domain) string { return d.name }, func(d domain) {
+		host, client := parent, d.name
+		if apps {
+			host, client = d.name, parent
+		}
+		chosen := see(func() bool { return a.filterTriage.Host == host && a.filterTriage.Client == textToken(client) })
+		row := uikit.SidebarItem(prefix+d.name, icon, d.name, chosen, see(func() bool { return !a.windowBehind }))
+		uikit.Tip(row.Level(2), client+" → "+host).Children(func() {
+			uikit.Meta(see(func() string { return strconv.Itoa((*counts)[d.name]) })).Style(style.FontFeatures("tnum"))
+		})
+	})
+	ui.Show(see(func() bool { return len(*rows) > limit.Get() }), func() {
+		uikit.LinkButton(more).OnClick(func() { limit.Set(limit.Peek() + page) })
+	})
+}
+
 func (a *app) sourcePathRows(t *ui.Theme, host string) {
 	const page = 8
 	limit := ui.NewSignal(page)
 	paths := see(func() []domain { return a.sourcePaths })
 	ui.Show(see(func() bool { return len(a.sourcePaths) == 0 }), func() {
-		uikit.Hint(locales.NoHttpEndpointsYet()).Style(style.MarginStart(t.Space(uikit.Space3XL)))
+		uikit.Hint(locales.NoHttpEndpointsYet()).Style(style.MarginStart(t.Space(uikit.SpaceL)))
 	})
 	ui.For(func() []domain {
 		rows := paths()
@@ -3840,7 +3975,7 @@ func (a *app) sourcePathRows(t *ui.Theme, host string) {
 		endpoint := host + d.name
 		chosen := see(func() bool { return a.filterTriage.Endpoint == endpoint })
 		row := uikit.SidebarItem("endpoint:"+endpoint, lucide.Route(), d.name, chosen, see(func() bool { return !a.windowBehind }))
-		uikit.Tip(row.Level(2).Style(style.MarginStart(uikit.HeightRowAction+t.Space(uikit.SpaceXL))), endpoint).Children(func() {
+		uikit.Tip(row.Level(2), endpoint).Children(func() {
 			uikit.Meta(see(func() string { return strconv.Itoa(a.tally.paths[d.name]) })).Style(style.FontFeatures("tnum"))
 		})
 	})
@@ -3853,8 +3988,15 @@ func (a *app) sourcePathRows(t *ui.Theme, host string) {
 // its menu makes a collection, a recording or a DNS mapping from it.
 func (a *app) hostRow(d domain) {
 	id := "host:" + d.name
-	row := uikit.SidebarItem(id, globeIcon, d.name, see(func() bool { return a.sidebarChoice == id }), see(func() bool { return !a.windowBehind }))
-	uikit.ContextMenu(uikit.Tip(row.Style(style.Grow(1), style.MinWidth(0)), d.name), func(m *ui.Menu) {
+	chosen := see(func() bool { return a.filterTriage.Host == textToken(d.name) })
+	row := uikit.SidebarItem(id, globeIcon, d.name, chosen, see(func() bool { return !a.windowBehind }))
+	tip := func() string {
+		if chosen() {
+			return d.name + " · " + locales.HostFilterIsActiveRemove()
+		}
+		return d.name
+	}
+	uikit.ContextMenu(uikit.Tip(row.Style(style.Grow(1), style.MinWidth(0)), tip), func(m *ui.Menu) {
 		actionMenu(m, []action{
 			a.decryptHostAction(d.name),
 			do("collection.from-host", locales.CreateCollection(), func() { a.openCollectionWizard(a.collectionScope(d.name, "")) }).in("edit"),
@@ -3862,9 +4004,6 @@ func (a *app) hostRow(d domain) {
 			do("dns.map-host", locales.MapThisHost(), func() { a.openDNSRule(hostOnly(d.name), "") }).in("edit"),
 		})
 	}).Children(func() {
-		ui.Show(seeing(func() bool { return a.filterTriage.Host == textToken(d.name) }), func() {
-			uikit.Tip(uikit.Caption("✓").Style(style.TextColor(style.Palette.Accent)), locales.HostFilterIsActiveRemove())
-		})
 		uikit.Meta(see(func() string { return strconv.Itoa(a.tally.hosts[d.name]) })).Style(style.FontFeatures("tnum"))
 	})
 }
@@ -3886,7 +4025,7 @@ func firstAppPath(apps []capture.SSLApp) string {
 func (a *app) clientRow(d domain) {
 	apps := a.capturedApps(d.name)
 	id := "client:" + d.name
-	chosen := see(func() bool { return a.sidebarChoice == id })
+	chosen := see(func() bool { return a.filterTriage.Client == textToken(d.name) })
 	active := see(func() bool { return !a.windowBehind })
 	// An app has its own icon: the row shows it where a host has its dot.
 	row := ui.Element{}
@@ -3900,11 +4039,14 @@ func (a *app) clientRow(d domain) {
 		// an anonymous dot; a dot says nothing about what the row is.
 		row = uikit.SidebarItem(id, appIcon, d.name, chosen, active)
 	}
-	uikit.ContextMenu(row, func(m *ui.Menu) { actionMenu(m, a.clientActions(d.name, apps)) }).
+	tip := func() string {
+		if chosen() {
+			return d.name + " · " + locales.AppFilterIsActiveRemove()
+		}
+		return d.name
+	}
+	uikit.ContextMenu(uikit.Tip(row.Style(style.Grow(1), style.MinWidth(0)), tip), func(m *ui.Menu) { actionMenu(m, a.clientActions(d.name, apps)) }).
 		Children(func() {
-			ui.Show(seeing(func() bool { return a.filterTriage.Client == textToken(d.name) }), func() {
-				uikit.Tip(uikit.Caption("✓").Style(style.TextColor(style.Palette.Accent)), locales.AppFilterIsActiveRemove())
-			})
 			// An exact executable rule marks the row as inspected.
 			if slices.ContainsFunc(apps, func(app capture.SSLApp) bool { return a.appInspectionEnabled(app.Path) }) {
 				uikit.Tip(ui.Icon(lockIcon).Style(style.Width(uikit.IconInline), style.Height(uikit.IconInline)), locales.AnExactExecutableRuleIs())
@@ -4020,27 +4162,47 @@ func captureCard(f flow) uikit.HoverCard {
 	return uikit.NewHoverCard(title, strings.Join(meta, " · "), rows)
 }
 
-// emptyCaptureKey is everything emptyCapture shows.
-func (a *app) emptyCaptureKey() string {
-	note, failure := a.views.status()
-	addr := ""
-	running := a.srv != nil && a.srv.Running()
-	if running {
-		addr = a.srv.Addr()
+type emptyCaptureKey struct {
+	count                                          int
+	problem, note, detail, addr, err               string
+	failure, restore, running, unavailable, paused bool
+}
+
+func (a *app) emptyCaptureState(view *captureView) emptyCaptureKey {
+	key := emptyCaptureKey{count: len(a.flows), problem: a.searchProblem, err: a.errText,
+		unavailable: a.srv == nil, running: a.srv != nil && a.srv.Running(), paused: a.recordingPaused}
+	if key.running {
+		key.addr = a.srv.Addr()
 	}
-	return fmt.Sprint(len(a.visible) == 0, len(a.flows), a.searchProblem, note, failure, running, addr, a.srv == nil, a.errText, a.recordingPaused, a.views.canRestoreMatch(a))
+	if a.views.split {
+		key.problem = view.searchProblem
+		key.restore = view.canRestoreMatch(view.captureConditions)
+	} else {
+		view = a.views.activeView()
+		key.restore = view.canRestoreMatch(conditionsOf(a))
+	}
+	if view != nil {
+		key.note, key.failure = bodySearchStatus([]*captureView{view})
+		key.detail = bodySearchDetail([]*captureView{view})
+	}
+	return key
 }
 
 // tableFor draws the list of one capture group. In a split the group's own
 // rows decide between the list and its empty state, even when the app's
 // mirror belongs to the other group.
-func (a *app) tableFor(view *captureView) {
+func (a *app) tableFor(view *captureView, region ui.Reader[ui.Size]) {
 	c := ui.Current()
 	t := ui.Untrack(c.Theme)
-	ui.Show(seeing(func() bool { return len(a.visible) == 0 }), func() {
-		a.emptyCapture(t)
+	ui.Show(seeing(func() bool {
+		if a.views.split {
+			return len(view.visible) == 0
+		}
+		return len(a.visible) == 0
+	}), func() {
+		a.emptyCapture(t, view)
 	}, func() {
-		a.trafficTableFor(t, view)
+		a.trafficTableFor(t, view, region)
 	})
 }
 
@@ -4048,23 +4210,20 @@ func (a *app) tableFor(view *captureView) {
 // It is made again only as its reasons change: a tick that changes none of
 // them, as the search field's blur under a press on one of its buttons,
 // must not take the button away before the press is released.
-func (a *app) emptyCapture(t *ui.Theme) {
-	ui.DynamicOn(seeing(a.emptyCaptureKey).Get, func(string) {
-		if len(a.visible) != 0 {
-			return
-		}
-		if len(a.flows) > 0 || a.searchProblem != "" {
-			note, failure := a.views.status()
+func (a *app) emptyCapture(t *ui.Theme, view *captureView) {
+	ui.DynamicOn(seeing(func() emptyCaptureKey { return a.emptyCaptureState(view) }).Get, func(key emptyCaptureKey) {
+		if key.count > 0 || key.problem != "" {
+			note, failure := key.note, key.failure
 			title := locales.NoMatchingRequests()
-			hint := locales.HiddenByFilters(len(a.flows))
+			hint := locales.HiddenByFilters(key.count)
 			if note != "" {
 				title, hint = locales.SearchingBodiesTitle(), locales.ResultsNotFinal()
 				if failure {
 					title, hint = locales.NoMatchesSearchable(), locales.SearchSomeBodiesIncomplete()
 				}
 			}
-			if a.searchProblem != "" {
-				title, hint = locales.InvalidSearchPattern(), a.searchProblem
+			if key.problem != "" {
+				title, hint = locales.InvalidSearchPattern(), key.problem
 			}
 			uikit.EmptyState(title, hint, func() {
 				if note != "" {
@@ -4072,13 +4231,13 @@ func (a *app) emptyCapture(t *ui.Theme) {
 					if failure {
 						color = style.Palette.Warning
 					}
-					uikit.Tip(uikit.Body(note).Style(style.TextColor(color)), a.views.statusDetail())
+					uikit.Tip(uikit.Body(note).Style(style.TextColor(color)), key.detail)
 				}
-				if (note == "" || failure) && a.views.canRestoreMatch(a) {
-					uikit.PrimaryButton(locales.RestoreMatchingFilters()).OnClick(act(func() { a.views.restoreMatch(a) }))
+				if (note == "" || failure) && key.restore {
+					uikit.PrimaryButton(locales.RestoreMatchingFilters()).OnClick(a.groupAction(view, func() { a.views.restoreMatch(a) }))
 				}
-				uikit.SecondaryButton(locales.EditFilters()).OnClick(act(a.openFilter))
-				uikit.SecondaryButton(locales.ShowAllRequests()).OnClick(act(func() { a.views.resetFilters(a) }))
+				uikit.SecondaryButton(locales.EditFilters()).OnClick(a.groupAction(view, a.openFilter))
+				uikit.SecondaryButton(locales.ShowAllRequests()).OnClick(a.groupAction(view, func() { a.views.resetFilters(a) }))
 			})
 			return
 		}
@@ -4139,13 +4298,13 @@ func (a *app) emptyCapture(t *ui.Theme) {
 // which columns fit, and the columns the header menu added, hid or brought
 // back.
 type trafficTableKey struct {
-	fit   uint32
+	fit   int
 	shape string
 }
 
 // trafficTableFor draws the traffic table of one capture group, whose view it
 // keeps through the width-triggered rebuilds below.
-func (a *app) trafficTableFor(t *ui.Theme, view *captureView) {
+func (a *app) trafficTableFor(t *ui.Theme, view *captureView, region ui.Reader[ui.Size]) {
 	c := ui.Current()
 	size := c.Size()
 	room := func(w float32) float32 {
@@ -4159,39 +4318,26 @@ func (a *app) trafficTableFor(t *ui.Theme, view *captureView) {
 		}
 		return w
 	}
-	// The list's own measured width is the truth once it has one: a split
-	// group is narrower than the window's estimate, and a column cut in half
-	// at its edge reads as a broken table rather than as more to scroll.
-	// The memo follows both the window's size and the table's; the body
-	// that makes the table reads where it is, once.
-	available := func() float32 {
-		if a.captureTable.Valid() {
-			if w := a.captureTableSize.of(a.captureTable).Get().Width; w > 1 {
-				return w
+	// Each group's region survives rebuilding its rows. Only rebuild when
+	// the measured width crosses a column or density boundary.
+	fit := func() int {
+		width := region.Get().Width
+		if width <= 1 {
+			width = room(size.Get().Width)
+		}
+		fit := 0
+		for _, threshold := range columnRoom {
+			if width >= uikit.Scaled(float32(threshold)) {
+				fit = max(fit, threshold)
 			}
 		}
-		return room(size.Get().Width)
-	}
-	peeked := func() float32 {
-		if a.captureTable.Valid() {
-			if w := a.captureTableSize.of(a.captureTable).Peek().Width; w > 1 {
-				return w
-			}
+		if width >= uikit.Scaled(800) {
+			return max(fit, 800)
 		}
-		return room(size.Peek().Width)
-	}
-	// The thresholds at which a column gives way, as a mask: the table is
-	// made again only when one of them is crossed, not on every pixel of a
-	// resize.
-	fit := func() uint32 {
-		width := available()
-		var mask uint32
-		for i, threshold := range []float32{900, 860, 740, 650, 540} {
-			if width >= uikit.Scaled(threshold) {
-				mask |= 1 << i
-			}
+		if width >= uikit.Scaled(560) {
+			return max(fit, 560)
 		}
-		return mask
+		return fit
 	}
 	// The columns the header menu adds, hides or brings back are the table's
 	// shape, not a value in it: making it again is how a column appears or
@@ -4215,27 +4361,27 @@ func (a *app) trafficTableFor(t *ui.Theme, view *captureView) {
 		}
 		return b.String()
 	}
-	ui.DynamicOn(seeing(func() trafficTableKey { return trafficTableKey{fit: fit(), shape: shape()} }).Get, func(trafficTableKey) {
-		a.trafficTableAt(t, peeked(), view)
+	ui.DynamicOn(seeing(func() trafficTableKey { return trafficTableKey{fit: fit(), shape: shape()} }).Get, func(key trafficTableKey) {
+		a.trafficTableAt(t, key.fit, view)
 	})
 }
 
 // trafficTableAt builds the table with the columns the room at build time
 // leaves.
-func (a *app) trafficTableAt(t *ui.Theme, width float32, view *captureView) {
+func (a *app) trafficTableAt(t *ui.Theme, width int, view *captureView) {
 	cols := []ui.TableColumn{
 		// The number names the row, so it keeps the left edge: the marker
 		// for a chosen row sits on it and no column can take its place.
 		{ID: "id", Title: "#", Width: 48, Fixed: true, Sortable: true},
 		{ID: "ssl", Title: locales.Ssl(), Width: 40},
-		{ID: "status", Title: locales.Status(), Width: 78, Sortable: true},
-		{ID: "method", Title: locales.Method(), Width: 76, Sortable: true},
+		{ID: "status", Title: locales.Status(), Width: 72, Sortable: true},
+		{ID: "method", Title: locales.Method(), Width: 80, Sortable: true},
 		{ID: "host", Title: locales.Host(), Width: 160, Sortable: true},
-		{ID: "remote", Title: locales.RemoteIp(), Width: 124, Sortable: true},
 		// Keep the URL identity and sorting so saved column layouts survive.
-		{ID: "url", Title: locales.Path(), MinWidth: 160, Sortable: true},
-		{ID: "client", Title: locales.Client(), Width: 132, Sortable: true},
-		{ID: "duration", Title: locales.Duration(), Width: 112, Align: style.End, Sortable: true},
+		{ID: "url", Title: locales.Path(), MinWidth: 96, Sortable: true},
+		{ID: "client", Title: locales.Client(), Width: 120, Sortable: true},
+		{ID: "remote", Title: locales.RemoteIp(), Width: 124, Sortable: true},
+		{ID: "duration", Title: locales.Duration(), Width: 92, Align: style.End, Sortable: true},
 		{ID: "latency", Title: locales.Latency(), Width: 84, Align: style.End, Sortable: true},
 		{ID: "reqtime", Title: locales.RequestTime(), Width: 100, Align: style.End, Sortable: true},
 		{ID: "restime", Title: locales.ResponseTime(), Width: 112, Align: style.End, Sortable: true},
@@ -4247,10 +4393,35 @@ func (a *app) trafficTableAt(t *ui.Theme, width float32, view *captureView) {
 		{ID: "tools", Title: "", Width: 30},
 		{ID: "captured", Title: locales.Time(), Width: 84, Sortable: true},
 	}
+	// Keep a readable path between host and client. Admit one secondary
+	// column at a time, leaving about 210 points for the path at full size.
+	cols = slices.DeleteFunc(cols, func(col ui.TableColumn) bool {
+		if !a.columnShown(col.ID) {
+			return true
+		}
+		return width < columnRoom[col.ID] && !slices.Contains(a.shownColumns, col.ID)
+	})
 	// A wider text needs wider columns: the widths above are the ones the
 	// usual size needs, and everything that fits or does not fit is measured in
 	// the same units as the text.
 	for i := range cols {
+		if width < 800 {
+			switch cols[i].ID {
+			case "status":
+				cols[i].Width = 64
+			case "method":
+				cols[i].Width = 72
+			case "host":
+				cols[i].Width = 124
+				if width < 560 {
+					cols[i].Width = 104
+				}
+			case "client":
+				cols[i].Width = 100
+			case "duration":
+				cols[i].Width = 80
+			}
+		}
 		if cols[i].Width > 0 {
 			cols[i].Width = uikit.Scaled(cols[i].Width)
 		}
@@ -4258,69 +4429,16 @@ func (a *app) trafficTableAt(t *ui.Theme, width float32, view *captureView) {
 			cols[i].MinWidth = uikit.Scaled(cols[i].MinWidth)
 		}
 	}
-	fitAt := func(dips float32) bool { return width >= uikit.Scaled(dips) }
-	// A narrow list keeps what identifies a request and what it returned;
-	// the columns that only repeat the inspector's numbers give way.
-	if !fitAt(900) {
-		for i := range cols {
-			switch cols[i].ID {
-			case "host":
-				cols[i].Width = uikit.Scaled(132)
-			case "client":
-				cols[i].Width = uikit.Scaled(100)
-			case "url":
-				// The path shares the room left; in a narrow list it can
-				// give way before the columns beside it are cut.
-				cols[i].MinWidth = uikit.Scaled(120)
-			}
-		}
-		// A column the user put in stays, whatever the width.
-		cols = slices.DeleteFunc(cols, func(col ui.TableColumn) bool {
-			return slices.Contains(narrowColumns, col.ID) && !slices.Contains(a.shownColumns, col.ID)
-		})
-	}
-	// The address a request reached is the inspector's to report as well, so
-	// it gives way first. Before the client does, the path and the duration
-	// share less room: which app sent a request is what the list is read for,
-	// and the inspector repeats the duration too.
-	if !fitAt(860) {
-		cols = slices.DeleteFunc(cols, func(col ui.TableColumn) bool { return col.ID == "remote" })
-	}
-	if !fitAt(740) {
-		for i := range cols {
-			switch cols[i].ID {
-			case "duration":
-				cols[i].Width = uikit.Scaled(92)
-			case "url":
-				// The path truncates rather than pushing the client out.
-				cols[i].MinWidth = uikit.Scaled(96)
-			}
-		}
-	}
-	if !fitAt(650) {
-		cols = slices.DeleteFunc(cols, func(col ui.TableColumn) bool { return col.ID == "client" })
-	}
-	// Leave room for the path and the right-aligned duration in a split list.
-	if !fitAt(540) {
-		for i := range cols {
-			switch cols[i].ID {
-			case "host":
-				cols[i].Width = uikit.Scaled(100)
-			case "status", "method":
-				cols[i].Width = uikit.Scaled(64)
-			case "duration":
-				cols[i].Width = uikit.Scaled(80)
-			}
-		}
-	}
 	for _, cc := range a.customColumns {
+		if !a.columnShown(cc.id()) {
+			continue
+		}
 		w := float32(150)
 		if cc.derived() {
 			w = 240
 		}
 		cols = append(cols, ui.TableColumn{ID: cc.id(), Title: cc.title(), Width: w, Sortable: true})
 	}
-	cols = slices.DeleteFunc(cols, func(col ui.TableColumn) bool { return !a.columnShown(col.ID) })
 	// One column takes the room the others leave, so the rows end at the
 	// list's edge whatever is shown: the address does, and when it is hidden
 	// the last column that can give does.
@@ -4441,7 +4559,7 @@ func (a *app) trafficTableAt(t *ui.Theme, width float32, view *captureView) {
 			if col >= 0 && col < len(cols) {
 				id = cols[col].ID
 			}
-			a.columnsMenu(m, id)
+			actionMenu(m, a.columnActions(id, cols))
 		})
 		// The whole cell, padding included, opens the row's menu: the text of
 		// a few columns used to be the only place that took a right-click, so
@@ -4565,8 +4683,7 @@ func (a *app) captureCell(t *ui.Theme, cols []ui.TableColumn, remoteShown bool, 
 					ui.Box().Style(style.Width(8), style.Height(8), style.Radius(uikit.RadiusControl), style.Background(dot), style.MarginEnd(t.Space(uikit.SpaceXS)))
 				}
 			}
-			rest := style.Palette.Text
-			ui.Row().Style(style.Gap(t.Space(uikit.SpaceHair))).Children(func() {
+			ui.Row().Style(style.MinWidth(0), style.Gap(t.Space(uikit.SpaceHair))).Children(func() {
 				if f.kind == "connect" {
 					// Nothing to read: the request line of a tunnel is its
 					// host, and the Status column says it is a tunnel.
@@ -4584,7 +4701,17 @@ func (a *app) captureCell(t *ui.Theme, cols []ui.TableColumn, remoteShown bool, 
 						uikit.Caption(locales.Hosts()).Style(style.FontWeight(500), style.TextColor(accent))
 					})
 				}
-				label := named(cmp.Or(f.path, "/")).Label(f.host + f.path).Style(style.TextColor(rest))
+				path := cmp.Or(f.path, "/")
+				var label ui.Element
+				if i := strings.IndexByte(path, '?'); i >= 0 {
+					label = ui.Spans([]ui.Span{
+						{Text: path[:i], Style: style.FontWeight(600)},
+						{Text: path[i:], Style: style.TextColor(style.Palette.TextMuted)},
+					}).Style(style.FontSize(uikit.Scaled(uikit.TextSmall)), style.Height(15), style.FixedLineHeight(15), style.SingleLine(true))
+				} else {
+					label = named(path).Style(style.FontWeight(600))
+				}
+				label.Label(f.host+f.path).Style(style.MinWidth(0), style.Ellipsis("…"))
 				if f.strike {
 					label.Style(style.Strikethrough(true))
 				}
@@ -5499,7 +5626,7 @@ func (a *app) flowActionsForCell(f flow, cell string) []action {
 				do("compare.two", locales.Compare(), func() { a.compareTwo(flowTarget(chosen[0]), flowTarget(chosen[1])) }).in("open"),
 				do("compare.in-diff", locales.CompareInDiff(), func() { a.openDiffTabPair(chosen[0], chosen[1]) }).in("open"))
 		}
-		return append(actions,
+		actions = append(actions,
 			do("diff.add-pool", locales.AddToDiffPool(), func() { a.analysis.addToPool(chosen) }).in("open"),
 			pick(requests, "flow.pin"), markSubmenu(requests),
 			do("flow.save-chosen", locales.SaveRequestsEllipsis(len(chosen)), func() { a.openCollectionSave(chosen) }).in("save"),
@@ -5507,6 +5634,7 @@ func (a *app) flowActionsForCell(f flow, cell string) []action {
 			submenu(locales.Copy(), a.captureCopyActions(chosen)...).in("copy"),
 			pick(requests, "flow.replay-advanced").in("copy"),
 			pick(requests, "flow.delete").in("danger"))
+		return selectionActions(actions, len(chosen))
 	}
 	target := flowTarget(f)
 	held := a.compare.selected
@@ -6109,8 +6237,12 @@ func (a *app) filtersActive() bool {
 // conditionsActive is filtersActive without the search field's own text:
 // the conditions the field shows as chips.
 func (a *app) conditionsActive() bool {
-	return a.filter != "" && a.filter != "all" || a.chip != 0 ||
-		a.filterStatus != "" || a.filterHeader != "" || a.views.bodyFilter() != "" || a.filterTriage != (captureTriage{}) || a.filterAny || a.activity.active()
+	return conditionsOf(a).active(a.views.bodyFilter())
+}
+
+func (c captureConditions) active(body string) bool {
+	return c.filter != "" && c.filter != "all" || c.chip != 0 || c.status != "" || c.header != "" ||
+		body != "" || c.triage != (captureTriage{}) || c.any || c.activity.active()
 }
 
 // openFilter shows the content filter with what it already holds.

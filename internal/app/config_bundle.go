@@ -99,6 +99,7 @@ func (a *app) currentSettings() settings {
 		SidebarHidden:        a.workbench.sidebarHidden,
 		ShowJSONPath:         a.showJSONPath,
 		SidebarClosed:        a.closedRegions(),
+		FavoriteDomains:      slices.Clone(a.favoriteDomains),
 		SidebarPaneHeights:   a.paneHeightValues(),
 		Columns:              savedLayout(a.columns),
 		CustomColumns:        a.customColumns,
@@ -533,6 +534,7 @@ func (a *app) applySettingsPrepared(s settings, prepared *upstream.Config) error
 	a.workbench.sidebarHidden = s.SidebarHidden
 	a.showJSONPath = s.ShowJSONPath
 	a.regions, a.shutRegions = nil, slices.Clone(s.SidebarClosed)
+	a.favoriteDomains = slices.Clone(s.FavoriteDomains)
 	a.paneHeights, a.savedHeights = nil, maps.Clone(s.SidebarPaneHeights)
 	if s.SideTablePercent > 0 {
 		a.workbench.sidePercent = s.SideTablePercent

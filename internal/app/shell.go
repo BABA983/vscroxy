@@ -72,36 +72,6 @@ func (a *app) barLeading(t *ui.Theme) {
 	})
 }
 
-// recordButton starts capture, or pauses what it keeps: the switch that sits
-// beside the proxy state in the footer.
-func (a *app) recordButton(t *ui.Theme) {
-	state := func() string {
-		switch {
-		case a.srv == nil || !a.srv.Running():
-			return "stopped"
-		case a.recordingPaused:
-			return "paused"
-		}
-		return "recording"
-	}
-	ui.DynamicOn(seeing(state).Get, func(state string) {
-		if state == "stopped" {
-			return
-		}
-		label, icon := locales.PauseCapture(), pauseIcon
-		if state == "paused" {
-			label, icon = locales.ResumeCapture(), resumeIcon
-		}
-		uikit.IconButton(label, label, icon).OnClick(act(func() {
-			if a.recordingPaused {
-				a.setRecordingPaused(false)
-			} else {
-				a.setRecordingPaused(true)
-			}
-		}))
-	})
-}
-
 // commandButton is the title bar's way to every command, request and flow:
 // a field-shaped button in the middle of the bar, as Postman's search is,
 // that opens the palette. It gives way before the tools do.
@@ -239,19 +209,27 @@ func (a *app) proxyIndicatorNow(t *ui.Theme, stateName string) {
 	state, dot := locales.ProxyStopped(), pal.Faint
 	switch stateName {
 	case "paused":
-		state, dot = locales.PausedState(), pal.Faint
+		state, dot = locales.RecordingPaused(), t.Warning
 	case "recording":
 		state, dot = locales.RecordingState(), t.Success
 	}
-	label, addr := state, ""
+	addr := ""
 	if running {
 		addr = a.diagnostics.demoAddr
 		if addr == "" && a.srv != nil {
 			addr = a.srv.Addr()
 		}
-		if addr != "" {
-			label = state + " · " + addr
+	}
+	// Put the switch first so a longer paused label cannot move Resume
+	// away from the pointer. The diagnostics preview has no live switch.
+	canRecord := running && a.srv != nil && a.srv.Running()
+	if canRecord {
+		label, icon := locales.PauseCapture(), pauseIcon
+		if stateName == "paused" {
+			label, icon = locales.ResumeCapture(), resumeIcon
 		}
+		uikit.IconButton(label, label, icon, keybindingOf("capture.recording").keycap()).
+			OnClick(func() { a.runAction("capture.recording") })
 	}
 	b := uikit.ToolbarButton(locales.ProxyStatus(), "", false).
 		Style(style.Height(uikit.HeightControlSmall), style.Padding(0, t.Space(uikit.SpaceCompact)),
@@ -260,6 +238,9 @@ func (a *app) proxyIndicatorNow(t *ui.Theme, stateName string) {
 	card := uikit.HoverCard{Title: state, Meta: locales.ProxyTipOff()}
 	if running {
 		card.Meta = locales.ProxyTipOn()
+		if stateName == "paused" {
+			card.Meta = locales.PausedCaptureHint()
+		}
 		// The addresses are read when the card is made, for the state it
 		// shows; a stopped proxy has none to list.
 		card.Rows = a.proxyCardRows()
@@ -271,7 +252,10 @@ func (a *app) proxyIndicatorNow(t *ui.Theme, stateName string) {
 		// that animates with p.AnimationFrameRate also lowers the display's
 		// own refresh rate on macOS, which paced every scroll at 30 fps.
 		ui.Box().Style(style.Width(7), style.Height(7), style.Radius(uikit.RadiusControl), style.Background(dot), style.NoShrink(true))
-		uikit.Small(label).Style(style.TextColor(t.TextMuted), style.SingleLine(true))
+		uikit.Small(state).Style(style.TextColor(t.Text), style.SingleLine(true))
+		if addr != "" {
+			uikit.Small("· "+addr).Style(style.TextColor(t.TextMuted), style.SingleLine(true))
+		}
 	})
 	uikit.PopoverMenuButton(b, func(m *ui.Menu) {
 		global := a.actions()
@@ -280,6 +264,9 @@ func (a *app) proxyIndicatorNow(t *ui.Theme, stateName string) {
 		if running {
 			listener = pick(global, "capture.stop")
 			items = append(items, note(locales.CaptureListeningAt(addr)))
+			if canRecord {
+				items = append(items, pick(global, "capture.recording"))
+			}
 		}
 		proxy, _ := a.systemProxyStatus(t)
 		https := locales.CaptureHttpsUnseen()
@@ -390,7 +377,6 @@ func (a *app) footer(t *ui.Theme) {
 	ui.Row().Style(style.Height(uikit.HeightFooter), style.Padding(0, t.Space(uikit.SpaceL)), style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center), style.Background(p.Window)).Children(func() {
 		ui.Row().Style(style.NoShrink(true), style.Gap(t.Space(uikit.SpaceXS)), style.Align(style.Center)).Children(func() {
 			a.proxyIndicator(t)
-			a.recordButton(t)
 		})
 		// The tools that are on follow the window, not one screen: a
 		// breakpoint or a throttle is on everywhere.

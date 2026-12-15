@@ -8,6 +8,46 @@ import (
 	"github.com/egoist/mygo/ui"
 )
 
+func TestSidebarRelatedSources(t *testing.T) {
+	a := galleryApp()
+	a.savedHeights = map[string]float32{"sources": 320}
+	tt := newTester(t, a.view, 1280, 900)
+	step(tt)
+	click := func(label string) {
+		t.Helper()
+		if err := tt.Click(label); err != nil {
+			t.Fatal(err)
+		}
+		tt.Frame()
+	}
+	click("Favorite cdn.example.com")
+	saved := a.currentSettings()
+	if !slices.Equal(saved.FavoriteDomains, []string{"cdn.example.com"}) || a.sourceMatches("")[0].name != "cdn.example.com" || a.sourceMatches("example")[0].name != "api.example.com" {
+		t.Fatal("favorites should move to the top only outside search")
+	}
+	click("Unfavorite cdn.example.com")
+	if len(a.favoriteDomains) != 0 || len(saved.FavoriteDomains) != 1 || saved.FavoriteDomains[0] != "cdn.example.com" {
+		t.Fatal("removing a favorite changed the saved snapshot")
+	}
+	click("Show apps and paths for api.example.com")
+	if !slices.Equal(a.relatedClients, []domain{{"Safari", 2}, {"curl", 2}}) || len(a.visible) != 6 {
+		t.Fatalf("expanded host: %v, %v", a.relatedClients, a.visible)
+	}
+	click("curl")
+	if !slices.Equal(a.visible, []int{3, 5}) {
+		t.Fatalf("host → app: %v", a.visible)
+	}
+	click("Apps")
+	click("Show domains for Safari")
+	if len(a.relatedHosts) != 3 || !slices.Equal(a.visible, []int{3, 5}) {
+		t.Fatalf("expanded app: %v, %v", a.relatedHosts, a.visible)
+	}
+	click("img.example.com")
+	if !slices.Equal(a.visible, []int{4}) || a.filterTriage.Client != "Safari" {
+		t.Fatalf("app → host: %v", a.visible)
+	}
+}
+
 func TestSidebarSourceSearch(t *testing.T) {
 	a := workspaceApp()
 	for i := range sourcesShown + 1 {

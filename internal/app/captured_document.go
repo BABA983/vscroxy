@@ -12,48 +12,22 @@ import (
 	"github.com/egoist/mygo/ui"
 )
 
-// A captured HTTP request opens as a request document in place: its method,
-// URL and parts can be edited and sent from the inspector. Until something
-// changes, the document is the capture as it was (live) and nothing holds
-// it; the first edit or send makes it the capture's draft (flowDrafts),
-// which stays with the row while the capture does.
-
-// liveDocument is the document the inspector edits for f: its draft, or the
-// unchanged capture. It is nil, with the reason, for a capture the editor
-// cannot represent; and nil, without one, when showing the original readers.
-func (a *app) liveDocument(f flow) (*requestDocument, string) {
-	if d := a.flowDrafts[f.id]; d != nil {
-		if a.inlineFlow == f.id {
-			return d, ""
-		}
-		return nil, "" // Returning to Live reads both sides from the recorded exchange.
-	}
-	if a.liveFor == f.id && (a.live != nil || a.liveProblem != "") {
-		return a.live, a.liveProblem
-	}
-	// A document that was edited since the last frame becomes its own draft
-	// before this one is reused, so an edit is never overwritten.
+// Only explicit edits load a request document, including bodies kept on disk.
+func (a *app) liveDocument(f flow) *requestDocument {
 	a.keepLiveDraft()
 	if f.kind != "" {
-		a.live, a.liveFor, a.liveProblem = nil, f.id, ""
-		return nil, ""
+		a.warn(locales.ThisCaptureIsReadOnly())
+		return nil
 	}
-	// A body spilled to disk is read only when asked for, never as the
-	// choice moves over its row.
-	if f.reqFile != "" && !a.liveLoad {
-		a.live, a.liveFor, a.liveProblem = nil, f.id, "spilled"
-		return nil, a.liveProblem
+	if d := a.flowDrafts[f.id]; d != nil {
+		return d
 	}
-	a.liveLoad = false
 	r, err := f.requestDraft()
 	if err != nil {
-		a.live, a.liveFor, a.liveProblem = nil, f.id, locales.NotEditableWith(err.Error())
-		return nil, a.liveProblem
+		a.warn(locales.NotEditableWith(err.Error()))
+		return nil
 	}
-	// One document serves every unchanged capture: a fresh document per
-	// selected flow left a MyGo handle binding and a keyed editor state
-	// behind on every auto-selection, so a live capture's heap grew with
-	// traffic and no rows.
+	// Reuse the untouched editor's MyGo handles across edit sessions.
 	d := a.live
 	if d == nil {
 		d = a.newDocument(r, "")
@@ -62,20 +36,20 @@ func (a *app) liveDocument(f flow) (*requestDocument, string) {
 	}
 	d.setDebugSource(newDebugSource(f))
 	d.baseline = d.value()
-	// An unchanged capture is the document: its tabs open on the part a
-	// request of this shape is usually edited in, and the capture itself is
-	// only somewhere else to look once the draft differs from it.
 	d.composeTab = composeTabFor(r)
-	a.live, a.liveFor, a.liveProblem = d, f.id, ""
-	return d, ""
+	a.live, a.liveFor = d, f.id
+	return d
 }
 
 // draftFor is the document the inspector shows for f, when it already has
 // one: unlike liveDocument it makes none, so a tick can ask without loading a
 // capture it is not showing.
 func (a *app) draftFor(f flow) *requestDocument {
-	if a.inlineFlow == f.id {
-		return a.flowDrafts[f.id]
+	if a.inlineFlow != f.id {
+		return nil
+	}
+	if d := a.flowDrafts[f.id]; d != nil {
+		return d
 	}
 	if a.liveFor == f.id {
 		return a.live
@@ -95,7 +69,6 @@ func (a *app) keepLiveDraft() {
 		a.flowDrafts = map[int]*requestDocument{}
 	}
 	a.flowDrafts[a.liveFor] = d
-	a.inlineFlow = a.liveFor
 	a.live = nil
 	if !slices.Contains(a.documents, d) {
 		a.documents = append(a.documents, d)
@@ -142,7 +115,7 @@ func (a *app) syncDocument() {
 	case pageLive:
 		a.requestDocument = nil
 		if f, ok := a.current(); ok && a.chosen.Len() <= 1 {
-			a.requestDocument, _ = a.liveDocument(f)
+			a.requestDocument = a.draftFor(f)
 		}
 	case pageRequest:
 		// syncTabs set this from the active tab. A page restored without one
@@ -163,15 +136,8 @@ func (a *app) editCapture(f flow) *requestDocument {
 	}
 	d := a.flowDrafts[f.id]
 	if d == nil {
-		if a.liveFor == f.id && a.liveProblem == "spilled" {
-			a.liveFor = 0
-		}
-		a.liveLoad = true
-		var problem string
-		d, problem = a.liveDocument(f)
-		a.liveLoad = false
+		d = a.liveDocument(f)
 		if d == nil {
-			a.warn(cmp.Or(problem, locales.ThisCaptureIsReadOnly()))
 			return nil
 		}
 		if a.flowDrafts == nil {
@@ -225,14 +191,30 @@ func (a *app) capturedHeader(t *ui.Theme, f flow, d *requestDocument) {
 			} else {
 				card.Meta = source
 			}
-			uikit.CardTip(uikit.Meta(source).Label(title).Style(s.FontFeatures("tnum"), s.SingleLine(true), s.MinWidth(0)), card)
-			if d == nil {
+			label := source
+			if d != nil || a.flowDrafts[f.id] != nil {
+				label = locales.CapturedNumber(f.id)
+				if compact {
+					label = "#" + strconv.Itoa(f.id)
+				}
+			}
+			uikit.CardTip(uikit.Meta(label).Label(title).Style(s.FontFeatures("tnum"), s.SingleLine(true), s.MinWidth(0)), card)
+			if f.kind != "" {
 				// Streams and tunnels read as they were; the path names them.
 				uikit.Tip(uikit.Mono(f.method+" "+cmp.Or(f.path, "/")).Style(s.SingleLine(true), s.MinWidth(48)), f.url)
 			}
+			if d != nil {
+				uikit.LinkButton(locales.OriginalCapture()).Style(s.NoShrink(true)).OnClick(act(func() { a.inlineFlow = 0 }))
+			} else if a.flowDrafts[f.id] != nil {
+				uikit.Caption(locales.OriginalCapture()).Style(s.SingleLine(true), s.NoShrink(true))
+			}
 			if d != nil && a.edited(f.id) {
-				// The source names give way first; the mark and the status stay.
-				uikit.Caption(locales.Edited()).Style(s.TextColor(t.Accent), s.SingleLine(true), s.NoShrink(true))
+				uikit.Caption(see(func() string {
+					if !d.sentSet && !d.composeWaiting && d.response == nil {
+						return locales.Edited() + " · " + locales.NotSentYet()
+					}
+					return locales.Edited()
+				})).Style(s.SingleLine(true), s.MinWidth(0))
 			}
 			if f.dns != "" {
 				// Which Host profile sent it elsewhere, as the Remote IP says.
@@ -279,33 +261,43 @@ func (a *app) capturedHeader(t *ui.Theme, f flow, d *requestDocument) {
 				a.inspectorMenu(t, f)
 			})
 		})
-		a.capturedRequestLink(t, f, d)
-		if draft := a.flowDrafts[f.id]; draft != nil {
-			ui.Row().Style(s.Width(s.Fill), s.Height(uikit.HeightControl), s.Padding(0, t.Space(uikit.SpaceL)), s.Gap(t.Space(uikit.SpaceXS)), s.Align(s.Center)).Children(func() {
-				if d != nil {
-					uikit.SecondaryButton(locales.OriginalCapture()).OnClick(act(func() { a.inlineFlow = 0 }))
-					uikit.Tip(uikit.Mono(f.method+" "+cmp.Or(f.path, "/")).Style(s.SingleLine(true), s.MinWidth(0), s.Shrink(1)), f.url)
-					if a.inspect.pane == inspectorSplit && (f.status != 0 || f.conn.error != "") {
-						a.exchangeResult(t, f, true)
-					}
-					ui.Spacer()
-					ui.Show(seeing(func() bool { return !d.sentSet && !d.composeWaiting && d.response == nil }), func() {
-						uikit.Meta(locales.NotSentYet()).Style(s.SingleLine(true))
-					})
+		draft := a.flowDrafts[f.id]
+		if f.kind == "" && a.inspect.pane == inspectorSplit && d == nil {
+			ui.Row().Style(s.Width(s.Fill), s.Height(uikit.HeightControl), s.Padding(0, t.Space(uikit.SpaceL)), s.Gap(t.Space(uikit.SpaceM)), s.Align(s.Center)).Children(func() {
+				if f.reqFile != "" && draft == nil {
+					uikit.Hint(locales.LargeRequestBodyKeptOn()).Style(s.Grow(1))
+					uikit.Tip(uikit.SecondaryButton(locales.EditRequest()), locales.ReadTheBodyFromDisk()).OnClick(act(func() { a.editCapture(f) }))
 					return
 				}
-				uikit.Caption(locales.OriginalCapture()).Style(s.TextColor(t.Accent), s.SingleLine(true))
-				ui.Spacer()
-				uikit.SecondaryButton(locales.ViewCaptureDraft()).OnClick(act(func() { a.editCapture(f) }))
-				ui.DynamicOn(seeing(func() string {
-					if draft.response == nil || draft.composeWaiting {
-						return ""
+				uikit.BodyStrong(f.method).Style(s.NoShrink(true))
+				uikit.Tip(uikit.Mono(f.url).Selectable().Style(s.SingleLine(true), s.MinWidth(0), s.Grow(1)), f.url)
+				if draft != nil {
+					uikit.SecondaryButton(locales.ViewCaptureDraft()).Style(s.NoShrink(true)).OnClick(act(func() {
+						draft.comparing = false
+						a.inlineFlow = f.id
+					}))
+					return
+				}
+				edit := uikit.SecondaryButton(locales.EditRequest()).Style(s.NoShrink(true))
+				edit.OnClick(act(func() {
+					if a.liveDocument(f) != nil {
+						a.inlineFlow = f.id
 					}
-					return locales.LastSent() + " " + strconv.Itoa(draft.response.Status)
-				}).Get, func(label string) {
-					if label == "" {
-						return
-					}
+				}))
+			})
+		}
+		a.capturedRequestLink(t, f, d)
+		if draft != nil && d == nil {
+			ui.DynamicOn(seeing(func() string {
+				if draft.response == nil || draft.composeWaiting {
+					return ""
+				}
+				return locales.LastSent() + " " + strconv.Itoa(draft.response.Status)
+			}).Get, func(label string) {
+				if label == "" {
+					return
+				}
+				ui.Row().Style(s.Width(s.Fill), s.Height(uikit.HeightControl), s.Padding(0, t.Space(uikit.SpaceL)), s.Gap(t.Space(uikit.SpaceXS)), s.Align(s.Center)).Children(func() {
 					uikit.SecondaryButton(label).OnClick(act(func() {
 						draft.comparing, draft.responseTab = false, resViewBody
 						a.openRequestTab(draft, tabOpen{})
@@ -408,16 +400,14 @@ func (a *app) capturedDocument(t *ui.Theme, f flow, d *requestDocument) {
 		if a.inspect.percent == 0 {
 			a.inspect.percent = splitShare
 		}
-		// The capture's panes keep their own tab: moving to another request and
-		// back should land where the reader was.
-		request := func() { a.requestEditor(t, d, f, &a.inspect.tab[0]) }
+		request := func() { a.requestEditor(t, d, f, &d.composeTab) }
 		// Sent, the document's response is what it got back; until then it
 		// is what the capture got. The pane follows the send: the split is
 		// made once, so the shape reads the state rather than a value from
 		// its first frame.
 		sentState := seeing(func() bool { return d.sentSet || d.composeWaiting || d.response != nil })
 		percent, reset := &a.inspect.percent, float32(splitShare)
-		if a.currentShowsProtobuf() && a.inspect.tab[0] != composeTabBody {
+		if a.currentShowsProtobuf() && d.composeTab != composeTabBody {
 			// The request's headers need one table, not half the inspector; the
 			// decoded protobuf message needs the room.
 			if a.inspect.protobufPercent == 0 {
@@ -438,25 +428,8 @@ func (a *app) capturedDocument(t *ui.Theme, f flow, d *requestDocument) {
 				}
 				a.responsePane(f)
 			}
-			a.exchangePanes(key, percent, reset, request, response)
+			a.exchangePanes(key, percent, reset, request, response, !sent)
 		})
-	})
-}
-
-// capturedReadOnly says why a captured HTTP request shows only its readers,
-// with the way to edit it when there is one.
-func (a *app) capturedReadOnly(t *ui.Theme, f flow, problem string) {
-	if problem == "" {
-		return
-	}
-	ui.Row().Style(s.Height(uikit.HeightControl), s.Padding(0, t.Space(uikit.SpaceL)), s.Gap(t.Space(uikit.SpaceM)), s.Align(s.Center)).Children(func() {
-		if problem == "spilled" {
-			uikit.Hint(locales.LargeRequestBodyKeptOn()).Style(s.Grow(1))
-			uikit.Tip(uikit.SecondaryButton(locales.EditRequest()), locales.ReadTheBodyFromDisk()).
-				OnClick(act(func() { a.editCapture(f) }))
-			return
-		}
-		uikit.Tip(uikit.Hint(problem).Style(s.SingleLine(true), s.Grow(1)), problem)
 	})
 }
 

@@ -55,7 +55,10 @@ func TestSettingsScrollReachesItsLastRow(t *testing.T) {
 	tt.Frame()
 	a.workbench.focused = true
 	step(tt)
-	a.inspect.tab[0] = composeTabSettings
+	if err := tt.Click(locales.EditRequest()); err != nil {
+		t.Fatal(err)
+	}
+	a.composeTab = composeTabSettings
 	step(tt)
 	tt.Frame()
 	tt.Scroll(ui.Point{X: 300, Y: 500}, 0, 1e6)

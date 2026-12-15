@@ -68,16 +68,23 @@ func (a *app) codeModal(t *ui.Theme) {
 		// The dialog is made as it opens, so it reads the document and the
 		// language of that moment; choosing another language makes it anew.
 		d := a.requestDocument
-		if d == nil {
+		f, selected := a.current()
+		if d == nil && !selected {
 			return
 		}
 		ui.DynamicOn(seeing(func() string { return s.language }).Get, func(language string) {
 			if s.view == nil || s.built != language {
 				s.built = language
-				r := d.draft()
-				r.Auth, _ = a.inheritance(r.Collection).InheritAuth(r.Auth)
-				s.ntlm = r.Auth.Type == request.AuthNTLM
-				text, err := a.codeText(d)
+				var text string
+				var err error
+				if d == nil {
+					text, err = requestCopyText(f, language, nil)
+				} else {
+					r := d.draft()
+					r.Auth, _ = a.inheritance(r.Collection).InheritAuth(r.Auth)
+					s.ntlm = r.Auth.Type == request.AuthNTLM
+					text, err = a.codeText(d)
+				}
 				s.problem = ""
 				if err != nil {
 					s.problem = err.Error()

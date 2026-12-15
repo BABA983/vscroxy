@@ -99,23 +99,6 @@ func shared[T comparable](p *T, sig **ui.Signal[T]) *ui.Signal[T] {
 	return *sig
 }
 
-// sizeReader keeps the size reader of an element a field refers to. Each
-// Element.Size call makes a new reader, zero until the next frame, so a
-// binding that called it every run would never see a size and would leave
-// the old reader behind on each tick.
-type sizeReader struct {
-	el   ui.Element
-	size ui.Reader[ui.Size]
-}
-
-// of returns el's size reader, made again only when el is another element.
-func (r *sizeReader) of(el ui.Element) ui.Reader[ui.Size] {
-	if r.size == nil || r.el != el {
-		r.el, r.size = el, el.Size()
-	}
-	return r.size
-}
-
 // paneWidth is a pane's measured width, or estimate until the pane has
 // been laid out. A view keyed on it in steps then starts from the estimate
 // and is made again only when the measured width lands in another step.

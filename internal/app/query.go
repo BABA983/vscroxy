@@ -30,32 +30,42 @@ type queryKey struct {
 	name  string
 	text  bool
 	def   byte
-	field func(a *app) *string
+	field func(queryFields) *string
 	check func(string) string
+}
+
+// Chips read their own pane's fields. Edits go through the app's mirror
+// after the pane has taken focus.
+type queryFields struct {
+	triage               *captureTriage
+	status, header, body *string
+}
+
+func (a *app) queryFields() queryFields {
+	f := queryFields{triage: &a.filterTriage, status: &a.filterStatus, header: &a.filterHeader}
+	if view := a.views.activeView(); view != nil {
+		f.body = &view.body
+	}
+	return f
 }
 
 // queryKeys are in the order their chips show.
 var queryKeys = []queryKey{
-	{name: "app", text: true, def: '=', field: func(a *app) *string { return &a.filterTriage.Client }},
-	{name: "host", text: true, def: '=', field: func(a *app) *string { return &a.filterTriage.Host }},
-	{name: "endpoint", field: func(a *app) *string { return &a.filterTriage.Endpoint }},
-	{name: "ip", text: true, def: '=', field: func(a *app) *string { return &a.filterTriage.IP }},
-	{name: "query", text: true, def: '~', field: func(a *app) *string { return &a.filterTriage.Query }},
-	{name: "status", field: func(a *app) *string { return &a.filterStatus }, check: checkStatus},
-	{name: "method", field: func(a *app) *string { return &a.filterTriage.Method }},
-	{name: "operation", field: func(a *app) *string { return &a.filterTriage.Operation }, check: checkOperation},
-	{name: "duration", field: func(a *app) *string { return &a.filterTriage.Duration }, check: checkNumber("duration", "ms")},
-	{name: "size", field: func(a *app) *string { return &a.filterTriage.Size }, check: checkNumber("size", "response bytes")},
-	{name: "reqsize", field: func(a *app) *string { return &a.filterTriage.RequestSize }, check: checkNumber("reqsize", "request bytes")},
-	{name: "header", field: func(a *app) *string { return &a.filterHeader }},
-	{name: "body", field: func(a *app) *string {
-		if view := a.views.activeView(); view != nil {
-			return &view.body
-		}
-		return nil
-	}},
-	{name: "color", field: func(a *app) *string { return &a.filterTriage.Color }},
-	{name: "note", text: true, def: '~', field: func(a *app) *string { return &a.filterTriage.Note }},
+	{name: "app", text: true, def: '=', field: func(f queryFields) *string { return &f.triage.Client }},
+	{name: "host", text: true, def: '=', field: func(f queryFields) *string { return &f.triage.Host }},
+	{name: "endpoint", field: func(f queryFields) *string { return &f.triage.Endpoint }},
+	{name: "ip", text: true, def: '=', field: func(f queryFields) *string { return &f.triage.IP }},
+	{name: "query", text: true, def: '~', field: func(f queryFields) *string { return &f.triage.Query }},
+	{name: "status", field: func(f queryFields) *string { return f.status }, check: checkStatus},
+	{name: "method", field: func(f queryFields) *string { return &f.triage.Method }},
+	{name: "operation", field: func(f queryFields) *string { return &f.triage.Operation }, check: checkOperation},
+	{name: "duration", field: func(f queryFields) *string { return &f.triage.Duration }, check: checkNumber("duration", "ms")},
+	{name: "size", field: func(f queryFields) *string { return &f.triage.Size }, check: checkNumber("size", "response bytes")},
+	{name: "reqsize", field: func(f queryFields) *string { return &f.triage.RequestSize }, check: checkNumber("reqsize", "request bytes")},
+	{name: "header", field: func(f queryFields) *string { return f.header }},
+	{name: "body", field: func(f queryFields) *string { return f.body }},
+	{name: "color", field: func(f queryFields) *string { return &f.triage.Color }},
+	{name: "note", text: true, def: '~', field: func(f queryFields) *string { return &f.triage.Note }},
 }
 
 // queryKeyHint says what a key takes, for the suggestions the query bar lists.
@@ -266,7 +276,7 @@ func (a *app) commitQuery(all bool) bool {
 			// operators such as ! or ^ survive.
 			cond := t.raw[strings.IndexByte(t.raw, ':')+1:]
 			_, problem := parseTextCondition(cond, key.def)
-			field := key.field(a)
+			field := key.field(a.queryFields())
 			if problem != "" || field == nil {
 				a.queryProblem = cmp.Or(a.queryProblem, problem)
 				kept = append(kept, t.raw)
@@ -282,7 +292,7 @@ func (a *app) commitQuery(all bool) bool {
 		} else if key.check != nil {
 			problem = key.check(t.value)
 		}
-		field := key.field(a)
+		field := key.field(a.queryFields())
 		if problem != "" || field == nil {
 			a.queryProblem = cmp.Or(a.queryProblem, problem)
 			kept = append(kept, t.raw)

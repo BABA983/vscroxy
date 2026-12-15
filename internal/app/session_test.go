@@ -684,6 +684,46 @@ func TestMarkDialogSavesNote(t *testing.T) {
 	}
 }
 
+func TestSavedRequestAndSingleFlowHistoryReopenSeparately(t *testing.T) {
+	dir := t.TempDir()
+	a := workspaceApp()
+	a.sessions.dir = dir
+	a.flows = []flow{{id: 1, method: "GET", host: "shop.test", path: "/cart?page=2", url: "https://shop.test/cart?page=2", status: 200}}
+	a.recount()
+	a.applyFilter()
+	a.togglePin(a.flows[0])
+	if files, err := os.ReadDir(dir); err != nil || len(files) != 0 || len(a.sessions.items) != 0 {
+		t.Fatal("pinning saved a session")
+	}
+	a.saveEvidence(a.flows[0])
+	key := a.sessions.active
+	a.saveSessionNow()
+	a.sessions.close()
+	b := workspaceApp()
+	if err := b.sessions.load(dir); err != nil {
+		t.Fatal(err)
+	}
+	requests, history := b.sessions.groups("")
+	if len(requests) != 1 || len(history) != 1 || requests[0].key != key || requests[0].loaded || history[0].loaded || requests[0].data.Title != "GET shop.test/cart" {
+		t.Fatal("session scan failed to separate saved requests from full captures")
+	}
+	tt := newTester(t, b.view, 1280, 800)
+	tt.Frame()
+	if err := tt.Click(locales.SearchSessions()); err != nil {
+		t.Fatal(err)
+	}
+	tt.Type("CART")
+	tt.Frame()
+	if _, ok := tt.Find(locales.SessionHistory()); ok {
+		t.Fatal("unmatched history still visible")
+	}
+	tt.Key(0, ui.KeyEnter)
+	waitForText(t, b, tt, locales.SavedSessionOverview())
+	if b.sessions.active != key || requests[0].data.Flows[0].URL != a.flows[0].url || history[0].loaded {
+		t.Fatal("search opened the wrong snapshot")
+	}
+}
+
 // The Sessions section offers Save session… beside Open session…. With no
 // captured traffic the save is disabled and says why; captured traffic makes
 // it available again.

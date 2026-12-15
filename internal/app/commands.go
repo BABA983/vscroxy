@@ -642,25 +642,27 @@ func registerGlobalCommands() *commandRegistry {
 	// close the group, and focus one by number or by going left and right.
 	r.add("capture.split-right", locales.SplitCaptureRight(), func(x *commandContext) {
 		x.a.views.splitRight(x.a)
-	}).when(func(x *commandContext) bool { return x.capturing && !x.a.views.split }, "").
+	}).when(func(x *commandContext) bool {
+		return x.capturing && !x.a.views.split && !(x.a.guide && len(x.a.flows) == 0)
+	}, "").
 		keys(ui.Cmd, ui.KeyBackslash)
 	r.add("capture.close-group", locales.CloseCaptureGroup(), func(x *commandContext) {
 		x.a.views.closeGroup(x.a)
 	}).when(func(x *commandContext) bool { return x.a.views.split }, "")
 	r.add("capture.focus-group-1", locales.FocusCaptureGroup(1), func(x *commandContext) {
-		x.a.views.focusCaptureGroup(x.a, 0)
+		x.a.moveCaptureFocus(0)
 	}).when(func(x *commandContext) bool { return x.a.views.split }, "").
 		keys(ui.Cmd|ui.Alt, ui.Key1)
 	r.add("capture.focus-group-2", locales.FocusCaptureGroup(2), func(x *commandContext) {
-		x.a.views.focusCaptureGroup(x.a, 1)
+		x.a.moveCaptureFocus(1)
 	}).when(func(x *commandContext) bool { return x.a.views.split }, "").
 		keys(ui.Cmd|ui.Alt, ui.Key2)
 	r.add("capture.focus-next-group", locales.FocusNextCaptureGroup(), func(x *commandContext) {
-		x.a.views.focusCaptureGroup(x.a, 1-x.a.views.focus)
+		x.a.moveCaptureFocus(1)
 	}).when(func(x *commandContext) bool { return x.a.views.split && x.a.views.focus == 0 }, "").
 		keys(ui.Cmd|ui.Alt, ui.KeyRight)
 	r.add("capture.focus-previous-group", locales.FocusPreviousCaptureGroup(), func(x *commandContext) {
-		x.a.views.focusCaptureGroup(x.a, 1-x.a.views.focus)
+		x.a.moveCaptureFocus(0)
 	}).when(func(x *commandContext) bool { return x.a.views.split && x.a.views.focus == 1 }, "").
 		keys(ui.Cmd|ui.Alt, ui.KeyLeft)
 	r.add("capture.reset-filters", locales.ResetAllCaptureConditions(), func(x *commandContext) {
@@ -826,7 +828,9 @@ func registerGlobalCommands() *commandRegistry {
 		return x.a.page == pageRequest
 	}, locales.OpenARequestDraftFirst()).keys(ui.Alt, ui.KeyE).ownedByText()
 	r.add("request.code", locales.GenerateCode(), func(x *commandContext) { x.a.openCode() }).
-		when(func(x *commandContext) bool { return x.editing }, locales.OpenARequestDraftFirst())
+		when(func(x *commandContext) bool {
+			return x.editing || x.capturing && x.current && x.a.chosen.Len() <= 1 && x.f.kind == "" && x.f.url != ""
+		}, locales.OpenARequestDraftFirst())
 	r.add("request.export-http", locales.ExportAsHttp(), func(x *commandContext) {
 		x.a.exportHTTPDocument(x.d)
 	}).when(func(x *commandContext) bool { return x.editing }, locales.OpenARequestDraftFirst())
