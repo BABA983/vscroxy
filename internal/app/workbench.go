@@ -391,9 +391,13 @@ func (a *app) captureToolbar(t *ui.Theme, listWidth float32) {
 	shortWidth, fullWidth := protocolChipsWidth(captureProtocols), protocolChipsWidth(captureKinds[:13])
 	sizeMeta := uikit.Scaled(uikit.TextMeta)
 	followLabel := max(paneTextWidth(locales.AutoSelectOn(), sizeMeta, 400), paneTextWidth(locales.AutoSelectOff(), sizeMeta, 400))
-	showFollowLabel := func() bool { return toolbarWidth() >= 620 }
+	// Keep the protocol shortcuts before expanding the follow icon to text.
+	fixedWidth := 4*(uikit.HeightControl+t.Space(uikit.SpaceM)) + t.Space(uikit.SpaceM) + uikit.WidthField
+	showFollowLabel := func() bool {
+		return toolbarWidth() >= max(620, fixedWidth+shortWidth+followLabel+t.Space(uikit.SpaceXS))
+	}
 	stripCount := func() int {
-		room := toolbarWidth() - 4*(uikit.HeightControl+t.Space(uikit.SpaceM)) - t.Space(uikit.SpaceM) - uikit.WidthField
+		room := toolbarWidth() - fixedWidth
 		if showFollowLabel() {
 			room -= followLabel + t.Space(uikit.SpaceXS)
 		}

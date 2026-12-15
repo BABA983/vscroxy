@@ -1442,15 +1442,15 @@ func (a *app) responsePaneHeader(t *ui.Theme, selected *int, sum responseSummary
 		if tools.draw != nil {
 			history = uikit.HeightControlSmall + t.Space(uikit.SpaceM)
 		}
-		fits := func(save float32) bool {
+		fits := func(save float32, counts []string) bool {
 			need := 2*t.Space(uikit.SpaceL) + paneTabsWidth(labels, counts, nil, true) +
 				statusSlot + save + history + paneMenuWidth + 2*t.Space(uikit.SpaceM)
 			return width <= 0 || need <= width
 		}
 		switch {
-		case fits(saveResponseWidth()):
+		case fits(saveResponseWidth(), counts):
 			extraTrailing = saveResponseWidth()
-		case fits(saveResponseCompactWidth()):
+		case fits(saveResponseCompactWidth(), counts), sum.checks == "" && fits(saveResponseCompactWidth(), nil):
 			extraTrailing, saveCompact = saveResponseCompactWidth(), true
 		default:
 			saveOverflow = tools.saveResponse

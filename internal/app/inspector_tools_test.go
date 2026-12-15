@@ -441,10 +441,12 @@ func TestBodyViewReadsTheDraftAsAFormOrProtobuf(t *testing.T) {
 				a.protobuf.stop()
 			})
 			tt := newTester(t, a.view, 1280, 800)
+			// Editing unmounts the captured form viewer that polls this job.
+			waitInspection(t, tt, func() bool { return a.structured[1].job.answers == nil })
 			if err := tt.Click(locales.EditRequest()); err != nil {
 				t.Fatal(err)
 			}
-			waitInspection(t, tt, func() bool { return a.structured[1].job.answers == nil })
+			tt.Frame()
 			// The editor is the Body view until a format is chosen; the choice
 			// reads the draft's own bytes without changing them.
 			if !tt.HasText("Request body") {
