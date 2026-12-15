@@ -2,10 +2,79 @@ package app
 
 import (
 	"slices"
+	"strings"
 	"testing"
 
+	"github.com/baba983/vscroxy/internal/capture"
 	"github.com/egoist/mygo/ui"
 )
+
+func TestCaptureReadingMenuTargetsAndCopy(t *testing.T) {
+	a := splitTestApp(t)
+	a.views.closeGroup(a)
+	tt := newTester(t, a.view, 1280, 800)
+	if err := tt.Click("api.example.com/projects"); err != nil {
+		t.Fatal(err)
+	}
+	tt.Key(ui.Shift, ui.KeyDown)
+	if err := tt.RightClick("api.example.com/projects"); err != nil {
+		t.Fatal(err)
+	}
+	tt.Frame()
+	if !tt.HasText("Capture · 2 selected requests") || !tt.HasText("Advanced replay (2)…") || tt.HasText("Copy URL") {
+		t.Fatal("right-click inside the range must offer only selection actions")
+	}
+	tt.Key(0, ui.KeyEscape)
+	if err := tt.Click("Copy (2)"); err != nil {
+		t.Fatal(err)
+	}
+	if err := chooseMenu(tt, "Copy as Markdown table"); err != nil {
+		t.Fatal(err)
+	}
+	if got := tt.Clipboard(); !strings.Contains(got, "/projects") || !strings.Contains(got, "/login") || strings.Count(got, "\n") != 4 {
+		t.Fatal("bulk copy must include the two selected rows only")
+	}
+	dismissToasts(t, tt)
+	if err := tt.RightClick("other.test/health"); err != nil {
+		t.Fatal(err)
+	}
+	tt.Frame()
+	tt.Frame()
+	copyURL, copied := tt.Find("Copy URL")
+	replay, found := tt.Find("Replay")
+	if !tt.HasText("Capture #4 · GET /health") || !copied || !found || copyURL.Y >= replay.Y {
+		t.Fatal("right-click outside the range must name the new target and put Copy URL before Replay")
+	}
+	if err := chooseMenu(tt, "Copy URL"); err != nil {
+		t.Fatal(err)
+	}
+	if tt.Clipboard() != "https://other.test/health" || !slices.Equal(a.chosen.Keys(), []int{4}) {
+		t.Fatal("Copy URL did not use the right-clicked request")
+	}
+}
+
+func TestCaptureFollowCountsAllArrivalsAcrossFilters(t *testing.T) {
+	a := workspaceApp()
+	a.workbench.layout = "bottom"
+	tt := newTester(t, a.view, 1280, 800)
+	tt.Key(ui.Cmd, ui.KeyF)
+	tt.Type("projects")
+	tt.Key(0, ui.KeyEnter)
+	a.pending = []capture.Flow{
+		{ID: 3, Method: "GET", Host: "example.test", Path: "/projects"},
+		{ID: 4, Method: "GET", Host: "example.test", Path: "/hidden"},
+	}
+	step(tt)
+	if !tt.HasText("Follow +2") || a.pickedID != 1 || !slices.Equal(visibleIDs(a), []int{1, 3}) {
+		t.Fatalf("picked %d, visible %v, arrivals %d", a.pickedID, visibleIDs(a), a.newRows)
+	}
+	if err := tt.Click("Auto-select"); err != nil {
+		t.Fatal(err)
+	}
+	if !tt.HasText("Following") || a.newRows != 0 || a.pickedID != 3 {
+		t.Fatal("following must clear the count and choose the newest visible row")
+	}
+}
 
 func TestCaptureShiftRangeKeepsAnchor(t *testing.T) {
 	a := splitTestApp(t)

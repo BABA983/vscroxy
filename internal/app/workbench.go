@@ -394,7 +394,8 @@ func (a *app) captureToolbar(t *ui.Theme, listWidth float32) {
 	// HTTP versions remaining in the menu. Only rebuild the type control.
 	shortWidth, fullWidth := protocolChipsWidth(captureProtocols), protocolChipsWidth(captureKinds[:13])
 	sizeMeta := uikit.Scaled(uikit.TextMeta)
-	followLabel := max(paneTextWidth(locales.AutoSelectOn(), sizeMeta, 400), paneTextWidth(locales.AutoSelectOff(), sizeMeta, 400))
+	followLabel := max(paneTextWidth(locales.AutoSelectOn(), sizeMeta, 400), paneTextWidth(locales.AutoSelectOff(), sizeMeta, 400),
+		paneTextWidth(locales.AutoSelectNew("+99"), sizeMeta, 400))
 	// Keep the protocol shortcuts before expanding the follow icon to text.
 	fixedWidth := 4*(uikit.HeightControl+t.Space(uikit.SpaceM)) + t.Space(uikit.SpaceM) + uikit.WidthField
 	freeWidth := func() float32 {
@@ -758,16 +759,20 @@ func (a *app) followButton(t *ui.Theme, wide func() bool, labelWidth float32) {
 			style.Gap(t.Space(uikit.SpaceXS)), style.Justify(style.Center))
 	uikit.Tip(b, see(tip))
 	b.Children(func() {
-		// One shape for both states: the face and the label say which.
 		ui.Icon(followIcon).Style(style.Width(uikit.IconInline), style.Height(uikit.IconInline))
-		ui.DynamicOn(on, func(following bool) {
-			label := locales.AutoSelectOff()
-			if following {
-				label = locales.AutoSelectOn()
-			}
-			ui.Show(wide, func() {
-				uikit.Caption(label).Style(style.Width(labelWidth), style.NoWrap(true))
-			})
+		ui.Show(wide, func() {
+			uikit.Caption(see(func() string {
+				switch {
+				case a.following():
+					return locales.AutoSelectOn()
+				case a.newRows > 99:
+					return locales.AutoSelectNew("99+")
+				case a.newRows > 0:
+					return locales.AutoSelectNew("+" + strconv.Itoa(a.newRows))
+				default:
+					return locales.AutoSelectOff()
+				}
+			})).Style(style.Width(labelWidth), style.NoWrap(true))
 		})
 	})
 	b.OnClick(act(func() {

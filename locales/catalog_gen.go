@@ -16462,6 +16462,18 @@ func (msgs Messages) AutoSelectCount(count int) string {
 	return Catalog.Format(msgs.locale, "autoSelectCount", map[string]any{"count": count})
 }
 
+// AutoSelectNew says "Follow {count}"
+// in the language the app shows.
+func AutoSelectNew(count string) string {
+	return i18n.Say(func(l string) string { return In(l).AutoSelectNew(count) })
+}
+
+// AutoSelectNew says "Follow {count}"
+// in the language of msgs.
+func (msgs Messages) AutoSelectNew(count string) string {
+	return Catalog.Format(msgs.locale, "autoSelectNew", map[string]any{"count": count})
+}
+
 // AutoSelectOff says "Follow off"
 // in the language the app shows.
 func AutoSelectOff() string {

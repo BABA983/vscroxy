@@ -5327,6 +5327,7 @@
   "auto": "Auto",
   "autoSelect": "Auto-select",
   "autoSelectCount": "{count} new",
+  "autoSelectNew": "Follow {count}",
   "autoSelectOff": "Follow off",
   "autoSelectOffTip": "Select the latest request and follow new arrivals. Recording stays unchanged.",
   "autoSelectOn": "Following",

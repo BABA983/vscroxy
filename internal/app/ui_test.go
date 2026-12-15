@@ -3470,20 +3470,18 @@ func TestToolbarFollowIsIndependentOfRecording(t *testing.T) {
 	if err := tt.Click("Auto-select"); err != nil {
 		t.Fatal(err)
 	}
-	a.newRows = 6
-	step(tt)
 	if tt.Checked("Auto-select") || !tt.HasText(locales.AutoSelectOff()) || !tt.HasText(locales.RecordingState()) {
 		t.Fatalf("stopping follow should leave recording on: %q", tt.Texts())
 	}
-	button, ok := tt.Find("Auto-select")
-	if !ok {
-		t.Fatalf("no Auto-select button with paused arrivals: %q", tt.Texts())
-	}
-	if button.W != plain.W || button.H != plain.H {
-		t.Fatalf("the paused count changed the icon button from %.0fx%.0f to %.0fx%.0f", plain.W, plain.H, button.W, button.H)
-	}
-	if tt.HasText("6 new") {
-		t.Fatal("the paused count is still an always-visible run")
+	for _, tc := range []struct {
+		count int
+		label string
+	}{{6, "Follow +6"}, {99, "Follow +99"}, {100, "Follow 99+"}} {
+		a.newRows = tc.count
+		step(tt)
+		if button, ok := tt.Find("Auto-select"); !ok || button != plain || !tt.HasText(tc.label) {
+			t.Fatalf("%d arrivals: want %q at %v, got %v", tc.count, tc.label, plain, button)
+		}
 	}
 	if err := tt.Click(locales.PauseCapture()); err != nil {
 		t.Fatal(err)
@@ -6260,7 +6258,7 @@ func TestCaptureSelectionSummarizesAndComparesArbitraryRequests(t *testing.T) {
 			t.Fatalf("missing summary %q in %q", want, tt.Texts())
 		}
 	}
-	if tt.HasText("Compare (2)") || !tt.HasText("Replay selected (3)…") {
+	if tt.HasText("Compare (2)") || !tt.HasText("Copy (3)") || tt.HasText("Replay selected (3)…") {
 		t.Fatal("bulk actions do not reflect the three selected requests")
 	}
 	click("api.example.com/projects")
@@ -6387,7 +6385,10 @@ func TestBatchReplaySendsChosenRequestsInOrder(t *testing.T) {
 	if !tt.HasText("2 selected") {
 		t.Fatal("bulk actions are not visible beside the table selection")
 	}
-	if err := tt.Click("Replay selected (2)…"); err != nil {
+	if err := tt.Click(locales.CaptureSelectionActions()); err != nil {
+		t.Fatal(err)
+	}
+	if err := chooseMenu(tt, "Replay selected (2)…"); err != nil {
 		t.Fatal(err)
 	}
 	if !tt.HasText("Replay 2 requests") {
@@ -7520,7 +7521,10 @@ func TestReplayTargetsAndUnavailableActionsAreConsistentAcrossEntries(t *testing
 				t.Fatal(err)
 			}
 		case "toolbar":
-			if err := tt.Click("Replay selected (2)…"); err != nil {
+			if err := tt.Click(locales.CaptureSelectionActions()); err != nil {
+				t.Fatal(err)
+			}
+			if err := chooseMenu(tt, "Replay selected (2)…"); err != nil {
 				t.Fatal(err)
 			}
 		}

@@ -369,17 +369,21 @@ func TestTableRowMenuIsInTheInspectorMenu(t *testing.T) {
 	}
 	items := slices.DeleteFunc(slices.Clone(row), func(label string) bool { return label == "-" })
 	index := func(label string) int { return slices.Index(items, label) }
-	if len(items) == 0 || items[0] != "Replay" {
-		t.Fatalf("the row's menu starts with %q, want Replay", items)
+	if len(items) < 2 || items[0] != locales.CaptureNumberMethodURL(1, "GET", "/projects") || items[1] != locales.CopyUrl() {
+		t.Fatalf("the row's menu should name the request then offer Copy URL: %q", items)
 	}
 	for _, pair := range [][2]string{
+		{"Copy", "Filter captures"},
+		{"Filter captures", locales.PinToTheTop()},
 		{locales.PinToTheTop(), "Mark"},
-		{"Mark", "Filter captures"},
+		{"Mark", "Compare"},
 		{locales.SaveAsRequest(), "Save as regression…"},
 		{"Save as regression…", locales.SaveEvidenceToSessions()},
 		{locales.SaveEvidenceToSessions(), "Create collection…"},
-		{"Create collection…", "Copy"},
-		{"Copy", "Tools"},
+		{"Create collection…", "Tools"},
+		{"Tools", "Replay"},
+		{"Replay", "Advanced replay…"},
+		{"Advanced replay…", "Delete"},
 	} {
 		if index(pair[0]) < 0 || index(pair[1]) < 0 || index(pair[0]) >= index(pair[1]) {
 			t.Fatalf("%q does not come before %q: %q", pair[0], pair[1], items)

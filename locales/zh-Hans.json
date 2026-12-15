@@ -1191,6 +1191,7 @@
   "auto": "自动",
   "autoSelect": "自动选中",
   "autoSelectCount": "{count} 条新请求",
+  "autoSelectNew": "跟随 {count}",
   "autoSelectOff": "未跟随",
   "autoSelectOffTip": "选中最新请求并自动跟随后续请求，不改变录制状态。",
   "autoSelectOn": "跟随中",

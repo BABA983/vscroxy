@@ -5725,10 +5725,7 @@ func clientBadge(name string) {
 		Style(style.Background(pal.Muted.Over(pal.Background))).Label(label)
 }
 
-// flowActions are what a captured request is worth once it leaves the table.
-// The request's own next steps come first, then copying and finding related
-// traffic, then how this row is kept, then the tools that change future
-// traffic like it, as Proxyman's Tools submenu does.
+// flowActions keeps reading and copying ahead of actions that send traffic.
 func (a *app) flowActions(f flow) []action {
 	return a.flowActionsForCell(f, "")
 }
@@ -5747,41 +5744,35 @@ func (a *app) flowActionsForCell(f flow, cell string) []action {
 		}
 		actions = append(actions,
 			do("diff.add-pool", locales.AddToDiffPool(), func() { a.analysis.addToPool(chosen) }).in("open"),
+			submenu(locales.Copy(), a.captureCopyActions(chosen)...).in("open"),
 			pick(requests, "flow.pin"), markSubmenu(requests),
 			do("flow.save-chosen", locales.SaveRequestsEllipsis(len(chosen)), func() { a.openCollectionSave(chosen) }).in("save"),
 			pick(requests, "collection.from-capture").in("save"),
-			submenu(locales.Copy(), a.captureCopyActions(chosen)...).in("copy"),
-			pick(requests, "flow.replay-advanced").in("copy"),
+			pick(requests, "flow.replay-advanced").in("send"),
 			pick(requests, "flow.delete").in("danger"))
-		return selectionActions(actions, len(chosen))
+		return append([]action{note(locales.CaptureSelected(len(chosen)))}, selectionActions(actions, len(chosen))...)
 	}
 	target := flowTarget(f)
 	held := a.compare.selected
-	actions := []action{
-		pick(requests, "flow.replay").as(locales.Replay()).in("open"),
-		pick(requests, "flow.replay-advanced").in("open"),
-		pick(requests, "flow.edit").in("open"),
+	compare := []action{
 		do("compare.select", locales.SelectForCompare(), func() { a.selectForCompare(target) }).
 			when(target.valid(), locales.SelectCapturedRequestsFirst()).in("open"),
 		do("compare.with-selected", locales.CompareWithSelected(), func() { a.compareWithSelected(target) }).
 			when(target.valid() && held.valid() && !held.same(target), locales.SelectFirstExchangeForCompare()).in("open"),
 	}
 	if held.valid() {
-		actions = append(actions, do("compare.clear-selection", locales.ClearCompareSelection(), func() {
+		compare = append(compare, do("compare.clear-selection", locales.ClearCompareSelection(), func() {
 			a.compare.selected = compareTarget{}
 		}).in("open"))
 	}
-	if f.kind == "" && f.url != "" {
-		actions = append(actions, do("flow.open-browser", locales.OpenInBrowser(), func() { ui.Current().OpenURL(f.url) }).in("open"))
-	}
+	compare = append(compare, do("diff.add-pool", locales.AddToDiffPool(), func() { a.analysis.addToPool([]flow{f}) }).in("open"))
 	var formats []action
 	for _, format := range requestCopyFormats {
 		formats = append(formats, pick(requests, format.id))
 	}
 	formats = append(formats, pick(requests, "flow.copy-markdown"), pick(requests, "flow.copy-csv"),
 		pick(requests, "flow.copy-raw"), pick(requests, "flow.copy-har"), pick(requests, "flow.copy-har-raw"))
-	copyItems := []action{pick(requests, "flow.copy-url").as(locales.Url())}
-	copyItems = append(copyItems, copyAsMenu(formats).items...)
+	copyItems := copyAsMenu(formats).items
 	copyItems = append(copyItems,
 		pick(requests, "flow.copy-request-body").as(locales.RequestBody()),
 		pick(requests, "flow.copy-request-headers").as(locales.RequestHeaders()),
@@ -5821,19 +5812,29 @@ func (a *app) flowActionsForCell(f flow, cell string) []action {
 	}
 	tools = append(tools, do("flow.map-host", locales.MapThisHost(), func() { a.openDNSRule(hostOnly(f.host), f.process) }).in("host"))
 	tools = append(tools, httpsDecryptionMenu(a, f)...)
-	return append(actions,
-		do("diff.add-pool", locales.AddToDiffPool(), func() { a.analysis.addToPool([]flow{f}) }).in("open"),
+	actions := []action{
+		note(locales.CaptureNumberMethodURL(f.id, f.method, f.path)),
+		pick(requests, "flow.copy-url").in("copy"),
+		submenu(locales.Copy(), copyItems...).in("copy"),
+		submenu(locales.FilterCaptures(), filters...).in("keep"),
 		pick(requests, "flow.pin"),
 		markSubmenu(requests),
-		submenu(locales.FilterCaptures(), filters...).in("keep"),
+		submenu(locales.Compare(), compare...).in("keep"),
 		do("flow.save-request", locales.SaveAsRequest(), func() { a.openCollectionSave([]flow{f}) }).
 			when(f.kind != "connect" && f.method != "CONNECT", locales.TunnelsCannotBeSaved()).in("save"),
 		do("flow.regression", locales.SaveAsRegression(), func() { a.regressionFrom(f) }).
 			when(f.status != 0 && f.method != "CONNECT" && f.kind != "ws", locales.NeedsFinishedExchange()).in("save"),
 		do("flow.save-evidence", locales.SaveEvidenceToSessions(), func() { a.saveEvidence(f) }).in("save"),
 		pick(requests, "collection.from-capture").in("save"),
-		submenu(locales.Copy(), copyItems...).in("copy"),
-		submenu(locales.Tools(), tools...).in("copy"),
+		pick(requests, "flow.edit").in("edit"),
+		submenu(locales.Tools(), tools...).in("edit"),
+	}
+	if f.kind == "" && f.url != "" {
+		actions = append(actions, do("flow.open-browser", locales.OpenInBrowser(), func() { ui.Current().OpenURL(f.url) }).in("send"))
+	}
+	return append(actions,
+		pick(requests, "flow.replay").as(locales.Replay()).in("send"),
+		pick(requests, "flow.replay-advanced").in("send"),
 		pick(requests, "flow.delete").as(locales.Delete()).in("danger"),
 	)
 }

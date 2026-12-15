@@ -640,8 +640,12 @@ func (a *app) captureTableRegionFor(view *captureView) {
 					uikit.CompactButton(selectionLabel(locales.Compare(), 2)).Disabled(see(func() bool { return !pick(a.actions(), "compare.two").enabled })).
 						OnClick(act(func() { a.runAction("compare.two") }))
 				})
-				uikit.CompactButton(see(func() string { return selectionLabel(locales.ReplaySelected(), chosen.Len()) })).Disabled(see(func() bool { return !pick(a.actions(), "flow.replay-advanced").enabled })).
-					OnClick(act(func() { a.runAction("flow.replay-advanced") }))
+				copyButton := uikit.CompactButton(see(func() string { return selectionLabel(locales.Copy(), chosen.Len()) }))
+				uikit.PopoverMenuButton(copyButton, func(m *ui.Menu) {
+					if !a.views.split || a.views.activeView() == view {
+						actionMenu(m, a.captureCopyActions(a.selectedFlows()))
+					}
+				})
 				uikit.MoreMenu(locales.CaptureSelectionActions(), func(m *ui.Menu) {
 					if a.views.split && a.views.activeView() != view {
 						return
@@ -653,6 +657,7 @@ func (a *app) captureTableRegionFor(view *captureView) {
 						do("flow.save-chosen", locales.SaveRequestsEllipsis(len(rows)), func() { a.openCollectionSave(rows) }).in("save"),
 						pick(actions, "capture.export-chosen").as(locales.ExportSelectedHar()).in("export"),
 						pick(actions, "capture.export-chosen-csv").as(locales.ExportChosenCsv()).in("export"),
+						pick(actions, "flow.replay-advanced").as(locales.ReplaySelected()).in("send"),
 					}, len(rows)))
 				})
 				uikit.RowIconButton(locales.ClearSelection(), locales.ClearSelection(), closeIcon).OnClick(act(func() { chosen.Clear() }))
