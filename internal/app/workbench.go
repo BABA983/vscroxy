@@ -631,6 +631,7 @@ func (a *app) captureToolbar(t *ui.Theme, listWidth float32) {
 			// on the first click, but the next shortcut must stay under the pointer.
 			ui.Show(see(func() bool { return toolbarWidth() >= 900 }), func() {
 				a.trafficShortcuts(t)
+				ui.Box().Style(style.Width(uikit.HairlineWidth), style.Height(uikit.IconInline), style.Background(uikit.P.Border), style.NoShrink(true))
 			})
 			a.followButton(t, showFollowLabel, followLabel)
 			uikit.IconButton(locales.Clear(), locales.ClearRecords(), clearIcon).

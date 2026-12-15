@@ -3355,14 +3355,10 @@ func (a *app) paneHeightValues() map[string]float32 {
 	return values
 }
 
-// The pane keeps its initial height as traffic arrives. Reserve room for
-// an open branch even when the window starts with an empty capture.
+// Reserve the first page and its Show All row. Expanded branches scroll.
 func sourcesBodyHeight(windowHeight float32) float32 {
 	if windowHeight > 0 && windowHeight < 700 {
 		return 3 * uikit.HeightRow
-	}
-	if windowHeight >= 800 {
-		return 8 * uikit.HeightRow
 	}
 	return (sourcesShown + 1) * uikit.HeightRow
 }
@@ -3484,7 +3480,7 @@ func (a *app) trafficRegion(t *ui.Theme) {
 		// The region ends in space, not a rule: the pane below opens with
 		// its own heading margin, and the shell reads as one surface from
 		// the title bar to the footer.
-		ui.Column().Key("traffic-region").Style(style.Gap(0), style.NoShrink(true), style.Padding(0, 0, t.Space(uikit.SpaceM), 0)).Children(func() {
+		ui.Column().Key("traffic-region").Style(style.Gap(0), style.NoShrink(true)).Children(func() {
 			a.trafficRows()
 			a.views.sidebar(t, a)
 		})
@@ -4451,6 +4447,7 @@ func (a *app) trafficTableAt(t *ui.Theme, width int, view *captureView) {
 		}
 	}
 	remoteShown := slices.ContainsFunc(cols, func(col ui.TableColumn) bool { return col.ID == "remote" })
+	inlineHost := a.columnShown("host") && !slices.ContainsFunc(cols, func(col ui.TableColumn) bool { return col.ID == "host" })
 	cols = append(cols, ui.TableColumn{Title: "", ID: "filler", Width: 14, Fixed: true})
 	// The table chooses by flow id, so the choice survives a sort or a filter;
 	// the app keeps the row it is on, which follows the id both ways. In a
@@ -4518,7 +4515,7 @@ func (a *app) trafficTableAt(t *ui.Theme, width int, view *captureView) {
 			if at >= 0 && at < len(a.flows) {
 				id = a.flows[at].id
 			}
-			a.captureCell(t, cols, remoteShown, at, col, id)
+			a.captureCell(t, cols, remoteShown, inlineHost, at, col, id)
 		})
 		table.Select(picked).SelectMany(chosen)
 		// A press on a group's table gives that group the keyboard, even when
@@ -4615,7 +4612,7 @@ func (a *app) sortSignal(order *ui.SortOrder) *ui.Signal[ui.SortOrder] {
 
 // captureCell draws one cell of the traffic table. It is made again as the
 // flow behind its row changes, which happens while a capture streams.
-func (a *app) captureCell(t *ui.Theme, cols []ui.TableColumn, remoteShown bool, at, col, id int) {
+func (a *app) captureCell(t *ui.Theme, cols []ui.TableColumn, remoteShown, inlineHost bool, at, col, id int) {
 	ui.Dynamic(func() {
 		modelRev.Get()
 		if at < 0 || at >= len(a.flows) || col < 0 || col >= len(cols) {
@@ -4685,8 +4682,10 @@ func (a *app) captureCell(t *ui.Theme, cols []ui.TableColumn, remoteShown bool, 
 			}
 			ui.Row().Style(style.MinWidth(0), style.Gap(t.Space(uikit.SpaceHair))).Children(func() {
 				if f.kind == "connect" {
-					// Nothing to read: the request line of a tunnel is its
-					// host, and the Status column says it is a tunnel.
+					// A tunnel has no path. Keep its destination in compact lists.
+					if inlineHost {
+						uikit.CardTip(named(f.host), captureCard(f))
+					}
 					return
 				}
 				if f.note != "" {
@@ -4702,11 +4701,16 @@ func (a *app) captureCell(t *ui.Theme, cols []ui.TableColumn, remoteShown bool, 
 					})
 				}
 				path := cmp.Or(f.path, "/")
+				name, _, _ := strings.Cut(path, "?")
+				detail := path[len(name):]
+				if inlineHost && f.host != "" {
+					detail += "  ·  " + f.host
+				}
 				var label ui.Element
-				if i := strings.IndexByte(path, '?'); i >= 0 {
+				if detail != "" {
 					label = ui.Spans([]ui.Span{
-						{Text: path[:i], Style: style.FontWeight(600)},
-						{Text: path[i:], Style: style.TextColor(style.Palette.TextMuted)},
+						{Text: name, Style: style.FontWeight(600)},
+						{Text: detail, Style: style.TextColor(style.Palette.TextMuted)},
 					}).Style(style.FontSize(uikit.Scaled(uikit.TextSmall)), style.Height(15), style.FixedLineHeight(15), style.SingleLine(true))
 				} else {
 					label = named(path).Style(style.FontWeight(600))

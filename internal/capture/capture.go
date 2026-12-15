@@ -177,6 +177,7 @@ type Flow struct {
 	// response headers, for an export.
 	At             time.Time
 	ResponseHeader http.Header
+	Redirects      []RedirectStep `json:"-"`
 
 	// RequestHeader is the structured request headers, for a replay.
 	RequestHeader http.Header
@@ -2163,6 +2164,11 @@ func (s *Server) ReplayWithPolicy(ctx context.Context, f Flow, jar http.CookieJa
 	if err != nil {
 		return Flow{}, err
 	}
+	// Ask for Go's usual gzip explicitly so readReplayBody can count the
+	// encoded bytes before decoding. Preserve an explicit empty preference.
+	if req.Header.Values("Accept-Encoding") == nil && req.Header.Get("Range") == "" && req.Method != http.MethodHead {
+		req.Header.Set("Accept-Encoding", "gzip")
+	}
 	if policy.StrictHTTP {
 		req.Header.Set(proxy.HeaderStrictHTTP, "1")
 	}
@@ -2188,8 +2194,9 @@ func (s *Server) ReplayWithPolicy(ctx context.Context, f Flow, jar http.CookieJa
 	base := &http.Transport{
 		// The proxy pins its upstream to each client connection. Redirects
 		// must not reuse that socket for a different HTTP origin.
-		DisableKeepAlives: true,
-		Proxy:             http.ProxyURL(proxyURL),
+		DisableKeepAlives:  true,
+		DisableCompression: true,
+		Proxy:              http.ProxyURL(proxyURL),
 		// The TLS handshake with the proxy copies its ALPN protocols to the
 		// upstream handshake. HTTP/2 therefore needs the client leg to offer
 		// h2; HTTP/1.1 keeps it out. Auto leaves the transport's default.
@@ -2314,6 +2321,7 @@ func (s *Server) ReplayWithPolicy(ctx context.Context, f Flow, jar http.CookieJa
 	}
 	return Flow{
 		Method: req.Method, URL: rawURL, Status: resp.StatusCode,
+		Redirects:     RedirectTrace(resp),
 		RequestHeader: req.Header.Clone(), RequestBody: requestBody,
 		RequestBodySize: requestSize, RequestBodyWireSize: requestSize,
 		RequestBodySummary: summary,

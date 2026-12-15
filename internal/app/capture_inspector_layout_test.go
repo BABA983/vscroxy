@@ -186,6 +186,21 @@ func TestCapturedHeaderRowsStayOneLineWithTheWholeValueOnHover(t *testing.T) {
 	}
 }
 
+func TestCapturePaneLabelsYieldToTabs(t *testing.T) {
+	a := workspaceApp()
+	a.workbench.layout = "bottom"
+	tt := newTester(t, a.view, 1800, 900)
+	step(tt)
+	if texts := tt.Texts(); !slices.Contains(texts, locales.Request()) || !slices.Contains(texts, locales.Response()) {
+		t.Fatal("wide panes should name both sides of the exchange")
+	}
+	tt.Resize(960, 800)
+	step(tt)
+	if texts := tt.Texts(); slices.Contains(texts, locales.Response()) || !slices.Contains(texts, locales.TimingTab()) {
+		t.Fatal("the response title should give way before Timing")
+	}
+}
+
 // The response row's tabs end inside the strip that holds them. A row fitted
 // two points too wide looks whole but is not: the strip's trailing fade, which
 // says it hides tabs, tints the last tab's letters, so "Timing" reads as cut

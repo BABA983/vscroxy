@@ -206,6 +206,8 @@ type requestDocument struct {
 	responseImageErr  string
 	cookieReveal      bool
 	headerReveal      bool
+	headerSearch      string
+	headerJump        insightJump
 	structured        structuredInspector
 	// sent is exactly what the last send carried, so the screen can say
 	// whether the draft on it is the one that produced the response.
@@ -983,7 +985,10 @@ func (d *requestDocument) responseArrived() {
 // responseShown puts a response on screen without its arrival taking the
 // divider: a preview, a saved run, or a fixture. A response that comes back
 // from a send arrives (responseArrived) and gives the reader its room.
-func (d *requestDocument) responseShown() { d.cookieReveal, d.headerReveal = false, false }
+func (d *requestDocument) responseShown() {
+	d.cookieReveal, d.headerReveal = false, false
+	d.headerSearch, d.headerJump = "", insightJump{}
+}
 
 // headerWarnModal asks before the Key: Value block puts every credential on
 // the screen: the table masks them one by one, the block cannot.
@@ -2379,7 +2384,7 @@ func (a *app) requestEditor(t *ui.Theme, d *requestDocument, f flow, selected *i
 					case composeTabDocs:
 						a.requestDocsEditor(d, t)
 					case composeTabOriginal:
-						a.headersSide(f, 1)
+						a.headersSide(f, 1, nil)
 					case composeTabCookies:
 						a.cookieView(f.reqHeader, false, &a.inspect.reveal[1], func() { a.saveFlowCookies(f) }, width)
 					}
@@ -2424,6 +2429,9 @@ func (a *app) requestResponse(t *ui.Theme, d *requestDocument) {
 			key.noWrap = a.bodyNoWrap[0]
 			return key
 		}).Get, func(responsePaneKey) {
+			if d.responseTab != resViewInsights {
+				d.headerJump = insightJump{}
+			}
 			a.requestResponsePane(t, d, measured())
 		})
 	})
@@ -2626,15 +2634,15 @@ func (a *app) requestResponsePane(t *ui.Theme, d *requestDocument, width float32
 	if d.response == nil && len(d.composeReplies) == 0 && len(d.console) == 0 {
 		// Nothing has come back yet: the empty state says what to do, and
 		// the tabs wait for something to read.
-		a.responseBody(t, d)
+		a.responseBody(t, d, width)
 		return
 	}
 	if d.comparing {
-		a.responseBody(t, d)
+		a.responseBody(t, d, width)
 		a.responseProvenance(t, d)
 		return
 	}
-	a.responseBody(t, d)
+	a.responseBody(t, d, width)
 }
 
 func (a *app) cancelledResult(t *ui.Theme, d *requestDocument) {
@@ -2743,7 +2751,7 @@ func (a *app) responseProvenance(t *ui.Theme, d *requestDocument) {
 }
 
 // responseBody shows the chosen view of the last response.
-func (a *app) responseBody(t *ui.Theme, d *requestDocument) {
+func (a *app) responseBody(t *ui.Theme, d *requestDocument, width float32) {
 	if d.responseTab == resViewConsole {
 		runConsole(d.console)
 		return
@@ -2853,13 +2861,22 @@ func (a *app) responseBody(t *ui.Theme, d *requestDocument) {
 			return
 		}
 		a.contractView(t, fmt.Sprintf("send:%d:%s:%d", d.response.ID, d.response.URL, d.response.Status), a.captureExchange(d.response))
+	case resViewInsights:
+		a.responseInsights(t, d.response, width, d.headerJump)
 	case resViewHeaders:
 		if d.response == nil {
 			uikit.Hint(locales.NoResponseYet()).Style(style.Padding(t.Space(uikit.SpaceL)))
 			return
 		}
 		headers := d.response.ResponseHeader
-		query := ui.NewSignal("")
+		query := ui.NewSignal(d.headerSearch)
+		d.headerSearch = ""
+		links := responseLinks(t, d.response, func(target insightJump) {
+			d.headerSearch = query.Peek()
+			d.headerJump = target
+			d.headerJump.back = func() { d.responseTab = resViewHeaders }
+			d.responseTab = resViewInsights
+		})
 		reveal := bound(&d.headerReveal)
 		matches := func() http.Header {
 			return matchingHeaders(headers, query.Get(), reveal.Get())
@@ -2868,6 +2885,7 @@ func (a *app) responseBody(t *ui.Theme, d *requestDocument) {
 			ui.Row().Style(style.Padding(t.Space(uikit.SpaceM), t.Space(uikit.SpaceL)), style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
 				uikit.SearchField(query, locales.SearchResponseHeaders(), locales.SearchResponseHeaders(), false).Style(style.Grow(1), style.MinWidth(0))
 				uikit.Meta(func() string { return locales.ResponseHeadersCount(headerLineCount(matches())) }).Style(style.FontFeatures("tnum"))
+				uikit.RowIconButton(locales.ProtocolInsights(), locales.ProtocolInsights(), layersIcon).OnClick(act(func() { d.responseTab = resViewInsights }))
 				if hasSensitiveHeader(headers) {
 					ui.DynamicOn(reveal.Get, func(shown bool) {
 						label := locales.Reveal()
@@ -2882,11 +2900,15 @@ func (a *app) responseBody(t *ui.Theme, d *requestDocument) {
 			ui.Dynamic(func() {
 				rows, shown := matches(), reveal.Get()
 				if len(rows) == 0 {
-					uikit.Hint(locales.NoMatches()).Style(style.Padding(t.Space(uikit.SpaceL)))
+					note := locales.NoMatches()
+					if query.Get() == "" {
+						note = locales.NoHeadersRecorded()
+					}
+					uikit.Hint(note).Style(style.Padding(t.Space(uikit.SpaceL)))
 					return
 				}
 				ui.ScrollView().Style(style.Grow(1), style.MinHeight(0), style.Width(style.Fill)).Children(func() {
-					a.headerTable(rows, shown, "sent-response", nil)
+					a.headerTable(rows, headerContext{status: d.response.Status}, shown, "sent-response", nil, links)
 				})
 			})
 		})

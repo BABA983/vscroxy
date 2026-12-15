@@ -70,6 +70,7 @@ const (
 	resViewConsole
 	resViewContract
 	resViewMessages
+	resViewInsights
 )
 
 // detail is the inspector under the traffic list: one compact summary, then
@@ -469,7 +470,7 @@ func (a *app) requestPane(f flow) {
 				case composeTabCookies:
 					a.cookieView(f.reqHeader, false, &a.inspect.reveal[1], func() { a.saveFlowCookies(f) }, width)
 				default:
-					a.headersSide(f, 1)
+					a.headersSide(f, 1, nil)
 				}
 			})
 		})
@@ -478,6 +479,11 @@ func (a *app) requestPane(f flow) {
 
 func (a *app) responsePane(f flow) {
 	t := ui.Untrack(ui.Current().Theme)
+	var jump insightJump
+	r := &capture.Flow{
+		Method: f.method, URL: f.url, Status: f.status, RequestHeader: f.reqHeader, ResponseHeader: f.respHeader,
+		Bytes: f.bytes, ResponseBodySize: f.resSize, ResponseBodyBinary: f.resBinary, ResponseBodyError: f.resError,
+	}
 	pane := ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill), s.MinHeight(0), s.Background(s.Palette.Background), s.Overflow(s.Clip)).Ref(&a.inspectorRespPane)
 	paneSize, estimate := pane.Size(), a.paneWidthAt(&pane)
 	pane.Children(func() {
@@ -511,6 +517,9 @@ func (a *app) responsePane(f flow) {
 					}
 				}
 				a.responsePaneHeader(t, &a.inspect.tab[1], responseSummaryOf(t, f), more, tools)
+				if tab != resViewInsights {
+					jump = insightJump{}
+				}
 				switch tab {
 				case resViewBody:
 					a.bodySideView(f, 0)
@@ -518,6 +527,8 @@ func (a *app) responsePane(f flow) {
 					a.rawSide(f, 0)
 				case resViewTiming:
 					a.timingView(f)
+				case resViewInsights:
+					a.responseInsights(t, r, width, jump)
 				case resViewCookies:
 					a.cookieView(f.respHeader, true, &a.inspect.reveal[0], func() { a.saveFlowCookies(f) }, width)
 				case resViewContract:
@@ -525,7 +536,11 @@ func (a *app) responsePane(f flow) {
 				case resViewMessages:
 					a.messages(f)
 				default:
-					a.headersSide(f, 0)
+					a.headersSide(f, 0, responseLinks(t, r, func(target insightJump) {
+						jump = target
+						jump.back = func() { a.inspect.tab[1] = resViewHeaders }
+						a.inspect.tab[1] = resViewInsights
+					}))
 				}
 			})
 		})
@@ -745,6 +760,18 @@ func paneLabelsAndCounts(views []paneView) ([]string, []string, []bool) {
 	return labels, counts, dots
 }
 
+// A direction label uses only spare room. It must never move a tab into More.
+func capturePaneLabel(t *ui.Theme, title string, icon *ui.SVG, spare float32) {
+	gap := t.Space(uikit.SpaceXS)
+	if spare < uikit.IconInline+gap+paneTitleWidth(title, false)+t.Space(uikit.SpaceM) {
+		return
+	}
+	ui.Row().Style(s.Align(s.Center), s.Gap(gap), s.NoShrink(true)).Children(func() {
+		uikit.Glyph(icon)
+		uikit.BodyStrong(title).Style(s.SingleLine(true))
+	})
+}
+
 // requestPaneHeader draws the request pane's one row and settles the view it
 // shows. It starts with the full ordered row, keeps as many views as fit, and
 // puts the rest in More; the selected view always stays in the row. More is
@@ -865,10 +892,10 @@ func (a *app) requestPaneHeader(t *ui.Theme, selected *int, d *requestDocument, 
 		changed()
 	})
 	uikit.PaneHeader(func() {
-		// The tabs are the pane's name: a "Request" before them repeated
-		// what they say and took the room they need. The manager keeps its
-		// own entry at the row's end, apart from the Cookies view.
 		ui.Row().Style(s.Grow(1), s.Height(s.Fill), s.Gap(t.Space(uikit.SpaceM)), s.Align(s.Center)).Children(func() {
+			if selected == &a.inspect.tab[0] {
+				capturePaneLabel(t, locales.Request(), lucide.ArrowUpRight(), room.left)
+			}
 			uikit.TabStrip(func() {
 				uikit.CountedSubTabsWithDotsAndLink(tab, locales.RequestPaneName(), labels, counts, dots, -1)
 			}).Style(s.Grow(1), s.Height(s.Fill)).Label(locales.RequestPaneName()).OnClick(act(func() { a.inspect.focus = 1 }))
@@ -1321,6 +1348,7 @@ func (a *app) responsePaneHeader(t *ui.Theme, selected *int, sum responseSummary
 	}
 	views = append(views,
 		paneView{resViewHeaders, locales.ResponseHeadersLabel(), sum.headers, false},
+		paneView{resViewInsights, locales.ProtocolInsights(), "", false},
 		paneView{resViewCookies, locales.Cookies2(), sum.cookies, false},
 		paneView{resViewTiming, locales.TimingTab(), "", false},
 	)
@@ -1436,15 +1464,28 @@ func (a *app) responsePaneHeader(t *ui.Theme, selected *int, sum responseSummary
 		trailing += uikit.HeightControlSmall + t.Space(uikit.SpaceXS)
 	}
 	if width > 0 {
-		// The tabs keep their room first; a count is a number, and numbers
-		// yield before a view does. A narrow pane keeps Checks' count longest
-		// because it reports a state, not only a size.
-		labels := paneLabels(views)
+		// A failed check is a result, not a size. Reserve its count before
+		// deciding which views need to move into the overflow menu.
 		limit := width - 2*t.Space(uikit.SpaceL) - statusSlot - trailing - 2*t.Space(uikit.SpaceM)
-		for len(views) > 1 && paneTabsWidth(labels, nil, nil, true) > limit {
+		for len(views) > 1 {
+			minimum := paneTabsWidth(paneLabels(views), nil, nil, true)
+			if sum.checks != "" && slices.ContainsFunc(views, func(v paneView) bool { return v.view == resViewTests }) {
+				minimum += t.Space(uikit.SpaceXS) + paneCountWidth(sum.checks)
+			}
+			if minimum <= limit {
+				break
+			}
 			at := -1
+			// Insights has a second entry in Headers. Keep Timing reachable
+			// directly even when the pane cannot fit all five views.
 			for i, view := range slices.Backward(views) {
-				if view.view != *selected {
+				if view.view == *selected {
+					continue
+				}
+				if at < 0 {
+					at = i
+				}
+				if view.view == resViewInsights {
 					at = i
 					break
 				}
@@ -1454,7 +1495,6 @@ func (a *app) responsePaneHeader(t *ui.Theme, selected *int, sum responseSummary
 			}
 			dropped := views[at]
 			views = slices.Delete(views, at, at+1)
-			labels = paneLabels(views)
 			more = append([]action{do("response.view", paneMenuLabel(dropped), func() { *selected = dropped.view; changed() }).
 				checked(checkbox(*selected == dropped.view)).in("views")}, more...)
 		}
@@ -1498,6 +1538,7 @@ func (a *app) responsePaneHeader(t *ui.Theme, selected *int, sum responseSummary
 		switch {
 		case fullSlot <= statusSlot:
 		case room.left >= fullSlot-statusSlot:
+			limit -= fullSlot - statusSlot
 			statusSlot = fullSlot
 		default:
 			statusTitle = strconv.Itoa(sum.status)
@@ -1512,7 +1553,12 @@ func (a *app) responsePaneHeader(t *ui.Theme, selected *int, sum responseSummary
 		a.inspect.focus = 0
 		changed()
 	})
+	captured := selected == &a.inspect.tab[1]
 	uikit.PaneHeader(func() {
+		if captured && !sum.limited {
+			spare := limit - paneTabsWidth(labels, counts, nil, true)
+			capturePaneLabel(t, locales.Response(), lucide.ArrowDownLeft(), spare)
+		}
 		uikit.TabStrip(func() {
 			uikit.CountedSubTabsWithCountColors(tab, locales.ResponsePaneName(), labels, counts, inks)
 		}).Style(s.Grow(1), s.Height(s.Fill)).Label(locales.ResponsePaneName()).OnClick(act(func() { a.inspect.focus = 0 }))
@@ -1592,11 +1638,12 @@ func (a *app) responsePaneHeader(t *ui.Theme, selected *int, sum responseSummary
 	})
 	// The body's tools belong to the body view alone.
 	if before == resViewBody && (tools.view != nil || tools.body != nil) {
-		// The body's tools are a 28-point row 8 under the tabs, like the
-		// request's. The row's bottom margin is what leaves the request
-		// body's first line at the same y: its own column pads 8, and the
-		// editor starts 8 inside that.
-		ui.Row().Style(s.Height(uikit.HeightRow+t.Space(uikit.SpaceXS)), s.NoShrink(true), s.Width(s.Fill), s.Margin(t.Space(uikit.SpaceM), 0, t.Space(uikit.SpaceXL), 0), s.Padding(0, t.Space(uikit.SpaceL), 0, t.Space(uikit.SpaceS)), s.Gap(t.Space(uikit.SpaceS)), s.Align(s.Center)).Children(func() {
+		// The editor aligns with the request form; a capture aligns with the header table.
+		top, bottom := t.Space(uikit.SpaceM), t.Space(uikit.SpaceXL)
+		if captured {
+			top, bottom = t.Space(uikit.SpaceHair), t.Space(uikit.SpaceXS)
+		}
+		ui.Row().Style(s.Height(uikit.HeightRow+t.Space(uikit.SpaceXS)), s.NoShrink(true), s.Width(s.Fill), s.Margin(top, 0, bottom, 0), s.Padding(0, t.Space(uikit.SpaceL), 0, t.Space(uikit.SpaceS)), s.Gap(t.Space(uikit.SpaceS)), s.Align(s.Center)).Children(func() {
 			if tools.view != nil {
 				tools.view(compactView)
 			}
@@ -1983,7 +2030,7 @@ func (a *app) capturedHeaders() map[string][]string {
 }
 
 // headersSide lists one side's start line and headers.
-func (a *app) headersSide(f flow, side int) {
+func (a *app) headersSide(f flow, side int, links func(string, string, int)) {
 	c := ui.Current()
 	t := ui.Untrack(c.Theme)
 	revealed := ui.NewSignal(a.inspect.reveal[side])
@@ -2028,6 +2075,10 @@ func (a *app) headersSide(f flow, side int) {
 						count = locales.ResponseHeadersCount(headerLineCount(headers))
 					}
 					uikit.Meta(count).Style(s.FontFeatures("tnum"))
+					if side == 0 {
+						ui.Spacer()
+						uikit.LinkButton(locales.ProtocolInsights()).OnClick(act(func() { a.inspect.tab[1] = resViewInsights }))
+					}
 				}
 				if hasSensitiveHeader(headers) {
 					label := locales.Reveal()
@@ -2050,7 +2101,7 @@ func (a *app) headersSide(f flow, side int) {
 						})
 					}
 				}
-				a.headerTable(headers, shown, fmt.Sprintf("capture-%d", side), a.headerFilterMenu)
+				a.headerTable(headers, f.headerContext(side == 1), shown, fmt.Sprintf("capture-%d", side), a.headerFilterMenu, links)
 				if len(trailers) > 0 {
 					uikit.Label(locales.Trailers()).Style(s.Padding(t.Space(uikit.SpaceM), t.Space(uikit.SpaceL), t.Space(uikit.SpaceXS)), s.Width(s.Fill))
 					for _, key := range slices.Sorted(maps.Keys(trailers)) {
@@ -2098,11 +2149,12 @@ func matchingHeaders(headers http.Header, query string, reveal bool) http.Header
 // and the whole value on hover and on the clipboard. reveal unmasks the
 // credential headers; filter, when set, adds the capture's filtering menu to
 // each cell. The caller owns the scroll around it.
-func (a *app) headerTable(headers http.Header, reveal bool, prefix string, filter func(string, []string) func(*ui.Menu)) {
+func (a *app) headerTable(headers http.Header, context headerContext, reveal bool, prefix string, filter func(string, []string) func(*ui.Menu), links func(string, string, int)) {
 	c := ui.Current()
 	t := ui.Untrack(c.Theme)
 	type capturedHeader struct {
 		key, raw, value string
+		index           int
 		masked          bool
 	}
 	rows := make([]capturedHeader, 0, len(headers))
@@ -2111,12 +2163,19 @@ func (a *app) headerTable(headers http.Header, reveal bool, prefix string, filte
 		// One row per value, as Postman shows repeated Set-Cookie lines: a
 		// row stays one line high, and every value keeps its own rule and
 		// its own tip.
+		var repeats map[string]int
+		if links != nil && len(headers[key]) > 1 {
+			repeats = make(map[string]int)
+		}
 		for _, rawValue := range headers[key] {
 			value := rawValue
 			if masked {
 				value = locales.MaskedValue()
 			}
-			rows = append(rows, capturedHeader{key: key, raw: rawValue, value: value, masked: masked})
+			rows = append(rows, capturedHeader{key: key, raw: rawValue, value: value, masked: masked, index: repeats[rawValue]})
+			if repeats != nil {
+				repeats[rawValue]++
+			}
 		}
 	}
 	if len(rows) == 0 {
@@ -2126,14 +2185,21 @@ func (a *app) headerTable(headers http.Header, reveal bool, prefix string, filte
 		Key:      prefix + "-headers",
 		Rows:     func() int { return len(rows) },
 		NoScroll: true,
+		HeaderEnd: func() {
+			info := ui.Icon(lucide.Info()).Style(s.Width(uikit.IconInline), s.Height(uikit.IconInline), s.TextColor(s.Palette.TextMuted))
+			if links != nil {
+				info.Style(s.MarginEnd((uikit.HeightRowAction - uikit.IconInline) / 2))
+			}
+			uikit.Tip(info, locales.FieldHint())
+		},
 		Columns: []uikit.KeyValueColumn{
 			{
-				Title: locales.Key(), Width: 124,
+				Title: locales.Key(), Grow: 1,
 				Cell: func(row int, _, _ ui.Element) {
 					r := rows[row]
 					ui.Row().Style(s.Width(s.Fill), s.Gap(t.Space(uikit.SpaceXS)), s.Align(s.Start)).Children(func() {
-						key := uikit.Body(r.key).Style(s.TextColor(s.Palette.Text), s.SingleLine(true), s.Shrink(1))
-						key = uikit.Tip(key, strings.TrimSpace(r.key+"\n"+headerDoc(r.key)))
+						key := uikit.Body(r.key).Style(s.TextColor(s.Palette.Text), s.SingleLine(true), s.Ellipsis("…"), s.MinWidth(0), s.Shrink(1)).Selectable()
+						key = context.tip(key, r.key, r.value)
 						if filter != nil {
 							uikit.ContextMenu(key, filter(r.key, headers[r.key]))
 						}
@@ -2142,11 +2208,11 @@ func (a *app) headerTable(headers http.Header, reveal bool, prefix string, filte
 				},
 			},
 			{
-				Title: locales.Value(), Grow: 1, MinWidth: uikit.WidthNarrow,
+				Title: locales.Value(), Grow: 2,
 				Cell: func(row int, _, _ ui.Element) {
 					r := rows[row]
 					ui.Row().Style(s.Width(s.Fill), s.MinWidth(0), s.Gap(t.Space(uikit.SpaceXS)), s.Align(s.Start)).Children(func() {
-						value := uikit.Body(r.value).Style(s.TextColor(s.Palette.Text), s.SingleLine(true), s.Grow(1), s.MinWidth(0)).Selectable()
+						value := uikit.Body(r.value).Style(s.TextColor(s.Palette.Text), s.SingleLine(true), s.Ellipsis("…"), s.Grow(1), s.MinWidth(0)).Selectable()
 						if !r.masked {
 							value = uikit.Tip(value, r.raw)
 						}
@@ -2154,6 +2220,9 @@ func (a *app) headerTable(headers http.Header, reveal bool, prefix string, filte
 							uikit.ContextMenu(value, filter(r.key, headers[r.key]))
 						}
 						a.unicodeMarker(fmt.Sprintf("%s-value-%s-%d", prefix, r.key, row+1), r.raw, r.masked)
+						if links != nil {
+							links(r.key, r.raw, r.index)
+						}
 					})
 				},
 			},

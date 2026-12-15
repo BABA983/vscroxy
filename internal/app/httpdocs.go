@@ -3,113 +3,279 @@ package app
 import (
 	"maps"
 	"slices"
+	"strconv"
 	"strings"
+
+	"github.com/baba983/vscroxy/internal/uikit"
+	"github.com/baba983/vscroxy/locales"
+	"github.com/egoist/mygo/ui"
 )
 
 // headerDocs explains the standard headers the Headers tab shows, so the pane
 // teaches what a header is for while it shows its value.
-var headerDocs = map[string]string{
-	"accept":                              "The media types the client accepts, such as application/json; */* accepts any.",
-	"accept-charset":                      "The character sets the client accepts.",
-	"accept-encoding":                     "The compression the client can decode, such as gzip, deflate, br or zstd.",
-	"accept-language":                     "The natural languages the client prefers, with optional quality weights.",
-	"accept-ranges":                       "What part of a body the server can send, such as bytes.",
-	"access-control-allow-credentials":    "CORS: whether the browser may send cookies and credentials to the other origin.",
-	"access-control-allow-headers":        "CORS: the request headers a cross-origin request may send.",
-	"access-control-allow-methods":        "CORS: the methods a cross-origin request may use.",
-	"access-control-allow-origin":         "CORS: the origins allowed to read the response; * allows any.",
-	"access-control-expose-headers":       "CORS: the response headers the browser may hand to the page.",
-	"access-control-max-age":              "CORS: how long a preflight answer may be cached, in seconds.",
-	"access-control-request-headers":      "CORS: the headers a preflight is asking about.",
-	"access-control-request-method":       "CORS: the method a preflight is asking about.",
-	"age":                                 "The seconds the response spent in caches before this hop.",
-	"allow":                               "The methods the resource supports, sent with a 405.",
-	"alt-svc":                             "Other endpoints for the same origin, such as HTTP/3 on another port.",
-	"authorization":                       "The credentials for the request, such as a Bearer token or Basic base64 pair.",
-	"cache-control":                       "The freshness rules for caches: max-age, no-store, no-cache, private, must-revalidate.",
-	"clear-site-data":                     "Tells the browser to drop stored data for the origin.",
-	"connection":                          "Hop-by-hop options for this connection, such as keep-alive or close.",
-	"content-disposition":                 "Whether the browser shows the body inline or saves it, and under what name.",
-	"content-encoding":                    "How the body is compressed, such as gzip or br.",
-	"content-language":                    "The natural language of the body.",
-	"content-length":                      "The body's size in bytes, as sent on this connection.",
-	"content-range":                       "Which part of the whole resource a partial body carries.",
-	"content-security-policy":             "Which sources the page may load scripts, styles, images and frames from.",
-	"content-security-policy-report-only": "Reports policy violations without blocking anything.",
-	"content-type":                        "The body's media type and character set, such as application/json; charset=utf-8.",
-	"cookie":                              "The cookies the client sends back for this origin.",
-	"cross-origin-embedder-policy":        "Whether the page may embed cross-origin resources that need their own policy.",
-	"cross-origin-opener-policy":          "Whether the page may share a browsing context with another origin.",
-	"cross-origin-resource-policy":        "Who may load this resource across origins.",
-	"date":                                "When the message was generated, in GMT.",
-	"dnt":                                 "Do Not Track: the client asking not to be tracked.",
-	"etag":                                "A version tag for the body, which If-None-Match sends back to revalidate it.",
-	"expect":                              "What the client expects of the server before it sends the body, such as 100-continue.",
-	"expires":                             "When the response becomes stale, for caches that predate Cache-Control.",
-	"forwarded":                           "The addresses and protocols a proxy saw, in a standard form.",
-	"host":                                "The virtual host the request targets, with the port when it is not the default.",
-	"if-match":                            "Only act if the body still has this version tag.",
-	"if-modified-since":                   "Only send the body if it changed after this date.",
-	"if-none-match":                       "Only send the body if its version tag differs; a 304 otherwise.",
-	"if-range":                            "Only send the requested range if the body still matches.",
-	"if-unmodified-since":                 "Only act if the body has not changed since this date.",
-	"keep-alive":                          "Parameters of a persistent connection, such as its timeout.",
-	"last-modified":                       "When the body last changed.",
-	"link":                                "Related resources, such as a preload or the next page.",
-	"location":                            "Where to go next: a redirect target, or the URL of a created resource.",
-	"max-forwards":                        "How many proxies may still forward the request.",
-	"origin":                              "The scheme, host and port that made the request; CORS compares it.",
-	"permissions-policy":                  "Which browser features the page may use, such as camera or geolocation.",
-	"pragma":                              "A HTTP/1.0 cache directive; no-cache is the one that still matters.",
-	"proxy-authenticate":                  "How to authenticate to the proxy, sent with a 407.",
-	"proxy-authorization":                 "The credentials for the proxy itself.",
-	"range":                               "Asks for part of the body, such as bytes=0-1023.",
-	"referer":                             "The page the request came from; the spelling is a historical typo.",
-	"referrer-policy":                     "How much of the referring URL the browser sends along.",
-	"retry-after":                         "How long to wait before retrying, in seconds or as a date.",
-	"sec-fetch-dest":                      "What the browser is fetching for: document, image, script and so on.",
-	"sec-fetch-mode":                      "Whether the fetch is a navigation, a same-origin call or CORS.",
-	"sec-fetch-site":                      "Whether the request comes from the same origin, the same site, or elsewhere.",
-	"sec-websocket-accept":                "The server's proof that it accepted this WebSocket handshake.",
-	"sec-websocket-extensions":            "Extensions offered for a WebSocket, such as permessage-deflate.",
-	"sec-websocket-key":                   "The client's nonce for a WebSocket handshake.",
-	"sec-websocket-protocol":              "The subprotocols offered or chosen for a WebSocket.",
-	"sec-websocket-version":               "The WebSocket protocol version, 13 today.",
-	"server":                              "Names the software that answered.",
-	"server-timing":                       "Timings the server measured, which a browser can show in its devtools.",
-	"set-cookie":                          "A cookie for the client to store, with its domain, path, expiry and flags.",
-	"strict-transport-security":           "HSTS: how long the browser must use HTTPS for this host, and its subdomains.",
-	"te":                                  "The transfer codings the client accepts.",
-	"timing-allow-origin":                 "Which origins may read the resource's timing details.",
-	"trailer":                             "The headers that follow the body.",
-	"transfer-encoding":                   "How the body is framed on the wire, such as chunked.",
-	"upgrade":                             "Asks to switch this connection to another protocol, such as WebSocket.",
-	"upgrade-insecure-requests":           "The browser asking the server to upgrade insecure subresources to HTTPS.",
-	"user-agent":                          "Names the client software and its version.",
-	"vary":                                "The request headers that change the response, so caches keep them apart.",
-	"via":                                 "The proxies a message passed through.",
-	"www-authenticate":                    "How to authenticate, sent with a 401.",
-	"x-cache":                             "Whether a cache served this response, and how.",
-	"x-content-type-options":              "nosniff stops the browser from guessing a type and running it.",
-	"x-frame-options":                     "Whether the page may be framed, which blocks clickjacking.",
-	"x-forwarded-for":                     "The client addresses a proxy saw, oldest first.",
-	"x-forwarded-host":                    "The host the client asked for, as a proxy saw it.",
-	"x-forwarded-proto":                   "The scheme the client used, as a proxy saw it.",
-	"x-powered-by":                        "Names the framework that served the request.",
-	"x-real-ip":                           "The client address, as a proxy recorded it.",
-	"x-request-id":                        "An identifier a service assigns to trace one request through its logs.",
-	"x-xss-protection":                    "An obsolete XSS filter switch, kept by older servers.",
-	":authority":                          "HTTP/2 pseudo-header: the host and port the request targets.",
-	":method":                             "HTTP/2 pseudo-header: the request method.",
-	":path":                               "HTTP/2 pseudo-header: the path and query.",
-	":scheme":                             "HTTP/2 pseudo-header: http or https.",
-	":status":                             "HTTP/2 pseudo-header: the response status code.",
+var headerDocs = map[string]func() string{
+	"cf-ray":                              locales.CacheTrace,
+	"x-vercel-id":                         locales.CacheTrace,
+	"x-amz-cf-id":                         locales.CacheTrace,
+	"x-vercel-cache":                      locales.CacheNamedStatus,
+	"cf-cache-status":                     locales.FieldCfCache,
+	"cache-status":                        locales.FieldCacheStatus,
+	"cdn-cache-control":                   locales.FieldCdnControl,
+	"cloudflare-cdn-cache-control":        locales.FieldCdnControl,
+	"surrogate-control":                   locales.FieldSurrogate,
+	"accept":                              locales.HttpFieldAccept,
+	"accept-charset":                      locales.HttpFieldAcceptCharset,
+	"accept-encoding":                     locales.HttpFieldAcceptEncoding,
+	"accept-language":                     locales.HttpFieldAcceptLanguage,
+	"accept-ranges":                       locales.HttpFieldAcceptRanges,
+	"access-control-allow-credentials":    locales.HttpFieldAccessControlAllowCredentials,
+	"access-control-allow-headers":        locales.HttpFieldAccessControlAllowHeaders,
+	"access-control-allow-methods":        locales.HttpFieldAccessControlAllowMethods,
+	"access-control-allow-origin":         locales.HttpFieldAccessControlAllowOrigin,
+	"access-control-expose-headers":       locales.HttpFieldAccessControlExposeHeaders,
+	"access-control-max-age":              locales.HttpFieldAccessControlMaxAge,
+	"access-control-request-headers":      locales.HttpFieldAccessControlRequestHeaders,
+	"access-control-request-method":       locales.HttpFieldAccessControlRequestMethod,
+	"age":                                 locales.HttpFieldAge,
+	"allow":                               locales.HttpFieldAllow,
+	"alt-svc":                             locales.HttpFieldAltSvc,
+	"authorization":                       locales.HttpFieldAuthorization,
+	"cache-control":                       locales.HttpFieldCacheControl,
+	"clear-site-data":                     locales.HttpFieldClearSiteData,
+	"connection":                          locales.HttpFieldConnection,
+	"content-disposition":                 locales.HttpFieldContentDisposition,
+	"content-encoding":                    locales.HttpFieldContentEncoding,
+	"content-language":                    locales.HttpFieldContentLanguage,
+	"content-length":                      locales.HttpFieldContentLength,
+	"content-range":                       locales.HttpFieldContentRange,
+	"content-security-policy":             locales.HttpFieldContentSecurityPolicy,
+	"content-security-policy-report-only": locales.HttpFieldContentSecurityPolicyReportOnly,
+	"content-type":                        locales.HttpFieldContentType,
+	"cookie":                              locales.HttpFieldCookie,
+	"cross-origin-embedder-policy":        locales.HttpFieldCrossOriginEmbedderPolicy,
+	"cross-origin-opener-policy":          locales.HttpFieldCrossOriginOpenerPolicy,
+	"cross-origin-resource-policy":        locales.HttpFieldCrossOriginResourcePolicy,
+	"date":                                locales.HttpFieldDate,
+	"dnt":                                 locales.HttpFieldDnt,
+	"etag":                                locales.HttpFieldEtag,
+	"expect":                              locales.HttpFieldExpect,
+	"expires":                             locales.HttpFieldExpires,
+	"forwarded":                           locales.HttpFieldForwarded,
+	"host":                                locales.HttpFieldHost,
+	"if-match":                            locales.HttpFieldIfMatch,
+	"if-modified-since":                   locales.HttpFieldIfModifiedSince,
+	"if-none-match":                       locales.HttpFieldIfNoneMatch,
+	"if-range":                            locales.HttpFieldIfRange,
+	"if-unmodified-since":                 locales.HttpFieldIfUnmodifiedSince,
+	"keep-alive":                          locales.HttpFieldKeepAlive,
+	"last-modified":                       locales.HttpFieldLastModified,
+	"link":                                locales.HttpFieldLink,
+	"location":                            locales.HttpFieldLocation,
+	"max-forwards":                        locales.HttpFieldMaxForwards,
+	"origin":                              locales.HttpFieldOrigin,
+	"permissions-policy":                  locales.HttpFieldPermissionsPolicy,
+	"pragma":                              locales.HttpFieldPragma,
+	"proxy-authenticate":                  locales.HttpFieldProxyAuthenticate,
+	"proxy-authorization":                 locales.HttpFieldProxyAuthorization,
+	"range":                               locales.HttpFieldRange,
+	"referer":                             locales.HttpFieldReferer,
+	"referrer-policy":                     locales.HttpFieldReferrerPolicy,
+	"retry-after":                         locales.HttpFieldRetryAfter,
+	"sec-fetch-dest":                      locales.HttpFieldSecFetchDest,
+	"sec-fetch-mode":                      locales.HttpFieldSecFetchMode,
+	"sec-fetch-site":                      locales.HttpFieldSecFetchSite,
+	"sec-websocket-accept":                locales.HttpFieldSecWebsocketAccept,
+	"sec-websocket-extensions":            locales.HttpFieldSecWebsocketExtensions,
+	"sec-websocket-key":                   locales.HttpFieldSecWebsocketKey,
+	"sec-websocket-protocol":              locales.HttpFieldSecWebsocketProtocol,
+	"sec-websocket-version":               locales.HttpFieldSecWebsocketVersion,
+	"server":                              locales.HttpFieldServer,
+	"server-timing":                       locales.HttpFieldServerTiming,
+	"set-cookie":                          locales.HttpFieldSetCookie,
+	"strict-transport-security":           locales.HttpFieldStrictTransportSecurity,
+	"te":                                  locales.HttpFieldTe,
+	"timing-allow-origin":                 locales.HttpFieldTimingAllowOrigin,
+	"trailer":                             locales.HttpFieldTrailer,
+	"transfer-encoding":                   locales.HttpFieldTransferEncoding,
+	"upgrade":                             locales.HttpFieldUpgrade,
+	"upgrade-insecure-requests":           locales.HttpFieldUpgradeInsecureRequests,
+	"user-agent":                          locales.HttpFieldUserAgent,
+	"vary":                                locales.HttpFieldVary,
+	"via":                                 locales.HttpFieldVia,
+	"www-authenticate":                    locales.HttpFieldWwwAuthenticate,
+	"x-cache":                             locales.HttpFieldXCache,
+	"x-content-type-options":              locales.HttpFieldXContentTypeOptions,
+	"x-frame-options":                     locales.HttpFieldXFrameOptions,
+	"x-forwarded-for":                     locales.HttpFieldXForwardedFor,
+	"x-forwarded-host":                    locales.HttpFieldXForwardedHost,
+	"x-forwarded-proto":                   locales.HttpFieldXForwardedProto,
+	"x-powered-by":                        locales.HttpFieldXPoweredBy,
+	"x-real-ip":                           locales.HttpFieldXRealIp,
+	"x-request-id":                        locales.HttpFieldXRequestId,
+	"x-xss-protection":                    locales.HttpFieldXXssProtection,
+	":authority":                          locales.HttpFieldAuthority,
+	":method":                             locales.HttpFieldMethod,
+	":path":                               locales.HttpFieldPath,
+	":scheme":                             locales.HttpFieldScheme,
+	":status":                             locales.HttpFieldStatus,
 }
 
 // headerDoc is the reference for a header, or nothing for one this app does
 // not know.
 func headerDoc(name string) string {
-	return headerDocs[strings.ToLower(strings.TrimSpace(name))]
+	if doc := headerDocs[strings.ToLower(strings.TrimSpace(name))]; doc != nil {
+		return doc()
+	}
+	return ""
+}
+
+type headerContext struct {
+	request        bool
+	status         int
+	bothValidators bool
+}
+
+func (f flow) headerContext(request bool) headerContext {
+	return headerContext{request: request, status: f.status, bothValidators: f.reqHeader.Get("If-None-Match") != "" && f.reqHeader.Get("If-Modified-Since") != ""}
+}
+
+func (h headerContext) tip(e ui.Element, name, value string) ui.Element {
+	doc := headerDoc(name)
+	if doc == "" {
+		return uikit.Tip(e, name)
+	}
+	side := locales.ResponseHeader()
+	if h.request {
+		side = locales.RequestHeader()
+	}
+	rows := []uikit.HoverCardRow{{Key: locales.FieldPurpose(), Value: doc}}
+	if note := h.interpret(strings.ToLower(strings.TrimSpace(name)), strings.TrimSpace(value)); note != "" {
+		rows = append(rows, uikit.HoverCardRow{Key: locales.FieldObserved(), Value: note})
+	}
+	return uikit.CardTip(e, uikit.NewHoverCard(name, side, rows))
+}
+
+func (h headerContext) interpret(name, value string) string {
+	var notes []string
+	switch name {
+	case "cache-control", "cdn-cache-control", "cloudflare-cdn-cache-control":
+		if !h.request || name == "cache-control" {
+			return cacheDirectives(value, h.request)
+		}
+		return ""
+	case "if-none-match", "if-modified-since":
+		if !h.request {
+			return ""
+		}
+		if h.bothValidators {
+			notes = append(notes, locales.FieldTagFirst())
+		}
+	case "etag", "last-modified":
+		if h.request {
+			return ""
+		}
+		if name == "etag" && strings.HasPrefix(value, `W/"`) && strings.HasSuffix(value, `"`) {
+			notes = append(notes, locales.FieldWeakTag())
+		}
+	default:
+		if h.request {
+			return ""
+		}
+		switch name {
+		case "age":
+			if _, err := strconv.ParseUint(value, 10, 64); err == nil {
+				return locales.FieldAgeValue(value)
+			}
+		case "vary":
+			if value == "*" {
+				return locales.FieldVaryAll()
+			}
+		case "cache-status":
+			_, note := cacheLayerSummary(parseCacheLayers([]string{value}))
+			return note
+		case "cf-cache-status", "x-cache", "x-vercel-cache":
+			_, note := cacheReport(strings.ToUpper(value))
+			return note
+		}
+		return ""
+	}
+	if h.status == 304 {
+		notes = append(notes, locales.Field304())
+	}
+	return strings.Join(notes, "\n")
+}
+
+func cacheReport(result string) (string, string) {
+	switch result {
+	case "HIT":
+		return result, locales.FieldHit()
+	case "MISS":
+		return result, locales.FieldMiss()
+	case "BYPASS":
+		return result, locales.FieldBypass()
+	case "REVALIDATED":
+		return result, locales.FieldRevalidated()
+	case "STALE":
+		return result, locales.FieldStale()
+	}
+	return "", ""
+}
+
+func splitHeaderList(value string) []string {
+	var directives []string
+	// A quoted field list can contain commas and escaped quotes.
+	quoted, escaped := false, false
+	start := 0
+	for i, r := range value + "," {
+		switch {
+		case escaped:
+			escaped = false
+		case quoted && r == '\\':
+			escaped = true
+		case r == '"':
+			quoted = !quoted
+		}
+		if quoted || r != ',' {
+			continue
+		}
+		directives = append(directives, strings.TrimSpace(value[start:i]))
+		start = i + 1
+	}
+	return directives
+}
+
+func cacheDirectives(value string, request bool) string {
+	var notes []string
+	for _, directive := range splitHeaderList(strings.ToLower(value)) {
+		var note string
+		switch {
+		case directive == "no-store":
+			return locales.FieldNoStore()
+		case directive == "no-cache":
+			note = locales.FieldNoCache()
+		case !request && directive == "private":
+			note = locales.FieldPrivate()
+		case !request && directive == "must-revalidate":
+			note = locales.FieldValidate()
+		default:
+			key, seconds, _ := strings.Cut(directive, "=")
+			if _, err := strconv.ParseUint(seconds, 10, 64); err != nil {
+				continue
+			}
+			switch {
+			case key == "max-age" && request:
+				note = locales.FieldRequestAge(seconds)
+			case key == "max-age":
+				note = locales.FieldMaxAge(seconds)
+			case key == "s-maxage" && !request:
+				note = locales.FieldSharedAge(seconds)
+			}
+		}
+		if note != "" && len(notes) < 4 && !slices.Contains(notes, note) {
+			notes = append(notes, note)
+		}
+	}
+	return strings.Join(notes, "\n")
 }
 
 // headerValues are the values the Headers table offers for the standard

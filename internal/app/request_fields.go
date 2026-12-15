@@ -508,6 +508,14 @@ func (a *app) requestFieldsEditor(rows *[]request.Field, opts fieldsOptions, nou
 							})
 							field := uikit.TruncatedCell(in, see(func() string { return r.Name }), false, t.Space(uikit.GridCellPadding), style.Palette.Background)
 							cellBorder(t, cell, field, false, false)
+							if opts.header {
+								ui.DynamicOn(see(func() [2]string { return [2]string{r.Name, r.Value} }), func(pair [2]string) {
+									if headerDoc(pair[0]) != "" {
+										info := ui.Icon(lucide.Info()).Style(style.Width(uikit.IconInline), style.Height(uikit.IconInline), style.MarginEnd(t.Space(uikit.SpaceS)), style.TextColor(style.Palette.TextMuted))
+										headerContext{request: true}.tip(info, pair[0], pair[1])
+									}
+								})
+							}
 							if values, ok := opts.filters[r.Name]; ok {
 								// The capture's own values are what a filter can
 								// search for, as the reader offers them.
@@ -940,7 +948,7 @@ func (a *app) generatedHeaderKey(t *ui.Theme, opts fieldsOptions, row int) {
 	// lines up with the user's names below it.
 	line := ui.Row().Style(style.Width(style.Fill), style.Height(style.Fill), style.Padding(0, t.Space(uikit.GridCellPadding), 0, t.Space(uikit.GridCellPadding)), style.Align(style.Center), style.Gap(t.Space(uikit.SpaceXS))).Children(func() {
 		key := uikit.Body(header.Name).Style(style.TextColor(style.Palette.TextMuted), style.SingleLine(true), style.Shrink(1))
-		uikit.Tip(key, header.Name)
+		headerContext{request: true}.tip(key, header.Name, header.Value)
 		info := ui.Icon(lucide.Info()).Style(style.Width(uikit.IconInline), style.Height(uikit.IconInline), style.TextColor(style.Palette.TextMuted)).
 			Label(autoHeaderHelp(header.Source))
 		uikit.Tip(info, autoHeaderHelp(header.Source))

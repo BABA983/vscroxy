@@ -98,10 +98,6 @@ func KeyValueTable(o KeyValueTableOptions) ui.Element {
 		// trailing row instead of running down the pane. A long table scrolls
 		// inside the pane and keeps its header in place.
 		draw := func() {
-			// The header is sticky and carries the table's top edge, so the
-			// hairline stays under the scroll bar's viewport when rows scroll
-			// under it. The table's own box, which scrolls away, keeps only its
-			// other three edges.
 			// HeaderEnd belongs to the last titled column's heading, as Postman puts
 			// Bulk edit at the end of Description (or Value when Description does
 			// not fit). It never takes a column of its own, so rows keep their full
@@ -112,58 +108,72 @@ func KeyValueTable(o KeyValueTableOptions) ui.Element {
 					titleCell = i
 				}
 			}
-			table := ui.Column().Key(o.Key).Style(s.Width(s.Fill), s.BorderColor(P.Border), s.Radius(RadiusControl), s.Overflow(s.Clip), s.BorderWidth(0, HairlineWidth, HairlineWidth, HairlineWidth))
+			table := ui.Column().Key(o.Key).Style(s.Width(s.Fill))
 			if o.Measure != nil {
 				table.Ref(o.Measure)
 			}
 			table.Children(func() {
-				header := ui.Row().Style(s.Width(s.Fill), s.Height(HeightGridRow), s.Align(s.Stretch), s.BorderColor(P.Border), s.Background(P.Window),
-					s.Position(s.Sticky), s.Top(0), s.BorderWidth(HairlineWidth, 0, HairlineWidth, 0))
-				header.Children(func() {
-					for i, col := range o.Columns {
-						cell := gridCell(col, i > 0, false)
-						cell.Children(func() {
-							if col.Title != "" {
-								ui.Row().Style(s.Width(s.Fill), s.Height(s.Fill), s.Align(s.Center), s.Padding(0, t.Space(GridCellPadding))).Children(func() {
-									Small(col.Title).Style(s.FontWeight(WeightMedium), s.TextColor(s.Palette.Text), s.Grow(1), s.MinWidth(0), s.SingleLine(true))
-									if i == titleCell && o.HeaderEnd != nil {
-										o.HeaderEnd()
-									}
-								})
-							}
-						})
-					}
-				})
-				rows := func() []int {
-					n := 0
-					if o.Rows != nil {
-						n = o.Rows()
-					}
-					indices := make([]int, n)
-					for i := range indices {
-						indices[i] = i
-					}
-					return indices
-				}
-				ui.For(rows, func(row int) int { return row }, func(row int) {
-					line := ui.Row().Style(s.Width(s.Fill), s.Align(s.Stretch), s.BorderColor(P.Border), s.BorderWidth(0, 0, HairlineWidth, 0))
-					if readOnly {
-						line.Style(s.MinHeight(HeightGridRow))
-					} else {
-						line.Style(s.Height(HeightGridRow))
-					}
-					line.Children(func() {
+				// The sticky backing masks the scrolling side rules outside the two rounded corners.
+				ui.Column().Style(s.Position(s.Sticky), s.Top(0), s.Width(s.Fill), s.Background(P.Background)).Children(func() {
+					ui.Row().Style(s.Width(s.Fill), s.Height(HeightGridRow), s.Align(s.Stretch), s.BorderColor(P.Border), s.Background(P.Window),
+						s.Radius(RadiusControl, RadiusControl, 0, 0), s.BorderWidth(HairlineWidth), s.Overflow(s.Clip)).Children(func() {
 						for i, col := range o.Columns {
+							// Keep padding on the same flex item as in the data rows so
+							// columns with different grow factors share the same divider.
 							cell := gridCell(col, i > 0, readOnly)
-							if col.Cell != nil {
-								cell.Children(func() { col.Cell(row, line, cell) })
+							if readOnly {
+								cell.Style(s.Padding(0, t.Space(GridCellPadding)))
 							}
+							cell.Children(func() {
+								if col.Title != "" {
+									heading := ui.Row().Style(s.Width(s.Fill), s.Height(s.Fill), s.Align(s.Center))
+									if !readOnly {
+										heading.Style(s.Padding(0, t.Space(GridCellPadding)))
+									}
+									heading.Children(func() {
+										Small(col.Title).Style(s.FontWeight(WeightMedium), s.TextColor(s.Palette.Text), s.Grow(1), s.MinWidth(0), s.SingleLine(true))
+										if i == titleCell && o.HeaderEnd != nil {
+											o.HeaderEnd()
+										}
+									})
+								}
+							})
 						}
 					})
 				})
-				if o.OnAdd != nil {
-					o.emptyRow()
-				}
+				ui.Column().Style(s.Width(s.Fill), s.BorderColor(P.Border), s.Radius(0, 0, RadiusControl, RadiusControl),
+					s.Overflow(s.Clip), s.BorderWidth(0, HairlineWidth, HairlineWidth, HairlineWidth)).Children(func() {
+					rows := func() []int {
+						n := 0
+						if o.Rows != nil {
+							n = o.Rows()
+						}
+						indices := make([]int, n)
+						for i := range indices {
+							indices[i] = i
+						}
+						return indices
+					}
+					ui.For(rows, func(row int) int { return row }, func(row int) {
+						line := ui.Row().Style(s.Width(s.Fill), s.Align(s.Stretch), s.BorderColor(P.Border), s.BorderWidth(0, 0, HairlineWidth, 0))
+						if readOnly {
+							line.Style(s.MinHeight(HeightGridRow))
+						} else {
+							line.Style(s.Height(HeightGridRow))
+						}
+						line.Children(func() {
+							for i, col := range o.Columns {
+								cell := gridCell(col, i > 0, readOnly)
+								if col.Cell != nil {
+									cell.Children(func() { col.Cell(row, line, cell) })
+								}
+							}
+						})
+					})
+					if o.OnAdd != nil {
+						o.emptyRow()
+					}
+				})
 			})
 		}
 		if o.NoScroll {

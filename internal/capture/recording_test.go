@@ -152,7 +152,7 @@ func TestWithoutRecordingHTTPSRedirectsAndCookies(t *testing.T) {
 	}))
 	defer redirect.Close()
 	plain := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		http.Redirect(w, r, redirect.URL+"/start", http.StatusFound)
+		http.Redirect(w, r, redirect.URL+"/start?hidden=1#fragment", http.StatusFound)
 	}))
 	defer plain.Close()
 	s, _ := startServer(t)
@@ -164,8 +164,14 @@ func TestWithoutRecordingHTTPSRedirectsAndCookies(t *testing.T) {
 	if err != nil || reply.Status != 200 || reply.ResponseBody != "secure result" {
 		t.Fatalf("redirect response: %d %q, %v", reply.Status, reply.ResponseBody, err)
 	}
+	if hops := reply.Redirects; len(hops) != 3 || hops[0].Status != 302 || hops[1].URL != redirect.URL+"/start" || hops[2].URL != target.URL+"/finish" || hops[2].Status != 200 {
+		t.Fatalf("unexpected redirect path: %+v", hops)
+	}
+	if hops := reply.Redirects; hops[0].Location != redirect.URL+"/start" || hops[1].Location != target.URL+"/finish" || hops[2].Location != "" {
+		t.Fatal("expected the sanitized Location on each redirecting response only")
+	}
 	reply, err = s.ReplayWithCookies(ctx, f, jar, false)
-	if err != nil || reply.Status != http.StatusFound {
+	if err != nil || reply.Status != http.StatusFound || len(reply.Redirects) != 0 {
 		t.Fatalf("no-follow response: %d, %v", reply.Status, err)
 	}
 	awaitRecordingCleanup(t, s)

@@ -186,6 +186,23 @@ func TestCaptureTableNarrowListGivesUpRemoteThenClient(t *testing.T) {
 	}
 }
 
+func TestCompactCaptureGroupsKeepDestinationsInThePath(t *testing.T) {
+	a := splitTestApp(t)
+	a.flows[0].kind, a.flows[0].method, a.flows[0].host = "connect", "CONNECT", "tunnel.test"
+	a.recount()
+	a.applyFilter()
+	tt := newTester(t, a.view, 960, 600)
+	step(tt)
+	if tt.HasText("Host") || !tt.HasText("/health  ·  other.test") || !tt.HasText("tunnel.test") {
+		t.Fatalf("compact destinations: %v", tt.Texts())
+	}
+	a.setColumnShown("host", true)
+	step(tt)
+	if !tt.HasText("Host") || tt.HasText("/health  ·  other.test") {
+		t.Fatal("an explicit Host column should replace the inline destination")
+	}
+}
+
 func TestCaptureTableReservesPathBeforeSecondaryColumns(t *testing.T) {
 	a := workspaceApp()
 	a.workbench.layout = "bottom"

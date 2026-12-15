@@ -263,13 +263,13 @@ func (a *app) capturedHeader(t *ui.Theme, f flow, d *requestDocument) {
 		})
 		draft := a.flowDrafts[f.id]
 		if f.kind == "" && a.inspect.pane == inspectorSplit && d == nil {
-			ui.Row().Style(s.Width(s.Fill), s.Height(uikit.HeightControl), s.Padding(0, t.Space(uikit.SpaceL)), s.Gap(t.Space(uikit.SpaceM)), s.Align(s.Center)).Children(func() {
+			ui.Row().Style(s.Width(s.Fill), s.Height(uikit.HeightTabs), s.Padding(0, t.Space(uikit.SpaceL)), s.Gap(t.Space(uikit.SpaceM)), s.Align(s.Center), s.Background(uikit.P.Muted)).Children(func() {
 				if f.reqFile != "" && draft == nil {
 					uikit.Hint(locales.LargeRequestBodyKeptOn()).Style(s.Grow(1))
 					uikit.Tip(uikit.SecondaryButton(locales.EditRequest()), locales.ReadTheBodyFromDisk()).OnClick(act(func() { a.editCapture(f) }))
 					return
 				}
-				uikit.BodyStrong(f.method).Style(s.NoShrink(true))
+				uikit.MethodLabel(f.method).Style(s.NoShrink(true))
 				uikit.Tip(uikit.Mono(f.url).Selectable().Style(s.SingleLine(true), s.MinWidth(0), s.Grow(1)), f.url)
 				if draft != nil {
 					uikit.SecondaryButton(locales.ViewCaptureDraft()).Style(s.NoShrink(true)).OnClick(act(func() {
@@ -349,7 +349,7 @@ func (a *app) capturedHeaderSearch(t *ui.Theme, f flow) {
 					}
 					found = true
 					uikit.BodyStrong(group.title + " · " + strconv.Itoa(headerLineCount(rows))).Style(s.Padding(t.Space(uikit.SpaceS), t.Space(uikit.SpaceL)))
-					a.headerTable(rows, false, "header-search-"+strconv.Itoa(i), nil)
+					a.headerTable(rows, f.headerContext(i < 2), false, "header-search-"+strconv.Itoa(i), nil, nil)
 				}
 				if !found {
 					uikit.Hint(locales.NoMatches()).Style(s.Padding(t.Space(uikit.SpaceL)))

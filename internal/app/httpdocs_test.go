@@ -6,8 +6,35 @@ import (
 	"testing"
 
 	"github.com/baba983/vscroxy/internal/request"
+	"github.com/baba983/vscroxy/locales"
 	"github.com/egoist/mygo/ui"
 )
+
+func TestHeaderInterpretation(t *testing.T) {
+	req := headerContext{request: true}
+	res := headerContext{}
+	for _, tc := range []struct {
+		context           headerContext
+		name, value, want string
+	}{
+		{req, "cache-control", "max-age=0, private", locales.FieldRequestAge("0")},
+		{res, "cache-control", "MAX-AGE=30, s-maxage=60", locales.FieldMaxAge("30") + "\n" + locales.FieldSharedAge("60")},
+		{res, "cache-control", `ext="abc\",no-store,abc", no-cache`, locales.FieldNoCache()},
+		{res, "cache-control", "max-age=30, no-store", locales.FieldNoStore()},
+		{res, "age", "-1", ""},
+		{res, "age", "42", locales.FieldAgeValue("42")},
+		{res, "x-cache", "MISS, HIT", ""},
+		{res, "cf-cache-status", "HIT", locales.FieldHit()},
+		{req, "cf-cache-status", "HIT", ""},
+		{req, "authorization", "private", ""},
+		{headerContext{request: true, bothValidators: true, status: 304}, "if-modified-since", "", locales.FieldTagFirst() + "\n" + locales.Field304()},
+		{headerContext{status: 304}, "etag", `W/"v2"`, locales.FieldWeakTag() + "\n" + locales.Field304()},
+	} {
+		if headerDoc(tc.name) == "" || tc.context.interpret(tc.name, tc.value) != tc.want {
+			t.Errorf("unexpected interpretation for %s: %q", tc.name, tc.context.interpret(tc.name, tc.value))
+		}
+	}
+}
 
 func TestHeaderNameSuggestionsRankPrefixBeforeContains(t *testing.T) {
 	names := headerNameSuggestions("content", 30)

@@ -61,6 +61,31 @@ func encodeWith(t *testing.T, coding string, data []byte) []byte {
 	return buf.Bytes()
 }
 
+func TestDefaultGzipKeepsTransferSizes(t *testing.T) {
+	payload := compressedJSON()
+	wire := encodeWith(t, "gzip", payload)
+	upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Header.Get("Accept-Encoding") != "gzip" {
+			t.Error("missing default gzip preference")
+		}
+		w.Header().Set("Content-Encoding", "gzip")
+		_, _ = w.Write(wire)
+	}))
+	defer upstream.Close()
+	r := Request{Method: "GET", URL: upstream.URL}
+	out := r.Execute(t.Context(), testProxy(t), Context{}, nil, nil)
+	if out.Err != nil {
+		t.Fatal(out.Err)
+	}
+	f := out.Response
+	if f.Bytes != len(wire) || f.ResponseBodySize != len(payload) || f.ResponseBody != string(payload) {
+		t.Fatalf("wire %d, decoded %d; want %d and %d", f.Bytes, f.ResponseBodySize, len(wire), len(payload))
+	}
+	if f.RequestHeader.Get("Accept-Encoding") != "gzip" || f.ResponseHeader.Get("Content-Encoding") != "gzip" {
+		t.Error("lost compression headers")
+	}
+}
+
 // TestCompressedResponseBodiesAreDecoded sends through the real request path
 // with Chrome's Accept-Encoding, so Go's transport leaves the response encoded.
 // Each advertised coding, including a stacked chain, must reach the response

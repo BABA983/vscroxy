@@ -34,6 +34,2730 @@ type Messages struct{ locale string }
 // source language.
 func In(locale string) Messages { return Messages{locale} }
 
+// NegotiationTitle says "Content negotiation"
+// in the language the app shows.
+func NegotiationTitle() string {
+	return i18n.Say(func(l string) string { return In(l).NegotiationTitle() })
+}
+
+// NegotiationTitle says "Content negotiation"
+// in the language of msgs.
+func (msgs Messages) NegotiationTitle() string {
+	return Catalog.Format(msgs.locale, "negotiationTitle", nil)
+}
+
+// NegotiationHint says "q is a client preference weight. It defaults to 1; 0 means unacceptable. Weights do not reveal which variants the ser…"
+// in the language the app shows.
+func NegotiationHint() string {
+	return i18n.Say(func(l string) string { return In(l).NegotiationHint() })
+}
+
+// NegotiationHint says "q is a client preference weight. It defaults to 1; 0 means unacceptable. Weights do not reveal which variants the ser…"
+// in the language of msgs.
+func (msgs Messages) NegotiationHint() string {
+	return Catalog.Format(msgs.locale, "negotiationHint", nil)
+}
+
+// NegotiationMissing says "Not specified"
+// in the language the app shows.
+func NegotiationMissing() string {
+	return i18n.Say(func(l string) string { return In(l).NegotiationMissing() })
+}
+
+// NegotiationMissing says "Not specified"
+// in the language of msgs.
+func (msgs Messages) NegotiationMissing() string {
+	return Catalog.Format(msgs.locale, "negotiationMissing", nil)
+}
+
+// NegotiationOutside says "No match"
+// in the language the app shows.
+func NegotiationOutside() string {
+	return i18n.Say(func(l string) string { return In(l).NegotiationOutside() })
+}
+
+// NegotiationOutside says "No match"
+// in the language of msgs.
+func (msgs Messages) NegotiationOutside() string {
+	return Catalog.Format(msgs.locale, "negotiationOutside", nil)
+}
+
+// NegotiationExcluded says "Excluded"
+// in the language the app shows.
+func NegotiationExcluded() string {
+	return i18n.Say(func(l string) string { return In(l).NegotiationExcluded() })
+}
+
+// NegotiationExcluded says "Excluded"
+// in the language of msgs.
+func (msgs Messages) NegotiationExcluded() string {
+	return Catalog.Format(msgs.locale, "negotiationExcluded", nil)
+}
+
+// NegotiationImplicit says "Allowed by default"
+// in the language the app shows.
+func NegotiationImplicit() string {
+	return i18n.Say(func(l string) string { return In(l).NegotiationImplicit() })
+}
+
+// NegotiationImplicit says "Allowed by default"
+// in the language of msgs.
+func (msgs Messages) NegotiationImplicit() string {
+	return Catalog.Format(msgs.locale, "negotiationImplicit", nil)
+}
+
+// NegotiationVary says "Vary tells caches which request fields to compare before reusing this response."
+// in the language the app shows.
+func NegotiationVary() string {
+	return i18n.Say(func(l string) string { return In(l).NegotiationVary() })
+}
+
+// NegotiationVary says "Vary tells caches which request fields to compare before reusing this response."
+// in the language of msgs.
+func (msgs Messages) NegotiationVary() string {
+	return Catalog.Format(msgs.locale, "negotiationVary", nil)
+}
+
+// NegotiationIdentity says "identity means no content coding. An unencoded body is acceptable unless specifically excluded."
+// in the language the app shows.
+func NegotiationIdentity() string {
+	return i18n.Say(func(l string) string { return In(l).NegotiationIdentity() })
+}
+
+// NegotiationIdentity says "identity means no content coding. An unencoded body is acceptable unless specifically excluded."
+// in the language of msgs.
+func (msgs Messages) NegotiationIdentity() string {
+	return Catalog.Format(msgs.locale, "negotiationIdentity", nil)
+}
+
+// ProtocolInsights says "Insights"
+// in the language the app shows.
+func ProtocolInsights() string {
+	return i18n.Say(func(l string) string { return In(l).ProtocolInsights() })
+}
+
+// ProtocolInsights says "Insights"
+// in the language of msgs.
+func (msgs Messages) ProtocolInsights() string {
+	return Catalog.Format(msgs.locale, "protocolInsights", nil)
+}
+
+// InsightSameSite says "SameSite limits when the browser sends a cookie in a cross-site request. None requires Secure."
+// in the language the app shows.
+func InsightSameSite() string {
+	return i18n.Say(func(l string) string { return In(l).InsightSameSite() })
+}
+
+// InsightSameSite says "SameSite limits when the browser sends a cookie in a cross-site request. None requires Secure."
+// in the language of msgs.
+func (msgs Messages) InsightSameSite() string {
+	return Catalog.Format(msgs.locale, "insightSameSite", nil)
+}
+
+// InsightPartitioned says "Partitioned separates storage by top-level site and requires Secure."
+// in the language the app shows.
+func InsightPartitioned() string {
+	return i18n.Say(func(l string) string { return In(l).InsightPartitioned() })
+}
+
+// InsightPartitioned says "Partitioned separates storage by top-level site and requires Secure."
+// in the language of msgs.
+func (msgs Messages) InsightPartitioned() string {
+	return Catalog.Format(msgs.locale, "insightPartitioned", nil)
+}
+
+// InsightCalculation says "How the size changed"
+// in the language the app shows.
+func InsightCalculation() string {
+	return i18n.Say(func(l string) string { return In(l).InsightCalculation() })
+}
+
+// InsightCalculation says "How the size changed"
+// in the language of msgs.
+func (msgs Messages) InsightCalculation() string {
+	return Catalog.Format(msgs.locale, "insightCalculation", nil)
+}
+
+// InsightFinalResponse says "This is the last response recorded in the chain."
+// in the language the app shows.
+func InsightFinalResponse() string {
+	return i18n.Say(func(l string) string { return In(l).InsightFinalResponse() })
+}
+
+// InsightFinalResponse says "This is the last response recorded in the chain."
+// in the language of msgs.
+func (msgs Messages) InsightFinalResponse() string {
+	return Catalog.Format(msgs.locale, "insightFinalResponse", nil)
+}
+
+// InsightHostOnly says "No Domain was declared. Only the original host matches, not its subdomains."
+// in the language the app shows.
+func InsightHostOnly() string {
+	return i18n.Say(func(l string) string { return In(l).InsightHostOnly() })
+}
+
+// InsightHostOnly says "No Domain was declared. Only the original host matches, not its subdomains."
+// in the language of msgs.
+func (msgs Messages) InsightHostOnly() string {
+	return Catalog.Format(msgs.locale, "insightHostOnly", nil)
+}
+
+// InsightDomain says "Domain includes matching subdomains. The browser checks whether the issuing host may set it."
+// in the language the app shows.
+func InsightDomain() string {
+	return i18n.Say(func(l string) string { return In(l).InsightDomain() })
+}
+
+// InsightDomain says "Domain includes matching subdomains. The browser checks whether the issuing host may set it."
+// in the language of msgs.
+func (msgs Messages) InsightDomain() string {
+	return Catalog.Format(msgs.locale, "insightDomain", nil)
+}
+
+// InsightsEmpty says "No protocol insights for this response. Check the raw headers for other details."
+// in the language the app shows.
+func InsightsEmpty() string {
+	return i18n.Say(func(l string) string { return In(l).InsightsEmpty() })
+}
+
+// InsightsEmpty says "No protocol insights for this response. Check the raw headers for other details."
+// in the language of msgs.
+func (msgs Messages) InsightsEmpty() string {
+	return Catalog.Format(msgs.locale, "insightsEmpty", nil)
+}
+
+// InsightEvidence says "Related headers"
+// in the language the app shows.
+func InsightEvidence() string {
+	return i18n.Say(func(l string) string { return In(l).InsightEvidence() })
+}
+
+// InsightEvidence says "Related headers"
+// in the language of msgs.
+func (msgs Messages) InsightEvidence() string {
+	return Catalog.Format(msgs.locale, "insightEvidence", nil)
+}
+
+// InsightUpstreamHit says "Forwarded locally, hit upstream"
+// in the language the app shows.
+func InsightUpstreamHit() string {
+	return i18n.Say(func(l string) string { return In(l).InsightUpstreamHit() })
+}
+
+// InsightUpstreamHit says "Forwarded locally, hit upstream"
+// in the language of msgs.
+func (msgs Messages) InsightUpstreamHit() string {
+	return Catalog.Format(msgs.locale, "insightUpstreamHit", nil)
+}
+
+// InsightLayerOrder says "Upstream → client"
+// in the language the app shows.
+func InsightLayerOrder() string {
+	return i18n.Say(func(l string) string { return In(l).InsightLayerOrder() })
+}
+
+// InsightLayerOrder says "Upstream → client"
+// in the language of msgs.
+func (msgs Messages) InsightLayerOrder() string {
+	return Catalog.Format(msgs.locale, "insightLayerOrder", nil)
+}
+
+// TransferTitle says "Compression & transfer"
+// in the language the app shows.
+func TransferTitle() string {
+	return i18n.Say(func(l string) string { return In(l).TransferTitle() })
+}
+
+// TransferTitle says "Compression & transfer"
+// in the language of msgs.
+func (msgs Messages) TransferTitle() string {
+	return Catalog.Format(msgs.locale, "transferTitle", nil)
+}
+
+// TransferWire says "Transferred"
+// in the language the app shows.
+func TransferWire() string {
+	return i18n.Say(func(l string) string { return In(l).TransferWire() })
+}
+
+// TransferWire says "Transferred"
+// in the language of msgs.
+func (msgs Messages) TransferWire() string {
+	return Catalog.Format(msgs.locale, "transferWire", nil)
+}
+
+// TransferDecoded says "Decoded"
+// in the language the app shows.
+func TransferDecoded() string {
+	return i18n.Say(func(l string) string { return In(l).TransferDecoded() })
+}
+
+// TransferDecoded says "Decoded"
+// in the language of msgs.
+func (msgs Messages) TransferDecoded() string {
+	return Catalog.Format(msgs.locale, "transferDecoded", nil)
+}
+
+// TransferSaving says "Saved"
+// in the language the app shows.
+func TransferSaving() string {
+	return i18n.Say(func(l string) string { return In(l).TransferSaving() })
+}
+
+// TransferSaving says "Saved"
+// in the language of msgs.
+func (msgs Messages) TransferSaving() string {
+	return Catalog.Format(msgs.locale, "transferSaving", nil)
+}
+
+// TransferGrowth says "Added"
+// in the language the app shows.
+func TransferGrowth() string {
+	return i18n.Say(func(l string) string { return In(l).TransferGrowth() })
+}
+
+// TransferGrowth says "Added"
+// in the language of msgs.
+func (msgs Messages) TransferGrowth() string {
+	return Catalog.Format(msgs.locale, "transferGrowth", nil)
+}
+
+// TransferHint says "Compared with the decoded body. Sizes exclude headers, chunk framing and TLS overhead."
+// in the language the app shows.
+func TransferHint() string {
+	return i18n.Say(func(l string) string { return In(l).TransferHint() })
+}
+
+// TransferHint says "Compared with the decoded body. Sizes exclude headers, chunk framing and TLS overhead."
+// in the language of msgs.
+func (msgs Messages) TransferHint() string {
+	return Catalog.Format(msgs.locale, "transferHint", nil)
+}
+
+// TransferUnknown says "Independent, complete sizes are unavailable, so compression savings cannot be calculated."
+// in the language the app shows.
+func TransferUnknown() string {
+	return i18n.Say(func(l string) string { return In(l).TransferUnknown() })
+}
+
+// TransferUnknown says "Independent, complete sizes are unavailable, so compression savings cannot be calculated."
+// in the language of msgs.
+func (msgs Messages) TransferUnknown() string {
+	return Catalog.Format(msgs.locale, "transferUnknown", nil)
+}
+
+// TransferChunks says "chunked sends the body in pieces. This is independent of content compression."
+// in the language the app shows.
+func TransferChunks() string {
+	return i18n.Say(func(l string) string { return In(l).TransferChunks() })
+}
+
+// TransferChunks says "chunked sends the body in pieces. This is independent of content compression."
+// in the language of msgs.
+func (msgs Messages) TransferChunks() string {
+	return Catalog.Format(msgs.locale, "transferChunks", nil)
+}
+
+// CookieScopeTitle says "Cookie scope"
+// in the language the app shows.
+func CookieScopeTitle() string {
+	return i18n.Say(func(l string) string { return In(l).CookieScopeTitle() })
+}
+
+// CookieScopeTitle says "Cookie scope"
+// in the language of msgs.
+func (msgs Messages) CookieScopeTitle() string {
+	return Catalog.Format(msgs.locale, "cookieScopeTitle", nil)
+}
+
+// CookieScopeNote says "Set-Cookie describes intent, not confirmed storage. Max-Age takes precedence over Expires."
+// in the language the app shows.
+func CookieScopeNote() string {
+	return i18n.Say(func(l string) string { return In(l).CookieScopeNote() })
+}
+
+// CookieScopeNote says "Set-Cookie describes intent, not confirmed storage. Max-Age takes precedence over Expires."
+// in the language of msgs.
+func (msgs Messages) CookieScopeNote() string {
+	return Catalog.Format(msgs.locale, "cookieScopeNote", nil)
+}
+
+// CookieHostScope says "Host only"
+// in the language the app shows.
+func CookieHostScope() string {
+	return i18n.Say(func(l string) string { return In(l).CookieHostScope() })
+}
+
+// CookieHostScope says "Host only"
+// in the language of msgs.
+func (msgs Messages) CookieHostScope() string {
+	return Catalog.Format(msgs.locale, "cookieHostScope", nil)
+}
+
+// CookieDomainScope says "Domain and subdomains"
+// in the language the app shows.
+func CookieDomainScope() string {
+	return i18n.Say(func(l string) string { return In(l).CookieDomainScope() })
+}
+
+// CookieDomainScope says "Domain and subdomains"
+// in the language of msgs.
+func (msgs Messages) CookieDomainScope() string {
+	return Catalog.Format(msgs.locale, "cookieDomainScope", nil)
+}
+
+// CookieDefaultPath says "Default path"
+// in the language the app shows.
+func CookieDefaultPath() string {
+	return i18n.Say(func(l string) string { return In(l).CookieDefaultPath() })
+}
+
+// CookieDefaultPath says "Default path"
+// in the language of msgs.
+func (msgs Messages) CookieDefaultPath() string {
+	return Catalog.Format(msgs.locale, "cookieDefaultPath", nil)
+}
+
+// CookieRemoval says "Delete requested"
+// in the language the app shows.
+func CookieRemoval() string {
+	return i18n.Say(func(l string) string { return In(l).CookieRemoval() })
+}
+
+// CookieRemoval says "Delete requested"
+// in the language of msgs.
+func (msgs Messages) CookieRemoval() string {
+	return Catalog.Format(msgs.locale, "cookieRemoval", nil)
+}
+
+// CookieSessionLife says "Session only"
+// in the language the app shows.
+func CookieSessionLife() string {
+	return i18n.Say(func(l string) string { return In(l).CookieSessionLife() })
+}
+
+// CookieSessionLife says "Session only"
+// in the language of msgs.
+func (msgs Messages) CookieSessionLife() string {
+	return Catalog.Format(msgs.locale, "cookieSessionLife", nil)
+}
+
+// CookieScopeLimit says "Showing the first 16 entries. See Cookies for the full list."
+// in the language the app shows.
+func CookieScopeLimit() string {
+	return i18n.Say(func(l string) string { return In(l).CookieScopeLimit() })
+}
+
+// CookieScopeLimit says "Showing the first 16 entries. See Cookies for the full list."
+// in the language of msgs.
+func (msgs Messages) CookieScopeLimit() string {
+	return Catalog.Format(msgs.locale, "cookieScopeLimit", nil)
+}
+
+// RedirectObserved says "Followed"
+// in the language the app shows.
+func RedirectObserved() string {
+	return i18n.Say(func(l string) string { return In(l).RedirectObserved() })
+}
+
+// RedirectObserved says "Followed"
+// in the language of msgs.
+func (msgs Messages) RedirectObserved() string {
+	return Catalog.Format(msgs.locale, "redirectObserved", nil)
+}
+
+// RedirectProposed says "Unconfirmed"
+// in the language the app shows.
+func RedirectProposed() string {
+	return i18n.Say(func(l string) string { return In(l).RedirectProposed() })
+}
+
+// RedirectProposed says "Unconfirmed"
+// in the language of msgs.
+func (msgs Messages) RedirectProposed() string {
+	return Catalog.Format(msgs.locale, "redirectProposed", nil)
+}
+
+// RedirectNote says "In response order. Query strings and fragments are omitted."
+// in the language the app shows.
+func RedirectNote() string {
+	return i18n.Say(func(l string) string { return In(l).RedirectNote() })
+}
+
+// RedirectNote says "In response order. Query strings and fragments are omitted."
+// in the language of msgs.
+func (msgs Messages) RedirectNote() string {
+	return Catalog.Format(msgs.locale, "redirectNote", nil)
+}
+
+// RedirectUnconfirmed says "Location specifies a destination. This response alone cannot confirm that the client followed it."
+// in the language the app shows.
+func RedirectUnconfirmed() string {
+	return i18n.Say(func(l string) string { return In(l).RedirectUnconfirmed() })
+}
+
+// RedirectUnconfirmed says "Location specifies a destination. This response alone cannot confirm that the client followed it."
+// in the language of msgs.
+func (msgs Messages) RedirectUnconfirmed() string {
+	return Catalog.Format(msgs.locale, "redirectUnconfirmed", nil)
+}
+
+// RedirectMissing says "No valid HTTP or HTTPS destination."
+// in the language the app shows.
+func RedirectMissing() string {
+	return i18n.Say(func(l string) string { return In(l).RedirectMissing() })
+}
+
+// RedirectMissing says "No valid HTTP or HTTPS destination."
+// in the language of msgs.
+func (msgs Messages) RedirectMissing() string {
+	return Catalog.Format(msgs.locale, "redirectMissing", nil)
+}
+
+// RedirectPreserve says "Following this redirect preserves the method."
+// in the language the app shows.
+func RedirectPreserve() string {
+	return i18n.Say(func(l string) string { return In(l).RedirectPreserve() })
+}
+
+// RedirectPreserve says "Following this redirect preserves the method."
+// in the language of msgs.
+func (msgs Messages) RedirectPreserve() string {
+	return Catalog.Format(msgs.locale, "redirectPreserve", nil)
+}
+
+// RedirectSeeOther says "The destination is usually retrieved with GET."
+// in the language the app shows.
+func RedirectSeeOther() string {
+	return i18n.Say(func(l string) string { return In(l).RedirectSeeOther() })
+}
+
+// RedirectSeeOther says "The destination is usually retrieved with GET."
+// in the language of msgs.
+func (msgs Messages) RedirectSeeOther() string {
+	return Catalog.Format(msgs.locale, "redirectSeeOther", nil)
+}
+
+// RedirectMayChange says "Clients may change POST to GET."
+// in the language the app shows.
+func RedirectMayChange() string {
+	return i18n.Say(func(l string) string { return In(l).RedirectMayChange() })
+}
+
+// RedirectMayChange says "Clients may change POST to GET."
+// in the language of msgs.
+func (msgs Messages) RedirectMayChange() string {
+	return Catalog.Format(msgs.locale, "redirectMayChange", nil)
+}
+
+// RedirectOriginChange says "Cross-origin"
+// in the language the app shows.
+func RedirectOriginChange() string {
+	return i18n.Say(func(l string) string { return In(l).RedirectOriginChange() })
+}
+
+// RedirectOriginChange says "Cross-origin"
+// in the language of msgs.
+func (msgs Messages) RedirectOriginChange() string {
+	return Catalog.Format(msgs.locale, "redirectOriginChange", nil)
+}
+
+// CorsPreflight says "Preflight"
+// in the language the app shows.
+func CorsPreflight() string {
+	return i18n.Say(func(l string) string { return In(l).CorsPreflight() })
+}
+
+// CorsPreflight says "Preflight"
+// in the language of msgs.
+func (msgs Messages) CorsPreflight() string {
+	return Catalog.Format(msgs.locale, "corsPreflight", nil)
+}
+
+// CorsResponse says "Response access"
+// in the language the app shows.
+func CorsResponse() string {
+	return i18n.Say(func(l string) string { return In(l).CorsResponse() })
+}
+
+// CorsResponse says "Response access"
+// in the language of msgs.
+func (msgs Messages) CorsResponse() string {
+	return Catalog.Format(msgs.locale, "corsResponse", nil)
+}
+
+// CorsNoCredentials says "Without credentials"
+// in the language the app shows.
+func CorsNoCredentials() string {
+	return i18n.Say(func(l string) string { return In(l).CorsNoCredentials() })
+}
+
+// CorsNoCredentials says "Without credentials"
+// in the language of msgs.
+func (msgs Messages) CorsNoCredentials() string {
+	return Catalog.Format(msgs.locale, "corsNoCredentials", nil)
+}
+
+// CorsWithCredentials says "With credentials"
+// in the language the app shows.
+func CorsWithCredentials() string {
+	return i18n.Say(func(l string) string { return In(l).CorsWithCredentials() })
+}
+
+// CorsWithCredentials says "With credentials"
+// in the language of msgs.
+func (msgs Messages) CorsWithCredentials() string {
+	return Catalog.Format(msgs.locale, "corsWithCredentials", nil)
+}
+
+// CorsMatch says "Pass"
+// in the language the app shows.
+func CorsMatch() string {
+	return i18n.Say(func(l string) string { return In(l).CorsMatch() })
+}
+
+// CorsMatch says "Pass"
+// in the language of msgs.
+func (msgs Messages) CorsMatch() string {
+	return Catalog.Format(msgs.locale, "corsMatch", nil)
+}
+
+// CorsMismatch says "Fail"
+// in the language the app shows.
+func CorsMismatch() string {
+	return i18n.Say(func(l string) string { return In(l).CorsMismatch() })
+}
+
+// CorsMismatch says "Fail"
+// in the language of msgs.
+func (msgs Messages) CorsMismatch() string {
+	return Catalog.Format(msgs.locale, "corsMismatch", nil)
+}
+
+// CorsDepends says "Depends on credentials"
+// in the language the app shows.
+func CorsDepends() string {
+	return i18n.Say(func(l string) string { return In(l).CorsDepends() })
+}
+
+// CorsDepends says "Depends on credentials"
+// in the language of msgs.
+func (msgs Messages) CorsDepends() string {
+	return Catalog.Format(msgs.locale, "corsDepends", nil)
+}
+
+// CorsNoOrigin says "No Origin was recorded, so the allowed origin cannot be compared."
+// in the language the app shows.
+func CorsNoOrigin() string {
+	return i18n.Say(func(l string) string { return In(l).CorsNoOrigin() })
+}
+
+// CorsNoOrigin says "No Origin was recorded, so the allowed origin cannot be compared."
+// in the language of msgs.
+func (msgs Messages) CorsNoOrigin() string {
+	return Catalog.Format(msgs.locale, "corsNoOrigin", nil)
+}
+
+// CorsIntro says "Preflight checks whether the browser may send a request. Reading the actual response requires a separate check."
+// in the language the app shows.
+func CorsIntro() string {
+	return i18n.Say(func(l string) string { return In(l).CorsIntro() })
+}
+
+// CorsIntro says "Preflight checks whether the browser may send a request. Reading the actual response requires a separate check."
+// in the language of msgs.
+func (msgs Messages) CorsIntro() string {
+	return Catalog.Format(msgs.locale, "corsIntro", nil)
+}
+
+// CorsActual says "Browsers decide whether a page may read this response based on credentials mode. Receiving it in an API client does n…"
+// in the language the app shows.
+func CorsActual() string {
+	return i18n.Say(func(l string) string { return In(l).CorsActual() })
+}
+
+// CorsActual says "Browsers decide whether a page may read this response based on credentials mode. Receiving it in an API client does n…"
+// in the language of msgs.
+func (msgs Messages) CorsActual() string {
+	return Catalog.Format(msgs.locale, "corsActual", nil)
+}
+
+// CorsOriginRule says "The allowed origin must match Origin. A wildcard only works without credentials."
+// in the language the app shows.
+func CorsOriginRule() string {
+	return i18n.Say(func(l string) string { return In(l).CorsOriginRule() })
+}
+
+// CorsOriginRule says "The allowed origin must match Origin. A wildcard only works without credentials."
+// in the language of msgs.
+func (msgs Messages) CorsOriginRule() string {
+	return Catalog.Format(msgs.locale, "corsOriginRule", nil)
+}
+
+// CorsCredentialsRule says "Credentialed access also requires lowercase true in Allow-Credentials. Headers alone do not establish the browser’s…"
+// in the language the app shows.
+func CorsCredentialsRule() string {
+	return i18n.Say(func(l string) string { return In(l).CorsCredentialsRule() })
+}
+
+// CorsCredentialsRule says "Credentialed access also requires lowercase true in Allow-Credentials. Headers alone do not establish the browser’s…"
+// in the language of msgs.
+func (msgs Messages) CorsCredentialsRule() string {
+	return Catalog.Format(msgs.locale, "corsCredentialsRule", nil)
+}
+
+// CorsMethodRule says "Preflight requires permission for methods other than GET, HEAD and POST. Method names are case-sensitive."
+// in the language the app shows.
+func CorsMethodRule() string {
+	return i18n.Say(func(l string) string { return In(l).CorsMethodRule() })
+}
+
+// CorsMethodRule says "Preflight requires permission for methods other than GET, HEAD and POST. Method names are case-sensitive."
+// in the language of msgs.
+func (msgs Messages) CorsMethodRule() string {
+	return Catalog.Format(msgs.locale, "corsMethodRule", nil)
+}
+
+// CorsHeadersRule says "Requested header names are compared case-insensitively. A wildcard does not cover Authorization or replace a list wit…"
+// in the language the app shows.
+func CorsHeadersRule() string {
+	return i18n.Say(func(l string) string { return In(l).CorsHeadersRule() })
+}
+
+// CorsHeadersRule says "Requested header names are compared case-insensitively. A wildcard does not cover Authorization or replace a list wit…"
+// in the language of msgs.
+func (msgs Messages) CorsHeadersRule() string {
+	return Catalog.Format(msgs.locale, "corsHeadersRule", nil)
+}
+
+// CorsStatusRule says "Preflight requires a 2xx status. An actual response may be readable even with an error status."
+// in the language the app shows.
+func CorsStatusRule() string {
+	return i18n.Say(func(l string) string { return In(l).CorsStatusRule() })
+}
+
+// CorsStatusRule says "Preflight requires a 2xx status. An actual response may be readable even with an error status."
+// in the language of msgs.
+func (msgs Messages) CorsStatusRule() string {
+	return Catalog.Format(msgs.locale, "corsStatusRule", nil)
+}
+
+// CorsMissing says "Not returned"
+// in the language the app shows.
+func CorsMissing() string {
+	return i18n.Say(func(l string) string { return In(l).CorsMissing() })
+}
+
+// CorsMissing says "Not returned"
+// in the language of msgs.
+func (msgs Messages) CorsMissing() string {
+	return Catalog.Format(msgs.locale, "corsMissing", nil)
+}
+
+// CacheChain says "Cache chain"
+// in the language the app shows.
+func CacheChain() string {
+	return i18n.Say(func(l string) string { return In(l).CacheChain() })
+}
+
+// CacheChain says "Cache chain"
+// in the language of msgs.
+func (msgs Messages) CacheChain() string {
+	return Catalog.Format(msgs.locale, "cacheChain", nil)
+}
+
+// CacheChainOrder says "Cache-Status · Response order, upstream to client. Only reporting caches are shown."
+// in the language the app shows.
+func CacheChainOrder() string {
+	return i18n.Say(func(l string) string { return In(l).CacheChainOrder() })
+}
+
+// CacheChainOrder says "Cache-Status · Response order, upstream to client. Only reporting caches are shown."
+// in the language of msgs.
+func (msgs Messages) CacheChainOrder() string {
+	return Catalog.Format(msgs.locale, "cacheChainOrder", nil)
+}
+
+// CacheLayerIndex says "Layer {index}"
+// in the language the app shows.
+func CacheLayerIndex(index string) string {
+	return i18n.Say(func(l string) string { return In(l).CacheLayerIndex(index) })
+}
+
+// CacheLayerIndex says "Layer {index}"
+// in the language of msgs.
+func (msgs Messages) CacheLayerIndex(index string) string {
+	return Catalog.Format(msgs.locale, "cacheLayerIndex", map[string]any{"index": index})
+}
+
+// CacheLayerHit says "Served from cache"
+// in the language the app shows.
+func CacheLayerHit() string {
+	return i18n.Say(func(l string) string { return In(l).CacheLayerHit() })
+}
+
+// CacheLayerHit says "Served from cache"
+// in the language of msgs.
+func (msgs Messages) CacheLayerHit() string {
+	return Catalog.Format(msgs.locale, "cacheLayerHit", nil)
+}
+
+// CacheLayerMiss says "Miss, requested upstream"
+// in the language the app shows.
+func CacheLayerMiss() string {
+	return i18n.Say(func(l string) string { return In(l).CacheLayerMiss() })
+}
+
+// CacheLayerMiss says "Miss, requested upstream"
+// in the language of msgs.
+func (msgs Messages) CacheLayerMiss() string {
+	return Catalog.Format(msgs.locale, "cacheLayerMiss", nil)
+}
+
+// CacheLayerStale says "Stale copy, requested upstream"
+// in the language the app shows.
+func CacheLayerStale() string {
+	return i18n.Say(func(l string) string { return In(l).CacheLayerStale() })
+}
+
+// CacheLayerStale says "Stale copy, requested upstream"
+// in the language of msgs.
+func (msgs Messages) CacheLayerStale() string {
+	return Catalog.Format(msgs.locale, "cacheLayerStale", nil)
+}
+
+// CacheLayerForward says "Requested upstream"
+// in the language the app shows.
+func CacheLayerForward() string {
+	return i18n.Say(func(l string) string { return In(l).CacheLayerForward() })
+}
+
+// CacheLayerForward says "Requested upstream"
+// in the language of msgs.
+func (msgs Messages) CacheLayerForward() string {
+	return Catalog.Format(msgs.locale, "cacheLayerForward", nil)
+}
+
+// CacheLayerLimit says "Showing the first 16 layers. See Cache-Status for the full list."
+// in the language the app shows.
+func CacheLayerLimit() string {
+	return i18n.Say(func(l string) string { return In(l).CacheLayerLimit() })
+}
+
+// CacheLayerLimit says "Showing the first 16 layers. See Cache-Status for the full list."
+// in the language of msgs.
+func (msgs Messages) CacheLayerLimit() string {
+	return Catalog.Format(msgs.locale, "cacheLayerLimit", nil)
+}
+
+// CacheLayerTtl says "Remaining freshness reported when this layer forwarded the response. Negative values indicate staleness."
+// in the language the app shows.
+func CacheLayerTtl() string {
+	return i18n.Say(func(l string) string { return In(l).CacheLayerTtl() })
+}
+
+// CacheLayerTtl says "Remaining freshness reported when this layer forwarded the response. Negative values indicate staleness."
+// in the language of msgs.
+func (msgs Messages) CacheLayerTtl() string {
+	return Catalog.Format(msgs.locale, "cacheLayerTtl", nil)
+}
+
+// CacheDecision says "Cache decision"
+// in the language the app shows.
+func CacheDecision() string {
+	return i18n.Say(func(l string) string { return In(l).CacheDecision() })
+}
+
+// CacheDecision says "Cache decision"
+// in the language of msgs.
+func (msgs Messages) CacheDecision() string {
+	return Catalog.Format(msgs.locale, "cacheDecision", nil)
+}
+
+// CacheUpstream says "Upstream"
+// in the language the app shows.
+func CacheUpstream() string {
+	return i18n.Say(func(l string) string { return In(l).CacheUpstream() })
+}
+
+// CacheUpstream says "Upstream"
+// in the language of msgs.
+func (msgs Messages) CacheUpstream() string {
+	return Catalog.Format(msgs.locale, "cacheUpstream", nil)
+}
+
+// CacheServer says "Server"
+// in the language the app shows.
+func CacheServer() string {
+	return i18n.Say(func(l string) string { return In(l).CacheServer() })
+}
+
+// CacheServer says "Server"
+// in the language of msgs.
+func (msgs Messages) CacheServer() string {
+	return Catalog.Format(msgs.locale, "cacheServer", nil)
+}
+
+// CacheEndpoints says "Only the endpoints are shown. The response does not establish an intermediary."
+// in the language the app shows.
+func CacheEndpoints() string {
+	return i18n.Say(func(l string) string { return In(l).CacheEndpoints() })
+}
+
+// CacheEndpoints says "Only the endpoints are shown. The response does not establish an intermediary."
+// in the language of msgs.
+func (msgs Messages) CacheEndpoints() string {
+	return Catalog.Format(msgs.locale, "cacheEndpoints", nil)
+}
+
+// CacheEvidence says "Evidence"
+// in the language the app shows.
+func CacheEvidence() string {
+	return i18n.Say(func(l string) string { return In(l).CacheEvidence() })
+}
+
+// CacheEvidence says "Evidence"
+// in the language of msgs.
+func (msgs Messages) CacheEvidence() string {
+	return Catalog.Format(msgs.locale, "cacheEvidence", nil)
+}
+
+// CacheSignal says "These headers suggest a provider. They do not verify its identity or prove a cache hit."
+// in the language the app shows.
+func CacheSignal() string {
+	return i18n.Say(func(l string) string { return In(l).CacheSignal() })
+}
+
+// CacheSignal says "These headers suggest a provider. They do not verify its identity or prove a cache hit."
+// in the language of msgs.
+func (msgs Messages) CacheSignal() string {
+	return Catalog.Format(msgs.locale, "cacheSignal", nil)
+}
+
+// CacheAnonymous says "These fields indicate caching, but do not establish a provider or prove that this is a CDN."
+// in the language the app shows.
+func CacheAnonymous() string {
+	return i18n.Say(func(l string) string { return In(l).CacheAnonymous() })
+}
+
+// CacheAnonymous says "These fields indicate caching, but do not establish a provider or prove that this is a CDN."
+// in the language of msgs.
+func (msgs Messages) CacheAnonymous() string {
+	return Catalog.Format(msgs.locale, "cacheAnonymous", nil)
+}
+
+// CacheReports says "Several fields report cache results, possibly from different layers. Their order is unknown."
+// in the language the app shows.
+func CacheReports() string {
+	return i18n.Say(func(l string) string { return In(l).CacheReports() })
+}
+
+// CacheReports says "Several fields report cache results, possibly from different layers. Their order is unknown."
+// in the language of msgs.
+func (msgs Messages) CacheReports() string {
+	return Catalog.Format(msgs.locale, "cacheReports", nil)
+}
+
+// CacheTrace says "The provider's request identifier correlates requests. It does not report a cache hit."
+// in the language the app shows.
+func CacheTrace() string {
+	return i18n.Say(func(l string) string { return In(l).CacheTrace() })
+}
+
+// CacheTrace says "The provider's request identifier correlates requests. It does not report a cache hit."
+// in the language of msgs.
+func (msgs Messages) CacheTrace() string {
+	return Catalog.Format(msgs.locale, "cacheTrace", nil)
+}
+
+// CacheNamedStatus says "The provider reports a cache result for this layer only."
+// in the language the app shows.
+func CacheNamedStatus() string {
+	return i18n.Say(func(l string) string { return In(l).CacheNamedStatus() })
+}
+
+// CacheNamedStatus says "The provider reports a cache result for this layer only."
+// in the language of msgs.
+func (msgs Messages) CacheNamedStatus() string {
+	return Catalog.Format(msgs.locale, "cacheNamedStatus", nil)
+}
+
+// CacheServerLabel says "The server’s self-reported name. Intermediaries can rewrite it."
+// in the language the app shows.
+func CacheServerLabel() string {
+	return i18n.Say(func(l string) string { return In(l).CacheServerLabel() })
+}
+
+// CacheServerLabel says "The server’s self-reported name. Intermediaries can rewrite it."
+// in the language of msgs.
+func (msgs Messages) CacheServerLabel() string {
+	return Catalog.Format(msgs.locale, "cacheServerLabel", nil)
+}
+
+// CacheForwarded says "The cache reports forwarding the request. This does not prove it reached the origin."
+// in the language the app shows.
+func CacheForwarded() string {
+	return i18n.Say(func(l string) string { return In(l).CacheForwarded() })
+}
+
+// CacheForwarded says "The cache reports forwarding the request. This does not prove it reached the origin."
+// in the language of msgs.
+func (msgs Messages) CacheForwarded() string {
+	return Catalog.Format(msgs.locale, "cacheForwarded", nil)
+}
+
+// CacheUnconfirmed says "Unconfirmed"
+// in the language the app shows.
+func CacheUnconfirmed() string {
+	return i18n.Say(func(l string) string { return In(l).CacheUnconfirmed() })
+}
+
+// CacheUnconfirmed says "Unconfirmed"
+// in the language of msgs.
+func (msgs Messages) CacheUnconfirmed() string {
+	return Catalog.Format(msgs.locale, "cacheUnconfirmed", nil)
+}
+
+// CacheRouteHint says "Dashed lines are unconfirmed. Select a node for evidence."
+// in the language the app shows.
+func CacheRouteHint() string {
+	return i18n.Say(func(l string) string { return In(l).CacheRouteHint() })
+}
+
+// CacheRouteHint says "Dashed lines are unconfirmed. Select a node for evidence."
+// in the language of msgs.
+func (msgs Messages) CacheRouteHint() string {
+	return Catalog.Format(msgs.locale, "cacheRouteHint", nil)
+}
+
+// CacheUpstreamCheck says "Validation"
+// in the language the app shows.
+func CacheUpstreamCheck() string {
+	return i18n.Say(func(l string) string { return In(l).CacheUpstreamCheck() })
+}
+
+// CacheUpstreamCheck says "Validation"
+// in the language of msgs.
+func (msgs Messages) CacheUpstreamCheck() string {
+	return Catalog.Format(msgs.locale, "cacheUpstreamCheck", nil)
+}
+
+// CacheOriginNote says "Another cache may sit upstream. Even a revalidation or miss does not prove the request reached the origin."
+// in the language the app shows.
+func CacheOriginNote() string {
+	return i18n.Say(func(l string) string { return In(l).CacheOriginNote() })
+}
+
+// CacheOriginNote says "Another cache may sit upstream. Even a revalidation or miss does not prove the request reached the origin."
+// in the language of msgs.
+func (msgs Messages) CacheOriginNote() string {
+	return Catalog.Format(msgs.locale, "cacheOriginNote", nil)
+}
+
+// CacheClientNote says "We can see the client’s request and response, but cannot inspect its local cache."
+// in the language the app shows.
+func CacheClientNote() string {
+	return i18n.Say(func(l string) string { return In(l).CacheClientNote() })
+}
+
+// CacheClientNote says "We can see the client’s request and response, but cannot inspect its local cache."
+// in the language of msgs.
+func (msgs Messages) CacheClientNote() string {
+	return Catalog.Format(msgs.locale, "cacheClientNote", nil)
+}
+
+// CacheOriginFields says "Intermediaries can add or change the response policy and validators."
+// in the language the app shows.
+func CacheOriginFields() string {
+	return i18n.Say(func(l string) string { return In(l).CacheOriginFields() })
+}
+
+// CacheOriginFields says "Intermediaries can add or change the response policy and validators."
+// in the language of msgs.
+func (msgs Messages) CacheOriginFields() string {
+	return Catalog.Format(msgs.locale, "cacheOriginFields", nil)
+}
+
+// CacheValidated says "304 avoids retransmitting the body. It does not establish a CDN hit on its own."
+// in the language the app shows.
+func CacheValidated() string {
+	return i18n.Say(func(l string) string { return In(l).CacheValidated() })
+}
+
+// CacheValidated says "304 avoids retransmitting the body. It does not establish a CDN hit on its own."
+// in the language of msgs.
+func (msgs Messages) CacheValidated() string {
+	return Catalog.Format(msgs.locale, "cacheValidated", nil)
+}
+
+// CacheRequestCheck says "The request specifies no-cache, asking caches to validate before reuse."
+// in the language the app shows.
+func CacheRequestCheck() string {
+	return i18n.Say(func(l string) string { return In(l).CacheRequestCheck() })
+}
+
+// CacheRequestCheck says "The request specifies no-cache, asking caches to validate before reuse."
+// in the language of msgs.
+func (msgs Messages) CacheRequestCheck() string {
+	return Catalog.Format(msgs.locale, "cacheRequestCheck", nil)
+}
+
+// CacheRequestStop says "The request specifies no-store. Caches should not store this exchange, but may reuse an existing copy."
+// in the language the app shows.
+func CacheRequestStop() string {
+	return i18n.Say(func(l string) string { return In(l).CacheRequestStop() })
+}
+
+// CacheRequestStop says "The request specifies no-store. Caches should not store this exchange, but may reuse an existing copy."
+// in the language of msgs.
+func (msgs Messages) CacheRequestStop() string {
+	return Catalog.Format(msgs.locale, "cacheRequestStop", nil)
+}
+
+// CacheUnclear says "Unclear"
+// in the language the app shows.
+func CacheUnclear() string {
+	return i18n.Say(func(l string) string { return In(l).CacheUnclear() })
+}
+
+// CacheUnclear says "Unclear"
+// in the language of msgs.
+func (msgs Messages) CacheUnclear() string {
+	return Catalog.Format(msgs.locale, "cacheUnclear", nil)
+}
+
+// CacheMultiple says "The cache report has multiple steps or an unrecognized result. Check the original response headers."
+// in the language the app shows.
+func CacheMultiple() string {
+	return i18n.Say(func(l string) string { return In(l).CacheMultiple() })
+}
+
+// CacheMultiple says "The cache report has multiple steps or an unrecognized result. Check the original response headers."
+// in the language of msgs.
+func (msgs Messages) CacheMultiple() string {
+	return Catalog.Format(msgs.locale, "cacheMultiple", nil)
+}
+
+// CacheEdge says "Cache layer"
+// in the language the app shows.
+func CacheEdge() string {
+	return i18n.Say(func(l string) string { return In(l).CacheEdge() })
+}
+
+// CacheEdge says "Cache layer"
+// in the language of msgs.
+func (msgs Messages) CacheEdge() string {
+	return Catalog.Format(msgs.locale, "cacheEdge", nil)
+}
+
+// CacheUnreported says "Unreported"
+// in the language the app shows.
+func CacheUnreported() string {
+	return i18n.Say(func(l string) string { return In(l).CacheUnreported() })
+}
+
+// CacheUnreported says "Unreported"
+// in the language of msgs.
+func (msgs Messages) CacheUnreported() string {
+	return Catalog.Format(msgs.locale, "cacheUnreported", nil)
+}
+
+// CacheConditional says "Conditional"
+// in the language the app shows.
+func CacheConditional() string {
+	return i18n.Say(func(l string) string { return In(l).CacheConditional() })
+}
+
+// CacheConditional says "Conditional"
+// in the language of msgs.
+func (msgs Messages) CacheConditional() string {
+	return Catalog.Format(msgs.locale, "cacheConditional", nil)
+}
+
+// CacheNotModified says "Not modified"
+// in the language the app shows.
+func CacheNotModified() string {
+	return i18n.Say(func(l string) string { return In(l).CacheNotModified() })
+}
+
+// CacheNotModified says "Not modified"
+// in the language of msgs.
+func (msgs Messages) CacheNotModified() string {
+	return Catalog.Format(msgs.locale, "cacheNotModified", nil)
+}
+
+// CacheNoStorage says "Do not store"
+// in the language the app shows.
+func CacheNoStorage() string {
+	return i18n.Say(func(l string) string { return In(l).CacheNoStorage() })
+}
+
+// CacheNoStorage says "Do not store"
+// in the language of msgs.
+func (msgs Messages) CacheNoStorage() string {
+	return Catalog.Format(msgs.locale, "cacheNoStorage", nil)
+}
+
+// CacheCheck says "Validate before reuse"
+// in the language the app shows.
+func CacheCheck() string {
+	return i18n.Say(func(l string) string { return In(l).CacheCheck() })
+}
+
+// CacheCheck says "Validate before reuse"
+// in the language of msgs.
+func (msgs Messages) CacheCheck() string {
+	return Catalog.Format(msgs.locale, "cacheCheck", nil)
+}
+
+// CachePrivateOnly says "Private only"
+// in the language the app shows.
+func CachePrivateOnly() string {
+	return i18n.Say(func(l string) string { return In(l).CachePrivateOnly() })
+}
+
+// CachePrivateOnly says "Private only"
+// in the language of msgs.
+func (msgs Messages) CachePrivateOnly() string {
+	return Catalog.Format(msgs.locale, "cachePrivateOnly", nil)
+}
+
+// CachePolicy says "Response policy"
+// in the language the app shows.
+func CachePolicy() string {
+	return i18n.Say(func(l string) string { return In(l).CachePolicy() })
+}
+
+// CachePolicy says "Response policy"
+// in the language of msgs.
+func (msgs Messages) CachePolicy() string {
+	return Catalog.Format(msgs.locale, "cachePolicy", nil)
+}
+
+// CachePrivateScope says "Private"
+// in the language the app shows.
+func CachePrivateScope() string {
+	return i18n.Say(func(l string) string { return In(l).CachePrivateScope() })
+}
+
+// CachePrivateScope says "Private"
+// in the language of msgs.
+func (msgs Messages) CachePrivateScope() string {
+	return Catalog.Format(msgs.locale, "cachePrivateScope", nil)
+}
+
+// CacheSharedScope says "Shared"
+// in the language the app shows.
+func CacheSharedScope() string {
+	return i18n.Say(func(l string) string { return In(l).CacheSharedScope() })
+}
+
+// CacheSharedScope says "Shared"
+// in the language of msgs.
+func (msgs Messages) CacheSharedScope() string {
+	return Catalog.Format(msgs.locale, "cacheSharedScope", nil)
+}
+
+// CacheFreshness says "Estimated freshness from Age"
+// in the language the app shows.
+func CacheFreshness() string {
+	return i18n.Say(func(l string) string { return In(l).CacheFreshness() })
+}
+
+// CacheFreshness says "Estimated freshness from Age"
+// in the language of msgs.
+func (msgs Messages) CacheFreshness() string {
+	return Catalog.Format(msgs.locale, "cacheFreshness", nil)
+}
+
+// CacheLeft says "{seconds} s left"
+// in the language the app shows.
+func CacheLeft(seconds string) string {
+	return i18n.Say(func(l string) string { return In(l).CacheLeft(seconds) })
+}
+
+// CacheLeft says "{seconds} s left"
+// in the language of msgs.
+func (msgs Messages) CacheLeft(seconds string) string {
+	return Catalog.Format(msgs.locale, "cacheLeft", map[string]any{"seconds": seconds})
+}
+
+// CacheExpired says "Stale"
+// in the language the app shows.
+func CacheExpired() string {
+	return i18n.Say(func(l string) string { return In(l).CacheExpired() })
+}
+
+// CacheExpired says "Stale"
+// in the language of msgs.
+func (msgs Messages) CacheExpired() string {
+	return Catalog.Format(msgs.locale, "cacheExpired", nil)
+}
+
+// CacheNoProof says "Response policy alone cannot establish a cache hit or a trip to the origin."
+// in the language the app shows.
+func CacheNoProof() string {
+	return i18n.Say(func(l string) string { return In(l).CacheNoProof() })
+}
+
+// CacheNoProof says "Response policy alone cannot establish a cache hit or a trip to the origin."
+// in the language of msgs.
+func (msgs Messages) CacheNoProof() string {
+	return Catalog.Format(msgs.locale, "cacheNoProof", nil)
+}
+
+// CacheValidator says "The response supplies a validator. A future conditional request can check whether the stored copy is still usable."
+// in the language the app shows.
+func CacheValidator() string {
+	return i18n.Say(func(l string) string { return In(l).CacheValidator() })
+}
+
+// CacheValidator says "The response supplies a validator. A future conditional request can check whether the stored copy is still usable."
+// in the language of msgs.
+func (msgs Messages) CacheValidator() string {
+	return Catalog.Format(msgs.locale, "cacheValidator", nil)
+}
+
+// CacheOtherPolicy says "A separate CDN policy applies. Browser policy alone cannot predict edge freshness."
+// in the language the app shows.
+func CacheOtherPolicy() string {
+	return i18n.Say(func(l string) string { return In(l).CacheOtherPolicy() })
+}
+
+// CacheOtherPolicy says "A separate CDN policy applies. Browser policy alone cannot predict edge freshness."
+// in the language of msgs.
+func (msgs Messages) CacheOtherPolicy() string {
+	return Catalog.Format(msgs.locale, "cacheOtherPolicy", nil)
+}
+
+// FieldPurpose says "Meaning"
+// in the language the app shows.
+func FieldPurpose() string {
+	return i18n.Say(func(l string) string { return In(l).FieldPurpose() })
+}
+
+// FieldPurpose says "Meaning"
+// in the language of msgs.
+func (msgs Messages) FieldPurpose() string {
+	return Catalog.Format(msgs.locale, "fieldPurpose", nil)
+}
+
+// FieldObserved says "This exchange"
+// in the language the app shows.
+func FieldObserved() string {
+	return i18n.Say(func(l string) string { return In(l).FieldObserved() })
+}
+
+// FieldObserved says "This exchange"
+// in the language of msgs.
+func (msgs Messages) FieldObserved() string {
+	return Catalog.Format(msgs.locale, "fieldObserved", nil)
+}
+
+// FieldHint says "Hover a field name to learn what it means"
+// in the language the app shows.
+func FieldHint() string {
+	return i18n.Say(func(l string) string { return In(l).FieldHint() })
+}
+
+// FieldHint says "Hover a field name to learn what it means"
+// in the language of msgs.
+func (msgs Messages) FieldHint() string {
+	return Catalog.Format(msgs.locale, "fieldHint", nil)
+}
+
+// FieldCfCache says "Cloudflare reports how its edge handled the request. This is independent of the browser cache."
+// in the language the app shows.
+func FieldCfCache() string {
+	return i18n.Say(func(l string) string { return In(l).FieldCfCache() })
+}
+
+// FieldCfCache says "Cloudflare reports how its edge handled the request. This is independent of the browser cache."
+// in the language of msgs.
+func (msgs Messages) FieldCfCache() string {
+	return Catalog.Format(msgs.locale, "fieldCfCache", nil)
+}
+
+// FieldCacheStatus says "Each cache can report its own decision. In Cache-Status, hit means reuse; fwd gives the reason for forwarding. Read t…"
+// in the language the app shows.
+func FieldCacheStatus() string {
+	return i18n.Say(func(l string) string { return In(l).FieldCacheStatus() })
+}
+
+// FieldCacheStatus says "Each cache can report its own decision. In Cache-Status, hit means reuse; fwd gives the reason for forwarding. Read t…"
+// in the language of msgs.
+func (msgs Messages) FieldCacheStatus() string {
+	return Catalog.Format(msgs.locale, "fieldCacheStatus", nil)
+}
+
+// FieldCdnControl says "Cache policy for CDNs that support this field. Browsers use Cache-Control instead."
+// in the language the app shows.
+func FieldCdnControl() string {
+	return i18n.Say(func(l string) string { return In(l).FieldCdnControl() })
+}
+
+// FieldCdnControl says "Cache policy for CDNs that support this field. Browsers use Cache-Control instead."
+// in the language of msgs.
+func (msgs Messages) FieldCdnControl() string {
+	return Catalog.Format(msgs.locale, "fieldCdnControl", nil)
+}
+
+// FieldSurrogate says "Some reverse proxies use this policy for their own cache, independently of browser caching."
+// in the language the app shows.
+func FieldSurrogate() string {
+	return i18n.Say(func(l string) string { return In(l).FieldSurrogate() })
+}
+
+// FieldSurrogate says "Some reverse proxies use this policy for their own cache, independently of browser caching."
+// in the language of msgs.
+func (msgs Messages) FieldSurrogate() string {
+	return Catalog.Format(msgs.locale, "fieldSurrogate", nil)
+}
+
+// FieldHit says "This cache reports a hit. That does not imply a browser cache hit."
+// in the language the app shows.
+func FieldHit() string {
+	return i18n.Say(func(l string) string { return In(l).FieldHit() })
+}
+
+// FieldHit says "This cache reports a hit. That does not imply a browser cache hit."
+// in the language of msgs.
+func (msgs Messages) FieldHit() string {
+	return Catalog.Format(msgs.locale, "fieldHit", nil)
+}
+
+// FieldMiss says "This cache reports a miss. Another cache farther upstream may still have answered."
+// in the language the app shows.
+func FieldMiss() string {
+	return i18n.Say(func(l string) string { return In(l).FieldMiss() })
+}
+
+// FieldMiss says "This cache reports a miss. Another cache farther upstream may still have answered."
+// in the language of msgs.
+func (msgs Messages) FieldMiss() string {
+	return Catalog.Format(msgs.locale, "fieldMiss", nil)
+}
+
+// FieldBypass says "This layer skipped cache reuse. The status alone does not explain why."
+// in the language the app shows.
+func FieldBypass() string {
+	return i18n.Say(func(l string) string { return In(l).FieldBypass() })
+}
+
+// FieldBypass says "This layer skipped cache reuse. The status alone does not explain why."
+// in the language of msgs.
+func (msgs Messages) FieldBypass() string {
+	return Catalog.Format(msgs.locale, "fieldBypass", nil)
+}
+
+// FieldRevalidated says "The cache reports that it checked its stored copy and reused it."
+// in the language the app shows.
+func FieldRevalidated() string {
+	return i18n.Say(func(l string) string { return In(l).FieldRevalidated() })
+}
+
+// FieldRevalidated says "The cache reports that it checked its stored copy and reused it."
+// in the language of msgs.
+func (msgs Messages) FieldRevalidated() string {
+	return Catalog.Format(msgs.locale, "fieldRevalidated", nil)
+}
+
+// FieldStale says "This cache reports serving a stale copy."
+// in the language the app shows.
+func FieldStale() string {
+	return i18n.Say(func(l string) string { return In(l).FieldStale() })
+}
+
+// FieldStale says "This cache reports serving a stale copy."
+// in the language of msgs.
+func (msgs Messages) FieldStale() string {
+	return Catalog.Format(msgs.locale, "fieldStale", nil)
+}
+
+// FieldNoCache says "Storage is allowed, but reuse requires validation."
+// in the language the app shows.
+func FieldNoCache() string {
+	return i18n.Say(func(l string) string { return In(l).FieldNoCache() })
+}
+
+// FieldNoCache says "Storage is allowed, but reuse requires validation."
+// in the language of msgs.
+func (msgs Messages) FieldNoCache() string {
+	return Catalog.Format(msgs.locale, "fieldNoCache", nil)
+}
+
+// FieldNoStore says "Do not store this exchange. This does not purge older copies."
+// in the language the app shows.
+func FieldNoStore() string {
+	return i18n.Say(func(l string) string { return In(l).FieldNoStore() })
+}
+
+// FieldNoStore says "Do not store this exchange. This does not purge older copies."
+// in the language of msgs.
+func (msgs Messages) FieldNoStore() string {
+	return Catalog.Format(msgs.locale, "fieldNoStore", nil)
+}
+
+// FieldPrivate says "Shared caches such as CDNs must not store the response. A private cache may."
+// in the language the app shows.
+func FieldPrivate() string {
+	return i18n.Say(func(l string) string { return In(l).FieldPrivate() })
+}
+
+// FieldPrivate says "Shared caches such as CDNs must not store the response. A private cache may."
+// in the language of msgs.
+func (msgs Messages) FieldPrivate() string {
+	return Catalog.Format(msgs.locale, "fieldPrivate", nil)
+}
+
+// FieldMaxAge says "Freshness lifetime: {seconds} s. Age counts against this limit."
+// in the language the app shows.
+func FieldMaxAge(seconds string) string {
+	return i18n.Say(func(l string) string { return In(l).FieldMaxAge(seconds) })
+}
+
+// FieldMaxAge says "Freshness lifetime: {seconds} s. Age counts against this limit."
+// in the language of msgs.
+func (msgs Messages) FieldMaxAge(seconds string) string {
+	return Catalog.Format(msgs.locale, "fieldMaxAge", map[string]any{"seconds": seconds})
+}
+
+// FieldRequestAge says "The client asks for a response at most {seconds} s old."
+// in the language the app shows.
+func FieldRequestAge(seconds string) string {
+	return i18n.Say(func(l string) string { return In(l).FieldRequestAge(seconds) })
+}
+
+// FieldRequestAge says "The client asks for a response at most {seconds} s old."
+// in the language of msgs.
+func (msgs Messages) FieldRequestAge(seconds string) string {
+	return Catalog.Format(msgs.locale, "fieldRequestAge", map[string]any{"seconds": seconds})
+}
+
+// FieldSharedAge says "Shared caches use {seconds} s instead of max-age or Expires."
+// in the language the app shows.
+func FieldSharedAge(seconds string) string {
+	return i18n.Say(func(l string) string { return In(l).FieldSharedAge(seconds) })
+}
+
+// FieldSharedAge says "Shared caches use {seconds} s instead of max-age or Expires."
+// in the language of msgs.
+func (msgs Messages) FieldSharedAge(seconds string) string {
+	return Catalog.Format(msgs.locale, "fieldSharedAge", map[string]any{"seconds": seconds})
+}
+
+// FieldAgeValue says "Estimated age: {seconds} s. Compare with s-maxage for shared caches or max-age otherwise."
+// in the language the app shows.
+func FieldAgeValue(seconds string) string {
+	return i18n.Say(func(l string) string { return In(l).FieldAgeValue(seconds) })
+}
+
+// FieldAgeValue says "Estimated age: {seconds} s. Compare with s-maxage for shared caches or max-age otherwise."
+// in the language of msgs.
+func (msgs Messages) FieldAgeValue(seconds string) string {
+	return Catalog.Format(msgs.locale, "fieldAgeValue", map[string]any{"seconds": seconds})
+}
+
+// FieldValidate says "After expiry, the cache must validate before reuse."
+// in the language the app shows.
+func FieldValidate() string {
+	return i18n.Say(func(l string) string { return In(l).FieldValidate() })
+}
+
+// FieldValidate says "After expiry, the cache must validate before reuse."
+// in the language of msgs.
+func (msgs Messages) FieldValidate() string {
+	return Catalog.Format(msgs.locale, "fieldValidate", nil)
+}
+
+// Field304 says "304 confirms the conditional read needs no new body. It does not establish a CDN hit."
+// in the language the app shows.
+func Field304() string {
+	return i18n.Say(func(l string) string { return In(l).Field304() })
+}
+
+// Field304 says "304 confirms the conditional read needs no new body. It does not establish a CDN hit."
+// in the language of msgs.
+func (msgs Messages) Field304() string {
+	return Catalog.Format(msgs.locale, "field304", nil)
+}
+
+// FieldTagFirst says "If-None-Match takes precedence over If-Modified-Since here."
+// in the language the app shows.
+func FieldTagFirst() string {
+	return i18n.Say(func(l string) string { return In(l).FieldTagFirst() })
+}
+
+// FieldTagFirst says "If-None-Match takes precedence over If-Modified-Since here."
+// in the language of msgs.
+func (msgs Messages) FieldTagFirst() string {
+	return Catalog.Format(msgs.locale, "fieldTagFirst", nil)
+}
+
+// FieldWeakTag says "W/ allows equivalent versions to differ byte for byte. It cannot satisfy a strong If-Match comparison."
+// in the language the app shows.
+func FieldWeakTag() string {
+	return i18n.Say(func(l string) string { return In(l).FieldWeakTag() })
+}
+
+// FieldWeakTag says "W/ allows equivalent versions to differ byte for byte. It cannot satisfy a strong If-Match comparison."
+// in the language of msgs.
+func (msgs Messages) FieldWeakTag() string {
+	return Catalog.Format(msgs.locale, "fieldWeakTag", nil)
+}
+
+// FieldVaryAll says "Vary: * prevents a cache from matching a later request on headers alone."
+// in the language the app shows.
+func FieldVaryAll() string {
+	return i18n.Say(func(l string) string { return In(l).FieldVaryAll() })
+}
+
+// FieldVaryAll says "Vary: * prevents a cache from matching a later request on headers alone."
+// in the language of msgs.
+func (msgs Messages) FieldVaryAll() string {
+	return Catalog.Format(msgs.locale, "fieldVaryAll", nil)
+}
+
+// HttpFieldAccept says "The media types the client accepts, such as application/json; */* accepts any."
+// in the language the app shows.
+func HttpFieldAccept() string {
+	return i18n.Say(func(l string) string { return In(l).HttpFieldAccept() })
+}
+
+// HttpFieldAccept says "The media types the client accepts, such as application/json; */* accepts any."
+// in the language of msgs.
+func (msgs Messages) HttpFieldAccept() string {
+	return Catalog.Format(msgs.locale, "httpFieldAccept", nil)
+}
+
+// HttpFieldAcceptCharset says "The character sets the client accepts."
+// in the language the app shows.
+func HttpFieldAcceptCharset() string {
+	return i18n.Say(func(l string) string { return In(l).HttpFieldAcceptCharset() })
+}
+
+// HttpFieldAcceptCharset says "The character sets the client accepts."
+// in the language of msgs.
+func (msgs Messages) HttpFieldAcceptCharset() string {
+	return Catalog.Format(msgs.locale, "httpFieldAcceptCharset", nil)
+}
+
+// HttpFieldAcceptEncoding says "The compression the client can decode, such as gzip, deflate, br or zstd."
+// in the language the app shows.
+func HttpFieldAcceptEncoding() string {
+	return i18n.Say(func(l string) string { return In(l).HttpFieldAcceptEncoding() })
+}
+
+// HttpFieldAcceptEncoding says "The compression the client can decode, such as gzip, deflate, br or zstd."
+// in the language of msgs.
+func (msgs Messages) HttpFieldAcceptEncoding() string {
+	return Catalog.Format(msgs.locale, "httpFieldAcceptEncoding", nil)
+}
+
+// HttpFieldAcceptLanguage says "The natural languages the client prefers, with optional quality weights."
+// in the language the app shows.
+func HttpFieldAcceptLanguage() string {
+	return i18n.Say(func(l string) string { return In(l).HttpFieldAcceptLanguage() })
+}
+
+// HttpFieldAcceptLanguage says "The natural languages the client prefers, with optional quality weights."
+// in the language of msgs.
+func (msgs Messages) HttpFieldAcceptLanguage() string {
+	return Catalog.Format(msgs.locale, "httpFieldAcceptLanguage", nil)
+}
+
+// HttpFieldAcceptRanges says "What part of a body the server can send, such as bytes."
+// in the language the app shows.
+func HttpFieldAcceptRanges() string {
+	return i18n.Say(func(l string) string { return In(l).HttpFieldAcceptRanges() })
+}
+
+// HttpFieldAcceptRanges says "What part of a body the server can send, such as bytes."
+// in the language of msgs.
+func (msgs Messages) HttpFieldAcceptRanges() string {
+	return Catalog.Format(msgs.locale, "httpFieldAcceptRanges", nil)
+}
+
+// HttpFieldAccessControlAllowCredentials says "CORS: whether the browser may send cookies and credentials to the other origin."
+// in the language the app shows.
+func HttpFieldAccessControlAllowCredentials() string {
+	return i18n.Say(func(l string) string { return In(l).HttpFieldAccessControlAllowCredentials() })
+}
+
+// HttpFieldAccessControlAllowCredentials says "CORS: whether the browser may send cookies and credentials to the other origin."
+// in the language of msgs.
+func (msgs Messages) HttpFieldAccessControlAllowCredentials() string {
+	return Catalog.Format(msgs.locale, "httpFieldAccessControlAllowCredentials", nil)
+}
+
+// HttpFieldAccessControlAllowHeaders says "CORS: the request headers a cross-origin request may send."
+// in the language the app shows.
+func HttpFieldAccessControlAllowHeaders() string {
+	return i18n.Say(func(l string) string { return In(l).HttpFieldAccessControlAllowHeaders() })
+}
+
+// HttpFieldAccessControlAllowHeaders says "CORS: the request headers a cross-origin request may send."
+// in the language of msgs.
+func (msgs Messages) HttpFieldAccessControlAllowHeaders() string {
+	return Catalog.Format(msgs.locale, "httpFieldAccessControlAllowHeaders", nil)
+}
+
+// HttpFieldAccessControlAllowMethods says "CORS: the methods a cross-origin request may use."
+// in the language the app shows.
+func HttpFieldAccessControlAllowMethods() string {
+	return i18n.Say(func(l string) string { return In(l).HttpFieldAccessControlAllowMethods() })
+}
+
+// HttpFieldAccessControlAllowMethods says "CORS: the methods a cross-origin request may use."
+// in the language of msgs.
+func (msgs Messages) HttpFieldAccessControlAllowMethods() string {
+	return Catalog.Format(msgs.locale, "httpFieldAccessControlAllowMethods", nil)
+}
+
+// HttpFieldAccessControlAllowOrigin says "CORS: the origins allowed to read the response; * allows any."
+// in the language the app shows.
+func HttpFieldAccessControlAllowOrigin() string {
+	return i18n.Say(func(l string) string { return In(l).HttpFieldAccessControlAllowOrigin() })
+}
+
+// HttpFieldAccessControlAllowOrigin says "CORS: the origins allowed to read the response; * allows any."
+// in the language of msgs.
+func (msgs Messages) HttpFieldAccessControlAllowOrigin() string {
+	return Catalog.Format(msgs.locale, "httpFieldAccessControlAllowOrigin", nil)
+}
+
+// HttpFieldAccessControlExposeHeaders says "CORS: the response headers the browser may hand to the page."
+// in the language the app shows.
+func HttpFieldAccessControlExposeHeaders() string {
+	return i18n.Say(func(l string) string { return In(l).HttpFieldAccessControlExposeHeaders() })
+}
+
+// HttpFieldAccessControlExposeHeaders says "CORS: the response headers the browser may hand to the page."
+// in the language of msgs.
+func (msgs Messages) HttpFieldAccessControlExposeHeaders() string {
+	return Catalog.Format(msgs.locale, "httpFieldAccessControlExposeHeaders", nil)
+}
+
+// HttpFieldAccessControlMaxAge says "CORS: how long a preflight answer may be cached, in seconds."
+// in the language the app shows.
+func HttpFieldAccessControlMaxAge() string {
+	return i18n.Say(func(l string) string { return In(l).HttpFieldAccessControlMaxAge() })
+}
+
+// HttpFieldAccessControlMaxAge says "CORS: how long a preflight answer may be cached, in seconds."
+// in the language of msgs.
+func (msgs Messages) HttpFieldAccessControlMaxAge() string {
+	return Catalog.Format(msgs.locale, "httpFieldAccessControlMaxAge", nil)
+}
+
+// HttpFieldAccessControlRequestHeaders says "CORS: the headers a preflight is asking about."
+// in the language the app shows.
+func HttpFieldAccessControlRequestHeaders() string {
+	return i18n.Say(func(l string) string { return In(l).HttpFieldAccessControlRequestHeaders() })
+}
+
+// HttpFieldAccessControlRequestHeaders says "CORS: the headers a preflight is asking about."
+// in the language of msgs.
+func (msgs Messages) HttpFieldAccessControlRequestHeaders() string {
+	return Catalog.Format(msgs.locale, "httpFieldAccessControlRequestHeaders", nil)
+}
+
+// HttpFieldAccessControlRequestMethod says "CORS: the method a preflight is asking about."
+// in the language the app shows.
+func HttpFieldAccessControlRequestMethod() string {
+	return i18n.Say(func(l string) string { return In(l).HttpFieldAccessControlRequestMethod() })
+}
+
+// HttpFieldAccessControlRequestMethod says "CORS: the method a preflight is asking about."
+// in the language of msgs.
+func (msgs Messages) HttpFieldAccessControlRequestMethod() string {
+	return Catalog.Format(msgs.locale, "httpFieldAccessControlRequestMethod", nil)
+}
+
+// HttpFieldAge says "Estimated seconds since the origin generated or validated this response, not its remaining lifetime."
+// in the language the app shows.
+func HttpFieldAge() string {
+	return i18n.Say(func(l string) string { return In(l).HttpFieldAge() })
+}
+
+// HttpFieldAge says "Estimated seconds since the origin generated or validated this response, not its remaining lifetime."
+// in the language of msgs.
+func (msgs Messages) HttpFieldAge() string {
+	return Catalog.Format(msgs.locale, "httpFieldAge", nil)
+}
+
+// HttpFieldAllow says "The methods the resource supports, sent with a 405."
+// in the language the app shows.
+func HttpFieldAllow() string {
+	return i18n.Say(func(l string) string { return In(l).HttpFieldAllow() })
+}
+
+// HttpFieldAllow says "The methods the resource supports, sent with a 405."
+// in the language of msgs.
+func (msgs Messages) HttpFieldAllow() string {
+	return Catalog.Format(msgs.locale, "httpFieldAllow", nil)
+}
+
+// HttpFieldAltSvc says "Other endpoints for the same origin, such as HTTP/3 on another port."
+// in the language the app shows.
+func HttpFieldAltSvc() string {
+	return i18n.Say(func(l string) string { return In(l).HttpFieldAltSvc() })
+}
+
+// HttpFieldAltSvc says "Other endpoints for the same origin, such as HTTP/3 on another port."
+// in the language of msgs.
+func (msgs Messages) HttpFieldAltSvc() string {
+	return Catalog.Format(msgs.locale, "httpFieldAltSvc", nil)
+}
+
+// HttpFieldAuthorization says "The credentials for the request, such as a Bearer token or Basic base64 pair."
+// in the language the app shows.
+func HttpFieldAuthorization() string {
+	return i18n.Say(func(l string) string { return In(l).HttpFieldAuthorization() })
+}
+
+// HttpFieldAuthorization says "The credentials for the request, such as a Bearer token or Basic base64 pair."
+// in the language of msgs.
+func (msgs Messages) HttpFieldAuthorization() string {
+	return Catalog.Format(msgs.locale, "httpFieldAuthorization", nil)
+}
+
+// HttpFieldCacheControl says "The freshness rules for caches: max-age, no-store, no-cache, private, must-revalidate."
+// in the language the app shows.
+func HttpFieldCacheControl() string {
+	return i18n.Say(func(l string) string { return In(l).HttpFieldCacheControl() })
+}
+
+// HttpFieldCacheControl says "The freshness rules for caches: max-age, no-store, no-cache, private, must-revalidate."
+// in the language of msgs.
+func (msgs Messages) HttpFieldCacheControl() string {
+	return Catalog.Format(msgs.locale, "httpFieldCacheControl", nil)
+}
+
+// HttpFieldClearSiteData says "Tells the browser to drop stored data for the origin."
+// in the language the app shows.
+func HttpFieldClearSiteData() string {
+	return i18n.Say(func(l string) string { return In(l).HttpFieldClearSiteData() })
+}
+
+// HttpFieldClearSiteData says "Tells the browser to drop stored data for the origin."
+// in the language of msgs.
+func (msgs Messages) HttpFieldClearSiteData() string {
+	return Catalog.Format(msgs.locale, "httpFieldClearSiteData", nil)
+}
+
+// HttpFieldConnection says "Hop-by-hop options for this connection, such as keep-alive or close."
+// in the language the app shows.
+func HttpFieldConnection() string {
+	return i18n.Say(func(l string) string { return In(l).HttpFieldConnection() })
+}
+
+// HttpFieldConnection says "Hop-by-hop options for this connection, such as keep-alive or close."
+// in the language of msgs.
+func (msgs Messages) HttpFieldConnection() string {
+	return Catalog.Format(msgs.locale, "httpFieldConnection", nil)
+}
+
+// HttpFieldContentDisposition says "Whether the browser shows the body inline or saves it, and under what name."
+// in the language the app shows.
+func HttpFieldContentDisposition() string {
+	return i18n.Say(func(l string) string { return In(l).HttpFieldContentDisposition() })
+}
+
+// HttpFieldContentDisposition says "Whether the browser shows the body inline or saves it, and under what name."
+// in the language of msgs.
+func (msgs Messages) HttpFieldContentDisposition() string {
+	return Catalog.Format(msgs.locale, "httpFieldContentDisposition", nil)
+}
+
+// HttpFieldContentEncoding says "How the body is compressed, such as gzip or br."
+// in the language the app shows.
+func HttpFieldContentEncoding() string {
+	return i18n.Say(func(l string) string { return In(l).HttpFieldContentEncoding() })
+}
+
+// HttpFieldContentEncoding says "How the body is compressed, such as gzip or br."
+// in the language of msgs.
+func (msgs Messages) HttpFieldContentEncoding() string {
+	return Catalog.Format(msgs.locale, "httpFieldContentEncoding", nil)
+}
+
+// HttpFieldContentLanguage says "The natural language of the body."
+// in the language the app shows.
+func HttpFieldContentLanguage() string {
+	return i18n.Say(func(l string) string { return In(l).HttpFieldContentLanguage() })
+}
+
+// HttpFieldContentLanguage says "The natural language of the body."
+// in the language of msgs.
+func (msgs Messages) HttpFieldContentLanguage() string {
+	return Catalog.Format(msgs.locale, "httpFieldContentLanguage", nil)
+}
+
+// HttpFieldContentLength says "The body's size in bytes, as sent on this connection."
+// in the language the app shows.
+func HttpFieldContentLength() string {
+	return i18n.Say(func(l string) string { return In(l).HttpFieldContentLength() })
+}
+
+// HttpFieldContentLength says "The body's size in bytes, as sent on this connection."
+// in the language of msgs.
+func (msgs Messages) HttpFieldContentLength() string {
+	return Catalog.Format(msgs.locale, "httpFieldContentLength", nil)
+}
+
+// HttpFieldContentRange says "Which part of the whole resource a partial body carries."
+// in the language the app shows.
+func HttpFieldContentRange() string {
+	return i18n.Say(func(l string) string { return In(l).HttpFieldContentRange() })
+}
+
+// HttpFieldContentRange says "Which part of the whole resource a partial body carries."
+// in the language of msgs.
+func (msgs Messages) HttpFieldContentRange() string {
+	return Catalog.Format(msgs.locale, "httpFieldContentRange", nil)
+}
+
+// HttpFieldContentSecurityPolicy says "Which sources the page may load scripts, styles, images and frames from."
+// in the language the app shows.
+func HttpFieldContentSecurityPolicy() string {
+	return i18n.Say(func(l string) string { return In(l).HttpFieldContentSecurityPolicy() })
+}
+
+// HttpFieldContentSecurityPolicy says "Which sources the page may load scripts, styles, images and frames from."
+// in the language of msgs.
+func (msgs Messages) HttpFieldContentSecurityPolicy() string {
+	return Catalog.Format(msgs.locale, "httpFieldContentSecurityPolicy", nil)
+}
+
+// HttpFieldContentSecurityPolicyReportOnly says "Reports policy violations without blocking anything."
+// in the language the app shows.
+func HttpFieldContentSecurityPolicyReportOnly() string {
+	return i18n.Say(func(l string) string { return In(l).HttpFieldContentSecurityPolicyReportOnly() })
+}
+
+// HttpFieldContentSecurityPolicyReportOnly says "Reports policy violations without blocking anything."
+// in the language of msgs.
+func (msgs Messages) HttpFieldContentSecurityPolicyReportOnly() string {
+	return Catalog.Format(msgs.locale, "httpFieldContentSecurityPolicyReportOnly", nil)
+}
+
+// HttpFieldContentType says "The body's media type and character set, such as application/json; charset=utf-8."
+// in the language the app shows.
+func HttpFieldContentType() string {
+	return i18n.Say(func(l string) string { return In(l).HttpFieldContentType() })
+}
+
+// HttpFieldContentType says "The body's media type and character set, such as application/json; charset=utf-8."
+// in the language of msgs.
+func (msgs Messages) HttpFieldContentType() string {
+	return Catalog.Format(msgs.locale, "httpFieldContentType", nil)
+}
+
+// HttpFieldCookie says "The cookies the client sends back for this origin."
+// in the language the app shows.
+func HttpFieldCookie() string {
+	return i18n.Say(func(l string) string { return In(l).HttpFieldCookie() })
+}
+
+// HttpFieldCookie says "The cookies the client sends back for this origin."
+// in the language of msgs.
+func (msgs Messages) HttpFieldCookie() string {
+	return Catalog.Format(msgs.locale, "httpFieldCookie", nil)
+}
+
+// HttpFieldCrossOriginEmbedderPolicy says "Whether the page may embed cross-origin resources that need their own policy."
+// in the language the app shows.
+func HttpFieldCrossOriginEmbedderPolicy() string {
+	return i18n.Say(func(l string) string { return In(l).HttpFieldCrossOriginEmbedderPolicy() })
+}
+
+// HttpFieldCrossOriginEmbedderPolicy says "Whether the page may embed cross-origin resources that need their own policy."
+// in the language of msgs.
+func (msgs Messages) HttpFieldCrossOriginEmbedderPolicy() string {
+	return Catalog.Format(msgs.locale, "httpFieldCrossOriginEmbedderPolicy", nil)
+}
+
+// HttpFieldCrossOriginOpenerPolicy says "Whether the page may share a browsing context with another origin."
+// in the language the app shows.
+func HttpFieldCrossOriginOpenerPolicy() string {
+	return i18n.Say(func(l string) string { return In(l).HttpFieldCrossOriginOpenerPolicy() })
+}
+
+// HttpFieldCrossOriginOpenerPolicy says "Whether the page may share a browsing context with another origin."
+// in the language of msgs.
+func (msgs Messages) HttpFieldCrossOriginOpenerPolicy() string {
+	return Catalog.Format(msgs.locale, "httpFieldCrossOriginOpenerPolicy", nil)
+}
+
+// HttpFieldCrossOriginResourcePolicy says "Who may load this resource across origins."
+// in the language the app shows.
+func HttpFieldCrossOriginResourcePolicy() string {
+	return i18n.Say(func(l string) string { return In(l).HttpFieldCrossOriginResourcePolicy() })
+}
+
+// HttpFieldCrossOriginResourcePolicy says "Who may load this resource across origins."
+// in the language of msgs.
+func (msgs Messages) HttpFieldCrossOriginResourcePolicy() string {
+	return Catalog.Format(msgs.locale, "httpFieldCrossOriginResourcePolicy", nil)
+}
+
+// HttpFieldDate says "When the message was generated, in GMT."
+// in the language the app shows.
+func HttpFieldDate() string {
+	return i18n.Say(func(l string) string { return In(l).HttpFieldDate() })
+}
+
+// HttpFieldDate says "When the message was generated, in GMT."
+// in the language of msgs.
+func (msgs Messages) HttpFieldDate() string {
+	return Catalog.Format(msgs.locale, "httpFieldDate", nil)
+}
+
+// HttpFieldDnt says "Do Not Track: the client asking not to be tracked."
+// in the language the app shows.
+func HttpFieldDnt() string {
+	return i18n.Say(func(l string) string { return In(l).HttpFieldDnt() })
+}
+
+// HttpFieldDnt says "Do Not Track: the client asking not to be tracked."
+// in the language of msgs.
+func (msgs Messages) HttpFieldDnt() string {
+	return Catalog.Format(msgs.locale, "httpFieldDnt", nil)
+}
+
+// HttpFieldEtag says "A version tag for the body, which If-None-Match sends back to revalidate it."
+// in the language the app shows.
+func HttpFieldEtag() string {
+	return i18n.Say(func(l string) string { return In(l).HttpFieldEtag() })
+}
+
+// HttpFieldEtag says "A version tag for the body, which If-None-Match sends back to revalidate it."
+// in the language of msgs.
+func (msgs Messages) HttpFieldEtag() string {
+	return Catalog.Format(msgs.locale, "httpFieldEtag", nil)
+}
+
+// HttpFieldExpect says "What the client expects of the server before it sends the body, such as 100-continue."
+// in the language the app shows.
+func HttpFieldExpect() string {
+	return i18n.Say(func(l string) string { return In(l).HttpFieldExpect() })
+}
+
+// HttpFieldExpect says "What the client expects of the server before it sends the body, such as 100-continue."
+// in the language of msgs.
+func (msgs Messages) HttpFieldExpect() string {
+	return Catalog.Format(msgs.locale, "httpFieldExpect", nil)
+}
+
+// HttpFieldExpires says "When the response becomes stale, for caches that predate Cache-Control."
+// in the language the app shows.
+func HttpFieldExpires() string {
+	return i18n.Say(func(l string) string { return In(l).HttpFieldExpires() })
+}
+
+// HttpFieldExpires says "When the response becomes stale, for caches that predate Cache-Control."
+// in the language of msgs.
+func (msgs Messages) HttpFieldExpires() string {
+	return Catalog.Format(msgs.locale, "httpFieldExpires", nil)
+}
+
+// HttpFieldForwarded says "The addresses and protocols a proxy saw, in a standard form."
+// in the language the app shows.
+func HttpFieldForwarded() string {
+	return i18n.Say(func(l string) string { return In(l).HttpFieldForwarded() })
+}
+
+// HttpFieldForwarded says "The addresses and protocols a proxy saw, in a standard form."
+// in the language of msgs.
+func (msgs Messages) HttpFieldForwarded() string {
+	return Catalog.Format(msgs.locale, "httpFieldForwarded", nil)
+}
+
+// HttpFieldHost says "The virtual host the request targets, with the port when it is not the default."
+// in the language the app shows.
+func HttpFieldHost() string {
+	return i18n.Say(func(l string) string { return In(l).HttpFieldHost() })
+}
+
+// HttpFieldHost says "The virtual host the request targets, with the port when it is not the default."
+// in the language of msgs.
+func (msgs Messages) HttpFieldHost() string {
+	return Catalog.Format(msgs.locale, "httpFieldHost", nil)
+}
+
+// HttpFieldIfMatch says "Only act if the body still has this version tag."
+// in the language the app shows.
+func HttpFieldIfMatch() string {
+	return i18n.Say(func(l string) string { return In(l).HttpFieldIfMatch() })
+}
+
+// HttpFieldIfMatch says "Only act if the body still has this version tag."
+// in the language of msgs.
+func (msgs Messages) HttpFieldIfMatch() string {
+	return Catalog.Format(msgs.locale, "httpFieldIfMatch", nil)
+}
+
+// HttpFieldIfModifiedSince says "Only send the body if it changed after this date."
+// in the language the app shows.
+func HttpFieldIfModifiedSince() string {
+	return i18n.Say(func(l string) string { return In(l).HttpFieldIfModifiedSince() })
+}
+
+// HttpFieldIfModifiedSince says "Only send the body if it changed after this date."
+// in the language of msgs.
+func (msgs Messages) HttpFieldIfModifiedSince() string {
+	return Catalog.Format(msgs.locale, "httpFieldIfModifiedSince", nil)
+}
+
+// HttpFieldIfNoneMatch says "Compare the supplied ETags with the current version. A match normally gives 304 for GET or HEAD and 412 for other met…"
+// in the language the app shows.
+func HttpFieldIfNoneMatch() string {
+	return i18n.Say(func(l string) string { return In(l).HttpFieldIfNoneMatch() })
+}
+
+// HttpFieldIfNoneMatch says "Compare the supplied ETags with the current version. A match normally gives 304 for GET or HEAD and 412 for other met…"
+// in the language of msgs.
+func (msgs Messages) HttpFieldIfNoneMatch() string {
+	return Catalog.Format(msgs.locale, "httpFieldIfNoneMatch", nil)
+}
+
+// HttpFieldIfRange says "Only send the requested range if the body still matches."
+// in the language the app shows.
+func HttpFieldIfRange() string {
+	return i18n.Say(func(l string) string { return In(l).HttpFieldIfRange() })
+}
+
+// HttpFieldIfRange says "Only send the requested range if the body still matches."
+// in the language of msgs.
+func (msgs Messages) HttpFieldIfRange() string {
+	return Catalog.Format(msgs.locale, "httpFieldIfRange", nil)
+}
+
+// HttpFieldIfUnmodifiedSince says "Only act if the body has not changed since this date."
+// in the language the app shows.
+func HttpFieldIfUnmodifiedSince() string {
+	return i18n.Say(func(l string) string { return In(l).HttpFieldIfUnmodifiedSince() })
+}
+
+// HttpFieldIfUnmodifiedSince says "Only act if the body has not changed since this date."
+// in the language of msgs.
+func (msgs Messages) HttpFieldIfUnmodifiedSince() string {
+	return Catalog.Format(msgs.locale, "httpFieldIfUnmodifiedSince", nil)
+}
+
+// HttpFieldKeepAlive says "Parameters of a persistent connection, such as its timeout."
+// in the language the app shows.
+func HttpFieldKeepAlive() string {
+	return i18n.Say(func(l string) string { return In(l).HttpFieldKeepAlive() })
+}
+
+// HttpFieldKeepAlive says "Parameters of a persistent connection, such as its timeout."
+// in the language of msgs.
+func (msgs Messages) HttpFieldKeepAlive() string {
+	return Catalog.Format(msgs.locale, "httpFieldKeepAlive", nil)
+}
+
+// HttpFieldLastModified says "When the body last changed."
+// in the language the app shows.
+func HttpFieldLastModified() string {
+	return i18n.Say(func(l string) string { return In(l).HttpFieldLastModified() })
+}
+
+// HttpFieldLastModified says "When the body last changed."
+// in the language of msgs.
+func (msgs Messages) HttpFieldLastModified() string {
+	return Catalog.Format(msgs.locale, "httpFieldLastModified", nil)
+}
+
+// HttpFieldLink says "Related resources, such as a preload or the next page."
+// in the language the app shows.
+func HttpFieldLink() string {
+	return i18n.Say(func(l string) string { return In(l).HttpFieldLink() })
+}
+
+// HttpFieldLink says "Related resources, such as a preload or the next page."
+// in the language of msgs.
+func (msgs Messages) HttpFieldLink() string {
+	return Catalog.Format(msgs.locale, "httpFieldLink", nil)
+}
+
+// HttpFieldLocation says "Where to go next: a redirect target, or the URL of a created resource."
+// in the language the app shows.
+func HttpFieldLocation() string {
+	return i18n.Say(func(l string) string { return In(l).HttpFieldLocation() })
+}
+
+// HttpFieldLocation says "Where to go next: a redirect target, or the URL of a created resource."
+// in the language of msgs.
+func (msgs Messages) HttpFieldLocation() string {
+	return Catalog.Format(msgs.locale, "httpFieldLocation", nil)
+}
+
+// HttpFieldMaxForwards says "How many proxies may still forward the request."
+// in the language the app shows.
+func HttpFieldMaxForwards() string {
+	return i18n.Say(func(l string) string { return In(l).HttpFieldMaxForwards() })
+}
+
+// HttpFieldMaxForwards says "How many proxies may still forward the request."
+// in the language of msgs.
+func (msgs Messages) HttpFieldMaxForwards() string {
+	return Catalog.Format(msgs.locale, "httpFieldMaxForwards", nil)
+}
+
+// HttpFieldOrigin says "The scheme, host and port that made the request; CORS compares it."
+// in the language the app shows.
+func HttpFieldOrigin() string {
+	return i18n.Say(func(l string) string { return In(l).HttpFieldOrigin() })
+}
+
+// HttpFieldOrigin says "The scheme, host and port that made the request; CORS compares it."
+// in the language of msgs.
+func (msgs Messages) HttpFieldOrigin() string {
+	return Catalog.Format(msgs.locale, "httpFieldOrigin", nil)
+}
+
+// HttpFieldPermissionsPolicy says "Which browser features the page may use, such as camera or geolocation."
+// in the language the app shows.
+func HttpFieldPermissionsPolicy() string {
+	return i18n.Say(func(l string) string { return In(l).HttpFieldPermissionsPolicy() })
+}
+
+// HttpFieldPermissionsPolicy says "Which browser features the page may use, such as camera or geolocation."
+// in the language of msgs.
+func (msgs Messages) HttpFieldPermissionsPolicy() string {
+	return Catalog.Format(msgs.locale, "httpFieldPermissionsPolicy", nil)
+}
+
+// HttpFieldPragma says "A HTTP/1.0 cache directive; no-cache is the one that still matters."
+// in the language the app shows.
+func HttpFieldPragma() string {
+	return i18n.Say(func(l string) string { return In(l).HttpFieldPragma() })
+}
+
+// HttpFieldPragma says "A HTTP/1.0 cache directive; no-cache is the one that still matters."
+// in the language of msgs.
+func (msgs Messages) HttpFieldPragma() string {
+	return Catalog.Format(msgs.locale, "httpFieldPragma", nil)
+}
+
+// HttpFieldProxyAuthenticate says "How to authenticate to the proxy, sent with a 407."
+// in the language the app shows.
+func HttpFieldProxyAuthenticate() string {
+	return i18n.Say(func(l string) string { return In(l).HttpFieldProxyAuthenticate() })
+}
+
+// HttpFieldProxyAuthenticate says "How to authenticate to the proxy, sent with a 407."
+// in the language of msgs.
+func (msgs Messages) HttpFieldProxyAuthenticate() string {
+	return Catalog.Format(msgs.locale, "httpFieldProxyAuthenticate", nil)
+}
+
+// HttpFieldProxyAuthorization says "The credentials for the proxy itself."
+// in the language the app shows.
+func HttpFieldProxyAuthorization() string {
+	return i18n.Say(func(l string) string { return In(l).HttpFieldProxyAuthorization() })
+}
+
+// HttpFieldProxyAuthorization says "The credentials for the proxy itself."
+// in the language of msgs.
+func (msgs Messages) HttpFieldProxyAuthorization() string {
+	return Catalog.Format(msgs.locale, "httpFieldProxyAuthorization", nil)
+}
+
+// HttpFieldRange says "Asks for part of the body, such as bytes=0-1023."
+// in the language the app shows.
+func HttpFieldRange() string {
+	return i18n.Say(func(l string) string { return In(l).HttpFieldRange() })
+}
+
+// HttpFieldRange says "Asks for part of the body, such as bytes=0-1023."
+// in the language of msgs.
+func (msgs Messages) HttpFieldRange() string {
+	return Catalog.Format(msgs.locale, "httpFieldRange", nil)
+}
+
+// HttpFieldReferer says "The page the request came from; the spelling is a historical typo."
+// in the language the app shows.
+func HttpFieldReferer() string {
+	return i18n.Say(func(l string) string { return In(l).HttpFieldReferer() })
+}
+
+// HttpFieldReferer says "The page the request came from; the spelling is a historical typo."
+// in the language of msgs.
+func (msgs Messages) HttpFieldReferer() string {
+	return Catalog.Format(msgs.locale, "httpFieldReferer", nil)
+}
+
+// HttpFieldReferrerPolicy says "How much of the referring URL the browser sends along."
+// in the language the app shows.
+func HttpFieldReferrerPolicy() string {
+	return i18n.Say(func(l string) string { return In(l).HttpFieldReferrerPolicy() })
+}
+
+// HttpFieldReferrerPolicy says "How much of the referring URL the browser sends along."
+// in the language of msgs.
+func (msgs Messages) HttpFieldReferrerPolicy() string {
+	return Catalog.Format(msgs.locale, "httpFieldReferrerPolicy", nil)
+}
+
+// HttpFieldRetryAfter says "How long to wait before retrying, in seconds or as a date."
+// in the language the app shows.
+func HttpFieldRetryAfter() string {
+	return i18n.Say(func(l string) string { return In(l).HttpFieldRetryAfter() })
+}
+
+// HttpFieldRetryAfter says "How long to wait before retrying, in seconds or as a date."
+// in the language of msgs.
+func (msgs Messages) HttpFieldRetryAfter() string {
+	return Catalog.Format(msgs.locale, "httpFieldRetryAfter", nil)
+}
+
+// HttpFieldSecFetchDest says "What the browser is fetching for: document, image, script and so on."
+// in the language the app shows.
+func HttpFieldSecFetchDest() string {
+	return i18n.Say(func(l string) string { return In(l).HttpFieldSecFetchDest() })
+}
+
+// HttpFieldSecFetchDest says "What the browser is fetching for: document, image, script and so on."
+// in the language of msgs.
+func (msgs Messages) HttpFieldSecFetchDest() string {
+	return Catalog.Format(msgs.locale, "httpFieldSecFetchDest", nil)
+}
+
+// HttpFieldSecFetchMode says "Whether the fetch is a navigation, a same-origin call or CORS."
+// in the language the app shows.
+func HttpFieldSecFetchMode() string {
+	return i18n.Say(func(l string) string { return In(l).HttpFieldSecFetchMode() })
+}
+
+// HttpFieldSecFetchMode says "Whether the fetch is a navigation, a same-origin call or CORS."
+// in the language of msgs.
+func (msgs Messages) HttpFieldSecFetchMode() string {
+	return Catalog.Format(msgs.locale, "httpFieldSecFetchMode", nil)
+}
+
+// HttpFieldSecFetchSite says "Whether the request comes from the same origin, the same site, or elsewhere."
+// in the language the app shows.
+func HttpFieldSecFetchSite() string {
+	return i18n.Say(func(l string) string { return In(l).HttpFieldSecFetchSite() })
+}
+
+// HttpFieldSecFetchSite says "Whether the request comes from the same origin, the same site, or elsewhere."
+// in the language of msgs.
+func (msgs Messages) HttpFieldSecFetchSite() string {
+	return Catalog.Format(msgs.locale, "httpFieldSecFetchSite", nil)
+}
+
+// HttpFieldSecWebsocketAccept says "The server's proof that it accepted this WebSocket handshake."
+// in the language the app shows.
+func HttpFieldSecWebsocketAccept() string {
+	return i18n.Say(func(l string) string { return In(l).HttpFieldSecWebsocketAccept() })
+}
+
+// HttpFieldSecWebsocketAccept says "The server's proof that it accepted this WebSocket handshake."
+// in the language of msgs.
+func (msgs Messages) HttpFieldSecWebsocketAccept() string {
+	return Catalog.Format(msgs.locale, "httpFieldSecWebsocketAccept", nil)
+}
+
+// HttpFieldSecWebsocketExtensions says "Extensions offered for a WebSocket, such as permessage-deflate."
+// in the language the app shows.
+func HttpFieldSecWebsocketExtensions() string {
+	return i18n.Say(func(l string) string { return In(l).HttpFieldSecWebsocketExtensions() })
+}
+
+// HttpFieldSecWebsocketExtensions says "Extensions offered for a WebSocket, such as permessage-deflate."
+// in the language of msgs.
+func (msgs Messages) HttpFieldSecWebsocketExtensions() string {
+	return Catalog.Format(msgs.locale, "httpFieldSecWebsocketExtensions", nil)
+}
+
+// HttpFieldSecWebsocketKey says "The client's nonce for a WebSocket handshake."
+// in the language the app shows.
+func HttpFieldSecWebsocketKey() string {
+	return i18n.Say(func(l string) string { return In(l).HttpFieldSecWebsocketKey() })
+}
+
+// HttpFieldSecWebsocketKey says "The client's nonce for a WebSocket handshake."
+// in the language of msgs.
+func (msgs Messages) HttpFieldSecWebsocketKey() string {
+	return Catalog.Format(msgs.locale, "httpFieldSecWebsocketKey", nil)
+}
+
+// HttpFieldSecWebsocketProtocol says "The subprotocols offered or chosen for a WebSocket."
+// in the language the app shows.
+func HttpFieldSecWebsocketProtocol() string {
+	return i18n.Say(func(l string) string { return In(l).HttpFieldSecWebsocketProtocol() })
+}
+
+// HttpFieldSecWebsocketProtocol says "The subprotocols offered or chosen for a WebSocket."
+// in the language of msgs.
+func (msgs Messages) HttpFieldSecWebsocketProtocol() string {
+	return Catalog.Format(msgs.locale, "httpFieldSecWebsocketProtocol", nil)
+}
+
+// HttpFieldSecWebsocketVersion says "The WebSocket protocol version, 13 today."
+// in the language the app shows.
+func HttpFieldSecWebsocketVersion() string {
+	return i18n.Say(func(l string) string { return In(l).HttpFieldSecWebsocketVersion() })
+}
+
+// HttpFieldSecWebsocketVersion says "The WebSocket protocol version, 13 today."
+// in the language of msgs.
+func (msgs Messages) HttpFieldSecWebsocketVersion() string {
+	return Catalog.Format(msgs.locale, "httpFieldSecWebsocketVersion", nil)
+}
+
+// HttpFieldServer says "Names the software that answered."
+// in the language the app shows.
+func HttpFieldServer() string {
+	return i18n.Say(func(l string) string { return In(l).HttpFieldServer() })
+}
+
+// HttpFieldServer says "Names the software that answered."
+// in the language of msgs.
+func (msgs Messages) HttpFieldServer() string {
+	return Catalog.Format(msgs.locale, "httpFieldServer", nil)
+}
+
+// HttpFieldServerTiming says "Timings the server measured, which a browser can show in its devtools."
+// in the language the app shows.
+func HttpFieldServerTiming() string {
+	return i18n.Say(func(l string) string { return In(l).HttpFieldServerTiming() })
+}
+
+// HttpFieldServerTiming says "Timings the server measured, which a browser can show in its devtools."
+// in the language of msgs.
+func (msgs Messages) HttpFieldServerTiming() string {
+	return Catalog.Format(msgs.locale, "httpFieldServerTiming", nil)
+}
+
+// HttpFieldSetCookie says "A cookie for the client to store, with its domain, path, expiry and flags."
+// in the language the app shows.
+func HttpFieldSetCookie() string {
+	return i18n.Say(func(l string) string { return In(l).HttpFieldSetCookie() })
+}
+
+// HttpFieldSetCookie says "A cookie for the client to store, with its domain, path, expiry and flags."
+// in the language of msgs.
+func (msgs Messages) HttpFieldSetCookie() string {
+	return Catalog.Format(msgs.locale, "httpFieldSetCookie", nil)
+}
+
+// HttpFieldStrictTransportSecurity says "HSTS: how long the browser must use HTTPS for this host, and its subdomains."
+// in the language the app shows.
+func HttpFieldStrictTransportSecurity() string {
+	return i18n.Say(func(l string) string { return In(l).HttpFieldStrictTransportSecurity() })
+}
+
+// HttpFieldStrictTransportSecurity says "HSTS: how long the browser must use HTTPS for this host, and its subdomains."
+// in the language of msgs.
+func (msgs Messages) HttpFieldStrictTransportSecurity() string {
+	return Catalog.Format(msgs.locale, "httpFieldStrictTransportSecurity", nil)
+}
+
+// HttpFieldTe says "The transfer codings the client accepts."
+// in the language the app shows.
+func HttpFieldTe() string {
+	return i18n.Say(func(l string) string { return In(l).HttpFieldTe() })
+}
+
+// HttpFieldTe says "The transfer codings the client accepts."
+// in the language of msgs.
+func (msgs Messages) HttpFieldTe() string {
+	return Catalog.Format(msgs.locale, "httpFieldTe", nil)
+}
+
+// HttpFieldTimingAllowOrigin says "Which origins may read the resource's timing details."
+// in the language the app shows.
+func HttpFieldTimingAllowOrigin() string {
+	return i18n.Say(func(l string) string { return In(l).HttpFieldTimingAllowOrigin() })
+}
+
+// HttpFieldTimingAllowOrigin says "Which origins may read the resource's timing details."
+// in the language of msgs.
+func (msgs Messages) HttpFieldTimingAllowOrigin() string {
+	return Catalog.Format(msgs.locale, "httpFieldTimingAllowOrigin", nil)
+}
+
+// HttpFieldTrailer says "The headers that follow the body."
+// in the language the app shows.
+func HttpFieldTrailer() string {
+	return i18n.Say(func(l string) string { return In(l).HttpFieldTrailer() })
+}
+
+// HttpFieldTrailer says "The headers that follow the body."
+// in the language of msgs.
+func (msgs Messages) HttpFieldTrailer() string {
+	return Catalog.Format(msgs.locale, "httpFieldTrailer", nil)
+}
+
+// HttpFieldTransferEncoding says "How the body is framed on the wire, such as chunked."
+// in the language the app shows.
+func HttpFieldTransferEncoding() string {
+	return i18n.Say(func(l string) string { return In(l).HttpFieldTransferEncoding() })
+}
+
+// HttpFieldTransferEncoding says "How the body is framed on the wire, such as chunked."
+// in the language of msgs.
+func (msgs Messages) HttpFieldTransferEncoding() string {
+	return Catalog.Format(msgs.locale, "httpFieldTransferEncoding", nil)
+}
+
+// HttpFieldUpgrade says "Asks to switch this connection to another protocol, such as WebSocket."
+// in the language the app shows.
+func HttpFieldUpgrade() string {
+	return i18n.Say(func(l string) string { return In(l).HttpFieldUpgrade() })
+}
+
+// HttpFieldUpgrade says "Asks to switch this connection to another protocol, such as WebSocket."
+// in the language of msgs.
+func (msgs Messages) HttpFieldUpgrade() string {
+	return Catalog.Format(msgs.locale, "httpFieldUpgrade", nil)
+}
+
+// HttpFieldUpgradeInsecureRequests says "The browser asking the server to upgrade insecure subresources to HTTPS."
+// in the language the app shows.
+func HttpFieldUpgradeInsecureRequests() string {
+	return i18n.Say(func(l string) string { return In(l).HttpFieldUpgradeInsecureRequests() })
+}
+
+// HttpFieldUpgradeInsecureRequests says "The browser asking the server to upgrade insecure subresources to HTTPS."
+// in the language of msgs.
+func (msgs Messages) HttpFieldUpgradeInsecureRequests() string {
+	return Catalog.Format(msgs.locale, "httpFieldUpgradeInsecureRequests", nil)
+}
+
+// HttpFieldUserAgent says "Names the client software and its version."
+// in the language the app shows.
+func HttpFieldUserAgent() string {
+	return i18n.Say(func(l string) string { return In(l).HttpFieldUserAgent() })
+}
+
+// HttpFieldUserAgent says "Names the client software and its version."
+// in the language of msgs.
+func (msgs Messages) HttpFieldUserAgent() string {
+	return Catalog.Format(msgs.locale, "httpFieldUserAgent", nil)
+}
+
+// HttpFieldVary says "The request headers that change the response, so caches keep them apart."
+// in the language the app shows.
+func HttpFieldVary() string {
+	return i18n.Say(func(l string) string { return In(l).HttpFieldVary() })
+}
+
+// HttpFieldVary says "The request headers that change the response, so caches keep them apart."
+// in the language of msgs.
+func (msgs Messages) HttpFieldVary() string {
+	return Catalog.Format(msgs.locale, "httpFieldVary", nil)
+}
+
+// HttpFieldVia says "The proxies a message passed through."
+// in the language the app shows.
+func HttpFieldVia() string {
+	return i18n.Say(func(l string) string { return In(l).HttpFieldVia() })
+}
+
+// HttpFieldVia says "The proxies a message passed through."
+// in the language of msgs.
+func (msgs Messages) HttpFieldVia() string {
+	return Catalog.Format(msgs.locale, "httpFieldVia", nil)
+}
+
+// HttpFieldWwwAuthenticate says "How to authenticate, sent with a 401."
+// in the language the app shows.
+func HttpFieldWwwAuthenticate() string {
+	return i18n.Say(func(l string) string { return In(l).HttpFieldWwwAuthenticate() })
+}
+
+// HttpFieldWwwAuthenticate says "How to authenticate, sent with a 401."
+// in the language of msgs.
+func (msgs Messages) HttpFieldWwwAuthenticate() string {
+	return Catalog.Format(msgs.locale, "httpFieldWwwAuthenticate", nil)
+}
+
+// HttpFieldXCache says "Whether a cache served this response, and how."
+// in the language the app shows.
+func HttpFieldXCache() string {
+	return i18n.Say(func(l string) string { return In(l).HttpFieldXCache() })
+}
+
+// HttpFieldXCache says "Whether a cache served this response, and how."
+// in the language of msgs.
+func (msgs Messages) HttpFieldXCache() string {
+	return Catalog.Format(msgs.locale, "httpFieldXCache", nil)
+}
+
+// HttpFieldXContentTypeOptions says "nosniff stops the browser from guessing a type and running it."
+// in the language the app shows.
+func HttpFieldXContentTypeOptions() string {
+	return i18n.Say(func(l string) string { return In(l).HttpFieldXContentTypeOptions() })
+}
+
+// HttpFieldXContentTypeOptions says "nosniff stops the browser from guessing a type and running it."
+// in the language of msgs.
+func (msgs Messages) HttpFieldXContentTypeOptions() string {
+	return Catalog.Format(msgs.locale, "httpFieldXContentTypeOptions", nil)
+}
+
+// HttpFieldXFrameOptions says "Whether the page may be framed, which blocks clickjacking."
+// in the language the app shows.
+func HttpFieldXFrameOptions() string {
+	return i18n.Say(func(l string) string { return In(l).HttpFieldXFrameOptions() })
+}
+
+// HttpFieldXFrameOptions says "Whether the page may be framed, which blocks clickjacking."
+// in the language of msgs.
+func (msgs Messages) HttpFieldXFrameOptions() string {
+	return Catalog.Format(msgs.locale, "httpFieldXFrameOptions", nil)
+}
+
+// HttpFieldXForwardedFor says "The client addresses a proxy saw, oldest first."
+// in the language the app shows.
+func HttpFieldXForwardedFor() string {
+	return i18n.Say(func(l string) string { return In(l).HttpFieldXForwardedFor() })
+}
+
+// HttpFieldXForwardedFor says "The client addresses a proxy saw, oldest first."
+// in the language of msgs.
+func (msgs Messages) HttpFieldXForwardedFor() string {
+	return Catalog.Format(msgs.locale, "httpFieldXForwardedFor", nil)
+}
+
+// HttpFieldXForwardedHost says "The host the client asked for, as a proxy saw it."
+// in the language the app shows.
+func HttpFieldXForwardedHost() string {
+	return i18n.Say(func(l string) string { return In(l).HttpFieldXForwardedHost() })
+}
+
+// HttpFieldXForwardedHost says "The host the client asked for, as a proxy saw it."
+// in the language of msgs.
+func (msgs Messages) HttpFieldXForwardedHost() string {
+	return Catalog.Format(msgs.locale, "httpFieldXForwardedHost", nil)
+}
+
+// HttpFieldXForwardedProto says "The scheme the client used, as a proxy saw it."
+// in the language the app shows.
+func HttpFieldXForwardedProto() string {
+	return i18n.Say(func(l string) string { return In(l).HttpFieldXForwardedProto() })
+}
+
+// HttpFieldXForwardedProto says "The scheme the client used, as a proxy saw it."
+// in the language of msgs.
+func (msgs Messages) HttpFieldXForwardedProto() string {
+	return Catalog.Format(msgs.locale, "httpFieldXForwardedProto", nil)
+}
+
+// HttpFieldXPoweredBy says "Names the framework that served the request."
+// in the language the app shows.
+func HttpFieldXPoweredBy() string {
+	return i18n.Say(func(l string) string { return In(l).HttpFieldXPoweredBy() })
+}
+
+// HttpFieldXPoweredBy says "Names the framework that served the request."
+// in the language of msgs.
+func (msgs Messages) HttpFieldXPoweredBy() string {
+	return Catalog.Format(msgs.locale, "httpFieldXPoweredBy", nil)
+}
+
+// HttpFieldXRealIp says "The client address, as a proxy recorded it."
+// in the language the app shows.
+func HttpFieldXRealIp() string {
+	return i18n.Say(func(l string) string { return In(l).HttpFieldXRealIp() })
+}
+
+// HttpFieldXRealIp says "The client address, as a proxy recorded it."
+// in the language of msgs.
+func (msgs Messages) HttpFieldXRealIp() string {
+	return Catalog.Format(msgs.locale, "httpFieldXRealIp", nil)
+}
+
+// HttpFieldXRequestId says "An identifier a service assigns to trace one request through its logs."
+// in the language the app shows.
+func HttpFieldXRequestId() string {
+	return i18n.Say(func(l string) string { return In(l).HttpFieldXRequestId() })
+}
+
+// HttpFieldXRequestId says "An identifier a service assigns to trace one request through its logs."
+// in the language of msgs.
+func (msgs Messages) HttpFieldXRequestId() string {
+	return Catalog.Format(msgs.locale, "httpFieldXRequestId", nil)
+}
+
+// HttpFieldXXssProtection says "An obsolete XSS filter switch, kept by older servers."
+// in the language the app shows.
+func HttpFieldXXssProtection() string {
+	return i18n.Say(func(l string) string { return In(l).HttpFieldXXssProtection() })
+}
+
+// HttpFieldXXssProtection says "An obsolete XSS filter switch, kept by older servers."
+// in the language of msgs.
+func (msgs Messages) HttpFieldXXssProtection() string {
+	return Catalog.Format(msgs.locale, "httpFieldXXssProtection", nil)
+}
+
+// HttpFieldAuthority says "HTTP/2 pseudo-header: the host and port the request targets."
+// in the language the app shows.
+func HttpFieldAuthority() string {
+	return i18n.Say(func(l string) string { return In(l).HttpFieldAuthority() })
+}
+
+// HttpFieldAuthority says "HTTP/2 pseudo-header: the host and port the request targets."
+// in the language of msgs.
+func (msgs Messages) HttpFieldAuthority() string {
+	return Catalog.Format(msgs.locale, "httpFieldAuthority", nil)
+}
+
+// HttpFieldMethod says "HTTP/2 pseudo-header: the request method."
+// in the language the app shows.
+func HttpFieldMethod() string {
+	return i18n.Say(func(l string) string { return In(l).HttpFieldMethod() })
+}
+
+// HttpFieldMethod says "HTTP/2 pseudo-header: the request method."
+// in the language of msgs.
+func (msgs Messages) HttpFieldMethod() string {
+	return Catalog.Format(msgs.locale, "httpFieldMethod", nil)
+}
+
+// HttpFieldPath says "HTTP/2 pseudo-header: the path and query."
+// in the language the app shows.
+func HttpFieldPath() string {
+	return i18n.Say(func(l string) string { return In(l).HttpFieldPath() })
+}
+
+// HttpFieldPath says "HTTP/2 pseudo-header: the path and query."
+// in the language of msgs.
+func (msgs Messages) HttpFieldPath() string {
+	return Catalog.Format(msgs.locale, "httpFieldPath", nil)
+}
+
+// HttpFieldScheme says "HTTP/2 pseudo-header: http or https."
+// in the language the app shows.
+func HttpFieldScheme() string {
+	return i18n.Say(func(l string) string { return In(l).HttpFieldScheme() })
+}
+
+// HttpFieldScheme says "HTTP/2 pseudo-header: http or https."
+// in the language of msgs.
+func (msgs Messages) HttpFieldScheme() string {
+	return Catalog.Format(msgs.locale, "httpFieldScheme", nil)
+}
+
+// HttpFieldStatus says "HTTP/2 pseudo-header: the response status code."
+// in the language the app shows.
+func HttpFieldStatus() string {
+	return i18n.Say(func(l string) string { return In(l).HttpFieldStatus() })
+}
+
+// HttpFieldStatus says "HTTP/2 pseudo-header: the response status code."
+// in the language of msgs.
+func (msgs Messages) HttpFieldStatus() string {
+	return Catalog.Format(msgs.locale, "httpFieldStatus", nil)
+}
+
 // SavedExchanges says "Saved requests & responses"
 // in the language the app shows.
 func SavedExchanges() string {

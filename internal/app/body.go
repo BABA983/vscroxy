@@ -1365,8 +1365,14 @@ func (a *app) jsonTree(side int, rows []jsonRow, theme *editor.Theme, t *ui.Them
 		row := rows[i]
 		ui.Row().Style(s.Gap(t.Space(uikit.SpaceXS)), s.Padding(0, t.Space(uikit.SpaceL)), s.MinHeight(uikit.HeightRow), s.Align(s.Center), s.Hover(s.Background(t.SurfaceHover))).Children(func() {
 			searching := a.bodyQuery[side] != ""
-			if !searching {
-				ui.Box().Style(s.Width(float32(min(row.depth, 8)) * uikit.IconInline))
+			if !searching && row.depth > 0 {
+				// Each guide continues through the centre of its parent's disclosure button.
+				ui.Row().Style(s.Height(uikit.HeightRow), s.NoShrink(true), s.MarginEnd(-t.Space(uikit.SpaceXS))).Children(func() {
+					for range min(row.depth, 8) {
+						ui.Box().Style(s.Width(uikit.HairlineWidth), s.Height(s.Fill), s.Background(uikit.P.Border),
+							s.Margin(0, uikit.HeightRowAction/2-uikit.HairlineWidth, 0, uikit.HeightRowAction/2))
+					}
+				})
 			}
 			if len(row.node.children) > 0 && !searching {
 				expanded := a.jsonExpanded[side][row.node.id]
@@ -1394,7 +1400,7 @@ func (a *app) jsonTree(side int, rows []jsonRow, theme *editor.Theme, t *ui.Them
 						name = locales.JsonLineRecord(line)
 					}
 				}
-				uikit.Tip(uikit.DataBody(name).Style(s.TextColor(keyColor), s.SingleLine(true)), nodePath(row.node))
+				uikit.Tip(uikit.DataBody(name).Style(s.TextColor(keyColor), s.SingleLine(true), s.MaxWidth(s.Percent(50)), s.Ellipsis("…")), nodePath(row.node))
 				uikit.Hint(":")
 			}
 			switch row.node.kind {
@@ -1407,7 +1413,7 @@ func (a *app) jsonTree(side int, rows []jsonRow, theme *editor.Theme, t *ui.Them
 				if row.node.kind == "string" {
 					valueColor = stringColor
 				}
-				uikit.Tip(uikit.DataBody(row.node.value).Style(s.TextColor(valueColor), s.SingleLine(true), s.MinWidth(0), s.Shrink(1)).Selectable(), row.node.value)
+				uikit.Tip(uikit.DataBody(row.node.value).Style(s.TextColor(valueColor), s.SingleLine(true), s.MinWidth(0), s.Shrink(1), s.Ellipsis("…")).Selectable(), row.node.value)
 			}
 		})
 	}).TrackScroll(bodyScrollState(&a.jsonScroll[side])).Style(s.Grow(1))

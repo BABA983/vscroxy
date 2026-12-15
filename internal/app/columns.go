@@ -121,7 +121,7 @@ func (a *app) columnShown(id string) bool {
 
 // Default columns that yield to the path unless explicitly requested.
 var columnRoom = map[string]int{
-	"duration": 490, "client": 650, "size": 880, "captured": 960, "remote": 1090,
+	"host": 420, "duration": 490, "client": 650, "size": 880, "captured": 960, "remote": 1090,
 }
 
 // maxCustomColumns is how many the table holds; the menu and the dialog say so.
