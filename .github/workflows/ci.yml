@@ -31,11 +31,11 @@ jobs:
       - uses: actions/setup-go@v6
         with:
           go-version-file: go.mod
-      # The UI tests lay out and draw text through GTK's Pango.
-      - name: Install GTK
+      # Pango needs a CJK fallback to measure the Chinese inspector tabs.
+      - name: Install GTK and CJK fonts
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y -qq libgtk-3-0t64 libgl1
+          sudo apt-get install -y -qq libgtk-3-0t64 libgl1 fonts-noto-cjk
       - run: go build ./...
       - run: go vet ./...
       - run: go tool mygo vet .
