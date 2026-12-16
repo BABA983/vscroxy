@@ -291,8 +291,8 @@ behavior. See the guide for credential and request-body boundaries.
 
 ## Source layout
 
-The [desktop engineering guide](docs/engineering/README.md) follows a request
-from keyboard focus to a working copy and shows how to test it without a proxy.
+The [desktop checks](docs/engineering/README.md) cover input methods, screen
+readers, layout failure screenshots and performance budgets.
 
 - `cmd/vscroxy/` is the executable entry point, including proxy-guard mode.
 - `cmd/vscroxy-cli/` is the UI-independent automation executable.

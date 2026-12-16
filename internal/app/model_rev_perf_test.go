@@ -9,7 +9,6 @@ import (
 
 func TestModelRevBudget(t *testing.T) {
 	// Upper bounds per action, not per tick: a single key can tick twice.
-	// See docs/engineering/performance.md for the measured baseline.
 	for _, budget := range []struct {
 		name                                   string
 		ticks, bindings, made, painted, allocs int

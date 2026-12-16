@@ -1,32 +1,39 @@
-# Building a native MyGo workbench
+# Desktop checks
 
-Start with a saved request. Open the command palette, type `?`, choose
-Requests, and open a result. Edit the draft, switch tabs and come back.
-The search field is transient; the edit belongs to the document. Closing a
-view, cancelling a task and finishing a task are three different events.
+## What the headless tests cannot hear
 
-## Trace the interaction
+Run `go run ./cmd/vscroxy` with a disposable profile. Save a request containing
+`token` twice in a collection named `Shop`. No network traffic is needed.
+Repeat in English and 简体中文 at 100% and 150% system text size. Record the OS,
+scale, input method and screen reader (VoiceOver, NVDA or Orca).
 
-| Question | Read | Source |
-| --- | --- | --- |
-| Can a service wait until after the first frame? | [Startup phases](workbench.md) | [Startup runner](../../internal/app/startup_phases.go) |
-| Who handles a key while an editor has focus? | [Shortcut decisions](commands.md) | [Dispatcher](../../internal/app/action.go) |
-| How does `?` switch search scope without closing the palette? | [Quick access and settings](search-settings.md) | [Providers](../../internal/app/palette_search.go) |
-| Which copy owns an unsaved edit? | [Working copies](documents.md) | [Document tests](../../internal/app/request_document_test.go) |
-| How do we know a cancelled worker actually exited? | [Resource ownership](lifecycle.md) | [Session tests](../../internal/app/session_lifetime_test.go) |
+1. Press Cmd/Ctrl+Shift+F, search for `token` and Shift+Tab to Toggle Replace.
+   Check the focus ring and listen for the state as Space expands and Enter
+   collapses it. Reopen with Cmd/Ctrl+Shift+U.
+2. Enter `scope` in Replace with and activate Replace All. Listen for the dialog
+   name and initial focus on Replace. Tab and Shift+Tab should wrap inside.
+   Escape and Cancel should each restore focus to the opener without edits.
+3. Rename `Shop` to `New`, then compose `dian` with a Chinese IME. Accept `店`
+   with Enter if supported. The editor must stay open with `New店` until a
+   separate Enter saves it. Reopen to verify. Record the actual candidate key.
 
-## Check a change locally
-
-Run these examples from the repository root with the desktop build dependencies
-installed. The tests use synthetic data and do not need a live capture.
+## Reproduce a layout failure
 
 ```sh
-go test ./internal/app -run 'QuickAccess|PaletteLongPath|WorkingCopy|SessionLifetime|ShortcutDecision' -count=1
-go test ./internal/arch ./internal/uikit ./internal/gallery
+VSCROXY_UI_FAILURE_DIR="$PWD/.amp/in/orb-backup/ui-failures" \
+  go test ./internal/app -count=1 -run 'PaletteLongPath|InsightTiles|SidebarRelatedSources'
 ```
 
-- Use [action rows](components.md) when an input or label shares space with fixed actions.
-- Distinguish [snapshots from live bindings](reactivity.md) and check for diagnostics after unmounting.
-- Check [layout and visible pixels](ui-testing.md) at both window sizes and while resizing.
-- Test [keyboard navigation, input methods and accessible names](accessibility.md) separately from visual alignment.
-- Compare [model updates and repaint costs](performance.md) before changing signal granularity.
+Only failing `newLayoutTester` cases save a local `frame.png` and log its path.
+The frame includes the whole window. Use synthetic data only.
+
+## Compare performance budgets
+
+```sh
+go test ./internal/app -run '^TestModelRevBudget$' -v -count=5
+```
+
+Run serially on both revisions with the same Go version, fonts and tags.
+Compare model ticks per action, then bindings, nodes created and nodes painted.
+Repainting can cost a frame without rerunning bindings. The test measures work,
+not GPU time.
