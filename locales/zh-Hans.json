@@ -1888,6 +1888,7 @@
   "editTheDraftAndSend": "编辑草稿后重新发送。不会自动重试。",
   "edited": "已编辑",
   "editedInTheInspectorThe": "已在检查器中编辑 · 抓包本身未改变",
+  "resentInInspector": "已从检查器重发 · 原始抓包未改变",
   "editedSinceLastSendNot": "自上次发送后已编辑 · 尚未发送",
   "editsUpdateTheUrlRepeated": "编辑会更新 URL；重复的键会保留。",
   "electronApp": "Electron App",

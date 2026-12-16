@@ -203,6 +203,40 @@ func TestCompactCaptureGroupsKeepDestinationsInThePath(t *testing.T) {
 	}
 }
 
+func TestCaptureTableKeepsPathBesideCombinedMarks(t *testing.T) {
+	a := workspaceApp()
+	f := &a.flows[0]
+	f.pinned, f.color, f.note, f.dns = true, "Blue", "Review", "api.example.com → 192.0.2.3"
+	d := a.newDocument(savedRequest{}, "")
+	d.baseline = d.value()
+	d.composeMethod = "PATCH"
+	d.sentSet = true
+	a.flowDrafts = map[int]*requestDocument{f.id: d}
+	a.recount()
+	a.applyFilter()
+	tt := newTester(t, func() { a.trafficTableAt(ui.Current().Theme(), 420, nil) }, 420, 200)
+	tt.Frame()
+	step(tt)
+	path, ok := tt.Find(f.host + f.path)
+	mark, mapped := tt.Find(mappedBadgeLabel(*f))
+	if !ok || !mapped || path.W < 24 || path.X < mark.X+mark.W || path.X+path.W > 420 {
+		t.Fatalf("mapping %v (%t), path %v (%t)", mark, mapped, path, ok)
+	}
+	for _, state := range []struct{ edited, resent bool }{{true, true}, {true, false}, {false, true}, {false, false}} {
+		d.sentSet = state.resent
+		d.composeMethod = d.baseline.Method
+		if state.edited {
+			d.composeMethod = "PATCH"
+		}
+		step(tt)
+		_, edited := tt.Find(locales.Edited())
+		_, resent := tt.Find(locales.ResentInInspector())
+		if edited != state.edited || resent != state.resent {
+			t.Fatalf("want %+v, got edited=%t resent=%t", state, edited, resent)
+		}
+	}
+}
+
 func TestCaptureTableReservesPathBeforeSecondaryColumns(t *testing.T) {
 	a := workspaceApp()
 	a.workbench.layout = "bottom"

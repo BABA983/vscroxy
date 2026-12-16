@@ -6152,6 +6152,7 @@
   "editTheDraftAndSend": "Edit the draft and send again. No automatic retry.",
   "edited": "Edited",
   "editedInTheInspectorThe": "Edited in the inspector · the capture itself is unchanged",
+  "resentInInspector": "Resent from the inspector · the original capture is unchanged",
   "editedSinceLastSendNot": "Edited since last send · not yet sent",
   "editsUpdateTheUrlRepeated": "Edits update the URL; repeated keys are preserved.",
   "electronApp": "Electron app",

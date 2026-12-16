@@ -4506,8 +4506,8 @@ func (a *app) trafficTableAt(t *ui.Theme, width int, view *captureView) {
 		{ID: "status", Title: locales.Status(), Width: 72, Sortable: true},
 		{ID: "method", Title: locales.Method(), Width: 80, Sortable: true},
 		{ID: "host", Title: locales.Host(), Width: 160, Sortable: true},
-		// Keep the URL identity and sorting so saved column layouts survive.
-		{ID: "url", Title: locales.Path(), MinWidth: 96, Sortable: true},
+		// Leave a readable path after the markers and cell padding.
+		{ID: "url", Title: locales.Path(), MinWidth: uikit.WidthNarrow, Sortable: true},
 		{ID: "client", Title: locales.Client(), Width: 120, Sortable: true},
 		{ID: "remote", Title: locales.RemoteIp(), Width: 124, Sortable: true},
 		{ID: "duration", Title: locales.Duration(), Width: 92, Align: style.End, Sortable: true},
@@ -4771,22 +4771,24 @@ func (a *app) captureCell(t *ui.Theme, cols []ui.TableColumn, remoteShown, inlin
 			return
 		}
 		f := a.flows[at]
+		// The 12 pt faces sit a point below the badge digits and client icon.
+		line := style.Of(style.Height(15), style.FixedLineHeight(15), style.SingleLine(true), style.Margin(-1, 0, 1, 0))
 		text := func(s string) ui.Element {
-			return uikit.Mono(s).Style(style.Height(15), style.FixedLineHeight(15), style.FontFeatures("tnum"), style.SingleLine(true))
+			return uikit.Mono(s).Style(line, style.FontFeatures("tnum"))
 		}
 		// Facts beside the request: its number, host, client, timing and size.
 		quiet := func(s string) ui.Element {
-			return uikit.Mono(s).Style(style.TextColor(style.Palette.TextMuted), style.Height(15), style.FixedLineHeight(15), style.FontFeatures("tnum"), style.SingleLine(true))
+			return text(s).Style(style.TextColor(style.Palette.TextMuted))
 		}
 		// What a person reads as a name rather than as wire data: the host,
 		// the client, the path and a note keep the interface font, as the
 		// sidebar does. Mono is for the numbers a reader compares down a
 		// column, and for code.
 		plain := func(s string) ui.Element {
-			return uikit.Hint(s).Style(style.Height(15), style.FixedLineHeight(15), style.SingleLine(true))
+			return uikit.Hint(s).Style(line)
 		}
 		named := func(s string) ui.Element {
-			return uikit.Small(s).Style(style.Height(15), style.FixedLineHeight(15), style.SingleLine(true))
+			return uikit.Small(s).Style(line)
 		}
 		switch cols[col].ID {
 		case "id":
@@ -4800,25 +4802,34 @@ func (a *app) captureCell(t *ui.Theme, cols []ui.TableColumn, remoteShown, inlin
 				ui.Icon(lockIcon).Style(style.Width(uikit.IconInline), style.Height(uikit.IconInline), style.TextColor(style.Palette.Text))
 			})
 		case "method":
-			uikit.CardTip(named(f.method).Style(style.FontWeight(500)), captureCard(f))
+			uikit.CardTip(named(f.method), captureCard(f))
 		case "host":
 			uikit.CardTip(plain(f.host).Style(style.MinWidth(0), style.Ellipsis("…")).TruncateMiddle(), captureCard(f))
 		case "remote":
 			a.remoteCell(t, f, quiet)
 		case "url":
-			if a.edited(f.id) {
-				uikit.Tip(ui.Box().Style(style.Width(6), style.Height(6), style.Radius(3), style.Background(uikit.Colors(t).Primary), style.MarginEnd(t.Space(uikit.SpaceS))).
-					Label(locales.Edited()), locales.EditedInTheInspectorThe())
-			}
-			if f.pinned {
-				uikit.Glyph(pinIcon).Style(style.MarginEnd(t.Space(uikit.SpaceXS)))
-			}
-			if f.color != "" {
-				if dot, ok := highlightColor(f.color); ok {
-					ui.Box().Style(style.Width(8), style.Height(8), style.Radius(uikit.RadiusControl), style.Background(dot), style.MarginEnd(t.Space(uikit.SpaceXS)))
+			row := ui.Row().Style(style.MinWidth(0), style.Grow(1), style.Gap(t.Space(uikit.SpaceXS)))
+			row.Children(func() {
+				glyph := func(icon *ui.SVG) ui.Element {
+					return uikit.Glyph(icon).Style(style.Width(uikit.IconMark), style.Height(uikit.IconMark))
 				}
-			}
-			ui.Row().Style(style.MinWidth(0), style.Grow(1), style.Gap(t.Space(uikit.SpaceHair))).Children(func() {
+				if d := a.flowDrafts[f.id]; d != nil {
+					if d.dirty() {
+						uikit.Tip(glyph(lucide.Pencil()).Label(locales.Edited()), locales.EditedInTheInspectorThe())
+					}
+					if d.sentSet {
+						uikit.Tip(glyph(lucide.Redo2()).Label(locales.ResentInInspector()), locales.ResentInInspector())
+					}
+				}
+				if f.pinned {
+					uikit.Tip(glyph(pinIcon).Label(locales.Pinned()), locales.Pinned())
+				}
+				if f.color != "" {
+					if dot, ok := highlightColor(f.color); ok {
+						label := locales.Mark() + " · " + optionLabel(f.color)
+						uikit.Tip(ui.Box().Style(style.Width(8), style.Height(8), style.Radius(uikit.RadiusControl), style.Background(dot)).Label(label), label)
+					}
+				}
 				if f.kind == "connect" {
 					// A tunnel has no path. Keep its destination in compact lists.
 					if inlineHost {
@@ -4827,15 +4838,27 @@ func (a *app) captureCell(t *ui.Theme, cols []ui.TableColumn, remoteShown, inlin
 					return
 				}
 				if f.note != "" {
-					uikit.Tip(uikit.Glyph(noteIcon).Style(style.MarginEnd(t.Space(uikit.SpaceXS))), f.note)
+					uikit.Tip(glyph(noteIcon).Label(locales.Note()), f.note)
 				}
 				if f.dns != "" && !remoteShown {
-					// Without the Remote IP column, the path says a Host
-					// profile sent the request elsewhere.
+					// Leave room for the path even when several marks precede it.
 					accent := uikit.Colors(t).Primary
-					uikit.Tip(ui.Box().Style(style.Height(15), style.Padding(0, t.Space(uikit.SpaceXS)), style.Radius(uikit.RadiusControl), style.Background(accent.Alpha(0.12)), style.Align(style.Center), style.Justify(style.Center), style.MarginEnd(t.Space(uikit.SpaceXS))).
-						Label(mappedBadgeLabel(f)), mappedBy(f)).Children(func() {
-						uikit.Caption(locales.Hosts()).Style(style.FontWeight(500), style.TextColor(accent))
+					size := row.Size()
+					compact := seeing(func() bool { return size.Get().Width < uikit.Scaled(uikit.WidthField) })
+					row.Style(style.Gap(func() float32 {
+						if compact.Get() {
+							return t.Space(uikit.SpaceHair)
+						}
+						return t.Space(uikit.SpaceXS)
+					}))
+					ui.DynamicOn(compact.Get, func(compact bool) {
+						var mark ui.Element
+						if compact {
+							mark = glyph(hostsIcon).Style(style.TextColor(accent))
+						} else {
+							mark = uikit.Badge(locales.Hosts(), accent).Style(style.FixedLineHeight(uikit.HeightBadge))
+						}
+						uikit.Tip(mark.Label(mappedBadgeLabel(f)), mappedBy(f))
 					})
 				}
 				path := cmp.Or(f.path, "/")
@@ -4844,10 +4867,10 @@ func (a *app) captureCell(t *ui.Theme, cols []ui.TableColumn, remoteShown, inlin
 				if inlineHost && f.host != "" {
 					// Without a Host column the destination must survive truncation too.
 					label := ui.Spans([]ui.Span{
-						{Text: name, Style: style.FontWeight(600)},
+						{Text: name},
 						{Text: detail + "  ·  " + f.host, Style: style.TextColor(style.Palette.TextMuted)},
-					}).Label(f.host+f.path).Style(style.FontSize(uikit.Scaled(uikit.TextSmall)), style.Height(15), style.FixedLineHeight(15),
-						style.SingleLine(true), style.MinWidth(0), style.Ellipsis("…"), style.Strikethrough(f.strike)).TruncateMiddle()
+					}).Label(f.host+f.path).Style(style.FontSize(uikit.Scaled(uikit.TextSmall)), line,
+						style.MinWidth(0), style.Ellipsis("…"), style.Strikethrough(f.strike)).TruncateMiddle()
 					uikit.CardTip(label, captureCard(f))
 					return
 				}
@@ -4855,9 +4878,9 @@ func (a *app) captureCell(t *ui.Theme, cols []ui.TableColumn, remoteShown, inlin
 				// push the endpoint out of the middle-truncated text.
 				label := ui.Row().Label(f.host+f.path).Style(style.MinWidth(0), style.Grow(1))
 				uikit.CardTip(label, captureCard(f)).Children(func() {
-					named(name).Style(style.FontWeight(600), style.MinWidth(0), style.Ellipsis("…"), style.Strikethrough(f.strike)).TruncateMiddle()
+					named(name).Style(style.MinWidth(0), style.Ellipsis("…"), style.Strikethrough(f.strike)).TruncateMiddle()
 					if detail != "" {
-						named(detail).Style(style.Basis(0), style.Grow(1), style.MinWidth(uikit.IconInline), style.Ellipsis("…"), style.TextColor(style.Palette.TextMuted), style.Strikethrough(f.strike))
+						named(detail).Style(style.Basis(0), style.Grow(1), style.MinWidth(0), style.Ellipsis("…"), style.TextColor(style.Palette.TextMuted), style.Strikethrough(f.strike))
 					}
 				})
 			})
@@ -4873,18 +4896,20 @@ func (a *app) captureCell(t *ui.Theme, cols []ui.TableColumn, remoteShown, inlin
 				return
 			}
 			label := strconv.Itoa(f.status)
-			if f.conn.error == "" && f.status >= 200 && f.status < 400 {
-				// Keep the same inset and tabular figures as the error badges.
-				uikit.CardTip(uikit.Badge(label, t.TextMuted).Style(style.Background(style.Transparent)), captureCard(f))
-				return
-			}
 			ink := uikit.ClassifyStatus(f.status).Ink(t)
+			quietStatus := f.conn.error == "" && f.status >= 200 && f.status < 400
 			if f.conn.error != "" {
 				label, ink = locales.Failed(), t.Danger
 			} else if f.status == 0 {
 				label = "—"
+			} else if quietStatus {
+				ink = t.TextMuted
 			}
-			uikit.CardTip(uikit.Badge(label, ink), captureCard(f))
+			badge := uikit.Badge(label, ink).Style(style.FixedLineHeight(uikit.HeightBadge))
+			if quietStatus {
+				badge.Style(style.Background(style.Transparent))
+			}
+			uikit.CardTip(badge, captureCard(f))
 		case "client":
 			if src, ok := a.clientIcon(f.process, f.processPath); ok {
 				ui.Image(func() ui.ImageSource { return src }).Style(style.Width(uikit.IconInline), style.Height(uikit.IconInline))

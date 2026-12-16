@@ -24418,6 +24418,18 @@ func (msgs Messages) EditedInTheInspectorThe() string {
 	return Catalog.Format(msgs.locale, "editedInTheInspectorThe", nil)
 }
 
+// ResentInInspector says "Resent from the inspector · the original capture is unchanged"
+// in the language the app shows.
+func ResentInInspector() string {
+	return i18n.Say(func(l string) string { return In(l).ResentInInspector() })
+}
+
+// ResentInInspector says "Resent from the inspector · the original capture is unchanged"
+// in the language of msgs.
+func (msgs Messages) ResentInInspector() string {
+	return Catalog.Format(msgs.locale, "resentInInspector", nil)
+}
+
 // EditedSinceLastSendNot says "Edited since last send · not yet sent"
 // in the language the app shows.
 func EditedSinceLastSendNot() string {

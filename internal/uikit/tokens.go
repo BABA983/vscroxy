@@ -131,6 +131,7 @@ const (
 	// HairlineWidth is the one-point edge every hairline, field edge and
 	// separator is drawn with.
 	HairlineWidth = 1
+	IconMark      = 12
 	IconInline    = 14
 	IconLarge     = 16
 	// Widths for the fields and pickers a form lays out. A screen picks one
