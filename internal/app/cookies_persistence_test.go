@@ -561,6 +561,11 @@ func TestCookieManagerRejectsBadInput(t *testing.T) {
 	tt := newTester(t, a.view, 1200, 800)
 	setLocale(t, tt, "en-US")
 	tt.Frame()
+	field, found := tt.Find(locales.Domain())
+	add, ok := tt.Find(locales.AddDomain())
+	if !found || !ok || field.W < add.W*2 || field.X+field.W >= add.X {
+		t.Fatalf("domain input must fill the space before Add domain: %+v %+v", field, add)
+	}
 
 	cookieManagerClick(t, tt, "Domain")
 	tt.Type("not a domain")

@@ -1132,8 +1132,8 @@ func (a *app) commandPalette() {
 				buildRow := func(row paletteRow, r ui.ListRow) {
 					item := row.entry
 					if item.header {
-						ui.Row().Style(style.Height(uikit.CommandPaletteRow), style.Padding(0, t.Space(uikit.SpaceL)), style.Align(style.End)).Children(func() {
-							uikit.Meta(item.label).Style(style.SingleLine(true))
+						ui.Row().Style(style.Height(uikit.CommandPaletteRow), style.Padding(0, t.Space(uikit.SpaceL)), style.Align(style.Center)).Children(func() {
+							uikit.Label(item.label).Style(style.SingleLine(true))
 						})
 						return
 					}
@@ -1217,11 +1217,8 @@ func (a *app) commandPalette() {
 					enter = "↩"
 				}
 				ui.Row().Style(style.Height(40), style.Padding(0, t.Space(uikit.SpaceXL)), style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
-					ui.Show(see(func() bool { return a.paletteContext(matches, w.command) != "" }), func() {
-						uikit.Meta(see(func() string { return a.paletteContext(matches, w.command) })).
-							Style(style.SingleLine(true), style.MinWidth(0), style.Shrink(1))
-					})
-					ui.Spacer()
+					uikit.Meta(see(func() string { return a.paletteContext(matches, w.command) })).
+						Style(style.SingleLine(true), style.MinWidth(0), style.Basis(0), style.Grow(1), style.Ellipsis("…"))
 					uikit.Kbd("↑")
 					uikit.Kbd("↓")
 					uikit.Small(locales.SelectHint())

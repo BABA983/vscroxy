@@ -203,7 +203,7 @@ func Kbd(key string) ui.Element {
 	ink := func(text string, minWidth float32) ui.Element {
 		return ui.Text(text).Style(s.FontSize(Scaled(TextMeta)), s.TextColor(s.Palette.TextMuted), s.FontFeatures("ss06,ss07"), s.SingleLine(true), s.MinWidth(minWidth), s.TextAlign(s.Center))
 	}
-	e := ui.Row().Style(s.Gap(t.Space(SpaceHair)), s.Align(s.Center), s.Height(HeightInlineKbd), s.Padding(t.Space(SpaceXS)), s.Radius(RadiusInner), s.Margin(-t.Space(SpaceHair), 0), s.Justify(s.Center))
+	e := ui.Row().Style(s.NoShrink(true), s.Gap(t.Space(SpaceHair)), s.Align(s.Center), s.Height(HeightInlineKbd), s.Padding(t.Space(SpaceXS)), s.Radius(RadiusInner), s.Margin(-t.Space(SpaceHair), 0), s.Justify(s.Center))
 	e.Children(func() {
 		if prefix != "" {
 			ink(prefix, 0)

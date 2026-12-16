@@ -153,6 +153,29 @@ func TestResponseInsightsUseFinalExchange(t *testing.T) {
 	}
 }
 
+func TestInsightTilesOpenFromTheBottomOfTheRow(t *testing.T) {
+	a := snapshotApp()
+	f := &a.flows[0]
+	f.reqHeader.Set("Origin", "https://site.example")
+	f.respHeader.Set("Content-Encoding", "gzip")
+	f.respHeader.Set("Cache-Control", "no-store")
+	f.respHeader.Set("Access-Control-Allow-Origin", "*")
+	a.inspect.tab[1] = resViewInsights
+	tt := newTester(t, a.view, 1560, 960)
+	step(tt)
+	tt.Frame()
+	short, ok := tt.Find(locales.NegotiationTitle())
+	tall, found := tt.Find("CORS")
+	if !ok || !found || short.Y != tall.Y || short.H != tall.H {
+		t.Fatalf("unequal card targets: %+v %+v", short, tall)
+	}
+	tt.ClickAt(ui.Point{X: short.X + short.W/2, Y: tall.Y + tall.H - 4})
+	tt.Frame()
+	if !tt.HasText(locales.InsightEvidence()) {
+		t.Fatal("clicking below the summary did not open the insight")
+	}
+}
+
 func TestInsightNavigationKeepsLayerAndFiltersEvidence(t *testing.T) {
 	r := capture.Flow{Method: "GET", URL: "https://shop.example", Status: 200,
 		RequestHeader: http.Header{"Accept": {"application/json"}},

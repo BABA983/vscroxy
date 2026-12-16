@@ -5,6 +5,7 @@ import (
 	"image/draw"
 	"net/http"
 	"os"
+	"strings"
 	"testing"
 	"time"
 
@@ -15,6 +16,22 @@ import (
 	"github.com/baba983/vscroxy/locales"
 	"github.com/egoist/mygo/ui"
 )
+
+func TestPaletteLongPathPreservesKeycaps(t *testing.T) {
+	a := snapshotApp()
+	tt := newTester(t, a.view, 1280, 800)
+	tt.Key(ui.Cmd, ui.KeyK)
+	tt.Frame()
+	arrow, ok := tt.Find("↑")
+	if !ok {
+		t.Fatal("missing selection key")
+	}
+	a.flows[0].path = strings.Repeat("/long-path", 30)
+	step(tt)
+	if long, ok := tt.Find("↑"); !ok || long.X != arrow.X || long.W != arrow.W {
+		t.Fatalf("the capture path displaced the key hints: %+v → %+v", arrow, long)
+	}
+}
 
 // TestPalettePanelsScreenshots captures in both themes: a
 // right-click menu at the pointer with its row still marked, the command

@@ -36,6 +36,11 @@ func TestNarrowTimingPreviewOpensTheSameTrace(t *testing.T) {
 	if !tt.HasText("Wait for first byte · 58%") || tt.HasText("Timing waterfall") {
 		t.Fatal(tt.Texts())
 	}
+	note, hasNote := tt.Find(locales.TimingPhasesMayOverlap())
+	hint, hasHint := tt.Find(locales.TimingInspect())
+	if !hasNote || !hasHint || hint.Y-(note.Y+note.H) < 4 {
+		t.Fatalf("duration hint needs space below note: %+v %+v", note, hint)
+	}
 	if err := tt.Click(label); err != nil {
 		t.Fatal(err)
 	}

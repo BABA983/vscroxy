@@ -352,7 +352,7 @@ func timeCard(panel ui.Element, total string, timing Timing) {
 			cardDivider()
 			Meta(timing.Note).Style(style.MaxLines(2))
 		}
-		Small(locales.TimingInspect())
+		Small(locales.TimingInspect()).Style(style.MarginTop(ui.Untrack(ui.Current().Theme).Space(SpaceM)))
 	})
 }
 

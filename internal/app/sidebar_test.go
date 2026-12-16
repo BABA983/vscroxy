@@ -40,6 +40,9 @@ func TestSidebarRelatedSources(t *testing.T) {
 		t.Fatalf("host → app: %v", a.visible)
 	}
 	click("Apps")
+	if toggle, ok := tt.Find("Show domains for Safari"); !ok || toggle.X < 6 {
+		t.Fatalf("source disclosure needs a sidebar inset: %+v", toggle)
+	}
 	click("Show domains for Safari")
 	if len(a.relatedHosts) != 3 || !slices.Equal(a.visible, []int{3, 5}) {
 		t.Fatalf("expanded app: %v, %v", a.relatedHosts, a.visible)

@@ -3576,7 +3576,7 @@ func (a *app) sourcesPane(t *ui.Theme) {
 	})
 	uikit.SidebarList("sources-region", locales.Sources(), bound(&a.sidebarChoice), act1(a.goTo), func() {
 		bar := uikit.OverlayScrollbar(t)
-		list := ui.ScrollView().ScrollbarStyle(bar).Style(style.Grow(1), style.MinHeight(0), style.PaddingEnd(bar.TrackWidth)).Children(func() { a.sourcesRows(t, query) })
+		list := ui.ScrollView().ScrollbarStyle(bar).Style(style.Grow(1), style.MinHeight(0), style.PaddingStart(t.Space(uikit.SpaceM)), style.PaddingEnd(bar.TrackWidth)).Children(func() { a.sourcesRows(t, query) })
 		ui.Watch(query.Get, func(string, string) { list.ScrollTo(0, 0) })
 		ui.Watch(see(func() bool { return a.sourcesApps }), func(bool, bool) { list.ScrollTo(0, 0) })
 	}).Style(style.Grow(1), style.MinHeight(0))

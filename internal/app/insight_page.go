@@ -78,7 +78,8 @@ func (item *insight) tile(t *ui.Theme, wide bool, layer *ui.Signal[int], open fu
 	}
 	panel := ui.Column().Style(s.Grow(grow), s.Basis(0), s.MinWidth(0), s.Background(t.Background), s.Radius(uikit.RadiusPanel), s.BorderWidth(uikit.HairlineWidth), s.BorderColor(t.Border), s.Overflow(s.Clip))
 	panel.Children(func() {
-		button := uikit.RowButton(item.title).Style(s.Direction(s.Vertical), s.Align(s.Stretch), s.Padding(gap, pad), s.Gap(t.Space(uikit.SpaceS)), s.Radius(uikit.RadiusPanel), s.Hover(s.Background(uikit.P.MutedHover))).OnClick(open)
+		button := uikit.RowButton(item.title).Style(s.Grow(1), s.Direction(s.Vertical), s.Align(s.Stretch), s.Justify(s.Start),
+			s.Padding(gap, pad), s.Gap(t.Space(uikit.SpaceS)), s.Radius(uikit.RadiusPanel), s.Hover(s.Background(uikit.P.MutedHover))).OnClick(open)
 		button.Children(func() {
 			ui.Row().Style(s.Width(s.Fill), s.Gap(gap)).Children(func() {
 				ui.Icon(item.icon).Style(s.Width(uikit.IconInline), s.Height(uikit.IconInline), s.TextColor(item.ink))

@@ -1008,6 +1008,7 @@ func (a *app) cookiesModal(t *ui.Theme) {
 			})
 			ui.Row().Style(style.Width(style.Fill), style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
 				uikit.Input(bound(&m.domainText)).Placeholder(locales.TypeADomainName()).Label(locales.Domain()).
+					Style(style.Grow(1), style.MinWidth(0)).
 					AutoFocus().
 					OnChange(act(func() { m.domainProblem = "" }))
 				ui.Row().Style(style.NoShrink(true)).Disabled(see(func() bool { return strings.TrimSpace(m.domainText) == "" })).Children(func() {
