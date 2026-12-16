@@ -135,8 +135,9 @@ license and third-party notices.
 
 ## Build and run
 
-Use Go 1.27.3 or later. Linux needs GTK 3 and OpenGL runtime libraries; on Debian
-or Ubuntu, install `libgtk-3-0` and `libgl1`. Run commands from the repository root:
+Use the Go version in [go.mod](go.mod) or later. Linux needs GTK 4.14 or later.
+On Debian 13 or Ubuntu 24.04, install `libgtk-4-1`, `libgl1` and `fonts-noto-cjk`
+for the Chinese UI tests. Run commands from the repository root:
 
 ```sh
 go run ./cmd/vscroxy
@@ -144,6 +145,9 @@ go build -o bin/vscroxy ./cmd/vscroxy
 go vet ./...
 go test ./...
 ```
+
+On memory-constrained machines, try `GOMEMLIMIT=2200MiB go test -p=2 ./...`.
+This trades compile time for lower peak memory. The limit is per Go process.
 
 For live reload or a packaged native application, use the pinned MyGo CLI:
 

@@ -1,0 +1,24 @@
+# Sourced by login shells. The workload slice can have a lower limit than
+# physical RAM even when the shell's own cgroup reports "max".
+vscroxy_go_memory() {
+	local bytes dir limit
+	bytes=$(awk '/^MemTotal:/ {printf "%.0f", $2 * 1024}' /proc/meminfo)
+	dir=/sys/fs/cgroup$(awk -F: '$1 == "0" {print $3}' /proc/self/cgroup)
+	while [[ $dir == /sys/fs/cgroup* ]]; do
+		if [[ -r $dir/memory.max ]]; then
+			read -r limit <"$dir/memory.max"
+			if [[ $limit != max ]] && ((limit < bytes)); then bytes=$limit; fi
+		fi
+		dir=${dir%/*}
+	done
+	# The app test compiler alone can exceed 3.4 GiB. Keep parallelism
+	# inside the test process intact; limit concurrent packages instead.
+	if ((bytes > 0 && bytes <= 6 * 1024**3)); then
+		export GOMEMLIMIT="${GOMEMLIMIT-2200MiB}"
+		if [[ ! -v GOFLAGS && -x /usr/local/go/bin/go && -z $(/usr/local/go/bin/go env GOFLAGS) ]]; then
+			export GOFLAGS=-p=2
+		fi
+	fi
+}
+vscroxy_go_memory
+unset -f vscroxy_go_memory

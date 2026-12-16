@@ -14,7 +14,7 @@ licenses and the Feather-derived icons' are in
 
 ## Run
 
-Go 1.27.3 or later. On Linux the app needs GTK 3 and OpenGL runtime libraries.
+Use the Go version in [go.mod](../go.mod) or later. Linux needs GTK 4.14 or later.
 Run this from the repository root:
 
 ```sh

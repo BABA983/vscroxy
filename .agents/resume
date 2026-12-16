@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# Snapshot activation resets shell profiles. Keep the hook local to this checkout.
+root="$(cd "$(dirname "$0")/.." && pwd)"
+printf -v hook 'if [[ "$PWD/" == %q/* && -r %q ]]; then source %q; fi' "$root" "$root/.agents/go-memory" "$root/.agents/go-memory"
+if ! grep -Fxq "$hook" "$HOME/.bash_profile" 2>/dev/null; then
+	printf '\n%s\n' "$hook" >>"$HOME/.bash_profile"
+fi
