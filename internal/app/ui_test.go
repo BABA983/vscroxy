@@ -8908,6 +8908,9 @@ func TestTheInspectedRowIsTheChosenRow(t *testing.T) {
 	a := workspaceApp()
 	tt := newTester(t, a.view, 1280, 800)
 	tt.Frame()
+	if writes := tt.OwnedWrites(); len(writes) != 0 {
+		t.Fatalf("writes while building the table: %v", writes)
+	}
 	table, ok := tt.Find("Captured requests")
 	if !ok {
 		t.Fatal("no table")
@@ -8920,6 +8923,23 @@ func TestTheInspectedRowIsTheChosenRow(t *testing.T) {
 	_, other := rowCenter(table, 1)
 	if im.RGBAAt(int(x), int(picked)) == im.RGBAAt(int(x), int(other)) {
 		t.Fatal("the inspected row is drawn like the one below it")
+	}
+}
+
+func TestInspectorFollowsSameSizeSelection(t *testing.T) {
+	a := workspaceApp()
+	a.flows = append(a.flows, flow{id: 3, status: 200, method: "GET", host: "example.com", path: "/third"})
+	galleryAnalysis(a)
+	tt := newTester(t, a.view, 1280, 800)
+	setLocale(t, tt, "en-US")
+	tt.Frame()
+	if _, ok := tt.Find(locales.ErrorsCount(1)); !ok {
+		t.Fatal("expected the summary to include the failed login")
+	}
+	a.chosen.Replace(1, 3)
+	tt.Frame()
+	if _, ok := tt.Find(locales.ErrorsCount(0)); !ok {
+		t.Fatal("the summary still shows the previous selection")
 	}
 }
 

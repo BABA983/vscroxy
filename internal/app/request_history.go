@@ -54,7 +54,7 @@ func emptyHistory(status, source *string, hint string) {
 func (a *app) historyRecords(d *requestDocument) []experimentRecord {
 	var records []experimentRecord
 	for _, r := range a.experiments.log.Records {
-		if (d.assetID != "" && r.Draft.ID == d.assetID || r.DraftKey == d.debugKey) && r.matchesHistory(d.historyStatus, d.historySource) {
+		if r.belongsTo(d.debugKey, d.assetID) && r.matchesHistory(d.historyStatus, d.historySource) {
 			records = append(records, r)
 		}
 	}

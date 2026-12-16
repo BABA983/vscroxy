@@ -148,9 +148,8 @@ func Input(value *ui.Signal[string]) *ui.TextInputElement {
 // here, as a bool or a function of the state.
 func InputState[B ui.BoolValue](value *ui.Signal[string], invalid B) *ui.TextInputElement {
 	in := InputControl(value)
-	bad := Bool(invalid)
-	in.Invalid(bad)
-	fieldFace(in.Element, bad)
+	in.Invalid(Bool(invalid))
+	fieldFace(in.Element, invalid)
 	return in
 }
 
@@ -219,7 +218,7 @@ func Combobox[V ui.ListValue[string]](value *ui.Signal[string], options V) *ui.T
 	pad, arrow := Scaled(ControlPaddingX), t.Space(SpaceCompact)
 	e.Style(style.Height(HeightControl), style.FontSize(Scaled(TextBody)),
 		style.Padding(0, 0, 0, pad), style.BorderWidth(0, pad+arrow+pad, 0, 0), quietBorder)
-	fieldFaceRadius(e.Element, nil, RadiusPanel)
+	fieldFaceRadius(e.Element, false, RadiusPanel)
 	// The face's edge and the arrow share the one DrawOver slot.
 	edge := fieldEdgeColor()
 	e.DrawOver(func(p *ui.Painter, r ui.Rect) {
@@ -249,13 +248,13 @@ func TextArea(value *ui.Signal[string]) *ui.TextAreaElement {
 // scroll container around a field leaves Space(1) at each side for that
 // point.
 func FieldFace(field ui.Element) ui.Element {
-	return fieldFace(field, nil)
+	return fieldFace(field, false)
 }
 
 // ChromeFieldFace is FieldFace for a field on chrome: the canvas face with
 // a hairline, so it stays lighter than the bar it sits in.
 func ChromeFieldFace(field ui.Element) ui.Element {
-	return fieldFace(field, nil)
+	return fieldFace(field, false)
 }
 
 // SearchField is a one-line field that finds something in a list, with the
@@ -304,25 +303,25 @@ func searchField(value *ui.Signal[string], label, placeholder string, onChrome b
 	}
 	// Search is a near-white surface with a 15% edge, not the Input well used
 	// by ordinary text fields, on either chrome or canvas.
-	fieldFaceRadius(field, nil, radius)
+	fieldFaceRadius(field, false, radius)
 	return field, in
 }
 
 // fieldFace draws a field's face inside its own edges, so its box stays the
-// control height whether or not it has the focus. invalid, nil for a field
-// that is never invalid, turns the edge and the focus point Danger while it
+// control height whether or not it has the focus. invalid
+// turns the edge and the focus point Danger while it
 // holds. A faced field's DrawOver belongs to the kit: MyGo's DrawOver is a
 // single slot, and a text input paints its text with Draw, so the edge goes
 // over it; it replaces any DrawOver a caller set, and one set after it would
 // drop the edge.
-func fieldFace(field ui.Element, invalid func() bool) ui.Element {
+func fieldFace[B ui.BoolValue](field ui.Element, invalid B) ui.Element {
 	return fieldFaceRadius(field, invalid, RadiusControl)
 }
 
 // fieldFaceRadius is fieldFace at a caller's corner radius: a text input is a
 // 6-point field, its selects and search fields are 8-point. Every face is the
 // near-white background, with the 15% edge carrying the shape.
-func fieldFaceRadius(field ui.Element, invalid func() bool, radius float32) ui.Element {
+func fieldFaceRadius[B ui.BoolValue](field ui.Element, invalid B, radius float32) ui.Element {
 	// The face's radius also clips what sits inside it: a method control's
 	// hover or a chip's fill follows the field's corners instead of squaring
 	// them off. A 15% ink edge stays at rest; hover does not change it. The
@@ -332,22 +331,14 @@ func fieldFaceRadius(field ui.Element, invalid func() bool, radius float32) ui.E
 	}
 	field.Style(style.Radius(radius), style.Background(P.Background), style.Overflow(style.Clip), ring(P.Ring))
 	edge := fieldEdgeColor()
-	if invalid == nil {
-		fieldEdge(field, func() style.Color { return edge }, radius)
-		return field
-	}
-	field.Style(style.When(invalid, ring(P.Danger)))
-	bad := false
+	field.Style(style.When(Bool(invalid), ring(P.Danger)))
+	bad := paintBool(field, invalid)
 	fieldEdge(field, func() style.Color {
-		if bad {
+		if bad() {
 			return P.Danger
 		}
 		return edge
 	}, radius)
-	ui.Watch(invalid, func(v, _ bool) {
-		bad = v
-		field.Repaint()
-	})
 	return field
 }
 
@@ -468,7 +459,7 @@ func SelectTyped[V ui.ListValue[string]](selected *ui.Signal[string], options V,
 // pointer and one Ring point outside it while focused. A select's trigger is
 // a button with no look of its own, so the face is painted here.
 func selectTrigger(b ui.Element, _ bool) ui.Element {
-	fieldFaceRadius(b, nil, RadiusPanel)
+	fieldFaceRadius(b, false, RadiusPanel)
 	return b.Style(style.Height(HeightControl), style.Padding(0, Scaled(ControlPaddingX)), style.FontSize(Scaled(TextBody)),
 		style.Align(style.Center), style.MinWidth(WidthPicker))
 }

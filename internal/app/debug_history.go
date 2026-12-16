@@ -99,8 +99,12 @@ func (s *experimentWorkbench) resetFilters() {
 	s.status, s.sourceFilter, s.query, s.favorites = "", "", "", false
 }
 
+func (r *experimentRecord) belongsTo(draftKey, assetID string) bool {
+	return draftKey != "" && r.DraftKey == draftKey || assetID != "" && r.Draft.ID == assetID
+}
+
 func (s *experimentWorkbench) includes(r experimentRecord) bool {
-	linked := s.scope == nil && (s.draftKey == "" && s.assetID == "" || s.draftKey != "" && r.DraftKey == s.draftKey || s.assetID != "" && r.Draft.ID == s.assetID) ||
+	linked := s.scope == nil && (s.draftKey == "" && s.assetID == "" || r.belongsTo(s.draftKey, s.assetID)) ||
 		s.scope != nil && r.Source != nil && r.Source.Key == s.scope.Key
 	if !linked || s.favorites && !r.Favorite || !r.matchesHistory(s.status, s.sourceFilter) {
 		return false

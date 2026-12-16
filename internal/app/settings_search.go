@@ -7,7 +7,6 @@ package app
 // password or token cannot be echoed into a match.
 
 import (
-	"cmp"
 	"maps"
 	"slices"
 	"strconv"
@@ -366,7 +365,7 @@ func (a *app) toolSearch(input string) []toolSearchHit {
 		add("page:"+page.id, page.label, locales.Tools(), func() { a.chooseSettingsCategory(page.id) })
 	}
 	for i, r := range a.rules {
-		add("rule:"+strconv.Itoa(i), cmp.Or(r.Name, r.Match), locales.Rules(), func() {
+		add("rule:"+strconv.Itoa(i), r.Name, locales.Rules(), func() {
 			a.chooseSettingsCategory("rules")
 			a.editRule(i, r)
 		})

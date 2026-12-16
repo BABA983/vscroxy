@@ -2,12 +2,95 @@ package app
 
 import (
 	"context"
+	"net/http"
+	"net/http/httptest"
+	"sync"
+	"sync/atomic"
 	"testing"
+
+	"github.com/baba983/vscroxy/internal/certs"
+	"github.com/baba983/vscroxy/internal/event"
+	"github.com/baba983/vscroxy/internal/request"
 )
 
 type countingDisposable struct{ calls int }
 
 func (d *countingDisposable) Dispose() { d.calls++ }
+
+func TestSessionLifetimeCancelPrecedesWorkerCompletion(t *testing.T) {
+	canceled := make(chan struct{})
+	proxy := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "text/event-stream")
+		w.(http.Flusher).Flush()
+		<-r.Context().Done()
+		close(canceled)
+	}))
+	t.Cleanup(proxy.Close)
+
+	// Hold the worker in its Connected notification. Dispose also notifies
+	// synchronously, so only the first notification may block.
+	connected, release := make(chan struct{}), make(chan struct{})
+	resume := sync.OnceFunc(func() { close(release) })
+	var first atomic.Bool
+	s := openSSESession(proxy.Listener.Addr().String(), &request.Prepared{URL: "http://example.test/events"}, nil, certs.Settings{}, nil, false, func() {
+		if first.CompareAndSwap(false, true) {
+			close(connected)
+			<-release
+		}
+	})
+	t.Cleanup(s.cancel)
+	t.Cleanup(resume)
+	awaitChan(t, connected, "SSE worker did not notify")
+	if state, _, _, _ := s.snapshot(); state != "Connected" {
+		t.Fatalf("initial state = %s, want Connected", state)
+	}
+	s.Dispose()
+	s.Dispose()
+	awaitChan(t, canceled, "disposing the session did not cancel the HTTP request")
+	select {
+	case <-s.done:
+		t.Fatal("cancellation reported completion while the worker was blocked")
+	default:
+	}
+	if state, finished, _, _ := s.snapshot(); state != "Stopping" || finished {
+		t.Fatalf("blocked worker: state = %s, finished = %t", state, finished)
+	}
+	resume()
+	awaitChan(t, s.done, "SSE worker did not finish after cancellation")
+	if state, finished, _, _ := s.snapshot(); state != "Stopped" || !finished {
+		t.Fatalf("completed worker: state = %s, finished = %t", state, finished)
+	}
+}
+
+func TestReplaceSessionReleasesEachCaptureSubscription(t *testing.T) {
+	a := newApp()
+	t.Cleanup(func() { _ = a.srv.Close() })
+	t.Cleanup(func() { a.sessionStore.Dispose() })
+	var source event.Emitter[int]
+	t.Cleanup(source.Dispose)
+	for generation := range 10 {
+		a.messageUI.query = "needle"
+		a.messageUI.searchMessages(a, nil)
+		search := a.messageUI.searchContext
+		t.Cleanup(a.messageUI.searchCancel)
+		calls := 0
+		a.sessionStore.Add(source.Event(func(n int) {
+			calls++
+			if n != generation {
+				t.Errorf("capture %d received event %d", generation, n)
+			}
+		}))
+		source.Fire(generation)
+		if calls != 1 || search.Err() != nil {
+			t.Fatalf("capture %d not live: calls = %d, search = %v", generation, calls, search.Err())
+		}
+		a.replaceSession(nil, nil)
+		source.Fire(-1)
+		if source.HasListeners() || calls != 1 || search.Err() != context.Canceled {
+			t.Fatalf("capture %d after replacement: listeners = %t, calls = %d, search = %v", generation, source.HasListeners(), calls, search.Err())
+		}
+	}
+}
 
 func TestFirstReplaceSessionStopsLiveSearches(t *testing.T) {
 	a := newApp()

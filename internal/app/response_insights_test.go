@@ -161,15 +161,26 @@ func TestInsightTilesOpenFromTheBottomOfTheRow(t *testing.T) {
 	f.respHeader.Set("Cache-Control", "no-store")
 	f.respHeader.Set("Access-Control-Allow-Origin", "*")
 	a.inspect.tab[1] = resViewInsights
-	tt := newTester(t, a.view, 1560, 960)
+	tt := newLayoutTester(t, a.view, 1560, 960)
 	step(tt)
 	tt.Frame()
-	short, ok := tt.Find(locales.NegotiationTitle())
-	tall, found := tt.Find("CORS")
-	if !ok || !found || short.Y != tall.Y || short.H != tall.H {
+	rest := tt.Image()
+	short := layoutRect(t, tt, rest, locales.NegotiationTitle())
+	tall := layoutRect(t, tt, rest, "CORS")
+	if short.Y != tall.Y || short.H != tall.H {
 		t.Fatalf("unequal card targets: %+v %+v", short, tall)
 	}
-	tt.ClickAt(ui.Point{X: short.X + short.W/2, Y: tall.Y + tall.H - 4})
+	bottom := ui.Point{X: short.X + short.W/2, Y: tall.Y + tall.H - 4}
+	tt.MoveTo(bottom)
+	tt.Frame()
+	hover := tt.Image()
+	x, y := int(bottom.X), int(bottom.Y)
+	other := int(tall.X + tall.W/2)
+	if rest.RGBAAt(x, y) == hover.RGBAAt(x, y) || rest.RGBAAt(other, y) != hover.RGBAAt(other, y) {
+		t.Fatalf("only the hovered card should repaint at y=%d: %v → %v, CORS %v → %v", y,
+			rest.RGBAAt(x, y), hover.RGBAAt(x, y), rest.RGBAAt(other, y), hover.RGBAAt(other, y))
+	}
+	tt.ClickAt(bottom)
 	tt.Frame()
 	if !tt.HasText(locales.InsightEvidence()) {
 		t.Fatal("clicking below the summary did not open the insight")

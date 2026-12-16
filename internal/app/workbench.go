@@ -1074,6 +1074,13 @@ type paletteRow struct {
 	entry paletteEntry
 }
 
+func (row paletteRow) height() float32 {
+	if row.entry.header {
+		return uikit.MenuRowHeight
+	}
+	return uikit.CommandPaletteRow
+}
+
 // runPalette runs the chosen row, if it can run.
 func (a *app) runPalette(matches []paletteEntry, at int) {
 	if at < 0 || at >= len(matches) {
@@ -1121,7 +1128,15 @@ func (a *app) commandPalette() {
 				matches = results.entries
 				more := results.more
 				w.command = paletteInitialSelection(matches, w.command)
-				sel := following(func() int { return w.command }, func(at int) {
+				var sel *ui.Signal[int]
+				sel = following(func() int { return w.command }, func(at int) {
+					// MyGo selects even a heading on pointer down. Keep the command
+					// highlighted so Enter still runs what the palette shows.
+					if at < 0 || at >= len(matches) || matches[at].header {
+						sel.Set(w.command)
+						input.Focus()
+						return
+					}
 					w.command = at
 				})
 				rows := make([]paletteRow, len(matches))
@@ -1132,12 +1147,14 @@ func (a *app) commandPalette() {
 				buildRow := func(row paletteRow, r ui.ListRow) {
 					item := row.entry
 					if item.header {
-						ui.Row().Style(style.Height(uikit.CommandPaletteRow), style.Padding(0, t.Space(uikit.SpaceL)), style.Align(style.Center)).Children(func() {
+						ui.Row().Style(style.Height(row.height()), style.Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceM), 0), style.Align(style.Center)).Children(func() {
 							uikit.Label(item.label).Style(style.SingleLine(true))
 						})
 						return
 					}
-					b := uikit.RowButton(item.label).Style(style.Height(uikit.CommandPaletteRow), style.Padding(0, t.Space(uikit.SpaceL)))
+					b := uikit.RowButton(item.label).Style(style.Height(row.height()), style.Padding(0, t.Space(uikit.SpaceM)),
+						style.Radius(uikit.RadiusPanel), style.Hover(style.Background(uikit.WashHover)),
+						style.When(r.Selected, style.Background(uikit.WashChosen)))
 					b.Disabled(!item.enabled)
 					color := style.Palette.Text
 					if !item.enabled {
@@ -1170,22 +1187,31 @@ func (a *app) commandPalette() {
 				if more > 0 {
 					chrome += uikit.HeightRow // the overflow caption under the list
 				}
-				listHeight := min(float32(min(len(matches), 9))*uikit.CommandPaletteRow+2*uikit.CommandPaletteRowInset,
-					max(float32(uikit.CommandPaletteRow), size.Peek().Height*0.5-float32(chrome)))
+				listHeight := func() float32 {
+					available := size.Get().Height*0.5 - float32(chrome)
+					var height float32
+					for i, row := range rows[:min(len(rows), 9)] {
+						if i > 0 && height+row.height() > available {
+							break
+						}
+						height += row.height()
+					}
+					return height
+				}
 				ui.Show(see(func() bool { return len(matches) > 0 }), func() {
-					ui.Column().Style(style.Padding(uikit.CommandPaletteRowInset), style.Gap(0)).Children(func() {
-						// The highlighted command is a menu highlight: the tint
-						// without a marker, as menus have no selection to keep.
-						ui.Themed(uikit.ListTheme(t, false)).Style(style.Width(style.Fill)).Children(func() {
-							list = uikit.DataList(rows, func(row paletteRow) int { return row.index }, buildRow)
-							list.Style(style.Height(listHeight), style.Width(style.Fill))
-							list.Select(sel)
-							list.RowLabel(func(row paletteRow) string { return row.entry.label })
-							list.OnActivate(func(row paletteRow) {
+					ui.Column().Style(style.Padding(uikit.CommandPaletteRowInset, t.Space(uikit.SpaceM)), style.Gap(0)).Children(func() {
+						// The command button owns the rounded highlight, not the full list row.
+						list = ui.List(rows, func(row paletteRow) int { return row.index }, buildRow)
+						list.SelectionColor(style.Transparent).SelectionTextColor(style.Palette.Text)
+						list.Style(style.Height(listHeight), style.Width(style.Fill))
+						list.Select(sel)
+						list.RowLabel(func(row paletteRow) string { return row.entry.label })
+						list.OnActivate(func(row paletteRow) {
+							if !row.entry.header {
 								w.command = row.index
 								a.runPalette(matches, row.index)
 								changed()
-							})
+							}
 						})
 					})
 				}, func() {

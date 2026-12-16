@@ -148,14 +148,29 @@ func (a *app) detailWith(detached bool) {
 func (a *app) detailBody(t *ui.Theme) {
 	type detailShape struct {
 		chosen  int
+		multi   string
 		flow    int
 		ok      bool
 		connect bool
 		pane    int
 		doc     *requestDocument
 	}
+	// Only inspect membership when the active set changes, not on every
+	// model tick while a large selection is open.
+	selection := seeing(func() *ui.Set[int] { return a.chosen })
+	multi := ui.NewMemo(func() string {
+		set := selection.Get()
+		if set.Len() < 2 {
+			return ""
+		}
+		ids := set.Keys()
+		slices.Sort(ids)
+		return fmt.Sprint(ids)
+	})
 	shape := seeing(func() detailShape {
-		shape := detailShape{chosen: a.chosen.Len(), pane: a.inspect.pane}
+		// A session replacement can clear the choice and reuse the same flow
+		// ID. Keep zero distinct from one so the old readers are disposed.
+		shape := detailShape{chosen: a.chosen.Len(), multi: multi.Get(), pane: a.inspect.pane}
 		if f, ok := a.current(); ok {
 			shape.ok, shape.flow, shape.connect = true, f.id, f.kind == "connect"
 			shape.doc = a.draftFor(f)
@@ -165,8 +180,8 @@ func (a *app) detailBody(t *ui.Theme) {
 	ui.DynamicOn(shape.Get, func(shape detailShape) {
 		// One chosen row is the ordinary case and reads through current();
 		// only a real multi-selection needs the scan of the whole table.
-		if shape.chosen > 1 {
-			if selected := a.selectedFlows(); len(selected) > 1 {
+		if shape.multi != "" {
+			if selected := ui.Untrack(a.selectedFlows); len(selected) > 1 {
 				a.analysisDetail(selected)
 				return
 			}

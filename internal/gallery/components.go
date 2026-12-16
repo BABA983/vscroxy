@@ -58,6 +58,7 @@ const (
 // was typed or chosen. The components live as long as the gallery.
 type components struct {
 	host, empty, search, searchChrome *ui.Signal[string]
+	shortPath, longPath               *ui.Signal[string]
 	invalid                           *ui.Signal[string]
 	bypass                            *ui.Signal[string]
 	format, pick, labels              *ui.Signal[string]
@@ -84,6 +85,8 @@ type components struct {
 func (g *Gallery) components() *Group {
 	k := &components{
 		host:          ui.NewSignal("api.example.com"),
+		shortPath:     ui.NewSignal("response.json"),
+		longPath:      ui.NewSignal("/projects/storefront/fixtures/responses/catalog/product-availability.json"),
 		empty:         ui.NewSignal(""),
 		search:        ui.NewSignal(""),
 		searchChrome:  ui.NewSignal(""),
@@ -122,6 +125,7 @@ func (g *Gallery) components() *Group {
 		{ID: "buttons", Title: "Buttons", Note: "Primary, secondary, destructive and compact, with their faces", Height: 440, Hover: hoverButtons, Focus: focusButtons, build: k.buttonPlate},
 		{ID: "buttons-quiet", Title: "Quiet buttons", Note: "Toolbar, footer, icon, chip, row and swatch", Height: 560, Hover: hoverQuiet, Focus: focusQuiet, build: k.quietPlate},
 		{ID: "inputs", Title: "Inputs", Note: "Fields, focus, invalid, search and the two selects", Height: 680, Hover: hoverInputs, Focus: focusInputs, build: k.inputPlate},
+		{ID: "action-rows", Title: "Action rows", Note: "Edit either path. The two long examples share a value at different widths.", Width: 720, Height: 340, build: k.actionRowsPlate},
 		{ID: "tabs", Title: "Tabs", Note: "Tabs, counted tabs, sub-tabs and a scrolling strip", Height: 440, Hover: hoverTabs, Focus: focusTabs, build: k.tabPlate},
 		{ID: "segmented", Title: "Segmented", Note: "Small sidebar controls and the large settings-scope size", Height: 340, Hover: hoverSegmented, Focus: focusSegmented, build: k.segmentedPlate},
 		{ID: "menus", Title: "Menus", Note: "A 28-point row, the menu shadow and keycaps", Height: 560, Hover: hoverMenus, Focus: focusMenus, Tip: true, build: k.menuPlate},
@@ -293,6 +297,30 @@ func (k *components) quietPlate() {
 		})
 	})
 	caption("A row button has no face at rest or under the pointer, as a macOS list row: it only shows the press. The swatch shows a check when chosen and an outline under the pointer.")
+}
+
+func (k *components) actionRowsPlate() {
+	t := ui.Untrack(ui.Current().Theme)
+	sample := func(name string, width float32, path *ui.Signal[string]) {
+		stateRow(name, func() {
+			ui.Column().Style(style.Width(width), style.MaxWidth(style.Fill), style.Gap(t.Space(uikit.SpaceS)), style.Padding(0, 0, t.Space(uikit.SpaceM), 0)).Children(func() {
+				uikit.InputActionRow(path, func(in *ui.TextInputElement) {
+					in.Placeholder("Response path").Label(name + " path").Style(style.Font(uikit.FontMono))
+				}, func() {
+					uikit.SecondaryButton("File").OnClick(func() { path.Set("response.json") })
+					uikit.SecondaryButton("Folder").OnClick(func() { path.Set("/projects/storefront/fixtures/responses/catalog/") })
+				})
+				uikit.TextActionRow(uikit.SpaceS, func() ui.Element {
+					return uikit.BodyStrong(path)
+				}, func() {
+					uikit.LinkButton("Clear").Disabled(func() bool { return path.Get() == "" }).OnClick(func() { path.Set("") })
+				})
+			})
+		})
+	}
+	sample("Short", 540, k.shortPath)
+	sample("Long", 540, k.longPath)
+	sample("Narrow", 280, k.longPath)
 }
 
 func (k *components) inputPlate() {

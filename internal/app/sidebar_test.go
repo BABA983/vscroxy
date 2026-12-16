@@ -13,7 +13,7 @@ import (
 func TestSidebarRelatedSources(t *testing.T) {
 	a := galleryApp()
 	a.savedHeights = map[string]float32{"sources": 320}
-	tt := newTester(t, a.view, 1280, 900)
+	tt := newLayoutTester(t, a.view, 1280, 900)
 	step(tt)
 	click := func(label string) {
 		t.Helper()
@@ -40,8 +40,13 @@ func TestSidebarRelatedSources(t *testing.T) {
 		t.Fatalf("host → app: %v", a.visible)
 	}
 	click("Apps")
-	if toggle, ok := tt.Find("Show domains for Safari"); !ok || toggle.X < 6 {
-		t.Fatalf("source disclosure needs a sidebar inset: %+v", toggle)
+	for _, size := range [][2]float32{{1280, 900}, {mainWindowMinWidth, mainWindowMinHeight}} {
+		tt.Resize(size[0], size[1])
+		tt.Frame()
+		toggle := layoutRect(t, tt, tt.Image(), "Show domains for Safari")
+		if toggle.X < 6 || toggle.X+toggle.W > a.sidebarWidth {
+			t.Fatalf("%v: source disclosure needs a sidebar inset: %+v", size, toggle)
+		}
 	}
 	click("Show domains for Safari")
 	if len(a.relatedHosts) != 3 || !slices.Equal(a.visible, []int{3, 5}) {

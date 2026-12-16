@@ -63,13 +63,11 @@ func (a *app) searchView(t *ui.Theme) {
 // and carries the disclosure instead of a floating chevron.
 func (a *app) searchInputs(t *ui.Theme) {
 	s := &a.searchAll
-	open := seeing(func() bool { return s.replace.open })
+	open := bound(&s.replace.open)
 	ui.Row().Key("global-search-bar").Style(style.Align(style.Stretch), style.Gap(t.Space(uikit.SpaceXS))).Children(func() {
-		strip := ui.Column().Style(style.Width(16), style.NoShrink(true), style.Height(style.Fill), style.Align(style.Center), style.Padding(t.Space(uikit.SpaceXS), 0), style.Radius(uikit.RadiusControl),
-			style.When(open, style.Background(uikit.P.Muted)), style.Hover(style.Background(uikit.P.Muted)))
-		strip.OnClick(act(func() {
-			s.replace.open = !s.replace.open
-		}))
+		strip := ui.CollapsibleBase(open).Trigger.Label(locales.ToggleReplace()).KeyShortcuts(ui.Cmd|ui.Shift, ui.KeyU).
+			Style(style.Direction(style.Vertical), style.Width(16), style.NoShrink(true), style.Height(style.Fill), style.Align(style.Center), style.Padding(t.Space(uikit.SpaceXS), 0), style.Radius(uikit.RadiusControl),
+				style.When(open, style.Background(uikit.P.Muted)), style.Hover(style.Background(uikit.P.Muted)))
 		strip.Children(func() {
 			ui.Show(open, func() {
 				ui.Icon(chevronIcon).Style(style.Width(uikit.IconInline), style.Height(uikit.IconInline), style.TextColor(style.Palette.TextMuted))

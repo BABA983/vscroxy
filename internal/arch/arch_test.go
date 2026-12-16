@@ -103,6 +103,24 @@ func TestOnlyDrawingPackagesImportMyGoUI(t *testing.T) {
 	}
 }
 
+// Drawing a component does not give it ownership of the native event loop.
+// The gallery hosts real workbench screens (app.NewGallery) with fake data.
+func TestWorkbenchAndWindowHosts(t *testing.T) {
+	graph := imports(t)
+	hosts := []string{"cmd/vscroxy", "internal/app", "cmd/vscroxy-gallery", "internal/gallery"}
+	for pkg := range graph {
+		rel, ok := strings.CutPrefix(pkg, module)
+		if !ok || slices.Contains(hosts, rel) {
+			continue
+		}
+		if chain := path(graph, pkg, func(dep string) bool {
+			return dep == module+"internal/app" || dep == "github.com/egoist/mygo"
+		}); chain != nil {
+			t.Errorf("%s reaches desktop startup through %s; keep workbench wiring in internal/app and native window APIs in the desktop or gallery hosts", rel, strings.Join(chain, " → "))
+		}
+	}
+}
+
 func TestUIKitDependsOnlyOnMyGoAndLeafPackages(t *testing.T) {
 	graph := imports(t)
 	for _, dep := range graph[module+"internal/uikit"] {

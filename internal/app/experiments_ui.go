@@ -60,37 +60,10 @@ func (a *app) loadExperiments(path string) {
 		return
 	}
 	s.log = log
-	// restoreTabs already opened the saved assets in strip order. A checkpoint
-	// restores edits into those tabs, not a second copy of each saved request.
-	opened := make(map[string]*requestDocument)
-	for _, d := range a.documents {
-		if d.savedKey != "" {
-			opened[d.savedKey] = d
-		}
-	}
 	var active *requestDocument
 	activeIndex := min(max(log.Active, 0), len(log.Drafts)-1)
 	for i, draft := range log.Drafts {
-		draft = restoreExperimentDraft(draft)
-		d := opened[draft.SavedKey]
-		edited := !reflect.DeepEqual(draft.Value, draft.Baseline)
-		// Older checkpoints can contain multiple edits of the same asset.
-		// Keep distinct edits rather than overwriting one with another.
-		if d == nil || (edited && d.dirty()) {
-			d = a.newDocument(draft.Value, draft.SavedKey)
-			d.baseline = draft.Baseline
-			d.setDebugSource(draft.Source)
-			a.openRequestTab(d, tabOpen{})
-		} else if edited {
-			d.load(a, draft.Value, draft.SavedKey)
-			d.baseline = draft.Baseline
-			d.setDebugSource(draft.Source)
-			d.composeTab = composeTabFor(draft.Value)
-			syncRequestTab(a.tabsGroup(), d)
-		}
-		if draft.Key != "" && (edited || !d.dirty()) {
-			d.debugKey = draft.Key
-		}
+		d := a.restoreWorkingCopy(restoreExperimentDraft(draft))
 		if i == activeIndex {
 			active = d
 		}
@@ -98,6 +71,42 @@ func (a *app) loadExperiments(path string) {
 	if active != nil {
 		a.activateDocument(active)
 	}
+}
+
+// restoreTabs may already have opened the asset in a pinned tab. Keep its
+// position and current library contents unless the checkpoint has edits.
+func (a *app) restoreWorkingCopy(draft experimentDraft) *requestDocument {
+	open := a.findWorkingCopy(draft.Key, draft.SavedKey)
+	if open != nil {
+		if open.matchesDraft(draft.Key) {
+			return open
+		}
+		if reflect.DeepEqual(draft.Value, draft.Baseline) {
+			if draft.Key != "" && !open.dirty() {
+				open.debugKey = draft.Key
+			}
+			return open
+		}
+	}
+	d := open
+	if d == nil || d.dirty() {
+		d = a.newDocument(draft.Value, draft.SavedKey)
+		if open != nil {
+			// Two different edits must not both write to the same asset.
+			d.detachAsset()
+		}
+	} else {
+		d.replaceDraft(a, draft.Value)
+	}
+	d.baseline = draft.Baseline
+	d.setDebugSource(draft.Source)
+	d.debugKey = cmp.Or(draft.Key, d.debugKey)
+	if d == open {
+		syncRequestTab(a.tabsGroup(), d)
+	} else {
+		a.openRequestTab(d, tabOpen{})
+	}
+	return d
 }
 
 // One ordered writer prevents an older checkpoint from replacing a newer one.
@@ -555,7 +564,6 @@ func (a *app) experimentRunDetail(t *ui.Theme, r *experimentRecord) {
 	ui.Show(seeing(func() bool { return a.experimentRecordOutcome(r.ID) != "" }), func() {
 		uikit.Meta(see(func() string { return a.experimentRecordOutcome(r.ID) }))
 	})
-	origin := slices.IndexFunc(a.documents, func(d *requestDocument) bool { return r.DraftKey != "" && d.debugKey == r.DraftKey })
 	ui.Row().Style(style.Gap(t.Space(uikit.SpaceXS)), style.Wrap(true), style.Align(style.Center)).Children(func() {
 		uikit.PrimaryButton(locales.OpenAsDraft()).OnClick(act(func() {
 			a.openRecord(*r)
@@ -568,16 +576,16 @@ func (a *app) experimentRunDetail(t *ui.Theme, r *experimentRecord) {
 			s.persist()
 		}))
 		uikit.MoreMenu(locales.RunActions(), func(m *ui.Menu) {
+			origin := a.findWorkingCopy(r.DraftKey, "")
 			var items []action
 			items = append(items,
 				do("run.trace", locales.TraceSource(), func() { a.openDebugHistory(r.Source) }).
 					when(r.Source != nil, locales.NoSource()).in("open"),
 				do("run.origin", locales.OpenOriginatingDraft(), func() {
-					d := a.documents[origin]
-					a.activateDocument(d)
+					a.activateDocument(origin)
 					s.open = false
-					d.urlInput.Focus()
-				}).when(origin >= 0, locales.OriginTabClosed()).in("open"),
+					origin.urlInput.Focus()
+				}).when(origin != nil, locales.OriginTabClosed()).in("open"),
 				do("run.left", locales.UseAsLeft(), func() {
 					s.left = r.ID
 					s.comparison.diff = nil

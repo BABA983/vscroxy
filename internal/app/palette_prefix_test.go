@@ -1,10 +1,14 @@
 package app
 
 import (
+	"os"
 	"reflect"
 	"slices"
-
+	"strings"
 	"testing"
+
+	"github.com/baba983/vscroxy/locales"
+	"github.com/egoist/mygo/ui"
 )
 
 func paletteFindEntry(entries []paletteEntry, label string) (paletteEntry, bool) {
@@ -89,31 +93,64 @@ func TestQuickAccessPrefixesLimitScope(t *testing.T) {
 func TestQuickAccessHelp(t *testing.T) {
 	a := paletteTestApp()
 	help := a.paletteRankedResults("?", a.actions())
-	if len(help.entries) != len(paletteHelpItems()) {
+	prefixes := []string{">", "#", "$", "?"}
+	if len(help.entries) != len(prefixes) {
 		t.Fatalf("help = %v, want all prefixes", paletteLabels(help.entries))
 	}
-	for i, item := range paletteHelpItems() {
-		if help.entries[i].label != item.label {
+	for i, prefix := range prefixes {
+		if !strings.HasPrefix(help.entries[i].label, prefix+"  ") || help.entries[i].detail == "" {
 			t.Fatalf("help order = %v, want prefixes registered first", paletteLabels(help.entries))
 		}
-	}
-	for _, item := range paletteHelpItems() {
-		if _, ok := paletteFindEntry(help.entries, item.label); !ok {
-			t.Fatalf("help is missing %q: %v", item.label, paletteLabels(help.entries))
+		w := &a.workbench
+		w.paletteOpen, w.query, w.command = true, "?", i
+		a.runPalette(help.entries, i)
+		if !w.paletteOpen || w.query != prefix || w.command != 0 {
+			t.Fatalf("choosing %s left open=%t query=%q row=%d", prefix, w.paletteOpen, w.query, w.command)
+		}
+		if got := a.paletteRankedResults("?", nil).entries[0].label; got != help.entries[i].label {
+			t.Fatalf("most recent prefix %s lost to %q", prefix, got)
 		}
 	}
-	if got := paletteLabels(a.paletteRankedResults("?comm", a.actions()).entries); len(got) != 1 || !slices.Contains(got, paletteHelpItems()[0].label) {
+	if got := paletteLabels(a.paletteRankedResults("?comm", a.actions()).entries); !slices.Equal(got, []string{">  Commands"}) {
 		t.Fatalf("filtered help = %v", got)
 	}
-	entry, ok := paletteFindEntry(help.entries, ">  Commands")
-	if !ok {
-		t.Fatal("missing the command prefix row")
+}
+
+func TestQuickAccessSwitchScopeAndNoResults(t *testing.T) {
+	a := paletteTestApp()
+	for _, query := range []string{"#order", "$order", "  # order  ", ">zzzzzzz", "?zzzzzzz", "zzzzzzz"} {
+		result := a.paletteRankedResults(query, a.actions())
+		var want []string
+		if strings.HasPrefix(strings.TrimSpace(query), "#") {
+			want = []string{"Create order"}
+		}
+		if got := paletteLabels(result.entries); !slices.Equal(got, want) || result.more != 0 {
+			t.Fatalf("%q: %v + %d, want %v", query, got, result.more, want)
+		}
 	}
-	a.workbench.command = 3
-	entry.run()
-	if a.workbench.query != ">" || a.workbench.command != 0 {
-		t.Fatalf("choosing a prefix left query=%q row=%d", a.workbench.query, a.workbench.command)
+	tt := newTester(t, a.view, 1100, 720)
+	snapshot := func(name string) {
+		if dir := os.Getenv("VSCROXY_PALETTE_SNAPSHOTS"); dir != "" {
+			if err := os.MkdirAll(dir, 0o755); err != nil {
+				t.Fatal(err)
+			}
+			writeFeatureScreenshot(t, dir, name+".png", tt.Image())
+		}
 	}
+	tt.Key(ui.Cmd, ui.KeyK)
+	tt.Type("?req")
+	snapshot("help-requests")
+	tt.Key(0, ui.KeyEnter)
+	if !tt.HasText("Create order") || a.workbench.query != "#" {
+		t.Fatal("help did not switch to saved requests")
+	}
+	snapshot("requests")
+	tt.Type("zzzzzzz")
+	tt.Key(0, ui.KeyEnter)
+	if !a.workbench.paletteOpen || !tt.HasText(locales.NoMatchingCommandsRequestsOr()) || tt.HasText("Create order") {
+		t.Fatal("empty scope retained or activated a stale result")
+	}
+	snapshot("no-results")
 }
 
 // TestQuickAccessPrefixKeepsFuzzyContract checks that the prefix is not part

@@ -967,10 +967,11 @@ func (a *app) cookieUndoRow(t *ui.Theme) {
 	m := &a.cookieUI
 	ui.Show(seeing(func() bool { return m.undo != nil }), func() {
 		pending := m.undo
-		ui.Row().Style(style.Width(style.Fill), style.Gap(t.Space(uikit.SpaceS)), style.Align(style.Center), style.Padding(t.Space(uikit.SpaceS), t.Space(uikit.SpaceL)), style.Radius(uikit.RadiusInner), style.Background(uikit.P.Window), style.BorderWidth(uikit.HairlineWidth), style.BorderColor(uikit.P.Border)).Children(func() {
-			uikit.Caption(see(func() string { return locales.DeletedCookiesForDomain(pending.domain) })).Style(style.Grow(1), style.MinWidth(0), style.SingleLine(true))
+		uikit.TextActionRow(uikit.SpaceS, func() ui.Element {
+			return uikit.Caption(see(func() string { return locales.DeletedCookiesForDomain(pending.domain) }))
+		}, func() {
 			uikit.LinkButton(locales.Undo()).OnClick(act(a.undoCookieDomain))
-		})
+		}).Style(style.Padding(t.Space(uikit.SpaceS), t.Space(uikit.SpaceL)), style.Radius(uikit.RadiusInner), style.Background(uikit.P.Window), style.BorderWidth(uikit.HairlineWidth), style.BorderColor(uikit.P.Border))
 	})
 }
 
@@ -1006,14 +1007,12 @@ func (a *app) cookiesModal(t *ui.Theme) {
 			ui.Show(seeing(func() bool { return a.requestCookies().problemText() != "" }), func() {
 				uikit.ErrorText(see(func() string { return locales.CookieFileUnavailable(a.requestCookies().problemText()) }))
 			})
-			ui.Row().Style(style.Width(style.Fill), style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
-				uikit.Input(bound(&m.domainText)).Placeholder(locales.TypeADomainName()).Label(locales.Domain()).
-					Style(style.Grow(1), style.MinWidth(0)).
+			uikit.InputActionRow(bound(&m.domainText), func(in *ui.TextInputElement) {
+				in.Placeholder(locales.TypeADomainName()).Label(locales.Domain()).
 					AutoFocus().
 					OnChange(act(func() { m.domainProblem = "" }))
-				ui.Row().Style(style.NoShrink(true)).Disabled(see(func() bool { return strings.TrimSpace(m.domainText) == "" })).Children(func() {
-					uikit.LinkButton(locales.AddDomain(), plusIcon).OnClick(act(a.addCookieDomain))
-				})
+			}, func() {
+				uikit.LinkButton(locales.AddDomain(), plusIcon).Disabled(see(func() bool { return strings.TrimSpace(m.domainText) == "" })).OnClick(act(a.addCookieDomain))
 			})
 			ui.Show(seeing(func() bool { return m.domainProblem != "" }), func() {
 				uikit.ErrorText(see(func() string { return m.domainProblem }))
@@ -1045,9 +1044,10 @@ func (a *app) cookiesModal(t *ui.Theme) {
 					ui.ScrollView().Style(style.Grow(1), style.MinHeight(0), style.Gap(t.Space(uikit.SpaceL)), style.Padding(0, t.Space(uikit.SpaceXS))).Children(func() {
 						for _, group := range groups {
 							ui.Column().Key("cookie-domain:"+group.domain).Style(style.Width(style.Fill), style.Gap(t.Space(uikit.SpaceM)), style.Padding(t.Space(uikit.SpaceM), t.Space(uikit.SpaceL)), style.Radius(uikit.RadiusCard), style.Background(uikit.P.Window), style.BorderWidth(uikit.HairlineWidth), style.BorderColor(uikit.P.Border)).Children(func() {
-								ui.Row().Style(style.Width(style.Fill), style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
-									uikit.BodyStrong(group.domain).Style(style.SingleLine(true), style.Grow(1), style.MinWidth(0))
-									uikit.Meta(locales.CookieCount(len(group.items))).Style(style.NoShrink(true))
+								uikit.TextActionRow(uikit.SpaceM, func() ui.Element {
+									return uikit.BodyStrong(group.domain)
+								}, func() {
+									uikit.Meta(locales.CookieCount(len(group.items)))
 									uikit.RowIconButton(locales.ClearCookiesForDomain(group.domain), locales.ClearCookiesForDomain(group.domain), lucide.Trash()).
 										OnClick(act(func() { a.deleteCookieDomain(group.domain) }))
 								})

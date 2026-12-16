@@ -5,6 +5,7 @@ import (
 	"image/draw"
 	"net/http"
 	"os"
+	"runtime"
 	"strings"
 	"testing"
 	"time"
@@ -17,20 +18,128 @@ import (
 	"github.com/egoist/mygo/ui"
 )
 
-func TestPaletteLongPathPreservesKeycaps(t *testing.T) {
+func TestPaletteHeadingKeepsCommandFocus(t *testing.T) {
 	a := snapshotApp()
-	tt := newTester(t, a.view, 1280, 800)
+	a.workbench.rememberPalette("command:view.layout-right")
+	tt := newLayoutTester(t, a.view, 1280, 800)
 	tt.Key(ui.Cmd, ui.KeyK)
 	tt.Frame()
-	arrow, ok := tt.Find("↑")
-	if !ok {
-		t.Fatal("missing selection key")
+	if err := tt.Click(locales.RecentCommands()); err != nil {
+		t.Fatal(err)
 	}
-	a.flows[0].path = strings.Repeat("/long-path", 30)
-	step(tt)
-	if long, ok := tt.Find("↑"); !ok || long.X != arrow.X || long.W != arrow.W {
-		t.Fatalf("the capture path displaced the key hints: %+v → %+v", arrow, long)
+	tt.Frame()
+	if a.workbench.command != 1 {
+		t.Fatal("clicking Recent displaced its first command")
 	}
+	tt.Key(0, ui.KeyDown)
+	tt.Key(0, ui.KeyEnter)
+	tt.Frame()
+	if a.flowDrafts[a.flows[0].id] == nil {
+		t.Fatal("Down and Enter did not skip the Capture heading and open Edit request")
+	}
+}
+
+func TestPaletteLongPathPreservesKeycaps(t *testing.T) {
+	enter := "Enter"
+	if runtime.GOOS == "darwin" {
+		enter = "↩"
+	}
+	keys := [...]string{"↑", "↓", enter, "esc"}
+	footer := func(t *testing.T, tt *ui.Tester, frame *image.RGBA) [len(keys)]ui.Rect {
+		t.Helper()
+		// Find("esc") picks the search field's key. Use the clipped text
+		// bounds on the arrow's row to pick the footer copy instead.
+		arrow := layoutRect(t, tt, frame, "↑")
+		var rects [len(keys)]ui.Rect
+		for _, node := range tt.AccessAll() {
+			if node.Bounds.Y != arrow.Y {
+				continue
+			}
+			for i, key := range keys {
+				if node.Name == key {
+					rects[i] = node.Bounds
+				}
+			}
+		}
+		for i, r := range rects {
+			if r.W <= 0 || r.H <= 0 || i > 0 && r.X <= rects[i-1].X+rects[i-1].W {
+				t.Fatalf("%v: missing or overlapping %q: %+v", frame.Bounds(), keys[i], rects)
+			}
+		}
+		return rects
+	}
+	layoutSizes(t, func(t *testing.T, width, height float32) {
+		a := snapshotApp()
+		tt := newLayoutTester(t, a.view, width, height)
+		tt.Key(ui.Cmd, ui.KeyK)
+		tt.Frame()
+		before := tt.Image()
+		rects := footer(t, tt, before)
+		f := &a.flows[0]
+		f.path = strings.Repeat("/long-path", 30)
+		step(tt)
+		if !tt.HasText(locales.CaptureNumberMethodURL(f.id, f.method, f.path)) {
+			t.Fatal("long capture path did not reach the palette footer")
+		}
+		checkKeys := func() [len(keys)]ui.Rect {
+			t.Helper()
+			after := tt.Image()
+			long := footer(t, tt, after)
+			for i, r := range long {
+				if want, got := keycapInk(before, rects[i]), keycapInk(after, r); got < 4 || got != want {
+					t.Fatalf("key %q at %+v has %d ink pixels, short path had %d", keys[i], r, got, want)
+				}
+			}
+			return long
+		}
+		if long := checkKeys(); long != rects {
+			t.Fatalf("displaced keys: %+v → %+v", rects, long)
+		}
+		if width == mainWindowMinWidth {
+			return
+		}
+
+		// Keep the query open: typing would rebuild the results at the new size.
+		first := a.workbench.command
+		tt.Resize(mainWindowMinWidth, mainWindowMinHeight)
+		if small := checkKeys(); small[0].Y >= rects[0].Y {
+			t.Fatalf("footer did not move up: %+v → %+v", rects, small)
+		}
+		tt.Key(0, ui.KeyDown)
+		next := a.workbench.command
+		if next <= first {
+			t.Fatal("Down did not advance the selection after shrinking")
+		}
+		tt.Resize(width, height)
+		if restored := checkKeys(); restored != rects || a.workbench.command != next {
+			t.Fatalf("growing changed the footer or selection: %+v, row %d", restored, a.workbench.command)
+		}
+		tt.Key(0, ui.KeyUp)
+		if a.workbench.command != first {
+			t.Fatal("Up did not return to Edit request after growing")
+		}
+		tt.Key(0, ui.KeyEnter)
+		tt.Frame()
+		if tt.HasText(locales.FindCommand()) || a.flowDrafts[f.id] == nil {
+			t.Fatal("Enter did not open the selected capture for editing")
+		}
+	})
+}
+
+// Find sees even transparent text. Count contrasting pixels inside the
+// glyph box, away from the keycap's ring and shadow.
+func keycapInk(im *image.RGBA, r ui.Rect) int {
+	bg := im.RGBAAt(int(r.X)-1, int(r.Y+r.H/2))
+	n := 0
+	for y := int(r.Y) + 1; y < int(r.Y+r.H)-1; y++ {
+		for x := int(r.X); x < int(r.X+r.W); x++ {
+			c := im.RGBAAt(x, y)
+			if abs(int(c.R)-int(bg.R))+abs(int(c.G)-int(bg.G))+abs(int(c.B)-int(bg.B)) > 90 {
+				n++
+			}
+		}
+	}
+	return n
 }
 
 // TestPalettePanelsScreenshots captures in both themes: a

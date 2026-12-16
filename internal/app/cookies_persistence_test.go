@@ -558,13 +558,17 @@ func TestCookieManagerClearAllAsksFirst(t *testing.T) {
 func TestCookieManagerRejectsBadInput(t *testing.T) {
 	a := cookieTestApp(t, filepath.Join(t.TempDir(), "cookies.json"), true)
 	a.openCookies()
-	tt := newTester(t, a.view, 1200, 800)
+	tt := newLayoutTester(t, a.view, 1200, 800)
 	setLocale(t, tt, "en-US")
-	tt.Frame()
-	field, found := tt.Find(locales.Domain())
-	add, ok := tt.Find(locales.AddDomain())
-	if !found || !ok || field.W < add.W*2 || field.X+field.W >= add.X {
-		t.Fatalf("domain input must fill the space before Add domain: %+v %+v", field, add)
+	for _, size := range [][2]float32{{1200, 800}, {mainWindowMinWidth, mainWindowMinHeight}} {
+		tt.Resize(size[0], size[1])
+		tt.Frame()
+		frame := tt.Image()
+		field := layoutRect(t, tt, frame, locales.Domain())
+		add := layoutRect(t, tt, frame, locales.AddDomain())
+		if field.W < add.W*2 || field.X+field.W >= add.X || field.Y >= add.Y+add.H || add.Y >= field.Y+field.H {
+			t.Fatalf("%v: domain input must fill the space before Add domain: %+v %+v", size, field, add)
+		}
 	}
 
 	cookieManagerClick(t, tt, "Domain")

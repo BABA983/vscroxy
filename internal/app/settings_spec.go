@@ -13,6 +13,7 @@ import (
 	"maps"
 	"reflect"
 	"slices"
+	"strconv"
 
 	"github.com/baba983/vscroxy/internal/applog"
 	"github.com/baba983/vscroxy/internal/capture"
@@ -252,31 +253,39 @@ var settingsRegistry = []settingSpec{
 		id: "proxy.socks.enabled", section: settingsProxy,
 		title: locales.EnableSocks5Proxy, description: locales.OffByDefaultTheApp,
 		value: settingValue{get: func(a *app) any { return a.socksOn }, def: false,
-			set: func(a *app, _ any) { a.resetSOCKS(socksEntry{}) }},
+			set: func(a *app, v any) {
+				e := a.socksEntry()
+				e.on = v.(bool)
+				a.resetSOCKS(e)
+			}},
 	},
 	{
 		id: "proxy.socks.port", section: settingsProxy,
 		title: locales.Socks5Port, description: locales.BlankIsAutomaticAnOs,
 		value: settingValue{get: func(a *app) any { return a.socksPort }, def: 0,
-			set: func(a *app, _ any) { a.resetSOCKS(socksEntry{}) }},
+			set: func(a *app, v any) {
+				e := a.socksEntry()
+				e.port = v.(int)
+				a.resetSOCKS(e)
+			}},
 	},
 	{
 		id: "proxy.socks.auth", section: settingsProxy,
 		title: locales.Authentication, description: locales.RequireUsernameAndPassword,
 		value: settingValue{get: func(a *app) any { return a.socksAuth }, def: false,
-			set: func(a *app, _ any) { a.resetSOCKS(socksEntry{}) }},
+			set: resetSOCKSAuth},
 	},
 	{
 		id: "proxy.socks.username", section: settingsProxy,
 		title: locales.Socks5Username, description: locales.Username,
 		value: settingValue{get: func(a *app) any { return a.socksUsername }, def: "",
-			set: func(a *app, _ any) { a.resetSOCKS(socksEntry{}) }},
+			set: resetSOCKSAuth},
 	},
 	{
 		id: "proxy.socks.password", section: settingsProxy,
 		title: locales.Socks5Password, description: locales.Password, secret: true,
 		value: settingValue{get: func(a *app) any { return a.socksPassword }, def: "",
-			set: func(a *app, _ any) { a.resetSOCKS(socksEntry{}) }},
+			set: resetSOCKSAuth},
 	},
 	{
 		id: "proxy.reverseProxies", section: settingsProxy,
@@ -401,31 +410,36 @@ var settingsRegistry = []settingSpec{
 		id: "certificates.trustSystemRoots", section: settingsCertificates,
 		title: locales.TrustSystemRoots, description: locales.SettingTrustSystemRootsHint,
 		value: settingValue{get: func(a *app) any { return a.certificates.TrustsSystem() }, def: true,
-			set: func(a *app, _ any) { a.resetCertificates() }},
+			set: func(a *app, v any) { a.resetCertificates(func(e *certificateEditor) { e.trustSystem = v.(bool) }) }},
 	},
 	{
 		id: "certificates.signingCA", section: settingsCertificates,
 		title: locales.SigningCaCertificate, description: locales.SigningCaKeyHint, secret: true,
 		value: settingValue{get: func(a *app) any { return a.certificates.SigningCA }, def: (*certs.SigningCA)(nil),
-			set: func(a *app, _ any) { a.resetCertificates() }},
+			set: func(a *app, _ any) {
+				a.resetCertificates(func(e *certificateEditor) {
+					e.signingCert, e.signingKey, e.signingSubject = "", "", ""
+					e.signingSaved, e.signingClear = false, false
+				})
+			}},
 	},
 	{
 		id: "certificates.clients", section: settingsCertificates,
 		title: locales.ClientCertificates, description: locales.PresentedToAMatchingHost, secret: true,
 		value: settingValue{get: func(a *app) any { return a.certificates.Clients }, def: []certs.Client(nil),
-			set: func(a *app, _ any) { a.resetCertificates() }},
+			set: func(a *app, _ any) { a.resetCertificates(func(e *certificateEditor) { e.rows = nil }) }},
 	},
 	{
 		id: "certificates.servers", section: settingsCertificates,
 		title: locales.ServerCertificates, description: locales.ServerCertificatesHint, secret: true,
 		value: settingValue{get: func(a *app) any { return a.certificates.Servers }, def: []certs.Server(nil),
-			set: func(a *app, _ any) { a.resetCertificates() }},
+			set: func(a *app, _ any) { a.resetCertificates(func(e *certificateEditor) { e.serverRows = nil }) }},
 	},
 	{
 		id: "certificates.roots", section: settingsCertificates,
 		title: locales.TrustedRoots, description: locales.SettingTrustedRootsHint,
 		value: settingValue{get: func(a *app) any { return a.certificates.RootCAs }, def: []string(nil),
-			set: func(a *app, _ any) { a.resetCertificates() }},
+			set: func(a *app, _ any) { a.resetCertificates(func(e *certificateEditor) { e.roots = nil }) }},
 	},
 }
 
@@ -447,18 +461,33 @@ func (a *app) resetUpstream(change func(*upstream.Settings)) {
 	a.applyUpstreamSettings(cfg, secrets, locales.UpstreamSettingsSaved())
 }
 
-// resetSOCKS fills the editor's drafts with the default entry, saves through
+// Credentials are a pair. Never leave an unauthenticated listener running
+// when either half is cleared.
+func resetSOCKSAuth(a *app, _ any) {
+	a.resetSOCKS(socksEntry{port: a.socksPort})
+}
+
+// resetSOCKS fills the editor's drafts with the updated entry, saves through
 // saveSOCKS, then rebinds the live listener. Saving alone only changes the
 // next launch, which would leave a listener and its old credentials running.
 func (a *app) resetSOCKS(entry socksEntry) {
 	a.socksOnDraft, a.socksPortInput = entry.on, ""
+	if entry.port != 0 {
+		a.socksPortInput = strconv.Itoa(entry.port)
+	}
 	a.socksAuthDraft, a.socksUserDraft, a.socksPassDraft = entry.auth, entry.username, entry.password
 	if a.settingsPath != "" {
 		a.saveSOCKS()
+		if a.socksProblem != "" {
+			return
+		}
 	} else {
-		a.socksOn, a.socksPort, a.socksAuth = entry.on, 0, entry.auth
+		a.socksOn, a.socksPort, a.socksAuth = entry.on, entry.port, entry.auth
 		a.socksUsername, a.socksPassword = entry.username, entry.password
 		a.resetSOCKSDrafts()
+	}
+	if entry.on && !a.launchSOCKS.on {
+		return // a port reset must not start a listener pending restart
 	}
 	cfg, err := a.socksConfig()
 	if err != nil {
@@ -468,20 +497,28 @@ func (a *app) resetSOCKS(entry socksEntry) {
 	if a.srv != nil {
 		if err := a.srv.ApplySOCKS(cfg); err != nil {
 			a.fail(locales.Socks5(), err)
+			return
 		}
+		a.launchSOCKS = entry
 	}
 }
 
-// resetCertificates clears the certificate editor and saves it through
-// saveCertificates, which reloads the proxy and restores the generated CA.
-func (a *app) resetCertificates() {
+// Reset from saved rows, never from unrelated edits in the open draft.
+func (a *app) resetCertificates(change func(*certificateEditor)) {
 	e := &a.certificateUI
-	e.rows, e.roots = nil, nil
-	e.trustSystem = true
-	e.signingCert, e.signingKey, e.signingSubject = "", "", ""
-	e.signingSaved, e.signingClear, e.dirty = false, true, true
-	e.problem, a.certProblem = "", ""
+	draft := *e
+	e.loaded = false
+	e.load(a)
+	e.signingCert = "" // reuse the sealed signing key, not a new import
+	change(e)
 	a.saveCertificates()
+	if draft.dirty {
+		if e.problem == "" {
+			change(&draft)
+		}
+		draft.problem = e.problem
+		*e = draft
+	}
 }
 
 func settingByID(id string) (settingSpec, bool) {
@@ -517,6 +554,9 @@ func (a *app) resetSetting(id string) bool {
 		return false
 	}
 	spec.value.set(a, spec.value.def)
+	if spec.modified(a) {
+		return false
+	}
 	a.settingsGen++ // a reset can change a value without a persist write
 	a.bypassSettingsSave()
 	if err := a.persistSettings(); err != nil {

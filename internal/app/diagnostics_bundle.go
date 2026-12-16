@@ -29,12 +29,8 @@ import (
 	"github.com/egoist/mygo/ui"
 )
 
-const (
-	// diagnosticsLogBytes is how much of each recent log file goes in.
-	diagnosticsLogBytes = 256 << 10
-	// diagnosticsLogFiles is how many of the newest log files go in.
-	diagnosticsLogFiles = 2
-)
+// diagnosticsLogBytes is how much of each recent log file goes in.
+const diagnosticsLogBytes = 256 << 10
 
 // diagnosticSettings is the allowlist of settings a bundle carries: values
 // that describe the setup, never paths, hostnames, usernames or secrets.
@@ -71,6 +67,16 @@ type diagnosticCounts struct {
 
 func (a *app) diagnosticSettings() diagnosticSettings {
 	s := a.currentSettings()
+	// Hand-edited settings can contain arbitrary strings even in enum fields.
+	if !slices.Contains(languages, s.Language) {
+		s.Language = ""
+	}
+	if s.Appearance != "light" && s.Appearance != "dark" {
+		s.Appearance = ""
+	}
+	if s.InspectorLayout != "bottom" && s.InspectorLayout != "right" {
+		s.InspectorLayout = ""
+	}
 	return diagnosticSettings{
 		Version:           version.String(),
 		Platform:          version.Platform(),
@@ -160,10 +166,12 @@ func (a *app) diagnosticsReport(t *ui.Theme, target *url.URL) []byte {
 		case checkFail:
 			state = "fail"
 		}
-		fmt.Fprintf(&b, "%d. %s: %s — %s\n", i+1, check.title, state, cmp.Or(check.report, check.result))
-		for _, detail := range check.detail {
-			fmt.Fprintf(&b, "   %s\n", detail)
+		// The onscreen result and details can include OS errors and local paths.
+		fmt.Fprintf(&b, "%d. %s: %s", i+1, check.title, state)
+		if check.report != "" {
+			fmt.Fprintf(&b, " — %s", check.report)
 		}
+		b.WriteByte('\n')
 	}
 	return []byte(b.String())
 }
@@ -180,36 +188,20 @@ func (a *app) recentLogs() []recentLog {
 		return nil
 	}
 	dir := filepath.Join(filepath.Dir(a.settingsPath), "logs")
-	entries, err := os.ReadDir(dir)
-	if err != nil {
-		return nil
-	}
-	type file struct {
-		name string
-		at   time.Time
-	}
-	var files []file
-	for _, entry := range entries {
-		if entry.IsDir() || !strings.HasPrefix(entry.Name(), brand.LogName) {
-			continue
-		}
-		info, err := entry.Info()
-		if err != nil {
-			continue
-		}
-		files = append(files, file{entry.Name(), info.ModTime()})
-	}
-	slices.SortFunc(files, func(x, y file) int { return y.at.Compare(x.at) })
-	if len(files) > diagnosticsLogFiles {
-		files = files[:diagnosticsLogFiles]
-	}
 	var logs []recentLog
-	for _, f := range files {
-		data, err := tailFile(filepath.Join(dir, f.name), diagnosticsLogBytes)
+	// applog rotates the current file to .1. Never pick up other files
+	// that happen to share the prefix, or follow links to unrelated data.
+	for _, name := range []string{brand.LogName, brand.LogName + ".1"} {
+		path := filepath.Join(dir, name)
+		info, err := os.Lstat(path)
+		if err != nil || !info.Mode().IsRegular() {
+			continue
+		}
+		data, err := tailFile(path, diagnosticsLogBytes)
 		if err != nil {
 			continue
 		}
-		logs = append(logs, recentLog{f.name, data})
+		logs = append(logs, recentLog{name, data})
 	}
 	return logs
 }

@@ -20,35 +20,38 @@ import (
 )
 
 func TestNarrowTimingPreviewOpensTheSameTrace(t *testing.T) {
-	a := workspaceApp()
-	snapshotTiming(a)
-	a.workbench.focused = false
-	a.inspect.tab[1] = resViewBody
-	tt := newTester(t, a.view, 1280, 800)
-	step(tt)
-	label := locales.ResponseTimeValue("300 ms")
-	r, ok := tt.Find(label)
-	if !ok || !tt.HasText("Response pane: Timing") {
-		t.Fatal(tt.Texts())
-	}
-	tt.MoveTo(ui.Point{X: r.X + r.W/2, Y: r.Y + r.H/2})
-	tt.Advance(time.Second)
-	if !tt.HasText("Wait for first byte · 58%") || tt.HasText("Timing waterfall") {
-		t.Fatal(tt.Texts())
-	}
-	note, hasNote := tt.Find(locales.TimingPhasesMayOverlap())
-	hint, hasHint := tt.Find(locales.TimingInspect())
-	if !hasNote || !hasHint || hint.Y-(note.Y+note.H) < 4 {
-		t.Fatalf("duration hint needs space below note: %+v %+v", note, hint)
-	}
-	if err := tt.Click(label); err != nil {
-		t.Fatal(err)
-	}
-	tt.MoveTo(ui.Point{})
-	step(tt)
-	if !tt.HasText("Timing waterfall") || !tt.HasText("Wait for first byte · 58%") {
-		t.Fatal(tt.Texts())
-	}
+	layoutSizes(t, func(t *testing.T, width, height float32) {
+		a := workspaceApp()
+		snapshotTiming(a)
+		a.workbench.focused = false
+		a.inspect.tab[1] = resViewBody
+		tt := newLayoutTester(t, a.view, width, height)
+		step(tt)
+		label := locales.ResponseTimeValue("300 ms")
+		r, ok := tt.Find(label)
+		if !ok || !tt.HasText("Response pane: Timing") {
+			t.Fatal(tt.Texts())
+		}
+		tt.MoveTo(ui.Point{X: r.X + r.W/2, Y: r.Y + r.H/2})
+		tt.Advance(time.Second)
+		if !tt.HasText("Wait for first byte · 58%") || tt.HasText("Timing waterfall") {
+			t.Fatal(tt.Texts())
+		}
+		frame := tt.Image()
+		note := layoutRect(t, tt, frame, locales.TimingPhasesMayOverlap())
+		hint := layoutRect(t, tt, frame, locales.TimingInspect())
+		if hint.Y-(note.Y+note.H) < 4 {
+			t.Fatalf("duration hint needs space below note: %+v %+v", note, hint)
+		}
+		if err := tt.Click(label); err != nil {
+			t.Fatal(err)
+		}
+		tt.MoveTo(ui.Point{})
+		step(tt)
+		if !tt.HasText("Timing waterfall") || !tt.HasText("Wait for first byte · 58%") {
+			t.Fatal(tt.Texts())
+		}
+	})
 }
 
 func TestTimingWaterfallUsesOffsetsAndPreservesEvidence(t *testing.T) {

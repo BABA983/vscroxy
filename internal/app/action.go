@@ -285,7 +285,7 @@ func altGrChord(mods ui.Modifiers, goos string) bool {
 // textOwnsShortcut says one key belongs to the focused text field or editor,
 // for either an explicitly text-owned command or a Windows AltGr chord.
 func textOwnsShortcut(x action, key shortcut, takesText bool, goos string) bool {
-	return takesText && (x.textOwned || altGrChord(key.mods, goos))
+	return textOwnsKey(x, takesText) || takesText && altGrChord(key.mods, goos)
 }
 
 // nativeAccelerator is the menu bar's keyboard shortcut for x. A text-owned
@@ -307,22 +307,62 @@ func (a *app) runAction(id string) {
 	}
 }
 
-// runShortcutKey runs the first enabled command bound to key, in registry
-// order, as the window's dispatcher did: one key never runs two handlers.
-func (a *app) runShortcutKey(key shortcut) {
-	takesText := ui.Current().FocusTakesText()
-	for _, x := range a.actions() {
-		if !x.enabled || x.run == nil || x.shortcut != key && x.altShortcut != key {
+// shortcutDecision is safe to inspect locally. Keep the key, target, dynamic
+// label and executable closure out of it. There is no event history.
+type shortcutDecision struct {
+	id, owner, reason string
+	alternate         bool
+}
+
+// resolveShortcut returns the handler separately so dispatch never looks up
+// the winner again by id (grouped actions can share one). If none can run,
+// explain the first matching binding in registry order.
+func resolveShortcut(actions []action, key shortcut, takesText bool, goos string) (shortcutDecision, func()) {
+	var match *action
+	for i := range actions {
+		x := &actions[i]
+		if key.key == 0 || x.shortcut != key && x.altShortcut != key {
 			continue
 		}
-		// A field or editor owns these keys while it takes text, including
-		// a Windows AltGr chord: the command stays in the menus and the
-		// palette, but the key is the field's.
-		if textOwnsShortcut(x, key, takesText, runtime.GOOS) {
-			return
+		if x.enabled && x.run != nil {
+			match = x
+			break
 		}
-		act(x.run)()
-		return
+		if match == nil {
+			match = x
+		}
+	}
+	if match == nil {
+		return shortcutDecision{owner: "unbound"}, nil
+	}
+	d := match.commandDecision()
+	d.alternate = match.shortcut != key
+	if textOwnsShortcut(*match, key, takesText, goos) {
+		d.owner, d.reason = "text", "text-owned binding"
+		if !match.textOwned {
+			d.reason = "Windows AltGr"
+		}
+	}
+	if d.owner == "command" {
+		return d, match.run
+	}
+	return d, nil
+}
+
+func (x action) commandDecision() shortcutDecision {
+	if !x.enabled {
+		return shortcutDecision{id: x.id, owner: "disabled", reason: x.why()}
+	}
+	if x.run == nil {
+		return shortcutDecision{id: x.id, owner: "disabled", reason: "no handler"}
+	}
+	return shortcutDecision{id: x.id, owner: "command"}
+}
+
+func (a *app) runShortcutKey(key shortcut) {
+	_, run := resolveShortcut(a.actions(), key, ui.Current().FocusTakesText(), runtime.GOOS)
+	if run != nil {
+		act(run)()
 	}
 }
 
@@ -343,33 +383,49 @@ func (a *app) actionShortcuts() {
 	}
 }
 
+// MyGo holds window shortcuts behind a modal. Only native callbacks need
+// the content check: a window key can arrive with no focused element.
+func (a *app) nativeMenuDecision(x action) shortcutDecision {
+	if a.page == pageSettings && a.toolsOpen {
+		if x.id == "request.save" {
+			if _, ok := a.profileToSave(); ok {
+				return shortcutDecision{id: x.id, owner: "tool"}
+			}
+		}
+		return shortcutDecision{id: x.id, owner: "disabled", reason: "tool in front"}
+	}
+	if !a.workbench.content.FocusWithin() {
+		return shortcutDecision{id: x.id, owner: "outside-content", reason: "focus outside main content"}
+	}
+	return x.commandDecision()
+}
+
 // Native menu callbacks enter the next build, rather than retaining a Context
 // or invoking commands behind a modal. Modal focus is outside content.
 func (a *app) nativeMenuActions() {
 	// It runs before a tick, also one a test starts outside the window.
 	c := a.uiContext.Load()
-	if c == nil {
+	w := &a.workbench
+	if c == nil || !w.content.Valid() {
 		return
 	}
-	w := &a.workbench
 	pending := w.menuAction
 	w.menuAction = ""
-	_, toolsSave := a.profileToSave()
+	takesText := c.FocusTakesText()
 	for _, x := range a.actions() {
-		available := x.enabled && w.content.FocusWithin()
-		if a.page == pageSettings && a.toolsOpen {
-			// A tool in front has one menu command of its own: Save.
-			available = x.id == "request.save" && toolsSave
+		item := w.menuItems[x.id]
+		if item == nil {
+			continue
 		}
-		if item := w.menuItems[x.id]; item != nil {
-			if item.IsEnabled() != available {
-				item.SetEnabled(available)
-			}
-			if accel := nativeAccelerator(x, c.FocusTakesText()); item.Accelerator != accel {
-				item.SetAccelerator(accel)
-			}
+		decision := a.nativeMenuDecision(x)
+		available := decision.owner == "command" || decision.owner == "tool"
+		if item.IsEnabled() != available {
+			item.SetEnabled(available)
 		}
-		if pending == x.id && available {
+		if accel := nativeAccelerator(x, takesText); item.Accelerator != accel {
+			item.SetAccelerator(accel)
+		}
+		if pending == x.id && decision.owner == "command" {
 			x.run()
 			a.invalidate()
 		}

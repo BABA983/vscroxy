@@ -57,11 +57,7 @@ func ProgressBar[V ui.FloatValue](value V, label string) ui.Element {
 		// flat where the rest of the track begins.
 		painter.FillRadii(part, [4]float32{r.H / 2, 0, 0, r.H / 2}, fill)
 	})
-	// A drawing follows nothing it reads: paint again as the value moves.
-	ui.Effect(func() {
-		read()
-		bar.Repaint()
-	})
+	// MyGo's progress binding already repaints the bar when its value changes.
 	return bar
 }
 

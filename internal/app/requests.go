@@ -34,8 +34,11 @@ import (
 // requestDocument owns both the editable draft and the last send. Neither is
 // borrowed from the selected capture row or another request tab.
 type requestDocument struct {
-	id       int
-	debugKey string
+	id       int    // Tab identity within this window, including Reopen.
+	debugKey string // Working copy identity across checkpoints and sends.
+	assetID  string // Library identity, assigned on first save.
+	savedKey string
+	baseline savedRequest
 	// The retained run shown read-only in place of the response (0 for the
 	// document's own response), its reader, and the runs list's filters.
 	historyPick       int
@@ -43,9 +46,6 @@ type requestDocument struct {
 	historyStatus     string
 	historySource     string
 	origin            *debugSource
-	assetID           string
-	savedKey          string
-	baseline          savedRequest
 	sourceFlow        int
 	experimentID      int
 	source            *flow
@@ -255,6 +255,31 @@ type requestResult struct {
 	experiment  *experimentRecord
 }
 
+// The protocol editors mutate rows in place. Neither the library on load nor
+// a baseline, send or checkpoint on read may share those rows with the editor.
+func (r *savedRequest) cloneEditorRows() {
+	r.GRPC.Messages = slices.Clone(r.GRPC.Messages)
+	r.SocketIO.Messages = slices.Clone(r.SocketIO.Messages)
+	r.MCP.Env = slices.Clone(r.MCP.Env)
+	m := &r.MQTT
+	m.Properties.UserProperties = slices.Clone(m.Properties.UserProperties)
+	m.Will.Properties.UserProperties = slices.Clone(m.Will.Properties.UserProperties)
+	m.Topics = slices.Clone(m.Topics)
+	for i := range m.Topics {
+		m.Topics[i].UserProperties = slices.Clone(m.Topics[i].UserProperties)
+	}
+	m.Messages = slices.Clone(m.Messages)
+	for i := range m.Messages {
+		p := &m.Messages[i].Properties
+		p.UserProperties = slices.Clone(p.UserProperties)
+	}
+	if r.Checks.Snapshot != nil {
+		s := *r.Checks.Snapshot
+		s.Vary = slices.Clone(s.Vary)
+		r.Checks.Snapshot = &s
+	}
+}
+
 func (d *requestDocument) value() savedRequest {
 	r := savedRequest{
 		ID: d.assetID, Source: d.origin,
@@ -278,6 +303,7 @@ func (d *requestDocument) value() savedRequest {
 	if r.BodyMode == "Raw" {
 		r.BodyMode = ""
 	}
+	r.cloneEditorRows()
 	return r
 }
 
@@ -297,6 +323,29 @@ func (d *requestDocument) changedSinceSend() bool {
 }
 
 func (d *requestDocument) dirty() bool { return !reflect.DeepEqual(d.value(), d.baseline) }
+
+func (d *requestDocument) matchesDraft(key string) bool {
+	return key != "" && d.debugKey == key
+}
+
+// Prefer an exact working copy over the library tab. A recovered conflict
+// can already be detached. A name-based in-memory key is not an asset ID.
+func (a *app) findWorkingCopy(key, savedKey string) *requestDocument {
+	var saved *requestDocument
+	for _, d := range a.documents {
+		if d.matchesDraft(key) {
+			return d
+		}
+		if savedKey != "" && d.savedKey == savedKey && d.assetID != "" {
+			saved = d
+		}
+	}
+	return saved
+}
+
+func (d *requestDocument) detachAsset() {
+	d.savedKey, d.assetID = "", ""
+}
 
 func (d *requestDocument) cancelSend() {
 	if d.composeWaiting && d.sendCancel != nil && !d.sendCancelling {
@@ -355,6 +404,14 @@ func (a *app) newDocument(r savedRequest, key string) *requestDocument {
 // load puts r in the editor; a key says it is that saved asset, which is
 // then the baseline its unsaved changes are measured against.
 func (d *requestDocument) load(a *app, r savedRequest, key string) {
+	d.loadFields(a, r, key)
+	if key != "" {
+		d.baseline = d.value()
+	}
+}
+
+// An edit or checkpoint supplies its own baseline, unlike a library load.
+func (d *requestDocument) loadFields(a *app, r savedRequest, key string) {
 	d.structured.stop()
 	if d.grpcUI != nil {
 		d.grpcUI.stop()
@@ -393,6 +450,7 @@ func (d *requestDocument) load(a *app, r savedRequest, key string) {
 		d.responseB64 = base64BodyCache{}
 		d.responseImageBody, d.responseImageBmp, d.responseImageErr = "", nil, ""
 	}
+	r.cloneEditorRows()
 	d.savedKey, d.assetID = key, r.ID
 	d.composeName, d.composeCollection = r.Name, r.Collection
 	d.composeMethod, d.composeURL = cmp.Or(r.Method, "GET"), r.URL
@@ -446,9 +504,12 @@ func (d *requestDocument) load(a *app, r savedRequest, key string) {
 	d.auth.Type = cmp.Or(d.auth.Type, "None")
 	d.auth.Location = cmp.Or(d.auth.Location, "Header")
 	d.setDebugSource(r.Source)
-	if key != "" {
-		d.baseline = d.value()
-	}
+}
+
+// Replacing the editor contents is an edit, even on a saved request.
+func (d *requestDocument) replaceDraft(a *app, r savedRequest) {
+	d.loadFields(a, r, d.savedKey)
+	d.composeTab = composeTabFor(r)
 }
 
 // A request pane's views. The row fills from requestPaneViews' order, keeping
@@ -598,7 +659,7 @@ func (a *app) forgetDocument(d *requestDocument) {
 	a.documents = slices.Delete(a.documents, at, at+1)
 	id := requestTabID(d)
 	delete(a.tabDocuments, id)
-	if d.sourceFlow != 0 {
+	if a.flowDrafts[d.sourceFlow] == d {
 		delete(a.flowDrafts, d.sourceFlow)
 	}
 	delete(a.capturedRows, d.debugKey)
@@ -1428,8 +1489,7 @@ func (a *app) applyComposeTemplate(d *requestDocument, kind composeTemplate) {
 	r.Headers, r.HeaderList = t.Headers, nil
 	r.Body, r.BodyMode, r.BodyFile = t.Body, t.BodyMode, ""
 	r.Form = slices.Clone(t.Form)
-	d.load(a, r, d.savedKey)
-	d.composeTab = composeTabFor(r)
+	d.replaceDraft(a, r)
 }
 
 // fillDraftFromCurl puts a parsed cURL command in the draft, as pasting one
@@ -1447,8 +1507,7 @@ func (a *app) fillDraftFromCurl(d *requestDocument, r request.Request) {
 	next.Form = slices.Clone(r.Form)
 	next.Auth = r.Auth
 	next.Settings = r.Settings
-	d.load(a, next, d.savedKey)
-	d.composeTab = composeTabFor(next)
+	d.replaceDraft(a, next)
 }
 
 // pasteCurlIntoDraft reads the clipboard and fills the draft with what the

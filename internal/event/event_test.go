@@ -42,18 +42,20 @@ func TestEmitterDeliversAndUnsubscribes(t *testing.T) {
 
 func TestEmitterDispose(t *testing.T) {
 	var e event.Emitter[string]
-	called := false
-	subscription := e.Event(func(string) { called = true })
+	var got []string
+	listen := func(value string) { got = append(got, value) }
+	subscription := e.Event(listen)
+	defer subscription.Dispose()
+	e.Fire("live")
 	e.Dispose()
-	subscription.Dispose()
 	e.Fire("too late")
-	if called {
-		t.Fatal("a disposed emitter fired")
+	if e.HasListeners() || !slices.Equal(got, []string{"live"}) {
+		t.Fatalf("after emitter disposal: delivered = %v, listeners = %t", got, e.HasListeners())
 	}
-	late := e.Event(func(string) { called = true })
-	late.Dispose()
+	late := e.Event(listen)
+	defer late.Dispose()
 	e.Fire("still too late")
-	if called {
-		t.Fatal("a listener registered after dispose ran")
+	if e.HasListeners() || !slices.Equal(got, []string{"live"}) {
+		t.Fatalf("after late registration: delivered = %v, listeners = %t", got, e.HasListeners())
 	}
 }

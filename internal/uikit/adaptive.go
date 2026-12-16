@@ -34,9 +34,25 @@ func Bool[V ui.BoolValue](v V) func() bool {
 		return x.Get
 	case *ui.Memo[bool]:
 		return x.Get
+	case *ui.Async[bool]:
+		return x.Get
 	}
 	b := reflect.ValueOf(v).Bool()
 	return func() bool { return b }
+}
+
+// paintBool keeps a custom drawing current without watching a literal.
+func paintBool[V ui.BoolValue](el ui.Element, v V) func() bool {
+	read := Bool(v)
+	if reflect.ValueOf(v).Kind() == reflect.Bool {
+		return read
+	}
+	var current bool
+	ui.Watch(read, func(value, _ bool) {
+		current = value
+		el.Repaint()
+	})
+	return func() bool { return current }
 }
 
 // String reads a StringValue as Bool reads a BoolValue.

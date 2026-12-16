@@ -1282,7 +1282,7 @@ func newApp() *app {
 	// The Playground's server starts with the rest of the after-first-frame
 	// work: the window is up, and tests that build an app without a native
 	// main loop do not leave a listener behind.
-	a.startup.add(startupAfterFirstFrame, "", func() { a.startPlaygroundForLoadedLibrary() })
+	a.startup.register(startupAfterFirstFrame, startupStep{id: "playground.startServer", run: a.startPlaygroundForLoadedLibrary})
 	markStartup(markRequestAssetsLoaded)
 	a.loadCookies()
 	markStartup(markCookiesLoaded)
@@ -2321,8 +2321,7 @@ func (a *app) choosePicked() {
 	if !ok || a.chosen.Has(f.id) {
 		return
 	}
-	a.chosen.Clear()
-	a.chosen.Add(f.id)
+	a.chosen.Replace(f.id)
 }
 
 // previousResponse is the last response for the same method and URL, the
@@ -2450,10 +2449,6 @@ func (a *app) view() {
 	// The clock's work belongs to the app this window shows, also when a
 	// test builds the app without newApp.
 	beforeTick = a.beforeTick
-	// The first build sees the model as a tick would leave it: what was
-	// set before the window was made (a tab to open, a page to show) is
-	// settled as every change of it is. It is read once, on purpose.
-	ui.Untrack(func() struct{} { a.beforeTick(); return struct{}{} })
 	// A table changes the chosen rows itself, without a handler of ours, and
 	// what the actions allow follows them, so a change to the set ticks the
 	// model. The set is followed again whenever the model swaps it.
@@ -2466,11 +2461,15 @@ func (a *app) view() {
 		slices.Sort(keys)
 		return chosenRows{a.chosen, keys}
 	}), func(_, prev chosenRows) {
+		if prev.set == nil {
+			// Settle the initial selection before building the table. Like a
+			// row click, this can write the set, so it belongs in apply.
+			a.beforeTick()
+			return
+		}
 		// Posted, not ticked here: the set may change halfway through a
 		// change of the model, as rows are deleted.
-		if prev.set != nil {
-			a.invalidate()
-		}
+		a.invalidate()
 	}, func(x, y chosenRows) bool {
 		return x.set == y.set && slices.Equal(x.keys, y.keys)
 	})
@@ -5575,11 +5574,11 @@ func Run() error {
 	// taskbar) read it from the binary instead. Setting it costs a native
 	// round trip and the first frame does not need it, so it belongs to the
 	// phase that runs after the window has drawn.
-	a.startup.add(startupAfterFirstFrame, markDockIconDone, func() {
+	a.startup.register(startupAfterFirstFrame, startupStep{id: "shell.setDockIcon", mark: markDockIconDone, run: func() {
 		if err := mygo.App.Dock.SetIcon(iconPNG); err != nil && runtime.GOOS == "darwin" {
 			applog.For("app").Warn("dock icon", "err", err)
 		}
-	})
+	}})
 	markStartup(markRunSetupDone)
 	mygo.App.WhenReady(func() {
 		markStartup(markAppReady)

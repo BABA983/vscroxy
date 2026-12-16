@@ -163,23 +163,27 @@ type paletteQuery struct {
 	text  string
 }
 
+// Registration order is the initial help order. Resolve labels only when
+// rendering help so switching languages never leaves stale text behind.
+var paletteProviders = []struct {
+	prefix        string
+	scope         paletteScope
+	title, detail func() string
+}{
+	{">", paletteCommandsOnly, locales.QuickAccessCommands, locales.QuickAccessRunACommand},
+	{"#", paletteRequestsOnly, locales.QuickAccessRequests, locales.QuickAccessOpenASavedRequest},
+	{"$", paletteConfigOnly, locales.QuickAccessEnvironmentsAndVariables, locales.QuickAccessEditAnEnvironmentOrVariable},
+	{"?", paletteHelp, locales.QuickAccessQuickAccess, locales.QuickAccessShowThesePrefixes},
+}
+
 func splitPaletteQuery(query string) paletteQuery {
 	q := strings.TrimSpace(query)
-	if q == "" {
-		return paletteQuery{}
+	for _, provider := range paletteProviders {
+		if text, ok := strings.CutPrefix(q, provider.prefix); ok {
+			return paletteQuery{provider.scope, strings.TrimSpace(text)}
+		}
 	}
-	switch q[0] {
-	case '>':
-		return paletteQuery{paletteCommandsOnly, strings.TrimSpace(q[1:])}
-	case '#':
-		return paletteQuery{paletteRequestsOnly, strings.TrimSpace(q[1:])}
-	case '$':
-		return paletteQuery{paletteConfigOnly, strings.TrimSpace(q[1:])}
-	case '?':
-		return paletteQuery{paletteHelp, strings.TrimSpace(q[1:])}
-	default:
-		return paletteQuery{text: q}
-	}
+	return paletteQuery{text: q}
 }
 
 // paletteScoreItem is the fuzzy accessor for one candidate's label and
@@ -693,27 +697,9 @@ func (a *app) paletteMergeFinalize(assets paletteAssetResult, commands []palette
 	return out
 }
 
-// paletteHelpItems are the quick-access prefixes, in the order VS Code lists
-// its providers. Choosing one fills the field with the prefix rather than
-// running a command, leaving the rest of the query to the reader. They are
-// built on use, so the app's language is read when the palette renders.
-func paletteHelpItems() []struct {
-	prefix, label, detail string
-} {
-	return []struct {
-		prefix, label, detail string
-	}{
-		{">", ">  " + locales.QuickAccessCommands(), locales.QuickAccessRunACommand()},
-		{"#", "#  " + locales.QuickAccessRequests(), locales.QuickAccessOpenASavedRequest()},
-		{"$", "$  " + locales.QuickAccessEnvironmentsAndVariables(), locales.QuickAccessEditAnEnvironmentOrVariable()},
-		{"?", "?  " + locales.QuickAccessQuickAccess(), locales.QuickAccessShowThesePrefixes()},
-	}
-}
-
 func (a *app) paletteHelp(q paletteQuery) paletteSearch {
 	prepared := fuzzy.PrepareQuery(q.text)
 	cache := fuzzy.NewFuzzyScorerCache()
-	items := paletteHelpItems()
 	ranks := a.workbench.paletteHistoryRanks()
 	if prepared.Normalized == "" {
 		// Equal standing scores would sort by label length; VS Code lists
@@ -721,37 +707,26 @@ func (a *app) paletteHelp(q paletteQuery) paletteSearch {
 		if ranks == nil {
 			ranks = make(map[string]int)
 		}
-		for i, item := range items {
+		base := len(ranks)
+		for i, item := range paletteProviders {
 			if _, used := ranks["help:"+item.prefix]; !used {
-				ranks["help:"+item.prefix] = i
+				ranks["help:"+item.prefix] = base + i
 			}
 		}
 	}
-	candidates := make([]paletteCandidate, 0, len(items))
-	for _, item := range items {
-		c := paletteCandidateFor(item.label, item.detail, "", "help:"+item.prefix, prepared, cache)
-		c.kind, c.resource = paletteRunAction, false
+	candidates := make([]paletteCandidate, 0, len(paletteProviders))
+	for _, item := range paletteProviders {
+		c := paletteCandidateFor(item.prefix+"  "+item.title(), item.detail(), "", "help:"+item.prefix, prepared, cache)
+		c.kind = paletteRunAction
+		c.action.run = func() {
+			// runPalette closes ordinary commands. Help continues in the same field.
+			w := &a.workbench
+			w.paletteOpen, w.query, w.command = true, item.prefix, 0
+		}
 		candidates = append(candidates, c)
 	}
 	sortPaletteCandidates(candidates, ranks, prepared)
-	var result paletteSearch
-	for _, c := range candidates {
-		if c.score == 0 {
-			continue
-		}
-		prefix, _ := strings.CutPrefix(c.key, "help:")
-		entry := c.entry(a)
-		remember := entry.run
-		entry.run = func() {
-			if remember != nil {
-				remember()
-			}
-			w := &a.workbench
-			w.query, w.command = prefix, 0
-		}
-		result.entries = append(result.entries, entry)
-	}
-	return result
+	return a.paletteFinalize(candidates)
 }
 
 // paletteRankedResults ranks commands and saved entries together. An

@@ -8,12 +8,14 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
 	"github.com/baba983/vscroxy/internal/capture"
 	"github.com/baba983/vscroxy/internal/certs"
 	"github.com/baba983/vscroxy/internal/datadir"
+	"github.com/baba983/vscroxy/internal/testcert"
 	"github.com/baba983/vscroxy/internal/upstream"
 	"github.com/baba983/vscroxy/locales"
 	"github.com/egoist/mygo/i18n"
@@ -41,6 +43,36 @@ func hitIDs(hits []settingsSearchHit) []string {
 		ids = append(ids, hit.entry.spec.id)
 	}
 	return ids
+}
+
+func TestSettingsRegistrySearchAndReveal(t *testing.T) {
+	for _, tag := range []string{"en", "zh-Hans"} {
+		t.Run(tag, func(t *testing.T) {
+			useMessagesLocale(t, tag)
+			a := settingsTestApp()
+			seen := map[string]bool{}
+			for _, spec := range settingSpecs() {
+				if spec.id == "" || seen[spec.id] || spec.section.title() == "" || spec.value.set == nil || spec.value.get == nil {
+					t.Fatalf("invalid or duplicate setting %q", spec.id)
+				}
+				seen[spec.id] = true
+				ids := hitIDs(settingsFind(a, spec.id))
+				if len(ids) == 0 || ids[0] != spec.id {
+					t.Errorf("%s found %v", spec.id, ids)
+				}
+				for _, text := range []string{spec.title(), spec.description()} {
+					if text == "" || !slices.Contains(hitIDs(settingsFind(a, text)), spec.id) {
+						t.Errorf("%s missing for %q", spec.id, text)
+					}
+				}
+				a.settingsOpen, a.settingsQuery, a.settingsTab = false, spec.id, -1
+				a.revealSetting(spec.id)
+				if !a.settingsOpen || a.settingsQuery != "" || a.settingsTab != int(spec.section) || a.settingsChoice != spec.section.id() {
+					t.Errorf("%s did not reveal its section", spec.id)
+				}
+			}
+		})
+	}
 }
 
 func TestSettingsSearchFindsDescriptionAndIDInBothLanguages(t *testing.T) {
@@ -278,6 +310,59 @@ func TestResetSOCKSStopsTheListener(t *testing.T) {
 	}
 	if !srv.Running() {
 		t.Fatal("resetting SOCKS also stopped the HTTP proxy")
+	}
+	if a.launchSOCKS != a.socksEntry() || !a.socksAuth {
+		t.Fatal("listener reset left a restart pending or removed authentication")
+	}
+	a.socksOn, a.socksPort = true, 9876
+	if !a.resetSetting("proxy.socks.port") || srv.SOCKSAddr() != "" {
+		t.Fatal("port reset started a listener pending restart")
+	}
+}
+
+func TestSettingsResetPreservesSiblingValues(t *testing.T) {
+	a := settingsTestApp()
+	dir := t.TempDir()
+	a.settingsPath = filepath.Join(dir, "settings.json")
+	a.socksOn, a.socksPort, a.socksAuth = true, 9876, true
+	a.socksUsername, a.socksPassword = "alice", "example"
+	before := a.socksEntry()
+	before.port = 0
+	if !a.resetSetting("proxy.socks.port") || a.socksEntry() != before || a.socksDraft() != before {
+		t.Fatal("port reset changed SOCKS authentication or listener state")
+	}
+	a.socksPort = 9876
+	if !a.resetSetting("proxy.socks.password") || a.socksEntry() != (socksEntry{port: 9876}) {
+		t.Fatal("credential reset must stop SOCKS and keep the configured port")
+	}
+	root := testcert.NewCA(t).WritePEM(t, dir)
+	a.certificates.RootCAs = []string{root}
+	a.certificates.TrustSystemRoots = new(false)
+	a.certificates.Servers = []certs.Server{{ID: "remove", Host: "example.org"}}
+	a.certificates.Secrets = map[string]string{"remove": "example"}
+	a.certificateUI.load(a)
+	a.certificateUI.dirty = true
+	a.certificateUI.roots[0].Path = "unsaved.pem"
+	if !a.resetSetting("certificates.servers") || len(a.certificates.Servers) != 0 || len(a.certificates.Secrets) != 0 ||
+		a.certificates.TrustsSystem() || !slices.Equal(a.certificates.RootCAs, []string{root}) {
+		t.Fatal("server reset failed to remove only the server and its passphrase")
+	}
+	if len(a.certificateUI.serverRows) != 0 || len(a.certificateUI.roots) != 1 || a.certificateUI.roots[0].Path != "unsaved.pem" {
+		t.Fatal("server reset left a stale row or discarded an unrelated draft")
+	}
+	if !a.resetSetting("certificates.trustSystemRoots") || !a.certificates.TrustsSystem() || len(a.certificates.RootCAs) != 1 {
+		t.Fatal("trust reset lost custom roots")
+	}
+}
+
+func TestSettingsSearchOnlyUsesRuleNames(t *testing.T) {
+	a := settingsTestApp()
+	a.rules = []capture.Rule{{Match: "privatepattern"}, {Name: "NamedRule", Match: "privatepattern"}}
+	if len(a.toolSearch("privatepattern")) != 0 {
+		t.Fatal("rule match text appeared in settings search")
+	}
+	if hits := a.toolSearch("NamedRule"); len(hits) != 1 || hits[0].key != "rule:1" {
+		t.Fatal("named rule was not searchable")
 	}
 }
 

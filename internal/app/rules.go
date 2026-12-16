@@ -643,8 +643,9 @@ func (a *app) rulesPage(t *ui.Theme, top float32, active bool) {
 			uikit.RowIconButton(locales.NewRule(), locales.NewRule(), plusIcon).OnClick(act(func() { a.editRule(-1, capture.Rule{Type: kind}) }))
 		})
 		ui.Show(see(func() bool { return !mocks && e.filter != ruleFilterAll }), func() {
-			ui.Row().Style(style.Align(style.Center), style.Gap(t.Space(uikit.SpaceXS))).Children(func() {
-				uikit.Meta(see(func() string { return locales.RulesShowingOnly(e.filter.label()) })).Style(style.Grow(1), style.SingleLine(true))
+			uikit.TextActionRow(uikit.SpaceXS, func() ui.Element {
+				return uikit.Meta(see(func() string { return locales.RulesShowingOnly(e.filter.label()) }))
+			}, func() {
 				uikit.LinkButton(locales.Clear()).OnClick(act(func() {
 					e.filter, e.open = ruleFilterAll, false
 				}))
@@ -701,7 +702,7 @@ func (a *app) rulesPage(t *ui.Theme, top float32, active bool) {
 		})
 		a.ruleScenario()
 		a.ruleSearch(t)
-		a.ruleBulkBar(t)
+		a.ruleBulkBar()
 		ui.Show(see(func() bool {
 			return strings.TrimSpace(e.query) != "" && !slices.ContainsFunc(a.ruleListRows(), func(row ruleListRow) bool { return row.index >= 0 })
 		}), func() {
@@ -824,12 +825,13 @@ func (a *app) selectedRuleIndexes() []int {
 
 // ruleBulkBar switches or deletes every chosen rule at once, once two are
 // chosen, as the capture table's selection bar does.
-func (a *app) ruleBulkBar(t *ui.Theme) {
+func (a *app) ruleBulkBar() {
 	e := &a.ruleUI
 	ui.Show(seeing(func() bool { return len(a.selectedRuleIndexes()) >= 2 }), func() {
 		indices := a.selectedRuleIndexes()
-		ui.Row().Style(style.Gap(t.Space(uikit.SpaceS)), style.Align(style.Center)).Children(func() {
-			uikit.Caption(locales.RulesChosen(len(indices))).Style(style.Grow(1), style.SingleLine(true))
+		uikit.TextActionRow(uikit.SpaceS, func() ui.Element {
+			return uikit.Caption(locales.RulesChosen(len(indices)))
+		}, func() {
 			uikit.CompactButton(locales.EnableSelectedRules()).OnClick(act(func() { a.setSelectedRulesDisabled(indices, false) }))
 			uikit.CompactButton(locales.DisableSelectedRules()).OnClick(act(func() { a.setSelectedRulesDisabled(indices, true) }))
 			uikit.CompactButton(locales.DeleteSelectedRules()).OnClick(act(func() { e.deletingSelected = true }))
@@ -1210,10 +1212,10 @@ func (a *app) ruleDetail(t *ui.Theme) {
 				a.loadRuleBody()
 				uikit.FormRow(locales.ResponseFrom(), locales.AFileUpTo8(), "", func() {
 					ui.Column().Style(style.Gap(t.Space(uikit.SpaceXS)), style.Width(style.Fill)).Children(func() {
-						ui.Row().Style(style.Gap(t.Space(uikit.SpaceM)), style.Width(style.Fill)).Children(func() {
-							target := bound(&e.draft.Target)
-							uikit.Input(target).Placeholder(locales.AFileOrAFolder()).Label(locales.ResponseFile()).
-								Style(style.Font(uikit.FontMono), style.Grow(1)).OnChange(act(func() { a.loadRuleBody() }))
+						uikit.InputActionRow(bound(&e.draft.Target), func(in *ui.TextInputElement) {
+							in.Placeholder(locales.AFileOrAFolder()).Label(locales.ResponseFile()).
+								Style(style.Font(uikit.FontMono)).OnChange(act(func() { a.loadRuleBody() }))
+						}, func() {
 							uikit.SecondaryButton(locales.File2()).OnClick(act(func() { a.browseRuleFile(false) }))
 							uikit.SecondaryButton(locales.Folder()).OnClick(act(func() { a.browseRuleFile(true) }))
 						})

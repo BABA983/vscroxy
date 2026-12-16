@@ -194,6 +194,52 @@ func TestDisabledRadioKeepsItsValue(t *testing.T) {
 	}
 }
 
+// A literal and a binding can paint the same first frame. Only the binding
+// should change afterwards, without rebuilding the component.
+func TestDrawingBindings(t *testing.T) {
+	on := ui.NewSignal(false)
+	value := ui.NewSignal(0.25)
+	tt := ui.NewTester(func() {
+		ui.Current().SetTheme(Theme(false))
+		ui.Column().Style(style.Width(160), style.Background(P.Background)).Children(func() {
+			InputState(ui.NewSignal(""), false).Label("fixed input")
+			InputState(ui.NewSignal(""), on).Label("live input")
+			ui.Box().Label("fixed row").Style(style.Height(HeightRow)).Children(func() { RowMarker(false) })
+			ui.Box().Label("live row").Style(style.Height(HeightRow)).Children(func() { RowMarker(on) })
+			ProgressBar(0.25, "fixed bar")
+			ProgressBar(value, "live bar")
+		})
+	}, 160, 200)
+	defer tt.Close()
+	tt.Frame()
+	if sites := tt.StaticEffects(); len(sites) != 0 {
+		t.Fatalf("watched a literal: %v", sites)
+	}
+	pixel := func(img *image.RGBA, name string) color.RGBA {
+		r, ok := tt.Find(name)
+		if !ok {
+			t.Fatalf("missing %s", name)
+		}
+		x := r.X
+		if name == "fixed bar" || name == "live bar" {
+			x += r.W / 2
+		}
+		return img.RGBAAt(int(x), int(r.Y+r.H/2))
+	}
+	before := tt.Image()
+	on.Set(true)
+	value.Set(0.75)
+	tt.Frame()
+	after := tt.Image()
+	for _, kind := range []string{"input", "row", "bar"} {
+		fixed, live := "fixed "+kind, "live "+kind
+		initial := pixel(before, fixed)
+		if pixel(before, live) != initial || pixel(after, fixed) != initial || pixel(after, live) == initial {
+			t.Errorf("%s: fixed %v → %v, bound %v → %v", kind, initial, pixel(after, fixed), pixel(before, live), pixel(after, live))
+		}
+	}
+}
+
 // A progress bar reports its fraction, from 0 to 1, as its value.
 func TestProgressBarReportsItsValue(t *testing.T) {
 	theme := Theme(false)

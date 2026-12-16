@@ -66,9 +66,10 @@ func (a *app) closedCount() int { return len(a.tabsGroup().closedIDs()) }
 // from is still under the same name and collection. A deleted or renamed
 // asset leaves the draft in memory but no longer gives it a key to save to.
 func (a *app) savedSourceStillThere(entry closedDocument) bool {
+	d := entry.doc
 	return slices.ContainsFunc(a.requests, func(r savedRequest) bool {
-		return r.key() == entry.savedKey && r.Name == entry.baseline.Name &&
-			r.Collection == entry.baseline.Collection
+		return r.key() == d.savedKey && r.Name == d.baseline.Name &&
+			r.Collection == d.baseline.Collection
 	})
 }
 
@@ -96,7 +97,7 @@ func (a *app) reopenClosedDocumentID(id tabID) bool {
 		}
 		next = tabEntry{tab: g.closed[at].tab}
 	}
-	entry, has := a.closedDocs[id]
+	entry := a.closedDocs[id]
 	alreadyOpen := g.indexOf(id) >= 0
 	if !g.reopenID(id) {
 		return false
@@ -109,18 +110,20 @@ func (a *app) reopenClosedDocumentID(id tabID) bool {
 	}
 	if id.kind == pageRequest && !alreadyOpen {
 		d := entry.doc
-		if !has || d == nil {
+		if d == nil {
 			d = a.newDocument(savedRequest{Name: next.tab.title, Method: "GET", URL: "https://"}, "")
 		}
-		if d != nil {
-			if entry.savedKey != "" && !a.savedSourceStillThere(entry) {
-				d.savedKey, d.assetID = "", ""
+		open := a.findWorkingCopy(d.debugKey, d.savedKey)
+		if open != nil && (open.matchesDraft(d.debugKey) || !d.dirty()) {
+			g.drop(id)
+			g.activate(requestTabID(open))
+		} else {
+			if d.savedKey != "" && (open != nil || !a.savedSourceStillThere(entry)) {
+				d.detachAsset()
 			}
-			if !slices.Contains(a.documents, d) {
-				a.documents = append(a.documents, d)
-			}
+			a.documents = append(a.documents, d)
 			a.tabDocuments[id] = d
-			if d.sourceFlow != 0 {
+			if d.sourceFlow != 0 && a.flowDrafts[d.sourceFlow] == nil {
 				if a.flowDrafts == nil {
 					a.flowDrafts = map[int]*requestDocument{}
 				}

@@ -9,6 +9,7 @@ import (
 	"github.com/baba983/vscroxy/internal/perf"
 	"github.com/baba983/vscroxy/internal/watchdog"
 	"github.com/egoist/mygo"
+	"github.com/egoist/mygo/ui"
 )
 
 // The startup marks mirror VS Code's code/* performance marks: each key point
@@ -48,32 +49,39 @@ var startupPhases = []string{
 
 var startupSummaryOnce sync.Once
 
-// firstFrame marks the first build of the window's view and starts the UI
-// watchdog from there. Tester views in tests have no real window or app clock
-// to watch, so they neither mark nor sample.
+// firstFrame runs during mount. Only the desktop window arms startup.
 func (a *app) firstFrame() {
 	a.firstFrameOnce.Do(func() {
 		if !a.watchdogArmed {
 			return
 		}
-		markStartup(markFirstFrame)
-		// The callback is posted, not run here: the first frame must be
-		// free to draw while the after-restored contributions do their work.
-		if a.startup != nil {
-			a.onMain(func() { a.startup.run(startupAfterFirstFrame) })
-		}
-		if a.startupLifetime == nil {
-			return
-		}
-		w := watchdog.New(func(fn func()) {
-			// RunOnMain waits for the main thread, so a stuck thread must not
-			// hold the timer that needs to notice the stuck thread.
-			go guarded(func() { mygo.RunOnMain(fn) })
-		}, watchdog.WithClock(a.timerClock()))
-		a.uiWatchdog = w
-		a.startupLifetime.Add(w)
-		w.Start()
+		a.startup.register(startupBlockStartup, startupStep{id: "diagnostics.uiWatchdog", run: a.startUIWatchdog})
+		a.startup.run(startupBlockStartup)
+
+		// RunOnMain runs inline here, and posting during mount can beat the
+		// first paint. Post from inside the first frame instead.
+		ui.OnFrame(func(ui.Frame) bool {
+			ui.Current().Post(func() {
+				if a.startupLifetime.IsDisposed() {
+					return
+				}
+				markStartup(markFirstFrame)
+				a.startup.run(startupAfterFirstFrame)
+			})
+			return false
+		})
 	})
+}
+
+func (a *app) startUIWatchdog() {
+	w := watchdog.New(func(fn func()) {
+		// RunOnMain waits for the main thread, so a stuck thread must not
+		// hold the timer that needs to notice the stuck thread.
+		go guarded(func() { mygo.RunOnMain(fn) })
+	}, watchdog.WithClock(a.timerClock()))
+	a.uiWatchdog = w
+	a.startupLifetime.Add(w)
+	w.Start()
 }
 
 // markStartup records one startup mark and logs the summary once every phase

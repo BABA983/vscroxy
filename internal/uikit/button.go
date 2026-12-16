@@ -150,7 +150,7 @@ func secondary[V ui.StringValue](label V, height, inset, size float32) ui.Elemen
 // surface, as every control does.
 func ChipButton(label, tip string) ui.Element {
 	c := ui.Current()
-	t := c.Theme()
+	t := ui.Untrack(c.Theme)
 	return faced(func() ui.Element { return Tip(ui.ButtonBase().Label(label), tip) }).
 		Style(s.Height(HeightControlSmall), s.Padding(0, Scaled(ControlPaddingXSmall)), s.Gap(t.Space(SpaceS)), s.Radius(RadiusControl), s.Align(s.Center))
 }
