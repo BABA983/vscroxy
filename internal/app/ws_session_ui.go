@@ -156,7 +156,7 @@ func (a *app) socketModal(t *ui.Theme) {
 						return in
 					}, "")
 					uikit.SettingsRowMultiline(locales.Headers(), func() ui.Element {
-						return uikit.TextArea(bound(&s.headers)).Placeholder("Authorization: Bearer …").Label(locales.WebsocketHandshakeHeaders()).
+						return uikit.TextArea(bound(&s.headers), locales.WebsocketHandshakeHeaders()).Placeholder("Authorization: Bearer …").
 							Style(style.Height(54), style.Font(uikit.FontMono), style.Radius(uikit.RadiusControl))
 					}, locales.WebsocketHeadersHelp())
 				})

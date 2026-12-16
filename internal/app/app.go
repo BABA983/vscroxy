@@ -3172,7 +3172,7 @@ func (a *app) breakpointBody(t *ui.Theme, c *ui.Context) {
 					uikit.Hint(locales.MessageExceedsTheEditorLimit())
 				} else {
 					uikit.Meta(locales.Utf8TextOrCanonical())
-					uikit.TextArea(bound(&a.bpBody)).Style(style.Height(240)).Label(locales.MessagePayload()).Style(style.Font(uikit.FontMono), style.Radius(uikit.RadiusControl))
+					payloadArea(bound(&a.bpBody), locales.MessagePayload()).Style(style.Height(240), style.Font(uikit.FontMono), style.Radius(uikit.RadiusControl))
 				}
 				return
 			}
@@ -3180,10 +3180,9 @@ func (a *app) breakpointBody(t *ui.Theme, c *ui.Context) {
 			// switch remakes the edit, which is a click, never typing.
 			ui.Show(seeing(func() bool { return a.bpRawMode }), func() {
 				raw := ui.NewSignal(a.bpRaw)
-				uikit.TextArea(raw).Style(style.Height(340)).Label(locales.RawMessage()).Style(style.Font(uikit.FontMono), style.Radius(uikit.RadiusControl)).OnChange(func() {
-					// The raw text is the fields' source while it shows
-					// and reads.
-					a.bpRaw = raw.Peek()
+				payloadArea(raw, locales.RawMessage()).Style(style.Height(340), style.Font(uikit.FontMono), style.Radius(uikit.RadiusControl))
+				ui.Watch(raw.Get, func(text, _ string) {
+					a.bpRaw = text
 					a.syncRaw()
 				})
 				if a.bp.BodyReadOnly {
@@ -3208,7 +3207,7 @@ func (a *app) breakpointBody(t *ui.Theme, c *ui.Context) {
 					uikit.Meta(locales.UncheckedRowsStayHereAnd())
 				}
 				uikit.Meta(locales.HeadersOneNameValuePer())
-				uikit.TextArea(bound(&a.bpHeaders)).Style(style.Height(130)).Label(locales.BreakpointHeaders()).Style(style.Radius(uikit.RadiusControl))
+				uikit.TextArea(bound(&a.bpHeaders), locales.BreakpointHeaders()).Style(style.Height(130), style.Radius(uikit.RadiusControl))
 				if a.bp.BodyReadOnly {
 					if a.bp.BodySize > capture.MaxBreakpointBody {
 						size := fmt.Sprintf("%.1f", float64(a.bp.BodySize)/(1<<20))
@@ -3222,7 +3221,7 @@ func (a *app) breakpointBody(t *ui.Theme, c *ui.Context) {
 					a.requestFieldsEditor(&a.bpForm, fieldsOptions{key: "breakpoint-form"}, locales.Parameter())
 					uikit.Meta(locales.UncheckedRowsStayHereAnd())
 				} else {
-					uikit.TextArea(bound(&a.bpBody)).Style(style.Height(160)).Label(locales.Body()).Style(style.Radius(uikit.RadiusControl))
+					payloadArea(bound(&a.bpBody), locales.Body()).Style(style.Height(160), style.Radius(uikit.RadiusControl))
 					uikit.Meta(locales.BodyEditsUseDecodedBytes())
 				}
 			})
@@ -5144,7 +5143,7 @@ func (a *app) markModal(t *ui.Theme) {
 			uikit.DialogTitle(locales.AddNote())
 			ui.ScrollView().Style(style.MinHeight(0), style.Gap(t.Space(uikit.SpaceL)), style.Padding(0, t.Space(uikit.SpaceXS))).Children(func() {
 				uikit.Meta(locales.NoteHint())
-				uikit.TextArea(bound(&a.markNote)).Style(style.Height(90)).Label(locales.Note()).Style(style.Radius(uikit.RadiusControl))
+				uikit.TextArea(bound(&a.markNote), locales.Note()).Style(style.Height(90), style.Radius(uikit.RadiusControl))
 			})
 			uikit.DialogFooter().Children(func() {
 				uikit.SecondaryButton(locales.Cancel()).OnClick(func() { open.Set(false) })
@@ -5261,7 +5260,7 @@ func (a *app) connectionView(f flow) {
 		})
 	}
 	log := cmp.Or(f.conn.log, locales.NoConnectionHistory())
-	uikit.TextArea(ui.NewSignal(log)).ReadOnly(true).Label(locales.ConnectionLog()).Style(style.Font(uikit.FontMono), style.Grow(1), style.Width(style.Fill))
+	uikit.TextArea(ui.NewSignal(log), locales.ConnectionLog()).ReadOnly(true).Style(style.Font(uikit.FontMono), style.Grow(1), style.Width(style.Fill))
 }
 
 // connPanel is the connection behind a flow: who talked to the proxy, where it
@@ -6597,7 +6596,7 @@ func (a *app) hostListModal(t *ui.Theme, open *ui.Signal[bool], title, hint, pat
 			uikit.DialogTitle(title)
 			ui.ScrollView().Style(style.MinHeight(0), style.Gap(t.Space(uikit.SpaceL)), style.Padding(0, t.Space(uikit.SpaceXS))).Children(func() {
 				uikit.Meta(hint)
-				uikit.TextArea(text).Style(style.Height(140)).Label(title).Style(style.Radius(uikit.RadiusControl))
+				uikit.TextArea(text, title).Style(style.Height(140), style.Radius(uikit.RadiusControl))
 			})
 			uikit.DialogFooter().Children(func() {
 				uikit.SecondaryButton(locales.Cancel()).OnClick(func() { open.Set(false) })

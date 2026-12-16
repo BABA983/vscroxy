@@ -292,9 +292,8 @@ func (a *app) curlImportPanel(t *ui.Theme, d *importDrafts) {
 	ui.ScrollView().Style(style.MinHeight(0), style.Grow(1), style.Shrink(1), style.Gap(t.Space(uikit.SpaceM)), style.Padding(0, t.Space(uikit.SpaceXS))).Children(func() {
 		uikit.Hint(locales.PasteOneCurlCommandBash())
 		uikit.FormRow(locales.CurlCommand(), "", problem.Get, func() {
-			uikit.TextArea(d.curl).Placeholder("curl 'https://api.example.com/projects'").
+			uikit.TextArea(d.curl, locales.CurlCommand()).Placeholder("curl 'https://api.example.com/projects'").
 				OnChange(func() { problem.Set("") }).
-				Label(locales.CurlCommand()).
 				Style(style.Height(4*uikit.HeightRow), style.Font(uikit.FontMono), style.Radius(uikit.RadiusControl)).
 				AutoFocus()
 		})

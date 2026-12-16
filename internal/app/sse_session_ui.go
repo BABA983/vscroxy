@@ -128,7 +128,7 @@ func (a *app) sseModal(t *ui.Theme) {
 						}))
 					})
 				})
-				uikit.TextArea(bound(&s.headers)).Placeholder("Authorization: Bearer …\nLast-Event-ID: …").Label(locales.SseRequestHeaders()).
+				uikit.TextArea(bound(&s.headers), locales.SseRequestHeaders()).Placeholder("Authorization: Bearer …\nLast-Event-ID: …").
 					Style(style.Height(54), style.Font(uikit.FontMono), style.Radius(uikit.RadiusControl)).
 					Disabled(see(func() bool { _, f, _, _ := snapshot(); return !f }))
 				uikit.Checkbox(bound(&s.reconnect), locales.ReconnectOnEofOrNetworkFailure()).

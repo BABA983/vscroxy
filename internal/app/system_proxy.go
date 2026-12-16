@@ -677,7 +677,7 @@ func (a *app) systemProxySettings(t *ui.Theme) {
 		a.settingBlock("proxy.systemBypass", locales.BypassList(), func() ui.Element {
 			return ui.Column().Style(style.Gap(t.Space(uikit.SpaceM))).Children(func() {
 				uikit.Checkbox(bound(&a.systemProxyBypassSet), locales.ReplaceSystemBypassList())
-				uikit.TextArea(bound(&a.systemProxyBypassText)).Placeholder("localhost, *.internal.test, 10.0.0.0/8").Label(locales.SystemProxyBypassList()).
+				uikit.TextArea(bound(&a.systemProxyBypassText), locales.SystemProxyBypassList()).Placeholder("localhost, *.internal.test, 10.0.0.0/8").
 					Style(style.Height(64), style.Font(uikit.FontMono), style.Radius(uikit.RadiusControl)).
 					Disabled(see(func() bool { return !a.systemProxyBypassSet }))
 				ui.Row().Style(style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {

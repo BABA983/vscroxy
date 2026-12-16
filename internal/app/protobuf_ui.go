@@ -422,7 +422,7 @@ func (p *protoInspector) modal(a *app) {
 					}))
 				})
 				uikit.Hint(locales.IncludeRootsOptionalOnePer())
-				uikit.TextArea(bound(&p.roots)).Style(s.Height(70), s.Font(uikit.FontMono), s.Radius(uikit.RadiusControl)).Label(locales.ProtobufIncludeRoots())
+				uikit.TextArea(bound(&p.roots), locales.ProtobufIncludeRoots()).Style(s.Height(70), s.Font(uikit.FontMono), s.Radius(uikit.RadiusControl))
 				ui.Show(seeing(func() bool { return p.problem != "" }), func() {
 					uikit.Callout(uikit.CalloutDanger, see(func() string { return p.problem }), nil)
 				})

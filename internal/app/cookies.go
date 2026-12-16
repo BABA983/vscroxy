@@ -1140,7 +1140,7 @@ func (a *app) cookieEditForm(t *ui.Theme) {
 				})
 			}
 			uikit.FormRow(locales.SetCookieLine(), "", see(func() string { return m.problem }), func() {
-				area := uikit.TextArea(bound(&m.draft)).Label(locales.SetCookieLine()).
+				area := uikit.TextArea(bound(&m.draft), locales.SetCookieLine()).
 					Style(style.Height(64), style.Font(uikit.FontMono), style.Radius(uikit.RadiusControl)).
 					OnChange(act(func() { m.problem = "" }))
 				if !showDomain {

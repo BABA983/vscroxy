@@ -8,6 +8,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"unicode/utf8"
 
 	"github.com/baba983/vscroxy/internal/uikit"
 
@@ -20,6 +21,28 @@ import (
 	"github.com/egoist/mygo/ui/editor"
 	"github.com/oneo-me/onevra/source/icons/lucide"
 )
+
+// payloadArea keeps clipboard line endings in text sent as bytes. MyGo calls
+// OnPaste for both the keyboard and the edit menu, before normalizing to LF.
+func payloadArea(value *ui.Signal[string], label string) *ui.TextAreaElement {
+	area := uikit.TextArea(value, label)
+	c := ui.Current()
+	return area.OnPaste(func(text string) bool {
+		if !strings.ContainsRune(text, '\r') {
+			return false
+		}
+		start, end := area.TextSelection()
+		old := value.Peek()
+		next := old[:runeToByte(old, start)] + text + old[runeToByte(old, end):]
+		// Let the editor record the undo step. A signal correction joins
+		// that edit; move the caret once the longer value is installed.
+		area.ReplaceText(start, end, text)
+		value.Set(next)
+		caret := start + utf8.RuneCountInString(text)
+		c.Post(func() { area.SetTextSelection(caret, caret) })
+		return true
+	})
+}
 
 // numberText seeds a number field's text from its value the first time the
 // field is drawn. A caller that resets the value from elsewhere resets the
@@ -1305,17 +1328,15 @@ func (a *app) authPassword(value *string, placeholder, label, collection string)
 }
 
 func (a *app) authArea(value *string, placeholder, label, collection string) ui.Element {
-	in := uikit.TextArea(bound(value)).Placeholder(placeholder)
-	el := in.Label(label)
+	in := uikit.TextArea(bound(value), label).Placeholder(placeholder)
 	a.attachVariablesArea(in, value, label, collection, false)
-	return el
+	return in.Element
 }
 
 func (a *app) authSensitiveArea(value *string, placeholder, label, collection string) ui.Element {
-	in := uikit.TextArea(bound(value)).Placeholder(placeholder)
-	el := in.Label(label)
+	in := uikit.TextArea(bound(value), label).Placeholder(placeholder)
 	a.attachVariablesArea(in, value, label, collection, true)
-	return el
+	return in.Element
 }
 
 // authFieldRows draws the fields the chosen type uses, inside a Form so their
@@ -1727,7 +1748,7 @@ func (a *app) requestBodyEditorBody(d *requestDocument, t *ui.Theme) {
 			// names as they are defined.
 			vars := d.varsEditor
 			ui.Watch(func() [2]uint64 { return [2]uint64{vars.Version(), modelRev.Get()} }, func(_, _ [2]uint64) {
-				a.setVariableDiagnostics(vars, d.graphql.Variables, d.composeCollection)
+				a.setVariableDiagnostics(vars, d.composeCollection)
 			})
 		} else {
 			uikit.Hint(locales.QueryOrMutationVariablesSupported())
@@ -1835,8 +1856,7 @@ func (a *app) webSocketMessagesEditor(d *requestDocument, t *ui.Theme) {
 						encoding := bound(&message.Encoding)
 						uikit.SelectLabels(encoding, []string{"Text", "Hex", "Base64"}, optionLabel).
 							Label(locales.WebsocketMessageEncoding()).Style(style.Width(104))
-						uikit.TextArea(bound(&message.Payload)).Placeholder(locales.TextHexBytesOrPadded()).
-							Label(locales.WebSocketMessageOf(i+1)).
+						payloadArea(bound(&message.Payload), locales.WebSocketMessageOf(i+1)).Placeholder(locales.TextHexBytesOrPadded()).
 							Style(style.Height(54), style.Font(uikit.FontMono), style.Grow(1), style.MinWidth(0))
 						label := locales.RemoveMessage(i + 1)
 						uikit.RowIconButton(label, label, closeIcon).OnClick(act(func() {
@@ -2012,7 +2032,7 @@ func (a *app) requestScriptsEditor(d *requestDocument, t *ui.Theme) {
 			scriptSnippetMenu(kind, func(snippet *editor.Snippet) {
 				// A menu edit can precede the editor's next selection event.
 				if st.InsertSnippet(snippet) {
-					*text = st.Buffer.String()
+					*text = documentText(st.Buffer)
 					*seen = *text
 					d.unicodeHandle(field).Focus()
 					changed()
@@ -2063,6 +2083,18 @@ func authoredText(text *string, state **editor.State, seen *string, label, langu
 	requestCodeEditor(*state, focus...)
 }
 
+// Buffer.String uses LF offsets for the view. WriteTo restores each original
+// ending, so a one-character edit doesn't rewrite unrelated payload bytes.
+func documentText(buf *editor.Buffer) string {
+	if buf.LineEnding() == "\n" && !buf.MixedLineEndings() {
+		return buf.String()
+	}
+	var text strings.Builder
+	text.Grow(buf.Len())
+	buf.WriteTo(&text)
+	return text.String()
+}
+
 // followEditor keeps an editor's buffer and the document's text together: an
 // edit in the reader writes the text and ticks the model, and a text changed
 // elsewhere replaces the buffer. edited runs after an edit, for the work the
@@ -2076,13 +2108,8 @@ func followEditor(text *string, state **editor.State, seen *string, edited func(
 		st.Buffer.Set(*text)
 		*seen = *text
 	}
-	ui.Watch(func() uint64 {
-		// Reading the selection follows the editor's edits, which write the
-		// buffer's new version.
-		_ = st.Selection()
-		return st.Buffer.Version()
-	}, func(version, _ uint64) {
-		if current := st.Buffer.String(); current != *text {
+	ui.Watch(st.Version, func(_, _ uint64) {
+		if current := documentText(st.Buffer); current != *text {
 			*text, *seen = current, current
 			if edited != nil {
 				edited()
@@ -2091,7 +2118,7 @@ func followEditor(text *string, state **editor.State, seen *string, edited func(
 		}
 	})
 	ui.Watch(see(func() string { return *text }), func(v, _ string) {
-		if st.Buffer.String() != v {
+		if *seen != v {
 			st.Buffer.Set(v)
 			*seen = v
 		}
@@ -2157,7 +2184,7 @@ func (a *app) requestBodyText(d *requestDocument) {
 	a.trackEditorQuickFix(d, problemFieldBody, d.bodyEditor)
 	a.quickFixHandleMenu(d.unicodeHandle("body"), d.bodyEditor)
 	a.wireVariableEditor(d.bodyEditor, d.composeCollection)
-	a.setVariableDiagnostics(d.bodyEditor, d.composeBody, d.composeCollection)
+	a.setVariableDiagnostics(d.bodyEditor, d.composeCollection)
 }
 
 // Authored body, scripts, bulk headers and saved examples share one editor

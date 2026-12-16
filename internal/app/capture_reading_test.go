@@ -133,6 +133,7 @@ func TestCaptureInspectorEscapeRevealsCurrentRow(t *testing.T) {
 	for id := 3; id <= 80; id++ {
 		a.flows = append(a.flows, flow{id: id, method: "GET", host: "example.test"})
 	}
+	a.flows[78].path = "/offscreen"
 	a.recount()
 	a.applyFilter()
 	tt := newTester(t, a.view, 1280, 800)
@@ -149,5 +150,20 @@ func TestCaptureInspectorEscapeRevealsCurrentRow(t *testing.T) {
 	tt.Key(0, ui.KeyDown)
 	if a.pickedID != 3 {
 		t.Fatalf("Down after ordinary Enter/Escape picked %d", a.pickedID)
+	}
+	tt.Key(ui.Cmd|ui.Shift, ui.KeyEnter)
+	a.stepCapture(78 - a.picked)
+	step(tt)
+	if !a.workbench.focused || a.pickedID != 79 {
+		t.Fatal("stepping should leave the inspector focused on request 79")
+	}
+	tt.Key(0, ui.KeyEscape)
+	tt.Frame()
+	if !tt.Focused("Captured requests") || !tt.HasText("example.test/offscreen") {
+		t.Fatal("Escape did not reveal the newly selected row in the list")
+	}
+	tt.Key(0, ui.KeyDown)
+	if a.pickedID != 80 {
+		t.Fatalf("Down after returning from the inspector picked %d", a.pickedID)
 	}
 }

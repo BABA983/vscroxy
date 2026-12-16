@@ -353,10 +353,10 @@ func (k *components) inputPlate() {
 	stateRow("Disabled", func() {
 		uikit.Input(k.host).Style(style.Width(uikit.WidthWide)).Label("Disabled").Disabled(true)
 		uikit.Combobox(k.combo, []string{"Medium", "High"}).Style(style.Width(uikit.WidthWide)).Label("Disabled combobox").Disabled(true)
-		uikit.TextArea(k.disabledNotes).Style(style.Width(uikit.WidthWide), style.Height(64)).Label("Disabled notes").Disabled(true)
+		uikit.TextArea(k.disabledNotes, "Disabled notes").Style(style.Width(uikit.WidthWide), style.Height(64)).Disabled(true)
 	})
 	stateRow("Text area", func() {
-		uikit.TextArea(k.notes).Placeholder("One host per line").Style(style.Width(uikit.WidthWide), style.Height(64)).Label("Notes")
+		uikit.TextArea(k.notes, "Notes").Placeholder("One host per line").Style(style.Width(uikit.WidthWide), style.Height(64))
 	})
 	stateRow("Number", func() {
 		uikit.NumberField(k.port, k.portValue, 1024, 65535, 1, "", "Port", "", nil)
@@ -957,7 +957,7 @@ func (k *components) settingsPlate() {
 			uikit.SettingsRowMultiline("Bypass list", func() ui.Element {
 				return ui.Column().Style(style.Gap(c.Theme().Space(uikit.SpaceM))).Children(func() {
 					labelled(ui.Checkbox(k.check, "Pause on start"), focusSettings)
-					uikit.TextArea(k.bypass).Style(style.Height(54), style.Font(uikit.FontMono), style.FontSize(uikit.Scaled(uikit.TextBody)), style.Radius(uikit.RadiusControl)).Disabled(true)
+					uikit.TextArea(k.bypass, "Bypass list").Style(style.Height(54), style.Font(uikit.FontMono), style.FontSize(uikit.Scaled(uikit.TextBody)), style.Radius(uikit.RadiusControl)).Disabled(true)
 				})
 			}, "One host per line; these connect directly.")
 		})

@@ -68,6 +68,53 @@ func TestWebSocketBodyTabEditsTheSavedMessageList(t *testing.T) {
 	}
 }
 
+func TestPayloadPasteKeepsClipboardBytes(t *testing.T) {
+	const payload = "猫\r\nZ\r\n"
+	for _, via := range []string{"keyboard", "menu"} {
+		t.Run(via, func(t *testing.T) {
+			a := workspaceApp()
+			a.openCompose()
+			d := a.requestDocument
+			d.composeTab, d.composeURL = composeTabBody, "wss://socket.example.com/events"
+			d.wsMessages = []request.WebSocketMessage{{Payload: "旧"}}
+			tt := newTester(t, a.view, 1280, 800)
+			tt.Frame()
+			const field = "WebSocket message 1"
+			if err := tt.Click(field); err != nil {
+				t.Fatal(err)
+			}
+			tt.Key(ui.Cmd, ui.KeyA)
+			tt.SetClipboard(payload)
+			if via == "keyboard" {
+				tt.Key(ui.Cmd, ui.KeyV)
+			} else {
+				if err := tt.RightClick(field); err != nil {
+					t.Fatal(err)
+				}
+				if err := chooseMenu(tt, "Paste"); err != nil {
+					t.Fatal(err)
+				}
+			}
+			tt.Frame()
+			if got := d.value().WebSocket.Messages[0].Payload; got != payload {
+				t.Fatalf("saved %q, want the original 8 bytes", got)
+			}
+			tt.Type("!")
+			if got := d.wsMessages[0].Payload; got != payload+"!" {
+				t.Fatalf("typing after the paste produced %q", got)
+			}
+			tt.Key(ui.Cmd, ui.KeyZ)
+			if got := d.wsMessages[0].Payload; got != payload {
+				t.Fatalf("undo of typing restored %q", got)
+			}
+			tt.Key(ui.Cmd, ui.KeyZ)
+			if got := d.wsMessages[0].Payload; got != "旧" {
+				t.Fatalf("undo restored %q", got)
+			}
+		})
+	}
+}
+
 func TestWebSocketBodyTabIsOnlyForWebSocketRequests(t *testing.T) {
 	a := workspaceApp()
 	a.openCompose()

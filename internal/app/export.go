@@ -212,7 +212,7 @@ func (a *app) exportModal(t *ui.Theme) {
 									data = data[:64<<10]
 									uikit.Meta(locales.ExportPreviewLimit())
 								}
-								uikit.TextArea(ui.NewSignal(strings.ToValidUTF8(string(data), ""))).ReadOnly(true).Label(locales.Preview()).Style(style.Height(5*uikit.HeightRow), style.Font(uikit.FontMono))
+								uikit.TextArea(ui.NewSignal(strings.ToValidUTF8(string(data), "")), locales.Preview()).ReadOnly(true).Style(style.Height(5*uikit.HeightRow), style.Font(uikit.FontMono))
 							})
 						})
 					}, func() { uikit.Meta(locales.ExportPreviewScope()) })

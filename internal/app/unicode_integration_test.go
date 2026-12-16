@@ -37,7 +37,7 @@ func TestUnicodeHeaderValueGetsOneDiagnosticWithItsRange(t *testing.T) {
 	// The editor keeps variable problems and the character warning together.
 	a := workspaceApp()
 	state := &editor.State{Buffer: editor.NewBuffer("{\"token\":\"{{missing}}\",\"note\":\"ab\u200bcd\"}")}
-	a.setVariableDiagnostics(state, state.Buffer.String(), "")
+	a.setVariableDiagnostics(state, "")
 	kinds := make(map[string]int)
 	for _, d := range state.Diagnostics() {
 		kinds[d.Source]++

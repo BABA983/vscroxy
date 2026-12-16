@@ -232,8 +232,9 @@ func Combobox[V ui.ListValue[string]](value *ui.Signal[string], options V) *ui.T
 // TextArea is MyGo's multiline text field with the kit's focus edge: its
 // border takes Ring while it has the focus, not the ink accent a primary
 // action uses. The rest of its face stays MyGo's.
-func TextArea(value *ui.Signal[string]) *ui.TextAreaElement {
+func TextArea(value *ui.Signal[string], label string) *ui.TextAreaElement {
 	e := ui.TextArea(value)
+	e.Label(label)
 	e.Style(style.Padding(Scaled(ControlPaddingXSmall), Scaled(ControlPaddingX)), style.Focused(style.BorderColor(P.Ring)))
 	return e
 }

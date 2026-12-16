@@ -426,7 +426,7 @@ func (a *app) folderModal(t *ui.Theme) {
 						})
 						f.focus = ""
 					case 3:
-						uikit.TextArea(bound(&f.draft.Description)).Placeholder(locales.WhatTheseRequestsAreFor()).Label(locales.Description()).
+						uikit.TextArea(bound(&f.draft.Description), locales.Description()).Placeholder(locales.WhatTheseRequestsAreFor()).
 							Style(style.Font(uikit.FontMono), style.Radius(uikit.RadiusControl), style.Grow(1), style.MinHeight(0))
 					case 4:
 						a.folderSettingsEditor(f, t)

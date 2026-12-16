@@ -469,7 +469,7 @@ func (a *app) mcpToolsEditor(t *ui.Theme, d *requestDocument, u *mcpDocument, s 
 		})
 		authoredText(&d.mcpConfig.ToolArgs, &u.argsEditor, &u.argsFor, locales.McpToolArguments(), "json")
 		a.wireVariableEditor(u.argsEditor, d.composeCollection)
-		a.setVariableDiagnostics(u.argsEditor, d.mcpConfig.ToolArgs, d.composeCollection)
+		a.setVariableDiagnostics(u.argsEditor, d.composeCollection)
 	})
 }
 
@@ -598,7 +598,7 @@ func (a *app) mcpPromptsEditor(t *ui.Theme, d *requestDocument, u *mcpDocument) 
 		})
 		authoredText(&d.mcpConfig.PromptArgs, &u.argsEditor, &u.argsFor, locales.McpPromptArguments(), "json")
 		a.wireVariableEditor(u.argsEditor, d.composeCollection)
-		a.setVariableDiagnostics(u.argsEditor, d.mcpConfig.PromptArgs, d.composeCollection)
+		a.setVariableDiagnostics(u.argsEditor, d.composeCollection)
 	})
 }
 

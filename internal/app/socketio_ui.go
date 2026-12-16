@@ -395,7 +395,7 @@ func (a *app) socketIOSavedEditor(t *ui.Theme, d *requestDocument) {
 					ui.Column().Style(style.Grow(1), style.MinWidth(0), style.Gap(t.Space(uikit.SpaceXS))).Children(func() {
 						uikit.Input(bound(&message.Event)).Placeholder(locales.EventNameEGEcho()).Label(locales.SocketIoEventName()).
 							Style(style.Font(uikit.FontMono))
-						uikit.TextArea(bound(&message.Args)).Placeholder("[]").Label(locales.SocketIoArgumentsOf(i+1)).
+						uikit.TextArea(bound(&message.Args), locales.SocketIoArgumentsOf(i+1)).Placeholder("[]").
 							Style(style.Height(54), style.Font(uikit.FontMono), style.Grow(1), style.MinWidth(0), style.Width(style.Fill))
 					})
 					ui.Box().Style(style.Width(uikit.WidthPicker), style.Padding(t.Space(uikit.SpaceM), 0)).Children(func() {

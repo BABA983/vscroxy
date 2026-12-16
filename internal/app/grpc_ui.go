@@ -363,9 +363,9 @@ func (a *app) grpcEditor(t *ui.Theme, d *requestDocument) {
 								return field
 							}, "")
 							uikit.SettingsRowMultiline(locales.IncludeRoots(), func() ui.Element {
-								area := uikit.TextArea(bound(&g.roots)).Placeholder(locales.IncludeRootsOnePerLine()).Label(locales.GrpcIncludeRoots())
+								area := uikit.TextArea(bound(&g.roots), locales.GrpcIncludeRoots()).Placeholder(locales.IncludeRootsOnePerLine())
 								area.Style(style.Height(50)).Disabled(see(func() bool { return d.grpcState().loading != nil }))
-								return area
+								return area.Element
 							}, "")
 						})
 						ui.Row().Style(style.Gap(t.Space(uikit.SpaceM))).Children(func() {
@@ -693,7 +693,7 @@ func (a *app) grpcSavedMessages(t *ui.Theme, d *requestDocument, g *grpcDocument
 			row := ui.Row().Key(i).Style(style.Align(style.Start), style.Gap(t.Space(uikit.SpaceM)))
 			row.Children(func() {
 				uikit.Caption(strconv.Itoa(i+1)).Style(style.TextColor(style.Palette.TextMuted), style.Width(t.Space(uikit.SpaceL)), style.Padding(t.Space(uikit.SpaceM), 0))
-				area := uikit.TextArea(message).Placeholder("{}").Label(locales.GrpcMessagePayload())
+				area := uikit.TextArea(message, locales.GrpcMessagePayload()).Placeholder("{}")
 				area.Style(style.Height(48), style.Font(uikit.FontMono), style.Grow(1), style.MinWidth(0))
 				label := locales.RemoveMessage(i + 1)
 				uikit.RowIconButton(label, label, closeIcon).OnClick(act(func() {

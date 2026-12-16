@@ -509,6 +509,36 @@ func TestSettingsSearchScreenshots(t *testing.T) {
 	}
 }
 
+func TestModifiedSettingsNavigation(t *testing.T) {
+	a := settingsTestApp()
+	a.settingsOpen, a.settingsQuery = true, "@modified"
+	tt := newTester(t, a.view, 1000, 720)
+	tt.Frame()
+	if !tt.HasText(locales.SettingsNoModified()) {
+		t.Fatal("missing empty state for default settings")
+	}
+	if err := tt.Click(locales.Clear()); err != nil {
+		t.Fatal(err)
+	}
+	if a.settingsQuery != "" || !tt.HasText(locales.General()) {
+		t.Fatal("Clear did not restore settings sections")
+	}
+	a.proxyPort = 9876
+	step(tt)
+	if err := tt.Click(locales.SettingsSearchLabel()); err != nil {
+		t.Fatal(err)
+	}
+	tt.Type("@modified")
+	tt.Key(0, ui.KeyDown)
+	if !tt.Focused(locales.ProxyPort()) {
+		t.Fatal("Down did not focus the modified setting")
+	}
+	tt.Key(0, ui.KeyEnter)
+	if a.settingsQuery != "" || a.settingsChoice != settingsProxy.id() {
+		t.Fatal("Enter did not reveal the proxy section")
+	}
+}
+
 func TestSettingsSearchEscapeClearsQuery(t *testing.T) {
 	a := settingsTestApp()
 	a.settingsOpen = true

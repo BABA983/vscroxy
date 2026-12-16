@@ -14,7 +14,7 @@ import (
 func pasteCollectionPanel(d *importDrafts, tab *ui.Signal[int], preview *ui.Signal[*importPlan]) {
 	problem := ui.NewSignal("")
 	uikit.Hint(locales.PasteCollectionHint())
-	uikit.TextArea(d.collection).Label(locales.PasteCollection()).AutoFocus().Style(style.Font(uikit.FontMono), style.Grow(1), style.MinHeight(0)).OnChange(func() { problem.Set("") })
+	uikit.TextArea(d.collection, locales.PasteCollection()).AutoFocus().Style(style.Font(uikit.FontMono), style.Grow(1), style.MinHeight(0)).OnChange(func() { problem.Set("") })
 	ui.Show(func() bool { return problem.Get() != "" }, func() { uikit.ErrorText(problem.Get) })
 	uikit.DialogFooter().Children(func() {
 		uikit.SecondaryButton(locales.Cancel()).OnClick(func() { d.open.Set(false) })

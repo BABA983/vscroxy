@@ -24,6 +24,7 @@ var guardedWidgets = map[string]string{
 	"Switch":        "uikit.Switch",
 	"Select":        "uikit.Select or uikit.SelectLabels",
 	"TextInput":     "uikit.Input or uikit.SearchField",
+	"TextArea":      "uikit.TextArea",
 	"TooltipBase":   "uikit.Tip, uikit.CardTip or uikit.TipSurface",
 	// A drawn menu, select or combobox takes its highlight from the theme
 	// active when it is built. uikit wraps each with the menu face, so the

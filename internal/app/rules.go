@@ -658,10 +658,10 @@ func (a *app) rulesPage(t *ui.Theme, top float32, active bool) {
 		ui.Show(see(func() bool {
 			return e.draft.Operation != "" || slices.ContainsFunc(a.rules, func(r capture.Rule) bool { return r.Operation != "" })
 		}), func() {
-			body := uikit.TextArea(bound(&e.testBody))
+			body := uikit.TextArea(bound(&e.testBody), locales.TestGraphqlBody())
 			body.Placeholder(`{"query":"query Search { items { id } }"}`)
 			uikit.Tip(body.Element, locales.PostUsesJsonByDefault())
-			body.Label(locales.TestGraphqlBody()).Style(style.Height(80), style.Width(style.Fill), style.Font(uikit.FontMono))
+			body.Style(style.Height(80), style.Width(style.Fill), style.Font(uikit.FontMono))
 			ui.Show(see(func() bool { return testing.Get() && test.Get().problem != "" }), func() {
 				uikit.Hint(see(func() string { return locales.GraphqlNotVerified(test.Get().problem) }))
 			})
@@ -1255,8 +1255,9 @@ func (a *app) ruleDetail(t *ui.Theme) {
 					uikit.NumberField(bound(&e.status), bound(&e.statusValue), 200, 599, 1, "", locales.ResponseStatus(), "", nil)
 				})
 				uikit.FormRow(locales.RequestHeadersLabel(), locales.ConnectionHeadersAreRemovedThe(), "", func() {
-					uikit.TextArea(bound(&e.headers)).Placeholder("Content-Type: application/json").
-						Label(locales.ResponseHeaders()).Style(style.Height(76), style.Width(style.Fill), style.Font(uikit.FontMono), style.Radius(uikit.RadiusControl))
+					uikit.TextArea(bound(&e.headers),
+						locales.ResponseHeaders()).Placeholder("Content-Type: application/json").
+						Style(style.Height(76), style.Width(style.Fill), style.Font(uikit.FontMono), style.Radius(uikit.RadiusControl))
 				})
 			case "Map Remote":
 				uikit.FormRow(locales.SendTo(), locales.SchemeHostAndPortA(), "", func() {

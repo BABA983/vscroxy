@@ -90,9 +90,9 @@ func (a *app) variablePasswordInput(key string, value *string, label, collection
 
 // variableTextArea is ui.TextArea with the same variable help.
 func (a *app) variableTextArea(key string, value *string, label, collection string) ui.Element {
-	in := uikit.TextArea(bound(value))
+	in := uikit.TextArea(bound(value), label)
 	a.attachVariablesArea(in, value, label, collection, false)
-	return in.Label(label)
+	return in.Element
 }
 
 // variableGridInput is requestGridInput with the same variable help, for the
@@ -620,7 +620,8 @@ func (a *app) wireVariableEditor(state *editor.State, collection string) {
 
 // setVariableDiagnostics underlines undefined references and flagged
 // characters in a code editor, so both problems show in one diagnostic set.
-func (a *app) setVariableDiagnostics(state *editor.State, text, collection string) {
+func (a *app) setVariableDiagnostics(state *editor.State, collection string) {
+	text := state.Buffer.String() // Diagnostics use the editor's LF byte offsets.
 	var diagnostics []editor.Diagnostic
 	if strings.Contains(text, "{{") {
 		set := a.variableHintSet(collection)

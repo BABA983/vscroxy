@@ -386,7 +386,7 @@ func (t quickFixTarget) ok() bool {
 // while the menu was open; reusing the old offsets would edit the wrong text.
 // VariableRefs also accepts spaces inside the braces, as the producer does.
 func (t quickFixTarget) stillMatches() bool {
-	if !t.ok() || t.state != nil && t.state.Buffer.String() != *t.text {
+	if !t.ok() || t.state != nil && documentText(t.state.Buffer) != *t.text {
 		return false
 	}
 	if (*t.text)[t.start:t.end] == "{{"+t.name+"}}" {
@@ -409,9 +409,12 @@ func (t quickFixTarget) rename(start, end int, name string) bool {
 		return false
 	}
 	replacement := "{{" + name + "}}"
-	if t.state != nil && t.state.Buffer.String() == *t.text && end <= t.state.Buffer.Len() {
-		t.state.Buffer.Edit(editor.Edit{Start: start, End: end, Text: replacement})
-		*t.text = t.state.Buffer.String()
+	if t.state != nil {
+		// References never cross a line. Each preceding CRLF occupies one
+		// fewer byte in the editor than in the document.
+		shift := strings.Count((*t.text)[:start], "\r\n")
+		t.state.Buffer.Edit(editor.Edit{Start: start - shift, End: end - shift, Text: replacement})
+		*t.text = documentText(t.state.Buffer)
 		if t.seen != nil {
 			*t.seen = *t.text
 		}
@@ -727,16 +730,24 @@ func (a *app) quickFixHandleMenu(el *ui.Element, state *editor.State) {
 }
 
 // trackEditorQuickFix remembers the reference at a code editor's caret. The
-// editor's own cursor is a byte offset, the same unit its buffer edits use.
+// editor counts each CRLF as one byte, the document counts both.
 func (a *app) trackEditorQuickFix(d *requestDocument, code string, state *editor.State) {
 	if d == nil || state == nil || !state.Focused() {
 		return
 	}
 	_, text, _, seen, generation, ok := d.quickFixField(code)
-	if !ok || state.Buffer.String() != *text {
+	if !ok || documentText(state.Buffer) != *text {
 		return
 	}
-	target, ok := a.quickFixTargetAtCaret(d, code, text, state, seen, generation, state.Cursor())
+	caret := state.Cursor()
+	if state.Buffer.Len() != len(*text) {
+		for i := 0; i < caret; i++ {
+			if strings.HasPrefix((*text)[i:], "\r\n") {
+				caret++
+			}
+		}
+	}
+	target, ok := a.quickFixTargetAtCaret(d, code, text, state, seen, generation, caret)
 	if !ok {
 		a.clearVariableCaret(text)
 		return

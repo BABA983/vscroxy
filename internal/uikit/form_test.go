@@ -45,7 +45,7 @@ func TestFormRowTallDrawsItsErrorOnce(t *testing.T) {
 		c := ui.Current()
 		c.SetTheme(Theme(false))
 		FormRowTall("Script", "", errText, func() ui.Element {
-			return TextArea(value).Label("Script")
+			return TextArea(value, "Script").Element
 		})
 	}, 480, 200)
 	tt.Frame()

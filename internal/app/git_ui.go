@@ -283,7 +283,7 @@ func (a *app) gitBody(t *ui.Theme, top float32, active bool) {
 						uikit.Meta(locales.GitOnlyTheFirstChangesAreShown(gitStatusLimit))
 					})
 					a.gitFileList(t, active)
-					uikit.TextArea(bound(&a.git.message)).Placeholder(locales.GitCommitMessageHint()).Label(locales.GitCommitMessage()).
+					uikit.TextArea(bound(&a.git.message), locales.GitCommitMessage()).Placeholder(locales.GitCommitMessageHint()).
 						Key("git-commit-message").
 						Style(s.Height(72)).
 						Disabled(see(func() bool { return a.git.committing }))
@@ -327,7 +327,7 @@ func (a *app) gitBody(t *ui.Theme, top float32, active bool) {
 					ui.Show(seeing(func() bool { return a.git.diffCut }), func() {
 						uikit.Meta(locales.GitDiffIsCutAt1Mib())
 					})
-					uikit.TextArea(bound(&a.git.diff)).ReadOnly(true).Label(locales.GitDiff()).
+					uikit.TextArea(bound(&a.git.diff), locales.GitDiff()).ReadOnly(true).
 						Key("git-diff-"+file.Path).
 						Style(s.Font(uikit.FontMono), s.Grow(1), s.MinHeight(0), s.Width(s.Fill))
 				})

@@ -303,7 +303,7 @@ func (a *app) devicesModal(t *ui.Theme) {
 						}
 						uikit.Meta(locales.ProxyPortAboveTheCertificate())
 						uikit.Body(locales.N2AllowYourDeviceS()).Style(s.FontWeight(s.Weight(500)))
-						uikit.TextArea(bound(&d.allowed)).Placeholder("192.168.1.42\nOne IP or CIDR per line").Label(locales.AllowedDeviceAddresses()).
+						uikit.TextArea(bound(&d.allowed), locales.AllowedDeviceAddresses()).Placeholder("192.168.1.42\nOne IP or CIDR per line").
 							Style(s.Height(74), s.Font(uikit.FontMono), s.Radius(uikit.RadiusControl))
 						uikit.Meta(locales.FindItInTheDevice())
 						uikit.Checkbox(bound(&d.consent), locales.TrustNetworkAndDevices())

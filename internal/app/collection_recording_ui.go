@@ -146,12 +146,10 @@ func (a *app) collectionRecordingModal(t *ui.Theme) {
 							a.openVars()
 						}))
 						ui.Field(locales.HostsOnePerLine(), func() {
-							uikit.TextArea(bound(&w.hosts)).Placeholder("api.example.com\nlocalhost:3000").
-								Style(style.Height(60)).Label(locales.RecordingHosts())
+							uikit.TextArea(bound(&w.hosts), locales.RecordingHosts()).Placeholder("api.example.com\nlocalhost:3000").Style(style.Height(60))
 						}).Description(locales.ExactHostnameAnyPortOr())
 						ui.Field(locales.AppsOnePerLine(), func() {
-							uikit.TextArea(bound(&w.apps)).Placeholder(locales.Browser()).
-								Style(style.Height(60)).Label(locales.RecordingApps())
+							uikit.TextArea(bound(&w.apps), locales.RecordingApps()).Placeholder(locales.Browser()).Style(style.Height(60))
 						}).Description(locales.ExactSidebarAppLabelsEmpty())
 					})
 					uikit.Hint(locales.NewAmbientHttpTrafficOnly())

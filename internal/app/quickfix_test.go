@@ -117,8 +117,9 @@ func TestRenameRewritesHeaderAuthAndFormFields(t *testing.T) {
 }
 
 func TestRenameInBodyEditorKeepsUndo(t *testing.T) {
+	const original = "{\r\n" + `"tenant":"{{tenat}}"}`
 	a, d := quickFixTestApp(t, savedRequest{Name: "Body", Method: "POST", URL: "https://api.example.com",
-		Body: `{"tenant":"{{tenat}}"}`})
+		Body: original})
 	m := markerFor(t, a, d, "tenat")
 	fixes := a.quickFixesForMarker(m)
 	if len(fixes) == 0 {
@@ -132,21 +133,23 @@ func TestRenameInBodyEditorKeepsUndo(t *testing.T) {
 		t.Fatal("body editor was not built")
 	}
 	// Work against the editor's own buffer, as a hover or a menu does.
-	d.bodyEditor.GoTo(editor.Pos{Col: strings.Index(d.composeBody, "{{tenat}}") + 1})
+	if err := tt.Click(locales.RequestBody()); err != nil {
+		t.Fatal(err)
+	}
+	d.bodyEditor.GoTo(editor.Pos{Line: 1, Col: len(`"tenant":"{`)})
 	for _, fix := range a.quickFixesForMarker(markerFor(t, a, d, "tenat")) {
 		if strings.Contains(fix.label, locales.ChangeToVariable("tenant")) {
 			fix.apply()
 			break
 		}
 	}
-	if got := d.bodyEditor.Buffer.String(); got != `{"tenant":"{{tenant}}"}` {
-		t.Fatalf("editor buffer after fix = %q", got)
+	step(tt)
+	if d.composeBody != strings.Replace(original, "tenat", "tenant", 1) {
+		t.Fatalf("body after fix = %q", d.composeBody)
 	}
-	if !d.bodyEditor.Run(editor.Undo) {
-		t.Fatal("the editor had no undo step for the rename")
-	}
-	if got := d.bodyEditor.Buffer.String(); got != `{"tenant":"{{tenat}}"}` {
-		t.Fatalf("undo restored %q", got)
+	tt.Key(ui.Cmd, ui.KeyZ)
+	if d.composeBody != original {
+		t.Fatalf("undo restored %q", d.composeBody)
 	}
 }
 

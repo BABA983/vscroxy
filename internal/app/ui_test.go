@@ -2090,6 +2090,28 @@ func TestCaptureSearchAndFilterFailuresAreRecoverable(t *testing.T) {
 	}
 }
 
+func TestRequestBodyEditPreservesLineEndings(t *testing.T) {
+	a := workspaceApp()
+	a.openCompose()
+	d := a.requestDocument
+	d.composeTab, d.composeBody = composeTabBody, "猫\r\nZ\nend"
+	tt := newTester(t, a.view, 1280, 800)
+	tt.Frame()
+	if err := tt.Click("Request body"); err != nil {
+		t.Fatal(err)
+	}
+	d.bodyEditor.Select(len("猫\n"), len("猫\nZ"))
+	tt.SetClipboard("犬")
+	tt.Key(ui.Cmd, ui.KeyV)
+	if d.composeBody != "猫\r\n犬\nend" {
+		t.Fatalf("paste changed unrelated bytes: %q", d.composeBody)
+	}
+	tt.Key(ui.Cmd, ui.KeyZ)
+	if d.composeBody != "猫\r\nZ\nend" {
+		t.Fatalf("undo restored %q", d.composeBody)
+	}
+}
+
 func TestRequestBodyEditorKeepsTheDraftInSync(t *testing.T) {
 	a := workspaceApp()
 	tt := newTester(t, a.view, 1280, 800)

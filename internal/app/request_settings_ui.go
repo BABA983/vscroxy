@@ -29,8 +29,8 @@ func (a *app) transferSettings(d *requestDocument) request.Settings {
 func (a *app) requestDocsEditor(d *requestDocument, t *ui.Theme) {
 	ui.Column().Style(style.Grow(1), style.MinHeight(0), style.Gap(t.Space(uikit.SpaceM))).Children(func() {
 		uikit.Meta(locales.MarkdownShownInTheCollection())
-		uikit.TextArea(bound(&d.description)).Placeholder(locales.WhatThisRequestDoesIts()).
-			Label(locales.RequestDescription()).
+		uikit.TextArea(bound(&d.description),
+			locales.RequestDescription()).Placeholder(locales.WhatThisRequestDoesIts()).
 			Style(style.Font(uikit.FontMono), style.Radius(uikit.RadiusControl), style.Grow(1), style.MinHeight(0))
 		uikit.Meta(locales.SavedWithTheRequestAnd())
 	})

@@ -471,13 +471,13 @@ func (a *app) upstreamSettingsGroup(t *ui.Theme) {
 			return in
 		}, locales.EmptyConnectsDirectlyAHost())
 		a.settingBlock("proxy.upstream.rules", locales.HostRules(), func() ui.Element {
-			area := uikit.TextArea(bound(&u.rules)).Placeholder("*.internal.test socks5://127.0.0.1:1080\napi.example.com:443 direct").Label(locales.HostRules()).
+			area := uikit.TextArea(bound(&u.rules), locales.HostRules()).Placeholder("*.internal.test socks5://127.0.0.1:1080\napi.example.com:443 direct").
 				Style(s.Height(60), s.Font(uikit.FontMono), s.Radius(uikit.RadiusControl))
 			area.OnChange(act(func() { u.dirty = true }))
 			return area
 		}, locales.OnePerLineHostPattern())
 		a.settingBlock("proxy.upstream.bypass", locales.Bypass(), func() ui.Element {
-			area := uikit.TextArea(bound(&u.bypass)).Placeholder("localhost\n*.internal.test\n10.0.0.0/8").Label(locales.BypassList()).
+			area := uikit.TextArea(bound(&u.bypass), locales.BypassList()).Placeholder("localhost\n*.internal.test\n10.0.0.0/8").
 				Style(s.Height(50), s.Font(uikit.FontMono), s.Radius(uikit.RadiusControl))
 			area.OnChange(act(func() { u.dirty = true }))
 			return area

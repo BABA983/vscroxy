@@ -54,14 +54,12 @@ func (a *app) checksEditor(d *requestDocument, t *ui.Theme, width float32) {
 				})
 			})
 			row(locales.ResponseHeaders(), locales.ResponseHeadersExactValueAny(), func() {
-				field := uikit.TextArea(bound(&d.checks.Headers)).Placeholder("Content-Type: application/json").
-					Style(s.Font(uikit.FontMono)).Label(locales.ExpectedResponseHeaders())
-				sized(field.Style(s.Height(72), s.Radius(uikit.RadiusControl)), uikit.WidthFieldWide)
+				field := uikit.TextArea(bound(&d.checks.Headers), locales.ExpectedResponseHeaders()).Placeholder("Content-Type: application/json")
+				sized(field.Style(s.Font(uikit.FontMono), s.Height(72), s.Radius(uikit.RadiusControl)), uikit.WidthFieldWide)
 			})
 			row(locales.JsonScalarFields(), locales.JsonScalarFieldsRfc6901(), func() {
-				field := uikit.TextArea(bound(&d.checks.JSON)).Placeholder("/data/id = 42\n/items/0/name = \"example\"\n/ok = true").
-					Style(s.Font(uikit.FontMono)).Label(locales.JsonResponseChecks())
-				sized(field.Style(s.Height(96), s.Radius(uikit.RadiusControl)), uikit.WidthFieldWide)
+				field := uikit.TextArea(bound(&d.checks.JSON), locales.JsonResponseChecks()).Placeholder("/data/id = 42\n/items/0/name = \"example\"\n/ok = true")
+				sized(field.Style(s.Font(uikit.FontMono), s.Height(96), s.Radius(uikit.RadiusControl)), uikit.WidthFieldWide)
 			})
 		})
 		// Preview belongs to this draft and response only, never to the run.
