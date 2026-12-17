@@ -12,6 +12,7 @@ import (
 	"github.com/baba983/vscroxy/internal/vault"
 	"github.com/baba983/vscroxy/locales"
 	"github.com/egoist/mygo/ui"
+	"github.com/egoist/mygo/ui/editor"
 )
 
 func globalSearchTestApp() *app {
@@ -114,6 +115,15 @@ func TestGlobalSearchFindsEverySourceAndField(t *testing.T) {
 
 func containsString(values []string, want string) bool {
 	return slices.Contains(values, want)
+}
+
+func TestGlobalSearchLiteralOffsets(t *testing.T) {
+	a := globalSearchTestApp()
+	a.requests[0].Body = "猫🙂e\u0301\r\n猫🙂e\u0301ABcD\r\n"
+	rows := scanQuery(t, a, "aBCd").results
+	if len(rows) != 1 || rows[0].match() != "ABcD" || rows[0].target.start != 22 {
+		t.Fatal("folding changed the original match or its byte offset")
+	}
 }
 
 func TestGlobalSearchOptionsChangeMatches(t *testing.T) {
@@ -269,6 +279,96 @@ func TestGlobalSearchDebouncesAndCancelsOldQuery(t *testing.T) {
 	a.applySearchBatch(searchBatch{gen: r.gen, done: true})
 	if a.searchAll.running {
 		t.Error("the done batch left the view searching")
+	}
+}
+
+func TestGlobalSearchCancelDuringScan(t *testing.T) {
+	a := globalSearchTestApp()
+	q, _ := compileSearchQuery("findme", nil)
+	s := a.searchSnapshot(q, searchScopeRequests)
+	s.batch = 1
+	ctx, cancel := context.WithCancel(t.Context())
+	defer cancel()
+	sink := make(chan searchBatch, 64)
+	scanSearch(ctx, s, 1, sink, cancel)
+	if len(sink) != 1 || (<-sink).done {
+		t.Fatal("expected only the batch that triggered cancellation")
+	}
+}
+
+func TestGlobalSearchLateDraftBatch(t *testing.T) {
+	for _, change := range []string{"other tab", "version", "buffer", "mode", "close", "reopen", "stop"} {
+		t.Run(change, func(t *testing.T) {
+			a := globalSearchTestApp()
+			t.Cleanup(a.stopSearch)
+			r := savedRequest{Method: "POST", URL: "https://example.org", Body: "late-match", Pre: "late-match"}
+			a.addDocument(r, "draft:test")
+			d := a.requestDocument
+			d.bodyEditor = &editor.State{Buffer: editor.NewBuffer(r.Body)}
+			a.setSearchQuery("late-match")
+			gen := a.searchAll.armedGen()
+			rows := runSearch(t, a.searchSnapshot(a.searchAll.query, searchScopeRequests)).results
+			if len(rows) != 2 {
+				t.Fatal("expected both draft fields")
+			}
+			want := 0
+			switch change {
+			case "other tab":
+				a.addDocument(r, "draft:second")
+				want = 2
+			case "version":
+				d.bodyEditor.Buffer.Set("edited")
+				d.bodyEditor.Buffer.Set(r.Body)
+				want = 1
+			case "buffer":
+				d.bodyEditor.Buffer = editor.NewBuffer(r.Body)
+				want = 1
+			case "mode":
+				d.bodyMode = "None"
+				want = 1
+			case "close", "reopen":
+				a.closeDocument(d)
+				if change == "reopen" && !a.reopenClosedDocument() {
+					t.Fatal("did not reopen")
+				}
+			case "stop":
+				a.stopSearch()
+			}
+			a.applySearchBatch(searchBatch{gen: gen, results: rows})
+			got := a.searchAll.results
+			if len(got) != want || want == 1 && got[0].kind != searchFieldPreScript {
+				t.Fatalf("accepted %d rows, want %d current fields", len(got), want)
+			}
+		})
+	}
+}
+
+func TestGlobalSearchEnvironmentSnapshot(t *testing.T) {
+	a := globalSearchTestApp()
+	t.Cleanup(a.stopSearch)
+	q, _ := compileSearchQuery("findme-value", nil)
+	s := a.searchSnapshot(q, searchScopeVariables)
+	a.envs[0].Vars["findme_var"] = "different"
+	r := a.searchRunner()
+	scanSearch(t.Context(), s, r.gen, r.batches, nil)
+	batch := <-r.batches
+	if len(batch.results) != 1 {
+		t.Fatal("worker read a live environment map")
+	}
+	a.applySearchBatch(batch)
+	if len(a.searchAll.results) != 0 {
+		t.Fatal("accepted stale environment match")
+	}
+	a.envs[0].Vars["findme_var"] = "findme-value"
+	a.envs[0].Credentials = map[string]bool{"findme_var": true}
+	a.applySearchBatch(batch)
+	if len(a.searchAll.results) != 0 {
+		t.Fatal("accepted match after credential classification changed")
+	}
+	a.envs[0].Credentials = nil
+	a.applySearchBatch(batch)
+	if len(a.searchAll.results) != 1 {
+		t.Fatal("dropped current environment match")
 	}
 }
 

@@ -65,6 +65,20 @@ func savedBody(t *testing.T, a *app, id string) string {
 	return loaded[at].Body
 }
 
+func TestSearchPreviewLongUnicodeMatch(t *testing.T) {
+	a, first := searchReplaceFixture(t)
+	a.openSaved(first.key())
+	match := strings.Repeat("订单编号", 5) // longer than the preview's 48-byte context
+	a.composeBody = "说明：" + match + "。"
+	prepareSearch(t, a, match, "新编号")
+	a.openSearchPreview()
+	tt := newTester(t, a.view, 1200, 760)
+	tt.Frame()
+	if !tt.HasText("说明："+match+"新编号。") || !tt.HasText(locales.RequestBody()+" · 1:4") {
+		t.Error("preview lost the match, replacement or character column")
+	}
+}
+
 // Regexp replacement follows Go's Expand: $1 and ${1} take the capture, $$
 // is a literal dollar. Only the new text is written; the pattern is unchanged.
 func TestSearchReplaceExpandsRegexpCaptures(t *testing.T) {
@@ -218,11 +232,11 @@ func TestSearchReplaceKeepsDraftEditsUnsaved(t *testing.T) {
 	if got := savedBody(t, a, "one"); got != "token tokenId\ntoken\n" {
 		t.Errorf("dirty field wrote to disk: %q", got)
 	}
-	if !buffer.Undo() || buffer.String() != "// my note\ntoken tokenId\nscope\n" {
-		t.Errorf("editor undo did not reverse one draft edit: %q", buffer.String())
-	}
 	if !buffer.Undo() || buffer.String() != "// my note\ntoken tokenId\ntoken\n" {
 		t.Errorf("editor undo did not reverse both draft edits: %q", buffer.String())
+	}
+	if !buffer.Redo() || buffer.String() != wantDraft {
+		t.Fatal("redo did not restore both draft edits")
 	}
 }
 

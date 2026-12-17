@@ -118,7 +118,7 @@ func (a *app) variableGridInput(key string, value *string, placeholder, label, c
 // that has no open {{token.
 func (a *app) attachVariables(in *ui.TextInputElement, key string, value *string, label, collection string, mask bool, header *headerCompletion) {
 	a.applyPendingCompletion(in, key, value)
-	in.Ref(a.variableHandle(value))
+	a.bindVariableInput(value, variableTextInput(in))
 	a.syncVariableCompletion(in, key, value, header)
 	in.OnChange(act(func() { a.syncVariableCompletion(in, key, value, header) }))
 	// The field's value reaches the model on the tick after the edit, when
@@ -155,7 +155,9 @@ func (a *app) attachVariables(in *ui.TextInputElement, key string, value *string
 // attachVariablesArea gives a text area the same variable painting and hover
 // preview as a field, without the completion only a one-line field has.
 func (a *app) attachVariablesArea(in *ui.TextAreaElement, value *string, label, collection string, mask bool) {
-	in.Ref(a.variableHandle(value))
+	a.bindVariableInput(value, &variableInput{element: in.Element,
+		selectRange: func(start, end int) { in.SetTextSelection(start, end) },
+		replace:     func(start, end int, text string) { in.ReplaceText(start, end, text) }})
 	a.fieldMarks(func(r func() []ui.TextRange) { in.TextRanges(r) }, in.Element, see(func() string { return *value }), func() string { return collection }, mask)
 }
 

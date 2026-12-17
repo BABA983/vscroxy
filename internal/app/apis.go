@@ -50,6 +50,8 @@ func (d *apiDocument) title() string {
 func (d *apiDocument) dirty() bool { return d.saved == nil || d.code.Buffer.Modified() }
 
 func (d *apiDocument) validate() bool {
+	// Validation and diagnostics use the LF view. Save and export use the
+	// original source even when only its line endings have changed.
 	d.checked = d.code.Buffer.String()
 	d.parsed = nil
 	d.problem = ""
@@ -137,7 +139,7 @@ func (a *app) saveAPI(d *apiDocument) {
 		return
 	}
 	next := d.spec
-	next.Source = d.code.Buffer.String()
+	next.Source = documentText(d.code.Buffer)
 	var list []apiSpec
 	for _, other := range a.apis {
 		if other == d {
@@ -724,10 +726,10 @@ func (a *app) importOpenAPI() {
 }
 
 func (a *app) exportOpenAPI(d *apiDocument) {
-	source := d.code.Buffer.String()
-	if source != d.checked || d.parsed == nil {
+	if d.code.Buffer.String() != d.checked || d.parsed == nil {
 		return
 	}
+	source := documentText(d.code.Buffer)
 	ext := "yaml"
 	if jsontext.Value(source).IsValid() {
 		ext = "json"

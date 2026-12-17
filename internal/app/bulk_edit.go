@@ -4,11 +4,13 @@ import (
 	"fmt"
 	"slices"
 	"strings"
+	"unicode/utf8"
 
 	"github.com/baba983/vscroxy/internal/uikit"
 	"github.com/baba983/vscroxy/locales"
 	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
+	"github.com/egoist/mygo/ui/editor"
 )
 
 // bulkPreviewState is the part of a rename and a search replace that the
@@ -96,16 +98,20 @@ func bulkEditLine(text string, start, end int, replacement string, line int, lab
 		return ui.RichText(func() { ui.Text(text).Style(style.FontSize(size)) }).
 			Style(style.Font(uikit.FontMono), style.FontSize(size), style.Grow(1), style.MinWidth(0), style.SingleLine(true)).Label(label)
 	}
-	lineStart := strings.LastIndex(text[:start], "\n") + 1
-	lineEnd := strings.IndexByte(text[end:], '\n')
-	if lineEnd < 0 {
-		lineEnd = len(text)
-	} else {
-		lineEnd += end
+	// Limit the surrounding context, never the match itself.
+	from, to := max(0, start-48), min(len(text), end+48)
+	from += strings.LastIndexAny(text[from:start], "\r\n") + 1
+	if i := strings.IndexAny(text[end:to], "\r\n"); i >= 0 {
+		to = end + i
 	}
-	from, to := max(lineStart, end-48), min(lineEnd, start+48)
+	for from < start && !utf8.RuneStart(text[from]) {
+		from++
+	}
+	for to > end && to < len(text) && !utf8.RuneStart(text[to]) {
+		to--
+	}
 	spans := make([]ui.Span, 0, 6)
-	if from > lineStart {
+	if from > 0 && text[from-1] != '\n' && text[from-1] != '\r' {
 		spans = append(spans, ui.Span{Text: "…", Style: style.Of(style.FontSize(size), style.TextColor(uikit.Colors(ui.Untrack(c.Theme)).Faint))})
 	}
 	spans = append(spans,
@@ -115,7 +121,7 @@ func bulkEditLine(text string, start, end int, replacement string, line int, lab
 		ui.Span{Text: replacement, Style: style.Of(style.FontSize(size), style.TextColor(uikit.Colors(ui.Untrack(c.Theme)).DiffAdded))},
 		ui.Span{Text: text[end:to], Style: style.FontSize(size)},
 	)
-	if to < lineEnd {
+	if to < len(text) && text[to] != '\n' && text[to] != '\r' {
 		spans = append(spans, ui.Span{Text: "…", Style: style.Of(style.FontSize(size), style.TextColor(uikit.Colors(ui.Untrack(c.Theme)).Faint))})
 	}
 	return ui.Spans(spans).Style(style.Font(uikit.FontMono), style.FontSize(size), style.Grow(1), style.MinWidth(0), style.SingleLine(true)).Label(label)
@@ -132,75 +138,105 @@ type plannedField struct {
 	oldText, newText string
 	uses             []plannedUse
 	doc              *requestDocument
+	ref              variableFieldRef
+	edits            []editor.Edit
 }
 
-func planKey(m variableMatch) string {
-	return m.Owner + "\x00" + m.Key + "\x00" + m.Code
-}
-
-// planBulkChanges resolves every checked change against the live field and
-// drops one whose captured range no longer holds the same bytes. Applying
-// from these plans keeps offsets stable even when several matches share a
-// field, and an unopened saved request uses the same path as a draft.
+// Validate the whole selection before writing any resource. In particular,
+// never rename a definition while silently dropping a stale reference.
 func (a *app) planBulkChanges(changes []variableMatch, snippet func(variableMatch) string) ([]*plannedField, []variableMatch, bool) {
-	fields, byField := []*plannedField{}, map[string]*plannedField{}
+	type fieldKey struct {
+		owner, key, code string
+		index            int
+	}
+	byField := map[fieldKey]*plannedField{}
+	var plans, fields []*plannedField
 	var values []variableMatch
-	ok := true
 	for _, m := range changes {
+		// A result can be opened between scanning and applying. Resolve the
+		// draft now and validate the original bytes before touching either copy.
+		if m.Owner == "saved" {
+			for _, d := range a.documents {
+				if d.savedKey == m.Key {
+					m.Owner, m.Key = "document", d.debugKey
+					break
+				}
+			}
+		}
 		if m.Kind == "definition" {
 			// Rename owns the definition's new name; there is no byte range.
 			values = append(values, m)
 			continue
 		}
-		if bulkValueOwner(m.Owner) {
-			if current, found := a.bulkValue(m); !found || current != m.Text {
-				continue // the value changed since the preview
-			}
-			values = append(values, m)
-			continue
-		}
-		ref, doc, found := a.variableResolveField(m)
-		// An editor buffer newer than the captured string owns that field;
-		// do not write at offsets from a stale snapshot.
-		if !found || ref.state != nil && ref.state.Buffer.String() != *ref.text {
-			continue
-		}
-		text := ref.current()
-		if m.Start < 0 || m.End > len(text) || m.Start > m.End ||
-			m.Text[m.Start:m.End] != text[m.Start:m.End] {
-			continue
-		}
-		key := planKey(m)
+		key := fieldKey{m.Owner, m.Key, m.Code, m.Index}
 		plan := byField[key]
 		if plan == nil {
 			plan = &plannedField{owner: m.Owner, key: m.Key, code: m.Code, collection: m.Collection,
-				oldText: text, newText: text, doc: doc}
-			byField[key], fields = plan, append(fields, plan)
-		}
-		if text != plan.oldText {
-			continue
+				oldText: m.Text}
+			if bulkValueOwner(m.Owner) {
+				if current, found := a.bulkValue(m); !found || current != m.Text {
+					return nil, nil, false
+				}
+			} else {
+				ref, doc, found := a.variableResolveField(m)
+				if !found || !m.revision.matches(doc, m.Code, ref, m.Text) {
+					return nil, nil, false
+				}
+				plan.ref, plan.doc = ref, doc
+			}
+			byField[key], plans = plan, append(plans, plan)
+		} else if m.Text != plan.oldText || m.revision != plan.uses[0].match.revision {
+			return nil, nil, false
 		}
 		plan.uses = append(plan.uses, plannedUse{match: m, replacement: snippet(m)})
 	}
-	for _, plan := range fields {
-		// Later offsets first so earlier ones keep their positions.
-		slices.SortStableFunc(plan.uses, func(x, y plannedUse) int { return y.match.Start - x.match.Start })
-		text := plan.oldText
-		lastStart := len(text) + 1
-		for _, use := range plan.uses {
-			m := use.match
-			if m.End > len(text) || m.Start >= lastStart || text[m.Start:m.End] != m.Text[m.Start:m.End] {
-				continue // overlapping or displaced change: never write at a shifted offset
-			}
-			text = text[:m.Start] + use.replacement + text[m.End:]
-			lastStart = m.Start
+	for _, plan := range plans {
+		if !plan.prepare() {
+			return nil, nil, false
 		}
-		plan.newText = text
+		if bulkValueOwner(plan.owner) {
+			m := plan.uses[0].match
+			m.Replacement = plan.newText
+			values = append(values, m)
+		} else {
+			fields = append(fields, plan)
+		}
 	}
-	if len(fields)+len(values) == 0 {
-		ok = false
+	return fields, values, len(changes) > 0
+}
+
+// Both the serialized result and MyGo's simultaneous edits refer to oldText.
+func (p *plannedField) prepare() bool {
+	slices.SortFunc(p.uses, func(x, y plannedUse) int { return x.match.Start - y.match.Start })
+	var out strings.Builder
+	last, viewBase := 0, 0
+	joined := false
+	for _, use := range p.uses {
+		m := use.match
+		// The previous edit ends at a valid boundary. Count CRLFs only
+		// in the next span, not the full prefix for every match.
+		start, end, ok := editorRange(p.oldText[last:], m.Start-last, m.End-last)
+		if !ok || m.Start == m.End || !utf8.ValidString(use.replacement) {
+			return false
+		}
+		out.WriteString(p.oldText[last:m.Start])
+		joined = joined || strings.HasSuffix(out.String(), "\r") && strings.HasPrefix(use.replacement, "\n")
+		out.WriteString(use.replacement)
+		joined = joined || strings.HasSuffix(out.String(), "\r") && strings.HasPrefix(p.oldText[m.End:], "\n")
+		last = m.End
+		if p.ref.state != nil {
+			p.edits = append(p.edits, editor.Edit{Start: viewBase + start, End: viewBase + end, Text: use.replacement})
+			viewBase += end
+		}
 	}
-	return fields, values, ok
+	out.WriteString(p.oldText[last:])
+	p.newText = out.String()
+	// MyGo keeps existing breaks distinct. When deletion makes a CR and
+	// LF neighbors, read the joined bytes together as a single break.
+	if joined && p.ref.state != nil {
+		p.edits = []editor.Edit{{End: p.ref.state.Buffer.Len(), Text: p.newText}}
+	}
+	return true
 }
 
 // bulkValueOwner separates values held in maps and folder rows from the
@@ -253,6 +289,9 @@ func (a *app) commitBulkEdits(fields []*plannedField, values []variableMatch, st
 			continue
 		}
 		library, local := o.value(&state, m, m.Replacement)
+		if !library && !local {
+			return false
+		}
 		libraryChanged, localChanged = libraryChanged || library, localChanged || local
 	}
 	// An open tab may be dirty with edits the reader never saved. Change the
@@ -288,13 +327,7 @@ func (a *app) commitBulkEdits(fields []*plannedField, values []variableMatch, st
 		if plan.owner != "document" || plan.doc == nil {
 			continue
 		}
-		for _, use := range plan.uses {
-			ref, _, found := a.variableResolveField(use.match)
-			if !found || !replaceVariableText(ref, use.match, use.replacement) {
-				continue
-			}
-			a.syncVariableField(plan.doc, ref, plan.code)
-		}
+		plan.applyDraft(a)
 		if baseline, found := baselines[plan.doc]; found {
 			plan.doc.baseline = baseline
 		}

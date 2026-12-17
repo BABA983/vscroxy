@@ -133,6 +133,43 @@ func TestGraphQLSchemaFetchUsesSendPath(t *testing.T) {
 	}
 }
 
+func TestGraphQLSchemaLateResponse(t *testing.T) {
+	upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		_, _ = io.WriteString(w, appIntrospection)
+	}))
+	defer upstream.Close()
+	for _, change := range []string{"environment", "schema", "new load", "mode", "closed", "query"} {
+		t.Run(change, func(t *testing.T) {
+			a, d := graphQLDraft(t)
+			a.srv = requestProxy(t)
+			a.envs = []environment{{Name: "Local", Vars: map[string]string{"path": "one"}}}
+			a.activeEnv = "Local"
+			d.composeURL = upstream.URL + "/{{path}}"
+			a.fetchGraphQLSchema(d)
+			awaitChan(t, d.graphqlState().loadingDone, "schema fetch did not return")
+			switch change {
+			case "environment":
+				a.envs[0].Vars["path"] = "two"
+			case "schema":
+				d.graphql.Schema = appGraphQLSchema
+			case "new load":
+				d.beginSchemaLoad()
+			case "mode":
+				d.bodyMode = "Raw"
+			case "closed":
+				a.closeDocument(d)
+			case "query":
+				d.graphql.Query = "{ viewer { id } }"
+			}
+			before := d.graphql.Schema
+			a.drainGraphQL()
+			if (before != d.graphql.Schema) != (change == "query") {
+				t.Fatal("schema response did not follow the original endpoint and target field")
+			}
+		})
+	}
+}
+
 func TestGraphQLSchemaFetchReportsDisabledIntrospection(t *testing.T) {
 	upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		_, _ = io.WriteString(w, `{"errors":[{"message":"GraphQL introspection is not allowed"}]}`)

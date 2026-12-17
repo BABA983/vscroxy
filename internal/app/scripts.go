@@ -436,7 +436,7 @@ func (a *app) renameScript(s *scriptStore, old, name string) {
 	}
 	text, st := s.texts[old], s.editors[old]
 	if st != nil {
-		text = st.Buffer.String()
+		text = documentText(st.Buffer)
 	}
 	// Only the case changes: on a file system that ignores case the old
 	// file is the new one, so it must not be removed after the write.
@@ -504,7 +504,7 @@ func (a *app) forgetScript(s *scriptStore, name string) {
 func (a *app) scriptToSave() (string, bool) {
 	s := a.shownScripts()
 	st := s.editors[s.choice]
-	return s.choice, st != nil && st.Buffer.String() != s.texts[s.choice]
+	return s.choice, st != nil && documentText(st.Buffer) != s.texts[s.choice]
 }
 
 func (a *app) saveScript(name string) {
@@ -513,7 +513,7 @@ func (a *app) saveScript(name string) {
 	if st == nil {
 		return
 	}
-	if err := a.writeScript(s, name, st.Buffer.String()); err != nil {
+	if err := a.writeScript(s, name, documentText(st.Buffer)); err != nil {
 		a.fail(locales.Save(), err)
 		return
 	}
@@ -817,7 +817,7 @@ func (a *app) scriptEditor(t *ui.Theme, s *scriptStore, name string) {
 	})
 	// Where it does not parse.
 	version := st.Buffer.Version()
-	if err, ok := s.problems[name].(request.ScriptProblem); ok && st.Buffer.String() == s.texts[name] {
+	if err, ok := s.problems[name].(request.ScriptProblem); ok && documentText(st.Buffer) == s.texts[name] {
 		line := max(err.Line-1, 0)
 		start := st.Buffer.Offset(editor.Pos{Line: line})
 		st.SetDiagnostics(version, []editor.Diagnostic{{Start: start, End: start + len(st.Buffer.Line(line)), Severity: editor.SeverityError, Message: err.Message}})

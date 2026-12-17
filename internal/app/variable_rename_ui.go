@@ -11,7 +11,6 @@ import (
 	"github.com/baba983/vscroxy/locales"
 	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
-	"github.com/egoist/mygo/ui/editor"
 )
 
 // renameModal is VS Code's rename box followed by its bulk-edit preview. The
@@ -133,7 +132,7 @@ func variableMatchLine(m variableMatch) ui.Element {
 			uikit.DataMeta("{{"+m.Text+"}}").Style(style.Font(uikit.FontMono), style.FontSize(size), style.SingleLine(true))
 		})
 	}
-	lineStart := strings.LastIndex(m.Text[:min(m.Start, len(m.Text))], "\n") + 1
+	lineStart := strings.LastIndexAny(m.Text[:min(m.Start, len(m.Text))], "\r\n") + 1
 	start := utf8.RuneCountInString(m.Text[lineStart:m.Start])
 	end := start + utf8.RuneCountInString(m.Text[m.Start:m.End])
 	runes := []rune(m.LineText)
@@ -159,30 +158,34 @@ func (a *app) revealVariableMatch() {
 		return
 	}
 	switch r.owner {
-	case "saved":
+	case "saved", "document":
 		d := a.requestDocument
-		if d == nil || d.savedKey != r.key {
+		if d == nil || r.owner == "saved" && d.savedKey != r.key || r.owner == "document" && d.debugKey != r.key {
+			a.variableRefs.reveal = variableReveal{}
 			return
 		}
-		d.composeTab = variableTabForCode(r.code)
-		if r.code == problemFieldPost {
-			d.scriptTab = 1
-		} else if r.code == problemFieldPre {
-			d.scriptTab = 0
+		ref, found := variableDocumentField(d, r.code)
+		start, end, ok := editorRange(r.name, r.start, r.end)
+		if !found || !ok || !r.revision.matches(d, r.code, ref, r.name) {
+			break
 		}
-		if state := variableEditorFor(d, r.code); state != nil {
-			if state.Buffer.String() != "" {
-				state.Select(min(r.start, state.Buffer.Len()), min(r.end, state.Buffer.Len()))
-				d.unicodeHandle(r.code).Focus()
+		if ref.state != nil {
+			ref.state.Select(start, end)
+			if el := d.unicodeHandle(r.code); el.Valid() {
+				el.Focus()
 			}
-		} else if field := variableInputHandle(d, r.code); field != nil && field.Valid() {
-			// A plain field has no typed selection to set from here; the
-			// focus puts the caret where the reader can correct it.
+		} else if input := a.fieldInput(d, ref.text); input != nil {
+			input.element.Focus()
+			input.selectRange(utf8.RuneCountInString(r.name[:r.start]), utf8.RuneCountInString(r.name[:r.end]))
+		} else if field := d.unicodeHandle(r.code); field.Valid() {
 			field.Focus()
-		} else {
-			return // the field has not been built yet
+		} else if !r.posted && ui.Current() != nil {
+			// A newly opened tab builds its dynamic fields after this pass.
+			a.variableRefs.reveal.posted = true
+			ui.Current().Post(a.revealVariableMatch)
+			return
 		}
-	case "folder":
+	case "folder", folderDefinitionOwner:
 		if a.folderUI.draft.Path != r.key {
 			return
 		}
@@ -226,28 +229,5 @@ func variableFolderTabForCode(code string) int {
 		return 1
 	default:
 		return 0
-	}
-}
-
-func variableEditorFor(d *requestDocument, code string) *editor.State {
-	switch code {
-	case problemFieldBody:
-		return d.bodyEditor
-	case problemFieldPre:
-		return d.preEditor
-	case problemFieldPost:
-		return d.postEditor
-	case problemFieldHeaderRaw:
-		return d.bulkEditor
-	}
-	return nil
-}
-
-func variableInputHandle(d *requestDocument, code string) *ui.Element {
-	switch code {
-	case problemFieldURL:
-		return &d.urlInput
-	default:
-		return d.unicodeHandle(code)
 	}
 }

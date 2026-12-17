@@ -538,6 +538,12 @@ func (a *app) refreshDocuments() {
 			continue
 		}
 		if d.dirty() {
+			// Editor undo may have already restored exactly what workspace
+			// undo just wrote. Keep its redo stack and adopt the new baseline.
+			if reflect.DeepEqual(d.value(), disk.baseline) {
+				d.baseline = disk.baseline
+				continue
+			}
 			kept++
 			continue
 		}

@@ -24778,6 +24778,102 @@ func (msgs Messages) EncodingLabel(encoding string) string {
 	return Catalog.Format(msgs.locale, "encodingLabel", map[string]any{"encoding": encoding})
 }
 
+// RawPosition says "Ln {line}, Col {column}"
+// in the language the app shows.
+func RawPosition(line int, column int) string {
+	return i18n.Say(func(l string) string { return In(l).RawPosition(line, column) })
+}
+
+// RawPosition says "Ln {line}, Col {column}"
+// in the language of msgs.
+func (msgs Messages) RawPosition(line int, column int) string {
+	return Catalog.Format(msgs.locale, "rawPosition", map[string]any{"line": line, "column": column})
+}
+
+// RawDraftBytes says "Draft {size} B"
+// in the language the app shows.
+func RawDraftBytes(size int) string {
+	return i18n.Say(func(l string) string { return In(l).RawDraftBytes(size) })
+}
+
+// RawDraftBytes says "Draft {size} B"
+// in the language of msgs.
+func (msgs Messages) RawDraftBytes(size int) string {
+	return Catalog.Format(msgs.locale, "rawDraftBytes", map[string]any{"size": size})
+}
+
+// RawSelectedBytes says "Selected {size} B"
+// in the language the app shows.
+func RawSelectedBytes(size int) string {
+	return i18n.Say(func(l string) string { return In(l).RawSelectedBytes(size) })
+}
+
+// RawSelectedBytes says "Selected {size} B"
+// in the language of msgs.
+func (msgs Messages) RawSelectedBytes(size int) string {
+	return Catalog.Format(msgs.locale, "rawSelectedBytes", map[string]any{"size": size})
+}
+
+// RawEncoding says "Text UTF-8 · No transcoding on send"
+// in the language the app shows.
+func RawEncoding() string {
+	return i18n.Say(func(l string) string { return In(l).RawEncoding() })
+}
+
+// RawEncoding says "Text UTF-8 · No transcoding on send"
+// in the language of msgs.
+func (msgs Messages) RawEncoding() string {
+	return Catalog.Format(msgs.locale, "rawEncoding", nil)
+}
+
+// RawEncodingHint says "The editor reads UTF-8. A charset header does not transcode the body. Variables, JSON comments and scripts can change…"
+// in the language the app shows.
+func RawEncodingHint() string {
+	return i18n.Say(func(l string) string { return In(l).RawEncodingHint() })
+}
+
+// RawEncodingHint says "The editor reads UTF-8. A charset header does not transcode the body. Variables, JSON comments and scripts can change…"
+// in the language of msgs.
+func (msgs Messages) RawEncodingHint() string {
+	return Catalog.Format(msgs.locale, "rawEncodingHint", nil)
+}
+
+// RawMixed says "Mixed"
+// in the language the app shows.
+func RawMixed() string {
+	return i18n.Say(func(l string) string { return In(l).RawMixed() })
+}
+
+// RawMixed says "Mixed"
+// in the language of msgs.
+func (msgs Messages) RawMixed() string {
+	return Catalog.Format(msgs.locale, "rawMixed", nil)
+}
+
+// RawDefaultLF says "LF (default)"
+// in the language the app shows.
+func RawDefaultLF() string {
+	return i18n.Say(func(l string) string { return In(l).RawDefaultLF() })
+}
+
+// RawDefaultLF says "LF (default)"
+// in the language of msgs.
+func (msgs Messages) RawDefaultLF() string {
+	return Catalog.Format(msgs.locale, "rawDefaultLF", nil)
+}
+
+// RawConvertEnding says "Convert all line endings to {ending}"
+// in the language the app shows.
+func RawConvertEnding(ending string) string {
+	return i18n.Say(func(l string) string { return In(l).RawConvertEnding(ending) })
+}
+
+// RawConvertEnding says "Convert all line endings to {ending}"
+// in the language of msgs.
+func (msgs Messages) RawConvertEnding(ending string) string {
+	return Catalog.Format(msgs.locale, "rawConvertEnding", map[string]any{"ending": ending})
+}
+
 // EndpointNamed says "Endpoint {name}"
 // in the language the app shows.
 func EndpointNamed(name string) string {
@@ -35720,6 +35816,18 @@ func PasteOneCurlCommandBash() string {
 // in the language of msgs.
 func (msgs Messages) PasteOneCurlCommandBash() string {
 	return Catalog.Format(msgs.locale, "pasteOneCurlCommandBash", nil)
+}
+
+// PasteVerbatim says "Paste verbatim"
+// in the language the app shows.
+func PasteVerbatim() string {
+	return i18n.Say(func(l string) string { return In(l).PasteVerbatim() })
+}
+
+// PasteVerbatim says "Paste verbatim"
+// in the language of msgs.
+func (msgs Messages) PasteVerbatim() string {
+	return Catalog.Format(msgs.locale, "pasteVerbatim", nil)
 }
 
 // PasteCollection says "Paste collection…"
@@ -55560,6 +55668,18 @@ func NoSearchChangesSelected() string {
 // in the language of msgs.
 func (msgs Messages) NoSearchChangesSelected() string {
 	return Catalog.Format(msgs.locale, "noSearchChangesSelected", nil)
+}
+
+// BulkEditStale says "The selected changes no longer apply. Refresh the results and try again."
+// in the language the app shows.
+func BulkEditStale() string {
+	return i18n.Say(func(l string) string { return In(l).BulkEditStale() })
+}
+
+// BulkEditStale says "The selected changes no longer apply. Refresh the results and try again."
+// in the language of msgs.
+func (msgs Messages) BulkEditStale() string {
+	return Catalog.Format(msgs.locale, "bulkEditStale", nil)
 }
 
 // ReplaceThisMatch says "Replace this match"

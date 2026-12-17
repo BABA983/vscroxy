@@ -173,7 +173,7 @@ func (a *app) socketIOEditor(t *ui.Theme, d *requestDocument) {
 						})
 					})
 					uikit.Panel().Style(style.Grow(1), style.MinHeight(0), style.Padding(t.Space(uikit.SpaceM))).Children(func() {
-						authoredText(&d.composeBody, &d.bodyEditor, &d.bodyFor, locales.SocketIoArgumentsJson(), "json")
+						jsonPayload(&d.composeBody, &d.bodyEditor, &d.bodyFor, locales.SocketIoArgumentsJson())
 					})
 					ui.Row().Style(style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
 						namespace := cmp.Or(d.socketIOConfig.Namespace, "/")
@@ -188,7 +188,7 @@ func (a *app) socketIOEditor(t *ui.Theme, d *requestDocument) {
 					})
 				case 1:
 					uikit.Tip(uikit.Meta(locales.AttachmentsHelp()), locales.BinaryAttachmentsJsonArrayOf())
-					authoredText(&d.socketIOConfig.Attachments, &u.attachmentEditor, &u.attachmentsFor, locales.SocketIoAttachmentsJson(), "json")
+					jsonPayload(&d.socketIOConfig.Attachments, &u.attachmentEditor, &u.attachmentsFor, locales.SocketIoAttachmentsJson())
 				case 2:
 					ui.ScrollView().Style(style.Grow(1), style.MinHeight(0), style.Gap(t.Space(uikit.SpaceXL)), style.Padding(0, t.Space(uikit.SpaceXS))).
 						Disabled(see(func() bool { return d.composeWaiting })).Children(func() {
@@ -200,7 +200,7 @@ func (a *app) socketIOEditor(t *ui.Theme, d *requestDocument) {
 							}, "")
 							uikit.SettingsRowMultiline(locales.NamespaceAuth(), func() ui.Element {
 								return ui.Box().Style(style.Height(180), style.Width(style.Fill)).Children(func() {
-									authoredText(&d.socketIOConfig.Auth, &u.authEditor, &u.authFor, locales.SocketIoNamespaceAuthJson(), "json")
+									jsonPayload(&d.socketIOConfig.Auth, &u.authEditor, &u.authFor, locales.SocketIoNamespaceAuthJson())
 								})
 							}, locales.NamespaceAuthJsonObjectVariables())
 						})
@@ -395,7 +395,7 @@ func (a *app) socketIOSavedEditor(t *ui.Theme, d *requestDocument) {
 					ui.Column().Style(style.Grow(1), style.MinWidth(0), style.Gap(t.Space(uikit.SpaceXS))).Children(func() {
 						uikit.Input(bound(&message.Event)).Placeholder(locales.EventNameEGEcho()).Label(locales.SocketIoEventName()).
 							Style(style.Font(uikit.FontMono))
-						uikit.TextArea(bound(&message.Args), locales.SocketIoArgumentsOf(i+1)).Placeholder("[]").
+						payloadArea(bound(&message.Args), locales.SocketIoArgumentsOf(i+1)).Placeholder("[]").
 							Style(style.Height(54), style.Font(uikit.FontMono), style.Grow(1), style.MinWidth(0), style.Width(style.Fill))
 					})
 					ui.Box().Style(style.Width(uikit.WidthPicker), style.Padding(t.Space(uikit.SpaceM), 0)).Children(func() {

@@ -6189,6 +6189,18 @@
     }
   },
   "encodingLabel": "Encoding: {encoding}",
+  "@rawPosition": {"placeholders":{"line":{"type":"int"},"column":{"type":"int"}}},
+  "rawPosition": "Ln {line}, Col {column}",
+  "@rawDraftBytes": {"placeholders":{"size":{"type":"int"}}},
+  "rawDraftBytes": "Draft {size} B",
+  "@rawSelectedBytes": {"placeholders":{"size":{"type":"int"}}},
+  "rawSelectedBytes": "Selected {size} B",
+  "rawEncoding": "Text UTF-8 · No transcoding on send",
+  "rawEncodingHint": "The editor reads UTF-8. A charset header does not transcode the body. Variables, JSON comments and scripts can change the sent bytes.",
+  "rawMixed": "Mixed",
+  "rawDefaultLF": "LF (default)",
+  "@rawConvertEnding": {"placeholders":{"ending":{"type":"String"}}},
+  "rawConvertEnding": "Convert all line endings to {ending}",
   "@endpointNamed": {
     "placeholders": {
       "name": {
@@ -7254,6 +7266,7 @@
   "password": "Password",
   "pasteIntoInteractiveWindowsCmd": "Paste into interactive Windows CMD, not PowerShell or a .bat file. ASCII only; use Bash or PowerShell for Unicode.",
   "pasteOneCurlCommandBash": "Paste one or more cURL commands (Bash, CMD or PowerShell). Start each command on a new line. Selected requests open as unsent drafts.",
+  "pasteVerbatim": "Paste verbatim",
   "pasteCollection": "Paste collection…",
   "pasteCollectionHint": "Paste a collection, environment, API specification, HAR, .http or cURL. Preview detects the format.",
   "pasteCollectionText": "Collection text",
@@ -9455,6 +9468,7 @@
   "replaceAll": "Replace All",
   "noSearchMatchesToReplace": "No editable matches to replace",
   "noSearchChangesSelected": "No changes selected",
+  "bulkEditStale": "The selected changes no longer apply. Refresh the results and try again.",
   "replaceThisMatch": "Replace this match",
   "checkForUpdatesNow": "Check for updates now",
   "checkForUpdatesNowHint": "Always checks, even on a metered connection or with background checks off.",

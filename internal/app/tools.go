@@ -291,7 +291,7 @@ func (a *app) profileToSave() (int, bool) {
 	}
 	p := h.set.Profiles[i]
 	st := h.editors[p.Name]
-	return i, p.URL == "" && st != nil && st.Buffer.String() != p.Text
+	return i, p.URL == "" && st != nil && documentText(st.Buffer) != p.Text
 }
 
 // profileEditor is the chosen profile: its name and switch, the hosts

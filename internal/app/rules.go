@@ -174,7 +174,7 @@ func (a *app) editRule(index int, r capture.Rule) {
 func (a *app) loadRuleBody() {
 	e := &a.ruleUI
 	target := strings.TrimSpace(e.draft.Target)
-	if e.body != nil && (e.bodyFor == target || e.body.Buffer.String() != e.bodyText) {
+	if e.body != nil && (e.bodyFor == target || e.ruleBodyEdited()) {
 		return
 	}
 	if e.body == nil && e.bodyFor == target && (e.bodyDir || e.bodyNote != "") {
@@ -216,7 +216,7 @@ func (a *app) loadRuleBody() {
 
 // ruleBodyEdited reports whether the body editor has changes to write.
 func (e *ruleEditor) ruleBodyEdited() bool {
-	return e.body != nil && e.body.Buffer.String() != e.bodyText
+	return e.body != nil && documentText(e.body.Buffer) != e.bodyText
 }
 
 // openRules shows Tools on Rules with every kind, keeping the rule being
@@ -366,7 +366,7 @@ func (a *app) saveRule() {
 				return
 			}
 			ext := ".txt"
-			if jsontext.Value(e.body.Buffer.String()).IsValid() {
+			if jsontext.Value(documentText(e.body.Buffer)).IsValid() {
 				ext = ".json"
 			}
 			r.Target = filepath.Join(filepath.Dir(a.rulesPath), "mocks", rand.Text()+ext)
@@ -402,7 +402,8 @@ func (a *app) saveRule() {
 			e.problem = locales.WriteResponseFile(err.Error())
 			return
 		}
-		if err := store.WriteFile(r.Target, []byte(e.body.Buffer.String())); err != nil {
+		body := documentText(e.body.Buffer)
+		if err := store.WriteFile(r.Target, []byte(body)); err != nil {
 			e.problem = locales.WriteResponseFile(err.Error())
 			return
 		}
@@ -410,7 +411,7 @@ func (a *app) saveRule() {
 			// The draft owns it from now on, and loses it unless saved.
 			e.draft.Target, e.unsavedMock = r.Target, r.Target
 		}
-		e.bodyText, e.bodyFresh = e.body.Buffer.String(), false
+		e.bodyText, e.bodyFresh = body, false
 	}
 	if a.applyRuleChanges(next) {
 		if e.unsavedMock == r.Target {

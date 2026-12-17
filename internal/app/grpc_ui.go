@@ -348,7 +348,7 @@ func (a *app) grpcEditor(t *ui.Theme, d *requestDocument) {
 					if method, err := g.schema.method(d.grpcConfig.Method); err == nil && method.IsStreamingClient() {
 						a.grpcSavedMessages(t, d, g)
 					}
-					authoredText(&d.composeBody, &d.bodyEditor, &d.bodyFor, locales.GrpcRequestJson(), "json")
+					jsonPayload(&d.composeBody, &d.bodyEditor, &d.bodyFor, locales.GrpcRequestJson())
 				case 1:
 					ui.Column().Style(style.Width(style.Fill), style.Height(style.Fill)).Disabled(waiting).Children(func() { a.headerEditor(d, t) })
 				case 2:
@@ -693,7 +693,7 @@ func (a *app) grpcSavedMessages(t *ui.Theme, d *requestDocument, g *grpcDocument
 			row := ui.Row().Key(i).Style(style.Align(style.Start), style.Gap(t.Space(uikit.SpaceM)))
 			row.Children(func() {
 				uikit.Caption(strconv.Itoa(i+1)).Style(style.TextColor(style.Palette.TextMuted), style.Width(t.Space(uikit.SpaceL)), style.Padding(t.Space(uikit.SpaceM), 0))
-				area := uikit.TextArea(message, locales.GrpcMessagePayload()).Placeholder("{}")
+				area := payloadArea(message, locales.GrpcMessagePayload()).Placeholder("{}")
 				area.Style(style.Height(48), style.Font(uikit.FontMono), style.Grow(1), style.MinWidth(0))
 				label := locales.RemoveMessage(i + 1)
 				uikit.RowIconButton(label, label, closeIcon).OnClick(act(func() {

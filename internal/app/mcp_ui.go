@@ -467,7 +467,7 @@ func (a *app) mcpToolsEditor(t *ui.Theme, d *requestDocument, u *mcpDocument, s 
 		ui.Row().Style(style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
 			uikit.Meta(locales.ArgumentsJsonObjectVariablesSupported()).Style(style.Grow(1), style.SingleLine(true))
 		})
-		authoredText(&d.mcpConfig.ToolArgs, &u.argsEditor, &u.argsFor, locales.McpToolArguments(), "json")
+		jsonPayload(&d.mcpConfig.ToolArgs, &u.argsEditor, &u.argsFor, locales.McpToolArguments())
 		a.wireVariableEditor(u.argsEditor, d.composeCollection)
 		a.setVariableDiagnostics(u.argsEditor, d.composeCollection)
 	})
@@ -596,7 +596,7 @@ func (a *app) mcpPromptsEditor(t *ui.Theme, d *requestDocument, u *mcpDocument) 
 		ui.Row().Style(style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
 			uikit.Meta(locales.ArgumentsJsonObjectStringValues()).Style(style.Grow(1), style.SingleLine(true))
 		})
-		authoredText(&d.mcpConfig.PromptArgs, &u.argsEditor, &u.argsFor, locales.McpPromptArguments(), "json")
+		jsonPayload(&d.mcpConfig.PromptArgs, &u.argsEditor, &u.argsFor, locales.McpPromptArguments())
 		a.wireVariableEditor(u.argsEditor, d.composeCollection)
 		a.setVariableDiagnostics(u.argsEditor, d.composeCollection)
 	})

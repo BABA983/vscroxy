@@ -6,6 +6,7 @@ import (
 	"strconv"
 	"strings"
 	"unicode"
+	"unicode/utf8"
 
 	"github.com/baba983/vscroxy/internal/request"
 	"github.com/baba983/vscroxy/locales"
@@ -85,19 +86,10 @@ type variableFieldRef struct {
 	generation *uint64
 }
 
-func (r variableFieldRef) current() string {
-	if r.text == nil {
-		return ""
-	}
-	if r.state != nil && r.state.Buffer.String() == *r.text {
-		return r.state.Buffer.String()
-	}
-	return *r.text
-}
-
 // variableField is one scanned field of a saved request, an open draft or a
 // collection/folder. owner and key say where a checked change is applied.
 type variableField struct {
+	revision             fieldRevision
 	owner, key, code     string
 	resource, collection string
 	field                string
@@ -108,6 +100,7 @@ type variableField struct {
 // variableMatch is one reference or definition shown in the references view
 // and in the rename preview. Byte offsets are in the field's snapshot.
 type variableMatch struct {
+	revision             fieldRevision
 	Owner, Key, Code     string
 	Resource, Collection string
 	Field                string
@@ -132,8 +125,9 @@ func (m variableMatch) location() string {
 	if m.Line <= 0 {
 		return m.Field
 	}
-	lineStart := strings.LastIndex(m.Text[:min(m.Start, len(m.Text))], "\n") + 1
-	return fmt.Sprintf("%s · %d:%d", m.Field, m.Line, m.Start-lineStart+1)
+	prefix := m.Text[:min(m.Start, len(m.Text))]
+	lineStart := strings.LastIndexAny(prefix, "\r\n") + 1
+	return fmt.Sprintf("%s · %d:%d", m.Field, m.Line, utf8.RuneCountInString(prefix[lineStart:])+1)
 }
 
 // variableFieldSource adapts an open draft or saved request to one field
@@ -142,6 +136,7 @@ func (m variableMatch) location() string {
 type variableFieldSource struct {
 	owner, key           string
 	resource, collection string
+	doc                  *requestDocument
 	value                savedRequest
 	headerBulk           bool
 	get                  func(string) (variableFieldRef, bool)
@@ -163,7 +158,7 @@ func (a *app) variableSources() []variableFieldSource {
 		}
 		r := d.value()
 		out = append(out, variableFieldSource{
-			owner: "document", key: d.debugKey, resource: d.title(),
+			owner: "document", key: d.debugKey, resource: d.title(), doc: d,
 			collection: r.Collection, value: r, headerBulk: d.headerBulk,
 			get: func(code string) (variableFieldRef, bool) { return variableDocumentField(d, code) },
 		})
@@ -301,14 +296,14 @@ func (s variableFieldSource) fields() []variableField {
 		if !ok || ref.text == nil {
 			return
 		}
-		text := ref.current()
+		text := *ref.text
 		if text == "" {
 			return
 		}
 		out = append(out, variableField{
 			owner: s.owner, key: s.key, code: code,
 			resource: s.resource, collection: s.collection,
-			field: label, script: script, text: text,
+			field: label, script: script, text: text, revision: revisionOf(s.doc, code, ref.state),
 		})
 	}
 	add(problemFieldURL, locales.Url(), false)
@@ -466,7 +461,7 @@ func (a *app) variableMatches(name string) []variableMatch {
 		out = append(out, variableMatch{
 			Owner: field.owner, Key: field.key, Code: field.code,
 			Resource: field.resource, Collection: field.collection, Field: field.field,
-			Text: field.text, Start: start, End: end, Line: line, LineText: lineText,
+			Text: field.text, Start: start, End: end, Line: line, LineText: lineText, revision: field.revision,
 			Scope: scope, ScopeLabel: label, Kind: kind,
 		})
 	}
@@ -543,7 +538,7 @@ func variableFolderFields(f request.Folder) []variableField {
 		if !ok || ref.text == nil {
 			return
 		}
-		text := ref.current()
+		text := *ref.text
 		if text != "" {
 			out = append(out, variableField{
 				owner: "folder", key: f.Path, code: code,
@@ -650,15 +645,14 @@ func variableLine(text string, start, end int) (int, string) {
 	if start < 0 || end > len(text) || start > end {
 		return 0, ""
 	}
-	line := 1 + strings.Count(text[:start], "\n")
-	from := strings.LastIndex(text[:start], "\n") + 1
-	to := strings.IndexByte(text[end:], '\n')
-	if to < 0 {
-		to = len(text)
-	} else {
-		to += end
+	line := 1
+	for base, content := range documentLines(text) {
+		if start <= base+len(content) {
+			return line, content
+		}
+		line++
 	}
-	return line, text[from:to]
+	return 0, ""
 }
 
 func containsSpace(s string) bool {

@@ -3,6 +3,7 @@ package app
 import (
 	"context"
 	"math"
+	"reflect"
 	"slices"
 	"sync"
 	"time"
@@ -10,7 +11,6 @@ import (
 	"github.com/baba983/vscroxy/internal/async"
 	"github.com/baba983/vscroxy/locales"
 	"github.com/egoist/mygo/ui"
-	"github.com/egoist/mygo/ui/editor"
 )
 
 const (
@@ -39,7 +39,7 @@ type globalSearch struct {
 	limited    int
 	running    bool
 	problem    string
-	reveal     searchReveal
+	reveal     searchResult
 	runner     *globalSearchRunner
 	replace    searchReplaceState
 	// collapsedSources and collapsedResources keep the result tree's folded
@@ -154,15 +154,19 @@ func (r *globalSearchRunner) schedule() {
 		if result.Err != nil {
 			return
 		}
-		select {
-		case r.starts <- result.Value:
-		default: // an older start is still queued; the newer generation wins
-			select {
-			case <-r.starts:
-			default:
-			}
-			r.starts <- result.Value
+		// A completed timer can resume after a newer start was queued.
+		// Check and replace under the same lock as change and stop.
+		r.mu.Lock()
+		if result.Value != r.gen {
+			r.mu.Unlock()
+			return
 		}
+		select {
+		case <-r.starts:
+		default:
+		}
+		r.starts <- result.Value
+		r.mu.Unlock()
 		if r.notify != nil {
 			r.notify()
 		}
@@ -180,6 +184,7 @@ func (r *globalSearchRunner) contextFor(gen uint64) context.Context {
 
 func (r *globalSearchRunner) stop() {
 	r.mu.Lock()
+	r.gen++ // invalidate batches already waiting on the UI thread
 	if r.cancel != nil {
 		r.cancel()
 	}
@@ -221,7 +226,7 @@ func (a *app) syncSearchQuery() {
 	runner.change()
 	a.scrubSearchReplace()
 	s.results, s.limited, s.current, s.problem = nil, 0, 0, ""
-	s.reveal = searchReveal{}
+	s.reveal = searchResult{}
 	if req.input == "" {
 		s.running, s.query = false, searchQuery{}
 		return
@@ -268,7 +273,22 @@ func (a *app) applySearchBatch(batch searchBatch) {
 		return // stale: a newer query owns the result list
 	}
 	if len(batch.results) > 0 {
-		s.results = append(s.results, batch.results...)
+		// Search reads literal draft text, so an environment change only
+		// invalidates variable rows, not other matches in the same batch.
+		hasVars := slices.ContainsFunc(batch.results, func(row searchResult) bool { return row.source == searchEnvironments })
+		staleVars := hasVars && !reflect.DeepEqual(batch.vars, a.localEnvs())
+		for _, row := range batch.results {
+			if staleVars && row.source == searchEnvironments {
+				continue
+			}
+			if target := row.target; target.owner == "document" {
+				ref, d, ok := a.variableResolveField(variableMatch{Owner: target.owner, Key: target.key, Code: target.code})
+				if !ok || target.revision != revisionOf(d, target.code, ref.state) || row.fieldText != *ref.text {
+					continue
+				}
+			}
+			s.results = append(s.results, row)
+		}
 		if len(s.results) > globalSearchLimit {
 			s.results = s.results[:globalSearchLimit]
 			s.limited++
@@ -305,28 +325,22 @@ func (a *app) focusSearch() {
 	}
 }
 
-// searchReveal is the match to select after a result opens its resource.
-type searchReveal struct {
-	key      string
-	kind     searchFieldKind
-	text     string
-	line     int
-	env      string
-	variable string
-	flowID   int
-	side     int
-}
-
 func (a *app) openSearchResult(r searchResult) {
 	s := &a.searchAll
 	if at := slices.Index(s.results, r); at >= 0 {
 		s.current = at
 	}
-	s.reveal = searchReveal{key: r.key, kind: r.kind, text: r.match(), line: r.line,
-		env: r.env, variable: r.variable, flowID: r.flowID, side: r.side}
+	s.reveal = searchResult{}
+	a.variableRefs.reveal = variableReveal{}
 	switch r.source {
 	case searchCollections:
-		a.openSaved(r.key)
+		t := r.target
+		if t.owner == "" {
+			a.openSaved(r.key)
+		} else {
+			a.openVariableMatch(variableMatch{Owner: t.owner, Key: t.key, Code: t.code, Text: r.fieldText,
+				Start: t.start, End: t.end, revision: t.revision})
+		}
 	case searchEnvironments:
 		if r.env == "" {
 			a.editGlobals()
@@ -341,7 +355,8 @@ func (a *app) openSearchResult(r searchResult) {
 		a.restoreSelection()
 		a.choosePicked()
 		if r.side >= 0 {
-			a.bodyMode[r.side] = 0 // the raw text the search scanned
+			s.reveal = r
+			a.bodyMode[r.side] = 0
 		}
 	}
 	// The sidebar stays in Search while its result opens: following the new
@@ -360,37 +375,6 @@ func (a *app) revealSearchMatch() {
 	if reveal.text == "" {
 		return
 	}
-	if a.page == pageRequest {
-		d := a.requestDocument
-		if d == nil || d.savedKey != reveal.key {
-			return
-		}
-		switch reveal.kind {
-		case searchFieldRequestBody:
-			if d.bodyEditor == nil {
-				return // the editor for this field is not built yet
-			}
-			a.requestFind(d.bodyEditor, reveal)
-		case searchFieldPreScript:
-			d.composeTab, d.scriptTab = composeTabScripts, 0
-			if d.preEditor == nil {
-				return
-			}
-			a.requestFind(d.preEditor, reveal)
-		case searchFieldPostScript:
-			d.composeTab, d.scriptTab = composeTabScripts, 1
-			if d.postEditor == nil {
-				return
-			}
-			a.requestFind(d.postEditor, reveal)
-		case searchFieldHeaders:
-			d.composeTab = composeTabHeaders
-		case searchFieldDescription:
-			d.composeTab = composeTabDocs
-		}
-		s.reveal = searchReveal{}
-		return
-	}
 	if a.page == pageLive && reveal.flowID != 0 {
 		if f, ok := a.current(); !ok || f.id != reveal.flowID || reveal.side < 0 || reveal.side >= 2 {
 			return
@@ -399,20 +383,21 @@ func (a *app) revealSearchMatch() {
 		if state == nil {
 			return // the body reader is built later in the view
 		}
-		a.requestFind(state, reveal)
-		s.reveal = searchReveal{}
+		s.reveal = searchResult{}
+		// The read-only reader may pretty-print JSON. Recompute matches in
+		// that view and use exact offsets only when the source line survived.
+		state.Find(reveal.match())
+		lineNo := 0
+		for base, line := range documentLines(state.Buffer.String()) {
+			lineNo++
+			if lineNo == max(1, reveal.line) {
+				if line == reveal.text {
+					state.Select(base+reveal.start, base+reveal.end)
+				}
+				return
+			}
+		}
 	}
-}
-
-func (a *app) requestFind(state *editor.State, reveal searchReveal) {
-	if state == nil {
-		return
-	}
-	state.Find(reveal.text)
-	if reveal.line > 0 {
-		state.GoTo(editor.Pos{Line: reveal.line - 1, Col: 0})
-	}
-	state.Find(reveal.text)
 }
 
 // stopSearch cancels a running scan when the app shuts down.

@@ -110,7 +110,7 @@ func (a *app) applyOpenAPISync(d *apiDocument, plan openapiSync) error {
 		d.spec.Fingerprint = collectionFingerprint(collectionRequests(a.requests, d.spec.Collection))
 		a.saveAPI(d)
 	case "to-spec":
-		d.code.Buffer.Set(plan.Source)
+		replaceDocument(d.code.Buffer, plan.Source)
 		d.validate()
 	}
 	return nil

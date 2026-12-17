@@ -301,7 +301,7 @@ func (a *app) exampleEditorBody(d *requestDocument, id string) {
 		if d.exampleEditor == nil || d.exampleView == 2 {
 			return
 		}
-		current := d.exampleEditor.Buffer.String()
+		current := documentText(d.exampleEditor.Buffer)
 		if current == d.exampleShown {
 			return
 		}

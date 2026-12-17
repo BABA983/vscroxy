@@ -46,6 +46,7 @@ const (
 // searchTarget says where a match may be written. Flows and read-only
 // manifestations carry no target: they can be opened, never replaced.
 type searchTarget struct {
+	revision                     fieldRevision
 	owner, key, code, collection string
 	// valueKind is empty for a text field, or one of searchValue* above.
 	valueKind string
@@ -111,6 +112,7 @@ func (r searchResult) replaceable() bool {
 type searchBatch struct {
 	gen     uint64
 	results []searchResult
+	vars    envFile
 	done    bool
 	limited int
 }
@@ -156,13 +158,25 @@ func compileSearchQuery(input string, target findTarget) (searchQuery, error) {
 // as the editor's finder does. Non-ASCII text still matches through RE2's
 // case-insensitive literal below.
 func asciiLower(s string) string {
-	b := []byte(s)
-	for i, c := range b {
-		if c >= 'A' && c <= 'Z' {
-			b[i] = c + 32
+	// Most lines need no folding. Copy only from the first ASCII capital,
+	// leaving multibyte and invalid UTF-8 bytes at their original offsets.
+	var b strings.Builder
+	start := 0
+	for i := 0; i < len(s); i++ {
+		if c := s[i]; c >= 'A' && c <= 'Z' {
+			if start == 0 {
+				b.Grow(len(s))
+			}
+			b.WriteString(s[start:i])
+			b.WriteByte(c + ('a' - 'A'))
+			start = i + 1
 		}
 	}
-	return string(b)
+	if start == 0 {
+		return s
+	}
+	b.WriteString(s[start:])
+	return b.String()
 }
 
 // find returns the first match of the query in one line, as byte offsets.
@@ -283,17 +297,14 @@ func (f searchSecrets) key(value string) string {
 // held in spill files are read by the worker through a copied flow, never
 // while a frame is being built.
 type searchSnapshot struct {
-	query          searchQuery
-	scopes         searchScopes
-	secrets        searchSecrets
-	sources        []searchSourceSnapshot
-	envs           []environment
-	globals        map[string]string
-	globalsCurrent map[string]string
-	folderCurrent  map[string]map[string]string
-	flows          []flow
-	limit          int
-	batch          int
+	query   searchQuery
+	scopes  searchScopes
+	secrets searchSecrets
+	sources []searchSourceSnapshot
+	vars    envFile
+	flows   []flow
+	limit   int
+	batch   int
 }
 
 // searchSourceSnapshot is an authored resource copied on the UI thread. The
@@ -307,10 +318,11 @@ type searchSourceSnapshot struct {
 }
 
 type searchField struct {
-	label string
-	kind  searchFieldKind
-	code  string
-	text  string
+	label    string
+	kind     searchFieldKind
+	code     string
+	text     string
+	revision fieldRevision
 }
 
 func (a *app) searchSnapshot(query searchQuery, scopes searchScopes) searchSnapshot {
@@ -324,9 +336,9 @@ func (a *app) searchSnapshot(query searchQuery, scopes searchScopes) searchSnaps
 	}
 	sources := make([]searchSourceSnapshot, 0, len(a.documents)+len(a.requests)+len(a.folders))
 	for _, source := range a.variableSources() {
-		fields := []searchField{{locales.Name(), searchFieldOther, searchFieldName, source.value.Name}}
+		fields := []searchField{{label: locales.Name(), code: searchFieldName, text: source.value.Name, revision: revisionOf(source.doc, searchFieldName, nil)}}
 		for _, f := range source.fields() {
-			fields = append(fields, searchField{f.field, searchCodeKind(f.code), f.code, f.text})
+			fields = append(fields, searchField{f.field, searchCodeKind(f.code), f.code, f.text, f.revision})
 		}
 		sources = append(sources, searchSourceSnapshot{owner: source.owner, key: source.key,
 			resource: source.resource, collection: source.collection, method: source.value.Method, fields: fields})
@@ -334,34 +346,42 @@ func (a *app) searchSnapshot(query searchQuery, scopes searchScopes) searchSnaps
 	for _, folder := range a.folders {
 		fields := make([]searchField, 0, len(folder.Variables)+3)
 		for _, f := range variableFolderFields(folder) {
-			fields = append(fields, searchField{f.field, searchCodeKind(f.code), f.code, f.text})
+			fields = append(fields, searchField{f.field, searchCodeKind(f.code), f.code, f.text, f.revision})
 		}
 		for i, v := range folder.Variables {
 			name := strings.TrimSpace(v.Name)
 			if name != "" {
-				fields = append(fields, searchField{locales.Definition(), searchFieldOther,
-					folderDefinitionOwner + ":" + strconv.Itoa(i), name})
+				fields = append(fields, searchField{label: locales.Definition(),
+					code: folderDefinitionOwner + ":" + strconv.Itoa(i), text: name})
 			}
 		}
 		sources = append(sources, searchSourceSnapshot{owner: "folder", key: folder.Path,
 			resource: folder.Path, collection: folder.Path, fields: fields})
 	}
-	current := map[string]map[string]string{}
-	for path, values := range a.folderCurrent {
-		current[path] = maps.Clone(values)
+	vars := a.localEnvs()
+	vars.Envs = slices.Clone(vars.Envs)
+	for i := range vars.Envs {
+		e := &vars.Envs[i]
+		e.Vars, e.Current, e.Credentials = maps.Clone(e.Vars), maps.Clone(e.Current), maps.Clone(e.Credentials)
+	}
+	vars.Globals, vars.GlobalsCurrent = maps.Clone(vars.Globals), maps.Clone(vars.GlobalsCurrent)
+	vars.FolderCurrent = maps.Clone(vars.FolderCurrent)
+	for path, values := range vars.FolderCurrent {
+		vars.FolderCurrent[path] = maps.Clone(values)
+	}
+	vars.FolderCredentials = maps.Clone(vars.FolderCredentials)
+	for path, marks := range vars.FolderCredentials {
+		vars.FolderCredentials[path] = maps.Clone(marks)
 	}
 	return searchSnapshot{
-		query:          query,
-		scopes:         scopes,
-		secrets:        newSearchSecrets(values),
-		sources:        sources,
-		envs:           slices.Clone(a.envs),
-		globals:        maps.Clone(a.globals),
-		globalsCurrent: maps.Clone(a.globalsCurrent),
-		folderCurrent:  current,
-		flows:          flows,
-		limit:          globalSearchLimit,
-		batch:          globalSearchBatchSize,
+		query:   query,
+		scopes:  scopes,
+		secrets: newSearchSecrets(values),
+		sources: sources,
+		vars:    vars,
+		flows:   flows,
+		limit:   globalSearchLimit,
+		batch:   globalSearchBatchSize,
 	}
 }
 
@@ -399,8 +419,11 @@ func scanSearch(ctx context.Context, s searchSnapshot, gen uint64, sink chan<- s
 	total, limited := 0, false
 	pending := make([]searchResult, 0, s.batch)
 	send := func(done bool) bool {
+		if ctx.Err() != nil {
+			return false
+		}
 		if len(pending) > 0 {
-			batch := searchBatch{gen: gen, results: pending}
+			batch := searchBatch{gen: gen, results: pending, vars: s.vars}
 			pending = make([]searchResult, 0, s.batch)
 			select {
 			case <-ctx.Done():
@@ -484,7 +507,7 @@ func scanAuthoredSources(ctx context.Context, s searchSnapshot, add func(searchR
 					method: source.method, location: source.collection,
 					field: label, kind: kind, text: line, start: from, end: to, line: number,
 					fieldText: field.text}
-				r.target = searchTarget{owner: source.owner, key: source.key, code: code,
+				r.target = searchTarget{owner: source.owner, key: source.key, code: code, revision: field.revision,
 					collection: source.collection, base: base, start: base + from, end: base + to}
 				if at, ok := strings.CutPrefix(code, folderDefinitionOwner+":"); ok {
 					index, _ := strconv.Atoi(at)
@@ -505,7 +528,7 @@ func scanAuthoredSources(ctx context.Context, s searchSnapshot, add func(searchR
 // but its value is excluded, as it was before Search Replace: a match must
 // never become an oracle for guessing a secret.
 func scanEnvironments(ctx context.Context, s searchSnapshot, add func(searchResult) bool) bool {
-	envs := slices.Clone(s.envs)
+	envs := slices.Clone(s.vars.Envs)
 	slices.SortFunc(envs, func(a, b environment) int { return strings.Compare(a.Name, b.Name) })
 	for _, env := range envs {
 		if ctx.Err() != nil {
@@ -533,22 +556,22 @@ func scanEnvironments(ctx context.Context, s searchSnapshot, add func(searchResu
 			}
 		}
 	}
-	for _, name := range slices.Sorted(maps.Keys(s.globals)) {
+	for _, name := range slices.Sorted(maps.Keys(s.vars.Globals)) {
 		if !scanVariable(ctx, s, add, "", name, locales.GlobalVariable(),
-			s.globals[name], searchValueGlobalInitial, sensitiveVariable(name)) {
+			s.vars.Globals[name], searchValueGlobalInitial, sensitiveVariable(name)) {
 			return false
 		}
 	}
-	for _, name := range slices.Sorted(maps.Keys(s.globalsCurrent)) {
+	for _, name := range slices.Sorted(maps.Keys(s.vars.GlobalsCurrent)) {
 		if !scanVariable(ctx, s, add, "", name, locales.GlobalVariable(),
-			s.globalsCurrent[name], searchValueGlobalCurrent, sensitiveVariable(name)) {
+			s.vars.GlobalsCurrent[name], searchValueGlobalCurrent, sensitiveVariable(name)) {
 			return false
 		}
 	}
-	for _, path := range slices.Sorted(maps.Keys(s.folderCurrent)) {
-		for _, name := range slices.Sorted(maps.Keys(s.folderCurrent[path])) {
+	for _, path := range slices.Sorted(maps.Keys(s.vars.FolderCurrent)) {
+		for _, name := range slices.Sorted(maps.Keys(s.vars.FolderCurrent[path])) {
 			if !scanVariable(ctx, s, add, path, name, locales.Current(),
-				s.folderCurrent[path][name], searchValueFolderCurrent, sensitiveVariable(name)) {
+				s.vars.FolderCurrent[path][name], searchValueFolderCurrent, sensitiveVariable(name) || s.vars.FolderCredentials[path][name]) {
 				return false
 			}
 		}
@@ -575,15 +598,17 @@ func scanVariable(ctx context.Context, s searchSnapshot, add func(searchResult) 
 	return scanField(ctx, s, func(line string, number, base, from, to int) searchResult {
 		r := searchResult{source: searchEnvironments, key: key, resource: resource,
 			location: location, field: field, text: line, start: from, end: to, line: number, env: env, variable: name}
-		if from >= valueAt {
+		if base+from >= valueAt {
 			r.target = searchTarget{owner: owner, key: env, code: name, valueKind: owner,
-				start: from - valueAt, end: to - valueAt, index: 0}
+				start: base + from - valueAt, end: base + to - valueAt}
 			r.fieldText = value
 		} else {
 			// A name match points at no editable cell; the key is not a
 			// value text field and is left to the variable editor's rename.
-			r.text = name
-			r.end = min(to, len(name))
+			if from < len(name) {
+				r.text = name
+				r.end = min(to, len(name))
+			}
 		}
 		return r
 	}, add, text)
@@ -645,25 +670,17 @@ func scanField(ctx context.Context, s searchSnapshot, result func(string, int, i
 	if text == "" || !s.secrets.safe(text) {
 		return true
 	}
-	number, base := 0, 0
-	for line := range strings.Lines(text) {
+	number := 0
+	for base, line := range documentLines(text) {
 		number++
 		if ctx.Err() != nil {
 			return false
 		}
-		raw := line
-		line = strings.TrimSuffix(line, "\n")
-		line = strings.TrimSuffix(line, "\r")
-		lineBase := base
-		// strings.Lines yields the terminator with the line. Advancing by
-		// the trimmed length plus one would miss CRLF's extra byte and
-		// shift every later match one byte earlier per preceding line.
-		base += len(raw)
 		from, to, ok := s.query.find(line)
 		if !ok {
 			continue
 		}
-		if !add(result(line, number, lineBase, from, to)) {
+		if !add(result(line, number, base, from, to)) {
 			return false
 		}
 	}

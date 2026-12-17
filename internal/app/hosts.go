@@ -472,7 +472,7 @@ func (a *app) saveProfile(i int) {
 	if st == nil {
 		return
 	}
-	text := st.Buffer.String()
+	text := documentText(st.Buffer)
 	if err := a.file(h.path(p.Name)).Write([]byte(text)); err != nil {
 		a.fail(locales.CouldNotSaveHostProfile(p.Name), err)
 		return
@@ -572,7 +572,7 @@ func (a *app) duplicateProfile(i int) {
 	p := a.profiles.set.Profiles[i]
 	text := p.Text
 	if st := a.profiles.editors[p.Name]; st != nil {
-		text = st.Buffer.String()
+		text = documentText(st.Buffer)
 	}
 	a.newProfile(p.Name+" copy", text, "")
 }
@@ -653,7 +653,7 @@ func (a *app) mapHostLine(profile, line string) bool {
 		a.fail(locales.CouldNotSaveHostProfile(p.Name), err)
 		return false
 	}
-	if st := h.editors[p.Name]; st != nil && st.Buffer.String() == p.Text {
+	if st := h.editors[p.Name]; st != nil && documentText(st.Buffer) == p.Text {
 		st.Buffer.Reset(text)
 	}
 	return a.changeHosts(func(s *hosts.Set) {

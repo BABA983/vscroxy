@@ -23,6 +23,8 @@ import (
 // so only the edit path converts them. A code editor keeps its own undo
 // history, and edits through its buffer stay undoable there.
 type quickFixTarget struct {
+	original       string
+	revision       fieldRevision
 	doc            *requestDocument
 	field          string
 	name           string
@@ -72,7 +74,7 @@ func (a *app) quickFixTargetFromMarker(d *requestDocument, m markers.Marker) (qu
 	if !ok {
 		return quickFixTarget{}, false
 	}
-	return quickFixTarget{doc: d, field: m.Code, name: m.Source, text: text,
+	return quickFixTarget{doc: d, field: m.Code, name: m.Source, text: text, original: *text, revision: revisionOf(d, m.Code, state),
 		state: state, seen: seen, bodyGeneration: generation, start: start, end: end}, true
 }
 
@@ -87,7 +89,7 @@ func (a *app) quickFixTargetAtCaret(d *requestDocument, field string, text *stri
 	if !ok {
 		return quickFixTarget{}, false
 	}
-	return quickFixTarget{doc: d, field: field, name: ref.Name, text: text,
+	return quickFixTarget{doc: d, field: field, name: ref.Name, text: text, original: *text, revision: revisionOf(d, field, state),
 		state: state, seen: seen, bodyGeneration: generation, start: ref.Start, end: ref.End}, true
 }
 
@@ -98,22 +100,15 @@ func quickFixByteRange(text string, r *markers.Range) (int, int, bool) {
 	if r == nil || r.StartLineNumber < 1 || r.StartLineNumber != r.EndLineNumber || r.StartColumn < 1 || r.EndColumn < r.StartColumn {
 		return 0, 0, false
 	}
-	line := 1
-	lineStart := 0
-	for offset := 0; offset < len(text) && line < r.StartLineNumber; offset++ {
-		if text[offset] == '\n' {
-			line++
-			lineStart = offset + 1
+	line := 0
+	for base, content := range documentLines(text) {
+		line++
+		if line == r.StartLineNumber {
+			start, end := r.StartColumn-1, r.EndColumn-1
+			return base + start, base + end, documentBoundary(content, start) && documentBoundary(content, end)
 		}
 	}
-	if line != r.StartLineNumber {
-		return 0, 0, false
-	}
-	start, end := lineStart+r.StartColumn-1, lineStart+r.EndColumn-1
-	if start < 0 || end > len(text) || start > end {
-		return 0, 0, false
-	}
-	return start, end, true
+	return 0, 0, false
 }
 
 // quickFixField is the authored field named by a marker's code. Editors keep
@@ -167,9 +162,9 @@ func (d *requestDocument) quickFixField(code string) (field string, text *string
 	case problemFieldDescription:
 		return code, &d.description, nil, nil, nil, true
 	case "graphql-query":
-		return code, &d.graphql.Query, nil, nil, nil, true
+		return code, &d.graphql.Query, d.queryEditor, &d.queryFor, nil, true
 	case "graphql-vars":
-		return code, &d.graphql.Variables, nil, nil, nil, true
+		return code, &d.graphql.Variables, d.varsEditor, &d.varsFor, nil, true
 	case "body-file":
 		return code, &d.bodyFile, nil, nil, nil, true
 	case "grpc-method":
@@ -329,6 +324,9 @@ func (a *app) quickFixes(target quickFixTarget) []quickFix {
 			fixes = append(fixes, quickFix{
 				label: proposal.label,
 				apply: func() {
+					if !target.stillMatches(a) {
+						return
+					}
 					if err := apply(name); err != nil {
 						a.fail(locales.Variables(), err)
 						return
@@ -337,11 +335,11 @@ func (a *app) quickFixes(target quickFixTarget) []quickFix {
 				},
 			})
 		default:
-			to, at, end := proposal.to, target.start, target.end
+			to := proposal.to
 			fixes = append(fixes, quickFix{
 				label: proposal.label,
 				apply: func() {
-					if !target.rename(at, end, to) {
+					if !target.rename(a, to) {
 						// The field changed while the action list was open.
 						// Dropping the menu is safer than editing new text at
 						// an offset from the old field.
@@ -385,8 +383,16 @@ func (t quickFixTarget) ok() bool {
 // action was offered for. The field can have been typed in, undone or rewritten
 // while the menu was open; reusing the old offsets would edit the wrong text.
 // VariableRefs also accepts spaces inside the braces, as the producer does.
-func (t quickFixTarget) stillMatches() bool {
-	if !t.ok() || t.state != nil && documentText(t.state.Buffer) != *t.text {
+func (t quickFixTarget) stillMatches(a *app) bool {
+	if !t.ok() || !slices.Contains(a.problemDocuments(), t.doc) {
+		return false
+	}
+	ref, found := variableDocumentField(t.doc, t.field)
+	// Some native fields use a completion key rather than a marker code.
+	if !found && a.variableHandles[t.text] != nil {
+		ref.text = t.text
+	}
+	if ref.text != t.text || ref.state != t.state || !t.revision.matches(t.doc, t.field, ref, t.original) {
 		return false
 	}
 	if (*t.text)[t.start:t.end] == "{{"+t.name+"}}" {
@@ -404,40 +410,17 @@ func (t quickFixTarget) stillMatches() bool {
 // editor edits its buffer, so undo and redo know the step; plain strings are
 // written where the producer reads them. Only the marker's byte range moves.
 // It reports false when the range no longer holds the same reference.
-func (t quickFixTarget) rename(start, end int, name string) bool {
-	if !t.stillMatches() || start != t.start || end != t.end {
+func (t quickFixTarget) rename(a *app, name string) bool {
+	if !t.stillMatches(a) {
 		return false
 	}
-	replacement := "{{" + name + "}}"
-	if t.state != nil {
-		// References never cross a line. Each preceding CRLF occupies one
-		// fewer byte in the editor than in the document.
-		shift := strings.Count((*t.text)[:start], "\r\n")
-		t.state.Buffer.Edit(editor.Edit{Start: start - shift, End: end - shift, Text: replacement})
-		*t.text = documentText(t.state.Buffer)
-		if t.seen != nil {
-			*t.seen = *t.text
-		}
-	} else {
-		*t.text = (*t.text)[:start] + replacement + (*t.text)[end:]
-		if t.seen != nil {
-			*t.seen = "" // the text watch builds the reader from the new text
-		}
+	p := plannedField{doc: t.doc, code: t.field, oldText: t.original,
+		ref:  variableFieldRef{text: t.text, state: t.state, seen: t.seen, generation: t.bodyGeneration},
+		uses: []plannedUse{{match: variableMatch{Start: t.start, End: t.end}, replacement: "{{" + name + "}}"}}}
+	if !p.prepare() {
+		return false
 	}
-	if t.bodyGeneration != nil {
-		*t.bodyGeneration++
-	}
-	if t.doc != nil {
-		switch {
-		case t.field == problemFieldHeaderRaw:
-			t.doc.headerFor = ""
-		case strings.HasPrefix(t.field, "header-"):
-			t.doc.composeHeaders = headerRowsText(t.doc.headerRows)
-			t.doc.headerFor = t.doc.composeHeaders
-		case t.field == problemFieldURL:
-			t.doc.querySource = ""
-		}
-	}
+	p.applyDraft(a)
 	return true
 }
 
@@ -671,16 +654,36 @@ func (a *app) quickFixContextMenu(anchor ui.Element, owner any) {
 	})
 }
 
-// variableHandle gives an authoring field a stable identity for the
-// focus-scoped shortcut, keyed by the string it edits.
-func (a *app) variableHandle(value *string) *ui.Element {
+// Native inputs use rune offsets and own their undo stack while mounted.
+type variableInput struct {
+	element     ui.Element
+	selectRange func(int, int)
+	replace     func(int, int, string)
+}
+
+func variableTextInput(in *ui.TextInputElement) *variableInput {
+	return &variableInput{element: in.Element,
+		selectRange: func(start, end int) { in.SetTextSelection(start, end) },
+		replace:     func(start, end int, text string) { in.ReplaceText(start, end, text) }}
+}
+
+func (a *app) fieldInput(d *requestDocument, text *string) *variableInput {
+	if text == &d.composeURL && d.urlField != nil {
+		return variableTextInput(d.urlField)
+	}
+	return a.variableHandles[text]
+}
+
+func (a *app) bindVariableInput(value *string, input *variableInput) {
 	if a.variableHandles == nil {
-		a.variableHandles = make(map[*string]*ui.Element)
+		a.variableHandles = make(map[*string]*variableInput)
 	}
-	if a.variableHandles[value] == nil {
-		a.variableHandles[value] = new(ui.Element)
-	}
-	return a.variableHandles[value]
+	a.variableHandles[value] = input
+	ui.OnCleanup(func() {
+		if a.variableHandles[value] == input {
+			delete(a.variableHandles, value)
+		}
+	})
 }
 
 // bindQuickFixShortcut binds Cmd/Ctrl+. inside one field, so Start/Stop
@@ -739,13 +742,10 @@ func (a *app) trackEditorQuickFix(d *requestDocument, code string, state *editor
 	if !ok || documentText(state.Buffer) != *text {
 		return
 	}
-	caret := state.Cursor()
-	if state.Buffer.Len() != len(*text) {
-		for i := 0; i < caret; i++ {
-			if strings.HasPrefix((*text)[i:], "\r\n") {
-				caret++
-			}
-		}
+	caret, ok := documentOffset(*text, state.Cursor())
+	if !ok {
+		a.clearVariableCaret(text)
+		return
 	}
 	target, ok := a.quickFixTargetAtCaret(d, code, text, state, seen, generation, caret)
 	if !ok {

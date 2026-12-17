@@ -3,6 +3,7 @@ package app
 import (
 	"cmp"
 	"context"
+	"crypto/sha256"
 	"errors"
 	"fmt"
 	"net/http"
@@ -24,6 +25,7 @@ import (
 // graphqlDocument is a GraphQL body's schema state. The schema text itself is
 // saved with the request; parsed values are rebuilt only when it changes.
 type graphqlDocument struct {
+	schemaGen   uint64
 	loading     chan graphqlSchemaResult
 	loadingDone chan struct{} // test hook: closed when the worker sends its result
 	cancel      context.CancelFunc
@@ -42,9 +44,30 @@ type graphqlDocument struct {
 }
 
 type graphqlSchemaResult struct {
-	schema string
-	source string
-	err    error
+	target     graphqlSchemaTarget
+	variables  [sha256.Size]byte
+	collection string
+	schema     string
+	source     string
+	err        error
+}
+
+// Schema loads target the schema field, not the query being typed. A newer
+// file choice or fetch supersedes an older one even at the same endpoint.
+type graphqlSchemaTarget struct {
+	gen            uint64
+	schema, source string
+}
+
+func (d *requestDocument) beginSchemaLoad() graphqlSchemaTarget {
+	g := d.graphqlState()
+	g.schemaGen++
+	return graphqlSchemaTarget{g.schemaGen, d.graphql.Schema, d.graphql.SchemaSource}
+}
+
+func (d *requestDocument) acceptsSchema(g *graphqlDocument, target graphqlSchemaTarget) bool {
+	return d.graphqlUI == g && g.schemaGen == target.gen && d.bodyMode == "GraphQL" &&
+		d.graphql.Schema == target.schema && d.graphql.SchemaSource == target.source
 }
 
 func (d *requestDocument) graphqlState() *graphqlDocument {
@@ -61,6 +84,7 @@ func (d *requestDocument) stopGraphQL() {
 	if d.graphqlUI.cancel != nil {
 		d.graphqlUI.cancel()
 	}
+	d.graphqlUI.schemaGen++
 	d.graphqlUI.loading = nil
 }
 
@@ -133,12 +157,16 @@ func (a *app) drainGraphQL() {
 		select {
 		case result := <-g.loading:
 			g.loading, g.cancel = nil, nil
-			if result.err != nil {
-				g.problem = result.err.Error()
+			if !d.acceptsSchema(g, result.target) || result.collection != d.composeCollection ||
+				result.variables != sha256.Sum256([]byte(a.problemVariablesKey())) {
 				continue
 			}
 			if result.source != d.composeURL {
 				g.problem = locales.SchemaResponseIgnored()
+				continue
+			}
+			if result.err != nil {
+				g.problem = result.err.Error()
 				continue
 			}
 			d.graphql.Schema, d.graphql.SchemaSource = result.schema, result.source
@@ -187,11 +215,11 @@ func (a *app) fetchGraphQLSchema(d *requestDocument) {
 	answers := make(chan graphqlSchemaResult, 1)
 	g.loading, g.loadingDone = answers, make(chan struct{})
 	done := g.loadingDone
-	source := d.composeURL
+	result := graphqlSchemaResult{target: d.beginSchemaLoad(), source: d.composeURL, collection: d.composeCollection,
+		variables: sha256.Sum256([]byte(a.problemVariablesKey()))}
 	go guarded(func() {
 		defer cancel()
 		got := r.Execute(ctx, srv, in, vars, jar)
-		result := graphqlSchemaResult{source: source}
 		switch {
 		case got.Err != nil:
 			result.err = fmt.Errorf("schema request failed in %s: %w", cmp.Or(got.Stage, "send"), got.Err)
@@ -225,7 +253,8 @@ func (a *app) chooseGraphQLSchema(d *requestDocument) {
 	if a.win == nil {
 		return
 	}
-	win := a.win
+	win, g := a.win, d.graphqlState()
+	target := d.beginSchemaLoad()
 	go guarded(func() {
 		paths, err := mygo.Dialog.Open(mygo.OpenDialogOptions{Title: locales.LoadGraphqlSchema()})
 		if err != nil || len(paths) == 0 {
@@ -234,7 +263,9 @@ func (a *app) chooseGraphQLSchema(d *requestDocument) {
 		path := paths[0]
 		schema, err := loadGraphQLSchemaFile(path)
 		win.Update(func() {
-			g := d.graphqlState()
+			if !d.acceptsSchema(g, target) || !slices.Contains(a.graphqlDocuments(), d) {
+				return
+			}
 			if err != nil {
 				g.problem = err.Error()
 				return

@@ -65,10 +65,8 @@ type mqttDocument struct {
 	messageIndex      int
 	payloadEditor     *editor.State
 	payloadFor        string
-	payloadType       string
 	willPayloadEditor *editor.State
 	willPayloadFor    string
-	willPayloadType   string
 
 	query       string
 	fuzzyGen    uint64 // bumped on reconnect: a new session restarts at seq 1
@@ -212,7 +210,11 @@ func (u *mqttDocument) newMessage() {
 	u.publish = mqttPublishDraft{qos: "0", message: request.MQTTMessage{Type: "text"}, expiryText: "0", aliasText: "0"}
 	u.messageIndex = -1
 	u.messagePick = "New message"
-	u.payloadEditor, u.payloadFor = nil, ""
+	// New on an unsaved draft leaves the picker unchanged and the view mounted.
+	if u.payloadEditor != nil {
+		u.payloadEditor.Buffer.Reset("")
+		u.payloadFor = ""
+	}
 }
 
 func (u *mqttDocument) loadMessage(m request.MQTTMessage, index int) {
@@ -228,7 +230,7 @@ func (u *mqttDocument) draftMessage() request.MQTTMessage {
 	m := u.publish.message
 	// The payload editor owns the text while the tab shows it.
 	if u.payloadEditor != nil {
-		m.Payload = u.payloadEditor.Buffer.String()
+		m.Payload = documentText(u.payloadEditor.Buffer)
 	}
 	m.QoS = mqttQoS(u.publish.qos)
 	m.Properties.MessageExpiry = int(u.publish.expiry)
@@ -604,24 +606,11 @@ func (a *app) mqttPublishTab(t *ui.Theme, d *requestDocument, u *mqttDocument) {
 					return ui.Column().Style(style.Gap(t.Space(uikit.SpaceM))).Children(func() {
 						ui.Row().Style(style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
 							payloadType := bound(&u.publish.message.Type)
-							ui.Watch(payloadType.Get, func(value, before string) {
-								if value != before {
-									u.payloadEditor, u.payloadType = nil, ""
-									changed()
-								}
-							})
 							uikit.SelectLabels(payloadType, []string{"text", "json", "hex", "base64"}, optionLabel).Label(locales.PayloadEncoding()).Style(style.Width(uikit.WidthNarrow))
 							uikit.SelectLabels(bound(&u.publish.qos), []string{"0", "1", "2"}, mqttQoSLabel).Label(locales.PublishQos()).Style(style.Width(90))
 							uikit.Checkbox(bound(&u.publish.message.Retain), locales.RetainMessage())
 						})
-						language := "text"
-						if u.publish.message.Type == "json" {
-							language = "json"
-						}
-						if u.payloadType != language {
-							u.payloadType, u.payloadEditor = language, nil
-						}
-						mqttPayloadEditor(&u.publish.message.Payload, &u.payloadEditor, &u.payloadFor, locales.MqttPublishPayload(), language, 160)
+						mqttPayloadEditor(&u.publish.message.Payload, &u.payloadEditor, &u.payloadFor, locales.MqttPublishPayload(), &u.publish.message.Type, 160)
 					})
 				}, locales.N1MibMaximum())
 			})
@@ -680,7 +669,6 @@ func (a *app) mqttWillTab(t *ui.Theme, d *requestDocument, u *mqttDocument) {
 							ui.Watch(willType.Get, func(value, before string) {
 								if value != before {
 									c1.Will.Type = value
-									u.willPayloadEditor, u.willPayloadType = nil, ""
 									changed()
 								}
 							})
@@ -695,14 +683,7 @@ func (a *app) mqttWillTab(t *ui.Theme, d *requestDocument, u *mqttDocument) {
 							uikit.Select(willQoS, []string{"0", "1", "2"}).Label(locales.WillQos()).Style(style.Width(64))
 							uikit.Checkbox(bound(&c1.Will.Retain), locales.RetainMessage())
 						})
-						language := "text"
-						if c1.Will.Type == "json" {
-							language = "json"
-						}
-						if u.willPayloadType != language {
-							u.willPayloadType, u.willPayloadEditor = language, nil
-						}
-						mqttPayloadEditor(&c1.Will.Payload, &u.willPayloadEditor, &u.willPayloadFor, locales.MqttLastWillPayload(), language, 140)
+						mqttPayloadEditor(&c1.Will.Payload, &u.willPayloadEditor, &u.willPayloadFor, locales.MqttLastWillPayload(), &c1.Will.Type, 140)
 					})
 				}, "")
 			})
@@ -928,16 +909,22 @@ func (a *app) mqttResponse(t *ui.Theme, d *requestDocument) {
 
 // mqttPayloadEditor is the authored payload editor with a fixed height, for a
 // form that scrolls instead of giving its children the remaining height.
-func mqttPayloadEditor(text *string, state **editor.State, seen *string, label, language string, height float32) {
-	if *state == nil || *seen != *text {
-		buf := editor.NewBuffer(*text)
-		if language == "json" {
-			buf.SetLanguage(editor.LanguageNamed("json"))
+func mqttPayloadEditor(text *string, state **editor.State, seen *string, label string, encoding *string, height float32) {
+	ui.Box().Style(style.Height(height), style.Width(style.Fill)).Children(func() {
+		st := authoredEditor(text, state, seen, label, "")
+		var focus ui.Element
+		st.ContextMenu = payloadMenu(st, &focus, nil)
+		buf := st.Buffer
+		language := func() string {
+			if *encoding == "json" {
+				return "json"
+			}
+			return ""
 		}
-		*state = &editor.State{Buffer: buf, NoScrollPastEnd: true, SoftWrap: true, Label: label}
-		*seen = *text
-	}
-	ui.Box().Style(style.Height(height), style.Width(style.Fill)).Children(func() { requestCodeEditor(*state) })
+		buf.SetLanguage(editor.LanguageNamed(language()))
+		ui.Watch(see(language), func(v, _ string) { buf.SetLanguage(editor.LanguageNamed(v)) })
+		requestCodeEditor(st, &focus)
+	})
 }
 
 func mqttEventMeta(e mqttEvent) string {
@@ -1035,7 +1022,7 @@ func (a *app) connectMQTT(d *requestDocument) {
 	}
 	// The last will's payload editor owns the text while its tab shows it.
 	if u.willPayloadEditor != nil {
-		d.mqttConfig.Will.Payload = u.willPayloadEditor.Buffer.String()
+		d.mqttConfig.Will.Payload = documentText(u.willPayloadEditor.Buffer)
 	}
 	r := d.value().Request
 	// Saved publish drafts are validated when they are sent, not when the

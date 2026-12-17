@@ -499,8 +499,8 @@ func findInText(text, name string) (string, *markers.Range) {
 }
 
 func problemTextRange(text string, ref request.VariableRef) *markers.Range {
-	line := 1 + strings.Count(text[:ref.Start], "\n")
-	lineStart := strings.LastIndex(text[:ref.Start], "\n") + 1
+	line, _ := variableLine(text, ref.Start, ref.End)
+	lineStart := strings.LastIndexAny(text[:ref.Start], "\r\n") + 1
 	return &markers.Range{
 		StartLineNumber: line, StartColumn: ref.Start - lineStart + 1,
 		EndLineNumber: line, EndColumn: ref.End - lineStart + 1,

@@ -5,10 +5,10 @@ import (
 	"maps"
 	"slices"
 	"strings"
+	"unicode/utf8"
 
 	"github.com/baba983/vscroxy/internal/request"
 	"github.com/baba983/vscroxy/locales"
-	"github.com/egoist/mygo/ui/editor"
 )
 
 // variableRenameState is the two-step VS Code rename: ask for the name, then
@@ -31,10 +31,11 @@ type variableReferencesState struct {
 // variableReveal asks a field built on a later frame to show the match. It is
 // one pending location, as the Problems panel's pending focus is.
 type variableReveal struct {
+	revision         fieldRevision
 	owner, key, code string
 	name             string
 	start, end       int
-	line             int
+	posted           bool
 }
 
 func (a *app) openVariableRename(target variableTarget) {
@@ -190,6 +191,10 @@ func (a *app) applyVariableRename() bool {
 	}
 	for i := range checked {
 		if checked[i].Kind == "definition" {
+			if a.variableCollision(variableTarget{Scope: checked[i].Scope, Name: checked[i].Text}, to) {
+				a.warn(locales.VariableNameAlreadyInScope(to, checked[i].Scope.label()))
+				return false
+			}
 			checked[i].Replacement = to
 		}
 	}
@@ -200,7 +205,7 @@ func (a *app) applyVariableRename() bool {
 		return to
 	})
 	if !ok {
-		a.warn(locales.NoVariableChangesSelected())
+		a.warn(locales.BulkEditStale())
 		return false
 	}
 	state, err := copyVariableState(a)
@@ -400,21 +405,25 @@ func (s *variableStateCopy) renameDefinition(m variableMatch, to string) bool {
 			if s.envs[i].Name != m.Key {
 				continue
 			}
-			renamed := renameMapKey(s.envs[i].Current, m.Text, to)
-			if m.Owner == "env-initial" && renameMapKey(s.envs[i].Vars, m.Text, to) {
-				renamed = true
+			values := s.envs[i].Current
+			if m.Owner == "env-initial" {
+				values = s.envs[i].Vars
 			}
-			if !renamed {
+			if !renameMapKey(values, m.Text, to) {
 				return false
 			}
 			if marks := s.envs[i].Credentials; marks[m.Text] {
-				delete(marks, m.Text)
+				_, initial := s.envs[i].Vars[m.Text]
+				_, current := s.envs[i].Current[m.Text]
+				if !initial && !current {
+					delete(marks, m.Text)
+				}
 				marks[to] = true
 			}
 			return true
 		}
 	case "global-initial":
-		return renameMapKey(s.globals, m.Text, to) || renameMapKey(s.globalsCurrent, m.Text, to)
+		return renameMapKey(s.globals, m.Text, to)
 	case "global-current":
 		return renameMapKey(s.globalsCurrent, m.Text, to)
 	case "folder-def":
@@ -487,45 +496,26 @@ func (a *app) variableResolveField(m variableMatch) (variableFieldRef, *requestD
 	return variableFieldRef{}, nil, false
 }
 
-// replaceVariableText edits only the range captured in the preview and only
-// while it still holds the same reference. An editor's buffer keeps its undo
-// history; a plain string is written where the send reads it.
-func replaceVariableText(ref variableFieldRef, m variableMatch, replacement string) bool {
-	// An editor buffer newer than the authored string owns that field; do
-	// not write at offsets from a stale snapshot.
-	if ref.state != nil && ref.state.Buffer.String() != *ref.text {
-		return false
-	}
-	text := ref.current()
-	if m.Start < 0 || m.End > len(text) || m.Start > m.End || text[m.Start:m.End] != m.Text[m.Start:m.End] {
-		return false
-	}
-	if ref.state != nil && ref.state.Buffer.String() == text {
-		ref.state.Buffer.Edit(editor.Edit{Start: m.Start, End: m.End, Text: replacement})
-		*ref.text = ref.state.Buffer.String()
+// One simultaneous edit gives the buffer one undo step, independent of
+// the workspace undo record for files and definitions.
+func (p *plannedField) applyDraft(a *app) {
+	ref, d, code := p.ref, p.doc, p.code
+	if ref.state != nil {
+		ref.state.Buffer.EditWithLineEndings(p.edits...)
+		*ref.text = documentText(ref.state.Buffer)
 		if ref.seen != nil {
 			*ref.seen = *ref.text
 		}
 	} else {
-		*ref.text = text[:m.Start] + replacement + text[m.End:]
-		if ref.seen != nil {
-			*ref.seen = ""
+		if input := a.fieldInput(d, ref.text); input != nil {
+			start, end := p.uses[0].match.Start, p.uses[len(p.uses)-1].match.End
+			input.replace(utf8.RuneCountInString(p.oldText[:start]), utf8.RuneCountInString(p.oldText[:end]),
+				p.newText[start:len(p.newText)-(len(p.oldText)-end)])
 		}
+		*ref.text = p.newText
 	}
 	if ref.generation != nil {
 		*ref.generation++
-	}
-	return true
-}
-
-// syncVariableField keeps derived document text and the Problems producer's
-// caches consistent after a rename reaches an authored field.
-func (a *app) syncVariableField(d *requestDocument, ref variableFieldRef, code string) {
-	if ref.state != nil && ref.seen != nil {
-		*ref.seen = ref.state.Buffer.String()
-	}
-	if d == nil {
-		return
 	}
 	switch {
 	case code == problemFieldHeaderRaw:
@@ -535,8 +525,6 @@ func (a *app) syncVariableField(d *requestDocument, ref variableFieldRef, code s
 		d.headerFor = d.composeHeaders
 	case code == problemFieldURL:
 		d.querySource = ""
-	case code == problemFieldBody:
-		d.problemBodyGen++
 	}
 }
 
@@ -545,19 +533,38 @@ func (a *app) syncVariableField(d *requestDocument, ref variableFieldRef, code s
 func (a *app) openVariableMatch(m variableMatch) {
 	a.variableRefs.open = false
 	a.variableRefs.reveal = variableReveal{
-		owner: m.Owner, key: m.Key, code: m.Code,
-		name: m.Text, start: m.Start, end: m.End, line: m.Line,
+		owner: m.Owner, key: m.Key, code: m.Code, revision: m.revision,
+		name: m.Text, start: m.Start, end: m.End,
 	}
 	switch m.Owner {
+	case "document":
+		if _, d, ok := a.variableResolveField(m); ok {
+			a.activateDocument(d)
+		} else {
+			a.variableRefs.reveal = variableReveal{}
+		}
 	case "saved":
 		a.openSaved(m.Key)
-	case "folder":
+	case "folder", folderDefinitionOwner:
 		a.openFolder(m.Key)
 	case "env-initial", "env-current":
 		a.openEnvironment(m.Key)
 	case "global-initial", "global-current":
 		a.editGlobals()
 		a.varsOpen = true
+	}
+	// Choose the tab before the next build so its editor can take the selection.
+	if d := a.requestDocument; d != nil && (m.Owner == "saved" && d.savedKey == m.Key || m.Owner == "document" && d.debugKey == m.Key) {
+		d.urlFocus = false
+		d.composeTab = variableTabForCode(m.Code)
+		switch m.Code {
+		case problemFieldPre, problemFieldPost:
+			d.scriptTab = boolInt(m.Code == problemFieldPost)
+		case "graphql-query", "graphql-vars":
+			d.graphqlTab = boolInt(m.Code == "graphql-vars")
+		case problemFieldHeaderRaw:
+			d.headerBulk = true
+		}
 	}
 	a.invalidate()
 }

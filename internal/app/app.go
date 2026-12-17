@@ -1010,9 +1010,7 @@ type app struct {
 	varsDeleteOpen    bool
 	varsDeleteName    string
 	varsComplete      variableCompletion
-	// variableHandles gives every authoring field a persistent identity for
-	// the focus-scoped Cmd/Ctrl+. quick fix, keyed by its bound string.
-	variableHandles map[*string]*ui.Element
+	variableHandles   map[*string]*variableInput
 
 	breakOn   bool
 	bp        *capture.Breakpoint

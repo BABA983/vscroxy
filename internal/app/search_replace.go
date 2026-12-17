@@ -53,17 +53,12 @@ func (a *app) searchChanges(indices ...int) []variableMatch {
 		m := variableMatch{
 			Owner: r.target.owner, Key: r.target.key, Code: r.target.code,
 			Collection: r.target.collection, Resource: r.resource, Field: r.field,
-			Text: r.fieldText, Start: r.target.start, End: r.target.end,
+			Text: r.fieldText, Start: r.target.start, End: r.target.end, revision: r.target.revision,
 			Line: r.line, LineText: r.text, Kind: "search", Checked: true,
 			Replacement: replacement, Index: r.target.index,
 		}
 		if r.target.valueKind != "" {
 			m.Owner = r.target.valueKind
-			value := r.fieldText
-			if m.Start < 0 || m.End > len(value) || m.Start > m.End {
-				continue
-			}
-			m.Replacement = value[:m.Start] + replacement + value[m.End:]
 		}
 		out = append(out, m)
 	}
@@ -189,7 +184,7 @@ func (a *app) applySearchReplace(indices ...int) bool {
 	}
 	fields, values, ok := a.planBulkChanges(changes, func(m variableMatch) string { return m.Replacement })
 	if !ok {
-		a.warn(locales.NoSearchChangesSelected())
+		a.warn(locales.BulkEditStale())
 		return false
 	}
 	state, err := copyVariableState(a)
@@ -199,7 +194,7 @@ func (a *app) applySearchReplace(indices ...int) bool {
 	}
 	accepted := a.commitBulkEdits(fields, values, state, bulkCommitOptions{
 		label: locales.ReplaceAll(),
-		done:  locales.ReplacedMatches(appliedCount(fields, values)),
+		done:  locales.ReplacedMatches(len(changes)),
 		value: applySearchValue,
 		savedDraft: func(state *variableStateCopy, plan *plannedField) bool {
 			return searchReplaceSavedCopy(state, plan)
@@ -210,16 +205,6 @@ func (a *app) applySearchReplace(indices ...int) bool {
 		s.replace.changes = nil
 	}
 	return accepted
-}
-
-// appliedCount is the number of changes that survived the stale-range checks.
-// A stale match is skipped, never written at a shifted offset.
-func appliedCount(fields []*plannedField, values []variableMatch) int {
-	total := 0
-	for _, plan := range fields {
-		total += len(plan.uses)
-	}
-	return total + len(values)
 }
 
 // bulkValue reads the live value behind a map cell or collection row, so a
@@ -349,7 +334,7 @@ func searchReplaceSavedCopy(state *variableStateCopy, plan *plannedField) bool {
 	// field stays in the draft: only the editor buffer is changed, and Save
 	// decides later what reaches the file. When the field is identical on
 	// disk, the planned replacement applies to both.
-	if plan.oldText != *ref.text || plan.oldText != ref.current() || plan.newText == plan.oldText {
+	if plan.oldText != *ref.text || plan.newText == plan.oldText {
 		return false
 	}
 	return setSavedField(saved, code, plan.newText)

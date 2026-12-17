@@ -61,7 +61,7 @@ func (a *app) offerSaveOverwrite(err *libraryConflictError) {
 func (s *saveConflict) editedDrafts() map[string][]byte {
 	edits := make(map[string][]byte, len(s.files))
 	for _, file := range s.files {
-		edits[file.Name] = []byte(s.drafts[file.Name].String())
+		edits[file.Name] = []byte(documentText(s.drafts[file.Name]))
 	}
 	return edits
 }

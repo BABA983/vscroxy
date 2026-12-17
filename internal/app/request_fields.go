@@ -1742,7 +1742,7 @@ func (a *app) requestBodyEditorBody(d *requestDocument, t *ui.Theme) {
 		}
 		if d.graphqlTab == 1 {
 			uikit.Hint(locales.JsonObjectVariablesSupportedBlank())
-			authoredText(&d.graphql.Variables, &d.varsEditor, &d.varsFor, locales.GraphqlVariables(), "json")
+			jsonPayload(&d.graphql.Variables, &d.varsEditor, &d.varsFor, locales.GraphqlVariables())
 			a.wireVariableEditor(d.varsEditor, d.composeCollection)
 			// The marks follow the text as it is typed and the variables it
 			// names as they are defined.
@@ -1752,8 +1752,8 @@ func (a *app) requestBodyEditorBody(d *requestDocument, t *ui.Theme) {
 			})
 		} else {
 			uikit.Hint(locales.QueryOrMutationVariablesSupported())
-			a.authoredTextOutlined(&d.graphql.Query, &d.queryEditor, &d.queryFor,
-				locales.GraphqlQuery(), "GraphQL", outlineTarget{key: "draft:graphql", kind: outlineGraphQL},
+			a.authoredTextOutlinedHint(&d.graphql.Query, &d.queryEditor, &d.queryFor,
+				locales.GraphqlQuery(), "GraphQL", "", outlineTarget{key: "draft:graphql", kind: outlineGraphQL},
 				d.unicodeHandle("graphql-query"))
 			a.wireGraphQLQueryEditor(d)
 			a.installUnicodeHover(d.queryEditor)
@@ -2072,7 +2072,18 @@ func (a *app) requestScriptText(d *requestDocument) {
 
 // authoredText edits a template in the body's reader; *text stays the source of
 // truth, and seen is what the reader was last built from.
-func authoredText(text *string, state **editor.State, seen *string, label, language string, focus ...*ui.Element) {
+func authoredText(text *string, state **editor.State, seen *string, label, language string) {
+	requestCodeEditor(authoredEditor(text, state, seen, label, language))
+}
+
+func jsonPayload(text *string, state **editor.State, seen *string, label string) {
+	st := authoredEditor(text, state, seen, label, "json")
+	var focus ui.Element
+	st.ContextMenu = payloadMenu(st, &focus, nil)
+	requestCodeEditor(st, &focus)
+}
+
+func authoredEditor(text *string, state **editor.State, seen *string, label, language string) *editor.State {
 	if *state == nil {
 		buf := editor.NewBuffer(*text)
 		buf.SetLanguage(editor.LanguageNamed(language))
@@ -2080,7 +2091,37 @@ func authoredText(text *string, state **editor.State, seen *string, label, langu
 		*seen = *text
 	}
 	followEditor(text, state, seen, nil)
-	requestCodeEditor(*state, focus...)
+	return *state
+}
+
+// MyGo's built-in Paste and State.Insert adopt the target's line endings.
+// Insert the entire clipboard at each selection as one undoable edit instead.
+func payloadMenu(st *editor.State, focus *ui.Element, extra func(*ui.Menu)) func(*ui.Menu) {
+	c := ui.Current()
+	return func(m *ui.Menu) {
+		m.Item(locales.PasteVerbatim()).Disabled(st.ReadOnly).OnClick(func() {
+			text := c.Clipboard().Text()
+			if text == "" {
+				return
+			}
+			sels := st.Selections()
+			edits := make([]editor.Edit, len(sels))
+			width := len(text) - strings.Count(text, "\r\n")
+			delta := 0
+			for i, sel := range sels {
+				edits[i] = editor.Edit{Start: sel.Start(), End: sel.End(), Text: text}
+				end := sel.Start() + delta + width
+				sels[i] = editor.Selection{Anchor: end, Head: end}
+				delta += width - (sel.End() - sel.Start())
+			}
+			st.Buffer.EditWithLineEndings(edits...)
+			st.SetSelections(sels...)
+			focus.Focus()
+		})
+		if extra != nil {
+			extra(m)
+		}
+	}
 }
 
 // Buffer.String uses LF offsets for the view. WriteTo restores each original
@@ -2095,6 +2136,12 @@ func documentText(buf *editor.Buffer) string {
 	return text.String()
 }
 
+// replaceDocument is an undoable edit within one document. Loading another
+// resource needs a fresh buffer or Reset, never an edit of the previous one.
+func replaceDocument(buf *editor.Buffer, text string) {
+	buf.EditWithLineEndings(editor.Edit{End: buf.Len(), Text: text})
+}
+
 // followEditor keeps an editor's buffer and the document's text together: an
 // edit in the reader writes the text and ticks the model, and a text changed
 // elsewhere replaces the buffer. edited runs after an edit, for the work the
@@ -2104,11 +2151,17 @@ func followEditor(text *string, state **editor.State, seen *string, edited func(
 	// A text changed while this editor was not shown replaces its buffer as
 	// the editor is built again: the bindings below go with a view that may
 	// have been disposed in between.
-	if *text != *seen {
-		st.Buffer.Set(*text)
-		*seen = *text
+	syncText := func(v string) {
+		if *state == st && *seen != v {
+			replaceDocument(st.Buffer, v)
+			*seen = v
+		}
 	}
+	syncText(*text)
 	ui.Watch(st.Version, func(_, _ uint64) {
+		if *state != st {
+			return
+		}
 		if current := documentText(st.Buffer); current != *text {
 			*text, *seen = current, current
 			if edited != nil {
@@ -2117,46 +2170,26 @@ func followEditor(text *string, state **editor.State, seen *string, edited func(
 			changed()
 		}
 	})
-	ui.Watch(see(func() string { return *text }), func(v, _ string) {
-		if *seen != v {
-			st.Buffer.Set(v)
-			*seen = v
-		}
-	})
+	ui.Watch(see(func() string { return *text }), func(v, _ string) { syncText(v) })
 }
 
-// authoredTextOutlined is authoredText for the three bodies with document
-// symbols. The outline reads the same editor state, so editing the buffer is
-// the only thing that recomputes its symbols.
-func (a *app) authoredTextOutlined(text *string, state **editor.State, seen *string,
-	label, language string, target outlineTarget, focus ...*ui.Element) {
-	a.authoredTextOutlinedHint(text, state, seen, label, language, "", target, focus...)
-}
-
-// authoredTextOutlinedHint is authoredTextOutlined with a placeholder for an
-// empty document, as a script editor shows before the first line is typed.
+// The outline and the editor share one buffer and focus target.
 func (a *app) authoredTextOutlinedHint(text *string, state **editor.State, seen *string,
-	label, language, placeholder string, target outlineTarget, focus ...*ui.Element) {
-	if *state == nil {
-		buf := editor.NewBuffer(*text)
-		buf.SetLanguage(editor.LanguageNamed(language))
-		*state = &editor.State{Buffer: buf, NoScrollPastEnd: true, SoftWrap: true, Label: label, Placeholder: placeholder}
-		*seen = *text
+	label, language, placeholder string, target outlineTarget, focus *ui.Element) {
+	st := authoredEditor(text, state, seen, label, language)
+	st.Placeholder = placeholder
+	if target.kind == outlineGraphQL {
+		st.ContextMenu = payloadMenu(st, focus, nil)
 	}
-	(*state).Placeholder = placeholder
-	if len(focus) > 0 && focus[0] != nil && target.focus == nil {
-		el := focus[0]
-		target.focus = func() { el.Focus() }
-	}
-	followEditor(text, state, seen, nil)
-	a.outlineEditor(*state, target, func() { requestCodeEditor(*state, focus...) })
+	target.focus = func() { focus.Focus() }
+	a.outlineEditor(st, target, func() { requestCodeEditor(st, focus) })
 }
 
 // requestBodyText edits the raw body in the same reader the inspector uses:
 // line numbers, JSON highlighting, find and undo. The document's string stays
 // the source of truth for saving, sending and copying.
 func (a *app) requestBodyText(d *requestDocument) {
-	if d.bodyEditor == nil || d.bodyFor != d.composeBody {
+	if d.bodyEditor == nil {
 		buf := editor.NewBuffer(d.composeBody)
 		if looksJSON(d.composeBody) {
 			buf.SetLanguage(editor.LanguageNamed("json"))
@@ -2170,6 +2203,7 @@ func (a *app) requestBodyText(d *requestDocument) {
 	a.jsonPathTrack(&d.jsonCrumbs, "draft", d.bodyEditor, jsonCrumbSource{})
 	a.bodyMenu(d.bodyEditor, &d.jsonCrumbs, "draft", jsonCrumbSource{})
 	bodyFocus := d.unicodeHandle("body")
+	d.bodyEditor.ContextMenu = payloadMenu(d.bodyEditor, bodyFocus, d.bodyEditor.ContextMenu)
 	followEditor(&d.composeBody, &d.bodyEditor, &d.bodyFor, func() {
 		d.problemBodyGen++
 		if looksJSON(d.composeBody) && d.bodyEditor.Buffer.Language() == nil {
@@ -2178,11 +2212,19 @@ func (a *app) requestBodyText(d *requestDocument) {
 	})
 	a.outlineEditor(d.bodyEditor, outlineTarget{key: "draft", kind: outlineJSON,
 		crumbs: &d.jsonCrumbs, focus: func() { bodyFocus.Focus() }}, func() {
-		requestCodeEditor(d.bodyEditor, bodyFocus)
+		// ContextMenuBase replaces the target's right-click handler. Anchor
+		// quick fixes on the wrapper so the editor keeps its own menu.
+		box := requestCodeEditor(d.bodyEditor, bodyFocus)
+		a.quickFixContextMenu(box, d.bodyEditor)
+		bodyFocus.OnShortcut(ui.Cmd, ui.KeyPeriod, func() {
+			a.trackEditorQuickFix(d, problemFieldBody, d.bodyEditor)
+			if target := a.problems.caret; target != nil && target.state == d.bodyEditor {
+				a.openQuickFixMenu(*target)
+			}
+		})
 	})
-	a.bindQuickFixShortcut(d.unicodeHandle("body"))
+	rawBodyStatus(d, bodyFocus)
 	a.trackEditorQuickFix(d, problemFieldBody, d.bodyEditor)
-	a.quickFixHandleMenu(d.unicodeHandle("body"), d.bodyEditor)
 	a.wireVariableEditor(d.bodyEditor, d.composeCollection)
 	a.setVariableDiagnostics(d.bodyEditor, d.composeCollection)
 }

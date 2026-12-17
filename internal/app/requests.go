@@ -404,6 +404,18 @@ func (a *app) newDocument(r savedRequest, key string) *requestDocument {
 // load puts r in the editor; a key says it is that saved asset, which is
 // then the baseline its unsaved changes are measured against.
 func (d *requestDocument) load(a *app, r savedRequest, key string) {
+	// A live capture reuses a document for different flows. Neither those
+	// flows nor distinct saved assets may share editor history. replaceDraft
+	// edits the same resource, even when it has no saved key yet.
+	if key == "" || key != d.savedKey {
+		d.bodyEditor, d.bodyFor = nil, ""
+		d.preEditor, d.preFor = nil, ""
+		d.postEditor, d.postFor = nil, ""
+		d.queryEditor, d.queryFor = nil, ""
+		d.varsEditor, d.varsFor = nil, ""
+		d.bulkEditor, d.bulkFor = nil, ""
+		d.exampleEditor, d.exampleShown = nil, ""
+	}
 	d.loadFields(a, r, key)
 	if key != "" {
 		d.baseline = d.value()
@@ -432,17 +444,7 @@ func (d *requestDocument) loadFields(a *app, r savedRequest, key string) {
 		d.mcpUI = nil
 	}
 	if key == "" {
-		// A live capture's document is loaded again for each flow it shows.
-		// Nothing from the previous exchange may survive, and its editor
-		// states must not carry that capture's text or undo history.
 		d.clearExchange()
-		d.bodyEditor, d.bodyFor = nil, ""
-		d.preEditor, d.preFor = nil, ""
-		d.postEditor, d.postFor = nil, ""
-		d.queryEditor, d.queryFor = nil, ""
-		d.varsEditor, d.varsFor = nil, ""
-		d.bulkEditor, d.bulkFor = nil, ""
-		d.exampleEditor, d.exampleShown = nil, ""
 		d.historyReader, d.historyStatus, d.historySource = nil, "", ""
 		d.headerBulk, d.headerWarn, d.headerBeforeBulk = false, false, nil
 		d.methodBefore, d.methodEditing, d.methodPicked = "", false, false
