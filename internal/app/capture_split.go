@@ -681,6 +681,12 @@ func selectionActions(actions []action, count int) []action {
 	return actions
 }
 
+// MyGo collapses the measured pane. Measure the inspector while keeping
+// the saved sizes and toolbar estimates in table percentages.
+func inspectorPercent(table *float32) *ui.Signal[float32] {
+	return following(func() float32 { return 100 - *table }, func(v float32) { *table = 100 - v })
+}
+
 // captureSplitView builds both groups in one pass. One group at a time owns
 // the app's mirrored fields, so every toolbar, table and inspector widget is
 // the same one the single view uses. Their widget ids carry the view id.
@@ -731,43 +737,24 @@ func (a *app) captureSplitView(available float32) {
 				a.guideBanner(c.Theme())
 				a.certificateBanner(c.Theme())
 			}
-			empty := len(a.visible) == 0 && !a.activity.active()
+			empty := see(func() bool { return len(view.visible) == 0 && !view.activity.active() })
 			switch {
 			case a.inspectorDetached:
 				chrome(groupWidth)
 				table()
-			case empty && len(a.flows) == 0:
-				// A group with no capture at all shows no inspector either;
-				// a split would keep its second pane's minimum width beside
-				// it.
+			case len(a.flows) == 0 && !a.activity.active():
 				a.syncDetail()
 				chrome(groupWidth)
 				table()
 			case side:
 				// The toolbar belongs to the list: the group's inspector
 				// header starts in the same row instead of under a band.
-				percent := &view.sidePercent
-				split := uikit.SplitPercent
 				if view.sidePercent == 0 {
 					view.sidePercent = 58
 				}
-				if empty {
-					// The group's filter hides every row: keep the split for
-					// the search field's identity and let it collapse.
-					a.syncDetail()
-					listWidth = groupWidth
-					percent = new(float32)
-					*percent = 100
-					split = uikit.SplitPercentCollapsed
-				}
 				list := func() { chrome(listWidth); table() }
-				detail := func() {
-					if !empty {
-						a.detail()
-					}
-				}
-				sp := split(bound(percent), list, detail)
-				sp.Reset(58)
+				sp := uikit.SplitPercent(inspectorPercent(&view.sidePercent), list, a.detail)
+				sp.Second().Collapsed(empty).Reset(42)
 				sp.Key("capture-group-side"+key).Style(style.Grow(1), style.Width(style.Fill), style.MinHeight(0))
 			case !wide:
 				// In a narrow window the group keeps the table readable and
@@ -789,19 +776,8 @@ func (a *app) captureSplitView(available float32) {
 					}
 					percent, reset = &view.protoPercent, 34
 				}
-				split := uikit.SplitVerticalPercent
-				if empty {
-					a.syncDetail()
-					percent = new(float32)
-					*percent = 100
-					split = uikit.SplitVerticalPercentCollapsed
-				}
-				sp := split(bound(percent), table, func() {
-					if !empty {
-						a.detail()
-					}
-				})
-				sp.Reset(reset)
+				sp := uikit.SplitVerticalPercent(inspectorPercent(percent), table, a.detail)
+				sp.Second().Collapsed(empty).Reset(100 - reset)
 				sp.Key("capture-group-stack"+key).Style(style.Grow(1), style.Width(style.Fill), style.MinHeight(0))
 			}
 		})

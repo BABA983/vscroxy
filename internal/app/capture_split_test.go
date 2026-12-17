@@ -230,6 +230,28 @@ func TestCaptureSplitSearchAndResetStayInTheirGroup(t *testing.T) {
 	check("", "", 1)
 }
 
+func TestCaptureSplitEmptySearchCollapsesOnlyItsInspector(t *testing.T) {
+	a := splitTestApp(t)
+	tt := newTester(t, a.view, 1500, 900)
+	tt.Frame()
+	tt.Key(ui.Cmd, ui.KeyF)
+	before := groupDividers(tt)
+	if before.first.Bounds.X >= before.second.Bounds.X {
+		t.Fatal("expected a divider in each group")
+	}
+	tt.Type("no-match")
+	tt.Frame()
+	if got := groupDividers(tt); got.first.Bounds != before.first.Bounds || got.second.Bounds != before.first.Bounds {
+		t.Fatalf("only the left divider should remain: %+v", got)
+	}
+	tt.Key(ui.Cmd, ui.KeyA)
+	tt.Type("login")
+	tt.Frame()
+	if got := groupDividers(tt); got.second.Bounds != before.second.Bounds || a.query != "login" {
+		t.Fatalf("search lost focus or the divider moved: %q, %+v", a.query, got)
+	}
+}
+
 func TestCaptureSplitSearchChipSurvivesFocusChange(t *testing.T) {
 	a := splitTestApp(t)
 	tt := newTester(t, a.view, 1760, 900)

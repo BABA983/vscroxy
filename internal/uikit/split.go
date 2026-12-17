@@ -34,19 +34,6 @@ func SplitVerticalPercent(percent *ui.Signal[float32], first, second func()) *ui
 	return flush(ui.SplitVerticalPercent(percent, first, ruled(true, second)))
 }
 
-// SplitPercentCollapsed is SplitPercent for a first pane that may take
-// nearly the whole room: the split draws no rule at all, so the second pane
-// shrinks to MyGo's least pane with nothing marking the edge. MyGo 1.0 keeps
-// every pane at least 40 DIPs, whatever the theme's spacing.
-func SplitPercentCollapsed(percent *ui.Signal[float32], first, second func()) *ui.SplitElement {
-	return flush(ui.SplitPercent(percent, first, second))
-}
-
-// SplitVerticalPercentCollapsed is SplitVerticalPercent's collapsing split.
-func SplitVerticalPercentCollapsed(percent *ui.Signal[float32], first, second func()) *ui.SplitElement {
-	return flush(ui.SplitVerticalPercent(percent, first, second))
-}
-
 // flush sets the panes flush, which leaves MyGo's divider without its rule,
 // and takes away the accent line it draws over a flush split while the
 // divider is under the pointer or held. The handle still drags, and the
