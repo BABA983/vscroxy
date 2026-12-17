@@ -1104,7 +1104,7 @@ func (a *app) commandPalette() {
 	w.navigation.observe(a)
 	var matches []paletteEntry
 	uikit.ModalFlush(bound(&w.paletteOpen), locales.Commands2(), func() {
-		t := c.Theme()
+		t := ui.Untrack(c.Theme)
 		ui.Column().Style(style.Width(func() float32 { return min(uikit.CommandPaletteWidth, size.Get().Width-32) }), style.Gap(0)).Children(func() {
 			var input *ui.TextInputElement
 			ui.Row().Style(style.Height(uikit.CommandPaletteInputRow), style.Padding(0, t.Space(uikit.SpaceXL)), style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
@@ -1128,31 +1128,24 @@ func (a *app) commandPalette() {
 				matches = results.entries
 				more := results.more
 				w.command = paletteInitialSelection(matches, w.command)
-				var sel *ui.Signal[int]
-				sel = following(func() int { return w.command }, func(at int) {
-					// MyGo selects even a heading on pointer down. Keep the command
-					// highlighted so Enter still runs what the palette shows.
-					if at < 0 || at >= len(matches) || matches[at].header {
-						sel.Set(w.command)
-						input.Focus()
-						return
-					}
-					w.command = at
-				})
+				sel := bound(&w.command)
 				rows := make([]paletteRow, len(matches))
 				for i, entry := range matches {
 					rows[i] = paletteRow{index: i, entry: entry}
 				}
 				var list *ui.ListElement[paletteRow, int]
+				bar := uikit.OverlayScrollbar(t)
 				buildRow := func(row paletteRow, r ui.ListRow) {
 					item := row.entry
 					if item.header {
-						ui.Row().Style(style.Height(row.height()), style.Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceM), 0), style.Align(style.Center)).Children(func() {
+						ui.Row().Style(style.Height(row.height()), style.Background(style.Palette.Background),
+							style.Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceM), 0), style.Align(style.Center)).Children(func() {
 							uikit.Label(item.label).Style(style.SingleLine(true))
 						})
 						return
 					}
 					b := uikit.RowButton(item.label).Style(style.Height(row.height()), style.Padding(0, t.Space(uikit.SpaceM)),
+						style.PaddingEnd(bar.TrackWidth+t.Space(uikit.SpaceXS)),
 						style.Radius(uikit.RadiusPanel), style.Hover(style.Background(uikit.WashHover)),
 						style.When(r.Selected, style.Background(uikit.WashChosen)))
 					b.Disabled(!item.enabled)
@@ -1203,8 +1196,9 @@ func (a *app) commandPalette() {
 						// The command button owns the rounded highlight, not the full list row.
 						list = ui.List(rows, func(row paletteRow) int { return row.index }, buildRow)
 						list.SelectionColor(style.Transparent).SelectionTextColor(style.Palette.Text)
+						list.ScrollbarStyle(bar)
 						list.Style(style.Height(listHeight), style.Width(style.Fill))
-						list.Select(sel)
+						list.Header(func(row paletteRow) bool { return row.entry.header }).KeepFocus().Select(sel)
 						list.RowLabel(func(row paletteRow) string { return row.entry.label })
 						list.OnActivate(func(row paletteRow) {
 							if !row.entry.header {

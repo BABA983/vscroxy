@@ -13,7 +13,6 @@ import (
 	"slices"
 	"strconv"
 	"strings"
-	"time"
 	"unicode/utf8"
 
 	"github.com/baba983/vscroxy/internal/capture"
@@ -88,8 +87,16 @@ type jsonReader struct {
 	queryOpen              bool
 	pending                bool
 	result                 jsonBodyResult
-	answers                chan jsonBodyResult
 	cancel                 context.CancelFunc
+}
+
+func (a *app) resetJSONReaders() {
+	for side := range a.jsonReader {
+		if cancel := a.jsonReader[side].cancel; cancel != nil {
+			cancel()
+		}
+	}
+	a.jsonReader = [2]jsonReader{}
 }
 
 // parseJSON keeps strict JSON on the old decoder, so a valid body builds the
@@ -387,11 +394,7 @@ func (a *app) jsonReaderFor(side int, key, body, contentType string) *jsonReader
 		a.jsonExpandRev[side]++
 		a.bodyText[side] = nil
 	}
-	if r.pending {
-		a.takeJSONAnswer(side)
-		return r
-	}
-	if r.ready {
+	if r.pending || r.ready {
 		return r
 	}
 	roots, strict, truncated := probeStrictJSON(body)
@@ -407,31 +410,17 @@ func (a *app) jsonReaderFor(side int, key, body, contentType string) *jsonReader
 		return r
 	}
 	ctx, cancel := context.WithCancel(context.Background())
-	answers := make(chan jsonBodyResult, 1)
+	c := ui.Current()
 	r.pending, r.cancel = true, cancel
-	if a.win == nil {
-		r.answers = answers // Tester handoff; a window uses win.Update
-	}
 	go guarded(func() {
 		result := computeFaultTolerantBody(body)
-		if ctx.Err() != nil {
-			return
-		}
-		if a.win != nil {
-			a.win.Update(func() {
+		c.Post(func() {
+			if ctx.Err() == nil {
+				cancel()
 				a.finishJSONRead(side, key, body, contentType, result)
 				changed()
-			})
-			return
-		}
-		// In a Tester there is no window to schedule the handoff. Publish
-		// through the channel and ask the next build pass to take it, as the
-		// protobuf reader does.
-		select {
-		case answers <- result:
-			a.invalidate()
-		case <-ctx.Done():
-		}
+			}
+		})
 	})
 	return r
 }
@@ -445,33 +434,13 @@ func bodyScrollState(state **ui.ScrollState) *ui.ScrollState {
 	return *state
 }
 
-// takeJSONAnswer moves a worker result into app state while building a
-// frame. With a window the worker's win.Update callback does this instead.
-func (a *app) takeJSONAnswer(side int) {
-	c := ui.Current()
-	r := &a.jsonReader[side]
-	if r.answers == nil {
-		return
-	}
-	select {
-	case result := <-r.answers:
-		a.finishJSONRead(side, r.key, r.body, r.contentType, result)
-		// The pane reads the answer in the next pass: its rows are made
-		// anew from it then.
-		a.invalidate()
-	default:
-		// The answer is still being computed: look again shortly.
-		c.After(50*time.Millisecond, changed)
-	}
-}
-
 func (a *app) finishJSONRead(side int, key, body, contentType string, result jsonBodyResult) {
 	r := &a.jsonReader[side]
 	if r.key != key || r.body != body || r.contentType != contentType {
 		return // the flow or body changed while the worker was reading
 	}
 	r.pending, r.ready, r.result = false, true, result
-	r.answers, r.cancel = nil, nil
+	r.cancel = nil
 	// Change the text inside the reader instead of replacing it: a new
 	// editor would close its find bar and lose the query, options and focus
 	// on whichever frame the answer arrives. The buffer edit moves the

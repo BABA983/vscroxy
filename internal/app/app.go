@@ -2393,12 +2393,7 @@ func (a *app) syncDetail() {
 	a.jsonScroll, a.hexScroll = [2]*ui.ScrollState{ui.NewScrollState(), ui.NewScrollState()}, [2]*ui.ScrollState{ui.NewScrollState(), ui.NewScrollState()}
 	a.base64Scroll = [2]*ui.ScrollState{ui.NewScrollState(), ui.NewScrollState()}
 	a.bodyB64 = [2]base64BodyCache{}
-	for side := range a.jsonReader {
-		if a.jsonReader[side].cancel != nil {
-			a.jsonReader[side].cancel()
-		}
-	}
-	a.jsonReader = [2]jsonReader{}
+	a.resetJSONReaders()
 	a.protoFor, a.htmlFor, a.imageFor = [2]string{}, [2]string{}, [2]string{}
 	a.jsonTrees, a.protoOK = [2]jsonTreeResult{}, [2]bool{}
 	a.protoOwner = -1

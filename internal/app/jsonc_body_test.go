@@ -187,6 +187,23 @@ func TestBodyJSONTreeShowsStopLineInTheViewer(t *testing.T) {
 	}
 }
 
+func TestJSONReaderSettlesWithoutRebuildingPane(t *testing.T) {
+	a := snapshotApp()
+	var busy bool
+	tt := newTester(t, func() {
+		a.jsonReaderFor(1, "draft", `{"id":1,"name":"st`, "application/json")
+		busy = !inspectionsIdle(a)
+	}, 320, 200)
+	tt.Frame()
+	if !busy {
+		t.Fatal("gallery settled before the partial JSON tree arrived")
+	}
+	waitInspection(t, tt, func() bool { return inspectionsIdle(a) })
+	if !a.jsonReader[1].ready || a.jsonTrees[1].stop == "" {
+		t.Fatal("the posted answer did not publish the partial tree")
+	}
+}
+
 func TestJSONReaderDropsStaleAnswer(t *testing.T) {
 	a := &app{chosen: ui.NewSet[int]()}
 	a.jsonReader[0] = jsonReader{key: "1:0", body: "old body", contentType: "text/plain", pending: true}

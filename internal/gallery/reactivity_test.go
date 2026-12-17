@@ -29,7 +29,6 @@ var knownSites = map[string]struct{ file, function, fragment string }{
 	"code":        {"app/request_fields.go", "requestCodeEditor", "t := c.Theme()"},
 	"tree":        {"app/request_navigation.go", "treeRow", "t := ui.Current().Theme()"},
 	"sidebar":     {"app/right_sidebar.go", "rightSidebarView", "t := c.Theme()"},
-	"palette":     {"app/workbench.go", "commandPalette", "t := c.Theme()"},
 	"toolbar":     {"app/workbench.go", "desktopContent", "a.captureToolbar(c.Theme(), width)"},
 	"guide":       {"app/workbench.go", "desktopContent", "a.guideBanner(c.Theme())"},
 	"certificate": {"app/workbench.go", "desktopContent", "a.certificateBanner(c.Theme())"},
@@ -57,14 +56,12 @@ func plateReads(id string) string {
 		return capture + " detail"
 	case "capture-tunnel":
 		return capture + " detail badge"
-	case "command-palette":
-		return inspector + " palette"
 	case "postman-import":
 		return inspector + " report"
 	case "sse-session", "editor-websocket":
 		return inspector + " event code"
 	case "api-endpoints", "capture-activity", "capture-empty-body", "capture-error", "capture-failed-status",
-		"capture-request-cookies", "capture-timing", "capture-traffic", "client-setup", "collection-wizard",
+		"capture-request-cookies", "capture-timing", "capture-traffic", "client-setup", "collection-wizard", "command-palette",
 		"dialog-cookies", "dialog-cookies-clear", "dialog-cookies-edit", "dialog-cookies-empty", "dialog-cookies-undo",
 		"https-rules", "keyboard-shortcuts", "protobuf-inspector", "runs-results", "runs-running", "sidebar-collapsed", "variables-environment":
 		return inspector

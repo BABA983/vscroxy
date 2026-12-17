@@ -25,7 +25,6 @@ type protoInspector struct {
 	name     string
 	key      string
 	result   protoResult
-	answers  chan protoResult
 	cancel   context.CancelFunc
 	selected int
 	query    string
@@ -38,8 +37,6 @@ type protoInspector struct {
 	// need more than it has.
 	readerHeight float32
 
-	// waiting says a poll for the pane's answer is scheduled.
-	waiting bool
 	// viewID names the view that asked for the read. A pane remade for a
 	// measured width cleans up after the new view has started one: only the
 	// view still on screen may stop it.
@@ -75,7 +72,7 @@ func (p *protoInspector) stop() {
 	if p.cancel != nil {
 		p.cancel()
 	}
-	p.cancel, p.answers, p.waiting = nil, nil, false
+	p.cancel = nil
 	p.key = ""
 }
 
@@ -91,61 +88,32 @@ func (p *protoInspector) stopView(id uint64) {
 // inspect starts the read the pane shows, and starts it again when the key
 // changes under the same pane: a schema loaded, or a type chosen, while the
 // reader is on screen must decode what it now names.
-func (p *protoInspector) inspect(a *app, key func() string, read func(context.Context) protoResult) {
-	ui.Watch(see(key), func(string, string) {
-		p.runInspect(a, key(), read)
+func (p *protoInspector) inspect(key func() string, read func(context.Context, *protoSchema, string) protoResult) {
+	ui.Watch(see(key), func(k, _ string) {
+		schema, name := p.schema, p.name
+		p.runInspect(k, func(ctx context.Context) protoResult { return read(ctx, schema, name) })
 	})
 }
 
-func (p *protoInspector) runInspect(a *app, key string, read func(context.Context) protoResult) {
+func (p *protoInspector) runInspect(key string, read func(context.Context) protoResult) {
 	if key != p.key {
 		p.stop()
 		p.key, p.selected, p.query = key, 0, ""
 		p.result = protoResult{}
 		ctx, cancel := context.WithCancel(context.Background())
-		answers := make(chan protoResult, 1)
-		p.cancel, p.answers = cancel, answers
+		c := ui.Current()
+		p.cancel = cancel
 		go guarded(func() {
 			result := read(ctx)
-			select {
-			case answers <- result:
-				a.invalidate()
-			case <-ctx.Done():
-			}
+			c.Post(func() {
+				if ctx.Err() == nil {
+					p.result, p.cancel = result, nil
+					cancel()
+					changed()
+				}
+			})
 		})
 	}
-	// The worker asks for a tick when it has the answer; a windowless test
-	// asks every 30 ms until it arrives, so a run of builds never waits on a
-	// goroutine that has nobody to tell.
-	if p.answers != nil {
-		p.waitForAnswer()
-	}
-}
-
-// waitForAnswer takes the answer when it has arrived, or asks for a tick
-// later until it has.
-func (p *protoInspector) waitForAnswer() {
-	if p.answers == nil || p.waiting {
-		return
-	}
-	p.waiting = true
-	c := ui.Current()
-	var poll func()
-	poll = func() {
-		if p.answers == nil {
-			p.waiting = false
-			changed()
-			return
-		}
-		select {
-		case p.result = <-p.answers:
-			p.answers, p.waiting = nil, false
-			changed()
-		default:
-			c.After(30*time.Millisecond, poll)
-		}
-	}
-	c.After(30*time.Millisecond, poll)
 }
 
 // resultKey changes when the pane's answer does, so the list and the reader
@@ -153,7 +121,7 @@ func (p *protoInspector) waitForAnswer() {
 // they hold the reader's text and must not be made again while they type.
 func (p *protoInspector) resultKey(a *app) string {
 	var b strings.Builder
-	fmt.Fprintf(&b, "%s|%t|%s|%s|", p.key, p.answers != nil, p.query, p.name)
+	fmt.Fprintf(&b, "%s|%t|%s|%s|", p.key, p.cancel != nil, p.query, p.name)
 	fmt.Fprintf(&b, "%s|%s|%d", p.result.problem, p.result.typeName, len(p.result.messages))
 	for _, i := range filterProtoMessages(a, p.result.messages, p.query, p.key) {
 		fmt.Fprintf(&b, "|%d:%d:%t", i, p.result.messages[i].size, p.result.messages[i].compressed)
@@ -170,8 +138,8 @@ func (p *protoInspector) view(a *app, f flow, side int) {
 	response := side == 0
 	p.applyURLRule(a, f.url)
 	p.url = f.url
-	p.inspect(a, func() string { return fmt.Sprintf("%d:%t:%s:%p", f.id, response, p.name, p.schema) }, func(ctx context.Context) protoResult {
-		return inspectProto(ctx, f, response, p.schema, p.name)
+	p.inspect(func() string { return fmt.Sprintf("%d:%t:%s:%p", f.id, response, p.name, p.schema) }, func(ctx context.Context, schema *protoSchema, name string) protoResult {
+		return inspectProto(ctx, f, response, schema, name)
 	})
 	ui.Column().Style(s.Grow(1), s.Width(s.Fill), s.MinHeight(0)).Children(func() {
 		p.controls(a, p)
@@ -189,8 +157,8 @@ func (p *protoInspector) message(a *app, key string, m messageView) {
 		ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill), s.MinHeight(320)).Children(func() {
 			p.applyURLRule(a, p.url)
 			p.controls(a, &a.protobuf)
-			p.inspect(a, func() string { return fmt.Sprintf("message:%s:%s:%p", key, p.name, p.schema) }, func(ctx context.Context) protoResult {
-				return inspectProtoMessage(ctx, m, p.schema, p.name)
+			p.inspect(func() string { return fmt.Sprintf("message:%s:%s:%p", key, p.name, p.schema) }, func(ctx context.Context, schema *protoSchema, name string) protoResult {
+				return inspectProtoMessage(ctx, m, schema, name)
 			})
 			ui.DynamicOn(see(func() string { return p.resultKey(a) }), func(string) { p.resultView(a) })
 		})
@@ -247,7 +215,7 @@ func (p *protoInspector) controls(a *app, registry *protoInspector) {
 
 func (p *protoInspector) resultView(a *app) {
 	t := ui.Untrack(ui.Current().Theme)
-	if p.answers != nil {
+	if p.cancel != nil {
 		uikit.Hint(locales.ReadingCompleteRetainedPayload()).Style(s.Padding(t.Space(uikit.SpaceL)))
 		return
 	}

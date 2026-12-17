@@ -3,6 +3,7 @@ package app
 import (
 	"bytes"
 	"compress/gzip"
+	"context"
 	"encoding/binary"
 	"net/http"
 	"os"
@@ -15,6 +16,30 @@ import (
 	"github.com/baba983/vscroxy/locales"
 	"github.com/egoist/mygo/ui"
 )
+
+func TestProtobufReaderCancelsReplacedAndClosingReads(t *testing.T) {
+	a := snapshotApp()
+	started := make(chan context.Context, 2)
+	read := func(ctx context.Context) protoResult {
+		started <- ctx
+		<-ctx.Done()
+		return protoResult{problem: "obsolete"}
+	}
+	tt := newTester(t, func() { a.protobuf.runInspect("first", read) }, 320, 200)
+	tt.Frame()
+	first := <-started
+	lastWindow.Load().Post(func() { a.protobuf.runInspect("second", read) })
+	tt.Frame()
+	second := <-started
+	if first.Err() == nil || second.Err() != nil || inspectionsIdle(a) {
+		t.Fatal("only the replacement read should still be pending")
+	}
+	a.cancelQuitRequests()
+	tt.Frame()
+	if second.Err() == nil || !inspectionsIdle(a) || a.protobuf.result.problem != "" {
+		t.Fatal("closing the window left a pending read or published a cancelled answer")
+	}
+}
 
 // pbVarint writes a varint field.
 func pbVarint(number int, value uint64) []byte {

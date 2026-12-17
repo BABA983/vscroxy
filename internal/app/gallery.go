@@ -79,7 +79,8 @@ func (g *Gallery) Settled() bool { return inspectionsIdle(g.a) }
 // a caller that has just changed state draws one frame before it waits.
 func inspectionsIdle(a *app) bool {
 	return a.columnRead.answers == nil && len(a.columnRead.queue) == 0 &&
-		a.protobuf.answers == nil && a.socket.protobuf.answers == nil &&
+		!a.jsonReader[0].pending && !a.jsonReader[1].pending &&
+		a.protobuf.cancel == nil && a.socket.protobuf.cancel == nil &&
 		a.jsonQuery.job.answers == nil && a.structured[0].job.answers == nil &&
 		a.structured[1].job.answers == nil &&
 		(a.requestDocument == nil || a.requestDocument.structured.job.answers == nil)

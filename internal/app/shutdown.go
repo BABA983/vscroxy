@@ -76,6 +76,9 @@ func (a *app) installShutdown() shutdownCleanup {
 func (a *app) cancelQuitRequests() {
 	a.stopSearch()
 	a.columnRead.stop()
+	a.resetJSONReaders()
+	a.protobuf.stop()
+	a.socket.protobuf.stop()
 	a.structured[0].stop()
 	a.structured[1].stop()
 	a.stopDocuments()
