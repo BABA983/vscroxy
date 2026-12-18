@@ -27,7 +27,7 @@ const vaultKeyName = "vault-key"
 // replaced in tests so they never touch the user's keychain.
 var credentials interface {
 	Get(key string) ([]byte, error)
-	Set(key string, value []byte) error
+	Set(key string, value []byte, options ...mygo.SecretOptions) error
 } = mygo.Secrets
 
 // vaultState is the vault, opened on first use: reading the key may ask the

@@ -7,6 +7,8 @@ package app
 import (
 	"fmt"
 	"net/http"
+	"runtime"
+	"slices"
 	"strings"
 	"testing"
 
@@ -39,7 +41,7 @@ func steadyCaptureFlow(i, endpoints int) capture.Flow {
 	}
 }
 
-// TestAutoSelectHeapStaysFlatAtTheLimit appends 2,000 requests through the
+// TestAutoSelectHeapStaysFlatAtTheLimit appends 3,000 requests through the
 // normal arrival path with the table at its 500-flow limit, one frame each, as
 // auto-select does during a soak. Before the live document was reused, every
 // selected flow built a new document and left its MyGo handle bindings and
@@ -48,7 +50,7 @@ func steadyCaptureFlow(i, endpoints int) capture.Flow {
 // heap must be flat.
 func TestAutoSelectHeapStaysFlatAtTheLimit(t *testing.T) {
 	if raceEnabled {
-		t.Skip("2,000 frames and their heap snapshots take minutes under -race")
+		t.Skip("3,000 frames and their heap snapshots take minutes under -race")
 	}
 	a := workspaceApp()
 	a.flows, a.frames = nil, map[int][]frame{}
@@ -60,8 +62,8 @@ func TestAutoSelectHeapStaysFlatAtTheLimit(t *testing.T) {
 	tt := newTester(t, a.view, 1280, 800)
 	tt.Frame()
 
-	var samples []float64
-	for i := range 2000 {
+	var live, spans []float64
+	for i := range 3000 {
 		a.mu.Lock()
 		a.pending = append(a.pending, steadyCaptureFlow(i, a.flowLimit))
 		a.mu.Unlock()
@@ -70,16 +72,21 @@ func TestAutoSelectHeapStaysFlatAtTheLimit(t *testing.T) {
 		if a.pickedID != i+1 {
 			t.Fatalf("auto-selected flow %d, want %d", a.pickedID, i+1)
 		}
-		switch i + 1 {
-		case 500, 1000, 1500, 2000:
-			heap := heapInUseMiB()
-			// The first 500 rows fill MyGo's text-layout and style caches for
-			// the first time; the sample at the limit is that warm-up, not a
-			// steady state. Samples after it see the same 500 rows repeatedly.
-			if i+1 > 500 {
-				samples = append(samples, heap)
+		if (i+1)%a.flowLimit == 0 {
+			inUse := heapInUseMiB() // forces two collections
+			var m runtime.MemStats
+			runtime.ReadMemStats(&m)
+			allocated := float64(m.HeapAlloc) / (1 << 20)
+			// Track live objects after the first turnover. HeapInuse also
+			// counts unused space in spans: MyGo's style table can still
+			// expand during the next turnover. Measure spans for three more.
+			if i+1 >= 2*a.flowLimit {
+				live = append(live, allocated)
 			}
-			t.Logf("%d arrivals: %.1f MiB, %d rows, %d open documents", i+1, heap, len(a.flows), len(a.documents))
+			if i+1 >= 3*a.flowLimit {
+				spans = append(spans, inUse)
+			}
+			t.Logf("%d arrivals: %.1f MiB live, %.1f MiB in use, %d rows, %d open documents", i+1, allocated, inUse, len(a.flows), len(a.documents))
 		}
 	}
 	if len(a.flows) != 500 {
@@ -93,12 +100,10 @@ func TestAutoSelectHeapStaysFlatAtTheLimit(t *testing.T) {
 	// is that the heap comes back to its minimum and does not trend up, not
 	// that every early sample is already low. Before the fix it rose at every
 	// sample (38.5 -> 73.7 MiB).
-	low := samples[0]
-	for _, heap := range samples[1:] {
-		low = min(low, heap)
-	}
-	last := samples[len(samples)-1]
-	if last > low*1.1 {
-		t.Fatalf("heap rose from its %.1f MiB minimum to %.1f MiB: %v", low, last, samples)
+	for name, samples := range map[string][]float64{"live heap": live, "heap spans": spans} {
+		low, last := slices.Min(samples), samples[len(samples)-1]
+		if last > low*1.1 {
+			t.Errorf("%s rose from its %.1f MiB minimum to %.1f MiB: %v", name, low, last, samples)
+		}
 	}
 }

@@ -26,7 +26,7 @@ func (f *fakeCredentials) Get(key string) ([]byte, error) {
 	return nil, mygo.ErrSecretNotFound
 }
 
-func (f *fakeCredentials) Set(key string, value []byte) error {
+func (f *fakeCredentials) Set(key string, value []byte, _ ...mygo.SecretOptions) error {
 	if f.keys == nil {
 		return errors.ErrUnsupported
 	}

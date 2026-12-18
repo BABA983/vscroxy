@@ -464,7 +464,7 @@ func shownFormat(a *app, side int) string {
 
 // requestPane reads the recorded request, independent of any edits.
 func (a *app) requestPane(f flow) {
-	t := ui.Current().Theme()
+	t := ui.Untrack(ui.Current().Theme)
 	pane := ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill), s.MinHeight(requestPaneMinHeight), s.Background(s.Palette.Background), s.Overflow(s.Clip)).Ref(&a.inspectorReqPane)
 	paneSize, estimate := pane.Size(), a.paneWidthAt(&pane)
 	pane.Children(func() {

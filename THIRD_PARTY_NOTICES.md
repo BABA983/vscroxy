@@ -1340,7 +1340,7 @@ possession, or use, and re-export of encryption software, to see if this is
 permitted.
 ````
 
-### github.com/egoist/mygo v1.0.0-beta.13
+### github.com/egoist/mygo v1.0.0-beta.14
 
 `LICENSE`:
 

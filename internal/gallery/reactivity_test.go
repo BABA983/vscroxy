@@ -24,7 +24,6 @@ var knownSites = map[string]struct{ file, function, fragment string }{
 	"report":      {"app/dialog_queue.go", "autoDialogCandidates", "a.importReportModal(ui.Current().Theme())"},
 	"event":       {"app/event_rows.go", "eventRow", "t := c.Theme()"},
 	"detail":      {"app/inspector.go", "detailWith", "t := c.Theme()"},
-	"request":     {"app/inspector.go", "requestPane", "t := ui.Current().Theme()"},
 	"clock":       {"app/model_clock.go", "see", "modelRev.Get()"},
 	"code":        {"app/request_fields.go", "requestCodeEditor", "t := c.Theme()"},
 	"tree":        {"app/request_navigation.go", "treeRow", "t := ui.Current().Theme()"},
@@ -45,22 +44,20 @@ var knownSites = map[string]struct{ file, function, fragment string }{
 
 func plateReads(id string) string {
 	const capture = "toolbar guide certificate chips"
-	const inspector = capture + " detail request"
+	const inspector = capture + " detail"
 	const library = "drop tree clock"
 	switch id {
 	case "tabs", "panes", "empty", "settings":
 		return id
 	case "capture-empty":
 		return capture
-	case "analysis-board":
-		return capture + " detail"
 	case "capture-tunnel":
-		return capture + " detail badge"
+		return inspector + " badge"
 	case "postman-import":
 		return inspector + " report"
 	case "sse-session", "editor-websocket":
 		return inspector + " event code"
-	case "api-endpoints", "capture-activity", "capture-empty-body", "capture-error", "capture-failed-status",
+	case "analysis-board", "api-endpoints", "capture-activity", "capture-empty-body", "capture-error", "capture-failed-status",
 		"capture-request-cookies", "capture-timing", "capture-traffic", "client-setup", "collection-wizard", "command-palette",
 		"dialog-cookies", "dialog-cookies-clear", "dialog-cookies-edit", "dialog-cookies-empty", "dialog-cookies-undo",
 		"https-rules", "keyboard-shortcuts", "protobuf-inspector", "runs-results", "runs-running", "sidebar-collapsed", "variables-environment":

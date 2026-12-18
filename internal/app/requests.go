@@ -1872,7 +1872,6 @@ func methodChoices(filter string, custom []string) []methodChoice {
 // back the method from before the edit. The field follows the shown
 // method's width between GET's and the longest built-in's.
 func (a *app) requestMethodCombo(t *ui.Theme, d *requestDocument) ui.Element {
-	c := ui.Current()
 	method := bound(&d.composeMethod)
 	cb := uikit.ComboboxBase(method)
 	in := cb.Input
@@ -1902,10 +1901,6 @@ func (a *app) requestMethodCombo(t *ui.Theme, d *requestDocument) ui.Element {
 			}
 			if d.methodEditing {
 				method.Set(d.methodBefore)
-				// The combobox follows a text set from here by opening its
-				// list when the key handler returns. Escape must leave it
-				// shut, so close it once that has run.
-				c.Post(cb.Close)
 			}
 			d.methodEditing, d.methodPicked = false, false
 			cb.Close()
