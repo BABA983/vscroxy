@@ -75,6 +75,12 @@ func TestProblemReopenSameResource(t *testing.T) {
 	if a.problemCount() != 0 {
 		t.Fatal("closing the document left markers behind")
 	}
+	a.syncProblems()
+	a.markers.ChangeOne(problemOwnerScripts, problemResource(d), []markers.Marker{{Message: "late", Severity: markers.Error}})
+	a.syncProblems()
+	if a.problemCount() != 0 {
+		t.Fatal("a late marker survived reconciliation without a mounted panel")
+	}
 	a.documents = append(a.documents, d)
 	a.syncProblems()
 	if a.problemCount() != 1 {
@@ -128,8 +134,8 @@ func TestProblemResolverRunsOnlyOnChangedInputs(t *testing.T) {
 		{Name: "two", Vars: map[string]string{"token": "two"}},
 	}
 	a.activeEnv = "one"
-	a.addDocument(savedRequest{Name: "First", Method: "GET", URL: "https://first.test/{{token}}"}, "saved:first")
-	a.addDocument(savedRequest{Name: "Second", Method: "GET", URL: "https://second.test/{{token}}"}, "saved:second")
+	a.addDocument(savedRequest{Name: "First", Collection: "Shop", Method: "GET", URL: "https://first.test/{{token}}/{{region}}"}, "saved:first")
+	a.addDocument(savedRequest{Name: "Second", Collection: "Shop/API", Method: "GET", URL: "https://second.test/{{token}}/{{region}}"}, "saved:second")
 	calls := 0
 	a.problems.resolveVariables = func(r savedRequest, in request.Context, vars map[string]string) []request.ResolvedVariable {
 		calls++
@@ -145,7 +151,7 @@ func TestProblemResolverRunsOnlyOnChangedInputs(t *testing.T) {
 	if calls != 2 {
 		t.Fatalf("unchanged frames resolved %d more requests", calls-2)
 	}
-	a.documents[0].composeURL = "https://changed.test/{{token}}"
+	a.documents[0].composeURL = "https://changed.test/{{token}}/{{region}}"
 	a.syncProblems()
 	if calls != 3 {
 		t.Fatalf("editing one request resolved %d times, want 1", calls-2)
@@ -189,6 +195,109 @@ func TestProblemResolverRunsOnlyOnChangedInputs(t *testing.T) {
 	if calls != 11 {
 		t.Fatalf("frame after a GraphQL edit resolved again: %d", calls)
 	}
+}
+
+func TestProblemScopeDependencies(t *testing.T) {
+	a := workspaceApp()
+	a.activeEnv = "one"
+	a.envs = []environment{{Name: "one", Vars: map[string]string{}}, {Name: "two", Vars: map[string]string{}}}
+	a.addDocument(savedRequest{Name: "First", Method: "GET", URL: "{{token}}"}, "saved:first")
+	a.addDocument(savedRequest{Name: "Second", Method: "GET", URL: "{{region}}", Collection: "Shop/API", Auth: request.Auth{Type: request.AuthInherit}}, "saved:second")
+	a.addDocument(savedRequest{Name: "Third", Method: "GET", URL: "https://example.test"}, "saved:third")
+	var calls []string
+	a.problems.resolveVariables = func(r savedRequest, in request.Context, vars map[string]string) []request.ResolvedVariable {
+		calls = append(calls, r.Name)
+		return r.Request.ResolveVariables(in, vars, nil)
+	}
+	check := func(count int, want ...string) {
+		t.Helper()
+		calls = nil
+		a.syncProblems()
+		if !slices.Equal(calls, want) || a.problemCount() != count {
+			t.Fatalf("resolved %v with %d markers, want %v with %d", calls, a.problemCount(), want, count)
+		}
+	}
+	check(2, "First", "Second", "Third")
+	a.requestGen++
+	a.envs[1].Vars["token"] = "inactive"
+	a.envs[0].Vars["other"] = "unrelated"
+	a.folders = []request.Folder{{Path: "Other", Variables: []request.Variable{{Name: "region"}}}}
+	check(2)
+	a.envs[0].Vars["token"] = ""
+	check(1, "First")
+	a.globals = map[string]string{"token": "shadowed"}
+	check(1)
+	a.folders[0].Path = "Shop"
+	check(0, "Second")
+	a.folders[0].Variables[0].Disabled = true
+	check(1, "Second")
+	a.folders[0].Auth = request.Auth{Type: "Bearer", Token: "{{bearer}}"}
+	check(2, "Second")
+	a.folderCurrent = map[string]map[string]string{"Shop": {"bearer": "local"}}
+	check(1, "Second")
+	delete(a.folderCurrent["Shop"], "bearer")
+	check(2, "Second")
+	delete(a.envs[0].Vars, "token")
+	check(2, "First")
+	delete(a.globals, "token")
+	check(3, "First")
+}
+
+func TestProblemLateResultAfterEditOrReplacement(t *testing.T) {
+	a := workspaceApp()
+	r := savedRequest{Name: "First", Method: "GET", URL: "https://example.test"}
+	a.addDocument(r, "saved:first")
+	d := a.requestDocument
+	d.sent, d.sentSet, d.sentRun = d.draft(), true, "first"
+	result := requestResult{document: d, run: d.sentRun, tests: []request.TestResult{{Name: "failed"}}}
+	a.syncProblems()
+	d.composePost = "edited"
+	a.syncProblems()
+	a.applySendProblems(result)
+	if a.problemCount() != 0 {
+		t.Fatal("late result reported against edited source")
+	}
+	d.composePost = ""
+	a.syncProblems()
+	a.applySendProblems(result)
+	if a.problemCount() != 1 {
+		t.Fatal("current result did not publish its marker")
+	}
+	replacement := a.newDocument(r, "saved:first")
+	replacement.debugKey = d.debugKey
+	a.documents[0] = replacement
+	a.syncProblems()
+	a.applySendProblems(result)
+	if a.problemCount() != 0 {
+		t.Fatal("replacement inherited the previous document's result")
+	}
+}
+
+func TestProblemMutableInputs(t *testing.T) {
+	a := workspaceApp()
+	a.addDocument(savedRequest{Name: "Draft", Method: "POST", URL: "https://example.test", Body: "{{first}}"}, "saved:draft")
+	d := a.requestDocument
+	check := func(name string) {
+		t.Helper()
+		a.syncProblems()
+		list := a.visibleProblems()
+		if len(list) != 1 || list[0].Source != name {
+			t.Fatalf("want only %s, got %v", name, list)
+		}
+	}
+	d.formFields = []request.Field{{Name: "token", Value: "{{form}}"}}
+	check("first")
+	d.composeBody = "{{other}}"
+	check("other")
+	d.bodyMode = "Form"
+	check("form")
+	d.formFields[0].Value = "{{changed}}"
+	check("changed")
+	d.bodyMode, d.protocol = "None", "MCP"
+	d.mcpConfig.Env = []request.Field{{Name: "token", Value: "{{env}}"}}
+	check("env")
+	d.mcpConfig.Env[0].Value = "{{next}}"
+	check("next")
 }
 
 func TestUnresolvedVariableMarkerFollowsEdits(t *testing.T) {

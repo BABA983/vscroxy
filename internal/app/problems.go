@@ -47,23 +47,32 @@ const (
 
 var problemSeverities = []markers.Severity{markers.Error, markers.Warning, markers.Info, markers.Hint}
 
-// problemInputKey is what a variable marker read depends on in one document.
-// The body is represented by its editor version or the generation bumped
-// where code writes composeBody, so an unchanged tick never copies or scans
-// a large body just to find {{variables}} again.
+// Only the table rows need cloning: editors mutate those in place. Comparing
+// unchanged strings (including the body) shares their backing storage.
 type problemInputKey struct {
-	url, headers, pre, post string
-	collection, method      string
-	auth, graphQL, forms    string
-	protocol                string
-	pathVariables           string
-	bodyFile                string
-	bodyVersion             uint64
-	bodyLength              int
-	checkStatus             string
-	checkHeaders            string
-	checkJSON               string
-	checkSnapshot           *request.Snapshot
+	document                      *requestDocument
+	url, headers, body, pre, post string
+	collection, method, protocol  string
+	bodyMode, bodyFile            string
+	headerBulk                    bool
+	checks                        request.Checks
+	auth                          request.Auth
+	graphQL                       request.GraphQLBody
+	forms, headerRows             []request.Field
+	config                        any
+}
+
+type problemDocument struct {
+	input problemInputKey
+	// Keep both defined and missing references: either can change on a
+	// scope edit. An empty value is distinct from an absent name.
+	variables []problemVariable
+	auth      request.Auth
+}
+
+type problemVariable struct {
+	name, value string
+	defined     bool
 }
 
 // variablesResolver is the seam the contract test counts. The default calls
@@ -82,13 +91,11 @@ type problemsState struct {
 	selection int
 	// signatures holds the last marker set written for resource|owner.
 	signatures map[string]string
-	// docKeys and envKey are the last inputs read by the variable producer.
-	docKeys map[string]problemInputKey
-	envKey  string
+	docKeys    map[string]*problemDocument
+	scopes     problemScopes
 	// resolveVariables is replaceable by the contract test to count reads.
 	resolveVariables variablesResolver
-	// importSignature is the import review's title and lines while open.
-	importSignature string
+	importLines      []string
 	// pendingFocus waits for an editor the click just brought on screen.
 	pendingFocus string
 	pendingLine  int
@@ -102,6 +109,7 @@ type problemsState struct {
 	// defined and has no quick fix. It feeds Rename and Find All References.
 	variableCaret *quickFixTarget
 	subscription  lifecycle.Disposable
+	takeChanges   func() map[string]bool
 	index         *problemIndex
 }
 
@@ -113,7 +121,7 @@ func (a *app) initProblems() {
 	a.problems.show = [4]bool{true, true, true, true}
 	a.problems.selection = -1 // no marker is current until one is chosen or navigated to
 	a.problems.signatures = make(map[string]string)
-	a.problems.docKeys = make(map[string]problemInputKey)
+	a.problems.docKeys = make(map[string]*problemDocument)
 	a.problems.resolveVariables = func(r savedRequest, in request.Context, vars map[string]string) []request.ResolvedVariable {
 		return r.Request.ResolveVariables(in, vars, nil)
 	}
@@ -219,7 +227,12 @@ func (a *app) clearSendProblemMarkers(d *requestDocument) {
 // failure; it is an error in the Problems panel as it is in VS Code's view.
 func (a *app) applySendProblems(result requestResult) {
 	d := result.document
-	if d == nil {
+	if d == nil || result.run != d.sentRun || a.documentForProblem(problemResource(d)) != d {
+		return
+	}
+	// The edit may already have been synchronized while the send ran.
+	if d.sentSet && d.sentSourceChanged() {
+		a.clearSendProblemMarkers(d)
 		return
 	}
 	resource := problemResource(d)
@@ -247,10 +260,7 @@ func (a *app) applySendProblems(result requestResult) {
 	a.writeProblems(problemOwnerScripts, resource, scriptErrors)
 }
 
-// problemSignature is a compact, comparable form of a small struct. Auth and
-// the protocol configs are what request.Request.Variables reads beyond plain
-// text fields; JSON gives every nested field a stable name without repeating
-// that switch here.
+// problemSignature encodes nested auth fields for the GraphQL scope key.
 func problemSignature(value any) string {
 	data, err := json.Marshal(value)
 	if err != nil {
@@ -259,51 +269,48 @@ func problemSignature(value any) string {
 	return string(data)
 }
 
-func problemFieldsSignature(fields []request.Field) string {
-	var b strings.Builder
-	for _, field := range fields {
-		b.WriteString(strconv.FormatBool(field.Disabled))
-		b.WriteByte(0)
-		b.WriteString(strconv.FormatBool(field.File))
-		b.WriteByte(0)
-		b.WriteString(field.Name)
-		b.WriteByte(0)
-		b.WriteString(field.Value)
-		b.WriteByte(0)
+// Use the already cloned protocol rows from value(), and only compare the
+// protocol Request.Variables reads. Ordinary HTTP drafts have none.
+func (d *requestDocument) problemInputKey(r savedRequest) problemInputKey {
+	k := problemInputKey{
+		document: d, url: d.composeURL, headers: d.composeHeaders, body: d.composeBody,
+		pre: d.composePre, post: d.composePost, checks: d.checks,
+		collection: d.composeCollection, method: d.composeMethod, protocol: d.protocol,
+		bodyMode: d.bodyMode, bodyFile: d.bodyFile, auth: d.auth, graphQL: d.graphql,
+		forms: r.Form, headerBulk: d.headerBulk, headerRows: slices.Clone(d.headerRows),
 	}
-	return b.String()
+	switch d.protocol {
+	case "Socket.IO":
+		k.config = r.SocketIO
+	case "MQTT":
+		k.config = r.MQTT
+	case "MCP":
+		k.config = r.MCP
+	}
+	return k
 }
 
-// problemInputKey reads only small authoring fields. It covers every input
-// d.value() passes to request.Request.Variables: authoring text, auth, form
-// and GraphQL fields, protocol configs, collection and method. The large body
-// is represented by its editor version or the generation bumped where code
-// replaces composeBody, so an unchanged tick never copies or scans it.
-func (d *requestDocument) problemInputKey() problemInputKey {
-	key := problemInputKey{
-		url: d.composeURL, headers: d.composeHeaders, pre: d.composePre, post: d.composePost,
-		collection: d.composeCollection, method: d.composeMethod,
-		auth:    problemSignature(d.auth),
-		graphQL: d.graphql.Query + "\x00" + d.graphql.Variables + "\x00" + d.graphql.OperationName,
-		forms:   problemFieldsSignature(d.formFields),
-		protocol: d.protocol + "\x00" + problemSignature(d.socketIOConfig) +
-			"\x00" + problemSignature(d.mqttConfig) + "\x00" + problemSignature(d.mcpConfig),
-		pathVariables: problemFieldsSignature(d.pathRows),
-		bodyFile:      d.bodyFile,
-		bodyVersion:   d.problemBodyGen, bodyLength: len(d.composeBody),
-		checkStatus: d.checks.Status, checkHeaders: d.checks.Headers,
-		checkJSON: d.checks.JSON, checkSnapshot: d.checks.Snapshot,
+func (k *problemInputKey) matches(d *requestDocument) bool {
+	if k.document != d || k.url != d.composeURL || k.headers != d.composeHeaders || k.body != d.composeBody ||
+		k.pre != d.composePre || k.post != d.composePost || k.checks != d.checks ||
+		k.collection != d.composeCollection || k.method != d.composeMethod || k.protocol != d.protocol ||
+		k.bodyMode != d.bodyMode || k.bodyFile != d.bodyFile || k.auth != d.auth || k.graphQL != d.graphql ||
+		k.headerBulk != d.headerBulk || !slices.Equal(k.forms, d.formFields) || !slices.Equal(k.headerRows, d.headerRows) {
+		return false
 	}
-	if d.bodyEditor != nil && d.bodyFor == d.composeBody {
-		key.bodyVersion = d.bodyEditor.Buffer.Version()
+	switch d.protocol {
+	case "Socket.IO":
+		return reflect.DeepEqual(k.config, d.socketIOConfig)
+	case "MQTT":
+		return reflect.DeepEqual(k.config, d.mqttConfig)
+	case "MCP":
+		return reflect.DeepEqual(k.config, d.mcpConfig)
 	}
-	return key
+	return true
 }
 
-// problemVariablesKey is the app-wide half of the cache key: the environment
-// in use, every scope's values and the folder inheritance a request draws
-// from. These maps are small; unlike a request body, they are cheap to read
-// once per tick.
+// GraphQL introspection also depends on saved requests and scripts. Don't
+// use this broader signature to invalidate variable diagnostics.
 func (a *app) problemVariablesKey() string {
 	var b strings.Builder
 	b.WriteString(a.activeEnv)
@@ -354,35 +361,99 @@ func (a *app) problemVariablesKey() string {
 	return b.String()
 }
 
+// A scope snapshot avoids sorting and serializing every environment, and
+// avoids walking every document's references on an unrelated UI tick.
+type problemScopes struct {
+	env, globals map[string]string
+	folders      []request.Folder
+	current      []map[string]string
+}
+
+func (s *problemScopes) update(a *app) bool {
+	env, globals := a.activeVars(), a.globalValues()
+	changed := !maps.Equal(env, s.env) || !maps.Equal(globals, s.globals)
+	s.env, s.globals = env, globals
+	if len(s.folders) != len(a.folders) {
+		s.folders = make([]request.Folder, len(a.folders))
+		s.current = make([]map[string]string, len(a.folders))
+		changed = true
+	}
+	for i := range a.folders {
+		f, old := &a.folders[i], &s.folders[i]
+		current := a.folderCurrent[f.Path]
+		if old.Path != f.Path || old.Auth != f.Auth || !slices.Equal(old.Variables, f.Variables) || !maps.Equal(s.current[i], current) {
+			*old = request.Folder{Path: f.Path, Auth: f.Auth, Variables: slices.Clone(f.Variables)}
+			s.current[i] = maps.Clone(current)
+			changed = true
+		}
+	}
+	return changed
+}
+
+func (p *problemDocument) scopeMatches(auth request.Auth, values map[string]string) bool {
+	if auth != p.auth {
+		return false
+	}
+	for _, ref := range p.variables {
+		if value, ok := values[ref.name]; ok != ref.defined || value != ref.value {
+			return false
+		}
+	}
+	return true
+}
+
 // syncProblems recomputes the variable markers only when one of their inputs
 // changed, and clears markers whose document or import review is gone.
 func (a *app) syncProblems() {
-	service := a.problemService()
+	a.problemService()
 	a.syncImportProblems()
 	documents := a.problemDocuments()
-	variablesKey := a.problemVariablesKey()
-	variablesChanged := variablesKey != a.problems.envKey
-	if a.problems.envKey == "" {
-		variablesChanged = true // the first pass establishes the baseline
+	scopes := &a.problems.scopes
+	variablesChanged := len(documents) > 0 && scopes.update(a)
+	type scope struct {
+		in     request.Context
+		values map[string]string
 	}
+	byCollection := make(map[string]scope)
 	live := make(map[string]bool, len(documents))
 	for _, d := range documents {
 		resource := problemResource(d)
 		live[resource] = true
-		key := d.problemInputKey()
-		previous, seen := a.problems.docKeys[resource]
-		if seen && key == previous && !variablesChanged {
+		previous := a.problems.docKeys[resource]
+		if previous != nil && previous.input.document != d {
+			a.clearProblemResource(resource)
+			previous = nil
+		}
+		unchanged := previous != nil && previous.input.matches(d)
+		if unchanged && (!variablesChanged || len(previous.variables) == 0 && d.auth.Type != request.AuthInherit) {
 			continue
 		}
-		// An edit to a send's source fields clears its last-send markers;
-		// those fields are all part of key, so unchanged frames skip this too.
-		if d.sentSet && d.sentSourceChanged() {
+		// ResolveVariables needs just the folder chain and globals, not
+		// inheritance's full snapshot of every saved script and request.
+		s, ok := byCollection[d.composeCollection]
+		if !ok {
+			s.in = request.Context{Globals: scopes.globals, Folders: request.Chain(scopes.folders, d.composeCollection)}
+			for i := range s.in.Folders {
+				f := &s.in.Folders[i]
+				f.Variables = a.folderVariables(f.Path, f.Variables)
+			}
+			s.values = s.in.Values(scopes.env)
+			byCollection[d.composeCollection] = s
+		}
+		auth, _ := s.in.InheritAuth(d.auth)
+		if unchanged && previous.scopeMatches(auth, s.values) {
+			continue
+		}
+		if !unchanged && d.sentSet && d.sentSourceChanged() {
 			a.clearSendProblemMarkers(d)
 		}
 		r := d.value()
-		rows := a.problems.resolveVariables(r, a.inheritance(r.Collection), a.activeVars())
+		rows := a.problems.resolveVariables(r, s.in, scopes.env)
+		next := &problemDocument{auth: auth, variables: make([]problemVariable, 0, len(rows))}
 		var list []markers.Marker
 		for _, row := range rows {
+			value, defined := s.values[row.Name]
+			next.variables = append(next.variables, problemVariable{row.Name, value, defined})
 			if !row.Missing {
 				continue
 			}
@@ -393,15 +464,17 @@ func (a *app) syncProblems() {
 			})
 		}
 		a.writeProblems(problemOwnerVariables, resource, list)
-		a.problems.docKeys[resource] = key
+		next.input = d.problemInputKey(r)
+		a.problems.docKeys[resource] = next
 	}
-	a.problems.envKey = variablesKey
+	changed := a.problems.takeChanges()
 	for resource := range a.problems.docKeys {
 		if !live[resource] {
 			a.clearProblemResource(resource)
+			delete(changed, resource)
 		}
 	}
-	for _, resource := range service.Resources() {
+	for resource := range changed {
 		if strings.HasPrefix(resource, problemResourcePrefix) && !live[resource] {
 			a.clearProblemResource(resource)
 		}
@@ -421,20 +494,21 @@ func (d *requestDocument) sentSourceChanged() bool {
 // markers; "Review collection" can leave the report closed, which is also a
 // dismissal of its warnings.
 func (a *app) syncImportProblems() {
-	var list []markers.Marker
+	var lines []string
 	if a.importReport.open {
-		for _, line := range a.importReport.lines {
-			list = append(list, markers.Marker{
-				Severity: markers.Warning, Source: locales.ImportReview(),
-				Message: line, Code: problemFieldImport,
-			})
-		}
+		lines = a.importReport.lines
 	}
-	signature := fmt.Sprint(a.importReport.open, "|", strings.Join(a.importReport.lines, "\n"))
-	if signature == a.problems.importSignature {
+	if slices.Equal(lines, a.problems.importLines) {
 		return
 	}
-	a.problems.importSignature = signature
+	a.problems.importLines = slices.Clone(lines)
+	var list []markers.Marker
+	for _, line := range lines {
+		list = append(list, markers.Marker{
+			Severity: markers.Warning, Source: locales.ImportReview(),
+			Message: line, Code: problemFieldImport,
+		})
+	}
 	a.problemService().ChangeOne(problemOwnerImports, problemResourceImport, list)
 }
 

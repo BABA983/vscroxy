@@ -16,17 +16,33 @@ import (
 // the UI reads the final state, even if notifications arrived out of order.
 func (a *app) subscribeProblems() lifecycle.Disposable {
 	var mu sync.Mutex
-	var pending map[string]bool
+	var pending, changed map[string]bool
 	var disposed bool
+	// Reconciliation and UI posts run independently. A late write to a
+	// closed resource must be noticed even before the first view mounts.
+	a.problems.takeChanges = func() map[string]bool {
+		mu.Lock()
+		defer mu.Unlock()
+		dirty := changed
+		changed = nil
+		return dirty
+	}
 	sub := a.markers.OnMarkerChanged(func(resources []string) {
 		c := a.uiContext.Load()
-		if c == nil {
-			return // the first view seeds its index from the service
-		}
 		mu.Lock()
 		if disposed {
 			mu.Unlock()
 			return
+		}
+		if changed == nil {
+			changed = make(map[string]bool)
+		}
+		for _, resource := range resources {
+			changed[resource] = true
+		}
+		if c == nil {
+			mu.Unlock()
+			return // the first view seeds its index from the service
 		}
 		post := pending == nil
 		if post {
@@ -50,7 +66,7 @@ func (a *app) subscribeProblems() lifecycle.Disposable {
 	})
 	return lifecycle.ToDisposable(func() {
 		mu.Lock()
-		disposed, pending = true, nil
+		disposed, pending, changed = true, nil, nil
 		mu.Unlock()
 		sub.Dispose()
 	})
