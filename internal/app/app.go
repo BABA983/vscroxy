@@ -1923,6 +1923,7 @@ func (a *app) drain() {
 				a.experiments.persist()
 			}
 		}
+		d.publishSend()
 	}
 
 	if err != nil {
@@ -6338,6 +6339,7 @@ func (a *app) sendComposed() bool {
 	if r.Checks != (request.Checks{}) {
 		d.responseTab = resViewTests
 	}
+	d.publishSend()
 	go guarded(func() {
 		defer cancel()
 		got := r.Execute(ctx, srv, in, vars, jar)

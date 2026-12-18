@@ -26,6 +26,7 @@ func (d *requestDocument) detachedCopy() *requestDocument {
 	snapshot := *d
 	snapshot.composeWaiting, snapshot.sendCancelling = false, false
 	snapshot.sendCancel = nil
+	snapshot.sendRead = nil
 	snapshot.structured = structuredInspector{}
 	snapshot.grpcUI, snapshot.graphqlUI = nil, nil
 	snapshot.socketIOUI, snapshot.mqttUI, snapshot.mcpUI = nil, nil, nil

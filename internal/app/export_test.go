@@ -157,6 +157,7 @@ func TestResponseBodySaveAvailability(t *testing.T) {
 	}
 	d := a.requestDocument
 	d.response = &capture.Flow{Status: 200, ResponseBody: `{"n":1}`}
+	d.responseShown()
 	for format := range responseFormats {
 		d.responseView = format
 		step(tt)
@@ -165,6 +166,7 @@ func TestResponseBodySaveAvailability(t *testing.T) {
 		}
 	}
 	d.composeWaiting = true
+	d.publishSend()
 	step(tt)
 	if _, ok := tt.Find("Save body…"); ok {
 		t.Fatal("save is available while a response is pending")

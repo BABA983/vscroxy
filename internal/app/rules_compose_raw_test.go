@@ -188,6 +188,7 @@ func TestSendIsDisabledWithoutAHost(t *testing.T) {
 	a.requestDocument.composeURL = "https://api.example.com"
 	for _, waiting := range []bool{false, true, false} {
 		a.requestDocument.composeWaiting = waiting
+		a.requestDocument.publishSend()
 		step(tt)
 		label := locales.Send()
 		if waiting {

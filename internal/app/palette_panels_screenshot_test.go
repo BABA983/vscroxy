@@ -444,6 +444,7 @@ func TestPreviewLimitedOnlyWhenTheBodyWasCut(t *testing.T) {
 	}
 	d.sentSet = false
 	d.response.ResponseBodySize = 9 << 20
+	d.responseShown()
 	step(tt)
 	tt.Frame()
 	if !tt.HasText(locales.PreviewLimited()) {

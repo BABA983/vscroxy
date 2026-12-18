@@ -179,6 +179,7 @@ func TestChecksTabFiltersTheResultsByKind(t *testing.T) {
 	}
 	// A filter with no results says so rather than showing a blank page.
 	d.composeTests = []request.TestResult{{Name: "Created", Pass: true}}
+	d.publishSend()
 	step(tt)
 	if err := tt.Click("Failed 0"); err != nil {
 		t.Fatal(err)
@@ -197,6 +198,7 @@ func TestChecksSearchAndPreviewKeepTheRecordedResults(t *testing.T) {
 	d.composeTests = []request.TestResult{{Name: "Created", Pass: true}, {Name: "Title", Error: "missing field"}, {Name: "Optional", Pass: true, Skipped: true}}
 	d.sendOutcome = "Checks failed"
 	d.checks.Status = "200"
+	d.publishSend()
 	step(tt)
 	click := func(label string) {
 		t.Helper()

@@ -161,6 +161,7 @@ type requestDocument struct {
 	sendCancel        context.CancelFunc
 	sendCancelling    bool
 	sendOutcome       string
+	sendRead          *mountedRequestSend
 	// downloadAfterSend saves the response body once a "Send and Download"
 	// completes, with the name its headers and URL imply.
 	downloadAfterSend bool
@@ -361,9 +362,59 @@ func (d *requestDocument) detachAsset() {
 	d.savedKey, d.assetID = "", ""
 }
 
+// Only the send's identity and progress cross into the view. The response,
+// checks and transcript stay on the document and are replaced as one result.
+type requestSendState struct {
+	waiting, cancelling, sent     bool
+	run, outcome                  string
+	response                      *capture.Flow
+	body, replies, console, tests int
+}
+
+func (d *requestDocument) sendState() requestSendState {
+	s := requestSendState{waiting: d.composeWaiting, cancelling: d.sendCancelling, sent: d.sentSet,
+		run: d.sentRun, outcome: d.sendOutcome, response: d.response,
+		replies: len(d.composeReplies), console: len(d.console), tests: len(d.composeTests)}
+	if d.response != nil {
+		s.body = len(d.response.ResponseBody)
+	}
+	return s
+}
+
+// The bar and pane can mount independently, including in a detached window.
+// A closed tab is shallow-copied for Reopen; it must not inherit the original
+// document's readers, even if it reopens before the view unmounts.
+type mountedRequestSend struct {
+	state   *ui.Signal[requestSendState]
+	readers int
+}
+
+func (d *requestDocument) observeSend() ui.Reader[requestSendState] {
+	m := d.sendRead
+	if m == nil {
+		m = &mountedRequestSend{state: ui.NewSignal(d.sendState())}
+		d.sendRead = m
+	}
+	m.readers++
+	ui.OnCleanup(func() {
+		m.readers--
+		if m.readers == 0 {
+			d.sendRead = nil
+		}
+	})
+	return m.state
+}
+
+func (d *requestDocument) publishSend() {
+	if m := d.sendRead; m != nil {
+		m.state.Set(d.sendState())
+	}
+}
+
 func (d *requestDocument) cancelSend() {
 	if d.composeWaiting && d.sendCancel != nil && !d.sendCancelling {
 		d.sendCancelling = true
+		d.publishSend()
 		d.sendCancel()
 	}
 }
@@ -657,7 +708,9 @@ func (a *app) forgetDocument(d *requestDocument) {
 	}
 	d.cancelSend()
 	d.composeWaiting = false
+	d.sendCancel, d.sendCancelling = nil, false
 	d.downloadAfterSend = false
+	d.publishSend()
 	d.structured.stop()
 	if d.grpcUI != nil {
 		d.grpcUI.stop()
@@ -1100,6 +1153,7 @@ func (d *requestDocument) responseArrived() {
 func (d *requestDocument) responseShown() {
 	d.cookieReveal, d.headerReveal = false, false
 	d.headerSearch, d.headerJump = "", insightJump{}
+	d.publishSend()
 }
 
 // headerWarnModal asks before the Key: Value block puts every credential on
@@ -1594,15 +1648,28 @@ func (a *app) requestBar(t *ui.Theme, d *requestDocument, more func(), compact b
 		height = uikit.HeightBar
 	}
 	return ui.Row().Style(style.Height(height), style.Padding(t.Space(uikit.SpaceM), t.Space(uikit.SpaceL)), style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
+		send := d.observeSend()
+		urlText := observeField(&d.composeURL)
+		// Connections still publish their progress through their protocol UIs.
+		type connectionState struct {
+			protocol            string
+			waiting, cancelling bool
+		}
+		connection := observeValue(func() connectionState {
+			if d.protocol == "" {
+				return connectionState{}
+			}
+			return connectionState{d.protocol, d.composeWaiting, d.sendCancelling}
+		})
 		field := ui.Row().Style(style.Grow(1), style.Height(uikit.HeightControl), style.Align(style.Center), style.MinWidth(0))
-		field.Disabled(observeValue(func() bool { return d.protocol != "" && d.composeWaiting }).Get)
+		field.Disabled(func() bool { return connection.Get().waiting })
 		uikit.FieldFace(field).Children(func() {
 			if a.page.capture() {
 				uikit.MethodLabel(observeField(&d.composeMethod).Get).Style(style.Padding(0, t.Space(uikit.SpaceM)), style.MaxWidth(uikit.WidthNumber), style.NoShrink(true))
 			} else {
 				// The target is a protocol's menu or the method's field: the
 				// shape follows the document, not a binding.
-				ui.DynamicOn(observeField(&d.protocol).Get, func(string) {
+				ui.DynamicOn(func() string { return connection.Get().protocol }, func(string) {
 					a.requestTargetControl(t, d)
 				})
 			}
@@ -1639,7 +1706,7 @@ func (a *app) requestBar(t *ui.Theme, d *requestDocument, more func(), compact b
 					input.AutoFocus()
 				}
 				a.fieldMarks(func(r func() []ui.TextRange) { input.TextRanges(r) }, input.Element,
-					observeField(&d.composeURL).Get, observeField(&d.composeCollection).Get, false)
+					urlText.Get, observeField(&d.composeCollection).Get, false)
 				input.Style(style.Grow(1), style.MinWidth(0), style.Height(uikit.HeightRow), style.Font(uikit.FontMono)).Label(locales.Url())
 				uikit.TextInset(input.Element, t.Space(uikit.SpaceM))
 				start, end := input.TextSelection()
@@ -1710,20 +1777,22 @@ func (a *app) requestBar(t *ui.Theme, d *requestDocument, more func(), compact b
 		// and leaves the primary action to the tab that does something with
 		// the connection: Publish, Emit event or Call tool. A disabled
 		// "Active" button only repeated the status and took that place.
-		ui.Show(observeValue(func() bool { return d.protocol != "" && d.composeWaiting }).Get, func() {
-			state, connected := a.protocolConnectionState(d)
-			if state == "" {
-				state = stateLabel("Connecting")
+		ui.DynamicOn(connection.Get, func(conn connectionState) {
+			if conn.waiting {
+				state, connected := a.protocolConnectionState(d)
+				if state == "" {
+					state = stateLabel("Connecting")
+				}
+				dot := style.Palette.TextMuted
+				if connected {
+					dot = style.Palette.Success
+				}
+				ui.Row().Style(style.NoShrink(true), style.Gap(t.Space(uikit.SpaceS)), style.Align(style.Center)).Children(func() {
+					ui.Box().Style(style.Width(7), style.Height(7), style.Radius(uikit.RadiusControl), style.Background(dot), style.NoShrink(true))
+					uikit.Small(state).Style(style.TextColor(style.Palette.TextMuted), style.SingleLine(true))
+				})
+				return
 			}
-			dot := style.Palette.TextMuted
-			if connected {
-				dot = style.Palette.Success
-			}
-			ui.Row().Style(style.NoShrink(true), style.Gap(t.Space(uikit.SpaceS)), style.Align(style.Center)).Children(func() {
-				ui.Box().Style(style.Width(7), style.Height(7), style.Radius(uikit.RadiusControl), style.Background(dot), style.NoShrink(true))
-				uikit.Small(state).Style(style.TextColor(style.Palette.TextMuted), style.SingleLine(true))
-			})
-		}, func() {
 			sendLabel := locales.Send()
 			if d.protocol == "Socket.IO" || d.protocol == "MQTT" || d.protocol == "MCP" {
 				sendLabel = locales.Connect()
@@ -1738,16 +1807,26 @@ func (a *app) requestBar(t *ui.Theme, d *requestDocument, more func(), compact b
 			}
 			if d.protocol == "" {
 				type sendState struct{ waiting, needsHost bool }
-				ui.DynamicOn(derive(func() sendState {
-					return sendState{d.composeWaiting, requestURLNeedsHost(d.composeURL)}
-				}).Get, func(state sendState) {
+				ui.DynamicOn(func() sendState {
+					return sendState{send.Get().waiting, requestURLNeedsHost(urlText.Get())}
+				}, func(state sendState) {
 					a.sendSplitButton(state.waiting, state.needsHost, sendWidth)
 				})
 			} else {
 				a.primaryActionButton("request.send", sendLabel).Style(style.Width(sendWidth), style.NoShrink(true))
 			}
 		})
-		ui.Show(observeField(&d.composeWaiting).Get, func() {
+		type cancelState struct{ waiting, cancelling bool }
+		ui.DynamicOn(func() cancelState {
+			if conn := connection.Get(); conn.protocol != "" {
+				return cancelState{conn.waiting, conn.cancelling}
+			}
+			s := send.Get()
+			return cancelState{s.waiting, s.cancelling}
+		}, func(state cancelState) {
+			if !state.waiting {
+				return
+			}
 			narrow := a.page.capture() && a.inspectorWidth() < 600
 			cancelWidth := float32(96)
 			if narrow {
@@ -1757,7 +1836,7 @@ func (a *app) requestBar(t *ui.Theme, d *requestDocument, more func(), compact b
 			if d.protocol == "Socket.IO" || d.protocol == "MQTT" || d.protocol == "MCP" {
 				label = locales.Disconnect()
 			}
-			if d.sendCancelling && !narrow {
+			if state.cancelling && !narrow {
 				label = locales.Cancelling()
 			}
 			cancel := a.actionButton("request.cancel-send", label).Label(locales.CancelSend()).Style(style.Width(cancelWidth), style.NoShrink(true))
@@ -1837,6 +1916,7 @@ func (a *app) switchProtocol(d *requestDocument, protocol string) {
 		d.protocol = ""
 	}
 	d.composeURL = protocolDefaultURL(protocol, d.composeURL)
+	d.publishSend()
 }
 
 // requestTargetControl is the one dropdown before the URL. An HTTP request
@@ -2547,12 +2627,14 @@ func (a *app) requestResponse(t *ui.Theme, d *requestDocument) {
 	pane.Children(func() {
 		// The header fits the settled width, not each pointer position.
 		widthKey, measured := paneWidth(paneSize, a.editorPaneWidthAt(pane, 100-d.requestPercent))
-		ui.DynamicOn(derive(func() responsePaneKey {
-			key := responsePaneKeyOf(d)
-			key.width = widthKey()
-			key.noWrap = a.bodyNoWrap[0]
-			return key
-		}).Get, func(responsePaneKey) {
+		send := d.observeSend()
+		view := observeValue(func() responseViewKey {
+			return responseViewKey{tab: d.responseTab, format: d.responseView, comparing: d.comparing,
+				lastOpen: d.lastAttemptOpen, history: d.historyPick, noWrap: a.bodyNoWrap[0]}
+		})
+		ui.DynamicOn(func() responsePaneKey {
+			return responsePaneKeyOf(send.Get(), view.Get(), widthKey())
+		}, func(responsePaneKey) {
 			if d.responseTab != resViewInsights {
 				d.headerJump = insightJump{}
 			}
@@ -2565,33 +2647,24 @@ func (a *app) requestResponse(t *ui.Theme, d *requestDocument) {
 // response is being compared or is still awaited, and the response itself, so
 // the pane is made again when one arrives and kept as it is read otherwise.
 type responsePaneKey struct {
+	requestSendState
+	responseViewKey
+	width int
+}
+
+type responseViewKey struct {
 	tab       int
 	format    int
 	noWrap    bool
 	comparing bool
-	waiting   bool
-	sent      bool
 	lastOpen  bool
 	history   int
-	run       string
-	response  *capture.Flow
-	body      int
-	replies   int
-	console   int
-	tests     int
-	outcome   string
-	width     int
 }
 
-func responsePaneKeyOf(d *requestDocument) responsePaneKey {
-	key := responsePaneKey{tab: d.responseTab, format: d.responseView, comparing: d.comparing, waiting: d.composeWaiting,
-		sent: d.sentSet, lastOpen: d.lastAttemptOpen, replies: len(d.composeReplies),
-		console: len(d.console), tests: len(d.composeTests), outcome: d.sendOutcome,
-		history: d.historyPick, run: d.sentRun}
-	if r := d.response; r != nil {
-		key.response, key.body = r, len(r.ResponseBody)
-	}
-	return key
+func responsePaneKeyOf(send requestSendState, view responseViewKey, width int) responsePaneKey {
+	// Asking to cancel changes the button, not the in-flight timer or reader.
+	send.cancelling = false
+	return responsePaneKey{send, view, width}
 }
 
 // requestResponsePane is what came back: the result first, then the body with
@@ -2731,10 +2804,10 @@ func (a *app) requestResponsePane(t *ui.Theme, d *requestDocument, width float32
 			ui.Show(derive(d.changedSinceSend).Get, func() {
 				uikit.Caption(locales.DraftChangedNotSent()).Style(style.TextColor(style.Palette.Warning))
 			}, func() {
-				ui.Show(observeValue(func() bool { return !d.composeWaiting }).Get, func() {
+				if !d.composeWaiting {
 					uikit.Tip(uikit.Meta(locales.DraftMatchesLastAttempt()),
 						locales.TheDraftSnapshotMatchesVariables())
-				})
+				}
 			})
 			if previewLimited {
 				uikit.Tip(uikit.Caption(locales.PreviewLimited()).Style(style.TextColor(style.Palette.TextMuted)),

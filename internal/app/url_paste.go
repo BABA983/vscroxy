@@ -41,6 +41,7 @@ func (d *requestDocument) clearExchange() {
 	d.sendOutcome, d.sendFailure = "", nil
 	d.historyPick, d.responseTab, d.cookieReveal, d.headerReveal = 0, resViewBody, false, false
 	d.comparing, d.lastAttemptOpen = false, false
+	d.publishSend()
 }
 
 // looksLikeCurl is the paste provider's entry condition, before any parser

@@ -6,6 +6,7 @@ import (
 
 	"github.com/baba983/vscroxy/internal/capture"
 	"github.com/baba983/vscroxy/internal/request"
+	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/editor"
 )
 
@@ -25,6 +26,7 @@ func TestRequestEditorDiagnosticInputs(t *testing.T) {
 	st.SetDiagnostics(version, []editor.Diagnostic{{Start: 1, End: 4, Source: "other"}})
 	d.baseline = d.value()
 	d.sendOutcome = "Cancelled"
+	d.publishSend()
 	a.globals = map[string]string{"otherName": "value"}
 	step(tt)
 	if d.queryEditor != st || st.Buffer.Version() != version || st.Selections()[0] != selection || d.dirty() {
@@ -56,13 +58,16 @@ func TestRequestRawEditorUndoAcrossSend(t *testing.T) {
 	tt.Frame()
 	st := d.bodyEditor
 	d.sent, d.sentSet = d.draft(), true
+	d.composeWaiting = true
+	d.publishSend()
 	d.composeBody = "one\r\n{{newReference}}\n"
 	step(tt)
 	if !d.dirty() || !d.changedSinceSend() || len(st.Diagnostics()) != 1 {
 		t.Fatal("external edit did not update the baseline comparison and diagnostics")
 	}
-	d.sendOutcome = "Cancelled"
-	step(tt)
+	d.composeWaiting, d.sendOutcome = false, "Cancelled"
+	d.publishSend()
+	tt.Frame()
 	if d.bodyEditor != st || !st.Buffer.Undo() {
 		t.Fatal("send completion lost the editor or undo history")
 	}
@@ -74,15 +79,68 @@ func TestRequestRawEditorUndoAcrossSend(t *testing.T) {
 
 func TestRequestResponseIdentity(t *testing.T) {
 	d := &requestDocument{response: &capture.Flow{ResponseBody: "one"}}
-	key := responsePaneKeyOf(d)
+	key := func() responsePaneKey { return responsePaneKeyOf(d.sendState(), responseViewKey{}, 0) }
+	first := key()
 	d.composeBody = "edit"
 	d.baseline = d.value()
-	if responsePaneKeyOf(d) != key {
+	if key() != first {
 		t.Fatal("editing or saving replaced the response pane")
 	}
 	d.response = &capture.Flow{ResponseBody: "two"}
-	if responsePaneKeyOf(d) == key {
+	if key() == first {
 		t.Fatal("a response with the same ID and length kept the previous reader")
+	}
+}
+
+func TestRequestSendReaders(t *testing.T) {
+	d := &requestDocument{composeWaiting: true, sentRun: "one", sendCancel: func() {}}
+	var reopened *requestDocument
+	var bar, pane, other ui.Reader[requestSendState]
+	var show *ui.Signal[int]
+	tt := newTester(t, func() {
+		show = ui.NewSignal(2)
+		ui.Show(func() bool { return show.Get() > 0 }, func() { bar = d.observeSend() })
+		ui.Show(func() bool { return show.Get() > 1 }, func() { pane = d.observeSend() })
+		reopened = d.detachedCopy()
+		other = reopened.observeSend()
+	}, 320, 240)
+	tt.Frame()
+	if bar != pane || other == bar || other.Peek().waiting {
+		t.Fatal("the send signal was not shared strictly within one document")
+	}
+	d.cancelSend()
+	if !bar.Peek().cancelling || other.Peek().cancelling {
+		t.Fatal("cancel did not publish directly and only to its own document")
+	}
+	show.Set(1)
+	tt.Frame()
+	a := workspaceApp()
+	a.requestResults = []requestResult{{document: d, run: "old", response: &capture.Flow{Status: 400}}}
+	a.drain()
+	if !bar.Peek().waiting || bar.Peek().response != nil {
+		t.Fatal("a stale result reached the remaining reader")
+	}
+	r := &capture.Flow{Status: 200}
+	a.requestResults = []requestResult{{document: d, run: "one", response: r}}
+	a.drain()
+	if got := bar.Peek(); got.waiting || got.cancelling || got.response != r || other.Peek().response != nil {
+		t.Fatal("the matching response did not reach exactly its document")
+	}
+	d.clearExchange()
+	if bar.Peek().response != nil {
+		t.Fatal("replacing the draft left the previous response mounted")
+	}
+	d.composeWaiting, d.sentRun = true, "two"
+	d.publishSend()
+	a.requestResults = []requestResult{{document: d, run: "two", outcome: "Cancelled"}}
+	a.drain()
+	if got := bar.Peek(); got.waiting || got.outcome != "Cancelled" {
+		t.Fatal("a cancellation without a response must end the pending send")
+	}
+	show.Set(0)
+	tt.Frame()
+	if d.sendRead != nil || reopened.sendRead == nil {
+		t.Fatal("unmount did not release exactly the last reader's document")
 	}
 }
 
