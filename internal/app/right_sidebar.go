@@ -80,16 +80,24 @@ func clampRightSidebar(w float32) float32 {
 func (a *app) rightSidebarSplit(main func()) {
 	s := &a.rightSidebar
 	available := a.workspaceWidth()
-	width := ui.NewSignal(clampRightSidebar(cmp.Or(s.width, 280)))
+	s.width = clampRightSidebar(cmp.Or(s.width, 280))
+	width := bound(&s.width)
 	ui.Watch(width.Get, func(v, _ float32) {
 		s.width = clampRightSidebar(v)
 		s.split = a.workspaceWidth() - s.width - 1
 	})
-	s.width = clampRightSidebar(cmp.Or(s.width, 280))
 	s.split, s.splitReady, s.splitWidth = available-s.width-1, true, available
-	uikit.Split(width, main, func() { a.rightSidebarView() }).Second().
-		Limits(ui.SplitLimits{SecondMin: 220, SecondMax: 520}).Element.
+	sp := uikit.Split(width, main, func() { a.rightSidebarView() }).Second().Reset(280)
+	sp.Limits(ui.SplitLimits{SecondMin: 220, SecondMax: 520}).Element.
 		Style(style.Grow(1), style.Height(style.Fill))
+	a.bottom.join(&panelSeam{
+		position: func() ui.Rect { r := sp.Bounds(); r.X += r.W - width.Peek(); return r },
+		start: func() func(float32) {
+			initial := width.Peek()
+			return func(dx float32) { width.Set(clampRightSidebar(initial - dx)) }
+		},
+		reset: func() { width.Set(280) },
+	})
 }
 
 // defaultRightSidebarPanel picks the panel before the person chooses one:

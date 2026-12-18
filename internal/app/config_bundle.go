@@ -84,6 +84,9 @@ func (a *app) currentSettings() settings {
 		LogLevel:             a.logLevel,
 		Language:             a.language,
 		SidebarWidth:         a.sidebarWidth,
+		PanelHeight:          a.bottom.height,
+		PanelWide:            a.bottom.wide,
+		CaptureGroupPercent:  a.workbench.captureGroupPercent,
 		TablePercent:         a.tablePercent,
 		RightSidebar:         a.rightSidebar.open,
 		RightSidebarWidth:    a.rightSidebar.width,
@@ -517,6 +520,7 @@ func (a *app) applySettingsPrepared(s settings, prepared *upstream.Config) error
 	}
 	a.appearance = s.Appearance
 	a.zoom = s.Zoom
+	a.restorePanelLayout(s)
 	if s.SidebarWidth > 0 {
 		a.sidebarWidth = s.SidebarWidth
 	}

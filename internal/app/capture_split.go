@@ -753,8 +753,8 @@ func (a *app) captureSplitView(available float32) {
 					view.sidePercent = 58
 				}
 				list := func() { chrome(listWidth); table() }
-				sp := uikit.SplitPercent(inspectorPercent(&view.sidePercent), list, a.detail)
-				sp.Second().Collapsed(empty).Reset(42)
+				sp := a.panelSplit(inspectorPercent(&view.sidePercent), 42, list, a.detail, true)
+				sp.Collapsed(empty)
 				sp.Key("capture-group-side"+key).Style(style.Grow(1), style.Width(style.Fill), style.MinHeight(0))
 			case !wide:
 				// In a narrow window the group keeps the table readable and
@@ -782,9 +782,8 @@ func (a *app) captureSplitView(available float32) {
 			}
 		})
 	}
-	groups := uikit.SplitPercent(bound(&a.workbench.captureGroupPercent),
-		func() { draw(0, views[0]) }, func() { draw(1, views[1]) })
-	groups.Reset(50)
+	groups := a.panelSplit(bound(&a.workbench.captureGroupPercent), 50,
+		func() { draw(0, views[0]) }, func() { draw(1, views[1]) }, false)
 	groups.Key("capture-groups").Style(style.Grow(1), style.Width(style.Fill), style.MinHeight(0))
 	v.restoreFocusedGroup(a)
 }

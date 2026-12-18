@@ -675,7 +675,7 @@ func (a *app) problemsView(t *ui.Theme) {
 	// of them makes the rows anew, and the tab holds no field but the one in
 	// the panel's tab row.
 	ui.DynamicOn(see(a.problemsViewKey), func(string) {
-		ui.ScrollView().Style(s.Grow(1), s.Width(s.Fill), s.MinHeight(0)).Children(func() {
+		ui.ScrollView().TrackScroll(bodyScrollState(&a.bottom.scroll[bottomProblems])).Style(s.Grow(1), s.Width(s.Fill), s.MinHeight(0)).Children(func() {
 			list := a.visibleProblems()
 			ui.Show(seeing(func() bool { return len(a.visibleProblems()) == 0 }), func() {
 				message, hint := locales.NoProblems(), locales.NoProblemsHint()

@@ -964,7 +964,7 @@ func (a *app) composeDocument(t *ui.Theme, d *requestDocument) {
 			}
 			// Side by side, the divider runs up to a rule under the URL bar, so
 			// it meets a line instead of stopping in the air.
-			uikit.SplitPercent(percent, request, response).Reset(a.draftShare()).Element.
+			a.panelSplit(percent, a.draftShare(), request, response, false).Element.
 				Style(style.Grow(1), style.BorderWidth(uikit.HairlineWidth, 0, 0, 0), style.BorderColor(uikit.P.Border))
 		}
 		ui.DynamicOn(seeing(func() composeAreaKey {

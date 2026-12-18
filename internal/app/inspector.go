@@ -413,7 +413,7 @@ func (a *app) exchangePanes(key string, percent *float32, reset float32, request
 	area.Children(func() {
 		ui.DynamicOn(seeing(a.sidesStacked).Get, func(stacked bool) {
 			if !stacked {
-				uikit.SplitPercent(bound(percent), request, response).Reset(reset).Style(s.Grow(1), s.MinHeight(0)).Key(key)
+				a.panelSplit(bound(percent), reset, request, response, false).Style(s.Grow(1), s.MinHeight(0)).Key(key)
 				return
 			}
 			ui.DynamicOn(func() bool {

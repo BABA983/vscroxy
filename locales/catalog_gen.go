@@ -54178,6 +54178,66 @@ func (msgs Messages) BottomPanelName() string {
 	return Catalog.Format(msgs.locale, "bottomPanelName", nil)
 }
 
+// ResizeBottomPanel says "Resize bottom panel"
+// in the language the app shows.
+func ResizeBottomPanel() string {
+	return i18n.Say(func(l string) string { return In(l).ResizeBottomPanel() })
+}
+
+// ResizeBottomPanel says "Resize bottom panel"
+// in the language of msgs.
+func (msgs Messages) ResizeBottomPanel() string {
+	return Catalog.Format(msgs.locale, "resizeBottomPanel", nil)
+}
+
+// MaximizeBottomPanel says "Maximize panel"
+// in the language the app shows.
+func MaximizeBottomPanel() string {
+	return i18n.Say(func(l string) string { return In(l).MaximizeBottomPanel() })
+}
+
+// MaximizeBottomPanel says "Maximize panel"
+// in the language of msgs.
+func (msgs Messages) MaximizeBottomPanel() string {
+	return Catalog.Format(msgs.locale, "maximizeBottomPanel", nil)
+}
+
+// RestoreBottomPanel says "Restore panel size"
+// in the language the app shows.
+func RestoreBottomPanel() string {
+	return i18n.Say(func(l string) string { return In(l).RestoreBottomPanel() })
+}
+
+// RestoreBottomPanel says "Restore panel size"
+// in the language of msgs.
+func (msgs Messages) RestoreBottomPanel() string {
+	return Catalog.Format(msgs.locale, "restoreBottomPanel", nil)
+}
+
+// WideBottomPanel says "Expand panel to full width"
+// in the language the app shows.
+func WideBottomPanel() string {
+	return i18n.Say(func(l string) string { return In(l).WideBottomPanel() })
+}
+
+// WideBottomPanel says "Expand panel to full width"
+// in the language of msgs.
+func (msgs Messages) WideBottomPanel() string {
+	return Catalog.Format(msgs.locale, "wideBottomPanel", nil)
+}
+
+// CenterBottomPanel says "Align panel with editor"
+// in the language the app shows.
+func CenterBottomPanel() string {
+	return i18n.Say(func(l string) string { return In(l).CenterBottomPanel() })
+}
+
+// CenterBottomPanel says "Align panel with editor"
+// in the language of msgs.
+func (msgs Messages) CenterBottomPanel() string {
+	return Catalog.Format(msgs.locale, "centerBottomPanel", nil)
+}
+
 // Problems says "Problems"
 // in the language the app shows.
 func Problems() string {

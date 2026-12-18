@@ -231,7 +231,7 @@ func (a *app) desktopContent() {
 					listWidth := available * w.sidePercent / 100
 					percent := following(func() float32 { return w.sidePercent }, func(v float32) { w.sidePercent = v })
 					list := func() { chrome(listWidth); table() }
-					uikit.SplitPercent(percent, list, dynamicDetail).Reset(64).Style(style.Grow(1), style.Width(style.Fill), style.MinHeight(0))
+					a.panelSplit(percent, 64, list, dynamicDetail, false).Style(style.Grow(1), style.Width(style.Fill), style.MinHeight(0))
 				} else {
 					chrome(0)
 					percent, reset := &a.tablePercent, float32(44)
@@ -250,9 +250,6 @@ func (a *app) desktopContent() {
 	content := func() {
 		a.tabBar(ui.Untrack(c.Theme))
 		ui.DynamicOn(key.Get, screen)
-		// The panel shares this page's column: wrapping the page in another
-		// Column would perturb committed focus between frames.
-		a.bottomPanelView()
 	}
 	ui.Column().Style(style.Grow(1), style.Width(style.Fill), style.MinHeight(0)).Children(content)
 }
@@ -1279,8 +1276,14 @@ func (a *app) paletteContext(matches []paletteEntry, at int) string {
 }
 
 type bottomPanelState struct {
-	open bool
-	tab  int
+	open            bool
+	tab             int
+	height          float32
+	wide, maximized bool
+	room            func() float32
+	seams           []*panelSeam
+	active          *ui.Signal[*panelSeam]
+	scroll          [2]*ui.ScrollState
 }
 
 const (
@@ -1293,25 +1296,26 @@ const (
 // view. Problems and Console share the room, so only one of them is open.
 func (a *app) bottomPanelView() {
 	c := ui.Current()
-	size := c.Size()
 	ui.Show(see(func() bool { return a.bottom.open }), func() {
 		t := ui.Untrack(c.Theme)
-		height := func() float32 { return min(max(size.Get().Height*0.36, 190), 300) }
-		ui.Column().Key("bottom-panel").Style(style.Height(height), style.Width(style.Fill), style.NoShrink(true), style.BorderWidth(1), style.BorderWidth(1, 0, 0, 0), style.BorderColor(style.Palette.
-			Border)).Children(func() {
+		ui.Column().Key("bottom-panel").Style(style.Position(style.Absolute), style.Bottom(0), style.Left(see(a.panelLeft)), style.Right(see(a.panelRight)), style.Height(see(a.panelHeight)), style.Background(uikit.P.Background), style.BorderWidth(uikit.HairlineWidth, 0, 0, 0), style.BorderColor(uikit.P.Border)).Children(func() {
 			tab := bound(&a.bottom.tab)
 			ui.Row().Style(style.Height(uikit.HeightTabs+t.Space(uikit.SpaceXS)), style.Padding(0, t.Space(uikit.SpaceM)), style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
 				labels := []string{locales.Problems(), locales.Console()}
 				counts := []string{strconv.Itoa(a.problemCount()), ""}
-				uikit.TabStrip(func() {
-					uikit.CountedSubTabsWithDotsAndLink(tab, locales.BottomPanelName(), labels, counts, nil, -1)
-				}).Style(style.Grow(1), style.Height(style.Fill))
+				uikit.CountedSubTabsWithDotsAndLink(tab, locales.BottomPanelName(), labels, counts, nil, -1).Style(style.NoShrink(true))
+				ui.Box().Key("panel-title").KeepFocus().Style(style.Grow(1), style.Height(style.Fill)).OnPointer(func(e ui.PointerEvent) {
+					if e.Kind == ui.PointerPress && e.Button == 0 && e.Clicks == 2 {
+						a.togglePanelSize()
+					}
+				})
 				ui.Show(see(func() bool { return a.bottom.tab == bottomProblems }), func() {
 					a.problemsPanelActions(t)
 				}, func() {
 					a.consolePanelActions()
 				})
-				uikit.RowIconButton(locales.Close(), locales.Close(), closeIcon).OnClick(act(func() { a.bottom.open = false }))
+				a.panelLayoutActions()
+				uikit.RowIconButton(locales.Close(), locales.Close(), closeIcon).KeepFocus().OnClick(act(func() { a.bottom.open, a.bottom.maximized = false, false }))
 			})
 			ui.Show(see(func() bool { return a.bottom.tab == bottomProblems }), func() {
 				a.problemsView(t)
@@ -1319,5 +1323,6 @@ func (a *app) bottomPanelView() {
 				a.consoleView(t)
 			})
 		})
+		ui.Show(see(func() bool { return !a.bottom.maximized }), a.panelGrip)
 	})
 }

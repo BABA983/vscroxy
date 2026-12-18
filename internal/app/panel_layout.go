@@ -1,0 +1,250 @@
+package app
+
+import (
+	"cmp"
+	"slices"
+
+	"github.com/baba983/vscroxy/internal/uikit"
+	"github.com/baba983/vscroxy/locales"
+	s "github.com/egoist/mygo/style"
+	"github.com/egoist/mygo/ui"
+	"github.com/oneo-me/onevra/source/icons/lucide"
+)
+
+func (a *app) restorePanelLayout(v settings) {
+	a.bottom.height, a.bottom.wide, a.bottom.maximized = max(0, v.PanelHeight), v.PanelWide, false
+	a.workbench.captureGroupPercent = v.CaptureGroupPercent
+	if v.CaptureGroupPercent <= 0 || v.CaptureGroupPercent >= 100 {
+		a.workbench.captureGroupPercent = 50
+	}
+}
+
+// Keep one panel mounted across alignment changes. Only the column reserving
+// its space changes, so neither the editor nor the log list loses its place.
+func (a *app) panelHost(workspace func()) {
+	b := &a.bottom
+	host := ui.Column().Style(s.Grow(1), s.Width(s.Fill), s.MinHeight(0), s.Overflow(s.Clip))
+	size := host.Size()
+	b.room = func() float32 { return size.Get().Height }
+	b.active = ui.NewSignal[*panelSeam](nil)
+	host.Children(func() {
+		ui.Row().Disabled(see(func() bool { return b.maximized && a.panelWide() })).DimDisabled(false).
+			Style(s.Grow(1), s.Width(s.Fill), s.MinHeight(0), s.Overflow(s.Clip)).Children(workspace)
+		a.panelSpace(true)
+		a.bottomPanelView()
+	})
+	ui.Effect(func() { b.active.Get(); host.Repaint() })
+	host.DrawOver(func(p *ui.Painter, r ui.Rect) {
+		if seam := b.active.Peek(); seam != nil {
+			edge := seam.position()
+			box := host.Bounds()
+			y := box.Y + box.H - a.panelHeight()
+			p.Fill(ui.Rect{X: r.X + edge.X - box.X - 1, Y: r.Y + edge.Y - box.Y, W: 2, H: max(0, y-edge.Y)}, uikit.P.Foreground.Alpha(0.32), 0)
+		}
+	})
+}
+
+// Leave room for both tabs, the filter and the window controls. A narrow
+// editor borrows the sidebars' width without changing the saved alignment.
+func (a *app) panelWide() bool {
+	return a.bottom.wide || a.contentWidth() < 2*uikit.WidthWide
+}
+
+func (a *app) panelSpace(wide bool) {
+	ui.Box().Style(s.NoShrink(true), s.Height(see(func() float32 {
+		if !a.bottom.open || a.panelWide() != wide {
+			return 0
+		}
+		return a.normalPanelHeight()
+	})))
+}
+
+func (a *app) panelLeft() float32 {
+	if a.panelWide() || !a.sidebarShown() {
+		return 0
+	}
+	return a.sidebarWidth + sidebarGutter
+}
+
+func (a *app) panelRight() float32 {
+	if a.panelWide() || !a.rightSidebarShown() {
+		return 0
+	}
+	return a.rightSidebar.width
+}
+
+func limitPanel(height, room float32) float32 {
+	return min(max(height, 120), max(room-180, room/3))
+}
+
+func (a *app) normalPanelHeight() float32 {
+	room := a.bottom.room()
+	return limitPanel(cmp.Or(a.bottom.height, min(max(room*.36, 190), 300)), room)
+}
+
+func (a *app) panelHeight() float32 {
+	if a.bottom.maximized {
+		return a.bottom.room()
+	}
+	return a.normalPanelHeight()
+}
+
+func (a *app) togglePanelSize() {
+	a.bottom.maximized = !a.bottom.maximized
+	changed()
+}
+
+func (a *app) panelLayoutActions() {
+	ui.DynamicOn(see(func() bool { return a.bottom.wide }), func(wide bool) {
+		name, icon := locales.WideBottomPanel(), lucide.UnfoldHorizontal()
+		if wide {
+			name, icon = locales.CenterBottomPanel(), lucide.FoldHorizontal()
+		}
+		uikit.RowIconButton(name, name, icon).KeepFocus().Hidden(see(func() bool {
+			return a.contentWidth() < 2*uikit.WidthWide || !a.sidebarShown() && !a.rightSidebarShown()
+		})).OnClick(act(func() { a.bottom.wide = !wide }))
+	})
+	ui.DynamicOn(see(func() bool { return a.bottom.maximized }), func(full bool) {
+		name, icon := locales.MaximizeBottomPanel(), lucide.Maximize2()
+		if full {
+			name, icon = locales.RestoreBottomPanel(), lucide.Minimize2()
+		}
+		uikit.RowIconButton(name, name, icon).KeepFocus().OnClick(a.togglePanelSize)
+	})
+}
+
+// A seam lives only as long as the split it joins. Freeze the drag origin
+// at press time: each move may reflow either pane or replace the split.
+type panelSeam struct {
+	position func() ui.Rect // left edge of the pane to the right
+	start    func() func(dx float32)
+	reset    func()
+}
+
+func (b *bottomPanelState) join(seam *panelSeam) {
+	if b.active == nil {
+		return
+	}
+	b.seams = append(b.seams, seam)
+	ui.OnCleanup(func() {
+		b.seams = slices.DeleteFunc(b.seams, func(s *panelSeam) bool { return s == seam })
+		if b.active.Peek() == seam {
+			b.active.Set(nil)
+		}
+	})
+}
+
+func (a *app) panelSplit(value *ui.Signal[float32], reset float32, first, second func(), fromRight bool) *ui.SplitElement {
+	sp := uikit.SplitPercent(value, first, second)
+	sp.Reset(reset)
+	if fromRight {
+		sp.Second()
+	}
+	a.bottom.join(&panelSeam{
+		position: sp.SecondPane.Bounds,
+		start: func() func(float32) {
+			box := sp.Bounds()
+			initial := sp.SecondPane.Bounds().X - box.X
+			return func(dx float32) {
+				const minPane = 40 // MyGo's splitMinPane, in DIPs.
+				if box.W <= 2*minPane {
+					return
+				}
+				n := 100 * max(minPane, min(box.W-minPane, initial+dx)) / box.W
+				if fromRight {
+					n = 100 - n
+				}
+				value.Set(n)
+			}
+		}, reset: func() { value.Set(reset) },
+	})
+	return sp.SplitElement
+}
+
+func (a *app) panelGrip() {
+	b := &a.bottom
+	hot, held := ui.NewSignal(false), ui.NewSignal(false)
+	var origin ui.Point
+	var height float32
+	var move func(float32)
+	grip := ui.Box().Key("panel-grip").Focusable().KeepFocus().Role(ui.RoleSplitter).Label(locales.ResizeBottomPanel()).Style(
+		s.Position(s.Absolute), s.Left(see(func() float32 { return max(0, a.panelLeft()-sidebarGrip/2) })), s.Right(see(func() float32 { return max(0, a.panelRight()-sidebarGrip/2) })), s.Bottom(see(func() float32 { return a.panelHeight() - sidebarGrip/2 })),
+		s.Height(sidebarGrip), s.Cursor(s.CursorResizeNS), s.When(func() bool { return b.active.Get() != nil }, s.Cursor(s.CursorMove)))
+	pick := func(x float32) {
+		for _, seam := range b.seams {
+			r := seam.position()
+			y := grip.Bounds().Y
+			if r.W > 0 && r.Y < y && r.Y+r.H >= y && x >= r.X-sidebarGrip && x <= r.X+sidebarGrip {
+				b.active.Set(seam)
+				return
+			}
+		}
+		b.active.Set(nil)
+	}
+	ui.OnCleanup(func() { b.active.Set(nil) })
+	grip.OnHover(func(in bool) {
+		hot.Set(in)
+		if !in && !held.Peek() {
+			b.active.Set(nil)
+		}
+	})
+	grip.OnPointerMove(func(x, y float32) {
+		if !held.Peek() {
+			pick(grip.Bounds().X + x)
+		}
+	})
+	grip.OnPointer(func(e ui.PointerEvent) {
+		switch e.Kind {
+		case ui.PointerPress:
+			if e.Button != 0 {
+				return
+			}
+			pick(e.Window.X)
+			seam := b.active.Peek()
+			if e.Clicks == 2 {
+				b.height = 0
+				if seam != nil {
+					seam.reset()
+				}
+				b.active.Set(nil)
+				changed()
+				return
+			}
+			origin, height = e.Window, a.panelHeight()
+			held.Set(true)
+			if seam != nil {
+				move = seam.start()
+			}
+		case ui.PointerMove:
+			if !held.Peek() {
+				return
+			}
+			if move != nil && b.active.Peek() != nil {
+				move(e.Window.X - origin.X)
+			}
+			b.height = limitPanel(height+origin.Y-e.Window.Y, b.room())
+			changed()
+		case ui.PointerRelease, ui.PointerCancel:
+			held.Set(false)
+			move = nil
+			b.active.Set(nil)
+		}
+	})
+	grip.OnKey(func(e ui.KeyEvent) bool {
+		switch e.Key {
+		case ui.KeyUp:
+			b.height = limitPanel(a.panelHeight()+10, b.room())
+		case ui.KeyDown:
+			b.height = limitPanel(a.panelHeight()-10, b.room())
+		case ui.KeyHome:
+			b.height = 0
+		default:
+			return false
+		}
+		changed()
+		return true
+	})
+	grip.Children(func() {
+		ui.Box().Style(s.Position(s.Absolute), s.Top(sidebarGrip/2-1), s.Width(s.Fill), s.Height(2), s.When(func() bool { return hot.Get() || held.Get() }, s.Background(uikit.P.Foreground.Alpha(.32)))).PassThrough(true)
+	})
+}

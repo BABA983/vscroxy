@@ -1288,6 +1288,7 @@ func newApp() *app {
 		saved := a.saved
 		a.appearance = saved.Appearance
 		a.zoom = saved.Zoom
+		a.restorePanelLayout(saved)
 		if saved.SidebarWidth > 0 {
 			a.sidebarWidth = saved.SidebarWidth
 		}
@@ -2513,7 +2514,10 @@ func (a *app) view() {
 	// the desktop's wallpaper through the title bar and the gutters between
 	// the cards.
 	main := func() {
-		ui.Column().Style(style.Width(style.Fill), style.Height(style.Fill)).Children(func() { a.mainColumn(t) })
+		ui.Column().Disabled(see(func() bool { return a.bottom.maximized })).DimDisabled(false).Style(style.Width(style.Fill), style.Height(style.Fill)).Children(func() {
+			a.mainColumn(t)
+			a.panelSpace(false)
+		})
 	}
 	// The third column belongs to a request tab, as VS Code's secondary side
 	// bar belongs to its editor.
@@ -2540,7 +2544,7 @@ func (a *app) view() {
 		// One title bar across the window on every system, as VS Code and
 		// Postman have: macOS's traffic lights sit at its start.
 		a.shell(t)
-		ui.Row().Style(style.Grow(1), style.Width(style.Fill), style.MinHeight(0)).Children(func() {
+		a.panelHost(func() {
 			// Only the sidebar's own part comes and goes: the content keeps
 			// its widgets, and the focus in them, as the sidebar toggles.
 			ui.Show(sidebarShown, func() {
@@ -2888,14 +2892,22 @@ func (a *app) sidebarGutter() {
 // sidebarGrip is the handle that resizes the sidebar, and the line that shows
 // where the gutter is. The handle spans 8 DIPs over both cards, so the pointer
 // finds it without aiming at the 2 DIPs of gutter; the line is invisible at
-// rest and the text color at 12% while the pointer is over the handle or drags
+// rest and the text color at 32% while the pointer is over the handle or drags
 // it. It comes after the content in the row so it takes the pointer over it.
 func (a *app) sidebarGrip(t *ui.Theme) {
 	hovered, held := ui.NewSignal(false), ui.NewSignal(false)
 	var fromX, fromWidth float32
 	handle := ui.Box().Style(style.Position(style.Absolute), style.Left(see(func() float32 { return a.sidebarWidth - sidebarGrip/2 })),
 		style.Width(sidebarGrip), style.Top(0), style.Bottom(0), style.Cursor(style.CursorResizeEW))
-	handle.OnHover(hovered.Set)
+	a.bottom.join(&panelSeam{
+		position: func() ui.Rect { r := handle.Bounds(); r.X = a.sidebarWidth + sidebarGutter/2; return r },
+		start: func() func(float32) {
+			initial := a.sidebarWidth
+			return func(dx float32) { a.sidebarWidth = clampSidebar(initial + dx) }
+		},
+		reset: func() { a.sidebarWidth = 220 },
+	})
+	handle.KeepFocus().OnHover(hovered.Set)
 	handle.OnPointer(func(ev ui.PointerEvent) {
 		switch ev.Kind {
 		case ui.PointerPress:
@@ -2929,7 +2941,7 @@ func (a *app) sidebarGrip(t *ui.Theme) {
 		// tick crossing the tabs, while the handle itself still takes the
 		// pointer over the whole height.
 		ui.Box().Style(style.Position(style.Absolute), style.Left((sidebarGrip-sidebarGutter)/2), style.Width(sidebarGutter), style.Top(uikit.HeightTabs), style.Bottom(0),
-			style.When(func() bool { return held.Get() || hovered.Get() }, style.Background(uikit.P.Foreground.Alpha(0.12))))
+			style.When(func() bool { return held.Get() || hovered.Get() }, style.Background(uikit.P.Foreground.Alpha(0.32))))
 	})
 }
 

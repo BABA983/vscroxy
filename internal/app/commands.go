@@ -747,6 +747,11 @@ func registerGlobalCommands() *commandRegistry {
 		a, w := x.a, &x.a.workbench
 		w.layout, w.sidebarHidden, w.focused, w.sidePercent = "right", false, false, 64
 		a.sidebarWidth, a.tablePercent = 220, 44
+		a.rightSidebar.width = 280
+		a.restorePanelLayout(settings{})
+		for _, seam := range a.bottom.seams {
+			seam.reset()
+		}
 		a.setColumns(ui.TableLayout{})
 	})
 	r.add("settings.https", locales.HttpsCertificateDecryptionSetup(), func(x *commandContext) { x.a.openSettings(2) })

@@ -70,7 +70,7 @@ func consoleLevelLabel(level string) string {
 func (a *app) toggleConsole() {
 	b := &a.bottom
 	if b.open && b.tab == bottomConsole {
-		b.open = false
+		b.open, b.maximized = false, false
 	} else {
 		b.open, b.tab = true, bottomConsole
 	}
@@ -156,7 +156,7 @@ func (a *app) visibleConsoleEntries() []consoleEntry {
 // the panel's close live in the bottom panel's tab row.
 func (a *app) consoleView(t *ui.Theme) {
 	p := &a.requestConsole
-	ui.ScrollView().Style(s.Grow(1), s.MinHeight(0), s.Width(s.Fill), s.Background(t.Background)).Children(func() {
+	ui.ScrollView().TrackScroll(bodyScrollState(&a.bottom.scroll[bottomConsole])).Style(s.Grow(1), s.MinHeight(0), s.Width(s.Fill), s.Background(t.Background)).Children(func() {
 		// The rows are the log, filtered; an empty log says why it is empty.
 		ui.Show(seeing(func() bool { return len(a.visibleConsoleEntries()) == 0 }), func() {
 			uikit.Hint(see(func() string {

@@ -29,9 +29,12 @@ type settings struct {
 	// flag overrides it for one run without changing what is saved here.
 	LogLevel string `json:"logLevel,omitempty"`
 	// Language is "en" or "zh-Hans"; empty follows the computer's languages.
-	Language     string  `json:"language,omitempty"`
-	SidebarWidth float32 `json:"sidebarWidth,omitempty"`
-	TablePercent float32 `json:"tablePercent,omitempty"`
+	Language            string  `json:"language,omitempty"`
+	SidebarWidth        float32 `json:"sidebarWidth,omitempty"`
+	PanelHeight         float32 `json:"panelHeight,omitempty"`
+	PanelWide           bool    `json:"panelWide,omitempty"`
+	CaptureGroupPercent float32 `json:"captureGroupPercent,omitempty"`
+	TablePercent        float32 `json:"tablePercent,omitempty"`
 	// RightSidebar opens the request workspace's third column, and
 	// RightSidebarWidth is its width when open.
 	RightSidebar      bool         `json:"rightSidebar,omitempty"`
@@ -298,6 +301,8 @@ func sameSettings(x, y settings) bool {
 		x.LogLevel == y.LogLevel &&
 		x.Language == y.Language &&
 		x.SidebarWidth == y.SidebarWidth &&
+		x.PanelHeight == y.PanelHeight && x.PanelWide == y.PanelWide &&
+		x.CaptureGroupPercent == y.CaptureGroupPercent &&
 		x.TablePercent == y.TablePercent &&
 		x.RightSidebar == y.RightSidebar &&
 		x.RightSidebarWidth == y.RightSidebarWidth &&
