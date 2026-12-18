@@ -37,3 +37,22 @@ Run serially on both revisions with the same Go version, fonts and tags.
 Compare model ticks per action, then bindings, nodes created and nodes painted.
 Repainting can cost a frame without rerunning bindings. The test measures work,
 not GPU time.
+
+## Trace one model update
+
+`capture_annotations.go` is the reference for a UI command and a control
+command sharing one writer. Resolve delayed targets by session and identity,
+commit counts and order, then publish only the changed rows. A table position
+is not an identity. `capture_rows.go` shares one read-only signal per mounted
+row; its last reader releases it. The model does not emit a second event for
+the same state.
+
+Use a noun for a snapshot, `observe…` for a mounted reader and a verb for a
+command. For ordered facts with independent consumers, expose `OnDid…` as an
+`event.Event`, keep its emitter private and dispose the subscription with its
+owner. Listeners run synchronously on the publisher's goroutine. Post worker
+results to the UI and check the target's lifetime before applying them.
+
+`TestAnnotationReadersFollowOnlyTheirRow` counts computations, not just visible
+changes. `BenchmarkPin100k` measures pinning and unpinning without drawing a
+frame. Run both alongside `TestWorkspaceSubscriptions` in `internal/arch`.
