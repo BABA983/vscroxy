@@ -2441,6 +2441,7 @@ func (a *app) view() {
 // The gallery supplies its own text scale instead of following the desktop.
 func (a *app) windowContent() {
 	c := ui.Current()
+	a.workbench.resizing = ui.NewSignal(false)
 	a.uiContext.Store(c)
 	lastWindow.Store(c)
 	if a.chosen == nil {
@@ -2552,7 +2553,7 @@ func (a *app) windowContent() {
 			// Only the sidebar's own part comes and goes: the content keeps
 			// its widgets, and the focus in them, as the sidebar toggles.
 			ui.Show(sidebarShown, func() {
-				ui.Column().Style(style.Width(see(func() float32 { return a.sidebarWidth })), style.NoShrink(true), style.Height(style.Fill)).Children(func() { a.sidebar() })
+				ui.Column().Style(style.Width(a.workbench.leftSize.Live.Get), style.NoShrink(true), style.Height(style.Fill)).Children(func() { a.sidebar() })
 				a.sidebarGutter()
 			})
 			content()
@@ -2898,17 +2899,27 @@ func (a *app) sidebarGutter() {
 // it. It comes after the content in the row so it takes the pointer over it.
 func (a *app) sidebarGrip(t *ui.Theme) {
 	hovered, held := ui.NewSignal(false), ui.NewSignal(false)
+	size := a.workbench.leftSize
 	var fromX, fromWidth float32
-	handle := ui.Box().Style(style.Position(style.Absolute), style.Left(see(func() float32 { return a.sidebarWidth - sidebarGrip/2 })),
+	handle := ui.Box().Style(style.Position(style.Absolute), style.Left(func() float32 { return size.Live.Get() - sidebarGrip/2 }),
 		style.Width(sidebarGrip), style.Top(0), style.Bottom(0), style.Cursor(style.CursorResizeEW))
 	a.bottom.join(&panelSeam{
-		position: func() ui.Rect { r := handle.Bounds(); r.X = a.sidebarWidth + sidebarGutter/2; return r },
+		size:     size,
+		position: func() ui.Rect { r := handle.Bounds(); r.X = size.Live.Peek() + sidebarGutter/2; return r },
 		start: func() func(float32) {
 			initial := a.sidebarWidth
-			return func(dx float32) { a.sidebarWidth = clampSidebar(initial + dx) }
+			return func(dx float32) { size.Live.Set(clampSidebar(initial + dx)) }
 		},
 		reset: func() { a.sidebarWidth = 220 },
 	})
+	finish := func(cancel bool) {
+		if held.Peek() {
+			held.Set(false)
+			size.End(cancel)
+			a.workbench.resizing.Set(false)
+		}
+	}
+	ui.OnCleanup(func() { finish(true) })
 	handle.KeepFocus().OnHover(hovered.Set)
 	handle.OnPointer(func(ev ui.PointerEvent) {
 		switch ev.Kind {
@@ -2924,15 +2935,16 @@ func (a *app) sidebarGrip(t *ui.Theme) {
 				return
 			}
 			fromX, fromWidth = ev.Window.X, a.sidebarWidth
+			size.Begin()
+			a.workbench.resizing.Set(true)
 			held.Set(true)
 		case ui.PointerMove:
 			if !held.Peek() {
 				return
 			}
-			a.sidebarWidth = clampSidebar(fromWidth + ev.Window.X - fromX)
-			changed()
+			size.Live.Set(clampSidebar(fromWidth + ev.Window.X - fromX))
 		case ui.PointerRelease, ui.PointerCancel:
-			held.Set(false)
+			finish(ev.Kind == ui.PointerCancel)
 		}
 	})
 	handle.Children(func() {
@@ -4450,6 +4462,7 @@ func (a *app) trafficTableFor(t *ui.Theme, view *captureView, region ui.Reader[u
 	}
 	// Each group's region survives rebuilding its rows. Only rebuild when
 	// the measured width crosses a column or density boundary.
+	region = a.workbench.layoutSize(region)
 	fit := func() int {
 		width := region.Get().Width
 		if width <= 1 {
@@ -4840,7 +4853,7 @@ func (a *app) captureCell(t *ui.Theme, cols []ui.TableColumn, remoteShown, inlin
 				if f.dns != "" && !remoteShown {
 					// Leave room for the path even when several marks precede it.
 					accent := uikit.Colors(t).Primary
-					size := row.Size()
+					size := a.workbench.layoutSize(row.Size())
 					compact := seeing(func() bool { return size.Get().Width < uikit.Scaled(uikit.WidthField) })
 					row.Style(style.Gap(func() float32 {
 						if compact.Get() {

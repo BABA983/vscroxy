@@ -19,7 +19,6 @@ import (
 // Each exception names one statement in one function. Repeated rows may hit
 // it many times, but another statement or another plate is a new diagnostic.
 var knownSites = map[string]struct{ file, function, fragment string }{
-	"badge":       {"app/app.go", "clientBadge", "uikit.Colors(c.Theme())"},
 	"drop":        {"app/collection_drag.go", "queueTreeDrop", "t := ui.Current().Theme()"},
 	"report":      {"app/dialog_queue.go", "autoDialogCandidates", "a.importReportModal(ui.Current().Theme())"},
 	"event":       {"app/event_rows.go", "eventRow", "t := c.Theme()"},
@@ -51,14 +50,12 @@ func plateReads(id string) string {
 		return id
 	case "capture-empty":
 		return capture
-	case "capture-tunnel":
-		return inspector + " badge"
 	case "postman-import":
 		return inspector + " report"
 	case "sse-session", "editor-websocket":
 		return inspector + " event code"
 	case "analysis-board", "api-endpoints", "capture-activity", "capture-empty-body", "capture-error", "capture-failed-status",
-		"capture-request-cookies", "capture-timing", "capture-traffic", "client-setup", "collection-wizard", "command-palette",
+		"capture-request-cookies", "capture-timing", "capture-traffic", "capture-tunnel", "client-setup", "collection-wizard", "command-palette",
 		"dialog-cookies", "dialog-cookies-clear", "dialog-cookies-edit", "dialog-cookies-empty", "dialog-cookies-undo",
 		"https-rules", "keyboard-shortcuts", "protobuf-inspector", "runs-results", "runs-running", "sidebar-collapsed", "variables-environment":
 		return inspector

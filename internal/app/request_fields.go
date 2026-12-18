@@ -440,9 +440,9 @@ func (a *app) requestFieldsEditor(rows *[]request.Field, opts fieldsOptions, nou
 	// element.
 	var tableSize ui.Reader[ui.Size]
 	if opts.measure != nil {
-		tableSize = opts.measure.Size()
+		tableSize = a.workbench.layoutSize(opts.measure.Size())
 	}
-	paneSize := a.editorReqPane.Size()
+	paneSize := a.workbench.layoutSize(a.editorReqPane.Size())
 	type gridLayout struct{ description, contentType, compact bool }
 	layout := seeing(func() gridLayout {
 		tableWidth := float32(0)
@@ -2223,7 +2223,7 @@ func (a *app) requestBodyText(d *requestDocument) {
 			}
 		})
 	})
-	rawBodyStatus(d, bodyFocus)
+	a.rawBodyStatus(d, bodyFocus)
 	a.trackEditorQuickFix(d, problemFieldBody, d.bodyEditor)
 	a.wireVariableEditor(d.bodyEditor, d.composeCollection)
 	a.setVariableDiagnostics(d.bodyEditor, d.composeCollection)

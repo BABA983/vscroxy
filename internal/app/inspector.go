@@ -121,7 +121,7 @@ func (a *app) detailWith(detached bool) {
 	// A zoomed window too short for the detail's panes scrolls the page rather
 	// than cutting the request editor off; at 100% a small window keeps the
 	// layout it always had.
-	size := col.Size()
+	size := a.workbench.layoutSize(col.Size())
 	scroll := seeing(func() bool {
 		h := size.Get().Height
 		return c.Zoom() > 1 && h > 0 && h < inspectorDetailMinHeight
@@ -247,22 +247,24 @@ func (a *app) connectDetail(t *ui.Theme, f flow) {
 	// One row, as every other pane header: the tunnel's name, its views, and
 	// what the exchange says on the right. Nothing here is the page's main
 	// action, so nothing wears the primary button.
-	ui.Row().Style(s.Height(uikit.HeightTabs), s.Padding(0, t.Space(uikit.SpaceL)), s.Gap(t.Space(uikit.SpaceM)), s.Align(s.Center)).Children(func() {
-		a.captureStepper(t)
+	bar := ui.Row().Style(s.Height(uikit.HeightTabs), s.NoShrink(true), s.Padding(0, t.Space(uikit.SpaceL)), s.Gap(t.Space(uikit.SpaceM)), s.Align(s.Center))
+	size := a.workbench.layoutSize(bar.Size())
+	bar.Children(func() {
+		ui.Show(func() bool { return size.Get().Width >= uikit.Scaled(300) }, func() { a.captureStepper(t) })
 		// The client that opened the tunnel, if the capture knows it: a name
 		// with no icon was the placeholder this row used to spell out.
-		if f.process != "" {
+		ui.Show(func() bool { return f.process != "" && size.Get().Width >= uikit.Scaled(560) }, func() {
 			if src, ok := a.clientIcon(f.process, f.processPath); ok {
 				ui.Image(func() ui.ImageSource { return src }).Style(s.Width(uikit.IconInline), s.Height(uikit.IconInline))
 			} else {
 				clientBadge(f.process)
 			}
-			uikit.Tip(uikit.Body(f.process).Style(s.FontWeight(s.Weight(500)), s.SingleLine(true), s.NoShrink(true)), f.processPath)
-		}
-		uikit.Tabs(tab, "", locales.HttpsSetup(), locales.Connection())
+			uikit.Tip(uikit.Body(f.process).Style(s.FontWeight(s.Weight(500)), s.SingleLine(true), s.MinWidth(0), s.Shrink(1), s.Ellipsis("…")), strings.TrimSpace(f.process+"\n"+f.processPath))
+		})
+		uikit.Tabs(tab, "", locales.HttpsSetup(), locales.Connection()).Style(s.NoShrink(true))
 		ui.Spacer()
 		if f.conn.error != "" {
-			uikit.Tip(uikit.ErrorText(locales.StageFailed(cmp.Or(f.conn.errorStage, locales.Connection()))).Style(s.SingleLine(true), s.NoShrink(true)), f.conn.error)
+			uikit.Tip(uikit.ErrorText(locales.StageFailed(cmp.Or(f.conn.errorStage, locales.Connection()))).Style(s.SingleLine(true), s.MinWidth(0), s.Shrink(1), s.Ellipsis("…")), f.conn.error)
 		}
 		ui.Row().Style(s.Gap(t.Space(uikit.SpaceXS)), s.Align(s.Center), s.MinWidth(0), s.Shrink(1)).Children(func() {
 			uikit.Tip(uikit.Meta(f.host).Style(s.Font(uikit.FontMono), s.SingleLine(true), s.MinWidth(0), s.Shrink(1)), f.url)
@@ -409,7 +411,7 @@ func (a *app) splitInspector(f flow, bar *ui.Memo[captureBar]) {
 func (a *app) exchangePanes(key string, percent *float32, reset float32, request, response func(), editing bool) {
 	t := ui.Untrack(ui.Current().Theme)
 	area := ui.Column().Style(s.Grow(1), s.MinHeight(0), s.Width(s.Fill))
-	size := area.Size()
+	size := a.workbench.layoutSize(area.Size())
 	area.Children(func() {
 		ui.DynamicOn(seeing(a.sidesStacked).Get, func(stacked bool) {
 			if !stacked {
@@ -467,10 +469,9 @@ func shownFormat(a *app, side int) string {
 func (a *app) requestPane(f flow) {
 	t := ui.Untrack(ui.Current().Theme)
 	pane := ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill), s.MinHeight(requestPaneMinHeight), s.Background(s.Palette.Background), s.Overflow(s.Clip)).Ref(&a.inspectorReqPane)
-	paneSize, estimate := pane.Size(), a.paneWidthAt(&pane)
+	paneSize, estimate := a.workbench.layoutSize(pane.Size()), a.paneWidthAt(&pane)
 	pane.Children(func() {
-		// The row and its view fit the pane they are laid out in: the first
-		// frame measures it, and a dragged divider remakes them in steps.
+		// The first frame measures the pane; a drag refits it on release.
 		key, measured := paneWidth(paneSize, estimate)
 		ui.DynamicOn(seeing(key).Get, func(int) {
 			width := measured()
@@ -510,7 +511,7 @@ func (a *app) responsePane(f flow, bar *ui.Memo[captureBar]) {
 		Bytes: f.bytes, ResponseBodySize: f.resSize, ResponseBodyBinary: f.resBinary, ResponseBodyError: f.resError,
 	}
 	pane := ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill), s.MinHeight(0), s.Background(s.Palette.Background), s.Overflow(s.Clip)).Ref(&a.inspectorRespPane)
-	paneSize, estimate := pane.Size(), a.paneWidthAt(&pane)
+	paneSize, estimate := a.workbench.layoutSize(pane.Size()), a.paneWidthAt(&pane)
 	pane.Children(func() {
 		// The row and its view fit the pane they are laid out in, as the
 		// request side does.
@@ -2148,7 +2149,7 @@ func (a *app) headersSide(f flow, side int, links func(string, string, int), rea
 	// Revealing is the pane's own state: the label and the reader's values
 	// follow the eye, so the body is made again when it flips.
 	ui.DynamicOn(seeing(func() bool { return a.inspect.reveal[side] }).Get, func(shown bool) {
-		ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill)).Children(func() {
+		ui.Column().Style(s.Width(s.Fill), s.Grow(1), s.MinHeight(0)).Children(func() {
 			row := ui.Row().Style(s.Padding(t.Space(uikit.SpaceM), t.Space(uikit.SpaceL)), s.Gap(t.Space(uikit.SpaceM)), s.Align(s.Center))
 			if reading {
 				row.Style(s.Height(uikit.HeightControl), s.Padding(0, t.Space(uikit.SpaceL)), s.NoShrink(true))

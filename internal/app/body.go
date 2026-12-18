@@ -1302,7 +1302,7 @@ func (a *app) jsonBody(t *ui.Theme, side int) {
 	theme := uikit.EditorTheme(t)
 	panel := bound(&a.jsonReader[side].queryOpen)
 	bar := ui.Row().Style(s.Padding(0, t.Space(uikit.SpaceL), t.Space(uikit.SpaceXS)), s.Align(s.Center), s.Gap(t.Space(uikit.SpaceXS)))
-	size := bar.Size()
+	size := a.workbench.layoutSize(bar.Size())
 	narrow := func() bool { return cmp.Or(size.Get().Width, a.paneWidth()) < 620 }
 	bar.Children(func() {
 		ui.Show(func() bool { return panel.Get() && narrow() }, func() {

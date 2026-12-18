@@ -14,13 +14,13 @@ import (
 
 // Split is ui.Split with the divider kept quiet. size is the first pane's
 // width; the caller adds Reset, Limits or Second on what it returns.
-func Split(size *ui.Signal[float32], first, second func()) *ui.SplitElement {
-	return flush(ui.Split, size, first, second, false).SplitElement
+func Split(size *ui.Signal[float32], first, second func()) *PaneSplit {
+	return flush(ui.Split, size, first, second, false)
 }
 
 // SplitVertical is ui.SplitVertical with the divider kept quiet.
-func SplitVertical(size *ui.Signal[float32], first, second func()) *ui.SplitElement {
-	return flush(ui.SplitVertical, size, first, second, true).SplitElement
+func SplitVertical(size *ui.Signal[float32], first, second func()) *PaneSplit {
+	return flush(ui.SplitVertical, size, first, second, true)
 }
 
 // SplitPercent is ui.SplitPercent with the divider kept quiet.
@@ -30,15 +30,47 @@ func SplitPercent(percent *ui.Signal[float32], first, second func()) *PaneSplit 
 
 // SplitVerticalPercent is ui.SplitVerticalPercent with the divider kept
 // quiet.
-func SplitVerticalPercent(percent *ui.Signal[float32], first, second func()) *ui.SplitElement {
-	return flush(ui.SplitVerticalPercent, percent, first, second, true).SplitElement
+func SplitVerticalPercent(percent *ui.Signal[float32], first, second func()) *PaneSplit {
+	return flush(ui.SplitVerticalPercent, percent, first, second, true)
 }
 
 // PaneSplit exposes the laid-out edge, including MyGo's minimum sizes,
 // so a perpendicular divider can meet it without guessing its position.
 type PaneSplit struct {
 	*ui.SplitElement
-	SecondPane ui.Element
+	*DragSize
+	SecondPane   ui.Element
+	OnDragChange func(bool)
+}
+
+// DragSize separates the geometry under the pointer from the saved layout.
+// Keyboard, reset and programmatic changes outside a drag take effect at once.
+type DragSize struct {
+	Live  *ui.Signal[float32]
+	saved *ui.Signal[float32]
+	held  bool
+}
+
+func NewDragSize(saved *ui.Signal[float32]) *DragSize {
+	d := &DragSize{Live: ui.NewSignal(saved.Peek()), saved: saved}
+	ui.Watch(saved.Get, func(v, _ float32) { d.Live.Set(v) })
+	ui.Watch(d.Live.Get, func(v, _ float32) {
+		if !d.held {
+			saved.Set(v)
+		}
+	})
+	return d
+}
+
+func (d *DragSize) Begin() { d.held = true }
+
+func (d *DragSize) End(cancel bool) {
+	d.held = false
+	if cancel {
+		d.Live.Set(d.saved.Peek())
+	} else {
+		d.saved.Set(d.Live.Peek())
+	}
 }
 
 func flush(build func(*ui.Signal[float32], func(), func()) *ui.SplitElement, size *ui.Signal[float32], first, second func(), vertical bool) *PaneSplit {
@@ -46,8 +78,9 @@ func flush(build func(*ui.Signal[float32], func(), func()) *ui.SplitElement, siz
 	if vertical {
 		edge = s.BorderWidth(HairlineWidth, 0, 0, 0)
 	}
-	sp := new(PaneSplit)
-	sp.SplitElement = build(size, first, func() {
+	hot := false
+	sp := &PaneSplit{DragSize: NewDragSize(size)}
+	sp.SplitElement = build(sp.Live, first, func() {
 		sp.SecondPane = ui.Column().Style(s.Grow(1), s.Width(s.Fill), s.MinWidth(0), s.MinHeight(0), edge, s.BorderColor(P.Border)).Children(second)
 	}).Gap(0)
 	near := func(x, y float32) bool {
@@ -58,7 +91,11 @@ func flush(build func(*ui.Signal[float32], func(), func()) *ui.SplitElement, siz
 		}
 		return pane.W > 0 && pane.H > 0 && d >= -3 && d <= 3
 	}
-	hot, held := false, false
+	ui.OnCleanup(func() {
+		if sp.held && sp.OnDragChange != nil {
+			sp.OnDragChange(false)
+		}
+	})
 	sp.OnPointerMove(func(x, y float32) {
 		if v := near(x, y); v != hot {
 			hot = v
@@ -72,17 +109,23 @@ func flush(build func(*ui.Signal[float32], func(), func()) *ui.SplitElement, siz
 		}
 	})
 	sp.ObserveInput(func(e ui.InputEvent) {
-		if e.Kind == ui.InputPointerDown && e.Button == 0 && near(e.X, e.Y) {
-			held = true
-			sp.Repaint()
+		wasHeld := sp.held
+		if e.Kind == ui.InputPointerDown && e.Button == 0 && e.Clicks != 2 && near(e.X, e.Y) {
+			sp.Begin()
 		}
-		if e.Kind == ui.InputPointerUp && held {
-			held, hot = false, false
+		if e.Kind == ui.InputPointerUp && sp.held && (e.Button == 0 || e.Canceled) {
+			hot = false
+			sp.End(e.Canceled)
+		}
+		if sp.held != wasHeld {
+			if sp.OnDragChange != nil {
+				sp.OnDragChange(sp.held)
+			}
 			sp.Repaint()
 		}
 	})
 	sp.DrawOver(func(p *ui.Painter, r ui.Rect) {
-		if !hot && !held {
+		if !hot && !sp.held {
 			return
 		}
 		box, pane := sp.Bounds(), sp.SecondPane.Bounds()

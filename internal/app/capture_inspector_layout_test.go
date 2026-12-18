@@ -12,6 +12,79 @@ import (
 	"github.com/egoist/mygo/ui"
 )
 
+func TestStackedHeadersScrollToLastRow(t *testing.T) {
+	a := workspaceApp()
+	for i := range 24 {
+		a.flows[0].reqHeader.Set("X-Request-"+strconv.Itoa(100+i), "value")
+		a.flows[0].respHeader.Set("X-Response-"+strconv.Itoa(100+i), "value")
+	}
+	a.flows[0].reqHeader.Set("Authorization", "example")
+	tt := newTester(t, a.view, 1440, 900)
+	tt.Frame()
+	a.inspect.tab[0], a.inspect.tab[1] = composeTabHeaders, resViewHeaders
+	step(tt)
+	tt.Frame()
+	for name, pane := range map[string]ui.Rect{"X-Request-123": a.inspectorReqPane.Bounds(), "X-Response-123": a.inspectorRespPane.Bounds()} {
+		tt.Scroll(ui.Point{X: pane.X + pane.W/2, Y: pane.Y + pane.H - 30}, 0, 2000)
+		tt.Frame()
+		if r, ok := tt.Find(name); !ok || r.Y+r.H > pane.Y+pane.H || r.Y < pane.Y {
+			t.Errorf("%s at %+v outside pane %+v", name, r, pane)
+		}
+	}
+}
+
+func TestCaptureDividerKeepsColumnsUntilRelease(t *testing.T) {
+	a := workspaceApp()
+	a.flows[0].dns = "192.0.2.10"
+	tt := newTester(t, a.view, 1440, 900)
+	tt.Frame()
+	tt.Frame()
+	table, ok := tt.Find(locales.CapturedRequests())
+	if !ok {
+		t.Fatal("missing traffic table")
+	}
+	p := ui.Point{X: table.X + table.W + 1, Y: 400}
+	rows := a.captureTable
+	path, ok := tt.Find("api.example.com/projects")
+	if !ok {
+		t.Fatal("missing path")
+	}
+	tt.Press(p, 0)
+	rev := modelRev.Peek()
+	for _, dx := range []float32{-100, -212, 92, -215} {
+		p.X = table.X + table.W + 1 + dx
+		tt.MoveTo(p)
+		tt.Frame()
+		current, found := tt.Find("api.example.com/projects")
+		if !rows.Valid() || !found || current.X != path.X || modelRev.Peek() != rev {
+			t.Fatalf("at offset %v: path moved from %v to %v, original table valid: %v", dx, path, current, rows.Valid())
+		}
+	}
+	if rows.Bounds().W >= table.W-200 {
+		t.Fatal("the divider did not resize the live list")
+	}
+	tt.Release(p)
+	tt.Frame()
+	if a.workbench.sidePercent >= 50 || tt.HasText(locales.Client()) {
+		t.Fatal("the narrow list did not adapt on release")
+	}
+}
+
+func TestTunnelTabsFitLongClient(t *testing.T) {
+	a := tunnelApp()
+	a.flows[0].process = "Google Chrome Helper (Aperitif)"
+	a.flows = append(a.flows, flow{id: 2, method: "GET", host: "example.org"})
+	a.applyFilter()
+	tt := newTester(t, a.view, 1280, 800)
+	tt.Frame()
+	tt.Frame()
+	tab, ok := tt.Find(locales.Connection())
+	menu, found := tt.Find(locales.InspectorOptions())
+	if !ok || !found || tab.X+tab.W > menu.X || menu.X+menu.W > 1280 {
+		t.Fatalf("connection %+v, menu %+v", tab, menu)
+	}
+}
+
 func TestCaptureReadingRoom(t *testing.T) {
 	a := workspaceApp()
 	a.workbench.layout = "bottom"

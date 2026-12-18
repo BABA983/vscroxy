@@ -76,14 +76,19 @@ func (a *app) rightSidebarSplit(main func()) {
 	s := &a.rightSidebar
 	s.width = clampRightSidebar(cmp.Or(s.width, 280))
 	width := bound(&s.width)
-	sp := uikit.Split(width, main, func() { a.rightSidebarView() }).Second().Reset(280)
+	sp := uikit.Split(width, main, func() { a.rightSidebarView() })
+	sp.OnDragChange = a.workbench.resizing.Set
+	a.workbench.rightSize = sp.DragSize
+	ui.OnCleanup(func() { a.workbench.rightSize = nil })
+	sp.Second().Reset(280)
 	sp.Limits(ui.SplitLimits{SecondMin: 220, SecondMax: 520}).Element.
 		Style(style.Grow(1), style.Height(style.Fill))
 	a.bottom.join(&panelSeam{
-		position: func() ui.Rect { r := sp.Bounds(); r.X += r.W - width.Peek(); return r },
+		size:     sp.DragSize,
+		position: sp.SecondPane.Bounds,
 		start: func() func(float32) {
 			initial := width.Peek()
-			return func(dx float32) { width.Set(clampRightSidebar(initial - dx)) }
+			return func(dx float32) { sp.Live.Set(clampRightSidebar(initial - dx)) }
 		},
 		reset: func() { width.Set(280) },
 	})

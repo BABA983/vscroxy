@@ -21,6 +21,9 @@ import (
 type desktopWorkbench struct {
 	layout        string
 	sidePercent   float32
+	resizing      *ui.Signal[bool]
+	leftSize      *uikit.DragSize
+	rightSize     *uikit.DragSize
 	sidebarHidden bool
 	focused       bool
 	sideBySide    bool
@@ -98,6 +101,21 @@ const sidebarMinWidth = 860
 func (a *app) sidebarShown() bool {
 	return !a.workbench.sidebarHidden && !(a.workbench.focused && a.page.capture()) &&
 		a.windowWidth >= sidebarMinWidth && a.page != pageRuns && a.page != pageRunReport && a.page != pageSettings
+}
+
+// Keep discrete layout choices stable during a drag. Flex sizing still follows
+// the divider; on release each control reads its final measured width.
+func (w *desktopWorkbench) layoutSize(size ui.Reader[ui.Size]) ui.Reader[ui.Size] {
+	if w.resizing == nil {
+		return size
+	}
+	var last ui.Size
+	return ui.NewMemo(func() ui.Size {
+		if !w.resizing.Get() || last.Width == 0 {
+			last = size.Get()
+		}
+		return last
+	})
 }
 
 func (a *app) desktopContent() {
@@ -229,9 +247,22 @@ func (a *app) desktopContent() {
 					// edge and the inspector's header starts in the same row
 					// instead of under an empty band.
 					listWidth := available * w.sidePercent / 100
-					percent := following(func() float32 { return w.sidePercent }, func(v float32) { w.sidePercent = v })
 					list := func() { chrome(listWidth); table() }
-					a.panelSplit(percent, 64, list, dynamicDetail, false).Style(style.Grow(1), style.Width(style.Fill), style.MinHeight(0))
+					split := a.panelSplit(bound(&w.sidePercent), 64, list, dynamicDetail, false)
+					split.Style(style.Grow(1), style.Width(style.Fill), style.MinHeight(0))
+					// Request panes can collapse their tabs into a menu. The tunnel
+					// keeps both tabs and its actions directly accessible.
+					tunnel := seeing(func() bool {
+						f, ok := a.current()
+						return ok && f.kind == "connect"
+					})
+					ui.Effect(func() {
+						limits := ui.SplitLimits{FirstMin: 320}
+						if tunnel.Get() {
+							limits.SecondMin = uikit.Scaled(320)
+						}
+						split.Limits(limits)
+					})
 				} else {
 					chrome(0)
 					percent, reset := &a.tablePercent, float32(44)
@@ -241,8 +272,9 @@ func (a *app) desktopContent() {
 						}
 						percent, reset = &a.protobufTablePercent, 34
 					}
-					pct := following(func() float32 { return *percent }, func(v float32) { *percent = v })
-					uikit.SplitVerticalPercent(pct, table, dynamicDetail).Reset(reset).Style(style.Grow(1), style.Width(style.Fill), style.MinHeight(0))
+					split := uikit.SplitVerticalPercent(bound(percent), table, dynamicDetail)
+					split.OnDragChange = w.resizing.Set
+					split.Reset(reset).Style(style.Grow(1), style.Width(style.Fill), style.MinHeight(0))
 				}
 			})
 		}
@@ -384,7 +416,7 @@ func (a *app) captureToolbar(t *ui.Theme, listWidth float32) {
 	// The initial estimate gives way to the actual pane after layout, including
 	// when a user drags either divider without remounting the search field.
 	bar := ui.Row().Style(style.Height(uikit.HeightTabs), style.Padding(0, t.Space(uikit.SpaceL)), style.Align(style.Center), style.BorderWidth(0, 0, 1, 0), style.BorderColor(t.Border))
-	size := bar.Size()
+	size := a.workbench.layoutSize(bar.Size())
 	toolbarWidth := func() float32 {
 		if w := size.Get().Width; w > 0 {
 			return w - 2*t.Space(uikit.SpaceL)
@@ -1279,6 +1311,7 @@ type bottomPanelState struct {
 	open            bool
 	tab             int
 	height          float32
+	panelSize       *uikit.DragSize
 	wide, maximized bool
 	room            func() float32
 	seams           []*panelSeam

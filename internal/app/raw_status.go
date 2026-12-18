@@ -45,7 +45,7 @@ func rawSelectedBytes(st *editor.State, crlf []int) int {
 	return n
 }
 
-func rawBodyStatus(d *requestDocument, focus *ui.Element) {
+func (a *app) rawBodyStatus(d *requestDocument, focus *ui.Element) {
 	st := d.bodyEditor
 	buf := st.Buffer
 	body := seeing(func() string { return d.composeBody })
@@ -66,7 +66,7 @@ func rawBodyStatus(d *requestDocument, focus *ui.Element) {
 		return nil
 	}, slices.Equal[[]int])
 	bar := ui.Row().Style(s.Width(s.Fill), s.NoShrink(true), s.Align(s.Center), s.Gap(ui.Untrack(ui.Current().Theme).Space(uikit.SpaceM)))
-	size := bar.Size()
+	size := a.workbench.layoutSize(bar.Size())
 	bar.Children(func() {
 		encoding := uikit.Meta(func() string {
 			if binary.Get() || binaryType.Get() {

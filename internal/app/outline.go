@@ -197,7 +197,7 @@ func (a *app) outlinePane(p *outlinePanel, view *editor.State, draw func()) {
 		// not laid out yet, so the full one shows until it is. Expanding the
 		// outline by hand in a narrow pane lasts until the pane is wide
 		// enough again.
-		paneSize := p.pane.Size()
+		paneSize := a.workbench.layoutSize(p.pane.Size())
 		// A pane wide enough again forgets that the outline was opened by
 		// hand: the next narrowing collapses it again.
 		ui.Watch(func() bool { return paneSize.Get().Width >= outlineCollapseWidth }, func(wide, _ bool) {

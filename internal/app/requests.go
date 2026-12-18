@@ -945,7 +945,7 @@ func (a *app) composeDocument(t *ui.Theme, d *requestDocument) {
 				// room is measured on a holder both faces fill, so the choice
 				// does not move what it measures.
 				holder := ui.Column().Style(style.Grow(1), style.MinHeight(0), style.Width(style.Fill), style.BorderWidth(uikit.HairlineWidth, 0, 0, 0), style.BorderColor(uikit.P.Border))
-				holderSize := holder.Size()
+				holderSize := a.workbench.layoutSize(holder.Size())
 				holder.Children(func() {
 					ui.Show(see(func() bool {
 						h := holderSize.Get().Height
@@ -2423,11 +2423,9 @@ func (a *app) requestEditor(t *ui.Theme, d *requestDocument, f flow, selected *i
 	} else {
 		pane.Style(style.MinHeight(0))
 	}
-	paneSize := pane.Size()
+	paneSize := a.workbench.layoutSize(pane.Size())
 	pane.Children(func() {
-		// The row and its views fit what they show to the pane they are laid
-		// out in: the first frame measures the pane, and a dragged divider
-		// remakes them in steps, so nothing at the row's end hangs past it.
+		// Fit the row to the measured pane once the divider settles.
 		key, measured := paneWidth(paneSize, width)
 		ui.DynamicOn(seeing(key).Get, func(int) {
 			width := measured()
@@ -2517,11 +2515,9 @@ func (a *app) requestResponse(t *ui.Theme, d *requestDocument) {
 		return
 	}
 	pane := ui.Column().Style(style.Width(style.Fill), style.Height(style.Fill)).Ref(&a.editorRespPane)
-	paneSize := pane.Size()
+	paneSize := a.workbench.layoutSize(pane.Size())
 	pane.Children(func() {
-		// The pane's header fits what it shows to the pane's width, so the
-		// width is part of what makes it again, in steps so a dragged
-		// divider does not remake it on every point.
+		// The header fits the settled width, not each pointer position.
 		widthKey, measured := paneWidth(paneSize, a.editorPaneWidthAt(pane, 100-d.requestPercent))
 		ui.DynamicOn(seeing(func() responsePaneKey {
 			key := responsePaneKeyOf(d)

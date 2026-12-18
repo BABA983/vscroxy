@@ -23,6 +23,8 @@ func (a *app) restorePanelLayout(v settings) {
 // its space changes, so neither the editor nor the log list loses its place.
 func (a *app) panelHost(workspace func()) {
 	b := &a.bottom
+	a.workbench.leftSize = uikit.NewDragSize(bound(&a.sidebarWidth))
+	b.panelSize = uikit.NewDragSize(bound(&b.height))
 	host := ui.Column().Style(s.Grow(1), s.Width(s.Fill), s.MinHeight(0), s.Overflow(s.Clip))
 	size := host.Size()
 	b.room = func() float32 { return size.Get().Height }
@@ -63,12 +65,15 @@ func (a *app) panelLeft() float32 {
 	if a.panelWide() || !a.sidebarShown() {
 		return 0
 	}
-	return a.sidebarWidth + sidebarGutter
+	return a.workbench.leftSize.Live.Get() + sidebarGutter
 }
 
 func (a *app) panelRight() float32 {
 	if a.panelWide() || !a.rightSidebarShown() {
 		return 0
+	}
+	if size := a.workbench.rightSize; size != nil {
+		return size.Live.Get()
 	}
 	return a.rightSidebar.width
 }
@@ -79,7 +84,7 @@ func limitPanel(height, room float32) float32 {
 
 func (a *app) normalPanelHeight() float32 {
 	room := a.bottom.room()
-	return limitPanel(cmp.Or(a.bottom.height, min(max(room*.36, 190), 300)), room)
+	return limitPanel(cmp.Or(a.bottom.panelSize.Live.Get(), min(max(room*.36, 190), 300)), room)
 }
 
 func (a *app) panelHeight() float32 {
@@ -116,6 +121,7 @@ func (a *app) panelLayoutActions() {
 // A seam lives only as long as the split it joins. Freeze the drag origin
 // at press time: each move may reflow either pane or replace the split.
 type panelSeam struct {
+	size     *uikit.DragSize
 	position func() ui.Rect // left edge of the pane to the right
 	start    func() func(dx float32)
 	reset    func()
@@ -134,13 +140,17 @@ func (b *bottomPanelState) join(seam *panelSeam) {
 	})
 }
 
-func (a *app) panelSplit(value *ui.Signal[float32], reset float32, first, second func(), fromRight bool) *ui.SplitElement {
+func (a *app) panelSplit(value *ui.Signal[float32], reset float32, first, second func(), fromRight bool) *uikit.PaneSplit {
 	sp := uikit.SplitPercent(value, first, second)
+	if a.workbench.resizing != nil {
+		sp.OnDragChange = a.workbench.resizing.Set
+	}
 	sp.Reset(reset)
 	if fromRight {
 		sp.Second()
 	}
 	a.bottom.join(&panelSeam{
+		size:     sp.DragSize,
 		position: sp.SecondPane.Bounds,
 		start: func() func(float32) {
 			box := sp.Bounds()
@@ -154,11 +164,11 @@ func (a *app) panelSplit(value *ui.Signal[float32], reset float32, first, second
 				if fromRight {
 					n = 100 - n
 				}
-				value.Set(n)
+				sp.Live.Set(n)
 			}
 		}, reset: func() { value.Set(reset) },
 	})
-	return sp.SplitElement
+	return sp
 }
 
 func (a *app) panelGrip() {
@@ -181,7 +191,20 @@ func (a *app) panelGrip() {
 		}
 		b.active.Set(nil)
 	}
-	ui.OnCleanup(func() { b.active.Set(nil) })
+	var joint *uikit.DragSize
+	finish := func(cancel bool) {
+		if held.Peek() {
+			held.Set(false)
+			b.panelSize.End(cancel)
+			if joint != nil {
+				joint.End(cancel)
+				joint, move = nil, nil
+			}
+			a.workbench.resizing.Set(false)
+		}
+		b.active.Set(nil)
+	}
+	ui.OnCleanup(func() { finish(true) })
 	grip.OnHover(func(in bool) {
 		hot.Set(in)
 		if !in && !held.Peek() {
@@ -212,7 +235,11 @@ func (a *app) panelGrip() {
 			}
 			origin, height = e.Window, a.panelHeight()
 			held.Set(true)
+			a.workbench.resizing.Set(true)
+			b.panelSize.Begin()
 			if seam != nil {
+				joint = seam.size
+				joint.Begin()
 				move = seam.start()
 			}
 		case ui.PointerMove:
@@ -222,12 +249,9 @@ func (a *app) panelGrip() {
 			if move != nil && b.active.Peek() != nil {
 				move(e.Window.X - origin.X)
 			}
-			b.height = limitPanel(height+origin.Y-e.Window.Y, b.room())
-			changed()
+			b.panelSize.Live.Set(limitPanel(height+origin.Y-e.Window.Y, b.room()))
 		case ui.PointerRelease, ui.PointerCancel:
-			held.Set(false)
-			move = nil
-			b.active.Set(nil)
+			finish(e.Kind == ui.PointerCancel)
 		}
 	})
 	grip.OnKey(func(e ui.KeyEvent) bool {

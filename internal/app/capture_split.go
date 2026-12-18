@@ -775,6 +775,7 @@ func (a *app) captureSplitView(available float32) {
 					percent, reset = &view.protoPercent, 34
 				}
 				sp := uikit.SplitVerticalPercent(inspectorPercent(percent), table, a.detail)
+				sp.OnDragChange = a.workbench.resizing.Set
 				sp.Second().Collapsed(empty).Reset(100 - reset)
 				sp.Key("capture-group-stack"+key).Style(style.Grow(1), style.Width(style.Fill), style.MinHeight(0))
 			}

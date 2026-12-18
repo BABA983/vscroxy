@@ -7,6 +7,47 @@ import (
 	"github.com/egoist/mygo/ui"
 )
 
+func TestRequestDragKeepsLayoutUntilRelease(t *testing.T) {
+	for _, grip := range []string{"sidebar", "editor", "right"} {
+		t.Run(grip, func(t *testing.T) {
+			a := workspaceApp()
+			a.addDocument(a.requests[0], "")
+			a.rightSidebar.open = grip == "right"
+			tt := newTester(t, a.view, 1660, 940)
+			tt.Frame()
+			tt.Frame()
+			pane := a.editorReqPane
+			start := pane.Bounds()
+			p := ui.Point{X: start.X + start.W, Y: start.Y + start.H/2}
+			dx := float32(-220)
+			switch grip {
+			case "sidebar":
+				p.X, dx = a.sidebarWidth+1, 230
+			case "right":
+				p.X = 1660 - a.rightSidebar.width
+			}
+			tt.Press(p, 0)
+			rev := modelRev.Peek()
+			for range 5 {
+				p.X += dx / 5
+				tt.MoveTo(p)
+				tt.Frame()
+				if !pane.Valid() || modelRev.Peek() != rev || !a.workbench.resizing.Peek() {
+					t.Fatal("drag lost its pane or published an intermediate layout")
+				}
+			}
+			if pane.Bounds().W >= start.W-40 {
+				t.Fatalf("pane did not follow the pointer: %v → %v", start, pane.Bounds())
+			}
+			tt.Release(p)
+			tt.Frame()
+			if a.workbench.resizing.Peek() || modelRev.Peek() == rev {
+				t.Fatal("release did not publish the new layout")
+			}
+		})
+	}
+}
+
 func TestBottomPanelJunction(t *testing.T) {
 	for _, name := range []string{"capture", "request"} {
 		t.Run(name, func(t *testing.T) {
@@ -33,10 +74,14 @@ func TestBottomPanelJunction(t *testing.T) {
 			drag := func(p ui.Point) {
 				tt.MoveTo(p)
 				tt.Press(p, 0)
+				rev := modelRev.Peek()
 				p.X += 62
 				p.Y -= 41
 				tt.MoveTo(p)
 				tt.Frame()
+				if modelRev.Peek() != rev {
+					t.Fatal("moving the bottom edge invalidated the workspace")
+				}
 				tt.Release(p)
 			}
 			start := joint()
