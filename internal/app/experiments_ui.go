@@ -102,7 +102,7 @@ func (a *app) restoreWorkingCopy(draft experimentDraft) *requestDocument {
 	d.setDebugSource(draft.Source)
 	d.debugKey = cmp.Or(draft.Key, d.debugKey)
 	if d == open {
-		syncRequestTab(a.tabsGroup(), d)
+		a.syncRequestTab(a.tabsGroup(), d)
 	} else {
 		a.openRequestTab(d, tabOpen{})
 	}

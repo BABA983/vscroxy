@@ -207,11 +207,10 @@ func TestCaptureTableKeepsPathBesideCombinedMarks(t *testing.T) {
 	a := workspaceApp()
 	f := &a.flows[0]
 	f.pinned, f.color, f.note, f.dns = true, "Blue", "Review", "api.example.com → 192.0.2.3"
-	d := a.newDocument(savedRequest{}, "")
-	d.baseline = d.value()
-	d.composeMethod = "PATCH"
-	d.sentSet = true
-	a.flowDrafts = map[int]*requestDocument{f.id: d}
+	d := a.liveDocument(*f)
+	if d == nil {
+		t.Fatal("capture should be editable")
+	}
 	a.recount()
 	a.applyFilter()
 	tt := newTester(t, func() { a.trafficTableAt(ui.Current().Theme(), 420, nil) }, 420, 200)
@@ -228,6 +227,7 @@ func TestCaptureTableKeepsPathBesideCombinedMarks(t *testing.T) {
 		if state.edited {
 			d.composeMethod = "PATCH"
 		}
+		a.syncWorkspaceEditors()
 		step(tt)
 		_, edited := tt.Find(locales.Edited())
 		_, resent := tt.Find(locales.ResentInInspector())

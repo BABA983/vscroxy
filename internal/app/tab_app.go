@@ -62,10 +62,12 @@ func requestTabDescriptor(d *requestDocument) tab {
 }
 
 // syncRequestTab writes the document's current label and flags into its tab.
-func syncRequestTab(g *tabGroup, d *requestDocument) {
+func (a *app) syncRequestTab(g *tabGroup, d *requestDocument) {
 	id := requestTabID(d)
 	g.setTitle(id, d.title())
-	g.setDirty(id, d.dirty())
+	dirty := d.dirty()
+	g.setDirty(id, dirty)
+	a.publishDraftMarks(d, dirty)
 	g.setSaved(id, d.savedKey != "")
 	if at := g.indexOf(id); at >= 0 {
 		g.entries[at].busy = d.composeWaiting
@@ -133,7 +135,7 @@ func (a *app) openRequestTab(d *requestDocument, opts tabOpen) tabID {
 	}
 	a.tabDocuments[id] = d
 	if g.indexOf(id) >= 0 {
-		syncRequestTab(g, d)
+		a.syncRequestTab(g, d)
 		g.activate(id)
 	} else {
 		g.open(requestTabDescriptor(d), opts)
@@ -404,7 +406,7 @@ func (a *app) syncTabs() {
 		switch e.kind {
 		case pageRequest:
 			if d := a.documentForTab(e.id()); d != nil {
-				syncRequestTab(g, d)
+				a.syncRequestTab(g, d)
 			}
 		case pageAPI:
 			// A contract is named by its document, which a save renames.

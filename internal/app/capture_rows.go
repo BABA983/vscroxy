@@ -81,14 +81,13 @@ func (a *app) publishCaptureRow(f *flow) {
 	}
 }
 
-// Drafts still belong to the document editor. Never poll unrelated table rows.
-func (a *app) syncDraftRows() {
-	for id, d := range a.flowDrafts {
-		if r := a.mountedRows[id]; r != nil {
-			s := r.state.Peek()
-			s.edited, s.resent = d.dirty(), d.sentSet
-			r.state.Set(s)
-		}
+// The strip already compared this document with its baseline. Share that
+// result across all mounted views, but never with another draft of the same ID.
+func (a *app) publishDraftMarks(d *requestDocument, dirty bool) {
+	if r := a.mountedRows[d.sourceFlow]; r != nil && a.flowDrafts[d.sourceFlow] == d {
+		s := r.state.Peek()
+		s.edited, s.resent = dirty, d.sentSet
+		r.state.Set(s)
 	}
 }
 

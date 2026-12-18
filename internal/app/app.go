@@ -4547,7 +4547,6 @@ func (a *app) trafficTableFor(t *ui.Theme, view *captureView, region ui.Reader[u
 // trafficTableAt builds the table with the columns the room at build time
 // leaves.
 func (a *app) trafficTableAt(t *ui.Theme, width int, view *captureView) {
-	onModelChange(a.syncDraftRows)
 	cols := []ui.TableColumn{
 		// The number names the row, so it keeps the left edge: the marker
 		// for a chosen row sits on it and no column can take its place.

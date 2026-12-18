@@ -129,7 +129,7 @@ func (a *app) reopenClosedDocumentID(id tabID) bool {
 				}
 				a.flowDrafts[d.sourceFlow] = d
 			}
-			syncRequestTab(g, d)
+			a.syncRequestTab(g, d)
 		}
 	}
 	delete(a.closedDocs, id)

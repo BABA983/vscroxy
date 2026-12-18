@@ -63,13 +63,18 @@ func (a *app) draftFor(f flow) *requestDocument {
 // so the strip is the one place that says what is open.
 func (a *app) keepLiveDraft() {
 	d := a.live
-	if d == nil || !d.dirty() && !d.sentSet && !d.composeWaiting && d.response == nil {
+	if d == nil {
+		return
+	}
+	dirty := d.dirty()
+	if !dirty && !d.sentSet && !d.composeWaiting && d.response == nil {
 		return
 	}
 	if a.flowDrafts == nil {
 		a.flowDrafts = map[int]*requestDocument{}
 	}
 	a.flowDrafts[a.liveFor] = d
+	a.publishDraftMarks(d, dirty)
 	a.live = nil
 	if !slices.Contains(a.documents, d) {
 		a.documents = append(a.documents, d)
