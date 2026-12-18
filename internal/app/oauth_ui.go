@@ -41,15 +41,13 @@ func (a *app) oauthFields(auth *request.Auth, collection string) {
 		o.Grant = request.Grants[0]
 	}
 	input := func(value *string, placeholder, label string) ui.Element {
-		in := uikit.InputControl(bindField(value)).Placeholder(placeholder)
-		el := in.Label(label)
-		a.attachVariables(in, "oauth-"+label, value, label, collection, false, nil)
-		return uikit.FieldFace(el)
+		return a.placeholderInput("oauth-"+label, value, placeholder, label, collection, false)
 	}
 	password := func(value *string, placeholder, label string) ui.Element {
-		in := uikit.InputControl(bindField(value)).Placeholder(placeholder).Password(true)
+		sig := observeField(value)
+		in := uikit.InputControl(sig).Placeholder(placeholder).Password(true)
 		el := in.Label(label)
-		a.attachVariables(in, "oauth-"+label, value, label, collection, true, nil)
+		a.attachVariables(in, sig, "oauth-"+label, value, collection, true, nil, nil)
 		return uikit.FieldFace(el)
 	}
 	grant := bindField(&o.Grant)

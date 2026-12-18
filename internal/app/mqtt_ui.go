@@ -293,15 +293,6 @@ func mqttRetainLabel(value string) string {
 	}
 }
 
-// mqttVariableInput is variableInput with a placeholder, which the input
-// must take before its field face wraps it.
-func (a *app) mqttVariableInput(key string, value *string, placeholder, label, collection string) ui.Element {
-	in := uikit.InputControl(bindField(value)).Placeholder(placeholder)
-	el := in.Label(label)
-	a.attachVariables(in, key, value, label, collection, false, nil)
-	return uikit.FieldFace(el)
-}
-
 // mqttEditor is the document's own tabs: connection, subscriptions, publish
 // drafts and the last will.
 func (a *app) mqttEditor(t *ui.Theme, d *requestDocument) {
@@ -353,7 +344,7 @@ func (a *app) mqttConnectionTab(t *ui.Theme, d *requestDocument, u *mqttDocument
 			}, "")
 			uikit.SettingsRow(locales.ClientId(), func() ui.Element {
 				return ui.Row().Style(style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
-					in := a.mqttVariableInput("mqtt-client-id", &c1.ClientID, locales.BrokerAssignsOne(), locales.MqttClientId(), d.composeCollection).
+					in := a.placeholderInput("mqtt-client-id", &c1.ClientID, locales.BrokerAssignsOne(), locales.MqttClientId(), d.composeCollection, false).
 						Style(style.Grow(1), style.MinWidth(0))
 					uikit.Tip(in, locales.Mqtt50MayLeave())
 					uikit.SecondaryButton(locales.Generate()).OnClick(act(func() {
@@ -481,7 +472,7 @@ func (a *app) mqttSubscriptionsTab(t *ui.Theme, d *requestDocument, u *mqttDocum
 				row := &u.topicRows[i]
 				ui.Column().Style(style.Gap(t.Space(uikit.SpaceXS)), style.Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceM)), style.Radius(uikit.RadiusControl), style.Background(style.Palette.Surface)).Children(func() {
 					ui.Row().Style(style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center), style.Wrap(true)).Children(func() {
-						in := a.mqttVariableInput(fmt.Sprintf("mqtt-topic-%d", i), &topic.Name, locales.MqttTopicExample(), locales.TopicFilter(), d.composeCollection).
+						in := a.placeholderInput(fmt.Sprintf("mqtt-topic-%d", i), &topic.Name, locales.MqttTopicExample(), locales.TopicFilter(), d.composeCollection, false).
 							Style(style.Grow(1), style.Basis(uikit.WidthField), style.MinWidth(uikit.WidthField))
 						uikit.Tip(in, locales.TopicFiltersAcceptForOne())
 						// The select's own 140-point minimum would keep the row

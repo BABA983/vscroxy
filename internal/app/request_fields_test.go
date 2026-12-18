@@ -414,7 +414,12 @@ func TestParamsEditorUpdatesURLWithoutLosingDuplicateKeysOrEscapedPath(t *testin
 		}
 	}
 	tt.Key(ui.Cmd, ui.KeyA)
+	before := a.builds
 	tt.Type("changed & 中文")
+	tt.Frame()
+	if got := a.builds - before; got != 1 {
+		t.Fatalf("one parameter edit settled the workspace %d times", got)
+	}
 	u, err := url.Parse(a.composeURL)
 	if err != nil || u.EscapedPath() != "/a%2Fb" || u.Fragment != "anchor" || !reflect.DeepEqual(u.Query()["tag"], []string{"first", "changed & 中文"}) {
 		t.Fatalf("URL: %q %v", a.composeURL, err)

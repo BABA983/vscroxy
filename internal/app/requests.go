@@ -1826,6 +1826,11 @@ func (a *app) requestBar(t *ui.Theme, d *requestDocument, more func(), compact b
 				// the caret enters and leaves a {{token}} without a key.
 				ui.Watch(urlText.Get, func(_, _ string) {
 					input.Repaint()
+					// A Params edit also changes the URL, but only the focused
+					// address bar can own an open completion.
+					if !input.Focused() {
+						return
+					}
 					a.syncVariableCompletion(input, "URL", &d.composeURL, nil)
 					// The popover shows what this write says on the next
 					// tick, as a handler's write does.

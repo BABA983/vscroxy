@@ -254,15 +254,6 @@ func mcpSchemaValue(property map[string]any) any {
 	return nil
 }
 
-// mcpVariableInput is variableInput with a placeholder, which the input must
-// take before its field face wraps it.
-func (a *app) mcpVariableInput(key string, value *string, placeholder, label, collection string) ui.Element {
-	in := uikit.InputControl(bindField(value)).Placeholder(placeholder)
-	el := in.Label(label)
-	a.attachVariables(in, key, value, label, collection, false, nil)
-	return uikit.FieldFace(el)
-}
-
 func (a *app) mcpEditor(t *ui.Theme, d *requestDocument) {
 	u := d.mcpState()
 	width := a.editorPaneWidthAt(a.editorReqPane, draftPercent)
@@ -346,13 +337,13 @@ func (a *app) mcpConnectionEditor(t *ui.Theme, d *requestDocument, u *mcpDocumen
 			locales.AutoNegotiatesTheLatestVersion())
 		ui.DynamicOn(observeValue(func() bool { return d.mcpConfig.Transport == request.MCPTransportStdio }).Get, func(stdio bool) {
 			if stdio {
-				a.mcpVariableInput("mcp-command", &d.mcpConfig.Command, "/path/to/mcp-server", locales.Command(), d.composeCollection).
+				a.placeholderInput("mcp-command", &d.mcpConfig.Command, "/path/to/mcp-server", locales.Command(), d.composeCollection, false).
 					Style(style.Font(uikit.FontMono))
 				ui.Row().Style(style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
 					uikit.Meta(locales.ArgumentsOnePerLineVariables()).Style(style.Grow(1))
 				})
 				a.variableTextArea("mcp-args", &d.mcpConfig.Args, locales.CommandArguments(), d.composeCollection).Style(style.Height(64), style.Font(uikit.FontMono))
-				a.mcpVariableInput("mcp-dir", &d.mcpConfig.WorkingDir, locales.OptionalTheAppSDirectory(), locales.WorkingDirectory(), d.composeCollection).
+				a.placeholderInput("mcp-dir", &d.mcpConfig.WorkingDir, locales.OptionalTheAppSDirectory(), locales.WorkingDirectory(), d.composeCollection, false).
 					Style(style.Font(uikit.FontMono))
 				uikit.Meta(locales.EnvironmentValuesMayUseVariables()).Style(style.Padding(0, t.Space(uikit.SpaceXS)))
 				a.requestFieldsEditor(&d.mcpConfig.Env, fieldsOptions{secret: true, collection: d.composeCollection, key: "mcp-env"}, locales.EnvironmentVariable())

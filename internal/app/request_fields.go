@@ -513,17 +513,13 @@ func (a *app) requestFieldsEditor(rows *[]request.Field, opts fieldsOptions, nou
 							if opts.header {
 								headers = append(headers, headerCompletion{kind: completeHeaderName})
 							}
-							sig, in, el := a.gridField(keyName, &r.Name, locales.Key(), locales.KeyOfRow(noun, row-auto+1), opts.collection, false, false, headers...)
+							sig, in, el := a.gridField(keyName, &r.Name, locales.Key(), locales.KeyOfRow(noun, row-auto+1), opts.collection, false, edit, headers...)
 							if opts.focus != nil {
 								if f := opts.focus(keyName); f != nil {
 									el.Ref(f)
 								}
 							}
-							settingWatch(sig, func(string) {
-								edit()
-								changed()
-							})
-							field := uikit.TruncatedCell(in, observeField(&r.Name).Get, false, t.Space(uikit.GridCellPadding), style.Palette.Background)
+							field := uikit.TruncatedCell(in, sig.Get, false, t.Space(uikit.GridCellPadding), style.Palette.Background)
 							cellBorder(t, cell, field, false, false)
 							if opts.header {
 								ui.DynamicOn(observeValue(func() [2]string { return [2]string{r.Name, r.Value} }).Get, func(pair [2]string) {
@@ -566,17 +562,13 @@ func (a *app) requestFieldsEditor(rows *[]request.Field, opts fieldsOptions, nou
 							if opts.header {
 								headers = append(headers, headerCompletion{kind: completeHeaderValue, header: &r.Name})
 							}
-							sig, in, el := a.gridField(valueKey, &r.Value, locales.Value(), locales.ValueOfRow(noun, row-auto+1), opts.collection, masked(), false, headers...)
+							sig, in, el := a.gridField(valueKey, &r.Value, locales.Value(), locales.ValueOfRow(noun, row-auto+1), opts.collection, masked(), edit, headers...)
 							if opts.focus != nil {
 								if f := opts.focus(valueKey); f != nil {
 									el.Ref(f)
 								}
 							}
 							in.Password(derive(masked).Get)
-							settingWatch(sig, func(string) {
-								edit()
-								changed()
-							})
 							fill := style.Palette.Background
 							if secret && r.Revealed {
 								// The cell tint is composited the same way under the
@@ -591,7 +583,7 @@ func (a *app) requestFieldsEditor(rows *[]request.Field, opts fieldsOptions, nou
 							}))
 							// A long value reads in full on hover, without the click
 							// that would move the keyboard into it.
-							value := uikit.TruncatedCell(in, observeField(&r.Value).Get, derive(masked).Get, t.Space(uikit.GridCellPadding), fill)
+							value := uikit.TruncatedCell(in, sig.Get, derive(masked).Get, t.Space(uikit.GridCellPadding), fill)
 							cellBorder(t, cell, value, false, false)
 							value.Style(style.Dynamic(func() style.Attr {
 								if masked() {
@@ -661,17 +653,13 @@ func (a *app) requestFieldsEditor(rows *[]request.Field, opts fieldsOptions, nou
 						r := &(*rows)[row-auto]
 						ui.Row().Style(style.Width(style.Fill), style.Height(style.Fill), style.Align(style.Center), style.Gap(t.Space(uikit.SpaceXS))).Children(func() {
 							key := fieldsKey(opts, noun, "content-type", row-auto+1)
-							sig, in, el := a.gridField(key, &r.ContentType, locales.Auto(), locales.ContentTypeOfRow(noun, row-auto+1), opts.collection, false, false)
+							sig, in, el := a.gridField(key, &r.ContentType, locales.Auto(), locales.ContentTypeOfRow(noun, row-auto+1), opts.collection, false, edit)
 							if opts.focus != nil {
 								if f := opts.focus(key); f != nil {
 									el.Ref(f)
 								}
 							}
-							settingWatch(sig, func(string) {
-								edit()
-								changed()
-							})
-							field := uikit.TruncatedCell(in, observeField(&r.ContentType).Get, false, t.Space(uikit.GridCellPadding), style.Palette.Background)
+							field := uikit.TruncatedCell(in, sig.Get, false, t.Space(uikit.GridCellPadding), style.Palette.Background)
 							cellBorder(t, cell, field, false, false)
 							a.unicodeMarker(fmt.Sprintf("%s-content-type-hint-%d", noun, row-auto+1), r.ContentType, false)
 						})
@@ -690,17 +678,13 @@ func (a *app) requestFieldsEditor(rows *[]request.Field, opts fieldsOptions, nou
 						r := &(*rows)[row-auto]
 						ui.Row().Style(style.Width(style.Fill), style.Height(style.Fill), style.Align(style.Center), style.Gap(t.Space(uikit.SpaceXS))).Children(func() {
 							key := fieldsKey(opts, noun, "description", row-auto+1)
-							sig, in, el := a.gridField(key, &r.Description, locales.Description(), locales.DescriptionOfRow(noun, row-auto+1), opts.collection, false, false)
+							sig, in, el := a.gridField(key, &r.Description, locales.Description(), locales.DescriptionOfRow(noun, row-auto+1), opts.collection, false, edit)
 							if opts.focus != nil {
 								if f := opts.focus(key); f != nil {
 									el.Ref(f)
 								}
 							}
-							settingWatch(sig, func(string) {
-								edit()
-								changed()
-							})
-							field := uikit.TruncatedCell(in, observeField(&r.Description).Get, false, t.Space(uikit.GridCellPadding), style.Palette.Background)
+							field := uikit.TruncatedCell(in, sig.Get, false, t.Space(uikit.GridCellPadding), style.Palette.Background)
 							cellBorder(t, cell, field, false, false)
 							a.unicodeMarker(fmt.Sprintf("%s-description-hint-%d", noun, row-auto+1), r.Description, false)
 						})
@@ -755,29 +739,27 @@ func (a *app) requestFieldsEditor(rows *[]request.Field, opts fieldsOptions, nou
 // placeholderInput is a field with the variables' help and a placeholder, for
 // the screens that are not the auth form.
 func (a *app) placeholderInput(key string, value *string, placeholder, label, collection string, mono bool) ui.Element {
-	in := uikit.InputControl(bindField(value)).Placeholder(placeholder)
+	sig := observeField(value)
+	in := uikit.InputControl(sig).Placeholder(placeholder)
 	if mono {
 		in.Style(style.Font(uikit.FontMono))
 	}
 	el := in.Label(label)
-	a.attachVariables(in, key, value, label, collection, false, nil)
+	a.attachVariables(in, sig, key, value, collection, false, nil, nil)
 	return uikit.FieldFace(el)
 }
 
 // gridField builds a table cell's input with the variables' help, and returns
 // its signal, the text input and the element the cell truncates and outlines.
-func (a *app) gridField(key string, value *string, placeholder, label, collection string, mask, mono bool, headers ...headerCompletion) (*ui.Signal[string], *ui.TextInputElement, ui.Element) {
-	sig := bindField(value)
+func (a *app) gridField(key string, value *string, placeholder, label, collection string, mask bool, commit func(), headers ...headerCompletion) (*ui.Signal[string], *ui.TextInputElement, ui.Element) {
+	sig := observeField(value)
 	in := uikit.GridInput(sig).Placeholder(placeholder)
-	if mono {
-		in.Style(style.Font(uikit.FontMono))
-	}
 	var header *headerCompletion
 	if len(headers) > 0 {
 		header = &headers[0]
 	}
 	el := in.Label(label)
-	a.attachVariables(in, key, value, label, collection, mask, header)
+	a.attachVariables(in, sig, key, value, collection, mask, header, commit)
 	return sig, in, el
 }
 
@@ -1306,16 +1288,14 @@ func (a *app) authFields(auth *request.Auth, types []string, collection string, 
 // variables' help and, for the password and private key fields, a masked
 // hover. They pin placeholder text where the field has one.
 func (a *app) authInput(value *string, placeholder, label, collection string) ui.Element {
-	in := uikit.InputControl(bindField(value)).Placeholder(placeholder)
-	el := in.Label(label)
-	a.attachVariables(in, "auth-"+label, value, label, collection, false, nil)
-	return uikit.FieldFace(el)
+	return a.placeholderInput("auth-"+label, value, placeholder, label, collection, false)
 }
 
 func (a *app) authPassword(value *string, placeholder, label, collection string) ui.Element {
-	in := uikit.InputControl(bindField(value)).Placeholder(placeholder).Password(true)
+	sig := observeField(value)
+	in := uikit.InputControl(sig).Placeholder(placeholder).Password(true)
 	el := in.Label(label)
-	a.attachVariables(in, "auth-"+label, value, label, collection, true, nil)
+	a.attachVariables(in, sig, "auth-"+label, value, collection, true, nil, nil)
 	return uikit.FieldFace(el)
 }
 
@@ -1384,10 +1364,6 @@ func (a *app) authFieldRows(auth *request.Auth, collection string, asapExpiryTex
 				ui.Field(locales.ApiKeyValue(), func() { password(&auth.Value, "", "API key value") })
 				ui.Field(locales.Location(), func() {
 					location := bindField(&auth.Location)
-					settingWatch(location, func(v string) {
-						auth.Location = v
-						changed()
-					})
 					uikit.SelectLabels(location, []string{"Header", "Query"}, optionLabel).Label(locales.ApiKeyLocation()).Style(style.Width(style.Fill))
 				})
 			case request.AuthOAuth2:
@@ -1405,10 +1381,6 @@ func (a *app) authFieldRows(auth *request.Auth, collection string, asapExpiryTex
 				ui.Field(locales.TokenSecret(), func() { password(&o.TokenSecret, "", "Token secret") })
 				ui.Field(locales.SignatureMethod(), func() {
 					sig := bindField(&o.SignatureMethod)
-					settingWatch(sig, func(v string) {
-						o.SignatureMethod = v
-						changed()
-					})
 					uikit.Select(sig, request.OAuth1Methods).Style(style.Width(180))
 				})
 				if strings.HasPrefix(o.SignatureMethod, "RSA-") {
@@ -1480,10 +1452,6 @@ func (a *app) authFieldRows(auth *request.Auth, collection string, asapExpiryTex
 				}
 				ui.Field(locales.Algorithm(), func() {
 					algorithm := bindField(&jwt.Algorithm)
-					settingWatch(algorithm, func(v string) {
-						jwt.Algorithm = v
-						changed()
-					})
 					uikit.Select(algorithm, request.JWTAlgorithms).Style(style.Width(uikit.WidthField))
 				})
 				if strings.HasPrefix(jwt.Algorithm, "HS") {
@@ -1530,10 +1498,6 @@ func (a *app) authFieldRows(auth *request.Auth, collection string, asapExpiryTex
 				})
 				ui.Field(locales.Algorithm(), func() {
 					algorithm := bindField(&h.Algorithm)
-					settingWatch(algorithm, func(v string) {
-						h.Algorithm = v
-						changed()
-					})
 					uikit.Select(algorithm, request.HawkAlgorithms).Style(style.Width(uikit.WidthField))
 				})
 				ui.Field(locales.PayloadHash(), func() {
@@ -1559,10 +1523,6 @@ func (a *app) authFieldRows(auth *request.Auth, collection string, asapExpiryTex
 				}
 				ui.Field(locales.Algorithm(), func() {
 					algorithm := bindField(&s.Algorithm)
-					settingWatch(algorithm, func(v string) {
-						s.Algorithm = v
-						changed()
-					})
 					uikit.Select(algorithm, request.ASAPAlgorithms).Style(style.Width(uikit.WidthField))
 				})
 				ui.Field(locales.Issuer(), func() { input(&s.Issuer, "", "Issuer") })

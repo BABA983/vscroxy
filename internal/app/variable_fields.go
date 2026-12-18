@@ -75,16 +75,18 @@ type completionItem struct {
 // variableInput is uikit.Input with {{}} highlighting, a hover preview and
 // completion. key names the field for the one open completion.
 func (a *app) variableInput(key string, value *string, label, collection string) ui.Element {
-	in := uikit.InputControl(bindField(value))
-	a.attachVariables(in, key, value, label, collection, false, nil)
+	sig := observeField(value)
+	in := uikit.InputControl(sig)
+	a.attachVariables(in, sig, key, value, collection, false, nil, nil)
 	return uikit.FieldFace(in.Label(label))
 }
 
 // variablePasswordInput is variableInput for a field that hides its text. The
 // hover preview masks every value, not only credential-like names.
 func (a *app) variablePasswordInput(key string, value *string, label, collection string) ui.Element {
-	in := uikit.InputControl(bindField(value)).Password(true)
-	a.attachVariables(in, key, value, label, collection, true, nil)
+	sig := observeField(value)
+	in := uikit.InputControl(sig).Password(true)
+	a.attachVariables(in, sig, key, value, collection, true, nil, nil)
 	return uikit.FieldFace(in.Label(label))
 }
 
@@ -99,7 +101,8 @@ func (a *app) variableTextArea(key string, value *string, label, collection stri
 // Params, Headers and form tables. mask hides every hover value. A header
 // cell passes its header completion as the last argument.
 func (a *app) variableGridInput(key string, value *string, placeholder, label, collection string, mask, mono bool, headers ...headerCompletion) ui.Element {
-	in := uikit.GridInput(bindField(value)).Placeholder(placeholder)
+	sig := observeField(value)
+	in := uikit.GridInput(sig).Placeholder(placeholder)
 	if mono {
 		in.Style(s.Font(uikit.FontMono))
 	}
@@ -108,7 +111,7 @@ func (a *app) variableGridInput(key string, value *string, placeholder, label, c
 	if len(headers) > 0 {
 		header = &headers[0]
 	}
-	a.attachVariables(in, key, value, label, collection, mask, header)
+	a.attachVariables(in, sig, key, value, collection, mask, header, nil)
 	return in.Label(label)
 }
 
@@ -116,21 +119,23 @@ func (a *app) variableGridInput(key string, value *string, placeholder, label, c
 // ones in danger, then adds the hover preview and completion. It builds the
 // hint set once for the field. header adds header suggestions to a table cell
 // that has no open {{token.
-func (a *app) attachVariables(in *ui.TextInputElement, key string, value *string, label, collection string, mask bool, header *headerCompletion) {
-	a.applyPendingCompletion(in, key, value)
+func (a *app) attachVariables(in *ui.TextInputElement, sig *ui.Signal[string], key string, value *string, collection string, mask bool, header *headerCompletion, commit func()) {
 	a.bindVariableInput(value, variableTextInput(in))
-	a.syncVariableCompletion(in, key, value, header)
-	in.OnChange(act(func() { a.syncVariableCompletion(in, key, value, header) }))
-	// The field's value reaches the model on the tick after the edit, when
-	// bound writes it back: sync again then, as the URL bar does, so the
-	// completion sees the text the user typed rather than the one before it.
-	ui.Watch(observeValue(func() string { return *value }).Get, func(v, prev string) {
-		if v == prev || !in.Focused() {
+	// MyGo has already updated the signal. Commit the row and its derived
+	// URL/header block before completion or any other observer can read it.
+	in.OnChange(func() {
+		next := sig.Peek()
+		if next == *value {
 			return
 		}
+		*value = next
+		if commit != nil {
+			commit()
+		}
 		a.syncVariableCompletion(in, key, value, header)
-		a.invalidate()
+		changed()
 	})
+	a.applyPendingCompletion(in, key, value)
 	in.OnKey(func(ui.KeyEvent) bool {
 		a.syncFieldCompletion(in, key, value, header)
 		return false
@@ -140,11 +145,7 @@ func (a *app) attachVariables(in *ui.TextInputElement, key string, value *string
 			a.varsComplete.open, a.varsComplete.dismissed = false, ""
 		}
 	}))
-	valueNow := observeValue(func() string { return *value }).Get
-	// The text reaches the model after the input's own change, so the
-	// completion follows the value on the tick rather than the change.
-	ui.Watch(valueNow, func(_, _ string) { a.syncVariableCompletion(in, key, value, header) })
-	a.fieldMarks(func(r func() []ui.TextRange) { in.TextRanges(r) }, in.Element, valueNow, func() string { return collection }, mask)
+	a.fieldMarks(func(r func() []ui.TextRange) { in.TextRanges(r) }, in.Element, sig.Get, func() string { return collection }, mask)
 	set := a.variableHintSet(collection)
 	a.syncVariableCompletion(in, key, value, header)
 	a.variablePopover(in, key, value, set, nil, header)
