@@ -10,6 +10,38 @@ import (
 	"github.com/egoist/mygo/ui/editor"
 )
 
+func TestRequestTargetFollowsDocument(t *testing.T) {
+	a := workspaceApp()
+	d := a.newDocument(a.requests[0], a.requests[0].key())
+	url, method := d.observeURL(), d.observeMethod()
+	copy := d.detachedCopy()
+	other := copy.observeURL()
+	initial := other.Peek()
+	reads := 0
+	tt := newTester(t, func() {
+		ui.Effect(func() { url.Get(); reads++ })
+	}, 320, 200)
+	tt.Frame()
+	d.setURL(initial)
+	d.setMethod("PATCH")
+	tt.Frame()
+	if reads != 1 || method.Peek() != "PATCH" || !d.dirty() {
+		t.Fatal("method edit or identical URL woke the URL reader")
+	}
+	r := d.value()
+	r.URL = "https://example.com/:project?name=one&name=two"
+	d.replaceDraft(a, r)
+	tt.Frame()
+	if reads != 2 || url.Peek() != r.URL || other.Peek() != initial || !d.dirty() {
+		t.Fatal("replacement lost its baseline or updated the reopened copy")
+	}
+	d.acceptSaved(r)
+	tt.Frame()
+	if reads != 2 || d.dirty() || copy.dirty() {
+		t.Fatal("save should advance only the original baseline without rewriting the URL")
+	}
+}
+
 func TestRequestEditorDiagnosticInputs(t *testing.T) {
 	a, d := graphQLDraft(t)
 	d.graphql.Query = `query Q { {{draftField}} }`

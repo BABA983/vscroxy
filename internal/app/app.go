@@ -6779,17 +6779,9 @@ func (a *app) saveDocument(d *requestDocument) bool {
 	}
 	a.requests = list
 	a.lastCollection = r.Collection
-	d.savedKey, d.assetID = r.key(), r.ID
-	d.composeName, d.composeCollection = name, r.Collection
-	d.composeMethod, d.composeURL = r.Method, r.URL
-	d.baseline = d.value()
+	d.acceptSaved(r)
 	if d == a.requestDocument {
-		a.composeName = name
-		a.composeCollection, a.composeMethod, a.composeURL = r.Collection, r.Method, r.URL
-		a.assetID = r.ID
-		a.baseline = d.value()
-		a.savedKey = d.savedKey
-		a.requestChoice = a.savedKey
+		a.requestChoice = d.savedKey
 	}
 	a.collectionShown(r.Collection).Set(true)
 	afterUndo, err := a.snapshotUndoLibrary()

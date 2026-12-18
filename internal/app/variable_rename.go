@@ -512,7 +512,11 @@ func (p *plannedField) applyDraft(a *app) {
 			input.replace(utf8.RuneCountInString(p.oldText[:start]), utf8.RuneCountInString(p.oldText[:end]),
 				p.newText[start:len(p.newText)-(len(p.oldText)-end)])
 		}
-		*ref.text = p.newText
+		if code == problemFieldURL {
+			d.setURL(p.newText)
+		} else {
+			*ref.text = p.newText
+		}
 	}
 	if ref.generation != nil {
 		*ref.generation++

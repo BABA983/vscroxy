@@ -383,10 +383,10 @@ func TestBulkQueryEditor(t *testing.T) {
 		t.Fatalf("unexpected query after bulk edit: %q", a.composeURL)
 	}
 	click("Key-value edit")
-	a.composeURL = "https://example.com/items?tag=%"
-	step(tt)
-	a.composeURL = "https://example.com/items?tag=%23"
-	step(tt)
+	a.setURL("https://example.com/items?tag=%")
+	tt.Frame()
+	a.setURL("https://example.com/items?tag=%23")
+	tt.Frame()
 	if len(a.queryRows) != 2 || !a.queryRows[0].Disabled || a.queryRows[0].Value != "off" || a.queryRows[1].Description != "Second" {
 		t.Fatalf("URL edits lost row metadata: %+v", a.queryRows)
 	}
@@ -419,8 +419,8 @@ func TestParamsEditorUpdatesURLWithoutLosingDuplicateKeysOrEscapedPath(t *testin
 	if err != nil || u.EscapedPath() != "/a%2Fb" || u.Fragment != "anchor" || !reflect.DeepEqual(u.Query()["tag"], []string{"first", "changed & 中文"}) {
 		t.Fatalf("URL: %q %v", a.composeURL, err)
 	}
-	a.composeURL = "https://example.com/new?fresh=7"
-	step(tt)
+	a.setURL("https://example.com/new?fresh=7")
+	tt.Frame()
 	if len(a.queryRows) != 1 || a.queryRows[0].Name != "fresh" {
 		t.Fatal("URL edits did not refresh Params")
 	}

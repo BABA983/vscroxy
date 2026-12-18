@@ -87,7 +87,7 @@ func (a *app) deleteAssets(del deletion) (*undo.Handle, error) {
 			continue
 		}
 		if d.dirty() || d.composeWaiting {
-			d.savedKey, d.assetID = "", ""
+			d.detachAsset()
 			continue
 		}
 		a.closeDocument(d)

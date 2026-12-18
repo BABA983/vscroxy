@@ -59,8 +59,9 @@ func numberText(text *string, value float64) {
 func (a *app) pathEditor(d *requestDocument, t *ui.Theme) {
 	// The names come from the URL; a name added or removed makes the rows
 	// anew, while a value typed into one is bound.
-	ui.DynamicOn(derive(func() string { return strings.Join(request.PathNames(d.composeURL), "\x00") }).Get, func(string) {
-		d.pathRows = pathRowsFor(d.composeURL, d.pathRows)
+	urlText := d.observeURL()
+	ui.DynamicOn(func() string { return strings.Join(request.PathNames(urlText.Get()), "\x00") }, func(string) {
+		d.pathRows = pathRowsFor(urlText.Peek(), d.pathRows)
 		if len(d.pathRows) == 0 {
 			return
 		}
@@ -112,9 +113,9 @@ func (a *app) paramsEditor(d *requestDocument, t *ui.Theme) {
 	revision := ui.NewSignal(0)
 	// The first mount reads a URL that no table has read yet; later edits
 	// elsewhere follow the same way, while an edit here marks the URL read.
-	refresh := func() {
-		rows, err := queryRowsFor(d.composeURL, d.queryRows)
-		d.querySource, d.queryError = d.composeURL, ""
+	refresh := func(raw string) {
+		rows, err := queryRowsFor(raw, d.queryRows)
+		d.querySource, d.queryError = raw, ""
 		if err != nil {
 			d.queryError = err.Error()
 			return
@@ -122,18 +123,13 @@ func (a *app) paramsEditor(d *requestDocument, t *ui.Theme) {
 		d.queryRows = rows
 	}
 	if d.querySource != d.composeURL {
-		refresh()
+		refresh(d.composeURL)
 	}
-	first := true
-	ui.Watch(observeField(&d.composeURL).Get, func(v, _ string) {
-		if first {
-			first = false
-			return
-		}
+	ui.Watch(d.observeURL().Get, func(v, _ string) {
 		if d.querySource == v {
 			return
 		}
-		refresh()
+		refresh(v)
 		revision.Set(revision.Peek() + 1)
 		changed()
 	})
@@ -162,10 +158,10 @@ func (a *app) paramsEditor(d *requestDocument, t *ui.Theme) {
 		if hasFragment {
 			base += "#" + fragment
 		}
-		d.composeURL = base
-		d.querySource = d.composeURL
+		d.querySource = base
+		d.setURL(base)
 	}
-	ui.DynamicOn(derive(revision.Get).Get, func(int) {
+	ui.DynamicOn(revision.Get, func(int) {
 		if d.queryError != "" {
 			return
 		}

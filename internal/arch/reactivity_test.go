@@ -35,6 +35,7 @@ func TestWorkspaceSubscriptions(t *testing.T) {
 			local := rowModel
 			switch name {
 			case "captureCell", "captureMarkButtons", "subscribeProblems", "syncProblems", "exampleEditorBody",
+				"setURL", "setMethod", "observeURL", "observeMethod", "acceptSaved",
 				"observeSend", "publishSend", "bodyFindBar", "bottomPanelView", "toggleConsole", "openProblems",
 				"togglePanelSize", "panelSpace", "panelLeft", "panelRight", "panelHeight":
 				local = true
@@ -46,6 +47,9 @@ func TestWorkspaceSubscriptions(t *testing.T) {
 						field, ok := lhs.(*ast.SelectorExpr)
 						if !ok {
 							continue
+						}
+						if field.Sel.Name == "composeURL" && name != "setURL" || field.Sel.Name == "composeMethod" && name != "setMethod" {
+							t.Errorf("%s: change the request target through setURL or setMethod", files.Position(lhs.Pos()))
 						}
 						if index, ok := field.X.(*ast.IndexExpr); ok && astName(index.X) == "flows" {
 							switch field.Sel.Name {

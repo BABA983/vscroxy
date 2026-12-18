@@ -55,6 +55,8 @@ type requestDocument struct {
 	composeCollection string
 	composeMethod     string
 	composeURL        string
+	methodText        *ui.Signal[string]
+	urlText           *ui.Signal[string]
 	// methodBefore is the method from before its field was edited, which
 	// Escape puts back. methodEditing says an edit began, and methodPicked
 	// that the arrows, rather than typing, chose the option Enter applies.
@@ -362,6 +364,45 @@ func (d *requestDocument) detachAsset() {
 	d.savedKey, d.assetID = "", ""
 }
 
+// A document can be loaded, renamed or saved without a mounted editor.
+// Allocate the text channels only when a view needs them. Programmatic edits
+// commit the model first, so the input's Watch never echoes them as typing.
+func (d *requestDocument) setURL(value string) {
+	d.composeURL = value
+	if d.urlText != nil {
+		d.urlText.Set(value)
+	}
+}
+
+func (d *requestDocument) setMethod(value string) {
+	d.composeMethod = value
+	if d.methodText != nil {
+		d.methodText.Set(value)
+	}
+}
+
+func (d *requestDocument) observeURL() ui.Reader[string] {
+	if d.urlText == nil {
+		d.urlText = ui.NewSignal(d.composeURL)
+	}
+	return d.urlText
+}
+
+func (d *requestDocument) observeMethod() ui.Reader[string] {
+	if d.methodText == nil {
+		d.methodText = ui.NewSignal(d.composeMethod)
+	}
+	return d.methodText
+}
+
+func (d *requestDocument) acceptSaved(r savedRequest) {
+	d.savedKey, d.assetID = r.key(), r.ID
+	d.composeName, d.composeCollection = r.Name, r.Collection
+	d.setMethod(r.Method)
+	d.setURL(r.URL)
+	d.baseline = d.value()
+}
+
 // Only the send's identity and progress cross into the view. The response,
 // checks and transcript stay on the document and are replaced as one result.
 type requestSendState struct {
@@ -520,7 +561,8 @@ func (d *requestDocument) loadFields(a *app, r savedRequest, key string) {
 	r.cloneEditorRows()
 	d.savedKey, d.assetID = key, r.ID
 	d.composeName, d.composeCollection = r.Name, r.Collection
-	d.composeMethod, d.composeURL = cmp.Or(r.Method, "GET"), r.URL
+	d.setMethod(cmp.Or(r.Method, "GET"))
+	d.setURL(r.URL)
 	d.protocol, d.grpcConfig = r.Protocol, r.GRPC
 	d.socketIOConfig = r.SocketIO
 	d.mqttConfig = r.MQTT
@@ -1649,7 +1691,7 @@ func (a *app) requestBar(t *ui.Theme, d *requestDocument, more func(), compact b
 	}
 	return ui.Row().Style(style.Height(height), style.Padding(t.Space(uikit.SpaceM), t.Space(uikit.SpaceL)), style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
 		send := d.observeSend()
-		urlText := observeField(&d.composeURL)
+		urlText := d.observeURL()
 		// Connections still publish their progress through their protocol UIs.
 		type connectionState struct {
 			protocol            string
@@ -1665,7 +1707,7 @@ func (a *app) requestBar(t *ui.Theme, d *requestDocument, more func(), compact b
 		field.Disabled(func() bool { return connection.Get().waiting })
 		uikit.FieldFace(field).Children(func() {
 			if a.page.capture() {
-				uikit.MethodLabel(observeField(&d.composeMethod).Get).Style(style.Padding(0, t.Space(uikit.SpaceM)), style.MaxWidth(uikit.WidthNumber), style.NoShrink(true))
+				uikit.MethodLabel(d.observeMethod().Get).Style(style.Padding(0, t.Space(uikit.SpaceM)), style.MaxWidth(uikit.WidthNumber), style.NoShrink(true))
 			} else {
 				// The target is a protocol's menu or the method's field: the
 				// shape follows the document, not a binding.
@@ -1688,7 +1730,13 @@ func (a *app) requestBar(t *ui.Theme, d *requestDocument, more func(), compact b
 				}
 				a.takeURLPaste(d)
 				// Bare: the URL bar is one face with the method and Send beside it, which the kit's field face does not cover.
-				input := ui.TextInputBase(bindField(&d.composeURL))
+				ui.Watch(urlText.Get, func(value, _ string) {
+					if value != d.composeURL {
+						d.setURL(value)
+						changed()
+					}
+				})
+				input := ui.TextInputBase(d.urlText)
 				input.Placeholder(placeholder).OnPaste(func(text string) bool { return a.pasteURLImport(d, text) })
 				// A tab activated before its editor exists asks the first URL
 				// field for the keyboard. A capture's editor beside the live
@@ -1724,7 +1772,7 @@ func (a *app) requestBar(t *ui.Theme, d *requestDocument, more func(), compact b
 				input.OnChange(act(func() { a.trackInputQuickFix(d, problemFieldURL, &d.composeURL, input) }))
 				// The field's own text drives the completion as it is typed:
 				// the caret enters and leaves a {{token}} without a key.
-				ui.Watch(observeField(&d.composeURL).Get, func(_, _ string) {
+				ui.Watch(urlText.Get, func(_, _ string) {
 					input.Repaint()
 					a.syncVariableCompletion(input, "URL", &d.composeURL, nil)
 					// The popover shows what this write says on the next
@@ -1915,7 +1963,7 @@ func (a *app) switchProtocol(d *requestDocument, protocol string) {
 	if protocol == "HTTP" {
 		d.protocol = ""
 	}
-	d.composeURL = protocolDefaultURL(protocol, d.composeURL)
+	d.setURL(protocolDefaultURL(protocol, d.composeURL))
 	d.publishSend()
 }
 
@@ -1976,7 +2024,13 @@ func methodChoices(filter string, custom []string) []methodChoice {
 // back the method from before the edit. The field follows the shown
 // method's width between GET's and the longest built-in's.
 func (a *app) requestMethodCombo(t *ui.Theme, d *requestDocument) ui.Element {
-	method := bindField(&d.composeMethod)
+	ui.Watch(d.observeMethod().Get, func(value, _ string) {
+		if value != d.composeMethod {
+			d.setMethod(value)
+			changed()
+		}
+	})
+	method := d.methodText
 	cb := uikit.ComboboxBase(method)
 	in := cb.Input
 	in.AutoComplete(ui.AutoCompleteList)
@@ -2039,7 +2093,7 @@ func (a *app) requestMethodCombo(t *ui.Theme, d *requestDocument) ui.Element {
 	// The field is as wide as the method it shows (GET at the floor, the
 	// longest built-in at the cap; wider typed methods scroll inside):
 	// a fixed OPTIONS-wide field left a long empty run after POST.
-	width := derive(func() float32 {
+	width := ui.NewMemo(func() float32 {
 		m := strings.ToUpper(strings.TrimSpace(method.Get()))
 		if m == "" {
 			m = "GET"
@@ -2070,7 +2124,7 @@ func (a *app) requestMethodCombo(t *ui.Theme, d *requestDocument) ui.Element {
 			style.PaddingStart(t.Space(uikit.SpaceS)),
 			style.PaddingEnd(t.Space(uikit.SpaceS)+uikit.IconInline+t.Space(uikit.SpaceHair)),
 			style.FontWeight(uikit.WeightMedium),
-			style.TextColor(derive(func() style.Color { return uikit.MethodColor(d.composeMethod, t) }).Get),
+			style.TextColor(func() style.Color { return uikit.MethodColor(method.Get(), t) }),
 			style.BorderWidth(0), style.Radius(uikit.RadiusControl))
 		// The chevron opens the list itself: a press through it does not
 		// reach the field's click in the real renderer, however much
@@ -2127,7 +2181,7 @@ func (a *app) methodPopup(t *ui.Theme, d *requestDocument, cb *ui.ComboboxParts,
 								remove.OnClick(act(func() { a.forgetCustomMethod(choice.name) }))
 							}
 						})
-						row.OnClick(act(func() { a.applyMethodValue(d, method, cb, choice.name) }))
+						row.OnClick(act(func() { a.applyMethodValue(d, cb, choice.name) }))
 					})
 				// The rule belongs to the methods above the hint: with no match it
 				// would be a line under nothing.
@@ -2185,15 +2239,14 @@ func (a *app) applyMethod(d *requestDocument, method *ui.Signal[string], cb *ui.
 			value = picked
 		}
 	}
-	a.applyMethodValue(d, method, cb, value)
+	a.applyMethodValue(d, cb, value)
 }
 
 // applyMethodValue writes value to the field and the request, remembers it if
 // the built-in list lacks it, and closes the list.
-func (a *app) applyMethodValue(d *requestDocument, method *ui.Signal[string], cb *ui.ComboboxParts, value string) {
+func (a *app) applyMethodValue(d *requestDocument, cb *ui.ComboboxParts, value string) {
 	value = strings.ToUpper(strings.TrimSpace(value))
-	method.Set(value)
-	d.composeMethod = value
+	d.setMethod(value)
 	if value != "" && !slices.Contains(requestMethods, value) {
 		a.rememberCustomMethod(value)
 	}

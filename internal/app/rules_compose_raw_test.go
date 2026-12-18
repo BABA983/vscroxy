@@ -185,7 +185,7 @@ func TestSendIsDisabledWithoutAHost(t *testing.T) {
 	if a.requestDocument.composeWaiting || a.requestDocument.sentSet || tt.HasText(locales.NoProxyRunningStartCapture()) {
 		t.Fatalf("the disabled Send still started a request: waiting=%v sent=%v", a.requestDocument.composeWaiting, a.requestDocument.sentSet)
 	}
-	a.requestDocument.composeURL = "https://api.example.com"
+	a.requestDocument.setURL("https://api.example.com")
 	for _, waiting := range []bool{false, true, false} {
 		a.requestDocument.composeWaiting = waiting
 		a.requestDocument.publishSend()

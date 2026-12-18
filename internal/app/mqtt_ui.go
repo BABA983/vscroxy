@@ -109,7 +109,7 @@ func (d *requestDocument) ensureMQTT() {
 	// https: above a broker URL. Only the untouched default changes, so a
 	// URL the user clears stays empty.
 	if d.composeURL == "https://" {
-		d.composeURL = "mqtts://"
+		d.setURL("mqtts://")
 	}
 }
 
