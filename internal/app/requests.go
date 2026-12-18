@@ -94,6 +94,9 @@ type requestDocument struct {
 	bulkFor          string
 	auth             request.Auth
 	authKind         *ui.Signal[string]
+	headerText       *ui.Signal[string]
+	tabState         *ui.Signal[requestTabState]
+	sentDiff         *ui.Signal[bool]
 	variableChanges  *ui.Signal[struct{}]
 	formChanges      *ui.Signal[struct{}]
 	queryChanges     *ui.Signal[struct{}]
@@ -946,7 +949,13 @@ func (a *app) requestTitle(t *ui.Theme, d *requestDocument) {
 		// the window's own, not the muted face a ToolbarButton draws by default:
 		// the name is the strongest text on the row, above the muted path.
 		button.Children(func() {
-			uikit.Body(derive(d.title).Get).Style(style.FontWeight(uikit.WeightMedium), style.TextColor(style.Palette.Text), style.SingleLine(true), style.MinWidth(0), style.Grow(1))
+			title := derive(func() string {
+				if d.usesCaptureName() {
+					d.observeURL().Get()
+				}
+				return d.title()
+			})
+			uikit.Body(title.Get).Style(style.FontWeight(uikit.WeightMedium), style.TextColor(style.Palette.Text), style.SingleLine(true), style.MinWidth(0), style.Grow(1))
 		})
 		button.OnClick(act(func() { a.startRequestRename(d) }))
 	})
@@ -1779,7 +1788,7 @@ func (a *app) requestBar(t *ui.Theme, d *requestDocument, more func(), compact b
 				ui.Watch(urlText.Get, func(value, _ string) {
 					if value != d.composeURL {
 						d.setURL(value)
-						changed()
+						currentUpdates().publishChange(d)
 					}
 				})
 				input := ui.TextInputBase(d.urlText)
@@ -1815,7 +1824,7 @@ func (a *app) requestBar(t *ui.Theme, d *requestDocument, more func(), compact b
 					a.trackInputQuickFix(d, problemFieldURL, &d.composeURL, input)
 					return false
 				})
-				input.OnChange(act(func() { a.trackInputQuickFix(d, problemFieldURL, &d.composeURL, input) }))
+				input.OnChange(func() { a.trackInputQuickFix(d, problemFieldURL, &d.composeURL, input) })
 				// The field's own text drives the completion as it is typed:
 				// the caret enters and leaves a {{token}} without a key.
 				ui.Watch(urlText.Get, func(_, _ string) {
@@ -1826,9 +1835,7 @@ func (a *app) requestBar(t *ui.Theme, d *requestDocument, more func(), compact b
 						return
 					}
 					a.syncVariableCompletion(input, "URL", &d.composeURL, nil)
-					// The popover shows what this write says on the next
-					// tick, as a handler's write does.
-					a.invalidate()
+					a.publishCompletion()
 				})
 				input.DrawOver(func(p *ui.Painter, r ui.Rect) {
 					// The right band TextInset keeps clear for the caret, which
@@ -2083,7 +2090,7 @@ func (a *app) requestMethodCombo(t *ui.Theme, d *requestDocument) ui.Element {
 	ui.Watch(d.observeMethod().Get, func(value, _ string) {
 		if value != d.composeMethod {
 			d.setMethod(value)
-			changed()
+			currentUpdates().publishChange(d)
 		}
 	})
 	method := d.methodText
@@ -2649,7 +2656,10 @@ func (a *app) requestEditor(t *ui.Theme, d *requestDocument, f flow, selected *i
 			protocol  string
 			webSocket bool
 		}
-		tab := observeValue(func() editorTab {
+		tab := derive(func() editorTab {
+			if *selected == composeTabBody {
+				d.observeURL().Get()
+			}
 			return editorTab{*selected, d.protocol, *selected == composeTabBody && a.isWebSocket(d)}
 		})
 		type tabInputs struct {
@@ -2658,9 +2668,18 @@ func (a *app) requestEditor(t *ui.Theme, d *requestDocument, f flow, selected *i
 			checks                                  request.Checks
 			examples                                int
 		}
-		inputs := observeValue(func() tabInputs {
-			return tabInputs{d.composeURL, requestHeaderCount(d, f), d.auth.Type,
-				requestBodyHasContent(d), strings.TrimSpace(d.composePre) != "" || strings.TrimSpace(d.composePost) != "",
+		if d.headerText == nil {
+			d.headerText = ui.NewSignal(d.composeHeaders)
+		}
+		if d.formChanges == nil {
+			d.formChanges = ui.NewSignal(struct{}{})
+		}
+		inputs := derive(func() tabInputs {
+			d.headerText.Get()
+			d.bodyTextField().observe().Get()
+			d.formChanges.Get()
+			return tabInputs{d.observeURL().Get(), requestHeaderCount(d, f), d.auth.Type,
+				requestBodyHasContent(d), strings.TrimSpace(d.scriptText(false).observe().Get()) != "" || strings.TrimSpace(d.scriptText(true).observe().Get()) != "",
 				!d.settings.IsZero(), strings.TrimSpace(d.description) != "", a.edited(f.id), d.checks, len(d.examples)}
 		})
 		views := ui.NewMemoFunc(func() []paneView {
@@ -2917,7 +2936,7 @@ func (a *app) requestResponsePane(t *ui.Theme, d *requestDocument, width float32
 	if d.sentSet && d.sent.Method != "" {
 		ui.Row().Style(style.Height(uikit.HeightRow), style.Padding(0, t.Space(uikit.SpaceL)), style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
 			label := derive(func() string {
-				return locales.LastSend() + " · " + d.sent.Method + " " + draftTarget(d.sent.URL, d.composeURL)
+				return locales.LastSend() + " · " + d.sent.Method + " " + draftTarget(d.sent.URL, d.observeURL().Get())
 			}).Get
 
 			attempt := uikit.ToolbarButton(locales.LastSendDetails(), locales.ShowTheFullDraftUrl(), false).
@@ -2930,7 +2949,10 @@ func (a *app) requestResponsePane(t *ui.Theme, d *requestDocument, width float32
 				uikit.Caption(label).Style(style.SingleLine(true), style.MinWidth(0), style.Ellipsis("…"))
 			})
 			attempt.OnClick(act(func() { d.lastAttemptOpen = !d.lastAttemptOpen }))
-			ui.Show(derive(d.changedSinceSend).Get, func() {
+			if d.sentDiff == nil {
+				d.sentDiff = ui.NewSignal(d.changedSinceSend())
+			}
+			ui.Show(d.sentDiff.Get, func() {
 				uikit.Caption(locales.DraftChangedNotSent()).Style(style.TextColor(style.Palette.Warning))
 			}, func() {
 				if !d.composeWaiting {
@@ -3029,7 +3051,7 @@ func (a *app) sendFailurePanel(t *ui.Theme, d *requestDocument) {
 				uikit.SecondaryButton(locales.AllowUntrustedCertificateFor(f.host)).OnClick(act(func() { a.allowUntrustedHost(f.host) }))
 			})
 			ui.Show(derive(func() bool {
-				return transport && !requestURLNeedsHost(d.composeURL) && (!switchable() || a.inspectionConfig().AllowsUntrusted(f.host))
+				return transport && !requestURLNeedsHost(d.observeURL().Get()) && (!switchable() || a.inspectionConfig().AllowsUntrusted(f.host))
 			}),
 
 				func() {
@@ -3298,7 +3320,9 @@ func (a *app) responseNextSteps(t *ui.Theme, d *requestDocument) {
 			step := func(label string, icon *ui.SVG, id string) {
 				uikit.NextStepRow(label, icon, keybindingOf(id).keycap()).OnClick(func() { a.runAction(id) })
 			}
-			ui.Show(derive(func() bool { return a.page == pageRequest && d.protocol == "" && requestURLNeedsHost(d.composeURL) }), func() {
+			ui.Show(derive(func() bool {
+				return a.page == pageRequest && d.protocol == "" && requestURLNeedsHost(d.observeURL().Get())
+			}), func() {
 				step(locales.FocusRequestURL(), lucide.Link2(), "view.primary")
 				step(locales.ImportCenter(), lucide.FileUp(), "collection.import")
 			}, func() {

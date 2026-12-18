@@ -4,12 +4,11 @@ import "github.com/egoist/mygo/ui"
 
 // Detached inspectors share the main window's mounted field updates.
 type workspaceUpdates struct {
-	fields          map[*fieldBinding]struct{}
-	settle          func()
-	publishing      bool
-	owner           *app
-	mountingDialogs bool
-	trace           *updateTrace
+	fields     map[*fieldBinding]struct{}
+	settle     func()
+	publishing bool
+	owner      *app
+	trace      *updateTrace
 }
 
 // Optional per-window counters. Count lazy reads separately from invalidations.
@@ -54,16 +53,15 @@ func (u *workspaceUpdates) publishChange(edit *requestDocument) {
 	local := edit != nil && a != nil && a.page == pageRequest && a.requestDocument == edit && a.requestSavePending == 0
 	if local {
 		a.settleRequestEdit(edit)
-	} else if u.settle != nil {
+		return
+	}
+	if u.settle != nil {
 		u.settle()
 	}
 	if u.trace != nil {
 		u.trace.scans++
 	}
 	for binding := range u.fields {
-		if local && binding.dialog {
-			continue
-		}
 		if u.trace != nil {
 			u.trace.syncs++
 		}
@@ -84,13 +82,12 @@ func act1[T any](fn func(T)) func(T) {
 }
 
 type fieldBinding struct {
-	sync   func()
-	dialog bool
+	sync func()
 }
 
 func onModelChange(sync func()) {
 	u := currentUpdates()
-	b := &fieldBinding{sync: sync, dialog: u.mountingDialogs}
+	b := &fieldBinding{sync: sync}
 	u.fields[b] = struct{}{}
 	ui.OnCleanup(func() { delete(u.fields, b) })
 }

@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"github.com/baba983/vscroxy/locales"
+	"github.com/egoist/mygo/ui"
 )
 
 // The app's side of the tab strip. The model in tabs.go knows order, preview,
@@ -61,12 +62,26 @@ func requestTabDescriptor(d *requestDocument) tab {
 	}
 }
 
-// syncRequestTab writes the document's current label and flags into its tab.
+type requestTabState struct {
+	title, method string
+	dirty         bool
+}
+
 func (a *app) syncRequestTab(g *tabGroup, d *requestDocument) bool {
 	id := requestTabID(d)
-	g.setTitle(id, d.title())
+	title := d.title()
+	g.setTitle(id, title)
 	dirty := d.dirty()
 	g.setDirty(id, dirty)
+	state := requestTabState{title, d.composeMethod, dirty}
+	if d.tabState == nil {
+		d.tabState = ui.NewSignal(state)
+	} else {
+		d.tabState.Set(state)
+	}
+	if d.sentDiff != nil && d.sentSet {
+		d.sentDiff.Set(d.changedSinceSend())
+	}
 	a.publishDraftMarks(d, dirty)
 	g.setSaved(id, d.savedKey != "")
 	if at := g.indexOf(id); at >= 0 {

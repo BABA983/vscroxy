@@ -526,7 +526,12 @@ func (a *app) requestFieldsEditor(rows *[]request.Field, opts fieldsOptions, nou
 							field := uikit.TruncatedCell(in, sig.Get, false, t.Space(uikit.GridCellPadding), style.Palette.Background)
 							cellBorder(t, cell, field, false, false)
 							if opts.header {
-								ui.DynamicOn(observeValue(func() [2]string { return [2]string{r.Name, r.Value} }).Get, func(pair [2]string) {
+								ui.DynamicOn(derive(func() [2]string {
+									if d := a.requestDocument; d != nil && d.headerText != nil {
+										d.headerText.Get()
+									}
+									return [2]string{r.Name, r.Value}
+								}).Get, func(pair [2]string) {
 									if headerDoc(pair[0]) != "" {
 										info := ui.Icon(lucide.Info()).Style(style.Width(uikit.IconInline), style.Height(uikit.IconInline), style.MarginEnd(t.Space(uikit.SpaceS)), style.TextColor(style.Palette.TextMuted))
 										headerContext{request: true}.tip(info, pair[0], pair[1])
@@ -797,6 +802,9 @@ func (d *requestDocument) loadHeaders(block string, rows []request.Field) {
 		rows = parseHeaderRows(block)
 	}
 	d.composeHeaders = block
+	if d.headerText != nil {
+		d.headerText.Set(block)
+	}
 	d.headerRows = append(d.headerRows[:0], rows...)
 	if d.headerBulk {
 		d.headerBeforeBulk = slices.Clone(d.headerRows)
@@ -805,11 +813,17 @@ func (d *requestDocument) loadHeaders(block string, rows []request.Field) {
 
 func (d *requestDocument) commitHeaderRows() {
 	d.composeHeaders = headerRowsText(d.headerRows)
+	if d.headerText != nil {
+		d.headerText.Set(d.composeHeaders)
+	}
 }
 
 // Keep the verbatim editor text, including an unfinished last line. Save,
 // Send and Copy need the corresponding rows even before another frame runs.
 func (d *requestDocument) commitHeaderBlock() {
+	if d.headerText != nil {
+		d.headerText.Set(d.composeHeaders)
+	}
 	rows := restoreFieldRows(parseHeaderRows(d.composeHeaders), d.headerBeforeBulk)
 	d.headerRows = append(d.headerRows[:0], rows...)
 }
@@ -1047,7 +1061,13 @@ func (a *app) headerEditor(d *requestDocument, t *ui.Theme) {
 			size                                             int
 			scope                                            uint64
 		}
-		inputs := observeValue(func() headerInputs {
+		if d.headerText == nil {
+			d.headerText = ui.NewSignal(d.composeHeaders)
+		}
+		inputs := derive(func() headerInputs {
+			d.observeURL().Get()
+			d.observeMethod().Get()
+			d.headerText.Get()
 			url := d.composeURL
 			if len(d.pathRows) > 0 {
 				url = request.FillPath(url, pathRowsFor(url, d.pathRows))
@@ -1310,33 +1330,6 @@ func (a *app) authFields(auth *request.Auth, types []string, collection string, 
 	}).Style(style.Gap(t.Space(uikit.SpaceL)))
 }
 
-// authInput, authPassword and authArea are the auth form's fields with the
-// variables' help and, for the password and private key fields, a masked
-// hover. They pin placeholder text where the field has one.
-func (a *app) authInput(value *string, placeholder, label, collection string) ui.Element {
-	return a.placeholderInput("auth-"+label, value, placeholder, label, collection, false)
-}
-
-func (a *app) authPassword(value *string, placeholder, label, collection string) ui.Element {
-	sig := observeField(value)
-	in := uikit.InputControl(sig).Placeholder(placeholder).Password(true)
-	el := in.Label(label)
-	a.attachVariables(in, sig, "auth-"+label, value, collection, true, nil, nil)
-	return uikit.FieldFace(el)
-}
-
-func (a *app) authArea(value *string, placeholder, label, collection string) ui.Element {
-	in := uikit.TextArea(bindField(value), label).Placeholder(placeholder)
-	a.attachVariablesArea(in, value, label, collection, false)
-	return in.Element
-}
-
-func (a *app) authSensitiveArea(value *string, placeholder, label, collection string) ui.Element {
-	in := uikit.TextArea(bindField(value), label).Placeholder(placeholder)
-	a.attachVariablesArea(in, value, label, collection, true)
-	return in.Element
-}
-
 // authFieldRows draws the fields the chosen type uses, inside a Form so their
 // labels line up with the control beside them.
 func (a *app) authFieldRows(auth *request.Auth, collection string, asapExpiryText *string, focus ...func(string) *ui.Element) {
@@ -1348,17 +1341,45 @@ func (a *app) authFieldRows(auth *request.Auth, collection string, asapExpiryTex
 		}
 		return element
 	}
+	var document *requestDocument
+	if d := a.requestDocument; d != nil && auth == &d.auth {
+		document = d
+	}
+	textField := func(value *string, placeholder, label string, mask bool) ui.Element {
+		sig := observeField(value)
+		in := uikit.InputControl(sig).Placeholder(placeholder).Password(mask)
+		el := in.Label(label)
+		// Hawk's User controls the shape of its form, not just the draft.
+		owner := document
+		if value == &auth.Hawk.User {
+			owner = nil
+		}
+		a.attachVariables(in, sig, "auth-"+label, value, collection, mask, nil, nil, owner)
+		return bind(uikit.FieldFace(el), label).Style(style.Width(style.Fill))
+	}
+	textArea := func(value *string, placeholder, label string, mask bool) ui.Element {
+		sig := observeField(value)
+		ui.Watch(sig.Get, func(next, _ string) {
+			if next != *value {
+				*value = next
+				currentUpdates().publishChange(document)
+			}
+		})
+		in := uikit.TextArea(sig, label).Placeholder(placeholder)
+		a.attachVariablesArea(in, value, sig, collection, mask)
+		return bind(in.Element, label).Style(style.Width(style.Fill))
+	}
 	input := func(value *string, placeholder, label string) ui.Element {
-		return bind(a.authInput(value, placeholder, label, collection), label).Style(style.Width(style.Fill))
+		return textField(value, placeholder, label, false)
 	}
 	area := func(value *string, placeholder, label string) ui.Element {
-		return bind(a.authArea(value, placeholder, label, collection), label).Style(style.Width(style.Fill))
+		return textArea(value, placeholder, label, false)
 	}
 	password := func(value *string, placeholder, label string) ui.Element {
-		return bind(a.authPassword(value, placeholder, label, collection), label).Style(style.Width(style.Fill))
+		return textField(value, placeholder, label, true)
 	}
 	sensitiveArea := func(value *string, placeholder, label string) ui.Element {
-		return bind(a.authSensitiveArea(value, placeholder, label, collection), label).Style(style.Width(style.Fill))
+		return textArea(value, placeholder, label, true)
 	}
 	// The fields a type uses depend on the type and, in a few, on what was
 	// chosen inside them; each such change makes the form anew. The text in

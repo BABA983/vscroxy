@@ -105,7 +105,7 @@ func TestParameterEditBudget(t *testing.T) {
 		if a.composeURL == url || !tt.Focused(label) || !a.dirtyRequests.PeekHas(r.key()) {
 			t.Fatal("parameter edit lost its URL, focus or unsaved marker")
 		}
-		if trace.scans > 1 || trace.syncs > 85 {
+		if trace.scans != 0 || trace.syncs != 0 {
 			t.Fatal("parameter edit exceeded workspace budget")
 		}
 		for _, remake := range tt.Remakes()[mark:] {
@@ -159,27 +159,22 @@ func TestRequestEditSkipsDialogAndSiblingUpdates(t *testing.T) {
 	tt.Frame()
 	step(tt)
 	otherProblems := a.problems.docKeys[problemResource(other)]
-	dialogReads := 0
-	for field := range a.updates.fields {
-		if field.dialog {
-			read := field.sync
-			field.sync = func() { dialogReads++; read() }
-		}
-	}
+	trace := &updateTrace{}
+	a.updates.trace = trace
 	replaceDocument(d.bodyEditor.Buffer, "{{missing}}")
 	tt.Frame()
-	if !a.dirtyRequests.PeekHas(r.key()) || a.problemCount() != 1 || dialogReads != 0 || a.problems.docKeys[problemResource(other)] != otherProblems {
-		t.Fatalf("edit: dirty=%v problems=%d dialog reads=%d", d.dirty(), a.problemCount(), dialogReads)
+	if !a.dirtyRequests.PeekHas(r.key()) || a.problemCount() != 1 || trace.scans != 0 || a.problems.docKeys[problemResource(other)] != otherProblems {
+		t.Fatalf("edit: dirty=%v problems=%d scans=%d", d.dirty(), a.problemCount(), trace.scans)
 	}
 	if !d.bodyEditor.Buffer.Undo() {
 		t.Fatal("edit was not undoable")
 	}
 	tt.Frame()
-	if a.dirtyRequests.PeekHas(r.key()) || a.problemCount() != 0 || dialogReads != 0 {
+	if a.dirtyRequests.PeekHas(r.key()) || a.problemCount() != 0 || trace.scans != 0 {
 		t.Fatal("undo did not settle only the edited document")
 	}
 	step(tt)
-	if dialogReads == 0 {
+	if trace.syncs == 0 {
 		t.Fatal("workspace commands stopped reaching dialog bindings")
 	}
 }

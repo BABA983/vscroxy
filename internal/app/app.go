@@ -1011,6 +1011,7 @@ type app struct {
 	varsDeleteOpen    bool
 	varsDeleteName    string
 	varsComplete      variableCompletion
+	completionState   *ui.Signal[variableCompletion]
 	variableHandles   map[*string]*variableInput
 
 	breakOn   bool
@@ -2593,11 +2594,7 @@ func (a *app) windowContent() {
 		return 0
 	}).Get, uikit.ToastsAbove)
 	a.commandPalette()
-	// Dialog launchers follow commands and worker results, not typing in
-	// the document underneath them. Their own handlers still publish fully.
-	a.updates.mountingDialogs = true
 	a.windowDialogs(t)
-	a.updates.mountingDialogs = false
 	// Settle changes made while building the window.
 	c.Post(changed)
 }
@@ -2699,6 +2696,7 @@ func (a *app) windowDialogs(t *ui.Theme) {
 
 func (a *app) settleRequestEdit(d *requestDocument) {
 	a.builds++
+	a.publishCompletion()
 	a.syncDocumentProblems(d, false, nil)
 	dirty := a.syncRequestTab(a.tabsGroup(), d)
 	if d.savedKey != "" {
@@ -2718,6 +2716,7 @@ func (a *app) settleWorkspace() {
 	a.syncCaptureSelection(c)
 	a.syncWorkspaceEditors()
 	a.checkpointWorkspace()
+	a.publishCompletion()
 }
 
 func (a *app) syncWindow(c *ui.Context) {
@@ -3752,7 +3751,7 @@ func (a *app) collectionsPane(t *ui.Theme) {
 					if query != "" {
 						folds = make(collectionFolds)
 					}
-					state := observeValue(a.collectionTreeState)
+					state := derive(a.collectionTreeState)
 					ui.DynamicOn(func() collectionTreeInput {
 						in := state.Get()
 						in.folds = a.collectionFoldKey(folds)

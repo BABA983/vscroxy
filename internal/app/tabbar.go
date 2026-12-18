@@ -39,6 +39,9 @@ func (a *app) tabBar(t *ui.Theme) {
 			}
 			if id.kind == pageRequest {
 				if d := a.documentForTab(id); d != nil {
+					if d.tabState != nil {
+						d.tabState.Get()
+					}
 					item.Method = cmp.Or(d.protocol, d.composeMethod)
 				}
 			} else {

@@ -394,6 +394,10 @@ func (a *app) collectionTreeState() collectionTreeInput {
 	var b strings.Builder
 	for _, d := range a.documents {
 		if d.savedKey == "" {
+			d.observeMethod().Get()
+			if d.usesCaptureName() || strings.TrimSpace(a.requestQuery) != "" {
+				d.observeURL().Get()
+			}
 			fmt.Fprintf(&b, "d:%d:%t:%s:%s;", d.id, d == a.requestDocument, d.title(), cmp.Or(d.protocol, d.composeMethod))
 			if strings.TrimSpace(a.requestQuery) != "" {
 				b.WriteString(d.composeURL)
