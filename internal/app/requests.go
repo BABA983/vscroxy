@@ -174,22 +174,16 @@ type requestDocument struct {
 	downloadAfterSend bool
 	// sendFailure is the last send's error, classified for the response
 	// pane's explanation and its certificate or Console actions.
-	sendFailure *sendFailure
-	sendDetails bool
-	sentRun     string
-	// bodyEditor is the raw request body's editor. bodyFor is the text it
-	// last held, so an import or a restored draft resets it while typing
-	// never does. The scripts use the same reader, each with its own state.
+	sendFailure                 *sendFailure
+	sendDetails                 bool
+	sentRun                     string
 	bodyEditor                  *editor.State
-	bodyFor                     string
 	bodyText, preText, postText *ui.Signal[string]
 	// bodyRead is how the Body view reads the draft's bytes: 0 edits them,
 	// the rest are the read-only representations draftBodyFormats lists.
 	bodyRead     int
 	preEditor    *editor.State
-	preFor       string
 	postEditor   *editor.State
-	postFor      string
 	composeTests []request.TestResult
 	// checksFilter is which kinds of check the Checks tab lists. It resets to
 	// All on every send and is never saved.
@@ -566,9 +560,7 @@ func (d *requestDocument) load(a *app, r savedRequest, key string) {
 	// flows nor distinct saved assets may share editor history. replaceDraft
 	// edits the same resource, even when it has no saved key yet.
 	if key == "" || key != d.savedKey {
-		d.bodyEditor, d.bodyFor = nil, ""
-		d.preEditor, d.preFor = nil, ""
-		d.postEditor, d.postFor = nil, ""
+		d.bodyEditor, d.preEditor, d.postEditor = nil, nil, nil
 		d.queryEditor, d.queryFor = nil, ""
 		d.varsEditor, d.varsFor = nil, ""
 		d.bulkEditor, d.bulkFor = nil, ""

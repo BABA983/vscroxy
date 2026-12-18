@@ -120,11 +120,11 @@ func variableDocumentField(d *requestDocument, code string) (variableFieldRef, b
 	case problemFieldURL:
 		return plain(&d.composeURL)
 	case problemFieldBody:
-		return variableFieldRef{&d.composeBody, d.bodyEditor, &d.bodyFor}, true
+		return variableFieldRef{text: &d.composeBody, state: d.bodyEditor}, true
 	case problemFieldPre:
-		return variableFieldRef{&d.composePre, d.preEditor, &d.preFor}, true
+		return variableFieldRef{text: &d.composePre, state: d.preEditor}, true
 	case problemFieldPost:
-		return variableFieldRef{&d.composePost, d.postEditor, &d.postFor}, true
+		return variableFieldRef{text: &d.composePost, state: d.postEditor}, true
 	case problemFieldHeaderRaw:
 		return variableFieldRef{&d.composeHeaders, d.bulkEditor, &d.bulkFor}, true
 	}

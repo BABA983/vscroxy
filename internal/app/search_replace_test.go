@@ -213,7 +213,7 @@ func TestSearchReplaceKeepsDraftEditsUnsaved(t *testing.T) {
 	d := a.requestDocument
 	buffer := editor.NewBuffer("// my note\ntoken tokenId\ntoken\n")
 	d.bodyEditor = &editor.State{Buffer: buffer}
-	d.composeBody, d.bodyFor = buffer.String(), buffer.String()
+	d.composeBody = buffer.String()
 
 	results := prepareSearch(t, a, "token", "scope")
 	if len(results) != 2 {
@@ -248,7 +248,7 @@ func TestSearchReplaceWritesCleanDraftField(t *testing.T) {
 	d := a.requestDocument
 	buffer := editor.NewBuffer("token tokenId\ntoken\n")
 	d.bodyEditor = &editor.State{Buffer: buffer}
-	d.composeBody, d.bodyFor = buffer.String(), buffer.String()
+	d.composeBody = buffer.String()
 	if d.dirty() {
 		t.Fatal("the fixture draft is unexpectedly dirty")
 	}

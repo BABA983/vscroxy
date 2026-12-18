@@ -50,13 +50,15 @@ func TestSearchReplaceDocumentEndings(t *testing.T) {
 					t.Fatal(err)
 				}
 				original := tc.text
+				var body ui.Reader[string]
 				if mode != "closed" {
 					a.openSaved(first.key())
 					if mode == "dirty" {
 						original += "local"
 					}
-					a.composeBody, a.bodyFor = original, original
+					a.composeBody = original
 					a.bodyEditor = &editor.State{Buffer: editor.NewBuffer(original)}
+					body = a.bodyTextField().observe()
 				}
 				const replacement = "新\r\n行"
 				results := prepareSearch(t, a, "needle", replacement)
@@ -69,8 +71,8 @@ func TestSearchReplaceDocumentEndings(t *testing.T) {
 				want := strings.ReplaceAll(original, "needle", replacement)
 				if mode != "closed" {
 					buf := a.bodyEditor.Buffer
-					if a.composeBody != want || a.bodyFor != want || documentText(buf) != want || a.dirty() != (mode == "dirty") {
-						t.Fatalf("wrong draft: %q", a.composeBody)
+					if a.composeBody != want || body.Get() != want || documentText(buf) != want || a.dirty() != (mode == "dirty") {
+						t.Fatalf("draft %q, signal %q, buffer %q, want %q", a.composeBody, body.Get(), documentText(buf), want)
 					}
 					if !buf.Undo() || documentText(buf) != original || !buf.Redo() || documentText(buf) != want {
 						t.Fatal("not a single reversible step")
@@ -93,7 +95,7 @@ func TestSearchReplaceRejectsInvalidBatch(t *testing.T) {
 			a, first := searchReplaceFixture(t)
 			a.openSaved(first.key())
 			const text = "猫\r\nneedle\rneedle"
-			a.composeBody, a.bodyFor = text, text
+			a.composeBody = text
 			a.bodyEditor = &editor.State{Buffer: editor.NewBuffer(text)}
 			a.globals = map[string]string{"value": "needle"}
 			prepareSearch(t, a, "needle", "changed")
@@ -289,7 +291,7 @@ func TestSearchReplaceJoinsCRLF(t *testing.T) {
 	a, first := searchReplaceFixture(t)
 	a.openSaved(first.key())
 	const original = "猫\rneedle\n😀"
-	a.composeBody, a.bodyFor = original, original
+	a.composeBody = original
 	buf := editor.NewBuffer(original)
 	a.bodyEditor = &editor.State{Buffer: buf}
 	prepareSearch(t, a, "needle", "")

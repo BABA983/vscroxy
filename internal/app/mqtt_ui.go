@@ -750,6 +750,12 @@ func (a *app) mqttResponse(t *ui.Theme, d *requestDocument) {
 			uikit.Body(locales.MqttMessages()).Style(style.SingleLine(true))
 		})
 		ui.Show(observeValue(func() bool { return u.session != nil }), func() {
+			// Lifecycle updates arrive via the workspace, incoming messages via
+			// the local signal. Clone the timeline once for all three readers.
+			snapshot := projection(func() mqttSnapshot {
+				u.messages.Get()
+				return u.session.snapshot()
+			}, nil)
 			ui.Show(observeValue(func() bool { return u.problem != "" }).Get, func() {
 				uikit.ErrorText(observeField(&u.problem).Get).Style(style.MaxHeight(55), style.Padding(0, t.Space(uikit.SpaceL)))
 			})
@@ -761,41 +767,36 @@ func (a *app) mqttResponse(t *ui.Theme, d *requestDocument) {
 					}
 				})
 				uikit.Input(query).Placeholder(locales.SearchTopicPayloadOrProperties()).Label(locales.SearchMqttMessages()).Style(style.Grow(1), style.MinWidth(0))
-				uikit.Meta(derive(func() string {
-					u.messages.Get()
+				uikit.Meta(ui.NewMemo(func() string {
+					s := snapshot.Get()
 					if u.session == nil {
 						return ""
 					}
-					snapshot := u.session.snapshot()
-					return locales.RetainedPreview3(len(snapshot.events), snapshot.evicted, snapshot.dropped)
+					return locales.RetainedPreview3(len(s.events), s.evicted, s.dropped)
 				}).Get).Style(style.SingleLine(true))
 			})
 			// The timeline and the filter are read on every tick; the list is
 			// made again only when what it shows changed, and the search field
 			// above it keeps its focus while the person types.
 			type mqttTimeline struct {
-				generation int
+				session    *mqttSession
+				generation uint64
 				count      int
 				evicted    int
 				dropped    int
 				query      string
 			}
-			shape := derive(func() mqttTimeline {
-				u.messages.Get()
-				timeline := mqttTimeline{generation: int(u.fuzzyGen), query: u.query}
-				if u.session != nil {
-					snapshot := u.session.snapshot()
-					timeline.count, timeline.evicted, timeline.dropped = len(snapshot.events), snapshot.evicted, snapshot.dropped
-				}
-				return timeline
+			shape := ui.NewMemo(func() mqttTimeline {
+				s := snapshot.Get()
+				return mqttTimeline{session: u.session, generation: u.fuzzyGen, query: u.query,
+					count: len(s.events), evicted: s.evicted, dropped: s.dropped}
 			})
 
 			ui.DynamicOn(shape.Get, func(shape mqttTimeline) {
-				if u.session == nil {
+				if shape.session == nil {
 					return
 				}
-				snapshot := u.session.snapshot()
-				events, _ := filterMQTTEvents(a, u, snapshot.events, u.query)
+				events, _ := filterMQTTEvents(a, u, snapshot.Peek().events, shape.query)
 				if len(events) == 0 {
 					if strings.TrimSpace(u.query) != "" {
 						uikit.EmptyState(locales.NoMatchingMqttMessages(), locales.ChangeTheSearchOrWait2(), nil)

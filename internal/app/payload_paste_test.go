@@ -151,7 +151,7 @@ func TestProtocolPasteVerbatim(t *testing.T) {
 				case locales.MqttLastWillPayload():
 					mqttPayloadEditor(&d.mqttConfig.Will.Payload, &u.willPayloadEditor, &u.willPayloadFor, field, &d.mqttConfig.Will.Type, 140)
 				default:
-					jsonPayload(&d.composeBody, &d.bodyEditor, &d.bodyFor, field)
+					jsonPayloadEditor(d.bodyTextField().editor(field, "json"))
 				}
 			}, 800, 600)
 			tt.Frame()

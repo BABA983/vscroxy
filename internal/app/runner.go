@@ -174,7 +174,7 @@ func cloneRunnerInputs(in runnerInputs) runnerInputs {
 // a rerun puts its row in each step's context instead.
 type runPlan struct {
 	requests                []savedRequest
-	steps                   []runner.Step
+	retryData               []map[string]string // one per request on failed-only reruns
 	inputs                  runnerInputs
 	data                    []map[string]string
 	iterations, delayMillis int
@@ -300,18 +300,16 @@ func (a *app) startRunner() {
 		return
 	}
 	var requests []savedRequest
-	var steps []runner.Step
 	for _, step := range r.steps {
 		if step.enabled {
 			requests = append(requests, step.request)
-			steps = append(steps, runner.Step{Request: step.request.Request, Context: a.sendContext(step.request.Request)})
 		}
 	}
 	if len(requests) == 0 {
 		r.status = locales.ChooseSavedRequest()
 		return
 	}
-	a.startRun(runPlan{requests: requests, steps: steps,
+	a.startRun(runPlan{requests: requests,
 		inputs: runnerInputs{environment: a.activeEnv, vars: a.activeVars(),
 			initial: maps.Clone(a.activeEnvironment().Vars), data: r.data},
 		data: r.data, iterations: n, delayMillis: delay, stopOnFailure: r.stopOnFailure})
@@ -342,16 +340,12 @@ func (a *app) rerunFailedRequests() {
 		if step < 0 {
 			continue
 		}
-		req := r.steps[step].request
-		in := a.sendContext(req.Request)
-		in.Environment, in.EnvironmentInitial = plan.inputs.environment, maps.Clone(plan.inputs.initial)
-		if row.dataRow != nil {
-			in.Data = maps.Clone(row.dataRow)
-		} else if row.iteration >= 1 && row.iteration <= len(plan.inputs.data) {
-			in.Data = maps.Clone(plan.inputs.data[row.iteration-1])
+		data := row.dataRow
+		if data == nil && row.iteration >= 1 && row.iteration <= len(plan.inputs.data) {
+			data = plan.inputs.data[row.iteration-1]
 		}
-		plan.requests = append(plan.requests, req)
-		plan.steps = append(plan.steps, runner.Step{Request: req.Request, Context: in})
+		plan.requests = append(plan.requests, r.steps[step].request)
+		plan.retryData = append(plan.retryData, data)
 	}
 	if len(plan.requests) == 0 {
 		r.status = locales.ChooseSavedRequest()
@@ -360,9 +354,23 @@ func (a *app) rerunFailedRequests() {
 	a.startRun(plan)
 }
 
+func (a *app) runnerSteps(plan runPlan) []runner.Step {
+	resolve := a.runResolver()
+	steps := make([]runner.Step, len(plan.requests))
+	for i, req := range plan.requests {
+		in := a.requestContext(req.Request, resolve)
+		in.Environment, in.EnvironmentInitial = plan.inputs.environment, maps.Clone(plan.inputs.initial)
+		if plan.retryData != nil {
+			in.Data = maps.Clone(plan.retryData[i])
+		}
+		steps[i] = runner.Step{Request: req.Request, Context: in}
+	}
+	return steps
+}
+
 // startRun owns the shared lifecycle of a full run and a failed-only rerun.
-// plan.requests[index] and plan.steps[index] always describe the same send.
 func (a *app) startRun(plan runPlan) {
+	steps := a.runnerSteps(plan)
 	r := &a.runner
 	ctx, cancel := context.WithCancel(context.Background())
 	r.cancel, r.running, r.cancelled = cancel, true, false
@@ -380,14 +388,10 @@ func (a *app) startRun(plan runPlan) {
 	events := make(chan runnerEvent, 16)
 	r.events = events
 	wake := a.runnerProgress(events)
-	for i := range plan.steps {
-		plan.steps[i].Context.Environment = plan.inputs.environment
-		plan.steps[i].Context.EnvironmentInitial = maps.Clone(plan.inputs.initial)
-	}
 	vars, srv, env := maps.Clone(plan.inputs.vars), a.srv, plan.inputs.environment
 	jar := a.requestCookies()
 	release := a.sleep.holdRun()
-	applog.For("runner").Debug("collection run started", "requests", len(plan.steps), "iterations", plan.iterations)
+	applog.For("runner").Debug("collection run started", "requests", len(steps), "iterations", plan.iterations)
 	go guarded(func() {
 		// Completion changes commands and report history even if an earlier
 		// progress callback has already drained the last row and the close.
@@ -397,11 +401,11 @@ func (a *app) startRun(plan runPlan) {
 		defer release()
 		opts := runner.Options{Iterations: plan.iterations, Delay: time.Duration(plan.delayMillis) * time.Millisecond,
 			StopOnFailure: plan.stopOnFailure, Data: plan.data, Vars: vars, Cookies: jar}
-		outcome.summary, outcome.err = runner.Run(ctx, srv, plan.steps, opts, func(result runner.Result) error {
+		outcome.summary, outcome.err = runner.Run(ctx, srv, steps, opts, func(result runner.Result) error {
 			req, got := plan.requests[result.Index], result.Execution
 			record := snapshotExperiment(0, req, env, got)
 			record.RunKey = result.RunKey
-			dataRow := maps.Clone(plan.steps[result.Index].Context.Data)
+			dataRow := maps.Clone(steps[result.Index].Context.Data)
 			if len(plan.data) > 0 {
 				// The runner repeats the final row beyond the file's end.
 				dataRow = maps.Clone(plan.data[min(result.Iteration, len(plan.data))-1])

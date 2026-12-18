@@ -62,6 +62,7 @@ type mqttSession struct {
 	notify        func()
 	messages      func()
 	changedSignal chan struct{} // test hook: pulsed whenever the session state changes
+	snapshotCount *int          // test hook: timeline copies, guarded by mu
 	state         string
 	problem       string
 	finished      bool
@@ -105,6 +106,9 @@ func (s *mqttSession) snapshot() mqttSnapshot {
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	if s.snapshotCount != nil {
+		*s.snapshotCount++
+	}
 	dropped := s.dropped
 	if s.conn != nil {
 		if total := s.conn.Dropped(); total > s.connDropped {

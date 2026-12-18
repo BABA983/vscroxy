@@ -8,21 +8,21 @@ import (
 // A request owns each buffer even while its pane is hidden. Resolve these
 // references on demand so a reopened copy never writes through the old one.
 type requestText struct {
-	document   *requestDocument
-	text, seen *string
-	state      **editor.State
-	read       **ui.Signal[string]
+	document *requestDocument
+	text     *string
+	state    **editor.State
+	read     **ui.Signal[string]
 }
 
 func (d *requestDocument) bodyTextField() requestText {
-	return requestText{d, &d.composeBody, &d.bodyFor, &d.bodyEditor, &d.bodyText}
+	return requestText{d, &d.composeBody, &d.bodyEditor, &d.bodyText}
 }
 
 func (d *requestDocument) scriptText(post bool) requestText {
 	if post {
-		return requestText{d, &d.composePost, &d.postFor, &d.postEditor, &d.postText}
+		return requestText{d, &d.composePost, &d.postEditor, &d.postText}
 	}
-	return requestText{d, &d.composePre, &d.preFor, &d.preEditor, &d.preText}
+	return requestText{d, &d.composePre, &d.preEditor, &d.preText}
 }
 
 func (f requestText) observe() ui.Reader[string] {
@@ -42,7 +42,6 @@ func (f requestText) replace(value string) {
 }
 
 func (f requestText) commit(value string) {
-	*f.seen = value
 	if *f.text == value {
 		return
 	}
@@ -59,7 +58,6 @@ func (f requestText) editor(label, language string) *editor.State {
 			buf.SetLanguage(editor.LanguageNamed(language))
 		}
 		*f.state = &editor.State{Buffer: buf, NoScrollPastEnd: true, SoftWrap: true, Label: label}
-		*f.seen = *f.text
 	}
 	st := *f.state
 	ui.Watch(st.Version, func(_, _ uint64) {

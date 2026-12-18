@@ -11,6 +11,50 @@ import (
 	"github.com/baba983/vscroxy/locales"
 )
 
+func TestRunnerStepsShareLibraryNotSendContext(t *testing.T) {
+	for _, mode := range []string{"full", "failed-only"} {
+		t.Run(mode, func(t *testing.T) {
+			a := vaultApp(t, &fakeCredentials{keys: map[string][]byte{}})
+			a.requests = []savedRequest{{Name: "first", Collection: "A"},
+				{Name: "second", Collection: "B", Auth: request.Auth{Type: request.AuthInherit}, Headers: "X-Key: {{vault:key}}"}}
+			a.folders = []request.Folder{{Path: "A", Variables: []request.Variable{{Name: "version", Initial: "before"}}},
+				{Path: "B", Auth: request.Auth{Type: request.AuthOAuth2}}}
+			a.certificates.RootCAs = []string{"root.pem"}
+			plan := runPlan{requests: a.requests, inputs: runnerInputs{environment: "original"}}
+			if mode == "failed-only" {
+				plan.retryData = []map[string]string{{"id": "1"}, {"id": "2"}}
+			}
+			steps := a.runnerSteps(plan)
+			first, second := steps[0].Context, steps[1].Context
+			if first.Vault != nil || second.Vault == nil || !a.oauthTokens.loaded || second.Tokens != &a.tokens {
+				t.Fatal("second step did not independently prepare vault and inherited OAuth")
+			}
+			first.Certificates.RootCAs[0] = "changed"
+			if second.Certificates.RootCAs[0] != "root.pem" || a.certificates.RootCAs[0] != "root.pem" {
+				t.Fatal("certificate settings were shared")
+			}
+			if second.Environment != "original" || mode == "failed-only" && second.Data["id"] != "2" {
+				t.Fatal("lost run inputs")
+			}
+			// runResolver clones each folder's variables. Resolving the same
+			// callee must return that very same clone, not merely equal values.
+			a.folders[0].Variables[0].Initial = "after"
+			var shared *request.Variable
+			for _, step := range steps {
+				callee, err := step.Context.Resolve("first")
+				if err != nil {
+					t.Fatal(err)
+				}
+				v := &callee.Folders[0].Variables[0]
+				if v.Initial != "before" || shared != nil && v != shared {
+					t.Fatal("steps did not resolve against one frozen library")
+				}
+				shared = v
+			}
+		})
+	}
+}
+
 // A failed attempt has one reason, in the order Error, Checks failed, HTTP
 // error. A pass has none, and a 500 with a failing check is still a check
 // failure; an execution error wins over both.

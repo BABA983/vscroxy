@@ -47,6 +47,14 @@ func TestWorkspaceSubscriptions(t *testing.T) {
 			localWriter := local || name == "attachVariables" || filepath.Base(path) == "request_text.go"
 			for node := range ast.Preorder(fn) {
 				switch n := node.(type) {
+				case *ast.RangeStmt, *ast.ForStmt:
+					if filepath.Base(path) == "runner.go" {
+						for child := range ast.Preorder(n) {
+							if call, ok := child.(*ast.CallExpr); ok && (astName(call.Fun) == "sendContext" || astName(call.Fun) == "runResolver") {
+								t.Errorf("%s: share one request library snapshot across runner steps", files.Position(call.Pos()))
+							}
+						}
+					}
 				case *ast.AssignStmt:
 					for _, lhs := range n.Lhs {
 						field, ok := lhs.(*ast.SelectorExpr)
@@ -91,7 +99,7 @@ func TestWorkspaceSubscriptions(t *testing.T) {
 							}
 						}
 					}
-					if call == "runResolver" && name != "sendContext" && name != "loadRunnerSteps" && name != "controlRunSteps" {
+					if call == "runResolver" && name != "sendContext" && name != "runnerSteps" && name != "loadRunnerSteps" && name != "controlRunSteps" {
 						t.Errorf("%s: only execution entry points may snapshot the request library", files.Position(n.Pos()))
 					}
 					// Example edits still commit plain document fields for the tab strip.

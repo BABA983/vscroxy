@@ -126,7 +126,6 @@ func TestRenameInBodyEditorKeepsUndo(t *testing.T) {
 		t.Fatal("no fixes for the body marker")
 	}
 	d.bodyEditor = nil
-	d.bodyFor = ""
 	tt := newTester(t, a.view, 1280, 800)
 	tt.Frame()
 	if d.bodyEditor == nil {

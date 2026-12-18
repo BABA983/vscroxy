@@ -190,7 +190,6 @@ func TestUnicodeIntegrationScreenshots(t *testing.T) {
 			a.addDocument(r, "draft:unicode")
 			d := a.requestDocument
 			d.composeTab, d.composeBody = composeTabBody, strings.ReplaceAll(r.Body, `\u200b`, "\u200b")
-			d.bodyFor = ""
 			tt := newTester(t, a.view, 1280, 800)
 			setLocale(t, tt, "en-US")
 			tt.SetScale(2)

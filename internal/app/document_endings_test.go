@@ -39,12 +39,13 @@ func TestDocumentEndingsHTTP(t *testing.T) {
 	d := a.newDocument(savedRequest{ID: "first", Name: "First", Method: "POST", Body: lf}, "")
 	tt := newTester(t, func() { a.requestBodyText(d) }, 640, 360)
 	tt.Frame()
+	body := d.bodyTextField().observe()
 	check := func(want string) {
 		t.Helper()
 		step(tt)
 		tt.Frame()
-		if d.value().Body != want || d.bodyFor != want || documentText(d.bodyEditor.Buffer) != want {
-			t.Fatalf("draft %q, seen %q, buffer %q, want %q", d.composeBody, d.bodyFor, documentText(d.bodyEditor.Buffer), want)
+		if d.value().Body != want || body.Get() != want || documentText(d.bodyEditor.Buffer) != want {
+			t.Fatalf("draft %q, signal %q, buffer %q, want %q", d.value().Body, body.Get(), documentText(d.bodyEditor.Buffer), want)
 		}
 	}
 	for _, next := range []string{crlf, lf, "猫\r\n🙂\ré\n\n"} {

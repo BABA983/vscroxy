@@ -306,6 +306,9 @@ func TestMQTTMessageBurstUpdatesOnlyTimeline(t *testing.T) {
 	tt.Frame()
 	step(tt)
 	a.updates.trace = &updateTrace{}
+	s.mu.Lock()
+	s.snapshotCount = new(int)
+	s.mu.Unlock()
 	for _, name := range []string{"first", "second"} {
 		s.mu.Lock()
 		s.recordLocked(mqttEvent{direction: "In", name: name})
@@ -313,9 +316,37 @@ func TestMQTTMessageBurstUpdatesOnlyTimeline(t *testing.T) {
 		s.signal(s.messages)
 	}
 	tt.Frame()
-	events := s.snapshot().events
-	if !tt.HasText(locales.RetainedPreview3(len(events), 0, 0)) || a.updates.trace.scans != 0 {
+	s.mu.Lock()
+	copies, count := *s.snapshotCount, len(s.events)
+	s.mu.Unlock()
+	if copies != 1 {
+		t.Fatalf("timeline made %d snapshots for one burst, want 1", copies)
+	}
+	if !tt.HasText(locales.RetainedPreview3(count, 0, 0)) || a.updates.trace.scans != 0 {
 		t.Fatalf("message count stale or workspace scanned: %+v", a.updates.trace)
+	}
+}
+
+func TestMQTTTimelineRefreshesFilterAndReplacementSession(t *testing.T) {
+	a := workspaceApp()
+	a.addDocument(savedRequest{Protocol: "MQTT", URL: "mqtt://example.test"}, "")
+	u := a.requestDocument.mqttState()
+	u.session = &mqttSession{}
+	u.session.recordLocked(mqttEvent{direction: "In", name: "first"})
+	tt := newTester(t, a.view, 1280, 800)
+	tt.Frame()
+	u.query = "replacement"
+	step(tt)
+	if !tt.HasText(locales.NoMatchingMqttMessages()) {
+		t.Fatal("filter change did not refresh the timeline")
+	}
+	// The replacement has the same event count and sequence numbers.
+	u.session = &mqttSession{}
+	u.session.recordLocked(mqttEvent{direction: "In", name: "replacement"})
+	u.fuzzyGen++
+	step(tt)
+	if tt.HasText(locales.NoMatchingMqttMessages()) || !tt.HasText(locales.RetainedPreview3(1, 0, 0)) {
+		t.Fatal("timeline retained filtered results from the previous session")
 	}
 }
 
