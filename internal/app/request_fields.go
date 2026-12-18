@@ -476,6 +476,12 @@ func (a *app) requestFieldsEditor(rows *[]request.Field, opts fieldsOptions, nou
 		// The rows are made again when one is added or removed: a cell keeps
 		// the field it edits while the count is the same.
 		ui.DynamicOn(observeValue(func() int { return len(*rows) }).Get, func(int) {
+			// Header help reads the same value as its cell, even for disabled
+			// rows that never appear in the serialized header block.
+			values := make([]*ui.Signal[string], len(*rows))
+			for i := range *rows {
+				values[i] = inputText(&(*rows)[i].Value)
+			}
 			columns := []uikit.KeyValueColumn{
 				{
 					Width: uikit.HeightControl,
@@ -517,7 +523,8 @@ func (a *app) requestFieldsEditor(rows *[]request.Field, opts fieldsOptions, nou
 							if opts.header {
 								headers = append(headers, headerCompletion{kind: completeHeaderName})
 							}
-							sig, in, el := a.gridField(keyName, &r.Name, locales.Key(), locales.KeyOfRow(noun, row-auto+1), opts.collection, false, opts.onChange, headers...)
+							sig := inputText(&r.Name)
+							in, el := a.gridField(sig, keyName, &r.Name, locales.Key(), locales.KeyOfRow(noun, row-auto+1), opts.collection, false, opts.onChange, headers...)
 							if opts.focus != nil {
 								if f := opts.focus(keyName); f != nil {
 									el.Ref(f)
@@ -526,12 +533,9 @@ func (a *app) requestFieldsEditor(rows *[]request.Field, opts fieldsOptions, nou
 							field := uikit.TruncatedCell(in, sig.Get, false, t.Space(uikit.GridCellPadding), style.Palette.Background)
 							cellBorder(t, cell, field, false, false)
 							if opts.header {
-								ui.DynamicOn(derive(func() [2]string {
-									if d := a.requestDocument; d != nil && d.headerText != nil {
-										d.headerText.Get()
-									}
-									return [2]string{r.Name, r.Value}
-								}).Get, func(pair [2]string) {
+								ui.DynamicOn(func() [2]string {
+									return [2]string{sig.Get(), values[row-auto].Get()}
+								}, func(pair [2]string) {
 									if headerDoc(pair[0]) != "" {
 										info := ui.Icon(lucide.Info()).Style(style.Width(uikit.IconInline), style.Height(uikit.IconInline), style.MarginEnd(t.Space(uikit.SpaceS)), style.TextColor(style.Palette.TextMuted))
 										headerContext{request: true}.tip(info, pair[0], pair[1])
@@ -571,7 +575,8 @@ func (a *app) requestFieldsEditor(rows *[]request.Field, opts fieldsOptions, nou
 							if opts.header {
 								headers = append(headers, headerCompletion{kind: completeHeaderValue, header: &r.Name})
 							}
-							sig, in, el := a.gridField(valueKey, &r.Value, locales.Value(), locales.ValueOfRow(noun, row-auto+1), opts.collection, masked(), opts.onChange, headers...)
+							sig := values[row-auto]
+							in, el := a.gridField(sig, valueKey, &r.Value, locales.Value(), locales.ValueOfRow(noun, row-auto+1), opts.collection, masked(), opts.onChange, headers...)
 							if opts.focus != nil {
 								if f := opts.focus(valueKey); f != nil {
 									el.Ref(f)
@@ -662,7 +667,8 @@ func (a *app) requestFieldsEditor(rows *[]request.Field, opts fieldsOptions, nou
 						r := &(*rows)[row-auto]
 						ui.Row().Style(style.Width(style.Fill), style.Height(style.Fill), style.Align(style.Center), style.Gap(t.Space(uikit.SpaceXS))).Children(func() {
 							key := fieldsKey(opts, noun, "content-type", row-auto+1)
-							sig, in, el := a.gridField(key, &r.ContentType, locales.Auto(), locales.ContentTypeOfRow(noun, row-auto+1), opts.collection, false, opts.onChange)
+							sig := inputText(&r.ContentType)
+							in, el := a.gridField(sig, key, &r.ContentType, locales.Auto(), locales.ContentTypeOfRow(noun, row-auto+1), opts.collection, false, opts.onChange)
 							if opts.focus != nil {
 								if f := opts.focus(key); f != nil {
 									el.Ref(f)
@@ -687,7 +693,8 @@ func (a *app) requestFieldsEditor(rows *[]request.Field, opts fieldsOptions, nou
 						r := &(*rows)[row-auto]
 						ui.Row().Style(style.Width(style.Fill), style.Height(style.Fill), style.Align(style.Center), style.Gap(t.Space(uikit.SpaceXS))).Children(func() {
 							key := fieldsKey(opts, noun, "description", row-auto+1)
-							sig, in, el := a.gridField(key, &r.Description, locales.Description(), locales.DescriptionOfRow(noun, row-auto+1), opts.collection, false, opts.onChange)
+							sig := inputText(&r.Description)
+							in, el := a.gridField(sig, key, &r.Description, locales.Description(), locales.DescriptionOfRow(noun, row-auto+1), opts.collection, false, opts.onChange)
 							if opts.focus != nil {
 								if f := opts.focus(key); f != nil {
 									el.Ref(f)
@@ -758,10 +765,15 @@ func (a *app) placeholderInput(key string, value *string, placeholder, label, co
 	return uikit.FieldFace(el)
 }
 
-// gridField builds a table cell's input with the variables' help, and returns
-// its signal, the text input and the element the cell truncates and outlines.
-func (a *app) gridField(key string, value *string, placeholder, label, collection string, mask bool, commit func(), headers ...headerCompletion) (*ui.Signal[string], *ui.TextInputElement, ui.Element) {
-	sig := observeField(value)
+// OnChange commits synchronously. An external reset can restore the initial
+// value without an intervening workspace sync, so compare to the live input.
+func inputText(value *string) *ui.Signal[string] {
+	sig := ui.NewSignal(*value)
+	onModelChange(func() { sig.Set(*value) })
+	return sig
+}
+
+func (a *app) gridField(sig *ui.Signal[string], key string, value *string, placeholder, label, collection string, mask bool, commit func(), headers ...headerCompletion) (*ui.TextInputElement, ui.Element) {
 	in := uikit.GridInput(sig).Placeholder(placeholder)
 	var header *headerCompletion
 	if len(headers) > 0 {
@@ -769,7 +781,7 @@ func (a *app) gridField(key string, value *string, placeholder, label, collectio
 	}
 	el := in.Label(label)
 	a.attachVariables(in, sig, key, value, collection, mask, header, commit)
-	return sig, in, el
+	return in, el
 }
 
 // cellBorder lights the grid cell around a focused input, so the outline
@@ -1346,7 +1358,7 @@ func (a *app) authFieldRows(auth *request.Auth, collection string, asapExpiryTex
 		document = d
 	}
 	textField := func(value *string, placeholder, label string, mask bool) ui.Element {
-		sig := observeField(value)
+		sig := inputText(value)
 		in := uikit.InputControl(sig).Placeholder(placeholder).Password(mask)
 		el := in.Label(label)
 		// Hawk's User controls the shape of its form, not just the draft.

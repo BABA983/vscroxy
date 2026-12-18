@@ -138,6 +138,56 @@ func TestDocumentAndInspectorSubscriptionLifetime(t *testing.T) {
 	}
 }
 
+func TestURLInputUpdatesCommandsWithoutWorkspaceRefresh(t *testing.T) {
+	a := workspaceApp()
+	a.menu()
+	a.openCompose()
+	tt := newTester(t, a.view, 1280, 800)
+	tt.Frame()
+	if err := tt.Click(locales.Url()); err != nil {
+		t.Fatal(err)
+	}
+	step(tt)
+	a.updates.trace = &updateTrace{}
+	for _, host := range []bool{false, true, false} {
+		url := "https://"
+		if host {
+			url += "example.test"
+		}
+		tt.Key(ui.Cmd, ui.KeyA)
+		tt.Type(url)
+		tt.Frame()
+		for _, id := range []string{"request.send", "request.send-download"} {
+			if item := a.workbench.menuItems[id]; item == nil || item.IsEnabled() != host {
+				t.Fatalf("%s did not follow host availability %t", id, host)
+			}
+		}
+		if tt.HasText(locales.StartFrom()) == host || !tt.Focused(locales.Url()) || a.updates.trace.menuScans != 0 || a.updates.trace.scans != 0 {
+			t.Fatalf("URL edit lost focus, left stale templates or scanned: %+v", a.updates.trace)
+		}
+	}
+}
+
+func TestParameterSaveBeforeNextFrame(t *testing.T) {
+	a := libraryApp(t)
+	a.addDocument(savedRequest{Name: "Search", Method: "GET", URL: "https://example.test/?q=old#top"}, "")
+	a.composeTab = composeTabParams
+	tt := newTester(t, a.view, 1280, 800)
+	tt.Frame()
+	if err := tt.Click(locales.ValueOfRow(locales.Parameter(), 1)); err != nil {
+		t.Fatal(err)
+	}
+	tt.Key(ui.Cmd, ui.KeyA)
+	tt.Type("new")
+	if !a.saveDocument(a.requestDocument) || a.dirty() {
+		t.Fatal("saving the current edit did not establish a new baseline")
+	}
+	rows, _, _, err := loadLibrary(a.library.root)
+	if err != nil || len(rows) != 1 || rows[0].URL != "https://example.test/?q=new#top" {
+		t.Fatalf("saved parameter did not match the input: %v", err)
+	}
+}
+
 func TestParameterEditBudget(t *testing.T) {
 	a := workspaceApp()
 	a.menu()

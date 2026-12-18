@@ -389,7 +389,9 @@ func (a *app) startRun(plan runPlan) {
 	release := a.sleep.holdRun()
 	applog.For("runner").Debug("collection run started", "requests", len(plan.steps), "iterations", plan.iterations)
 	go guarded(func() {
-		defer wake()
+		// Completion changes commands and report history even if an earlier
+		// progress callback has already drained the last row and the close.
+		defer a.workerReady(runnerReady)
 		defer close(events)
 		defer cancel()
 		defer release()
@@ -471,8 +473,8 @@ func (a *app) runnerProgress(events chan runnerEvent) func() {
 	})
 }
 
-// A completed run, shared variable writes and visible history affect other
-// surfaces. Ordinary progress belongs only to the results pane.
+// drainRunner reports whether progress needs a workspace update. Completion
+// has its own wakeup; ordinary progress belongs only to the results pane.
 func (a *app) drainRunner() bool {
 	r := &a.runner
 	workspace := false
@@ -494,7 +496,7 @@ func (a *app) drainRunner() bool {
 					r.status = locales.FinishedStatus()
 				}
 				a.finishRunner()
-				return true
+				return false
 			}
 			r.completed++
 			for _, f := range a.flows {

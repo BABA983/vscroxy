@@ -38,11 +38,13 @@ func TestWorkspaceSubscriptions(t *testing.T) {
 				"collectionTreeState", "collectionFoldKey", "settleRequestEdit", "inheritance", "generatedHeaders", "isWebSocket",
 				"setURL", "setMethod", "observeURL", "observeMethod", "acceptSaved", "requestVariablesPanel",
 				"setAuthType", "syncQueryRows", "commitQueryRows", "setFormFields", "commitFormFields",
+				"syncRequestMenu", "menuInputs", "publishCompletion", "syncFieldCompletion", "progressWake",
 				"loadHeaders", "commitHeaderRows", "commitHeaderBlock", "requestCommands", "sendSplitButton", "documentActions",
 				"observeSend", "publishSend", "bodyFindBar", "bottomPanelView", "toggleConsole", "openProblems",
 				"togglePanelSize", "panelSpace", "panelLeft", "panelRight", "panelHeight":
 				local = true
 			}
+			localWriter := local || name == "attachVariables" || filepath.Base(path) == "request_text.go"
 			for node := range ast.Preorder(fn) {
 				switch n := node.(type) {
 				case *ast.AssignStmt:
@@ -78,16 +80,27 @@ func TestWorkspaceSubscriptions(t *testing.T) {
 					}
 					t.Errorf("%s: %s should subscribe to its own inputs", files.Position(n.Pos()), name)
 				case *ast.CallExpr:
-					if astName(n.Fun) == "runResolver" && name != "sendContext" && name != "loadRunnerSteps" && name != "controlRunSteps" {
+					call := astName(n.Fun)
+					if localWriter {
+						switch call {
+						case "nativeMenuActions", "matchingActions", "commandSnapshot", "publish", "settleWorkspace":
+							t.Errorf("%s: %s must not dispatch workspace or menu work via %s", files.Position(n.Pos()), name, call)
+						case "refreshNativeMenu":
+							if name != "syncRequestMenu" {
+								t.Errorf("%s: let syncRequestMenu handle focus changes", files.Position(n.Pos()))
+							}
+						}
+					}
+					if call == "runResolver" && name != "sendContext" && name != "loadRunnerSteps" && name != "controlRunSteps" {
 						t.Errorf("%s: only execution entry points may snapshot the request library", files.Position(n.Pos()))
 					}
 					// Example edits still commit plain document fields for the tab strip.
-					if local && name != "exampleEditorBody" && astName(n.Fun) == "changed" {
+					if localWriter && name != "exampleEditorBody" && call == "changed" {
 						t.Errorf("%s: publish the affected resource directly", files.Position(n.Pos()))
 					}
 					if local {
-						switch astName(n.Fun) {
-						case "derive", "bindField", "observeField", "observeValue", "invalidate", "projection", "onModelChange", "collectionValues", "settleWorkspace", "applyFilter":
+						switch call {
+						case "derive", "bindField", "observeField", "observeValue", "invalidate", "projection", "onModelChange", "collectionValues", "applyFilter":
 							t.Errorf("%s: keep %s independent of workspace refresh", files.Position(n.Pos()), name)
 						}
 					}

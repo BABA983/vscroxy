@@ -96,6 +96,7 @@ type requestDocument struct {
 	authKind         *ui.Signal[string]
 	headerText       *ui.Signal[string]
 	tabState         *ui.Signal[requestTabState]
+	startAvailable   *ui.Signal[bool]
 	sentDiff         *ui.Signal[bool]
 	variableChanges  *ui.Signal[struct{}]
 	formChanges      *ui.Signal[struct{}]
@@ -1330,7 +1331,14 @@ func (a *app) requestRenameModal(t *ui.Theme) {
 func (a *app) requestDocumentActions(t *ui.Theme, d *requestDocument) ui.Element {
 	return ui.Row().Key(d.id).Style(style.NoShrink(true), style.Gap(t.Space(uikit.SpaceXS)), style.Align(style.Center)).Children(func() {
 		// Keep the URL field stationary as the first edit hides the templates.
-		ui.Show(derive(func() bool { return a.composeStartAvailable(d) }), func() {
+		start := ui.NewSignal(a.composeStartAvailable(d))
+		d.startAvailable = start
+		ui.OnCleanup(func() {
+			if d.startAvailable == start {
+				d.startAvailable = nil
+			}
+		})
+		ui.Show(start.Get, func() {
 			a.startFromMenu(t, d)
 		})
 		if d.sourceAPI != "" {
@@ -2914,10 +2922,14 @@ func (a *app) requestResponsePane(t *ui.Theme, d *requestDocument, width float32
 				uikit.Caption(label).Style(style.SingleLine(true), style.MinWidth(0), style.Ellipsis("…"))
 			})
 			attempt.OnClick(act(func() { d.lastAttemptOpen = !d.lastAttemptOpen }))
-			if d.sentDiff == nil {
-				d.sentDiff = ui.NewSignal(d.changedSinceSend())
-			}
-			ui.Show(d.sentDiff.Get, func() {
+			diff := ui.NewSignal(d.changedSinceSend())
+			d.sentDiff = diff
+			ui.OnCleanup(func() {
+				if d.sentDiff == diff {
+					d.sentDiff = nil
+				}
+			})
+			ui.Show(diff.Get, func() {
 				uikit.Caption(locales.DraftChangedNotSent()).Style(style.TextColor(style.Palette.Warning))
 			}, func() {
 				if !d.composeWaiting {

@@ -28,6 +28,7 @@ func (d *requestDocument) detachedCopy() *requestDocument {
 	snapshot.sendCancel = nil
 	snapshot.sendRead = nil
 	snapshot.urlText, snapshot.methodText = nil, nil
+	snapshot.startAvailable = nil
 	snapshot.headerText, snapshot.tabState, snapshot.sentDiff = nil, nil, nil
 	snapshot.bodyText, snapshot.preText, snapshot.postText = nil, nil, nil
 	snapshot.authKind, snapshot.formChanges, snapshot.queryChanges = nil, nil, nil

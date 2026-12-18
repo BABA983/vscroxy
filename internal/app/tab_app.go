@@ -79,6 +79,9 @@ func (a *app) syncRequestTab(g *tabGroup, d *requestDocument) bool {
 	} else {
 		d.tabState.Set(state)
 	}
+	if d.startAvailable != nil {
+		d.startAvailable.Set(a.composeStartAvailable(d))
+	}
 	if d.sentDiff != nil && d.sentSet {
 		d.sentDiff.Set(d.changedSinceSend())
 	}
