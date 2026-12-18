@@ -155,6 +155,60 @@ func TestGRPCReflectCertificateFailureClearsLoading(t *testing.T) {
 	t.Fatal("reflect action missing")
 }
 
+func TestGRPCQuitJoinsDiscoveryAndUnary(t *testing.T) {
+	path, _, _, _ := grpcFixture(t)
+	for _, name := range []string{"reflection", "unary"} {
+		t.Run(name, func(t *testing.T) {
+			// Stall the HTTP/2 handshake until the client cancels.
+			listener, err := net.ListenTCP("tcp", &net.TCPAddr{IP: net.IPv4(127, 0, 0, 1)})
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer listener.Close()
+			endpoint := "http://" + listener.Addr().String()
+			a := libraryApp(t)
+			a.addDocument(savedRequest{Protocol: "gRPC", URL: endpoint, Body: `"first"`, GRPC: request.GRPCConfig{Method: "/demo.Echo/Unary"}}, "")
+			d := a.requestDocument
+			g := d.grpcState()
+			g.source = path
+			a.loadGRPCSchema(d, false, false)
+			awaitChan(t, g.loadingDone, "schema import did not finish")
+			a.drainGRPC()
+			if g.schema == nil {
+				t.Fatalf("schema import failed: %s", g.problem)
+			}
+
+			var done <-chan struct{}
+			if name == "reflection" {
+				a.loadGRPCSchema(d, true, false)
+				done = g.loadingDone
+			} else {
+				a.sendGRPC(d)
+				done = d.sendDone
+			}
+			if err := listener.SetDeadline(time.Now().Add(5 * time.Second)); err != nil {
+				t.Fatal(err)
+			}
+			conn, err := listener.Accept()
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer conn.Close()
+			select {
+			case <-done:
+				t.Fatal("worker reported completion while the call was blocked")
+			default:
+			}
+			a.stopDocuments()
+			select {
+			case <-done:
+			default:
+				t.Fatal("quit returned before the worker finished")
+			}
+		})
+	}
+}
+
 func TestGRPCDocumentImportReflectionCallsAndPersistence(t *testing.T) {
 	path, _, _, endpoint := grpcFixture(t)
 	a := libraryApp(t)

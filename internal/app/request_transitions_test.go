@@ -114,6 +114,37 @@ func TestQueuedSendAfterCaptureSelection(t *testing.T) {
 	}
 }
 
+func TestQuitJoinsSendAfterReopen(t *testing.T) {
+	started, release := make(chan struct{}), make(chan struct{})
+	s := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		close(started)
+		<-release
+	}))
+	defer s.Close()
+	defer close(release)
+	a := workspaceApp()
+	a.srv = requestProxy(t)
+	d := openCleanTab(a, "Slow", s.URL)
+	if !a.sendComposed() {
+		t.Fatal("send did not start")
+	}
+	awaitChan(t, started, "request never started")
+	done := d.sendDone
+	a.closeDocument(d)
+	if !slices.Contains(a.closingWorkers, (<-chan struct{})(done)) {
+		t.Fatal("closed tab lost its send worker")
+	}
+	if !a.reopenClosedDocument() || a.requestDocument == d || a.requestDocument.sendDone != nil || a.requestDocument.composeWaiting {
+		t.Fatal("reopened tab inherited a pending send")
+	}
+	a.stopDocuments()
+	select {
+	case <-done:
+	default:
+		t.Fatal("quit returned before the closed tab's send finished")
+	}
+}
+
 func TestPasteCurlRetiresInflightSend(t *testing.T) {
 	started, release := make(chan struct{}), make(chan struct{})
 	s := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

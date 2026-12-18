@@ -6368,13 +6368,15 @@ func (a *app) sendComposed() bool {
 	} else {
 		ctx, cancel = context.WithCancel(context.Background())
 	}
-	d.sendCancel = cancel
+	done := make(chan struct{})
+	d.sendCancel, d.sendDone = cancel, done
 	ctx = request.WithRunKey(ctx, runKey)
 	if r.Checks != (request.Checks{}) {
 		d.responseTab = resViewTests
 	}
 	d.publishSend()
 	go guarded(func() {
+		defer close(done)
 		defer cancel()
 		got := r.Execute(ctx, srv, in, vars, jar)
 		result := requestResult{document: d, run: runKey, environment: env, summary: runSummary(got), outcome: executionOutcome(got), err: got.Err, response: got.Response, tests: got.Tests, replies: got.Replies, exchanges: got.WebSocket, console: got.Console, varsBefore: vars, vars: got.Vars, writes: got.Writes}

@@ -166,6 +166,7 @@ type requestDocument struct {
 	composeResult     string
 	composeWaiting    bool
 	sendCancel        context.CancelFunc
+	sendDone          chan struct{}
 	sendCancelling    bool
 	sendOutcome       string
 	sendRead          *mountedRequestSend

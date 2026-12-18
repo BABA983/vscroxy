@@ -31,11 +31,14 @@ func (a *app) stopDocumentWorkers(d *requestDocument) {
 			a.closingWorkers = append(a.closingWorkers, done)
 		}
 	}
+	track(d.sendDone)
+	d.sendDone = nil
 	if g := d.graphqlUI; g != nil {
 		track(g.loadingDone)
 		d.stopGraphQL()
 	}
 	if u := d.grpcUI; u != nil {
+		track(u.loadingDone)
 		u.stop()
 		if u.session != nil {
 			track(u.session.done)

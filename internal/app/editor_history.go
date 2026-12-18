@@ -25,7 +25,7 @@ type closedDocument struct {
 func (d *requestDocument) detachedCopy() *requestDocument {
 	snapshot := *d
 	snapshot.composeWaiting, snapshot.sendCancelling = false, false
-	snapshot.sendCancel = nil
+	snapshot.sendCancel, snapshot.sendDone = nil, nil
 	snapshot.sendRead = nil
 	snapshot.urlText, snapshot.methodText = nil, nil
 	snapshot.startAvailable = nil
@@ -34,6 +34,7 @@ func (d *requestDocument) detachedCopy() *requestDocument {
 	snapshot.authKind, snapshot.formChanges, snapshot.queryChanges = nil, nil, nil
 	snapshot.variableChanges = nil
 	snapshot.formFields, snapshot.queryRows = slices.Clone(d.formFields), slices.Clone(d.queryRows)
+	snapshot.queryBeforeURL = slices.Clone(d.queryBeforeURL)
 	snapshot.structured = structuredInspector{}
 	snapshot.grpcUI, snapshot.graphqlUI = nil, nil
 	snapshot.socketIOUI, snapshot.mqttUI, snapshot.mcpUI = nil, nil, nil

@@ -31,6 +31,7 @@ type grpcDocument struct {
 	loaded                 bool
 	source, roots, problem string
 	loading                chan grpcSchemaResult
+	loadingDone            chan struct{}
 	cancelImport           context.CancelFunc
 	session                *grpcSession
 	// recorded is the session whose summary History already holds.
@@ -125,7 +126,8 @@ func (a *app) loadGRPCSchema(d *requestDocument, reflect, saved bool) {
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	g.cancelImport = cancel
 	answers := make(chan grpcSchemaResult, 1)
-	g.loading = answers
+	done := make(chan struct{})
+	g.loading, g.loadingDone = answers, done
 	source, data := strings.TrimSpace(g.source), d.grpcConfig.Schema
 	var roots []string
 	for line := range strings.SplitSeq(g.roots, "\n") {
@@ -134,6 +136,7 @@ func (a *app) loadGRPCSchema(d *requestDocument, reflect, saved bool) {
 		}
 	}
 	go guarded(func() {
+		defer close(done)
 		defer cancel()
 		var schema *protoSchema
 		var err error
@@ -601,9 +604,11 @@ func (a *app) sendUnaryGRPC(d *requestDocument) {
 	runKey := uuid.New().String()
 	d.sentRun = runKey
 	ctx, cancel := context.WithTimeout(context.Background(), time.Duration(seconds)*time.Second)
-	d.sendCancel = cancel
+	done := make(chan struct{})
+	d.sendCancel, d.sendDone = cancel, done
 	g.problem, g.unary = "", true
 	go guarded(func() {
+		defer close(done)
 		defer cancel()
 		got := r.Execute(ctx, srv, in, vars, jar)
 		result := requestResult{document: d, run: runKey, environment: env, summary: runSummary(got), outcome: executionOutcome(got), err: got.Err,
