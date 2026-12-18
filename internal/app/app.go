@@ -405,6 +405,7 @@ type app struct {
 	// collectionOpen keeps each saved collection's section open or shut,
 	// by name, the empty name for the requests outside one.
 	collectionOpen collectionFolds
+	dirtyRequests  *ui.Set[string]
 	// exampleOpen keeps a saved request's Examples branch open, by request
 	// key. It is session-only.
 	exampleOpen map[string]*ui.Signal[bool]
@@ -2461,6 +2462,7 @@ func (a *app) view() {
 func (a *app) windowContent() {
 	c := ui.Current()
 	a.workbench.resizing = ui.NewSignal(false)
+	a.dirtyRequests = ui.NewSet[string]()
 	a.uiContext.Store(c)
 	a.updates.mount(a)
 	ui.OnCleanup(func() { a.uiContext.CompareAndSwap(c, nil) })
@@ -3701,33 +3703,42 @@ func (a *app) collectionsPane(t *ui.Theme) {
 			a.collectionsHeadingActions()
 		})
 		ui.ScrollView().Style(style.Grow(1), style.MinHeight(0)).Children(func() {
-			empty := derive(func() bool {
+			empty := observeValue(func() bool {
 				return len(a.requests) == 0 && len(a.folders) == 0 && len(a.documents) == 0 && strings.TrimSpace(a.requestQuery) == ""
 			})
 
 			// The contracts the search keeps, in the same tree beside the
 			// saved requests.
-			hits := collectionValues(func() []fuzzyListHit {
-				query := strings.TrimSpace(a.requestQuery)
-				return a.fuzzyList(query, "collections-contracts", strconv.Itoa(len(a.apis))+":"+strconv.Itoa(a.requestGen), len(a.apis), func(i int) fuzzyListItem {
+			query := observeValue(func() string { return strings.TrimSpace(a.requestQuery) })
+			contracts := observeValue(func() string {
+				var key strings.Builder
+				for _, d := range a.apis {
+					fmt.Fprintf(&key, "%s\x00%s\x00", d.spec.ID, d.title())
+				}
+				return key.String()
+			})
+			hits := ui.NewMemoFunc(func() []fuzzyListHit {
+				return a.fuzzyList(query.Get(), "collections-contracts", contracts.Get(), len(a.apis), func(i int) fuzzyListItem {
 					return fuzzyListItem{label: a.apis[i].title()}
 				}, false)
-			})
+			}, nil).Get
 			ui.Show(empty, func() {
 				nav = nil
 				a.collectionsEmptyState(t)
 			}, func() {
 				// Search results start expanded and can be folded independently.
-				ui.DynamicOn(derive(func() string { return strings.TrimSpace(a.requestQuery) }).Get, func(query string) {
+				ui.DynamicOn(query.Get, func(query string) {
 					folds := a.collectionOpen
 					if query != "" {
 						folds = make(collectionFolds)
 					}
-					type treeInput struct {
-						key       string
-						contracts int
-					}
-					ui.DynamicOn(derive(func() treeInput { return treeInput{a.collectionTreeKey(folds), len(hits())} }).Get, func(in treeInput) {
+					state := observeValue(a.collectionTreeState)
+					ui.DynamicOn(func() collectionTreeInput {
+						in := state.Get()
+						in.folds = a.collectionFoldKey(folds)
+						in.contracts = len(hits())
+						return in
+					}, func(in collectionTreeInput) {
 						nav = a.collectionTreeRows(in.contracts, folds)
 					})
 				})

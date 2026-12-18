@@ -62,7 +62,7 @@ func requestTabDescriptor(d *requestDocument) tab {
 }
 
 // syncRequestTab writes the document's current label and flags into its tab.
-func (a *app) syncRequestTab(g *tabGroup, d *requestDocument) {
+func (a *app) syncRequestTab(g *tabGroup, d *requestDocument) bool {
 	id := requestTabID(d)
 	g.setTitle(id, d.title())
 	dirty := d.dirty()
@@ -78,6 +78,7 @@ func (a *app) syncRequestTab(g *tabGroup, d *requestDocument) {
 	if d.composeWaiting || d.composeResult != "" {
 		g.keep(id)
 	}
+	return dirty
 }
 
 // syncDocumentOrder keeps documents in the strip's visual order. The tab is
@@ -402,11 +403,14 @@ func (a *app) syncTabs() {
 		a.openPageTab(pageLive, tabOpen{})
 	}
 
+	var dirty []string
 	for _, e := range g.tabs() {
 		switch e.kind {
 		case pageRequest:
 			if d := a.documentForTab(e.id()); d != nil {
-				a.syncRequestTab(g, d)
+				if a.syncRequestTab(g, d) && d.savedKey != "" {
+					dirty = append(dirty, d.savedKey)
+				}
 			}
 		case pageAPI:
 			// A contract is named by its document, which a save renames.
@@ -414,6 +418,9 @@ func (a *app) syncTabs() {
 				g.setTitle(e.id(), d.title())
 			}
 		}
+	}
+	if a.dirtyRequests != nil {
+		a.dirtyRequests.Replace(dirty...)
 	}
 	a.syncDocumentOrder()
 	a.applyActiveTab()

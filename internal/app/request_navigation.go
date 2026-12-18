@@ -382,23 +382,16 @@ func exampleNavID(key, id string) string {
 	return "example:" + key + "/" + id
 }
 
-// collectionTreeKey changes when the tree's rows do. A name being typed in
-// the rename field is not part of it: that field must keep the focus.
-func (a *app) collectionTreeKey(folds collectionFolds) string {
+type collectionTreeInput struct {
+	generation, reveal, contracts int
+	page                          page
+	choice, rename, drafts, folds string
+}
+
+// Saved rows change with the library generation. Only unsaved documents
+// contribute labels outside the library; the rename input owns its text.
+func (a *app) collectionTreeState() collectionTreeInput {
 	var b strings.Builder
-	fmt.Fprintf(&b, "%s|%d|%d|%s|%t|%s|", strings.TrimSpace(a.requestQuery), a.requestGen, a.page, a.requestChoice, a.windowBehind, a.folderRename.path)
-	fmt.Fprintf(&b, "%d:%d|", a.treeRevealGen, len(a.apis))
-	// Implicit intermediate folders have no settings row of their own.
-	for _, name := range a.collectionPaths() {
-		fmt.Fprintf(&b, "c:%s:%t;", name, folds.shown(name).Get())
-	}
-	for _, r := range a.requests {
-		open := ""
-		if len(r.Examples) > 0 {
-			open = strconv.FormatBool(a.exampleShown(r.key()).Get())
-		}
-		fmt.Fprintf(&b, "r:%s:%s:%s:%s:%d:%s;", r.key(), r.Name, r.Collection, cmp.Or(r.Protocol, r.Method), len(r.Examples), open)
-	}
 	for _, d := range a.documents {
 		if d.savedKey == "" {
 			fmt.Fprintf(&b, "d:%d:%t:%s:%s;", d.id, d == a.requestDocument, d.title(), cmp.Or(d.protocol, d.composeMethod))
@@ -407,7 +400,21 @@ func (a *app) collectionTreeKey(folds collectionFolds) string {
 			}
 		}
 	}
-	fmt.Fprintf(&b, "u:%t", folds.shown(unsavedGroup).Get())
+	return collectionTreeInput{generation: a.requestGen, reveal: a.treeRevealGen, page: a.page, choice: a.requestChoice, rename: a.folderRename.path, drafts: b.String()}
+}
+
+func (a *app) collectionFoldKey(folds collectionFolds) string {
+	var b strings.Builder
+	for _, name := range a.collectionPaths() {
+		b.WriteString(strconv.FormatBool(folds.shown(name).Get()))
+	}
+	for i := range a.requests {
+		r := &a.requests[i]
+		if len(r.Examples) > 0 {
+			b.WriteString(strconv.FormatBool(a.exampleShown(r.key()).Get()))
+		}
+	}
+	b.WriteString(strconv.FormatBool(folds.shown(unsavedGroup).Get()))
 	return b.String()
 }
 
@@ -682,15 +689,8 @@ func (a *app) collectionTreeRows(contracts int, folds collectionFolds) *treeNav 
 						methodCell(method, a.treeMethodSlot())
 						fuzzyListBody(r.Name, requestMatch).Style(s.SingleLine(true), s.Grow(1))
 					})
-					// The dot follows the edited state per tick, not the
-					// tree's structural key: editing a request does not
-					// rebuild the tree, so a captured flag would leave
-					// the dot absent (or stale) until the next fold.
-					ui.Show(derive(func() bool {
-						return slices.ContainsFunc(a.documents, func(d *requestDocument) bool { return d.savedKey == r.key() && d.dirty() })
-					}).Get,
-
-						unsavedDot)
+					key := r.key()
+					ui.Show(func() bool { return a.dirtyRequests.Has(key) }, unsavedDot)
 					if chosen {
 						// The row being edited reserves the action slot in its
 						// flow: the name ends at an ellipsis before ⋯, and the
