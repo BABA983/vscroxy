@@ -834,23 +834,25 @@ func (v *captureViews) applyFilter(a *app) {
 // the body condition, and a fast condition that changes does not show the
 // rows the body rules out for a frame.
 func (v *captureViews) narrow(a *app) {
-	v.narrowView(a, v.activeView())
+	a.visible = v.narrowView(a, v.activeView(), a.visible)
+	v.rows = len(a.visible)
 }
 
-func (v *captureViews) narrowView(a *app, view *captureView) {
+// narrowView filters candidates in place. An annotation supplies just the
+// edited rows, sharing the full pass's cache and outstanding reads.
+func (v *captureViews) narrowView(a *app, view *captureView, rows []int) []int {
 	if view == nil || strings.TrimSpace(view.body) == "" {
 		v.stopViewSearch(view)
-		v.rows = len(a.visible)
-		return
+		return rows
 	}
 	body := view.body
 	if view.cache.query != body {
 		v.stopViewSearch(view)
 		view.cache = bodyCache{query: body, matches: make(map[int]bool), errs: make(map[int]string)}
 	}
-	kept := a.visible[:0]
+	kept := rows[:0]
 	var jobs []bodyJob
-	for _, at := range a.visible {
+	for _, at := range rows {
 		f := a.flows[at]
 		if view.any {
 			if matched, _ := a.matchesContent(f); matched {
@@ -869,9 +871,8 @@ func (v *captureViews) narrowView(a *app, view *captureView) {
 		}
 		jobs = append(jobs, bodyJobOf(f))
 	}
-	a.visible = kept
-	v.rows = len(a.visible)
 	v.startSearch(a, view, body, jobs)
+	return kept
 }
 
 // drain applies the answers the body readers have come back with, on the UI
@@ -903,6 +904,10 @@ func (v *captureViews) drain(a *app) {
 	}
 	for _, view := range ready {
 		v.rebuildOne(a, view)
+	}
+	if len(ready) > 0 {
+		// A borrowed group's count must not trigger a focused rebuild in sync.
+		v.rows = len(a.visible)
 	}
 }
 

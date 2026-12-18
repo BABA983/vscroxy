@@ -115,6 +115,7 @@ func (a *app) editAnnotations(rows []int, edit annotationEdit) int {
 				a.views.withView(a, view, func() { a.updateAnnotationOrder(change) })
 			}
 		}
+		a.views.rows = len(a.visible)
 	}
 	for _, i := range change.rows {
 		a.publishCaptureRow(&a.flows[i])
@@ -132,39 +133,6 @@ func (a *app) updateAnnotationOrder(change annotationChange) {
 	if !filter && !reorder {
 		return
 	}
-	if filter && strings.TrimSpace(a.views.bodyFilter()) != "" {
-		a.applyFilterRows()
-		return
-	}
-	// The common single edit moves only integer positions. Keep both backing
-	// arrays and binary-search the insertion point in mergeRows.
-	if len(change.rows) == 1 {
-		i := change.rows[0]
-		old := slices.Index(a.activityRows, i)
-		keep := old >= 0
-		if filter {
-			keep = a.shows(&a.flows[i], a.captureSearch())
-		}
-		if old < 0 && !keep {
-			return
-		}
-		if old >= 0 {
-			a.activityRows = slices.Delete(a.activityRows, old, old+1)
-			if at := slices.Index(a.visible, i); at >= 0 {
-				a.visible = slices.Delete(a.visible, at, at+1)
-			}
-		}
-		var fresh []int
-		if keep {
-			fresh = []int{i}
-		}
-		a.mergeVisibleRows(fresh)
-		return
-	}
-	moved := make(map[int]bool, len(change.rows))
-	for _, i := range change.rows {
-		moved[i] = true
-	}
 	var fresh []int
 	if filter {
 		match := a.captureSearch()
@@ -173,6 +141,31 @@ func (a *app) updateAnnotationOrder(change annotationChange) {
 				fresh = append(fresh, i)
 			}
 		}
+		fresh = a.views.narrowView(a, a.views.activeView(), fresh)
+	}
+	// The common single edit moves only integer positions. Keep both backing
+	// arrays and binary-search the insertion point in mergeRows.
+	if len(change.rows) == 1 {
+		i := change.rows[0]
+		old := slices.Index(a.activityRows, i)
+		if old < 0 && len(fresh) == 0 {
+			return
+		}
+		if old >= 0 {
+			if !filter {
+				fresh = []int{i}
+			}
+			a.activityRows = slices.Delete(a.activityRows, old, old+1)
+			if at := slices.Index(a.visible, i); at >= 0 {
+				a.visible = slices.Delete(a.visible, at, at+1)
+			}
+		}
+		a.mergeVisibleRows(fresh)
+		return
+	}
+	moved := make(map[int]bool, len(change.rows))
+	for _, i := range change.rows {
+		moved[i] = true
 	}
 	before := len(a.activityRows)
 	a.activityRows = slices.DeleteFunc(a.activityRows, func(i int) bool {
