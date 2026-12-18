@@ -294,9 +294,15 @@ func sourceOf(name string, vars, data, inherited, sources map[string]string, wri
 // scope as a send would see them before its pre-request scripts.
 func (r Request) ResolveVariables(in Context, vars map[string]string, written map[string]bool) []ResolvedVariable {
 	r.Auth, _ = in.InheritAuth(r.Auth)
+	return in.ResolveNames(r.Variables(), vars, written)
+}
+
+// ResolveNames updates values and sources after a scope change without
+// scanning the unchanged request body for references again.
+func (in Context) ResolveNames(names []string, vars map[string]string, written map[string]bool) []ResolvedVariable {
 	inherited, sources := in.inherited()
 	var rows []ResolvedVariable
-	for _, name := range r.Variables() {
+	for _, name := range names {
 		row := ResolvedVariable{Name: name, Source: sourceOf(name, vars, in.Data, inherited, sources, written)}
 		switch row.Source {
 		case "":

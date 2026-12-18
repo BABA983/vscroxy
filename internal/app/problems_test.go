@@ -237,8 +237,13 @@ func TestProblemScopeDependencies(t *testing.T) {
 	check(1, "Second")
 	delete(a.folderCurrent["Shop"], "bearer")
 	check(2, "Second")
+	a.globals["token"] = ""
+	check(2)
 	delete(a.envs[0].Vars, "token")
 	check(2, "First")
+	if rows := a.documentVariables(a.documents[0]); len(rows) != 1 || rows[0].Source != "Global" || rows[0].Missing {
+		t.Fatal("same-value scope change left stale variable provenance")
+	}
 	delete(a.globals, "token")
 	check(3, "First")
 }

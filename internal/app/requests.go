@@ -285,6 +285,18 @@ func (r *savedRequest) cloneEditorRows() {
 }
 
 func (d *requestDocument) value() savedRequest {
+	r := d.readRequest()
+	r.Form = slices.Clone(r.Form)
+	r.Settings = r.Settings.Clone()
+	r.Examples = slices.Clone(r.Examples)
+	r.TokenSources = slices.Clone(r.TokenSources)
+	r.cloneEditorRows()
+	return r
+}
+
+// readRequest borrows editor rows for synchronous comparisons. Use value
+// for anything retained beyond the read, including the saved baseline.
+func (d *requestDocument) readRequest() savedRequest {
 	r := savedRequest{
 		ID: d.assetID, Source: d.origin,
 		Name: d.composeName, Collection: d.composeCollection,
@@ -292,11 +304,11 @@ func (d *requestDocument) value() savedRequest {
 		QueryDescriptions: queryDescriptionsFor(d.composeURL, d.queryRows), Headers: d.composeHeaders,
 		Protocol: d.protocol, GRPC: d.grpcConfig, WebSocket: d.webSocketConfig(), SocketIO: d.socketIOConfig, MQTT: d.mqttConfig, MCP: d.mcpConfig,
 		Body: d.composeBody, Pre: d.composePre, Post: d.composePost,
-		Auth: d.auth, BodyMode: d.bodyMode, BodyFile: d.bodyFile, Form: slices.Clone(d.formFields),
+		Auth: d.auth, BodyMode: d.bodyMode, BodyFile: d.bodyFile, Form: d.formFields,
 		GraphQL: d.graphql,
-		Checks:  d.checks, Settings: d.settings.Clone(), HeaderList: headerRowsKept(d.headerRows),
+		Checks:  d.checks, Settings: d.settings, HeaderList: headerRowsKept(d.headerRows),
 		Description: d.description,
-		Examples:    slices.Clone(d.examples), TokenSources: slices.Clone(d.tokenSources),
+		Examples:    d.examples, TokenSources: d.tokenSources,
 	}
 	if len(d.headerRows) > 0 {
 		r.Headers = headerRowsText(d.headerRows)
@@ -307,7 +319,6 @@ func (d *requestDocument) value() savedRequest {
 	if r.BodyMode == "Raw" {
 		r.BodyMode = ""
 	}
-	r.cloneEditorRows()
 	return r
 }
 
@@ -324,7 +335,8 @@ func (d *requestDocument) changedSinceSend() bool {
 	if d.textDiffers(&d.sent) {
 		return true
 	}
-	draft := d.draft()
+	draft := d.readRequest()
+	draft.Examples = nil
 	draft.ID, draft.Name = d.sent.ID, d.sent.Name
 	return !reflect.DeepEqual(draft, d.sent)
 }
@@ -338,7 +350,7 @@ func (d *requestDocument) textDiffers(r *savedRequest) bool {
 }
 
 func (d *requestDocument) dirty() bool {
-	return d.textDiffers(&d.baseline) || !reflect.DeepEqual(d.value(), d.baseline)
+	return d.textDiffers(&d.baseline) || !reflect.DeepEqual(d.readRequest(), d.baseline)
 }
 
 func (d *requestDocument) matchesDraft(key string) bool {
@@ -1402,16 +1414,16 @@ func (a *app) documentActions(d *requestDocument) []action {
 
 func (a *app) requestVariablesPanel(t *ui.Theme, d *requestDocument) {
 	urlText := d.observeURL()
+	body := d.bodyTextField().observe()
 	if d.formChanges == nil {
 		d.formChanges = ui.NewSignal(struct{}{})
 	}
 	missing := derive(func() int {
 		urlText.Get()
+		body.Get()
 		d.formChanges.Get()
-		r := d.value()
-		rows := r.ResolveVariables(a.inheritance(r.Collection), a.activeVars(), nil)
 		n := 0
-		for _, row := range rows {
+		for _, row := range a.documentVariables(d) {
 			if row.Missing || row.Source == "Missing" {
 				n++
 			}

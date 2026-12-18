@@ -66,13 +66,8 @@ type problemDocument struct {
 	input problemInputKey
 	// Keep both defined and missing references: either can change on a
 	// scope edit. An empty value is distinct from an absent name.
-	variables []problemVariable
+	variables []request.ResolvedVariable
 	auth      request.Auth
-}
-
-type problemVariable struct {
-	name, value string
-	defined     bool
 }
 
 // variablesResolver is the seam the contract test counts. The default calls
@@ -390,16 +385,14 @@ func (s *problemScopes) update(a *app) bool {
 	return changed
 }
 
-func (p *problemDocument) scopeMatches(auth request.Auth, values map[string]string) bool {
-	if auth != p.auth {
-		return false
+// The sidebar and missing-variable chip share the diagnostics pass. A local
+// edit may precede that pass, or the document may be a detached preview.
+func (a *app) documentVariables(d *requestDocument) []request.ResolvedVariable {
+	if p := a.problems.docKeys[problemResource(d)]; p != nil && p.input.matches(d) {
+		return p.variables
 	}
-	for _, ref := range p.variables {
-		if value, ok := values[ref.name]; ok != ref.defined || value != ref.value {
-			return false
-		}
-	}
-	return true
+	r := d.value()
+	return r.ResolveVariables(a.inheritance(r.Collection), a.activeVars(), nil)
 }
 
 // syncProblems recomputes the variable markers only when one of their inputs
@@ -410,11 +403,7 @@ func (a *app) syncProblems() {
 	documents := a.problemDocuments()
 	scopes := &a.problems.scopes
 	variablesChanged := len(documents) > 0 && scopes.update(a)
-	type scope struct {
-		in     request.Context
-		values map[string]string
-	}
-	byCollection := make(map[string]scope)
+	byCollection := make(map[string]request.Context)
 	live := make(map[string]bool, len(documents))
 	for _, d := range documents {
 		resource := problemResource(d)
@@ -430,30 +419,33 @@ func (a *app) syncProblems() {
 		}
 		// ResolveVariables needs just the folder chain and globals, not
 		// inheritance's full snapshot of every saved script and request.
-		s, ok := byCollection[d.composeCollection]
+		in, ok := byCollection[d.composeCollection]
 		if !ok {
-			s.in = request.Context{Globals: scopes.globals, Folders: request.Chain(scopes.folders, d.composeCollection)}
-			for i := range s.in.Folders {
-				f := &s.in.Folders[i]
+			in = request.Context{Globals: scopes.globals, Folders: request.Chain(scopes.folders, d.composeCollection)}
+			for i := range in.Folders {
+				f := &in.Folders[i]
 				f.Variables = a.folderVariables(f.Path, f.Variables)
 			}
-			s.values = s.in.Values(scopes.env)
-			byCollection[d.composeCollection] = s
+			byCollection[d.composeCollection] = in
 		}
-		auth, _ := s.in.InheritAuth(d.auth)
-		if unchanged && previous.scopeMatches(auth, s.values) {
-			continue
+		auth, _ := in.InheritAuth(d.auth)
+		if unchanged && previous.auth == auth {
+			names := make([]string, len(previous.variables))
+			for i, row := range previous.variables {
+				names[i] = row.Name
+			}
+			if slices.Equal(previous.variables, in.ResolveNames(names, scopes.env, nil)) {
+				continue
+			}
 		}
 		if !unchanged && d.sentSet && d.sentSourceChanged() {
 			a.clearSendProblemMarkers(d)
 		}
 		r := d.value()
-		rows := a.problems.resolveVariables(r, s.in, scopes.env)
-		next := &problemDocument{auth: auth, variables: make([]problemVariable, 0, len(rows))}
+		rows := a.problems.resolveVariables(r, in, scopes.env)
+		next := &problemDocument{auth: auth, variables: rows}
 		var list []markers.Marker
 		for _, row := range rows {
-			value, defined := s.values[row.Name]
-			next.variables = append(next.variables, problemVariable{row.Name, value, defined})
 			if !row.Missing {
 				continue
 			}

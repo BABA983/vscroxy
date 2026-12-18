@@ -201,10 +201,9 @@ func (a *app) rightSidebarVariablesKey() string {
 	if d == nil {
 		return ""
 	}
-	r := d.value()
-	set := a.variableHintSet(r.Collection)
+	set := a.variableHintSet(d.composeCollection)
 	var b strings.Builder
-	for _, row := range r.ResolveVariables(a.inheritance(r.Collection), a.activeVars(), nil) {
+	for _, row := range a.documentVariables(d) {
 		value, _ := a.hintValueText(set, row.Name, row.Value)
 		hint, _ := set.hint(row.Name)
 		fmt.Fprintf(&b, "%s\x00%s\x00", hint.source(), hint.Overridden)
@@ -254,10 +253,8 @@ func (a *app) rightSidebarVariables(t *ui.Theme) {
 	if d == nil {
 		return
 	}
-	r := d.value()
-	in := a.inheritance(r.Collection)
-	set := a.variableHintSet(r.Collection)
-	rows := r.ResolveVariables(in, a.activeVars(), nil)
+	set := a.variableHintSet(d.composeCollection)
+	rows := a.documentVariables(d)
 	uikit.BodyStrong(locales.VariablesInRequest())
 	ui.Column().Style(style.Width(style.Fill), style.Gap(t.Space(uikit.SpaceXS))).Children(func() {
 		if len(rows) == 0 {
