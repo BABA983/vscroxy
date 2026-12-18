@@ -58,7 +58,6 @@ func TestTimingWaterfallUsesOffsetsAndPreservesEvidence(t *testing.T) {
 	a := workspaceApp()
 	snapshotTiming(a)
 	var tcpColor s.Color
-	prevWindow, prevTick := lastWindow.Load(), beforeTick
 	// The view is built once, so the waterfall is remade when the flow's
 	// timing evidence changes, as the app's own view keys it.
 	type timingKey struct {
@@ -68,8 +67,7 @@ func TestTimingWaterfallUsesOffsetsAndPreservesEvidence(t *testing.T) {
 	tt := newTester(t, func() {
 		// This bare view is the window the app shows, as app.view would be.
 		c := ui.Current()
-		lastWindow.Store(c)
-		beforeTick = a.beforeTick
+		currentUpdates().settle = a.settleWorkspace
 		tcpColor = uikit.Colors(c.Theme()).MethodPost
 		ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill)).Children(func() {
 			ui.DynamicOn(seeing(func() timingKey {
@@ -78,10 +76,6 @@ func TestTimingWaterfallUsesOffsetsAndPreservesEvidence(t *testing.T) {
 			}).Get, func(timingKey) { a.timingView(a.flows[0]) })
 		})
 	}, 800, 1000)
-	t.Cleanup(func() {
-		lastWindow.Store(prevWindow)
-		beforeTick = prevTick
-	})
 	if !tt.HasText("250.00 ms") || !tt.HasText("Wait for first byte · 58%") {
 		t.Fatal("first byte offset and wait share must use the recorded axis: ", tt.Texts())
 	}

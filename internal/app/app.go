@@ -115,6 +115,9 @@ type app struct {
 
 	flows   []flow
 	visible []int
+	// Filters and retention rewrite visible indices in place, including
+	// changes that keep the same length and backing array.
+	rowOrderVersion uint64
 	// A cleared list waits for the next request without restarting setup.
 	captureCleared bool
 	// hasDecryptedHTTPS says the capture holds an HTTPS/WSS exchange the
@@ -424,6 +427,7 @@ type app struct {
 	// captureTable is the traffic table the view last made: its focus tells
 	// whether the keys belong to the list, and it is what reveals a row.
 	captureTable ui.Element
+	mountedRows  map[captureSlot]*mountedCaptureRow
 	// detailFor is the flow the detail panes were built from, so the text and
 	// the diff buffers are rebuilt only when the choice changes.
 	detailFor    int
@@ -561,6 +565,7 @@ type app struct {
 	// uiContext is the main window's context once its view runs, for
 	// workers to post model ticks to (invalidate).
 	uiContext atomic.Pointer[ui.Context]
+	updates   workspaceUpdates
 	// tickPosted coalesces the ticks workers ask for into one.
 	tickPosted atomic.Bool
 	// tray is the menu bar icon and its menu; nil when the platform has no
@@ -1353,9 +1358,6 @@ func newApp() *app {
 	a.startupLifetime.Add(a.problems.subscription)
 	a.startupLifetime.Add(lifecycle.ToDisposable(a.markers.Dispose))
 	a.sessionStore = newCaptureSessionStore(a)
-	// The window's work before each change shows runs from the model's
-	// clock, wherever the app starts, a test's window included.
-	beforeTick = a.beforeTick
 	markStartup(markAppConstructed)
 	return a
 }
@@ -1851,6 +1853,11 @@ func (a *app) drain() {
 	}
 	for _, result := range results {
 		d := result.document
+		// A closed or superseded send no longer owns the response, the
+		// environment writes or the pending download, even if already queued.
+		if !d.composeWaiting || result.run != d.sentRun {
+			continue
+		}
 		d.composeWaiting = false
 		d.sendCancel, d.sendCancelling = nil, false
 		d.sendOutcome = result.outcome
@@ -2111,6 +2118,7 @@ func (a *app) applyFilter() {
 // fields. It never asks other groups to refresh, so a group can borrow the
 // fields for one pass without looping.
 func (a *app) applyFilterRows() {
+	a.rowOrderVersion++
 	a.columnRead.dirty = true
 	if a.tallyStale() {
 		a.recount()
@@ -2170,6 +2178,7 @@ func (a *app) showArrivalRows(rows []int) {
 		fresh = slices.DeleteFunc(fresh, a.outsideActivity)
 	}
 	a.visible = a.mergeRows(a.visible, fresh)
+	a.rowOrderVersion++
 	a.views.rows = len(a.visible)
 	a.views.rememberMatch(a)
 	a.restoreSelection()
@@ -2429,9 +2438,7 @@ func (a *app) applyTheme(c *ui.Context, light, dark *ui.Theme) {
 	}
 }
 
-// view builds the window once. Everything that used to open a frame runs in
-// beforeTick, before each change of the model; only the theme, the window's
-// width and the toasts' clearance follow their signals here.
+// view builds the window once. The gallery supplies its own text scale.
 func (a *app) view() {
 	c := ui.Current()
 	ui.Effect(func() { uikit.SetTextScale(c.Preferences().TextScale) })
@@ -2443,15 +2450,14 @@ func (a *app) windowContent() {
 	c := ui.Current()
 	a.workbench.resizing = ui.NewSignal(false)
 	a.uiContext.Store(c)
-	lastWindow.Store(c)
+	a.updates.settle = a.settleWorkspace
+	a.updates.mount()
+	ui.OnCleanup(func() { a.uiContext.CompareAndSwap(c, nil) })
 	if a.chosen == nil {
 		// An app made without newApp, as a test's, still has a selection
 		// for the tables to keep.
 		a.chosen = ui.NewSet[int]()
 	}
-	// The clock's work belongs to the app this window shows, also when a
-	// test builds the app without newApp.
-	beforeTick = a.beforeTick
 	// A table changes the chosen rows itself, without a handler of ours, and
 	// what the actions allow follows them, so a change to the set ticks the
 	// model. The set is followed again whenever the model swaps it.
@@ -2467,7 +2473,7 @@ func (a *app) windowContent() {
 		if prev.set == nil {
 			// Settle the initial selection before building the table. Like a
 			// row click, this can write the set, so it belongs in apply.
-			a.beforeTick()
+			a.settleWorkspace()
 			return
 		}
 		// Posted, not ticked here: the set may change halfway through a
@@ -2493,7 +2499,7 @@ func (a *app) windowContent() {
 		return [2]*ui.Theme{themeFor(prefs, false), themeFor(prefs, true)}
 	}, func(x, y [2]*ui.Theme) bool { return x == y })
 	ui.Effect(func() {
-		modelRev.Get()
+		a.updates.revision.Get()
 		pair := themes.Get()
 		a.applyTheme(c, pair[0], pair[1])
 	})
@@ -2665,19 +2671,22 @@ func (a *app) windowContent() {
 	// Last of the dialogs: an event-driven prompt, especially a breakpoint
 	// holding traffic, must never draw beneath a modal the reader opened.
 	a.autoDialogs()
-	// The model's first tick settles what the view's own construction left:
-	// the drains, the first frame's mark and the settings write, and it is
-	// then that beforeTick runs for the first time.
+	// Settle changes made while building the window.
 	c.Post(changed)
 }
 
-// beforeTick is the work the window does before the model's next change
-// shows: the drains, the derived state and the syncs that opened every frame
-// in 0.11, and the writes and checkpoints that closed it. The view builds
-// once, so they run here, once per change rather than once per frame. It
-// must not tick the model itself; changed() does that after it returns.
-func (a *app) beforeTick() {
+// Resolve pending input and worker results before exposing selection and
+// editor state to bindings. Checkpoints must see the settled documents.
+func (a *app) settleWorkspace() {
 	c := a.uiContext.Load()
+	a.syncWindow(c)
+	a.applyPendingUpdates()
+	a.syncCaptureSelection(c)
+	a.syncWorkspaceEditors()
+	a.checkpointWorkspace()
+}
+
+func (a *app) syncWindow(c *ui.Context) {
 	if a.zoom > 0 {
 		// The window's content takes the zoom the app saved; a zoom the app
 		// never chose keeps what the window has, as a Tester's does.
@@ -2702,6 +2711,9 @@ func (a *app) beforeTick() {
 			c.CloseToast("")
 		}
 	}
+}
+
+func (a *app) applyPendingUpdates() {
 	a.settleBreakpoint()
 	if len(a.pendingFlowDelete) > 0 {
 		pending := a.pendingFlowDelete
@@ -2774,6 +2786,9 @@ func (a *app) beforeTick() {
 			}
 		}})
 	}
+}
+
+func (a *app) syncCaptureSelection(c *ui.Context) {
 	// A row click lands after the last tick's group fields. Resolve its
 	// stable id before a focus change can rebuild that group.
 	a.views.reconcileSelection(a)
@@ -2849,6 +2864,9 @@ func (a *app) beforeTick() {
 	} else {
 		a.workbench.listFocusAsked = false
 	}
+}
+
+func (a *app) syncWorkspaceEditors() {
 	a.nativeMenuActions()
 	a.syncTabs()
 	// The sidebar lists what the active tab shows: a request tab gives the
@@ -2859,6 +2877,9 @@ func (a *app) beforeTick() {
 	// The target editor exists now: selecting a Search result can reveal it.
 	a.revealSearchMatch()
 	a.revealVariableMatch()
+}
+
+func (a *app) checkpointWorkspace() {
 	a.persistSettings()
 	a.checkpointExperiments()
 	a.checkpointSessions()
@@ -2912,14 +2933,14 @@ func (a *app) sidebarGrip(t *ui.Theme) {
 		},
 		reset: func() { a.sidebarWidth = 220 },
 	})
-	finish := func(cancel bool) {
+	finish := func(end func()) {
 		if held.Peek() {
 			held.Set(false)
-			size.End(cancel)
+			end()
 			a.workbench.resizing.Set(false)
 		}
 	}
-	ui.OnCleanup(func() { finish(true) })
+	ui.OnCleanup(func() { finish(size.Cancel) })
 	handle.KeepFocus().OnHover(hovered.Set)
 	handle.OnPointer(func(ev ui.PointerEvent) {
 		switch ev.Kind {
@@ -2943,8 +2964,10 @@ func (a *app) sidebarGrip(t *ui.Theme) {
 				return
 			}
 			size.Live.Set(clampSidebar(fromWidth + ev.Window.X - fromX))
-		case ui.PointerRelease, ui.PointerCancel:
-			finish(ev.Kind == ui.PointerCancel)
+		case ui.PointerRelease:
+			finish(size.Commit)
+		case ui.PointerCancel:
+			finish(size.Cancel)
 		}
 	})
 	handle.Children(func() {
@@ -4512,6 +4535,7 @@ func (a *app) trafficTableFor(t *ui.Theme, view *captureView, region ui.Reader[u
 // trafficTableAt builds the table with the columns the room at build time
 // leaves.
 func (a *app) trafficTableAt(t *ui.Theme, width int, view *captureView) {
+	ui.Watch(currentUpdates().revision.Get, func(_, _ uint64) { a.syncMountedRows() })
 	cols := []ui.TableColumn{
 		// The number names the row, so it keeps the left edge: the marker
 		// for a chosen row sits on it and no column can take its place.
@@ -4651,7 +4675,11 @@ func (a *app) trafficTableAt(t *ui.Theme, width int, view *captureView) {
 	// own edge below it, drawn per cell.
 	selectionTheme.Border = style.Color{}
 	ui.Themed(selectionTheme).Style(style.Grow(1), style.MinHeight(0)).Children(func() {
-		table := ui.Table(see(visible), func(at int) int {
+		order := seeing(func() uint64 { return a.rowOrderVersion })
+		table := ui.Table(func() []int {
+			order.Get()
+			return visible()
+		}, func(at int) int {
 			if at < 0 || at >= len(a.flows) {
 				return at
 			}
@@ -4769,11 +4797,18 @@ func (a *app) sortSignal(order *ui.SortOrder) *ui.Signal[ui.SortOrder] {
 // captureCell draws one cell of the traffic table. It is made again as the
 // flow behind its row changes, which happens while a capture streams.
 func (a *app) captureCell(t *ui.Theme, cols []ui.TableColumn, remoteShown, inlineHost bool, at, col, id int) {
+	if at < 0 || at >= len(a.flows) || col < 0 || col >= len(cols) {
+		return
+	}
+	state := a.observeCaptureRow(captureSlot{at, id})
+	// Body columns can receive a replacement source or an answer without
+	// changing the captured exchange. Only their own cells follow the job.
+	var derived *ui.Memo[columnDisplay]
+	if cc, ok := a.customColumnAt(cols[col].ID); ok && cc.derived() {
+		derived = a.observeColumn(at, id, cc.id())
+	}
 	ui.Dynamic(func() {
-		modelRev.Get()
-		if at < 0 || at >= len(a.flows) || col < 0 || col >= len(cols) {
-			return
-		}
+		marks := state.Get()
 		// A split's other group shows its own rows: this cell belongs to the
 		// flow it was made for, and keeps what it shows until that row is
 		// the one at its place again.
@@ -4823,13 +4858,11 @@ func (a *app) captureCell(t *ui.Theme, cols []ui.TableColumn, remoteShown, inlin
 				glyph := func(icon *ui.SVG) ui.Element {
 					return uikit.Glyph(icon).Style(style.Width(uikit.IconMark), style.Height(uikit.IconMark))
 				}
-				if d := a.flowDrafts[f.id]; d != nil {
-					if d.dirty() {
-						uikit.Tip(glyph(lucide.Pencil()).Label(locales.Edited()), locales.EditedInTheInspectorThe())
-					}
-					if d.sentSet {
-						uikit.Tip(glyph(lucide.Redo2()).Label(locales.ResentInInspector()), locales.ResentInInspector())
-					}
+				if marks.edited {
+					uikit.Tip(glyph(lucide.Pencil()).Label(locales.Edited()), locales.EditedInTheInspectorThe())
+				}
+				if marks.resent {
+					uikit.Tip(glyph(lucide.Redo2()).Label(locales.ResentInInspector()), locales.ResentInInspector())
 				}
 				if f.pinned {
 					uikit.Tip(glyph(pinIcon).Label(locales.Pinned()), locales.Pinned())
@@ -4854,7 +4887,7 @@ func (a *app) captureCell(t *ui.Theme, cols []ui.TableColumn, remoteShown, inlin
 					// Leave room for the path even when several marks precede it.
 					accent := uikit.Colors(t).Primary
 					size := a.workbench.layoutSize(row.Size())
-					compact := seeing(func() bool { return size.Get().Width < uikit.Scaled(uikit.WidthField) })
+					compact := ui.NewMemo(func() bool { return size.Get().Width < uikit.Scaled(uikit.WidthField) })
 					row.Style(style.Gap(func() float32 {
 						if compact.Get() {
 							return t.Space(uikit.SpaceHair)
@@ -4968,19 +5001,21 @@ func (a *app) captureCell(t *ui.Theme, cols []ui.TableColumn, remoteShown, inlin
 			if !ok {
 				return
 			}
-			if cc.derived() {
-				if cell := f.columnData[cc.id()]; cell != nil {
-					if cell.pending {
-						uikit.Tip(quiet("…"), locales.ReadingRetainedBody())
-						return
-					}
-					if cell.problem != "" {
-						uikit.Tip(quiet(locales.Unavailable()), cell.problem)
-						return
-					}
+			var value string
+			if derived != nil {
+				cell := derived.Get()
+				if cell.pending {
+					uikit.Tip(quiet("…"), locales.ReadingRetainedBody())
+					return
 				}
+				if cell.problem != "" {
+					uikit.Tip(quiet(locales.Unavailable()), cell.problem)
+					return
+				}
+				value = cell.value
+			} else {
+				value = cc.value(f)
 			}
-			value := a.columnValue(cc, f)
 			if value == "" {
 				quiet("—")
 				return
@@ -6327,7 +6362,7 @@ func (a *app) sendComposed() bool {
 	go guarded(func() {
 		defer cancel()
 		got := r.Execute(ctx, srv, in, vars, jar)
-		result := requestResult{document: d, environment: env, summary: runSummary(got), outcome: executionOutcome(got), err: got.Err, response: got.Response, tests: got.Tests, replies: got.Replies, exchanges: got.WebSocket, console: got.Console, varsBefore: vars, vars: got.Vars, writes: got.Writes}
+		result := requestResult{document: d, run: runKey, environment: env, summary: runSummary(got), outcome: executionOutcome(got), err: got.Err, response: got.Response, tests: got.Tests, replies: got.Replies, exchanges: got.WebSocket, console: got.Console, varsBefore: vars, vars: got.Vars, writes: got.Writes}
 		record := snapshotExperiment(0, r, env, got)
 		record.RunKey, record.DraftKey, record.Source = runKey, draftKey, origin
 		result.experiment = &record

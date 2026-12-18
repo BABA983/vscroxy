@@ -299,13 +299,20 @@ func loadGraphQLSchemaFile(path string) (*graphql.Schema, error) {
 
 // graphqlSchemaRow is the compact toolbar under the Query/Variables switch:
 // schema state, fetch/load actions, the operation selector and, on Variables,
-// the skeleton action. It is small and holds no field being typed in, so it is
-// made anew as the model ticks, as the frame it replaced was.
+// the skeleton action. Keep the operation picker mounted across unrelated edits.
 func (a *app) graphqlSchemaRow(d *requestDocument) {
 	c := ui.Current()
 	t := ui.Untrack(c.Theme)
-	ui.Dynamic(func() {
-		modelRev.Get()
+	type schemaRow struct {
+		url, query, operation, schema, source, problem, language string
+		loading, sending, canGenerate, variablesTab              bool
+	}
+	state := seeing(func() schemaRow {
+		g := d.graphqlState()
+		return schemaRow{d.composeURL, d.graphql.Query, d.graphql.OperationName, d.graphql.Schema, d.graphql.SchemaSource, g.problem, a.language,
+			g.loading != nil, d.composeWaiting, strings.TrimSpace(d.graphql.Variables) == "", d.graphqlTab == 1}
+	})
+	ui.DynamicOn(state.Get, func(schemaRow) {
 		g := d.graphqlState()
 		ops, opsErr := d.graphqlOperations()
 		matchesSaved := slices.ContainsFunc(ops, func(op graphql.Operation) bool { return op.Name == d.graphql.OperationName })

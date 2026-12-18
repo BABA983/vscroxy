@@ -6,19 +6,20 @@ import (
 	"github.com/egoist/mygo/ui"
 )
 
-// newTester makes a window for a test and closes it when the test ends. A
-// Tester's view reads signals that outlive the test, as the app's modelRev;
-// MyGo keeps the window alive until Close, so without it every Tester of the
-// package would keep waking its bindings, and its text system, for the rest
-// of the run (docs/ui/testing.md, "Closing a tester").
+var testWindows = make(map[*ui.Tester]*ui.Context)
+
+// Standalone components get their own publication boundary. Full windows
+// replace it with the workspace they belong to.
 func newTester(t testing.TB, view func(), width, height float32) *ui.Tester {
 	t.Helper()
+	var c *ui.Context
 	tt := ui.NewTester(func() {
-		// The window's own context, which step posts through: a view that
-		// does not use a.view still has to be the one a tick reaches.
-		lastWindow.Store(ui.Current())
+		c = ui.Current()
+		new(workspaceUpdates).mount()
 		view()
 	}, width, height)
+	testWindows[tt] = c
+	t.Cleanup(func() { delete(testWindows, tt) })
 	t.Cleanup(tt.Close)
 	return tt
 }
@@ -37,16 +38,8 @@ func setLocale(t testing.TB, tt *ui.Tester, tag string) {
 // the model's clock, as a handler does, and draws the next frame. A test
 // that only drives the window through tt (clicks, keys, typing) needs
 // tt.Frame alone; the handlers tick the clock themselves.
-//
-// The tick is posted to the window last mounted, so it runs as a handler
-// does: with the window current, its writes batched, and what they wake
-// settled before the frame draws.
 func step(tt *ui.Tester) {
-	if c := lastWindow.Load(); c != nil {
-		c.Post(changed)
-	} else {
-		changed()
-	}
+	testWindows[tt].Post(changed)
 	tt.Frame()
 }
 

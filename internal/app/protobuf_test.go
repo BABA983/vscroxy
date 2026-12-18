@@ -28,7 +28,7 @@ func TestProtobufReaderCancelsReplacedAndClosingReads(t *testing.T) {
 	tt := newTester(t, func() { a.protobuf.runInspect("first", read) }, 320, 200)
 	tt.Frame()
 	first := <-started
-	lastWindow.Load().Post(func() { a.protobuf.runInspect("second", read) })
+	testWindows[tt].Post(func() { a.protobuf.runInspect("second", read) })
 	tt.Frame()
 	second := <-started
 	if first.Err() == nil || second.Err() != nil || inspectionsIdle(a) {

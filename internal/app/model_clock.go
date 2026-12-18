@@ -1,69 +1,71 @@
 package app
 
-// The app's model is plain fields on app, written by handlers and by
-// workers through invalidate. MyGo 1.0 runs a view once and updates only
-// what follows signals, so the model has one clock, modelRev: whatever
-// changes the model ticks it, and every binding that shows the model reads
-// it first. A binding runs again on each tick and updates its element only
-// when what it returns changed; a part of the view whose shape follows the
-// model (a page, a list, a section shown or not) is a ui.DynamicOn or
-// ui.Show keyed on the value it depends on, so it is made anew only when
-// that value changes, not on every tick. Parts that change often can move
-// to signals of their own later without the rest of the view noticing.
+import "github.com/egoist/mygo/ui"
 
-import (
-	"sync/atomic"
+// Plain-field bindings still need a publication boundary. Main and detached
+// inspector windows share one workspace; unrelated windows never wake it.
+type workspaceUpdates struct {
+	revision   *ui.Signal[uint64]
+	settle     func()
+	publishing bool
+	actions    []action
+}
 
-	"github.com/egoist/mygo/ui"
-)
+// Only the UI thread mounts windows and resolves their handlers. Capture
+// the owner when making bindings: lazy memos can run in another window.
+var windowUpdates = make(map[*ui.Context]*workspaceUpdates)
 
-var (
-	modelRev = ui.NewSignal(uint64(0))
-	// lastWindow is the window last made, whose context a tick posted
-	// from outside any window (a test's body) runs in.
-	lastWindow atomic.Pointer[ui.Context]
-)
+func (u *workspaceUpdates) mount() {
+	c := ui.Current()
+	if u.revision == nil {
+		u.revision = ui.NewSignal(uint64(0))
+	}
+	windowUpdates[c] = u
+	ui.OnCleanup(func() { delete(windowUpdates, c) })
+}
 
-// beforeTick is the app's work that must happen before the view sees a
-// change: draining what workers queued, settling derived state. It took
-// the first part of every frame in 0.11; now it runs once per tick. The
-// app sets it once at startup; it must not call changed.
-var beforeTick func()
+func currentUpdates() *workspaceUpdates { return windowUpdates[ui.Current()] }
 
-// ticking keeps a beforeTick that changes the model from ticking again.
-var ticking bool
+func changed() { currentUpdates().publish() }
 
-// changed ticks the model's clock, after beforeTick. It runs on the UI
-// thread with the window current: in a handler, in a Post or
-// Window.Update. A test posts it (step).
-func changed() {
-	if ticking {
+func (u *workspaceUpdates) publish() {
+	if u.publishing {
 		return
 	}
-	ticking = true
-	if beforeTick != nil {
-		beforeTick()
+	u.publishing = true
+	defer func() { u.publishing = false }()
+	if u.settle != nil {
+		u.settle()
 	}
-	ticking = false
-	modelRev.Set(modelRev.Peek() + 1)
+	u.actions = nil
+	if u.revision != nil {
+		u.revision.Set(u.revision.Peek() + 1)
+	}
 }
 
 // act is a handler that changes the model: fn, then a tick.
-func act(fn func()) func() { return func() { fn(); changed() } }
+func act(fn func()) func() {
+	u := currentUpdates()
+	return func() { fn(); u.publish() }
+}
 
 // act1 is act for handlers given a value, as OnChange and OnSubmit are.
-func act1[T any](fn func(T)) func(T) { return func(v T) { fn(v); changed() } }
+func act1[T any](fn func(T)) func(T) {
+	u := currentUpdates()
+	return func(v T) { fn(v); u.publish() }
+}
 
 // see is a binding over the model: fn, run again on every tick.
 func see[T any](fn func() T) func() T {
-	return func() T { modelRev.Get(); return fn() }
+	revision := currentUpdates().revision
+	return func() T { revision.Get(); return fn() }
 }
 
 // seeing is a memo over the model for a value a section's shape depends
 // on: it reads the model on every tick but tells its readers only when
 // the value changes, as ui.DynamicOn and ui.Show need.
 func seeing[T comparable](fn func() T) *ui.Memo[T] {
-	return ui.NewMemo(func() T { modelRev.Get(); return fn() })
+	return ui.NewMemo(see(fn))
 }
 
 // bound is an input's signal over a field of the model, kept in step both

@@ -81,6 +81,7 @@ func (a *app) dockInspector() {
 // one, with its own Dock action in the header.
 func (a *app) inspectorWindowView() {
 	c := ui.Current()
+	a.updates.mount()
 	a.applyZoom()
 	dark := a.appearance == "dark" || a.appearance == "" && ui.Untrack(c.Theme).Dark
 	c.SetTheme(uikit.Theme(dark))
@@ -91,7 +92,7 @@ func (a *app) inspectorWindowView() {
 	// is open; closing it docks them again.
 	ui.OnCleanup(func() {
 		a.inspectorInWindow = false
-		changed()
+		a.invalidate()
 	})
 	ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill), s.Background(s.Palette.Background)).Role(ui.RoleMain).Label(locales.RequestInspector()).Children(func() {
 		ui.Row().Style(s.Height(uikit.HeightBar), s.Padding(0, t.Space(uikit.SpaceL)), s.Gap(t.Space(uikit.SpaceM)), s.Align(s.Center)).Children(func() {

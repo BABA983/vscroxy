@@ -295,28 +295,14 @@ func (x *commandContext) build() []action {
 	return actions
 }
 
-// actionPass caches the actions built for one tick of the model: the menu
-// bar, ⋯ menus, buttons, the palette and bindings that read an action's
-// enabled state all ask within a tick, and each rebuild reads the whole app.
-var actionPass struct {
-	app  *app
-	rev  uint64
-	list []action
-}
-
 // actions returns the active global commands, as of this tick of the model:
 // the menu bar, ⋯ menus, buttons, palette and shortcut dispatcher all read
 // the same list rather than each rebuilding it from app state.
 func (a *app) actions() []action {
-	rev := modelRev.Peek()
-	if actionPass.app == a && actionPass.rev == rev && actionPass.list != nil {
-		return actionPass.list
+	if a.updates.actions == nil {
+		a.updates.actions = ui.Untrack(func() []action { return commandSnapshot(a, nil).build() })
 	}
-	// The list is the model's as of this tick: a binding that shows it
-	// follows the clock, not each field the commands happen to read.
-	list := ui.Untrack(func() []action { return commandSnapshot(a, nil).build() })
-	actionPass.app, actionPass.rev, actionPass.list = a, rev, list
-	return list
+	return a.updates.actions
 }
 
 // actionsFor builds commands for a particular document. A request tab's ⋯

@@ -356,7 +356,7 @@ func (a *app) diagnosticsView(t *ui.Theme) {
 			// the certificate, the rules and what was captured — so they are
 			// made anew as the model ticks, below the field they are for.
 			ui.Dynamic(func() {
-				modelRev.Get()
+				currentUpdates().revision.Get()
 				u, err := url.Parse(strings.TrimSpace(d.target))
 				if err != nil || u.Hostname() == "" || u.User != nil || (u.Scheme != "http" && u.Scheme != "https") {
 					uikit.Body(locales.EnterAnHttpOrHttps()).Style(style.TextColor(uikit.P.Warning))

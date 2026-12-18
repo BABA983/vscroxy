@@ -367,7 +367,7 @@ func TestSplitRightAndCloseGroupCommands(t *testing.T) {
 	a.tablePercent, a.protobufTablePercent = 61, 37
 	a.views.init(a, filepath.Join(t.TempDir(), "views.json"))
 	pick(a.actions(), "capture.split-right").run()
-	changed() // the action list reads the model as of a tick
+	a.updates.publish() // the action list reads the model as of a tick
 	a.workbench.commandList = nil
 	if !a.views.split || len(a.views.groupViews()) != 2 {
 		t.Fatal("Split Right did not open two groups")
@@ -380,7 +380,7 @@ func TestSplitRightAndCloseGroupCommands(t *testing.T) {
 		t.Fatal("Split Right stayed enabled with two groups")
 	}
 	pick(a.actions(), "capture.close-group").run()
-	changed()
+	a.updates.publish()
 	if a.views.split || len(a.views.groupViews()) != 1 {
 		t.Fatal("Close Group did not leave one group")
 	}

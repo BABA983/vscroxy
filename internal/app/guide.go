@@ -120,7 +120,7 @@ func (a *app) setupGuide() {
 	// it is made anew as the model ticks, as the frame it replaced was. It
 	// holds no field being typed in.
 	ui.Dynamic(func() {
-		modelRev.Get()
+		currentUpdates().revision.Get()
 		a.guideChecks()
 		done, current := a.guideCurrentStep()
 		ui.ScrollView().Style(style.Width(style.Fill), style.Height(style.Fill), style.Padding(t.Space(uikit.Space3XL), t.Space(uikit.SpaceXL))).Children(func() {
@@ -172,7 +172,7 @@ func (a *app) guideRequestCard(t *ui.Theme) {
 func (a *app) guideBanner(t *ui.Theme) {
 	ui.Show(seeing(func() bool { return a.guide && len(a.flows) > 0 }), func() {
 		ui.Dynamic(func() {
-			modelRev.Get()
+			currentUpdates().revision.Get()
 			a.guideChecks()
 			done, current := a.guideCurrentStep()
 			steps := guideStepTexts()

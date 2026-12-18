@@ -129,7 +129,7 @@ func (j *bodyInspection) poll() bool {
 // to rebuild what the answer shows.
 func inspectProgress(j *bodyInspection) *ui.Signal[uint64] {
 	progress := ui.NewSignal(uint64(0))
-	ui.Watch(modelRev.Get, func(_, _ uint64) {
+	ui.Watch(currentUpdates().revision.Get, func(_, _ uint64) {
 		if j.poll() {
 			progress.Set(progress.Peek() + 1)
 		}
@@ -168,7 +168,7 @@ func (a *app) jsonQueryModal() {
 		// The query's answer arrives on a tick; the expression and its editor
 		// stay outside what the answer remakes, so the caret keeps its place.
 		state := ui.NewSignal(uint64(0))
-		ui.Watch(modelRev.Get, func(_, _ uint64) {
+		ui.Watch(currentUpdates().revision.Get, func(_, _ uint64) {
 			if u.job.poll() {
 				state.Set(state.Peek() + 1)
 			}

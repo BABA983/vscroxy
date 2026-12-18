@@ -27,7 +27,6 @@ func breadcrumbScene(t *testing.T, body string) (*app, *ui.Tester, string) {
 		// The app draws its menus in the window; the standalone pane must
 		// too, or the body's context menu is the system's.
 		c := ui.Current()
-		lastWindow.Store(c)
 		c.SetMenuPresentation(ui.PopoverMenus)
 		ui.Column().Style(style.Width(style.Fill), style.Height(style.Fill), style.Padding(16)).Children(func() {
 			a.bodySideView(a.flows[0], 0)

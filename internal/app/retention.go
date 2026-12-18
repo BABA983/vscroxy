@@ -255,6 +255,7 @@ func (a *app) trimFlows() (from, past int) {
 		return kept
 	}
 	a.visible, a.activityRows = remap(a.visible), remap(a.activityRows)
+	a.rowOrderVersion++
 	a.activityCounts.valid = false
 	a.views.rows = len(a.visible)
 	a.restoreSelection()

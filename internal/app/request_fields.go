@@ -1747,7 +1747,7 @@ func (a *app) requestBodyEditorBody(d *requestDocument, t *ui.Theme) {
 			// The marks follow the text as it is typed and the variables it
 			// names as they are defined.
 			vars := d.varsEditor
-			ui.Watch(func() [2]uint64 { return [2]uint64{vars.Version(), modelRev.Get()} }, func(_, _ [2]uint64) {
+			a.watchRequestDiagnostics(d, vars, false, func() {
 				a.setVariableDiagnostics(vars, d.composeCollection)
 			})
 		} else {
@@ -1760,7 +1760,7 @@ func (a *app) requestBodyEditorBody(d *requestDocument, t *ui.Theme) {
 			// The marks follow the query as it is typed, the schema and the
 			// variables it names.
 			query := d.queryEditor
-			ui.Watch(func() [2]uint64 { return [2]uint64{query.Version(), modelRev.Get()} }, func(_, _ [2]uint64) {
+			a.watchRequestDiagnostics(d, query, true, func() {
 				a.setGraphQLDiagnostics(d)
 				a.appendUnicodeDiagnostics(query, d.graphql.Query)
 			})
@@ -2226,7 +2226,44 @@ func (a *app) requestBodyText(d *requestDocument) {
 	a.rawBodyStatus(d, bodyFocus)
 	a.trackEditorQuickFix(d, problemFieldBody, d.bodyEditor)
 	a.wireVariableEditor(d.bodyEditor, d.composeCollection)
-	a.setVariableDiagnostics(d.bodyEditor, d.composeCollection)
+	body := d.bodyEditor
+	a.watchRequestDiagnostics(d, body, false, func() {
+		a.setVariableDiagnostics(body, d.composeCollection)
+	})
+}
+
+// State.Version also wakes on selection changes. Only a new buffer version
+// needs a scan, and only the presence of referenced names affects the marks,
+// not their values, the saved baseline or a send finishing in another tab.
+func (a *app) watchRequestDiagnostics(d *requestDocument, st *editor.State, query bool, refresh func()) {
+	version := ui.NewMemo(st.Version)
+	refs := ui.NewMemoFunc(func() []request.VariableRef {
+		version.Get()
+		return request.VariableRefs(st.Buffer.String())
+	}, slices.Equal[[]request.VariableRef])
+	type inputs struct {
+		version                   uint64
+		language, schema, defined string
+	}
+	ui.Watch(see(func() inputs {
+		key := inputs{version: version.Get(), language: a.language}
+		if query {
+			key.schema = d.graphql.Schema
+		}
+		if names := refs.Get(); len(names) != 0 {
+			set := a.variableHintSet(d.composeCollection)
+			var defined strings.Builder
+			for _, ref := range names {
+				if _, ok := set.hint(ref.Name); ok {
+					defined.WriteByte('1')
+				} else {
+					defined.WriteByte('0')
+				}
+			}
+			key.defined = defined.String()
+		}
+		return key
+	}), func(_, _ inputs) { refresh() })
 }
 
 // Authored body, scripts, bulk headers and saved examples share one editor

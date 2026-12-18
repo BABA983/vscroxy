@@ -281,27 +281,12 @@ func (a *app) exampleEditorBody(d *requestDocument, id string) {
 	// what was sent, so it stays read-only.
 	d.exampleEditor.ReadOnly = d.exampleView == 2
 	requestCodeEditor(d.exampleEditor)
-	// An edit in the editor ticks the model, as the draft's editors do
-	// through followEditor: the write-back below reads the buffer on that
-	// tick and keeps the example in step with it.
-	ui.Watch(func() uint64 {
-		if d.exampleEditor == nil {
-			return 0
-		}
-		// Reading the selection follows the editor's edits, which write the
-		// buffer's new version.
-		_ = d.exampleEditor.Selection()
-		return d.exampleEditor.Buffer.Version()
-	}, func(uint64, uint64) {
-		if d.exampleEditor != nil && !d.exampleEditor.ReadOnly {
-			changed()
-		}
-	})
-	ui.Watch(see(func() int { return int(modelRev.Peek()) }), func(_, _ int) {
-		if d.exampleEditor == nil || d.exampleView == 2 {
+	st, view := d.exampleEditor, d.exampleView
+	ui.Watch(st.Version, func(uint64, uint64) {
+		if d.exampleEditor != st || st.ReadOnly {
 			return
 		}
-		current := documentText(d.exampleEditor.Buffer)
+		current := documentText(st.Buffer)
 		if current == d.exampleShown {
 			return
 		}
@@ -310,11 +295,12 @@ func (a *app) exampleEditorBody(d *requestDocument, id string) {
 		if i < 0 {
 			return
 		}
-		if d.exampleView == 1 {
+		if view == 1 {
 			d.examples[i].Headers = current
 		} else {
 			d.examples[i].Body = current
 		}
+		changed()
 	})
 }
 

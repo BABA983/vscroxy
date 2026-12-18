@@ -303,7 +303,8 @@ func nativeAccelerator(x action, takesText bool) string {
 // model: every path that runs a command goes through here or act.
 func (a *app) runAction(id string) {
 	if x := pick(a.actions(), id); x.enabled && x.run != nil {
-		act(x.run)()
+		x.run()
+		a.updates.publish()
 	}
 }
 

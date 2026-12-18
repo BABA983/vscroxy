@@ -48,7 +48,7 @@ func runFindToggle(t *testing.T, a *app, tt *ui.Tester, id string) {
 	if found.shortcut.key == 0 {
 		t.Fatalf("find command %s has no shortcut owner", id)
 	}
-	found.run()
+	testWindows[tt].Post(found.run)
 	tt.Frame()
 }
 

@@ -219,7 +219,7 @@ func (a *app) settingsSearchField() {
 // among them, and Enter reveals the setting, as a click does.
 func (a *app) settingsSearchResults(t *ui.Theme) {
 	ui.Dynamic(func() {
-		modelRev.Get()
+		currentUpdates().revision.Get()
 		_, modifiedOnly := settingsSearchQuery(a.settingsQuery)
 		hits := settingsFind(a, a.settingsQuery)
 		var tools []toolSearchHit

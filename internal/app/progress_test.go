@@ -23,14 +23,11 @@ func progressTestApp() *app {
 
 // progressTester mounts the toast stack alone. A worker's report asks for a
 // tick that the tester runs, and the toasts are drained from the notices anew
-// on every tick, as the app's beforeTick does for the whole window.
+// on every update, as the app does for the whole window.
 func progressTester(t *testing.T, a *app) *ui.Tester {
 	return newTester(t, func() {
 		a.uiContext.Store(ui.Current())
-		// The app's own beforeTick belongs to a full window; this one shows
-		// the toasts alone and drains them here.
-		beforeTick = nil
-		ui.Watch(modelRev.Get, func(uint64, uint64) { a.showNotices() })
+		ui.Watch(currentUpdates().revision.Get, func(uint64, uint64) { a.showNotices() })
 	}, 640, 320)
 }
 

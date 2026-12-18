@@ -1335,8 +1335,10 @@ func (a *app) bottomPanelView() {
 			tab := bound(&a.bottom.tab)
 			ui.Row().Style(style.Height(uikit.HeightTabs+t.Space(uikit.SpaceXS)), style.Padding(0, t.Space(uikit.SpaceM)), style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
 				labels := []string{locales.Problems(), locales.Console()}
-				counts := []string{strconv.Itoa(a.problemCount()), ""}
-				uikit.CountedSubTabsWithDotsAndLink(tab, locales.BottomPanelName(), labels, counts, nil, -1).Style(style.NoShrink(true))
+				ui.DynamicOn(a.problemCount, func(count int) {
+					counts := []string{strconv.Itoa(count), ""}
+					uikit.CountedSubTabsWithDotsAndLink(tab, locales.BottomPanelName(), labels, counts, nil, -1).Style(style.NoShrink(true))
+				})
 				ui.Box().Key("panel-title").KeepFocus().Style(style.Grow(1), style.Height(style.Fill)).OnPointer(func(e ui.PointerEvent) {
 					if e.Kind == ui.PointerPress && e.Button == 0 && e.Clicks == 2 {
 						a.togglePanelSize()

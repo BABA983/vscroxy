@@ -192,19 +192,19 @@ func (a *app) panelGrip() {
 		b.active.Set(nil)
 	}
 	var joint *uikit.DragSize
-	finish := func(cancel bool) {
+	finish := func(end func(*uikit.DragSize)) {
 		if held.Peek() {
 			held.Set(false)
-			b.panelSize.End(cancel)
+			end(b.panelSize)
 			if joint != nil {
-				joint.End(cancel)
+				end(joint)
 				joint, move = nil, nil
 			}
 			a.workbench.resizing.Set(false)
 		}
 		b.active.Set(nil)
 	}
-	ui.OnCleanup(func() { finish(true) })
+	ui.OnCleanup(func() { finish((*uikit.DragSize).Cancel) })
 	grip.OnHover(func(in bool) {
 		hot.Set(in)
 		if !in && !held.Peek() {
@@ -250,8 +250,10 @@ func (a *app) panelGrip() {
 				move(e.Window.X - origin.X)
 			}
 			b.panelSize.Live.Set(limitPanel(height+origin.Y-e.Window.Y, b.room()))
-		case ui.PointerRelease, ui.PointerCancel:
-			finish(e.Kind == ui.PointerCancel)
+		case ui.PointerRelease:
+			finish((*uikit.DragSize).Commit)
+		case ui.PointerCancel:
+			finish((*uikit.DragSize).Cancel)
 		}
 	})
 	grip.OnKey(func(e ui.KeyEvent) bool {

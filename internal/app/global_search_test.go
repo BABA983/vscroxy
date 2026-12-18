@@ -468,7 +468,8 @@ func TestGlobalSearchCommandsAreRegistered(t *testing.T) {
 	}
 	for _, id := range []string{"find.match-whole-word", "find.use-regexp"} {
 		before := a.searchAll.request()
-		pick(a.actions(), id).run()
+		testWindows[tt].Post(pick(a.actions(), id).run)
+		tt.Frame()
 		after := a.searchAll.request()
 		if before == after {
 			t.Errorf("%s did not flip its shared option", id)

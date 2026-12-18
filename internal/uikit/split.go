@@ -64,13 +64,14 @@ func NewDragSize(saved *ui.Signal[float32]) *DragSize {
 
 func (d *DragSize) Begin() { d.held = true }
 
-func (d *DragSize) End(cancel bool) {
+func (d *DragSize) Commit() {
 	d.held = false
-	if cancel {
-		d.Live.Set(d.saved.Peek())
-	} else {
-		d.saved.Set(d.Live.Peek())
-	}
+	d.saved.Set(d.Live.Peek())
+}
+
+func (d *DragSize) Cancel() {
+	d.held = false
+	d.Live.Set(d.saved.Peek())
 }
 
 func flush(build func(*ui.Signal[float32], func(), func()) *ui.SplitElement, size *ui.Signal[float32], first, second func(), vertical bool) *PaneSplit {
@@ -115,7 +116,11 @@ func flush(build func(*ui.Signal[float32], func(), func()) *ui.SplitElement, siz
 		}
 		if e.Kind == ui.InputPointerUp && sp.held && (e.Button == 0 || e.Canceled) {
 			hot = false
-			sp.End(e.Canceled)
+			if e.Canceled {
+				sp.Cancel()
+			} else {
+				sp.Commit()
+			}
 		}
 		if sp.held != wasHeld {
 			if sp.OnDragChange != nil {

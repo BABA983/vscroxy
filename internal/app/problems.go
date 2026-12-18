@@ -102,6 +102,7 @@ type problemsState struct {
 	// defined and has no quick fix. It feeds Rename and Find All References.
 	variableCaret *quickFixTarget
 	subscription  lifecycle.Disposable
+	index         *problemIndex
 }
 
 func (a *app) initProblems() {
@@ -116,7 +117,7 @@ func (a *app) initProblems() {
 	a.problems.resolveVariables = func(r savedRequest, in request.Context, vars map[string]string) []request.ResolvedVariable {
 		return r.Request.ResolveVariables(in, vars, nil)
 	}
-	a.problems.subscription = a.markers.OnMarkerChanged(func([]string) { a.invalidate() })
+	a.problems.subscription = a.subscribeProblems()
 }
 
 // problemService makes the service available to apps built as test literals
@@ -179,13 +180,14 @@ func (a *app) problemResourceLabel(resource string) string {
 // writeProblems replaces one owner's markers for a resource unless it would
 // write the same set again.
 func (a *app) writeProblems(owner, resource string, list []markers.Marker) {
+	service := a.problemService()
 	key := resource + "|" + owner
 	signature := markers.Signature(list)
 	if a.problems.signatures[key] == signature {
 		return
 	}
 	a.problems.signatures[key] = signature
-	a.problemService().ChangeOne(owner, resource, list)
+	service.ChangeOne(owner, resource, list)
 }
 
 // clearDocumentProblems releases all markers owned by a closed or deleted
@@ -194,13 +196,15 @@ func (a *app) clearDocumentProblems(d *requestDocument) {
 	if d == nil {
 		return
 	}
-	resource := problemResource(d)
+	a.clearProblemResource(problemResource(d))
+}
+
+func (a *app) clearProblemResource(resource string) {
+	delete(a.problems.docKeys, resource)
 	for _, owner := range []string{problemOwnerAssertions, problemOwnerScripts, problemOwnerVariables} {
-		a.problems.signatures[resource+"|"+owner] = ""
+		delete(a.problems.signatures, resource+"|"+owner)
+		a.problemService().ChangeOne(owner, resource, nil)
 	}
-	a.problemService().Remove(problemOwnerAssertions, []string{resource})
-	a.problemService().Remove(problemOwnerScripts, []string{resource})
-	a.problemService().Remove(problemOwnerVariables, []string{resource})
 }
 
 func (a *app) clearSendProblemMarkers(d *requestDocument) {
@@ -392,15 +396,14 @@ func (a *app) syncProblems() {
 		a.problems.docKeys[resource] = key
 	}
 	a.problems.envKey = variablesKey
+	for resource := range a.problems.docKeys {
+		if !live[resource] {
+			a.clearProblemResource(resource)
+		}
+	}
 	for _, resource := range service.Resources() {
 		if strings.HasPrefix(resource, problemResourcePrefix) && !live[resource] {
-			service.Remove(problemOwnerAssertions, []string{resource})
-			service.Remove(problemOwnerScripts, []string{resource})
-			service.Remove(problemOwnerVariables, []string{resource})
-			for _, owner := range []string{problemOwnerAssertions, problemOwnerScripts, problemOwnerVariables} {
-				delete(a.problems.signatures, resource+"|"+owner)
-			}
-			delete(a.problems.docKeys, resource)
+			a.clearProblemResource(resource)
 		}
 	}
 }
@@ -507,16 +510,19 @@ func problemTextRange(text string, ref request.VariableRef) *markers.Range {
 	}
 }
 
-// visibleProblems is the panel's sorted read: one resource group at a time,
-// most severe marker first within it.
-func (a *app) visibleProblems() []markers.Marker {
+func (a *app) problemMask() markers.Severity {
 	var mask markers.Severity
 	for i, severity := range problemSeverities {
 		if a.problems.show[i] {
 			mask |= severity
 		}
 	}
-	list := a.problemService().Read(markers.Filter{Severities: mask})
+	return mask
+}
+
+// Commands need a synchronous read even before pending UI posts run.
+func (a *app) visibleProblems() []markers.Marker {
+	list := a.problemService().Read(markers.Filter{Severities: a.problemMask()})
 	query := strings.ToLower(strings.TrimSpace(a.problems.query))
 	if query != "" {
 		list = slices.DeleteFunc(list, func(m markers.Marker) bool {
@@ -529,18 +535,22 @@ func (a *app) visibleProblems() []markers.Marker {
 		if c := cmp.Compare(leftLabel, rightLabel); c != 0 {
 			return c
 		}
-		if c := markers.CompareSeverity(left, right); c != 0 {
-			return c
-		}
-		if c := cmp.Compare(left.Code, right.Code); c != 0 {
-			return c
-		}
-		if c := cmp.Compare(left.Message, right.Message); c != 0 {
-			return c
-		}
-		return cmp.Compare(left.Resource, right.Resource)
+		return compareProblems(left, right)
 	})
 	return list
+}
+
+func compareProblems(left, right markers.Marker) int {
+	if c := markers.CompareSeverity(left, right); c != 0 {
+		return c
+	}
+	if c := cmp.Compare(left.Code, right.Code); c != 0 {
+		return c
+	}
+	if c := cmp.Compare(left.Message, right.Message); c != 0 {
+		return c
+	}
+	return cmp.Compare(left.Resource, right.Resource)
 }
 
 func (a *app) openProblems() {
@@ -671,69 +681,59 @@ func severityGlyph(severity markers.Severity, t *ui.Theme) (*ui.SVG, s.Color) {
 // severity filter sit in the panel's tab row, so the list owns the panel's
 // whole height.
 func (a *app) problemsView(t *ui.Theme) {
-	// The list, its folds and its filter are all in the key: a change to any
-	// of them makes the rows anew, and the tab holds no field but the one in
-	// the panel's tab row.
-	ui.DynamicOn(see(a.problemsViewKey), func(string) {
-		ui.ScrollView().TrackScroll(bodyScrollState(&a.bottom.scroll[bottomProblems])).Style(s.Grow(1), s.Width(s.Fill), s.MinHeight(0)).Children(func() {
-			list := a.visibleProblems()
-			ui.Show(seeing(func() bool { return len(a.visibleProblems()) == 0 }), func() {
-				message, hint := locales.NoProblems(), locales.NoProblemsHint()
-				if a.problems.query != "" || slices.Contains(a.problems.show[:], false) {
-					message, hint = locales.NoMatchingProblems(), locales.NoProblemsHint()
-				}
-				ui.Column().Style(s.Gap(t.Space(uikit.SpaceXS)), s.Padding(t.Space(uikit.SpaceM), t.Space(uikit.SpaceL))).Children(func() {
-					uikit.Body(message)
-					uikit.Hint(hint)
-				})
+	sources := ui.NewMemoFunc(see(a.problemSources), slices.Equal[[]problemSource])
+	selection := seeing(func() int { return a.problems.selection })
+	groups := ui.NewMemoFunc(func() []problemGroup {
+		return problemGroups(sources.Get(), selection.Get())
+	}, func(x, y []problemGroup) bool { return reflect.DeepEqual(x, y) })
+	ui.ScrollView().TrackScroll(bodyScrollState(&a.bottom.scroll[bottomProblems])).Style(s.Grow(1), s.Width(s.Fill), s.MinHeight(0)).Children(func() {
+		ui.DynamicOn(see(func() string {
+			if len(groups.Get()) != 0 {
+				return ""
+			}
+			if a.problems.query != "" || slices.Contains(a.problems.show[:], false) {
+				return locales.NoMatchingProblems()
+			}
+			return locales.NoProblems()
+		}), func(message string) {
+			if message == "" {
+				return
+			}
+			ui.Column().Style(s.Gap(t.Space(uikit.SpaceXS)), s.Padding(t.Space(uikit.SpaceM), t.Space(uikit.SpaceL))).Children(func() {
+				uikit.Body(message)
+				uikit.Hint(locales.NoProblemsHint())
 			})
-			previous := ""
-			collapsed := false
-			for i, m := range list {
-				label := a.problemResourceLabel(m.Resource)
-				if label != previous {
-					if previous != "" {
-						ui.Divider()
-					}
-					previous = label
-					// A group is its heading, its method and its count. The
-					// heading keeps the count of every marker under it, even
-					// while the group is folded.
-					count := 0
-					for _, other := range list[i:] {
-						if a.problemResourceLabel(other.Resource) != label {
-							break
-						}
-						count++
-					}
-					open := !a.problems.collapsed[label]
-					row := ui.Row().Key("problem-group-"+strconv.Itoa(i)).Style(s.Width(s.Fill), s.Height(uikit.HeightRow), s.Padding(0, t.Space(uikit.SpaceL)), s.Gap(t.Space(uikit.SpaceS)), s.Radius(uikit.RadiusControl), s.Align(s.Center), s.Hover(s.Background(uikit.P.MutedHover))).
-						Label(locales.ProblemGroup(label))
-					row.Children(func() {
-						icon := statusMoreIcon
-						if open {
-							icon = chevronIcon
-						}
-						ui.Box().Style(s.Width(uikit.HeightRow-8), s.Height(uikit.HeightRow-8), s.NoShrink(true)).
-							OnClick(act(func() { setCollapsed(&a.problems.collapsed, label, open) })).Children(func() {
-							ui.Icon(icon).Style(s.Width(uikit.IconInline), s.Height(uikit.IconInline), s.TextColor(s.Palette.TextMuted))
-						})
-						if d := a.documentForProblem(m.Resource); d != nil {
-							if method := cmp.Or(d.protocol, d.composeMethod); method != "" {
-								uikit.MethodLabel(method).Style(s.FontSize(uikit.Scaled(uikit.TextMeta)), s.Shrink(0))
-							}
-						}
-						uikit.Body(label).Style(s.Grow(1), s.MinWidth(0), s.SingleLine(true))
-						searchCountBadge(count)
-					})
-					row.OnClick(act(func() { setCollapsed(&a.problems.collapsed, label, open) }))
-					collapsed = !open
+		})
+		ui.For(groups, func(g problemGroup) string { return g.label }, func(g problemGroup) {
+			label, open, i := g.label, g.open, g.start
+			if i > 0 {
+				ui.Divider()
+			}
+			row := ui.Row().Key("problem-group-"+strconv.Itoa(i)).Style(s.Width(s.Fill), s.Height(uikit.HeightRow), s.Padding(0, t.Space(uikit.SpaceL)), s.Gap(t.Space(uikit.SpaceS)), s.Radius(uikit.RadiusControl), s.Align(s.Center), s.Hover(s.Background(uikit.P.MutedHover))).
+				Label(locales.ProblemGroup(label))
+			row.Children(func() {
+				icon := statusMoreIcon
+				if open {
+					icon = chevronIcon
 				}
-				if collapsed {
-					continue
+				ui.Box().Style(s.Width(uikit.HeightRow-8), s.Height(uikit.HeightRow-8), s.NoShrink(true)).
+					OnClick(act(func() { setCollapsed(&a.problems.collapsed, label, open) })).Children(func() {
+					ui.Icon(icon).Style(s.Width(uikit.IconInline), s.Height(uikit.IconInline), s.TextColor(s.Palette.TextMuted))
+				})
+				if method := g.method; method != "" {
+					uikit.MethodLabel(method).Style(s.FontSize(uikit.Scaled(uikit.TextMeta)), s.Shrink(0))
 				}
+				uikit.Body(label).Style(s.Grow(1), s.MinWidth(0), s.SingleLine(true))
+				searchCountBadge(len(g.list))
+			})
+			row.OnClick(act(func() { setCollapsed(&a.problems.collapsed, label, open) }))
+			if !open {
+				return
+			}
+			for offset, m := range g.list {
+				i := g.start + offset
 				row := ui.Row().Key("problem-"+strconv.Itoa(i)).Style(s.Width(s.Fill), s.Height(uikit.HeightRow), s.PaddingStart(t.Space(uikit.SpaceL)+uikit.HeightRowAction+t.Space(uikit.SpaceXL)), s.PaddingEnd(t.Space(uikit.SpaceL)), s.Gap(t.Space(uikit.SpaceS)), s.Align(s.Center), s.Hover(s.Background(uikit.P.MutedHover)))
-				if i == a.problems.selection {
+				if i == g.selected {
 					row.Style(s.Background(uikit.P.MutedHover))
 				}
 				row.Children(func() {
@@ -767,28 +767,13 @@ func (a *app) problemsView(t *ui.Theme) {
 	})
 }
 
-// problemsViewKey changes when the rows, their folds, the filter or the
-// choice do.
-func (a *app) problemsViewKey() string {
-	var b strings.Builder
-	fmt.Fprintf(&b, "%s|%v|%d|", a.problems.query, a.problems.show, a.problems.selection)
-	for _, label := range slices.Sorted(maps.Keys(a.problems.collapsed)) {
-		fmt.Fprintf(&b, "%s=%t,", label, a.problems.collapsed[label])
-	}
-	for _, m := range a.visibleProblems() {
-		fmt.Fprintf(&b, "%s|%s|%d|", m.Resource, m.Message, m.Severity)
-		if m.Range != nil {
-			fmt.Fprintf(&b, "%d:%d", m.Range.StartLineNumber, m.Range.StartColumn)
-		}
-		b.WriteByte(';')
-	}
-	return b.String()
-}
-
 // problemCount is every marker the Problems tab holds, including the
 // severities the filter hides: the tab's count says what the panel found.
 func (a *app) problemCount() int {
-	return len(a.problemService().Read(markers.Filter{}))
+	if a.uiContext.Load() == nil {
+		return len(a.problemService().Read(markers.Filter{}))
+	}
+	return a.problemIndex().count.Get()
 }
 
 // problemsPanelActions are the Problems tab's own controls, at the panel tab

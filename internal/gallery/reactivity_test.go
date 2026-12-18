@@ -23,7 +23,7 @@ var knownSites = map[string]struct{ file, function, fragment string }{
 	"report":      {"app/dialog_queue.go", "autoDialogCandidates", "a.importReportModal(ui.Current().Theme())"},
 	"event":       {"app/event_rows.go", "eventRow", "t := c.Theme()"},
 	"detail":      {"app/inspector.go", "detailWith", "t := c.Theme()"},
-	"clock":       {"app/model_clock.go", "see", "modelRev.Get()"},
+	"clock":       {"app/model_clock.go", "see", "revision.Get()"},
 	"code":        {"app/request_fields.go", "requestCodeEditor", "t := c.Theme()"},
 	"tree":        {"app/request_navigation.go", "treeRow", "t := ui.Current().Theme()"},
 	"sidebar":     {"app/right_sidebar.go", "rightSidebarView", "t := c.Theme()"},

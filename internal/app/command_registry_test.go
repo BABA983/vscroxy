@@ -59,7 +59,7 @@ func TestPinAndMarkActOnTheWholeSelection(t *testing.T) {
 		captureTestState(t, a, startedTestCapture(t))
 		a.chosen.Add(a.flows[1].id)
 	}})
-	changed()
+	a.updates.publish()
 	actions := a.actions()
 	if got := pick(actions, "flow.pin"); !got.enabled || got.label != "Pin selected" {
 		t.Fatalf("pin action = %q enabled=%t, want Pin selected", got.label, got.enabled)
@@ -73,7 +73,7 @@ func TestPinAndMarkActOnTheWholeSelection(t *testing.T) {
 			t.Fatalf("flow %d was not pinned with the selection", f.id)
 		}
 	}
-	changed()
+	a.updates.publish()
 	actions = a.actions()
 	if got := pick(actions, "flow.pin"); got.label != "Unpin selected" {
 		t.Fatalf("pin action after pinning = %q, want Unpin selected", got.label)
@@ -85,7 +85,7 @@ func TestPinAndMarkActOnTheWholeSelection(t *testing.T) {
 		}
 	}
 
-	changed()
+	a.updates.publish()
 	actions = a.actions()
 	pick(actions, "flow.mark-red").run()
 	for _, f := range a.flows {
@@ -123,7 +123,7 @@ func TestSimpleReplaySkipsTheDialogAndAdvancedOpensIt(t *testing.T) {
 		captureTestState(t, a, startedTestCapture(t))
 	}})
 	a.srv = nil
-	changed()
+	a.updates.publish()
 	actions := a.actions()
 	simple := pick(actions, "flow.replay")
 	if !simple.enabled || simple.shortcut != (shortcut{ui.Cmd, ui.KeyR}) {
@@ -437,7 +437,7 @@ func TestPaletteDeleteNamesItsTarget(t *testing.T) {
 	}
 
 	a.addDocument(a.requests[0], a.requests[0].key())
-	changed()
+	a.updates.publish()
 	if got := pick(a.actions(), "request.delete").label; got != "Delete “List projects”" {
 		t.Fatalf("saved request delete label = %q", got)
 	}

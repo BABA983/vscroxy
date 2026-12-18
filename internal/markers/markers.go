@@ -128,10 +128,7 @@ func (s *Service) Read(filter Filter) []Marker {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	var out []Marker
-	for resource, owners := range s.data {
-		if filter.Resource != "" && resource != filter.Resource {
-			continue
-		}
+	collect := func(owners map[string][]Marker) {
 		for owner, markers := range owners {
 			if filter.Owner != "" && owner != filter.Owner {
 				continue
@@ -141,10 +138,20 @@ func (s *Service) Read(filter Filter) []Marker {
 					continue
 				}
 				if filter.Take > 0 && len(out) >= filter.Take {
-					return out
+					return
 				}
 				out = append(out, marker)
 			}
+		}
+	}
+	if filter.Resource != "" {
+		collect(s.data[filter.Resource])
+		return out
+	}
+	for _, owners := range s.data {
+		collect(owners)
+		if filter.Take > 0 && len(out) >= filter.Take {
+			break
 		}
 	}
 	return out

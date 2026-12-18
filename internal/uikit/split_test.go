@@ -7,7 +7,7 @@ import (
 	"github.com/egoist/mygo/ui"
 )
 
-func TestSplitPublishesOnlyCompletedDrag(t *testing.T) {
+func TestSplitDragPublishesOnlyOnRelease(t *testing.T) {
 	size := ui.NewSignal[float32](160)
 	var first ui.Element
 	tt := ui.NewTester(func() {

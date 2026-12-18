@@ -68,7 +68,7 @@ func (a *app) diffWorkspaceView(t *ui.Theme) {
 	// the frame it replaced was. The diff editor keeps its own state, so
 	// scrolling and expanded separators survive.
 	ui.Dynamic(func() {
-		modelRev.Get()
+		currentUpdates().revision.Get()
 		flows := a.poolFlows()
 		workspace := ui.Column().Style(style.Width(style.Fill), style.Height(style.Fill), style.MinHeight(0)).Focusable().Label(locales.Diff())
 		workspace.Ref(&workspace)

@@ -64,14 +64,13 @@ func TestTrafficShortcutsCombineAndRemoveConditions(t *testing.T) {
 // captureViewsFrame draws what this file owns, the way the app wires it: the
 // results come in, the widgets' edits go to the view, the controls draw, and
 // the frame's edits go back to the view. The view is drawn once; what ran
-// every frame runs on the model's clock, as beforeTick does for the app.
+// every frame runs when this workspace publishes changes.
 func captureViewsFrame(a *app, v *captureViews) func() {
 	return func() {
 		c := ui.Current()
-		lastWindow.Store(c)
 		c.SetTheme(uikit.Theme(a.dark))
 		t := c.Theme()
-		beforeTick = func() {
+		currentUpdates().settle = func() {
 			v.drain(a)
 			v.sync(a)
 			v.capture(a)

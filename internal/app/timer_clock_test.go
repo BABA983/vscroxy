@@ -5,6 +5,7 @@ import (
 	"time"
 
 	"github.com/baba983/vscroxy/internal/async"
+	"github.com/egoist/mygo/ui"
 )
 
 type clockProbe struct {
@@ -30,8 +31,8 @@ func TestTickActivityUsesAppClock(t *testing.T) {
 	a.lastFlow.Store(clock.Now().Unix())
 	a.tally.latest = time.Time{}
 	tt := newTester(t, func() {
-		beforeTick = a.beforeTick
-		a.uiContext.Store(lastWindow.Load())
+		currentUpdates().settle = a.settleWorkspace
+		a.uiContext.Store(ui.Current())
 		a.activityInline(false)
 	}, 640, 80)
 	tt.Frame()

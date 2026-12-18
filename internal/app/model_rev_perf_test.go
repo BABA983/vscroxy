@@ -4,8 +4,37 @@ import (
 	"testing"
 	"time"
 
+	"github.com/baba983/vscroxy/locales"
 	"github.com/egoist/mygo/ui"
 )
+
+func TestWorkspaceUpdateIsolation(t *testing.T) {
+	a, b := benchApp(1000), benchApp(1000)
+	first := newTester(t, a.view, 1440, 900)
+	second := newTester(t, b.view, 1440, 900)
+	first.Frame()
+	second.Frame()
+	before := b.updates.revision.Peek()
+	a.togglePin(a.flows[0])
+	first.Frame()
+	if _, ok := first.Find(locales.Pinned()); !ok {
+		t.Fatal("pin did not reach its window")
+	}
+	if b.updates.revision.Peek() != before {
+		t.Fatal("pin published to the last window opened")
+	}
+	if n := len(a.mountedRows); n == 0 || n >= len(a.flows) {
+		t.Fatalf("mounted %d of %d retained rows", n, len(a.flows))
+	}
+	first.Close()
+	if len(a.mountedRows) != 0 || a.uiContext.Load() != nil || windowUpdates[testWindows[first]] != nil {
+		t.Fatal("closing the first window retained row subscriptions or a posting target")
+	}
+	step(second)
+	if b.updates.revision.Peek() == before {
+		t.Fatal("closing another workspace stopped updates")
+	}
+}
 
 func TestModelRevBudget(t *testing.T) {
 	// Upper bounds per action, not per tick: a single key can tick twice.
@@ -15,10 +44,10 @@ func TestModelRevBudget(t *testing.T) {
 	}{
 		{"Idle", 0, 0, 0, 0, 16},
 		{"Paint", 0, 0, 0, 1500, 128},
-		{"Tick", 1, 500, 400, 1000, 7500},
+		{"Tick", 1, 240, 0, 150, 2000},
 		{"Append", 2, 1550, 1250, 1200, 17500},
-		{"Select", 2, 1150, 1000, 1100, 16000},
-		{"Query", 1, 520, 420, 1050, 12000},
+		{"Select", 2, 700, 250, 400, 8000},
+		{"Query", 1, 320, 100, 300, 8000},
 	} {
 		t.Run(budget.name, func(t *testing.T) {
 			const rows = 1000
@@ -75,12 +104,12 @@ func TestModelRevBudget(t *testing.T) {
 			}
 			run() // Settle the first change before counting steady-state work.
 			const pairs = 10
-			before, rev := tt.Stats(), modelRev.Peek()
+			before, rev := tt.Stats(), a.updates.revision.Peek()
 			// Stats include AllocsPerRun's extra warm-up pair; allocations don't.
 			allocs := testing.AllocsPerRun(pairs-1, run) / 2
 			after := tt.Stats()
 			const actions = 2 * pairs
-			ticks := int(modelRev.Peek() - rev)
+			ticks := int(a.updates.revision.Peek() - rev)
 			bindings := after.Bindings - before.Bindings
 			made := after.Made - before.Made
 			painted := after.Painted - before.Painted
@@ -98,7 +127,7 @@ func TestModelRevBudget(t *testing.T) {
 				t.Error("SetScale no longer forces a repaint each frame")
 			}
 			if budget.name == "Tick" && ticks != actions {
-				t.Error("step did not advance modelRev once per action")
+				t.Error("step did not publish once per action")
 			}
 		})
 	}

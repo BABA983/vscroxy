@@ -4,8 +4,119 @@ import (
 	"path/filepath"
 	"testing"
 
+	"github.com/baba983/vscroxy/internal/capture"
 	"github.com/baba983/vscroxy/internal/request"
+	"github.com/egoist/mygo/ui/editor"
 )
+
+func TestRequestEditorDiagnosticInputs(t *testing.T) {
+	a, d := graphQLDraft(t)
+	d.graphql.Query = `query Q { {{draftField}} }`
+	tt := newTester(t, a.view, 1280, 800)
+	tt.Frame()
+	st := d.queryEditor
+	if st == nil || len(st.Diagnostics()) != 1 {
+		t.Fatal("missing initial undefined reference")
+	}
+	version := st.Buffer.Version()
+	selection := editor.Selection{Anchor: 1, Head: 4}
+	st.SetSelections(selection)
+	// A fresh validation would overwrite another provider's marker.
+	st.SetDiagnostics(version, []editor.Diagnostic{{Start: 1, End: 4, Source: "other"}})
+	d.baseline = d.value()
+	d.sendOutcome = "Cancelled"
+	a.globals = map[string]string{"otherName": "value"}
+	step(tt)
+	if d.queryEditor != st || st.Buffer.Version() != version || st.Selections()[0] != selection || d.dirty() {
+		t.Fatal("selection, save or result changed the editor or draft")
+	}
+	if got := st.Diagnostics(); len(got) != 1 || got[0].Source != "other" {
+		t.Fatal("unrelated change revalidated the query")
+	}
+	a.globals["draftField"] = "viewer"
+	step(tt)
+	if len(st.Diagnostics()) != 0 {
+		t.Fatal("defining the reference did not refresh diagnostics")
+	}
+	d.graphql.Query = `query Q { nope }`
+	step(tt)
+	d.graphql.Schema = appGraphQLSchema
+	step(tt)
+	if got := st.Diagnostics(); len(got) != 1 || got[0].Source != "graphql" {
+		t.Fatal("schema change did not validate the edited query")
+	}
+}
+
+func TestRequestRawEditorUndoAcrossSend(t *testing.T) {
+	a := workspaceApp()
+	a.addDocument(savedRequest{Method: "POST", URL: "https://example.test", Body: "one\r\ntwo\n"}, "draft:body")
+	d := a.requestDocument
+	d.composeTab = composeTabBody
+	tt := newTester(t, a.view, 1280, 800)
+	tt.Frame()
+	st := d.bodyEditor
+	d.sent, d.sentSet = d.draft(), true
+	d.composeBody = "one\r\n{{newReference}}\n"
+	step(tt)
+	if !d.dirty() || !d.changedSinceSend() || len(st.Diagnostics()) != 1 {
+		t.Fatal("external edit did not update the baseline comparison and diagnostics")
+	}
+	d.sendOutcome = "Cancelled"
+	step(tt)
+	if d.bodyEditor != st || !st.Buffer.Undo() {
+		t.Fatal("send completion lost the editor or undo history")
+	}
+	step(tt)
+	if d.composeBody != "one\r\ntwo\n" || d.dirty() || d.changedSinceSend() || len(st.Diagnostics()) != 0 {
+		t.Fatal("undo did not restore the exact saved and sent body and its diagnostics")
+	}
+}
+
+func TestRequestResponseIdentity(t *testing.T) {
+	d := &requestDocument{response: &capture.Flow{ResponseBody: "one"}}
+	key := responsePaneKeyOf(d)
+	d.composeBody = "edit"
+	d.baseline = d.value()
+	if responsePaneKeyOf(d) != key {
+		t.Fatal("editing or saving replaced the response pane")
+	}
+	d.response = &capture.Flow{ResponseBody: "two"}
+	if responsePaneKeyOf(d) == key {
+		t.Fatal("a response with the same ID and length kept the previous reader")
+	}
+}
+
+func TestRequestForcedCloseDuringSend(t *testing.T) {
+	a := libraryApp(t)
+	a.openCompose()
+	d := a.requestDocument
+	cancelled := 0
+	d.composeWaiting, d.downloadAfterSend = true, true
+	d.sendCancel = func() { cancelled++ }
+	a.requestClose(d)
+	if cancelled != 0 || a.requestDocument != d {
+		t.Fatal("normal close bypassed the busy guard")
+	}
+	a.closeDocument(d)
+	if cancelled != 1 || d.downloadAfterSend || !a.reopenClosedDocument() {
+		t.Fatal("forced close did not retire the pending send")
+	}
+	reopened := a.requestDocument
+	a.requestResults = append(a.requestResults, requestResult{document: d, response: &capture.Flow{Status: 200}})
+	a.drain()
+	if d.response != nil || reopened == d || reopened.composeWaiting || reopened.downloadAfterSend || reopened.response != nil {
+		t.Fatal("reopened draft inherited a pending download or late response")
+	}
+	reopened.sentRun, reopened.composeWaiting = "current", true
+	a.requestResults = []requestResult{
+		{document: reopened, run: "earlier", response: &capture.Flow{Status: 400}},
+		{document: reopened, run: "current", response: &capture.Flow{Status: 201}},
+	}
+	a.drain()
+	if reopened.composeWaiting || reopened.response == nil || reopened.response.Status != 201 {
+		t.Fatal("a stale result completed the current send")
+	}
+}
 
 func TestWorkingCopySaveAndSwitch(t *testing.T) {
 	a := libraryApp(t)

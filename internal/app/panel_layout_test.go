@@ -7,7 +7,7 @@ import (
 	"github.com/egoist/mygo/ui"
 )
 
-func TestRequestDragKeepsLayoutUntilRelease(t *testing.T) {
+func TestRequestSplitDragKeepsLayoutUntilRelease(t *testing.T) {
 	for _, grip := range []string{"sidebar", "editor", "right"} {
 		t.Run(grip, func(t *testing.T) {
 			a := workspaceApp()
@@ -27,12 +27,12 @@ func TestRequestDragKeepsLayoutUntilRelease(t *testing.T) {
 				p.X = 1660 - a.rightSidebar.width
 			}
 			tt.Press(p, 0)
-			rev := modelRev.Peek()
+			rev := a.updates.revision.Peek()
 			for range 5 {
 				p.X += dx / 5
 				tt.MoveTo(p)
 				tt.Frame()
-				if !pane.Valid() || modelRev.Peek() != rev || !a.workbench.resizing.Peek() {
+				if !pane.Valid() || a.updates.revision.Peek() != rev || !a.workbench.resizing.Peek() {
 					t.Fatal("drag lost its pane or published an intermediate layout")
 				}
 			}
@@ -41,14 +41,14 @@ func TestRequestDragKeepsLayoutUntilRelease(t *testing.T) {
 			}
 			tt.Release(p)
 			tt.Frame()
-			if a.workbench.resizing.Peek() || modelRev.Peek() == rev {
+			if a.workbench.resizing.Peek() || a.updates.revision.Peek() == rev {
 				t.Fatal("release did not publish the new layout")
 			}
 		})
 	}
 }
 
-func TestBottomPanelJunction(t *testing.T) {
+func TestPanelLayoutBottomJunction(t *testing.T) {
 	for _, name := range []string{"capture", "request"} {
 		t.Run(name, func(t *testing.T) {
 			a := workspaceApp()
@@ -71,25 +71,30 @@ func TestBottomPanelJunction(t *testing.T) {
 				t.Fatal("no vertical divider")
 				return ui.Point{}
 			}
-			drag := func(p ui.Point) {
+			drag := func(p ui.Point) ui.Point {
 				tt.MoveTo(p)
 				tt.Press(p, 0)
-				rev := modelRev.Peek()
+				rev := a.updates.revision.Peek()
 				p.X += 62
 				p.Y -= 41
 				tt.MoveTo(p)
 				tt.Frame()
-				if modelRev.Peek() != rev {
+				if a.updates.revision.Peek() != rev {
 					t.Fatal("moving the bottom edge invalidated the workspace")
 				}
-				tt.Release(p)
+				return p
 			}
 			start := joint()
-			drag(ui.Point{X: start.X + 100, Y: start.Y})
+			drag(start)
+			tt.CancelPress()
+			if got := joint(); got != start || a.workbench.resizing.Peek() {
+				t.Fatalf("cancel left junction at %v, want %v and no active drag", got, start)
+			}
+			tt.Release(drag(ui.Point{X: start.X + 100, Y: start.Y}))
 			if got := joint(); got.X != start.X || got.Y != start.Y-41 {
 				t.Fatalf("plain edge moved %v to %v", start, got)
 			}
-			drag(joint())
+			tt.Release(drag(joint()))
 			got := joint()
 			if got.X < start.X+61 || got.X > start.X+63 || got.Y != start.Y-82 {
 				t.Fatalf("junction moved %v to %v", start, got)
@@ -163,7 +168,7 @@ func TestPanelAlignmentPreservesPreferredSize(t *testing.T) {
 	}
 }
 
-func TestPanelSidebarJunctionLimits(t *testing.T) {
+func TestPanelLayoutSidebarJunctionLimits(t *testing.T) {
 	a := workspaceApp()
 	a.addDocument(a.requests[0], "")
 	a.rightSidebar.open = true

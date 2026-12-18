@@ -239,6 +239,7 @@ type requestDocument struct {
 // editor buffers or environments while a frame is reading them.
 type requestResult struct {
 	document    *requestDocument
+	run         string
 	summary     string
 	outcome     string
 	err         error
@@ -317,12 +318,25 @@ func (d *requestDocument) draft() savedRequest {
 
 func (d *requestDocument) changedSinceSend() bool {
 	// Saving assigns an ID and a name. Moving collections can change inherited values.
+	if d.textDiffers(&d.sent) {
+		return true
+	}
 	draft := d.draft()
 	draft.ID, draft.Name = d.sent.ID, d.sent.Name
 	return !reflect.DeepEqual(draft, d.sent)
 }
 
-func (d *requestDocument) dirty() bool { return !reflect.DeepEqual(d.value(), d.baseline) }
+// While typing, a difference in a verbatim field settles both comparisons
+// without parsing the URL or cloning the editor rows. On undo still compare
+// the full normalized request: rows can change in place without a text edit.
+func (d *requestDocument) textDiffers(r *savedRequest) bool {
+	return d.composeURL != r.URL || d.composeBody != r.Body || d.composePre != r.Pre ||
+		d.composePost != r.Post || d.graphql != r.GraphQL
+}
+
+func (d *requestDocument) dirty() bool {
+	return d.textDiffers(&d.baseline) || !reflect.DeepEqual(d.value(), d.baseline)
+}
 
 func (d *requestDocument) matchesDraft(key string) bool {
 	return key != "" && d.debugKey == key
@@ -618,6 +632,9 @@ func (a *app) closeDocument(d *requestDocument) {
 	if d == nil {
 		return
 	}
+	// Forced close can bypass the busy-tab guard. The pending download
+	// belongs to this attempt, never to a reopened copy of the draft.
+	d.downloadAfterSend = false
 	g := a.tabsGroup()
 	id := requestTabID(d)
 	if g.indexOf(id) < 0 {
@@ -638,6 +655,9 @@ func (a *app) forgetDocument(d *requestDocument) {
 	if at < 0 {
 		return
 	}
+	d.cancelSend()
+	d.composeWaiting = false
+	d.downloadAfterSend = false
 	d.structured.stop()
 	if d.grpcUI != nil {
 		d.grpcUI.stop()
@@ -2336,7 +2356,11 @@ func (a *app) requestEditor(t *ui.Theme, d *requestDocument, f flow, selected *i
 			if d.bodyMode != "Raw" {
 				return
 			}
-			ui.DynamicOn(seeing(func() string { return draftBodyFormat(d) }).Get, func(shown string) {
+			headers := seeing(func() string { return d.composeHeaders })
+			ui.DynamicOn(func() string {
+				headers.Get()
+				return draftBodyFormat(d)
+			}, func(shown string) {
 				uikit.Tip(uikit.ToolbarSelect(shown, func(m *ui.Menu) {
 					for _, name := range []string{locales.Json(), locales.Text(), locales.Xml()} {
 						m.Item(name).Checked(shown == name).OnClick(act(func() { a.setDraftBodyFormat(d, name) }))
@@ -2545,7 +2569,8 @@ type responsePaneKey struct {
 	sent      bool
 	lastOpen  bool
 	history   int
-	response  int
+	run       string
+	response  *capture.Flow
 	body      int
 	replies   int
 	console   int
@@ -2558,9 +2583,9 @@ func responsePaneKeyOf(d *requestDocument) responsePaneKey {
 	key := responsePaneKey{tab: d.responseTab, format: d.responseView, comparing: d.comparing, waiting: d.composeWaiting,
 		sent: d.sentSet, lastOpen: d.lastAttemptOpen, replies: len(d.composeReplies),
 		console: len(d.console), tests: len(d.composeTests), outcome: d.sendOutcome,
-		history: d.historyPick}
+		history: d.historyPick, run: d.sentRun}
 	if r := d.response; r != nil {
-		key.response, key.body = r.ID, len(r.ResponseBody)
+		key.response, key.body = r, len(r.ResponseBody)
 	}
 	return key
 }

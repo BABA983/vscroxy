@@ -12,7 +12,75 @@ import (
 	"github.com/baba983/vscroxy/internal/markers"
 	"github.com/baba983/vscroxy/internal/request"
 	"github.com/baba983/vscroxy/locales"
+	"github.com/egoist/mygo/ui"
 )
+
+func TestProblemMarkerSubscriptions(t *testing.T) {
+	a := workspaceApp()
+	write := func(resource, message string) {
+		a.markers.ChangeOne("test", resource, []markers.Marker{{Message: message, Severity: markers.Warning}})
+	}
+	write("A", "original")
+	write("B", "unchanged")
+	var reads, counts, ticks int
+	tt := newTester(t, func() {
+		a.uiContext.Store(ui.Current())
+		b := a.problemIndex().rows["B"]
+		ui.Effect(func() { b.Get(); reads++ })
+		ui.Effect(func() { a.problemCount(); counts++ })
+		probe := see(func() int { return 0 })
+		ui.Effect(func() { probe(); ticks++ })
+		a.problemsView(ui.Untrack(ui.Current().Theme))
+	}, 640, 400)
+	tt.Frame()
+	if !tt.HasText("original") || !tt.HasText("unchanged") {
+		t.Fatalf("initial markers: %v", tt.Texts())
+	}
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		write("A", "intermediate")
+		write("A", "replacement")
+	}()
+	<-done
+	tt.Frame()
+	if !tt.HasText("replacement") || tt.HasText("original") || reads != 1 || counts != 1 || ticks != 1 {
+		t.Fatalf("replacement: B reads=%d count reads=%d clock reads=%d texts=%v", reads, counts, ticks, tt.Texts())
+	}
+	a.markers.Remove("test", []string{"A", "B"})
+	tt.Frame()
+	if len(a.problemIndex().rows) != 0 || a.problemIndex().count.Peek() != 0 || !tt.HasText(locales.NoProblems()) {
+		t.Fatalf("cleared markers: %v", tt.Texts())
+	}
+	write("A", "back again")
+	tt.Frame()
+	if !tt.HasText("back again") || a.problemIndex().count.Peek() != 1 || counts != 3 {
+		t.Fatalf("reopened: count reads=%d texts=%v", counts, tt.Texts())
+	}
+	write("A", "queued")
+	a.problems.subscription.Dispose()
+	write("B", "disposed")
+	tt.Frame()
+	if !tt.HasText("back again") || tt.HasText("disposed") || tt.HasText("queued") {
+		t.Fatalf("pending event survived disposal: %v", tt.Texts())
+	}
+}
+
+func TestProblemReopenSameResource(t *testing.T) {
+	a := workspaceApp()
+	a.addDocument(savedRequest{Name: "Draft", Method: "GET", URL: "{{missing}}"}, "saved:draft")
+	d := a.requestDocument
+	a.syncProblems()
+	a.closeDocument(d)
+	if a.problemCount() != 0 {
+		t.Fatal("closing the document left markers behind")
+	}
+	a.documents = append(a.documents, d)
+	a.syncProblems()
+	if a.problemCount() != 1 {
+		t.Fatal("reopening the unchanged document did not restore its marker")
+	}
+}
 
 func TestFailedAssertionMarkerClearsOnPassingSend(t *testing.T) {
 	var status atomic.Int32

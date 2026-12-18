@@ -46,7 +46,6 @@ func TestBreadcrumbScreenshots(t *testing.T) {
 				a.bodyMode[0] = 1
 				view := func() {
 					c := ui.Current()
-					lastWindow.Store(c)
 					c.SetMenuPresentation(ui.PopoverMenus)
 					th := uikit.Theme(dark)
 					c.SetTheme(th)

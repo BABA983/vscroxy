@@ -601,7 +601,7 @@ func (a *app) rulesPage(t *ui.Theme, top float32, active bool) {
 	var testedFor [2]string
 	var tested ruleTestInfo
 	test := ui.NewMemoFunc(func() ruleTestInfo {
-		modelRev.Get()
+		currentUpdates().revision.Get()
 		source := [2]string{e.test, e.testBody}
 		if source == testedFor {
 			return tested
@@ -624,7 +624,7 @@ func (a *app) rulesPage(t *ui.Theme, top float32, active bool) {
 		return tested
 	}, sameRuleTest)
 	preview := ui.NewMemoFunc(func() []capture.RulePreview {
-		modelRev.Get()
+		currentUpdates().revision.Get()
 		req, testing := ruleTest(e.test)
 		if !testing {
 			return nil
@@ -633,7 +633,7 @@ func (a *app) rulesPage(t *ui.Theme, top float32, active bool) {
 		return capture.PreviewRules(a.rules, req, a.breakOn)
 	}, slices.Equal)
 	testing := ui.NewMemo(func() bool {
-		modelRev.Get()
+		currentUpdates().revision.Get()
 		_, ok := ruleTest(e.test)
 		return ok
 	})

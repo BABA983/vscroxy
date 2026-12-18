@@ -88,7 +88,7 @@ func commandTestApp(t *testing.T, s commandTestState) (*app, *ui.Context) {
 	}, 1280, 800)
 	tt.Frame()
 	s.setup(t, a)
-	changed()
+	a.updates.publish()
 	return a, c
 }
 
@@ -228,7 +228,7 @@ func TestSendOffersToStartCaptureWhenStopped(t *testing.T) {
 		t.Fatalf("Send's notice does not offer Start capture: %+v", notices)
 	}
 	d.composeWaiting = true
-	changed()
+	a.updates.publish()
 	if pick(a.actions(), "request.send").enabled {
 		t.Fatal("Send stays enabled while a send is already waiting")
 	}
