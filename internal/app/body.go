@@ -1200,16 +1200,18 @@ func (a *app) bodyFindBar(bar ui.Element, find *editor.FindBar, side int) {
 			uikit.IconButton(locales.CloseBodySearch(), locales.CloseSearchEsc(), lucide.X()).KeepFocus().
 				OnClick(find.Close)
 		})
-		// The error follows the query as it is typed: the finder's invalid
-		// flag changes with it, and the message is read only while it is set.
-		ui.Show(derive(func() bool { return find.Invalid().Get() }), func() {
-			uikit.ErrorText(derive(func() string {
-				find.Invalid().Get()
-				if err := find.Err(); err != nil {
-					return err.Error()
+		// Err is not reactive. Two bad queries leave Invalid true, and the
+		// editor parses the new query in an effect after the input changes.
+		ui.Show(find.Invalid().Get, func() {
+			message := ui.NewSignal(find.Err().Error())
+			query := find.Query().Peek()
+			ui.AfterFrame(func() {
+				if next := find.Query().Peek(); next != query && find.Err() != nil {
+					query = next
+					message.Set(find.Err().Error())
 				}
-				return ""
-			}).Get).Style(s.Shrink(1))
+			})
+			uikit.ErrorText(message).Style(s.Shrink(1))
 		}, func() {})
 	})
 }

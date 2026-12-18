@@ -61,7 +61,7 @@ func (a *app) aboutModal(t *ui.Theme) {
 			ui.ScrollView().Style(s.Grow(1), s.MinHeight(0), s.Gap(t.Space(uikit.SpaceL))).Children(func() {
 				// The two pages differ in what they show, so the chosen one
 				// is made as the tab changes, not on every tick.
-				ui.Show(derive(func() bool { return tab.Get() == 1 }), func() {
+				ui.Show(func() bool { return tab.Get() == 1 }, func() {
 					uikit.Meta(locales.AboutNoticesHint())
 					if a.aboutNotices == "" {
 						uikit.Hint(locales.AboutNoticesMissing())

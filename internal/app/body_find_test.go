@@ -250,4 +250,11 @@ func TestBodyFindBadRegexShowsTheErrorAndNoMatches(t *testing.T) {
 	} else if !tt.HasText(err.Error()) {
 		t.Errorf("invalid regex error is not inline: %v", tt.Texts())
 	}
+	// The invalid flag stays true, but the explanation must follow the query.
+	find.Query().Set("(")
+	tt.Frame()
+	tt.Frame()
+	if err := find.Err(); err == nil || !tt.HasText(err.Error()) {
+		t.Fatalf("second invalid expression did not update the inline error: %v", err)
+	}
 }

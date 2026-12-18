@@ -32,7 +32,13 @@ func TestWorkspaceSubscriptions(t *testing.T) {
 			}
 			name := fn.Name.Name
 			rowModel := filepath.Base(path) == "capture_annotations.go" || filepath.Base(path) == "capture_rows.go"
-			local := rowModel || name == "captureCell" || name == "captureMarkButtons" || name == "subscribeProblems" || name == "exampleEditorBody"
+			local := rowModel
+			switch name {
+			case "captureCell", "captureMarkButtons", "subscribeProblems", "syncProblems", "exampleEditorBody",
+				"observeSend", "publishSend", "bodyFindBar", "bottomPanelView", "toggleConsole", "openProblems",
+				"togglePanelSize", "panelSpace", "panelLeft", "panelRight", "panelHeight":
+				local = true
+			}
 			for node := range ast.Preorder(fn) {
 				switch n := node.(type) {
 				case *ast.AssignStmt:
@@ -54,8 +60,9 @@ func TestWorkspaceSubscriptions(t *testing.T) {
 					}
 					t.Errorf("%s: %s should subscribe to its own inputs", files.Position(n.Pos()), name)
 				case *ast.CallExpr:
-					if rowModel && astName(n.Fun) == "changed" {
-						t.Errorf("%s: publish the affected rows directly", files.Position(n.Pos()))
+					// Example edits still commit plain document fields for the tab strip.
+					if local && name != "exampleEditorBody" && astName(n.Fun) == "changed" {
+						t.Errorf("%s: publish the affected resource directly", files.Position(n.Pos()))
 					}
 					if local {
 						switch astName(n.Fun) {

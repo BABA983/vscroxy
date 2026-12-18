@@ -894,7 +894,7 @@ func (a *app) mqttResponse(t *ui.Theme, d *requestDocument) {
 						})
 					})
 				}
-				ui.DynamicOn(derive(func() bool { size := paneSize.Get(); return size.Width > 0 && size.Width < 600 }).Get, func(narrow bool) {
+				ui.DynamicOn(func() bool { size := paneSize.Get(); return size.Width > 0 && size.Width < 600 }, func(narrow bool) {
 					if narrow {
 						uikit.SplitVerticalPercent(bindField(&u.stackShare), list, detail).Reset(40).Style(style.Grow(1), style.MinHeight(0))
 						return
