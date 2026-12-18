@@ -33,8 +33,7 @@ func TestRequestEditorScreenshots(t *testing.T) {
 			openDraft(a, a.flows[0])
 			d := a.requestDocument
 			d.composeURL = "https://api.example.com/projects?type=json&page=1"
-			d.composeHeaders = "Accept: application/json\nX-Trace: 1"
-			d.headerRows, d.headerFor = nil, ""
+			d.loadHeaders("Accept: application/json\nX-Trace: 1", nil)
 			d.composeBody = `{"name":"Demo project"}`
 			d.bodyMode = "Raw"
 			d.composePre = `console.log("before")`
@@ -119,12 +118,11 @@ func TestRequestEditorScreenshots(t *testing.T) {
 			// Dense header cells with a masked credential and one the reader
 			// revealed: the ellipsis patch and both tints must cover the cell.
 			d.composeTab = composeTabHeaders
-			d.composeHeaders = "Authorization: header-one\nX-Key: header-two"
-			d.headerFor = d.composeHeaders
 			d.headerRows = []request.Field{
 				{Name: "Authorization", Value: "Bearer abcdefghijklmnopqrstuvwxyz0123456789abcdefghijklmnopqrstuvwxyz"},
 				{Name: "X-Api-Key", Value: "zyxwvutsrqponmlkjihgfedcba987654", Revealed: true},
 			}
+			d.commitHeaderRows()
 			step(tt)
 			tt.Frame()
 			write("headers-secrets", requestPane(160))

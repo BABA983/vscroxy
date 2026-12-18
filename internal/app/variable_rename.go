@@ -523,10 +523,9 @@ func (p *plannedField) applyDraft(a *app) {
 	}
 	switch {
 	case code == problemFieldHeaderRaw:
-		d.headerFor = ""
+		d.commitHeaderBlock()
 	case strings.HasPrefix(code, "header-"):
-		d.composeHeaders = headerRowsText(d.headerRows)
-		d.headerFor = d.composeHeaders
+		d.commitHeaderRows()
 	case code == problemFieldURL:
 		d.querySource = ""
 	}

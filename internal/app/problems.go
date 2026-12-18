@@ -529,14 +529,8 @@ func problemVariableLocation(d *requestDocument, name string) (string, *markers.
 			}
 		}
 	}
-	if !d.headerBulk && len(d.headerRows) == 0 && d.composeHeaders != "" {
-		// A draft that has not built its Headers tab yet still needs a
-		// row code the fix can address.
-		d.headerRows, d.headerFor = parseHeaderRows(d.composeHeaders), d.composeHeaders
-	}
 	if d.headerBulk || headerRowsText(d.headerRows) != d.composeHeaders {
-		// The block is the source of truth in bulk mode; the rows have not
-		// caught up to a script or a paste yet.
+		// Only the verbatim block has the correct offsets for raw text.
 		_, codeRange := findInText(d.composeHeaders, name)
 		return problemFieldHeaderRaw, codeRange
 	}

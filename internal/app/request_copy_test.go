@@ -95,8 +95,8 @@ func TestRequestCopyUsesActiveDraftWithoutExecution(t *testing.T) {
 	openDraft(a, a.flows[0])
 	d := a.requestDocument
 	d.composeMethod, d.composeURL = "POST", "https://edited.example.test/{{path}}"
-	d.composeHeaders, d.composeBody = "Content-Type: application/json", `{"token":"{{token}}"}`
-	d.headerRows, d.headerFor = parseHeaderRows(d.composeHeaders), d.composeHeaders
+	d.loadHeaders("Content-Type: application/json", nil)
+	d.composeBody = `{"token":"{{token}}"}`
 	d.composePre = `throw new Error("must not run")`
 	tt := newTester(t, a.view, 1280, 800)
 	if err := tt.Click("Request options"); err != nil {
@@ -261,7 +261,7 @@ func TestGeneratedCodeCarriesAuthAndEncodedBodies(t *testing.T) {
 			if tc.mode == "Raw" {
 				d.composeBody = `{"name":"hello"}`
 			}
-			d.composeHeaders, d.headerRows, d.headerFor = "", nil, ""
+			d.loadHeaders("", nil)
 			for _, language := range []string{"Swift (URLSession)", "Kotlin (OkHttp)", "Java (java.net.http)", "C# (HttpClient)", "PHP (cURL)", "Ruby (Net::HTTP)", "Rust (reqwest)", "Dart (http)", "C (libcurl)", "Objective-C (NSURLSession)", "wget", "PHP (Guzzle)", "C# (RestSharp)"} {
 				a.code.language = language
 				code, err := a.codeText(d)

@@ -725,9 +725,8 @@ func TestUnresolvedVariablesChipOpensTheSidebar(t *testing.T) {
 	if !tt.HasText(locales.VariablesInRequest()) {
 		t.Fatalf("the sidebar is not on Variables: %v", tt.Texts())
 	}
-	d.composeURL = "https://api.example.com/v1/orders?token=abc"
-	a.rightSidebar.open = false
-	step(tt)
+	d.setURL("https://api.example.com/v1/orders?token=abc")
+	tt.Frame()
 	if tt.HasText(chip) {
 		t.Fatal("the unresolved line stayed after every name resolved")
 	}

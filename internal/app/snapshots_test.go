@@ -945,11 +945,11 @@ func snapshotStates(t *testing.T) []snapshot {
 		{name: "requests-editing", setup: draft, want: locales.ResponseEmptySend()},
 		{name: "requests-header-masked", setup: func(a *app) {
 			draft(a)
-			a.composeHeaders += "\nAuthorization: Bearer snapshot-only"
+			a.loadHeaders(a.composeHeaders+"\nAuthorization: Bearer snapshot-only", nil)
 		}, want: "Reveal header 3"},
 		{name: "requests-header-revealed", setup: func(a *app) {
 			draft(a)
-			a.composeHeaders += "\nAuthorization: Bearer snapshot-only"
+			a.loadHeaders(a.composeHeaders+"\nAuthorization: Bearer snapshot-only", nil)
 		}, act: click("Reveal header 3"), want: "Hide header 3"},
 		{name: "requests-header-focus", setup: draft, act: func(t *testing.T, tt *ui.Tester) {
 			click("header value 1")(t, tt)

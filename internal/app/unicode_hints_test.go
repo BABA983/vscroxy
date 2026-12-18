@@ -169,8 +169,7 @@ func TestUnicodeHintsFlagMaskedHeadersWithoutLeakingThem(t *testing.T) {
 		{"request editor", func(a *app) {
 			openDraft(a, a.flows[0])
 			d := a.requestDocument
-			d.composeHeaders = "Authorization: " + secret
-			d.headerFor = ""
+			d.loadHeaders("Authorization: "+secret, nil)
 		}},
 	}
 	for _, tc := range cases {
@@ -201,9 +200,8 @@ func TestUnicodeHintsFlagRequestFieldAndURLWithoutChangingThem(t *testing.T) {
 	a := workspaceApp()
 	openDraft(a, a.flows[0])
 	d := a.requestDocument
-	d.composeHeaders = "X-Note: Bearer ab\u200bcd"
+	d.loadHeaders("X-Note: Bearer ab\u200bcd", nil)
 	d.composeURL = "https://аpple.com/projects"
-	d.headerFor = ""
 
 	tt := newTester(t, a.view, 1280, 800)
 	step(tt)

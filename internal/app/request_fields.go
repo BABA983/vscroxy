@@ -807,6 +807,30 @@ func hasSecretHeader(rows []request.Field) bool {
 	})
 }
 
+// Loading replaces the entire resource, including any metadata that the old
+// bulk editor kept aside. Reuse row addresses for live capture field handles.
+func (d *requestDocument) loadHeaders(block string, rows []request.Field) {
+	if len(rows) == 0 {
+		rows = parseHeaderRows(block)
+	}
+	d.composeHeaders = block
+	d.headerRows = append(d.headerRows[:0], rows...)
+	if d.headerBulk {
+		d.headerBeforeBulk = slices.Clone(d.headerRows)
+	}
+}
+
+func (d *requestDocument) commitHeaderRows() {
+	d.composeHeaders = headerRowsText(d.headerRows)
+}
+
+// Keep the verbatim editor text, including an unfinished last line. Save,
+// Send and Copy need the corresponding rows even before another frame runs.
+func (d *requestDocument) commitHeaderBlock() {
+	rows := restoreFieldRows(parseHeaderRows(d.composeHeaders), d.headerBeforeBulk)
+	d.headerRows = append(d.headerRows[:0], rows...)
+}
+
 // toggleHeaderMode swaps the table and the Key: Value block, keeping the rows
 // the block cannot carry.
 func toggleHeaderMode(d *requestDocument) {
@@ -814,8 +838,7 @@ func toggleHeaderMode(d *requestDocument) {
 		d.headerBeforeBulk = nil
 	} else {
 		d.headerBeforeBulk = slices.Clone(d.headerRows)
-		d.composeHeaders = headerRowsText(d.headerRows)
-		d.headerFor = d.composeHeaders
+		d.commitHeaderRows()
 	}
 	d.headerBulk = !d.headerBulk
 }
@@ -913,8 +936,7 @@ func (d *requestDocument) draftBodySize() int {
 // becomes editable and the generated copy disappears.
 func (a *app) overrideGeneratedHeader(d *requestDocument, name string) {
 	d.headerRows = append([]request.Field{{Name: name}}, d.headerRows...)
-	d.composeHeaders = headerRowsText(d.headerRows)
-	d.headerFor = d.composeHeaders
+	d.commitHeaderRows()
 }
 
 // autoHeaderHelp explains where a generated header comes from.
@@ -1006,31 +1028,6 @@ func generatedHeaderMenu(opts fieldsOptions, element ui.Element, name string) {
 // headerEditor edits headers as rows, so order, duplicates, empty values and
 // disabled rows all survive. Bulk edit shows the Key: Value block for pasting.
 func (a *app) headerEditor(d *requestDocument, t *ui.Theme) {
-	// The rows follow a block changed elsewhere: an import, a script or the
-	// bulk editor. The table's own edits write the block and mark it read.
-	revision := ui.NewSignal(0)
-	if d.headerFor != d.composeHeaders {
-		rows := restoreFieldRows(parseHeaderRows(d.composeHeaders), d.headerBeforeBulk)
-		d.headerRows = append(d.headerRows[:0], rows...)
-		d.headerFor = d.composeHeaders
-	}
-	first := true
-	ui.Watch(observeField(&d.composeHeaders).Get, func(v, _ string) {
-		if first {
-			first = false
-			return
-		}
-		if d.headerFor == v {
-			return
-		}
-		// Reuse the row slice so a live document's fields keep their
-		// addresses, and with them the variable handles keyed by them.
-		rows := restoreFieldRows(parseHeaderRows(v), d.headerBeforeBulk)
-		d.headerRows = append(d.headerRows[:0], rows...)
-		d.headerFor = v
-		revision.Set(revision.Peek() + 1)
-		changed()
-	})
 	ui.DynamicOn(observeField(&d.headerBulk).Get, func(bulk bool) {
 		if bulk {
 			ui.Row().Style(style.Height(uikit.HeightControl), style.Align(style.Center)).Children(func() {
@@ -1047,7 +1044,7 @@ func (a *app) headerEditor(d *requestDocument, t *ui.Theme) {
 				d.bulkEditor = &editor.State{Buffer: editor.NewBuffer(d.composeHeaders), NoScrollPastEnd: true, SoftWrap: true, Label: locales.RequestHeaders()}
 				d.bulkFor = d.composeHeaders
 			}
-			followEditor(&d.composeHeaders, &d.bulkEditor, &d.bulkFor, nil)
+			followEditor(&d.composeHeaders, &d.bulkEditor, &d.bulkFor, d.commitHeaderBlock)
 			a.installUnicodeHover(d.bulkEditor)
 			a.wireVariableEditor(d.bulkEditor, d.composeCollection)
 			a.appendUnicodeDiagnostics(d.bulkEditor, d.composeHeaders)
@@ -1057,10 +1054,6 @@ func (a *app) headerEditor(d *requestDocument, t *ui.Theme) {
 			a.quickFixHandleMenu(d.unicodeHandle("header-bulk"), d.bulkEditor)
 			return
 		}
-		write := func() {
-			d.composeHeaders = headerRowsText(d.headerRows)
-			d.headerFor = d.composeHeaders
-		}
 		// The generated rows come and go with the request's headers and
 		// body, so the table is made again when they do, but only while
 		// they are shown: collapsed, typing a header that replaces one only
@@ -1068,7 +1061,7 @@ func (a *app) headerEditor(d *requestDocument, t *ui.Theme) {
 		// cell being typed in away.
 		ui.DynamicOn(derive(func() string {
 			generated := a.generatedHeaders(d)
-			key := strconv.Itoa(revision.Get()) + ":" + strconv.FormatBool(a.showAutoHeaders) + ":" + strconv.FormatBool(len(generated) > 0)
+			key := strconv.FormatBool(a.showAutoHeaders) + ":" + strconv.FormatBool(len(generated) > 0)
 			if a.showAutoHeaders {
 				key += ":" + fmt.Sprint(generated)
 			}
@@ -1081,7 +1074,7 @@ func (a *app) headerEditor(d *requestDocument, t *ui.Theme) {
 					uikit.LinkButton(locales.BulkEdit()).OnClick(act(func() { a.toggleHeaderBulk(d) }))
 				}
 				options := fieldsOptions{secret: true, description: true, collection: d.composeCollection, header: true,
-					measure: &d.fieldTablePane, seen: &d.fieldTableWidth, key: "header", focus: d.unicodeHandle, filters: a.capturedHeaders(), onChange: write}
+					measure: &d.fieldTablePane, seen: &d.fieldTableWidth, key: "header", focus: d.unicodeHandle, filters: a.capturedHeaders(), onChange: d.commitHeaderRows}
 				if len(generated) == 0 {
 					options.headerEnd = bulkEdit
 					a.requestFieldsEditor(&d.headerRows, options, locales.NounHeader())
@@ -1951,8 +1944,7 @@ func (a *app) setDraftBodyFormat(d *requestDocument, format string) {
 		rows = append(rows, request.Field{Name: "Content-Type", Value: value})
 	}
 	d.headerRows = rows
-	d.composeHeaders = headerRowsText(rows)
-	d.headerFor = d.composeHeaders
+	d.commitHeaderRows()
 }
 
 // looksProto reports whether a body is protobuf: its content type says so, or

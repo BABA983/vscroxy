@@ -42,6 +42,36 @@ func TestRequestTargetFollowsDocument(t *testing.T) {
 	}
 }
 
+func TestRequestHeaderEditsReachDraftWithoutTable(t *testing.T) {
+	a := workspaceApp()
+	d := openTestDraft(a)
+	d.composeTab = composeTabHeaders
+	d.headerRows = []request.Field{
+		{Name: "X-Tag", Value: "one", Description: "first"},
+		{Name: "X-Hidden", Value: "off", Disabled: true},
+		{Name: "X-Tag", Value: "two", Description: "second"},
+	}
+	toggleHeaderMode(d)
+	tt := newTester(t, a.view, 1280, 800)
+	tt.Frame()
+	if d.bulkEditor == nil {
+		t.Fatal("bulk editor did not mount")
+	}
+	replaceDocument(d.bulkEditor.Buffer, "X-Tag: a\nX-Tag: b")
+	tt.Frame()
+	r := d.draft()
+	if r.Headers != "X-Tag: a\nX-Tag: b" || len(r.HeaderList) != 3 || !r.HeaderList[1].Disabled ||
+		r.HeaderList[0].Description != "first" || r.HeaderList[2].Description != "second" {
+		t.Fatal("bulk edit lost duplicate order, descriptions or disabled rows")
+	}
+	d.loadHeaders("X-Other: 1", nil)
+	d.composeHeaders = "X-Other: 2"
+	d.commitHeaderBlock()
+	if got := d.value(); len(got.HeaderList) != 1 || got.Headers != "X-Other: 2" {
+		t.Fatal("replacement inherited the previous request's disabled rows")
+	}
+}
+
 func TestRequestEditorDiagnosticInputs(t *testing.T) {
 	a, d := graphQLDraft(t)
 	d.graphql.Query = `query Q { {{draftField}} }`

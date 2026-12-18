@@ -3087,8 +3087,7 @@ func TestHeaderValueColumnFitsACommonMediaType(t *testing.T) {
 	if err := tt.Click("List projects"); err != nil {
 		t.Fatal(err)
 	}
-	a.requestDocument.composeHeaders = "Accept: application/json\nContent-Type: application/json"
-	a.requestDocument.headerFor = ""
+	a.requestDocument.loadHeaders("Accept: application/json\nContent-Type: application/json", nil)
 	step(tt)
 	cell, ok := tt.Find("header value 2")
 	if !ok {

@@ -580,8 +580,7 @@ func TestRenameSavedFallbackOnDifferingUseCounts(t *testing.T) {
 	a.openSaved(first.key())
 	d := a.requestDocument
 	draftHeaders := "B: {{token}}"
-	d.composeHeaders, d.headerFor = draftHeaders, draftHeaders
-	d.headerRows = parseHeaderRows(draftHeaders)
+	d.loadHeaders(draftHeaders, nil)
 
 	target := variableTarget{Name: "token", Scope: variableScope{Kind: "Environment", Path: "Dev"}, Defined: true}
 	a.openVariableRename(target)

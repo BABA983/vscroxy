@@ -85,9 +85,8 @@ type requestDocument struct {
 	problemBodyGen uint64
 	// headerRows is the header table. composeHeaders stays the Key: Value
 	// block for scripts, cURL and the bulk editor, written from the enabled
-	// rows; headerFor is the block the rows were last built from.
+	// rows. Both representations are updated before a command can read them.
 	headerRows []request.Field
-	headerFor  string
 	headerBulk bool
 	// headerWarn is the confirmation shown before the block displays
 	// credentials in plain text.
@@ -567,7 +566,7 @@ func (d *requestDocument) loadFields(a *app, r savedRequest, key string) {
 	d.socketIOConfig = r.SocketIO
 	d.mqttConfig = r.MQTT
 	d.mcpConfig = r.MCP
-	d.composeHeaders, d.composeBody = r.Headers, r.Body
+	d.composeBody = r.Body
 	d.problemBodyGen++
 	d.wsMessages, d.wsWait = slices.Clone(r.WebSocket.Messages), float64(r.WebSocket.Wait().Milliseconds())
 	d.wsWaitText = strconv.Itoa(int(d.wsWait))
@@ -578,7 +577,7 @@ func (d *requestDocument) loadFields(a *app, r savedRequest, key string) {
 	// Reuse the row slices: a reused live document keeps each row's address,
 	// so the variable handles keyed by those addresses survive a reload and
 	// do not bind a new MyGo handle for every selected flow.
-	d.headerRows, d.headerFor = append(d.headerRows[:0], r.HeaderList...), r.Headers
+	d.loadHeaders(r.Headers, r.HeaderList)
 	d.composePre, d.composePost, d.checks = r.Pre, r.Post, r.Checks
 	d.description, d.settings = r.Description, r.Settings.Clone()
 	effective := a.inheritance(r.Collection).InheritSettings(r.Settings)
@@ -604,12 +603,6 @@ func (d *requestDocument) loadFields(a *app, r savedRequest, key string) {
 		d.queryRows, d.queryError = nil, err.Error()
 	}
 	d.graphql = r.GraphQL
-	if len(d.headerRows) == 0 && d.composeHeaders != "" {
-		// Parse before the baseline is taken: a reused row slice is empty but
-		// not nil, and parsing on the first frame would look like an edit.
-		rows := parseHeaderRows(d.composeHeaders)
-		d.headerRows = append(d.headerRows[:0], rows...)
-	}
 	d.auth.Type = cmp.Or(d.auth.Type, "None")
 	d.auth.Location = cmp.Or(d.auth.Location, "Header")
 	d.setDebugSource(r.Source)
@@ -1368,7 +1361,9 @@ func (a *app) documentActions(d *requestDocument) []action {
 }
 
 func (a *app) requestVariablesPanel(t *ui.Theme, d *requestDocument) {
+	urlText := d.observeURL()
 	missing := derive(func() int {
+		urlText.Get()
 		r := d.value()
 		rows := r.ResolveVariables(a.inheritance(r.Collection), a.activeVars(), nil)
 		n := 0

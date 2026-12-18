@@ -132,7 +132,7 @@ func TestRightSidebarMultipartCodeIsStable(t *testing.T) {
 	}
 	d.bodyMode = "Multipart"
 	d.composeBody = ""
-	d.composeHeaders, d.headerRows, d.headerFor = "", nil, ""
+	d.loadHeaders("", nil)
 	d.formFields = []request.Field{{Name: "ownerId", Value: "ONR202611270001"}, {Name: "file", Value: path, File: true}}
 	a.rightSidebar.tab = 1
 	a.rightSidebar.codeFormat = "cURL"

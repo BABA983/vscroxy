@@ -36,6 +36,7 @@ func TestWorkspaceSubscriptions(t *testing.T) {
 			switch name {
 			case "captureCell", "captureMarkButtons", "subscribeProblems", "syncProblems", "exampleEditorBody",
 				"setURL", "setMethod", "observeURL", "observeMethod", "acceptSaved",
+				"loadHeaders", "commitHeaderRows", "commitHeaderBlock", "requestCommands", "sendSplitButton", "documentActions",
 				"observeSend", "publishSend", "bodyFindBar", "bottomPanelView", "toggleConsole", "openProblems",
 				"togglePanelSize", "panelSpace", "panelLeft", "panelRight", "panelHeight":
 				local = true
@@ -50,6 +51,9 @@ func TestWorkspaceSubscriptions(t *testing.T) {
 						}
 						if field.Sel.Name == "composeURL" && name != "setURL" || field.Sel.Name == "composeMethod" && name != "setMethod" {
 							t.Errorf("%s: change the request target through setURL or setMethod", files.Position(lhs.Pos()))
+						}
+						if field.Sel.Name == "composeHeaders" && name != "loadHeaders" && name != "commitHeaderRows" {
+							t.Errorf("%s: update both header representations through the request document", files.Position(lhs.Pos()))
 						}
 						if index, ok := field.X.(*ast.IndexExpr); ok && astName(index.X) == "flows" {
 							switch field.Sel.Name {
