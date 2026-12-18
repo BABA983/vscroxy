@@ -1346,23 +1346,24 @@ func (a *app) duplicateDocument(d *requestDocument) {
 // from the registry, built for this tab rather than the active document, so
 // their shortcut and enabled state cannot drift from the menu item's.
 func (a *app) documentActions(d *requestDocument) []action {
-	global := a.actionsFor(d)
+	x := commandContext{a: a, requestCommandState: a.requestCommands(d)}
+	x.bindVariableTarget()
 	return []action{
-		pick(global, "request.duplicate"),
+		x.action("request.duplicate"),
 		do("request.copy-curl", locales.CopyAsCurl(), func() { a.copyRequest(flow{}, d, "cURL") }),
-		pick(global, "request.export-http"),
+		x.action("request.export-http"),
 		copyAsMenu(a.requestCopyActions(flow{}, d)),
-		pick(global, "request.code"),
+		x.action("request.code"),
 		do("request.history", locales.History(), func() { a.openSendHistory(d) }),
-		pick(global, "collection.settings").as(settingsLabel(d.composeCollection)).in("context"),
-		pick(global, "environment.manage").in("context"),
+		x.action("collection.settings").as(settingsLabel(d.composeCollection)).in("context"),
+		x.action("environment.manage").in("context"),
 		do("request.variables", locales.RequestVariables(), func() { a.showRightSidebarVariables() }).in("context"),
-		pick(global, "editor.action.rename").in("context"),
-		pick(global, "editor.action.goToReferences").in("context"),
-		pick(global, "vault.open").in("context"),
-		pick(global, "request.close-others").in("tabs"),
-		pick(global, "request.close-saved").in("tabs"),
-		pick(global, "request.reopen-closed").in("tabs"),
+		x.action("editor.action.rename").in("context"),
+		x.action("editor.action.goToReferences").in("context"),
+		x.action("vault.open").in("context"),
+		x.action("request.close-others").in("tabs"),
+		x.action("request.close-saved").in("tabs"),
+		x.action("request.reopen-closed").in("tabs"),
 	}
 }
 
@@ -1858,10 +1859,17 @@ func (a *app) requestBar(t *ui.Theme, d *requestDocument, more func(), compact b
 				ui.DynamicOn(func() sendState {
 					return sendState{send.Get().waiting, requestURLNeedsHost(urlText.Get())}
 				}, func(state sendState) {
-					a.sendSplitButton(state.waiting, state.needsHost, sendWidth)
+					x := commandContext{a: a, requestCommandState: a.requestCommands(d)}
+					x.waiting, x.needsHost = state.waiting, state.needsHost
+					x.sendSplitButton(sendWidth)
 				})
 			} else {
-				a.primaryActionButton("request.send", sendLabel).Style(style.Width(sendWidth), style.NoShrink(true))
+				x := commandContext{a: a, requestCommandState: a.requestCommands(d)}
+				start := x.action("request.send")
+				text, keys := start.tip()
+				button := uikit.PrimaryButton(sendLabel).Style(style.Width(sendWidth), style.NoShrink(true))
+				button.Disabled(!start.enabled).OnClick(act(start.run))
+				uikit.TipKeys(button, text, keys...)
 			}
 		})
 		type cancelState struct{ waiting, cancelling bool }
@@ -1887,7 +1895,10 @@ func (a *app) requestBar(t *ui.Theme, d *requestDocument, more func(), compact b
 			if state.cancelling && !narrow {
 				label = locales.Cancelling()
 			}
-			cancel := a.actionButton("request.cancel-send", label).Label(locales.CancelSend()).Style(style.Width(cancelWidth), style.NoShrink(true))
+			x := commandContext{a: a, requestCommandState: a.requestCommands(d)}
+			stop := x.action("request.cancel-send")
+			cancel := uikit.SecondaryButton(label).Label(locales.CancelSend()).Style(style.Width(cancelWidth), style.NoShrink(true))
+			cancel.Disabled(!stop.enabled).OnClick(act(stop.run))
 			uikit.Tip(cancel, locales.StopWaitingCancellingDoesNot())
 		})
 		if more != nil {
@@ -1900,24 +1911,21 @@ func (a *app) requestBar(t *ui.Theme, d *requestDocument, more func(), compact b
 // follows it: send, then save the response body. The main segment keeps the
 // Send command's label, state and shortcut; the 1-point rule between them is
 // the button's text colour at 30%, as Postman's split Send.
-func (a *app) sendSplitButton(waiting, needsHost bool, width float32) {
-	send := pick(a.actions(), "request.send")
-	if send.id == "" {
-		return
-	}
-	download := pick(a.actions(), "request.send-download")
+func (x *commandContext) sendSplitButton(width float32) {
+	send := x.action("request.send")
+	download := x.action("request.send-download")
 	label := locales.Send()
-	if waiting {
+	if x.waiting {
 		label = locales.Sending()
 	}
 	ui.Row().Style(style.Height(uikit.HeightControl), style.NoShrink(true), style.Align(style.Stretch)).Children(func() {
 		text, keys := send.tip()
-		if needsHost {
-			text, keys = locales.SendNeedsHost(), nil
+		if send.reason != "" {
+			text, keys = send.reason, nil
 		}
 		main := uikit.PrimaryButton(label).Style(style.Width(width), style.NoShrink(true), style.Radius(uikit.RadiusControl, 0, 0, uikit.RadiusControl))
-		main.Disabled(waiting || needsHost)
-		main.OnClick(act(func() { send.run() }))
+		main.Disabled(!send.enabled)
+		main.OnClick(act(send.run))
 		uikit.TipKeys(main, text, keys...)
 		ui.Box().Style(style.Width(uikit.HairlineWidth), style.Background(style.Palette.AccentText.Alpha(0.3)), style.NoShrink(true))
 		arrow := uikit.PrimaryButton("").Label(locales.MoreSendOptions()).
@@ -1925,13 +1933,11 @@ func (a *app) sendSplitButton(waiting, needsHost bool, width float32) {
 			Children(func() {
 				ui.Icon(chevronIcon).Style(style.Width(uikit.IconInline), style.Height(uikit.IconInline), style.TextColor(style.Palette.AccentText))
 			})
-		arrow.Disabled(waiting || needsHost)
+		arrow.Disabled(!download.enabled)
 		uikit.Tip(arrow, locales.SendAndDownload())
-		if download.id != "" {
-			uikit.PopoverMenuButton(arrow, func(m *ui.Menu) {
-				actionMenu(m, []action{download})
-			}, ui.PopoverMenuButtonOptions{Placement: ui.Placement{Side: ui.SideBottom, Align: style.End}})
-		}
+		uikit.PopoverMenuButton(arrow, func(m *ui.Menu) {
+			actionMenu(m, []action{download})
+		}, ui.PopoverMenuButtonOptions{Placement: ui.Placement{Side: ui.SideBottom, Align: style.End}})
 	})
 }
 

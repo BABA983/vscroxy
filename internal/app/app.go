@@ -6670,8 +6670,8 @@ func splitHosts(text string) []string {
 // keystroke and the build that writes it to the bound value; saving now would
 // read the field one keystroke behind, or empty before the first one lands.
 // The document is kept, so a switch before the save runs cannot retarget it.
-func (a *app) saveRequestSoon() {
-	if d := a.requestDocument; d != nil && !slices.Contains(a.requestSaveDocs, d) {
+func (a *app) saveRequestSoon(d *requestDocument) {
+	if d != nil && !slices.Contains(a.requestSaveDocs, d) {
 		a.requestSaveDocs = append(a.requestSaveDocs, d)
 	}
 	a.requestSavePending = 2

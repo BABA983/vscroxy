@@ -12,6 +12,28 @@ import (
 	"github.com/egoist/mygo/ui/editor"
 )
 
+// Request commands share the same preconditions in the toolbar, menus and
+// keyboard dispatcher. A target tab need not own the window's current focus.
+type requestCommandState struct {
+	d                                            *requestDocument
+	editing, tab, waiting, canCancel, canCompare bool
+	protocol, collection, savedKey, url          string
+}
+
+func (a *app) requestCommands(d *requestDocument) requestCommandState {
+	s := requestCommandState{d: d}
+	if d != nil {
+		s.tab = a.page == pageRequest
+		s.editing = s.tab || a.page == pageLive
+		s.waiting = d.composeWaiting
+		s.canCancel = s.waiting && d.sendCancel != nil && !d.sendCancelling
+		s.canCompare = !s.waiting && d.source != nil && d.response != nil
+		s.protocol, s.collection, s.savedKey = d.protocol, d.composeCollection, d.savedKey
+		s.url = d.composeURL
+	}
+	return s
+}
+
 // commandContext is one build's view of the app: the current document and
 // flow, focus targets bound to the current ui.Context, and the flags a
 // command's precondition reads. VS Code uses context keys for this; here the
@@ -19,13 +41,12 @@ import (
 // command built in that pass. It holds no build-time UI value: only closures
 // used within the pass.
 type commandContext struct {
+	requestCommandState
+	needsHost  bool
 	a          *app
-	d          *requestDocument
 	f          flow
 	current    bool
 	capturing  bool
-	editing    bool
-	tab        bool
 	proxyReady bool
 	// compareTarget is the exchange a global compare command acts on: the
 	// captured row in focus. Row menus pass their own target directly.
@@ -56,26 +77,22 @@ type commandContext struct {
 	collectionRoot string
 }
 
-func commandSnapshot(a *app, target *requestDocument) *commandContext {
+func commandSnapshot(a *app, state requestCommandState) *commandContext {
 	// The window's context, not ui.Current: a test asks for the actions
 	// between frames, and every use below allows a window not made yet.
 	c := a.uiContext.Load()
 	w := &a.workbench
 	f, current := a.current()
-	d := a.requestDocument
-	if target != nil {
-		d = target
-	}
+	d := state.d
 	capturing := a.page.capture()
 	proxyReady := a.srv != nil && a.srv.Running()
-	// A captured request in LIVE is a document too; tabs are COLLECTIONS'.
-	editing := d != nil && (a.page == pageLive || a.page == pageRequest)
 	x := &commandContext{
-		a: a, d: d, f: f, current: current, capturing: capturing,
-		editing: editing, tab: editing && !capturing, proxyReady: proxyReady,
-		focusSearch:    func() { a.focusSearch() },
-		focusTraffic:   func() { a.focusTraffic() },
-		focusInspector: func() { a.workbench.inspector.Focus() },
+		a: a, f: f, current: current, capturing: capturing, proxyReady: proxyReady,
+		requestCommandState: state,
+		needsHost:           state.protocol == "" && requestURLNeedsHost(state.url),
+		focusSearch:         func() { a.focusSearch() },
+		focusTraffic:        func() { a.focusTraffic() },
+		focusInspector:      func() { a.workbench.inspector.Focus() },
 		focusOutline: func() {
 			if p := a.outline.active; p != nil {
 				p.input.Focus()
@@ -129,10 +146,17 @@ func commandSnapshot(a *app, target *requestDocument) *commandContext {
 	if d != nil {
 		x.collectionRoot = collectionRoot(d.composeCollection)
 	}
-	if target, ok := a.variableTargetFromCaret(); ok {
+	x.bindVariableTarget()
+	return x
+}
+
+func (x *commandContext) bindVariableTarget() {
+	if caret := x.a.problems.variableCaret; caret != nil && caret.doc != nil && caret.doc != x.d {
+		return
+	}
+	if target, ok := x.a.variableTargetFromCaret(); ok {
 		x.variableTarget = &target
 	}
-	return x
 }
 
 // command is a command definition. The registry is built once; a command's
@@ -140,19 +164,20 @@ func commandSnapshot(a *app, target *requestDocument) *commandContext {
 // never a cached element or a captured widget. source contributes the actions
 // of a group whose members are already built by a target-specific builder.
 type command struct {
-	id, label, group, reason string
-	title                    func(*commandContext) string
-	enabled                  func(*commandContext) bool
-	checked                  func(*commandContext) check
-	key, altKey              shortcut
-	textOwned                bool
-	run                      func(*commandContext)
-	source                   func(*commandContext) []action
+	id, label, group string
+	reason           func(*commandContext) string
+	title            func(*commandContext) string
+	enabled          func(*commandContext) bool
+	checked          func(*commandContext) check
+	key, altKey      shortcut
+	textOwned        bool
+	run              func(*commandContext)
+	source           func(*commandContext) []action
 }
 
 type commandRegistry struct {
 	entries []*command
-	ids     map[string]bool
+	byID    map[string]*command
 }
 
 // globalCommands is VS Code's CommandsRegistry, KeybindingsRegistry and
@@ -170,15 +195,15 @@ func globalCommands() *commandRegistry {
 }
 
 func newCommandRegistry() *commandRegistry {
-	return &commandRegistry{ids: make(map[string]bool)}
+	return &commandRegistry{byID: make(map[string]*command)}
 }
 
 func (r *commandRegistry) add(id, label string, run func(*commandContext)) *command {
-	if r.ids[id] {
+	if r.byID[id] != nil {
 		panic("app: command registered twice: " + id)
 	}
-	r.ids[id] = true
 	c := &command{id: id, label: label, run: run}
+	r.byID[id] = c
 	r.entries = append(r.entries, c)
 	return c
 }
@@ -225,7 +250,23 @@ func (c *command) ownedByText() *command {
 }
 
 func (c *command) when(ok func(*commandContext) bool, reason string) *command {
-	c.enabled, c.reason = ok, reason
+	c.enabled = ok
+	if reason != "" {
+		c.reason = func(*commandContext) string { return reason }
+	}
+	return c
+}
+
+func (c *command) whenSend(download bool) *command {
+	c.enabled = func(x *commandContext) bool {
+		return x.editing && !x.waiting && !x.needsHost && (!download || x.protocol == "")
+	}
+	c.reason = func(x *commandContext) string {
+		if x.editing && x.needsHost && !x.waiting {
+			return locales.SendNeedsHost()
+		}
+		return ""
+	}
 	return c
 }
 
@@ -244,10 +285,8 @@ func (c *command) mark(mark func(*commandContext) check) *command {
 // keybindingOf is what the native menu bar needs: an accelerator belongs to
 // an id, not to whichever action list the menu happens to be showing.
 func keybindingOf(id string) shortcut {
-	for _, c := range globalCommands().entries {
-		if c.id == id {
-			return c.key
-		}
+	if c := globalCommands().byID[id]; c != nil {
+		return c.key
 	}
 	return shortcut{}
 }
@@ -265,51 +304,57 @@ func (x *commandContext) build() []action {
 			actions = append(actions, def.source(x)...)
 			continue
 		}
-		ok := true
-		if def.enabled != nil {
-			ok = def.enabled(x)
-		}
-		label := def.label
-		if def.title != nil {
-			label = def.title(x)
-		}
-		x0 := action{id: def.id, label: label, group: def.group, shortcut: def.key, altShortcut: def.altKey,
-			textOwned: def.textOwned, enabled: ok, run: func() {
-				// A quick-switch pick is provisional until the reader does
-				// something else; every other command settles it first.
-				if def.id != "request.switch-mru-next" && def.id != "request.switch-mru-previous" {
-					x.a.commitMRUPick()
-				}
-				def.run(x)
-			}}
-		// Like action.when, the reason is only carried by a disabled
-		// command; an enabled one has nothing to explain.
-		if !ok {
-			x0.reason = def.reason
-		}
-		if def.checked != nil {
-			x0.check = def.checked(x)
-		}
-		actions = append(actions, x0)
+		actions = append(actions, def.resolve(x))
 	}
 	return actions
+}
+
+func (def *command) resolve(x *commandContext) action {
+	ok := true
+	if def.enabled != nil {
+		ok = def.enabled(x)
+	}
+	label := def.label
+	if def.title != nil {
+		label = def.title(x)
+	}
+	x0 := action{id: def.id, label: label, group: def.group, shortcut: def.key, altShortcut: def.altKey,
+		textOwned: def.textOwned, enabled: ok, run: func() {
+			// A quick-switch pick is provisional until the reader does
+			// something else; every other command settles it first.
+			if def.id != "request.switch-mru-next" && def.id != "request.switch-mru-previous" {
+				x.a.commitMRUPick()
+			}
+			def.run(x)
+		}}
+	// Like action.when, the reason is only carried by a disabled
+	// command; an enabled one has nothing to explain.
+	if !ok && def.reason != nil {
+		x0.reason = def.reason(x)
+	}
+	if def.checked != nil {
+		x0.check = def.checked(x)
+	}
+	return x0
 }
 
 // actions returns the active global commands, as of this tick of the model:
 // the menu bar, ⋯ menus, buttons, palette and shortcut dispatcher all read
 // the same list rather than each rebuilding it from app state.
 func (a *app) actions() []action {
-	if a.updates.actions == nil {
-		a.updates.actions = ui.Untrack(func() []action { return commandSnapshot(a, nil).build() })
+	// Document-local edits can arrive without a workspace publication.
+	state := a.requestCommands(a.requestDocument)
+	if a.updates.actions == nil || state != a.updates.requestState {
+		a.updates.requestState = state
+		a.updates.actions = ui.Untrack(func() []action { return commandSnapshot(a, state).build() })
 	}
 	return a.updates.actions
 }
 
-// actionsFor builds commands for a particular document. A request tab's ⋯
-// menu can be open for a document other than the active one, so its target is
-// the tab, not the window's current draft.
-func (a *app) actionsFor(d *requestDocument) []action {
-	return commandSnapshot(a, d).build()
+// Request surfaces ask for named definitions only. Grouped sources, capture
+// selection and other windows' focus targets are not inputs to these actions.
+func (x *commandContext) action(id string) action {
+	return globalCommands().byID[id].resolve(x)
 }
 
 func registerGlobalCommands() *commandRegistry {
@@ -450,29 +495,29 @@ func registerGlobalCommands() *commandRegistry {
 	// Send looks and acts like the screen's one action whether or not the
 	// capture is listening: a stopped proxy is a reason to start it, not a
 	// reason to take the button away. sendComposed says why a click did not
-	// send and offers to start the capture; only a send already waiting
-	// disables the button.
-	r.add("request.send", locales.SendRequest(), func(x *commandContext) { x.a.sendComposed() }).
-		when(func(x *commandContext) bool {
-			return x.editing && !x.d.composeWaiting
-		}, "").keys(ui.Cmd, ui.KeyEnter)
+	// send and offers to start the capture. A missing HTTP host blocks all
+	// entry points, including a shortcut pressed before leaving the URL field.
+	r.add("request.send", locales.SendRequest(), func(x *commandContext) {
+		if x.d == x.a.requestDocument && x.d.protocol == x.protocol {
+			x.a.sendComposed()
+		}
+	}).whenSend(false).keys(ui.Cmd, ui.KeyEnter)
 	r.add("request.send-download", locales.SendAndDownload(), func(x *commandContext) {
-		x.a.sendComposedDownload()
-	}).when(func(x *commandContext) bool {
-		return x.editing && !x.d.composeWaiting && x.d.protocol == ""
-	}, "").keys(ui.Cmd|ui.Alt|ui.Shift, ui.KeyEnter)
+		if x.d == x.a.requestDocument && x.d.protocol == "" {
+			x.a.sendComposedDownload()
+		}
+	}).whenSend(true).keys(ui.Cmd|ui.Alt|ui.Shift, ui.KeyEnter)
 	r.add("request.cancel-send", locales.CancelSend(), func(x *commandContext) { x.d.cancelSend() }).
 		when(func(x *commandContext) bool {
-			d := x.d
-			return x.editing && d.composeWaiting && d.sendCancel != nil && !d.sendCancelling
+			return x.editing && x.canCancel
 		}, "")
 	r.add("request.duplicate", locales.DuplicateAsNewRequest(), func(x *commandContext) {
 		x.a.duplicateDocument(x.d)
 	}).when(func(x *commandContext) bool {
-		return x.editing && !x.d.composeWaiting
+		return x.editing && !x.waiting
 	}, locales.OpenARequestDraftFirst()).keys(ui.Cmd, ui.KeyD)
 	r.add("request.save", locales.SaveRequest(), func(x *commandContext) {
-		x.a.saveRequestSoon()
+		x.a.saveRequestSoon(x.d)
 	}).when(func(x *commandContext) bool { return x.editing }, locales.OpenARequestDraftFirst()).keys(ui.Cmd, ui.KeyS)
 	r.add("request.compare-source", locales.CompareWithSource(), func(x *commandContext) {
 		x.d.comparing = true
@@ -482,8 +527,7 @@ func registerGlobalCommands() *commandRegistry {
 			x.focusInspector()
 		}
 	}).when(func(x *commandContext) bool {
-		d := x.d
-		return x.editing && d.source != nil && d.response != nil && !d.composeWaiting
+		return x.editing && x.canCompare
 	}, locales.SendDraftBeforeCompare()).keys(ui.Cmd|ui.Shift, ui.KeyD)
 	// The two-step compare follows VS Code's compareActions: one side is
 	// held, then a second target opens the diff. The two-row form skips the
@@ -536,7 +580,7 @@ func registerGlobalCommands() *commandRegistry {
 		when(func(x *commandContext) bool { return x.current && x.f.host != "" }, locales.SelectCapturedRequestsFirst()).
 		mark(func(x *commandContext) check { return x.a.decryptHostAction(x.f.host).check })
 	r.add("request.close", locales.CloseRequest(), func(x *commandContext) { x.a.closeActiveTab() }).
-		when(func(x *commandContext) bool { return x.tab && !x.d.composeWaiting }, locales.OpenARequestDraftWait()).keys(ui.Cmd, ui.KeyW)
+		when(func(x *commandContext) bool { return x.tab && !x.waiting }, locales.OpenARequestDraftWait()).keys(ui.Cmd, ui.KeyW)
 	r.add("request.close-others", locales.CloseOtherRequests(), func(x *commandContext) { x.a.closeOtherDocuments(x.d) }).
 		when(func(x *commandContext) bool { return x.tab && len(x.a.documents) > 1 }, "")
 	r.add("request.delete", "", func(x *commandContext) {
@@ -549,7 +593,7 @@ func registerGlobalCommands() *commandRegistry {
 		}
 		return locales.DeleteTarget(x.d.title())
 	}).when(func(x *commandContext) bool {
-		return x.editing && x.d != nil && x.d.savedKey != ""
+		return x.editing && x.savedKey != ""
 	}, locales.OpenARequestDraftFirst()).in("danger")
 	r.add("request.close-saved", locales.CloseSavedRequests(), func(x *commandContext) { x.a.closeSavedDocuments() }).
 		when(func(x *commandContext) bool {
@@ -817,7 +861,7 @@ func registerGlobalCommands() *commandRegistry {
 	}).when(func(x *commandContext) bool {
 		return x.a.page == pageRequest
 	}, locales.OpenARequestDraftFirst()).keys(ui.Alt, ui.KeyE).ownedByText()
-	r.add("request.code", locales.GenerateCode(), func(x *commandContext) { x.a.openCode() }).
+	r.add("request.code", locales.GenerateCode(), func(x *commandContext) { x.a.openCodeFor(x.d) }).
 		when(func(x *commandContext) bool {
 			return x.editing || x.capturing && x.current && x.a.chosen.Len() <= 1 && x.f.kind == "" && x.f.url != ""
 		}, locales.OpenARequestDraftFirst())
@@ -825,8 +869,8 @@ func registerGlobalCommands() *commandRegistry {
 		x.a.exportHTTPDocument(x.d)
 	}).when(func(x *commandContext) bool { return x.editing }, locales.OpenARequestDraftFirst())
 	r.add("collection.settings", locales.CollectionSettings(), func(x *commandContext) {
-		x.a.openFolder(x.d.composeCollection)
-	}).when(func(x *commandContext) bool { return x.editing && x.d.composeCollection != "" }, locales.SaveRequestToCollectionFirst())
+		x.a.openFolder(x.collection)
+	}).when(func(x *commandContext) bool { return x.editing && x.collection != "" }, locales.SaveRequestToCollectionFirst())
 	r.add("library.move", locales.MoveToEllipsis(), func(x *commandContext) {
 		x.a.openMoveTo(x.a.libraryMoveTarget())
 	}).when(func(x *commandContext) bool { return x.a.libraryMoveTarget().valid() }, locales.MoveNoSelection()).
@@ -849,11 +893,11 @@ func registerGlobalCommands() *commandRegistry {
 	r.add("collection.import-folder", locales.ImportCollectionFolder(), func(x *commandContext) { x.a.openImportSource(importFolder) })
 	r.add("collection.export-postman", locales.ExportCollectionAsPostman(), func(x *commandContext) {
 		x.a.exportPostman(x.collectionRoot)
-	}).when(func(x *commandContext) bool { return x.editing && x.d.composeCollection != "" }, "")
+	}).when(func(x *commandContext) bool { return x.editing && x.collection != "" }, "")
 	r.add("collection.export-http", "", func(x *commandContext) {
 		x.a.exportHTTPCollection(x.collectionRoot)
 	}).named(func(x *commandContext) string { return locales.ExportCollectionAsHttp(x.collectionRoot) }).
-		when(func(x *commandContext) bool { return x.editing && x.d.composeCollection != "" }, "")
+		when(func(x *commandContext) bool { return x.editing && x.collection != "" }, "")
 	// VS Code's workbench.action.openSettings focuses the settings search.
 	// Cmd+, is this id's keybinding, so no other control takes that shortcut.
 	r.add("app.settings", locales.OpenSettings(), func(x *commandContext) {

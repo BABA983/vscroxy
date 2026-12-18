@@ -489,8 +489,8 @@ func TestVariableCompletionAndHoverInURL(t *testing.T) {
 	if a.composeURL != "{{baseUrl}}" {
 		t.Fatalf("completion wrote %q", a.composeURL)
 	}
-	a.composeURL = "{{baseUrl}}/projects?q={{missing}}"
-	step(tt)
+	a.setURL("{{baseUrl}}/projects?q={{missing}}")
+	tt.Frame()
 	rect, ok := tt.Find("URL")
 	if !ok {
 		t.Fatal("URL field missing")

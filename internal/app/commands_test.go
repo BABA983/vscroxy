@@ -205,10 +205,64 @@ func TestDisabledSharedCommandsExplainWhy(t *testing.T) {
 	})
 }
 
+func TestRequestCommandTransitionsWithoutWorkspaceRefresh(t *testing.T) {
+	a := workspaceApp()
+	d := openTestDraft(a)
+	check := func(send, download, cancel bool) {
+		t.Helper()
+		for id, want := range map[string]bool{"request.send": send, "request.send-download": download, "request.cancel-send": cancel} {
+			x := pick(a.actions(), id)
+			if x.enabled != want {
+				t.Fatalf("%s enabled = %v, want %v", id, x.enabled, want)
+			}
+			if id != "request.cancel-send" {
+				decision, run := resolveShortcut(a.actions(), x.shortcut, true, "darwin")
+				if decision.id != id || (run != nil) != want {
+					t.Fatalf("%s shortcut: %+v", id, decision)
+				}
+			}
+		}
+	}
+	d.setURL("https://")
+	check(false, false, false)
+	if pick(a.actions(), "request.send").reason != locales.SendNeedsHost() {
+		t.Fatal("missing host reason")
+	}
+	d.setURL("https://example.org")
+	check(true, true, false)
+	d.composeWaiting, d.sendCancel = true, func() {}
+	check(false, false, true)
+	pick(a.actions(), "request.cancel-send").run()
+	check(false, false, false)
+	d.composeWaiting, d.protocol = false, "MQTT"
+	d.setURL("")
+	check(true, false, false)
+}
+
+func TestRequestCommandsKeepTheirDocument(t *testing.T) {
+	a := workspaceApp()
+	first := openTestDraft(a)
+	send, save := pick(a.actions(), "request.send"), pick(a.actions(), "request.save")
+	second := openTestDraft(a)
+	a.problems.variableCaret = &quickFixTarget{doc: second, name: "missing"}
+	if first == second || !pick(a.documentActions(second), "editor.action.goToReferences").enabled {
+		t.Fatal("expected a distinct active tab with a variable target")
+	}
+	menu := a.documentActions(first)
+	if pick(menu, "editor.action.goToReferences").enabled {
+		t.Fatal("background menu inherited another tab's caret")
+	}
+	pick(menu, "request.code").run()
+	save.run()
+	send.run()
+	if a.code.document != first || len(a.requestSaveDocs) != 1 || a.requestSaveDocs[0] != first || a.requestDocument != second || len(a.notificationItems()) != 0 {
+		t.Fatal("switching tabs redirected a pending command")
+	}
+}
+
 // Send keeps the primary button's face while capture is stopped: a click
 // explains why nothing was sent and offers to start the capture, rather than
-// leaving a disabled button that looks broken. A send already waiting is the
-// one state that disables it.
+// leaving a disabled button that looks broken.
 func TestSendOffersToStartCaptureWhenStopped(t *testing.T) {
 	a := workspaceApp()
 	d := openTestDraft(a)

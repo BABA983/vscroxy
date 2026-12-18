@@ -13,6 +13,7 @@ import (
 
 // codeDialog shows the draft as code in one language at a time.
 type codeDialog struct {
+	document *requestDocument
 	open     bool
 	language string
 	problem  string
@@ -44,7 +45,11 @@ func (a *app) draftPrepared(d *requestDocument) (*request.Prepared, error) {
 }
 
 func (a *app) openCode() {
-	a.code = codeDialog{open: true, language: a.code.language}
+	a.openCodeFor(a.requestDocument)
+}
+
+func (a *app) openCodeFor(d *requestDocument) {
+	a.code = codeDialog{document: d, open: true, language: a.code.language}
 	if !slices.Contains(codeLanguages, a.code.language) {
 		a.code.language = codeLanguages[0]
 	}
@@ -67,7 +72,12 @@ func (a *app) codeModal(t *ui.Theme) {
 	uikit.Modal(bindField(&s.open), locales.Code(), func() {
 		// The dialog is made as it opens, so it reads the document and the
 		// language of that moment; choosing another language makes it anew.
-		d := a.requestDocument
+		d := s.document
+		ui.OnCleanup(func() {
+			if !s.open {
+				s.document = nil
+			}
+		})
 		f, selected := a.current()
 		if d == nil && !selected {
 			return
