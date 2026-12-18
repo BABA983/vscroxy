@@ -85,7 +85,7 @@ func (a *app) currentSettings() settings {
 		Language:             a.language,
 		SidebarWidth:         a.sidebarWidth,
 		PanelHeight:          a.bottom.height,
-		PanelWide:            a.bottom.wide,
+		PanelWide:            a.bottomPanel().wide.Peek(),
 		CaptureGroupPercent:  a.workbench.captureGroupPercent,
 		TablePercent:         a.tablePercent,
 		RightSidebar:         a.rightSidebar.open,

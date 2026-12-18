@@ -48,6 +48,29 @@ func TestRequestSplitDragKeepsLayoutUntilRelease(t *testing.T) {
 	}
 }
 
+func TestPanelCommandsStayLocal(t *testing.T) {
+	a := workspaceApp()
+	tt := newTester(t, a.view, 1440, 900)
+	tt.Frame()
+	tt.Frame()
+	before := a.builds
+	a.toggleConsole()
+	tt.Frame()
+	if !tt.HasText(locales.MaximizeBottomPanel()) {
+		t.Fatal("console did not open")
+	}
+	a.togglePanelSize()
+	tt.Frame()
+	if !tt.HasText(locales.RestoreBottomPanel()) {
+		t.Fatal("maximize did not update the panel actions")
+	}
+	a.toggleConsole()
+	tt.Frame()
+	if tt.HasText(locales.RestoreBottomPanel()) || a.bottom.maximized.Peek() || a.builds != before {
+		t.Fatalf("closing should reset only panel state: workspace updates %d", a.builds-before)
+	}
+}
+
 func TestPanelLayoutBottomJunction(t *testing.T) {
 	for _, name := range []string{"capture", "request"} {
 		t.Run(name, func(t *testing.T) {
@@ -177,8 +200,8 @@ func TestPanelLayoutSidebarJunctionLimits(t *testing.T) {
 	setLocale(t, tt, "en-US")
 	tt.Frame()
 	tt.Frame()
-	if grip, ok := tt.Find(locales.ResizeBottomPanel()); !ok || grip.W != 960 || a.bottom.wide {
-		t.Fatalf("narrow panel %v, saved wide=%v", grip, a.bottom.wide)
+	if grip, ok := tt.Find(locales.ResizeBottomPanel()); !ok || grip.W != 960 || a.bottom.wide.Peek() {
+		t.Fatalf("narrow panel %v, saved wide=%v", grip, a.bottom.wide.Peek())
 	}
 	tt.Resize(1560, 1000)
 	tt.Frame()

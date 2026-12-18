@@ -2537,7 +2537,7 @@ func (a *app) windowContent() {
 	// the desktop's wallpaper through the title bar and the gutters between
 	// the cards.
 	main := func() {
-		ui.Column().Disabled(observeField(&a.bottom.maximized).Get).DimDisabled(false).Style(style.Width(style.Fill), style.Height(style.Fill)).Children(func() {
+		ui.Column().Disabled(a.bottomPanel().maximized.Get).DimDisabled(false).Style(style.Width(style.Fill), style.Height(style.Fill)).Children(func() {
 			a.mainColumn(t)
 			a.panelSpace(false)
 		})

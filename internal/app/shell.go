@@ -379,8 +379,9 @@ func (a *app) footer(t *ui.Theme) {
 		// The tools that are on follow the window, not one screen: a
 		// breakpoint or a throttle is on everywhere.
 		a.footerTools(t)
-		uikit.FooterButton(locales.Console(), locales.ToggleConsoleTip(), observeValue(func() bool { return a.bottom.open && a.bottom.tab == bottomConsole }).Get).
-			OnClick(act(a.toggleConsole))
+		tab := a.bottomPanel().tab
+		uikit.FooterButton(locales.Console(), locales.ToggleConsoleTip(), func() bool { return tab.Get() == bottomConsole }).
+			OnClick(a.toggleConsole)
 		ui.Spacer()
 		// A Window progress task takes its place in the status bar, before
 		// the counts, so its Cancel stays reachable.

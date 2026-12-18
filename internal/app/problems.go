@@ -628,7 +628,7 @@ func compareProblems(left, right markers.Marker) int {
 }
 
 func (a *app) openProblems() {
-	a.bottom.open, a.bottom.tab = true, bottomProblems
+	a.bottomPanel().tab.Set(bottomProblems)
 }
 
 func (a *app) focusProblems() {

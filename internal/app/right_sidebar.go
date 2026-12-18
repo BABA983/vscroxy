@@ -78,8 +78,8 @@ func (a *app) rightSidebarSplit(main func()) {
 	width := bindField(&s.width)
 	sp := uikit.Split(width, main, func() { a.rightSidebarView() })
 	sp.OnDragChange = a.workbench.resizing.Set
-	a.workbench.rightSize = sp.DragSize
-	ui.OnCleanup(func() { a.workbench.rightSize = nil })
+	// The panel outlives the split. Follow this split only while mounted.
+	ui.Watch(sp.Live.Get, func(width, _ float32) { a.workbench.rightSize.Set(width) })
 	sp.Second().Reset(280)
 	sp.Limits(ui.SplitLimits{SecondMin: 220, SecondMax: 520}).Element.
 		Style(style.Grow(1), style.Height(style.Fill))

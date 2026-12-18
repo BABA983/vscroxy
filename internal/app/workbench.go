@@ -23,7 +23,7 @@ type desktopWorkbench struct {
 	sidePercent   float32
 	resizing      *ui.Signal[bool]
 	leftSize      *uikit.DragSize
-	rightSize     *uikit.DragSize
+	rightSize     *ui.Signal[float32]
 	sidebarHidden bool
 	focused       bool
 	sideBySide    bool
@@ -1317,11 +1317,11 @@ func (a *app) paletteContext(matches []paletteEntry, at int) string {
 }
 
 type bottomPanelState struct {
-	open            bool
-	tab             int
+	tab             *ui.Signal[int]
 	height          float32
 	panelSize       *uikit.DragSize
-	wide, maximized bool
+	wide, maximized *ui.Signal[bool]
+	space           ui.Reader[panelSpace]
 	room            func() float32
 	seams           []*panelSeam
 	active          *ui.Signal[*panelSeam]
@@ -1331,17 +1331,36 @@ type bottomPanelState struct {
 const (
 	bottomProblems = iota
 	bottomConsole
+	bottomClosed = -1
 )
+
+// Commands and restored preferences can reach the panel before it mounts.
+func (a *app) bottomPanel() *bottomPanelState {
+	b := &a.bottom
+	if b.tab == nil {
+		b.tab = ui.NewSignal(bottomClosed)
+		b.maximized = ui.NewSignal(false)
+		b.wide = ui.NewSignal(false)
+	}
+	return b
+}
+
+func (b *bottomPanelState) close() {
+	b.tab.Set(bottomClosed)
+	b.maximized.Set(false)
+}
 
 // bottomPanelView is the panel under the workbench's content, as VS Code's
 // panel: one tab row with the view's own actions at its end, then the chosen
 // view. Problems and Console share the room, so only one of them is open.
 func (a *app) bottomPanelView() {
 	c := ui.Current()
-	ui.Show(observeField(&a.bottom.open).Get, func() {
+	b := a.bottomPanel()
+	tab := b.tab
+	problems := func() bool { return tab.Get() == bottomProblems }
+	ui.Show(func() bool { return tab.Get() != bottomClosed }, func() {
 		t := ui.Untrack(c.Theme)
-		ui.Column().Key("bottom-panel").Style(style.Position(style.Absolute), style.Bottom(0), style.Left(derive(a.panelLeft).Get), style.Right(derive(a.panelRight).Get), style.Height(derive(a.panelHeight).Get), style.Background(uikit.P.Background), style.BorderWidth(uikit.HairlineWidth, 0, 0, 0), style.BorderColor(uikit.P.Border)).Children(func() {
-			tab := bindField(&a.bottom.tab)
+		ui.Column().Key("bottom-panel").Style(style.Position(style.Absolute), style.Bottom(0), style.Left(a.panelLeft), style.Right(a.panelRight), style.Height(a.panelHeight), style.Background(uikit.P.Background), style.BorderWidth(uikit.HairlineWidth, 0, 0, 0), style.BorderColor(uikit.P.Border)).Children(func() {
 			ui.Row().Style(style.Height(uikit.HeightTabs+t.Space(uikit.SpaceXS)), style.Padding(0, t.Space(uikit.SpaceM)), style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
 				labels := []string{locales.Problems(), locales.Console()}
 				ui.DynamicOn(a.problemCount, func(count int) {
@@ -1353,20 +1372,20 @@ func (a *app) bottomPanelView() {
 						a.togglePanelSize()
 					}
 				})
-				ui.Show(observeValue(func() bool { return a.bottom.tab == bottomProblems }).Get, func() {
+				ui.Show(problems, func() {
 					a.problemsPanelActions(t)
 				}, func() {
 					a.consolePanelActions()
 				})
 				a.panelLayoutActions()
-				uikit.RowIconButton(locales.Close(), locales.Close(), closeIcon).KeepFocus().OnClick(act(func() { a.bottom.open, a.bottom.maximized = false, false }))
+				uikit.RowIconButton(locales.Close(), locales.Close(), closeIcon).KeepFocus().OnClick(b.close)
 			})
-			ui.Show(observeValue(func() bool { return a.bottom.tab == bottomProblems }).Get, func() {
+			ui.Show(problems, func() {
 				a.problemsView(t)
 			}, func() {
 				a.consoleView(t)
 			})
 		})
-		ui.Show(observeValue(func() bool { return !a.bottom.maximized }).Get, a.panelGrip)
+		ui.Show(func() bool { return !b.maximized.Get() }, a.panelGrip)
 	})
 }

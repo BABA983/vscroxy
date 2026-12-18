@@ -198,7 +198,7 @@ func TestPalettePanelsScreenshots(t *testing.T) {
 			x, y := row.X+row.W/2, row.Y+row.H/2
 			tt.RightClickAt(ui.Point{X: x, Y: y})
 			tt.Frame()
-			item, ok := tt.Find(locales.Open())
+			item, ok := tt.Find(locales.SendRequest())
 			if !ok {
 				t.Fatalf("the tree menu did not open: %v", tt.Menu())
 			}
@@ -268,7 +268,7 @@ func TestPalettePanelsScreenshots(t *testing.T) {
 			writeFeatureScreenshot(t, dir, "bottom-problems-full-"+appearance+".png", tt.Image())
 			writeFeatureScreenshot(t, dir, "bottom-problems-"+appearance+".png", crop(tt.Image(), bottom))
 			p.problems.show[0] = false // Error hidden: the button takes its dot
-			tt.Frame()
+			step(tt)
 			writeFeatureScreenshot(t, dir, "bottom-problems-filtered-"+appearance+".png", crop(tt.Image(), bottom))
 			if err := tt.Click(locales.FilterProblemsBySeverity()); err != nil {
 				t.Fatal(err)
@@ -277,7 +277,7 @@ func TestPalettePanelsScreenshots(t *testing.T) {
 			writeFeatureScreenshot(t, dir, "bottom-problems-filter-menu-"+appearance+".png", crop(tt.Image(), bottom))
 			tt.Key(0, ui.KeyEscape)
 			tt.Frame()
-			p.bottom.tab = bottomConsole
+			p.toggleConsole()
 			tt.Frame()
 			writeFeatureScreenshot(t, dir, "bottom-console-"+appearance+".png", crop(tt.Image(), bottom))
 			if !tt.HasText(locales.Problems()) || !tt.HasText(locales.Console()) {
@@ -309,15 +309,15 @@ func TestPalettePanelsScreenshots(t *testing.T) {
 			if err := tt.Click("List projects"); err != nil {
 				t.Fatal(err)
 			}
-			r.rightSidebar.open, r.rightSidebar.tab = true, rightRuns
-			tt.Frame()
+			r.showRightSidebarRuns()
+			step(tt)
 			sidebar := image.Rect(1260*scale, 0, tt.Image().Bounds().Dx(), tt.Image().Bounds().Dy())
 			writeFeatureScreenshot(t, dir, "sidebar-runs-"+appearance+".png", crop(tt.Image(), sidebar))
 			if !tt.HasText("Run #1") || !tt.HasText("Run #2") {
 				t.Fatalf("the Runs panel lost a run: %v", tt.Texts())
 			}
 			r.rightSidebar.tab = rightExamples
-			tt.Frame()
+			step(tt)
 			writeFeatureScreenshot(t, dir, "sidebar-examples-"+appearance+".png", crop(tt.Image(), sidebar))
 			if !tt.HasText(locales.Examples()) || !tt.HasText(locales.OpenExampleNamed("Two projects")) {
 				t.Fatalf("the Examples panel lost its example or its mode: %v", tt.Texts())
@@ -336,21 +336,21 @@ func TestBottomPanelTabsSwitchAndClose(t *testing.T) {
 	tt := newTester(t, a.view, 1280, 800)
 	setLocale(t, tt, "en-US")
 	tt.Frame()
-	if !a.bottom.open || a.bottom.tab != bottomProblems {
+	if a.bottom.tab.Peek() != bottomProblems {
 		t.Fatalf("Problems did not open the panel: %+v", a.bottom)
 	}
 	if err := tt.Click(locales.BottomPanelName() + ": " + locales.Console()); err != nil {
 		t.Fatal(err)
 	}
 	tt.Frame()
-	if !a.bottom.open || a.bottom.tab != bottomConsole {
+	if a.bottom.tab.Peek() != bottomConsole {
 		t.Fatalf("the Console tab did not switch the panel: %+v", a.bottom)
 	}
 	if err := tt.Click(locales.Close()); err != nil {
 		t.Fatal(err)
 	}
 	tt.Frame()
-	if a.bottom.open {
+	if a.bottom.tab.Peek() != bottomClosed {
 		t.Fatal("Close left the panel open")
 	}
 }
@@ -416,7 +416,7 @@ func TestFooterConsoleOpensThePanel(t *testing.T) {
 		t.Fatal(err)
 	}
 	tt.Frame()
-	if !a.bottom.open || a.bottom.tab != bottomConsole {
+	if a.bottom.tab.Peek() != bottomConsole {
 		t.Fatalf("the footer Console did not open the panel on Console: %+v", a.bottom)
 	}
 }

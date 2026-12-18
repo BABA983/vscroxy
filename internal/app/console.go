@@ -68,13 +68,12 @@ func consoleLevelLabel(level string) string {
 // Console is already the tab in front. The footer item and the view.console
 // command both come here.
 func (a *app) toggleConsole() {
-	b := &a.bottom
-	if b.open && b.tab == bottomConsole {
-		b.open, b.maximized = false, false
+	b := a.bottomPanel()
+	if b.tab.Peek() == bottomConsole {
+		b.close()
 	} else {
-		b.open, b.tab = true, bottomConsole
+		b.tab.Set(bottomConsole)
 	}
-	a.invalidate()
 }
 
 // consoleSend adds one send to the Console: its pre-request lines, the request

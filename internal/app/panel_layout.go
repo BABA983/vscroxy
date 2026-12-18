@@ -12,17 +12,28 @@ import (
 )
 
 func (a *app) restorePanelLayout(v settings) {
-	a.bottom.height, a.bottom.wide, a.bottom.maximized = max(0, v.PanelHeight), v.PanelWide, false
+	b := a.bottomPanel()
+	b.height = max(0, v.PanelHeight)
+	b.wide.Set(v.PanelWide)
+	b.maximized.Set(false)
 	a.workbench.captureGroupPercent = v.CaptureGroupPercent
 	if v.CaptureGroupPercent <= 0 || v.CaptureGroupPercent >= 100 {
 		a.workbench.captureGroupPercent = 50
 	}
 }
 
+// Only the discrete layout choices come from the workspace. Both dividers
+// and the panel follow live drag sizes directly, including a remounted split.
+type panelSpace struct{ narrow, left, right bool }
+
 // Keep one panel mounted across alignment changes. Only the column reserving
 // its space changes, so neither the editor nor the log list loses its place.
 func (a *app) panelHost(workspace func()) {
-	b := &a.bottom
+	b := a.bottomPanel()
+	b.space = observeValue(func() panelSpace {
+		return panelSpace{a.contentWidth() < 2*uikit.WidthWide, a.sidebarShown(), a.rightSidebarShown()}
+	})
+	a.workbench.rightSize = ui.NewSignal(float32(0))
 	a.workbench.leftSize = uikit.NewDragSize(bindField(&a.sidebarWidth))
 	b.panelSize = uikit.NewDragSize(bindField(&b.height))
 	host := ui.Column().Style(s.Grow(1), s.Width(s.Fill), s.MinHeight(0), s.Overflow(s.Clip))
@@ -30,7 +41,7 @@ func (a *app) panelHost(workspace func()) {
 	b.room = func() float32 { return size.Get().Height }
 	b.active = ui.NewSignal[*panelSeam](nil)
 	host.Children(func() {
-		ui.Row().Disabled(derive(func() bool { return b.maximized && a.panelWide() }).Get).DimDisabled(false).
+		ui.Row().Disabled(func() bool { return b.maximized.Get() && a.panelWide() }).DimDisabled(false).
 			Style(s.Grow(1), s.Width(s.Fill), s.MinHeight(0), s.Overflow(s.Clip)).Children(workspace)
 		a.panelSpace(true)
 		a.bottomPanelView()
@@ -49,33 +60,30 @@ func (a *app) panelHost(workspace func()) {
 // Leave room for both tabs, the filter and the window controls. A narrow
 // editor borrows the sidebars' width without changing the saved alignment.
 func (a *app) panelWide() bool {
-	return a.bottom.wide || a.contentWidth() < 2*uikit.WidthWide
+	return a.bottom.wide.Get() || a.bottom.space.Get().narrow
 }
 
 func (a *app) panelSpace(wide bool) {
-	ui.Box().Style(s.NoShrink(true), s.Height(derive(func() float32 {
-		if !a.bottom.open || a.panelWide() != wide {
+	ui.Box().Style(s.NoShrink(true), s.Height(func() float32 {
+		if a.bottom.tab.Get() == bottomClosed || a.panelWide() != wide {
 			return 0
 		}
 		return a.normalPanelHeight()
-	}).Get))
+	}))
 }
 
 func (a *app) panelLeft() float32 {
-	if a.panelWide() || !a.sidebarShown() {
+	if a.panelWide() || !a.bottom.space.Get().left {
 		return 0
 	}
 	return a.workbench.leftSize.Live.Get() + sidebarGutter
 }
 
 func (a *app) panelRight() float32 {
-	if a.panelWide() || !a.rightSidebarShown() {
+	if a.panelWide() || !a.bottom.space.Get().right {
 		return 0
 	}
-	if size := a.workbench.rightSize; size != nil {
-		return size.Live.Get()
-	}
-	return a.rightSidebar.width
+	return a.workbench.rightSize.Get()
 }
 
 func limitPanel(height, room float32) float32 {
@@ -88,28 +96,29 @@ func (a *app) normalPanelHeight() float32 {
 }
 
 func (a *app) panelHeight() float32 {
-	if a.bottom.maximized {
+	if a.bottom.maximized.Get() {
 		return a.bottom.room()
 	}
 	return a.normalPanelHeight()
 }
 
 func (a *app) togglePanelSize() {
-	a.bottom.maximized = !a.bottom.maximized
-	changed()
+	full := a.bottomPanel().maximized
+	full.Set(!full.Peek())
 }
 
 func (a *app) panelLayoutActions() {
-	ui.DynamicOn(observeValue(func() bool { return a.bottom.wide }).Get, func(wide bool) {
+	ui.DynamicOn(a.bottom.wide.Get, func(wide bool) {
 		name, icon := locales.WideBottomPanel(), lucide.UnfoldHorizontal()
 		if wide {
 			name, icon = locales.CenterBottomPanel(), lucide.FoldHorizontal()
 		}
-		uikit.RowIconButton(name, name, icon).KeepFocus().Hidden(derive(func() bool {
-			return a.contentWidth() < 2*uikit.WidthWide || !a.sidebarShown() && !a.rightSidebarShown()
-		}).Get).OnClick(act(func() { a.bottom.wide = !wide }))
+		uikit.RowIconButton(name, name, icon).KeepFocus().Hidden(func() bool {
+			space := a.bottom.space.Get()
+			return space.narrow || !space.left && !space.right
+		}).OnClick(act(func() { a.bottom.wide.Set(!wide) }))
 	})
-	ui.DynamicOn(observeValue(func() bool { return a.bottom.maximized }).Get, func(full bool) {
+	ui.DynamicOn(a.bottom.maximized.Get, func(full bool) {
 		name, icon := locales.MaximizeBottomPanel(), lucide.Maximize2()
 		if full {
 			name, icon = locales.RestoreBottomPanel(), lucide.Minimize2()
@@ -178,7 +187,7 @@ func (a *app) panelGrip() {
 	var height float32
 	var move func(float32)
 	grip := ui.Box().Key("panel-grip").Focusable().KeepFocus().Role(ui.RoleSplitter).Label(locales.ResizeBottomPanel()).Style(
-		s.Position(s.Absolute), s.Left(derive(func() float32 { return max(0, a.panelLeft()-sidebarGrip/2) }).Get), s.Right(derive(func() float32 { return max(0, a.panelRight()-sidebarGrip/2) }).Get), s.Bottom(derive(func() float32 { return a.panelHeight() - sidebarGrip/2 }).Get),
+		s.Position(s.Absolute), s.Left(func() float32 { return max(0, a.panelLeft()-sidebarGrip/2) }), s.Right(func() float32 { return max(0, a.panelRight()-sidebarGrip/2) }), s.Bottom(func() float32 { return a.panelHeight() - sidebarGrip/2 }),
 		s.Height(sidebarGrip), s.Cursor(s.CursorResizeNS), s.When(func() bool { return b.active.Get() != nil }, s.Cursor(s.CursorMove)))
 	pick := func(x float32) {
 		for _, seam := range b.seams {
