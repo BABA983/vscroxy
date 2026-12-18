@@ -133,6 +133,40 @@ func TestGraphQLSchemaFetchUsesSendPath(t *testing.T) {
 	}
 }
 
+func TestGraphQLQuitJoinsCaptureDraft(t *testing.T) {
+	started, release := make(chan struct{}), make(chan struct{})
+	upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		close(started)
+		select {
+		case <-r.Context().Done():
+		case <-release:
+		}
+	}))
+	defer upstream.Close()
+	defer close(release)
+	a, d := graphQLDraft(t)
+	a.srv = requestProxy(t)
+	d.setURL(upstream.URL)
+	a.fetchGraphQLSchema(d)
+	awaitChan(t, started, "schema request never reached the server")
+	g := d.graphqlState()
+	a.addDocument(a.requests[0], "")
+	if g.loading == nil {
+		t.Fatal("switching tabs stopped the schema request")
+	}
+	a.documents = []*requestDocument{a.requestDocument}
+	a.live = d
+	a.stopDocuments()
+	select {
+	case <-g.loadingDone:
+	default:
+		t.Fatal("quit left the schema worker running")
+	}
+	if g.loading != nil || g.cancel != nil {
+		t.Fatal("quit retained a schema result or cancel function")
+	}
+}
+
 func TestGraphQLSchemaLateResponse(t *testing.T) {
 	upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		_, _ = io.WriteString(w, appIntrospection)

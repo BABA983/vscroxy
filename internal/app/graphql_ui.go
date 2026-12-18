@@ -27,7 +27,7 @@ import (
 type graphqlDocument struct {
 	schemaGen   uint64
 	loading     chan graphqlSchemaResult
-	loadingDone chan struct{} // test hook: closed when the worker sends its result
+	loadingDone chan struct{} // closed when the worker exits
 	cancel      context.CancelFunc
 	problem     string
 
@@ -83,6 +83,7 @@ func (d *requestDocument) stopGraphQL() {
 	}
 	if d.graphqlUI.cancel != nil {
 		d.graphqlUI.cancel()
+		d.graphqlUI.cancel = nil
 	}
 	d.graphqlUI.schemaGen++
 	d.graphqlUI.loading = nil
@@ -127,9 +128,8 @@ func (d *requestDocument) graphqlOperations() ([]graphql.Operation, error) {
 	return g.ops, g.opsErr
 }
 
-// graphqlDocuments are the tabs and capture drafts that may have a schema
-// fetch in flight. flowDrafts holds capture edits, which are not tabs.
-func (a *app) graphqlDocuments() []*requestDocument {
+// A captured request can own workers before it has a tab.
+func (a *app) documentsAndDrafts() []*requestDocument {
 	docs := slices.Clone(a.documents)
 	seen := map[*requestDocument]bool{}
 	for _, d := range docs {
@@ -149,7 +149,7 @@ func (a *app) graphqlDocuments() []*requestDocument {
 }
 
 func (a *app) drainGraphQL() {
-	for _, d := range a.graphqlDocuments() {
+	for _, d := range a.documentsAndDrafts() {
 		g := d.graphqlUI
 		if g == nil || g.loading == nil {
 			continue
@@ -218,6 +218,7 @@ func (a *app) fetchGraphQLSchema(d *requestDocument) {
 	result := graphqlSchemaResult{target: d.beginSchemaLoad(), source: d.composeURL, collection: d.composeCollection,
 		variables: sha256.Sum256([]byte(a.problemVariablesKey()))}
 	go guarded(func() {
+		defer close(done)
 		defer cancel()
 		got := r.Execute(ctx, srv, in, vars, jar)
 		switch {
@@ -245,7 +246,6 @@ func (a *app) fetchGraphQLSchema(d *requestDocument) {
 		}
 		answers <- result
 		a.workerReady(graphqlReady)
-		close(done)
 	})
 }
 
@@ -264,7 +264,7 @@ func (a *app) chooseGraphQLSchema(d *requestDocument) {
 		path := paths[0]
 		schema, err := loadGraphQLSchemaFile(path)
 		win.Update(func() {
-			if !d.acceptsSchema(g, target) || !slices.Contains(a.graphqlDocuments(), d) {
+			if !d.acceptsSchema(g, target) || !slices.Contains(a.documentsAndDrafts(), d) {
 				return
 			}
 			if err != nil {

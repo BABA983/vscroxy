@@ -376,19 +376,19 @@ func TestMQTTDroppedAccumulatesAcrossReconnects(t *testing.T) {
 
 func TestMQTTQuitWaitsOnceForAllSessions(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
-		sessions := make([]*mqttSession, 3)
-		for i := range sessions {
-			sessions[i] = &mqttSession{done: make(chan struct{})}
-		}
-		for i, delay := range []time.Duration{100 * time.Millisecond, 600 * time.Millisecond, 600 * time.Millisecond} {
+		var workers []<-chan struct{}
+		for _, delay := range []time.Duration{100 * time.Millisecond, 600 * time.Millisecond} {
+			done := make(chan struct{})
+			workers = append(workers, done)
 			go guarded(func() {
 				<-time.After(delay)
-				close(sessions[i].done)
+				close(done)
 			})
 		}
+		workers = append(workers, make(chan struct{})) // one unresponsive worker
 		start := time.Now()
-		waitMQTTSessions(sessions, time.Second)
-		if elapsed := time.Since(start); elapsed > 1100*time.Millisecond {
+		waitDocumentWorkers(workers, time.Second)
+		if elapsed := time.Since(start); elapsed != time.Second {
 			t.Fatalf("waited %s for all sessions; the timeout was spent per session", elapsed)
 		}
 	})
@@ -469,7 +469,7 @@ func TestMQTT311ConnectGeneratesClientIDWithoutSavingIt(t *testing.T) {
 		t.Fatal("3.1.1 connection did not generate a client ID")
 	}
 	d.mqttUI.stop()
-	waitMQTTSessions([]*mqttSession{d.mqttUI.session}, time.Second)
+	awaitChan(t, d.mqttUI.session.done, "MQTT session did not stop")
 }
 
 func TestMQTT5AssignedClientIDReusedOnReconnect(t *testing.T) {
@@ -617,7 +617,7 @@ func TestMQTTQuitSendsDisconnect(t *testing.T) {
 	s := openMQTTSession(prepared.URL, input, scope, nil, cfg, nil, false, nil, nil, nil)
 	waitMQTT(t, s, "connection", func() bool { return s.snapshot().ready })
 	s.stop()
-	waitMQTTSessions([]*mqttSession{s}, time.Second)
+	awaitChan(t, s.done, "MQTT session did not stop")
 	select {
 	case <-disconnected:
 	case <-time.After(2 * time.Second):

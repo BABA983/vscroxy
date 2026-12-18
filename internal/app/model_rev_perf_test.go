@@ -112,6 +112,32 @@ func requestLibraryWindow(t testing.TB, size int) (*app, *ui.Tester) {
 	return a, tt
 }
 
+func TestDocumentAndInspectorSubscriptionLifetime(t *testing.T) {
+	a, tt := requestLibraryWindow(t, 1)
+	step(tt)
+	original := a.requestDocument
+	fields, windows := len(a.updates.fields), len(windowUpdates)
+	for i := range 100 {
+		a.addDocument(savedRequest{Name: "temp", Method: "GET", URL: "https://example.test"}, "")
+		step(tt)
+		a.closeDocument(a.requestDocument)
+		step(tt)
+		tt.Frame()
+		if a.requestDocument != original || len(a.documents) != 1 || len(a.tabDocuments) != 1 || len(a.updates.fields) != fields || len(windowUpdates) != windows {
+			t.Fatalf("close %d: documents=%d tabs=%d fields=%d (want %d) windows=%d", i+1, len(a.documents), len(a.tabDocuments), len(a.updates.fields), fields, len(windowUpdates))
+		}
+	}
+	inspector := newTester(t, a.inspectorWindowView, 800, 600)
+	inspector.Frame()
+	if windowUpdates[testWindows[inspector]] != &a.updates || len(a.updates.fields) <= fields {
+		t.Fatal("detached inspector did not subscribe to the workspace")
+	}
+	inspector.Close()
+	if len(windowUpdates) != windows || len(a.updates.fields) != fields || a.inspectorInWindow {
+		t.Fatal("detached inspector left subscriptions behind")
+	}
+}
+
 func TestParameterEditBudget(t *testing.T) {
 	a := workspaceApp()
 	a.menu()

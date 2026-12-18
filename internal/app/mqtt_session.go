@@ -148,33 +148,6 @@ func (s *mqttSession) stop() {
 
 func (s *mqttSession) Dispose() { s.stop() }
 
-// waitMQTTSessions gives all canceled sessions one shared window to send
-// DISCONNECT, instead of spending the timeout once per document.
-func waitMQTTSessions(sessions []*mqttSession, timeout time.Duration) {
-	deadline := time.Now().Add(timeout)
-	for _, s := range sessions {
-		remaining := time.Until(deadline)
-		if remaining <= 0 {
-			return
-		}
-		s.await(remaining)
-	}
-}
-
-// await waits for the connection loop to send DISCONNECT and close.
-func (s *mqttSession) await(delay time.Duration) {
-	if s == nil || s.done == nil {
-		return
-	}
-	expired := make(chan struct{})
-	timer := async.NewTimeoutTimer(func() error { close(expired); return nil }, delay)
-	defer timer.Dispose()
-	select {
-	case <-s.done:
-	case <-expired:
-	}
-}
-
 // addDroppedLocked folds one connection's dropped count into the session
 // total. A reconnect starts a new client at zero, so only the delta counts.
 func (s *mqttSession) addDroppedLocked(total int64) {

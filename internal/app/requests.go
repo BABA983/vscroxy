@@ -580,21 +580,8 @@ func (d *requestDocument) load(a *app, r savedRequest, key string) {
 
 // An edit or checkpoint supplies its own baseline, unlike a library load.
 func (d *requestDocument) loadFields(a *app, r savedRequest, key string) {
-	d.structured.stop()
-	if d.grpcUI != nil {
-		d.grpcUI.stop()
-		d.grpcUI = nil
-	}
-	d.stopGraphQL()
-	d.graphqlUI = nil
-	if d.socketIOUI != nil {
-		d.socketIOUI.stop()
-		d.socketIOUI = nil
-	}
-	if d.mqttUI != nil {
-		d.mqttUI.stop()
-		d.mqttUI = nil
-	}
+	a.stopDocumentWorkers(d)
+	d.grpcUI, d.graphqlUI, d.socketIOUI, d.mqttUI = nil, nil, nil, nil
 	if d.mcpUI != nil {
 		a.stopMCPDocument(d.mcpUI)
 		d.mcpUI = nil
@@ -702,7 +689,6 @@ func composeTabFor(r savedRequest) int {
 // it before the window goes away, so a stdio server or HTTP stream does not
 // outlive the app.
 func (a *app) stopDocuments() {
-	var mqttSessions []*mqttSession
 	var mcpSessions []*mcpSession
 	seen := map[*mcpSession]bool{}
 	addMCP := func(s *mcpSession) {
@@ -711,23 +697,11 @@ func (a *app) stopDocuments() {
 			mcpSessions = append(mcpSessions, s)
 		}
 	}
-	for _, d := range a.documents {
+	for _, d := range a.documentsAndDrafts() {
 		d.cancelSend()
-		d.structured.stop()
-		if d.grpcUI != nil {
-			d.grpcUI.stop()
-		}
-		if d.socketIOUI != nil {
-			d.socketIOUI.stop()
-		}
+		a.stopDocumentWorkers(d)
 		if d.mcpUI != nil {
 			addMCP(d.mcpUI.session)
-		}
-		if d.mqttUI != nil {
-			d.mqttUI.stop()
-			if d.mqttUI.session != nil {
-				mqttSessions = append(mqttSessions, d.mqttUI.session)
-			}
 		}
 	}
 	for _, s := range a.closingMCPSessions() {
@@ -739,7 +713,8 @@ func (a *app) stopDocuments() {
 			s.closeNow(mcpCloseTimeout)
 		})
 	}
-	waitMQTTSessions(mqttSessions, time.Second)
+	waitDocumentWorkers(a.closingWorkers, time.Second)
+	a.closingWorkers = nil
 	closing.Wait()
 }
 
@@ -802,17 +777,7 @@ func (a *app) forgetDocument(d *requestDocument) {
 	d.sendCancel, d.sendCancelling = nil, false
 	d.downloadAfterSend = false
 	d.publishSend()
-	d.structured.stop()
-	if d.grpcUI != nil {
-		d.grpcUI.stop()
-	}
-	d.stopGraphQL()
-	if d.socketIOUI != nil {
-		d.socketIOUI.stop()
-	}
-	if d.mqttUI != nil {
-		d.mqttUI.stop()
-	}
+	a.stopDocumentWorkers(d)
 	if d.mcpUI != nil {
 		a.stopMCPDocument(d.mcpUI)
 	}

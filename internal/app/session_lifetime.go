@@ -2,9 +2,68 @@ package app
 
 import (
 	"context"
+	"slices"
+	"time"
 
 	"github.com/baba983/vscroxy/internal/lifecycle"
 )
+
+// Closing a tab never waits. Keep only unfinished workers so quitting just
+// after a close can still join them without retaining the document.
+func (a *app) stopDocumentWorkers(d *requestDocument) {
+	d.structured.stop()
+	a.closingWorkers = slices.DeleteFunc(a.closingWorkers, func(done <-chan struct{}) bool {
+		select {
+		case <-done:
+			return true
+		default:
+			return false
+		}
+	})
+	track := func(done <-chan struct{}) {
+		if done != nil {
+			a.closingWorkers = append(a.closingWorkers, done)
+		}
+	}
+	if g := d.graphqlUI; g != nil {
+		track(g.loadingDone)
+		d.stopGraphQL()
+	}
+	if u := d.grpcUI; u != nil {
+		u.stop()
+		if u.session != nil {
+			track(u.session.done)
+		}
+	}
+	if u := d.socketIOUI; u != nil {
+		u.stop()
+		if u.session != nil {
+			track(u.session.done)
+		}
+	}
+	if u := d.mqttUI; u != nil {
+		u.stop()
+		if u.session != nil {
+			track(u.session.done)
+		}
+	}
+}
+
+// All workers share one shutdown deadline, even with many open tabs.
+func waitDocumentWorkers(workers []<-chan struct{}, timeout time.Duration) {
+	if len(workers) == 0 {
+		return
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), timeout)
+	defer cancel()
+	for _, done := range workers {
+		select {
+		case <-done:
+		case <-ctx.Done():
+			return
+		}
+	}
+}
 
 // newCaptureSessionStore owns the workers that live with one loaded capture.
 // The first capture and every replacement get the same three stops, in the

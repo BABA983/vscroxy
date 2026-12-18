@@ -913,8 +913,9 @@ type app struct {
 	// The active document is embedded so the editor's fields always belong
 	// to that tab. Workers return results to their originating document.
 	*requestDocument
-	documents    []*requestDocument
-	nextDocument int
+	documents      []*requestDocument
+	closingWorkers []<-chan struct{}
+	nextDocument   int
 	// composeStartBase is the value New request makes before any edit. It
 	// is built once, not on every frame an empty draft is open.
 	composeStartBase savedRequest
