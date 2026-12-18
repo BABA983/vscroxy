@@ -94,6 +94,7 @@ type requestDocument struct {
 	bulkFor          string
 	auth             request.Auth
 	authKind         *ui.Signal[string]
+	variableChanges  *ui.Signal[struct{}]
 	formChanges      *ui.Signal[struct{}]
 	queryChanges     *ui.Signal[struct{}]
 	bodyMode         string
@@ -1413,17 +1414,10 @@ func (a *app) documentActions(d *requestDocument) []action {
 }
 
 func (a *app) requestVariablesPanel(t *ui.Theme, d *requestDocument) {
-	urlText := d.observeURL()
-	body := d.bodyTextField().observe()
-	if d.formChanges == nil {
-		d.formChanges = ui.NewSignal(struct{}{})
-	}
-	missing := derive(func() int {
-		urlText.Get()
-		body.Get()
-		d.formChanges.Get()
+	variables := a.observeDocumentVariables(d)
+	missing := ui.NewMemo(func() int {
 		n := 0
-		for _, row := range a.documentVariables(d) {
+		for _, row := range variables() {
 			if row.Missing || row.Source == "Missing" {
 				n++
 			}

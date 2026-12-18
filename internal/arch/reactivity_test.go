@@ -35,7 +35,7 @@ func TestWorkspaceSubscriptions(t *testing.T) {
 			local := rowModel
 			switch name {
 			case "captureCell", "captureMarkButtons", "subscribeProblems", "syncProblems", "exampleEditorBody",
-				"setURL", "setMethod", "observeURL", "observeMethod", "acceptSaved",
+				"setURL", "setMethod", "observeURL", "observeMethod", "acceptSaved", "requestVariablesPanel",
 				"setAuthType", "syncQueryRows", "commitQueryRows", "setFormFields", "commitFormFields",
 				"loadHeaders", "commitHeaderRows", "commitHeaderBlock", "requestCommands", "sendSplitButton", "documentActions",
 				"observeSend", "publishSend", "bodyFindBar", "bottomPanelView", "toggleConsole", "openProblems",

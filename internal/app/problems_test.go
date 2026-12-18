@@ -2,6 +2,7 @@ package app
 
 import (
 	"fmt"
+	"maps"
 	"net/http"
 	"net/http/httptest"
 	"slices"
@@ -160,39 +161,50 @@ func TestProblemResolverRunsOnlyOnChangedInputs(t *testing.T) {
 	if calls != 3 {
 		t.Fatalf("frame after an edit resolved again: %d", calls)
 	}
+	a.documents[0].scriptText(false).replace("// pre")
+	a.documents[0].scriptText(true).replace("// post")
+	a.syncProblems()
+	if calls != 3 {
+		t.Fatal("script edits rescanned request variables")
+	}
 	a.activeEnv = "two"
 	a.syncProblems()
-	if calls != 5 {
-		t.Fatalf("environment switch resolved %d times, want both requests", calls-3)
+	if calls != 3 {
+		t.Fatal("environment switch rescanned unchanged requests")
 	}
 	a.folders = []request.Folder{{Path: "Shop", Variables: []request.Variable{{Name: "region", Initial: "eu"}}}}
 	a.syncProblems()
-	if calls != 7 {
-		t.Fatalf("inheritance change resolved %d times, want both requests", calls-5)
+	if calls != 3 {
+		t.Fatal("folder values rescanned unchanged requests")
+	}
+	for _, d := range a.documents {
+		if rows := a.documentVariables(d); len(rows) != 2 || rows[0].Value != "eu" || rows[1].Value != "two" {
+			t.Fatal("scope changes did not reach both requests")
+		}
 	}
 	changed := a.documents[0]
 	changed.auth = request.Auth{Type: "Bearer", Token: "{{auth_token}}"}
 	a.syncProblems()
-	if calls != 8 {
-		t.Fatalf("auth edit resolved %d times, want 1", calls-7)
+	if calls != 4 {
+		t.Fatalf("auth edit resolved %d times, want 1", calls-3)
 	}
 	changed.formFields = []request.Field{{Name: "token", Value: "{{form_token}}"}}
 	a.syncProblems()
-	if calls != 9 {
-		t.Fatalf("form edit resolved %d times, want 1", calls-8)
+	if calls != 5 {
+		t.Fatalf("form edit resolved %d times, want 1", calls-4)
 	}
 	changed.composeCollection = "Other"
 	a.syncProblems()
-	if calls != 10 {
-		t.Fatalf("collection change resolved %d times, want 1", calls-9)
+	if calls != 6 {
+		t.Fatalf("collection change resolved %d times, want 1", calls-5)
 	}
 	changed.graphql.Query = "query { {{graphql_token}} }"
 	a.syncProblems()
-	if calls != 11 {
-		t.Fatalf("GraphQL edit resolved %d times, want 1", calls-10)
+	if calls != 7 {
+		t.Fatalf("GraphQL edit resolved %d times, want 1", calls-6)
 	}
 	a.syncProblems()
-	if calls != 11 {
+	if calls != 7 {
 		t.Fatalf("frame after a GraphQL edit resolved again: %d", calls)
 	}
 }
@@ -204,15 +216,16 @@ func TestProblemScopeDependencies(t *testing.T) {
 	a.addDocument(savedRequest{Name: "First", Method: "GET", URL: "{{token}}"}, "saved:first")
 	a.addDocument(savedRequest{Name: "Second", Method: "GET", URL: "{{region}}", Collection: "Shop/API", Auth: request.Auth{Type: request.AuthInherit}}, "saved:second")
 	a.addDocument(savedRequest{Name: "Third", Method: "GET", URL: "https://example.test"}, "saved:third")
-	var calls []string
-	a.problems.resolveVariables = func(r savedRequest, in request.Context, vars map[string]string) []request.ResolvedVariable {
-		calls = append(calls, r.Name)
-		return r.Request.ResolveVariables(in, vars, nil)
-	}
 	check := func(count int, want ...string) {
 		t.Helper()
-		calls = nil
+		before := maps.Clone(a.problems.docKeys)
 		a.syncProblems()
+		var calls []string
+		for _, d := range a.documents {
+			if key := problemResource(d); before[key] != a.problems.docKeys[key] {
+				calls = append(calls, d.composeName)
+			}
+		}
 		if !slices.Equal(calls, want) || a.problemCount() != count {
 			t.Fatalf("resolved %v with %d markers, want %v with %d", calls, a.problemCount(), want, count)
 		}

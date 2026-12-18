@@ -730,4 +730,16 @@ func TestUnresolvedVariablesChipOpensTheSidebar(t *testing.T) {
 	if tt.HasText(chip) {
 		t.Fatal("the unresolved line stayed after every name resolved")
 	}
+	d.loadHeaders("X-Test: {{region}}", nil)
+	a.syncProblems()
+	tt.Frame()
+	if !tt.HasText(chip) || !tt.HasText("region") {
+		t.Fatal("header diagnostics did not reach both readers without a workspace publication")
+	}
+	a.envs[0].Vars["region"] = "eu"
+	a.syncProblems()
+	tt.Frame()
+	if tt.HasText(chip) || !tt.HasText("eu") {
+		t.Fatal("the chip or sidebar missed an environment-only fix")
+	}
 }

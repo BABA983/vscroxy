@@ -117,7 +117,7 @@ type rightSidebarPanelKey struct {
 	format string
 	keep   bool
 	wrap   bool
-	vars   string
+	doc    *requestDocument
 }
 
 // rightSidebarPanel names the panel to show now, with the content that makes
@@ -126,7 +126,7 @@ func (a *app) rightSidebarPanel() rightSidebarPanelKey {
 	s := &a.rightSidebar
 	key := rightSidebarPanelKey{tab: s.tab, format: s.codeFormat, keep: s.codeKeep, wrap: s.codeWrap}
 	if s.tab == rightVariables {
-		key.vars = a.rightSidebarVariablesKey()
+		key.doc = a.requestDocument
 	}
 	return key
 }
@@ -173,9 +173,16 @@ func (a *app) rightSidebarView() {
 					})
 				})
 			default:
+				if key.doc == nil {
+					return
+				}
+				variables := a.observeDocumentVariables(key.doc)
+				content := derive(func() string { return a.rightSidebarVariablesKey(key.doc, variables()) })
 				ui.ScrollView().Style(style.Grow(1), style.MinHeight(0), style.Width(style.Fill), style.Padding(t.Space(uikit.SpaceS), t.Space(uikit.SpaceM))).Children(func() {
-					ui.Column().Style(style.Width(style.Fill), style.Gap(t.Space(uikit.SpaceM))).Children(func() {
-						a.rightSidebarVariables(t)
+					ui.DynamicOn(content.Get, func(string) {
+						ui.Column().Style(style.Width(style.Fill), style.Gap(t.Space(uikit.SpaceM))).Children(func() {
+							a.rightSidebarVariables(t)
+						})
 					})
 				})
 			}
@@ -196,14 +203,10 @@ func scopeBadge(letter, label string) {
 // rightSidebarVariablesKey names what the Variables panel shows, so the
 // panel is made again when a name, its value, its scope or an open group
 // changes, and kept as the request is edited otherwise.
-func (a *app) rightSidebarVariablesKey() string {
-	d := a.requestDocument
-	if d == nil {
-		return ""
-	}
+func (a *app) rightSidebarVariablesKey(d *requestDocument, rows []request.ResolvedVariable) string {
 	set := a.variableHintSet(d.composeCollection)
 	var b strings.Builder
-	for _, row := range a.documentVariables(d) {
+	for _, row := range rows {
 		value, _ := a.hintValueText(set, row.Name, row.Value)
 		hint, _ := set.hint(row.Name)
 		fmt.Fprintf(&b, "%s\x00%s\x00", hint.source(), hint.Overridden)

@@ -30,6 +30,7 @@ func (d *requestDocument) detachedCopy() *requestDocument {
 	snapshot.urlText, snapshot.methodText = nil, nil
 	snapshot.bodyText, snapshot.preText, snapshot.postText = nil, nil, nil
 	snapshot.authKind, snapshot.formChanges, snapshot.queryChanges = nil, nil, nil
+	snapshot.variableChanges = nil
 	snapshot.formFields, snapshot.queryRows = slices.Clone(d.formFields), slices.Clone(d.queryRows)
 	snapshot.structured = structuredInspector{}
 	snapshot.grpcUI, snapshot.graphqlUI = nil, nil

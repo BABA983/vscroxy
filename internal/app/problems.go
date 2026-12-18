@@ -287,7 +287,6 @@ func (d *requestDocument) problemInputKey(r savedRequest) problemInputKey {
 
 func (k *problemInputKey) matches(d *requestDocument) bool {
 	if k.document != d || k.url != d.composeURL || k.headers != d.composeHeaders || k.body != d.composeBody ||
-		k.pre != d.composePre || k.post != d.composePost || k.checks != d.checks ||
 		k.collection != d.composeCollection || k.method != d.composeMethod || k.protocol != d.protocol ||
 		k.bodyMode != d.bodyMode || k.bodyFile != d.bodyFile || k.auth != d.auth || k.graphQL != d.graphql ||
 		k.headerBulk != d.headerBulk || !slices.Equal(k.forms, d.formFields) || !slices.Equal(k.headerRows, d.headerRows) {
@@ -385,6 +384,25 @@ func (s *problemScopes) update(a *app) bool {
 	return changed
 }
 
+// Track both settled results and local edits that can precede diagnostics.
+func (a *app) observeDocumentVariables(d *requestDocument) func() []request.ResolvedVariable {
+	if d.variableChanges == nil {
+		d.variableChanges = ui.NewSignal(struct{}{})
+	}
+	if d.formChanges == nil {
+		d.formChanges = ui.NewSignal(struct{}{})
+	}
+	url, method, body := d.observeURL(), d.observeMethod(), d.bodyTextField().observe()
+	return func() []request.ResolvedVariable {
+		d.variableChanges.Get()
+		url.Get()
+		method.Get()
+		body.Get()
+		d.formChanges.Get()
+		return a.documentVariables(d)
+	}
+}
+
 // The sidebar and missing-variable chip share the diagnostics pass. A local
 // edit may precede that pass, or the document may be a detached preview.
 func (a *app) documentVariables(d *requestDocument) []request.ResolvedVariable {
@@ -414,6 +432,17 @@ func (a *app) syncProblems() {
 			previous = nil
 		}
 		unchanged := previous != nil && previous.input.matches(d)
+		// Scripts and assertions invalidate the last send, but aren't inputs
+		// to Request.Variables. Don't rescan the body for those edits.
+		sendInputsChanged := !unchanged
+		if unchanged {
+			k := &previous.input
+			sendInputsChanged = k.pre != d.composePre || k.post != d.composePost || k.checks != d.checks
+			k.pre, k.post, k.checks = d.composePre, d.composePost, d.checks
+		}
+		if sendInputsChanged && d.sentSet && d.sentSourceChanged() {
+			a.clearSendProblemMarkers(d)
+		}
 		if unchanged && (!variablesChanged || len(previous.variables) == 0 && d.auth.Type != request.AuthInherit) {
 			continue
 		}
@@ -429,23 +458,28 @@ func (a *app) syncProblems() {
 			byCollection[d.composeCollection] = in
 		}
 		auth, _ := in.InheritAuth(d.auth)
+		next := problemDocument{auth: auth}
 		if unchanged && previous.auth == auth {
 			names := make([]string, len(previous.variables))
 			for i, row := range previous.variables {
 				names[i] = row.Name
 			}
-			if slices.Equal(previous.variables, in.ResolveNames(names, scopes.env, nil)) {
+			next.variables = in.ResolveNames(names, scopes.env, nil)
+			if slices.Equal(previous.variables, next.variables) {
 				continue
 			}
+			next.input = previous.input
+		} else {
+			r := d.value()
+			next.variables = a.problems.resolveVariables(r, in, scopes.env)
+			next.input = d.problemInputKey(r)
 		}
-		if !unchanged && d.sentSet && d.sentSourceChanged() {
-			a.clearSendProblemMarkers(d)
+		a.problems.docKeys[resource] = &next
+		if d.variableChanges != nil && (previous == nil || !slices.Equal(previous.variables, next.variables)) {
+			d.variableChanges.Notify()
 		}
-		r := d.value()
-		rows := a.problems.resolveVariables(r, in, scopes.env)
-		next := &problemDocument{auth: auth, variables: rows}
 		var list []markers.Marker
-		for _, row := range rows {
+		for _, row := range next.variables {
 			if !row.Missing {
 				continue
 			}
@@ -456,8 +490,6 @@ func (a *app) syncProblems() {
 			})
 		}
 		a.writeProblems(problemOwnerVariables, resource, list)
-		next.input = d.problemInputKey(r)
-		a.problems.docKeys[resource] = next
 	}
 	changed := a.problems.takeChanges()
 	for resource := range a.problems.docKeys {
@@ -511,8 +543,6 @@ func problemVariableLocation(d *requestDocument, name string) (string, *markers.
 	fields := []struct{ code, text string }{
 		{problemFieldURL, d.composeURL},
 		{problemFieldBody, d.composeBody},
-		{problemFieldPre, d.composePre},
-		{problemFieldPost, d.composePost},
 	}
 	for _, field := range fields {
 		for _, ref := range request.VariableRefs(field.text) {
