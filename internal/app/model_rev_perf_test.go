@@ -80,6 +80,7 @@ func requestLibraryWindow(t testing.TB, size int) (*app, *ui.Tester) {
 
 func TestParameterEditBudget(t *testing.T) {
 	a := workspaceApp()
+	a.menu()
 	r := a.requests[0]
 	r.URL = "https://example.test/?q=1"
 	a.addDocument(r, r.key())
@@ -91,7 +92,10 @@ func TestParameterEditBudget(t *testing.T) {
 	if err := tt.Click(label); err != nil {
 		t.Fatal(err)
 	}
-	tt.Frame()
+	step(tt) // settle the native menu's focus and text accelerator ownership
+	if !a.workbench.menuItems["request.close-saved"].IsEnabled() {
+		t.Fatal("clean request not eligible for Close Saved")
+	}
 	for _, phase := range []string{"first", "continued"} {
 		before, mark, url := tt.Stats(), len(tt.Remakes()), a.composeURL
 		trace := &updateTrace{}
@@ -105,7 +109,7 @@ func TestParameterEditBudget(t *testing.T) {
 		if a.composeURL == url || !tt.Focused(label) || !a.dirtyRequests.PeekHas(r.key()) {
 			t.Fatal("parameter edit lost its URL, focus or unsaved marker")
 		}
-		if trace.scans != 0 || trace.syncs != 0 {
+		if trace.scans != 0 || trace.syncs != 0 || trace.menuScans != 0 || a.workbench.menuItems["request.close-saved"].IsEnabled() {
 			t.Fatal("parameter edit exceeded workspace budget")
 		}
 		for _, remake := range tt.Remakes()[mark:] {

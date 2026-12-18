@@ -397,35 +397,86 @@ func (a *app) nativeMenuDecision(x action) shortcutDecision {
 	return x.commandDecision()
 }
 
-// Native menu callbacks enter the next build, rather than retaining a Context
-// or invoking commands behind a modal. Modal focus is outside content.
-func (a *app) nativeMenuActions() {
-	// It runs before a tick, also one a test starts outside the window.
+// Focus changes affect accelerators across the menu. Within one request,
+// typing can only change Send's host check and Close Saved's dirty check.
+type menuInputs struct {
+	within, text, needsHost, dirty bool
+}
+
+func (a *app) menuInputs() menuInputs {
 	c := a.uiContext.Load()
+	in := menuInputs{within: a.workbench.content.FocusWithin(), text: c.FocusTakesText()}
+	if d := a.requestDocument; d != nil {
+		in.needsHost = d.protocol == "" && requestURLNeedsHost(d.composeURL)
+		in.dirty = d.tabState != nil && d.tabState.Peek().dirty
+	}
+	return in
+}
+
+func (a *app) syncRequestMenu(d *requestDocument) {
 	w := &a.workbench
-	if c == nil || !w.content.Valid() {
+	if len(w.menuItems) == 0 || !w.content.Valid() {
 		return
 	}
-	pending := w.menuAction
-	w.menuAction = ""
-	takesText := c.FocusTakesText()
-	for _, x := range a.matchingActions(func(def *command) bool { return def.nativeSource || w.menuItems[def.id] != nil }) {
-		item := w.menuItems[x.id]
-		if item == nil {
-			continue
-		}
-		decision := a.nativeMenuDecision(x)
-		available := decision.owner == "command" || decision.owner == "tool"
-		if item.IsEnabled() != available {
-			item.SetEnabled(available)
-		}
-		if accel := nativeAccelerator(x, takesText); item.Accelerator != accel {
-			item.SetAccelerator(accel)
-		}
-		if pending == x.id && decision.owner == "command" {
+	prev, next := w.menuState, a.menuInputs()
+	if prev == next {
+		return
+	}
+	if prev.within != next.within || prev.text != next.text {
+		a.refreshNativeMenu()
+		return
+	}
+	w.menuState = next
+	x := commandContext{a: a, requestCommandState: a.requestCommands(d), needsHost: next.needsHost}
+	if prev.needsHost != next.needsHost {
+		a.syncMenuItem(x.action("request.send"))
+		a.syncMenuItem(x.action("request.send-download"))
+	}
+	if prev.dirty != next.dirty {
+		a.syncMenuItem(x.action("request.close-saved"))
+	}
+}
+
+// Resolve a queued native click against the current target and modal focus.
+func (a *app) nativeMenuActions() {
+	w := &a.workbench
+	if len(w.menuItems) == 0 || a.uiContext.Load() == nil || !w.content.Valid() {
+		return
+	}
+	if pending := w.menuAction; pending != "" {
+		w.menuAction = ""
+		x := a.globalAction(pending)
+		if a.nativeMenuDecision(x).owner == "command" {
 			x.run()
 			a.invalidate()
 		}
+	}
+	a.refreshNativeMenu()
+}
+
+func (a *app) refreshNativeMenu() {
+	w := &a.workbench
+	w.menuState = a.menuInputs()
+	if a.updates.trace != nil {
+		a.updates.trace.menuScans++
+	}
+	for _, x := range a.matchingActions(func(def *command) bool { return def.nativeSource || w.menuItems[def.id] != nil }) {
+		a.syncMenuItem(x)
+	}
+}
+
+func (a *app) syncMenuItem(x action) {
+	item := a.workbench.menuItems[x.id]
+	if item == nil {
+		return
+	}
+	decision := a.nativeMenuDecision(x)
+	available := decision.owner == "command" || decision.owner == "tool"
+	if item.IsEnabled() != available {
+		item.SetEnabled(available)
+	}
+	if accel := nativeAccelerator(x, a.workbench.menuState.text); item.Accelerator != accel {
+		item.SetAccelerator(accel)
 	}
 }
 

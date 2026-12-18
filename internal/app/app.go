@@ -2702,7 +2702,7 @@ func (a *app) settleRequestEdit(d *requestDocument) {
 	if d.savedKey != "" {
 		a.dirtyRequests.Set(d.savedKey, dirty)
 	}
-	a.nativeMenuActions()
+	a.syncRequestMenu(d)
 	a.checkpointExperiments()
 	a.syncTitle()
 }

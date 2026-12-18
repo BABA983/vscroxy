@@ -13,7 +13,7 @@ type workspaceUpdates struct {
 
 // Optional per-window counters. Count lazy reads separately from invalidations.
 type updateTrace struct {
-	scans, syncs, notifications, computations int
+	scans, syncs, notifications, computations, menuScans int
 }
 
 // Only the UI thread mounts windows and resolves their handlers. Capture

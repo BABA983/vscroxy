@@ -47,6 +47,7 @@ type desktopWorkbench struct {
 	inspector         ui.Element
 	content           ui.Element
 	menuAction        string
+	menuState         menuInputs
 	menuItems         map[string]*mygo.MenuItem
 	// menuQuit is the app menu's Quit item. Its role gives it the platform's
 	// accelerator, which the tray shows too.
