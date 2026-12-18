@@ -1472,19 +1472,18 @@ func (a *app) changeSignal() chan struct{} {
 
 // invalidate asks for a frame, so what a goroutine changed shows.
 func (a *app) invalidate() {
-	if changed := a.changeSignal(); changed != nil {
-		select {
-		case changed <- struct{}{}:
-		default:
-		}
-	}
-	// The model changed off the clock: tick it on the UI thread, once for
-	// however many workers asked meanwhile.
+	// Queue the UI work before waking a Tester that will drain it in Frame.
 	if c := a.uiContext.Load(); c != nil && a.tickPosted.CompareAndSwap(false, true) {
 		c.Post(func() {
 			a.tickPosted.Store(false)
 			changed()
 		})
+	}
+	if changed := a.changeSignal(); changed != nil {
+		select {
+		case changed <- struct{}{}:
+		default:
+		}
 	}
 }
 

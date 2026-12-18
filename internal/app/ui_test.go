@@ -6783,13 +6783,13 @@ func TestSetupGuideHidesTrafficChromeAndStartsCapture(t *testing.T) {
 			t.Fatalf("the full-page guide lacks %q: %v", want, tt.Texts())
 		}
 	}
+	watchApp(a)
 	if err := tt.Click("Start capture"); err != nil {
 		t.Fatal(err)
 	}
-	waitAppSignal(t, a, srv.Running, tt.Frame, func() string { return "Start capture did not start the listener" })
-	tt.Frame()
-	if !tt.HasText("Listening at") {
-		t.Fatalf("the guide did not advance after capture started: %v", tt.Texts())
+	waitForText(t, a, tt, "Listening at")
+	if !srv.Running() {
+		t.Fatal("the guide advanced without a running listener")
 	}
 }
 
