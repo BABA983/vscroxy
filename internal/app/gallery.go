@@ -90,6 +90,7 @@ func inspectionsIdle(a *app) bool {
 func (g *Gallery) Close() {
 	a := g.a
 	a.columnRead.stop()
+	a.resetJSONReaders()
 	a.protobuf.stop()
 	a.socket.protobuf.stop()
 	a.jsonQuery.job.stop()

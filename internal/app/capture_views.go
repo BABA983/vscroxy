@@ -30,7 +30,6 @@ import (
 	"unicode"
 	"unicode/utf8"
 
-	"github.com/baba983/vscroxy/internal/lifecycle"
 	"github.com/baba983/vscroxy/internal/store"
 	"github.com/baba983/vscroxy/locales"
 	"github.com/egoist/mygo/style"
@@ -279,9 +278,8 @@ type captureView struct {
 	captureColumns
 	// The body condition is read off the UI thread with one cache and one
 	// search per view, so two groups can hold different queries at once.
-	cache      bodyCache
-	run        *bodySearch
-	searchStop lifecycle.MutableDisposable
+	cache bodyCache
+	run   *bodySearch
 }
 
 // bodyJob is what a body search needs from a flow, copied on the UI thread so
@@ -913,7 +911,6 @@ func (v *captureViews) stopViewSearch(view *captureView) {
 	if view == nil {
 		return
 	}
-	view.searchStop.Clear()
 	if view.run != nil {
 		view.run.cancel()
 		view.run = nil
@@ -940,7 +937,6 @@ func (v *captureViews) startSearch(a *app, view *captureView, query string, jobs
 		ctx, cancel := context.WithCancel(context.Background())
 		s = &bodySearch{query: query, ctx: ctx, cancel: cancel, notify: a.invalidate, inflight: make(map[int]bool)}
 		view.run = s
-		view.searchStop.Set(lifecycle.ToDisposable(cancel))
 	}
 	jobs = s.begin(jobs)
 	if len(jobs) == 0 {

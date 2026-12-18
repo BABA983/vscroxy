@@ -4,7 +4,6 @@ import (
 	"context"
 	"slices"
 	"strings"
-	"time"
 
 	"github.com/baba983/vscroxy/internal/graphql"
 	"github.com/baba983/vscroxy/internal/inspect"
@@ -52,8 +51,7 @@ func (r *columnReader) stop() {
 
 func (a *app) syncColumnValues() {
 	// It runs before a tick, also one a test starts outside the window.
-	c := a.uiContext.Load()
-	if c == nil {
+	if a.uiContext.Load() == nil {
 		return
 	}
 	r := &a.columnRead
@@ -149,11 +147,6 @@ func (a *app) syncColumnValues() {
 			case <-ctx.Done():
 			}
 		})
-	}
-	if r.answers != nil {
-		// Look again while a worker has the batch: the tick shows what it
-		// brought, and this keeps asking until it answers.
-		c.After(50*time.Millisecond, changed)
 	}
 	if updated {
 		a.applyFilter() // sorting follows the values, not worker completion order
