@@ -358,6 +358,7 @@ func (a *app) problemVariablesKey() string {
 // A scope snapshot avoids sorting and serializing every environment, and
 // avoids walking every document's references on an unrelated UI tick.
 type problemScopes struct {
+	version      uint64
 	env, globals map[string]string
 	folders      []request.Folder
 	current      []map[string]string
@@ -380,6 +381,9 @@ func (s *problemScopes) update(a *app) bool {
 			s.current[i] = maps.Clone(current)
 			changed = true
 		}
+	}
+	if changed {
+		s.version++
 	}
 	return changed
 }

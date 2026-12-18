@@ -486,7 +486,7 @@ func (a *app) requestPane(f flow) {
 				if tab == composeTabBody {
 					tools.format = 1
 				}
-				a.requestPaneHeader(t, &a.inspect.tab[0], nil, f, tools)
+				a.requestPaneHeader(t, &a.inspect.tab[0], nil, a.requestPaneViews(nil, f), tools)
 				switch tab {
 				case composeTabParams:
 					a.paramsSide(f)
@@ -826,9 +826,8 @@ func capturePaneLabel(t *ui.Theme, title string, icon *ui.SVG, spare float32) {
 // shows. It starts with the full ordered row, keeps as many views as fit, and
 // puts the rest in More; the selected view always stays in the row. More is
 // hidden when nothing overflows, unless extra actions need it.
-func (a *app) requestPaneHeader(t *ui.Theme, selected *int, d *requestDocument, f flow, tools paneTools) {
+func (a *app) requestPaneHeader(t *ui.Theme, selected *int, d *requestDocument, everything []paneView, tools paneTools) {
 	before := *selected
-	everything := a.requestPaneViews(d, f)
 	all := everything
 	var baseExtra []action
 	if before == composeTabBody && (d == nil || d.bodyMode != "None") {
@@ -842,7 +841,11 @@ func (a *app) requestPaneHeader(t *ui.Theme, selected *int, d *requestDocument, 
 	if tools.format >= 0 {
 		formatWidth = a.paneFormatWidth(tools.format)
 	}
-	coreLabels, coreCounts, coreDots := paneLabelsAndCounts(requestPaneTabs(d, f))
+	core := 3 // Params, Headers, Body
+	if d != nil {
+		core++ // Auth
+	}
+	coreLabels, coreCounts, coreDots := paneLabelsAndCounts(all[:core])
 	// A row that cannot hold its first four views as whole words, or that is
 	// too narrow for a row of tabs to be useful, becomes one select naming the
 	// view on screen. The old partial More left the reader with some tabs and

@@ -2644,6 +2644,29 @@ func (a *app) requestEditor(t *ui.Theme, d *requestDocument, f flow, selected *i
 	}
 	paneSize := a.workbench.layoutSize(pane.Size())
 	pane.Children(func() {
+		type editorTab struct {
+			index     int
+			protocol  string
+			webSocket bool
+		}
+		tab := observeValue(func() editorTab {
+			return editorTab{*selected, d.protocol, *selected == composeTabBody && a.isWebSocket(d)}
+		})
+		type tabInputs struct {
+			url, headers, auth                      string
+			body, scripts, settings, docs, original bool
+			checks                                  request.Checks
+			examples                                int
+		}
+		inputs := observeValue(func() tabInputs {
+			return tabInputs{d.composeURL, requestHeaderCount(d, f), d.auth.Type,
+				requestBodyHasContent(d), strings.TrimSpace(d.composePre) != "" || strings.TrimSpace(d.composePost) != "",
+				!d.settings.IsZero(), strings.TrimSpace(d.description) != "", a.edited(f.id), d.checks, len(d.examples)}
+		})
+		views := ui.NewMemoFunc(func() []paneView {
+			inputs.Get()
+			return a.requestPaneViews(d, f)
+		}, slices.Equal[[]paneView])
 		// Fit the row to the measured pane once the divider settles.
 		key, measured := paneWidth(paneSize, width)
 		ui.DynamicOn(derive(key).Get, func(int) {
@@ -2653,24 +2676,15 @@ func (a *app) requestEditor(t *ui.Theme, d *requestDocument, f flow, selected *i
 			// the draft changes (Original, Scripts' dot) is a new row. The
 			// editors below keep their own key, so the row remaking never
 			// rebuilds them.
-			ui.DynamicOn(derive(func() string {
-				var shape strings.Builder
-				shape.WriteString(strconv.Itoa(*selected) + "|" + d.protocol)
-				for _, v := range a.requestPaneViews(d, f) {
-					shape.WriteString("|" + v.label + ":" + v.count)
-					if v.dot {
-						shape.WriteString("*")
-					}
-				}
-				return shape.String()
-			}).Get, func(string) {
-				a.requestPaneHeader(t, selected, d, f, paneTools{format: -1, width: width})
+			ui.Dynamic(func() {
+				tab.Get()
+				a.requestPaneHeader(t, selected, d, views.Get(), paneTools{format: -1, width: width})
 			})
 			// The pane follows the tab and the protocol: a protocol swaps
 			// the whole editor for its own.
-			ui.DynamicOn(derive(func() string { return strconv.Itoa(*selected) + "|" + d.protocol }).Get, func(string) {
-				tab := *selected
-				if tab == composeTabBody && !a.isWebSocket(d) {
+			ui.DynamicOn(tab.Get, func(state editorTab) {
+				tab := state.index
+				if tab == composeTabBody && !state.webSocket {
 					ui.Column().Style(style.Width(style.Fill), style.Padding(t.Space(uikit.SpaceM), t.Space(uikit.SpaceL)), style.Gap(t.Space(uikit.SpaceM))).Children(func() { bodyTools(width) })
 				}
 				// Settings is one Scroll of its own: it keeps the pane's padding
@@ -2691,7 +2705,11 @@ func (a *app) requestEditor(t *ui.Theme, d *requestDocument, f flow, selected *i
 					case composeTabAuth:
 						a.authEditor(d, t)
 					case composeTabBody:
-						a.requestBodyEditor(d, t)
+						if state.webSocket {
+							a.webSocketMessagesEditor(d, t)
+						} else {
+							a.requestBodyEditor(d, t)
+						}
 					case composeTabScripts:
 						a.requestScriptsEditor(d, t)
 					case composeTabChecks:
@@ -3299,8 +3317,8 @@ func (a *app) responseNextSteps(t *ui.Theme, d *requestDocument) {
 // checks or post-response tests yet, and the person has not dismissed the
 // hint for that request this session.
 func (a *app) showsResponseCheckHint(d *requestDocument) bool {
-	if d == nil || d.savedKey == "" || d.protocol != "" || a.isWebSocket(d) ||
-		d.composeWaiting || !d.sentSet || d.response == nil || d.sendFailure != nil {
+	if d == nil || d.savedKey == "" || d.protocol != "" ||
+		d.composeWaiting || !d.sentSet || d.response == nil || d.sendFailure != nil || a.isWebSocket(d) {
 		return false
 	}
 	if d.response.Status == 0 || d.checks != (request.Checks{}) || len(d.composeTests) > 0 {

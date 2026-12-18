@@ -869,11 +869,14 @@ func parseHeaderRows(text string) []request.Field {
 // reads the same wire rules from the document on screen. A WebSocket or a
 // protocol document sends through its own client and has none.
 func (a *app) generatedHeaders(d *requestDocument) []request.GeneratedHeader {
-	if d == nil || d.headerBulk || d.protocol != "" || a.isWebSocket(d) {
+	if d == nil || d.headerBulk || d.protocol != "" {
 		return nil
 	}
 	vars := a.inheritance(d.composeCollection).Values(a.activeVars())
 	rawURL := request.ExpandVars(request.FillPath(d.composeURL, pathRowsFor(d.composeURL, d.pathRows)), vars)
+	if request.IsWebSocket(rawURL) {
+		return nil
+	}
 	headers := request.ParseHeaderBlock(request.ExpandVars(d.composeHeaders, vars))
 	return request.GeneratedHeaders(request.ExpandVars(d.composeMethod, vars), rawURL, headers, d.bodyMode, d.draftBodySize())
 }
@@ -1033,22 +1036,41 @@ func (a *app) headerEditor(d *requestDocument, t *ui.Theme) {
 			a.quickFixHandleMenu(d.unicodeHandle("header-bulk"), d.bulkEditor)
 			return
 		}
+		// The table and its counter share one preview. Edits to a nonempty
+		// body don't change the calculated-at-send Content-Length label.
+		type headerInputs struct {
+			url, method, headers, collection, protocol, mode string
+			size                                             int
+			scope                                            uint64
+		}
+		inputs := observeValue(func() headerInputs {
+			url := d.composeURL
+			if len(d.pathRows) > 0 {
+				url = request.FillPath(url, pathRowsFor(url, d.pathRows))
+			}
+			return headerInputs{url, d.composeMethod, d.composeHeaders, d.composeCollection, d.protocol, d.bodyMode, d.draftBodySize(), a.problems.scopes.version}
+		})
+		preview := ui.NewMemoFunc(func() []request.GeneratedHeader {
+			inputs.Get()
+			return a.generatedHeaders(d)
+		}, slices.Equal[[]request.GeneratedHeader])
+		expanded := observeField(&a.showAutoHeaders)
 		// The generated rows come and go with the request's headers and
 		// body, so the table is made again when they do, but only while
 		// they are shown: collapsed, typing a header that replaces one only
 		// moves the chip's count, and remaking the table would take the
 		// cell being typed in away.
-		ui.DynamicOn(derive(func() string {
-			generated := a.generatedHeaders(d)
-			key := strconv.FormatBool(a.showAutoHeaders) + ":" + strconv.FormatBool(len(generated) > 0)
-			if a.showAutoHeaders {
+		ui.DynamicOn(func() string {
+			generated := preview.Get()
+			key := strconv.FormatBool(expanded.Get()) + ":" + strconv.FormatBool(len(generated) > 0)
+			if expanded.Get() {
 				key += ":" + fmt.Sprint(generated)
 			}
 			return key
-		}).Get,
+		},
 
 			func(string) {
-				generated := a.generatedHeaders(d)
+				generated := preview.Peek()
 				bulkEdit := func() {
 					uikit.LinkButton(locales.BulkEdit()).OnClick(act(func() { a.toggleHeaderBulk(d) }))
 				}
@@ -1062,7 +1084,7 @@ func (a *app) headerEditor(d *requestDocument, t *ui.Theme) {
 				options.override = func(name string) { a.overrideGeneratedHeader(d, name) }
 				ui.Column().Style(style.Width(style.Fill), style.Grow(1), style.MinHeight(0), style.Gap(t.Space(uikit.SpaceM))).Children(func() {
 					ui.Row().Style(style.Height(uikit.HeightControlSmall), style.Align(style.Center)).Children(func() {
-						a.autoHeadersChip(a.showAutoHeaders, derive(func() int { return len(a.generatedHeaders(d)) }).Get)
+						a.autoHeadersChip(a.showAutoHeaders, func() int { return len(preview.Get()) })
 						ui.Spacer()
 						bulkEdit()
 					})
@@ -1611,10 +1633,7 @@ func jwtAddToValue(label string) string {
 
 // bodyEditorKey changes when the Body tab shows a different editor: another
 // mode, another GraphQL tab, or a subscription that adds the transport row.
-func (a *app) bodyEditorKey(d *requestDocument) string {
-	if a.isWebSocket(d) {
-		return "ws"
-	}
+func (d *requestDocument) bodyEditorKey() string {
 	subscription := false
 	if d.bodyMode == "GraphQL" {
 		ops, _ := d.graphqlOperations()
@@ -1626,16 +1645,12 @@ func (a *app) bodyEditorKey(d *requestDocument) string {
 }
 
 func (a *app) requestBodyEditor(d *requestDocument, t *ui.Theme) {
-	ui.DynamicOn(derive(func() string { return a.bodyEditorKey(d) }).Get, func(string) {
+	ui.DynamicOn(observeValue(d.bodyEditorKey).Get, func(string) {
 		a.requestBodyEditorBody(d, t)
 	})
 }
 
 func (a *app) requestBodyEditorBody(d *requestDocument, t *ui.Theme) {
-	if a.isWebSocket(d) {
-		a.webSocketMessagesEditor(d, t)
-		return
-	}
 	if d.bodyMode == "None" {
 		ui.Column().Style(style.Grow(1), style.Width(style.Fill), style.Align(style.Center), style.Justify(style.Center)).Children(func() {
 			uikit.Hint(locales.ThisRequestDoesNotHaveABody())
