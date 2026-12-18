@@ -78,7 +78,7 @@ func (q *dialogQueue) front(candidates []autoDialog) string {
 // queue picks, and the next as that one closes. The modal functions stay as
 // they are; they still own their flags, focus, answers and dismissal.
 func (a *app) autoDialogs() {
-	queue := seeing(func() string { return a.dialogs.front(a.autoDialogCandidates()) })
+	queue := derive(func() string { return a.dialogs.front(a.autoDialogCandidates()) })
 	ui.DynamicOn(queue.Get, func(id string) {
 		for _, d := range a.autoDialogCandidates() {
 			if d.id == id {

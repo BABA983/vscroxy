@@ -182,7 +182,7 @@ func (a *app) folderName(path, name string, matches []fuzzy.Match) {
 	t := ui.Untrack(ui.Current().Theme)
 	if a.folderRename.path == path {
 		// Bare: the inline rename is the tree row itself, at row height and with the accent edge, not the kit's field face.
-		input := ui.TextInput(bound(&a.folderRename.name)).
+		input := ui.TextInput(bindField(&a.folderRename.name)).
 			OnSubmit(act(func() { a.commitFolderRename(path) })).
 			OnKey(func(ev ui.KeyEvent) bool {
 				if ev.Key == ui.KeyEscape {
@@ -662,7 +662,7 @@ func (a *app) collectionTreeRows(contracts int, folds collectionFolds) *treeNav 
 				}
 			})
 			if chosen {
-				uikit.Selected(row, see(func() bool { return !a.windowBehind }))
+				uikit.Selected(row, observeValue(func() bool { return !a.windowBehind }).Get)
 			}
 			hovered := ui.NewSignal(false)
 			row.OnHover(hovered.Set)
@@ -686,9 +686,11 @@ func (a *app) collectionTreeRows(contracts int, folds collectionFolds) *treeNav 
 					// tree's structural key: editing a request does not
 					// rebuild the tree, so a captured flag would leave
 					// the dot absent (or stale) until the next fold.
-					ui.Show(see(func() bool {
+					ui.Show(derive(func() bool {
 						return slices.ContainsFunc(a.documents, func(d *requestDocument) bool { return d.savedKey == r.key() && d.dirty() })
-					}), unsavedDot)
+					}).Get,
+
+						unsavedDot)
 					if chosen {
 						// The row being edited reserves the action slot in its
 						// flow: the name ends at an ellipsis before ⋯, and the
@@ -839,7 +841,7 @@ func (a *app) unsavedRequests(hits []fuzzyListHit, nav *treeNav, open *ui.Signal
 		a.addTreeRow(nav, unsavedRow)
 		item.OnKey(nav.keys(unsavedRow))
 		if chosen {
-			uikit.Selected(item, see(func() bool { return !a.windowBehind }))
+			uikit.Selected(item, observeValue(func() bool { return !a.windowBehind }).Get)
 		}
 		item.Children(func() {
 			ui.Row().Style(s.Grow(1), s.MinWidth(0), s.Gap(ui.Untrack(c.Theme).Space(uikit.SpaceM)), s.Align(s.Baseline)).Children(func() {

@@ -48,8 +48,8 @@ func rawSelectedBytes(st *editor.State, crlf []int) int {
 func (a *app) rawBodyStatus(d *requestDocument, focus *ui.Element) {
 	st := d.bodyEditor
 	buf := st.Buffer
-	body := seeing(func() string { return d.composeBody })
-	headers := seeing(func() string { return d.composeHeaders })
+	body := observeField(&d.composeBody)
+	headers := observeField(&d.composeHeaders)
 	binaryType := ui.NewMemo(func() bool {
 		headers.Get()
 		return inspect.BinaryContentType(draftContentType(d))

@@ -39,7 +39,7 @@ type importDrafts struct {
 }
 
 func (a *app) importCenterModal(t *ui.Theme) {
-	open := bound(&a.importOpen)
+	open := bindField(&a.importOpen)
 	uikit.Modal(open, locales.ImportCenter(), func() {
 		d := &importDrafts{
 			open: open, local: ui.NewSignal[*localImport](nil),

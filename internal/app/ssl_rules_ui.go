@@ -62,7 +62,7 @@ func sslRuleTabLabel(tab int) string {
 
 func (a *app) sslRulesDialog(t *ui.Theme, draft *capture.SSLConfig) {
 	s := &a.sslRules
-	uikit.Modal(bound(&a.sslOpen), locales.HttpsDecryption(), func() {
+	uikit.Modal(bindField(&a.sslOpen), locales.HttpsDecryption(), func() {
 		// The draft belongs to the dialog's opening: the caller may install the
 		// dialog while it is closed, before the app has made the draft.
 		if draft == nil {
@@ -79,13 +79,13 @@ func (a *app) sslRulesDialog(t *ui.Theme, draft *capture.SSLConfig) {
 			ui.ScrollView().Style(style.Grow(1), style.MinHeight(0), style.Width(style.Fill), style.Gap(t.Space(uikit.SpaceL))).Children(func() {
 				uikit.SettingsCard("", func() {
 					uikit.SettingsCardRow(locales.DecryptEveryDomain(), locales.DecryptEveryNewHttpsConnection(), func() {
-						uikit.Switch(bound(&draft.All))
+						uikit.Switch(bindField(&draft.All))
 					})
 				})
 				uikit.SettingsCard(locales.DecryptionDomains(), func() {
 					s.sslRuleTabs(t)
 					s.sslRuleSearch(t)
-					ui.Show(see(func() bool { return s.adding }), func() {
+					ui.Show(observeField(&s.adding).Get, func() {
 						s.sslRuleAdd(t)
 					})
 					s.sslRuleList(t)
@@ -129,9 +129,9 @@ func (s *sslRulesEditor) sslRuleTabs(t *ui.Theme) {
 
 func (s *sslRulesEditor) sslRuleSearch(t *ui.Theme) {
 	ui.Row().Style(style.Padding(0, uikit.CardPaddingX, t.Space(uikit.SpaceS), uikit.CardPaddingX), style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
-		field, input := uikit.SearchFieldInput(bound(&s.query), locales.SearchDomains(), locales.SearchDomains(), false)
+		field, input := uikit.SearchFieldInput(bindField(&s.query), locales.SearchDomains(), locales.SearchDomains(), false)
 		field.Style(style.Grow(1), style.MinWidth(0))
-		ui.Watch(see(func() uint64 { return s.focusSearch }), func(v, prev uint64) {
+		ui.Watch(observeField(&s.focusSearch).Get, func(v, prev uint64) {
 			if v != prev && v != 0 {
 				input.Focus()
 			}
@@ -159,9 +159,9 @@ func (s *sslRulesEditor) sslRuleSearch(t *ui.Theme) {
 func (s *sslRulesEditor) sslRuleAdd(t *ui.Theme) {
 	ui.Row().Style(style.Padding(0, uikit.CardPaddingX, t.Space(uikit.SpaceS), uikit.CardPaddingX), style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Start)).Children(func() {
 		ui.Column().Style(style.Grow(1), style.MinWidth(0), style.Gap(t.Space(uikit.SpaceXS))).Children(func() {
-			in := uikit.InputState(bound(&s.addText), see(func() bool { return s.addError != "" })).
+			in := uikit.InputState(bindField(&s.addText), observeValue(func() bool { return s.addError != "" }).Get).
 				Placeholder(locales.DomainExample())
-			ui.Watch(see(func() bool { return s.focusAdd }), func(v, _ bool) {
+			ui.Watch(observeField(&s.focusAdd).Get, func(v, _ bool) {
 				if !v {
 					return
 				}
@@ -178,8 +178,8 @@ func (s *sslRulesEditor) sslRuleAdd(t *ui.Theme) {
 			in.OnShortcut(0, ui.KeyEscape, act(func() {
 				s.adding, s.addText, s.addError, s.focusAdd = false, "", "", false
 			}))
-			ui.Show(see(func() bool { return s.addError != "" }), func() {
-				in.ErrorMessage(uikit.ErrorText(see(func() string { return s.addError })))
+			ui.Show(observeValue(func() bool { return s.addError != "" }).Get, func() {
+				in.ErrorMessage(uikit.ErrorText(observeField(&s.addError).Get))
 			})
 			in.Label(locales.AddDomain()).Style(style.Width(style.Fill))
 		})
@@ -223,8 +223,8 @@ func validSSLPattern(pattern string) bool {
 }
 
 func (s *sslRulesEditor) sslRuleList(t *ui.Theme) {
-	visible := see(func() []string { return s.visible() })
-	ui.Show(see(func() bool { return len(visible()) == 0 }), func() {
+	visible := collectionValues(func() []string { return s.visible() })
+	ui.Show(derive(func() bool { return len(visible()) == 0 }).Get, func() {
 		ui.Column().Style(style.Height(sslRuleListHeight), style.Justify(style.Center), style.Align(style.Center), style.Padding(t.Space(uikit.SpaceL))).Children(func() {
 			ui.Column().Style(style.MaxWidth(440)).Children(func() {
 				if s.query != "" {
@@ -309,19 +309,20 @@ func (a *app) sslLocalApps(t *ui.Theme, draft *capture.SSLConfig) {
 				}
 				return style.BorderWidth(0)
 			})).Children(func() {
-			ui.Show(see(func() bool { return len(draft.Apps) == 0 }), func() {
+			ui.Show(observeValue(func() bool { return len(draft.Apps) == 0 }).Get, func() {
 				uikit.Hint(locales.NoAppRulesEnabled()).Style(style.Grow(1), style.MinWidth(0))
 			}, func() {
 				ui.Box().Style(style.Grow(1))
 			})
 			uikit.SecondaryButton(locales.AddAppEllipsis()).OnClick(act(a.chooseSSLApp))
 		})
-		ui.Show(see(func() bool { return len(draft.Apps) > 0 }), func() {
-			listHeight := see(func() float32 {
+		ui.Show(observeValue(func() bool { return len(draft.Apps) > 0 }).Get, func() {
+			listHeight := derive(func() float32 {
 				return min(float32(180), float32(len(draft.Apps))*uikit.SettingsRowHeight+2)
-			})
+			}).Get
+
 			ui.Column().Style(style.Height(listHeight)).Children(func() {
-				uikit.DataList(see(func() []capture.SSLApp { return draft.Apps }), func(app capture.SSLApp) string { return app.Path }, func(app capture.SSLApp, row ui.ListRow) {
+				uikit.DataList(collectionValues(func() []capture.SSLApp { return draft.Apps }), func(app capture.SSLApp) string { return app.Path }, func(app capture.SSLApp, row ui.ListRow) {
 					// Rows divide from each other; the last one has no rule of
 					// its own, or it doubles the card's bottom edge.
 					rule := float32(1)

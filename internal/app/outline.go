@@ -180,7 +180,7 @@ func (a *app) outlineView(view *editor.State, target outlineTarget, draw func())
 	a.outline.active = p
 	// A closed outline takes no room and no pane: the editor is drawn where
 	// the pane would be, as it was before the outline could be pinned.
-	ui.DynamicOn(seeing(func() bool { return a.outline.open }).Get, func(open bool) {
+	ui.DynamicOn(observeValue(func() bool { return a.outline.open }).Get, func(open bool) {
 		if !open {
 			draw()
 			return
@@ -206,11 +206,10 @@ func (a *app) outlinePane(p *outlinePanel, view *editor.State, draw func()) {
 				changed()
 			}
 		})
-		mode := seeing(func() outlineMode {
+		mode := derive(func() outlineMode {
 			width := paneSize.Get().Width
 			if width == 0 {
-				// Before the first layout the pane has no width to choose a
-				// shape by; the wide one is what a real pane gets.
+
 				width = outlineCompactWidth
 			}
 			return outlineMode{
@@ -219,6 +218,7 @@ func (a *app) outlinePane(p *outlinePanel, view *editor.State, draw func()) {
 				collapsed: a.outline.open && width > 0 && width < outlineCollapseWidth && !p.expandedNarrow,
 			}
 		})
+
 		// The shape's own values are read by the section below; the watch
 		// keeps them in step without making the editor anew for a hint.
 		width := paneSize.Peek().Width
@@ -251,7 +251,7 @@ func (a *app) outlinePane(p *outlinePanel, view *editor.State, draw func()) {
 		}, func() {
 			ui.Show(func() bool { return mode.Get().open }, func() {
 				t := ui.Untrack(ui.Current().Theme)
-				uikit.SplitPercent(bound(&p.split), draw, func() {
+				uikit.SplitPercent(bindField(&p.split), draw, func() {
 					a.outlineSection(p, view, t)
 				}).Reset(73).Style(s.Width(s.Fill))
 			}, draw)
@@ -270,89 +270,91 @@ func (a *app) outlineSection(p *outlinePanel, view *editor.State, t *ui.Theme) {
 			}))
 		})
 		ui.Row().Style(s.Padding(0, t.Space(uikit.SpaceM), t.Space(uikit.SpaceXS))).Children(func() {
-			uikit.Input(bound(&p.query)).Placeholder(locales.FilterOutline()).
+			uikit.Input(bindField(&p.query)).Placeholder(locales.FilterOutline()).
 				Ref(&p.input).Label(locales.FilterOutline()).Style(s.Height(uikit.HeightRow), s.Grow(1), s.MinWidth(0))
 		})
 		ui.Divider()
 		// The symbols follow the buffer and the filter: a new version or a
 		// typed query makes the rows anew, while the field itself stays.
-		ui.DynamicOn(see(func() string {
+		ui.DynamicOn(derive(func() string {
 			return strconv.FormatUint(view.Buffer.Version(), 10) + "\x00" + p.query + "\x00" + strconv.FormatBool(p.compact)
-		}), func(version string) {
-			loaded := a.outlineLoad(view, outlineTarget{key: p.key, kind: p.kind, crumbs: p.crumbs, crumb: p.crumb, focus: p.focus})
-			if loaded.tooLarge {
-				uikit.Hint(locales.OutlineTooLarge()).Style(s.Padding(t.Space(uikit.SpaceM)))
-				return
-			}
-			if len(loaded.roots) == 0 {
-				uikit.Hint(locales.NoOutlineSymbols()).Style(s.Padding(t.Space(uikit.SpaceM)))
-				return
-			}
-			p.refreshFilter(a, view)
-			follow := p.symbolAtCursor(view.Cursor())
-			p.followKey = follow
-			// The tree's open rows are made with it: those the reader
-			// opened, the filter's ancestors of each match, and the
-			// caret's symbol's ancestors.
-			p.expanded = ui.NewSet(slices.Concat(p.expanded.PeekKeys(), p.filterOpen, p.ancestors(follow))...)
-			p.filterOpen = nil
-			selected := ui.NewSignal(follow)
-			// The caret moves the choice with it; a row the user picks moves
-			// the caret to the symbol it names.
-			ui.Watch(see(func() string { return p.symbolAtCursor(view.Cursor()) }), func(key, _ string) {
-				if key != selected.Peek() {
-					p.openAncestors(key)
-					selected.Set(key)
-				}
-			})
-			ui.Watch(selected.Get, func(key, _ string) {
-				if key == "" || key == p.symbolAtCursor(view.Cursor()) {
+		}).Get,
+
+			func(version string) {
+				loaded := a.outlineLoad(view, outlineTarget{key: p.key, kind: p.kind, crumbs: p.crumbs, crumb: p.crumb, focus: p.focus})
+				if loaded.tooLarge {
+					uikit.Hint(locales.OutlineTooLarge()).Style(s.Padding(t.Space(uikit.SpaceM)))
 					return
 				}
-				p.reveal(view, key)
-			})
-			var tree *ui.TreeElement[string, string]
-			// The outline is a list: its rows' selection fill and arrows come
-			// from the list theme, so a chosen row is the kit's 7% wash with
-			// ordinary text, never the primary ink.
-			ui.Themed(func() *ui.Theme {
-				focused := tree != nil && tree.FocusWithin()
-				return uikit.ListTheme(t, focused)
-			}).Style(s.Background(s.Transparent), s.Grow(1), s.MinHeight(0)).Children(func() {
-				tree = ui.Tree(p.rootKeys(), func(key string) string { return key }, p.childKeys, func(key string, _ ui.TreeRow) {
-					sym := p.symbol(key)
-					if sym == nil {
+				if len(loaded.roots) == 0 {
+					uikit.Hint(locales.NoOutlineSymbols()).Style(s.Padding(t.Space(uikit.SpaceM)))
+					return
+				}
+				p.refreshFilter(a, view)
+				follow := p.symbolAtCursor(view.Cursor())
+				p.followKey = follow
+				// The tree's open rows are made with it: those the reader
+				// opened, the filter's ancestors of each match, and the
+				// caret's symbol's ancestors.
+				p.expanded = ui.NewSet(slices.Concat(p.expanded.PeekKeys(), p.filterOpen, p.ancestors(follow))...)
+				p.filterOpen = nil
+				selected := ui.NewSignal(follow)
+				// The caret moves the choice with it; a row the user picks moves
+				// the caret to the symbol it names.
+				ui.Watch(derive(func() string { return p.symbolAtCursor(view.Cursor()) }).Get, func(key, _ string) {
+					if key != selected.Peek() {
+						p.openAncestors(key)
+						selected.Set(key)
+					}
+				})
+				ui.Watch(selected.Get, func(key, _ string) {
+					if key == "" || key == p.symbolAtCursor(view.Cursor()) {
 						return
 					}
-					row := ui.Row().Label(sym.label).Style(s.Gap(t.Space(uikit.SpaceXS)), s.Align(s.Center), s.Width(s.Fill),
-						s.Padding(0, t.Space(uikit.SpaceS)), s.MinHeight(uikit.HeightRow), s.Overflow(s.Clip))
-					row.Children(func() {
-						ui.Icon(outlineIconSVG(p.kind, sym)).Style(s.Width(uikit.IconInline), s.Height(uikit.IconInline),
-							s.TextColor(s.Palette.TextMuted), s.NoShrink(true))
-						if sym.key != "" && strings.HasSuffix(sym.key, "/more") {
-							uikit.Tip(uikit.Hint(sym.label).Style(s.TextColor(s.Palette.Text), s.SingleLine(true), s.MinWidth(0), s.Shrink(1)), sym.label)
-						} else {
-							uikit.Tip(fuzzyListBody(sym.label, p.matches[key]).Style(s.SingleLine(true), s.MinWidth(0), s.Shrink(1)), sym.label)
-						}
-						// Hints are useful context at full width, but a label must
-						// not lose what is left of its row to a value preview. The
-						// narrow mode is part of what made this tree, so it reads
-						// plainly here.
-						if sym.hint != "" && !p.compact {
-							ui.Box().Style(s.Grow(1))
-							uikit.DataMeta(sym.hint).Style(s.TextColor(s.Palette.TextMuted), s.SingleLine(true), s.Shrink(0))
-						}
-						// A label that shrinks to its minimum still ends inside the
-						// row's padding, not against the section's edge.
-						ui.Box().Style(s.Width(t.Space(uikit.SpaceS)), s.NoShrink(true))
-					})
+					p.reveal(view, key)
 				})
-				if p.compact {
-					tree.Indent(t.Space(uikit.SpaceL))
-				}
-				tree.Expanded(p.expanded).Select(selected)
+				var tree *ui.TreeElement[string, string]
+				// The outline is a list: its rows' selection fill and arrows come
+				// from the list theme, so a chosen row is the kit's 7% wash with
+				// ordinary text, never the primary ink.
+				ui.Themed(func() *ui.Theme {
+					focused := tree != nil && tree.FocusWithin()
+					return uikit.ListTheme(t, focused)
+				}).Style(s.Background(s.Transparent), s.Grow(1), s.MinHeight(0)).Children(func() {
+					tree = ui.Tree(p.rootKeys(), func(key string) string { return key }, p.childKeys, func(key string, _ ui.TreeRow) {
+						sym := p.symbol(key)
+						if sym == nil {
+							return
+						}
+						row := ui.Row().Label(sym.label).Style(s.Gap(t.Space(uikit.SpaceXS)), s.Align(s.Center), s.Width(s.Fill),
+							s.Padding(0, t.Space(uikit.SpaceS)), s.MinHeight(uikit.HeightRow), s.Overflow(s.Clip))
+						row.Children(func() {
+							ui.Icon(outlineIconSVG(p.kind, sym)).Style(s.Width(uikit.IconInline), s.Height(uikit.IconInline),
+								s.TextColor(s.Palette.TextMuted), s.NoShrink(true))
+							if sym.key != "" && strings.HasSuffix(sym.key, "/more") {
+								uikit.Tip(uikit.Hint(sym.label).Style(s.TextColor(s.Palette.Text), s.SingleLine(true), s.MinWidth(0), s.Shrink(1)), sym.label)
+							} else {
+								uikit.Tip(fuzzyListBody(sym.label, p.matches[key]).Style(s.SingleLine(true), s.MinWidth(0), s.Shrink(1)), sym.label)
+							}
+							// Hints are useful context at full width, but a label must
+							// not lose what is left of its row to a value preview. The
+							// narrow mode is part of what made this tree, so it reads
+							// plainly here.
+							if sym.hint != "" && !p.compact {
+								ui.Box().Style(s.Grow(1))
+								uikit.DataMeta(sym.hint).Style(s.TextColor(s.Palette.TextMuted), s.SingleLine(true), s.Shrink(0))
+							}
+							// A label that shrinks to its minimum still ends inside the
+							// row's padding, not against the section's edge.
+							ui.Box().Style(s.Width(t.Space(uikit.SpaceS)), s.NoShrink(true))
+						})
+					})
+					if p.compact {
+						tree.Indent(t.Space(uikit.SpaceL))
+					}
+					tree.Expanded(p.expanded).Select(selected)
+				})
 			})
-		})
 	})
 }
 

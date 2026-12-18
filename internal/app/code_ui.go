@@ -64,7 +64,7 @@ func (a *app) codeModal(t *ui.Theme) {
 	c := ui.Current()
 	s := &a.code
 	size := c.Size()
-	uikit.Modal(bound(&s.open), locales.Code(), func() {
+	uikit.Modal(bindField(&s.open), locales.Code(), func() {
 		// The dialog is made as it opens, so it reads the document and the
 		// language of that moment; choosing another language makes it anew.
 		d := a.requestDocument
@@ -72,7 +72,7 @@ func (a *app) codeModal(t *ui.Theme) {
 		if d == nil && !selected {
 			return
 		}
-		ui.DynamicOn(seeing(func() string { return s.language }).Get, func(language string) {
+		ui.DynamicOn(observeField(&s.language).Get, func(language string) {
 			if s.view == nil || s.built != language {
 				s.built = language
 				var text string
@@ -98,7 +98,7 @@ func (a *app) codeModal(t *ui.Theme) {
 			uikit.DialogColumn(uikit.DialogLarge).Style(style.Height(func() float32 { return min(520, size.Get().Height-80) })).Children(func() {
 				ui.Row().Style(style.Gap(t.Space(uikit.SpaceM)), style.Wrap(true), style.Align(style.Center)).Children(func() {
 					uikit.DialogTitle(locales.Code()).Style(style.Grow(1))
-					uikit.Select(bound(&s.language), codeLanguages).Label(locales.CodeLanguage()).
+					uikit.Select(bindField(&s.language), codeLanguages).Label(locales.CodeLanguage()).
 						Style(style.Width(uikit.WidthFieldWide))
 				})
 				ui.ScrollView().Style(style.MinHeight(0), style.Shrink(1), style.MaxHeight(100), style.Gap(t.Space(uikit.SpaceM))).Children(func() {
@@ -131,7 +131,7 @@ func (a *app) codeModal(t *ui.Theme) {
 						c.WriteClipboard(s.view.Buffer.String())
 						a.done(locales.CopiedCode(language))
 					}))
-					copyButton.Disabled(see(func() bool { return s.problem != "" }))
+					copyButton.Disabled(observeValue(func() bool { return s.problem != "" }).Get)
 				})
 			})
 		})

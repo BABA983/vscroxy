@@ -40,7 +40,7 @@ func historyFilters(status, source *ui.Signal[string]) {
 }
 
 func emptyHistory(status, source *string, hint string) {
-	ui.Show(seeing(func() bool { return *status != "" || *source != "" }), func() {
+	ui.Show(observeValue(func() bool { return *status != "" || *source != "" }), func() {
 		uikit.Hint(locales.NoRunsMatchFilters())
 		uikit.CompactButton(locales.ClearFilters()).OnClick(act(func() { *status, *source = "", "" }))
 	}, func() {
@@ -73,61 +73,65 @@ func (a *app) rightSidebarRuns(t *ui.Theme) {
 	// The filters are only worth their room once there are runs to narrow,
 	// and they stay while a filter is set: a filter that hides everything
 	// must stay in reach to be undone.
-	ui.Show(seeing(func() bool {
+	ui.Show(derive(func() bool {
 		return len(a.historyRecords(d)) > 0 || d.historyStatus != "" || d.historySource != ""
-	}), func() {
-		ui.Row().Style(s.Width(s.Fill), s.Gap(t.Space(uikit.SpaceS))).Children(func() {
-			status, source := bound(&d.historyStatus), bound(&d.historySource)
-			historyFilters(status, source)
+	}),
+
+		func() {
+			ui.Row().Style(s.Width(s.Fill), s.Gap(t.Space(uikit.SpaceS))).Children(func() {
+				status, source := bindField(&d.historyStatus), bindField(&d.historySource)
+				historyFilters(status, source)
+			})
 		})
-	})
-	ui.Show(seeing(func() bool { return len(a.historyRecords(d)) == 0 }), func() {
+	ui.Show(derive(func() bool { return len(a.historyRecords(d)) == 0 }), func() {
 		emptyHistory(&d.historyStatus, &d.historySource, locales.NotSentYet())
 	})
 	// The chosen run, the baseline and the runs themselves tint and mark the
 	// rows, so a change to any makes the list anew; its rows hold no field
 	// the reader types in.
-	ui.DynamicOn(see(func() string {
+	ui.DynamicOn(derive(func() string {
 		var b strings.Builder
 		fmt.Fprintf(&b, "%d:%d:%s:%s:", d.historyPick, a.experiments.log.Baseline, d.historyStatus, d.historySource)
 		for _, r := range a.historyRecords(d) {
 			fmt.Fprintf(&b, "%d:%t:%s;", r.ID, r.Favorite, r.Summary)
 		}
 		return b.String()
-	}), func(string) {
-		records := a.historyRecords(d)
-		ui.For(records, func(r experimentRecord) int { return r.ID }, func(r experimentRecord) {
-			status, millis := 0, 0
-			if f := r.Exchange; f != nil {
-				status, millis = f.Status, f.Millis
-			}
-			row := uikit.ContextMenu(uikit.Tip(uikit.RowButton(locales.RunNumberLabel(r.ID)), r.Summary),
-				func(m *ui.Menu) { actionMenu(m, a.runCompareActions(runTarget(r))) })
-			if r.ID == d.historyPick {
-				uikit.Selected(row, see(func() bool { return !a.windowBehind }))
-			}
-			row.Children(func() {
-				shown := "—"
-				if status != 0 {
-					shown = strconv.Itoa(status)
+	}).Get,
+
+		func(string) {
+			records := a.historyRecords(d)
+			ui.For(records, func(r experimentRecord) int { return r.ID }, func(r experimentRecord) {
+				status, millis := 0, 0
+				if f := r.Exchange; f != nil {
+					status, millis = f.Status, f.Millis
 				}
-				uikit.DataMeta(shown).Style(s.TextColor(uikit.StatusColor(status, t)), s.Width(28))
-				uikit.Body(runTime(r.At)).Style(s.FontFeatures("tnum"), s.SingleLine(true), s.Grow(1), s.MinWidth(0))
-				if r.Favorite {
-					uikit.BodyStrong("★").Style(s.TextColor(s.Palette.Warning))
+				row := uikit.ContextMenu(uikit.Tip(uikit.RowButton(locales.RunNumberLabel(r.ID)), r.Summary),
+					func(m *ui.Menu) { actionMenu(m, a.runCompareActions(runTarget(r))) })
+				if r.ID == d.historyPick {
+					uikit.Selected(row, observeValue(func() bool { return !a.windowBehind }).Get)
 				}
-				if r.ID == a.experiments.log.Baseline {
-					uikit.Tip(uikit.Glyph(pinIcon), locales.Baseline())
-				}
-				if status != 0 {
-					uikit.Meta(fmt.Sprintf("%d ms", millis)).Style(s.FontFeatures("tnum"))
-				}
+				row.Children(func() {
+					shown := "—"
+					if status != 0 {
+						shown = strconv.Itoa(status)
+					}
+					uikit.DataMeta(shown).Style(s.TextColor(uikit.StatusColor(status, t)), s.Width(28))
+					uikit.Body(runTime(r.At)).Style(s.FontFeatures("tnum"), s.SingleLine(true), s.Grow(1), s.MinWidth(0))
+					if r.Favorite {
+						uikit.BodyStrong("★").Style(s.TextColor(s.Palette.Warning))
+					}
+					if r.ID == a.experiments.log.Baseline {
+						uikit.Tip(uikit.Glyph(pinIcon), locales.Baseline())
+					}
+					if status != 0 {
+						uikit.Meta(fmt.Sprintf("%d ms", millis)).Style(s.FontFeatures("tnum"))
+					}
+				})
+				row.OnClick(act(func() {
+					d.historyPick, d.historyReader = r.ID, nil
+				}))
 			})
-			row.OnClick(act(func() {
-				d.historyPick, d.historyReader = r.ID, nil
-			}))
 		})
-	})
 }
 
 // rightSidebarExamples lists the examples saved with a request. Choosing one
@@ -139,15 +143,15 @@ func (a *app) rightSidebarExamples(t *ui.Theme) {
 		return
 	}
 	uikit.BodyStrong(locales.Examples())
-	ui.Show(seeing(func() bool { return len(d.examples) == 0 }), func() {
+	ui.Show(observeValue(func() bool { return len(d.examples) == 0 }), func() {
 		uikit.Hint(locales.SendTheRequestThenSave())
 	})
 	// The chosen example is tinted, so the list is made anew when it changes.
-	ui.DynamicOn(see(func() [2]int { return [2]int{d.composeTab, d.example} }), func([2]int) {
-		ui.For(see(func() []request.Example { return d.examples }), func(e request.Example) string { return e.ID }, func(e request.Example) {
+	ui.DynamicOn(observeValue(func() [2]int { return [2]int{d.composeTab, d.example} }).Get, func([2]int) {
+		ui.For(collectionValues(func() []request.Example { return d.examples }), func(e request.Example) string { return e.ID }, func(e request.Example) {
 			row := uikit.RowButton(locales.OpenExampleNamed(e.Name))
 			if d.composeTab == composeTabExamples && d.example >= 0 && d.example < len(d.examples) && d.examples[d.example].ID == e.ID {
-				uikit.Selected(row, see(func() bool { return !a.windowBehind }))
+				uikit.Selected(row, observeValue(func() bool { return !a.windowBehind }).Get)
 			}
 			row.Children(func() {
 				uikit.DataMeta(strconv.Itoa(e.Status)).Style(s.TextColor(uikit.StatusColor(e.Status, t)), s.Width(28))

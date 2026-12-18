@@ -69,22 +69,22 @@ func (a *app) bodyMenu(reader *editor.State, crumbs *jsonBreadcrumbs, key string
 func (a *app) decoderModal() {
 	c := ui.Current()
 	u := &a.decoder
-	open := bound(&u.open)
+	open := bindField(&u.open)
 	t := ui.Untrack(c.Theme)
 	size := c.Size()
 	uikit.Modal(open, locales.DecodeText2(), func() {
 		state := ui.NewSignal(uint64(0))
-		uikit.DialogColumn(uikit.DialogMedium).Style(s.Height(see(func() float32 { return min(530, size.Get().Height-70) }))).Children(func() {
+		uikit.DialogColumn(uikit.DialogMedium).Style(s.Height(func() float32 { return min(530, size.Get().Height-70) })).Children(func() {
 			uikit.DialogTitle(locales.DecodeText2())
 			ui.Row().Style(s.Gap(t.Space(uikit.SpaceM)), s.Align(s.Center)).Children(func() {
-				uikit.SelectLabels(bound(&u.kind), []string{"Base64", "Base64 image", "JWT", "JSON", "XML", "Key-value", "URL component", "URL query", "Unix seconds", "Unix milliseconds"}, optionLabel).Label(locales.Decoder()).Style(s.Width(185))
+				uikit.SelectLabels(bindField(&u.kind), []string{"Base64", "Base64 image", "JWT", "JSON", "XML", "Key-value", "URL component", "URL query", "Unix seconds", "Unix milliseconds"}, optionLabel).Label(locales.Decoder()).Style(s.Width(185))
 				uikit.Meta(locales.LocalPreviewDoesNotChange()).Style(s.Grow(1))
 			})
 			ui.Column().Style(s.Height(110)).Children(func() {
 				authoredText(&u.input, &u.inputEditor, &u.inputFor, locales.DecodeInput(), "")
 			})
-			ui.Show(see(func() bool { return u.error != "" }), func() {
-				uikit.ErrorText(see(func() string { return u.error }))
+			ui.Show(observeValue(func() bool { return u.error != "" }).Get, func() {
+				uikit.ErrorText(observeField(&u.error).Get)
 			})
 			ui.DynamicOn(state.Get, func(uint64) {
 				switch {
@@ -99,7 +99,7 @@ func (a *app) decoderModal() {
 				}
 			})
 			uikit.DialogFooter().Children(func() {
-				ui.Row().Disabled(see(func() bool { return u.result == nil || u.image != nil })).Children(func() {
+				ui.Row().Disabled(observeValue(func() bool { return u.result == nil || u.image != nil }).Get).Children(func() {
 					uikit.SecondaryButton(locales.CopyResult()).OnClick(act(func() {
 						if u.result != nil {
 							c.WriteClipboard(u.result.Buffer.String())
@@ -238,7 +238,7 @@ func (a *app) cookieView(headers http.Header, response bool, reveal *bool, save 
 				a.openCookies()
 			}))
 			ui.Row().Style(s.NoShrink(true)).Disabled(len(cookies) == 0).Children(func() {
-				ui.DynamicOn(seeing(func() bool { return *reveal }).Get, func(on bool) {
+				ui.DynamicOn(observeValue(func() bool { return *reveal }).Get, func(on bool) {
 					label, icon := locales.RevealCookieValues(), lucide.Eye()
 					if on {
 						label, icon = locales.HideCookieValues(), lucide.EyeOff()
@@ -306,7 +306,7 @@ func (a *app) cookieView(headers http.Header, response bool, reveal *bool, save 
 			used += 58
 		}
 		sameSite := response && used+74 <= width
-		ui.DynamicOn(seeing(func() bool { return *reveal }).Get, func(reveal bool) {
+		ui.DynamicOn(observeValue(func() bool { return *reveal }).Get, func(reveal bool) {
 			columns := []uikit.KeyValueColumn{
 				{Title: locales.Name(), Width: 100, Cell: func(row int, _, _ ui.Element) {
 					cookie := cookies[row]

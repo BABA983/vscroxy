@@ -68,15 +68,15 @@ type inspectionResult struct {
 	body *inspect.BodyView
 }
 
-// Each run owns its answer channel. Replacing/closing a reader drops the old
-// channel as well as canceling its work, so even an already queued answer
-// cannot overwrite a later source or expression.
+// The context identifies the run whose answer the UI still wants. A posted
+// answer from a replaced or closed reader cannot overwrite the next one.
 type bodyInspection struct {
-	cancel  context.CancelFunc
-	answers chan inspectionResult
-	result  *editor.State
-	problem string
-	body    *inspect.BodyView
+	cancel   context.CancelFunc
+	answers  context.Context
+	progress *ui.Signal[uint64]
+	result   *editor.State
+	problem  string
+	body     *inspect.BodyView
 }
 
 func (j *bodyInspection) stop() {
@@ -86,52 +86,43 @@ func (j *bodyInspection) stop() {
 	j.cancel, j.answers = nil, nil
 }
 
-// start runs read off the UI thread and calls notify, which ticks the model,
-// when the answer is in.
-func (j *bodyInspection) start(notify func(), read func(context.Context) inspectionResult) {
+func (j *bodyInspection) start(post func(func()), read func(context.Context) inspectionResult) {
 	j.stop()
 	j.result, j.problem, j.body = nil, "", nil
 	ctx, cancel := context.WithCancel(context.Background())
-	answers := make(chan inspectionResult, 1)
-	j.cancel, j.answers = cancel, answers
+	j.cancel, j.answers = cancel, ctx
+	j.refresh()
 	go guarded(func() {
 		result := read(ctx)
-		select {
-		case answers <- result:
-			notify()
-		case <-ctx.Done():
-		}
+		post(func() {
+			if j.answers != ctx {
+				return
+			}
+			j.stop()
+			if result.err != nil {
+				j.problem = result.err.Error()
+			} else {
+				j.body = result.body
+				j.result = &editor.State{Buffer: editor.NewBuffer(result.text), ReadOnly: true, SoftWrap: true, NoScrollPastEnd: true, Label: locales.InspectionResult()}
+			}
+			j.refresh()
+		})
 	})
 }
 
-// poll takes an answer that has arrived, and reports whether it did.
-func (j *bodyInspection) poll() bool {
-	if j.answers == nil {
-		return false
-	}
-	select {
-	case result := <-j.answers:
-		j.stop()
-		if result.err != nil {
-			j.problem = result.err.Error()
-		} else {
-			j.body = result.body
-			j.result = &editor.State{Buffer: editor.NewBuffer(result.text), ReadOnly: true, SoftWrap: true, NoScrollPastEnd: true, Label: locales.InspectionResult()}
-		}
-		return true
-	default:
-		return false
+func (j *bodyInspection) refresh() {
+	if j.progress != nil {
+		j.progress.Set(j.progress.Peek() + 1)
 	}
 }
 
-// inspectProgress follows a bodyInspection from a view: each tick takes an
-// answer's arrival, and the signal it returns changes then, for a DynamicOn
-// to rebuild what the answer shows.
+// A structured reader can outlive its view. Notify only the current mount.
 func inspectProgress(j *bodyInspection) *ui.Signal[uint64] {
 	progress := ui.NewSignal(uint64(0))
-	ui.Watch(currentUpdates().revision.Get, func(_, _ uint64) {
-		if j.poll() {
-			progress.Set(progress.Peek() + 1)
+	j.progress = progress
+	ui.OnCleanup(func() {
+		if j.progress == progress {
+			j.progress = nil
 		}
 	})
 	return progress
@@ -148,14 +139,15 @@ type jsonQueryInspector struct {
 
 func (a *app) openJSONQuery(source inspectionBody) {
 	a.jsonQuery.job.stop()
-	a.jsonQuery = jsonQueryInspector{open: true, dialect: "JSONPath", expression: "$", source: source}
+	a.jsonQuery = jsonQueryInspector{open: true, dialect: "JSONPath", expression: "$", source: source, job: bodyInspection{progress: a.jsonQuery.job.progress}}
+	a.jsonQuery.job.refresh()
 	a.invalidate()
 }
 
 func (a *app) jsonQueryModal() {
 	c := ui.Current()
 	u := &a.jsonQuery
-	open := bound(&u.open)
+	open := bindField(&u.open)
 	ui.Watch(open.Get, func(on, before bool) {
 		if !on && before {
 			u.job.stop()
@@ -165,25 +157,20 @@ func (a *app) jsonQueryModal() {
 	t := ui.Untrack(c.Theme)
 	title := locales.QueryJson2()
 	uikit.Modal(open, title, func() {
-		// The query's answer arrives on a tick; the expression and its editor
-		// stay outside what the answer remakes, so the caret keeps its place.
-		state := ui.NewSignal(uint64(0))
-		ui.Watch(currentUpdates().revision.Get, func(_, _ uint64) {
-			if u.job.poll() {
-				state.Set(state.Peek() + 1)
-			}
-		})
-		dialect := bound(&u.dialect)
+		// Keep the expression editor outside the result so its caret stays put.
+		state := inspectProgress(&u.job)
+		ui.OnCleanup(u.job.stop)
+		dialect := bindField(&u.dialect)
 		ui.Watch(dialect.Get, func(value, before string) {
 			if value == before {
 				return
 			}
 			u.job.stop()
 			u.job.result, u.job.problem = nil, ""
-			state.Set(state.Peek() + 1)
+			u.job.refresh()
 			changed()
 		})
-		uikit.DialogColumn(uikit.DialogLarge).Style(s.Height(see(func() float32 { return min(570, size.Get().Height-70) }))).Children(func() {
+		uikit.DialogColumn(uikit.DialogLarge).Style(s.Height(func() float32 { return min(570, size.Get().Height-70) })).Children(func() {
 			uikit.DialogTitle(title)
 			ui.Row().Style(s.Gap(t.Space(uikit.SpaceM)), s.Align(s.Center)).Children(func() {
 				uikit.Select(dialect, []string{"JSONPath", "jq"}).Label(locales.QueryDialect()).Style(s.Width(uikit.WidthPicker))
@@ -212,7 +199,7 @@ func (a *app) jsonQueryModal() {
 			})
 			uikit.Meta(locales.SafeSubsetNoModulesExternal()).Style(s.Width(s.Fill))
 			uikit.DialogFooter().Children(func() {
-				ui.Row().Disabled(see(func() bool { return u.job.result == nil })).Children(func() {
+				ui.Row().Disabled(func() bool { state.Get(); return u.job.result == nil }).Children(func() {
 					uikit.SecondaryButton(locales.CopyResults()).OnClick(act(func() {
 						if u.job.result != nil {
 							c.WriteClipboard(u.job.result.Buffer.String())
@@ -220,17 +207,17 @@ func (a *app) jsonQueryModal() {
 					}))
 				})
 				ui.Spacer()
-				ui.Show(seeing(func() bool { return u.job.answers != nil }), func() {
+				ui.Show(func() bool { state.Get(); return u.job.answers != nil }, func() {
 					uikit.SecondaryButton(locales.CancelQuery()).OnClick(act(func() {
 						u.job.stop()
 						u.job.problem = locales.QueryCancelled()
-						state.Set(state.Peek() + 1)
+						u.job.refresh()
 					}))
 				})
 				uikit.SecondaryButton(locales.Close()).OnClick(func() { open.Set(false) })
 				uikit.PrimaryButton(locales.RunQuery()).OnClick(act(func() {
 					source, dialect, expression := u.source, u.dialect, u.expression
-					u.job.start(a.invalidate, func(ctx context.Context) inspectionResult {
+					u.job.start(c.Post, func(ctx context.Context) inspectionResult {
 						input, err := source.read(ctx)
 						if err != nil {
 							return inspectionResult{err: err}
@@ -273,8 +260,8 @@ func (a *app) jsonQueryPanel(side int, narrow func() bool) {
 			return s.Fill
 		}))
 	panel.Children(func() {
-		dialect := bound(&u.dialect)
-		expression := bound(&u.expression)
+		dialect := bindField(&u.dialect)
+		expression := bindField(&u.expression)
 		// Mounting the panel after a resize is not an edit.
 		previous := [2]string{u.dialect, u.expression}
 		ui.Watch(func() [2]string { return [2]string{dialect.Get(), expression.Get()} }, func(value, _ [2]string) {
@@ -282,7 +269,7 @@ func (a *app) jsonQueryPanel(side int, narrow func() bool) {
 				previous = value
 				u.job.stop()
 				u.job.result, u.job.problem = nil, ""
-				state.Set(state.Peek() + 1)
+				u.job.refresh()
 				changed()
 			}
 		})
@@ -291,7 +278,6 @@ func (a *app) jsonQueryPanel(side int, narrow func() bool) {
 			ui.Spacer()
 			uikit.PrimaryButton(locales.RunQuery()).OnClick(act(func() {
 				a.runTreeQuery(u)
-				state.Set(state.Peek() + 1)
 			}))
 		})
 		uikit.Input(expression).Placeholder(locales.QueryPlaceholder()).Label(locales.Query()).Style(s.Font(uikit.FontMono), s.Width(s.Fill))
@@ -314,25 +300,25 @@ func (a *app) jsonQueryPanel(side int, narrow func() bool) {
 						u.saved, u.dialect, u.expression = q.Name, q.Dialect, q.Expression
 						u.job.stop()
 						u.job.result, u.job.problem = nil, ""
-						state.Set(state.Peek() + 1)
+						u.job.refresh()
 					}))
 				}
 			}).Style(s.Grow(1))
-			uikit.SecondaryButton(locales.Delete()).Disabled(see(func() bool { return u.saved == "" })).OnClick(act(func() {
+			uikit.SecondaryButton(locales.Delete()).Disabled(observeValue(func() bool { return u.saved == "" }).Get).OnClick(act(func() {
 				a.deleteQuery(u.saved)
 				u.saved = ""
 			}))
 		})
 		ui.Row().Style(s.Gap(t.Space(uikit.SpaceXS)), s.Align(s.Center)).Children(func() {
-			uikit.Input(bound(&u.name)).Placeholder(locales.Name()).Label(locales.QueryName()).Style(s.Width(uikit.WidthPicker))
-			uikit.SecondaryButton(locales.Save()).Disabled(see(func() bool { return u.name == "" || u.expression == "" })).OnClick(act(func() {
+			uikit.Input(bindField(&u.name)).Placeholder(locales.Name()).Label(locales.QueryName()).Style(s.Width(uikit.WidthPicker))
+			uikit.SecondaryButton(locales.Save()).Disabled(observeValue(func() bool { return u.name == "" || u.expression == "" }).Get).OnClick(act(func() {
 				if a.saveQuery(u.name, u.dialect, u.expression) {
 					u.saved, u.name = strings.TrimSpace(u.name), ""
 				}
 			}))
 		})
-		ui.Show(see(func() bool { return a.queriesProblem != "" }), func() {
-			uikit.ErrorText(see(func() string { return a.queriesProblem })).Style(s.MaxLines(3))
+		ui.Show(observeValue(func() bool { return a.queriesProblem != "" }).Get, func() {
+			uikit.ErrorText(observeField(&a.queriesProblem).Get).Style(s.MaxLines(3))
 		})
 	})
 }
@@ -343,7 +329,7 @@ func (a *app) runTreeQuery(u *jsonQueryInspector) {
 		return
 	}
 	source, dialect, expression := u.source, u.dialect, u.expression
-	u.job.start(a.invalidate, func(ctx context.Context) inspectionResult {
+	u.job.start(ui.Current().Post, func(ctx context.Context) inspectionResult {
 		input, err := source.read(ctx)
 		if err != nil {
 			return inspectionResult{err: err}

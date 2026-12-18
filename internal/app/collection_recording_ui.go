@@ -37,7 +37,7 @@ func (a *app) openCollectionRecording(collection, host, process string) {
 
 func (a *app) collectionRecordingModal(t *ui.Theme) {
 	w := &a.recordCollectionUI
-	open := bound(&w.open)
+	open := bindField(&w.open)
 	record := func() *collectionRecording { return a.collectionRecording }
 	running := func() bool {
 		s := record()
@@ -51,27 +51,29 @@ func (a *app) collectionRecordingModal(t *ui.Theme) {
 		busy      bool
 	}
 	first := true
-	ui.Watch(see(func() recordingKey {
+	ui.Watch(derive(func() recordingKey {
 		s := record()
 		return recordingKey{recording: s, active: s != nil && s.Active, busy: s != nil && s.Busy}
-	}), func(key, _ recordingKey) {
-		if first {
-			first = false
-			return
-		}
-		if key.recording == nil || !key.active && !key.busy {
-			return
-		}
-		w.collection, w.environment = key.recording.Collection, key.recording.Environment
-		w.hosts, w.apps = strings.Join(key.recording.Hosts, "\n"), strings.Join(key.recording.Apps, "\n")
-		changed()
-	})
+	}).Get,
+
+		func(key, _ recordingKey) {
+			if first {
+				first = false
+				return
+			}
+			if key.recording == nil || !key.active && !key.busy {
+				return
+			}
+			w.collection, w.environment = key.recording.Collection, key.recording.Environment
+			w.hosts, w.apps = strings.Join(key.recording.Hosts, "\n"), strings.Join(key.recording.Apps, "\n")
+			changed()
+		})
 	uikit.Modal(open, locales.RecordIntoCollection2(), func() {
 		uikit.DialogColumn(uikit.DialogMedium).Children(func() {
 			uikit.DialogTitle(locales.RecordIntoCollection2())
 			// A recording that starts or stops changes what the form offers,
 			// never the traffic its counters report.
-			ui.DynamicOn(seeing(func() bool { return running() }).Get, func(isRunning bool) {
+			ui.DynamicOn(derive(func() bool { return running() }).Get, func(isRunning bool) {
 				s := record()
 				// The form is taller than a short window: the scroll takes
 				// the room the title and the footer leave, and the footer
@@ -81,7 +83,7 @@ func (a *app) collectionRecordingModal(t *ui.Theme) {
 					style.MaxHeight(func() float32 { return max(160, size.Get().Height*0.55) }),
 					style.Gap(t.Space(uikit.SpaceL)), style.Padding(0, t.Space(uikit.SpaceXS))).Children(func() {
 					if s != nil {
-						uikit.Body(see(func() string {
+						uikit.Body(derive(func() string {
 							s := record()
 							if s == nil {
 								return locales.Stopped()
@@ -93,25 +95,27 @@ func (a *app) collectionRecordingModal(t *ui.Theme) {
 								state = locales.StoppingWaitingForBody()
 							}
 							return state + " · " + s.Collection
-						})).Style(style.FontWeight(500))
-						uikit.Meta(see(func() string {
+						}).Get).Style(style.FontWeight(500))
+						uikit.Meta(derive(func() string {
 							s := record()
 							if s == nil {
 								return ""
 							}
 							return locales.RecordingSummary(s.Added, s.Updated, s.Skipped, s.Discarded, len(s.queue))
-						}))
-						ui.Show(seeing(func() bool { s := record(); return s != nil && s.Problem != "" }), func() {
-							uikit.Callout(uikit.CalloutDanger, see(func() string {
+						}).Get)
+						ui.Show(derive(func() bool { s := record(); return s != nil && s.Problem != "" }), func() {
+							uikit.Callout(uikit.CalloutDanger, derive(func() string {
 								if s := record(); s != nil {
 									return s.Problem
 								}
 								return ""
-							}), nil)
+							}).Get,
+
+								nil)
 						})
 						if !isRunning {
 							uikit.SecondaryButton(locales.ReviewRecordedTokenLinks()).
-								Disabled(see(func() bool { s := record(); return s == nil || len(s.evidence) == 0 })).
+								Disabled(derive(func() bool { s := record(); return s == nil || len(s.evidence) == 0 }).Get).
 								OnClick(act(func() {
 									w.open = false
 									if s := record(); s != nil {
@@ -124,7 +128,7 @@ func (a *app) collectionRecordingModal(t *ui.Theme) {
 					ui.Column().Style(style.Gap(t.Space(uikit.SpaceL))).Disabled(isRunning).Children(func() {
 						ui.Field(locales.DestinationCollection(), func() {
 							ui.Row().Style(style.Gap(t.Space(uikit.SpaceM))).Children(func() {
-								uikit.Input(bound(&w.collection)).Style(style.Grow(1), style.MinWidth(0)).Label(locales.RecordingCollection())
+								uikit.Input(bindField(&w.collection)).Style(style.Grow(1), style.MinWidth(0)).Label(locales.RecordingCollection())
 								uikit.MenuSelect(locales.ChooseExisting(), func(m *ui.Menu) {
 									for _, name := range a.collectionNames() {
 										if name != "" {
@@ -136,7 +140,7 @@ func (a *app) collectionRecordingModal(t *ui.Theme) {
 							})
 						}).Description(locales.NewOrExistingCollectionFolder())
 						ui.Field(locales.VariableEnvironment(), func() {
-							uikit.Select(bound(&w.environment), a.envNames()).Label(locales.RecordingEnvironment())
+							uikit.Select(bindField(&w.environment), a.envNames()).Label(locales.RecordingEnvironment())
 						}).Description(locales.ExistingEnvironmentRecordingDoesNot())
 						if len(a.envs) == 0 {
 							uikit.Hint(locales.CreateAnEnvironmentBeforeStarting())
@@ -146,19 +150,19 @@ func (a *app) collectionRecordingModal(t *ui.Theme) {
 							a.openVars()
 						}))
 						ui.Field(locales.HostsOnePerLine(), func() {
-							uikit.TextArea(bound(&w.hosts), locales.RecordingHosts()).Placeholder("api.example.com\nlocalhost:3000").Style(style.Height(60))
+							uikit.TextArea(bindField(&w.hosts), locales.RecordingHosts()).Placeholder("api.example.com\nlocalhost:3000").Style(style.Height(60))
 						}).Description(locales.ExactHostnameAnyPortOr())
 						ui.Field(locales.AppsOnePerLine(), func() {
-							uikit.TextArea(bound(&w.apps), locales.RecordingApps()).Placeholder(locales.Browser()).Style(style.Height(60))
+							uikit.TextArea(bindField(&w.apps), locales.RecordingApps()).Placeholder(locales.Browser()).Style(style.Height(60))
 						}).Description(locales.ExactSidebarAppLabelsEmpty())
 					})
 					uikit.Hint(locales.NewAmbientHttpTrafficOnly())
 					uikit.Hint(locales.AuthCookieApiKeyHeaders())
 					if !isRunning {
-						uikit.Checkbox(bound(&w.reviewed), locales.UnderstandCaptureSavedLocally())
+						uikit.Checkbox(bindField(&w.reviewed), locales.UnderstandCaptureSavedLocally())
 					}
-					ui.Show(seeing(func() bool { return w.problem != "" }), func() {
-						uikit.Callout(uikit.CalloutDanger, see(func() string { return w.problem }), nil)
+					ui.Show(observeValue(func() bool { return w.problem != "" }), func() {
+						uikit.Callout(uikit.CalloutDanger, observeField(&w.problem).Get, nil)
 					})
 				})
 				uikit.DialogFooter().Children(func() {
@@ -169,7 +173,7 @@ func (a *app) collectionRecordingModal(t *ui.Theme) {
 						return
 					}
 					uikit.PrimaryButton(locales.StartCollectionRecording()).
-						Disabled(see(func() bool { return running() || !w.reviewed || w.environment == "" })).
+						Disabled(derive(func() bool { return running() || !w.reviewed || w.environment == "" }).Get).
 						OnClick(act(func() {
 							err := a.startCollectionRecording(collectionRecordingConfig{Collection: cleanPath(w.collection), Environment: w.environment, Hosts: captureLines(w.hosts), Apps: captureLines(w.apps)})
 							if err != nil {

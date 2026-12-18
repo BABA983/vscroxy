@@ -65,7 +65,7 @@ func (a *app) sessionStageOf() sessionStage {
 
 func (a *app) sessionsView(t *ui.Theme) {
 	ui.Column().Style(style.Grow(1), style.Width(style.Fill), style.MinHeight(0)).Children(func() {
-		ui.DynamicOn(seeing(a.sessionStageOf).Get, func(stage sessionStage) {
+		ui.DynamicOn(derive(a.sessionStageOf).Get, func(stage sessionStage) {
 			s := &a.sessions
 			switch stage.state {
 			case sessionNone:
@@ -107,8 +107,8 @@ func (a *app) sessionsLoading(t *ui.Theme) {
 		return
 	}
 	ui.Column().Style(style.Grow(1), style.Align(style.Center), style.Justify(style.Center)).Children(func() {
-		ui.Show(see(func() bool { return item.saveErr != "" }), func() {
-			uikit.ErrorText(see(func() string { return item.saveErr }))
+		ui.Show(observeValue(func() bool { return item.saveErr != "" }).Get, func() {
+			uikit.ErrorText(observeField(&item.saveErr).Get)
 		}, func() {
 			uikit.Hint(locales.OpeningSession())
 		})
@@ -174,13 +174,13 @@ func (a *app) sessionsOpen(t *ui.Theme, item *savedSession) {
 		}
 		ui.Column().Style(style.Grow(1), style.MinWidth(0), style.Gap(t.Space(uikit.SpaceXS))).Children(func() {
 			label(locales.Session())
-			title := uikit.Input(bound(&item.data.Title))
+			title := uikit.Input(bindField(&item.data.Title))
 			title.Placeholder(locales.SessionTitle()).OnChange(func() { item.persist(a.invalidate) })
 			title.Label(locales.SessionTitle())
 		})
 		ui.Column().Style(style.Grow(1), style.MinWidth(0), style.Gap(t.Space(uikit.SpaceXS))).Children(func() {
 			label(locales.SessionNotes2())
-			notes := uikit.Input(bound(&item.data.Notes))
+			notes := uikit.Input(bindField(&item.data.Notes))
 			notes.Placeholder(locales.SessionNotes()).OnChange(func() { item.persist(a.invalidate) })
 			notes.Label(locales.SessionNotes2())
 		})
@@ -210,17 +210,17 @@ func (a *app) sessionsOpen(t *ui.Theme, item *savedSession) {
 			})
 		})
 	})
-	ui.Show(see(func() bool { return s.problem != "" }), func() {
-		uikit.ErrorText(see(func() string { return s.problem })).Style(style.Padding(t.Space(uikit.SpaceM)))
+	ui.Show(observeValue(func() bool { return s.problem != "" }).Get, func() {
+		uikit.ErrorText(observeField(&s.problem).Get).Style(style.Padding(t.Space(uikit.SpaceM)))
 	})
-	ui.Show(see(func() bool { return item.saveErr != "" }), func() {
-		uikit.ErrorText(see(func() string { return item.saveErr })).Style(style.Padding(t.Space(uikit.SpaceM)))
+	ui.Show(observeValue(func() bool { return item.saveErr != "" }).Get, func() {
+		uikit.ErrorText(observeField(&item.saveErr).Get).Style(style.Padding(t.Space(uikit.SpaceM)))
 	})
 	ui.Row().Style(style.Grow(1), style.MinHeight(0), style.Align(style.Stretch)).Children(func() {
 		a.sessionExchanges(t, item)
 		ui.Divider().Style(style.Width(1), style.Height(style.Fill))
 		ui.Column().Style(style.Grow(1), style.MinWidth(0), style.Height(style.Fill)).Children(func() {
-			ui.DynamicOn(seeing(func() sessionDetailKey { return item.detailKey() }).Get, func(sessionDetailKey) {
+			ui.DynamicOn(derive(func() sessionDetailKey { return item.detailKey() }).Get, func(sessionDetailKey) {
 				a.sessionDetail(t, item)
 			})
 		})
@@ -265,20 +265,20 @@ func sessionExchangeRows(item *savedSession) []int {
 // sessionExchanges is the session's search and its exchange list; the chosen
 // exchange's places are the model's picked index.
 func (a *app) sessionExchanges(t *ui.Theme, item *savedSession) {
-	ui.Column().Style(style.Width(see(func() float32 { return min(340, a.contentWidth()*0.36) })), style.Height(style.Fill), style.Padding(t.Space(uikit.SpaceM)), style.Gap(t.Space(uikit.SpaceXS))).Children(func() {
-		query := uikit.Input(bound(&item.query))
+	ui.Column().Style(style.Width(derive(func() float32 { return min(340, a.contentWidth()*0.36) }).Get), style.Height(style.Fill), style.Padding(t.Space(uikit.SpaceM)), style.Gap(t.Space(uikit.SpaceXS))).Children(func() {
+		query := uikit.Input(bindField(&item.query))
 		query.Placeholder(locales.UrlStatusOrNote()).Label(locales.SearchSession()).Style(style.Width(style.Fill))
 		ui.Row().Style(style.Align(style.Center)).Children(func() {
-			uikit.Meta(see(func() string { return locales.ExchangesCount(len(item.data.Flows)) }))
+			uikit.Meta(derive(func() string { return locales.ExchangesCount(len(item.data.Flows)) }).Get)
 			ui.Spacer()
 			uikit.CompactButton(locales.SavedSessionOverview()).OnClick(act(func() { item.overview = true }))
 		})
-		uikit.DataList(see(func() []int { return sessionExchangeRows(item) }), func(i int) int { return i }, func(i int, row ui.ListRow) {
+		uikit.DataList(collectionValues(func() []int { return sessionExchangeRows(item) }), func(i int) int { return i }, func(i int, row ui.ListRow) {
 			a.sessionExchangeRow(t, item, i)
-		}).Select(bound(&item.picked)).Label(locales.SearchSession()).Style(style.Grow(1), style.MinHeight(0)).
+		}).Select(bindField(&item.picked)).Label(locales.SearchSession()).Style(style.Grow(1), style.MinHeight(0)).
 			// Choosing another exchange hides the credentials again.
 			OnChange(act(func() { item.reveal = false }))
-		ui.Show(see(func() bool { return len(sessionExchangeRows(item)) == 0 }), func() {
+		ui.Show(derive(func() bool { return len(sessionExchangeRows(item)) == 0 }).Get, func() {
 			uikit.Hint(locales.NoMatchingExchanges())
 		})
 	})
@@ -294,7 +294,7 @@ func (a *app) sessionExchangeRow(t *ui.Theme, item *savedSession, i int) {
 	uikit.Tip(row, f.URL)
 	row.Label(locales.ReadExchange(f.ID))
 	row.Children(func() {
-		ui.Show(see(func() bool { return item.data.Flows[i].Pinned }), func() {
+		ui.Show(derive(func() bool { return item.data.Flows[i].Pinned }).Get, func() {
 			uikit.Glyph(pinIcon)
 		})
 		uikit.DataMeta(cmp.Or(f.Method, "—")).Style(style.Width(46), style.TextColor(uikit.MethodColor(f.Method, t)))
@@ -306,22 +306,24 @@ func (a *app) sessionExchangeRow(t *ui.Theme, item *savedSession, i int) {
 		}
 		uikit.Caption(status).Style(style.Width(uikit.HeightBar), style.TextColor(ink))
 		uikit.Meta(cmp.Or(f.URL, f.Path)).Style(style.SingleLine(true), style.Grow(1), style.MinWidth(0))
-		ui.Show(see(func() bool {
+		ui.Show(derive(func() bool {
 			_, ok := highlightColor(item.data.Flows[i].Color)
 			return ok
-		}), func() {
-			uikit.Tip(ui.Box().Style(style.Width(8), style.Height(8), style.Radius(uikit.RadiusControl),
-				style.Background(see(func() style.Color {
-					dot, _ := highlightColor(item.data.Flows[i].Color)
-					return dot
-				}))), see(func() string { return item.data.Flows[i].Color }))
-		})
+		}).Get,
+
+			func() {
+				uikit.Tip(ui.Box().Style(style.Width(8), style.Height(8), style.Radius(uikit.RadiusControl),
+					style.Background(derive(func() style.Color {
+						dot, _ := highlightColor(item.data.Flows[i].Color)
+						return dot
+					}).Get)), derive(func() string { return item.data.Flows[i].Color }).Get)
+			})
 	})
 }
 
 func (a *app) sessionDetail(t *ui.Theme, item *savedSession) {
 	if len(item.data.Flows) == 0 {
-		notes := uikit.Input(bound(&item.data.Notes))
+		notes := uikit.Input(bindField(&item.data.Notes))
 		notes.Placeholder(locales.SessionNotes()).Label(locales.SessionNotes2()).OnChange(func() { item.persist(a.invalidate) })
 		uikit.EmptyState(locales.EmptySession(), locales.ThisSavedSessionContainsNo(), nil)
 		return
@@ -334,7 +336,7 @@ func (a *app) sessionDetail(t *ui.Theme, item *savedSession) {
 			s.left, s.leftLabel = &left, item.data.Title
 			s.comparison = captureAnalysis{}
 		}
-		ui.Show(see(func() bool { return s.left != nil }), func() {
+		ui.Show(observeValue(func() bool { return s.left != nil }).Get, func() {
 			uikit.PrimaryButton(locales.CompareWithBase()).OnClick(act(func() {
 				s.comparing, s.comparison = true, captureAnalysis{}
 			}))
@@ -362,7 +364,7 @@ func (a *app) sessionDetail(t *ui.Theme, item *savedSession) {
 	ui.Row().Style(style.Padding(t.Space(uikit.SpaceM)), style.Gap(t.Space(uikit.SpaceM)), style.Align(style.End)).Children(func() {
 		ui.Column().Style(style.Grow(1), style.MinWidth(0), style.Gap(t.Space(uikit.SpaceXS))).Children(func() {
 			uikit.Meta(locales.SessionExchangeNote()).Style(style.SingleLine(true))
-			note := uikit.Input(bound(&f.Note))
+			note := uikit.Input(bindField(&f.Note))
 			note.Placeholder(locales.AddANote()).Label(locales.SessionExchangeNote()).OnChange(func() { item.persist(a.invalidate) })
 		})
 		ui.Column().Style(style.NoShrink(true), style.Gap(t.Space(uikit.SpaceXS))).Children(func() {
@@ -383,7 +385,7 @@ func (a *app) sessionDetail(t *ui.Theme, item *savedSession) {
 	// choose which side of the exchange is shown, and the sub-tabs inside it
 	// choose the part of that side.
 	uikit.TabStrip(func() {
-		uikit.Tabs(bound(&item.side), "", locales.Request(), locales.Response())
+		uikit.Tabs(bindField(&item.side), "", locales.Request(), locales.Response())
 	}).Style(style.Width(style.Fill), style.Padding(0, t.Space(uikit.SpaceM)))
 	ui.Divider()
 	headers := locales.RequestHeadersLabel()
@@ -391,7 +393,7 @@ func (a *app) sessionDetail(t *ui.Theme, item *savedSession) {
 		headers = locales.ResponseHeadersLabel()
 	}
 	ui.Row().Style(style.Padding(t.Space(uikit.SpaceM)), style.Gap(t.Space(uikit.SpaceM))).Children(func() {
-		uikit.SubTabs(bound(&item.tab), "Session exchange", headers, locales.Body(), locales.MessagesTab(), locales.Connection())
+		uikit.SubTabs(bindField(&item.tab), "Session exchange", headers, locales.Body(), locales.MessagesTab(), locales.Connection())
 	})
 	a.sessionPayload(item)
 }

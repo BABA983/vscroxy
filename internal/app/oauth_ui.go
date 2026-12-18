@@ -41,22 +41,23 @@ func (a *app) oauthFields(auth *request.Auth, collection string) {
 		o.Grant = request.Grants[0]
 	}
 	input := func(value *string, placeholder, label string) ui.Element {
-		in := uikit.InputControl(bound(value)).Placeholder(placeholder)
+		in := uikit.InputControl(bindField(value)).Placeholder(placeholder)
 		el := in.Label(label)
 		a.attachVariables(in, "oauth-"+label, value, label, collection, false, nil)
 		return uikit.FieldFace(el)
 	}
 	password := func(value *string, placeholder, label string) ui.Element {
-		in := uikit.InputControl(bound(value)).Placeholder(placeholder).Password(true)
+		in := uikit.InputControl(bindField(value)).Placeholder(placeholder).Password(true)
 		el := in.Label(label)
 		a.attachVariables(in, "oauth-"+label, value, label, collection, true, nil)
 		return uikit.FieldFace(el)
 	}
-	grant := bound(&o.Grant)
-	interactive := seeing(func() bool {
+	grant := bindField(&o.Grant)
+	interactive := derive(func() bool {
 		grant := o.Grant
 		return grant == request.GrantAuthorizationCodePKCE || grant == request.GrantAuthorizationCode || grant == request.GrantImplicit
 	})
+
 	ui.Field(locales.GrantType(), func() {
 		uikit.SelectLabels(grant, request.Grants, optionLabel).Style(style.Width(uikit.WidthWide))
 	})
@@ -65,7 +66,7 @@ func (a *app) oauthFields(auth *request.Auth, collection string) {
 			input(&o.AuthURL, "https://login.example.com/authorize", "Authorization URL")
 		})
 	})
-	ui.Show(seeing(func() bool { return o.Grant != request.GrantImplicit }), func() {
+	ui.Show(observeValue(func() bool { return o.Grant != request.GrantImplicit }), func() {
 		ui.Field(locales.AccessTokenUrl(), func() {
 			input(&o.TokenURL, "https://login.example.com/token", "Access token URL")
 		})
@@ -75,7 +76,7 @@ func (a *app) oauthFields(auth *request.Auth, collection string) {
 		password(&o.ClientSecret, "{{vault:client_secret}}, empty for a public client", "Client secret")
 	})
 	ui.Field(locales.Scope(), func() { input(&o.Scope, locales.SpaceSeparatedOptional(), "Scope") })
-	ui.Show(seeing(func() bool { return o.Grant == request.GrantPassword }), func() {
+	ui.Show(observeValue(func() bool { return o.Grant == request.GrantPassword }), func() {
 		ui.Field(locales.Username(), func() { input(&o.Username, "", "Username") })
 		ui.Field(locales.Password(), func() { password(&o.Password, "", "Password") })
 	})
@@ -136,19 +137,20 @@ func (a *app) oauthFields(auth *request.Auth, collection string) {
 		return a.oauth.key == cfg.Key() && a.oauth.busy
 	}
 	ui.Field(locales.AccessToken(), func() {
-		uikit.Caption(see(func() string { text, _ := status(); return text })).Selectable().Style(
+		uikit.Caption(derive(func() string { text, _ := status(); return text }).Get).Selectable().Style(
 			style.Dynamic(func() style.Attr { _, color := status(); return style.TextColor(color) }),
 		)
 		ui.Row().Style(style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
-			ui.Show(seeing(busy), func() {
+			ui.Show(derive(busy), func() {
 				uikit.SecondaryButton(locales.Cancel()).OnClick(act(func() { a.oauth.cancel() }))
 			})
-			disabled := see(func() bool {
+			disabled := derive(func() bool {
 				if _, _, err := a.oauthConfig(*auth, collection); err != nil {
 					return true
 				}
 				return busy()
-			})
+			}).Get
+
 			uikit.SecondaryButton(locales.ClearToken()).Disabled(disabled).OnClick(act(func() {
 				in, cfg, _ := a.oauthConfig(*auth, collection)
 				in.Tokens.Clear(cfg)
@@ -189,50 +191,52 @@ func (a *app) savedOAuthTokens() {
 	t := ui.Untrack(ui.Current().Theme)
 	ui.Column().Style(style.Width(style.Fill), style.Gap(t.Space(uikit.SpaceXS))).Children(func() {
 		uikit.BodyStrong(locales.SavedAccessTokens()).Style(style.TextColor(style.Palette.Text))
-		ui.Show(seeing(func() bool { return a.ensureOAuthTokens() != nil }), func() {
-			uikit.ErrorText(see(func() string {
+		ui.Show(derive(func() bool { return a.ensureOAuthTokens() != nil }), func() {
+			uikit.ErrorText(derive(func() string {
 				if err := a.ensureOAuthTokens(); err != nil {
 					return locales.TokenStoreProblem(err.Error())
 				}
 				return ""
-			})).Style(style.MaxLines(3))
+			}).Get).Style(style.MaxLines(3))
 		})
-		ui.Show(seeing(func() bool { return a.ensureOAuthTokens() == nil && len(a.tokens.All()) == 0 }), func() {
+		ui.Show(derive(func() bool { return a.ensureOAuthTokens() == nil && len(a.tokens.All()) == 0 }), func() {
 			uikit.Meta(locales.NoSavedAccessTokens())
 		})
 		// A token's status and the fetch in flight both move, so the list is
 		// made again as either changes; its rows hold no field.
-		ui.DynamicOn(see(func() string {
+		ui.DynamicOn(derive(func() string {
 			var b strings.Builder
 			for _, tok := range a.tokens.All() {
 				fmt.Fprintf(&b, "%s\x00%s\x01", tok.Key, tokenStatus(tok))
 			}
 			fmt.Fprintf(&b, "%s\x00%t\x00%s", a.oauth.key, a.oauth.busy, a.oauth.problem)
 			return b.String()
-		}), func(string) {
-			if a.ensureOAuthTokens() != nil {
-				return
-			}
-			tokens := a.tokens.All()
-			ui.For(tokens, func(tok request.Token) string { return tok.Key }, func(tok request.Token) {
-				ui.Column().Style(style.Width(style.Fill), style.Gap(t.Space(uikit.SpaceHair)), style.Padding(t.Space(uikit.SpaceXS), 0)).Children(func() {
-					ui.Row().Style(style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
-						uikit.Body(cmpOr(tok.Label, tok.Key)).Style(style.TextColor(style.Palette.Text), style.Grow(1), style.SingleLine(true))
-						uikit.Meta(maskToken(tok.Access)).Style(style.Font(uikit.FontMono))
-					})
-					ui.Row().Style(style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
-						uikit.Meta(see(func() string { return tokenStatus(tok) })).Style(style.Grow(1), style.SingleLine(true))
-						busy := see(func() bool { return a.oauth.key == tok.Key && a.oauth.busy })
-						uikit.SecondaryButton(locales.Refresh()).Disabled(busy).OnClick(act(func() {
-							a.refreshSavedToken(tok.Key)
-						}))
-						uikit.SecondaryButton(locales.Delete()).Disabled(busy).OnClick(act(func() {
-							a.deleteSavedToken(tok.Key)
-						}))
+		}).Get,
+
+			func(string) {
+				if a.ensureOAuthTokens() != nil {
+					return
+				}
+				tokens := a.tokens.All()
+				ui.For(tokens, func(tok request.Token) string { return tok.Key }, func(tok request.Token) {
+					ui.Column().Style(style.Width(style.Fill), style.Gap(t.Space(uikit.SpaceHair)), style.Padding(t.Space(uikit.SpaceXS), 0)).Children(func() {
+						ui.Row().Style(style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
+							uikit.Body(cmpOr(tok.Label, tok.Key)).Style(style.TextColor(style.Palette.Text), style.Grow(1), style.SingleLine(true))
+							uikit.Meta(maskToken(tok.Access)).Style(style.Font(uikit.FontMono))
+						})
+						ui.Row().Style(style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
+							uikit.Meta(derive(func() string { return tokenStatus(tok) }).Get).Style(style.Grow(1), style.SingleLine(true))
+							busy := observeValue(func() bool { return a.oauth.key == tok.Key && a.oauth.busy }).Get
+							uikit.SecondaryButton(locales.Refresh()).Disabled(busy).OnClick(act(func() {
+								a.refreshSavedToken(tok.Key)
+							}))
+							uikit.SecondaryButton(locales.Delete()).Disabled(busy).OnClick(act(func() {
+								a.deleteSavedToken(tok.Key)
+							}))
+						})
 					})
 				})
 			})
-		})
 	})
 }
 

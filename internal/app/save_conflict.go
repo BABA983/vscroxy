@@ -94,14 +94,14 @@ func (a *app) saveConflictModal(t *ui.Theme) {
 		return
 	}
 	size := c.Size()
-	open := bound(&s.open)
+	open := bindField(&s.open)
 	uikit.Modal(open, locales.SaveConflictTitle(), func() {
 		uikit.DialogColumn(uikit.DialogLarge).Style(style.Height(func() float32 { return min(620, size.Get().Height-80) })).Children(func() {
 			uikit.DialogTitle(locales.SaveConflictTitle())
 			uikit.Meta(locales.SaveConflictDetail(conflictNames(s.files)))
 			// The chosen file is part of the shape: a diff rebuilt only for
 			// the confirmation would keep the first file's versions.
-			ui.DynamicOn(seeing(func() saveConflictKey { return saveConflictKey{confirm: s.confirm, file: s.shown} }).Get, func(key saveConflictKey) {
+			ui.DynamicOn(observeValue(func() saveConflictKey { return saveConflictKey{confirm: s.confirm, file: s.shown} }).Get, func(key saveConflictKey) {
 				if key.confirm {
 					uikit.Hint(locales.OverwriteConfirmDetail())
 					uikit.DialogFooter().Children(func() {
@@ -144,7 +144,7 @@ func (a *app) saveConflictDiff(t *ui.Theme, s *saveConflict) {
 		for i, file := range s.files {
 			names[i] = file.Name
 		}
-		uikit.SelectLabels(bound(&s.shown), names, func(name string) string { return name }).Label(locales.SaveConflictFile())
+		uikit.SelectLabels(bindField(&s.shown), names, func(name string) string { return name }).Label(locales.SaveConflictFile())
 	}
 	var file libraryConflict
 	for _, candidate := range s.files {

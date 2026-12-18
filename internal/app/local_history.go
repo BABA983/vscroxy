@@ -171,12 +171,12 @@ func (a *app) restoreHistory() {
 func (a *app) historyModal(t *ui.Theme) {
 	c := ui.Current()
 	v := &a.history
-	open := bound(&v.open)
+	open := bindField(&v.open)
 	size := c.Size()
-	uikit.Modal(open, see(func() string { return a.history.title }), func() {
-		uikit.DialogColumn(uikit.DialogLarge).Style(s.Height(see(func() float32 { return min(620, size.Get().Height-80) }))).Children(func() {
+	uikit.Modal(open, observeValue(func() string { return a.history.title }).Get, func() {
+		uikit.DialogColumn(uikit.DialogLarge).Style(s.Height(func() float32 { return min(620, size.Get().Height-80) })).Children(func() {
 			uikit.DialogTitle(v.title)
-			ui.Show(seeing(func() bool { return v.confirm }), func() {
+			ui.Show(observeField(&v.confirm), func() {
 				if v.picked < 0 || v.picked >= len(v.entries) {
 					return
 				}
@@ -195,7 +195,7 @@ func (a *app) historyModal(t *ui.Theme) {
 				ui.Row().Style(s.Grow(1), s.Height(s.Fill), s.MinHeight(0), s.Gap(t.Space(uikit.SpaceL))).Children(func() {
 					a.historyList(t, v)
 					ui.Column().Style(s.Grow(1), s.Height(s.Fill), s.MinWidth(0), s.MinHeight(0), s.Gap(t.Space(uikit.SpaceXS))).Children(func() {
-						ui.DynamicOn(seeing(func() int { return v.picked }).Get, func(picked int) {
+						ui.DynamicOn(observeField(&v.picked).Get, func(picked int) {
 							if picked >= 0 && picked < len(v.entries) {
 								a.historyDiff(t, v)
 							} else {
@@ -206,7 +206,7 @@ func (a *app) historyModal(t *ui.Theme) {
 				})
 				uikit.DialogFooter().Children(func() {
 					uikit.SecondaryButton(locales.Cancel()).OnClick(func() { open.Set(false) })
-					uikit.PrimaryButton(locales.RestoreVersionEllipsis()).Disabled(see(func() bool { return len(v.entries) == 0 })).OnClick(act(func() {
+					uikit.PrimaryButton(locales.RestoreVersionEllipsis()).Disabled(observeValue(func() bool { return len(v.entries) == 0 }).Get).OnClick(act(func() {
 						v.confirm = true
 					}))
 				})

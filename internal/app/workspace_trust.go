@@ -183,7 +183,7 @@ func (a *app) revokeTrust(dir string) {
 // trustPromptModal is queued by autoDialogs. Dismissing or Escape answers
 // "Don't trust", so a script is never dropped without a visible decision.
 func (a *app) trustPromptModal(t *ui.Theme) {
-	open := bound(&a.trustAskOpen)
+	open := bindField(&a.trustAskOpen)
 	ui.Watch(open.Get, func(v, prev bool) {
 		if prev && !v && a.currentTrustAsk() != "" {
 			a.answerTrust(false)
@@ -193,7 +193,7 @@ func (a *app) trustPromptModal(t *ui.Theme) {
 		// The prompt stays open from one project to the next, so its words
 		// follow the project being asked about rather than the one that was
 		// waiting when the dialog was made.
-		ui.DynamicOn(seeing(a.currentTrustAsk).Get, func(dir string) {
+		ui.DynamicOn(derive(a.currentTrustAsk).Get, func(dir string) {
 			uikit.DialogColumn(uikit.DialogSmall).Children(func() {
 				uikit.DialogTitle(locales.WorkspaceTrustPrompt())
 				uikit.Callout(uikit.CalloutWarning, locales.WorkspaceTrustPromptDetail(dir), nil)

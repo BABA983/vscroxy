@@ -242,11 +242,13 @@ func (a *app) primaryActionButton(id, label string) ui.Element {
 		return ui.Element{}
 	}
 	_, keys := x.tip()
-	b := uikit.TipKeys(uikit.PrimaryButton(label), see(func() string {
+	b := uikit.TipKeys(uikit.PrimaryButton(label), derive(func() string {
 		t, _ := pick(a.actions(), id).tip()
 		return t
-	}), keys...)
-	b.Disabled(see(func() bool { return !pick(a.actions(), id).enabled }))
+	}).Get,
+
+		keys...)
+	b.Disabled(derive(func() bool { return !pick(a.actions(), id).enabled }).Get)
 	b.OnClick(act(func() { a.runAction(id) }))
 	return b
 }
@@ -257,11 +259,13 @@ func (a *app) actionButton(id, label string) ui.Element {
 		return ui.Element{}
 	}
 	_, keys := x.tip()
-	b := uikit.TipKeys(uikit.SecondaryButton(label), see(func() string {
+	b := uikit.TipKeys(uikit.SecondaryButton(label), derive(func() string {
 		t, _ := pick(a.actions(), id).tip()
 		return t
-	}), keys...)
-	b.Disabled(see(func() bool { return !pick(a.actions(), id).enabled }))
+	}).Get,
+
+		keys...)
+	b.Disabled(derive(func() bool { return !pick(a.actions(), id).enabled }).Get)
 	b.OnClick(act(func() { a.runAction(id) }))
 	return b
 }

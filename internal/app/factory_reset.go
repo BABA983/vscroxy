@@ -14,7 +14,7 @@ import (
 // everything, then the next launch moves the data folder aside, so nothing is
 // deleted and the old folder can be moved back.
 func (a *app) factoryResetConfirm() {
-	open := bound(&a.factoryResetOpen)
+	open := bindField(&a.factoryResetOpen)
 	uikit.ConfirmDialog(open, func() uikit.ConfirmOptions {
 		return uikit.ConfirmOptions{
 			Title:         locales.FactoryResetTitle(),

@@ -62,7 +62,7 @@ func (a *app) checkCertificate(install bool) {
 			result.installErr = nil
 		}
 		pending <- result
-		a.invalidate()
+		a.workerReady(certificateReady)
 	})
 }
 
@@ -136,11 +136,12 @@ func (a *app) recomputeDecryptedHTTPS() {
 func (a *app) certificateBanner(t *ui.Theme) {
 	// Nothing to say until the launch's trust check has answered, and
 	// nothing to say while it trusts the CA.
-	show := see(func() bool {
+	show := derive(func() bool {
 		s := &a.certificate
 		return !a.certBannerOff && !a.guide && !a.decryptedHTTPS() &&
 			s.checked && (s.cert == nil || s.err != nil)
-	})
+	}).Get
+
 	ui.Show(show, func() {
 		ui.Row().Style(style.Height(uikit.HeightControl), style.Padding(0, t.Space(uikit.SpaceL)), style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center), style.Background(style.Palette.Warning.Alpha(0.12))).Children(func() {
 			ui.Icon(warningIcon).Style(style.Width(uikit.IconInline), style.Height(uikit.IconInline), style.TextColor(style.Palette.Warning))
@@ -159,8 +160,8 @@ func (a *app) certificateBanner(t *ui.Theme) {
 
 func (a *app) httpsSettings(t *ui.Theme) {
 	s := &a.certificate
-	status := see(func() string { text, _ := a.certificateStatus(t); return text })
-	statusColor := see(func() style.Color { _, color := a.certificateStatus(t); return color })
+	status := derive(func() string { text, _ := a.certificateStatus(t); return text }).Get
+	statusColor := derive(func() style.Color { _, color := a.certificateStatus(t); return color }).Get
 	domains := func() []string { return splitHosts(a.sslHosts) }
 	excluded := func() []string { return splitHosts(a.sslExclude) }
 	allowed := func() []string { return splitHosts(a.sslUntrusted) }
@@ -195,27 +196,29 @@ func (a *app) httpsSettings(t *ui.Theme) {
 			settingsCardBlock(locales.Trust(), func() ui.Element {
 				return ui.Column().Style(style.Gap(t.Space(uikit.SpaceXS))).Children(func() {
 					uikit.BodyStrong(status).Style(style.TextColor(statusColor))
-					ui.Show(see(func() bool { return a.certificate.cert != nil }), func() {
+					ui.Show(observeValue(func() bool { return a.certificate.cert != nil }).Get, func() {
 						cert := a.certificate.cert
 						uikit.Body(cmp.Or(cert.Subject.CommonName, cert.Subject.String()))
 						uikit.Meta(locales.CertValid(cert.NotBefore.Local().Format("2006-01-02"), cert.NotAfter.Local().Format("2006-01-02")))
 						fingerprint := fmt.Sprintf("%X", sha256.Sum256(cert.Raw))
 						uikit.Tip(uikit.Meta(locales.Sha256Fingerprint(fingerprint)).Style(style.Font(uikit.FontMono), style.SingleLine(true)), fingerprint).Selectable()
 					})
-					ui.Show(see(func() bool { return a.certificate.installing }), func() {
+					ui.Show(observeValue(func() bool { return a.certificate.installing }).Get, func() {
 						uikit.Meta(locales.IfTheSystemAsksFor())
 					})
-					ui.Show(see(func() bool {
+					ui.Show(derive(func() bool {
 						s := &a.certificate
 						return s.checked && !s.checking && s.err != nil
-					}), func() {
-						problem := s.err.Error()
-						if errors.Is(s.err, os.ErrNotExist) {
-							problem = locales.CaFileNotFoundStart()
-						}
-						uikit.Tip(uikit.Caption(problem).Style(style.TextColor(style.Palette.Warning), style.SingleLine(true)), s.err.Error())
-					})
-					ui.Show(see(func() bool { return a.certificate.installErr != nil }), func() {
+					}).Get,
+
+						func() {
+							problem := s.err.Error()
+							if errors.Is(s.err, os.ErrNotExist) {
+								problem = locales.CaFileNotFoundStart()
+							}
+							uikit.Tip(uikit.Caption(problem).Style(style.TextColor(style.Palette.Warning), style.SingleLine(true)), s.err.Error())
+						})
+					ui.Show(observeValue(func() bool { return a.certificate.installErr != nil }).Get, func() {
 						if errors.Is(s.installErr, system.ErrInstallCancelled) {
 							uikit.Meta(locales.InstallationCancelledYouCanTry())
 						} else {
@@ -236,14 +239,15 @@ func (a *app) httpsSettings(t *ui.Theme) {
 			// gray the Trust label.
 			settingsCardBlock("", func() ui.Element {
 				return ui.Row().Style(style.Gap(t.Space(uikit.SpaceM)), style.Wrap(true)).Children(func() {
-					installDisabled := see(func() bool {
+					installDisabled := derive(func() bool {
 						s := &a.certificate
 						return s.checking || s.cert == nil || s.checked && s.err == nil
-					})
+					}).Get
+
 					uikit.Tip(uikit.PrimaryButton(locales.InstallTrust()), locales.TrustTheLocalCaOn()).Disabled(installDisabled).OnClick(act(func() {
 						a.checkCertificate(true)
 					}))
-					uikit.SecondaryButtonBusy(locales.CheckAgain(), see(func() bool { return a.certificate.checking })).OnClick(act(func() {
+					uikit.SecondaryButtonBusy(locales.CheckAgain(), observeValue(func() bool { return a.certificate.checking }).Get).OnClick(act(func() {
 						a.checkCertificate(false)
 					}))
 					uikit.Tip(uikit.SecondaryButton(locales.ShowCertificate()), a.caPath).Disabled(a.caPath == "").OnClick(act(func() {
@@ -393,7 +397,7 @@ func (a *app) connectPanel(f flow) {
 		short   bool
 		decrypt bool
 	}
-	shape := seeing(func() panelShape {
+	shape := derive(func() panelShape {
 		sz := size.Get()
 		return panelShape{
 			side:    !a.workbench.sideBySide && sz.Width >= 1100 && (len(f.reqHeader) > 0 || f.reqHeaders != ""),
@@ -401,6 +405,7 @@ func (a *app) connectPanel(f flow) {
 			decrypt: domainEnabled(),
 		}
 	})
+
 	inspection := func(shape panelShape) {
 		padding, gap := float32(16), float32(10)
 		if shape.short {

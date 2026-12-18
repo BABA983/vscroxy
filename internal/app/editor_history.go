@@ -343,7 +343,7 @@ func (a *app) cancelDocumentCloses() {
 func (a *app) closeRequestModal() {
 	// The prompt is one document's: a new question remakes it, and the
 	// prompt whose tab was closed goes with its own.
-	ui.DynamicOn(seeing(func() *requestDocument { return a.closingDocument }).Get, func(d *requestDocument) {
+	ui.DynamicOn(observeValue(func() *requestDocument { return a.closingDocument }).Get, func(d *requestDocument) {
 		if d == nil {
 			return
 		}

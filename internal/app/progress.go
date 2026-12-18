@@ -357,25 +357,26 @@ func (a *app) progressSnapshot(location progressLocation) progressSnapshot {
 // progressStatus is the Window location: one live row in the status bar. It
 // stays out of the way while no task is running there.
 func (a *app) progressStatus(t *ui.Theme) {
-	ui.Show(seeing(func() bool { return a.progressSnapshot(progressWindow).active }), func() {
+	ui.Show(derive(func() bool { return a.progressSnapshot(progressWindow).active }), func() {
 		ui.Row().Key("progress-status").Style(s.NoShrink(true), s.Gap(t.Space(uikit.SpaceXS)), s.Align(s.Center), s.Padding(0, t.Space(uikit.SpaceS))).Children(func() {
-			text := see(func() string { return a.progressSnapshot(progressWindow).text })
-			fraction := see(func() float64 {
+			text := derive(func() string { return a.progressSnapshot(progressWindow).text }).Get
+			fraction := derive(func() float64 {
 				if p := a.progressSnapshot(progressWindow); p.percentage >= 0 {
 					return float64(p.percentage) / 100
 				}
 				return -1
-			})
+			}).Get
+
 			ui.DynamicOn(text, func(name string) {
 				uikit.ProgressBar(fraction, name).Style(s.Width(120))
 			})
 			uikit.Small(text).Style(s.TextColor(s.Palette.TextMuted), s.SingleLine(true))
-			ui.Show(seeing(func() bool { return a.progressSnapshot(progressWindow).percentage >= 0 }), func() {
-				uikit.Small(see(func() string {
+			ui.Show(derive(func() bool { return a.progressSnapshot(progressWindow).percentage >= 0 }), func() {
+				uikit.Small(derive(func() string {
 					return locales.ProgressPercent(a.progressSnapshot(progressWindow).percentage)
-				})).Style(s.TextColor(s.Palette.TextMuted), s.FontFeatures("tnum"), s.SingleLine(true))
+				}).Get).Style(s.TextColor(s.Palette.TextMuted), s.FontFeatures("tnum"), s.SingleLine(true))
 			})
-			ui.Show(seeing(func() bool { return a.progressSnapshot(progressWindow).cancellable }), func() {
+			ui.Show(derive(func() bool { return a.progressSnapshot(progressWindow).cancellable }), func() {
 				uikit.FooterButton(locales.Cancel(), locales.Cancel(), false).OnClick(act(func() {
 					a.cancelProgress(a.progressSnapshot(progressWindow).id)
 				}))
@@ -387,22 +388,24 @@ func (a *app) progressStatus(t *ui.Theme) {
 // progressDialog is the Dialog location: the same live state in a modal,
 // including the one Cancel action.
 func (a *app) progressDialog(t *ui.Theme) {
-	open := bound(&a.progressDialogOpen)
-	ui.Show(seeing(func() bool { return a.progressSnapshot(progressDialog).active }), func() {
-		text := see(func() string { return a.progressSnapshot(progressDialog).text })
+	open := bindField(&a.progressDialogOpen)
+	ui.Show(derive(func() bool { return a.progressSnapshot(progressDialog).active }), func() {
+		text := derive(func() string { return a.progressSnapshot(progressDialog).text }).Get
 		uikit.Modal(open, text, func() {
 			uikit.DialogColumn(uikit.DialogSmall).Children(func() {
 				ui.DynamicOn(text, func(name string) {
 					uikit.DialogTitle(name)
-					uikit.ProgressBar(see(func() float64 {
+					uikit.ProgressBar(derive(func() float64 {
 						if p := a.progressSnapshot(progressDialog); p.percentage >= 0 {
 							return float64(p.percentage) / 100
 						}
 						return -1
-					}), name)
+					}).Get,
+
+						name)
 				})
 				uikit.DialogFooter().Children(func() {
-					ui.Show(seeing(func() bool { return a.progressSnapshot(progressDialog).cancellable }), func() {
+					ui.Show(derive(func() bool { return a.progressSnapshot(progressDialog).cancellable }), func() {
 						uikit.SecondaryButton(locales.Cancel()).OnClick(act(func() {
 							a.cancelProgress(a.progressSnapshot(progressDialog).id)
 						}))

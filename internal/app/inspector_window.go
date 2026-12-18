@@ -81,7 +81,7 @@ func (a *app) dockInspector() {
 // one, with its own Dock action in the header.
 func (a *app) inspectorWindowView() {
 	c := ui.Current()
-	a.updates.mount()
+	a.updates.mount(a)
 	a.applyZoom()
 	dark := a.appearance == "dark" || a.appearance == "" && ui.Untrack(c.Theme).Dark
 	c.SetTheme(uikit.Theme(dark))

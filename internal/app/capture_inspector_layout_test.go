@@ -50,13 +50,13 @@ func TestCaptureDividerKeepsColumnsUntilRelease(t *testing.T) {
 		t.Fatal("missing path")
 	}
 	tt.Press(p, 0)
-	rev := a.updates.revision.Peek()
+	rev := a.builds
 	for _, dx := range []float32{-100, -212, 92, -215} {
 		p.X = table.X + table.W + 1 + dx
 		tt.MoveTo(p)
 		tt.Frame()
 		current, found := tt.Find("api.example.com/projects")
-		if !rows.Valid() || !found || current.X != path.X || a.updates.revision.Peek() != rev {
+		if !rows.Valid() || !found || current.X != path.X || a.builds != rev {
 			t.Fatalf("at offset %v: path moved from %v to %v, original table valid: %v", dx, path, current, rows.Valid())
 		}
 	}

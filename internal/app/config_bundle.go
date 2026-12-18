@@ -659,7 +659,7 @@ func (a *app) readConfigImport(path string, data []byte) {
 // what this computer has.
 func (a *app) configImportDialog(t *ui.Theme) {
 	in := &a.configImport
-	open := bound(&in.open)
+	open := bindField(&in.open)
 	uikit.Modal(open, locales.ImportConfiguration(), func() {
 		// The dialog is made as it opens, so it shows the file just read.
 		b := in.bundle
@@ -695,9 +695,9 @@ func (a *app) configImportDialog(t *ui.Theme) {
 			})
 			uikit.DialogFooter().Children(func() {
 				cancel := uikit.SecondaryButton(locales.Cancel()).OnClick(act(func() { in.open = false }))
-				cancel.Disabled(see(func() bool { return in.importing }))
-				ui.Row().Disabled(see(func() bool { return in.importing || !chosen() })).Children(func() {
-					uikit.PrimaryButtonBusy(locales.Replace(), see(func() bool { return in.importing })).
+				cancel.Disabled(observeField(&in.importing).Get)
+				ui.Row().Disabled(derive(func() bool { return in.importing || !chosen() }).Get).Children(func() {
+					uikit.PrimaryButtonBusy(locales.Replace(), observeField(&in.importing).Get).
 						OnClick(act(func() {
 							var selected [3]bool
 							for i := range parts {

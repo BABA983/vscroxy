@@ -32,7 +32,7 @@ func TestAutoDialogsShowOneAtATimeInArrivalOrder(t *testing.T) {
 		}
 	}
 	tt := newTester(t, func() {
-		queue := seeing(func() string { return a.dialogs.front(candidates()) })
+		queue := derive(func() string { return a.dialogs.front(candidates()) })
 		ui.DynamicOn(queue.Get, func(id string) {
 			for _, d := range candidates() {
 				if d.id == id {

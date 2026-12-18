@@ -387,23 +387,23 @@ func (a *app) folderModal(t *ui.Theme) {
 		return locales.Collection()
 	}
 	title := func() string { return locales.KindPath(kind(), f.draft.Path) }
-	uikit.Modal(bound(&f.open), title, func() {
+	uikit.Modal(bindField(&f.open), title, func() {
 		uikit.DialogColumn(uikit.DialogLarge).Style(style.Height(func() float32 { return min(560, size.Get().Height-80) })).Children(func() {
 			uikit.DialogTitle(title())
 			uikit.Meta(locales.EveryRequestSavedUnderIt())
 			ui.Form(func() {
-				uikit.FormRow(locales.Name(), "", see(func() string { return f.problem }), func() {
-					uikit.InputState(bound(&f.name), see(func() bool { return f.problem != "" })).Label(locales.KindName(kind()))
+				uikit.FormRow(locales.Name(), "", observeField(&f.problem).Get, func() {
+					uikit.InputState(bindField(&f.name), observeValue(func() bool { return f.problem != "" }).Get).Label(locales.KindName(kind()))
 				})
 			})
 			uikit.Meta(locales.RenamingMovesItsRequestsFolders())
-			uikit.Tabs(bound(&f.tab), "", locales.Auth(), locales.Scripts(), locales.Variables(), locales.Description(), locales.RequestDefaults())
+			uikit.Tabs(bindField(&f.tab), "", locales.Auth(), locales.Scripts(), locales.Variables(), locales.Description(), locales.RequestDefaults())
 			ui.Column().Style(style.Grow(1), style.MinHeight(0), style.Gap(t.Space(uikit.SpaceM))).Children(func() {
 				// A tab holds its own fields, and the scripts one its own
 				// tab: the page is made anew as either changes, never while
 				// a field in it is typed in.
 				key := func() [2]int { return [2]int{f.tab, f.script} }
-				ui.DynamicOn(seeing(key).Get, func(key [2]int) {
+				ui.DynamicOn(derive(key).Get, func(key [2]int) {
 					switch key[0] {
 					case 0:
 						ui.ScrollView().Style(style.Grow(1), style.MinHeight(0), style.Gap(t.Space(uikit.SpaceM)), style.Padding(0, t.Space(uikit.SpaceXS))).Children(func() {
@@ -411,7 +411,7 @@ func (a *app) folderModal(t *ui.Theme) {
 						})
 						uikit.Meta(locales.RequestsWhoseAuthIsInherit())
 					case 1:
-						uikit.SubTabs(bound(&f.script), "Folder script", locales.PreRequest(), locales.PostResponse())
+						uikit.SubTabs(bindField(&f.script), "Folder script", locales.PreRequest(), locales.PostResponse())
 						uikit.Meta(locales.RunsBeforeTheRequestS())
 						if key[1] == 0 {
 							authoredText(&f.draft.Pre, &f.pre, &f.preFor, locales.PreRequestScriptOf(kind()), "JavaScript")
@@ -426,7 +426,7 @@ func (a *app) folderModal(t *ui.Theme) {
 						})
 						f.focus = ""
 					case 3:
-						uikit.TextArea(bound(&f.draft.Description), locales.Description()).Placeholder(locales.WhatTheseRequestsAreFor()).
+						uikit.TextArea(bindField(&f.draft.Description), locales.Description()).Placeholder(locales.WhatTheseRequestsAreFor()).
 							Style(style.Font(uikit.FontMono), style.Radius(uikit.RadiusControl), style.Grow(1), style.MinHeight(0))
 					case 4:
 						a.folderSettingsEditor(f, t)

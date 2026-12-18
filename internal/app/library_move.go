@@ -630,7 +630,7 @@ func (a *app) commitMoveTo() bool {
 // makes. A Select keeps the destination in the keyboard flow.
 func (a *app) moveToModal() {
 	m := &a.moveTo
-	open := bound(&m.open)
+	open := bindField(&m.open)
 	uikit.Modal(open, locales.MoveToEllipsis(), func() {
 		if !m.item.valid() {
 			return

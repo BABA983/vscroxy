@@ -154,9 +154,9 @@ func (a *app) breakTemplates(t *ui.Theme, valid bool) {
 	ui.Row().Style(s.Gap(t.Space(uikit.SpaceM)), s.Align(s.Center)).Children(func() {
 		// Naming a template is the one state with a text field, so the row is
 		// made anew as it starts and ends, never while the reader types.
-		ui.DynamicOn(seeing(func() bool { return a.bpSaving }).Get, func(saving bool) {
+		ui.DynamicOn(observeField(&a.bpSaving).Get, func(saving bool) {
 			if saving {
-				input := uikit.Input(bound(&a.bpName)).Placeholder(locales.TemplateName())
+				input := uikit.Input(bindField(&a.bpName)).Placeholder(locales.TemplateName())
 				input.Style(s.Width(uikit.WidthFieldWide)).Label(locales.TemplateName())
 				// Enter saves when the name and the paused message are valid.
 				input.OnSubmit(act(func() {
@@ -169,20 +169,21 @@ func (a *app) breakTemplates(t *ui.Theme, valid bool) {
 						a.saveBreakTemplate(name)
 					}
 				}))
-				save.Disabled(see(func() bool { return strings.TrimSpace(a.bpName) == "" || a.breakpointError() != "" }))
+				save.Disabled(derive(func() bool { return strings.TrimSpace(a.bpName) == "" || a.breakpointError() != "" }).Get)
 				uikit.CompactButton(locales.Cancel()).OnClick(act(func() { a.bpSaving = false }))
 				return
 			}
 			// A menu appears with the first template of the phase.
-			ui.DynamicOn(seeing(func() int { return len(mine()) }).Get, func(count int) {
+			ui.DynamicOn(derive(func() int { return len(mine()) }).Get, func(count int) {
 				if count > 0 {
 					uikit.Tip(uikit.MenuSelect(
-						see(func() string {
+						derive(func() string {
 							if a.bpTemplate != "" {
 								return locales.TemplateNamed(a.bpTemplate)
 							}
 							return locales.NoTemplate()
-						}),
+						}).Get,
+
 						func(m *ui.Menu) {
 							list := mine()
 							for _, o := range list {

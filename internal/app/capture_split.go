@@ -378,7 +378,7 @@ type groupHeaderKey struct{ focused, split bool }
 func (v *captureViews) groupHeader(t *ui.Theme, a *app, group int, view *captureView) {
 	// The row's face and what it offers follow which group has the focus,
 	// and whether the window is split at all.
-	ui.DynamicOn(seeing(func() groupHeaderKey {
+	ui.DynamicOn(derive(func() groupHeaderKey {
 		return groupHeaderKey{group == v.focusedGroup(), v.split}
 	}).Get, func(key groupHeaderKey) {
 		row := ui.Row().Style(style.Height(uikit.HeightControl), style.Gap(t.Space(uikit.SpaceS)), style.Padding(0, t.Space(uikit.SpaceM)),
@@ -388,7 +388,7 @@ func (v *captureViews) groupHeader(t *ui.Theme, a *app, group int, view *capture
 		}
 		row.Children(func() {
 			uikit.Caption(locales.CaptureGroup(group + 1)).Style(style.FontWeight(500))
-			uikit.Meta(see(func() string { return v.label(v.index(view)) })).Style(style.Grow(1), style.SingleLine(true))
+			uikit.Meta(derive(func() string { return v.label(v.index(view)) }).Get).Style(style.Grow(1), style.SingleLine(true))
 			if !key.focused {
 				uikit.LinkButton(locales.FocusCaptureGroup(group + 1)).OnClick(act(func() { v.focusCaptureGroup(a, group) }))
 			}
@@ -631,14 +631,14 @@ func (a *app) captureTableRegionFor(view *captureView) {
 	region.Children(func() {
 		// The bulk bar appears with the second chosen row and goes with it;
 		// Compare needs exactly two.
-		ui.Show(seeing(func() bool { return chosen.Len() > 1 && (!a.views.split || a.views.activeView() == view) }), func() {
+		ui.Show(derive(func() bool { return chosen.Len() > 1 && (!a.views.split || a.views.activeView() == view) }), func() {
 			ui.Row().Style(style.Height(uikit.HeightControl), style.Padding(0, t.Space(uikit.SpaceM)), style.Gap(t.Space(uikit.SpaceS)), style.Align(style.Center), style.Background(uikit.Colors(t).Muted)).Children(func() {
-				uikit.Small(see(func() string { return locales.SelectedCount(chosen.Len()) })).Style(style.FontWeight(600), style.Grow(1))
-				ui.Show(seeing(func() bool { return chosen.Len() == 2 }), func() {
-					uikit.CompactButton(selectionLabel(locales.Compare(), 2)).Disabled(see(func() bool { return !pick(a.actions(), "compare.two").enabled })).
+				uikit.Small(derive(func() string { return locales.SelectedCount(chosen.Len()) }).Get).Style(style.FontWeight(600), style.Grow(1))
+				ui.Show(derive(func() bool { return chosen.Len() == 2 }), func() {
+					uikit.CompactButton(selectionLabel(locales.Compare(), 2)).Disabled(derive(func() bool { return !pick(a.actions(), "compare.two").enabled }).Get).
 						OnClick(act(func() { a.runAction("compare.two") }))
 				})
-				copyButton := uikit.CompactButton(see(func() string { return selectionLabel(locales.Copy(), chosen.Len()) }))
+				copyButton := uikit.CompactButton(derive(func() string { return selectionLabel(locales.Copy(), chosen.Len()) }).Get)
 				uikit.PopoverMenuButton(copyButton, func(m *ui.Menu) {
 					if !a.views.split || a.views.activeView() == view {
 						actionMenu(m, a.captureCopyActions(a.selectedFlows()))
@@ -735,7 +735,7 @@ func (a *app) captureSplitView(available float32) {
 				a.guideBanner(c.Theme())
 				a.certificateBanner(c.Theme())
 			}
-			empty := see(func() bool { return len(view.visible) == 0 && !view.activity.active() })
+			empty := derive(func() bool { return len(view.visible) == 0 && !view.activity.active() }).Get
 			switch {
 			case a.inspectorDetached:
 				chrome(groupWidth)
@@ -781,7 +781,7 @@ func (a *app) captureSplitView(available float32) {
 			}
 		})
 	}
-	groups := a.panelSplit(bound(&a.workbench.captureGroupPercent), 50,
+	groups := a.panelSplit(bindField(&a.workbench.captureGroupPercent), 50,
 		func() { draw(0, views[0]) }, func() { draw(1, views[1]) }, false)
 	groups.Key("capture-groups").Style(style.Grow(1), style.Width(style.Fill), style.MinHeight(0))
 	v.restoreFocusedGroup(a)
@@ -792,13 +792,13 @@ func (a *app) captureSplitView(available float32) {
 func (a *app) compactCaptureDetail(view *captureView) {
 	c := ui.Current()
 	ui.Row().Style(style.Height(uikit.HeightControl), style.Padding(0, ui.Untrack(c.Theme).Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
-		uikit.Meta(see(func() string {
+		uikit.Meta(derive(func() string {
 			if view.picked < 0 || view.picked >= len(view.visible) || view.visible[view.picked] >= len(a.flows) {
 				return locales.NoRequestChosen()
 			}
 			f := &a.flows[view.visible[view.picked]]
 			return locales.ReadExchange(f.id) + " · " + f.method + " " + f.host + f.path
-		})).Style(style.SingleLine(true))
+		}).Get).Style(style.SingleLine(true))
 	})
 }
 

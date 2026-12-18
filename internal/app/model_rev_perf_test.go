@@ -14,25 +14,47 @@ func TestWorkspaceUpdateIsolation(t *testing.T) {
 	second := newTester(t, b.view, 1440, 900)
 	first.Frame()
 	second.Frame()
-	before := b.updates.revision.Peek()
+	before := b.builds
 	a.togglePin(a.flows[0])
 	first.Frame()
 	if _, ok := first.Find(locales.Pinned()); !ok {
 		t.Fatal("pin did not reach its window")
 	}
-	if b.updates.revision.Peek() != before {
+	if b.builds != before {
 		t.Fatal("pin published to the last window opened")
 	}
 	if n := len(a.mountedRows); n == 0 || n >= len(a.flows) {
 		t.Fatalf("mounted %d of %d retained rows", n, len(a.flows))
 	}
 	first.Close()
-	if len(a.mountedRows) != 0 || a.uiContext.Load() != nil || windowUpdates[testWindows[first]] != nil {
+	if len(a.mountedRows) != 0 || len(a.updates.fields) != 0 || a.uiContext.Load() != nil || windowUpdates[testWindows[first]] != nil {
 		t.Fatal("closing the first window retained row subscriptions or a posting target")
 	}
 	step(second)
-	if b.updates.revision.Peek() == before {
+	if b.builds == before {
 		t.Fatal("closing another workspace stopped updates")
+	}
+}
+
+func TestWorkerWakeupsCoalesceWithoutPollingOtherQueues(t *testing.T) {
+	a := workspaceApp()
+	tt := newTester(t, a.view, 1280, 800)
+	tt.Frame()
+	a.certificate.pending = make(chan certificateResult, 1)
+	a.certificate.checking = true
+	a.certificate.pending <- certificateResult{}
+	a.clientUI.result = make(chan clientSetupResult, 1)
+	a.clientUI.result <- clientSetupResult{action: "devices"}
+	step(tt)
+	if !a.certificate.checking || a.clientUI.androidLoaded {
+		t.Fatal("an unrelated action drained worker queues")
+	}
+	a.workerReady(clientSetupReady)
+	a.workerReady(certificateReady)
+	a.workerReady(clientSetupReady)
+	tt.Frame()
+	if a.certificate.checking || !a.clientUI.androidLoaded || a.readyWorkers.Load() != 0 {
+		t.Fatal("coalescing lost a queued result")
 	}
 }
 
@@ -44,10 +66,10 @@ func TestModelRevBudget(t *testing.T) {
 	}{
 		{"Idle", 0, 0, 0, 0, 16},
 		{"Paint", 0, 0, 0, 1500, 128},
-		{"Tick", 1, 240, 0, 150, 2000},
-		{"Append", 2, 1550, 1250, 1200, 17500},
-		{"Select", 2, 700, 250, 400, 8000},
-		{"Query", 1, 320, 100, 300, 8000},
+		{"Tick", 1, 30, 0, 150, 2000},
+		{"Append", 2, 900, 1250, 1200, 17500},
+		{"Select", 2, 300, 250, 400, 8000},
+		{"Query", 1, 90, 100, 300, 8000},
 	} {
 		t.Run(budget.name, func(t *testing.T) {
 			const rows = 1000
@@ -104,12 +126,12 @@ func TestModelRevBudget(t *testing.T) {
 			}
 			run() // Settle the first change before counting steady-state work.
 			const pairs = 10
-			before, rev := tt.Stats(), a.updates.revision.Peek()
+			before, rev := tt.Stats(), a.builds
 			// Stats include AllocsPerRun's extra warm-up pair; allocations don't.
 			allocs := testing.AllocsPerRun(pairs-1, run) / 2
 			after := tt.Stats()
 			const actions = 2 * pairs
-			ticks := int(a.updates.revision.Peek() - rev)
+			ticks := int(a.builds - rev)
 			bindings := after.Bindings - before.Bindings
 			made := after.Made - before.Made
 			painted := after.Painted - before.Painted

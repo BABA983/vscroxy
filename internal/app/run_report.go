@@ -21,7 +21,7 @@ func (r *collectionRunner) historyPicker() {
 		keys[i] = strconv.Itoa(i)
 	}
 	selected := ui.NewSignal(r.viewKey)
-	ui.Watch(see(func() string { return r.viewKey }), func(key, _ string) { selected.Set(key) })
+	ui.Watch(observeField(&r.viewKey).Get, func(key, _ string) { selected.Set(key) })
 	ui.Watch(selected.Get, func(key, _ string) {
 		if i, err := strconv.Atoi(key); !r.running && key != r.viewKey && err == nil && i >= 0 && i < len(r.history) {
 			r.showRun(i)
@@ -43,13 +43,13 @@ func (a *app) runReportView(t *ui.Theme) {
 		ui.Row().Style(style.Align(style.Center), style.Gap(t.Space(uikit.SpaceM))).Children(func() {
 			uikit.Heading(locales.RunReport())
 			ui.Box().Style(style.Grow(1), style.MinWidth(0)).Children(func() {
-				ui.DynamicOn(seeing(func() int { return len(r.history) }).Get, func(n int) {
+				ui.DynamicOn(observeValue(func() int { return len(r.history) }).Get, func(n int) {
 					if n > 0 {
-						ui.Show(see(func() bool { return !r.running }), r.historyPicker)
+						ui.Show(observeValue(func() bool { return !r.running }).Get, r.historyPicker)
 					}
 				})
 			})
-			ui.Row().Style(style.Gap(t.Space(uikit.SpaceM))).Disabled(see(func() bool { return r.running || len(r.history) == 0 })).Children(func() {
+			ui.Row().Style(style.Gap(t.Space(uikit.SpaceM))).Disabled(observeValue(func() bool { return r.running || len(r.history) == 0 }).Get).Children(func() {
 				uikit.Tip(uikit.SecondaryButton(locales.ExportHtml()), locales.RunnerExportScope()).OnClick(func() { a.exportRunReport(locales.ExportHtml(), "html", r.report.HTML) })
 				uikit.Tip(uikit.SecondaryButton(locales.ExportRunJSON()), locales.RunnerExportScope()).OnClick(func() { a.exportRunReport(locales.ExportRunJSON(), "json", r.report.JSON) })
 				uikit.Tip(uikit.SecondaryButton(locales.ExportRunJUnit()), locales.RunnerExportScope()).OnClick(func() { a.exportRunReport(locales.ExportRunJUnit(), "xml", r.report.JUnit) })
@@ -61,24 +61,26 @@ func (a *app) runReportView(t *ui.Theme) {
 				r.open = true
 			}))
 		})
-		ui.Show(see(func() bool { return r.running }), func() {
+		ui.Show(observeField(&r.running).Get, func() {
 			uikit.EmptyState(locales.RunningCollection(), locales.CompletedRequestsWillAppearHere(), nil)
 		}, func() {
 			tab := ui.NewSignal(0)
 			ui.Row().Style(style.Align(style.Center), style.Gap(t.Space(uikit.SpaceL))).Children(func() {
 				uikit.Tabs(tab, "", locales.Overview(), locales.ReportTrends(), locales.ReportPerformance(), locales.ReportManage())
-				ui.Show(see(func() bool {
+				ui.Show(derive(func() bool {
 					i, err := strconv.Atoi(r.viewKey)
 					return tab.Get() != 3 && err == nil && i >= 0 && i < len(r.history) && r.history[i].restored
-				}), func() { uikit.Meta(locales.ReportRestored()).Style(style.SingleLine(true), style.MinWidth(0)) })
+				}).Get,
+
+					func() { uikit.Meta(locales.ReportRestored()).Style(style.SingleLine(true), style.MinWidth(0)) })
 			})
-			ui.DynamicOn(seeing(func() int { return len(r.history) }).Get, func(_ int) {
+			ui.DynamicOn(observeValue(func() int { return len(r.history) }).Get, func(_ int) {
 				ui.DynamicOn(tab.Get, func(section int) {
 					if section == 3 {
 						a.manageReports(t, tab)
 						return
 					}
-					ui.DynamicOn(seeing(func() string { return r.viewKey }).Get, func(_ string) {
+					ui.DynamicOn(observeField(&r.viewKey).Get, func(_ string) {
 						if section == 1 {
 							r.reportTrends(t)
 							return
@@ -124,7 +126,7 @@ func (a *app) manageReports(t *ui.Theme, tab *ui.Signal[int]) {
 	ui.Row().Style(style.Align(style.Center), style.Gap(t.Space(uikit.SpaceM))).Children(func() {
 		uikit.BodyStrong(locales.ReportKeep())
 		uikit.Select(limit, []string{"5", "10", "20", "50"}).Label(locales.ReportKeep()).Style(style.Width(3 * uikit.HeightRow))
-		uikit.PrimaryButton(locales.Apply()).Disabled(see(func() bool { return limit.Get() == strconv.Itoa(cmp.Or(r.reportLimit, defaultPastRuns)) })).OnClick(func() {
+		uikit.PrimaryButton(locales.Apply()).Disabled(derive(func() bool { return limit.Get() == strconv.Itoa(cmp.Or(r.reportLimit, defaultPastRuns)) }).Get).OnClick(func() {
 			keep, _ := strconv.Atoi(limit.Get())
 			remove := max(0, n-keep)
 			change(locales.ReportTrim(remove), 0, remove, keep)
@@ -144,7 +146,7 @@ func (a *app) manageReports(t *ui.Theme, tab *ui.Signal[int]) {
 	ui.ScrollView().Style(style.Grow(1), style.MinHeight(0)).ScrollbarStyle(uikit.OverlayScrollbar(t)).Children(func() {
 		for i, run := range slices.Backward(r.history) {
 			ui.Row().Style(style.Align(style.Center), style.Gap(t.Space(uikit.SpaceL)), style.Padding(t.Space(uikit.SpaceM)), style.BorderColor(uikit.P.Border), style.BorderWidth(0, 0, uikit.HairlineWidth, 0)).Children(func() {
-				ui.Show(see(func() bool { return r.viewKey == strconv.Itoa(i) }), func() { uikit.Badge(locales.Current(), uikit.P.Primary) })
+				ui.Show(derive(func() bool { return r.viewKey == strconv.Itoa(i) }).Get, func() { uikit.Badge(locales.Current(), uikit.P.Primary) })
 				uikit.Body(run.label).Style(style.Grow(1), style.MinWidth(0), style.SingleLine(true))
 				uikit.Meta(reportTime(run.report.DurationMillis))
 				uikit.CompactButton(locales.Open()).OnClick(act(func() { r.showRun(i); r.picked = 0; tab.Set(0) }))

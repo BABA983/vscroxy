@@ -23,14 +23,14 @@ func (a *app) restorePanelLayout(v settings) {
 // its space changes, so neither the editor nor the log list loses its place.
 func (a *app) panelHost(workspace func()) {
 	b := &a.bottom
-	a.workbench.leftSize = uikit.NewDragSize(bound(&a.sidebarWidth))
-	b.panelSize = uikit.NewDragSize(bound(&b.height))
+	a.workbench.leftSize = uikit.NewDragSize(bindField(&a.sidebarWidth))
+	b.panelSize = uikit.NewDragSize(bindField(&b.height))
 	host := ui.Column().Style(s.Grow(1), s.Width(s.Fill), s.MinHeight(0), s.Overflow(s.Clip))
 	size := host.Size()
 	b.room = func() float32 { return size.Get().Height }
 	b.active = ui.NewSignal[*panelSeam](nil)
 	host.Children(func() {
-		ui.Row().Disabled(see(func() bool { return b.maximized && a.panelWide() })).DimDisabled(false).
+		ui.Row().Disabled(derive(func() bool { return b.maximized && a.panelWide() }).Get).DimDisabled(false).
 			Style(s.Grow(1), s.Width(s.Fill), s.MinHeight(0), s.Overflow(s.Clip)).Children(workspace)
 		a.panelSpace(true)
 		a.bottomPanelView()
@@ -53,12 +53,12 @@ func (a *app) panelWide() bool {
 }
 
 func (a *app) panelSpace(wide bool) {
-	ui.Box().Style(s.NoShrink(true), s.Height(see(func() float32 {
+	ui.Box().Style(s.NoShrink(true), s.Height(derive(func() float32 {
 		if !a.bottom.open || a.panelWide() != wide {
 			return 0
 		}
 		return a.normalPanelHeight()
-	})))
+	}).Get))
 }
 
 func (a *app) panelLeft() float32 {
@@ -100,16 +100,16 @@ func (a *app) togglePanelSize() {
 }
 
 func (a *app) panelLayoutActions() {
-	ui.DynamicOn(see(func() bool { return a.bottom.wide }), func(wide bool) {
+	ui.DynamicOn(observeValue(func() bool { return a.bottom.wide }).Get, func(wide bool) {
 		name, icon := locales.WideBottomPanel(), lucide.UnfoldHorizontal()
 		if wide {
 			name, icon = locales.CenterBottomPanel(), lucide.FoldHorizontal()
 		}
-		uikit.RowIconButton(name, name, icon).KeepFocus().Hidden(see(func() bool {
+		uikit.RowIconButton(name, name, icon).KeepFocus().Hidden(derive(func() bool {
 			return a.contentWidth() < 2*uikit.WidthWide || !a.sidebarShown() && !a.rightSidebarShown()
-		})).OnClick(act(func() { a.bottom.wide = !wide }))
+		}).Get).OnClick(act(func() { a.bottom.wide = !wide }))
 	})
-	ui.DynamicOn(see(func() bool { return a.bottom.maximized }), func(full bool) {
+	ui.DynamicOn(observeValue(func() bool { return a.bottom.maximized }).Get, func(full bool) {
 		name, icon := locales.MaximizeBottomPanel(), lucide.Maximize2()
 		if full {
 			name, icon = locales.RestoreBottomPanel(), lucide.Minimize2()
@@ -178,7 +178,7 @@ func (a *app) panelGrip() {
 	var height float32
 	var move func(float32)
 	grip := ui.Box().Key("panel-grip").Focusable().KeepFocus().Role(ui.RoleSplitter).Label(locales.ResizeBottomPanel()).Style(
-		s.Position(s.Absolute), s.Left(see(func() float32 { return max(0, a.panelLeft()-sidebarGrip/2) })), s.Right(see(func() float32 { return max(0, a.panelRight()-sidebarGrip/2) })), s.Bottom(see(func() float32 { return a.panelHeight() - sidebarGrip/2 })),
+		s.Position(s.Absolute), s.Left(derive(func() float32 { return max(0, a.panelLeft()-sidebarGrip/2) }).Get), s.Right(derive(func() float32 { return max(0, a.panelRight()-sidebarGrip/2) }).Get), s.Bottom(derive(func() float32 { return a.panelHeight() - sidebarGrip/2 }).Get),
 		s.Height(sidebarGrip), s.Cursor(s.CursorResizeNS), s.When(func() bool { return b.active.Get() != nil }, s.Cursor(s.CursorMove)))
 	pick := func(x float32) {
 		for _, seam := range b.seams {

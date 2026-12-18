@@ -310,7 +310,7 @@ func (a *app) launchClient(what, success string, bundle bool, f func(clientsetup
 			err:     err,
 			warning: errors.Join(warning, launch.warning),
 		}
-		a.invalidate()
+		a.workerReady(clientSetupReady)
 	})
 }
 
@@ -401,7 +401,7 @@ func (a *app) loadAndroidDevices() {
 	go guarded(func() {
 		devices, err := clientsetup.AndroidDevices()
 		results <- clientSetupResult{action: "devices", devices: devices, err: err}
-		a.invalidate()
+		a.workerReady(clientSetupReady)
 	})
 }
 
@@ -481,7 +481,7 @@ func (a *app) applyAndroidProxy() {
 			previous: previous,
 			port:     port,
 		}
-		a.invalidate()
+		a.workerReady(clientSetupReady)
 	})
 }
 
@@ -540,7 +540,7 @@ func (a *app) clearAndroidProxy() {
 			warning: warning,
 			serial:  serial,
 		}
-		a.invalidate()
+		a.workerReady(clientSetupReady)
 	})
 }
 
@@ -590,7 +590,7 @@ func (a *app) pushAndroidCA() {
 			command: commandString(command),
 			err:     err,
 		}
-		a.invalidate()
+		a.workerReady(clientSetupReady)
 	})
 }
 
@@ -631,7 +631,7 @@ func (a *app) installAndroidSystemCA() {
 			err:     err,
 			serial:  serial,
 		}
-		a.invalidate()
+		a.workerReady(clientSetupReady)
 	})
 }
 
@@ -654,7 +654,7 @@ func (a *app) installSimulatorCA() {
 			command: commandString(command),
 			err:     err,
 		}
-		a.invalidate()
+		a.workerReady(clientSetupReady)
 	})
 }
 
@@ -686,7 +686,7 @@ func (a *app) importJavaCA() {
 			command: clientsetup.JoinCommands(commands, runtime.GOOS == "windows"),
 			err:     err,
 		}
-		a.invalidate()
+		a.workerReady(clientSetupReady)
 	})
 }
 

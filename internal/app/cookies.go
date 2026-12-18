@@ -965,10 +965,10 @@ func (a *app) clearCookieJar() {
 // otherwise show.
 func (a *app) cookieUndoRow(t *ui.Theme) {
 	m := &a.cookieUI
-	ui.Show(seeing(func() bool { return m.undo != nil }), func() {
+	ui.Show(observeValue(func() bool { return m.undo != nil }), func() {
 		pending := m.undo
 		uikit.TextActionRow(uikit.SpaceS, func() ui.Element {
-			return uikit.Caption(see(func() string { return locales.DeletedCookiesForDomain(pending.domain) }))
+			return uikit.Caption(derive(func() string { return locales.DeletedCookiesForDomain(pending.domain) }).Get)
 		}, func() {
 			uikit.LinkButton(locales.Undo()).OnClick(act(a.undoCookieDomain))
 		}).Style(style.Padding(t.Space(uikit.SpaceS), t.Space(uikit.SpaceL)), style.Radius(uikit.RadiusInner), style.Background(uikit.P.Window), style.BorderWidth(uikit.HairlineWidth), style.BorderColor(uikit.P.Border))
@@ -978,7 +978,7 @@ func (a *app) cookieUndoRow(t *ui.Theme) {
 func (a *app) cookiesModal(t *ui.Theme) {
 	c := ui.Current()
 	m := &a.cookieUI
-	open := bound(&m.open)
+	open := bindField(&m.open)
 	// A closed dialog keeps neither the question nor the deletion it could
 	// take back.
 	ui.Watch(open.Get, func(open, _ bool) {
@@ -998,38 +998,38 @@ func (a *app) cookiesModal(t *ui.Theme) {
 				}
 			})
 			uikit.Checkbox(keep, locales.KeepCookiesAfterQuitting())
-			uikit.Hint(see(func() string {
+			uikit.Hint(derive(func() string {
 				if a.cookiePersistence {
 					return locales.CookiesPersistentSaved()
 				}
 				return locales.CookiesInMemory()
-			}))
-			ui.Show(seeing(func() bool { return a.requestCookies().problemText() != "" }), func() {
-				uikit.ErrorText(see(func() string { return locales.CookieFileUnavailable(a.requestCookies().problemText()) }))
+			}).Get)
+			ui.Show(derive(func() bool { return a.requestCookies().problemText() != "" }), func() {
+				uikit.ErrorText(derive(func() string { return locales.CookieFileUnavailable(a.requestCookies().problemText()) }).Get)
 			})
-			uikit.InputActionRow(bound(&m.domainText), func(in *ui.TextInputElement) {
+			uikit.InputActionRow(bindField(&m.domainText), func(in *ui.TextInputElement) {
 				in.Placeholder(locales.TypeADomainName()).Label(locales.Domain()).
 					AutoFocus().
 					OnChange(act(func() { m.domainProblem = "" }))
 			}, func() {
-				uikit.LinkButton(locales.AddDomain(), plusIcon).Disabled(see(func() bool { return strings.TrimSpace(m.domainText) == "" })).OnClick(act(a.addCookieDomain))
+				uikit.LinkButton(locales.AddDomain(), plusIcon).Disabled(derive(func() bool { return strings.TrimSpace(m.domainText) == "" }).Get).OnClick(act(a.addCookieDomain))
 			})
-			ui.Show(seeing(func() bool { return m.domainProblem != "" }), func() {
-				uikit.ErrorText(see(func() string { return m.domainProblem }))
+			ui.Show(observeValue(func() bool { return m.domainProblem != "" }), func() {
+				uikit.ErrorText(observeField(&m.domainProblem).Get)
 			})
 			a.cookieEditForm(t)
 			a.cookieUndoRow(t)
-			ui.DynamicOn(seeing(func() string { return a.cookieListKey() }).Get, func(string) {
+			ui.DynamicOn(derive(func() string { return a.cookieListKey() }).Get, func(string) {
 				items := a.requestCookies().snapshot()
 				groups := visibleCookieGroups(a.cookieGroups(items), m.domainText)
-				ui.Show(seeing(func() bool { return len(groups) == 0 }), func() {
+				ui.Show(observeValue(func() bool { return len(groups) == 0 }), func() {
 					ui.Column().Style(style.Grow(1), style.MinHeight(0)).Children(func() {
-						ui.Show(seeing(func() bool { return strings.TrimSpace(m.domainText) != "" }), func() {
+						ui.Show(derive(func() bool { return strings.TrimSpace(m.domainText) != "" }), func() {
 							uikit.EmptyState(locales.NoMatchingDomains(), locales.NoDomainsMatch(strings.TrimSpace(m.domainText)), nil)
 						}, func() {
 							// The form already is the way to add one: a second Add
 							// cookie below it would replace what is being typed.
-							ui.Show(seeing(func() bool { return !m.editing }), func() {
+							ui.Show(observeValue(func() bool { return !m.editing }), func() {
 								uikit.EmptyState(locales.NoCookiesYet(), locales.NoCookiesYetHint(), func() {
 									uikit.PrimaryButton(locales.AddCookie()).OnClick(act(func() {
 										a.startCookieAdd(a.cookieDialogHost())
@@ -1068,7 +1068,7 @@ func (a *app) cookiesModal(t *ui.Theme) {
 				})
 			})
 			uikit.DialogFooter().Children(func() {
-				ui.Row().Style(style.NoShrink(true)).Disabled(see(func() bool { return len(a.requestCookies().snapshot()) == 0 })).Children(func() {
+				ui.Row().Style(style.NoShrink(true)).Disabled(derive(func() bool { return len(a.requestCookies().snapshot()) == 0 }).Get).Children(func() {
 					uikit.SecondaryButton(locales.ClearAllCookies()).OnClick(act(func() {
 						m.confirm = true
 					}))
@@ -1080,7 +1080,7 @@ func (a *app) cookiesModal(t *ui.Theme) {
 			})
 		})
 	})
-	confirm := bound(&m.confirm)
+	confirm := bindField(&m.confirm)
 	uikit.ConfirmDialog(confirm, func() uikit.ConfirmOptions {
 		return uikit.ConfirmOptions{
 			Title:         locales.ClearAllCookiesQuestion(),
@@ -1119,7 +1119,7 @@ func (a *app) cookieListKey() string {
 // Set-Cookie line and the actions that keep or drop it.
 func (a *app) cookieEditForm(t *ui.Theme) {
 	m := &a.cookieUI
-	ui.Show(seeing(func() bool { return m.editing }), func() {
+	ui.Show(observeField(&m.editing), func() {
 		showDomain := m.editKey == "" && m.editDomain == ""
 		ui.Column().Style(style.Width(style.Fill), style.Gap(t.Space(uikit.SpaceM)), style.Padding(t.Space(uikit.SpaceM), t.Space(uikit.SpaceL)), style.Radius(uikit.RadiusCard), style.Background(uikit.P.Window), style.BorderWidth(uikit.HairlineWidth), style.BorderColor(uikit.P.Border)).Children(func() {
 			title := locales.EditCookie()
@@ -1128,19 +1128,19 @@ func (a *app) cookieEditForm(t *ui.Theme) {
 			}
 			ui.Row().Style(style.Width(style.Fill), style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
 				uikit.BodyStrong(title).Style(style.Grow(1))
-				ui.Show(seeing(func() bool { return m.editDomain != "" }), func() {
-					uikit.Meta(see(func() string { return m.editDomain })).Style(style.SingleLine(true))
+				ui.Show(observeValue(func() bool { return m.editDomain != "" }), func() {
+					uikit.Meta(observeField(&m.editDomain).Get).Style(style.SingleLine(true))
 				})
 			})
 			if showDomain {
-				uikit.FormRow(locales.CookieDomain(), "", see(func() string { return m.editDomainProblem }), func() {
-					uikit.Input(bound(&m.editDomain)).Placeholder(locales.TypeADomainName()).Label(locales.CookieDomain()).
+				uikit.FormRow(locales.CookieDomain(), "", observeField(&m.editDomainProblem).Get, func() {
+					uikit.Input(bindField(&m.editDomain)).Placeholder(locales.TypeADomainName()).Label(locales.CookieDomain()).
 						AutoFocus().
 						OnChange(act(func() { m.editDomainProblem = "" }))
 				})
 			}
-			uikit.FormRow(locales.SetCookieLine(), "", see(func() string { return m.problem }), func() {
-				area := uikit.TextArea(bound(&m.draft), locales.SetCookieLine()).
+			uikit.FormRow(locales.SetCookieLine(), "", observeField(&m.problem).Get, func() {
+				area := uikit.TextArea(bindField(&m.draft), locales.SetCookieLine()).
 					Style(style.Height(64), style.Font(uikit.FontMono), style.Radius(uikit.RadiusControl)).
 					OnChange(act(func() { m.problem = "" }))
 				if !showDomain {
@@ -1149,12 +1149,12 @@ func (a *app) cookieEditForm(t *ui.Theme) {
 			})
 			uikit.Hint(locales.CookieLineHint())
 			ui.Row().Style(style.Width(style.Fill), style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
-				ui.Show(seeing(func() bool { return m.editKey != "" }), func() {
+				ui.Show(observeValue(func() bool { return m.editKey != "" }), func() {
 					uikit.SecondaryButton(locales.Delete()).OnClick(act(a.deleteEditedCookie))
 				})
 				ui.Spacer()
 				uikit.SecondaryButton(locales.Cancel()).OnClick(act(a.cancelCookieEdit))
-				ui.Row().Style(style.NoShrink(true)).Disabled(see(func() bool { return strings.TrimSpace(m.draft) == "" })).Children(func() {
+				ui.Row().Style(style.NoShrink(true)).Disabled(derive(func() bool { return strings.TrimSpace(m.draft) == "" }).Get).Children(func() {
 					uikit.PrimaryButton(locales.Save()).OnClick(act(a.saveCookieDraft))
 				})
 			})

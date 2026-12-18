@@ -151,7 +151,7 @@ func (a *app) startMCP(d *requestDocument, plan request.MCPPlan) {
 	u := d.mcpState()
 	r := d.value().Request
 	in, vars := a.sendContext(r), a.activeVars()
-	u.session = openMCPSession(plan, r, in, vars, a.invalidate)
+	u.session = openMCPSession(plan, r, in, vars, func() { a.workerReady(mcpReady) })
 	u.fuzzyGen++
 	u.problem, u.query, u.readerKey, u.reader, u.selected = "", "", "", nil, 0
 	u.argsEditor, u.argsFor, u.schemaReader, u.schemaFor = nil, "", nil, ""
@@ -257,7 +257,7 @@ func mcpSchemaValue(property map[string]any) any {
 // mcpVariableInput is variableInput with a placeholder, which the input must
 // take before its field face wraps it.
 func (a *app) mcpVariableInput(key string, value *string, placeholder, label, collection string) ui.Element {
-	in := uikit.InputControl(bound(value)).Placeholder(placeholder)
+	in := uikit.InputControl(bindField(value)).Placeholder(placeholder)
 	el := in.Label(label)
 	a.attachVariables(in, key, value, label, collection, false, nil)
 	return uikit.FieldFace(el)
@@ -270,23 +270,25 @@ func (a *app) mcpEditor(t *ui.Theme, d *requestDocument) {
 		protocolTabRow(&u.tab, locales.McpEditorTabPrefix(), []string{
 			locales.Connection(), locales.Tools(), locales.Resources(), locales.Prompts(), locales.RequestHeadersLabel(), locales.Auth(),
 		}, width)
-		ui.Show(see(func() bool { return u.problem != "" }), func() {
-			uikit.ErrorText(see(func() string { return u.problem })).Style(style.MaxHeight(55), style.Padding(0, t.Space(uikit.SpaceL)))
+		ui.Show(observeValue(func() bool { return u.problem != "" }).Get, func() {
+			uikit.ErrorText(observeField(&u.problem).Get).Style(style.MaxHeight(55), style.Padding(0, t.Space(uikit.SpaceL)))
 		})
-		ui.Show(see(func() bool {
+		ui.Show(derive(func() bool {
 			if u.session == nil {
 				return false
 			}
 			snapshot := u.session.snapshot()
 			return snapshot.catalogNotice != "" && !snapshot.busy
-		}), func() {
-			ui.Row().Style(style.Padding(0, t.Space(uikit.SpaceL)), style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
-				uikit.Meta(see(func() string { return u.session.snapshot().catalogNotice })).Style(style.Grow(1), style.SingleLine(true))
-				a.actionButton("request.mcp-refresh", locales.Refresh())
+		}).Get,
+
+			func() {
+				ui.Row().Style(style.Padding(0, t.Space(uikit.SpaceL)), style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
+					uikit.Meta(derive(func() string { return u.session.snapshot().catalogNotice }).Get).Style(style.Grow(1), style.SingleLine(true))
+					a.actionButton("request.mcp-refresh", locales.Refresh())
+				})
 			})
-		})
 		ui.Column().Style(style.Grow(1), style.MinHeight(0), style.Padding(t.Space(uikit.SpaceM), t.Space(uikit.SpaceL)), style.Gap(t.Space(uikit.SpaceM))).Children(func() {
-			ui.DynamicOn(seeing(func() int { return u.tab }).Get, func(tab int) {
+			ui.DynamicOn(observeField(&u.tab).Get, func(tab int) {
 				s := u.session.snapshot()
 				switch tab {
 				case mcpTabConnection:
@@ -302,13 +304,13 @@ func (a *app) mcpEditor(t *ui.Theme, d *requestDocument) {
 						uikit.Hint(locales.StdioMcpServersReceiveCredentials())
 						return
 					}
-					ui.Column().Style(style.Width(style.Fill), style.Height(style.Fill)).Disabled(see(func() bool { return d.composeWaiting })).Children(func() { a.headerEditor(d, t) })
+					ui.Column().Style(style.Width(style.Fill), style.Height(style.Fill)).Disabled(observeField(&d.composeWaiting).Get).Children(func() { a.headerEditor(d, t) })
 				case mcpTabAuth:
 					if d.mcpConfig.Transport == request.MCPTransportStdio {
 						uikit.Hint(locales.StdioMcpServersReceiveCredentials2())
 						return
 					}
-					ui.Column().Style(style.Width(style.Fill), style.Height(style.Fill)).Disabled(see(func() bool { return d.composeWaiting })).Children(func() { a.authEditor(d, t) })
+					ui.Column().Style(style.Width(style.Fill), style.Height(style.Fill)).Disabled(observeField(&d.composeWaiting).Get).Children(func() { a.authEditor(d, t) })
 				}
 			})
 		})
@@ -316,7 +318,7 @@ func (a *app) mcpEditor(t *ui.Theme, d *requestDocument) {
 }
 
 func (a *app) mcpConnectionEditor(t *ui.Theme, d *requestDocument, u *mcpDocument) {
-	transport := bound(&d.mcpConfig.Transport)
+	transport := bindField(&d.mcpConfig.Transport)
 	timeout := ui.NewSignal(strconv.Itoa(a.mcpEffectiveTimeout(d)))
 	ui.Watch(timeout.Get, func(value, before string) {
 		if value == before {
@@ -333,7 +335,7 @@ func (a *app) mcpConnectionEditor(t *ui.Theme, d *requestDocument, u *mcpDocumen
 		d.mcpConfig.ProtocolVersion = value
 		changed()
 	})
-	ui.ScrollView().Style(style.Grow(1), style.MinHeight(0), style.Gap(t.Space(uikit.SpaceM)), style.Padding(0, t.Space(uikit.SpaceXS))).Disabled(see(func() bool { return d.composeWaiting })).Children(func() {
+	ui.ScrollView().Style(style.Grow(1), style.MinHeight(0), style.Gap(t.Space(uikit.SpaceM)), style.Padding(0, t.Space(uikit.SpaceXS))).Disabled(observeField(&d.composeWaiting).Get).Children(func() {
 		ui.Row().Style(style.Gap(t.Space(uikit.SpaceM)), style.Wrap(true), style.Align(style.Center)).Children(func() {
 			uikit.Select(transport, []string{request.MCPTransportStreamableHTTP, request.MCPTransportSSE, request.MCPTransportStdio}).
 				Label(locales.McpTransport()).Style(style.Width(190))
@@ -342,7 +344,7 @@ func (a *app) mcpConnectionEditor(t *ui.Theme, d *requestDocument, u *mcpDocumen
 		})
 		uikit.Tip(uikit.Select(version, []string{"auto", "2025-06-18", "2025-11-25", "2026-07-28"}).Label(locales.McpProtocolVersion()).Style(style.Width(180)),
 			locales.AutoNegotiatesTheLatestVersion())
-		ui.DynamicOn(seeing(func() bool { return d.mcpConfig.Transport == request.MCPTransportStdio }).Get, func(stdio bool) {
+		ui.DynamicOn(observeValue(func() bool { return d.mcpConfig.Transport == request.MCPTransportStdio }).Get, func(stdio bool) {
 			if stdio {
 				a.mcpVariableInput("mcp-command", &d.mcpConfig.Command, "/path/to/mcp-server", locales.Command(), d.composeCollection).
 					Style(style.Font(uikit.FontMono))
@@ -369,18 +371,20 @@ func (a *app) mcpConnectionEditor(t *ui.Theme, d *requestDocument, u *mcpDocumen
 				uikit.Switch(verify).Label(locales.VerifyTlsCertificate())
 				uikit.Meta(locales.SystemRootsPlusSettingsCertificates()).Style(style.Grow(1), style.SingleLine(true))
 			})
-			ui.Show(see(func() bool {
+			ui.Show(derive(func() bool {
 				return !a.inheritance(d.composeCollection).InheritSettings(d.settings).Verifies()
-			}), func() {
-				ui.Row().Style(style.Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceM)), style.Gap(t.Space(uikit.SpaceM)), style.Radius(uikit.RadiusControl), style.Background(uikit.P.Warning.Alpha(0.12)), style.Align(style.Start)).Children(func() {
-					ui.Icon(warningIcon).Style(style.Width(uikit.IconInline), style.Height(uikit.IconInline), style.TextColor(uikit.P.Warning))
-					uikit.Caption(locales.CertificateVerificationIsOffThis2()).Style(style.TextColor(uikit.P.Warning), style.Grow(1))
+			}).Get,
+
+				func() {
+					ui.Row().Style(style.Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceM)), style.Gap(t.Space(uikit.SpaceM)), style.Radius(uikit.RadiusControl), style.Background(uikit.P.Warning.Alpha(0.12)), style.Align(style.Start)).Children(func() {
+						ui.Icon(warningIcon).Style(style.Width(uikit.IconInline), style.Height(uikit.IconInline), style.TextColor(uikit.P.Warning))
+						uikit.Caption(locales.CertificateVerificationIsOffThis2()).Style(style.TextColor(uikit.P.Warning), style.Grow(1))
+					})
 				})
-			})
-			ui.Show(see(func() bool { return u.session.snapshot().connected }), func() {
-				uikit.Meta(see(func() string {
+			ui.Show(derive(func() bool { return u.session.snapshot().connected }).Get, func() {
+				uikit.Meta(derive(func() string {
 					return locales.ConnectedTo(u.session.snapshot().connection.Endpoint)
-				})).Style(style.Padding(0, t.Space(uikit.SpaceXS)), style.SingleLine(true))
+				}).Get).Style(style.Padding(0, t.Space(uikit.SpaceXS)), style.SingleLine(true))
 			})
 		})
 		uikit.Hint(locales.McpDocumentsDoNotRun())
@@ -418,10 +422,10 @@ func mcpToolNames(tools []request.MCPTool) []string {
 }
 
 func (a *app) mcpToolsEditor(t *ui.Theme, d *requestDocument, u *mcpDocument, s mcpSnapshot) {
-	toolName := bound(&d.mcpConfig.Tool)
+	toolName := bindField(&d.mcpConfig.Tool)
 	ui.Row().Style(style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
-		uikit.Combobox(toolName, see(func() []string { return mcpToolNames(u.session.snapshot().tools) })).Placeholder(locales.ChooseATool()).Label(locales.McpTool()).
-			Style(style.Grow(1), style.MinWidth(0)).Disabled(see(func() bool { return d.composeWaiting }))
+		uikit.Combobox(toolName, collectionValues(func() []string { return mcpToolNames(u.session.snapshot().tools) })).Placeholder(locales.ChooseATool()).Label(locales.McpTool()).
+			Style(style.Grow(1), style.MinWidth(0)).Disabled(observeField(&d.composeWaiting).Get)
 		a.primaryActionButton("request.mcp-call", locales.CallTool())
 	})
 	type toolShape struct {
@@ -429,7 +433,7 @@ func (a *app) mcpToolsEditor(t *ui.Theme, d *requestDocument, u *mcpDocument, s 
 		tab   int
 		tools int
 	}
-	ui.DynamicOn(seeing(func() toolShape {
+	ui.DynamicOn(derive(func() toolShape {
 		return toolShape{name: d.mcpConfig.Tool, tab: u.toolTab, tools: len(u.session.snapshot().tools)}
 	}).Get, func(shape toolShape) {
 		tool := mcpToolByName(u.session.snapshot().tools, shape.name)
@@ -442,7 +446,7 @@ func (a *app) mcpToolsEditor(t *ui.Theme, d *requestDocument, u *mcpDocument, s 
 		if tool.Annotations != "" && tool.Annotations != "null" {
 			uikit.Tip(uikit.Meta(tool.Annotations).Style(style.SingleLine(true)), locales.ToolAnnotations())
 		}
-		tab := bound(&u.toolTab)
+		tab := bindField(&u.toolTab)
 		ui.Row().Style(style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
 			uikit.SubTabs(tab, "MCP tool", locales.Arguments(), locales.InputSchema())
 			ui.Spacer()
@@ -509,16 +513,16 @@ type resourceShape struct {
 }
 
 func (a *app) mcpResourcesEditor(t *ui.Theme, d *requestDocument, u *mcpDocument) {
-	uri := bound(&d.mcpConfig.ResourceURI)
+	uri := bindField(&d.mcpConfig.ResourceURI)
 	ui.Row().Style(style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
-		uikit.Combobox(uri, see(func() []string {
+		uikit.Combobox(uri, collectionValues(func() []string {
 			snapshot := u.session.snapshot()
 			return mcpResourceOptions(snapshot.resources, snapshot.templates)
 		})).Placeholder("memo://welcome").Label(locales.McpResourceUri()).
-			Style(style.Font(uikit.FontMono), style.Grow(1), style.MinWidth(0)).Disabled(see(func() bool { return d.composeWaiting }))
+			Style(style.Font(uikit.FontMono), style.Grow(1), style.MinWidth(0)).Disabled(observeField(&d.composeWaiting).Get)
 		a.actionButton("request.mcp-read", locales.ReadResource())
 	})
-	ui.DynamicOn(seeing(func() resourceShape {
+	ui.DynamicOn(derive(func() resourceShape {
 		return resourceShape{uri: d.mcpConfig.ResourceURI, count: len(u.session.snapshot().resources) + len(u.session.snapshot().templates)}
 	}).Get, func(shape resourceShape) {
 		uri := shape.uri
@@ -564,13 +568,13 @@ type promptShape struct {
 }
 
 func (a *app) mcpPromptsEditor(t *ui.Theme, d *requestDocument, u *mcpDocument) {
-	promptName := bound(&d.mcpConfig.Prompt)
+	promptName := bindField(&d.mcpConfig.Prompt)
 	ui.Row().Style(style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
-		uikit.Combobox(promptName, see(func() []string { return mcpPromptNames(u.session.snapshot().prompts) })).Placeholder(locales.ChooseAPrompt()).Label(locales.McpPrompt()).
-			Style(style.Grow(1), style.MinWidth(0)).Disabled(see(func() bool { return d.composeWaiting }))
+		uikit.Combobox(promptName, collectionValues(func() []string { return mcpPromptNames(u.session.snapshot().prompts) })).Placeholder(locales.ChooseAPrompt()).Label(locales.McpPrompt()).
+			Style(style.Grow(1), style.MinWidth(0)).Disabled(observeField(&d.composeWaiting).Get)
 		a.actionButton("request.mcp-prompt", locales.GetPrompt())
 	})
-	ui.DynamicOn(seeing(func() promptShape {
+	ui.DynamicOn(derive(func() promptShape {
 		return promptShape{name: d.mcpConfig.Prompt, count: len(u.session.snapshot().prompts)}
 	}).Get, func(shape promptShape) {
 		name := shape.name
@@ -604,14 +608,14 @@ func (a *app) mcpPromptsEditor(t *ui.Theme, d *requestDocument, u *mcpDocument) 
 
 func (a *app) mcpResponse(t *ui.Theme, d *requestDocument) {
 	u := d.mcpState()
-	tab := bound(&u.responseTab)
+	tab := bindField(&u.responseTab)
 	ui.Column().Style(style.Width(style.Fill), style.Height(style.Fill)).Children(func() {
 		ui.Row().Style(style.Height(uikit.HeightTabs), style.Padding(0, t.Space(uikit.SpaceL)), style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
 			uikit.Tabs(tab, "MCP response", locales.Timeline(), locales.Result(), locales.CatalogTab(), locales.Session()).Style(style.Grow(1))
-			ui.Show(see(func() bool { return u.session != nil && u.session.snapshot().busy }), func() {
+			ui.Show(derive(func() bool { return u.session != nil && u.session.snapshot().busy }).Get, func() {
 				a.actionButton("request.mcp-cancel", locales.CancelRequest())
 			})
-			uikit.Meta(see(func() string {
+			uikit.Meta(derive(func() string {
 				if u.session == nil {
 					return stateLabel("Not connected")
 				}
@@ -624,21 +628,21 @@ func (a *app) mcpResponse(t *ui.Theme, d *requestDocument) {
 					state += " · " + s.progress
 				}
 				return state
-			})).Style(style.SingleLine(true))
+			}).Get).Style(style.SingleLine(true))
 		})
-		ui.Show(seeing(func() bool { return u.session != nil }), func() {
-			ui.Show(see(func() bool { return u.problem != "" }), func() {
-				uikit.ErrorText(see(func() string { return u.problem })).Style(style.MaxHeight(55), style.Padding(0, t.Space(uikit.SpaceL)))
+		ui.Show(observeValue(func() bool { return u.session != nil }), func() {
+			ui.Show(observeValue(func() bool { return u.problem != "" }).Get, func() {
+				uikit.ErrorText(observeField(&u.problem).Get).Style(style.MaxHeight(55), style.Padding(0, t.Space(uikit.SpaceL)))
 			})
-			ui.Show(see(func() bool { return u.session != nil && u.session.snapshot().problem != "" }), func() {
-				uikit.ErrorText(see(func() string {
+			ui.Show(derive(func() bool { return u.session != nil && u.session.snapshot().problem != "" }).Get, func() {
+				uikit.ErrorText(derive(func() string {
 					if u.session == nil {
 						return ""
 					}
 					return u.session.snapshot().problem
-				})).Style(style.MaxHeight(55), style.Padding(0, t.Space(uikit.SpaceL)))
+				}).Get).Style(style.MaxHeight(55), style.Padding(0, t.Space(uikit.SpaceL)))
 			})
-			ui.DynamicOn(seeing(func() int { return u.responseTab }).Get, func(view int) {
+			ui.DynamicOn(observeField(&u.responseTab).Get, func(view int) {
 				if u.session == nil {
 					return
 				}
@@ -662,7 +666,7 @@ func (a *app) mcpResponse(t *ui.Theme, d *requestDocument) {
 
 func (a *app) mcpTimeline(t *ui.Theme, u *mcpDocument, s mcpSnapshot) {
 	c := ui.Current()
-	query := bound(&u.query)
+	query := bindField(&u.query)
 	ui.Watch(query.Get, func(value, before string) {
 		if value != before {
 			changed()
@@ -670,13 +674,13 @@ func (a *app) mcpTimeline(t *ui.Theme, u *mcpDocument, s mcpSnapshot) {
 	})
 	ui.Row().Style(style.Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceL)), style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
 		uikit.Input(query).Placeholder(locales.SearchKindNameOrPayload()).Label(locales.SearchMcpTimeline()).Style(style.Grow(1), style.MinWidth(0))
-		uikit.Meta(see(func() string {
+		uikit.Meta(derive(func() string {
 			if u.session == nil {
 				return ""
 			}
 			snapshot := u.session.snapshot()
 			return locales.RetainedPreview2(len(snapshot.events), snapshot.evicted)
-		})).Style(style.SingleLine(true))
+		}).Get).Style(style.SingleLine(true))
 	})
 	// The timeline is read again on every tick; the list and the detail are
 	// made anew only when the events or the query change.
@@ -686,7 +690,7 @@ func (a *app) mcpTimeline(t *ui.Theme, u *mcpDocument, s mcpSnapshot) {
 		evicted    int
 		query      string
 	}
-	shape := seeing(func() timelineShape {
+	shape := derive(func() timelineShape {
 		timeline := timelineShape{generation: int(u.fuzzyGen), query: u.query}
 		if u.session != nil {
 			snapshot := u.session.snapshot()
@@ -694,6 +698,7 @@ func (a *app) mcpTimeline(t *ui.Theme, u *mcpDocument, s mcpSnapshot) {
 		}
 		return timeline
 	})
+
 	ui.DynamicOn(shape.Get, func(shape timelineShape) {
 		if u.session == nil {
 			return
@@ -715,7 +720,7 @@ func (a *app) mcpTimeline(t *ui.Theme, u *mcpDocument, s mcpSnapshot) {
 			u.selected = value
 			changed()
 		})
-		uikit.Split(bound(&u.split), func() {
+		uikit.Split(bindField(&u.split), func() {
 			uikit.DataListIndexed(len(events), func(i int) {
 				event := events[i]
 				ui.Column().Style(style.Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceM))).Children(func() {
@@ -754,10 +759,11 @@ func (a *app) mcpTimeline(t *ui.Theme, u *mcpDocument, s mcpSnapshot) {
 }
 
 func (a *app) mcpResult(t *ui.Theme, u *mcpDocument, s mcpSnapshot) {
-	shape := seeing(func() resultShape {
+	shape := derive(func() resultShape {
 		s := u.session.snapshot()
 		return resultShape{key: fmt.Sprint(s.resultSeq), decoded: len(u.resultBmp) + len(u.resultErr)}
 	})
+
 	ui.DynamicOn(shape.Get, func(shape resultShape) {
 		s := u.session.snapshot()
 		result := s.result
@@ -766,8 +772,8 @@ func (a *app) mcpResult(t *ui.Theme, u *mcpDocument, s mcpSnapshot) {
 			return
 		}
 		a.startMCPImageDecode(u, result, shape.key)
-		ui.Show(see(func() bool { return u.session.snapshot().progress != "" }), func() {
-			uikit.Meta(see(func() string { return u.session.snapshot().progress })).Style(style.Padding(0, t.Space(uikit.SpaceL)), style.SingleLine(true))
+		ui.Show(derive(func() bool { return u.session.snapshot().progress != "" }).Get, func() {
+			uikit.Meta(derive(func() string { return u.session.snapshot().progress }).Get).Style(style.Padding(0, t.Space(uikit.SpaceL)), style.SingleLine(true))
 		})
 		ui.Row().Style(style.Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceL)), style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
 			uikit.Body(result.Kind+" · "+cmp.Or(result.Title, "result")).Style(style.Grow(1), style.SingleLine(true))
@@ -855,10 +861,11 @@ func (a *app) mcpCatalog(t *ui.Theme, d *requestDocument, u *mcpDocument, s mcpS
 		tab                                  int
 		tools, resources, templates, prompts int
 	}
-	shape := seeing(func() catalogShape {
+	shape := derive(func() catalogShape {
 		s := u.session.snapshot()
 		return catalogShape{tab: u.tab, tools: len(s.tools), resources: len(s.resources), templates: len(s.templates), prompts: len(s.prompts)}
 	})
+
 	ui.DynamicOn(shape.Get, func(shape catalogShape) {
 		s := u.session.snapshot()
 		// The request's own Tools/Resources/Prompts tab is the one navigation:
@@ -986,10 +993,11 @@ func (a *app) mcpSessionPane(t *ui.Theme, u *mcpDocument, s mcpSnapshot) {
 		capabilities                  int
 		state                         string
 	}
-	shape := seeing(func() sessionShape {
+	shape := derive(func() sessionShape {
 		s := u.session.snapshot()
 		return sessionShape{server: s.server.Name, version: s.server.Version, instructions: s.server.Instructions, capabilities: len(s.server.Capabilities), state: s.state}
 	})
+
 	ui.DynamicOn(shape.Get, func(shape sessionShape) {
 		s := u.session.snapshot()
 		info := s.connection
@@ -1075,7 +1083,7 @@ func (a *app) startMCPImageDecode(u *mcpDocument, result *request.MCPResult, key
 			}
 		}
 		job.answers <- decoded
-		a.invalidate()
+		a.workerReady(mcpReady)
 	})
 }
 

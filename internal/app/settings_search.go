@@ -176,7 +176,7 @@ func (a *app) settingsSearchBar(t *ui.Theme) {
 func (a *app) settingsSearchField() {
 	// The field is the app's own search field, not a text field with a
 	// magnifier beside it: Settings is one more list to find something in.
-	field, input := uikit.SearchFieldInput(bound(&a.settingsQuery), locales.SettingsSearchLabel(), locales.SettingsSearchPlaceholder(), false)
+	field, input := uikit.SearchFieldInput(bindField(&a.settingsQuery), locales.SettingsSearchLabel(), locales.SettingsSearchPlaceholder(), false)
 	field.Style(s.Grow(1), s.MinWidth(240))
 	input.Ref(&a.settingsSearchHandle)
 	// Escape clears a query; on an empty field it is left to the window, so
@@ -202,14 +202,42 @@ func (a *app) settingsSearchField() {
 	uikit.Tip(field, locales.SettingsSearchHint())
 	// A command asks for the focus with a token: each token is one focus,
 	// and zero leaves the focus where it is.
-	ui.Watch(see(func() uint64 { return a.settingsFocusSearch }), func(v, prev uint64) {
+	ui.Watch(observeField(&a.settingsFocusSearch).Get, func(v, prev uint64) {
 		if v != prev && v != 0 {
 			input.Focus()
 		}
 	})
-	ui.Show(see(func() bool { return a.settingsQuery != "" }), func() {
+	ui.Show(observeValue(func() bool { return a.settingsQuery != "" }).Get, func() {
 		uikit.SecondaryButton(locales.Clear()).KeepFocus().OnClick(act(func() { a.settingsQuery = "" }))
 	})
+}
+
+type settingsSearchInputs struct {
+	query, locale            string
+	modified                 []bool
+	rules, scripts, profiles []string
+}
+
+func (a *app) settingsSearchInputs() settingsSearchInputs {
+	in := settingsSearchInputs{query: a.settingsQuery, locale: i18n.Locale(), modified: make([]bool, len(settingSpecs()))}
+	for i, spec := range settingSpecs() {
+		in.modified[i] = spec.modified(a)
+	}
+	if _, modifiedOnly := settingsSearchQuery(in.query); !modifiedOnly {
+		for _, r := range a.rules {
+			in.rules = append(in.rules, r.Name)
+		}
+		in.scripts = a.searchScriptNames()
+		for _, p := range a.profiles.set.Profiles {
+			in.profiles = append(in.profiles, p.Name)
+		}
+	}
+	return in
+}
+
+func sameSettingsSearchInputs(x, y settingsSearchInputs) bool {
+	return x.query == y.query && x.locale == y.locale && slices.Equal(x.modified, y.modified) &&
+		slices.Equal(x.rules, y.rules) && slices.Equal(x.scripts, y.scripts) && slices.Equal(x.profiles, y.profiles)
 }
 
 // settingsSearchResults draws ranked hits grouped by Settings section. The
@@ -218,13 +246,14 @@ func (a *app) settingsSearchField() {
 // are one focus group: Down in the search field enters them, the arrows move
 // among them, and Enter reveals the setting, as a click does.
 func (a *app) settingsSearchResults(t *ui.Theme) {
+	inputs := projection(a.settingsSearchInputs, sameSettingsSearchInputs)
 	ui.Dynamic(func() {
-		currentUpdates().revision.Get()
-		_, modifiedOnly := settingsSearchQuery(a.settingsQuery)
-		hits := settingsFind(a, a.settingsQuery)
+		query := inputs.Get().query
+		_, modifiedOnly := settingsSearchQuery(query)
+		hits := settingsFind(a, query)
 		var tools []toolSearchHit
 		if !modifiedOnly {
-			tools = a.toolSearch(a.settingsQuery)
+			tools = a.toolSearch(query)
 		}
 		if modifiedOnly {
 			uikit.Hint(locales.SettingsModifiedCount(len(hits))).Style(s.Padding(0, t.Space(uikit.SpaceXL)))
@@ -233,7 +262,7 @@ func (a *app) settingsSearchResults(t *ui.Theme) {
 				return
 			}
 		} else if len(hits) == 0 && len(tools) == 0 {
-			uikit.Hint(locales.SettingsSearchNoMatches(a.settingsQuery)).Style(s.Padding(t.Space(uikit.SpaceM), t.Space(uikit.SpaceXL)))
+			uikit.Hint(locales.SettingsSearchNoMatches(query)).Style(s.Padding(t.Space(uikit.SpaceM), t.Space(uikit.SpaceXL)))
 			return
 		}
 		first := true
@@ -258,7 +287,7 @@ func (a *app) settingsSearchResults(t *ui.Theme) {
 	})
 	// The first row exists now, so the keyboard can move into the results on
 	// the frame the field's Down asked for it.
-	ui.Watch(see(func() bool { return a.settingsFocusResults }), func(v, _ bool) {
+	ui.Watch(observeField(&a.settingsFocusResults).Get, func(v, _ bool) {
 		if !v {
 			return
 		}
@@ -345,6 +374,12 @@ type toolSearchHit struct {
 	open            func()
 }
 
+func (a *app) searchScriptNames() []string {
+	a.scripts.mu.RLock()
+	defer a.scripts.mu.RUnlock()
+	return slices.Sorted(maps.Keys(a.scripts.texts))
+}
+
 // toolSearch ranks the tools' pages and the named things on them for the
 // Settings search, best first.
 func (a *app) toolSearch(input string) []toolSearchHit {
@@ -367,13 +402,13 @@ func (a *app) toolSearch(input string) []toolSearchHit {
 	for i, r := range a.rules {
 		add("rule:"+strconv.Itoa(i), r.Name, locales.Rules(), func() {
 			a.chooseSettingsCategory("rules")
-			a.editRule(i, r)
+			// A rule's contents can change without changing its search row.
+			if i < len(a.rules) {
+				a.editRule(i, a.rules[i])
+			}
 		})
 	}
-	a.scripts.mu.RLock()
-	names := slices.Sorted(maps.Keys(a.scripts.texts))
-	a.scripts.mu.RUnlock()
-	for _, name := range names {
+	for _, name := range a.searchScriptNames() {
 		add("script:"+name, name, locales.Scripts(), func() {
 			a.chooseSettingsCategory("scripts")
 			a.openScript(name)

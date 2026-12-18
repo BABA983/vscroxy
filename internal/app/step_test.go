@@ -15,7 +15,7 @@ func newTester(t testing.TB, view func(), width, height float32) *ui.Tester {
 	var c *ui.Context
 	tt := ui.NewTester(func() {
 		c = ui.Current()
-		new(workspaceUpdates).mount()
+		new(workspaceUpdates).mount(nil)
 		view()
 	}, width, height)
 	testWindows[tt] = c

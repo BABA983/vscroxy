@@ -75,7 +75,7 @@ type completionItem struct {
 // variableInput is uikit.Input with {{}} highlighting, a hover preview and
 // completion. key names the field for the one open completion.
 func (a *app) variableInput(key string, value *string, label, collection string) ui.Element {
-	in := uikit.InputControl(bound(value))
+	in := uikit.InputControl(bindField(value))
 	a.attachVariables(in, key, value, label, collection, false, nil)
 	return uikit.FieldFace(in.Label(label))
 }
@@ -83,14 +83,14 @@ func (a *app) variableInput(key string, value *string, label, collection string)
 // variablePasswordInput is variableInput for a field that hides its text. The
 // hover preview masks every value, not only credential-like names.
 func (a *app) variablePasswordInput(key string, value *string, label, collection string) ui.Element {
-	in := uikit.InputControl(bound(value)).Password(true)
+	in := uikit.InputControl(bindField(value)).Password(true)
 	a.attachVariables(in, key, value, label, collection, true, nil)
 	return uikit.FieldFace(in.Label(label))
 }
 
 // variableTextArea is ui.TextArea with the same variable help.
 func (a *app) variableTextArea(key string, value *string, label, collection string) ui.Element {
-	in := uikit.TextArea(bound(value), label)
+	in := uikit.TextArea(bindField(value), label)
 	a.attachVariablesArea(in, value, label, collection, false)
 	return in.Element
 }
@@ -99,7 +99,7 @@ func (a *app) variableTextArea(key string, value *string, label, collection stri
 // Params, Headers and form tables. mask hides every hover value. A header
 // cell passes its header completion as the last argument.
 func (a *app) variableGridInput(key string, value *string, placeholder, label, collection string, mask, mono bool, headers ...headerCompletion) ui.Element {
-	in := uikit.GridInput(bound(value)).Placeholder(placeholder)
+	in := uikit.GridInput(bindField(value)).Placeholder(placeholder)
 	if mono {
 		in.Style(s.Font(uikit.FontMono))
 	}
@@ -124,7 +124,7 @@ func (a *app) attachVariables(in *ui.TextInputElement, key string, value *string
 	// The field's value reaches the model on the tick after the edit, when
 	// bound writes it back: sync again then, as the URL bar does, so the
 	// completion sees the text the user typed rather than the one before it.
-	ui.Watch(see(func() string { return *value }), func(v, prev string) {
+	ui.Watch(observeValue(func() string { return *value }).Get, func(v, prev string) {
 		if v == prev || !in.Focused() {
 			return
 		}
@@ -140,7 +140,7 @@ func (a *app) attachVariables(in *ui.TextInputElement, key string, value *string
 			a.varsComplete.open, a.varsComplete.dismissed = false, ""
 		}
 	}))
-	valueNow := see(func() string { return *value })
+	valueNow := observeValue(func() string { return *value }).Get
 	// The text reaches the model after the input's own change, so the
 	// completion follows the value on the tick rather than the change.
 	ui.Watch(valueNow, func(_, _ string) { a.syncVariableCompletion(in, key, value, header) })
@@ -158,7 +158,7 @@ func (a *app) attachVariablesArea(in *ui.TextAreaElement, value *string, label, 
 	a.bindVariableInput(value, &variableInput{element: in.Element,
 		selectRange: func(start, end int) { in.SetTextSelection(start, end) },
 		replace:     func(start, end int, text string) { in.ReplaceText(start, end, text) }})
-	a.fieldMarks(func(r func() []ui.TextRange) { in.TextRanges(r) }, in.Element, see(func() string { return *value }), func() string { return collection }, mask)
+	a.fieldMarks(func(r func() []ui.TextRange) { in.TextRanges(r) }, in.Element, observeValue(func() string { return *value }).Get, func() string { return collection }, mask)
 }
 
 // variableTipBody lists the field's references, each with its resolved value
@@ -354,7 +354,7 @@ func (a *app) variablePopover(anchor *ui.TextInputElement, key string, value *st
 	// field's empty panel would sit above it and take the press meant for
 	// its rows.
 	open := ui.NewSignal(a.varsComplete.open && a.varsComplete.field == key)
-	ui.Watch(see(func() bool { return a.varsComplete.open && a.varsComplete.field == key }), func(v, _ bool) {
+	ui.Watch(observeValue(func() bool { return a.varsComplete.open && a.varsComplete.field == key }).Get, func(v, _ bool) {
 		if open.Peek() != v {
 			open.Set(v)
 		}
@@ -366,17 +366,17 @@ func (a *app) variablePopover(anchor *ui.TextInputElement, key string, value *st
 		}
 	})
 	ui.PopoverBase(anchor.Element, open, func(panel ui.Element) {
-		surface := uikit.PopoverPanel(panel).Style(s.Width(320), s.Padding(t.Space(uikit.SpaceXS)), s.Height(see(func() float32 {
+		surface := uikit.PopoverPanel(panel).Style(s.Width(320), s.Padding(t.Space(uikit.SpaceXS)), s.Height(derive(func() float32 {
 			items, _ := a.completionItems(value, set, header)
 			return min(float32(len(items))*uikit.HeightControl, 300)
-		})))
+		}).Get))
 		if header != nil {
 			// A grid's cell gives the focus away on a press: keep it while the
 			// press is on the field's own completion row.
 			surface.KeepFocus()
 		}
 		ui.ScrollView().Style(s.Height(s.Fill)).Children(func() {
-			ui.For(see(func() []completionItem {
+			ui.For(collectionValues(func() []completionItem {
 				items, _ := a.completionItems(value, set, header)
 				return items
 			}), func(item completionItem) string { return item.text }, func(item completionItem) {
@@ -389,11 +389,13 @@ func (a *app) variablePopover(anchor *ui.TextInputElement, key string, value *st
 					// primary fill: a suggestion list is a menu, and a solid
 					// ink row reads as a pressed button.
 					s.Hover(s.Background(uikit.P.MutedHover)),
-					s.When(see(func() bool {
+					s.When(derive(func() bool {
 						items, _ := a.completionItems(value, set, header)
 						at := slices.IndexFunc(items, func(candidate completionItem) bool { return candidate.text == item.text })
 						return at >= 0 && at == a.varsComplete.selected
-					}), s.Background(uikit.P.Accent)))
+					}).Get,
+
+						s.Background(uikit.P.Accent)))
 				row.Children(func() {
 					uikit.DataBody(item.text).Style(s.TextColor(s.Palette.Text))
 					if item.detail != "" {

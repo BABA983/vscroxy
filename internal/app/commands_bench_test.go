@@ -4,13 +4,12 @@ import "testing"
 
 // BenchmarkActionsInFrame measures the command work one UI frame asks for:
 // the palette, the native menu state, buttons and the shortcut dispatcher all
-// need the active commands. Each iteration is one frame; a.builds is the
-// app's existing view-pass counter and is what invalidates the frame's cache.
+// need the active commands. Invalidate the cache between iterations.
 func BenchmarkActionsInFrame(b *testing.B) {
 	a := workspaceApp()
 	all := []string{"request.send", "request.save", "capture.stop", "capture.start", "app.palette"}
 	for b.Loop() {
-		a.builds++
+		a.updates.publish()
 		_ = a.pickActions(all...)
 		for _, x := range a.actions() {
 			if x.enabled && x.shortcut.key != 0 {

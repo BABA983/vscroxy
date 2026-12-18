@@ -4,7 +4,20 @@ import (
 	"testing"
 
 	"github.com/baba983/vscroxy/internal/capture"
+	"github.com/baba983/vscroxy/internal/rules"
 )
+
+func TestRulePreviewSnapshotOwnsMutableConditions(t *testing.T) {
+	a := workspaceApp()
+	a.rules = []capture.Rule{{Apps: []string{"app"}, When: []rules.HeaderCondition{{Name: "X-Test"}}, Network: &capture.Throttle{FailurePercent: 25}}}
+	saved := a.previewRulesSnapshot()
+	a.rules[0].Apps[0] = "other"
+	a.rules[0].When[0].Name = "X-Other"
+	a.rules[0].Network.FailurePercent = 100
+	if saved[0].Apps[0] != "app" || saved[0].When[0].Name != "X-Test" || saved[0].Network.FailurePercent != 25 {
+		t.Fatal("in-place rule edits changed the previous preview inputs")
+	}
+}
 
 func TestRuleListGroupsNestedFolders(t *testing.T) {
 	a := workspaceApp()

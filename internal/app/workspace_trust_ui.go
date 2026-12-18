@@ -12,10 +12,10 @@ import (
 func (a *app) trustListCard(title string, paths func() []string, empty string) ui.Element {
 	return uikit.SettingsCard(title, func() {
 		uikit.SettingsCardBlock("", "", func() {
-			ui.Show(see(func() bool { return len(paths()) == 0 }), func() {
+			ui.Show(derive(func() bool { return len(paths()) == 0 }).Get, func() {
 				uikit.Hint(empty)
 			}, func() {
-				ui.For(see(paths), func(dir string) string { return dir }, func(dir string) {
+				ui.For(collectionValues(paths), func(dir string) string { return dir }, func(dir string) {
 					// One row per decision; a long path wraps instead of pushing
 					// the revoke action out of the panel.
 					ui.Row().Style(s.Width(s.Fill), s.Gap(uikit.Scaled(uikit.SpaceM)), s.Wrap(true), s.Align(s.Center)).Children(func() {
@@ -34,7 +34,7 @@ func (a *app) trustListCard(title string, paths func() []string, empty string) u
 func (a *app) workspaceTrustModal(t *ui.Theme) {
 	c := ui.Current()
 	height := c.Size()
-	uikit.Modal(bound(&a.trustManageOpen), locales.WorkspaceTrust(), func() {
+	uikit.Modal(bindField(&a.trustManageOpen), locales.WorkspaceTrust(), func() {
 		trusted, untrusted := a.trustLists()
 		// The list is short until many projects have been decided; give the
 		// dialog the room its rows need instead of a tall empty panel.

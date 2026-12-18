@@ -167,7 +167,7 @@ func requestSnippetText(method, rawURL, body, bodyFile string, source http.Heade
 }
 
 func (a *app) harCopyModal() {
-	ui.Show(see(func() bool { return len(a.pendingHARCopy) != 0 }), func() {
+	ui.Show(observeValue(func() bool { return len(a.pendingHARCopy) != 0 }).Get, func() {
 		flows := a.pendingHARCopy
 		uikit.ConfirmDialog(ui.NewSignal(true), func() uikit.ConfirmOptions {
 			return uikit.ConfirmOptions{

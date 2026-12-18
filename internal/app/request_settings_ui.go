@@ -29,7 +29,7 @@ func (a *app) transferSettings(d *requestDocument) request.Settings {
 func (a *app) requestDocsEditor(d *requestDocument, t *ui.Theme) {
 	ui.Column().Style(style.Grow(1), style.MinHeight(0), style.Gap(t.Space(uikit.SpaceM))).Children(func() {
 		uikit.Meta(locales.MarkdownShownInTheCollection())
-		uikit.TextArea(bound(&d.description),
+		uikit.TextArea(bindField(&d.description),
 			locales.RequestDescription()).Placeholder(locales.WhatThisRequestDoesIts()).
 			Style(style.Font(uikit.FontMono), style.Radius(uikit.RadiusControl), style.Grow(1), style.MinHeight(0))
 		uikit.Meta(locales.SavedWithTheRequestAnd())
@@ -121,7 +121,7 @@ func (a *app) requestSettingsEditor(d *requestDocument, t *ui.Theme) {
 		d.timeoutText, d.maxRedirectsText = strconv.Itoa(int(d.timeout)), strconv.Itoa(int(d.maxRedirects))
 	}
 	ui.ScrollView().Style(style.Grow(1), style.MinHeight(0), style.Width(style.Fill), style.Gap(t.Space(uikit.SpaceL)), style.Padding(t.Space(uikit.SpaceM), t.Space(uikit.SpaceL)), style.PaddingEnd(uikit.ScrollbarInset(t)+t.Space(uikit.SpaceM))).Children(func() {
-		ui.DynamicOn(see(func() string { return a.requestSettingsKey(d) }), func(string) {
+		ui.DynamicOn(derive(func() string { return a.requestSettingsKey(d) }).Get, func(string) {
 			effective := a.inheritance(d.composeCollection).InheritSettings(d.settings)
 			if a.isWebSocket(d) {
 				uikit.Hint(locales.WebsocketSendsUseTheirOwn())
@@ -162,7 +162,7 @@ func (a *app) requestSettingsEditor(d *requestDocument, t *ui.Theme) {
 			if effective.Follows() {
 				settingRow(locales.MaximumRedirects(), locales.HttpSHops(), func() {
 					numberText(&d.maxRedirectsText, d.maxRedirects)
-					text, value := bound(&d.maxRedirectsText), bound(&d.maxRedirects)
+					text, value := bindField(&d.maxRedirectsText), bindField(&d.maxRedirects)
 					uikit.NumberField(text, value, 1, 50, 1, locales.Hops(), locales.MaximumRedirects(), "", func() {
 						limit := int(value.Peek())
 						d.settings.MaxRedirects = &limit
@@ -181,7 +181,7 @@ func (a *app) requestSettingsEditor(d *requestDocument, t *ui.Theme) {
 			}, defaultFor(func(s request.Settings) bool { return s.CipherSuites != nil }, func() { d.settings.CipherSuites = nil }))
 			settingRow(locales.Timeout(), locales.Seconds0WaitsWithNo(), func() {
 				numberText(&d.timeoutText, d.timeout)
-				text, value := bound(&d.timeoutText), bound(&d.timeout)
+				text, value := bindField(&d.timeoutText), bindField(&d.timeout)
 				uikit.NumberField(text, value, 0, 3600, 1, "s", locales.RequestTimeoutInSeconds(), "", func() {
 					seconds := int(value.Peek())
 					d.settings.TimeoutSeconds = &seconds
@@ -444,7 +444,7 @@ func (a *app) folderSettingsEditor(f *folderEditor, t *ui.Theme) {
 	}
 	ui.ScrollView().Style(style.Grow(1), style.MinHeight(0), style.Gap(t.Space(uikit.SpaceL)), style.Padding(t.Space(uikit.SpaceM), t.Space(uikit.SpaceL)), style.PaddingEnd(uikit.ScrollbarInset(t)+t.Space(uikit.SpaceM))).Children(func() {
 		uikit.Meta(locales.RequestsUnderItInheritThese())
-		ui.DynamicOn(see(func() string { return settingsKey(f.settings) }), func(string) {
+		ui.DynamicOn(derive(func() string { return settingsKey(f.settings) }).Get, func(string) {
 			effective := ancestors.InheritSettings(f.settings)
 			settingRow(locales.HttpVersion(), locales.HttpVersionAutoHint(), func() {
 				choice := ui.NewSignal(httpVersionChoice(effective.HTTPVersion))
@@ -497,7 +497,7 @@ func (a *app) folderSettingsEditor(f *folderEditor, t *ui.Theme) {
 			if effective.Follows() {
 				settingRow(locales.MaximumRedirects(), locales.HttpSHops(), func() {
 					numberText(&f.maxRedirectsText, f.maxRedirects)
-					text, value := bound(&f.maxRedirectsText), bound(&f.maxRedirects)
+					text, value := bindField(&f.maxRedirectsText), bindField(&f.maxRedirects)
 					uikit.NumberField(text, value, 1, 50, 1, locales.Hops(), locales.FolderMaximumRedirects(), "", func() {
 						limit := int(value.Peek())
 						f.settings.MaxRedirects = &limit
@@ -516,7 +516,7 @@ func (a *app) folderSettingsEditor(f *folderEditor, t *ui.Theme) {
 			}, defaultFor(func(s request.Settings) bool { return s.CipherSuites != nil }, func() { f.settings.CipherSuites = nil }))
 			settingRow(locales.Timeout(), locales.Seconds0WaitsWithNo(), func() {
 				numberText(&f.timeoutText, f.timeout)
-				text, value := bound(&f.timeoutText), bound(&f.timeout)
+				text, value := bindField(&f.timeoutText), bindField(&f.timeout)
 				uikit.NumberField(text, value, 0, 3600, 1, "s", locales.FolderTimeoutInSeconds(), "", func() {
 					seconds := int(value.Peek())
 					f.settings.TimeoutSeconds = &seconds

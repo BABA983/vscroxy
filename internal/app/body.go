@@ -857,7 +857,7 @@ func (a *app) bodySideView(f flow, side int) {
 		flow, side, mode int
 		notice           string
 	}
-	ui.DynamicOn(seeing(func() bodyPaneKey {
+	ui.DynamicOn(derive(func() bodyPaneKey {
 		return bodyPaneKey{f.id, side, a.bodyMode[side], a.bodyNotice[side]}
 	}).Get, func(key bodyPaneKey) {
 		a.bodySide(f, side)
@@ -960,12 +960,12 @@ func (a *app) bodySide(f flow, side int) {
 	case bodyModeHex:
 		placeholder := locales.FilterHexRows()
 		ui.Row().Style(s.Width(s.Fill), s.Padding(0, t.Space(uikit.SpaceL), t.Space(uikit.SpaceM))).Children(func() {
-			uikit.PaneSearchField(bound(&a.bodyQuery[side]), locales.SearchBody(), placeholder, false).Style(s.Grow(1), s.MinWidth(0))
+			uikit.PaneSearchField(bindField(&a.bodyQuery[side]), locales.SearchBody(), placeholder, false).Style(s.Grow(1), s.MinWidth(0))
 		})
-		ui.DynamicOn(see(func() string { return a.bodyQuery[side] }), func(string) { a.hexBody(body, side) })
+		ui.DynamicOn(derive(func() string { return a.bodyQuery[side] }).Get, func(string) { a.hexBody(body, side) })
 	case bodyModeJSON:
 		reader := a.jsonReaderFor(side, key, shown, f.contentType(side == 0))
-		ui.DynamicOn(see(func() bool { return reader.ready }), func(ready bool) {
+		ui.DynamicOn(observeField(&reader.ready).Get, func(ready bool) {
 			if !ready {
 				a.prettyBody(&a.jsonCrumbs[side], key, shown, side, reader)
 				return
@@ -1202,14 +1202,14 @@ func (a *app) bodyFindBar(bar ui.Element, find *editor.FindBar, side int) {
 		})
 		// The error follows the query as it is typed: the finder's invalid
 		// flag changes with it, and the message is read only while it is set.
-		ui.Show(seeing(func() bool { return find.Invalid().Get() }), func() {
-			uikit.ErrorText(see(func() string {
+		ui.Show(derive(func() bool { return find.Invalid().Get() }), func() {
+			uikit.ErrorText(derive(func() string {
 				find.Invalid().Get()
 				if err := find.Err(); err != nil {
 					return err.Error()
 				}
 				return ""
-			})).Style(s.Shrink(1))
+			}).Get).Style(s.Shrink(1))
 		}, func() {})
 	})
 }
@@ -1272,7 +1272,7 @@ func (a *app) mergedBody(f flow, body string, side int) {
 }
 
 func (a *app) jsonTreeToolbar(t *ui.Theme, side int) {
-	query := bound(&a.bodyQuery[side])
+	query := bindField(&a.bodyQuery[side])
 	field, input := uikit.PaneSearchFieldInput(query, locales.SearchBody(), locales.FilterJSONPaths(), false)
 	field.Style(s.Grow(1), s.MinWidth(0))
 	ui.Show(func() bool { return query.Get() != "" }, func() {
@@ -1300,7 +1300,7 @@ func (a *app) jsonTreeToolbar(t *ui.Theme, side int) {
 
 func (a *app) jsonBody(t *ui.Theme, side int) {
 	theme := uikit.EditorTheme(t)
-	panel := bound(&a.jsonReader[side].queryOpen)
+	panel := bindField(&a.jsonReader[side].queryOpen)
 	bar := ui.Row().Style(s.Padding(0, t.Space(uikit.SpaceL), t.Space(uikit.SpaceXS)), s.Align(s.Center), s.Gap(t.Space(uikit.SpaceXS)))
 	size := a.workbench.layoutSize(bar.Size())
 	narrow := func() bool { return cmp.Or(size.Get().Width, a.paneWidth()) < 620 }
@@ -1322,21 +1322,23 @@ func (a *app) jsonBody(t *ui.Theme, side int) {
 					filter string
 					rev    int
 				}
-				ui.DynamicOn(see(func() treeKey {
+				ui.DynamicOn(derive(func() treeKey {
 					return treeKey{a.bodyQuery[side], a.jsonExpandRev[side]}
-				}), func(key treeKey) {
-					var rows []jsonRow
-					if key.filter != "" {
-						rows = matchingJSON(a.jsonTrees[side].roots, key.filter)
-					} else {
-						rows = a.visibleJSON(side)
-					}
-					if len(rows) == 0 {
-						uikit.Hint(locales.NoMatches()).Style(s.Padding(t.Space(uikit.SpaceXL)))
-						return
-					}
-					a.jsonTree(side, rows, theme, t)
-				})
+				}).Get,
+
+					func(key treeKey) {
+						var rows []jsonRow
+						if key.filter != "" {
+							rows = matchingJSON(a.jsonTrees[side].roots, key.filter)
+						} else {
+							rows = a.visibleJSON(side)
+						}
+						if len(rows) == 0 {
+							uikit.Hint(locales.NoMatches()).Style(s.Padding(t.Space(uikit.SpaceXL)))
+							return
+						}
+						a.jsonTree(side, rows, theme, t)
+					})
 			})
 		})
 		ui.Show(panel.Get, func() { a.jsonQueryPanel(side, narrow) })

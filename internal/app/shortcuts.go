@@ -155,7 +155,7 @@ func shortcutSections(actions []action) []shortcutSection {
 // reads the same registry as the palette, the menus and the shortcut
 // dispatcher, so a new keybinding appears here without a second table.
 func (a *app) shortcutsModal(t *ui.Theme) {
-	uikit.Modal(bound(&a.shortcutsOpen), locales.KeyboardShortcuts(), func() {
+	uikit.Modal(bindField(&a.shortcutsOpen), locales.KeyboardShortcuts(), func() {
 		uikit.DialogColumn(uikit.DialogLarge).Children(func() {
 			uikit.DialogTitle(locales.KeyboardShortcuts())
 			uikit.Hint(locales.KeyboardShortcutsHint())

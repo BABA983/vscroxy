@@ -4210,7 +4210,8 @@ func TestHTTPSInstallationShowsAuthorizationAndVerifiedOutcome(t *testing.T) {
 				t.Fatal("pending installation must explain the system authorization step")
 			}
 			a.certificate.pending <- certificateResult{cert: &x509.Certificate{}, err: tc.trustError, installErr: tc.installErr}
-			step(tt)
+			a.workerReady(certificateReady)
+			tt.Frame()
 			if !tt.HasText(tc.want) || tt.HasText("Installing certificate…") {
 				t.Fatalf("wrong installation outcome: %q", tt.Texts())
 			}

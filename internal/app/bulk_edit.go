@@ -376,14 +376,14 @@ func (a *app) bulkPreviewDialog(t *ui.Theme, s *bulkPreviewState, title, subtitl
 		if extra != nil {
 			extra()
 		}
-		uikit.Caption(see(func() string { return locales.RenameChangeCount(s.checkedCount(), len(s.changes)) }))
+		uikit.Caption(derive(func() string { return locales.RenameChangeCount(s.checkedCount(), len(s.changes)) }).Get)
 		ui.ScrollView().Style(style.Grow(1), style.MinHeight(0), style.Padding(0, t.Space(uikit.SpaceXS))).Children(func() {
 			a.bulkChangeList(t, s.changes)
 		})
 		if footer != nil {
 			// The actions say how many changes they make: they are made
 			// anew as the boxes change, never while a field is typed in.
-			ui.DynamicOn(seeing(func() int { return s.checkedCount() }).Get, footer)
+			ui.DynamicOn(derive(func() int { return s.checkedCount() }).Get, footer)
 		}
 	})
 }

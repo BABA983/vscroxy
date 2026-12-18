@@ -134,7 +134,7 @@ func (a *app) openSavedExample(r savedRequest, index int) {
 
 // examplesEditor lists the request's examples and shows the chosen one.
 func (a *app) examplesEditor(d *requestDocument, t *ui.Theme) {
-	ui.Show(seeing(func() bool { return len(d.examples) == 0 }), func() {
+	ui.Show(observeValue(func() bool { return len(d.examples) == 0 }), func() {
 		uikit.EmptyState(locales.NoExamplesYet(), locales.SendTheRequestThenChoose(), func() {
 			uikit.SecondaryButton(locales.NewExample()).OnClick(act(func() {
 				d.addExample(d.blankExample())
@@ -144,14 +144,14 @@ func (a *app) examplesEditor(d *requestDocument, t *ui.Theme) {
 		ui.Row().Style(s.Grow(1), s.MinHeight(0), s.Gap(t.Space(uikit.SpaceL)), s.Align(s.Stretch)).Children(func() {
 			ui.Column().Style(s.Width(168), s.BorderColor(s.Palette.Border), s.BorderWidth(0, 1, 0, 0)).Children(func() {
 				ui.ScrollView().Style(s.Grow(1), s.MinHeight(0), s.Padding(0, t.Space(uikit.SpaceM), 0, 0)).Children(func() {
-					examples := see(func() []request.Example { return d.examples })
+					examples := collectionValues(func() []request.Example { return d.examples })
 					ui.For(examples, func(e request.Example) string { return e.ID }, func(e request.Example) {
-						uikit.ToolbarButton(locales.ExampleNamed(e.Name), e.Name, see(func() bool { return a.chosenExampleID(d) == e.ID })).
+						uikit.ToolbarButton(locales.ExampleNamed(e.Name), e.Name, derive(func() bool { return a.chosenExampleID(d) == e.ID }).Get).
 							Style(s.Width(s.Fill)).
 							Children(func() {
-								uikit.DataMeta(see(func() string { return strconv.Itoa(a.exampleStatus(d, e.ID)) })).
-									Style(s.FontWeight(s.Weight(500)), s.TextColor(see(func() s.Color { return uikit.StatusColor(a.exampleStatus(d, e.ID), t) })), s.Width(28))
-								uikit.Body(see(func() string { return a.exampleName(d, e.ID) })).Style(s.SingleLine(true), s.Grow(1), s.MinWidth(0), s.TextColor(s.Palette.Text))
+								uikit.DataMeta(derive(func() string { return strconv.Itoa(a.exampleStatus(d, e.ID)) }).Get).
+									Style(s.FontWeight(s.Weight(500)), s.TextColor(derive(func() s.Color { return uikit.StatusColor(a.exampleStatus(d, e.ID), t) }).Get), s.Width(28))
+								uikit.Body(derive(func() string { return a.exampleName(d, e.ID) }).Get).Style(s.SingleLine(true), s.Grow(1), s.MinWidth(0), s.TextColor(s.Palette.Text))
 							}).
 							OnClick(act(func() {
 								if i := exampleIndex(d, e.ID); i >= 0 {
@@ -167,7 +167,7 @@ func (a *app) examplesEditor(d *requestDocument, t *ui.Theme) {
 				})
 			})
 			ui.Column().Style(s.Grow(1), s.MinWidth(0), s.MinHeight(0), s.Gap(t.Space(uikit.SpaceM))).Children(func() {
-				ui.DynamicOn(seeing(func() string {
+				ui.DynamicOn(derive(func() string {
 					return a.chosenExampleID(d) + "\x00" + strconv.Itoa(d.exampleView)
 				}).Get, func(string) {
 					d.example = min(max(d.example, 0), len(d.examples)-1)
@@ -178,29 +178,29 @@ func (a *app) examplesEditor(d *requestDocument, t *ui.Theme) {
 					id := e.ID
 					ui.Form(func() {
 						ui.Field(locales.ExampleName(), func() {
-							uikit.Input(bound(&e.Name)).Label(locales.ExampleName())
+							uikit.Input(bindField(&e.Name)).Label(locales.ExampleName())
 						})
 					})
 					// Beside the response the editor has half the width: the
 					// actions take their own line rather than run off the pane.
 					ui.Row().Style(s.Gap(t.Space(uikit.SpaceM)), s.Align(s.Center), s.Wrap(true)).Children(func() {
 						// The status is typed; NumberField keeps values outside 100 to 599 out.
-						statusText, status := bound(&d.exampleStatusText), ui.NewSignal(float64(e.Status))
+						statusText, status := bindField(&d.exampleStatusText), ui.NewSignal(float64(e.Status))
 						uikit.NumberField(statusText, status, 100, 599, 1, "", locales.Status(), "", act(func() {
 							if i := exampleIndex(d, id); i >= 0 {
 								d.examples[i].Status = int(status.Peek())
 							}
 						}))
-						delayText, delay := bound(&d.exampleDelayText), ui.NewSignal(float64(e.DelayMS))
+						delayText, delay := bindField(&d.exampleDelayText), ui.NewSignal(float64(e.DelayMS))
 						uikit.NumberField(delayText, delay, 0, 60000, 100, "", locales.DelayMs(), "", act(func() {
 							if i := exampleIndex(d, id); i >= 0 {
 								d.examples[i].DelayMS = int(delay.Peek())
 							}
 						}))
-						uikit.Meta(see(func() string { return http.StatusText(a.exampleStatus(d, id)) }))
-						uikit.Meta(see(func() string { return humanBytes(a.exampleBodySize(d, id)) })).Style(s.FontFeatures("tnum"))
+						uikit.Meta(derive(func() string { return http.StatusText(a.exampleStatus(d, id)) }).Get)
+						uikit.Meta(derive(func() string { return humanBytes(a.exampleBodySize(d, id)) }).Get).Style(s.FontFeatures("tnum"))
 						ui.Spacer()
-						view := bound(&d.exampleView)
+						view := bindField(&d.exampleView)
 						ui.Watch(view.Get, func(v, _ int) {
 							d.exampleEditor = nil
 						})

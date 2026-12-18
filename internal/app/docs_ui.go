@@ -49,13 +49,13 @@ func (a *app) openDocs(path string) {
 // self-contained HTML page.
 func (a *app) docsModal(t *ui.Theme) {
 	c := ui.Current()
-	open := bound(&a.docsOpen)
+	open := bindField(&a.docsOpen)
 	size := c.Size()
-	uikit.Modal(open, see(func() string { return locales.DocumentationPath(a.docsPath) }), func() {
+	uikit.Modal(open, derive(func() string { return locales.DocumentationPath(a.docsPath) }).Get, func() {
 		// The modal outlives the path it shows: the view is made once, so
 		// the folder whose documentation the menu asked for is read as the
 		// dialog opens, not when the window was built.
-		ui.DynamicOn(seeing(func() string { return a.docsPath }).Get, func(path string) {
+		ui.DynamicOn(observeField(&a.docsPath).Get, func(path string) {
 			var description string
 			for _, f := range a.folders {
 				if f.Path == path {
@@ -162,14 +162,14 @@ func (a *app) docsEntryView(t *ui.Theme, entry docsEntry) {
 			}
 			ui.Row().Style(s.Gap(t.Space(uikit.SpaceXS)), s.Wrap(true)).Children(func() {
 				for i, sample := range entry.Samples {
-					uikit.ToolbarButton(sample.Language, sample.Language, see(func() bool { return chosen() == i })).Children(func() {
+					uikit.ToolbarButton(sample.Language, sample.Language, derive(func() bool { return chosen() == i }).Get).Children(func() {
 						uikit.Caption(sample.Language)
 					}).OnClick(act(func() {
 						a.docsSampleLang[key] = i
 					}))
 				}
 			})
-			uikit.Mono(see(func() string { return entry.Samples[chosen()].Code })).Selectable()
+			uikit.Mono(derive(func() string { return entry.Samples[chosen()].Code }).Get).Selectable()
 		}
 	})
 }

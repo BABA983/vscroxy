@@ -28,7 +28,7 @@ func TestProblemMarkerSubscriptions(t *testing.T) {
 		b := a.problemIndex().rows["B"]
 		ui.Effect(func() { b.Get(); reads++ })
 		ui.Effect(func() { a.problemCount(); counts++ })
-		probe := see(func() int { return 0 })
+		probe := derive(func() int { return 0 }).Get
 		ui.Effect(func() { probe(); ticks++ })
 		a.problemsView(ui.Untrack(ui.Current().Theme))
 	}, 640, 400)

@@ -93,7 +93,7 @@ func (a *app) commandButton(t *ui.Theme) {
 // the choice, not what the window has room for: a window too narrow for the
 // sidebar puts it aside by itself, and says so.
 func (a *app) sidebarToggle() {
-	ui.DynamicOn(seeing(func() bool { return a.workbench.sidebarHidden }).Get, func(hidden bool) {
+	ui.DynamicOn(observeValue(func() bool { return a.workbench.sidebarHidden }).Get, func(hidden bool) {
 		label, icon := locales.HideSidebar(), sidebarCloseIcon
 		if hidden {
 			label, icon = locales.ShowSidebar(), sidebarOpenIcon
@@ -110,7 +110,7 @@ func (a *app) sidebarToggle() {
 // rightSidebarToggle opens or closes the request workspace's third column.
 // It keeps its place on every screen; the column itself belongs to requests.
 func (a *app) rightSidebarToggle() {
-	ui.DynamicOn(seeing(func() bool { return a.rightSidebar.open }).Get, func(open bool) {
+	ui.DynamicOn(observeValue(func() bool { return a.rightSidebar.open }).Get, func(open bool) {
 		label, icon := locales.ShowRightSidebar(), rightOpenIcon
 		if open {
 			label, icon = locales.HideRightSidebar(), rightCloseIcon
@@ -146,7 +146,7 @@ func (a *app) layoutToggle() {
 		}
 		return "stacked"
 	}
-	ui.DynamicOn(seeing(state).Get, func(state string) {
+	ui.DynamicOn(derive(state).Get, func(state string) {
 		switch state {
 		case "none":
 			return
@@ -192,7 +192,7 @@ func (a *app) proxyIndicator(t *ui.Theme) {
 		}
 		return "stopped"
 	}
-	ui.DynamicOn(seeing(state).Get, func(state string) {
+	ui.DynamicOn(derive(state).Get, func(state string) {
 		a.proxyIndicatorNow(t, state)
 	})
 }
@@ -379,28 +379,27 @@ func (a *app) footer(t *ui.Theme) {
 		// The tools that are on follow the window, not one screen: a
 		// breakpoint or a throttle is on everywhere.
 		a.footerTools(t)
-		uikit.FooterButton(locales.Console(), locales.ToggleConsoleTip(),
-			see(func() bool { return a.bottom.open && a.bottom.tab == bottomConsole })).
+		uikit.FooterButton(locales.Console(), locales.ToggleConsoleTip(), observeValue(func() bool { return a.bottom.open && a.bottom.tab == bottomConsole }).Get).
 			OnClick(act(a.toggleConsole))
 		ui.Spacer()
 		// A Window progress task takes its place in the status bar, before
 		// the counts, so its Cancel stays reachable.
 		a.progressStatus(t)
-		ui.Show(see(func() bool { return len(a.flows) > 0 }), func() {
-			traffic := uikit.Small(see(a.footerTrafficText)).Style(style.TextColor(t.TextMuted), style.FontFeatures("tnum"), style.SingleLine(true))
-			uikit.Tip(traffic, see(a.footerTrafficTip))
+		ui.Show(observeValue(func() bool { return len(a.flows) > 0 }).Get, func() {
+			traffic := uikit.Small(derive(a.footerTrafficText).Get).Style(style.TextColor(t.TextMuted), style.FontFeatures("tnum"), style.SingleLine(true))
+			uikit.Tip(traffic, derive(a.footerTrafficTip).Get)
 		})
 		ui.Row().Style(style.Shrink(1), style.MinWidth(0), style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
-			ui.Show(see(func() bool { return a.footerCountsText() != "" }), func() {
-				counts := uikit.Small(see(a.footerCountsText)).Style(style.TextColor(t.TextMuted), style.FontFeatures("tnum"), style.SingleLine(true))
-				uikit.Tip(counts, see(a.footerCountsTip))
+			ui.Show(derive(func() bool { return a.footerCountsText() != "" }).Get, func() {
+				counts := uikit.Small(derive(a.footerCountsText).Get).Style(style.TextColor(t.TextMuted), style.FontFeatures("tnum"), style.SingleLine(true))
+				uikit.Tip(counts, derive(a.footerCountsTip).Get)
 			})
-			ui.Show(see(func() bool { return a.dropped > 0 }), func() {
-				uikit.Small(see(func() string { return locales.DroppedCount(int(a.dropped)) })).
+			ui.Show(observeValue(func() bool { return a.dropped > 0 }).Get, func() {
+				uikit.Small(derive(func() string { return locales.DroppedCount(int(a.dropped)) }).Get).
 					Style(style.FontFeatures("tnum"), style.TextColor(t.Warning), style.SingleLine(true))
 			})
-			ui.Show(see(func() bool { return a.scriptErrs > 0 }), func() {
-				uikit.Small(see(func() string { return locales.ScriptErrors(int(a.scriptErrs)) })).
+			ui.Show(observeValue(func() bool { return a.scriptErrs > 0 }).Get, func() {
+				uikit.Small(derive(func() string { return locales.ScriptErrors(int(a.scriptErrs)) }).Get).
 					Style(style.FontFeatures("tnum"), style.TextColor(t.Warning), style.SingleLine(true))
 			})
 		})
@@ -655,7 +654,7 @@ func (a *app) footerChips() []footerChip {
 			tip: locales.SwitchHostProfiles(), keys: hostsKeys(), icon: hostsIcon, off: a.hostsOff}
 		hosts.open = func() { a.profiles.menuOpen = !a.profiles.menuOpen }
 		hosts.panel = func(anchor ui.Element) {
-			ui.PopoverBase(anchor, bound(&a.profiles.menuOpen), func(panel ui.Element) {
+			ui.PopoverBase(anchor, bindField(&a.profiles.menuOpen), func(panel ui.Element) {
 				uikit.PopoverPanel(panel).Style(style.Width(320), style.Padding(ui.Untrack(ui.Current().Theme).Space(uikit.SpaceM)), style.Gap(ui.Untrack(ui.Current().Theme).Space(uikit.SpaceXS)),
 					style.Margin(ui.Untrack(ui.Current().Theme).Space(uikit.SpaceS), 0, 0, 0))
 				a.hostsMenu(ui.Untrack(ui.Current().Theme))
@@ -683,7 +682,7 @@ func (a *app) footerChips() []footerChip {
 func (a *app) footerTools(t *ui.Theme) {
 	// The tools that are on change as the reader turns them on and off; the
 	// strip is made anew when the set does, never on a clock tick.
-	key := seeing(func() string {
+	key := derive(func() string {
 		var b strings.Builder
 		for _, chip := range a.footerChips() {
 			b.WriteString(chip.id)
@@ -696,6 +695,7 @@ func (a *app) footerTools(t *ui.Theme) {
 		}
 		return b.String()
 	})
+
 	ui.DynamicOn(key.Get, func(string) {
 		a.footerToolsNow(t)
 	})

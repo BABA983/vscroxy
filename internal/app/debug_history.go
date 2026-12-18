@@ -124,28 +124,28 @@ func (a *app) debugDrafts() {
 	c := ui.Current()
 	x := &a.experiments
 	t := ui.Untrack(c.Theme)
-	ui.Show(seeing(func() bool { return x.scope == nil }), func() {
-		ui.Show(seeing(func() bool { return x.draftKey != "" || x.assetID != "" }), func() {
+	ui.Show(observeValue(func() bool { return x.scope == nil }), func() {
+		ui.Show(observeValue(func() bool { return x.draftKey != "" || x.assetID != "" }), func() {
 			uikit.Meta(locales.OnlyRunsLinkedToThis())
 			uikit.SecondaryButton(locales.ShowAllHistory()).OnClick(act(func() {
 				x.draftKey, x.assetID = "", ""
 			}))
 		})
 	}, func() {
-		uikit.Body(see(func() string { return locales.SourceSnapshot(x.scope.Exchange.ID) })).Style(style.FontFeatures("tnum"), style.FontWeight(style.Weight(500)))
+		uikit.Body(derive(func() string { return locales.SourceSnapshot(x.scope.Exchange.ID) }).Get).Style(style.FontFeatures("tnum"), style.FontWeight(style.Weight(500)))
 		uikit.Meta(locales.OnlyExplicitlyLinkedDraftsAnd())
 		// The column's own padding does not reach a stretched control, so the
 		// buttons keep the text's edges instead of the panel's.
 		inset := t.Space(uikit.SpaceXS)
 		uikit.SecondaryButton(locales.InspectSourceCapture()).Style(style.Margin(0, inset)).
-			Disabled(see(func() bool { return a.sourceCaptureIndex() < 0 })).
+			Disabled(derive(func() bool { return a.sourceCaptureIndex() < 0 }).Get).
 			OnClick(act(func() {
 				if index := a.sourceCaptureIndex(); index >= 0 {
 					x.open = false
 					a.inspectCapture(a.flows[index].id)
 				}
 			}))
-		ui.Show(seeing(func() bool { return a.sourceCaptureIndex() < 0 }), func() {
+		ui.Show(derive(func() bool { return a.sourceCaptureIndex() < 0 }), func() {
 			uikit.Meta(locales.OriginalCaptureUnavailableSnapshotRetained())
 		})
 		uikit.SecondaryButton(locales.ShowAllHistory()).Style(style.Margin(0, inset)).OnClick(act(func() {
@@ -154,7 +154,7 @@ func (a *app) debugDrafts() {
 		// A section is a heading and its space, not a rule: the column is one
 		// surface, and a line under a sentence reads as an underline on it.
 		uikit.Body(locales.OpenDrafts()).Style(style.FontWeight(style.Weight(500)), style.Padding(t.Space(uikit.SpaceS), 0, 0, 0))
-		drafts := see(func() []*requestDocument {
+		drafts := collectionValues(func() []*requestDocument {
 			var linked []*requestDocument
 			for _, d := range a.documents {
 				if d.origin != nil && x.scope != nil && d.origin.Key == x.scope.Key {
@@ -163,11 +163,11 @@ func (a *app) debugDrafts() {
 			}
 			return linked
 		})
-		ui.Show(seeing(func() bool { return len(drafts()) == 0 }), func() {
+		ui.Show(derive(func() bool { return len(drafts()) == 0 }), func() {
 			uikit.Caption(locales.NoOpenDraftsForThis())
 		})
 		ui.For(drafts, func(d *requestDocument) *requestDocument { return d }, func(d *requestDocument) {
-			uikit.Tip(uikit.SecondaryButton(d.title()).Label(see(func() string { return locales.OpenLinkedDraft(slices.Index(drafts(), d) + 1) })), d.composeMethod+" "+d.composeURL).
+			uikit.Tip(uikit.SecondaryButton(d.title()).Label(derive(func() string { return locales.OpenLinkedDraft(slices.Index(drafts(), d) + 1) }).Get), d.composeMethod+" "+d.composeURL).
 				OnClick(act(func() {
 					a.activateDocument(d)
 					x.open = false
@@ -209,16 +209,17 @@ func (a *app) debugWire(r experimentRecord) {
 	})
 	uikit.Select(choice, options).Label(locales.RecordedWireExchange()).
 		Style(style.Width(style.Fill), style.Height(uikit.HeightRow), style.Radius(uikit.RadiusControl))
-	effects := see(func() string {
+	effects := derive(func() string {
 		wire := r.Wire[min(x.wire, len(r.Wire)-1)]
 		if len(wire.Actions) > 0 {
 			return strings.Join(wire.Actions, " · ")
 		}
 		return locales.NoneRecordedOnExchange()
-	})
+	}).Get
+
 	// The line names what the rules did to the exchange; the tip repeats the
 	// effects alone, without the sentence around them.
-	uikit.Tip(uikit.Body(see(func() string { return locales.RecordedInterventions(effects()) })).Style(style.SingleLine(true)), effects)
+	uikit.Tip(uikit.Body(derive(func() string { return locales.RecordedInterventions(effects()) }).Get).Style(style.SingleLine(true)), effects)
 	uikit.Meta(locales.WireEvidenceNotCurrentRules())
 }
 

@@ -21,29 +21,17 @@ func (a *app) collectionWizardModal(t *ui.Theme) {
 	c := ui.Current()
 	size := c.Size()
 	w := &a.collectionUI
-	open := bound(&w.open)
+	open := observeField(&w.open)
 	// A press outside must not discard six steps of draft edits: it puts the
 	// dialog back, while Cancel, Create and Escape close it for good.
-	first := true
 	ui.Watch(open.Get, func(v, _ bool) {
-		if first {
-			first = false
-			return
-		}
-		if !v && !w.closing {
+		if !v && w.open {
 			open.Set(true)
-			return
-		}
-		if !v {
-			w.closing = false
 		}
 	})
 	uikit.Modal(open, locales.CreateCollection2(), func() {
-		ui.Shortcut(0, ui.KeyEscape, act(func() {
-			w.closing = true
-			w.open = false
-		}))
-		uikit.DialogColumn(1080).Style(s.Height(func() float32 { return min(620, size.Get().Height-100) }),
+		cancel := act(func() { w.open = false })
+		uikit.DialogColumn(1080).OverlayShortcut(0, ui.KeyEscape, cancel).Style(s.Height(func() float32 { return min(620, size.Get().Height-100) }),
 			s.Gap(t.Space(uikit.SpaceL))).Children(func() {
 			uikit.DialogTitle(locales.CreateCollection2())
 			// The steps above stay; the one on carries the accent.
@@ -91,11 +79,11 @@ func (a *app) collectionWizardModal(t *ui.Theme) {
 				}
 			})
 			body := ui.Row().Style(s.Grow(1), s.MinHeight(0), s.Gap(t.Space(uikit.SpaceXL)), s.Align(s.Stretch))
-			body.Disabled(see(func() bool { return w.building != nil }))
+			body.Disabled(observeValue(func() bool { return w.building != nil }).Get)
 			body.Children(func() {
 				// A step's editor is made as the step changes; its fields
 				// are the draft's, so typing in one never remakes it.
-				ui.DynamicOn(seeing(func() int { return w.step }).Get, func(step int) {
+				ui.DynamicOn(observeField(&w.step).Get, func(step int) {
 					ui.ScrollView().Key("settings-"+strconv.Itoa(step)).Style(s.Basis(0), s.Grow(1), s.MinWidth(0), s.MinHeight(0), s.Gap(t.Space(uikit.SpaceL))).Children(func() {
 						switch step {
 						case 0:
@@ -124,7 +112,7 @@ func (a *app) collectionWizardModal(t *ui.Theme) {
 							uikit.Body(locales.RequestsAndExamples(n, examples))
 							uikit.Body(locales.CollectionLabel(cmp.Or(w.destination, w.name)))
 							uikit.Body(locales.EnvironmentLabel(w.environmentLabel()))
-							uikit.Checkbox(bound(&w.generateAPI), locales.AlsoGenerateOpenApiDraft())
+							uikit.Checkbox(bindField(&w.generateAPI), locales.AlsoGenerateOpenApiDraft())
 							uikit.Hint(locales.TheApiDraftOpensIn())
 							uikit.Hint(locales.RequestsAndExamplesMayContain())
 						}
@@ -132,23 +120,20 @@ func (a *app) collectionWizardModal(t *ui.Theme) {
 					a.collectionWizardPreview(t, step)
 				})
 			})
-			ui.Show(seeing(func() bool { return w.problem != "" }), func() {
-				uikit.ErrorText(see(func() string { return w.problem }))
+			ui.Show(observeValue(func() bool { return w.problem != "" }), func() {
+				uikit.ErrorText(observeField(&w.problem).Get)
 			})
 			uikit.DialogFooter().Children(func() {
-				uikit.Meta(see(func() string {
+				uikit.Meta(derive(func() string {
 					if w.building != nil {
 						return locales.PreparingRequests()
 					}
 					return locales.NothingSavedUntilCreate()
-				})).Style(s.Grow(1))
-				uikit.SecondaryButton(locales.Cancel()).OnClick(act(func() {
-					w.closing = true
-					w.open = false
-				}))
-				ui.DynamicOn(seeing(func() int { return w.step }).Get, func(step int) {
+				}).Get).Style(s.Grow(1))
+				uikit.SecondaryButton(locales.Cancel()).OnClick(cancel)
+				ui.DynamicOn(observeField(&w.step).Get, func(step int) {
 					if step > 0 {
-						uikit.SecondaryButton(locales.Back()).Disabled(see(func() bool { return w.building != nil })).
+						uikit.SecondaryButton(locales.Back()).Disabled(observeValue(func() bool { return w.building != nil }).Get).
 							OnClick(act(func() {
 								w.step--
 								w.problem = ""
@@ -156,14 +141,14 @@ func (a *app) collectionWizardModal(t *ui.Theme) {
 					}
 					if step < 5 {
 						uikit.PrimaryButton(locales.NextStep(collectionSteps[step+1])).
-							Disabled(see(func() bool { return len(w.groups) == 0 })).
+							Disabled(observeValue(func() bool { return len(w.groups) == 0 }).Get).
 							OnClick(act(func() {
 								w.step++
 								w.problem = ""
 							}))
 						return
 					}
-					uikit.PrimaryButton(locales.Create()).Disabled(see(func() bool { return w.building != nil })).
+					uikit.PrimaryButton(locales.Create()).Disabled(observeValue(func() bool { return w.building != nil }).Get).
 						OnClick(act(a.createCollection))
 				})
 			})
@@ -196,7 +181,7 @@ func (a *app) collectionWizardPreview(t *ui.Theme, step int) {
 			return
 		}
 		// The chosen endpoint's preview follows the list's choice.
-		ui.DynamicOn(seeing(func() int { return min(w.active, len(w.groups)-1) }).Get, func(active int) {
+		ui.DynamicOn(derive(func() int { return min(w.active, len(w.groups)-1) }).Get, func(active int) {
 			g := w.groups[active]
 			uikit.DialogTitle(g.method+" "+g.template).Style(s.Font(uikit.FontMono), s.SingleLine(true))
 			uikit.Meta(locales.OriginCapturedRequests(g.origin, len(g.flows))).Style(s.SingleLine(true))
@@ -254,14 +239,14 @@ func (a *app) collectionScopeEditor(t *ui.Theme) {
 	w := &a.collectionUI
 	uikit.DialogTitle(locales.ChooseScope())
 	uikit.Body(locales.CapturedRequestsCount(len(w.flows)))
-	uikit.Checkbox(bound(&w.static), locales.ExcludeStaticResources())
-	uikit.Checkbox(bound(&w.tunnels), locales.ExcludeConnectTunnels())
-	uikit.Checkbox(bound(&w.failed), locales.ExcludeNetworkFailures())
+	uikit.Checkbox(bindField(&w.static), locales.ExcludeStaticResources())
+	uikit.Checkbox(bindField(&w.tunnels), locales.ExcludeConnectTunnels())
+	uikit.Checkbox(bindField(&w.failed), locales.ExcludeNetworkFailures())
 	uikit.Hint(locales.Http4xxAnd5xxResponses())
 	// The scope's counts follow the boxes, as regrouping rebuilds the groups.
-	uikit.Body(see(func() string {
+	uikit.Body(derive(func() string {
 		return locales.ScopeSummary(len(w.scope()), len(w.flows)-len(w.scope()), len(w.groups))
-	}))
+	}).Get)
 }
 
 func (a *app) collectionEndpointsEditor(t *ui.Theme) {
@@ -274,14 +259,14 @@ func (a *app) collectionEndpointsEditor(t *ui.Theme) {
 	}
 	uikit.DialogTitle(locales.MergeEndpoints())
 	uikit.Hint(locales.SameMethodHostAndPath())
-	ui.For(see(func() []*collectionEndpoint { return w.groups }), func(g *collectionEndpoint) string { return g.id }, func(g *collectionEndpoint) {
+	ui.For(collectionValues(func() []*collectionEndpoint { return w.groups }), func(g *collectionEndpoint) string { return g.id }, func(g *collectionEndpoint) {
 		ui.Row().Style(s.Gap(t.Space(uikit.SpaceM)), s.Height(uikit.HeightControl)).Children(func() {
-			uikit.Checkbox(bound(&g.include), "").Label(locales.IncludeRequest(g.method, g.template))
-			active := see(func() bool { return chosenGroup() == g })
+			uikit.Checkbox(bindField(&g.include), "").Label(locales.IncludeRequest(g.method, g.template))
+			active := derive(func() bool { return chosenGroup() == g }).Get
 			uikit.ToolbarButton(locales.EndpointNamed(g.method+" "+g.template), g.origin, active).
 				Style(s.Grow(1), s.MinWidth(0)).Children(func() {
 				uikit.Mono(g.method).Style(s.TextColor(uikit.MethodColor(g.method, t)), s.Width(46))
-				uikit.Mono(see(func() string { return g.template })).Style(s.Grow(1), s.MinWidth(0), s.SingleLine(true))
+				uikit.Mono(observeField(&g.template).Get).Style(s.Grow(1), s.MinWidth(0), s.SingleLine(true))
 				uikit.Meta(locales.TimesCount(len(g.flows)))
 			}).OnClick(act(func() { w.active = slices.Index(w.groups, g) }))
 		})
@@ -290,13 +275,13 @@ func (a *app) collectionEndpointsEditor(t *ui.Theme) {
 		return
 	}
 	// The template and its actions belong to the chosen endpoint.
-	ui.DynamicOn(seeing(func() *collectionEndpoint { return chosenGroup() }).Get, func(g *collectionEndpoint) {
+	ui.DynamicOn(derive(func() *collectionEndpoint { return chosenGroup() }).Get, func(g *collectionEndpoint) {
 		if g == nil {
 			return
 		}
 		ui.Divider()
 		uikit.Body(locales.PathTemplate())
-		uikit.Input(bound(&g.template)).Style(s.Font(uikit.FontMono)).Label(locales.PathTemplate())
+		uikit.Input(bindField(&g.template)).Style(s.Font(uikit.FontMono)).Label(locales.PathTemplate())
 		uikit.Hint(locales.UseIdForAWhole())
 		ui.Row().Style(s.Gap(t.Space(uikit.SpaceM)), s.Wrap(true)).Children(func() {
 			uikit.SecondaryButton(locales.Split()).Disabled(len(g.flows) < 2).OnClick(act(func() { w.split(w.active) }))
@@ -319,15 +304,15 @@ func (a *app) collectionEndpointsEditor(t *ui.Theme) {
 func (a *app) collectionVariablesEditor(t *ui.Theme) {
 	w := &a.collectionUI
 	uikit.DialogTitle(locales.HostsEnvironment())
-	uikit.SelectLabels(bound(&w.environment), append([]string{"New environment"}, a.envNames()...), optionLabel).Label(locales.TargetEnvironment())
-	ui.Show(seeing(func() bool { return w.environment == "New environment" }), func() {
-		uikit.Input(bound(&w.environmentName)).Label(locales.NewEnvironmentName())
+	uikit.SelectLabels(bindField(&w.environment), append([]string{"New environment"}, a.envNames()...), optionLabel).Label(locales.TargetEnvironment())
+	ui.Show(observeValue(func() bool { return w.environment == "New environment" }), func() {
+		uikit.Input(bindField(&w.environmentName)).Label(locales.NewEnvironmentName())
 	})
-	ui.DynamicOn(seeing(func() int { return len(w.hosts) }).Get, func(count int) {
+	ui.DynamicOn(observeValue(func() int { return len(w.hosts) }).Get, func(count int) {
 		for i := range w.hosts {
 			h := &w.hosts[i]
 			ui.Row().Key(h.origin).Style(s.Gap(t.Space(uikit.SpaceM))).Children(func() {
-				uikit.Input(bound(&h.variable)).Style(s.Width(uikit.WidthPicker), s.Font(uikit.FontMono)).Label(locales.HostVariable(h.origin))
+				uikit.Input(bindField(&h.variable)).Style(s.Width(uikit.WidthPicker), s.Font(uikit.FontMono)).Label(locales.HostVariable(h.origin))
 				uikit.Tip(uikit.Mono(h.origin).Style(s.SingleLine(true), s.Grow(1), s.MinWidth(0)), h.origin)
 			})
 		}
@@ -341,9 +326,9 @@ func (a *app) collectionVariablesEditor(t *ui.Theme) {
 		cred := &w.credentials[i]
 		ui.Column().Key(i).Style(s.Gap(t.Space(uikit.SpaceM)), s.Padding(0, 0, t.Space(uikit.SpaceM), 0)).Children(func() {
 			uikit.Body(locales.CredentialSummary(cred.header, cred.count))
-			uikit.Input(bound(&cred.variable)).Style(s.Font(uikit.FontMono)).Label(locales.CredentialVariable(i + 1))
-			uikit.SelectLabels(bound(&cred.storage), []string{credentialCurrent, credentialVault, credentialKeep}, optionLabel).Label(locales.StoreCredential(i + 1))
-			ui.Show(seeing(func() bool { return w.credentials[i].storage == credentialKeep }), func() {
+			uikit.Input(bindField(&cred.variable)).Style(s.Font(uikit.FontMono)).Label(locales.CredentialVariable(i + 1))
+			uikit.SelectLabels(bindField(&cred.storage), []string{credentialCurrent, credentialVault, credentialKeep}, optionLabel).Label(locales.StoreCredential(i + 1))
+			ui.Show(derive(func() bool { return w.credentials[i].storage == credentialKeep }), func() {
 				uikit.Caption(locales.OriginalCredentialWillBeWritten()).Style(s.TextColor(t.Warning))
 			})
 		})
@@ -380,16 +365,16 @@ func (a *app) collectionStructureEditor(t *ui.Theme) {
 		return w.groups[min(w.active, len(w.groups)-1)]
 	}
 	uikit.Body(locales.CollectionName())
-	uikit.Input(bound(&w.name)).Disabled(see(func() bool { return w.destination != "" })).Label(locales.CollectionName())
+	uikit.Input(bindField(&w.name)).Disabled(observeValue(func() bool { return w.destination != "" }).Get).Label(locales.CollectionName())
 	uikit.Body(locales.SaveTo())
-	uikit.MenuSelect(see(func() string { return cmp.Or(w.destination, locales.NewCollectionMenu()) }), func(m *ui.Menu) {
+	uikit.MenuSelect(derive(func() string { return cmp.Or(w.destination, locales.NewCollectionMenu()) }).Get, func(m *ui.Menu) {
 		m.Item(locales.NewCollectionMenu()).OnClick(act(func() { w.destination = "" }))
 		for _, name := range a.collectionNames() {
 			m.Item(name).OnClick(act(func() { w.destination = name }))
 		}
 	}).Label(locales.SaveTo())
 	uikit.Body(locales.GroupBy())
-	grouping := bound(&w.grouping)
+	grouping := bindField(&w.grouping)
 	ui.Watch(grouping.Get, func(v, prev int) {
 		if v != prev {
 			w.organize()
@@ -401,14 +386,14 @@ func (a *app) collectionStructureEditor(t *ui.Theme) {
 	if len(w.groups) == 0 {
 		return
 	}
-	ui.DynamicOn(seeing(func() *collectionEndpoint { return chosenGroup() }).Get, func(g *collectionEndpoint) {
+	ui.DynamicOn(derive(func() *collectionEndpoint { return chosenGroup() }).Get, func(g *collectionEndpoint) {
 		if g == nil {
 			return
 		}
 		uikit.Body(locales.SelectedRequest())
 		uikit.Mono(g.method + " " + g.template).Style(s.SingleLine(true))
-		uikit.Input(bound(&g.name)).Label(locales.RequestName())
-		uikit.Input(bound(&g.folder)).Placeholder(locales.CollectionRoot()).Label(locales.RequestFolder())
+		uikit.Input(bindField(&g.name)).Label(locales.RequestName())
+		uikit.Input(bindField(&g.folder)).Placeholder(locales.CollectionRoot()).Label(locales.RequestFolder())
 		ui.Row().Style(s.Gap(t.Space(uikit.SpaceM))).Children(func() {
 			uikit.SecondaryButton(locales.MoveUp()).Disabled(w.active == 0).OnClick(act(func() {
 				i := w.active
@@ -434,9 +419,9 @@ func (a *app) collectionExamplesEditor(t *ui.Theme) {
 		}
 		index, g := index, g
 		ui.Column().Key(g.id).Style(s.Gap(t.Space(uikit.SpaceM))).Children(func() {
-			uikit.ToolbarButton(locales.ExamplesFor(g.name), g.template, see(func() bool { return w.active == index })).
+			uikit.ToolbarButton(locales.ExamplesFor(g.name), g.template, observeValue(func() bool { return w.active == index }).Get).
 				Style(s.Width(s.Fill)).Children(func() {
-				uikit.Mono(see(func() string { return g.method + " " + g.template })).Style(s.SingleLine(true))
+				uikit.Mono(observeValue(func() string { return g.method + " " + g.template }).Get).Style(s.SingleLine(true))
 			}).OnClick(act(func() { w.active = index }))
 			for _, i := range g.flows {
 				f := w.flows[i]
@@ -496,7 +481,7 @@ func (a *app) collectionWizardTree(t *ui.Theme) {
 		fmt.Fprintf(&b, "%s\x00%s", w.destination, w.name)
 		return b.String()
 	}
-	ui.DynamicOn(seeing(signature).Get, func(string) {
+	ui.DynamicOn(derive(signature).Get, func(string) {
 		uikit.DialogTitle(cmp.Or(w.destination, w.name, locales.Collection()))
 		folders := []string{""}
 		for _, g := range w.groups {
@@ -529,7 +514,7 @@ func (a *app) collectionWizardTree(t *ui.Theme) {
 						continue
 					}
 					i, g := i, g
-					row := uikit.ToolbarButton(locales.OrganizeNamed(g.name), g.method+" "+g.template, see(func() bool { return i == w.active })).
+					row := uikit.ToolbarButton(locales.OrganizeNamed(g.name), g.method+" "+g.template, observeValue(func() bool { return i == w.active }).Get).
 						Style(s.Width(s.Fill)).Drag(g.id)
 					hover := ui.NewSignal(false)
 					row.Style(s.Dynamic(func() s.Attr {

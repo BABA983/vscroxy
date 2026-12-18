@@ -95,15 +95,15 @@ func (a *app) certificateSettings(t *ui.Theme) {
 			}, "")
 			settingsCardBlock("", func() ui.Element {
 				return ui.Column().Style(s.Gap(t.Space(uikit.SpaceXS))).Children(func() {
-					uikit.Body(see(caRow)).Style(s.TextColor(t.Text))
-					ui.Show(seeing(func() bool { return e.signingSaved && !e.signingClear }), func() {
-						uikit.Tip(uikit.Meta(see(func() string { return e.signingCert })).Style(s.SingleLine(true)), e.signingCert)
+					uikit.Body(derive(caRow).Get).Style(s.TextColor(t.Text))
+					ui.Show(observeValue(func() bool { return e.signingSaved && !e.signingClear }), func() {
+						uikit.Tip(uikit.Meta(observeField(&e.signingCert).Get).Style(s.SingleLine(true)), e.signingCert)
 					})
 				})
 			}, "")
 			settingsCardBlock(locales.SigningCaCertificate(), func() ui.Element {
 				return ui.Row().Style(s.Gap(t.Space(uikit.SpaceM)), s.Align(s.End)).Children(func() {
-					cert := bound(&e.signingCert)
+					cert := bindField(&e.signingCert)
 					dirtyString(cert)
 					uikit.Input(cert).Placeholder(locales.PemRootCertificate()).Style(s.Grow(1)).Label(locales.CertificateFile())
 					uikit.SecondaryButton(locales.Choose()).OnClick(act(func() {
@@ -113,7 +113,7 @@ func (a *app) certificateSettings(t *ui.Theme) {
 			}, "")
 			settingsCardBlock(locales.SigningCaPrivateKey(), func() ui.Element {
 				return ui.Row().Style(s.Gap(t.Space(uikit.SpaceM)), s.Align(s.End)).Children(func() {
-					key := bound(&e.signingKey)
+					key := bindField(&e.signingKey)
 					dirtyString(key)
 					uikit.Input(key).Placeholder(locales.PemPrivateKey()).Style(s.Grow(1)).Label(locales.SigningCaPrivateKey())
 					uikit.SecondaryButton(locales.Choose()).OnClick(act(func() {
@@ -123,13 +123,13 @@ func (a *app) certificateSettings(t *ui.Theme) {
 			}, locales.SigningCaKeyHint())
 			// The way back to a generated CA, or to the custom one saved
 			// before, shows only while there is one to go back to.
-			ui.Show(seeing(func() bool {
+			ui.Show(observeValue(func() bool {
 				return !e.signingClear && (e.signingSaved || e.signingCert != "" || e.signingKey != "") ||
 					e.signingClear && a.certificates.SigningCA != nil
 			}), func() {
 				settingsCardBlock("", func() ui.Element {
 					return ui.Row().Style(s.Gap(t.Space(uikit.SpaceM)), s.Wrap(true)).Children(func() {
-						ui.Show(seeing(func() bool {
+						ui.Show(observeValue(func() bool {
 							return !e.signingClear && (e.signingSaved || e.signingCert != "" || e.signingKey != "")
 						}), func() {
 							uikit.SecondaryButton(locales.UseGeneratedCa()).OnClick(act(func() {
@@ -138,7 +138,7 @@ func (a *app) certificateSettings(t *ui.Theme) {
 								e.dirty = true
 							}))
 						})
-						ui.Show(seeing(func() bool { return e.signingClear && a.certificates.SigningCA != nil }), func() {
+						ui.Show(observeValue(func() bool { return e.signingClear && a.certificates.SigningCA != nil }), func() {
 							uikit.SecondaryButton(locales.KeepCustomCa()).OnClick(act(func() {
 								e.signingClear, e.signingSaved = false, true
 								e.signingCert = a.certificates.SigningCA.CertFile
@@ -154,14 +154,14 @@ func (a *app) certificateSettings(t *ui.Theme) {
 			settingsCardBlock("", func() ui.Element {
 				return uikit.Meta(locales.PresentedToAMatchingHost())
 			}, "")
-			ui.Show(seeing(func() bool { return len(e.rows) == 0 }), func() {
+			ui.Show(observeValue(func() bool { return len(e.rows) == 0 }), func() {
 				settingsCardBlock("", func() ui.Element {
 					return uikit.Hint(locales.NoClientCertificates())
 				}, "")
 			})
 			// One row per certificate, keyed by its id: adding or removing
 			// one leaves the others and the field being typed in alone.
-			ui.For(see(func() []string {
+			ui.For(collectionValues(func() []string {
 				ids := make([]string, len(e.rows))
 				for i := range e.rows {
 					ids[i] = e.rows[i].ID
@@ -172,11 +172,11 @@ func (a *app) certificateSettings(t *ui.Theme) {
 				if row == nil {
 					return
 				}
-				expanded := seeing(func() bool { return e.openID(row.ID) })
+				expanded := derive(func() bool { return e.openID(row.ID) })
 				settingsCardBlock("", func() ui.Element {
 					return ui.Column().Style(s.Gap(t.Space(uikit.SpaceM))).Children(func() {
 						ui.Row().Style(s.Gap(t.Space(uikit.SpaceM)), s.Align(s.Center)).Children(func() {
-							host := bound(&row.Host)
+							host := bindField(&row.Host)
 							dirtyString(host)
 							uikit.Input(host).Placeholder("api.example.com or *.example.com:8443").
 								Style(s.Grow(1), s.MinWidth(0)).Label(locales.Host())
@@ -210,12 +210,12 @@ func (a *app) certificateSettings(t *ui.Theme) {
 			settingsCardBlock("", func() ui.Element {
 				return uikit.Meta(locales.ServerCertificatesHint() + " " + locales.ServerCertificateSanHint())
 			}, "")
-			ui.Show(seeing(func() bool { return len(e.serverRows) == 0 }), func() {
+			ui.Show(observeValue(func() bool { return len(e.serverRows) == 0 }), func() {
 				settingsCardBlock("", func() ui.Element {
 					return uikit.Hint(locales.NoServerCertificates())
 				}, "")
 			})
-			ui.For(see(func() []string {
+			ui.For(collectionValues(func() []string {
 				ids := make([]string, len(e.serverRows))
 				for i := range e.serverRows {
 					ids[i] = e.serverRows[i].ID
@@ -226,11 +226,11 @@ func (a *app) certificateSettings(t *ui.Theme) {
 				if row == nil {
 					return
 				}
-				expanded := seeing(func() bool { return e.openID("certificates.server." + row.ID) })
+				expanded := derive(func() bool { return e.openID("certificates.server." + row.ID) })
 				settingsCardBlock("", func() ui.Element {
 					return ui.Column().Style(s.Gap(t.Space(uikit.SpaceM))).Children(func() {
 						ui.Row().Style(s.Gap(t.Space(uikit.SpaceM)), s.Align(s.Center)).Children(func() {
-							host := bound(&row.Host)
+							host := bindField(&row.Host)
 							dirtyString(host)
 							uikit.Input(host).Placeholder("api.example.com or *.example.com:8443").
 								Style(s.Grow(1), s.MinWidth(0)).Label(locales.Host())
@@ -262,11 +262,11 @@ func (a *app) certificateSettings(t *ui.Theme) {
 		})
 		uikit.SettingsCard(locales.TrustedRoots(), func() {
 			a.settingRow("certificates.trustSystemRoots", locales.TrustSystemRoots(), func() ui.Element {
-				trusted := bound(&e.trustSystem)
+				trusted := bindField(&e.trustSystem)
 				dirtyBool(trusted)
 				return uikit.SettingsSwitch(trusted, locales.TrustSystemRoots())
 			}, locales.ExtraPemRootsAreAdded())
-			ui.For(see(func() []int {
+			ui.For(collectionValues(func() []int {
 				indices := make([]int, len(e.roots))
 				for i := range e.roots {
 					indices[i] = i
@@ -277,7 +277,7 @@ func (a *app) certificateSettings(t *ui.Theme) {
 					root := &e.roots[i]
 					settingsCardBlock("", func() ui.Element {
 						return ui.Row().Style(s.Gap(t.Space(uikit.SpaceM)), s.Align(s.End)).Children(func() {
-							value := bound(&root.Path)
+							value := bindField(&root.Path)
 							dirtyString(value)
 							uikit.Input(value).Placeholder(locales.PemRootCertificate()).Style(s.Grow(1)).Label(locales.CustomCaFile())
 							uikit.SecondaryButton(locales.Choose()).OnClick(act(func() {
@@ -327,16 +327,16 @@ func (a *app) certificateRowFields(t *ui.Theme, row *certificateRow) {
 		uikit.Segmented(format, locales.Pem(), locales.Pkcs12()).Label(locales.CertificateFormat())
 	})
 	ui.Row().Style(s.Gap(t.Space(uikit.SpaceM)), s.Align(s.End)).Children(func() {
-		cert := bound(&row.CertFile)
+		cert := bindField(&row.CertFile)
 		dirtyStringSignal(e, cert)
 		uikit.Input(cert).Placeholder(locales.PemChainOrP12Pfx()).Style(s.Grow(1)).Label(locales.CertificateFile())
 		uikit.SecondaryButton(locales.Choose()).OnClick(act(func() {
 			a.chooseCertificateFile(&row.CertFile, locales.CertificateFile(), []string{"pem", "crt", "cer", "p12", "pfx"})
 		}))
 	})
-	ui.Show(seeing(func() bool { return row.Format != certs.FormatPKCS12 }), func() {
+	ui.Show(observeValue(func() bool { return row.Format != certs.FormatPKCS12 }), func() {
 		ui.Row().Style(s.Gap(t.Space(uikit.SpaceM)), s.Align(s.End)).Children(func() {
-			key := bound(&row.KeyFile)
+			key := bindField(&row.KeyFile)
 			dirtyStringSignal(e, key)
 			uikit.Input(key).Placeholder(locales.PemPrivateKey()).Style(s.Grow(1)).Label(locales.KeyFile())
 			uikit.SecondaryButton(locales.Choose()).OnClick(act(func() {
@@ -345,7 +345,7 @@ func (a *app) certificateRowFields(t *ui.Theme, row *certificateRow) {
 		})
 	})
 	ui.Row().Style(s.Gap(t.Space(uikit.SpaceM)), s.Align(s.End)).Children(func() {
-		pass := bound(&row.Passphrase)
+		pass := bindField(&row.Passphrase)
 		first := true
 		ui.Watch(pass.Get, func(_, _ string) {
 			if first {
@@ -401,16 +401,16 @@ func (a *app) serverCertificateRowFields(t *ui.Theme, row *serverCertificateRow)
 		uikit.Segmented(format, locales.Pem(), locales.Pkcs12()).Label(locales.CertificateFormat())
 	})
 	ui.Row().Style(s.Gap(t.Space(uikit.SpaceM)), s.Align(s.End)).Children(func() {
-		cert := bound(&row.CertFile)
+		cert := bindField(&row.CertFile)
 		dirtyStringSignal(e, cert)
 		uikit.Input(cert).Placeholder(locales.PemChainOrP12Pfx()).Style(s.Grow(1)).Label(locales.CertificateFile())
 		uikit.SecondaryButton(locales.Choose()).OnClick(act(func() {
 			a.chooseCertificateFile(&row.CertFile, locales.CertificateFile(), []string{"pem", "crt", "cer", "p12", "pfx"})
 		}))
 	})
-	ui.Show(seeing(func() bool { return row.Format != certs.FormatPKCS12 }), func() {
+	ui.Show(observeValue(func() bool { return row.Format != certs.FormatPKCS12 }), func() {
 		ui.Row().Style(s.Gap(t.Space(uikit.SpaceM)), s.Align(s.End)).Children(func() {
-			key := bound(&row.KeyFile)
+			key := bindField(&row.KeyFile)
 			dirtyStringSignal(e, key)
 			uikit.Input(key).Placeholder(locales.PemPrivateKey()).Style(s.Grow(1)).Label(locales.KeyFile())
 			uikit.SecondaryButton(locales.Choose()).OnClick(act(func() {
@@ -419,7 +419,7 @@ func (a *app) serverCertificateRowFields(t *ui.Theme, row *serverCertificateRow)
 		})
 	})
 	ui.Row().Style(s.Gap(t.Space(uikit.SpaceM)), s.Align(s.End)).Children(func() {
-		pass := bound(&row.Passphrase)
+		pass := bindField(&row.Passphrase)
 		first := true
 		ui.Watch(pass.Get, func(_, _ string) {
 			if first {
@@ -478,7 +478,7 @@ func (a *app) certificateFooter(t *ui.Theme) {
 			// not rebuilt as a whole.
 			e.load(a)
 		}))
-		save := uikit.PrimaryButton(locales.SaveCertificates()).Disabled(see(func() bool { return !e.dirty }))
+		save := uikit.PrimaryButton(locales.SaveCertificates()).Disabled(observeValue(func() bool { return !e.dirty }).Get)
 		save.OnClick(act(func() {
 			a.saveCertificates()
 			if !e.loaded {

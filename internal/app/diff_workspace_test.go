@@ -74,6 +74,24 @@ func TestDiffWorkspaceOpensFromTwoSelectedRows(t *testing.T) {
 	}
 }
 
+func TestDiffWorkspaceTracksOnlyDisplayedContent(t *testing.T) {
+	a := workspaceApp()
+	a.applyFilter()
+	tt := newTester(t, a.view, 1280, 800)
+	diffWorkspaceOpenFromRows(t, tt)
+	before := a.diffWorkspaceInputs()
+	a.flows[0].reqHeaders = "X-Changed: true"
+	if !sameDiffWorkspaceInputs(before, a.diffWorkspaceInputs()) {
+		t.Fatal("request headers invalidated the response body view")
+	}
+	a.flows[0].resBody = "updated response"
+	a.flows[0].resSize = len(a.flows[0].resBody)
+	step(tt)
+	if a.analysis.diffText.Old.String() != "updated response" {
+		t.Fatal("same-ID body update did not reach the diff editor")
+	}
+}
+
 func TestDiffWorkspaceSwapsSides(t *testing.T) {
 	a := workspaceApp()
 	a.flows[0].resBody = "first response"

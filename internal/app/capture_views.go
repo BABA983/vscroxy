@@ -1251,7 +1251,7 @@ func (v *captureViews) sidebar(t *ui.Theme, a *app) {
 	// view and take the source rows' height; there is no "New view" row
 	// that reads like a view.
 	uikit.SidebarHeading(locales.Views(), nil, func() {
-		ui.Show(see(a.filtersActive), func() {
+		ui.Show(derive(a.filtersActive).Get, func() {
 			uikit.RowIconButton(locales.SaveFilter(), locales.SaveFilter(), saveIcon).OnClick(act(func() { v.openSaved(a) }))
 		})
 		uikit.RowIconButton(locales.NewView(), locales.ANewViewWithIts(), plusIcon).OnClick(act(func() {
@@ -1261,7 +1261,7 @@ func (v *captureViews) sidebar(t *ui.Theme, a *app) {
 	})
 	// A view's row follows its name, its place among the views and whether
 	// it is the one on; the list itself is made anew as views come and go.
-	ui.For(see(func() []*captureView {
+	ui.For(collectionValues(func() []*captureView {
 		if !v.drawsRows() {
 			return nil
 		}
@@ -1272,7 +1272,7 @@ func (v *captureViews) sidebar(t *ui.Theme, a *app) {
 		return strconv.Itoa(view.id) + ":" + v.label(v.index(view))
 	}, func(view *captureView) {
 		name := v.label(v.index(view))
-		chosen := see(func() bool { return v.activeView() == view })
+		chosen := derive(func() bool { return v.activeView() == view }).Get
 		b := uikit.SidebarButton(name, locales.IndependentFiltersSelectionAndScroll(), layersIcon, chosen).
 			Label(locales.CaptureViewNamed(name))
 		// The way out of a view is the row's own: it shows under the
@@ -1292,7 +1292,7 @@ func (v *captureViews) sidebar(t *ui.Theme, a *app) {
 			}
 		})
 		// A view new or chosen by the keys is brought into sight once.
-		ui.Watch(see(func() bool { return view.reveal }), func(on, _ bool) {
+		ui.Watch(observeField(&view.reveal).Get, func(on, _ bool) {
 			if !on {
 				return
 			}
@@ -1301,7 +1301,7 @@ func (v *captureViews) sidebar(t *ui.Theme, a *app) {
 		})
 		// The way out comes with the second view and goes with the last.
 		b.Children(func() {
-			ui.Show(seeing(func() bool { return len(v.views) > 1 }), func() {
+			ui.Show(observeValue(func() bool { return len(v.views) > 1 }), func() {
 				close := uikit.RowIconButton(locales.CloseViewNamed(name), locales.CloseThisView(), closeIcon)
 				// The chosen view keeps its close action in sight: the row
 				// is the one being worked in, and a control that waits for
@@ -1323,15 +1323,16 @@ func (v *captureViews) sidebar(t *ui.Theme, a *app) {
 			})
 		})
 	})
-	ui.Show(see(func() bool { return len(v.filters) > 0 }), func() {
+	ui.Show(observeValue(func() bool { return len(v.filters) > 0 }).Get, func() {
 		uikit.Label(locales.SavedFilters2()).Style(style.Padding(t.Space(uikit.SpaceL), t.Space(uikit.SpaceM), t.Space(uikit.SpaceXS), t.Space(uikit.SpaceM)))
 	})
-	ui.For(see(func() []savedCaptureFilter { return v.filters }), func(f savedCaptureFilter) string { return f.Name }, func(f savedCaptureFilter) {
+	ui.For(collectionValues(func() []savedCaptureFilter { return v.filters }), func(f savedCaptureFilter) string { return f.Name }, func(f savedCaptureFilter) {
 		name := f.Name
-		active := see(func() bool {
+		active := derive(func() bool {
 			view := v.activeView()
 			return view != nil && view.saved(name) == f
-		})
+		}).Get
+
 		b := uikit.SidebarButton(name, locales.ApplySavedConditions(), filterIcon, active).
 			Label(locales.QuickFilterNamed(name))
 		b.OnClick(act(func() {
@@ -1343,7 +1344,7 @@ func (v *captureViews) sidebar(t *ui.Theme, a *app) {
 		}))
 	})
 	if note, _ := v.status(); note != "" {
-		uikit.Tip(uikit.Caption(see(func() string { n, _ := v.status(); return n })).Style(style.Dynamic(func() style.Attr {
+		uikit.Tip(uikit.Caption(derive(func() string { n, _ := v.status(); return n }).Get).Style(style.Dynamic(func() style.Attr {
 			_, fail := v.status()
 			if fail {
 				return style.TextColor(t.Danger)
@@ -1434,7 +1435,7 @@ func filterOperator(value *string, name, fallback string, operators []string) *u
 // search box which matches the URL. The body is searched in full, on both
 // sides, spilled bodies included.
 func (v *captureViews) filterModal(t *ui.Theme, a *app) {
-	open := bound(&v.filterOpen)
+	open := bindField(&v.filterOpen)
 	uikit.Modal(open, locales.FilterNamed(v.label(v.active)), func() {
 		// The reset confirmation can cover Apply on short windows.
 		ui.Current().CloseToast(locales.FiltersCleared())
@@ -1477,10 +1478,10 @@ func (v *captureViews) filterModal(t *ui.Theme, a *app) {
 			ui.Row().Style(style.Gap(t.Space(uikit.SpaceM))).Children(func() {
 				title := locales.FilterNamed(v.label(v.active))
 				uikit.Tip(uikit.DialogTitle(title), title).Style(style.Grow(1), style.MinWidth(0), style.SingleLine(true))
-				match := uikit.SelectLabels(bound(&v.editMatch), []string{"All (AND)", "Any (OR)"}, optionLabel).Label(locales.FilterCombination())
+				match := uikit.SelectLabels(bindField(&v.editMatch), []string{"All (AND)", "Any (OR)"}, optionLabel).Label(locales.FilterCombination())
 				uikit.Tip(match, locales.MatchPopulatedFields()).Style(style.Width(uikit.WidthPicker), style.NoShrink(true))
 			})
-			issue := seeing(problem)
+			issue := derive(problem)
 			hint := uikit.Meta(func() string { return cmp.Or(issue.Get(), locales.SearchSidebarProtocolAndTime()) })
 			uikit.Tip(hint, locales.HostAndAppMatchExactly()).Style(style.When(func() bool { return issue.Get() != "" }, style.TextColor(t.Danger)))
 			ui.ScrollView().Style(style.Shrink(1), style.MinHeight(0), style.Gap(t.Space(uikit.SpaceXS))).Children(func() {
@@ -1529,7 +1530,7 @@ func (v *captureViews) filterModal(t *ui.Theme, a *app) {
 								changed()
 							})
 						case locales.Matches():
-							input = bound(field.value)
+							input = bindField(field.value)
 							choices := []string{"1xx", "2xx", "3xx", "4xx", "5xx", ">=400"}
 							if field.value == &q.Method {
 								choices = []string{"GET", "POST", "PUT", "PATCH", "DELETE", "HEAD", "OPTIONS"}
@@ -1541,7 +1542,7 @@ func (v *captureViews) filterModal(t *ui.Theme, a *app) {
 							}).Label(locales.CapturePresets(field.name))
 							uikit.FieldFace(preset).Style(style.Width(uikit.WidthFieldWide/2), style.Justify(style.SpaceBetween), style.Padding(0, t.Space(uikit.SpaceM)))
 						default:
-							input = bound(field.value)
+							input = bindField(field.value)
 							uikit.Meta(field.op).Style(style.Width(uikit.WidthFieldWide/2), style.Padding(0, t.Space(uikit.SpaceM)))
 						}
 						uikit.Input(input).Placeholder(field.example).Label(field.label).Style(style.Grow(1), style.MinWidth(0))
@@ -1563,11 +1564,11 @@ func (v *captureViews) filterModal(t *ui.Theme, a *app) {
 					})
 					uikit.SelectLabels(chosen, colors, optionLabel).Label(locales.FilterColor()).Style(style.Grow(1))
 					uikit.RowIconButton(locales.QueryRemoveLabel(locales.Color()), locales.RemoveCondition(), closeIcon).
-						Disabled(see(func() bool { return q.Color == "" })).OnClick(act(func() { q.Color = "" }))
+						Disabled(observeValue(func() bool { return q.Color == "" }).Get).OnClick(act(func() { q.Color = "" }))
 				})
 			})
 			if note, _ := v.status(); note != "" {
-				uikit.Tip(uikit.Caption(see(func() string { n, _ := v.status(); return n })).Style(style.Dynamic(func() style.Attr {
+				uikit.Tip(uikit.Caption(derive(func() string { n, _ := v.status(); return n }).Get).Style(style.Dynamic(func() style.Attr {
 					_, fail := v.status()
 					if fail {
 						return style.TextColor(t.Danger)
@@ -1627,7 +1628,7 @@ func (v *captureViews) commitFilter(a *app) {
 // active view, renamed or deleted, and the active view's conditions can be
 // saved under the name typed.
 func (v *captureViews) savedModal(t *ui.Theme, a *app) {
-	open := bound(&v.savedOpen)
+	open := bindField(&v.savedOpen)
 	// A dialog closed by Escape or a press outside must forget the filter it
 	// was renaming, as closing it by its button does.
 	first := true
@@ -1651,7 +1652,7 @@ func (v *captureViews) savedModal(t *ui.Theme, a *app) {
 			if len(v.filters) == 0 {
 				uikit.Meta(locales.NoSavedFiltersYet())
 			}
-			ui.For(see(func() []savedCaptureFilter { return v.filters }), func(f savedCaptureFilter) string { return f.Name }, func(f savedCaptureFilter) {
+			ui.For(collectionValues(func() []savedCaptureFilter { return v.filters }), func(f savedCaptureFilter) string { return f.Name }, func(f savedCaptureFilter) {
 				name := f.Name
 				ui.Row().Style(style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
 					uikit.Tip(uikit.Body(name).Style(style.Grow(1), style.SingleLine(true)), name)
@@ -1667,23 +1668,23 @@ func (v *captureViews) savedModal(t *ui.Theme, a *app) {
 				})
 			})
 			ui.Field(locales.FilterName(), func() {
-				uikit.Input(bound(&v.savedName)).Placeholder(locales.NameThisViewSConditions())
+				uikit.Input(bindField(&v.savedName)).Placeholder(locales.NameThisViewSConditions())
 			})
-			ui.Show(seeing(func() bool { return v.renaming != "" }), func() {
+			ui.Show(observeValue(func() bool { return v.renaming != "" }), func() {
 				uikit.Meta(locales.RenamingFilter(strconv.Quote(v.renaming)))
 			})
-			ui.Show(see(func() bool { return v.problem != "" }), func() {
-				uikit.ErrorText(see(func() string { return v.problem }))
+			ui.Show(observeValue(func() bool { return v.problem != "" }).Get, func() {
+				uikit.ErrorText(observeField(&v.problem).Get)
 			})
-			ui.Show(see(func() bool { return v.note != "" }), func() {
-				uikit.Meta(see(func() string { return v.note }))
+			ui.Show(observeValue(func() bool { return v.note != "" }).Get, func() {
+				uikit.Meta(observeField(&v.note).Get)
 			})
 			ui.Row().Style(style.Gap(t.Space(uikit.SpaceM)), style.Justify(style.End)).Children(func() {
 				uikit.SecondaryButton(locales.Close()).OnClick(act(func() {
 					v.savedOpen = false
 					v.renaming = ""
 				}))
-				ui.Show(seeing(func() bool { return v.renaming != "" }), func() {
+				ui.Show(observeValue(func() bool { return v.renaming != "" }), func() {
 					uikit.SecondaryButton(locales.RenameFilter()).OnClick(act(func() { v.renameSaved(a) }))
 				})
 				uikit.PrimaryButton(locales.SaveFilter2()).OnClick(act(func() { v.saveCurrent(a) }))
@@ -1698,7 +1699,7 @@ func (v *captureViews) renameViewModal(t *ui.Theme) {
 	// The dialog shows while a row is being renamed, and closes with the
 	// rename as Cancel does.
 	open := ui.NewSignal(v.renamingView >= 0)
-	ui.Watch(see(func() bool { return v.renamingView >= 0 }), func(on, _ bool) { open.Set(on) })
+	ui.Watch(observeValue(func() bool { return v.renamingView >= 0 }).Get, func(on, _ bool) { open.Set(on) })
 	first := true
 	ui.Watch(open.Get, func(on, _ bool) {
 		if first {
@@ -1714,7 +1715,7 @@ func (v *captureViews) renameViewModal(t *ui.Theme) {
 		ui.Column().Style(style.Width(420), style.Gap(t.Space(uikit.SpaceM))).Children(func() {
 			uikit.DialogTitle(locales.RenameView())
 			ui.Field(locales.FilterName(), func() {
-				uikit.Input(bound(&v.viewName)).Placeholder(locales.NameThisViewSConditions()).
+				uikit.Input(bindField(&v.viewName)).Placeholder(locales.NameThisViewSConditions()).
 					OnSubmit(act(func() { v.nameView("") })).Label(locales.FilterName())
 			})
 			ui.Row().Style(style.Gap(t.Space(uikit.SpaceM)), style.Justify(style.End)).Children(func() {

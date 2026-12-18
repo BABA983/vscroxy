@@ -771,8 +771,8 @@ func (a *app) commitRequestRename() {
 // then the inline editor. The collection prefix is not part of the name and
 // stays put while the name changes.
 func (a *app) requestTitle(t *ui.Theme, d *requestDocument) {
-	ui.Show(see(func() bool { return a.titleEdit.id == d.id }), func() {
-		name := bound(&a.titleEdit.name)
+	ui.Show(observeValue(func() bool { return a.titleEdit.id == d.id }).Get, func() {
+		name := bindField(&a.titleEdit.name)
 		// Bare: the inline rename is the breadcrumb itself, at row height and with the accent edge, not the kit's field face.
 		input := ui.TextInput(name)
 		input.Label(locales.RenameRequest())
@@ -805,7 +805,7 @@ func (a *app) requestTitle(t *ui.Theme, d *requestDocument) {
 		// the window's own, not the muted face a ToolbarButton draws by default:
 		// the name is the strongest text on the row, above the muted path.
 		button.Children(func() {
-			uikit.Body(see(d.title)).Style(style.FontWeight(uikit.WeightMedium), style.TextColor(style.Palette.Text), style.SingleLine(true), style.MinWidth(0), style.Grow(1))
+			uikit.Body(derive(d.title).Get).Style(style.FontWeight(uikit.WeightMedium), style.TextColor(style.Palette.Text), style.SingleLine(true), style.MinWidth(0), style.Grow(1))
 		})
 		button.OnClick(act(func() { a.startRequestRename(d) }))
 	})
@@ -844,7 +844,7 @@ func (a *app) collectionBreadcrumb(t *ui.Theme, path string) {
 func (a *app) documentHeader(t *ui.Theme) {
 	// The header follows the open document: another one is another crumb and
 	// another name field.
-	ui.DynamicOn(seeing(func() int {
+	ui.DynamicOn(derive(func() int {
 		if a.requestDocument == nil {
 			return 0
 		}
@@ -879,7 +879,7 @@ func (a *app) documentHeader(t *ui.Theme) {
 // composeView is the debugging screen: the request as it will be sent on top,
 // what came back below, and the provenance of both always visible.
 func (a *app) composeView(t *ui.Theme) {
-	ui.DynamicOn(seeing(func() int {
+	ui.DynamicOn(derive(func() int {
 		if a.requestDocument == nil {
 			return 0
 		}
@@ -916,7 +916,7 @@ func (a *app) composeDocument(t *ui.Theme, d *requestDocument) {
 			d.splitTouched = true
 		}
 		d.splitSeen = d.requestPercent
-		percent := bound(&d.requestPercent)
+		percent := bindField(&d.requestPercent)
 		// Watch applies once as it is made, with no value before: that first
 		// run is the share the split starts at, not a drag.
 		last := percent.Peek()
@@ -939,7 +939,7 @@ func (a *app) composeDocument(t *ui.Theme, d *requestDocument) {
 			// The split is made once: the run the reader picks in the
 			// history must remake the pane it reads, not the one the first
 			// build chose.
-			ui.DynamicOn(seeing(func() int { return d.historyPick }).Get, func(int) {
+			ui.DynamicOn(observeField(&d.historyPick).Get, func(int) {
 				if r := a.experiments.record(d.historyPick); r != nil {
 					a.historyResponse(t, d, r)
 					return
@@ -967,18 +967,20 @@ func (a *app) composeDocument(t *ui.Theme, d *requestDocument) {
 				holder := ui.Column().Style(style.Grow(1), style.MinHeight(0), style.Width(style.Fill), style.BorderWidth(uikit.HairlineWidth, 0, 0, 0), style.BorderColor(uikit.P.Border))
 				holderSize := a.workbench.layoutSize(holder.Size())
 				holder.Children(func() {
-					ui.Show(see(func() bool {
+					ui.Show(derive(func() bool {
 						h := holderSize.Get().Height
 						return c.Zoom() > 1 && h > 0 && h < requestPaneMinHeight+responsePaneMinHeight
-					}), func() {
-						ui.ScrollView().Key("request-editor-scroll").Style(style.Grow(1), style.MinHeight(0), style.Width(style.Fill)).
-							Label(locales.RequestInspector()).Children(func() {
-							ui.Column().Key("request-editor-page").Style(style.Width(style.Fill), style.Height(requestPaneMinHeight+responsePaneMinHeight)).Children(split)
+					}).Get,
+
+						func() {
+							ui.ScrollView().Key("request-editor-scroll").Style(style.Grow(1), style.MinHeight(0), style.Width(style.Fill)).
+								Label(locales.RequestInspector()).Children(func() {
+								ui.Column().Key("request-editor-page").Style(style.Width(style.Fill), style.Height(requestPaneMinHeight+responsePaneMinHeight)).Children(split)
+							})
+						}, func() {
+							uikit.SplitVerticalPercent(percent, request, response).Reset(a.draftShare()).Element.
+								Style(style.Grow(1))
 						})
-					}, func() {
-						uikit.SplitVerticalPercent(percent, request, response).Reset(a.draftShare()).Element.
-							Style(style.Grow(1))
-					})
 				})
 				return
 			}
@@ -987,7 +989,7 @@ func (a *app) composeDocument(t *ui.Theme, d *requestDocument) {
 			a.panelSplit(percent, a.draftShare(), request, response, false).Element.
 				Style(style.Grow(1), style.BorderWidth(uikit.HairlineWidth, 0, 0, 0), style.BorderColor(uikit.P.Border))
 		}
-		ui.DynamicOn(seeing(func() composeAreaKey {
+		ui.DynamicOn(derive(func() composeAreaKey {
 			return composeAreaKey{comparing: d.comparing, stacked: a.requestSidesStacked(), protocol: d.protocol}
 		}).Get, func(composeAreaKey) { area() })
 	})
@@ -1105,11 +1107,11 @@ func (d *requestDocument) responseShown() {
 func (a *app) headerWarnModal(t *ui.Theme) {
 	// The prompt belongs to the document on screen: a view runs once, so it
 	// is made again as the document changes rather than only while open.
-	ui.DynamicOn(seeing(func() *requestDocument { return a.requestDocument }).Get, func(d *requestDocument) {
+	ui.DynamicOn(observeValue(func() *requestDocument { return a.requestDocument }).Get, func(d *requestDocument) {
 		if d == nil {
 			return
 		}
-		uikit.ConfirmDialog(bound(&d.headerWarn), func() uikit.ConfirmOptions {
+		uikit.ConfirmDialog(bindField(&d.headerWarn), func() uikit.ConfirmOptions {
 			return uikit.ConfirmOptions{
 				Title:    locales.BulkEditShowsCredentials(),
 				Message:  locales.TheKeyValueBlockWrites(),
@@ -1136,7 +1138,7 @@ func (a *app) requestRenameModal(t *ui.Theme) {
 		}
 		return locales.RenameRequest()
 	}
-	uikit.Modal(bound(&a.renameOpen), title, func() {
+	uikit.Modal(bindField(&a.renameOpen), title, func() {
 		d := a.requestDocument
 		if d == nil {
 			return
@@ -1146,7 +1148,7 @@ func (a *app) requestRenameModal(t *ui.Theme) {
 			check := ui.NewSignal(false)
 			status := ""
 			var paths []string
-			name, collection := bound(&d.composeName), bound(&d.composeCollection)
+			name, collection := bindField(&d.composeName), bindField(&d.composeCollection)
 			if a.saveAfterRename && d.source != nil {
 				// A suggested name must not rename the draft on Cancel.
 				path := requestPath(d.composeURL)
@@ -1187,7 +1189,7 @@ func (a *app) requestRenameModal(t *ui.Theme) {
 			}
 			uikit.DialogFooter().Children(func() {
 				uikit.SecondaryButton(locales.Cancel()).OnClick(act(func() { a.renameOpen = false }))
-				ui.Show(see(func() bool { return a.saveAfterRename }), func() {
+				ui.Show(observeField(&a.saveAfterRename).Get, func() {
 					uikit.PrimaryButton(locales.Save()).OnClick(act(func() {
 						oldName, oldCollection, oldStatus := d.composeName, d.composeCollection, d.checks.Status
 						d.composeName, d.composeCollection = name.Peek(), collection.Peek()
@@ -1212,7 +1214,7 @@ func (a *app) requestRenameModal(t *ui.Theme) {
 func (a *app) requestDocumentActions(t *ui.Theme, d *requestDocument) ui.Element {
 	return ui.Row().Key(d.id).Style(style.NoShrink(true), style.Gap(t.Space(uikit.SpaceXS)), style.Align(style.Center)).Children(func() {
 		// Keep the URL field stationary as the first edit hides the templates.
-		ui.Show(seeing(func() bool { return a.composeStartAvailable(d) }), func() {
+		ui.Show(derive(func() bool { return a.composeStartAvailable(d) }), func() {
 			a.startFromMenu(t, d)
 		})
 		if d.sourceAPI != "" {
@@ -1221,7 +1223,7 @@ func (a *app) requestDocumentActions(t *ui.Theme, d *requestDocument) ui.Element
 			})
 			source.OnClick(act(func() { a.openAPITab(d.sourceAPI) }))
 		}
-		ui.Show(seeing(func() bool { return a.flowDrafts[d.sourceFlow] == d && d.savedKey == "" }), func() {
+		ui.Show(derive(func() bool { return a.flowDrafts[d.sourceFlow] == d && d.savedKey == "" }), func() {
 			a.actionButton("request.save", locales.SaveToCollection())
 		}, func() {
 			a.actionButton("request.save", locales.Save())
@@ -1269,7 +1271,7 @@ func (a *app) documentActions(d *requestDocument) []action {
 }
 
 func (a *app) requestVariablesPanel(t *ui.Theme, d *requestDocument) {
-	missing := seeing(func() int {
+	missing := derive(func() int {
 		r := d.value()
 		rows := r.ResolveVariables(a.inheritance(r.Collection), a.activeVars(), nil)
 		n := 0
@@ -1280,12 +1282,13 @@ func (a *app) requestVariablesPanel(t *ui.Theme, d *requestDocument) {
 		}
 		return n
 	})
+
 	// The right sidebar's Variables view already lists what the request uses;
 	// this line repeats only the one fact worth interrupting for. When every
 	// name resolves it takes no room at all.
-	ui.Show(see(func() bool { return missing.Get() > 0 }), func() {
+	ui.Show(func() bool { return missing.Get() > 0 }, func() {
 		ui.Row().Style(style.Height(uikit.HeightRow), style.Padding(0, t.Space(uikit.SpaceL)), style.Align(style.Center)).Children(func() {
-			chip := uikit.CompactButton(see(func() string { return locales.VariablesUnresolved(missing.Get()) })).Label(locales.RequestVariables()).
+			chip := uikit.CompactButton(func() string { return locales.VariablesUnresolved(missing.Get()) }).Label(locales.RequestVariables()).
 				Style(style.TextColor(style.Palette.Warning))
 			chip.OnClick(act(func() { a.showRightSidebarVariables() }))
 		})
@@ -1309,16 +1312,16 @@ func (a *app) showRightSidebarRuns() {
 func (a *app) variableRows(rows []request.ResolvedVariable, reveal *bool, target func(request.ResolvedVariable) *variableTarget) {
 	c := ui.Current()
 	t := ui.Untrack(c.Theme)
-	shown := bound(reveal)
+	shown := bindField(reveal)
 	uikit.Checkbox(shown, locales.RevealPlaintextValues())
 	ui.ScrollView().Style(style.Grow(1), style.MinHeight(0), style.Width(style.Fill), style.Gap(t.Space(uikit.SpaceM))).Children(func() {
-		ui.Show(see(func() bool { return len(rows) == 0 }), func() {
+		ui.Show(observeValue(func() bool { return len(rows) == 0 }).Get, func() {
 			uikit.Meta(locales.NoReferencedVariablesInThis())
 		})
 		for _, row := range rows {
 			ui.Row().Style(style.Gap(t.Space(uikit.SpaceM))).Children(func() {
 				uikit.DataMeta(row.Name).Style(style.Width(uikit.WidthPicker))
-				value := see(func() string {
+				value := derive(func() string {
 					if row.Missing {
 						return "Unresolved"
 					}
@@ -1329,7 +1332,8 @@ func (a *app) variableRows(rows []request.ResolvedVariable, reveal *bool, target
 						return row.Value
 					}
 					return "••••••"
-				})
+				}).Get
+
 				ink := style.Palette.Text
 				if row.Missing {
 					ink = style.Palette.Warning
@@ -1591,19 +1595,19 @@ func (a *app) requestBar(t *ui.Theme, d *requestDocument, more func(), compact b
 	}
 	return ui.Row().Style(style.Height(height), style.Padding(t.Space(uikit.SpaceM), t.Space(uikit.SpaceL)), style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
 		field := ui.Row().Style(style.Grow(1), style.Height(uikit.HeightControl), style.Align(style.Center), style.MinWidth(0))
-		field.Disabled(see(func() bool { return d.protocol != "" && d.composeWaiting }))
+		field.Disabled(observeValue(func() bool { return d.protocol != "" && d.composeWaiting }).Get)
 		uikit.FieldFace(field).Children(func() {
 			if a.page.capture() {
-				uikit.MethodLabel(see(func() string { return d.composeMethod })).Style(style.Padding(0, t.Space(uikit.SpaceM)), style.MaxWidth(uikit.WidthNumber), style.NoShrink(true))
+				uikit.MethodLabel(observeField(&d.composeMethod).Get).Style(style.Padding(0, t.Space(uikit.SpaceM)), style.MaxWidth(uikit.WidthNumber), style.NoShrink(true))
 			} else {
 				// The target is a protocol's menu or the method's field: the
 				// shape follows the document, not a binding.
-				ui.DynamicOn(seeing(func() string { return d.protocol }).Get, func(string) {
+				ui.DynamicOn(observeField(&d.protocol).Get, func(string) {
 					a.requestTargetControl(t, d)
 				})
 			}
 			ui.Box().Style(style.Width(uikit.HairlineWidth), style.Height(uikit.HeightBadge), style.Background(uikit.P.Faint.Alpha(0.35)))
-			ui.Show(see(func() bool { return d.protocol == "MCP" && d.mcpConfig.Transport == request.MCPTransportStdio }), func() {
+			ui.Show(observeValue(func() bool { return d.protocol == "MCP" && d.mcpConfig.Transport == request.MCPTransportStdio }).Get, func() {
 				ui.Row().Style(style.Grow(1), style.Height(uikit.HeightRow), style.Align(style.Center), style.Padding(0, t.Space(uikit.SpaceM))).Children(func() {
 					uikit.Meta(locales.StdioCommand(cmp.Or(d.mcpConfig.Command, locales.LocalCommand()))).Style(style.Font(uikit.FontMono), style.SingleLine(true))
 				})
@@ -1617,7 +1621,7 @@ func (a *app) requestBar(t *ui.Theme, d *requestDocument, more func(), compact b
 				}
 				a.takeURLPaste(d)
 				// Bare: the URL bar is one face with the method and Send beside it, which the kit's field face does not cover.
-				input := ui.TextInputBase(bound(&d.composeURL))
+				input := ui.TextInputBase(bindField(&d.composeURL))
 				input.Placeholder(placeholder).OnPaste(func(text string) bool { return a.pasteURLImport(d, text) })
 				// A tab activated before its editor exists asks the first URL
 				// field for the keyboard. A capture's editor beside the live
@@ -1635,7 +1639,7 @@ func (a *app) requestBar(t *ui.Theme, d *requestDocument, more func(), compact b
 					input.AutoFocus()
 				}
 				a.fieldMarks(func(r func() []ui.TextRange) { input.TextRanges(r) }, input.Element,
-					see(func() string { return d.composeURL }), see(func() string { return d.composeCollection }), false)
+					observeField(&d.composeURL).Get, observeField(&d.composeCollection).Get, false)
 				input.Style(style.Grow(1), style.MinWidth(0), style.Height(uikit.HeightRow), style.Font(uikit.FontMono)).Label(locales.Url())
 				uikit.TextInset(input.Element, t.Space(uikit.SpaceM))
 				start, end := input.TextSelection()
@@ -1653,7 +1657,7 @@ func (a *app) requestBar(t *ui.Theme, d *requestDocument, more func(), compact b
 				input.OnChange(act(func() { a.trackInputQuickFix(d, problemFieldURL, &d.composeURL, input) }))
 				// The field's own text drives the completion as it is typed:
 				// the caret enters and leaves a {{token}} without a key.
-				ui.Watch(see(func() string { return d.composeURL }), func(_, _ string) {
+				ui.Watch(observeField(&d.composeURL).Get, func(_, _ string) {
 					input.Repaint()
 					a.syncVariableCompletion(input, "URL", &d.composeURL, nil)
 					// The popover shows what this write says on the next
@@ -1706,7 +1710,7 @@ func (a *app) requestBar(t *ui.Theme, d *requestDocument, more func(), compact b
 		// and leaves the primary action to the tab that does something with
 		// the connection: Publish, Emit event or Call tool. A disabled
 		// "Active" button only repeated the status and took that place.
-		ui.Show(see(func() bool { return d.protocol != "" && d.composeWaiting }), func() {
+		ui.Show(observeValue(func() bool { return d.protocol != "" && d.composeWaiting }).Get, func() {
 			state, connected := a.protocolConnectionState(d)
 			if state == "" {
 				state = stateLabel("Connecting")
@@ -1734,7 +1738,7 @@ func (a *app) requestBar(t *ui.Theme, d *requestDocument, more func(), compact b
 			}
 			if d.protocol == "" {
 				type sendState struct{ waiting, needsHost bool }
-				ui.DynamicOn(seeing(func() sendState {
+				ui.DynamicOn(derive(func() sendState {
 					return sendState{d.composeWaiting, requestURLNeedsHost(d.composeURL)}
 				}).Get, func(state sendState) {
 					a.sendSplitButton(state.waiting, state.needsHost, sendWidth)
@@ -1743,7 +1747,7 @@ func (a *app) requestBar(t *ui.Theme, d *requestDocument, more func(), compact b
 				a.primaryActionButton("request.send", sendLabel).Style(style.Width(sendWidth), style.NoShrink(true))
 			}
 		})
-		ui.Show(see(func() bool { return d.composeWaiting }), func() {
+		ui.Show(observeField(&d.composeWaiting).Get, func() {
 			narrow := a.page.capture() && a.inspectorWidth() < 600
 			cancelWidth := float32(96)
 			if narrow {
@@ -1892,7 +1896,7 @@ func methodChoices(filter string, custom []string) []methodChoice {
 // back the method from before the edit. The field follows the shown
 // method's width between GET's and the longest built-in's.
 func (a *app) requestMethodCombo(t *ui.Theme, d *requestDocument) ui.Element {
-	method := bound(&d.composeMethod)
+	method := bindField(&d.composeMethod)
 	cb := uikit.ComboboxBase(method)
 	in := cb.Input
 	in.AutoComplete(ui.AutoCompleteList)
@@ -1955,18 +1959,18 @@ func (a *app) requestMethodCombo(t *ui.Theme, d *requestDocument) ui.Element {
 	// The field is as wide as the method it shows (GET at the floor, the
 	// longest built-in at the cap; wider typed methods scroll inside):
 	// a fixed OPTIONS-wide field left a long empty run after POST.
-	width := see(func() float32 {
+	width := derive(func() float32 {
 		m := strings.ToUpper(strings.TrimSpace(method.Get()))
 		if m == "" {
 			m = "GET"
 		}
-		// Measured with the captured theme, never ui.Current: a binding
-		// can run on a tick outside the window, as paneTextWidth allows.
+
 		pads := 2*t.Space(uikit.SpaceS) + t.Space(uikit.SpaceHair) + uikit.IconInline
 		floor := paneTextWidth("GET", uikit.TextBody, uikit.WeightMedium) + pads
 		capWidth := paneTextWidth("OPTIONS", uikit.TextBody, uikit.WeightMedium) + pads
 		return min(max(paneTextWidth(m, uikit.TextBody, uikit.WeightMedium)+pads, floor), capWidth)
-	})
+	}).Get
+
 	// No hover face on the segment: Postman shows none there (only the
 	// field's own border), and a hover fill here painted a stray block
 	// beside the method in the real renderer.
@@ -1986,7 +1990,7 @@ func (a *app) requestMethodCombo(t *ui.Theme, d *requestDocument) ui.Element {
 			style.PaddingStart(t.Space(uikit.SpaceS)),
 			style.PaddingEnd(t.Space(uikit.SpaceS)+uikit.IconInline+t.Space(uikit.SpaceHair)),
 			style.FontWeight(uikit.WeightMedium),
-			style.TextColor(see(func() style.Color { return uikit.MethodColor(d.composeMethod, t) })),
+			style.TextColor(derive(func() style.Color { return uikit.MethodColor(d.composeMethod, t) }).Get),
 			style.BorderWidth(0), style.Radius(uikit.RadiusControl))
 		// The chevron opens the list itself: a press through it does not
 		// reach the field's click in the real renderer, however much
@@ -2024,7 +2028,7 @@ func (a *app) methodPopup(t *ui.Theme, d *requestDocument, cb *ui.ComboboxParts,
 		// of an ever-taller list under the field.
 		ui.ScrollView().Style(style.Width(style.Fill), style.MaxHeight(methodPopupMaxHeight)).ScrollbarStyle(uikit.OverlayScrollbar(t)).Children(func() {
 			ui.Column().Style(style.Width(style.Fill), style.Padding(t.Space(uikit.SpaceXS), 0)).Children(func() {
-				ui.For(see(func() []methodChoice { return methodChoices(cb.Filter(), a.customMethods) }),
+				ui.For(collectionValues(func() []methodChoice { return methodChoices(cb.Filter(), a.customMethods) }),
 					func(choice methodChoice) string { return choice.name },
 					func(choice methodChoice) {
 						row := cb.Item(choice.name).Label(choice.name).Group().Style(
@@ -2047,7 +2051,7 @@ func (a *app) methodPopup(t *ui.Theme, d *requestDocument, cb *ui.ComboboxParts,
 					})
 				// The rule belongs to the methods above the hint: with no match it
 				// would be a line under nothing.
-				ui.Show(see(func() bool { return len(methodChoices(cb.Filter(), a.customMethods)) > 0 }), func() {
+				ui.Show(derive(func() bool { return len(methodChoices(cb.Filter(), a.customMethods)) > 0 }).Get, func() {
 					ui.Box().Style(style.Width(style.Fill), style.Height(uikit.HairlineWidth),
 						style.Margin(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceS)), style.Background(t.Border))
 				})
@@ -2057,7 +2061,7 @@ func (a *app) methodPopup(t *ui.Theme, d *requestDocument, cb *ui.ComboboxParts,
 				// The protocols stay in the method list, the bar's only dropdown: a
 				// click here changes the document's protocol as the old method
 				// menu's did.
-				ui.Show(see(func() bool { return !cb.Filtering() }), func() {
+				ui.Show(derive(func() bool { return !cb.Filtering() }).Get, func() {
 					ui.Box().Style(style.Width(style.Fill), style.Height(uikit.HairlineWidth),
 						style.Margin(t.Space(uikit.SpaceS), t.Space(uikit.SpaceS)), style.Background(t.Border))
 					ui.Row().Style(style.Height(uikit.HeightRow), style.Padding(0, t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
@@ -2343,7 +2347,7 @@ func (a *app) requestEditor(t *ui.Theme, d *requestDocument, f flow, selected *i
 				}).Label(locales.RequestBodyType())
 				return
 			}
-			mode := bound(&d.bodyMode)
+			mode := bindField(&d.bodyMode)
 			uikit.RadioGroup(func() {
 				for _, kind := range bodyTypes {
 					uikit.CompactRadio(mode, kind, optionLabel(kind))
@@ -2356,7 +2360,7 @@ func (a *app) requestEditor(t *ui.Theme, d *requestDocument, f flow, selected *i
 			if d.bodyMode != "Raw" {
 				return
 			}
-			headers := seeing(func() string { return d.composeHeaders })
+			headers := observeField(&d.composeHeaders)
 			ui.DynamicOn(func() string {
 				headers.Get()
 				return draftBodyFormat(d)
@@ -2372,7 +2376,7 @@ func (a *app) requestEditor(t *ui.Theme, d *requestDocument, f flow, selected *i
 			if d.bodyMode != "Raw" {
 				return
 			}
-			ui.DynamicOn(seeing(func() string { return formats[min(max(d.bodyRead, 0), len(formats)-1)] }).Get, func(shown string) {
+			ui.DynamicOn(derive(func() string { return formats[min(max(d.bodyRead, 0), len(formats)-1)] }).Get, func(shown string) {
 				uikit.Tip(uikit.ToolbarSelect(locales.ReadBodyAs()+": "+shown, func(m *ui.Menu) {
 					for i, name := range formats {
 						m.Item(name).Checked(i == d.bodyRead).OnClick(act(func() { d.bodyRead = i }))
@@ -2427,7 +2431,7 @@ func (a *app) requestEditor(t *ui.Theme, d *requestDocument, f flow, selected *i
 		// Raw keeps its view select immediately after the type control, and
 		// Format closes the row: the same order Postman's Body row has, with
 		// 4 between the controls as a toolbar keeps.
-		ui.DynamicOn(seeing(func() bodyToolsKey { return bodyToolsKey{mode: d.bodyMode, graphqlTab: d.graphqlTab} }).Get, func(key bodyToolsKey) {
+		ui.DynamicOn(observeValue(func() bodyToolsKey { return bodyToolsKey{mode: d.bodyMode, graphqlTab: d.graphqlTab} }).Get, func(key bodyToolsKey) {
 			mode := key.mode
 			ui.Row().Style(style.Width(style.Fill), style.Height(uikit.HeightControl), style.Gap(t.Space(uikit.SpaceXS)), style.Align(style.Center)).Children(func() {
 				typeRow()
@@ -2451,14 +2455,14 @@ func (a *app) requestEditor(t *ui.Theme, d *requestDocument, f flow, selected *i
 	pane.Children(func() {
 		// Fit the row to the measured pane once the divider settles.
 		key, measured := paneWidth(paneSize, width)
-		ui.DynamicOn(seeing(key).Get, func(int) {
+		ui.DynamicOn(derive(key).Get, func(int) {
 			width := measured()
 			// The row follows the tab and the draft: a tab with actions of
 			// its own (Body's format) adds More, and a view that appears as
 			// the draft changes (Original, Scripts' dot) is a new row. The
 			// editors below keep their own key, so the row remaking never
 			// rebuilds them.
-			ui.DynamicOn(seeing(func() string {
+			ui.DynamicOn(derive(func() string {
 				var shape strings.Builder
 				shape.WriteString(strconv.Itoa(*selected) + "|" + d.protocol)
 				for _, v := range a.requestPaneViews(d, f) {
@@ -2473,7 +2477,7 @@ func (a *app) requestEditor(t *ui.Theme, d *requestDocument, f flow, selected *i
 			})
 			// The pane follows the tab and the protocol: a protocol swaps
 			// the whole editor for its own.
-			ui.DynamicOn(seeing(func() string { return strconv.Itoa(*selected) + "|" + d.protocol }).Get, func(string) {
+			ui.DynamicOn(derive(func() string { return strconv.Itoa(*selected) + "|" + d.protocol }).Get, func(string) {
 				tab := *selected
 				if tab == composeTabBody && !a.isWebSocket(d) {
 					ui.Column().Style(style.Width(style.Fill), style.Padding(t.Space(uikit.SpaceM), t.Space(uikit.SpaceL)), style.Gap(t.Space(uikit.SpaceM))).Children(func() { bodyTools(width) })
@@ -2543,7 +2547,7 @@ func (a *app) requestResponse(t *ui.Theme, d *requestDocument) {
 	pane.Children(func() {
 		// The header fits the settled width, not each pointer position.
 		widthKey, measured := paneWidth(paneSize, a.editorPaneWidthAt(pane, 100-d.requestPercent))
-		ui.DynamicOn(seeing(func() responsePaneKey {
+		ui.DynamicOn(derive(func() responsePaneKey {
 			key := responsePaneKeyOf(d)
 			key.width = widthKey()
 			key.noWrap = a.bodyNoWrap[0]
@@ -2598,7 +2602,7 @@ func (a *app) requestResponsePane(t *ui.Theme, d *requestDocument, width float32
 	if r := a.experiments.record(d.experimentID); r != nil && r.RunKey == d.sentRun && r.Outcome == "Network error" {
 		outcome, detail = r.Outcome, r.Summary
 	}
-	ui.Show(see(func() bool { return a.showsResponseCheckHint(d) }), func() {
+	ui.Show(derive(func() bool { return a.showsResponseCheckHint(d) }).Get, func() {
 		a.responseCheckHint(t, d, width)
 	})
 	// Nothing came back yet, so the row says nothing about a response:
@@ -2710,9 +2714,10 @@ func (a *app) requestResponsePane(t *ui.Theme, d *requestDocument, width float32
 	// tip. Three stacked lines spent the body's room on provenance.
 	if d.sentSet && d.sent.Method != "" {
 		ui.Row().Style(style.Height(uikit.HeightRow), style.Padding(0, t.Space(uikit.SpaceL)), style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
-			label := see(func() string {
+			label := derive(func() string {
 				return locales.LastSend() + " · " + d.sent.Method + " " + draftTarget(d.sent.URL, d.composeURL)
-			})
+			}).Get
+
 			attempt := uikit.ToolbarButton(locales.LastSendDetails(), locales.ShowTheFullDraftUrl(), false).
 				Style(style.Grow(1), style.MinWidth(0), style.Justify(style.Start)).Children(func() {
 				arrow := "›"
@@ -2723,10 +2728,10 @@ func (a *app) requestResponsePane(t *ui.Theme, d *requestDocument, width float32
 				uikit.Caption(label).Style(style.SingleLine(true), style.MinWidth(0), style.Ellipsis("…"))
 			})
 			attempt.OnClick(act(func() { d.lastAttemptOpen = !d.lastAttemptOpen }))
-			ui.Show(see(d.changedSinceSend), func() {
+			ui.Show(derive(d.changedSinceSend).Get, func() {
 				uikit.Caption(locales.DraftChangedNotSent()).Style(style.TextColor(style.Palette.Warning))
 			}, func() {
-				ui.Show(see(func() bool { return !d.composeWaiting }), func() {
+				ui.Show(observeValue(func() bool { return !d.composeWaiting }).Get, func() {
 					uikit.Tip(uikit.Meta(locales.DraftMatchesLastAttempt()),
 						locales.TheDraftSnapshotMatchesVariables())
 				})
@@ -2771,7 +2776,7 @@ func (a *app) requestResponsePane(t *ui.Theme, d *requestDocument, width float32
 
 func (a *app) cancelledResult(t *ui.Theme, d *requestDocument) {
 	uikit.Body(locales.WaitingCancelledTheServerMay()).Style(style.TextColor(style.Palette.Text))
-	ui.Collapsible("Technical details", bound(&d.sendDetails), func() {
+	ui.Collapsible("Technical details", bindField(&d.sendDetails), func() {
 		uikit.Meta(d.composeResult).Selectable().Style(style.Width(style.Fill))
 	})
 }
@@ -2818,14 +2823,16 @@ func (a *app) sendFailurePanel(t *ui.Theme, d *requestDocument) {
 		uikit.Tip(uikit.Callout(uikit.CalloutDanger, text, nil), f.raw).Style(style.Width(style.Fill))
 		ui.Row().Style(style.Wrap(true), style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
 			switchable := func() bool { return f.tls() && f.host != "" }
-			ui.Show(seeing(func() bool { return switchable() && !a.inspectionConfig().AllowsUntrusted(f.host) }), func() {
+			ui.Show(derive(func() bool { return switchable() && !a.inspectionConfig().AllowsUntrusted(f.host) }), func() {
 				uikit.SecondaryButton(locales.AllowUntrustedCertificateFor(f.host)).OnClick(act(func() { a.allowUntrustedHost(f.host) }))
 			})
-			ui.Show(seeing(func() bool {
+			ui.Show(derive(func() bool {
 				return transport && !requestURLNeedsHost(d.composeURL) && (!switchable() || a.inspectionConfig().AllowsUntrusted(f.host))
-			}), func() {
-				uikit.PrimaryButton(locales.SendAgain()).OnClick(act(func() { a.sendComposed() }))
-			})
+			}),
+
+				func() {
+					uikit.PrimaryButton(locales.SendAgain()).OnClick(act(func() { a.sendComposed() }))
+				})
 			a.sendFailureActions(d, f)
 		})
 	})
@@ -3001,7 +3008,7 @@ func (a *app) responseBody(t *ui.Theme, d *requestDocument, width float32) {
 			d.headerJump.back = func() { d.responseTab = resViewHeaders }
 			d.responseTab = resViewInsights
 		})
-		reveal := bound(&d.headerReveal)
+		reveal := bindField(&d.headerReveal)
 		matches := func() http.Header {
 			return matchingHeaders(headers, query.Get(), reveal.Get())
 		}
@@ -3089,7 +3096,7 @@ func (a *app) responseNextSteps(t *ui.Theme, d *requestDocument) {
 			step := func(label string, icon *ui.SVG, id string) {
 				uikit.NextStepRow(label, icon, keybindingOf(id).keycap()).OnClick(func() { a.runAction(id) })
 			}
-			ui.Show(seeing(func() bool { return a.page == pageRequest && d.protocol == "" && requestURLNeedsHost(d.composeURL) }), func() {
+			ui.Show(derive(func() bool { return a.page == pageRequest && d.protocol == "" && requestURLNeedsHost(d.composeURL) }), func() {
 				step(locales.FocusRequestURL(), lucide.Link2(), "view.primary")
 				step(locales.ImportCenter(), lucide.FileUp(), "collection.import")
 			}, func() {
@@ -3179,7 +3186,7 @@ func (a *app) checksView(t *ui.Theme, d *requestDocument) {
 	if d.checksFilter >= len(labels) {
 		d.checksFilter = checksAll
 	}
-	filter := bound(&d.checksFilter)
+	filter := bindField(&d.checksFilter)
 	query := ui.NewSignal("")
 	ui.Row().Style(style.Padding(t.Space(uikit.SpaceM), t.Space(uikit.SpaceL)), style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center), style.Wrap(true)).Children(func() {
 		uikit.SearchField(query, locales.SearchCheckResults(), locales.SearchCheckResults(), false).Style(style.Grow(1), style.Basis(uikit.WidthNarrow), style.MinWidth(0))

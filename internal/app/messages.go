@@ -378,7 +378,7 @@ func (m messageView) detail(a *app, f flow, p *messagePanel) {
 			p.mode = 0
 		}
 	}
-	mode := bound(&p.mode)
+	mode := bindField(&p.mode)
 	ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill)).Children(func() {
 		ui.Row().Style(s.Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceL)), s.Gap(t.Space(uikit.SpaceM)), s.MinHeight(uikit.HeightControl), s.Align(s.Center)).Children(func() {
 			uikit.Tip(uikit.DataBody(m.headline()).Style(s.FontFeatures("tnum"), s.TextColor(s.Palette.Text), s.SingleLine(true), s.Grow(1)), m.headline())
@@ -400,7 +400,7 @@ func (m messageView) detail(a *app, f flow, p *messagePanel) {
 			uikit.Callout(uikit.CalloutDanger, locales.PayloadUnavailable(p.loadedError), nil).
 				Style(s.Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceL)))
 		}
-		ui.DynamicOn(seeing(func() int { return p.mode }).Get, func(mode int) {
+		ui.DynamicOn(observeField(&p.mode).Get, func(mode int) {
 			if mode == 2 {
 				a.protobuf.url = f.url
 				m.contentType = f.bodyContentType(true)
@@ -551,7 +551,7 @@ func (p *messagePanel) view(a *app, f flow, list []messageView) {
 			state = locales.StartedAt(f.at.Format("15:04:05.000"), state)
 		}
 		uikit.Tip(uikit.Meta(state).Style(s.FontFeatures("tnum"), s.Grow(1), s.SingleLine(true)), locales.EngineNoCloseCodes(state))
-		ui.DynamicOn(seeing(func() bool { return p.paused }).Get, func(paused bool) {
+		ui.DynamicOn(observeField(&p.paused).Get, func(paused bool) {
 			pauseLabel := locales.PauseView()
 			if paused {
 				pauseLabel = locales.ResumeView()
@@ -571,8 +571,8 @@ func (p *messagePanel) view(a *app, f flow, list []messageView) {
 			p.exportOpen = true
 		}))
 	})
-	ui.Show(seeing(func() bool { return p.paused }), func() {
-		note := see(func() string {
+	ui.Show(observeField(&p.paused), func() {
+		note := derive(func() string {
 			newer := 0
 			if len(list) > 0 {
 				newer = list[len(list)-1].seq
@@ -581,18 +581,19 @@ func (p *messagePanel) view(a *app, f flow, list []messageView) {
 				newer -= p.frozen[len(p.frozen)-1].seq
 			}
 			return locales.PausedViewNote(max(newer, 0))
-		})
+		}).Get
+
 		uikit.Tip(uikit.Meta(note).Style(s.FontFeatures("tnum"), s.Background(uikit.P.Window), s.SingleLine(true), s.Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceL))), note)
 	})
 	// The search and the direction filter are built first: they change what
 	// the list shows, and the line after them reads it.
-	query := bound(&p.query)
+	query := bindField(&p.query)
 	ui.Watch(query.Get, func(value, before string) {
 		if value != before {
 			p.follow = true
 		}
 	})
-	direction := bound(&p.direction)
+	direction := bindField(&p.direction)
 	ui.Watch(direction.Get, func(value, before int) {
 		if value != before {
 			p.follow = true
@@ -619,7 +620,7 @@ func (p *messagePanel) view(a *app, f flow, list []messageView) {
 		// the query is unchanged makes the body again and shows it.
 		found int
 	}
-	shape := seeing(func() messageBody {
+	shape := derive(func() messageBody {
 		body := messageBody{flow: p.flowID, count: len(list), query: p.query, direction: p.direction, paused: p.paused,
 			found: len(p.searchCache.matches) + len(p.searchCache.errs)}
 		if len(list) > 0 {
@@ -627,6 +628,7 @@ func (p *messagePanel) view(a *app, f flow, list []messageView) {
 		}
 		return body
 	})
+
 	// The frame around the split keeps its size across a remake of what it
 	// holds, so a narrow pane's orientation is decided once.
 	frame := ui.Box().Style(s.Grow(1), s.Width(s.Fill), s.MinHeight(0)).Ref(&p.panes)
@@ -669,14 +671,14 @@ func (p *messagePanel) view(a *app, f flow, list []messageView) {
 			ui.Row().Style(s.Gap(t.Space(uikit.SpaceM)), s.Align(s.Center)).Children(func() {
 				uikit.Tip(uikit.Meta(note).Style(s.FontFeatures("tnum"), s.SingleLine(true)), note)
 				ui.Spacer()
-				ui.Show(seeing(func() bool { return !p.follow }), func() {
+				ui.Show(observeValue(func() bool { return !p.follow }), func() {
 					uikit.SecondaryButton(locales.Latest()).OnClick(act(func() {
 						p.follow = true
 					}))
 				})
 			})
 			ui.Divider()
-			vertical := seeing(func() bool { return p.vertical })
+			vertical := observeField(&p.vertical)
 			ui.DynamicOn(vertical.Get, func(vertical bool) {
 				first := func() {
 					if len(visible) == 0 {
@@ -706,7 +708,7 @@ func (p *messagePanel) view(a *app, f flow, list []messageView) {
 					}
 				}
 				second := func() {
-					ui.DynamicOn(seeing(func() int { return p.selected }).Get, func(i int) {
+					ui.DynamicOn(observeField(&p.selected).Get, func(i int) {
 						if i < 0 || i >= len(visible) {
 							uikit.Hint(locales.ChooseAMessageToSee()).Style(s.Padding(t.Space(uikit.SpaceXL)))
 							return
@@ -715,9 +717,9 @@ func (p *messagePanel) view(a *app, f flow, list []messageView) {
 					})
 				}
 				if vertical {
-					uikit.SplitVertical(bound(&p.rowHeight), first, second).Style(s.Grow(1))
+					uikit.SplitVertical(bindField(&p.rowHeight), first, second).Style(s.Grow(1))
 				} else {
-					uikit.Split(bound(&p.split), first, second).Style(s.Grow(1))
+					uikit.Split(bindField(&p.split), first, second).Style(s.Grow(1))
 				}
 			})
 		})
@@ -792,7 +794,7 @@ func (p *messagePanel) exportModal(a *app, f flow, list []messageView) {
 	if p.paused {
 		list = p.frozen
 	}
-	open := bound(&p.exportOpen)
+	open := bindField(&p.exportOpen)
 	uikit.Modal(open, locales.ExportRetainedMessages(), func() {
 		t := ui.Current().Theme()
 		visible := p.matching(list)
@@ -802,7 +804,7 @@ func (p *messagePanel) exportModal(a *app, f flow, list []messageView) {
 			uikit.Callout(uikit.CalloutDanger, locales.PayloadsAndUrlsCanContain(), nil)
 			ui.Row().Style(s.Gap(t.Space(uikit.SpaceM)), s.Justify(s.End)).Children(func() {
 				uikit.SecondaryButton(locales.Cancel()).OnClick(func() { open.Set(false) })
-				uikit.PrimaryButton(locales.SaveMessagesJson()).Disabled(see(func() bool { return len(p.searchPending) > 0 })).OnClick(act(func() {
+				uikit.PrimaryButton(locales.SaveMessagesJson()).Disabled(observeValue(func() bool { return len(p.searchPending) > 0 }).Get).OnClick(act(func() {
 					archive := messageExport{
 						URL: f.url, Protocol: f.kind, StartedAt: f.at, End: f.streamEnd,
 						Paused: p.paused, Query: p.query, Direction: []string{"all", "in", "out"}[p.direction],
@@ -937,7 +939,7 @@ func (p *messagePanel) searchMessages(a *app, list []messageView) {
 				r.err = err.Error()
 			}
 			results <- r
-			a.invalidate()
+			a.workerReady(messageSearchReady)
 		})
 	}
 }

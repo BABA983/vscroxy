@@ -311,7 +311,7 @@ func (r experimentRecord) compared(ignore string) flow {
 
 func (a *app) experimentsModal(t *ui.Theme) {
 	s := &a.experiments
-	uikit.Modal(bound(&s.open), see(func() string { return a.experimentsTitle() }), func() {
+	uikit.Modal(bindField(&s.open), derive(func() string { return a.experimentsTitle() }).Get, func() {
 		a.experimentsView(t, false)
 	})
 }
@@ -373,10 +373,10 @@ func (a *app) syncExperimentSelection() {
 func (a *app) experimentsView(t *ui.Theme, inline bool) {
 	c := ui.Current()
 	s := &a.experiments
-	runs := ui.NewMemoFunc(see(a.experimentRuns), func(a, b []experimentRecord) bool {
+	runs := projection(a.experimentRuns, func(a, b []experimentRecord) bool {
 		return slices.EqualFunc(a, b, func(x, y experimentRecord) bool { return x.ID == y.ID })
 	}).Get
-	filtered := see(func() bool { return s.query != "" || s.favorites || s.status != "" || s.sourceFilter != "" })
+	filtered := observeValue(func() bool { return s.query != "" || s.favorites || s.status != "" || s.sourceFilter != "" }).Get
 	sel := s.selection()
 	ui.Watch(sel.Get, func(id, _ int) {
 		if r := s.record(id); r != nil && id != s.picked && s.includes(*r) {
@@ -384,7 +384,7 @@ func (a *app) experimentsView(t *ui.Theme, inline bool) {
 			changed()
 		}
 	})
-	ui.Watch(see(func() int { return s.picked }), func(id, _ int) {
+	ui.Watch(observeField(&s.picked).Get, func(id, _ int) {
 		if id != sel.Peek() {
 			sel.Set(id)
 		}
@@ -401,7 +401,7 @@ func (a *app) experimentsView(t *ui.Theme, inline bool) {
 			uikit.DialogTitle(a.experimentsTitle()).Style(style.Grow(1))
 			uikit.Tip(uikit.Glyph(infoIcon).Style(style.TextColor(style.Palette.TextMuted)), locales.PrivateLocalSnapshotsMayContain())
 			uikit.SecondaryButton(locales.ClearHistory()).
-				Disabled(see(func() bool { return s.readOnly || len(s.log.Records) == 0 })).
+				Disabled(observeValue(func() bool { return s.readOnly || len(s.log.Records) == 0 }).Get).
 				OnClick(act(func() { s.clearing = true }))
 			uikit.SecondaryButton(locales.Close()).OnClick(act(func() {
 				s.open = false
@@ -410,21 +410,21 @@ func (a *app) experimentsView(t *ui.Theme, inline bool) {
 				}
 			}))
 		})
-		ui.Show(seeing(func() bool { return s.problem != "" }), func() {
-			uikit.Callout(uikit.CalloutDanger, see(func() string { return s.problem }), nil)
+		ui.Show(observeValue(func() bool { return s.problem != "" }), func() {
+			uikit.Callout(uikit.CalloutDanger, observeField(&s.problem).Get, nil)
 		})
 		ui.Row().Style(style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
-			uikit.PaneSearchField(bound(&s.query), locales.HistoryFind(), locales.HistoryFind(), false).Style(style.Grow(1), style.MinWidth(0))
+			uikit.PaneSearchField(bindField(&s.query), locales.HistoryFind(), locales.HistoryFind(), false).Style(style.Grow(1), style.MinWidth(0))
 			ui.Row().Style(style.Width(2*uikit.WidthFieldWide), style.Gap(t.Space(uikit.SpaceM))).Children(func() {
-				historyFilters(bound(&s.status), bound(&s.sourceFilter))
+				historyFilters(bindField(&s.status), bindField(&s.sourceFilter))
 			})
-			uikit.Checkbox(bound(&s.favorites), locales.HistoryFavorites())
-			uikit.Meta(see(func() string { return fmt.Sprintf("%d / %d", len(runs()), len(s.log.Records)) }))
+			uikit.Checkbox(bindField(&s.favorites), locales.HistoryFavorites())
+			uikit.Meta(derive(func() string { return fmt.Sprintf("%d / %d", len(runs()), len(s.log.Records)) }).Get)
 		})
 		ui.Row().Style(style.Grow(1), style.MinHeight(0), style.BorderWidth(1), style.BorderColor(uikit.P.Border), style.Radius(uikit.RadiusControl), style.Align(style.Stretch)).Children(func() {
 			ui.ScrollView().Style(style.Width(uikit.WidthFieldWide+uikit.WidthNumber), style.MinHeight(0), style.Padding(t.Space(uikit.SpaceXS)), style.Gap(t.Space(uikit.SpaceS))).Children(func() {
 				a.debugDrafts()
-				ui.Show(seeing(func() bool { return len(runs()) == 0 }), func() {
+				ui.Show(derive(func() bool { return len(runs()) == 0 }), func() {
 					ui.Show(filtered, func() {
 						uikit.Hint(locales.NoRunsMatchFilters())
 						uikit.CompactButton(locales.ClearFilters()).OnClick(act(s.resetFilters))
@@ -434,18 +434,18 @@ func (a *app) experimentsView(t *ui.Theme, inline bool) {
 					label := fmt.Sprintf("#%d · %s", r.ID, r.At.Local().Format("01-02 15:04:05"))
 					uikit.ContextMenu(uikit.Tip(ui.Column().Style(style.Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceM))).Children(func() {
 						ui.Row().Style(style.Gap(t.Space(uikit.SpaceS)), style.Align(style.Center)).Children(func() {
-							ui.Show(see(func() bool { return s.isFavorite(r.ID) }), func() { uikit.BodyStrong("★").Style(style.TextColor(style.Palette.Warning)) })
+							ui.Show(derive(func() bool { return s.isFavorite(r.ID) }).Get, func() { uikit.BodyStrong("★").Style(style.TextColor(style.Palette.Warning)) })
 							uikit.MethodLabel(cmp.Or(r.Draft.Protocol, r.Draft.Method))
 							uikit.BodyStrong(cmp.Or(r.Draft.Name, r.Draft.URL, locales.Request())).Style(style.SingleLine(true), style.Grow(1), style.MinWidth(0))
 						})
-						uikit.Caption(see(func() string {
+						uikit.Caption(derive(func() string {
 							if r.ID == s.log.Baseline {
 								return label + " · " + locales.Baseline()
 							}
 							return label
-						})).Style(style.FontFeatures("tnum"), style.SingleLine(true))
-						uikit.Meta(see(func() string { return a.experimentSummary(r.ID) })).Style(style.SingleLine(true))
-					}), see(func() string { return a.experimentSummary(r.ID) })),
+						}).Get).Style(style.FontFeatures("tnum"), style.SingleLine(true))
+						uikit.Meta(derive(func() string { return a.experimentSummary(r.ID) }).Get).Style(style.SingleLine(true))
+					}), derive(func() string { return a.experimentSummary(r.ID) }).Get),
 						func(m *ui.Menu) { actionMenu(m, a.runCompareActions(runTarget(r))) })
 				}).Select(sel).RowLabel(func(r experimentRecord) string { return locales.ExperimentNumber(r.ID) }).Style(style.Width(style.Fill))
 			})
@@ -457,7 +457,7 @@ func (a *app) experimentsView(t *ui.Theme, inline bool) {
 			})
 		})
 	})
-	confirm := bound(&s.clearing)
+	confirm := bindField(&s.clearing)
 	uikit.ConfirmDialog(confirm, func() uikit.ConfirmOptions {
 		return uikit.ConfirmOptions{
 			Title:         locales.ClearHistory2(),
@@ -496,7 +496,7 @@ func (a *app) experimentSummary(id int) string {
 // comparisons it can be put in.
 func (a *app) experimentDetail(t *ui.Theme) {
 	s := &a.experiments
-	ui.Show(seeing(func() bool { return s.record(s.picked) == nil }), func() {
+	ui.Show(derive(func() bool { return s.record(s.picked) == nil }), func() {
 		message := locales.SendRequestForExperiment()
 		if s.scope != nil {
 			message = locales.ExperimentsNoRetainedSource()
@@ -517,7 +517,7 @@ func (a *app) experimentDetail(t *ui.Theme) {
 	}, func() {
 		// The run and the tab are the detail's shape: a new one is a new
 		// reader, and nothing there is typed in.
-		ui.DynamicOn(seeing(func() string { return fmt.Sprintf("%d|%d", s.picked, s.tab) }).Get, func(string) {
+		ui.DynamicOn(derive(func() string { return fmt.Sprintf("%d|%d", s.picked, s.tab) }).Get, func(string) {
 			r := s.record(s.picked)
 			if r == nil {
 				return
@@ -533,7 +533,7 @@ func (s *experimentWorkbench) isFavorite(id int) bool {
 }
 
 func (s *experimentWorkbench) favoriteButton(id int) {
-	ui.DynamicOn(seeing(func() bool { return s.isFavorite(id) }).Get, func(starred bool) {
+	ui.DynamicOn(derive(func() bool { return s.isFavorite(id) }).Get, func(starred bool) {
 		label := "☆ " + locales.HistoryStar()
 		if starred {
 			label = "★ " + locales.HistoryUnstar()
@@ -561,8 +561,8 @@ func (a *app) experimentRunDetail(t *ui.Theme, r *experimentRecord) {
 	s := &a.experiments
 	uikit.Tip(uikit.Body(locales.RunDraft(r.ID, r.Draft.Method, r.Draft.URL)).Style(style.FontFeatures("tnum"), style.FontWeight(style.Weight(500)), style.SingleLine(true)), r.Draft.URL)
 	uikit.Meta(locales.ExperimentEnvironment(r.Summary, cmp.Or(r.Environment, locales.NoneLower()))).Style(style.FontFeatures("tnum"))
-	ui.Show(seeing(func() bool { return a.experimentRecordOutcome(r.ID) != "" }), func() {
-		uikit.Meta(see(func() string { return a.experimentRecordOutcome(r.ID) }))
+	ui.Show(derive(func() bool { return a.experimentRecordOutcome(r.ID) != "" }), func() {
+		uikit.Meta(derive(func() string { return a.experimentRecordOutcome(r.ID) }).Get)
 	})
 	ui.Row().Style(style.Gap(t.Space(uikit.SpaceXS)), style.Wrap(true), style.Align(style.Center)).Children(func() {
 		uikit.PrimaryButton(locales.OpenAsDraft()).OnClick(act(func() {
@@ -600,7 +600,7 @@ func (a *app) experimentRunDetail(t *ui.Theme, r *experimentRecord) {
 		})
 	})
 	ui.Row().Style(style.Gap(t.Space(uikit.SpaceM))).Children(func() {
-		uikit.Input(bound(&s.note)).Placeholder(locales.WhatDidThisAttemptTest()).Label(locales.ExperimentNote()).Style(style.Grow(1))
+		uikit.Input(bindField(&s.note)).Placeholder(locales.WhatDidThisAttemptTest()).Label(locales.ExperimentNote()).Style(style.Grow(1))
 		uikit.SecondaryButton(locales.SaveNote()).OnClick(act(func() {
 			if rec := s.record(r.ID); rec != nil {
 				rec.Note = s.note
@@ -609,7 +609,7 @@ func (a *app) experimentRunDetail(t *ui.Theme, r *experimentRecord) {
 		}))
 	})
 	a.debugWire(*r)
-	tab := bound(&s.tab)
+	tab := bindField(&s.tab)
 	ui.Watch(tab.Get, func(v, _ int) {
 		s.reader = nil
 		s.ignore = ""
@@ -642,12 +642,12 @@ func (a *app) experimentRunDetail(t *ui.Theme, r *experimentRecord) {
 	case 2:
 		s.compareSource(*r, &a.diffSplit)
 	case 1:
-		uikit.Input(bound(&s.ignore)).Placeholder(locales.IgnoreTopLevelResponseJson()).Label(locales.IgnoreJsonKeys()).
+		uikit.Input(bindField(&s.ignore)).Placeholder(locales.IgnoreTopLevelResponseJson()).Label(locales.IgnoreJsonKeys()).
 			OnChange(act(func() { s.comparison.diffPart = "" }))
 		uikit.Meta(locales.ComparisonOnlyOriginalSnapshotsRemain())
 		// The keys to ignore filter the comparison as they are typed: the
 		// tab is made once, so the panes follow the field below it.
-		ui.DynamicOn(seeing(func() string { return s.ignore }).Get, func(ignore string) {
+		ui.DynamicOn(observeField(&s.ignore).Get, func(ignore string) {
 			if left := s.record(cmp.Or(s.left, s.log.Baseline)); left != nil && left.ID != r.ID {
 				s.comparison.compare(left.compared(ignore), r.compared(ignore), [2]string{fmt.Sprintf("Run #%d", left.ID), fmt.Sprintf("Run #%d", r.ID)}, &a.diffSplit, nil, nil)
 			} else {

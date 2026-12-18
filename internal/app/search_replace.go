@@ -347,7 +347,7 @@ func (a *app) searchPreviewModal(t *ui.Theme) {
 	if !s.open || !s.preview {
 		return // an open Replace field is not the bulk-edit preview
 	}
-	uikit.Modal(bound(&s.open), locales.ReplaceAll(), func() {
+	uikit.Modal(bindField(&s.open), locales.ReplaceAll(), func() {
 		a.bulkPreviewDialog(t, &s.bulkPreviewState, locales.ReplaceAll(),
 			locales.SearchReplaceCount(a.replaceableSearchCount()),
 			nil,
@@ -367,7 +367,7 @@ func (a *app) searchReplaceConfirm() {
 	s := &a.searchAll.replace
 	// The dialog is made once and shows while the model asks for it: a turn
 	// of the clock after mount, as a command's or a button's ask is.
-	uikit.ConfirmDialog(bound(&s.confirmOpen), func() uikit.ConfirmOptions {
+	uikit.ConfirmDialog(bindField(&s.confirmOpen), func() uikit.ConfirmOptions {
 		return uikit.ConfirmOptions{
 			Title:    locales.ReplaceAll(),
 			Message:  locales.ReplaceSearchConfirm(fmt.Sprint(a.replaceableSearchCount()), fmt.Sprint(searchReplaceableResources(a.searchAll.results)), s.input),

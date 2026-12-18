@@ -46,7 +46,7 @@ func (a *app) sseModal(t *ui.Theme) {
 	c := ui.Current()
 	s := &a.sse
 	size := c.Size()
-	open := bound(&s.open)
+	open := bindField(&s.open)
 	// Dismissing the dialog stops the stream it was watching.
 	ui.Watch(open.Get, func(v, prev bool) {
 		if prev && !v && s.session != nil {
@@ -91,11 +91,11 @@ func (a *app) sseModal(t *ui.Theme) {
 			Style(style.Height(func() float32 { return size.Get().Height - 100 })).Children(func() {
 			ui.Row().Style(style.Width(style.Fill), style.Align(style.Center), style.Gap(t.Space(uikit.SpaceM))).Children(func() {
 				uikit.DialogTitle(locales.SseSessionTitle())
-				ui.DynamicOn(seeing(state).Get, func(st string) {
+				ui.DynamicOn(derive(state).Get, func(st string) {
 					uikit.StatusPill(stateLabel(st), stateInk(st))
 				})
 			})
-			finished := see(func() bool { _, f, _, _ := snapshot(); return f })
+			finished := derive(func() bool { _, f, _, _ := snapshot(); return f }).Get
 			var list *ui.ListElement[sseListEvent, int]
 			// The connection form is fixed above the stream: its URL, headers
 			// and search stay in reach while the event list and payload take
@@ -107,14 +107,14 @@ func (a *app) sseModal(t *ui.Theme) {
 					uikit.Hint(locales.GetEventStreamsThroughThe()).Style(style.Grow(1), style.MinWidth(0))
 				})
 				ui.Row().Style(style.Gap(t.Space(uikit.SpaceM))).Children(func() {
-					uikit.Input(bound(&s.url)).Placeholder("https://api.example.com/events").Label(locales.SseUrl()).
+					uikit.Input(bindField(&s.url)).Placeholder("https://api.example.com/events").Label(locales.SseUrl()).
 						Style(style.Grow(1), style.MinWidth(0), style.Font(uikit.FontMono)).
-						Disabled(see(func() bool { _, f, _, _ := snapshot(); return !f }))
+						Disabled(derive(func() bool { _, f, _, _ := snapshot(); return !f }).Get)
 					ui.Show(finished, func() {
 						uikit.PrimaryButton(locales.ConnectSse()).
-							Disabled(see(func() bool {
+							Disabled(derive(func() bool {
 								return a.srv == nil || !a.srv.Running() || strings.TrimSpace(s.url) == ""
-							})).
+							}).Get).
 							OnClick(act(func() { start(false) }))
 					}, func() {
 						// A live session has no primary action: Stop is the
@@ -128,21 +128,21 @@ func (a *app) sseModal(t *ui.Theme) {
 						}))
 					})
 				})
-				uikit.TextArea(bound(&s.headers), locales.SseRequestHeaders()).Placeholder("Authorization: Bearer …\nLast-Event-ID: …").
+				uikit.TextArea(bindField(&s.headers), locales.SseRequestHeaders()).Placeholder("Authorization: Bearer …\nLast-Event-ID: …").
 					Style(style.Height(54), style.Font(uikit.FontMono), style.Radius(uikit.RadiusControl)).
-					Disabled(see(func() bool { _, f, _, _ := snapshot(); return !f }))
-				uikit.Checkbox(bound(&s.reconnect), locales.ReconnectOnEofOrNetworkFailure()).
-					Disabled(see(func() bool { _, f, _, _ := snapshot(); return !f }))
-				ui.Show(see(func() bool { return s.problem != "" }), func() {
-					uikit.Callout(uikit.CalloutDanger, see(func() string { return s.problem }), nil)
+					Disabled(derive(func() bool { _, f, _, _ := snapshot(); return !f }).Get)
+				uikit.Checkbox(bindField(&s.reconnect), locales.ReconnectOnEofOrNetworkFailure()).
+					Disabled(derive(func() bool { _, f, _, _ := snapshot(); return !f }).Get)
+				ui.Show(observeValue(func() bool { return s.problem != "" }).Get, func() {
+					uikit.Callout(uikit.CalloutDanger, observeField(&s.problem).Get, nil)
 				})
 				ui.Row().Style(style.Gap(t.Space(uikit.SpaceM))).Children(func() {
-					uikit.Input(bound(&s.query)).Placeholder(locales.SearchTypeIdPayloadAnd()).Label(locales.SearchSseEvents()).
+					uikit.Input(bindField(&s.query)).Placeholder(locales.SearchTypeIdPayloadAnd()).Label(locales.SearchSseEvents()).
 						Style(style.Grow(1), style.MinWidth(0))
-					uikit.Tip(uikit.Meta(see(func() string {
+					uikit.Tip(uikit.Meta(derive(func() string {
 						_, _, events, evicted := snapshot()
 						return locales.RetainedEvicted(len(events), evicted)
-					})).Style(style.FontFeatures("tnum")), locales.Latest200Events64Kib())
+					}).Get).Style(style.FontFeatures("tnum")), locales.Latest200Events64Kib())
 					uikit.SecondaryButton(locales.LatestEvent()).OnClick(act(func() {
 						if list != nil {
 							list.ScrollToEnd()
@@ -151,7 +151,7 @@ func (a *app) sseModal(t *ui.Theme) {
 				})
 			})
 			ui.Row().Style(style.Grow(1), style.MinHeight(84), style.Gap(t.Space(uikit.SpaceXL)), style.Align(style.Stretch)).Children(func() {
-				shown := see(func() []sseListEvent {
+				shown := collectionValues(func() []sseListEvent {
 					_, _, events, _ := snapshot()
 					matches, _ := filterSSESessionEvents(a, s, events, s.query)
 					out := make([]sseListEvent, len(matches))
@@ -161,7 +161,7 @@ func (a *app) sseModal(t *ui.Theme) {
 					return out
 				})
 				uikit.Panel().Style(style.Width(280), style.MinWidth(0), style.Shrink(1), style.Grow(1), style.MinHeight(0), style.Padding(t.Space(uikit.SpaceM))).Children(func() {
-					ui.Show(see(func() bool { return len(shown()) == 0 }), func() {
+					ui.Show(derive(func() bool { return len(shown()) == 0 }).Get, func() {
 						uikit.Hint(locales.NoMatchingEventsYet())
 					}, func() {
 						// The events are data, not a column of buttons: the
@@ -197,7 +197,7 @@ func (a *app) sseModal(t *ui.Theme) {
 						// The pane is remade when the picked event leaves the
 						// retained tail too, so its reader goes with it rather
 						// than keeping a payload the session dropped.
-						ui.DynamicOn(seeing(func() int {
+						ui.DynamicOn(derive(func() int {
 							_, _, events, _ := snapshot()
 							for _, e := range events {
 								if e.seq == s.picked {
@@ -241,7 +241,7 @@ func (a *app) sseModal(t *ui.Theme) {
 				// Enabled for the event the pane is about, not for the reader
 				// the pane makes: that lands a binding after the choice, and
 				// a click in between found the button still disabled.
-				copyShown := uikit.SecondaryButton(locales.CopyShownSseData()).Disabled(see(func() bool {
+				copyShown := uikit.SecondaryButton(locales.CopyShownSseData()).Disabled(derive(func() bool {
 					if s.reader != nil {
 						return false
 					}
@@ -252,7 +252,7 @@ func (a *app) sseModal(t *ui.Theme) {
 						}
 					}
 					return true
-				}))
+				}).Get)
 				copyShown.OnClick(func() {
 					if s.reader != nil {
 						ui.Current().WriteClipboard(s.reader.Buffer.String())

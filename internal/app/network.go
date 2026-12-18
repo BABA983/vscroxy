@@ -88,7 +88,7 @@ func (d *networkDraft) fields() {
 		{"Latency (ms)", &d.latency}, {"Failure (%)", &d.failure},
 	} {
 		ui.Field(field.label, func() {
-			uikit.Input(bound(field.value)).Label(field.label).Style(s.Width(s.Fill))
+			uikit.Input(bindField(field.value)).Label(field.label).Style(s.Width(s.Fill))
 		}).Key(field.label).
 			Style(s.Grow(1), s.MinWidth(0))
 	}
@@ -384,54 +384,56 @@ func (a *app) openNetwork() {
 
 func (a *app) networkModal(t *ui.Theme) {
 	n := &a.network
-	uikit.Modal(bound(&n.open), locales.CustomNetworkPresets(), func() {
+	uikit.Modal(bindField(&n.open), locales.CustomNetworkPresets(), func() {
 		ui.Column().Style(s.Width(560), s.Gap(t.Space(uikit.SpaceM))).Children(func() {
 			uikit.DialogTitle(locales.CustomNetworkPresets())
 			uikit.Meta(locales.HttpInspectedHttpsAndSse())
 			uikit.Meta(locales.RatesLimitEachBodyBy())
 			// The presets the select offers follow the saved ones.
-			ui.DynamicOn(see(func() string {
+			ui.DynamicOn(derive(func() string {
 				var b strings.Builder
 				for _, p := range n.presets {
 					b.WriteString(p.Name)
 					b.WriteByte(0)
 				}
 				return b.String()
-			}), func(string) {
-				selection := bound(&n.selection)
-				// A choice in the select picks that preset, resetting the draft
-				// and any pending delete as it does. The first watch run only
-				// records the value.
-				picked := false
-				ui.Watch(selection.Get, func(v, _ string) {
-					if !picked {
-						picked = true
-						return
-					}
-					n.selectPreset(v)
-					changed()
-				})
-				names := make([]string, 0, len(n.presets))
-				for _, p := range n.presets {
-					names = append(names, p.Name)
-				}
-				ui.Row().Style(s.Gap(t.Space(uikit.SpaceM))).Children(func() {
-					uikit.SecondaryButton(locales.NewPreset()).OnClick(act(func() { n.selectPreset("") }))
-					uikit.SelectLabels(selection, names, func(name string) string {
-						if name == "" {
-							return locales.ChooseACustomPreset()
+			}).Get,
+
+				func(string) {
+					selection := bindField(&n.selection)
+					// A choice in the select picks that preset, resetting the draft
+					// and any pending delete as it does. The first watch run only
+					// records the value.
+					picked := false
+					ui.Watch(selection.Get, func(v, _ string) {
+						if !picked {
+							picked = true
+							return
 						}
-						return name
-					}).Style(s.Grow(1)).Disabled(see(func() bool { return len(n.presets) == 0 }))
+						n.selectPreset(v)
+						changed()
+					})
+					names := make([]string, 0, len(n.presets))
+					for _, p := range n.presets {
+						names = append(names, p.Name)
+					}
+					ui.Row().Style(s.Gap(t.Space(uikit.SpaceM))).Children(func() {
+						uikit.SecondaryButton(locales.NewPreset()).OnClick(act(func() { n.selectPreset("") }))
+						uikit.SelectLabels(selection, names, func(name string) string {
+							if name == "" {
+								return locales.ChooseACustomPreset()
+							}
+							return name
+						}).Style(s.Grow(1)).Disabled(observeValue(func() bool { return len(n.presets) == 0 }).Get)
+					})
 				})
-			})
-			uikit.FormRow(locales.PresetName(), "", see(func() string { return n.problem }), func() {
-				uikit.InputState(bound(&n.name), see(func() bool { return n.problem != "" })).Placeholder("e.g. Unreliable mobile").Label(locales.PresetName())
+			uikit.FormRow(locales.PresetName(), "", observeField(&n.problem).Get, func() {
+				uikit.InputState(bindField(&n.name), observeValue(func() bool { return n.problem != "" }).Get).Placeholder("e.g. Unreliable mobile").Label(locales.PresetName())
 			})
 			n.draft.fields()
 			uikit.Meta(locales.WholeNumbersRates01073741824())
-			ui.Show(seeing(func() bool { return n.deleting }), func() {
-				uikit.Meta(see(func() string { return locales.DeleteConditionConfirm(n.editing) }))
+			ui.Show(observeField(&n.deleting), func() {
+				uikit.Meta(derive(func() string { return locales.DeleteConditionConfirm(n.editing) }).Get)
 				ui.Row().Style(s.Gap(t.Space(uikit.SpaceM)), s.Justify(s.End)).Children(func() {
 					uikit.SecondaryButton(locales.CancelDelete()).OnClick(act(func() { n.deleting = false }))
 					uikit.SecondaryButton(locales.ConfirmDelete()).OnClick(act(func() { a.deleteNetworkPreset(n.editing) }))
@@ -439,7 +441,7 @@ func (a *app) networkModal(t *ui.Theme) {
 			}, func() {
 				ui.Row().Style(s.Gap(t.Space(uikit.SpaceM))).Children(func() {
 					uikit.SecondaryButton(locales.CopyActiveConditions()).OnClick(act(func() { n.draft = newNetworkDraft(a.throttle) }))
-					uikit.SecondaryButton(locales.Delete()).Disabled(see(func() bool { return n.editing == "" })).OnClick(act(func() { n.deleting = true }))
+					uikit.SecondaryButton(locales.Delete()).Disabled(observeValue(func() bool { return n.editing == "" }).Get).OnClick(act(func() { n.deleting = true }))
 					ui.Spacer()
 					uikit.SecondaryButton(locales.Close()).OnClick(act(func() { n.open = false }))
 					uikit.PrimaryButton(locales.SaveApply()).OnClick(act(func() {

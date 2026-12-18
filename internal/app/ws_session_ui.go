@@ -105,7 +105,7 @@ func (a *app) socketModal(t *ui.Theme) {
 		}
 		return wsSessionEvent{}, false
 	}
-	open := bound(&s.open)
+	open := bindField(&s.open)
 	// Closing the dialog closes the connection it was watching.
 	ui.Watch(open.Get, func(v, prev bool) {
 		if prev && !v {
@@ -130,10 +130,10 @@ func (a *app) socketModal(t *ui.Theme) {
 		s.reader = nil
 	}
 	canConnect := func() bool { return a.srv != nil && a.srv.Running() && request.IsWebSocket(s.url) }
-	uikit.Modal(open, see(func() string { return locales.WebsocketSessionState(stateLabel(state())) }), func() {
+	uikit.Modal(open, derive(func() string { return locales.WebsocketSessionState(stateLabel(state())) }).Get, func() {
 		uikit.DialogColumn(uikit.DialogLarge).Style(style.Height(func() float32 { return size.Get().Height - 100 })).Children(func() {
-			uikit.Heading(see(func() string { return locales.WebsocketSessionState(stateLabel(state())) })).Style(style.TextColor(style.Palette.Text))
-			ui.Show(see(active), func() {
+			uikit.Heading(derive(func() string { return locales.WebsocketSessionState(stateLabel(state())) }).Get).Style(style.TextColor(style.Palette.Text))
+			ui.Show(derive(active).Get, func() {
 				// The handshake is fixed while it is open; keep one line for
 				// the endpoint instead of three disabled fields, so the
 				// messages and the footer keep the dialog's height.
@@ -145,29 +145,29 @@ func (a *app) socketModal(t *ui.Theme) {
 			}, func() {
 				uikit.SettingsGroup(locales.Connection(), func() {
 					uikit.SettingsRow(locales.Url(), func() ui.Element {
-						in := uikit.Input(bound(&s.url)).Placeholder("ws://127.0.0.1:8080/socket").Label(locales.WebsocketUrl()).
+						in := uikit.Input(bindField(&s.url)).Placeholder("ws://127.0.0.1:8080/socket").Label(locales.WebsocketUrl()).
 							Style(style.Font(uikit.FontMono))
 						uikit.Tip(in, locales.WebsocketUrlHelp())
 						return in
 					}, "")
 					uikit.SettingsRow(locales.Subprotocols(), func() ui.Element {
-						in := uikit.Input(bound(&s.subprotocols)).Placeholder(locales.SubprotocolsInPreferenceOrderE()).Label(locales.WebsocketSubprotocols())
+						in := uikit.Input(bindField(&s.subprotocols)).Placeholder(locales.SubprotocolsInPreferenceOrderE()).Label(locales.WebsocketSubprotocols())
 						uikit.Tip(in, locales.WebsocketSubprotocolsHelp())
 						return in
 					}, "")
 					uikit.SettingsRowMultiline(locales.Headers(), func() ui.Element {
-						return uikit.TextArea(bound(&s.headers), locales.WebsocketHandshakeHeaders()).Placeholder("Authorization: Bearer …").
+						return uikit.TextArea(bindField(&s.headers), locales.WebsocketHandshakeHeaders()).Placeholder("Authorization: Bearer …").
 							Style(style.Height(54), style.Font(uikit.FontMono), style.Radius(uikit.RadiusControl))
 					}, locales.WebsocketHeadersHelp())
 				})
 			})
-			ui.Show(see(func() bool { return s.problem != "" }), func() {
-				uikit.Callout(uikit.CalloutDanger, see(func() string { return s.problem }), nil)
+			ui.Show(observeValue(func() bool { return s.problem != "" }).Get, func() {
+				uikit.Callout(uikit.CalloutDanger, observeField(&s.problem).Get, nil)
 			})
 			ui.Row().Style(style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
-				uikit.Tip(uikit.SecondaryButton(locales.SendSavedMessages()).Disabled(see(func() bool {
+				uikit.Tip(uikit.SecondaryButton(locales.SendSavedMessages()).Disabled(derive(func() bool {
 					return state() != "Connected" || len(s.saved) == 0 || s.sendingAll || s.sending
-				})), locales.SavedMessagesHelp()).OnClick(act(func() {
+				}).Get), locales.SavedMessagesHelp()).OnClick(act(func() {
 					s.sendingAll, s.problem = true, ""
 					session, saved, wait := s.session, slices.Clone(s.saved), s.wait
 					go guarded(func() {
@@ -190,181 +190,183 @@ func (a *app) socketModal(t *ui.Theme) {
 						a.done(locales.SavedTheSessionMessages(len(s.saved)))
 					}
 				}))
-				uikit.Meta(see(func() string { return locales.SavedMessagesCount(len(s.saved)) }))
+				uikit.Meta(derive(func() string { return locales.SavedMessagesCount(len(s.saved)) }).Get)
 				ui.Spacer()
-				ui.Show(see(active), func() {
+				ui.Show(derive(active).Get, func() {
 					uikit.SecondaryButton(locales.Disconnect()).OnClick(act(func() { s.session.disconnect() }))
 				}, func() {
-					uikit.Tip(uikit.PrimaryButton(locales.Connect()).Disabled(see(func() bool { return !canConnect() })), locales.SocketConnectTip()).
+					uikit.Tip(uikit.PrimaryButton(locales.Connect()).Disabled(derive(func() bool { return !canConnect() }).Get), locales.SocketConnectTip()).
 						OnClick(act(connect))
 				})
 			})
-			ui.Show(see(func() bool {
+			ui.Show(derive(func() bool {
 				_, events, _ := snapshot()
 				return active() || len(events) > 0
-			}), func() {
-				ui.Row().Style(style.Gap(t.Space(uikit.SpaceM))).Children(func() {
-					uikit.SelectLabels(bound(&s.encoding), []string{"Text", "Hex", "Base64"}, optionLabel).Label(locales.WebsocketMessageEncoding()).Style(style.Width(110))
-					uikit.Input(bound(&s.message)).Placeholder(locales.TextHexBytesOrPadded()).Label(locales.WebsocketMessage()).
-						Style(style.Grow(1), style.MinWidth(0), style.Font(uikit.FontMono))
-					var send ui.Element
-					if active() {
-						send = uikit.PrimaryButton(locales.SendText()).Disabled(see(func() bool { return s.sending }))
-					} else {
-						send = uikit.SecondaryButton(locales.SendText()).Disabled(true)
-					}
-					send.Label(see(func() string {
-						if s.encoding != "Text" {
-							return locales.SendBinary()
+			}).Get,
+
+				func() {
+					ui.Row().Style(style.Gap(t.Space(uikit.SpaceM))).Children(func() {
+						uikit.SelectLabels(bindField(&s.encoding), []string{"Text", "Hex", "Base64"}, optionLabel).Label(locales.WebsocketMessageEncoding()).Style(style.Width(110))
+						uikit.Input(bindField(&s.message)).Placeholder(locales.TextHexBytesOrPadded()).Label(locales.WebsocketMessage()).
+							Style(style.Grow(1), style.MinWidth(0), style.Font(uikit.FontMono))
+						var send ui.Element
+						if active() {
+							send = uikit.PrimaryButton(locales.SendText()).Disabled(observeField(&s.sending).Get)
+						} else {
+							send = uikit.SecondaryButton(locales.SendText()).Disabled(true)
 						}
-						return locales.SendText()
-					})).OnClick(act(func() {
-						kind, data, err := websocket.TextMessage, []byte(s.message), error(nil)
-						switch s.encoding {
-						case "Hex":
-							kind = websocket.BinaryMessage
-							data, err = hex.DecodeString(strings.Join(strings.Fields(s.message), ""))
-						case "Base64":
-							kind = websocket.BinaryMessage
-							data, err = base64.StdEncoding.DecodeString(s.message)
-						}
-						if err != nil {
-							s.problem = locales.InvalidMessageNothingSent(optionLabel(s.encoding))
-							return
-						}
-						s.problem = ""
-						s.sending = true
-						session := s.session
-						go guarded(func() {
-							err := session.send(kind, data)
-							a.publishProgress(func() {
-								s.sending = false
-								if err != nil {
-									s.problem = err.Error()
-								}
-								// A worker: the tick is posted to the window.
-								a.invalidate()
-							})
-						})
-					}))
-				})
-				var list *ui.ListElement[wsListEvent, int]
-				ui.Row().Style(style.Gap(t.Space(uikit.SpaceM)), style.Wrap(true)).Children(func() {
-					uikit.Input(bound(&s.query)).Placeholder(locales.SearchRetainedPayloadsAndEvents()).Label(locales.SearchSessionMessages()).
-						Style(style.Grow(1), style.MinWidth(uikit.WidthField))
-					uikit.SelectLabels(bound(&s.direction), directions, optionLabel).Label(locales.SessionDirection()).Style(style.Width(100))
-					uikit.Tip(uikit.Meta(see(func() string {
-						_, events, evicted := snapshot()
-						return locales.RetainedEvicted(len(events), evicted)
-					})), locales.Latest200Events64Kib2())
-					uikit.SecondaryButton(locales.LatestMessage()).OnClick(act(func() {
-						if list != nil {
-							list.ScrollToEnd()
-						}
-					}))
-				})
-				ui.Show(see(func() bool { _, events, _ := snapshot(); return len(events) == 0 }), func() {
-					uikit.EmptyState(locales.Connected(), locales.WaitingForMessages(), nil)
-				}, func() {
-					shown := see(func() []wsListEvent {
-						_, events, _ := snapshot()
-						found, _ := filterWSSessionEvents(a, s, events, s.query)
-						out := make([]wsListEvent, 0, len(found))
-						for _, e := range found {
-							// A session opened from the app sets All; one made
-							// without a choice shows every direction.
-							if s.direction != "" && s.direction != "All" && !(s.direction == e.Direction || s.direction == "Events" && e.Direction == "") {
-								continue
+						send.Label(derive(func() string {
+							if s.encoding != "Text" {
+								return locales.SendBinary()
 							}
-							out = append(out, wsListEvent{e, s.query})
-						}
-						return out
-					})
-					ui.Row().Style(style.Grow(1), style.MinHeight(84), style.Gap(t.Space(uikit.SpaceXL)), style.Align(style.Stretch)).Children(func() {
-						ui.Box().Style(style.Width(280), style.MinWidth(0), style.Shrink(1), style.MinHeight(0)).Children(func() {
-							ui.Show(see(func() bool { return len(shown()) == 0 }), func() {
-								uikit.Hint(locales.NoMatchingWebSocketMessages()).Style(style.Padding(t.Space(uikit.SpaceM)))
-							}, func() {
-								choice := following(func() int { return s.picked }, func(seq int) {
-									s.picked = seq
-									s.reader = nil
-									s.viewMode = 0
-									if e, ok := eventFor(seq); ok && (e.Kind == websocket.BinaryMessage || !utf8.Valid(e.Data)) {
-										s.viewMode = 1
+							return locales.SendText()
+						}).Get).OnClick(act(func() {
+							kind, data, err := websocket.TextMessage, []byte(s.message), error(nil)
+							switch s.encoding {
+							case "Hex":
+								kind = websocket.BinaryMessage
+								data, err = hex.DecodeString(strings.Join(strings.Fields(s.message), ""))
+							case "Base64":
+								kind = websocket.BinaryMessage
+								data, err = base64.StdEncoding.DecodeString(s.message)
+							}
+							if err != nil {
+								s.problem = locales.InvalidMessageNothingSent(optionLabel(s.encoding))
+								return
+							}
+							s.problem = ""
+							s.sending = true
+							session := s.session
+							go guarded(func() {
+								err := session.send(kind, data)
+								a.publishProgress(func() {
+									s.sending = false
+									if err != nil {
+										s.problem = err.Error()
 									}
-								})
-								list = uikit.DataList(shown, func(e wsListEvent) int { return e.Sequence }, func(e wsListEvent, row ui.ListRow) {
-									direction := eventLifecycle
-									switch {
-									case e.Failed:
-										direction = eventError
-									case e.Direction == "In":
-										direction = eventIn
-									case e.Direction == "Out":
-										direction = eventOut
-									}
-									kind := "Text"
-									if e.Kind == websocket.BinaryMessage {
-										kind = "Binary"
-									}
-									fallback := e.Detail
-									if fallback == "" {
-										fallback = e.Direction
-									}
-									meta := fmt.Sprintf("#%d · %s", e.Sequence, locales.TimeKindSize(e.At.Format("15:04:05.000"), kind, e.Size))
-									eventRow(direction, eventText(e.Data), fallback, meta, e.query)
-								}).Style(style.Grow(1), style.MinHeight(0))
-								list.Select(choice).RowLabel(func(e wsListEvent) string { return locales.SessionMessageLabel(e.Sequence) })
-							})
-						})
-						ui.Column().Style(style.Grow(1), style.MinWidth(0), style.MinHeight(0)).Children(func() {
-							ui.Show(see(func() bool { _, ok := eventFor(s.picked); return !ok }), func() {
-								uikit.Hint(locales.SelectAMessage())
-							}, func() {
-								uikit.Segmented(bound(&s.viewMode), locales.Text(), locales.Hex(), locales.Protobuf()).Label(locales.SessionPayloadFormat())
-								ui.DynamicOn(seeing(func() wsPayloadKey {
-									e, _ := eventFor(s.picked)
-									return wsPayloadKey{s.picked, s.viewMode, len(e.Data), e.Size}
-								}).Get, func(k wsPayloadKey) {
-									e, ok := eventFor(k.seq)
-									if !ok || e.Direction == "" {
-										s.reader = nil
-										return
-									}
-									if k.mode == 2 {
-										s.reader = nil
-										s.protobuf.message(a, fmt.Sprintf("socket:%p:%d", s.session, e.Sequence), messageView{data: string(e.Data), size: e.Size})
-										return
-									}
-									text := string(e.Data)
-									if k.mode == 1 {
-										text = hex.Dump(e.Data)
-									}
-									if len(e.Data) < e.Size {
-										text += fmt.Sprintf("\nRetained %d of %d bytes", len(e.Data), e.Size)
-									}
-									s.reader = &editor.State{Buffer: editor.NewBuffer(text), ReadOnly: true, NoScrollPastEnd: true, Label: locales.SessionPayload()}
-									requestCodeEditor(s.reader)
+									// A worker: the tick is posted to the window.
+									a.invalidate()
 								})
 							})
+						}))
+					})
+					var list *ui.ListElement[wsListEvent, int]
+					ui.Row().Style(style.Gap(t.Space(uikit.SpaceM)), style.Wrap(true)).Children(func() {
+						uikit.Input(bindField(&s.query)).Placeholder(locales.SearchRetainedPayloadsAndEvents()).Label(locales.SearchSessionMessages()).
+							Style(style.Grow(1), style.MinWidth(uikit.WidthField))
+						uikit.SelectLabels(bindField(&s.direction), directions, optionLabel).Label(locales.SessionDirection()).Style(style.Width(100))
+						uikit.Tip(uikit.Meta(derive(func() string {
+							_, events, evicted := snapshot()
+							return locales.RetainedEvicted(len(events), evicted)
+						}).Get), locales.Latest200Events64Kib2())
+						uikit.SecondaryButton(locales.LatestMessage()).OnClick(act(func() {
+							if list != nil {
+								list.ScrollToEnd()
+							}
+						}))
+					})
+					ui.Show(derive(func() bool { _, events, _ := snapshot(); return len(events) == 0 }).Get, func() {
+						uikit.EmptyState(locales.Connected(), locales.WaitingForMessages(), nil)
+					}, func() {
+						shown := collectionValues(func() []wsListEvent {
+							_, events, _ := snapshot()
+							found, _ := filterWSSessionEvents(a, s, events, s.query)
+							out := make([]wsListEvent, 0, len(found))
+							for _, e := range found {
+								// A session opened from the app sets All; one made
+								// without a choice shows every direction.
+								if s.direction != "" && s.direction != "All" && !(s.direction == e.Direction || s.direction == "Events" && e.Direction == "") {
+									continue
+								}
+								out = append(out, wsListEvent{e, s.query})
+							}
+							return out
+						})
+						ui.Row().Style(style.Grow(1), style.MinHeight(84), style.Gap(t.Space(uikit.SpaceXL)), style.Align(style.Stretch)).Children(func() {
+							ui.Box().Style(style.Width(280), style.MinWidth(0), style.Shrink(1), style.MinHeight(0)).Children(func() {
+								ui.Show(derive(func() bool { return len(shown()) == 0 }).Get, func() {
+									uikit.Hint(locales.NoMatchingWebSocketMessages()).Style(style.Padding(t.Space(uikit.SpaceM)))
+								}, func() {
+									choice := following(func() int { return s.picked }, func(seq int) {
+										s.picked = seq
+										s.reader = nil
+										s.viewMode = 0
+										if e, ok := eventFor(seq); ok && (e.Kind == websocket.BinaryMessage || !utf8.Valid(e.Data)) {
+											s.viewMode = 1
+										}
+									})
+									list = uikit.DataList(shown, func(e wsListEvent) int { return e.Sequence }, func(e wsListEvent, row ui.ListRow) {
+										direction := eventLifecycle
+										switch {
+										case e.Failed:
+											direction = eventError
+										case e.Direction == "In":
+											direction = eventIn
+										case e.Direction == "Out":
+											direction = eventOut
+										}
+										kind := "Text"
+										if e.Kind == websocket.BinaryMessage {
+											kind = "Binary"
+										}
+										fallback := e.Detail
+										if fallback == "" {
+											fallback = e.Direction
+										}
+										meta := fmt.Sprintf("#%d · %s", e.Sequence, locales.TimeKindSize(e.At.Format("15:04:05.000"), kind, e.Size))
+										eventRow(direction, eventText(e.Data), fallback, meta, e.query)
+									}).Style(style.Grow(1), style.MinHeight(0))
+									list.Select(choice).RowLabel(func(e wsListEvent) string { return locales.SessionMessageLabel(e.Sequence) })
+								})
+							})
+							ui.Column().Style(style.Grow(1), style.MinWidth(0), style.MinHeight(0)).Children(func() {
+								ui.Show(derive(func() bool { _, ok := eventFor(s.picked); return !ok }).Get, func() {
+									uikit.Hint(locales.SelectAMessage())
+								}, func() {
+									uikit.Segmented(bindField(&s.viewMode), locales.Text(), locales.Hex(), locales.Protobuf()).Label(locales.SessionPayloadFormat())
+									ui.DynamicOn(derive(func() wsPayloadKey {
+										e, _ := eventFor(s.picked)
+										return wsPayloadKey{s.picked, s.viewMode, len(e.Data), e.Size}
+									}).Get, func(k wsPayloadKey) {
+										e, ok := eventFor(k.seq)
+										if !ok || e.Direction == "" {
+											s.reader = nil
+											return
+										}
+										if k.mode == 2 {
+											s.reader = nil
+											s.protobuf.message(a, fmt.Sprintf("socket:%p:%d", s.session, e.Sequence), messageView{data: string(e.Data), size: e.Size})
+											return
+										}
+										text := string(e.Data)
+										if k.mode == 1 {
+											text = hex.Dump(e.Data)
+										}
+										if len(e.Data) < e.Size {
+											text += fmt.Sprintf("\nRetained %d of %d bytes", len(e.Data), e.Size)
+										}
+										s.reader = &editor.State{Buffer: editor.NewBuffer(text), ReadOnly: true, NoScrollPastEnd: true, Label: locales.SessionPayload()}
+										requestCodeEditor(s.reader)
+									})
+								})
+							})
 						})
 					})
+				}, func() {
+					uikit.EmptyState(locales.NotConnected(), locales.ConnectToStartAFreshTimeline(), nil)
 				})
-			}, func() {
-				uikit.EmptyState(locales.NotConnected(), locales.ConnectToStartAFreshTimeline(), nil)
-			})
 			uikit.DialogFooter().Children(func() {
-				uikit.SecondaryButton(locales.CopyShownPayload()).Disabled(see(func() bool { return s.reader == nil || s.viewMode == 2 })).OnClick(func() {
+				uikit.SecondaryButton(locales.CopyShownPayload()).Disabled(observeValue(func() bool { return s.reader == nil || s.viewMode == 2 }).Get).OnClick(func() {
 					if s.reader != nil {
 						ui.Current().WriteClipboard(s.reader.Buffer.String())
 					}
 				})
-				uikit.SecondaryButton(locales.DisconnectClose()).Label(see(func() string {
+				uikit.SecondaryButton(locales.DisconnectClose()).Label(derive(func() string {
 					if !active() {
 						return locales.Close()
 					}
 					return locales.DisconnectClose()
-				})).OnClick(act(func() {
+				}).Get).OnClick(act(func() {
 					s.session.disconnect()
 					s.open = false
 				}))

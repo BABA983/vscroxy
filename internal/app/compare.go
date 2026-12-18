@@ -284,7 +284,7 @@ func (a *app) startCompare(left, right compareTarget) {
 			prepared.sides[i] = prepareCompareExchange(source)
 		}
 		s.publish(prepared)
-		a.invalidate()
+		a.workerReady(compareReady)
 	})
 }
 
@@ -425,12 +425,12 @@ func (a *app) compareModal(t *ui.Theme) {
 	s := &a.compare
 	size := c.Size()
 	title := locales.CompareExchanges()
-	uikit.Modal(bound(&s.open), title, func() {
+	uikit.Modal(bindField(&s.open), title, func() {
 		uikit.DialogColumn(uikit.DialogLarge).Style(style.Height(func() float32 { return min(700, size.Get().Height-80) })).Children(func() {
 			uikit.DialogTitle(title)
 			// Reading the bodies is a wait; the diff takes the dialog once
 			// both sides are here.
-			ui.DynamicOn(seeing(func() bool { return s.ready }).Get, func(ready bool) {
+			ui.DynamicOn(observeField(&s.ready).Get, func(ready bool) {
 				footer := func() {
 					uikit.DialogFooter().Children(func() {
 						uikit.PrimaryButton(locales.Close()).OnClick(act(func() {
@@ -457,7 +457,7 @@ func (a *app) compareModal(t *ui.Theme) {
 					return strings.Join([]string{strconv.Itoa(int(s.part)), strconv.FormatBool(s.raw), left.target.label(),
 						right.target.label(), strconv.FormatBool(s.swapped), strconv.Itoa(int(layout))}, "|")
 				}
-				ui.DynamicOn(seeing(key).Get, func(key string) {
+				ui.DynamicOn(derive(key).Get, func(key string) {
 					ui.Row().Style(style.Padding(0, t.Space(uikit.SpaceL)), style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center), style.Wrap(true)).Children(func() {
 						uikit.MenuSelect(s.part.label(), func(m *ui.Menu) {
 							for _, part := range comparePartOptions {

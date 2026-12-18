@@ -158,15 +158,15 @@ func (a *app) consoleView(t *ui.Theme) {
 	p := &a.requestConsole
 	ui.ScrollView().TrackScroll(bodyScrollState(&a.bottom.scroll[bottomConsole])).Style(s.Grow(1), s.MinHeight(0), s.Width(s.Fill), s.Background(t.Background)).Children(func() {
 		// The rows are the log, filtered; an empty log says why it is empty.
-		ui.Show(seeing(func() bool { return len(a.visibleConsoleEntries()) == 0 }), func() {
-			uikit.Hint(see(func() string {
+		ui.Show(derive(func() bool { return len(a.visibleConsoleEntries()) == 0 }), func() {
+			uikit.Hint(derive(func() string {
 				if p.level != "" {
 					return locales.ConsoleNoLevelEntries()
 				}
 				return locales.ConsoleEmpty()
-			})).Style(s.Padding(t.Space(uikit.SpaceM), t.Space(uikit.SpaceL)))
+			}).Get).Style(s.Padding(t.Space(uikit.SpaceM), t.Space(uikit.SpaceL)))
 		})
-		ui.For(see(func() []consoleEntry { return a.visibleConsoleEntries() }), func(e consoleEntry) int { return e.id }, func(entry consoleEntry) {
+		ui.For(collectionValues(func() []consoleEntry { return a.visibleConsoleEntries() }), func(e consoleEntry) int { return e.id }, func(entry consoleEntry) {
 			if entry.request {
 				a.consoleRequestRow(t, entry)
 			} else {
@@ -195,7 +195,7 @@ func (a *app) consoleRequestRow(t *ui.Theme, entry consoleEntry) {
 	}
 	row.Children(func() {
 		// The arrow turns with the row; a changed arrow is a new button.
-		ui.DynamicOn(seeing(func() bool { return a.consoleOpen(entry.id) }).Get, func(open bool) {
+		ui.DynamicOn(derive(func() bool { return a.consoleOpen(entry.id) }).Get, func(open bool) {
 			arrow := lucide.ChevronRight()
 			if open {
 				arrow = lucide.ChevronDown()
@@ -220,7 +220,7 @@ func (a *app) consoleRequestRow(t *ui.Theme, entry consoleEntry) {
 			}
 		})
 	})
-	ui.Show(seeing(func() bool { return a.consoleOpen(entry.id) }), func() {
+	ui.Show(derive(func() bool { return a.consoleOpen(entry.id) }), func() {
 		ui.Column().Style(s.Width(s.Fill), s.Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceL)),
 			s.PaddingStart(t.Space(uikit.SpaceL)+20+92+t.Space(uikit.SpaceS)*2), s.Gap(t.Space(uikit.SpaceXS))).Children(func() {
 			consoleHeaderBlock(t, locales.ConsoleRequestHeaders(), entry.requestHeaders)
@@ -314,17 +314,17 @@ func (a *app) consoleText() string {
 // shared action.
 func (a *app) consolePanelActions() {
 	p := &a.requestConsole
-	uikit.ToolbarSelect(see(func() string { return consoleLevelLabel(p.level) }), func(m *ui.Menu) {
+	uikit.ToolbarSelect(derive(func() string { return consoleLevelLabel(p.level) }).Get, func(m *ui.Menu) {
 		for _, level := range consoleLevels {
 			l := level
 			m.Item(consoleLevelLabel(level)).Checked(level == p.level).OnClick(act(func() { p.level = l }))
 		}
 	}).Label(locales.ConsoleLevelFilter())
 	uikit.Tip(uikit.CompactButton(locales.Clear()), locales.Clear()).
-		Disabled(see(func() bool { return len(p.entries) == 0 })).
+		Disabled(observeValue(func() bool { return len(p.entries) == 0 }).Get).
 		OnClick(act(func() { p.entries, p.expanded = nil, nil }))
 	copy := uikit.RowIconButton(locales.CopyAllLogs(), locales.CopyAllLogs(), lucide.Copy()).
-		Disabled(see(func() bool { return len(p.entries) == 0 }))
+		Disabled(observeValue(func() bool { return len(p.entries) == 0 }).Get)
 	uikit.Tip(copy, locales.CopyAllLogs()).OnClick(act(func() {
 		ui.Current().WriteClipboard(a.consoleText())
 		a.done(locales.ConsoleCopied())

@@ -145,7 +145,7 @@ func (a *app) settingsPage(t *ui.Theme) {
 	ui.Shortcut(ui.Cmd, ui.KeyF, act(func() { a.settingsFocusSearch++ }))
 	ui.Shortcut(ui.Cmd, ui.KeyW, act(a.closeSettings))
 	ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill), s.MinHeight(0), s.Background(t.Background)).Label(locales.Settings()).Children(func() {
-		a.settingsContent(t, see(func() bool { return !a.windowBehind }), nil, true)
+		a.settingsContent(t, observeValue(func() bool { return !a.windowBehind }).Get, nil, true)
 	})
 	a.systemProxy.shown = !a.toolsOpen && a.settingsTab == 1
 }
@@ -221,7 +221,7 @@ func (a *app) settingsContent(t *ui.Theme, active func() bool, footer func(), se
 		// The search results, a tool and a category are three shapes of one
 		// surface: the shape is made anew as the choice changes, while the
 		// search field above it keeps the focus.
-		ui.DynamicOn(seeing(func() settingsShape { return a.settingsShape() }).Get, func(shape settingsShape) {
+		ui.DynamicOn(derive(func() settingsShape { return a.settingsShape() }).Get, func(shape settingsShape) {
 			if shape.search {
 				ui.ScrollView().Style(s.Grow(1), s.MinHeight(0), s.MinWidth(0), s.Padding(0, t.Space(uikit.Space2XL))).Children(func() {
 					a.settingsSearchResults(t)
@@ -229,7 +229,7 @@ func (a *app) settingsContent(t *ui.Theme, active func() bool, footer func(), se
 				return
 			}
 			ui.Row().Style(s.Grow(1), s.Width(s.Fill), s.MinHeight(0), s.Align(s.Stretch)).Children(func() {
-				uikit.SidebarList("settings-categories", locales.Settings(), bound(&a.settingsChoice), act1(a.chooseSettingsCategory), func() {
+				uikit.SidebarList("settings-categories", locales.Settings(), bindField(&a.settingsChoice), act1(a.chooseSettingsCategory), func() {
 					// Two groups in one list: what the app is set to, then the
 					// debugging tools that change traffic, as VS Code keeps its
 					// settings and its editors behind one gear.
@@ -248,11 +248,11 @@ func (a *app) settingsContent(t *ui.Theme, active func() bool, footer func(), se
 						{"5", lucide.MonitorSmartphone(), locales.Devices()},
 						{"6", lucide.KeyRound(), locales.Certificates()},
 					} {
-						uikit.SidebarItem(item.id, item.icon, item.label, see(func() bool { return a.settingsChoice == item.id }), active).Label(locales.SettingsCategory(item.label))
+						uikit.SidebarItem(item.id, item.icon, item.label, observeValue(func() bool { return a.settingsChoice == item.id }).Get, active).Label(locales.SettingsCategory(item.label))
 					}
 					uikit.Label(locales.Tools()).Style(s.Padding(t.Space(uikit.SpaceL), t.Space(uikit.SpaceS), t.Space(uikit.SpaceXS), t.Space(uikit.SpaceS)))
 					for _, page := range toolPages() {
-						uikit.SidebarItem(page.id, page.icon, page.label, see(func() bool { return a.settingsChoice == page.id }), active).Label(locales.ToolsCategory(page.label))
+						uikit.SidebarItem(page.id, page.icon, page.label, observeValue(func() bool { return a.settingsChoice == page.id }).Get, active).Label(locales.ToolsCategory(page.label))
 					}
 				}).Style(s.Width(188), s.Padding(t.Space(uikit.SpaceM)), s.Gap(t.Space(uikit.SpaceHair)))
 				if shape.tools {
@@ -261,7 +261,7 @@ func (a *app) settingsContent(t *ui.Theme, active func() bool, footer func(), se
 					ui.Divider()
 					ui.Column().Style(s.Grow(1), s.MinWidth(0), s.MinHeight(0)).Children(func() {
 						ui.Row().Style(s.Grow(1), s.Width(s.Fill), s.MinHeight(0), s.Align(s.Stretch)).Children(func() {
-							a.toolsPageContent(t, active())
+							a.toolsPageContent(t, ui.Untrack(active))
 						})
 						if footer != nil {
 							footer()

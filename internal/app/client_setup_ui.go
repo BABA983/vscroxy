@@ -18,7 +18,7 @@ func (a *app) clientSetupModal(t *ui.Theme) {
 	s := &a.clientUI
 	size := c.Size()
 	running := func() bool { return a.srv != nil && a.srv.Running() }
-	uikit.Modal(bound(&s.open), locales.SetUpALocalClient2(), func() {
+	uikit.Modal(bindField(&s.open), locales.SetUpALocalClient2(), func() {
 		// The dialog is as tall as its content, up to the window: a short
 		// panel does not leave a block of empty canvas under the last card.
 		uikit.DialogColumn(uikit.SettingsWidth).Style(style.MaxHeight(func() float32 {
@@ -29,7 +29,7 @@ func (a *app) clientSetupModal(t *ui.Theme) {
 				ui.Spacer()
 				a.clientSetupBadge(t)
 			})
-			tab := bound(&s.tab)
+			tab := bindField(&s.tab)
 			uikit.Tabs(tab, "Client setup", locales.OneClick(), locales.Examples())
 			// Each page is its own set of cards, made as the tab changes.
 			ui.DynamicOn(tab.Get, func(tab int) {
@@ -39,23 +39,23 @@ func (a *app) clientSetupModal(t *ui.Theme) {
 				}
 				a.clientSetupExamples(t)
 			})
-			ui.Show(seeing(func() bool { return s.problem != "" }), func() {
-				uikit.Tip(uikit.ErrorText(see(func() string { return s.problem })).Style(style.MaxLines(2)), s.problem)
+			ui.Show(observeValue(func() bool { return s.problem != "" }), func() {
+				uikit.Tip(uikit.ErrorText(observeField(&s.problem).Get).Style(style.MaxLines(2)), s.problem)
 			})
 			uikit.DialogFooter().Children(func() {
 				// Importing into Java's truststore asks first, and says what
 				// the import replaces.
-				ui.Show(seeing(func() bool { return s.tab == 0 && s.target == clientTargetJava && s.javaConfirm }), func() {
+				ui.Show(observeValue(func() bool { return s.tab == 0 && s.target == clientTargetJava && s.javaConfirm }), func() {
 					uikit.Hint(locales.ReplaceOnlyThisAppS()).Style(style.Grow(1))
 					uikit.SecondaryButton(locales.Cancel()).OnClick(act(func() { s.javaConfirm = false }))
 					clientActionButton(locales.ImportCa(), running()).
-						Disabled(see(func() bool { return a.srv == nil || !a.srv.Running() })).
+						Disabled(derive(func() bool { return a.srv == nil || !a.srv.Running() }).Get).
 						OnClick(act(func() {
 							s.javaConfirm = false
 							a.importJavaCA()
 						}))
 				})
-				ui.Show(seeing(func() bool { return !(s.tab == 0 && s.target == clientTargetJava && s.javaConfirm) }), func() {
+				ui.Show(observeValue(func() bool { return !(s.tab == 0 && s.target == clientTargetJava && s.javaConfirm) }), func() {
 					uikit.SecondaryButton(locales.PhoneTabletSetup()).OnClick(act(func() {
 						s.open = false
 						a.openDevices()
@@ -66,9 +66,9 @@ func (a *app) clientSetupModal(t *ui.Theme) {
 						a.openDiagnostics(nil, diagnoseProcess)
 					}))
 					uikit.SecondaryButton(locales.Close()).OnClick(act(func() { s.open = false }))
-					ui.Show(seeing(func() bool { return a.srv == nil || !a.srv.Running() }), func() {
+					ui.Show(derive(func() bool { return a.srv == nil || !a.srv.Running() }), func() {
 						uikit.PrimaryButton(locales.StartCapture()).
-							Disabled(see(func() bool { return a.srv == nil })).
+							Disabled(observeValue(func() bool { return a.srv == nil }).Get).
 							OnClick(act(func() { go guarded(func() { a.startCapture() }) }))
 					})
 				})
@@ -108,7 +108,7 @@ func (a *app) clientSetupOneClick(t *ui.Theme) {
 	ui.ScrollView().Style(style.Shrink(1), style.MinHeight(0), style.Gap(t.Space(uikit.SpaceL))).Children(func() {
 		uikit.SettingsCard("", func() {
 			uikit.SettingsCardRow(locales.Client(), "", func() {
-				uikit.Select(bound(&s.target), clientTargets).Label(locales.Client()).Style(style.Width(220))
+				uikit.Select(bindField(&s.target), clientTargets).Label(locales.Client()).Style(style.Width(220))
 			})
 		})
 		// The client's panel is what its own state makes of it: another
@@ -132,7 +132,7 @@ func (a *app) clientSetupOneClick(t *ui.Theme) {
 				androidProblem: s.androidProblem, javaCACerts: s.javaCACerts,
 				javaProblem: s.javaProblem, javaConfirm: s.javaConfirm}
 		}
-		ui.DynamicOn(seeing(key).Get, func(key panelKey) {
+		ui.DynamicOn(derive(key).Get, func(key panelKey) {
 			uikit.SettingsCard("", func() {
 				uikit.SettingsCardBlock("", "", func() {
 					switch key.target {
@@ -191,7 +191,7 @@ func (a *app) clientContainerPanel(t *ui.Theme, p clientsetup.Proxy, running boo
 	s := &a.clientUI
 	uikit.Hint(locales.RunsANewContainerFrom())
 	uikit.FormRow(locales.Container(), "", "", func() {
-		uikit.Input(bound(&s.container)).Placeholder(locales.ContainerPlaceholder()).Style(style.Width(style.Fill)).Label(locales.Container())
+		uikit.Input(bindField(&s.container)).Placeholder(locales.ContainerPlaceholder()).Style(style.Width(style.Fill)).Label(locales.Container())
 	})
 	host := "host.docker.internal"
 	if runtime.GOOS == "linux" {
@@ -204,7 +204,7 @@ func (a *app) clientContainerPanel(t *ui.Theme, p clientsetup.Proxy, running boo
 		uikit.Meta(locales.ContainerCaMounted())
 	}
 	clientActionButton(locales.InterceptContainer(), running).
-		Disabled(see(func() bool { return !running || strings.TrimSpace(s.container) == "" })).
+		Disabled(derive(func() bool { return !running || strings.TrimSpace(s.container) == "" }).Get).
 		OnClick(act(a.openInterceptContainer))
 	uikit.Meta(locales.ContainerLimitations())
 }
@@ -266,17 +266,17 @@ func (a *app) clientAndroidPanel(t *ui.Theme, p clientsetup.Proxy, running bool)
 	_, applied := s.androidApplied[s.androidSerial]
 	ui.Row().Style(style.Gap(t.Space(uikit.SpaceM)), style.Wrap(true)).Children(func() {
 		clientActionButton(locales.SetProxy(), running).
-			Disabled(see(func() bool { return !running || s.androidSerial == "" || s.androidPending })).
+			Disabled(observeValue(func() bool { return !running || s.androidSerial == "" || s.androidPending }).Get).
 			OnClick(act(a.applyAndroidProxy))
 		uikit.SecondaryButton(locales.UndoProxy()).
-			Disabled(see(func() bool { return s.androidSerial == "" || !applied && p.Addr == "" })).
+			Disabled(observeValue(func() bool { return s.androidSerial == "" || !applied && p.Addr == "" }).Get).
 			OnClick(act(a.clearAndroidProxy))
 		uikit.SecondaryButton(locales.ForgetSavedProxy()).Disabled(!applied).OnClick(act(a.forgetAndroidProxy))
 		uikit.SecondaryButton(locales.CopyCaToDevice()).
-			Disabled(see(func() bool { return !running || s.androidSerial == "" })).
+			Disabled(observeValue(func() bool { return !running || s.androidSerial == "" }).Get).
 			OnClick(act(a.pushAndroidCA))
 		uikit.SecondaryButton(locales.InstallSystemCa()).
-			Disabled(see(func() bool { return !running || s.androidSerial == "" || s.androidPending })).
+			Disabled(observeValue(func() bool { return !running || s.androidSerial == "" || s.androidPending }).Get).
 			OnClick(act(a.installAndroidSystemCA))
 		uikit.SecondaryButton(locales.NetworkSecurityConfig()).OnClick(act(func() { s.androidSnippet = !s.androidSnippet }))
 	})
@@ -361,7 +361,7 @@ func (a *app) clientElectronPanel(t *ui.Theme, p clientsetup.Proxy, running bool
 	s := &a.clientUI
 	uikit.FormRow(locales.App(), "", "", func() {
 		ui.Row().Style(style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
-			uikit.Input(bound(&s.electronPath)).Placeholder("/Applications/Slack.app or /usr/bin/app").Style(style.Font(uikit.FontMono), style.Grow(1), style.MinWidth(uikit.WidthField)).Label(locales.ElectronApp())
+			uikit.Input(bindField(&s.electronPath)).Placeholder("/Applications/Slack.app or /usr/bin/app").Style(style.Font(uikit.FontMono), style.Grow(1), style.MinWidth(uikit.WidthField)).Label(locales.ElectronApp())
 			uikit.SecondaryButton(locales.ChooseApp()).OnClick(act(func() {
 				if a.win == nil {
 					return
@@ -388,7 +388,7 @@ func (a *app) clientElectronPanel(t *ui.Theme, p clientsetup.Proxy, running bool
 	addr := cmp.Or(p.Addr, "127.0.0.1:7890")
 	uikit.Code("--proxy-server=http://" + addr).Style(style.MaxLines(1)).Selectable()
 	clientActionButton(locales.LaunchWithProxy(), running).
-		Disabled(see(func() bool { return !running || strings.TrimSpace(s.electronPath) == "" })).
+		Disabled(derive(func() bool { return !running || strings.TrimSpace(s.electronPath) == "" }).Get).
 		OnClick(act(a.launchElectronApp))
 	uikit.Meta(locales.NeverDisablesCertificateVerificationCertificate())
 }
@@ -403,10 +403,10 @@ func (a *app) clientSetupExamples(t *ui.Theme) {
 			uikit.SettingsCardBlock("", "", func() {
 				ui.Form(func() {
 					uikit.FormRow(locales.ClientRuntime(), "", "", func() {
-						uikit.Select(bound(&s.runtime), []string{"cURL", "Node.js", "Python", "Go"}).Label(locales.ClientRuntime()).Style(style.Width(uikit.WidthField))
+						uikit.Select(bindField(&s.runtime), []string{"cURL", "Node.js", "Python", "Go"}).Label(locales.ClientRuntime()).Style(style.Width(uikit.WidthField))
 					})
 					uikit.FormRow(locales.SetupHttpsUrl(), "", "", func() {
-						uikit.Input(bound(&s.url)).Style(style.Width(style.Fill)).Label(locales.SetupHttpsUrl())
+						uikit.Input(bindField(&s.url)).Style(style.Width(style.Fill)).Label(locales.SetupHttpsUrl())
 					})
 				})
 			})
@@ -414,7 +414,7 @@ func (a *app) clientSetupExamples(t *ui.Theme) {
 		// The example is made from the runtime and URL above it, so it is
 		// made anew as either changes; the fields themselves stay mounted.
 		type exampleKey struct{ runtime, url string }
-		ui.DynamicOn(seeing(func() exampleKey { return exampleKey{s.runtime, s.url} }).Get, func(key exampleKey) {
+		ui.DynamicOn(observeValue(func() exampleKey { return exampleKey{s.runtime, s.url} }).Get, func(key exampleKey) {
 			uikit.SettingsCard("", func() {
 				uikit.SettingsCardBlock("", "", func() {
 					addr := p.Addr

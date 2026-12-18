@@ -36,7 +36,7 @@ func (a *app) breakpointFileActions() {
 	})
 	// The choice a reader makes shows here, and goes when the text changes
 	// under it: the key is the chosen path, so the hint is remade for it.
-	ui.DynamicOn(seeing(func() string { return a.bpReplaceFile }).Get, func(path string) {
+	ui.DynamicOn(observeField(&a.bpReplaceFile).Get, func(path string) {
 		if path == "" {
 			return
 		}

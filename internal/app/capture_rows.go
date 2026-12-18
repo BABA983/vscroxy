@@ -12,7 +12,7 @@ type columnDisplay struct {
 }
 
 func (a *app) observeColumn(at, id int, column string) *ui.Memo[columnDisplay] {
-	return seeing(func() columnDisplay {
+	return derive(func() columnDisplay {
 		if at < len(a.flows) && a.flows[at].id == id {
 			if cell := a.flows[at].columnData[column]; cell != nil {
 				return columnDisplay{cell.value, cell.problem, cell.pending}
@@ -20,6 +20,7 @@ func (a *app) observeColumn(at, id int, column string) *ui.Memo[columnDisplay] {
 		}
 		return columnDisplay{}
 	})
+
 }
 
 // Captured evidence is immutable. A restored session can reuse a numeric

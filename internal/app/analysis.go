@@ -122,7 +122,7 @@ func (a *app) replayLinks(f flow) {
 			}))
 		}
 		if len(replays) > 0 {
-			uikit.MenuSelect(see(func() string { return locales.ReplaysCount(len(a.tally.replays[f.id])) }), func(m *ui.Menu) {
+			uikit.MenuSelect(derive(func() string { return locales.ReplaysCount(len(a.tally.replays[f.id])) }).Get, func(m *ui.Menu) {
 				for _, replay := range a.tally.replays[f.id] {
 					m.Item(fmt.Sprintf("#%d · %s · %d · %d ms", replay.id, replay.path, replay.status, replay.millis)).
 						OnClick(act(func() { a.inspectCapture(replay.id) }))
@@ -136,7 +136,7 @@ func (a *app) analysisDetail(selected []flow) {
 	c := ui.Current()
 	t := ui.Untrack(c.Theme)
 	s := &a.analysis
-	tab := bound(&s.tab)
+	tab := bindField(&s.tab)
 	// Choosing Compare needs exactly two rows, and the Diff pool needs two
 	// to open: a tab that cannot show what it names goes back.
 	first := true
@@ -167,7 +167,7 @@ func (a *app) analysisDetail(selected []flow) {
 		ui.Divider()
 		// Each tab is its own page; the chosen one is made as the tab
 		// changes, and the rows it reads are the selection it was made for.
-		ui.DynamicOn(seeing(func() int { return s.tab }).Get, func(tab int) {
+		ui.DynamicOn(observeField(&s.tab).Get, func(tab int) {
 			switch tab {
 			case 1:
 				if len(selected) != 2 {
@@ -269,7 +269,7 @@ func (s *captureAnalysis) compare(left, right flow, labels [2]string, split *flo
 		}
 		return compareKey{l.id, r.id, s.part, s.swapped, layoutNow()}
 	}
-	ui.DynamicOn(seeing(key).Get, func(key compareKey) {
+	ui.DynamicOn(derive(key).Get, func(key compareKey) {
 		left, right := left, right
 		labs := labels
 		if key.swapped {
@@ -277,7 +277,7 @@ func (s *captureAnalysis) compare(left, right flow, labels [2]string, split *flo
 			labs[0], labs[1] = labs[1], labs[0]
 		}
 		ui.Row().Style(style.Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceL)), style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center), style.Wrap(true)).Children(func() {
-			uikit.SelectLabels(bound(&s.part), []string{"Response body", "Response headers", "Request body", "Request headers"}, optionLabel).
+			uikit.SelectLabels(bindField(&s.part), []string{"Response body", "Response headers", "Request body", "Request headers"}, optionLabel).
 				Label(locales.CompareContent()).Style(style.Width(165), style.Height(uikit.HeightRow), style.Radius(uikit.RadiusControl))
 			if open != nil {
 				uikit.SecondaryButton(locales.OpenInDiff()).OnClick(act(open))

@@ -64,17 +64,17 @@ func (a *app) diffPool(selected []flow) {
 	c := ui.Current()
 	t := ui.Untrack(c.Theme)
 	s := &a.analysis
-	pool := see(func() []flow { return a.poolFlows() })
+	pool := collectionValues(func() []flow { return a.poolFlows() })
 	ui.Row().Style(style.Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceL)), style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center), style.Wrap(true)).Children(func() {
-		uikit.Meta(see(func() string { return locales.DiffPoolCount(len(pool())) })).Style(style.Grow(1))
+		uikit.Meta(derive(func() string { return locales.DiffPoolCount(len(pool())) }).Get).Style(style.Grow(1))
 		uikit.SecondaryButton(locales.OpenInDiff()).OnClick(act(func() { a.openDiffTabPool() }))
-		uikit.Tip(uikit.SecondaryButton(locales.AddToDiffPool()).Disabled(see(func() bool { return len(pool()) == diffPoolLimit })), locales.DiffPoolLimit(diffPoolLimit)).
+		uikit.Tip(uikit.SecondaryButton(locales.AddToDiffPool()).Disabled(derive(func() bool { return len(pool()) == diffPoolLimit }).Get), locales.DiffPoolLimit(diffPoolLimit)).
 			OnClick(act(func() { s.addToPool(selected) }))
 		uikit.SecondaryButton(locales.ClearPool()).OnClick(act(func() {
 			s.pool, s.poolLeft, s.poolRight = nil, "", ""
 		}))
 	})
-	ui.Show(seeing(func() bool { return len(pool()) < 2 }), func() {
+	ui.Show(derive(func() bool { return len(pool()) < 2 }), func() {
 		uikit.Hint(locales.DiffPoolNeedsTwo()).Style(style.Padding(t.Space(uikit.SpaceXL)))
 	}, func() {
 		ui.Row().Style(style.Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceL)), style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center), style.Wrap(true)).Children(func() {
@@ -91,7 +91,7 @@ func (a *app) diffPool(selected []flow) {
 				})
 			})
 		})
-		labels := see(func() []string {
+		labels := collectionValues(func() []string {
 			flows := pool()
 			out := make([]string, len(flows))
 			for i, f := range flows {
@@ -103,7 +103,7 @@ func (a *app) diffPool(selected []flow) {
 		// pick that left the pool falls back to the pool's first captures.
 		side := func(field *string, pick int) *ui.Signal[string] {
 			sig := ui.NewSignal(*field)
-			ui.Watch(see(func() string {
+			ui.Watch(derive(func() string {
 				labels := labels()
 				if slices.Contains(labels, *field) {
 					return *field
@@ -112,11 +112,13 @@ func (a *app) diffPool(selected []flow) {
 					return ""
 				}
 				return labels[min(pick, len(labels)-1)]
-			}), func(v, _ string) {
-				if v != sig.Peek() {
-					sig.Set(v)
-				}
-			})
+			}).Get,
+
+				func(v, _ string) {
+					if v != sig.Peek() {
+						sig.Set(v)
+					}
+				})
 			ui.Watch(sig.Get, func(v, _ string) {
 				if *field != v {
 					*field = v
@@ -137,7 +139,7 @@ func (a *app) diffPool(selected []flow) {
 				})
 			}
 		})
-		pair := seeing(func() [2]int {
+		pair := derive(func() [2]int {
 			flows := pool()
 			li, ri := slices.Index(labels(), left.Get()), slices.Index(labels(), right.Get())
 			if li < 0 || ri < 0 || li >= len(flows) || ri >= len(flows) {
@@ -145,6 +147,7 @@ func (a *app) diffPool(selected []flow) {
 			}
 			return [2]int{flows[li].id, flows[ri].id}
 		})
+
 		ui.DynamicOn(pair.Get, func(pair [2]int) {
 			if pair[0] < 0 {
 				return

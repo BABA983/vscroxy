@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"net"
 	"net/url"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -21,11 +22,11 @@ import (
 // traffic": every other surface (a failed row's Explain, client and device
 // setup, empty states) links here instead of keeping its own checks.
 type captureDiagnostics struct {
-	target string
-	client int  // diagnoseMac, diagnoseDevice or diagnoseProcess
-	flowID int  // the exchange Explain was opened from; 0 uses the latest match
-	open   int  // the step whose failure evidence is open; diagnoseAuto follows the first failing one
-	reveal bool // scroll the expanded step into view on the next build, once
+	target           string
+	client           int    // diagnoseMac, diagnoseDevice or diagnoseProcess
+	flowID           int    // the exchange Explain was opened from; 0 uses the latest match
+	open             int    // the step whose failure evidence is open; diagnoseAuto follows the first failing one
+	reveal, revealed uint64 // scroll once per request, even when Explain reopens the same step
 	// demoRunning and demoAddr let the gallery draw the all-pass plate
 	// without starting a listener. The app always uses a.srv.
 	demoRunning bool
@@ -82,7 +83,8 @@ func (a *app) openDiagnostics(f *flow, client int) {
 	d.client, d.flowID, d.open = client, 0, diagnoseAuto
 	switch {
 	case f != nil:
-		d.target, d.flowID, d.open, d.reveal = cmp.Or(f.url, f.scheme+"://"+f.host+f.path), f.id, diagnoseTraffic, true
+		d.target, d.flowID, d.open = cmp.Or(f.url, f.scheme+"://"+f.host+f.path), f.id, diagnoseTraffic
+		d.reveal++
 	case d.target == "":
 		d.target = "https://example.com/"
 		if cur, ok := a.current(); ok && cur.url != "" {
@@ -196,6 +198,10 @@ func (a *app) diagnosticChecks(t *ui.Theme, target *url.URL) []diagnosticCheck {
 	switch {
 	case !https:
 		cert.result = locales.NotNeededForHttp()
+	case d.client == diagnoseMac && !a.certificate.checked && !a.certificate.checking:
+		// certificateStatus would start the check here. Leave that to the
+		// mounted view, not a memo read or a diagnostics export.
+		cert.result = locales.CheckingSystemTrust()
 	case d.client == diagnoseMac:
 		status, _ := a.certificateStatus(t)
 		cert.result = status
@@ -247,13 +253,17 @@ func (a *app) trafficCheck(target *url.URL, https bool) diagnosticCheck {
 	running := a.diagnostics.demoRunning || a.srv != nil && a.srv.Running()
 	var latest, decrypted *flow
 	matched := 0
+	origin := diagnosticOrigin(target)
 	for i := range a.flows {
 		f := &a.flows[i]
 		if f.id == a.diagnostics.flowID {
 			latest = f // the exchange Explain came from, live or not
 		}
+		if !f.live {
+			continue
+		}
 		captured, err := url.Parse(f.url)
-		if !f.live || err != nil || diagnosticOrigin(captured) != diagnosticOrigin(target) {
+		if err != nil || diagnosticOrigin(captured) != origin {
 			continue
 		}
 		matched++
@@ -316,6 +326,54 @@ func (a *app) trafficCheck(target *url.URL, https bool) diagnosticCheck {
 	return check
 }
 
+type diagnosticInputs struct {
+	checks          []diagnosticCheck
+	open            int
+	reveal          uint64
+	startTrustCheck bool
+}
+
+func (a *app) diagnosticInputs(t *ui.Theme) diagnosticInputs {
+	d := &a.diagnostics
+	u, err := url.Parse(strings.TrimSpace(d.target))
+	if err != nil || u.Hostname() == "" || u.User != nil || (u.Scheme != "http" && u.Scheme != "https") {
+		return diagnosticInputs{}
+	}
+	checks := a.diagnosticChecks(t, u)
+	// A flow can change in place or leave the capture. Keep the evidence
+	// seen by the row (including Copy diagnostics) independent of its slot.
+	if f := checks[diagnoseTraffic].failure; f != nil {
+		failure := *f
+		checks[diagnoseTraffic].failure = &failure
+	}
+	return diagnosticInputs{
+		checks: checks, open: d.open, reveal: d.reveal,
+		startTrustCheck: d.client == diagnoseMac && u.Scheme == "https" && !a.certificate.checked && !a.certificate.checking,
+	}
+}
+
+func (x diagnosticInputs) equal(y diagnosticInputs) bool {
+	if x.open != y.open || x.reveal != y.reveal || x.startTrustCheck != y.startTrustCheck {
+		return false
+	}
+	// Fix closures capture only what the row identifies: host, fingerprint
+	// or exchange ID. Compare that content, not freshly allocated closures.
+	return slices.EqualFunc(x.checks, y.checks, func(a, b diagnosticCheck) bool {
+		if a.title != b.title || a.result != b.result || a.state != b.state || a.fix != b.fix || !slices.Equal(a.detail, b.detail) {
+			return false
+		}
+		if a.failure == nil || b.failure == nil {
+			return a.failure == b.failure
+		}
+		// Compare the inputs to connectionDiagnostics without formatting
+		// potentially long connection logs on every action.
+		f, g := a.failure, b.failure
+		return f.method == g.method && f.url == g.url && f.scheme == g.scheme && f.host == g.host && f.path == g.path &&
+			f.status == g.status && f.kind == g.kind && f.process == g.process && f.conn.error == g.conn.error &&
+			f.conn.errorStage == g.conn.errorStage && f.conn.log == g.conn.log
+	})
+}
+
 func (a *app) diagnosticsView(t *ui.Theme) {
 	d := &a.diagnostics
 	ui.ScrollView().Style(style.Grow(1), style.MinHeight(0), style.Padding(t.Space(uikit.Space2XL))).Children(func() {
@@ -325,7 +383,7 @@ func (a *app) diagnosticsView(t *ui.Theme) {
 				uikit.Hint(locales.ChecksWhatLiesBetweenA())
 			})
 			ui.Row().Style(style.Gap(t.Space(uikit.SpaceL)), style.Align(style.Center), style.Wrap(true)).Children(func() {
-				client := bound(&d.client)
+				client := bindField(&d.client)
 				ui.Watch(client.Get, func(v, prev int) {
 					// The first run is the signal's own value, not a choice:
 					// resetting there would close the step Explain opened.
@@ -338,31 +396,32 @@ func (a *app) diagnosticsView(t *ui.Theme) {
 				uikit.Segmented(client, locales.ThisMac(), locales.PhoneOrTablet(), locales.OneProcess())
 			})
 			ui.Row().Style(style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
-				uikit.Input(bound(&d.target)).Placeholder("https://api.example.com/").Label(locales.TargetUrl()).
+				target := observeField(&d.target)
+				uikit.Input(target).Placeholder("https://api.example.com/").Label(locales.TargetUrl()).
 					Style(style.Grow(1), style.MinWidth(uikit.WidthFieldWide)).
 					OnChange(act(func() {
-						d.flowID, d.open = 0, diagnoseAuto
+						d.target, d.flowID, d.open = target.Peek(), 0, diagnoseAuto
 					}))
-				uikit.SecondaryButtonBusy(locales.CheckAgain(), see(func() bool {
+				uikit.SecondaryButtonBusy(locales.CheckAgain(), observeValue(func() bool {
 					return a.systemProxy.checking || a.systemProxy.applying || a.certificate.checking
-				})).OnClick(act(a.refreshDiagnostics))
+				}).Get).OnClick(act(a.refreshDiagnostics))
 				uikit.SecondaryButton(locales.ExportDiagnostics()).OnClick(act(func() {
 					if u, err := url.Parse(strings.TrimSpace(d.target)); err == nil {
 						a.chooseDiagnosticsExport(t, u)
 					}
 				}))
 			})
-			// The checks read the live session — the listener, the OS proxy,
-			// the certificate, the rules and what was captured — so they are
-			// made anew as the model ticks, below the field they are for.
+			inputs := projection(func() diagnosticInputs { return a.diagnosticInputs(t) }, diagnosticInputs.equal)
 			ui.Dynamic(func() {
-				currentUpdates().revision.Get()
-				u, err := url.Parse(strings.TrimSpace(d.target))
-				if err != nil || u.Hostname() == "" || u.User != nil || (u.Scheme != "http" && u.Scheme != "https") {
+				in := inputs.Get()
+				if in.checks == nil {
 					uikit.Body(locales.EnterAnHttpOrHttps()).Style(style.TextColor(uikit.P.Warning))
 					return
 				}
-				checks := a.diagnosticChecks(t, u)
+				if in.startTrustCheck {
+					a.checkCertificate(false)
+				}
+				checks := in.checks
 				first := -1 // the first problem step: its fix is the one to press
 				for i, check := range checks {
 					if check.state == checkFail || check.state == checkWarn {
@@ -370,7 +429,7 @@ func (a *app) diagnosticsView(t *ui.Theme) {
 						break
 					}
 				}
-				open := d.open
+				open := in.open
 				if open == diagnoseAuto {
 					open = first
 				}
@@ -443,7 +502,8 @@ func (a *app) diagnosticRow(t *ui.Theme, i int, check diagnosticCheck, primary, 
 				if expanded {
 					d.open = diagnoseNone
 				} else {
-					d.open, d.reveal = i, true
+					d.open = i
+					d.reveal++
 				}
 			}))
 		}
@@ -453,10 +513,10 @@ func (a *app) diagnosticRow(t *ui.Theme, i int, check diagnosticCheck, primary, 
 		// The details take the row's disclosure and status slots, so their
 		// column starts where the title's does.
 		details := ui.Row().Style(style.Padding(0, t.Space(uikit.SpaceXL), t.Space(uikit.SpaceL), t.Space(uikit.SpaceXL)), style.Gap(t.Space(uikit.SpaceL)))
-		if d.reveal {
+		if d.revealed != d.reveal {
 			c.CloseToast("") // an earlier toast would cover the fix buttons
 			details.ScrollIntoView(ui.ScrollIntoViewOptions{})
-			d.reveal = false
+			d.revealed = d.reveal
 		}
 		details.Children(func() {
 			ui.Box().Style(style.Width(uikit.IconInline), style.Height(uikit.IconInline), style.NoShrink(true))

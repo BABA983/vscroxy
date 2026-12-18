@@ -31,7 +31,7 @@ func (a *app) openTestDiff(result request.TestResult) {
 func (a *app) testDiffModal(t *ui.Theme) {
 	c := ui.Current()
 	size := c.Size()
-	open := bound(&a.testDiffOpen)
+	open := bindField(&a.testDiffOpen)
 	// Keep the share of the width the reader dragged the divider to, for
 	// the next failure this session.
 	ui.Watch(open.Get, func(v, prev bool) {
@@ -39,7 +39,7 @@ func (a *app) testDiffModal(t *ui.Theme) {
 			a.testDiffSplit = a.testDiff.SplitPercent
 		}
 	})
-	title := see(func() string { return locales.TestDiffNamed(a.testDiffName) })
+	title := derive(func() string { return locales.TestDiffNamed(a.testDiffName) }).Get
 	uikit.Modal(open, title, func() {
 		uikit.DialogColumn(uikit.DialogLarge).Style(s.Height(func() float32 { return min(620, size.Get().Height-80) })).Children(func() {
 			uikit.Heading(title).Style(s.TextColor(s.Palette.Text))

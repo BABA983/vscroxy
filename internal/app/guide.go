@@ -30,17 +30,12 @@ const guideChoices = 6
 // and leave, so this stays O(1) on a capture of any size.
 func (a *app) guideSteps() (done [4]bool, decrypted int) {
 	decrypted = -1
-	if a.tallyStale() {
-		a.recount()
-	}
 	captured := a.tally.live > 0
-	for a.tally.decryptedAt < len(a.tally.decrypted) {
-		id := a.tally.decrypted[a.tally.decryptedAt]
+	for _, id := range a.tally.decrypted[a.tally.decryptedAt:] {
 		if _, live := a.tally.known[id]; live {
 			decrypted = id
 			break
 		}
-		a.tally.decryptedAt++
 	}
 	cert := &a.certificate
 	cfg := a.inspectionConfig()
@@ -86,21 +81,63 @@ func guideStepTexts() []struct{ title, summary string } {
 	}
 }
 
-// guideCurrentStep is the first step not done yet, up to the request itself.
-func (a *app) guideCurrentStep() (done [4]bool, current int) {
-	done, _ = a.guideSteps()
-	for current < 3 && done[current] {
-		current++
+type guideInputs struct {
+	done                                               [4]bool
+	current, count                                     int
+	expanded                                           bool
+	available, running                                 bool
+	addr                                               string
+	proxyStatus                                        system.ProxyStatus
+	proxyChecked, proxyChecking, applying, writeFailed bool
+	certChecked, certChecking, installing, hasCert     bool
+}
+
+// Only the open step supplies controls. In particular, incoming traffic
+// does not rebuild the collapsed banner while waiting for decryption.
+func (a *app) guideInputs(banner bool) (g guideInputs) {
+	g.done, _ = a.guideSteps()
+	for g.current < 3 && g.done[g.current] {
+		g.current++
 	}
-	return done, current
+	g.expanded = !banner || a.guideExpanded
+	if !banner {
+		g.count = len(a.flows)
+	}
+	if !g.expanded {
+		g.done = [4]bool{}
+	}
+	switch g.current {
+	case 0:
+		g.available = a.srv != nil
+		g.running = g.available && a.srv.Running()
+		if g.expanded && g.running {
+			g.addr = a.srv.Addr()
+			s := &a.systemProxy
+			g.proxyStatus, g.proxyChecked, g.proxyChecking = s.check.Status, s.checked, s.checking
+			g.applying, g.writeFailed = s.applying, s.writeErr != nil
+		}
+	case 1:
+		s := &a.certificate
+		g.certChecking = s.checking
+		if g.expanded {
+			g.certChecked, g.installing, g.hasCert = s.checked, s.installing, s.cert != nil
+		}
+	}
+	return g
 }
 
 // advanceGuide is the guide's one completion check per tick, on the Live
 // page. The first decrypted request closes the guide and selects that row,
 // whether the full page or the banner was on screen.
 func (a *app) advanceGuide() {
+	if a.tallyStale() {
+		a.recount()
+	}
 	done, decrypted := a.guideSteps()
 	if !done[3] {
+		// All earlier candidates have left the capture. Keep this cursor
+		// mutation here, not in the reactive read of guideSteps.
+		a.tally.decryptedAt = len(a.tally.decrypted)
 		return
 	}
 	a.closeGuide()
@@ -115,14 +152,10 @@ func (a *app) advanceGuide() {
 func (a *app) setupGuide() {
 	c := ui.Current()
 	t := ui.Untrack(c.Theme)
-	// The guide's steps are read from what the app observes — the proxy it
-	// read back, the certificate, the rules, the first decrypted request — so
-	// it is made anew as the model ticks, as the frame it replaced was. It
-	// holds no field being typed in.
-	ui.Dynamic(func() {
-		currentUpdates().revision.Get()
-		a.guideChecks()
-		done, current := a.guideCurrentStep()
+	a.guideChecks()
+	inputs := derive(func() guideInputs { return a.guideInputs(false) })
+	ui.DynamicOn(inputs.Get, func(g guideInputs) {
+		done, current := g.done, g.current
 		ui.ScrollView().Style(style.Width(style.Fill), style.Height(style.Fill), style.Padding(t.Space(uikit.Space3XL), t.Space(uikit.SpaceXL))).Children(func() {
 			ui.Column().Style(style.Width(520), style.MaxWidth(520), style.AlignSelf(style.Center), style.Gap(t.Space(uikit.SpaceL))).Label(locales.SetupGuide()).Children(func() {
 				a.guideRequestCard(t)
@@ -142,7 +175,7 @@ func (a *app) setupGuide() {
 					}
 					ui.Divider()
 					ui.Row().Style(style.Width(style.Fill), style.Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
-						if n := len(a.flows); n > 0 {
+						if n := g.count; n > 0 {
 							uikit.Meta(locales.CapturedSoFar(n))
 						}
 						ui.Spacer()
@@ -170,11 +203,11 @@ func (a *app) guideRequestCard(t *ui.Theme) {
 // action, the full list on demand, and Skip. Completion is advanceGuide's job,
 // so this function only draws.
 func (a *app) guideBanner(t *ui.Theme) {
-	ui.Show(seeing(func() bool { return a.guide && len(a.flows) > 0 }), func() {
-		ui.Dynamic(func() {
-			currentUpdates().revision.Get()
-			a.guideChecks()
-			done, current := a.guideCurrentStep()
+	ui.Show(observeValue(func() bool { return a.guide && len(a.flows) > 0 }), func() {
+		a.guideChecks()
+		inputs := derive(func() guideInputs { return a.guideInputs(true) })
+		ui.DynamicOn(inputs.Get, func(g guideInputs) {
+			done, current := g.done, g.current
 			steps := guideStepTexts()
 			ui.Column().Style(style.NoShrink(true), style.Width(style.Fill)).Children(func() {
 				ui.Row().Style(style.MinHeight(uikit.HeightControl), style.Padding(0, t.Space(uikit.SpaceL)), style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center), style.Background(uikit.P.Accent)).Children(func() {
@@ -185,16 +218,16 @@ func (a *app) guideBanner(t *ui.Theme) {
 					uikit.BodyStrong(locales.StepTitle(current+1, steps[current].title)).Style(style.Grow(1), style.MinWidth(0), style.SingleLine(true))
 					a.guidePrimary(current)
 					label := locales.ShowSteps()
-					if a.guideExpanded {
+					if g.expanded {
 						label = locales.HideSteps()
 					}
 					uikit.LinkButton(label).OnClick(func() {
 						a.guideExpanded = !a.guideExpanded
 						changed()
 					})
-					uikit.LinkButton(locales.SkipGuide()).OnClick(func() { a.closeGuide() })
+					uikit.LinkButton(locales.SkipGuide()).OnClick(act(a.closeGuide))
 				})
-				if a.guideExpanded {
+				if g.expanded {
 					ui.Divider()
 					// The bottom padding is scrollable content, so the last step can be
 					// scrolled clear of the viewport's edge and the table header below
@@ -390,51 +423,64 @@ func (a *app) guideCertificateRow(t *ui.Theme, name string, actions func()) {
 	})
 }
 
+type guideRules struct {
+	apps          [guideChoices]capture.SSLApp
+	hosts         [guideChoices]string
+	appOn, hostOn [guideChoices]bool
+	nApps, nHosts int
+}
+
+func (a *app) guideRules() (r guideRules) {
+	cfg := a.inspectionConfig()
+	for _, client := range a.clients {
+		r.nApps += copy(r.apps[r.nApps:], a.capturedApps(client.name))
+		if r.nApps == guideChoices {
+			break
+		}
+	}
+	for i, app := range r.apps[:r.nApps] {
+		r.appOn[i] = a.appInspectionEnabled(app.Path)
+	}
+	// One box per host: a host seen on two ports is still one rule, and two
+	// check boxes sharing a key would share their state.
+	for _, d := range a.domains {
+		if host := hostOnly(d.name); !slices.Contains(r.hosts[:r.nHosts], host) {
+			r.hosts[r.nHosts] = host
+			r.hostOn[r.nHosts] = cfg.All || slices.Contains(cfg.Hosts, host)
+			r.nHosts++
+		}
+		if r.nHosts == guideChoices {
+			break
+		}
+	}
+	return r
+}
+
 // guideDecrypt lists the apps and domains seen so far, each a check box
 // that adds or removes its decryption rule at once.
 func (a *app) guideDecrypt(t *ui.Theme) {
-	cfg := a.inspectionConfig()
-	var apps []capture.SSLApp
-	for _, client := range a.clients {
-		apps = append(apps, a.capturedApps(client.name)...)
-		if len(apps) >= guideChoices {
-			break
+	ui.DynamicOn(derive(a.guideRules).Get, func(r guideRules) {
+		if r.nApps == 0 && r.nHosts == 0 {
+			uikit.Meta(locales.AppsAndDomainsShowHere())
+			return
 		}
-	}
-	apps = apps[:min(len(apps), guideChoices)]
-	// One box per host: a host seen on two ports is still one rule, and two
-	// check boxes sharing a key would share their state.
-	hosts := make([]string, 0, guideChoices)
-	seen := map[string]bool{}
-	for _, d := range a.domains {
-		if host := hostOnly(d.name); !seen[host] {
-			seen[host] = true
-			hosts = append(hosts, host)
+		box := func(key, label string, on bool, set func(bool)) {
+			uikit.Checkbox(ui.NewSignal(on), label).Key(key).OnClick(act(func() { set(!on) }))
 		}
-		if len(hosts) == guideChoices {
-			break
+		for i, app := range r.apps[:r.nApps] {
+			box("guide-app:"+app.Path, app.Name, r.appOn[i], func(on bool) { a.setAppInspection(app, on) })
 		}
-	}
-	if len(apps) == 0 && len(hosts) == 0 {
-		uikit.Meta(locales.AppsAndDomainsShowHere())
-		return
-	}
-	box := func(key, label string, on bool, set func(bool)) {
-		uikit.Checkbox(ui.NewSignal(on), label).Key(key).OnClick(func() { set(!on) })
-	}
-	for _, app := range apps {
-		box("guide-app:"+app.Path, app.Name, a.appInspectionEnabled(app.Path), func(on bool) { a.setAppInspection(app, on) })
-	}
-	for _, host := range hosts {
-		box("guide-host:"+host, host, cfg.All || slices.Contains(cfg.Hosts, host), func(on bool) {
-			if on {
-				a.decryptHost(host)
-				return
-			}
-			next := a.inspectionConfig()
-			next.Hosts = slices.DeleteFunc(next.Hosts, func(h string) bool { return h == host })
-			a.saveSSL(next)
-		})
-	}
-	uikit.Meta(locales.HeadersCookiesAndBodiesOf())
+		for i, host := range r.hosts[:r.nHosts] {
+			box("guide-host:"+host, host, r.hostOn[i], func(on bool) {
+				if on {
+					a.decryptHost(host)
+					return
+				}
+				next := a.inspectionConfig()
+				next.Hosts = slices.DeleteFunc(next.Hosts, func(h string) bool { return h == host })
+				a.saveSSL(next)
+			})
+		}
+		uikit.Meta(locales.HeadersCookiesAndBodiesOf())
+	})
 }

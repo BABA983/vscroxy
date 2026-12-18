@@ -190,7 +190,7 @@ func (a *app) importReportModal(t *ui.Theme) {
 	r := &a.importReport
 	// The report is a snapshot taken when the import ends; the dialog lists
 	// it each time it opens.
-	uikit.Modal(bound(&r.open), locales.ImportReview(), func() {
+	uikit.Modal(bindField(&r.open), locales.ImportReview(), func() {
 		uikit.DialogColumn(uikit.DialogMedium).Children(func() {
 			uikit.DialogTitle(locales.ImportReview())
 			uikit.Hint(r.title)

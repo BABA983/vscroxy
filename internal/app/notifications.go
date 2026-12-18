@@ -223,25 +223,27 @@ func (a *app) noticeIndex(id uint64) int {
 // unread errors and warnings, tinted by the worse of the two.
 func (a *app) notificationButton(t *ui.Theme) {
 	center := a.noticeCenter()
-	open := bound(&center.open)
+	open := bindField(&center.open)
 	b := uikit.ToolbarButton(locales.Notifications(), locales.Notifications(), false).
 		Style(s.Gap(t.Space(uikit.SpaceXS)), s.Padding(0, t.Space(uikit.SpaceS)))
 	b.Children(func() {
 		ui.Icon(notificationIcon).Style(s.Width(uikit.IconInline), s.Height(uikit.IconInline))
 		// The badge alone follows the history; the button and its list stay
 		// mounted, so a notice arriving does not close an open list.
-		ui.DynamicOn(see(func() string {
+		ui.DynamicOn(derive(func() string {
 			errors, warnings := a.noticeUnread()
 			return strconv.Itoa(errors) + ":" + strconv.Itoa(warnings)
-		}), func(count string) {
-			n, ink := a.noticeUnreadTotal()
-			if n == 0 {
-				return
-			}
-			ui.Row().Style(s.NoShrink(true), s.Height(uikit.HeightStatus-6), s.Radius(uikit.RadiusControl), s.Background(ink.Alpha(0.14)), s.Align(s.Center), s.Padding(0, t.Space(uikit.SpaceXS))).Children(func() {
-				uikit.Caption(strconv.Itoa(n)).Style(s.TextColor(ink), s.FontFeatures("tnum"), s.SingleLine(true))
+		}).Get,
+
+			func(count string) {
+				n, ink := a.noticeUnreadTotal()
+				if n == 0 {
+					return
+				}
+				ui.Row().Style(s.NoShrink(true), s.Height(uikit.HeightStatus-6), s.Radius(uikit.RadiusControl), s.Background(ink.Alpha(0.14)), s.Align(s.Center), s.Padding(0, t.Space(uikit.SpaceXS))).Children(func() {
+					uikit.Caption(strconv.Itoa(n)).Style(s.TextColor(ink), s.FontFeatures("tnum"), s.SingleLine(true))
+				})
 			})
-		})
 	})
 	b.OnClick(act(func() {
 		if a.notificationOpen() {
@@ -287,17 +289,17 @@ func (a *app) notificationList(t *ui.Theme, anchor, panel ui.Element) {
 	ui.Row().Style(s.Width(s.Fill), s.Padding(t.Space(uikit.SpaceM), t.Space(uikit.SpaceL)), s.Align(s.Center), s.Gap(t.Space(uikit.SpaceS))).Children(func() {
 		uikit.BodyStrong(locales.Notifications()).Style(s.Grow(1))
 		uikit.RowIconButton(locales.ClearAllNotifications(), locales.ClearAllNotifications(), lucide.BrushCleaning()).
-			Disabled(see(func() bool { return len(a.notificationItems()) == 0 })).OnClick(act(a.clearNotifications))
+			Disabled(derive(func() bool { return len(a.notificationItems()) == 0 }).Get).OnClick(act(a.clearNotifications))
 		uikit.RowIconButton(locales.HideNotifications(), locales.HideNotifications(), lucide.ChevronDown()).
 			OnClick(act(a.closeNotifications))
 	})
-	ui.Show(seeing(func() bool { return len(a.notificationItems()) == 0 }), func() {
+	ui.Show(derive(func() bool { return len(a.notificationItems()) == 0 }), func() {
 		uikit.Hint(locales.NoNewNotifications()).Style(s.Width(s.Fill), s.Padding(t.Space(uikit.SpaceL), t.Space(uikit.SpaceL)))
 	})
 	ui.ScrollView().Style(s.Width(s.Fill), s.MinHeight(0), s.MaxHeight(func() float32 { return min(440, size.Get().Height-160) })).Children(func() {
 		// A notice is acted on or spent in place; its row follows that and
 		// the history, and the folds keep their own signals.
-		ui.DynamicOn(see(a.noticeListKey), func(string) {
+		ui.DynamicOn(derive(a.noticeListKey).Get, func(string) {
 			center := a.noticeCenter()
 			ui.Column().Style(s.Width(s.Fill)).Children(func() {
 				for _, item := range slices.Backward(a.notificationItems()) {
@@ -361,7 +363,7 @@ func (a *app) noticeRow(t *ui.Theme, center *noticeCenter, n notice) {
 					uikit.Body(n.text).Style(s.Grow(1), s.MinWidth(0))
 					uikit.Meta(noticeTime(n.at)).Style(s.TextColor(s.Palette.TextMuted), s.Shrink(0), s.SingleLine(true))
 				})
-				ui.Show(seeing(func() bool { return n.detail != "" && !expanded.Get() }), func() {
+				ui.Show(derive(func() bool { return n.detail != "" && !expanded.Get() }), func() {
 					uikit.Small(n.detail).Style(s.TextColor(s.Palette.TextMuted), s.SingleLine(true))
 				})
 			})

@@ -567,7 +567,8 @@ type app struct {
 	uiContext atomic.Pointer[ui.Context]
 	updates   workspaceUpdates
 	// tickPosted coalesces the ticks workers ask for into one.
-	tickPosted atomic.Bool
+	tickPosted   atomic.Bool
+	readyWorkers atomic.Uint32
 	// tray is the menu bar icon and its menu; nil when the platform has no
 	// tray library. anim draws its cat frames; trayAnimation is the live
 	// "Animate the menu bar cat" setting.
@@ -1256,6 +1257,7 @@ func newApp() *app {
 			go guarded(func() {
 				applied, err := srv.SetUpstreamConfigFailClosed(placeholder, cfg, secrets)
 				a.upstreamPending <- upstreamLoadResult{epoch: epoch, applied: applied, err: err, settings: cfg, secrets: secrets}
+				a.workerReady(upstreamReady)
 			})
 		} else if err := srv.SetUpstreamConfig(a.upstreamCfg, a.upstreamSecrets); err != nil {
 			a.upstreamProblem = err.Error()
@@ -2450,8 +2452,7 @@ func (a *app) windowContent() {
 	c := ui.Current()
 	a.workbench.resizing = ui.NewSignal(false)
 	a.uiContext.Store(c)
-	a.updates.settle = a.settleWorkspace
-	a.updates.mount()
+	a.updates.mount(a)
 	ui.OnCleanup(func() { a.uiContext.CompareAndSwap(c, nil) })
 	if a.chosen == nil {
 		// An app made without newApp, as a test's, still has a selection
@@ -2465,11 +2466,13 @@ func (a *app) windowContent() {
 		set  *ui.Set[int]
 		keys []int
 	}
-	ui.WatchFunc(see(func() chosenRows {
-		keys := a.chosen.Keys()
+	selection := observeField(&a.chosen)
+	ui.WatchFunc(func() chosenRows {
+		set := selection.Get()
+		keys := set.Keys()
 		slices.Sort(keys)
-		return chosenRows{a.chosen, keys}
-	}), func(_, prev chosenRows) {
+		return chosenRows{set, keys}
+	}, func(_, prev chosenRows) {
 		if prev.set == nil {
 			// Settle the initial selection before building the table. Like a
 			// row click, this can write the set, so it belongs in apply.
@@ -2482,10 +2485,8 @@ func (a *app) windowContent() {
 	}, func(x, y chosenRows) bool {
 		return x.set == y.set && slices.Equal(x.keys, y.keys)
 	})
-	// The theme is made again as the desktop's preferences change, and the
-	// appearance choice is applied on every tick, so a system appearance
-	// change repaints the window. The first one is the view's own: it is
-	// applied before the tree reads the theme it draws with.
+	// Install the initial theme before the tree reads it. Only preferences
+	// and the user's appearance choice can change that pair.
 	themeFor := func(prefs ui.Preferences, dark bool) *ui.Theme {
 		base := uikit.Theme(dark)
 		t := base.WithPreferences(prefs)
@@ -2498,8 +2499,9 @@ func (a *app) windowContent() {
 		prefs := c.Preferences()
 		return [2]*ui.Theme{themeFor(prefs, false), themeFor(prefs, true)}
 	}, func(x, y [2]*ui.Theme) bool { return x == y })
+	appearance := observeField(&a.appearance)
 	ui.Effect(func() {
-		a.updates.revision.Get()
+		appearance.Get()
 		pair := themes.Get()
 		a.applyTheme(c, pair[0], pair[1])
 	})
@@ -2525,7 +2527,7 @@ func (a *app) windowContent() {
 	// the desktop's wallpaper through the title bar and the gutters between
 	// the cards.
 	main := func() {
-		ui.Column().Disabled(see(func() bool { return a.bottom.maximized })).DimDisabled(false).Style(style.Width(style.Fill), style.Height(style.Fill)).Children(func() {
+		ui.Column().Disabled(observeField(&a.bottom.maximized).Get).DimDisabled(false).Style(style.Width(style.Fill), style.Height(style.Fill)).Children(func() {
 			a.mainColumn(t)
 			a.panelSpace(false)
 		})
@@ -2534,7 +2536,7 @@ func (a *app) windowContent() {
 	// bar belongs to its editor.
 	content := func() {
 		ui.Column().Style(style.Grow(1), style.MinWidth(0), style.Height(style.Fill)).Children(func() {
-			ui.Show(seeing(func() bool { return a.rightSidebarShown() }), func() {
+			ui.Show(derive(func() bool { return a.rightSidebarShown() }), func() {
 				a.rightSidebarSplit(main)
 			}, main)
 		})
@@ -2542,7 +2544,7 @@ func (a *app) windowContent() {
 	// The sidebar stays beside every screen until the window is too narrow
 	// or a screen takes the window; the choice is followed, so a resize or a
 	// hidden sidebar moves it without remaking the content.
-	sidebarShown := seeing(a.sidebarShown)
+	sidebarShown := derive(a.sidebarShown)
 	windowColumn := ui.Column().Ref(&a.workbench.content).Focusable().Role(ui.RoleMain).Label(locales.MainWindow()).Style(style.Width(style.Fill), style.Height(style.Fill), style.Background(uikit.P.Window))
 	// LIVE with traffic gives the keys to its list: the tick that runs with
 	// the first frame asks for it, and an AutoFocus here would take them back
@@ -2572,14 +2574,14 @@ func (a *app) windowContent() {
 	// notice, so the toasts give way, as VS Code's do. A tool's editor in
 	// Settings has its Save bar at the bottom right, where toasts stack:
 	// they go above it.
-	ui.DynamicOn(seeing(func() float32 {
+	ui.DynamicOn(derive(func() float32 {
 		if a.page == pageSettings && a.toolsOpen {
 			return uikit.HeightBar + t.Space(uikit.SpaceM)
 		}
 		return 0
 	}).Get, uikit.ToastsAbove)
 	a.commandPalette()
-	uikit.ConfirmDialog(bound(&a.clearOpen), func() uikit.ConfirmOptions {
+	uikit.ConfirmDialog(bindField(&a.clearOpen), func() uikit.ConfirmOptions {
 		return uikit.ConfirmOptions{
 			Title:         locales.ClearCapturedRequests(),
 			Message:       locales.UnpinnedRequestsWillBeRemoved(),
@@ -2600,26 +2602,26 @@ func (a *app) windowContent() {
 	a.configImportDialog(t)
 	a.progressDialog(t)
 	a.dnsRuleModal(t)
-	a.hostListModal(t, bound(&a.ignoreAppsOpen), locales.IgnoredApps2(),
+	a.hostListModal(t, bindField(&a.ignoreAppsOpen), locales.IgnoredApps2(),
 		locales.AppsWhoseFlowsStayOut(),
-		a.ignoreAppsPath, bound(&a.ignoreAppsText), func(apps []string) {
+		a.ignoreAppsPath, bindField(&a.ignoreAppsText), func(apps []string) {
 			if a.srv != nil {
 				a.srv.SetIgnoreApps(apps)
 			}
 		})
-	a.hostListModal(t, bound(&a.ignoreOpen), locales.IgnoredHosts2(),
+	a.hostListModal(t, bindField(&a.ignoreOpen), locales.IgnoredHosts2(),
 		locales.HostsWhoseFlowsStayOut(),
-		a.ignorePath, bound(&a.ignoreText), func(patterns []string) {
+		a.ignorePath, bindField(&a.ignoreText), func(patterns []string) {
 			if a.srv != nil {
 				a.srv.SetIgnore(patterns)
 			}
 		})
-	a.hostListModal(t, bound(&a.allowOpen), locales.AllowedHosts(),
+	a.hostListModal(t, bindField(&a.allowOpen), locales.AllowedHosts(),
 		locales.WhileTheAllowListIs2(),
-		a.allowPath, bound(&a.allowText), func([]string) { a.applyAllow() })
-	a.hostListModal(t, bound(&a.allowAppsOpen), locales.AllowedApps(),
+		a.allowPath, bindField(&a.allowText), func([]string) { a.applyAllow() })
+	a.hostListModal(t, bindField(&a.allowAppsOpen), locales.AllowedApps(),
 		locales.WhileTheAllowListIs(),
-		a.allowAppsPath, bound(&a.allowAppsText), func([]string) { a.applyAllow() })
+		a.allowAppsPath, bindField(&a.allowAppsText), func([]string) { a.applyAllow() })
 	a.varsModal(t)
 	a.moveToModal()
 	a.folderModal(t)
@@ -2736,8 +2738,13 @@ func (a *app) applyPendingUpdates() {
 	}
 	a.applyPendingMove()
 	a.drain()
-	a.drainSearch()
-	a.drainCompare()
+	ready := a.readyWorkers.Swap(0)
+	if ready&searchReady != 0 {
+		a.drainSearch()
+	}
+	if ready&compareReady != 0 {
+		a.drainCompare()
+	}
 	a.syncProblems()
 	if !a.problems.fixMenuOpen {
 		// The focused field records the caret target as the view builds.
@@ -2753,24 +2760,9 @@ func (a *app) applyPendingUpdates() {
 		a.autoSelect = false
 	}
 	a.lastPicked = a.picked
-	a.drainUpstream()
-	a.drainGRPC()
-	a.drainGraphQL()
-	a.drainSocketIO()
-	a.drainMQTT()
-	a.drainMCP()
-	a.drainReplay()
+	a.applyWorkerResults(ready)
 	a.scripts.setEnv(a.globals, a.activeVars(), a.addons.sources())
-	a.drainCertificate()
 	a.checkProxyTarget()
-	a.drainSystemProxy()
-	a.drainClientSetup()
-	a.drainRunner()
-	a.drainLoadRunner()
-	a.drainHosts()
-	// The Messages tab's search reads spill files off the thread; a tick
-	// takes what they found, as the tab's other drains do.
-	a.messageUI.drainSearch()
 	a.showNotices()
 	a.mu.Lock()
 	replays := a.replayResults
@@ -3002,18 +2994,18 @@ func (a *app) panel(t *ui.Theme) {
 	ui.Row().Style(style.Grow(1), style.Width(style.Fill), style.MinHeight(0)).Children(func() {
 		// The shell runs down the panel's left side only while the sidebar
 		// is away, which a narrow window makes it.
-		ui.Box().Style(style.Width(see(func() float32 {
+		ui.Box().Style(style.Width(derive(func() float32 {
 			size.Get()
 			if a.sidebarShown() {
 				return 0
 			}
 			return t.Space(uikit.SpaceM)
-		})), style.NoShrink(true), style.Height(style.Fill))
+		}).Get), style.NoShrink(true), style.Height(style.Fill))
 		// The content card meets the window's right edge, so only the corners
 		// that face the shell are round: the left ones once the sidebar is
 		// gone, and the right ones while the third column is beside it.
 		ui.Column().Style(style.Grow(1), style.MinWidth(0), style.Height(style.Fill), style.Background(uikit.P.Background), style.Overflow(style.Clip),
-			style.Dynamic(see(func() style.Attr {
+			style.Dynamic(derive(func() style.Attr {
 				size.Get()
 				radii := [4]float32{uikit.RadiusPanel, 0, 0, uikit.RadiusPanel}
 				if !a.sidebarShown() {
@@ -3023,11 +3015,11 @@ func (a *app) panel(t *ui.Theme) {
 					radii[1], radii[2] = uikit.RadiusPanel, uikit.RadiusPanel
 				}
 				return style.Radius(radii[0], radii[1], radii[2], radii[3])
-			}))).Children(func() {
-			ui.Show(seeing(func() bool { return a.srv == nil && a.errText != "" }), func() {
+			}).Get)).Children(func() {
+			ui.Show(observeValue(func() bool { return a.srv == nil && a.errText != "" }), func() {
 				uikit.Callout(uikit.CalloutDanger, locales.ProxyUnavailable(a.errText), nil).Style(style.Padding(t.Space(uikit.SpaceM), t.Space(uikit.SpaceL)))
 			})
-			ui.Show(seeing(func() bool { return a.requestsProblem != "" || a.envsProblem != "" }), func() {
+			ui.Show(observeValue(func() bool { return a.requestsProblem != "" || a.envsProblem != "" }), func() {
 				ui.Column().Style(style.Padding(t.Space(uikit.SpaceM), t.Space(uikit.SpaceL)), style.Gap(t.Space(uikit.SpaceXS))).Children(func() {
 					uikit.Callout(uikit.CalloutDanger, locales.LocalAssetsProtectedSavingDisabled(), func() {
 						uikit.SecondaryButton(locales.ReloadLocalAssets()).OnClick(act(a.loadRequestAssets))
@@ -3081,6 +3073,8 @@ func (a *app) settleBreakpoint() {
 	if a.bp == nil {
 		return
 	}
+	// Resolve competing edits before publishing either field to the view.
+	a.syncBreakpointBodyFile()
 	select {
 	case <-a.bp.Done:
 		if a.attention != nil {
@@ -3099,7 +3093,7 @@ func (a *app) breakpointModal(t *ui.Theme) {
 	c := ui.Current()
 	// Reject dismissal before the dialog unmounts and loses its field focus.
 	open := ui.NewSignal(a.bpOpen)
-	ui.Watch(see(func() bool { return a.bpOpen }), func(v, _ bool) {
+	ui.Watch(observeField(&a.bpOpen).Get, func(v, _ bool) {
 		if open.Peek() != v {
 			open.Set(v)
 		}
@@ -3114,13 +3108,11 @@ func (a *app) breakpointModal(t *ui.Theme) {
 			open.Set(true)
 		}
 	})
-	title := see(a.breakpointTitle)
-	// A body edit wins over a file whose exact bytes were to replace it.
-	ui.Watch(see(func() string { return a.bpBody }), func(string, string) { a.syncBreakpointBodyFile() })
+	title := derive(a.breakpointTitle).Get
 	uikit.Modal(open, title, func() {
 		// A pause that replaces an answered one while the dialog shows is a
 		// new exchange, with its own fields: the body follows its id.
-		ui.DynamicOn(seeing(func() int {
+		ui.DynamicOn(derive(func() int {
 			if a.bp == nil {
 				return 0
 			}
@@ -3153,7 +3145,7 @@ func (a *app) breakpointBody(t *ui.Theme, c *ui.Context) {
 	message := a.bp.Phase == capture.PhaseMessage
 	applyKey, originalKey, dropKey := shortcut{ui.Cmd, ui.KeyEnter}, shortcut{ui.Cmd, ui.KeyPeriod}, shortcut{ui.Cmd, ui.KeyBackslash}
 	column := uikit.DialogColumn(uikit.DialogLarge).Focusable().AutoFocus()
-	column.Style(style.Height(see(func() float32 { return min(640, c.Size().Get().Height-80) })))
+	column.Style(style.Height(func() float32 { return min(640, c.Size().Get().Height-80) }))
 	// The dialog keeps the keyboard, so the window's Cmd/Ctrl+. capture
 	// toggle waits while this is open. These three keys belong to the
 	// pause; Cmd/Ctrl+Enter validates before it applies, as the button.
@@ -3195,8 +3187,8 @@ func (a *app) breakpointBody(t *ui.Theme, c *ui.Context) {
 				})
 			})
 		}
-		ui.Show(seeing(func() bool { return a.bpNote != "" }), func() {
-			uikit.Hint(see(func() string { return a.bpNote }))
+		ui.Show(observeValue(func() bool { return a.bpNote != "" }), func() {
+			uikit.Hint(observeField(&a.bpNote).Get)
 		})
 		ui.ScrollView().Style(style.Grow(1), style.MinHeight(0), style.Width(style.Fill), style.Gap(t.Space(uikit.SpaceM)), style.Padding(0, t.Space(uikit.SpaceXS))).Children(func() {
 			if message {
@@ -3210,13 +3202,13 @@ func (a *app) breakpointBody(t *ui.Theme, c *ui.Context) {
 					uikit.Hint(locales.MessageExceedsTheEditorLimit())
 				} else {
 					uikit.Meta(locales.Utf8TextOrCanonical())
-					payloadArea(bound(&a.bpBody), locales.MessagePayload()).Style(style.Height(240), style.Font(uikit.FontMono), style.Radius(uikit.RadiusControl))
+					payloadArea(bindField(&a.bpBody), locales.MessagePayload()).Style(style.Height(240), style.Font(uikit.FontMono), style.Radius(uikit.RadiusControl))
 				}
 				return
 			}
 			// The raw text and the fields are two edits of one pause: the
 			// switch remakes the edit, which is a click, never typing.
-			ui.Show(seeing(func() bool { return a.bpRawMode }), func() {
+			ui.Show(observeField(&a.bpRawMode), func() {
 				raw := ui.NewSignal(a.bpRaw)
 				payloadArea(raw, locales.RawMessage()).Style(style.Height(340), style.Font(uikit.FontMono), style.Radius(uikit.RadiusControl))
 				ui.Watch(raw.Get, func(text, _ string) {
@@ -3230,13 +3222,13 @@ func (a *app) breakpointBody(t *ui.Theme, c *ui.Context) {
 			}, func() {
 				if a.bp.Phase == capture.PhaseResponse {
 					ui.Row().Style(style.Gap(t.Space(uikit.SpaceM))).Children(func() {
-						uikit.Input(bound(&a.bpStatus)).Style(style.Width(90)).Label(locales.Status())
+						uikit.Input(bindField(&a.bpStatus)).Style(style.Width(90)).Label(locales.Status())
 						uikit.Hint(a.bp.URL).Style(style.SingleLine(true), style.Grow(1), style.MinWidth(0))
 					})
 				} else {
 					ui.Row().Style(style.Gap(t.Space(uikit.SpaceM))).Children(func() {
-						uikit.Input(bound(&a.bpMethod)).Style(style.Width(90)).Label(locales.Method())
-						uikit.Input(bound(&a.bpURL)).Style(style.Grow(1), style.MinWidth(0)).Label(locales.Url())
+						uikit.Input(bindField(&a.bpMethod)).Style(style.Width(90)).Label(locales.Method())
+						uikit.Input(bindField(&a.bpURL)).Style(style.Grow(1), style.MinWidth(0)).Label(locales.Url())
 					})
 				}
 				if a.bp.Phase == capture.PhaseRequest {
@@ -3245,7 +3237,7 @@ func (a *app) breakpointBody(t *ui.Theme, c *ui.Context) {
 					uikit.Meta(locales.UncheckedRowsStayHereAnd())
 				}
 				uikit.Meta(locales.HeadersOneNameValuePer())
-				uikit.TextArea(bound(&a.bpHeaders), locales.BreakpointHeaders()).Style(style.Height(130), style.Radius(uikit.RadiusControl))
+				uikit.TextArea(bindField(&a.bpHeaders), locales.BreakpointHeaders()).Style(style.Height(130), style.Radius(uikit.RadiusControl))
 				if a.bp.BodyReadOnly {
 					if a.bp.BodySize > capture.MaxBreakpointBody {
 						size := fmt.Sprintf("%.1f", float64(a.bp.BodySize)/(1<<20))
@@ -3259,13 +3251,13 @@ func (a *app) breakpointBody(t *ui.Theme, c *ui.Context) {
 					a.requestFieldsEditor(&a.bpForm, fieldsOptions{key: "breakpoint-form"}, locales.Parameter())
 					uikit.Meta(locales.UncheckedRowsStayHereAnd())
 				} else {
-					payloadArea(bound(&a.bpBody), locales.Body()).Style(style.Height(160), style.Radius(uikit.RadiusControl))
+					payloadArea(bindField(&a.bpBody), locales.Body()).Style(style.Height(160), style.Radius(uikit.RadiusControl))
 					uikit.Meta(locales.BodyEditsUseDecodedBytes())
 				}
 			})
 		})
-		ui.Show(seeing(func() bool { return a.breakpointError() != "" }), func() {
-			uikit.ErrorText(see(func() string { return a.breakpointError() }))
+		ui.Show(derive(func() bool { return a.breakpointError() != "" }), func() {
+			uikit.ErrorText(derive(func() string { return a.breakpointError() }).Get)
 		})
 		uikit.DialogFooter().Children(func() {
 			abortLabel := locales.DropMessage()
@@ -3281,7 +3273,7 @@ func (a *app) breakpointBody(t *ui.Theme, c *ui.Context) {
 				keyedDialogButton(false, locales.DropConnection(), dropKey).OnClick(act(func() { a.resolveBreak(false, false, true) }))
 			}
 			keyedDialogButton(false, locales.ContinueOriginal(), originalKey).OnClick(act(func() { a.resolveBreak(false, true, false) }))
-			keyedDialogButton(true, locales.ApplyContinue(), applyKey).Disabled(see(func() bool { return a.breakpointError() != "" })).OnClick(act(func() { a.resolveBreak(false, false, false) }))
+			keyedDialogButton(true, locales.ApplyContinue(), applyKey).Disabled(derive(func() bool { return a.breakpointError() != "" }).Get).OnClick(act(func() { a.resolveBreak(false, false, false) }))
 		})
 	})
 }
@@ -3458,7 +3450,7 @@ func (a *app) sidebar() {
 		a.sidebarModeSwitch(t)
 		// Search has the sidebar to itself, Collections has it too: no
 		// heading repeats the switch, and the tree takes the whole height.
-		ui.DynamicOn(seeing(func() int { return a.sidebarMode }).Get, func(mode int) {
+		ui.DynamicOn(observeField(&a.sidebarMode).Get, func(mode int) {
 			switch mode {
 			case sidebarSearch:
 				ui.Column().Style(style.Grow(1), style.MinHeight(0)).Children(func() { a.searchView(t) })
@@ -3517,7 +3509,7 @@ func (a *app) sidebarModeSwitch(t *ui.Theme) {
 		// tip names the place and the shortcut that goes there.
 		actions := a.actions()
 		keys := func(id string) []string { _, k := pick(actions, id).tip(); return k }
-		uikit.ModeSwitch(bound(&a.sidebarMode),
+		uikit.ModeSwitch(bindField(&a.sidebarMode),
 			uikit.ModeItem{Icon: captureIcon, Label: locales.Traffic(), Keys: keys("go.live")},
 			uikit.ModeItem{Icon: collectionsIcon, Label: locales.Collections(), Keys: keys("go.collections")},
 			uikit.ModeItem{Icon: searchIcon, Label: locales.Search2(), Keys: keys("search.focus")},
@@ -3533,7 +3525,7 @@ func (a *app) trafficRegion(t *ui.Theme) {
 	// short window takes its room from the middle rather than cutting the
 	// scopes or scrolling them away. The switch above names it, so it has
 	// no heading of its own.
-	uikit.SidebarList("traffic-region", locales.Traffic(), bound(&a.sidebarChoice), act1(a.goTo), func() {
+	uikit.SidebarList("traffic-region", locales.Traffic(), bindField(&a.sidebarChoice), act1(a.goTo), func() {
 		// The region ends in space, not a rule: the pane below opens with
 		// its own heading margin, and the shell reads as one surface from
 		// the title bar to the footer.
@@ -3595,7 +3587,7 @@ func captureSidebarSearch(t *ui.Theme, query *ui.Signal[string], label, clearLab
 // the region, and the region grows with the room the other regions leave.
 func (a *app) sourcesPane(t *ui.Theme) {
 	query := ui.NewSignal("")
-	ui.Watch(see(func() bool { return a.sourcesApps }), func(bool, bool) { query.Set("") })
+	ui.Watch(observeField(&a.sourcesApps).Get, func(bool, bool) { query.Set("") })
 	input := captureSidebarSearch(t, query, locales.SearchSources(), locales.ClearSourceSearch())
 	input.OnShortcut(0, ui.KeyEnter, func() {
 		if strings.TrimSpace(query.Peek()) == "" {
@@ -3610,18 +3602,18 @@ func (a *app) sourcesPane(t *ui.Theme) {
 			changed()
 		}
 	})
-	uikit.SidebarList("sources-region", locales.Sources(), bound(&a.sidebarChoice), act1(a.goTo), func() {
+	uikit.SidebarList("sources-region", locales.Sources(), bindField(&a.sidebarChoice), act1(a.goTo), func() {
 		bar := uikit.OverlayScrollbar(t)
 		list := ui.ScrollView().ScrollbarStyle(bar).Style(style.Grow(1), style.MinHeight(0), style.PaddingStart(t.Space(uikit.SpaceM)), style.PaddingEnd(bar.TrackWidth)).Children(func() { a.sourcesRows(t, query) })
 		ui.Watch(query.Get, func(string, string) { list.ScrollTo(0, 0) })
-		ui.Watch(see(func() bool { return a.sourcesApps }), func(bool, bool) { list.ScrollTo(0, 0) })
+		ui.Watch(observeField(&a.sourcesApps).Get, func(bool, bool) { list.ScrollTo(0, 0) })
 	}).Style(style.Grow(1), style.MinHeight(0))
 }
 
 // sessionsPane is the sessions kept beyond live traffic, inside its region.
 func (a *app) sessionsPane(t *ui.Theme) {
 	query := ui.NewSignal("")
-	ui.Show(see(func() bool { return len(a.sessions.items) > 0 }), func() {
+	ui.Show(observeValue(func() bool { return len(a.sessions.items) > 0 }).Get, func() {
 		input := captureSidebarSearch(t, query, locales.SearchSessions(), locales.ClearSessionSearch())
 		input.OnShortcut(0, ui.KeyEnter, act(func() {
 			requests, history := a.sessions.groups(query.Peek())
@@ -3632,10 +3624,10 @@ func (a *app) sessionsPane(t *ui.Theme) {
 			}
 		}))
 	})
-	uikit.SidebarList("sessions-region", locales.Sessions(), bound(&a.sidebarChoice), act1(a.goTo), func() {
+	uikit.SidebarList("sessions-region", locales.Sessions(), bindField(&a.sidebarChoice), act1(a.goTo), func() {
 		list := ui.ScrollView().Style(style.Grow(1), style.MinHeight(0)).Children(func() { a.sessionsRows(t, query) })
 		ui.Watch(query.Get, func(string, string) { list.ScrollTo(0, 0) })
-		ui.Watch(see(func() int { return len(a.sessions.items) }), func(n, prev int) {
+		ui.Watch(observeValue(func() int { return len(a.sessions.items) }).Get, func(n, prev int) {
 			if n > prev || n == 0 {
 				query.Set("")
 				list.ScrollTo(0, 0)
@@ -3651,7 +3643,7 @@ func (a *app) collectionsHeadingActions() {
 	uikit.MoreMenu(locales.CollectionOptions(), a.collectionsMenu)
 	// With nothing saved yet the tree's own row is the way to a request:
 	// one entry rather than two.
-	ui.Show(seeing(func() bool { return len(a.requests) > 0 || len(a.folders) > 0 }), func() {
+	ui.Show(observeValue(func() bool { return len(a.requests) > 0 || len(a.folders) > 0 }), func() {
 		uikit.RowIconButton(locales.NewRequest(), locales.NewRequest(), plusIcon).OnClick(act(a.openCompose))
 	})
 }
@@ -3660,13 +3652,13 @@ func (a *app) collectionsHeadingActions() {
 // region: the search stays above the tree, and the tree scrolls in the room
 // the region has, which is all of the middle once the two above it fold.
 func (a *app) collectionsPane(t *ui.Theme) {
-	uikit.SidebarList("collections-region", locales.Collections(), bound(&a.sidebarChoice), act1(a.goTo), func() {
+	uikit.SidebarList("collections-region", locales.Collections(), bindField(&a.sidebarChoice), act1(a.goTo), func() {
 		var nav *treeNav
 		// The search and the tree's own actions share one row above the
 		// tree, so a three-way sidebar switch keeps its whole labels and
 		// what is typed still is not scrolled away with the rows.
 		ui.Row().Style(style.Align(style.Center), style.Gap(t.Space(uikit.SpaceXS)), style.Margin(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceL), t.Space(uikit.SpaceM), t.Space(uikit.SpaceL))).Children(func() {
-			query := bound(&a.requestQuery)
+			query := bindField(&a.requestQuery)
 			field, input := uikit.PaneSearchFieldInput(query, locales.SearchCollections(), locales.Search(), true)
 			field.Style(style.Grow(1), style.MinWidth(0))
 			clearQuery := func() { query.Set(""); input.Focus() }
@@ -3685,7 +3677,7 @@ func (a *app) collectionsPane(t *ui.Theme) {
 			ui.Show(func() bool { return query.Get() != "" }, func() {
 				uikit.RowIconButton(locales.ClearFilters(), locales.ClearFilters(), closeIcon).OnClick(clearQuery)
 			}, func() {
-				ui.Show(seeing(func() bool { return len(a.requests)+len(a.folders)+len(a.documents) > 0 }), func() {
+				ui.Show(observeValue(func() bool { return len(a.requests)+len(a.folders)+len(a.documents) > 0 }), func() {
 					uikit.RowIconButton(locales.CollapseAll(), locales.CollapseAll(), lucide.ChevronsDownUp()).OnClick(act(func() {
 						for _, open := range a.collectionOpen {
 							open.Set(false)
@@ -3699,12 +3691,13 @@ func (a *app) collectionsPane(t *ui.Theme) {
 			a.collectionsHeadingActions()
 		})
 		ui.ScrollView().Style(style.Grow(1), style.MinHeight(0)).Children(func() {
-			empty := seeing(func() bool {
+			empty := derive(func() bool {
 				return len(a.requests) == 0 && len(a.folders) == 0 && len(a.documents) == 0 && strings.TrimSpace(a.requestQuery) == ""
 			})
+
 			// The contracts the search keeps, in the same tree beside the
 			// saved requests.
-			hits := see(func() []fuzzyListHit {
+			hits := collectionValues(func() []fuzzyListHit {
 				query := strings.TrimSpace(a.requestQuery)
 				return a.fuzzyList(query, "collections-contracts", strconv.Itoa(len(a.apis))+":"+strconv.Itoa(a.requestGen), len(a.apis), func(i int) fuzzyListItem {
 					return fuzzyListItem{label: a.apis[i].title()}
@@ -3715,13 +3708,17 @@ func (a *app) collectionsPane(t *ui.Theme) {
 				a.collectionsEmptyState(t)
 			}, func() {
 				// Search results start expanded and can be folded independently.
-				ui.DynamicOn(see(func() string { return strings.TrimSpace(a.requestQuery) }), func(query string) {
+				ui.DynamicOn(derive(func() string { return strings.TrimSpace(a.requestQuery) }).Get, func(query string) {
 					folds := a.collectionOpen
 					if query != "" {
 						folds = make(collectionFolds)
 					}
-					ui.DynamicOn(see(func() string { return a.collectionTreeKey(folds) }), func(string) {
-						nav = a.collectionTreeRows(len(hits()), folds)
+					type treeInput struct {
+						key       string
+						contracts int
+					}
+					ui.DynamicOn(derive(func() treeInput { return treeInput{a.collectionTreeKey(folds), len(hits())} }).Get, func(in treeInput) {
+						nav = a.collectionTreeRows(in.contracts, folds)
 					})
 				})
 			})
@@ -3734,8 +3731,8 @@ func (a *app) collectionsPane(t *ui.Theme) {
 				d := a.apis[hit.index]
 				menu := func(m *ui.Menu) { actionMenu(m, a.apiActions(d)) }
 				id := "contract:" + d.spec.ID
-				uikit.ContextMenu(uikit.SidebarItem(id, apiIcon, d.title(), see(func() bool { return a.sidebarChoice == id }), see(func() bool { return !a.windowBehind })).Label(locales.ApiTitle(d.title())), menu).Children(func() {
-					ui.Show(seeing(func() bool { return d.dirty() }), func() {
+				uikit.ContextMenu(uikit.SidebarItem(id, apiIcon, d.title(), observeValue(func() bool { return a.sidebarChoice == id }).Get, observeValue(func() bool { return !a.windowBehind }).Get).Label(locales.ApiTitle(d.title())), menu).Children(func() {
+					ui.Show(derive(func() bool { return d.dirty() }), func() {
 						ui.Box().Style(style.Width(5), style.Height(5), style.Radius(uikit.RadiusControl), style.Background(uikit.P.Accent)).Label(locales.UnsavedApi())
 					})
 				})
@@ -3763,10 +3760,11 @@ func (a *app) collectionsEmptyState(t *ui.Theme) {
 // traffic region's list, so the keys move through them with the rest.
 func (a *app) sessionsRows(t *ui.Theme, query *ui.Signal[string]) {
 	type sessionGroups struct{ requests, history []*savedSession }
-	groups := seeing(func() *sessionGroups {
+	groups := derive(func() *sessionGroups {
 		requests, history := a.sessions.groups(query.Get())
 		return &sessionGroups{requests, history}
 	})
+
 	for _, group := range []struct {
 		request bool
 		label   string
@@ -3783,8 +3781,8 @@ func (a *app) sessionsRows(t *ui.Theme, query *ui.Signal[string]) {
 			ui.For(matches, func(s *savedSession) string { return s.key + "\x00" + s.data.Title }, func(s *savedSession) {
 				id := "session:" + s.key
 				title := cmp.Or(s.data.Title, locales.Session())
-				chosen := see(func() bool { return a.page == pageSession && a.sessions.active == s.key })
-				row := uikit.SidebarItem(id, group.icon, title, chosen, see(func() bool { return !a.windowBehind }))
+				chosen := observeValue(func() bool { return a.page == pageSession && a.sessions.active == s.key }).Get
+				row := uikit.SidebarItem(id, group.icon, title, chosen, observeValue(func() bool { return !a.windowBehind }).Get)
 				uikit.Tip(row, strings.TrimSpace(title+"\n"+s.savedAt()))
 				uikit.ContextMenu(row, func(m *ui.Menu) {
 					actionMenu(m, []action{do("session.delete", locales.DeleteSession(), func() { a.confirmDeleteSession(s) }).in("danger")})
@@ -3802,7 +3800,7 @@ func (a *app) sessionsRows(t *ui.Theme, query *ui.Signal[string]) {
 	}, func() { uikit.Hint(locales.NoMatches()).Style(style.Padding(t.Space(uikit.SpaceL))) })
 	ui.Divider()
 	uikit.SidebarButton(locales.OpenSession(), locales.OpenHistoricalSessionFilesWithout(), clockIcon, false).Style(style.TextColor(uikit.P.MutedForeground)).OnClick(act(a.openSession))
-	ui.DynamicOn(see(func() bool { return len(a.flows) > 0 }), func(enabled bool) {
+	ui.DynamicOn(observeValue(func() bool { return len(a.flows) > 0 }).Get, func(enabled bool) {
 		save := a.sessionSaveAction()
 		uikit.SidebarButton(save.label, save.hint()+"\n"+locales.SessionPrivacy(), saveIcon, false).Style(style.TextColor(uikit.P.MutedForeground)).Disabled(!enabled).OnClick(act(save.run))
 	})
@@ -3825,7 +3823,7 @@ func (a *app) trafficRows() {
 		{"overview", overviewIcon, locales.Overview(), nil},
 	}
 	for _, row := range rows {
-		item := uikit.SidebarItem(row.id, row.icon, row.label, see(func() bool { return a.sidebarChoice == row.id }), see(func() bool { return !a.windowBehind }))
+		item := uikit.SidebarItem(row.id, row.icon, row.label, observeValue(func() bool { return a.sidebarChoice == row.id }).Get, observeValue(func() bool { return !a.windowBehind }).Get)
 		if row.id == "pinned" {
 			uikit.Tip(item, locales.PinScope())
 		}
@@ -3834,8 +3832,8 @@ func (a *app) trafficRows() {
 				return
 			}
 			// A count of nothing says nothing: the row is its name.
-			ui.Show(seeing(func() bool { return row.count() > 0 }), func() {
-				uikit.Meta(see(func() string { return fmt.Sprint(row.count()) })).Style(style.FontFeatures("tnum"))
+			ui.Show(derive(func() bool { return row.count() > 0 }), func() {
+				uikit.Meta(derive(func() string { return fmt.Sprint(row.count()) }).Get).Style(style.FontFeatures("tnum"))
 			})
 		})
 	}
@@ -3899,10 +3897,10 @@ func (a *app) sourceMatches(query string) []domain {
 // sources lists the apps or the hosts of the capture, the busiest first, with
 // one row to show the rest: the switch in the heading chooses which list.
 func (a *app) sourcesRows(t *ui.Theme, query *ui.Signal[string]) {
-	ui.Show(see(a.filtersActive), func() {
+	ui.Show(derive(a.filtersActive).Get, func() {
 		uikit.Meta(locales.SourceCountScope()).Style(style.Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceL)))
 	})
-	rows := see(func() []domain { return a.sourceMatches(query.Get()) })
+	rows := collectionValues(func() []domain { return a.sourceMatches(query.Get()) })
 	ui.Show(func() bool { return len(rows()) == 0 }, func() {
 		uikit.Hint(func() string {
 			if strings.TrimSpace(query.Get()) != "" {
@@ -3929,7 +3927,7 @@ func (a *app) sourcesRows(t *ui.Theme, query *ui.Signal[string]) {
 			branch, toggle = &a.expandedClient, a.toggleSourceDomains
 			show, hide = locales.ExpandSourceDomains, locales.CollapseSourceDomains
 		}
-		expanded := see(func() bool { return *branch == d.name })
+		expanded := observeValue(func() bool { return *branch == d.name }).Get
 		ui.Row().Style(style.Align(style.Center), style.NoShrink(true)).Children(func() {
 			ui.DynamicOn(expanded, func(open bool) {
 				label, icon := show(d.name), statusMoreIcon
@@ -3957,19 +3955,21 @@ func (a *app) sourcesRows(t *ui.Theme, query *ui.Signal[string]) {
 			})
 		})
 	})
-	ui.Show(seeing(func() bool {
+	ui.Show(derive(func() bool {
 		n := len(a.domains)
 		if a.sourcesApps {
 			n = len(a.clients)
 		}
 		return strings.TrimSpace(query.Get()) == "" && n > sourcesShown
-	}), func() {
-		a.sourcesAllRow()
-	})
+	}),
+
+		func() {
+			a.sourcesAllRow()
+		})
 }
 
 func (a *app) favoriteDomainButton(host string) {
-	ui.DynamicOn(see(func() bool { return slices.Contains(a.favoriteDomains, host) }), func(saved bool) {
+	ui.DynamicOn(derive(func() bool { return slices.Contains(a.favoriteDomains, host) }).Get, func(saved bool) {
 		label := locales.FavoriteDomain(host)
 		if saved {
 			label = locales.UnfavoriteDomain(host)
@@ -3991,24 +3991,24 @@ func (a *app) relatedSourceRows(t *ui.Theme, apps bool, parent string) {
 	if apps {
 		rows, counts = &a.relatedHosts, &a.tally.relatedHosts
 		prefix, icon, more = "related-host:", globeIcon, locales.MoreRelatedDomains()
-		ui.Show(see(func() bool { return len(*rows) == 0 }), func() {
+		ui.Show(observeValue(func() bool { return len(*rows) == 0 }).Get, func() {
 			uikit.Hint(locales.NoRelatedDomains()).Style(style.MarginStart(t.Space(uikit.SpaceL)))
 		})
 	}
 	const page = 5
 	limit := ui.NewSignal(page)
-	ui.For(see(func() []domain { return (*rows)[:min(limit.Get(), len(*rows))] }), func(d domain) string { return d.name }, func(d domain) {
+	ui.For(collectionValues(func() []domain { return (*rows)[:min(limit.Get(), len(*rows))] }), func(d domain) string { return d.name }, func(d domain) {
 		host, client := parent, d.name
 		if apps {
 			host, client = d.name, parent
 		}
-		chosen := see(func() bool { return a.filterTriage.Host == host && a.filterTriage.Client == textToken(client) })
-		row := uikit.SidebarItem(prefix+d.name, icon, d.name, chosen, see(func() bool { return !a.windowBehind }))
+		chosen := derive(func() bool { return a.filterTriage.Host == host && a.filterTriage.Client == textToken(client) }).Get
+		row := uikit.SidebarItem(prefix+d.name, icon, d.name, chosen, observeValue(func() bool { return !a.windowBehind }).Get)
 		uikit.Tip(row.Level(2), client+" → "+host).Children(func() {
-			uikit.Meta(see(func() string { return strconv.Itoa((*counts)[d.name]) })).Style(style.FontFeatures("tnum"))
+			uikit.Meta(derive(func() string { return strconv.Itoa((*counts)[d.name]) }).Get).Style(style.FontFeatures("tnum"))
 		})
 	})
-	ui.Show(see(func() bool { return len(*rows) > limit.Get() }), func() {
+	ui.Show(derive(func() bool { return len(*rows) > limit.Get() }).Get, func() {
 		uikit.LinkButton(more).OnClick(func() { limit.Set(limit.Peek() + page) })
 	})
 }
@@ -4032,12 +4032,13 @@ func (a *app) sourcePathRows(t *ui.Theme, host string) {
 	// listCounts reuses its slice. Keep a snapshot so unrelated model
 	// ticks don't rebuild the tree or rescan the query.
 	var snapshot []domain
-	data := ui.NewMemoFunc(see(func() []domain {
+	data := projection(func() []domain {
 		if !slices.Equal(snapshot, a.sourcePaths) {
 			snapshot = slices.Clone(a.sourcePaths)
 		}
 		return snapshot
-	}), slices.Equal[[]domain])
+	}, slices.Equal[[]domain])
+
 	tree := ui.NewMemo(func() *sourcePathNode { return sourcePathTree(data.Get()) })
 	paths := ui.NewMemoFunc(func() []sourcePathRow {
 		q := strings.ToLower(strings.TrimSpace(query.Get()))
@@ -4056,7 +4057,7 @@ func (a *app) sourcePathRows(t *ui.Theme, host string) {
 		}
 		return rows
 	}, slices.Equal[[]sourcePathRow])
-	ui.Show(see(func() bool { return len(a.sourcePaths) > page || query.Get() != "" }), func() {
+	ui.Show(derive(func() bool { return len(a.sourcePaths) > page || query.Get() != "" }).Get, func() {
 		input := captureSidebarSearch(t, query, locales.SearchSourcePaths(), locales.ClearSourceSearch())
 		input.OnShortcut(0, ui.KeyEnter, func() {
 			if rows := paths.Get(); len(rows) > 0 && strings.TrimSpace(query.Peek()) != "" {
@@ -4094,13 +4095,13 @@ func (a *app) sourcePathRows(t *ui.Theme, host string) {
 				expanded.Toggle(d.name)
 			})
 		} else {
-			chosen := see(func() bool { return a.filterTriage.Endpoint == endpoint })
-			row = uikit.SidebarPath("endpoint:"+endpoint, d.label, chosen, see(func() bool { return !a.windowBehind }))
+			chosen := observeValue(func() bool { return a.filterTriage.Endpoint == endpoint }).Get
+			row = uikit.SidebarPath("endpoint:"+endpoint, d.label, chosen, observeValue(func() bool { return !a.windowBehind }).Get)
 		}
 		indent := float32(1+min(d.depth, 4)) * t.Space(uikit.SpaceS)
 		uikit.Tip(row.Level(2+d.depth).Style(style.MarginStart(indent)), endpoint).Children(func() {
 			if d.folder {
-				ui.DynamicOn(see(func() bool { return a.filterTriage.Folder == endpoint }), func(active bool) {
+				ui.DynamicOn(observeValue(func() bool { return a.filterTriage.Folder == endpoint }).Get, func(active bool) {
 					label, icon := locales.FilterFolder(endpoint), filterIcon
 					if active {
 						label, icon = locales.RemoveFolderFilter(endpoint), closeIcon
@@ -4127,8 +4128,8 @@ func (a *app) sourcePathRows(t *ui.Theme, host string) {
 // its menu makes a collection, a recording or a DNS mapping from it.
 func (a *app) hostRow(d domain) {
 	id := "host:" + d.name
-	chosen := see(func() bool { return a.filterTriage.Host == textToken(d.name) })
-	row := uikit.SidebarItem(id, globeIcon, d.name, chosen, see(func() bool { return !a.windowBehind }))
+	chosen := derive(func() bool { return a.filterTriage.Host == textToken(d.name) }).Get
+	row := uikit.SidebarItem(id, globeIcon, d.name, chosen, observeValue(func() bool { return !a.windowBehind }).Get)
 	tip := func() string {
 		if chosen() {
 			return d.name + " · " + locales.HostFilterIsActiveRemove()
@@ -4143,7 +4144,7 @@ func (a *app) hostRow(d domain) {
 			do("dns.map-host", locales.MapThisHost(), func() { a.openDNSRule(hostOnly(d.name), "") }).in("edit"),
 		})
 	}).Children(func() {
-		uikit.Meta(see(func() string { return strconv.Itoa(a.tally.hosts[d.name]) })).Style(style.FontFeatures("tnum"))
+		uikit.Meta(derive(func() string { return strconv.Itoa(a.tally.hosts[d.name]) }).Get).Style(style.FontFeatures("tnum"))
 	})
 }
 
@@ -4164,8 +4165,8 @@ func firstAppPath(apps []capture.SSLApp) string {
 func (a *app) clientRow(d domain) {
 	apps := a.capturedApps(d.name)
 	id := "client:" + d.name
-	chosen := see(func() bool { return a.filterTriage.Client == textToken(d.name) })
-	active := see(func() bool { return !a.windowBehind })
+	chosen := derive(func() bool { return a.filterTriage.Client == textToken(d.name) }).Get
+	active := observeValue(func() bool { return !a.windowBehind }).Get
 	// An app has its own icon: the row shows it where a host has its dot.
 	row := ui.Element{}
 	if len(apps) > 0 {
@@ -4190,7 +4191,7 @@ func (a *app) clientRow(d domain) {
 			if slices.ContainsFunc(apps, func(app capture.SSLApp) bool { return a.appInspectionEnabled(app.Path) }) {
 				uikit.Tip(ui.Icon(lockIcon).Style(style.Width(uikit.IconInline), style.Height(uikit.IconInline)), locales.AnExactExecutableRuleIs())
 			}
-			uikit.Meta(see(func() string { return strconv.Itoa(a.tally.clients[d.name]) })).Style(style.FontFeatures("tnum"))
+			uikit.Meta(derive(func() string { return strconv.Itoa(a.tally.clients[d.name]) }).Get).Style(style.FontFeatures("tnum"))
 		})
 }
 
@@ -4199,7 +4200,7 @@ func (a *app) clientRow(d domain) {
 // the state that the click changes.
 func (a *app) sourcesAllRow() {
 	type allRowKey struct{ all, apps bool }
-	ui.DynamicOn(seeing(func() allRowKey { return allRowKey{a.sourcesAll, a.sourcesApps} }).Get, func(k allRowKey) {
+	ui.DynamicOn(observeValue(func() allRowKey { return allRowKey{a.sourcesAll, a.sourcesApps} }).Get, func(k allRowKey) {
 		label, icon := locales.ShowAllDomains(), statusMoreIcon
 		if k.apps {
 			label = locales.ShowAllApps()
@@ -4340,16 +4341,18 @@ func (a *app) emptyCaptureState(view *captureView) emptyCaptureKey {
 func (a *app) tableFor(view *captureView, region ui.Reader[ui.Size]) {
 	c := ui.Current()
 	t := ui.Untrack(c.Theme)
-	ui.Show(seeing(func() bool {
+	ui.Show(derive(func() bool {
 		if a.views.split {
 			return len(view.visible) == 0
 		}
 		return len(a.visible) == 0
-	}), func() {
-		a.emptyCapture(t, view)
-	}, func() {
-		a.trafficTableFor(t, view, region)
-	})
+	}),
+
+		func() {
+			a.emptyCapture(t, view)
+		}, func() {
+			a.trafficTableFor(t, view, region)
+		})
 }
 
 // Each group can be much narrower than the window, especially in a split.
@@ -4368,7 +4371,7 @@ func capturePrompt(t *ui.Theme, title, hint string, actions func()) {
 // them, as the search field's blur under a press on one of its buttons,
 // must not take the button away before the press is released.
 func (a *app) emptyCapture(t *ui.Theme, view *captureView) {
-	ui.DynamicOn(seeing(func() emptyCaptureKey { return a.emptyCaptureState(view) }).Get, func(key emptyCaptureKey) {
+	ui.DynamicOn(derive(func() emptyCaptureKey { return a.emptyCaptureState(view) }).Get, func(key emptyCaptureKey) {
 		if key.count > 0 || key.problem != "" {
 			note, failure := key.note, key.failure
 			title := locales.NoMatchingRequests()
@@ -4527,7 +4530,7 @@ func (a *app) trafficTableFor(t *ui.Theme, view *captureView, region ui.Reader[u
 		}
 		return b.String()
 	}
-	ui.DynamicOn(seeing(func() trafficTableKey { return trafficTableKey{fit: fit(), shape: shape()} }).Get, func(key trafficTableKey) {
+	ui.DynamicOn(derive(func() trafficTableKey { return trafficTableKey{fit: fit(), shape: shape()} }).Get, func(key trafficTableKey) {
 		a.trafficTableAt(t, key.fit, view)
 	})
 }
@@ -4535,7 +4538,7 @@ func (a *app) trafficTableFor(t *ui.Theme, view *captureView, region ui.Reader[u
 // trafficTableAt builds the table with the columns the room at build time
 // leaves.
 func (a *app) trafficTableAt(t *ui.Theme, width int, view *captureView) {
-	ui.Watch(currentUpdates().revision.Get, func(_, _ uint64) { a.syncMountedRows() })
+	onModelChange(a.syncMountedRows)
 	cols := []ui.TableColumn{
 		// The number names the row, so it keeps the left edge: the marker
 		// for a chosen row sits on it and no column can take its place.
@@ -4637,7 +4640,7 @@ func (a *app) trafficTableAt(t *ui.Theme, width int, view *captureView) {
 		}
 	}
 	picked := ui.NewSignal(*id)
-	ui.Watch(see(func() int { return *id }), func(v, _ int) { picked.Set(v) })
+	ui.Watch(observeValue(func() int { return *id }).Get, func(v, _ int) { picked.Set(v) })
 	ui.Watch(picked.Get, func(v, _ int) {
 		if *id == v {
 			return
@@ -4655,7 +4658,7 @@ func (a *app) trafficTableAt(t *ui.Theme, width int, view *captureView) {
 	// Order and widths are the table's, kept in a signal: the user's drags
 	// and sorts write it, and the app writes the layout it saved.
 	layout := ui.NewSignalFunc(a.columns, ui.TableLayout.Equal)
-	ui.WatchFunc(see(func() ui.TableLayout { return a.columns }), func(l, _ ui.TableLayout) {
+	ui.WatchFunc(collectionValues(func() ui.TableLayout { return a.columns }), func(l, _ ui.TableLayout) {
 		if !l.Equal(layout.Peek()) {
 			layout.Set(l)
 		}
@@ -4675,7 +4678,7 @@ func (a *app) trafficTableAt(t *ui.Theme, width int, view *captureView) {
 	// own edge below it, drawn per cell.
 	selectionTheme.Border = style.Color{}
 	ui.Themed(selectionTheme).Style(style.Grow(1), style.MinHeight(0)).Children(func() {
-		order := seeing(func() uint64 { return a.rowOrderVersion })
+		order := observeField(&a.rowOrderVersion)
 		table := ui.Table(func() []int {
 			order.Get()
 			return visible()
@@ -4783,7 +4786,7 @@ func (a *app) trafficTableAt(t *ui.Theme, width int, view *captureView) {
 // written back as the user sorts.
 func (a *app) sortSignal(order *ui.SortOrder) *ui.Signal[ui.SortOrder] {
 	sig := ui.NewSignal(*order)
-	ui.Watch(see(func() ui.SortOrder { return *order }), func(v, _ ui.SortOrder) { sig.Set(v) })
+	ui.Watch(observeValue(func() ui.SortOrder { return *order }).Get, func(v, _ ui.SortOrder) { sig.Set(v) })
 	ui.Watch(sig.Get, func(v, _ ui.SortOrder) {
 		if *order == v {
 			return
@@ -5184,13 +5187,13 @@ func (a *app) openMarkFlows(flows []flow) {
 
 // markModal edits the note of the rows chosen when it opened.
 func (a *app) markModal(t *ui.Theme) {
-	open := bound(&a.markOpen)
+	open := bindField(&a.markOpen)
 	uikit.Modal(open, locales.AddNote(), func() {
 		uikit.DialogColumn(uikit.DialogSmall).Children(func() {
 			uikit.DialogTitle(locales.AddNote())
 			ui.ScrollView().Style(style.MinHeight(0), style.Gap(t.Space(uikit.SpaceL)), style.Padding(0, t.Space(uikit.SpaceXS))).Children(func() {
 				uikit.Meta(locales.NoteHint())
-				uikit.TextArea(bound(&a.markNote), locales.Note()).Style(style.Height(90), style.Radius(uikit.RadiusControl))
+				uikit.TextArea(bindField(&a.markNote), locales.Note()).Style(style.Height(90), style.Radius(uikit.RadiusControl))
 			})
 			uikit.DialogFooter().Children(func() {
 				uikit.SecondaryButton(locales.Cancel()).OnClick(func() { open.Set(false) })
@@ -5424,7 +5427,7 @@ func (a *app) messages(f flow) {
 		count, last int
 		end         capture.StreamEnd
 	}
-	shape := seeing(func() window {
+	shape := derive(func() window {
 		list := a.frames[f.id]
 		w := window{count: len(list), end: a.streamEnd(f)}
 		if len(list) > 0 {
@@ -5432,6 +5435,7 @@ func (a *app) messages(f flow) {
 		}
 		return w
 	})
+
 	ui.DynamicOn(shape.Get, func(w window) {
 		f.streamEnd = w.end
 		a.messageUI.view(a, f, a.frames[f.id])
@@ -6067,13 +6071,13 @@ func (a *app) editGlobals() {
 // varsModal edits the variables of one environment, or the globals: each row
 // has a shared Initial value and a local Current value.
 func (a *app) varsModal(t *ui.Theme) {
-	open := bound(&a.varsOpen)
-	deleteOpen := bound(&a.varsDeleteOpen)
+	open := bindField(&a.varsOpen)
+	deleteOpen := bindField(&a.varsDeleteOpen)
 	uikit.Modal(open, locales.Variables(), func() {
 		// Keep the tabs in place as the form and the number of rows change.
 		uikit.DialogColumn(uikit.DialogLarge).Style(style.Height(18 * uikit.HeightRow)).Children(func() {
 			uikit.DialogTitle(locales.Variables())
-			ui.Show(seeing(func() bool { return a.envsProblem != "" }), func() {
+			ui.Show(observeValue(func() bool { return a.envsProblem != "" }), func() {
 				uikit.ErrorText(locales.VariablesAreReadOnlyClose())
 			})
 			initial := 0
@@ -6093,7 +6097,7 @@ func (a *app) varsModal(t *ui.Theme) {
 				}
 				changed()
 			})
-			ui.Show(seeing(func() bool { return a.varsGlobals }), func() {
+			ui.Show(observeField(&a.varsGlobals), func() {
 				uikit.Meta(locales.EveryRequestReadsTheseWhatever())
 			}, func() {
 				uikit.Meta(locales.UseNameInRequestsEnvironment())
@@ -6101,7 +6105,7 @@ func (a *app) varsModal(t *ui.Theme) {
 					uikit.FormRow(locales.Environment(), "", "", func() {
 						ui.Row().Style(style.Gap(t.Space(uikit.SpaceM))).Children(func() {
 							choice := ui.NewSignal(a.varsChoice)
-							uikit.Select(choice, see(func() []string { return a.envNames() })).Style(style.Grow(1), style.MinWidth(0)).OnChange(func() {
+							uikit.Select(choice, collectionValues(func() []string { return a.envNames() })).Style(style.Grow(1), style.MinWidth(0)).OnChange(func() {
 								a.varsChoice = choice.Peek()
 								a.editEnvironment(a.varsChoice)
 								changed()
@@ -6110,14 +6114,14 @@ func (a *app) varsModal(t *ui.Theme) {
 						})
 					})
 					uikit.FormRow(locales.EnvironmentName(), "", "", func() {
-						uikit.Input(bound(&a.varsName)).Style(style.Width(style.Fill))
+						uikit.Input(bindField(&a.varsName)).Style(style.Width(style.Fill))
 					})
 				}).Style(style.Gap(t.Space(uikit.SpaceM)))
 			})
 			uikit.Hint(locales.InitialValuesAreSharedAnd())
 			ui.Row().Style(style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
 				ui.Spacer()
-				ui.Show(seeing(func() bool { return anyCurrent(a.varsRows) }), func() {
+				ui.Show(derive(func() bool { return anyCurrent(a.varsRows) }), func() {
 					uikit.Tip(uikit.SecondaryButton(locales.PersistAllCurrent()), locales.WriteNonSensitiveCurrentValues()).OnClick(act(func() {
 						persisted, skipped := persistAllCurrent(a.varsRows)
 						if skipped > 0 {
@@ -6129,27 +6133,29 @@ func (a *app) varsModal(t *ui.Theme) {
 					}))
 				})
 			})
-			ui.Column().Style(style.Grow(1), style.MinHeight(0)).Disabled(see(func() bool { return a.envsProblem != "" })).Children(func() {
+			ui.Column().Style(style.Grow(1), style.MinHeight(0)).Disabled(observeValue(func() bool { return a.envsProblem != "" }).Get).Children(func() {
 				a.variableTable(&a.varsRows, variableTableOptions{
 					scope: varsEditorScope(a), reveal: a.variableRefs.reveal.name, focus: a.varsFocus,
 				})
 				a.varsFocus = ""
 			})
-			ui.Show(seeing(func() bool { return a.varsProblem != "" }), func() {
-				uikit.ErrorText(see(func() string { return a.varsProblem }))
+			ui.Show(observeValue(func() bool { return a.varsProblem != "" }), func() {
+				uikit.ErrorText(observeField(&a.varsProblem).Get)
 			})
 			uikit.DialogFooter().Children(func() {
-				ui.Show(seeing(func() bool {
+				ui.Show(derive(func() bool {
 					return !a.varsGlobals && a.varsChoice != "" && slices.ContainsFunc(a.envs, func(e environment) bool { return e.Name == a.varsChoice })
-				}), func() {
-					uikit.SecondaryButton(locales.Delete2()).OnClick(act(func() {
-						a.varsDeleteName, a.varsDeleteOpen = a.varsChoice, true
-					}))
-				})
+				}),
+
+					func() {
+						uikit.SecondaryButton(locales.Delete2()).OnClick(act(func() {
+							a.varsDeleteName, a.varsDeleteOpen = a.varsChoice, true
+						}))
+					})
 				uikit.Tip(uikit.SecondaryButton(locales.ExportAsPostman()), locales.WritesTheInitialValuesShown()).OnClick(act(a.exportPostmanVariables))
 				ui.Spacer()
 				uikit.SecondaryButton(locales.Cancel()).OnClick(func() { open.Set(false) })
-				uikit.PrimaryButton(locales.Save()).Disabled(see(func() bool { return a.envsProblem != "" })).OnClick(act(a.saveVars))
+				uikit.PrimaryButton(locales.Save()).Disabled(observeValue(func() bool { return a.envsProblem != "" }).Get).OnClick(act(a.saveVars))
 			})
 		})
 	})
@@ -6405,7 +6411,7 @@ func (a *app) openKeyLog() {
 // keyLogModal turns the TLS key log on or off: the secrets go to a file
 // Wireshark reads, which is how it decrypts what this app captured.
 func (a *app) keyLogModal(t *ui.Theme) {
-	open := bound(&a.keyLogOpen)
+	open := bindField(&a.keyLogOpen)
 	uikit.Modal(open, locales.TlsKeyLog(), func() {
 		uikit.DialogColumn(uikit.DialogMedium).Children(func() {
 			uikit.DialogTitle(locales.TlsKeyLog())
@@ -6415,10 +6421,10 @@ func (a *app) keyLogModal(t *ui.Theme) {
 				if a.dataDir != "" {
 					placeholder = shortenHome(filepath.Join(a.dataDir, "keys.log"))
 				}
-				uikit.Input(bound(&a.keyLogInput)).Placeholder(placeholder).Label(locales.File())
+				uikit.Input(bindField(&a.keyLogInput)).Placeholder(placeholder).Label(locales.File())
 			})
 			uikit.DialogFooter().Children(func() {
-				ui.Show(seeing(func() bool { return a.keyLogPath != "" }), func() {
+				ui.Show(observeValue(func() bool { return a.keyLogPath != "" }), func() {
 					uikit.SecondaryButton(locales.TurnOff()).OnClick(act(func() {
 						a.setKeyLog("")
 						open.Set(false)
@@ -6909,7 +6915,7 @@ func (a *app) matchesChip(f flow) bool {
 // changes what the proxy uses.
 func (a *app) sslModal(t *ui.Theme) {
 	c := ui.Current()
-	ui.DynamicOn(seeing(func() bool { return a.sslOpen }).Get, func(open bool) {
+	ui.DynamicOn(observeField(&a.sslOpen).Get, func(open bool) {
 		if !open {
 			a.sslDraft = nil
 			a.sslRules = sslRulesEditor{}
@@ -7307,18 +7313,18 @@ func (a *app) exportChosen() {
 // sent it come from the row, so the scope is a picker over the apps seen
 // rather than a name to spell.
 func (a *app) dnsRuleModal(t *ui.Theme) {
-	open := bound(&a.dnsRuleOpen)
+	open := bindField(&a.dnsRuleOpen)
 	uikit.Modal(open, locales.MapAHost(), func() {
 		uikit.DialogColumn(uikit.DialogSmall).Children(func() {
 			uikit.DialogTitle(locales.MapAHost())
 			ui.ScrollView().Style(style.MinHeight(0), style.Gap(t.Space(uikit.SpaceL)), style.Padding(0, t.Space(uikit.SpaceXS))).Children(func() {
 				uikit.Meta(locales.TheRequestKeepsItsName())
-				uikit.Input(bound(&a.dnsRuleHost)).Label(locales.Host())
-				uikit.Input(bound(&a.dnsRuleAddr)).Label(locales.Address())
+				uikit.Input(bindField(&a.dnsRuleHost)).Label(locales.Host())
+				uikit.Input(bindField(&a.dnsRuleAddr)).Label(locales.Address())
 				uikit.Meta(locales.AppliesTo())
-				uikit.Select(bound(&a.dnsRuleScope), a.dnsRuleApps)
+				uikit.Select(bindField(&a.dnsRuleScope), a.dnsRuleApps)
 				uikit.Meta(locales.HostProfile())
-				uikit.Select(bound(&a.dnsRuleProfile), a.mappableProfiles())
+				uikit.Select(bindField(&a.dnsRuleProfile), a.mappableProfiles())
 			})
 			uikit.DialogFooter().Children(func() {
 				uikit.SecondaryButton(locales.Cancel()).OnClick(func() { open.Set(false) })

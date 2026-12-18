@@ -27,7 +27,7 @@ type exportSelection struct {
 }
 
 func (a *app) exportCenterModal(t *ui.Theme) {
-	open := bound(&a.exportCenterOpen)
+	open := bindField(&a.exportCenterOpen)
 	uikit.Modal(open, locales.ExportCenter(), func() {
 		collections, environments := a.collectionNames(), a.envNames()
 		choice := func(names []string, preferred string) *ui.Signal[string] {

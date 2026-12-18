@@ -246,8 +246,8 @@ func (a *app) replanAPISync(d *apiDocument) {
 // apiSyncModal shows the reviewed diff and applies it only on Apply.
 func (a *app) apiSyncModal(t *ui.Theme, d *apiDocument) {
 	s := &d.sync
-	open := bound(&s.open)
-	direction := bound(&s.direction)
+	open := bindField(&s.open)
+	direction := bindField(&s.direction)
 	// The reviewed diff follows the direction the segmented control picks.
 	// The plan is made off the model, so the change lands in a handler-like
 	// pass and ticks once it is in.
@@ -261,10 +261,10 @@ func (a *app) apiSyncModal(t *ui.Theme, d *apiDocument) {
 		uikit.DialogColumn(uikit.DialogMedium).Children(func() {
 			uikit.DialogTitle(locales.SyncWithCollection())
 			uikit.Segmented(direction, locales.SpecToCollection(), locales.CollectionToSpec())
-			ui.Show(seeing(func() bool { return s.problem != "" }), func() {
-				uikit.ErrorText(see(func() string { return s.problem }))
+			ui.Show(observeValue(func() bool { return s.problem != "" }), func() {
+				uikit.ErrorText(observeField(&s.problem).Get)
 			}, func() {
-				uikit.Meta(see(func() string { return locales.AddedUpdatedUnchanged(s.plan.Added, s.plan.Updated, s.plan.Unchanged) }))
+				uikit.Meta(derive(func() string { return locales.AddedUpdatedUnchanged(s.plan.Added, s.plan.Updated, s.plan.Unchanged) }).Get)
 			})
 			ui.Box().Style(style.Height(360)).Children(func() {
 				requestCodeEditor(s.reader)
@@ -272,7 +272,7 @@ func (a *app) apiSyncModal(t *ui.Theme, d *apiDocument) {
 			uikit.DialogFooter().Children(func() {
 				uikit.SecondaryButton(locales.Cancel()).OnClick(act(func() { s.open = false }))
 				uikit.PrimaryButton(locales.Apply()).
-					Disabled(see(func() bool { return s.problem != "" || a.noAPISyncChange(d) })).
+					Disabled(derive(func() bool { return s.problem != "" || a.noAPISyncChange(d) }).Get).
 					OnClick(act(func() {
 						if err := a.applyOpenAPISync(d, s.plan); err != nil {
 							s.problem = err.Error()

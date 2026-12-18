@@ -27,7 +27,8 @@ func progressTestApp() *app {
 func progressTester(t *testing.T, a *app) *ui.Tester {
 	return newTester(t, func() {
 		a.uiContext.Store(ui.Current())
-		ui.Watch(currentUpdates().revision.Get, func(uint64, uint64) { a.showNotices() })
+		currentUpdates().settle = a.showNotices
+		a.showNotices()
 	}, 640, 320)
 }
 

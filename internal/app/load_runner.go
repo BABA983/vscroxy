@@ -148,7 +148,7 @@ func (a *app) startLoadRunner() {
 			close(events)
 			// The final publish can wake a frame before events closes. Wake
 			// once more after closure so that frame releases the busy state.
-			a.invalidate()
+			a.workerReady(loadRunnerReady)
 			close(done)
 		}()
 		defer release()
@@ -166,7 +166,7 @@ func (a *app) startLoadRunner() {
 				default:
 				}
 			}
-			a.invalidate()
+			a.workerReady(loadRunnerReady)
 		}
 		report, _ := runner.RunLoad(ctx, srv, steps, opts, publish)
 		if !report.Done {
@@ -237,18 +237,18 @@ func loadRunnerReason(reason string) string {
 func (a *app) loadRunnerModal(t *ui.Theme) {
 	c := ui.Current()
 	r := &a.loadRunner
-	open := bound(&r.open)
+	open := bindField(&r.open)
 	size := c.Size()
-	busy := see(func() bool { return r.running })
+	busy := observeField(&r.running).Get
 	uikit.Modal(open, locales.CollectionLoadTest(), func() {
-		users := bound(&r.users)
-		duration := bound(&r.duration)
-		collection := bound(&r.collection)
-		environment := bound(&r.environment)
-		stopOnFailure := bound(&r.stopOnFailure)
+		users := bindField(&r.users)
+		duration := bindField(&r.duration)
+		collection := bindField(&r.collection)
+		environment := bindField(&r.environment)
+		stopOnFailure := bindField(&r.stopOnFailure)
 		ui.Column().Style(
-			s.Width(see(func() float32 { return min(820, size.Get().Width-100) })),
-			s.Height(see(func() float32 { return min(570, size.Get().Height-100) })),
+			s.Width(func() float32 { return min(820, size.Get().Width-100) }),
+			s.Height(func() float32 { return min(570, size.Get().Height-100) }),
 			s.Gap(t.Space(uikit.SpaceM))).Children(func() {
 			uikit.DialogTitle(locales.CollectionLoadTest())
 			uikit.Meta(locales.FixedConcurrentUsersClosedModel())
@@ -282,7 +282,7 @@ func (a *app) loadRunnerModal(t *ui.Theme) {
 				uikit.Meta(locales.Budget30SPerExecution())
 				ui.Column().Style(s.Padding(t.Space(uikit.SpaceL)), s.Gap(t.Space(uikit.SpaceM)), s.BorderWidth(1), s.BorderColor(s.Palette.Border), s.Radius(uikit.RadiusControl)).Children(func() {
 					uikit.Label(locales.VolatileAggregatesExecutionTimeIn())
-					ui.DynamicOn(seeing(func() runner.LoadMetrics { return r.report.Total }).Get, func(m runner.LoadMetrics) {
+					ui.DynamicOn(observeValue(func() runner.LoadMetrics { return r.report.Total }).Get, func(m runner.LoadMetrics) {
 						loadMetricRow(t, [][2]string{{"Completed", fmt.Sprint(m.Completed)}, {"Failed", fmt.Sprint(m.Failed)}, {"Skipped", fmt.Sprint(m.Skipped)}, {"Interrupted", fmt.Sprint(m.Interrupted)}, {"Executions/s", fmt.Sprintf("%.1f", m.RequestsPerSec)}})
 						loadMetricRow(t, [][2]string{{"Mean ms", fmt.Sprintf("%.2f", m.MeanMillis)}, {"P50 ms", fmt.Sprintf("%.2f", m.P50Millis)}, {"P95 ms", fmt.Sprintf("%.2f", m.P95Millis)}, {"P99 ms", fmt.Sprintf("%.2f", m.P99Millis)}, {"Max ms", fmt.Sprintf("%.2f", m.MaxMillis)}})
 					})
@@ -290,15 +290,15 @@ func (a *app) loadRunnerModal(t *ui.Theme) {
 				uikit.Prose(locales.RealRequestsMayHaveSide())
 				uikit.Meta(locales.EachUserHasIsolatedVariables())
 			})
-			status := see(func() string { return cmp.Or(r.status, locales.ReadyClosingKeepsLoad()) })
+			status := derive(func() string { return cmp.Or(r.status, locales.ReadyClosingKeepsLoad()) }).Get
 			uikit.Tip(uikit.Body(status).Style(s.TextColor(s.Palette.Text), s.SingleLine(true)), status)
 			ui.Row().Style(s.Gap(t.Space(uikit.SpaceM)), s.Align(s.Center)).Children(func() {
 				uikit.Meta(locales.CloseKeepsRunningQuitCancels()).Style(s.Grow(1))
 				uikit.SecondaryButton(locales.Close()).OnClick(func() { open.Set(false) })
-				uikit.SecondaryButton(locales.Stop()).Disabled(see(func() bool { return !r.running || r.stopping })).OnClick(act(a.stopLoadRunner))
-				uikit.PrimaryButtonBusy(locales.StartLoadTest(), busy).Disabled(see(func() bool {
+				uikit.SecondaryButton(locales.Stop()).Disabled(observeValue(func() bool { return !r.running || r.stopping }).Get).OnClick(act(a.stopLoadRunner))
+				uikit.PrimaryButtonBusy(locales.StartLoadTest(), busy).Disabled(derive(func() bool {
 					return r.running || a.runner.running || a.remoteRunActive() || len(a.requests) == 0
-				})).OnClick(act(a.startLoadRunner))
+				}).Get).OnClick(act(a.startLoadRunner))
 			})
 		})
 	})

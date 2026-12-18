@@ -366,6 +366,31 @@ func TestSettingsSearchOnlyUsesRuleNames(t *testing.T) {
 	}
 }
 
+func TestSettingsSearchInputsTrackNamesAndModifiedFlags(t *testing.T) {
+	a := settingsTestApp()
+	a.settingsQuery = "NamedRule"
+	a.rules = []capture.Rule{{Name: a.settingsQuery, Type: capture.RuleBlock}}
+	before := a.settingsSearchInputs()
+	a.rules[0].Match = "changed"
+	if !sameSettingsSearchInputs(before, a.settingsSearchInputs()) {
+		t.Fatal("a rule's match is not part of its search row")
+	}
+	a.rules[0].Name = "renamed"
+	if sameSettingsSearchInputs(before, a.settingsSearchInputs()) {
+		t.Fatal("an in-place rename should update tool results")
+	}
+	a.settingsQuery = "@modified"
+	before = a.settingsSearchInputs()
+	a.rules[0].Name = "again"
+	if !sameSettingsSearchInputs(before, a.settingsSearchInputs()) {
+		t.Fatal("@modified does not show tools")
+	}
+	a.guide = false
+	if sameSettingsSearchInputs(before, a.settingsSearchInputs()) {
+		t.Fatal("unsaved settings should update modified results")
+	}
+}
+
 func TestSettingsSearchNeverIndexesSecretValues(t *testing.T) {
 	a := settingsTestApp()
 	const socksSecret = "socks-password-do-not-show"

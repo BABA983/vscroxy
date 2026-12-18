@@ -22,10 +22,7 @@ import (
 // collectionWizard owns a draft, never live library assets. Back and Cancel
 // cannot change requests, environments or the vault.
 type collectionWizard struct {
-	open bool
-	// closing is set by the dialog's own actions, so a press outside it
-	// reopens it instead of discarding the draft.
-	closing                        bool
+	open                           bool
 	step, active, grouping         int
 	flows                          []flow
 	static, tunnels, failed        bool
@@ -684,9 +681,6 @@ func (a *app) saveCollection(list []savedRequest, folders []request.Folder, vars
 	if w.generateAPI {
 		a.addAPI(spec, false)
 	}
-	// Create closes the dialog for good: the modal's watcher puts it back
-	// when a press outside closes it, so say this close is the app's own.
-	w.closing = true
 	w.open = false
 	a.done(locales.CollectionCreated(root, len(list)))
 }

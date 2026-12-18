@@ -51,7 +51,7 @@ func shippedText(name string) string {
 }
 
 func (a *app) aboutModal(t *ui.Theme) {
-	open, tab := bound(&a.aboutOpen), bound(&a.aboutTab)
+	open, tab := bindField(&a.aboutOpen), bindField(&a.aboutTab)
 	uikit.Modal(open, locales.AboutVscroxy(), func() {
 		// A license reads at 60–75 characters a line, so the sheet is the
 		// narrow tier: a wider one leaves the text running across the dialog.
@@ -61,7 +61,7 @@ func (a *app) aboutModal(t *ui.Theme) {
 			ui.ScrollView().Style(s.Grow(1), s.MinHeight(0), s.Gap(t.Space(uikit.SpaceL))).Children(func() {
 				// The two pages differ in what they show, so the chosen one
 				// is made as the tab changes, not on every tick.
-				ui.Show(seeing(func() bool { return tab.Get() == 1 }), func() {
+				ui.Show(derive(func() bool { return tab.Get() == 1 }), func() {
 					uikit.Meta(locales.AboutNoticesHint())
 					if a.aboutNotices == "" {
 						uikit.Hint(locales.AboutNoticesMissing())

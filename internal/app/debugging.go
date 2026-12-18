@@ -210,7 +210,7 @@ func (a *app) runReplay(ctx context.Context, flows []flow, settings replaySettin
 					millis:   reply.Millis,
 					canceled: errors.Is(err, context.Canceled),
 				}
-				a.invalidate()
+				a.workerReady(replayReady)
 			}
 		})
 	}
@@ -243,9 +243,9 @@ scheduler:
 	close(jobs)
 	workers.Wait()
 	updates <- replayOutcome{final: true, elapsed: time.Since(started)}
-	a.invalidate()
+	a.workerReady(replayReady)
 	close(updates)
-	a.invalidate()
+	a.workerReady(replayReady)
 }
 
 func (r *replaySetup) summary() string {
@@ -281,20 +281,22 @@ func (r *replaySetup) summary() string {
 
 func (a *app) replayModal(t *ui.Theme) {
 	r := &a.replayUI
-	open := bound(&r.open)
-	timeoutProblem := see(func() string {
+	open := bindField(&r.open)
+	timeoutProblem := derive(func() string {
 		seconds, err := strconv.Atoi(strings.TrimSpace(r.timeout))
 		if err == nil && seconds >= 0 && seconds <= 86400 {
 			return ""
 		}
 		return locales.Enter086400Seconds()
-	})
-	inputProblem := see(func() string {
+	}).Get
+
+	inputProblem := derive(func() string {
 		_, problem := r.settings()
 		return problem
-	})
-	running := see(func() bool { return r.updates != nil })
-	uikit.Modal(open, see(func() string { return locales.ReplayRequests(len(r.flows)) }), func() {
+	}).Get
+
+	running := observeValue(func() bool { return r.updates != nil }).Get
+	uikit.Modal(open, derive(func() string { return locales.ReplayRequests(len(r.flows)) }).Get, func() {
 		uikit.DialogColumn(uikit.DialogMedium).Children(func() {
 			uikit.DialogTitle(locales.ReplayRequests(len(r.flows)))
 			// Leave room for the input's focus ring: a scroll clips what
@@ -302,68 +304,70 @@ func (a *app) replayModal(t *ui.Theme) {
 			ui.ScrollView().Style(style.MinHeight(0), style.Shrink(1), style.Gap(t.Space(uikit.SpaceXL)), style.Padding(0, t.Space(uikit.SpaceXS))).Children(func() {
 				uikit.Hint(locales.SendsInCaptureOrderThrough())
 				uikit.FormRow(locales.TimeoutPerRequestSeconds0(), "", timeoutProblem, func() {
-					uikit.InputState(bound(&r.timeout), see(func() bool { return timeoutProblem() != "" })).
+					uikit.InputState(bindField(&r.timeout), derive(func() bool { return timeoutProblem() != "" }).Get).
 						Label(locales.ReplayTimeout()).Disabled(running)
 				})
 				uikit.FormRow(locales.RepeatEachRequest(), locales.RepeatDescription(replayMaxRepeat), "", func() {
-					uikit.Input(bound(&r.repeat)).Label(locales.ReplayRepeats()).Disabled(running)
+					uikit.Input(bindField(&r.repeat)).Label(locales.ReplayRepeats()).Disabled(running)
 				})
 				ui.Row().Style(style.Gap(t.Space(uikit.SpaceL))).Children(func() {
 					ui.Column().Style(style.Grow(1), style.MinWidth(0)).Children(func() {
 						uikit.FormRow(locales.Concurrency(), locales.ConcurrencyDescription(replayMaxConcurrency), "", func() {
-							uikit.Input(bound(&r.concurrency)).Label(locales.ReplayConcurrency()).Disabled(running)
+							uikit.Input(bindField(&r.concurrency)).Label(locales.ReplayConcurrency()).Disabled(running)
 						})
 					})
 					ui.Column().Style(style.Grow(1), style.MinWidth(0)).Children(func() {
 						uikit.FormRow(locales.IntervalBetweenStartsMs(), locales.IntervalDescription(replayMaxIntervalMS), "", func() {
-							uikit.Input(bound(&r.interval)).Label(locales.ReplayInterval()).Disabled(running)
+							uikit.Input(bindField(&r.interval)).Label(locales.ReplayInterval()).Disabled(running)
 						})
 					})
 				})
-				ui.Show(seeing(func() bool { return inputProblem() != "" }), func() {
+				ui.Show(derive(func() bool { return inputProblem() != "" }), func() {
 					uikit.Callout(uikit.CalloutDanger, inputProblem, nil)
 				}, func() {
-					uikit.Meta(see(func() string {
+					uikit.Meta(derive(func() string {
 						settings, _ := r.settings()
 						total := len(r.flows) * settings.repeat
 						if r.total > 0 {
 							total = r.total
 						}
 						return locales.TotalSends(total)
-					}))
+					}).Get)
 				})
-				ui.Show(seeing(func() bool { return a.srv != nil && a.srv.NoCaching() }), func() {
+				ui.Show(derive(func() bool { return a.srv != nil && a.srv.NoCaching() }), func() {
 					uikit.Body(locales.NoCachingIsOnConditional()).Style(style.TextColor(uikit.P.Accent))
 				})
-				ui.Show(seeing(func() bool { return r.updates != nil || r.finished }), func() {
-					uikit.ProgressBar(see(func() float64 {
+				ui.Show(observeValue(func() bool { return r.updates != nil || r.finished }), func() {
+					uikit.ProgressBar(derive(func() float64 {
 						if r.total <= 0 {
 							return 0
 						}
 						return float64(r.done) / float64(r.total)
-					}), locales.ReplayProgress())
+					}).Get,
+
+						locales.ReplayProgress())
 					ui.Show(running, func() {
-						uikit.Body(see(func() string {
+						uikit.Body(derive(func() string {
 							line := locales.StartedFailed(r.done, r.total, r.failed)
 							if r.canceled > 0 {
 								line += locales.CanceledCount(r.canceled)
 							}
 							return line
-						}))
-						ui.Show(seeing(func() bool { return r.stopped }), func() {
+						}).Get)
+						ui.Show(observeField(&r.stopped), func() {
 							uikit.Hint(locales.StoppingNoNewSendsIn())
 						})
 					})
 				})
-				ui.Show(seeing(func() bool { return r.finished }), func() {
-					uikit.Body(see(func() string { return r.summary() }))
+				ui.Show(observeField(&r.finished), func() {
+					uikit.Body(derive(func() string { return r.summary() }).Get)
 				})
-				ui.Show(seeing(func() bool { return r.problem != "" }), func() {
-					uikit.Tip(uikit.ErrorText(see(func() string { return r.problem })).Style(style.MaxLines(3)), see(func() string { return r.problem }))
+				ui.Show(observeValue(func() bool { return r.problem != "" }), func() {
+					uikit.Tip(uikit.ErrorText(observeField(&r.problem).Get).Style(style.MaxLines(3)), observeField(&r.problem).Get)
 				})
 			})
 			uikit.DialogFooter().Children(func() {
-				ui.Show(seeing(func() bool { return r.cancel != nil }), func() {
+				ui.Show(observeValue(func() bool { return r.cancel != nil }), func() {
 					uikit.SecondaryButton(locales.StopReplay()).OnClick(act(func() {
 						r.stopped = true
 						r.cancel()
@@ -373,11 +377,11 @@ func (a *app) replayModal(t *ui.Theme) {
 					r.open = false
 				}))
 				uikit.PrimaryButton(locales.SendReplays()).
-					Disabled(see(func() bool {
+					Disabled(derive(func() bool {
 						_, problem := r.settings()
 						valid := problem == "" && timeoutProblem() == ""
 						return !valid || len(r.flows) == 0 || r.updates != nil || r.finished || r.done > 0 || a.srv == nil
-					})).
+					}).Get).
 					OnClick(act(func() {
 						seconds, _ := strconv.Atoi(strings.TrimSpace(r.timeout))
 						a.startReplay(seconds)

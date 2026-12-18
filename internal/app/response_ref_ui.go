@@ -46,10 +46,10 @@ func (a *app) responseRefSourceName(flowID int, w *tokenLinkPreview) string {
 func (a *app) responseRefsView(t *ui.Theme, w *tokenLinkPreview) {
 	uikit.Body(locales.ResponseReferenceSuggestions()).Style(s.FontWeight(uikit.WeightMedium))
 	uikit.Hint(locales.ResponseReferencePreviewHint())
-	ui.Show(see(func() bool { return w.refError != "" }), func() {
-		uikit.ErrorText(see(func() string { return w.refError })).Style(s.MaxHeight(64))
+	ui.Show(observeValue(func() bool { return w.refError != "" }).Get, func() {
+		uikit.ErrorText(observeField(&w.refError).Get).Style(s.MaxHeight(64))
 	})
-	ui.DynamicOn(seeing(func() responseRefStage {
+	ui.DynamicOn(derive(func() responseRefStage {
 		switch {
 		case w.refApplied:
 			return responseRefsApplied
@@ -89,11 +89,11 @@ func (a *app) responseRefPlanView(w *tokenLinkPreview) {
 	}
 	uikit.Body(locales.ConsumerRequestsLabel(strings.Join(names, ", "))).Style(s.Wrap(true))
 	uikit.Hint(locales.ExistingScriptsAreKeptClear())
-	uikit.Checkbox(bound(&w.refReviewed), locales.ReviewedResponseReferences())
+	uikit.Checkbox(bindField(&w.refReviewed), locales.ReviewedResponseReferences())
 	uikit.SecondaryButton(locales.BackToResponseReferences()).OnClick(act(func() {
 		w.refPlan, w.refReviewed, w.refError = nil, false, ""
 	}))
-	uikit.PrimaryButton(locales.ApplyResponseReferences()).Disabled(see(func() bool { return !w.refReviewed })).OnClick(act(func() {
+	uikit.PrimaryButton(locales.ApplyResponseReferences()).Disabled(observeValue(func() bool { return !w.refReviewed }).Get).OnClick(act(func() {
 		if err := a.applyResponseRefs(w.refPlan); err != nil {
 			w.refError = err.Error()
 			return

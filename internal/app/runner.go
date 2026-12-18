@@ -384,9 +384,9 @@ func (a *app) startRun(plan runPlan) {
 	release := a.sleep.holdRun()
 	applog.For("runner").Debug("collection run started", "requests", len(plan.steps), "iterations", plan.iterations)
 	go guarded(func() {
+		defer a.workerReady(runnerReady)
 		defer close(events)
 		defer cancel()
-		defer a.invalidate()
 		defer release()
 		opts := runner.Options{Iterations: plan.iterations, Delay: time.Duration(plan.delayMillis) * time.Millisecond,
 			StopOnFailure: plan.stopOnFailure, Data: plan.data, Vars: vars, Cookies: jar}
@@ -411,7 +411,7 @@ func (a *app) startRun(plan runPlan) {
 					return ctx.Err()
 				}
 			}
-			a.invalidate()
+			a.workerReady(runnerReady)
 			return nil
 		})
 	})
@@ -599,7 +599,7 @@ func (a *app) runnerModal(t *ui.Theme) {
 	c := ui.Current()
 	r := &a.runner
 	size := c.Size()
-	uikit.Modal(bound(&r.open), locales.CollectionRunner(), func() {
+	uikit.Modal(bindField(&r.open), locales.CollectionRunner(), func() {
 		search := ui.NewSignal("")
 		needle := ui.NewMemo(func() string { return strings.ToLower(strings.TrimSpace(search.Get())) })
 		matches := func(req savedRequest) bool {
@@ -607,7 +607,7 @@ func (a *app) runnerModal(t *ui.Theme) {
 			return q == "" || strings.Contains(strings.ToLower(cmp.Or(req.Protocol, req.Method)+" "+req.Collection+"/"+req.Name), q)
 		}
 		type counts struct{ selected, runnable, visible, checked int }
-		selection := seeing(func() counts {
+		selection := derive(func() counts {
 			var n counts
 			for _, step := range r.steps {
 				if step.request.Runnable() {
@@ -625,6 +625,7 @@ func (a *app) runnerModal(t *ui.Theme) {
 			}
 			return n
 		})
+
 		ui.Column().Style(
 			style.Width(func() float32 { return min(840, size.Get().Width-80) }),
 			style.Height(func() float32 { return min(560, size.Get().Height-100) }),
@@ -633,14 +634,14 @@ func (a *app) runnerModal(t *ui.Theme) {
 			ui.Row().Style(style.Align(style.Center), style.Gap(t.Space(uikit.SpaceL))).Children(func() {
 				uikit.DialogTitle(locales.CollectionRunner())
 				ui.Spacer()
-				uikit.Meta(see(func() string {
+				uikit.Meta(derive(func() string {
 					n, _ := strconv.Atoi(r.iterations)
 					if n < 1 || n > request.MaxDataRows {
 						return locales.IterationsRange()
 					}
 					count := selection.Get().selected
 					return locales.RunnerPlan(strconv.Itoa(count), strconv.Itoa(n), strconv.Itoa(count*n))
-				}))
+				}).Get)
 			})
 			ui.Row().Style(style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Start)).Children(func() {
 				uikit.FormRow(locales.RunnerCollection(), "", "", func() {
@@ -660,23 +661,23 @@ func (a *app) runnerModal(t *ui.Theme) {
 							return locales.Choose()
 						}
 						return cmp.Or(path, locales.Unfiled())
-					}).Label(locales.RunnerCollection()).Style(style.Width(style.Fill)).Disabled(see(func() bool { return r.running }))
+					}).Label(locales.RunnerCollection()).Style(style.Width(style.Fill)).Disabled(observeField(&r.running).Get)
 				}).Style(style.Grow(1))
 				uikit.FormRow(locales.Iterations(), "", "", func() {
-					uikit.Input(bound(&r.iterations)).Style(style.Width(style.Fill)).Disabled(see(func() bool { return r.running }))
+					uikit.Input(bindField(&r.iterations)).Style(style.Width(style.Fill)).Disabled(observeField(&r.running).Get)
 				}).Style(style.Width(uikit.WidthNarrow))
 				uikit.FormRow(locales.DelayMs(), "", "", func() {
-					uikit.Tip(uikit.Input(bound(&r.delay)).Style(style.Width(style.Fill)).Disabled(see(func() bool { return r.running })), locales.RunnerDelay())
+					uikit.Tip(uikit.Input(bindField(&r.delay)).Style(style.Width(style.Fill)).Disabled(observeField(&r.running).Get), locales.RunnerDelay())
 				}).Style(style.Width(uikit.WidthNarrow))
 			})
 			ui.Row().Style(style.Gap(t.Space(uikit.SpaceL)), style.Align(style.Center)).Children(func() {
-				uikit.Checkbox(bound(&r.stopOnFailure), locales.StopOnFailure()).Disabled(see(func() bool { return r.running }))
+				uikit.Checkbox(bindField(&r.stopOnFailure), locales.StopOnFailure()).Disabled(observeField(&r.running).Get)
 				keep := ui.NewSignal(!r.discardVars)
-				uikit.Checkbox(keep, locales.KeepVariableValues()).Disabled(see(func() bool { return r.running })).
+				uikit.Checkbox(keep, locales.KeepVariableValues()).Disabled(observeField(&r.running).Get).
 					OnChange(act(func() { r.discardVars = !keep.Peek() }))
 			})
 			ui.Row().Style(style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
-				text := see(func() string {
+				text := derive(func() string {
 					switch {
 					case r.dataProblem != "":
 						return r.dataProblem
@@ -692,8 +693,9 @@ func (a *app) runnerModal(t *ui.Theme) {
 						return summary
 					}
 					return locales.NoDataFile()
-				})
-				ink := see(func() style.Color {
+				}).Get
+
+				ink := derive(func() style.Color {
 					switch {
 					case r.dataProblem != "":
 						return style.Palette.Danger
@@ -701,15 +703,16 @@ func (a *app) runnerModal(t *ui.Theme) {
 						return style.Palette.Text
 					}
 					return style.Palette.TextMuted
-				})
+				}).Get
+
 				caption := uikit.Caption(text).Style(style.Grow(1), style.MinWidth(0), style.SingleLine(true), style.TextColor(ink))
 				uikit.Tip(caption, text)
-				ui.Show(see(func() bool { return len(r.data) > 0 || r.dataProblem != "" }), func() {
-					uikit.SecondaryButton(locales.Remove()).Label(locales.RemoveDataFile()).Disabled(see(func() bool { return r.running })).OnClick(act(func() {
+				ui.Show(observeValue(func() bool { return len(r.data) > 0 || r.dataProblem != "" }).Get, func() {
+					uikit.SecondaryButton(locales.Remove()).Label(locales.RemoveDataFile()).Disabled(observeField(&r.running).Get).OnClick(act(func() {
 						r.data, r.dataName, r.iterations, r.dataProblem = nil, "", "1", ""
 					}))
 				})
-				uikit.Tip(uikit.SecondaryButton(locales.DataFile()), locales.CsvWithAHeaderRow()).Disabled(see(func() bool { return r.running })).OnClick(act(func() { a.chooseRunnerData() }))
+				uikit.Tip(uikit.SecondaryButton(locales.DataFile()), locales.CsvWithAHeaderRow()).Disabled(observeField(&r.running).Get).OnClick(act(func() { a.chooseRunnerData() }))
 			})
 			ui.Row().Style(style.Grow(1), style.MinHeight(0), style.BorderWidth(1), style.BorderColor(uikit.P.Border), style.Radius(uikit.RadiusControl), style.Align(style.Stretch)).Children(func() {
 				ui.Column().Style(style.Width(300)).Children(func() {
@@ -734,7 +737,7 @@ func (a *app) runnerModal(t *ui.Theme) {
 									return locales.ClearSelection()
 								}
 								return locales.SelectRunnable()
-							}).Disabled(see(func() bool { return r.running || selection.Get().visible == 0 })).OnClick(act(func() {
+							}).Disabled(derive(func() bool { return r.running || selection.Get().visible == 0 }).Get).OnClick(act(func() {
 								n := selection.Get()
 								for i := range r.steps {
 									if matches(r.steps[i].request) {
@@ -746,7 +749,7 @@ func (a *app) runnerModal(t *ui.Theme) {
 					})
 					uikit.PaneSearchField(search, locales.RunnerSearchSteps(), locales.RunnerSearchSteps(), false).Style(style.Margin(t.Space(uikit.SpaceM)))
 					ui.ScrollView().ScrollbarStyle(uikit.OverlayScrollbar(t)).Style(style.Grow(1), style.MinHeight(0)).Children(func() {
-						visible := see(func() []int {
+						visible := collectionValues(func() []int {
 							var steps []int
 							for i, step := range r.steps {
 								if matches(step.request) {
@@ -755,7 +758,7 @@ func (a *app) runnerModal(t *ui.Theme) {
 							}
 							return steps
 						})
-						ui.Show(seeing(func() bool { return len(r.steps) > 0 && len(visible()) == 0 }), func() {
+						ui.Show(derive(func() bool { return len(r.steps) > 0 && len(visible()) == 0 }), func() {
 							uikit.Hint(locales.NoMatches()).Style(style.Padding(t.Space(uikit.SpaceM)))
 						})
 						ui.For(visible, func(i int) string { return strconv.Itoa(i) + "\x00" + r.collection + "\x00" + r.steps[i].request.key() }, func(i int) {
@@ -767,18 +770,18 @@ func (a *app) runnerModal(t *ui.Theme) {
 								if !req.Runnable() {
 									tip += "\n" + locales.InteractiveOnly()
 								}
-								uikit.Tip(uikit.Checkbox(bound(&step.enabled), req.Name), tip).Label(locales.RunRequest(i+1)).
-									Style(style.Grow(1), style.MinWidth(0), style.Overflow(style.Clip)).Disabled(see(func() bool { return r.running || !req.Runnable() }))
+								uikit.Tip(uikit.Checkbox(bindField(&step.enabled), req.Name), tip).Label(locales.RunRequest(i+1)).
+									Style(style.Grow(1), style.MinWidth(0), style.Overflow(style.Clip)).Disabled(derive(func() bool { return r.running || !req.Runnable() }).Get)
 								uikit.MethodTag(treeMethodTag(method))
-								uikit.RowIconButton(locales.MoveRequestUp(i+1), locales.MoveRequestUp(i+1), lucide.ArrowUp()).Disabled(see(func() bool { return r.running || needle.Get() != "" || i == 0 })).OnClick(act(func() {
+								uikit.RowIconButton(locales.MoveRequestUp(i+1), locales.MoveRequestUp(i+1), lucide.ArrowUp()).Disabled(derive(func() bool { return r.running || needle.Get() != "" || i == 0 }).Get).OnClick(act(func() {
 									r.steps[i], r.steps[i-1] = r.steps[i-1], r.steps[i]
 								}))
-								uikit.RowIconButton(locales.MoveRequestDown(i+1), locales.MoveRequestDown(i+1), lucide.ArrowDown()).Disabled(see(func() bool { return r.running || needle.Get() != "" || i == len(r.steps)-1 })).OnClick(act(func() {
+								uikit.RowIconButton(locales.MoveRequestDown(i+1), locales.MoveRequestDown(i+1), lucide.ArrowDown()).Disabled(derive(func() bool { return r.running || needle.Get() != "" || i == len(r.steps)-1 }).Get).OnClick(act(func() {
 									r.steps[i], r.steps[i+1] = r.steps[i+1], r.steps[i]
 								}))
 							})
 						})
-						ui.Show(see(func() bool { return len(r.steps) == 0 }), func() {
+						ui.Show(observeValue(func() bool { return len(r.steps) == 0 }).Get, func() {
 							uikit.EmptyState(locales.NoSavedRequests(), locales.ChooseACollectionWithSaved(), func() {
 								uikit.SecondaryButton(locales.OpenPlayground()).OnClick(act(func() { a.openPlayground() }))
 							})
@@ -788,17 +791,17 @@ func (a *app) runnerModal(t *ui.Theme) {
 				ui.Divider()
 				ui.Column().Style(style.Grow(1), style.MinWidth(0)).Children(func() {
 					ui.Row().Style(style.Width(style.Fill), style.Height(uikit.HeightTabs), style.Padding(0, t.Space(uikit.SpaceM)), style.Align(style.Center), style.BorderWidth(0, 0, 1, 0), style.BorderColor(uikit.P.Border)).Children(func() {
-						label := uikit.Label(see(func() string { return locales.RunnerResults(r.completed, r.failures) })).Style(style.FontFeatures("tnum"))
-						uikit.Tip(label, see(func() string { return runnerFailureBreakdown(r.rows) }))
+						label := uikit.Label(derive(func() string { return locales.RunnerResults(r.completed, r.failures) }).Get).Style(style.FontFeatures("tnum"))
+						uikit.Tip(label, derive(func() string { return runnerFailureBreakdown(r.rows) }).Get)
 						ui.Spacer()
-						uikit.Meta(see(func() string {
+						uikit.Meta(derive(func() string {
 							if r.running || r.report.StartedAt.IsZero() {
 								return ""
 							}
 							return locales.SkippedChecks(r.report.Skipped) + " · " + uikit.FormatTiming(time.Duration(r.report.DurationMillis)*time.Millisecond, false)
-						}))
+						}).Get)
 					})
-					ui.Show(see(func() bool { return r.running }), func() {
+					ui.Show(observeField(&r.running).Get, func() {
 						// A run cannot be switched while it runs, so its name is
 						// status, not a picker that reads as a control.
 						ui.Row().Style(style.Padding(t.Space(uikit.SpaceM), t.Space(uikit.SpaceM)), style.Gap(t.Space(uikit.SpaceS)), style.Align(style.Center)).Children(func() {
@@ -806,13 +809,13 @@ func (a *app) runnerModal(t *ui.Theme) {
 							uikit.Body(locales.RunningCollection()).Style(style.TextColor(style.Palette.TextMuted))
 						})
 					}, func() {
-						ui.Show(see(func() bool { return len(r.history) > 0 }), func() {
+						ui.Show(observeValue(func() bool { return len(r.history) > 0 }).Get, func() {
 							r.historyPicker()
 						})
 					})
 					query := ui.NewSignal("")
 					failedOnly := ui.NewSignal(false)
-					ui.Watch(see(func() time.Time { return r.report.StartedAt }), func(_, _ time.Time) {
+					ui.Watch(observeValue(func() time.Time { return r.report.StartedAt }).Get, func(_, _ time.Time) {
 						query.Set("")
 						failedOnly.Set(false)
 					})
@@ -820,7 +823,7 @@ func (a *app) runnerModal(t *ui.Theme) {
 						uikit.PaneSearchField(query, locales.RunnerSearchResults(), locales.RunnerSearchResults(), false).Style(style.Grow(1), style.MinWidth(0))
 						uikit.Checkbox(failedOnly, locales.RunnerOnlyFailed())
 					})
-					items := ui.NewMemoFunc(see(func() []runnerResultItem {
+					items := projection(func() []runnerResultItem {
 						q, failures := strings.ToLower(strings.TrimSpace(query.Get())), failedOnly.Get()
 						rows := make([]runnerResultItem, 0, len(r.rows))
 						for i, row := range r.rows {
@@ -834,7 +837,8 @@ func (a *app) runnerModal(t *ui.Theme) {
 							rows = append(rows, runnerResultItem{index: i, key: key})
 						}
 						return rows
-					}), slices.Equal[[]runnerResultItem])
+					}, slices.Equal[[]runnerResultItem])
+
 					var initialKey string
 					if rows := items.Peek(); r.picked < len(rows) && r.picked >= 0 {
 						initialKey = rows[r.picked].key
@@ -865,19 +869,19 @@ func (a *app) runnerModal(t *ui.Theme) {
 						content := ui.Row().Style(style.Height(uikit.HeightRow), style.Padding(0, t.Space(uikit.SpaceM)), style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center), style.BorderWidth(0, 0, 1, 0), style.BorderColor(uikit.P.Border))
 						content.Children(func() {
 							uikit.Body(locales.IterationName(row.iteration, row.name)).Style(style.FontFeatures("tnum"), style.Grow(1), style.MinWidth(0), style.SingleLine(true))
-							uikit.Caption(see(func() string { return row.summary })).Style(style.FontFeatures("tnum"), style.SingleLine(true), style.MaxWidth(uikit.WidthWide), style.TextColor(color))
+							uikit.Caption(observeField(&row.summary).Get).Style(style.FontFeatures("tnum"), style.SingleLine(true), style.MaxWidth(uikit.WidthWide), style.TextColor(color))
 							if row.failed && row.failure.label() != "" {
 								uikit.Caption(row.failure.label()).Style(style.TextColor(style.Palette.Danger), style.SingleLine(true), style.NoShrink(true))
 							}
 						})
 						uikit.Tip(content, row.summary)
-					}).Select(picked).Label(see(func() string { return locales.RunnerResults(r.completed, r.failures) })).Style(style.Grow(1), style.MinHeight(0))
+					}).Select(picked).Label(derive(func() string { return locales.RunnerResults(r.completed, r.failures) }).Get).Style(style.Grow(1), style.MinHeight(0))
 					list.Children(func() {
 						ui.Show(func() bool { return len(items.Get()) == 0 }, func() {
-							ui.Show(see(func() bool { return len(r.rows) > 0 }), func() {
+							ui.Show(observeValue(func() bool { return len(r.rows) > 0 }).Get, func() {
 								uikit.Hint(locales.NoMatches()).Style(style.Padding(t.Space(uikit.SpaceM)))
 							}, func() {
-								ui.Show(see(func() bool { return r.running }), func() {
+								ui.Show(observeField(&r.running).Get, func() {
 									uikit.EmptyState(locales.RunningCollection(), locales.CompletedRequestsWillAppearHere(), nil)
 								}, func() {
 									uikit.EmptyState(locales.NoResultsYet(), locales.RunTheSelectedRequestsTo(), nil)
@@ -916,32 +920,32 @@ func (a *app) runnerModal(t *ui.Theme) {
 					})
 				})
 			})
-			uikit.Tip(uikit.Meta(see(func() string {
+			uikit.Tip(uikit.Meta(derive(func() string {
 				if r.status != "" {
 					return r.status
 				}
 				return locales.RequestsSelected(selection.Get().selected)
-			})), locales.RunResultsLimitTip())
+			}).Get), locales.RunResultsLimitTip())
 			ui.Row().Style(style.Gap(t.Space(uikit.SpaceM)), style.Justify(style.End)).Children(func() {
-				uikit.SecondaryButton(locales.RunReport()).Disabled(see(func() bool { return r.running || len(r.history) == 0 })).OnClick(act(a.openRunReport))
+				uikit.SecondaryButton(locales.RunReport()).Disabled(observeValue(func() bool { return r.running || len(r.history) == 0 }).Get).OnClick(act(a.openRunReport))
 				ui.Spacer()
-				uikit.SecondaryButton(locales.LoadTest()).Disabled(see(func() bool { return r.running || a.remoteRunActive() })).OnClick(act(func() { a.openLoadRunner() }))
-				ui.Show(see(func() bool { return !r.running }), func() {
-					uikit.Tip(uikit.SecondaryButton(locales.RerunFailed()).Disabled(see(func() bool {
+				uikit.SecondaryButton(locales.LoadTest()).Disabled(derive(func() bool { return r.running || a.remoteRunActive() }).Get).OnClick(act(func() { a.openLoadRunner() }))
+				ui.Show(observeValue(func() bool { return !r.running }).Get, func() {
+					uikit.Tip(uikit.SecondaryButton(locales.RerunFailed()).Disabled(derive(func() bool {
 						return !slices.ContainsFunc(r.rows, func(row runnerRow) bool { return row.failed && row.requestKey != "" }) || a.loadRunner.running || a.remoteRunActive()
-					})), locales.RerunFailedRunnerTip()).OnClick(act(func() { a.rerunFailedRequests() }))
+					}).Get), locales.RerunFailedRunnerTip()).OnClick(act(func() { a.rerunFailedRequests() }))
 				})
 				uikit.SecondaryButton(locales.Close()).OnClick(act(func() { r.open = false }))
-				ui.Show(see(func() bool { return r.running }), func() {
+				ui.Show(observeField(&r.running).Get, func() {
 					uikit.PrimaryButton(locales.CancelRun()).OnClick(act(func() {
 						r.cancelled = true
 						r.cancel()
 						r.status = locales.StoppingStatus()
 					}))
 				}, func() {
-					uikit.PrimaryButton(locales.RunCollection()).Disabled(see(func() bool {
+					uikit.PrimaryButton(locales.RunCollection()).Disabled(derive(func() bool {
 						return r.dataProblem != "" || a.loadRunner.running || a.remoteRunActive() || selection.Get().selected == 0
-					})).OnClick(act(func() { a.startRunner() }))
+					}).Get).OnClick(act(func() { a.startRunner() }))
 				})
 			})
 		})

@@ -62,28 +62,99 @@ func (a *app) openDiffTabPool() {
 // diffWorkspaceTabID is the one Diff tab's identity.
 func diffWorkspaceTabID() tabID { return tabID{kind: pageDiff, key: "diff"} }
 
+type diffWorkspaceInputs struct {
+	flows                            []flow
+	selected                         bool
+	left, right, side, section, view int
+}
+
+func (a *app) workspaceDiffView() int {
+	if !a.analysis.diffViewManual && a.workspaceWidth() < diffWorkspaceSplitWidth {
+		return 1
+	}
+	return a.analysis.diffView
+}
+
+func (a *app) diffWorkspaceInputs() diffWorkspaceInputs {
+	in := diffWorkspaceInputs{flows: a.poolFlows()}
+	if len(in.flows) < 2 {
+		in.selected = len(a.selectedFlows()) > 0
+		return in
+	}
+	s := &a.analysis
+	_, in.left, in.right = s.poolSides(in.flows)
+	in.side, in.section, in.view = s.diffSide, s.diffSection, a.workspaceDiffView()
+	if !s.diffReady {
+		in.side, in.section = 1, 1
+	}
+	return in
+}
+
+// Compare content sources without opening spilled bodies on a tick.
+type diffSource struct {
+	url, headers, body, file, problem string
+	size                              int
+}
+
+func (in diffWorkspaceInputs) source(f flow) diffSource {
+	src := diffSource{url: f.url}
+	if in.section != 1 {
+		src.headers = f.reqHeaders
+		if in.side == 1 {
+			src.headers = f.resHeaders
+		}
+	}
+	if in.section != 0 {
+		src.body, src.file, src.problem, src.size = f.reqBody, f.reqFile, f.reqError, f.reqSize
+		if in.side == 1 {
+			src.body, src.file, src.problem, src.size = f.resBody, f.resFile, f.resError, f.resSize
+		}
+	}
+	return src
+}
+
+func sameDiffWorkspaceInputs(x, y diffWorkspaceInputs) bool {
+	if x.selected != y.selected || x.left != y.left || x.right != y.right ||
+		x.side != y.side || x.section != y.section || x.view != y.view || len(x.flows) != len(y.flows) {
+		return false
+	}
+	if len(x.flows) < 2 {
+		return true
+	}
+	for i, f := range x.flows {
+		g := y.flows[i]
+		if f.id != g.id || f.method != g.method || f.host != g.host || f.path != g.path || f.status != g.status || f.millis != g.millis {
+			return false
+		}
+		if (i == x.left || i == x.right) && x.source(f) != y.source(g) {
+			return false
+		}
+	}
+	return true
+}
+
 func (a *app) diffWorkspaceView(t *ui.Theme) {
-	// The workspace reads the pool, the part controls and the two sides, and
-	// holds no field being typed in: it is made anew as the model ticks, as
-	// the frame it replaced was. The diff editor keeps its own state, so
-	// scrolling and expanded separators survive.
+	inputs := projection(a.diffWorkspaceInputs, sameDiffWorkspaceInputs)
 	ui.Dynamic(func() {
-		currentUpdates().revision.Get()
-		flows := a.poolFlows()
+		in := inputs.Get()
+		flows := in.flows
 		workspace := ui.Column().Style(style.Width(style.Fill), style.Height(style.Fill), style.MinHeight(0)).Focusable().Label(locales.Diff())
 		workspace.Ref(&workspace)
 		workspace.OnShortcut(0, ui.KeyEscape, func() { workspace.Focus() })
 		workspace.OnShortcut(ui.Cmd, ui.KeyW, func() { a.closeTab(diffWorkspaceTabID(), false) })
 		workspace.Children(func() {
 			if len(flows) < 2 {
-				a.diffWorkspaceEmpty(t, flows)
+				a.diffWorkspaceEmpty(t, flows, in.selected)
 				return
 			}
+			s := &a.analysis
+			s.poolLeft, s.poolRight = poolLabel(flows[in.left]), poolLabel(flows[in.right])
+			s.diffSide, s.diffSection, s.diffReady = in.side, in.section, true
 			ui.Column().Style(style.Width(style.Fill), style.Height(style.Fill), style.MinHeight(0)).Children(func() {
 				ui.Column().Style(style.Padding(0, t.Space(uikit.SpaceL)), style.Height(a.diffPoolTableHeight(len(flows)))).Children(func() {
 					a.diffPoolTable(t, flows)
 				})
-				a.diffWorkspace(t, flows)
+				a.diffWorkspace(t, flows[in.left], flows[in.right])
 			})
 		})
 	})
@@ -91,17 +162,16 @@ func (a *app) diffWorkspaceView(t *ui.Theme) {
 
 // diffWorkspaceEmpty is the two numbered steps from the capture table to a
 // comparison. The button is the shortcut for the rows already chosen.
-func (a *app) diffWorkspaceEmpty(t *ui.Theme, flows []flow) {
+func (a *app) diffWorkspaceEmpty(t *ui.Theme, flows []flow, selected bool) {
 	s := &a.analysis
 	ui.Column().Style(style.Width(style.Fill), style.Height(style.Fill), style.Align(style.Center), style.Justify(style.Center), style.Padding(t.Space(uikit.Space2XL)), style.Gap(t.Space(uikit.SpaceM))).Children(func() {
 		ui.Icon(lucide.Diff()).Style(style.Width(uikit.IconLarge), style.Height(uikit.IconLarge), style.TextColor(style.Palette.TextMuted))
 		uikit.Heading(locales.Diff())
 		uikit.Body(locales.DiffEmptyStepOne())
 		uikit.Body(locales.DiffEmptyStepTwo())
-		selected := a.selectedFlows()
-		if len(selected) > 0 {
+		if selected {
 			uikit.PrimaryButton(locales.AddSelectedRows()).OnClick(act(func() {
-				s.addToPool(selected)
+				s.addToPool(a.selectedFlows())
 				ts := a.poolFlows()
 				if len(ts) >= 2 {
 					s.ensurePoolSides(ts)
@@ -241,13 +311,8 @@ func (a *app) diffPoolTableHeight(rows int) func() float32 {
 
 // diffWorkspace is the full-width editor: the part controls above, the two
 // sides' labels, and the same editor.DiffState the inspector uses.
-func (a *app) diffWorkspace(t *ui.Theme, flows []flow) {
+func (a *app) diffWorkspace(t *ui.Theme, left, right flow) {
 	s := &a.analysis
-	if !s.diffReady {
-		s.diffSide, s.diffSection, s.diffReady = 1, 1, true // Response body
-	}
-	_, li, ri := s.ensurePoolSides(flows)
-	left, right := flows[li], flows[ri]
 	ui.Column().Style(style.Width(style.Fill), style.Height(style.Fill), style.MinHeight(0), style.Background(uikit.P.Background)).Children(func() {
 		ui.Row().Style(style.Padding(t.Space(uikit.SpaceS), t.Space(uikit.SpaceL)), style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center), style.Wrap(true)).Children(func() {
 			uikit.Label(locales.Part())
@@ -268,13 +333,10 @@ func (a *app) diffWorkspace(t *ui.Theme, flows []flow) {
 			})
 			ui.Segmented(section, locales.Headers(), locales.Body(), locales.Both()).Label(locales.CompareContent())
 			uikit.Label(locales.View())
-			view := s.diffView
-			if !s.diffViewManual && a.workspaceWidth() < diffWorkspaceSplitWidth {
-				view = 1
-			}
+			view := a.workspaceDiffView()
 			layoutSignal := ui.NewSignal(view)
 			ui.Watch(layoutSignal.Get, func(v, _ int) {
-				if v != s.diffView {
+				if v != view {
 					s.diffView, s.diffViewManual = v, true
 					changed()
 				}
@@ -311,19 +373,17 @@ func (a *app) diffWorkspace(t *ui.Theme, flows []flow) {
 func syncWorkspaceDiff(a *app, t *ui.Theme, left, right flow) {
 	s := &a.analysis
 	part := s.diffWorkspacePart()
-	view := s.diffView
-	if !s.diffViewManual && a.workspaceWidth() < diffWorkspaceSplitWidth {
-		view = 1
-	}
+	view := a.workspaceDiffView()
 	layout := editor.DiffSplit
 	if view == 1 {
 		layout = editor.DiffUnified
 	}
 	key := fmt.Sprintf("%d|%d|%s|%d", left.id, right.id, part, view)
-	if s.diffText == nil || s.diffTextKey != key {
+	old, next := diffContent(left, part), diffContent(right, part)
+	if s.diffText == nil || s.diffTextKey != key || s.diffText.Old.String() != old || s.diffText.New.String() != next {
 		s.diffText = &editor.DiffState{
-			Old:          editor.NewBuffer(diffContent(left, part)),
-			New:          editor.NewBuffer(diffContent(right, part)),
+			Old:          editor.NewBuffer(old),
+			New:          editor.NewBuffer(next),
 			Layout:       layout,
 			SplitPercent: a.diffSplit,
 		}
@@ -361,6 +421,14 @@ func (a *app) exportWorkspaceDiff(left, right flow) {
 // pointing at captures the pool still holds. Two sides are the pool's first
 // two rows until the reader chooses otherwise.
 func (s *captureAnalysis) ensurePoolSides(flows []flow) ([]string, int, int) {
+	labels, li, ri := s.poolSides(flows)
+	if len(labels) > 0 {
+		s.poolLeft, s.poolRight = labels[li], labels[ri]
+	}
+	return labels, li, ri
+}
+
+func (s *captureAnalysis) poolSides(flows []flow) ([]string, int, int) {
 	labels := make([]string, len(flows))
 	for i, f := range flows {
 		labels[i] = poolLabel(f)
@@ -368,18 +436,13 @@ func (s *captureAnalysis) ensurePoolSides(flows []flow) ([]string, int, int) {
 	if len(labels) == 0 {
 		return labels, 0, 0
 	}
-	li := slices.Index(labels, s.poolLeft)
-	if li < 0 {
-		li = 0
-		s.poolLeft = labels[li]
-	}
+	li := max(slices.Index(labels, s.poolLeft), 0)
 	ri := slices.Index(labels, s.poolRight)
 	if ri < 0 || ri == li {
 		ri = 1
 		if ri >= len(labels) || ri == li {
 			ri = 0
 		}
-		s.poolRight = labels[ri]
 	}
 	return labels, li, ri
 }

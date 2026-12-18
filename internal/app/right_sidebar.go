@@ -75,7 +75,7 @@ func clampRightSidebar(w float32) float32 {
 func (a *app) rightSidebarSplit(main func()) {
 	s := &a.rightSidebar
 	s.width = clampRightSidebar(cmp.Or(s.width, 280))
-	width := bound(&s.width)
+	width := bindField(&s.width)
 	sp := uikit.Split(width, main, func() { a.rightSidebarView() })
 	sp.OnDragChange = a.workbench.resizing.Set
 	a.workbench.rightSize = sp.DragSize
@@ -146,7 +146,7 @@ func (a *app) rightSidebarView() {
 	}
 	ui.Column().Style(style.Height(style.Fill), style.Overflow(style.Clip), style.Background(uikit.P.Window), style.BorderColor(uikit.P.Border), style.BorderWidth(0, 0, 0, 1)).Children(func() {
 		ui.Row().Style(style.Height(uikit.HeightTabs), style.Padding(0, t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
-			tab := bound(&s.tab)
+			tab := bindField(&s.tab)
 			uikit.ModeSwitch(tab, items...)
 			// A panel the person picked stays, overriding the document's
 			// default.
@@ -156,7 +156,7 @@ func (a *app) rightSidebarView() {
 				}
 			})
 		})
-		ui.DynamicOn(seeing(a.rightSidebarPanel).Get, func(key rightSidebarPanelKey) {
+		ui.DynamicOn(derive(a.rightSidebarPanel).Get, func(key rightSidebarPanelKey) {
 			switch key.tab {
 			case rightCode:
 				a.rightSidebarCode(t)
@@ -519,18 +519,19 @@ func (a *app) rightSidebarCode(t *ui.Theme) {
 	if s.codeFormat == "" {
 		s.codeFormat = requestCopyFormats[0].format
 	}
-	snippet := seeing(func() sidebarSnippet {
+	snippet := derive(func() sidebarSnippet {
 		display, copyText, problem := a.rightSidebarSnippet(d)
 		return sidebarSnippet{display: display, copy: copyText, problem: problem}
 	})
+
 	ui.Column().Style(style.Grow(1), style.MinHeight(0), style.Width(style.Fill), style.Padding(t.Space(uikit.SpaceS), t.Space(uikit.SpaceM)), style.Gap(t.Space(uikit.SpaceS))).Children(func() {
 		ui.Row().Style(style.Width(style.Fill), style.Gap(t.Space(uikit.SpaceS)), style.Align(style.Center)).Children(func() {
-			uikit.Select(bound(&s.codeFormat), codeLanguages).Label(locales.CodeLanguage()).Style(style.Grow(1), style.MinWidth(0))
+			uikit.Select(bindField(&s.codeFormat), codeLanguages).Label(locales.CodeLanguage()).Style(style.Grow(1), style.MinWidth(0))
 			copy := uikit.ToolbarButton(locales.Copy(), locales.Copy(), false).
 				Disabled(func() bool { return snippet.Get().copy == "" }).
 				Style(style.Width(uikit.HeightControl), style.Height(uikit.HeightControl), style.Padding(0), style.Justify(style.Center))
 			copy.Children(func() {
-				ui.Show(see(func() bool { return s.copyFlash.Showing() }), func() {
+				ui.Show(derive(func() bool { return s.copyFlash.Showing() }).Get, func() {
 					ui.Icon(lucide.Check()).Style(style.Width(uikit.IconInline), style.Height(uikit.IconInline), style.TextColor(uikit.P.Success))
 				}, func() {
 					ui.Icon(lucide.Copy()).Style(style.Width(uikit.IconInline), style.Height(uikit.IconInline))
@@ -545,8 +546,8 @@ func (a *app) rightSidebarCode(t *ui.Theme) {
 		})
 
 		ui.Row().Style(style.Width(style.Fill), style.Align(style.Center), style.Gap(t.Space(uikit.SpaceM))).Children(func() {
-			uikit.Checkbox(bound(&s.codeKeep), locales.KeepVariables())
-			uikit.Checkbox(bound(&s.codeWrap), locales.CodeWrap())
+			uikit.Checkbox(bindField(&s.codeKeep), locales.KeepVariables())
+			uikit.Checkbox(bindField(&s.codeWrap), locales.CodeWrap())
 		})
 		ui.Show(func() bool { return snippet.Get().problem != "" }, func() {
 			s.codeView = nil
@@ -578,12 +579,12 @@ func (a *app) rightSidebarCode(t *ui.Theme) {
 				}))
 				uikit.Hint(locales.CodeCopyHint())
 			})
-			uikit.Hint(see(func() string {
+			uikit.Hint(derive(func() string {
 				if s.codeKeep {
 					return locales.CodeKeepCaption()
 				}
 				return locales.CodeCopyResolvedCaption(cmp.Or(a.activeEnv, locales.NoEnvironment()))
-			}))
+			}).Get)
 		})
 	})
 }

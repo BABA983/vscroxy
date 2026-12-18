@@ -144,11 +144,11 @@ func (w *tokenLinkPreview) stage() tokenLinkStage {
 
 func (a *app) tokenLinksModal(t *ui.Theme) {
 	size := ui.Current().Size()
-	ui.DynamicOn(seeing(func() *tokenLinkPreview { return a.tokenLinks }).Get, func(w *tokenLinkPreview) {
+	ui.DynamicOn(observeValue(func() *tokenLinkPreview { return a.tokenLinks }).Get, func(w *tokenLinkPreview) {
 		if w == nil {
 			return
 		}
-		open := bound(&w.open)
+		open := bindField(&w.open)
 		// Dismissing the dialog drops the preview's captures with it.
 		ui.Watch(open.Get, func(v, prev bool) {
 			if prev && !v {
@@ -167,7 +167,7 @@ func (a *app) tokenLinksModal(t *ui.Theme) {
 				uikit.Hint(locales.TokenLinksSelected(len(w.flows)))
 				uikit.Hint(locales.EvidenceNotProofOfAuthentication())
 				ui.ScrollView().Style(style.Grow(1), style.MinHeight(0), style.Gap(t.Space(uikit.SpaceL)), style.Padding(0, t.Space(uikit.SpaceXS))).Children(func() {
-					ui.DynamicOn(seeing(w.stage).Get, func(stage tokenLinkStage) {
+					ui.DynamicOn(derive(w.stage).Get, func(stage tokenLinkStage) {
 						switch stage {
 						case tokenLinksBusy:
 							uikit.Spinner(locales.AnalyzingCompleteJsonResponses())
@@ -184,11 +184,11 @@ func (a *app) tokenLinksModal(t *ui.Theme) {
 						}
 					})
 				})
-				ui.Show(see(func() bool { return w.applyError != "" }), func() {
-					uikit.ErrorText(see(func() string { return w.applyError })).Style(style.MaxHeight(64))
+				ui.Show(observeValue(func() bool { return w.applyError != "" }).Get, func() {
+					uikit.ErrorText(observeField(&w.applyError).Get).Style(style.MaxHeight(64))
 				})
 				uikit.DialogFooter().Children(func() {
-					uikit.Meta(see(func() string {
+					uikit.Meta(derive(func() string {
 						state := locales.PreviewOnlyNothingChanged()
 						if w.applied || w.refApplied {
 							state = locales.SavedNoRequestsSent()
@@ -196,10 +196,10 @@ func (a *app) tokenLinksModal(t *ui.Theme) {
 							state = locales.PrivateSlotSavedReview()
 						}
 						return state
-					})).Style(style.Grow(1), style.MinWidth(0))
+					}).Get).Style(style.Grow(1), style.MinWidth(0))
 					uikit.SecondaryButton(locales.CloseTokenLinks()).OnClick(act(w.close))
-					ui.Show(see(func() bool { return !w.busy && w.problem == "" && !w.applied && len(w.analysis.Links) > 0 }), func() {
-						ui.Show(see(func() bool { return w.plan == nil }), func() {
+					ui.Show(observeValue(func() bool { return !w.busy && w.problem == "" && !w.applied && len(w.analysis.Links) > 0 }).Get, func() {
+						ui.Show(observeValue(func() bool { return w.plan == nil }).Get, func() {
 							uikit.PrimaryButton(locales.ReviewTokenLinkChanges()).OnClick(act(func() {
 								p, err := a.planTokenLink(w, w.active, w.config)
 								if err != nil {
@@ -210,7 +210,7 @@ func (a *app) tokenLinksModal(t *ui.Theme) {
 							}))
 						}, func() {
 							uikit.SecondaryButton(locales.BackToTokenEvidence()).OnClick(act(func() { w.plan, w.applyError, w.reviewed = nil, "", false }))
-							uikit.PrimaryButton(locales.ApplyTokenLink()).Disabled(see(func() bool { return !w.reviewed })).OnClick(act(func() {
+							uikit.PrimaryButton(locales.ApplyTokenLink()).Disabled(observeValue(func() bool { return !w.reviewed }).Get).OnClick(act(func() {
 								if err := a.applyTokenLink(w.plan); err != nil {
 									w.applyError = err.Error()
 									return
@@ -243,7 +243,7 @@ func (a *app) tokenLinkReview(w *tokenLinkPreview) {
 		uikit.Body(script.label).Style(style.FontWeight(uikit.WeightMedium))
 		uikit.Mono(script.text).Style(style.Wrap(true))
 	}
-	uikit.Checkbox(bound(&w.reviewed), locales.ReviewedScriptAndCredentialChanges())
+	uikit.Checkbox(bindField(&w.reviewed), locales.ReviewedScriptAndCredentialChanges())
 }
 
 // tokenLinkEvidence lists the links found and, once one is chosen, the saved
@@ -265,7 +265,7 @@ func (a *app) tokenLinkEvidence(t *ui.Theme, w *tokenLinkPreview) {
 			uikit.Body(locales.ConsumersLabel(strings.Join(ids, ", "))).Style(style.Wrap(true))
 			uikit.Meta(locales.ExactValueMatchTokenCapture())
 			if len(w.analysis.Links) > 1 {
-				uikit.SecondaryButton(locales.SelectTokenLink(i + 1)).Disabled(see(func() bool { return w.active == i })).
+				uikit.SecondaryButton(locales.SelectTokenLink(i + 1)).Disabled(observeValue(func() bool { return w.active == i }).Get).
 					OnClick(act(func() { w.active = i }))
 			}
 		})
@@ -278,13 +278,13 @@ func (a *app) tokenLinkEvidence(t *ui.Theme, w *tokenLinkPreview) {
 		uikit.Body(locales.ApplyToSavedRequests()).Style(style.FontWeight(uikit.WeightMedium))
 		uikit.Hint(locales.SaveTheSourceAndConsumers())
 		ui.Field(locales.CollectionFolder(), func() {
-			uikit.Select(bound(&w.config.Collection), a.collectionNames()).Label(locales.TokenLinkCollection())
+			uikit.Select(bindField(&w.config.Collection), a.collectionNames()).Label(locales.TokenLinkCollection())
 		})
 		ui.Field(locales.Environment(), func() {
-			uikit.Select(bound(&w.config.Environment), a.envNames()).Label(locales.TokenLinkEnvironment())
+			uikit.Select(bindField(&w.config.Environment), a.envNames()).Label(locales.TokenLinkEnvironment())
 		})
 		ui.Field(locales.NewLocalCurrentVariable(), func() {
-			uikit.Input(bound(&w.config.Variable)).Label(locales.TokenLinkVariable())
+			uikit.Input(bindField(&w.config.Variable)).Label(locales.TokenLinkVariable())
 		})
 	}
 }

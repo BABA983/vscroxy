@@ -133,10 +133,11 @@ func (a *app) jsonPathBar(crumbs *jsonBreadcrumbs, key string, view *editor.Stat
 		path    string
 		version uint64
 	}
-	shown := seeing(func() barKey {
+	shown := derive(func() barKey {
 		path = a.jsonPathTrack(crumbs, key, view, provided)
 		return barKey{a.showJSONPath && len(path.Segments) > 0, path.JSONPath, view.Version()}
 	})
+
 	// The slot stays even when there is no path: adding it on the frame a
 	// body first parses as JSON must not move the editor among its siblings
 	// and take the keyboard focus away from it.

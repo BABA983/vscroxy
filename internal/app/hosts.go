@@ -241,12 +241,12 @@ func (a *app) hostsMenu(t *ui.Theme) {
 		uikit.BodyStrong(locales.HostProfiles()).Style(style.TextColor(style.Palette.Text), style.Grow(1))
 		a.hostsMode()
 	})
-	ui.Show(seeing(func() bool { return len(h.set.Profiles) == 0 }), func() {
+	ui.Show(observeValue(func() bool { return len(h.set.Profiles) == 0 }), func() {
 		uikit.Meta(locales.NoProfilesYetMapHosts()).Style(style.Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceM)))
 	})
 	// A switch saves and applies the profiles, so the rows are made anew as
 	// the set changes rather than following a field of their own.
-	ui.DynamicOn(seeing(func() int { return h.rev }).Get, func(int) {
+	ui.DynamicOn(observeField(&h.rev).Get, func(int) {
 		conflicts := a.profileConflicts()
 		for i := range h.set.Profiles {
 			p := &h.set.Profiles[i]
@@ -274,7 +274,7 @@ func (a *app) hostsMenu(t *ui.Theme) {
 	})
 	ui.Row().Style(style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center), style.Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceM))).Children(func() {
 		uikit.Meta(locales.AppliesToNewConnections()).Style(style.Grow(1), style.SingleLine(true))
-		ui.Row().Disabled(see(func() bool { return a.srv == nil })).Children(func() {
+		ui.Row().Disabled(observeValue(func() bool { return a.srv == nil }).Get).Children(func() {
 			uikit.Tip(uikit.CompactButton(locales.DropOpenConnections()), locales.CloseTheClientsOpenConnections()).
 				OnClick(act(a.dropConnections))
 		})
@@ -417,7 +417,7 @@ func (a *app) refreshProfile(i int) {
 	go guarded(func() {
 		text, err := hosts.Fetch(context.Background(), p.URL)
 		results <- hostsFetch{name: p.Name, url: p.URL, text: text, at: time.Now(), err: err}
-		a.invalidate()
+		a.workerReady(hostsReady)
 		a.invalidateTools()
 	})
 }

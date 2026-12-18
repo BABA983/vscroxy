@@ -303,17 +303,17 @@ func (a *app) columnModal(t *ui.Theme) {
 		}
 		return bad
 	}
-	uikit.Modal(bound(&a.columnOpen), locales.AddColumn2(), func() {
+	uikit.Modal(bindField(&a.columnOpen), locales.AddColumn2(), func() {
 		uikit.DialogColumn(uikit.DialogSmall).Children(func() {
 			uikit.DialogTitle(locales.AddColumn2())
 			ui.ScrollView().Style(s.MinHeight(0), s.Gap(t.Space(uikit.SpaceL)), s.Padding(0, t.Space(uikit.SpaceXS))).Children(func() {
 				// A body column reads a JSON pointer, and the GraphQL column
 				// names no field: the form's shape follows the source, so it
 				// is made anew when the source changes and not while typing.
-				ui.DynamicOn(seeing(func() string { return draft.Source }).Get, func(source string) {
+				ui.DynamicOn(observeField(&draft.Source).Get, func(source string) {
 					ui.Form(func() {
 						ui.Field(locales.From(), func() {
-							uikit.SelectLabels(bound(&draft.Source), columnSources, optionLabel).Label(locales.ColumnSource()).
+							uikit.SelectLabels(bindField(&draft.Source), columnSources, optionLabel).Label(locales.ColumnSource()).
 								Style(s.Width(uikit.WidthFieldWide))
 						}).
 							Description(map[string]string{
@@ -334,12 +334,12 @@ func (a *app) columnModal(t *ui.Theme) {
 						}
 						if source != sourceGraphQL {
 							ui.Field(locales.Name(), func() {
-								uikit.Input(bound(&draft.Name)).Placeholder(placeholder).AutoFocus().
+								uikit.Input(bindField(&draft.Name)).Placeholder(placeholder).AutoFocus().
 									Style(s.Width(s.Fill)).Label(locales.ColumnNameOrJsonPointer())
-							}).Error(see(problem))
+							}).Error(derive(problem).Get)
 						} else {
-							ui.Show(seeing(func() bool { return problem() != "" }), func() {
-								uikit.Hint(see(problem))
+							ui.Show(derive(func() bool { return problem() != "" }), func() {
+								uikit.Hint(derive(problem).Get)
 							})
 						}
 					})
@@ -357,7 +357,7 @@ func (a *app) columnModal(t *ui.Theme) {
 						a.columnOpen = false
 					}
 				}))
-				add.Disabled(see(func() bool { return name() == "" || problem() != "" }))
+				add.Disabled(derive(func() bool { return name() == "" || problem() != "" }).Get)
 			})
 		})
 	})

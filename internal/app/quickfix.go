@@ -611,7 +611,7 @@ func (a *app) quickFixContextMenu(anchor ui.Element, owner any) {
 	}
 	open := ui.NewSignal(false)
 	first := true
-	ui.Watch(see(func() bool { return a.problems.fixMenuOpen && matches() }), func(v, _ bool) {
+	ui.Watch(derive(func() bool { return a.problems.fixMenuOpen && matches() }).Get, func(v, _ bool) {
 		if open.Peek() != v {
 			open.Set(v)
 		}

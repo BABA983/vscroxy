@@ -23,7 +23,6 @@ var knownSites = map[string]struct{ file, function, fragment string }{
 	"report":      {"app/dialog_queue.go", "autoDialogCandidates", "a.importReportModal(ui.Current().Theme())"},
 	"event":       {"app/event_rows.go", "eventRow", "t := c.Theme()"},
 	"detail":      {"app/inspector.go", "detailWith", "t := c.Theme()"},
-	"clock":       {"app/model_clock.go", "see", "revision.Get()"},
 	"code":        {"app/request_fields.go", "requestCodeEditor", "t := c.Theme()"},
 	"tree":        {"app/request_navigation.go", "treeRow", "t := ui.Current().Theme()"},
 	"sidebar":     {"app/right_sidebar.go", "rightSidebarView", "t := c.Theme()"},
@@ -44,7 +43,7 @@ var knownSites = map[string]struct{ file, function, fragment string }{
 func plateReads(id string) string {
 	const capture = "toolbar guide certificate chips"
 	const inspector = capture + " detail"
-	const library = "drop tree clock"
+	const library = "drop tree"
 	switch id {
 	case "tabs", "panes", "empty", "settings":
 		return id
@@ -76,8 +75,6 @@ func plateReads(id string) string {
 		return "code editor"
 	case "runs-records", "sessions":
 		return "code"
-	case "tools-hosts", "tools-mocks", "tools-rules", "tools-scenarios", "tools-scripts":
-		return "clock"
 	}
 	return ""
 }

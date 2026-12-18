@@ -228,25 +228,26 @@ func (v *vaultState) rowEditor(i int) {
 	r := &v.rows[i]
 	ui.Row().Key(i).Style(style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
 		ui.Box().Style(style.Basis(0), style.Grow(1), style.MinWidth(0)).Children(func() {
-			uikit.Input(bound(&r.name)).Placeholder("api_token").Label(locales.SecretName(i+1)).Style(style.Width(style.Fill), style.MinWidth(0))
+			uikit.Input(bindField(&r.name)).Placeholder("api_token").Label(locales.SecretName(i+1)).Style(style.Width(style.Fill), style.MinWidth(0))
 		})
 		ui.Box().Style(style.Basis(0), style.Grow(2), style.MinWidth(0)).Children(func() {
-			uikit.Input(bound(&r.value)).Placeholder(locales.Value()).
-				Password(see(func() bool { return !v.rows[i].revealed })).
+			uikit.Input(bindField(&r.value)).Placeholder(locales.Value()).
+				Password(derive(func() bool { return !v.rows[i].revealed }).Get).
 				Label(locales.SecretValue(i+1)).Style(style.Width(style.Fill), style.MinWidth(0))
 		})
 		ui.Box().Style(style.Basis(0), style.Grow(2), style.MinWidth(0)).Children(func() {
-			uikit.Input(bound(&r.domains)).Placeholder(locales.AnyHostOrApiExample()).Label(locales.AllowedDomains(i+1)).Style(style.Width(style.Fill), style.MinWidth(0))
+			uikit.Input(bindField(&r.domains)).Placeholder(locales.AnyHostOrApiExample()).Label(locales.AllowedDomains(i+1)).Style(style.Width(style.Fill), style.MinWidth(0))
 		})
-		label := see(func() string {
+		label := derive(func() string {
 			if v.rows[i].revealed {
 				return locales.Hide()
 			}
 			return locales.Reveal()
-		})
-		uikit.Tip(uikit.SecondaryButton("◉").Label(see(func() string { return locales.SecretRow(label(), i+1) })), see(func() string {
+		}).Get
+
+		uikit.Tip(uikit.SecondaryButton("◉").Label(derive(func() string { return locales.SecretRow(label(), i+1) }).Get), derive(func() string {
 			return locales.SecretRow(label(), i+1)
-		})).Style(style.Width(34), style.Padding(0)).OnClick(act(func() { v.rows[i].revealed = !v.rows[i].revealed }))
+		}).Get).Style(style.Width(34), style.Padding(0)).OnClick(act(func() { v.rows[i].revealed = !v.rows[i].revealed }))
 		uikit.Tip(uikit.SecondaryButton("×").Label(locales.RemoveSecret(i+1)), locales.RemoveSecret(i+1)).
 			Style(style.Width(34), style.Padding(0)).
 			OnClick(act(func() { v.rows = slices.Delete(v.rows, i, i+1) }))
@@ -257,17 +258,17 @@ func (a *app) vaultModal(t *ui.Theme) {
 	c := ui.Current()
 	v := &a.vault
 	size := c.Size()
-	uikit.Modal(bound(&v.open), locales.Vault2(), func() {
+	uikit.Modal(bindField(&v.open), locales.Vault2(), func() {
 		uikit.DialogColumn(uikit.DialogLarge).Style(style.Height(func() float32 { return min(520, size.Get().Height-80) })).Children(func() {
 			uikit.DialogTitle(locales.Vault2())
 			uikit.Meta(locales.UseVaultNameInA())
-			ui.Show(see(func() bool { return v.problem != "" }), func() {
+			ui.Show(observeValue(func() bool { return v.problem != "" }).Get, func() {
 				ui.ScrollView().Style(style.Grow(1), style.MinHeight(0)).Children(func() {
 					uikit.Callout(uikit.CalloutDanger, v.problem, nil)
 				})
 				uikit.DialogFooter().Children(func() {
 					uikit.SecondaryButton(locales.Close()).OnClick(act(func() { v.open = false }))
-					ui.Show(see(func() bool { return v.resetting }), func() {
+					ui.Show(observeField(&v.resetting).Get, func() {
 						uikit.DestructiveButton(locales.DeleteAllSecretsAndStart()).OnClick(act(a.resetVault))
 					}, func() {
 						uikit.SecondaryButton(locales.ResetVault()).OnClick(act(func() { v.resetting = true }))
@@ -293,7 +294,7 @@ func (a *app) vaultModal(t *ui.Theme) {
 					ui.Box().Style(style.Width(76)) // the two row buttons and the gap between them
 				})
 				ui.ScrollView().Style(style.Grow(1), style.MinHeight(0), style.Width(style.Fill), style.Gap(t.Space(uikit.SpaceM)), style.Padding(0, t.Space(uikit.SpaceM), 0, t.Space(uikit.SpaceXS))).Children(func() {
-					ui.DynamicOn(seeing(func() int { return len(v.rows) }).Get, func(n int) {
+					ui.DynamicOn(observeValue(func() int { return len(v.rows) }).Get, func(n int) {
 						for i := range n {
 							v.rowEditor(i)
 						}
@@ -302,10 +303,10 @@ func (a *app) vaultModal(t *ui.Theme) {
 						}))
 					})
 				})
-				uikit.Tip(uikit.Checkbox(bound(&v.scriptsDraft), locales.LetScriptsUsePmVault()),
+				uikit.Tip(uikit.Checkbox(bindField(&v.scriptsDraft), locales.LetScriptsUsePmVault()),
 					locales.ScriptsCanThenReadAny())
-				ui.Show(see(func() bool { return v.editProblem != "" }), func() {
-					uikit.ErrorText(see(func() string { return v.editProblem }))
+				ui.Show(observeValue(func() bool { return v.editProblem != "" }).Get, func() {
+					uikit.ErrorText(observeField(&v.editProblem).Get)
 				})
 				uikit.DialogFooter().Children(func() {
 					uikit.SecondaryButton(locales.Cancel()).OnClick(act(func() { v.open = false }))

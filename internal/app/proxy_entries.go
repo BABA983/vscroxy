@@ -161,7 +161,7 @@ func (a *app) socksSettings(t *ui.Theme) {
 					uikit.Small(locales.ASecondEntryForClients()).Style(s.TextColor(s.Palette.TextMuted))
 					// The listener's state settles after the save and after a
 					// restart, so the line follows it.
-					ui.DynamicOn(see(func() [2]string { return a.socksState() }), func(state [2]string) {
+					ui.DynamicOn(derive(func() [2]string { return a.socksState() }).Get, func(state [2]string) {
 						switch state[0] {
 						case "listening":
 							uikit.Mono(state[1]).Selectable().Style(s.TextColor(s.Palette.TextMuted))
@@ -176,34 +176,34 @@ func (a *app) socksSettings(t *ui.Theme) {
 						}
 					})
 				})
-				uikit.SettingsSwitch(bound(&a.socksOnDraft), locales.EnableSocks5Proxy())
+				uikit.SettingsSwitch(bindField(&a.socksOnDraft), locales.EnableSocks5Proxy())
 			})
-		ui.Show(seeing(func() bool { return a.socksOnDraft }), func() {
+		ui.Show(observeField(&a.socksOnDraft), func() {
 			a.settingBlock("proxy.socks.port", locales.Port(), func() ui.Element {
 				return ui.Column().Style(s.Gap(t.Space(uikit.SpaceXS))).Children(func() {
-					uikit.Input(bound(&a.socksPortInput)).Placeholder(locales.Automatic()).
-						Label(locales.Socks5Port()).Style(s.Width(100)).Invalid(see(func() bool { return a.socksProblem != "" }))
-					ui.Show(seeing(func() bool { return a.socksProblem != "" }), func() {
-						uikit.ErrorText(see(func() string { return a.socksProblem }))
+					uikit.Input(bindField(&a.socksPortInput)).Placeholder(locales.Automatic()).
+						Label(locales.Socks5Port()).Style(s.Width(100)).Invalid(observeValue(func() bool { return a.socksProblem != "" }).Get)
+					ui.Show(observeValue(func() bool { return a.socksProblem != "" }), func() {
+						uikit.ErrorText(observeField(&a.socksProblem).Get)
 					})
 				})
 			}, locales.BlankIsAutomaticAnOs())
 			a.settingRow("proxy.socks.auth", locales.Authentication(), func() ui.Element {
-				return uikit.SettingsSwitch(bound(&a.socksAuthDraft), locales.RequireUsernameAndPassword())
+				return uikit.SettingsSwitch(bindField(&a.socksAuthDraft), locales.RequireUsernameAndPassword())
 			}, locales.Rfc1929WithoutItThe())
-			ui.Show(seeing(func() bool { return a.socksAuthDraft }), func() {
+			ui.Show(observeField(&a.socksAuthDraft), func() {
 				a.settingRow("proxy.socks.username", locales.Username(), func() ui.Element {
-					return uikit.Input(bound(&a.socksUserDraft)).Label(locales.Socks5Username()).Style(s.Width(220))
+					return uikit.Input(bindField(&a.socksUserDraft)).Label(locales.Socks5Username()).Style(s.Width(220))
 				}, "")
 				a.settingRow("proxy.socks.password", locales.Password(), func() ui.Element {
-					return uikit.Input(bound(&a.socksPassDraft)).Password(true).Label(locales.Socks5Password()).Style(s.Width(220))
+					return uikit.Input(bindField(&a.socksPassDraft)).Password(true).Label(locales.Socks5Password()).Style(s.Width(220))
 				}, "")
 			})
 		})
 		settingsCardBlock("", func() ui.Element {
 			return ui.Row().Style(s.Gap(t.Space(uikit.SpaceM)), s.Align(s.Center)).Children(func() {
 				uikit.SecondaryButton(locales.SaveSocks5Settings()).OnClick(act(func() { a.saveSOCKS() }))
-				ui.DynamicOn(see(func() bool { return a.socksEntry() != a.launchSOCKS }), restartPending)
+				ui.DynamicOn(derive(func() bool { return a.socksEntry() != a.launchSOCKS }).Get, restartPending)
 			})
 		}, "")
 	})
@@ -371,7 +371,7 @@ func portOfAddr(addr string) string {
 
 func (a *app) reverseProxySettings(t *ui.Theme) {
 	uikit.SettingsCard(locales.ReverseProxies(), func() {
-		ui.Show(seeing(func() bool { return len(a.reverses) == 0 }), func() {
+		ui.Show(observeValue(func() bool { return len(a.reverses) == 0 }), func() {
 			settingsCardBlock("", func() ui.Element {
 				return uikit.Hint(locales.NoReverseProxiesALocal())
 			}, "")
@@ -379,7 +379,7 @@ func (a *app) reverseProxySettings(t *ui.Theme) {
 		// The listener's status settles as the capture server starts and
 		// stops, so a change in it makes the entries anew. Their rows hold
 		// no field the reader types in.
-		ui.DynamicOn(see(func() string { return a.reverseProxySignature() }), func(string) {
+		ui.DynamicOn(derive(func() string { return a.reverseProxySignature() }).Get, func(string) {
 			status := map[string]capture.ReverseProxyStatus{}
 			if a.srv != nil {
 				status = a.srv.ReverseProxyStatus()
@@ -437,8 +437,8 @@ func (a *app) reverseProxySettings(t *ui.Theme) {
 		settingsCardBlock("", func() ui.Element {
 			return ui.Row().Style(s.Gap(t.Space(uikit.SpaceM)), s.Align(s.Center)).Children(func() {
 				uikit.SecondaryButton(locales.AddReverseProxy()).OnClick(act(func() { a.openReverseProxy("") }))
-				ui.Show(seeing(func() bool { return a.reverseProblem != "" }), func() {
-					uikit.ErrorText(see(func() string { return a.reverseProblem }))
+				ui.Show(observeValue(func() bool { return a.reverseProblem != "" }), func() {
+					uikit.ErrorText(observeField(&a.reverseProblem).Get)
 				})
 			})
 		}, locales.TheLocalPathIsAppended())
@@ -481,13 +481,14 @@ func (a *app) removeReverseProxy(id string) {
 
 func (a *app) reverseProxyModal(t *ui.Theme) {
 	d := &a.reverseDraft
-	open := bound(&d.open)
-	title := see(func() string {
+	open := bindField(&d.open)
+	title := derive(func() string {
 		if d.editing != "" {
 			return locales.EditReverseProxy()
 		}
 		return locales.AddReverseProxyItem()
-	})
+	}).Get
+
 	initial := 0
 	if d.keepHost {
 		initial = 1
@@ -498,19 +499,19 @@ func (a *app) reverseProxyModal(t *ui.Theme) {
 		uikit.DialogColumn(uikit.DialogMedium).Children(func() {
 			ui.DynamicOn(title, func(name string) { uikit.DialogTitle(name) })
 			ui.ScrollView().Style(s.MinHeight(0), s.Gap(t.Space(uikit.SpaceL))).Children(func() {
-				uikit.FormRow(locales.LocalPort(), locales.TheLoopbackPortClientsConnect(), see(func() string { return d.problem }), func() {
-					uikit.InputState(bound(&d.port), see(func() bool { return d.problem != "" })).Placeholder("9000").
+				uikit.FormRow(locales.LocalPort(), locales.TheLoopbackPortClientsConnect(), observeField(&d.problem).Get, func() {
+					uikit.InputState(bindField(&d.port), observeValue(func() bool { return d.problem != "" }).Get).Placeholder("9000").
 						Label(locales.LocalPort()).Style(s.Width(uikit.WidthNarrow))
 				})
 				ui.Field(locales.RemoteUrl(), func() {
-					uikit.Input(bound(&d.target)).Placeholder("https://api.example.com").Label(locales.RemoteUrl())
+					uikit.Input(bindField(&d.target)).Placeholder("https://api.example.com").Label(locales.RemoteUrl())
 				}).Description(locales.TheBaseUrlRequestsAre())
 				ui.Field(locales.HostHeader(), func() {
 					uikit.Segmented(keep, locales.RemoteHost(), locales.KeepOriginal()).Label(locales.HostHeader())
 				})
 				uikit.Meta(locales.RemoteHostSendsTheTarget())
 				ui.Field(locales.RemoteCertificate(), func() {
-					uikit.Switch(bound(&d.insecure)).Label(locales.AllowSelfSignedCertificates())
+					uikit.Switch(bindField(&d.insecure)).Label(locales.AllowSelfSignedCertificates())
 				}).Description(locales.OffByDefaultTheApp())
 			})
 			uikit.DialogFooter().Children(func() {

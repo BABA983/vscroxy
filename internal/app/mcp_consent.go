@@ -308,7 +308,7 @@ func (a *app) approveMCPConsent() {
 
 func (a *app) mcpConsentModal(t *ui.Theme) {
 	s := &a.mcpConsent
-	open := bound(&s.open)
+	open := bindField(&s.open)
 	// Escape, a press outside or Cancel leaves the question unanswered: its
 	// attention goes and the next start asks again.
 	ui.Watch(open.Get, func(on, before bool) {

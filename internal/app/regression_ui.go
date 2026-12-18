@@ -44,9 +44,9 @@ func (a *app) checksEditor(d *requestDocument, t *ui.Theme, width float32) {
 	ui.ScrollView().ScrollbarStyle(uikit.OverlayScrollbar(t)).Style(s.Grow(1), s.MinHeight(0), s.Width(s.Fill), s.Gap(t.Space(uikit.SpaceL)), s.Padding(0, t.Space(uikit.SpaceXS))).Children(func() {
 		ui.Column().Style(s.Width(s.Fill), s.Gap(t.Space(uikit.SpaceL))).Children(func() {
 			row(locales.ExpectedStatus(), locales.EmptyNoStatusAssertion(), func() {
-				field := uikit.Input(bound(&d.checks.Status)).Placeholder("200").Ref(&d.checksStatus).Label(locales.ExpectedStatus())
+				field := uikit.Input(bindField(&d.checks.Status)).Placeholder("200").Ref(&d.checksStatus).Label(locales.ExpectedStatus())
 				sized(field, 90)
-				ui.Watch(see(func() bool { return d.checksFocus }), func(on, _ bool) {
+				ui.Watch(observeField(&d.checksFocus).Get, func(on, _ bool) {
 					if on {
 						d.checksFocus = false
 						field.Focus()
@@ -54,11 +54,11 @@ func (a *app) checksEditor(d *requestDocument, t *ui.Theme, width float32) {
 				})
 			})
 			row(locales.ResponseHeaders(), locales.ResponseHeadersExactValueAny(), func() {
-				field := uikit.TextArea(bound(&d.checks.Headers), locales.ExpectedResponseHeaders()).Placeholder("Content-Type: application/json")
+				field := uikit.TextArea(bindField(&d.checks.Headers), locales.ExpectedResponseHeaders()).Placeholder("Content-Type: application/json")
 				sized(field.Style(s.Font(uikit.FontMono), s.Height(72), s.Radius(uikit.RadiusControl)), uikit.WidthFieldWide)
 			})
 			row(locales.JsonScalarFields(), locales.JsonScalarFieldsRfc6901(), func() {
-				field := uikit.TextArea(bound(&d.checks.JSON), locales.JsonResponseChecks()).Placeholder("/data/id = 42\n/items/0/name = \"example\"\n/ok = true")
+				field := uikit.TextArea(bindField(&d.checks.JSON), locales.JsonResponseChecks()).Placeholder("/data/id = 42\n/items/0/name = \"example\"\n/ok = true")
 				sized(field.Style(s.Font(uikit.FontMono), s.Height(96), s.Radius(uikit.RadiusControl)), uikit.WidthFieldWide)
 			})
 		})
@@ -67,7 +67,7 @@ func (a *app) checksEditor(d *requestDocument, t *ui.Theme, width float32) {
 			checks   request.Checks
 			response *capture.Flow
 		}
-		ui.DynamicOn(seeing(func() previewKey { return previewKey{d.checks, d.response} }).Get, func(key previewKey) {
+		ui.DynamicOn(observeValue(func() previewKey { return previewKey{d.checks, d.response} }).Get, func(key previewKey) {
 			if _, _, _, err := key.checks.Parse(); err != nil {
 				uikit.ErrorText(err.Error())
 				return
@@ -84,13 +84,13 @@ func (a *app) checksEditor(d *requestDocument, t *ui.Theme, width float32) {
 				}
 			})
 		})
-		ui.Show(seeing(func() bool { return d.checks.Snapshot != nil }), func() {
+		ui.Show(observeValue(func() bool { return d.checks.Snapshot != nil }), func() {
 			a.checksSnapshot(d, t)
 		})
-		ui.Show(seeing(func() bool { return len(d.value().Variables()) > 0 }), func() {
-			uikit.Meta(see(func() string {
+		ui.Show(derive(func() bool { return len(d.value().Variables()) > 0 }), func() {
+			uikit.Meta(derive(func() string {
 				return locales.RequiredVariables(strings.Join(d.value().Variables(), ", "))
-			}))
+			}).Get)
 		})
 		uikit.Meta(locales.JsonTypesMatterMissingIs())
 	})
@@ -102,7 +102,7 @@ func (a *app) checksEditor(d *requestDocument, t *ui.Theme, width float32) {
 func (a *app) checksSnapshot(d *requestDocument, t *ui.Theme) {
 	ui.Divider()
 	uikit.Label(locales.ResponseSnapshot())
-	uikit.Mono(see(func() string {
+	uikit.Mono(derive(func() string {
 		s := d.checks.Snapshot
 		if s == nil {
 			return ""
@@ -112,64 +112,70 @@ func (a *app) checksSnapshot(d *requestDocument, t *ui.Theme) {
 			preview = preview[:2000] + "\n…"
 		}
 		return preview
-	})).Selectable()
+	}).Get).Selectable()
 	uikit.Hint(locales.SnapshotHint())
-	ui.Show(seeing(func() bool {
+	ui.Show(derive(func() bool {
 		s := d.checks.Snapshot
 		return s != nil && len(s.Vary) > 0
-	}), func() {
-		uikit.Label(see(func() string {
-			return locales.SnapshotVaryCount(len(d.checks.Snapshot.Vary))
-		}))
-		// The mode is stored as the snapshot's own value; the segmented
-		// control works in indexes, so each side follows the other.
-		mode := ui.NewSignal(0)
-		ui.Watch(see(func() int {
-			if s := d.checks.Snapshot; s != nil && s.VaryMode == request.SnapshotVaryType {
-				return 1
-			}
-			return 0
-		}), func(v, _ int) {
-			if v != mode.Peek() {
-				mode.Set(v)
-			}
+	}),
+
+		func() {
+			uikit.Label(derive(func() string {
+				return locales.SnapshotVaryCount(len(d.checks.Snapshot.Vary))
+			}).Get)
+			// The mode is stored as the snapshot's own value; the segmented
+			// control works in indexes, so each side follows the other.
+			mode := ui.NewSignal(0)
+			ui.Watch(derive(func() int {
+				if s := d.checks.Snapshot; s != nil && s.VaryMode == request.SnapshotVaryType {
+					return 1
+				}
+				return 0
+			}).Get,
+
+				func(v, _ int) {
+					if v != mode.Peek() {
+						mode.Set(v)
+					}
+				})
+			ui.Watch(mode.Get, func(v, _ int) {
+				s := d.checks.Snapshot
+				if s == nil {
+					return
+				}
+				want := request.SnapshotVaryIgnore
+				if v == 1 {
+					want = request.SnapshotVaryType
+				}
+				if s.VaryMode != want {
+					s.VaryMode = want
+					changed()
+				}
+			})
+			uikit.Segmented(mode, locales.SnapshotIgnoreValues(), locales.SnapshotTypesOnly())
+			ui.For(collectionValues(func() []string {
+				s := d.checks.Snapshot
+				if s == nil {
+					return nil
+				}
+				if len(s.Vary) > 40 {
+					return s.Vary[:40]
+				}
+				return s.Vary
+			}), func(path string) string { return path }, func(path string) {
+				uikit.Mono(path).Selectable()
+			})
+			ui.Show(derive(func() bool {
+				s := d.checks.Snapshot
+				return s != nil && len(s.Vary) > 40
+			}),
+
+				func() {
+					uikit.Meta(derive(func() string {
+						return fmt.Sprintf("+%d", len(d.checks.Snapshot.Vary)-40)
+					}).Get)
+				})
 		})
-		ui.Watch(mode.Get, func(v, _ int) {
-			s := d.checks.Snapshot
-			if s == nil {
-				return
-			}
-			want := request.SnapshotVaryIgnore
-			if v == 1 {
-				want = request.SnapshotVaryType
-			}
-			if s.VaryMode != want {
-				s.VaryMode = want
-				changed()
-			}
-		})
-		uikit.Segmented(mode, locales.SnapshotIgnoreValues(), locales.SnapshotTypesOnly())
-		ui.For(see(func() []string {
-			s := d.checks.Snapshot
-			if s == nil {
-				return nil
-			}
-			if len(s.Vary) > 40 {
-				return s.Vary[:40]
-			}
-			return s.Vary
-		}), func(path string) string { return path }, func(path string) {
-			uikit.Mono(path).Selectable()
-		})
-		ui.Show(seeing(func() bool {
-			s := d.checks.Snapshot
-			return s != nil && len(s.Vary) > 40
-		}), func() {
-			uikit.Meta(see(func() string {
-				return fmt.Sprintf("+%d", len(d.checks.Snapshot.Vary)-40)
-			}))
-		})
-	})
 	ui.Row().Style(s.Gap(t.Space(uikit.SpaceM)), s.Align(s.Center)).Children(func() {
 		uikit.SecondaryButton(locales.LearnSnapshotVary()).OnClick(act(func() { a.learnSnapshotVary(d) }))
 		uikit.SecondaryButton(locales.RemoveSnapshot()).OnClick(act(func() { d.checks.Snapshot = nil }))

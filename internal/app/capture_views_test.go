@@ -79,9 +79,9 @@ func captureViewsFrame(a *app, v *captureViews) func() {
 		v.sync(a)
 		ui.Column().Style(style.Width(style.Fill), style.Height(style.Fill), style.Background(style.Palette.Background)).Children(func() {
 			v.sidebar(t, a)
-			ui.Text(see(func() string { return fmt.Sprintf("rows: %d", len(a.visible)) }))
-			ui.Text(see(func() string { return "search: " + a.query }))
-			ui.Text(see(func() string { return "filter: " + a.filter }))
+			ui.Text(derive(func() string { return fmt.Sprintf("rows: %d", len(a.visible)) }).Get)
+			ui.Text(derive(func() string { return "search: " + a.query }).Get)
+			ui.Text(derive(func() string { return "filter: " + a.filter }).Get)
 		})
 		v.modals(t, a)
 		v.capture(a)

@@ -39,16 +39,16 @@ func (a *app) openCapturedLink(raw string) {
 func (a *app) linkModal() {
 	c := ui.Current()
 	p := &a.linkPrompt
-	open := bound(&p.open)
+	open := bindField(&p.open)
 	title := func() string {
 		if p.target.block != linkBlockNone {
 			return locales.BlockedLinkTitle()
 		}
 		return locales.ExternalLinkConfirmationTitle()
 	}
-	uikit.Modal(open, see(title), func() {
+	uikit.Modal(open, derive(title).Get, func() {
 		blocked := p.target.block != linkBlockNone
-		trust := bound(&p.trust)
+		trust := bindField(&p.trust)
 		uikit.DialogColumn(uikit.DialogMedium).Children(func() {
 			uikit.DialogTitle(title())
 			ui.ScrollView().Style(s.MinHeight(0), s.MaxHeight(130)).Children(func() {

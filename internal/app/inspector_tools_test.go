@@ -70,7 +70,7 @@ func TestTimingWaterfallUsesOffsetsAndPreservesEvidence(t *testing.T) {
 		currentUpdates().settle = a.settleWorkspace
 		tcpColor = uikit.Colors(c.Theme()).MethodPost
 		ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill)).Children(func() {
-			ui.DynamicOn(seeing(func() timingKey {
+			ui.DynamicOn(derive(func() timingKey {
 				f := a.flows[0]
 				return timingKey{at: f.timing, wait: f.wait, download: f.download}
 			}).Get, func(timingKey) { a.timingView(a.flows[0]) })
@@ -297,6 +297,33 @@ func waitInspection(t *testing.T, tt *ui.Tester, ready func() bool) {
 	step(tt)
 }
 
+func TestInspectorCompletionWithoutWorkspace(t *testing.T) {
+	var job bodyInspection
+	var shown string
+	posted := make(chan struct{})
+	tt := ui.NewTester(func() {
+		c := ui.Current()
+		state := inspectProgress(&job)
+		ui.Watch(state.Get, func(_, _ uint64) {
+			if job.result != nil {
+				shown = job.result.Buffer.String()
+			}
+		})
+		job.start(func(apply func()) {
+			c.Post(apply)
+			close(posted)
+		}, func(context.Context) inspectionResult {
+			return inspectionResult{text: "complete"}
+		})
+	}, 320, 200)
+	defer tt.Close()
+	awaitChan(t, posted, "inspection did not post its result")
+	tt.Frame()
+	if shown != "complete" {
+		t.Fatalf("standalone inspection showed %q", shown)
+	}
+}
+
 func TestInspectorJSONQueryReadsCompleteSideAndKeepsSource(t *testing.T) {
 	for _, side := range []string{"Request", "Response", "Sent"} {
 		t.Run(side, func(t *testing.T) {
@@ -392,7 +419,7 @@ func TestInspectorJSONQueryErrorsCancellationAndNewSource(t *testing.T) {
 	// a loaded runner can take longer than that to find and click Cancel, so
 	// the answer would remove the button first. Start a job that waits for
 	// its context instead: Cancel is then the only thing that can end it.
-	a.jsonQuery.job.start(a.invalidate, func(ctx context.Context) inspectionResult {
+	a.jsonQuery.job.start(testWindows[tt].Post, func(ctx context.Context) inspectionResult {
 		<-ctx.Done()
 		return inspectionResult{err: ctx.Err()}
 	})

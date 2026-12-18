@@ -12,19 +12,13 @@ import (
 // Keep broad subscriptions at the remaining plain-field boundaries. In
 // particular, one direct read in a cell fans out across the entire viewport.
 func TestWorkspaceSubscriptions(t *testing.T) {
-	remaining := map[string]int{
-		"windowContent": 1, "trafficTableAt": 1,
-		"inspectProgress": 1, "jsonQueryModal": 1,
-		"setupGuide": 1, "guideBanner": 1, "diagnosticsView": 1,
-		"rulesPage": 3, "settingsSearchResults": 1, "diffWorkspaceView": 1,
-	}
 	paths, err := filepath.Glob("../app/*.go")
 	if err != nil {
 		t.Fatal(err)
 	}
 	files := token.NewFileSet()
 	for _, path := range paths {
-		if strings.HasSuffix(path, "_test.go") || filepath.Base(path) == "model_clock.go" {
+		if strings.HasSuffix(path, "_test.go") {
 			continue
 		}
 		file, err := parser.ParseFile(files, path, nil, parser.SkipObjectResolution)
@@ -43,14 +37,11 @@ func TestWorkspaceSubscriptions(t *testing.T) {
 					if n.Sel.Name != "revision" || astName(n.X) != "updates" && astName(n.X) != "currentUpdates" {
 						continue
 					}
-					remaining[name]--
-					if remaining[name] < 0 {
-						t.Errorf("%s: %s should subscribe to its own inputs", files.Position(n.Pos()), name)
-					}
+					t.Errorf("%s: %s should subscribe to its own inputs", files.Position(n.Pos()), name)
 				case *ast.CallExpr:
 					if name == "captureCell" || name == "subscribeProblems" || name == "exampleEditorBody" {
 						switch astName(n.Fun) {
-						case "see", "seeing", "bound", "invalidate":
+						case "derive", "bindField", "observeField", "observeValue", "invalidate", "projection", "onModelChange", "collectionValues":
 							t.Errorf("%s: keep %s independent of workspace refresh", files.Position(n.Pos()), name)
 						}
 					}

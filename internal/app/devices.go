@@ -196,7 +196,7 @@ func (a *app) deviceAskWaiting() bool {
 // as does the timeout in askDevice.
 func (a *app) deviceAskModal(t *ui.Theme) {
 	// A new request makes a new question; the one it replaces is answered.
-	ui.DynamicOn(seeing(func() *deviceAskRequest {
+	ui.DynamicOn(derive(func() *deviceAskRequest {
 		a.deviceAskMu.Lock()
 		defer a.deviceAskMu.Unlock()
 		return a.deviceAskPending
@@ -241,12 +241,12 @@ func (a *app) deviceAskModal(t *ui.Theme) {
 func (a *app) devicesModal(t *ui.Theme) {
 	c := ui.Current()
 	d := &a.deviceUI
-	open := bound(&d.open)
+	open := bindField(&d.open)
 	// The setup form and the running listener are two different dialogs:
 	// starting or stopping device access remakes that side, and nothing
 	// inside a field is remade while it is typed in.
-	connected := seeing(func() bool { return d.gateway != nil })
-	platform := seeing(func() int { return d.platform })
+	connected := observeValue(func() bool { return d.gateway != nil })
+	platform := observeField(&d.platform)
 	uikit.Modal(open, locales.ConnectADevice2(), func() {
 		size := c.Size()
 		uikit.DialogColumn(uikit.DialogLarge).Style(s.Height(func() float32 { return min(510, size.Get().Height-80) })).Children(func() {
@@ -283,16 +283,16 @@ func (a *app) devicesModal(t *ui.Theme) {
 						uikit.Meta(locales.PublicCertificateOnlyTheSigning())
 						ui.Divider()
 						uikit.Body(locales.AllowedSources()).Style(s.FontWeight(s.Weight(500)))
-						uikit.Hint(see(func() string { return d.allowed })).Style(s.Font(uikit.FontMono))
+						uikit.Hint(observeField(&d.allowed).Get).Style(s.Font(uikit.FontMono))
 						uikit.Meta(locales.DisableAccessBeforeChangingThe())
 					}, func() {
 						uikit.Body(locales.N1ChooseANetworkAddress()).Style(s.FontWeight(s.Weight(500)))
 						ui.Form(func() {
 							ui.Field(locales.Address(), func() {
-								uikit.Select(bound(&d.ip), d.ips).Label(locales.DeviceFacingAddress())
+								uikit.Select(bindField(&d.ip), d.ips).Label(locales.DeviceFacingAddress())
 							})
 							ui.Field(locales.Port(), func() {
-								uikit.Input(bound(&d.port)).Placeholder("7891").Label(locales.LanProxyPort()).Style(s.Width(82))
+								uikit.Input(bindField(&d.port)).Placeholder("7891").Label(locales.LanProxyPort()).Style(s.Width(82))
 							})
 						})
 						if len(d.ips) == 0 {
@@ -303,16 +303,16 @@ func (a *app) devicesModal(t *ui.Theme) {
 						}
 						uikit.Meta(locales.ProxyPortAboveTheCertificate())
 						uikit.Body(locales.N2AllowYourDeviceS()).Style(s.FontWeight(s.Weight(500)))
-						uikit.TextArea(bound(&d.allowed), locales.AllowedDeviceAddresses()).Placeholder("192.168.1.42\nOne IP or CIDR per line").
+						uikit.TextArea(bindField(&d.allowed), locales.AllowedDeviceAddresses()).Placeholder("192.168.1.42\nOne IP or CIDR per line").
 							Style(s.Height(74), s.Font(uikit.FontMono), s.Radius(uikit.RadiusControl))
 						uikit.Meta(locales.FindItInTheDevice())
-						uikit.Checkbox(bound(&d.consent), locales.TrustNetworkAndDevices())
-						uikit.Checkbox(bound(&d.askUnknown), locales.AskWhenUnknownDevice())
+						uikit.Checkbox(bindField(&d.consent), locales.TrustNetworkAndDevices())
+						uikit.Checkbox(bindField(&d.askUnknown), locales.AskWhenUnknownDevice())
 						uikit.Meta(locales.AskUnknownDeviceHint())
 					})
 				})
 				ui.Column().Style(s.Basis(s.Percent(56)), s.Grow(1), s.MinWidth(0), s.Gap(t.Space(uikit.SpaceL))).Children(func() {
-					uikit.Tabs(bound(&d.platform), "Device platform", locales.Ios(), locales.Android())
+					uikit.Tabs(bindField(&d.platform), "Device platform", locales.Ios(), locales.Android())
 					ui.ScrollView().Style(s.Grow(1), s.MinHeight(0), s.Gap(t.Space(uikit.SpaceM)), s.Padding(0, t.Space(uikit.SpaceM), 0, 0)).Children(func() {
 						ui.DynamicOn(platform.Get, func(platform int) {
 							switch platform {
@@ -336,8 +336,8 @@ func (a *app) devicesModal(t *ui.Theme) {
 					}))
 				})
 			})
-			ui.Show(seeing(func() bool { return d.problem != "" }), func() {
-				uikit.Callout(uikit.CalloutDanger, see(func() string { return d.problem }), nil)
+			ui.Show(observeValue(func() bool { return d.problem != "" }), func() {
+				uikit.Callout(uikit.CalloutDanger, observeField(&d.problem).Get, nil)
 			})
 			uikit.DialogFooter().Children(func() {
 				ui.Show(connected, func() {
@@ -361,7 +361,7 @@ func (a *app) devicesModal(t *ui.Theme) {
 					uikit.SecondaryButton(locales.DisableDeviceAccess()).OnClick(act(a.disableDevices))
 				}, func() {
 					uikit.PrimaryButton(locales.EnableDeviceAccess()).
-						Disabled(see(func() bool { return a.srv == nil || !d.consent || d.ip == "" || strings.TrimSpace(d.allowed) == "" })).
+						Disabled(derive(func() bool { return a.srv == nil || !d.consent || d.ip == "" || strings.TrimSpace(d.allowed) == "" }).Get).
 						OnClick(act(a.enableDevices))
 				})
 			})

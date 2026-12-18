@@ -681,13 +681,13 @@ func severityGlyph(severity markers.Severity, t *ui.Theme) (*ui.SVG, s.Color) {
 // severity filter sit in the panel's tab row, so the list owns the panel's
 // whole height.
 func (a *app) problemsView(t *ui.Theme) {
-	sources := ui.NewMemoFunc(see(a.problemSources), slices.Equal[[]problemSource])
-	selection := seeing(func() int { return a.problems.selection })
+	sources := projection(a.problemSources, slices.Equal[[]problemSource])
+	selection := observeValue(func() int { return a.problems.selection })
 	groups := ui.NewMemoFunc(func() []problemGroup {
 		return problemGroups(sources.Get(), selection.Get())
 	}, func(x, y []problemGroup) bool { return reflect.DeepEqual(x, y) })
 	ui.ScrollView().TrackScroll(bodyScrollState(&a.bottom.scroll[bottomProblems])).Style(s.Grow(1), s.Width(s.Fill), s.MinHeight(0)).Children(func() {
-		ui.DynamicOn(see(func() string {
+		ui.DynamicOn(derive(func() string {
 			if len(groups.Get()) != 0 {
 				return ""
 			}
@@ -695,15 +695,17 @@ func (a *app) problemsView(t *ui.Theme) {
 				return locales.NoMatchingProblems()
 			}
 			return locales.NoProblems()
-		}), func(message string) {
-			if message == "" {
-				return
-			}
-			ui.Column().Style(s.Gap(t.Space(uikit.SpaceXS)), s.Padding(t.Space(uikit.SpaceM), t.Space(uikit.SpaceL))).Children(func() {
-				uikit.Body(message)
-				uikit.Hint(locales.NoProblemsHint())
+		}).Get,
+
+			func(message string) {
+				if message == "" {
+					return
+				}
+				ui.Column().Style(s.Gap(t.Space(uikit.SpaceXS)), s.Padding(t.Space(uikit.SpaceM), t.Space(uikit.SpaceL))).Children(func() {
+					uikit.Body(message)
+					uikit.Hint(locales.NoProblemsHint())
+				})
 			})
-		})
 		ui.For(groups, func(g problemGroup) string { return g.label }, func(g problemGroup) {
 			label, open, i := g.label, g.open, g.start
 			if i > 0 {
@@ -780,7 +782,7 @@ func (a *app) problemCount() int {
 // row's end: the filter field, the severity menu and its dot while a
 // severity is hidden. Closing the panel is the row's shared action.
 func (a *app) problemsPanelActions(t *ui.Theme) {
-	field, input := uikit.PaneSearchFieldInput(bound(&a.problems.query), locales.FilterProblems(), locales.FilterProblems(), false)
+	field, input := uikit.PaneSearchFieldInput(bindField(&a.problems.query), locales.FilterProblems(), locales.FilterProblems(), false)
 	field.Style(s.Width(uikit.WidthFieldWide), s.Shrink(1), s.MinWidth(uikit.WidthNarrow))
 	input.Ref(&a.problems.filter)
 	if a.problems.focusNext {
@@ -789,7 +791,7 @@ func (a *app) problemsPanelActions(t *ui.Theme) {
 	}
 	input.OnShortcut(0, ui.KeyEscape, act(func() { a.problems.query = "" }))
 	field.Children(func() {
-		ui.Show(seeing(func() bool { return a.problems.query != "" }), func() {
+		ui.Show(observeValue(func() bool { return a.problems.query != "" }), func() {
 			uikit.RowIconButton(locales.Clear(), locales.Clear(), closeIcon).OnClick(act(func() {
 				a.problems.query = ""
 				a.problems.filter.Focus()
@@ -798,7 +800,7 @@ func (a *app) problemsPanelActions(t *ui.Theme) {
 	})
 	// The dot says a severity is hidden; the menu toggles them, so both the
 	// dot and the menu's checks follow the flags.
-	ui.DynamicOn(see(func() bool { return slices.Contains(a.problems.show[:], false) }), func(hidden bool) {
+	ui.DynamicOn(derive(func() bool { return slices.Contains(a.problems.show[:], false) }).Get, func(hidden bool) {
 		filter := uikit.IconButton(locales.FilterProblemsBySeverity(), locales.FilterProblemsBySeverity(), filterIcon)
 		uikit.PopoverMenuButton(filter, func(m *ui.Menu) {
 			for i, severity := range problemSeverities {

@@ -18,8 +18,8 @@ import (
 // to leave that byte alone when Apply runs.
 func (a *app) renameModal(t *ui.Theme) {
 	s := &a.variableRename
-	uikit.Modal(bound(&s.open), locales.RenameVariable(), func() {
-		ui.Show(see(func() bool { return s.preview }), func() {
+	uikit.Modal(bindField(&s.open), locales.RenameVariable(), func() {
+		ui.Show(observeField(&s.preview).Get, func() {
 			a.bulkPreviewDialog(t, &s.bulkPreviewState, locales.RenameVariable(),
 				locales.RenameVariableIn(s.target.Name, s.target.Scope.label()),
 				func() {
@@ -43,10 +43,10 @@ func (a *app) renameModal(t *ui.Theme) {
 		}, func() {
 			uikit.DialogColumn(uikit.DialogSmall).Children(func() {
 				uikit.DialogTitle(locales.RenameVariable())
-				uikit.Meta(see(func() string { return locales.RenameVariableIn(s.target.Name, s.target.Scope.label()) }))
+				uikit.Meta(derive(func() string { return locales.RenameVariableIn(s.target.Name, s.target.Scope.label()) }).Get)
 				ui.Form(func() {
-					uikit.FormRow(locales.NewVariableName(), "", see(func() string { return s.problem }), func() {
-						uikit.Input(bound(&s.input)).Label(locales.NewVariableName()).Style(style.Width(style.Fill))
+					uikit.FormRow(locales.NewVariableName(), "", observeField(&s.problem).Get, func() {
+						uikit.Input(bindField(&s.input)).Label(locales.NewVariableName()).Style(style.Width(style.Fill))
 					})
 				})
 				uikit.Hint(locales.VariableScopeExplanation())
@@ -65,7 +65,7 @@ func (a *app) referencesModal(t *ui.Theme) {
 	c := ui.Current()
 	s := &a.variableRefs
 	height := c.Size()
-	uikit.Modal(bound(&s.open), locales.FindAllReferences(), func() {
+	uikit.Modal(bindField(&s.open), locales.FindAllReferences(), func() {
 		uikit.DialogColumn(uikit.DialogLarge).Style(style.Height(func() float32 { return min(620, height.Get().Height-80) })).Children(func() {
 			uikit.DialogTitle(locales.FindAllReferences())
 			uikit.Meta(locales.ReferencesOf(s.target.Name, s.target.Scope.label()))
@@ -84,7 +84,7 @@ func (a *app) referencesModal(t *ui.Theme) {
 					if m.Resource != resource {
 						resource, field = m.Resource, ""
 						ui.Row().Key("ref-resource-"+resource).Style(style.Height(uikit.HeightRow), style.Width(style.Fill), style.Align(style.Center)).Children(func() {
-							uikit.BodyStrong(see(func() string { return resource })).Style(style.Grow(1), style.MinWidth(0), style.SingleLine(true))
+							uikit.BodyStrong(observeValue(func() string { return resource }).Get).Style(style.Grow(1), style.MinWidth(0), style.SingleLine(true))
 						})
 					}
 					if m.Field != field {
@@ -107,7 +107,7 @@ func (a *app) variableReferenceRow(t *ui.Theme, i int, m variableMatch) {
 	open := func() { a.openVariableMatch(m) }
 	row := ui.Row().Key(fmt.Sprintf("variable-reference-%d", i)).Style(style.Height(uikit.HeightRow), style.Width(style.Fill), style.Gap(t.Space(uikit.SpaceM)), style.Padding(0, t.Space(uikit.SpaceM)), style.Align(style.Center),
 		style.Hover(style.Background(t.SurfaceHover)),
-		style.When(see(func() bool { return i == a.variableRefs.current }), style.Background(t.SurfaceHover))).Role(ui.RoleButton)
+		style.When(observeValue(func() bool { return i == a.variableRefs.current }).Get, style.Background(t.SurfaceHover))).Role(ui.RoleButton)
 	row.OnClick(act(open))
 	row.Children(func() {
 		ui.Row().Style(style.Width(40), style.NoShrink(true), style.Justify(style.End)).Children(func() {

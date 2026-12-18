@@ -209,20 +209,20 @@ func (a *app) apiView(t *ui.Theme) {
 	}
 	ui.Column().Key(d.spec.ID).Style(s.Grow(1), s.Width(s.Fill), s.MinHeight(0)).Children(func() {
 		ui.Row().Style(s.Height(uikit.HeightTabs), s.Padding(0, t.Space(uikit.SpaceL)), s.Gap(t.Space(uikit.SpaceM)), s.Align(s.Center)).Children(func() {
-			uikit.Body(see(func() string { return d.title() })).Style(s.FontWeight(500), s.Grow(1), s.MinWidth(0), s.SingleLine(true))
+			uikit.Body(derive(func() string { return d.title() }).Get).Style(s.FontWeight(500), s.Grow(1), s.MinWidth(0), s.SingleLine(true))
 			uikit.SecondaryButton(locales.Validate()).OnClick(act(func() { d.validate() }))
 			if d.spec.Collection != "" {
 				uikit.SecondaryButton(locales.Sync()).OnClick(act(func() { a.openAPISync(d) }))
 			}
 			uikit.SecondaryButton(locales.Export()).Label(locales.ExportOpenapi()).
-				Disabled(see(func() bool { _, valid := state(); return !valid })).
+				Disabled(derive(func() bool { _, valid := state(); return !valid }).Get).
 				OnClick(act(func() { a.exportOpenAPI(d) }))
 			uikit.SecondaryButton(locales.CreateCollection2()).Label(locales.CreateCollectionFromOpenapi()).
-				Disabled(see(func() bool { _, valid := state(); return !valid })).
+				Disabled(derive(func() bool { _, valid := state(); return !valid }).Get).
 				OnClick(act(func() { a.importOpenAPICollection(d.parsed, d.title(), nil, "") }))
 			// On the endpoint reader the one primary action is opening the
 			// operation as a request. Saving belongs to the source tabs.
-			ui.DynamicOn(seeing(func() int { return d.tab }).Get, func(tab int) {
+			ui.DynamicOn(observeField(&d.tab).Get, func(tab int) {
 				if tab == 0 {
 					uikit.SecondaryButton(locales.SaveApi()).OnClick(act(func() { a.saveAPI(d) }))
 					return
@@ -230,7 +230,7 @@ func (a *app) apiView(t *ui.Theme) {
 				uikit.PrimaryButton(locales.SaveApi()).OnClick(act(func() { a.saveAPI(d) }))
 			})
 		})
-		uikit.Caption(see(func() string {
+		uikit.Caption(derive(func() string {
 			current, valid := state()
 			status := locales.UnvalidatedChangesValidateBeforeUsing()
 			if current && d.problem != "" {
@@ -246,7 +246,7 @@ func (a *app) apiView(t *ui.Theme) {
 				}
 			}
 			return status
-		})).Style(s.FontFeatures("tnum"), s.Dynamic(func() s.Attr {
+		}).Get).Style(s.FontFeatures("tnum"), s.Dynamic(func() s.Attr {
 			current, valid := state()
 			switch {
 			case current && d.problem != "":
@@ -259,18 +259,18 @@ func (a *app) apiView(t *ui.Theme) {
 		if d.spec.Fingerprint != "" {
 			ui.Row().Style(s.Padding(t.Space(uikit.SpaceM), t.Space(uikit.SpaceL)), s.Gap(t.Space(uikit.SpaceM)),
 				s.Align(s.Center), s.BorderWidth(1, 0, 1, 0), s.BorderColor(t.Border)).Children(func() {
-				uikit.Meta(see(func() string {
+				uikit.Meta(derive(func() string {
 					if d.spec.Fingerprint != collectionFingerprint(collectionRequests(a.requests, d.spec.Collection)) {
 						return locales.ApiSourceChanged()
 					}
 					return locales.ApiDraftSource(cmp.Or(d.spec.Collection, locales.Saved()))
-				})).Style(s.Grow(1))
+				}).Get).Style(s.Grow(1))
 				uikit.SecondaryButton(locales.GenerateNewDraft()).OnClick(act(func() { a.generateAPI(d.spec.Collection) }))
 			})
 		}
 		ui.Row().Style(s.Height(uikit.HeightTabs), s.Padding(0, t.Space(uikit.SpaceXS)), s.Align(s.Center),
 			s.BorderWidth(0, 0, 1, 0), s.BorderColor(t.Border)).Children(func() {
-			uikit.Tabs(bound(&d.tab), "API", locales.Endpoints(), locales.Openapi(), locales.ReviewNotes())
+			uikit.Tabs(bindField(&d.tab), "API", locales.Endpoints(), locales.Openapi(), locales.ReviewNotes())
 		})
 		// Each tab is its own page, made as the tab changes or as a
 		// validation replaces the contract the reader shows.
@@ -278,7 +278,7 @@ func (a *app) apiView(t *ui.Theme) {
 			tab    int
 			parsed *openapi3.T
 		}
-		ui.DynamicOn(seeing(func() apiPageKey { return apiPageKey{d.tab, d.parsed} }).Get, func(key apiPageKey) {
+		ui.DynamicOn(observeValue(func() apiPageKey { return apiPageKey{d.tab, d.parsed} }).Get, func(key apiPageKey) {
 			switch key.tab {
 			case 0:
 				_, valid := state()
@@ -323,14 +323,13 @@ func (a *app) apiEndpoints(t *ui.Theme, d *apiDocument) {
 	}
 	ui.Row().Style(s.Grow(1), s.Align(s.Stretch)).Children(func() {
 		ui.ScrollView().Style(s.Width(210), s.Height(s.Fill), s.Padding(t.Space(uikit.SpaceM)), s.Background(uikit.Colors(t).Window)).Children(func() {
-			uikit.SidebarList("api-endpoints", locales.Endpoints(), bound(&d.endpoint), func(id string) {
+			uikit.SidebarList("api-endpoints", locales.Endpoints(), bindField(&d.endpoint), func(id string) {
 				d.endpoint = id
 				changed()
 			}, func() {
 				for _, endpoint := range endpoints {
 					label := endpoint.method + " " + endpoint.path
-					uikit.SidebarItem(label, nil, endpoint.path, see(func() bool { return d.endpoint == label }),
-						see(func() bool { return !a.windowBehind })).Label(locales.EndpointLabelNamed(label)).Children(func() {
+					uikit.SidebarItem(label, nil, endpoint.path, observeValue(func() bool { return d.endpoint == label }).Get, observeValue(func() bool { return !a.windowBehind }).Get).Label(locales.EndpointLabelNamed(label)).Children(func() {
 						method := uikit.DataMeta(endpoint.method).Style(s.SingleLine(true), s.Width(48))
 						if d.endpoint != label {
 							method.Style(s.TextColor(uikit.MethodColor(endpoint.method, t)))
@@ -341,7 +340,7 @@ func (a *app) apiEndpoints(t *ui.Theme, d *apiDocument) {
 		})
 		ui.Divider()
 		// The chosen endpoint's page follows the list's choice.
-		ui.DynamicOn(seeing(func() string { return d.endpoint }).Get, func(chosen string) {
+		ui.DynamicOn(observeField(&d.endpoint).Get, func(chosen string) {
 			selected := 0
 			for i, endpoint := range endpoints {
 				if endpoint.method+" "+endpoint.path == chosen {
@@ -359,8 +358,8 @@ func (a *app) apiEndpoints(t *ui.Theme, d *apiDocument) {
 				if summary := cmp.Or(endpoint.op.Summary, endpoint.op.OperationID); summary != "" && summary != endpoint.method+" "+endpoint.path {
 					uikit.Body(summary)
 				}
-				uikit.SubTabs(bound(&d.detailTab), "API endpoint", locales.Overview(), locales.Raw())
-				ui.DynamicOn(seeing(func() int { return d.detailTab }).Get, func(tab int) {
+				uikit.SubTabs(bindField(&d.detailTab), "API endpoint", locales.Overview(), locales.Raw())
+				ui.DynamicOn(observeField(&d.detailTab).Get, func(tab int) {
 					if tab == 1 {
 						a.apiRawOperation(d, endpoint)
 						return
@@ -663,12 +662,12 @@ func (a *app) openAPIGeneration() {
 }
 
 func (a *app) apiGenerationModal(t *ui.Theme) {
-	uikit.Modal(bound(&a.apiGenerateOpen), locales.GenerateOpenapiDraft(), func() {
+	uikit.Modal(bindField(&a.apiGenerateOpen), locales.GenerateOpenapiDraft(), func() {
 		uikit.DialogColumn(uikit.DialogMedium).Children(func() {
 			uikit.DialogTitle(locales.GenerateOpenapiDraft())
 			ui.ScrollView().Style(s.MinHeight(0), s.Shrink(1), s.Gap(t.Space(uikit.SpaceXL))).Children(func() {
 				uikit.Hint(locales.ChooseASavedCollectionUnsaved())
-				uikit.MenuSelect(see(func() string { return cmp.Or(a.apiCollection, locales.SavedUngrouped()) }), func(m *ui.Menu) {
+				uikit.MenuSelect(derive(func() string { return cmp.Or(a.apiCollection, locales.SavedUngrouped()) }).Get, func(m *ui.Menu) {
 					for _, name := range slices.Sorted(maps.Keys(groupRequests(a.requests))) {
 						m.Item(cmp.Or(name, locales.SavedUngrouped())).Checked(name == a.apiCollection).
 							OnClick(act(func() { a.apiCollection = name }))

@@ -19,12 +19,12 @@ func logLevelHint() string {
 // reachable without opening Settings.
 func (a *app) logLevelModal() {
 	title := locales.SetLogLevel()
-	open := bound(&a.logLevelPickerOpen)
+	open := bindField(&a.logLevelPickerOpen)
 	uikit.Modal(open, title, func() {
 		uikit.DialogColumn(uikit.DialogSmall).Children(func() {
 			uikit.DialogTitle(title)
 			uikit.Hint(logLevelHint())
-			selected := bound(&a.logLevelPicker)
+			selected := bindField(&a.logLevelPicker)
 			uikit.SelectLabels(selected, applog.LevelNames(), logLevelLabel).
 				Label(locales.LogLevel()).Style(s.Width(s.Fill)).Disabled(applog.FlagLevelOverridden())
 			uikit.DialogFooter().Children(func() {

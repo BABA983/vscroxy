@@ -27,12 +27,12 @@ func TestRequestSplitDragKeepsLayoutUntilRelease(t *testing.T) {
 				p.X = 1660 - a.rightSidebar.width
 			}
 			tt.Press(p, 0)
-			rev := a.updates.revision.Peek()
+			rev := a.builds
 			for range 5 {
 				p.X += dx / 5
 				tt.MoveTo(p)
 				tt.Frame()
-				if !pane.Valid() || a.updates.revision.Peek() != rev || !a.workbench.resizing.Peek() {
+				if !pane.Valid() || a.builds != rev || !a.workbench.resizing.Peek() {
 					t.Fatal("drag lost its pane or published an intermediate layout")
 				}
 			}
@@ -41,7 +41,7 @@ func TestRequestSplitDragKeepsLayoutUntilRelease(t *testing.T) {
 			}
 			tt.Release(p)
 			tt.Frame()
-			if a.workbench.resizing.Peek() || a.updates.revision.Peek() == rev {
+			if a.workbench.resizing.Peek() || a.builds == rev {
 				t.Fatal("release did not publish the new layout")
 			}
 		})
@@ -74,12 +74,12 @@ func TestPanelLayoutBottomJunction(t *testing.T) {
 			drag := func(p ui.Point) ui.Point {
 				tt.MoveTo(p)
 				tt.Press(p, 0)
-				rev := a.updates.revision.Peek()
+				rev := a.builds
 				p.X += 62
 				p.Y -= 41
 				tt.MoveTo(p)
 				tt.Frame()
-				if a.updates.revision.Peek() != rev {
+				if a.builds != rev {
 					t.Fatal("moving the bottom edge invalidated the workspace")
 				}
 				return p

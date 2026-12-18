@@ -91,7 +91,7 @@ func (a *app) ruleDisabled(i int) bool {
 // rule as the model changes.
 func (a *app) ruleSwitch(i int, label string) ui.Element {
 	on := ui.NewSignal(!a.ruleDisabled(i))
-	ui.Watch(see(func() bool { return !a.ruleDisabled(i) }), func(v, _ bool) { on.Set(v) })
+	ui.Watch(derive(func() bool { return !a.ruleDisabled(i) }).Get, func(v, _ bool) { on.Set(v) })
 	return uikit.Switch(on).Label(label).OnChange(act(func() { a.switchRule(i, on.Peek()) }))
 }
 
@@ -99,7 +99,7 @@ func (a *app) ruleSwitch(i int, label string) ui.Element {
 // switched off again, following the active scenario as the model changes.
 func (a *app) scenarioSwitch(name, label string) ui.Element {
 	on := ui.NewSignal(a.scenarioActive(name))
-	ui.Watch(see(func() bool { return a.scenarioActive(name) }), func(v, _ bool) { on.Set(v) })
+	ui.Watch(derive(func() bool { return a.scenarioActive(name) }).Get, func(v, _ bool) { on.Set(v) })
 	return uikit.Switch(on).Label(label).OnChange(act(func() {
 		if on.Peek() {
 			a.selectRuleScenario(name)
@@ -203,14 +203,14 @@ func (a *app) scenariosPage(t *ui.Theme, top float32, active bool) {
 	ui.Column().Style(style.Width(268), style.MinHeight(0), style.Padding(top, t.Space(uikit.SpaceL), t.Space(uikit.SpaceL), t.Space(uikit.SpaceL)), style.Gap(t.Space(uikit.SpaceM))).Children(func() {
 		uikit.Heading(locales.Scenarios())
 		uikit.Meta(locales.OneAtATimeIts())
-		choice := bound(&s.choice)
-		uikit.DataList(see(a.scenarioNames), func(name string) string { return name }, func(name string, row ui.ListRow) {
+		choice := bindField(&s.choice)
+		uikit.DataList(collectionValues(a.scenarioNames), func(name string) string { return name }, func(name string, row ui.ListRow) {
 			a.scenarioRow(t, name)
 		}).Select(choice).Label(locales.Scenarios()).Style(style.Grow(1), style.MinHeight(0))
 	})
 	ui.Divider()
 	ui.Column().Style(style.Grow(1), style.MinWidth(0), style.MinHeight(0), style.Padding(top, t.Space(uikit.SpaceXL), t.Space(uikit.SpaceL), t.Space(uikit.SpaceXL)), style.Gap(t.Space(uikit.SpaceL))).Children(func() {
-		ui.DynamicOn(seeing(func() string { return s.choice }).Get, func(name string) {
+		ui.DynamicOn(observeField(&s.choice).Get, func(name string) {
 			if name == "" {
 				uikit.EmptyState(locales.NoScenarios(), locales.AScenarioIsRulesSwitched(), func() {
 					uikit.PrimaryButton(locales.OpenRules()).OnClick(act(func() { a.openRules() }))
@@ -220,7 +220,7 @@ func (a *app) scenariosPage(t *ui.Theme, top float32, active bool) {
 			a.scenarioDetail(t, name)
 		})
 	})
-	deleting := bound(&s.deleting)
+	deleting := bindField(&s.deleting)
 	uikit.ConfirmDialog(deleting, func() uikit.ConfirmOptions {
 		return uikit.ConfirmOptions{
 			Title:         locales.DeleteScenarioTitle(),
@@ -240,8 +240,8 @@ func (a *app) scenarioRow(t *ui.Theme, name string) {
 	ui.Row().Style(style.Height(uikit.HeightTabs), style.Padding(0, t.Space(uikit.SpaceM)), style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center), style.Radius(uikit.RadiusControl)).Children(func() {
 		a.scenarioSwitch(name, locales.ScenarioActiveNamed(name))
 		uikit.Body(name).Style(style.Grow(1), style.SingleLine(true))
-		uikit.Tip(uikit.Meta(see(func() string { return fmt.Sprint(a.scenarioRuleCount(name)) })).Style(style.Font(uikit.FontMono), style.FontFeatures("tnum")),
-			see(func() string { return locales.RulesCount(a.scenarioRuleCount(name)) }))
+		uikit.Tip(uikit.Meta(derive(func() string { return fmt.Sprint(a.scenarioRuleCount(name)) }).Get).Style(style.Font(uikit.FontMono), style.FontFeatures("tnum")),
+			derive(func() string { return locales.RulesCount(a.scenarioRuleCount(name)) }).Get)
 	})
 }
 
@@ -255,7 +255,7 @@ func (a *app) scenarioDetail(t *ui.Theme, name string) {
 	// not a title that happens to accept typing.
 	uikit.FormRow(locales.ScenarioName(), "", "", func() {
 		ui.Row().Style(style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
-			typed := bound(&s.name)
+			typed := bindField(&s.name)
 			in := uikit.Input(typed)
 			uikit.Committed(in, act(func() { a.renameScenario(name, strings.TrimSpace(s.name)) }))
 			uikit.Reverted(in.Element, typed, name)
@@ -264,12 +264,12 @@ func (a *app) scenarioDetail(t *ui.Theme, name string) {
 		})
 	})
 	ui.Row().Style(style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
-		uikit.Meta(see(func() string {
+		uikit.Meta(derive(func() string {
 			if a.scenarioActive(name) {
 				return locales.ScenarioOn()
 			}
 			return locales.ScenarioOff()
-		})).Style(style.Grow(1), style.SingleLine(true))
+		}).Get).Style(style.Grow(1), style.SingleLine(true))
 		uikit.MoreMenu(locales.ScenarioActions(), func(m *ui.Menu) {
 			actionMenu(m, []action{
 				do("scenarios.rebuild", locales.RebuildFromExamples(), func() { a.scenarioFromExamples(name) }).
@@ -283,7 +283,7 @@ func (a *app) scenarioDetail(t *ui.Theme, name string) {
 	})
 	uikit.Meta(locales.RulesKeepTheirPlaceIn()).Style(style.SingleLine(true))
 	ui.ScrollView().Style(style.Grow(1), style.MinHeight(0), style.Gap(t.Space(uikit.SpaceHair))).Children(func() {
-		ui.For(see(func() []scenarioRuleRow { return a.scenarioRuleRows(name) }), func(r scenarioRuleRow) string { return r.key }, func(r scenarioRuleRow) {
+		ui.For(collectionValues(func() []scenarioRuleRow { return a.scenarioRuleRows(name) }), func(r scenarioRuleRow) string { return r.key }, func(r scenarioRuleRow) {
 			a.scenarioRuleRow(t, name, r)
 		})
 	})
@@ -297,12 +297,12 @@ func (a *app) scenarioRuleRow(t *ui.Theme, name string, row scenarioRuleRow) {
 	ui.Row().Style(
 		style.Height(uikit.HeightControl+12), style.Padding(0, t.Space(uikit.SpaceM)), style.Gap(t.Space(uikit.SpaceM)),
 		style.Align(style.Center), style.Radius(uikit.RadiusControl),
-		style.Opacity(see(func() float32 {
+		style.Opacity(derive(func() float32 {
 			if !a.scenarioActive(name) || a.ruleDisabled(row.index) {
 				return 0.6
 			}
 			return 1
-		})),
+		}).Get),
 	).Children(func() {
 		a.ruleSwitch(row.index, locales.EnableRule(row.index+1))
 		uikit.Tip(uikit.Glyph(ruleIcons[max(slices.Index(ruleTypes, r.Type), 0)]), ruleLabel(r.Type))

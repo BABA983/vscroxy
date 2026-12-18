@@ -18,7 +18,7 @@ import (
 // preview and dirty state; this maps each descriptor to the label, method and
 // icon its page shows.
 func (a *app) tabBar(t *ui.Theme) {
-	tabs := see(func() []uikit.DocumentTab {
+	tabs := collectionValues(func() []uikit.DocumentTab {
 		g := a.tabsGroup()
 		entries := g.tabs()
 		active := g.active()
@@ -86,7 +86,7 @@ func (a *app) tabBar(t *ui.Theme) {
 		}),
 		OnNew:      act(a.openCompose),
 		OnOverflow: func(anchor ui.Element) { a.openTabsPicker(t, anchor) },
-		HasHistory: see(func() bool { return a.tabsGroup().canReopen() }),
+		HasHistory: derive(func() bool { return a.tabsGroup().canReopen() }).Get,
 		TabMenu: func(i int) func(*ui.Menu) {
 			if id, ok := tabAt(i); ok {
 				return a.tabContextMenu(id)
@@ -103,7 +103,7 @@ func (a *app) tabBar(t *ui.Theme) {
 		// The environment belongs to the request being edited, so it appears
 		// with a request tab and steps aside for Live, a session or a contract.
 		Trailing: func() {
-			ui.Show(see(func() bool { return a.tabsGroup().active().kind == pageRequest }), func() {
+			ui.Show(derive(func() bool { return a.tabsGroup().active().kind == pageRequest }).Get, func() {
 				a.environmentSelect(t)
 			})
 		},
@@ -111,7 +111,7 @@ func (a *app) tabBar(t *ui.Theme) {
 	uikit.DocumentTabs(opts)
 	// The strip takes room from the list. When LIVE becomes active, a list
 	// that follows traffic scrolls to its new end, as it would after a resize.
-	ui.Watch(see(func() tabID { return a.tabsGroup().active() }), func(id, prev tabID) {
+	ui.Watch(derive(func() tabID { return a.tabsGroup().active() }).Get, func(id, prev tabID) {
 		if id == prev || id.kind != pageLive || !a.autoSelect {
 			return
 		}
@@ -133,10 +133,10 @@ func (a *app) environmentSelect(t *ui.Theme) {
 // environmentControl is the environment name itself: the select, or the way
 // to make one when none exists.
 func (a *app) environmentControl(t *ui.Theme) {
-	ui.Show(see(func() bool { return len(a.envs) > 0 }), func() {
+	ui.Show(observeValue(func() bool { return len(a.envs) > 0 }).Get, func() {
 		active := ui.NewSignal(a.activeEnv)
-		ui.Watch(see(func() string { return a.activeEnv }), func(name, _ string) { active.Set(name) })
-		open := bound(&a.envSelectOpen)
+		ui.Watch(observeField(&a.activeEnv).Get, func(name, _ string) { active.Set(name) })
+		open := bindField(&a.envSelectOpen)
 		ui.Watch(active.Get, func(name, _ string) {
 			if name == a.activeEnv {
 				return
@@ -163,7 +163,7 @@ func (a *app) environmentControl(t *ui.Theme) {
 			style.Hover(style.Background(t.Border)),
 		)
 		trigger.Children(func() {
-			uikit.Caption(see(func() string { return cmp.Or(a.activeEnv, locales.NoEnvironment()) })).
+			uikit.Caption(derive(func() string { return cmp.Or(a.activeEnv, locales.NoEnvironment()) }).Get).
 				Style(style.TextColor(t.TextMuted), style.SingleLine(true), style.MinWidth(0), style.Grow(1))
 			ui.Icon(chevronIcon).Style(style.Width(uikit.IconLarge), style.Height(uikit.IconLarge), style.TextColor(t.TextMuted))
 		})
@@ -265,11 +265,11 @@ func (a *app) openTabsPicker(t *ui.Theme, anchor ui.Element) {
 		s.state = uikit.NewQuickPickState()
 	}
 	uikit.QuickPick(anchor, uikit.QuickPickOptions{
-		Open:        bound(&s.open),
+		Open:        bindField(&s.open),
 		State:       s.state,
 		Placeholder: locales.SearchTabs(),
 		Empty:       locales.NoMatchingTabs(),
-		Groups:      see(a.tabPickGroups),
+		Groups:      collectionValues(a.tabPickGroups),
 		OnActivate: act1(func(value string) {
 			id, ok := parseTabPickID(value)
 			if !ok {

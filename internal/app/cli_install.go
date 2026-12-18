@@ -430,11 +430,11 @@ func (a *app) cliSettingsRow(t *ui.Theme) {
 	if s.missing {
 		hint = locales.CliNotInAppBundle()
 	}
-	present := seeing(func() bool { return s.installed != "" })
+	present := observeValue(func() bool { return s.installed != "" })
 	settingsCardBlock(locales.CommandLineTool(), func() ui.Element {
 		return ui.Row().Style(style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
 			// The path follows installing and removing the link.
-			uikit.Meta(see(func() string {
+			uikit.Meta(derive(func() string {
 				installed := s.installed
 				switch {
 				case installed == "":
@@ -443,11 +443,11 @@ func (a *app) cliSettingsRow(t *ui.Theme) {
 					return locales.CliInstalledByPackage(shortenHome(installed))
 				}
 				return locales.CliInstalledAt(shortenHome(installed))
-			})).Style(style.Grow(1), style.MinWidth(0), style.SingleLine(true))
+			}).Get).Style(style.Grow(1), style.MinWidth(0), style.SingleLine(true))
 			ui.DynamicOn(present.Get, func(installed bool) {
 				if !installed {
 					uikit.SecondaryButton(locales.InstallCliInPath()).
-						Disabled(see(func() bool { return s.busy || s.missing })).
+						Disabled(observeValue(func() bool { return s.busy || s.missing }).Get).
 						OnClick(act(a.startCLIInstall))
 					return
 				}
@@ -455,7 +455,7 @@ func (a *app) cliSettingsRow(t *ui.Theme) {
 					return
 				}
 				uikit.SecondaryButton(locales.UninstallCli()).
-					Disabled(see(func() bool { return s.busy })).
+					Disabled(observeField(&s.busy).Get).
 					OnClick(act(a.startCLIUninstall))
 			})
 		})
@@ -483,7 +483,7 @@ func (a *app) finishCLIOutcome(o *cliInstallOutcome) {
 // leaves the link where it is.
 func (a *app) cliInstallModal() {
 	s := &a.cliTool
-	open := bound(&s.askAdmin)
+	open := bindField(&s.askAdmin)
 	uikit.ConfirmDialog(open, func() uikit.ConfirmOptions {
 		action := locales.CliInstallAdminMessage()
 		title := locales.CliNeedsAdminTitle()

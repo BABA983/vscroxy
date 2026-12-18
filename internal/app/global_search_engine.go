@@ -200,7 +200,7 @@ func (r *globalSearchRunner) stop() {
 func (a *app) searchRunner() *globalSearchRunner {
 	s := &a.searchAll
 	if s.runner == nil {
-		s.runner = newGlobalSearchRunner(a.timerClock(), a.invalidate)
+		s.runner = newGlobalSearchRunner(a.timerClock(), func() { a.workerReady(searchReady) })
 	}
 	return s.runner
 }

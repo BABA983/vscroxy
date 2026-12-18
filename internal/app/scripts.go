@@ -619,7 +619,7 @@ func snippetMenu(st *editor.State, kind string) {
 func (a *app) scriptsPage(t *ui.Theme, top float32, active bool) {
 	// The store the page shows: the rule scripts or the addons. Switching
 	// them shows the other store's choice and editors.
-	ui.DynamicOn(seeing(func() bool { return a.addonsShown }).Get, func(addon bool) {
+	ui.DynamicOn(observeField(&a.addonsShown).Get, func(addon bool) {
 		s := a.shownScripts()
 		if !slices.Contains(s.names, s.choice) {
 			s.choice = ""
@@ -628,7 +628,7 @@ func (a *app) scriptsPage(t *ui.Theme, top float32, active bool) {
 			}
 		}
 		a.scriptLeftColumn(t, top, s)
-		deleting := bound(&s.deleting)
+		deleting := bindField(&s.deleting)
 		message := locales.DeleteScriptMessage()
 		deleteTitle := locales.DeleteScript()
 		if s.addon {
@@ -648,7 +648,7 @@ func (a *app) scriptsPage(t *ui.Theme, top float32, active bool) {
 		})
 	})
 	ui.Divider()
-	ui.DynamicOn(seeing(func() string {
+	ui.DynamicOn(derive(func() string {
 		if a.addonsShown {
 			return "a\x00" + a.addons.choice
 		}
@@ -693,9 +693,18 @@ func (a *app) scriptLeftColumn(t *ui.Theme, top float32, s *scriptStore) {
 				OnChange(act(func() { a.addonsShown = shown.Peek() == 1 }))
 		})
 		uikit.Meta(about)
-		ui.Show(see(func() bool { return s.problem != nil }), func() {
-			uikit.ErrorText(see(func() string { return s.problem.Error() })).Style(style.MaxLines(3))
-		})
+		ui.DynamicOn(observeValue(func() string {
+			if s.problem != nil {
+				return s.problem.Error()
+			}
+			return ""
+		}).Get,
+
+			func(problem string) {
+				if problem != "" {
+					uikit.ErrorText(problem).Style(style.MaxLines(3))
+				}
+			})
 		a.scriptList(t, s)
 	})
 }
@@ -729,8 +738,8 @@ func (a *app) scriptList(t *ui.Theme, s *scriptStore) {
 	if s.addon {
 		label = locales.Addons()
 	}
-	ui.DynamicOn(seeing(func() string { return scriptListKey(a, s) }).Get, func(string) {
-		uikit.DataList(see(func() []string { return s.names }), func(name string) string { return name }, func(name string, _ ui.ListRow) {
+	ui.DynamicOn(derive(func() string { return scriptListKey(a, s) }).Get, func(string) {
+		uikit.DataList(collectionValues(func() []string { return s.names }), func(name string) string { return name }, func(name string, _ ui.ListRow) {
 			ui.Row().Style(style.Height(uikit.HeightControl+12), style.Padding(0, t.Space(uikit.SpaceM)), style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center), style.Radius(uikit.RadiusControl)).Children(func() {
 				uikit.Glyph(scriptsIcon)
 				ui.Column().Style(style.Grow(1), style.MinWidth(0)).Children(func() {
@@ -747,7 +756,7 @@ func (a *app) scriptList(t *ui.Theme, s *scriptStore) {
 					uikit.Tip(uikit.Meta(fmt.Sprint(n)).Style(style.Font(uikit.FontMono), style.FontFeatures("tnum")), tip)
 				}
 			})
-		}).Select(bound(&s.choice)).Label(label).RowHeight(uikit.HeightControl+12).Style(style.Grow(1), style.MinHeight(0))
+		}).Select(bindField(&s.choice)).Label(label).RowHeight(uikit.HeightControl+12).Style(style.Grow(1), style.MinHeight(0))
 	})
 }
 
@@ -794,7 +803,7 @@ func (a *app) scriptEditor(t *ui.Theme, s *scriptStore, name string) {
 		nameLabel, actionsLabel = locales.AddonName(), locales.AddonActions()
 	}
 	ui.Row().Style(style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
-		typed := bound(&s.name)
+		typed := bindField(&s.name)
 		in := uikit.Input(typed)
 		uikit.Committed(in, act(func() { a.renameScript(s, name, strings.TrimSpace(s.name)) }))
 		uikit.Reverted(in.Element, typed, name)
@@ -848,10 +857,10 @@ func (a *app) scriptEditor(t *ui.Theme, s *scriptStore, name string) {
 		}
 		uikit.Meta(note).Style(style.Grow(1), style.SingleLine(true))
 		save := uikit.TipKeys(uikit.PrimaryButton(locales.Save()), locales.Save(), saveKeys()...)
-		save.Disabled(see(func() bool {
+		save.Disabled(derive(func() bool {
 			_, modified := a.scriptToSave()
 			return !modified
-		}))
+		}).Get)
 		save.OnClick(act(func() { a.saveScript(name) }))
 	})
 	ui.Shortcut(ui.Cmd, ui.KeyS, act(func() {
@@ -888,14 +897,14 @@ func (a *app) scriptConsole(t *ui.Theme, name string) {
 	ui.Column().Style(style.Height(150), style.Width(style.Fill), style.BorderWidth(1), style.BorderColor(uikit.P.Border), style.Radius(uikit.RadiusControl)).Children(func() {
 		ui.Row().Style(style.Height(uikit.HeightRow+4), style.Padding(0, t.Space(uikit.SpaceM)), style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
 			uikit.Label(locales.Console()).Style(style.Grow(1))
-			uikit.CompactButton(locales.Clear()).Disabled(see(func() bool { return len(lines()) == 0 })).OnClick(act(func() {
+			uikit.CompactButton(locales.Clear()).Disabled(derive(func() bool { return len(lines()) == 0 }).Get).OnClick(act(func() {
 				s.mu.Lock()
 				s.console = slices.DeleteFunc(s.console, func(l scriptLog) bool { return l.script == name })
 				s.mu.Unlock()
 			}))
 		})
 		ui.Divider()
-		ui.DynamicOn(seeing(func() string { return scriptConsoleKey(lines()) }).Get, func(string) {
+		ui.DynamicOn(derive(func() string { return scriptConsoleKey(lines()) }).Get, func(string) {
 			entries := lines()
 			ui.ScrollView().Style(style.Grow(1), style.MinHeight(0), style.Width(style.Fill), style.Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceM)), style.Gap(t.Space(uikit.SpaceXS))).Children(func() {
 				if len(entries) == 0 {

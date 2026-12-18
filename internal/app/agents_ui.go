@@ -84,7 +84,7 @@ func (a *app) agentsSettings(t *ui.Theme) {
 				// and starting or stopping it writes back.
 				on := ui.NewSignal(a.controlRunning())
 				first := true
-				ui.Watch(see(func() bool { return a.controlRunning() }), func(v, _ bool) {
+				ui.Watch(derive(func() bool { return a.controlRunning() }).Get, func(v, _ bool) {
 					if first {
 						first = false
 					}
@@ -99,9 +99,9 @@ func (a *app) agentsSettings(t *ui.Theme) {
 				return uikit.SettingsSwitch(on, locales.AllowAgentsToControl())
 			}, locales.AllowAgentsToControlHint())
 			settingsCardRow(locales.ControlStatus(), func() ui.Element {
-				return uikit.Meta(see(func() string { return a.controlStatusText() })).Style(s.SingleLine(true))
+				return uikit.Meta(derive(func() string { return a.controlStatusText() }).Get).Style(s.SingleLine(true))
 			}, "")
-			ui.Show(seeing(func() bool { return a.controlRunning() }), func() {
+			ui.Show(derive(func() bool { return a.controlRunning() }), func() {
 				uikit.SettingsCardBlock(locales.DiscoveryFile(), "", func() {
 					uikit.Tip(uikit.Mono(shortenHome(a.controlPath)).Style(s.MaxLines(2)).Selectable(), a.controlPath)
 				})
@@ -171,7 +171,7 @@ type executableKey struct {
 
 func (a *app) agentsMCPSettings(t *ui.Theme) {
 	uikit.SettingsCard(locales.McpServer(), func() {
-		ui.DynamicOn(seeing(func() executableKey {
+		ui.DynamicOn(derive(func() executableKey {
 			path, found := a.mcpExecutable()
 			return executableKey{path: path, found: found}
 		}).Get, func(key executableKey) {
@@ -198,7 +198,7 @@ func (a *app) agentsMCPSettings(t *ui.Theme) {
 			// snippet may do before choosing where it goes.
 			ui.Column().Style(s.Gap(t.Space(uikit.SpaceXS))).Children(func() {
 				uikit.Hint(locales.AgentSnippetRestartHint())
-				allowWrite := bound(&a.agents.allowWrite)
+				allowWrite := bindField(&a.agents.allowWrite)
 				ui.Watch(allowWrite.Get, func(v, _ bool) {
 					if !v && a.agents.fullAccess {
 						a.agents.fullAccess = false
@@ -207,11 +207,11 @@ func (a *app) agentsMCPSettings(t *ui.Theme) {
 				})
 				uikit.Checkbox(allowWrite, locales.AllowChanges())
 				uikit.Hint(locales.AllowChangesHint())
-				ui.Show(seeing(func() bool { return a.agents.allowWrite }), func() {
-					uikit.Checkbox(bound(&a.agents.fullAccess), locales.FullAccess())
+				ui.Show(observeValue(func() bool { return a.agents.allowWrite }), func() {
+					uikit.Checkbox(bindField(&a.agents.fullAccess), locales.FullAccess())
 					uikit.Hint(locales.FullAccessHint())
 				})
-				uikit.Checkbox(bound(&a.agents.allowSensitive), locales.AllowRawAgentData())
+				uikit.Checkbox(bindField(&a.agents.allowSensitive), locales.AllowRawAgentData())
 				uikit.Hint(locales.AllowRawAgentDataHint())
 				uikit.Hint(locales.AgentTextBodiesHint())
 			})
@@ -221,7 +221,7 @@ func (a *app) agentsMCPSettings(t *ui.Theme) {
 				client                                int
 				allowWrite, fullAccess, fullSensitive bool
 			}
-			ui.DynamicOn(seeing(func() clientKey {
+			ui.DynamicOn(observeValue(func() clientKey {
 				return clientKey{a.agents.client, a.agents.allowWrite, a.agents.fullAccess, a.agents.allowSensitive}
 			}).Get, func(client clientKey) {
 				labels := []string{locales.ClaudeCode(), locales.Codex(), locales.Cursor(), locales.Pi(), locales.OtherMcpClient()}
@@ -299,7 +299,7 @@ func (a *app) agentSkillSettings() {
 		st, ok := a.currentAgentSkill()
 		return agentSkillKey{status: st.path + "\x00" + strconv.Itoa(int(st.state)), installable: ok}
 	}
-	ui.DynamicOn(seeing(key).Get, func(k agentSkillKey) {
+	ui.DynamicOn(derive(key).Get, func(k agentSkillKey) {
 		status, installable := a.currentAgentSkill()
 		if !installable {
 			uikit.SettingsCardRow(locales.AgentSkill(), "", func() {
@@ -342,7 +342,7 @@ type agentSkillKey struct {
 func (a *app) agentsTerminalSettings(t *ui.Theme) {
 	windows := runtime.GOOS == "windows"
 	uikit.SettingsCard(locales.CaptureAgentCommands(), func() {
-		ui.DynamicOn(seeing(func() executableKey {
+		ui.DynamicOn(derive(func() executableKey {
 			path, found := a.cliExecutable()
 			return executableKey{path: path, found: found}
 		}).Get, func(key executableKey) {

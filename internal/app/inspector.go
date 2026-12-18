@@ -122,10 +122,11 @@ func (a *app) detailWith(detached bool) {
 	// than cutting the request editor off; at 100% a small window keeps the
 	// layout it always had.
 	size := a.workbench.layoutSize(col.Size())
-	scroll := seeing(func() bool {
+	scroll := derive(func() bool {
 		h := size.Get().Height
 		return c.Zoom() > 1 && h > 0 && h < inspectorDetailMinHeight
 	})
+
 	col.Children(func() {
 		ui.DynamicOn(scroll.Get, func(scroll bool) {
 			if scroll {
@@ -157,7 +158,7 @@ func (a *app) detailBody(t *ui.Theme) {
 	}
 	// Only inspect membership when the active set changes, not on every
 	// model tick while a large selection is open.
-	selection := seeing(func() *ui.Set[int] { return a.chosen })
+	selection := observeValue(func() *ui.Set[int] { return a.chosen })
 	multi := ui.NewMemo(func() string {
 		set := selection.Get()
 		if set.Len() < 2 {
@@ -167,9 +168,8 @@ func (a *app) detailBody(t *ui.Theme) {
 		slices.Sort(ids)
 		return fmt.Sprint(ids)
 	})
-	shape := seeing(func() detailShape {
-		// A session replacement can clear the choice and reuse the same flow
-		// ID. Keep zero distinct from one so the old readers are disposed.
+	shape := derive(func() detailShape {
+
 		shape := detailShape{chosen: a.chosen.Len(), multi: multi.Get(), pane: a.inspect.pane}
 		if f, ok := a.current(); ok {
 			shape.ok, shape.flow, shape.connect = true, f.id, f.kind == "connect"
@@ -177,6 +177,7 @@ func (a *app) detailBody(t *ui.Theme) {
 		}
 		return shape
 	})
+
 	ui.DynamicOn(shape.Get, func(shape detailShape) {
 		// One chosen row is the ordinary case and reads through current();
 		// only a real multi-selection needs the scan of the whole table.
@@ -207,7 +208,7 @@ func (a *app) detailBody(t *ui.Theme) {
 			bar = a.captureBarLayout(t, f)
 			ui.DynamicOn(bar.Get, func(layout captureBar) { a.capturedHeader(t, f, nil, layout) })
 		} else {
-			ui.DynamicOn(seeing(func() *requestDocument { return a.flowDrafts[f.id] }).Get, func(*requestDocument) {
+			ui.DynamicOn(derive(func() *requestDocument { return a.flowDrafts[f.id] }).Get, func(*requestDocument) {
 				a.capturedHeader(t, f, d, captureBar{})
 			})
 		}
@@ -243,7 +244,7 @@ func (a *app) connectDetail(t *ui.Theme, f flow) {
 	if a.tab > 1 {
 		a.tab = 0
 	}
-	tab := bound(&a.tab)
+	tab := bindField(&a.tab)
 	// One row, as every other pane header: the tunnel's name, its views, and
 	// what the exchange says on the right. Nothing here is the page's main
 	// action, so nothing wears the primary button.
@@ -285,7 +286,7 @@ func (a *app) connectDetail(t *ui.Theme, f flow) {
 			actionMenu(m, items)
 		})
 	})
-	ui.DynamicOn(seeing(func() int { return a.tab }).Get, func(tab int) {
+	ui.DynamicOn(observeField(&a.tab).Get, func(tab int) {
 		if tab == 1 {
 			a.connectionView(f)
 			return
@@ -413,9 +414,9 @@ func (a *app) exchangePanes(key string, percent *float32, reset float32, request
 	area := ui.Column().Style(s.Grow(1), s.MinHeight(0), s.Width(s.Fill))
 	size := a.workbench.layoutSize(area.Size())
 	area.Children(func() {
-		ui.DynamicOn(seeing(a.sidesStacked).Get, func(stacked bool) {
+		ui.DynamicOn(derive(a.sidesStacked).Get, func(stacked bool) {
 			if !stacked {
-				a.panelSplit(bound(percent), reset, request, response, false).Style(s.Grow(1), s.MinHeight(0)).Key(key)
+				a.panelSplit(bindField(percent), reset, request, response, false).Style(s.Grow(1), s.MinHeight(0)).Key(key)
 				return
 			}
 			ui.DynamicOn(func() bool {
@@ -424,7 +425,7 @@ func (a *app) exchangePanes(key string, percent *float32, reset float32, request
 				return h > 0 && h < requestPaneMinHeight+responsePaneMinHeight+2*uikit.HeightRow
 			}, func(compact bool) {
 				if !compact {
-					split := uikit.SplitVerticalPercent(bound(percent), request, response).Reset(reset)
+					split := uikit.SplitVerticalPercent(bindField(percent), request, response).Reset(reset)
 					split.Element.Style(s.Grow(1), s.MinHeight(0)).Key(key)
 					split.Limits(ui.SplitLimits{FirstMin: requestPaneMinHeight, SecondMin: responsePaneMinHeight})
 					return
@@ -473,11 +474,11 @@ func (a *app) requestPane(f flow) {
 	pane.Children(func() {
 		// The first frame measures the pane; a drag refits it on release.
 		key, measured := paneWidth(paneSize, estimate)
-		ui.DynamicOn(seeing(key).Get, func(int) {
+		ui.DynamicOn(derive(key).Get, func(int) {
 			width := measured()
 			// The pane follows the exchange it shows as well as its tab:
 			// another flow reads another body.
-			ui.DynamicOn(seeing(func() inspectorPaneKey {
+			ui.DynamicOn(derive(func() inspectorPaneKey {
 				return inspectorPaneKey{tab: a.inspect.tab[0], flow: f.id, mode: a.bodyMode[1], shown: shownFormat(a, 1), noWrap: a.bodyNoWrap[1]}
 			}).Get, func(pane inspectorPaneKey) {
 				tab := pane.tab
@@ -516,9 +517,9 @@ func (a *app) responsePane(f flow, bar *ui.Memo[captureBar]) {
 		// The row and its view fit the pane they are laid out in, as the
 		// request side does.
 		key, measured := paneWidth(paneSize, estimate)
-		ui.DynamicOn(seeing(key).Get, func(int) {
+		ui.DynamicOn(derive(key).Get, func(int) {
 			width := measured()
-			ui.DynamicOn(seeing(func() inspectorPaneKey {
+			ui.DynamicOn(derive(func() inspectorPaneKey {
 				return inspectorPaneKey{tab: a.inspect.tab[1], flow: f.id, mode: a.bodyMode[0], shown: shownFormat(a, 0), noWrap: a.bodyNoWrap[0],
 					resultAbove: bar != nil && bar.Get().result, hasBody: a.detailFor == f.id && a.body != ""}
 			}).Get, func(pane inspectorPaneKey) {
@@ -985,7 +986,7 @@ func protocolTabRow(selected *int, prefix string, labels []string, width float32
 	c := ui.Current()
 	t := ui.Untrack(c.Theme)
 	fit := width <= 0 || paneTabsWidth(labels, nil, nil, true)+2*t.Space(uikit.SpaceL) <= width
-	tab := bound(selected)
+	tab := bindField(selected)
 	ui.Row().Style(s.Height(uikit.HeightTabs), s.Padding(0, t.Space(uikit.SpaceL)), s.Gap(t.Space(uikit.SpaceM))).Children(func() {
 		if fit {
 			uikit.SubTabs(tab, prefix, labels...).Style(s.Grow(1))
@@ -2148,7 +2149,7 @@ func (a *app) headersSide(f flow, side int, links func(string, string, int), rea
 	}
 	// Revealing is the pane's own state: the label and the reader's values
 	// follow the eye, so the body is made again when it flips.
-	ui.DynamicOn(seeing(func() bool { return a.inspect.reveal[side] }).Get, func(shown bool) {
+	ui.DynamicOn(derive(func() bool { return a.inspect.reveal[side] }).Get, func(shown bool) {
 		ui.Column().Style(s.Width(s.Fill), s.Grow(1), s.MinHeight(0)).Children(func() {
 			row := ui.Row().Style(s.Padding(t.Space(uikit.SpaceM), t.Space(uikit.SpaceL)), s.Gap(t.Space(uikit.SpaceM)), s.Align(s.Center))
 			if reading {

@@ -59,7 +59,7 @@ func numberText(text *string, value float64) {
 func (a *app) pathEditor(d *requestDocument, t *ui.Theme) {
 	// The names come from the URL; a name added or removed makes the rows
 	// anew, while a value typed into one is bound.
-	ui.DynamicOn(see(func() string { return strings.Join(request.PathNames(d.composeURL), "\x00") }), func(string) {
+	ui.DynamicOn(derive(func() string { return strings.Join(request.PathNames(d.composeURL), "\x00") }).Get, func(string) {
 		d.pathRows = pathRowsFor(d.composeURL, d.pathRows)
 		if len(d.pathRows) == 0 {
 			return
@@ -125,7 +125,7 @@ func (a *app) paramsEditor(d *requestDocument, t *ui.Theme) {
 		refresh()
 	}
 	first := true
-	ui.Watch(see(func() string { return d.composeURL }), func(v, _ string) {
+	ui.Watch(observeField(&d.composeURL).Get, func(v, _ string) {
 		if first {
 			first = false
 			return
@@ -137,8 +137,8 @@ func (a *app) paramsEditor(d *requestDocument, t *ui.Theme) {
 		revision.Set(revision.Peek() + 1)
 		changed()
 	})
-	ui.Show(seeing(func() bool { return d.queryError != "" }), func() {
-		uikit.ErrorText(see(func() string { return d.queryError }))
+	ui.Show(observeValue(func() bool { return d.queryError != "" }), func() {
+		uikit.ErrorText(observeField(&d.queryError).Get)
 	})
 	update := func() {
 		encode := a.inheritance(d.composeCollection).InheritSettings(d.settings).EncodesURL()
@@ -165,7 +165,7 @@ func (a *app) paramsEditor(d *requestDocument, t *ui.Theme) {
 		d.composeURL = base
 		d.querySource = d.composeURL
 	}
-	ui.DynamicOn(see(revision.Get), func(int) {
+	ui.DynamicOn(derive(revision.Get).Get, func(int) {
 		if d.queryError != "" {
 			return
 		}
@@ -444,7 +444,7 @@ func (a *app) requestFieldsEditor(rows *[]request.Field, opts fieldsOptions, nou
 	}
 	paneSize := a.workbench.layoutSize(a.editorReqPane.Size())
 	type gridLayout struct{ description, contentType, compact bool }
-	layout := seeing(func() gridLayout {
+	layout := derive(func() gridLayout {
 		tableWidth := float32(0)
 		if tableSize != nil {
 			tableWidth = tableSize.Get().Width
@@ -465,6 +465,7 @@ func (a *app) requestFieldsEditor(rows *[]request.Field, opts fieldsOptions, nou
 		grid.description = opts.description && left >= uikit.WidthNarrow+cellInset
 		return grid
 	})
+
 	ui.DynamicOn(layout.Get, func(grid gridLayout) {
 		// In a tight split let text truncate before clipping the row actions.
 		keyMin, valueMin, contentTypeMin := keyMin, valueMin, contentTypeMin
@@ -477,7 +478,7 @@ func (a *app) requestFieldsEditor(rows *[]request.Field, opts fieldsOptions, nou
 		}
 		// The rows are made again when one is added or removed: a cell keeps
 		// the field it edits while the count is the same.
-		ui.DynamicOn(see(func() int { return len(*rows) }), func(int) {
+		ui.DynamicOn(observeValue(func() int { return len(*rows) }).Get, func(int) {
 			columns := []uikit.KeyValueColumn{
 				{
 					Width: uikit.HeightControl,
@@ -529,10 +530,10 @@ func (a *app) requestFieldsEditor(rows *[]request.Field, opts fieldsOptions, nou
 								edit()
 								changed()
 							})
-							field := uikit.TruncatedCell(in, see(func() string { return r.Name }), false, t.Space(uikit.GridCellPadding), style.Palette.Background)
+							field := uikit.TruncatedCell(in, observeField(&r.Name).Get, false, t.Space(uikit.GridCellPadding), style.Palette.Background)
 							cellBorder(t, cell, field, false, false)
 							if opts.header {
-								ui.DynamicOn(see(func() [2]string { return [2]string{r.Name, r.Value} }), func(pair [2]string) {
+								ui.DynamicOn(observeValue(func() [2]string { return [2]string{r.Name, r.Value} }).Get, func(pair [2]string) {
 									if headerDoc(pair[0]) != "" {
 										info := ui.Icon(lucide.Info()).Style(style.Width(uikit.IconInline), style.Height(uikit.IconInline), style.MarginEnd(t.Space(uikit.SpaceS)), style.TextColor(style.Palette.TextMuted))
 										headerContext{request: true}.tip(info, pair[0], pair[1])
@@ -578,7 +579,7 @@ func (a *app) requestFieldsEditor(rows *[]request.Field, opts fieldsOptions, nou
 									el.Ref(f)
 								}
 							}
-							in.Password(see(masked))
+							in.Password(derive(masked).Get)
 							settingWatch(sig, func(string) {
 								edit()
 								changed()
@@ -597,7 +598,7 @@ func (a *app) requestFieldsEditor(rows *[]request.Field, opts fieldsOptions, nou
 							}))
 							// A long value reads in full on hover, without the click
 							// that would move the keyboard into it.
-							value := uikit.TruncatedCell(in, see(func() string { return r.Value }), see(masked), t.Space(uikit.GridCellPadding), fill)
+							value := uikit.TruncatedCell(in, observeField(&r.Value).Get, derive(masked).Get, t.Space(uikit.GridCellPadding), fill)
 							cellBorder(t, cell, value, false, false)
 							value.Style(style.Dynamic(func() style.Attr {
 								if masked() {
@@ -620,12 +621,12 @@ func (a *app) requestFieldsEditor(rows *[]request.Field, opts fieldsOptions, nou
 							}
 							if secret {
 								reveal := uikit.RowIconButton(locales.RevealRow(noun, row-auto+1), locales.CredentialsAreMaskedByDefault(), eyeIcon).Style(style.Shrink(0))
-								reveal.Label(see(func() string {
+								reveal.Label(derive(func() string {
 									if revealed.Get() {
 										return locales.HideRow(noun, row-auto+1)
 									}
 									return locales.RevealRow(noun, row-auto+1)
-								}))
+								}).Get)
 								reveal.Style(style.Dynamic(func() style.Attr {
 									if revealed.Get() {
 										return style.TextColor(style.Palette.Accent)
@@ -677,7 +678,7 @@ func (a *app) requestFieldsEditor(rows *[]request.Field, opts fieldsOptions, nou
 								edit()
 								changed()
 							})
-							field := uikit.TruncatedCell(in, see(func() string { return r.ContentType }), false, t.Space(uikit.GridCellPadding), style.Palette.Background)
+							field := uikit.TruncatedCell(in, observeField(&r.ContentType).Get, false, t.Space(uikit.GridCellPadding), style.Palette.Background)
 							cellBorder(t, cell, field, false, false)
 							a.unicodeMarker(fmt.Sprintf("%s-content-type-hint-%d", noun, row-auto+1), r.ContentType, false)
 						})
@@ -706,7 +707,7 @@ func (a *app) requestFieldsEditor(rows *[]request.Field, opts fieldsOptions, nou
 								edit()
 								changed()
 							})
-							field := uikit.TruncatedCell(in, see(func() string { return r.Description }), false, t.Space(uikit.GridCellPadding), style.Palette.Background)
+							field := uikit.TruncatedCell(in, observeField(&r.Description).Get, false, t.Space(uikit.GridCellPadding), style.Palette.Background)
 							cellBorder(t, cell, field, false, false)
 							a.unicodeMarker(fmt.Sprintf("%s-description-hint-%d", noun, row-auto+1), r.Description, false)
 						})
@@ -761,7 +762,7 @@ func (a *app) requestFieldsEditor(rows *[]request.Field, opts fieldsOptions, nou
 // placeholderInput is a field with the variables' help and a placeholder, for
 // the screens that are not the auth form.
 func (a *app) placeholderInput(key string, value *string, placeholder, label, collection string, mono bool) ui.Element {
-	in := uikit.InputControl(bound(value)).Placeholder(placeholder)
+	in := uikit.InputControl(bindField(value)).Placeholder(placeholder)
 	if mono {
 		in.Style(style.Font(uikit.FontMono))
 	}
@@ -773,7 +774,7 @@ func (a *app) placeholderInput(key string, value *string, placeholder, label, co
 // gridField builds a table cell's input with the variables' help, and returns
 // its signal, the text input and the element the cell truncates and outlines.
 func (a *app) gridField(key string, value *string, placeholder, label, collection string, mask, mono bool, headers ...headerCompletion) (*ui.Signal[string], *ui.TextInputElement, ui.Element) {
-	sig := bound(value)
+	sig := bindField(value)
 	in := uikit.GridInput(sig).Placeholder(placeholder)
 	if mono {
 		in.Style(style.Font(uikit.FontMono))
@@ -1018,7 +1019,7 @@ func (a *app) headerEditor(d *requestDocument, t *ui.Theme) {
 		d.headerFor = d.composeHeaders
 	}
 	first := true
-	ui.Watch(see(func() string { return d.composeHeaders }), func(v, _ string) {
+	ui.Watch(observeField(&d.composeHeaders).Get, func(v, _ string) {
 		if first {
 			first = false
 			return
@@ -1034,7 +1035,7 @@ func (a *app) headerEditor(d *requestDocument, t *ui.Theme) {
 		revision.Set(revision.Peek() + 1)
 		changed()
 	})
-	ui.DynamicOn(see(func() bool { return d.headerBulk }), func(bulk bool) {
+	ui.DynamicOn(observeField(&d.headerBulk).Get, func(bulk bool) {
 		if bulk {
 			ui.Row().Style(style.Height(uikit.HeightControl), style.Align(style.Center)).Children(func() {
 				uikit.Small(locales.Headers()).Style(style.TextColor(style.Palette.Text))
@@ -1069,38 +1070,40 @@ func (a *app) headerEditor(d *requestDocument, t *ui.Theme) {
 		// they are shown: collapsed, typing a header that replaces one only
 		// moves the chip's count, and remaking the table would take the
 		// cell being typed in away.
-		ui.DynamicOn(see(func() string {
+		ui.DynamicOn(derive(func() string {
 			generated := a.generatedHeaders(d)
 			key := strconv.Itoa(revision.Get()) + ":" + strconv.FormatBool(a.showAutoHeaders) + ":" + strconv.FormatBool(len(generated) > 0)
 			if a.showAutoHeaders {
 				key += ":" + fmt.Sprint(generated)
 			}
 			return key
-		}), func(string) {
-			generated := a.generatedHeaders(d)
-			bulkEdit := func() {
-				uikit.LinkButton(locales.BulkEdit()).OnClick(act(func() { a.toggleHeaderBulk(d) }))
-			}
-			options := fieldsOptions{secret: true, description: true, collection: d.composeCollection, header: true,
-				measure: &d.fieldTablePane, seen: &d.fieldTableWidth, key: "header", focus: d.unicodeHandle, filters: a.capturedHeaders(), onChange: write}
-			if len(generated) == 0 {
-				options.headerEnd = bulkEdit
-				a.requestFieldsEditor(&d.headerRows, options, locales.NounHeader())
-				return
-			}
-			options.override = func(name string) { a.overrideGeneratedHeader(d, name) }
-			ui.Column().Style(style.Width(style.Fill), style.Grow(1), style.MinHeight(0), style.Gap(t.Space(uikit.SpaceM))).Children(func() {
-				ui.Row().Style(style.Height(uikit.HeightControlSmall), style.Align(style.Center)).Children(func() {
-					a.autoHeadersChip(a.showAutoHeaders, see(func() int { return len(a.generatedHeaders(d)) }))
-					ui.Spacer()
-					bulkEdit()
-				})
-				if a.showAutoHeaders {
-					options.generated = generated
+		}).Get,
+
+			func(string) {
+				generated := a.generatedHeaders(d)
+				bulkEdit := func() {
+					uikit.LinkButton(locales.BulkEdit()).OnClick(act(func() { a.toggleHeaderBulk(d) }))
 				}
-				a.requestFieldsEditor(&d.headerRows, options, locales.NounHeader())
+				options := fieldsOptions{secret: true, description: true, collection: d.composeCollection, header: true,
+					measure: &d.fieldTablePane, seen: &d.fieldTableWidth, key: "header", focus: d.unicodeHandle, filters: a.capturedHeaders(), onChange: write}
+				if len(generated) == 0 {
+					options.headerEnd = bulkEdit
+					a.requestFieldsEditor(&d.headerRows, options, locales.NounHeader())
+					return
+				}
+				options.override = func(name string) { a.overrideGeneratedHeader(d, name) }
+				ui.Column().Style(style.Width(style.Fill), style.Grow(1), style.MinHeight(0), style.Gap(t.Space(uikit.SpaceM))).Children(func() {
+					ui.Row().Style(style.Height(uikit.HeightControlSmall), style.Align(style.Center)).Children(func() {
+						a.autoHeadersChip(a.showAutoHeaders, derive(func() int { return len(a.generatedHeaders(d)) }).Get)
+						ui.Spacer()
+						bulkEdit()
+					})
+					if a.showAutoHeaders {
+						options.generated = generated
+					}
+					a.requestFieldsEditor(&d.headerRows, options, locales.NounHeader())
+				})
 			})
-		})
 	})
 }
 
@@ -1179,7 +1182,7 @@ func (a *app) authTypeSelect(auth *request.Auth, collection string, types []stri
 	if len(types) > 0 && types[0] == request.AuthInherit {
 		header, first = locales.Inherited(), request.AuthInherit
 	}
-	return uikit.SelectTyped(bound(&auth.Type), types, header, first, label, icon).Label(locales.AuthorizationType())
+	return uikit.SelectTyped(bindField(&auth.Type), types, header, first, label, icon).Label(locales.AuthorizationType())
 }
 
 // authHelpText is the sentence under the type picker naming what the
@@ -1238,57 +1241,59 @@ func (a *app) authEditor(d *requestDocument, t *ui.Theme) {
 				ui.Row().Style(style.Width(style.Fill), style.Align(style.Center)).Children(func() {
 					uikit.Label(locales.AuthType())
 					ui.Spacer()
-					ui.Show(see(func() bool { return d.auth.Type != request.AuthInherit }), func() {
+					ui.Show(observeValue(func() bool { return d.auth.Type != request.AuthInherit }).Get, func() {
 						back := uikit.LinkButton(locales.UseParentAuth())
 						back.OnClick(act(func() { d.auth.Type = request.AuthInherit }))
 					}, func() {
 						uikit.Badge(locales.Inherited(), t.TextMuted)
 					})
 				})
-				ui.DynamicOn(see(func() string { return a.resolvedAuthType(request.Auth{Type: request.AuthInherit}, d.composeCollection) }), func(string) {
+				ui.DynamicOn(derive(func() string { return a.resolvedAuthType(request.Auth{Type: request.AuthInherit}, d.composeCollection) }).Get, func(string) {
 					a.authTypeSelect(&d.auth, d.composeCollection, append([]string{request.AuthInherit}, authTypes...)).Style(style.Width(style.Fill))
 				})
-				ui.DynamicOn(seeing(func() string { return a.resolvedAuthType(d.auth, d.composeCollection) }).Get, func(typeName string) {
+				ui.DynamicOn(derive(func() string { return a.resolvedAuthType(d.auth, d.composeCollection) }).Get, func(typeName string) {
 					if text := authHelpText(typeName); text != "" {
 						uikit.Hint(text)
 					}
 				})
-				ui.Show(see(func() bool { return d.auth.Type != request.AuthInherit && d.auth.Type != "None" }), func() {
+				ui.Show(observeValue(func() bool { return d.auth.Type != request.AuthInherit && d.auth.Type != "None" }).Get, func() {
 					uikit.Hint(locales.PreferVariablesOrVaultName())
 				})
 			})
 			ui.Column().Style(style.Grow(1), style.MinWidth(0), style.Gap(t.Space(uikit.SpaceM))).Children(func() {
 				// A parent edit can change the read-only fields without changing
 				// the type. Track the library revision, never credential values.
-				ui.DynamicOn(see(func() string {
+				ui.DynamicOn(derive(func() string {
 					parent, from := a.inheritance(d.composeCollection).InheritAuth(request.Auth{Type: request.AuthInherit})
 					return d.auth.Type + ":" + optionLabel(parent.Type) + ":" + from + ":" + strconv.Itoa(a.requestGen)
-				}), func(key string) {
-					parent, from := a.inheritance(d.composeCollection).InheritAuth(request.Auth{Type: request.AuthInherit})
-					if d.auth.Type == request.AuthInherit {
-						text := locales.NoAuthSet()
-						if from != "" {
-							text = locales.UsesAuthFrom(optionLabel(parent.Type), from)
-						}
-						ui.Column().Style(style.Gap(t.Space(uikit.SpaceXS)), style.Align(style.Start)).Children(func() {
-							uikit.Hint(text)
-							if path := cmp.Or(from, d.composeCollection); path != "" {
-								uikit.LinkButton(settingsLabel(path)).OnClick(act(func() { a.openFolder(path) }))
+				}).Get,
+
+					func(key string) {
+						parent, from := a.inheritance(d.composeCollection).InheritAuth(request.Auth{Type: request.AuthInherit})
+						if d.auth.Type == request.AuthInherit {
+							text := locales.NoAuthSet()
+							if from != "" {
+								text = locales.UsesAuthFrom(optionLabel(parent.Type), from)
 							}
-						})
-						ui.Column().Disabled(true).Children(func() {
-							ui.Form(func() { a.authFieldRows(&parent, d.composeCollection, &d.asapExpiryText, d.unicodeHandle) })
-						})
-					} else {
-						if from != "" && parent.Type != "None" {
-							uikit.Hint(locales.AuthOverrideSource(optionLabel(parent.Type), from))
+							ui.Column().Style(style.Gap(t.Space(uikit.SpaceXS)), style.Align(style.Start)).Children(func() {
+								uikit.Hint(text)
+								if path := cmp.Or(from, d.composeCollection); path != "" {
+									uikit.LinkButton(settingsLabel(path)).OnClick(act(func() { a.openFolder(path) }))
+								}
+							})
+							ui.Column().Disabled(true).Children(func() {
+								ui.Form(func() { a.authFieldRows(&parent, d.composeCollection, &d.asapExpiryText, d.unicodeHandle) })
+							})
+						} else {
+							if from != "" && parent.Type != "None" {
+								uikit.Hint(locales.AuthOverrideSource(optionLabel(parent.Type), from))
+							}
+							ui.Form(func() { a.authFieldRows(&d.auth, d.composeCollection, &d.asapExpiryText, d.unicodeHandle) })
 						}
-						ui.Form(func() { a.authFieldRows(&d.auth, d.composeCollection, &d.asapExpiryText, d.unicodeHandle) })
-					}
-				})
+					})
 			})
 		})
-		ui.Show(seeing(func() bool { return d.auth.Type == request.AuthOAuth2 }), func() {
+		ui.Show(observeValue(func() bool { return d.auth.Type == request.AuthOAuth2 }), func() {
 			a.savedOAuthTokens()
 		})
 	})
@@ -1314,27 +1319,27 @@ func (a *app) authFields(auth *request.Auth, types []string, collection string, 
 // variables' help and, for the password and private key fields, a masked
 // hover. They pin placeholder text where the field has one.
 func (a *app) authInput(value *string, placeholder, label, collection string) ui.Element {
-	in := uikit.InputControl(bound(value)).Placeholder(placeholder)
+	in := uikit.InputControl(bindField(value)).Placeholder(placeholder)
 	el := in.Label(label)
 	a.attachVariables(in, "auth-"+label, value, label, collection, false, nil)
 	return uikit.FieldFace(el)
 }
 
 func (a *app) authPassword(value *string, placeholder, label, collection string) ui.Element {
-	in := uikit.InputControl(bound(value)).Placeholder(placeholder).Password(true)
+	in := uikit.InputControl(bindField(value)).Placeholder(placeholder).Password(true)
 	el := in.Label(label)
 	a.attachVariables(in, "auth-"+label, value, label, collection, true, nil)
 	return uikit.FieldFace(el)
 }
 
 func (a *app) authArea(value *string, placeholder, label, collection string) ui.Element {
-	in := uikit.TextArea(bound(value), label).Placeholder(placeholder)
+	in := uikit.TextArea(bindField(value), label).Placeholder(placeholder)
 	a.attachVariablesArea(in, value, label, collection, false)
 	return in.Element
 }
 
 func (a *app) authSensitiveArea(value *string, placeholder, label, collection string) ui.Element {
-	in := uikit.TextArea(bound(value), label).Placeholder(placeholder)
+	in := uikit.TextArea(bindField(value), label).Placeholder(placeholder)
 	a.attachVariablesArea(in, value, label, collection, true)
 	return in.Element
 }
@@ -1365,7 +1370,7 @@ func (a *app) authFieldRows(auth *request.Auth, collection string, asapExpiryTex
 	// The fields a type uses depend on the type and, in a few, on what was
 	// chosen inside them; each such change makes the form anew. The text in
 	// the fields is bound, so typing in one keeps it.
-	ui.DynamicOn(see(func() string {
+	ui.DynamicOn(derive(func() string {
 		key := auth.Type
 		switch auth.Type {
 		case request.AuthOAuth1:
@@ -1376,244 +1381,246 @@ func (a *app) authFieldRows(auth *request.Auth, collection string, asapExpiryTex
 			key += ":" + auth.Hawk.Algorithm + ":" + strconv.FormatBool(auth.Hawk.User != "")
 		}
 		return key
-	}), func(kind string) {
-		switch auth.Type {
-		case "Bearer":
-			ui.Field(locales.BearerToken(), func() {
-				password(&auth.Token, locales.Token(), "Bearer token")
-			})
-		case "Basic":
-			ui.Field(locales.Username(), func() { input(&auth.Username, "", "Username") })
-			ui.Field(locales.Password(), func() { password(&auth.Password, "", "Password") })
-		case "API key":
-			ui.Field(locales.ApiKeyName(), func() { input(&auth.Key, "", "API key name") })
-			ui.Field(locales.ApiKeyValue(), func() { password(&auth.Value, "", "API key value") })
-			ui.Field(locales.Location(), func() {
-				location := bound(&auth.Location)
-				settingWatch(location, func(v string) {
-					auth.Location = v
-					changed()
+	}).Get,
+
+		func(kind string) {
+			switch auth.Type {
+			case "Bearer":
+				ui.Field(locales.BearerToken(), func() {
+					password(&auth.Token, locales.Token(), "Bearer token")
 				})
-				uikit.SelectLabels(location, []string{"Header", "Query"}, optionLabel).Label(locales.ApiKeyLocation()).Style(style.Width(style.Fill))
-			})
-		case request.AuthOAuth2:
-			a.oauthFields(auth, collection)
-		case request.AuthOAuth1:
-			o := &auth.OAuth1
-			if o.SignatureMethod == "" {
-				o.SignatureMethod = request.OAuth1Methods[0]
-			}
-			ui.Field(locales.ConsumerKey(), func() { input(&o.ConsumerKey, "", "Consumer key") })
-			ui.Field(locales.ConsumerSecret(), func() {
-				password(&o.ConsumerSecret, "{{vault:oauth1_secret}}", "Consumer secret")
-			})
-			ui.Field(locales.Token2(), func() { input(&o.Token, locales.OptionalForTwoLeggedAuth(), "Token") })
-			ui.Field(locales.TokenSecret(), func() { password(&o.TokenSecret, "", "Token secret") })
-			ui.Field(locales.SignatureMethod(), func() {
-				sig := bound(&o.SignatureMethod)
-				settingWatch(sig, func(v string) {
-					o.SignatureMethod = v
-					changed()
+			case "Basic":
+				ui.Field(locales.Username(), func() { input(&auth.Username, "", "Username") })
+				ui.Field(locales.Password(), func() { password(&auth.Password, "", "Password") })
+			case "API key":
+				ui.Field(locales.ApiKeyName(), func() { input(&auth.Key, "", "API key name") })
+				ui.Field(locales.ApiKeyValue(), func() { password(&auth.Value, "", "API key value") })
+				ui.Field(locales.Location(), func() {
+					location := bindField(&auth.Location)
+					settingWatch(location, func(v string) {
+						auth.Location = v
+						changed()
+					})
+					uikit.SelectLabels(location, []string{"Header", "Query"}, optionLabel).Label(locales.ApiKeyLocation()).Style(style.Width(style.Fill))
 				})
-				uikit.Select(sig, request.OAuth1Methods).Style(style.Width(180))
-			})
-			if strings.HasPrefix(o.SignatureMethod, "RSA-") {
+			case request.AuthOAuth2:
+				a.oauthFields(auth, collection)
+			case request.AuthOAuth1:
+				o := &auth.OAuth1
+				if o.SignatureMethod == "" {
+					o.SignatureMethod = request.OAuth1Methods[0]
+				}
+				ui.Field(locales.ConsumerKey(), func() { input(&o.ConsumerKey, "", "Consumer key") })
+				ui.Field(locales.ConsumerSecret(), func() {
+					password(&o.ConsumerSecret, "{{vault:oauth1_secret}}", "Consumer secret")
+				})
+				ui.Field(locales.Token2(), func() { input(&o.Token, locales.OptionalForTwoLeggedAuth(), "Token") })
+				ui.Field(locales.TokenSecret(), func() { password(&o.TokenSecret, "", "Token secret") })
+				ui.Field(locales.SignatureMethod(), func() {
+					sig := bindField(&o.SignatureMethod)
+					settingWatch(sig, func(v string) {
+						o.SignatureMethod = v
+						changed()
+					})
+					uikit.Select(sig, request.OAuth1Methods).Style(style.Width(180))
+				})
+				if strings.HasPrefix(o.SignatureMethod, "RSA-") {
+					ui.Field(locales.PrivateKey(), func() {
+						sensitiveArea(&o.PrivateKey, "-----BEGIN PRIVATE KEY----- … or {{vault:oauth1_key}}", "Private key").Style(style.Height(72), style.Font(uikit.FontMono), style.Radius(uikit.RadiusControl))
+					})
+				}
+				ui.Field(locales.AddAuthorizationTo(), func() {
+					addTo := ui.NewSignal(oAuth1AddToLabel(o.AddTo))
+					settingWatch(addTo, func(v string) {
+						o.AddTo = oAuth1AddToValue(v)
+						changed()
+					})
+					uikit.SelectLabels(addTo, []string{"Header", "Query", "Body", "Automatic"}, optionLabel).Style(style.Width(180))
+				}).Description(locales.AutomaticUsesAFormBody())
+				ui.Field(locales.BodyHash(), func() {
+					uikit.Checkbox(bindField(&o.IncludeBodyHash), locales.HashNonFormBody())
+				}).Description(locales.AddsOauthBodyHashForm())
+				ui.Field(locales.EmptyParameters(), func() {
+					uikit.Checkbox(bindField(&o.AddEmptyParamsToSign), locales.IncludeInSignature())
+				})
+				ui.Field(locales.Timestamp(), func() {
+					input(&o.Timestamp, locales.Now(), "Timestamp").Style(style.Width(uikit.WidthFieldWide))
+				})
+				ui.Field(locales.Nonce(), func() {
+					input(&o.Nonce, locales.Random(), "Nonce").Style(style.Width(uikit.WidthFieldWide))
+				})
+				ui.Field(locales.Version(), func() {
+					input(&o.Version, "1.0", "Version").Style(style.Width(uikit.WidthNarrow))
+				})
+				ui.Field(locales.Realm(), func() { input(&o.Realm, locales.Optional(), "Realm") })
+				ui.Field(locales.CallbackUrl(), func() { input(&o.Callback, locales.OptionalOauthCallback(), "Callback URL") })
+				ui.Field(locales.Verifier(), func() { input(&o.Verifier, locales.OptionalOauthVerifier(), "Verifier") })
+			case request.AuthDigest:
+				ui.Field(locales.Username(), func() { input(&auth.Username, "", "Username") })
+				ui.Field(locales.Password(), func() { password(&auth.Password, "", "Password") }).
+					Description(locales.TheFirstSendGetsThe())
+			case request.AuthNTLM:
+				n := &auth.NTLM
+				ui.Field(locales.Username(), func() { input(&n.Username, "", "Username") }).
+					Description(locales.NtlmUsernameHint())
+				ui.Field(locales.Password(), func() {
+					password(&n.Password, "{{vault:ntlm_password}}", "Password")
+				})
+				ui.Field(locales.Domain(), func() { input(&n.Domain, locales.Optional(), "Domain") })
+				ui.Field(locales.Workstation(), func() { input(&n.Workstation, locales.OptionalWorkstationExample(), "Workstation") })
+				ui.Field(locales.Retry(), func() {
+					uikit.Checkbox(bindField(&n.DisableRetry), locales.DisableRetryingTheRequest())
+				}).Description(locales.NtlmDisableRetryHint())
+			case request.AuthAWS:
+				aws := &auth.AWS
+				ui.Field(locales.AccessKey(), func() { input(&aws.AccessKey, "", "Access key") })
+				ui.Field(locales.SecretKey(), func() {
+					password(&aws.SecretKey, "{{vault:aws_secret}}", "Secret key")
+				})
+				ui.Field(locales.Region(), func() {
+					input(&aws.Region, "us-east-1", "Region").Style(style.Width(260))
+				})
+				ui.Field(locales.Service(), func() {
+					input(&aws.Service, "e.g. execute-api or s3", "Service").Style(style.Width(260))
+				})
+				ui.Field(locales.SessionToken(), func() {
+					password(&aws.SessionToken, locales.Optional(), "Session token")
+				})
+			case request.AuthJWT:
+				jwt := &auth.JWT
+				if jwt.Algorithm == "" {
+					jwt.Algorithm = request.JWTAlgorithms[0]
+				}
+				ui.Field(locales.Algorithm(), func() {
+					algorithm := bindField(&jwt.Algorithm)
+					settingWatch(algorithm, func(v string) {
+						jwt.Algorithm = v
+						changed()
+					})
+					uikit.Select(algorithm, request.JWTAlgorithms).Style(style.Width(uikit.WidthField))
+				})
+				if strings.HasPrefix(jwt.Algorithm, "HS") {
+					ui.Field(locales.Secret(), func() {
+						password(&jwt.Secret, "{{vault:jwt_secret}}", "Secret")
+					})
+					ui.Field("", func() { uikit.Checkbox(bindField(&jwt.SecretBase64), locales.SecretIsBase64()) })
+				} else {
+					ui.Field(locales.PrivateKey(), func() {
+						sensitiveArea(&jwt.PrivateKey, "-----BEGIN PRIVATE KEY----- … or {{vault:jwt_key}}", "Private key").Style(style.Height(72), style.Font(uikit.FontMono), style.Radius(uikit.RadiusControl))
+					})
+				}
+				ui.Field(locales.Payload(), func() {
+					area(&jwt.Payload, "{\"sub\": \"{{user_id}}\"}", "Payload").Style(style.Height(72), style.Font(uikit.FontMono), style.Radius(uikit.RadiusControl))
+				})
+				ui.Field(locales.ExtraHeader(), func() {
+					input(&jwt.Header, locales.OptionalEGKidKey(), "Extra header").Style(style.Font(uikit.FontMono))
+				})
+				ui.Field(locales.AddTokenTo(), func() {
+					addTo := ui.NewSignal(jwtAddToLabel(jwt.AddTo))
+					settingWatch(addTo, func(v string) {
+						jwt.AddTo = jwtAddToValue(v)
+						changed()
+					})
+					uikit.SelectLabels(addTo, []string{"Header", "Query"}, optionLabel).Style(style.Width(uikit.WidthField))
+				})
+				if jwt.AddTo == "Query" {
+					ui.Field(locales.QueryParameter(), func() {
+						input(&jwt.QueryParam, "token", "Query parameter").Style(style.Width(uikit.WidthFieldWide))
+					})
+				} else {
+					ui.Field(locales.HeaderPrefix(), func() {
+						input(&jwt.Prefix, locales.Bearer(), "Header prefix").Style(style.Width(150))
+					})
+				}
+			case request.AuthHawk:
+				h := &auth.Hawk
+				if h.Algorithm == "" {
+					h.Algorithm = request.HawkAlgorithms[0]
+				}
+				ui.Field(locales.AuthId(), func() { input(&h.AuthID, "", "Auth ID") })
+				ui.Field(locales.AuthKey(), func() {
+					password(&h.AuthKey, "{{vault:hawk_key}}", "Auth key")
+				})
+				ui.Field(locales.Algorithm(), func() {
+					algorithm := bindField(&h.Algorithm)
+					settingWatch(algorithm, func(v string) {
+						h.Algorithm = v
+						changed()
+					})
+					uikit.Select(algorithm, request.HawkAlgorithms).Style(style.Width(uikit.WidthField))
+				})
+				ui.Field(locales.PayloadHash(), func() {
+					uikit.Checkbox(bindField(&h.IncludePayloadHash), locales.IncludePayloadHash())
+				}).Description(locales.CoversContentTypeAndThe())
+				ui.Field(locales.Timestamp(), func() {
+					input(&h.Timestamp, locales.Now(), "Timestamp").Style(style.Width(uikit.WidthFieldWide))
+				})
+				ui.Field(locales.Nonce(), func() {
+					input(&h.Nonce, locales.Random(), "Nonce").Style(style.Width(uikit.WidthFieldWide))
+				})
+				ui.Field(locales.Ext(), func() { input(&h.ExtraData, locales.ApplicationSpecificDataOptional(), "ext") })
+				ui.Field(locales.App(), func() { input(&h.App, locales.OzApplicationIdOptional(), "App") })
+				ui.Field(locales.Delegation(), func() { input(&h.Delegation, locales.OzDelegatedByIdOptional(), "Delegation") })
+				if h.User != "" {
+					ui.Field(locales.User(), func() { input(&h.User, "", "User") }).
+						Description(locales.KeptForPostmanTheRequest())
+				}
+			case request.AuthASAP:
+				s := &auth.ASAP
+				if s.Algorithm == "" {
+					s.Algorithm = request.ASAPAlgorithms[0]
+				}
+				ui.Field(locales.Algorithm(), func() {
+					algorithm := bindField(&s.Algorithm)
+					settingWatch(algorithm, func(v string) {
+						s.Algorithm = v
+						changed()
+					})
+					uikit.Select(algorithm, request.ASAPAlgorithms).Style(style.Width(uikit.WidthField))
+				})
+				ui.Field(locales.Issuer(), func() { input(&s.Issuer, "", "Issuer") })
+				ui.Field(locales.Audience(), func() { input(&s.Audience, "", "Audience") })
+				ui.Field(locales.KeyId(), func() { input(&s.KeyID, "", "Key ID") })
 				ui.Field(locales.PrivateKey(), func() {
-					sensitiveArea(&o.PrivateKey, "-----BEGIN PRIVATE KEY----- … or {{vault:oauth1_key}}", "Private key").Style(style.Height(72), style.Font(uikit.FontMono), style.Radius(uikit.RadiusControl))
+					sensitiveArea(&s.PrivateKey, "-----BEGIN PRIVATE KEY----- … or {{vault:asap_key}}", "Private key").Style(style.Height(72), style.Font(uikit.FontMono), style.Radius(uikit.RadiusControl))
 				})
+				ui.Field(locales.Subject(), func() {
+					input(&s.Subject, locales.OptionalDefaultsToTheIssuer(), "Subject")
+				})
+				ui.Field(locales.AdditionalClaims(), func() {
+					area(&s.Claims, `{"custom": "{{value}}"}`, "Additional claims").Style(style.Height(72), style.Font(uikit.FontMono), style.Radius(uikit.RadiusControl))
+				})
+				ui.Field(locales.Expiry(), func() {
+					expiry := ui.NewSignal(float64(cmp.Or(s.Expiry, 3600)))
+					numberText(asapExpiryText, expiry.Peek())
+					text := bindField(asapExpiryText)
+					uikit.NumberField(text, expiry, 1, 86400, 1, "s", locales.Expiry(), "", func() {
+						s.Expiry = int(expiry.Peek())
+						changed()
+					})
+					uikit.Meta(locales.AsapExpiryHint())
+				})
+			case request.AuthEdgeGrid:
+				e := &auth.EdgeGrid
+				ui.Field(locales.AccessToken(), func() { input(&e.AccessToken, "", "Access token") })
+				ui.Field(locales.ClientToken(), func() { input(&e.ClientToken, "", "Client token") })
+				ui.Field(locales.ClientSecret(), func() {
+					password(&e.ClientSecret, "{{vault:edgegrid_secret}}", "Client secret")
+				})
+				ui.Field(locales.BaseUrl(), func() {
+					input(&e.BaseURL, locales.RequestHostByDefault(), "Base URL")
+				}).Description(locales.TheHostTheSignatureCovers())
+				ui.Field(locales.Timestamp(), func() {
+					input(&e.Timestamp, locales.Now(), "Timestamp").Style(style.Width(uikit.WidthWide))
+				})
+				ui.Field(locales.Nonce(), func() {
+					input(&e.Nonce, locales.RandomUuid(), "Nonce").Style(style.Width(uikit.WidthWide))
+				})
+				ui.Field(locales.HeadersToSign(), func() {
+					input(&e.HeadersToSign, locales.CommaSeparatedEGX(), "Headers to sign")
+				}).Description(locales.NamesAreSignedInThis())
 			}
-			ui.Field(locales.AddAuthorizationTo(), func() {
-				addTo := ui.NewSignal(oAuth1AddToLabel(o.AddTo))
-				settingWatch(addTo, func(v string) {
-					o.AddTo = oAuth1AddToValue(v)
-					changed()
-				})
-				uikit.SelectLabels(addTo, []string{"Header", "Query", "Body", "Automatic"}, optionLabel).Style(style.Width(180))
-			}).Description(locales.AutomaticUsesAFormBody())
-			ui.Field(locales.BodyHash(), func() {
-				uikit.Checkbox(bound(&o.IncludeBodyHash), locales.HashNonFormBody())
-			}).Description(locales.AddsOauthBodyHashForm())
-			ui.Field(locales.EmptyParameters(), func() {
-				uikit.Checkbox(bound(&o.AddEmptyParamsToSign), locales.IncludeInSignature())
-			})
-			ui.Field(locales.Timestamp(), func() {
-				input(&o.Timestamp, locales.Now(), "Timestamp").Style(style.Width(uikit.WidthFieldWide))
-			})
-			ui.Field(locales.Nonce(), func() {
-				input(&o.Nonce, locales.Random(), "Nonce").Style(style.Width(uikit.WidthFieldWide))
-			})
-			ui.Field(locales.Version(), func() {
-				input(&o.Version, "1.0", "Version").Style(style.Width(uikit.WidthNarrow))
-			})
-			ui.Field(locales.Realm(), func() { input(&o.Realm, locales.Optional(), "Realm") })
-			ui.Field(locales.CallbackUrl(), func() { input(&o.Callback, locales.OptionalOauthCallback(), "Callback URL") })
-			ui.Field(locales.Verifier(), func() { input(&o.Verifier, locales.OptionalOauthVerifier(), "Verifier") })
-		case request.AuthDigest:
-			ui.Field(locales.Username(), func() { input(&auth.Username, "", "Username") })
-			ui.Field(locales.Password(), func() { password(&auth.Password, "", "Password") }).
-				Description(locales.TheFirstSendGetsThe())
-		case request.AuthNTLM:
-			n := &auth.NTLM
-			ui.Field(locales.Username(), func() { input(&n.Username, "", "Username") }).
-				Description(locales.NtlmUsernameHint())
-			ui.Field(locales.Password(), func() {
-				password(&n.Password, "{{vault:ntlm_password}}", "Password")
-			})
-			ui.Field(locales.Domain(), func() { input(&n.Domain, locales.Optional(), "Domain") })
-			ui.Field(locales.Workstation(), func() { input(&n.Workstation, locales.OptionalWorkstationExample(), "Workstation") })
-			ui.Field(locales.Retry(), func() {
-				uikit.Checkbox(bound(&n.DisableRetry), locales.DisableRetryingTheRequest())
-			}).Description(locales.NtlmDisableRetryHint())
-		case request.AuthAWS:
-			aws := &auth.AWS
-			ui.Field(locales.AccessKey(), func() { input(&aws.AccessKey, "", "Access key") })
-			ui.Field(locales.SecretKey(), func() {
-				password(&aws.SecretKey, "{{vault:aws_secret}}", "Secret key")
-			})
-			ui.Field(locales.Region(), func() {
-				input(&aws.Region, "us-east-1", "Region").Style(style.Width(260))
-			})
-			ui.Field(locales.Service(), func() {
-				input(&aws.Service, "e.g. execute-api or s3", "Service").Style(style.Width(260))
-			})
-			ui.Field(locales.SessionToken(), func() {
-				password(&aws.SessionToken, locales.Optional(), "Session token")
-			})
-		case request.AuthJWT:
-			jwt := &auth.JWT
-			if jwt.Algorithm == "" {
-				jwt.Algorithm = request.JWTAlgorithms[0]
-			}
-			ui.Field(locales.Algorithm(), func() {
-				algorithm := bound(&jwt.Algorithm)
-				settingWatch(algorithm, func(v string) {
-					jwt.Algorithm = v
-					changed()
-				})
-				uikit.Select(algorithm, request.JWTAlgorithms).Style(style.Width(uikit.WidthField))
-			})
-			if strings.HasPrefix(jwt.Algorithm, "HS") {
-				ui.Field(locales.Secret(), func() {
-					password(&jwt.Secret, "{{vault:jwt_secret}}", "Secret")
-				})
-				ui.Field("", func() { uikit.Checkbox(bound(&jwt.SecretBase64), locales.SecretIsBase64()) })
-			} else {
-				ui.Field(locales.PrivateKey(), func() {
-					sensitiveArea(&jwt.PrivateKey, "-----BEGIN PRIVATE KEY----- … or {{vault:jwt_key}}", "Private key").Style(style.Height(72), style.Font(uikit.FontMono), style.Radius(uikit.RadiusControl))
-				})
-			}
-			ui.Field(locales.Payload(), func() {
-				area(&jwt.Payload, "{\"sub\": \"{{user_id}}\"}", "Payload").Style(style.Height(72), style.Font(uikit.FontMono), style.Radius(uikit.RadiusControl))
-			})
-			ui.Field(locales.ExtraHeader(), func() {
-				input(&jwt.Header, locales.OptionalEGKidKey(), "Extra header").Style(style.Font(uikit.FontMono))
-			})
-			ui.Field(locales.AddTokenTo(), func() {
-				addTo := ui.NewSignal(jwtAddToLabel(jwt.AddTo))
-				settingWatch(addTo, func(v string) {
-					jwt.AddTo = jwtAddToValue(v)
-					changed()
-				})
-				uikit.SelectLabels(addTo, []string{"Header", "Query"}, optionLabel).Style(style.Width(uikit.WidthField))
-			})
-			if jwt.AddTo == "Query" {
-				ui.Field(locales.QueryParameter(), func() {
-					input(&jwt.QueryParam, "token", "Query parameter").Style(style.Width(uikit.WidthFieldWide))
-				})
-			} else {
-				ui.Field(locales.HeaderPrefix(), func() {
-					input(&jwt.Prefix, locales.Bearer(), "Header prefix").Style(style.Width(150))
-				})
-			}
-		case request.AuthHawk:
-			h := &auth.Hawk
-			if h.Algorithm == "" {
-				h.Algorithm = request.HawkAlgorithms[0]
-			}
-			ui.Field(locales.AuthId(), func() { input(&h.AuthID, "", "Auth ID") })
-			ui.Field(locales.AuthKey(), func() {
-				password(&h.AuthKey, "{{vault:hawk_key}}", "Auth key")
-			})
-			ui.Field(locales.Algorithm(), func() {
-				algorithm := bound(&h.Algorithm)
-				settingWatch(algorithm, func(v string) {
-					h.Algorithm = v
-					changed()
-				})
-				uikit.Select(algorithm, request.HawkAlgorithms).Style(style.Width(uikit.WidthField))
-			})
-			ui.Field(locales.PayloadHash(), func() {
-				uikit.Checkbox(bound(&h.IncludePayloadHash), locales.IncludePayloadHash())
-			}).Description(locales.CoversContentTypeAndThe())
-			ui.Field(locales.Timestamp(), func() {
-				input(&h.Timestamp, locales.Now(), "Timestamp").Style(style.Width(uikit.WidthFieldWide))
-			})
-			ui.Field(locales.Nonce(), func() {
-				input(&h.Nonce, locales.Random(), "Nonce").Style(style.Width(uikit.WidthFieldWide))
-			})
-			ui.Field(locales.Ext(), func() { input(&h.ExtraData, locales.ApplicationSpecificDataOptional(), "ext") })
-			ui.Field(locales.App(), func() { input(&h.App, locales.OzApplicationIdOptional(), "App") })
-			ui.Field(locales.Delegation(), func() { input(&h.Delegation, locales.OzDelegatedByIdOptional(), "Delegation") })
-			if h.User != "" {
-				ui.Field(locales.User(), func() { input(&h.User, "", "User") }).
-					Description(locales.KeptForPostmanTheRequest())
-			}
-		case request.AuthASAP:
-			s := &auth.ASAP
-			if s.Algorithm == "" {
-				s.Algorithm = request.ASAPAlgorithms[0]
-			}
-			ui.Field(locales.Algorithm(), func() {
-				algorithm := bound(&s.Algorithm)
-				settingWatch(algorithm, func(v string) {
-					s.Algorithm = v
-					changed()
-				})
-				uikit.Select(algorithm, request.ASAPAlgorithms).Style(style.Width(uikit.WidthField))
-			})
-			ui.Field(locales.Issuer(), func() { input(&s.Issuer, "", "Issuer") })
-			ui.Field(locales.Audience(), func() { input(&s.Audience, "", "Audience") })
-			ui.Field(locales.KeyId(), func() { input(&s.KeyID, "", "Key ID") })
-			ui.Field(locales.PrivateKey(), func() {
-				sensitiveArea(&s.PrivateKey, "-----BEGIN PRIVATE KEY----- … or {{vault:asap_key}}", "Private key").Style(style.Height(72), style.Font(uikit.FontMono), style.Radius(uikit.RadiusControl))
-			})
-			ui.Field(locales.Subject(), func() {
-				input(&s.Subject, locales.OptionalDefaultsToTheIssuer(), "Subject")
-			})
-			ui.Field(locales.AdditionalClaims(), func() {
-				area(&s.Claims, `{"custom": "{{value}}"}`, "Additional claims").Style(style.Height(72), style.Font(uikit.FontMono), style.Radius(uikit.RadiusControl))
-			})
-			ui.Field(locales.Expiry(), func() {
-				expiry := ui.NewSignal(float64(cmp.Or(s.Expiry, 3600)))
-				numberText(asapExpiryText, expiry.Peek())
-				text := bound(asapExpiryText)
-				uikit.NumberField(text, expiry, 1, 86400, 1, "s", locales.Expiry(), "", func() {
-					s.Expiry = int(expiry.Peek())
-					changed()
-				})
-				uikit.Meta(locales.AsapExpiryHint())
-			})
-		case request.AuthEdgeGrid:
-			e := &auth.EdgeGrid
-			ui.Field(locales.AccessToken(), func() { input(&e.AccessToken, "", "Access token") })
-			ui.Field(locales.ClientToken(), func() { input(&e.ClientToken, "", "Client token") })
-			ui.Field(locales.ClientSecret(), func() {
-				password(&e.ClientSecret, "{{vault:edgegrid_secret}}", "Client secret")
-			})
-			ui.Field(locales.BaseUrl(), func() {
-				input(&e.BaseURL, locales.RequestHostByDefault(), "Base URL")
-			}).Description(locales.TheHostTheSignatureCovers())
-			ui.Field(locales.Timestamp(), func() {
-				input(&e.Timestamp, locales.Now(), "Timestamp").Style(style.Width(uikit.WidthWide))
-			})
-			ui.Field(locales.Nonce(), func() {
-				input(&e.Nonce, locales.RandomUuid(), "Nonce").Style(style.Width(uikit.WidthWide))
-			})
-			ui.Field(locales.HeadersToSign(), func() {
-				input(&e.HeadersToSign, locales.CommaSeparatedEGX(), "Headers to sign")
-			}).Description(locales.NamesAreSignedInThis())
-		}
-	})
+		})
 }
 
 // oAuth1AddToLabel and its value translate the stored place to the select's
@@ -1672,7 +1679,7 @@ func (a *app) bodyEditorKey(d *requestDocument) string {
 }
 
 func (a *app) requestBodyEditor(d *requestDocument, t *ui.Theme) {
-	ui.DynamicOn(see(func() string { return a.bodyEditorKey(d) }), func(string) {
+	ui.DynamicOn(derive(func() string { return a.bodyEditorKey(d) }).Get, func(string) {
 		a.requestBodyEditorBody(d, t)
 	})
 }
@@ -1700,7 +1707,7 @@ func (a *app) requestBodyEditorBody(d *requestDocument, t *ui.Theme) {
 		a.requestBodyText(d)
 	} else if d.bodyMode == "GraphQL" {
 		ui.Row().Children(func() {
-			uikit.SubTabs(bound(&d.graphqlTab), locales.Body(), locales.Query(), locales.Variables())
+			uikit.SubTabs(bindField(&d.graphqlTab), locales.Body(), locales.Query(), locales.Variables())
 		})
 		a.graphqlSchemaRow(d)
 		ops, _ := d.graphqlOperations()
@@ -1729,7 +1736,7 @@ func (a *app) requestBodyEditorBody(d *requestDocument, t *ui.Theme) {
 				if d.graphql.Transport != "" {
 					wait := ui.NewSignal(float64(cmp.Or(d.graphql.WaitMS, 5000)))
 					numberText(&d.graphqlWaitText, wait.Peek())
-					text := bound(&d.graphqlWaitText)
+					text := bindField(&d.graphqlWaitText)
 					uikit.NumberField(text, wait, 100, 60000, 100, "ms", locales.WaitMilliseconds(), "", func() {
 						d.graphql.WaitMS = int(wait.Peek())
 						changed()
@@ -1834,7 +1841,7 @@ func (a *app) webSocketMessagesEditor(d *requestDocument, t *ui.Theme) {
 		ui.Row().Style(style.Gap(t.Space(uikit.SpaceM)), style.Wrap(true), style.Align(style.Center)).Children(func() {
 			uikit.Meta(locales.WebSocketMessagesHelp()).Style(style.Grow(1), style.MinWidth(uikit.WidthFieldWide))
 			numberText(&d.wsWaitText, d.wsWait)
-			text, value := bound(&d.wsWaitText), bound(&d.wsWait)
+			text, value := bindField(&d.wsWaitText), bindField(&d.wsWait)
 			uikit.NumberField(text, value, 0, 60000, 100, "ms", locales.WebSocketReplyWindowMs(), "", func() {
 				d.wsWait = value.Peek()
 				changed()
@@ -1842,7 +1849,7 @@ func (a *app) webSocketMessagesEditor(d *requestDocument, t *ui.Theme) {
 		})
 		// A message row holds the fields the reader types in; only adding or
 		// removing one makes the list anew.
-		ui.DynamicOn(see(func() int { return len(d.wsMessages) }), func(int) {
+		ui.DynamicOn(observeValue(func() int { return len(d.wsMessages) }).Get, func(int) {
 			ui.ScrollView().Style(style.Grow(1), style.MinHeight(0), style.Gap(t.Space(uikit.SpaceM))).Children(func() {
 				for i := range d.wsMessages {
 					message := &d.wsMessages[i]
@@ -1853,10 +1860,10 @@ func (a *app) webSocketMessagesEditor(d *requestDocument, t *ui.Theme) {
 						if message.Encoding == "" {
 							message.Encoding = "Text"
 						}
-						encoding := bound(&message.Encoding)
+						encoding := bindField(&message.Encoding)
 						uikit.SelectLabels(encoding, []string{"Text", "Hex", "Base64"}, optionLabel).
 							Label(locales.WebsocketMessageEncoding()).Style(style.Width(104))
-						payloadArea(bound(&message.Payload), locales.WebSocketMessageOf(i+1)).Placeholder(locales.TextHexBytesOrPadded()).
+						payloadArea(bindField(&message.Payload), locales.WebSocketMessageOf(i+1)).Placeholder(locales.TextHexBytesOrPadded()).
 							Style(style.Height(54), style.Font(uikit.FontMono), style.Grow(1), style.MinWidth(0))
 						label := locales.RemoveMessage(i + 1)
 						uikit.RowIconButton(label, label, closeIcon).OnClick(act(func() {
@@ -2015,10 +2022,10 @@ func (a *app) draftBodyView(d *requestDocument) {
 
 // Keep the full pane width for code when a response is beside the request.
 func (a *app) requestScriptsEditor(d *requestDocument, t *ui.Theme) {
-	phase := bound(&d.scriptTab)
+	phase := bindField(&d.scriptTab)
 	ui.Row().Style(style.Height(uikit.HeightControl), style.Align(style.Center), style.Gap(t.Space(uikit.SpaceS))).Children(func() {
 		uikit.TabStrip(func() {
-			ui.DynamicOn(seeing(func() [2]bool {
+			ui.DynamicOn(derive(func() [2]bool {
 				return [2]bool{strings.TrimSpace(d.composePre) != "", strings.TrimSpace(d.composePost) != ""}
 			}).Get, func(dots [2]bool) {
 				uikit.CountedTabsWithDots(phase, "", []string{locales.PreRequest(), locales.PostResponse()}, nil, dots[:])
@@ -2040,7 +2047,7 @@ func (a *app) requestScriptsEditor(d *requestDocument, t *ui.Theme) {
 			})(m)
 		}).Label(locales.InsertSnippet())
 	})
-	ui.DynamicOn(seeing(func() int { return d.scriptTab }).Get, func(int) { a.requestScriptText(d) })
+	ui.DynamicOn(observeField(&d.scriptTab).Get, func(int) { a.requestScriptText(d) })
 }
 
 // requestScriptText edits the pre-request or post-response script in the same
@@ -2170,7 +2177,7 @@ func followEditor(text *string, state **editor.State, seen *string, edited func(
 			changed()
 		}
 	})
-	ui.Watch(see(func() string { return *text }), func(v, _ string) { syncText(v) })
+	ui.Watch(observeValue(func() string { return *text }).Get, func(v, _ string) { syncText(v) })
 }
 
 // The outline and the editor share one buffer and focus target.
@@ -2245,7 +2252,7 @@ func (a *app) watchRequestDiagnostics(d *requestDocument, st *editor.State, quer
 		version                   uint64
 		language, schema, defined string
 	}
-	ui.Watch(see(func() inputs {
+	ui.Watch(derive(func() inputs {
 		key := inputs{version: version.Get(), language: a.language}
 		if query {
 			key.schema = d.graphql.Schema
@@ -2263,7 +2270,9 @@ func (a *app) watchRequestDiagnostics(d *requestDocument, st *editor.State, quer
 			key.defined = defined.String()
 		}
 		return key
-	}), func(_, _ inputs) { refresh() })
+	}).Get,
+
+		func(_, _ inputs) { refresh() })
 }
 
 // Authored body, scripts, bulk headers and saved examples share one editor

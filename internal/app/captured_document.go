@@ -173,13 +173,13 @@ func (a *app) stepCapture(delta int) {
 }
 
 func (a *app) captureStepper(t *ui.Theme) {
-	ui.Show(see(func() bool { return len(a.visible) > 1 }), func() {
+	ui.Show(observeValue(func() bool { return len(a.visible) > 1 }).Get, func() {
 		ui.Row().Style(s.NoShrink(true), s.Align(s.Center), s.MarginEnd(t.Space(uikit.SpaceXS))).Children(func() {
 			prev, next := locales.PreviousCapture(), locales.NextCapture()
-			uikit.RowIconButton(prev, prev, lucide.ChevronUp()).Disabled(see(func() bool { return a.picked <= 0 })).OnClick(act(func() { a.stepCapture(-1) }))
-			uikit.RowIconButton(next, next, lucide.ChevronDown()).Disabled(see(func() bool { return a.picked+1 >= len(a.visible) })).OnClick(act(func() { a.stepCapture(1) }))
-			ui.Show(see(func() bool { return a.inspectorWidth() >= 480 }), func() {
-				uikit.Meta(see(func() string { return strconv.Itoa(a.picked+1) + " / " + strconv.Itoa(len(a.visible)) })).Style(s.MarginStart(t.Space(uikit.SpaceXS)), s.FontFeatures("tnum"), s.SingleLine(true))
+			uikit.RowIconButton(prev, prev, lucide.ChevronUp()).Disabled(observeValue(func() bool { return a.picked <= 0 }).Get).OnClick(act(func() { a.stepCapture(-1) }))
+			uikit.RowIconButton(next, next, lucide.ChevronDown()).Disabled(observeValue(func() bool { return a.picked+1 >= len(a.visible) }).Get).OnClick(act(func() { a.stepCapture(1) }))
+			ui.Show(derive(func() bool { return a.inspectorWidth() >= 480 }).Get, func() {
+				uikit.Meta(derive(func() string { return strconv.Itoa(a.picked+1) + " / " + strconv.Itoa(len(a.visible)) }).Get).Style(s.MarginStart(t.Space(uikit.SpaceXS)), s.FontFeatures("tnum"), s.SingleLine(true))
 			})
 		})
 	})
@@ -190,22 +190,24 @@ func (a *app) captureMarkButtons() {
 		pinned bool
 		note   string
 	}
-	ui.DynamicOn(see(func() marks {
+	ui.DynamicOn(derive(func() marks {
 		f, _ := a.current()
 		return marks{f.pinned, f.note}
-	}), func(m marks) {
-		f, ok := a.current()
-		if !ok {
-			return
-		}
-		pin := pinLabel([]flow{f})
-		uikit.IconButton(pin, pin, pinIcon).Checked(m.pinned).Style(s.When(m.pinned, s.Background(uikit.P.MutedHover))).OnClick(act(func() { a.togglePin(f) }))
-		label := locales.AddNote()
-		if m.note != "" {
-			label = locales.EditCaptureNote()
-		}
-		uikit.IconButton(label, cmp.Or(m.note, label), noteIcon).Style(s.When(m.note != "", s.Background(uikit.P.MutedHover))).OnClick(act(func() { a.openMark(f) }))
-	})
+	}).Get,
+
+		func(m marks) {
+			f, ok := a.current()
+			if !ok {
+				return
+			}
+			pin := pinLabel([]flow{f})
+			uikit.IconButton(pin, pin, pinIcon).Checked(m.pinned).Style(s.When(m.pinned, s.Background(uikit.P.MutedHover))).OnClick(act(func() { a.togglePin(f) }))
+			label := locales.AddNote()
+			if m.note != "" {
+				label = locales.EditCaptureNote()
+			}
+			uikit.IconButton(label, cmp.Or(m.note, label), noteIcon).Style(s.When(m.note != "", s.Background(uikit.P.MutedHover))).OnClick(act(func() { a.openMark(f) }))
+		})
 }
 
 func captureSource(f flow) string {
@@ -238,7 +240,7 @@ func (a *app) captureBarLayout(t *ui.Theme, f flow) *ui.Memo[captureBar] {
 	if sum.network.HasAny() {
 		result += paneTextWidth(cmp.Or(sum.network.Version, locales.Network()), uikit.Scaled(uikit.TextSmall), 400) + t.Space(uikit.SpaceXL)
 	}
-	return seeing(func() captureBar {
+	return derive(func() captureBar {
 		if !a.inspectorBelowList() || a.sidesStacked() || a.flowDrafts[f.id] != nil || f.kind != "" || f.reqFile != "" || f.dns != "" || f.conn.error != "" {
 			return captureBar{}
 		}
@@ -249,13 +251,14 @@ func (a *app) captureBarLayout(t *ui.Theme, f flow) *ui.Memo[captureBar] {
 		if room < short {
 			return captureBar{}
 		}
-		// Prefer the result over repeating the time and process from the table.
+
 		showResult := room >= short+result && f.status != 0 && a.body != ""
 		if showResult {
 			room -= result
 		}
 		return captureBar{inline: true, short: room < full, result: showResult}
 	})
+
 }
 
 // capturedHeader names where the document came from and what the capture
@@ -341,12 +344,12 @@ func (a *app) capturedHeader(t *ui.Theme, f flow, d *requestDocument, bar captur
 				uikit.Caption(locales.OriginalCapture()).Style(s.SingleLine(true), s.NoShrink(true))
 			}
 			if d != nil && !compact && a.edited(f.id) {
-				uikit.Caption(see(func() string {
+				uikit.Caption(derive(func() string {
 					if !d.sentSet && !d.composeWaiting && d.response == nil {
 						return locales.Edited() + " · " + locales.NotSentYet()
 					}
 					return locales.Edited()
-				})).Style(s.SingleLine(true), s.MinWidth(0))
+				}).Get).Style(s.SingleLine(true), s.MinWidth(0))
 			}
 			if f.dns != "" {
 				// Which Host profile sent it elsewhere, as the Remote IP says.
@@ -376,7 +379,7 @@ func (a *app) capturedHeader(t *ui.Theme, f flow, d *requestDocument, bar captur
 						OnClick(act(func() { a.openDiagnostics(&f, diagnoseMac) }))
 				}
 				if d == nil && a.inspect.pane == inspectorSplit && !a.inspectorInWindow {
-					ui.Show(see(func() bool { return a.inspectorWidth() >= 600 }), a.captureMarkButtons)
+					ui.Show(derive(func() bool { return a.inspectorWidth() >= 600 }).Get, a.captureMarkButtons)
 				}
 				if len(f.reqHeader)+len(f.respHeader)+len(f.reqTrailer)+len(f.resTrailer) > 0 {
 					a.capturedHeaderSearch(t, f, search)
@@ -403,13 +406,13 @@ func (a *app) capturedHeader(t *ui.Theme, f flow, d *requestDocument, bar captur
 				})
 				copy.Children(func() {
 					ui.Icon(copyIcon).Style(s.Width(uikit.IconInline), s.Height(uikit.IconInline))
-					ui.Show(seeing(func() bool { return !bar.short && a.inspectorWidth() >= 600 }), func() {
+					ui.Show(derive(func() bool { return !bar.short && a.inspectorWidth() >= 600 }), func() {
 						uikit.Body(copyLabel)
 					})
 				})
 				copy.Style(s.NoShrink(true))
 				info := uikit.IconButton(locales.ConnectionDetails(), locales.ConnectionAddressesDnsAndTls(), infoIcon)
-				connOpen := bound(&a.connOpen)
+				connOpen := bindField(&a.connOpen)
 				info.OnClick(act(func() { a.connOpen = !a.connOpen }))
 				ui.Popover(info, connOpen, func(panel ui.Element) { a.connPanel(t, f) })
 				if !a.inspectorDetached {
@@ -433,7 +436,7 @@ func (a *app) capturedHeader(t *ui.Theme, f flow, d *requestDocument, bar captur
 		}
 		a.capturedRequestLink(t, f, d)
 		if draft != nil && d == nil {
-			ui.DynamicOn(seeing(func() string {
+			ui.DynamicOn(derive(func() string {
 				if draft.response == nil || draft.composeWaiting {
 					return ""
 				}
@@ -511,15 +514,15 @@ func (a *app) capturedDocument(t *ui.Theme, f flow, d *requestDocument) {
 	// already takes a row, and the request table below needs the room. The
 	// row starts 8 under the Saved link, or 4 under the header when there is
 	// no match, so the saved name never crowds the URL.
-	ui.Box().Style(s.Height(see(func() float32 {
+	ui.Box().Style(s.Height(derive(func() float32 {
 		if a.matchUI.shown {
 			return t.Space(uikit.SpaceM)
 		}
 		return t.Space(uikit.SpaceXS)
-	})), s.NoShrink(true))
+	}).Get), s.NoShrink(true))
 	a.requestBar(t, d, func() {
 		// A narrow inspector keeps its width for the URL.
-		ui.DynamicOn(seeing(func() bool { return a.inspectorWidth() < 600 }).Get, func(narrow bool) {
+		ui.DynamicOn(derive(func() bool { return a.inspectorWidth() < 600 }).Get, func(narrow bool) {
 			var save ui.Element
 			if narrow {
 				save = uikit.IconButton(locales.SaveToCollection(), locales.SaveThisRequestToA(), saveIcon)
@@ -535,7 +538,7 @@ func (a *app) capturedDocument(t *ui.Theme, f flow, d *requestDocument) {
 	}, true).Ref(&a.capturedRowHandlesFor(d).urlRow)
 	// A comparison takes the whole document, as in a request tab; the rest
 	// is the capture's own reader beside the request's.
-	ui.Show(seeing(func() bool { return d.comparing }), func() {
+	ui.Show(observeField(&d.comparing), func() {
 		ui.Column().Style(s.Grow(1), s.MinHeight(0)).Children(func() { a.requestResponse(t, d) })
 	}, func() {
 		// The tab row under the URL starts 8 below it, as the response pane's
@@ -549,7 +552,7 @@ func (a *app) capturedDocument(t *ui.Theme, f flow, d *requestDocument) {
 		// is what the capture got. The pane follows the send: the split is
 		// made once, so the shape reads the state rather than a value from
 		// its first frame.
-		sentState := seeing(func() bool { return d.sentSet || d.composeWaiting || d.response != nil })
+		sentState := observeValue(func() bool { return d.sentSet || d.composeWaiting || d.response != nil })
 		percent, reset := &a.inspect.percent, float32(splitShare)
 		if a.currentShowsProtobuf() && d.composeTab != composeTabBody {
 			// The request's headers need one table, not half the inspector; the

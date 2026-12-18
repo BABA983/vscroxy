@@ -36,7 +36,7 @@ func settingsCardRow(label string, control func() ui.Element, hint string, tip .
 // applies the choice runs once.
 func following[T comparable](read func() T, apply func(T)) *ui.Signal[T] {
 	sig := ui.NewSignal(ui.Untrack(read))
-	ui.Watch(see(read), func(v, _ T) {
+	ui.Watch(derive(read).Get, func(v, _ T) {
 		if sig.Peek() != v {
 			sig.Set(v)
 		}
@@ -63,7 +63,7 @@ func (a *app) settingRow(id, label string, control func() ui.Element, hint strin
 	if !ok {
 		return settingsCardRow(label, control, hint, tip...)
 	}
-	return uikit.SettingsCardRowWithReset(label, hint, see(func() bool { return spec.modified(a) }), func() { control() }, a.settingMenu(spec), tip...)
+	return uikit.SettingsCardRowWithReset(label, hint, derive(func() bool { return spec.modified(a) }).Get, func() { control() }, a.settingMenu(spec), tip...)
 }
 
 // settingBlock is settingRow for an editor that takes the card's full width.
@@ -72,7 +72,7 @@ func (a *app) settingBlock(id, label string, control func() ui.Element, hint str
 	if !ok {
 		return settingsCardBlock(label, control, hint, tip...)
 	}
-	return uikit.SettingsCardBlockWithReset(label, hint, see(func() bool { return spec.modified(a) }), func() { control() }, a.settingMenu(spec), tip...)
+	return uikit.SettingsCardBlockWithReset(label, hint, derive(func() bool { return spec.modified(a) }).Get, func() { control() }, a.settingMenu(spec), tip...)
 }
 
 func (a *app) settingMenu(spec settingSpec) func(*ui.Menu) {
@@ -109,7 +109,7 @@ func restartPending(pending bool) {
 // shows, so the mark appears the moment the setting is saved.
 func restartPendingWhen(pending func() bool) {
 	c := ui.Current()
-	ui.Show(see(pending), func() {
+	ui.Show(derive(pending).Get, func() {
 		uikit.Tip(uikit.StatusPill(locales.RestartToApply(), uikit.Colors(ui.Untrack(c.Theme)).Warning), locales.SavedTheAppUsesIt())
 	})
 }
@@ -157,7 +157,7 @@ func (a *app) generalSettings(t *ui.Theme) {
 			a.settingBlock("general.projectFolder", locales.ProjectFolder(), func() ui.Element {
 				return ui.Column().Style(style.Gap(t.Space(uikit.SpaceXS))).Children(func() {
 					ui.Row().Style(style.Gap(t.Space(uikit.SpaceM)), style.Wrap(true), style.Align(style.Center)).Children(func() {
-						field := uikit.Input(bound(&a.projectInput)).Placeholder(locales.Automatic())
+						field := uikit.Input(bindField(&a.projectInput)).Placeholder(locales.Automatic())
 						// Leaving the field or pressing Enter applies what it holds,
 						// as Save used to; a value that is already applied is left
 						// alone instead of reloading the library for nothing.
@@ -323,15 +323,15 @@ func (a *app) proxySettings(t *ui.Theme) {
 			settingsCardRow(locales.Address(), func() ui.Element {
 				// The card outlives the proxy: the address it listens on, or
 				// the reason it has none, follows the listener each tick.
-				running := see(func() bool { return a.srv != nil && a.srv.Running() })
+				running := derive(func() bool { return a.srv != nil && a.srv.Running() }).Get
 				return ui.Row().Style(style.Gap(t.Space(uikit.SpaceM))).Children(func() {
 					ui.Show(running, func() {
-						uikit.Mono(see(func() string {
+						uikit.Mono(derive(func() string {
 							if a.srv != nil && a.srv.Running() {
 								return a.srv.Addr()
 							}
 							return ""
-						})).Selectable()
+						}).Get).Selectable()
 					}, func() {
 						uikit.Body(locales.CaptureIsNotRunning()).Style(style.TextColor(t.Warning))
 					})
@@ -340,13 +340,13 @@ func (a *app) proxySettings(t *ui.Theme) {
 			a.settingBlock("proxy.port", locales.Port(), func() ui.Element {
 				return ui.Column().Style(style.Gap(t.Space(uikit.SpaceXS))).Children(func() {
 					ui.Row().Style(style.Gap(t.Space(uikit.SpaceM)), style.Wrap(true), style.Align(style.Center)).Children(func() {
-						uikit.Input(bound(&a.proxyPortInput)).Placeholder(locales.Automatic()).Label(locales.ProxyPort()).
-							Style(style.Width(100)).Invalid(see(func() bool { return a.proxyPortProblem != "" }))
+						uikit.Input(bindField(&a.proxyPortInput)).Placeholder(locales.Automatic()).Label(locales.ProxyPort()).
+							Style(style.Width(100)).Invalid(observeValue(func() bool { return a.proxyPortProblem != "" }).Get)
 						uikit.SecondaryButton(locales.SaveForNextLaunch()).OnClick(act(a.saveProxyPort))
 						restartPendingWhen(func() bool { return a.proxyPort != a.launchPort })
 					})
-					ui.Show(see(func() bool { return a.proxyPortProblem != "" }), func() {
-						uikit.ErrorText(see(func() string { return a.proxyPortProblem }))
+					ui.Show(observeValue(func() bool { return a.proxyPortProblem != "" }).Get, func() {
+						uikit.ErrorText(observeField(&a.proxyPortProblem).Get)
 					})
 				})
 			}, locales.BlankIsAutomaticPrefers7890())
@@ -364,12 +364,12 @@ func (a *app) captureSettings(t *ui.Theme) {
 		return settingsCardRow(label, func() ui.Element {
 			return ui.Row().Style(style.Gap(t.Space(uikit.SpaceL)), style.Align(style.Center)).Children(func() {
 				uikit.SecondaryButton(label + "…").OnClick(act(func() { *open = true }))
-				uikit.Hint(see(func() string {
+				uikit.Hint(derive(func() string {
 					if n := len(splitHosts(text())); n > 0 {
 						return count(n)
 					}
 					return locales.None()
-				}))
+				}).Get)
 			})
 		}, about)
 	}
@@ -388,7 +388,7 @@ func (a *app) captureSettings(t *ui.Theme) {
 						a.srv.SetNoCaching(on)
 					}
 				})
-				return uikit.SettingsSwitch(on, locales.DisableCaching()).Disabled(see(func() bool { return !running() }))
+				return uikit.SettingsSwitch(on, locales.DisableCaching()).Disabled(derive(func() bool { return !running() }).Get)
 			}, func() string {
 				description := locales.StripCachingHeadersBothWays()
 				if a.srv == nil || !a.srv.Running() {
@@ -408,12 +408,13 @@ func (a *app) captureSettings(t *ui.Theme) {
 			// The warning follows the switch and the lists, not the card's
 			// first frame: an allow list turned on with nothing in it says
 			// that nothing shows.
-			problem := seeing(func() string {
+			problem := derive(func() string {
 				if a.allowOn && len(splitHosts(a.allowText))+len(splitHosts(a.allowAppsText)) == 0 {
 					return locales.NothingShownUntilAdd()
 				}
 				return ""
 			})
+
 			ui.DynamicOn(problem.Get, func(problem string) {
 				if problem != "" {
 					settingsCardBlock("", func() ui.Element {
@@ -471,10 +472,10 @@ func (a *app) captureSettings(t *ui.Theme) {
 			}, locales.HistorySizeHelp())
 			a.applyHistoryLimits()
 			settingsCardRow(locales.InUse(), func() ui.Element {
-				return uikit.Body(see(func() string {
+				return uikit.Body(derive(func() string {
 					memory, disk := a.retainedTotal()
 					return locales.InUseSummary(humanBytes(int(memory)), humanBytes(int(disk)), len(a.flows))
-				})).Style(style.FontFeatures("tnum"))
+				}).Get).Style(style.FontFeatures("tnum"))
 			}, "")
 		})
 	})

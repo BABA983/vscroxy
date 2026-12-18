@@ -20,7 +20,7 @@ func (a *app) searchView(t *ui.Theme) {
 	s := &a.searchAll
 	// The query follows the field and the shared find options: a keystroke or
 	// an Alt+C/W/R toggle re-arms the scan once.
-	ui.Watch(see(func() searchRequest { return s.request() }), func(req, _ searchRequest) {
+	ui.Watch(derive(func() searchRequest { return s.request() }).Get, func(req, _ searchRequest) {
 		if req == s.armed {
 			return
 		}
@@ -30,12 +30,12 @@ func (a *app) searchView(t *ui.Theme) {
 	ui.Column().Style(style.Grow(1), style.Width(style.Fill), style.MinHeight(0), style.Padding(t.Space(uikit.SpaceM), t.Space(uikit.SpaceL)), style.Gap(t.Space(uikit.SpaceS))).Children(func() {
 		a.searchInputs(t)
 		a.searchScopeChips(t)
-		ui.Show(seeing(func() bool { return s.problem != "" }), func() {
-			uikit.ErrorText(see(func() string { return searchProblemText(s.problem) }))
+		ui.Show(observeValue(func() bool { return s.problem != "" }), func() {
+			uikit.ErrorText(derive(func() string { return searchProblemText(s.problem) }).Get)
 		}, func() {
 			a.searchCountLine(t)
 			ui.ScrollView().Style(style.Grow(1), style.MinHeight(0), style.Padding(0, t.Space(uikit.SpaceXS))).Children(func() {
-				ui.Show(seeing(func() bool { return s.input == "" }), func() {
+				ui.Show(observeValue(func() bool { return s.input == "" }), func() {
 					ui.Column().Style(style.Gap(t.Space(uikit.SpaceXS)), style.Padding(t.Space(uikit.SpaceM), 0)).Children(func() {
 						uikit.Hint(locales.SearchTips())
 						uikit.Hint(locales.SearchTipScope())
@@ -43,11 +43,11 @@ func (a *app) searchView(t *ui.Theme) {
 						uikit.Hint(locales.SearchTipReplace())
 					})
 				}, func() {
-					ui.Show(seeing(func() bool { return len(s.results) == 0 && !s.running }), func() {
+					ui.Show(observeValue(func() bool { return len(s.results) == 0 && !s.running }), func() {
 						uikit.Hint(locales.SearchNoResults()).Style(style.Padding(t.Space(uikit.SpaceM), 0))
 					}, func() {
 						a.searchResults()
-						ui.Show(seeing(func() bool { return s.limited > 0 }), func() {
+						ui.Show(observeValue(func() bool { return s.limited > 0 }), func() {
 							uikit.Hint(locales.SearchResultsLimited(globalSearchLimit)).
 								Style(style.Padding(t.Space(uikit.SpaceM), 0))
 						})
@@ -63,7 +63,7 @@ func (a *app) searchView(t *ui.Theme) {
 // and carries the disclosure instead of a floating chevron.
 func (a *app) searchInputs(t *ui.Theme) {
 	s := &a.searchAll
-	open := bound(&s.replace.open)
+	open := bindField(&s.replace.open)
 	ui.Row().Key("global-search-bar").Style(style.Align(style.Stretch), style.Gap(t.Space(uikit.SpaceXS))).Children(func() {
 		strip := ui.CollapsibleBase(open).Trigger.Label(locales.ToggleReplace()).KeyShortcuts(ui.Cmd|ui.Shift, ui.KeyU).
 			Style(style.Direction(style.Vertical), style.Width(16), style.NoShrink(true), style.Height(style.Fill), style.Align(style.Center), style.Padding(t.Space(uikit.SpaceXS), 0), style.Radius(uikit.RadiusControl),
@@ -78,7 +78,7 @@ func (a *app) searchInputs(t *ui.Theme) {
 		uikit.Tip(strip, locales.ToggleReplaceTip())
 
 		ui.Column().Style(style.Grow(1), style.MinWidth(0), style.Gap(t.Space(uikit.SpaceXS))).Children(func() {
-			queryField, query := uikit.FindField(bound(&s.input), locales.SearchEverywhere(),
+			queryField, query := uikit.FindField(bindField(&s.input), locales.SearchEverywhere(),
 				locales.Search(), findToggles(s)...)
 			queryField.Style(style.Grow(1), style.MinWidth(0))
 			s.handle = query
@@ -108,26 +108,27 @@ func (a *app) searchInputs(t *ui.Theme) {
 // All at its trailing edge, as the mockup places them.
 func (a *app) searchReplaceField(t *ui.Theme) {
 	s := &a.searchAll.replace
-	preserveOn := seeing(func() bool { return s.preserve })
+	preserveOn := observeField(&s.preserve)
 	field := ui.Row().Style(style.Height(uikit.HeightControl), style.Align(style.Center), style.Gap(t.Space(uikit.SpaceXS)), style.Padding(0, t.Space(uikit.SpaceXS)), style.Radius(uikit.RadiusControl))
 	field.Children(func() {
-		input := ui.TextInputBase(bound(&s.input)).Placeholder(locales.ReplaceWith())
+		input := ui.TextInputBase(bindField(&s.input)).Placeholder(locales.ReplaceWith())
 		input.Label(locales.ReplaceWith()).
 			Style(style.Height(uikit.HeightControl), style.FontSize(uikit.Scaled(uikit.TextSmall)), style.Padding(0, t.Space(uikit.SpaceM)), style.Grow(1), style.MinWidth(0)).
 			FocusRing(false)
 		bindFindOptionKeys(input.Element, &a.searchAll)
-		preserve := ui.ToggleBase(bound(&s.preserve)).Label(locales.PreserveCase()).KeepFocus().
+		preserve := ui.ToggleBase(bindField(&s.preserve)).Label(locales.PreserveCase()).KeepFocus().
 			KeyShortcuts(ui.Alt, ui.KeyP).
 			Style(style.Width(uikit.HeightControlSmall), style.Height(uikit.HeightControlSmall),
 				style.Padding(0), style.NoShrink(true), style.Justify(style.Center), style.Align(style.Center), style.Radius(uikit.RadiusInner),
 				style.When(preserveOn, style.Background(uikit.P.Accent), style.BorderWidth(uikit.HairlineWidth), style.BorderColor(style.Palette.TextMuted)))
 		preserve.Children(func() {
-			ink := see(func() style.Color {
+			ink := derive(func() style.Color {
 				if s.preserve {
 					return style.Palette.Text
 				}
 				return style.Palette.TextMuted
-			})
+			}).Get
+
 			ui.Text(locales.PreserveCaseBadge()).Style(style.Font(uikit.FontMono), style.FontSize(uikit.Scaled(uikit.TextMeta)), style.TextColor(ink))
 		})
 		uikit.TipKeys(preserve, locales.PreserveCase(), "Alt", "P")
@@ -135,7 +136,7 @@ func (a *app) searchReplaceField(t *ui.Theme) {
 			s.preserve = !s.preserve
 		}))
 		uikit.RowIconButton(locales.ReplaceAll(), locales.ReplaceAll(), lucide.Replace()).
-			Disabled(see(func() bool { return a.replaceableSearchCount() == 0 })).
+			Disabled(derive(func() bool { return a.replaceableSearchCount() == 0 }).Get).
 			OnClick(act(func() { a.openSearchReplace() }))
 	})
 	uikit.FieldFace(field)
@@ -147,7 +148,7 @@ func (a *app) searchScopeChips(t *ui.Theme) {
 	s := &a.searchAll
 	ui.Row().Style(style.PaddingStart(t.Space(uikit.SpaceM)), style.Gap(t.Space(uikit.SpaceXS)), style.Wrap(true)).Children(func() {
 		for _, source := range []searchSource{searchCollections, searchEnvironments, searchFlows} {
-			uikit.FilterChip(searchSourceName(source), see(func() bool { return s.searches(source) })).
+			uikit.FilterChip(searchSourceName(source), derive(func() bool { return s.searches(source) }).Get).
 				Label(locales.SearchInSource(searchSourceName(source))).
 				OnClick(act(func() { a.toggleSearchScope(source) }))
 		}
@@ -170,17 +171,18 @@ func (a *app) toggleSearchScope(source searchSource) {
 // while Replace is open, with Collapse All and Clear at its end.
 func (a *app) searchCountLine(t *ui.Theme) {
 	s := &a.searchAll
-	line := see(func() string {
+	line := derive(func() string {
 		if s.replace.open {
 			return locales.ReplaceSearchResultsInResources(fmt.Sprint(a.replaceableSearchCount()),
 				fmt.Sprint(searchReplaceableResources(s.results)))
 		}
 		return locales.SearchResultsInResources(len(s.results), searchResourceCount(s.results))
-	})
-	ui.Show(seeing(func() bool { return s.input != "" }), func() {
+	}).Get
+
+	ui.Show(observeValue(func() bool { return s.input != "" }), func() {
 		ui.Row().Style(style.PaddingStart(t.Space(uikit.SpaceM)), style.Gap(t.Space(uikit.SpaceXS)), style.Align(style.Center)).Children(func() {
 			uikit.Tip(uikit.Meta(line).Style(style.FontFeatures("tnum"), style.Grow(1), style.SingleLine(true)), line)
-			ui.Show(seeing(func() bool { return s.running }), func() {
+			ui.Show(observeField(&s.running), func() {
 				uikit.Spinner(locales.SearchRunning()).Style(style.NoShrink(true))
 			})
 			uikit.RowIconButton(locales.CollapseAll(), locales.CollapseAll(), lucide.ChevronsDownUp()).
@@ -248,12 +250,12 @@ func searchResultKey(source searchSource, resource string) string {
 // typed in: the query's own row is outside it.
 func (a *app) searchResults() {
 	s := &a.searchAll
-	shape := seeing(func() string {
-		// The width is part of it: each resource row fits its place to the
-		// sidebar as it is made.
+	shape := derive(func() string {
+
 		return fmt.Sprintf("%d/%d/%t/%t|%v|%v|%g", len(s.results), s.current, s.replace.open, s.replace.input != "",
 			s.collapsedSources, s.collapsedResources, a.sidebarWidth)
 	})
+
 	ui.DynamicOn(shape.Get, func(string) {
 		for i := 0; i < len(s.results); {
 			source := s.results[i].source
@@ -311,7 +313,7 @@ func (a *app) searchResourceGroup(source searchSource, resource string, from, to
 		searchBranchArrow(open, toggle)
 		a.searchResourceMark(s.results[from])
 		a.searchResourceLabel(s.results[from])
-		ui.Show(see(func() bool { return s.replace.open }), func() {
+		ui.Show(observeValue(func() bool { return s.replace.open }).Get, func() {
 			ui.Show(hovered, func() {
 				indices := a.resourceMatchIndices(source, resource)
 				if len(indices) > 0 {
@@ -323,7 +325,7 @@ func (a *app) searchResourceGroup(source searchSource, resource string, from, to
 					locales.DismissResult(), closeIcon).Style(style.Width(18), style.Height(18)).
 					OnClick(act(func() { a.dismissSearchResource(source, resource) }))
 			}, func() {
-				ui.Show(seeing(func() bool { return source == searchFlows }), func() {
+				ui.Show(observeValue(func() bool { return source == searchFlows }), func() {
 					uikit.Tip(ui.Icon(lucide.Lock()).Style(style.Width(uikit.IconInline), style.Height(uikit.IconInline),
 						style.TextColor(style.Palette.TextMuted), style.NoShrink(true)), locales.ReadOnly())
 				}, func() {
@@ -514,15 +516,15 @@ func (a *app) searchResultRow(at int) {
 	row := searchTreeRow(2).Label(locales.OpenSearchResult(result.resource))
 	row.OnHover(func(in bool) { hovered.Set(in) })
 	if at == s.current {
-		uikit.Selected(row, see(func() bool { return !a.windowBehind }))
+		uikit.Selected(row, observeValue(func() bool { return !a.windowBehind }).Get)
 	}
 	row.OnClick(act(func() { a.openSearchResult(result) }))
 	inline := s.replace.open && s.replace.input != "" && result.replaceable()
 	row.Children(func() {
 		uikit.Meta(searchFieldPrefix(result.field)).Style(style.NoShrink(true), style.SingleLine(true))
 		a.searchMatchedLine(result, inline)
-		ui.Show(see(func() bool { return s.replace.open }), func() {
-			ui.Show(see(func() bool { return at == s.current }), func() {
+		ui.Show(observeValue(func() bool { return s.replace.open }).Get, func() {
+			ui.Show(observeValue(func() bool { return at == s.current }).Get, func() {
 				a.searchMatchActions(result, at)
 			}, func() {
 				ui.Show(hovered, func() {

@@ -244,6 +244,7 @@ func (a *app) fetchGraphQLSchema(d *requestDocument) {
 			}
 		}
 		answers <- result
+		a.workerReady(graphqlReady)
 		close(done)
 	})
 }
@@ -307,11 +308,12 @@ func (a *app) graphqlSchemaRow(d *requestDocument) {
 		url, query, operation, schema, source, problem, language string
 		loading, sending, canGenerate, variablesTab              bool
 	}
-	state := seeing(func() schemaRow {
+	state := derive(func() schemaRow {
 		g := d.graphqlState()
 		return schemaRow{d.composeURL, d.graphql.Query, d.graphql.OperationName, d.graphql.Schema, d.graphql.SchemaSource, g.problem, a.language,
 			g.loading != nil, d.composeWaiting, strings.TrimSpace(d.graphql.Variables) == "", d.graphqlTab == 1}
 	})
+
 	ui.DynamicOn(state.Get, func(schemaRow) {
 		g := d.graphqlState()
 		ops, opsErr := d.graphqlOperations()

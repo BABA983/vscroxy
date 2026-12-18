@@ -150,12 +150,12 @@ func (a *app) activityInline(compact bool) {
 	// it otherwise (a saved filter, Clear): the signal follows the model, and
 	// the strip writes it back.
 	selection := ui.NewSignal(a.activity.band(cache.start))
-	ui.Watch(see(func() uikit.ActivityRange { return a.activity.band(a.currentActivity().start) }),
+	ui.Watch(derive(func() uikit.ActivityRange { return a.activity.band(a.currentActivity().start) }).Get,
 		func(band, _ uikit.ActivityRange) { selection.Set(band) })
 	uikit.ActivityInline(
-		see(func() []uikit.ActivityBucket { c := a.currentActivity(); return c.buckets[:c.used] }),
+		collectionValues(func() []uikit.ActivityBucket { c := a.currentActivity(); return c.buckets[:c.used] }),
 		selection,
-		see(func() string { return a.currentActivity().end.Local().Format("15:04:05") }),
+		derive(func() string { return a.currentActivity().end.Local().Format("15:04:05") }).Get,
 		compact,
 		act(func() {
 			band := selection.Peek()
@@ -176,5 +176,5 @@ func (a *app) activityInline(compact bool) {
 			a.views.capture(a)
 			a.applyFilter()
 		}),
-	).Key(key).Disabled(see(func() bool { return a.currentActivity().total == 0 && !a.activity.active() }))
+	).Key(key).Disabled(derive(func() bool { return a.currentActivity().total == 0 && !a.activity.active() }).Get)
 }

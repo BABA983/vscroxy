@@ -31,7 +31,7 @@ func (s *structuredInspector) view(a *app, source inspectionBody, contentType st
 	c := ui.Current()
 	if !s.ready || s.source != source || s.contentType != contentType {
 		s.source, s.contentType, s.ready = source, contentType, true
-		s.job.start(a.invalidate, func(ctx context.Context) inspectionResult {
+		s.job.start(c.Post, func(ctx context.Context) inspectionResult {
 			data, err := source.read(ctx)
 			if err != nil {
 				return inspectionResult{err: err}
@@ -57,7 +57,7 @@ func (s *structuredInspector) view(a *app, source inspectionBody, contentType st
 				}
 			}
 			uikit.Tip(uikit.Meta(label).Style(style.Grow(1), style.SingleLine(true)), label)
-			ui.Row().Disabled(see(func() bool { return s.job.result == nil })).Children(func() {
+			ui.Row().Disabled(s.job.result == nil).Children(func() {
 				uikit.SecondaryButton(locales.CopyView()).OnClick(act(func() {
 					if s.job.result != nil {
 						c.WriteClipboard(s.job.result.Buffer.String())

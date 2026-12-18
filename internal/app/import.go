@@ -337,16 +337,16 @@ func (a *app) saveFlowsToCollection(flows []flow, name string, perHost bool) {
 
 func (a *app) collectionSaveModal(t *ui.Theme) {
 	s := &a.bulkSaveUI
-	open := bound(&s.open)
-	title := see(func() string { return locales.SaveRequestsToCollection(len(a.bulkSaveUI.flows)) })
+	open := bindField(&s.open)
+	title := derive(func() string { return locales.SaveRequestsToCollection(len(a.bulkSaveUI.flows)) }).Get
 	uikit.Modal(open, title, func() {
 		uikit.DialogColumn(uikit.DialogSmall).Children(func() {
 			// The dialog is made as it opens, so its title has this save's count.
 			uikit.DialogTitle(locales.SaveRequestsToCollection(len(s.flows)))
 			names := a.collectionPaths()
-			name := bound(&s.name)
-			perHost := bound(&s.perHost)
-			hint := see(func() string {
+			name := bindField(&s.name)
+			perHost := bindField(&s.perHost)
+			hint := derive(func() string {
 				clean := cleanPath(name.Get())
 				switch {
 				case clean == "" && len(s.flows) == 1:
@@ -355,7 +355,8 @@ func (a *app) collectionSaveModal(t *ui.Theme) {
 					return locales.AddsToCollectionEnd()
 				}
 				return locales.CreatesNewCollection()
-			})
+			}).Get
+
 			ui.ScrollView().Style(style.MinHeight(0), style.Shrink(1), style.Gap(t.Space(uikit.SpaceXL)), style.Padding(0, t.Space(uikit.SpaceXS))).Children(func() {
 				uikit.Hint(locales.SavedInCaptureOrderNot())
 				ui.Form(func() {
@@ -372,7 +373,7 @@ func (a *app) collectionSaveModal(t *ui.Theme) {
 			})
 			uikit.DialogFooter().Children(func() {
 				uikit.SecondaryButton(locales.Cancel()).OnClick(func() { open.Set(false) })
-				saveDisabled := see(func() bool { return cleanPath(name.Get()) == "" && len(s.flows) != 1 })
+				saveDisabled := derive(func() bool { return cleanPath(name.Get()) == "" && len(s.flows) != 1 }).Get
 				uikit.PrimaryButton(locales.SaveRequests()).Disabled(saveDisabled).OnClick(act(func() {
 					open.Set(false)
 					a.saveFlowsToCollection(s.flows, name.Get(), perHost.Get())

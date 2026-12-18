@@ -93,8 +93,8 @@ type timelineSelection struct {
 
 func (s *overviewState) bind() timelineSelection {
 	return timelineSelection{
-		metric: bound(&s.metric), window: bound(&s.window), dragging: ui.NewSignal(false),
-		box: bound(&s.box), order: bound(&s.order), start: bound(&s.start),
+		metric: bindField(&s.metric), window: bindField(&s.window), dragging: ui.NewSignal(false),
+		box: bindField(&s.box), order: bindField(&s.order), start: bindField(&s.start),
 	}
 }
 
@@ -329,64 +329,66 @@ func (a *app) overviewView(t *ui.Theme) {
 	selection := a.overviewState.bind()
 	// Don't replace the pointer target or move bucket boundaries mid-drag.
 	var displayed string
-	ui.DynamicOn(see(func() string {
+	ui.DynamicOn(derive(func() string {
 		if selection.dragging.Get() {
 			return displayed
 		}
 		return a.overviewKey()
-	}), func(key string) {
-		displayed = key
-		c := ui.Current()
-		all := a.cachedOverview()
-		ui.DynamicOn(selection.window.Get, func(w overviewWindow) {
-			stats := all
-			if !w.from.IsZero() {
-				stats = a.liveOverview(w)
-			}
-			ui.Column().Style(style.Grow(1), style.Width(style.Fill), style.MinHeight(0)).Children(func() {
-				ui.Row().Style(style.Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceL)), style.Gap(t.Space(uikit.SpaceM)), style.MinHeight(uikit.HeightControl), style.Align(style.Center), style.Wrap(true)).Children(func() {
-					uikit.Heading(locales.Overview()).Style(style.NoWrap(true))
-					scope := ui.NewSignal(int(a.overviewScope))
-					ui.Watch(scope.Get, func(v, _ int) {
-						if next := overviewScope(v); next != a.overviewScope {
-							a.overviewScope = next
-							selection.clearFilters()
-							changed()
-						}
-					})
-					uikit.Segmented(scope, locales.Session(), locales.Filtered(), locales.Selection())
-					ui.Spacer()
-					disabled := stats.captures == 0
-					uikit.SecondaryButton(locales.CopyReport()).Disabled(disabled).OnClick(act(func() {
-						c.Clipboard().SetText(a.overviewReport(stats))
-						a.done(locales.CopiedReport())
-					}))
-					uikit.SecondaryButton(locales.ExportMarkdownReport()).Disabled(disabled).OnClick(act(func() {
-						a.exportOverviewReport(stats)
-					}))
-				})
-				ui.Divider()
-				if all.captures == 0 && a.overviewScope != overviewWholeSession {
-					message := locales.NoMatchingRequests()
-					if a.overviewScope == overviewChosen {
-						message = locales.SelectCapturedRequestsFirst()
-					}
-					uikit.Hint(message).Style(style.Padding(t.Space(uikit.SpaceXL)))
-					return
+	}).Get,
+
+		func(key string) {
+			displayed = key
+			c := ui.Current()
+			all := a.cachedOverview()
+			ui.DynamicOn(selection.window.Get, func(w overviewWindow) {
+				stats := all
+				if !w.from.IsZero() {
+					stats = a.liveOverview(w)
 				}
-				overviewBody(t, all, stats, selection, a.overviewScopeLine(all.captures), func(row overviewRequest) {
-					a.inspectCapture(row.id)
-					// Live mounts a new table that initially follows the newest request.
-					c.Post(func() {
-						view := a.views.activeView()
-						if a.page == pageLive && a.pickedID == row.id && view != nil && view.rows != nil && view.rows.Valid() {
-							view.rows.ScrollTo(a.picked, style.Center)
+				ui.Column().Style(style.Grow(1), style.Width(style.Fill), style.MinHeight(0)).Children(func() {
+					ui.Row().Style(style.Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceL)), style.Gap(t.Space(uikit.SpaceM)), style.MinHeight(uikit.HeightControl), style.Align(style.Center), style.Wrap(true)).Children(func() {
+						uikit.Heading(locales.Overview()).Style(style.NoWrap(true))
+						scope := ui.NewSignal(int(a.overviewScope))
+						ui.Watch(scope.Get, func(v, _ int) {
+							if next := overviewScope(v); next != a.overviewScope {
+								a.overviewScope = next
+								selection.clearFilters()
+								changed()
+							}
+						})
+						uikit.Segmented(scope, locales.Session(), locales.Filtered(), locales.Selection())
+						ui.Spacer()
+						disabled := stats.captures == 0
+						uikit.SecondaryButton(locales.CopyReport()).Disabled(disabled).OnClick(act(func() {
+							c.Clipboard().SetText(a.overviewReport(stats))
+							a.done(locales.CopiedReport())
+						}))
+						uikit.SecondaryButton(locales.ExportMarkdownReport()).Disabled(disabled).OnClick(act(func() {
+							a.exportOverviewReport(stats)
+						}))
+					})
+					ui.Divider()
+					if all.captures == 0 && a.overviewScope != overviewWholeSession {
+						message := locales.NoMatchingRequests()
+						if a.overviewScope == overviewChosen {
+							message = locales.SelectCapturedRequestsFirst()
 						}
+						uikit.Hint(message).Style(style.Padding(t.Space(uikit.SpaceXL)))
+						return
+					}
+					overviewBody(t, all, stats, selection, a.overviewScopeLine(all.captures), func(row overviewRequest) {
+						a.inspectCapture(row.id)
+						// Live mounts a new table that initially follows the newest request.
+						c.Post(func() {
+							view := a.views.activeView()
+							if a.page == pageLive && a.pickedID == row.id && view != nil && view.rows != nil && view.rows.Valid() {
+								view.rows.ScrollTo(a.picked, style.Center)
+							}
+						})
 					})
 				})
 			})
 		})
-	})
 }
 
 func overviewBody(t *ui.Theme, all, stats overviewStats, selection timelineSelection, scope string, inspect func(overviewRequest)) {

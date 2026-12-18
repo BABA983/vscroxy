@@ -104,7 +104,7 @@ type variableRowItem struct {
 // mask and follow, styled as the request grid's own cells.
 func variableGridInput(value *string, placeholder, label string) *ui.TextInputElement {
 	c := ui.Current()
-	in := uikit.GridInput(bound(value)).Placeholder(placeholder)
+	in := uikit.GridInput(bindField(value)).Placeholder(placeholder)
 	in.Label(label).Style(s.Width(s.Fill), s.MinWidth(0), s.Height(s.Fill), s.Padding(0, ui.Untrack(c.Theme).Space(uikit.SpaceM)), s.Font(uikit.FontMono), s.BorderWidth(1))
 	return in
 }
@@ -155,7 +155,7 @@ func (a *app) variableTable(rows *[]variableRow, opts variableTableOptions) bool
 		// that covered the row actions at the table's end.
 		ui.ScrollView().Style(s.Grow(1), s.MinHeight(0)).ScrollbarStyle(uikit.OverlayScrollbar(t)).
 			ScrollbarInsets(s.Pad(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceXS), t.Space(uikit.SpaceXS), 0)).Children(func() {
-			items := see(func() []variableRowItem {
+			items := collectionValues(func() []variableRowItem {
 				out := make([]variableRowItem, len(*rows))
 				for i := range *rows {
 					out[i] = variableRowItem{row: &(*rows)[i], index: i}
@@ -207,7 +207,7 @@ func (a *app) variableTableRow(rows *[]variableRow, item variableRowItem, opts v
 			})
 		}
 		ui.Box().Style(s.Basis(0), s.Grow(1), s.MinWidth(0), s.Height(s.Fill), s.BorderColor(s.Palette.Border), s.BorderWidth(0, 1, 0, 0)).Children(func() {
-			ui.Show(see(func() bool { return opts.reveal != "" && r.Name == opts.reveal }), func() {
+			ui.Show(observeValue(func() bool { return opts.reveal != "" && r.Name == opts.reveal }).Get, func() {
 				ui.Box().Style(s.Position(s.Absolute), s.Left(0), s.Top(0), s.Right(0), s.Bottom(0), s.Background(uikit.Colors(t).MutedHover))
 			})
 			field := variableGridInput(&r.Name, "name", locales.VariableName(i+1))
@@ -233,7 +233,7 @@ func (a *app) variableTableRow(rows *[]variableRow, item variableRowItem, opts v
 			if focus && r.Current == "" {
 				field.AutoFocus()
 			}
-			field.Password(see(func() bool { return r.secret() && !r.Revealed }))
+			field.Password(derive(func() bool { return r.secret() && !r.Revealed }).Get)
 			variableCellBorder(t, field, secret && !r.Revealed, secret && r.Revealed)
 			field.OnChange(func() {
 				r.HasInitial = true
@@ -245,7 +245,7 @@ func (a *app) variableTableRow(rows *[]variableRow, item variableRowItem, opts v
 			if focus && r.Current != "" {
 				field.AutoFocus()
 			}
-			field.Password(see(func() bool { return r.secret() && !r.Revealed }))
+			field.Password(derive(func() bool { return r.secret() && !r.Revealed }).Get)
 			variableCellBorder(t, field, secret && !r.Revealed, secret && r.Revealed)
 			field.OnChange(func() {
 				r.HasCurrent = true
@@ -255,7 +255,7 @@ func (a *app) variableTableRow(rows *[]variableRow, item variableRowItem, opts v
 		// Four 20-point actions with a standard 4-point gap, and the Remove
 		// icon 8 points inside the column's edge on every row.
 		ui.Row().Style(s.Width(uikit.HeightRow*4+t.Space(uikit.SpaceXS)), s.Gap(t.Space(uikit.SpaceXS))).Children(func() {
-			ui.Show(see(func() bool { return r.secret() }), func() {
+			ui.Show(derive(func() bool { return r.secret() }).Get, func() {
 				uikit.RowIconButton(locales.RevealVariable(i+1), locales.RevealOrHideBothValues(), eyeIcon).
 					OnClick(act(func() { r.Revealed = !r.Revealed }))
 			}, func() {
@@ -268,7 +268,7 @@ func (a *app) variableTableRow(rows *[]variableRow, item variableRowItem, opts v
 			if blocked {
 				persistTooltip = locales.SensitiveValuesStayLocalEdit()
 			}
-			persist := ui.Row().Disabled(see(func() bool { return !r.HasCurrent || r.Current == "" || blocked }))
+			persist := ui.Row().Disabled(observeValue(func() bool { return !r.HasCurrent || r.Current == "" || blocked }).Get)
 			persist.Children(func() {
 				uikit.RowIconButton(locales.PersistCurrentValue(i+1), persistTooltip, persistIcon).OnClick(act(func() {
 					r.Initial, r.HasInitial = r.Current, true
@@ -276,7 +276,7 @@ func (a *app) variableTableRow(rows *[]variableRow, item variableRowItem, opts v
 			})
 			persist.Style(s.Opacity(0), s.GroupHover(s.Opacity(1)), s.GroupFocusWithin(s.Opacity(1)))
 			showReset := func() bool { return r.HasCurrent && (!r.HasInitial || r.Current != r.Initial) }
-			reset := ui.Row().Disabled(see(func() bool { return !r.HasCurrent }))
+			reset := ui.Row().Disabled(observeValue(func() bool { return !r.HasCurrent }).Get)
 			reset.Children(func() {
 				uikit.RowIconButton(locales.ResetCurrentValue(i+1), locales.ResetCurrentUseTheInitial(), resetIcon).OnClick(act(func() {
 					if !r.HasInitial && r.Initial == "" {
@@ -287,7 +287,7 @@ func (a *app) variableTableRow(rows *[]variableRow, item variableRowItem, opts v
 				}))
 			})
 			reset.Style(s.Opacity(0), s.GroupHover(s.Opacity(1)), s.GroupFocusWithin(s.Opacity(1)),
-				s.When(see(showReset), s.Opacity(1)))
+				s.When(derive(showReset).Get, s.Opacity(1)))
 			// The action column ends at the table's edge, so keep its focus
 			// ring inside the button instead of clipping it against the
 			// table border.
