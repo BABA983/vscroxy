@@ -172,7 +172,7 @@ func TestGraphQLSchemaLateResponse(t *testing.T) {
 		_, _ = io.WriteString(w, appIntrospection)
 	}))
 	defer upstream.Close()
-	for _, change := range []string{"environment", "schema", "new load", "mode", "closed", "query"} {
+	for _, change := range []string{"environment", "schema", "new load", "mode", "protocol", "closed", "query"} {
 		t.Run(change, func(t *testing.T) {
 			a, d := graphQLDraft(t)
 			a.srv = requestProxy(t)
@@ -190,6 +190,8 @@ func TestGraphQLSchemaLateResponse(t *testing.T) {
 				d.beginSchemaLoad()
 			case "mode":
 				d.bodyMode = "Raw"
+			case "protocol":
+				a.switchProtocol(d, "gRPC")
 			case "closed":
 				a.closeDocument(d)
 			case "query":

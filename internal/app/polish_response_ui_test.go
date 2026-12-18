@@ -220,6 +220,17 @@ func TestSavedSendOffersAddCheckHint(t *testing.T) {
 			t.Fatalf("the response hint is missing %q: %v", want, tt.Texts())
 		}
 	}
+	if err := tt.Click(locales.Url()); err != nil {
+		t.Fatal(err)
+	}
+	tt.Key(ui.Cmd, ui.KeyA)
+	tt.Type("wss://example.test/socket")
+	tt.Frame()
+	if tt.HasText(locales.AddCheckForResponse()) {
+		t.Fatal("HTTP check hint survived switching to WebSocket")
+	}
+	tt.Key(ui.Cmd, ui.KeyZ)
+	tt.Frame()
 	if err := tt.Click(locales.AddCheck()); err != nil {
 		t.Fatal(err)
 	}

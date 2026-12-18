@@ -305,12 +305,13 @@ func (a *app) graphqlSchemaRow(d *requestDocument) {
 	c := ui.Current()
 	t := ui.Untrack(c.Theme)
 	type schemaRow struct {
-		url, query, operation, schema, source, problem, language string
-		loading, sending, canGenerate, variablesTab              bool
+		matchesSource                                       bool
+		query, operation, schema, source, problem, language string
+		loading, sending, canGenerate, variablesTab         bool
 	}
 	state := derive(func() schemaRow {
 		g := d.graphqlState()
-		return schemaRow{d.composeURL, d.graphql.Query, d.graphql.OperationName, d.graphql.Schema, d.graphql.SchemaSource, g.problem, a.language,
+		return schemaRow{d.observeURL().Get() == d.graphql.SchemaSource, d.graphql.Query, d.graphql.OperationName, d.graphql.Schema, d.graphql.SchemaSource, g.problem, a.language,
 			g.loading != nil, d.composeWaiting, strings.TrimSpace(d.graphql.Variables) == "", d.graphqlTab == 1}
 	})
 

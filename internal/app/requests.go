@@ -580,14 +580,18 @@ func (d *requestDocument) load(a *app, r savedRequest, key string) {
 	}
 }
 
-// An edit or checkpoint supplies its own baseline, unlike a library load.
-func (d *requestDocument) loadFields(a *app, r savedRequest, key string) {
+func (a *app) resetProtocol(d *requestDocument) {
 	a.stopDocumentWorkers(d)
 	d.grpcUI, d.graphqlUI, d.socketIOUI, d.mqttUI = nil, nil, nil, nil
 	if d.mcpUI != nil {
 		a.stopMCPDocument(d.mcpUI)
 		d.mcpUI = nil
 	}
+}
+
+// An edit or checkpoint supplies its own baseline, unlike a library load.
+func (d *requestDocument) loadFields(a *app, r savedRequest, key string) {
+	a.resetProtocol(d)
 	if key == "" {
 		d.clearExchange()
 		d.historyReader, d.historyStatus, d.historySource = nil, "", ""
@@ -1975,22 +1979,7 @@ var requestProtocols = []string{"HTTP", "gRPC", "Socket.IO", "MQTT", "MCP"}
 // old one owned stops, so a completed protocol job never drains into the next
 // one: config stays saved, runtime state does not.
 func (a *app) switchProtocol(d *requestDocument, protocol string) {
-	if d.grpcUI != nil {
-		d.grpcUI.stop()
-		d.grpcUI = nil
-	}
-	if d.socketIOUI != nil {
-		d.socketIOUI.stop()
-		d.socketIOUI = nil
-	}
-	if d.mqttUI != nil {
-		d.mqttUI.stop()
-		d.mqttUI = nil
-	}
-	if d.mcpUI != nil {
-		a.stopMCPDocument(d.mcpUI)
-		d.mcpUI = nil
-	}
+	a.resetProtocol(d)
 	d.protocol = protocol
 	if protocol == "HTTP" {
 		d.protocol = ""
@@ -2643,7 +2632,14 @@ func (a *app) requestEditor(t *ui.Theme, d *requestDocument, f flow, selected *i
 		if d.formChanges == nil {
 			d.formChanges = ui.NewSignal(struct{}{})
 		}
+		send := d.observeSend()
 		inputs := derive(func() tabInputs {
+			if d.source != nil {
+				send.Get()
+				if d.tabState != nil {
+					d.tabState.Get()
+				}
+			}
 			d.headerText.Get()
 			d.bodyTextField().observe().Get()
 			d.formChanges.Get()
@@ -2792,7 +2788,10 @@ func (a *app) requestResponsePane(t *ui.Theme, d *requestDocument, width float32
 	if r := a.experiments.record(d.experimentID); r != nil && r.RunKey == d.sentRun && r.Outcome == "Network error" {
 		outcome, detail = r.Outcome, r.Summary
 	}
-	ui.Show(derive(func() bool { return a.showsResponseCheckHint(d) }).Get, func() {
+	ui.Show(derive(func() bool {
+		d.observeURL().Get()
+		return a.showsResponseCheckHint(d)
+	}).Get, func() {
 		a.responseCheckHint(t, d, width)
 	})
 	// Nothing came back yet, so the row says nothing about a response:

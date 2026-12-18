@@ -10,6 +10,42 @@ import (
 	"github.com/egoist/mygo/ui"
 )
 
+func TestSchemaLabelFollowsEndpoint(t *testing.T) {
+	a, d := graphQLDraft(t)
+	d.graphql.Schema, d.graphql.SchemaSource = appGraphQLSchema, d.composeURL
+	tt := newTester(t, a.view, 1280, 800)
+	if err := tt.Click(locales.Url()); err != nil {
+		t.Fatal(err)
+	}
+	if !tt.HasText(locales.RefreshSchema()) {
+		t.Fatal("current endpoint should offer schema refresh")
+	}
+	tt.Key(ui.Cmd, ui.KeyA)
+	tt.Type("https://example.test/other")
+	tt.Frame()
+	if !tt.HasText(locales.FetchSchema()) || tt.HasText(locales.RefreshSchema()) {
+		t.Fatal("new endpoint still offers refresh for previous schema")
+	}
+}
+
+func TestOriginalTabFollowsMethodEdit(t *testing.T) {
+	a := workspaceApp()
+	d := a.editCapture(a.flows[0])
+	tt := newTester(t, a.view, 2400, 900)
+	if err := tt.Click(locales.Method()); err != nil {
+		t.Fatal(err)
+	}
+	if d.dirty() || tt.HasText(locales.OriginalTab()) {
+		t.Fatal("expected an untouched capture")
+	}
+	tt.Key(ui.Cmd, ui.KeyA)
+	tt.Type("PATCH")
+	tt.Frame()
+	if !d.dirty() || !tt.HasText(locales.OriginalTab()) {
+		t.Fatal("method edit did not reveal Original")
+	}
+}
+
 func TestURLUndoRestoresParameterDescriptions(t *testing.T) {
 	a := libraryApp(t)
 	const url = "https://example.test/items?tag=one&tag=two"
