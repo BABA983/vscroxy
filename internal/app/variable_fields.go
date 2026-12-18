@@ -121,6 +121,10 @@ func (a *app) variableGridInput(key string, value *string, placeholder, label, c
 // that has no open {{token.
 func (a *app) attachVariables(in *ui.TextInputElement, sig *ui.Signal[string], key string, value *string, collection string, mask bool, header *headerCompletion, commit func()) {
 	a.bindVariableInput(value, variableTextInput(in))
+	var document *requestDocument
+	if commit != nil {
+		document = a.requestDocument
+	}
 	// MyGo has already updated the signal. Commit the row and its derived
 	// URL/header block before completion or any other observer can read it.
 	in.OnChange(func() {
@@ -133,7 +137,7 @@ func (a *app) attachVariables(in *ui.TextInputElement, sig *ui.Signal[string], k
 			commit()
 		}
 		a.syncVariableCompletion(in, key, value, header)
-		changed()
+		currentUpdates().publishChange(document)
 	})
 	a.applyPendingCompletion(in, key, value)
 	in.OnKey(func(ui.KeyEvent) bool {
@@ -416,8 +420,14 @@ func (a *app) variablePopover(anchor *ui.TextInputElement, key string, value *st
 func (a *app) syncFieldCompletion(in *ui.TextInputElement, key string, value *string, header *headerCompletion) {
 	c := ui.Current()
 	c.Post(func() {
+		if !in.Focused() {
+			return
+		}
+		before := a.varsComplete
 		a.syncVariableCompletion(in, key, value, header)
-		changed()
+		if before != a.varsComplete {
+			changed()
+		}
 	})
 }
 

@@ -4,9 +4,11 @@ import "github.com/egoist/mygo/ui"
 
 // Detached inspectors share the main window's mounted field updates.
 type workspaceUpdates struct {
-	fields     map[*fieldBinding]struct{}
-	settle     func()
-	publishing bool
+	fields          map[*fieldBinding]struct{}
+	settle          func()
+	publishing      bool
+	owner           *app
+	mountingDialogs bool
 }
 
 // Only the UI thread mounts windows and resolves their handlers. Capture
@@ -18,6 +20,7 @@ func (u *workspaceUpdates) mount(a *app) {
 	if u.fields == nil {
 		u.fields = make(map[*fieldBinding]struct{})
 		if a != nil {
+			u.owner = a
 			u.settle = a.settleWorkspace
 		}
 	}
@@ -30,15 +33,28 @@ func currentUpdates() *workspaceUpdates { return windowUpdates[ui.Current()] }
 func changed() { currentUpdates().publish() }
 
 func (u *workspaceUpdates) publish() {
+	u.publishChange(nil)
+}
+
+// Only an edit in the active request tab can skip window work. A pending
+// save may open a dialog or change library identity, so settle it normally.
+func (u *workspaceUpdates) publishChange(edit *requestDocument) {
 	if u.publishing {
 		return
 	}
 	u.publishing = true
 	defer func() { u.publishing = false }()
-	if u.settle != nil {
+	a := u.owner
+	local := edit != nil && a != nil && a.page == pageRequest && a.requestDocument == edit && a.requestSavePending == 0
+	if local {
+		a.settleRequestEdit(edit)
+	} else if u.settle != nil {
 		u.settle()
 	}
 	for binding := range u.fields {
+		if local && binding.dialog {
+			continue
+		}
 		binding.sync()
 	}
 }
@@ -55,11 +71,14 @@ func act1[T any](fn func(T)) func(T) {
 	return func(v T) { fn(v); u.publish() }
 }
 
-type fieldBinding struct{ sync func() }
+type fieldBinding struct {
+	sync   func()
+	dialog bool
+}
 
 func onModelChange(sync func()) {
 	u := currentUpdates()
-	b := &fieldBinding{sync: sync}
+	b := &fieldBinding{sync: sync, dialog: u.mountingDialogs}
 	u.fields[b] = struct{}{}
 	ui.OnCleanup(func() { delete(u.fields, b) })
 }

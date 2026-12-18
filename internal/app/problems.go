@@ -428,72 +428,8 @@ func (a *app) syncProblems() {
 	byCollection := make(map[string]request.Context)
 	live := make(map[string]bool, len(documents))
 	for _, d := range documents {
-		resource := problemResource(d)
-		live[resource] = true
-		previous := a.problems.docKeys[resource]
-		if previous != nil && previous.input.document != d {
-			a.clearProblemResource(resource)
-			previous = nil
-		}
-		unchanged := previous != nil && previous.input.matches(d)
-		// Scripts and assertions invalidate the last send, but aren't inputs
-		// to Request.Variables. Don't rescan the body for those edits.
-		sendInputsChanged := !unchanged
-		if unchanged {
-			k := &previous.input
-			sendInputsChanged = k.pre != d.composePre || k.post != d.composePost || k.checks != d.checks
-			k.pre, k.post, k.checks = d.composePre, d.composePost, d.checks
-		}
-		if sendInputsChanged && d.sentSet && d.sentSourceChanged() {
-			a.clearSendProblemMarkers(d)
-		}
-		if unchanged && (!variablesChanged || len(previous.variables) == 0 && d.auth.Type != request.AuthInherit) {
-			continue
-		}
-		// ResolveVariables needs just the folder chain and globals, not
-		// inheritance's full snapshot of every saved script and request.
-		in, ok := byCollection[d.composeCollection]
-		if !ok {
-			in = request.Context{Globals: scopes.globals, Folders: request.Chain(scopes.folders, d.composeCollection)}
-			for i := range in.Folders {
-				f := &in.Folders[i]
-				f.Variables = a.folderVariables(f.Path, f.Variables)
-			}
-			byCollection[d.composeCollection] = in
-		}
-		auth, _ := in.InheritAuth(d.auth)
-		next := problemDocument{auth: auth}
-		if unchanged && previous.auth == auth {
-			names := make([]string, len(previous.variables))
-			for i, row := range previous.variables {
-				names[i] = row.Name
-			}
-			next.variables = in.ResolveNames(names, scopes.env, nil)
-			if slices.Equal(previous.variables, next.variables) {
-				continue
-			}
-			next.input = previous.input
-		} else {
-			r := d.value()
-			next.variables = a.problems.resolveVariables(r, in, scopes.env)
-			next.input = d.problemInputKey(r)
-		}
-		a.problems.docKeys[resource] = &next
-		if d.variableChanges != nil && (previous == nil || !slices.Equal(previous.variables, next.variables)) {
-			d.variableChanges.Notify()
-		}
-		var list []markers.Marker
-		for _, row := range next.variables {
-			if !row.Missing {
-				continue
-			}
-			code, codeRange := problemVariableLocation(d, row.Name)
-			list = append(list, markers.Marker{
-				Severity: markers.Warning, Source: row.Name, Code: code,
-				Message: locales.ProblemUnresolvedVariable(row.Name), Range: codeRange,
-			})
-		}
-		a.writeProblems(problemOwnerVariables, resource, list)
+		live[problemResource(d)] = true
+		a.syncDocumentProblems(d, variablesChanged, byCollection)
 	}
 	changed := a.problems.takeChanges()
 	for resource := range a.problems.docKeys {
@@ -507,6 +443,77 @@ func (a *app) syncProblems() {
 			a.clearProblemResource(resource)
 		}
 	}
+}
+
+// A text edit cannot change other scopes or close a document. Reuse the
+// last settled scopes without visiting the other tabs or import warnings.
+func (a *app) syncDocumentProblems(d *requestDocument, variablesChanged bool, byCollection map[string]request.Context) {
+	scopes := &a.problems.scopes
+	resource := problemResource(d)
+	previous := a.problems.docKeys[resource]
+	if previous != nil && previous.input.document != d {
+		a.clearProblemResource(resource)
+		previous = nil
+	}
+	unchanged := previous != nil && previous.input.matches(d)
+	// Scripts and assertions invalidate the last send, but aren't inputs
+	// to Request.Variables. Don't rescan the body for those edits.
+	sendInputsChanged := !unchanged
+	if unchanged {
+		k := &previous.input
+		sendInputsChanged = k.pre != d.composePre || k.post != d.composePost || k.checks != d.checks
+		k.pre, k.post, k.checks = d.composePre, d.composePost, d.checks
+	}
+	if sendInputsChanged && d.sentSet && d.sentSourceChanged() {
+		a.clearSendProblemMarkers(d)
+	}
+	if unchanged && (!variablesChanged || len(previous.variables) == 0 && d.auth.Type != request.AuthInherit) {
+		return
+	}
+	in, ok := byCollection[d.composeCollection]
+	if !ok {
+		in = request.Context{Globals: scopes.globals, Folders: request.Chain(scopes.folders, d.composeCollection)}
+		for i := range in.Folders {
+			f := &in.Folders[i]
+			f.Variables = a.folderVariables(f.Path, f.Variables)
+		}
+		if byCollection != nil {
+			byCollection[d.composeCollection] = in
+		}
+	}
+	auth, _ := in.InheritAuth(d.auth)
+	next := problemDocument{auth: auth}
+	if unchanged && previous.auth == auth {
+		names := make([]string, len(previous.variables))
+		for i, row := range previous.variables {
+			names[i] = row.Name
+		}
+		next.variables = in.ResolveNames(names, scopes.env, nil)
+		if slices.Equal(previous.variables, next.variables) {
+			return
+		}
+		next.input = previous.input
+	} else {
+		r := d.value()
+		next.variables = a.problems.resolveVariables(r, in, scopes.env)
+		next.input = d.problemInputKey(r)
+	}
+	a.problems.docKeys[resource] = &next
+	if d.variableChanges != nil && (previous == nil || !slices.Equal(previous.variables, next.variables)) {
+		d.variableChanges.Notify()
+	}
+	var list []markers.Marker
+	for _, row := range next.variables {
+		if !row.Missing {
+			continue
+		}
+		code, codeRange := problemVariableLocation(d, row.Name)
+		list = append(list, markers.Marker{
+			Severity: markers.Warning, Source: row.Name, Code: code,
+			Message: locales.ProblemUnresolvedVariable(row.Name), Range: codeRange,
+		})
+	}
+	a.writeProblems(problemOwnerVariables, resource, list)
 }
 
 // sentSourceChanged reports an edit to the fields the last send reported on.

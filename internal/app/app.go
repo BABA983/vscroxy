@@ -2593,6 +2593,16 @@ func (a *app) windowContent() {
 		return 0
 	}).Get, uikit.ToastsAbove)
 	a.commandPalette()
+	// Dialog launchers follow commands and worker results, not typing in
+	// the document underneath them. Their own handlers still publish fully.
+	a.updates.mountingDialogs = true
+	a.windowDialogs(t)
+	a.updates.mountingDialogs = false
+	// Settle changes made while building the window.
+	c.Post(changed)
+}
+
+func (a *app) windowDialogs(t *ui.Theme) {
 	uikit.ConfirmDialog(bindField(&a.clearOpen), func() uikit.ConfirmOptions {
 		return uikit.ConfirmOptions{
 			Title:         locales.ClearCapturedRequests(),
@@ -2685,8 +2695,18 @@ func (a *app) windowContent() {
 	// Last of the dialogs: an event-driven prompt, especially a breakpoint
 	// holding traffic, must never draw beneath a modal the reader opened.
 	a.autoDialogs()
-	// Settle changes made while building the window.
-	c.Post(changed)
+}
+
+func (a *app) settleRequestEdit(d *requestDocument) {
+	a.builds++
+	a.syncDocumentProblems(d, false, nil)
+	dirty := a.syncRequestTab(a.tabsGroup(), d)
+	if d.savedKey != "" {
+		a.dirtyRequests.Set(d.savedKey, dirty)
+	}
+	a.nativeMenuActions()
+	a.checkpointExperiments()
+	a.syncTitle()
 }
 
 // Resolve pending input and worker results before exposing selection and

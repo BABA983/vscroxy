@@ -517,7 +517,7 @@ func (a *app) requestFieldsEditor(rows *[]request.Field, opts fieldsOptions, nou
 							if opts.header {
 								headers = append(headers, headerCompletion{kind: completeHeaderName})
 							}
-							sig, in, el := a.gridField(keyName, &r.Name, locales.Key(), locales.KeyOfRow(noun, row-auto+1), opts.collection, false, edit, headers...)
+							sig, in, el := a.gridField(keyName, &r.Name, locales.Key(), locales.KeyOfRow(noun, row-auto+1), opts.collection, false, opts.onChange, headers...)
 							if opts.focus != nil {
 								if f := opts.focus(keyName); f != nil {
 									el.Ref(f)
@@ -566,7 +566,7 @@ func (a *app) requestFieldsEditor(rows *[]request.Field, opts fieldsOptions, nou
 							if opts.header {
 								headers = append(headers, headerCompletion{kind: completeHeaderValue, header: &r.Name})
 							}
-							sig, in, el := a.gridField(valueKey, &r.Value, locales.Value(), locales.ValueOfRow(noun, row-auto+1), opts.collection, masked(), edit, headers...)
+							sig, in, el := a.gridField(valueKey, &r.Value, locales.Value(), locales.ValueOfRow(noun, row-auto+1), opts.collection, masked(), opts.onChange, headers...)
 							if opts.focus != nil {
 								if f := opts.focus(valueKey); f != nil {
 									el.Ref(f)
@@ -657,7 +657,7 @@ func (a *app) requestFieldsEditor(rows *[]request.Field, opts fieldsOptions, nou
 						r := &(*rows)[row-auto]
 						ui.Row().Style(style.Width(style.Fill), style.Height(style.Fill), style.Align(style.Center), style.Gap(t.Space(uikit.SpaceXS))).Children(func() {
 							key := fieldsKey(opts, noun, "content-type", row-auto+1)
-							sig, in, el := a.gridField(key, &r.ContentType, locales.Auto(), locales.ContentTypeOfRow(noun, row-auto+1), opts.collection, false, edit)
+							sig, in, el := a.gridField(key, &r.ContentType, locales.Auto(), locales.ContentTypeOfRow(noun, row-auto+1), opts.collection, false, opts.onChange)
 							if opts.focus != nil {
 								if f := opts.focus(key); f != nil {
 									el.Ref(f)
@@ -682,7 +682,7 @@ func (a *app) requestFieldsEditor(rows *[]request.Field, opts fieldsOptions, nou
 						r := &(*rows)[row-auto]
 						ui.Row().Style(style.Width(style.Fill), style.Height(style.Fill), style.Align(style.Center), style.Gap(t.Space(uikit.SpaceXS))).Children(func() {
 							key := fieldsKey(opts, noun, "description", row-auto+1)
-							sig, in, el := a.gridField(key, &r.Description, locales.Description(), locales.DescriptionOfRow(noun, row-auto+1), opts.collection, false, edit)
+							sig, in, el := a.gridField(key, &r.Description, locales.Description(), locales.DescriptionOfRow(noun, row-auto+1), opts.collection, false, opts.onChange)
 							if opts.focus != nil {
 								if f := opts.focus(key); f != nil {
 									el.Ref(f)
