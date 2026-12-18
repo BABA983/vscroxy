@@ -851,7 +851,7 @@ func (a *app) moreActions() []action {
 		pick(global, "network.devices").checked(checkbox(a.deviceUI.gateway != nil)).in("devices"),
 		do("capture.ignored-hosts", locales.IgnoredHosts(), func() { a.ignoreOpen = true }).in("lists"),
 		do("capture.ignored-apps", locales.IgnoredApps(), func() { a.ignoreAppsOpen = true }).in("lists"),
-		pick(a.hostsActions(), "hosts.manage").as(locales.HostProfiles2()).in("lists"),
+		pick(global, "hosts.manage").as(locales.HostProfiles2()).in("lists"),
 	)
 	session := []action{
 		pick(global, "collection.record"),

@@ -1020,15 +1020,15 @@ func (a *app) requestActions(f flow, current bool) []action {
 		do("tokens.from-capture", locales.RecognizeTokenLinks(), func() { a.openTokenLinks(selected) }).
 			when(current && len(selected) > 1, locales.SelectASourceResponseAnd()),
 		do("flow.edit", locales.EditRequest(), func() { a.editCapture(f) }).
-			when(current && !bulk && f.kind == "", inspectOne()).keys(ui.Cmd|ui.Alt, ui.KeyEnter),
+			when(current && !bulk && f.kind == "", inspectOne()),
 		do("flow.replay", locales.Replay(), func() { a.replayOnce(selected) }).
-			when(replayable, locales.ChooseHttpRequestsOnlyTunnels()).keys(ui.Cmd, ui.KeyR),
+			when(replayable, locales.ChooseHttpRequestsOnlyTunnels()),
 		do("flow.replay-advanced", locales.AdvancedReplay(), func() { a.openReplay(selected) }).
-			when(replayable, locales.ChooseHttpRequestsOnlyTunnels()).keys(ui.Cmd|ui.Alt, ui.KeyR),
+			when(replayable, locales.ChooseHttpRequestsOnlyTunnels()),
 		do("flow.copy-url", locales.CopyUrl(), func() {
 			ui.Current().WriteClipboard(f.url)
 			a.done(locales.CopiedUrl())
-		}).when(current && !bulk && f.url != "", inspectOne()).keys(ui.Cmd|ui.Alt, ui.KeyU),
+		}).when(current && !bulk && f.url != "", inspectOne()),
 		do("flow.copy-request-body", locales.RequestBody(), func() {
 			a.copyCaptureBody(f, false)
 		}).when(current && !bulk && (f.reqBody != "" || f.reqFile != "" || f.reqSize > 0), locales.RequestHasNoBody()),
@@ -1042,8 +1042,7 @@ func (a *app) requestActions(f flow, current bool) []action {
 			a.copyCaptureHeaders(f, true)
 		}).when(current && !bulk && captureHeaderText(f, true) != "", locales.ResponseHasNoHeaders()),
 		do("flow.pin", pinLabel(selected), func() { a.togglePinFlows(selected) }).
-			when(current && len(selected) > 0, locales.SelectCapturedRequestsFirst()).in("keep").
-			keys(ui.Cmd|ui.Shift, ui.KeyP),
+			when(current && len(selected) > 0, locales.SelectCapturedRequestsFirst()).in("keep"),
 	}
 	marks := a.markActions(selected)
 	for i := range marks {
@@ -1051,22 +1050,33 @@ func (a *app) requestActions(f flow, current bool) []action {
 	}
 	actions = append(actions, marks...)
 	for _, item := range a.requestCopyActions(f, draft) {
-		if item.id == "flow.copy-curl" {
-			item = item.keys(ui.Cmd|ui.Alt, ui.KeyC)
-		}
 		actions = append(actions, item.when(copyable, inspectOne()))
 	}
 	for _, item := range a.captureCopyActions(selected) {
 		actions = append(actions, item.when(current && a.page.capture(), locales.InspectCapturedRequestsFirst()))
 	}
-	del := flowDeleteShortcut()
 	deleteLabel := locales.Delete()
 	if len(selected) == 1 {
 		deleteLabel = locales.DeleteTarget(cmp.Or(strings.TrimSpace(selected[0].method+" "+selected[0].path), selected[0].url))
 	}
 	actions = append(actions, do("flow.delete", deleteLabel, func() { a.queueDeleteFlows(selected) }).
-		when(current && len(selected) > 0, locales.SelectCapturedRequestsFirst()).in("danger").keys(del.mods, del.key))
+		when(current && len(selected) > 0, locales.SelectCapturedRequestsFirst()).in("danger"))
+	for i := range actions {
+		actions[i].shortcut = flowShortcuts[actions[i].id]
+	}
 	return actions
+}
+
+// The command registry can index these without constructing a selection.
+var flowShortcuts = map[string]shortcut{
+	"flow.edit":            {ui.Cmd | ui.Alt, ui.KeyEnter},
+	"flow.replay":          {ui.Cmd, ui.KeyR},
+	"flow.replay-advanced": {ui.Cmd | ui.Alt, ui.KeyR},
+	"flow.copy-url":        {ui.Cmd | ui.Alt, ui.KeyU},
+	"flow.pin":             {ui.Cmd | ui.Shift, ui.KeyP},
+	"flow.mark-strike":     {ui.Cmd | ui.Shift, ui.KeyX},
+	"flow.copy-curl":       {ui.Cmd | ui.Alt, ui.KeyC},
+	"flow.delete":          flowDeleteShortcut(),
 }
 
 // breakActionLabel names what pressing the break command will do, not the

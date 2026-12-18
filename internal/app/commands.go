@@ -173,11 +173,14 @@ type command struct {
 	textOwned        bool
 	run              func(*commandContext)
 	source           func(*commandContext) []action
+	sourceKeys       map[string]shortcut
+	nativeSource     bool
 }
 
 type commandRegistry struct {
 	entries []*command
 	byID    map[string]*command
+	byKey   map[shortcut][]*command
 }
 
 // globalCommands is VS Code's CommandsRegistry, KeybindingsRegistry and
@@ -211,8 +214,32 @@ func (r *commandRegistry) add(id, label string, run func(*commandContext)) *comm
 // source contributes a group whose ids belong to one target-specific
 // builder, such as the open protocol's commands. They are still global
 // commands: ids are checked for duplicates when the list is built.
-func (r *commandRegistry) source(name string, build func(*commandContext) []action) {
-	r.add("@"+name, "", nil).source = build
+func (r *commandRegistry) source(name string, build func(*commandContext) []action) *command {
+	c := r.add("@"+name, "", nil)
+	c.source = build
+	return c
+}
+
+// Index definitions only after the fluent registrations have assigned both
+// keys. Never retain the window, selection or a resolved handler here.
+func (r *commandRegistry) indexKeys() {
+	r.byKey = make(map[shortcut][]*command)
+	for _, def := range r.entries {
+		add := func(key shortcut) {
+			if key.key == 0 {
+				return
+			}
+			defs := r.byKey[key]
+			if len(defs) == 0 || defs[len(defs)-1] != def {
+				r.byKey[key] = append(defs, def)
+			}
+		}
+		add(def.key)
+		add(def.altKey)
+		for _, key := range def.sourceKeys {
+			add(key)
+		}
+	}
 }
 
 // openSidebarRegion opens a sidebar region, whether the app keeps it as a
@@ -288,11 +315,34 @@ func keybindingOf(id string) shortcut {
 	if c := globalCommands().byID[id]; c != nil {
 		return c.key
 	}
-	return shortcut{}
+	return flowShortcuts[id]
 }
 
-// Filter static definitions before resolving them. Grouped sources own their
-// bindings and can supply multiple targets, so keep them in registry order.
+// A source can supply several targets for the same binding. Keep their
+// original order and closures, just as the full palette does.
+func (a *app) shortcutActions(key shortcut) []action {
+	defs := globalCommands().byKey[key]
+	if len(defs) == 0 {
+		return nil
+	}
+	return ui.Untrack(func() []action {
+		x := commandSnapshot(a, a.requestCommands(a.requestDocument))
+		out := make([]action, 0, len(defs))
+		for _, def := range defs {
+			if def.source == nil {
+				out = append(out, def.resolve(x))
+				continue
+			}
+			for _, item := range def.source(x) {
+				if item.shortcut == key || item.altShortcut == key {
+					out = append(out, item)
+				}
+			}
+		}
+		return out
+	})
+}
+
 func (a *app) matchingActions(include func(*command) bool) []action {
 	return ui.Untrack(func() []action {
 		x := commandSnapshot(a, a.requestCommands(a.requestDocument))
@@ -302,6 +352,9 @@ func (a *app) matchingActions(include func(*command) bool) []action {
 			actions = make([]action, 0, len(entries))
 		}
 		for _, def := range entries {
+			if include != nil && !include(def) {
+				continue
+			}
 			if def.source != nil {
 				// A grouped builder may repeat an id for different targets,
 				// such as one per host profile. The ids themselves are each
@@ -309,9 +362,7 @@ func (a *app) matchingActions(include func(*command) bool) []action {
 				actions = append(actions, def.source(x)...)
 				continue
 			}
-			if include == nil || include(def) {
-				actions = append(actions, def.resolve(x))
-			}
+			actions = append(actions, def.resolve(x))
 		}
 		return actions
 	})
@@ -381,9 +432,11 @@ func (x *commandContext) action(id string) action {
 func registerGlobalCommands() *commandRegistry {
 	r := newCommandRegistry()
 	// The inspected capture's row actions precede the app-wide ones.
-	r.source("selected flows", func(x *commandContext) []action {
+	flows := r.source("selected flows", func(x *commandContext) []action {
 		return x.a.requestActions(x.f, x.capturing && x.current)
 	})
+	flows.sourceKeys = flowShortcuts
+	flows.nativeSource = true
 
 	r.add("app.palette", locales.Commands(), func(x *commandContext) { x.a.workbench.openPalette() }).
 		keys(ui.Cmd, ui.KeyK)
@@ -866,6 +919,7 @@ func registerGlobalCommands() *commandRegistry {
 		x.a.openRulesFiltered(ruleFilterNetwork)
 	}).keys(ui.Cmd|ui.Shift, ui.KeyN).in("tools")
 
+	r.add("hosts.manage", locales.ManageHostProfiles(), func(x *commandContext) { x.a.openTools("hosts") }).keys(ui.Cmd|ui.Shift, ui.KeyH).in("hosts")
 	r.source("hosts", func(x *commandContext) []action { return x.a.hostsActions() })
 
 	r.add("vault.open", locales.Vault(), func(x *commandContext) { x.a.openVault() })
@@ -958,7 +1012,7 @@ func registerGlobalCommands() *commandRegistry {
 		// command is always available, so it describes what follows.
 		report.reason = locales.ReportIssueHint()
 		return []action{report}
-	})
+	}).nativeSource = true
 	r.add("workbench.action.setLogLevel", locales.SetLogLevel(), func(x *commandContext) {
 		x.a.logLevelPicker, x.a.logLevelPickerOpen = applog.EffectiveLevel(), true
 	})
@@ -1013,5 +1067,6 @@ func registerGlobalCommands() *commandRegistry {
 	r.source("Socket.IO", func(x *commandContext) []action { return x.a.socketIOActions(x.d, x.editing) })
 	r.source("MQTT", func(x *commandContext) []action { return x.a.mqttActions(x.d, x.editing) })
 	r.source("MCP", func(x *commandContext) []action { return x.a.mcpActions(x.d, x.editing) })
+	r.indexKeys()
 	return r
 }

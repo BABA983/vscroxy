@@ -367,7 +367,7 @@ func (x action) commandDecision() shortcutDecision {
 }
 
 func (a *app) runShortcutKey(key shortcut) {
-	candidates := a.matchingActions(func(c *command) bool { return c.key == key || c.altKey == key })
+	candidates := a.shortcutActions(key)
 	_, run := resolveShortcut(candidates, key, ui.Current().FocusTakesText(), runtime.GOOS)
 	if run != nil {
 		act(run)()
@@ -378,16 +378,8 @@ func (a *app) runShortcutKey(key shortcut) {
 // A key can be owned by several mutually exclusive commands, such as Start
 // and Stop capture: the press picks the first enabled one in registry order.
 func (a *app) actionShortcuts() {
-	seen := make(map[shortcut]bool)
-	for _, x := range a.matchingActions(func(c *command) bool { return c.key.key != 0 || c.altKey.key != 0 }) {
-		for _, key := range []shortcut{x.shortcut, x.altShortcut} {
-			if key.key == 0 || seen[key] {
-				continue
-			}
-			seen[key] = true
-			k := key
-			ui.Shortcut(k.mods, k.key, func() { a.runShortcutKey(k) })
-		}
+	for key := range globalCommands().byKey {
+		ui.Shortcut(key.mods, key.key, func() { a.runShortcutKey(key) })
 	}
 }
 
@@ -420,7 +412,7 @@ func (a *app) nativeMenuActions() {
 	pending := w.menuAction
 	w.menuAction = ""
 	takesText := c.FocusTakesText()
-	for _, x := range a.matchingActions(func(def *command) bool { return w.menuItems[def.id] != nil }) {
+	for _, x := range a.matchingActions(func(def *command) bool { return def.nativeSource || w.menuItems[def.id] != nil }) {
 		item := w.menuItems[x.id]
 		if item == nil {
 			continue

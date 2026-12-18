@@ -1,6 +1,19 @@
 package app
 
-import "testing"
+import (
+	"testing"
+
+	"github.com/egoist/mygo/ui"
+)
+
+func BenchmarkPaletteShortcut(b *testing.B) {
+	a := workspaceApp()
+	key := shortcut{ui.Cmd, ui.KeyK}
+	b.ReportAllocs()
+	for b.Loop() {
+		_ = a.shortcutActions(key)
+	}
+}
 
 // BenchmarkActionsInFrame measures the command work one UI frame asks for:
 // the palette, the native menu state, buttons and the shortcut dispatcher all

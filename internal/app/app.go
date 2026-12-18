@@ -5170,8 +5170,7 @@ func (a *app) markActions(flows []flow) []action {
 		do("flow.mark-none", locales.None(), func() { a.markFlows(flows, "") }).
 			checked(checkbox(all(func(f flow) bool { return f.color == "" }))).in("mark-colors"),
 		do("flow.mark-strike", locales.Strikethrough(), func() { a.toggleStrikeFlows(flows) }).
-			checked(checkbox(all(func(f flow) bool { return f.strike }))).in("mark").
-			keys(ui.Cmd|ui.Shift, ui.KeyX),
+			checked(checkbox(all(func(f flow) bool { return f.strike }))).in("mark"),
 		do("flow.mark-note", locales.NoteEllipsis(), func() { a.openMarkFlows(flows) }).in("mark"),
 	)
 	return actions

@@ -92,6 +92,42 @@ func commandTestApp(t *testing.T, s commandTestState) (*app, *ui.Context) {
 	return a, c
 }
 
+func TestShortcutIndexMatchesPalette(t *testing.T) {
+	palette := shortcut{ui.Cmd, ui.KeyK}
+	if defs := globalCommands().byKey[palette]; len(defs) != 1 || defs[0].id != "app.palette" {
+		t.Fatal("opening the palette must not evaluate dynamic command groups")
+	}
+	for _, state := range commandTestStates() {
+		t.Run(state.name, func(t *testing.T) {
+			a, _ := commandTestApp(t, state)
+			all := a.actions()
+			keys := make(map[shortcut]bool)
+			for key := range globalCommands().byKey {
+				keys[key] = true
+			}
+			for _, item := range all {
+				for _, key := range []shortcut{item.shortcut, item.altShortcut} {
+					if key.key != 0 {
+						keys[key] = true
+					}
+				}
+			}
+			for key := range keys {
+				indexed := a.shortcutActions(key)
+				for _, text := range []bool{false, true} {
+					for _, os := range []string{"linux", "windows", "darwin"} {
+						want, fullRun := resolveShortcut(all, key, text, os)
+						got, run := resolveShortcut(indexed, key, text, os)
+						if got != want || (run == nil) != (fullRun == nil) {
+							t.Fatalf("%s text=%t %s: indexed %+v, palette %+v", os, text, key, got, want)
+						}
+					}
+				}
+			}
+		})
+	}
+}
+
 // TestKeybindingOwnersAreUnique is the registry's answer to VS Code's
 // KeybindingResolver check: Start/Stop and Dock/Detach share a key, and their
 // preconditions must leave at most one owner in every context.

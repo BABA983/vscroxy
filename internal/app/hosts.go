@@ -280,7 +280,7 @@ func (a *app) hostsMenu(t *ui.Theme) {
 		})
 	})
 	ui.Divider()
-	manage := pick(a.hostsActions(), "hosts.manage")
+	manage := a.globalAction("hosts.manage")
 	uikit.RowButton(locales.ManageProfiles()).Children(func() {
 		uikit.Body(locales.ManageProfiles()).Style(style.Grow(1))
 		uikit.Meta(manage.shortcut.String())
@@ -308,7 +308,6 @@ func (a *app) hostsMode() {
 // hostsActions are the profiles' commands for the palette, menus and keys.
 func (a *app) hostsActions() []action {
 	actions := []action{
-		do("hosts.manage", locales.ManageHostProfiles(), func() { a.openTools("hosts") }).keys(ui.Cmd|ui.Shift, ui.KeyH).in("hosts"),
 		do("hosts.drop-connections", locales.DropOpenConnections(), a.dropConnections).
 			when(a.srv != nil, locales.StartCaptureFirst()).in("hosts"),
 		do("hosts.off", locales.TurnOffHostProfiles(), a.hostsOff).
