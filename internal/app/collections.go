@@ -44,19 +44,22 @@ type folderEditor struct {
 	asapExpiryText   string
 }
 
-// inheritance is what a request filed under path takes from its collection,
-// folders and the globals. Each level's Current values override its Initial
-// values locally. The project's script permission belongs here too: load
-// tests and local-control runs build their contexts from this function, not
-// from sendContext. The vault joins it only for a send.
+// Previews need inherited values, auth and settings, never a script snapshot.
 func (a *app) inheritance(path string) request.Context {
 	folders := request.Chain(a.folders, path)
 	for i := range folders {
 		folders[i].Variables = a.folderVariables(folders[i].Path, folders[i].Variables)
 	}
-	return request.Context{Folders: folders, Globals: a.globalValues(), GlobalsInitial: maps.Clone(a.globals), Addons: a.addons.sources(),
-		ProjectDir: a.projectDir, ScriptPermission: a.projectScriptPermission,
-		Resolve: a.runResolver(), Responses: a.responseRefs}
+	return request.Context{Folders: folders, Globals: a.globalValues()}
+}
+
+// Steps in one run share a single snapshot for pm.execution.runRequest.
+func (a *app) executionContext(path string, resolve request.Resolver) request.Context {
+	in := a.inheritance(path)
+	in.GlobalsInitial, in.Addons = maps.Clone(a.globals), a.addons.sources()
+	in.ProjectDir, in.ScriptPermission = a.projectDir, a.projectScriptPermission
+	in.Resolve, in.Responses = resolve, a.responseRefs
+	return in
 }
 
 // runResolver finds the requests a script calls with pm.execution.runRequest,

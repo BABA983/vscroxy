@@ -62,6 +62,7 @@ func (a *app) openLoadRunner() {
 // Runner's reordered/enabled draft. Vault access never prompts for an unlock.
 func (a *app) loadRunnerSteps(collection, environmentName string) []runner.Step {
 	var steps []runner.Step
+	resolve := a.runResolver()
 	for _, saved := range a.requests {
 		r := saved.Request
 		if r.Collection != collection && (collection == "" || !strings.HasPrefix(r.Collection, collection+"/")) {
@@ -69,7 +70,7 @@ func (a *app) loadRunnerSteps(collection, environmentName string) []runner.Step 
 		}
 		r.Form, r.HeaderList = slices.Clone(r.Form), slices.Clone(r.HeaderList)
 		r.TokenSources, r.Examples = slices.Clone(r.TokenSources), slices.Clone(r.Examples)
-		in := a.inheritance(r.Collection)
+		in := a.executionContext(r.Collection, resolve)
 		in.Globals = maps.Clone(in.Globals)
 		in.Environment = environmentName
 		if at := slices.IndexFunc(a.envs, func(e environment) bool { return e.Name == environmentName }); at >= 0 {

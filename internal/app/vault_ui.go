@@ -125,11 +125,10 @@ func (a *app) vaultKey(create bool) (key []byte, inFile bool, err error) {
 // the auth it inherits, reads a {{vault:name}}. Lookups use a snapshot, so a
 // send in flight is unaffected by later edits.
 func (a *app) sendContext(r request.Request) request.Context {
-	in := a.inheritance(r.Collection)
+	in := a.executionContext(r.Collection, a.runResolver())
 	in.Environment, in.ScriptVault, in.Tokens = a.activeEnv, a.vault.scripts, &a.tokens
 	in.Certificates = a.certificates.Clone()
 	in.EnvironmentInitial = maps.Clone(a.activeEnvironment().Vars)
-	in.Resolve = a.runResolver()
 	r.Auth, _ = in.InheritAuth(r.Auth)
 	if r.Auth.Type == request.AuthOAuth2 {
 		// Tokens from a previous run are sealed; opening them needs the vault

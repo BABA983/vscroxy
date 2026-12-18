@@ -420,7 +420,7 @@ func TestAddonsLoadInRuleAndRequestScripts(t *testing.T) {
 	}
 
 	r := request.Request{Method: "GET", URL: upstream.URL, Pre: `pm.request.headers.upsert("X-Tag", require("tag").tag("request"))`}
-	out := r.Execute(t.Context(), a.srv, a.inheritance(""), nil, nil)
+	out := r.Execute(t.Context(), a.srv, a.sendContext(r), nil, nil)
 	if out.Err != nil || got.Get("X-Tag") != "request:shared-addon" {
 		t.Fatalf("request script header = %q, %v", got.Get("X-Tag"), out.Err)
 	}
@@ -432,7 +432,7 @@ func TestAddonsLoadInRuleAndRequestScripts(t *testing.T) {
 		t.Fatal(err)
 	}
 	scoped := request.Request{Method: "GET", URL: upstream.URL, Pre: `pm.request.headers.upsert("X-Scoped", require("@team/pkg").pkg())`}
-	if out := scoped.Execute(t.Context(), a.srv, a.inheritance(""), nil, nil); out.Err != nil || got.Get("X-Scoped") != "scoped" {
+	if out := scoped.Execute(t.Context(), a.srv, a.sendContext(scoped), nil, nil); out.Err != nil || got.Get("X-Scoped") != "scoped" {
 		t.Fatalf("scoped addon header = %q, %v", got.Get("X-Scoped"), out.Err)
 	}
 	// A name require already loads is not an addon's.
