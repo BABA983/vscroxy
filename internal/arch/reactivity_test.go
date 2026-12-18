@@ -34,7 +34,8 @@ func TestWorkspaceSubscriptions(t *testing.T) {
 			rowModel := filepath.Base(path) == "capture_annotations.go" || filepath.Base(path) == "capture_rows.go"
 			local := rowModel
 			switch name {
-			case "captureCell", "captureMarkButtons", "subscribeProblems", "syncProblems", "exampleEditorBody",
+			case "captureCell", "captureMarkButtons", "subscribeProblems", "syncProblems", "syncDocumentProblems", "exampleEditorBody",
+				"collectionTreeState", "collectionFoldKey", "settleRequestEdit", "inheritance", "generatedHeaders", "isWebSocket",
 				"setURL", "setMethod", "observeURL", "observeMethod", "acceptSaved", "requestVariablesPanel",
 				"setAuthType", "syncQueryRows", "commitQueryRows", "setFormFields", "commitFormFields",
 				"loadHeaders", "commitHeaderRows", "commitHeaderBlock", "requestCommands", "sendSplitButton", "documentActions",
@@ -77,6 +78,9 @@ func TestWorkspaceSubscriptions(t *testing.T) {
 					}
 					t.Errorf("%s: %s should subscribe to its own inputs", files.Position(n.Pos()), name)
 				case *ast.CallExpr:
+					if astName(n.Fun) == "runResolver" && name != "sendContext" && name != "loadRunnerSteps" && name != "controlRunSteps" {
+						t.Errorf("%s: only execution entry points may snapshot the request library", files.Position(n.Pos()))
+					}
 					// Example edits still commit plain document fields for the tab strip.
 					if local && name != "exampleEditorBody" && astName(n.Fun) == "changed" {
 						t.Errorf("%s: publish the affected resource directly", files.Position(n.Pos()))

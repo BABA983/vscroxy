@@ -6725,6 +6725,8 @@ func (a *app) saveRequestFrame() {
 	for _, d := range docs {
 		a.saveRequestNow(d)
 	}
+	// Deferred saves run after the tab pass and may replace a draft key.
+	a.syncTabs()
 }
 
 // saveRequestNow is the request Save action for d. A capture without a name

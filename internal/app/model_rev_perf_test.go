@@ -1,6 +1,8 @@
 package app
 
 import (
+	"strconv"
+	"strings"
 	"testing"
 	"time"
 
@@ -55,6 +57,92 @@ func TestWorkerWakeupsCoalesceWithoutPollingOtherQueues(t *testing.T) {
 	tt.Frame()
 	if a.certificate.checking || !a.clientUI.androidLoaded || a.readyWorkers.Load() != 0 {
 		t.Fatal("coalescing lost a queued result")
+	}
+}
+
+func requestLibraryWindow(t testing.TB, size int) (*app, *ui.Tester) {
+	t.Helper()
+	a := workspaceApp()
+	a.globals = map[string]string{"baseUrl": "https://example.test"}
+	a.requests[0].URL = "{{baseUrl}}/projects"
+	for i := 1; i < size; i++ {
+		r := a.requests[0]
+		r.Name = "Request " + strconv.Itoa(i)
+		a.requests = append(a.requests, r)
+	}
+	a.addDocument(a.requests[0], a.requests[0].key())
+	a.composeTab = composeTabHeaders
+	tt := newTester(t, a.view, 1280, 800)
+	tt.Frame()
+	step(tt)
+	return a, tt
+}
+
+func TestRequestLibraryUpdateBudget(t *testing.T) {
+	single, _ := requestLibraryWindow(t, 1)
+	baseline := len(single.updates.fields)
+	for _, size := range []int{100, 1000} {
+		t.Run(strconv.Itoa(size), func(t *testing.T) {
+			a, tt := requestLibraryWindow(t, size)
+			if len(a.updates.fields) != baseline {
+				t.Fatalf("saved rows added workspace subscriptions: %d vs %d", len(a.updates.fields), baseline)
+			}
+			before := tt.Stats()
+			allocs := testing.AllocsPerRun(5, func() { step(tt) })
+			if made := tt.Stats().Made - before.Made; made != 0 || allocs > 1000 {
+				t.Fatalf("empty publication remounted %d nodes, %.0f allocations per step", made, allocs)
+			}
+		})
+	}
+}
+
+func BenchmarkRequestLibraryUpdate(b *testing.B) {
+	for _, size := range []int{1, 100, 1000} {
+		b.Run(strconv.Itoa(size), func(b *testing.B) {
+			_, tt := requestLibraryWindow(b, size)
+			b.ReportAllocs()
+			for b.Loop() {
+				step(tt)
+			}
+		})
+	}
+}
+
+func TestRequestEditSkipsDialogAndSiblingUpdates(t *testing.T) {
+	a := workspaceApp()
+	a.addDocument(savedRequest{Name: "Other", Method: "POST", URL: "https://example.test", Body: strings.Repeat("x", 1<<20)}, "saved:other")
+	other := a.requestDocument
+	r := a.requests[0]
+	r.Body, r.BodyMode = "original", "Raw"
+	a.addDocument(r, r.key())
+	d := a.requestDocument
+	d.composeTab = composeTabBody
+	tt := newTester(t, a.view, 1280, 800)
+	tt.Frame()
+	step(tt)
+	otherProblems := a.problems.docKeys[problemResource(other)]
+	dialogReads := 0
+	for field := range a.updates.fields {
+		if field.dialog {
+			read := field.sync
+			field.sync = func() { dialogReads++; read() }
+		}
+	}
+	replaceDocument(d.bodyEditor.Buffer, "{{missing}}")
+	tt.Frame()
+	if !a.dirtyRequests.PeekHas(r.key()) || a.problemCount() != 1 || dialogReads != 0 || a.problems.docKeys[problemResource(other)] != otherProblems {
+		t.Fatalf("edit: dirty=%v problems=%d dialog reads=%d", d.dirty(), a.problemCount(), dialogReads)
+	}
+	if !d.bodyEditor.Buffer.Undo() {
+		t.Fatal("edit was not undoable")
+	}
+	tt.Frame()
+	if a.dirtyRequests.PeekHas(r.key()) || a.problemCount() != 0 || dialogReads != 0 {
+		t.Fatal("undo did not settle only the edited document")
+	}
+	step(tt)
+	if dialogReads == 0 {
+		t.Fatal("workspace commands stopped reaching dialog bindings")
 	}
 }
 

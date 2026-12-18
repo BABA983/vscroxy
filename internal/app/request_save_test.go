@@ -41,6 +41,15 @@ func TestSavingFirstRequestKeepsLastAttemptMatched(t *testing.T) {
 	if !tt.HasText(locales.DraftChangedNotSent()) {
 		t.Fatal("editing the URL did not mark the draft as changed")
 	}
+	if !a.dirtyRequests.PeekHas(d.savedKey) {
+		t.Fatal("saved row did not reflect the edit")
+	}
+	a.saveRequestSoon(d)
+	step(tt)
+	step(tt)
+	if d.dirty() || a.dirtyRequests.PeekHas(d.savedKey) {
+		t.Fatal("deferred save left the saved row dirty")
+	}
 }
 
 // A click on Save can arrive in the same input batch as the last keystroke.
