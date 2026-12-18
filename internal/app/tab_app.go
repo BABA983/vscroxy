@@ -421,6 +421,12 @@ func (a *app) syncTabs() {
 		a.openPageTab(pageLive, tabOpen{})
 	}
 
+	a.syncTabLabels(g)
+	a.syncDocumentOrder()
+	a.applyActiveTab()
+}
+
+func (a *app) syncTabLabels(g *tabGroup) {
 	var dirty []string
 	for _, e := range g.tabs() {
 		switch e.kind {
@@ -440,8 +446,6 @@ func (a *app) syncTabs() {
 	if a.dirtyRequests != nil {
 		a.dirtyRequests.Replace(dirty...)
 	}
-	a.syncDocumentOrder()
-	a.applyActiveTab()
 }
 
 // mostRecentTab is the first tab of a kind in recency order.

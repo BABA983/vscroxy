@@ -1,0 +1,114 @@
+package app
+
+import (
+	"net/http"
+	"net/http/httptest"
+	"slices"
+	"testing"
+
+	"github.com/baba983/vscroxy/locales"
+	"github.com/egoist/mygo/ui"
+)
+
+func TestURLUndoRestoresParameterDescriptions(t *testing.T) {
+	a := libraryApp(t)
+	const url = "https://example.test/items?tag=one&tag=two"
+	descriptions := []string{"First", "Second"}
+	a.addDocument(savedRequest{Name: "Test", Method: "GET", URL: url, QueryDescriptions: descriptions}, "")
+	d := a.requestDocument
+	if !a.saveDocument(d) {
+		t.Fatal("initial save failed")
+	}
+	d.composeTab = composeTabBody
+	tt := newTester(t, a.view, 1280, 800)
+	if err := tt.Click(locales.Url()); err != nil {
+		t.Fatal(err)
+	}
+	tt.Key(ui.Cmd, ui.KeyA)
+	tt.Type("https://example.test/items")
+	tt.Frame()
+	if !d.dirty() || len(d.value().QueryDescriptions) != 0 {
+		t.Fatal("deleted parameters still in draft")
+	}
+	tt.Key(ui.Cmd, ui.KeyZ)
+	tt.Frame()
+	if d.composeURL != url || d.dirty() || !a.saveDocument(d) {
+		t.Fatal("undo did not restore the saved draft")
+	}
+	rows, _, _, err := loadLibrary(a.library.root)
+	if err != nil || len(rows) != 1 || !slices.Equal(rows[0].QueryDescriptions, descriptions) {
+		t.Fatal("saving after undo lost duplicate parameter descriptions")
+	}
+}
+
+func TestInlineSaveKeepsDocument(t *testing.T) {
+	a := workspaceApp()
+	tt := newTester(t, a.view, 1280, 800)
+	if err := tt.Click(locales.EditRequest()); err != nil {
+		t.Fatal(err)
+	}
+	d := a.requestDocument
+	tt.Key(ui.Cmd, ui.KeyS)
+	tt.Frame()
+	tt.Frame()
+	if d == nil || !a.renameOpen || a.requestDocument != d || !tt.HasText(locales.Name()) {
+		t.Fatal("deferred save lost the inline draft or its name field")
+	}
+}
+
+func TestQueuedSendAfterCaptureSelection(t *testing.T) {
+	a := workspaceApp()
+	a.menu()
+	tt := newTester(t, a.view, 1280, 800)
+	for _, label := range []string{locales.EditRequest(), locales.Url()} {
+		if err := tt.Click(label); err != nil {
+			t.Fatal(err)
+		}
+	}
+	step(tt)
+	if !a.workbench.menuItems["request.send"].IsEnabled() {
+		t.Fatal("send was not initially available")
+	}
+	a.workbench.menuAction = "request.send"
+	a.picked = 1 - a.picked
+	a.pickedID = a.flows[a.visible[a.picked]].id
+	step(tt)
+	if a.requestDocument != nil || a.workbench.menuAction != "" || len(a.notices) != 0 || a.workbench.menuItems["request.send"].IsEnabled() {
+		t.Fatal("queued Send still targeted the previous inline draft")
+	}
+}
+
+func TestPasteCurlRetiresInflightSend(t *testing.T) {
+	started, release := make(chan struct{}), make(chan struct{})
+	s := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		close(started)
+		<-release
+	}))
+	defer s.Close()
+	a, d, tt := pastedURLApp(t)
+	a.srv = requestProxy(t)
+	d.setURL(s.URL)
+	step(tt)
+	if !a.sendComposed() {
+		t.Fatal("send did not start")
+	}
+	run, cancel := d.sentRun, d.sendCancel
+	cancelled := false
+	d.sendCancel = func() { cancelled = true; cancel() }
+	func() {
+		defer close(release)
+		awaitChan(t, started, "request never started")
+		step(tt)
+		pasteURL(t, tt, "curl 'https://example.test/new'")
+	}()
+	if !cancelled {
+		t.Fatal("replacement did not cancel the old send")
+	}
+	a.mu.Lock()
+	a.requestResults = append(a.requestResults, requestResult{document: d, run: run, summary: "stale"})
+	a.mu.Unlock()
+	step(tt)
+	if d.composeURL != "https://example.test/new" || d.composeWaiting || d.sendCancel != nil || d.response != nil || d.sentRun != "" || d.composeResult == "stale" {
+		t.Fatal("old send still owns the replacement")
+	}
+}

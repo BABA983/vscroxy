@@ -2895,13 +2895,13 @@ func (a *app) syncCaptureSelection(c *ui.Context) {
 }
 
 func (a *app) syncWorkspaceEditors() {
-	a.nativeMenuActions()
 	a.syncTabs()
 	// The sidebar lists what the active tab shows: a request tab gives the
 	// tree its column back, as it did when every frame asked.
 	a.followActiveTab()
 	a.syncSections()
 	a.syncDocument()
+	a.nativeMenuActions()
 	// The target editor exists now: selecting a Search result can reveal it.
 	a.revealSearchMatch()
 	a.revealVariableMatch()
@@ -6729,8 +6729,9 @@ func (a *app) saveRequestFrame() {
 	for _, d := range docs {
 		a.saveRequestNow(d)
 	}
-	// Deferred saves run after the tab pass and may replace a draft key.
-	a.syncTabs()
+	// Saving can replace a draft key. Reapplying the LIVE tab here would
+	// clear the inline document before the naming dialog can read it.
+	a.syncTabLabels(a.tabsGroup())
 }
 
 // saveRequestNow is the request Save action for d. A capture without a name

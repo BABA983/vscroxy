@@ -11,6 +11,12 @@ import (
 // Closing a tab never waits. Keep only unfinished workers so quitting just
 // after a close can still join them without retaining the document.
 func (a *app) stopDocumentWorkers(d *requestDocument) {
+	if d.composeWaiting {
+		d.cancelSend()
+		d.composeWaiting, d.sendCancelling, d.downloadAfterSend = false, false, false
+		d.sendCancel = nil
+		d.publishSend()
+	}
 	d.structured.stop()
 	a.closingWorkers = slices.DeleteFunc(a.closingWorkers, func(done <-chan struct{}) bool {
 		select {

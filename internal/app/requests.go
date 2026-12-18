@@ -111,6 +111,7 @@ type requestDocument struct {
 	varsFor          string
 	formFields       []request.Field
 	queryRows        []request.Field
+	queryBeforeURL   []request.Field
 	querySource      string
 	// fieldTablePane is the row table's last laid-out width. The Description
 	// column hides from this measured width, so moving the request/response
@@ -632,6 +633,7 @@ func (d *requestDocument) loadFields(a *app, r savedRequest, key string) {
 	d.setFormFields(r.Form)
 	d.bodyFile = r.BodyFile
 	d.pathRows = append(d.pathRows[:0], r.PathVariables...)
+	d.queryBeforeURL = nil
 	d.queryError = ""
 	if rows, err := parseQueryRows(d.composeURL); err == nil {
 		for i := range rows {
@@ -699,7 +701,6 @@ func (a *app) stopDocuments() {
 		}
 	}
 	for _, d := range a.documentsAndDrafts() {
-		d.cancelSend()
 		a.stopDocumentWorkers(d)
 		if d.mcpUI != nil {
 			addMCP(d.mcpUI.session)
@@ -773,11 +774,6 @@ func (a *app) forgetDocument(d *requestDocument) {
 	if at < 0 {
 		return
 	}
-	d.cancelSend()
-	d.composeWaiting = false
-	d.sendCancel, d.sendCancelling = nil, false
-	d.downloadAfterSend = false
-	d.publishSend()
 	a.stopDocumentWorkers(d)
 	if d.mcpUI != nil {
 		a.stopMCPDocument(d.mcpUI)

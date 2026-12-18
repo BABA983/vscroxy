@@ -108,7 +108,12 @@ func pathRowsFor(url string, rows []request.Field) []request.Field {
 // Address edits replace the rows. Table edits retain the cells and caret,
 // even when encoding changes the URL's spelling.
 func (d *requestDocument) syncQueryRows() {
-	rows, err := queryRowsFor(d.composeURL, d.queryRows)
+	// URL undo restores text only. Keep the last table's metadata across
+	// intermediate addresses, including an empty query during replacement.
+	if d.queryBeforeURL == nil {
+		d.queryBeforeURL = d.queryRows
+	}
+	rows, err := queryRowsFor(d.composeURL, d.queryBeforeURL)
 	d.querySource, d.queryError = d.composeURL, ""
 	if err != nil {
 		d.queryError = err.Error()
@@ -121,6 +126,7 @@ func (d *requestDocument) syncQueryRows() {
 }
 
 func (d *requestDocument) commitQueryRows(encode bool) {
+	d.queryBeforeURL = nil
 	var parts []string
 	for _, row := range d.queryRows {
 		if row.Disabled || row.Name == "" && row.Value == "" {
