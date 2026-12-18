@@ -31,17 +31,35 @@ func TestWorkspaceSubscriptions(t *testing.T) {
 				continue
 			}
 			name := fn.Name.Name
+			rowModel := filepath.Base(path) == "capture_annotations.go" || filepath.Base(path) == "capture_rows.go"
+			local := rowModel || name == "captureCell" || name == "captureMarkButtons" || name == "subscribeProblems" || name == "exampleEditorBody"
 			for node := range ast.Preorder(fn) {
 				switch n := node.(type) {
+				case *ast.AssignStmt:
+					for _, lhs := range n.Lhs {
+						field, ok := lhs.(*ast.SelectorExpr)
+						if !ok {
+							continue
+						}
+						if index, ok := field.X.(*ast.IndexExpr); ok && astName(index.X) == "flows" {
+							switch field.Sel.Name {
+							case "pinned", "strike", "color", "note":
+								t.Errorf("%s: route annotation writes through editAnnotations", files.Position(lhs.Pos()))
+							}
+						}
+					}
 				case *ast.SelectorExpr:
 					if n.Sel.Name != "revision" || astName(n.X) != "updates" && astName(n.X) != "currentUpdates" {
 						continue
 					}
 					t.Errorf("%s: %s should subscribe to its own inputs", files.Position(n.Pos()), name)
 				case *ast.CallExpr:
-					if name == "captureCell" || name == "subscribeProblems" || name == "exampleEditorBody" {
+					if rowModel && astName(n.Fun) == "changed" {
+						t.Errorf("%s: publish the affected rows directly", files.Position(n.Pos()))
+					}
+					if local {
 						switch astName(n.Fun) {
-						case "derive", "bindField", "observeField", "observeValue", "invalidate", "projection", "onModelChange", "collectionValues":
+						case "derive", "bindField", "observeField", "observeValue", "invalidate", "projection", "onModelChange", "collectionValues", "settleWorkspace", "applyFilter":
 							t.Errorf("%s: keep %s independent of workspace refresh", files.Position(n.Pos()), name)
 						}
 					}

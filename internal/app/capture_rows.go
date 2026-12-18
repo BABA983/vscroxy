@@ -2,37 +2,47 @@ package app
 
 import "github.com/egoist/mygo/ui"
 
-// A table can still own the old slot while retention moves an exchange or
-// a split group mounts the same exchange at its new slot.
-type captureSlot struct{ index, id int }
-
 type columnDisplay struct {
 	value, problem string
 	pending        bool
 }
 
-func (a *app) observeColumn(at, id int, column string) *ui.Memo[columnDisplay] {
-	return derive(func() columnDisplay {
-		if at < len(a.flows) && a.flows[at].id == id {
-			if cell := a.flows[at].columnData[column]; cell != nil {
-				return columnDisplay{cell.value, cell.problem, cell.pending}
-			}
-		}
-		return columnDisplay{}
-	})
+type columnBinding struct {
+	id     int
+	column string
+}
 
+func (a *app) columnDisplay(b columnBinding) columnDisplay {
+	if at, ok := a.flowPosition(b.id); ok {
+		if cell := a.flows[at].columnData[b.column]; cell != nil {
+			return columnDisplay{cell.value, cell.problem, cell.pending}
+		}
+	}
+	return columnDisplay{}
+}
+
+func (a *app) observeColumn(id int, column string) ui.Reader[columnDisplay] {
+	b := columnBinding{id, column}
+	s := ui.NewSignal(a.columnDisplay(b))
+	if a.columnRead.mounted == nil {
+		a.columnRead.mounted = make(map[*ui.Signal[columnDisplay]]columnBinding)
+	}
+	a.columnRead.mounted[s] = b
+	ui.OnCleanup(func() { delete(a.columnRead.mounted, s) })
+	return s
 }
 
 // Captured evidence is immutable. A restored session can reuse a numeric
 // ID, so keep its working copy identity alongside the editable decorations.
 type captureRowState struct {
+	session          uint64
 	key, color, note string
 	pinned, strike   bool
 	edited, resent   bool
 }
 
 func (a *app) rowState(f *flow) captureRowState {
-	s := captureRowState{key: f.debugKey, color: f.color, note: f.note, pinned: f.pinned, strike: f.strike}
+	s := captureRowState{session: f.session, key: f.debugKey, color: f.color, note: f.note, pinned: f.pinned, strike: f.strike}
 	if d := a.flowDrafts[f.id]; d != nil {
 		s.edited, s.resent = d.dirty(), d.sentSet
 	}
@@ -44,30 +54,47 @@ type mountedCaptureRow struct {
 	cells int
 }
 
-// Only mounted cells own subscriptions, independent of retained history size.
-func (a *app) observeCaptureRow(slot captureSlot) ui.Reader[captureRowState] {
+// A row has one signal across groups and windows, independent of its position.
+func (a *app) observeCaptureRow(f *flow) ui.Reader[captureRowState] {
+	id := f.id
 	if a.mountedRows == nil {
-		a.mountedRows = make(map[captureSlot]*mountedCaptureRow)
+		a.mountedRows = make(map[int]*mountedCaptureRow)
 	}
-	r := a.mountedRows[slot]
+	r := a.mountedRows[id]
 	if r == nil {
-		r = &mountedCaptureRow{state: ui.NewSignal(a.rowState(&a.flows[slot.index]))}
-		a.mountedRows[slot] = r
+		r = &mountedCaptureRow{state: ui.NewSignal(a.rowState(f))}
+		a.mountedRows[id] = r
 	}
 	r.cells++
 	ui.OnCleanup(func() {
 		r.cells--
 		if r.cells == 0 {
-			delete(a.mountedRows, slot)
+			delete(a.mountedRows, id)
 		}
 	})
 	return r.state
 }
 
-func (a *app) syncMountedRows() {
-	for slot, r := range a.mountedRows {
-		if slot.index < len(a.flows) && a.flows[slot.index].id == slot.id {
-			r.state.Set(a.rowState(&a.flows[slot.index]))
+func (a *app) publishCaptureRow(f *flow) {
+	if r := a.mountedRows[f.id]; r != nil {
+		r.state.Set(a.rowState(f))
+	}
+}
+
+// Drafts still belong to the document editor. Never poll unrelated table rows.
+func (a *app) syncDraftRows() {
+	for id, d := range a.flowDrafts {
+		if r := a.mountedRows[id]; r != nil {
+			s := r.state.Peek()
+			s.edited, s.resent = d.dirty(), d.sentSet
+			r.state.Set(s)
 		}
+	}
+}
+
+func (a *app) removeFlowDraft(id int) {
+	delete(a.flowDrafts, id)
+	if i, ok := a.flowPosition(id); ok {
+		a.publishCaptureRow(&a.flows[i])
 	}
 }

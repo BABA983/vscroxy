@@ -9272,7 +9272,7 @@ func TestCaptureScreenKeepsExplanationsOut(t *testing.T) {
 	// A replay names its source; the row does not also explain that links
 	// stay with saved sessions.
 	a.flows[0].replayOf = 2
-	a.tally.known[2] = struct{}{}
+	a.tally.known[2] = 1
 	a.applyFilter()
 	step(tt)
 	if !tt.HasText("Replay of #2") {

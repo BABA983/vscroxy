@@ -2471,7 +2471,7 @@ func (a *app) inspectorActions(f flow) []action {
 			if d := a.flowDrafts[f.id]; d != nil {
 				a.closeDocument(d)
 			}
-			delete(a.flowDrafts, f.id)
+			a.removeFlowDraft(f.id)
 			a.liveFor = 0 // The capture opens unchanged again.
 		}).when(a.flowDrafts[f.id] != nil, locales.RequestHasNoEdits()).in("edit"),
 	)

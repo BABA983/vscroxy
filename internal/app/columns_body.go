@@ -7,6 +7,7 @@ import (
 
 	"github.com/baba983/vscroxy/internal/graphql"
 	"github.com/baba983/vscroxy/internal/inspect"
+	"github.com/egoist/mygo/ui"
 )
 
 type columnSource struct {
@@ -36,6 +37,7 @@ type columnAnswer struct {
 // A single bounded reader publishes small batches. Rendering and sorting only
 // read its UI-owned cache; workers only see immutable source snapshots.
 type columnReader struct {
+	mounted map[*ui.Signal[columnDisplay]]columnBinding
 	dirty   bool
 	queue   []columnJob
 	cancel  context.CancelFunc
@@ -69,6 +71,7 @@ func (a *app) syncColumnValues() {
 		default:
 		}
 	}
+	refresh := updated || r.dirty
 	if r.dirty {
 		r.dirty = false
 		columns := slices.DeleteFunc(slices.Clone(a.customColumns), func(cc customColumn) bool {
@@ -99,6 +102,11 @@ func (a *app) syncColumnValues() {
 				}
 				r.queue = append(r.queue, columnJob{cell, source, cc})
 			}
+		}
+	}
+	if refresh {
+		for signal, binding := range r.mounted {
+			signal.Set(a.columnDisplay(binding))
 		}
 	}
 	if r.answers == nil && len(r.queue) > 0 {

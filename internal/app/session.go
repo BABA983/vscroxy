@@ -860,6 +860,8 @@ func (a *app) openSession() {
 // replaceSession is a data replacement, not a list refresh. IDs may be reused,
 // so discard old selections, body-search answers and detail caches explicitly.
 func (a *app) replaceSession(flows []flow, frames map[int][]frame) {
+	a.captureGeneration++
+	a.markOpen, a.markIDs, a.markNote = false, nil, ""
 	a.flows, a.frames = flows, frames
 	a.captureCleared = false
 	a.picked, a.pickedID, a.detailFor = 0, 0, -1

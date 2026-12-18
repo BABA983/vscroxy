@@ -682,7 +682,7 @@ func (a *app) forgetDocument(d *requestDocument) {
 	id := requestTabID(d)
 	delete(a.tabDocuments, id)
 	if a.flowDrafts[d.sourceFlow] == d {
-		delete(a.flowDrafts, d.sourceFlow)
+		a.removeFlowDraft(d.sourceFlow)
 	}
 	delete(a.capturedRows, d.debugKey)
 	if a.live == d {

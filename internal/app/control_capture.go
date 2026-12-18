@@ -42,24 +42,16 @@ func (a *app) controlCapture(command control.Command) (any, error) {
 		if p.Note != nil && len(*p.Note) > 4096 {
 			return nil, errors.New("note is limited to 4096 bytes")
 		}
-		i := slices.IndexFunc(a.flows, func(f flow) bool { return f.id == p.ID })
-		if i < 0 {
+		if a.tallyStale() {
+			a.recount()
+		}
+		i, ok := a.flowPosition(p.ID)
+		if !ok {
 			return nil, errors.New("flow not found")
 		}
-		// The note counts toward memory, so adjust the tally around the change.
-		a.count(&a.flows[i], -1)
-		if p.Pinned != nil {
-			a.flows[i].pinned = *p.Pinned
+		if a.editAnnotations([]int{i}, annotationEdit{pinned: p.Pinned, color: p.Color, note: p.Note}) > 0 {
+			a.invalidate()
 		}
-		if p.Color != nil {
-			a.flows[i].color = *p.Color
-		}
-		if p.Note != nil {
-			a.flows[i].note = strings.TrimSpace(*p.Note)
-		}
-		a.count(&a.flows[i], 1)
-		a.applyFilter()
-		a.invalidate()
 		return map[string]int{"id": p.ID}, nil
 	case "breakpoints.list":
 		if _, err := controlParams[struct{}](command); err != nil {

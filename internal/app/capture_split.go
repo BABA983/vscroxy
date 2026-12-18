@@ -166,7 +166,7 @@ func (v *captureViews) captureGroupFields(a *app, view *captureView) {
 	view.search = a.search
 	view.inspector, view.inspectorReq, view.inspectorResp = a.workbench.inspector, a.inspectorReqPane, a.inspectorRespPane
 	view.editorReq, view.editorResp = a.editorReqPane, a.editorRespPane
-	view.visible = a.visible
+	view.visible, view.activityRows = a.visible, a.activityRows
 	// The group keeps the table's own choice set: the table draws from it,
 	// so it is moved, never copied.
 	if a.chosen != nil {
@@ -207,7 +207,7 @@ func (v *captureViews) bindGroupFields(a *app, view *captureView) {
 	a.search = view.search
 	a.workbench.inspector, a.inspectorReqPane, a.inspectorRespPane = view.inspector, view.inspectorReq, view.inspectorResp
 	a.editorReqPane, a.editorRespPane = view.editorReq, view.editorResp
-	a.visible = view.visible
+	a.visible, a.activityRows = view.visible, view.activityRows
 	if view.chosen != nil {
 		a.chosen = view.chosen
 	}

@@ -466,7 +466,7 @@ func TestMessagesSpillBeyondTheInlineWindow(t *testing.T) {
 	a := workspaceApp()
 	a.srv = srv
 	a.frames = map[int][]frame{}
-	a.tally.known = map[int]struct{}{9: {}}
+	a.tally.known = map[int]int{9: 0}
 	for i := 1; i <= maxMessages+10; i++ {
 		data := fmt.Sprintf("message %d", i)
 		a.addFrame(capture.FrameEvent{FlowID: 9, Frame: capture.Frame{

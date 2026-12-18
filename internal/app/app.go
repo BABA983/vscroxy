@@ -426,8 +426,9 @@ type app struct {
 
 	// captureTable is the traffic table the view last made: its focus tells
 	// whether the keys belong to the list, and it is what reveals a row.
-	captureTable ui.Element
-	mountedRows  map[captureSlot]*mountedCaptureRow
+	captureTable      ui.Element
+	mountedRows       map[int]*mountedCaptureRow
+	captureGeneration uint64
 	// detailFor is the flow the detail panes were built from, so the text and
 	// the diff buffers are rebuilt only when the choice changes.
 	detailFor    int
@@ -863,7 +864,7 @@ type app struct {
 	// mark edits the note one or more flows are marked with; the color and
 	// strikethrough are one-step menu actions.
 	markOpen bool
-	markIDs  []int
+	markIDs  []annotationTarget
 	markNote string
 	// shortcutsOpen shows the registry's keybindings, grouped by category.
 	shortcutsOpen bool
@@ -2172,6 +2173,11 @@ func (a *app) showArrivalRows(rows []int) {
 	if len(fresh) == 0 {
 		return
 	}
+	a.mergeVisibleRows(fresh)
+}
+
+// Fresh rows have passed the group's filters but not its time brush.
+func (a *app) mergeVisibleRows(fresh []int) {
 	slices.SortFunc(fresh, a.rowOrder())
 	a.activityRows = a.mergeRows(a.activityRows, fresh)
 	a.activityCounts.valid = false
@@ -2190,6 +2196,10 @@ func (a *app) mergeRows(rows, fresh []int) []int {
 	order := a.rowOrder()
 	if len(fresh) == 0 || len(rows) == 0 || order(rows[len(rows)-1], fresh[0]) < 0 {
 		return append(rows, fresh...) // new traffic usually sorts last
+	}
+	if len(fresh) == 1 {
+		at, _ := slices.BinarySearchFunc(rows, fresh[0], order)
+		return slices.Insert(rows, at, fresh[0])
 	}
 	merged := make([]int, 0, len(rows)+len(fresh))
 	i, j := 0, 0
@@ -4537,7 +4547,7 @@ func (a *app) trafficTableFor(t *ui.Theme, view *captureView, region ui.Reader[u
 // trafficTableAt builds the table with the columns the room at build time
 // leaves.
 func (a *app) trafficTableAt(t *ui.Theme, width int, view *captureView) {
-	onModelChange(a.syncMountedRows)
+	onModelChange(a.syncDraftRows)
 	cols := []ui.TableColumn{
 		// The number names the row, so it keeps the left edge: the marker
 		// for a chosen row sits on it and no column can take its place.
@@ -4802,12 +4812,12 @@ func (a *app) captureCell(t *ui.Theme, cols []ui.TableColumn, remoteShown, inlin
 	if at < 0 || at >= len(a.flows) || col < 0 || col >= len(cols) {
 		return
 	}
-	state := a.observeCaptureRow(captureSlot{at, id})
+	state := a.observeCaptureRow(&a.flows[at])
 	// Body columns can receive a replacement source or an answer without
 	// changing the captured exchange. Only their own cells follow the job.
-	var derived *ui.Memo[columnDisplay]
+	var derived ui.Reader[columnDisplay]
 	if cc, ok := a.customColumnAt(cols[col].ID); ok && cc.derived() {
-		derived = a.observeColumn(at, id, cc.id())
+		derived = a.observeColumn(id, cc.id())
 	}
 	ui.Dynamic(func() {
 		marks := state.Get()
@@ -5176,10 +5186,7 @@ func (a *app) openMarkFlows(flows []flow) {
 	if len(flows) == 0 {
 		return
 	}
-	a.markIDs = make([]int, 0, len(flows))
-	for _, f := range flows {
-		a.markIDs = append(a.markIDs, f.id)
-	}
+	a.markIDs = annotationTargets(flows)
 	a.markNote = flows[0].note
 	a.markOpen = true
 }
@@ -5202,65 +5209,33 @@ func (a *app) markModal(t *ui.Theme) {
 	})
 }
 
-// markIDsOf is the rows a mark action applies to, by capture id.
-func markIDsOf(flows []flow) map[int]bool {
-	ids := make(map[int]bool, len(flows))
-	for _, f := range flows {
-		ids[f.id] = true
-	}
-	return ids
-}
-
 // markFlows sets one color on every row of the selection, as Pin sets the
 // pin: the whole choice, in one step.
 func (a *app) markFlows(flows []flow, color string) {
-	ids := markIDsOf(flows)
-	for i := range a.flows {
-		if ids[a.flows[i].id] {
-			a.flows[i].color = color
-		}
+	rows := a.annotationRows(annotationTargets(flows))
+	if a.editAnnotations(rows, annotationEdit{color: &color}) > 0 {
+		a.done(locales.Marked())
 	}
-	a.applyFilter()
-	a.invalidate()
-	a.done(locales.Marked())
 }
 
 // toggleStrikeFlows strikes the whole selection, or removes it when every row
 // already carries it.
 func (a *app) toggleStrikeFlows(flows []flow) {
-	if len(flows) == 0 {
-		return
+	rows := a.annotationRows(annotationTargets(flows))
+	strike := slices.ContainsFunc(rows, func(i int) bool { return !a.flows[i].strike })
+	if a.editAnnotations(rows, annotationEdit{strike: &strike}) > 0 {
+		a.done(locales.Marked())
 	}
-	strike := slices.ContainsFunc(flows, func(f flow) bool { return !f.strike })
-	ids := markIDsOf(flows)
-	for i := range a.flows {
-		if ids[a.flows[i].id] {
-			a.flows[i].strike = strike
-		}
-	}
-	a.invalidate()
-	a.done(locales.Marked())
 }
 
 // saveMark writes the dialog's note onto every chosen flow.
 func (a *app) saveMark() {
-	ids := make(map[int]bool, len(a.markIDs))
-	for _, id := range a.markIDs {
-		ids[id] = true
-	}
-	for i := range a.flows {
-		if !ids[a.flows[i].id] {
-			continue
-		}
-		a.count(&a.flows[i], -1) // the note counts toward memory
-		a.flows[i].note = strings.TrimSpace(a.markNote)
-		a.count(&a.flows[i], 1)
-	}
+	rows := a.annotationRows(a.markIDs)
 	a.markIDs = nil
 	a.markOpen = false
-	a.applyFilter()
-	a.invalidate()
-	a.done(locales.Marked())
+	if a.editAnnotations(rows, annotationEdit{note: &a.markNote}) > 0 {
+		a.done(locales.Marked())
+	}
 }
 
 var infoIcon = lucide.Info()
@@ -7217,24 +7192,9 @@ func (a *app) togglePin(f flow) { a.togglePinFlows([]flow{f}) }
 // still unpinned they all pin; otherwise they all unpin. A pinned flow stays
 // when the table is cleared.
 func (a *app) togglePinFlows(flows []flow) {
-	if len(flows) == 0 {
-		return
-	}
-	pin := slices.ContainsFunc(flows, func(f flow) bool { return !f.pinned })
-	ids := make(map[int]bool, len(flows))
-	for _, f := range flows {
-		ids[f.id] = true
-	}
-	changed := 0
-	for i := range a.flows {
-		if !ids[a.flows[i].id] || a.flows[i].pinned == pin {
-			continue
-		}
-		a.count(&a.flows[i], -1)
-		a.flows[i].pinned = pin
-		a.count(&a.flows[i], 1)
-		changed++
-	}
+	rows := a.annotationRows(annotationTargets(flows))
+	pin := slices.ContainsFunc(rows, func(i int) bool { return !a.flows[i].pinned })
+	changed := a.editAnnotations(rows, annotationEdit{pinned: &pin})
 	if changed == 0 {
 		return
 	}
@@ -7248,7 +7208,6 @@ func (a *app) togglePinFlows(flows []flow) {
 	default:
 		a.done(locales.UnpinnedRequests(changed))
 	}
-	a.applyFilter()
 }
 
 // collectionShown returns the open state of a collection's section, making it

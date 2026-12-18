@@ -185,29 +185,25 @@ func (a *app) captureStepper(t *ui.Theme) {
 	})
 }
 
-func (a *app) captureMarkButtons() {
-	type marks struct {
-		pinned bool
-		note   string
+func (a *app) captureMarkButtons(id int) {
+	i, ok := a.flowPosition(id)
+	if !ok {
+		return
 	}
-	ui.DynamicOn(derive(func() marks {
-		f, _ := a.current()
-		return marks{f.pinned, f.note}
-	}).Get,
-
-		func(m marks) {
-			f, ok := a.current()
-			if !ok {
-				return
-			}
-			pin := pinLabel([]flow{f})
-			uikit.IconButton(pin, pin, pinIcon).Checked(m.pinned).Style(s.When(m.pinned, s.Background(uikit.P.MutedHover))).OnClick(act(func() { a.togglePin(f) }))
-			label := locales.AddNote()
-			if m.note != "" {
-				label = locales.EditCaptureNote()
-			}
-			uikit.IconButton(label, cmp.Or(m.note, label), noteIcon).Style(s.When(m.note != "", s.Background(uikit.P.MutedHover))).OnClick(act(func() { a.openMark(f) }))
-		})
+	ui.DynamicOn(a.observeCaptureRow(&a.flows[i]).Get, func(m captureRowState) {
+		i, ok := a.flowPosition(id)
+		if !ok {
+			return
+		}
+		f := a.flows[i]
+		pin := pinLabel([]flow{f})
+		uikit.IconButton(pin, pin, pinIcon).Checked(m.pinned).Style(s.When(m.pinned, s.Background(uikit.P.MutedHover))).OnClick(act(func() { a.togglePin(f) }))
+		label := locales.AddNote()
+		if m.note != "" {
+			label = locales.EditCaptureNote()
+		}
+		uikit.IconButton(label, cmp.Or(m.note, label), noteIcon).Style(s.When(m.note != "", s.Background(uikit.P.MutedHover))).OnClick(act(func() { a.openMark(f) }))
+	})
 }
 
 func captureSource(f flow) string {
@@ -379,7 +375,7 @@ func (a *app) capturedHeader(t *ui.Theme, f flow, d *requestDocument, bar captur
 						OnClick(act(func() { a.openDiagnostics(&f, diagnoseMac) }))
 				}
 				if d == nil && a.inspect.pane == inspectorSplit && !a.inspectorInWindow {
-					ui.Show(derive(func() bool { return a.inspectorWidth() >= 600 }).Get, a.captureMarkButtons)
+					ui.Show(derive(func() bool { return a.inspectorWidth() >= 600 }).Get, func() { a.captureMarkButtons(f.id) })
 				}
 				if len(f.reqHeader)+len(f.respHeader)+len(f.reqTrailer)+len(f.resTrailer) > 0 {
 					a.capturedHeaderSearch(t, f, search)

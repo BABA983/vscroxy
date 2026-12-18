@@ -51,6 +51,14 @@ func newFlows(from, batch int) []capture.Flow {
 	return out
 }
 
+// Measure the model operation, including pin-first ordering but no UI frames.
+func BenchmarkPin100k(b *testing.B) {
+	a := benchApp(benchFlows)
+	for b.Loop() {
+		a.togglePin(a.flows[benchFlows/2])
+	}
+}
+
 // BenchmarkFilter100k is the table narrowed by a sidebar choice and a status
 // condition, as one click or keystroke does.
 func BenchmarkFilter100k(b *testing.B) {

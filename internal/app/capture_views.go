@@ -223,6 +223,7 @@ type captureConditions struct {
 // position. It is copied in and out of the app when the group is drawn.
 type captureColumns struct {
 	visible       []int
+	activityRows  []int
 	chosen        *ui.Set[int]
 	sortApplied   ui.SortOrder
 	queryProblem  string

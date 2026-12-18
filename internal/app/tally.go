@@ -23,14 +23,14 @@ type tally struct {
 	apps                         map[capture.SSLApp]int // executables, by app name and path
 	errors, slow                 int
 	pinned                       int
-	memory, disk                 int64            // estimates, see flow.retained and flow.spilled
-	known                        map[int]struct{} // the ids in a.flows
-	replays                      map[int][]flow   // replays by the id of their source
-	live                         int              // flows this capture recorded, not loaded
-	latest                       time.Time        // the newest flow's time; dropping flows never lowers it
+	memory, disk                 int64          // estimates, see flow.retained and flow.spilled
+	known                        map[int]int    // flow ID to position before prefix eviction
+	base                         int            // position of flows[0]
+	replays                      map[int][]flow // replays by the id of their source
+	live                         int            // flows this capture recorded, not loaded
+	latest                       time.Time      // the newest flow's time; dropping flows never lowers it
 	// decrypted lists the ids of live decrypted HTTPS flows in capture order.
-	// Facts survive edits, which remove a flow from the tally and add it back:
-	// an id stays listed and is skipped once it is no longer known, so the
+	// An id stays listed and is skipped once it is no longer known, so the
 	// first entry still present is the first request, and guideSteps stays O(1).
 	decrypted   []int
 	decryptedAt int
@@ -47,6 +47,12 @@ func (a *app) recount() {
 		a.count(&a.flows[i], 1)
 	}
 	a.listCounts()
+	// Replacements and undo can keep table keys but change their contents.
+	for id := range a.mountedRows {
+		if i, ok := a.flowPosition(id); ok {
+			a.publishCaptureRow(&a.flows[i])
+		}
+	}
 }
 
 // count adds a flow to the tally, or with sign -1 takes it away. A flow's
@@ -55,7 +61,7 @@ func (a *app) count(f *flow, sign int) {
 	t := &a.tally
 	if t.known == nil {
 		t.hosts, t.clients = make(map[string]int), make(map[string]int)
-		t.apps, t.known, t.replays = make(map[capture.SSLApp]int), make(map[int]struct{}), make(map[int][]flow)
+		t.apps, t.known, t.replays = make(map[capture.SSLApp]int), make(map[int]int), make(map[int][]flow)
 	}
 	t.hosts[f.host] += sign
 	if a.pathsHost != "" && f.host == a.pathsHost {
@@ -82,9 +88,6 @@ func (a *app) count(f *flow, sign int) {
 	if f.live {
 		t.live += sign
 		if sign > 0 && f.kind == "" && f.scheme == "https" {
-			// The guide's "first decrypted request" is the first row to keep
-			// this fact. An edit adds its flow back, so the list can repeat an
-			// id; guideSteps skips what the tally no longer knows.
 			t.decrypted = append(t.decrypted, f.id)
 		}
 	}
@@ -92,7 +95,8 @@ func (a *app) count(f *flow, sign int) {
 	t.memory += int64(sign) * (f.retained() + messagesRetained(ms))
 	t.disk += int64(sign) * (f.spilled() + messagesSpilled(ms))
 	if sign > 0 {
-		t.known[f.id] = struct{}{}
+		f.session = a.captureGeneration
+		t.known[f.id] = t.base + len(t.known)
 		if f.at.After(t.latest) {
 			t.latest = f.at
 		}

@@ -242,6 +242,10 @@ func (a *app) trimFlows() (from, past int) {
 	copy(a.flows[from:past], pinned)
 	clear(a.flows[:from]) // let the dropped bodies be collected
 	a.flows = a.flows[from:]
+	t.base += from
+	for i := range pinned {
+		t.known[a.flows[i].id] = t.base + i
+	}
 	a.recomputeDecryptedHTTPS()
 	remap := func(rows []int) []int {
 		kept := rows[:0]
