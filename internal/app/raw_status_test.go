@@ -63,7 +63,8 @@ func TestRawBodyStatus(t *testing.T) {
 	if !tt.HasText(locales.Binary()) || tt.HasText(locales.RawMixed()) {
 		t.Fatal(tt.Texts())
 	}
-	d.composeHeaders, d.composeBody = "", "single"
+	d.composeHeaders = ""
+	d.bodyTextField().replace("single")
 	step(tt)
 	tt.Frame()
 	if !tt.HasText(locales.RawDefaultLF()) || !tt.HasText(locales.RawDraftBytes(6)) {

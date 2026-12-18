@@ -122,8 +122,8 @@ func TestRequestRawEditorUndoAcrossSend(t *testing.T) {
 	d.sent, d.sentSet = d.draft(), true
 	d.composeWaiting = true
 	d.publishSend()
-	d.composeBody = "one\r\n{{newReference}}\n"
-	step(tt)
+	d.bodyTextField().replace("one\r\n{{newReference}}\n")
+	tt.Frame()
 	if !d.dirty() || !d.changedSinceSend() || len(st.Diagnostics()) != 1 {
 		t.Fatal("external edit did not update the baseline comparison and diagnostics")
 	}
@@ -136,6 +136,35 @@ func TestRequestRawEditorUndoAcrossSend(t *testing.T) {
 	step(tt)
 	if d.composeBody != "one\r\ntwo\n" || d.dirty() || d.changedSinceSend() || len(st.Diagnostics()) != 0 {
 		t.Fatal("undo did not restore the exact saved and sent body and its diagnostics")
+	}
+}
+
+func TestHiddenScriptReplacementKeepsUndo(t *testing.T) {
+	a := workspaceApp()
+	d := openTestDraft(a)
+	d.composeTab = composeTabScripts
+	d.scriptText(false).replace("one\r\ntwo\n")
+	tt := newTester(t, a.view, 1280, 800)
+	tt.Frame()
+	pre := d.preEditor
+	d.scriptTab = 1
+	step(tt)
+	d.scriptText(false).replace("changed")
+	if pre == nil || pre.Buffer.String() != "changed" || d.value().Pre != "changed" || d.value().Post != "" {
+		t.Fatal("hidden script was not updated independently")
+	}
+	d.scriptTab = 0
+	step(tt)
+	if d.preEditor != pre || !pre.Buffer.Undo() {
+		t.Fatal("lost script undo")
+	}
+	tt.Frame()
+	if d.value().Pre != "one\r\ntwo\n" || !pre.Buffer.Redo() {
+		t.Fatal("undo lost the original line endings")
+	}
+	tt.Frame()
+	if d.value().Pre != "changed" {
+		t.Fatal("redo did not update the draft")
 	}
 }
 

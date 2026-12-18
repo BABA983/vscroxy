@@ -80,10 +80,9 @@ func (a *app) variableTargetFromCaret() (variableTarget, bool) {
 // variableFieldRef is the authored text of one field and the editor state that
 // may hold a newer copy of it, as in quickFixTarget.
 type variableFieldRef struct {
-	text       *string
-	state      *editor.State
-	seen       *string
-	generation *uint64
+	text  *string
+	state *editor.State
+	seen  *string
 }
 
 // variableField is one scanned field of a saved request, an open draft or a
@@ -182,15 +181,6 @@ func (a *app) variableSources() []variableFieldSource {
 		})
 	}
 	return out
-}
-
-// variableDocumentField resolves a field code to the pointer the draft reads
-// on send, including the code editor's buffer where one exists.
-func variableDocumentField(d *requestDocument, code string) (variableFieldRef, bool) {
-	if field, text, state, seen, generation, ok := d.quickFixField(code); ok {
-		return variableFieldRef{text: text, state: state, seen: seen, generation: generation}, field != ""
-	}
-	return variableFieldRef{}, false
 }
 
 func variableSavedField(r *savedRequest, code string) (variableFieldRef, bool) {

@@ -23,16 +23,15 @@ import (
 // so only the edit path converts them. A code editor keeps its own undo
 // history, and edits through its buffer stay undoable there.
 type quickFixTarget struct {
-	original       string
-	revision       fieldRevision
-	doc            *requestDocument
-	field          string
-	name           string
-	text           *string
-	state          *editor.State
-	seen           *string
-	bodyGeneration *uint64
-	start, end     int
+	original   string
+	revision   fieldRevision
+	doc        *requestDocument
+	field      string
+	name       string
+	text       *string
+	state      *editor.State
+	seen       *string
+	start, end int
 }
 
 // quickFix is one code action. The label is what both the Problems panel's
@@ -66,7 +65,8 @@ func (a *app) quickFixesForMarker(m markers.Marker) []quickFix {
 }
 
 func (a *app) quickFixTargetFromMarker(d *requestDocument, m markers.Marker) (quickFixTarget, bool) {
-	_, text, state, seen, generation, ok := d.quickFixField(m.Code)
+	field, ok := variableDocumentField(d, m.Code)
+	text, state := field.text, field.state
 	if !ok || text == nil {
 		return quickFixTarget{}, false
 	}
@@ -75,13 +75,13 @@ func (a *app) quickFixTargetFromMarker(d *requestDocument, m markers.Marker) (qu
 		return quickFixTarget{}, false
 	}
 	return quickFixTarget{doc: d, field: m.Code, name: m.Source, text: text, original: *text, revision: revisionOf(d, m.Code, state),
-		state: state, seen: seen, bodyGeneration: generation, start: start, end: end}, true
+		state: state, seen: field.seen, start: start, end: end}, true
 }
 
 // quickFixTargetAtCaret makes a target from a caret inside one authored
 // string. The same name twice in a field edits only the occurrence under the
 // caret, just as a marker edits only its own range.
-func (a *app) quickFixTargetAtCaret(d *requestDocument, field string, text *string, state *editor.State, seen *string, generation *uint64, caret int) (quickFixTarget, bool) {
+func (a *app) quickFixTargetAtCaret(d *requestDocument, field string, text *string, state *editor.State, seen *string, caret int) (quickFixTarget, bool) {
 	if d == nil || text == nil || caret < 0 || caret > len(*text) {
 		return quickFixTarget{}, false
 	}
@@ -90,7 +90,7 @@ func (a *app) quickFixTargetAtCaret(d *requestDocument, field string, text *stri
 		return quickFixTarget{}, false
 	}
 	return quickFixTarget{doc: d, field: field, name: ref.Name, text: text, original: *text, revision: revisionOf(d, field, state),
-		state: state, seen: seen, bodyGeneration: generation, start: ref.Start, end: ref.End}, true
+		state: state, seen: seen, start: ref.Start, end: ref.End}, true
 }
 
 // quickFixByteRange turns a marker's 1-based byte columns into byte offsets
@@ -111,77 +111,60 @@ func quickFixByteRange(text string, r *markers.Range) (int, int, bool) {
 	return 0, 0, false
 }
 
-// quickFixField is the authored field named by a marker's code. Editors keep
-// their own buffer and undo history; for them the target also carries the
-// string the producer reads and the generation that tells the producer to
-// rescan a body written outside its editor.
-func (d *requestDocument) quickFixField(code string) (field string, text *string, state *editor.State, seen *string, generation *uint64, ok bool) {
+// Quick fixes and workspace edits resolve the same authored field and buffer.
+func variableDocumentField(d *requestDocument, code string) (variableFieldRef, bool) {
+	plain := func(text *string) (variableFieldRef, bool) { return variableFieldRef{text: text}, true }
 	switch code {
 	case searchFieldName:
-		return code, &d.composeName, nil, nil, nil, true
+		return plain(&d.composeName)
 	case problemFieldURL:
-		return code, &d.composeURL, nil, nil, nil, true
+		return plain(&d.composeURL)
 	case problemFieldBody:
-		return code, &d.composeBody, d.bodyEditor, &d.bodyFor, &d.problemBodyGen, true
+		return variableFieldRef{&d.composeBody, d.bodyEditor, &d.bodyFor}, true
 	case problemFieldPre:
-		return code, &d.composePre, d.preEditor, &d.preFor, nil, true
+		return variableFieldRef{&d.composePre, d.preEditor, &d.preFor}, true
 	case problemFieldPost:
-		return code, &d.composePost, d.postEditor, &d.postFor, nil, true
+		return variableFieldRef{&d.composePost, d.postEditor, &d.postFor}, true
 	case problemFieldHeaderRaw:
-		return code, &d.composeHeaders, d.bulkEditor, &d.bulkFor, nil, true
+		return variableFieldRef{&d.composeHeaders, d.bulkEditor, &d.bulkFor}, true
 	}
-	if strings.HasPrefix(code, "header-") {
-		part, at, ok := rowFieldCode(code, "header-")
-		if !ok || at < 1 || at > len(d.headerRows) {
-			return "", nil, nil, nil, nil, false
+	for _, group := range []struct {
+		prefix string
+		rows   []request.Field
+	}{{"header-", d.headerRows}, {problemFieldFormPrefix, d.formFields}, {"path-", d.pathRows}} {
+		part, at, ok := rowFieldCode(code, group.prefix)
+		if !ok || at < 1 || at > len(group.rows) {
+			continue
 		}
 		if part == "key" {
-			return code, &d.headerRows[at-1].Name, nil, nil, nil, true
+			return plain(&group.rows[at-1].Name)
 		}
-		return code, &d.headerRows[at-1].Value, nil, nil, nil, true
-	}
-	if part, at, ok := rowFieldCode(code, problemFieldFormPrefix); ok {
-		if at < 1 || at > len(d.formFields) {
-			return "", nil, nil, nil, nil, false
-		}
-		if part == "key" {
-			return code, &d.formFields[at-1].Name, nil, nil, nil, true
-		}
-		return code, &d.formFields[at-1].Value, nil, nil, nil, true
-	}
-	if part, at, ok := rowFieldCode(code, "path-"); ok {
-		if at < 1 || at > len(d.pathRows) {
-			return "", nil, nil, nil, nil, false
-		}
-		if part == "key" {
-			return code, &d.pathRows[at-1].Name, nil, nil, nil, true
-		}
-		return code, &d.pathRows[at-1].Value, nil, nil, nil, true
+		return plain(&group.rows[at-1].Value)
 	}
 	switch code {
 	case problemFieldDescription:
-		return code, &d.description, nil, nil, nil, true
+		return plain(&d.description)
 	case "graphql-query":
-		return code, &d.graphql.Query, d.queryEditor, &d.queryFor, nil, true
+		return variableFieldRef{&d.graphql.Query, d.queryEditor, &d.queryFor}, true
 	case "graphql-vars":
-		return code, &d.graphql.Variables, d.varsEditor, &d.varsFor, nil, true
+		return variableFieldRef{&d.graphql.Variables, d.varsEditor, &d.varsFor}, true
 	case "body-file":
-		return code, &d.bodyFile, nil, nil, nil, true
+		return plain(&d.bodyFile)
 	case "grpc-method":
-		return code, &d.grpcConfig.Method, nil, nil, nil, true
+		return plain(&d.grpcConfig.Method)
 	}
 	if at, ok := strings.CutPrefix(code, "grpc-message-"); ok {
 		index, err := strconv.Atoi(at)
 		if err == nil && index >= 1 && index <= len(d.grpcConfig.Messages) {
-			return code, &d.grpcConfig.Messages[index-1], nil, nil, nil, true
+			return plain(&d.grpcConfig.Messages[index-1])
 		}
 	}
 	if path, ok := strings.CutPrefix(code, problemFieldAuthPrefix); ok {
 		if value := authFieldPointer(&d.auth, "Auth."+path); value != nil {
-			return code, value, nil, nil, nil, true
+			return plain(value)
 		}
 	}
-	return "", nil, nil, nil, nil, false
+	return variableFieldRef{}, false
 }
 
 func rowFieldCode(code, prefix string) (part string, row int, ok bool) {
@@ -415,7 +398,7 @@ func (t quickFixTarget) rename(a *app, name string) bool {
 		return false
 	}
 	p := plannedField{doc: t.doc, code: t.field, oldText: t.original,
-		ref:  variableFieldRef{text: t.text, state: t.state, seen: t.seen, generation: t.bodyGeneration},
+		ref:  variableFieldRef{text: t.text, state: t.state, seen: t.seen},
 		uses: []plannedUse{{match: variableMatch{Start: t.start, End: t.end}, replacement: "{{" + name + "}}"}}}
 	if !p.prepare() {
 		return false
@@ -702,7 +685,7 @@ func (a *app) trackInputQuickFix(d *requestDocument, code string, value *string,
 		return
 	}
 	_, caretRunes := in.TextSelection()
-	target, ok := a.quickFixTargetAtCaret(d, code, value, nil, nil, nil, runeToByte(*value, caretRunes))
+	target, ok := a.quickFixTargetAtCaret(d, code, value, nil, nil, runeToByte(*value, caretRunes))
 	if !ok {
 		a.clearVariableCaret(value)
 		return
@@ -738,7 +721,8 @@ func (a *app) trackEditorQuickFix(d *requestDocument, code string, state *editor
 	if d == nil || state == nil || !state.Focused() {
 		return
 	}
-	_, text, _, seen, generation, ok := d.quickFixField(code)
+	field, ok := variableDocumentField(d, code)
+	text := field.text
 	if !ok || documentText(state.Buffer) != *text {
 		return
 	}
@@ -747,7 +731,7 @@ func (a *app) trackEditorQuickFix(d *requestDocument, code string, state *editor
 		a.clearVariableCaret(text)
 		return
 	}
-	target, ok := a.quickFixTargetAtCaret(d, code, text, state, seen, generation, caret)
+	target, ok := a.quickFixTargetAtCaret(d, code, text, state, field.seen, caret)
 	if !ok {
 		a.clearVariableCaret(text)
 		return

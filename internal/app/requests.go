@@ -80,9 +80,6 @@ type requestDocument struct {
 	// jsonCrumbs holds the authored body's breadcrumb path, recalculated
 	// only when its caret or editor version changes.
 	jsonCrumbs jsonBreadcrumbs
-	// problemBodyGen changes when code replaces composeBody outside the body
-	// editor, so the Problems panel can skip an unchanged scan of a large body.
-	problemBodyGen uint64
 	// headerRows is the header table. composeHeaders stays the Key: Value
 	// block for scripts, cURL and the bulk editor, written from the enabled
 	// rows. Both representations are updated before a command can read them.
@@ -174,8 +171,9 @@ type requestDocument struct {
 	// bodyEditor is the raw request body's editor. bodyFor is the text it
 	// last held, so an import or a restored draft resets it while typing
 	// never does. The scripts use the same reader, each with its own state.
-	bodyEditor *editor.State
-	bodyFor    string
+	bodyEditor                  *editor.State
+	bodyFor                     string
+	bodyText, preText, postText *ui.Signal[string]
 	// bodyRead is how the Body view reads the draft's bytes: 0 edits them,
 	// the rest are the read-only representations draftBodyFormats lists.
 	bodyRead     int
@@ -566,8 +564,7 @@ func (d *requestDocument) loadFields(a *app, r savedRequest, key string) {
 	d.socketIOConfig = r.SocketIO
 	d.mqttConfig = r.MQTT
 	d.mcpConfig = r.MCP
-	d.composeBody = r.Body
-	d.problemBodyGen++
+	d.bodyTextField().replace(r.Body)
 	d.wsMessages, d.wsWait = slices.Clone(r.WebSocket.Messages), float64(r.WebSocket.Wait().Milliseconds())
 	d.wsWaitText = strconv.Itoa(int(d.wsWait))
 	if len(d.wsMessages) == 0 && r.Body != "" && request.IsWebSocket(r.URL) {
@@ -578,7 +575,9 @@ func (d *requestDocument) loadFields(a *app, r savedRequest, key string) {
 	// so the variable handles keyed by those addresses survive a reload and
 	// do not bind a new MyGo handle for every selected flow.
 	d.loadHeaders(r.Headers, r.HeaderList)
-	d.composePre, d.composePost, d.checks = r.Pre, r.Post, r.Checks
+	d.scriptText(false).replace(r.Pre)
+	d.scriptText(true).replace(r.Post)
+	d.checks = r.Checks
 	d.description, d.settings = r.Description, r.Settings.Clone()
 	effective := a.inheritance(r.Collection).InheritSettings(r.Settings)
 	d.timeout, d.maxRedirects = effective.Timeout().Seconds(), float64(effective.RedirectLimit())
@@ -2522,12 +2521,12 @@ func (a *app) requestEditor(t *ui.Theme, d *requestDocument, f flow, selected *i
 		// too: they are computed inside the row's own key, or a tab switch
 		// would keep formatting the query while Variables shows.
 		format := func(key bodyToolsKey) {
-			text, seen := &d.composeBody, &d.bodyFor
+			text := &d.composeBody
 			formatLabel := locales.FormatBody()
 			formatHelp := locales.FormatBodyHelp()
 			canFormat := key.mode == "Raw"
 			if key.mode == "GraphQL" && key.graphqlTab == 1 {
-				text, seen = &d.graphql.Variables, &d.varsFor
+				text = &d.graphql.Variables
 				formatLabel, canFormat = locales.FormatGraphqlVariables(), true
 			}
 			query := key.mode == "GraphQL" && key.graphqlTab == 0
@@ -2556,8 +2555,10 @@ func (a *app) requestEditor(t *ui.Theme, d *requestDocument, f flow, selected *i
 						a.fail(formatLabel, err)
 						return
 					}
-					if formatted != *text {
-						*text, *seen = formatted, ""
+					if key.mode == "Raw" {
+						d.bodyTextField().replace(formatted)
+					} else if formatted != *text {
+						d.graphql.Variables, d.varsFor = formatted, ""
 					}
 				}))
 			})

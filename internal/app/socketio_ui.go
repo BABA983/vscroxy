@@ -173,7 +173,7 @@ func (a *app) socketIOEditor(t *ui.Theme, d *requestDocument) {
 						})
 					})
 					uikit.Panel().Style(style.Grow(1), style.MinHeight(0), style.Padding(t.Space(uikit.SpaceM))).Children(func() {
-						jsonPayload(&d.composeBody, &d.bodyEditor, &d.bodyFor, locales.SocketIoArgumentsJson())
+						jsonPayloadEditor(d.bodyTextField().editor(locales.SocketIoArgumentsJson(), "json"))
 					})
 					ui.Row().Style(style.Gap(t.Space(uikit.SpaceM)), style.Align(style.Center)).Children(func() {
 						namespace := cmp.Or(d.socketIOConfig.Namespace, "/")

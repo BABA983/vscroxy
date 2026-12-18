@@ -2156,8 +2156,8 @@ func TestRequestBodyEditorKeepsTheDraftInSync(t *testing.T) {
 	}
 	// A draft restored from elsewhere replaces the editor instead of being
 	// overwritten by it.
-	d.composeBody = `{"quantity": 0}`
-	step(tt)
+	d.bodyTextField().replace(`{"quantity": 0}`)
+	tt.Frame()
 	if d.composeBody != `{"quantity": 0}` || d.bodyEditor.Buffer.String() != `{"quantity": 0}` {
 		t.Fatalf("an external body change was lost: %q / %q", d.composeBody, d.bodyEditor.Buffer.String())
 	}

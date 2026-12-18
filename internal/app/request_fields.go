@@ -2011,24 +2011,26 @@ func (a *app) draftBodyView(d *requestDocument) {
 // Keep the full pane width for code when a response is beside the request.
 func (a *app) requestScriptsEditor(d *requestDocument, t *ui.Theme) {
 	phase := bindField(&d.scriptTab)
+	pre, post := d.scriptText(false).observe(), d.scriptText(true).observe()
 	ui.Row().Style(style.Height(uikit.HeightControl), style.Align(style.Center), style.Gap(t.Space(uikit.SpaceS))).Children(func() {
 		uikit.TabStrip(func() {
-			ui.DynamicOn(derive(func() [2]bool {
-				return [2]bool{strings.TrimSpace(d.composePre) != "", strings.TrimSpace(d.composePost) != ""}
-			}).Get, func(dots [2]bool) {
+			ui.DynamicOn(func() [2]bool {
+				return [2]bool{strings.TrimSpace(pre.Get()) != "", strings.TrimSpace(post.Get()) != ""}
+			}, func(dots [2]bool) {
 				uikit.CountedTabsWithDots(phase, "", []string{locales.PreRequest(), locales.PostResponse()}, nil, dots[:])
 			})
 		}).Style(style.Grow(1), style.Height(style.Fill))
 		uikit.ToolbarSelect(locales.InsertSnippet(), func(m *ui.Menu) {
-			kind, field, st, text, seen := "pre", problemFieldPre, d.preEditor, &d.composePre, &d.preFor
+			kind, field := "pre", problemFieldPre
+			model := d.scriptText(d.scriptTab == 1)
+			st := *model.state
 			if d.scriptTab == 1 {
-				kind, field, st, text, seen = "post", problemFieldPost, d.postEditor, &d.composePost, &d.postFor
+				kind, field = "post", problemFieldPost
 			}
 			scriptSnippetMenu(kind, func(snippet *editor.Snippet) {
 				// A menu edit can precede the editor's next selection event.
-				if st.InsertSnippet(snippet) {
-					*text = documentText(st.Buffer)
-					*seen = *text
+				if st == *model.state && st.InsertSnippet(snippet) {
+					model.commit(documentText(st.Buffer))
 					d.unicodeHandle(field).Focus()
 					changed()
 				}
@@ -2042,27 +2044,21 @@ func (a *app) requestScriptsEditor(d *requestDocument, t *ui.Theme) {
 // reader as the body: line numbers, JavaScript highlighting, find and undo.
 // The document's string stays the source of truth for running and saving.
 func (a *app) requestScriptText(d *requestDocument) {
+	field, key := problemFieldPre, "draft:script:pre"
+	label, hint := locales.PreRequestScript(), locales.PreRequestScriptPlaceholder()
 	if d.scriptTab == 1 {
-		a.authoredTextOutlinedHint(&d.composePost, &d.postEditor, &d.postFor,
-			locales.PostResponseScript(), "JavaScript", locales.PostResponseScriptPlaceholder(),
-			outlineTarget{key: "draft:script:post", kind: outlineScript},
-			d.unicodeHandle(problemFieldPost))
-		a.installUnicodeHover(d.postEditor)
-		a.wireVariableEditor(d.postEditor, d.composeCollection)
-		a.bindQuickFixShortcut(d.unicodeHandle(problemFieldPost))
-		a.trackEditorQuickFix(d, problemFieldPost, d.postEditor)
-		a.quickFixHandleMenu(d.unicodeHandle(problemFieldPost), d.postEditor)
-	} else {
-		a.authoredTextOutlinedHint(&d.composePre, &d.preEditor, &d.preFor,
-			locales.PreRequestScript(), "JavaScript", locales.PreRequestScriptPlaceholder(),
-			outlineTarget{key: "draft:script:pre", kind: outlineScript},
-			d.unicodeHandle(problemFieldPre))
-		a.installUnicodeHover(d.preEditor)
-		a.wireVariableEditor(d.preEditor, d.composeCollection)
-		a.bindQuickFixShortcut(d.unicodeHandle(problemFieldPre))
-		a.trackEditorQuickFix(d, problemFieldPre, d.preEditor)
-		a.quickFixHandleMenu(d.unicodeHandle(problemFieldPre), d.preEditor)
+		field, key = problemFieldPost, "draft:script:post"
+		label, hint = locales.PostResponseScript(), locales.PostResponseScriptPlaceholder()
 	}
+	st := d.scriptText(d.scriptTab == 1).editor(label, "JavaScript")
+	st.Placeholder = hint
+	focus := d.unicodeHandle(field)
+	a.outlineEditor(st, outlineTarget{key: key, kind: outlineScript, focus: func() { focus.Focus() }}, func() { requestCodeEditor(st, focus) })
+	a.installUnicodeHover(st)
+	a.wireVariableEditor(st, d.composeCollection)
+	a.bindQuickFixShortcut(focus)
+	a.trackEditorQuickFix(d, field, st)
+	a.quickFixHandleMenu(focus, st)
 }
 
 // authoredText edits a template in the body's reader; *text stays the source of
@@ -2072,7 +2068,10 @@ func authoredText(text *string, state **editor.State, seen *string, label, langu
 }
 
 func jsonPayload(text *string, state **editor.State, seen *string, label string) {
-	st := authoredEditor(text, state, seen, label, "json")
+	jsonPayloadEditor(authoredEditor(text, state, seen, label, "json"))
+}
+
+func jsonPayloadEditor(st *editor.State) {
 	var focus ui.Element
 	st.ContextMenu = payloadMenu(st, &focus, nil)
 	requestCodeEditor(st, &focus)
@@ -2184,14 +2183,13 @@ func (a *app) authoredTextOutlinedHint(text *string, state **editor.State, seen 
 // line numbers, JSON highlighting, find and undo. The document's string stays
 // the source of truth for saving, sending and copying.
 func (a *app) requestBodyText(d *requestDocument) {
-	if d.bodyEditor == nil {
-		buf := editor.NewBuffer(d.composeBody)
-		if looksJSON(d.composeBody) {
-			buf.SetLanguage(editor.LanguageNamed("json"))
+	model := d.bodyTextField()
+	st := model.editor(locales.RequestBody(), "")
+	ui.Watch(model.observe().Get, func(text, _ string) {
+		if st.Buffer.Language() == nil && looksJSON(text) {
+			st.Buffer.SetLanguage(editor.LanguageNamed("json"))
 		}
-		d.bodyEditor = &editor.State{Buffer: buf, NoScrollPastEnd: true, SoftWrap: true, Label: locales.RequestBody()}
-		d.bodyFor = d.composeBody
-	}
+	})
 	// The request body keeps no path bar: its tool row and the text are all
 	// that belongs above the editor. The path is still tracked and offered in
 	// the body's menu, so Copy JSONPath knows the node under the caret.
@@ -2199,12 +2197,6 @@ func (a *app) requestBodyText(d *requestDocument) {
 	a.bodyMenu(d.bodyEditor, &d.jsonCrumbs, "draft", jsonCrumbSource{})
 	bodyFocus := d.unicodeHandle("body")
 	d.bodyEditor.ContextMenu = payloadMenu(d.bodyEditor, bodyFocus, d.bodyEditor.ContextMenu)
-	followEditor(&d.composeBody, &d.bodyEditor, &d.bodyFor, func() {
-		d.problemBodyGen++
-		if looksJSON(d.composeBody) && d.bodyEditor.Buffer.Language() == nil {
-			d.bodyEditor.Buffer.SetLanguage(editor.LanguageNamed("json"))
-		}
-	})
 	a.outlineEditor(d.bodyEditor, outlineTarget{key: "draft", kind: outlineJSON,
 		crumbs: &d.jsonCrumbs, focus: func() { bodyFocus.Focus() }}, func() {
 		// ContextMenuBase replaces the target's right-click handler. Anchor

@@ -741,7 +741,7 @@ func galleryTabs(a *app, many bool) {
 	create := a.requests[1]
 	a.openSaved(create.key())
 	createDoc := a.requestDocument
-	createDoc.composeBody = `{"name":"Demo project"}`
+	createDoc.bodyTextField().replace(`{"name":"Demo project"}`)
 
 	file := sessionFrom(a.flows[:1], nil)
 	file.Title = "Session · Nov 20"

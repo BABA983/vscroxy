@@ -351,7 +351,7 @@ func (a *app) grpcEditor(t *ui.Theme, d *requestDocument) {
 					if method, err := g.schema.method(d.grpcConfig.Method); err == nil && method.IsStreamingClient() {
 						a.grpcSavedMessages(t, d, g)
 					}
-					jsonPayload(&d.composeBody, &d.bodyEditor, &d.bodyFor, locales.GrpcRequestJson())
+					jsonPayloadEditor(d.bodyTextField().editor(locales.GrpcRequestJson(), "json"))
 				case 1:
 					ui.Column().Style(style.Width(style.Fill), style.Height(style.Fill)).Disabled(waiting).Children(func() { a.headerEditor(d, t) })
 				case 2:

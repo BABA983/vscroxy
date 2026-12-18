@@ -500,34 +500,37 @@ func (a *app) variableResolveField(m variableMatch) (variableFieldRef, *requestD
 // the workspace undo record for files and definitions.
 func (p *plannedField) applyDraft(a *app) {
 	ref, d, code := p.ref, p.doc, p.code
+	value := p.newText
 	if ref.state != nil {
 		ref.state.Buffer.EditWithLineEndings(p.edits...)
-		*ref.text = documentText(ref.state.Buffer)
-		if ref.seen != nil {
-			*ref.seen = *ref.text
-		}
+		value = documentText(ref.state.Buffer)
 	} else {
 		if input := a.fieldInput(d, ref.text); input != nil {
 			start, end := p.uses[0].match.Start, p.uses[len(p.uses)-1].match.End
 			input.replace(utf8.RuneCountInString(p.oldText[:start]), utf8.RuneCountInString(p.oldText[:end]),
 				p.newText[start:len(p.newText)-(len(p.oldText)-end)])
 		}
-		if code == problemFieldURL {
-			d.setURL(p.newText)
-		} else {
-			*ref.text = p.newText
-		}
 	}
-	if ref.generation != nil {
-		*ref.generation++
+	switch code {
+	case problemFieldBody:
+		d.bodyTextField().commit(value)
+		return
+	case problemFieldPre, problemFieldPost:
+		d.scriptText(code == problemFieldPost).commit(value)
+		return
+	case problemFieldURL:
+		d.setURL(value)
+		return
+	}
+	*ref.text = value
+	if ref.seen != nil && ref.state != nil {
+		*ref.seen = value
 	}
 	switch {
 	case code == problemFieldHeaderRaw:
 		d.commitHeaderBlock()
 	case strings.HasPrefix(code, "header-"):
 		d.commitHeaderRows()
-	case code == problemFieldURL:
-		d.querySource = ""
 	}
 }
 
