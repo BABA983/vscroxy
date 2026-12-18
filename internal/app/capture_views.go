@@ -229,7 +229,6 @@ type captureColumns struct {
 	searchProblem string
 	queryCaret    *int
 	queryOpen     bool
-	searchFocused bool
 	search        ui.Element
 	inspector     ui.Element
 	inspectorReq  ui.Element
@@ -708,6 +707,12 @@ func (v *captureViews) activate(a *app, i int) {
 	v.bind(a)
 	v.applyFilter(a)
 	v.restoreScroll(view, from)
+}
+
+func (view *captureView) scrollToEnd() {
+	if view != nil && view.rows != nil {
+		view.rows.ScrollToEnd()
+	}
 }
 
 // rememberScroll keeps where the view's list is before another shows it.

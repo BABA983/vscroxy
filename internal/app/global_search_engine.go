@@ -29,19 +29,17 @@ type globalSearch struct {
 	handle *ui.TextInputElement
 	// focusPending focuses the field once it is made.
 	focusPending bool
-	matchCase    bool
-	wholeWord    bool
-	regexpQuery  bool
-	// optionSigs are the three options as the find toggles bind them.
-	optionSigs [3]*ui.Signal[bool]
-	results    []searchResult
-	current    int
-	limited    int
-	running    bool
-	problem    string
-	reveal     searchResult
-	runner     *globalSearchRunner
-	replace    searchReplaceState
+	matchCase    *ui.Signal[bool]
+	wholeWord    *ui.Signal[bool]
+	regexpQuery  *ui.Signal[bool]
+	results      []searchResult
+	current      int
+	limited      int
+	running      bool
+	problem      string
+	reveal       searchResult
+	runner       *globalSearchRunner
+	replace      searchReplaceState
 	// collapsedSources and collapsedResources keep the result tree's folded
 	// branches while the query is unchanged. A new query searches new rows,
 	// so it starts with everything open.
@@ -85,14 +83,21 @@ type searchRequest struct {
 	scopes      searchScopes
 }
 
-func (s *globalSearch) caseOption() *ui.Signal[bool] { return shared(&s.matchCase, &s.optionSigs[0]) }
-func (s *globalSearch) wordOption() *ui.Signal[bool] { return shared(&s.wholeWord, &s.optionSigs[1]) }
-func (s *globalSearch) regexpOption() *ui.Signal[bool] {
-	return shared(&s.regexpQuery, &s.optionSigs[2])
+func searchOption(option **ui.Signal[bool]) *ui.Signal[bool] {
+	if *option == nil {
+		*option = ui.NewSignal(false)
+	}
+	return *option
 }
 
+func (s *globalSearch) caseOption() *ui.Signal[bool]   { return searchOption(&s.matchCase) }
+func (s *globalSearch) wordOption() *ui.Signal[bool]   { return searchOption(&s.wholeWord) }
+func (s *globalSearch) regexpOption() *ui.Signal[bool] { return searchOption(&s.regexpQuery) }
+
 func (s *globalSearch) request() searchRequest {
-	return searchRequest{s.input, s.caseOption().Peek(), s.wordOption().Peek(), s.regexpOption().Peek(), s.scopes()}
+	// Each mount's watch tracks the toggles directly. Clicking a toggle
+	// changes its signal without ticking the rest of the model.
+	return searchRequest{s.input, s.caseOption().Get(), s.wordOption().Get(), s.regexpOption().Get(), s.scopes()}
 }
 
 // step moves the selected result. The next and previous commands are in the

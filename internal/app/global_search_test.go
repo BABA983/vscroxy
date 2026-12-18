@@ -172,6 +172,62 @@ func TestGlobalSearchOptionsChangeMatches(t *testing.T) {
 	}
 }
 
+func TestGlobalSearchOptionClicksAcrossRemount(t *testing.T) {
+	a := globalSearchTestApp()
+	t.Cleanup(a.stopSearch)
+	a.requests[0].Body = "Err.r\nerr.r\nerr.rs\nerror"
+	a.focusSearch()
+	tt := newTester(t, a.view, 1100, 760)
+	tt.Frame()
+	if err := tt.Click(locales.SearchEverywhere()); err != nil {
+		t.Fatal(err)
+	}
+	tt.Type("err.r")
+	tt.Frame()
+
+	// Scan with the query the view actually armed, not a fresh compilation
+	// from the toggle values. A model tick here would mask missed clicks.
+	check := func(want ...string) {
+		t.Helper()
+		s := &a.searchAll
+		var got []string
+		for _, row := range runSearch(t, a.searchSnapshot(s.query, s.armed.scopes)).results {
+			got = append(got, row.text)
+		}
+		if !slices.Equal(got, want) {
+			t.Fatalf("armed %+v matched %q, want %q", s.armed, got, want)
+		}
+	}
+	click := func(label string) {
+		t.Helper()
+		if err := tt.Click(label); err != nil {
+			t.Fatal(err)
+		}
+		tt.Frame()
+	}
+	check("Err.r", "err.r", "err.rs")
+	click(locales.FindMatchCase())
+	check("err.r", "err.rs")
+	click(locales.FindMatchWholeWord())
+	check("err.r")
+	click(locales.FindUseRegexp())
+	check("err.r", "error")
+
+	a.workbench.sidebarHidden = true
+	step(tt)
+	if a.searchAll.handle != nil {
+		t.Fatal("Search stayed mounted")
+	}
+	a.focusSearch()
+	step(tt)
+	click(locales.FindUseRegexp())
+	check("err.r")
+	click(locales.FindMatchWholeWord())
+	check("err.r", "err.rs")
+	click(locales.FindMatchCase())
+	check("Err.r", "err.r", "err.rs")
+}
+
 func TestGlobalSearchNeverShowsVaultSecrets(t *testing.T) {
 	const (
 		secret       = "s3cr3t-needle"

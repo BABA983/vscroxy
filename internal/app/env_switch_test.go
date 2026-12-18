@@ -1,6 +1,7 @@
 package app
 
 import (
+	"os"
 	"path/filepath"
 	"testing"
 
@@ -13,6 +14,7 @@ import (
 func environmentShortcutApp(t *testing.T) (*app, *requestDocument, *ui.Tester, func() bool) {
 	t.Helper()
 	a := workspaceApp()
+	a.envsPath = filepath.Join(t.TempDir(), "env.json")
 	a.envs = []environment{{Name: "Local"}, {Name: "Staging"}}
 	a.activeEnv = "Local"
 	d := openCleanTab(a, "Request", "https://example.test/")
@@ -31,7 +33,7 @@ func environmentShortcutApp(t *testing.T) (*app, *requestDocument, *ui.Tester, f
 
 // TestEnvironmentShortcutOpensThePicker checks Postman's Environment Selector:
 // with a request tab active and nothing editable focused, Alt+E opens the tab
-// bar's picker on its environments, with the keyboard on its trigger.
+// bar's picker and the arrows navigate its options.
 func TestEnvironmentShortcutOpensThePicker(t *testing.T) {
 	a, _, tt, takesText := environmentShortcutApp(t)
 	if takesText() {
@@ -45,13 +47,35 @@ func TestEnvironmentShortcutOpensThePicker(t *testing.T) {
 	if !tt.HasText("Staging") {
 		t.Fatalf("the picker did not list Staging: %q", tt.Texts())
 	}
-	if !tt.Focused(locales.ActiveEnvironment()) {
-		t.Fatal("the opened picker did not take the keyboard")
-	}
 	tt.Key(0, ui.KeyEscape)
 	tt.Frame()
 	if a.envSelectOpen {
 		t.Fatal("Escape did not close the environment picker")
+	}
+	tt.Key(ui.Alt, ui.KeyE)
+	tt.Frame()
+	tt.Key(0, ui.KeyDown)
+	tt.Key(0, ui.KeyEnter)
+	tt.Frame()
+	if a.activeEnv != "Staging" || a.envSelectOpen {
+		t.Fatalf("after ↓ Enter: environment = %q, picker open = %v", a.activeEnv, a.envSelectOpen)
+	}
+}
+
+func TestEnvironmentSwitchDoesNotRetryAConflict(t *testing.T) {
+	a, _, tt, _ := environmentShortcutApp(t)
+	if err := a.saveLocalEnvs(); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(a.envsPath, []byte(`{"active":"external"}`), 0600); err != nil {
+		t.Fatal(err)
+	}
+	tt.Key(ui.Alt, ui.KeyE)
+	tt.Key(0, ui.KeyDown)
+	tt.Key(0, ui.KeyEnter)
+	tt.Frame()
+	if a.activeEnv != "Local" || a.envSelectOpen {
+		t.Fatalf("failed save left environment %q, open = %v", a.activeEnv, a.envSelectOpen)
 	}
 }
 

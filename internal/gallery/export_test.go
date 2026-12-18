@@ -63,6 +63,20 @@ func plateView(t *testing.T, e *Entry, dark bool) (view func(), settled func() b
 	return view, func() bool { return true }, func() {}
 }
 
+func TestGalleryScreenKeepsChosenTextScale(t *testing.T) {
+	t.Cleanup(func() { uikit.SetTextScale(1) })
+	g := New()
+	defer g.Close()
+	g.Choose("capture-empty")
+	g.SetTextScale(1.35)
+	tt := ui.NewTester(g.View, plateWidth, plateHeight)
+	defer tt.Close()
+	tt.Frame()
+	if got := uikit.TextScale(); got != 1.35 {
+		t.Fatalf("screen reset the gallery's text scale to %g", got)
+	}
+}
+
 // TestGalleryRenders draws every plate once. It is the check that runs
 // without an output directory: each entry builds, draws a frame and shows
 // something, and a screen the app cannot build fails by name.

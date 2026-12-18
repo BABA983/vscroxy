@@ -525,7 +525,6 @@ func (a *app) applySettingsPrepared(s settings, prepared *upstream.Config) error
 		a.sidebarWidth = s.SidebarWidth
 	}
 	a.rightSidebar.open = s.RightSidebar
-	a.rightSidebar.splitReady = false
 	if s.RightSidebarWidth > 0 {
 		a.rightSidebar.width = clampRightSidebar(s.RightSidebarWidth)
 	}

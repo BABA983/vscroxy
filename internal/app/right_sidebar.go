@@ -54,11 +54,6 @@ type rightSidebarState struct {
 	// varsExpanded opens the All variables groups by scope; a group starts
 	// folded, as the mockup shows them.
 	varsExpanded map[string]bool
-	// split is the room the request pane gets while the sidebar is open. It
-	// is derived from width when the sidebar opens and after a drag.
-	split      float32
-	splitReady bool
-	splitWidth float32
 }
 
 // rightSidebarShown: the third column belongs to a request tab, as VS Code's
@@ -79,14 +74,8 @@ func clampRightSidebar(w float32) float32 {
 // the width settings carries.
 func (a *app) rightSidebarSplit(main func()) {
 	s := &a.rightSidebar
-	available := a.workspaceWidth()
 	s.width = clampRightSidebar(cmp.Or(s.width, 280))
 	width := bound(&s.width)
-	ui.Watch(width.Get, func(v, _ float32) {
-		s.width = clampRightSidebar(v)
-		s.split = a.workspaceWidth() - s.width - 1
-	})
-	s.split, s.splitReady, s.splitWidth = available-s.width-1, true, available
 	sp := uikit.Split(width, main, func() { a.rightSidebarView() }).Second().Reset(280)
 	sp.Limits(ui.SplitLimits{SecondMin: 220, SecondMax: 520}).Element.
 		Style(style.Grow(1), style.Height(style.Fill))

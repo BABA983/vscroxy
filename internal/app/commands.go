@@ -627,8 +627,7 @@ func registerGlobalCommands() *commandRegistry {
 		when(func(x *commandContext) bool { return x.a.inspectorDetached }, "").keys(ui.Cmd|ui.Shift, ui.KeyI)
 	r.add("view.follow-end", locales.FollowListEnd(), func(x *commandContext) {
 		x.a.workbench.focused = false
-		// The whole way down, as the list's own FollowEnd does as it grows.
-		x.a.views.activeView().list.ScrollTo(0, math.MaxFloat32)
+		x.a.views.activeView().scrollToEnd()
 	}).when(func(x *commandContext) bool { return x.capturing && len(x.a.visible) > 0 }, "")
 	r.add("capture.filter", locales.EditCaptureFilters(), func(x *commandContext) { x.a.openFilter() }).
 		when(func(x *commandContext) bool { return x.capturing }, "")
@@ -828,7 +827,7 @@ func registerGlobalCommands() *commandRegistry {
 			x.a.openVars()
 			return
 		}
-		x.a.envSelectOpen, x.a.envPickerFocus = true, true
+		x.a.envSelectOpen = true
 	}).when(func(x *commandContext) bool {
 		return x.a.page == pageRequest
 	}, locales.OpenARequestDraftFirst()).keys(ui.Alt, ui.KeyE).ownedByText()

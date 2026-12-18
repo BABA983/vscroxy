@@ -1276,14 +1276,14 @@ func (a *app) requestVariablesPanel(t *ui.Theme, d *requestDocument) {
 // where an unresolved name can be read and added.
 func (a *app) showRightSidebarVariables() {
 	a.rightSidebar.open, a.rightSidebar.tab = true, rightVariables
-	a.rightSidebar.chosen, a.rightSidebar.splitReady = true, false
+	a.rightSidebar.chosen = true
 }
 
 // showRightSidebarRuns opens the same column on the request's runs, where a
 // retained response can be read or compared.
 func (a *app) showRightSidebarRuns() {
 	a.rightSidebar.open, a.rightSidebar.tab = true, rightRuns
-	a.rightSidebar.chosen, a.rightSidebar.splitReady = true, false
+	a.rightSidebar.chosen = true
 }
 
 func (a *app) variableRows(rows []request.ResolvedVariable, reveal *bool, target func(request.ResolvedVariable) *variableTarget) {

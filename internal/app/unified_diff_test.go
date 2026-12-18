@@ -5,6 +5,26 @@ import (
 	"testing"
 )
 
+func TestCaptureDiffLineEndings(t *testing.T) {
+	const missing = "\n\\ No newline at end of file\n"
+	for _, tc := range []struct{ name, old, new, want string }{
+		{"add LF", "a", "a\n", "@@ -1 +1 @@\n-a" + missing + "+a\n"},
+		{"drop LF", "a\n", "a", "@@ -1 +1 @@\n-a\n+a" + missing},
+		{"empty old", "", "x", "@@ -0,0 +1 @@\n+x" + missing},
+		{"empty new", "\n", "", "@@ -1 +0,0 @@\n-\n"},
+		{"CRLF to LF", "a\r\n", "a\n", "@@ -1 +1 @@\n-a\r\n+a\n"},
+		{"mixed context", "a\r\nb\rc\nx", "a\r\nb\\rc\nx", "@@ -1,3 +1,3 @@\n a\r\n-b\rc\n+b\\rc\n x" + missing},
+		{"CR only", "a\rb\rc\rd\re\rf", "a\rb\rc\rd\re\rF", "@@ -1 +1 @@\n-a\rb\rc\rd\re\rf" + missing + "+a\rb\rc\rd\re\rF" + missing},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			want := "--- a/file\n+++ b/file\n" + tc.want
+			if got := captureDiff("file", "file", tc.old, tc.new); got != want {
+				t.Fatalf("got %q, want %q", got, want)
+			}
+		})
+	}
+}
+
 func TestCaptureDiffMatchesTheViewerHunks(t *testing.T) {
 	got := captureDiff("capture-1-response-body.txt", "capture-2-response-body.txt",
 		"a\nb\nc\n", "a\nB\nc\nd\n")

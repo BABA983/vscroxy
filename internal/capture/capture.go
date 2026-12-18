@@ -445,7 +445,7 @@ type Server struct {
 	lookupClosed  bool // no new batch worker after Close
 	lookupWG      sync.WaitGroup
 	closeOnce     sync.Once
-	stateChanged  chan struct{} // test hook: pulsed when replay/stream metadata changes
+	stateChanged  chan struct{} // pulsed when replay/stream metadata changes
 	socketMu      sync.Mutex
 	socketWG      sync.WaitGroup
 	sockets       map[uuid.UUID]bool
@@ -700,8 +700,8 @@ func (s *Server) Addr() string {
 // Running reports whether this server owns an active proxy listener.
 func (s *Server) Running() bool { return s.running.Load() }
 
-// StateChanged is a test hook for waiting on replay, stream and uncaptured
-// metadata cleanup without polling the server's maps. It never closes.
+// StateChanged signals replay, stream and uncaptured metadata changes.
+// Notifications coalesce; the consumer rereads current state. It never closes.
 func (s *Server) StateChanged() <-chan struct{} { return s.stateChanged }
 
 func (s *Server) noteStateChanged() {

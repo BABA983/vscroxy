@@ -40,8 +40,8 @@ by **Properties → Unblock**.
 
 **Linux.** The `.deb` and `.rpm` install the app, its desktop entry and the
 `vscroxy` command on `PATH`, and put `vscroxy-cli` on `PATH` as
-`/usr/bin/vscroxy-cli`; they also depend on `libayatana-appindicator3` for the
-tray icon. RHEL 9, Rocky Linux 9 and AlmaLinux 9 need EPEL for that library.
+`/usr/bin/vscroxy-cli`. The tray icon appears on desktops that support
+StatusNotifierItem (SNI) over D-Bus. The app also works without a tray.
 The tar.gz's install script installs for the current user under `~/.local`,
 including `~/.local/bin/vscroxy`; put it beside its archive and run
 `sh vscroxy-<version>-linux-<arch>-install.sh`.

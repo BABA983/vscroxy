@@ -3,7 +3,6 @@ package app
 import (
 	"cmp"
 	"fmt"
-	"math"
 	"net"
 	"net/http"
 	"runtime"
@@ -122,7 +121,6 @@ func (a *app) rightSidebarToggle() {
 
 func (a *app) toggleRightSidebar() {
 	a.rightSidebar.open = !a.rightSidebar.open
-	a.rightSidebar.splitReady = false
 }
 
 // layoutToggle switches the current screen's split: the inspector beside the
@@ -533,7 +531,7 @@ func (a *app) selectNewest() {
 	a.picked = len(a.visible) - 1
 	a.pickedID = a.flows[a.visible[a.picked]].id
 	a.choosePicked()
-	view.list.ScrollTo(0, math.MaxFloat32)
+	view.scrollToEnd()
 	a.lastPicked = a.picked
 	a.newRows = 0
 	a.autoSelecting = false

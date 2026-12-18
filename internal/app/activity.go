@@ -108,7 +108,7 @@ func (a *app) countActivity(start, end time.Time, band uikit.ActivityRange) (buc
 // currentActivity is the strip's counts as of now, counted again only when
 // the rows, the axis's end or the brush moved.
 func (a *app) currentActivity() *activityCache {
-	end := a.activityEnd(time.Now())
+	end := a.activityEnd(a.timerClock().Now())
 	start, used := a.activityAxis(end)
 	band := a.activity.band(start)
 	cache := &a.activityCounts
@@ -155,7 +155,7 @@ func (a *app) activityInline(compact bool) {
 	uikit.ActivityInline(
 		see(func() []uikit.ActivityBucket { c := a.currentActivity(); return c.buckets[:c.used] }),
 		selection,
-		func() string { return a.currentActivity().end.Local().Format("15:04:05") },
+		see(func() string { return a.currentActivity().end.Local().Format("15:04:05") }),
 		compact,
 		act(func() {
 			band := selection.Peek()

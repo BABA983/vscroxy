@@ -14,8 +14,7 @@ import (
 )
 
 // trayUI is the icon in the menu bar (macOS), the notification area (Windows)
-// or the AppIndicator (Linux), and the menu it shows. A platform without the
-// tray library keeps tray nil: the app goes on with its window.
+// or the desktop panel (Linux), and the menu it shows.
 type trayUI struct {
 	tray *mygo.Tray
 	menu *mygo.Menu
@@ -36,9 +35,8 @@ type trayUI struct {
 	setDockMenu func(*mygo.Menu)
 }
 
-// installTray adds the icon and its menu once the app is ready. On Linux,
-// NewTray fails without libayatana-appindicator3; that costs the icon, never
-// the app.
+// installTray adds the icon and its menu once the app is ready. The window
+// remains usable if the tray is unavailable.
 func (a *app) installTray() {
 	a.installDockMenu()
 	t := &a.tray
@@ -58,9 +56,6 @@ func (a *app) installTray() {
 		return
 	}
 	t.tray = tray
-	// macOS tints a template anyway; Windows and Linux keep stills in ink
-	// that follows the bar.
-	tray.OnAppearanceChange(func() { a.tickTray(a.trayNow()) })
 	a.syncTray(false)
 }
 

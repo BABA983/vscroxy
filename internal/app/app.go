@@ -147,7 +147,6 @@ type app struct {
 	// customMethods are the methods typed in the method field that the
 	// built-in list lacks, oldest first.
 	customMethods []string
-	searchFocused bool // the search field's focus in the previous build
 	// guide shows the setup guide in place of the traffic list (guide.go).
 	guide bool
 	// guideExpanded shows the full step list under the compact guide banner.
@@ -184,10 +183,8 @@ type app struct {
 	sidebarFollows tabID
 	requestChoice  string
 	// treeFocus is a request row that should take the keyboard after a click
-	// opened its preview without moving focus. The pending bit waits one
-	// frame so the click's own focus handling has finished.
-	treeFocus        string
-	treeFocusPending bool
+	// opened its preview without moving focus.
+	treeFocus string
 	// treeFocusID is the tree row a rebuild must put the keyboard back on:
 	// a fold or an unfold makes the rows anew, so the row that asked keeps
 	// its focus by name.
@@ -543,11 +540,10 @@ type app struct {
 
 	// newRows counts traffic that arrived while the list was paused, so the
 	// footer can offer to resume following without moving the reader.
-	newRows          int
-	autoSelect       bool
-	autoSelecting    bool
-	lastPicked       int
-	inspectorEditing bool
+	newRows       int
+	autoSelect    bool
+	autoSelecting bool
+	lastPicked    int
 
 	// recordingPaused keeps the proxy forwarding without keeping ambient
 	// traffic; unrecorded holds what it let pass, so their messages are not
@@ -981,11 +977,8 @@ type app struct {
 	varsFocus string
 	envs      []environment
 	activeEnv string
-	// envSelectOpen is the tab bar's environment picker, which the ⌥E
-	// command opens; envPickerFocus asks the next build to put the keyboard
-	// on that picker's trigger.
+	// envSelectOpen is shared by the tab bar's picker and the ⌥E command.
 	envSelectOpen  bool
-	envPickerFocus bool
 	globals        map[string]string
 	globalsCurrent map[string]string
 	envLook        envQuickLook
@@ -1637,15 +1630,23 @@ func (a *app) startCapture() {
 
 // collectFrames queues the WebSocket messages and SSE events.
 func (a *app) collectFrames() {
-	for ev := range a.srv.Frames() {
-		a.mu.Lock()
-		if len(a.pendingFrames) < 1024 {
-			a.pendingFrames = append(a.pendingFrames, ev)
-		} else {
-			a.frameLost.Add(1)
+	frames, state := a.srv.Frames(), a.srv.StateChanged()
+	for {
+		select {
+		case ev, ok := <-frames:
+			if !ok {
+				return
+			}
+			a.mu.Lock()
+			if len(a.pendingFrames) < 1024 {
+				a.pendingFrames = append(a.pendingFrames, ev)
+			} else {
+				a.frameLost.Add(1)
+			}
+			a.mu.Unlock()
+		case <-state:
+			// A stream can end without sending another message.
 		}
-		a.mu.Unlock()
-		// The messages are the model: ask for the tick that shows them.
 		a.invalidate()
 	}
 }
@@ -2433,6 +2434,13 @@ func (a *app) applyTheme(c *ui.Context, light, dark *ui.Theme) {
 // width and the toasts' clearance follow their signals here.
 func (a *app) view() {
 	c := ui.Current()
+	ui.Effect(func() { uikit.SetTextScale(c.Preferences().TextScale) })
+	a.windowContent()
+}
+
+// The gallery supplies its own text scale instead of following the desktop.
+func (a *app) windowContent() {
+	c := ui.Current()
 	a.uiContext.Store(c)
 	lastWindow.Store(c)
 	if a.chosen == nil {
@@ -2479,12 +2487,8 @@ func (a *app) view() {
 		t.Accent, t.AccentHover, t.AccentPressed, t.AccentText = base.Accent, base.AccentHover, base.AccentPressed, base.AccentText
 		return t
 	}
-	prefs := ui.Untrack(c.Preferences)
-	uikit.SetTextScale(prefs.TextScale)
-	a.applyTheme(c, themeFor(prefs, false), themeFor(prefs, true))
 	themes := ui.NewMemoFunc(func() [2]*ui.Theme {
 		prefs := c.Preferences()
-		uikit.SetTextScale(prefs.TextScale)
 		return [2]*ui.Theme{themeFor(prefs, false), themeFor(prefs, true)}
 	}, func(x, y [2]*ui.Theme) bool { return x == y })
 	ui.Effect(func() {
@@ -2709,7 +2713,6 @@ func (a *app) beforeTick() {
 	if a.diff != nil && a.diff.SplitPercent > 0 {
 		a.diffSplit = a.diff.SplitPercent
 	}
-	a.inspectorEditing = a.workbench.inspector.FocusWithin()
 	// The inspector's detail follows the choice: a capture that arrives or a
 	// row a test picks between frames must read the same as a click's.
 	a.syncDetail()
@@ -2778,8 +2781,7 @@ func (a *app) beforeTick() {
 	// sync so the edits that follow belong to the group in focus.
 	if a.views.split {
 		for group, id := range a.views.groups {
-			if view := a.views.viewByID(id); view != nil &&
-				(view.list.Focused() || view.list.FocusWithin()) {
+			if view := a.views.viewByID(id); view != nil && view.list.FocusWithin() {
 				a.views.focusCaptureGroup(a, group)
 				break
 			}
@@ -2831,7 +2833,7 @@ func (a *app) beforeTick() {
 	if a.page == pageLive {
 		if list.Valid() && len(a.visible) > 0 {
 			switch {
-			case list.Focused() || list.FocusWithin():
+			case list.FocusWithin():
 				a.workbench.listFocusAsked = true
 			case !a.workbench.listFocusAsked && !(a.search.Valid() && a.search.Focused()) &&
 				!a.dialogShown() && (c == nil || !c.FocusTakesText()):
@@ -3060,9 +3062,7 @@ func (a *app) settleBreakpoint() {
 // only put the dialog back, since neither answers a live request.
 func (a *app) breakpointModal(t *ui.Theme) {
 	c := ui.Current()
-	// The pause, not the dialog, decides when it closes: a dismissal as
-	// Escape makes asks again on the next frame while the request waits
-	// unanswered, and the dialog's open field stays as the app set it.
+	// Reject dismissal before the dialog unmounts and loses its field focus.
 	open := ui.NewSignal(a.bpOpen)
 	ui.Watch(see(func() bool { return a.bpOpen }), func(v, _ bool) {
 		if open.Peek() != v {
@@ -3076,9 +3076,7 @@ func (a *app) breakpointModal(t *ui.Theme) {
 		select {
 		case <-a.bp.Done:
 		default:
-			if c := a.uiContext.Load(); c != nil {
-				c.Post(func() { open.Set(true) })
-			}
+			open.Set(true)
 		}
 	})
 	title := see(a.breakpointTitle)
@@ -4629,7 +4627,6 @@ func (a *app) trafficTableAt(t *ui.Theme, width int, view *captureView) {
 	// focus moves to the inspector. Leave the status ink readable on both.
 	selectionTheme := uikit.ListTheme(t, true)
 	pal := uikit.Colors(t)
-	selectionTheme.Accent = pal.Foreground.Alpha(0.09)
 	selectionTheme.SurfacePressed = pal.Foreground.Alpha(0.06)
 	selectionTheme.SurfaceHover = pal.Foreground.Alpha(0.04)
 	// Table's built-in row minimum is eight spacing units and its cells pad
@@ -4720,10 +4717,7 @@ func (a *app) trafficTableAt(t *ui.Theme, width int, view *captureView) {
 				p.Fill(ui.Rect{X: r.X, Y: r.Y + r.H - 1, W: r.W, H: 1}, uikit.P.Border, 0)
 			})
 		})
-		// MyGo's table measures its list without the header, so a clipped
-		// table leaves the last row just below its edge. The bottom room keeps
-		// ScrollToEnd and FollowEnd above the footer.
-		table.Style(style.Padding(0, 0, t.Space(4.5), 0), style.Grow(1), style.MinHeight(0))
+		table.Style(style.Grow(1), style.MinHeight(0))
 		table.Label(locales.CapturedRequests())
 		// The rows take the keyboard, and scroll: a table's outer box is not
 		// a stop of Tab, and a key goes from the focused element up, never
@@ -5378,14 +5372,20 @@ func (a *app) headerBlock(t *ui.Theme, title, line, note string, headers http.He
 // live stream shows what arrived, and a paused one keeps its frozen window
 // while the note counts the newer messages.
 func (a *app) messages(f flow) {
-	shape := seeing(func() [2]int {
+	type window struct {
+		count, last int
+		end         capture.StreamEnd
+	}
+	shape := seeing(func() window {
 		list := a.frames[f.id]
-		if len(list) == 0 {
-			return [2]int{}
+		w := window{count: len(list), end: a.streamEnd(f)}
+		if len(list) > 0 {
+			w.last = list[len(list)-1].seq
 		}
-		return [2]int{len(list), list[len(list)-1].seq}
+		return w
 	})
-	ui.DynamicOn(shape.Get, func([2]int) {
+	ui.DynamicOn(shape.Get, func(w window) {
+		f.streamEnd = w.end
 		a.messageUI.view(a, f, a.frames[f.id])
 	})
 }

@@ -8,7 +8,6 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"math"
 	"mime"
 	"slices"
 	"strconv"
@@ -1158,7 +1157,7 @@ func (a *app) prettyBody(crumbs *jsonBreadcrumbs, key, body string, side int, js
 		if isJSON {
 			buf.SetLanguage(editor.LanguageNamed("json"))
 		}
-		view = &editor.State{Buffer: buf, ReadOnly: true, NoScrollPastEnd: true, SoftWrap: true, Label: locales.BodyText(),
+		view = &editor.State{Buffer: buf, ReadOnly: true, NoScrollPastEnd: true, Label: locales.BodyText(),
 			RenderFindBar: func(bar ui.Element, find *editor.FindBar) { a.bodyFindBar(bar, find, side) }}
 		a.bodyText[side] = view
 	}
@@ -1192,9 +1191,6 @@ func (a *app) bodyFindBar(bar ui.Element, find *editor.FindBar, side int) {
 		queryField.Style(s.Width(uikit.WidthWide), s.Shrink(1))
 		bindFindOptionKeys(query.Element, state)
 		find.QueryInput(query)
-		// The bar opens with its query selected, as VS Code's: typing asks a
-		// new question rather than appending to the word it seeded.
-		query.SetTextSelection(0, math.MaxInt)
 		ui.Row().Style(s.Width(s.Fill), s.Align(s.Center), s.Gap(t.Space(uikit.SpaceXS))).Children(func() {
 			uikit.Meta(find.Status()).Style(s.FontFeatures("tnum"), s.Grow(1), s.MinWidth(0), s.SingleLine(true)).Role(ui.RoleStatus)
 			uikit.IconButton(locales.PreviousBodyMatch(), locales.PreviousMatchShiftEnter(), lucide.ArrowUp()).KeepFocus().

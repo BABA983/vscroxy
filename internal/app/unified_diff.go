@@ -9,11 +9,17 @@ import (
 )
 
 // captureDiff renders the changes between two captured texts as a unified
-// diff with three lines of context. It reads the same hunk model the viewer
-// draws, so the exported file marks the changes the reader saw; lines inside
-// a hunk are matched with a bounded LCS so replacements stay readable.
+// diff with three lines of context. It uses the viewer's hunk model and a
+// bounded LCS inside each hunk so replacements stay readable.
 func captureDiff(oldName, newName, oldText, newText string) string {
-	oldLines, newLines := diffLines(oldText), diffLines(newText)
+	// Patches split only at LF and distinguish a missing final LF. Keep the
+	// original lines for matching and output, but escape CR in both buffers
+	// so MyGo cannot normalize it to LF or fold it into a CRLF pair.
+	oldLines, newLines := slices.Collect(strings.Lines(oldText)), slices.Collect(strings.Lines(newText))
+	if strings.Contains(oldText, "\r") || strings.Contains(newText, "\r") {
+		escape := strings.NewReplacer(`\`, `\\`, "\r", `\r`)
+		oldText, newText = escape.Replace(oldText), escape.Replace(newText)
+	}
 	state := &editor.DiffState{Old: editor.NewBuffer(oldText), New: editor.NewBuffer(newText)}
 	hunks := state.Hunks()
 	if len(hunks) == 0 {
@@ -41,23 +47,12 @@ func captureDiff(oldName, newName, oldText, newText string) string {
 		fmt.Fprintf(&out, "@@ -%s +%s @@\n", hunkRange(s.a0, len(a)), hunkRange(s.b0, len(b)))
 		for _, line := range matchLines(a, b) {
 			out.WriteString(line)
-			out.WriteByte('\n')
+			if !strings.HasSuffix(line, "\n") {
+				out.WriteString("\n\\ No newline at end of file\n")
+			}
 		}
 	}
 	return out.String()
-}
-
-// diffLines splits text into lines without their line feeds. A final line
-// feed ends the last line rather than starting an empty one.
-func diffLines(text string) []string {
-	if text == "" {
-		return nil
-	}
-	lines := strings.Split(text, "\n")
-	if lines[len(lines)-1] == "" {
-		lines = lines[:len(lines)-1]
-	}
-	return lines
 }
 
 func hunkRange(start, count int) string {

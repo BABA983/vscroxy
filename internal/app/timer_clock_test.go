@@ -13,11 +13,12 @@ type clockProbe struct {
 }
 
 func (c *clockProbe) AfterFunc(d time.Duration, f func()) async.Timer {
+	timer := c.FakeClock.AfterFunc(d, f)
 	select {
 	case c.armed <- d:
 	default:
 	}
-	return c.FakeClock.AfterFunc(d, f)
+	return timer
 }
 
 // TestTickActivityUsesAppClock drives the recording ticker with a fake clock: no
@@ -26,7 +27,14 @@ func TestTickActivityUsesAppClock(t *testing.T) {
 	a := workspaceApp()
 	clock := &clockProbe{FakeClock: async.NewFakeClock(), armed: make(chan time.Duration, 2)}
 	a.clock = clock
-	a.lastFlow.Store(-int64(24 * time.Hour / time.Second)) // no UI redraw from this tick
+	a.lastFlow.Store(clock.Now().Unix())
+	a.tally.latest = time.Time{}
+	tt := newTester(t, func() {
+		beforeTick = a.beforeTick
+		a.uiContext.Store(lastWindow.Load())
+		a.activityInline(false)
+	}, 640, 80)
+	tt.Frame()
 
 	done := make(chan struct{})
 	finished := make(chan struct{})
@@ -35,7 +43,7 @@ func TestTickActivityUsesAppClock(t *testing.T) {
 		a.tickActivity(done)
 	})
 
-	for range 2 {
+	for range int(activityStep / time.Second) {
 		// The goroutine arms its first timer after it starts: advance only
 		// once it has, or the fake clock has moved past the tick it waits
 		// for.
@@ -48,11 +56,15 @@ func TestTickActivityUsesAppClock(t *testing.T) {
 			t.Fatal("the injected clock did not arm the ticker")
 		}
 		clock.Advance(time.Second)
+		tt.Frame()
 	}
 	close(done)
 	select {
 	case <-finished:
 	case <-time.After(5 * time.Second):
 		t.Fatal("tickActivity did not stop")
+	}
+	if want := clock.Now().Add(activityStep).Local().Format("15:04:05"); !tt.HasText(want) {
+		t.Fatalf("activity axis did not advance to %s: %q", want, tt.Texts())
 	}
 }

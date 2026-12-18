@@ -138,9 +138,9 @@ func (a *app) startLoadRunner() {
 	events, done := make(chan loadRunnerEvent, 1), make(chan struct{})
 	r.cancel, r.events, r.done = cancel, events, done
 	r.running, r.stopping, r.status, r.report = true, false, locales.RunningStatus(), runner.LoadReport{}
-	// Capture the window, never app/UI state, in the worker. Invalidate is
-	// asynchronous; neither progress nor shutdown depends on UI draining.
-	srv, win := a.srv, a.win
+	// Wake the model asynchronously: neither progress nor shutdown depends
+	// on the window draining the mailbox.
+	srv := a.srv
 	release := a.sleep.holdRun()
 	go guarded(func() {
 		defer func() {
@@ -148,9 +148,7 @@ func (a *app) startLoadRunner() {
 			close(events)
 			// The final publish can wake a frame before events closes. Wake
 			// once more after closure so that frame releases the busy state.
-			if win != nil {
-				win.Invalidate()
-			}
+			a.invalidate()
 			close(done)
 		}()
 		defer release()
@@ -168,9 +166,7 @@ func (a *app) startLoadRunner() {
 				default:
 				}
 			}
-			if win != nil {
-				win.Invalidate()
-			}
+			a.invalidate()
 		}
 		report, _ := runner.RunLoad(ctx, srv, steps, opts, publish)
 		if !report.Done {

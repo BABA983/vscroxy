@@ -49,8 +49,6 @@ type trayStill struct {
 	closed   bool
 	dilation float64
 	body     [3]float64
-	dark     bool
-	template bool
 }
 
 // startTrayAnimation prepares the clock and the two timers. The interval
@@ -218,30 +216,21 @@ func (a *app) tickTray(now time.Duration) {
 	anim.wakeAt = at
 }
 
-// drawTray draws the reaction's current frame. On macOS it is a template
-// image, so the system tints it; on Windows and Linux, where template images
-// are not tinted, the ink follows the bar's appearance and only still frames
-// are drawn.
+// drawTray draws the reaction's current frame. MyGo keeps the template
+// tinted across appearance changes, even while the cat is still.
 func (a *app) drawTray(now float64) {
 	anim := &a.trayAnim
 	f := anim.reaction.frame(now)
-	template := runtime.GOOS == "darwin"
-	dark := template || a.tray.tray.Dark()
-	ink := color.RGBA{A: 255}
-	if dark {
-		ink = color.RGBA{R: 255, G: 255, B: 255, A: 255}
-	}
 	still := len(f.Impulses) == 0
-	key := trayStill{closed: f.Closed, dilation: f.Dilation, body: f.Body, dark: dark, template: template}
+	key := trayStill{closed: f.Closed, dilation: f.Dilation, body: f.Body}
 	if still && anim.haveLast && key == anim.last {
 		return
 	}
-	data, err := anim.renderer.PNG(f, traycat.Size, ink)
-	if err != nil {
-		applog.For("app").Warn("tray cat frame", "err", err)
+	data := a.trayIcon(f)
+	if data == nil {
 		return
 	}
-	if err := a.tray.tray.SetIcon(data, template); err != nil {
+	if err := a.tray.tray.SetIcon(data, true); err != nil {
 		applog.For("app").Warn("tray icon", "err", err)
 		return
 	}
@@ -262,8 +251,7 @@ func (a *app) setTrayAnimation(on bool) {
 	a.updateTrayAnimation()
 }
 
-// trayIcon draws one frame for the tray's first icon, before the system can
-// tell the bar's appearance.
+// trayIcon draws a black-and-transparent template for every platform.
 func (a *app) trayIcon(f traycat.Frame) []byte {
 	data, err := a.trayAnim.renderer.PNG(f, traycat.Size, color.RGBA{A: 255})
 	if err != nil {

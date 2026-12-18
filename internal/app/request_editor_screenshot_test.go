@@ -154,7 +154,7 @@ func TestRequestEditorScreenshots(t *testing.T) {
 
 			a.sidebarMode = sidebarSearch
 			a.searchAll.input, a.searchAll.results = "", nil
-			a.searchAll.matchCase = true
+			a.searchAll.caseOption().Set(true)
 			step(tt)
 			write("search-empty", tt.Image().Bounds())
 

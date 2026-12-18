@@ -163,7 +163,6 @@ func (v *captureViews) captureGroupFields(a *app, view *captureView) {
 	}
 	view.queryProblem, view.searchProblem = a.queryProblem, a.searchProblem
 	view.queryCaret, view.queryOpen = a.queryCaret, a.queryOpen
-	view.searchFocused = a.searchFocused
 	view.search = a.search
 	view.inspector, view.inspectorReq, view.inspectorResp = a.workbench.inspector, a.inspectorReqPane, a.inspectorRespPane
 	view.editorReq, view.editorResp = a.editorReqPane, a.editorRespPane
@@ -204,7 +203,6 @@ func (v *captureViews) bindGroupFields(a *app, view *captureView) {
 	v.bind(a)
 	a.queryProblem, a.searchProblem = view.queryProblem, view.searchProblem
 	a.queryCaret, a.queryOpen = view.queryCaret, view.queryOpen
-	a.searchFocused = view.searchFocused
 	// Group dividers bind directly to the view. Leave single-view sizes alone.
 	a.search = view.search
 	a.workbench.inspector, a.inspectorReqPane, a.inspectorRespPane = view.inspector, view.inspectorReq, view.inspectorResp
@@ -629,7 +627,7 @@ func (a *app) captureTableRegionFor(view *captureView) {
 	if a.views.split && view != nil && view.chosen != nil {
 		chosen = view.chosen
 	}
-	region := ui.Column().Style(style.Width(style.Fill), style.Height(style.Fill))
+	region := ui.Column().Style(style.Width(style.Fill), style.Grow(1), style.MinHeight(0))
 	region.Children(func() {
 		// The bulk bar appears with the second chosen row and goes with it;
 		// Compare needs exactly two.

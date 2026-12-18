@@ -539,11 +539,6 @@ func (p *messagePanel) view(a *app, f flow, list []messageView) {
 	if p.rowHeight <= 0 {
 		p.rowHeight = 120
 	}
-	f.streamEnd = a.streamEnd(f)
-	if f.live && f.streamEnd.At.IsZero() && a.srv != nil {
-		// The end arrives from the engine: look again shortly.
-		c.After(250*time.Millisecond, changed)
-	}
 	ui.Row().Style(s.Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceL), 0, t.Space(uikit.SpaceL)), s.Gap(t.Space(uikit.SpaceM)), s.Align(s.Center)).Children(func() {
 		state := locales.EndNotObserved()
 		if !f.live {

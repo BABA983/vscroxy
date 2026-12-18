@@ -1192,7 +1192,7 @@ func (a *app) commandPalette() {
 					ui.Column().Style(style.Padding(uikit.CommandPaletteRowInset, t.Space(uikit.SpaceM)), style.Gap(0)).Children(func() {
 						// The command button owns the rounded highlight, not the full list row.
 						list = ui.List(rows, func(row paletteRow) int { return row.index }, buildRow)
-						list.SelectionColor(style.Transparent).SelectionTextColor(style.Palette.Text)
+						list.SelectionColor(style.Transparent)
 						list.ScrollbarStyle(bar)
 						list.Style(style.Height(listHeight), style.Width(style.Fill))
 						list.Header(func(row paletteRow) bool { return row.entry.header }).KeepFocus().Select(sel)

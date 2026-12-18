@@ -603,7 +603,7 @@ func (a *app) collectionTreeRows(contracts int, folds collectionFolds) *treeNav 
 				// than through AutoFocus, which is for new elements. Opening
 				// the tab moved the focus to the editor; this puts it back.
 				base.Focus()
-				a.treeFocus, a.treeFocusPending = "", false
+				a.treeFocus = ""
 			}
 			dragging := ui.NewSignal(false)
 			base.OnDragging(dragging.Set)
@@ -652,7 +652,7 @@ func (a *app) collectionTreeRows(contracts int, folds collectionFolds) *treeNav 
 					// Opening an unopened saved request assigns its ID, so read
 					// the key back from the active choice rather than the row's
 					// pre-open copy.
-					a.treeFocus, a.treeFocusPending = a.requestChoice, true
+					a.treeFocus = a.requestChoice
 				})), mark, menu)
 			// A single click browses in the preview tab; a double click pins
 			// it, as opening the request from its menu does.

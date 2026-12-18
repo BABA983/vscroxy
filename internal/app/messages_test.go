@@ -3,9 +3,13 @@ package app
 import (
 	"encoding/json/v2"
 	"fmt"
+	"net/http"
+	"net/http/httptest"
+	"net/url"
 	"os"
 	"path/filepath"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -172,6 +176,55 @@ func messagesApp(frames map[int][]frame) *app {
 	a.recount()
 	a.applyFilter()
 	return a
+}
+
+func TestMessagesShowsEndWithoutAnotherFrame(t *testing.T) {
+	finish := make(chan struct{})
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "text/event-stream")
+		fmt.Fprint(w, "data: hello\n\n")
+		w.(http.Flusher).Flush()
+		select {
+		case <-finish:
+		case <-r.Context().Done():
+		}
+	}))
+	defer server.Close()
+	release := sync.OnceFunc(func() { close(finish) })
+	defer release()
+	a := messagesApp(map[int][]frame{})
+	a.srv = requestProxy(t)
+	proxy := &url.URL{Scheme: "http", Host: a.srv.Addr()}
+	client := http.Client{Transport: &http.Transport{Proxy: http.ProxyURL(proxy)}, Timeout: 10 * time.Second}
+	resp, err := client.Get(server.URL)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer resp.Body.Close()
+	event := awaitChan(t, a.srv.Frames(), "no SSE event")
+	a.flows[0].id, a.flows[0].kind, a.flows[0].live = event.FlowID, "sse", true
+	a.frames[event.FlowID] = appendMessage(nil, event)
+	tt := newTester(t, a.view, 1100, 700)
+	if err := tt.Click("Messages"); err != nil {
+		t.Fatal(err)
+	}
+	if !tt.HasText(locales.EndNotObserved()) {
+		t.Fatal("expected the live stream before its end")
+	}
+	stopped := make(chan struct{})
+	go func() {
+		defer close(stopped)
+		a.collectFrames()
+	}()
+	t.Cleanup(func() {
+		a.srv.Close()
+		awaitChan(t, stopped, "frame collector did not stop")
+	})
+	release()
+	waitAppSignal(t, a, func() bool {
+		end := a.srv.StreamEnd(event.FlowID)
+		return !end.At.IsZero() && tt.HasText(locales.EndedAt(end.At.Format("15:04:05.000")))
+	}, func() { tt.Frame() }, func() string { return "stream end did not reach the messages pane" })
 }
 
 // TestMessagesPaneShowsTheWholeChosenMessage drives the tab as a person does:

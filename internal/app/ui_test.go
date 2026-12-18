@@ -854,6 +854,11 @@ func TestBreakpointDialogValidatesEditsAndKeepsOriginalActionReachable(t *testin
 	if err := tt.Click("Breakpoint headers"); err != nil {
 		t.Fatal(err)
 	}
+	tt.Key(0, ui.KeyEscape)
+	tt.Frame()
+	if !tt.Focused("Breakpoint headers") {
+		t.Fatal("Escape took focus from the paused request's headers")
+	}
 	tt.Key(ui.Ctrl, ui.KeyA)
 	tt.Type("broken header")
 	if !tt.HasText("Header line 1 must be a valid Name: Value pair.") {

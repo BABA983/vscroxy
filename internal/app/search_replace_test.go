@@ -87,7 +87,7 @@ func TestSearchReplaceExpandsRegexpCaptures(t *testing.T) {
 	if err := a.persistRequests(a.requests); err != nil {
 		t.Fatal(err)
 	}
-	a.searchAll.regexpQuery = true
+	a.searchAll.regexpOption().Set(true)
 	prepareSearch(t, a, `(\w+)@example\.test`, `${1}@example.org $$1`)
 	for _, r := range a.searchAll.results {
 		if !strings.Contains(r.match(), "@example.test") {
@@ -116,7 +116,7 @@ func TestSearchReplaceWholeWordLeavesLongerIdentifier(t *testing.T) {
 	if err := a.persistRequests(a.requests); err != nil {
 		t.Fatal(err)
 	}
-	a.searchAll.wholeWord = true
+	a.searchAll.wordOption().Set(true)
 	results := prepareSearch(t, a, "token", "scope")
 	if len(results) != 2 {
 		t.Fatalf("whole-word matches = %d (%+v), want 2", len(results), results)

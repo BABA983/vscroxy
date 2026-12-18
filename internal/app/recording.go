@@ -57,9 +57,7 @@ func (a *app) tickActivity(done <-chan struct{}) {
 		}
 		if bucket := now.Truncate(activityStep); !bucket.Equal(drawn) {
 			drawn = bucket
-			if a.win != nil {
-				a.win.Invalidate()
-			}
+			a.invalidate()
 		}
 		return nil
 	}, time.Second, async.WithClock(clock))

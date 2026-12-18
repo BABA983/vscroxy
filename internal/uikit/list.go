@@ -49,31 +49,18 @@ func DataList[T any, K comparable, V ui.ListValue[T]](items V, key func(T) K, ro
 	})
 	// MyGo's own fill is cleared so the tint above is all a chosen row
 	// shows; the text keeps the ink either way.
-	list.SelectionColor(s.Transparent).SelectionTextColor(s.Palette.Text)
+	list.SelectionColor(s.Transparent)
 	list.OnFocus(focused.Set)
 	return list
-}
-
-// IndexCount is a row count: a number, or a function of one to follow.
-type IndexCount interface {
-	int | func() int
 }
 
 // DataListIndexed is DataList for a row callback by index: its items are the
 // indexes below count, each its own key, so Select takes a *ui.Signal[int]
 // of the chosen index.
-func DataListIndexed[N IndexCount](count N, row func(i int)) *ui.ListElement[int, int] {
-	n, ok := any(count).(func() int)
-	if !ok {
-		fixed := any(count).(int)
-		n = func() int { return fixed }
-	}
-	items := func() []int {
-		out := make([]int, n())
-		for i := range out {
-			out[i] = i
-		}
-		return out
+func DataListIndexed(count int, row func(i int)) *ui.ListElement[int, int] {
+	items := make([]int, count)
+	for i := range items {
+		items[i] = i
 	}
 	return DataList(items, func(i int) int { return i }, func(i int, _ ui.ListRow) { row(i) })
 }

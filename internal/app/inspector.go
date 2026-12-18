@@ -451,6 +451,7 @@ func (a *app) exchangePanes(key string, percent *float32, reset float32, request
 type inspectorPaneKey struct {
 	tab, flow, mode int
 	hasBody         bool
+	noWrap          bool
 	resultAbove     bool
 	// shown is the body format the pane's header names.
 	shown string
@@ -476,7 +477,7 @@ func (a *app) requestPane(f flow) {
 			// The pane follows the exchange it shows as well as its tab:
 			// another flow reads another body.
 			ui.DynamicOn(seeing(func() inspectorPaneKey {
-				return inspectorPaneKey{tab: a.inspect.tab[0], flow: f.id, mode: a.bodyMode[1], shown: shownFormat(a, 1)}
+				return inspectorPaneKey{tab: a.inspect.tab[0], flow: f.id, mode: a.bodyMode[1], shown: shownFormat(a, 1), noWrap: a.bodyNoWrap[1]}
 			}).Get, func(pane inspectorPaneKey) {
 				tab := pane.tab
 				tools := paneTools{format: -1, width: width}
@@ -517,7 +518,7 @@ func (a *app) responsePane(f flow, bar *ui.Memo[captureBar]) {
 		ui.DynamicOn(seeing(key).Get, func(int) {
 			width := measured()
 			ui.DynamicOn(seeing(func() inspectorPaneKey {
-				return inspectorPaneKey{tab: a.inspect.tab[1], flow: f.id, mode: a.bodyMode[0], shown: shownFormat(a, 0),
+				return inspectorPaneKey{tab: a.inspect.tab[1], flow: f.id, mode: a.bodyMode[0], shown: shownFormat(a, 0), noWrap: a.bodyNoWrap[0],
 					resultAbove: bar != nil && bar.Get().result, hasBody: a.detailFor == f.id && a.body != ""}
 			}).Get, func(pane inspectorPaneKey) {
 				tab := pane.tab
@@ -2361,7 +2362,6 @@ func (a *app) rawSide(f flow, side int) {
 	t := ui.Untrack(c.Theme)
 	if a.rawEditor[side] == nil {
 		buf := editor.NewBuffer(a.rawText[side])
-		buf.SetLanguage(editor.LanguageNamed("http"))
 		a.rawEditor[side] = &editor.State{Buffer: buf, ReadOnly: true, NoScrollPastEnd: true, SoftWrap: true, Label: locales.RawMessage()}
 	}
 	ui.Row().Style(s.Padding(t.Space(uikit.SpaceM), t.Space(uikit.SpaceL)), s.Gap(t.Space(uikit.SpaceM)), s.Align(s.Center)).Children(func() {

@@ -296,6 +296,25 @@ func TestLoadRunnerMutualExclusionAndHTTPOnly(t *testing.T) {
 	}
 }
 
+func TestLoadRunnerFinishesWithoutUserInput(t *testing.T) {
+	upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { fmt.Fprint(w, "ok") }))
+	defer upstream.Close()
+	a := workspaceApp()
+	a.srv = requestProxy(t)
+	a.requests = []savedRequest{{ID: "once", Method: "GET", URL: upstream.URL, Post: `pm.execution.setNextRequest(null);`}}
+	a.openLoadRunner()
+	tt := newTester(t, a.view, 1280, 800)
+	tt.Frame()
+	tt.Frame()
+	a.startLoadRunner()
+	t.Cleanup(a.closeLoadRunner)
+	awaitChan(t, a.loadRunner.done, "load worker did not finish")
+	tt.Frame()
+	if a.loadRunner.running || !a.loadRunner.report.Done {
+		t.Fatal("the worker finished but the window still shows a running load test")
+	}
+}
+
 func TestLoadRunnerDurationKeepsLatestFinalWithoutUIDrain(t *testing.T) {
 	upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { fmt.Fprint(w, "ok") }))
 	defer upstream.Close()

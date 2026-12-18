@@ -2,7 +2,6 @@ package app
 
 import (
 	"cmp"
-	"math"
 	"net/url"
 	"slices"
 	"strconv"
@@ -71,7 +70,7 @@ func (a *app) tabBar(t *ui.Theme) {
 			}
 			// A picker opened for one request does not reopen on another tab.
 			if id.kind != pageRequest {
-				a.envSelectOpen, a.envPickerFocus = false, false
+				a.envSelectOpen = false
 			}
 			a.activateTab(id)
 		}),
@@ -116,9 +115,7 @@ func (a *app) tabBar(t *ui.Theme) {
 		if id == prev || id.kind != pageLive || !a.autoSelect {
 			return
 		}
-		if view := a.views.activeView(); view != nil {
-			view.list.ScrollTo(0, math.MaxFloat32)
-		}
+		a.views.activeView().scrollToEnd()
 	})
 }
 
@@ -137,31 +134,24 @@ func (a *app) environmentSelect(t *ui.Theme) {
 // to make one when none exists.
 func (a *app) environmentControl(t *ui.Theme) {
 	ui.Show(see(func() bool { return len(a.envs) > 0 }), func() {
-		active := bound(&a.activeEnv)
+		active := ui.NewSignal(a.activeEnv)
+		ui.Watch(see(func() string { return a.activeEnv }), func(name, _ string) { active.Set(name) })
 		open := bound(&a.envSelectOpen)
-		ui.Watch(active.Get, func(name, prev string) {
-			if name == prev {
+		ui.Watch(active.Get, func(name, _ string) {
+			if name == a.activeEnv {
 				return
 			}
-			if err := a.saveLocalEnvs(); err != nil {
-				a.activeEnv = prev
-				changed()
+			f := a.localEnvs()
+			f.Active = name
+			if err := a.saveEnvFile(f); err != nil {
+				active.Set(a.activeEnv)
 				a.fail(locales.Variables(), err)
+			} else {
+				a.activeEnv = name
 			}
+			changed()
 		})
 		env := uikit.SelectBaseOpen(active, open)
-		// The shortcut opens the picker as a click would: the trigger keeps
-		// the keyboard, so the arrows move among the environments.
-		ui.Watch(open.Get, func(v, prev bool) {
-			if v && !prev && a.envPickerFocus {
-				a.envPickerFocus = false
-				// The trigger takes the keyboard once the picker it opened
-				// is on screen, in the frame that draws it.
-				if c := a.uiContext.Load(); c != nil {
-					c.Post(func() { env.Trigger.Focus() })
-				}
-			}
-		})
 		trigger := uikit.Tip(env.Trigger.Key("active-environment").Label(locales.ActiveEnvironment()), locales.ActiveEnvironment())
 		trigger.Style(
 			style.MaxWidth(uikit.WidthWide), style.Height(uikit.HeightControlSmall),

@@ -365,6 +365,47 @@ func TestBodyFormatIsRememberedPerContentType(t *testing.T) {
 	}
 }
 
+func TestInspectorBodyWrap(t *testing.T) {
+	a := snapshotApp()
+	f := &a.flows[0]
+	f.reqBody = strings.Repeat("request example ", 2048)
+	f.resBody = strings.Repeat("response sample ", 2048)
+	f.reqSize, f.resSize, f.bytes = len(f.reqBody), len(f.resBody), len(f.resBody)
+	f.reqHeader.Set("Content-Type", "text/plain")
+	f.respHeader = http.Header{"Content-Type": {"text/plain"}}
+	a.inspect.tab[0] = composeTabBody
+	tt := newTester(t, a.view, 1440, 900)
+	tt.Frame()
+	tt.Frame()
+	readers := a.bodyText
+	check := func(request, response bool) {
+		t.Helper()
+		for side, wrap := range [2]bool{response, request} {
+			view := a.bodyText[side]
+			if view == nil || view != readers[side] {
+				t.Fatalf("side %d reader missing or replaced", side)
+			}
+			if x := view.MaxScrollX(); view.SoftWrap != wrap || (x == 0) != wrap {
+				t.Errorf("side %d SoftWrap=%t MaxScrollX=%v, want wrap=%t", side, view.SoftWrap, x, wrap)
+			}
+		}
+	}
+	check(true, true)
+	for _, wrap := range []bool{false, true} {
+		if err := tt.Click(locales.WrapBodyLines()); err != nil {
+			t.Fatal(err)
+		}
+		tt.Frame()
+		check(true, wrap)
+	}
+	// Only the response pane has a wrap button.
+	for _, wrap := range []bool{false, true} {
+		a.bodyNoWrap[1] = !wrap
+		step(tt)
+		check(wrap, true)
+	}
+}
+
 // A response with no bytes says so in the body area rather than opening an
 // editor on an empty line; the format and tool row has nothing to act on.
 func TestEmptyResponseBodySaysSoWithoutTools(t *testing.T) {
