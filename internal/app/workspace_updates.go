@@ -9,6 +9,12 @@ type workspaceUpdates struct {
 	publishing      bool
 	owner           *app
 	mountingDialogs bool
+	trace           *updateTrace
+}
+
+// Optional per-window counters. Count lazy reads separately from invalidations.
+type updateTrace struct {
+	scans, syncs, notifications, computations int
 }
 
 // Only the UI thread mounts windows and resolves their handlers. Capture
@@ -51,9 +57,15 @@ func (u *workspaceUpdates) publishChange(edit *requestDocument) {
 	} else if u.settle != nil {
 		u.settle()
 	}
+	if u.trace != nil {
+		u.trace.scans++
+	}
 	for binding := range u.fields {
 		if local && binding.dialog {
 			continue
+		}
+		if u.trace != nil {
+			u.trace.syncs++
 		}
 		binding.sync()
 	}
@@ -88,9 +100,18 @@ func onModelChange(sync func()) {
 // results, even when a new branch initially returns the same value.
 func projection[T any](read func() T, equal func(T, T) bool) *ui.Memo[T] {
 	input := ui.NewSignal(struct{}{})
-	onModelChange(input.Notify)
+	u := currentUpdates()
+	onModelChange(func() {
+		if u.trace != nil {
+			u.trace.notifications++
+		}
+		input.Notify()
+	})
 	return ui.NewMemoFunc(func() T {
 		input.Get()
+		if u.trace != nil {
+			u.trace.computations++
+		}
 		return read()
 	}, equal)
 }

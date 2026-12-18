@@ -78,6 +78,44 @@ func requestLibraryWindow(t testing.TB, size int) (*app, *ui.Tester) {
 	return a, tt
 }
 
+func TestParameterEditBudget(t *testing.T) {
+	a := workspaceApp()
+	r := a.requests[0]
+	r.URL = "https://example.test/?q=1"
+	a.addDocument(r, r.key())
+	a.composeTab = composeTabParams
+	tt := newTester(t, a.view, 1280, 800)
+	tt.Frame()
+	tt.Frame()
+	label := locales.ValueOfRow(locales.Parameter(), 1)
+	if err := tt.Click(label); err != nil {
+		t.Fatal(err)
+	}
+	tt.Frame()
+	for _, phase := range []string{"first", "continued"} {
+		before, mark, url := tt.Stats(), len(tt.Remakes()), a.composeURL
+		trace := &updateTrace{}
+		a.updates.trace = trace
+		tt.Type("x")
+		tt.Frame()
+		tt.Frame()
+		a.updates.trace = nil
+		after := tt.Stats()
+		t.Logf("%s: %+v bindings=%d made=%d painted=%d", phase, *trace, after.Bindings-before.Bindings, after.Made-before.Made, after.Painted-before.Painted)
+		if a.composeURL == url || !tt.Focused(label) || !a.dirtyRequests.PeekHas(r.key()) {
+			t.Fatal("parameter edit lost its URL, focus or unsaved marker")
+		}
+		if trace.scans > 1 || trace.syncs > 85 {
+			t.Fatal("parameter edit exceeded workspace budget")
+		}
+		for _, remake := range tt.Remakes()[mark:] {
+			if remake.Remade() {
+				t.Errorf("%s remade %d nodes (%s)", remake.At, remake.Made, remake.Cause)
+			}
+		}
+	}
+}
+
 func TestRequestLibraryUpdateBudget(t *testing.T) {
 	single, _ := requestLibraryWindow(t, 1)
 	baseline := len(single.updates.fields)
