@@ -105,64 +105,61 @@ func pathRowsFor(url string, rows []request.Field) []request.Field {
 	return out
 }
 
-func (a *app) paramsEditor(d *requestDocument, t *ui.Theme) {
-	a.pathEditor(d, t)
-	// The rows follow a URL changed elsewhere, as the address bar's edits.
-	// The table's own edits write the URL and mark it as read, so they never
-	// remake the rows the reader is typing in.
-	revision := ui.NewSignal(0)
-	// The first mount reads a URL that no table has read yet; later edits
-	// elsewhere follow the same way, while an edit here marks the URL read.
-	refresh := func(raw string) {
-		rows, err := queryRowsFor(raw, d.queryRows)
-		d.querySource, d.queryError = raw, ""
-		if err != nil {
-			d.queryError = err.Error()
-			return
-		}
+// Address edits replace the rows. Table edits retain the cells and caret,
+// even when encoding changes the URL's spelling.
+func (d *requestDocument) syncQueryRows() {
+	rows, err := queryRowsFor(d.composeURL, d.queryRows)
+	d.querySource, d.queryError = d.composeURL, ""
+	if err != nil {
+		d.queryError = err.Error()
+	} else {
 		d.queryRows = rows
 	}
+	if d.queryChanges != nil {
+		d.queryChanges.Notify()
+	}
+}
+
+func (d *requestDocument) commitQueryRows(encode bool) {
+	var parts []string
+	for _, row := range d.queryRows {
+		if row.Disabled || row.Name == "" && row.Value == "" {
+			continue
+		}
+		if encode {
+			parts = append(parts, escapeQueryField(row.Name)+"="+escapeQueryField(row.Value))
+		} else {
+			parts = append(parts, row.Name+"="+row.Value)
+		}
+	}
+	// URL.String would escape authored templates such as {{baseUrl}}.
+	base, fragment, hasFragment := strings.Cut(d.composeURL, "#")
+	base, _, _ = strings.Cut(base, "?")
+	if len(parts) > 0 {
+		base += "?" + strings.Join(parts, "&")
+	}
+	if hasFragment {
+		base += "#" + fragment
+	}
+	d.querySource, d.queryError = base, ""
+	d.setURL(base)
+}
+
+func (a *app) paramsEditor(d *requestDocument, t *ui.Theme) {
+	a.pathEditor(d, t)
 	if d.querySource != d.composeURL {
-		refresh(d.composeURL)
+		d.syncQueryRows()
 	}
-	ui.Watch(d.observeURL().Get, func(v, _ string) {
-		if d.querySource == v {
-			return
-		}
-		refresh(v)
-		revision.Set(revision.Peek() + 1)
-		changed()
-	})
-	ui.Show(observeValue(func() bool { return d.queryError != "" }), func() {
-		uikit.ErrorText(observeField(&d.queryError).Get)
-	})
+	if d.queryChanges == nil {
+		d.queryChanges = ui.NewSignal(struct{}{})
+	}
 	update := func() {
-		encode := a.inheritance(d.composeCollection).InheritSettings(d.settings).EncodesURL()
-		var parts []string
-		for _, row := range d.queryRows {
-			if row.Disabled || row.Name == "" && row.Value == "" {
-				continue
-			}
-			if encode {
-				parts = append(parts, escapeQueryField(row.Name)+"="+escapeQueryField(row.Value))
-			} else {
-				parts = append(parts, row.Name+"="+row.Value)
-			}
-		}
-		// URL.String would escape authored templates such as {{baseUrl}}.
-		base, fragment, hasFragment := strings.Cut(d.composeURL, "#")
-		base, _, _ = strings.Cut(base, "?")
-		if len(parts) > 0 {
-			base += "?" + strings.Join(parts, "&")
-		}
-		if hasFragment {
-			base += "#" + fragment
-		}
-		d.querySource = base
-		d.setURL(base)
+		d.commitQueryRows(a.inheritance(d.composeCollection).InheritSettings(d.settings).EncodesURL())
 	}
-	ui.DynamicOn(revision.Get, func(int) {
+	ui.Dynamic(func() {
+		d.queryChanges.Get()
 		if d.queryError != "" {
+			uikit.ErrorText(d.queryError)
 			return
 		}
 		bulk := ui.NewSignal(false)
@@ -1148,7 +1145,7 @@ func authTypeIcon(typeName string) *ui.SVG {
 // authTypeSelect is the type picker both auth editors share: Postman's
 // shape, an Inherited group naming the resolved type over every type
 // with its icon, the trigger carrying the chosen type's icon and name.
-func (a *app) authTypeSelect(auth *request.Auth, collection string, types []string) ui.Element {
+func (a *app) authTypeSelect(selected *ui.Signal[string], collection string, types []string) ui.Element {
 	// The Inherited option names and pictures the type it resolves to,
 	// whatever the auth currently is.
 	resolvedType := func() string {
@@ -1171,7 +1168,7 @@ func (a *app) authTypeSelect(auth *request.Auth, collection string, types []stri
 	if len(types) > 0 && types[0] == request.AuthInherit {
 		header, first = locales.Inherited(), request.AuthInherit
 	}
-	return uikit.SelectTyped(bindField(&auth.Type), types, header, first, label, icon).Label(locales.AuthorizationType())
+	return uikit.SelectTyped(selected, types, header, first, label, icon).Label(locales.AuthorizationType())
 }
 
 // authHelpText is the sentence under the type picker naming what the
@@ -1218,6 +1215,7 @@ func (a *app) resolvedAuthType(auth request.Auth, collection string) string {
 // authEditor edits the request's own authorization, or shows the one it
 // inherits from its collection or folder read-only.
 func (a *app) authEditor(d *requestDocument, t *ui.Theme) {
+	kind := d.bindAuthType()
 	ui.ScrollView().Style(style.Grow(1), style.MinHeight(0), style.Width(style.Fill), style.Gap(t.Space(uikit.SpaceL)), style.Padding(0, t.Space(uikit.SpaceXS))).Children(func() {
 		columns := func() ui.Element {
 			if a.editorPaneWidthAt(a.editorReqPane, draftPercent) < 460 {
@@ -1230,22 +1228,22 @@ func (a *app) authEditor(d *requestDocument, t *ui.Theme) {
 				ui.Row().Style(style.Width(style.Fill), style.Align(style.Center)).Children(func() {
 					uikit.Label(locales.AuthType())
 					ui.Spacer()
-					ui.Show(observeValue(func() bool { return d.auth.Type != request.AuthInherit }).Get, func() {
+					ui.Show(func() bool { return kind.Get() != request.AuthInherit }, func() {
 						back := uikit.LinkButton(locales.UseParentAuth())
-						back.OnClick(act(func() { d.auth.Type = request.AuthInherit }))
+						back.OnClick(act(func() { d.setAuthType(request.AuthInherit) }))
 					}, func() {
 						uikit.Badge(locales.Inherited(), t.TextMuted)
 					})
 				})
 				ui.DynamicOn(derive(func() string { return a.resolvedAuthType(request.Auth{Type: request.AuthInherit}, d.composeCollection) }).Get, func(string) {
-					a.authTypeSelect(&d.auth, d.composeCollection, append([]string{request.AuthInherit}, authTypes...)).Style(style.Width(style.Fill))
+					a.authTypeSelect(kind, d.composeCollection, append([]string{request.AuthInherit}, authTypes...)).Style(style.Width(style.Fill))
 				})
-				ui.DynamicOn(derive(func() string { return a.resolvedAuthType(d.auth, d.composeCollection) }).Get, func(typeName string) {
+				ui.DynamicOn(derive(func() string { return a.resolvedAuthType(request.Auth{Type: kind.Get()}, d.composeCollection) }).Get, func(typeName string) {
 					if text := authHelpText(typeName); text != "" {
 						uikit.Hint(text)
 					}
 				})
-				ui.Show(observeValue(func() bool { return d.auth.Type != request.AuthInherit && d.auth.Type != "None" }).Get, func() {
+				ui.Show(func() bool { return kind.Get() != request.AuthInherit && kind.Get() != "None" }, func() {
 					uikit.Hint(locales.PreferVariablesOrVaultName())
 				})
 			})
@@ -1254,7 +1252,7 @@ func (a *app) authEditor(d *requestDocument, t *ui.Theme) {
 				// the type. Track the library revision, never credential values.
 				ui.DynamicOn(derive(func() string {
 					parent, from := a.inheritance(d.composeCollection).InheritAuth(request.Auth{Type: request.AuthInherit})
-					return d.auth.Type + ":" + optionLabel(parent.Type) + ":" + from + ":" + strconv.Itoa(a.requestGen)
+					return kind.Get() + ":" + optionLabel(parent.Type) + ":" + from + ":" + strconv.Itoa(a.requestGen)
 				}).Get,
 
 					func(key string) {
@@ -1282,7 +1280,7 @@ func (a *app) authEditor(d *requestDocument, t *ui.Theme) {
 					})
 			})
 		})
-		ui.Show(observeValue(func() bool { return d.auth.Type == request.AuthOAuth2 }), func() {
+		ui.Show(func() bool { return kind.Get() == request.AuthOAuth2 }, func() {
 			a.savedOAuthTokens()
 		})
 	})
@@ -1298,7 +1296,7 @@ func (a *app) authFields(auth *request.Auth, types []string, collection string, 
 	ui.Form(func() {
 		ui.Field(locales.TypeText(), func() {
 			parent, _, _ := strings.CutLast(collection, "/")
-			a.authTypeSelect(auth, parent, types).Style(style.Width(uikit.WidthWide))
+			a.authTypeSelect(bindField(&auth.Type), parent, types).Style(style.Width(uikit.WidthWide))
 		})
 		a.authFieldRows(auth, collection, asapExpiryText, focus...)
 	}).Style(style.Gap(t.Space(uikit.SpaceL)))
@@ -1788,7 +1786,7 @@ func (a *app) requestBodyEditorBody(d *requestDocument, t *ui.Theme) {
 	} else {
 		caption := locales.UrlEncoded()
 		opts := fieldsOptions{file: d.bodyMode == "Multipart", fileRoom: true, description: true, contentType: d.bodyMode == "Multipart", collection: d.composeCollection,
-			measure: &d.fieldTablePane, seen: &d.fieldTableWidth, caption: caption, key: "field", focus: d.unicodeHandle}
+			measure: &d.fieldTablePane, seen: &d.fieldTableWidth, caption: caption, key: "field", focus: d.unicodeHandle, onChange: d.commitFormFields}
 		if d.bodyMode == "Multipart" {
 			opts.caption = locales.FormData()
 			opts.captionEnd = func() {
@@ -1805,7 +1803,10 @@ func (a *app) requestBodyEditorBody(d *requestDocument, t *ui.Theme) {
 							paths, err := mygo.Dialog.Open(mygo.OpenDialogOptions{Title: locales.AttachRequestFile()})
 							if err == nil && len(paths) > 0 {
 								a.win.Update(func() {
-									d.formFields = append(d.formFields, request.Field{Name: "file", Value: paths[0], File: true})
+									if !slices.Contains(a.documents, d) || d.bodyMode != "Multipart" {
+										return
+									}
+									d.setFormFields(append(d.formFields, request.Field{Name: "file", Value: paths[0], File: true}))
 									changed()
 								})
 							}

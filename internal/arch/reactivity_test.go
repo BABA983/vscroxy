@@ -36,6 +36,7 @@ func TestWorkspaceSubscriptions(t *testing.T) {
 			switch name {
 			case "captureCell", "captureMarkButtons", "subscribeProblems", "syncProblems", "exampleEditorBody",
 				"setURL", "setMethod", "observeURL", "observeMethod", "acceptSaved",
+				"setAuthType", "syncQueryRows", "commitQueryRows", "setFormFields", "commitFormFields",
 				"loadHeaders", "commitHeaderRows", "commitHeaderBlock", "requestCommands", "sendSplitButton", "documentActions",
 				"observeSend", "publishSend", "bodyFindBar", "bottomPanelView", "toggleConsole", "openProblems",
 				"togglePanelSize", "panelSpace", "panelLeft", "panelRight", "panelHeight":
@@ -54,6 +55,14 @@ func TestWorkspaceSubscriptions(t *testing.T) {
 						}
 						if field.Sel.Name == "composeHeaders" && name != "loadHeaders" && name != "commitHeaderRows" {
 							t.Errorf("%s: update both header representations through the request document", files.Position(lhs.Pos()))
+						}
+						switch field.Sel.Name {
+						case "composeBody", "composePre", "composePost":
+							t.Errorf("%s: replace request text through its editor model", files.Position(lhs.Pos()))
+						case "formFields":
+							if name != "setFormFields" && name != "detachedCopy" {
+								t.Errorf("%s: replace form rows through setFormFields", files.Position(lhs.Pos()))
+							}
 						}
 						if index, ok := field.X.(*ast.IndexExpr); ok && astName(index.X) == "flows" {
 							switch field.Sel.Name {

@@ -10,6 +10,30 @@ import (
 	"github.com/egoist/mygo/ui/editor"
 )
 
+func TestRequestFieldsWithoutMountedTables(t *testing.T) {
+	d := &requestDocument{}
+	d.setURL("https://example.org/?tag=a&tag=b#end")
+	d.queryRows[1].Description = "second"
+	d.setURL("https://example.org/?tag=c&tag=d#end")
+	if d.queryRows[1].Value != "d" || d.queryRows[1].Description != "second" {
+		t.Fatal("address edit lost duplicate metadata")
+	}
+	row := &d.queryRows[1]
+	row.Value = "a&b"
+	d.commitQueryRows(true)
+	if row != &d.queryRows[1] || d.draft().URL != "https://example.org/?tag=c&tag=a%26b#end" {
+		t.Fatal("row edit replaced its cell or lost the fragment")
+	}
+	d.setFormFields([]request.Field{{Name: "first"}})
+	d.setAuthType("Basic")
+	copy := d.detachedCopy()
+	d.setFormFields([]request.Field{{Name: "second"}})
+	d.setAuthType(request.AuthInherit)
+	if copy.draft().Auth.Type != "Basic" || copy.draft().Form[0].Name != "first" {
+		t.Fatal("new edits changed a closed tab")
+	}
+}
+
 func TestRequestTargetFollowsDocument(t *testing.T) {
 	a := workspaceApp()
 	d := a.newDocument(a.requests[0], a.requests[0].key())

@@ -531,6 +531,8 @@ func (p *plannedField) applyDraft(a *app) {
 		d.commitHeaderBlock()
 	case strings.HasPrefix(code, "header-"):
 		d.commitHeaderRows()
+	case strings.HasPrefix(code, problemFieldFormPrefix):
+		d.commitFormFields()
 	}
 }
 

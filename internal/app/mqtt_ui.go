@@ -56,7 +56,7 @@ type mqttDocument struct {
 	// only when the user changes them, so merely opening a saved document
 	// does not dirty it.
 	cleanStart, autoReconnect bool
-	authType, willType        string
+	willType                  string
 	topicSubscribe            []bool
 	synced                    bool
 
@@ -86,9 +86,6 @@ func (d *requestDocument) mqttState() *mqttDocument {
 		d.mqttUI = &mqttDocument{split: 240, stackShare: 40, messagePick: "New message", messageIndex: -1}
 	}
 	d.ensureMQTT()
-	if !d.mqttUI.synced {
-		d.mqttUI.authType = cmp.Or(d.auth.Type, "None")
-	}
 	d.mqttUI.sync(&d.mqttConfig)
 	return d.mqttUI
 }
@@ -365,13 +362,7 @@ func (a *app) mqttConnectionTab(t *ui.Theme, d *requestDocument, u *mqttDocument
 				})
 			}, "")
 			uikit.SettingsRow(locales.Credentials(), func() ui.Element {
-				auth := bindField(&u.authType)
-				ui.Watch(auth.Get, func(value, before string) {
-					if value != before {
-						d.auth.Type = value
-						changed()
-					}
-				})
+				auth := d.bindAuthType()
 				sel := uikit.SelectLabels(auth, []string{"None", "Basic", "Inherit"}, optionLabel).
 					Label(locales.MqttCredentials()).Style(style.Width(uikit.WidthField), style.Height(uikit.HeightControl))
 				uikit.Tip(sel, locales.BasicBecomesTheMqttUsername())

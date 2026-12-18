@@ -93,6 +93,9 @@ type requestDocument struct {
 	bulkEditor       *editor.State
 	bulkFor          string
 	auth             request.Auth
+	authKind         *ui.Signal[string]
+	formChanges      *ui.Signal[struct{}]
+	queryChanges     *ui.Signal[struct{}]
 	bodyMode         string
 	bodyFile         string
 	graphql          request.GraphQLBody
@@ -366,6 +369,9 @@ func (d *requestDocument) detachAsset() {
 // commit the model first, so the input's Watch never echoes them as typing.
 func (d *requestDocument) setURL(value string) {
 	d.composeURL = value
+	if d.querySource != value {
+		d.syncQueryRows()
+	}
 	if d.urlText != nil {
 		d.urlText.Set(value)
 	}
@@ -375,6 +381,37 @@ func (d *requestDocument) setMethod(value string) {
 	d.composeMethod = value
 	if d.methodText != nil {
 		d.methodText.Set(value)
+	}
+}
+
+func (d *requestDocument) setAuthType(kind string) {
+	d.auth.Type = kind
+	if d.authKind != nil {
+		d.authKind.Set(kind)
+	}
+}
+
+func (d *requestDocument) bindAuthType() *ui.Signal[string] {
+	if d.authKind == nil {
+		d.authKind = ui.NewSignal(d.auth.Type)
+	}
+	ui.Watch(d.authKind.Get, func(kind, _ string) {
+		if kind != d.auth.Type {
+			d.setAuthType(kind)
+			changed()
+		}
+	})
+	return d.authKind
+}
+
+func (d *requestDocument) setFormFields(rows []request.Field) {
+	d.formFields = append(d.formFields[:0], rows...)
+	d.commitFormFields()
+}
+
+func (d *requestDocument) commitFormFields() {
+	if d.formChanges != nil {
+		d.formChanges.Notify()
 	}
 }
 
@@ -559,6 +596,7 @@ func (d *requestDocument) loadFields(a *app, r savedRequest, key string) {
 	d.savedKey, d.assetID = key, r.ID
 	d.composeName, d.composeCollection = r.Name, r.Collection
 	d.setMethod(cmp.Or(r.Method, "GET"))
+	d.querySource = r.URL // load the saved descriptions below, not the old rows
 	d.setURL(r.URL)
 	d.protocol, d.grpcConfig = r.Protocol, r.GRPC
 	d.socketIOConfig = r.SocketIO
@@ -587,10 +625,10 @@ func (d *requestDocument) loadFields(a *app, r savedRequest, key string) {
 	d.tokenSources = slices.Clone(r.TokenSources)
 	d.examples, d.example, d.exampleEditor = slices.Clone(r.Examples), 0, nil
 	d.auth, d.bodyMode = r.Auth, cmp.Or(r.BodyMode, "Raw")
-	d.formFields = append(d.formFields[:0], r.Form...)
+	d.setFormFields(r.Form)
 	d.bodyFile = r.BodyFile
 	d.pathRows = append(d.pathRows[:0], r.PathVariables...)
-	d.querySource, d.queryError = d.composeURL, ""
+	d.queryError = ""
 	if rows, err := parseQueryRows(d.composeURL); err == nil {
 		for i := range rows {
 			if i < len(r.QueryDescriptions) {
@@ -601,8 +639,11 @@ func (d *requestDocument) loadFields(a *app, r savedRequest, key string) {
 	} else {
 		d.queryRows, d.queryError = nil, err.Error()
 	}
+	if d.queryChanges != nil {
+		d.queryChanges.Notify()
+	}
 	d.graphql = r.GraphQL
-	d.auth.Type = cmp.Or(d.auth.Type, "None")
+	d.setAuthType(cmp.Or(d.auth.Type, "None"))
 	d.auth.Location = cmp.Or(d.auth.Location, "Header")
 	d.setDebugSource(r.Source)
 }
@@ -1361,8 +1402,12 @@ func (a *app) documentActions(d *requestDocument) []action {
 
 func (a *app) requestVariablesPanel(t *ui.Theme, d *requestDocument) {
 	urlText := d.observeURL()
+	if d.formChanges == nil {
+		d.formChanges = ui.NewSignal(struct{}{})
+	}
 	missing := derive(func() int {
 		urlText.Get()
+		d.formChanges.Get()
 		r := d.value()
 		rows := r.ResolveVariables(a.inheritance(r.Collection), a.activeVars(), nil)
 		n := 0

@@ -29,6 +29,8 @@ func (d *requestDocument) detachedCopy() *requestDocument {
 	snapshot.sendRead = nil
 	snapshot.urlText, snapshot.methodText = nil, nil
 	snapshot.bodyText, snapshot.preText, snapshot.postText = nil, nil, nil
+	snapshot.authKind, snapshot.formChanges, snapshot.queryChanges = nil, nil, nil
+	snapshot.formFields, snapshot.queryRows = slices.Clone(d.formFields), slices.Clone(d.queryRows)
 	snapshot.structured = structuredInspector{}
 	snapshot.grpcUI, snapshot.graphqlUI = nil, nil
 	snapshot.socketIOUI, snapshot.mqttUI, snapshot.mcpUI = nil, nil, nil
