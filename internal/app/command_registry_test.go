@@ -57,10 +57,12 @@ func TestCommandRegistryHasItsKeys(t *testing.T) {
 func TestPinAndMarkActOnTheWholeSelection(t *testing.T) {
 	a, _ := commandTestApp(t, commandTestState{name: "capturing", setup: func(t *testing.T, a *app) {
 		captureTestState(t, a, startedTestCapture(t))
-		a.chosen.Add(a.flows[1].id)
 	}})
-	a.updates.publish()
-	actions := a.actions()
+	if !pick(a.actions(), "flow.copy-url").enabled {
+		t.Fatal("one selected row should allow copying its URL")
+	}
+	a.chosen.Add(a.flows[1].id)
+	actions := a.pickActions("flow.pin", "flow.copy-url")
 	if got := pick(actions, "flow.pin"); !got.enabled || got.label != "Pin selected" {
 		t.Fatalf("pin action = %q enabled=%t, want Pin selected", got.label, got.enabled)
 	}
@@ -73,7 +75,6 @@ func TestPinAndMarkActOnTheWholeSelection(t *testing.T) {
 			t.Fatalf("flow %d was not pinned with the selection", f.id)
 		}
 	}
-	a.updates.publish()
 	actions = a.actions()
 	if got := pick(actions, "flow.pin"); got.label != "Unpin selected" {
 		t.Fatalf("pin action after pinning = %q, want Unpin selected", got.label)

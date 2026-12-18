@@ -2,14 +2,11 @@ package app
 
 import "github.com/egoist/mygo/ui"
 
-// A workspace owns its mounted fields and the commands built from the last
-// completed action. Detached inspectors share both with the main window.
+// Detached inspectors share the main window's mounted field updates.
 type workspaceUpdates struct {
-	fields       map[*fieldBinding]struct{}
-	settle       func()
-	publishing   bool
-	actions      []action
-	requestState requestCommandState
+	fields     map[*fieldBinding]struct{}
+	settle     func()
+	publishing bool
 }
 
 // Only the UI thread mounts windows and resolves their handlers. Capture
@@ -41,7 +38,6 @@ func (u *workspaceUpdates) publish() {
 	if u.settle != nil {
 		u.settle()
 	}
-	u.actions = nil
 	for binding := range u.fields {
 		binding.sync()
 	}

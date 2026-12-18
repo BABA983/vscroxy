@@ -159,14 +159,16 @@ func pick(actions []action, id string) action {
 
 // pickActions finds the global actions with ids, in that order.
 func (a *app) pickActions(ids ...string) []action {
-	all := a.actions()
-	picked := make([]action, 0, len(ids))
-	for _, id := range ids {
-		if x := pick(all, id); x.id != "" {
-			picked = append(picked, x)
+	return ui.Untrack(func() []action {
+		ctx := commandSnapshot(a, a.requestCommands(a.requestDocument))
+		picked := make([]action, 0, len(ids))
+		for _, id := range ids {
+			if x := ctx.lookup(id); x.id != "" {
+				picked = append(picked, x)
+			}
 		}
-	}
-	return picked
+		return picked
+	})
 }
 
 // actionMenu fills a menu with actions, a line between groups. Unavailable
@@ -237,35 +239,35 @@ func actionMenu(m *ui.Menu, actions []action) {
 // primaryActionButton is the one filled action a screen is for, such as
 // Send. It keeps the same enabled state and hint as actionButton.
 func (a *app) primaryActionButton(id, label string) ui.Element {
-	x := pick(a.actions(), id)
+	x := a.globalAction(id)
 	if x.id == "" {
 		return ui.Element{}
 	}
 	_, keys := x.tip()
 	b := uikit.TipKeys(uikit.PrimaryButton(label), derive(func() string {
-		t, _ := pick(a.actions(), id).tip()
+		t, _ := a.globalAction(id).tip()
 		return t
 	}).Get,
 
 		keys...)
-	b.Disabled(derive(func() bool { return !pick(a.actions(), id).enabled }).Get)
+	b.Disabled(derive(func() bool { return !a.globalAction(id).enabled }).Get)
 	b.OnClick(act(func() { a.runAction(id) }))
 	return b
 }
 
 func (a *app) actionButton(id, label string) ui.Element {
-	x := pick(a.actions(), id)
+	x := a.globalAction(id)
 	if x.id == "" {
 		return ui.Element{}
 	}
 	_, keys := x.tip()
 	b := uikit.TipKeys(uikit.SecondaryButton(label), derive(func() string {
-		t, _ := pick(a.actions(), id).tip()
+		t, _ := a.globalAction(id).tip()
 		return t
 	}).Get,
 
 		keys...)
-	b.Disabled(derive(func() bool { return !pick(a.actions(), id).enabled }).Get)
+	b.Disabled(derive(func() bool { return !a.globalAction(id).enabled }).Get)
 	b.OnClick(act(func() { a.runAction(id) }))
 	return b
 }
@@ -306,7 +308,7 @@ func nativeAccelerator(x action, takesText bool) string {
 // runAction runs the enabled action with id, if it has one, and ticks the
 // model: every path that runs a command goes through here or act.
 func (a *app) runAction(id string) {
-	if x := pick(a.actions(), id); x.enabled && x.run != nil {
+	if x := a.globalAction(id); x.enabled && x.run != nil {
 		x.run()
 		a.updates.publish()
 	}
@@ -365,7 +367,8 @@ func (x action) commandDecision() shortcutDecision {
 }
 
 func (a *app) runShortcutKey(key shortcut) {
-	_, run := resolveShortcut(a.actions(), key, ui.Current().FocusTakesText(), runtime.GOOS)
+	candidates := a.matchingActions(func(c *command) bool { return c.key == key || c.altKey == key })
+	_, run := resolveShortcut(candidates, key, ui.Current().FocusTakesText(), runtime.GOOS)
 	if run != nil {
 		act(run)()
 	}
@@ -376,7 +379,7 @@ func (a *app) runShortcutKey(key shortcut) {
 // and Stop capture: the press picks the first enabled one in registry order.
 func (a *app) actionShortcuts() {
 	seen := make(map[shortcut]bool)
-	for _, x := range a.actions() {
+	for _, x := range a.matchingActions(func(c *command) bool { return c.key.key != 0 || c.altKey.key != 0 }) {
 		for _, key := range []shortcut{x.shortcut, x.altShortcut} {
 			if key.key == 0 || seen[key] {
 				continue
@@ -417,7 +420,7 @@ func (a *app) nativeMenuActions() {
 	pending := w.menuAction
 	w.menuAction = ""
 	takesText := c.FocusTakesText()
-	for _, x := range a.actions() {
+	for _, x := range a.matchingActions(func(def *command) bool { return w.menuItems[def.id] != nil }) {
 		item := w.menuItems[x.id]
 		if item == nil {
 			continue

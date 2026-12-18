@@ -291,22 +291,30 @@ func keybindingOf(id string) shortcut {
 	return shortcut{}
 }
 
-// build creates this pass's actions in registry order. Definitions occur once
-// in the table; grouped builders may contribute several actions for one id.
-func (x *commandContext) build() []action {
-	entries := globalCommands().entries
-	actions := make([]action, 0, len(entries))
-	for _, def := range entries {
-		if def.source != nil {
-			// A grouped builder may repeat an id for different targets,
-			// such as one per host profile. The ids themselves are each
-			// defined in exactly one place.
-			actions = append(actions, def.source(x)...)
-			continue
+// Filter static definitions before resolving them. Grouped sources own their
+// bindings and can supply multiple targets, so keep them in registry order.
+func (a *app) matchingActions(include func(*command) bool) []action {
+	return ui.Untrack(func() []action {
+		x := commandSnapshot(a, a.requestCommands(a.requestDocument))
+		entries := globalCommands().entries
+		var actions []action
+		if include == nil {
+			actions = make([]action, 0, len(entries))
 		}
-		actions = append(actions, def.resolve(x))
-	}
-	return actions
+		for _, def := range entries {
+			if def.source != nil {
+				// A grouped builder may repeat an id for different targets,
+				// such as one per host profile. The ids themselves are each
+				// defined in exactly one place.
+				actions = append(actions, def.source(x)...)
+				continue
+			}
+			if include == nil || include(def) {
+				actions = append(actions, def.resolve(x))
+			}
+		}
+		return actions
+	})
 }
 
 func (def *command) resolve(x *commandContext) action {
@@ -338,17 +346,30 @@ func (def *command) resolve(x *commandContext) action {
 	return x0
 }
 
-// actions returns the active global commands, as of this tick of the model:
-// the menu bar, ⋯ menus, buttons, palette and shortcut dispatcher all read
-// the same list rather than each rebuilding it from app state.
+// Focus and selection can change between workspace publications. Keep a
+// snapshot only for the duration of a single menu build or dispatch.
 func (a *app) actions() []action {
-	// Document-local edits can arrive without a workspace publication.
-	state := a.requestCommands(a.requestDocument)
-	if a.updates.actions == nil || state != a.updates.requestState {
-		a.updates.requestState = state
-		a.updates.actions = ui.Untrack(func() []action { return commandSnapshot(a, state).build() })
+	return a.matchingActions(nil)
+}
+
+func (a *app) globalAction(id string) action {
+	return ui.Untrack(func() action {
+		return commandSnapshot(a, a.requestCommands(a.requestDocument)).lookup(id)
+	})
+}
+
+func (x *commandContext) lookup(id string) action {
+	if def := globalCommands().byID[id]; def != nil && def.source == nil {
+		return def.resolve(x)
 	}
-	return a.updates.actions
+	for _, def := range globalCommands().entries {
+		if def.source != nil {
+			if found := pick(def.source(x), id); found.id != "" {
+				return found
+			}
+		}
+	}
+	return action{}
 }
 
 // Request surfaces ask for named definitions only. Grouped sources, capture

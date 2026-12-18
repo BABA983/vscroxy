@@ -4,7 +4,7 @@ import "testing"
 
 // BenchmarkActionsInFrame measures the command work one UI frame asks for:
 // the palette, the native menu state, buttons and the shortcut dispatcher all
-// need the active commands. Invalidate the cache between iterations.
+// need the active commands.
 func BenchmarkActionsInFrame(b *testing.B) {
 	a := workspaceApp()
 	all := []string{"request.send", "request.save", "capture.stop", "capture.start", "app.palette"}
