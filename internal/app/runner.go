@@ -212,6 +212,7 @@ type collectionRunner struct {
 	discardVars                 bool
 	steps                       []runnerStep
 	rows                        []runnerRow
+	progress                    *ui.Signal[int]
 	picked, completed, failures int
 	stopAfterFailure            bool
 	stopOnFailure               bool
@@ -366,6 +367,9 @@ func (a *app) startRun(plan runPlan) {
 	ctx, cancel := context.WithCancel(context.Background())
 	r.cancel, r.running, r.cancelled = cancel, true, false
 	r.rows, r.completed, r.failures, r.picked = nil, 0, 0, 0
+	if r.progress != nil {
+		r.progress.Set(0)
+	}
 	r.stopAfterFailure = plan.stopOnFailure
 	r.report = runner.Report{Version: 1, StartedAt: time.Now().UTC()}
 	r.viewKey = strconv.Itoa(len(r.history))
@@ -375,6 +379,7 @@ func (a *app) startRun(plan runPlan) {
 	r.environment, r.status = plan.inputs.environment, locales.RunningStatus()
 	events := make(chan runnerEvent, 16)
 	r.events = events
+	wake := a.runnerProgress(events)
 	for i := range plan.steps {
 		plan.steps[i].Context.Environment = plan.inputs.environment
 		plan.steps[i].Context.EnvironmentInitial = maps.Clone(plan.inputs.initial)
@@ -384,7 +389,7 @@ func (a *app) startRun(plan runPlan) {
 	release := a.sleep.holdRun()
 	applog.For("runner").Debug("collection run started", "requests", len(plan.steps), "iterations", plan.iterations)
 	go guarded(func() {
-		defer a.workerReady(runnerReady)
+		defer wake()
 		defer close(events)
 		defer cancel()
 		defer release()
@@ -411,7 +416,7 @@ func (a *app) startRun(plan runPlan) {
 					return ctx.Err()
 				}
 			}
-			a.workerReady(runnerReady)
+			wake()
 			return nil
 		})
 	})
@@ -458,8 +463,19 @@ func (r *collectionRunner) useData(name string, rows []map[string]string, err er
 	r.iterations = strconv.Itoa(len(rows))
 }
 
-func (a *app) drainRunner() {
+func (a *app) runnerProgress(events chan runnerEvent) func() {
+	return a.progressWake(runnerReady, func() {
+		if a.runner.events == events && a.drainRunner() {
+			changed()
+		}
+	})
+}
+
+// A completed run, shared variable writes and visible history affect other
+// surfaces. Ordinary progress belongs only to the results pane.
+func (a *app) drainRunner() bool {
 	r := &a.runner
+	workspace := false
 	for r.events != nil {
 		select {
 		case event, ok := <-r.events:
@@ -478,7 +494,7 @@ func (a *app) drainRunner() {
 					r.status = locales.FinishedStatus()
 				}
 				a.finishRunner()
-				return
+				return true
 			}
 			r.completed++
 			for _, f := range a.flows {
@@ -502,14 +518,20 @@ func (a *app) drainRunner() {
 			}
 			if !r.discardVars {
 				if !maps.Equal(event.before, event.vars) {
+					workspace = true
 					a.applyVars(r.environment, event.before, event.vars, event.writes...)
 				}
+				workspace = workspace || len(event.writes) > 0
 				a.applyWrites(event.writes)
 			}
 		default:
-			return
+			if r.progress != nil {
+				r.progress.Set(r.completed)
+			}
+			return workspace || a.experiments.open || a.page == pageRunReport
 		}
 	}
+	return false
 }
 
 // finishRunner keeps the finished run in the session history and shows it.
@@ -600,6 +622,13 @@ func (a *app) runnerModal(t *ui.Theme) {
 	r := &a.runner
 	size := c.Size()
 	uikit.Modal(bindField(&r.open), locales.CollectionRunner(), func() {
+		progress := ui.NewSignal(r.completed)
+		r.progress = progress
+		ui.OnCleanup(func() { r.progress = nil })
+		results := derive(func() string {
+			progress.Get()
+			return locales.RunnerResults(r.completed, r.failures)
+		})
 		search := ui.NewSignal("")
 		needle := ui.NewMemo(func() string { return strings.ToLower(strings.TrimSpace(search.Get())) })
 		matches := func(req savedRequest) bool {
@@ -791,8 +820,11 @@ func (a *app) runnerModal(t *ui.Theme) {
 				ui.Divider()
 				ui.Column().Style(style.Grow(1), style.MinWidth(0)).Children(func() {
 					ui.Row().Style(style.Width(style.Fill), style.Height(uikit.HeightTabs), style.Padding(0, t.Space(uikit.SpaceM)), style.Align(style.Center), style.BorderWidth(0, 0, 1, 0), style.BorderColor(uikit.P.Border)).Children(func() {
-						label := uikit.Label(derive(func() string { return locales.RunnerResults(r.completed, r.failures) }).Get).Style(style.FontFeatures("tnum"))
-						uikit.Tip(label, derive(func() string { return runnerFailureBreakdown(r.rows) }).Get)
+						label := uikit.Label(results.Get).Style(style.FontFeatures("tnum"))
+						uikit.Tip(label, derive(func() string {
+							progress.Get()
+							return runnerFailureBreakdown(r.rows)
+						}).Get)
 						ui.Spacer()
 						uikit.Meta(derive(func() string {
 							if r.running || r.report.StartedAt.IsZero() {
@@ -824,6 +856,7 @@ func (a *app) runnerModal(t *ui.Theme) {
 						uikit.Checkbox(failedOnly, locales.RunnerOnlyFailed())
 					})
 					items := projection(func() []runnerResultItem {
+						progress.Get()
 						q, failures := strings.ToLower(strings.TrimSpace(query.Get())), failedOnly.Get()
 						rows := make([]runnerResultItem, 0, len(r.rows))
 						for i, row := range r.rows {
@@ -875,10 +908,10 @@ func (a *app) runnerModal(t *ui.Theme) {
 							}
 						})
 						uikit.Tip(content, row.summary)
-					}).Select(picked).Label(derive(func() string { return locales.RunnerResults(r.completed, r.failures) }).Get).Style(style.Grow(1), style.MinHeight(0))
+					}).Select(picked).Label(results.Get).Style(style.Grow(1), style.MinHeight(0))
 					list.Children(func() {
 						ui.Show(func() bool { return len(items.Get()) == 0 }, func() {
-							ui.Show(observeValue(func() bool { return len(r.rows) > 0 }).Get, func() {
+							ui.Show(derive(func() bool { progress.Get(); return len(r.rows) > 0 }).Get, func() {
 								uikit.Hint(locales.NoMatches()).Style(style.Padding(t.Space(uikit.SpaceM)))
 							}, func() {
 								ui.Show(observeField(&r.running).Get, func() {

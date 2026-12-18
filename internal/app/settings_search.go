@@ -164,19 +164,19 @@ func settingsFind(a *app, input string) []settingsSearchHit {
 // settingsSearchBar is the dialog's search row. The window keeps the same
 // field in its title bar instead, so Cmd/Ctrl+, can focus one field in either
 // shell.
-func (a *app) settingsSearchBar(t *ui.Theme) {
+func (a *app) settingsSearchBar(t *ui.Theme, query *ui.Signal[string]) {
 	ui.Row().Key("settings-search").Style(s.Width(s.Fill), s.Height(uikit.HeightBar+t.Space(uikit.SpaceM)), s.Align(s.Center), s.Padding(0, t.Space(uikit.SpaceXL)), s.Gap(t.Space(uikit.SpaceS))).Children(func() {
-		a.settingsSearchField()
+		a.settingsSearchField(query)
 	})
 }
 
 // settingsSearchField adds Settings' search field, and its Clear action when
 // there is a query, to the row being built. The hint is the field's tooltip:
 // a second run beside it crowded the title bar and the categories alike.
-func (a *app) settingsSearchField() {
+func (a *app) settingsSearchField(query *ui.Signal[string]) {
 	// The field is the app's own search field, not a text field with a
 	// magnifier beside it: Settings is one more list to find something in.
-	field, input := uikit.SearchFieldInput(bindField(&a.settingsQuery), locales.SettingsSearchLabel(), locales.SettingsSearchPlaceholder(), false)
+	field, input := uikit.SearchFieldInput(query, locales.SettingsSearchLabel(), locales.SettingsSearchPlaceholder(), false)
 	field.Style(s.Grow(1), s.MinWidth(240))
 	input.Ref(&a.settingsSearchHandle)
 	// Escape clears a query; on an empty field it is left to the window, so
@@ -207,7 +207,7 @@ func (a *app) settingsSearchField() {
 			input.Focus()
 		}
 	})
-	ui.Show(observeValue(func() bool { return a.settingsQuery != "" }).Get, func() {
+	ui.Show(func() bool { return query.Get() != "" }, func() {
 		uikit.SecondaryButton(locales.Clear()).KeepFocus().OnClick(act(func() { a.settingsQuery = "" }))
 	})
 }
@@ -218,8 +218,8 @@ type settingsSearchInputs struct {
 	rules, scripts, profiles []string
 }
 
-func (a *app) settingsSearchInputs() settingsSearchInputs {
-	in := settingsSearchInputs{query: a.settingsQuery, locale: i18n.Locale(), modified: make([]bool, len(settingSpecs()))}
+func (a *app) settingsSearchInputs(query string) settingsSearchInputs {
+	in := settingsSearchInputs{query: query, locale: i18n.Locale(), modified: make([]bool, len(settingSpecs()))}
 	for i, spec := range settingSpecs() {
 		in.modified[i] = spec.modified(a)
 	}
@@ -245,8 +245,10 @@ func sameSettingsSearchInputs(x, y settingsSearchInputs) bool {
 // row gets the same edge marker and menu as a row on a Settings page. The rows
 // are one focus group: Down in the search field enters them, the arrows move
 // among them, and Enter reveals the setting, as a click does.
-func (a *app) settingsSearchResults(t *ui.Theme) {
-	inputs := projection(a.settingsSearchInputs, sameSettingsSearchInputs)
+func (a *app) settingsSearchResults(t *ui.Theme, search ui.Reader[string]) {
+	inputs := projection(func() settingsSearchInputs {
+		return a.settingsSearchInputs(search.Get())
+	}, sameSettingsSearchInputs)
 	ui.Dynamic(func() {
 		query := inputs.Get().query
 		_, modifiedOnly := settingsSearchQuery(query)

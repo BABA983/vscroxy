@@ -60,6 +60,7 @@ type mqttSession struct {
 	done          chan struct{}
 	lifetime      *lifecycle.DisposableStore
 	notify        func()
+	messages      func()
 	changedSignal chan struct{} // test hook: pulsed whenever the session state changes
 	state         string
 	problem       string
@@ -123,14 +124,18 @@ func (s *mqttSession) snapshot() mqttSnapshot {
 }
 
 func (s *mqttSession) changed() {
+	s.signal(s.notify)
+}
+
+func (s *mqttSession) signal(notify func()) {
 	if s.changedSignal != nil {
 		select {
 		case s.changedSignal <- struct{}{}:
 		default:
 		}
 	}
-	if s.notify != nil {
-		s.notify()
+	if notify != nil {
+		notify()
 	}
 }
 
@@ -243,10 +248,10 @@ func (s *mqttSession) finish(state, problem string) {
 // session and cancels it to disconnect. proxy and tlsConfig are evaluated for
 // every dial, so a reconnect follows the capture proxy's current state.
 func openMQTTSession(url string, input request.Request, scope request.Context, vars map[string]string,
-	cfg request.MQTTConfig, proxy func() (string, []byte), verifyUpstream bool, tlsConfig func([]byte) (*tls.Config, error), notify func()) *mqttSession {
+	cfg request.MQTTConfig, proxy func() (string, []byte), verifyUpstream bool, tlsConfig func([]byte) (*tls.Config, error), notify, messages func()) *mqttSession {
 	ctx, cancel := context.WithCancel(context.Background())
 	s := &mqttSession{state: "Connecting", cancel: cancel, ctx: ctx, done: make(chan struct{}), lifetime: newSessionLifetime(cancel), notify: notify,
-		changedSignal: make(chan struct{}, 1),
+		changedSignal: make(chan struct{}, 1), messages: messages,
 		subscriptions: map[string]request.MQTTSubscription{}, input: input, scope: scope, vars: maps.Clone(vars), cfg: cfg}
 	runURL, runCfg, runProxy := url, cfg, proxy
 	runVerify, runTLS := verifyUpstream, tlsConfig
@@ -358,7 +363,7 @@ func (s *mqttSession) run(url string, cfg request.MQTTConfig, proxy func() (stri
 				s.recordIncomingLocked(msg)
 				s.accountDroppedLocked()
 				s.mu.Unlock()
-				s.changed()
+				s.signal(s.messages)
 			}
 		}
 

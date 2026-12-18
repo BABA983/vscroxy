@@ -511,7 +511,7 @@ func TestFormErrorsDoNotSilentlyFallBackToRawBody(t *testing.T) {
 
 func waitRunner(t *testing.T, a *app) {
 	t.Helper()
-	waitAppSignal(t, a, func() bool { return !a.runner.running }, a.drainRunner,
+	waitAppSignal(t, a, func() bool { return !a.runner.running }, func() { a.drainRunner() },
 		func() string {
 			a.runner.cancel()
 			return "runner did not finish"

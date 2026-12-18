@@ -1,5 +1,29 @@
 package app
 
+import "sync/atomic"
+
+// Coalesce wakeups per producer, not the messages in its queue. The UI
+// callback owns the data and decides if a wider workspace update is needed.
+func (a *app) progressWake(source uint32, apply func()) func() {
+	var posted atomic.Bool
+	return func() {
+		c := a.uiContext.Load()
+		if c == nil {
+			a.workerReady(source)
+			return
+		}
+		if posted.CompareAndSwap(false, true) {
+			c.Post(func() {
+				posted.Store(false)
+				if a.uiContext.Load() == c {
+					apply()
+				}
+			})
+			a.wakeTester()
+		}
+	}
+}
+
 // Workers enqueue their data before setting a bit. Only wakeups coalesce:
 // the individual queues retain their ordering and cancellation semantics.
 const (

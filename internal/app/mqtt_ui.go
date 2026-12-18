@@ -36,7 +36,8 @@ type mqttPublishDraft struct {
 }
 
 type mqttDocument struct {
-	session *mqttSession
+	session  *mqttSession
+	messages *ui.Signal[struct{}]
 	// recorded is the session whose summary History already holds.
 	recorded *mqttSession
 	tab      int
@@ -737,6 +738,9 @@ func mqttPropertyEditor(t *ui.Theme, props *[]request.MQTTProperty) {
 func (a *app) mqttResponse(t *ui.Theme, d *requestDocument) {
 	c := ui.Current()
 	u := d.mqttState()
+	if u.messages == nil {
+		u.messages = ui.NewSignal(struct{}{})
+	}
 	column := ui.Column().Style(style.Width(style.Fill), style.Height(style.Fill)).Ref(&a.editorRespPane)
 	paneSize := a.editorRespPane.Size()
 	column.Children(func() {
@@ -758,6 +762,7 @@ func (a *app) mqttResponse(t *ui.Theme, d *requestDocument) {
 				})
 				uikit.Input(query).Placeholder(locales.SearchTopicPayloadOrProperties()).Label(locales.SearchMqttMessages()).Style(style.Grow(1), style.MinWidth(0))
 				uikit.Meta(derive(func() string {
+					u.messages.Get()
 					if u.session == nil {
 						return ""
 					}
@@ -776,6 +781,7 @@ func (a *app) mqttResponse(t *ui.Theme, d *requestDocument) {
 				query      string
 			}
 			shape := derive(func() mqttTimeline {
+				u.messages.Get()
 				timeline := mqttTimeline{generation: int(u.fuzzyGen), query: u.query}
 				if u.session != nil {
 					snapshot := u.session.snapshot()
@@ -1049,7 +1055,14 @@ func (a *app) connectMQTT(d *requestDocument) {
 		// interception certificate for wss.
 		return in.Certificates.TLSConfig(address, proxyCA, !verify)
 	}
-	u.session = openMQTTSession(prepared.URL, r, in, vars, cfg, proxy, verify, tlsConfig, func() { a.workerReady(mqttReady) })
+	var session *mqttSession
+	messages := a.progressWake(mqttReady, func() {
+		if d.mqttUI == u && u.session == session && u.messages != nil {
+			u.messages.Notify()
+		}
+	})
+	session = openMQTTSession(prepared.URL, r, in, vars, cfg, proxy, verify, tlsConfig, func() { a.workerReady(mqttReady) }, messages)
+	u.session = session
 	u.fuzzyGen++
 	u.problem, u.query, u.readerKey, u.reader, u.selected = "", "", "", nil, 0
 	d.composeWaiting, d.sendCancel, d.sendCancelling = true, u.session.cancel, false

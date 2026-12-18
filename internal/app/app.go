@@ -1482,6 +1482,10 @@ func (a *app) invalidate() {
 			changed()
 		})
 	}
+	a.wakeTester()
+}
+
+func (a *app) wakeTester() {
 	if changed := a.changeSignal(); changed != nil {
 		select {
 		case changed <- struct{}{}:

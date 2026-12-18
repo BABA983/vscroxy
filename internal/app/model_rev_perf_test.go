@@ -38,6 +38,40 @@ func TestWorkspaceUpdateIsolation(t *testing.T) {
 	}
 }
 
+func TestRunnerProgressReachesOnlyMountedResults(t *testing.T) {
+	a := workspaceApp()
+	a.openRunner()
+	r := &a.runner
+	r.running = true
+	r.events = make(chan runnerEvent, 4)
+	wake := a.runnerProgress(r.events)
+	tt := newTester(t, a.view, 1280, 800)
+	tt.Frame()
+	step(tt)
+	a.updates.trace = &updateTrace{}
+	for _, name := range []string{"first", "second"} {
+		r.events <- runnerEvent{row: runnerRow{key: name, name: name, failed: name == "second"}}
+		wake()
+	}
+	tt.Frame()
+	if !tt.HasText(locales.RunnerResults(2, 1)) || len(r.rows) != 2 || r.rows[0].name != "first" || r.rows[1].name != "second" || a.updates.trace.scans != 0 {
+		t.Fatalf("runner lost progress or woke the workspace: completed=%d scans=%d", r.completed, a.updates.trace.scans)
+	}
+	r.open = false
+	step(tt)
+	tt.Advance(time.Second)
+	if r.progress != nil {
+		t.Fatal("closed dialog retained the progress subscription")
+	}
+	a.updates.trace = &updateTrace{}
+	r.events <- runnerEvent{row: runnerRow{key: "third"}}
+	wake()
+	tt.Frame()
+	if r.completed != 3 || a.updates.trace.scans != 0 {
+		t.Fatal("background run must keep recording without refreshing the window")
+	}
+}
+
 func TestWorkerWakeupsCoalesceWithoutPollingOtherQueues(t *testing.T) {
 	a := workspaceApp()
 	tt := newTester(t, a.view, 1280, 800)

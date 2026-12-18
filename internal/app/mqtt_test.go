@@ -125,7 +125,7 @@ func TestMQTTSessionConnectsPublishesAndSubscribes(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	s := openMQTTSession(prepared.URL, input, scope, nil, cfg, nil, false, nil, nil)
+	s := openMQTTSession(prepared.URL, input, scope, nil, cfg, nil, false, nil, nil, nil)
 	t.Cleanup(s.stop)
 	waitMQTT(t, s, "connection", func() bool { return s.snapshot().ready })
 	waitMQTT(t, s, "subscription", func() bool { return len(s.snapshot().subscriptions) == 1 })
@@ -290,6 +290,32 @@ func TestMQTTMessageDetailFitsTheNarrowPane(t *testing.T) {
 	}
 	if detail.W < 300 {
 		t.Errorf("the detail editor is %.1f wide, want at least 300", detail.W)
+	}
+}
+
+func TestMQTTMessageBurstUpdatesOnlyTimeline(t *testing.T) {
+	a := workspaceApp()
+	a.addDocument(savedRequest{Protocol: "MQTT", URL: "mqtt://" + startAppMQTTBroker(t), MQTT: request.MQTTConfig{Version: request.MQTT5, ClientID: "timeline"}}, "")
+	d := a.requestDocument
+	tt := newTester(t, a.view, 1280, 800)
+	tt.Frame()
+	a.connectMQTT(d)
+	s := d.mqttState().session
+	defer s.stop()
+	waitMQTT(t, s, "connection", func() bool { return s.snapshot().ready })
+	tt.Frame()
+	step(tt)
+	a.updates.trace = &updateTrace{}
+	for _, name := range []string{"first", "second"} {
+		s.mu.Lock()
+		s.recordLocked(mqttEvent{direction: "In", name: name})
+		s.mu.Unlock()
+		s.signal(s.messages)
+	}
+	tt.Frame()
+	events := s.snapshot().events
+	if !tt.HasText(locales.RetainedPreview3(len(events), 0, 0)) || a.updates.trace.scans != 0 {
+		t.Fatalf("message count stale or workspace scanned: %+v", a.updates.trace)
 	}
 }
 
@@ -459,7 +485,7 @@ func TestMQTT5AssignedClientIDReusedOnReconnect(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	s := openMQTTSession(prepared.URL, input, scope, nil, cfg, nil, false, nil, nil)
+	s := openMQTTSession(prepared.URL, input, scope, nil, cfg, nil, false, nil, nil, nil)
 	t.Cleanup(s.stop)
 	waitMQTT(t, s, "first connection", func() bool {
 		snapshot := s.snapshot()
@@ -588,7 +614,7 @@ func TestMQTTQuitSendsDisconnect(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	s := openMQTTSession(prepared.URL, input, scope, nil, cfg, nil, false, nil, nil)
+	s := openMQTTSession(prepared.URL, input, scope, nil, cfg, nil, false, nil, nil, nil)
 	waitMQTT(t, s, "connection", func() bool { return s.snapshot().ready })
 	s.stop()
 	waitMQTTSessions([]*mqttSession{s}, time.Second)

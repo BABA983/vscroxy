@@ -370,23 +370,23 @@ func TestSettingsSearchInputsTrackNamesAndModifiedFlags(t *testing.T) {
 	a := settingsTestApp()
 	a.settingsQuery = "NamedRule"
 	a.rules = []capture.Rule{{Name: a.settingsQuery, Type: capture.RuleBlock}}
-	before := a.settingsSearchInputs()
+	before := a.settingsSearchInputs(a.settingsQuery)
 	a.rules[0].Match = "changed"
-	if !sameSettingsSearchInputs(before, a.settingsSearchInputs()) {
+	if !sameSettingsSearchInputs(before, a.settingsSearchInputs(a.settingsQuery)) {
 		t.Fatal("a rule's match is not part of its search row")
 	}
 	a.rules[0].Name = "renamed"
-	if sameSettingsSearchInputs(before, a.settingsSearchInputs()) {
+	if sameSettingsSearchInputs(before, a.settingsSearchInputs(a.settingsQuery)) {
 		t.Fatal("an in-place rename should update tool results")
 	}
 	a.settingsQuery = "@modified"
-	before = a.settingsSearchInputs()
+	before = a.settingsSearchInputs(a.settingsQuery)
 	a.rules[0].Name = "again"
-	if !sameSettingsSearchInputs(before, a.settingsSearchInputs()) {
+	if !sameSettingsSearchInputs(before, a.settingsSearchInputs(a.settingsQuery)) {
 		t.Fatal("@modified does not show tools")
 	}
 	a.guide = false
-	if sameSettingsSearchInputs(before, a.settingsSearchInputs()) {
+	if sameSettingsSearchInputs(before, a.settingsSearchInputs(a.settingsQuery)) {
 		t.Fatal("unsaved settings should update modified results")
 	}
 }
@@ -567,10 +567,20 @@ func TestModifiedSettingsNavigation(t *testing.T) {
 func TestSettingsSearchEscapeClearsQuery(t *testing.T) {
 	a := settingsTestApp()
 	a.settingsOpen = true
-	a.settingsQuery = "language"
 	a.settingsFocusSearch++
 	tt := newTester(t, a.view, 900, 700)
 	tt.Frame()
+	if err := tt.Click(locales.SettingsSearchLabel()); err != nil {
+		t.Fatal(err)
+	}
+	step(tt)
+	a.updates.trace = &updateTrace{}
+	tt.Type("lang")
+	tt.Type("uage")
+	tt.Frame()
+	if a.settingsQuery != "language" || a.updates.trace.scans != 0 {
+		t.Fatalf("settings input did not stay local: %+v", a.updates.trace)
+	}
 	if !tt.HasText(locales.SettingsSettingID("general.language")) {
 		t.Fatalf("search result is missing: %v", tt.Texts())
 	}

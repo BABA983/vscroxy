@@ -191,8 +191,8 @@ type settingsShape struct {
 	page   string
 }
 
-func (a *app) settingsShape() settingsShape {
-	shape := settingsShape{search: a.settingsQuery != "", tools: a.toolsOpen, tab: a.settingsTab}
+func (a *app) settingsShape(query string) settingsShape {
+	shape := settingsShape{search: query != "", tools: a.toolsOpen, tab: a.settingsTab}
 	if a.toolsOpen {
 		// A tool's page is one of several behind the same list: the surface
 		// is made again when the page changes, as it is when a category does.
@@ -215,16 +215,19 @@ func (a *app) settingsContent(t *ui.Theme, active func() bool, footer func(), se
 		}
 	}))
 	ui.Column().Style(s.Grow(1), s.Width(s.Fill), s.MinHeight(0)).Children(func() {
+		query := ui.NewSignal(a.settingsQuery)
+		onModelChange(func() { query.Set(a.settingsQuery) })
+		ui.Watch(query.Get, func(value, _ string) { a.settingsQuery = value })
 		if search {
-			a.settingsSearchBar(t)
+			a.settingsSearchBar(t, query)
 		}
 		// The search results, a tool and a category are three shapes of one
 		// surface: the shape is made anew as the choice changes, while the
 		// search field above it keeps the focus.
-		ui.DynamicOn(derive(func() settingsShape { return a.settingsShape() }).Get, func(shape settingsShape) {
+		ui.DynamicOn(derive(func() settingsShape { return a.settingsShape(query.Get()) }).Get, func(shape settingsShape) {
 			if shape.search {
 				ui.ScrollView().Style(s.Grow(1), s.MinHeight(0), s.MinWidth(0), s.Padding(0, t.Space(uikit.Space2XL))).Children(func() {
-					a.settingsSearchResults(t)
+					a.settingsSearchResults(t, query)
 				})
 				return
 			}
