@@ -474,7 +474,7 @@ func (a *app) requestPane(f flow) {
 	pane.Children(func() {
 		// The first frame measures the pane; a drag refits it on release.
 		key, measured := paneWidth(paneSize, estimate)
-		ui.DynamicOn(derive(key).Get, func(int) {
+		ui.DynamicOn(key, func(int) {
 			width := measured()
 			// The pane follows the exchange it shows as well as its tab:
 			// another flow reads another body.
@@ -517,7 +517,7 @@ func (a *app) responsePane(f flow, bar *ui.Memo[captureBar]) {
 		// The row and its view fit the pane they are laid out in, as the
 		// request side does.
 		key, measured := paneWidth(paneSize, estimate)
-		ui.DynamicOn(derive(key).Get, func(int) {
+		ui.DynamicOn(key, func(int) {
 			width := measured()
 			ui.DynamicOn(derive(func() inspectorPaneKey {
 				return inspectorPaneKey{tab: a.inspect.tab[1], flow: f.id, mode: a.bodyMode[0], shown: shownFormat(a, 0), noWrap: a.bodyNoWrap[0],

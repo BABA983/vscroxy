@@ -235,39 +235,36 @@ func actionMenu(m *ui.Menu, actions []action) {
 	}
 }
 
-// actionButton is a button for the global action id, labelled for its place.
-// primaryActionButton is the one filled action a screen is for, such as
-// Send. It keeps the same enabled state and hint as actionButton.
 func (a *app) primaryActionButton(id, label string) ui.Element {
-	x := a.globalAction(id)
-	if x.id == "" {
-		return ui.Element{}
-	}
-	_, keys := x.tip()
-	b := uikit.TipKeys(uikit.PrimaryButton(label), derive(func() string {
-		t, _ := a.globalAction(id).tip()
-		return t
-	}).Get,
-
-		keys...)
-	b.Disabled(derive(func() bool { return !a.globalAction(id).enabled }).Get)
-	b.OnClick(act(func() { a.runAction(id) }))
-	return b
+	return a.globalActionButton(id, label, uikit.PrimaryButton)
 }
 
 func (a *app) actionButton(id, label string) ui.Element {
-	x := a.globalAction(id)
-	if x.id == "" {
+	return a.globalActionButton(id, label, uikit.SecondaryButton)
+}
+
+// Share presentation only. A click resolves its target in the current context.
+func (a *app) globalActionButton(id, label string, button func(string) ui.Element) ui.Element {
+	type presentation struct {
+		visible, enabled bool
+		tip              string
+		shortcut         shortcut
+	}
+	state := derive(func() presentation {
+		x := a.globalAction(id)
+		tip, _ := x.tip()
+		return presentation{x.id != "", x.enabled, tip, x.shortcut}
+	})
+	initial := state.Peek()
+	if !initial.visible {
 		return ui.Element{}
 	}
-	_, keys := x.tip()
-	b := uikit.TipKeys(uikit.SecondaryButton(label), derive(func() string {
-		t, _ := a.globalAction(id).tip()
-		return t
-	}).Get,
-
-		keys...)
-	b.Disabled(derive(func() bool { return !a.globalAction(id).enabled }).Get)
+	var keys []string
+	if key := initial.shortcut.keycap(); key != "" {
+		keys = []string{key}
+	}
+	b := uikit.TipKeys(button(label), func() string { return state.Get().tip }, keys...)
+	b.Disabled(func() bool { return !state.Get().enabled })
 	b.OnClick(act(func() { a.runAction(id) }))
 	return b
 }

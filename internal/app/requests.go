@@ -1108,10 +1108,10 @@ func (a *app) composeDocument(t *ui.Theme, d *requestDocument) {
 				holder := ui.Column().Style(style.Grow(1), style.MinHeight(0), style.Width(style.Fill), style.BorderWidth(uikit.HairlineWidth, 0, 0, 0), style.BorderColor(uikit.P.Border))
 				holderSize := a.workbench.layoutSize(holder.Size())
 				holder.Children(func() {
-					ui.Show(derive(func() bool {
+					ui.Show(func() bool {
 						h := holderSize.Get().Height
 						return c.Zoom() > 1 && h > 0 && h < requestPaneMinHeight+responsePaneMinHeight
-					}).Get,
+					},
 
 						func() {
 							ui.ScrollView().Key("request-editor-scroll").Style(style.Grow(1), style.MinHeight(0), style.Width(style.Fill)).
@@ -2669,7 +2669,7 @@ func (a *app) requestEditor(t *ui.Theme, d *requestDocument, f flow, selected *i
 		}, slices.Equal[[]paneView])
 		// Fit the row to the measured pane once the divider settles.
 		key, measured := paneWidth(paneSize, width)
-		ui.DynamicOn(derive(key).Get, func(int) {
+		ui.DynamicOn(key, func(int) {
 			width := measured()
 			// The row follows the tab and the draft: a tab with actions of
 			// its own (Body's format) adds More, and a view that appears as

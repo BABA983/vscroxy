@@ -437,7 +437,11 @@ func (a *app) requestFieldsEditor(rows *[]request.Field, opts fieldsOptions, nou
 	}
 	paneSize := a.workbench.layoutSize(a.editorReqPane.Size())
 	type gridLayout struct{ description, contentType, compact bool }
-	layout := derive(func() gridLayout {
+	var contentTypes *ui.Signal[bool]
+	if opts.contentType {
+		contentTypes = observeField(&a.showFieldContentTypes)
+	}
+	layout := ui.NewMemo(func() gridLayout {
 		tableWidth := float32(0)
 		if tableSize != nil {
 			tableWidth = tableSize.Get().Width
@@ -445,7 +449,7 @@ func (a *app) requestFieldsEditor(rows *[]request.Field, opts fieldsOptions, nou
 		if tableWidth == 0 {
 			tableWidth = paneSize.Get().Width - 2*t.Space(uikit.SpaceL)
 		}
-		grid := gridLayout{contentType: opts.contentType && a.showFieldContentTypes}
+		grid := gridLayout{contentType: contentTypes != nil && contentTypes.Get()}
 		if tableWidth <= 0 {
 			grid.description = opts.description && window.Get().Width >= uikit.WidthWide*6+uikit.HeightControl*2
 			return grid
