@@ -90,19 +90,14 @@ func captureViewsFrame(a *app, v *captureViews) func() {
 	}
 }
 
-// settle renders frames until the body search has answered every flow and
-// every answer has been applied. Progress is read before the drain: an answer
-// that comes in between would otherwise count as done without being applied.
+// Workers wake the UI once per batch. Check outstanding rows after draining
+// so a final answer joining that batch doesn't leave us waiting for another wake.
 func settle(t *testing.T, a *app, v *captureViews) {
 	t.Helper()
 	check := func() bool {
-		s := v.activeView().run
-		if s == nil {
-			return true
-		}
-		done, total := s.progress()
 		v.drain(a)
-		return done >= total
+		s := v.activeView().run
+		return s == nil || len(s.inflight) == 0
 	}
 	waitAppSignal(t, a, check, nil, func() string {
 		note, _ := v.status()

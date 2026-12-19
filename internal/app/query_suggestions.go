@@ -11,7 +11,6 @@ import (
 
 	"github.com/baba983/vscroxy/internal/condition"
 	"github.com/baba983/vscroxy/locales"
-	"github.com/egoist/mygo/ui"
 )
 
 type querySuggestion struct{ text, hint string }
@@ -161,10 +160,9 @@ func (a *app) querySuggestions(prefix string, asked bool) []querySuggestion {
 			choices = append(choices, querySuggestion{v, ""})
 		}
 		if key == "request.host" || key == "client.app" {
-			if a.views.sourceCounts == nil {
-				a.views.sourceCounts = ui.NewSignal(struct{}{})
+			if a.views.sourceCounts != nil {
+				a.views.sourceCounts.Get()
 			}
-			a.views.sourceCounts.Get()
 			domains := a.domains
 			if key == "client.app" {
 				domains = a.clients

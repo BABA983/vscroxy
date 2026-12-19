@@ -561,6 +561,9 @@ func (a *app) captureToolbar(t *ui.Theme, listWidth float32) {
 						a.captureConditions(view, boxSize)
 					})
 				})
+				if a.views.sourceCounts == nil {
+					a.views.sourceCounts = ui.NewSignal(struct{}{})
+				}
 				// The query field carries its own tokens and completion popup,
 				// so it takes the combobox base rather than the ready-made field.
 				query := observeValue(readQuery)

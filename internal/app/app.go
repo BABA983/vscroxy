@@ -4935,10 +4935,11 @@ func (a *app) captureCell(t *ui.Theme, view *captureView, cols []ui.TableColumn,
 		case "remote":
 			a.remoteCell(t, f, quiet)
 		case "url":
+			hit := location.Get()
 			row := ui.Row().Style(style.MinWidth(0), style.Grow(1), style.Gap(t.Space(uikit.SpaceXS)))
 			row.Children(func() {
 				var pathMatch string
-				if hit := location.Get(); hit.field == "url" {
+				if hit.field == "url" {
 					pathMatch = hit.term
 				} else if hit.term != "" {
 					field := hit.field
