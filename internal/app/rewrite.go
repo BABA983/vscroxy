@@ -5,7 +5,6 @@ import (
 	"encoding/json/v2"
 	"errors"
 	"fmt"
-	"net"
 	"net/url"
 	"slices"
 	"strconv"
@@ -196,14 +195,7 @@ func (e *ruleEditor) finishRewrite() {
 }
 
 func previewFlow(text string, f flow) (capture.RewriteResult, error) {
-	u, err := url.Parse(f.url)
-	if err != nil {
-		return capture.RewriteResult{}, errors.New("invalid capture URL")
-	}
-	x := condition.Exchange{Host: u.Hostname(), URL: f.url, Path: u.EscapedPath(), RawQuery: u.RawQuery, Scheme: u.Scheme, Method: f.method, Status: f.status,
-		RequestHeader: f.reqHeader, ResponseHeader: f.respHeader, RequestSize: max(f.reqSize, len(f.reqBody)), ResponseSize: max(f.resSize, len(f.resBody)),
-		Duration: f.millis, ClientApp: f.process, ServerIP: f.conn.remote, Color: f.color, Note: f.note}
-	x.ClientIP, _, _ = net.SplitHostPort(f.conn.client)
+	x := exchangeOf(&f)
 	if strings.Contains(text, "body") || strings.Contains(text, ".json") || strings.Contains(text, "graphql.operation") {
 		x.RequestBody, _ = f.bodyPreview(false)
 		x.ResponseBody, _ = f.bodyPreview(true)

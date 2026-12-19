@@ -1,6 +1,7 @@
 package app
 
 import (
+	"context"
 	"errors"
 	"slices"
 	"strings"
@@ -38,7 +39,11 @@ func (a *app) controlRules(command control.Command) (any, error) {
 			a.recount()
 		}
 		if i, ok := a.flowPosition(p.ID); ok && a.flows[i].live {
-			return previewFlow(p.Document, a.flows[i])
+			f := a.flows[i]
+			f.reqHeader, f.respHeader = f.reqHeader.Clone(), f.respHeader.Clone()
+			return controlWork(func(context.Context) (any, error) {
+				return previewFlow(p.Document, f)
+			}), nil
 		}
 		return nil, errors.New("live capture not found")
 	}

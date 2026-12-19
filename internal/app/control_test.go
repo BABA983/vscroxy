@@ -471,6 +471,30 @@ func TestDesktopControlRuleEditsUseFingerprintsAndNormalize(t *testing.T) {
 	}
 }
 
+func TestControlSearchAndRewriteUseSameExchange(t *testing.T) {
+	const doc = `when: request.size = 40 AND request.json.name = david AND client.ip = 127.0.0.1
+then:
+  - replace: {request.header.X-Mode: demo}`
+	f := flow{live: true, id: 42, method: "POST", url: "https://example.com/users", host: "example.com", path: "/users",
+		reqBody: `{"name":"david"}`, reqSize: 16, reqWire: 40, conn: conn{client: "127.0.0.1"},
+		reqHeader: http.Header{"Content-Type": {"application/json"}, "Content-Encoding": {"gzip"}, "X-Mode": {"original"}}}
+	a := &app{flows: []flow{f}}
+	client := desktopClient(t, a)
+	when, _, _ := strings.Cut(strings.TrimPrefix(doc, "when: "), "\n")
+	page := desktopCall(t, client, "flows.list", map[string]string{"expression": when})
+	if !strings.Contains(string(page), `"id":42`) {
+		t.Fatal("search missed the decoded request with 40 bytes on the wire")
+	}
+	data := desktopCall(t, client, "rules.preview", map[string]any{"id": 42, "document": doc, "details": true})
+	var result capture.RewriteResult
+	if err := json.Unmarshal(data, &result); err != nil || result.Applied != 1 {
+		t.Fatal("preview disagrees with search", err, result.Applied)
+	}
+	if f.reqHeader.Get("X-Mode") != "original" || strings.Contains(string(data), "original") {
+		t.Fatal("preview changed or exposed the source header")
+	}
+}
+
 func TestDesktopControlFlowFiltersMarksAndClear(t *testing.T) {
 	at := time.Date(2026, 11, 14, 10, 0, 0, 0, time.UTC)
 	a := &app{chosen: ui.NewSet[int](), flows: []flow{

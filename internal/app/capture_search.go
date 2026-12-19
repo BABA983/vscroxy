@@ -5,6 +5,7 @@ import (
 	"errors"
 	"io"
 	"net/http"
+	"net/url"
 	"os"
 	"slices"
 	"strconv"
@@ -53,13 +54,21 @@ func (a *app) captureTerms(view *captureView) captureTerms {
 
 func exchangeOf(f *flow) condition.Exchange {
 	path, query, _ := strings.Cut(f.path, "?")
-	return condition.Exchange{
+	x := condition.Exchange{
 		Host: f.host, Path: path, RawQuery: query, Method: f.method, URL: f.url, Scheme: f.scheme,
 		RequestHeader: f.reqHeader, ResponseHeader: f.respHeader, RequestBody: f.reqBody, ResponseBody: f.resBody,
 		Status: f.status, RequestSize: f.wireSize(), ResponseSize: f.resSize, Duration: f.millis,
 		ClientApp: f.process, ClientIP: clientAddress(f.conn.client), ServerIP: f.conn.remote,
 		Note: f.note, Color: f.color,
 	}
+	// Some imported rows carry only the original URL, without the table columns.
+	if f.url != "" && (f.host == "" || f.path == "") {
+		if u, err := url.Parse(f.url); err == nil {
+			x.Host, x.Scheme = u.Hostname(), u.Scheme
+			x.Path, x.RawQuery, _ = strings.Cut(u.RequestURI(), "?")
+		}
+	}
+	return x
 }
 
 // Store the location, never copies of captured values in the result list.
