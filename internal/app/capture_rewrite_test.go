@@ -44,7 +44,9 @@ func TestCaptureRewriteJSON(t *testing.T) {
 	for side, phase := range []string{"response", "request"} {
 		t.Run(phase, func(t *testing.T) {
 			a := snapshotApp()
+			a.rulesPath = filepath.Join(t.TempDir(), "rules.json")
 			a.flows[0].reqBody, a.flows[0].resBody = `{"id":123}`, `{"id":123}`
+			a.flows[0].reqSize, a.flows[0].resSize = 10, 10
 			if side == 1 {
 				a.inspect.tab[0] = composeTabBody
 			}
@@ -63,12 +65,25 @@ func TestCaptureRewriteJSON(t *testing.T) {
 			}
 			tt.Type("456")
 			tt.Frame()
+			waitInspection(t, tt, func() bool { return tt.HasText(phase + ".json.id   123 → 456") })
 			if err := tt.Click(locales.CaptureRewriteFull()); err != nil {
 				t.Fatal(err)
 			}
 			tt.Frame()
 			if !a.settingsOpen || a.rewriteOpen || !tt.HasText(locales.SaveRule()) || d.source == nil || d.rows[0].value != "456" || len(d.when) != 3 {
 				t.Fatal("handoff lost the draft")
+			}
+			if err := tt.Click(locales.SaveRule()); err != nil {
+				t.Fatal(err)
+			}
+			tt.Frame()
+			rules, err := capture.LoadRules(a.rulesPath)
+			if err != nil || len(rules) != 1 {
+				t.Fatal("missing saved JSON rule", err)
+			}
+			r, err := previewFlow(rules[0].Target, a.flows[0])
+			if err != nil || r.Applied != 1 || r.Changes[0].After != "456" {
+				t.Fatal("saved rule did not preserve the numeric replacement", err)
 			}
 		})
 	}

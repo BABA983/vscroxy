@@ -22,15 +22,13 @@ func (a *app) captureRewriteModal(t *ui.Theme) {
 	uikit.Modal(open, locales.QuickRewrite(), func() {
 		d := &e.rewrite
 		step := &d.rows[0]
-		preview := ui.NewSignal("")
+		preview, run := a.newRewritePreview()
+		filled := ui.NewSignal(step.value != "")
 		problem := ui.NewSignal("")
 		refresh := func() {
 			problem.Set("")
-			if step.value == "" {
-				preview.Set("")
-			} else {
-				preview.Set(a.rewritePreview())
-			}
+			filled.Set(step.value != "")
+			run(false)
 		}
 		field := func(p *string) *ui.Signal[string] {
 			s := ui.NewSignal(*p)
@@ -87,7 +85,9 @@ func (a *app) captureRewriteModal(t *ui.Theme) {
 				} else {
 					value.AutoFocus()
 				}
-				ui.Show(func() bool { return problem.Get() != "" }, func() { uikit.ErrorText(problem.Get) }, func() { uikit.Body(preview.Get) })
+				ui.Show(func() bool { return problem.Get() != "" }, func() { uikit.ErrorText(problem.Get) }, func() {
+					ui.Show(filled.Get, func() { previewPanel(t, preview, run) })
+				})
 			})
 			uikit.DialogFooter().Children(func() {
 				uikit.LinkButton(locales.CaptureRewriteFull()).OnClick(act(func() {
