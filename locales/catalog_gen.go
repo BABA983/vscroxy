@@ -130,6 +130,222 @@ func (msgs Messages) TrafficScale(span string) string {
 	return Catalog.Format(msgs.locale, "trafficScale", map[string]any{"span": span})
 }
 
+// SeriesTitle says "Request history"
+// in the language the app shows.
+func SeriesTitle() string {
+	return Catalog.Say("seriesTitle", nil)
+}
+
+// SeriesTitle says "Request history"
+// in the language of msgs.
+func (msgs Messages) SeriesTitle() string {
+	return Catalog.Format(msgs.locale, "seriesTitle", nil)
+}
+
+// SeriesCounts says "Repeats: {repeats} · Similar: {similar}"
+// in the language the app shows.
+func SeriesCounts(repeats string, similar string) string {
+	return Catalog.Say("seriesCounts", map[string]any{"repeats": repeats, "similar": similar})
+}
+
+// SeriesCounts says "Repeats: {repeats} · Similar: {similar}"
+// in the language of msgs.
+func (msgs Messages) SeriesCounts(repeats string, similar string) string {
+	return Catalog.Format(msgs.locale, "seriesCounts", map[string]any{"repeats": repeats, "similar": similar})
+}
+
+// SeriesQuery says "Different query string"
+// in the language the app shows.
+func SeriesQuery() string {
+	return Catalog.Say("seriesQuery", nil)
+}
+
+// SeriesQuery says "Different query string"
+// in the language of msgs.
+func (msgs Messages) SeriesQuery() string {
+	return Catalog.Format(msgs.locale, "seriesQuery", nil)
+}
+
+// SeriesUnknown says "Body incomplete, stored on disk or over 4 KiB. Equality unknown."
+// in the language the app shows.
+func SeriesUnknown() string {
+	return Catalog.Say("seriesUnknown", nil)
+}
+
+// SeriesUnknown says "Body incomplete, stored on disk or over 4 KiB. Equality unknown."
+// in the language of msgs.
+func (msgs Messages) SeriesUnknown() string {
+	return Catalog.Format(msgs.locale, "seriesUnknown", nil)
+}
+
+// SeriesDifferent says "Different request body or matching headers"
+// in the language the app shows.
+func SeriesDifferent() string {
+	return Catalog.Say("seriesDifferent", nil)
+}
+
+// SeriesDifferent says "Different request body or matching headers"
+// in the language of msgs.
+func (msgs Messages) SeriesDifferent() string {
+	return Catalog.Format(msgs.locale, "seriesDifferent", nil)
+}
+
+// SeriesPoll says "Possible polling · {period} ±10% over the last 3 intervals"
+// in the language the app shows.
+func SeriesPoll(period string) string {
+	return Catalog.Say("seriesPoll", map[string]any{"period": period})
+}
+
+// SeriesPoll says "Possible polling · {period} ±10% over the last 3 intervals"
+// in the language of msgs.
+func (msgs Messages) SeriesPoll(period string) string {
+	return Catalog.Format(msgs.locale, "seriesPoll", map[string]any{"period": period})
+}
+
+// SeriesRepeat says "Repeat"
+// in the language the app shows.
+func SeriesRepeat() string {
+	return Catalog.Say("seriesRepeat", nil)
+}
+
+// SeriesRepeat says "Repeat"
+// in the language of msgs.
+func (msgs Messages) SeriesRepeat() string {
+	return Catalog.Format(msgs.locale, "seriesRepeat", nil)
+}
+
+// SeriesSimilar says "Similar"
+// in the language the app shows.
+func SeriesSimilar() string {
+	return Catalog.Say("seriesSimilar", nil)
+}
+
+// SeriesSimilar says "Similar"
+// in the language of msgs.
+func (msgs Messages) SeriesSimilar() string {
+	return Catalog.Format(msgs.locale, "seriesSimilar", nil)
+}
+
+// SeriesRetry says "Possible retry"
+// in the language the app shows.
+func SeriesRetry() string {
+	return Catalog.Say("seriesRetry", nil)
+}
+
+// SeriesRetry says "Possible retry"
+// in the language of msgs.
+func (msgs Messages) SeriesRetry() string {
+	return Catalog.Format(msgs.locale, "seriesRetry", nil)
+}
+
+// SeriesLimit says "After rate limit"
+// in the language the app shows.
+func SeriesLimit() string {
+	return Catalog.Say("seriesLimit", nil)
+}
+
+// SeriesLimit says "After rate limit"
+// in the language of msgs.
+func (msgs Messages) SeriesLimit() string {
+	return Catalog.Format(msgs.locale, "seriesLimit", nil)
+}
+
+// SeriesTag says "Same ETag (weak comparison)"
+// in the language the app shows.
+func SeriesTag() string {
+	return Catalog.Say("seriesTag", nil)
+}
+
+// SeriesTag says "Same ETag (weak comparison)"
+// in the language of msgs.
+func (msgs Messages) SeriesTag() string {
+	return Catalog.Format(msgs.locale, "seriesTag", nil)
+}
+
+// SeriesChanged says "ETag changed"
+// in the language the app shows.
+func SeriesChanged() string {
+	return Catalog.Say("seriesChanged", nil)
+}
+
+// SeriesChanged says "ETag changed"
+// in the language of msgs.
+func (msgs Messages) SeriesChanged() string {
+	return Catalog.Format(msgs.locale, "seriesChanged", nil)
+}
+
+// SeriesValidator says "If-None-Match matches prior ETag"
+// in the language the app shows.
+func SeriesValidator() string {
+	return Catalog.Say("seriesValidator", nil)
+}
+
+// SeriesValidator says "If-None-Match matches prior ETag"
+// in the language of msgs.
+func (msgs Messages) SeriesValidator() string {
+	return Catalog.Format(msgs.locale, "seriesValidator", nil)
+}
+
+// SeriesVary says "Vary input changed"
+// in the language the app shows.
+func SeriesVary() string {
+	return Catalog.Say("seriesVary", nil)
+}
+
+// SeriesVary says "Vary input changed"
+// in the language of msgs.
+func (msgs Messages) SeriesVary() string {
+	return Catalog.Format(msgs.locale, "seriesVary", nil)
+}
+
+// SeriesScope says "Same method, origin, path and recorded app. Repeats also match the query, Cookie, Authorization, Content-Type and com…"
+// in the language the app shows.
+func SeriesScope() string {
+	return Catalog.Say("seriesScope", nil)
+}
+
+// SeriesScope says "Same method, origin, path and recorded app. Repeats also match the query, Cookie, Authorization, Content-Type and com…"
+// in the language of msgs.
+func (msgs Messages) SeriesScope() string {
+	return Catalog.Format(msgs.locale, "seriesScope", nil)
+}
+
+// SeriesBound says "Sample limited to 16 matches, looking back at most 512 captures."
+// in the language the app shows.
+func SeriesBound() string {
+	return Catalog.Say("seriesBound", nil)
+}
+
+// SeriesBound says "Sample limited to 16 matches, looking back at most 512 captures."
+// in the language of msgs.
+func (msgs Messages) SeriesBound() string {
+	return Catalog.Format(msgs.locale, "seriesBound", nil)
+}
+
+// SeriesCache says "Counts include this request and repeats. 304 means not modified. A 200 can come from a CDN. Browser-local hits are in…"
+// in the language the app shows.
+func SeriesCache() string {
+	return Catalog.Say("seriesCache", nil)
+}
+
+// SeriesCache says "Counts include this request and repeats. 304 means not modified. A 200 can come from a CDN. Browser-local hits are in…"
+// in the language of msgs.
+func (msgs Messages) SeriesCache() string {
+	return Catalog.Format(msgs.locale, "seriesCache", nil)
+}
+
+// SeriesGap says "Short marks indicate similar requests. Intervals use capture times, not client wait times. A repeat within 2 minutes …"
+// in the language the app shows.
+func SeriesGap() string {
+	return Catalog.Say("seriesGap", nil)
+}
+
+// SeriesGap says "Short marks indicate similar requests. Intervals use capture times, not client wait times. A repeat within 2 minutes …"
+// in the language of msgs.
+func (msgs Messages) SeriesGap() string {
+	return Catalog.Format(msgs.locale, "seriesGap", nil)
+}
+
 // NegotiationTitle says "Content negotiation"
 // in the language the app shows.
 func NegotiationTitle() string {

@@ -576,7 +576,7 @@ func (a *app) responsePane(f flow, bar *ui.Memo[captureBar]) {
 				case resViewTiming:
 					a.timingView(f)
 				case resViewInsights:
-					a.responseInsights(t, r, width, jump)
+					a.captureInsights(t, f, r, width, jump)
 				case resViewCookies:
 					a.cookieView(f.respHeader, true, &a.inspect.reveal[0], func() { a.saveFlowCookies(f) }, width)
 				case resViewContract:
