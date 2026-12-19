@@ -17,6 +17,20 @@ import (
 	"github.com/baba983/vscroxy/internal/condition"
 )
 
+func TestRewriteGuardSeesEditedOperation(t *testing.T) {
+	x := condition.Exchange{Method: "POST", Operations: []string{"Original"},
+		RequestHeader: http.Header{"Content-Type": {"application/json"}},
+		RequestBody:   `{"query":"query Original { id }"}`}
+	r, err := PreviewRewrite(`when: graphql.operation = Original
+then:
+  - replace: {request.json.query: "query Edited { id }"}
+  - if: graphql.operation = Edited
+    set: {request.header.X-Mode: changed}`, x)
+	if err != nil || r.Applied != 2 {
+		t.Fatal("guard used stale GraphQL metadata", err)
+	}
+}
+
 func TestRewriteRequestJSONThroughProxy(t *testing.T) {
 	const original = `[ {"id":9007199254740993,"data":{"old":"private-input"},"flag":0} ]`
 	const want = `[ {"id":9007199254740993,"data":[true,null,3,"三"],"flag":true} ]`

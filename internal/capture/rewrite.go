@@ -373,6 +373,9 @@ func (p *rewritePlan) apply(s rewriteStep, response bool, c *RewriteChange) {
 			}
 		}
 		(*h).Set(s.header, s.value)
+		if !response && strings.EqualFold(s.header, "Content-Type") {
+			p.Operations = nil
+		}
 	default:
 		text, _, err := p.ReadBody(response, "")
 		if err != nil {
@@ -401,6 +404,9 @@ func (p *rewritePlan) apply(s rewriteStep, response bool, c *RewriteChange) {
 			}
 		}
 		*body = text[:start] + s.value + text[end:]
+		if !response {
+			p.Operations = nil
+		}
 		*size, *edited = len(*body), true
 		if *h == nil {
 			*h = http.Header{}
