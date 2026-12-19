@@ -1416,12 +1416,15 @@ func (a *app) jsonTree(side int, rows []jsonRow, theme *editor.Theme, t *ui.Them
 				value = uikit.Tip(uikit.DataBody(row.node.value).Style(s.TextColor(valueColor), s.SingleLine(true), s.MinWidth(0), s.Shrink(1), s.Ellipsis("…")).Selectable(), row.node.value)
 				uikit.ContextMenu(value, menu)
 			}
-			if tree := a.jsonTrees[side]; side == 0 && source != nil && !tree.ndjson && tree.rawRoot == nil && row.node.id.parent != nil {
-				value.Style(s.Cursor(s.CursorPointer)).OnClick(act(func() {
-					if path := rewriteJSONPath(row.node); path != "" {
-						a.rewriteFromValue(*source, path, row.node.value)
+			if tree := a.jsonTrees[side]; source != nil && !tree.ndjson && tree.rawRoot == nil {
+				if path := rewriteJSONPath(row.node); path != "" {
+					if side == 1 {
+						path = "request" + strings.TrimPrefix(path, "response")
 					}
-				}))
+					value.Style(s.Cursor(s.CursorPointer)).OnClick(act(func() {
+						a.rewriteFromValue(*source, path, row.node.value)
+					}))
+				}
 			}
 		})
 	}).TrackScroll(bodyScrollState(&a.jsonScroll[side])).Style(s.Grow(1))

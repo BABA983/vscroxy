@@ -2330,7 +2330,11 @@ func (a *app) headerTable(headers http.Header, context headerContext, reveal boo
 								if context.request {
 									phase = "request"
 								}
-								a.rewriteFromValue(*context.capture, phase+".header."+r.key, "")
+								old := ""
+								if !r.masked {
+									old = r.raw
+								}
+								a.rewriteFromValue(*context.capture, phase+".header."+r.key, old)
 							}))
 						}
 						a.unicodeMarker(fmt.Sprintf("%s-value-%s-%d", prefix, r.key, row+1), r.raw, r.masked)

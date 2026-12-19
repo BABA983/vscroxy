@@ -51,7 +51,7 @@ func newRewriteDraft(r capture.Rule) rewriteDraft {
 			row.path = path
 			text, isString := v.(string)
 			trimmed := strings.TrimSpace(text)
-			if !isString || strings.HasPrefix(path, "response.json") && (trimmed == "" || jsontext.Value(trimmed).IsValid() || strings.ContainsAny(trimmed[:1], `[{"`)) {
+			if !isString || rewriteJSONTarget(path) && (trimmed == "" || jsontext.Value(trimmed).IsValid() || strings.ContainsAny(trimmed[:1], `[{"`)) {
 				raw, _ := json.Marshal(v)
 				text = string(raw)
 			}
@@ -65,6 +65,10 @@ func newRewriteDraft(r capture.Rule) rewriteDraft {
 	return d
 }
 
+func rewriteJSONTarget(path string) bool {
+	return strings.HasPrefix(path, "response.json") || strings.HasPrefix(path, "request.json")
+}
+
 func (d rewriteDraft) document() (string, error) {
 	if d.raw {
 		return d.text, nil
@@ -73,7 +77,7 @@ func (d rewriteDraft) document() (string, error) {
 	for _, row := range d.rows {
 		step := capture.RewriteAction{If: row.guard}
 		var value any = row.value
-		if strings.HasPrefix(row.path, "response.json") {
+		if rewriteJSONTarget(row.path) {
 			text := strings.TrimSpace(row.value)
 			if jsontext.Value(text).IsValid() {
 				if err := yaml.Unmarshal([]byte(text), &value); err != nil {
@@ -105,10 +109,11 @@ func (a *app) ruleFromSearch(expression string) {
 	a.editRule(-1, capture.Rule{Type: capture.RuleRewrite})
 	d := &a.ruleUI.rewrite
 	d.when[0] = expression
+	d.rows[0].action = "replace"
 	if expr, err := condition.Parse(expression); err == nil && expr.NeedsResponse() {
 		d.rows[0].path = "response.header."
 	}
-	a.openRules()
+	a.rewriteOpen = a.page != pageSettings
 }
 
 func (a *app) rewriteFromValue(f flow, path, old string) {
@@ -128,11 +133,23 @@ func (a *app) rewriteFromValue(f flow, path, old string) {
 	}
 	d.when = append(d.when, "request.path = "+route)
 	d.rows[0].path = path
-	if strings.HasPrefix(path, "response.json") {
-		d.rows[0].action = "replace"
-		if old != "" && !sensitiveHeader(path) && !looksSecret(old) {
-			d.when = append(d.when, path+" = "+old)
+	if old == "" || len(old) > 4096 {
+		return
+	}
+	plain := old
+	if rewriteJSONTarget(path) {
+		if old[0] == '{' || old[0] == '[' || old[0] == '"' && json.Unmarshal([]byte(old), &plain) != nil {
+			return
 		}
+	} else {
+		quoted, err := json.Marshal(old)
+		if err != nil {
+			return
+		}
+		old = string(quoted)
+	}
+	if a.safeField(path, plain) {
+		d.when = append(d.when, path+" = "+old)
 	}
 }
 

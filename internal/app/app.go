@@ -619,6 +619,7 @@ type app struct {
 	addonsShown  bool // the Scripts page shows the addons
 	rules        []capture.Rule
 	ruleUI       ruleEditor
+	rewriteOpen  bool
 	configImport configImport
 	scenarioUI   scenarioUI
 	throttle     capture.Throttle
@@ -2625,6 +2626,7 @@ func (a *app) windowDialogs(t *ui.Theme) {
 	a.cliInstallModal()
 	a.logLevelModal()
 	a.sslModal(t)
+	a.captureRewriteModal(t)
 	a.configImportDialog(t)
 	a.progressDialog(t)
 	a.dnsRuleModal(t)

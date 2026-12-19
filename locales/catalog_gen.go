@@ -2038,6 +2038,54 @@ func (msgs Messages) QuickRewrite() string {
 	return Catalog.Format(msgs.locale, "quickRewrite", nil)
 }
 
+// CaptureRewriteScope says "Scope · match all conditions"
+// in the language the app shows.
+func CaptureRewriteScope() string {
+	return Catalog.Say("captureRewriteScope", nil)
+}
+
+// CaptureRewriteScope says "Scope · match all conditions"
+// in the language of msgs.
+func (msgs Messages) CaptureRewriteScope() string {
+	return Catalog.Format(msgs.locale, "captureRewriteScope", nil)
+}
+
+// CaptureRewriteOld says "Match old value"
+// in the language the app shows.
+func CaptureRewriteOld() string {
+	return Catalog.Say("captureRewriteOld", nil)
+}
+
+// CaptureRewriteOld says "Match old value"
+// in the language of msgs.
+func (msgs Messages) CaptureRewriteOld() string {
+	return Catalog.Format(msgs.locale, "captureRewriteOld", nil)
+}
+
+// CaptureRewriteFull says "Continue in Rules"
+// in the language the app shows.
+func CaptureRewriteFull() string {
+	return Catalog.Say("captureRewriteFull", nil)
+}
+
+// CaptureRewriteFull says "Continue in Rules"
+// in the language of msgs.
+func (msgs Messages) CaptureRewriteFull() string {
+	return Catalog.Format(msgs.locale, "captureRewriteFull", nil)
+}
+
+// CaptureRewriteTarget says "Field to replace"
+// in the language the app shows.
+func CaptureRewriteTarget() string {
+	return Catalog.Say("captureRewriteTarget", nil)
+}
+
+// CaptureRewriteTarget says "Field to replace"
+// in the language of msgs.
+func (msgs Messages) CaptureRewriteTarget() string {
+	return Catalog.Format(msgs.locale, "captureRewriteTarget", nil)
+}
+
 // RewritePlaceholder says "request.host = example.com"
 // in the language the app shows.
 func RewritePlaceholder() string {
