@@ -2233,9 +2233,9 @@ func (a *app) outsideActivity(at int) bool {
 
 // shows reports whether a flow passes the sidebar choice, the compiled search
 // and the capture conditions, all but a view's body condition.
-func (a *app) shows(f *flow, match func(string) bool) bool {
+func (a *app) shows(f *flow, match func(host, path string) bool) bool {
 	switch {
-	case !a.matchesChip(*f),
+	case !a.matchesChip(f),
 		a.filter == "pinned" && !f.pinned,
 		a.filter == "errors" && !f.failed(),
 		a.filter == "slow" && f.millis < slowMillis:
@@ -2260,10 +2260,10 @@ func (a *app) shows(f *flow, match func(string) bool) bool {
 	if endpoint := a.filterTriage.Endpoint; endpoint != "" && (f.kind == "connect" || f.host+f.sourcePath() != endpoint) {
 		return false
 	}
-	if !match(f.host + f.path) {
+	if !match(f.host, f.path) {
 		return false
 	}
-	matched, active := a.matchesContent(*f)
+	matched, active := a.matchesContent(f)
 	// An OR body alternative can match a row the immediate fields don't.
 	// narrow keeps only proven matches and schedules unknown full-body reads.
 	return matched || a.filterAny && (!active || a.views.activeView().hasBodyFilter())
@@ -6637,7 +6637,7 @@ func (a *app) rowOrder() func(x, y int) int {
 func (a *app) sortOrder() func(x, y int) int {
 	desc := a.sort.Descending
 	return func(x, y int) int {
-		fx, fy := a.flows[x], a.flows[y]
+		fx, fy := &a.flows[x], &a.flows[y]
 		var c int
 		switch a.sort.Column {
 		case "id":
@@ -6675,7 +6675,7 @@ func (a *app) sortOrder() func(x, y int) int {
 		case "restime":
 			c = cmp.Compare(millisOrZero(fx.responseMillis), millisOrZero(fy.responseMillis))
 		case "ssl":
-			c = cmp.Compare(secureRank(fx), secureRank(fy))
+			c = cmp.Compare(secureRank(*fx), secureRank(*fy))
 		case "comment":
 			c = cmp.Compare(fx.note, fy.note)
 		case "tools":
@@ -6684,7 +6684,7 @@ func (a *app) sortOrder() func(x, y int) int {
 			c = cmp.Compare(fx.millis, fy.millis)
 		default:
 			if cc, ok := a.customColumnAt(a.sort.Column); ok {
-				c = cmp.Compare(a.columnValue(cc, fx), a.columnValue(cc, fy))
+				c = cmp.Compare(a.columnValue(cc, *fx), a.columnValue(cc, *fy))
 			}
 		}
 		if desc {
@@ -6913,9 +6913,7 @@ func (a *app) openSavedTab(key string, opts tabOpen) {
 
 // matchesChip reports whether the flow belongs to the chip chosen above the
 // table: a protocol, or a kind of body.
-func (a *app) matchesChip(f flow) bool {
-	json := strings.Contains(f.contentType(true), "json")
-	version := cmp.Or(f.conn.proto, f.resProto)
+func (a *app) matchesChip(f *flow) bool {
 	switch a.chip {
 	case 1: // HTTP
 		return f.kind == "" && f.scheme == "http"
@@ -6926,7 +6924,7 @@ func (a *app) matchesChip(f flow) bool {
 	case 4: // SSE
 		return f.kind == "sse"
 	case 5: // JSON
-		return json
+		return strings.Contains(f.contentType(true), "json")
 	case 6: // Images
 		return strings.HasPrefix(f.contentType(true), "image/")
 	case 7: // HTML
@@ -6945,9 +6943,9 @@ func (a *app) matchesChip(f flow) bool {
 		ct := f.contentType(true)
 		return strings.HasPrefix(ct, "audio/") || strings.HasPrefix(ct, "video/")
 	case 13: // h1: the client spoke HTTP/1.x
-		return strings.HasPrefix(version, "HTTP/1")
+		return strings.HasPrefix(cmp.Or(f.conn.proto, f.resProto), "HTTP/1")
 	case 14: // h2
-		return strings.HasPrefix(version, "HTTP/2")
+		return strings.HasPrefix(cmp.Or(f.conn.proto, f.resProto), "HTTP/2")
 	}
 	return true
 }

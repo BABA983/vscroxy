@@ -81,6 +81,32 @@ func BenchmarkSearch100k(b *testing.B) {
 	b.ReportMetric(float64(len(a.visible)), "rows")
 }
 
+// Expand a narrow search back to all 10,000 endpoints, including the
+// disclosure rows and the waterfall, not just the matching pass.
+func BenchmarkEndpointFilter10k(b *testing.B) {
+	a := benchApp(10_000)
+	a.views.init(a, "")
+	v := a.views.activeView()
+	v.traffic.mode = trafficMode{group: trafficEndpoint, waterfall: true}
+	tt := newTester(b, a.view, 1440, 900)
+	step(tt)
+	for b.Loop() {
+		b.StopTimer()
+		a.query = "items/9"
+		a.applyFilter()
+		step(tt)
+		tt.Frame()
+		b.StartTimer()
+		a.query = "items"
+		a.applyFilter()
+		step(tt)
+		tt.Frame()
+	}
+	if len(v.traffic.rows) != 20_000 {
+		b.Fatalf("got %d rows, want 10,000 requests and 10,000 headers", len(v.traffic.rows))
+	}
+}
+
 // BenchmarkScroll100k is one frame of the table scrolled by a wheel step.
 func BenchmarkScroll100k(b *testing.B) {
 	a := benchApp(benchFlows)

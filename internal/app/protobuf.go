@@ -419,25 +419,27 @@ func protoMessageText(data []byte, schema *protoSchema, desc protoreflect.Messag
 
 // grpcOutcome prefers final trailers, with initial-header fallback for
 // trailers-only responses.
-func grpcOutcome(f flow) (code, message string) {
-	code, message = f.resTrailer.Get("Grpc-Status"), f.resTrailer.Get("Grpc-Message")
-	if code == "" {
-		code, message = f.respHeader.Get("Grpc-Status"), f.respHeader.Get("Grpc-Message")
+func (f *flow) grpcOutcome() (code, message string) {
+	if code := f.resTrailer.Get("Grpc-Status"); code != "" {
+		return code, f.resTrailer.Get("Grpc-Message")
 	}
-	return code, message
+	if code := f.respHeader.Get("Grpc-Status"); code != "" {
+		return code, f.respHeader.Get("Grpc-Message")
+	}
+	return "", ""
 }
 
-func (f flow) failed() bool {
+func (f *flow) failed() bool {
 	if f.status >= 400 || f.conn.error != "" {
 		return true
 	}
-	code, _ := grpcOutcome(f)
-	return grpcContentType(f.contentType(true)) && code != "" && code != "0"
+	code, _ := f.grpcOutcome()
+	return code != "" && code != "0" && grpcContentType(f.contentType(true))
 }
 
 // grpc-message is percent-encoded, not a query string: '+' remains a plus.
 func grpcStatus(f flow) string {
-	code, message := grpcOutcome(f)
+	code, message := f.grpcOutcome()
 	if code == "" {
 		return locales.GrpcStatusMissingHttp200()
 	}

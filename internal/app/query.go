@@ -118,16 +118,26 @@ var slowQuery = fmt.Sprintf(">=%d", slowMillis)
 // regular expression and one with * or ? is a wildcard, both over the whole
 // host and path (including query) as the field's old pattern modes were.
 // Chips are conditions, so they never end up in the pattern.
-func (a *app) captureSearch() func(string) bool {
+func (a *app) captureSearch() func(host, path string) bool {
 	a.searchProblem = ""
 	text := strings.TrimSpace(queryText(a.query))
+	if text == "" {
+		return func(string, string) bool { return true }
+	}
 	regex, wildcard := false, strings.ContainsAny(text, "*?")
 	if len(text) > 1 && strings.HasPrefix(text, "/") && strings.HasSuffix(text, "/") {
 		regex, wildcard, text = true, false, text[1:len(text)-1]
 	}
 	if !regex && !wildcard {
 		needle := strings.ToLower(text)
-		return func(target string) bool { return strings.Contains(strings.ToLower(target), needle) }
+		// A slash-free literal cannot span the host and a slash-prefixed path.
+		separate := !strings.Contains(needle, "/")
+		return func(host, path string) bool {
+			if separate && strings.HasPrefix(path, "/") {
+				return strings.Contains(strings.ToLower(host), needle) || strings.Contains(strings.ToLower(path), needle)
+			}
+			return strings.Contains(strings.ToLower(host+path), needle)
+		}
 	}
 	var expr string
 	switch {
@@ -139,16 +149,13 @@ func (a *app) captureSearch() func(string) bool {
 		expr = "(?i)" + text
 	}
 	if a.searchProblem == "" {
-		if text == "" {
-			return func(string) bool { return true }
-		}
 		re, err := regexp.Compile(expr)
 		if err == nil {
-			return re.MatchString
+			return func(host, path string) bool { return re.MatchString(host + path) }
 		}
 		a.searchProblem = locales.InvalidSearchPatternWith(err.Error())
 	}
-	return func(string) bool { return false }
+	return func(string, string) bool { return false }
 }
 
 func checkFolder(value string) string {

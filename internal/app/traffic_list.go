@@ -70,11 +70,11 @@ func (g trafficGroup) key(f *flow) string {
 		if f.host == "" || f.method == "" {
 			return ""
 		}
-		origin := strings.ToLower(f.host)
+		separator := ""
 		if f.scheme != "" {
-			origin = f.scheme + "://" + origin
+			separator = "://"
 		}
-		return f.method + " " + origin + cmp.Or(f.sourcePath(), "/")
+		return f.method + " " + f.scheme + separator + strings.ToLower(f.host) + cmp.Or(f.sourcePath(), "/")
 	case trafficDomain:
 		return strings.ToLower(f.host)
 	case trafficApp:
@@ -102,10 +102,9 @@ func (p *trafficPresentation) position(visible []int, row int) int {
 }
 
 type trafficSection struct {
-	name    string
-	members []int
-	errors  int
-	folded  bool
+	name          string
+	count, errors int
+	folded        bool
 }
 
 type trafficLayout struct {
@@ -124,8 +123,12 @@ func (f *flow) waterfallStart() time.Time {
 
 func (p *trafficPresentation) layout(flows []flow, visible []int) trafficLayout {
 	var l trafficLayout
+	var groups []int
+	if p.mode.group != trafficFlat {
+		groups = make([]int, len(visible))
+	}
 	byName := make(map[string]int)
-	for _, at := range visible {
+	for row, at := range visible {
 		f := &flows[at]
 		if p.mode.waterfall && !f.at.IsZero() && f.millis >= 0 {
 			start := f.waterfallStart()
@@ -146,8 +149,9 @@ func (p *trafficPresentation) layout(flows []flow, visible []int) trafficLayout 
 			byName[name] = i
 			l.sections = append(l.sections, trafficSection{name: name, folded: p.folded[name]})
 		}
+		groups[row] = i
 		section := &l.sections[i]
-		section.members = append(section.members, at)
+		section.count++
 		if f.failed() || f.reqError != "" || f.resError != "" {
 			section.errors++
 		}
@@ -156,11 +160,24 @@ func (p *trafficPresentation) layout(flows []flow, visible []int) trafficLayout 
 		l.rows = visible
 		return l
 	}
-	l.rows = make([]int, 0, len(visible)+len(l.sections))
+	// Lay out the headers first, then scatter members in table order. A
+	// thousand distinct endpoints no longer need a thousand member slices.
+	next := make([]int, len(l.sections))
+	l.rows = make([]int, len(visible)+len(l.sections))
+	n := 0
 	for i, g := range l.sections {
-		l.rows = append(l.rows, ^i)
+		l.rows[n] = ^i
+		n++
 		if !g.folded {
-			l.rows = append(l.rows, g.members...)
+			next[i] = n
+			n += g.count
+		}
+	}
+	l.rows = l.rows[:n]
+	for row, i := range groups {
+		if !l.sections[i].folded {
+			l.rows[next[i]] = visible[row]
+			next[i]++
 		}
 	}
 	return l
@@ -234,12 +251,16 @@ func (a *app) trafficList(t *ui.Theme, view *captureView, visible func() []int, 
 			return a.flows[at].id
 		}, func(at int, r ui.ListRow) {
 			if at < 0 {
-				ui.Dynamic(func() {
+				ui.DynamicOn(func() trafficSection {
 					sections := layout.Get().sections
 					if ^at >= len(sections) {
+						return trafficSection{}
+					}
+					return sections[^at]
+				}, func(g trafficSection) {
+					if g.count == 0 {
 						return
 					}
-					g := sections[^at]
 					arrow := "▾"
 					if g.folded {
 						arrow = "▸"
@@ -247,7 +268,7 @@ func (a *app) trafficList(t *ui.Theme, view *captureView, visible func() []int, 
 					ui.Row().Style(s.Height(uikit.HeightRow), s.Width(s.Fill), s.Align(s.Center), s.Background(uikit.P.Muted), s.Padding(0, gap), s.Gap(gap), s.Cursor(s.CursorPointer)).OnClick(a.groupAction(view, func() { toggle(at) })).Children(func() {
 						name := cmp.Or(g.name, locales.Unknown())
 						uikit.Tip(uikit.Small(arrow+"  "+name).Style(s.FontWeight(600), s.SingleLine(true), s.Ellipsis("…"), s.MinWidth(0), s.Grow(1)), name)
-						uikit.Meta(locales.RequestsCount(len(g.members))).Style(s.NoShrink(true))
+						uikit.Meta(locales.RequestsCount(g.count)).Style(s.NoShrink(true))
 						if g.errors > 0 {
 							uikit.Meta(locales.ErrorsCount(g.errors)).Style(s.TextColor(t.Danger), s.NoShrink(true))
 						}

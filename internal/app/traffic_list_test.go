@@ -74,10 +74,10 @@ func TestTrafficGroupsKeepOrderAndScope(t *testing.T) {
 	}
 	p := trafficPresentation{mode: trafficMode{group: trafficDomain}, folded: map[string]bool{"api.test": true}}
 	l := p.layout(flows, visible)
-	if !slices.Equal(l.rows, []int{-1, -2, 1}) || l.sections[0].errors != 2 || len(l.sections[0].members) != 3 {
+	if !slices.Equal(l.rows, []int{-1, -2, 1}) || l.sections[0].errors != 2 || l.sections[0].count != 3 {
 		t.Fatalf("folded %+v", l)
 	}
-	if got := p.layout(flows, visible[2:]); got.sections[0].errors != 1 || len(got.sections[0].members) != 2 {
+	if got := p.layout(flows, visible[2:]); got.sections[0].errors != 1 || got.sections[0].count != 2 {
 		t.Fatal("stale group summary")
 	}
 }

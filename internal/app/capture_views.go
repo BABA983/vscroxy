@@ -109,8 +109,8 @@ func numericCondition(value int, expression string) (bool, bool) {
 
 // matchesContent evaluates the immediate content fields independently. Empty
 // fields are not OR alternatives. Full-body matching is owned by narrow.
-func (a *app) matchesContent(f flow) (matched, active bool) {
-	q := a.filterTriage
+func (a *app) matchesContent(f *flow) (matched, active bool) {
+	q := &a.filterTriage
 	matched = !a.filterAny
 	check := func(value string, ok bool) {
 		if value == "" {
@@ -128,11 +128,15 @@ func (a *app) matchesContent(f flow) (matched, active bool) {
 			check(expr, a.textFor(expr, def).match(targets...))
 		}
 	}
-	_, query, _ := strings.Cut(f.path, "?")
 	text(q.Host, '=', f.host)
 	text(q.Client, '=', f.process)
-	text(q.IP, '=', clientAddress(f.conn.client), f.conn.remote)
-	text(q.Query, '~', query)
+	if q.IP != "" {
+		text(q.IP, '=', clientAddress(f.conn.client), f.conn.remote)
+	}
+	if q.Query != "" {
+		_, query, _ := strings.Cut(f.path, "?")
+		text(q.Query, '~', query)
+	}
 	text(q.Note, '~', f.note)
 	if q.Operation != "" {
 		check(q.Operation, f.hasOperation(q.Operation))
@@ -144,21 +148,27 @@ func (a *app) matchesContent(f flow) (matched, active bool) {
 		}
 		check(q.Method, methodMatch)
 	}
-	duration, _ := numericCondition(f.millis, q.Duration)
-	size, _ := numericCondition(f.resSize, q.Size)
-	requestSize, _ := numericCondition(f.wireSize(), q.RequestSize)
-	check(q.Duration, duration)
-	check(q.Size, size)
-	check(q.RequestSize, requestSize)
+	if q.Duration != "" {
+		duration, _ := numericCondition(f.millis, q.Duration)
+		check(q.Duration, duration)
+	}
+	if q.Size != "" {
+		size, _ := numericCondition(f.resSize, q.Size)
+		check(q.Size, size)
+	}
+	if q.RequestSize != "" {
+		requestSize, _ := numericCondition(f.wireSize(), q.RequestSize)
+		check(q.RequestSize, requestSize)
+	}
 	check(q.Color, q.Color == f.color || q.Color == "Marked" && f.color != "")
 	if a.filterStatus != "" {
 		check(a.filterStatus, statusMatches(a.filterStatus, f.status))
 	}
 	if a.filterHeader != "" {
-		check(a.filterHeader, headerMatches(f, a.filterHeader))
+		check(a.filterHeader, headerMatches(*f, a.filterHeader))
 	}
 	if field := q.Field; field.header() {
-		check(field.Name, slices.Contains(field.headerValues(f), field.Value) != field.Exclude)
+		check(field.Name, slices.Contains(field.headerValues(*f), field.Value) != field.Exclude)
 	}
 	if a.filterBody != "" {
 		check(a.filterBody, strings.Contains(strings.ToLower(f.reqBody+f.resBody), strings.ToLower(a.filterBody)))
@@ -877,7 +887,7 @@ func (v *captureViews) narrowView(a *app, view *captureView, rows []int) []int {
 	kept := rows[:0]
 	var jobs []bodyJob
 	for _, at := range rows {
-		f := a.flows[at]
+		f := &a.flows[at]
 		if view.any {
 			if matched, _ := a.matchesContent(f); matched {
 				kept = append(kept, at)
@@ -893,7 +903,7 @@ func (v *captureViews) narrowView(a *app, view *captureView, rows []int) []int {
 		if _, unreadable := view.cache.errs[f.id]; unreadable {
 			continue
 		}
-		jobs = append(jobs, bodyJobOf(f))
+		jobs = append(jobs, bodyJobOf(*f))
 	}
 	v.startSearch(a, view, body, jobs)
 	return kept

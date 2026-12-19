@@ -278,11 +278,11 @@ func TestSemanticFiltersStayLiteral(t *testing.T) {
 	t.Run("body condition", func(t *testing.T) {
 		a := workspaceApp()
 		a.filterBody = "needle"
-		if matched, _ := a.matchesContent(flow{reqBody: "some conNeedle text"}); !matched {
+		if matched, _ := a.matchesContent(&flow{reqBody: "some conNeedle text"}); !matched {
 			t.Fatal("case-insensitive literal body substring stopped matching")
 		}
 		a.filterBody = "ndl"
-		if matched, _ := a.matchesContent(flow{reqBody: "some conNeedle text"}); matched {
+		if matched, _ := a.matchesContent(&flow{reqBody: "some conNeedle text"}); matched {
 			t.Fatal("fuzzy query matched a literal body condition")
 		}
 	})
@@ -300,12 +300,16 @@ func TestSemanticFiltersStayLiteral(t *testing.T) {
 	t.Run("capture search", func(t *testing.T) {
 		a := workspaceApp()
 		a.query = "n schost"
-		if match := a.captureSearch(); match("api.example.com/no such host") {
+		if match := a.captureSearch(); match("api.example.com", "/no such host") {
 			t.Fatal("free text capture search matched fuzzily")
 		}
 		a.query = "no such host"
-		if match := a.captureSearch(); !match("api.example.com/no such host/x") {
+		if match := a.captureSearch(); !match("api.example.com", "/no such host/x") {
 			t.Fatal("literal capture substring stopped matching")
+		}
+		a.query = "COM/items"
+		if match := a.captureSearch(); !match("example.com", "/Items/1") || match("example.com", "/other/items") {
+			t.Fatal("literal search lost the host/path boundary")
 		}
 	})
 
