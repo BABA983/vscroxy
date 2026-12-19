@@ -346,6 +346,690 @@ func (msgs Messages) SeriesGap() string {
 	return Catalog.Format(msgs.locale, "seriesGap", nil)
 }
 
+// ReuseTitle says "Connection reuse"
+// in the language the app shows.
+func ReuseTitle() string {
+	return Catalog.Say("reuseTitle", nil)
+}
+
+// ReuseTitle says "Connection reuse"
+// in the language of msgs.
+func (msgs Messages) ReuseTitle() string {
+	return Catalog.Format(msgs.locale, "reuseTitle", nil)
+}
+
+// ReuseMissing says "Not recorded"
+// in the language the app shows.
+func ReuseMissing() string {
+	return Catalog.Say("reuseMissing", nil)
+}
+
+// ReuseMissing says "Not recorded"
+// in the language of msgs.
+func (msgs Messages) ReuseMissing() string {
+	return Catalog.Format(msgs.locale, "reuseMissing", nil)
+}
+
+// ReuseFirst says "First use"
+// in the language the app shows.
+func ReuseFirst() string {
+	return Catalog.Say("reuseFirst", nil)
+}
+
+// ReuseFirst says "First use"
+// in the language of msgs.
+func (msgs Messages) ReuseFirst() string {
+	return Catalog.Format(msgs.locale, "reuseFirst", nil)
+}
+
+// ReuseObserved says "Reused"
+// in the language the app shows.
+func ReuseObserved() string {
+	return Catalog.Say("reuseObserved", nil)
+}
+
+// ReuseObserved says "Reused"
+// in the language of msgs.
+func (msgs Messages) ReuseObserved() string {
+	return Catalog.Format(msgs.locale, "reuseObserved", nil)
+}
+
+// ReuseClient says "Client → proxy"
+// in the language the app shows.
+func ReuseClient() string {
+	return Catalog.Say("reuseClient", nil)
+}
+
+// ReuseClient says "Client → proxy"
+// in the language of msgs.
+func (msgs Messages) ReuseClient() string {
+	return Catalog.Format(msgs.locale, "reuseClient", nil)
+}
+
+// ReuseServer says "Upstream transport"
+// in the language the app shows.
+func ReuseServer() string {
+	return Catalog.Say("reuseServer", nil)
+}
+
+// ReuseServer says "Upstream transport"
+// in the language of msgs.
+func (msgs Messages) ReuseServer() string {
+	return Catalog.Format(msgs.locale, "reuseServer", nil)
+}
+
+// ReuseHint says "The two hops can reuse connections independently. Neither HTTP/2 nor keep-alive proves reuse. A question mark means t…"
+// in the language the app shows.
+func ReuseHint() string {
+	return Catalog.Say("reuseHint", nil)
+}
+
+// ReuseHint says "The two hops can reuse connections independently. Neither HTTP/2 nor keep-alive proves reuse. A question mark means t…"
+// in the language of msgs.
+func (msgs Messages) ReuseHint() string {
+	return Catalog.Format(msgs.locale, "reuseHint", nil)
+}
+
+// ReuseCount says "The client connection count includes concurrent requests. It does not count upstream dials."
+// in the language the app shows.
+func ReuseCount() string {
+	return Catalog.Say("reuseCount", nil)
+}
+
+// ReuseCount says "The client connection count includes concurrent requests. It does not count upstream dials."
+// in the language of msgs.
+func (msgs Messages) ReuseCount() string {
+	return Catalog.Format(msgs.locale, "reuseCount", nil)
+}
+
+// ReuseTrace says "The transport records reuse when it acquires a connection. Missing DNS or TLS phases alone tell us nothing about reuse."
+// in the language the app shows.
+func ReuseTrace() string {
+	return Catalog.Say("reuseTrace", nil)
+}
+
+// ReuseTrace says "The transport records reuse when it acquires a connection. Missing DNS or TLS phases alone tell us nothing about reuse."
+// in the language of msgs.
+func (msgs Messages) ReuseTrace() string {
+	return Catalog.Format(msgs.locale, "reuseTrace", nil)
+}
+
+// RangeTitle says "Byte ranges"
+// in the language the app shows.
+func RangeTitle() string {
+	return Catalog.Say("rangeTitle", nil)
+}
+
+// RangeTitle says "Byte ranges"
+// in the language of msgs.
+func (msgs Messages) RangeTitle() string {
+	return Catalog.Format(msgs.locale, "rangeTitle", nil)
+}
+
+// RangeAdvertised says "Accept-Ranges advertises a unit or none. It does not guarantee a partial response."
+// in the language the app shows.
+func RangeAdvertised() string {
+	return Catalog.Say("rangeAdvertised", nil)
+}
+
+// RangeAdvertised says "Accept-Ranges advertises a unit or none. It does not guarantee a partial response."
+// in the language of msgs.
+func (msgs Messages) RangeAdvertised() string {
+	return Catalog.Format(msgs.locale, "rangeAdvertised", nil)
+}
+
+// RangeValidator says "If-Range asks for part of the same version. A mismatch can cause a full response instead of 412."
+// in the language the app shows.
+func RangeValidator() string {
+	return Catalog.Say("rangeValidator", nil)
+}
+
+// RangeValidator says "If-Range asks for part of the same version. A mismatch can cause a full response instead of 412."
+// in the language of msgs.
+func (msgs Messages) RangeValidator() string {
+	return Catalog.Format(msgs.locale, "rangeValidator", nil)
+}
+
+// RangeMethod says "Range applies to GET. This method cannot establish a byte map."
+// in the language the app shows.
+func RangeMethod() string {
+	return Catalog.Say("rangeMethod", nil)
+}
+
+// RangeMethod says "Range applies to GET. This method cannot establish a byte map."
+// in the language of msgs.
+func (msgs Messages) RangeMethod() string {
+	return Catalog.Format(msgs.locale, "rangeMethod", nil)
+}
+
+// RangeRejected says "The server rejected the range set. Check the current length and avoid excessive or overlapping ranges."
+// in the language the app shows.
+func RangeRejected() string {
+	return Catalog.Say("rangeRejected", nil)
+}
+
+// RangeRejected says "The server rejected the range set. Check the current length and avoid excessive or overlapping ranges."
+// in the language of msgs.
+func (msgs Messages) RangeRejected() string {
+	return Catalog.Format(msgs.locale, "rangeRejected", nil)
+}
+
+// RangeMulti says "Each part carries its own Content-Range. A single span would be misleading."
+// in the language the app shows.
+func RangeMulti() string {
+	return Catalog.Say("rangeMulti", nil)
+}
+
+// RangeMulti says "Each part carries its own Content-Range. A single span would be misleading."
+// in the language of msgs.
+func (msgs Messages) RangeMulti() string {
+	return Catalog.Format(msgs.locale, "rangeMulti", nil)
+}
+
+// RangeUnclear says "Partial response. A byte map needs one valid Content-Range with a known total."
+// in the language the app shows.
+func RangeUnclear() string {
+	return Catalog.Say("rangeUnclear", nil)
+}
+
+// RangeUnclear says "Partial response. A byte map needs one valid Content-Range with a known total."
+// in the language of msgs.
+func (msgs Messages) RangeUnclear() string {
+	return Catalog.Format(msgs.locale, "rangeUnclear", nil)
+}
+
+// RangePartial says "The highlighted bytes come from Content-Range. Offsets start at zero and include both ends."
+// in the language the app shows.
+func RangePartial() string {
+	return Catalog.Say("rangePartial", nil)
+}
+
+// RangePartial says "The highlighted bytes come from Content-Range. Offsets start at zero and include both ends."
+// in the language of msgs.
+func (msgs Messages) RangePartial() string {
+	return Catalog.Format(msgs.locale, "rangePartial", nil)
+}
+
+// RangeFull says "The server returned 200 instead of a partial response. It may have ignored Range."
+// in the language the app shows.
+func RangeFull() string {
+	return Catalog.Say("rangeFull", nil)
+}
+
+// RangeFull says "The server returned 200 instead of a partial response. It may have ignored Range."
+// in the language of msgs.
+func (msgs Messages) RangeFull() string {
+	return Catalog.Format(msgs.locale, "rangeFull", nil)
+}
+
+// RangeOther says "This status does not establish which bytes were returned."
+// in the language the app shows.
+func RangeOther() string {
+	return Catalog.Say("rangeOther", nil)
+}
+
+// RangeOther says "This status does not establish which bytes were returned."
+// in the language of msgs.
+func (msgs Messages) RangeOther() string {
+	return Catalog.Format(msgs.locale, "rangeOther", nil)
+}
+
+// ConditionTitle says "Preconditions"
+// in the language the app shows.
+func ConditionTitle() string {
+	return Catalog.Say("conditionTitle", nil)
+}
+
+// ConditionTitle says "Preconditions"
+// in the language of msgs.
+func (msgs Messages) ConditionTitle() string {
+	return Catalog.Format(msgs.locale, "conditionTitle", nil)
+}
+
+// ConditionStrong says "Use the current strong ETag in If-Match to prevent overwriting a concurrent edit. Weak tags cannot match."
+// in the language the app shows.
+func ConditionStrong() string {
+	return Catalog.Say("conditionStrong", nil)
+}
+
+// ConditionStrong says "Use the current strong ETag in If-Match to prevent overwriting a concurrent edit. Weak tags cannot match."
+// in the language of msgs.
+func (msgs Messages) ConditionStrong() string {
+	return Catalog.Format(msgs.locale, "conditionStrong", nil)
+}
+
+// ConditionExists says "If-Match: * requires an existing representation. It does not protect a particular version."
+// in the language the app shows.
+func ConditionExists() string {
+	return Catalog.Say("conditionExists", nil)
+}
+
+// ConditionExists says "If-Match: * requires an existing representation. It does not protect a particular version."
+// in the language of msgs.
+func (msgs Messages) ConditionExists() string {
+	return Catalog.Format(msgs.locale, "conditionExists", nil)
+}
+
+// ConditionMatchFirst says "If-Match takes precedence over If-Unmodified-Since."
+// in the language the app shows.
+func ConditionMatchFirst() string {
+	return Catalog.Say("conditionMatchFirst", nil)
+}
+
+// ConditionMatchFirst says "If-Match takes precedence over If-Unmodified-Since."
+// in the language of msgs.
+func (msgs Messages) ConditionMatchFirst() string {
+	return Catalog.Format(msgs.locale, "conditionMatchFirst", nil)
+}
+
+// ConditionWeak says "If-None-Match uses weak comparison. A match normally gives 304 for GET or HEAD and 412 for other methods."
+// in the language the app shows.
+func ConditionWeak() string {
+	return Catalog.Say("conditionWeak", nil)
+}
+
+// ConditionWeak says "If-None-Match uses weak comparison. A match normally gives 304 for GET or HEAD and 412 for other methods."
+// in the language of msgs.
+func (msgs Messages) ConditionWeak() string {
+	return Catalog.Format(msgs.locale, "conditionWeak", nil)
+}
+
+// ConditionCreate says "If-None-Match: * requires no current representation. Use it with PUT to create without overwriting."
+// in the language the app shows.
+func ConditionCreate() string {
+	return Catalog.Say("conditionCreate", nil)
+}
+
+// ConditionCreate says "If-None-Match: * requires no current representation. Use it with PUT to create without overwriting."
+// in the language of msgs.
+func (msgs Messages) ConditionCreate() string {
+	return Catalog.Format(msgs.locale, "conditionCreate", nil)
+}
+
+// ConditionReadOnly says "If-Modified-Since and 304 apply only to GET or HEAD."
+// in the language the app shows.
+func ConditionReadOnly() string {
+	return Catalog.Say("conditionReadOnly", nil)
+}
+
+// ConditionReadOnly says "If-Modified-Since and 304 apply only to GET or HEAD."
+// in the language of msgs.
+func (msgs Messages) ConditionReadOnly() string {
+	return Catalog.Format(msgs.locale, "conditionReadOnly", nil)
+}
+
+// ConditionFailed says "A precondition failed. Before retrying a write, fetch the current version, reconcile edits and update the validator."
+// in the language the app shows.
+func ConditionFailed() string {
+	return Catalog.Say("conditionFailed", nil)
+}
+
+// ConditionFailed says "A precondition failed. Before retrying a write, fetch the current version, reconcile edits and update the validator."
+// in the language of msgs.
+func (msgs Messages) ConditionFailed() string {
+	return Catalog.Format(msgs.locale, "conditionFailed", nil)
+}
+
+// ConditionRequired says "The server requires a conditional request. Check which condition it accepts before retrying, for example If-Match wit…"
+// in the language the app shows.
+func ConditionRequired() string {
+	return Catalog.Say("conditionRequired", nil)
+}
+
+// ConditionRequired says "The server requires a conditional request. Check which condition it accepts before retrying, for example If-Match wit…"
+// in the language of msgs.
+func (msgs Messages) ConditionRequired() string {
+	return Catalog.Format(msgs.locale, "conditionRequired", nil)
+}
+
+// ConditionUnknown says "The status alone cannot tell us which conditions the server checked. The response may describe a newer version."
+// in the language the app shows.
+func ConditionUnknown() string {
+	return Catalog.Say("conditionUnknown", nil)
+}
+
+// ConditionUnknown says "The status alone cannot tell us which conditions the server checked. The response may describe a newer version."
+// in the language of msgs.
+func (msgs Messages) ConditionUnknown() string {
+	return Catalog.Format(msgs.locale, "conditionUnknown", nil)
+}
+
+// ConditionMissing says "No request precondition was recorded."
+// in the language the app shows.
+func ConditionMissing() string {
+	return Catalog.Say("conditionMissing", nil)
+}
+
+// ConditionMissing says "No request precondition was recorded."
+// in the language of msgs.
+func (msgs Messages) ConditionMissing() string {
+	return Catalog.Format(msgs.locale, "conditionMissing", nil)
+}
+
+// BrowserPolicies says "Browser policies"
+// in the language the app shows.
+func BrowserPolicies() string {
+	return Catalog.Say("browserPolicies", nil)
+}
+
+// BrowserPolicies says "Browser policies"
+// in the language of msgs.
+func (msgs Messages) BrowserPolicies() string {
+	return Catalog.Format(msgs.locale, "browserPolicies", nil)
+}
+
+// PolicyFields says "Policy fields"
+// in the language the app shows.
+func PolicyFields() string {
+	return Catalog.Say("policyFields", nil)
+}
+
+// PolicyFields says "Policy fields"
+// in the language of msgs.
+func (msgs Messages) PolicyFields() string {
+	return Catalog.Format(msgs.locale, "policyFields", nil)
+}
+
+// PolicyContext says "These headers describe browser behavior. Enforcement depends on the browser and loading context."
+// in the language the app shows.
+func PolicyContext() string {
+	return Catalog.Say("policyContext", nil)
+}
+
+// PolicyContext says "These headers describe browser behavior. Enforcement depends on the browser and loading context."
+// in the language of msgs.
+func (msgs Messages) PolicyContext() string {
+	return Catalog.Format(msgs.locale, "policyContext", nil)
+}
+
+// PolicyCsp says "The browser blocks loads outside the allowed sources. default-src supplies a fallback for omitted fetch directives. E…"
+// in the language the app shows.
+func PolicyCsp() string {
+	return Catalog.Say("policyCsp", nil)
+}
+
+// PolicyCsp says "The browser blocks loads outside the allowed sources. default-src supplies a fallback for omitted fetch directives. E…"
+// in the language of msgs.
+func (msgs Messages) PolicyCsp() string {
+	return Catalog.Format(msgs.locale, "policyCsp", nil)
+}
+
+// PolicyPlain says "Browsers ignore HSTS received over HTTP."
+// in the language the app shows.
+func PolicyPlain() string {
+	return Catalog.Say("policyPlain", nil)
+}
+
+// PolicyPlain says "Browsers ignore HSTS received over HTTP."
+// in the language of msgs.
+func (msgs Messages) PolicyPlain() string {
+	return Catalog.Format(msgs.locale, "policyPlain", nil)
+}
+
+// PolicyForget says "Zero max-age removes this host’s HSTS entry. A parent policy or preload may still apply."
+// in the language the app shows.
+func PolicyForget() string {
+	return Catalog.Say("policyForget", nil)
+}
+
+// PolicyForget says "Zero max-age removes this host’s HSTS entry. A parent policy or preload may still apply."
+// in the language of msgs.
+func (msgs Messages) PolicyForget() string {
+	return Catalog.Format(msgs.locale, "policyForget", nil)
+}
+
+// PolicyUpgrade says "Over trusted HTTPS, max-age gives the seconds to upgrade future HTTP visits to HTTPS. includeSubDomains extends this …"
+// in the language the app shows.
+func PolicyUpgrade() string {
+	return Catalog.Say("policyUpgrade", nil)
+}
+
+// PolicyUpgrade says "Over trusted HTTPS, max-age gives the seconds to upgrade future HTTP visits to HTTPS. includeSubDomains extends this …"
+// in the language of msgs.
+func (msgs Messages) PolicyUpgrade() string {
+	return Catalog.Format(msgs.locale, "policyUpgrade", nil)
+}
+
+// PolicyNoRef says "Omit Referer on subsequent requests."
+// in the language the app shows.
+func PolicyNoRef() string {
+	return Catalog.Say("policyNoRef", nil)
+}
+
+// PolicyNoRef says "Omit Referer on subsequent requests."
+// in the language of msgs.
+func (msgs Messages) PolicyNoRef() string {
+	return Catalog.Format(msgs.locale, "policyNoRef", nil)
+}
+
+// PolicyStrictRef says "Send the referring URL within the origin, only the origin across origins and nothing on HTTPS to HTTP downgrades."
+// in the language the app shows.
+func PolicyStrictRef() string {
+	return Catalog.Say("policyStrictRef", nil)
+}
+
+// PolicyStrictRef says "Send the referring URL within the origin, only the origin across origins and nothing on HTTPS to HTTP downgrades."
+// in the language of msgs.
+func (msgs Messages) PolicyStrictRef() string {
+	return Catalog.Format(msgs.locale, "policyStrictRef", nil)
+}
+
+// PolicyRefOrigin says "Send only the origin, without path or query, even on downgrade."
+// in the language the app shows.
+func PolicyRefOrigin() string {
+	return Catalog.Say("policyRefOrigin", nil)
+}
+
+// PolicyRefOrigin says "Send only the origin, without path or query, even on downgrade."
+// in the language of msgs.
+func (msgs Messages) PolicyRefOrigin() string {
+	return Catalog.Format(msgs.locale, "policyRefOrigin", nil)
+}
+
+// PolicyRefSame says "Send the referring URL within the origin and omit Referer across origins."
+// in the language the app shows.
+func PolicyRefSame() string {
+	return Catalog.Say("policyRefSame", nil)
+}
+
+// PolicyRefSame says "Send the referring URL within the origin and omit Referer across origins."
+// in the language of msgs.
+func (msgs Messages) PolicyRefSame() string {
+	return Catalog.Format(msgs.locale, "policyRefSame", nil)
+}
+
+// PolicyRefStrictOrigin says "Send only the origin and omit Referer on HTTPS to HTTP downgrades."
+// in the language the app shows.
+func PolicyRefStrictOrigin() string {
+	return Catalog.Say("policyRefStrictOrigin", nil)
+}
+
+// PolicyRefStrictOrigin says "Send only the origin and omit Referer on HTTPS to HTTP downgrades."
+// in the language of msgs.
+func (msgs Messages) PolicyRefStrictOrigin() string {
+	return Catalog.Format(msgs.locale, "policyRefStrictOrigin", nil)
+}
+
+// PolicyRefCross says "Send the referring URL within the origin and only the origin across origins, even on downgrade."
+// in the language the app shows.
+func PolicyRefCross() string {
+	return Catalog.Say("policyRefCross", nil)
+}
+
+// PolicyRefCross says "Send the referring URL within the origin and only the origin across origins, even on downgrade."
+// in the language of msgs.
+func (msgs Messages) PolicyRefCross() string {
+	return Catalog.Format(msgs.locale, "policyRefCross", nil)
+}
+
+// PolicyRefUrl says "Referer can include the path and query even across origins and on downgrade."
+// in the language the app shows.
+func PolicyRefUrl() string {
+	return Catalog.Say("policyRefUrl", nil)
+}
+
+// PolicyRefUrl says "Referer can include the path and query even across origins and on downgrade."
+// in the language of msgs.
+func (msgs Messages) PolicyRefUrl() string {
+	return Catalog.Format(msgs.locale, "policyRefUrl", nil)
+}
+
+// PolicyRefDowngrade says "Send the referring URL except on HTTPS to HTTP downgrades, which omit Referer."
+// in the language the app shows.
+func PolicyRefDowngrade() string {
+	return Catalog.Say("policyRefDowngrade", nil)
+}
+
+// PolicyRefDowngrade says "Send the referring URL except on HTTPS to HTTP downgrades, which omit Referer."
+// in the language of msgs.
+func (msgs Messages) PolicyRefDowngrade() string {
+	return Catalog.Format(msgs.locale, "policyRefDowngrade", nil)
+}
+
+// PolicyFeatures says "Each feature has an allowlist. () disables it, (self) limits it to this origin. Allowing a feature does not grant use…"
+// in the language the app shows.
+func PolicyFeatures() string {
+	return Catalog.Say("policyFeatures", nil)
+}
+
+// PolicyFeatures says "Each feature has an allowlist. () disables it, (self) limits it to this origin. Allowing a feature does not grant use…"
+// in the language of msgs.
+func (msgs Messages) PolicyFeatures() string {
+	return Catalog.Format(msgs.locale, "policyFeatures", nil)
+}
+
+// PolicyDeny says "Deny framing even by this origin unless enforced CSP frame-ancestors takes precedence."
+// in the language the app shows.
+func PolicyDeny() string {
+	return Catalog.Say("policyDeny", nil)
+}
+
+// PolicyDeny says "Deny framing even by this origin unless enforced CSP frame-ancestors takes precedence."
+// in the language of msgs.
+func (msgs Messages) PolicyDeny() string {
+	return Catalog.Format(msgs.locale, "policyDeny", nil)
+}
+
+// PolicyFrame says "All framing ancestors must share this origin unless enforced CSP frame-ancestors takes precedence."
+// in the language the app shows.
+func PolicyFrame() string {
+	return Catalog.Say("policyFrame", nil)
+}
+
+// PolicyFrame says "All framing ancestors must share this origin unless enforced CSP frame-ancestors takes precedence."
+// in the language of msgs.
+func (msgs Messages) PolicyFrame() string {
+	return Catalog.Format(msgs.locale, "policyFrame", nil)
+}
+
+// PolicyOpener says "Separate incompatible or cross-origin top-level windows into different browsing context groups, breaking opener refer…"
+// in the language the app shows.
+func PolicyOpener() string {
+	return Catalog.Say("policyOpener", nil)
+}
+
+// PolicyOpener says "Separate incompatible or cross-origin top-level windows into different browsing context groups, breaking opener refer…"
+// in the language of msgs.
+func (msgs Messages) PolicyOpener() string {
+	return Catalog.Format(msgs.locale, "policyOpener", nil)
+}
+
+// PolicyPopups says "Like same-origin, but the page can retain references to popups using unsafe-none."
+// in the language the app shows.
+func PolicyPopups() string {
+	return Catalog.Say("policyPopups", nil)
+}
+
+// PolicyPopups says "Like same-origin, but the page can retain references to popups using unsafe-none."
+// in the language of msgs.
+func (msgs Messages) PolicyPopups() string {
+	return Catalog.Format(msgs.locale, "policyPopups", nil)
+}
+
+// PolicyLoose says "This directive adds no isolation requirement. Other policies can still apply."
+// in the language the app shows.
+func PolicyLoose() string {
+	return Catalog.Say("policyLoose", nil)
+}
+
+// PolicyLoose says "This directive adds no isolation requirement. Other policies can still apply."
+// in the language of msgs.
+func (msgs Messages) PolicyLoose() string {
+	return Catalog.Format(msgs.locale, "policyLoose", nil)
+}
+
+// PolicyEmbed says "Cross-origin no-cors resources must opt in through CORP. CORS loads must pass CORS checks."
+// in the language the app shows.
+func PolicyEmbed() string {
+	return Catalog.Say("policyEmbed", nil)
+}
+
+// PolicyEmbed says "Cross-origin no-cors resources must opt in through CORP. CORS loads must pass CORS checks."
+// in the language of msgs.
+func (msgs Messages) PolicyEmbed() string {
+	return Catalog.Format(msgs.locale, "policyEmbed", nil)
+}
+
+// PolicyAnonymous says "Cross-origin no-cors loads can omit CORP but travel without credentials such as cookies."
+// in the language the app shows.
+func PolicyAnonymous() string {
+	return Catalog.Say("policyAnonymous", nil)
+}
+
+// PolicyAnonymous says "Cross-origin no-cors loads can omit CORP but travel without credentials such as cookies."
+// in the language of msgs.
+func (msgs Messages) PolicyAnonymous() string {
+	return Catalog.Format(msgs.locale, "policyAnonymous", nil)
+}
+
+// PolicyOrigin says "Restrict no-cors loading of this resource to the same origin."
+// in the language the app shows.
+func PolicyOrigin() string {
+	return Catalog.Say("policyOrigin", nil)
+}
+
+// PolicyOrigin says "Restrict no-cors loading of this resource to the same origin."
+// in the language of msgs.
+func (msgs Messages) PolicyOrigin() string {
+	return Catalog.Format(msgs.locale, "policyOrigin", nil)
+}
+
+// PolicySite says "Restrict no-cors loading to the same site, which can include other origins."
+// in the language the app shows.
+func PolicySite() string {
+	return Catalog.Say("policySite", nil)
+}
+
+// PolicySite says "Restrict no-cors loading to the same site, which can include other origins."
+// in the language of msgs.
+func (msgs Messages) PolicySite() string {
+	return Catalog.Format(msgs.locale, "policySite", nil)
+}
+
+// PolicyCross says "Allow cross-origin no-cors loading. This does not grant script access to the response."
+// in the language the app shows.
+func PolicyCross() string {
+	return Catalog.Say("policyCross", nil)
+}
+
+// PolicyCross says "Allow cross-origin no-cors loading. This does not grant script access to the response."
+// in the language of msgs.
+func (msgs Messages) PolicyCross() string {
+	return Catalog.Format(msgs.locale, "policyCross", nil)
+}
+
+// PolicyUnclear says "Cannot infer a browser action from this value and context."
+// in the language the app shows.
+func PolicyUnclear() string {
+	return Catalog.Say("policyUnclear", nil)
+}
+
+// PolicyUnclear says "Cannot infer a browser action from this value and context."
+// in the language of msgs.
+func (msgs Messages) PolicyUnclear() string {
+	return Catalog.Format(msgs.locale, "policyUnclear", nil)
+}
+
 // NegotiationTitle says "Content negotiation"
 // in the language the app shows.
 func NegotiationTitle() string {

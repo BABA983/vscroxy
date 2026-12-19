@@ -74,7 +74,7 @@ func responseTopics(t *ui.Theme, r *capture.Flow) ([]*insight, http.Header) {
 			cards = append(cards, card)
 		}
 	}
-	return cards, req
+	return append(cards, exchangeTopics(t, r, method, target, req)...), req
 }
 
 // Build the index from this exchange's available topics, not a static list of
@@ -88,7 +88,7 @@ func responseLinks(t *ui.Theme, r *capture.Flow, navigate func(insightJump)) fun
 	for _, card := range cards {
 		for name := range strings.FieldsSeq(card.fields) {
 			switch name {
-			case "If-None-Match", "If-Modified-Since", "Origin", "Access-Control-Request-Method", "Access-Control-Request-Headers", "Accept", "Accept-Language", "Accept-Encoding":
+			case "If-Match", "If-Unmodified-Since", "If-Range", "Range", "If-None-Match", "If-Modified-Since", "Origin", "Access-Control-Request-Method", "Access-Control-Request-Headers", "Accept", "Accept-Language", "Accept-Encoding":
 				continue
 			}
 			key := http.CanonicalHeaderKey(name)

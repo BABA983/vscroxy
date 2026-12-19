@@ -39,6 +39,7 @@ func RedirectTrace(resp *http.Response) []RedirectStep {
 	for _, key := range []string{
 		"Origin", "Sec-Fetch-Mode", "Access-Control-Request-Method", "Access-Control-Request-Headers",
 		"Cache-Control", "If-None-Match", "If-Modified-Since", "Accept", "Accept-Language", "Accept-Encoding",
+		"Range", "If-Range", "If-Match", "If-Unmodified-Since", "Connection", "Keep-Alive",
 	} {
 		if values := resp.Request.Header.Values(key); len(values) > 0 {
 			policy[key] = slices.Clone(values)
