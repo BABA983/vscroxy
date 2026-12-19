@@ -105,6 +105,9 @@ func CompileRewrite(text string) (Rewrite, error) {
 	if err != nil {
 		return w, err
 	}
+	if err := w.when.ValidateRewrite(); err != nil {
+		return w, err
+	}
 	for i, a := range doc.Then {
 		step, response, err := compileStep(a)
 		if err != nil {
@@ -127,6 +130,9 @@ func compileStep(a RewriteAction) (rewriteStep, bool, error) {
 	if len(a.If) > 0 {
 		g, err := condition.Parse(a.If...)
 		if err != nil {
+			return s, false, err
+		}
+		if err := g.ValidateRewrite(); err != nil {
 			return s, false, err
 		}
 		s.guard = g

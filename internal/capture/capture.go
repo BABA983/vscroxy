@@ -1517,7 +1517,7 @@ func (s *Server) breakTimeout() time.Duration {
 func (s *Server) ruleRequest(f *proxy.Flow) rules.Request {
 	s.rulesMu.RLock()
 	needed := slices.ContainsFunc(s.rules, func(r Rule) bool {
-		return (r.Operation != "" || r.Type == RuleRewrite && strings.Contains(r.Target, "graphql.operation")) && !r.Disabled && (r.Scenario == "" || r.ScenarioActive)
+		return r.Operation != "" && !r.Disabled && (r.Scenario == "" || r.ScenarioActive)
 	})
 	needsApp := slices.ContainsFunc(s.rules, func(r Rule) bool {
 		return !r.Disabled && (len(r.Apps) > 0 || r.Type == RuleRewrite && strings.Contains(r.Target, "client.app"))

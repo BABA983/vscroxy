@@ -12,7 +12,7 @@ import (
 
 	"github.com/baba983/vscroxy/internal/capture"
 	"github.com/baba983/vscroxy/internal/condition"
-	"github.com/baba983/vscroxy/internal/graphql"
+	"github.com/baba983/vscroxy/internal/request"
 	"github.com/baba983/vscroxy/locales"
 	yaml "github.com/oasdiff/yaml3"
 )
@@ -195,20 +195,50 @@ func (e *ruleEditor) finishRewrite() {
 }
 
 func previewFlow(text string, f flow) (capture.RewriteResult, error) {
+	w, err := capture.CompileRewrite(text)
+	if err != nil {
+		return capture.RewriteResult{}, err
+	}
+	return previewSample(w, f), nil
+}
+
+func previewSample(w capture.Rewrite, f flow) capture.RewriteResult {
 	x := exchangeOf(&f)
-	if strings.Contains(text, "body") || strings.Contains(text, ".json") || strings.Contains(text, "graphql.operation") {
-		x.RequestBody, _ = f.bodyPreview(false)
-		x.ResponseBody, _ = f.bodyPreview(true)
-	}
-	if strings.Contains(text, "graphql.operation") {
-		ops, _ := graphql.RequestOperations(f.method, f.url, f.reqHeader.Get("Content-Type"), x.RequestBody)
-		for _, op := range ops {
-			if op.Name != "" {
-				x.Operations = append(x.Operations, op.Name)
-			}
+	// One sample may use the same spilled body in when, if and replace.
+	var bodies [2]*string
+	x.ReadBody = func(response bool, _ string) (string, bool, error) {
+		side := 0
+		if response {
+			side = 1
 		}
+		if bodies[side] == nil {
+			body, notice := f.bodyPreview(response)
+			if notice != "" || response && f.resBinary {
+				return "", false, errors.New("body unavailable")
+			}
+			bodies[side] = &body
+		}
+		return *bodies[side], false, nil
 	}
-	return capture.PreviewRewrite(text, x)
+	return w.Preview(x, rewriteDisplayValue)
+}
+
+func rewriteDisplayValue(path, raw string) string {
+	if len(raw) > 96 || request.IsSensitiveHeader(path) || looksSecret(raw) {
+		return "••••"
+	}
+	if _, name, ok := strings.Cut(path, ".header."); ok {
+		switch strings.ToLower(name) {
+		case "content-type", "accept", "cache-control", "accept-language", "content-language":
+			return strconv.Quote(raw)
+		}
+		return "••••"
+	}
+	// Never expand an object containing unrelated fields in the diff.
+	if strings.HasPrefix(raw, "{") || strings.HasPrefix(raw, "[") {
+		return "…"
+	}
+	return raw
 }
 
 func (a *app) rewriteSample() (flow, bool) {

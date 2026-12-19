@@ -13,7 +13,6 @@ import (
 	"unicode/utf8"
 
 	"github.com/baba983/vscroxy/internal/condition"
-	"github.com/baba983/vscroxy/internal/graphql"
 	"github.com/baba983/vscroxy/internal/inspect"
 	"github.com/baba983/vscroxy/locales"
 )
@@ -205,15 +204,6 @@ func (j bodyJob) match(ctx context.Context) (captureHit, error) {
 	if expr := j.terms.expr; expr != nil {
 		x := *j.exchange
 		x.ReadBody = read
-		x.ResolveOperations = func(body string) []string {
-			var names []string
-			if ops, err := graphql.RequestOperations(j.exchange.Method, j.exchange.URL, j.reqType, body); err == nil {
-				for _, op := range ops {
-					names = append(names, op.Name)
-				}
-			}
-			return names
-		}
 		if ok, err := expr.Match(x); !ok || err != nil {
 			return captureHit{}, err
 		}

@@ -10,6 +10,8 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+
+	"github.com/baba983/vscroxy/internal/graphql"
 )
 
 // Exchange holds the values available at the current evaluation phase.
@@ -20,10 +22,8 @@ type Exchange struct {
 	RequestBody, ResponseBody                   string
 	Status, RequestSize, ResponseSize, Duration int
 	ClientApp, ClientIP, ServerIP, Note, Color  string
-	Operations                                  []string
-	// ResolveOperations optionally supplies operation names instead of Operations.
-	// Match passes the full request text for POST and an empty string otherwise.
-	ResolveOperations func(body string) []string
+	// A nil slice resolves names lazily from the current request.
+	Operations []string
 	// Optional for disk-backed captures. A non-empty contains argument asks
 	// for a streaming substring search; otherwise return the full text.
 	ReadBody func(response bool, contains string) (text string, found bool, err error)
@@ -143,7 +143,7 @@ func (n *node) match(x *evaluation) (bool, error) {
 	case "server.ip":
 		value = x.ServerIP
 	case "graphql.operation":
-		if x.ResolveOperations != nil {
+		if x.Operations == nil {
 			var body string
 			if x.Method == http.MethodPost {
 				b := x.fullBody(false)
@@ -152,8 +152,11 @@ func (n *node) match(x *evaluation) (bool, error) {
 				}
 				body = b.text
 			}
-			x.Operations = x.ResolveOperations(body)
-			x.ResolveOperations = nil
+			ops, _ := graphql.RequestOperations(x.Method, x.URL, x.RequestHeader.Get("Content-Type"), body)
+			x.Operations = make([]string, len(ops))
+			for i, op := range ops {
+				x.Operations[i] = op.Name
+			}
 		}
 		return slices.ContainsFunc(x.Operations, n.text), nil
 	case "note":

@@ -115,7 +115,7 @@ func (c captureConditions) ruleExpression(body string) string {
 	if source == "" || c.active(body) || c.query != "" && !isExpression(c.query) {
 		return ""
 	}
-	if _, err := condition.Parse(source); err != nil {
+	if expr, err := condition.Parse(source); err != nil || expr.ValidateRewrite() != nil {
 		return ""
 	}
 	return source
