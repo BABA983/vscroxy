@@ -1186,6 +1186,282 @@ func (msgs Messages) RpcInvalidTimeout() string {
 	return Catalog.Format(msgs.locale, "rpcInvalidTimeout", nil)
 }
 
+// RequestPreview says "Request preview"
+// in the language the app shows.
+func RequestPreview() string {
+	return Catalog.Say("requestPreview", nil)
+}
+
+// RequestPreview says "Request preview"
+// in the language of msgs.
+func (msgs Messages) RequestPreview() string {
+	return Catalog.Format(msgs.locale, "requestPreview", nil)
+}
+
+// PreviewDraft says "Draft"
+// in the language the app shows.
+func PreviewDraft() string {
+	return Catalog.Say("previewDraft", nil)
+}
+
+// PreviewDraft says "Draft"
+// in the language of msgs.
+func (msgs Messages) PreviewDraft() string {
+	return Catalog.Format(msgs.locale, "previewDraft", nil)
+}
+
+// PreviewResolved says "Resolved"
+// in the language the app shows.
+func PreviewResolved() string {
+	return Catalog.Say("previewResolved", nil)
+}
+
+// PreviewResolved says "Resolved"
+// in the language of msgs.
+func (msgs Messages) PreviewResolved() string {
+	return Catalog.Format(msgs.locale, "previewResolved", nil)
+}
+
+// PreviewSent says "Sent"
+// in the language the app shows.
+func PreviewSent() string {
+	return Catalog.Say("previewSent", nil)
+}
+
+// PreviewSent says "Sent"
+// in the language of msgs.
+func (msgs Messages) PreviewSent() string {
+	return Catalog.Format(msgs.locale, "previewSent", nil)
+}
+
+// PreviewOffline says "Offline · Scripts, vault reads and signing wait for Send."
+// in the language the app shows.
+func PreviewOffline() string {
+	return Catalog.Say("previewOffline", nil)
+}
+
+// PreviewOffline says "Offline · Scripts, vault reads and signing wait for Send."
+// in the language of msgs.
+func (msgs Messages) PreviewOffline() string {
+	return Catalog.Format(msgs.locale, "previewOffline", nil)
+}
+
+// PreviewAutomatic says "Automatic headers"
+// in the language the app shows.
+func PreviewAutomatic() string {
+	return Catalog.Say("previewAutomatic", nil)
+}
+
+// PreviewAutomatic says "Automatic headers"
+// in the language of msgs.
+func (msgs Messages) PreviewAutomatic() string {
+	return Catalog.Format(msgs.locale, "previewAutomatic", nil)
+}
+
+// PreviewClient says "Client · first request vs. current resolution"
+// in the language the app shows.
+func PreviewClient() string {
+	return Catalog.Say("previewClient", nil)
+}
+
+// PreviewClient says "Client · first request vs. current resolution"
+// in the language of msgs.
+func (msgs Messages) PreviewClient() string {
+	return Catalog.Format(msgs.locale, "previewClient", nil)
+}
+
+// PreviewProxy says "Proxy · last captured hop vs. client"
+// in the language the app shows.
+func PreviewProxy() string {
+	return Catalog.Say("previewProxy", nil)
+}
+
+// PreviewProxy says "Proxy · last captured hop vs. client"
+// in the language of msgs.
+func (msgs Messages) PreviewProxy() string {
+	return Catalog.Format(msgs.locale, "previewProxy", nil)
+}
+
+// PreviewNoCapture says "Proxy unknown · No linked capture"
+// in the language the app shows.
+func PreviewNoCapture() string {
+	return Catalog.Say("previewNoCapture", nil)
+}
+
+// PreviewNoCapture says "Proxy unknown · No linked capture"
+// in the language of msgs.
+func (msgs Messages) PreviewNoCapture() string {
+	return Catalog.Format(msgs.locale, "previewNoCapture", nil)
+}
+
+// PreviewNoClient says "Client unknown · No retained request"
+// in the language the app shows.
+func PreviewNoClient() string {
+	return Catalog.Say("previewNoClient", nil)
+}
+
+// PreviewNoClient says "Client unknown · No retained request"
+// in the language of msgs.
+func (msgs Messages) PreviewNoClient() string {
+	return Catalog.Format(msgs.locale, "previewNoClient", nil)
+}
+
+// PreviewSame says "No differences in the compared fields"
+// in the language the app shows.
+func PreviewSame() string {
+	return Catalog.Say("previewSame", nil)
+}
+
+// PreviewSame says "No differences in the compared fields"
+// in the language of msgs.
+func (msgs Messages) PreviewSame() string {
+	return Catalog.Format(msgs.locale, "previewSame", nil)
+}
+
+// PreviewChanged says "Changed"
+// in the language the app shows.
+func PreviewChanged() string {
+	return Catalog.Say("previewChanged", nil)
+}
+
+// PreviewChanged says "Changed"
+// in the language of msgs.
+func (msgs Messages) PreviewChanged() string {
+	return Catalog.Format(msgs.locale, "previewChanged", nil)
+}
+
+// PreviewNoBody says "Body not compared"
+// in the language the app shows.
+func PreviewNoBody() string {
+	return Catalog.Say("previewNoBody", nil)
+}
+
+// PreviewNoBody says "Body not compared"
+// in the language of msgs.
+func (msgs Messages) PreviewNoBody() string {
+	return Catalog.Format(msgs.locale, "previewNoBody", nil)
+}
+
+// CheckRequestHost says "Check host"
+// in the language the app shows.
+func CheckRequestHost() string {
+	return Catalog.Say("checkRequestHost", nil)
+}
+
+// CheckRequestHost says "Check host"
+// in the language of msgs.
+func (msgs Messages) CheckRequestHost() string {
+	return Catalog.Format(msgs.locale, "checkRequestHost", nil)
+}
+
+// ReviewRequestTLS says "Review TLS settings"
+// in the language the app shows.
+func ReviewRequestTLS() string {
+	return Catalog.Say("reviewRequestTLS", nil)
+}
+
+// ReviewRequestTLS says "Review TLS settings"
+// in the language of msgs.
+func (msgs Messages) ReviewRequestTLS() string {
+	return Catalog.Format(msgs.locale, "reviewRequestTLS", nil)
+}
+
+// ReviewRequestTimeout says "Review timeout"
+// in the language the app shows.
+func ReviewRequestTimeout() string {
+	return Catalog.Say("reviewRequestTimeout", nil)
+}
+
+// ReviewRequestTimeout says "Review timeout"
+// in the language of msgs.
+func (msgs Messages) ReviewRequestTimeout() string {
+	return Catalog.Format(msgs.locale, "reviewRequestTimeout", nil)
+}
+
+// CheckRequestCredentials says "Check credentials"
+// in the language the app shows.
+func CheckRequestCredentials() string {
+	return Catalog.Say("checkRequestCredentials", nil)
+}
+
+// CheckRequestCredentials says "Check credentials"
+// in the language of msgs.
+func (msgs Messages) CheckRequestCredentials() string {
+	return Catalog.Format(msgs.locale, "checkRequestCredentials", nil)
+}
+
+// CheckRequestPermissions says "Check permissions"
+// in the language the app shows.
+func CheckRequestPermissions() string {
+	return Catalog.Say("checkRequestPermissions", nil)
+}
+
+// CheckRequestPermissions says "Check permissions"
+// in the language of msgs.
+func (msgs Messages) CheckRequestPermissions() string {
+	return Catalog.Format(msgs.locale, "checkRequestPermissions", nil)
+}
+
+// CheckRequestPath says "Check URL and path"
+// in the language the app shows.
+func CheckRequestPath() string {
+	return Catalog.Say("checkRequestPath", nil)
+}
+
+// CheckRequestPath says "Check URL and path"
+// in the language of msgs.
+func (msgs Messages) CheckRequestPath() string {
+	return Catalog.Format(msgs.locale, "checkRequestPath", nil)
+}
+
+// CheckRequestType says "Check Content-Type"
+// in the language the app shows.
+func CheckRequestType() string {
+	return Catalog.Say("checkRequestType", nil)
+}
+
+// CheckRequestType says "Check Content-Type"
+// in the language of msgs.
+func (msgs Messages) CheckRequestType() string {
+	return Catalog.Format(msgs.locale, "checkRequestType", nil)
+}
+
+// CheckRetryAfter says "Check Retry-After"
+// in the language the app shows.
+func CheckRetryAfter() string {
+	return Catalog.Say("checkRetryAfter", nil)
+}
+
+// CheckRetryAfter says "Check Retry-After"
+// in the language of msgs.
+func (msgs Messages) CheckRetryAfter() string {
+	return Catalog.Format(msgs.locale, "checkRetryAfter", nil)
+}
+
+// InspectServerTiming says "Inspect server timing"
+// in the language the app shows.
+func InspectServerTiming() string {
+	return Catalog.Say("inspectServerTiming", nil)
+}
+
+// InspectServerTiming says "Inspect server timing"
+// in the language of msgs.
+func (msgs Messages) InspectServerTiming() string {
+	return Catalog.Format(msgs.locale, "inspectServerTiming", nil)
+}
+
+// StatusMeaningUnsupportedType says "The server does not accept this body format or encoding."
+// in the language the app shows.
+func StatusMeaningUnsupportedType() string {
+	return Catalog.Say("statusMeaningUnsupportedType", nil)
+}
+
+// StatusMeaningUnsupportedType says "The server does not accept this body format or encoding."
+// in the language of msgs.
+func (msgs Messages) StatusMeaningUnsupportedType() string {
+	return Catalog.Format(msgs.locale, "statusMeaningUnsupportedType", nil)
+}
+
 // NegotiationTitle says "Content negotiation"
 // in the language the app shows.
 func NegotiationTitle() string {

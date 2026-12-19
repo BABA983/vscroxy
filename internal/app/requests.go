@@ -674,6 +674,7 @@ const (
 	// the capture's readers. Only a capture that was edited has it.
 	composeTabOriginal
 	composeTabCookies
+	composeTabPreview
 )
 
 // composeTabFor opens the tab a request is usually edited in: its body when
@@ -977,6 +978,36 @@ func (a *app) documentHeader(t *ui.Theme) {
 					a.collectionBreadcrumb(t, d.composeCollection)
 				}
 				a.requestTitle(t, d)
+				ui.Show(derive(func() bool {
+					d.observeURL().Get()
+					return d.protocol == "" && !a.isWebSocket(d)
+				}), func() {
+					previous := composeTabHeaders
+					label := derive(func() string {
+						if d.composeTab == composeTabPreview {
+							return locales.EditRequest()
+						}
+						return locales.RequestPreview()
+					})
+					toggle := act(func() {
+						if d.composeTab == composeTabPreview {
+							d.composeTab = previous
+						} else {
+							previous, d.composeTab = d.composeTab, composeTabPreview
+						}
+					})
+					ui.Show(derive(func() bool { return a.rightSidebar.open }), func() {
+						ui.DynamicOn(label.Get, func(name string) {
+							icon := lucide.Eye()
+							if d.composeTab == composeTabPreview {
+								icon = lucide.Pencil()
+							}
+							uikit.RowIconButton(name, name, icon).OnClick(toggle)
+						})
+					}, func() {
+						uikit.CompactButton(label.Get).OnClick(toggle)
+					})
+				})
 				// The tab's own × closes the request; the header does not repeat it.
 				// The actions keep their size while the name gives up its room.
 				a.requestDocumentActions(t, d).Style(style.NoShrink(true))
@@ -2608,10 +2639,14 @@ func (a *app) requestEditor(t *ui.Theme, d *requestDocument, f flow, selected *i
 			webSocket bool
 		}
 		tab := derive(func() editorTab {
-			if *selected == composeTabBody {
+			if *selected == composeTabBody || *selected == composeTabPreview {
 				d.observeURL().Get()
 			}
-			return editorTab{*selected, d.protocol, *selected == composeTabBody && a.isWebSocket(d)}
+			current := *selected
+			if current == composeTabPreview && a.isWebSocket(d) {
+				current = composeTabHeaders
+			}
+			return editorTab{current, d.protocol, current == composeTabBody && a.isWebSocket(d)}
 		})
 		type tabInputs struct {
 			url, headers, auth                      string
@@ -2654,8 +2689,12 @@ func (a *app) requestEditor(t *ui.Theme, d *requestDocument, f flow, selected *i
 			// editors below keep their own key, so the row remaking never
 			// rebuilds them.
 			ui.Dynamic(func() {
-				tab.Get()
-				a.requestPaneHeader(t, selected, d, views.Get(), paneTools{format: -1, width: width})
+				state := tab.Get()
+				items := views.Get()
+				if state.index == composeTabPreview {
+					items = slices.Insert(slices.Clone(items), 4, paneView{composeTabPreview, locales.RequestPreview(), "", false})
+				}
+				a.requestPaneHeader(t, selected, d, items, paneTools{format: -1, width: width})
 			})
 			// The pane follows the tab and the protocol: a protocol swaps
 			// the whole editor for its own.
@@ -2677,6 +2716,8 @@ func (a *app) requestEditor(t *ui.Theme, d *requestDocument, f flow, selected *i
 					switch tab {
 					case composeTabParams:
 						a.paramsEditor(d, t)
+					case composeTabPreview:
+						a.requestPreview(t, d)
 					case composeTabHeaders:
 						a.headerEditor(d, t)
 					case composeTabAuth:
@@ -2895,7 +2936,15 @@ func (a *app) requestResponsePane(t *ui.Theme, d *requestDocument, width float32
 		case "Cancelled":
 			label = locales.CancelledStatus()
 		}
-		uikit.Caption(label).Style(style.TextColor(style.Palette.Warning), style.Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceL)))
+		if next, run := d.httpNextStep(); outcome == "HTTP error response" && run != nil {
+			ui.Row().Style(style.Width(style.Fill), style.Padding(0, t.Space(uikit.SpaceL)), style.Align(style.Center), style.Gap(t.Space(uikit.SpaceM))).Children(func() {
+				meaning := statusMeaning(d.response.Status)
+				uikit.Tip(uikit.Caption(meaning).Style(style.TextColor(style.Palette.Warning), style.SingleLine(true), style.Shrink(1), style.MinWidth(0), style.Ellipsis("…")), meaning)
+				uikit.LinkButton(next).OnClick(act(run))
+			})
+		} else {
+			uikit.Caption(label).Style(style.TextColor(style.Palette.Warning), style.Padding(t.Space(uikit.SpaceXS), t.Space(uikit.SpaceL)))
+		}
 	}
 	// One row says how the response relates to the draft: the last
 	// attempt opens from the left; the draft's state and a truncated body
@@ -3055,6 +3104,16 @@ func (a *app) sendFailureLine(t *ui.Theme, d *requestDocument, outcome, detail s
 // that keeps the error and what its scripts printed, and the error itself on
 // the clipboard.
 func (a *app) sendFailureActions(d *requestDocument, f *sendFailure) {
+	if f != nil && (d.sendOutcome == "Network error" || d.sendOutcome == "Timed out") {
+		switch {
+		case f.kind == sendErrorDNS:
+			uikit.LinkButton(locales.CheckRequestHost()).OnClick(act(d.checkTarget))
+		case f.tls():
+			uikit.LinkButton(locales.ReviewRequestTLS()).OnClick(act(func() { d.composeTab = composeTabSettings }))
+		case f.kind == sendErrorTimeout:
+			uikit.LinkButton(locales.ReviewRequestTimeout()).OnClick(act(func() { d.composeTab = composeTabSettings }))
+		}
+	}
 	uikit.SecondaryButton(locales.OpenConsole()).OnClick(act(func() {
 		d.comparing = false
 		d.responseTab = resViewConsole
@@ -3064,6 +3123,32 @@ func (a *app) sendFailureActions(d *requestDocument, f *sendFailure) {
 			ui.Current().WriteClipboard(f.raw)
 		}))
 	}
+}
+
+func (d *requestDocument) checkTarget() {
+	d.composeTab = composeTabParams
+	d.urlInput.Focus()
+}
+
+func (d *requestDocument) httpNextStep() (string, func()) {
+	if d.response == nil {
+		return "", nil
+	}
+	switch d.response.Status {
+	case 401:
+		return locales.CheckRequestCredentials(), func() { d.composeTab = composeTabAuth }
+	case 403:
+		return locales.CheckRequestPermissions(), func() { d.composeTab = composeTabAuth }
+	case 404:
+		return locales.CheckRequestPath(), d.checkTarget
+	case 415:
+		return locales.CheckRequestType(), func() { d.composeTab = composeTabHeaders }
+	case 429:
+		return locales.CheckRetryAfter(), func() { d.comparing, d.responseTab = false, resViewHeaders }
+	case 500:
+		return locales.InspectServerTiming(), func() { d.comparing, d.responseTab = false, resViewTiming }
+	}
+	return "", nil
 }
 
 // responseProvenance says when the response arrived and whether the capture it

@@ -1363,6 +1363,8 @@ func statusMeaning(status int) string {
 		return locales.StatusMeaningNotFound()
 	case 409:
 		return locales.StatusMeaningConflict()
+	case 415:
+		return locales.StatusMeaningUnsupportedType()
 	case 422:
 		return locales.StatusMeaningUnprocessable()
 	case 429:
